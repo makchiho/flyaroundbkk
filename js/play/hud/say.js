@@ -38,6 +38,7 @@ export const WORDS = {
   mouse: ['Mouse', 'เมาส์'],
   space: ['Space', 'Space'],
   h_look: ['look round', 'หันมอง'],
+  h_out: ['get out', 'ลงรถ'],
   h_walk: ['walk', 'เดิน'],
   h_run: ['run', 'วิ่ง'],
   h_jump: ['jump', 'กระโดด'],

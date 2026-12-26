@@ -19,6 +19,16 @@ const b = await chromium.launch({
   t0 = Date.now(),
   sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
 p.setDefaultTimeout(170000);
+// frames stand still while a picture is taken or something is touched, or those never get their turn
+await p.addInitScript(() => {
+  const r = window.requestAnimationFrame.bind(window),
+    held = [];
+  window.requestAnimationFrame = (f) => (window.HOLD ? held.push(f) : r(f));
+  window.hold = (on) => {
+    window.HOLD = on;
+    if (!on) for (const f of held.splice(0)) r(f);
+  };
+});
 let told = 0;
 p.on('pageerror', (e) => console.log(sec(), 'PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
 p.on('console', (m) => m.type() === 'error' && told++ < 10 && console.log(sec(), m.text().slice(0, 300)));
@@ -34,7 +44,8 @@ console.log(sec(), 'the first words are there');
 let n = 0;
 const shot = async (what) => {
   const f = `${S}/shots/${out}-${n++}.png`;
-  await p.screenshot({ path: f });
+  await p.evaluate(() => hold(true));
+  await p.screenshot({ path: f, animations: 'allow' });
   const s = await p.evaluate(async () => {
     const { play } = await import(new URL('js/play/index.js', document.baseURI).href);
     return {
@@ -44,6 +55,7 @@ const shot = async (what) => {
       classes: document.body.className,
     };
   });
+  await p.evaluate(() => hold(false));
   console.log(sec(), f, what, JSON.stringify(s));
 };
 await shot('start');

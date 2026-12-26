@@ -1,6 +1,6 @@
 # hud: everything between the player and the world
 
-State of branch `hud` when it moved to a machine of its own. What the parts agree on is in `js/play/hud/SEAMS.md`: read that second.
+State of branch `th/hud`. What the parts agree on is in `js/play/hud/SEAMS.md`: read that second.
 
 ## What stands
 Nothing here imports `three` except line3d.js, so most of it runs in Node. All words are in say.js, English and Thai. Style: `play.css`, in the manner of `style.css` (Kanit, white letters with a shadow on the picture, thin lines, pink `--lit`, a box only round lists).
@@ -14,8 +14,9 @@ Nothing here imports `three` except line3d.js, so most of it runs in Node. All w
   - `desk.js`, `desk-worker.js`: the desk that looks things up: route, where am I, search, what is near. `nets.js`, `roads.js`, `areas.js`, `known.js`, `finder.js` read `th/net`, `th/areas.png`, `th/places*` and Bangkok's `data/`
   - `way.js`: the goal, following, asking again. `jobs.js` + `jobs-data.js`: rides, deliveries, 13 time trials, postcards, no page in it. `finds.js`: things to find at the famous places. `todo.js`: ties these to the page, stamps too. `thailand.js`: 77 provinces, famous places
   - `menu.js`, `panels.js`, `panes.js`, `rooms.js` (together, clothes, stories, trains and boats), `photo.js`, `start.js` (Walk, Drive, Fly), `save.js` (all that is kept, on the device only)
+  - `dial.js` the radio as a tuner's glass (strip, words beside it, page of the menu); `wishes.js` the seven places of the day beside the map of the whole country
   - `story.js` draws a mission (`hud.story`), `talk.js` an answer box, `folks.js` other players and what people say
-- `tools/hud-test.html` + `.js`: the interface over a still picture, `tools/hud-shots.mjs` takes pictures of it. `tools/dev/hud/`: my scripts, see below.
+- `tools/hud-test.html` + `.js`: the interface over a still picture, `tools/hud-shots.mjs` takes pictures of it. `tools/dev/hud/`: my scripts, see below. `live.mjs` visits the real page as a visitor does, `thumb.mjs` tries two thumbs on the test page (ten seconds).
 
 ## How to look at it
 ```
@@ -29,20 +30,17 @@ node tools/dev/hud/{desk,far,trials,areas,gather}.mjs       # the desk with real
 `play.sh` exists because `?still` (render.js, play.js) leaves the interface out: it starts it by hand. `?still&hud` works as well. The test page has no `three`, no line on the road and no real modes.
 
 ## What has been seen, and what never
-Seen: the first version of the screen, the menu, the map and the passport over a still picture, wide and on a phone (light type, much picture, the stamp is good). The painted map at six scales with maplook (`docs/thailand/shots/hud-map-*.jpg`), names not among them.
+Seen in the real city, laptop size, dusk: on foot and in the tuk-tuk, with street name, small map, corner, offer, speed, radio.
+Seen on the test page, wide, phone upright and sideways: all pages of the menu but Clothes, Stories, Trains and boats; mission box, choices, notes, title, result card; slip, stamp, phrases; the map near and far, on the foldable too.
 
-**Never seen by anyone** (the queue never came to it; the only pictures of these were empty because of a fault in the test page, mended since):
-- the interface in the real running city, not once: walking, minimap, the line on the road (`line3d.js`), hints, the start words, photo mode, stamps coming down
-- a mission's box, choices, letterbox, rhythm notes, result card; names, bubbles and the box to answer; Together, Stories, Trains and boats, Clothes, Garage; the postcards in the passport
-- the map since names of the whole country, the no-double-names rule and the space kept round "Where I am" and "All of Thailand"
-- 844 x 390 and the folding phone with any of the newer things; anything in daylight; a real thumb, gamepad or tilting phone
+**Never seen by anyone**: the line on the road from close by (`line3d.js`), photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; anything at noon; any phone size in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`.
 
 Proved in Node only: jobs from start to finish, directions, search, finds. The cost was measured on the test page alone: 0.03 to 0.06 ms a frame.
 
 ## Known faults, worst first
-1. Nobody has played it. Expect something to be plainly broken in the real page.
-2. The radio has no key and no button yet (see the steps).
-3. Two tries in the real city gave no picture: the first timed out waiting for the page, the second had the city up after 356 s and was stopped some minutes later, before its first picture. The machine was crowded; I took it for slow, not hung, but that is not proved.
+1. Nobody has played it with their hands.
+2. While the sound is off the radio still says what would be on; turning the knob switches the sound on.
+3. The city comes up in 70 s for `play.sh` on a machine of its own, a run takes about three minutes; `live.mjs` takes longer, a frame without a graphics card is seconds.
 4. Islands: no way over water. Bangkok to Ko Samui says "No road leads there" and shows a dotted line. Ferries are known to `transit` and should become roads of the network.
 5. A lone English line at finds when the language is Thai, where a place gives `about` as a plain string (`{ en, th }` is read too; kit was told).
 6. Where a fine land tile is missing the map falls back to the far picture: soft, with a straight seam. It heals as tiles arrive.
@@ -51,6 +49,8 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 9. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- `play.jump(E, N, { mode, yaw, ride })` is in panels.js; the missions use it. From the map it goes through `dive()`: the map runs down to the place and fades when the ground there is ready, after 14 s at the latest.
+- Pushing the stick on runs (0.38 s at the rim); the button Run stays for those who look for it.
 - The desk is one worker for everything (search, route, near, where). About 140 MB with the country read.
 - A route in three pieces: streets, main roads (`main.png`), streets, joined where nodes coincide to a metre. If nothing is found it looks again with ends up to 450 m further out: loose scraps of road ended journeys before they began.
 - Whole-country hills in the first drawing made squares arrive after 9 s on a busy machine: therefore two drawings.
@@ -69,9 +69,9 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 `js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (two workers, play.css).
 
 ## Next ten steps
-1. Real page, `play.sh`, on foot in Yaowarat, one picture at a time: does the screen come, is the minimap right, the line on the road, the district's name. Mend until it is a pleasure.
-2. `shots.sh` with all names. Read every picture as somebody who has never seen it, three worst things each, five rounds.
-3. **The radio.** `ctx.mods.sound.radio` (js/mod/sound.js, js/play/radio/): `on('car' | 'phone')`, `off()`, `next(±1)`, `tune(i)`, `volume(0..1)`, `list`, `now()` -> `{ station, th, at, title, titleTh, by, byTh, talk }` or null. My plan: a strip of the old tuner's glass, 88 to 108, under the speed; the needle glides to `at` while the sound itself hisses, the station's name in its own tongue large, the song small, all of it gone after 5 s. `Q` next, `Shift Q` back, off beyond the last one (Q is free); on a gamepad the cross left and right; on glass a tap on the strip; on foot a page "Radio" in the menu with the eight stations as a tuner to drag. Keep station, loudness and on or off in save.js; `on('car')` when getting in, `off()` or `'phone'` when getting out. Reduced motion: no gliding.
+1. The line on the road, close, by day and night; the jump from one frame into another.
+2. `shots.sh` with all names again after every change of play.css. Bright noon picture as `bg`.
+3. Listen to the radio on a real machine: does the needle arrive when the hiss ends, is the loudness right.
 4. Drive a taxi ride and a delivery from the first look to the slip in the real page as soon as `play.vehicles` is there.
 5. The start: Walk, Drive, Fly over the opening flight; the first ten seconds after the tap decide everything. Look at them.
 6. 844 x 390, 390 x 844, 884 x 1104: nothing under a thumb, safe areas, sun behind white letters (a bright noon picture as `bg`).
