@@ -87,6 +87,12 @@ export class Shape {
     this.hard.posts.push(c[0], c[2], r, c[1] + y0, c[1] + y1);
     return this;
   }
+  // a lamp that lights what is round it at night; kind 0: warm globes, 1: a white tube (lamps.js)
+  shine(x, y, z, kind = 0) {
+    const c = (this.m?.T ?? ((q) => q))([x, y, z]);
+    (this.lamps ??= []).push(c[0], c[1], c[2], kind);
+    return this;
+  }
   v(q, n, s = 0, t = 0) {
     if (this.m) {
       q = this.m.T(q);
@@ -117,6 +123,10 @@ export class Shape {
   }
   // from corner to corner; `open` lists the sides left out: any of 'x X y Y z Z' (small: the low side)
   box(x0, y0, z0, x1, y1, z1, open = '') {
+    // the wrong way round it would be inside out
+    if (x0 > x1) [x0, x1] = [x1, x0];
+    if (y0 > y1) [y0, y1] = [y1, y0];
+    if (z0 > z1) [z0, z1] = [z1, z0];
     const has = (k) => !open.includes(k);
     if (has('Z')) this.face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); // prettier-ignore
     if (has('z')) this.face([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [[x1, y0], [x0, y0], [x0, y1], [x1, y1]]); // prettier-ignore

@@ -16,7 +16,7 @@ import { KINDS } from './catalog.js';
 export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
-  HIGH = 896, // rows of the vertex texture
+  HIGH = 1024, // rows of the vertex texture
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();

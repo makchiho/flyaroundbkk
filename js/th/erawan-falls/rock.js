@@ -1,4 +1,5 @@
 // Lime rock and water of the falls: the face of a step with its sills and ledges, the water that runs down it, and the pool below with its rim.
+import { curve } from '../kit/mesh.js';
 import { outlet, shore } from './steps.js';
 const { sin, cos, PI, max, min, abs, floor, sqrt, hypot } = Math;
 export const LIME = 0xb9a582, // rock the water has built, and builds still
@@ -243,6 +244,30 @@ export function brook(g, q) {
     ];
   });
   g.solid(true);
+}
+/** the brook between two levels, `line` from above to below: nowhere under its ground, nowhere uphill, and its edges dip into the banks */
+export function stream(P, g, line, wide, lift, dip = 0.5) {
+  const L = curve(line, 4), Q = [L[0]], step = g.fine ? 1 : 3; // prettier-ignore
+  for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]], n = max(1, Math.round(hypot(b[0] - a[0], b[1] - a[1]) / step)); // prettier-ignore
+    for (let k = 1; k <= n; k++) Q.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  const N = Q.map((_, i) => {
+    const a = Q[max(0, i - 1)], b = Q[min(Q.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; // prettier-ignore
+    return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+  });
+  const at = (i, s) => [Q[i][0] + N[i][0] * s, Q[i][1] + N[i][1] * s];
+  const bed = Q.map((_, i) => max(...[-0.6, 0, 0.6].map((s) => P.ground(...at(i, s * wide)))));
+  const Y = bed.map((y, i) => max(y, bed[i - 1] ?? y, bed[i + 1] ?? y) + lift);
+  for (let i = Y.length - 2; i >= 0; i--) Y[i] = max(Y[i], Y[i + 1]);
+  const S = [[-wide - dip, -dip], [-wide, 0], [wide, 0], [wide + dip, -dip]]; // prettier-ignore
+  const p = (i, k) => { const [x, z] = at(i, S[k][0]); return [x, Y[i] + S[k][1], z]; }; // prettier-ignore
+  let run = 0;
+  for (let i = 0; i + 1 < Q.length; i++) {
+    const l = hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1]);
+    for (let k = 0; k < 3; k++) g.quad(p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k), { U: [[S[k][0], run], [S[k + 1][0], run], [S[k + 1][0], run + l], [S[k][0], run + l]] }); // prettier-ignore
+    run += l;
+  }
 }
 /** and the one that brings the water, on the terrace over the fall */
 export function feeder(g, q) {

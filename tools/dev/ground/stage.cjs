@@ -1,6 +1,7 @@
 // A page of the land that stays open, for quick rounds: the country is loaded once, changed shaders are put in while it runs.
 //   node tools/dev/ground/stage.cjs &                      opens it (LITE=0 full quality, PHONE=1, W, H the size of the pictures)
 //   tools/dev/ground/see.sh NAME "{E:-244750,N:-607100,up:1.7,yaw:250,pit:-4,h:16}" ...   one picture for each view, side by side
+//   GAME=98.9377,18.8076 opens the whole game there instead of the land alone: with roads, houses, cars. Same views, E and N as before
 // Before every job the texts of js/shade/ are read again. A change anywhere else needs a fresh page: see.sh -r NAME ...
 const { chromium } = require('playwright'),
   http = require('http'),
@@ -9,7 +10,10 @@ const S = process.env.THAI || process.env.HOME + '/thai',
   W = +process.env.W || 640,
   H = +process.env.H || 360,
   port = +process.env.PORT || 8811,
-  page = `http://localhost:8800/ground/js/land/test.html?${process.env.LITE === '0' ? 'full' : 'lite'}${process.env.PHONE ? '&phone' : ''}&lens`;
+  game = process.env.GAME,
+  page = game
+    ? `http://localhost:8800/ground/index.html?still&n=1${process.env.LITE === '0' ? '' : '&lite'}&at=${game},300,0,25`
+    : `http://localhost:8800/ground/js/land/test.html?${process.env.LITE === '0' ? 'full' : 'lite'}${process.env.PHONE ? '&phone' : ''}&lens`;
 let p,
   b,
   turn = 0,
@@ -38,6 +42,58 @@ async function open() {
   await p.route('**/js/shade/*.js?v=*', edition);
   await p.goto(page);
   await p.waitForFunction(() => document.title === 'ready' || document.title === 'error');
+  if (game) await p.evaluate(inGame);
+}
+// look() of js/land/test.js for the whole game
+async function inGame() {
+  const g = (f) => import(new URL(f, document.baseURI).href),
+    [{ land }, { O, frameOf }, { cutLand }, { updateMods }, weather, lens] = await Promise.all(
+      ['js/land/index.js', 'js/land/frame.js', 'js/cut.js', 'js/mods.js', 'js/mod/weather.js', 'js/mod/lens.js'].map(g),
+    ),
+    { E, THREE } = B,
+    eye = { x: 0, z: 0, up: 1.7, yaw: 0, pit: 0 },
+    focus = new THREE.Vector3(),
+    wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const pose = () => {
+    const y = Math.max(cutLand(eye.x, eye.z), land.water(eye.x, eye.z) ?? -1e9) + eye.up,
+      [a, b] = [(eye.yaw * Math.PI) / 180, (eye.pit * Math.PI) / 180],
+      [dx, dy, dz] = [Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)],
+      d = Math.min(60, b < -0.02 ? eye.up / -dy : 1e9);
+    E.camera.position.set(eye.x, y, eye.z);
+    E.camera.lookAt(eye.x + dx, y + dy, eye.z + dz);
+    E.camera.updateMatrixWorld();
+    focus.set(eye.x + dx * d, y + dy * d, eye.z + dz * d);
+    return d;
+  };
+  const look = async (o) => {
+    if (o.E !== undefined) {
+      const [x, z] = frameOf(o.E, o.N);
+      if (x !== O.x || z !== O.z) E.shift(x, z);
+      Object.assign(eye, { x: o.E - x, z: -o.N - z });
+    }
+    for (const k of ['up', 'yaw', 'pit']) if (o[k] !== undefined) eye[k] = o[k];
+    E.camera.fov = o.fov || 60;
+    if (o.h) E.setHour(o.h);
+    weather.set(o.w || 'clear', 0);
+    lens.focusOn?.(o.focus || 200);
+    for (let i = 0, still = 0; i < 900 && still < 6; i++) {
+      pose();
+      updateMods(i ? 0 : 0.04, E.camera.position);
+      E.stream(E.camera.position, focus);
+      await wait(20);
+      still = !E.stat.want && E.idle() ? still + 1 : 0;
+    }
+    B.Tr.update(0.4, E.camera.position);
+    for (let i = 0; i < (o.n || 4); i++) {
+      updateMods(i ? 0 : 0.016, E.camera.position);
+      const d = pose();
+      E.frame(i ? 0 : 0.016, focus, d);
+      await wait(0);
+    }
+    const i = land.kind(eye.x, eye.z);
+    console.log(JSON.stringify({ y: +E.camera.position.y.toFixed(1), kind: i, tris: E.stat.tris, calls: E.stat.calls }));
+  };
+  Object.assign(window, { look, E, land, O, THREE, cutLand });
 }
 const swap = (v) =>
   p.evaluate(async (v) => {

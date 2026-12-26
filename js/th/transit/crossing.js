@@ -15,7 +15,8 @@ export const init = (m) => {
   M = m;
   play.movers?.push(solids);
 };
-const linesAt = (line, s) => [line, ...M.lines().filter((l) => l.plan && l.shares?.[0] === line.id && s < l.shares[1])];
+// every line whose trains come over it, and where it lies on each
+const linesAt = (line, s) => line.kin(s);
 /** the crossings about: [[distance, key, how to make it]] for index.js, like the stations */
 export function things(E0, N0, r) {
   const out = [];

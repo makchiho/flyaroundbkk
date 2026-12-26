@@ -113,7 +113,7 @@ void main() {
         ao *= 1. - .25 * win;
       }
       vec3 V = normalize(uCam - vP);
-      vec2 j = h22(i + floor(vP.xz * .02)) - .5;
+      vec2 j = h22(i + floor((vP.xz + uO) * .02)) - .5;
       vec3 T = normalize(vec3(N.z, 0., -N.x)), n2 = normalize(N + (T * j.x + vec3(0., j.y, 0.)) * .02);
       float F = mix(gl ? .24 : .06, 1., pow(1. - max(dot(n2, V), .02), 4.));
       vec3 R = reflect(-V, n2);
@@ -203,7 +203,7 @@ void main() {
   float ao = mix(.62, 1., smoothstep(0., 10., vP.y)), pane = 0.;
   vec3 e = vec3(0.);
   if (win) {
-    vec2 j = h22(i + floor(vP.xz * .02)) - .5;
+    vec2 j = h22(i + floor((vP.xz + uO) * .02)) - .5;
     float far = smoothstep(.6, 1.6, w.y);
     if (m == 2) {
       // offices: a tenant holds two floors, some rooms of a floor are dark
