@@ -372,6 +372,14 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 surfaces: asphalt, concrete, paving, wood, earth, gravel, rock, sand, mud, grass, water
 
+## stories
+
+`sound.cue(mood, 'music')`: plays on until the next mood, `none`, or the end of the mission; silent while the radio is on.
+
+quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, bell, fog, night-train, relay-end, drive, dawn-drive, errand, city, market, river, sea, mek, mountain, fly, kite, kolae, baba, monkey, train-pass, finale, chase, race, rival, river-race, night-chase, relay, launch, storm, sneak, ghosts, forest, naga, nang, morlam, khaen, likay, nora, drums
+
+`sound.cue(tune, { bpm, beats, rounds })`, the numbers of a step to be pressed in time: cook, paint, match, nora, krathong, khaen, flute, drums
+
 ## radio
 
 0. เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
