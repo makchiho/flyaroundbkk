@@ -7,7 +7,7 @@ import { stand, fell, U } from '../trees.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
-import { WEST, SOUTH } from './height.js';
+import { WEST, SOUTH, old } from './height.js';
 import { hash } from './noise.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
@@ -117,7 +117,9 @@ const span = [0, 0];
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
   for (const r of rings) {
-    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j) => {
+    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j, E, N) => {
+        const s = UNIT * 2 ** r.n;
+        if (old(E, N) && old(E + s, N + s)) return null; // the old city has its own trees, at every distance
         const y = relief(i * 2 ** r.n, j * 2 ** r.n, r.n);
         span[0] = y[0];
         span[1] = y[1] + 30;
