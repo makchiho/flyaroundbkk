@@ -177,15 +177,16 @@ def measured(B, box, cells):
 
 
 def joined(b, near):
-    """On how many of its two long sides a building shares the wall with the next one that runs the same way, as in a row of shophouses.
-    near: numbers of the neighbours of each building."""
+    """Whether a building shares the wall of a long side with the next one that runs the same way: 0 no, 1 as one of a pair, 2 in a row of three
+    or more. near: numbers of the neighbours of each building."""
     ex, ey = np.cos(b[:, 4])[:, None], np.sin(b[:, 4])[:, None]
     dx, dy = b[near, 0] - b[:, :1], b[near, 1] - b[:, 1:2]
     ahead, aside = dx * ex + dy * ey, dy * ex - dx * ey
     wall = np.abs(np.abs(aside) - (b[near, 3] + b[:, 3:4]) / 2) < 1.2
     level = np.abs(ahead) < 0.35 * np.minimum(b[near, 2], b[:, 2:3]) + 2
     same = wall & level & (np.abs(np.sin(b[near, 4] - b[:, 4:5])) < 0.2) & (near != np.arange(len(b))[:, None])
-    return (same & (aside > 0)).any(1).astype(int) + (same & (aside < 0)).any(1)
+    sides = (same & (aside > 0)).any(1).astype(int) + (same & (aside < 0)).any(1)
+    return np.maximum(sides, (np.where(same, sides[near], 0)).max(1))
 
 
 def streets(B, L):
@@ -340,7 +341,8 @@ def dress(B, I, J, L, land, spots):
     plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
     plot |= ~house & (wide > 3.4) & (wide < 14) & (long > 2.1 * wide) & (long < 60) & (fill > 0.7) & (crowd < 29) & (gap < 7) & (along < 0.4)
     # wall to wall with the next one: terraces and the deep plots of old towns
-    wall = (joined(b, near) if n > 12 else np.zeros(n)) > 0
+    wall = joined(b, near) if n > 12 else np.zeros(n)
+    wall = (wall == 2) | (wall == 1) & (main | (road <= 5) & (gap < 9) & (along < 0.4) & (long > 2.2 * wide))
     terrace = wall & ~house & (wide > 3) & (long < 65) & (fill > 0.7) & (crowd < 75) & ((wide < 8.5) & (long > 1.35 * wide) | (wide < 14) & (long > 2 * wide))
     plot |= terrace
     row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24) | terrace & (H > 0))
