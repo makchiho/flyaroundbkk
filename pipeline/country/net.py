@@ -342,8 +342,8 @@ def hilbert(x, y, bits=20):
     return d
 
 
-def build(only=None):
-    S, text = together(sorted(STORE.glob("*_*.npz")))
+def build(squares, only=None):
+    S, text = together([f for i, j in squares if (f := STORE / f"{i}_{j}.npz").exists()])
     say(f"{len(S['count']):,} segments, {len(S['P']):,} points, {len(text):,} names")
     place, E = edges(S)
     P = S["P"]
@@ -408,7 +408,7 @@ def main():
         if not (STORE / f"{q[0]}_{q[1]}.npz").exists():
             gather(*q)
     only = {tuple(map(int, q.split("_"))) for q in a.only.split(",")} if a.only else None
-    index = build(only)
+    index = build(squares, only)
     if only is None:
         from map_base import write_json
 
