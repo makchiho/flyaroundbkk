@@ -1,5 +1,5 @@
 // What gathers before a shop, a workshop or a house: pots, stools, buckets, washing, brooms; and what lies about. Front is +z, towards the road.
-import { M, TINT, rnd, rect, pick, print, sign, stool, table, jar, bottle, bowl, basket, crate, gas, stain, tuft, STEEL, WHITE } from './parts.js'; // prettier-ignore
+import { M, TINT, rnd, rect, pick, print, sign, stool, table, jar, bottle, bowl, basket, crate, gas, stain, tuft, bulbs as string, STEEL, WHITE } from './parts.js'; // prettier-ignore
 import { shed } from './stalls.js';
 // a soft line through a few points
 const soft = (f, P) => {
@@ -290,6 +290,14 @@ export const FRONT = {
       f.hang((px, y) => ((px - x) / 0.44) * (1.1 - (y - 0.7) / 2.4), () => print(f, x + 0.21, 1.4, 0.022, 0.34, 0.9, 2, 'poster', i));
     });
   }, // prettier-ignore
+  // two bamboo poles in tins of concrete and a string of bulbs between them, over the tables of an evening
+  bulbs: (f) => {
+    for (const s of [-1, 1]) {
+      f.ink(0xb9a02a, M.paint).lathe([[0.13, 0], [0.13, 0.3], [0.12, 0.3]], 12, s * 2.6, 0, 0).ink(0x9a958a, M.concrete).disc(s * 2.6, 0.29, 0, 0.12, 0, 10, 'y');
+      f.ink(0xb99a5a, M.wood).rod([s * 2.6, 0.2, 0], [s * 2.66, 2.75, 0], 0.028, 0.022, 7);
+    }
+    string(f, [-2.66, 2.7, 0], [2.66, 2.7, 0], 9, 0.34, 0.55);
+  }, // prettier-ignore
   // ---- on the poles ----
   // the meters of a dozen households with their bird's nest of wire
   meters: (f) => {
@@ -381,7 +389,7 @@ export const FRONT = {
       for (let i = 0; i < 6; i++) f.rod([0.34, 0.32, s * 0.37], [0.34 + Math.cos(i * 1.05) * 0.27, 0.32 + Math.sin(i * 1.05) * 0.27, s * 0.37], 0.004, undefined, 3);
       f.rod([-0.55, 0.5, s * 0.25], [-0.55, 0.02, s * 0.25], 0.016, undefined, 5);
     }
-    covered(f, 1.5, 0.82, 0.74, 0.46, 0x3d6c98, 3);
+    covered(f, 1.5, 0.82, 0.74, 0.46, 0x2c5078, 3);
     f.ink(STEEL, M.chrome).tube([[-0.74, 0.76, 0.22], [-0.98, 0.84, 0.22], [-0.98, 0.84, -0.22], [-0.74, 0.76, -0.22]], 0.015, 6);
     // the umbrella, shut, on top; bricks for the wheels; the chain
     f.ink(0xd8d8d4, M.steel).rod([-0.8, 1.42, -0.05], [0.95, 1.46, 0.02], 0.016, undefined, 6).ink(TINT, M.cloth).push().move(0.1, 1.45, 0).tilt(0, -Math.PI / 2).lathe([[0.02, -0.75], [0.075, -0.6], [0.06, 0.2], [0.02, 0.6]], 9).pop();
@@ -390,7 +398,7 @@ export const FRONT = {
   }, // prettier-ignore
   // the table of a stand with its things under a sheet
   tableShut: (f) => {
-    covered(f, 1.9, 0.78, 0.9, 0.06, 0x6d7f6a, 5, 0.2);
+    covered(f, 1.9, 0.78, 0.9, 0.06, 0x56684f, 5, 0.2);
     f.ink(0x9a958a, M.concrete);
     for (const [x, z] of [[-0.6, 0.2], [0.5, -0.1], [0.1, 0.25]]) f.box(x, 0.86, z, 0.19, 0.08, 0.1, { r: 0.008 });
   }, // prettier-ignore

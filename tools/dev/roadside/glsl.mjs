@@ -7,6 +7,7 @@ const R = new URL('../../../js/', import.meta.url).href,
   W = (process.env.THAI || homedir() + '/thai') + '/work/roadside-glsl/';
 mkdirSync(W, { recursive: true });
 const { COMMON } = await import(R + 'shade/common.js');
+const { WIND_GLSL } = await import(R + 'shade/wind.js');
 const S = await import(R + 'th/roadside/shade.js'),
   X = await import(R + 'shade/road.js');
 const V = `#version 300 es
@@ -34,7 +35,8 @@ const fum = readFileSync(new URL('th/roadside/fumes.js', R), 'utf8'),
     return fum
       .slice(i, fum.indexOf('`;', i))
       .replace(/\$\{PUFFS\}/g, '9')
-      .replace(/\$\{REACH\}/g, '75');
+      .replace(/\$\{REACH\}/g, '75')
+      .replace('${WIND_GLSL}', WIND_GLSL);
   };
 const L = {
   pile: [S.PILE_VS, COMMON + S.PILE_FS],

@@ -213,6 +213,30 @@ export function street(C, l) {
           const [tx, ty, e] = l.beside(s, side, off);
           if (g.claim(tx, ty, 0.7, 1.1)) put('tables', tx, ty, e);
         }
+        // room behind them: more tables under a string of bulbs, the washing up out of sight, a stack of stools
+        const mid = s - 3.3 * (n / 2) - 1,
+          back = (u, w, r) => {
+            const [bx, by, b] = l.beside(mid + u, side, off + w);
+            return g.claim(bx, by, r, r + 0.25) ? [bx, by, b] : null;
+          };
+        let set = 0;
+        for (const [u, w] of [
+          [-1.1, 2.7],
+          [1.3, 2.9],
+          [0.1, 4.8],
+        ]) {
+          const p = (n > 1 || D.is(0.4)) && back(u, w, 0.75);
+          if (p) (set++, put('tables', p[0], p[1], p[2] + D.in(-0.3, 0.3)));
+        }
+        if (set > 1) {
+          const [bx, by, b] = l.beside(mid, side, off + 3.6);
+          put('bulbs', bx, by, b);
+          for (const u of [-1.3, 1.3]) C.lamps.push(...from(bx, by, b, u, 0), 2.3, 0.35);
+        }
+        const w = back(-3.4, 1.9, 0.6);
+        if (w) put('washing', ...w);
+        const q2 = back(3.1, 1.7, 0.5);
+        if (q2) put(D.pick(['stools', 'icebox', 'jugs', 'crates']), ...q2, { col: D.pick(CLOTH) });
         continue;
       }
       if (q < 0.42) {

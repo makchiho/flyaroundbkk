@@ -142,6 +142,7 @@ export const KINDS = [
   K('weeds', 60, 0),
   K('oil', 90, 0),
   K('puddle', 90, 0),
+  K('bulbs', 320, 40, { wide: 3 }),
   // stands whose people have gone home: shut() of stands.js
   K('cartShut', 340, 75, STALL),
   K('tableShut', 260, 60),

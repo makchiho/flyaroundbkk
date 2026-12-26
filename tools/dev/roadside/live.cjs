@@ -62,8 +62,8 @@ c.save(sys.argv[1],quality=90)`, out, String(n), ...F]);
 // runs in the page
 async function inside() {
   const u = (f) => new URL(f, document.baseURI).href, { B } = window, hooks = await import(u('js/hooks.js'));
-  let pile, road, frame, land, signs;
-  try { pile = await import(u('js/th/roadside/pile.js')); road = await import(u('js/th/roadside/index.js')); frame = await import(u('js/land/frame.js')); land = (await import(u('js/land/index.js'))).land; signs = await import(u('js/th/roadside/signs.js')); } catch { /* main has none of these */ }
+  let pile, road, frame, land, signs, clock;
+  try { pile = await import(u('js/th/roadside/pile.js')); road = await import(u('js/th/roadside/index.js')); frame = await import(u('js/land/frame.js')); land = (await import(u('js/land/index.js'))).land; signs = await import(u('js/th/roadside/signs.js')); clock = (await import(u('js/play/online/clock.js'))).clock; } catch { /* main has none of these */ }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   Object.assign(window, { pile, road, hooks, frame, land });
   window.front_ = (name, [n = 0, dist = 5, side = 25, up = 1.6, tilt = 4, fov = 55]) => {
@@ -89,7 +89,7 @@ async function inside() {
     };
     C.pilot = see;
     C.set({ x, z, y: up, d: 14, yaw: 0, pit: 0.1 });
-    if (hour) E.setHour(hour);
+    if (hour) { E.setHour(hour); if (clock) { const c = clock.now(); clock.set(c + (((hour - clock.hour() + 36) % 24) - 12) * 3600e3, 1, 'picture'); } } // what is open goes by the clock
     let q = 0;
     for (let i = 0; i < 900 && q < 10; i++) {
       E.recentre?.();
