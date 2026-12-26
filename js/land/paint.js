@@ -1,0 +1,187 @@
+// What covers the ground and what colour it has, in pieces for the windows of js/land/cover.js. Runs in the worker.
+//
+// Close by the satellite's picture is far too coarse (a dot is ten metres), so the outlines come from rules: every field has one colour, the
+// one the picture shows in its middle, and a bund round it; edges between woods, fields and sand wander instead of going in steps.
+import * as files from './sources.js';
+import * as H from './height.js';
+import { field } from './fields.js';
+import { hash, noise, clamp, smooth, mix } from './noise.js';
+const { WEST, SOUTH } = H;
+
+// ---- pictures ----
+// { e, top, size: metres to a dot, w, h, d: rgba from the north down }
+const unpack = (p, e, n, side) => {
+  if (!p) return null;
+  let d = p.data;
+  const w = p.width,
+    h = p.height;
+  if (!d) {
+    const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    g.drawImage(p, 0, 0);
+    d = g.getImageData(0, 0, w, h).data;
+    p.close?.();
+  }
+  const size = side / w;
+  return { e, top: n + size * h, size, w, h, d };
+};
+// a few at a time stay unpacked: each is sixteen megabytes
+class Shelf {
+  constructor(most, get) {
+    Object.assign(this, { most, get, m: new Map() });
+  }
+  async take(a, b) {
+    const k = a + '_' + b;
+    let p = this.m.get(k);
+    this.m.delete(k);
+    p ??= this.get(a, b).catch(() => null);
+    this.m.set(k, p);
+    while (this.m.size > this.most) this.m.delete(this.m.keys().next().value);
+    return p;
+  }
+}
+const near = new Shelf(4, async (A, B) => unpack(await files.picture(A, B), WEST + A * 20000, SOUTH + B * 20000, 20000)),
+  mid = new Shelf(4, async (a, b) => unpack(await files.midPicture(a, b), WEST + a * 80000, SOUTH + b * 80000, 80000));
+let far = null;
+const farOne = () => (far ??= files.farPicture().then((p) => p && unpack(p.p, p.e, p.n, p.step * p.p.width)));
+const rgb = [0, 0, 0];
+function look(p, E, N) {
+  const x = clamp((E - p.e) / p.size - 0.5, 0, p.w - 1.001),
+    y = clamp((p.top - N) / p.size - 0.5, 0, p.h - 1.001),
+    i = Math.floor(x),
+    j = Math.floor(y),
+    u = x - i,
+    v = y - j,
+    q = (j * p.w + i) * 4,
+    r = q + p.w * 4,
+    d = p.d;
+  for (let c = 0; c < 3; c++)
+    rgb[c] = (d[q + c] * (1 - u) + d[q + 4 + c] * u) * (1 - v) + (d[r + c] * (1 - u) + d[r + 4 + c] * u) * v;
+  return rgb;
+}
+// the pictures a box needs, best first: tiles of 20 km, squares of 80 km, the whole country
+async function shown(E0, N0, E1, N1, fine) {
+  const P = [],
+    [a0, b0] = H.midOf(E0, N0),
+    [a1, b1] = H.midOf(E1, N1);
+  if (fine) {
+    const [c0, d0] = H.tileOf(E0, N0),
+      [c1, d1] = H.tileOf(E1, N1);
+    for (let d = d0; d <= d1; d++) for (let c = c0; c <= c1; c++) P.push(near.take(c, d));
+  }
+  const n = await Promise.all(P);
+  if (!fine || n.some((p) => !p)) {
+    const M = [];
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) M.push(mid.take(a, b));
+    n.push(...(await Promise.all(M)));
+  }
+  n.push(await farOne());
+  return n.filter(Boolean);
+}
+// rivers and lakes among the coloured layers; the sea is KIND.water
+export const FRESH = 24;
+let was = null;
+const seen = (P, E, N) => {
+  const on = (p) => E >= p.e && E < p.e + p.w * p.size && N < p.top && N >= p.top - p.h * p.size;
+  if (!was || was.of !== P || !on(was.p)) was = { of: P, p: P.find(on) || P[P.length - 1] };
+  return look(was.p, E, N);
+};
+
+// ---- what covers a place ----
+function covered(E, N) {
+  // neither woods nor fields end in squares
+  const w = noise(E / 13, N / 13, 81) * 5 + noise(E / 5, N / 5, 83) * 2,
+    v = noise(E / 13, N / 13, 82) * 5 + noise(E / 5, N / 5, 84) * 2;
+  let k = H.kind(E + w, N + v);
+  if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null ? 9 : k === 9 ? 3 : k;
+  return k;
+}
+// How far a field has come, 0 to 1, as its colour in the picture tells: ploughed .1, under water .25, young .4, full .6, gold .8, stubble .95
+function stage(r, g, b, seed) {
+  const l = r + g + b + 1,
+    green = (2 * g - r - b) / l,
+    warm = (r - b) / l,
+    light = l / 765;
+  if (light < 0.2 && green < 0.06) return 0.2 + 0.1 * seed; // dark and wet
+  if (green > 0.1) return 0.45 + 0.25 * clamp((green - 0.1) * 4) + 0.06 * (seed - 0.5);
+  if (green > 0.045) return seed < 0.35 ? 0.32 + 0.1 * seed : warm > 0.13 ? 0.78 : 0.5;
+  if (warm > 0.16) return seed < 0.4 ? 0.8 : seed < 0.8 ? 0.95 : 0.1;
+  return seed < 0.25 ? 0.25 : seed < 0.5 ? 0.1 : 0.95;
+}
+const memo = new Map();
+function farmed(P, f) {
+  let q = memo.get(f.id);
+  if (!q) {
+    if (memo.size > 6000) memo.clear();
+    const c = seen(P, f.e, f.n);
+    q = { r: c[0], g: c[1], b: c[2], stage: 0 };
+    q.stage = stage(q.r, q.g, q.b, f.seed);
+    memo.set(f.id, q);
+  }
+  return q;
+}
+const isField = (k) => k === 5 || k === 4;
+const isGrove = (k) => k === 12 || k === 14 || k === 15 || k === 16;
+
+// layer 0, 1.22 m: kind, stage of the field or a number of its own, metres to its edge * 32, direction of its rows
+async function close({ step, r: [i0, j0, w, h] }) {
+  const E0 = WEST + i0 * step,
+    N0 = SOUTH + j0 * step;
+  await H.need(E0, N0, E0 + w * step, N0 + h * step);
+  const P = await shown(E0 - 300, N0 - 300, E0 + w * step + 300, N0 + h * step + 300, true),
+    c = new Uint8Array(w * h * 4),
+    kinds = new Uint8Array(w * h);
+  for (let j = 0, q = 0; j < h; j++) {
+    const N = N0 + (j + 0.5) * step;
+    for (let i = 0; i < w; i++, q += 4) {
+      const E = E0 + (i + 0.5) * step,
+        k = covered(E, N);
+      c[q] = kinds[q >> 2] = k;
+      if (isField(k) || isGrove(k)) {
+        const f = field(E, N);
+        c[q + 1] = isField(k) ? farmed(P, f).stage * 255 : f.seed * 255;
+        c[q + 2] = Math.min(255, f.edge * 32);
+        c[q + 3] = ((((f.turn / Math.PI) % 1) + 1) % 1) * 255;
+      } else if (k === 9) {
+        c[q + 1] = H.waterKind(E, N) * 40;
+        c[q + 2] = 255;
+      } else {
+        c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
+        c[q + 2] = 255;
+      }
+    }
+  }
+  return { c, kinds };
+}
+// the coloured layers; the kind of ground stands in the alpha
+async function tint({ step, fine, r: [i0, j0, w, h] }) {
+  const E0 = WEST + i0 * step,
+    N0 = SOUTH + j0 * step,
+    E1 = E0 + w * step,
+    N1 = N0 + h * step,
+    c = new Uint8Array(w * h * 4),
+    sharp = step < 5;
+  if (fine) await H.need(E0, N0, E1, N1);
+  const P = await shown(E0, N0, E1, N1, fine);
+  for (let j = 0, q = 0; j < h; j++) {
+    const N = N0 + (j + 0.5) * step;
+    for (let i = 0; i < w; i++, q += 4) {
+      const E = E0 + (i + 0.5) * step,
+        k = sharp ? covered(E, N) : fine ? H.kind(E, N) : H.farKind(E, N);
+      let o = null,
+        l = 1;
+      if (sharp && isField(k)) {
+        const f = field(E, N);
+        o = farmed(P, f);
+        l = mix(0.8, 1, smooth(0.4, 2.2, f.edge));
+      }
+      const p = seen(P, E, N),
+        m = o ? 0.8 : 0;
+      c[q] = (p[0] + ((o?.r ?? 0) - p[0]) * m) * l;
+      c[q + 1] = (p[1] + ((o?.g ?? 0) - p[1]) * m) * l;
+      c[q + 2] = (p[2] + ((o?.b ?? 0) - p[2]) * m) * l;
+      c[q + 3] = k === 9 && fine && H.waterKind(E, N) > 1 ? FRESH : k;
+    }
+  }
+  return { c };
+}
+export const jobs = { close, tint };

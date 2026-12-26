@@ -1,6 +1,6 @@
 // Surfaces of the bridges and halls: stone, painted steel, gilding, patina, glazed tiles, water, hedges and lamps, all worked out in the shader.
 import * as THREE from 'three';
-import { mat, add } from '../../engine.js';
+import { mat, stay as add } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { S } from './mason.js';
 export const SITES = 16;

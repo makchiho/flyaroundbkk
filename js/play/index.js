@@ -1,20 +1,423 @@
-// The game: who you are, where, and what you are doing. One mode at a time; each is registered with mode_(name, { start, step, stop, camera }).
+// The game: who you are, where, and what you are doing. One mode at a time; each is registered with
+//   play.mode_(name, { start(how, was), step(dt), stop(next), camera(dt) })
+// camera() says what it wants to see, see follow() in camera.js; index.js moves the picture. 'map' and 'fly' belong to js/controls.js and
+// js/mod/bird.js, which move it themselves. On foot is at home here; 'drive' comes from js/play/drive.js.
+//
+//   play.enter('foot', { x, z })            on the nearest pavement, facing the street; with y and yaw, or from a vehicle, just there
+//   play.enter('drive', { ride })  play.enter('map')  play.enter('fly')
+//   play.use(name, f)                       things one can use: f(me, reach) -> null or { id, en, th, d: metres, go() }, asked ten times a
+//                                           second; the nearest is offered as play.offer and go() is called when the player presses "use".
+//                                           A shop, a food stall or a ticket gate is one call of this.
+//   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
+//   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
+import * as solid from './solid.js';
+import { stat as shapes } from './places.js';
+import * as walk from './walk.js';
+import * as camera from './camera.js';
+import { hooks } from '../hooks.js';
+import { O, toCountry, toScene } from '../land/frame.js';
 const modes = new Map(),
-  ears = new Map();
+  ears = new Map(),
+  uses = new Map(),
+  spots = new Map();
+let ctx = null, // { E, C, Tr, still } once the page is there
+  hero = null, // js/play/hero/index.js
+  mods = null,
+  around = null; // js/play/around.js
 export const play = {
-  mode: 'map', // 'map' and 'fly' belong to js/controls.js and js/mod/bird.js
+  mode: 'map',
   me: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 }, // scene metres, radians (0 looks north, clockwise), metres a second
   ride: null, // what you sit in
-  input: { move: [0, 0], look: [0, 0], run: false, jump: false, use: false, brake: false, horn: false, lights: false }, // js/play/input.js
+  offer: null, // what "use" would do now: { id, en, th }
+  paused: false,
+  read: null, // js/play/input.js: called first in every step to fill input
+  input: { move: [0, 0], look: [0, 0], run: false, jump: false, use: false, brake: false, horn: false, lights: false },
+  vehicles: null, // js/play/vehicles.js puts itself here: near(), hail(), solids()
+  view: camera.view,
+  body: walk.body,
   mode_: (name, m) => modes.set(name, m),
   on: (event, f) => (ears.get(event) ?? ears.set(event, []).get(event)).push(f), // 'mode', 'ride', 'place', 'splash', 'bump' ...
-  tell: (event, ...a) => (ears.get(event) ?? []).forEach((f) => f(...a)),
+  tell: (event, ...a) =>
+    (ears.get(event) ?? []).forEach((f) => {
+      try {
+        f(...a);
+      } catch (e) {
+        console.error('play', event, e.stack || e);
+      }
+    }),
+  use: (name, f) => (f ? uses.set(name, f) : uses.delete(name)),
+  spot: (name, s) => (s?.go ? spots.set(name, s) : spots.delete(name)),
+  act: (name, seconds) => walk.act(name, seconds),
   enter(name, how = {}) {
-    modes.get(this.mode)?.stop?.(name);
+    if (!modes.has(name)) return false;
     const was = this.mode;
+    if (was === name && !how.again) {
+      if (name === 'foot' && how.x !== undefined) modes.get(name).start(how, was);
+      return true;
+    }
+    this.offer = null;
+    modes.get(was)?.stop?.(name);
     this.mode = name;
-    modes.get(name)?.start?.(how, was);
+    modes.get(name).start?.(how, was);
     this.tell('mode', name, was);
+    return true;
   },
   step: (dt) => modes.get(play.mode)?.step?.(dt),
 };
+export default play;
+const { body } = walk,
+  EYE = 1.6,
+  mine = (name) => name !== 'map' && name !== 'fly'; // modes whose camera is moved from here
+
+// ---- on foot ----
+let waiting = null, // { x, z, how, since }: until the ground there has arrived
+  going = null; // on the way to a door: { x, z, yaw, then, t }
+function arrive({ x, z, how }) {
+  let s;
+  if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
+  else s = walk.pavement(x, z);
+  walk.put(s.x, s.z, how.yaw ?? s.yaw, s.y);
+  // with the back to a wall there is no room for the camera: look along the street rather than across it
+  if (how.yaw === undefined) {
+    let best = -9;
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.35, -1.35]) {
+      const a = s.yaw + turn,
+        free = 4 * solid.ray(s.x, body.y + 1.6, s.z, s.x - Math.sin(a) * 4, body.y + 1.9, s.z + Math.cos(a) * 4),
+        ahead = 9 * solid.ray(s.x, body.y + 1.5, s.z, s.x + Math.sin(a) * 9, body.y + 1.5, s.z - Math.cos(a) * 9),
+        worth = Math.min(free, 3.4) + ahead * 0.1 - Math.abs(turn) * 0.5;
+      if (worth > best) ((best = worth), (body.yaw = a));
+    }
+  }
+  camera.cut(body.yaw);
+  waiting = null;
+  stand();
+  play.tell('place', play.me);
+}
+function stand() {
+  const { me } = play;
+  for (const k of ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz']) me[k] = body[k];
+}
+// lets the player walk somewhere by itself, then calls back; whoever steers meanwhile calls it off
+export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
+play.walkTo = walkTo;
+play.mode_('foot', {
+  start(how, was) {
+    const { x = play.me.x, z = play.me.z } = how;
+    going = null;
+    if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
+      arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
+    else {
+      waiting = { x, z, how, since: 0 };
+      play.me.x = x;
+      play.me.z = z;
+    }
+  },
+  stop() {
+    waiting = going = null;
+    hero?.hide?.();
+  },
+  step(dt) {
+    const i = play.input;
+    if (waiting) {
+      waiting.since += dt;
+      if (solid.ready(waiting.x, waiting.z, 30) || waiting.since > 20) arrive(waiting);
+      else return;
+    }
+    let input = i,
+      yaw = camera.view.yaw;
+    if (going) {
+      const dx = going.x - body.x,
+        dz = going.z - body.z,
+        d = Math.hypot(dx, dz);
+      going.t += dt;
+      if (Math.hypot(...i.move) > 0.5 && going.t > 0.4) going = null;
+      else if (d < 0.18 || (going.t > 5 && d < 2)) {
+        const g = going;
+        going = null;
+        if (g.yaw !== undefined) body.yaw = g.yaw;
+        g.then();
+        if (play.mode !== 'foot') return;
+      } else if (going.t > 6) going = null;
+      else {
+        yaw = Math.atan2(dx, -dz);
+        input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
+      }
+    }
+    // cars and the like: they stop one, and what comes fast enough knocks one over
+    for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
+    for (const n of walk.step(dt, input, yaw, camera.view.pitch)) {
+      if (n === 'splash' || n === 'land' || n === 'fall' || n === 'climb' || n === 'jump') play.tell(n, body);
+      if (n === 'fall') play.tell('bump', 0.6);
+    }
+    stand();
+    if (i.use) {
+      if (body.mode === 'sit') walk.stand();
+      else if (play.offer?.go && !going) play.offer.go();
+    }
+    pose(dt);
+  },
+  camera() {
+    const low =
+        body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
+      e = hero?.points?.eyes;
+    if (waiting) return { at: [waiting.x, 18, waiting.z], yaw: camera.view.yaw, back: 26, up: 6, view: 'over', pitch: -0.6 };
+    return {
+      at: [body.x, body.y + low, body.z],
+      yaw: body.yaw,
+      speed: Math.hypot(body.vx, body.vz),
+      back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
+      up: 0.28,
+      side: body.mode === 'down' ? 0 : 0.42,
+      fov: 54,
+      view: 'over',
+      under: body.mode === 'dive',
+      eye: e
+        ? [e[0], e[1], e[2]]
+        : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
+    };
+  },
+});
+// a moving box that touches the player at speed
+function hit(m) {
+  const c = Math.cos(m.yaw),
+    s = Math.sin(m.yaw),
+    dx = body.x - m.x,
+    dz = body.z - m.z,
+    u = dx * c - dz * s,
+    w = dx * s + dz * c;
+  if (Math.abs(u) > m.hl + 0.35 || Math.abs(w) > m.hw + 0.3 || body.y > m.y1 - 0.2 || body.y + 1.7 < m.y0) return;
+  // how fast it comes at the player, not past
+  const vx = m.v * c - body.vx,
+    vz = -m.v * s - body.vz,
+    ahead = Math.abs(w) < m.hw + 0.1 && u * Math.sign(m.v || 1) > 0;
+  if (Math.abs(m.v) < 2.6 || !ahead) return;
+  walk.knock(vx, vz);
+  play.tell('bump', Math.min(1, Math.abs(m.v) / 12), m);
+}
+// the body: what js/play/hero/ wants to know, or a passer-by as a stand-in until it is there
+let stride = 0;
+const look = { seed: 0.37, who: null };
+function pose(dt) {
+  const b = body;
+  if (hero) {
+    hero.show?.();
+    hero.place(b.x, b.y, b.z, b.yaw);
+    hero.head?.(!camera.view.eyes);
+    const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
+    if (b.water !== null) s.water = b.water;
+    if (b.act) ((s.act = b.act), (s.t = b.actTime));
+    if (b.mode === 'climb') {
+      s.t = b.time;
+      s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
+      s.high = b.ledge.high;
+    }
+    if (b.knock) s.knock = b.knock;
+    hero.pose(s, dt);
+  } else if (mods?.people?.lead && !camera.view.eyes) {
+    const P = mods.people;
+    look.who ??= P.outfitOf(look.seed, 'walk');
+    stride = (stride + (b.speed * dt) / P.strideOf(Math.max(b.speed, 0.6), look.seed, look.who)) % 1000;
+    P.lead(
+      b.x,
+      b.y,
+      b.z,
+      Math.PI / 2 - b.yaw,
+      Math.min(1, b.speed / 1.2),
+      stride,
+      Math.max(b.speed, 0.6),
+      0,
+      look.seed,
+      look.who,
+      b.mode === 'sit' ? 7 : b.speed > 2.4 ? 1 : 0,
+    );
+  }
+}
+
+// ---- things to use ----
+let asked = 0;
+play.use('vehicle', (me, reach) => {
+  const v = play.vehicles?.near?.(me.x, me.y, me.z, reach + 1.5);
+  if (!v) return null;
+  const [x, y, z] = v.door;
+  return {
+    id: 'in',
+    ...(v.label || {}),
+    busy: v.busy,
+    d: Math.hypot(x - me.x, z - me.z),
+    go() {
+      play.vehicles.hail?.(v.ride);
+      walkTo(x, z, v.yaw, () => {
+        walk.act('open', 0.6);
+        play.enter('drive', { ride: v.ride });
+      });
+    },
+  };
+});
+function offers(dt) {
+  if ((asked -= dt) > 0) return;
+  asked = 0.1;
+  const { me } = play;
+  let best = null;
+  if (play.mode === 'foot' && !waiting && !going && (body.mode === 'foot' || body.mode === 'swim')) {
+    const take = (o) => o && (!best || o.d < best.d) && (best = o);
+    for (const [name, f] of uses)
+      try {
+        take(f(me, 2.4));
+      } catch (e) {
+        uses.delete(name);
+        console.error('play use', name, e.stack || e);
+      }
+    const [E, N] = toCountry(me.x, me.z);
+    for (const s of spots.values()) {
+      const d = Math.hypot(s.E - E, s.N - N);
+      if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
+    }
+    if (!best) {
+      const l = walk.ledge();
+      if (l && l.high > 0.7) best = { id: 'climb', d: 1, go: () => (play.input.jump = true) };
+    }
+  } else if (body.mode === 'sit' && play.mode === 'foot') best = { id: 'stand', d: 0, go: walk.stand };
+  play.offer = best;
+}
+
+// ---- the frame ----
+let near = []; // what moves near the player, this frame
+const movers = [];
+play.movers = movers; // f(x, z, r, out): puts { x, z, y0, y1, yaw, hl, hw, v, id } of everything that moves there into out
+let kept = 0;
+const STORE = 'flyaround.place';
+export const last = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORE));
+  } catch {
+    return null;
+  }
+};
+play.last = last;
+function keep(dt) {
+  if ((kept += dt) < 4 || ctx?.still) return;
+  kept = 0;
+  const { me } = play,
+    [E, N] = toCountry(me.x, me.z);
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ E: Math.round(E), N: Math.round(N), yaw: +me.yaw.toFixed(2), mode: play.mode }));
+  } catch {
+    // private windows have no memory
+  }
+}
+export function update(dt) {
+  if (!mine(play.mode)) {
+    // from the map and from the air: where one would be if one stepped out now
+    if (ctx) {
+      const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
+      if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
+      if (ctx.E.camera.position.y < 400) solid.near(play.me.x, play.me.z);
+    }
+    play.read?.(dt);
+    return;
+  }
+  play.read?.(dt);
+  around?.update();
+  const { me } = play;
+  solid.near(me.x, me.z);
+  near = [];
+  for (const f of movers) f(me.x, me.z, 30, near);
+  solid.moving(near);
+  if (!play.paused) {
+    play.step(Math.min(dt, 0.1));
+    offers(dt);
+    keep(dt);
+  } else pose(0);
+}
+// the picture: called by js/controls.js in the place of its own movement
+function pilot(dt) {
+  const { E, C } = ctx,
+    m = modes.get(play.mode),
+    w = m?.camera?.(dt);
+  if (!w) return;
+  const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
+    c = E.camera;
+  c.position.set(v.x, v.y, v.z);
+  c.rotation.order = 'YXZ';
+  c.rotation.set(v.rx, -v.ry, v.roll);
+  c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
+  c.closest = v.eyes ? 0.12 : 0.25;
+  C.t.set(v.at[0], v.at[1], v.at[2]);
+  C.d = Math.max(v.back, 2);
+  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.35 });
+}
+export async function init(c) {
+  ctx = c;
+  play.ctx = c;
+  Promise.all([import('./around.js'), import('../traffic/models.js')]).then(([a, m]) => {
+    a.start(c, m.TYPES);
+    around = a;
+  });
+  ({ mods } = await import('../mods.js'));
+  const { bird } = mods;
+  // the way into and out of the modes that were there before
+  play.mode_('map', {
+    start(how, was) {
+      const { C } = ctx;
+      if (was === 'fly') return bird.flying?.() && bird.leave();
+      if (how.quiet) return;
+      const { me } = play;
+      C.set({ x: me.x, z: me.z, y: 0, d: 260, yaw: -camera.view.yaw, pit: 0.6 });
+    },
+  });
+  play.mode_('fly', {
+    start: (how) => !how.quiet && bird.enter?.(how),
+    stop: () => bird.flying?.() && bird.leave(),
+  });
+  let nested = false;
+  const enter = play.enter;
+  play.enter = function (name, how) {
+    nested = true;
+    const { C } = ctx,
+      was = play.mode;
+    try {
+      if (mine(name) && !mine(was)) C.stop?.();
+      if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
+      if (!mine(name)) {
+        around?.update(name);
+        C.pilot = null;
+        ctx.E.camera.closest = undefined;
+        mods.lens?.focusOn?.(null);
+        mods.lens?.preset?.(mods.lens.current);
+      }
+      const ok = enter.call(play, name, how);
+      if (mine(play.mode)) C.pilot = pilot;
+      return ok;
+    } finally {
+      nested = false;
+    }
+  };
+  // the buttons of the page start and end the flight by themselves
+  bird.onChange?.push((w) => {
+    if (nested) return;
+    if (w === 'enter' && play.mode !== 'fly') {
+      if (mine(play.mode)) modes.get(play.mode).stop?.('fly');
+      const was = play.mode;
+      play.mode = 'fly';
+      play.tell('mode', 'fly', was);
+    } else if (w === 'leave' && play.mode === 'fly') {
+      play.mode = 'map';
+      play.tell('mode', 'map', 'fly');
+    }
+  });
+  import('./hero/index.js').then(
+    async (h) => {
+      await h.init?.(c);
+      hero = play.hero = h;
+    },
+    () => {}, // not there yet: a passer-by stands in
+  );
+}
+hooks.shift.push((dx, dz) => {
+  walk.shift(dx, dz);
+  camera.shift(dx, dz);
+  play.me.x += dx;
+  play.me.z += dz;
+  for (const o of [waiting, going]) if (o) ((o.x += dx), (o.z += dz));
+});
+export { solid, walk, camera, shapes, O, toScene };

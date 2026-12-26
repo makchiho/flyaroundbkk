@@ -2,7 +2,7 @@
 // so a bell of white plaster glows evenly from its foot and a church front carries the overlapping cones of real lamps.
 // Same materials as the solids of the kit; one mesh per call.
 import * as THREE from 'three';
-import { add, mat } from '../../engine.js';
+import { stay as add, mat } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { SOLID_VS, SOLID_FS } from '../../hero/solid.js';
 import { lights } from '../../hero/pool.js';
