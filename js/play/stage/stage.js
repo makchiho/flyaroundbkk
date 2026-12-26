@@ -55,7 +55,12 @@ solid.add('stage', { boxes });
 solid.load(0, 0, 60);
 const C = { t: new THREE.Vector3(), d: 20, pilot: null, set() {}, hold() {}, stop() {} },
   { play } = game,
-  ctx = { E, C, still: false, Tr: { sim: { cars: [], told: {}, guests: [] }, parked: new Map() } };
+  ctx = {
+    E,
+    C,
+    still: false,
+    Tr: { sim: { cars: [], told: {}, guests: [], foreign: [], around: () => [] }, parked: new Map(), strays: [] },
+  };
 E.setHour(16);
 await bird.init(ctx);
 await game.init(ctx);

@@ -83,11 +83,11 @@ function arrive({ x, z, how }) {
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   if (how.yaw === undefined) {
     let best = -9;
-    for (const turn of [0, 0.5, -0.5, 1, -1, 1.35, -1.35]) {
+    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
       const a = s.yaw + turn,
-        free = 4 * solid.ray(s.x, body.y + 1.6, s.z, s.x - Math.sin(a) * 4, body.y + 1.9, s.z + Math.cos(a) * 4),
+        free = camera.room(s.x, body.y + 1.5, s.z, a, 3.4),
         ahead = 9 * solid.ray(s.x, body.y + 1.5, s.z, s.x + Math.sin(a) * 9, body.y + 1.5, s.z - Math.cos(a) * 9),
-        worth = Math.min(free, 3.4) + ahead * 0.1 - Math.abs(turn) * 0.5;
+        worth = free + ahead * 0.1 - Math.abs(turn) * 0.5;
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
@@ -280,7 +280,7 @@ function pose(dt) {
     if (b.water !== null) s.water = b.water;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     if (b.mode === 'climb') {
-      s.t = b.time;
+      s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
       s.high = b.ledge.high;
     }

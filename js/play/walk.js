@@ -36,6 +36,7 @@ export const body = {
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began
+  leap = false, // jump was pressed again during a climb: straight off the top
   fallen = 0, // speed of the last fall
   stuck = 0;
 const g = {},
@@ -182,7 +183,10 @@ export function step(dt, i, yaw, pitch = 0) {
     if (b.time > 0.6 && (push > 0.3 || i.jump)) stand();
     return news;
   }
-  if (b.mode === 'climb') return climbing(news);
+  if (b.mode === 'climb') {
+    if (i.jump && b.time > 0.12) leap = true;
+    return climbing(news);
+  }
   if (b.mode === 'swim' || b.mode === 'dive') return swimming(dt, i, way, push, pitch, news);
   // ---- what the legs want ----
   const down = b.mode === 'down',
@@ -237,6 +241,9 @@ export function step(dt, i, yaw, pitch = 0) {
       want = 0;
       b.ledge = l;
       from = [b.x, b.y, b.z];
+      // at a run a low wall is taken in one go, with a hand on it, and the run goes on
+      l.pace = b.speed > 2.6 && l.high < 1.45 ? b.speed : 0;
+      leap = false;
       b.vx = b.vy = b.vz = 0;
       to('climb');
       news.push('climb');
@@ -366,27 +373,31 @@ export function step(dt, i, yaw, pitch = 0) {
   return news;
 }
 // seconds a climb takes, and how far along it one is: up first, then forward (the body may bring its own curve, see index.js)
-export const CLIMB = (high) => (high < 1.15 ? 0.62 : 0.75 + high * 0.17);
+export const CLIMB = (high, pace = 0) => (pace ? 0.3 + high * 0.12 : high < 1.15 ? 0.62 : 0.75 + high * 0.17);
 export const curve = { climb: null };
 function climbing(news) {
   const b = body,
     l = b.ledge,
-    T = CLIMB(l.high),
+    T = CLIMB(l.high, l.pace),
     k = Math.min(1, b.time / T),
     s = (a, c) => {
       const q = cl((k - a) / (c - a), 0, 1);
       return q * q * (3 - 2 * q);
     },
     up = s(0.08, 0.72),
-    on = s(l.high < 1.15 ? 0.25 : 0.5, 1);
+    on = l.pace ? k : s(l.high < 1.15 ? 0.25 : 0.5, 1);
   b.x = from[0] + (l.x - from[0]) * on;
   b.y = from[1] + (l.y - from[1]) * up;
   b.z = from[2] + (l.z - from[2]) * on;
   if (k === 1) {
     b.ledge = null;
-    b.speed = l.high < 1.15 ? 1.4 : 0;
+    b.speed = l.pace ? l.pace * 0.92 : l.high < 1.15 ? 1.4 : 0;
+    if (l.pace) ((b.vx = Math.sin(b.yaw) * b.speed), (b.vz = -Math.cos(b.yaw) * b.speed));
     b.water = null;
     to('foot');
+    want = leap ? 0.16 : 0;
+    spare = 0.12;
+    leap = false;
     news.push('up');
   }
   return news;
