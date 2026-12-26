@@ -160,7 +160,7 @@ export function legs(F, at, o = {}) {
     part: null,
     thick,
     kind: 'legs',
-    step: 0.0153,
+    step: 0.015, // any coarser, and the two legs of wide trousers grow together (folkclose.mjs)
     // long legs hang from the waist, and the cloth does not grow longer by its weight
     pinned: (x, y) => max(ss(high - 0.045, high - 0.02, y), 0.03 * ss(0.8, 0.7, y)),
   };

@@ -150,7 +150,8 @@ export function init() {
 }
 // the simulated circle: wide enough that a car leaving it is only a few pixels long
 export let reach = 0;
-let at = null;
+let at = null,
+  leapt = true; // the eye has come from somewhere else, not driven or flown here
 function stream(eye, dens) {
   const high = alt();
   reach = high > 1100 ? 0 : Math.min(650, 430 + high * 0.5) * (Q.near < 2000 ? 0.7 : 1);
@@ -174,6 +175,7 @@ function stream(eye, dens) {
   if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys()) if (!parked.has(k)) park(cells.get(k), unfold(small.get(k)));
   if (!change && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
+  leapt = !at || Math.hypot(at.x - eye.x, at.z - eye.z) > 400;
   at = eye.clone();
   return sim.focus(eye.x, -eye.z, reach, dens);
 }
@@ -207,9 +209,8 @@ export function update(dt, eye) {
   renderer.getDrawingBufferSize(lights.RES.value);
   const dens = density(),
     fresh = stream(eye, dens) > sim.alive() * 0.15;
-  if (fresh) {
-    sim.settle();
-  }
+  // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
+  if (fresh && leapt) sim.settle();
   if (seen === null || Math.abs(dens - seen) > 0.08) {
     if (!fresh) sim.regulate(dens, null, true);
     seen = dens;

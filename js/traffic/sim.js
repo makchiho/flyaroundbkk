@@ -220,6 +220,7 @@ function add(lane, p, i) {
   v.rx = v.x - Math.cos(pose[3]) * v.wb;
   v.ry = v.y - Math.sin(pose[3]) * v.wb;
   v.rh = v.h;
+  v.an = pose[3]; // others look at it before its first step
   cars.add(v);
   return v;
 }

@@ -449,6 +449,7 @@ export class Close {
       // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
       data[w + T.part * 4] = 1 - (q === big ? fine : p.shown);
       data[w + T.part * 4 + 1] = q === big || !fine ? 2 : 1 - fine;
+      if (p.thin) data[w + T.part * 4 + 1] = Math.min(data[w + T.part * 4 + 1], 1 - p.thin);
       data[w + T.part * 4 + 2] = p.along ? 1 : 0;
       const g = p.body.gaze;
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);

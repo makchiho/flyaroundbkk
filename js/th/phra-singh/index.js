@@ -14,11 +14,11 @@ const WHITE = ['wash', 0xf6f2e8, { age: 0.22, glow: 0.7 }],
   CLAY = 0x8f4b34; // the roofs: small flat tiles of fired clay, gone brown
 
 export function build(P) {
-  P.flood(0xffc078, 1.15, 34);
+  P.flood(0xffc078, 2.1, 44);
   ground(P);
 
   // ---- the great hall of 1925, the first thing one sees from the street ----
-  P.part('great hall', { near: 320, close: 30 }, function* (g) {
+  P.part('great hall', { near: 240, close: 10 }, function* (g) {
     const o = { w: 14.7, l: 44, floor: 1.5, wall: 6.4, bays: 11, porch: [2, 1], front: 3, back: 1, steps: 0, altar: false, walls: WHITE, inner: ['wash', 0xf2ead8, { age: 0.15 }], columns: { r: 0.36, mat: 'stencil', colour: 0x7a1a12 }, windows: { w: 1.5, h: 2.7, y: 1.3 }, doors: { w: 2.1, h: 3.9 }, brow: 1.25, frame: { crown: 'flame', skin: 'gold' }, floorMat: ['tiles', 0xb9a58c, { age: 0.2 }] }; // prettier-ignore
     const H = vihara(g, { ...o, roof: { h: 8.9, front: 2, back: 1, field: CLAY, board: 'gold', comb: 0.6, gable: 'gable', ground: 0x6e1712, head: 5.6, bands: 3, age: 0.4, chofaHeight: 2.6, capColour: 0xefe8da } }); // prettier-ignore
     yield;
@@ -44,7 +44,7 @@ export function build(P) {
   P.lamp(0, 5, 20, 0.6, 0xffc890, { spark: false });
 
   // ---- the ubosot stands across the axis, a door to the south and one to the north, a gilded shrine in its middle ----
-  P.part('ubosot', { near: 260, close: 28 }, function* (g) {
+  P.part('ubosot', { near: 160, close: 8 }, function* (g) {
     g.push().move(0.2, 0, -39.6).turn(90);
     const o = { w: 10.2, l: 29.6, floor: 1.1, wall: 4.3, bays: 9, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 2.6, altar: false, walls: ['wash', 0xf4eee0, { age: 0.35, glow: 0.7 }], columns: { r: 0.27, mat: 'stucco', colour: 0xd8b060 }, windows: { w: 1.1, h: 1.9, y: 1.0 }, brow: 1 }; // prettier-ignore
     vihara(g, { ...o, roof: { h: 6.6, front: 2, back: 2, field: 0x7c4a38, board: 'gold', ground: 0x5a2014, gable: 'gable', head: 3.9, age: 0.5, chofaHeight: 1.9 } }); // prettier-ignore
@@ -56,7 +56,7 @@ export function build(P) {
   P.part('boundary stones', { near: 90 }, (g) => g.each([[18.6, -39.6], [18.6, -46.6], [0, -46.9], [-18.2, -46.4], [-18.2, -39.6], [-18.2, -32.6], [0, -32], [18.6, -32.4]].map(([x, z]) => [x, 0, z, 0, 1]), (g) => sema(g, 1.0, { mat: 'wash', o: { age: 0.45 } }))); // prettier-ignore
 
   // ---- the great relic chedi, elephants walking out of its four sides ----
-  P.part('great chedi', { near: 520, close: 40 }, function* (g) {
+  P.part('great chedi', { near: 520, close: 20 }, function* (g) {
     g.push().move(0, 0, -58.5);
     relic(g, { steps: [[22.4, 0.55], [21.2, 5, 0.55], [17.6, 1.1], [16.2, 0.9]], body: [14.4, 7.6], tiers: [3, 6.2, 4.75, 6.3], bell: [3.95, 5.0], spire: 19.2, parasol: 1.5, foot: 'gold', o: { age: 0.12, glow: 1 }, footInk: { age: 0.2, glow: 0.9 } }); // prettier-ignore
     yield;
@@ -70,7 +70,7 @@ export function build(P) {
       });
     g.pop();
   });
-  P.part('chedi fence', { near: 120 }, (g) => {
+  P.part('chedi fence', { near: 90, close: 8 }, (g) => {
     fence(P, g, rect(-13.2, -71.7, 13.2, -45.9).map(([x, z]) => [x, z === -45.9 ? -46.2 : z]), { h: 0.95, mat: 'wash', top: 'gold', gaps: [[13.2, -58.5, 1.6], [-13.2, -58.5, 1.6]] }); // prettier-ignore
     for (const [x, z, a] of [[12.2, -58.5, 90], [-12.2, -58.5, -90]]) g.at(x, 0, z, a, 1, (g) => incense(g)); // prettier-ignore
   });
@@ -79,7 +79,7 @@ export function build(P) {
   });
 
   // ---- the painted hall, Viharn Lai Kham, low and wide under three roofs, with a brick tower behind it ----
-  P.part('Lai Kham', { near: 260, close: 30 }, function* (g) {
+  P.part('Lai Kham', { near: 200, close: 10 }, function* (g) {
     g.push().move(-24.7, 0, -65);
     const o = { w: 10.2, l: 18.6, floor: 1.05, wall: 3.1, bays: 6, porch: [1, 0], aisles: 2, front: 1, steps: 0, altar: false, walls: ['wash', 0xf4efe2, { age: 0.3, glow: 0.7 }], inner: ['mural', 0x8a7650, { age: 0.25 }], columns: { r: 0.24, mat: 'stencil', colour: 0x5e140e }, windows: { w: 0.95, h: 1.15, y: 1.05 }, doors: { w: 1.7, h: 2.3 }, brow: 0.85, frame: { crown: 'plain', skin: 'gold' } }; // prettier-ignore
     const H = vihara(g, { ...o, roof: { h: 6.3, front: 2, back: 1, field: 0x7e4a36, board: 'gold', comb: 0.6, gable: 'gable', ground: 0x64170f, head: 3.55, bands: 3, age: 0.5, chofaHeight: 1.75, drop: 0.075 } }); // prettier-ignore
@@ -110,10 +110,10 @@ export function build(P) {
   P.lamp(-24.7, 3.2, -70, 0.7, 0xffb458, { spark: false });
   P.lamp(-24.7, 3, -62, 0.35, 0xffb870, { spark: false });
   P.lamp(-24.7, 3.2, -56, 0.45, 0xffc890, { spark: false });
-  P.part('Kulai tower', { near: 200, close: 24 }, (g) => g.at(-24.7, 0, -79.4, 0, 1, (g) => kulai(g)));
+  P.part('Kulai tower', { near: 150, close: 18 }, (g) => g.at(-24.7, 0, -79.4, 0, 1, (g) => kulai(g)));
 
   // ---- the library of scriptures: a jewel box of wood on a tall white base with devas all round ----
-  P.part('library', { near: 260, close: 28 }, (g) => g.at(27.4, 0, 32.4, 0, 1, (g) => books(g)));
+  P.part('library', { near: 180, close: 20 }, (g) => g.at(27.4, 0, 32.4, 0, 1, (g) => books(g)));
   P.lamp(27.4, 6.6, 36, 0.4, 0xffc070, { spark: false });
 
   // ---- before the great hall: the monk who had it built, in the round garden where the street ends ----
@@ -129,7 +129,7 @@ export function build(P) {
   });
 
   // ---- by the street: wall, gate posts, a pavilion for the flower sellers, a long one for resting ----
-  P.part('street wall', { near: 220 }, (g) => {
+  P.part('street wall', { near: 150 }, (g) => {
     const wall = (line) => precinct(P, g, line, { h: 1.35, t: 0.4, posts: 4.6, coping: 'round', cap: 'bud', ink: { age: 0.25 } });
     wall([
       [8.6, 60.6],
@@ -162,12 +162,14 @@ export function build(P) {
       P.sign(g.move(0, 0.55, 0.03), ['วัดพระสิงห์วรมหาวิหาร', 'WAT PHRA SINGH'], 7.6, 1.35, { back: 0x6a1a14, ink: 0xf0cc70, night: 0.5 }); // prettier-ignore
     }),
   );
-  P.part('pavilions', { near: 160 }, (g) => {
+  P.part('pavilions', { near: 120, close: 5 }, (g) => {
     const plain = { style: 'lanna', floor: 0.35, wall: 2.7, steps: 0, columns: { r: 0.13, mat: 'teak', lotus: false }, floorMat: ['tiles', 0xb0a08a, { age: 0.3 }] }; // prettier-ignore
     const R = { laps: 1, front: 0, back: 0, chofa: null, board: 'teak', comb: 0, field: CLAY, gable: 'teak' };
     g.at(18.3, 0, 33.7, 0, 1, (g) => (sala(g, { ...plain, w: 3.6, l: 13.2, bays: 5, roof: R }), g.move(0, 0.35, 0), [-4.6, -1.6, 1.6, 4.6].forEach((z) => g.at(1.1, 0, z, -90, 1, (g) => bench(g, 2, 'teak'))))); // prettier-ignore
     g.at(9.9, 0, 54.6, 0, 1, (g) => (sala(g, { ...plain, w: 5, l: 8, bays: 3, roof: R }), g.move(0, 0.35, 0), [-2.4, 0.6].forEach((z, i) => g.at(-0.9, 0, z, -90, 1, (g) => stall(g, 1.9, { goods: 'flowers', cover: null, seed: i }))))); // prettier-ignore
     g.at(-32.9, 0, -59.4, 0, 1, (g) => sala(g, { ...plain, w: 3.4, l: 6.4, bays: 2, roof: R }));
+  });
+  P.part('hall of the reclining image', { near: 120, close: 8 }, (g) => {
     // the little hall of the reclining image, behind the chedi
     g.at(-1.7, 0, -99.6, 0, 1, (g) => {
       hall(g, { style: 'lanna', w: 7, l: 5.6, floor: 0.5, wall: 2.6, bays: 2, porch: [0, 0], aisles: 0, front: 0, open: 'half', steps: 2.4, altar: false, walls: WHITE, roof: { laps: 2, front: 0, back: 0, field: CLAY, board: 'gold', chofaHeight: 1.1 } }); // prettier-ignore

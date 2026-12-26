@@ -6,6 +6,7 @@ import * as people from '../../mod/people.js';
 import { play } from '../../play/index.js';
 import { clock, dice } from '../../play/online/clock.js';
 import * as solid from '../../play/solid.js';
+import { hides, view } from '../../play/camera.js';
 import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
@@ -257,10 +258,16 @@ function step(dt) {
     p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : p.dry ? 0.35 : 0.7) : 0;
     p.stir.step(dt, t, how);
   }
+  // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
+  const shoulder = me.on === 'foot' && !view.eyes;
+  for (const p of list) {
+    const gone = shoulder && p.far < 6 && hides(p.x, p.z, eye.x, eye.z, me.x, me.z);
+    p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+  }
   close?.show(list, eye, dt);
   // ---- what they hold and what stands about ----
   things.begin();
-  const bodies = list.filter((p) => p.fit && p.shown > 0.5);
+  const bodies = list.filter((p) => p.fit && p.shown > 0.5 && !(p.thin > 0.5));
   for (const p of bodies) {
     if (company.held.has(p.id)) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
@@ -338,6 +345,7 @@ function say(p, line, you = false) {
     secs,
     mood: line.mood || 'plain',
     you: !!you,
+    whose: p?.who, // for the voice
   });
   return secs;
 }

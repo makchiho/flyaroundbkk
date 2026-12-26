@@ -31,22 +31,62 @@ function form(t) {
     return b[k] * (1 + 2 * s) * (1 - s) ** 2 + m0 * s * (1 - s) ** 2 + c[k] * s * s * (3 - 2 * s) + m1 * s * s * (s - 1);
   });
 }
-// what stands out from the plain oval at x (to the side) and t (up): nose, brow, lids, cheeks, mouth, chin
+// the lines of the face at the distance a from its middle: the edge of the lowered lid, the brow, which runs into the nose, and the closed mouth
+const lid = (a) => { const e = min(1, max(0, (a - 0.26) / 0.82)); return 1.94 - 0.075 * sin(PI * e) + 0.06 * e; }, // prettier-ignore
+  slit = (a) => 0.055 * sin(PI * min(1, max(0, (a - 0.26) / 0.82))) ** 0.7,
+  brow = (a) => 2.66 - (a < 0.66 ? 0.5 * ((0.66 - a) / 0.53) ** 2.4 : 0.3 * ((a - 0.66) / 0.6) ** 2),
+  mouth = (x) => 1.03 + 0.1 * (x / 0.52) ** 2;
+// what stands out from the plain oval at x (to the side) and t (up): nose, brows, eyes under heavy lids, cheeks, a faint smile, chin
 function relief(x, t) {
   const a = abs(x),
-    w = 0.13 + 0.13 * ease(2.2, 1.5, t);
-  let h = (0.1 + 0.36 * ease(2.45, 1.5, t)) * bell(x, w) * ease(1.3, 1.46, t) * ease(2.75, 2.3, t);
-  h +=
-    0.12 * bell(a - 0.24, 0.12) * bell(t - 1.52, 0.12) -
-    0.13 * bell(a - 0.6, 0.36) * bell(t - 2.36, 0.17) +
-    0.12 * bell(a - 0.63, 0.34) * bell(t - 2.1, 0.17);
-  h +=
-    0.1 * bell(a - 0.72, 0.4) * bell(t - 1.35, 0.4) +
-    0.13 * bell(x, 0.5) * bell(t - 1.0, 0.24) -
-    0.05 * bell(x, 0.4) * bell(t - 0.7, 0.1);
-  return h + 0.11 * bell(x, 0.34) * bell(t - 0.42, 0.24);
+    w = 0.12 + 0.12 * ease(2.2, 1.5, t),
+    q = ((a - 0.67) / 0.47) ** 2 + ((t - 2.03) / 0.28) ** 2,
+    L = lid(a),
+    M = mouth(x),
+    lips = ease(0.56, 0.16, a);
+  let h = (0.1 + 0.36 * ease(2.5, 1.5, t)) * bell(x, w) * ease(1.28, 1.44, t) * ease(2.8, 2.35, t);
+  h += 0.11 * bell(a - 0.22, 0.1) * bell(t - 1.5, 0.11) - 0.12 * bell(a - 0.6, 0.38) * bell(t - 2.33, 0.15);
+  h += 0.07 * bell(t - brow(a), 0.05) * ease(1.35, 1.1, a) * ease(0.04, 0.16, a);
+  h += 0.13 * ease(1.05, 0.15, q) + 0.035 * ease(L - 0.035, L, t) * ease(1.1, 0.75, q) - 0.03 * bell(t - L - 0.27, 0.035) * ease(1.15, 0.95, a) * ease(0.24, 0.42, a); // prettier-ignore
+  h += 0.1 * bell(a - 0.72, 0.4) * bell(t - 1.35, 0.4) + 0.09 * bell(x, 0.5) * bell(t - 1.0, 0.24) - 0.05 * bell(x, 0.4) * bell(t - 0.7, 0.1); // prettier-ignore
+  h += lips * (0.08 * bell(t - M - 0.085 + 0.025 * bell(x, 0.08), 0.065) + 0.095 * ease(0.5, 0.1, a) * bell(t - M + 0.11, 0.085)) - 0.065 * bell(t - M, 0.028) * ease(0.6, 0.5, a) - 0.05 * bell(a - 0.58, 0.07) * bell(t - 1.14, 0.08); // prettier-ignore
+  return h + 0.1 * bell(x, 0.34) * bell(t - 0.42, 0.24);
 }
+// how much light reaches the hollows of the face
+const hollow = (x, t) => 1 - 0.45 * bell(abs(x) - 0.3, 0.2) * bell(t - 2.2, 0.22) - 0.35 * bell(t - mouth(x), 0.04) * ease(0.62, 0.5, abs(x)) - 0.3 * bell(x, 0.3) * bell(t - 1.3, 0.09); // prettier-ignore
+// rows of the net lie closer where the eyes and the mouth are
+const ROWS = [[0, -0.12], [0.1, 0.62], [0.36, 1.3], [0.45, 1.7], [0.8, 2.35], [1, 3.02]]; // prettier-ignore
+const row = (v) => { let i = 0; while (i < ROWS.length - 2 && v > ROWS[i + 1][0]) i++; const [a, b] = [ROWS[i], ROWS[i + 1]]; return (a[1] + 0.12 + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0])) / 3.14; }; // prettier-ignore
+const norm = (v) => { const l = hypot(...v) || 1; return v.map((q) => q / l); }; // prettier-ignore
 const hairline = (f) => 3.02 - 0.95 * ease(0.75, 1.5, abs(f)) - 1.1 * ease(1.6, 2.6, abs(f)) - 0.1 * bell(f, 0.2);
+// the hair: rows of small curls, each a knob, one row set between those of the next; the first follows the hairline
+function curls(g, skin, rows, sides) {
+  const high = 1.9 / rows,
+    knob = (f, t, r) => {
+      const c = skin(f, t, 0.045), a = skin(f + 0.02, t, 0.045), b = skin(f, t + 0.02, 0.045); // prettier-ignore
+      const X = norm(a.map((q, k) => q - c[k])), Y = norm(b.map((q, k) => q - c[k])), Z = norm([X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]]); // prettier-ignore
+      const top = g.v(c.map((q, k) => q + Z[k] * r * 0.85), Z, 0, 0, undefined, 1), rim = []; // prettier-ignore
+      for (let q = 0; q < sides; q++) {
+        const w = (q / sides) * 2 * PI, d = X.map((p, k) => p * cos(w) + Y[k] * sin(w)); // prettier-ignore
+        rim.push(g.v(c.map((p, k) => p + d[k] * r), d.map((p, k) => p * 0.9 + Z[k] * 0.45), cos(w) * r, sin(w) * r, undefined, 0.55)); // prettier-ignore
+      }
+      for (let q = 0; q < sides; q++) g.face(top, rim[q], rim[(q + 1) % sides]);
+    };
+  // along the hairline, evenly by length
+  for (let f = -PI, last = null, far = high; f < PI; f += 0.01) {
+    const p = skin(f, hairline(f));
+    if (last) far += hypot(...p.map((q, k) => q - last[k]));
+    last = p;
+    if (far >= high) (knob(f, hairline(f) + 0.02, high * 0.56), (far = 0));
+  }
+  for (let j = 0, t = 4.8; t > 0.9; j++, t -= high * 0.94) {
+    const [w, a, b] = form(t), n = max(6, round((PI * (w + (a + b) / 2)) / (high * 1.02))); // prettier-ignore
+    for (let i = 0; i < n; i++) {
+      const f = ((i + (j % 2) / 2) / n) * 2 * PI - PI;
+      if (t > hairline(f) + high * 0.75) knob(f, t, high * 0.56);
+    }
+  }
+}
 /** a head, from the chin at y = 0 to the crown at h; flame: height of what rises from it; manner: sukhothai (oval, tall flame), ayutthaya, lanna (round, with a lotus bud), khmer (square, a cone of rings) */
 export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {}) {
   const wide = { sukhothai: 0.94, ayutthaya: 1.02, lanna: 1.08, khmer: 1.12 }[manner] ?? 1, k = h / 4.86; // prettier-ignore
@@ -56,66 +96,61 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
     },
     at = (x, t, o = 0) => skin(asin(max(-1, min(1, x / form(t)[0]))), t, o);
   g.push().size(k * wide, k, k);
-  const fineFace = g.shows(0.16),
+  const plain = !g.shows(0.7),
+    fineFace = g.shows(0.16),
     small = 4.86 * g.scale < 0.6, // the head of an image below three metres or so: fewer and larger curls do
     F = (u) => {
       const s = u * 2 - 1;
+      if (!plain) return abs(s) < 0.72 ? s * 1.6 : (s > 0 ? 1 : -1) * (1.152 + ((abs(s) - 0.72) / 0.28) * (PI - 1.152)); // most of the steps lie over the face
       return PI * (0.52 * s + 0.48 * s * s * s);
-    }; // finer steps over the face than behind it
+    };
   ink(g, 'skin');
-  if (!g.shows(0.7)) {
+  if (plain) {
     g.sheet((u, v) => skin((u * 2 - 1) * PI, -0.12 + 4.98 * v), 9, 7);
   } else {
-    const n = fineFace ? (small ? 24 : 30) : 16;
-    g.sheet((u, v) => skin(F(u), -0.12 + (hairline(F(u)) + 0.12) * v), n, fineFace ? (small ? 16 : 20) : 9, {
-      U: (u, v) => [F(u) * 1.5 * k, v * 3 * k],
+    const n = fineFace ? (small ? 30 : 40) : 18, T = (u, v) => -0.12 + (hairline(F(u)) + 0.12) * row(v); // prettier-ignore
+    g.sheet((u, v) => skin(F(u), T(u, v)), n, fineFace ? (small ? 24 : 32) : 13, {
+      U: (u, v) => [F(u) * 1.5 * k, T(u, v) * k],
+      ao: (u, v) => (abs(F(u)) < 1.3 ? hollow(sin(F(u)) * form(T(u, v))[0], T(u, v)) : 1),
     });
     ink(g, 'hair');
-    // curls of hair: rows of little knobs
-    const curls = fineFace && g.shows(0.12);
-    g.sheet((u, v) => { const f = F(u), t = hairline(f), y = t + (4.86 - t) * v; return skin(f, y, 0.05 + (curls ? 0.045 * abs(sin(f * (small ? 8 : 12))) * abs(sin(v * (small ? 22 : 34))) : 0)); }, curls ? (small ? 40 : 60) : n, curls ? (small ? 22 : 34) : 7, { U: (u, v) => [F(u) * 1.5 * k, v * 2 * k] }); // prettier-ignore
+    const cap = (f, v, o) => { const t = hairline(f); return skin(f, t + (4.86 - t) * v, o); }; // prettier-ignore
+    g.sheet((u, v) => cap((u * 2 - 1) * PI, v, 0.05), 24, 9, { U: (u, v) => [(u * 2 - 1) * 4.7 * k, v * 2 * k] });
+    if (fineFace) curls(g, skin, g.close ? (small ? (4.86 * g.scale < 0.4 ? 13 : 15) : 19) : 11, g.close ? (small ? 5 : 6) : 4);
   }
   ink(g, 'hair');
   const fl = flame ?? { sukhothai: 1.75, ayutthaya: 1.5, lanna: 0.7, khmer: 0.9 }[manner] ?? 1.5; // prettier-ignore
   if (fl > 0) {
     if (manner === 'lanna')
-      g.round([[0.3, 4.78], [0.36, 4.9], [0.42, 5.05], [0.3, 5.3], [0.05, 4.86 + fl]].concat([[0, 4.9 + fl]]), 10); // prettier-ignore
+      g.round([[0.26, 4.78], [0.3, 4.86], [0.24, 4.93], [0.3, 5.06], [0.22, 5.26], [0.1, 4.8 + fl * 0.92], [0.025, 4.86 + fl], [0, 4.9 + fl]], 14); // prettier-ignore
     else {
-      g.round([[0.3, 4.78], [0.36, 4.95], [0.3, 5.1], [0.2, 5.1 + fl * 0.12], [0.25, 5.1 + fl * 0.25], [0.14, 5.1 + fl * 0.55], [0, 4.86 + fl]], 10); // prettier-ignore
-      if (g.shows(0.25)) g.ring(4, (g) => g.tube([[0, 5.05, 0.2, 0.08], [0, 5.1 + fl * 0.22, 0.3, 0.075], [0, 5.1 + fl * 0.5, 0.16, 0.03], [0, 5.1 + fl * 0.6, 0.2, 0]], 4)); // prettier-ignore
+      g.round([[0.26, 4.78], [0.3, 4.9], [0.22, 5.03], [0.13, 5.08 + fl * 0.08], [0.18, 5.08 + fl * 0.2], [0.14, 5.05 + fl * 0.4], [0.07, 5 + fl * 0.65], [0.02, 4.86 + fl * 0.93], [0, 4.86 + fl]], 14); // prettier-ignore
+      if (g.shows(0.25)) g.ring(4, (g) => g.tube([[0, 5.05, 0.13, 0.06], [0, 5.08 + fl * 0.2, 0.21, 0.055], [0, 5.05 + fl * 0.42, 0.13, 0.035], [0, 5.05 + fl * 0.58, 0.16, 0]], 5)); // prettier-ignore
     }
   }
   ink(g, 'skin');
   for (const s of [1, -1]) {
     const ear = (y, o, z, r) => [s * (form(max(y, 0.9))[0] + o), y, z, r];
     if (g.shows(0.35)) {
-      g.tube([ear(1.75, 0.0, 0.25, 0.06), ear(2.2, 0.06, 0.3, 0.1), ear(2.62, 0.12, 0.05, 0.11), ear(2.5, 0.2, -0.3, 0.11), ear(1.9, 0.2, -0.36, 0.11), ear(1.2, 0.16, -0.16, 0.12), ear(0.45, 0.2, 0.0, 0.15), ear(-0.1, 0.2, 0.06, 0.12), ear(-0.2, 0.2, 0.06, 0)], 6); // prettier-ignore
+      g.tube([ear(1.75, 0.0, 0.25, 0.06), ear(2.2, 0.06, 0.3, 0.1), ear(2.62, 0.12, 0.05, 0.11), ear(2.5, 0.2, -0.3, 0.11), ear(1.9, 0.2, -0.36, 0.11), ear(1.2, 0.16, -0.16, 0.12), ear(0.45, 0.2, 0.0, 0.15), ear(-0.1, 0.2, 0.06, 0.12), ear(-0.2, 0.2, 0.06, 0)], 7, { smooth: 2 }); // prettier-ignore
       g.tube([ear(2.35, 0.02, 0, 0.16), ear(1.8, 0.04, -0.06, 0.2), ear(1.1, 0.06, 0, 0.1), ear(0.7, 0.1, 0.02, 0.02)], 5); // prettier-ignore
     }
     if (!eyes || !g.shows(0.13)) continue;
-    // brows spring from the bridge of the nose in one line; lowered lids, and under them a sliver of pearl
-    g.tube([[0.13, 2.28, 0.02], [0.2, 2.5, 0.045], [0.42, 2.68, 0.055], [0.7, 2.71, 0.055], [0.98, 2.58, 0.045], [1.22, 2.36, 0]].map(([x, t, r]) => [...at(s * x, t, 0.01), r]), 5); // prettier-ignore
-    const m = g.close ? 14 : 8, E = Array.from({ length: m + 1 }, (_, i) => i / m), lid = (e) => 2.02 - 0.1 * sin(PI * e) + 0.02 * e, open = (e) => lid(e) - 0.105 * sin(PI * min(1, e * 1.05)) ** 0.8, X = (e) => s * (0.27 + 0.8 * e); // prettier-ignore
-    g.tube(E.map((e) => [...at(X(e), lid(e) + 0.02, 0.03), 0.055 * sin(PI * (0.08 + 0.84 * e))]), 5); // prettier-ignore
+    // the edge of the lid, lowered to three quarters, and in its shadow a sliver of the eye: the gaze rests on the floor in front
+    const m = g.close ? 14 : 8, E = Array.from({ length: m + 1 }, (_, i) => 0.27 + (0.8 * i) / m); // prettier-ignore
+    g.tube(E.map((a, i) => [...at(s * a, lid(a) + 0.012, 0.008), 0.006 + 0.02 * sin((PI * i) / m)]), 5); // prettier-ignore
+    ink(g, 'eye');
     for (let i = 0; i < m; i++) {
       const [a, b] = s > 0 ? [E[i], E[i + 1]] : [E[i + 1], E[i]];
-      ink(g, abs((i + 0.5) / m - 0.5) < 0.15 ? 'pupil' : 'eye');
-      g.quad(
-        at(X(a), max(open(a), 1.7), 0.012),
-        at(X(b), max(open(b), 1.7), 0.012),
-        at(X(b), lid(b), 0.03),
-        at(X(a), lid(a), 0.03),
-        { E: false },
-      );
+      g.quad(at(s * a, lid(a) - slit(a), 0.012), at(s * b, lid(b) - slit(b), 0.012), at(s * b, lid(b), 0.01), at(s * a, lid(a), 0.01), { E: false }); // prettier-ignore
     }
     ink(g, 'skin');
   }
-  if (g.shows(0.13)) {
-    // lips, turned up at the ends
-    const S = Array.from({ length: 11 }, (_, i) => i / 5 - 1);
+  if (ink.paint && g.shows(0.13)) {
+    // painted lips lie on the modelled ones
     ink(g, 'lip');
-    g.tube(S.map((x) => [...at(x * 0.52, 1.125 + 0.1 * x * x + 0.035 * bell(abs(x) - 0.22, 0.14), 0.075), 0.08 * (1 - abs(x) ** 3) + 0.012]), 6); // prettier-ignore
-    g.tube(S.map((x) => [...at(x * 0.42, 0.93 + 0.13 * x * x, 0.03), 0.085 * (1 - abs(x) ** 2.5) + 0.01]), 6); // prettier-ignore
+    const edge = (x) => ease(0.54, 0.12, abs(x)), up = (x) => mouth(x) + (0.15 - 0.03 * bell(x, 0.08)) * edge(x), low = (x) => mouth(x) - 0.19 * edge(x) ** 1.3; // prettier-ignore
+    g.sheet((u, v) => { const x = (u * 2 - 1) * 0.53; return at(x, low(x) + (up(x) - low(x)) * v, 0.006); }, 14, 9, { E: false }); // prettier-ignore
   }
   return g.pop();
 }
@@ -139,14 +174,16 @@ const INK = {
 const inks = (skin, robe, o = {}) => {
   if (typeof skin === 'function') return skin;
   const T = INK[skin] || INK.gold;
-  return (g, what) => {
-    if (what === 'eye') return g.ink('plain', skin === 'stone' || skin === 'brick' ? 0x8d7c66 : 0xd9cdb2, { glow: 0.4 });
-    if (what === 'pupil') return g.ink('plain', skin === 'stone' || skin === 'brick' ? 0x6d5c48 : 0x2c1a10, { glow: 0.2 });
+  const dip = (g, what) => {
+    if (what === 'eye')
+      return g.ink('plain', { stone: 0x7d6d58, brick: 0x7d6d58, white: 0x6e5a48 }[skin] ?? 0x8a744e, { glow: 0.2 }); // in the shadow of the lid
     if (what === 'lip' && skin === 'white') return g.ink('plain', 0xb8604a, { glow: 0.5 });
     if (what === 'robe' && robe) return g.ink('cloth', robe, { glow: 0.6 });
     const [m, c, q] = T[what] || T.skin;
     return g.ink(m, c, { glow: 0.85, age: 0.12, ...q, ...o });
   };
+  dip.paint = skin === 'white';
+  return dip;
 };
 /** An image of the Buddha, h metres high to the crown of the head (the flame comes on top).
  *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
@@ -357,10 +394,10 @@ export const naga = solid(function (
     .move(e[0], e[1], e[2])
     .turn((Math.atan2(f[0], f[1]) * 180) / PI);
   body(g);
-  g.tube([[0, 0, -r * 0.6, r], [0, r * 0.1, r * 1.2, r * 1.08], [0, h * 0.22, r * 2.3, r * 1.12], [0, h * 0.45, r * 2.1, r * 1.15], [0, h * 0.62, r * 1.7, r * 1.1]], 10, { smooth: 3 }); // prettier-ignore
+  const neck = [[0, 0, -r * 0.6, r], [0, r * 0.1, r * 1.2, r * 1.08], [0, h * 0.22, r * 2.3, r * 1.12], [0, h * 0.45, r * 2.1, r * 1.15], [0, h * 0.62, r * 1.7, r * 1.1]]; // prettier-ignore
+  g.tube(neck, 10, { smooth: 3 });
   gilt(g);
-  // plates of the belly
-  if (g.shows(r * 0.4)) for (let i = 0; i < 7; i++) { const t = i / 6, y = h * (0.12 + 0.46 * t), z = r * (2.1 + 0.25 * sin(t * PI)) + r * 0.95; g.box(0, y, z, r * 1.1, h * 0.05, r * 0.24, { top: 0.8 }); } // prettier-ignore
+  if (g.shows(r * 0.4)) scutes(g, curve(neck, 8), r);
   const m = heads >> 1;
   for (let i = -m; i <= m; i++) {
     const k = 1 - abs(i) * (0.62 / (m + 1)), a = -i * (heads > 5 ? 15 : 21); // prettier-ignore
@@ -372,6 +409,22 @@ export const naga = solid(function (
   }
   return g.pop();
 });
+// the plates of the belly, up the front of a neck along C = [[x, y, z, radius], ...]: each bent round it, its lower edge lying on the next one
+function scutes(g, C, r) {
+  const S = [0];
+  for (let i = 1; i < C.length; i++) S.push(S[i - 1] + hypot(C[i][1] - C[i - 1][1], C[i][2] - C[i - 1][2]));
+  const all = S[S.length - 1], from = all * 0.24, n = max(5, round((all - from) / (r * (g.close ? 0.42 : 0.6)))), each = (all - from) / n; // prettier-ignore
+  const on = (s, a, up) => {
+    let i = 0;
+    while (i < C.length - 2 && s > S[i + 1]) i++;
+    const t = min(1, (s - S[i]) / (S[i + 1] - S[i] || 1)), [y, z, q] = [1, 2, 3].map((k) => C[i][k] + (C[i + 1][k] - C[i][k]) * t), e = C[max(0, i - 1)], f = C[min(C.length - 1, i + 2)], u = f[1] - e[1], v = f[2] - e[2], l = hypot(u, v) || 1, R = q + up; // prettier-ignore
+    return [sin(a) * R, y - (v / l) * cos(a) * R, z + (u / l) * cos(a) * R];
+  };
+  for (let i = 0; i < n; i++) {
+    const s0 = from + i * each, wide = 0.78 - 0.16 * (i / n); // prettier-ignore
+    g.sheet((u, v) => { const a = (u * 2 - 1) * wide; return on(min(all, s0 + each * (1.18 * v - 0.12 * cos((u * 2 - 1) * 1.5))), a, r * (0.11 * (1 - v) + 0.02) * (0.35 + 0.65 * cos((u * 2 - 1) * 1.45))); }, 6, 2, { E: false, ao: (u, v) => 1 - 0.45 * v }); // prettier-ignore
+  }
+}
 function nagaHead(g, r, h, body, gilt) {
   body(g);
   g.tube(
