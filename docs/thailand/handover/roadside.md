@@ -1,7 +1,7 @@
 # Handover: roadside
 
 Everything that stands, hangs or is sold along the roads of the country and of Bangkok. The rules, the models, the wires, the stands one can
-use and the tests are written and pass in Node. **What has hardly been done is looking at it in the real page**: that is where to begin.
+use and the tests are written, and it has been looked at in the real page: see "What has been seen, and what never".
 
 ## What stands and where
 All in `js/th/roadside/` unless a path is given. `SEAMS.md` there tells other parts what they may call.
@@ -19,6 +19,12 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `sheet.js`, `prints.js`, `blocks.js`, `goods.js` the two printed sheets: signs, menus, adverts, price tags (all businesses invented).
 - `signs.js` paints words of direction boards, stones and villages into a few slots, one a frame. `signals.js` lights with count-down.
 - `stands.js`, `stalls.js` stands as places to use: goods with prices, opening hours, where to stand and sit, events, who minds them.
+- `models/front.js` what people set down before a shop (pots, washing-up corner, stools, laundry, racks, jugs, chairs), what hangs on poles
+  (meters, hanks of cable, notes), what lies about (leaves, litter, weeds, oil, puddles) and the shut stands. `fronts()` in `life.js` sets it out:
+  it measures how far the wall is and gives nine metres of wall one trade, so that stools, jugs and a tub stand together.
+- Shut stands: `shut(kind)` in `stands.js` names what a stand turns into, `hours()` in `stalls.js` does it by the clock (`pile.turn`), and tells
+  `index.js` to put its lamps out.
+- `glow.js` pools of lamplight on open ground, one draw call. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
@@ -30,10 +36,16 @@ SHOW=1 node tools/test/roadpage.mjs                the whole way from cell to pi
 node tools/street.mjs out.png "E,N,up,turn,tilt,field" ...              a sketch of a real street in 3 to 10 s, no browser
 node tools/street.mjs out.png --kinds "spirit pickup" --gap 5 "x,z,up,turn,tilt,field"        models in a row
 node tools/dev/roadside/glsl.mjs                   compiles all my shaders and js/shade/road.js (apt install glslang-tools)
+tools/dev/roadside/live.sh serve roadside --w 800 --h 450       keeps the whole page open (60 s), then:
+tools/dev/roadside/live.sh shot out.jpg --n 2 "E,N,up,turn,tilt,field @hour" "&cartNoodle 0,4,30,1.6,8,62"     about 20 s a picture
 tools/dev/roadside/shot.sh NAME "js" ...           pictures of the test page; tools/dev/roadside/city.sh NAME "view" ... of the real page
 DUMP=$HOME/thai/work/roadside-dump.json node tools/test/roadside.mjs, then tools/dev/roadside/{spots,find,map}.py       where to look
 ```
 - `spots.py 0 5 4` gives four eyes on roads of class 5 in the first cell, `find.py forecourt 3 14` three eyes on petrol stations, for street.mjs.
+- `live.sh`: `&KIND n,dist,side,up,tilt,field` is the front of the n-th nearest thing of a kind, found in the page itself. `@hour` sets the sky and
+  the clock, as the clock decides what is open. `serve bkk` opens `main` for comparison. The places `find.py` and `spots.py` give for stations,
+  markets and tree shrines are not where the page has them: the dump knows no outlines of buildings, heights or plots made by hand.
+- What moves in the wind: `f.hang((x, y, z) => 0..1, () => ...)` in `form.js` marks how loose each corner is; `shade.js` moves it by `windAt`.
 - On the test page: `S.row(['pole','lamp'],3); S.look(0,1,0,6); await S.draw()`; `S.road(w,c,f,z,x0,x1)` lays a piece of road, `S.noRoads()`.
   There the boards over the stands go round by number; in the world `C.stand` picks one that suits what is sold.
 - `docs/thailand/shots/roadside-carts.jpg` is the test page in the browser, `roadside-sketch.jpg` streets of Chiang Mai in the sketch
