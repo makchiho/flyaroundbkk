@@ -3,6 +3,7 @@
 //
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
 //          over which the land comes up or down to it); cap: true only lowers the land, never fills;
+//          soil: KIND of js/land/index.js, what the ground is there whatever the map says (3 grass, 6 trodden, 7 bare earth);
 //          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   clear  [[[x, z], ...] | { poly, roads: true }]: outlines without the map's houses and trees, and without its roads if it says so
@@ -18,7 +19,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads })), y: p.level ?? null }; // prettier-ignore
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, box: boxOf(c.poly || c) })), y: p.level ?? null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -30,12 +31,19 @@ function index(places) {
   }
   return out;
 }
-// off(x, z): metres outside it, 0 or less within
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false }) {
+// Most questions are asked well outside a shape: its box answers those without a walk round the outline
+const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
+const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
+// off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0 }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
+    box = poly && boxOf(poly),
     off = poly
-      ? (a, b) => outside(poly, a, b)
+      ? (a, b) => {
+          const far = beside(box, a, b);
+          return far >= soft && far > 0 ? far : outside(poly, a, b);
+        }
       : r
         ? (a, b) => Math.hypot(a - x, b - z) - r
         : (a, b) => {
@@ -44,7 +52,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, dry, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soil, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -99,6 +107,18 @@ export function dry(E, N) {
   }
   return false;
 }
+/** What a place says its ground is made of here, a KIND; 0: it says nothing */
+export function soil(E, N) {
+  const L = near(E, N);
+  if (!L) return 0;
+  let k = 0;
+  for (const q of L) {
+    if (!q.pads.some((a) => a.soil)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft * 0.6) k = a.soil;
+  }
+  return k;
+}
 /** Does something of the map stay at this point? what: 'house', 'tree' or 'road' */
 export function kept(E, N, what) {
   const L = near(E, N);
@@ -106,7 +126,7 @@ export function kept(E, N, what) {
   for (const q of L) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
-    for (const c of q.clear) if ((what !== 'road' || c.roads) && outside(c.poly, x, z) <= 0) return false;
+    for (const c of q.clear) if ((what !== 'road' || c.roads) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0) return false;
   }
   return true;
 }

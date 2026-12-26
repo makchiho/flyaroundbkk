@@ -2,6 +2,7 @@
 import { levels } from './form.js';
 import { KINDS } from './catalog.js';
 import { MODELS } from './models/index.js';
+import * as tracks from '../transit/clear.js';
 self.onmessage = async ({ data }) => {
   if (data.model !== undefined) {
     const { name } = KINDS[data.model],
@@ -18,7 +19,11 @@ self.onmessage = async ({ data }) => {
     return;
   }
   const { answer } = await import('./rules.js'),
-    { reply, move } = answer(data, await (data.cell.old ? inTown() : inCountry()));
+    theirs = await (data.cell.old ? inTown() : inCountry()),
+    [E, N] = data.cell.mid;
+  // nothing stands on a railway either (js/th/transit)
+  await tracks.need(E - 660, N - 660, E + 660, N + 660).catch((e) => console.warn('tracks', e));
+  const { reply, move } = answer(data, (x, y) => theirs(x, y) || !tracks.free(x, y, 'wall'));
   self.postMessage({ ...reply, id: data.id }, move);
 };
 // where somebody else has furnished the ground, by country metres: the plots of places made by hand

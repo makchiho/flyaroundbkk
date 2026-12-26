@@ -126,7 +126,12 @@ function takeCover(w, q, o) {
     n = cover.size;
   w.parts(q.r, (c, r, ww, hh, x, y) => {
     if (o.kinds)
-      for (let j = 0; j < hh; j++) kinds.a.set(o.kinds.subarray((y + j) * wide + x, (y + j) * wide + x + ww), (r + j) * n + c);
+      for (let j = 0; j < hh; j++) {
+        const from = (y + j) * wide + x,
+          to = (r + j) * n + c;
+        kinds.a.set(o.kinds.subarray(from, from + ww), to);
+        for (let i = 0; i < ww; i++) kinds.stage[to + i] = o.c[(from + i) * 4 + 1];
+      }
     write(tCover, gl.TEXTURE_2D_ARRAY, c, r, w.l, ww, hh, o.c, q.r, x, y, gl.RGBA, gl.UNSIGNED_BYTE);
   });
   if (o.kinds) for (const k of ['i0', 'i1', 'j0', 'j1']) kinds[k] = w[k];

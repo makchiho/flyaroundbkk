@@ -1,7 +1,9 @@
 // Small maths on plain arrays, shared by the body, its clothes and its movements. Everything here also runs outside a browser.
 export const PI = Math.PI,
   TAU = PI * 2,
-  { sin, cos, abs, sqrt, min, max, hypot, atan2, exp, floor } = Math;
+  { sin, cos, abs, sqrt, min, max, atan2, exp, floor } = Math;
+/** the root of the sum of squares: the browser's own is ten times slower, and bodies ask for it some ten million times */
+export const hypot = (a, b = 0, c = 0, d = 0) => sqrt(a * a + b * b + c * c + d * d);
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const acos_ = (x) => Math.acos(clamp(x, -1, 1));
 export const mix = (a, b, t) => a + (b - a) * t;

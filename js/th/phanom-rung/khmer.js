@@ -21,9 +21,39 @@ export const STONE = {
   rose: stone(0xc08c66, 0x9a8470, 0x8d8272, 0xa08c76, 0xb98c6c, 0xbd9070, 0.42),
   white: stone(0xd6c8a4, 0xa89f88, 0x9c9688, 0xb8ae96, 0xcabd9c, 0xd0c4a4, 0.42),
   red: stone(0x9c5c4a, 0x865446, 0x7c5a4c, 0x8a5a4a, 0x95604e, 0xa49888, 0.5),
-  laterite: stone(0x8a4c32, 0x74442f, 0x74503e, 0x7e4c36, 0x8c5a42, 0xa8988a, 0.5, 'laterite'),
+  laterite: stone(0x865a45, 0x6e4c3c, 0x74503e, 0x7a5442, 0x8c5a42, 0xa8988a, 0.72, 'laterite'),
 };
 export const skin = (g, s, k, more) => g.ink(s[k][0], s[k][1], { glow: 0.8, ...s[k][2], ...more });
+
+// ---- what grows where stone meets earth ----
+/** tufts of grass, small ferns and dead leaves along the foot of walls: lines [x0, z0, x1, z1, height = y] in metres of the place; they grow to the right of the way from one to the other, seen from above */
+export function weeds(P, lines, { y = 0, seed = 5, every = 0.42 } = {}) {
+  const r = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(seed * 7919), rows = [[], []]; // prettier-ignore
+  for (const [x0, z0, x1, z1, up = y] of lines) {
+    const l = hypot(x1 - x0, z1 - z0), n = ceil(l / every), ox = (z0 - z1) / l, oz = (x1 - x0) / l; // prettier-ignore
+    let thick = 0.5;
+    for (let i = 0; i < n; i++) {
+      thick = min(1, max(0, thick + (r() - 0.5) * 0.7)); // they come in patches
+      const t = (i + r()) / n, d = r() ** 2 * 0.7, k = r() < 0.7 ? 0 : 1, big = 0.5 + 0.8 * r(), turn = r() * 360; // prettier-ignore
+      if (r() < thick) rows[k].push([x0 + (x1 - x0) * t + ox * d, up, z0 + (z1 - z0) * t + oz * d, turn, big * (k ? 1 : 1 - d * 0.5), [0xffffff, 0xe8e0a0, 0xd0c890][floor(r() * 3)]]); // prettier-ignore
+    }
+  }
+  const blade = (g, a, h, lean, w, r0) => {
+    const c = cos(a), s = sin(a), p = [c * (r0 + lean * 0.3), h * 0.62, s * (r0 + lean * 0.3)], q = [c * (r0 + lean), h, s * (r0 + lean)], u = -s * w, v = c * w, x = c * r0, z = s * r0; // prettier-ignore
+    g.quad([x - u, 0, z - v], [x + u, 0, z + v], [p[0] + u, p[1], p[2] + v], [p[0] - u, p[1], p[2] - v]).tri([p[0] - u, p[1], p[2] - v], [p[0] + u, p[1], p[2] + v], q); // prettier-ignore
+    g.quad([p[0] - u, p[1], p[2] - v], [p[0] + u, p[1], p[2] + v], [x + u, 0, z + v], [x - u, 0, z - v]).tri(q, [p[0] + u, p[1], p[2] + v], [p[0] - u, p[1], p[2] - v]); // prettier-ignore
+  };
+  P.copies('grass at the walls', { near: 26, close: 7, far: 70, solid: false }, (g) => {
+    g.ink('cloth', 0x71803a);
+    for (let i = 0, n = [3, 7, 15][g.level]; i < n; i++) blade(g, i * 2.4, 0.14 + 0.16 * ((i * 0.37) % 1), 0.05 + 0.1 * ((i * 0.61) % 1), [0.02, 0.011, 0.006][g.level], 0.02 + 0.05 * ((i * 0.23) % 1)); // prettier-ignore
+  }, rows[0]); // prettier-ignore
+  P.copies('leaves at the walls', { near: 20, close: 7, far: 45, solid: false }, (g) => {
+    for (let i = 0, n = [2, 6, 12][g.level]; i < n; i++) {
+      const a = i * 2.4, d = 0.05 + 0.05 * i, x = cos(a) * d, z = sin(a) * d, l = 0.05 + 0.03 * ((i * 0.37) % 1), c = cos(a * 3) * l, s = sin(a * 3) * l; // prettier-ignore
+      g.ink('cloth', [0x8a5a2c, 0xa8803c, 0x6a4426][i % 3]).quad([x - c, 0.012, z - s], [x + s * 0.5, 0.02, z - c * 0.5], [x + c, 0.025, z + s], [x - s * 0.5, 0.012, z + c * 0.5]); // prettier-ignore
+    }
+  }, rows[1]); // prettier-ignore
+}
 
 // ---- relief ----
 /** a field of heights w wide (from its middle) and h high; res: metres between its points near by and very near */

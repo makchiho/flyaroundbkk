@@ -92,9 +92,88 @@ export function steer(a, b, r, land = () => false) {
     if (cost < least) [least, best] = [cost, out];
   }
   // points nearly on top of each other would make a kink
-  return (best || []).filter(
+  const out = (best || []).filter(
     (q, i, L) => Math.hypot(q[0] - b[0], q[1] - b[1]) > 2 && (!i || Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) > 1),
   );
+  out.cost = least;
+  return out;
+}
+// By hand: `berths`: how far along a pier the boat lies, where a jetty is in its way; `narrow`: [E, N, metres round it, way, how far
+// to the right of the line there]
+const HANDS = {
+  thewet: { berths: { 0: -0.35 } },
+  express: {
+    narrow: [
+      [-2468, 4743, 130, -1, -3],
+      [-2468, 4743, 190, 1, 18],
+    ],
+  },
+};
+// Where the drawn line runs out to some place and back the same way, though our boats do not call there, they leave that out. Takes the knots out
+// of E, N -> [[metres after which it is shorter, by how much], ...]
+function spurs(E, N, stops) {
+  const cut = [],
+    far = (i, j) => Math.hypot(E[i] - E[j], N[i] - N[j]);
+  let s = 0;
+  for (let i = 1; i + 1 < E.length; i++) {
+    s += far(i - 1, i);
+    const back =
+      ((E[i] - E[i - 1]) * (E[i + 1] - E[i]) + (N[i] - N[i - 1]) * (N[i + 1] - N[i])) / (far(i - 1, i) * far(i, i + 1) || 1);
+    if (back > -0.85) continue;
+    let a = i - 1,
+      b = i + 1,
+      gone = far(i - 1, i) + far(i, i + 1);
+    // both ways together, as long as they lie side by side
+    while (a > 0 && b + 1 < E.length) {
+      const da = far(a - 1, b),
+        db = far(a, b + 1);
+      if (Math.min(da, db) > 90 + 0.5 * Math.min(far(a - 1, a), far(b, b + 1))) break;
+      if (da < db) ((gone += far(a - 1, a)), a--);
+      else ((gone += far(b, b + 1)), b++);
+    }
+    let from = 0;
+    for (let k = 1; k <= a; k++) from += far(k - 1, k);
+    if (
+      gone < 200 ||
+      stops.some((q) => q[0] - cut.reduce((n, c) => n + (q[0] > c[0] ? c[1] : 0), 0) > from + 1 && q[0] < from + gone - 1)
+    )
+      continue;
+    cut.push([from, gone - far(a, b)]);
+    E.splice(a + 1, b - a - 1);
+    N.splice(a + 1, b - a - 1);
+    s = from;
+    i = 0; // what lay beyond may turn back as well
+    s = 0;
+  }
+  return cut;
+}
+// Beside a sharp corner of the drawn line the way would run back on itself: such points go, and corners tighter than the boat can turn are
+// pulled in. L: [{ E, N, d: the way the drawn line goes there }] -> [[E, N], ...]
+function rounded(L, r) {
+  const out = [];
+  for (const q of L) {
+    const o = out[out.length - 1];
+    if (
+      o &&
+      (q.E - o[0]) * q.d[0] + (q.N - o[1]) * q.d[1] < 0.35 * Math.hypot(q.E - o[0], q.N - o[1]) + 1 &&
+      q !== L[L.length - 1]
+    )
+      continue;
+    out.push([q.E, q.N]);
+  }
+  for (let turn = 0, busy = true; busy && turn < 200; turn++) {
+    busy = false;
+    for (let i = 1; i + 1 < out.length; i++) {
+      const [p, q, n] = [out[i - 1], out[i], out[i + 1]],
+        a = Math.atan2(q[1] - p[1], q[0] - p[0]),
+        b = Math.atan2(n[1] - q[1], n[0] - q[0]),
+        l = Math.min(Math.hypot(q[0] - p[0], q[1] - p[1]), Math.hypot(n[0] - q[0], n[1] - q[1]));
+      if (Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) < l / r / 1.6) continue;
+      busy = true;
+      out[i] = [q[0] * 0.6 + (p[0] + n[0]) * 0.2, q[1] * 0.6 + (p[1] + n[1]) * 0.2];
+    }
+  }
+  return out;
 }
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export class Voyage {
@@ -111,10 +190,12 @@ export class Voyage {
       E.push(E[i - 1] + d.x[i] / 10);
       N.push(N[i - 1] + d.y[i] / 10);
     }
+    const cut = made ? [] : spurs(E, N, d.stops);
     this.base = Course.fromKnots(E, N);
     const p = [0, 0, 0, 0, 0],
       last = d.stops.length - 1;
     this.stations = d.stops.map(([s, th, en, x, y, out, jetty, own, berth, hold], i) => {
+      for (const [from, less] of cut) if (s > from) s -= less;
       this.base.at(s, p);
       // not surveyed yet: the line ends where the map says, and the pier is thought beyond it
       const q = {
@@ -124,7 +205,7 @@ export class Voyage {
         i,
         line: this,
         own: own ?? 1,
-        berth: berth ?? 0,
+        berth: HANDS[d.id]?.berths?.[i] ?? berth ?? 0,
         hold: hold ?? 0,
         jetty: jetty ?? 30,
         guess: x === undefined,
@@ -208,7 +289,13 @@ export class Voyage {
       N = [],
       mark = [],
       p = [0, 0, 0, 0, 0],
-      on = (s) => (B.at(s, p), { E: p[0] + p[3] * right * way, N: p[1] - p[2] * right * way, d: [p[2] * way, p[3] * way] });
+      on = (s) => {
+        B.at(s, p);
+        let o = right;
+        for (const [E1, N1, r, w, off] of HANDS[this.id]?.narrow || [])
+          if (w === way) o += (off - right) * smooth(1.5 - Math.hypot(p[0] - E1, p[1] - N1) / r);
+        return { E: p[0] + p[3] * o * way, N: p[1] - p[2] * o * way, d: [p[2] * way, p[3] * way] };
+      };
     const spot = (q) => {
       // two boats of a line may lie at a pier at once, stern to stern
       const through = q.i > 0 && q.i < this.stations.length - 1,
@@ -231,7 +318,8 @@ export class Voyage {
           L = coming ? steer(b, a, round, land) : steer(a, b, round, land),
           cost = L.cost - Math.hypot(l.E - c.E, l.N - c.N) + r * 0.1;
         if (!best || cost < best[2]) best = [L, r, cost];
-        if (r === leg * 0.42) break;
+        // on the river of Bangkok the first is the one that was measured against the banks and the other boats
+        if (r === leg * 0.42 || this.kind === 'express' || this.kind === 'cross') break;
       }
       return best;
     };
@@ -249,11 +337,9 @@ export class Voyage {
         b = n.s0 - way * r1,
         m = Math.max(1, Math.round(Math.abs(b - a) / step));
       for (const [e, o] of out) (E.push(e), N.push(o));
-      for (let i = 0; i <= m; i++) {
-        const o = on(a + ((b - a) * i) / m);
-        E.push(o.E);
-        N.push(o.N);
-      }
+      const mid = [];
+      for (let i = 0; i <= m; i++) mid.push(on(a + ((b - a) * i) / m));
+      for (const [e, o] of rounded(mid, round)) (E.push(e), N.push(o));
       for (const [e, o] of into) (E.push(e), N.push(o));
     });
     const course = Course.fromKnots(E, N);
