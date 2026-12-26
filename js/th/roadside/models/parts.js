@@ -23,7 +23,7 @@ export const GIVE = [[0, -0.75], [1, 0.95], [-1, 0.95]]; // prettier-ignore
 export const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // prettier-ignore
 // tyre lying about an axle along z, with its rim
 export function wheel(f, x, y, z, r, w, spokes = 5, rimmed = true) {
-  const n = 22;
+  const n = 36;
   f.ink(0x15161a, M.rubber)
     .push()
     .move(x, y, z)
@@ -33,7 +33,7 @@ export function wheel(f, x, y, z, r, w, spokes = 5, rimmed = true) {
   if (!rimmed) return f;
   for (const s of [-1, 1]) {
     const q = z + s * w * 0.42;
-    f.ink(0xb9bec0, M.steel).disc(x, y, q, r * 0.74, r * 0.62, 18);
+    f.ink(0xb9bec0, M.steel).disc(x, y, q, r * 0.74, r * 0.62, 30);
     f.disc(x, y, q + s * 0.012, r * 0.2, 0, 10);
     if (f.q < 2)
       for (let i = 0; i < spokes; i++) {
