@@ -20,7 +20,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
-import { CellSource, WildSource } from './cells.js';
+import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
   RANGE = 300, // metres round the player where everything is there
@@ -295,8 +295,8 @@ export function homes(c, name, what) {
 const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);
 hooks.drop.push(uncell);
-// trunks of the trees outside the city
-export const wild = (id, w) => (w ? source(id, new WildSource(w)) : drop(id));
+// trunks of the trees outside the city, and the boulders
+export const wild = (id, w) => (w ? source(id, new (w.stones ? StoneSource : WildSource)(w)) : drop(id));
 hooks.wild.push(wild);
 hooks.water.push((w) => water(w));
 // Long arrays of triangles, walls and the like, sorted into blocks. todo: [{ list, each: how many numbers make one,
