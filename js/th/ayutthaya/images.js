@@ -1,6 +1,7 @@
 // Seated images of brick, stone and stucco as rain and war have left them. A masonry image is one mass: the arms lie against the body and centuries have rounded
 // all of it. So it is not put together from parts but drawn as one skin round rounded limbs that run into one another, with bits broken off and robes laid on.
 import { Shape } from '../kit/mesh.js';
+import { head } from '../kit/figures.js';
 import { bump, noise, whole } from './worn.js';
 const { max, min, sqrt, abs, floor, ceil } = Math;
 // ---- limbs of an image 1 m high to the crown, looking towards +z: from x, y, z, radius to x, y, z, radius ----
@@ -76,20 +77,29 @@ export function* skins(L, box, s, alter = (d) => d, slack = 0.08) {
       }
   return { P, N, Q };
 }
-/** draws a skin: keep(p) leaves faces out, ao(p): open sky */
-export function drape(g, { P, N, Q }, { keep, ao } = {}) {
+/** draws a skin: within(p): more than nought where it is wanted, cut off cleanly where it is nought; ao(p): open sky */
+export function drape(g, { P, N, Q }, { within, ao } = {}) {
   const have = new Map(),
-    on = keep && P.map(keep);
+    on = within && P.map(within),
+    put = (p, n) => g.v(p, n, p[0] + p[2] * 0.7, p[1], undefined, ao ? ao(p) : 1);
   const v = (i) => {
     let k = have.get(i);
-    if (k === undefined) have.set(i, (k = g.v(P[i], N[i], P[i][0] + P[i][2] * 0.7, P[i][1], undefined, ao ? ao(P[i]) : 1)));
+    if (k === undefined) have.set(i, (k = put(P[i], N[i])));
     return k;
   };
+  const mid = (a, b, t) => a.map((q, e) => q + (b[e] - q) * t);
   for (const q of Q) {
-    if (on && !(on[q[0]] && on[q[1]] && on[q[2]] && on[q[3]])) continue;
-    const [a, b, c, d] = q.map(v);
-    g.face(a, b, c);
-    g.face(a, c, d);
+    const n = on ? (on[q[0]] > 0) + (on[q[1]] > 0) + (on[q[2]] > 0) + (on[q[3]] > 0) : 4;
+    if (!n) continue;
+    const C = [];
+    if (n === 4) C.push(...q.map(v));
+    else
+      for (let e = 0; e < 4; e++) {
+        const a = q[e], b = q[(e + 1) % 4], s = on[a], t = on[b]; // prettier-ignore
+        if (s > 0) C.push(v(a));
+        if (s > 0 !== t > 0) C.push(put(mid(P[a], P[b], s / (s - t)), mid(N[a], N[b], s / (s - t))));
+      }
+    for (let e = 2; e < C.length; e++) g.face(C[0], C[e - 1], C[e]);
   }
   return g;
 }
@@ -129,13 +139,33 @@ export function* image(
   if (robe) {
     // the same skin a finger's breadth further out, cut along the lines a robe has: from the left shoulder under the right arm, down to the lap
     g.ink('cloth', robe, { glow: 0.7 });
-    drape(g, cloth, { keep: ([x, y, z]) => y > 0.17 && y < min(left, 0.6 + max(0, x) * 0.3) && y < 0.565 + 0.62 * (x - 0.02) + (z < 0 ? 0.05 : 0) && !(x < -0.2 && y < 0.5) }); // prettier-ignore
+    drape(g, cloth, { within: ([x, y, z]) => min(0.553 + 0.62 * x + 0.05 * bump(0.03, -0.05, z) - y, y - 0.17, 0.605 + max(0, x) * 0.3 - y, left - y, max(x + 0.2, y - 0.5)) }); // prettier-ignore
   }
   return g.pop();
+}
+/** A whole image as people care for it today: limewashed, wrapped in yellow cloth. h: from its seat to the crown */
+export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cell = 1, worn = 0.25, seed = 1 } = {}) {
+  yield* image(g, h, {
+    left: 1,
+    arms: 2,
+    worn,
+    hem: false,
+    robe,
+    mat: 'stucco',
+    colour: tone,
+    age,
+    plaster: 1,
+    grass: 0,
+    cell,
+    seed,
+  });
+  g.push().move(0, h * 0.685, h * 0.005);
+  head(g, h * 0.265, { ink: (g, what) => g.ink('stucco', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.8 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
+  g.pop();
 }
 /** the same drawn at once */
 export const seated = (g, h, o) => whole(image(g, h, o));
 /** works out the skins of images that P.copies will draw, in slices: yield* before([options, ...]) in build() */
-export function* before(list) {
-  for (const o of list) for (const level of [0, 1, 2]) yield* image(new Shape(level), 1, o);
+export function* before(list, f = image) {
+  for (const o of list) for (const level of [0, 1, 2]) yield* f(new Shape(level), 1, o);
 }
