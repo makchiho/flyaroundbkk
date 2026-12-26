@@ -8,7 +8,6 @@ import { buddha, elephant } from '../kit/figures.js';
 import { precinct, gate, sema, bench, bells, belfry, spiritHouse, pot, lampPost } from '../kit/parts.js';
 import { stilt, stall } from '../kit/houses.js';
 import { square, indented } from '../kit/outline.js';
-import { COPY } from '../kit/mats.js';
 export { place } from './place.js';
 const { PI, sin, cos, round } = Math;
 const TURN = -23.5; // the temple lies askew to the north
@@ -98,12 +97,15 @@ export function build(P) {
 
   // ---- the great chedi ----
   const c = from(CHEDI);
-  P.part('chedi storeys', { near: 330, close: 36 }, (g) => at(g, CHEDI, shell));
   P.part('chedi spire', { near: 500, close: 60 }, (g) => at(g, CHEDI, spire));
   const corners = [];
   STOREYS.forEach(([a, f, h], k) => { for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const e = a - 0.35, [x, z] = c(i * e, j * e); corners.push([x, y(...CHEDI) + f + h + 0.6, z, TURN, [6.6, 5.6, 5][k]]); } }); // prettier-ignore
   for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const [x, z] = c(i * (EDGE - 0.6), j * (EDGE - 0.6)); corners.push([x, y(...CHEDI) + BASE, z, TURN, 5.4]); } // prettier-ignore
-  P.copies('corner spire', { near: 110, close: 24, solid: true }, corner, corners);
+  P.part('chedi storeys', { near: 260, close: 30 }, function* (g) {
+    at(g, CHEDI, shell);
+    yield;
+    for (const [x, h, z, a, k] of corners) (g.at(x, h, z, a, k, corner), yield);
+  });
   P.part('chedi rooms', { near: 60, close: 16 }, (g) => {
     if (!g.fine) return;
     at(g, CHEDI, (g) => {
@@ -246,7 +248,9 @@ export function build(P) {
   });
 
   // ---- courts, ways, small things ----
-  P.part('court', { near: 260, solid: false }, (g) => {
+  P.part('court', { near: 260, solid: false, cast: false }, (g) => {
+    // the whole yard between the halls is paved, worn and patched; the trees stand in beds
+    P.paving(g, [[-30, -46], [-44, -66], [-38, -82], [2, -69], [39, -60.5], [70, -40.5], [118, -4], [103, 36], [66, 23], [30, 12], [18, 3], [4, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.03 }); // prettier-ignore
     const o = { mat: 'slabs', colour: 0xc4b8a4, ink: { age: 0.3 }, lift: 0.05 };
     P.paving(g, [[-14.5, -12.4], [14.5, -12.4], [14.5, 17.5], [-14.5, 17.5]].map((p) => c(...p)), o); // prettier-ignore
     P.paving(g, [[-17, -14.5], [17, -14.5], [17, 23.5], [-17, 23.5]].map((p) => v(...p)), o); // prettier-ignore
@@ -285,19 +289,6 @@ export function build(P) {
       3.4,
     );
   });
-  P.part('small things', { near: 100, close: 16 }, (g) => {
-    // two elephants before the chedi, jars of lotus, bells to strike, a house for the spirits
-    for (const s of [-1, 1]) { const [x, z] = c(s * 4.6, 16.4); g.at(x, y(x, z), z, TURN, 1, (g) => { g.ink('wash', 0xe8dcc6, { age: 0.4 }).box(0, 0, 0, 2, 0.6, 3.2); g.at(0, 0.6, 0, 0, 1, (g) => elephant(g, 1.9, { skin: 'wash', colour: 0xf0ece4, saddle: true })); }); } // prettier-ignore
-    for (const s of [-1, 1]) for (const [ox, oz] of [[3.4, 14.6], [14.6, 5]]) { const [x, z] = c(s * ox, oz); g.at(x, y(x, z), z, 0, 1, (g) => pot(g, 0.95)); } // prettier-ignore
-    for (const s of [-1, 1]) {
-      const [x, z] = v(s * 3, 15.4);
-      g.at(x, y(x, z), z, 0, 1, (g) => pot(g, 0.95));
-    }
-    { const [x, z] = c(-14.4, 5); g.at(x, y(x, z), z, TURN + 90, 1, (g) => bells(g, 9)); } // prettier-ignore
-    g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3));
-    for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2], [-22, -13.5, 'fruit', 3]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
-    for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
-  });
   const posts = [
     c(-13.6, 16),
     c(13.6, 16),
@@ -312,7 +303,20 @@ export function build(P) {
     [28, 4],
     [-22, -10],
   ];
-  P.copies('lamp post', { near: 60, far: 260 }, (g) => lampPost(g, 3.4), posts.map(([x, z]) => [x, y(x, z), z, 0, 1, COPY])); // prettier-ignore
+  P.part('small things', { near: 100, close: 16 }, (g) => {
+    for (const [x, z] of posts) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 3.4));
+    // two elephants before the chedi, jars of lotus, bells to strike, a house for the spirits
+    for (const s of [-1, 1]) { const [x, z] = c(s * 4.6, 16.4); g.at(x, y(x, z), z, TURN, 1, (g) => { g.ink('wash', 0xe8dcc6, { age: 0.4 }).box(0, 0, 0, 2, 0.6, 3.2); g.at(0, 0.6, 0, 0, 1, (g) => elephant(g, 1.9, { skin: 'wash', colour: 0xf0ece4, saddle: true })); }); } // prettier-ignore
+    for (const s of [-1, 1]) for (const [ox, oz] of [[3.4, 14.6], [14.6, 5]]) { const [x, z] = c(s * ox, oz); g.at(x, y(x, z), z, 0, 1, (g) => pot(g, 0.95)); } // prettier-ignore
+    for (const s of [-1, 1]) {
+      const [x, z] = v(s * 3, 15.4);
+      g.at(x, y(x, z), z, 0, 1, (g) => pot(g, 0.95));
+    }
+    { const [x, z] = c(-14.4, 5); g.at(x, y(x, z), z, TURN + 90, 1, (g) => bells(g, 9)); } // prettier-ignore
+    g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3));
+    for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2], [-22, -13.5, 'fruit', 3]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
+    for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
+  });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
   const inside = [[...CHEDI, BASE + 4.6, 1], [...CHEDI, STOREYS[1][1] + 3.8, 0.8], [...CHEDI, STOREYS[2][1] + 3.4, 0.8], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
   for (const [x, z, h, s] of inside) P.lamp(x, y(x, z) + h, z, s, 0xffc070, { spark: false, r: 10 });
