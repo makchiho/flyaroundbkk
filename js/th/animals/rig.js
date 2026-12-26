@@ -8,10 +8,12 @@
 //               arch, bend back rounded; body curved to the left   neck, nod       neck and head raised (+) or lowered (-)
 //               look, tilt head turned to the left; head on one side   jaw, ear    open; laid back
 //               tail, curl, side   root of the tail raised, each further part more raised, swung to the left     trunk, coil: elephants
+//               wave, beat amplitude and phase of a wave that runs down the tail (wagging, lizards)
+//               open, flap, flex, sweep   wings: 0 folded to 1 open; raised; elbow and wrist bent as in the upstroke; swept back
 //               own        0: feet belong to the ground, 1: feet belong to the body (lying on one side, jumping)
 // and for each foot (right fore, left fore, right hind, left hind) F.x, F.y, F.z (from its place at rest: forward, up, outwards),
 //               F.toe (heel raised), F.can (cannon leans forward), F.out (knee or elbow turned outwards)
-export const P = Object.fromEntries('x y pitch roll arch bend neck nod look tilt jaw ear tail curl side trunk coil own'.split(' ').map((n, i) => [n, i])); // prettier-ignore
+export const P = Object.fromEntries('x y pitch roll arch bend neck nod look tilt jaw ear tail curl side trunk coil wave beat open flap flex sweep own'.split(' ').map((n, i) => [n, i])); // prettier-ignore
 const N0 = Object.keys(P).length;
 export const F = { x: 0, y: 1, z: 2, toe: 3, can: 4, out: 5 },
   FEET = ['rf', 'lf', 'rh', 'lh'],
@@ -84,6 +86,10 @@ export class Rig {
     this.nose = chain(['trunk1', 'trunk2', 'trunk3', 'trunk4', 'trunk5', 'trunk6']);
     this.jaw = no.jaw ?? -1;
     this.ears = chain(['earR', 'earL']);
+    this.wings = [chain(['wing1R', 'wing2R', 'wing3R']), chain(['wing1L', 'wing2L', 'wing3L'])];
+    this.folded = chain(['foldR', 'foldL']);
+    // how the bend of a long neck is shared out
+    this.ess = K.ess || null;
     this.legs = [
       ['armR', 'elbowR', 'wristR', 'handR'],
       ['armL', 'elbowL', 'wristL', 'handL'],
@@ -91,11 +97,11 @@ export class Rig {
       ['thighL', 'kneeL', 'hockL', 'footL'],
     ].map((c, i) => new Leg(this, chain(c), i));
     // bones that only hang on their parent
-    const led = new Set([...this.spine, ...this.neck, ...this.tail, ...this.nose, this.jaw, ...this.ears, ...this.legs.flatMap((l) => l.b)]);
+    const led = new Set([...this.spine, ...this.neck, ...this.tail, ...this.nose, this.jaw, ...this.ears, ...this.wings.flat(), ...this.folded, ...this.legs.flatMap((l) => l.b)]);
     this.rest = bones.map((_, i) => i).filter((i) => !led.has(i));
     // what the trunk turns about: half way between hips and shoulders
-    const a = this.legs[0].b.length ? this.legs[0].A0 : [0, 0, 0],
-      b = this.legs[2].b.length ? this.legs[2].A0 : [0, 0, 0];
+    const b = this.legs[2].b.length ? this.legs[2].A0 : [0, 0, 0],
+      a = this.legs[0].b.length ? this.legs[0].A0 : b;
     this.C0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0];
     this.Y = new Float64Array(9); // heading
     this.B = new Float64Array(9); // trunk
@@ -161,7 +167,7 @@ export class Rig {
       level = -(p[P.pitch] + slope) * (this.K.level ?? 0.5);
     for (let i = 0; i < m; i++) {
       const last = i === m - 1;
-      this.hang(N[i], (p[P.look] - bend * 0.5) / m, last ? p[P.nod] + level * 0.5 : (p[P.neck] + level * 0.5) / (m - 1), last ? p[P.tilt] : 0);
+      this.hang(N[i], (p[P.look] - bend * 0.5) / m, (last ? p[P.nod] + level * 0.5 : (p[P.neck] + level * 0.5) / (m - 1)) + (this.ess ? this.ess[i] * p[P.coil] : 0), last ? p[P.tilt] : 0);
     }
     if (this.jaw >= 0) this.hang(this.jaw, 0, -p[P.jaw], 0);
     for (let i = 0; i < this.ears.length; i++) {
@@ -171,12 +177,14 @@ export class Rig {
     }
     for (let i = 0; i < this.tail.length; i++) {
       const k = i ? p[P.curl] : p[P.tail];
-      this.hang(this.tail[i], -p[P.side] * (i ? 0.45 : 1) * S, -k, 0);
+      const w = p[P.wave] ? p[P.wave] * sin(p[P.beat] - i * 0.8) * (0.6 + 0.25 * i) : 0;
+      this.hang(this.tail[i], -p[P.side] * (i ? 0.45 : 1) * S + w, -k, 0);
     }
     for (let i = 0; i < this.nose.length; i++) {
       const u = i / (this.nose.length - 1);
       this.hang(this.nose[i], p[P.look] * 0.08, i ? p[P.coil] * (0.25 + 1.1 * u) : p[P.trunk], 0);
     }
+    if (this.wings[0].length) this.fly(p);
     this.short = 0;
     for (const l of this.legs) if (l.b.length) l.solve(p, feet);
     for (const i of this.rest) this.hang(i, 0, 0, 0);
@@ -198,6 +206,30 @@ export class Rig {
     }
     return out;
   }
+  // Folded wings lie on the body as one closed shell; to fly they change places with the open ones within a tenth of a second.
+  fly(p) {
+    const open = p[P.open],
+      grown = open < 0.35 ? 0.001 : min(1, 0.25 + (open - 0.35) * 1.6),
+      shut = open < 0.35 ? 1 : max(0.001, 1 - (open - 0.35) * 5),
+      flap = p[P.flap],
+      flex = p[P.flex],
+      sweep = p[P.sweep];
+    for (let k = 0; k < 2; k++) {
+      const s = k ? -1 : 1,
+        w = this.wings[k];
+      this.hang(w[0], -s * (sweep * 0.5 - flex * 0.35 + (1 - open) * 0.9), 0, -s * flap * 0.8);
+      this.scale(w[0], grown);
+      this.hang(w[1], -s * (flex * 0.75 - sweep * 0.2 - (1 - open) * 1.6), 0, -s * (flap * 0.3 - flex * 0.35));
+      this.hang(w[2], -s * (sweep * 0.7 + flex * 0.55 + (1 - open) * 1.9), 0, -s * (flap * 0.25 - flex * 0.55));
+      if (this.folded.length) {
+        this.hang(this.folded[k], 0, 0, 0);
+        this.scale(this.folded[k], shut);
+      }
+    }
+  }
+  scale(i, s) {
+    for (let k = 0; k < 9; k++) this.R[i * 9 + k] *= s;
+  }
 }
 // a leg: upper bone, lower bone, cannon (metacarpals or metatarsals), foot. The cannon follows the foot, the two above bend to meet it.
 class Leg {
@@ -205,6 +237,8 @@ class Leg {
     this.rig = rig;
     this.b = b;
     this.i = i;
+    this.rest = [0, 0, 0];
+    this.D = new Float64Array(3);
     if (!b.length) return;
     const at = (k) => [0, 1, 2].map((q) => rig.at[b[k] * 3 + q]);
     [this.A0, this.B0, this.C0, this.D0] = [0, 1, 2, 3].map(at);
@@ -225,7 +259,6 @@ class Leg {
     this.rest = [this.D0[0], 0, this.D0[2]]; // the sole
     this.toe = rig.K.toes?.[i >> 1] ?? 0.05 * rig.h; // from there to the tip on which the foot rolls
     this.reach = (this.L1 + this.L2) * 0.9985;
-    this.D = new Float64Array(3);
     this.knee = 0; // angle at the knee, for the tests
   }
   // axes: along the bone, across the plane of the leg, and the third; as columns
