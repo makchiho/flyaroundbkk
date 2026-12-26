@@ -79,7 +79,8 @@ export const LIME_MAIN = `
       // trodden and blown on top, smooth where the sea has been; at the reach of the last tide a line of weed, shells and coral
       vec4 g0 = ns(vL.xz * .31), g1 = ns(vL.xz * 1.9);
       float dry = smoothstep(.5, 1.3, t), line = (1. - smoothstep(.0, .22, abs(h - .82 - (n1.g - .5) * .5))) * smoothstep(.50, .62, g1.r * .6 + g0.g * .4), shell = smoothstep(.74, .80, g1.b) * smoothstep(.45, .6, g0.r) * (1. - smoothstep(.01, .04, px));
-      alb *= mix(1., .80 + .40 * g0.b, dry) * (.90 + .20 * g1.g);
+      float dent = ns(vL.xz * .62).g, grit = ns(vL.xz * 7.3).r;
+      alb *= mix(1., (.88 + .24 * g0.b) * (.87 + .26 * smoothstep(.3, .7, dent)), dry) * (.90 + .20 * g1.g) * vec3(1.04, 1., .93) * mix(1., .72 + .56 * grit, smoothstep(.006, .002, px));
       alb = mix(alb, vec3(.10, .080, .050), line * .7);
       alb = mix(alb, vec3(.74, .70, .62), shell * .8 * (1. - wet));
       slope = slope * mix(.3, .8, dry) + (vec2(ns((vL.xz + vec2(.09, 0.)) * .62).g, ns((vL.xz + vec2(0., .09)) * .62).g) - ns(vL.xz * .62).g) * 2.4 * dry * smoothstep(.05, .012, px);

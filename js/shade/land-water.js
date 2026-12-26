@@ -70,8 +70,10 @@ void main() {
   float y = h.y > -400. ? h.y : h.x - 2.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x;
-    vW = vec3(surge(vQ + vec2(e, 0.), h.y - landH(p + vec2(e, 0.))).x - a, surge(vQ + vec2(0., e), h.y - landH(p + vec2(0., e))).x - a, a * e) * k / e;
+    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    // no breaker rises where the bed drops away at once, at the foot of a cliff
+    k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
     y += a * k;
   }
   vP = vec3(p.x, y, p.y);
