@@ -14,6 +14,7 @@ import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
+import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
@@ -29,8 +30,8 @@ const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup
   SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
 export const nameOf = (m, variant) => (m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] ? m : null));
-const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }, // the taxis' body without the sign
-  labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
+const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
+export const labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
 let Tr = null,
   crowd = null; // js/mod/people.js draws the drivers who have got out
 
@@ -95,7 +96,7 @@ export function solids(x, z, r, out = []) {
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
   }
   for (const s of stands)
-    if (abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
+    if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
       out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));
   return out;
 }
@@ -313,8 +314,10 @@ function settle(s, dt) {
     return;
   }
   const slow = max(0, 1 - ((S.water ? 0.5 * v + 0.1 : 5.5) * dt) / max(v, 0.001));
-  s.x += s.vx * dt;
-  s.z += s.vz * dt;
+  if (!S.water || solid.wet(s.x + s.vx * dt, s.z + s.vz * dt) !== null) {
+    s.x += s.vx * dt;
+    s.z += s.vz * dt;
+  } else s.vx = s.vz = 0; // a boat is not pushed up the bank
   s.a += s.va * dt;
   s.vx *= slow;
   s.vz *= slow;
@@ -334,6 +337,22 @@ function settle(s, dt) {
     const g = solid.ground(s.x, s.z, s.y - 0.8);
     s.y += (g.y - s.y) * min(1, dt * 10);
   }
+}
+
+// has a boat got room there: water under its whole length, nothing standing in it, no pier over it
+function floats(S, x, z, a) {
+  const c = cos(a),
+    n = sin(a),
+    r = S.size[1] / 2 + 0.15;
+  for (const u of [0, 0.5, -0.5, 0.25, -0.25]) {
+    const px = x + c * u * S.size[0],
+      pz = z - n * u * S.size[0],
+      w = solid.wet(px, pz);
+    if (w === null || solid.ground(px, pz, w + 1).water === null || solid.ground(px, pz, w + 1).y > w - 0.4) return false;
+    const o = solid.push(px, pz, r, w, 1.4, D);
+    if (abs(o[0]) + abs(o[1]) > 0.02) return false;
+  }
+  return true;
 }
 
 // ---- boats at the piers ----
@@ -368,18 +387,43 @@ function moor(dt) {
     for (let i = 0; i < 2; i++) {
       const id = i || dice(...p, 1) < 0.62 ? (i ? (dice(...p, 2) < 0.5 ? 'jetski' : 'speedboat') : 'longtail') : 'speedboat',
         S = SPECS[id],
-        off = first + S.size[1] / 2 + 1.1,
-        along = (i ? 1 : -1) * (3 + S.size[0] / 2),
-        bx = x + ux * off - uz * along,
-        bz = z + uz * off + ux * along;
-      if (solid.wet(bx, bz) === null || stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)) continue;
-      leave({ id, x: bx, z: bz, a: atan2(-ux, -uz) + (dice(...p, i, 3) < 0.5 ? 0 : PI), look: { seed: dice(...p, i, 5) } });
+        bank = atan2(-ux, -uz);
+      // further out, or further along, until it has room
+      for (let k = 0; k < 12; k++) {
+        const off = first + S.size[1] / 2 + 1.1 + (k % 4) * 1.5,
+          along = (i ? 1 : -1) * (3 + S.size[0] / 2 + (k >> 2) * 6),
+          bx = x + ux * off - uz * along,
+          bz = z + uz * off + ux * along;
+        if (!floats(S, bx, bz, bank) || stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)) continue;
+        // looks where there is more water, and there must be enough to get away
+        const a = run(bx, bz, bank) > run(bx, bz, bank + PI) ? bank : bank + PI;
+        if (run(bx, bz, a) < 25 && k < 11) continue;
+        leave({ id, x: bx, z: bz, a, look: { seed: dice(...p, i, 5) } });
+        break;
+      }
     }
   }
 }
 export const piers = []; // more of them, from whoever knows the map: [E, N] in country metres
 
 // ---- a new one ----
+// the height to look for a street from: the player's own on a bridge, otherwise the ground's, so that nothing lands on an awning
+const level = (x, z) => {
+  const l = land.at(x, z);
+  return abs(play.me.y - l) < 4 || !Number.isFinite(play.me.y) ? l : play.me.y;
+};
+// metres of water ahead of a heading, and the heading that has the most
+function run(x, z, a) {
+  let d = 0;
+  while (d < 160 && solid.wet(x + cos(a) * d, z - sin(a) * d) !== null) d += 4;
+  const y = (solid.wet(x, z) ?? 0) + 0.5;
+  return min(d, 160 * solid.ray(x, y, z, x + cos(a) * 160, y, z - sin(a) * 160, 0));
+}
+function open(x, z) {
+  let best = 0;
+  for (let i = 1; i < 24; i++) if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
+  return best;
+}
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
 export function room(id, x, z, yaw = null, me = null) {
   const S = SPECS[id];
@@ -394,7 +438,7 @@ export function room(id, x, z, yaw = null, me = null) {
         if ([[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => solid.wet(px + a, pz + b) === null)) continue; // prettier-ignore
         const o = solid.push(px, pz, S.size[0] * 0.4, solid.wet(px, pz), 1.5, D);
         if (abs(o[0]) + abs(o[1]) > 0.01) continue;
-        return { x: px, z: pz, y: solid.wet(px, pz), a: yaw === null ? atan2(-u, -w) : PI / 2 - yaw };
+        return { x: px, z: pz, y: solid.wet(px, pz), a: yaw === null ? open(px, pz) : PI / 2 - yaw };
       }
     return null;
   }
@@ -414,12 +458,12 @@ export function room(id, x, z, yaw = null, me = null) {
     for (const along of [0, 7, -7, 14, -14, 22, -22, 32]) {
       const px = q.x + ux * along + uz * left,
         pz = q.z + uz * along - ux * left,
-        g = solid.ground(px, pz, play.me.y + 2),
+        g = solid.ground(px, pz, level(px, pz)),
         a = atan2(-uz, ux);
       if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
     }
   }
-  const g = solid.ground(x, z, play.me.y + 2);
+  const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };
 }
 const say = (en, th) => play.tell('hint', { en, th }, 4);
@@ -500,6 +544,7 @@ export const list = LIST.map((id) => ({
   price: SPECS[id].price,
   top: top(SPECS[id]),
 }));
+list.splice(1, 0, { id: 'flying', label: { en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบินได้' }, kind: 'tuktuk', price: 0, top: 400 }); // js/mod/bird.js
 export function start(ctx) {
   Tr = ctx.Tr;
   import('../mods.js').then((m) => (crowd = m.mods.people));

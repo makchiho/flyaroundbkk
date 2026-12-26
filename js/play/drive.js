@@ -52,7 +52,7 @@ function fetch(s, now = false) {
 }
 
 // ---- the world as the physics sees it ----
-const G = {},
+const G = { fixed: true }, // stands on what does not move; the rest is met as boxes, below
   boxes = [],
   close = [],
   world = {
@@ -386,7 +386,7 @@ function where(v) {
   me.x = x;
   me.y = y;
   me.z = z;
-  me.yaw = PI / 2 - b.heading;
+  me.yaw = wrap(PI / 2 - b.heading);
   [me.vx, me.vy, me.vz] = b.v;
 }
 // ---- lamps, indicators, horn, wipers ----

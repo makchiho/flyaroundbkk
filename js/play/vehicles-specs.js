@@ -21,7 +21,7 @@ export const SPECS = {
   tuktuk: {
     label: { en: 'Tuk-tuk', th: 'ตุ๊กตุ๊ก' },
     kind: 'tuktuk',
-    price: 180000,
+    price: 0,
     size: [3.1, 1.46, 1.95],
     mass: 520,
     cg: [-0.28, 0.52, 0],
@@ -55,7 +55,7 @@ export const SPECS = {
   scooter: {
     label: { en: 'Scooter', th: 'สกูตเตอร์' },
     kind: 'scooter',
-    price: 52000,
+    price: 1500,
     size: [1.85, 0.66, 1.1],
     mass: 175,
     cg: [-0.1, 0.62, 0],
@@ -85,7 +85,7 @@ export const SPECS = {
   motorbike: {
     label: { en: 'Motorbike', th: 'มอเตอร์ไซค์' },
     kind: 'scooter',
-    price: 210000,
+    price: 7500,
     size: [2.05, 0.74, 1.15],
     mass: 270,
     cg: [-0.05, 0.62, 0],
@@ -115,7 +115,7 @@ export const SPECS = {
   sedan: {
     label: { en: 'Saloon', th: 'รถเก๋ง' },
     kind: 'car',
-    price: 650000,
+    price: 9000,
     size: [4.55, 1.79, 1.46],
     mass: 1240,
     cg: [0.16, 0.52, 0],
@@ -142,7 +142,7 @@ export const SPECS = {
   taxi: {
     label: { en: 'Taxi', th: 'แท็กซี่' },
     kind: 'car',
-    price: 850000,
+    price: 8000,
     size: [4.62, 1.78, 1.47],
     mass: 1330,
     cg: [0.12, 0.54, 0],
@@ -169,7 +169,7 @@ export const SPECS = {
   pickup: {
     label: { en: 'Pick-up', th: 'รถกระบะ' },
     kind: 'pickup',
-    price: 720000,
+    price: 7000,
     size: [5.3, 1.86, 1.79],
     mass: 1890,
     cg: [0.24, 0.68, 0],
@@ -197,7 +197,7 @@ export const SPECS = {
   songthaew: {
     label: { en: 'Songthaew', th: 'รถสองแถว' },
     kind: 'pickup',
-    price: 480000,
+    price: 6500,
     size: [5.3, 1.86, 2.35],
     mass: 2150,
     cg: [0, 0.8, 0],
@@ -224,7 +224,7 @@ export const SPECS = {
   van: {
     label: { en: 'Minibus', th: 'รถตู้' },
     kind: 'car',
-    price: 1290000,
+    price: 12000,
     size: [5.38, 1.9, 2.26],
     mass: 2280,
     cg: [0.1, 0.8, 0],
@@ -251,7 +251,7 @@ export const SPECS = {
   bus: {
     label: { en: 'City bus', th: 'รถเมล์' },
     kind: 'bus',
-    price: 3800000,
+    price: 20000,
     size: [11.95, 2.5, 3.1],
     mass: 11800,
     cg: [-0.55, 1.05, 0],
@@ -275,7 +275,7 @@ export const SPECS = {
   lorry: {
     label: { en: 'Lorry', th: 'รถบรรทุก' },
     kind: 'bus',
-    price: 1450000,
+    price: 18000,
     size: [7.25, 2.3, 3.1],
     mass: 7400,
     cg: [0.1, 1.08, 0],
@@ -302,7 +302,7 @@ export const SPECS = {
   sports: {
     label: { en: 'Sports car', th: 'รถสปอร์ต' },
     kind: 'car',
-    price: 5900000,
+    price: 30000,
     size: [4.42, 1.86, 1.24],
     mass: 1390,
     cg: [-0.14, 0.42, 0],
@@ -330,7 +330,7 @@ export const SPECS = {
   offroad: {
     label: { en: '4x4', th: 'รถโฟร์วีล' },
     kind: 'car',
-    price: 1350000,
+    price: 14000,
     size: [4.25, 1.84, 1.92],
     mass: 1820,
     cg: [0.06, 0.74, 0],
@@ -359,7 +359,7 @@ export const SPECS = {
   bicycle: {
     label: { en: 'Bicycle', th: 'จักรยาน' },
     kind: 'cycle',
-    price: 6500,
+    price: 300,
     size: [1.75, 0.56, 1.05],
     mass: 86,
     cg: [-0.12, 0.85, 0],
@@ -386,7 +386,7 @@ export const SPECS = {
   samlor: {
     label: { en: 'Samlor', th: 'สามล้อถีบ' },
     kind: 'cycle',
-    price: 14000,
+    price: 600,
     size: [2.5, 1.12, 1.75],
     mass: 190,
     cg: [-0.4, 0.6, 0],
@@ -421,7 +421,7 @@ export const SPECS = {
   longtail: {
     label: { en: 'Long-tail boat', th: 'เรือหางยาว' },
     kind: 'boat',
-    price: 240000,
+    price: 9000,
     water: true,
     size: [11.2, 1.7, 1.9],
     mass: 1250,
@@ -446,7 +446,7 @@ export const SPECS = {
   speedboat: {
     label: { en: 'Speedboat', th: 'เรือเร็ว' },
     kind: 'boat',
-    price: 1900000,
+    price: 16000,
     water: true,
     size: [7.6, 2.4, 1.75],
     mass: 2100,
@@ -472,7 +472,7 @@ export const SPECS = {
   jetski: {
     label: { en: 'Jet-ski', th: 'เจ็ตสกี' },
     kind: 'boat',
-    price: 390000,
+    price: 6000,
     water: true,
     size: [3.25, 1.2, 1.15],
     mass: 430,
@@ -499,7 +499,7 @@ export const SPECS = {
   hatch: {
     label: { en: 'Small car', th: 'รถเล็ก' },
     kind: 'car',
-    price: 520000,
+    price: 6000,
     size: [3.95, 1.71, 1.5],
     mass: 1040,
     cg: [0.12, 0.53, 0],
@@ -526,7 +526,7 @@ export const SPECS = {
   suv: {
     label: { en: 'Estate 4x4', th: 'รถอเนกประสงค์' },
     kind: 'car',
-    price: 1190000,
+    price: 11000,
     size: [4.72, 1.86, 1.78],
     mass: 1790,
     cg: [0.12, 0.68, 0],
@@ -554,7 +554,7 @@ export const SPECS = {
   moped: {
     label: { en: 'Motorcycle', th: 'รถเครื่อง' },
     kind: 'scooter',
-    price: 41000,
+    price: 1200,
     size: [1.88, 0.66, 1.1],
     mass: 168,
     cg: [-0.08, 0.62, 0],
