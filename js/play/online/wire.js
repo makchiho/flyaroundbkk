@@ -203,12 +203,14 @@ export function moveLength(b, at) {
 export const AT_TIME = 1; // where the time stands in a movement, for the server to put right
 
 // ---- who somebody is ----
-// { name: [first, second, number], lang: 'en' | 'th', riders: 0..2, kind: number of the vehicle or 255, colour: 0xrrggbb, look: bytes }
+// { name: [first, second, number], lang: 'en' | 'th', riders: 0..2, kind: number of the vehicle or 255, colour: 0xrrggbb,
+// variant 0..7, tone 0..7 and seed 0..1 of the vehicle as js/traffic/ and js/play/garage/ know them, look: bytes }
 export function writeLook(o, w) {
   const look = (w.look || []).slice(0, LOOK_MAX);
   o.u8(w.name[0]).u8(w.name[1]).u8(w.name[2]);
   o.u8((w.lang === 'th' ? 1 : 0) | ((w.riders || 0) << 1));
   o.u8(w.kind ?? 255).u8(w.colour >> 16).u16(w.colour & 65535); // prettier-ignore
+  o.u8((w.variant & 7) | ((w.tone & 7) << 3)).u24(Math.min(0xffffff, Math.max(0, Math.round((w.seed || 0) * 0x1000000))));
   return o.u8(look.length).bytes(look);
 }
 export function readLook(r) {
@@ -216,12 +218,14 @@ export function readLook(r) {
     f = r.u8(),
     kind = r.u8(),
     colour = r.u24(),
+    style = r.u8(),
+    seed = r.u24() / 0x1000000,
     n = r.u8();
   if (n > LOOK_MAX) throw new RangeError('look');
   const look = r.bytes(n);
   // numbers of clothes and colours, all below 64: letters do not fit through here
   if (look.some((x) => x > 63)) throw new RangeError('look');
-  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, look };
+  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, variant: style & 7, tone: (style >> 3) & 7, seed, look }; // prettier-ignore
 }
 
 // ---- something done together ----

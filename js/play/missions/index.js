@@ -6,6 +6,7 @@
 import { play } from '../index.js';
 import { hud } from '../hud/index.js';
 import * as world from './world.js';
+import { Lanterns } from './lanterns.js';
 import { W, me } from './world.js';
 import { Run } from './engine.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
@@ -17,6 +18,7 @@ const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
 let ctx = null,
   run = null,
   panel = null, // what the interface draws
+  lanterns = null, // the way through the air
   quietly = 0, // seconds since a card was read
   fault = 0;
 const book = new Book(load(), keep);
@@ -63,6 +65,8 @@ function end() {
   run = null;
   hud.story = panel = null;
   world.clear();
+  lanterns?.clear();
+  document.body.classList.remove('telling');
   W.fade(0, 0.5);
   play.tell('story', 'end', id);
 }
@@ -163,6 +167,22 @@ export function update(dt) {
     if (fault > 5) hud.story = null;
   }
 }
+// what the story puts into the picture and takes out of it, every frame
+function shown(dt) {
+  const { ui } = run,
+    air = play.mode === 'fly';
+  if (air && !lanterns && ctx.E.scene) lanterns = new Lanterns(ctx.E);
+  if (air) {
+    // one word at a time: the lanterns show the rest of the way
+    ui.marks.forEach((m, i) => {
+      if (m.kind === 'gate') m.y = world.bare(m.E, m.N) + m.h;
+      m.quiet = i > 0;
+    });
+    lanterns.draw(ui.wide ? [] : ui.marks, { E: me.E, N: me.N, y: world.bare(me.E, me.N) + me.up }, dt, world.roof);
+  } else lanterns?.draw([], me, dt, world.roof);
+  // the page's own knobs make room for words spoken in the air
+  document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
+}
 function step(dt) {
   world.read(dt);
   const bird = play.mode === 'fly';
@@ -179,5 +199,6 @@ function step(dt) {
   const was = run.over;
   run.step(dt);
   if (!was && run.over === 'done') reward(run);
+  if (run) shown(dt);
 }
 export { MISSIONS, ITEMS };
