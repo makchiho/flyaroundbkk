@@ -105,6 +105,7 @@ function next(X, Z, r) {
   for (const s of sources.values()) {
     const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
     if (whole >= far) continue;
+    if (s.sorted && s.blocks.size >= s.bins.size) continue; // all of it is there
     if (!s.sorted) {
       far = whole;
       best = [s, 0, 0];
@@ -134,6 +135,7 @@ function work(X, Z, r) {
   return true;
 }
 let here = null,
+  idle = 0, // calls of near() for which nothing was left to do: then it looks only now and then
   busy = false,
   fresh = true;
 export function near(x, z) {
@@ -142,6 +144,7 @@ export function near(x, z) {
     r = RANGE * tune.range;
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
+    idle = 0;
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
@@ -150,7 +153,10 @@ export function near(x, z) {
           s.blocks.delete(k);
         }
   }
-  if (busy || !next(X, Z, r)) return;
+  // (what waits for its outlines tells nobody when they come)
+  if (busy || (idle && idle++ % 20)) return;
+  if (!next(X, Z, r)) return void (idle ||= 1);
+  idle = 0;
   busy = true;
   later(() => {
     busy = false;

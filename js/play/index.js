@@ -130,8 +130,8 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      if ((solid.ready(waiting.x, waiting.z, 30) && (!busy(waiting, 60) || waiting.since > 8)) || waiting.since > 20)
-        arrive(waiting);
+      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? true);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) arrive(waiting);
       else return;
     }
     if (aloft) return hero?.hide?.();
@@ -338,7 +338,10 @@ function offers(dt) {
   const { me } = play;
   let best = null;
   if (play.mode === 'foot' && !waiting && !going && (body.mode === 'foot' || body.mode === 'swim')) {
-    const take = (o) => o && (!best || o.d < best.d) && (best = o);
+    // whoever walks by does not take the key away from the door one stands at, and an offer is not lost for a hand's breadth
+    const rank = (o) =>
+        o.d + (o.id === 'talk' && o.who !== undefined ? 1.4 : 0) - (play.offer?.id === o.id && play.offer.en === o.en ? 0.4 : 0),
+      take = (o) => o && (!best || rank(o) < rank(best)) && (best = o);
     for (const [name, f] of uses)
       try {
         take(f(me, 2.4));
