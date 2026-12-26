@@ -277,7 +277,7 @@ function build() {
   const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
   T.m0 = E.rt(1, 1, near);
   T.m1 = E.rt(1, 1, near);
-  P.meter = post(X.METER_FS, { tD: v(0), uNF: px(), tB: v(0), tP: v(0), uK: v(new V4()), uE: v(new V4()) });
+  P.meter = post(X.METER_FS, { tD: v(0), uNF: px(), tB: v(0), tP: v(0), uK: v(new V4()), uE: v(new V4()), uDeep: v(0) });
   P.motion = post(X.MOTION_FS, {
     tC: v(0),
     tD: v(0),
@@ -386,6 +386,7 @@ function finish(ctx, cur) {
     s.focus ? 1 : 0,
   );
   u.uE.value.set(ex, look.key, 0.35 * s.adapt, 0.7);
+  u.uDeep.value = s.adapt * (1 - E.G.uNight.value);
   draw(P.meter, meter, ctx, 0);
 
   if (s.motion > 0 && q > 0 && T.move.height === h && dt > 0 && !ctx.cut && ctx.moved > 1e-5) {

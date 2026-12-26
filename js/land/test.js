@@ -41,8 +41,7 @@ export async function look(o) {
   if (o.lon !== undefined) [o.E, o.N] = geo(o.lon, o.lat);
   if (o.E !== undefined) {
     const [x, z] = frameOf(o.E, o.N);
-    O.x = x;
-    O.z = z;
+    if (x !== O.x || z !== O.z) E.shift(x, z);
     eye.x = o.E - x;
     eye.z = -o.N - z;
   }

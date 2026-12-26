@@ -15,7 +15,7 @@ export const STYLE = {
   // steep and tall, glazed tiles with a border of another colour, gilded boards with a comb of flames, a chofa on every peak
   central: { mat: 'tile', field: 0xc65a1e, border: 'green', bw: 0.55, laps: 3, front: 2, back: 2, drop: 0.075, run: 0.1, thin: 0.015, board: 'gold', comb: 1, chofa: 'garuda', gable: 'gable', ground: 0x6e1a16, age: 0.15 }, // prettier-ignore
   // low and wide, eaves near the ground, narrow porches in front, plain tiles or shingles
-  lanna: { mat: 'shingle', field: 0x7c5f48, border: 'none', bw: 0, laps: 2, front: 2, back: 1, drop: 0.085, run: 0.15, thin: 0.12, board: 'mosaic', comb: 0.55, chofa: 'bird', gable: 'kanok', ground: 0x5a1c12, age: 0.55 }, // prettier-ignore
+  lanna: { mat: 'shingle', field: 0x94694a, border: 'none', bw: 0, laps: 2, front: 2, back: 1, drop: 0.085, run: 0.15, thin: 0.12, board: 'mosaic', comb: 0.55, chofa: 'bird', gable: 'kanok', ground: 0x5a1c12, age: 0.55 }, // prettier-ignore
   // small, very steep above, a broad wing below
   isan: { mat: 'shingle', field: 0x70604e, border: 'none', bw: 0, laps: 2, front: 1, back: 1, drop: 0.09, run: 0.17, thin: 0.02, board: 'teak', comb: 0.4, chofa: 'plain', gable: 'carving', ground: 0x5e3a22, age: 0.6 }, // prettier-ignore
   south: { mat: 'tile', field: 0xb14a2a, border: 'green', bw: 0.4, laps: 2, front: 1, back: 1, drop: 0.07, run: 0.12, thin: 0.02, board: 'stucco', comb: 0.8, chofa: 'garuda', gable: 'stucco', ground: 0x2c4a78, age: 0.35 }, // prettier-ignore

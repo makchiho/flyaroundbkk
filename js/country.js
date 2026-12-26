@@ -7,6 +7,8 @@ const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner
   SIDE = 5000;
 let map = null;
 export const country = { on: false };
+/** For tests: a map that answers has(a, b) */
+export const pretend = (m) => ((map = m), (country.on = !!m));
 /** Looks whether there is any. Without the files the city stands alone, as it always did */
 export async function begin() {
   if (!CITY.country) return;
@@ -21,6 +23,11 @@ export async function begin() {
     console.info('no country round the city:', e.message || e);
   }
 }
+// Which squares are held for an eye that sees R metres far; d: metres from it to the middle of a square, whose corners are 3.5 km further out.
+// One is let go of a good way beyond where it was called for, so that turning round at the edge does not bring it twice
+export const HALF = 3200;
+export const wanted = (d, R) => d < R + HALF;
+export const past = (d, R) => d - HALF > R * 1.12 + 1000;
 /** a square of Bangkok's own, whose tiles are the files data/t*.png */
 export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
 export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);

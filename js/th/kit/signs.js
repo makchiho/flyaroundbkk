@@ -16,10 +16,12 @@ export class Sheet {
     { back = 0xf6f1e4, ink = 0x2a2018, night = 0, frame = true, thick = 0.05, weight = 600, round = false, upright = false } = {},
   ) {
     lines = [].concat(lines);
-    const key = JSON.stringify([lines, +(w / h).toFixed(2), back, ink, frame, weight, upright]);
+    // boards of almost the same shape share their face, a little stretched: a street of forty shops has forty widths
+    const key = JSON.stringify([lines, Math.round(Math.log(w / h) / Math.log(1.13)), back, ink, frame, weight, upright]);
     let s = this.list.get(key);
     if (!s) {
-      const k = Math.min(PX, 900 / w, 440 / h),
+      // as the sheet fills, those that still come are drawn smaller
+      const k = Math.min(PX, 900 / w, 440 / h) * (this.y < 1100 ? 1 : this.y < 1650 ? 0.7 : 0.5),
         W = Math.max(24, Math.round(w * k)),
         H = Math.max(24, Math.round(h * k));
       if (this.x + W + 4 > this.w) {
@@ -27,10 +29,15 @@ export class Sheet {
         this.y += this.row + 4;
         this.row = 0;
       }
-      s = { lines, x: this.x, y: this.y, W, H, back, ink, frame, weight, upright };
-      this.x += W + 4;
-      this.row = Math.max(this.row, H);
-      if (this.y + H > 2040) console.warn('signs: the sheet is full');
+      if (this.y + H < 2046) {
+        s = { lines, x: this.x, y: this.y, W, H, back, ink, frame, weight, upright };
+        this.x += W + 4;
+        this.row = Math.max(this.row, H);
+      } else {
+        if (!this.full) console.warn('signs: the sheet is full, some boards say what others say');
+        this.full = true;
+        s = [...this.list.values()].sort((a, b) => Math.abs(a.W / a.H - w / h) - Math.abs(b.W / b.H - w / h))[0];
+      }
       this.list.set(key, s);
     }
     // the corners say where on a sheet of 1024 x 2048 it lies
