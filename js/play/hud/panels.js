@@ -59,8 +59,7 @@ export function panels({ me, S, ctx, hud }) {
   // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it. Until then the
   // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
   async function dive(E1, N1, how) {
-    let landed = false,
-      most = 0;
+    let landed = false;
     open = hud.panel = 'dive';
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
@@ -79,9 +78,8 @@ export function panels({ me, S, ctx, hud }) {
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
       const near = waiting({ x, z }, 60),
         idle = E.idle?.() !== false;
-      most = Math.max(most, land.left());
       return {
-        of: idle && !near ? 1 : Math.min(0.99, Math.max(0.3, E.stands ? E.stands({ x, z }) : near ? 0.5 : 0.6 + 0.35 * (1 - land.left() / (most || 1)))), // prettier-ignore
+        of: idle && !near ? 1 : Math.min(0.99, Math.max(0.3, E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9)), // prettier-ignore
         what: !near && land.busy() ? 'comes_hills' : 'comes_life',
         foot: true,
       };
