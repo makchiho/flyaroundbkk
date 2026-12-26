@@ -11,6 +11,6 @@ if ! ldconfig -p | grep -q libpipewire-0.3 && [ ! -d "$W/pw/x" ]; then
   apt-get download libpipewire-0.3-0t64 libspa-0.2-modules >/dev/null
   for f in *.deb; do dpkg -x "$f" x; done
 fi
-python3 -c 'import numpy, PIL, scipy' || python3 -m pip install -q --break-system-packages numpy pillow scipy
+python3 -c 'import numpy, scipy, matplotlib' || python3 -m pip install -q --break-system-packages numpy scipy matplotlib
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh" 2>/dev/null || true
 echo "ready: $W"
