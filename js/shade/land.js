@@ -56,11 +56,11 @@ varying vec3 vP;
 varying vec2 vQ;
 // hills between the sun and a place far outside the shadow maps: along the ray, in steps that grow
 float hillSun(vec3 P) {
-  float v = 1., a = 70.;
-  for (int i = 0; i < 8; i++) {
+  float v = 1., a = 80.;
+  for (int i = 0; i < 6; i++) {
     vec3 q = P + uSun * a;
-    v = min(v, (q.y - landH(q.xz) + 3.) / (a * .05) + .6);
-    a *= 1.8;
+    v = min(v, (q.y - landR(q.xz) + 3.) / (a * .05) + .6);
+    a *= 2.2;
   }
   return clamp(v, 0., 1.);
 }
@@ -172,7 +172,7 @@ void main() {
     if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
     float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35);
-    a *= bedLight(depth, level.y) * (1. + 1.3 * net);
+    a *= bedLight(vP.xz, depth, level.y) * (1. + 1.3 * net);
     rough = 1.;
     f0 = 0.;
     H *= .5;

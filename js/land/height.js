@@ -327,6 +327,13 @@ export function isSea(E, N) {
   const t = tile(...tileOf(E, N));
   if (t) return shore(t, E, N) > 0 && surface(t, E, N) < 0.3;
   const m = mids.get(name(...midOf(E, N)));
+  if (whole?.sea) {
+    const x = Math.round((E - whole.e) / whole.step),
+      y = Math.round((N - whole.n) / whole.step),
+      q = y * whole.w + x;
+    if (x < 0 || y < 0 || x >= whole.w || q >= whole.sea.length) return true;
+    return !!whole.sea[q] && (m?.k ? farKind(E, N) === 9 : whole.d[q] > 0);
+  }
   return (m || whole)?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
 }
 // Tiles further out, of which only the heights are wanted
