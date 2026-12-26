@@ -110,6 +110,7 @@ play.mode_('foot', {
     else {
       waiting = { x, z, how, since: 0 };
       play.me.x = x;
+      play.me.y = solid.bare(x, z);
       play.me.z = z;
     }
   },
@@ -162,7 +163,15 @@ play.mode_('foot', {
     const low =
         body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
       e = hero?.points?.eyes;
-    if (waiting) return { at: [waiting.x, 18, waiting.z], yaw: camera.view.yaw, back: 26, up: 6, view: 'over', pitch: -0.6 };
+    if (waiting)
+      return {
+        at: [waiting.x, solid.bare(waiting.x, waiting.z) + 18, waiting.z],
+        yaw: camera.view.yaw,
+        back: 26,
+        up: 6,
+        view: 'over',
+        pitch: -0.6,
+      };
     return {
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
@@ -384,7 +393,7 @@ export async function init(c) {
       if (was === 'fly') return bird.flying?.() && bird.leave();
       if (how.quiet) return;
       const { me } = play;
-      C.set({ x: me.x, z: me.z, y: 0, d: 260, yaw: -camera.view.yaw, pit: 0.6 });
+      C.set({ x: me.x, z: me.z, y: me.y, d: 260, yaw: -camera.view.yaw, pit: 0.6 });
     },
   });
   play.mode_('fly', {

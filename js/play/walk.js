@@ -61,7 +61,7 @@ export function put(x, z, yaw = body.yaw, y = null) {
 }
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60) {
-  const free = (px, pz, y = 0) => {
+  const free = (px, pz, y = solid.bare(px, pz)) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
         q = solid.ground(px + o[0], pz + o[1], y);
       return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6
@@ -77,7 +77,7 @@ export function pavement(x, z, reach = 60) {
         for (const out of [Math.max(0.5, Math.min(s.verge * 0.55, 1.5)), 0.4, -0.5]) {
           const px = s.x + s.dx * along - s.dz * k * (s.half + out),
             pz = s.z + s.dz * along + s.dx * k * (s.half + out),
-            q = free(px, pz);
+            q = free(px, pz, s.y);
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
   }
@@ -88,7 +88,7 @@ export function pavement(x, z, reach = 60) {
       if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
       if (!r) break;
     }
-  return { x, z, y: solid.ground(x, z, 0).y, yaw: 0 };
+  return { x, z, y: solid.ground(x, z, solid.bare(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
 export function knock(vx, vz) {

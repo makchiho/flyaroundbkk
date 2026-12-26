@@ -16,6 +16,7 @@
 //   moving(list)                  boxes that move, given anew each frame: [{ x, z, y0, y1, yaw, hl, hw, id, kind }]
 import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
+import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource } from './cells.js';
@@ -417,6 +418,7 @@ export function ground(x, z, y = 0, out = {}) {
   let best = land.at(x, z),
     kind = null,
     shape = null,
+    bent = null, // the road on a slope that lies here
     wet = land.water(x, z);
   const dry = best;
   if (wet !== null && wet <= best) wet = null;
@@ -437,9 +439,17 @@ export function ground(x, z, y = 0, out = {}) {
         }
       }
     }
-    if (street && dry + TARMAC <= lim) {
+    let bed = dry;
+    if (street && street.ya !== null) {
+      // cut into the slope or banked up, and beyond its edge the ground comes back to where it was
+      const t = Math.max(0, Math.min(1, (far / street.verge - 0.4) / 0.6));
+      bed = street.level(X, Z);
+      bed += (dry - bed) * t * t * (3 - 2 * t);
+      bent = street;
+    }
+    if (street && bed + TARMAC <= lim) {
       // on dry land, or a small bridge over a canal
-      best = dry + TARMAC;
+      best = bed + TARMAC;
       kind = far < 0 ? street.kind : 'concrete';
       wet = null;
     }
@@ -473,7 +483,16 @@ export function ground(x, z, y = 0, out = {}) {
     kind = shape.kind;
     shape.up(X, Z, n3);
     if (wet !== null && best > wet - 0.02) wet = null;
-  } else if (land.on) land.normal(x, z, n3);
+  } else if (bent && best !== dry) {
+    // level across, as steep as the road along it
+    const dx = bent.bx - bent.ax,
+      dz = bent.bz - bent.az,
+      k = -(bent.yb - bent.ya) / (dx * dx + dz * dz || 1),
+      m = 1 / Math.hypot(dx * k, 1, dz * k);
+    n3[0] = dx * k * m;
+    n3[1] = m;
+    n3[2] = dz * k * m;
+  } else if (!old(X, -Z)) land.normal(x, z, n3);
   else ((n3[0] = 0), (n3[1] = 1), (n3[2] = 0));
   out.y = best;
   out.water = wet;
@@ -582,6 +601,8 @@ export const wet = (x, z) => {
   return null;
 };
 // the street one is on or next to: { x, z: the nearest point of its middle, dx, dz: its direction, half, verge, kind, class, off }; r: how far to look
+/** height of the bare ground, whatever stands on it */
+export const bare = (x, z) => land.at(x, z);
 export function street(x, z, r = 40) {
   const X = x + O.x,
     Z = z + O.z,
@@ -607,6 +628,7 @@ export function street(x, z, r = 40) {
     t = Math.max(0, Math.min(1, ((X - best.ax) * dx + (Z - best.az) * dz) / (l * l)));
   return {
     x: best.ax + dx * t - O.x,
+    y: best.ya === null ? land.at(x, z) : best.level(X, Z),
     z: best.az + dz * t - O.z,
     dx: dx / l,
     dz: dz / l,
