@@ -227,7 +227,7 @@ export class Company {
       this.due = 0.4;
       this.settle(now);
     }
-    const t = clock.time() % 100000;
+    const t = (this.w.when ?? clock.time()) % 100000;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
       if (!q.p && d < COME && minds.guests.size < 40) this.come(q);
@@ -279,7 +279,7 @@ export class Company {
   }
   /** hands everything there is to see to the drawer of things */
   things(T, seen) {
-    const t = clock.time() % 100000,
+    const t = (this.w.when ?? clock.time()) % 100000,
       e = this.w.eye;
     for (const p of seen) {
       const h = this.held.get(p.id);

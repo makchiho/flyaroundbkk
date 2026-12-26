@@ -196,7 +196,8 @@ const OUT = [0, 0, 0];
 
 // ---- one frame ----
 const list = [];
-let fault = 0;
+let fault = 0,
+  when = 0; // the time everybody moves by
 function update(dt) {
   if (!minds || fault > 5) return;
   try {
@@ -208,13 +209,16 @@ function update(dt) {
 }
 function step(dt) {
   const near = sense(dt);
+  // a still picture is drawn over and over with dt 0: nobody may move on meanwhile, or they leave ghosts of themselves
+  if (dt || !when) when = clock.time();
+  outdoors.when = when;
   minds.wx = weather();
   if (near && !me.on) solid.near(me.x, me.z); // on foot and at the wheel the game does it
   if (near) learn();
   if (near) company.step(dt, now());
-  if (near || minds.all.size) minds.step(dt, clock.time());
+  if (near || minds.all.size) minds.step(dt, when);
   const eye = E.camera.position,
-    t = clock.time() % 5000;
+    t = when % 5000;
   if (near) aboard.step(dt, eye, traffic.lag);
   carry();
   speech_(dt);
