@@ -118,6 +118,7 @@ varying vec4 vE, vX;
 varying vec2 vW, vF;
 flat varying vec4 vC;
 flat varying vec3 vG;
+${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
