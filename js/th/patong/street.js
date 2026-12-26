@@ -4,6 +4,7 @@ const { round, max, min, floor, sin, PI } = Math;
 const any = (n, k) => { const x = sin(n * 91.7 + k * 47.3) * 43758.5453; return x - floor(x); }; // prettier-ignore
 // a colour as the sides of a house have it: thinned and grey
 const pale = (c) => [16, 8, 0].reduce((o, k) => o | (round(((c >> k) & 255) * 0.22 + 150) << k), 0);
+const WARES = [0x9a3a2a, 0x2a5a6a, 0xc0a878, 0x3a5a3a, 0x8a5a7a, 0xd8d0bc, 0x2a2a3a, 0xb8803a]; // prettier-ignore
 const LIQUID = [0xd84a2a, 0xe8b030, 0x3aa86a, 0x3a7ad8, 0xf0e8d0, 0xb03a8a];
 function stool(g, colour) {
   g.ink('steel', 0x4a4a4e).round([[0.17, 0], [0.17, 0.03], [0.03, 0.05], [0.03, 0.72]], g.sides(9, 5)).ink('cloth', colour).round([[0.16, 0.72], [0.18, 0.76], [0.16, 0.8], [0, 0.8]], g.sides(9, 5)); // prettier-ignore
@@ -95,8 +96,19 @@ function room(g, U, w, d, h) {
     });
     for (let i = 0; i < 4; i++) g.at((i % 2 ? 1 : -1) * w * 0.24, 0, -d * (0.48 + 0.26 * (i >> 1)), 0, 1, (g) => { g.ink('teak', 0x8a5a34).box(0, 0.7, 0, 1.3, 0.05, 0.8, { under: true }).both((g) => g.box(0.58, 0, 0, 0.06, 0.7, 0.7)); for (const [x, z] of [[-0.35, 0.65], [0.35, 0.65], [-0.35, -0.65], [0.35, -0.65]]) g.ink('plain', [0xc83a2a, 0x2a6a9a][s % 2]).box(x, 0, z, 0.32, 0.45, 0.32); }); // prettier-ignore
   } else {
-    // a shop: shelves at both sides, a rail of clothes, a counter
-    g.both((g, k) => { for (let r = 0; r < 4; r++) { g.ink('plain', 0xe0dcd0).box(w / 2 - 0.25, 0.35 + r * 0.55, -d / 2, 0.45, 0.04, d - 1, { under: true }); const n = round(d / 0.5); for (let i = 0; i < n; i++) g.ink(['cloth', 'plain'][s % 2], LIQUID[floor(any(i + r * 7, s + k) * 6)]).box(w / 2 - 0.27, 0.39 + r * 0.55, -0.7 - (i * (d - 1.2)) / n, 0.34, 0.2 + 0.16 * any(i, r), 0.34, { no: 'y' }); } }); // prettier-ignore
+    // a shop: shelves at both sides with folded and stacked wares, a counter
+    g.both((g, k) => {
+      for (let r = 0; r < 4; r++) {
+        g.ink('teak', 0x6a4e38, { age: 0.3 }).box(w / 2 - 0.25, 0.35 + r * 0.55, -d / 2, 0.45, 0.04, d - 1, { under: true });
+        const n = round(d / 0.42);
+        for (let i = 0; i < n; i++) {
+          const q = any(i + r * 7, s + k), z = -0.7 - (i * (d - 1.2)) / n, y = 0.39 + r * 0.55, c = WARES[floor(any((i >> 1) + r * 5, s + k) * WARES.length)]; // prettier-ignore
+          if (q < 0.12) continue;
+          if (q > 0.7) g.ink('glaze', c).at(w / 2 - 0.27, y, z, 0, 1, (g) => g.round([[0.07, 0], [0.13, 0.1], [0.11, 0.22], [0.05, 0.28], [0.06, 0.32]], g.sides(9, 5))); // prettier-ignore
+          else for (let m = 0; m < (g.close ? 2 + floor(q * 6) : 1); m++) g.ink('cloth', WARES[(floor(q * 40) + m) % WARES.length], { age: 0.2 }).box(w / 2 - 0.27 + 0.02 * any(m, i), y + m * 0.052, z, 0.32, g.close ? 0.046 : 0.22, 0.3, { no: 'y' }); // prettier-ignore
+        }
+      }
+    });
     g.ink('teak', 0x7a5236).box(0, 0, -d * 0.6, min(2.4, w * 0.4), 1, 0.7);
   }
 }
@@ -146,7 +158,24 @@ export function venue(g, U) {
     g.push().move(0, 0.12, -0.1), room(g, U, W, open - 0.2, h1 - 0.5), g.pop(); // prettier-ignore
     g.ink('granite', 0x7a746c, { age: 0.3 }).box(0, 0, 0.05, w - 0.05, 0.14, 0.5);
     if (w > 9) { const n = round(w / 5); for (let i = 1; i < n; i++) g.ink('steel', 0x3a3c40).box((i / n - 0.5) * w, 0.1, -0.15, 0.2, h1 - 0.4, 0.2, { no: 'yY' }); } // prettier-ignore
-    if (U.kind === 'shop') g.solid(true).ink('glass', 0x6a8088, { p: 0.9, seed: 0.3 }).both((g) => g.box(W * 0.33, 0.12, -0.12, W * 0.3, h1 - 1.1, 0.04, { no: 'yY' })); // prettier-ignore
+    if (U.kind === 'shop')
+      // a window to each side: a frame, a low stand, clothes on busts or shells, hats and kites
+      g.both((g, k) => {
+        const x = W * 0.33, b = W * 0.3, t = h1 - 1.1; // prettier-ignore
+        g.solid(true).ink('teak', 0x3a2a20, { age: 0.4 }).box(x, 0.12, -0.4, b, 0.42, 0.7, { under: true });
+        g.box(x, 0.12 + t, -0.1, b, 0.07, 0.07, { under: true }).box(x - b / 2, 0.12, -0.1, 0.06, t, 0.06, { no: 'yY' }).box(x + b / 2, 0.12, -0.1, 0.06, t, 0.06, { no: 'yY' }); // prettier-ignore
+        g.solid(false);
+        const n = max(2, round(b / 0.62));
+        for (let i = 0; i < n; i++) {
+          const c = WARES[floor(any(s + i, k + 5) * WARES.length)];
+          g.at(x - b / 2 + ((i + 0.5) * b) / n, 0.54, -0.42, 40 * (any(i, s) - 0.5), 1, (g) => {
+            g.ink('metal', 0x2a2a2a).box(0, 0, 0, 0.03, 0.62, 0.03, { no: 'yY' });
+            g.ink('cloth', c, { age: 0.2, glow: 0.7 }).round([[0.2, 0.42], [0.17, 0.68], [0.14, 0.84], [0.19, 1.05], [0.2, 1.2], [0.07, 1.28], [0.05, 1.36], [0, 1.37]], g.sides(10, 6)); // prettier-ignore
+          });
+        }
+        g.ink('lamp', 0xffd9a0, { glow: 0.6 }).box(x, 0.05 + t, -0.28, b * 0.8, 0.03, 0.05, { under: true });
+        g.solid(true);
+      });
     // the awning or fascia with a tube of light along its edge
     g.solid(false)
       .ink('neon', glow, { q: (s % 3) * 0.3 })

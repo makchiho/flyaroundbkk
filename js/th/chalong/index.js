@@ -88,7 +88,7 @@ function cross(g) {
   g.ink('gold', undefined, { glow: 0.9 }).push().move(0, y + 3.6, 0).loft([[1.2, 0], [1.2, 0.4], [0.95, 0.6], [1, 0.9], [0.8, 1.7], [0.6, 2.4], [0.7, 2.5], [0.4, 2.8]], g.fine ? indented(2, 2, 0.13) : square(2)).round([[0.36, 2.8], [0.4, 3], [0.26, 3.4], [0.29, 3.6], [0.16, 4.2], [0.05, 6], [0.09, 6.1], [0, 7]], g.sides(12, 5)).pop(); // prettier-ignore
   if (!g.fine) return;
   // a ceiling of red and gold where the arms meet, and the three images before the back wall
-  g.ink('lacquer', 0x7a1f14).quad([-4.2, f + h + 1.5, 4.2], [-4.2, f + h + 1.5, -4.2], [4.2, f + h + 1.5, -4.2], [4.2, f + h + 1.5, 4.2], { ao: 0.7 }); // prettier-ignore
+  g.ink('lacquer', 0x7a1f14).quad([-3.4, f + h + 1.5, 3.4], [-3.4, f + h + 1.5, -3.4], [3.4, f + h + 1.5, -3.4], [3.4, f + h + 1.5, 3.4], { ao: 0.7 }); // prettier-ignore
 }
 export function build(P) {
   const y = P.ground;
@@ -197,6 +197,18 @@ export function build(P) {
     for (let i = 0; i < 8; i++) { const [x, z] = [[0, 13.4], [10.6, 13], [10.6, 0], [10.6, -13], [0, -13.4], [-10.6, -13], [-10.6, 0], [-10.6, 13]][i], [X, Z] = u(x + (i % 4 ? 0 : 3.2), z); g.at(X, y(X, Z), Z, TURN, 1, (g) => sema(g, 1.5)); } // prettier-ignore
   });
 
+  // ---- the gate to the road in the west, a wall to each side ----
+  P.part('gate', { near: 260, close: 26 }, (g) => {
+    const [x, z] = [-14, 14.5]; // prettier-ignore
+    g.at(x, y(x, z), z, TURN + 6, 1, (g) => {
+      gate(g, 5, 9.5, { kind: 'central', doors: false });
+      g.both((g) => {
+        g.ink('wash', 0xf0e6d2, { age: 0.75 }).box(9.8, -0.6, 0, 11, 2.1, 0.3).ink('tiles', 0xa8481c, { age: 0.5 }).box(9.8, 1.5, 0, 11.2, 0.16, 0.55, { under: true, top: [1, 0.4] }); // prettier-ignore
+        for (let i = 0; i < 4; i++) g.ink('wash', 0xf6efe2, { age: 0.6 }).box(4.7 + i * 3.4, -0.6, 0, 0.5, 2.5, 0.5).at(4.7 + i * 3.4, 1.9, 0, 0, 1, (g) => g.ink('gold').round([[0.2, 0], [0.24, 0.1], [0.12, 0.3], [0.16, 0.42], [0, 0.75]], 8)); // prettier-ignore
+      });
+    });
+  });
+
   // ---- smaller halls ----
   P.part('old viharn', { near: 220, close: 24 }, (g) => g.at(42.4, y(42.4, 5.4), 5.4, TURN - 90, 1, (g) => hall(g, { style: 'south', w: 7.4, l: 9.6, floor: 0.7, wall: 3.4, bays: 3, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, altar: true, roof: { laps: 2, front: 1, back: 0 } }))); // prettier-ignore
   P.part('salas', { near: 200, close: 22 }, (g) => {
@@ -251,6 +263,8 @@ export function build(P) {
   P.part('court', { near: 260, solid: false, cast: false }, (g) => {
     // the whole yard between the halls is paved, worn and patched; the trees stand in beds
     P.paving(g, [[-30, -46], [-44, -66], [-38, -82], [2, -69], [39, -60.5], [70, -40.5], [118, -4], [103, 36], [66, 23], [30, 12], [18, 3], [4, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.03 }); // prettier-ignore
+    // from the long sala by the western gate across to the hall of the abbots
+    P.paving(g, [[-21, -5], [-33, -9], [-55, -17], [-66, 6], [-34, 19], [-28, 14], [-24, 18], [-4, 14], [3, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.028 }); // prettier-ignore
     const o = { mat: 'slabs', colour: 0xc4b8a4, ink: { age: 0.3 }, lift: 0.05 };
     P.paving(g, [[-14.5, -12.4], [14.5, -12.4], [14.5, 17.5], [-14.5, 17.5]].map((p) => c(...p)), o); // prettier-ignore
     P.paving(g, [[-17, -14.5], [17, -14.5], [17, 23.5], [-17, 23.5]].map((p) => v(...p)), o); // prettier-ignore
