@@ -108,8 +108,8 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
   if (plain) {
     g.sheet((u, v) => skin((u * 2 - 1) * PI, -0.12 + 4.98 * v), 9, 7);
   } else {
-    const n = fineFace ? (small ? 30 : 40) : 22, T = (u, v) => -0.12 + (hairline(F(u)) + 0.12) * row(v); // prettier-ignore
-    g.sheet((u, v) => skin(F(u), T(u, v)), n, fineFace ? (small ? 24 : 32) : 16, {
+    const n = fineFace ? (small ? 30 : 40) : 18, T = (u, v) => -0.12 + (hairline(F(u)) + 0.12) * row(v); // prettier-ignore
+    g.sheet((u, v) => skin(F(u), T(u, v)), n, fineFace ? (small ? 24 : 32) : 13, {
       U: (u, v) => [F(u) * 1.5 * k, T(u, v) * k],
       ao: (u, v) => (abs(F(u)) < 1.3 ? hollow(sin(F(u)) * form(T(u, v))[0], T(u, v)) : 1),
     });
@@ -394,10 +394,10 @@ export const naga = solid(function (
     .move(e[0], e[1], e[2])
     .turn((Math.atan2(f[0], f[1]) * 180) / PI);
   body(g);
-  g.tube([[0, 0, -r * 0.6, r], [0, r * 0.1, r * 1.2, r * 1.08], [0, h * 0.22, r * 2.3, r * 1.12], [0, h * 0.45, r * 2.1, r * 1.15], [0, h * 0.62, r * 1.7, r * 1.1]], 10, { smooth: 3 }); // prettier-ignore
+  const neck = [[0, 0, -r * 0.6, r], [0, r * 0.1, r * 1.2, r * 1.08], [0, h * 0.22, r * 2.3, r * 1.12], [0, h * 0.45, r * 2.1, r * 1.15], [0, h * 0.62, r * 1.7, r * 1.1]]; // prettier-ignore
+  g.tube(neck, 10, { smooth: 3 });
   gilt(g);
-  // plates of the belly
-  if (g.shows(r * 0.4)) for (let i = 0; i < 7; i++) { const t = i / 6, y = h * (0.12 + 0.46 * t), z = r * (2.1 + 0.25 * sin(t * PI)) + r * 0.95; g.box(0, y, z, r * 1.1, h * 0.05, r * 0.24, { top: 0.8 }); } // prettier-ignore
+  if (g.shows(r * 0.4)) scutes(g, curve(neck, 8), r);
   const m = heads >> 1;
   for (let i = -m; i <= m; i++) {
     const k = 1 - abs(i) * (0.62 / (m + 1)), a = -i * (heads > 5 ? 15 : 21); // prettier-ignore
@@ -409,6 +409,22 @@ export const naga = solid(function (
   }
   return g.pop();
 });
+// the plates of the belly, up the front of a neck along C = [[x, y, z, radius], ...]: each bent round it, its lower edge lying on the next one
+function scutes(g, C, r) {
+  const S = [0];
+  for (let i = 1; i < C.length; i++) S.push(S[i - 1] + hypot(C[i][1] - C[i - 1][1], C[i][2] - C[i - 1][2]));
+  const all = S[S.length - 1], from = all * 0.24, n = max(5, round((all - from) / (r * (g.close ? 0.42 : 0.6)))), each = (all - from) / n; // prettier-ignore
+  const on = (s, a, up) => {
+    let i = 0;
+    while (i < C.length - 2 && s > S[i + 1]) i++;
+    const t = min(1, (s - S[i]) / (S[i + 1] - S[i] || 1)), [y, z, q] = [1, 2, 3].map((k) => C[i][k] + (C[i + 1][k] - C[i][k]) * t), e = C[max(0, i - 1)], f = C[min(C.length - 1, i + 2)], u = f[1] - e[1], v = f[2] - e[2], l = hypot(u, v) || 1, R = q + up; // prettier-ignore
+    return [sin(a) * R, y - (v / l) * cos(a) * R, z + (u / l) * cos(a) * R];
+  };
+  for (let i = 0; i < n; i++) {
+    const s0 = from + i * each, wide = 0.78 - 0.16 * (i / n); // prettier-ignore
+    g.sheet((u, v) => { const a = (u * 2 - 1) * wide; return on(min(all, s0 + each * (1.18 * v - 0.12 * cos((u * 2 - 1) * 1.5))), a, r * (0.11 * (1 - v) + 0.02) * (0.35 + 0.65 * cos((u * 2 - 1) * 1.45))); }, 6, 2, { E: false, ao: (u, v) => 1 - 0.45 * v }); // prettier-ignore
+  }
+}
 function nagaHead(g, r, h, body, gilt) {
   body(g);
   g.tube(

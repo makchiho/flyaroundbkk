@@ -369,7 +369,12 @@ void main() {
     glow = vec3(1., .60, .26) * on * (.10 + .34 * exp(-2.2 * abs(vE.z / max(vE.z + vE.w, .1) - .62)) * (.6 + .8 * n1.g)) * mix(1., .55, cu);
     alb *= .35;
   }
-  if (IS(${KIND.lamp}.)) { glow = vC.rgb * (vX.x > .5 ? 3.4 : 4.2 * dusk + .12); alb *= .7; }
+  if (IS(${KIND.lamp}.)) {
+    // brightest where one looks straight at the flame behind the shade, and redder towards its rim
+    float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
+    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1);
+    alb *= .7;
+  }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));
     glow = vC.rgb * (.25 + 3.2 * dusk) * b;
