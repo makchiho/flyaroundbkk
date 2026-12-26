@@ -79,7 +79,7 @@ for (const [name, lon, lat, want, off, cover] of PLACES) {
 }
 // [name, lon, lat, kind of water]
 const WET = [
-  ['sea off Patong', 98.27, 7.89, 1],
+  ['sea off Patong', 98.24, 7.89, 1],
   ['bay of Phang Nga', 98.55, 8.15, 1],
   ['Gulf south of Bangkok', 100.6, 13.4, 1],
   ['Ang Kaew, Chiang Mai', 98.9506, 18.806, 3],

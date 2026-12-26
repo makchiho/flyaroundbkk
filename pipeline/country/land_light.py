@@ -73,9 +73,10 @@ def woods(rgbn, cover, veil):
     return out
 
 
-def clear(rgb, nir):
-    """Water swallows near infrared: what comes back all the same is cloud, haze or glitter, and lies on the other colours too."""
-    return rgb - 0.8 * np.clip(nir - 160, 0, 1100)
+def glare(red, blue, nir):
+    """Water swallows near infrared: what comes back all the same is cloud, haze or glitter, and lies on the other colours too. Muddy water
+    gives some back itself; it is redder than blue."""
+    return 0.8 * np.clip(nir - 160, 0, 1100) * np.clip((blue / np.maximum(red, 1) - 0.8) / 0.25, 0, 1)
 
 
 def waters(rgbn, cover, veil):
@@ -90,7 +91,7 @@ def waters(rgbn, cover, veil):
     nir = rgbn[..., 3]
     seen = (cv2.erode(wet, np.ones((3, 3), "u1")) & (rgbn[..., 0] > 0) & (nir < 1500)).astype("f4")
     best = (seen > 0) & (shore > 9000) & (nir < 160)
-    deep = np.array([np.median(rgbn[..., b][best][::7]) for b in range(3)], "f4") - 0.7 * np.array([20, 34, 45], "f4")
+    deep = np.array([np.median(rgbn[..., b][best][::7]) for b in range(3)], "f4") + np.array([40, 60, 60], "f4")
     seen /= 1 + (np.clip(nir.astype("f4") - 160, 0, None) / 300) ** 2
     n = small(seen)
     off = cv2.resize(veil, (cols, rows), interpolation=cv2.INTER_LINEAR)
@@ -99,8 +100,9 @@ def waters(rgbn, cover, veil):
     far = blur(far * far * (3 - 2 * far), 2)
     gap = np.clip(blur(small((rgbn[..., 0] == 0) & (wet > 0)), 6) / 0.25, 0, 1)
     out = np.zeros((rows, cols, 3), "f4")
+    lies = glare(rgbn[..., 0].astype("f4"), rgbn[..., 2].astype("f4"), nir.astype("f4"))
     for b in range(3):
-        v = small(clear(rgbn[..., b].astype("f4"), nir.astype("f4")) * seen) - off[..., b] * n
+        v = small((rgbn[..., b] - lies) * seen) - off[..., b] * n
         near, mid = (blur(v, s) / np.maximum(blur(n, s), 1e-4) for s in (1.2, 6))
         t = np.clip(blur(n, 1.2) / 0.25, 0, 1) * (1 - gap)
         c = near * t + mid * (1 - t)
