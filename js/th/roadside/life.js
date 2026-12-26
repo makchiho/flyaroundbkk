@@ -3,6 +3,8 @@
 import { FRUIT } from './towns.js';
 import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
+// is the land beside the road as high as the road? What is built there would stand in a pit or on a bank
+const level = (l, side, s) => !l.left || Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) < 0.7;
 const CROP = 4,
   PADDY = 5;
 export function highway(C, l) {
@@ -228,7 +230,10 @@ export function street(C, l) {
           const p = (n > 1 || D.is(0.4)) && back(u, w, 0.75);
           if (p) (set++, put('tables', p[0], p[1], p[2] + D.in(-0.3, 0.3)));
         }
-        if (set > 1) {
+        if (set === 1 || (set > 1 && D.is(0.35))) {
+          const [ux, uy, ua] = l.beside(mid + 0.1, side, off + 3.7);
+          if (g.look(ux, uy) === 0) put('umbrella', ux, uy, ua, { col: D.pick(CLOTH) });
+        } else if (set > 1) {
           const [bx, by, b] = l.beside(mid, side, off + 3.6);
           put('bulbs', bx, by, b);
           for (const u of [-1.3, 1.3]) C.lamps.push(...from(bx, by, b, u, 0), 2.3, 0.35);
@@ -273,6 +278,26 @@ export function street(C, l) {
       put('drain', x, y, t, { up: 0.03 });
       if (town && D.is(0.4)) put('manhole', ...l.at(s + 9, l.half * D.in(-0.5, 0.5)).slice(0, 2), 0, { up: 0.03 });
     }
+  // the shop of the village, one to every few hundred metres: petrol in bottles beside it, a scooter or two before it
+  if (!town && !old && l.c > 2.5)
+    for (let s = 40, last = -1e9; s < l.len - 30; s += 20) {
+      const [x, y] = l.at(s),
+        D = C.dice(x, y, 20, 71);
+      if (s - last < 260 || !D.is(0.3) || !l.clear(s, 14)) continue;
+      const side = D.is(0.5) || l.gapAt(s) ? 1 : -1,
+        [px, py, a] = l.beside(s, side, l.half + 4.1);
+      if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, 7.4, 5.4)) continue;
+      last = s;
+      g.take(px, py, 3.4);
+      C.stand('grocer', px, py, a, D);
+      const [bx, by, b] = l.beside(s + 4.1, side, l.half + 1.9);
+      if (g.claim(bx, by, 0.55, 0.7)) C.stand('bottleRack', bx, by, b, D);
+      for (let i = 0; i < 1 + Math.floor(D() * 3); i++) {
+        const [mx, my, m] = l.beside(s - 0.6 + i * 0.85, side, l.half + 0.95);
+        if (g.look(mx, my) === 0) put('scooter', mx, my, m + Math.PI / 2 + D.in(-0.2, 0.2), { col: D.pick(PAINT) });
+      }
+      if (D.is(0.5)) put('leaves', ...l.beside(s - 3.2, side, l.half + 1.4));
+    }
   // on an empty lot: a table of papaya salad under its own roof, a shop for tyres, a shrine
   for (let s = 30; s < l.len - 20; s += 60) {
     const [x, y] = l.at(s),
@@ -282,7 +307,7 @@ export function street(C, l) {
       name = D.pick(YARD),
       deep = name === 'treeShrine' ? 6 : name === 'spirit' ? 1.6 : 2.4,
       [px, py, a] = l.beside(s, side, l.half + 0.8 + deep);
-    if (!g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
+    if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
     g.take(px, py, deep);
     if (name === 'spirit' || name === 'treeShrine') {
       put(name, px, py, a);

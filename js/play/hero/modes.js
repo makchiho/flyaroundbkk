@@ -1,5 +1,5 @@
 // What the whole body does: on foot, in the air, in the water, climbing, sitting, lying. Each fills the pose and says how the legs go on.
-import { PI, TAU, abs, atan2, clamp, cos, ease, hypot, max, min, mix, qmul, sin, spin, ss, mad, unit } from './maths.js';
+import { PI, TAU, abs, atan2, clamp, cos, ease, hypot, max, min, mix, qmul, sin, slerp, spin, ss, mad, unit } from './maths.js';
 import { SIDES, BONE } from './rig.js';
 import { set, get } from './pose.js';
 import { grip } from './limbs.js';
@@ -107,7 +107,7 @@ const foot = (m, p, S, ground) => {
       out: mix(0.125, 0.09, g) + 0.06 * run + abs(m.squash) * 1.2 + max(0, q * side) * 0.5,
       roll: 0.04 + 0.34 * run,
       elbow: 0.2 + 0.05 * (1 - g) + g * (0.02 + 0.13 * (1 - late) * (1 - run)) + run * (1.18 - 0.28 * late) + 0.12 * fast + 0.5 * crouch + m.squash,
-      twist: mix(0.05, 0.25, run),
+      twist: mix(0.62, 0.45, run),
       hand: [0.06 - 0.07 * late * g * (1 - run), 0],
     }); // prettier-ignore
     set(p, 'clav' + s, euler(0, (s === 'L' ? 1 : -1) * 0.1 * amp * b, (s === 'L' ? 1 : -1) * shrug));
@@ -379,16 +379,26 @@ const ride = (m, p, S) => {
       foot[2] -= up * (two ? 0.62 : 0.05);
       foot[0] -= up * (two ? 0.22 : 0);
     }
+    if (S.held && S.enter < 1 && !(two && s === 'R')) {
+      // one foot after the other, the nearer one first
+      const near = (q) => hypot(q[0], q[2] - 0.4),
+        first = !two && near(S.held[i]) < near(S.held[1 - i]),
+        w = first ? ss(0.1, 0.55, S.enter) : ss(0.42, 0.95, S.enter),
+        lift = 0.2 * sin(PI * w);
+      foot = foot.map((o, j) => mix(S.held[i][j], o, w) + (j === 1 ? lift : 0));
+      turn = slerp([0, 0, 0, 1], turn, w);
+    }
     m.c.step(p, s, foot, { pole: [two ? 0.3 : 0.16, 0.6, 1], foot: turn });
   }
   // ---- arms ----
-  const C = m.c.of(p, 'chest'),
+  const takes = !S.enter || two ? 1 : ss(0.45, 0.95, S.enter), // one sits down before one takes the wheel
+    C = m.c.of(p, 'chest'),
     w1 = (x, y, z) => turn_(C.r, [x, y, z]);
   for (const s of SIDES) {
     const e = s === 'L' ? 1 : -1,
       i = s === 'L' ? 0 : 1,
       knee = m.c.of(p, 'shin' + s).p;
-    m.c.arm(p, s, { flex: 0.5, out: 0.15, elbow: 0.8 });
+    m.c.arm(p, s, { flex: mix(0.1, 0.5, takes), out: 0.15, elbow: mix(0.4, 0.8, takes) });
     if (driver && V.grips && !(s === 'L' && over > 0.5)) {
       const G = to(V.grips[i]),
         B = unit(way(V.gripDir?.[i] ?? [0, 1, 0])),
@@ -397,14 +407,14 @@ const ride = (m, p, S) => {
         d = dirTo[0] * B[0] + dirTo[1] * B[1] + dirTo[2] * B[2],
         A = unit([dirTo[0] - B[0] * d, dirTo[1] - B[1] * d, dirTo[2] - B[2] * d]),
         N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]].map((o) => o * e);
-      m.c.reach(p, s, G.map((o, j) => o - A[j] * 0.076 - N[j] * 0.03), { pole: w1(0.75 * e, two ? -0.45 : -1, -0.25), palm: N, along: A }); // prettier-ignore
+      m.c.reach(p, s, G.map((o, j) => o - A[j] * 0.076 - N[j] * 0.03), { pole: w1(0.75 * e, two ? -0.45 : -1, -0.25), palm: N, along: A, w: takes }); // prettier-ignore
       grip(p, s, [0.6, 0.95, 1, 1, 1], { oppose: 1 });
     } else if (s === 'L' && over > 0.5) {
       // the arm goes over the back of the seat beside
       m.c.reach(p, s, [0.42, H[1] + 0.42, -0.12], { pole: [0.6, 0.3, -1], palm: [0, -1, -0.2], along: [0.8, 0.1, -0.5] });
       grip(p, s, 0.35);
     } else {
-      m.c.reach(p, s, [knee[0] * 0.98 + 0.01 * e, knee[1] + 0.062, knee[2] - 0.11], { pole: [1 * e, -0.5, -0.4], palm: [-0.1 * e, -1, 0.05], along: [-0.2 * e, -0.05, 1] }); // prettier-ignore
+      m.c.reach(p, s, [knee[0] * 0.98 + 0.01 * e, knee[1] + 0.062, knee[2] - 0.11], { pole: [1 * e, -0.5, -0.4], palm: [-0.1 * e, -1, 0.05], along: [-0.2 * e, -0.05, 1], w: takes }); // prettier-ignore
       grip(p, s, [0.2, 0.2, 0.24, 0.27, 0.3]);
     }
   }

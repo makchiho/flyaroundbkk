@@ -92,8 +92,8 @@ export const STYLES = {
     tail: 0.27,
     wisps: 4,
   },
-  long: { part: 0.018, thick: (x, y) => mix(0.011, 0.0145, ss(0.04, 0.09, y - H)), locks: 250, long: (r) => 0.27 + 0.07 * r, lift: 0.18, width: 0.019, falls: true }, // prettier-ignore
-  bob: { part: -0.02, thick: (x, y) => mix(0.013, 0.0165, ss(0.04, 0.09, y - H)), locks: 230, long: (r) => 0.165 + 0.025 * r, lift: 0.22, width: 0.019, falls: true }, // prettier-ignore
+  long: { part: 0.018, thick: (x, y) => mix(0.011, 0.0145, ss(0.04, 0.09, y - H)), locks: 190, long: (r) => 0.27 + 0.07 * r, lift: 0.18, width: 0.030, falls: true }, // prettier-ignore
+  bob: { part: -0.02, thick: (x, y) => mix(0.013, 0.0165, ss(0.04, 0.09, y - H)), locks: 175, long: (r) => 0.138 + 0.022 * r, lift: 0.22, width: 0.028, falls: true }, // prettier-ignore
 };
 
 /** C: what build.js hands on. Hangs the parts on the rack and returns the soft bones: [{ bone, parent, at, tip }] */
@@ -132,7 +132,7 @@ export function hair(C, STUFF, SLOT) {
     return [G[0], G[1], G[2]];
   };
   // ---- the cap ----
-  const g = 0.0105 * s,
+  const g = (st.falls ? 0.013 : 0.0115) * s, // it hardly shows below the locks
     lid = net(
       (x, y, z) => skull(x, y, z) - thick(x, y, z) * 0.82,
       lines(-0.105, 0.105, g),
@@ -210,7 +210,7 @@ export function hair(C, STUFF, SLOT) {
   // far off only hair that hangs needs its locks: fewer, and broader for it
   const few = detail > 0.7 ? 1 : detail > 0.3 ? (st.falls ? 0.8 : 0.85) : st.falls ? 0.26 : 0,
     broad = few < 0.3 ? 2 : 1,
-    steps = detail > 0.7 ? 1 : 0.6;
+    steps = detail > 0.7 ? (st.falls ? 0.75 : 1) : 0.6;
   // chains for hair that falls free of the head
   const chains = [];
   const chain = (points, parent) => {
@@ -225,7 +225,7 @@ export function hair(C, STUFF, SLOT) {
     return c;
   };
   if (st.falls) {
-    const low = -(st.long(0.5) - 0.1);
+    const low = -(st.long(0.5) - 0.025); // as far down as the lowest locks reach: what hangs below a chain would swing too far
     for (const a of [0.95, 1.55, 2.15, 2.8]) for (const m of [1, -1]) {
         const x = Math.sin(a) * 0.083 * m,
           z = Math.cos(a) * 0.088 - 0.012;
@@ -263,13 +263,18 @@ export function hair(C, STUFF, SLOT) {
         const place = p;
         nn = out(p);
         const free = st.falls ? ss(H - 0.02, H - 0.07, p[1]) : 0;
-        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
+        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, st.falls ? 0.85 : 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
         if (i === m) break;
         const l = L / m;
         let w = flow(p, nn);
         w = unit(mad(w, cross(nn, w), tilt * (1 - t)));
         if (st.to && hypot(...sub(p, [st.to[0], H + st.to[1], st.to[2]])) < 0.03) break;
-        if (free > 0) w = unit([w[0] * (1 - free) + 0.0, w[1] * (1 - free) - free, w[2] * (1 - free) - 0.12 * free]);
+        if (free > 0)
+          w = unit([
+            w[0] * (1 - free) + 0.0,
+            w[1] * (1 - free) - free,
+            w[2] * (1 - free) - (0.12 + 0.55 * ss(-0.02, 0.03, p[2])) * free,
+          ]);
         d = unit(mad(mul_(d, 0.35), w, 0.65));
         p = mad(p, d, l);
         // back on to the skull, or clear of the neck once below it

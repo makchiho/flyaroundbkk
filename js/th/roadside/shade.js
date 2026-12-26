@@ -110,10 +110,12 @@ void main() {
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
   float dirt = smoothstep(.35, .75, n.g * .55 + g.r * .45), grime = 1. - vS.x;  // dirt gathers where the rag never comes
   vec2 G = vec2(0.);
+  // four short chains, not one long one: the parser in front of Direct3D gives up on forty links
+  if (m < 10) {
   if (m == 0) {
     // paint on metal: dull patches, chips down to rust, runs below them
     a *= .82 + .30 * n.r;
-    float chip = smoothstep(.70, .76, g.g * .62 + n.b * .30 + grime * .16);
+    float chip = smoothstep(.73, .78, g.g * .62 + n.b * .30 + grime * .10) * smoothstep(.50, .62, n.g);  // in clusters
     float run = smoothstep(.62, .8, NX(vec2(u.x, u.y * .06), 2.1).g) * smoothstep(.5, .75, n.b);
     a = mix(a, vec3(.13, .055, .025) * (.6 + .9 * k.r), max(chip, run * .35));
     a *= 1. - .35 * grime * dirt;
@@ -130,12 +132,12 @@ void main() {
     G = (g.rg - .5) * .08;
   } else if (m == 2) {
     // concrete: cloudy, pitted, streaked by rain
-    float pit = smoothstep(.70, .80, k.g) * near, run = NX(vec2(u.x, u.y * .05), 1.7).g;
-    a *= (.66 + .40 * n.r + .22 * (g.r - .5)) * (1. - .45 * pit) * (1. - .42 * smoothstep(.5, .8, run));
+    float pit = smoothstep(.70, .80, k.g) * near, run = NX(vec2(u.x, u.y * .05), 1.7).g * step(abs(N.y), .6);  // it runs down walls, not over floors
+    a *= (.66 + .40 * n.r + .22 * (g.r - .5)) * (1. - .20 * pit) * (1. - .42 * smoothstep(.5, .8, run));
     a = mix(a, a * vec3(.62, .70, .52), smoothstep(.55, .85, n.g + grime * .3) * .5);  // green film
     a *= .86 + .28 * k.a;
     ro = .92;
-    G = (g.rg - .5) * .22 + (k.rg - .5) * .5 * near;
+    G = (g.rg - .5) * .22 + (k.rg - .5) * .22 * near;
   } else if (m == 3) {
     // moulded plastic, bleached and scuffed
     a = mix(a, vec3(dot(a, vec3(.35, .5, .15))) * 1.15, .10 + .16 * n.g);
@@ -188,7 +190,9 @@ void main() {
     a = mix(a, vec3(.17, .145, .115), .30 * dirt);
     ro = .84;
     G = (k.rg - .5) * .25;
-  } else if (m == 10) {
+  }
+  } else if (m < 21) {
+  if (m == 10) {
     // fruit: a soft shine, specks and blushes
     a *= .80 + .40 * g.r;
     a = mix(a, a * vec3(.55, .60, .35), smoothstep(.66, .82, k.g) * .55 * near);
@@ -254,7 +258,9 @@ void main() {
     a *= (.72 + .36 * n.r + .2 * (g.g - .5)) * mix(1., .62 + .7 * v, f);
     ro = .8;
     G = (h22(c) - .5) * 1.3 * f + (g.rg - .5) * .35;
-  } else if (m == 21) {
+  }
+  } else if (m < 30) {
+  if (m == 21) {
     // blossoms threaded close together
     vec2 q = u * 62., c = floor(q), r = fract(q) - .5;
     float f = smoothstep(.03, .006, px), v = h21(c);
@@ -313,7 +319,9 @@ void main() {
     e = a * mix(1.3, 5., uNight);
     a *= .2;
     ro = .2;
-  } else if (m == 30) {
+  }
+  } else {
+  if (m == 30) {
     a *= .90 + .14 * n.r;
     a = mix(a, vec3(.20, .17, .13), .22 * dirt * smoothstep(1., .2, abs(high)) + .10 * grime);
     ro = .20 + .16 * dirt;
@@ -322,10 +330,33 @@ void main() {
   } else if (m == 44) {
     // grease, slops, soot: thickest in the middle, eaten away at the rim
     float r = length(vW), t = smoothstep(1., .25, r + (n.g - .5) * .9 + (g.g - .5) * .35);
-    if (t * .56 * smoothstep(70., 30., d) < ign() * .98 + .01) discard;
+float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not a screen of dots
+    if (t * smoothstep(70., 30., d) < c * 1.35 + .02 + (ign() - .5) * .2) discard;
     a *= .6 + .7 * g.r;
     ro = mix(.85, .38, smoothstep(.55, .8, n.b + t * .2));
     sky = 1.;
+  } else if (m == 46 || m == 47) {
+    // three layers of leaves, each turned its own way, the lower ones in the dark
+    float top = 0., tone = .5, size = m == 47 ? 5.2 : 11.;
+    for (int i = 0; i < 3; i++) {
+      float s = size * (1. - float(i) * .18);
+      vec2 q = u * s + float(i) * 3.7, c = floor(q), f = fract(q) - .5;
+      float r = h21(c + float(i) * 17.) * 6.28;
+      f = mat2(cos(r), sin(r), -sin(r), cos(r)) * f;
+      float l = 1. - abs(f.x) * 3.1 - f.y * f.y * 3.6, h = smoothstep(0., .25, l) * (1. - .28 * float(i));
+      if (h > top) {
+        top = h;
+        tone = h21(c + 5.);
+        G = vec2(f.x * 1.6, (tone - .5) * .9) + (g.rg - .5) * .5;
+      }
+    }
+    float far = smoothstep(.05, .16, px * size);  // too small to be told apart
+    top = mix(top, .62, far);
+    if (top + (n.r - .5) * .4 < (m == 47 ? .86 : .62) * smoothstep(.75, .1, abs(dot(N, V)))) discard;
+    a *= (.10 + 1.15 * top * top) * (.62 + .76 * mix(tone, .5, far)) * (.75 + .5 * n.g);
+    e = a * uSunCol * max(dot(-N, uSun), 0.) * .10;
+    ro = .62;
+    gWet = .4;
   } else if (m == 45) {
     float r = length(vW), t = smoothstep(1., .86, r + (n.g - .5) * .8);
     if (t < ign() * .98 + .01) discard;
@@ -342,11 +373,12 @@ void main() {
     a = pow(at.z > .5 ? named : ink, vec3(2.2));
     int b = m - 33;
     if (back && b != 4) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
-    else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .22 + own * .5);
+    else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .03 + own * .6);
     a *= .92 + .12 * n.r;
     a = mix(a, a * vec3(.72, .68, .60), smoothstep(.55, .85, n.g) * .45);
     ro = .42 + .2 * n.g;
     G = (n.rg - .5) * .07;
+  }
   }
   N = normalize(N + (T * G.x + B * G.y) * mix(.0, 1., smoothstep(26., 4., d)));
   gGlow = mix(.9, .5, smoothstep(0., .6, own));
