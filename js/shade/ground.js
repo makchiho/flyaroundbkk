@@ -22,9 +22,10 @@ export const GROUND_FS =
   `
 uniform sampler2D tGround, tPhoto;
 uniform vec4 uGr, uPh;
+uniform vec4 uCityBox;  // west, north, east, south: outside of it the land of the country lies, and the sea
 varying vec3 vP;
 void main() {
-  if (heroGround(vP.xz)) discard;
+  if (heroGround(vP.xz) || any(lessThan(vP.xz, uCityBox.xy)) || any(greaterThan(vP.xz, uCityBox.zw))) discard;
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;

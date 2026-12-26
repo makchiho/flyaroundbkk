@@ -35,6 +35,7 @@ const v = (x) => ({ value: x });
 export const G = {
   ...cuttings,
   uCam: v(new V3()),
+  uCityBox: v(new V4(-1e9, -1e9, 1e9, 1e9)), // beyond it js/land has the ground, once it is there (js/land/show.js)
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
   uSkyCol: v(new V3(0.8, 1, 1.4)),

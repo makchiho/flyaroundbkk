@@ -182,6 +182,7 @@ export function draw({ camera }) {
     m = [0, 0];
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
+  G.uCityBox.value.copy(oldBox.value); // the plain that stood in for the land steps aside, else it hides the Gulf
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
