@@ -32,6 +32,8 @@ vec3 towerRoof(vec2 q, vec2 half_, vec3 body, float s, float fw, inout float rou
 }
 `;
 export const ROOF = `
+    if (vI.z > 9.5) return lit(gableEnd(N, vU.x, vU.y, k, vT.x, s, vS, rc, dist), N, P, .88, 0., .04, 1.);
+    if (!gl_FrontFacing) return lit(soffit(vU, k, vT.x, s, vS, dist), -N, P, .9, 0., .03, .45);
     bool flatR = vS.w <= 0., high = flatR && k > 1.5 && (P.y - vFloor > 26. || k > 9.5) && k < 10.5 && vS.x > .01;
     bool box = (vT.x > .5 && k > 2.5 && k < 4.5) || k > 9.5;
     vec2 q = vU;

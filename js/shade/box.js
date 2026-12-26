@@ -145,6 +145,11 @@ void main() {
       if (aF > 6.5) n.x *= -1.;
     }
     uv = vec2(X, Z);
+    if (aF > 5.5 && lowk && hr > 0. && rl > .49) {  // a gable end stands in the wall, under the overhang: faces 10 and 11
+      fc += 4.;
+      p = vec3(sign(p.x) * .5 * L, wt + (rid > .5 ? hr : 0.), rid > .5 ? 0. : at.z * W);
+      uv = vec2(p.z, p.y);
+    }
   }
   if (slope > 0. && (aF > 3.5 || p.y > base + .01)) {
     p.y -= slope * (.5 - p.x / L);
@@ -165,7 +170,7 @@ void main() {
   float q = aB.z;
   vC = vec3(floor(q / 2048.) / 31., mod(floor(q / 32.), 64.) / 63., mod(q, 32.) / 31.);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
-  if (uNear > .5 && lowk && texelFetch(tNear, ivec2(aA.xy * 25. / 65536.), 0).r > .5) gl_Position = vec4(2., 2., 2., 1.);
+  if (uNear > .5 && lowk && abs(k - 6.) > .5 && texelFetch(tNear, ivec2(aA.xy * 25. / 65536.), 0).r > .5) gl_Position = vec4(2., 2., 2., 1.);
 }
 `;
 
@@ -196,6 +201,6 @@ void main() {
   float q = aQ0.z;
   vC = vec3(floor(q / 2048.) / 31., mod(floor(q / 32.), 64.) / 63., mod(q, 32.) / 31.);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
-  if (uNear > .5 && (k < 2.5 || k > 4.5) && texelFetch(tNear, ivec2(mod(square, 25.), square / 25.), 0).r > .5) gl_Position = vec4(2., 2., 2., 1.);
+  if (uNear > .5 && (k < 2.5 || k > 4.5) && k < 8.5 && abs(k - 6.) > .5 && texelFetch(tNear, ivec2(mod(square, 25.), square / 25.), 0).r > .5) gl_Position = vec4(2., 2., 2., 1.);
 }
 `;

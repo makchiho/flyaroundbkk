@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
 import { hooks, later, spent } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
-import { YAOWARAT } from '../../shade/low.js';
+import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
 import { sheetJobs } from './sheet.js';
 import { openAt } from './build.js';
@@ -27,7 +27,8 @@ const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -
 export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
 /** What one bumps into in the built squares: listeners get (key, solids or null), numbers as in js/th/houses/mason.js, from the cell's middle */
 export const ears = [];
-const goods = { value: null };
+const goods = { value: null },
+  look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
   const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
@@ -48,8 +49,7 @@ export async function init(ctx = {}) {
   still = !!ctx.still;
   if (Q.near < 2000) ((reach = 60), (fine = 24));
   paint();
-  const u = () => ({ tGoods: goods, uFade: { value: 1 } });
-  shared = mat(NEAR_VS, nearFS(false), u());
+  shared = mat(NEAR_VS, nearFS(false), look(1));
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
   worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
   worker.onerror = (e) => console.error('houses', e.message);
@@ -124,12 +124,7 @@ function mesh(v, r) {
   const lo = new THREE.Vector3(...r.lo),
     hi = new THREE.Vector3(...r.hi);
   g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2);
-  const m = mat(
-      NEAR_VS,
-      nearFS(true),
-      { tGoods: goods, uFade: { value: 0 } },
-      { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 },
-    ),
+  const m = mat(NEAR_VS, nearFS(true), look(0), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }),
     a = new THREE.Mesh(g, m),
     b = new THREE.Mesh(g, shade),
     { mid } = v.cell;
@@ -163,7 +158,7 @@ function hide(v, q, on) {
 }
 function fade(o, v, out, then) {
   if (out && o.a.material === shared) {
-    o.a.material = mat(NEAR_VS, nearFS(true), { tGoods: goods, uFade: { value: 1 } });
+    o.a.material = mat(NEAR_VS, nearFS(true), look(1));
   }
   halt(o);
   going.add({ o, v, out, age: 0, then });

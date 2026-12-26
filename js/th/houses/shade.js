@@ -82,6 +82,7 @@ void main() {
   V /= d;
   int m = int(vM + .5);
   vec2 q = vU, gx = dFdx(vU), gy = dFdy(vU), fw = vec2(length(vec2(gx.x, gy.x)), length(vec2(gx.y, gy.y))) + 1e-4;
+  vec3 dPx = dFdx(vP), dPy = dFdy(vP);  // out here: Direct3D wants no derivatives inside branches
   float s = vD.x / 255., ro = .86, me = 0., f0 = .04, gl = 0., wet = 1.;
   vec3 pane = vec3(0.), T = abs(N.y) > .9 ? vec3(1., 0., 0.) : normalize(vec3(N.z, 0., -N.x));
   vec2 pq = mod(abs(N.y) > .7 ? P.xz : vec2(dot(P, T), P.y), 100.);
@@ -121,7 +122,7 @@ void main() {
     ro = mix(.16, .55, j) + .2 * smoothstep(.45, .75, n1.g);
     f0 = .05;
   } else if (m == ${M.shutter}) {
-    bool leaves = vD.z > .5;
+    bool leaves = vD.z > .5 && vD.z < 1.5;
     float x = leaves ? q.x / .105 : q.y / .085, w = (leaves ? fw.x / .105 : fw.y / .085), f = fract(x), k = 1. - smoothstep(.2, .8, w);
     a *= .74 + .5 * textureLod(tNoise, vec2(q.x * .33, q.y * .5 + s), WLOD(px, .5)).r;
     a *= mix(.84, .56 + .52 * (leaves ? 1. - pow(abs(f - .5) * 2., 6.) : smoothstep(0., .8, f)), k);
@@ -140,7 +141,7 @@ void main() {
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
     a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .9, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
-    vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dFdx(vP) * gy.y - dFdy(vP) * gx.y);
+    vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dPx * gy.y - dPy * gx.y);
     N = normalize(N + S * sign(gx.x * gy.y - gy.x * gx.y) * cos(f * 6.2832) * .42 * k);
     ro = mix(.38, .85, ru);
     f0 = mix(.12, .04, ru);
@@ -154,7 +155,7 @@ void main() {
     float moss = vD.y / 255., run = textureLod(tNoise, vec2(q.x * .31 + s, q.y * .04), 0.).g;
     a *= 1. - .50 * moss * smoothstep(.42, .70, run * .7 + n1.r * .3);
     a = mix(a, vec3(.055, .062, .04), moss * smoothstep(.58, .74, textureLod(tNoise, pq * .06 + s, 0.).b * .7 + n1.g * .3) * .75);
-    vec3 S = dFdx(vP) * gy.y - dFdy(vP) * gx.y, R = dFdy(vP) * gx.x - dFdx(vP) * gy.x;
+    vec3 S = dPx * gy.y - dPy * gx.y, R = dPy * gx.x - dPx * gy.x;
     float sg = sign(gx.x * gy.y - gy.x * gx.y);
     S = normalize(S * sg + 1e-6);
     R = normalize(R * sg + 1e-6);

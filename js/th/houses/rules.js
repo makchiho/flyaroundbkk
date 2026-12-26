@@ -474,3 +474,5 @@ export const readPoly = (q) => {
 // Does a house sell something at the walls of its street?
 export const shops = (k, st) =>
   (k === 0 && st !== S0.TOWN && st !== S0.PLAIN) || (k === 2 && st === S2.SHOPS) || (k === 5 && st === S5.SHOPS);
+/** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
+export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];

@@ -578,7 +578,7 @@ class Cell {
         u = { ...this.u, uCnt, uLod: LOD };
       this.box = add(
         frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
-        mat(BOX_VS, FS, u),
+        mat(BOX_VS, FS, u, { side: 2 }), // eaves are seen from below
         mat(BOX_VS, DEPTH, u),
         0,
         'cell box',

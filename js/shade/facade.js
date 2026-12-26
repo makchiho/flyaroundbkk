@@ -206,6 +206,15 @@ vec3 building() {
       f0 = .08;
     }
     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
+    if (vI.z > 9.5) {  // the end of a pitched roof is a wall
+      alb = k > 6.5 ? vec3(.42, .20, .06) : wood ? mix(vec3(.24, .13, .07), vec3(.36, .27, .19), s3) : k > 4.5 ? mix(alb, rc, .5) : wall;
+      rough = .9;
+      f0 = .04;
+    } else if (!gl_FrontFacing) {  // seen from below: rafters and the back of the tiles
+      alb = vec3(.20, .165, .13);
+      N = -N;
+      ao = .45;
+    }
   } else {
     // the grid: size of a bay, and the window inside it as shares of the bay (left, bottom, right, top)
     vec2 bay = vec2(3.4, 3.2);

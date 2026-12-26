@@ -3,7 +3,7 @@
 // awnings, cages and air conditioners exactly where the painted wall expects them.
 
 import { CITY } from '../city.js';
-import { SHEETS, TILE_INK, SHEET_INK } from '../th/houses/rules.js';
+import { SHEETS, TILE_INK, SHEET_INK, FIRMS } from '../th/houses/rules.js';
 import { ROOF_FORM } from './box.js';
 
 // The street of neon signs, east and north in metres (Yaowarat Road in Bangkok, where js/lm/yaowarat hangs its signs along it); empty if
@@ -79,28 +79,28 @@ export const upperStyle = (r, town, H, st = 0) =>
         ? 6
         : 5
       : town && H < 11.5
-    ? r < 0.5
-      ? 4
-      : r < 0.66
-        ? 0
-        : r < 0.8
-          ? 1
-          : r < 0.92
-            ? 2
-            : 3
-    : r < 0.24
-      ? 0
-      : r < 0.44
-        ? 1
-        : r < 0.66
-          ? 2
-          : r < 0.76
-            ? 3
-            : r < 0.81
-              ? 4
-              : r < 0.89
-                ? 5
-                : 6;
+        ? r < 0.5
+          ? 4
+          : r < 0.66
+            ? 0
+            : r < 0.8
+              ? 1
+              : r < 0.92
+                ? 2
+                : 3
+        : r < 0.24
+          ? 0
+          : r < 0.44
+            ? 1
+            : r < 0.66
+              ? 2
+              : r < 0.76
+                ? 3
+                : r < 0.81
+                  ? 4
+                  : r < 0.89
+                    ? 5
+                    : 6;
 
 const f = (x) => Number(x).toFixed(1);
 const NEON = YAOWARAT.length
@@ -350,6 +350,7 @@ const glv = (a) => `vec3(${a.map((x) => Number(x).toFixed(3)).join(', ')})`;
 export const LOW_FN = `${LOW_BASE}${ROOF_FORM}
 const float SHEETS[12] = float[12](${SHEETS.map((x) => x.toFixed(2)).join(', ')});
 const vec3 TILE_INK[5] = vec3[5](${TILE_INK.map(glv).join(', ')});
+const int FIRMS[8] = int[8](${FIRMS.join(', ')});
 const vec3 SHEET_INK[6] = vec3[6](${SHEET_INK.map(glv).join(', ')});
 // sheets or tiles, and their colour: roofLook() in js/th/houses/rules.js
 bool roofLook(float k, float st, float s, out vec3 ink) {
@@ -358,6 +359,47 @@ bool roofLook(float k, float st, float s, out vec3 ink) {
   ink = sheet ? SHEET_INK[kd < .46 ? 0 : kd < .64 ? 1 : kd < .74 ? 2 : kd < .84 ? 3 : kd < .93 ? 4 : 5]
               : TILE_INK[abs(k - 1.) < .5 && abs(st - 4.) < .5 ? 2 : kd < .42 ? 0 : kd < .62 ? 1 : kd < .76 ? 2 : kd < .88 ? 3 : 4];
   return sheet;
+}
+
+// Under the eaves and at the end of a pitched roof. The same colours as gables() and roof() in js/th/houses/parts.js
+vec3 soffit(vec2 q, float k, float st, float s, vec4 dim, float dist) {
+  vec4 fa;
+  vec3 fb, ink;
+  roofForm(k, st, s, dim.x, dim.y, dim.z, fa, fb);
+  bool sheets = roofLook(k, st, s, ink);
+  float e = min(dim.x * .5 + fa.z * (fa.y > .49 ? .6 : 1.) - abs(q.x), dim.y * .5 + fa.z - abs(q.y));
+  float w = length(fwidth(q)) + 1e-4, raft = 1. - .45 * pulse((dim.x > dim.y ? q.x : q.y) / .6, 0., .12, w / .6);
+  vec3 c = sheets ? mix(ink, vec3(.40, .38, .35), .5) * .55 : timber(h11(s * 5.1)) * .8;
+  // the board along the edge gives the roof its thickness
+  return mix(c * raft, sheets ? ink * .85 : vec3(.52, .47, .40), smoothstep(.13 + w * .5, .13 - w * .5, e));
+}
+vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, vec3 rc, float dist) {
+  vec2 w = vec2(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))) + 1e-4;
+  float hs = h11(s * 57.), y = v - dim.z, top = dim.w * (1. - abs(u) * 2. / dim.y) - y, fine = 1. - smoothstep(120., 320., dist);
+  bool house = abs(k - 1.) < .5 || (abs(k - 2.) < .5 && st > 3.5), shack = house && abs(st - 6.) < .5;
+  bool plank = house && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1. || abs(st - 8.) < .5 || abs(st - 2.) < .5) || (k < .5 && abs(st - 1.) < .5);
+  vec3 a;
+  if (plank) {
+    float b = (k > .5 && h11(s * 77.) >= .3 ? v : u) / .19, id = floor(b);
+    a = timber(h11(k < .5 ? s * 23. : s * 5.1)) * (.72 + .5 * h11(id + s * 17.)) * (.8 + .4 * ns(vec2(u * .3, v * .4)).r);
+    a *= 1. - .5 * pulse(b, 0., .12, max(w.x, w.y) / .19) * mix(.3, 1., fine);
+  } else if (shack || (k > 4.5 && k < 5.5)) {
+    vec3 col = shack ? vec3(.40, .38, .35) : hs < .45 ? vec3(.56, .57, .56) : hs < .60 ? vec3(.24, .36, .46) : hs < .74 ? vec3(.30, .44, .34) : hs < .88 ? vec3(.62, .58, .48) : vec3(.50, .27, .19);
+    a = mix(col, rc, .18) * mix(.96, .80 + .36 * abs(fract(u / .2) - .5) * 2., 1. - smoothstep(.04, .13, w.x)) * (.86 + .22 * h11(floor(u / .8) + s * 9.));
+    a = mix(a, vec3(.27, .12, .06), smoothstep(.52, .8, ns(vec2(u * .19 + s, v * .07)).g) * .8);
+  } else if (k > 6.5) {  // temple halls: red lacquer behind a gilded web that grows out of the middle
+    float r = length(vec2(u, y - dim.w * .3)), t = atan(u, y - dim.w * .3 + 1e-3);
+    float web = pulse(r / .55 + .16 * sin(t * 8.), 0., .34, w.x / .55) * .8 + .5 * smoothstep(.55, .75, ns(vec2(u, v) * 1.7).r);
+    a = mix(vec3(.30, .035, .025), vec3(.80, .52, .13), clamp(max(web, smoothstep(.42 + w.x, .42, top)), 0., 1.) * mix(.6, 1., fine));
+  } else {
+    a = house ? mix(house_paint(hs), vec3(.72, .70, .65), .35) : k < .5 ? mix(house_paint(h11(s * 47. + 1.)), vec3(.47, .45, .42), .62) : mix(vec3(.78, .77, .74), house_paint(hs), .35);
+    a = weather(a, u, v, dim.z + dim.w, s, 0., .7);
+  }
+  if (k < 5.5 && dim.y > 4.) {  // slats let the hot air out
+    float yy = y - dim.w * .42, hole = span(abs(u), -1., .32, w.x) * span(yy, 0., .4, w.y);
+    a = mix(a, vec3(.2, .19, .17) * (.5 + .7 * fract(yy / .1)), hole * (k > 4.5 ? 0. : 1.));
+  }
+  return a * mix(.55, 1., smoothstep(0., .9, top));  // the overhang keeps the sky off
 }
 
 vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float wl, float H, vec2 w, float dist, float s, float k, float st,
@@ -1085,7 +1127,7 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     vec4 R = vec4(-sl * .5, H - .6 - sl * .16, sl * .5, H - .6);
     float m = rect(vec2(u, v), R, w);
     vec2 q = (vec2(u, v) - R.xy) / (R.zw - R.xy);
-    if (m > 0.) a = mix(a, signCell(floor(h11(s * 3.1) * 48.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb * .75, m);
+    if (m > 0.) a = mix(a, signCell(float(FIRMS[int(h11(s * 3.1) * 7.99)]), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb * .75, m);
   }
   o.alb = a;
   o.ao *= mix(.6, 1., smoothstep(0., 3., v));
