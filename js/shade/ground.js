@@ -51,6 +51,7 @@ void main() {
   a = mix(a, lu * vec3(1.06, 1., .90), smoothstep(-.05, .30, (a.b - a.r) / (lu + .01)) * .85);
   float dark = smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85);
   a = mix(a, mix(vec3(.062, .074, .040), vec3(.17, .162, .148), inTown) * (.72 + .5 * m.g), dark);
+  gn = max(gn, 1. - inTown);  // and nobody has paved the fields
   if (d < 320.) {
     // near the eye the photograph is only a stain on real paving: each patch of town has its own
     float px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))) * .8 + 1e-3, near = 1. - smoothstep(90., 300., d);
