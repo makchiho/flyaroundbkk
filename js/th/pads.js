@@ -3,6 +3,7 @@
 //
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
 //          over which the land comes up or down to it); cap: true only lowers the land, never fills;
+//          soil: KIND of js/land/index.js, what the ground is there whatever the map says (3 grass, 6 trodden, 7 bare earth);
 //          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   clear  [[[x, z], ...] | { poly, roads: true }]: outlines without the map's houses and trees, and without its roads if it says so
@@ -31,7 +32,7 @@ function index(places) {
   return out;
 }
 // off(x, z): metres outside it, 0 or less within
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false }) {
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0 }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     off = poly
@@ -44,7 +45,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, dry, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soil, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -98,6 +99,18 @@ export function dry(E, N) {
     if (q.pads.some((a) => a.dry && a.off(x, z) <= 0)) return true;
   }
   return false;
+}
+/** What a place says its ground is made of here, a KIND; 0: it says nothing */
+export function soil(E, N) {
+  const L = near(E, N);
+  if (!L) return 0;
+  let k = 0;
+  for (const q of L) {
+    if (!q.pads.some((a) => a.soil)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft * 0.6) k = a.soil;
+  }
+  return k;
 }
 /** Does something of the map stay at this point? what: 'house', 'tree' or 'road' */
 export function kept(E, N, what) {
