@@ -11,7 +11,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -970,7 +970,8 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
-  land.stream?.(eye, focus);
+  // behind the loading screen of Bangkok the line belongs to the city until its first squares have come; the hills are far away
+  if (!(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
   horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
@@ -1003,6 +1004,27 @@ function plans() {
         Object.assign(c.plan, P[i]);
       });
     });
+}
+/** Bangkok's ground or, elsewhere, the land with its photographed grounds can be shown */
+export const dressed = () => home() || (land.dressed?.() ?? true);
+/** How far the world stands round a place of the scene, 0 to 1: the shape and the colours of the land, the houses and streets within
+ *  1.5 km, and the work still to be done near by. Asked for any place, also before the eye is there. For the screen of a far jump. */
+export function stands({ x, z } = camera.position) {
+  let all = 0,
+    here = 0;
+  const count = (k, d) => {
+    if (d > HALF + 1500) return;
+    all++;
+    here += !!files.get(k)?.sheets;
+  };
+  for (const k of index?.files || []) {
+    const [a, b] = fileXY(k);
+    count(k, Math.max(Math.abs(a - x), Math.abs(b - z)));
+  }
+  around(x + O.x, -(z + O.z), HALF * 3, count);
+  const built = all ? here / all : 1,
+    work = built / (1 + left({ x, z }, 2000) / 30);
+  return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
 }
 export const idle = () =>
   !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);

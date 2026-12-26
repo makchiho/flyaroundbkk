@@ -83,6 +83,7 @@ export const queue = () => ({
 // is anything left to do that does not rest?
 export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?
+export const left = (eye, reach) => jobs.reduce((n, j) => n + (!j.of || (!rests(j.of) && away(j.of, eye) < reach)), 0);
 export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
 // everything that belongs to no place, to the end (see recentre() in js/engine.js)
 export function runPlain() {
