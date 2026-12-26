@@ -13,7 +13,22 @@ const { max, min, random } = Math;
 const AHEAD = 4; // seconds that lie ready
 export class Radio {
   constructor(desk, alive) {
-    Object.assign(this, { desk, alive, list, playing: false, where: 'car', station: 1, loud: 0.7, strong: 1, run: 0, song: null, next1: 0, relief: 0, region: 'central', roof: false });
+    Object.assign(this, {
+      desk,
+      alive,
+      list,
+      playing: false,
+      where: 'car',
+      station: 1,
+      loud: 0.7,
+      strong: 1,
+      run: 0,
+      song: null,
+      next1: 0,
+      relief: 0,
+      region: 'central',
+      roof: false,
+    });
   }
   on(where = 'car', at) {
     this.where = where;
@@ -47,7 +62,17 @@ export class Radio {
   now() {
     if (!this.playing) return null;
     const s = list[this.station];
-    return { station: s.name, th: s.th, at: s.at, kind: s.kind, title: this.song?.title ?? '', titleTh: this.song?.th ?? '', by: this.song?.by ?? '', byTh: this.song?.byTh ?? '', talk: !!this.song?.talk };
+    return {
+      station: s.name,
+      th: s.th,
+      at: s.at,
+      kind: s.kind,
+      title: this.song?.title ?? '',
+      titleTh: this.song?.th ?? '',
+      by: this.song?.by ?? '',
+      byTh: this.song?.byTh ?? '',
+      talk: !!this.song?.talk,
+    };
   }
   ready = () => this.alive() && this.desk.ctx && this.desk.worker;
   level = () => this.loud * { car: 0.62, phone: 0.4, stall: 1 }[this.where];
@@ -91,7 +116,7 @@ export class Radio {
     const n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate),
       d = n.getChannelData(0);
     let a = 0;
-    for (let i = 0; i < d.length; i++) d[i] = (a = a * 0.55 + (random() * 2 - 1) * 0.45);
+    for (let i = 0; i < d.length; i++) d[i] = a = a * 0.55 + (random() * 2 - 1) * 0.45;
     const src = ctx.createBufferSource();
     src.buffer = n;
     src.loop = true;

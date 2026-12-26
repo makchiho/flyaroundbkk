@@ -23,7 +23,11 @@ export function echo(name, sr, small = false) {
     const r = dice(hash(name, c)),
       o = secs(sec, sr);
     // three bands, each dying at its own pace
-    [['low', 320], ['band', 1300], ['high', 3600]].forEach(([type, f], i) => {
+    [
+      ['low', 320],
+      ['band', 1300],
+      ['high', 3600],
+    ].forEach(([type, f], i) => {
       const d = filter(white(o.length, r), sr, type, f, i === 1 ? 0.4 : 0.6),
         a = [0.8, 1, 0.3][i];
       shape(d, (t) => a * (1 - exp(-t / R.rise)) * exp((-6.9 * t) / T[i]), sr);
@@ -33,10 +37,20 @@ export function echo(name, sr, small = false) {
       const at = t * r.to(0.93, 1.07);
       if (R.smear) {
         const d = filter(white(R.smear * 4 * sr, r), sr, 'low', 1100);
-        add(o, shape(d, (q) => (q / R.smear) * exp(-q / R.smear), sr), at * sr, a * 0.5);
+        add(
+          o,
+          shape(d, (q) => (q / R.smear) * exp(-q / R.smear), sr),
+          at * sr,
+          a * 0.5,
+        );
       } else {
         const d = filter(white(0.004 * sr, r), sr, 'low', 5200);
-        add(o, shape(d, (q) => exp(-q * 900), sr), at * sr, a * 2.6);
+        add(
+          o,
+          shape(d, (q) => exp(-q * 900), sr),
+          at * sr,
+          a * 2.6,
+        );
       }
     }
     shape(o, (t) => ss(sec, sec * 0.8, t), sr);
@@ -67,7 +81,16 @@ export function thunder(sr, r, dist, power = 0.7) {
     line = walk(dist + r.to(-1500, 1500), spread, top, ground, 520, 1, 34, []);
   for (let b = 0; b < 5; b++) {
     const p = line[floor(r.to(0.1, 0.7) * line.length)];
-    walk(p[0], p[1], p[2], [p[0] + r.to(-1800, 1800), p[1] + r.to(-1800, 1800), max(200, p[2] - r.to(500, 2200))], 130, 0.35, 30, line);
+    walk(
+      p[0],
+      p[1],
+      p[2],
+      [p[0] + r.to(-1800, 1800), p[1] + r.to(-1800, 1800), max(200, p[2] - r.to(500, 2200))],
+      130,
+      0.35,
+      30,
+      line,
+    );
   }
   const D = line.map(([x, y, z]) => Math.hypot(x, y, z)),
     first = min(...D),

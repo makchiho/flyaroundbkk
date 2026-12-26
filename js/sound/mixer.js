@@ -73,7 +73,14 @@ export async function open(phone) {
   last.connect(an);
   lid = lowpass(20000, main);
   outside = G(1, lid);
-  bus = { world: G(1, outside), vehicles: G(1, outside), voices: G(1, outside), own: G(1, main), music: G(1, main), interface: G(1, main) };
+  bus = {
+    world: G(1, outside),
+    vehicles: G(1, outside),
+    voices: G(1, outside),
+    own: G(1, main),
+    music: G(1, main),
+    interface: G(1, main),
+  };
   wet = G(1);
   worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
   worker.onmessage = heard;
@@ -155,7 +162,11 @@ function hear(v) {
   v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 - 18900 * v.shut);
   v.side = side * wide;
   v.ahead = ahead;
-  v.up = (dx * (ear.ry * ear.fz - ear.rz * ear.fy) + dy * (ear.rz * ear.fx - ear.rx * ear.fz) + dz * (ear.rx * ear.fy - ear.ry * ear.fx)) * q;
+  v.up =
+    (dx * (ear.ry * ear.fz - ear.rz * ear.fy) +
+      dy * (ear.rz * ear.fx - ear.rx * ear.fz) +
+      dz * (ear.rx * ear.fy - ear.ry * ear.fx)) *
+    q;
   v.loud *= 1 - 0.45 * v.shut;
   // the echo hardly grows weaker with distance, so far things are mostly echo
   v.echo = 0.9 * min(3, sqrt(max(1, d / ref))) * (1 - 0.3 * v.shut);
@@ -282,9 +293,9 @@ export function shot(name, how = {}) {
         s.e.gain.setValueAtTime(1, at + last - 0.02);
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
-        src.stop(at + last + 0.05);
       } else src.connect(s.line.g);
       src.start(at);
+      if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
       b.busy++;
       s.b = b;
@@ -424,7 +435,8 @@ export class Motor {
   start() {
     this.off = false;
     this.how.ref ??= 3.2;
-    if (ctx && this.p.speed < 1) shot('starter', { x: this.x, y: this.y, z: this.z, bus: this.mine() ? 'own' : 'vehicles', gain: 0.8 });
+    if (ctx && this.p.speed < 1)
+      shot('starter', { x: this.x, y: this.y, z: this.z, bus: this.mine() ? 'own' : 'vehicles', gain: 0.8 });
     this.crank = ctx ? ctx.currentTime + 0.6 : 0;
     return this;
   }
@@ -440,10 +452,15 @@ export class Motor {
   }
   // the vehicle the player sits in is not behind the windscreen
   mine() {
-    return this.how.own ?? (this.x === undefined || (ear.me && hypot(this.x - ear.me.x, this.z - ear.me.z) < 2.6 && ear.me.riding));
+    return (
+      this.how.own ?? (this.x === undefined || (ear.me && hypot(this.x - ear.me.x, this.z - ear.me.z) < 2.6 && ear.me.riding))
+    );
   }
   weigh() {
-    const v = (this.v ??= { ...describe('', this.how, { level: -4, ref: 3.2, reach: 420 }), bus: this.how.bus || (this.mine() ? 'own' : 'vehicles') });
+    const v = (this.v ??= {
+      ...describe('', this.how, { level: -4, ref: 3.2, reach: 420 }),
+      bus: this.how.bus || (this.mine() ? 'own' : 'vehicles'),
+    });
     v.x = this.x;
     v.y = this.y ?? ear.y;
     v.z = this.z;
@@ -462,7 +479,11 @@ export class Motor {
   wake() {
     if (this.real || !worklet) return;
     const line = new Line(this.v),
-      node = new AudioWorkletNode(ctx, 'engine', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { kind: this.kind, seed: this.seed } });
+      node = new AudioWorkletNode(ctx, 'engine', {
+        numberOfInputs: 0,
+        outputChannelCount: [1],
+        processorOptions: { kind: this.kind, seed: this.seed },
+      });
     node.connect(line.g);
     this.real = { line, node, surface: '' };
     line.set(0);
@@ -621,7 +642,7 @@ export function mix(engineFrames) {
 }
 // between two mixes: what moves fast
 export function quick() {
-  for (const e of engines) if (e.real) e.weigh(), e.follow(0.03);
+  for (const e of engines) if (e.real) (e.weigh(), e.follow(0.03));
 }
 export function shift(dx, dz) {
   for (const s of [...loops, ...engines, ...shots.map((s) => s.v), ...[...placed].map((p) => p.v)])

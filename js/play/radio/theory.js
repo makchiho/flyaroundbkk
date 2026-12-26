@@ -16,7 +16,7 @@ const QUALITY = {
   '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], sus: [0, 5, 7], '7s': [0, 5, 7, 10],
   9: [0, 4, 10, 14], m9: [0, 3, 10, 14], M9: [0, 4, 11, 14], 13: [0, 4, 10, 21], m11: [0, 3, 10, 17], dim: [0, 3, 6, 9], 5: [0, 7], add: [0, 4, 7, 14], '7b9': [0, 4, 10, 13],
 }; // prettier-ignore
-const STEP = { I: 0, 'bII': 1, II: 2, bIII: 3, III: 4, IV: 5, '#IV': 6, V: 7, bVI: 8, VI: 9, bVII: 10, VII: 11 };
+const STEP = { I: 0, bII: 1, II: 2, bIII: 3, III: 4, IV: 5, '#IV': 6, V: 7, bVI: 8, VI: 9, bVII: 10, VII: 11 };
 /** 'I | VIm7 | IIm7 V7' over a key -> [{ bar, beat, len, root, tones }], one bar between the strokes, its beats shared out evenly */
 export function chart(text, key, beats = 4) {
   const out = [];
@@ -25,7 +25,14 @@ export function chart(text, key, beats = 4) {
     c.forEach((q, j) => {
       const [, step, kind] = q.match(/^([b#]?[IV]+)(.*)$/);
       const root = key + STEP[step];
-      out.push({ bar: i, beat: (j * beats) / c.length, len: beats / c.length, root, tones: QUALITY[kind].map((t) => root + t), name: q });
+      out.push({
+        bar: i,
+        beat: (j * beats) / c.length,
+        len: beats / c.length,
+        root,
+        tones: QUALITY[kind].map((t) => root + t),
+        name: q,
+      });
     });
   });
   out.bars = text.split('|').length;
@@ -74,7 +81,7 @@ export function ladder(key, scale, lo, hi) {
   return out;
 }
 export const closest = (list, m) => list.reduce((a, b) => (abs(b - m) < abs(a - m) ? b : a));
-const same = (a, b) => abs((((a - b) % 12) + 18) % 12 - 6) < 0.3;
+const same = (a, b) => abs(((((a - b) % 12) + 18) % 12) - 6) < 0.3;
 export const inside = (m, tones) => tones.some((t) => same(m, t));
 
 const CONTOUR = [
@@ -88,7 +95,10 @@ const CONTOUR = [
  * A tune over a chart. form: letters, two bars each; the same letter is the same thought, fitted to other chords; a capital comes higher.
  * cells: rhythms of one bar in the style, [[beat, length], ...]. -> [{ b, d, m, v, line, last }]: beats, midi, loudness, which phrase
  */
-export function tune(r, { chords, form = 'abac', beats = 4, scale, key, lo, hi, cells, tail, wide = 1, chromatic = 0, span = 2 }) {
+export function tune(
+  r,
+  { chords, form = 'abac', beats = 4, scale, key, lo, hi, cells, tail, wide = 1, chromatic = 0, span = 2 },
+) {
   const L = ladder(key, scale, lo, hi),
     mid = (L.length - 1) / 2,
     ideas = {},

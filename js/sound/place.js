@@ -115,7 +115,17 @@ export function ambience(w) {
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
   return { beds, calls, lid: w.under ? 1 : 0 };
 }
-const FAR = new Set(['horn.far', 'horn.train', 'horn.boat', 'temple.bell', 'temple.drum', 'temple.gong', 'gibbon', 'dog.howl', 'bird.koel']);
+const FAR = new Set([
+  'horn.far',
+  'horn.train',
+  'horn.boat',
+  'temple.bell',
+  'temple.drum',
+  'temple.gong',
+  'gibbon',
+  'dog.howl',
+  'bird.koel',
+]);
 const near = (d, r, reach) => (d === undefined || d > reach ? 0 : ss(reach, reach * 0.5, d) * (r / max(r, d)));
 // share of the day's traffic that is on the road, 0..1
 /* prettier-ignore */
@@ -147,7 +157,6 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
   if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
   return null;
 }
-
 
 // ---- who calls when and where ----
 // The country is cut into squares; in every square each kind of call has its own turns of the clock, and chance (the same for everybody)

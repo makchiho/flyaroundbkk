@@ -12,7 +12,11 @@ let rate = 48000,
   radio = null,
   owed = 0; // seconds of radio the page still wants
 const jobs = [];
-const reply = (m, ch) => postMessage(m, ch.map((d) => d.buffer));
+const reply = (m, ch) =>
+  postMessage(
+    m,
+    ch.map((d) => d.buffer),
+  );
 function make(j) {
   if (j.room) {
     const ch = echo(j.room, rate, j.small);
@@ -55,11 +59,11 @@ onmessage = ({ data: m }) => {
     // what there is, for the desk
     const names = {},
       rooms = {};
-    for (const [k, { n, loop, level, ref, reach, short }] of Object.entries(BANK)) names[k] = { n, loop, level, ref, reach, short };
+    for (const [k, { n, loop, level, ref, reach, short }] of Object.entries(BANK))
+      names[k] = { n, loop, level, ref, reach, short };
     for (const k in ROOMS) rooms[k] = ROOMS[k].wet;
     postMessage({ names, rooms });
-  }
-  else if (m.radio) {
+  } else if (m.radio) {
     radio = m.radio.station < 0 ? null : new Station(m.radio.station, rate, m.radio.time, m.radio.run);
     owed = m.radio.ahead || 0;
   } else if (m.more) owed += m.more;

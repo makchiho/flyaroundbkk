@@ -6,9 +6,13 @@ export function comp(s, inst, bar, c, cbar, rhythm, { lo = 55, hi = 74, one = fa
     h = (hands[inst] ??= {});
   for (const [b, len, loud, more] of rhythm) {
     const q = over(c, cbar * s.beats + b, s.beats);
-    if (h.name !== q.name || h.root !== q.root) Object.assign(h, { name: q.name, root: q.root, tones: voice(q.tones, h.tones, lo, hi) });
+    if (h.name !== q.name || h.root !== q.root)
+      Object.assign(h, { name: q.name, root: q.root, tones: voice(q.tones, h.tones, lo, hi) });
     if (one) s.note(inst, bar, b, len, h.tones[0], loud * v, { also: h.tones.slice(1).map((t) => t - h.tones[0]), ...more });
-    else h.tones.forEach((m, i) => s.note(inst, bar, b + (i * 0.004 * s.bpm) / 60, len, m, loud * v * (i === h.tones.length - 1 ? 1 : 0.85), more));
+    else
+      h.tones.forEach((m, i) =>
+        s.note(inst, bar, b + (i * 0.004 * s.bpm) / 60, len, m, loud * v * (i === h.tones.length - 1 ? 1 : 0.85), more),
+      );
   }
 }
 /** a bass bar: [[beat, length, what, loudness, more]]; what: semitones over the root, 'n' = a half step below the next root, '5' the fifth below or above */
@@ -56,10 +60,12 @@ export function answer(s, inst, bar, spaces, c, L, { v = 0.7, step = 0.25, chanc
     if (n < 4) continue;
     const t = over(c, b + len - 0.01, s.beats).tones,
       goal = closest(L, closest(L, from) + r.int(-3, 3) * 2),
-      home = L.filter((m) => t.some((x) => Math.abs(((((m - x) % 12) + 12) % 12)) < 0.3)),
+      home = L.filter((m) => t.some((x) => Math.abs((((m - x) % 12) + 12) % 12) < 0.3)),
       notes = run(r, L, from, home.length ? closest(home, goal) : goal, n),
       at = b + len - n * step - (len - n * step > 0.5 ? 0.5 : 0);
-    notes.forEach((m, i) => s.note(inst, bar, at + i * step, i === n - 1 ? step * 2.5 : step * 0.95, m, v * (i % 2 ? 0.8 : 1), more));
+    notes.forEach((m, i) =>
+      s.note(inst, bar, at + i * step, i === n - 1 ? step * 2.5 : step * 0.95, m, v * (i % 2 ? 0.8 : 1), more),
+    );
     from = notes[n - 1];
   }
 }

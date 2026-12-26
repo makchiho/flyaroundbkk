@@ -4,7 +4,18 @@ import { inside } from './theory.js';
 export class Song {
   // swing: 0.5 straight .. 0.67 triplets, on the grid of `grid` beats; human: seconds
   constructor({ seed = 1, bpm = 100, beats = 4, swing = 0.5, grid = 0.5, human = 0.006, ...rest }) {
-    Object.assign(this, { r: dice(seed), seed, bpm, beats, swing, grid, human, room: { t60: 1.4, wet: 0.5 }, echo: null, ...rest });
+    Object.assign(this, {
+      r: dice(seed),
+      seed,
+      bpm,
+      beats,
+      swing,
+      grid,
+      human,
+      room: { t60: 1.4, wet: 0.5 },
+      echo: null,
+      ...rest,
+    });
     this.events = [];
     this.parts = {}; // instrument -> { g, pan, room, echo, bus }
     this.speeds = [[0, bpm]]; // from which beat on
@@ -83,7 +94,11 @@ export class Song {
       const a = this.time(base + n.b) + (r() - 0.4) * this.human,
         b = this.time(base + n.b + n.d),
         // vowels that a mouth likes to hold on long notes, others in passing
-        vowel = words ? words[i % words.length] : n.d >= 1 ? r.pick(['a', 'a', 'O', 'A', 'o']) : r.pick(['a', 'O', 'i', 'E', 'A', 'U', 'a', 'o']);
+        vowel = words
+          ? words[i % words.length]
+          : n.d >= 1
+            ? r.pick(['a', 'a', 'O', 'A', 'o'])
+            : r.pick(['a', 'O', 'i', 'E', 'A', 'U', 'a', 'o']);
       if (line.length && (n.line !== notes[i - 1].line || a - line[line.length - 1].t - line[line.length - 1].d > 0.45)) out();
       line.push({ t: a, d: Math.max(0.07, (b - a) * (n.last ? 0.92 : 0.97)), m: n.m + up, v: n.v * v, vowel, to: n.d >= 1.5 && vowel === 'a' && r.is(0.3) ? 'O' : vowel, on: r.pick(['n', 'l', '', 'l']) }); // prettier-ignore
     });
@@ -98,6 +113,18 @@ export class Song {
       if (chordAt && n.d >= 1) for (const q of [k, k - 1, k + 1]) if (L[q] !== undefined && inside(L[q], chordAt(n.b).tones)) { k = q; break; } // prettier-ignore
       return { ...n, m: L[k], v: n.v * 0.8 };
     });
+  }
+  // everything so many times as long
+  stretch(k) {
+    if (k === 1) return this;
+    for (const e of this.events) {
+      e.t *= k;
+      e.d *= k;
+      e.notes?.forEach((n) => ((n.t *= k), (n.d *= k)));
+    }
+    if (this.echo) this.echo = { ...this.echo, sec: this.echo.sec * k };
+    this.sec *= k;
+    return this;
   }
   done(bars, tail = 2.5) {
     this.events.sort((a, b) => a.t - b.t);

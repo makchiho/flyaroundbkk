@@ -33,4 +33,6 @@ const { user } = process.cpuUsage(c0),
   ch = [flat(L), flat(R)];
 wav(file, ch, sr);
 const loud = parts.filter((x) => x > -50).sort((a, b) => a - b);
-console.log(`${id} ${seed}: ${song.sec.toFixed(1)} s, ${song.events.length} notes, composed in ${made.toFixed(1)} ms; ${((ms / len) * 0.1).toFixed(2)} % of a core, worst half second ${worst.toFixed(0)} ms; ${loudness(ch, sr).toFixed(1)} LUFS (${loud[(loud.length * 0.1) | 0]?.toFixed(1)} .. ${loud[(loud.length * 0.95) | 0]?.toFixed(1)}), peak ${peak(...ch).toFixed(2)}`);
+console.log(
+  `${id} ${seed}: ${song.sec.toFixed(1)} s, ${song.events.length} notes, composed in ${made.toFixed(1)} ms; ${((ms / len) * 0.1).toFixed(2)} % of a core, worst half second ${worst.toFixed(0)} ms; ${loudness(ch, sr).toFixed(1)} LUFS (${loud[(loud.length * 0.1) | 0]?.toFixed(1)} .. ${loud[(loud.length * 0.95) | 0]?.toFixed(1)}), peak ${peak(...ch).toFixed(2)}`,
+);

@@ -55,9 +55,25 @@ const CUES = {
 export function cue(name, region, sr) {
   const q = REGION[region] || REGION.central,
     s = new Song({ seed: 5, bpm: 100, human: 0.004, room: { t60: 1.8, wet: 0.5, dark: 0.3 }, warm: 1.1 });
-  for (const k of ['ranat', 'khong', 'khim', 'saw', 'khaen', 'phin', 'guitar', 'khlui', 'pi', 'violin', 'epiano', 'brass', 'bell']) s.part(k, { g: 0.4, room: 0.5, pan: k === q.by[1] ? 0.25 : -0.1 });
+  for (const k of [
+    'ranat',
+    'khong',
+    'khim',
+    'saw',
+    'khaen',
+    'phin',
+    'guitar',
+    'khlui',
+    'pi',
+    'violin',
+    'epiano',
+    'brass',
+    'bell',
+  ])
+    s.part(k, { g: 0.4, room: 0.5, pan: k === q.by[1] ? 0.25 : -0.1 });
   s.part('strings', { g: 0.2, room: 0.6 });
-  for (const k of ['ching', 'mong', 'long', 'taphon', 'thap', 'kick', 'snare', 'crash', 'krap', 'sub']) s.part(k, { g: 0.32, room: 0.4 });
+  for (const k of ['ching', 'mong', 'long', 'taphon', 'thap', 'kick', 'snare', 'crash', 'krap', 'sub'])
+    s.part(k, { g: 0.32, room: 0.4 });
   const tail = (CUES[name] || CUES.stamp)(s, q);
   const last = Math.max(...s.events.map((e) => e.t + e.d));
   s.done(0, last + tail);

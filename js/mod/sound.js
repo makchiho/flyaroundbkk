@@ -11,6 +11,7 @@
 //   loop(name, { x, y, z, gain, pitch, bus, reach })             goes on: -> { set({ x, y, z, gain, pitch }), stop(seconds) }
 //   engine(kind, { x, y, z, own })     -> { set({ x, y, z, rpm, load, speed, slip, surface, inside }), start(), stop() }
 //   step(surface, { x, y, z, run, gain })     a footfall; surface = a KIND of js/land/index.js or a word: asphalt, wood, metal, tile ...
+//                              the player's own steps are made here, nobody needs to call it for them
 //   place(node, { x, y, z, bus }) your own AudioNode, with distance, direction, walls and echo; context() is the AudioContext or null
 //   duck(amount, seconds, buses)  everything else steps back while something matters is said
 //   inside(0..1)                  how closed the cabin or room is that the player sits in
@@ -82,8 +83,7 @@ export function init() {
     if (document.hidden) desk.ctx.suspend();
     else desk.ctx.resume().then(() => radio.wake());
   });
-  // whoever walks may simply tell the game about it
-  game.on('step', (surface, how) => step(surface, how));
+  listen();
   import('../mods.js').then((m) => {
     mods = m.mods;
     mods.weather?.onStrike?.push((d, s) => playing && thunder(d, s?.power ?? 0.6, d / 343, s));
@@ -123,6 +123,65 @@ const wood = (e) => {
   }
   return n;
 };
+
+// ---- what happens in the game and makes a noise ----
+const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
+function listen() {
+  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  const body =
+    (name, gain = 1) =>
+    () =>
+      play(name, { ...feet(0.4), gain, bus: 'own' });
+  game.on('splash', body('splash'));
+  game.on('climb', body('body.climb'));
+  game.on('jump', body('body.jump', 0.8));
+  game.on('fall', body('body.fall'));
+  game.on('land', () => (body('body.land')(), step(game.body.kind, { ...feet(), run: true })));
+  game.on('stamp', () => (play('stamp.thump'), cue('stamp')));
+  game.on('job', (what) => what === 'begin' ? cue('mission') : what === 'end' || what === 'done' ? cue('won') : (what === 'quit' || what === 'failed') && cue('failed')); // prettier-ignore
+  // another province: once, and not again on the way back over the border
+  let last = null,
+    until = 0;
+  game.on('district', (p) => {
+    const name = p.province?.[0];
+    if (!name || name === last || clock.now() < until) return;
+    if (last) cue('province', world?.region);
+    last = name;
+    until = clock.now() + 120e3;
+  });
+}
+const feet = (up = 0) => ({ x: game.me.x, y: game.me.y + up, z: game.me.z });
+// feet, arms and lungs of the player. The body tells of its footfalls (js/play/hero/); before it is there they come by the distance walked
+let told = false,
+  gone = 0,
+  puff = 0;
+function walk(dt) {
+  const b = game.body;
+  if (!told && game.hero?.on) {
+    told = true;
+    game.hero.on('step', (x, y, z, left, hard) => game.mode === 'foot' && footfall(b, { x, y, z }, hard));
+  }
+  if (game.mode !== 'foot') return;
+  if (b.mode === 'foot' && !told && (gone += b.speed * dt) > 0.42 + 0.19 * b.speed) {
+    gone = 0;
+    footfall(b, feet());
+  }
+  if ((b.mode === 'swim' || b.mode === 'dive') && (gone += (0.35 + b.speed) * dt) > 1.35) {
+    gone = 0;
+    play('water.stroke', { ...feet(1), gain: b.mode === 'swim' ? 0.8 : 0.3, bus: 'own' });
+  }
+  if (b.breath < 0.45 && (puff += dt * (0.6 + 1.1 * (0.45 - b.breath))) > 0.62) {
+    puff = 0;
+    play('breath', { ...feet(1.5), gain: 0.3 + 0.9 * (0.45 - b.breath), bus: 'own' });
+  }
+}
+const footfall = (b, at, hard) =>
+  b.speed > 0.25 &&
+  step(b.water !== null && b.water - b.y > 0.05 ? 'water' : b.kind, {
+    ...at,
+    run: b.speed > 2.6,
+    gain: cl(0.45 + b.speed * 0.28, 0.4, 1.1) * (hard ? 1.2 : 1),
+  });
 
 // ---- on and off ----
 let want = false,
@@ -194,12 +253,11 @@ export function step(surface = 'asphalt', how = {}) {
     s = SOLE[surface] ?? surface,
     g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
   const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
-  stepped = clock.now();
   desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
   // on wet ground a little splash with it
-  if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s)) desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
+  if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
+    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
 }
-let stepped = 0;
 export const radio = new Radio(desk, () => playing);
 
 // ---- thunder ----
@@ -208,7 +266,10 @@ export function thunder(dist = 1500, power = 0.6, wait = 0, at) {
   probe.claps++;
   const name = dist < 800 ? 'near' : dist < 2300 ? 'mid' : dist < 5500 ? 'far' : 'horizon',
     // one in the middle of its band is as computed; nearer or farther than that a little louder or softer
-    g = cl(0.45 + 0.75 * power, 0.2, 1.2) * pow({ near: 500, mid: 1400, far: 3500, horizon: 8000 }[name] / max(150, dist), 0.7) * 0.9;
+    g =
+      cl(0.45 + 0.75 * power, 0.2, 1.2) *
+      pow({ near: 500, mid: 1400, far: 3500, horizon: 8000 }[name] / max(150, dist), 0.7) *
+      0.9;
   desk.shot('thunder.' + name, { gain: g, delay: wait, patience: 4, vary: 0.2, ...(at && dist > 900 ? { x: at.x, y: 400, z: at.z, ref: 1e5, reach: 1e6 } : {}) }); // prettier-ignore
 }
 
@@ -275,7 +336,10 @@ function around(e, up) {
     if (s.water === null) continue;
     const d = hypot(s.at[0] - e.x, s.at[1] - e.z);
     // salt water lies at sea level and goes on; higher up it is a river, a lake or a stream
-    if (abs(s.water) < 1.2 && spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)) {
+    if (
+      abs(s.water) < 1.2 &&
+      spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)
+    ) {
       if (d < best) [best, shore] = [d, s.at];
     } else if (s.water > 90 || s.kind === KIND.forest) stream = min(stream, d);
     else still = min(still, d);
@@ -286,7 +350,17 @@ function around(e, up) {
 }
 
 // ---- traffic: the nearest vehicles of the city have engines ----
-const MODEL = { sedan: 'taxi', hatch: 'car', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' },
+const MODEL = {
+    sedan: 'taxi',
+    hatch: 'car',
+    suv: 'suv',
+    pickup: 'pickup',
+    van: 'van',
+    bus: 'bus',
+    truck: 'truck',
+    tuk: 'tuktuk',
+    moto: 'scooter',
+  },
   REVS = { scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
   live = new Map(); // vehicle of the simulation -> its engine
 /** turns of an engine at v metres a second, as a driver in no hurry changes gear */
@@ -316,7 +390,18 @@ function traffic(e, dt) {
     }
   for (const v of keep) {
     let m = live.get(v);
-    if (!m) live.set(v, (m = engine(MODEL[v.k] || 'car', { x: v.x, y: v.h + 0.7, z: -v.y, gain: 0.62, own: false, seed: 1 + floor((v.sd ?? random()) * 900) })));
+    if (!m)
+      live.set(
+        v,
+        (m = engine(MODEL[v.k] || 'car', {
+          x: v.x,
+          y: v.h + 0.7,
+          z: -v.y,
+          gain: 0.62,
+          own: false,
+          seed: 1 + floor((v.sd ?? random()) * 900),
+        })),
+      );
     const a = m.was === undefined ? 0 : (v.v - m.was) / dt;
     m.was = v.v;
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
@@ -340,9 +425,27 @@ function sail(e) {
     boat = null;
   }
   if (!q) return;
-  boat ??= { b: q, m: engine(q.k === 'long' ? 'longtail' : 'ferry', { x: q.at[0], y: 0, z: -q.at[1], own: false, ref: q.k === 'long' ? 5 : 7, gain: 0.7 }) };
+  boat ??= {
+    b: q,
+    m: engine(q.k === 'long' ? 'longtail' : 'ferry', {
+      x: q.at[0],
+      y: 0,
+      z: -q.at[1],
+      own: false,
+      ref: q.k === 'long' ? 5 : 7,
+      gain: 0.7,
+    }),
+  };
   const run = cl((q.v || 0) / 9);
-  boat.m.set({ x: q.at[0], y: 0, z: -q.at[1], rpm: q.k === 'long' ? 1100 + 2100 * run : 420 + 400 * run, load: 0.25 + 0.5 * run, speed: q.v || 0, surface: 'water' });
+  boat.m.set({
+    x: q.at[0],
+    y: 0,
+    z: -q.at[1],
+    rpm: q.k === 'long' ? 1100 + 2100 * run : 420 + 400 * run,
+    load: 0.25 + 0.5 * run,
+    speed: q.v || 0,
+    surface: 'water',
+  });
 }
 // the nearest train of the Skytrain: wheels, and motors that sing higher the faster it goes
 let train = null;
@@ -368,7 +471,11 @@ function follow(e) {
 // ---- in flight: the two-stroke, the jets under the tail, and the wind past the ears ----
 let flight = null;
 function fly(s) {
-  flight ??= { m: engine('tuktuk', { own: true, gain: 0.5, seed: 4 }), jet: loop('rush', { bus: 'own', cut: 900, slow: 0.12 }), air: loop('rush', { bus: 'own', cut: 500, slow: 0.15, k: 0 }) };
+  flight ??= {
+    m: engine('tuktuk', { own: true, gain: 0.5, seed: 4 }),
+    jet: loop('rush', { bus: 'own', cut: 900, slow: 0.12 }),
+    air: loop('rush', { bus: 'own', cut: 500, slow: 0.15, k: 0 }),
+  };
   const { m, jet, air } = flight,
     up = 1 - s.stand,
     v = s.vel.length();
@@ -407,6 +514,7 @@ export function update(dt, eye) {
   ear.z = eye.z + (me.z - eye.z) * k;
   [ear.rx, ear.ry, ear.rz, ear.fx, ear.fy, ear.fz] = [m[0], m[1], m[2], -m[8], -m[9], -m[10]];
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
+  walk(dt);
   if ((sense -= dt) > 0) return desk.quick();
   const passed = 0.1 - sense;
   sense = 0.1;
@@ -440,14 +548,16 @@ function survey(now, up, under) {
     { near, sea } = around(ear, up),
     [CE, CN] = toCountry(ear.x, ear.z),
     d = clock.date(),
-    wind = Array.isArray(now.wind) ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0)) : cl(0.2 + 0.6 * now.rain),
+    wind = Array.isArray(now.wind)
+      ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
+      : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
     town = max(near.town || 0, ss(8, 90, R.n)),
     room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
   world = {
     near,
     town,
     trees: ss(3, 60, W),
-    road: cl(0.11 * pow(R.sum, 0.62), 0, 1),
+    road: cl(0.24 * pow(R.sum, 0.62), 0, 1),
     region: region(CE, CN),
     hour: E.hour,
     weekday: d.weekday,
@@ -500,7 +610,7 @@ function calls(ear) {
         all.add(c.key);
         if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: 0.55 + 0.45 * ((c.k * 7) % 10) / 9 });
+        desk.shot(name, { ...at, gain: 0.55 + (0.45 * ((c.k * 7) % 10)) / 9 });
         probe.calls++;
       }
     }

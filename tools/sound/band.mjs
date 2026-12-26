@@ -18,10 +18,20 @@ for (const [k, f] of Object.entries({ ...BAND, ...DRUMS })) {
   for (let i = 0; i + w <= d.length; i += w / 2) best = Math.max(best, loudness([d.subarray(i, i + w)], sr));
   const g = 10 ** ((-17 - best) / 20);
   out[k] = +g.toPrecision(2);
-  console.error(k.padEnd(11), best.toFixed(1).padStart(6), 'LUFS, peak at that level', (peak(d) * g).toFixed(2), ms.toFixed(1), 'ms', d.every(isFinite) ? '' : 'BROKEN');
+  console.error(
+    k.padEnd(11),
+    best.toFixed(1).padStart(6),
+    'LUFS, peak at that level',
+    (peak(d) * g).toFixed(2),
+    ms.toFixed(1),
+    'ms',
+    d.every(isFinite) ? '' : 'BROKEN',
+  );
   if (process.argv[2]) {
     const o = secs(2.7, sr);
-    [0, 4, 7].forEach((s, i) => add(o, f(sr, dice(3 + i), { ...e, m: m + s, f: hz(m + s), notes: [{ ...e.notes[0], m: m + s }] }), i * 0.7 * sr, g));
+    [0, 4, 7].forEach((s, i) =>
+      add(o, f(sr, dice(3 + i), { ...e, m: m + s, f: hz(m + s), notes: [{ ...e.notes[0], m: m + s }] }), i * 0.7 * sr, g),
+    );
     wav(`${process.argv[2]}/${k}.wav`, [o], sr);
   }
 }

@@ -44,14 +44,17 @@ const WAVES = {
   mellow: (h) => 1 / pow(h, 1.7),
   square: (h) => (h % 2 ? 1 / h : 0.04 / h),
   // free reeds of brass in bamboo: many strong partials, the high ones from a little box
-  khaen: (h, f) => ((h % 2 ? 1 : 0.72) / pow(h, 0.72)) * (0.35 + bump(f, 1500, 900, 0.8) + bump(f, 3200, 900, 0.35)) * exp(-f / 5200),
+  khaen: (h, f) =>
+    ((h % 2 ? 1 : 0.72) / pow(h, 0.72)) * (0.35 + bump(f, 1500, 900, 0.8) + bump(f, 3200, 900, 0.35)) * exp(-f / 5200),
   accordion: (h, f) => (1 / pow(h, 0.85)) * (0.5 + bump(f, 1200, 700, 0.5)) * exp(-f / 3800),
   melodica: (h, f) => ((h % 2 ? 1 : 0.5) / pow(h, 0.95)) * exp(-f / 3400),
   // four small reeds of palm leaf: hardly any ground note, a crowd of partials about 1 and 2.6 kHz
   pi: (h, f) => (h === 1 ? 0.4 : 1) * (0.12 + bump(f, 1150, 480, 1) + bump(f, 2600, 700, 0.55)) * exp(-f / 6500),
   // a coconut shell and two strings
-  fiddle: (h, f) => (1 / pow(h, 0.9)) * (0.3 + bump(f, 620, 260, 0.9) + bump(f, 1500, 500, 0.7) + bump(f, 2900, 700, 0.4)) * exp(-f / 5200),
-  violin: (h, f) => (1 / h) * (0.35 + bump(f, 480, 160, 0.6) + bump(f, 1150, 400, 0.7) + bump(f, 2800, 700, 0.8)) * exp(-f / 6000),
+  fiddle: (h, f) =>
+    (1 / pow(h, 0.9)) * (0.3 + bump(f, 620, 260, 0.9) + bump(f, 1500, 500, 0.7) + bump(f, 2900, 700, 0.4)) * exp(-f / 5200),
+  violin: (h, f) =>
+    (1 / h) * (0.35 + bump(f, 480, 160, 0.6) + bump(f, 1150, 400, 0.7) + bump(f, 2800, 700, 0.8)) * exp(-f / 6000),
   organ: (h) => ({ 1: 0.8, 2: 1, 3: 0.75, 4: 0.5, 6: 0.22, 8: 0.25 })[h] || 0,
   bubble: (h) => ({ 1: 1, 2: 0.9, 3: 0.35, 4: 0.12 })[h] || 0,
   flute: (h) => ({ 1: 1, 2: 0.32, 3: 0.13, 4: 0.05 })[h] || 0,
@@ -95,8 +98,10 @@ function osc(out, sr, name, f, e, phase = 0) {
   return out;
 }
 // a pitch that slides into its note and starts to tremble once it lies still
-const bend = (f, { from = 0, slide = 0.03, vib = 0, rate = 5.5, late = 0.2, ph = 0 } = {}) => (t) =>
-  f * pow(2, (from * exp(-t / slide) + vib * cl((t - late) / 0.3) * sin(TAU * rate * t + ph)) / 12);
+const bend =
+  (f, { from = 0, slide = 0.03, vib = 0, rate = 5.5, late = 0.2, ph = 0 } = {}) =>
+  (t) =>
+    f * pow(2, (from * exp(-t / slide) + vib * cl((t - late) / 0.3) * sin(TAU * rate * t + ph)) / 12);
 const cents = (c) => pow(2, c / 1200);
 
 // ---- plucked ----
@@ -284,7 +289,14 @@ export const BAND = {
       e = env(d, 0.004, 1, 1, 0.018),
       ph = r() * 6;
     // the horn that turns in its box: pitch and loudness swing together
-    return osc(o, sr, kind, bend(f, { vib: 0.13, late: 0, rate: 6.3, ph }), (t) => e(t) * (1 - 0.12 * sin(TAU * 6.3 * t + ph)), r());
+    return osc(
+      o,
+      sr,
+      kind,
+      bend(f, { vib: 0.13, late: 0, rate: 6.3, ph }),
+      (t) => e(t) * (1 - 0.12 * sin(TAU * 6.3 * t + ph)),
+      r(),
+    );
   },
   accordion(sr, r, { f, d, v }) {
     const o = secs(d + 0.05, sr),
@@ -293,7 +305,13 @@ export const BAND = {
     return o;
   },
   melodica(sr, r, { f, d, v, from = 0 }) {
-    return osc(secs(d + 0.05, sr), sr, 'melodica', bend(f, { from, slide: 0.03, vib: 0.18, rate: 4.8 }), env(d, 0.03, 0.4, 0.88, 0.045));
+    return osc(
+      secs(d + 0.05, sr),
+      sr,
+      'melodica',
+      bend(f, { from, slide: 0.03, vib: 0.18, rate: 4.8 }),
+      env(d, 0.03, 0.4, 0.88, 0.045),
+    );
   },
   // three players in one: trumpet, trombone, saxophone
   brass(sr, r, { f, d, v, fall = 0 }) {
@@ -352,7 +370,14 @@ export const BAND = {
 };
 function throat(sr, r, e, who, o) {
   const notes = e.notes.map((n) => ({ ...n, f: hz(n.m), from: n.slide ? hz(n.m + n.slide) : 0 })),
-    d = sing(sr, r, notes, { who, sec: e.d + 0.25, ...o, turn: e.turn ?? 0, ...(e.soft !== undefined ? { soft: e.soft } : {}), vibrato: e.vib ?? o.vibrato });
+    d = sing(sr, r, notes, {
+      who,
+      sec: e.d + 0.25,
+      ...o,
+      turn: e.turn ?? 0,
+      ...(e.soft !== undefined ? { soft: e.soft } : {}),
+      vibrato: e.vib ?? o.vibrato,
+    });
   filter(d, sr, 'high', who === 'man' ? 90 : 150, 0.7);
   return filter(d, sr, 'highshelf', 4500, 0.7, 3);
 }

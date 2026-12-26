@@ -22,10 +22,13 @@ export function programme(which, n) {
     m = makers[id],
     r = dice(hash(id, n)),
     song = m.compose(hash(id, n, 'song'), n),
+    // a band that knows how long it has: a little quicker or slower, so that some seconds are left for a word
+    fit = m.talk ? 1 : Math.max(0.9, Math.min(1.09, (m.slot - r.to(11, 17)) / song.sec)),
     // the same title does not come twice within a dozen songs
     t = m.names.titles[(((n * 7 + r.int(0, 1)) % m.names.titles.length) + m.names.titles.length) % m.names.titles.length],
-    b = r.pick(m.names.bands),
-    talk = m.talk ? m.talk(r, song, m.slot) : talkOver(id, r, song.sec, m.slot);
+    b = r.pick(m.names.bands);
+  song.stretch(fit);
+  const talk = m.talk ? m.talk(r, song, m.slot) : talkOver(id, r, song.sec, m.slot);
   return { song, talk, info: { th: t[0], title: t[1], byTh: b[0], by: b[1] } };
 }
 export class Station {

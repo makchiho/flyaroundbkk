@@ -132,18 +132,36 @@ export class Desk {
     this.level = 1;
     this.lowcut = [new Biquad('high', 32, 0.7, sr), new Biquad('high', 32, 0.7, sr)];
     this.top = [new Biquad('low', 16000, 0.6, sr), new Biquad('low', 16000, 0.6, sr)];
-    this.tilt = [new Biquad('highshelf', 5000, 0.7, sr, 0), new Biquad('highshelf', 5000, 0.7, sr, 0)];
     this.ef = [0, 0, 0, 0];
     this.wowL = new Float32Array(2048);
     this.wowR = new Float32Array(2048);
     this.set({});
   }
-  // the sound of a song: room { t60, wet, dark }, echo { sec, back, wet, dark }, pump 0..1, warm: tape, top: hertz, wow, gain
-  set({ room = {}, echo, pump = 0, warm = 1.2, top = 16000, high = 0, wow = 0, gain = 1, narrow = 0, duck = 0.25 }) {
+  // the sound of a song: room { t60, wet, dark }, echo { sec, back, wet, dark }, pump 0..1, warm: tape, top: hertz, wow, gain,
+  // low, mid, high: decibels at 110, 800 and from 5000 Hz, wide: of the picture
+  set({
+    room = {},
+    echo,
+    pump = 0,
+    warm = 1.2,
+    top = 16000,
+    low = 1.5,
+    mid = -3,
+    high = 0,
+    wow = 0,
+    gain = 1,
+    wide = 1.6,
+    duck = 0.25,
+  }) {
     this.space.set(room);
-    Object.assign(this, { wet: room.wet ?? 0.5, echo, pump, warm, wow, gain, narrow, duck });
+    Object.assign(this, { wet: room.wet ?? 0.5, echo, pump, warm, wow, gain, wide, duck });
     this.top.forEach((f) => f.set('low', top, 0.6));
-    this.tilt.forEach((f) => f.set('highshelf', 5000, 0.7, high));
+    const { sr } = this;
+    this.eq = [0, 1].map(() => [
+      new Biquad('peak', 110, 0.6, sr, low),
+      new Biquad('peak', 800, 0.6, sr, mid),
+      new Biquad('highshelf', 5000, 0.7, sr, high),
+    ]);
   }
   // put a note into the rings; at: samples on the station's own count, p: its part of the mix
   put(s, at, p, v = 1) {
@@ -244,8 +262,8 @@ export class Desk {
     this.space.run(room, L, R, this.wet);
     this.lowcut[0].run(L);
     this.lowcut[1].run(R);
-    this.tilt[0].run(L);
-    this.tilt[1].run(R);
+    this.eq[0].forEach((f) => f.run(L));
+    this.eq[1].forEach((f) => f.run(R));
     if (this.wow) this.flutter(L, R);
     // a hand on the level: fast for peaks, slow for the song; it looks every 16 samples
     let { env, level, was = 1 } = this;
@@ -254,8 +272,8 @@ export class Desk {
       slow = 1 - exp(-16 / (4 * sr)),
       w = this.warm,
       wi = 1 / w,
-      mid = this.gain * (1 - this.narrow / 2), // some of the other side in each side
-      off = (this.gain * this.narrow) / 2;
+      mid = (this.gain * (1 + this.wide)) / 2, // less than nothing of the other side makes it wider
+      off = (this.gain * (1 - this.wide)) / 2;
     for (let i = 0; i < n; i += 16) {
       const to = min(n, i + 16);
       let p = 0;

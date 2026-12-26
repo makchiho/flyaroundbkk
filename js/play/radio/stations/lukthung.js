@@ -3,20 +3,38 @@
 import { Song } from '../song.js';
 import { SCALE, chart, over, tune, ladder, gaps } from '../theory.js';
 import { comp, bass, fill, answer } from '../hands.js';
-export const slot = 244;
+export const slot = 202;
 export const names = {
   titles: [['จดหมายถึงคนไกล', 'Letter to Someone Far'], ['สะพานไม้เก่า', 'The Old Wooden Bridge'], ['รอรถเที่ยวสุดท้าย', 'Waiting for the Last Bus'], ['ดอกจานริมทาง', 'Flame Trees by the Road'], ['หนุ่มโรงสี', 'The Rice Mill Boy'], ['น้ำตาแม่ค้า', 'Tears of a Market Seller'], ['คืนเดือนหงาย', 'Night of the Full Moon'], ['เรือจ้างกลางสาย', 'Ferry in Midstream'], ['กลับบ้านเรา', 'Home Again'], ['สัญญาหน้าแล้ง', 'A Dry Season Promise'], ['ผ้าขาวม้าผืนเดียว', 'One Checkered Cloth']],
   bands: [['วงรวงข้าว', 'The Ears of Rice'], ['วงคันนา', 'The Paddy Dykes'], ['ดุริยางค์ริมคลอง', 'Canalside Orchestra'], ['วงโคมไฟงานวัด', 'The Fairground Lanterns']],
 }; // prettier-ignore
 export function compose(seed) {
-  const sad = (seed % 3) !== 0,
-    s = new Song({ seed, bpm: 96, human: 0.008, room: { t60: 1.7, wet: 0.5, dark: 0.3 }, echo: { sec: 0.36, back: 0.28, wet: 0.35, dark: 0.55 }, warm: 1.35, high: 1 }),
+  const sad = seed % 3 !== 0,
+    s = new Song({
+      seed,
+      bpm: 96,
+      human: 0.008,
+      room: { t60: 1.7, wet: 0.5, dark: 0.3 },
+      echo: { sec: 0.36, back: 0.28, wet: 0.35, dark: 0.55 },
+      warm: 1.35,
+      high: 1,
+    }),
     { r } = s,
     bpm = sad ? r.int(82, 96) : r.int(100, 114),
     key = sad ? 57 + r.int(-3, 2) : 60 + r.int(-3, 2),
     scale = sad ? SCALE.lai : SCALE.five,
-    A = chart(sad ? r.pick(['Im | Im | bVII | Im | bIII | bVII | Im | Im', 'Im | IVm | Im | bVII | Im | bVI | bVII | Im']) : r.pick(['I | I | VIm | V | I | VIm | V | I', 'I | VIm | IIm | V | I | IV | V | I']), key),
-    B = chart(sad ? r.pick(['bIII | bIII | bVII | bVII | bVI | bVI | V7 | V7', 'IVm | IVm | bIII | bIII | bVI | bVII | V7 | V7']) : r.pick(['IV | IV | I | I | IIm | IIm | V | V7', 'VIm | VIm | IIIm | IIIm | IV | II7 | V | V7']), key),
+    A = chart(
+      sad
+        ? r.pick(['Im | Im | bVII | Im | bIII | bVII | Im | Im', 'Im | IVm | Im | bVII | Im | bVI | bVII | Im'])
+        : r.pick(['I | I | VIm | V | I | VIm | V | I', 'I | VIm | IIm | V | I | IV | V | I']),
+      key,
+    ),
+    B = chart(
+      sad
+        ? r.pick(['bIII | bIII | bVII | bVII | bVI | bVI | V7 | V7', 'IVm | IVm | bIII | bIII | bVI | bVII | V7 | V7'])
+        : r.pick(['IV | IV | I | I | IIm | IIm | V | V7', 'VIm | VIm | IIIm | IIIm | IV | II7 | V | V7']),
+      key,
+    ),
     who = r.pick(['woman', 'woman', 'man']),
     lo = who === 'woman' ? 59 : 48,
     L = ladder(key, scale, 60, 82),
@@ -29,28 +47,41 @@ export function compose(seed) {
     tail = [[[0, 0.5], [0.5, 0.5], [1, 2.4]], [[0, 1], [1, 2.4]], [[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 1.9]]], // prettier-ignore
     a = tune(r, { chords: A, form: 'abac', scale, key, lo, hi: lo + 17, cells, tail }),
     b = tune(r, { chords: B, form: 'dede', scale, key, lo: lo + 2, hi: lo + 20, cells, tail, wide: 1.1 });
-  s.part(who, { g: 0.72, room: 0.42, echo: 0.24, bus: 'voice' }).part('choir', { g: 0.22, room: 0.6, bus: 'voice' });
+  s.part(who, { g: 0.6, room: 0.42, echo: 0.24, bus: 'voice' }).part('choir', { g: 0.22, room: 0.6, bus: 'voice' });
   for (const [k, g, pan, room] of [['brass', 0.34, 0.25, 0.4], ['accordion', 0.28, -0.35, 0.3], ['strings', 0.17, 0, 0.5], ['guitar', 0.26, 0.4, 0.2], ['saw', 0.34, -0.2, 0.45]]) s.part(k, { g, pan, room, echo: 0.08 }); // prettier-ignore
-  for (const [k, g, pan] of [['bass', 0.55, 0], ['kick', 0.62, 0], ['snare', 0.3, 0], ['rim', 0.24, 0.1], ['hat', 0.14, 0.3], ['crash', 0.2, -0.4], ['tom', 0.4, 0], ['conga', 0.3, -0.45], ['shaker', 0.13, 0.55], ['tambourine', 0.13, 0.5], ['ching', 0.1, -0.6]]) s.part(k, { g, pan, room: 0.14, bus: 'beat' }); // prettier-ignore
+  for (const [k, g, pan] of [['bass', 0.62, 0], ['kick', 0.62, 0], ['snare', 0.3, 0], ['rim', 0.24, 0.1], ['hat', 0.14, 0.3], ['crash', 0.2, -0.4], ['tom', 0.4, 0], ['conga', 0.3, -0.45], ['shaker', 0.13, 0.55], ['tambourine', 0.13, 0.5], ['ching', 0.1, -0.6]]) s.part(k, { g, pan, room: 0.14, bus: 'beat' }); // prettier-ignore
 
   const band = (bar, c, k, big) => {
     if (sad) {
       s.beat('kick', bar, 'x-----x-x-------', 0.8).beat(big ? 'snare' : 'rim', bar, '----x-------x---', 0.8);
       s.beat('hat', bar, 'o.o.o.o.o.o.o.o.', 0.6);
       for (const [q, tone, v] of [[0.5, 0, 0.5], [1.5, 1, 0.8], [2.5, 0, 0.5], [3, 0, 0.75], [3.5, 0, 0.8]]) s.note('conga', bar, q, 0.4, tone ? 64 : 58, v, { slap: tone }); // prettier-ignore
-      bass(s, 'bass', bar, c, k, [[0, 1.4, 0, 0.9], [1.5, 0.45, '5', 0.7], [2, 1.4, 0, 0.8], [3.5, 0.45, 'n', 0.65]]);
+      bass(s, 'bass', bar, c, k, [
+        [0, 1.4, 0, 0.9],
+        [1.5, 0.45, '5', 0.7],
+        [2, 1.4, 0, 0.8],
+        [3.5, 0.45, 'n', 0.65],
+      ]);
     } else {
       // the round dance of the villages, and nearly a cha-cha
       s.beat('kick', bar, 'x-----x-x-----o-', 0.8).beat('snare', bar, big ? '----x-------x-o-' : '------------x---', 0.7);
       s.beat('rim', bar, '--x---x-----x-x-', 0.6).beat('shaker', bar, 'o.x.o.x.o.x.o.x.', 0.7);
       for (const [q, tone, v] of [[0, 0, 0.6], [1, 1, 0.9], [1.5, 0, 0.4], [2, 0, 0.6], [3, 0, 0.85], [3.5, 0, 0.9]]) s.note('conga', bar, q, 0.4, q < 3 ? 63 : 57, v, { slap: tone }); // prettier-ignore
-      bass(s, 'bass', bar, c, k, [[0, 0.9, 0, 0.9], [1, 0.45, 0, 0.6], [1.5, 0.45, '5', 0.75], [2, 0.9, 0, 0.85], [3, 0.45, '5', 0.7], [3.5, 0.45, 'n', 0.6]]);
+      bass(s, 'bass', bar, c, k, [
+        [0, 0.9, 0, 0.9],
+        [1, 0.45, 0, 0.6],
+        [1.5, 0.45, '5', 0.75],
+        [2, 0.9, 0, 0.85],
+        [3, 0.45, '5', 0.7],
+        [3.5, 0.45, 'n', 0.6],
+      ]);
     }
     if (big) s.beat('tambourine', bar, '----x---o---x-o-', 0.7);
     s.beat('ching', bar, '--------x-------', 0.5);
     comp(s, 'guitar', bar, c, k, sad ? [[0.5, 0.4, 0.5], [1, 0.4, 0.6], [1.5, 0.4, 0.5], [2.5, 0.4, 0.5], [3, 0.4, 0.6], [3.5, 0.4, 0.5]] : [[0.5, 0.25, 0.7], [1.5, 0.25, 0.7], [2.5, 0.25, 0.7], [3.5, 0.25, 0.7]], { lo: 52, hi: 69 }); // prettier-ignore
   };
-  const pads = (bar, c, v) => c.forEach((q) => comp(s, 'strings', bar + q.bar, c, q.bar, [[q.beat, q.len * 0.98, v]], { lo: 55, hi: 74 }));
+  const pads = (bar, c, v) =>
+    c.forEach((q) => comp(s, 'strings', bar + q.bar, c, q.bar, [[q.beat, q.len * 0.98, v]], { lo: 55, hi: 74 }));
   // stabs of the brass between the lines
   const stabs = (bar, c, k) => comp(s, 'brass', bar, c, k, r.pick([[[2.5, 0.3, 0.8], [3, 0.8, 0.9]], [[2, 0.3, 0.7], [2.5, 0.3, 0.8], [3.5, 0.4, 0.9]], [[3, 0.9, 0.85]]]), { lo: 58, hi: 75 }); // prettier-ignore
   let bar = 0;
@@ -59,10 +90,31 @@ export function compose(seed) {
     for (let k = 0; k < 8; k++) band(bar + k, A, k, true);
     pads(bar, A, 0.5);
     const t = a.map((n) => ({ ...n, m: n.m + up }));
-    s.play(first, bar, t.filter((n) => n.b < 16), { v: 1 });
+    s.play(
+      first,
+      bar,
+      t.filter((n) => n.b < 16),
+      { v: 1 },
+    );
     if (first === 'brass') s.play('brass', bar, s.second(t.filter((n) => n.b < 16), L.map((m) => m), (q) => over(A, q), 2), { v: 0.8 }); // prettier-ignore
-    s.play(second, bar, t.filter((n) => n.b >= 16));
-    comp(s, 'brass', bar, A, 7, [[28, 0.4, 0.9], [28.5, 0.4, 0.8], [29, 1.5, 1]], { lo: 58, hi: 75 });
+    s.play(
+      second,
+      bar,
+      t.filter((n) => n.b >= 16),
+    );
+    comp(
+      s,
+      'brass',
+      bar,
+      A,
+      7,
+      [
+        [28, 0.4, 0.9],
+        [28.5, 0.4, 0.8],
+        [29, 1.5, 1],
+      ],
+      { lo: 58, hi: 75 },
+    );
     fill(s, bar + 7);
     bar += 8;
   };

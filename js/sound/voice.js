@@ -154,7 +154,10 @@ const TONES = {
   high: [1, 1.8, 3.6],
   rising: [-2, -3.8, 1.8],
 };
-const curve = ([a, b, c]) => (q) => (q < 0.45 ? mix(a, b, q / 0.45) : mix(b, c, (q - 0.45) / 0.55));
+const curve =
+  ([a, b, c]) =>
+  (q) =>
+    q < 0.45 ? mix(a, b, q / 0.45) : mix(b, c, (q - 0.45) / 0.55);
 // Somebody talks for about `sec` seconds: phrases of a few syllables in Thai tones, with the little closing syllable that politeness asks
 // for. who: man | woman | child; mood: 0 tired .. 1 excited. -> Float32Array
 export function talk(sr, r, { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, base, pace = 1, soft = 0.35 } = {}) {
@@ -197,7 +200,12 @@ export function talk(sr, r, { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, 
     } else {
       const s = onset === 's';
       a += s ? 0.1 : 0.07;
-      T.put('hiss', a - (s ? 0.09 : 0.055), a - 0.005, (q) => 0.28 * sin(PI * q) ** 0.5).put('hissAt', a - 0.1, a, s ? 6200 : 3400);
+      T.put('hiss', a - (s ? 0.09 : 0.055), a - 0.005, (q) => 0.28 * sin(PI * q) ** 0.5).put(
+        'hissAt',
+        a - 0.1,
+        a,
+        s ? 6200 : 3400,
+      );
     }
     const stop = t + len - (end === 'stop' ? 0.045 : 0);
     T.put('voice', a, stop, (q) => loud * (last && !end ? 1 - 0.75 * q * q : 1 - 0.25 * q));
@@ -219,7 +227,12 @@ export function talk(sr, r, { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, 
 // ---- singing ----
 // A line of notes: [{ t, d, f, v, vowel, from }] seconds, seconds, hertz, 0..1, vowel, and the pitch it slides up or down from.
 // Vibrato comes in late, as with a trained voice; `turn` adds the quick throat ornaments of Thai country singing.
-export function sing(sr, r, notes, { who = 'woman', soft = 0.5, vibrato = 0.35, rate = 5.6, turn = 0, glide = 0.045, sec, size = 1 } = {}) {
+export function sing(
+  sr,
+  r,
+  notes,
+  { who = 'woman', soft = 0.5, vibrato = 0.35, rate = 5.6, turn = 0, glide = 0.045, sec, size = 1 } = {},
+) {
   sec ??= max(...notes.map((n) => n.t + n.d)) + 0.25;
   const T = new Tracks(sec, notes[0]?.f || 200),
     wob = r() * 9;
@@ -248,7 +261,9 @@ export function sing(sr, r, notes, { who = 'woman', soft = 0.5, vibrato = 0.35, 
       T.put('voice', n.t, n.t + 0.05, 0.4 * n.v);
     }
   });
-  T.smooth('f0', glide / 3).smooth('voice', 0.016).smooth('breath', 0.02);
+  T.smooth('f0', glide / 3)
+    .smooth('voice', 0.016)
+    .smooth('breath', 0.02);
   for (const k of ['f1', 'f2', 'f3']) T.smooth(k, 0.022);
   return speak(T, sr, r, { size: SIZE[who] * size, soft, rough: 0.004, sec });
 }

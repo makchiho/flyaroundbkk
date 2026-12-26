@@ -17,13 +17,16 @@ export function talkOver(id, r, sec, slot) {
     left = slot - at,
     s = new Song({ seed: r.int(1, 1e6), bpm: q.bpm, human: 0.004 });
   s.over = true;
-  s.part('talk', { g: 0.75, room: 0.05, bus: 'voice' }).part('choir', { g: 0.4, room: 0.5, echo: 0.2, bus: 'voice' }).part('whoosh', { g: 0.13, room: 0.2 });
+  s.part('talk', { g: 0.75, room: 0.05, bus: 'voice' })
+    .part('choir', { g: 0.4, room: 0.5, echo: 0.2, bus: 'voice' })
+    .part('whoosh', { g: 0.13, room: 0.2 });
   for (const k of new Set(q.by)) s.part(k, { g: 0.36, room: 0.45, echo: 0.25 });
   s.part(q.hit, { g: 0.4, room: 0.4 }).part('bell', { g: 0.2, room: 0.6 });
   const beat = 60 / q.bpm,
     sign = (q.notes.at(-1)[0] + q.notes.at(-1)[1]) * beat + 1.2,
     t0 = left - sign - 0.4, // the sign closes the slot and rolls out the carpet for the next song
-    say = (t, d, who = q.who, mood = q.mood) => d > 1.2 && s.events.push({ inst: 'talk', t, d: Math.min(d, 7), m: 0, v: 1, notes: [], who, mood, k: r.int(1, 1e6) });
+    say = (t, d, who = q.who, mood = q.mood) =>
+      d > 1.2 && s.events.push({ inst: 'talk', t, d: Math.min(d, 7), m: 0, v: 1, notes: [], who, mood, k: r.int(1, 1e6) });
   // one breath after the other, none longer than the rings of the desk hold
   let t = 1.4;
   while (t < t0 - 1.5) {
