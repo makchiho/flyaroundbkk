@@ -45,6 +45,7 @@ export const COVER = `
 precision highp sampler2DShadow;
 uniform sampler2DShadow tCover;
 uniform vec4 uCover;  // centre x, z, 1 / width in metres, strength
+uniform float uCoverY;  // height of the ground there
 // a vertex shader has to define this as texture(tCover, q): Direct3D knows no other way there
 #ifndef COVERED
 #define COVERED(q) textureLod(tCover, q, 0.)
@@ -53,7 +54,7 @@ uniform vec4 uCover;  // centre x, z, 1 / width in metres, strength
 float openSky(vec3 P, float up, float r) {
   if (uCover.w < .01) return 1.;
   vec2 u = vec2(P.x - uCover.x, uCover.y - P.z) * uCover.z + .5;
-  float m = max(abs(u.x - .5), abs(u.y - .5)), z = (420. - P.y - up) / 430.;
+  float m = max(abs(u.x - .5), abs(u.y - .5)), z = min((420. + uCoverY - P.y - up) / 430., .999);
   if (m > .49) return 1.;
   r *= uCover.z;
   float s = COVERED(vec3(u, z));

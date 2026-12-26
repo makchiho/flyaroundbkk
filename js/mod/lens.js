@@ -277,7 +277,7 @@ function build() {
   const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
   T.m0 = E.rt(1, 1, near);
   T.m1 = E.rt(1, 1, near);
-  P.meter = post(X.METER_FS, { tD: v(0), uNF: px(), tB: v(0), tP: v(0), uK: v(new V4()), uE: v(new V4()) });
+  P.meter = post(X.METER_FS, { tD: v(0), uNF: px(), tB: v(0), tP: v(0), uK: v(new V4()), uE: v(new V4()), uDeep: v(0) });
   P.motion = post(X.MOTION_FS, { tC: v(0), tD: v(0), uRe: v(new THREE.Matrix4()), uS: v(0), uFrame: G.uFrame, uAsp: v(1) });
   P.coc = post(X.COC_FS, { tC: v(0), tD: v(0), tM: v(0), uNF: px(), uDof: v(new V3()), uPx: px() });
   P.reach = post(X.REACH_FS, { tC: v(0), uPx: px() });
@@ -377,6 +377,7 @@ function finish(ctx, cur) {
     s.focus ? 1 : 0,
   );
   u.uE.value.set(ex, look.key, 0.35 * s.adapt, 0.7);
+  u.uDeep.value = s.adapt * (1 - E.G.uNight.value);
   draw(P.meter, meter, ctx, 0);
 
   if (s.motion > 0 && q > 0 && T.move.height === h && dt > 0 && !ctx.cut && ctx.moved > 1e-5) {
@@ -487,7 +488,12 @@ function finish(ctx, cur) {
   u.uAsp.value = asp;
   // From high up the air between greys everything: print it harder and crisper, as aerial photographers do.
   const high = step(1000, 4500, ctx.dist);
-  u.uGlass.value.set(0.0011 * s.fringe, 0.5 * s.soft * (1 - 0.6 * high), 0.3 - 0.08 * s.soft + 0.25 * high + (ctx.T.oh > ctx.T.h ? 0.18 : 0), 0.2 * s.vignette);
+  u.uGlass.value.set(
+    0.0011 * s.fringe,
+    0.5 * s.soft * (1 - 0.6 * high),
+    0.3 - 0.08 * s.soft + 0.25 * high + (ctx.T.oh > ctx.T.h ? 0.18 : 0),
+    0.2 * s.vignette,
+  );
   u.uGlow.value.set(look.bloom * s.bloom * (1 - 0.5 * high), look.halo * s.halation, streak, look.grain * s.grain);
   u.uTone.value.set(ex, look.con + 0.2 * high * lerp(0.6, 1, s.grade), look.sat, look.warm);
   u.uPow.value = look.pow;

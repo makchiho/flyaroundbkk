@@ -136,6 +136,8 @@ const AIR = {
   uBase: v(900), // the height the rain falls from
   uBow: v(0),
   uShim: v(0), // hot air over the ground
+  uSteam: v(0), // steam over wet asphalt in the sun
+  uGround: v(0),
   tMist: v(null), // mist.js
   uMisty: v(0),
   uPole: v(new V3(0, 0.2, -1)), // the pole of the sky
@@ -766,7 +768,8 @@ export function setHour(h, byClock) {
 
 // ---- every frame: what stands near the eye and moves against it ----
 function nearby() {
-  G.uHere.value.y = here.ground;
+  G.uHere.value.y = AIR.uGround.value = here.ground;
+  AIR.uSteam.value = (weather?.steam ?? 0) * ss(0.05, 0.3, here.sun[1]) * (1 - wx.rain);
   const cells = G.uCells.value;
   let n = 0;
   if (weather?.storms)

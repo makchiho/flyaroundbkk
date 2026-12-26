@@ -7,7 +7,7 @@ import { SKYUV } from '../shade/common.js';
 import { COUNT, STARS } from './stars-data.js';
 import { here } from './index.js';
 const v = (x) => ({ value: x });
-const VS = `
+export const VS = `
 precision highp float;
 precision highp sampler2D;
 attribute vec4 aS;  // direction on the globe of stars, magnitude
@@ -47,7 +47,7 @@ void main() {
   gl_Position = vec4(u, 0., 1.);
 }
 `;
-const FS = `
+export const FS = `
 precision highp float;
 varying vec3 vC;
 varying float vR;

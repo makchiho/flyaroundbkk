@@ -41,6 +41,7 @@ export const G = {
   uStrike: v(new V3(0, 0.2, -1)), // towards the last stroke of lightning
   tCover: v(null), // what hangs overhead near the eye (rain.js)
   uCover: v(new V4(0, 0, 1 / 200, 0)),
+  uCoverY: v(0),
   tSky: v(null),
   tNoise: v(null),
   tS0: v(null),

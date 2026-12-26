@@ -11,10 +11,12 @@
 //   onStrike             functions called with (distance in metres, { x, z, bolt, power }) as a stroke lands; thunder is distance / 343 s behind
 //   addLights(pos, col, { height, power })   more lamps that should streak on wet ground (the street lamps are found by themselves)
 //   lensDrops(0..1)      beads of water on the camera
+//   shelter(matrix, middle, half)   no drops fall inside this box: the cabin the player sits in; shelter() to end it
 import { G, Q, camera, here, hour } from '../engine.js';
 import { climate } from '../sky/climate.js';
 import { clock, dice } from '../play/online/clock.js';
 import { blow } from '../shade/wind.js';
+import * as drift_ from '../sky/drift.js';
 import { O, toCountry } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
 import {
@@ -24,14 +26,16 @@ import {
   mistPass,
   openRoofMap,
   rainPass,
+  setDrip,
   setDrops,
   setGlow,
   setSmall,
   setWind,
+  shelter,
   warm,
   wetPass,
 } from '../shade/rain.js';
-export { addLights, setDrops as lensDrops };
+export { addLights, setDrops as lensDrops, shelter };
 export const KINDS = ['clear', 'haze', 'rain', 'storm', 'mist', 'smoke', 'live'];
 const STATE = {
   clear: { wet: 0, rain: 0, cover: 0, haze: 0 },
@@ -256,10 +260,12 @@ export function init({ still }) {
   hooks.pass.fogged.push(mistPass);
   hooks.pass.resolved.push(rainPass);
   if (!still) warm(later);
+  drift_.init();
   if (k === 'auto') auto();
   else if (KINDS.includes(k)) set(k, 0);
 }
-let gust = 0;
+let gust = 0,
+  drip = 0;
 export function update(dt, eye = camera.position) {
   roam(dt);
   drift(dt);
@@ -273,8 +279,12 @@ export function update(dt, eye = camera.position) {
     -wn * w * (1 + 0.5 * Math.sin(gust * 0.23 + 1)),
     dt,
   );
+  // what has gathered on roofs and leaves runs off for another minute
+  drip = Math.max(Math.min(1, now.rain * 1.6), drip - dt / 70);
+  setDrip(now.wet > 0.05 ? drip : 0);
   G.uWet.value = now.wet;
   G.uRain.value = now.rain;
   lightning(dt);
   lookUp(eye);
+  drift_.step(dt, eye);
 }

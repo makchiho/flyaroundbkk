@@ -187,6 +187,7 @@ export const METER_FS =
 uniform sampler2D tB, tP;
 uniform vec4 uK;  // x, y: how fast exposure and focus follow; z: metres the operator expects; w: 1 = lock focus there
 uniform vec4 uE;  // exposure, key, strength, limit in stops
+uniform float uDeep;  // 1 by day: how much further it goes when the light changes by several stops
 // lo: the least step, just above what a half float can tell apart at that size, or the last bit of the way is never walked
 float follow(float a, float b, float k, float lo) {
   float d = b - a, s = max(abs(d) * k, k > 0. ? lo : 0.);
@@ -208,8 +209,10 @@ void main() {
       f += z * k;
       fw += k;
     }
-  float ev = clamp((log2(uE.y) - l / w) * uE.z, -uE.w, uE.w * .8);
-  gl_FragColor = vec4(follow(p.x, ev, min(uK.x * (ev < p.x ? 2. : 1.), 1.), .0005), follow(p.y, mix(f / fw, want, uK.w), uK.y, .008), 0., 1.);
+  float off = log2(uE.y) - l / w, ev = clamp(off * uE.z, -uE.w, uE.w * .8);
+  // a tunnel, a shop, a temple hall by day: far darker or brighter than the hour says. There the eye opens much wider, in its own time
+  ev = clamp(ev + sign(off) * max(abs(off) - 1.5, 0.) * uE.z * uDeep * 2., -uE.w - 1.2 * uDeep, uE.w * .8 + 1.9 * uDeep);
+  gl_FragColor = vec4(follow(p.x, ev, min(uK.x * (ev < p.x ? 2. + 4. * smoothstep(.4, 1.4, p.x - ev) : 1.), 1.), .0005), follow(p.y, mix(f / fw, want, uK.w), uK.y, .008), 0., 1.);
 }
 `;
 

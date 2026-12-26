@@ -761,7 +761,7 @@ uniform vec4 uBolt;   // where lightning is, and how bright
 uniform vec4 uDrift;  // km the clouds have blown, and the eye has flown, since the two pictures were painted
 uniform float uNight, uMix, uLay, uTime, uStreets, uRain;
 uniform vec2 uEdge;   // where the streamed land ends the view closes in: from here on, over so many metres
-uniform float uFloor, uBase, uBow, uShim, uWide;  // the low ground round about ; where rain falls from ; strength of a rainbow ; of hot air
+uniform float uFloor, uBase, uBow, uShim, uWide, uSteam, uGround;  // the low ground round about ; where rain falls from ; strength of a rainbow ; of hot air
 uniform vec4 uShaft[3];  // rain falling from storms near by: x, z from the eye, radius, extinction per metre
 uniform vec3 uShaftC;
 uniform sampler2D tMist;  // fog in the valleys and cloud on the hills (mist.js): its light, and in alpha what is seen through it
@@ -966,6 +966,13 @@ void main() {
   c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
   c += street;
   c += flashAir(D) * (1. - T);
+  // wet asphalt steams when the sun comes back: rags a metre high, best seen against the light
+  if (uSteam > .01 && P.y - uGround < 6.) {
+    float h = max(P.y - uGround, 0.), dep = min(d, 1.3 / max(abs(D.y), .015)) * exp(-h / 1.1) * smoothstep(3., 14., d);
+    vec2 q = P.xz * .045 + D.xz * h * .02;
+    float n = textureLod(tNoise, q - vec2(0., uTime * .006), 1.).g * .6 + textureLod(tNoise, q * 3.1 + uTime * vec2(.011, -.017), 1.).r * .4;
+    c = mix(c, uNear * 1.3 + H * .25 + uSunCol * (.05 + .35 * pow(mu, 5.)) * sh.x, uSteam * (1. - exp(-dep * .035 * smoothstep(.42, .72, n))));
+  }
   c = between(c, D, d, H, 1. - sh.x);
   gl_FragColor = vec4(max(c, 0.), 1.);
 }

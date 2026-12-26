@@ -15,7 +15,7 @@ const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE,
 const N = 48,
   STEP = 1500,
   TILE = 48000; // all patterns repeat over this many metres, so that they stay put when the frame of the scene moves
-const FS = `
+export const FS = `
 precision highp float;
 precision highp sampler3D;
 varying vec2 vUv;
