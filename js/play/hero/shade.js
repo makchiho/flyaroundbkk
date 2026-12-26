@@ -282,7 +282,7 @@ void main() {
     // the lids throw their shade on the ball, most of all the upper one
     float y = e.y + g.y * 1.36;
     lid = mix(.28, 1., smoothstep(.52, .02, y)) * mix(.55, 1., smoothstep(-.62, -.3, y)) * mix(.55, 1., smoothstep(1.4, .9, abs(e.x + g.x * 1.36)));
-    if (eye) { alb = col; iris = ring; ao = lid; rough = .3; relief = 0.; pink = 0.; }
+    if (eye) { alb = col; iris = ring; ao = lid * vI.x; rough = .3; relief = 0.; pink = 0.; }
   }
   vec3 M = press(N, relief);
   if (eye) M = N;
@@ -310,7 +310,7 @@ void main() {
   c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
   if (eye) {
     float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
-    c += envMap(reflect(-V, N), .12) * fr * lid * 1.6;
+    c += envMap(reflect(-V, N), .12) * fr * lid * vI.x * 1.2;
   }
   gl_FragColor = vec4(c, 1.);
 }
