@@ -129,6 +129,8 @@ const setup = async () => {
       }
       for (let k = 0; k < n; k++) {
         aim();
+        // the first frame tells how high the ground lies here, only then the map of roofs can be drawn
+        if (k) B.mods.weather.update(0, c.position);
         E.frame(k ? 0 : 0.016, C.t, 50);
         await wait(0);
       }
