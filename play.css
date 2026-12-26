@@ -1402,7 +1402,7 @@
   font-size: 17px;
   font-weight: 400;
 }
-:is(.play, .fly, .reading, .bare, .clean) #go {
+:is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
   /* they go where they stand */
@@ -1529,6 +1529,16 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-stamp.on svg {
   animation: thud 0.34s cubic-bezier(0.3, 0, 0.6, 1.4);
 }
+/* a low window: clear of the next corner of the way above it */
+@media (max-height: 560px) {
+  .h-stamp {
+    top: 40%;
+  }
+  .h-stamp svg {
+    width: 104px;
+    height: 104px;
+  }
+}
 @keyframes thud {
   from {
     transform: scale(1.7);
@@ -1628,7 +1638,14 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   display: none;
 }
 /* the other words at the foot of the picture stand down meanwhile */
-#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys) {
+/* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
+#hud:has(.h-line.on) > .h-keys,
+#hud:has(.h-keys.on) > .h-road,
+#hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
+  opacity: 0;
+  visibility: hidden;
+}
+#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption) {
   opacity: 0;
 }
 
@@ -2397,9 +2414,58 @@ body:has(#go) #fly {
 #atlas.going {
   pointer-events: none;
 }
-#atlas.going > :not(.a-map) {
+#atlas.going > :not(.a-map, .a-there) {
   opacity: 0;
   transition: opacity 0.2s;
+}
+/* where one is going, written on it as at the beginning of a chapter; a thin line fills as the place comes */
+.a-there {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  bottom: calc(var(--b) + 10px);
+  text-shadow: var(--soft);
+}
+.a-there::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -120px -60px -60px;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.7) 40%, transparent);
+}
+.a-there h2 {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(38px, 6vw, 76px);
+  line-height: 1.1;
+}
+.a-there p {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.a-there p:empty {
+  display: none;
+}
+.a-there i {
+  display: block;
+  width: min(420px, 100%);
+  height: 2px;
+  margin-top: 22px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.a-there i b {
+  display: block;
+  height: 100%;
+  background: var(--lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s;
+}
+.a-there small {
+  display: block;
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
 }
 #atlas.gone {
   opacity: 0;
