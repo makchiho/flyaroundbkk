@@ -21,7 +21,7 @@ Held, true or a number for as long as it is pressed:
 - `play.ride` while you sit in something (all optional, what is missing is worked out or not shown):
   `id`, `label` { en, th }, `kind` 'tuktuk' | 'car' | 'pickup' | 'scooter' | 'bus' | 'boat' | 'cycle' ..., `kmh` (else from the speed),
   `gear` 'P' | 'R' | 'N' | 'D' or a number, `revs` 0..1 (a thin line under the speed), `seats`, `lit` (lamps on), `can` { horn, lights, brake }
-  for the buttons on a phone (each true unless it is false)
+  for the buttons on a phone (each true unless it is false), `guest` true: somebody else drives, no pedals
 - `play.offer` = `{ id, en, th, say: { en, th }, busy }` or null, set every frame by whoever knows: what `use` would do right now. `id` one of
   'in' 'out' 'sit' 'stand' 'boat' 'board' 'open' 'talk' 'climb' 'swim', or any other word with its own `say`. The hint on the screen and
   the third button on a phone come from it. While driving slowly 'out' is assumed

@@ -144,10 +144,10 @@ async function look(now) {
   const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
-  if (w.district && key !== told && me.out) {
+  if ((w.district || w.province) && key !== told && me.out) {
     const first = !told;
     told = key;
-    S.caption(w.district, own(w.province), first ? 4 : 5);
+    S.caption(w.district || w.province, w.district ? own(w.province) : '', first ? 4 : 5);
     play.tell('district', p);
   }
   const r = own(w.road);

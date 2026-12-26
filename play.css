@@ -421,7 +421,8 @@
   bottom: 0;
   border-radius: 24px;
 }
-.for-foot .p-view {
+.for-foot .p-view,
+.for-guest .p-view {
   right: 118px;
   bottom: 84px;
 }
