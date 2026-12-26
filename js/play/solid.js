@@ -671,6 +671,14 @@ export const wet = (x, z) => {
   return null;
 };
 // the street one is on or next to: { x, z: the nearest point of its middle, dx, dz: its direction, half, verge, kind, class, off }; r: how far to look
+// The grounds of temples: one walks through them and sits on their steps, but nobody climbs about on anything there. [x0, z0, x1, z1] in country
+// metres (x east, z minus north); whoever builds a temple adds its own
+export const holy = [];
+export const isHoly = (x, z) => {
+  const X = x + O.x,
+    Z = z + O.z;
+  return holy.some(([x0, z0, x1, z1]) => X > x0 && X < x1 && Z > z0 && Z < z1);
+};
 /** height of the bare ground, whatever stands on it */
 export const bare = (x, z) => land.at(x, z);
 export function street(x, z, r = 40) {

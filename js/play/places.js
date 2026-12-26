@@ -3,6 +3,9 @@
 import { hooks, jobs, later } from '../hooks.js';
 import { O, home } from '../land/frame.js';
 import * as solid from './solid.js';
+import arun from '../lm/arun/clear.js';
+import palace from '../lm/palace/clear.js';
+import pho from '../lm/pho/clear.js';
 import { Soup, blocksSoon } from './soup.js';
 import { M } from '../build.js';
 import { K } from '../rail/shade.js';
@@ -102,9 +105,15 @@ function soon(steps, then) {
   later(go);
   ({ of } = jobs.at(-1));
 }
+for (const foot of [arun, palace, pho].flat()) {
+  const [X, Y] = [0, 1].map((k) => foot.map((p) => p[k]));
+  solid.holy.push([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
+}
 // Copies of one model in a place made by hand: columns, statues, stalls, small chedis
 let sets = 0;
-hooks.copies.push((g, rows) => {
+hooks.copies.push((g, rows, name) => {
+  if (name === 'temple')
+    for (let k = 0; k < rows.length; k += 12) solid.holy.push([rows[k] - 22, rows[k + 2] - 22, rows[k] + 22, rows[k + 2] + 22]);
   const { position: p, aM } = g.attributes;
   if (!(p?.array instanceof Float32Array) || p.itemSize !== 3 || p.count > 40000) return;
   const id = 'copies ' + ++sets,

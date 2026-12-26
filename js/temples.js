@@ -73,6 +73,7 @@ function kind(list, ref, f) {
       Float32Array.from(
         list.flatMap((t) => [t[0], 0, -t[1], t[4] / 100, t[2] / ref[0], t[5] / ref[1], t[3] / ref[2], 0, 0, 0, 0, 0]),
       ),
+      'temple',
     );
   const G = STEPS.map((s) => blunt(full, s)),
     u = { uRef: { value: new THREE.Vector4(...ref, 0) } },

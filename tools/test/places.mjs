@@ -26,7 +26,10 @@ assert.equal(stat.waiting, 0);
 if (site) {
   solid.water(await water());
   await around(X, Z, reach);
-  const { cells, edges } = flood(X, Z, reach);
+  const { pavement } = await import('../../js/play/walk.js'),
+    from = solid.push(X, Z, 0.3, solid.ground(X, Z, 0.5).y + 0.5, 1.2)[2] ? pavement(X, Z) : { x: X, z: Z }; // else in a wall
+  console.log('from', Math.round(from.x), Math.round(from.z));
+  const { cells, edges } = flood(from.x, from.z, reach);
   console.log(plan(cells, X, Z, reach, step));
   console.log(cells.length * 0.16, 'm2', edges, 'edges');
 } else {

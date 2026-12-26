@@ -66,6 +66,11 @@ assert(news.includes('climb') && Math.abs(b.y - 1) < 0.01, 'climbs on to the tab
 at(1.7, 20);
 news = go(2, { jump: true });
 assert(news.includes('climb') && Math.abs(b.y - 2) < 0.01, 'and on to a wall of two metres ' + news + b.y);
+solid.holy.push([X - 5, Z + 15, X + 9, Z + 25]);
+at(1.7, 20);
+news = go(2, { jump: true });
+assert(!news.includes('climb') && b.y === 0, 'but nobody climbs about in a temple');
+solid.holy.pop();
 at(1.7, 30);
 news = go(2, { jump: true });
 assert(news.includes('jump') && b.y === 0 && b.mode === 'foot', 'but not three');

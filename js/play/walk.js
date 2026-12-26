@@ -109,6 +109,7 @@ export function ledge(reach = 0.95, most = 2.25) {
   const b = body,
     fx = Math.sin(b.yaw),
     fz = -Math.cos(b.yaw);
+  if (solid.isHoly(b.x, b.z)) most = 0.7;
   for (let d = 0.35; d <= reach; d += 0.15) {
     const x = b.x + fx * d,
       z = b.z + fz * d,
