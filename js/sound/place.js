@@ -5,9 +5,10 @@
 //   trees 0..1 (in towns too), town 0..1 density, road 0..1 how loud the nearest roads are, region, hour, weekday, month, rain, wet, wind 0..1,
 //   up = height of the ear above the ground, high = of the ground above the sea, sea = metres to the open sea, stream, fall, still = metres
 //   to running water, a waterfall, a canal or lake, roof = under a roof 0..1, under = head under water, speed = m/s through the air
-import { cl, ss } from './dsp.js';
 import { dice } from '../play/online/clock.js';
-const { exp, max, min, floor, hypot, PI, cos } = Math;
+const { exp, max, min, floor, hypot, PI, cos } = Math,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 // 1 at the middle hour, 0 at so many hours before and after; the day is round
 const about = (h, mid, wide) => {
   const d = ((h - mid + 36) % 24) - 12;
@@ -78,6 +79,7 @@ export function ambience(w) {
     'rain.splash': (0.95 * rain ** 0.6 + 0.2 * max(wet - rain, 0)) * exp(-up / 14) * (1 - 0.7 * forest) * (1 - 0.8 * roof),
     'rain.leaves': rain ** 0.7 * leafy * exp(-up / 40) * (1 - 0.7 * roof),
     'rain.roof': rain ** 0.6 * roof,
+    'water.under': 0,
   };
   const calls = {
     // birds
@@ -114,7 +116,17 @@ export function ambience(w) {
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
   return { beds, calls, lid: w.under ? 1 : 0 };
 }
-const FAR = new Set(['horn.far', 'horn.train', 'horn.boat', 'temple.bell', 'temple.drum', 'temple.gong', 'gibbon', 'dog.howl', 'bird.koel']);
+const FAR = new Set([
+  'horn.far',
+  'horn.train',
+  'horn.boat',
+  'temple.bell',
+  'temple.drum',
+  'temple.gong',
+  'gibbon',
+  'dog.howl',
+  'bird.koel',
+]);
 const near = (d, r, reach) => (d === undefined || d > reach ? 0 : ss(reach, reach * 0.5, d) * (r / max(r, d)));
 // share of the day's traffic that is on the road, 0..1
 /* prettier-ignore */
@@ -124,6 +136,28 @@ export const traffic = (h) => {
     t = h - floor(h);
   return FLOW[i] * (1 - t) + FLOW[(i + 1) % 24] * t;
 };
+
+// ---- the echo ----
+// What is around: walls = how far the nearest wall is in some directions (metres; Infinity: none), roof = how high the ceiling is,
+// kind = 'forest' or other, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
+export function surroundings({ walls = [], roof = Infinity, forest = 0, relief = 0, above = 2, town = 0 }) {
+  if (above > 60) return null;
+  const n = walls.length || 1,
+    near = walls.filter((d) => d < 11).length / n,
+    some = walls.filter((d) => d < 45).length / n,
+    mean = walls.reduce((s, d) => s + min(d, 60), 0) / n;
+  if (roof < 16) {
+    if (some > 0.7) return mean < 4.5 ? 'room' : mean < 30 ? 'hall' : 'under';
+    return 'under';
+  }
+  if (near > 0.45) return 'soi';
+  if (some > 0.45) return 'street';
+  if (forest > 0.5) return relief > 260 ? 'valley' : 'forest';
+  if (relief > 160) return 'valley';
+  // nothing is known of the walls yet: the density of the houses has to do
+  if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
+  return null;
+}
 
 // ---- who calls when and where ----
 // The country is cut into squares; in every square each kind of call has its own turns of the clock, and chance (the same for everybody)

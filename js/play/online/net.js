@@ -84,6 +84,8 @@ export class Net {
   ears = {};
   pings = [];
   near = { d: Infinity, n: 0, pace: 1 };
+  lazy = 0; // seconds between two looks at the others: none in the game, for bots by the hundred half a second
+  wait = 0;
   // clock: clock.js or something like it; socket: makes a WebSocket
   constructor({ url, clock, secret, look, socket = (u) => new WebSocket(u) }) {
     Object.assign(this, { url, clock, secret, look, socket });
@@ -313,13 +315,8 @@ export class Net {
         .i8(z * 4),
     );
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
-  block = (o, on) =>
-    this.to(o, (n) =>
-      new Out()
-        .u8(M.BLOCK)
-        .u8(n)
-        .u8(on ? 1 : 0),
-    );
+  block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
+  forgive = () => this.all(new Out().u8(M.BLOCK).u8(0));
 
   // Once a frame. me: a state (wire.js) of mine, dt in seconds
   step(me, dt) {
@@ -334,6 +331,26 @@ export class Net {
       const l = [...this.lines].find((x) => x.slot);
       l?.send(new Out().u8(M.TIME).u32(Math.round(t) >>> 0));
     }
+    this.wait += dt;
+    if (this.wait >= this.lazy) (this.watch(me, now, this.wait), (this.wait = 0));
+    if (![...this.lines].some((l) => l.slot)) return;
+    const s = this.teller.step(now, this.riding ? { ...me, seat: this.riding } : me, this.near);
+    for (const l of this.lines) {
+      if (!l.slot) continue;
+      if (s) {
+        const host = s.seat ? s.seat.on.lines.get(l) : 0;
+        if (s.seat && host === undefined) continue;
+        l.send(writeMove(new Out().u8(M.MOVE), s.seat ? { ...s, seat: { host, seat: s.seat.seat } } : s));
+      }
+      if (t - l.spoke > ALIVE && l.ws.readyState === 1) {
+        l.spoke = t;
+        this.msgsOut++;
+        l.ws.send('p');
+      }
+    }
+  }
+  // where everybody else is just now
+  watch(me, now, dt) {
     let d = Infinity,
       n = 0;
     for (const o of this.others.values()) {
@@ -351,21 +368,6 @@ export class Net {
       if (moving && now - o.heard > (o.d < 2000 ? 25e3 : 90e3)) for (const l of [...o.lines.keys()]) this.lose(l, o);
     }
     Object.assign(this.near, { d, n, pace: this.pace });
-    if (![...this.lines].some((l) => l.slot)) return;
-    const s = this.teller.step(now, this.riding ? { ...me, seat: this.riding } : me, this.near);
-    for (const l of this.lines) {
-      if (!l.slot) continue;
-      if (s) {
-        const host = s.seat ? s.seat.on.lines.get(l) : 0;
-        if (s.seat && host === undefined) continue;
-        l.send(writeMove(new Out().u8(M.MOVE), s.seat ? { ...s, seat: { host, seat: s.seat.seat } } : s));
-      }
-      if (t - l.spoke > ALIVE && l.ws.readyState === 1) {
-        l.spoke = t;
-        this.msgsOut++;
-        l.ws.send('p');
-      }
-    }
   }
 }
 export { AREA };

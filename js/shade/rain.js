@@ -2,6 +2,7 @@
 // The engine may itself import the weather by way of another part (the river reads it), so nothing here touches the engine until a
 // function is called.
 import * as THREE from 'three';
+import { land } from '../land/index.js';
 import * as E from '../engine.js';
 import { G, mat, rt, pass, dbg } from '../engine.js';
 import { COMMON, COVER } from './common.js';
@@ -324,7 +325,7 @@ ${VIEW}
 float curtain(vec3 D, float r, float s, float seed) {
   vec2 h = normalize(D.xz);
   vec2 q = uCam.xz + h * r;
-  float y = uCam.y + r * D.y / max(length(D.xz), .05);
+  float y = uCam.y - uHere.y + r * D.y / max(length(D.xz), .05);
   if (y > 1500.) return 0.;
   float body = smoothstep(.42, .66, textureLod(tNoise, q * .00016 + uWind * uTime * .00002 + seed, 0.).g);
   float az = atan(D.x, D.z) * r;
@@ -344,11 +345,11 @@ void main() {
   air += FLASH * uFlash * (.05 + .16 * bolt);
   if (uRain > .001 && uAlt > 0.) {
     float k = uRain * uAlt;
-    float y = uCam.y + D.y * z;
-    if (!sky && y > -3. && uCam.y < 400.) {
+    float y = uCam.y - uHere.y + D.y * z, y0 = max(uCam.y - uHere.y, 0.);  // over the ground the eye stands on
+    if (!sky && y > -3. && y0 < 400.) {
       // hard rain breaks up on the road and hangs over it knee-deep: the farther along the ground, the paler. Lamps light it.
       const float H = .55;
-      float a0 = exp(-max(y, 0.) / H), a1 = exp(-uCam.y / H), dy = uCam.y - max(y, 0.);
+      float a0 = exp(-max(y, 0.) / H), a1 = exp(-y0 / H), dy = y0 - max(y, 0.);
       float dep = z * H * (abs(dy) < .05 ? a0 / H : abs(a0 - a1) / abs(dy));
       vec2 g = uCam.xz + D.xz * z;
       float puff = textureLod(tNoise, g * .021 + uWind * uTime * .012, 1.).g;
@@ -424,6 +425,7 @@ uniform mat4 uVP;
 uniform vec3 uCam, uGone, uRel;
 uniform vec2 uRes;
 uniform float uRain, uZoom;
+uniform mat4 uCab;  // from the scene to a box of -1 to 1 where it stays dry: inside a car
 varying vec2 vQ;
 varying float vA, vZ;
 void main() {
@@ -440,6 +442,8 @@ void main() {
   vA = 0.;
   if (a.w < .3 || b.w < .3 || fract(iR.w * 91.7) > pow(uRain, .6)) return;
   if (openSky(uCam + q, .3, 0.) < .5) return;
+  vec3 cab = abs((uCab * vec4(uCam + q, 1.)).xyz);
+  if (max(cab.x, max(cab.y, cab.z)) < 1.) return;
   vec2 s = (b.xy / b.w - a.xy / a.w) * uRes;
   float l = length(s);
   vec2 n = l > 1e-3 ? vec2(-s.y, s.x) / l : vec2(1., 0.);
@@ -471,6 +475,59 @@ void main() {
   gl_FragColor = vec4(c * a * 1.8, a * .75);
 }
 `;
+// Water running off the edges of roofs, awnings and viaducts near the eye, for a minute after the rain as well. The edges are found on the map
+// of what hangs overhead: a short line from under cover into the open is halved until it stands on one.
+const DRIP_VS = `
+#define COVERED(q) texture(tCover, q)
+${COVER}attribute vec4 iR;
+uniform mat4 uVP;
+uniform vec3 uCam;
+uniform vec4 uHere;
+uniform vec2 uRes, uWind;
+uniform float uDrip, uZoom, uTime;
+varying vec2 vQ;
+varying float vA, vZ;
+// 1 when nothing hangs over this place higher than h metres above the street
+float free(vec2 p, float h) {
+  return texture(tCover, vec3(vec2(p.x - uCover.x, uCover.y - p.y) * uCover.z + .5, (420. + uCoverY - uHere.y - h) / 430.));
+}
+void main() {
+  gl_Position = vec4(2., 2., 2., 1.);
+  vA = 0.;
+  if (fract(iR.w * 41.3) > uDrip * 1.4) return;
+  const float B = 30.;
+  vec2 lo = uCam.xz + mod(iR.xy * B - uCam.xz, B) - .5 * B, d = vec2(cos(iR.z * 6.2832), sin(iR.z * 6.2832)) * 1.1, hi = lo + d;
+  if (free(lo, 2.1) > .5 || free(hi, 2.1) < .5) return;
+  for (int i = 0; i < 4; i++) {
+    vec2 m = (lo + hi) * .5;
+    if (free(m, 2.1) > .5) hi = m;
+    else lo = m;
+  }
+  if (free(lo, 15.) < .5) return;  // from higher up it is spray before it lands
+  float a = 2.1, b = 15.;
+  for (int i = 0; i < 5; i++) {
+    float m = (a + b) * .5;
+    if (free(lo, m) > .5) b = m;
+    else a = m;
+  }
+  // a thread of drops one after the other, quick in the rain and slower and slower after it
+  float pace = mix(.5, 4., uDrip) * (.6 + .8 * iR.w), t = fract(uTime * pace + iR.w * 19.) / pace;
+  float y = b - 4.9 * t * t, l = 9.8 * t * .035 + .03;
+  if (y < 0.) return;
+  vec3 P = vec3(hi.x, uHere.y + y, hi.y) + vec3(uWind.x, 0., uWind.y) * t * .12;
+  vec4 p = uVP * vec4(P, 1.), q = uVP * vec4(P + vec3(0., l, 0.), 1.);
+  if (p.w < .3 || q.w < .3) return;
+  vec2 s = (q.xy / q.w - p.xy / p.w) * uRes;
+  vec2 n = length(s) > 1e-3 ? vec2(-s.y, s.x) / length(s) : vec2(1., 0.);
+  float px = .009 * uZoom * uRes.y * .5 / p.w, w = max(px, max(.8, uRes.y * .0016));
+  vec4 c = mix(p, q, position.y);
+  c.xy += n * w * position.x / uRes * c.w * 1.4;
+  gl_Position = c;
+  vQ = position.xy;
+  vZ = c.w;
+  vA = min(px / w, 1.) * 1.25 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
+}
+`;
 // Crowns thrown up where drops land. A splash looks up the depth buffer to find the surface under it.
 const SPLASH_VS = `
 #define COVERED(q) texture(tCover, q)
@@ -486,8 +543,8 @@ void main() {
   vT = t - k;
   vec2 h = h22(vec2(iR.x * 511., iR.y * 377.) + mod(k, 97.) * 1.37);
   vec2 g = uCam.xz + mod(h * B - uCam.xz, B) - .5 * B;
-  vec3 P = vec3(g.x, 0., g.y);
-  if (fract(iR.w * 17.7) > uRain || uCam.y > 260.) return;
+  vec3 P = vec3(g.x, uHere.y, g.y);
+  if (fract(iR.w * 17.7) > uRain || uCam.y - uHere.y > 260.) return;
   vec2 u;
   float up = 0.;
   for (int i = 0; i < 3; i++) {
@@ -590,6 +647,8 @@ const U = {
   uAsp: v(1.7),
   uZoom: v(2.6),
   uDrops: v(0),
+  uCab: v(new M4().makeTranslation(1e6, 0, 0)),
+  uDrip: v(0), // how much still runs off the roofs
   uWind: v(new V2(3, 1)),
   uFall: v(new V3(1.4, -8.6, 0.5)),
   uGone: v(new V3()), // how far the rain has fallen so far
@@ -657,6 +716,10 @@ function make() {
     trail: full(TRAIL_FS, { tC: v(null), uStep: v(new V3()) }),
     veil: full(VEIL_FS),
     glass: full(GLASS_FS),
+    drips: stage(
+      quad([rnd(small ? 700 : 2400)], ['iR'], small ? 700 : 2400),
+      over(DRIP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat,
+    ),
     drops: stage(quad([rnd(drops)], ['iR'], drops), over(DROP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat),
     crowns: stage(
       quad([rnd(crowns)], ['iR'], crowns),
@@ -693,6 +756,7 @@ export function warm(later) {
 // the splash vertex shader needs the depth helpers, the clock and two hashes
 const SPLASH_HEAD = `
 uniform vec3 uCam;
+uniform vec4 uHere;
 uniform float uTime, uRain;
 vec2 h22(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
@@ -715,7 +779,7 @@ function view(c) {
     n = G.uNight.value;
   U.uAmb.value.set(s.x * 0.8 + n * 0.075, s.y * 0.8 + n * 0.072, s.z * 0.8 + n * 0.08);
   // from above one sees the long streaks on the wet; after dark, when they are what lights the streets, that begins just over the roofs
-  const y = c.camera.position.y,
+  const y = c.camera.position.y - G.uHere.value.y,
     { smoothstep, lerp } = THREE.MathUtils;
   U.uHigh.value = lerp(smoothstep(y, 30, 260), smoothstep(y, 8, 95), n);
   U.uAsp.value = a;
@@ -749,14 +813,16 @@ export function openRoofMap() {
 /** Redraw the map of roofs and decks around the eye when it has moved on or more of the city has arrived */
 export function lookUp(eye) {
   const C = G.uCover.value;
-  C.w = G.uWet.value > 0.004 ? 1 - THREE.MathUtils.smoothstep(eye.y, 70, 130) : 0;
+  const floor = G.uHere.value.y;
+  C.w = G.uWet.value > 0.004 || roof.wanted ? 1 - THREE.MathUtils.smoothstep(eye.y - floor, 70, 130) : 0;
   if (!C.w) return;
   if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files) return;
   roof.at.copy(eye);
   roof.files = E.stat.files;
   C.set(Math.round(eye.x), Math.round(eye.z), 1 / 200, C.w);
-  roof.cam.position.set(C.x, 420, C.y);
-  roof.cam.lookAt(C.x, 0, C.y);
+  G.uCoverY.value = floor;
+  roof.cam.position.set(C.x, 420 + floor, C.y);
+  roof.cam.lookAt(C.x, floor, C.y);
   roof.cam.updateMatrixWorld();
   const r = E.renderer;
   r.setRenderTarget(roof.t);
@@ -893,7 +959,7 @@ export const mistPass = {
     if (!M) make();
     view(c);
     U.uGlowSky.value = E.AIR ? 0 : 1; // the sky does its own lightning when it can
-    U.uAlt.value = 1 - THREE.MathUtils.smoothstep(c.camera.position.y, 900, 1500);
+    U.uAlt.value = 1 - THREE.MathUtils.smoothstep(c.camera.position.y - G.uHere.value.y, 900, 1500);
     const g = M.glow.uniforms;
     let a = src;
     for (const [i, k] of [8, 16, 32].entries()) {
@@ -915,7 +981,7 @@ const last = new V3(),
   still = new V3(),
   rel = new V3();
 export const rainPass = {
-  on: mistPass.on,
+  on: () => mistPass.on() || U.uDrip.value > 0.02,
   run(c, src) {
     view(c);
     // these lie on the finished picture, which may have more pixels than the scene was drawn with
@@ -924,7 +990,9 @@ export const rainPass = {
     U.uRes.value.set(W, H);
     const e = c.camera.position,
       bolt = strokes.n && U.uGlow.value > 0.004,
-      rain = G.uRain.value > 0.004 && U.uAlt.value > 0,
+      falls = G.uRain.value > 0.004,
+      drip = U.uDrip.value > 0.02 && G.uCover.value.w > 0.01 && c.camera.position.y - G.uHere.value.y < 40,
+      rain = (falls || drip) && U.uAlt.value > 0,
       layer = E.camlens?.over;
     // how fast the eye itself is travelling, eased: rain slants towards a moving viewer
     if (c.dt > 1e-4) {
@@ -952,8 +1020,9 @@ export const rainPass = {
         E.renderer.setClearColor(0, 0);
         E.renderer.clear();
       }
-      if (e.y < 260) draw(c, M.crowns, to);
-      draw(c, M.drops, to);
+      if (falls && e.y - G.uHere.value.y < 260) draw(c, M.crowns, to);
+      if (falls) draw(c, M.drops, to);
+      if (drip) draw(c, M.drips, to);
     }
     return out;
   },
@@ -966,8 +1035,23 @@ export const setWind = (x, z, dt) => {
   U.uFall.value.set(x, -8.6, z);
   U.uGone.value.addScaledVector(U.uFall.value, dt);
 };
+const cab = new M4();
+/** No rain falls inside a cabin: matrix from the vehicle to the scene, middle and half size of the dry box in the vehicle's metres; nothing to end it */
+export const shelter = (matrix, [x, y, z] = [0, 1, 0], [a, b, c] = [2, 1, 0.9]) => {
+  if (!matrix) return void U.uCab.value.makeTranslation(1e6, 0, 0);
+  U.uCab.value.copy(
+    cab
+      .makeTranslation(x, y, z)
+      .premultiply(matrix)
+      .scale(new V3(a, b, c))
+      .invert(),
+  );
+};
+export const setDrip = (x) => (U.uDrip.value = x);
 export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
+/** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
+export const needRoofs = (on) => (roof.wanted = on);
 
 // ---- the shape of a stroke ----
 const strokes = { n: 0 };
@@ -994,11 +1078,7 @@ export function growBolt(x, z, top = 1250) {
         kx = R() * 1.5;
         kz = R() * 1.5;
       }
-      const q = [
-        p[0] + (dx + kx + R() * 0.9) * s,
-        Math.max(p[1] - s * (0.55 + Math.random() * 0.6), 0),
-        p[2] + (dz + kz + R() * 0.9) * s,
-      ];
+      const q = [p[0] + (dx + kx + R() * 0.9) * s, p[1] - s * (0.55 + Math.random() * 0.6), p[2] + (dz + kz + R() * 0.9) * s];
       seg(p, q, w);
       if (depth < 3 && Math.random() < (depth ? 0.1 : 0.17)) {
         const a = Math.random() * 6.283,
@@ -1016,7 +1096,7 @@ export function growBolt(x, z, top = 1250) {
       p = q;
     }
   };
-  walk([x + R() * 500, top, z + R() * 500], 0, 0, 1, 1, 0);
+  walk([x + R() * 500, top, z + R() * 500], 0, 0, 1, land.at(x, z) + 1, 0);
   strokes.n = n;
   M.bolt.g.instanceCount = n;
   for (const a of [A, B]) {
