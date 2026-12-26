@@ -1,5 +1,5 @@
-// Wat Phra That Doi Suthep above Chiang Mai. Outlines of cloister, terrace, stair, lift and halls from the open map, heights of the slope from the open
-// height data; the chedi 24 m high on a base of 12 m, the stair of 306 steps from the temple's own accounts. Worked out: heights of the halls, places of the small shrines.
+// Wat Phra That Doi Suthep above Chiang Mai. Outlines of cloister, terrace, stair, lift and halls from the open map, the slope from the open height data;
+// the chedi's 24 m, the years and the legend from Wikipedia. Worked out or guessed: 306 steps (others count 309), heights of the halls, places of the small shrines.
 import { altar, cloister, hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha, elephant, singha, yaksha } from '../kit/figures.js';

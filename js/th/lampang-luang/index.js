@@ -1,5 +1,5 @@
-// Wat Phra That Lampang Luang. Outlines of walls, halls, stair and chedi and the chedi's height of 45 m from the open map, dates from Wikipedia and the
-// Fine Arts Department's published notes; the hill's height (7.6 m) from the open height data; heights of the halls worked out from their width.
+// Wat Phra That Lampang Luang. Outlines of walls, halls, stair and chedi and the chedi's height of 45 m from the open map; dates and the tale of the shot
+// from Wikipedia. Worked out: the hill's height (7.6 m) from coarse open height data, the heights of the halls from their width.
 import { altar, cloister, hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha, singha } from '../kit/figures.js';
@@ -250,7 +250,7 @@ function life(P) {
   P.walk([[-12.9, 37], [-12.9, -34.4], [12.4, -34.4], [12.4, 37], [-12.9, 37]], { width: 1.4, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', -52, 8, 18, { r: 50 });
   P.sound('bell', -30, 2, 3, { r: 30, every: 17 });
-  P.point({ id: 'hall', name: 'The great hall', local: 'วิหารหลวง', x: 0, z: 36, r: 5, kind: 'shrine', about: { en: 'Built in 1476 and open to all sides, so that wind goes through it and all who come can see the image. Painted boards hang under its low eaves against sun and rain.', th: 'สร้างใน พ.ศ. 2019 เปิดโล่งทุกด้าน ลมพัดผ่านได้และทุกคนมองเห็นพระประธาน แผงไม้เขียนภาพใต้ชายคาต่ำช่วยกันแดดกันฝน' } }); // prettier-ignore
+  P.point({ id: 'hall', name: 'The great hall', local: 'วิหารหลวง', x: 0, z: 36, r: 5, kind: 'shrine', about: { en: 'Built probably in 1476 and open to all sides, so that wind goes through it and all who come can see the image. Painted boards hang under its low eaves against sun and rain.', th: 'สันนิษฐานว่าสร้างใน พ.ศ. 2019 เปิดโล่งทุกด้าน ลมพัดผ่านได้และทุกคนมองเห็นพระประธาน แผงไม้เขียนภาพใต้ชายคาต่ำช่วยกันแดดกันฝน' } }); // prettier-ignore
   P.point({ id: 'chedi', name: 'The great chedi', local: 'พระธาตุลำปางหลวง', x: 0, z: -4.4, r: 4, kind: 'shrine', about: { en: 'It stands 45 metres high, brick under sheets of copper and gold. In the bronze fence there is a hole that is told to come from a shot of the 1730s, when a hunter of the town drove out an army that had taken the temple.', th: 'สูง 45 เมตร ก่ออิฐหุ้มแผ่นทองแดงและทอง ที่รั้วสำริดมีรูซึ่งเล่ากันว่าเป็นรอยกระสุนในคริสต์ทศวรรษ 1730 เมื่อพรานชาวเมืองขับไล่ทัพที่ยึดวัดไว้' } }); // prettier-ignore
   P.point({ id: 'nam-taem', name: 'Viharn Nam Taem', local: 'วิหารน้ำแต้ม', x: 21.7, z: -1.4, r: 4, kind: 'shrine', about: { en: 'The painted hall of the early 16th century. What is left on its boards is among the oldest painting of the north.', th: 'วิหารภาพเขียนจากต้นคริสต์ศตวรรษที่ 16 ภาพที่เหลืออยู่บนแผงไม้นับเป็นจิตรกรรมเก่าแก่ที่สุดกลุ่มหนึ่งของภาคเหนือ' } }); // prettier-ignore
   P.point({ id: 'shadow', name: 'Shrine of the footprint', local: 'หอพระพุทธบาท', x: -20, z: -40.5, r: 4, kind: 'shrine', about: { en: 'Light falls through a small hole into the dark room and throws the chedi upside down on a white cloth.', th: 'แสงลอดรูเล็ก ๆ เข้าไปในห้องมืด ทำให้เห็นเงาพระธาตุกลับหัวบนผืนผ้าขาว' } }); // prettier-ignore

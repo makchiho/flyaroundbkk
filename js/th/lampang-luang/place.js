@@ -18,5 +18,5 @@ export const place = {
     [[-72, 2], [-46, 2], [-46, 34], [-72, 34]],
   ],
   about:
-    'A temple like a fort, on a low hill behind walls of brick. Its great hall of 1476 has no side walls at all and is one of the oldest wooden buildings of the country.',
+    'A temple like a fort, on a low hill behind walls of brick. Its great hall, probably of 1476, has no side walls at all and is one of the oldest wooden buildings of the country.',
 }; // prettier-ignore
