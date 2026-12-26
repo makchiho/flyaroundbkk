@@ -90,7 +90,7 @@ export function init() {
   scene.add(mesh);
   hooks.shift.push(() => (at = null));
 }
-export function update(eye) {
+export function update(eye, up) {
   const now = performance.now();
   if (at && now < due && at.distanceTo(eye) < 8) return;
   due = now + 3000;
@@ -98,7 +98,7 @@ export function update(eye) {
   let n = 0;
   const a = buf.array,
     most = Q.near < 2000 ? MOST / 2 : MOST;
-  if (eye.y < 400)
+  if (up < 400)
     for (const s of stalls.near(eye.x, eye.z, REACH)) {
       if (!FROM[s.kind] || !stalls.isOpen(s)) continue;
       const c = Math.cos(s.yaw),

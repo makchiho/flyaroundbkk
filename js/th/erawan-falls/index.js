@@ -56,7 +56,11 @@ export function build(P) {
     }
   });
   P.part('bridges', { near: 160, close: 20 }, (g) => {
-    for (const [a, b] of BRIDGES) jetty(g, [a, b], max(P.ground(...a), P.ground(...b)) + 0.35, 1.7, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
+    // the deck reaches a metre onto the rock at both ends: the land is drawn too coarsely to meet it at a line
+    for (const [a, b, y] of BRIDGES) {
+      const k = 1 / hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) * k, v = (b[1] - a[1]) * k; // prettier-ignore
+      jetty(g, [[a[0] - u, a[1] - v], [b[0] + u, b[1] + v]], y + 0.12, 1.9, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
+    }
   });
   // ---- where one arrives: the hut of the park with a map, and the last place to eat ----
   P.part('hut', { near: 120, close: 18 }, (g) => {
