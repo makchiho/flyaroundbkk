@@ -232,21 +232,21 @@ def rounded(p, most=np.radians(62)):
     turn = np.abs((np.diff(a) + np.pi) % (2 * np.pi) - np.pi)
     # a corner is smooth if it is one of several in a row and no street corner
     bend = np.r_[0, turn, 0]
-    out = [p[:1]]
-    for i in range(len(p) - 1):
-        t0, t1 = bend[i], bend[i + 1]
-        if max(t0, t1) < 0.03 or max(t0, t1) > most or l[i] < 2.5 or l[i] > 140:
-            out.append(p[i + 1 : i + 2])
-            continue
-        # tangents: the middle direction at each end, straight on at the ends of the line and at sharp corners
-        u = d[i] / l[i]
-        e0 = d[i - 1] / l[i - 1] * l[i] + u * l[i - 1] if i and t0 < most else u
-        e1 = u * l[i + 1] + d[i + 1] / l[i + 1] * l[i] if i + 2 < len(p) and t1 < most else u
-        e0, e1 = (e / max(np.hypot(*e), 1e-9) * l[i] for e in (e0, e1))
-        n = int(np.clip(np.ceil((t0 + t1) / 0.16), 2, 8))
-        t = (np.arange(1, n + 1) / n)[:, None]
-        out.append((2 * t**3 - 3 * t**2 + 1) * p[i] + (t**3 - 2 * t**2 + t) * e0 + (3 * t**2 - 2 * t**3) * p[i + 1] + (t**3 - t**2) * e1)
-    return np.concatenate(out)
+    t0, t1 = bend[:-1], bend[1:]
+    worst = np.maximum(t0, t1)
+    soft = (worst >= 0.03) & (worst <= most) & (l >= 2.5) & (l <= 140)
+    if not soft.any():
+        return p
+    # tangents: the middle direction at each end, straight on at the ends of the line
+    u = d / l[:, None]
+    e0, e1 = u.copy(), u.copy()
+    e0[1:] = e1[:-1] = u[:-1] * l[1:, None] + u[1:] * l[:-1, None]
+    e0, e1 = (e * (l / np.maximum(np.hypot(*e.T), 1e-9))[:, None] for e in (e0, e1))
+    n = np.where(soft, np.clip(np.ceil((t0 + t1) / 0.16), 2, 8), 1).astype(int)
+    k = np.repeat(np.arange(len(n)), n)
+    t = ((np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + 1) / n[k])[:, None]
+    q = (2 * t**3 - 3 * t**2 + 1) * p[k] + (t**3 - 2 * t**2 + t) * e0[k] + (3 * t**2 - 2 * t**3) * p[k + 1] + (t**3 - t**2) * e1[k]
+    return np.concatenate([p[:1], q])
 
 
 def slim(p, h, off):
