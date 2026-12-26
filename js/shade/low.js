@@ -1143,7 +1143,7 @@ vec3 hallWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
 `;
 
 export const SHOPHOUSE = `
-    return shopWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, k, sty0, front || yao, vI.z);
+    return shopWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, k, k < 2.5 ? sty0 : 0., front || yao, vI.z);
 `;
 export const HOUSE = `
     return houseWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, vI.z, k > 1.5 ? 7. : sty0, vI.z < 1.5 ? L : W);

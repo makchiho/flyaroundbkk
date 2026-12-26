@@ -3,13 +3,13 @@
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
+import { form, read } from '../th/houses/rules.js';
 const S = 1250,
   SIDE = S / 8,
   { x: GX, y: GY } = CITY.grid,
   PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1], // width of the pavement by class of road, as in js/mod/citystreets.js
   // radius of the trunk for every metre of the tree's height, by kind (js/species.js, js/grow.js); 0: nothing to bump into
-  TRUNK = [0.03, 0.037, 0.043, 0.03, 0.03, 0.024, 0, 0.016, 0.028, 0.02, 0.02, 0.034, 0.075, 0.014, 0.02, 0.06],
-  mix = (a, b, t) => a + (b - a) * t;
+  TRUNK = [0.03, 0.037, 0.043, 0.03, 0.03, 0.024, 0, 0.016, 0.028, 0.02, 0.02, 0.034, 0.075, 0.014, 0.02, 0.06];
 export class CellSource {
   // x0, z0: north-west corner of the blocks in country metres, z minus north; west, north: of the cell itself
   constructor(cell, D) {
@@ -91,41 +91,29 @@ export class CellSource {
       yaw = (b[i] / 65535) * 3.14159265,
       H = b[i + 1] / 20,
       low = b[i + 3] & 255,
-      k = low & 15,
+      { k, st, base: up } = read(b[i + 3]),
       own = a[i] * 0.01371 + a[i + 1] * 0.02713 + b[i] * 0.0077,
       seed = own - Math.floor(own),
       half = W / 2 || 0.1;
-    let base = (b[i + 3] >> 8) * 0.25,
+    let base = up,
       top = H,
       rise = 0,
       rail = 0,
       lean = 0,
-      kind = 'concrete';
-    if (k === 0) {
-      if (seed < 0.22) rise = Math.min(W * 0.22, 1.6);
-      else if (seed > 0.35) rail = 0.7;
-    } else if (k === 1) {
-      rise = Math.min(W * mix(0.24, 0.38, seed), 4.2);
-      top = Math.max(H - rise * 0.55, 2.2);
-    } else if (k === 2) {
-      if (seed < 0.18 && W < 16) rise = W * 0.13;
-      else rail = 0.8;
-    } else if (k === 3 || k === 4) {
+      kind = k === 5 || k === 8 ? 'metal' : 'concrete';
+    if (k === 3 || k === 4) {
       if (low > 127) lean = Math.min(L * 0.3, 13);
       else rail = 1.3;
-    } else if (k === 5) {
-      rise = Math.min(W * 0.11, 4);
-      kind = 'metal';
-    } else if (k === 6) rail = 1.2;
-    else if (k === 7) {
-      rise = W * 0.62;
-      top = H * 0.55;
-    } else if (k === 8) {
-      base = Math.max(H - 0.22, 2);
-      if (seed > 0.5) rise = Math.min(W * 0.1, 1.2);
-      kind = 'metal';
     } else if (k === 9) base = Math.max(H - base * 4 - 0.3, 0);
-    else base = Math.max(H - base - 0.3, 0);
+    else if (k === 10) base = Math.max(H - base - 0.3, 0);
+    else {
+      // low houses: the shape of their type
+      const f = form(k, st, seed, L, W, H);
+      top = f.wt;
+      rise = f.hr;
+      rail = f.par;
+      if (f.foot > 1.2) base = k === 8 ? f.foot : f.foot - 0.2; // on posts: one walks in below
+    }
     const y = this.foot(x, z);
     put(new Box(x, z, yaw, L / 2 || 0.1, half, y + (base ? base : -2), y + top, kind, rise, rail, lean));
   }

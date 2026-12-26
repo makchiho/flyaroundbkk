@@ -1,5 +1,6 @@
 // node tools/test/houses.mjs [tile]: types of the houses of a real tile, and whether every house has a front
 import assert from 'node:assert/strict';
+import { CellSource } from '../../js/play/cells.js';
 import { tile } from './city.mjs';
 import { read, readPoly, rings, S0, S1, S2, S5, typify, region, REGION } from '../../js/th/houses/rules.js';
 const name = { 0: S0, 1: S1, 2: S2, 5: S5 },
@@ -30,6 +31,22 @@ console.log((performance.now() - t0).toFixed(0), 'ms for the tile;', boxes, 'box
 console.log(tally);
 assert.equal(bare, 0);
 for (const [w, E, N] of [['BANGKOK', 0, 0], ['NORTH', -160000, 560000], ['ISAN', 230000, 300000], ['SOUTH', -230000, -650000], ['EAST', 60000, -100000], ['CENTRAL', -20000, 100000]]) assert.equal(region(E, N), REGION[w], w); // prettier-ignore
+// what one bumps into stands on the ground, whatever the bytes of the type say
+let low = 0;
+for (const [cell, D] of cells)
+  if (D.a) {
+    const source = new CellSource(cell, D);
+    for (let i = 0; i < D.a.length; i += 4) {
+      const h = read(D.b[i + 3]);
+      if (h.k > 7 || h.k === 3 || h.k === 4) continue;
+      source.house(i, (box) => {
+        const posts = h.k === 1 && [S1.STILT, S1.TEAK, S1.POLES, S1.GRANARY].includes(h.st);
+        assert(box.y0 < (posts ? 3 : 0.5) && box.y1 > box.y0 + 1.5, `${say(h.k, h.st)} from ${box.y0} to ${box.y1} m`);
+        low++;
+      });
+    }
+  }
+console.log(low, 'houses to bump into');
 // and how long the rules alone take
 const [, D] = cells.filter(([, D]) => D.a).sort(([, p], [, q]) => q.a.length - p.a.length)[0],
   t1 = performance.now();

@@ -67,7 +67,11 @@ const bottles = (c, r, n, tint) => {
 };
 const cans = (c, r) => {
   back(c);
-  for (const [y, h] of [[8, 118], [130, 126]]) // prettier-ignore
+  for (const [y, h] of [
+    [8, 118],
+    [130, 126],
+  ])
+    // prettier-ignore
     twice(r, 8, (i, a, b) => {
       const w = N / 8,
         x = i * w;
@@ -247,7 +251,11 @@ const GOODS = [
     back(c, '#8c0d10');
     for (let i = 0; i < 9; i++) {
       const x = 14 + i * 28.5;
-      for (const [q, w] of [[0, 3.5], [5, 2.5]]) { // prettier-ignore
+      for (const [q, w] of [
+        [0, 3.5],
+        [5, 2.5],
+      ]) {
+        // prettier-ignore
         c.strokeStyle = q ? '#ffe9a0' : '#d79a1e';
         c.lineWidth = w;
         c.setLineDash([4, 2]);
@@ -599,7 +607,8 @@ const PRINTS = [
     back(c, '#a88a5c');
     for (let i = 0; i < 9; i++) {
       box(c, pick(['#f7f3ea', '#ffe45c', '#bfe4f5', '#f4c0cc'], r), 12 + (i % 3) * 82, 10 + Math.floor(i / 3) * 82, 68, 74);
-      for (let k = 0; k < 6; k++) box(c, 'rgba(0,0,0,.45)', 18 + (i % 3) * 82, 20 + Math.floor(i / 3) * 82 + k * 9, 30 + r() * 26, 3);
+      for (let k = 0; k < 6; k++)
+        box(c, 'rgba(0,0,0,.45)', 18 + (i % 3) * 82, 20 + Math.floor(i / 3) * 82 + k * 9, 30 + r() * 26, 3);
     }
   },
   (c) => {
@@ -656,7 +665,8 @@ const PRINTS = [
   },
   (c) => {
     frame(c, '#e4e2da', '#b5b2a8', 8);
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 7; i++) box(c, i % 3 ? '#2b2d30' : '#c4201c', 26 + i * 30, 60 + j * 80, 20, 46);
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < 7; i++) box(c, i % 3 ? '#2b2d30' : '#c4201c', 26 + i * 30, 60 + j * 80, 20, 46);
   },
   (c) => {
     back(c, '#d8d5cc');
@@ -664,7 +674,11 @@ const PRINTS = [
     disc(c, '#fbfaf4', 128, 128, 108);
     for (let i = 0; i < 12; i++) disc(c, '#222', 128 + Math.sin(i * 0.5236) * 92, 128 - Math.cos(i * 0.5236) * 92, i % 3 ? 4 : 8);
     c.strokeStyle = '#111';
-    for (const [a, l, w] of [[5.2, 54, 9], [1.1, 80, 6]]) { // prettier-ignore
+    for (const [a, l, w] of [
+      [5.2, 54, 9],
+      [1.1, 80, 6],
+    ]) {
+      // prettier-ignore
       c.lineWidth = w;
       c.beginPath();
       c.moveTo(128, 128);
