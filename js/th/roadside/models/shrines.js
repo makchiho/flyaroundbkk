@@ -101,7 +101,11 @@ export const SHRINES = {
     offerings(f, 1.19, 0.31, 0.8, 3);
     garland(f, -0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012 });
     garland(f, 0.24, 1.52, 0.27, 0.13, 0.22, { r: 0.012, col: 0xf4f1e4 });
-    garland(f, 0, 1.13, 0.44, 0.34, 0.26, { r: 0.016 });
+    // marigolds in swags along the ledge, long ones over its corners
+    for (const [x0, x1, c] of [[-0.44, 0, 0xf0a412], [0, 0.44, 0xf7c51e]])
+      f.hang((_, y) => (1.17 - y) * 3, () => f.ink(c, M.flower).tube(Array.from({ length: 9 }, (_, i) => [x0 + ((x1 - x0) * i) / 8, 1.165 - 0.13 * Math.sin((i / 8) * Math.PI), 0.445]), 0.015, 7));
+    garland(f, -0.42, 1.18, 0.455, 0.09, 0.3, { r: 0.013, col: 0xf4f1e4 });
+    garland(f, 0.42, 1.18, 0.455, 0.1, 0.36, { r: 0.015, col: 0xe8741c });
     // bright cloths round the pillar
     for (const [y, c] of [[0.86, 0xe9437a], [0.8, 0xf2c21c], [0.74, 0x38a852]]) f.ink(c, M.cloth).lathe([[0.13, y], [0.145, y + 0.03], [0.13, y + 0.06]], 12);
     f.ink(0xe9437a, M.cloth).sheet([-0.03, 0.42, 0.15], [0.05, 0.4, 0.16], [0.03, 0.88, 0.13], [-0.03, 0.88, 0.13], 1, 4, (u, v) => [0, 0, 0.02 * Math.sin(v * 9)]);

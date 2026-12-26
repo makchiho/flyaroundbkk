@@ -156,7 +156,7 @@ export const VILLAGE = {
       const x = -2.1 + i * 0.52;
       f.ink([0xd8d0bc, 0xc9b99a, 0xdcd6c6, 0xb9a888][i], M.weave).lathe([[0.17, 0], [0.24, 0.12], [0.23, 0.36], [0.255, 0.43], [0.22, 0.44], [0.2, 0.36]], 14, x, FLOOR, 1.38);
       f.ink([0xf4f1e4, 0xefe9d8, 0xb9482c, 0xd8b27a][i], M.grain).lathe([[0.215, 0.38], [0.12, 0.43], [0, 0.45]], 14, x, FLOOR, 1.38);
-      print(f, x, FLOOR + 0.55, 1.4, 0.2, 0.075, 2, 'tag', [3, 5, 9, 11][i]);
+      print(f, x, FLOOR + 0.55, 1.4, 0.2, 0.075, 2, 'tag', [1, 6, 2, 26][i]);
       f.ink(0x8a6a44, M.wood).rod([x, FLOOR + 0.4, 1.39], [x, FLOOR + 0.52, 1.39], 0.006, undefined, 4);
     }
     f.push().move(0, FLOOR);

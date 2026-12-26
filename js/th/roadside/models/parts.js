@@ -238,8 +238,8 @@ export function garland(f, x, y, z, w, h, { col = 0xf0a412, r = 0.022, axis = 'x
   const pts = [];
   for (let i = 0; i <= 14; i++) {
     const a = (i / 14) * TAU - Math.PI / 2 + Math.PI,
-      u = (Math.cos(a) * w) / 2,
-      v = -h / 2 + ((Math.sin(a) * h) / 2) * (1 + 0.12 * Math.cos(a * 2));
+      v = -h / 2 + (Math.sin(a) * h) / 2,
+      u = ((Math.cos(a) * w) / 2) * (0.35 + 0.65 * Math.min(1, (-v / h) * 1.5)); // it falls from its nail, widest near the foot
     pts.push(axis === 'x' ? [x + u, y + v, z] : [x, y + v, z + u]);
   }
   if (f.q > 1) f.ink(col, M.flower).tube(pts, r, 7);

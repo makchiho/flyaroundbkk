@@ -3,6 +3,8 @@
 import { FRUIT } from './towns.js';
 import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
+// is the land beside the road as high as the road? What is built there would stand in a pit or on a bank
+const level = (l, side, s) => !l.left || Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) < 0.7;
 const CROP = 4,
   PADDY = 5;
 export function highway(C, l) {
@@ -284,7 +286,7 @@ export function street(C, l) {
       if (s - last < 260 || !D.is(0.3) || !l.clear(s, 14)) continue;
       const side = D.is(0.5) || l.gapAt(s) ? 1 : -1,
         [px, py, a] = l.beside(s, side, l.half + 4.1);
-      if (g.wood(px, py) || !g.lot(px, py, a, 7.4, 5.4)) continue;
+      if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, 7.4, 5.4)) continue;
       last = s;
       g.take(px, py, 3.4);
       C.stand('grocer', px, py, a, D);
@@ -305,7 +307,7 @@ export function street(C, l) {
       name = D.pick(YARD),
       deep = name === 'treeShrine' ? 6 : name === 'spirit' ? 1.6 : 2.4,
       [px, py, a] = l.beside(s, side, l.half + 0.8 + deep);
-    if (g.wood(px, py) || !g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
+    if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
     g.take(px, py, deep);
     if (name === 'spirit' || name === 'treeShrine') {
       put(name, px, py, a);
