@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
+import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
@@ -46,7 +47,12 @@ export function shared(src) {
     b = a < 0 ? -1 : s.indexOf('\n}', a);
   if (b > 0) s = s.slice(0, a) + 'float own(vec3 q, vec3 N, float soft) { return 1.; }' + s.slice(b + 2);
   // the bulb of a stall lights whoever stands near
-  s = s.replace(/gl_FragColor = vec4\(c, 1\.\);/, (all) => `c += alb * stall(vP, ${/lit\(alb, M,/.test(s) ? 'M' : 'N'}); ${all}`).replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
+  s = s
+    .replace(/gl_FragColor = vec4\(c, 1\.\);/, (all) => {
+      const n = /lit\(alb, M,/.test(s) ? 'M' : 'N';
+      return `c += alb * (stall(vP, ${n}) + WHO(${T.part}).w * uNight * uNight * vec3(1., .95, .84) * (.52 + .34 * ${n}.y)); ${all}`;
+    })
+    .replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
@@ -143,7 +149,7 @@ export class Close {
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
     this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
-    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
+    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 }, ...KEY };
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
       const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
@@ -312,6 +318,7 @@ export class Close {
       data[w + T.part * 4 + 1] = q === big || !fine ? 2 : 1 - fine;
       if (p.thin) data[w + T.part * 4 + 1] = Math.min(data[w + T.part * 4 + 1], 1 - p.thin);
       data[w + T.part * 4 + 2] = p.along ? 1 : 0;
+      data[w + T.part * 4 + 3] = p.lit ?? 0; // 0..1: under the lamps of a carriage
       const g = p.body.gaze;
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;

@@ -12,7 +12,7 @@ export { place } from './place.js';
 const { min, max, sin, cos, PI } = Math;
 const CREAM = 0xeee2c6, ROSE = 0xb0603c; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe6bc, 1.5, 46);
+  P.flood(0xffe6bc, 1.7, 100);
   P.part('foot', { near: 320, close: 20 }, foot);
   P.part('body', { near: 420, close: 34 }, body);
   P.part('court', { near: 160, close: 0 }, (g) => court(P, g));

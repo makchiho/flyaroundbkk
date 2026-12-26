@@ -8,6 +8,7 @@ import * as E from '../engine.js';
 import { SPECS } from './vehicles-specs.js';
 import { Rig, SURFACE } from './wheels.js';
 import { Boat } from './wheels-water.js';
+import { ajar } from './hero/getin.js';
 import { swell } from './wheels-waves.js';
 import { make } from './garage/index.js';
 import * as vehicles from './vehicles.js';
@@ -119,7 +120,7 @@ function sit(seated) {
   on.rig.place(s.x, s.y + 0.02, s.z, s.a, S.two ? [0, 1, 0] : up);
   on.phase = seated ? 'go' : 'in';
   on.t = 0;
-  on.took = S.two || S.kind === 'cycle' || S.water ? 0.7 : 1.1;
+  on.took = S.two || S.kind === 'cycle' || S.water ? 0.7 : S.kind === 'car' ? 1.7 : 1.1;
   on.high = undefined;
   on.lamp = null;
   on.motor = horn.motor(S, s);
@@ -237,8 +238,8 @@ function step(dt) {
   if (on.phase === 'in') {
     I.steer = I.gas = I.back = 0;
     I.brake = true;
-    on.doors[on.side > 0 ? 0 : 1] = ss(0, 0.28, on.t / on.took) * (1 - ss(0.72, 1, on.t / on.took));
-    if (on.t > on.took * 0.72 && !on.shut) ((on.shut = true), horn.door(S, on.stand, false));
+    on.doors[on.side > 0 ? 0 : 1] = ajar(on.t / on.took);
+    if (on.t > on.took * 0.93 && !on.shut) ((on.shut = true), horn.door(S, on.stand, false));
     if (on.t > on.took) {
       on.phase = 'go';
       on.doors[0] = on.doors[1] = 0;
@@ -268,8 +269,8 @@ function step(dt) {
   } else if (on.phase === 'out') {
     I.steer = I.gas = I.back = 0;
     I.brake = true;
-    on.doors[on.side > 0 ? 0 : 1] = ss(0, 0.35, on.t / on.took);
-    if (on.t > on.took * 0.85) return void out();
+    on.doors[on.side > 0 ? 0 : 1] = ajar(1 - on.t / on.took);
+    if (on.t > on.took * (on.car?.hinge ? 1 : 0.85)) return void out();
   }
   look(rig.body.p[0], rig.body.p[2]);
   rig.assist = play.assist;
@@ -356,7 +357,8 @@ function back() {
     rig.place(x, g.y, z, g.a);
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      p = vehicles.room(id, x, z, PI / 2 - rig.body.heading, on.stand) || { x, y, z, a: rig.body.heading };
+      to = rig.body.heading || 0,
+      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
@@ -613,6 +615,7 @@ function body(dt, r) {
   if (hero?.sit) {
     hero.show?.();
     hero.head?.(!inside);
+    r.hinge = on.car?.hinge;
     r.way = on.phase === 'in' ? min(1, on.t / on.took) : on.phase === 'out' ? 1 - min(1, on.t / on.took) : 1; // 0 at the door, 1 seated
     hero.sit(r, dt, 0, play.online?.doing);
   } else if (P?.lead && !inside && on.phase !== 'in' && on.phase !== 'out') {
@@ -666,6 +669,7 @@ function camera() {
     fov,
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };
 }

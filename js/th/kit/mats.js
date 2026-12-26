@@ -46,7 +46,7 @@ export const TABLE = {
   gold: row(0xffffff, { lay: 'pressed', u: 0.46, v: 0.46, deep: 0.35, tone: 0.3, ro: 0.27, me: 0.78, patch: 0.3, streak: 0.3, kind: 'gold' }), // gold leaf
   petal: row(0xffffff, { lay: 'petal', u: 0.42, v: 0.42, fit: 1, deep: 1.0, ro: 0.3, me: 0.8, patch: 0.3, kind: 'gold' }), // a row of lotus petals to a face; p = 1: in the colour given instead of gold
   kanok: row(0xffffff, { lay: 'kanok', u: 1.2, v: 1.2, deep: 1.0, ro: 0.3, me: 0.8, patch: 0.3, kind: 'gold' }), // gilded carving all over
-  gable: row(0x7a1c16, { lay: 'kanok', u: 1.2, v: 1.2, fit: 2, deep: 1.1, mask: 1, ro: 0.16, f0: 0.08, patch: 0.15, kind: 'mirror' }), // gilded scrolls on glass of the colour; p: how much larger
+  gable: row(0x7a1c16, { lay: 'kanok', u: 1.2, v: 1.2, fit: 2, deep: 1.1, mask: 1, ro: 0.16, f0: 0.08, patch: 0.15, kind: 'mirror' }), // gilded scrolls on glass of the colour; p: how much larger; q: how much weaker the gold
   mosaic: row(0x1f7a55, { lay: 'mirrors', u: 0.54, v: 0.54, deep: 1.0, mask: 2, join: 0xd9a63a, ro: 0.1, f0: 0.12, patch: 0.1, kind: 'mirror' }), // small mirrors of coloured glass set in gilt
   frost: row(0xf6f6f4, { lay: 'kanok', u: 0.9, v: 0.9, deep: 1.2, mask: 4, ro: 0.5, patch: 0.08, streak: 0.15, top: 0.2, kind: 'mirror' }), // white carving edged with mirror
   enamel: row(0x1238a8, { lay: 'kanok', u: 1.4, v: 1.4, deep: 0.8, mask: 1, ro: 0.2, f0: 0.06, patch: 0.1, kind: 'mirror' }), // deep blue with gold lines

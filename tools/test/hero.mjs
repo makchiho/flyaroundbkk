@@ -224,4 +224,32 @@ for (const look of [{}, { head: 'straw', sex: 'f', hair: 'long' }, { head: 'scar
   assert(b.index.length / 3 > 20000 && b.index.length / 3 < 52000, `triangles: ${b.index.length / 3}`);
   assert(b.pos.every(Number.isFinite), 'every point of the body has a place');
 }
+// however wide trousers are and however coarse the net: two legs, no cloth between them, and each held by its own bones
+const LEG = ['thigh', 'thighT', 'midThigh', 'midKnee', 'shin', 'foot', 'toe'];
+for (const cut of [
+  { hem: 0.1, radius: [0.115, 0.11, 0.09], gather: 0.05, ease: 0.02 },
+  { hem: 0.045, radius: [0.105, 0.1, 0.112], ease: 0.014 },
+  { hem: 0.3, radius: [0.12, 0.12, 0.12], ease: 0.02 },
+  { hem: 0.46, radius: [0.1, 0.092, 0.092] },
+])
+  for (const detail of [0.12, 0.22, 0.5, 1]) {
+    const { pos, info, bones, shares, index } = make({ legs: { cut, stuff: 'linen' } }, detail),
+      cloth = (i) => info[i * 4 + 1] === 5,
+      what = `trousers ${cut.radius} at detail ${detail}`;
+    let n = 0;
+    for (let i = 0; i < info.length / 4; i++) {
+      if (!cloth(i) || pos[i * 3 + 1] > 0.6) continue;
+      n++;
+      const other = LEG.map((b) => BONE[b + (pos[i * 3] > 0 ? 'R' : 'L')]);
+      for (let k = i * 4; k < i * 4 + 4; k++)
+        assert.ok(!other.includes(bones[k]) || shares[k] < 6, what + ': held by the other leg');
+    }
+    assert.ok(n > 100, what + ': no cloth');
+    for (let t = 0; t < index.length; t += 3) {
+      const c = [...index.subarray(t, t + 3)];
+      if (!c.every((i) => cloth(i) && pos[i * 3 + 1] < 0.68)) continue;
+      const x = c.map((i) => pos[i * 3]);
+      assert.ok(Math.min(...x) * Math.max(...x) >= 0, what + ': cloth between the legs');
+    }
+  }
 console.log('hero ok');

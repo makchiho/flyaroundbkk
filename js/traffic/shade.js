@@ -13,7 +13,7 @@ attribute float aM;
 attribute vec2 aW;
 attribute vec4 iA;  // x, y, z, heading
 attribute vec4 iB;  // paint, variant + 8 * tone
-attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside)
+attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside, 32 times 0 to 15 how far it has faded)
 uniform vec3 uCam;
 #ifdef BIGS
 uniform vec4 uB[36], uT[16];
@@ -45,7 +45,7 @@ void main() {
   p.y += up_ * (Z.x - 1.);
 #endif
   bool gone = part > .5 && (part < 6.5 ? abs(part - var) > .5 : part < 7.5 ? var > 4.5 : part < 8.5 ? sd >= .5 : part < 9.5 ? sd < .5
-            : part < 10.5 ? fl > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
+            : part < 10.5 ? mod(fl, 32.) > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
   if (gone) p = vec3(0., .3, 0.);
   vL = p;
   vO = n;
@@ -514,6 +514,7 @@ void main() {
     c = glass * (1. - F) + refl * F + uSunCol * nl * sh * ggx(M, V, H, nl, .003) * .05 * shine;
     if (uFlash > .001) c += FLASH * uFlash * F * .3;
   } else c = glow(s, M, G, V, h, refl);
+  if (vS.z > 31.5 && ign() < floor(vS.z / 32.) / 15.) discard;   // a car that only I see, where another player is
   gl_FragColor = vec4(max(c, 0.), 1.);
 }
 `;

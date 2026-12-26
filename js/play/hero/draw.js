@@ -5,6 +5,8 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { COMMON } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
+import { Goods } from './goods.js';
+import { KEY } from './key.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
 
 const v = (x) => ({ value: x }),
@@ -79,15 +81,20 @@ export class Figure {
       uSoaked: v(0),
       uBare: v(0),
       uFrom: v(new M4()),
+      ...KEY,
     };
     const kind = first ? E.riding : E.moving,
       two = { side: THREE.DoubleSide };
-    this.mats = [SKIN_FS, CLOTH_FS, HAIR_FS].map((f, i) => {
-      const m = kind(E.mat(VS, f, this.u, i ? two : {}));
-      // a mark of their own, so that the pass below knows whom it need not darken twice
-      m.fragmentShader = m.fragmentShader.replace(/gl_FragColor\.a=\.9[68];}$/, `gl_FragColor.a=${first ? '.95' : '.975'};}`);
+    // a mark of their own, so that the pass below knows whom it need not darken twice
+    this.marked = (m) => {
+      kind(m).fragmentShader = m.fragmentShader.replace(
+        /gl_FragColor\.a=\.9[68];}$/,
+        `gl_FragColor.a=${first ? '.95' : '.975'};}`,
+      );
       return m;
-    });
+    };
+    this.mats = [SKIN_FS, CLOTH_FS, HAIR_FS].map((f, i) => this.marked(E.mat(VS, f, this.u, i ? two : {})));
+    this.goods = new Goods(this, stage, this.row);
     this.dark = new THREE.ShaderMaterial({
       vertexShader: CAST_VS,
       fragmentShader: CAST_FS,
@@ -145,11 +152,13 @@ export class Figure {
   show(on) {
     this.shown = on && this.meshes.length > 0;
     for (const o of this.meshes) if (o !== this.cast) o.visible = this.shown;
+    if (!this.shown) for (const t of this.goods.all.values()) t.mesh.visible = false;
   }
   free() {
     this.show(false);
     this.strip();
     for (const m of this.mats) m.dispose();
+    this.goods.free();
     sheet.rows[this.row] = null;
     everyone.delete(this);
   }
@@ -206,7 +215,8 @@ export function ready() {
 
     sheet.map.viewport.set(spot[0] * SHEET, spot[1] * SHEET, spot[2] * SHEET, spot[2] * SHEET);
     r.setRenderTarget(sheet.map);
-    for (const o of stage.children) o.visible = o === f.cast;
+    const own = [f.cast, ...f.goods.shades()];
+    for (const o of stage.children) o.visible = own.includes(o);
     r.render(stage, cam);
   }
   sheet.map.viewport.set(0, 0, SHEET, SHEET);

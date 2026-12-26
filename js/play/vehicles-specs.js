@@ -609,6 +609,10 @@ for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;
   // where one stands to get in: beside the driver's seat; boats: amidships at the side
-  s.door ??= [s.water ? 0 : s.seats[0].hip[0] + (s.wheels.length > 3 ? 0.1 : 0), s.size[1] / 2 + (s.two ? 0.38 : 0.5)];
+  // and out of the way of a car's door as it swings open
+  s.door ??= [
+    s.water ? 0 : s.seats[0].hip[0] + (s.wheels.length > 3 ? (s.seats[0].style === 'car' && s.kind === 'car' ? -0.5 : 0.1) : 0),
+    s.size[1] / 2 + (s.two ? 0.38 : 0.5),
+  ];
   s.shell = { low: 0.22, belt: s.size[2] * 0.55, top: s.size[2], tx: 0.55, tz: 0.7, ...s.shell };
 }
