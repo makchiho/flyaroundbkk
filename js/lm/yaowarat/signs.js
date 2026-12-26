@@ -1,7 +1,7 @@
 // The signs of Yaowarat Road: some four hundred, no two alike, each put together from a panel, its lights and single letters.
 // They are two instanced meshes. Every sign also reports the light it throws, which glow.js paints on the houses, roofs and wet asphalt.
 import * as THREE from 'three';
-import { scene, shadowScene, Q } from '../../engine.js';
+import { here, scene, shadowScene, Q } from '../../engine.js';
 import { service } from '../../mod/cables.js';
 import { houses, dice, along, facade, KEY, LENGTH } from './road.js';
 import { glyph, letters, MARGIN, uv } from './glyphs.js';
@@ -379,8 +379,8 @@ export function build() {
     H = new THREE.Mesh(g, panelShade());
   T.renderOrder = 5;
   for (const m of [P, T, H]) m.matrixAutoUpdate = false;
-  scene.add(P, T);
-  shadowScene.add(H);
+  scene.add(here(P), here(T));
+  shadowScene.add(here(H));
   meshes = [P, T, H];
   return { panels: panels.length / 12, letters: texts.length / 16, lights: lights.length };
 }

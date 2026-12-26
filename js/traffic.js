@@ -3,7 +3,7 @@
 //   lights.js throws their light on the road; flow.js carries the streams in the distance; river.js is everything afloat.
 import { cleared } from './extras/ground.js';
 import * as THREE from 'three';
-import { G, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from './engine.js';
+import { G, alt, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from './engine.js';
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build, M } from './build.js';
@@ -15,7 +15,8 @@ import * as sim from './traffic/sim.js';
 import * as lights from './traffic/lights.js';
 import * as flow from './traffic/flow.js';
 import * as river from './traffic/river.js';
-import { settled, hero, heroReady } from './traffic/hero.js';
+import { settled, hero, heroReady, inDistrict } from './traffic/hero.js';
+import { home } from './land/frame.js';
 import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river };
 export let count = 0;
@@ -24,10 +25,14 @@ const { inst, emit, flush } = fleet;
 
 // ---- parked cars along the small streets ----
 const parked = new Map();
+hooks.shift.push((dx, dz) => {
+  for (const P of parked.values()) for (const v of P) ((v.x += dx), (v.z += dz));
+  at = null;
+});
 // Where the real kerb is known, keep to it: gives the sideways offset for a vehicle standing `gap` metres from the kerb,
 // or null when there is no kerb within reach and it would stand in the road
 function kerb(x, y, nx, ny, side, o, gap) {
-  if (!hero?.isRaised || !hero.inArea(x + nx * o, y + ny * o)) return o;
+  if (!inDistrict(x + nx * o, y + ny * o)) return o;
   const up = (d) => hero.isRaised(x + nx * d, -(y + ny * d));
   if (up(0)) return null;
   for (let d = 1; d < 9; d += 0.5) if (up(side * d)) return d > gap + 1.2 ? side * (d - gap) : null;
@@ -39,7 +44,7 @@ function park(cell, small) {
   let s = cell.cx * 7919 + cell.cy * 104729;
   const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (const L of small) {
-    if (L.f & 4) continue;
+    if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
       p = L.c < 5.5 ? 0.5 : 0.3;
     for (const side of [1, -1]) {
@@ -68,6 +73,11 @@ function park(cell, small) {
             x: x - (dy / l) * o,
             z: -(y + (dx / l) * o),
             a: Math.atan2(dy, dx) + (side < 0 ? Math.PI : 0) + (moto && !stall ? side * 1.1 : (r() - 0.5) * 0.04),
+            // on a hill it leans with the road, unless it stands across it
+            ...(L.g && {
+              y: L.g[i - 1] + ((L.g[i] - L.g[i - 1]) * t) / l + 0.042,
+              pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
+            }),
           });
         }
         d += l;
@@ -80,23 +90,26 @@ function park(cell, small) {
 // ---- set-up and streaming ----
 const small = new Map(); // decoded minor streets, by cell, folded into one array each: the city has some fifty thousand of them
 const fold = (list) => {
-  const a = new Float32Array(list.reduce((n, L) => n + 5 + L.x.length * 2, 0));
+  const size = (L) => 6 + L.x.length * (L.g ? 3 : 2),
+    a = new Float32Array(list.reduce((n, L) => n + size(L), 0));
   let o = 0;
   for (const L of list) {
-    a.set([L.x.length, L.w, L.c, L.f, L.cf], o);
-    a.set(L.x, o + 5);
-    a.set(L.y, o + 5 + L.x.length);
-    o += 5 + L.x.length * 2;
+    a.set([L.x.length, L.w, L.c, L.f, L.cf, L.g ? 1 : 0], o);
+    a.set(L.x, o + 6);
+    a.set(L.y, o + 6 + L.x.length);
+    if (L.g) a.set(L.g, o + 6 + L.x.length * 2);
+    o += size(L);
   }
   return a;
 };
 const unfold = (a) => {
   const out = [];
   for (let o = 0; o < a.length;) {
-    const [n, w, c, f, cf] = a.subarray(o, o + 5);
-    o += 5;
-    out.push({ x: Array.from(a.subarray(o, o + n)), y: Array.from(a.subarray(o + n, o + 2 * n)), w, c, f, cf });
-    o += 2 * n;
+    const [n, w, c, f, cf, hilly] = a.subarray(o, o + 6);
+    o += 6;
+    const row = (k) => Array.from(a.subarray(o + k * n, o + k * n + n));
+    out.push({ x: row(0), y: row(1), w, c, f, cf, ...(hilly && { g: row(2) }) });
+    o += (hilly ? 3 : 2) * n;
   }
   return out;
 };
@@ -130,7 +143,8 @@ export function init() {
 export let reach = 0;
 let at = null;
 function stream(eye, dens) {
-  reach = eye.y > 1100 ? 0 : Math.min(650, 430 + eye.y * 0.5) * (Q.near < 2000 ? 0.7 : 1);
+  const high = alt();
+  reach = high > 1100 ? 0 : Math.min(650, 430 + high * 0.5) * (Q.near < 2000 ? 0.7 : 1);
   if (!settled) return 0;
   let change = false;
   for (const [k, c] of cells) {
@@ -148,14 +162,14 @@ function stream(eye, dens) {
     }
   }
   // cars are parked along the kerbs, so those have to be there first
-  if (!hero || hero.built !== false)
+  if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys()) if (!parked.has(k)) park(cells.get(k), unfold(small.get(k)));
   if (!change && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
   at = eye.clone();
   return sim.focus(eye.x, -eye.z, reach, dens);
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
-const tarmac = (x, y, h) => (h < 0.6 && hero?.built && hero.inArea(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
+const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   ball = new THREE.Sphere(new THREE.Vector3(), 8);
@@ -265,23 +279,23 @@ export function update(dt, eye) {
             ez = v.z - eye.z,
             d2 = ex * ex + ez * ez;
           if (d2 < b0 || d2 >= b1) continue;
-          ball.center.set(v.x, 1, v.z);
+          const y = (v.y ??= tarmac(v.x, -v.z, 0));
+          ball.center.set(v.x, y + 1, v.z);
           ball.radius = 9;
           if (!frustum.intersectsSphere(ball)) continue;
           const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
             id = lights.KIND[k],
             fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
-          const y = (v.y ??= tarmac(v.x, -v.z, 0));
           fleet.put(
             k,
-            d2 + eye.y * eye.y,
+            d2 + (eye.y - y) ** 2,
             v.x,
             y,
             v.z,
             v.a,
             v.col,
             (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
-            0,
+            v.pitch || 0,
             v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
             v.sd * 6,
             v.k === 'moto' && v.rider ? fl - 16 : fl,
@@ -294,7 +308,7 @@ export function update(dt, eye) {
             list[i + 3] = v.a;
             list[i + 4] = id;
             list[i + 5] = fl;
-            list[i + 6] = 0;
+            list[i + 6] = v.pitch ? Math.tan(v.pitch) : 0;
             list[i + 7] = 41;
           }
         }
@@ -311,8 +325,11 @@ export function update(dt, eye) {
   lights.draw(marks[1], close, n);
   fleet.end();
   flow.update(sim.clock, Math.min(1, dens), reach, eye);
-  trains(dt, eye);
-  river.update(dt, eye, L);
+  // the elevated lines and the river are Bangkok's
+  if (home()) {
+    trains(dt, eye);
+    river.update(dt, eye, L);
+  } else quiet();
   count = n + river.count;
 }
 
@@ -395,6 +412,12 @@ export function setRails(list) {
     const n = Math.max(1, Math.round(T.len / 2600));
     for (let i = 0; i < n; i++) runs.push({ T, s: ((i + Math.random() * 0.6) / n) * T.len, v: 15, w: 0 });
   }
+}
+function quiet() {
+  if (!carsT.n && !river.count) return;
+  carsT.n = 0;
+  flush(carsT);
+  river.quiet();
 }
 function trains(dt, eye) {
   carsT.n = 0;

@@ -6,10 +6,15 @@ import { COMMON } from './glsl.js';
 import { LM_VS, LM_FS } from './lmshade.js';
 import { temple, chedi, Build } from './build.js';
 import { coarse } from './coarse.js';
-import { precinct } from './extras/ground.js';
+import { precinctHome as precinct } from './extras/ground.js';
+import { hooks } from './hooks.js';
+import { O } from './land/frame.js';
 const FAR = 9000,
   STEPS = [0, 0.8, 1.6, 3.6], // detail left out, in metres
   sets = [];
+hooks.shift.push((dx, dz) => {
+  for (const { L } of sets) for (let i = 0; i < L.length; i += 8) ((L[i] += dx), (L[i + 1] -= dz));
+});
 // the model with nothing smaller than size metres
 export function blunt(geo, size) {
   const K = Object.keys(geo.attributes), // position and normal come first, see Build
@@ -59,7 +64,7 @@ function kind(list, ref, f) {
   list = list.filter((t) => !precinct(t[0], t[1])); // the famous ones are modelled by hand
   const L = new Float32Array(list.length * 8),
     b = new Build();
-  list.forEach((t, i) => L.set([t[0], t[1], t[2], t[3], t[4] / 100, t[5], t[6] / 100, 0], i * 8));
+  list.forEach((t, i) => L.set([t[0] - O.x, t[1] + O.z, t[2], t[3], t[4] / 100, t[5], t[6] / 100, 0], i * 8));
   f(b);
   const full = b.geo(),
     G = STEPS.map((s) => blunt(full, s)),
