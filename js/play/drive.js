@@ -3,11 +3,12 @@
 //   play.enter('drive', { ride })            ride from play.vehicles.near(), or the name of one: a new one on the nearest street or water
 //   play.enter('drive', { ride: 'taxi', x, z, yaw })
 // While you sit in something play.ride describes it, see js/play/garage/SEAMS.md. play.assist 1..0: how much the vehicle helps to stay on the road.
+import * as THREE from 'three';
 import * as E from '../engine.js';
 import { SPECS } from './vehicles-specs.js';
 import { Rig, SURFACE } from './wheels.js';
 import { Boat } from './wheels-water.js';
-import { swell, sky } from './wheels-waves.js';
+import { swell } from './wheels-waves.js';
 import { make } from './garage/index.js';
 import * as vehicles from './vehicles.js';
 import * as horn from './horn.js';
@@ -70,6 +71,8 @@ const G = { fixed: true }, // stands on what does not move; the rest is met as b
     },
   };
 const near = [];
+// another player's: gets the push over the network
+const pushOther = (b, h, m) => play.online?.bump?.(b.player, cl(h.jx / m, -15, 15), cl(h.jz / m, -15, 15));
 function look(x, z) {
   near.length = boxes.length = 0;
   vehicles.solids(x, z, 14, near);
@@ -78,7 +81,7 @@ function look(x, z) {
   for (const b of near) {
     if (b.id === on.stand) continue;
     const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
-    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, hit: (h) => (b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
+    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
   }
 }
 
@@ -498,8 +501,9 @@ const ride = () => {
     revs: 0,
     lit: false,
     can: { horn: true, lights: S.kind !== 'cycle' && id !== 'jetski', brake: !S.water },
-    matrix: new Array(16).fill(0),
+    matrix: new THREE.Matrix4(),
     g: [0, 0, 0],
+    size: [S.size[1], S.size[2], S.size[0]], // width, height, length
     seat: S.seats[0],
     seats: S.seats,
     grips: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
@@ -507,7 +511,7 @@ const ride = () => {
     pedals: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
     look: [0, 0],
     door: [S.door[0], 0, S.door[1]],
-    colour: stand.look.colour.reduce((n, c) => n * 256 + Math.round(255 * cl(c) ** (1 / 2.2)), 0),
+    colour: stand.look.colour, // red, green, blue, linear
     steer: 0,
     lean: 0,
     ind: 0,
@@ -524,7 +528,7 @@ function pose(dt, v, fast) {
     b = rig.body,
     R = b.R,
     E1 = S.engine;
-  rig.matrix(r.matrix);
+  rig.matrix(r.matrix.elements);
   r.speed = v;
   r.kmh = abs(v) * KMH;
   r.revs = E1.max ? cl(rig.revs / E1.max) : cl(rig.revs / 100);
@@ -563,11 +567,11 @@ function pose(dt, v, fast) {
   // dirt from soft ground, washed off by rain
   const soft = rig.wheels?.reduce((n, w) => n + (w.on ? SURFACE[w.kind]?.dust || 0 : 0), 0) / (rig.wheels?.length || 1) || 0;
   s.dirt = cl((s.dirt || 0) + dt * (soft * min(1, fast / 12) * 0.012 - E.G.uRain.value * 0.006 - (rig.wading > 0.3 ? 0.03 : 0)));
-  Object.assign(state, { matrix: r.matrix, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
+  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
   E.ride.on = true;
-  E.ride.matrix.fromArray(r.matrix);
+  E.ride.matrix.copy(r.matrix);
   // lamps, pools of light and shadow come with those of the traffic
   const [x, y, z] = b.at([0, 0, 0]),
     roll = asin(cl(-R[7], -1, 1));
@@ -603,7 +607,7 @@ function camera() {
   const { S, rig } = on,
     b = rig.body,
     R = b.R,
-    m = play.ride.matrix,
+    m = play.ride.matrix.elements,
     v = rig.speed,
     at = (p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]], // prettier-ignore
     [back1, high, low, fov] = S.view.chase,
@@ -645,6 +649,11 @@ hooks.shift.push((dx, dz) => {
   on?.rig?.moveBy(dx, dz);
   fx.shift(dx, dz);
 });
+// another player ran into us
+play.on('pushed', (ix, iz) => {
+  const v = on?.rig?.body.v;
+  if (v && Number.isFinite(ix + iz)) ((v[0] += ix), (v[2] += iz));
+});
 // what the driver of a car hears you ask: the model can be begun
 play.on('hail', (s) => fetch(s));
 play.mode_('drive', { start, step, stop, camera });
@@ -652,6 +661,5 @@ export async function init(ctx) {
   vehicles.start(ctx);
   ({ mods } = await import('../mods.js'));
   fx.init(ctx);
-  sky.wind = 0;
 }
 export const state_ = () => on; // for tests

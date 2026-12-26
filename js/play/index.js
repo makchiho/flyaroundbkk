@@ -149,7 +149,7 @@ play.mode_('foot', {
         d = Math.hypot(dx, dz);
       going.t += dt;
       if (Math.hypot(...i.move) > 0.5 && going.t > 0.4) going = null;
-      else if (d < 0.18 || (going.t > 5 && d < 2)) {
+      else if (d < 0.18 || (going.t > 4 && d < 3.2)) {
         const g = going;
         going = null;
         if (g.yaw !== undefined) body.yaw = g.yaw;
@@ -320,10 +320,15 @@ play.use('vehicle', (me, reach) => {
     d: Math.hypot(x - me.x, z - me.z),
     go() {
       play.vehicles.hail?.(v.ride);
-      walkTo(x, z, v.yaw, () => {
-        walk.act('open', 0.6);
-        play.enter('drive', { ride: v.ride });
-      });
+      const way = [...(v.way || [])], // round its corners
+        next = () =>
+          way.length
+            ? walkTo(...way.shift(), undefined, next)
+            : walkTo(x, z, v.yaw, () => {
+                walk.act('open', 0.6);
+                play.enter('drive', { ride: v.ride });
+              });
+      next();
     },
   };
 });

@@ -16,7 +16,7 @@ const SET = [
   }),
   SIDE = 120, // the openness of the water is known on a grid
   known = new Map();
-export const sky = { wind: 0 }; // 0 calm .. 1 storm, told by js/play/drive.js
+export const sky = { wind: 0 }; // 0 calm .. 1 storm, told by js/play/vehicles.js
 function open(i, j) {
   const key = i * 65536 + j;
   let v = known.get(key);
