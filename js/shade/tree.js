@@ -164,6 +164,29 @@ varying vec3 vK;
 varying vec2 vU, vW;
 flat varying vec4 vI;
 flat varying float vOpen;
+// A model grows its leaves with its height: on a tree of 20 m they would be half a metre long. Close up every spray is filled with smaller ones of
+// its own kind, in two layers; the large one only says where there are leaves. u: place in the picture (4 x 4 sprays)
+vec4 sprays(vec2 u, vec2 ux, vec2 uy, vec4 t, float s) {
+  vec2 at = floor(u * 4.), c = u * 4. - at;
+  if (s < 1.5 || at.y > 1.5 || (at.y > .5 && at.x < 1.5)) return t;  // flowers, mango's hanging leaves and frangipani stay as drawn
+  if (at.x + at.y < .5) s = min(s, 2.);  // the feathery one is fine enough
+  vec4 best = vec4(t.rgb, 0.);
+  for (int i = 0; i < 2; i++) {
+    vec2 q = c * s + fract(float(i) * .5 + at * 7.3), k = floor(q), f = q - k - .5;
+    float a = fract(sin(dot(k, vec2(12.99, 78.23)) + float(i) * 3.7) * 437.58) * 6.2832, x = cos(a), y = sin(a);
+    mat2 R = mat2(x, y, -y, x);
+    vec4 v = textureGrad(tLeaf, (at + clamp(R * f + .5, .01, .99)) * .25, R * ux * s, R * uy * s);
+    v.rg = (transpose(R) * (v.rg * 2. - 1.)) * .5 + .5;  // the tilt of its leaves turns with it
+    // a small spray is there as a whole or not at all, so that leaves make the outline; each has its own tone
+    float there = textureLod(tLeaf, (at + clamp((k + .5 - fract(float(i) * .5 + at * 7.3)) / s, .08, .92)) * .25, 5.).a;
+    v.a *= step(.30 + .16 * fract(a * 3.1), there);
+    v.b = clamp(v.b + (fract(a * 5.7) - .5) * .16, .25, .6);
+    if (i == 0) best = v;
+    else if (best.a < .4 && v.a > best.a) best = vec4(v.rg, v.b * .82, v.a);  // the layer behind lies in the shade
+  }
+  return best;
+}
+float finer(float tall, float far, float e) { return far < mix(20., 34., e) && uSlot < 12.5 ? clamp(floor(tall / 5.5), 1., 4.) : 1.; }
 #ifdef WIN
 void main() {
   float g = ign(), far = length(uCam - vP), gn = 0.;
@@ -181,7 +204,9 @@ void main() {
     float lod = max(0., .5 * log2(max(dot(ux, ux), dot(uy, uy)) * 2048. * 2048.)), e = fract(g * 7.17), dt = ux.x * uy.y - ux.y * uy.x;
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
     float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    vec2 m = t.rg * 2. - 1., gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    float many = finer(vW.y, far, e);
+    t = sprays(vU, ux, uy, t, many);
+    vec2 m = t.rg * 2. - 1., gap = uSlot < 12.5 && many < 1.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
     t.a -= gap.x;
     vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6), F = cross(T, B);
     float face = dot(F, uCam - vP) / far, sm = smoothstep(1., 4., lod);
@@ -219,7 +244,9 @@ void main() {
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
     float e = fract(g * 7.17);
     float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    vec2 gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    float many = finer(vW.y, far, e);
+    t = sprays(vU, ux, uy, t, many);
+    vec2 gap = uSlot < 12.5 && many < 1.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
     t.a -= gap.x;
     if (t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04)) discard;
     vec2 m = t.rg * 2. - 1.;
