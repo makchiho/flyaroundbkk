@@ -153,7 +153,7 @@ export function sky(box, api) {
 // ---- passport: seventy-seven provinces, and the places everybody has heard of ----
 const INKS = ['#2d3f8f', '#8f2741', '#1f6b57', '#5a3585', '#a0461c'];
 let shapes = null;
-const day = (s) => new Date(s + 'T12:00').toLocaleDateString(lang() === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); // prettier-ignore
+export const day = (s) => new Date(s + 'T12:00').toLocaleDateString(lang() === 'th' ? 'th-TH' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); // prettier-ignore
 /** The outline of a province as an SVG path inside a square of 46 round 0, 0 */
 function outline(id) {
   const a = shapes?.find((p) => p.id === id);
@@ -184,11 +184,12 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>'
 /** A stamp as SVG: the province's shape in a double ring, its names round it, the day across it */
 export function stamp(p, date, n = 0) {
   const [id, en, th] = p,
-    ink = INKS[id % INKS.length],
-    turn = ((id * 47) % 23) - 11,
+    q = typeof id === 'number' ? id : [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7),
+    ink = INKS[q % INKS.length],
+    turn = ((q * 47) % 23) - 11,
     d = outline(id),
     up = en.toUpperCase(),
-    fit = up.length > 15 ? 7.4 : 9;
+    fit = Math.min(9, 150 / up.length);
   return `<svg viewBox="-52 -52 104 104" style="transform:rotate(${turn}deg)" role="img" aria-label="${esc(en)}, ${esc(date)}">
 <defs><path id="s${id}${n}u" d="M-36.5 0A36.5 36.5 0 0 1 36.5 0"/><path id="s${id}${n}d" d="M-43 0A43 43 0 0 0 43 0"/></defs>
 <g fill="none" stroke="${ink}"><circle r="49.5" stroke-width="2"/><circle r="32" stroke-width=".9"/></g>

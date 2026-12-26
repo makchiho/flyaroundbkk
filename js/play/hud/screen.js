@@ -19,6 +19,8 @@ const HTML = `
 <div class="h-top"><p class="h-now"><b></b><span></span></p><p class="h-money" role="status"><b></b><span></span></p></div>
 <div class="h-turn" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path/></svg><p><b></b><span></span></p></div>
 <div class="h-task" role="status"><b></b><span></span><i></i><button type="button" class="h-quit" data-t="give_up"></button></div>
+<div class="h-slip" role="status"></div>
+<div class="h-stamp" role="status"></div>
 <p class="h-ask" role="status"><kbd></kbd><span></span></p>
 <ul class="h-keys"></ul>
 <p class="h-line" role="status"></p>
@@ -140,7 +142,42 @@ export function screen() {
     task.children[2].classList.toggle('late', !!o.late);
     write(task.children[3], o.quit === false ? '' : t('give_up'));
   };
+  const slip = $('slip');
+  let slipEnd = 0;
+  /** What a job was worth: { title, rows: [[words, number], ...], total } */
+  S.slip = (o, sec = 7) => {
+    const line = (cls, a, b) => {
+      const p = document.createElement('p');
+      p.className = cls;
+      p.append(
+        Object.assign(document.createElement('span'), { textContent: a }),
+        Object.assign(document.createElement('b'), { textContent: b }),
+      );
+      return p;
+    };
+    slip.replaceChildren(
+      Object.assign(document.createElement('h3'), { textContent: o.title }),
+      ...o.rows.map(([a, b]) => line('', a, b)),
+      ...(o.total ? [line('sum', t('paid'), o.total)] : []),
+    );
+    show(slip, true);
+    slipEnd = performance.now() + sec * 1000;
+  };
+  const mark = $('stamp');
+  let markEnd = 0;
+  /** A new stamp comes down on a corner of paper. svg: see panes.js */
+  S.stamp = (svg, name, sight) => {
+    mark.innerHTML = svg;
+    mark.append(Object.assign(document.createElement('span'), { textContent: t('stamp_got', { name }) }));
+    mark.classList.toggle('sight', !!sight);
+    show(mark, false);
+    void mark.offsetWidth;
+    show(mark, true);
+    markEnd = performance.now() + 5500;
+  };
   S.tick = (t0) => {
+    if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
+    if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));

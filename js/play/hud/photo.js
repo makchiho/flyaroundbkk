@@ -141,8 +141,9 @@ export function photo({ E, C }, { where, done, taken }) {
     print.replaceChildren(P, el('div', { className: 'f-do' }, share || '', save, more));
     print.hidden = false;
     (share || save).focus({ preventScroll: true });
-    const [Ee, N] = toCountry(cam.x, cam.z);
-    taken?.({ E: Ee, N, y: cam.y, yaw: cam.yaw, pit: cam.pit, fov: cam.fov });
+    const [Ee, N] = toCountry(cam.x, cam.z),
+      word = taken?.({ E: Ee, N, y: cam.y, yaw: cam.yaw, pit: cam.pit, fov: cam.fov }, P);
+    if (word) print.prepend(el('p', { className: 'lead', textContent: word }));
   }
   take.onclick = snap;
   shut.onclick = () => hide();
