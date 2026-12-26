@@ -201,7 +201,19 @@ export function build(P) {
   P.part('gate', { near: 260, close: 26 }, (g) => {
     const [x, z] = [4.9, 23.4]; // on the way that comes up from the road
     g.at(x, y(x, z), z, -17, 1, (g) => {
-      gate(g, 5, 9.5, { kind: 'central', doors: false });
+      // two piers with niches, a lintel with the name, a roof in two laps with a smaller one riding on it, a low door to each side
+      g.both((g) => {
+        g.ink('wash', 0xf6efe2, { age: 0.45 }).box(3.5, -0.6, 0, 2.1, 1.3, 2.6).box(3.5, 0.7, 0, 1.6, 5.1, 2.1).box(3.5, 4.9, 0, 2, 0.3, 2.5, { under: true }); // prettier-ignore
+        g.ink('lacquer', 0x7a1f18).box(3.5, 1.4, 0, 0.9, 2.6, 2.16, { no: 'xX' }).ink('gold').at(3.5, 1.5, 1.09, 0, 1, (g) => g.plate([[-0.36, 0], [0.36, 0], [0.36, 1.5], [0, 2.3], [-0.36, 1.5]], 0, 0.03)); // prettier-ignore
+      });
+      g.ink('wash', 0xf6efe2, { age: 0.4 }).box(0, 5.2, 0, 8.6, 1.0, 1.9, { under: true });
+      g.ink('gold').box(0, 5.12, 0, 8.7, 0.1, 2.0, { under: true });
+      for (const a of [0, 180]) g.at(0, 5.72, 0, a, 1, (g) => g.at(0, 0, 0.97, 0, 1, (g) => P.sign(g, ['วัดไชยธาราราม', 'WAT CHALONG'], 4.6, 0.82, { back: 0x7a1f18, ink: 0xf6e2a8, thick: 0.05 }))); // prettier-ignore
+      const tiles = { laps: 2, front: 1, back: 1, field: 0xc0501c, border: 'green' };
+      g.push().turn(90);
+      roof(g, { w: 4.4, l: 10.6, y: 6.1, ...tiles });
+      g.pop();
+      roof(g, { w: 3.6, l: 5, y: 6.7, laps: 2, front: 0, back: 0, field: 0xc0501c, border: 'green' });
       g.both((g) => {
         g.ink('wash', 0xf0e6d2, { age: 0.75 }).box(9.8, -0.6, 0, 11, 2.1, 0.3).ink('tiles', 0xa8481c, { age: 0.5 }).box(9.8, 1.5, 0, 11.2, 0.16, 0.55, { under: true, top: [1, 0.4] }); // prettier-ignore
         for (let i = 0; i < 4; i++) g.ink('wash', 0xf6efe2, { age: 0.6 }).box(4.7 + i * 3.4, -0.6, 0, 0.5, 2.5, 0.5).at(4.7 + i * 3.4, 1.9, 0, 0, 1, (g) => g.ink('gold').round([[0.2, 0], [0.24, 0.1], [0.12, 0.3], [0.16, 0.42], [0, 0.75]], 8)); // prettier-ignore
