@@ -99,6 +99,8 @@ export function dressFor(r, role, kind = 'walk', act = null) {
   let row = dress(r, kind, act, LOOK[role] || null);
   // weaving is nearly always women's work
   for (let i = 0; role === 'weaver' && i < 8 && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.weaver);
+  // and it is mostly the women of the house who are up before the monks come
+  for (let i = 0, most = role === 'giver' && r() < 0.7 ? 8 : 0; i < most && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.giver);
   const q = read(row);
   if (!COSTUME[role] || !grown(q, role)) return row;
   const o = COSTUME[role](r, q.fem > 0.5);

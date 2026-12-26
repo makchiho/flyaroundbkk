@@ -2,6 +2,7 @@
 import { BONE } from '../../play/hero/rig.js';
 const { cos, sin } = Math,
   clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
+  LEVEL = new Set(['wok', 'rice', 'almsbowl', 'noodles', 'tray']),
   X = [0, 0, 0],
   Y = [0, 0, 0],
   Z = [0, 0, 0];
@@ -17,10 +18,10 @@ export function held(name, poser, where) {
   const S = poser.side[where === 'L' ? 0 : 1],
     b = BONE['hand' + where];
   const o = fixed(poser, b, [0, 1, 2].map((i) => poser.rest[b * 3 + i] + S.ha[i] * 0.083 + S.hc[i] * 0.026), [S.ha, S.hb, S.hc]); // prettier-ignore
-  if (name !== 'wok') return o;
-  // the handle lies slanting through the fist; the pan stays level but for the tilt of the hand
-  for (let i = 0; i < 3; i++) X[i] += Y[i];
-  const p = clamp(X[1] / (Math.hypot(...X) || 1), -0.5, 0.5),
+  if (!LEVEL.has(name)) return o;
+  // what is full stays level, however the wrist is turned. The handle of a wok lies slanting through the fist, and the pan tips with the hand
+  if (name === 'wok') for (let i = 0; i < 3; i++) X[i] += Y[i];
+  const p = name === 'wok' ? clamp(X[1] / (Math.hypot(...X) || 1), -0.5, 0.5) : 0,
     h = Math.hypot(X[0], X[2]) || 1,
     c = Math.sqrt(1 - p * p),
     u = X[0] / h,

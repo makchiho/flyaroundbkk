@@ -233,9 +233,11 @@ export const ACTS = {
   },
   give(P, k, t, w) {
     kneel(P, k, 0.16);
-    const u = ss(-0.2, 0.3, slow(t * 0.3 + w.seed * 4)); // offers, and then folds the hands
-    for (const s of ['L', 'R']) hand(P, s, k, [mix(0.013, 0.09, u), mix(-0.04, 0.02, u), mix(0.2, 0.36, u)], [0, mix(0.93, 0.2, u), mix(0.32, 0.95, u)], [-1, mix(0, 0.8, u), 0], 'open', 0.3); // prettier-ignore
-    to(P, 'head', k, mix(0.35, -0.1, u), 0, 0);
+    // the bowl is raised to the forehead with a wish, and then held out
+    const u = ss(-0.2, 0.3, slow(t * 0.3 + w.seed * 4));
+    hand(P, 'L', k, [mix(0.07, 0.09, u), mix(0.07, -0.08, u), mix(0.21, 0.36, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
+    hand(P, 'R', k, [mix(0.07, 0.07, u), mix(0.07, -0.08, u), mix(0.23, 0.4, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
+    to(P, 'head', k, mix(0.42, -0.08, u), 0, 0);
     face(P, k, 0.4);
   },
   sit(P, k, t, w) {

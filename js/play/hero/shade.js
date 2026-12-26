@@ -231,6 +231,11 @@ void main() {
   dif *= mix(dif, vec3(1.), .55);
   vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.76, .95, 1.));
   c += alb * uSunCol * dif * vis * sh;
+  // skylight goes under the skin too and comes back warm: a face in the shade is dim, but never grey
+  if (!eye) {
+    vec3 am = mix(uGndCol, uSkyCol, N.y * .5 + .5);
+    c += alb * a3 * (vec3(1.15, .66, .46) * dot(am, vec3(.3, .55, .15)) - am * .3);
+  }
   // ears, fingers and the wings of the nose let the sun through
   float thin = vSlot == 3 && !eye ? 1. : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
   c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .20 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
