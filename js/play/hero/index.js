@@ -168,7 +168,7 @@ class Person {
     }
   }
   /** in or on a vehicle; place: which seat, 0 the driver's */
-  sit(ride, dt = 0, place = 0) {
+  sit(ride, dt = 0, place = 0, S = {}) {
     const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
     // the vehicle looks along x with z to the right, the body along z with x to the left
     const two = s.style === 'bike' || s.style === 'cycle',
@@ -182,7 +182,17 @@ class Person {
     this.slide(dt, m4); // measured from the vehicle, which may roll already
     // the feet stay where they stood until it is their turn
     const held = g?.held && (m5.copy(m4).invert(), g.held.map((q) => P0.copy(q).applyMatrix4(m5).toArray()));
-    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? Math.min(1, g.t / g.T) : 0, held, blend: g && !sits ? g.T * 0.6 : undefined }, floor_); // prettier-ignore
+    // a gesture from the seat, if it leaves the legs alone; not before one has sat down
+    // the point to look at, seen from the seat: the body believes that it faces north at the origin
+    let look;
+    if (S.look) {
+      P0.set(...S.look)
+        .applyMatrix4(m5.multiplyMatrices(ride.matrix, m4).invert())
+        .multiplyScalar(this.k);
+      look = [-P0.x, P0.y, -P0.z];
+    }
+    const act = !g && ACTS[S.act] && !ACTS[S.act].whole ? S.act : undefined;
+    this.mover.step(dt, this.at, { mode: 'ride', act, t: S.t, look, ride, seat: s, driver: !place, k: this.k, enter: g ? Math.min(1, g.t / g.T) : 0, held, blend: g && !sits ? g.T * 0.6 : undefined }, floor_); // prettier-ignore
     spare.multiplyMatrices(ride.matrix, m4);
     this.after(dt, spare, {});
   }
@@ -376,7 +386,7 @@ export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;
 export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
 export const pose = (state, dt) => you().pose(state, dt);
-export const sit = (ride, dt, seat) => you().sit(ride, dt, seat);
+export const sit = (ride, dt, seat, state) => you().sit(ride, dt, seat, state);
 export const stand = () => {};
 export const show = (yes) => you().show(yes);
 export const hide = () => you().hide();
