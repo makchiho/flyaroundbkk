@@ -483,6 +483,7 @@ def tile(A, B, G, kind, level, dist, wet, K, P, h0, f0):
 # ---- what there is ----
 CREDITS = [
     "Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Buildings and trees taken off",
+    "Heights of some small islands: NASADEM, NASA JPL 2020 (public domain)",
     "Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
     "Pictures: contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0), colours changed",
     "Water, beaches, orchards: © OpenStreetMap contributors, Overture Maps Foundation (ODbL)",
