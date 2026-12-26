@@ -59,6 +59,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 - Moves and ticks get `clock.time()`, never time since the page opened. No Math.random() anywhere in the kit.
 - Windows: no `texture2D` with derivatives inside branches or loops; `textureLod` there. No huge functions.
 - Every hall roof is stacked from tiers with `drop` limited so that people pass under the eaves; do not lower `drop` for looks.
+- Far places (js/th/index.js): the fine land is only there within about 1 km. Beyond, a place stands `rough`: level 0 only, no solids, people, mirrors or moving things, on the land as it is drawn there. When `land.ready()` turns true it is made again `hidden` and takes over in one picture (`swap()`). The coarse land has no pads: so a rough place with a `level` over 2 m is lifted to the land that is drawn, and parts on pads more than 8 m above it (`aloft()`) are left out until then.
 - A corner that comes with the normal 0, 0, 0 takes that of its first face (`lean()` in mesh.js). Worn walls and Khmer towers hand in thousands of them; they were pitch black.
 - The engine's `soak()` squares colours to wet them, which brightens pale ones; shade.js lowers them first, so that wet marble gets darker and mirrors.
 - `g.figure(f)`: what f draws gives no shelter in cover.js. Without it the chest of a statue counted as indoors, below its own shoulders.
