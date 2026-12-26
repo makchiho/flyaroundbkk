@@ -34,7 +34,7 @@ import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { ambience, due, region, surroundings } from '../sound/place.js';
+import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { standing } from '../th/index.js';
@@ -673,9 +673,9 @@ function calls(ear) {
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
       if (desk.meta[name]?.loop) {
         all.add(c.key);
-        if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, rise: 1.2 }));
+        if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, gain: CALLS[name]?.g, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: 0.55 + (0.45 * ((c.k * 7) % 10)) / 9 });
+        desk.shot(name, { ...at, gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) });
         probe.calls++;
       }
     }
