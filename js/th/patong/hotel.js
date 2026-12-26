@@ -87,20 +87,32 @@ export function hotel(g, U) {
 /** a low restaurant by the sand: a deck, posts, tables, a roof of thatch in two gables, a kitchen at the back */
 export function shack(g, { w, d, seed: s }) {
   const n = max(2, round(w / 9)), b = w / n, h = 2.9; // prettier-ignore
-  g.ink('teak', 0x8a6a4a, { age: 0.7 }).box(0, -0.9, 0, w, 1.15, d);
+  g.ink('teak', 0x8a6a4a, { age: 0.7 }).box(0, -1.9, 0, w, 2.15, d);
   for (let i = 0; i < n; i++)
     g.at((i + 0.5) * b - w / 2, 0.25, 0, 0, 1, (g) => {
       const k = s + i, a = b * 0.5 + 0.25, e = d / 2 + 0.7, r = 2.6 + 0.5 * any(k, 2); // prettier-ignore
       g.ink('thatch', [0x8a7450, 0x7a6848, 0x94805a][k % 3], { age: 0.7 }).quad([-a, h - 0.5, e], [0, h + r, e], [0, h + r, -e], [-a, h - 0.5, -e]).quad([a, h - 0.5, -e], [0, h + r, -e], [0, h + r, e], [a, h - 0.5, e]); // prettier-ignore
-      g.ink('teak', 0x4a3424).quad([-a, h - 0.62, -e], [0, h + r - 0.12, -e], [0, h + r - 0.12, e], [-a, h - 0.62, e]).quad([a, h - 0.62, e], [0, h + r - 0.12, e], [0, h + r - 0.12, -e], [a, h - 0.62, -e]); // prettier-ignore
+      g.ink('bamboo', 0xc0a46c, { age: 0.5, glow: 0.35 }).quad([-a, h - 0.62, -e], [0, h + r - 0.12, -e], [0, h + r - 0.12, e], [-a, h - 0.62, e]).quad([a, h - 0.62, e], [0, h + r - 0.12, e], [0, h + r - 0.12, -e], [a, h - 0.62, -e]); // prettier-ignore
       g.ink('teak', 0x5a4030, { age: 0.6 });
       const m = max(2, round(d / 4.5));
       for (let j = 0; j <= m; j++) { const z = (j / m - 0.5) * (d - 0.6); g.both((g) => g.box(b / 2 - 0.2, 0, z, 0.2, h - 0.5, 0.2, { no: 'yY' })); if (g.fine) g.box(0, h - 0.62, z, b, 0.16, 0.16, { under: true }).box(0, h - 0.5, z, 0.14, r + 0.3, 0.14, { no: 'yY' }); } // prettier-ignore
       g.ink('bamboo', 0xb89a60, { age: 0.6 }).box(0, 0, -d / 2 + 0.2, b - 0.4, h - 0.5, 0.12);
       if (!g.fine) return;
       for (let j = 0; j < m; j++) for (const x of [-b * 0.23, b * 0.23]) { const z = ((j + 0.5) / m - 0.5) * (d - 2) + 0.6; if (any(k + j, x > 0) < 0.15) continue; g.at(x, 0, z, 8 * any(j, k), 1, (g) => { g.ink('teak', 0x7a5236, { age: 0.4 }).box(0, 0.7, 0, 1.3, 0.05, 0.8, { under: true }).both((g) => g.box(0.55, 0, 0, 0.07, 0.7, 0.6)); g.ink('teak', 0x5a3a26); for (const [p, q] of [[-0.35, 0.68], [0.35, 0.68], [-0.35, -0.68], [0.35, -0.68]]) g.box(p, 0, q, 0.38, 0.44, 0.36).box(p, 0.44, q + (q > 0 ? 0.17 : -0.17), 0.38, 0.45, 0.04); if (g.close) g.ink('plain', 0xf0ece0).box(0, 0.75, 0, 0.1, 0.12, 0.1).ink('glaze', 0x3a7a4a).round([[0.03, 0.75], [0.03, 0.95], [0.012, 1.0], [0.012, 1.06]], 6); }); } // prettier-ignore
-      g.ink('lamp', 0xffc880, { glow: 0.5 }).solid(false);
+      g.ink('lamp', 0xffc880, { glow: 0.9 }).solid(false);
       for (let j = 0; j < m; j++) g.ball(0, h - 0.9, ((j + 0.5) / m - 0.5) * (d - 1), 0.14, 0.18, 0.14, 8);
       g.solid(true);
     });
+}
+/** Where guests sit in it: [x, y of the seat, z, turn] in the frame of the shack, the same tables as above */
+export function guests({ w, d, seed: s }) {
+  const n = max(2, round(w / 9)), b = w / n, m = max(2, round(d / 4.5)), out = []; // prettier-ignore
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++)
+      for (const x of [-b * 0.23, b * 0.23]) {
+        const k = s + i, z = ((j + 0.5) / m - 0.5) * (d - 2) + 0.6, X = (i + 0.5) * b - w / 2 + x; // prettier-ignore
+        if (any(k + j, x > 0) < 0.15 || any(k * 5 + j, 3 + (x > 0)) < 0.35) continue;
+        for (const [p, q] of [[-0.35, 0.62], [0.35, 0.62], [-0.35, -0.62], [0.35, -0.62]]) if (any(k * 7 + j * 3 + p, q + x) > 0.35) out.push([X + p, 0.69, z + q, q > 0 ? 180 : 0]); // prettier-ignore
+      }
+  return out;
 }

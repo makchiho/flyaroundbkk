@@ -4,10 +4,17 @@ import { niche, rings } from '../kit/chedi.js';
 import { buddha } from '../kit/figures.js';
 import { area } from '../kit/mesh.js';
 import { indented, lotus, octagon, square, step } from '../kit/outline.js';
+import * as ruins from '../kit/ruins.js';
 import { dice, stump } from '../kit/ruins.js';
 const { sin, cos, PI, max, round } = Math;
 /** old brickwork, p: how much of the grey stucco is left on it, q: what grows in its joints */
-export const brick = (g, p = 0.4, q = 0.25, o = {}) => g.ink('brick', 0x9a6349, { p, q, age: 0.7, glow: 0.95, ...o });
+// the brick and laterite of Sukhothai are browner and greyer than those of the south
+export const BRICK = 0x835f4d;
+const LATERITE = 0x765a4b;
+export const base = (g, w, l, h, o = {}) => ruins.base(g, w, l, h, { colour: o.mat === 'laterite' ? LATERITE : BRICK, ...o });
+export const ruinWall = (g, l, h, t, o) => ruins.ruinWall(g, l, h, t, { colour: BRICK, ...o });
+export const rubble = (g, r, n, o) => ruins.rubble(g, r, n, { colour: BRICK, ...o });
+export const brick = (g, p = 0.4, q = 0.25, o = {}) => g.ink('brick', BRICK, { p, q, age: 0.7, glow: 0.95, ...o });
 /** old stucco, for images: warm grey, washed by six hundred rains */
 export const stucco =
   (colour = 0xcfc2aa, age = 0.42) =>
@@ -89,7 +96,7 @@ export function bellChedi(g, h, { p = 0.6, q = 0.25, plinth = 2, whole = false, 
   return g.pop();
 }
 
-/** A tower with a niche on each side under three storeys that draw in, a small bell and spire on top, as in the kingdoms of the north; h high. figure: an image in the niches */
+/** A tower with a niche on each side under three storeys that draw in, a small bell and spire on top, as in the kingdoms of the north; h high. figure: an image in the niches, or a list of the sides that have one: 0 front, 1 right, 2 back, 3 left */
 export function nicheTower(g, h, { p = 0.55, q = 0.3, figure = true, broken = false } = {}) {
   g.push().size(h);
   let y = 0;
@@ -109,7 +116,7 @@ export function nicheTower(g, h, { p = 0.55, q = 0.3, figure = true, broken = fa
         0,
         1,
         (g) =>
-        niche(g, 0.15, 0.225, 0.022, { skin: (g) => brick(g, min_(p + 0.2), q), back: 0x5a4a3c, inside: figure && g.shows(0.05) ? (g) => image(g, 0.125, { pose: 'standing', hands: 'one', age: 0.6 }) : null }), // prettier-ignore
+        niche(g, 0.15, 0.225, 0.022, { skin: (g) => brick(g, min_(p + 0.2), q), back: 0x5a4a3c, inside: figure && (figure === true || figure.includes(i)) && g.shows(0.05) ? (g) => image(g, 0.125, { pose: 'standing', hands: 'one', age: 0.6 }) : null }), // prettier-ignore
       ),
     );
   y += 0.252;
@@ -151,13 +158,13 @@ const min01 = (x) => Math.min(1, x);
 export function pillar(g, r, h, { seed = 1, square: four = false } = {}) {
   if (four) {
     const n = max(1, round(h / 0.45)), d = dice(seed); // prettier-ignore
-    g.ink('laterite', 0x7c5240, { age: 0.85, glow: 0.8 });
+    g.ink('laterite', LATERITE, { age: 0.85, glow: 0.8 });
     if (!g.fine) return g.box(0, 0, 0, r * 2, h, r * 2);
     for (let i = 0; i < n; i++)
       g.box((d() - 0.5) * 0.04, (h * i) / n, (d() - 0.5) * 0.04, r * 2, h / n - 0.012, r * 2, { top: 0.985 });
     return g;
   }
-  return stump(g, r, h, { seed, mat: 'laterite', sides: 14 });
+  return stump(g, r, h, { seed, mat: 'laterite', colour: LATERITE, sides: 14 });
 }
 
 // ---- water ----
@@ -167,7 +174,7 @@ export const shore = (plan, n = 2) => (n ? shore(plan.flatMap(([x, z], i) => { c
 export function pond(P, g, plan, y = -0.55, { colour = 0x1c2a1e, bank = 0.8 } = {}) {
   const ring = area(plan) > 0 ? plan : [...plan].reverse(),
     line = ring.map(([x, z]) => [x, 0, z]);
-  P.basin(g, ring, y, { rim: 0, colour });
+  P.basin(g, ring, y, { rim: 0, colour, calm: 0.7 });
   g.push().solid(false).ink('lawn', 0x55602f, { p: 0.35, age: 0.5 });
   g.sweep([[0.25, 0.05], [0, 0.03], [-bank * 0.5, y * 0.55], [-bank, y - 0.12]], line, { closed: true, E: false }); // prettier-ignore
   return g.pop();

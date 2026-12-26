@@ -62,6 +62,8 @@ export class Paper {
   crowd() {}
   seat() {}
   walk() {}
+  file() {}
+  festival() {}
   sound() {}
   point() {}
   bump() {}
