@@ -23,9 +23,9 @@ vec3 line(float d) {
 void main() {
   float t = uWay.z, u = fract(iD.x + t * ${V}. / ${LONG}.);
   // they leave in gusts: thicker and thinner stretches travel along with them
-  u += .012 * sin(iD.x * 6.2832 * 9.) + .006 * sin(iD.x * 6.2832 * 23.);
+  u += .0095 * sin(iD.x * 6.2832 * 9.) + .0018 * sin(iD.x * 6.2832 * 23.); // the sum of amplitude times rate stays under 1, or they pile up in clots
   u = clamp(u, 0., 1.);
-  float d = ${LONG}. * u * (.3 + .7 * u), r = (1.6 + 7. * smoothstep(0., 1100., d)) * sqrt(iD.y), a = iD.z * 6.2832 + t * (.6 + iD.w);
+  float d = ${LONG}. * u * (.3 + .7 * u), r = (1.8 + 13. * smoothstep(0., 900., d)) * pow(iD.y, .7), a = iD.z * 6.2832 + t * (.6 + iD.w);
   vec3 p = line(d), h = normalize(line(d + 3.) - p), s = normalize(cross(h, vec3(0., 1., 0.)));
   p += s * r * cos(a) + vec3(0., 1., 0.) * r * .7 * sin(a) + uAt;
   // each weaves a little on its own

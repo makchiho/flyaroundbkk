@@ -91,7 +91,8 @@ window.to_ = async (kind, n = 0, s = 6) => {
 window.eye_ = async (from, to, { frames = 2, wait = 1, fov } = {}) => {
   const c = B.E.camera,
     A = B.mods.animals;
-  B.C.set({ x: to[0], z: to[2], y: Math.max(0, to[1]), d: 10, yaw: 0, pit: 0.2 });
+  // the lens focuses on what is looked at
+  B.C.set({ x: to[0], z: to[2], y: Math.max(0, to[1]), d: Math.hypot(...to.map((v, i) => v - from[i])), yaw: 0, pit: 0.2 });
   for (let i = 0; i < 3; i++) B.C.update(0.1);
   B.C.ground = () => {
     c.position.set(...from);

@@ -94,11 +94,14 @@ void main() {
   float k = vK.x, s = vK.y, px = length(uCam - P) * .0012 / vK.z;
   vec4 q = textureLod(tNoise, vL.xz * .35 + vL.y * .23 + s * 7., WLOD(px, .35)), g = textureLod(tNoise, vL.xz * 1.7 + vL.y * 1.1 + s, WLOD(px, 1.7));
   vec3 a;
+  vec3 F = abs(cross(dFdx(vL), dFdy(vL))); // which way it faces, in its own measure
   float pick = fract(s * 13.7), polyp = g.a;
 #ifdef BUSH
   // brown to olive branches with pale growing tips, some violet or blue
   a = pick < .35 ? vec3(.30, .18, .07) : pick < .55 ? vec3(.34, .29, .09) : pick < .72 ? vec3(.17, .16, .42) : pick < .86 ? vec3(.42, .20, .30) : vec3(.13, .30, .20);
   a = mix(a, a * 1.2 + vec3(.24, .22, .20), smoothstep(.7, 1., vTip));
+  // small cups all round the branches
+  a *= mix(1., .62 + .6 * smoothstep(.25, .6, textureLod(tNoise, (F.x > F.z ? vL.zy : vL.xy) * vec2(5., 3.) + s, 0.).b), smoothstep(.012, .004, px * vK.z));
 #else
   if (k < .5) a = pick < .4 ? vec3(.33, .25, .09) : pick < .6 ? vec3(.20, .27, .08) : pick < .8 ? vec3(.36, .19, .30) : vec3(.40, .26, .19);
   else if (k < 1.5) { // winding grooves
@@ -119,7 +122,7 @@ void main() {
 #ifndef BUSH
   // polyps: small cups close together, each with a dark mouth; seen from two metres and nearer
   if (k < .5 || k > 1.5 && k < 2.5 || k > 3.5 && k < 4.5) {
-    vec2 c2 = (abs(N.y) > .6 ? vL.xz : abs(N.x) > abs(N.z) ? vL.zy : vL.xy) * vK.z * 55.;
+    vec2 c2 = (F.y > max(F.x, F.z) ? vL.xz : F.x > F.z ? vL.zy : vL.xy) * vK.z * 55.;
     c2.x += .5 * mod(floor(c2.y), 2.);
     float cup = length(fract(c2) - .5);
     a *= mix(1., mix(.45, 1.22, smoothstep(.10, .34, cup)) * (1. - .45 * smoothstep(.42, .62, cup)), smoothstep(.009, .003, px * vK.z));
@@ -226,7 +229,7 @@ export function init() {
     twigs = m('#define BUSH\n');
   herds = [
     [make(sheet(20, 11), Math.round(90 * k), round), make(sheet(11, 4), Math.round(1500 * k), round)],
-    [make(bush(7, 5), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(700 * k), twigs)],
+    [make(bush(7, 7), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(700 * k), twigs)],
   ];
 }
 // ---- what grows where ----
@@ -364,7 +367,8 @@ export function update(eye, T, sites, w, swim) {
       }
       for (const c of list ?? []) {
         const d = hypot(c[0] - E, c[1] - N);
-        if (d < R) seen.push([d, c]);
+        // the far small ones would be a point or two in the haze of the water
+        if (d < R && c[5] > 0.019 * (d - 14)) seen.push([d, c]);
       }
     }
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing

@@ -283,6 +283,9 @@ void main() {
   vQ = position.xy;
   vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
   gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));
+  // its light finds a way past the leaf in front of it: as deep as if it were a metre nearer
+  vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * e * (1. - min(1., .3 * d) / d), 1.);
+  gl_Position.z = q.z / q.w * gl_Position.w;
 }`;
 const GLOW_FS = `
 varying vec2 vQ;
