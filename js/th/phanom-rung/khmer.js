@@ -675,7 +675,7 @@ export function falseDoor(g, s, w, h) {
 export function windowOf(g, s, w, h, { n = 5, blind = false, t = 0.6 } = {}) {
   jambs(g, s, w, h, 0.2);
   if (blind) skin(g, s, 'wall').quad([-w / 2, 0, -0.1], [w / 2, 0, -0.1], [w / 2, h, -0.1], [-w / 2, h, -0.1]);
-  if (n && g.fine) g.at(0, 0, blind ? -0.02 : -t * 0.3, 0, 1, (g) => balusters(g, s, w, h, n));
+  if (n && g.fine) g.at(0, 0, blind ? 0.04 : -t * 0.3, 0, 1, (g) => balusters(g, s, w, h, n));
   return g;
 }
 
@@ -798,7 +798,12 @@ export function plinth(g, s, x0, x1, z0, z1, h, o = 0.5, y = 0, n = 1) {
   return g.pop();
 }
 /** steps of whole stones down from y = h to 0, their top edge at z = 0: w wide, wider below, n of them */
-export function stoneSteps(g, s, w, h, n = round(h / 0.24), tread = 0.36, flare = 0.12) {
+export function stoneSteps(g, s, w, h, n = Math.ceil(h / 0.225), tread = 0.36, flare = 0.12) {
+  // two steps together must stay under what a body steps over (0.46 m), or it is held at the third
+  const m = Math.max(n, Math.ceil(h / 0.225));
+  tread *= n / m;
+  flare *= n / m;
+  n = m;
   skin(g, s, 'low');
   if (!g.fine) return g.quad([-w / 2, 0, n * tread], [w / 2, 0, n * tread], [w / 2, h, 0], [-w / 2, h, 0]);
   for (let i = 0; i < n; i++) { const y = h - (h * (i + 1)) / n, k = h / n, b = w / 2 + i * flare, z = (i + 1) * tread; g.box(0, y, z / 2, b * 2, k, z, { no: 'z' }); } // prettier-ignore
