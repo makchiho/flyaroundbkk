@@ -49,7 +49,7 @@ export default [
       hold(5, { at: 'mahasarakham-hall', r: 8, goal: ['หรี่ไฟเวทีทีละดวง', 'Turn the stage lights down, one by one'], bar: ['หรี่ไฟ', 'Dimming'] }),
       cook('khaen', [
         [0, 'left', 'หายใจเข้า', 'In'], [2, 'right', 'ออก', 'Out'], [4, 'left', 'เข้า', 'In'], [5, 'right', 'ออก', 'Out'], [6, 'left', 'เข้า', 'In'], [7, 'right', 'ออก', 'Out'], [8, 'up', 'สูง', 'High'], [9, 'up', 'ค้าง', 'Hold'], [11, 'left', 'เข้า', 'In'], [12, 'right', 'ออก', 'Out'], [14, 'use', 'จบ', 'And end'],
-      ], { bpm: 90, pass: 0.5, tune: 'khaen', goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
+      ], { rounds: 2, bpm: 90, pass: 0.5, tune: 'khaen', goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
       say(
         ['crowd', '(เงียบ นานมาก แล้วก็ปรบมือไม่หยุด)', '(silence, for a long time; then applause that won’t stop)'],
         ['boem', 'จบแล้ว ...เพลง', 'It’s finished. ...The song.'],

@@ -47,8 +47,7 @@ export default [
         ['nid', 'ไม่ใช่สักกำแพง ...เดี๋ยว พลิกดูข้างหลัง มีตะไคร่น้ำ', 'None of them. ...Wait, turn it over. River moss.'],
         ['nid', 'ริมน้ำ วัดไชยวัฒนาราม ฝั่งโน้น', 'By the water. Wat Chaiwatthanaram, on the far bank.'],
       ),
-      go('ayu-pier', { by: ['bicycle', 'foot'], goal: ['ไปท่าเรือ', 'Ride to the landing'], r: 14 }),
-      ride('longtail', 'ayu-pier-water', { as: 'ayuboat' }),
+      leap('ayu-pier-water', { by: 'longtail', hour: 18, title: ['ฝากจักรยานไว้ที่ท่า', 'Bicycles stay ashore', 'แม่น้ำเจ้าพระยา อยุธยา / the river at Ayutthaya'] }),
       go('ayu-chai-water', { by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],

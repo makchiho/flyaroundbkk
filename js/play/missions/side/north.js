@@ -169,7 +169,7 @@ export default [
       go('phitlok-catch', { by: 'foot', r: 4, goal: ['ข้ามไปยืนอีกฝั่ง', 'Cross over and take your place'] }),
       cook('catch', [
         [0, 'left', 'ซ้าย', 'Left'], [3, 'right', 'ขวา', 'Right'], [6, 'left', 'ซ้าย', 'Left'], [8, 'up', 'สูง!', 'High!'], [10, 'right', 'ขวา', 'Right'], [11, 'left', 'ซ้าย', 'Left'], [12, 'right', 'ขวา', 'Right'], [13, 'up', 'สูง!', 'High!'], [15, 'use', 'รับ!!', 'CATCH!!'],
-      ], { bpm: 100, pass: 0.5, goal: ['รับผักบุ้งกลางอากาศ', 'Catch the greens in mid-air'], oops: { missed: ['อยู่บนหัว ...อร่อยไหม', 'It’s on your head. ...Any good?'] } }), // prettier-ignore
+      ], { rounds: 3, bpm: 100, pass: 0.5, goal: ['รับผักบุ้งกลางอากาศ', 'Catch the greens in mid-air'], oops: { missed: ['อยู่บนหัว ...อร่อยไหม', 'It’s on your head. ...Any good?'] } }), // prettier-ignore
       say(
         ['crowd', 'รับได้! ...ไม่หกสักใบ!', 'CAUGHT! ...Not a leaf lost!'],
         ['gob', 'คนรับคนเก่าคือเมียฉัน เขาย้ายไปเปิดร้านฝั่งตรงข้าม', 'My last catcher was my wife. She opened her own place across the road.'],

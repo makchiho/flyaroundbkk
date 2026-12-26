@@ -289,7 +289,7 @@ export default [
         [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
         [4, 'left', 'ตุ้ม', 'Boom'], [5, 'right', 'ตุ้ม', 'Boom'], [6, 'left', 'ตุ้ม', 'Boom'], [6.5, 'left', 'ตุ้ม', 'Boom'], [7, 'up', 'ชู', 'Up!'],
         [8, 'left', 'ตุ้ม', 'Boom'], [8.5, 'right', 'ตุ้ม', 'Boom'], [9, 'left', 'ตุ้ม', 'Boom'], [9.5, 'right', 'ตุ้ม', 'Boom'], [10, 'use', 'ปัง!', 'BANG!'],
-      ], { bpm: 100, pass: 0.5, tune: 'drums', goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
+      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums', goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
       say(
         ['klong', 'นั่นแหละ! ...ได้ยินไหม หมาทั้งหมู่บ้านดีใจ', 'THAT’S it! ...Hear that? Every dog in the village is pleased.'],
         ['klong', 'กลองทัดบ้านเราไปทั่วประเทศ แต่ใบนี้ไม่ขาย มันขี้เหงา', 'Our drums go all over the country. Not this one. It gets lonely.'],

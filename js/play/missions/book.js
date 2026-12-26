@@ -57,7 +57,10 @@ export class Book {
     const w = this.misses(m)[0];
     if (!w || this.s.done[m.id]) return false;
     if (w === 'lines')
-      return { th: `จบ ${m.need.lines} สายก่อน (ตอนนี้ ${this.lines()})`, en: `After ${m.need.lines} of the four lines (${this.lines()} so far)` };
+      return {
+        th: `จบ ${m.need.lines} สายก่อน (ตอนนี้ ${this.lines()})`,
+        en: `After ${m.need.lines} of the four lines (${this.lines()} so far)`,
+      };
     return { th: `ต่อจาก "${mission[w].name[0]}"`, en: `After “${mission[w].name[1]}”` };
   }
   left(run) {

@@ -33,7 +33,13 @@ export class World {
   fade = () => {};
   move = (to, o) => {
     const p = this.at(to);
-    Object.assign(this.me, { E: p.E, N: p.N, up: p.up ?? 0, v: 0, ride: o.ride ? { id: RIDES[o.ride].ids[0], name: o.ride, damage: 0 } : null });
+    Object.assign(this.me, {
+      E: p.E,
+      N: p.N,
+      up: p.up ?? 0,
+      v: 0,
+      ride: o.ride ? { id: RIDES[o.ride].ids[0], name: o.ride, damage: 0 } : null,
+    });
     if (o.hour !== undefined) this.hour = o.hour;
   };
   actor = () => {};
@@ -65,6 +71,7 @@ export function play(mission, o = {}) {
   const run = new Run(mission, W, { book: o.book, from: o.from }),
     seen = new Set(),
     spent = {},
+    failed = [],
     dt = 1 / 15;
   let asked = 0,
     from = { E: W.me.E, N: W.me.N },
@@ -77,7 +84,7 @@ export function play(mission, o = {}) {
       { me } = W,
       ui = run.ui;
     seen.add(run.i);
-    spent[run.i] = (spent[run.i] ?? 0) + dt;
+    if (!run.down) spent[run.i] = run.t + dt; // of the last try
     W.use = W.left = W.up = W.right = W.shot = false;
     me.g = me.bump = 0;
     me.v = 0;
@@ -105,12 +112,23 @@ export function play(mission, o = {}) {
       }
       const red = max(0, ...ui.meters.filter((m) => m.bad && ['wake', 'hush', 'seen'].includes(m.id)).map((m) => m.v));
       const pace = (me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) * 0.92;
-      let v = s.keep ? (s.keep[0] + s.keep[1]) / 7.2 : s.hush ? s.hush * (red > 0.4 ? 0.7 : 0.98) : s.do === 'sneak' ? (red > 0.45 ? 0.3 : me.ride ? 1.8 : 1.15) : pace;
+      let v = s.keep
+        ? (s.keep[0] + s.keep[1]) / 7.2
+        : s.hush
+          ? s.hush * (red > 0.4 ? 0.7 : 0.98)
+          : s.do === 'sneak'
+            ? red > 0.45
+              ? 0.3
+              : me.ride
+                ? 1.8
+                : 1.15
+            : pace;
       const M = run.m.M;
       if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined) {
         const want = s.do === 'follow' ? M.s - max(28, (s.shy ?? 0) + 8) : run.m.mine + 1e9,
           q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : 1.12) * (s.pace ?? pace) * dt + 0.01));
-        if (s.do !== 'follow' || want > run.m.mine) Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
+        if (s.do !== 'follow' || want > run.m.mine)
+          Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
       } else {
         const K = { gate: 0, ride: 1 },
           mark = [...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null); // prettier-ignore
@@ -125,13 +143,20 @@ export function play(mission, o = {}) {
             me.v = d < 1.5 ? 0.4 : v;
           }
           if (s.stop && d < (mark.r ?? 8)) me.v = 0;
-          if (mark.kind === 'ride' && d < 2.5) me.ride = { id: RIDES[s.kind ?? [].concat(s.by)[0]].ids[0], name: s.kind ?? [].concat(s.by).find((b) => b !== 'foot'), damage: 0 };
+          if (mark.kind === 'ride' && d < 2.5)
+            me.ride = {
+              id: RIDES[s.kind ?? [].concat(s.by)[0]].ids[0],
+              name: s.kind ?? [].concat(s.by).find((b) => b !== 'foot'),
+              damage: 0,
+            };
           if (mark.kind === 'photo' && d < (mark.r || 1e9)) W.shot = true;
         }
       }
     }
     o.each?.(run, W);
+    const f = run.fails;
     run.step(dt);
+    if (run.fails > f) failed.push(`${run.i} ${s.do} ${run.why}`);
   }
-  return { run, W, seen, spent, time: run.time };
+  return { run, W, seen, spent, failed, time: run.time };
 }

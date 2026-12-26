@@ -76,7 +76,8 @@ for (const m of ALL) {
     if (s.title) two(where, s.title, 'title', 40, 44);
     for (const k of ['to', 'at', 'from']) if (typeof s[k] === 'string' && s.do !== 'jump') place(where, s[k], k);
     if (typeof s.of === 'string') place(where, s.of, 'of');
-    for (const q of [...(s.path ?? []), ...list(s.past), ...(s.among ?? []), ...(s.gates ?? []).map((g) => g[0])]) place(where, q, 'the way');
+    for (const q of [...(s.path ?? []), ...list(s.past), ...(s.among ?? []), ...(s.gates ?? []).map((g) => g[0])])
+      place(where, q, 'the way');
     if (s.path) for (let k = 1; k < s.path.length; k++) if (!WAYS[s.path[k - 1] + '>' + s.path[k]]) bad(where, 'no way', s.path[k - 1], '>', s.path[k]); // prettier-ignore
     if (s.to && s.do === 'jump' && names[s.to] === undefined) bad(where, 'no label', s.to);
     for (const k of ['lost', 'late']) if (s[k] && names[s[k]] === undefined) bad(where, 'no label', s[k]);
@@ -120,6 +121,19 @@ for (const k in CAST) for (const h of [0.5, 6, 9.5, 13, 17, 20, 23]) {
     if (w && !P[w.place]) bad(k, 'is nowhere at', h, JSON.stringify(w));
   } // prettier-ignore
 
+if (process.argv.includes('--cues')) {
+  // every sound and every piece of music the stories ask for
+  const of = {};
+  const add = (k, id) => typeof k === 'string' && (of[k] ??= new Set()).add(id);
+  for (const m of ALL)
+    for (const s of flatten(m.steps).steps) {
+      for (const k of [s.music, s.tune, s.spec?.music, s.scene?.music]) add(k, m.id);
+      for (const l of [...(Array.isArray(s.lines) ? s.lines : []), ...(s.talk ?? []).flat(1)]) if (Array.isArray(l)) add(l[3]?.cue, m.id);
+    }
+  for (const k of Object.keys(of).sort()) console.log(k.padEnd(16), [...of[k]].join(' '));
+  process.exit(0);
+}
+
 // ---- played ----
 const legs = (from, s) => {
   // the length of the real way there, when the robot stands where a leg begins
@@ -144,13 +158,15 @@ for (const m of ALL) {
         for (const i of r.seen) seen.add(i);
         if (!pick && !rich) took[m.id] = r;
         if (r.run.over !== 'done') bad(m.id, 'ended', r.run.over);
-        if (r.run.fails) bad(m.id, 'failed on the way', r.run.fails);
+        if (r.run.fails) bad(m.id, 'failed on the way', r.run.fails, r.failed.join(', '));
       } catch (e) {
         bad(m.id, 'pick', pick, e.stack.split('\n').slice(0, 3).join(' '));
       }
     }
   }
-  const missed = steps.map((s, i) => [s, i]).filter(([s, i]) => !seen.has(i) && !['set', 'give', 'put', 'jump'].includes(s.do) && !s.if);
+  const missed = steps
+    .map((s, i) => [s, i])
+    .filter(([s, i]) => !seen.has(i) && !['set', 'give', 'put', 'jump'].includes(s.do) && !s.if);
   if (missed.length) bad(m.id, 'never reached:', missed.map(([s, i]) => i + ' ' + s.do).join(', '));
   // everything goes wrong three times in every step, then is passed over
   try {
@@ -164,7 +180,11 @@ for (const m of ALL) {
           if (run.ui.again?.pass && run.down > 1) run.pass();
           return;
         }
-        if (['go', 'race', 'chase', 'follow', 'sneak', 'cook', 'fly', 'tune', 'find'].includes(s.do) && run.t > 2 && (tried[run.i] ??= 0) < 3) {
+        if (
+          ['go', 'race', 'chase', 'follow', 'sneak', 'cook', 'fly', 'tune', 'find'].includes(s.do) &&
+          run.t > 2 &&
+          (tried[run.i] ??= 0) < 3
+        ) {
           tried[run.i]++;
           run.fail('time');
         }
@@ -198,13 +218,17 @@ for (const m of ALL) {
 for (const m of ALL) {
   const r = took[m.id];
   if (!r) continue;
-  const min = r.time / 60,
+  // a robot never misses a turn, and catches whom it wants at once: people take half as long again
+  let sec = 0;
+  r.run.steps.forEach((s, i) => (sec += Math.max(r.spent[i] ?? 0, s.do === 'chase' ? 45 : 0) * (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.4)));
+  const min = sec / 60,
     [a, b] = m.line === 'small' ? [1, 5] : m.line === 'side' ? [2, 8] : [3, 12.5];
   if (min < a || min > b) bad(m.id, `takes ${min.toFixed(1)} minutes`);
   if (Math.abs(min - m.minutes) > Math.max(1, m.minutes * 0.2)) bad(m.id, `says ${m.minutes} minutes, takes ${min.toFixed(1)}`);
   r.run.steps.forEach((s, i) => {
     if (s.time && r.spent[i] > s.time * 0.85) bad(m.id, i, s.do, s.to ?? '', `needs ${r.spent[i] | 0} of ${s.time} s`);
-    if (s.time && r.spent[i] && r.spent[i] < s.time * 0.4) bad(m.id, i, s.do, s.to ?? '', `has ${s.time} s and needs only ${r.spent[i] | 0}`);
+    if (s.time && r.spent[i] && r.spent[i] < s.time * 0.4)
+      bad(m.id, i, s.do, s.to ?? '', `has ${s.time} s and needs only ${r.spent[i] | 0}`);
   });
   if (times)
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore

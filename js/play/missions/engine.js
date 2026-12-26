@@ -95,7 +95,7 @@ class Talk {
 
 export class Run {
   constructor(mission, W, { book = null, from = null } = {}) {
-    Object.assign(this, { mission, W, book, vars: {}, along: new Set(), i: -1, tries: 0, t: 0, time: 0, over: null, m: {} });
+    Object.assign(this, { mission, W, book, vars: {}, along: new Set(), i: -1, tries: 0, fails: 0, t: 0, time: 0, over: null, m: {} });
     Object.assign(this, flatten(mission.steps));
     this.talk = null;
     this.movers = {};
@@ -218,6 +218,7 @@ export class Run {
     const s = this.step_,
       w = s.oops?.[why] ?? OOPS[why] ?? OOPS.time;
     this.tries++;
+    this.fails++;
     this.down = 0.001;
     this.why = why;
     this.W.cue('oops');
@@ -618,7 +619,11 @@ export const DO = {
     start(run, s, m) {
       m.beat = 60 / (s.bpm ?? 96);
       const lead = 4 * m.beat;
-      m.notes = s.beats.map(([b, key, th, en]) => ({ at: lead + b * m.beat, key, th, en, hit: null }));
+      // the same bars several times over, each a little faster
+      const bars = Math.ceil(s.beats.at(-1)[0] + 1.01);
+      m.notes = [];
+      for (let k = 0, at = lead; k < (s.rounds ?? 1); at += bars * m.beat, m.beat *= 0.93, k++)
+        for (const [b, key, th, en] of s.beats) m.notes.push({ at: at + b * m.beat, key, th, en, hit: null });
       m.long = m.notes.at(-1).at + 1.2;
       run.W.cue(s.tune ?? 'cook');
     },

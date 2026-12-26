@@ -17,6 +17,7 @@ export default [
         ['tonkhao', 'ขอโทษเรื่องอะไรไม่บอก น่าสงสัย', 'It doesn’t say what for. Suspicious.'],
       ),
       ride('speedboat', 'banphe-water', { as: 'sametboat' }),
+      leap('samet-out', { by: 'speedboat', hour: 16.4, title: ['กลางทาง', 'Halfway across', 'อ่าวระยอง / the bay of Rayong'] }),
       go('samet-water', { by: 'speedboat', r: 40, goal: ['ข้ามไปเกาะเสม็ด', 'Across to Koh Samet'], music: 'sea', hour: 16.6, talk: [['radio', 'ถึงเรือที่กำลังข้ามไปเสม็ด คลื่นลูกที่เจ็ดใหญ่กว่าเพื่อน', 'To the boat crossing to Samet: every seventh wave is the big one.', { at: 0.3 }]] }), // prettier-ignore
       off(),
       meet('pi', 'samet-beach', ['พบน้าปี่บนหาด', 'Find Na Pi on the beach'], [
@@ -26,7 +27,7 @@ export default [
       ]), // prettier-ignore
       cook('flute', [
         [0, 'left', 'ต่ำ', 'Low'], [2, 'up', 'สูง', 'High'], [3, 'left', 'ต่ำ', 'Low'], [4, 'right', 'กลาง', 'Mid'], [6, 'left', 'ต่ำ', 'Low'], [7, 'right', 'กลาง', 'Mid'], [8, 'up', 'สูง', 'High'], [10, 'right', 'กลาง', 'Mid'], [12, 'use', 'ค้างไว้', 'And hold'],
-      ], { bpm: 76, pass: 0.5, tune: 'flute', goal: ['ช่วยน้าปี่กดรูปี่', 'Work the finger-holes for him'] }), // prettier-ignore
+      ], { rounds: 2, bpm: 76, pass: 0.5, tune: 'flute', goal: ['ช่วยน้าปี่กดรูปี่', 'Work the finger-holes for him'] }), // prettier-ignore
       say(
         ['pi', '...ฟังสิ หมาเงียบ ...แล้วเพื่อนบ้านล่ะ', '...Listen. No dogs. ...And the neighbours?'],
         ['tonkhao', '(วิทยุ) หลับค่ะ ทั้งหาด หนูก็เกือบ', '(radio) Asleep. The whole beach. Me too, nearly.'],
@@ -190,7 +191,7 @@ export default [
       cook('nora', [
         [0, 'left', 'ซ้าย', 'Left'], [1, 'right', 'ขวา', 'Right'], [2, 'up', 'ปีกขึ้น', 'Wings'], [4, 'left', 'ซ้าย', 'Left'], [5, 'right', 'ขวา', 'Right'], [6, 'up', 'ปีกขึ้น', 'Wings'],
         [8, 'right', 'หมุน', 'Turn'], [9, 'right', 'หมุน', 'Turn'], [10, 'left', 'ซ้าย', 'Left'], [11, 'right', 'ขวา', 'Right'], [12, 'left', 'ซ้าย', 'Left'], [13, 'use', 'นิ่ง', 'Freeze'],
-      ], { bpm: 88, pass: 0.5, tune: 'nora', goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
+      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
       say(
         ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
         ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],

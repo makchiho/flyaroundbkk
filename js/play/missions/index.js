@@ -1,0 +1,168 @@
+// The stories, tied to the page. js/mods.js calls init(ctx) once and update(dt) every frame.
+//
+//   story.start(id)        begin, or go on where it was left       story.quit()      leave it; it keeps its place
+//   story.run              the Run that is on (engine.js), or null  story.book        the ledger (book.js): done, returned, what is open
+//   story.share() / adopt(o)   for playing together: a small object that says how far the party is, see README.md
+import { play } from '../index.js';
+import { hud } from '../hud/index.js';
+import * as world from './world.js';
+import { W, me } from './world.js';
+import { Run } from './engine.js';
+import { Book, MISSIONS, mission, LINES } from './book.js';
+import { load, keep } from './save.js';
+import { who } from './cast.js';
+import ITEMS, { thing, from } from './items.js';
+const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
+let ctx = null,
+  run = null,
+  panel = null, // what the interface draws
+  quietly = 0, // seconds since a card was read
+  fault = 0;
+const book = new Book(load(), keep);
+W.book = book;
+W.saved = () => run && !run.over && book.left(run.share());
+export const story = {
+  book,
+  get run() {
+    return run;
+  },
+  start(id, { again = false } = {}) {
+    const m = mission[id];
+    if (!m || (!again && !book.open(m))) return false;
+    if (run) end();
+    const left = !again && book.s.at?.id === id ? book.s.at : null;
+    // to its beginning, unless one is there already or it begins in the air
+    const p = W.at(m.at);
+    if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) W.move(p, { ride: null, leap: true });
+    run = new Run(m, W, { book, from: left });
+    show();
+    play.tell('story', 'start', id);
+    return true;
+  },
+  quit() {
+    if (!run) return;
+    book.left(run.over ? null : run.share());
+    end();
+  },
+  share: () => (run && !run.over ? run.share() : null),
+  adopt(o) {
+    if (!o) return;
+    if (run?.mission.id !== o.id) {
+      if (run) end();
+      run = new Run(mission[o.id], W, { book, from: o });
+      show();
+    } else run.adopt(o);
+  },
+};
+export default story;
+function end() {
+  const id = run.mission.id;
+  if (!run.over) run.quit();
+  run = null;
+  hud.story = panel = null;
+  world.clear();
+  W.fade(0, 0.5);
+  play.tell('story', 'end', id);
+}
+// how the interface sees it; see js/play/hud/SEAMS.md
+function show() {
+  const r = run;
+  panel = {
+    ui: r.ui,
+    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['คลื่น 77.7', '77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
+    say: () => r.say(),
+    skip: () => r.skip(),
+    choose: (i) => r.choose(i),
+    pass: () => r.pass(),
+    quit: () => story.quit(),
+    done: () => read(r),
+  };
+  hud.story = panel;
+}
+// the card has been read: rewards, and on with whatever follows at once
+function read(r) {
+  if (r !== run) return;
+  const m = r.mission;
+  end();
+  quietly = 0;
+  if (m.then && !book.done[m.then]) story.start(m.then);
+}
+// the mission is over: what it brings, with the names of things on the card
+function reward(r) {
+  const m = r.mission,
+    g = m.gives ?? {},
+    { first, best } = book.finish(m, r.time),
+    baht = Math.round((g.baht ?? 0) * (first ? 1 : 0.35)),
+    c = r.ui.card;
+  W.give({ baht, car: first ? g.car : null });
+  Object.assign(c, { baht, best: book.done[m.id].best, record: best, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
+  if (!first) for (const k of ['stamp', 'car', 'outfit', 'radio']) delete c[k];
+  play.tell('story', 'done', m.id);
+}
+const far = (m) => Math.hypot(W.at(m.at).E - me.E, W.at(m.at).N - me.N);
+export function list() {
+  const rank = new Map(book.next().map((m, i) => [m.id, i]));
+  return [...MISSIONS]
+    .filter((m) => book.done[m.id] || rank.has(m.id) || (m.after ?? []).some((a) => book.done[a]))
+    .sort((a, b) => (rank.get(a.id) ?? 500) - (rank.get(b.id) ?? 500))
+    .map((m) => ({ id: m.id, name: words(m.name), line: words(m.about), part: LINES[m.line], far: far(m), done: !!book.done[m.id], locked: book.locked(m), start: () => story.start(m.id, { again: !!book.done[m.id] }) })); // prettier-ignore
+}
+
+export async function init(c) {
+  ctx = c;
+  await world.init(c);
+  play.missions = { list };
+  play.story = story;
+  play.hands = (input) => {
+    const s = run?.step_;
+    world.hands(input, !!run && !run.over && (run.ui.wide || s?.do === 'cook' || !!run.ui.card));
+  };
+}
+// whoever stands at the beginning of a story: walk up to them and it begins
+let next = [],
+  asked = 0;
+function board(dt) {
+  if ((asked -= dt) > 0) return;
+  asked = 1;
+  const old = next;
+  next = play.mode === 'map' ? [] : book.next().filter((m) => !m.self && far(m) < 4000).slice(0, 6); // prettier-ignore
+  for (const m of old) if (!next.includes(m)) (play.spot('story/' + m.id), drop(m));
+  for (const m of next) {
+    if (old.includes(m)) continue;
+    const p = W.at(m.at);
+    play.spot('story/' + m.id, { E: p.E, N: p.N, r: 4, id: 'talk', say: words([`เริ่ม "${m.name[0]}"`, `Begin “${m.name[1]}”`]), go: () => story.start(m.id) }); // prettier-ignore
+    hud.marks.push({ E: p.E, N: p.N, kind: 'job', story: m.id, label: words(m.name) });
+  }
+}
+const drop = (m) => {
+  const i = hud.marks.findIndex((q) => q.story === m.id);
+  if (i >= 0) hud.marks.splice(i, 1);
+};
+export function update(dt) {
+  if (!ctx || fault > 5) return;
+  try {
+    step(Math.min(dt, 0.1));
+    fault = 0;
+  } catch (e) {
+    if (!fault++) console.error('missions', e.stack || e);
+    if (fault > 5) hud.story = null;
+  }
+}
+function step(dt) {
+  world.read(dt);
+  const bird = play.mode === 'fly';
+  if (!run) {
+    quietly += dt;
+    // the very first story begins by itself in the opening flight
+    if (!ctx.still && bird && me.auto && !book.done['bkk/sit'] && !book.s.at && quietly > 2.5) return void story.start('bkk/sit');
+    board(dt);
+    return;
+  }
+  // whoever chooses to walk away from the opening goes for a walk; the story waits at the station
+  if (run.mission.self && run.i < 4 && !bird && !run.over) return void story.quit();
+  world.ease(run, dt);
+  const was = run.over;
+  run.step(dt);
+  if (!was && run.over === 'done') reward(run);
+}
+export { MISSIONS, ITEMS };

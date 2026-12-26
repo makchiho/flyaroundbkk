@@ -348,6 +348,7 @@ export function update(dt) {
     return;
   }
   play.read?.(dt);
+  play.hands?.(play.input); // js/play/missions/ holds them still while a scene is on
   around?.update();
   const { me } = play;
   solid.near(me.x, me.z);

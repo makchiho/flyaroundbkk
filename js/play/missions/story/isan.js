@@ -116,6 +116,7 @@ export default [
         ['tonkhao', 'นาฬิกาบอกว่าเรามีเวลาเหลือเฟือ', 'By this watch we’ve got plenty of time.'],
       ),
       ride('pickup', 'nangrong-market', { as: 'dawn', hour: 5.35, sky: 'clear', with: 'tonkhao' }),
+      leap('rung-low', { by: 'pickup', hour: 5.6, title: ['ตีนเขา', 'At the foot of the volcano', 'พนมรุ้ง / Phanom Rung'] }),
       go('rung-gate', {
         by: 'pickup',
         r: 18,
@@ -258,7 +259,7 @@ export default [
         'They got it first. With bare hands. ...Medically, we won.',
       ]),
       label('mud'),
-      go('yaso-yard', { by: 'etan', r: 18, goal: ['ขนบั้งไฟกลับไปให้ตาพลุ', 'Take the rocket back to Ta Phlu'] }),
+      leap('yaso-yard', { by: 'foot', hour: 17.2, title: ['บั้งไฟกลับบ้าน', 'The rocket comes home', 'พร้อมโคลนทั้งทุ่ง / with most of the field'] }),
       scene(
         {
           at: 'yaso-yard',
