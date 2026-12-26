@@ -42,11 +42,12 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 Land alone, software rendering, brightness as in the game:
 - Patong at 1.7 m by day and night, from 120 m; the surf; coast north of Phuket; rubber; karst wall; jungle of Suthep.
 - Paddies near Chiang Mai at 9 h, sunset, in rain, from the air; Chiang Mai from Doi Suthep, and a sea of mist below it at sunrise (`w:'mist'`).
+- `shots/ground-regions.jpg`: the lily lake at 7.6 h on its real tile, oil palms, ridges in haze, Isan's fields, mangrove from the air, jungle floor.
 - Isan by day, evening and dawn, from 1.7 m and 60 m: red earth, cane, sugar palms. The Mekong (0_37) at evening from 250 m.
 Whole game: road 1004 to Doi Suthep on foot (banks, verges, undergrowth), Patong, all four edges of old Bangkok.
 
 ## Never seen
-Oil palm and mangrove floors, southern hills, the lily lake on its new tile, haze, a phone, Windows, a real graphics card, a long drive or flight.
+Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Known faults and doubts, worst first
 1. Bangkok's own ground (`GROUND_FS` in js/shade/ground.js, of `frames`) is flat and blurred, and next to the fields outside one sees it: a line of colour at
@@ -59,7 +60,9 @@ Oil palm and mangrove floors, southern hills, the lily lake on its new tile, haz
 4. Bamboo far off shows its stems as a yellow stump under a green ball.
 5. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel; none seen.
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
-7. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
+7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
+   edge meets the border of a tile there can be a step.
+8. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
 ## Decisions, and roads not to walk again
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
@@ -75,7 +78,7 @@ Oil palm and mangrove floors, southern hills, the lily lake on its new tile, haz
 
 ## Who waits for whom
 - From here to others: `frames` cuts roads through `cutAt()` and takes `level()` from js/th/pads.js. `mapdata` plants trees only in cells where `c[k][7]` is
-  above 0; all others are planted here. `isan` wants the lily lake at 167.5 m; land tile 14_20 exists now, not checked.
+  above 0; all others are planted here. `isan` wants the lily lake at 167.5 m; land tile 14_20 exists and the lilies lie on it.
 - To here: `andaman` offers `limestone()` in js/shade/limestone.js, meant for the `steep` branch of js/shade/land.js; they had not yet said that it looks
   right. `landdata` replaces tiles in place. `sky` owns haze, mist, night and wind.
 - Lines in files of others: js/species.js, js/grow.js, js/trees.js (`WILD`), js/shade/tree.js (bark, `lean()`, `vRoot`, `bunches()`), js/shade/mirror.js (level
@@ -83,6 +86,6 @@ Oil palm and mangrove floors, southern hills, the lily lake on its new tile, haz
   meshes named 'sea'), js/th/pads.js (`dry`), index.html and DATA.md (credits).
 
 ## Next steps
-1. The list "Never seen", first the lily lake (pier at E 263679, N 387387) and a drive of 20 km without a hole or a jolt.
+1. The list "Never seen", and a drive of 20 km without a hole or a jolt.
 2. Bangkok's outskirts, if the lead agrees. 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
 5. `karstWall()` beside this part's own rock, and the better of the two. 6. Every region to be known at a glance: southern hills, central plain.

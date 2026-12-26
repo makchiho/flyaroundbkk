@@ -171,6 +171,15 @@ void main() {
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
     }
+    if (k == 11.) {
+      // the last tide has left puddles between the roots, and the mud shines
+      flood = smoothstep(.50, .56, n1.b * .6 + n2.g * .25 + (1. - A.a) * .22);
+      a = mix(a * 1.15, a * .5 + vec3(.010, .011, .007), flood);
+      ao = mix(ao, 1., flood);
+      H *= 1. - flood;
+      rough = .86;
+      f0 = .012;
+    }
     // sand and earth by the water's edge
     vec2 w = landW(vP.xz);
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
@@ -275,6 +284,7 @@ void main() {
     if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
+    if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky
     vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
     c = mix(c, mud * (1. - F) + r * F, wetness);
   }

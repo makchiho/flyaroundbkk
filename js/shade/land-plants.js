@@ -37,7 +37,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) {
     // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
-    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .30, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .16, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
     if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .45 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
     else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
   }
@@ -65,7 +65,11 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
   else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
-  else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
+  else if (k == 11.) {
+    f = Form(0., .17, .012, 1.56, .02, .5 + clump * .4, 2.5, 0., vec3(.05, .042, .032), vec3(.12, .10, .075), 0.);  // breathing roots
+    // stilt roots: they leave the trunk at a man's height and bend down into the mud
+    if (r > .80) f = Form(1.25, 1.55, .026, .62, 2.05, clump * .75 - .22, 1., 0., vec3(.13, .098, .068), vec3(.115, .088, .062), 0.);
+  }
   else if (k == 12.) f.dens = .25 + clump * .8;
   else if (k == 13.) f = Form(0., .34, .02, 1.1, 1.3, clump * .45 - .1, 1.2, 0., vec3(.03, .045, .012), vec3(.09, .15, .035), .1);
   else if (k == 14.) {
@@ -145,7 +149,7 @@ void main() {
   float lum = dot(tint, vec3(.3, .55, .15)) + .003, own = dot(f.hi, vec3(.3, .55, .15));
   vec3 hi = mix(f.hi, tint * mix(1.25, own / lum, .6), f.sat), lo = mix(f.lo, tint * .45, f.sat * .5);
   // dry and yellowed blades among the green
-  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
+  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * (k == 11. ? 0. : k == 1. ? .3 : .7)) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
   vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .70 : k == 5. ? .58 : .66);
