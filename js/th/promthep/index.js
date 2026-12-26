@@ -68,11 +68,10 @@ export function build(P) {
     g.ink('lacquer', 0x7a1f18).box(0, 4.5, 0, 2.7, 0.35, 2.7, { no: 'yY' });
     pyramid(g, 3.6, 3.6, 4.75, 0.9, 1.6, 1.6, { field: 0xc0501c });
     g.ink('gold', undefined, { glow: 1 }).push().move(0, 5.55, 0).loft([[0.95, 0], [0.95, 0.25], [0.75, 0.35], [0.8, 0.55], [0.6, 1], [0.45, 1.35], [0.52, 1.42], [0.3, 1.6]], g.fine ? indented(2, 2, 0.13) : square(2)).round([[0.28, 1.6], [0.3, 1.7], [0.2, 1.95], [0.23, 2.05], [0.12, 2.5], [0.04, 3.5], [0.08, 3.58], [0, 4.1]], g.sides(10, 4)).pop(); // prettier-ignore
-    g.ink('gold')
-      .box(0, 0.6, 0, 1.9, 0.5, 1.7)
-      .at(0, 1.1, 0, 0, 1, (g) => brahma(g, 1.9));
+    g.ink('gold').box(0, 0.6, 0, 1.9, 0.5, 1.7);
     g.pop();
   });
+  P.part('image', { near: 70, close: 7 }, (g) => g.at(sx, sy + 2.25, sz, 0, 1, (g) => brahma(g, 1.9)));
   // the elephants people have brought: rings of them on the tiers and round them, of every size and colour
   const herd = [], COLOUR = [0x8a8680, 0x3a3836, 0xe8e0d0, 0x8a5434, 0x6a6660, 0xc89a40, 0x4a3426, 0xb8b0a4]; // prettier-ignore
   const put = (r, h, n, size, off) => {
