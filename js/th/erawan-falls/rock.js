@@ -255,12 +255,12 @@ export const span = (q) => hypot(q.w, outlet(q));
 /** a tuft of ferns, half a metre high: fronds that bend over */
 export function fern(g) {
   g.solid(false).ink('plain', 0x3f6a26, { glow: 0.3 });
-  const n = g.close ? 11 : g.fine ? 7 : 4; // prettier-ignore
+  const n = g.close ? 17 : g.fine ? 9 : 4, thin = g.fine ? 0.5 : 1; // prettier-ignore
   for (let i = 0; i < n; i++)
     g.at(0, 0, 0, i * 137.5, 0.8 + 0.4 * hash(i, 3), (g) => {
       const L = [[0, 0, 0.03], [0.3, 0.2, 0.1], [0.42, 0.46, 0.09], [0.36, 0.72, 0.01]]; // prettier-ignore
       for (let j = g.fine ? 0 : 1; j < 3; j++) {
-        const [y, z, w] = L[j], [Y, Z, W] = L[j + 1]; // prettier-ignore
+        const [y, z, w0] = L[j], [Y, Z, W0] = L[j + 1], w = w0 * thin, W = W0 * thin; // prettier-ignore
         g.quad([-w, y, z], [w, y, z], [W, Y, Z], [-W, Y, Z], { E: false });
       }
     });

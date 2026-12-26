@@ -41,30 +41,19 @@ node S/tools/page.js sukhothai /abs/out.png "js/th/view.html?place=sukhothai-mah
 ```
 `&land=1` puts a place on the real land; that needs the tiles below.
 
-## What has really been checked
-- `place.mjs` says "all well" for all six after the last merge; `links.sh`, `tools/test/pads.mjs` and `kit.mjs` pass. `worker.mjs` and
-  `solid.mjs` were each cut off after 60 s on a crowded machine without a word: not passed, not failed.
-- All six in sketches, from above and from the height of a walker. Erawan level by level on the coarse relief: pools, trail, bridges, hut and
-  brook sit on the slope. Kwai and Nakhon Pathom once each on theirs.
-- Never: any real picture; night, rain, golden hour; walking through a place (steps, thresholds, whether one falls into a pond); the real land.
+### The stage: a page that stays open
+Opening the page takes most of a minute, so `tools/dev/sukhothai/stage.mjs` keeps it open and answers on a port:
+```
+node tools/dev/sukhothai/stage.mjs open "js/th/view.html?place=sa-si&land=1&h=6.7&quick&load=400" --port 8811 &
+node tools/dev/sukhothai/stage.mjs shot /abs/out.png --port 8811 --w 900 --h 520 "await eye(-60,1.7,44,0,6,-5,60);snap(5)" "= return P.y0"
+```
+`= ...` prints a value; `reload` and `goto ADDRESS` load anew; with `&quick` nothing is drawn but by `snap(n)`, and that is what makes it bearable
+without a graphics card. Run **`node tools/places.mjs` before every load**: the land reads the copy of `place.js` in `js/th/list.js`, and with an
+old one the ground is that of yesterday. (`list.js` is not committed by us.) `P.ground(x, z)` is the height to stand on; a camera inside the
+hill shows a white void, not a fault.
 
-## Known faults, worst first
-1. The falling water and foam of Erawan are a look of their own (`P.skin` in `index.js`: holes cut by noise, moving with `uTime`). That GLSL has
-   never been compiled, not even once. Look at it first, and mind the Windows rules of the brief.
-2. The land is untested. Heights at Erawan are read off Copernicus with the treetops still in it; the bare land will lie lower and not equally
-   everywhere. Only the relation between the steps is ours: `place.js` has no `level`, so the whole hangs on the land at level 3.
-3. The river under the bridge: `WATER = -8.5` in `kwai-bridge/index.js` (rafts, boats, stairs hang on it) and `level: 32` are read off the same
-   coarse heights. If the river of the land tile lies elsewhere, change both together with the pad of the river bed (-11.5).
-4. The bridge has no rails until the commit `427c467` of the part `transit` is in `thailand`. Agreed with them: top of the rails at y = .25 of
-   the place, line `namtok`, slow trains only.
-5. The ponds of Mahathat (water at y = -.5) need pads with `dry: true`, or the map's own water lies in them a second time. `js/th/pads.js` and
-   `js/land/height.js` know it already; whether it holds there has not been seen.
-6. Brook at Erawan: on steep places the lime bed shows through the water in patches (`P.path` twice, .12 and .22 above the ground), and
-   between outlet and brook there is a visible joint.
-7. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
-   collar and spire; at Mahathat the height of the main tower (26 m); at Sa Si that of the bell chedi (21 m).
-8. By the bar of the brief all six are first versions: walls too evenly weathered, few people with something to do, and nothing
-   moves of its own but water, the carp at Erawan and the krathongs at Sa Si (the boats at the bridge lie still).
+## What has really been checked
+See the table at the end of this part; what is not in it has not been looked at.
 
 ## Decisions, and ways that led nowhere
 - The kit is not ours: what is missing goes to `kit` in a line. The walking and standing images come from its `buddha()`.
