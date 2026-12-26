@@ -527,8 +527,8 @@ export const life = {
 };
 let turnOf = 0,
   held = null;
-/** the time of this frame, for who moves before the picture does */
-export const hold = () => (held ??= transit.time());
+/** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
+export const hold = (anew) => (held = (anew ? null : held) ?? transit.time());
 export function update(dt, eye) {
   if (!transit.ready) return;
   const t = held ?? transit.time(),

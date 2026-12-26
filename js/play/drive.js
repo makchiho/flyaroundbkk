@@ -601,7 +601,7 @@ function body(dt, r) {
     hero.show?.();
     hero.head?.(!inside);
     r.way = on.phase === 'in' ? min(1, on.t / on.took) : on.phase === 'out' ? 1 - min(1, on.t / on.took) : 1; // 0 at the door, 1 seated
-    hero.sit(r, dt);
+    hero.sit(r, dt, 0, play.online?.doing);
   } else if (P?.lead && !inside && on.phase !== 'in' && on.phase !== 'out') {
     stand_in.who ??= P.outfitOf(0.37, 'walk');
     const { hip } = on.S.seats[0],
