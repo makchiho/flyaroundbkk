@@ -74,6 +74,13 @@ export function bird(S) {
           t = S.paint?.(part, { u: u / a, v: w / b, x: (x - hx) / hr, y: (y - hy) / hr, z: z / hr, n: q.n, up: q.n[1] }) || {};
         t.flow ??= part === 'leg' ? [0, -1, 0] : part === 'neck' ? [-0.35, -1, 0.1] : [-ct, -st, 0];
         t.hair ??= part === 'head' ? 0.35 : 0.7;
+        if (part === 'head') {
+          // nothing hangs over the eye, and the skin round it is dark
+          const [ex, ey, , er] = eye(S),
+            d = Math.hypot(x - ex, y - ey) / er;
+          t.hair *= 0.45 * ss(1.4, 2.6, d);
+          if (d < 1.7 && !t.skin) ((t.skin = [0.05, 0.04, 0.035]), (t.own = ss(1.7, 1.1, d)));
+        }
         return t;
       },
       shape(B) {
@@ -89,15 +96,18 @@ export function bird(S) {
         B.rod('head', [hx + hr * 0.4, hy - hr * 0.08, 0], [bill.at[0], bill.at[1], 0], hr * 0.62, bill.r * 0.95, { tag: 3, k: hr * 0.35, flat: [[0, 0, 1], 0.9] }); // prettier-ignore
         S.shape?.(B, { hx, hy, hr, T });
         // thigh and feathered shank
-        B.egg('thighR', leg.hip.map((q, i) => mix(q, leg.knee[i], 0.45)), [a * 0.3, b * 0.42, c * 0.26], [0, 0.6], { tag: 4, k: b * 0.35 });
+        B.egg('thighR', leg.hip.map((q, i) => mix(q, leg.knee[i], 0.4)), [a * 0.27, b * 0.36, c * 0.22], [0, 0.6], { tag: 4, k: b * 0.45 });
+        B.rod('thighR', leg.hip, leg.knee, b * 0.3, (leg.thigh ?? b * 0.24) * 0.9, { tag: 4, k: b * 0.4, flat: [[0, 0, 1], 0.75] });
         const E = leg.knee.map((q, i) => mix(q, leg.hock[i], bare));
         B.rod('kneeR', leg.knee, E, leg.thigh ?? b * 0.24, leg.r * 1.25, { tag: 4, k: b * 0.2 });
       },
       extras(F) {
         F.pair(() => {
-          const r = S.eye?.r ?? hr * 0.24,
-            [ex, ey, ez] = S.eye?.at ?? [0.38, 0.14, 0.72];
-          F.eye('head', [hx + ex * hr, hy + ey * hr, ez * hr], r, [0.25, 0.05, 1], S.eye?.colour ?? [0.02, 0.012, 0.008]);
+          // the eyeball sits in the skin, wherever that is
+          const [ex, ey, , r] = eye(S);
+          let z = hr * 1.5;
+          while (z > 0 && F.B.f(ex, ey, z) > 0) z -= hr * 0.02;
+          F.eye('head', [ex, ey, z - r * 0.42], r, [0.25, 0.05, 1], S.eye?.colour ?? [0.02, 0.012, 0.008]);
           legs(F, S);
           open(F, S, T, { sh, el, wr, tip });
           folded(F, S, T, sh);
@@ -117,6 +127,10 @@ export function bird(S) {
     };
   return { ...K, ...S.also };
 }
+const eye = ({ head: [hx, hy, hr], eye: E = {} }) => {
+  const [ex, ey] = E.at ?? [0.38, 0.14];
+  return [hx + ex * hr, hy + ey * hr, 0, E.r ?? hr * 0.24];
+};
 // a quill's vane: from p along d, length l, width w; up: the side seen from above; over(t): shares of the colours along it
 function quill(F, tie, p, d, l, w, up, over, { rows = 5, bend = 0.06, round = 0.7 } = {}) {
   const e = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]],
