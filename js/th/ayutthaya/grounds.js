@@ -5,13 +5,13 @@ import { image } from './images.js';
 import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
 const { max, min, round, hypot, abs } = Math;
 /** What is left of a hall w wide (x) and l long (z), its front towards +z: a plinth with steps, a floor of brick and turf, broken walls, stumps of two rows of columns, the altar.
- *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, stairs: how many in front, image: height of
+ *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, stairs: how many in front, image: height of
  *  a seated image left on the altar; ink: [plaster, grass, age, mat, colour] of the walls */
 export function* hallRuin(
   g,
   w,
   l,
-  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, ink = [0.35, 0.45] } = {}, // prettier-ignore
+  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, ink = [0.35, 0.45] } = {}, // prettier-ignore
 ) {
   const r = dice(seed * 7 + 3), iw = w - 1.4 - thick, il = l - 1.6 - thick; // prettier-ignore
   old(g, 0.08, 0.6);
@@ -40,7 +40,7 @@ export function* hallRuin(
     for (let i = 0; i < n; i++)
       for (const s of [-1, 1]) {
         if (r() < 0.2) continue;
-        const share = 0.1 + 0.5 * r(), lean = (r() - 0.5) * 5, h = 0.3 + columns * r() ** 2.6; // prettier-ignore
+        const share = 0.1 + 0.5 * r(), lean = (r() - 0.5) * 5, h = 0.3 + columns * r() ** fallen; // prettier-ignore
         if (!g.level && h < 2) continue; // from afar stumps are lost in the grass
         old(g, share, 0.35);
         g.push()
@@ -64,6 +64,21 @@ export function* hallRuin(
   }
   g.pop();
 }
+/** What is left of a small chapel, w by l, open towards +z: a plinth and three walls or fewer */
+export function* chapelRuin(g, w, l, { seed = 1, wall = 2.4, floor = 0.7, ink = [0.3, 0.5] } = {}) {
+  const r = dice(seed * 5 + 1), X = w / 2 - 1, Z = l / 2 - 1, h = () => wall * lerp(0.25, 1.2, r()), o = { low: 0.15, cell: g.level ? 1.1 : 1.9, wear: 0.09 }; // prettier-ignore
+  old(g, 0.08, 0.6);
+  yield* worn(g, square(w - 0.3, l - 0.3), [[0.15, 0], [0.15, floor * 0.4], [0, floor * 0.5], [0, floor]], { seed, wear: 0.14, cell: 1.3, lid: false }); // prettier-ignore
+  g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }).flat(square(w - 0.3, l - 0.3), floor - 0.05);
+  old(g, 0.04, 0.5);
+  if (g.level)
+    g.at(0, 0, l / 2 - 0.1, 0, 1, (g) => wornStair(g, 1.8, floor - 0.03, floor * 1.5, { seed, cheeks: 0.3, rise: 0.23 }));
+  old(g, ...ink);
+  g.push().move(0, floor - 0.08, 0);
+  yield* wallLine(g, [[-X, Z], [X, Z]], h(), 0.8, { seed: seed + 1, ...o, gaps: [[-1.1, 1.1, 0.1]] }); // prettier-ignore
+  for (const [i, L] of [[[X, Z], [X, -Z]], [[X, -Z], [-X, -Z]], [[-X, -Z], [-X, Z]]].entries()) if (r() > 0.12) yield* wallLine(g, L, h() * (i === 1 ? 1.3 : 1), 0.8, { seed: seed + 2 + i, ...o }); // prettier-ignore
+  g.pop();
+}
 /** A broken wall along a line of points, as a part of its own; open: [[x, z], ...] where a way goes through it, wide: how wide */
 export const enclosure = (
   P,
@@ -80,7 +95,7 @@ export const enclosure = (
       const cut = open.map(([x, z]) => [(x - a[0]) * u[0] + (z - a[1]) * u[1], abs((z - a[1]) * u[0] - (x - a[0]) * u[1])]).filter(([t, d]) => d < 1 && t > 0.1 - w && t < len + w - 0.1).sort((p, q) => p[0] - q[0]); // prettier-ignore
       for (const [t] of [...cut, [len + w]]) {
         const e = min(len, t - w);
-        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 1.7 }); // prettier-ignore
+        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 2, piece: g.level ? 12 : 40 }); // prettier-ignore
         from = max(0, t + w);
       }
     }

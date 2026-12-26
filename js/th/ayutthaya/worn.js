@@ -79,7 +79,7 @@ export function* worn(g, plan, prof, o = {}) {
     } else c.out = c.n;
   // ---- rows of corners from below upwards, up to where it broke off ----
   let R = prof.map((p) => [p[0], p[1], p[2] ?? 1]);
-  if (lv < 2) R = thin(R, (lv ? 0.03 : 0.34) / g.scale / (size ? big * 0.25 + 0.75 : 1));
+  if (lv < 2) R = thin(R, (lv ? 0.03 : 0.42) / g.scale / (size ? big * 0.25 + 0.75 : 1));
   let cut = null;
   if (top !== undefined) {
     // the height goes with the stretch between two corners, so that the break has upright steps like brickwork: the corner is there twice
@@ -278,20 +278,27 @@ export function* wornWall(
     e = l / 2 - t * 0.45;
   yield* worn(g, [[l / 2, t / 2], [l / 2, -t / 2], [-l / 2, -t / 2], [-l / 2, t / 2]], [[foot, 0], [foot * 0.8, min(0.35, h * 0.3)], [0, min(0.42, h * 0.34)], [0, h]], { seed, wear, cell, bite: min(0.18, t * 0.25), holes: 0.1, plaster, ...o, top: (x) => f(x), core: (x) => [clamp(x, -e, e), 0], even: true }); // prettier-ignore
 }
-/** walls along a line of points [[x, z], ...], each stretch no longer than about 12 m, so that the seams fall where bricks are missing anyway.
+/** walls along a line of points [[x, z], ...], in pieces no longer than about 12 m, so that the seams fall where bricks are missing anyway.
  *  gaps: as in wornWall(), counted from the middle of each side */
-export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], gaps = [], ...o } = {}) {
+export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], gaps = [], piece = 12, ...o } = {}) {
   const L = close ? [...pts, pts[0]] : pts;
   let k = 0;
   for (let i = 1; i < L.length; i++) {
-    const [a, b] = [L[i - 1], L[i]], len = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(len / 12)), turn = (atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / PI; // prettier-ignore
+    const [a, b] = [L[i - 1], L[i]], len = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(len / piece)), turn = (atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / PI; // prettier-ignore
     for (let j = 0; j < n; j++, k++) {
       if (skip.includes(k)) continue;
       const m = (j + 0.5) / n;
       g.push()
         .move(lerp(a[0], b[0], m), 0, lerp(a[1], b[1], m))
         .turn(turn);
-      yield* wornWall(g, len / n + t * (j === 0 || j === n - 1 ? 0.5 : 0.02), typeof h === 'function' ? h(k) : h, t, { seed: seed * 31 + k, gaps: gaps.map(([p, q, y]) => [p - (m - 0.5) * len, q - (m - 0.5) * len, y]), ...o }); // prettier-ignore
+      const tall = typeof h === 'function' ? h(k) : h;
+      if (!g.level && tall < 2.6) {
+        // from afar a low wall is a plain block, two blocks of two heights
+        for (const e of [-1, 1]) g.box((e * len) / n / 4, 0, 0, len / n / 2, tall * lerp(o.low ?? 0.3, 1, 0.35 + 0.5 * noise(k * 3.1, e * 2.3, seed, 5)), t); // prettier-ignore
+        g.pop();
+        continue;
+      }
+      yield* wornWall(g, len / n + t * (j === 0 || j === n - 1 ? 0.5 : 0.02), tall, t, { seed: seed * 31 + k, gaps: gaps.map(([p, q, y]) => [p - (m - 0.5) * len, q - (m - 0.5) * len, y]), ...o }); // prettier-ignore
       g.pop();
     }
   }
