@@ -138,7 +138,7 @@ export const elephant = {
     gloss = .05;`,
   extras(F) {
     F.pair(() => {
-      F.eye('head', [1.366, 2.02, 0.238], 0.03, [0.45, -0.05, 0.9], [0.09, 0.04, 0.012]);
+      F.eye('head', [1.366, 2.018, 0.259], 0.029, [0.45, -0.05, 0.9], [0.045, 0.024, 0.01]);
       // ear: a sail with a folded upper edge, hanging to a point
       const N = [12, 7, 4][F.fine],
         C = [10, 6, 3][F.fine],

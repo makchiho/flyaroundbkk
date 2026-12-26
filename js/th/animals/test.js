@@ -59,7 +59,7 @@ export async function put(L) {
         coat: show.pack(COATS[o.kind][o.set || 0]),
         c,
         rig,
-        feet: rig.legs ? new Feet(rig) : null,
+        feet: rig.legs?.length ? new Feet(rig) : null,
         p: newPose(),
       },
       K = c.K,

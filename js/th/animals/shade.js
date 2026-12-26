@@ -88,9 +88,15 @@ varying float vWay;
 ${K.afloat ? DEEP : ''}
 // noise on a body, taken on the side it faces; s: metres to a repeat, which holds 64 (g) or 128 (a) grains and 8 to 128 lumps (r)
 vec4 nz3(vec3 q, vec3 n, float s, float px) {
-  vec3 e = abs(n);
-  vec2 u = e.z > max(e.x, e.y) ? q.xy : e.y > e.x ? q.xz + .37 : q.zy + .71;
-  return textureLod(tNoise, u / s, max(log2(px * 512. / s), 0.));
+  // from the sides it faces, one running into the next: most places need only one look
+  vec3 e = pow(abs(n), vec3(8.));
+  e /= e.x + e.y + e.z;
+  float l = max(log2(px * 512. / s), 0.);
+  vec4 c = vec4(0.);
+  if (e.z > .04) c += textureLod(tNoise, q.xy / s, l) * e.z;
+  if (e.y > .04) c += textureLod(tNoise, (q.xz + .37) / s, l) * e.y;
+  if (e.x > .04) c += textureLod(tNoise, (q.zy + .71) / s, l) * e.x;
+  return c / dot(e, step(vec3(.04), e));
 }
 void main() {
   vec3 P = vP.xyz + uAt, V = uAt + vP.xyz - uCam, b = vB.xyz, n = normalize(vM), N = normalize(vN);
