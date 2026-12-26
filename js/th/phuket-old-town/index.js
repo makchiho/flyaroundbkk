@@ -1,6 +1,7 @@
 // Phuket's old town: Thalang Road from Yaowarat Road to Thep Krasattri Road, Soi Romanee, and the crossing of Phang Nga and Phuket Road.
 // Relied on: plan of the open map (plan.js); Wikipedia "Old Phuket Town"; phuket101.net and thethaiger.com on the bank and the police station.
 // Fronts are made up from the vocabulary of the street, not copied from single houses; shops are invented.
+import { scooter } from '../patong/grime.js';
 import { ROWS } from './plan.js';
 import { house, swag, WAY } from './house.js';
 import { SHOPS, FRONT, plant, table } from './shops.js';
@@ -110,7 +111,7 @@ export function build(P) {
       n = rows.length > 1 ? 7 : 4;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
-      P.part(`${name} ${i / n + 1}`, { near: 70, close: 12 }, function* (g) {
+      P.part(`${name} ${i / n + 1}`, { near: 62, close: 11 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             house(g, h);
@@ -165,6 +166,11 @@ function before(P, g, h, out) {
   }
   g.solid(true);
   const s = h.seed, T = h.shop.trade; // prettier-ignore
+  // scooters nose to the kerb before every third house
+  if (g.fine && (h.row === 'north' || h.row === 'south') && s % 5 === 0) {
+    const n = 2 + (s % 2);
+    for (let i = 0; i < n; i++) { const x = (i - n / 2) * 0.72 + 0.4 * (s % 2), z = max(0.45, toRoad(...out(h, x, 0)) - 3.1) + 0.95; g.at(x, at(x, z) - 0.06, z, 188 + 5 * ((s + i * 3) % 4), 1, (g) => scooter(g, [0x8a2a22, 0xd8d4c8, 0x24384e, 0x1e1e20, 0x5a7a72, 0xb8892e][(s + i * 5) % 6])); } // prettier-ignore
+  }
   const side = s % 2 ? 1 : -1;
   if (s % 3 !== 1) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
   if (s % 4 === 0) g.at(-side * (a - 0.75), 0.2, -0.75, s * 70, 1, (g) => plant(g, 0.95, [0x8a4a2c, 0x2f5a6a][s % 2]));
