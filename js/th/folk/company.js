@@ -6,7 +6,7 @@
 import { clock, dice } from '../../play/online/clock.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Person } from './mind.js';
-import { dressFor, whoIs } from './cast.js';
+import { dressFor, redress, whoIs } from './cast.js';
 import { SCENES, ball } from './scenes.js';
 import { sceneOf } from './who.js';
 import { nameOf } from './names.js';
@@ -84,7 +84,11 @@ export class Company {
       role = o.role ?? 'walker',
       kind = role === 'cook' || role === 'market' ? 'cart' : role === 'win' ? 'win' : 'stand',
       row = new Float32Array(24);
-    row.set(o.row ?? dressFor(r, role, kind), 12);
+    // dress: like another role; wear: changes to it, as redress() of cast.js takes them
+    let looks = o.row ?? dressFor(r, o.dress ?? role, kind);
+    if (o.wear) looks = redress(looks, o.wear);
+    if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
+    row.set(looks, 12);
     row[8] = dice(n, 2);
     row[10] = o.sit ? 3 : 2;
     row[7] = PI / 2 - q.yaw;
@@ -92,8 +96,9 @@ export class Company {
       y = q.y ?? this.w.height(x, z),
       who = whoIs(row, 12, row[8], role, this.w.region()),
       p = new Person(q.id, row, 0, who, [x, y, z]);
+    if (o.hat) who.hat = o.hat;
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
-    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, hat: o.hat ?? null, same: o.same, seat: o.sit ?? 0, mute: o.mute }); // prettier-ignore
+    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, seat: o.sit ?? 0, mute: o.mute }); // prettier-ignore
     p.steps = p.seed;
     q.p = p;
     this.w.minds.guests.set(q.id, p);
@@ -106,7 +111,6 @@ export class Company {
       const list = PROP[act] ?? [];
       for (let i = 0; i < list.length; i += 2) h.push([list[i], list[i + 1] || 'belly', o.colour]);
     }
-    if (o.hat) h.push([o.hat, 'head', o.colour]);
     if (h.length) this.held.set(p.id, h);
     else this.held.delete(p.id);
   }
@@ -117,6 +121,11 @@ export class Company {
     this.w.minds.guests.delete(q.id);
     this.held.delete(q.id);
     q.p = null;
+  }
+  /** somebody goes their own way from now on: nobody here moves them or sends them home */
+  release(p) {
+    this.puts.delete(p.id);
+    this.held.delete(p.id);
   }
   // ---- groups ----
   scene(name, { E, N, y = null, yaw = 0, seed = 1, key = `${name}_${floor(E)}_${floor(N)}` }) {
@@ -218,7 +227,7 @@ export class Company {
       this.due = 0.4;
       this.settle(now);
     }
-    const t = clock.time() % 100000;
+    const t = (this.w.when ?? clock.time()) % 100000;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
       if (!q.p && d < COME && minds.guests.size < 40) this.come(q);
@@ -270,7 +279,7 @@ export class Company {
   }
   /** hands everything there is to see to the drawer of things */
   things(T, seen) {
-    const t = clock.time() % 100000,
+    const t = (this.w.when ?? clock.time()) % 100000,
       e = this.w.eye;
     for (const p of seen) {
       const h = this.held.get(p.id);
