@@ -31,6 +31,7 @@ export class Soft {
       s.free = s.free ?? [0.25, 0.62, 0.85][Math.min(s.deep, 2)]; // how far it may leave its resting shape
     }
     this.was = null;
+    this.go = [0, 0]; // its speed, evened out
     this.time = 0;
   }
   shift(dx, dz) {
@@ -49,15 +50,21 @@ export class Soft {
     if (!far) {
       // where the weights of the last frame are, seen from the body as it stands now
       const o = this.was,
-        c0 = cos(PI - o.yaw),
+        go = this.go,
+        soon = Math.min(1, dt * 7);
+      // it stays behind when the body starts, stops and turns, not while it goes on evenly
+      go[0] += ((W.x - o.x) / dt - go[0]) * soon;
+      go[1] += ((W.z - o.z) / dt - go[1]) * soon;
+      const c0 = cos(PI - o.yaw),
         s0 = sin(PI - o.yaw);
       back = (p) => {
-        const wx = o.x + (p[0] * c0 + p[2] * s0) * W.k,
-          wz = o.z + (-p[0] * s0 + p[2] * c0) * W.k,
+        const wx = o.x + go[0] * dt * 0.88 + (p[0] * c0 + p[2] * s0) * W.k,
+          wz = o.z + go[1] * dt * 0.88 + (-p[0] * s0 + p[2] * c0) * W.k,
           [x, z] = body(wx - W.x, wz - W.z);
         return [x / W.k, p[1] + (o.y - W.y) / W.k, z / W.k];
       };
     }
+    if (far) this.go = [0, 0];
     this.was = { ...W };
     const balls = SOLID.map(([n, m, r]) => ({ c: F.carry(BONE[n], m), r })),
       w = body(wind[0], wind[2]),
@@ -83,8 +90,8 @@ export class Soft {
           b.v[i] += ((rest_[i] - x[i]) * stiff - b.v[i] * drag) * dt;
           x[i] += b.v[i] * dt;
         }
-        x[0] += w[0] * gust * b.free * 0.045 * dt * (1 - 0.8 * wet) * 6;
-        x[2] += w[1] * gust * b.free * 0.045 * dt * (1 - 0.8 * wet) * 6;
+        x[0] += w[0] * gust * b.free * 0.028 * dt * (1 - 0.8 * wet) * 6;
+        x[2] += w[1] * gust * b.free * 0.028 * dt * (1 - 0.8 * wet) * 6;
         for (const B of balls) {
           const d = sub(x, B.c),
             l = len(d);

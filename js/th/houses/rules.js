@@ -126,7 +126,8 @@ export function form(k, st, s, L, W, H) {
     if (st === S1.POLES || st === S1.GRANARY) f.H = H = Math.max(H, 4.4);
     f.hr = Math.min(W * mix(a, b, s), most);
     f.ov = ov;
-    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2);
+    // tall enough for a door below the eaves, which hang the lower the steeper the roof is
+    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2 + (1.5 * ov * f.hr) / Math.max(W, 1));
     f.rl = hash8(s) < hip ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
@@ -386,6 +387,11 @@ export function typify(cell, E0, N0, S, landKind = null) {
     let fronts = o.walls.map((w, i) =>
       sells ? far[i] < Math.max(best * 1.25, best + 1.5) && far[i] < 14 : far[i] === best && best < 99,
     );
+    // an outline steps back from its street here and there: what looks the same way as its front sells too
+    if (o.ring && sells) {
+      const w = o.walls[far.indexOf(best)];
+      fronts = fronts.map((f, i) => f || (far[i] < 14 && o.walls[i][4] > 3 && o.walls[i][2] * w[2] + o.walls[i][3] * w[3] > 0.8));
+    }
     // the ends of a long row are party walls, a street or not; a single deep house has its front at the end
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
@@ -481,6 +487,8 @@ export const read = (w) => {
     base: low ? 0 : foot * 0.25,
   };
 };
+/** the walls of an outline that are no front but longer than this are the back of a row */
+export const REAR = 15;
 export const readPoly = (q) => {
   const w = Math.floor(q);
   return { k: w & 15, st: (w >> 4) & 15, typed: w > 4095, front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };

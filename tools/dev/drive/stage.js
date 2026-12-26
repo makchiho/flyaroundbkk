@@ -212,7 +212,8 @@ window.onLane = async (id, cls = 2.5, look) => {
           const a = net.at(w, s, k.o, [0, 0, 0, 0]),
             b = net.at(w, s + 1, k.o, [0, 0, 0, 0]),
             d = Math.hypot(a[0] - play.me.x, a[1] + play.me.z);
-          if (d < best) ((best = d), (q = { x: a[0], z: -a[1], y: a[2] + 0.05, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), c: e.c, w: e.w }));
+          if (d < best)
+            ((best = d), (q = { x: a[0], z: -a[1], y: a[2] + 0.05, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), c: e.c, w: e.w }));
         }
       }
   if (!q) return 'no lane';

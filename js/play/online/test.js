@@ -11,8 +11,9 @@ if (!P.has('half')) {
     document.body.append(f);
     return f;
   });
-  // others wait for the machine that draws this: no picture after four minutes, and the end after five at the latest
-  const over = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 285e3 - performance.now()));
+  // others wait for the machine that draws this: no picture after four minutes, and the end after five at the latest,
+  // unless the page is kept open (tools/dev/online/bench.cjs)
+  const over = new Promise((_, no) => P.has('bench') || setTimeout(() => no(new Error('too slow')), 285e3 - performance.now()));
   over.catch(() => {});
   window.both = (f) => Promise.race([over, Promise.all(halves.map((h, i) => f(h.contentWindow, i)))]);
   while (halves.some((h) => h.contentDocument?.title !== 'ready')) await wait(200);
@@ -66,7 +67,8 @@ if (!P.has('half')) {
     [ox, oz] = frameOf(E0, N0);
   O.x = ox;
   O.z = oz;
-  let garage = null,
+  let rail = null, // js/th/transit/, once train() has been asked for
+    garage = null,
     mine = null;
   const M = new THREE.Matrix4(),
     LOOK = { variant: 0, tone: 2, seed: 0.4 };
@@ -81,7 +83,7 @@ if (!P.has('half')) {
   const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
   function move(dt) {
     const { me } = play;
-    if (play.mode === 'ride') return play.step(dt);
+    if (play.mode === 'guest' || play.mode === 'aboard') return play.step(dt);
     S.yaw += S.turn * dt;
     S.E += Math.sin(S.yaw) * S.v * dt;
     S.N += Math.cos(S.yaw) * S.v * dt;
@@ -116,19 +118,21 @@ if (!P.has('half')) {
     move(dt);
     // the camera first, as in the game: what is built in full depends on how far away it is
     const { me } = play,
-      a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
+      a = (play.mode === 'guest' || play.mode === 'aboard' ? me.yaw : S.yaw) + cam.yaw;
     focus.set(me.x, me.y + cam.look, me.z);
     E.camera.position.set(me.x - Math.sin(a) * cam.back, me.y + cam.up, me.z + Math.cos(a) * cam.back);
-    E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
+    if (play.mode !== 'aboard')
+      E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
     E.camera.lookAt(focus);
-    E.camera.fov = 50;
+    E.camera.fov = cam.fov ?? 50;
     online.update(dt);
-    if (play.mode === 'drive') hero.sit(play.ride, dt, 0);
+    if (play.mode === 'drive') hero.sit(play.ride, dt, 0, play.online?.doing);
     else if (play.mode === 'foot') {
       hero.place(me.x, me.y, me.z, me.yaw);
-      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz }, dt);
+      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz, ...play.online?.doing }, dt);
     }
     people.update(dt, E.camera.position); // every time, or the crowd keeps whoever it was given the times before
+    rail?.i.update(dt, E.camera.position); // drawn or not: it says what time it is for the trains
     if (!draw) return runJobs(4);
     E.stream(E.camera.position, focus);
     runJobs(20);
@@ -152,14 +156,54 @@ if (!P.has('half')) {
     S,
     E0,
     N0,
+    // both into the same train, the nearest that runs. at: where one stands in the carriage; seat: true for one by the window; same: the key of a train
+    // that somebody has found already (both look at a different moment and would find another one)
+    async train(at, seat, same) {
+      if (!rail) {
+        const get = (n) => import(`../../th/transit/${n}.js`),
+          i = await get('index');
+        await i.init();
+        rail = { i, r: await get('ride') };
+        while (!play.transit || i.transit.boats === undefined) await wait(100);
+      }
+      const { transit } = rail.i,
+        found = () => {
+          let best = null;
+          const p = [0, 0, 0, 0, 0];
+          for (const l of transit.lines)
+            if (!l.city && l.course)
+              l.each(transit.time(), 0, l.len, (no, way, _, s, v) => {
+                l.course.at(s, p);
+                const far = Math.hypot(p[0] - E0, p[1] - N0);
+                const key = [l.id, no, way].join('/');
+                if (
+                  same ? key === same : l.kindOf(no) === 'ordinary' && Math.abs(v) > 3 && far < 60000 && (!best || far < best.far)
+                )
+                  best = { far, l, no, way, key };
+              });
+          return best;
+        };
+      let q = null;
+      for (let k = 0; k < 400 && !q; k++) {
+        rail.i.update(0, E.camera.position); // reads the lines round about
+        await wait(50);
+        q = found();
+      }
+      if (!q) throw new Error('no train');
+      const trip = rail.r.train(q.l, q.no, q.way),
+        part = trip.parts.findIndex((c) => /^third/.test(c.name));
+      rail.r.aboard(trip, { part, x: at[0], z: at[1], seat });
+      S.mode = 'aboard';
+      return q.key;
+    },
     garage: async () => (garage = await import('../garage/index.js')),
     async see(n = 3) {
-      const late = () => parent.performance.now() > 240e3,
+      const late = () => !P.has('bench') && parent.performance.now() > 240e3,
         t = performance.now();
       for (let i = 0, q = 0; i < 900 && q < 4 && !late(); i++) {
         step(0, 'load');
         await wait(15);
-        q = E.idle() ? q + 1 : 0;
+        q = E.idle() && (!rail || rail.i.settled()) ? q + 1 : 0;
       }
       const loaded = performance.now() - t;
       for (let i = 0; i < (late() ? 1 : n); i++) {

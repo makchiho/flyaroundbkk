@@ -79,6 +79,7 @@ function make(A, B, raw) {
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
   if (raw.s) lowland(p, raw);
+  if (raw.k) tidal(p, raw, A, B);
   if (raw.s && raw.k) strand(p, raw, A, B);
   // until the neighbours are here the slope at the edge goes on
   for (let j = 1; j <= Q; j++) {
@@ -124,6 +125,44 @@ function lowland(p, { s, ns, w, sUnit = 0.1 }) {
       if (more > 0) p[c] = mix(p[c], low + more * mix(0.22, 1, smooth(4, 13, more)), smooth(400, 220, d));
     }
   }
+}
+// Mangroves stand where the tide comes and goes. The survey has measured their crowns, so the mud lay there eight metres above the sea
+function tidal(p, { k, nk }, A, B) {
+  const n = Q,
+    share = new Float32Array(n * n);
+  let any = false;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const u = Math.min(nk - 1, Math.floor((i / T) * nk)),
+        v = Math.min(nk - 1, Math.floor((j / T) * nk));
+      if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
+    }
+  if (!any) return;
+  // evened out over some sixty metres, along and across
+  const row = new Float32Array(n);
+  for (const [a, b] of [
+    [1, n],
+    [n, 1],
+  ])
+    for (let l = 0; l < n; l++) {
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let m = -2; m < 3; m++) sum += share[l * b + Math.max(0, Math.min(n - 1, i + m)) * a];
+        row[i] = sum / 5;
+      }
+      for (let i = 0; i < n; i++) share[l * b + i * a] = row[i];
+    }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const m = share[j * n + i],
+        c = (j + 1) * P + i + 1,
+        h = p[c];
+      if (m < 0.15 || h < 0.3 || h > 24) continue;
+      const E = WEST + A * SIDE + i * D,
+        N = SOUTH + B * SIDE + j * D,
+        mud = 0.35 + 0.3 * noise(E / 70, N / 70, 45) + 0.03 * h;
+      p[c] = mix(h, Math.min(h, mud), smooth(0.15, 0.6, m) * smooth(24, 15, h));
+    }
 }
 // Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
 // gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
@@ -517,7 +556,7 @@ export function sample(E, N, step = 0, padded = true) {
       S.water = w;
       h = Math.min(h, w - bed(t, E, N, s, x, y));
     } else h = bank(t, E, N, -s, x, y, h, w, rock);
-  }
+  } else if (h < 0 && surface(t, E, N) < 0.05) h = 0; // no gully in the flat land behind a beach lies below the sea
   const up = rise(E, N);
   if (up < 1) {
     // beside Bangkok the land comes down to the flat, and its water to that of the river there
@@ -529,7 +568,18 @@ export function sample(E, N, step = 0, padded = true) {
     }
     h = mix(flat, h, up);
   }
-  return padded ? level(E, N, h, raw, ready) : h;
+  if (!padded) return h;
+  const g = level(E, N, h, raw, ready);
+  if (g !== h) {
+    // a place that takes a hill of the map away takes the ponds on it along
+    if (h - g > 5) S.near = S.water = null;
+    // and what it cuts down below the sea lies under water, however far the map's own shore is
+    if (S.water === null && (g < 0 || surface(t, E, N) < 0.05) && !dry(E, N)) {
+      S.near ??= 0;
+      if (g < 0) S.water = S.near;
+    }
+  }
+  return g;
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {

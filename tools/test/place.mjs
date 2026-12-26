@@ -29,7 +29,10 @@ registerHooks({
         url:
           'data:text/javascript,' +
           encodeURIComponent(
-            `export const land = { at: (x, z) => 5 + Math.sin(x * .01) * 2, ready: () => true, normal: () => [0, 1, 0] };`,
+            // world: how high the land is, and what is known of it, for the test of the loader
+            `const w = (globalThis.world = { fine: true, known: true, rise: 0, wave: 2 });
+            export const land = { at: (x, z) => 5 + w.rise + Math.sin(x * .01) * w.wave, ready: () => w.fine, normal: () => [0, 1, 0] };
+            export const C = { E: 0, N: 0 }, levels = [{ get reach() { return w.known ? 1e9 : 0; } }];`,
           ),
         shortCircuit: true,
       };
@@ -95,12 +98,13 @@ for (const name of only ? [] : names.length ? names : all) {
   assert.ok(P.idle, name + ' never came to rest');
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
-  const { far, near, parts } = P.tally,
+  const { far, near, close, parts } = P.tally,
     k = (n) => (n / 1000).toFixed(1) + 'k';
   console.log(
-    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} with the eye in it, ${P.meshes.size} draws; ` +
+    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} near (level 1), ${k(close)} more round the eye (level 2), ${P.meshes.size} draws; ` +
       Object.entries(calls).map(([k, v]) => k + ' ' + v.length).join(', '),
   ); // prettier-ignore
+  if (near > 500000) console.log('  over the limit of 500k at level 1');
   if (far > 40000) console.log('  much for the distance: 25k is the aim');
   P.end();
   assert.equal(P.meshes.size + P.pool.pages.length, 0);
@@ -138,6 +142,41 @@ else if (L) {
   await turn({ ...eye, x: eye.x + 30000 }, 30);
   assert.equal(L.standing.size, 0);
   console.log('loader: comes, shifts, goes, comes back');
+  // every place from 0.8 times its reach, where the land is only roughly known: its outline has to stand there; then the fine land comes,
+  // and in no picture may the place be missing, or stand there twice
+  const { site } = await import(root + 'js/th/site.js'),
+    { toScene } = await import(root + 'js/land/frame.js'),
+    seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
+  let slow = 0;
+  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
+    const { E, N } = site(p),
+      [x, z] = toScene(E, N),
+      far = { x: x + p.reach * 0.8, y: 60, z },
+      get = () => L.standing.get(p.id),
+      t = performance.now();
+    Object.assign(world, { fine: false, known: false, rise: 0, wave: 2 });
+    await turn(far, 8);
+    assert.ok(!get(), p.id + ' came before anything was known of the land');
+    world.known = true;
+    await until(far, () => get() && seen(get()));
+    const rough = get();
+    assert.ok(rough.rough && rough.tally.far > 0, p.id + ' shows nothing from afar');
+    const said = p.level,
+      drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
+    assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
+    Object.assign(world, { fine: true, rise: 3, wave: 6 });
+    for (let i = 0; i < 6000 && get() === rough; i++) {
+      assert.ok(seen(rough), p.id + ' was gone for a moment');
+      await turn(far, 1);
+    }
+    assert.ok(get() !== rough && !get().rough && seen(get()) && !seen(rough), p.id + ' never settled on the fine land');
+    assert.ok(Math.abs(get().y0 - get().zero()) < 0.04 && get().uneasy() < 0.05, p.id + ' stands on old heights');
+    slow = Math.max(slow, performance.now() - t);
+    await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
+    assert.equal(L.standing.size, 0);
+    assert.equal(rough.meshes.size + rough.pool.pages.length, 0, p.id + ' left something behind');
+  }
+  console.log('loader: each place from 0.8 of its reach, rough and then fine; the slowest took', (slow / 1000).toFixed(1), 's');
 }
 console.log(faults.length ? 'BROKEN' : 'all well');
 process.exit(faults.length ? 1 : 0);
