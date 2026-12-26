@@ -12,7 +12,8 @@ chmod +x "$S"/tools/*.sh
 for n in "$name" main; do ln -sfn "$R" "$S/$n"; done
 fetch() { # branch, folder: one commit of it, beside the checkout
   git -C "$R" fetch -q --depth 1 origin "$1"
-  if [ -d "$2" ]; then git -C "$2" checkout -q --detach FETCH_HEAD; else git -C "$R" worktree add -q --detach "$2" FETCH_HEAD; fi
+  local c; c=$(git -C "$R" rev-parse FETCH_HEAD) # by its number: every worktree has a FETCH_HEAD of its own
+  if [ -d "$2" ]; then git -C "$2" checkout -q --detach "$c"; else git -C "$R" worktree add -q --detach "$2" "$c"; fi
 }
 fetch main "$S/bkk"
 fetch th-samples "$S/th"
@@ -24,7 +25,9 @@ ln -sfn "$S/th" "$R/th"
 ([ -x "$S/work/wr/node_modules/@esbuild/linux-x64/bin/esbuild" ] || (cd "$S/work/wr" && npm init -y >/dev/null && npm i --silent esbuild ws)) &
 ([ -x "$S/fmt/node_modules/.bin/prettier" ] || (cd "$S/fmt" && npm init -y >/dev/null && npm i --silent prettier)) &
 wait
-curl -s -o /dev/null "http://localhost:8800/$name/index.html" ||
-  (cd "$S" && nohup python3 -m http.server 8800 --bind 127.0.0.1 >"$S/server.log" 2>&1 &)
+if ! curl -s -o /dev/null "http://localhost:8800/$name/index.html"; then
+  # all output away from ours, or `setup.sh | tail` never ends
+  (cd "$S" && exec setsid nohup python3 -m http.server 8800 --bind 127.0.0.1) </dev/null >"$S/server.log" 2>&1 &
+fi
 sleep 1
 echo "workshop: $S   page: http://localhost:8800/$name/index.html   $(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8800/$name/index.html")"
