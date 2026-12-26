@@ -13,12 +13,12 @@ export const hands = {
   touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, brake: false, horn: false },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
-  choose: null, // while somebody waits for an answer: f(1..4 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
+  choose: null, // while somebody waits for an answer: f(1..9 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
 };
 const down = new Set(), // keys, by where they are on the keyboard: the letters differ from country to country
   taps = new Set(), // pressed since the last frame
   ears = new Map();
-/** Things that are not for the world: 'menu', 'map', 'photo', 'jobs', 'back', 'kind' */
+/** Things that are not for the world: 'menu', 'map', 'photo', 'jobs', 'say', 'kind' */
 export const onHand = (name, f) => (ears.get(name) ?? ears.set(name, []).get(name)).push(f);
 const tell = (name, ...a) => (ears.get(name) || []).forEach((f) => f(...a));
 export const tap = (name) => taps.add(name);
@@ -29,7 +29,7 @@ const used = (kind) => {
   tell('kind', kind);
 };
 export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset' };
-const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', Escape: 'menu', Tab: null };
+const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', KeyT: 'say', Escape: 'menu', Tab: null };
 let el = null,
   mx = 0,
   my = 0,
@@ -79,7 +79,8 @@ export function init(canvas) {
       if (!e.repeat) (used('keys'), tell(PAGE[c]));
       return;
     }
-    const says = hands.choose && (/^Digit[1-4]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok' }[c]);
+    const says =
+      hands.choose && (/^Digit[1-9]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok' }[c]);
     if (says && !e.repeat && hands.choose(says)) return e.preventDefault();
     if (!/^(Key[WASDERFVHQZXC]|Arrow\w+|Space|Shift\w+|Enter)$/.test(c)) return;
     // a button that has the focus keeps its own two keys
@@ -196,7 +197,7 @@ export function buzz(power = 0.5, ms = 90) {
 }
 
 // ---- once a frame ----
-const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', null, null, 'lights', 'photo', null, null];
+const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', null, 'say', 'lights', 'photo', null, null];
 let done = false;
 /** Has somebody read the hands since this was last asked? js/play/index.js does it before the player moves */
 export const wasRead = () => {
@@ -224,7 +225,7 @@ export function read(dt) {
       const says = hands.choose && { 12: 'up', 13: 'down', 0: 'ok', 2: 'ok' }[i];
       if (says && hands.choose(says)) return;
       const n = PADS[i];
-      if (n === 'map' || n === 'menu' || n === 'photo') tell(n);
+      if (n === 'map' || n === 'menu' || n === 'photo' || n === 'say') tell(n);
       else if (n) taps.add(n);
       else if (i === 0) taps.add('jump');
     });

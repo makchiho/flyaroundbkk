@@ -1,6 +1,6 @@
 // Ties the small jobs (jobs.js), stamps and postcards to the page: what they need of the world, and what the player sees of them.
 import { play } from '../index.js';
-import { Jobs, rides, deliveries, trial, trials, course, sightAt, judge, cards } from './jobs.js';
+import { Jobs, ride, rides, deliveries, trial, trials, course, sightAt, judge, cards } from './jobs.js';
 import { DISHES } from './jobs-data.js';
 import { PROVINCES } from './thailand.js';
 import { desk } from './desk.js';
@@ -50,8 +50,32 @@ export function begin(h) {
   jobs.add(rides);
   jobs.add(deliveries);
   play.on('bump', (p) => jobs.bump(p ?? 0.5));
-  // somebody was bought something to eat from
-  play.on('folk', (what, d) => what === 'buy' && eaten(d.item, d.baht));
+  play.on('folk', (what, d) => {
+    if (what === 'buy') eaten(d.item, d.baht);
+    if (what === 'lift') lift(d);
+  });
+  play.on('job', guest);
+}
+// Somebody in the street has asked for a lift, and the answer was yes: a ride like the others, without the fetching
+async function lift({ who, name, to, baht }) {
+  const { me } = H,
+    here = { name: name?.en, th: name?.th, E: me.E, N: me.N },
+    r = await desk.route([me.E, me.N], [to.E, to.N], { by: me.by === 'foot' ? 'tuktuk' : me.by }).catch(() => null);
+  if (!r) return H.S.line(t('no_way'), 5);
+  const j = ride({ from: here, to: { name: to.en, th: to.th, E: to.E, N: to.N }, length: r.length, seconds: r.seconds }, { who: [name?.en, name?.th], in: ['To {to}.', 'ไป{to}'] }, me.by === 'tuktuk', baht); // prettier-ignore
+  j.guest = who;
+  jobs.start(j);
+}
+// Whoever is carried can be seen, where there are people (js/th/folk/): waiting at the kerb, then on the back seat
+function guest(what, j) {
+  const F = play.folk,
+    s = j.steps?.[j.step];
+  if (!F || !j.sits?.includes('tuktuk') || j.clock) return;
+  if (what === 'begin' && j.guest === undefined)
+    j.guest = F.put?.({ id: 'fare', E: j.from.E, N: j.from.N, act: 'hail', name: { en: j.title[0], th: j.title[1] } }) ?? null;
+  else if (what === 'board' && j.guest) F.board?.(j.guest, play.ride, 1);
+  else if (what === 'alight' && j.guest) F.alight?.(j.guest, play.me.x, play.me.y, play.me.z);
+  else if (what === 'quit' && j.guest) s?.sit || s?.at === undefined ? j.guest.remove?.() : F.alight?.(j.guest, play.me.x, play.me.y, play.me.z); // prettier-ignore
 }
 /** Something from a stall: pays for it, and remembers the dish if it is one of those one should have had. false: not enough money */
 export function eaten(item, baht = 0) {
@@ -108,6 +132,7 @@ export function offers(jump) {
     about: j.about,
     pay: j.pay,
     far: hypot(j.from.E - H.me.E, j.from.N - H.me.N),
+    near: true, // somebody who waits hereabouts
     start: () => jobs.start(j),
   }));
   for (const d of trials) {

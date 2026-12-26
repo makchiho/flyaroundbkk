@@ -1,7 +1,7 @@
 // Words that somebody says, and what one can answer. The same box serves the people in the street, the missions and other players' phrases:
 //   box.show({ name, words, second, side, choices: [words, ...], more }, pick)   pick(i) for an answer, pick(-1) for "go on"
 //   box.show(null)
-// Answers can be touched, or taken with 1 to 4, with the arrows and E, or on a gamepad; the mouse stays where it is.
+// Answers can be touched, or taken with 1 to 9, with the arrows and E, or on a gamepad; the mouse stays where it is.
 import { hands } from '../input.js';
 import { t, tongueOf } from './say.js';
 const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });

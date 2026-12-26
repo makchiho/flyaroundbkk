@@ -8,7 +8,8 @@ import { normals, slope } from './mesh.js';
 
 export const HEAD = [0, 1.612, 0]; // where that middle lies in the resting body
 const E = [EYE[0] - HEAD[0], EYE[1] - HEAD[1], EYE[2] - HEAD[2]];
-export const BALL = 0.0121; // radius of an eyeball
+export const EAR = 0.0695; // how far out the ears stand
+export const BALL = 0.0136; // radius of an eyeball
 /** Faces: 1 is the average, or 0 for the things a face may do without */
 export const FACE = {
   jaw: 1,
@@ -37,14 +38,14 @@ export function face(f) {
     lp = f.lip * mix(1, 1.12, f.fem),
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
-    wide = 0.0146 * f.eye, // half the opening of the eye
+    wide = 0.0139 * f.eye, // half the opening of the eye
     open = 0.0049 * f.eye * mix(1, 1.13, f.fem),
     tilt = 0.075 + 0.1 * f.tilt,
     mw = 0.0252 * f.mouth * mix(1, 0.95, f.fem); // half the mouth
   const cran = (x, y, z) => {
-    let s = ball(x, y, z, 0, 0.034, -0.014, 0.0745, 0.0775, 0.0935);
-    s = melt(s, ball(x, y, z, 0, 0.01, -0.038, 0.0675, 0.069, 0.061), 0.05); // back of the head
-    return melt(s, ball(x, y, z, 0, 0.037, 0.034, 0.0605, 0.043, 0.0535), 0.05); // forehead
+    let s = ball(x, y, z, 0, 0.034, -0.013, 0.0685, 0.0765, 0.0895);
+    s = melt(s, ball(x, y, z, 0, 0.01, -0.036, 0.0615, 0.068, 0.059), 0.05); // back of the head
+    return melt(s, ball(x, y, z, 0, 0.037, 0.034, 0.0545, 0.043, 0.0535), 0.05); // forehead
   };
   // edges of the lids at x: the upper one fuller towards the nose, the lower one towards the temple
   const lids = (x) => {
@@ -59,7 +60,7 @@ export function face(f) {
       k = max(0, 1 - t * t) ** 0.6,
       bow = N2(x / 0.0034, 0);
     return [
-      -0.0718 - 0.0014 * N2(x / 0.0055, 0) + 0.0016 * t * t - 0.001 * ss(0.75, 1, t),
+      -0.0718 - 0.0014 * N2(x / 0.0055, 0) + 0.0029 * t * t - 0.0006 * ss(0.75, 1, t),
       0.0071 * lp * k * (1 - 0.16 * bow + 0.12 * N2((abs(x) - 0.0068) / 0.0042, 0)),
       0.0092 * lp * k * (1 - 0.1 * t),
     ];
@@ -72,18 +73,18 @@ export function face(f) {
     x = abs(x);
     if (y < 0) y /= lo;
     let s = cran(x, y, z);
-    s = melt(s, ball(x, y, z, 0.0, -0.034, 0.03, 0.0545 * mix(1, ck, 0.5), 0.066, 0.0445), 0.045);
-    s = melt(s, ball(X, y, z, 0.0435 * ck, -0.0205, 0.0485, 0.0235, 0.0165, 0.0225), 0.028); // cheekbone
-    s = melt(s, bar(x, y, z, 0.049 * ck, -0.0175, 0.05, 0.0675, -0.01, 0.01, 0.0085, 0.007), 0.024); // its arch, back to the ear
-    s = melt(s, bar(X, y, z, 0.0515 * j, -0.066, 0.008, 0.0165 * j, -0.0965, 0.065, 0.0115, 0.0115), 0.036); // jaw
-    s = melt(s, bar(x, y, z, 0.0605, -0.02, -0.004, 0.0515 * j, -0.066, 0.006, 0.0115, 0.0115), 0.036);
+    s = melt(s, ball(x, y, z, 0.0, -0.034, 0.03, mix(0.0495, 0.0465, f.fem) * mix(1, ck, 0.5), 0.066, 0.0445), 0.045);
+    s = melt(s, ball(X, y, z, 0.041 * ck, -0.0205, 0.0485, 0.0225, 0.0165, 0.0225), 0.026); // cheekbone
+    s = melt(s, bar(x, y, z, 0.046 * ck, -0.0175, 0.05, 0.0625, -0.01, 0.01, 0.0085, 0.007), 0.024); // its arch, back to the ear
+    s = melt(s, bar(X, y, z, 0.0405 * j, -0.0645, 0.009, 0.0125 * j, -0.0965, 0.065, 0.0105, 0.0105), 0.028); // jaw
+    s = melt(s, bar(x, y, z, 0.0555, -0.02, -0.004, 0.0405 * j, -0.0645, 0.007, 0.0105, 0.0105), 0.03);
     s = melt(s, ball(X, y, z, 0.0055 * ch, -0.0995, 0.0735, 0.0165 * ch, 0.0135, 0.0125 * ch), 0.024); // chin
-    s = melt(s, ball(X, y, z, 0.034, -0.05, 0.0495, 0.0225 + 0.004 * fu, 0.026, 0.0185 + 0.006 * fu), 0.03); // cheek
-    s = melt(s, ball(X, y, z, 0.022, -0.09, 0.02, 0.034, 0.02, 0.04), 0.03); // floor of the mouth
+    s = melt(s, ball(X, y, z, 0.0305, -0.049, 0.0495, 0.021 + 0.005 * fu, 0.026, 0.0185 + 0.006 * fu), 0.028); // cheek
+    s = melt(s, ball(X, y, z, 0.013, -0.088, 0.02, 0.026, 0.018, 0.04), 0.028); // floor of the mouth
     s = melt(s, ball(x, y, z, 0, -0.069, 0.0615, 0.0275, 0.0235, 0.0255), 0.018); // the round of the teeth, under the lips
     // brow, and the shallow hollow below it
-    s = melt(s, bar(X, y, z, 0.012, 0.0185, 0.0835, 0.043, 0.0205, 0.0685, 0.0058 + 0.0022 * br, 0.005 + 0.002 * br), 0.022);
-    s = carve(s, ball(x, y, z, E[0] - 0.002, -0.001, E[2] + 0.0205, 0.0185, 0.0105, 0.0105), 0.019);
+    s = melt(s, bar(X, y, z, 0.012, 0.0205, 0.0815, 0.0415, 0.0215, 0.0675, 0.0052 + 0.0022 * br, 0.0046 + 0.002 * br), 0.026);
+    s = carve(s, ball(x, y, z, E[0] - 0.003, 0.0, E[2] + 0.0252, 0.0175, 0.0105, 0.0105), 0.02);
     // nose: ridge, tip, wings, the bridge between the nostrils
     let n = blade(x, y, z, 0, 0.008, 0.0735 + 0.0016 * (f.bridge - 1), 0, -0.0305, 0.0895, 0.0082, 0.0115 * ns, 1, 0, 0, 0.84);
     n = melt(n, ball(x, y, z, 0, -0.0385, 0.0948, 0.0115 * ns, 0.0095, 0.0112), 0.011);
@@ -106,14 +107,14 @@ export function face(f) {
       s -= (0.0036 * roll((y - part) / max(ut, 5e-4)) + 0.0046 * roll((part - y) / max(lt, 5e-4))) * c * min(1, 0.45 + ut * 95);
       s += 0.0007 * N2((y - part) / 0.0009, 0) * c;
       s += 0.0017 * N2((x - mw - 0.0005) / 0.0036, (y - part + 0.0005) / 0.0042); // corners
-      s += 0.0012 * exp(-((x / 0.0034) ** 2)) * ss(-0.053, -0.057, y) * ss(-0.0665, -0.063, y); // groove under the nose
+      s += 0.0007 * exp(-((x / 0.0036) ** 2)) * ss(-0.053, -0.058, y) * ss(-0.0665, -0.062, y); // groove under the nose
     }
     return s;
   }
   // the ear: a shell with a rolled rim, standing a little off the head
   function ear(x, y, z) {
     const a = 0.36, // away from the head behind
-      dx = abs(x) - 0.0755,
+      dx = abs(x) - EAR,
       dz = z + 0.004,
       X = dx * cos(a) + dz * sin(a),
       Z = -dx * sin(a) + dz * cos(a),
@@ -130,11 +131,11 @@ export function face(f) {
     s = melt(s, ball(u, v, X, 0.0088, -0.006, 0.0075, 0.0038, 0.0062, 0.0034), 0.003); // the flap over the hole
     s = melt(s, ball(u, v, X, 0.0012, -0.0268, 0.0065, 0.0066, 0.0068, 0.0034), 0.005); // lobe
     s = melt(s, ball(u, v, X, 0.002, -0.004, 0.0015, 0.0105, 0.014, 0.0045), 0.004);
-    s = carve(s, ball(u, v, X, 0.0015, -0.004, 0.0115, 0.0068, 0.0098, 0.0062), 0.003); // the bowl
+    s = carve(s, ball(u, v, X, 0.0015, -0.004, 0.0132, 0.0068, 0.0098, 0.0062), 0.003); // the bowl
     return melt(s, blade(u, v, X, 0.006, 0.016, -0.004, 0.005, -0.018, -0.004, 0.008, 0.007, 1, 0, 0, 0.8), 0.006); // root
   }
   const H = HEAD[1],
-    skull = (x, y, z) => melt(cran(abs(x), y - H, z), ball(x, y - H, z, 0.0, -0.034, 0.032, 0.0545, 0.066, 0.052), 0.045);
+    skull = (x, y, z) => melt(cran(abs(x), y - H, z), ball(x, y - H, z, 0.0, -0.034, 0.032, 0.049, 0.066, 0.052), 0.045);
   return {
     skin: (x, y, z) => skin(x, y - H, z),
     ear: (x, y, z) => ear(x, y - H, z),

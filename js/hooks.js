@@ -9,6 +9,7 @@ export const hooks = {
   props: [], //  (props, key, rows or null, frame the rows are measured from) => {}  the many of one kind in a cell (js/props.js), null when they go
   hour: [], //   (hour) => {}      the sun has moved
   shift: [], // (dx, dz) => {}  the scene is measured from another point (js/land/frame.js): add this to every scene position you keep
+  under: [], // (eye) => {}      once a frame before the land is drawn, for maps that it reads
   resize: [], // (W, H, rt) => {}  make your own targets here with rt(w, h, options)
   // Full-screen passes. Each is { on(), run(ctx, src) -> target }. ctx = { T, D, px, nf, ty, vp, pvp, ivp, dt, camera, renderer, pass, first, exposure, moved }
   //   lit:      linear HDR straight from the scene, before ambient occlusion and haze

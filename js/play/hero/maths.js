@@ -3,6 +3,7 @@ export const PI = Math.PI,
   TAU = PI * 2,
   { sin, cos, abs, sqrt, min, max, hypot, atan2, exp, floor } = Math;
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+export const acos_ = (x) => Math.acos(clamp(x, -1, 1));
 export const mix = (a, b, t) => a + (b - a) * t;
 /** 0 below a, 1 above b, smooth in between (a may be larger than b) */
 export const ss = (a, b, x) => {

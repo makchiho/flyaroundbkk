@@ -61,12 +61,13 @@ export function form(b, at) {
     s = melt(s, ball(x, y, z, 0.082 * b.sh, 1.325, -0.088, 0.055, 0.08, 0.0165), 0.05); // shoulder blade
     if (mu > 0.02 && fem < 0.5) s = melt(s, ball(x, y, z, 0.08, 1.298, 0.079, 0.086, 0.062, 0.017 + 0.016 * mu), 0.045);
     if (bust > 0.02) {
-      const r = 0.042 + 0.018 * bust;
-      s = melt(s, ball(x, y, z, 0.073, 1.262 - 0.006 * bust, 0.066 + 0.012 * bust, r * 1.12, r * 1.08, r * 0.98), 0.045);
+      // one soft shape across the chest
+      const r = 0.05 + 0.016 * bust;
+      s = melt(s, ball(x, y, z, 0.056, 1.268, 0.05 + 0.012 * bust, r * 1.42, r * 1.18, r), 0.075);
     }
-    s = melt(s, ball(x, y, z, 0.077, 0.872, -0.056 - 0.006 * soft, 0.084 * b.hip, 0.088, 0.066 + 0.012 * soft), 0.04); // seat
+    s = melt(s, ball(x, y, z, 0.077, 0.872, -0.056 - 0.006 * soft, 0.084 * b.hip, 0.088, 0.066 + 0.012 * soft), 0.065); // seat
     // the hollow of the spine
-    s += 0.006 * Math.exp(-((x / 0.016) ** 2)) * ss(-0.03, -0.07, z) * ss(0.93, 1.0, y) * ss(1.42, 1.3, y);
+    s += 0.003 * Math.exp(-((x / 0.02) ** 2)) * ss(-0.03, -0.07, z) * ss(0.93, 1.0, y) * ss(1.42, 1.3, y);
     return s;
   }
   // a place on the arm: t along the bone, then out of it two ways
