@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
+import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 export const CHUNKS = 128;
 const v = (value) => ({ value });
@@ -362,12 +363,12 @@ const black = () => {
 };
 let blank = null;
 // Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
-// vE, px, dist, kind, id, h, up, n1 .. n4
-const skinned = ({ glsl, main }) =>
-  FS.replace('void main() {', () => glsl + '\nvoid main() {').replace(
+// vE, px, dist, kind, id, h, up, n1 .. n4. after: code that runs when everything is lit, water too, and may still change gl_FragColor
+const skinned = ({ glsl, main, after }) =>
+  FS.replace('void main() {', () => `${glsl}\nvoid ${after ? 'plain' : 'main'}() {`).replace(
     '  // ---- relief to light ----',
     () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
-  );
+  ) + (after ? `void main() {\n  plain();\n${after}\n}\n` : '');
 /** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
 export function materials() {
   const { tMat, tRelief } = common();
@@ -384,6 +385,7 @@ export function materials() {
     uCap: v(new THREE.Vector4(0, 0, 0, 0)),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
     ...mirror,
+    uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves
   };
   let skin = null;
   const have = new Map(),
@@ -406,8 +408,8 @@ export function materials() {
     u,
     mat: get,
     /** see Place.skin() */
-    skin({ glsl = '', main = '', uniforms = {} }) {
-      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms() : uniforms };
+    skin({ glsl = '', main = '', after = '', uniforms = {} }) {
+      skin = { glsl, main, after, u: typeof uniforms === 'function' ? uniforms() : uniforms };
     },
     dispose() {
       for (const m of have.values()) m.dispose();
