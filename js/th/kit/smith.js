@@ -34,12 +34,21 @@ export class Smith {
       g.push();
       await finish(p.f(g));
       while (g.st.length) g.pop();
-      boxes.push(g.n === n ? [0, 0, 0, 0, 0, 0] : g.bounds(n));
+      boxes.push(g.n === n ? await this.extent(p) : g.bounds(n));
     }
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
     const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
     return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky });
+  }
+  // where a part is that has nothing to show from afar: else it would count as standing in the middle of the place, and come and go there
+  async extent(p) {
+    for (const level of [1, 2]) {
+      const g = new Shape(level);
+      await finish(p.f(g));
+      if (g.n) return g.bounds();
+    }
+    return [0, 0, 0, 0, 0, 0];
   }
   async part(k, level) {
     const p = this.P.parts[k],

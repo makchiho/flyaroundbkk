@@ -21,7 +21,8 @@ vec4 mirrored(vec3 P, vec3 N, float d) {
   vec4 q = uRVP * vec4(P.x, uLevel, P.z, 1.);
   // a ripple moves the picture up and down more than sideways, and less the further away it is
   vec2 uv = q.xy / q.w * .5 + .5 + vec2(N.x, -abs(N.z)) * vec2(.35, .6) * uProj * 40. / (40. + d);
-  float ok = step(.002, uv.y) * step(abs(uv.x - .5), .498) * step(uv.y, .998);
+  // a ripple that points just past the rim of the picture sees what is at the rim: else ragged bits of bright sky stand along it
+  float ok = step(-.06, uv.y) * step(abs(uv.x - .5), .56) * step(uv.y, 1.06);
   vec4 m = textureLod(tRefl, clamp(uv, .002, .998), 0.);
   m.rgb *= 5. / max(5., max(m.r, max(m.g, m.b)));  // a lamp is a streak here, not a spark
   return vec4(m.rgb, m.a * ok);

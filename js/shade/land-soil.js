@@ -3,7 +3,7 @@
 //
 //   Soil soilOf(vec4 info, float red)    which two grounds lie there and how they share the place
 //   vec4 soilTex(layer, q, s, gx, gy)    one of them: pattern (mean 1) and height; q metres, s 1 / size of the picture in metres
-// Shared by the ground and what grows on it, so that both see the same borders and footpaths. q: metres from uCorner (js/shade/land.js)
+// Shared by the ground and what grows on it, so that both see the same borders. q: metres from uCorner (js/shade/land.js)
 export const PLACE_GLSL = `
 // how far the satellite's picture may colour what grows: not where it shows tar, roofs or haze, for there is no grey grass
 #ifndef VIVID
@@ -15,12 +15,6 @@ float parched(vec3 t) { return vivid(t) * smoothstep(.86, 1.12, t.r / (t.g + .00
 bool wooded(float k) { return k == 1. || k == 11. || k == 12. || (k > 13.5 && k < 16.5); }
 // borders between woods, fields and sand fray by a hand's breadth to a step
 vec2 fray(vec4 n1, vec4 n2) { return (n2.rg - .5) * 2.2 + (n1.gb - .5) * 1.5; }
-// how far it is to a winding footpath, metres
-float pathway(vec2 q) {
-  float n = textureLod(tNoise, q / 120., 3.).r, e = 1.5;
-  vec2 g = vec2(textureLod(tNoise, (q + vec2(e, 0.)) / 120., 3.).r, textureLod(tNoise, (q + vec2(0., e)) / 120., 3.).r) - n;
-  return abs(n - .52) / (length(g) / e + .004);
-}
 // how thick the grass stands, 0 to 1: in wide patches with smaller ones in them
 float clumps(vec4 n1, vec4 n2) { return clamp(n1.r * 1.5 + n2.g * .6 - .55, 0., 1.); }
 // what a sward looks like from so far that blades run together: colour, and in w how much of the ground it hides
@@ -34,6 +28,7 @@ vec4 sward(float k, float stage, float clump, vec3 tint) {
     g = stage < .72 ? vec3(.10, .185, .030) : stage < .88 ? vec3(.40, .29, .075) : straw;
     w = stage < .88 ? 1. : .6;
   }
+  else if (k == 6.) w = clamp(clump * 1.3 + .12, 0., .9);
   else if (k == 7.) { g = mix(g, straw, .6); w = clump * .4; }
   else if (k == 1.) { g = vec3(.050, .082, .018); w = .12 + clump * .8; own = .1; }  // ferns and seedlings
   else if (k == 10.) g = vec3(.13, .16, .05);
@@ -43,7 +38,6 @@ vec4 sward(float k, float stage, float clump, vec3 tint) {
   float lum = dot(tint, vec3(.3, .55, .15)) + .003, mine = dot(g, vec3(.3, .55, .15));
   return vec4(mix(g, tint * mix(1.2, mine / lum, .6), own), w);
 }
-bool trodden(float k) { return k != 4. && k != 5. && k != 8. && k != 9. && k != 11. && k != 13.; }
 `;
 export const SOIL_GLSL = `
 // how far the satellite's picture may colour what grows: not where it shows tar, roofs or haze, for there is no grey grass
@@ -91,7 +85,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
     if (stage > .7) s = Soil(STRAW, CRACKED, .4, .4, vec3(.34, .25, .12), vec3(.20, .155, .10));
     else if (stage > .45) s = Soil(GRASS, MUD, .4, .5, vec3(.09, .12, .03), vec3(.09, .075, .045));
   }
-  else if (k == 6.) s = Soil(DIRT, SPROUTS, .42, .3, mix(uEarth, vec3(.23, .20, .165), .72), mix(uEarth, vec3(.13, .125, .06), .7));
+  else if (k == 6.) s = Soil(GRASS, DIRT, .40, .2, vec3(.115, .130, .042), mix(uEarth, vec3(.23, .20, .165), .6));  // between houses: rough grass, worn bare in places
   else if (k == 7.) s = Soil(LATERITE, DIRT, .5, .45, uEarth * .9, uEarth * 1.25);
   else if (k == 8.) s = Soil(SAND, SHELLS, .22, .35, uSand, uSand * vec3(1.05, 1.08, 1.15));
   else if (k == 9.) s = Soil(MUD, SAND, .2, .1, vec3(.13, .105, .07), vec3(.22, .18, .12));

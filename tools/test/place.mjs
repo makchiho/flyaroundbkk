@@ -98,12 +98,13 @@ for (const name of only ? [] : names.length ? names : all) {
   assert.ok(P.idle, name + ' never came to rest');
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
-  const { far, near, parts } = P.tally,
+  const { far, near, close, parts } = P.tally,
     k = (n) => (n / 1000).toFixed(1) + 'k';
   console.log(
-    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} with the eye in it, ${P.meshes.size} draws; ` +
+    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} near (level 1), ${k(close)} more round the eye (level 2), ${P.meshes.size} draws; ` +
       Object.entries(calls).map(([k, v]) => k + ' ' + v.length).join(', '),
   ); // prettier-ignore
+  if (near > 500000) console.log('  over the limit of 500k at level 1');
   if (far > 40000) console.log('  much for the distance: 25k is the aim');
   P.end();
   assert.equal(P.meshes.size + P.pool.pages.length, 0);

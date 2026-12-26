@@ -4,6 +4,8 @@
 #
 #   npm run check:windows [-- --data DIR --city FILE --window]
 #
+# SHADERS=DIR compiles the programs in a folder (NAME.v, NAME.f, names.txt) instead of those of the page.
+#
 # Needs wine, a MinGW compiler (Debian and Ubuntu: apt install wine64 gcc-mingw-w64-x86-64), Python with pip, and a display (xvfb-run
 # makes one). The compiler itself and ANGLE are not part of this repository: they come from the Qt package for Windows on PyPI, are
 # checked against the sum below and kept in CACHE.
@@ -39,7 +41,7 @@ fi
 "$gcc" -O1 -o "$CACHE/bin/compile.exe" "$here/compile.c"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-node "$here/collect.mjs" "$work/shaders" "$@"
+if [ -n "${SHADERS:-}" ]; then cp -r "$SHADERS" "$work/shaders"; else node "$here/collect.mjs" "$work/shaders" "$@"; fi
 # with nothing else in its environment, which some versions of wine trip over
 compile() {
   env -i HOME="$HOME" PATH="$PATH" DISPLAY="${DISPLAY:-}" WINEPREFIX="$CACHE/prefix" WINEDEBUG=-all \

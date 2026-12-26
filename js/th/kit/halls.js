@@ -2,6 +2,7 @@
 import { roof, bracket, STYLE, section, under } from './roof.js';
 import { indented, lotus, polygon, square, step } from './outline.js';
 import { buddha, throne } from './figures.js';
+import { stair } from './grounds.js';
 const { max, min, round, abs, sin, cos, PI } = Math;
 /** a column h high. kind: 'round' | 'square' | 'octagon' | 'redent'; lotus: a capital of petals; o for g.ink */
 export function column(
@@ -123,7 +124,8 @@ export function hall(g, o) {
         g.at(0, 0, z, a, 1, (g) => {
           // prettier-ignore
           g.ink(S.stepMat || 'granite', undefined, { age: 0.4 });
-          for (let i = 0; i < n; i++) g.box(0, 0, (n - i) * q * 0.5 + 0, S.steps, (F * (i + 1)) / (n + 0), (n - i) * q, { no: 'z' }); // prettier-ignore
+          if (S.cheeks === false || !g.fine) for (let i = 0; i < n; i++) g.box(0, 0, (n - i) * q * 0.5, S.steps - (g.fine ? 0.01 : 0), (F * (i + 1)) / n - (g.fine ? 0.03 : 0), (n - i) * q - (g.fine ? 0.02 : 0), { no: 'z' }); // prettier-ignore
+          if (g.fine) for (let i = 0; i < n; i++) stair(g, S.steps, (F * i) / n, F / n, (n - i) * q, q); // prettier-ignore
           if (S.cheeks !== false) (g.ink(W[0], W[1], { age: 0.45 }), g.both((g) => g.push().move(S.steps / 2 + 0.2, 0, 0).turn(-90).plate([[-0.05, 0], [n * q + 0.25, 0], [n * q + 0.25, 0.5], [n * q - 0.1, 0.55], [0.15, F + 0.45], [-0.05, F + 0.45]], 0, 0.36).pop())); // prettier-ignore
         });
     go(S.l / 2, 0);

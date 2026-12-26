@@ -70,7 +70,7 @@ our tracks, no path across a platform even if its corners lie outside (`gaps`), 
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
-1. Never seen: see above. Never heard: any of the sounds.
+1. Never seen: see above. Never heard: any of the sounds (all their names exist in the sound bank).
 2. Not built: points; coaches and cooled buses one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
    helicopters that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
    (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
@@ -79,13 +79,13 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
 6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null).
-7. Single frames of 7 to 30 ms while loading (Suvarnabhumi, Kaeng Khoi, Tha Tien, Aphiwat), measured in Node on a busy machine; the usual frame is .1 to .9 ms.
+7. Single frames while loading: signals and index of a new line are now worked out one after the other (Kaeng Khoi from 12 to 3 ms in Node); the first frame of all, at the start, still takes 20 to 30 ms. The usual frame is .1 to .9 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
-9. The diver of planes.js does not carry livery slot 7, so his figure is not hidden in the view from inside. Kerb and shelter of the slip in boats.js are wound wrongly.
+9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
 10. Phones get the same models; only distances shrink.
 
 ## Cost
-Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured.
+Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million. That was a still, which draws the mirror and all shadow maps whole: about twice what it costs in play (tools/test/tris.mjs --drive).
 
 ## Decisions and dead ends
 - All positions follow from `clock.time()` and `dice`; "Do not wait" and sleeping move the player to another train and never the clock.
@@ -97,7 +97,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
-2. `T.cost()` at an express pier of Bangkok and `T.ms()` in a full third class: our share should stay under 300,000 triangles and 30 draws.
+2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
 3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
@@ -106,3 +106,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
 sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.
+
+## Lines on the same rails (new)
+
+`shares` in rail.json tells only of the first kilometres. Beyond that, 190 km more lay twice on the same place: rails, platforms, crossings, signals. `SAME` in lines.js names those stretches. Ask `line.same(s)` whose rails these are, `line.kin(s)` which lines have trains there; booms and signals heed them all. The line to Nam Tok now runs every 30 minutes (was 20), twice the beat of the south, or its trains would drift through others; `never` keeps passing loops off the Kwai bridge and the viaducts of Tham Krasae. `tools/test/transit-same.mjs` checks all of it.

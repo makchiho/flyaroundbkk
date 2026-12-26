@@ -3,6 +3,7 @@ import { naga } from './figures.js';
 import { chedi } from './chedi.js';
 import { chofa, pyramid, roof } from './roof.js';
 import { column, hall } from './halls.js';
+import { stair } from './grounds.js';
 import { indented, lotus, polygon, square } from './outline.js';
 const { max, min, round, sin, cos, PI, hypot, atan2 } = Math;
 /** A wall that follows the land along points [x, z]. o: h, t: height and thickness; coping: 'round' | 'tile' | 'flat'; posts: metres between piers; niches; close: joins the ends; gaps: [[from, to], ...] metres along it that are left open */
@@ -173,10 +174,7 @@ export function nagaStair(
   const far = g.level === 0;
   let a = 0, b = 0; // prettier-ignore
   for (let i = 0; i < n; i++) {
-    if (!far) {
-      g.quad([-w / 2, y, -d], [w / 2, y, -d], [w / 2, y + rise, -d], [-w / 2, y + rise, -d]);
-      g.quad([-w / 2, y + rise, -d], [w / 2, y + rise, -d], [w / 2, y + rise, -d - tread], [-w / 2, y + rise, -d - tread]);
-    }
+    if (!far) stair(g, w, y, rise, -d, tread, n < 60);
     y += rise;
     d += tread;
     const rest = landings && (i + 1) % landings === 0 && i < n - 1;
@@ -258,7 +256,13 @@ export function belfry(g, w = 3, h = 9, { style = 'central', walls = true } = {}
 export function lantern(g, d = 0.4, colour = 0xf0d8a0) {
   const R = d / 2;
   g.push().solid(false).ink('lamp', colour, { glow: 0.6 });
-  g.loft([[R * 0.55, -d * 0.35], [R, -d * 0.7], [R, -d * 1.0], [R * 0.55, -d * 1.35]].reverse(), polygon(1, 8)); // prettier-ignore
+  g.loft([[0.55, 0.35], [0.8, 0.45], [0.96, 0.62], [1, 0.85], [0.96, 1.08], [0.8, 1.25], [0.55, 1.35]].filter((_, i) => g.fine || i % 2 === 0).map(([r, y]) => [R * r, -d * y]).reverse(), polygon(1, g.sides(9, 6))); // prettier-ignore
+  // hoops of gilt paper hold it above and below, and it hangs on a cord
+  if (g.shows(d * 0.12)) {
+    g.ink('gold', undefined, { glow: 0.5 });
+    for (const y of [-0.35, -1.35]) g.round([[R * 0.57, d * (y - 0.045)], [R * 0.62, d * (y - 0.03)], [R * 0.62, d * (y + 0.03)], [R * 0.57, d * (y + 0.045)]], g.sides(9, 6)); // prettier-ignore
+    g.tube([[0, -d * 0.33, 0, d * 0.012], [0, 0, 0, d * 0.012]], 4); // prettier-ignore
+  }
   g.ink('cloth', colour, { p: 0.1 });
   if (g.shows(d * 0.3)) for (let i = 0; i < 4; i++) g.at(0, 0, 0, i * 90 + 45, 1, (g) => g.quad([-d * 0.1, -d * 2.1, R * 0.5], [d * 0.1, -d * 2.1, R * 0.5], [d * 0.1, -d * 1.3, R * 0.5], [-d * 0.1, -d * 1.3, R * 0.5], { p: [0.12, 0.12, 0, 0] })); // prettier-ignore
   return g.pop();
@@ -301,7 +305,11 @@ export function flag(g, h = 5, w = 1.5, bands = [[0xf0b020, 1]], { pole = true }
 export function lampPost(g, h = 3.2, { style = 'globe', colour = 0x24402e } = {}) {
   g.ink('metal', colour, { age: 0.2 }).round([[0.13, 0], [0.13, 0.12], [0.07, 0.2], [0.045, 0.5], [0.035, h - 0.3], [0.07, h - 0.24], [0.05, h - 0.16]], 8); // prettier-ignore
   g.ink('lamp', 0xffe0b0);
-  if (style === 'globe') g.ball(0, h, 0, 0.17, 0.17, 0.17, 10);
+  if (style === 'globe') {
+    g.ball(0, h, 0, 0.17, 0.17, 0.17, 16);
+    // it sits in a cup of metal, with a small cap on top
+    if (g.fine) g.ink('metal', colour, { age: 0.2 }).round([[0.05, h - 0.2], [0.11, h - 0.17], [0.135, h - 0.115], [0.125, h - 0.11]], 14).round([[0.06, h + 0.158], [0.05, h + 0.185], [0.012, h + 0.2], [0, h + 0.23]], 12); // prettier-ignore
+  }
   else g.loft([[0.1, h - 0.16], [0.17, h + 0.12]], square(2)).ink('metal', colour).loft([[0.22, h + 0.12], [0.03, h + 0.32], [0, h + 0.42]], square(2)); // prettier-ignore
   return g;
 }

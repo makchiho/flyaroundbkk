@@ -97,7 +97,8 @@ float zones(float x, float who, float w) {
   return mix(max(l.x, l.y * .55 * exp(-min(f, 1. - f) * 6.)), .67, smoothstep(.4, 1.2, w));
 }
 // Glass also mirrors the towers across the street: a skyline standing 90 and 260 m away, sampled where the reflected ray gets there.
-vec3 mirrorCity(vec3 P, vec3 R, vec3 sky, float dist) {
+// Never much taller than the house that mirrors them (H): a pane in a town of low houses shows no towers.
+vec3 mirrorCity(vec3 P, vec3 R, vec3 sky, float dist, float H) {
   float a = smoothstep(2200., 700., dist) * smoothstep(-.35, -.05, R.y);
   // below the horizon it sees streets and roofs: darker than the plain bounce light, and after dark a scatter of lamps
   if (R.y < .02) sky = mix(sky, sky * vec3(.62, .66, .72) + uSkyCol * .05, smoothstep(.02, -.10, R.y));
@@ -108,7 +109,7 @@ vec3 mirrorCity(vec3 P, vec3 R, vec3 sky, float dist) {
     float t = j == 0 ? 260. : 90., g = j == 0 ? 46. : 27.;
     vec3 q = P + R * t * l;
     vec2 i = floor(q.xz / g);
-    float r = h21(i + 3.7), h = r * r * (j == 0 ? 190. : 120.);
+    float r = h21(i + 3.7), h = min(r * r * (j == 0 ? 190. : 120.), (6. + H * 1.6) * (.5 + r));
     if (q.y > h || q.y < 0.) continue;
     float x = (q.x + q.z) / 3.1, e = max(fwidth(q.y) / 3.6, .003), ex = max(fwidth(x), .003), z = h11(r * 57.);
     float w = pulse(q.y / 3.6, .3, .85, e) * pulse(x, .14, .82, ex);

@@ -13,6 +13,11 @@ const VOICE = {
     motor: ['loco', { ...at, ref: 9, reach: 1300, own: false }],
     loops: [['rail.joints', { ...at, reach: 520 }], ['rail.squeal', { ...at, gain: 0 }]], // prettier-ignore
   }),
+  // on board: the floor, the windows that rattle, the fans under the ceiling; the engine is somewhere in front
+  mine: (at) => ({
+    motor: ['loco', { ...at, ref: 9, reach: 1300, own: false, gain: 0.6 }],
+    loops: [['rail.aboard', { bus: 'own', gain: 0 }], ['rail.squeal', { bus: 'own', gain: 0 }], ['rail.fans', { bus: 'own', gain: 0.8 }], ['crowd.hall', { bus: 'own', gain: 0.25 }]], // prettier-ignore
+  }),
   boat: (at, line) => ({
     motor: [line.trade?.model === 'speed' ? 'speedboat' : 'ferry', { ...at, ref: 7, reach: 520, own: false }],
     loops: [],
@@ -23,7 +28,8 @@ export class Passers {
   constructor(desk, toCountry, toScene) {
     Object.assign(this, { desk, toCountry, toScene, here: new Map() });
   }
-  look(ear, t, passing) {
+  // mine: the key of the train that carries the player, if one does
+  look(ear, t, passing, mine = null) {
     const near = { train: [], boat: [], plane: [] },
       [E, N] = this.toCountry(ear.x, ear.z);
     passing(E, N, 6000, t, (what, line, no, way, w) => {
@@ -31,7 +37,7 @@ export class Passers {
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
-        key = `${what}:${line?.id ?? ''}:${no}:${way}`;
+        key = `${what}:${line?.id ?? ''}:${no}:${way}${what === 'train' && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
       if (d < RANGE[what]) near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, x, y, z, w: { ...w } });
     });
     const keep = new Set();
@@ -54,7 +60,7 @@ export class Passers {
       v = Math.abs(w.v ?? 0);
     let h = this.here.get(q.key);
     if (!h) {
-      const { motor, loops } = VOICE[q.what](at, q.line, w);
+      const { motor, loops } = VOICE[q.key.endsWith(':mine') ? 'mine' : q.what](at, q.line, w);
       h = {
         ...at,
         vx: 0,
@@ -62,6 +68,8 @@ export class Passers {
         vz: 0,
         t,
         v,
+        own: q.key.endsWith(':mine'),
+        long: w.long ?? 0,
         motor: motor && new desk.Motor(...motor),
         loops: loops.map((l) => new desk.Loop(...l)),
       };
@@ -77,12 +85,7 @@ export class Passers {
     if (q.what === 'train') {
       h.motor.set({ rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8), load: cl(0.15 + a * 1.6 + v / 60), speed: 0 }); // its wheels are the loops
       h.loops[0].set({ gain: cl(v / 16) ** 0.7, pitch: cl(v / 17, 0.35, 1.7) });
-      h.loops[1].set({ gain: a < -0.15 && v > 0.4 && v < 7 ? 0.7 : 0 });
-      // a word to whoever crosses the line, now and then, and when it sets off
-      const n = floor(t / 41 + q.no * 0.37);
-      if ((v > 8 && h.n !== undefined && n !== h.n) || (h.v < 0.3 && v >= 0.3))
-        desk.shot('horn.train', { ...at, last: 1.5, patience: 2, gain: 0.7 });
-      h.n = n;
+      h.loops[1].set({ gain: (a < -0.15 && v > 0.4 && v < 7 ? 0.7 : 0) * (h.own ? 0.25 : 1) });
     } else if (q.what === 'boat') {
       const top = q.line.trade?.top ?? 10,
         run = cl(v / top);
@@ -98,8 +101,15 @@ export class Passers {
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.z += h.vz * dt;
-      h.motor?.set({ x: h.x, y: h.y, z: h.z });
-      h.loops.forEach((l) => l.set({ x: h.x, y: h.y, z: h.z }));
+      // a train is a line: its wheels are heard where it is nearest, its engine at the head of it
+      const v = hypot(h.vx, h.vz),
+        half = v > 0.3 ? h.long / 2 : 0,
+        ux = h.vx / (v || 1),
+        uz = h.vz / (v || 1),
+        { ear } = this.desk,
+        s = cl((ear.x - h.x) * ux + (ear.z - h.z) * uz, -half, half);
+      h.motor?.set({ x: h.x + ux * half, y: h.y, z: h.z + uz * half });
+      if (!h.own) h.loops.forEach((l) => l.set({ x: h.x + ux * s, y: h.y, z: h.z + uz * s }));
     }
   }
   // the scene has a new origin: they are found again at the next look

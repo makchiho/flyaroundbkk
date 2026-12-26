@@ -1,7 +1,7 @@
 // The head. Distances again, measured from the middle of the skull at the height of the eyes: x to the side, y up, z forward.
 // A face is a handful of numbers over one skull. Lids and lips are strips of their own laid round the openings, so that their edges are
 // clean and can close; everything else is cut from the solid.
-import { TAU, abs, clamp, cos, exp, hypot, max, min, mix, sin, ss } from './maths.js';
+import { PI, TAU, abs, clamp, cos, exp, hypot, max, min, mix, sin, ss } from './maths.js';
 import { ball, bar, blade, both, carve, melt } from './shapes.js';
 import { EYE } from './rig.js';
 import { normals, slope } from './mesh.js';
@@ -135,8 +135,8 @@ export function face(f) {
       k = hypot((u + 0.0035) / w, v / h),
       rim = (k - 1) * min(w, 0.017),
       n = X - mix(0.0046, 0.0082, ss(0.38, 0.62, k)) - 0.0042 * ss(0.55, 1.0, k) * mix(1, 0.4, ss(-0.006, 0.006, u));
-    let s = both(max(n - 0.0022, -n - mix(0.0065, 0.0022, ss(0.62, 0.85, k))), rim, 0.002);
-    s = melt(s, hypot(rim + 0.0022, n - 0.0012) - 0.0026 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
+    let s = both(max(n - 0.0025, -n - mix(0.0065, 0.003, ss(0.62, 0.85, k))), rim, 0.002);
+    s = melt(s, hypot(rim + 0.0026, n - 0.001) - 0.0031 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
     // the inner ridge, forked above, only behind the bowl
     s = melt(s, hypot((k - 0.64) * 0.0165, n - 0.0004) - 0.0023 * ss(-0.022, -0.012, v) * ss(0.0075, 0.0005, u) - 0.0002, 0.0026);
     s = melt(s, bar(u, v, X, 0.0115, 0.0035, 0.0052, 0.0005, 0.0022, 0.0034, 0.0021, 0.0012), 0.003); // where the rim begins, in the bowl
@@ -281,6 +281,41 @@ export function mouth(F, jawShare, detail = 1) {
       };
     });
   return rings(F.skin, rows, cols, 'jaw');
+}
+/** what is behind the lips, seen when they open: a dark hollow, and the upper teeth, eight of them, each a little rounded */
+export function inside(F) {
+  const H = HEAD[1],
+    grid = (nx, ny, at, shade) => {
+      const P = [],
+        I = [],
+        ao = [];
+      for (let j = 0; j <= ny; j++)
+        for (let i = 0; i <= nx; i++) {
+          P.push(...at((i / nx) * 2 - 1, j / ny));
+          ao.push(shade(i, j));
+          if (i < nx && j < ny) {
+            const a = j * (nx + 1) + i,
+              b = a + nx + 1;
+            I.push(a, b, b + 1, a, b + 1, a + 1);
+          }
+        }
+      return { P: Float32Array.from(P), N: normals(P, I), I, ao };
+    },
+    front = (x, y) => fromFront(F.skin, x, y + H),
+    line = F.lips(0)[0];
+  return {
+    hollow: grid(8, 5, (u, v) => {
+      const x = u * F.mw * 1.05,
+        y = line + 0.014 - 0.034 * v,
+        rim = max(abs(u), abs(v * 2 - 1)) ** 4;
+      return [x, y + H, front(x * 0.9, line) - mix(0.034, 0.012, rim)];
+    }, () => 0.1), // prettier-ignore
+    teeth: grid(32, 3, (u, v) => {
+      const x = u * F.mw * 0.8,
+        gap = abs(sin(u * 4 * PI)) ** 0.4;
+      return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0012 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
+    }, (i, j) => (i % 4 ? 1 : 0.45) * [0.25, 0.6, 0.8, 0.75][j]), // prettier-ignore
+  };
 }
 /** is a point of the skin covered by the strips? */
 export const covered = (F) => (x, y, z) => {

@@ -1,5 +1,24 @@
 // Water, wind and rain. Entries as in wild.js; sr: a dull sound is kept at a lower rate, which halves its memory.
-import { TAU, cl, mix, ss, secs, white, pink, brown, filter, filterLoop, sweep, shape, slow, add, addLoop, seam, modes, gain } from '../dsp.js';
+import {
+  TAU,
+  cl,
+  mix,
+  ss,
+  secs,
+  white,
+  pink,
+  brown,
+  filter,
+  filterLoop,
+  sweep,
+  shape,
+  slow,
+  add,
+  addLoop,
+  seam,
+  modes,
+  gain,
+} from '../dsp.js';
 import { series, round } from './tools.js';
 import { thunder } from '../rooms.js';
 const { sin, cos, exp, PI, pow, floor, max } = Math,
@@ -16,31 +35,44 @@ function bubble(sr, f, len, up = 0.25) {
   }
   return d;
 }
-const bubbles = (sr, r, sec, rate, lo, hi, len = 9) => round(sr, sec, 24, (k, put) => {
-  // a few sizes each, over and over: nobody can tell, and it is made ten times as fast
-  const some = Array.from({ length: 5 }, () => { const f = lo * pow(hi / lo, r()); return [bubble(sr, f, len / f, r.to(0.05, 0.5)), pow(lo / f, 0.35)]; });
-  for (let j = 0, n = (sec * rate) / 24; j < n; j++) { const [b, a] = r.pick(some); put(b, r() * sec, (pow(r(), 2.2) * 0.9 + 0.03) * a); }
-});
-// drops landing: a tick, and the short ring of what they land on
-const drops = (sr, r, sec, rate, lo, hi, ring, tick) => round(sr, sec, 16, (k, put) => {
-  const some = [];
-  for (let j = 0; j < 9; j++) {
-    const f = lo * pow(hi / lo, r()), len = ring * r.to(0.5, 1.5), m = floor(len * sr), d = new Float32Array(m), w = (TAU * f) / sr;
-    let q = 0;
-    for (let i = 0; i < m; i++) {
-      const e = exp((-6 * i) / m) * (i < 12 ? i / 12 : 1);
-      q += ((r() * 2 - 1) - q) * 0.6;
-      d[i] = e * (sin(w * i) * (1 - tick) + (i < 90 ? q * tick * 2 : 0));
+const bubbles = (sr, r, sec, rate, lo, hi, len = 9) =>
+  round(sr, sec, 24, (k, put) => {
+    // a few sizes each, over and over: nobody can tell, and it is made ten times as fast
+    const some = Array.from({ length: 5 }, () => {
+      const f = lo * pow(hi / lo, r());
+      return [bubble(sr, f, len / f, r.to(0.05, 0.5)), pow(lo / f, 0.35)];
+    });
+    for (let j = 0, n = (sec * rate) / 24; j < n; j++) {
+      const [b, a] = r.pick(some);
+      put(b, r() * sec, (pow(r(), 2.2) * 0.9 + 0.03) * a);
     }
-    some.push(d);
-  }
-  for (let j = 0, n = (sec * rate) / 16; j < n; j++) put(r.pick(some), r() * sec, pow(r(), 3) * 0.95 + 0.04);
-});
-const bed = (sr, r, sec, make, ...F) => both(() => {
-  const d = seam(make((sec + 1.5) * sr, r), 1.5 * sr);
-  for (const [t, f, q, g] of F) filterLoop(d, sr, t, f, q, g);
-  return d;
-});
+  });
+// drops landing: a tick, and the short ring of what they land on
+const drops = (sr, r, sec, rate, lo, hi, ring, tick) =>
+  round(sr, sec, 16, (k, put) => {
+    const some = [];
+    for (let j = 0; j < 9; j++) {
+      const f = lo * pow(hi / lo, r()),
+        len = ring * r.to(0.5, 1.5),
+        m = floor(len * sr),
+        d = new Float32Array(m),
+        w = (TAU * f) / sr;
+      let q = 0;
+      for (let i = 0; i < m; i++) {
+        const e = exp((-6 * i) / m) * (i < 12 ? i / 12 : 1);
+        q += (r() * 2 - 1 - q) * 0.6;
+        d[i] = e * (sin(w * i) * (1 - tick) + (i < 90 ? q * tick * 2 : 0));
+      }
+      some.push(d);
+    }
+    for (let j = 0, n = (sec * rate) / 16; j < n; j++) put(r.pick(some), r() * sec, pow(r(), 3) * 0.95 + 0.04);
+  });
+const bed = (sr, r, sec, make, ...F) =>
+  both(() => {
+    const d = seam(make((sec + 1.5) * sr, r), 1.5 * sr);
+    for (const [t, f, q, g] of F) filterLoop(d, sr, t, f, q, g);
+    return d;
+  });
 // slow waves of loudness that fit the loop: k whole turns of random depth
 const breathe = (sr, r, sec, ch, depth, turns = [1, 2, 3, 5]) => {
   const w = turns.map((k) => [k, r() * TAU, depth * r.to(0.4, 1)]);
@@ -51,13 +83,23 @@ const breathe = (sr, r, sec, ch, depth, turns = [1, 2, 3, 5]) => {
 function wave(sr, r, sec, big) {
   const crash = sec * r.to(0.22, 0.3);
   return both((c) => {
-    const lag = c ? r.to(0.02, 0.3) : 0, at = crash + lag,
-      low = brown(sec * sr, r, 30), mid = pink(sec * sr, r), top = white(sec * sr, r);
+    const lag = c ? r.to(0.02, 0.3) : 0,
+      at = crash + lag,
+      low = brown(sec * sr, r, 30),
+      mid = pink(sec * sr, r),
+      top = white(sec * sr, r);
     filter(low, sr, 'high', 55);
     sweep(low, sr, 'low', (i) => 90 + 260 * big * exp(-(((i / sr - at) / 1.1) ** 2)));
     slow(low, (t) => 0.6 * big * (0.35 * ss(0, at, t) + exp(-(((t - at) / 0.9) ** 2))) * ss(sec, sec * 0.6, t), sr);
-    sweep(mid, sr, 'low', (i) => { const t = i / sr; return 350 + 3300 * ss(at - 1, at + 0.25, t) * mix(1, 0.3, ss(at + 0.3, sec, t)); });
-    slow(mid, (t) => (0.12 * ss(0, at, t) + ss(at - 0.7, at + 0.15, t) * exp(-max(0, t - at) / (sec * 0.2))) * ss(sec, sec * 0.75, t), sr);
+    sweep(mid, sr, 'low', (i) => {
+      const t = i / sr;
+      return 350 + 3300 * ss(at - 1, at + 0.25, t) * mix(1, 0.3, ss(at + 0.3, sec, t));
+    });
+    slow(
+      mid,
+      (t) => (0.12 * ss(0, at, t) + ss(at - 0.7, at + 0.15, t) * exp(-max(0, t - at) / (sec * 0.2))) * ss(sec, sec * 0.75, t),
+      sr,
+    );
     filter(filter(top, sr, 'high', 2600), sr, 'low', 9500);
     // the foam, long after: grains that go out one by one
     slow(top, (t) => 0.2 * ss(at - 0.2, at + 0.9, t) * exp(-max(0, t - at - 0.8) / (sec * 0.24)) * ss(sec, sec * 0.7, t), sr);
@@ -85,10 +127,17 @@ export const air = {
     }
   }) },
   // the open sea from the shore, without any single wave
-  'sea.far': { loop: true, level: -32, sr: 32000, make: (sr, r) =>
-    breathe(sr, r, 15, bed(sr, r, 15, pink, ['low', 520, 0.5], ['high', 45]), 0.28, [1, 2, 3, 4, 7]) },
-  'sea.wave': { n: 5, level: -25, ref: 8, reach: 260, make: (sr, r, k) => wave(sr, r, r.to(7, 9.5), 0.55 + 0.1 * k) },
-  'sea.ripple': { n: 4, level: -33, ref: 5, reach: 90, make: (sr, r) => wave(sr, r, r.to(4, 5.5), 0.15) },
+  'sea.far': { loop: true, level: -32, sr: 32000, make(sr, r) {
+    // the deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there
+    const o = breathe(sr, r, 19, bed(sr, r, 19, pink, ['low', 520, 0.5], ['high', 45]), 0.28, [1, 2, 3, 4, 7]),
+      foam = round(sr, 19, 13, (k, put) => {
+        const d = r.to(3.5, 6.5), at = d * r.to(0.2, 0.35), f = r.to(1400, 3200), w = filter(filter(pink(d * sr, r), sr, 'high', 380), sr, 'low', f, 0.5);
+        put(slow(w, (t) => ss(0, at, t) ** 1.5 * exp(-max(0, t - at) / (d * 0.24)) * ss(d, d * 0.75, t), sr), r() * 19, r.to(0.25, 1));
+      });
+    return o.map((d, c) => add(gain(d, 0.72), foam[c], 0, 0.62));
+  } },
+  'sea.wave': { n: 5, level: -25, ref: 14, reach: 420, make: (sr, r, k) => wave(sr, r, r.to(7, 9.5), 0.55 + 0.1 * k) },
+  'sea.ripple': { n: 5, level: -30, ref: 10, reach: 260, make: (sr, r) => wave(sr, r, r.to(4.5, 6.5), 0.3) },
   // head under water: the ears close, somewhere bubbles go up
   'water.under': { loop: true, level: -30, sr: 24000, make(sr, r) {
     const n = bed(sr, r, 12, brown, ['low', 260, 0.7], ['high', 35]);
@@ -159,10 +208,21 @@ export const air = {
 };
 function splash(sr, r, sec, big) {
   return both(() => {
-    const d = shape(sweep(pink(sec * sr, r), sr, 'low', (i) => 500 + 6500 * exp((-5 * i) / (sec * sr)), 0.6), (t) => ss(0, 0.012, t) * exp(-t / (sec * 0.2)), sr);
-    if (big > 0.6) add(d, shape(filter(brown(0.5 * sr, r), sr, 'low', 170), (t) => ss(0, 0.01, t) * exp(-t / 0.09), sr), 0, 0.5);
+    const d = shape(
+      sweep(pink(sec * sr, r), sr, 'low', (i) => 500 + 6500 * exp((-5 * i) / (sec * sr)), 0.6),
+      (t) => ss(0, 0.012, t) * exp(-t / (sec * 0.2)),
+      sr,
+    );
+    if (big > 0.6)
+      add(
+        d,
+        shape(filter(brown(0.5 * sr, r), sr, 'low', 170), (t) => ss(0, 0.01, t) * exp(-t / 0.09), sr),
+        0,
+        0.5,
+      );
     for (let i = 0; i < 40 * sec; i++) {
-      const f = 380 * pow(6, r()), t = 0.04 + r() ** 1.5 * sec * 0.75;
+      const f = 380 * pow(6, r()),
+        t = 0.04 + r() ** 1.5 * sec * 0.75;
       add(d, bubble(sr, f, 9 / f, 0.4), t * sr, r() ** 2 * 0.35 * exp(-t / (sec * 0.5)));
     }
     return shape(d, (t) => ss(sec, sec * 0.7, t), sr);

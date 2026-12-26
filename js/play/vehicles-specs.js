@@ -24,15 +24,16 @@ export const SPECS = {
     price: 0,
     size: [3.1, 1.46, 1.95],
     mass: 520,
-    cg: [-0.28, 0.52, 0],
+    cg: [-0.28, 0.56, 0],
     inertia: [0.75, 1.1, 1],
+    tips: 0.13, // it lifts a wheel this far before the driver does something about it
     lock: 0.78,
     peak: 0.15,
     grip: 0.86,
     brake: 4600,
     area: 1.35,
-    centre: 0.3,
-    bar: 0.35,
+    centre: 0.22,
+    bar: 0.1,
     quick: 1.25,
     wheels: [
       { x: 1.27, z: 0, r: 0.255, w: 0.12, steer: 1, brake: 0.36, sag: 0.07, bump: 0.08 },
@@ -41,7 +42,10 @@ export const SPECS = {
     ],
     engine: { kind: 'gears', idle: 1100, max: 5600, pull: 3000, torque: [[0, 20], [1100, 34], [3000, 52], [4200, 50], [5600, 36]], gears: [3.1, 1.95, 1.32, 0.95], final: 7.4, back: 3.3, shift: 0.28, drag: 0.2 }, // prettier-ignore
     shell: { low: 0.24, belt: 0.8, tx: 0.7, tz: 0.85 },
-    feet: [[0.66, 0.36, -0.17], [0.7, 0.36, 0.14]],
+    feet: [
+      [0.66, 0.36, -0.17],
+      [0.7, 0.36, 0.14],
+    ],
     view: { chase: [5.2, 1.9, 1.25, 58], bonnet: [1.05, 1.42, 0], eye: [0.5, 1.42, 0], look: 0.16 },
     seats: [
       { style: 'tuk', hip: [0.22, 0.83, 0], lean: 0.04 },
@@ -72,7 +76,10 @@ export const SPECS = {
     ],
     engine: { kind: 'cvt', idle: 1600, clutch: 3400, max: 9000, torque: [[0, 3], [2500, 8], [5200, 11.4], [7500, 10], [9000, 7]], low: 27, high: 9.2 }, // prettier-ignore
     shell: { low: 0.16, lz: 0.3, belt: 0.6, tx: 0.4, tz: 0.9, top: 1.05 },
-    feet: [[0.2, 0.33, -0.11], [0.2, 0.33, 0.11]],
+    feet: [
+      [0.2, 0.33, -0.11],
+      [0.2, 0.33, 0.11],
+    ],
     view: { chase: [3.7, 1.55, 1.05, 60], bonnet: [0.55, 1.2, 0], eye: [-0.02, 1.5, 0], look: 0.2 },
     seats: [
       { style: 'bike', hip: [-0.26, 0.86, 0], lean: -0.04, helmet: true },
@@ -102,7 +109,10 @@ export const SPECS = {
     ],
     engine: { kind: 'gears', idle: 1200, max: 10200, pull: 4200, torque: [[0, 20], [2000, 38], [5000, 54], [7500, 60], [9500, 52], [10200, 42]], gears: [2.75, 1.9, 1.5, 1.24, 1.06, 0.94], final: 5.6, shift: 0.1, drag: 0.14, brisk: 20 }, // prettier-ignore
     shell: { low: 0.18, lz: 0.3, belt: 0.65, tx: 0.4, tz: 0.9, top: 1.1 },
-    feet: [[0, 0.365, -0.23], [0, 0.365, 0.23]],
+    feet: [
+      [0, 0.365, -0.23],
+      [0, 0.365, 0.23],
+    ],
     view: { chase: [4.1, 1.6, 1.05, 62], bonnet: [0.6, 1.22, 0], eye: [0.02, 1.52, 0], look: 0.2 },
     seats: [
       { style: 'bike', hip: [-0.24, 0.9, 0], lean: -0.22, helmet: true },
@@ -433,8 +443,14 @@ export const SPECS = {
     turn: 0.85,
     shaft: { at: [-4.7, 0.62, 0], long: 4.2, swing: 0.72 },
     engine: { idle: 700, max: 3600, brisk: 5 },
-    feet: [[-3.86, 0.09, -0.06], [-4.0, 0.09, 0.26]],
-    tiller: [[-3.72, 1.18, 0.1], [-3.54, 1.2, 0.1]],
+    feet: [
+      [-3.86, 0.09, -0.06],
+      [-4.0, 0.09, 0.26],
+    ],
+    tiller: [
+      [-3.72, 1.18, 0.1],
+      [-3.54, 1.2, 0.1],
+    ],
     view: { chase: [11.5, 3.1, 1.5, 58], bonnet: [4.6, 1.25, 0], eye: [-3.75, 1.75, 0.1], look: 0.12 },
     seats: [
       { style: 'stand', hip: [-3.9, 1.0, 0.1], lean: 0.05 },
@@ -485,7 +501,10 @@ export const SPECS = {
     lean: 0.42,
     jet: true, // steers only while it pushes
     engine: { idle: 1300, max: 8000, brisk: 9 },
-    feet: [[-0.1, 0.26, -0.3], [-0.1, 0.26, 0.3]],
+    feet: [
+      [-0.1, 0.26, -0.3],
+      [-0.1, 0.26, 0.3],
+    ],
     view: { chase: [5.4, 2, 1.05, 62], bonnet: [0.7, 1.1, 0], eye: [-0.2, 1.42, 0], look: 0.16 },
     seats: [
       { style: 'bike', hip: [-0.36, 0.78, 0], lean: -0.14 },
@@ -571,7 +590,10 @@ export const SPECS = {
     ],
     engine: { kind: 'gears', idle: 1400, max: 8600, pull: 3400, torque: [[0, 4], [2000, 8], [5000, 10.6], [7000, 10], [8600, 7]], gears: [2.9, 1.9, 1.4, 1.12], final: 8.2, shift: 0.16, drag: 0.14, brisk: 16 }, // prettier-ignore
     shell: { low: 0.18, lz: 0.3, belt: 0.6, tx: 0.4, tz: 0.9, top: 1.05 },
-    feet: [[0.1, 0.27, -0.2], [0.1, 0.27, 0.2]],
+    feet: [
+      [0.1, 0.27, -0.2],
+      [0.1, 0.27, 0.2],
+    ],
     view: { chase: [3.7, 1.55, 1.05, 60], bonnet: [0.55, 1.2, 0], eye: [-0.02, 1.5, 0], look: 0.2 },
     seats: [
       { style: 'bike', hip: [-0.25, 0.87, 0], lean: -0.06, helmet: true },
