@@ -120,6 +120,13 @@ varying vec4 vC;
 flat varying vec4 vK, vI;
 uniform sampler2D tText;
 // a bar of width w around x = 0, one pixel p wide
+// the light under the lamps of a platform: two globes 3.65 m up on every post; vK.y: twenty times where they stand across, vK.w: see places.js
+vec3 pools(vec2 p) {
+  float gap = vK.w > 100. ? 28. : 25., x = mod(p.x - mod(vK.w - 1., 100.) + gap * .5, gap) - gap * .5, z = p.y - vK.y * .05;
+  vec2 d = vec2(x - .62, x + .62);
+  d = d * d + z * z + 13.3;
+  return vec3(1., .72, .42) * uNight * 26. * dot(vec2(1.), pow(d, vec2(-1.5)));
+}
 float bar(float x, float w, float p) { return clamp((w * .5 - abs(x)) / p + .5, 0., 1.) * min(1., w / p); }
 `;
 export const SKIN_FS =
@@ -238,6 +245,7 @@ void main() {
     a *= 1. - .30 * smoothstep(.5, .75, texture2D(tNoise, vec2((vP.x + vP.z) * .45, vP.y * .06)).g) * (1. - abs(N.y));
     a *= .92 + .16 * g.b * fine;
     ro = .86;
+    if (vK.w > .5) e += a * pools(vS);
   } else if (k == ${K.paving}) {
     // slabs of 40 cm, or bricks; the yellow line for the blind is a kind of its own in the colour
     vec2 p = vS / .4, w = fw / .4;
@@ -247,6 +255,7 @@ void main() {
     a *= 1. - .5 * j;
     a *= 1. - .25 * smoothstep(.55, .75, texture2D(tNoise, vS * .031).g);
     ro = .8;
+    if (vK.w > .5) e += a * pools(vS);
   } else if (k == ${K.tiles}) {
     // roof tiles in rows down the slope t, 26 cm wide and 30 cm deep
     vec2 p = vec2(s / .26, t / .30), w = fw / vec2(.26, .30);
