@@ -16,6 +16,8 @@ const ahead = ([x, z, t], d, s = 0) => { const a = (t * PI) / 180; return [x + s
 const WAYS = [[[-86, 12], [-60.2, 25]], [[-66, -40.5], [-32.4, -25.3]], [[-26, -73], [15.6, -50.6]]]; // the bridges // prettier-ignore
 const ring = (r, n) => Array.from({ length: n }, (_, i) => [r * cos((i / n) * 2 * PI), r * sin((i / n) * 2 * PI)]);
 
+const BANK = [[-99, 34], [-84, 8], [-67, -24], [-50, -40.5], [-24, -73.5]]; // the way along the water // prettier-ignore
+
 export function build(P) {
   P.flood(0xfff0dc, 1, 17);
   P.part('lake', { near: 400, close: 0 }, (g) => P.basin(g, LAKE, WATER, { rim: 0.4, high: 1.16, deep: 2.6, mat: 'concrete', ink: { age: 0.6 }, colour: 0x1f4038, calm: 0.5 })); // prettier-ignore
@@ -83,28 +85,28 @@ export function build(P) {
     });
   P.part('bridges', { near: 220, close: 0 }, bridges);
   for (const [a, b] of WAYS) { const l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 9), q = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; for (let i = 0; i <= n; i++) { const s = i % 2 ? 2.05 : -2.05; lamps.push([a[0] + ((b[0] - a[0]) * i) / n + q[0] * s, DECK, a[1] + ((b[1] - a[1]) * i) / n + q[1] * s]); } } // prettier-ignore
-  for (const [x, z] of [[-90, 6], [-78, -16], [-70, -34], [-56, -56], [-40, -74]]) lamps.push([x, 0, z]);
+  for (const [x, z] of [[-97, 21], [-79, -10], [-71, -26], [-50, -47], [-37, -64]]) lamps.push([x, 0, z]);
   P.copies('lamp post', { near: 60, far: 340 }, (g) => lampPost(g, 3.2, { style: 'lantern', colour: 0x8a2a1c }), lamps);
   for (const [x, y, z] of lamps) P.lamp(x, y + 3.2, z, 0.5, 0xffd9a0);
   // the way along the bank, tables with incense, food for the fish
   P.part('bank', { near: 200, close: 0, solid: false }, (g) => {
-    P.path(g, [[-104, 26], [-91, 6], [-79, -17], [-68, -38], [-54, -58], [-34, -78]], 7, { mat: 'slabs', colour: 0xc8b8a0, ink: { age: 0.4 }, lift: 0.05, step: 6 }); // prettier-ignore
+    P.path(g, BANK, 5, { mat: 'slabs', colour: 0xc8b8a0, ink: { age: 0.4 }, lift: 0.05, step: 6 }); // prettier-ignore
   });
   P.part('tables', { near: 90, close: 14 }, (g) => {
     for (const p of [G, B]) { const [x, z] = ahead(p, 6.9); g.at(x, DECK, z, p[2], 1, (g) => { g.ink('paint', 0xa82a1e, { age: 0.2 }).box(0, 0, 0, 2.6, 0.85, 0.7).ink('gold').box(0, 0.85, 0, 2.8, 0.06, 0.85, { under: true }); g.at(0, 0.91, 0, 0, 1, (g) => offerings(g, 2.4)); }); for (const s of [-3.2, 3.2]) { const [a, b] = ahead(p, 6.6, s); g.at(a, DECK, b, 0, 1.2, (g) => pot(g, 0.7)); } } // prettier-ignore
-    [[-93, 2], [-84, -13], [-64, -51]].forEach(([x, z], i) => g.at(x, 0.05, z, 62, 1, (g) => stall(g, 2.4, { goods: ['flowers', 'food', 'fruit'][i], cover: 'parasol', colour: [0xd8402c, 0xf0b428, 0x2a7ab0][i], seed: i + 4 }))); // prettier-ignore
-    for (const [x, z] of [[-98, 18], [-72, -27], [-46, -66]]) g.at(x, 0.05, z, 62, 1, (g) => bench(g, 2));
+    [[-91, 6], [-81, -13], [-45, -57]].forEach(([x, z], i) => g.at(x, 0.05, z, 62, 1, (g) => stall(g, 2.4, { goods: ['flowers', 'food', 'fruit'][i], cover: 'parasol', colour: [0xd8402c, 0xf0b428, 0x2a7ab0][i], seed: i + 4 }))); // prettier-ignore
+    for (const [x, z] of [[-99, 26], [-73, -29], [-34, -70]]) g.at(x, 0.05, z, 62, 1, (g) => bench(g, 2));
   });
   // lotus along the banks
   const pads = [], r = dice(21); // prettier-ignore
   for (const [x, z, n] of [[-84, 44, 7], [-70, 6, 5], [-36, -44, 5], [-20, 68, 8], [38, -20, 7], [4, -76, 6], [54, -66, 6], [-2, 40, 5]]) for (let i = 0; i < n; i++) { const a = r() * 6.28, q = 4.6 * r(); pads.push([x + cos(a) * q, WATER + 0.02, z + sin(a) * q, r() * 360, 0.8 + 0.5 * r()]); } // prettier-ignore
   P.copies('lotus', { near: 30, far: 220, solid: false }, (g) => lotusPatch(g, 4), pads);
-  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), [[-99, 22], [-89, 4], [-81, -11], [-73, -25], [-65, -40], [-58, -53]].map(([x, z], i) => [x + 3.2, 0, z - 1.6, 60 + i * 9, 1])); // prettier-ignore
-  for (const [k, x, z, h] of [['coconut', 40, 10, 13], ['coconut', 46, 2, 11], ['coconut', 22, 46, 14], ['coconut', 14, 58, 12], ['rain', -40, 78, 13], ['coconut', -66, 72, 12], ['coconut', -84, 64, 13], ['frangipani', -70, -46, 5], ['frangipani', -48, -72, 5], ['frangipani', -96, 12, 5], ['fig', 76, -56, 12], ['coconut', 60, -36, 13], ['coconut', 6, 72, 13], ['flame', -106, 40, 8]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
+  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), [[-94, 31], [-88.6, 21.5], [-75.6, -1], [-69, -12], [-41, -46], [-31, -58]].map(([x, z], i) => [x, 0, z, 60 + i * 9, 1])); // prettier-ignore
+  for (const [k, x, z, h] of [['coconut', 40, 10, 13], ['coconut', 46, 2, 11], ['coconut', 22, 46, 14], ['coconut', 14, 58, 12], ['rain', -40, 78, 13], ['coconut', -66, 72, 12], ['coconut', -84, 64, 13], ['frangipani', -70, -46, 5], ['frangipani', -48, -72, 5], ['frangipani', -106, 28, 5], ['fig', 76, -56, 12], ['coconut', 60, -36, 13], ['coconut', 6, 72, 13], ['flame', -106, 40, 8]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
   for (const p of [G, B]) P.crowd(...ahead(p, 7.9), 3, 1, { y: DECK, turn: p[2] + 180 });
-  P.crowd(-94, 8, 4, 2.4), P.crowd(-74, -30, 4, 2.4), P.crowd(-40, -76, 3, 2);
+  P.crowd(-84, 5, 4, 2), P.crowd(-70, -22, 4, 2), P.crowd(-35, -60, 3, 2);
   for (const [a, b] of WAYS) P.walk([[a[0], DECK, a[1]], [b[0], DECK, b[1]]], { width: 2.4, perMetre: 0.16 });
-  P.walk([[-102, 23], [-90, 4], [-78, -19], [-66, -41], [-52, -60]], { width: 4, perMetre: 0.08 });
+  P.walk(BANK, { width: 4, perMetre: 0.08 });
   P.sound('canal', -50, WATER, 0, { r: 60, gain: 0.5 }), P.sound('birds', 30, 8, 20, { r: 60 });
   if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, [G, B].map((p) => { const [x, z] = ahead(p, 6.9); return [x, DECK + 1.05, z, 0.9, 2]; }))).catch(() => {}); // prettier-ignore
   const spot = (id, name, local, p, d, about) => { const [x, z] = ahead(p, d); P.point({ id, name, local, x, y: DECK, z, r: 6, kind: 'view', about }); }; // prettier-ignore

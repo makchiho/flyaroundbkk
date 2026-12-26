@@ -8,16 +8,27 @@ import { boat } from '../kit/town.js';
 import { COPY } from '../kit/mats.js';
 import { clock } from '../../play/online/clock.js';
 export { place } from './place.js';
-const { sin, cos, PI } = Math;
-const T = 4.8, W = 17, D = 18, BASE = 2.6; // the terrace: height, half its length and breadth; the seat of the image // prettier-ignore
-const N = 30, RISE = T / N, TREAD = 0.34; // prettier-ignore
+const { sin, cos, PI, max, abs } = Math;
+const T = 4.2, W = 17, D = 18, BASE = 4.4; // the terrace: height, half its length and breadth; the seat of the image // prettier-ignore
+const N = 26, RISE = T / N, TREAD = 0.34; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe0a8, 1, 16);
+  P.flood(0xffe0a8, 1.8, 18);
   P.part('terrace', { near: 300, close: 26 }, (g) => {
     platform(g, 2 * W, 2 * D, T, { mat: 'wash', o: { age: 0.45 }, floor: ['tiles', 0xb8674a, { age: 0.3 }] });
     if (g.fine) {
       // arches of blind windows along the wall, a band of red
-      for (const [t, l, d] of [[0, 2 * W, D], [180, 2 * W, D], [270, 2 * D, W]]) g.push().turn(t), g.ink('paint', 0x9a2f22, { age: 0.3 }).box(0, 3.5, d - 0.33, l - 1, 0.24, 0.1, { under: true, no: 'z' }), g.pop(); // prettier-ignore
+      for (const [t, l, d] of [[0, 2 * W, D], [180, 2 * W, D], [270, 2 * D, W], [90, 2 * D, W]]) {
+        const n = Math.round(l / 3.4), w = l / n; // prettier-ignore
+        g.push().turn(t);
+        for (let i = 0; i < n; i++) {
+          const x = (i + 0.5 - n / 2) * w;
+          if (t === 90 && abs(x) < 4.2) continue; // the stair
+          g.ink('wash', undefined, { age: 0.3 }).box(x - w / 2, 0.4, d - 0.4, 0.5, T - 0.9, 0.66).box(x + w / 2, 0.4, d - 0.4, 0.5, T - 0.9, 0.66);
+          g.ink('paint', 0x8e2a20, { age: 0.25 }).box(x, 0.95, d - 0.42, w - 1.0, T - 2.0, 0.5);
+          g.ink('gold', undefined, { age: 0.2 }).at(x, 0.95 + (T - 2) / 2, d - 0.17, 0, 1, (g) => { for (let k = 0; k < 8; k++) g.push().roll(k * 45).tri([-0.13, 0.2, 0.03], [0.13, 0.2, 0.03], [0, 0.78, 0.01], { E: false }).pop(); g.ball(0, 0, 0, 0.17, 0.17, 0.07, 10); }); // prettier-ignore
+        }
+        g.pop();
+      }
       // a balustrade on the side of the sea of roofs is the gallery itself; to both sides of the stair a low wall with lotus buds
       for (const s of [-1, 1]) {
         g.ink('wash', undefined, { age: 0.4 }).box(W - 0.3, T, s * 10.4, 0.3, 0.95, 14.2);
@@ -35,9 +46,10 @@ export function build(P) {
   // the seat: a drum with lotus petals, and he on it, looking to the rising sun
   P.part('great image', { near: 420, close: 40 }, function* (g) {
     g.push().move(-1.5, T, 0);
-    g.ink('wash', undefined, { age: 0.3, glow: 1 }).round([[7.2, 0], [7.2, 0.35], [6.8, 0.35], [6.8, 0.7], [6.3, 0.8], [6.1, 1.5]], g.sides(48, 18)); // prettier-ignore
-    g.ink('petal', 0xe8b83c, { glow: 1, age: 0.15 }).round([[6.1, 1.4], [6.9, 2.1], [6.6, BASE]], g.sides(48, 18));
+    g.ink('wash', undefined, { age: 0.3, glow: 1 }).round([[7.2, 0], [7.2, 0.35], [6.8, 0.35], [6.8, 0.7], [6.3, 0.8], [6.0, BASE - 1.1]], g.sides(48, 18)); // prettier-ignore
+    g.ink('petal', 0xe8b83c, { glow: 1, age: 0.15 }).round([[6.0, BASE - 1.15], [6.95, BASE - 0.45], [6.6, BASE]], g.sides(48, 18));
     g.ink('gold', undefined, { glow: 1, age: 0.12 }).round([[6.6, BASE], [6.4, BASE + 0.08], [0, BASE + 0.08]], g.sides(48, 18)); // prettier-ignore
+    if (g.fine) g.ring(20, (g) => { g.ink('gold', undefined, { age: 0.2 }).box(0, 0.8, 6.1, 0.22, BASE - 1.95, 0.24); g.ink('paint', 0x8e2a20, { age: 0.2 }).turn(9).box(0, 1.15, 5.96, 1.25, BASE - 2.6, 0.2); }); // prettier-ignore
     yield;
     g.move(-0.6, BASE, 0).turn(90);
     buddha(g, 12, { pose: 'earth', skin: 'gold', manner: 'sukhothai', o: { glow: 1, age: 0.12 } });
@@ -64,7 +76,7 @@ export function build(P) {
     P.paving(g, [[-23, -23], [22, -23], [30, -12], [66, -5], [78, 8], [74, 20], [48, 13], [19, 11], [19, 23], [-23, 23]], { mat: 'slabs', colour: 0xc2b49c, ink: { age: 0.45 }, lift: 0.05 }); // prettier-ignore
   });
   const flags = [], posts = []; // prettier-ignore
-  for (let i = 0; i < 7; i++) flags.push([30 + i * 6.4, 0, 1.6 + i * 1.75 + (i % 2 ? 6 : 0), 90 + i * 40, 1]);
+  for (let i = 0; i < 7; i++) { const x = 29 + i * 6.4; flags.push([x, 0, (i % 2 ? 7.5 : -7.2) + max(0, x - 40) * 0.22, 90 + i * 40, 1]); } // prettier-ignore
   for (const [x, z] of [[24, -6], [24, 6], [36, -2], [50, 2], [64, 6], [-20, -21], [-20, 21], [12, -21]]) posts.push([x, 0, z]);
   P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), flags);
   P.copies('lamp post', { near: 60, far: 300 }, (g) => lampPost(g, 3.6, { style: 'lantern', colour: 0x6a2a1a }), posts);
