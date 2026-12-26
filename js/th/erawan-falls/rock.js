@@ -254,7 +254,7 @@ export function feeder(g, q) {
 export const span = (q) => hypot(q.w, outlet(q));
 /** a tuft of ferns, half a metre high: fronds that bend over */
 export function fern(g) {
-  g.solid(false).ink('leaf', 0x4c7a30);
+  g.solid(false).ink('plain', 0x3f6a26, { glow: 0.3 });
   const n = g.close ? 11 : g.fine ? 7 : 4; // prettier-ignore
   for (let i = 0; i < n; i++)
     g.at(0, 0, 0, i * 137.5, 0.8 + 0.4 * hash(i, 3), (g) => {
@@ -271,7 +271,7 @@ export function creeper(g) {
   const n = g.close ? 9 : g.fine ? 6 : 2;
   for (let i = 0; i < n; i++) {
     const x = (i / n - 0.45) * 0.5, l = 0.5 + 0.5 * hash(i, 21), z = 0.03 + 0.06 * hash(i, 22), w = 0.03 + 0.03 * hash(i, 23); // prettier-ignore
-    g.ink('leaf', i % 3 ? 0x456b2a : 0x5d6a34);
+    g.ink('plain', i % 3 ? 0x3a5e22 : 0x55622c);
     // a string of leaves, in short crossed pieces
     const m = g.fine ? 6 : 2;
     for (let k = 0; k < m; k++) {

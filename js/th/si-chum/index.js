@@ -27,7 +27,7 @@ export function build(P) {
   P.part('mondop', { near: 420, close: 34 }, function* (g) {
     base(g, W + 3.4, W + 2.6, FLOOR, { steps: 2, plaster: 0.25, grass: 0.5, floor: ['bricks', 0x806454, { age: 0.85 }] });
     g.push().move(0, FLOOR, 0);
-    const o = { plaster: 0.68, grass: 0.12, bite: 0.95, foot: false },
+    const o = { plaster: 0.5, grass: 0.18, bite: 0.95, foot: false },
       side = W / 2 - T / 2;
     // left of the slit, a dark door opens to the stair within the wall
     wallWithSlit(g, H);
@@ -61,7 +61,7 @@ export function build(P) {
     brick(g, 0.85, 0.05, { age: 0.6 }).push().move(0, 0, 0.7).courses(square(13, 9.2), lotus(SEAT, 0.3, { band: 2 }).map(([a, b, c]) => [a - 0.3, b, c ?? 1])).pop(); // prettier-ignore
     yield;
     g.move(0, SEAT, 0);
-    image(g, h, { pose: 'earth', colour: 0xc9c4b6, age: 0.34, skin: stucco(0xcdc7b8, 0.34) });
+    image(g, h, { pose: 'earth', colour: 0xb9ae9a, age: 0.55, skin: stucco(0xbdb29d, 0.55) });
     yield;
     if (g.fine) {
       // leaf by leaf the fingers of the right hand have turned to gold
@@ -171,7 +171,7 @@ export function build(P) {
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // ---- visitors ----
   P.crowd(0, 7.6, 4, 1.6, { y: FLOOR, turn: 180 });
-  P.crowd(1.4, 28, 4, 2.4, { y: 0.7, turn: 180 });
+  P.crowd(-1.9, 25, 3, 1, { y: 0.7, turn: 170 }); // beside the line of sight, not in it
   P.crowd(-34, -27, 4, 3);
   P.walk([[2, 90], [1.6, 60], [1.4, 45], [-14.6, 40], [-15.4, 12], [-15.2, -15.6], [-1.6, -16], [-1.3, -38], [-41, -39]], { width: 1.4, perMetre: 0.04 }); // prettier-ignore
   P.sound('birds', 28, 8, 20, { r: 80 });
@@ -194,6 +194,6 @@ function wallWithSlit(g, h) {
   const up = [[-a, 0], [-a, s]]; // prettier-ignore
   for (let i = 1; i <= 8; i++) up.push([-a * (1 - i / 9) ** 0.75, s + ((SLIT.h - s) * (i - 0.9)) / 8], [-a * (1 - i / 9) ** 0.75, s + ((SLIT.h - s) * i) / 8]); // prettier-ignore
   const slit = [...up, ...up.map(([x, y]) => [-x, y]).reverse()];
-  brick(g, 0.62, 0.15, { age: 0.72 }).plate([[-W / 2, 0], ...slit, [W / 2, 0], ...L], W / 2 - T / 2, T); // prettier-ignore
+  brick(g, 0.47, 0.2, { age: 0.8 }).plate([[-W / 2, 0], ...slit, [W / 2, 0], ...L], W / 2 - T / 2, T); // prettier-ignore
 }
 const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore

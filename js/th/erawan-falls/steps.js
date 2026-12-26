@@ -41,7 +41,10 @@ export const outlet = (q) => shore(q, 0)[1];
 /** what the land has to do: a broad seat in the valley for each step, then its bank, its pool, and the terrace above the fall */
 export function pads() {
   const P = [], to = (q, L) => L.map((p) => out(q, ...p).map((v) => +v.toFixed(1))), box = (q, x0, x1, z0, z1) => to(q, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); // prettier-ignore
-  const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft, dry: true }); // dry: the brook of the map stays out, ours is drawn here
+  const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft });
+  // the brook of the map stays out of the whole valley, ours is drawn here: its level reaches sixty metres to either side and would drown every slope
+  // that goes down to a pool. It only lowers what is higher than 900 m, so it moves no ground
+  P.push({ poly: [[-350, -960], [330, -960], [330, 335], [-350, 335]], y: 900, soft: 0.1, cap: true, dry: true }); // prettier-ignore
   for (const q of STEPS) add(box(q, -q.w * 0.8, q.w * 0.8, 1, outlet(q) + 3), q.y + 0.4, 14);
   // the bed of the brook falls steadily from one level to the next
   RAVINE.slice(0, 6).forEach((line, i) => {
