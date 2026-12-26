@@ -1,0 +1,382 @@
+// Tries the whole thing on this machine: starts server/dev.sh itself (port 8791, needs wrangler or WRANGLER), then two players who meet, ride
+// together and part, private rooms, strangers who send rubbish, lines that break, halls that sleep, a full world, a day that is used up, and
+// several halls side by side.     node server/test.mjs [part of a name]
+import { spawn, execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import assert from 'node:assert';
+import { Bot, socket, sleep, ask, URL_ } from './bots.mjs';
+import {
+  M,
+  BYE,
+  MODE,
+  MODES,
+  VERSION,
+  EMPTY,
+  Out,
+  In,
+  writeMove,
+  writeLook,
+  readMove,
+  moveLength,
+} from '../js/play/online/wire.js';
+import { newCode } from '../js/play/online/words.js';
+const only = process.argv[2] || '';
+let server;
+async function start(limits) {
+  const STATE = process.env.STATE || '/tmp/flyaround-online-test';
+  rmSync(STATE, { recursive: true, force: true });
+  server = spawn(new URL('./dev.sh', import.meta.url).pathname, ['8791', JSON.stringify({ door: false, address: 400, ...limits })], { env: { ...process.env, STATE, CI: '1', WRANGLER_SEND_METRICS: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); // prettier-ignore
+  server.log = '';
+  for (const s of [server.stdout, server.stderr]) s.on('data', (d) => (server.log += d));
+  for (let i = 0; i < 80; i++) {
+    await sleep(500);
+    if (await ask('/day').then(() => true, () => false)) return; // prettier-ignore
+  }
+  throw new Error('the server does not start: ' + server.log);
+}
+async function stop() {
+  if (!server) return;
+  const s = server;
+  server = null;
+  const over = new Promise((r) => s.on('exit', r));
+  process.kill(-s.pid, 'SIGTERM');
+  await Promise.race([over, sleep(4000)]);
+  try {
+    process.kill(-s.pid, 'SIGKILL');
+  } catch {
+    // it has gone by itself
+  }
+  await sleep(500);
+  const bad = s.log.split('\n').filter((l) => /Error|error/.test(l) && !/cgroup|workerd\/|Network connection lost/.test(l));
+  assert.equal(bad.length, 0, 'the server complains: ' + s.log.slice(0, 3000));
+}
+process.on('exit', () => {
+  if (server) process.kill(-server.pid, 'SIGKILL');
+});
+// a picture 30 times a second for these bots
+let running = [];
+setInterval(() => running.forEach((b) => b.step()), 33).unref();
+const bot = (o) => {
+  const b = new Bot(o);
+  b.heard = [];
+  for (const e of ['join', 'leave', 'say', 'seat', 'answer', 'bump', 'play', 'state']) b.net.on(e, (...a) => b.heard.push([e, ...a])); // prettier-ignore
+  b.join();
+  running.push(b);
+  return b;
+};
+const until = async (f, what, ms = 8000) => {
+  const t = Date.now();
+  for (; Date.now() - t < ms; await sleep(30)) if (f()) return Date.now() - t;
+  assert.fail('waited in vain: ' + what);
+};
+const part = (b, why) => (b.net.leave(), (running = running.filter((x) => x !== b)), why);
+const all = () => running.forEach((b) => part(b));
+const other = (b, c) => b.net.others.get(c.net.tag);
+const stand = (b) => (b.step = () => b.net.step({ ...b.me, vE: 0, vN: 0, vy: 0, turn: 0 }, 1 / 30));
+// a line without any manners
+function raw(q = `v=${VERSION}&a=0,0`) {
+  const ws = socket(`${URL_}/play?${q}`),
+    x = { ws, got: [], code: null };
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (e) => x.got.push(e.data);
+  ws.onclose = (e) => (x.code = e.code);
+  ws.onerror = () => {};
+  x.open = new Promise((r) => ((ws.onopen = r), ws.addEventListener('close', r)));
+  x.send = (o) => ws.readyState === 1 && ws.send(o instanceof Out ? o.done() : o);
+  x.hello = () => x.send(writeLook(new Out().u8(M.HELLO).u8(VERSION).bytes(crypto.getRandomValues(new Uint8Array(16))), { name: [1, 1, 1], lang: 'en', kind: 255, colour: 0, look: [] })); // prettier-ignore
+  return x;
+}
+
+const PARTS = {
+  open: {
+    limits: { players: 300, hall: 300, fill: 300, units: 1e9, awake: 1e9 },
+    tests: {
+      async 'two meet, see each other move, talk and part'() {
+        const a = bot({ seed: 1, E: 100, N: 100 }),
+          b = bot({ kind: 'run', seed: 2, E: 103, N: 100 });
+        await until(() => other(a, b)?.s && other(b, a)?.s, 'to see each other');
+        await sleep(4000);
+        const s = other(a, b).s,
+          off = Math.hypot(s.E - b.me.E, s.N - b.me.N);
+        assert(off < 8, 'shown ' + off + ' m away');
+        assert.deepEqual(other(a, b).look.name, b.net.look.name);
+        assert(Math.abs(a.net.clock.now() - b.net.clock.now()) < 60, 'the clocks differ');
+        a.net.say(3);
+        await until(() => b.heard.some((h) => h[0] === 'say' && h[2] === 3), 'the phrase');
+        a.net.bump(other(a, b), 2, -1);
+        await until(() => b.heard.some((h) => h[0] === 'bump' && h[2] === 2 && h[3] === -1), 'the bump');
+        a.net.play({ op: 0, game: 1, id: 77, n: 3, t: a.net.clock.now() + 5000, E: 500, N: 600, x: 42 });
+        await until(() => b.heard.some((h) => h[0] === 'play' && h[2].id === 77 && h[2].x === 42 && Math.abs(h[2].t - b.net.clock.now() - 5000) < 500), 'the race'); // prettier-ignore
+        part(b);
+        await until(() => a.net.others.size === 0, 'the farewell');
+      },
+      async 'who stands still is seen by those who come later, and costs nothing'() {
+        const a = bot({ seed: 1, E: 5000, N: 100 });
+        stand(a);
+        await until(() => a.net.state === 'on', 'the world');
+        await sleep(12000);
+        const n = a.net.msgsOut;
+        await sleep(4000);
+        assert.equal(a.net.msgsOut, n, 'somebody who stands still talks');
+        const b = bot({ seed: 2, E: 5020, N: 100 });
+        await until(() => other(b, a)?.s, 'the one who stands');
+        assert(Math.hypot(other(b, a).s.E - 5000, other(b, a).s.N - 100) < 0.1);
+      },
+      async 'a seat in a friend’s tuk-tuk'() {
+        const a = bot({ kind: 'car', seed: 5, E: 0, N: 9000 }),
+          b = bot({ seed: 6, E: 3, N: 9003 }),
+          c = bot({ seed: 7, E: 6, N: 9003 });
+        for (const x of [b, c]) stand(x);
+        await until(() => other(b, a)?.s && other(c, b)?.s && other(a, c)?.s && a.me.mode === MODE.drive, 'the others');
+        b.net.ask(other(b, a), 1);
+        await until(() => b.net.riding, 'the seat');
+        await until(() => other(c, b).host === other(c, a) && other(a, b).host === 'me', 'that all know');
+        const n = b.net.msgsOut;
+        c.net.ask(other(c, a), 1);
+        await until(() => c.heard.some((h) => h[0] === 'answer' && h[1] === 3), 'that it is taken');
+        await sleep(2500);
+        assert(b.net.msgsOut - n < 4, 'a passenger talks: ' + (b.net.msgsOut - n));
+        const d = bot({ seed: 8, E: 20, N: 9003 }); // comes later and has to know as well
+        await until(() => other(d, b)?.host && other(d, b).host === other(d, a), 'the seat for a newcomer');
+        a.net.off(other(a, b));
+        await until(() => !b.net.riding && other(c, b).host === null, 'the way out');
+        b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true };
+        b.net.ask(other(b, a), 2);
+        await until(() => b.net.riding, 'the seat again', 9000);
+        part(a);
+        await until(() => !b.net.riding && other(c, b).host === null, 'the way out when the driver goes');
+      },
+      async 'a private room is private, and its people see each other across the country'() {
+        const code = newCode(),
+          a = bot({ seed: 1, E: 100, N: 100, code }),
+          b = bot({ seed: 2, E: -168000, N: 559000, code }),
+          c = bot({ seed: 3, E: 105, N: 100 });
+        await until(() => other(a, b)?.s && other(b, a)?.s, 'friends');
+        assert(other(a, b).friend);
+        await sleep(1500);
+        assert.equal(a.net.others.size, 1);
+        assert(!c.net.others.has(a.net.tag));
+        const o = await fetch(URL_.replace('ws', 'http') + '/play?v=1&a=0,0');
+        assert.equal(o.status, 404);
+        const x = raw(`v=${VERSION}&a=0,0&r=HELLOYOU`);
+        await until(() => x.code === BYE.bad, 'that a wrong code is refused');
+      },
+      async 'blocked is gone, for both'() {
+        const a = bot({ seed: 1, E: 100, N: 20000 }),
+          b = bot({ seed: 2, E: 105, N: 20000 });
+        await until(() => other(a, b)?.s && other(b, a)?.s, 'each other');
+        a.net.block(other(a, b), true);
+        await until(() => !a.net.others.size && !b.net.others.size, 'peace');
+        await sleep(2500);
+        b.net.say(1);
+        await sleep(500);
+        assert(!a.net.others.size && !b.net.others.size && !a.heard.some((h) => h[0] === 'say'));
+      },
+      async 'after a sleep of the hall everybody is still there'() {
+        const a = bot({ seed: 1, E: 100, N: 30000 }),
+          b = bot({ kind: 'car', seed: 2, E: 105, N: 30000 }),
+          c = bot({ seed: 3, E: 108, N: 30000 });
+        stand(a);
+        stand(c);
+        await until(() => other(a, b)?.s && other(c, b)?.s, 'each other');
+        c.net.ask(other(c, b), 1);
+        await until(() => c.net.riding, 'the seat');
+        await ask('/hall?do=forget');
+        await sleep(2500);
+        assert(Math.hypot(other(a, b).s.E - b.me.E, other(a, b).s.N - b.me.N) < 25);
+        assert(other(a, c).host === other(a, b) && c.net.riding);
+        a.net.say(4);
+        await until(() => b.heard.some((h) => h[0] === 'say'), 'the phrase');
+      },
+      async 'the line breaks and comes back'() {
+        const a = bot({ seed: 1, E: 100, N: 40000 }),
+          b = bot({ seed: 2, E: 105, N: 40000 });
+        await until(() => other(a, b)?.s, 'each other');
+        const tag = b.net.tag;
+        // pulled out: no goodbye, and a new line before the server has noticed
+        const l = [...b.net.lines][0];
+        l.ws.onmessage = null;
+        l.ws.onclose = null;
+        b.net.closed(l, 1006);
+        assert.equal(b.net.state, 'joining');
+        const ms = await until(() => b.net.state === 'on' && other(b, a)?.s, 'the way back');
+        assert.equal(b.net.tag, tag, 'another person came back');
+        await until(() => a.net.others.size === 1 && other(a, b)?.s, 'that it is one person');
+        console.log('     back after', ms, 'ms');
+      },
+      async 'strangers who send rubbish hurt nobody'() {
+        const a = bot({ seed: 1, E: 100, N: 100 }),
+          b = bot({ seed: 2, E: 105, N: 100 });
+        await until(() => other(a, b)?.s, 'each other');
+        const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+        const L = [];
+        let ends = 0;
+        for (let k = 0; k < 40; k++) {
+          const x = raw();
+          await x.open;
+          if (k % 4) x.hello();
+          for (let i = 0; i < 60 && x.ws.readyState === 1; i++) {
+            const kind = (k + i) % 9;
+            if (kind === 0) x.send(rnd(1 + Math.floor(Math.random() * 200)));
+            else if (kind === 1) x.send('x'.repeat(i * 10));
+            else if (kind === 2) x.send(new Out().u8(M.MOVE).bytes(rnd(25)));
+            else if (kind === 3)
+              x.send(writeMove(new Out().u8(M.MOVE), { ...EMPTY, t: Date.now(), E: 1e7, N: -1e7, vE: 300, mode: MODE.foot })); // prettier-ignore
+            else if (kind === 4) x.send(rnd(20000));
+            else if (kind === 5) x.send(new Out().u8(1 + (i % 16)).bytes(rnd(i % 30)));
+            else if (kind === 6) x.send(new Uint8Array(0));
+            else if (kind === 7) x.send(new Out().u8(M.LOOK).bytes([255, 255, 255, 255, 255, 0, 0, 0, 200]));
+            else x.send(new Out().u8(M.ASK).u8(i).u8(i));
+          }
+          await sleep(20);
+          L.push(x);
+        }
+        await sleep(1500);
+        for (const x of L) x.ws.readyState > 1 ? ends++ : x.ws.close();
+        assert(ends > 30, 'only ' + ends + ' of 40 were shown the door');
+        // and one who floods
+        const f = raw();
+        await f.open;
+        f.hello();
+        for (let i = 0; i < 400; i++) f.send(writeMove(new Out().u8(M.MOVE), { ...EMPTY, t: Date.now(), E: 100, N: 100 }));
+        await until(() => f.code === BYE.flood, 'the door for the flood');
+        assert(a.net.state === 'on' && b.net.state === 'on' && other(a, b)?.s);
+        const h = b.net.msgsIn;
+        await sleep(3000);
+        assert(b.net.msgsIn > h, 'nothing moves any more');
+        for (const o of [...a.net.others.values()]) assert(o === other(a, b) || !Number.isNaN(o.s?.E ?? 0));
+      },
+      async 'nobody moves faster than one can, or bumps from afar'() {
+        const a = bot({ seed: 1, E: 0, N: 50000 }),
+          x = raw(`v=${VERSION}&a=0,6`);
+        stand(a);
+        await until(() => a.net.state === 'on', 'the world');
+        await x.open;
+        x.hello();
+        const at = (E, o) => x.send(writeMove(new Out().u8(M.MOVE), { ...EMPTY, t: Date.now(), E, N: 50000, ...o }));
+        at(10);
+        await until(() => a.net.others.size === 1 && [...a.net.others.values()][0].s, 'the stranger');
+        const o = [...a.net.others.values()][0];
+        at(300); // a jump nobody spoke of is shown as one, and only some of them are allowed
+        await sleep(300);
+        assert(Math.abs(o.s.E - 300) < 1 && o.track.L.at(-1).jump);
+        for (let i = 0; i < 12; i++) at(1000 + i * 300);
+        await sleep(400);
+        assert(o.s.E < 2300, 'jumps as it likes: ' + o.s.E);
+        x.send(new Out().u8(M.BUMP).u8(1).i8(40).i8(0));
+        await sleep(300);
+        assert(!a.heard.some((h) => h[0] === 'bump'), 'bumped from afar');
+        x.ws.close();
+      },
+      async 'pages from elsewhere and old pages are refused'() {
+        const r = await new Promise((r) => {
+          const ws = new WebSocket(`${URL_}/play?v=${VERSION}&a=0,0`, { headers: { Origin: 'https://example.com' } });
+          ws.onopen = () => r('open');
+          ws.onerror = ws.onclose = () => r('refused');
+        });
+        assert.equal(r, 'refused');
+        const x = raw('v=0&a=0,0');
+        await until(() => x.code === BYE.version, 'the word about the version');
+      },
+    },
+  },
+  full: {
+    limits: { players: 4, hall: 4, fill: 4, units: 24, report: 100 },
+    tests: {
+      async 'a full world says so, and has room again when somebody leaves'() {
+        const L = [1, 2, 3, 4].map((seed) => bot({ seed, E: seed * 5, N: 0 }));
+        await until(() => L.every((b) => b.net.state === 'on'), 'four');
+        const b = bot({ seed: 9, E: 0, N: 0 });
+        await until(() => b.net.state === 'full', 'the word that it is full');
+        assert(b.net.retry - performance.now() > 50000, 'it would knock again at once');
+        assert(b.net.want);
+        L.forEach((x) => part(x));
+        await sleep(1000);
+        b.net.retry = 0;
+        await until(() => b.net.state === 'on', 'a place');
+      },
+      async 'when the day’s share is used up the world closes until midnight'() {
+        const b = bot({ seed: 1, E: 0, N: 0 });
+        await until(() => b.net.state === 'on', 'the world');
+        const day = await ask('/day');
+        for (let i = 0; i < 40 && b.net.state === 'on'; i++) {
+          for (let k = 0; k < 10; k++) b.net.all(new Out().u8(M.TIME).u32(1));
+          await sleep(1000);
+        }
+        assert.equal(b.net.state, 'closed', JSON.stringify(day));
+        const wait = b.net.retry - performance.now(),
+          midnight = (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 - Date.now();
+        assert(wait > midnight && wait < midnight + 660e3);
+        const c = bot({ seed: 2, E: 0, N: 0 });
+        await until(() => c.net.state === 'closed', 'the word for whoever comes now');
+      },
+    },
+  },
+  halls: {
+    limits: { players: 60, halls: 3, hall: 12, fill: 6, units: 1e9, awake: 1e9, report: 100 },
+    tests: {
+      async 'several halls: friends always in one, borders without a gap'() {
+        // six in one town fill the first hall; the next town gets another one
+        const town = [1, 2, 3, 4, 5, 6].map((seed) => bot({ seed, E: 4000 + seed * 4, N: 4000 }));
+        await until(() => town.every((b) => b.net.state === 'on'), 'the town');
+        const far = [11, 12].map((seed) => bot({ seed, E: 60000 + seed * 4, N: 4000 }));
+        await until(() => far.every((b) => b.net.state === 'on'), 'the other town');
+        const hall = (b) => [...b.net.lines][0].hall;
+        assert(town.every((b) => hall(b) === hall(town[0])) && hall(far[0]) !== hall(town[0]) && hall(far[0]) === hall(far[1]));
+        // somebody stands just beyond the edge, in a square of the second hall next to the first town
+        const edge = bot({ seed: 21, E: 8100, N: 4000 });
+        stand(edge);
+        await until(() => edge.net.state === 'on', 'the one at the edge');
+        const walker = bot({ kind: 'scooter', seed: 22, E: 6000, N: 4000 });
+        walker.step = () => walker.net.step({ ...walker.me, E: 7000, N: 4000, mode: MODE.drive }, 1 / 30);
+        // every hall tells the gate how it is doing, twice, so that all know the map
+        for (let i = 0; i < 24; i++) {
+          for (const b of [town[0], far[0], edge]) for (let k = 0; k < 12; k++) b.net.all(new Out().u8(M.TIME).u32(1));
+          await sleep(1000);
+        }
+        const halls = await ask('/day');
+        console.log('     ', Object.entries(halls.halls).map(([k, h]) => k + ': ' + h.n + ' in ' + Object.keys(h.areas).join(' ')).join('; ')); // prettier-ignore
+        // drives over the edge at 15 m/s
+        const t0 = Date.now();
+        let seen = 0,
+          most = 0;
+        walker.step = () => {
+          const t = (Date.now() - t0) / 1000;
+          walker.me = { ...EMPTY, mode: MODE.drive, E: 7000 + t * 60, N: 4000, vE: 60, yaw: Math.PI / 2 };
+          walker.net.step(walker.me, 1 / 30);
+          if (!seen && other(walker, edge)) seen = walker.me.E;
+          most = Math.max(most, walker.net.lines.size);
+        };
+        await sleep(32000);
+        assert(seen, 'never saw the one at the edge');
+        console.log('      saw the one at the edge from', Math.round(8100 - seen), 'm away, over', most, 'lines');
+        assert(walker.net.state === 'on');
+      },
+    },
+  },
+};
+let failed = 0;
+for (const [name, p] of Object.entries(PARTS)) {
+  const L = Object.entries(p.tests).filter(([t]) => (name + ' ' + t).includes(only));
+  if (!L.length) continue;
+  await start(p.limits);
+  for (const [t, f] of L) {
+    const at = Date.now();
+    try {
+      await f();
+      console.log('ok  ', t, `(${((Date.now() - at) / 1000).toFixed(0)} s)`);
+    } catch (e) {
+      failed++;
+      console.log('FAIL', t, '\n', e.stack.slice(0, 900));
+    }
+    all();
+    await sleep(400);
+  }
+  try {
+    await stop();
+  } catch (e) {
+    failed++;
+    console.log('FAIL', e.message);
+  }
+}
+process.exit(failed ? 1 : 0);
