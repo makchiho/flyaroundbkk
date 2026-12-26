@@ -4,7 +4,9 @@ import { WAVE_FS } from '../shade/water.js';
 import { SEA_VS, SEA_FS } from '../shade/land-water.js';
 import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
+import { PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
+import { C } from './index.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 const meshes = [];
@@ -14,6 +16,7 @@ export const water = {
   uMurk: v([new V3(), new V3(), new V3()]),
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
+  uLotus: v(new THREE.Vector4()),
 };
 /** skins: two lists of squares with one material */
 export function init(ctx, skins) {
@@ -71,7 +74,10 @@ const [w0, s0] = geo(98.75, 10.6),
   [w1, s1] = geo(100.35, 6.3),
   long = Math.hypot(w1 - w0, s1 - s0);
 /** once a frame: where that line is in the scene */
-export const place = () => water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
+export function place() {
+  water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
+  water.uLotus.value.set(PIER.E - O.x, -PIER.N - O.z, 0, Math.hypot(C.E - PIER.E, C.N - PIER.N) < 30000 ? 1 : 0);
+}
 water.uMurk.value[0].set(0.5, 0.17, 0.2);
 water.uMurk.value[1].set(0.75, 0.55, 0.8);
 water.uMurk.value[2].set(0.42, 0.075, 0.062);

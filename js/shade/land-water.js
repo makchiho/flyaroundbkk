@@ -3,6 +3,7 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { MIRROR_GLSL } from './mirror.js';
+import { LOTUS_GLSL } from './lotus.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
@@ -67,10 +68,12 @@ ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uOld;
+uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying vec3 vP, vW;
 varying vec2 vQ;
 ${SWELL}
+${LOTUS_GLSL}
 void main() {
   if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
   vec3 Vd = uCam - vP;
@@ -152,6 +155,11 @@ void main() {
   // the very edge is a film without colour
   float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
   c = mix(c * film, vec3(.82, .84, .84) * E * .62, foam);
+  if (uLotus.w > 0. && still > .5) {
+    vec4 lily = lotus(vP.xz - uLotus.xy, V, foot, depth);
+    c = mix(c, lily.rgb * E * .8, lily.a);
+    cover = mix(cover, 1., lily.a);
+  }
   gl_FragColor = vec4(c, mix(cover, 1., foam));
 }
 `;
