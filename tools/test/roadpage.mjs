@@ -82,7 +82,10 @@ const E = await import('../../js/engine.js'),
   { play } = await import('../../js/play/index.js'),
   { clock } = await import('../../js/play/online/clock.js'),
   roadside = await import('../../js/th/roadside/index.js'),
+  signs = await import('../../js/th/roadside/signs.js'),
   pile = await import('../../js/th/roadside/pile.js'),
+  { cutLand } = await import('../../js/cut.js'),
+  net = await import('../../js/traffic/net.js'),
   { lookRound } = await import('../../js/sector.js');
 const { stalls } = roadside;
 const wait = (ms) => new Promise((f) => setTimeout(f, ms));
@@ -134,7 +137,9 @@ async function visit(name, id, eye) {
     D.wild = c.wild;
     E.cells.set(c.key, c);
     for (const f of hooks.cell) f(c, D);
+    net.addCell(c, net.minor(D));
   });
+  net.link();
   E.camera.position.set(eye[0], eye[1], eye[2]);
   Object.assign(play.me, { x: eye[0], y: eye[1] - 1.6, z: eye[2] });
   let calm = 0;
@@ -145,6 +150,14 @@ async function visit(name, id, eye) {
     return calm > 30;
   }, name);
   say(name, { ...pile.stats }, 'rules', roadside.stats.worker.toFixed(0) + ' ms', 'slice', roadside.stats.ms.toFixed(1));
+  // the eye stands 3 m above the street, however high the town lies above the sea
+  for (let i = 0; i < 200 && signs.waiting(E.camera.position); i++) roadside.update(E.camera.position);
+  for (const k of ['signal', 'signal2'])
+    for (const [x, z, , y] of pile.places(k))
+      assert(Math.abs(y - cutLand(x, z)) < 12, name + ': a traffic light in the sky, ' + y);
+  say('  traffic lights', pile.places('signal').length);
+  say('  signs with words', signs.written());
+  assert(!signs.waiting(E.camera.position), name + ': blank signs near the eye');
   assert(pile.stats.tris < 350000, name + ': too many triangles, ' + pile.stats.tris);
   // time of this process alone, as the machine may be busy with others
   const t = process.cpuUsage().user;
@@ -195,7 +208,10 @@ const [EE, NN] = geo(98.9893, 18.799);
 O.x = Math.round(EE / 80000) * 80000; // what shift() of js/engine.js does
 O.z = -Math.round(NN / 80000) * 80000;
 E.shift(O.x, O.z);
-for (const c of E.cells.values()) for (const f of hooks.drop) f(c);
+for (const c of E.cells.values()) {
+  for (const f of hooks.drop) f(c);
+  net.dropCell(c.key);
+}
 E.cells.clear();
 await visit('Chiang Mai', [Math.floor((EE + 25500) / 5000), Math.floor((NN + 30000) / 5000)].join('_'), [
   EE - O.x,

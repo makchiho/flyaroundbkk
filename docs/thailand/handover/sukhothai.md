@@ -55,14 +55,17 @@ hill shows a white void, not a fault.
 - Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat up the middle flight onto the high viharn,
   Si Chum up on its viharn, Erawan level 3 and the end of the stair down to level 7, Nakhon Pathom up the great stair, Sa Si over the long footbridge to the island.
 - `tools/dev/links.sh` was not run: its esbuild was not at hand.
-- Never: frame rate on a real graphics card; the rest of the trail of Erawan on foot; clear nights at Sukhothai; the plaster of
-  Si Chum since it was made browner; the longtail on the Kwai from near by.
+- The trail of Erawan was measured every metre with `P.ground()`: nowhere steeper than 1.14 (one slides from 1.19 on). Its footbridges were crossed in
+  the game. The whole of it in one go has not been walked.
+- Clear nights at Sa Si and Mahathat, the weathered plaster of Si Chum, and the train seen from the height of the longtail were looked at on the stage.
+- Never: frame rate on a real graphics card.
 
 ## Known faults, worst first
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
 2. The brook between the levels is a flat ribbon (`stream()` in `rock.js`) that only ever falls; where it is steep there are no rapids.
 3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
-4. The trail follows the open map, whose points do not always lie where the ground is walkable; steep pieces have log steps.
+4. The trail follows the open map except above level 6, where it goes round the spur (the straight way fell 16 m over 11 m). `trail-erawan.json` holds the
+   ground along it before it was graded: when a line of it or a step moves, write the place with `erawan-place.mjs --bare`, measure anew, write it again.
 5. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
    collar and spire; at Mahathat the height of the main tower (26 m); at Sa Si that of the bell chedi (21 m).
 6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
@@ -76,6 +79,8 @@ hill shows a white void, not a fault.
 - Mist as sheets thinned out by dots looks fine in a still picture and is a field of white dots in the game. The water carries it now (`mist.js`, `veil` in
   `kit/shade.js`).
 - Workers fetch their modules from the browser's store even when the page does not: start the browser with `--disable-http-cache` (the stage does).
+- A bridge must not take its height from `P.ground()` at the edge of a cliff: the land is drawn too coarsely there, and the deck hung a metre too low.
+  `BRIDGES` in `ways.js` states it for both the land and the deck.
 - The mirror of the pools falls back on dark leaves, not on the sky, where it has no picture.
 - The kit is not ours: what is missing goes to `kit` in a line. The walking and standing images come from its `buddha()`.
 - `g.size(x, y, z)` takes three numbers; a list gives NaN and a hole in the picture. `place.mjs` and the sketch both report numbers that are not finite.
@@ -89,13 +94,13 @@ hill shows a white void, not a fault.
 - One line outside our files: `tools/sketch.mjs` draws on level ground (`{ flat: true }`), or places without land tiles came out as NaN or on made-up hills.
 
 ## Needed from others
-- Land tiles (20 km) `-7_4 -7_5 -5_3 -5_2 -4_19 -2_1 -2_2`: made with `pipeline/country`, not in any repository; whoever keeps the data has to make them too.
+- Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,
   and earlier `js/th/transit/lines.js`).
 
 ## Next steps
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
 2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
-3. Walk the whole trail from level 1 to 7 with `play.js`.
+3. Walk the whole trail of Erawan in one go with `play.js`.
 4. Loy Krathong at Sa Si: the krathongs are there, the night has not been seen.
 5. People who step into the bays when the train whistles (`transit` knows when it comes).
