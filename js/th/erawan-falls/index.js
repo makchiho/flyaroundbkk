@@ -19,24 +19,34 @@ const NAMES = [
   ['Dong Phruek Sa', 'ดงพฤกษา', { en: 'The thicket: the forest closes over the water here.', th: 'ดงไม้ทึบ ป่าโอบล้อมเหนือสายน้ำตรงนี้' }],
   ['Phu Pha Erawan', 'ภูผาเอราวัณ', { en: 'The highest wall. In the rock people saw the three heads of Erawan, the white elephant that carries Indra, and named the falls after it.', th: 'ผาที่สูงที่สุด ผู้คนมองเห็นเศียรทั้งสามของช้างเอราวัณ พาหนะของพระอินทร์ ในหน้าผา จึงตั้งชื่อน้ำตกตามนั้น' }],
 ]; // prettier-ignore
-// the brook between the pools, and the trail beside it
+// the brook on its way from the outlet of one level to the terrace over the next, and from the lowest on towards the river
 // prettier-ignore
-const BROOK = [
-  [[-93, 74], [-101.2, 79.6], [-124, 82], [-151, 90], [-188.4, 106.3], [-214.9, 130.3], [-231.4, 160], [-243, 180]],
-  [[8, 17], [-2.6, -1.4]],
-  [[23, -98], [26.4, -80], [14, -40], [10, -22], [5, -15]],
-  [[88, -541], [72, -480], [56.1, -365.2], [40, -240], [31, -150], [29.4, -133]],
-  [[78, -775], [47.7, -705.8], [70, -650], [66, -632]],
-  [[131, -825], [114, -812]],
+const WAY = [
+  [[-122, 79.6], [-155, 92], [-188.4, 106.3], [-214.9, 130.3], [-231.4, 160]],
+  [[-39.3, 37.5], [-56, 50]],
+  [[20, -80], [14, -40]],
+  [[72, -480], [56.1, -365.2], [40, -240], [31, -160]],
+  [[47.7, -705.8], [70, -650]],
+  [],
 ];
+const first = (level) => STEPS.find((q) => q.level === level),
+  last = (level) => STEPS.findLast((q) => q.level === level),
+  source = (q) => [out(q, 0, outlet(q) + 5.5)],
+  end = (q) => [out(q, 0, -19), out(q, 0, -13.5)];
+const BROOK = WAY.map((way, i) => [...source(first(i + 2)), ...way, ...end(last(i + 1))]);
+BROOK.push([...source(first(1)), [-274, 267], [-271, 304], [-286, 327], [-399, 362]]); // prettier-ignore
 // prettier-ignore
 const TRAIL = [
   [[-240, 202.5], [-223.8, 199.7], [-181.6, 185.1], [-155.9, 183.7], [-112.1, 193], [-100.6, 182.6], [-99.9, 164.6], [-107.6, 134.1], [-115.7, 122.5], [-106.4, 119.4], [-74, 97], [-60.4, 85.6], [-51, 71.5], [-46.6, 60.5], [-43.5, 46.8]],
-  [[-47.3, 30.9], [-42.8, 12.9], [-32, 11], [-24, 14]],
+  [[-47.3, 30.9], [-42.8, 12.9], [-32, 11], [-23, 9]],
   [[-42.8, 12.9], [-47.2, 2.5], [-58.5, 2.7], [-73.9, 5.9], [-96.6, -10.2], [-103.7, -19.8], [-107.9, -33.5], [-103.7, -48.3], [-95.8, -50], [-74.9, -39.3], [-65, -36.3], [-56.8, -28.3], [-27.8, -34.9], [-21.8, -46.4], [-22.5, -61.8], [-18.9, -77.7], [-6.3, -95], [-3.3, -109.5], [2, -128], [18.5, -167.9], [30.1, -185.6]],
   [[42.9, -192.8], [62.4, -201.5], [64, -217.4], [73, -235.6], [123.7, -279.4], [137.1, -293.7], [150.1, -327.8], [165.3, -359.8], [169.4, -375.7], [168.5, -392.4], [158.3, -409.8], [145.1, -424.5], [132.7, -456.2], [122.8, -468.7], [116, -501.2], [104, -524], [101, -545]],
-  [[56, -549], [48.3, -576.4], [36, -604.7], [16.5, -635.1], [15, -659.3], [-1.1, -670.6], [-7.8, -691.9], [13.8, -735.5], [15.4, -746.1], [1.2, -787.6], [1.9, -803.3], [16.2, -811], [30.7, -823.4], [51, -806.5], [72, -801]],
-  [[30.7, -823.4], [33.9, -838.2], [48.5, -851.8], [61.3, -843.5], [67.5, -860.5], [120, -866]],
+  [[56, -549], [48.3, -576.4], [36, -604.7], [16.5, -635.1], [15, -659.3], [-1.1, -670.6], [-7.8, -691.9], [13.8, -735.5], [15.4, -746.1], [1.2, -787.6], [1.9, -803.3], [16.2, -811], [30.7, -823.4], [51, -806.5], [68, -802], [72, -791]],
+  [[30.7, -823.4], [33.9, -838.2], [48.5, -851.8], [61.3, -843.5], [67.5, -860.5], [100, -858], [124, -843]],
+  // short ways down to the water
+  [[-240, 202.5], [-246, 219], [-256, 227]],
+  [[-86, 105.5], [-97, 95], [-103, 84]],
+  [[-3.3, -109.5], [6, -106.5]],
 ];
 // where the trail crosses the water: both ends
 const BRIDGES = [[[-43.5, 46.8], [-47.3, 30.9]], [[30.1, -185.6], [42.9, -192.8]], [[101, -545], [56, -549]]]; // prettier-ignore
@@ -79,14 +89,16 @@ float skein(vec2 p, float lod) { vec4 a = textureLod(tNoise, p * .11, lod), b = 
   // the brook between them over its bed of lime
   P.part('brook', { near: 400, solid: false }, (g) => {
     for (const line of BROOK) {
-      P.path(g, line, 5.4, { mat: 'rock', colour: LIME, ink: { q: 0.35, age: 0.5 }, lift: 0.05, step: 4, smooth: 4 });
-      P.path(g, line, 3.2, { mat: 'water', colour: 0x4fa598, lift: 0.12, step: 4, smooth: 4 });
+      // the bed begins a little below the water, so that no edge of it lies across the outlet
+      const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
+      P.path(g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 5.2, { mat: 'rock', colour: LIME, ink: { q: 0.35, age: 0.5 }, lift: 0.12, step: 2, smooth: 4 }); // prettier-ignore
+      P.path(g, line, 3.2, { mat: 'water', colour: 0x4fa598, lift: 0.22, step: 2, smooth: 4 });
     }
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
   P.part('trail', { near: 260, solid: false }, (g) => {
     for (const line of TRAIL) {
-      P.path(g, line, 1.7, { mat: 'mud', colour: 0x8a6e50, lift: 0.07, step: 3, smooth: 3 });
+      P.path(g, line, 1.7, { mat: 'mud', colour: 0x8a6e50, lift: 0.09, step: 2.5, smooth: 3 });
       if (g.fine) logs(P, g, line);
     }
   });

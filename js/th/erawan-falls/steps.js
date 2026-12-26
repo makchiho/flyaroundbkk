@@ -44,7 +44,7 @@ export function pads() {
   for (const q of STEPS) add(box(q, -q.w * 0.8, q.w * 0.8, 1, outlet(q) + 3), q.y + 0.4, 14);
   for (const q of STEPS) {
     const end = outlet(q), W = q.w * 0.8; // prettier-ignore
-    add(box(q, -W, W, 0.5, q.front ? end - 0.4 : end + 1.5), q.y + 0.3, q.front ? 1.6 : 2.5);
+    add(box(q, -W, W, 0.5, q.front ? end - 0.4 : end + 1.5), q.y + 0.18, q.front ? 1.6 : 2.5);
     if (!q.front) add(box(q, -1.7, 1.7, end - 2, end + 7), q.y - 0.35, 1.4); // the way out for the brook
     add(
       to(
@@ -56,5 +56,7 @@ export function pads() {
     );
     add(box(q, -W, W, -15, -3.2), q.y + q.drop + 0.1, 2);
   }
+  // seats for the hut of the park and for the benches and stalls below it
+  P.push({ x: -176, z: 197, r: 8, y: -28.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -29.5, soft: 6 });
   return P;
 }

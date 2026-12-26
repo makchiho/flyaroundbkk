@@ -156,7 +156,7 @@ export function pool(g, q) {
   // the rim: open where the brook leaves, and under water where it is the sill of the next step
   const gap = (k) => { const a = abs(((k + 0.5) % 1) - 0.5) * 2 * PI; return q.front ? ease(1.25, 0.85, a) : ease(0.36, 0.2, a); }; // prettier-ignore
   g.ink('rock', RIM, { q: 0.12, age: 0.35 });
-  const LINE = [[0.97, -0.9], [1, -0.12], [1.02, 0.07], [1.065, 0.16], [1.13, 0.36], [1.24, 0.12]]; // prettier-ignore
+  const LINE = [[0.97, -0.9], [1, -0.12], [1.02, 0.08], [1.07, 0.24], [1.15, 0.4], [1.27, 0.05]]; // prettier-ignore
   g.sheet((u, v) => {
     const [r, h] = LINE[Math.round(v * 5)], [x, z] = shore(q, 1 - u, r), b = noise(x * 0.9 + 40, z * 0.9 + 40), w = noise(x * 2.6 + 7, z * 2.6); // prettier-ignore
     return [x + (b - 0.5) * 0.4, (h + (h > 0 ? 0.16 * b + 0.07 * w : 0)) * (1 - gap(1 - u)) - 0.5 * gap(1 - u), z + (w - 0.5) * 0.3];
