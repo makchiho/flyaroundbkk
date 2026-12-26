@@ -644,7 +644,7 @@ function feet({ R, F, at, look, s, detail }) {
     return;
   }
   // the foot itself, standing on the sole
-  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075)), 1),
+  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075 + 0.012 * s)), 1), // a little way up into the shin, so that no crack shows
     lift = kind === 'bare' ? 0 : 0.0165,
     ao = Array.from({ length: m.P.length / 3 }, (_, i) => openness(F.shank, ...P3(m.P, i), P3(m.N, i), 0.02));
   for (let i = 1; i < m.P.length; i += 3) m.P[i] += lift * ss(0.13, 0.03, m.P[i]);
