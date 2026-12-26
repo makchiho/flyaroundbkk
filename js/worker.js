@@ -6,6 +6,7 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
+import { typify } from './th/houses/rules.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -620,6 +621,7 @@ if (self.name !== 'static')
           cell.paths = Float32Array.from(q.lamps.flat());
           tr.push(q.t.buffer, q.bins.buffer, q.show.buffer);
         }
+        typify(cell, GX + (tx * 4 + (k % 4)) * S, GY + (ty * 4 + (k >> 2)) * S, S);
         // how much room it takes: west, east, top, north, south, in metres from its middle
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2],
           stretch = (x, y, z) => {

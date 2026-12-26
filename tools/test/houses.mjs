@@ -1,0 +1,37 @@
+// node tools/test/houses.mjs [tile]: types of the houses of a real tile, and whether every house has a front
+import assert from 'node:assert/strict';
+import { tile } from './city.mjs';
+import { read, readPoly, rings, S0, S1, S2, S5, typify, region, REGION } from '../../js/th/houses/rules.js';
+const name = { 0: S0, 1: S1, 2: S2, 5: S5 },
+  say = (k, st) => k + ' ' + (Object.entries(name[k] || {}).find(([, v]) => v === st)?.[0] || st),
+  tally = {},
+  t0 = performance.now(),
+  cells = await tile(process.argv[2] || '5_6');
+let bare = 0,
+  boxes = 0;
+for (const [, D] of cells) {
+  if (D.a)
+    for (let i = 0; i < D.a.length; i += 4) {
+      const h = read(D.b[i + 3]);
+      if (![0, 1, 2, 5, 6, 7, 8].includes(h.k)) continue;
+      assert(h.typed);
+      boxes++;
+      if (!h.fronts) bare++;
+      tally[say(h.k, h.st)] = (tally[say(h.k, h.st)] || 0) + 1;
+    }
+  if (D.poly)
+    for (const o of rings(D.poly)) {
+      const h = readPoly(D.poly.a[o.ring[0] * 5 + 3]);
+      if (h.k !== 3 && h.k !== 4) assert(h.typed);
+      tally['poly ' + say(h.k, h.st)] = (tally['poly ' + say(h.k, h.st)] || 0) + 1;
+    }
+}
+console.log((performance.now() - t0).toFixed(0), 'ms for the tile;', boxes, 'boxes,', bare, 'without a front');
+console.log(tally);
+assert.equal(bare, 0);
+for (const [w, E, N] of [['BANGKOK', 0, 0], ['NORTH', -160000, 560000], ['ISAN', 230000, 300000], ['SOUTH', -230000, -650000], ['EAST', 60000, -100000], ['CENTRAL', -20000, 100000]]) assert.equal(region(E, N), REGION[w], w); // prettier-ignore
+// and how long the rules alone take
+const [, D] = cells.filter(([, D]) => D.a).sort(([, p], [, q]) => q.a.length - p.a.length)[0],
+  t1 = performance.now();
+typify(D, 0, 0, 1250);
+console.log('one cell of', D.a.length / 4, 'boxes:', (performance.now() - t1).toFixed(0), 'ms');

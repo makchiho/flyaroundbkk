@@ -542,7 +542,7 @@ class Cell {
     this.cars = D.cars || [];
     const uCell = v(new V3(x, z, S)),
       sp = new THREE.Sphere(new V3(x + S / 2, 60, z - S / 2), S * 0.72 + 90);
-    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)) };
+    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)), tNear: v(null), uNear: v(0) }; // the last two: js/th/houses
     this.n = D.n;
     this.o = [];
     // the space it takes up: [west, east, top, north, south], metres from the middle
@@ -562,6 +562,7 @@ class Cell {
         0,
         'cell box',
       );
+      if (D.ag) this.box.g.setAttribute('aG', new THREE.InstancedBufferAttribute(D.ag, 2));
       this.o.push(this.box);
       // the smallest houses, about 7 m across, and then the ordinary ones, about 13 m, are lost in a coarse map
       this.box.b.cast = (tx) => (this.d > 9000 ? false : this.n[tx > 8 ? 0 : Math.min(tx > 3 ? 1 : 2, this.rank)] || false);
@@ -571,6 +572,7 @@ class Cell {
         ib = new THREE.InterleavedBuffer(D.poly.a, 5);
       g.setAttribute('aQ0', new THREE.InterleavedBufferAttribute(ib, 3, 0));
       g.setAttribute('aQ1', new THREE.InterleavedBufferAttribute(ib, 2, 3));
+      if (D.poly.ag) g.setAttribute('aG', new THREE.BufferAttribute(D.poly.ag, 2));
       this.poly = add(frugal(g), mat(POLY_VS, FS, this.u), mat(POLY_VS, DEPTH, this.u), 0, 'cell poly');
       this.o.push(this.poly);
     }
@@ -805,6 +807,16 @@ const fileXY = (k) => {
   const [a, b] = k.split('_').map(Number);
   return [GX + a * 5000 + 2500, -(GY + b * 5000 + 2500)];
 };
+// a cell takes its place in the scene (test pages bring cells of their own)
+export function arrive(cx, cy, D) {
+  for (const f of hooks.data) f(D, GX + cx * S, -(GY + cy * S), S);
+  const c = new Cell(cx, cy, D);
+  c.key = cx + '_' + cy;
+  cells.set(c.key, c);
+  bindCell(c);
+  for (const f of hooks.cell) f(c, D);
+  return c;
+}
 let streamed = 0;
 export function stream(eye, focus) {
   if (!index) return;
@@ -850,13 +862,7 @@ export function stream(eye, focus) {
   let t = performance.now();
   while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
     const j = upl.shift();
-    for (const f of hooks.data) f(j.a[2], GX + j.a[0] * S, -(GY + j.a[1] * S), S);
-    const c = new Cell(...j.a);
-    c.key = c.cx + '_' + c.cy;
-    cells.set(c.key, c);
-    bindCell(c);
-    j.f.cells.push(c);
-    for (const f of hooks.cell) f(c, j.a[2]);
+    j.f.cells.push(arrive(...j.a));
     if (j.last) {
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));

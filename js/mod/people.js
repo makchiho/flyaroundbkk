@@ -242,8 +242,8 @@ function plan(cell, D, roads) {
   c.fillStyle = '#f00';
   if (D.a)
     for (let i = 0; i < D.a.length; i += 4) {
-      const k = D.b[i + 3] % 256;
-      if (k === 8 || k === 10 || k === 9 || D.b[i + 3] > 2300) continue;
+      const k = D.b[i + 3] % 16;
+      if (k === 8 || k === 10 || k === 9 || ((k === 3 || k === 4) && D.b[i + 3] > 2300)) continue;
       const a = (D.b[i] / 65535) * PI,
         q = Math.cos(a),
         s = Math.sin(a);
