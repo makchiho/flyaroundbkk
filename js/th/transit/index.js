@@ -463,7 +463,13 @@ export async function init() {
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
       parts.push(r.update);
-      return import('./riders.js').then((q) => (q.init(), actors.push(q.draw), (transit.crowd = q.crowd)));
+      return Promise.all([import('./riders.js'), import('./platform.js')]).then(([q, w]) => {
+        q.init();
+        w.init();
+        actors.push(q.draw);
+        parts.push(w.update);
+        transit.crowd = () => ({ ...q.crowd(), platform: w.count() });
+      });
     }, tell);
 }
 /** the part of the page, see js/mods.js: the page need not wait for it */

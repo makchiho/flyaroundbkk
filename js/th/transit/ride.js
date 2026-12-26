@@ -384,7 +384,13 @@ play.mode_('ride', {
         const good = L.filter((q) => !q.bed && abs(q.hip[2]) > 0.9 && abs(q.hip[0]) < 6),
           f = T.kind === 'train' ? (part().turned ? -1 : 1) : 1,
           list = good.filter((q) => q.f === f);
-        me.seat = (list.length ? list : good.length ? good : L)[Math.floor((list.length || good.length || L.length) / 2)];
+        const from = list.length ? list : good.length ? good : L,
+          middle = from.length / 2;
+        // the one with the best view, near the middle of the carriage
+        me.seat = from.reduce(
+          (a, q, i) => ((q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02) > (a?.score ?? -9) ? q : a),
+          null,
+        );
         me.want = null;
       }
     }
