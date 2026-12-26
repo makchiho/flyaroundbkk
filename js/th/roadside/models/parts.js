@@ -96,7 +96,8 @@ export function basket(f, x, y, z, r, h, col = 0xb58a4a, mat = M.weave) {
 // fruit or whatever is round, heaped: a pyramid of rows on a bed of l x w. r: radius; cols: picked at random; grow: [flat, long]
 export function heap(f, x, y, z, l, w, r, cols, { rows = 3, mat = M.fruit, seed = 1, sy = 1, sx = 1, n = 8, jig = 0.14 } = {}) {
   const R = rnd(seed + x * 3.1 + z * 7.7);
-  if (f.q > 1) {
+  if (r < 0.036) n = Math.min(n, 6);
+  if (f.q > 1 || (f.q === 1 && r < 0.028)) {
     // from afar: one rounded mound in the mean colour
     const h = r * 2 * sy * (0.6 + rows * 0.75);
     f.ink(cols[0], mat).box(x, y, z, l, h * 0.55, w, { top: 0.86 });

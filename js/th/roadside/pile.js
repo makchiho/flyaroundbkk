@@ -33,7 +33,7 @@ export const stats = { copies: 0, tris: 0, ms: 0, fills: 0, rows: 0 };
 function list(max, size, uniforms, shadow) {
   const g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW).setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('corner', new THREE.BufferAttribute(Float32Array.from({ length: size }, (_, i) => i), 1));
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: size }, (_, i) => i), 1));
   ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
   g.setDrawRange(0, size);
   g.instanceCount = 0;
@@ -44,7 +44,7 @@ function list(max, size, uniforms, shadow) {
   m.name = shadow ? 'roadside shadow' : 'roadside';
   const L = { g, buf, m, max, size, n: 0, coarse: 0 };
   if (shadow) {
-    m.cast = (texel) => (texel > 0.3 ? L.coarse || false : true);
+    m.cast = (texel) => (texel > 0.3 ? L.coarse : L.n) || false;
     shadowScene.add(m);
   } else scene.add(m);
   return L;

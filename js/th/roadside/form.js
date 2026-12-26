@@ -666,7 +666,7 @@ export function levels(model, o = {}) {
     const f = new Form(q);
     model(f);
     const n = f.P.length / 3;
-    if (q && n > out[q - 1].n * 0.85) {
+    if (q && (!n || n > out[q - 1].n * 0.85)) {
       out.push(out[q - 1]);
       continue;
     }
