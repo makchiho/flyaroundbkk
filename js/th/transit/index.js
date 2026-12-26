@@ -220,8 +220,10 @@ function ground(key, l, a, b) {
   for (let s = a; s < b - 0.5; s += 10) {
     const e = Math.min(b, s + 10),
       how = theirs(l, (s + e) / 2) ? 'theirs' : carried(l, (s + e) / 2);
-    if (how === 'theirs' || how === 'tunnel') continue;
-    const bank = how === 'bank',
+    if (how === 'theirs') continue;
+    // the first metres of a tunnel lie open behind its mouth, or the hill would hang into it
+    if (how === 'tunnel' && !grade.bored(l).some(([p, q]) => (s + e) / 2 - p < 10 || q - (s + e) / 2 < 10)) continue;
+    const bank = how === 'bank' || how === 'tunnel',
       down = bank ? bed.BELOW : 0.15,
       d = Math.max(l.apart(s), l.apart(e));
     l.course.at(s, Q);
