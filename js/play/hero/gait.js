@@ -35,6 +35,7 @@ export class Feet {
     this.phase = 0;
     this.go = false;
     this.speed = 0;
+    this.steep = 0;
     this.heard = []; // footfalls of this frame
     this.L = {
       s: 'L',
@@ -112,6 +113,9 @@ export class Feet {
     this.heard.length = 0;
     const v = hypot(vx, vz),
       was = this.speed;
+    // how steep the way has been over the last half second or so
+    this.steep += (min(1, abs(W.y - (this.level ?? W.y)) / max(v * W.k * dt, 0.003)) - this.steep) * ease(3, dt);
+    this.level = W.y;
     this.speed += (v - this.speed) * ease(v > this.speed ? 14 : 18, dt);
     if (!this.go && v > 0.16) {
       this.go = true;
@@ -130,12 +134,12 @@ export class Feet {
     this.gain = (this.speed - was) / max(dt, 1e-3);
   }
   walk(dt, W, vx, vz, sp, spinning, ground) {
-    const long = PACE(sp, 0),
+    const v = hypot(vx, vz) || 1,
+      along = (vx * Math.sin(W.yaw) - vz * Math.cos(W.yaw)) / v, // 1 forwards, -1 backwards
+      long = PACE(sp, 0) * mix(0.7, 1, ss(-0.4, 0.8, along)) * mix(1, 0.6, ss(0.15, 0.5, this.steep)), // shorter steps sideways, backwards and on stairs
       duty = PACE(sp, 1),
       freq = sp / long,
-      T = 1 / freq,
-      v = hypot(vx, vz) || 1,
-      along = (vx * Math.sin(W.yaw) - vz * Math.cos(W.yaw)) / v; // 1 forwards, -1 backwards
+      T = 1 / freq;
     this.phase = (this.phase + freq * dt) % 1;
     this.duty = duty;
     this.along = along;
@@ -152,14 +156,16 @@ export class Feet {
           ahead = (duty * T) / 2 - mix(0.05, 0.13, ss(1.6, 3.4, sp)) / sp,
           yaw = W.yaw + spinning * (left + 0.12) * 0.8,
           wide = mix(this.wide * 0.62, 0.035, ss(0.8, 3.5, sp)) + 0.03 * (1 - abs(along)),
-          t = left + ahead;
+          spot = (t) => ({
+            x: W.x + (vx * t - Math.cos(yaw) * f.m * wide) * W.k,
+            z: W.z + (vz * t - Math.sin(yaw) * f.m * wide) * W.k,
+            yaw: yaw - f.m * mix(0.12, 0.04, ss(1, 3, sp)),
+          });
         f.u = max(f.u, u);
         f.long = (1 - duty) * T;
-        const to = {
-          x: W.x + (vx * t - Math.cos(yaw) * f.m * wide) * W.k,
-          z: W.z + (vz * t - Math.sin(yaw) * f.m * wide) * W.k,
-          yaw: yaw - f.m * mix(0.12, 0.04, ss(1, 3, sp)),
-        };
+        let to = spot(left + ahead);
+        // rather a short step than one over two stairs
+        if (sp < 3 && abs(ground(to.x, to.z, W.y).y - W.y) > 0.21 * W.k) to = spot(left + ahead * 0.35);
         // late in the swing the spot no longer wanders much
         const k = f.to ? ease(mix(60, 6, ss(0.55, 0.95, f.u)), dt) : 1;
         this.point(f, to, k, ground, W);
