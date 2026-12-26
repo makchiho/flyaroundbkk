@@ -239,7 +239,8 @@ function under(m, b, A, detail) {
     cell(1, (m) => T.platform(m, 1.9, 1.3));
     cell(4, (m) => T.scooter(m, r));
     if (r(20) < 0.7) m.put(0, y0 - 0.9, -W / 4, 0, (m) => T.hammock(m, Math.min(2.6, L / nx))); // prettier-ignore
-    cell(7, (m) => (T.jar(m, 1.05), m.move(0.95, 0, 0.1), T.jar(m, 0.8)));
+    cell(7, (m) => (T.jar(m, 1.05), T.dipper(m, 1.13), m.move(0.95, 0, 0.1), T.jar(m, 0.8)));
+    if (st === S1.TEAK ? r(24) < 0.6 : r(24) < 0.2) cell(16, (m) => T.loom(m, r));
     if (r(21) < 0.6) cell(10, (m) => wood_(m, r));
     if (r(22) < 0.4) cell(13, (m) => T.tyre(m));
   }
@@ -250,6 +251,16 @@ const wood_ = (m, r) => {
   for (let i = 0; i < 5; i++)
     for (let j = 0; j < 4; j++) m.ink(pick([[0.3, 0.2, 0.12], [0.4, 0.29, 0.18], [0.24, 0.16, 0.1]], r(i * 7 + j)), M.wood, i * 40, 9, 60).block(-0.6 + i * 0.27, j * 0.17, 0, 0.21, 0.15, 0.7 + 0.1 * r(i + j), 'd'); // prettier-ignore
 };
+
+// at the foot of the stairs one leaves the shoes and rinses the feet
+function arrive(m, b) {
+  const r = (n) => rnd(Math.floor(b.s * 1e6), n + 70),
+    s = r(0) < 0.5 ? -1 : 1;
+  concrete(m, [0.5, 0.48, 0.44]).block(0, -0.3, 0.42, 1.25, 0.34, 0.7);
+  m.put(-0.12 * s, 0.04, 0.42, 0, (m) => T.shoes(m, (n) => r(n + 1), 2 + Math.floor(r(1) * 2.99)));
+  m.put(s * 0.95, 0, 0.3, r(2) * 6, (m) => (T.jar(m, 0.62), T.dipper(m, 0.68, r(3) < 0.5 ? 0xb9bdc0 : 0xb8443a)));
+  m.solid(-0.62, 0.62, 0.07, 0.77, -0.3, 0.04, 1);
+}
 
 // the way up to the door of a raised house
 function climb(m, b, w, A, x) {
@@ -272,6 +283,7 @@ function climb(m, b, w, A, x) {
     for (const e of [-0.7, 0.7]) m.rod([x + e, low - 0.3, 0.93], [x + e, 0.95, 0.93], 0.05, 5);
     railing(m, x - 0.75, x - 0.7, 0, 0.5, c, 0.9, true);
     stairs(m, x, 1 + run, 1, low, 0, c);
+    m.put(x, low, 1 + run, 0, (m) => arrive(m, b));
   } else {
     // along the wall
     const s = x > 0 ? -1 : 1,
@@ -280,7 +292,7 @@ function climb(m, b, w, A, x) {
     m.solid(x - 0.72, x + 0.72, 0, 1.15, -0.2, 0, 1);
     for (const e of [-0.65, 0.65]) m.rod([x + e, low - 0.3, 1.08], [x + e, 0.95, 1.08], 0.05, 5);
     railing(m, x - 0.68, x + 0.68, 0, 1.1, c, 0.9, true);
-    m.put(x + s * 0.7, 0, z, (s * Math.PI) / 2, (m) => stairs(m, 0, run, 0.95, low, 0, c));
+    m.put(x + s * 0.7, 0, z, (s * Math.PI) / 2, (m) => (stairs(m, 0, run, 0.95, low, 0, c), m.put(0, low, run, 0, (m) => arrive(m, b))));
   }
   m.pop();
 }

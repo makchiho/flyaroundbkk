@@ -379,6 +379,7 @@ const TRADES = [
 // whatever has just been put down
 const RACKS = { 1: 2.05, 3: 2.1, 4: 2.3, 6: 2.1, 9: 2.1, 11: 1.8, 12: 2.4, 13: 2 }; // trades with shelves along the left wall, how high
 const BARE = new Set([2, 14]); // gold and karaoke keep up appearances
+const DATED = new Set([0, 7, 8]); // have a calendar already
 function lived(m, { ty, w, d, h, r }) {
   if (BARE.has(ty)) return;
   const R = { w, d, h, r },
@@ -396,9 +397,9 @@ function lived(m, { ty, w, d, h, r }) {
   else {
     // a wall without shelves: pictures at the height of the eyes and above
     pin(left, -d * 0.3, 1.75, r(280) < 0.5 ? 62 : 63, 0.62, 0.46);
-    if (d > 4) pin(left, -d * 0.72, 1.9, r(281) < 0.5 ? 44 : 62, 0.42, 0.52);
+    if (d > 4) pin(left, -d * 0.72, 1.9, r(280) < 0.5 ? 63 : 62, 0.52, 0.4);
   }
-  pin(right, -d * (0.2 + 0.1 * r(282)), 1.62, 44, 0.34, 0.46);
+  if (!DATED.has(ty)) pin(right, -d * (0.2 + 0.1 * r(282)), 1.62, 44, 0.34, 0.46);
   if (h > 2.9) (pin(right, -d * 0.62, h - 0.78, 62, 0.6, 0.42), back(m, R, w * (r(283) - 0.5) * 0.4, 0, (m) => poster(m, 61, 0, h - 0.62, 0.34, 0.34, 0.004))); // prettier-ignore
   // fuse box, from it a tube up to the ceiling and along it to the lamp
   left(m, R, -0.42, 0, (m) => {

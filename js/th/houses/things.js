@@ -99,6 +99,33 @@ export const jar = (m, h = 1.1, c = 0x6e3a1e) => {
   m.ink(c, plain, 0, c === 0x6e3a1e ? 190 : 30).lathe([[0.22, 0], [0.4, 0.22], [0.47, 0.5], [0.44, 0.74], [0.3, 0.94], [0.32, 1]].map(([a, b]) => [a * h, b * h]), 12); // prettier-ignore
   return m.ink(0x9a9d9f, steel).lathe([[0.34 * h, h], [0.1, h + 0.07], [0.001, h + 0.09]], 10); // prettier-ignore
 };
+// a bowl with a handle for scooping water, upside down on the lid of the jar at y
+export const dipper = (m, y, c = 0xb9bdc0) => {
+  m.ink(c, steel).lathe([[0.085, y + 0.02], [0.075, y + 0.09], [0.05, y + 0.105], [0.001, y + 0.107]], 10, 0.06); // prettier-ignore
+  return m.rod([0.13, y + 0.035, 0.02], [0.33, y + 0.02, 0.1], 0.011, 4);
+};
+// a loom: four posts, the warp from the far beam to the web on the near one, reeds, a bench
+export const loom = (m, r) => {
+  const dye = pick([0x7a1f2e, 0x27406e, 0x5a2a5e, 0x2c5a40, 0x9a5a1c], r(60)),
+    post = (x, z, h) => m.block(x, 0, z, 0.075, h, 0.075, 'd');
+  m.ink(0x6e5238, wood, 40, 9, 120);
+  for (const x of [-0.6, 0.6]) {
+    (post(x, -1, 1.55), post(x, 0.55, 1.55));
+    m.block(x, 0.62, -0.22, 0.05, 0.08, 1.6, '').block(x, 1.5, -0.22, 0.05, 0.07, 1.6, '');
+  }
+  m.block(0, 0.42, 0.95, 1.1, 0.04, 0.28, '');
+  for (const x of [-0.5, 0.5]) post(x, 0.95, 0.42);
+  for (const [y, z] of [[1.53, -0.5], [1.53, 0.1], [0.74, -0.98], [0.74, 0.5]]) m.rod([-0.68, y, z], [0.68, y, z], 0.03, 6); // prettier-ignore
+  // threads, and what is woven already
+  m.ink(0xd9cfb8, cloth, 5, 2).quad([-0.46, 0.79, 0.16], [0.46, 0.79, 0.16], [0.46, 0.79, -0.96], [-0.46, 0.79, -0.96], null, true); // prettier-ignore
+  m.ink(dye, cloth, 9, 4).quad([-0.46, 0.79, 0.52], [0.46, 0.79, 0.52], [0.46, 0.79, 0.16], [-0.46, 0.79, 0.16], null, true); // prettier-ignore
+  m.rod([-0.47, 0.74, 0.5], [0.47, 0.74, 0.5], 0.06, 8);
+  // two harnesses and the beater on their strings
+  for (const [z, c] of [[-0.22, 0xe4dcc6], [-0.12, 0xe4dcc6], [0.1, 0x5a4028]]) m.ink(c, cloth, 5, 1).quad([-0.5, 0.68, z], [0.5, 0.68, z], [0.5, 0.92, z], [-0.5, 0.92, z], null, true); // prettier-ignore
+  m.ink(0x4a3624, plain);
+  for (const x of [-0.42, 0.42]) for (const z of [-0.22, -0.12, 0.1]) m.rod([x, 0.92, z], [x, 1.52, z < 0 ? -0.18 : 0.1], 0.006, 3);
+  return m.solid(-0.64, 0.64, -1.04, 0.6, 0, 1.55).solid(-0.55, 0.55, 0.8, 1.1, 0, 0.46);
+};
 export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
   m.ink(0x5b554b, plain);
   for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) m.block(x, 0, z, 0.06, 0.62, 0.06, 'du');
@@ -336,13 +363,18 @@ export const shelves = (m, w, h, cells, dep = 0.36, c = 0xb9bcbd, r = () => 0.5)
 export const counter = (m, w, cell, h = 0.98, base = 0xd8d5cc, lit = 40) => {
   m.ink(base, plain, 0, 110).box(-w / 2, w / 2, 0, h * 0.42, -0.55, 0);
   const n = Math.max(1, Math.round(w / 0.6));
-  m.ink(0xffffff, goods, cell[0], cell[1], lit, 200);
-  m.quad([-w / 2 + 0.02, h * 0.42, -0.06], [w / 2 - 0.02, h * 0.42, -0.06], [w / 2 - 0.02, h - 0.04, -0.3], [-w / 2 + 0.02, h - 0.04, -0.3], [0, 0, n, 1]); // prettier-ignore
+  // the goods lie on a slanted board with closed ends
+  const X = w / 2 - 0.02,
+    lo = h * 0.42 + 0.03,
+    hi = h * 0.84;
+  m.ink(0xffffff, goods, cell[0], cell[1], lit * 0.7, 200).quad([-X, lo, -0.05], [X, lo, -0.05], [X, hi, -0.46], [-X, hi, -0.46], [0, 0, n, 1]); // prettier-ignore
+  m.ink(base, plain, 0, 110).face([X, lo, -0.05], [X, lo, -0.46], [X, hi, -0.46]).face([-X, lo, -0.46], [-X, lo, -0.05], [-X, hi, -0.46]); // prettier-ignore
+  m.quad([X, lo, -0.46], [-X, lo, -0.46], [-X, hi, -0.46], [X, hi, -0.46]);
   m.ink(0xc5c8ca, steel);
   for (const x of [-w / 2, w / 2 - 0.02])
     m.box(x, x + 0.02, h * 0.42, h, -0.02, 0, 'du').box(x, x + 0.02, h - 0.02, h, -0.55, 0, 'd');
   m.box(-w / 2, w / 2, h - 0.02, h, -0.02, 0.003, 'b').box(-w / 2, w / 2, h * 0.42, h * 0.42 + 0.02, -0.02, 0.003, 'b');
-  m.ink(0x9fb0b4, plain, 0, 250).top(-w / 2, w / 2, -0.55, -0.24, h - 0.005);
+  m.ink(0x9fb0b4, plain, 0, 250).top(-w / 2, w / 2, -0.55, -0.44, h - 0.005);
   return m.solid(-w / 2, w / 2, -0.55, 0, 0, h);
 };
 export const cartonPile = (m, r) => {

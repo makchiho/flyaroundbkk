@@ -236,12 +236,20 @@ export class Mason {
   }
   // a block from corner to corner. leave: letters of the faces that nobody sees: l r (-x, +x), d u (below, above), b f (-z, +z)
   box(x0, x1, y0, y1, z0, z1, leave = 'd') {
+    const s = this.n;
     if (!leave.includes('f')) this.wall(x0, x1, y0, y1, z1);
     if (!leave.includes('b')) this.back(x0, x1, y0, y1, z0);
     if (!leave.includes('r')) this.side(x1, z0, z1, y0, y1, 1);
     if (!leave.includes('l')) this.side(x0, z0, z1, y0, y1, -1);
     if (!leave.includes('u')) this.top(x0, x1, z0, z1, y1);
     if (!leave.includes('d')) this.under(x0, x1, z0, z1, y0);
+    // the grain of a post runs up it
+    if (this.m === M.wood && x1 - x0 < 0.3 && z1 - z0 < 0.3 && y1 - y0 > 1.6 * Math.max(x1 - x0, z1 - z0)) this.along(s);
+    return this;
+  }
+  // turns the texture of all corners from s on by a quarter
+  along(s) {
+    for (let i = s * 2; i < this.n * 2; i += 2) [this.u[i], this.u[i + 1]] = [this.u[i + 1], this.u[i]];
     return this;
   }
   // the same by its middle and size, standing on y
@@ -285,6 +293,7 @@ export class Mason {
         this.tri(k - 2, k + 1, k - 1);
       }
     }
+    if (this.m === M.wood) this.along(s);
     return this;
   }
   // a bent bar through several points

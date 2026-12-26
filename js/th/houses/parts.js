@@ -150,9 +150,18 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
   for (let i = 0; i < n; i++) {
     const y = y0 + (i + 1) * h,
       z = z0 - i * run;
-    m.box(x - w / 2, x + w / 2, y - (solid ? h : 0.045), y, z - run - 0.02, z, solid ? 'db' : '');
+    if (solid) m.box(x - w / 2, x + w / 2, y - h, y, z - run - 0.02, z, 'db');
+    else {
+      // the middle of every tread is worn bright by bare feet, fading out to its ends
+      m.ink(c, M.wood, i * 23, 24, 110).box(x - w / 2, x + w / 2, y - 0.045, y, z - run - 0.02, z, 'u');
+      const at = m.n,
+        k = 0.25 + 0.2 * h11(i * 3.7);
+      m.top(x - w / 2, x, z - run - 0.02, z, y).top(x, x + w / 2, z - run - 0.02, z, y);
+      for (const e of [1, 2, 4, 7]) for (const [q, v] of [0.72, 0.66, 0.56].entries()) m.c[(at + e) * 4 + q] += (v * 255 - m.c[(at + e) * 4 + q]) * k; // prettier-ignore
+    }
     m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, y0, y, 1);
   }
+  m.ink(c, solid ? M.yard : M.wood, solid ? 0 : 40, 24, 110);
   for (const s of [-1, 1]) {
     const X = x + (s * w) / 2;
     m.rod([X, y0 - 0.05, z0 + 0.03], [X, y1 - 0.03, end], 0.05, 4);
@@ -274,8 +283,8 @@ export function roof(m, b, fine) {
   m.sky = sky;
   // boards along the eaves and up the verges, caps on the ridge, gutters
   const edge =
-      k === 5 ? [0.45, 0.45, 0.43] : sheet && st !== S1.VILLA ? dim(wood, 0.9) : h11(s * 4.4) < 0.4 ? [0.62, 0.6, 0.55] : wood,
-    th = sheet ? 0.13 : 0.18;
+      k === 5 ? [0.45, 0.45, 0.43] : (sheet && st !== S1.VILLA) || (k === 1 && (st === S1.TEAK || st === S1.STILT)) ? dim(wood, 0.9) : h11(s * 4.4) < 0.4 ? [0.62, 0.6, 0.55] : wood,
+    th = sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
   m.ink(edge, M.wood, 30, 40, 60, 255);
   m.box(-X, X, y0 - th, y0 - 0.005, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, y0 - 0.005, -Z - 0.012, -Z + 0.02, 'lr');
   for (const g of [-1, 1]) {

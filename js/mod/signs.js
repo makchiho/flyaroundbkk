@@ -615,26 +615,39 @@ const MODELS = {
   },
   // drinks cabinet, lit after dark
   fridge: (b) => {
-    b.ink(0xd4d8da, KIT.plain).box(0, 0.06, 0.32, 0.72, 1.92, 0.6);
-    b.ink(0x1c1e20, KIT.plain).box(0, 0, 0.32, 0.66, 0.06, 0.54);
-    const f = (y0, y1, x, z, U) => uvq(b, [-x, y0, z], [x, y0, z], [x, y1, z], [-x, y1, z], U);
-    f(0.2, 1.62, 0.33, 0.624);
-    f(0.25, 1.58, 0.295, 0.628, null);
+    const f = (x0, x1, y0, y1, z, U) => uvq(b, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], U);
+    b.ink(0xe6e9ea, KIT.plain).box(0, 0.1, 0.32, 0.72, 1.88, 0.6);
+    b.ink(0x1c1e20, KIT.plain).box(0, 0, 0.32, 0.66, 0.1, 0.54);
+    // the motor behind its grille, below the door
+    b.ink(0x3a3d40, KIT.plain);
+    for (let i = 0; i < 4; i++) b.box(0, 0.13 + i * 0.03, 0.625, 0.62, 0.014, 0.012);
+    b.ink(0x17191b, KIT.plain);
+    f(-0.33, 0.33, 0.26, 1.66, 0.624);
     b.ink(0x808080, KIT.goods);
-    f(0.25, 1.58, 0.295, 0.632, [
+    f(-0.29, 0.29, 0.3, 1.62, 0.628, [
       [0, 0],
       [7, 0],
       [7, 5],
       [0, 5],
     ]);
-    f(1.68, 1.94, 0.34, 0.626, [
-      [0, 0.3],
-      [1, 0.3],
-      [1, 0.6],
-      [0, 0.6],
-    ]);
+    // boards of the shelves, frame of the door, its handle
+    b.ink(0xc9cdd0, KIT.plain);
+    for (let i = 1; i < 5; i++) b.box(0, 0.294 + i * 0.264, 0.632, 0.58, 0.014, 0.008);
+    b.ink(0x2a2d30, KIT.plain);
+    for (const x of [-0.31, 0.31]) b.box(x, 0.26, 0.632, 0.04, 1.4, 0.024);
+    for (const y of [0.26, 1.62]) b.box(0, y, 0.632, 0.66, 0.04, 0.024);
+    b.ink(0xd5d8da, KIT.plain).box(0.3, 0.78, 0.665, 0.022, 0.42, 0.03);
+    // the lit head: a glass, a wave and drops
     b.ink(W1, KIT.lamp);
-    f(1.68, 1.94, 0.34, 0.63);
+    f(-0.345, 0.345, 1.7, 1.95, 0.63);
+    b.ink(0xf4f6f6, KIT.plain);
+    for (let i = 0; i < 9; i++) {
+      const y = (k) => 1.765 + 0.022 * Math.sin(k * 1.4),
+        x = (k) => -0.345 + k * 0.0767;
+      uvq(b, [x(i), 1.7, 0.634], [x(i + 1), 1.7, 0.634], [x(i + 1), y(i + 1), 0.634], [x(i), y(i), 0.634]);
+    }
+    uvq(b, [-0.04, 1.8, 0.636], [0.04, 1.8, 0.636], [0.062, 1.925, 0.636], [-0.062, 1.925, 0.636]);
+    for (const [x, y, q] of [[-0.2, 1.86, 0.028], [-0.13, 1.82, 0.018], [0.2, 1.85, 0.028], [0.14, 1.89, 0.018]]) uvq(b, [x, y - q, 0.636], [x + q * 0.8, y, 0.636], [x, y + q * 1.6, 0.636], [x - q * 0.8, y, 0.636]); // prettier-ignore
   },
   // folding table with four plastic stools and a caddy of sauces
   table: (b) => {
@@ -1164,7 +1177,7 @@ function dressWall(r, b, w, out) {
         for (let q = 0; q < (two ? 2 : 1); q++) {
           const what = wares[(Math.floor(rnd(K0, 90) * 6) + i + q + (R(92) < 0.3 ? 1 : 0)) % wares.length],
             at_ = R(94) < 0.5 === (q === 0) ? -1 : 1;
-          put(what, u + at_ * (bw / 2 - 1.02), 0, 0.12, 1, 1, 1, R(95 + q), pick(COLORS[TINT[what]] || [W1], R(97 + q)), R(21));
+          put(what, u + at_ * (bw / 2 - (what === 'fridge' ? 0.42 : 1.02)), 0, 0.12, 1, 1, 1, R(95 + q), pick(COLORS[TINT[what]] || [W1], R(97 + q)), R(21));
           taken |= at_ < 0 ? 1 : 2;
         }
       }
