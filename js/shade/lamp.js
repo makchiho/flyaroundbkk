@@ -8,13 +8,14 @@ varying vec3 vC;
 varying vec4 vS;   // share of the sprite taken by the lamp, strength of the halo, softness, turn
 float h(float n) { return fract(sin(n) * 43758.5453); }
 void main() {
-  vec4 q = projectionMatrix * viewMatrix * vec4(position, 1.);
+  vec3 P = (modelMatrix * vec4(position, 1.)).xyz;
+  vec4 q = projectionMatrix * viewMatrix * vec4(P, 1.);
   gl_Position = q;
   float n = dot(floor(position.xz * 2.), vec2(12.9898, 78.233)) * .01, a = h(n), b = h(n + 1.7), c = h(n + 5.1), e = h(n + 9.3);
   float street = h(dot(floor(position.xz / 420.), vec2(3.17, 7.93)));  // whole streets were relamped together
   vec3 col = street < .42 ? vec3(1., .56, .21) : street < .72 ? vec3(1., .80, .56) : street < .9 ? vec3(.92, .96, 1.) : vec3(.80, 1., .86);
   col = mix(col, b < .5 ? vec3(1., .60, .26) : vec3(.96, .95, .92), step(.86, a));
-  float d = length(position - uEye), thick = clamp(uHaze + uRain * .7, 0., 1.);
+  float d = length(P - uEye), thick = clamp(uHaze + uRain * .7, 0., 1.);
   float s = uRes.y * projectionMatrix[1][1] * .5 / d;   // pixels to a metre
   float bright = mix(.45, 1.7, b * b) * (c > .965 ? .0 : 1.) * (c < .02 ? .55 + .45 * step(.2, sin(uTime * 17. + a * 90.) * sin(uTime * 5.3)) : 1.);
   float k = sqrt(aL.x);
@@ -25,7 +26,7 @@ void main() {
   gl_PointSize = px;
   vS = vec4(core / px, mix(.045, .20, thick), mix(1.6, 3.4, e), a * 6.28);
   // seen from above or far away the shade hides most of the bulb
-  vec3 v = normalize(uEye - position);
+  vec3 v = normalize(uEye - P);
   float cut = mix(1., .40, smoothstep(.05, .75, v.y));
   // a lamp smaller than its dot is dimmed by the share it fills; one that fills many pixels is a lit panel, not a spark
   float dim = clamp(s * .85 / core, .02, 1.);

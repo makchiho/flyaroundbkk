@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { Build } from '../build.js';
-import { add, mat, G, frugal, thin } from '../engine.js';
+import { stay as add, mat, G, frugal, thin } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { model } from '../props.js';
 import { WALL_VS, WALL_FS } from './facade.js';

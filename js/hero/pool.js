@@ -1,7 +1,7 @@
 // Instanced parts for the whole district. A Pool is one small model drawn thousands of times; a Site is a wall, a roof or a corner that owns
 // copies of several models. Sites make their rows the first time the eye comes near, and only those in reach and facing the eye are drawn.
 import * as THREE from 'three';
-import { mat, scene, shadowScene, shadowsDirty } from '../engine.js';
+import { mat, here, scene, shadowScene, shadowsDirty } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { SOLID_VS, SOLID_FS } from './solid.js';
 import { v } from './util.js';
@@ -31,11 +31,11 @@ export class Pool {
     if (name[0] !== '*') {
       this.mesh = new THREE.Mesh(g, mat(SOLID_VS, COMMON + SOLID_FS, u, { side: 2, defines: { INST: 1 } }));
       this.mesh.renderOrder = -1; // not worth drawing again for the river's mirror
-      scene.add(this.mesh);
+      scene.add(here(this.mesh));
     } else {
       this.mesh = new THREE.Mesh(g, mat(SOLID_VS, DEPTH, u, { side: 2, defines: { INST: 1 } }));
       this.mesh.grain = 4; // small things: only for the finer shadow maps
-      shadowScene.add(this.mesh);
+      shadowScene.add(here(this.mesh));
     }
     this.mesh.name = name;
     this.mesh.matrixAutoUpdate = false;

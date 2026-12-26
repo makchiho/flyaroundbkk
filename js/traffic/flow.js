@@ -1,12 +1,14 @@
 // Traffic beyond the simulated streets, moved entirely in the vertex shader. Each lane is cut into even slots; vehicle number
 // (slot - floor(time)) glides from its slot to the next, so the stream flows for ever without any work here.
 import * as THREE from 'three';
-import { G, mat, scene, S, GX, GY, cells } from '../engine.js';
+import { alt, G, mat, scene, S, GX, GY, cells } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { Build } from '../build.js';
 import { laneCount } from './net.js';
 import { ashore } from './moving.js';
 import { ahead, stale, version } from '../sector.js';
+import { hooks } from '../hooks.js';
+import { roadHeight } from '../props.js';
 import { GRAIN_FS, OVER, RES, uni } from './lights.js';
 const GAP = (c) => (c < 0.5 ? 34 : c < 1.5 ? 26 : 17);
 // slots of one cell: start x y z and slot number, end x y z and class + lane seed
@@ -16,7 +18,7 @@ export function slots(cell) {
     oz = -(GY + (cell.cy + 0.5) * S);
   let lane = cell.cx * 131 + cell.cy * 17;
   for (const L of cell.cars) {
-    if (L.c > 4.5) continue;
+    if (L.c > 4.5 || L.f & (8 | 64)) continue;
     const n = L.x.length,
       D = new Float32Array(n);
     for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);
@@ -25,7 +27,7 @@ export function slots(cell) {
     const k = laneCount(L.w, L.c),
       lw = (L.w - 0.8) / k,
       one = (L.f & 2) > 0,
-      m = Math.max(1, Math.round(len / GAP(L.c)));
+      m = Math.max(1, Math.round(len / GAP(L.c) / (L.f & 128 ? (L.c < 1.5 ? 2 : 4) : 1))); // 128: beyond the last houses
     for (let l = 0; l < k; l++) {
       const d = one || k === 1 ? 1 : l < k * 0.5 ? -1 : 1,
         off = -L.w / 2 + 0.4 + (l + 0.5) * lw,
@@ -41,7 +43,7 @@ export function slots(cell) {
           ty = (L.y[a + 1] - L.y[a]) / q;
         P.push([
           ox + L.x[a] + tx * t * q - ty * off,
-          (L.h ? L.h[a] + (L.h[a + 1] - L.h[a]) * t : 0) + 0.05,
+          roadHeight(L, a) * (1 - t) + roadHeight(L, a + 1) * t + 0.05,
           oz - (L.y[a] + ty * t * q + tx * off),
         ]);
       }
@@ -126,6 +128,10 @@ const car = () => {
 };
 export const flow = { uClock: { value: 0 }, uDens: { value: 0.8 }, uSim: { value: 600 }, uEye: G.uEye };
 const store = new Map();
+hooks.shift.push((dx, dz) => {
+  for (const a of store.values()) for (let i = 0; i < a.length; i += 4) ((a[i] += dx), (a[i + 2] += dz));
+  ptAt = carAt = null;
+});
 let pts,
   cars,
   ptAt = null,
@@ -207,10 +213,11 @@ export function update(clock, dens, sim, eye) {
     ptAt = eye.clone();
     refill(pts, eye, 9500);
   }
-  cars.m.visible = eye.y < 1900;
+  const high = alt();
+  cars.m.visible = high < 1900;
   // from the pavement the far end of a street is behind everything else, so look less far; and none are needed where the
   // simulation has its own vehicles (the eye may move 180 m before the next refill, and a slot is up to 34 m long)
-  const R = eye.y < 40 ? 1300 : 2300,
+  const R = high < 40 ? 1300 : 2300,
     key = R + '_' + Math.round(sim / 50);
   if (cars.m.visible && (!carAt || key !== carKey || stale(carVer, 1) || carAt.distanceTo(eye) > 180)) {
     carVer = version();

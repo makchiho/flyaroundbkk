@@ -1,0 +1,130 @@
+// node tools/test/walk.mjs : steps, ledges, jumps, falls and swimming on a small stage, then a run through Yaowarat with the camera behind
+import assert from 'node:assert/strict';
+import * as solid from '../../js/play/solid.js';
+import * as walk from '../../js/play/walk.js';
+import * as camera from '../../js/play/camera.js';
+import { tile, water } from './city.mjs';
+import { geo } from '../../js/land/frame.js';
+const b = walk.body,
+  dt = 1 / 30,
+  X = 50000, // far from the city, so that only the stage is there
+  Z = 50000,
+  go = (seconds, i = {}, yaw = Math.PI / 2) => {
+    const news = [];
+    for (let k = 0; k < Math.round(seconds / dt); k++)
+      news.push(...walk.step(dt, { move: [0, 0], ...i, jump: i.jump && !k }, yaw));
+    return news;
+  },
+  at = (x, z = 0, y = 0) => (walk.put(X + x, Z + z, Math.PI / 2, y), b),
+  near = (a, c, e, what) => assert(Math.abs(a - c) < e, `${what}: ${a} is not ${c}`);
+// all to the east of 0: stairs, a table 1 m high, a wall of 2 m, one of 3 m, a tower of 9 m
+const block = (x, z, hl, hw, top) => [x, z, 0, hl, hw, 0, top];
+solid.add('stage', {
+  x: X,
+  y: 0,
+  z: Z,
+  boxes: [
+    ...[0, 1, 2, 3, 4].flatMap((k) => block(3 + k * 0.4, 0, 0.2, 1, 0.18 * (k + 1))),
+    ...block(3, 10, 1, 1, 1),
+    ...block(3, 20, 1, 1, 2),
+    ...block(3, 30, 1, 1, 3),
+    ...block(3, 40, 3, 3, 9),
+  ],
+});
+solid.load(X, Z, 90);
+const forward = { move: [0, 1] },
+  run = { move: [0, 1], run: true };
+at(0, 60);
+go(2, forward);
+near(b.speed, 3.4, 0.1, 'jogs');
+go(2, run);
+near(b.speed, 6.4, 0.1, 'runs');
+const was = b.x;
+go(1.5);
+assert(b.speed === 0 && b.x - was > 1 && b.x - was < 3.2, `stops within three metres: ${b.x - was}`);
+at(0, 60);
+go(3, { move: [0, 0.4] });
+near(b.speed, 1.3, 0.35, 'walks');
+// up the stairs and off the end of them
+at(1.5);
+let high = 0;
+for (let k = 0; k < 130; k++) {
+  walk.step(dt, { move: [0, 0.5] }, Math.PI / 2);
+  high = Math.max(high, b.y);
+}
+near(high, 0.9, 0.01, 'climbs stairs');
+go(1, forward);
+near(b.y, 0, 0.01, 'and comes down again');
+// ledges
+at(1, 10);
+go(1.5, forward);
+near(b.x, X + 2 - 0.28, 0.02, 'is held by a table');
+let news = go(2, { move: [0, 0], jump: true });
+assert(news.includes('climb') && Math.abs(b.y - 1) < 0.01, 'climbs on to the table ' + news + b.y);
+at(1.7, 20);
+news = go(2, { jump: true });
+assert(news.includes('climb') && Math.abs(b.y - 2) < 0.01, 'and on to a wall of two metres ' + news + b.y);
+at(1.7, 30);
+news = go(2, { jump: true });
+assert(news.includes('jump') && b.y === 0 && b.mode === 'foot', 'but not three');
+// a jump is half a metre high
+at(0, 60);
+walk.step(dt, { move: [0, 0], jump: true }, 0);
+high = 0;
+for (let k = 0; k < 30; k++) (walk.step(dt, { move: [0, 0] }, 0), (high = Math.max(high, b.y)));
+near(high, 0.55, 0.12, 'jumps');
+// off the tower: falls, lies, gets up
+at(3, 40, 9);
+near(b.y, 9, 0.01, 'stands on the tower');
+news = go(8, forward);
+assert(news.includes('fall') && news.includes('up') && b.mode === 'foot' && b.y === 0, 'falls and gets up ' + news);
+walk.put(X, Z + 60, 0);
+walk.knock(9, 0);
+news = go(4);
+assert(news.includes('up') && b.x > X + 1.5 && b.x < X + 9, 'knocked over by a car ' + (b.x - X));
+// ---- Yaowarat ----
+const [x, y] = geo(100.5095, 13.7408),
+  z = -y;
+for (const id of ['4_5', '5_5', '4_6', '5_6'].filter((_, i) => i < 4))
+  for (const [cell, D] of await tile(id)) solid.cell(cell, D);
+solid.water(await water());
+solid.load(x, z, 250);
+const s = walk.pavement(x, z);
+walk.put(s.x, s.z, s.yaw, s.y);
+let seed = 5,
+  yaw = s.yaw,
+  worst = 0,
+  walls = 0,
+  gone = 0,
+  far = 0;
+const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
+camera.cut(yaw);
+const seen = {};
+for (let k = 0; k < 30 * 180; k++) {
+  if (k % 20 === 0) yaw += (dice() - 0.5) * 1.6;
+  if (k % 60 === 0) solid.load(b.x, b.z, 120);
+  const i = { move: [0, 1], run: k % 300 > 150, jump: k % 97 === 0 },
+    px = b.x,
+    pz = b.z;
+  for (const n of walk.step(dt, i, yaw)) seen[n] = (seen[n] || 0) + 1;
+  gone += Math.hypot(b.x - px, b.z - pz);
+  far = Math.max(far, Math.hypot(b.x - s.x, b.z - s.z));
+  if (b.mode === 'foot') {
+    const p = solid.push(b.x, b.z, 0.24, b.y + 0.5, 1.2);
+    worst = Math.max(worst, Math.hypot(p[0], p[1]));
+  }
+  const v = camera.follow(
+    dt,
+    { at: [b.x, b.y + 1.5, b.z], yaw: b.yaw, speed: b.speed, back: 3, up: 0.25, side: 0.45, view: 'over' },
+    [yaw - camera.view.yaw, 0],
+  );
+  // from the head to the camera nothing may stand in between, and the camera is in no house
+  if (b.mode !== 'climb' && solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) walls++;
+}
+console.log(
+  `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
+  seen,
+);
+assert(worst < 0.1, 'not in a wall');
+assert(walls < 27, 'the camera sees the player');
+console.log('walk ok');

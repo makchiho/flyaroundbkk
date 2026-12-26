@@ -92,7 +92,7 @@ export function init(ctx) {
     },
     bowl.site(),
     (m) => {
-      far = E.add(m.geo(), ...paint({ band: [0, 0, ...FADE] }), 0, 'stadium');
+      far = E.stay(m.geo(), ...paint({ band: [0, 0, ...FADE] }), 0, 'stadium');
       trim();
     },
   );
@@ -105,14 +105,14 @@ export function init(ctx) {
       yield ground();
     },
     null,
-    (m) => E.add(m.geo(), turf(), null, -4.5, 'stadium ground'),
+    (m) => E.stay(m.geo(), turf(), null, -4.5, 'stadium ground'),
   );
 }
 const put =
   (band, needs, shade, wide = 0) =>
   (m) => {
     const [a, b] = paint({ band }),
-      o = E.add(m.geo(), a, shade ? b : null, 0, 'stadium near');
+      o = E.stay(m.geo(), a, shade ? b : null, 0, 'stadium near');
     show(o, false);
     near.push({ o, reach: band[1] + wide, needs });
   };
