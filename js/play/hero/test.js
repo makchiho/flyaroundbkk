@@ -1,10 +1,10 @@
-// The person alone on a slab of concrete, for pictures (tools/page.js) and for looking at: await shot({ look, at, size, yaw, pit, h, pose })
+// The person alone on a slab of concrete, for pictures (tools/page.js) and for looking at: await shot({ wear: 'market', at, size, yaw })
 import * as E from '../../engine.js';
 import * as THREE from 'three';
 import { COMMON } from '../../shade/common.js';
-import { Figure, linear, ready } from './draw.js';
-import { FALLS } from './falls.js';
-import { Frame } from './pose.js';
+import { hooks } from '../../hooks.js';
+import { ready } from './draw.js';
+import * as hero from './index.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 Object.assign(E.Q, { near: 2500, load: 1, trees: 1, shadow: 512, tier: 1, mirror: false, keen: false });
 await E.init(document.getElementById('c'), true);
@@ -25,45 +25,31 @@ const slab = new THREE.Mesh(
   ),
 );
 E.scene.add(slab);
-const worker = new Worker(new URL('./work.js', import.meta.url), { type: 'module' }),
-  asked = new Map();
-worker.onmessage = ({ data }) => (data.error ? console.error(data.error) : asked.get(data.id)(data.A));
-const make = (look, detail = 1) =>
-  new Promise((ok) => (asked.set(asked.size, ok), worker.postMessage({ id: asked.size - 1, look, detail })));
-const f = new Figure(true),
-  focus = new THREE.Vector3();
-let frame = null;
-const paint = {
-  0: 0xc48f6a,
-  1: 0xc48f6a,
-  2: 0xc48f6a,
-  3: 0xc48f6a,
-  4: 0xe8e4da,
-  5: 0x3b4a63,
-  6: 0xd8d5cd,
-  7: 0x4a4a4c,
-  8: 0xeeece6,
-  9: 0xf4f4f0,
-  10: 0x17110d,
-  13: 0x333333,
-};
+hooks.draw.push(ready);
+const focus = new THREE.Vector3();
+let worn = null;
+/** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look } */
 window.shot = async (o = {}) => {
-  if (o.look || !frame) {
-    const t = performance.now(),
-      A = await make({ top: {}, legs: {}, feet: { kind: 'trainers' }, ...o.look });
-    console.log('made in', (performance.now() - t) | 0, A.index.length / 3, 'triangles', JSON.stringify(A.groups));
-    f.wear(A);
-    frame = new Frame(A.rest);
+  const base = hero.OUTFITS.find((q) => q.id === (o.wear?.id ?? o.wear)) ?? hero.OUTFITS[0],
+    outfit = typeof o.wear === 'number' ? hero.random(o.wear) : { ...base.look, ...(typeof o.wear === 'object' ? o.wear : {}) };
+  if (!worn || (o.wear !== undefined && JSON.stringify(outfit) !== worn)) {
+    const t = performance.now();
+    await hero.look(outfit);
+    worn = JSON.stringify(outfit);
+    console.log('made in', (performance.now() - t) | 0);
   }
-  for (const [k, c] of Object.entries({ ...paint, ...o.paint })) f.u.uCol.value[k].copy(linear(c));
-  const pose = FALLS[o.pose || 'stand']();
-  frame.bend(pose);
-  f.bones.set(frame.m);
-  f.u.uFold.value.set(...(o.pose === 'reach' ? [1, 1, 0, 0] : o.pose === 'lap' ? [0, 0, 1, 1] : [0, 0, 0, 0]));
-  f.root.makeRotationY(Math.PI - ((o.face ?? 0) * Math.PI) / 180);
-  f.show(true);
-  E.ride.on = true;
-  E.ride.matrix.copy(f.root);
+  const yaw = ((180 + (o.face ?? 0)) * Math.PI) / 180,
+    v = o.v ?? 0,
+    s = { vx: Math.sin(yaw) * v, vz: -Math.cos(yaw) * v, wet: o.wet ?? 0, look: o.look, ...o.state },
+    steps = Math.round((o.t ?? 1) * 60),
+    t0 = performance.now();
+  // walk up to where the picture is taken
+  for (let i = 0; i <= steps; i++) {
+    const u = (i - steps) / 60;
+    hero.place(s.vx * u, 0, s.vz * u, yaw);
+    hero.pose(s, 1 / 60);
+  }
+  if (steps) console.log('pose', ((performance.now() - t0) / steps).toFixed(2), 'ms');
   E.setHour(o.h ?? 16);
   const at = o.at ?? [0, 0.9, 0],
     size = o.size ?? 2,
@@ -75,12 +61,10 @@ window.shot = async (o = {}) => {
   E.camera.closest = 0.05;
   E.camera.position.set(at[0] + Math.sin(a) * Math.cos(b) * d, at[1] + Math.sin(b) * d, at[2] + Math.cos(a) * Math.cos(b) * d);
   E.camera.lookAt(focus.set(...at));
-  for (let i = 0; i < (o.n ?? 14); i++) {
-    E.camera.updateMatrixWorld();
-    ready();
+  for (let i = 0; i < (o.n ?? 9); i++) {
     E.frame(i ? 0.001 : 0.016, focus, d);
     await wait(0);
   }
 };
-Object.assign(window, { E, f, THREE });
+Object.assign(window, { E, hero, THREE });
 document.title = 'ready';

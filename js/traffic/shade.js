@@ -317,6 +317,32 @@ void main() {
       float e_ = min(1. - abs(vW.x), min(vW.y, 1. - vW.y) * 2.);
       s.a = mix(vec3(.02, .022, .024), vec3(.012), cov(e_ - .05, fwidth(e_) + 1e-4));
     }
+#ifdef BOATS
+  } else if (m == 23) {   // varnished planks; vW.y above 5: a floor
+    bool floor_ = vW.y > 5.;
+    vec4 g = ns(vec2(L.x * .23, floor_ ? L.z * 3.1 : L.y * 3.1) + L.z * .05), n_ = ns(vec2(L.x + L.z, L.y * 2.) * .21);
+    float q = floor_ ? L.z / .14 : L.y / .15, i = floor(q), f_ = fract(q);
+    s.a = vC * (.62 + .78 * g.r) * (.80 + .4 * h11(i * 3.7));
+    s.a *= 1. - .7 * line((min(f_, 1. - f_)) * .15, .005, fwidth(q) * .15);
+    float wear_ = smoothstep(.45, .75, n_.g);
+    s.a = mix(s.a, s.a * 1.5 + .02, wear_ * (floor_ ? .7 : .35));
+    float weed = smoothstep(.16 + .10 * n_.g, -.02, L.y) * (floor_ ? 0. : 1.);
+    s.a = mix(s.a, vec3(.028, .034, .020), weed * .85);
+    s.ro = mix(floor_ ? .62 : .36, .25, weed);
+    s.coat = floor_ ? 0. : .55 * (1. - wear_ * .6);
+    s.ao = 1.;
+  } else if (m == 24) {
+    vec4 n_ = ns(L.xz * .31 + L.y * .2);
+    bool own_ = vC.r > .99 && vC.g > .99;
+    vec3 c_ = own_ ? vB.rgb : vC;
+    if (own_ && vW.y < 8.) c_ = mix(c_, vec3(.72, .71, .66), cov(abs(fract(L.x / .5) - .5) * .5 - .125, fd.x));
+    s.a = c_ * (.82 + .3 * n_.r);
+    s.ro = .8;
+    s.f0 = .025;
+    s.ao = 1.;
+    N = normalize(N + (n_.gbr - .5) * .16);
+    s.e = s.a * uSunCol * max(uSun.y, 0.) * .10 * step(dot(N, world(vec3(0., 1., 0.))), 0.);  // the sun shines through, seen from below
+#endif
   } else if (m == 3) {
     s.ro = .55;
     s.f0 = .03;
@@ -442,7 +468,7 @@ void main() {
 }
 `;
 // options: which family of vehicle; riders and passengers dressed by the vertex stage
-const defs = (o) => (o.people ? '#define PEOPLE\n' : '') + (o.cars ? '#define CARS\n' : '') + (o.bigs ? '#define BIGS\n' : '') + (o.bikes ? '#define BIKES\n' : ''); // prettier-ignore
+export const defs = (o) => (o.boats ? '#define BOATS\n' : '') + (o.people ? '#define PEOPLE\n' : '') + (o.cars ? '#define CARS\n' : '') + (o.bigs ? '#define BIGS\n' : '') + (o.bikes ? '#define BIKES\n' : ''); // prettier-ignore
 export const vehVS = (o) => defs(o) + VS;
 export const CAR_HEAD = '#define LAMP_STYLE uT[15].x\n#define LAMP_R .062\n';
 const FULL = (o) =>

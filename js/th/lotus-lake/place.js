@@ -1,0 +1,18 @@
+// The pier of Ban Diam on the north shore. 0 is the water of the lake, 167.5 m above the sea; the origin is the tip of the spit.
+export const place = {
+  id: 'lotus-lake',
+  name: 'Red Lotus Lake',
+  local: 'ทะเลบัวแดง กุมภวาปี',
+  lon: 103.033776,
+  lat: 17.211125,
+  yaw: 0,
+  level: 167.5,
+  reach: 3500,
+  pads: [
+    { poly: [[-50, -73], [-15, -83], [6, -6], [-10, 5]], y: 1.1, soft: 4 }, // prettier-ignore
+    { poly: [[-48, -76], [-14, -84], [16, -87], [36, -101], [28, -124], [-22, -104]], y: 1.5, soft: 7 }, // prettier-ignore
+  ],
+  clear: [[[-50, -72], [-22, -105], [29, -125], [40, -100], [14, -82], [10, 0], [-14, 10]]], // prettier-ignore
+  about:
+    'From December to February the shallow lake of Nong Han Kumphawapi is covered with pink water lilies. Boats go out from the villages on its shore before sunrise, because the flowers close again before noon.',
+};

@@ -27,3 +27,14 @@ at each footfall. `hero.head(false)` hides the head for the view through the eye
 `hero.OUTFITS` = `[{ id, th, en, look }]`, `hero.CHOICES` = what can be chosen for each part, `hero.look(outfit)`, `hero.random(seed)`,
 `hero.picture(outfit, size)` -> a promise of a canvas. `hero.pack(outfit)` and `hero.unpack(bytes)`: a few bytes, for sending to others.
 `hero.packPose(state)` / `hero.unpackPose(bytes)` likewise.
+An outfit is flat: `{ sex, build, face, skin, hair, dye, top, topc, legs, legsc, feet, feetc, head, headc, back, backc, eyes }`, every value the
+`id` of an entry of `hero.CHOICES[name].list`; `CHOICES[name]` = `{ en, th, colour, list: [{ id, en, th, c? }] }`. Whatever is missing is filled in.
+`hero.picture(outfit, size, { part })`: `part` `'head'` for a portrait. More acts since: `sitfloor`, `dance`, `cheer`.
+
+## Getting in and out, helmets
+Happens by itself: the first `sit()` within 1.5 s and 4.5 m of the last `pose()` glides from where one stood (0.7 s on two wheels, 1.1 s
+otherwise), the first `pose()` after a `sit()` glides back (0.8 s). A seat with `helmet: true` puts one on and gives the old hat back afterwards.
+
+## Bodies for others (js/th/folk)
+`make(look, detail, own)` of build.js, `cut` and `paint` of wardrobe.js, SKINNING and the three fragment shaders of shade.js. The names of the
+uniforms stay as they are. `own`: more cuts, found by `look.top.kind`.

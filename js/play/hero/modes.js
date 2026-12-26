@@ -306,6 +306,108 @@ const sit = (m, p, S, ground) => {
   }
 };
 const ONE_ = [0, 0, 0, 1];
+/** At the wheel, on the saddle, in the back. S: { ride, seat, driver, k }, see js/play/garage/SEAMS.md; the vehicle's x is the body's z */
+const ride = (m, p, S) => {
+  const { ride: V, seat, driver, k } = S,
+    h = seat.hip,
+    st = seat.style,
+    H = m.rest[0],
+    to = (q) => [-(q[2] - h[2]) / k, (q[1] - h[1]) / k + H[1], (q[0] - h[0]) / k],
+    way = (q) => [-q[2], q[1], q[0]],
+    g = V.g ?? [0, 0, 0],
+    v = V.speed ?? 0,
+    dt = m.dt,
+    t = m.time;
+  // the body is thrown about a little by what the vehicle does, and holds against it
+  m.sat ??= [0, 0, 0, 0];
+  const q = m.sat,
+    want = [clamp(-g[0] * 0.014, -0.16, 0.2), clamp(g[2] * 0.016, -0.2, 0.2)];
+  for (const i of [0, 1]) {
+    q[i + 2] += ((want[i] - q[i]) * 70 - q[i + 2] * 9) * dt;
+    q[i] += q[i + 2] * dt;
+  }
+  const two = st === 'bike' || st === 'cycle',
+    open = two || st === 'tuk',
+    behind = driver && v < -0.3 && !(V.look && (V.look[0] || V.look[1])) ? 1 : 0;
+  m.over = (m.over ?? 0) + (behind - (m.over ?? 0)) * ease(4, dt);
+  const over = m.over,
+    lean = (seat.lean ?? 0.1) - q[0] * -1 * (two ? 0.5 : 1),
+    b = 0.008 * sin(t * 1.5),
+    side = q[1] * (two ? 0.25 : 1);
+  p.at = [0, 0, 0];
+  // while getting on or in: a leg swung over the saddle, or a bow under the roof
+  const up = S.enter ? sin(PI * clamp(S.enter)) : 0;
+  const tilt = st === 'stand' ? 0 : two ? -lean * 0.65 - 0.1 : -lean * 0.8 - 0.12;
+  set(p, 'hips', euler(tilt, 0.05 * over, side * 0.4));
+  back(p, (two ? 0.2 - lean * 0.35 : 0.2) + b + up * (two ? 0.3 : 0.75), 0.42 * over, side * 0.6);
+  m.free = true;
+  m.level = open ? 0.95 : 0.8;
+  const look = V.look ?? [0, 0];
+  m.face =
+    over > 0.1
+      ? [1.25 * over, 0.02]
+      : driver && (look[0] || look[1])
+        ? [-look[0], -look[1]]
+        : [clamp(-(m.steer ?? 0), -0.5, 0.5), 0.02];
+  // ---- legs ----
+  const well = (V.S?.well ?? (st === 'car' ? 0.3 : 0.42)) / k;
+  for (const s of SIDES) {
+    const e = s === 'L' ? 1 : -1,
+      i = s === 'L' ? 0 : 1;
+    let foot, turn;
+    if (driver && V.pedals) {
+      const d = V.pedalDir?.[i] ? way(V.pedalDir[i]) : [0.1 * e, st === 'car' ? 0.62 : st === 'boat' ? 0.25 : 0, 1],
+        pitch = -atan2(d[1], hypot(d[0], d[2])),
+        yaw = atan2(d[0], d[2]);
+      turn = qmul(spin(Y, yaw), spin(X, pitch));
+      const ball = to(V.pedals[i]),
+        o = turn_(turn, [0, m.feet.high, -0.122]);
+      foot = [ball[0] + o[0], ball[1] + o[1], ball[2] + o[2]];
+    } else if (st === 'stand') {
+      turn = spin(Y, 0.12 * e);
+      foot = [0.12 * e, m.feet.high + 0.02, 0.02 * e];
+    } else {
+      const low = two ? 0.42 : well,
+        out = two ? 0.2 : 0.12,
+        z = two ? 0.14 : clamp(0.44 + (0.42 - low) * 0.7, 0.36, 0.62);
+      turn = spin(X, st === 'car' ? -0.25 : 0);
+      foot = [out * e, H[1] - low + m.feet.high, z + 0.03 * e];
+    }
+    if (up && (two ? s === 'R' : true)) {
+      foot[1] += up * (two ? 0.42 : 0.12);
+      foot[2] -= up * (two ? 0.62 : 0.05);
+      foot[0] -= up * (two ? 0.22 : 0);
+    }
+    m.c.step(p, s, foot, { pole: [two ? 0.3 : 0.16, 0.6, 1], foot: turn });
+  }
+  // ---- arms ----
+  const C = m.c.of(p, 'chest'),
+    w1 = (x, y, z) => turn_(C.r, [x, y, z]);
+  for (const s of SIDES) {
+    const e = s === 'L' ? 1 : -1,
+      i = s === 'L' ? 0 : 1,
+      knee = m.c.of(p, 'shin' + s).p;
+    m.c.arm(p, s, { flex: 0.5, out: 0.15, elbow: 0.8 });
+    if (driver && V.grips && !(s === 'L' && over > 0.5)) {
+      const G = to(V.grips[i]),
+        B = unit(way(V.gripDir?.[i] ?? [0, 1, 0])),
+        S0 = m.c.of(p, 'arm' + s).p,
+        dirTo = [G[0] - S0[0], G[1] - S0[1] - 0.08, G[2] - S0[2]],
+        d = dirTo[0] * B[0] + dirTo[1] * B[1] + dirTo[2] * B[2],
+        A = unit([dirTo[0] - B[0] * d, dirTo[1] - B[1] * d, dirTo[2] - B[2] * d]),
+        N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]].map((o) => o * e);
+      m.c.reach(p, s, G.map((o, j) => o - A[j] * 0.076 - N[j] * 0.03), { pole: w1(0.75 * e, two ? -0.45 : -1, -0.25), palm: N, along: A }); // prettier-ignore
+      grip(p, s, [0.5, 0.72, 0.74, 0.74, 0.74], { oppose: 0.75 });
+    } else if (s === 'L' && over > 0.5) {
+      // the arm goes over the back of the seat beside
+      m.c.reach(p, s, [0.42, H[1] + 0.42, -0.12], { pole: [0.6, 0.3, -1], palm: [0, -1, -0.2], along: [0.8, 0.1, -0.5] });
+      grip(p, s, 0.35);
+    } else {
+      m.c.reach(p, s, [knee[0] * 0.98 + 0.01 * e, knee[1] + 0.062, knee[2] - 0.11], { pole: [1 * e, -0.5, -0.4], palm: [-0.1 * e, -1, 0.05], along: [-0.2 * e, -0.05, 1] }); // prettier-ignore
+      grip(p, s, [0.2, 0.2, 0.24, 0.27, 0.3]);
+    }
+  }
+};
 const down = (m, p, S) => lie(m, p, S);
-export const MODES = { foot, air, swim, dive: swim, climb, sit, down };
-void [abs, min, get, mad, unit];
+export const MODES = { foot, air, swim, dive: swim, climb, sit, ride, down };
+void [abs, min, get, mad];

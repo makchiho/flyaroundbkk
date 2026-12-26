@@ -30,9 +30,13 @@ for (const [i, s] of a.entries()) {
   if (js) await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), js).catch((e) => console.log(name, 'JS', e.message));
   await p.waitForTimeout(+wait);
   await p.evaluate(() => document.fonts.ready);
+  // the squares of the map, however busy the machine is
+  const t0 = Date.now();
+  await p.waitForFunction(() => !T.awaited() && (T.calm = (T.calm || 0) + 1) > 4, null, { timeout: 40000, polling: 150 }).catch(() => console.log(name, 'the map is not whole')); // prettier-ignore
+  const late = Date.now() - t0;
   const f = out.replace(/\.png$/, `-${name || i}.png`);
   await p.screenshot({ path: f });
-  console.log(f, await p.evaluate(() => `${T.ms.toFixed(2)} ms a frame`));
+  console.log(f, await p.evaluate(() => `${T.ms.toFixed(2)} ms a frame`), `map whole ${late} ms later`);
   await x.close();
 }
 await b.close();

@@ -25,6 +25,7 @@ const SETS = {
   ],
 };
 SETS.boat = SETS.drive;
+SETS.guest = [['view', 'small', '!view']]; // somebody else drives
 const el = (tag, cls, kids = []) => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -203,7 +204,7 @@ export function thumbs(canvas, root) {
     },
     /** mode: which set of buttons; offer: what "use" would do, as words, or '' */
     show(mode, offer) {
-      const name = SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
+      const name = play.ride?.guest ? 'guest' : SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
       if (name !== set) (build(name), (offered = ''));
       const can = play.ride?.can;
       for (const b of buttons) if (b.word !== 'use') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore

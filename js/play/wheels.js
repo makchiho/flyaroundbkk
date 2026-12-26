@@ -4,7 +4,7 @@
 //   world.push(x, z, r, y, h, out)                                           out of walls and posts, see js/play/solid.js
 //   world.others(x, z, r) -> [{ x, z, a, hl, hw, y0, y1, vx, vz, m, hit? }]  vehicles as boxes: heading, half length, half width, mass
 //   world.water(x, z) -> height or null;   world.wet 0..1
-// The numbers of each vehicle are in js/play/vehicles.js.
+// The numbers of each vehicle are in js/play/vehicles-specs.js.
 import { G, cl, mix, ss, table } from './wheels-body.js';
 import { Thing } from './wheels-thing.js';
 export { STEP } from './wheels-thing.js';
@@ -20,6 +20,8 @@ export const SURFACE = {
   mud: { grip: 0.42, wet: 0.36, drag: 0.12, rough: 0.015, dust: 0 },
   rock: { grip: 0.85, wet: 0.6, drag: 0.03, rough: 0.024, dust: 0.2 },
   wood: { grip: 0.8, wet: 0.5, drag: 0.02, rough: 0.005, dust: 0 },
+  metal: { grip: 0.8, wet: 0.45, drag: 0.012, rough: 0.001, dust: 0 },
+  water: { grip: 0.5, wet: 0.45, drag: 0.1, rough: 0.01, dust: 0 },
 };
 // share of its grip that a tyre gives sideways at s times the angle where it gives most
 export const slipCurve = (s) => (s < 1 ? s * (1.5 - 0.5 * s * s) : Math.max(0.86, 1 - 0.045 * (s - 1)));
