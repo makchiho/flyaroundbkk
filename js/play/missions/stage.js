@@ -125,13 +125,15 @@ export class Stage {
     if (A === B || hypot(A[0] - B[0], A[1] - B[1]) < 0.4) return this.close(B, A, t);
     const yaw = atan2(B[0] - A[0], B[1] - A[1]),
       s = this.across(A, B),
-      back = 0.95 - 0.02 * t,
-      out = 0.42;
+      // over whoever stands before somebody who sits: from higher up and further to the side
+      low = min(1, max(0, (A[2] - B[2] - 0.25) / 0.4)),
+      back = 0.95 - 0.02 * t + 0.15 * low,
+      out = 0.42 + 0.4 * low;
     return {
       eye: [
         A[0] - sin(yaw) * back + sin(yaw + (s * PI) / 2) * out,
         A[1] - cos(yaw) * back + cos(yaw + (s * PI) / 2) * out,
-        A[2] + 0.12,
+        A[2] + 0.12 + 0.1 * low,
       ],
       at: [B[0] - sin(yaw + (s * PI) / 2) * 0.12, B[1] - cos(yaw + (s * PI) / 2) * 0.12, B[2] - 0.06],
       fov: 32,
