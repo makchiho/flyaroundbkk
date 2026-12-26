@@ -1,6 +1,6 @@
 // Birds, bats, insects and fish by the hundred: one simple body for all that fly and one for all that swim, given its proportions, colours and
 // wing beat by the kind. Each is one instance; two sizes of detail. The few close by are drawn with their full models (js/th/animals/show.js).
-//   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, size, level);
+//   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, metres, level);
 //   glow(x, y, z, strength); end()
 import * as THREE from 'three';
 import { Q, mat, scene, renderer } from '../../engine.js';
@@ -376,11 +376,12 @@ export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1,
   C.array[o + 2] = seed;
   C.array[o + 3] = down;
 }
-export function swim(look, x, y, z, yaw, pitch, phase, seed, size, level, clear = 0.2, strong = 1) {
+// long: the length of this one in metres
+export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear = 0.2, strong = 1) {
   if (fish.n >= fish.max) return;
   const o = fish.n++ * 4,
     [A, B, C] = fish.a;
-  A.array.set([x - eye.x, y - eye.y, z - eye.z, size], o);
+  A.array.set([x - eye.x, y - eye.y, z - eye.z, long / FISH[look].long], o);
   B.array.set([yaw, pitch, phase % 6.2831853, strong], o);
   C.array.set([fishAt[look], seed, level - eye.y, clear], o);
 }

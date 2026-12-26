@@ -577,7 +577,7 @@ export function update(dt, eye) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
   }
-  if (land.on) reef.update(eye, c.T, w.sites, w);
+  if (land.on) reef.update(eye, c.T, w.sites, w, swarm.swim);
   show.end();
   swarm.end();
   // whom the traffic has to wait for
