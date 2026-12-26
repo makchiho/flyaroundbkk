@@ -801,7 +801,7 @@ vec3 below(vec2 p, vec2 d, float bw, float h, float dp, vec2 w, float s, out flo
 }
 // ---- detached houses: render, timber, or timber over render, by the style that js/th/houses/rules.js has given them ----
 vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float wl, float H, vec2 w, float dist, float s, float face, float st,
-               float depth) {
+               float depth, bool front) {
   Wall o = bare(N);
   w = max(w, vec2(1e-3));
   float foot = HB[int(min(st, 11.))].y, y0 = foot > .6 ? foot : 0.;
@@ -847,9 +847,21 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
   a = mix(a, vec3(.62, .60, .56), span(Y, -.02, .10, w.y) * step(.5, j) * .6 * (wood ? 0. : 1.));
   if (y0 > 0.) a = mix(a, timber(h11(s * 5.1)) * .55, span(v, 0., .16, w.y));  // the beam under the floor
   float kind = uf(key, 1U), r = uf(key, 2U);
-  bool tallw = j < .5 && kind > .80;  // a door or a sliding window down to the floor
+  bool tallw = j < .5 && kind > .80;  // a sliding window down to the floor
+  bool way = front && j < .5 && bw > 1.5 && abs(i - floor(n * .5)) < .5;  // the door, in the same place as in js/th/houses/homes.js
   vec4 O = tallw ? vec4(bw * .5 - .95, .05, bw * .5 + .95, 2.25) : vec4(bw * .5 - mix(.5, 1.05, r), .95, bw * .5 + mix(.5, 1.05, r), min(2.25, fh - .35));
-  if (kind > .20 && fh > 2.2 && bw > 2.4) {
+  if (way) {
+    vec2 p = vec2(X - bw * .5, Y), z = p + d * .10;
+    float in_ = rect(p, vec4(-.5, .02, .5, 2.1), w), frm = rect(p, vec4(-.575, .02, .575, 2.175), w);
+    vec3 leaf = (wood ? timber(h11(s * 5.1)) * .75 : wood_paint(h11(s * 7.7))) * (.85 + .25 * ns(vec2(u * 1.7, v * .3)).r);
+    float pan = rect(z, vec4(-.34, .22, .34, .92), w) + rect(z, vec4(-.34, 1.08, .34, 1.88), w);
+    leaf *= mix(.72, 1.08, pan * fine + .5 * (1. - fine));
+    leaf *= abs(z.x) > .5 || z.y > 2.1 ? .45 : 1.;
+    a = mix(a, wood ? vec3(.22, .12, .07) : vec3(.60, .60, .58), frm);
+    a = mix(a, leaf, in_);
+    o.dark = in_ * (1. - rect(z + sd * .10, vec4(-.5, .02, .5, 2.1), vec2(.03)));
+    o.ao = mix(1., .7, in_);
+  } else if (kind > .20 && fh > 2.2 && bw > 2.4) {
     vec2 p = vec2(X, Y), z = p + d * .12;
     float in_ = rect(p, O, w), frm = rect(p, O + vec4(-.08, -.08, .08, .08), w);
     vec2 wz = O.zw - O.xy, c = (z - O.xy) / wz;
@@ -1188,7 +1200,7 @@ export const SHOPHOUSE = `
     return shopWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, k, k < 2.5 ? sty0 : 0., front || yao, vI.z);
 `;
 export const HOUSE = `
-    return houseWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, vI.z, k > 1.5 ? 7. : sty0, vI.z < 1.5 ? L : W);
+    return houseWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, vI.z, k > 1.5 ? 7. : sty0, vI.z < 1.5 ? L : W, front);
 `;
 export const BLOCK = `
     return blockWall(P, N, V, T, dT, u, v, wl, H, fw, dist, s, vI.z, sty0, front);
