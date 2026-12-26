@@ -5,6 +5,7 @@ import { ACTS, Mover } from '../../js/play/hero/motion.js';
 import { HEEL, OUT, TOE } from '../../js/play/hero/gait.js';
 import { LIMITS } from '../../js/play/hero/limbs.js';
 import { BONE, MAN, WOMAN, rest } from '../../js/play/hero/rig.js';
+import { make } from '../../js/play/hero/build.js';
 import { form } from '../../js/play/hero/form.js';
 import { qinv, turn } from '../../js/play/hero/maths.js';
 import * as wardrobe from '../../js/play/hero/wardrobe.js';
@@ -176,4 +177,11 @@ assert(Math.abs(back.vx - 1.4) < 0.1 && Math.abs(back.vz + 2.2) < 0.1 && back.ac
 for (let i = 0; i < 300; i++) unpackPose(Uint8Array.from({ length: 9 }, (_, j) => (i * 53 + j * 77) & 255));
 assert(worst[0] < 0.015, 'a foot slides: ' + worst[1]);
 assert(!bad.length, 'joints or arms out of bounds');
+// ---- a body can be made ----
+// one with a bare head, one under a hat, one covered: they take different ways through build.js
+for (const look of [{}, { head: 'straw', sex: 'f', hair: 'long' }, { head: 'scarf', sex: 'f' }]) {
+  const b = make(wardrobe.cut(wardrobe.whole(look)), 1);
+  assert(b.index.length / 3 > 20000 && b.index.length / 3 < 52000, `triangles: ${b.index.length / 3}`);
+  assert(b.pos.every(Number.isFinite), 'every point of the body has a place');
+}
 console.log('hero ok');

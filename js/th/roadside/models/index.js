@@ -5,4 +5,5 @@ import { SHRINES } from './shrines.js';
 import { PLACES } from './places.js';
 import { THINGS } from './things.js';
 import { FRONT } from './front.js';
-export const MODELS = { ...POSTS, ...STALLS, ...SHRINES, ...PLACES, ...THINGS, ...FRONT };
+import { VILLAGE } from './village.js';
+export const MODELS = { ...POSTS, ...STALLS, ...SHRINES, ...PLACES, ...THINGS, ...FRONT, ...VILLAGE };

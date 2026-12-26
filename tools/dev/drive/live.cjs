@@ -38,19 +38,23 @@ while (a.length) o[a.shift().slice(2)] = +a.shift();
       q.on('data', (d) => (js += d));
       q.on('end', () => {
         // one after the other
-        line = line.catch(() => {}).then(async () => {
-          const t = Date.now();
-          let out;
-          try {
-            if (q.url === '/reload') out = await open();
-            else out = await p.evaluate((c) => (0, eval)(`(async()=>{${c}\n})()`), js);
-            const f = decodeURIComponent(q.url.split('?')[1] || '');
-            if (f) await p.screenshot({ path: f, ...(/jpg$/.test(f) && { quality: 88 }) });
-          } catch (e) {
-            out = 'FAIL ' + e.message.slice(0, 600);
-          }
-          r.end(`${tell()}${typeof out === 'string' ? out : JSON.stringify(out) ?? ''}\n${((Date.now() - t) / 1000).toFixed(1)} s\n`);
-        });
+        line = line
+          .catch(() => {})
+          .then(async () => {
+            const t = Date.now();
+            let out;
+            try {
+              if (q.url === '/reload') out = await open();
+              else out = await p.evaluate((c) => (0, eval)(`(async()=>{${c}\n})()`), js);
+              const f = decodeURIComponent(q.url.split('?')[1] || '');
+              if (f) await p.screenshot({ path: f, ...(/jpg$/.test(f) && { quality: 88 }) });
+            } catch (e) {
+              out = 'FAIL ' + e.message.slice(0, 600);
+            }
+            r.end(
+              `${tell()}${typeof out === 'string' ? out : (JSON.stringify(out) ?? '')}\n${((Date.now() - t) / 1000).toFixed(1)} s\n`,
+            );
+          });
       });
     })
     .listen(o.port, '127.0.0.1');
