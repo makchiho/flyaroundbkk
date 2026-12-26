@@ -236,11 +236,11 @@ export const online = {
     if (!o) return;
     no.add(o.tag);
     write(tab, 'flyaround.no', [...no].slice(-64));
-    net.block(o, true);
+    net.block(o);
   },
   forgive() {
-    for (const o of net.others.values()) if (no.has(o.tag)) net.block(o, false);
     no.clear();
+    net.forgive();
     write(tab, 'flyaround.no', []);
   },
   get room() {
@@ -450,7 +450,7 @@ export async function init(c) {
   });
   net.on('state', () => play.tell('online', net.state));
   net.on('join', (o) => {
-    if (no.has(o.tag)) return void net.block(o, true);
+    if (no.has(o.tag)) return void net.block(o);
     if (o.friend) hint(`${nameOfOther(o).en} is here`, `${nameOfOther(o).th} มาแล้ว`);
   });
   net.on('say', (o, n) => {

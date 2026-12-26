@@ -315,13 +315,8 @@ export class Net {
         .i8(z * 4),
     );
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
-  block = (o, on) =>
-    this.to(o, (n) =>
-      new Out()
-        .u8(M.BLOCK)
-        .u8(n)
-        .u8(on ? 1 : 0),
-    );
+  block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
+  forgive = () => this.all(new Out().u8(M.BLOCK).u8(0));
 
   // Once a frame. me: a state (wire.js) of mine, dt in seconds
   step(me, dt) {

@@ -20,7 +20,7 @@ export const M = {
   SEAT: 9, //                                          -> SEAT: who sits where
   BUMP: 10, // I bumped into somebody                  -> BUMP: somebody bumped into you
   PLAY: 11, // a race, a taxi ride, a photo, a goal    -> PLAY
-  BLOCK: 12, // I want nothing more to do with somebody
+  BLOCK: 12, // I want nothing more to do with somebody; number 0: let bygones be bygones, with everybody
   GONE: 13, //                                         -> GONE: somebody left or is out of sight
   NEWS: 14, //                                         -> NEWS: how many we are, how fast to send
   WELCOME: 16, //

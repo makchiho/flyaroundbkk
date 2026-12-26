@@ -232,12 +232,14 @@ const PARTS = {
         const a = bot({ seed: 1, E: 100, N: 20000 }),
           b = bot({ seed: 2, E: 105, N: 20000 });
         await until(() => other(a, b)?.s && other(b, a)?.s, 'each other');
-        a.net.block(other(a, b), true);
+        a.net.block(other(a, b));
         await until(() => !a.net.others.size && !b.net.others.size, 'peace');
         await sleep(2500);
         b.net.say(1);
         await sleep(500);
         assert(!a.net.others.size && !b.net.others.size && !a.heard.some((h) => h[0] === 'say'));
+        a.net.forgive();
+        await until(() => a.net.others.size && b.net.others.size, 'to be forgiven');
       },
       async 'after a sleep of the hall everybody is still there'() {
         const a = bot({ seed: 1, E: 100, N: 30000 }),

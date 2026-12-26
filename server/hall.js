@@ -328,8 +328,10 @@ export class Hall extends DurableObject {
       return;
     }
     if (what === M.BLOCK) {
-      const o = q();
-      if (o) this.block(p, o, r.u8() > 0, now);
+      const all = b[1] === 0,
+        o = q();
+      if (all) ((p.no = []), p.body && this.spread(p, true, now), this.save(p, now));
+      else if (o) this.block(p, o, now);
       return;
     }
     this.fault(p, now, 4);
@@ -476,15 +478,12 @@ export class Hall extends DurableObject {
       q.send(o);
     }
   }
-  block(p, q, on, now) {
-    p.no = p.no.filter((t) => t !== q.tag);
-    if (on) {
-      p.no = [...p.no, q.tag].slice(-64);
-      if (q.host === p.slot) this.free(q, true);
-      if (p.host === q.slot) this.free(p, true);
-      this.lose(p, q);
-      this.lose(q, p);
-    }
+  block(p, q, now) {
+    p.no = [...p.no.filter((t) => t !== q.tag), q.tag].slice(-64);
+    if (q.host === p.slot) this.free(q, true);
+    if (p.host === q.slot) this.free(p, true);
+    this.lose(p, q);
+    this.lose(q, p);
     this.save(p, now);
   }
 
