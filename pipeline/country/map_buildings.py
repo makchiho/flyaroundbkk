@@ -296,8 +296,10 @@ def dress(B, I, J, L, land, spots):
     H = np.where(mapped, high, np.where(counted, floors * FLOOR + 1.2, 0.0))
     known = mapped | counted
     space_ = ~known & (seen >= 2.4)
-    # what is seen from space blurs small roofs into their gardens: a little more than it says
-    H = np.where(space_, np.minimum(np.where(seen > 84, 86 + rd[:, 0] ** 1.6 * 58, seen + 0.5), np.maximum(6, np.sqrt(area) * 7)), H)
+    # what is seen from space blurs roofs into their gardens: beside buildings whose floors are known (Phuket, Pattaya) it is some 15 % short from
+    # three storeys on
+    seen = seen + 0.3 + np.clip((seen - 7) * 0.15, 0, 7)
+    H = np.where(space_, np.minimum(np.where(seen > 91, 92 + rd[:, 0] ** 1.6 * 58, seen), np.maximum(6, np.sqrt(area) * 7)), H)
 
     inside = lambda k: np.zeros(n, bool)
     if any(len(v) for v in land.values()):

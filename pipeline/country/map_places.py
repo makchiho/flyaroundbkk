@@ -21,9 +21,9 @@ from net import packed, zigzag
 # Homes of the royal family, and what is named after them, are not places to go to here
 ROYAL = re.compile(
     r"palace|royal|\bking('s)?\b|queen|princ(e|ess)\b|\bh\.?r\.?h\b|\brama ?(i|v|x)+\b|bhumibol|sirikit|sirindhorn|chulabhorn|galyani|rajjaprabha|srinagarind|vajira|ubol ?rat|monarch|"
-    r"klai ?kang|bhubing|phu ?phing|chitra?lada|vimanmek|marukh?ath|mrigad|rajabhakti|chulalongkorn|mahidol|rambhai|"
+    r"klai ?kang|bhubing|phu ?phing|chitra?lada|vimanmek|marukh?ath|mrigad|rajabhakti|chulalongkorn|somde[tj]|maharaj\b|kanchana(ph|p)isek|chaloem|chalerm|chet?sadabod|mahidol|rambhai|"
     r"พระราชวัง|ตำหนัก|พระที่นั่ง|เฉลิมพระเกียรติ|สมเด็จพระ|พระบรม|พระบาทสมเด็จ|ราชานุสาวรีย์|ในหลวง|พระเจ้าอยู่หัว|พระราชดำริ|ภูมิพล|สิริกิติ์|สิรินธร|จุฬาภรณ์|กัลยาณิ|รัชชประภา|"
-    r"ศรีนครินทร|วชิราลงกรณ|วชิรา|อุบลรัตน์|เจ้าฟ้า|ไกลกังวล|ภูพิงค์|จิตรลดา|วิมานเมฆ|มฤคทายวัน|ราชภักดิ์|จุฬาลงกรณ์|มหิดล|รำไพพรรณี",
+    r"ศรีนครินทร|วชิราลงกรณ|วชิรา|อุบลรัตน์|เจ้าฟ้า|ไกลกังวล|ภูพิงค์|จิตรลดา|วิมานเมฆ|มฤคทายวัน|ราชภักดิ์|จุฬาลงกรณ์|มหิดล|รำไพพรรณี|กาญจนาภิเษก|เจษฎาบดินทร์|มหาราช|โรงพยาบาลสมเด็จ|อนุสาวรีย์ ?(พระ|สมเด็จ|พ่อขุน|ร\.|ร\d)",
     re.I,
 )
 COURT = re.compile(r"^วัง|วัง$|\bwang\b", re.I)  # a palace, where the kind of place allows it: elsewhere the word means a pool in a river
