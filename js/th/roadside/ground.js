@@ -14,7 +14,8 @@ export class Ground {
   each(x0, y0, x1, y1, f) {
     const { half, N } = this;
     for (let j = Math.max(0, Math.floor(y0 + half)); j <= Math.min(N - 1, Math.ceil(y1 + half)); j++)
-      for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++) f(j * N + i, i + 0.5 - half, j + 0.5 - half);
+      for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++)
+        f(j * N + i, i + 0.5 - half, j + 0.5 - half);
   }
   road(ax, ay, bx, by, r) {
     const l = Math.hypot(bx - ax, by - ay) || 1,
@@ -34,6 +35,14 @@ export class Ground {
         v = py - y;
       if (Math.abs(u * c + v * s) < L / 2 + 0.4 && Math.abs(v * c - u * s) < W / 2 + 0.4) this.plan[k] |= 2;
     });
+  }
+  wall(ax, ay, bx, by) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay));
+    for (let i = 0; i <= n; i++) {
+      const x = ax + ((bx - ax) * i) / (n || 1),
+        y = ay + ((by - ay) * i) / (n || 1);
+      this.each(x - 0.5, y - 0.5, x + 0.2, y + 0.2, (k) => (this.plan[k] |= 2));
+    }
   }
   // 0 nothing, 1 road, 2 house, -1 outside the cell
   look(x, y) {
@@ -56,7 +65,8 @@ export class Ground {
       p = Math.floor(y / G);
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++)
-        for (const [a, b, c] of this.taken.get((q + i) * 4096 + p + j) || []) if ((a - x) ** 2 + (b - y) ** 2 < (r + c) ** 2) return false;
+        for (const [a, b, c] of this.taken.get((q + i) * 4096 + p + j) || [])
+          if ((a - x) ** 2 + (b - y) ** 2 < (r + c) ** 2) return false;
     return true;
   }
   take(x, y, r) {

@@ -102,6 +102,8 @@ export const PLACES = {
       for (const x of [-8.7, 8.7]) f.ink(YELLOW, M.paint).box(Math.sign(x) * 8.3, 0, z, 0.2, 0.185, 1.32).tube([[x, 0, z - 0.5], [x, 0.85, z - 0.5], [x, 0.95, z - 0.4], [x, 0.95, z + 0.4], [x, 0.85, z + 0.5], [x, 0, z + 0.5]], 0.05, 7);
     }
   }, // prettier-ignore
+  // two bars of a crossing, 2 x 3 m
+  zebra: (f) => f.ink(0xe6e6de, M.mark).flat(-0.5, 0, 0, 0.55, 3).flat(0.5, 0, 0, 0.55, 3),
   // the concrete it all stands on, in slabs with tarred joints; 46 x 36 m
   apron: (f) => {
     f.ink(0x23211f, M.dark).flat(0, 0.04, 0, 46, 36).ink(CONC, M.concrete);

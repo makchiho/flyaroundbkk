@@ -33,7 +33,13 @@ export const stats = { copies: 0, tris: 0, ms: 0, fills: 0, rows: 0 };
 function list(max, size, uniforms, shadow) {
   const g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW).setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: size }, (_, i) => i), 1));
+  g.setAttribute(
+    'position',
+    new THREE.BufferAttribute(
+      Float32Array.from({ length: size }, (_, i) => i),
+      1,
+    ),
+  );
   ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
   g.setDrawRange(0, size);
   g.instanceCount = 0;
@@ -139,6 +145,7 @@ export function set(key, { kinds: K, rows }) {
   }
   const R = new Float32Array(rows.length),
     N = new Uint16Array(K.length),
+    place = new Uint32Array(K.length), // where each has gone
     blocks = [];
   let n = 0;
   for (const l of by.values()) {
@@ -150,6 +157,7 @@ export function set(key, { kinds: K, rows }) {
     const from = n;
     for (const i of l) {
       R.set(rows.subarray(i * ROW, i * ROW + ROW), n * ROW);
+      place[i] = n;
       N[n++] = K[i];
       x0 = Math.min(x0, rows[i * ROW]);
       x1 = Math.max(x1, rows[i * ROW]);
@@ -159,8 +167,15 @@ export function set(key, { kinds: K, rows }) {
     }
     blocks.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from, to: n, range });
   }
-  cells.set(key, { rows: R, kinds: N, blocks });
+  cells.set(key, { rows: R, kinds: N, blocks, place });
   dirty = true;
+}
+/** Gives copy i of a set another cell of the printed sheet */
+export function print(key, i, v) {
+  const c = cells.get(key);
+  if (!c) return;
+  c.rows[c.place[i] * ROW + 7] = v;
+  at = null;
 }
 export function drop(key) {
   if (cells.delete(key)) dirty = true;

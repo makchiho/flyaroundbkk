@@ -25,7 +25,8 @@ export function highway(C, l) {
         }
       if (big && D.is(0.035)) {
         const [px, py, , t] = l.beside(s, side, l.half + 15);
-        if (g.lot(px, py, t, 10, 6)) (g.take(px, py, 5), put('billboard', px, py, t - (side * Math.PI) / 2 + side * 0.3, { v: Math.floor(D() * 8) }));
+        if (g.lot(px, py, t, 10, 6))
+          (g.take(px, py, 5), put('billboard', px, py, t - (side * Math.PI) / 2 + side * 0.3, { v: Math.floor(D() * 8) }));
       } else if (D.is(0.012)) {
         const [px, py, , t] = l.beside(s, side, l.half + 5);
         if (g.claim(px, py, 1.6)) put('billSmall', px, py, t - (side * Math.PI) / 2 + side * 0.35, { v: Math.floor(D() * 8) });
@@ -62,7 +63,8 @@ export function highway(C, l) {
         D = C.dice(x, y, 120, 59);
       if (g.land(x, y) !== CROP || !D.is(0.12)) continue;
       const [px, py, , t] = l.beside(s, 1, l.half + 2.6);
-      if (g.free(px, py, 1.5) && g.free(...from(px, py, t, 4, 0), 1.4)) (g.take(px, py, 4.5), put('caneTruck', px, py, t, { col: D.pick([0xd8a01c, 0x2f6ea8, 0xc8321e, 0x2f8f5c]) }));
+      if (g.free(px, py, 1.5) && g.free(...from(px, py, t, 4, 0), 1.4))
+        (g.take(px, py, 4.5), put('caneTruck', px, py, t, { col: D.pick([0xd8a01c, 0x2f6ea8, 0xc8321e, 0x2f8f5c]) }));
     }
 }
 // stands of one trade keep together: a row of fruit, of baskets, of rice in bamboo
@@ -90,55 +92,56 @@ export function street(C, l) {
   if (l.f & (LINK | TRACK)) return;
   const { ground: g, put, town, old } = C,
     big = l.c < 3.5,
+    food = l.c > 4.5 ? 0.05 : 0.15, // the share of carts: few in the lanes
     off = l.half + (big ? 1.9 : l.c < 4.5 ? 1.5 : 1.15),
-    busy = old ? 1 : town ? 0.8 : 0.4;
-  for (let s = 6; s < l.len - 5; ) {
-    const [x, y] = l.at(s),
-      D = dice(C.ME + x, C.MN + y, 61),
-      side = D.is(0.5) || l.gapAt(s) ? 1 : -1;
-    s += D.in(7, big ? 34 : 26) / busy;
-    if (!l.clear(s, l.half + 7) || s > l.len - 5) continue;
-    const q = D(),
-      [px, py, a] = l.beside(s, side, off);
-    if (q < 0.16) {
-      // carts come in twos and threes, a table beside them
-      const n = 1 + Math.floor(D() * 3.2);
-      for (let i = 0; i < n; i++, s += 3.3) {
-        const [cx, cy, b] = l.beside(s, side, off + 0.1),
-          name = D.pick(i ? CARTS.slice(0, 8) : CARTS);
-        if (!g.claim(cx, cy, 0.85, 1.3)) break;
-        C.stand(name, cx, cy, b, D);
-        if (name !== 'cartNoodle' && !D.is(0.2)) continue;
-        s += 2.6;
-        const [tx, ty, e] = l.beside(s, side, off);
-        if (g.claim(tx, ty, 0.7, 1.1)) put('tables', tx, ty, e);
+    busy = town ? 1 : 0.45; // each side by itself
+  for (const side of [1, -1])
+    for (let s = 6; s < l.len - 5;) {
+      const [x, y] = l.at(s, side * off),
+        D = dice(C.ME + x, C.MN + y, 61);
+      s += D.in(6, big ? 34 : 28) / busy;
+      if (!l.clear(s, l.half + 7) || s > l.len - 5 || (side < 0 && l.gapAt(s))) continue;
+      const q = D(),
+        [px, py, a] = l.beside(s, side, off);
+      if (q < food) {
+        // carts come in twos and threes, a table beside them
+        const n = 1 + Math.floor(D() * 3.2);
+        for (let i = 0; i < n; i++, s += 3.3) {
+          const [cx, cy, b] = l.beside(s, side, off + 0.1),
+            name = D.pick(i ? CARTS.slice(0, 8) : CARTS);
+          if (!g.claim(cx, cy, 0.85, 1.3)) break;
+          C.stand(name, cx, cy, b, D);
+          if (name !== 'cartNoodle' && !D.is(0.2)) continue;
+          s += 2.6;
+          const [tx, ty, e] = l.beside(s, side, off);
+          if (g.claim(tx, ty, 0.7, 1.1)) put('tables', tx, ty, e);
+        }
+        continue;
       }
-      continue;
-    }
-    if (q < 0.42) {
-      const n = 2 + Math.floor(D() * 5);
-      for (let i = 0; i < n; i++) {
-        const [mx, my, b] = l.beside(s + i * 0.78, side, off);
-        if (!g.claim(mx, my, 0.5, 0.35)) break;
-        put('scooter', mx, my, b + Math.PI / 2 + D.in(-0.12, 0.12), { col: D.pick(PAINT) });
+      if (q < 0.42) {
+        const n = 2 + Math.floor(D() * 5);
+        for (let i = 0; i < n; i++) {
+          const [mx, my, b] = l.beside(s + i * 0.78, side, off);
+          if (!g.claim(mx, my, 0.5, 0.35)) break;
+          put('scooter', mx, my, b + Math.PI / 2 + D.in(-0.12, 0.12), { col: D.pick(PAINT) });
+        }
+        continue;
       }
-      continue;
+      if (!g.claim(px, py, 0.55, 0.7)) continue;
+      if (q < 0.5) put('planter', px, py, D() * 6, { col: D.pick(BLOOM), size: D.in(0.7, 1) });
+      else if (q < 0.58) put('bin', px, py, a, { col: D.pick([0x2f8f5c, 0x2f8f5c, 0xf2c21c, 0x2f6ea8]) });
+      else if (q < 0.64) put('trash', px, py, a);
+      else if (q < 0.71) put('aboard', px, py, a + Math.PI / 2 + D.in(-0.3, 0.3), { v: Math.floor(D() * 14) });
+      else if (q < 0.75) C.stand('lottery', px, py, a, D);
+      else if (q < 0.79) put('crates', px, py, a, { col: D.pick(CLOTH) });
+      else if (q < 0.82) put('cone', px, py, 0);
+      else if (q < 0.85) put(D.is(0.5) ? 'waterBox' : 'topUp', px, py, a);
+      else if (q < 0.88) put('bench', px, py, a);
+      else if (q < 0.9) put('charcoal', px, py, a);
+      else if (q < 0.93) big || put('jars', px, py, a);
+      else if (q < 0.95) old && put('hydrant', px, py, a);
+      else if (q < 0.98 && !town) C.stand(D.is(0.7) ? 'bottleRack' : 'handPump', px, py, a, D);
     }
-    if (!g.claim(px, py, 0.55, 0.7)) continue;
-    if (q < 0.5) put('planter', px, py, D() * 6, { col: D.pick(BLOOM), size: D.in(0.7, 1) });
-    else if (q < 0.58) put('bin', px, py, a, { col: D.pick([0x2f8f5c, 0x2f8f5c, 0xf2c21c, 0x2f6ea8]) });
-    else if (q < 0.64) put('trash', px, py, a);
-    else if (q < 0.71) put('aboard', px, py, a + Math.PI / 2 + D.in(-0.3, 0.3), { v: Math.floor(D() * 14) });
-    else if (q < 0.75) C.stand('lottery', px, py, a, D);
-    else if (q < 0.79) put('crates', px, py, a, { col: D.pick(CLOTH) });
-    else if (q < 0.82) put('cone', px, py, 0);
-    else if (q < 0.85) put(D.is(0.5) ? 'waterBox' : 'topUp', px, py, a);
-    else if (q < 0.88) put('bench', px, py, a);
-    else if (q < 0.9) put('charcoal', px, py, a);
-    else if (q < 0.93) big || put('jars', px, py, a);
-    else if (q < 0.95) old && put('hydrant', px, py, a);
-    else if (q < 0.98 && !town) C.stand(D.is(0.7) ? 'bottleRack' : 'handPump', px, py, a, D);
-  }
   // iron covers in the gutter and the lane
   if (l.c < 5.5)
     for (let s = 9; s < l.len - 12; s += 27) {
@@ -165,6 +168,7 @@ export function street(C, l) {
     }
     C.stand(name, px, py, a, D);
     const [tx, ty] = from(px, py, a, -3.4, -0.2);
-    if (name !== 'tyreShop' && g.claim(tx, ty, 0.8, 1)) put(C.where === 'isan' && name === 'somtam' ? 'mats' : 'tables', tx, ty, a);
+    if (name !== 'tyreShop' && g.claim(tx, ty, 0.8, 1))
+      put(C.where === 'isan' && name === 'somtam' ? 'mats' : 'tables', tx, ty, a);
   }
 }

@@ -17,7 +17,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ model: data.model, levels: out, lo: made.lo, hi: made.hi }, [...new Set(seen.map((l) => l.data.buffer))]);
     return;
   }
-  const { answer } = await import('./rules.js');
-  const { reply, move } = answer(data);
+  const [{ answer }, { kept }] = await Promise.all([import('./rules.js'), import('../pads.js')]);
+  const { reply, move } = answer(data, data.cell.old ? null : kept);
   self.postMessage({ ...reply, id: data.id }, move);
 };

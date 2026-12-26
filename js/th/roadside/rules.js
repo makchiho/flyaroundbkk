@@ -6,10 +6,11 @@
 //     roads: [{ x, y, w, c, f, g, h, name, left, right }]   g: height of the road at each point, or null; h: how high it stands above that,
 //        or null; name: [English, Thai, number] or null; left, right: height of the land 7 m beside it
 //     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
+//     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
 //      ground it stands, [14] = n + 1: it stands as high as thing n, [15] = 1: [1] is a height above the sea
-//      wires: [{ how: 'thick' | 'open' | 'low', pts: [x, y, ...] }],  lamps: [x, y, height, strength, ...]
+//      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { KINDS } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -24,7 +25,7 @@ const NO = Object.fromEntries(KINDS.map((k, i) => [k.name, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
 
-export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover, points = [], shut }) {
+export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], cover, points = [], shut }) {
   const [ME, MN] = mid,
     K = [],
     R = [],
@@ -45,6 +46,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover
       lines: roads.map((l, i) => new Line(l, i, ME)).filter((l) => l.len > 1 && !(l.f & TUNNEL)),
     },
     g = C.ground;
+  C.spans = C.lines.filter((l) => l.f & BRIDGE);
   C.decks = C.lines.filter((l) => l.h);
   C.lines = C.lines.filter((l) => !l.h);
   for (const l of C.lines) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
@@ -52,6 +54,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover
     g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4]);
     if (boxes[b + 6] === 7) C.temples.push([boxes[b], boxes[b + 1]]);
   }
+  for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
   C.houses = boxes.length / 7;
   C.town = old || C.houses > 620; // or a village
   C.seat = hash(Math.floor(ME / 9000), Math.floor(MN / 9000)); // one number for a whole town
@@ -60,7 +63,22 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover
   C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false } = {}) => {
     const s = Array.isArray(size) ? size : [size, size, size];
     K.push(NO[name]);
-    R.push(x, up, -y, a, s[0], lean ? -s[1] : s[1], s[2], v, ...rgb(col), hash(x * 10, y * 10, 5), lean ? lean[0] : 0, lean ? lean[1] : 0, level + 1, sea ? 1 : 0);
+    R.push(
+      x,
+      up,
+      -y,
+      a,
+      s[0],
+      lean ? -s[1] : s[1],
+      s[2],
+      v,
+      ...rgb(col),
+      hash(x * 10, y * 10, 5),
+      lean ? lean[0] : 0,
+      lean ? lean[1] : 0,
+      level + 1,
+      sea ? 1 : 0,
+    );
     return K.length - 1;
   };
   // a sign with words of its own
@@ -110,10 +128,19 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover
   }
   corners(C);
   if (!old) entrances(C);
-  return { K: Uint16Array.from(K), rows: Float32Array.from(R), wires: C.wires, stalls: C.stalls, signs: C.signs, lamps: Float32Array.from(C.lamps) };
+  return {
+    K: Uint16Array.from(K),
+    rows: Float32Array.from(R),
+    wires: C.wires,
+    stalls: C.stalls,
+    signs: C.signs,
+    lamps: Float32Array.from(C.lamps),
+  };
 }
-export function answer(data) {
-  const reply = furnish(data.cell);
+/** For worker.js. kept(E, N, what): js/th/pads.js, false where a place made by hand has cleared the ground */
+export function answer({ cell }, kept) {
+  const [E, N] = cell.mid,
+    reply = furnish({ ...cell, shut: kept && ((x, y) => !kept(E + x, N + y, 'house')) });
   return { reply, move: [reply.K.buffer, reply.rows.buffer, reply.lamps.buffer] };
 }
 
@@ -176,8 +203,11 @@ function medians(C) {
           put('kerb', kx, ky, q < 1 ? a + Math.PI : a, { col: l.lit ? 0xd8301c : 0x1b1c1e });
         }
       const style = Math.floor(C.dice(x, y, 700, l.seed)() * 4);
-      if (style === 0) n % 2 || put('bougain', x, y, t + D.in(-0.3, 0.3), { size: D.in(0.8, 1.15), col: BLOOM[Math.floor(hash(l.seed, 1) * 3)] });
-      else if (style === 1) n % 5 || put(n % 10 ? 'topiary' : 'bougain', x, y, t + D() * 6, { size: D.in(0.85, 1.15), col: BLOOM[1] });
+      if (style === 0)
+        n % 2 ||
+          put('bougain', x, y, t + D.in(-0.3, 0.3), { size: D.in(0.8, 1.15), col: BLOOM[Math.floor(hash(l.seed, 1) * 3)] });
+      else if (style === 1)
+        n % 5 || put(n % 10 ? 'topiary' : 'bougain', x, y, t + D() * 6, { size: D.in(0.85, 1.15), col: BLOOM[1] });
       else if (style === 2 && w < 7) put('hedge', x, y, t, { size: [1, D.in(0.9, 1.05), Math.min(1.8, w / 2.4)] });
       else n % 4 || put('bougain', x, y, t + D() * 6, { size: D.in(0.7, 1.3), col: BLOOM[Math.floor(D() * 6)] });
     }
@@ -187,16 +217,16 @@ function medians(C) {
 // a petrol station with its shop, coffee and toilets: where the map has one, else by chance every few kilometres
 function station(C) {
   const { ground: g } = C,
+    lucky = C.dice(0, 0, 1250, 11).is(C.old ? 0.1 : C.town ? 0.6 : 0.3),
     known = C.points.filter((p) => p[2] === 4),
     wish = [];
   for (const l of C.lines) {
     if (l.c > 4.5 || l.c < 0.5 || l.f & (LINK | BRIDGE)) continue;
-    const every = C.town ? 2600 : 5200;
     for (let s = 40; s < l.len - 40; s += 16) {
       const [x, y] = l.at(s),
         near = Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y)));
       if (known.length) near < 90 && wish.push([near, l, s]);
-      else if (l.c < 3.5 && C.dice(x, y, every, 11)() < (C.old ? 0.35 : 0.8)) wish.push([hash(C.ME + x, C.MN + y, 12), l, s]);
+      else if (l.c < 3.5 && lucky) wish.push([hash(C.ME + x, C.MN + y, 12), l, s]);
     }
   }
   wish.sort((a, b) => a[0] - b[0]);
@@ -205,7 +235,8 @@ function station(C) {
     for (const side of [1, -1]) {
       if (side < 0 && l.gapAt(s)) continue;
       const [cx, cy, a] = l.beside(s, side, l.half + 4.5 + 18);
-      if (!g.lot(cx, cy, a, 46, 36) || (l.left && Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) > 1.6)) continue;
+      if (!g.lot(cx, cy, a, 46, 36) || (l.left && Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) > 1.6))
+        continue;
       const D = dice(C.ME + cx, C.MN + cy, 13),
         P = (u, v) => from(cx, cy, a, u, v - 18), // v from the edge towards the road
         level = C.put('apron', ...P(0, 18), a),
@@ -237,13 +268,17 @@ function market(C) {
   const { ground: g, put } = C,
     known = C.points.filter((p) => p[2] === 5),
     n = 7;
-  if (C.houses < 160 && !known.length) return;
+  if (!known.length && (C.houses < 160 || !C.dice(0, 0, 1250, 19).is(C.town ? 0.4 : 0.65))) return;
   const wish = [];
   for (const l of C.lines) {
     if (l.c < 2.5 || l.c > 6.5 || !l.lit || l.f & (LINK | BRIDGE)) continue;
     for (let s = 20; s < l.len - 20; s += 9) {
       const [x, y] = l.at(s);
-      wish.push([known.length ? Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y))) : hash(C.ME + x, C.MN + y, 20), l, s]);
+      wish.push([
+        known.length ? Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y))) : hash(C.ME + x, C.MN + y, 20),
+        l,
+        s,
+      ]);
     }
   }
   wish.sort((a, b) => a[0] - b[0]);
@@ -261,9 +296,13 @@ function market(C) {
           put('tent', x, y, a, { col: D.pick(CLOTH) });
           C.stand(D.pick(WARES), ...from(x, y, b, 0, 0.1), b, D);
         }
-      for (let i = -1; i < 2; i++) (put('festoon', ...from(cx, cy, a, i * 6, 0), a, { up: 3.1 }), C.lamps.push(...from(cx, cy, a, i * 6, 0), 2.6, 0.45));
+      for (let i = -1; i < 2; i++)
+        (put('festoon', ...from(cx, cy, a, i * 6, 0), a, { up: 3.1 }), C.lamps.push(...from(cx, cy, a, i * 6, 0), 2.6, 0.45));
       put('spirit', ...from(cx, cy, a, n * 1.36 + 2.4, -3), a);
-      for (let i = 0; i < 6; i++) put('scooter', ...from(cx, cy, a, -n * 1.36 - 1 - i * 0.75, -3.4), a + Math.PI / 2 + D.in(-0.1, 0.1), { col: D.pick(PAINT) });
+      for (let i = 0; i < 6; i++)
+        put('scooter', ...from(cx, cy, a, -n * 1.36 - 1 - i * 0.75, -3.4), a + Math.PI / 2 + D.in(-0.1, 0.1), {
+          col: D.pick(PAINT),
+        });
       put('trash', ...from(cx, cy, a, n * 1.36 + 2, 3), a);
       C.market = [cx, cy];
       return;

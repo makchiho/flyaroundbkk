@@ -37,8 +37,7 @@ void main(){
 }`;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), E.mat(floorVS, COMMON + floorFS, {}, {}));
 E.scene.add(floor);
-sheet.init();
-await sheet.ready();
+await sheet.init();
 const uSig = { value: Array.from({ length: 48 }, (_, i) => new THREE.Vector2(i % 3, 10 + i)) };
 pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig });
 const T = new THREE.Vector3(),

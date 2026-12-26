@@ -8,7 +8,10 @@ export const LINK = 1,
   TRACK = 64,
   UNLIT = 128; // no lamps there: beyond the last houses
 export function hash(a, b = 0, c = 0) {
-  let h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35) ^ Math.imul((c | 0) + 17, 0x27d4eb2f);
+  let h =
+    Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^
+    Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35) ^
+    Math.imul((c | 0) + 17, 0x27d4eb2f);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
@@ -77,6 +80,18 @@ export class Line {
   }
   clear(s, r) {
     return this.joins.every((j) => Math.abs(j.s - s) > r);
+  }
+  // is that place on its asphalt?
+  on(x, y) {
+    for (let k = 1; k < this.x.length; k++) {
+      const ax = this.x[k - 1],
+        ay = this.y[k - 1],
+        dx = this.x[k] - ax,
+        dy = this.y[k] - ay,
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < this.half) return true;
+    }
+    return false;
   }
   // how wide the strip to the other carriageway is there, 0 where there is none
   gapAt(s) {
