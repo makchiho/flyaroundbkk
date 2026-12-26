@@ -2,7 +2,7 @@
 // a glass fin behind every fold. Behind it a hall as high as the wall: gilded pillars that open like leaves under a golden ceiling,
 // and three storeys of galleries and shops along the back.
 import * as THREE from 'three';
-import { add, mat } from '../../engine.js';
+import { stay as add, mat } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { SURFACE } from '../../hero/surface.js';
 import { ROOMS } from '../../hero/rooms.js';
