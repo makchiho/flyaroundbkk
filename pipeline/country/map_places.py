@@ -144,7 +144,7 @@ def gather():
     def put(kind, t, size=None, more=0):
         g = shapely.transform(shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False)), metres)
         c = shapely.get_coordinates(shapely.point_on_surface(g))
-        area = np.sqrt(shapely.area(g)) if size is None else size
+        area = np.sqrt(shapely.area(g)) if size is None else np.broadcast_to(size, len(g))
         wiki = t["wikidata"].to_pylist() if "wikidata" in t.column_names else [None] * t.num_rows
         for n, q, a, w in zip(t["names"].to_pylist(), c, area, wiki):
             en, th = names(n)
