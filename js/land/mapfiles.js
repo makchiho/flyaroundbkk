@@ -1,5 +1,6 @@
 // The map tiles of the country (th/map/, layout in th/FORMAT.md) for the page, its workers and Node: which squares of 5 km there are, and
-// each as the very table js/data.js gives for a tile of Bangkok (c, bx, by ... th), with `names` (of the roads: [English, Thai, number])
+// each as the very table js/data.js gives for a tile of Bangkok (c, bx, by ... th), with `names` (of roads: [English, Thai, number]), uses (bu, pu)
+// and points beside the road (sx, sy, sk, sq)
 // and `bytes`, what came over the line for it: 0 when a neighbour brought it along.
 import { bytes } from '../data.js';
 
@@ -71,7 +72,7 @@ export async function mapTile(a, b) {
 // 0 to 3 and rail) and data/sky.png (buildings higher than 25 m or larger than 3000 m2), or null. x is east and y north of the frame's middle.
 export async function farView(X, Z) {
   if (!index) await mapIndex();
-  if (!index.far.includes(`${X}_${Z}`)) return null;
+  if (!index.far?.includes(`${X}_${Z}`)) return null;
   const b = await bytes(`${base}far/${X}_${Z}.png`),
     n = new DataView(b.buffer).getUint32(0, true),
     head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
@@ -85,9 +86,9 @@ export async function farView(X, Z) {
 }
 
 const ALL = {
-  H: ['bx', 'by', 'bl', 'bw', 'ba', 'bh', 'bc', 'pn', 'ph', 'pc', 'rn', 'rq', 'tx', 'ty'],
+  H: ['bx', 'by', 'bl', 'bw', 'ba', 'bh', 'bc', 'pn', 'ph', 'pc', 'rn', 'rq', 'tx', 'ty', 'sx', 'sy', 'sq'],
   h: ['px', 'py', 'rx', 'ry'],
-  B: ['bb', 'bk', 'pr', 'pk', 'rc', 'rf', 'rw', 'rh', 'th'],
+  B: ['bb', 'bk', 'bu', 'pr', 'pk', 'pu', 'rc', 'rf', 'rw', 'rh', 'th', 'sk'],
 };
 // a table from its bytes: header length, JSON header, arrays, 16-bit ones with all low bytes first
 export function unpack(b) {
