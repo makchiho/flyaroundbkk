@@ -37,10 +37,9 @@ Browser, a page that stays open, so that a picture takes seconds (pictures in `~
 
 ## What has really been seen, and what never
 All in software rendering, no real graphics card. Seen in the browser: walk and jog from all sides; all 13 outfits walking, front and back, and seven
-random ones; all gestures; swim, tread water, dive, fall, lie, sit; scooter, tuk-tuk as passenger, jet ski, car; getting **into** car, scooter and
-tuk-tuk; night, rain, golden hour; face, ears, hats, laugh and teeth near; the whole game on Phi Phi and in Yaowarat at night in rain.
-**Never seen:** getting out; stairs and slopes; climbing at a real wall; the seats of longtail and speedboat (one picture missed the person); the
-scooter in the whole game; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
+random ones; all gestures; swim, tread water, dive, fall, lie, sit; scooter, tuk-tuk as passenger, jet ski, car; getting into and out of car, scooter and
+tuk-tuk; stairs and slopes up and down (the steps themselves not drawn); standing at the longtail's tiller, the speedboat's wheel; night, rain, golden hour; face, ears, hats, laugh and teeth near; the whole game on Phi Phi and in Yaowarat at night in rain.
+**Never seen:** climbing at a real wall; real stairs in the country; the scooter in the whole game; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
 never been measured.** `tools/test/folkglsl.mjs` checks nothing here, its compiler is not installed.
 
 Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,400 triangles for five outfits
@@ -54,7 +53,7 @@ Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in th
 4. Face: calm and alive (a faint smile that moves, blinking, glances), but brows are bands, not single hairs, and the face is perfectly even.
 5. Wet cloth was too much like latex and is rougher now; look at it at every lamp. Long hair wet is only darker, it does not cling.
 6. A finger goes through the sling bag, its strap is twisted; straps of the life jacket are stiff.
-7. No children, no `old` build (promised to js/th/folk as `b.old`, 0..1), no umbrella, no grey hair, one kind of trainers.
+7. Getting in and out goes through closed doors. No children, no `old` build (promised to js/th/folk as `b.old`, 0..1), no umbrella, no grey hair, one kind of trainers.
 8. The first body takes a second or two at the start; it could be kept in IndexedDB.
 
 ## Decisions, and dead ends nobody need walk again
@@ -83,7 +82,8 @@ Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in th
   left a dry patch round its wearer); `draw: []` in js/hooks.js; in js/engine.js the call of `hooks.draw` after the camera is fixed, and `camera.closest`.
 
 ## The next steps
-1. Read the milliseconds on a real graphics card and on a phone. 2. Getting out of vehicles, stairs, slopes, a wall to climb, boats.
+1. Read the milliseconds on a real graphics card and on a phone. 2. A wall to climb, real stairs; doors that open (one walks
+through a closed car door).
 3. Hair at temples, nape and tips. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Triangles to 40,000 without a coarser neckline or ear: both were tried (steps of 16.5 mm and 4.6 mm) and show at once.
 6. Menu pictures, `old`, umbrella.

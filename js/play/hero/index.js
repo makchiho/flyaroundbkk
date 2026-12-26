@@ -154,6 +154,13 @@ class Person {
       .scale(one.setScalar(this.k))
       .setPosition(x, y, z);
     this.slide(dt, m4);
+    if (this.glide?.soon) {
+      // on the way out of a low seat the legs are straight before the body is up: no foot goes under the road
+      const { c, pose, feet } = this.mover,
+        low = Math.min(...['footL', 'footR'].map((n) => c.of(pose, n).p[1])) - feet.high;
+      // but not at once: while still inside, that would put the head through the roof
+      m4.elements[13] += Math.max(0, y - low * this.k - m4.elements[13]) * Math.min(1, this.glide.t / 0.22) ** 2;
+    }
     this.after(dt, m4, S);
     if (this.first) {
       E.ride.on = true;
@@ -201,7 +208,7 @@ class Person {
   rise(x, y, z) {
     const f = this.last,
       near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
-    this.glide = near ? { t: 0, T: 0.8, from: f.clone(), high: 0 } : null;
+    this.glide = near ? { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 } : null;
     this.seated = null;
     if (this.bare) this.look(this.bare);
     this.bare = null;
@@ -212,7 +219,8 @@ class Person {
     if (!g) return;
     g.t += dt;
     if (g.t >= g.T) return void (this.glide = null);
-    const u = g.t / g.T,
+    // out of a seat the body is up before the legs are straight, or the feet would dip into the road
+    const u = (g.t / g.T) ** (g.soon ?? 1),
       e = u * u * (3 - 2 * u);
     g.from.decompose(P0, Q0, one);
     M.decompose(P1, Q1, one);
