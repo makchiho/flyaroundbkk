@@ -11,13 +11,13 @@ import { GREY, LIME, boulder, brook, falling, feeder, fern, ferny, pool, rock } 
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
-  ['Hlai Keun Lung', 'ไหลคืนรัง', 'The first step, a few minutes from the last road. The lime in the water settles on everything that lies in it, on roots and fallen leaves, and so the brook builds its own dams.'],
-  ['Wang Matcha', 'วังมัจฉา', 'The palace of the fish: soro brook carp, dark and as long as an arm, live in this pool behind the curtain and nibble at the feet of whoever sits still.'],
-  ['Pha Nam Tok', 'ผาน้ำตก', 'Here the brook comes down over a cliff, in one long fall and two thin ones beside it.'],
-  ['Ok Nang Phi Suea', 'อกนางผีเสื้อ', 'The boulders are round and smooth from the lime, and a thin skin of water runs over them: people slide down into the pool.'],
-  ['Buea Mai Long', 'เบื่อไม่ลง', 'A stair of shallow pools. The name means as much as: one never tires of it.'],
-  ['Dong Phruek Sa', 'ดงพฤกษา', 'The thicket: the forest closes over the water here.'],
-  ['Phu Pha Erawan', 'ภูผาเอราวัณ', 'The highest wall. In the rock people saw the three heads of Erawan, the white elephant that carries Indra, and named the falls after it.'],
+  ['Hlai Keun Lung', 'ไหลคืนรัง', { en: 'The first step, a few minutes from the last road. The lime in the water settles on everything that lies in it, on roots and fallen leaves, and so the brook builds its own dams.', th: 'ชั้นแรก เดินไม่กี่นาทีจากปลายถนน หินปูนในน้ำเกาะทุกสิ่งที่แช่อยู่ ทั้งรากไม้และใบไม้ร่วง ลำธารจึงสร้างทำนบของตัวเองขึ้นมา' }],
+  ['Wang Matcha', 'วังมัจฉา', { en: 'The palace of the fish: soro brook carp, dark and as long as an arm, live in this pool behind the curtain and nibble at the feet of whoever sits still.', th: 'วังของปลา ปลาพลวงตัวสีเข้มยาวเท่าแขนอาศัยอยู่ในแอ่งหลังม่านน้ำ และมาตอดเท้าของผู้ที่นั่งนิ่ง ๆ' }],
+  ['Pha Nam Tok', 'ผาน้ำตก', { en: 'Here the brook comes down over a cliff, in one broad fall with thin ones beside it.', th: 'ลำธารตกจากหน้าผาเป็นสายยาวสายใหญ่ มีสายเล็ก ๆ อยู่ข้าง ๆ' }],
+  ['Ok Nang Phi Suea', 'อกนางผีเสื้อ', { en: 'The boulders are round and smooth from the lime, and a thin skin of water runs over them: people slide down into the pool.', th: 'ก้อนหินกลมเกลี้ยงด้วยคราบหินปูน มีน้ำไหลบาง ๆ อาบอยู่ ผู้คนลื่นไถลลงไปในแอ่งน้ำ' }],
+  ['Buea Mai Long', 'เบื่อไม่ลง', { en: 'A stair of shallow pools. The name means as much as: one never tires of it.', th: 'แอ่งน้ำตื้น ๆ ซ้อนกันเป็นขั้นบันได สมชื่อว่ามาเท่าไรก็ไม่เบื่อ' }],
+  ['Dong Phruek Sa', 'ดงพฤกษา', { en: 'The thicket: the forest closes over the water here.', th: 'ดงไม้ทึบ ป่าโอบล้อมเหนือสายน้ำตรงนี้' }],
+  ['Phu Pha Erawan', 'ภูผาเอราวัณ', { en: 'The highest wall. In the rock people saw the three heads of Erawan, the white elephant that carries Indra, and named the falls after it.', th: 'ผาที่สูงที่สุด ผู้คนมองเห็นเศียรทั้งสามของช้างเอราวัณ พาหนะของพระอินทร์ ในหน้าผา จึงตั้งชื่อน้ำตกตามนั้น' }],
 ]; // prettier-ignore
 // the brook between the pools, and the trail beside it
 // prettier-ignore

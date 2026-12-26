@@ -149,9 +149,9 @@ export function build(P) {
   P.sound('birds', 34, 6, 110, { r: 80 });
   P.sound('market', -24, 2, 152, { r: 45 });
   P.sound('birds', 14, 4, -110, { r: 80 });
-  P.point({ id: 'spans', name: 'Curved and straight', local: 'สะพานเหล็ก', x: X, z: SPANS[3].z, y: 0.1, r: 4, kind: 'view', about: 'The curved spans are the first ones, of 1943. The two straight ones in the middle came after the war, in the place of three that were destroyed.' }); // prettier-ignore
-  P.point({ id: 'stone', name: 'For those who built the line', local: 'อนุสรณ์', x: 9.5, z: 137.6, r: 4, kind: 'view', about: 'More than twelve thousand prisoners of war and some ninety thousand labourers from Burma, Malaya, Java, Thailand and beyond died in building the 415 kilometres of the railway.' }); // prettier-ignore
-  P.point({ id: 'bay', name: 'Step aside', local: 'ที่หลบรถไฟ', x: X + 2.9, z: BAYS[0].z, y: 0.1, r: 2.5, kind: 'seat', about: 'Trains still cross, three times a day in each direction and no faster than one walks. Over each pier a bay of planks gives room until they have passed.' }); // prettier-ignore
+  P.point({ id: 'spans', name: 'Curved and straight', local: 'สะพานเหล็ก', x: X, z: SPANS[3].z, y: 0.1, r: 4, kind: 'view', about: { en: 'The curved spans are the first ones, of 1943. The two straight ones in the middle came after the war, in the place of three that were destroyed.', th: 'ช่วงโค้งคือช่วงเดิมจาก พ.ศ. ๒๔๘๖ ส่วนช่วงตรงสองช่วงตรงกลางสร้างขึ้นหลังสงคราม แทนสามช่วงที่ถูกทำลาย' } }); // prettier-ignore
+  P.point({ id: 'stone', name: 'For those who built the line', local: 'อนุสรณ์', x: 9.5, z: 137.6, r: 4, kind: 'view', about: { en: 'More than twelve thousand prisoners of war and some ninety thousand labourers from Burma, Malaya, Java, Thailand and beyond died in building the 415 kilometres of the railway.', th: 'เชลยศึกกว่าหนึ่งหมื่นสองพันคน และแรงงานราวเก้าหมื่นคนจากพม่า มลายู ชวา ไทย และที่อื่น ๆ เสียชีวิตในการสร้างทางรถไฟสายนี้ซึ่งยาว ๔๑๕ กิโลเมตร' } }); // prettier-ignore
+  P.point({ id: 'bay', name: 'Step aside', local: 'ที่หลบรถไฟ', x: X + 2.9, z: BAYS[0].z, y: 0.1, r: 2.5, kind: 'seat', about: { en: 'Trains still cross, three times a day in each direction and no faster than one walks. Over each pier a bay of planks gives room until they have passed.', th: 'ทุกวันนี้ยังมีรถไฟผ่านวันละสามเที่ยวทั้งไปและกลับ แล่นช้าไม่เกินคนเดิน เหนือตอม่อทุกต้นมีชานไม้ให้หลบจนกว่ารถจะผ่านไป' } }); // prettier-ignore
 }
 /** one span with its foot at z = 0, running to z = -l: trusses, cross beams, stringers under the sleepers */
 function span(g, l, flat) {

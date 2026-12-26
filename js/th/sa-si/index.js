@@ -142,7 +142,7 @@ export function build(P) {
       -24 - 3 * (i % 5) + R * 0.6 * cos(a) + 0.5 * sin(k),
       WATER + 0.02,
       72 + R * sin(a) + 0.5 * cos(k * 0.8),
-      t * 2 + i * 70,
+      (t * 2 + i * 70) % 360,
       1,
     ];
   };
@@ -175,9 +175,9 @@ export function build(P) {
   P.sound('birds', 34, 9, 0, { r: 90 });
   P.sound('water', -50, WATER, 30, { r: 60 });
   // ---- to look at ----
-  P.point({ id: 'walking', name: 'The walking Buddha', local: 'พระพุทธรูปปางลีลา', x: -24.7, z: 18, r: 4, kind: 'shrine', about: 'One heel lifted, one arm swinging, the other hand raised to bless: the sculptors of Sukhothai were the first to make the Buddha walk in the round.' }); // prettier-ignore
-  P.point({ id: 'bell', name: 'The bell chedi', local: 'เจดีย์ทรงลังกา', x: 0.5, z: 38, y: HALL.h, r: 5, kind: 'view', about: 'A bell as it was built in Ceylon, whence the monks of Sukhothai had their teaching, behind the image and the columns of the viharn.' }); // prettier-ignore
-  P.point({ id: 'islet', name: 'The hall in the water', local: 'พระอุโบสถกลางน้ำ', x: 2, z: 75, r: 4, kind: 'view', about: 'Monks are ordained within boundary stones, and the purest boundary is water: so this hall has an island to itself.' }); // prettier-ignore
+  P.point({ id: 'walking', name: 'The walking Buddha', local: 'พระพุทธรูปปางลีลา', x: -24.7, z: 18, r: 4, kind: 'shrine', about: { en: 'One heel lifted, one arm swinging, the other hand raised to bless: the sculptors of Sukhothai were the first to make the Buddha walk in the round.', th: 'ยกส้นพระบาทข้างหนึ่ง แกว่งพระกรข้างหนึ่ง อีกพระหัตถ์ยกขึ้นประทานพร ช่างสุโขทัยเป็นพวกแรกที่สร้างพระพุทธรูปลีลาแบบลอยตัว' } }); // prettier-ignore
+  P.point({ id: 'bell', name: 'The bell chedi', local: 'เจดีย์ทรงลังกา', x: 0.5, z: 38, y: HALL.h, r: 5, kind: 'view', about: { en: 'A bell as it was built in Ceylon, whence the monks of Sukhothai had their teaching, behind the image and the columns of the viharn.', th: 'เจดีย์ทรงระฆังแบบลังกา ดินแดนที่คณะสงฆ์สุโขทัยรับคำสอนมา ตั้งอยู่หลังพระประธานและแนวเสาวิหาร' } }); // prettier-ignore
+  P.point({ id: 'islet', name: 'The hall in the water', local: 'พระอุโบสถกลางน้ำ', x: 2, z: 75, r: 4, kind: 'view', about: { en: 'Monks are ordained within boundary stones, and the purest boundary is water: so this hall has an island to itself.', th: 'การอุปสมบททำกันภายในเขตใบเสมา และเขตที่บริสุทธิ์ที่สุดคือน้ำ พระอุโบสถหลังนี้จึงมีเกาะเป็นของตัวเอง' } }); // prettier-ignore
 }
 // an edge of laterite blocks between land and water. out: 1 where the water lies outside the ring, -1 where it lies within
 const edge = (g, plan, out) => {

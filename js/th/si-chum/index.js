@@ -177,9 +177,9 @@ export function build(P) {
   P.sound('birds', 28, 8, 20, { r: 80 });
   P.sound('birds', -26, 8, -24, { r: 80 });
   // ---- to look at ----
-  P.point({ id: 'slit', name: 'The face in the slit', local: 'ช่องประตูมณฑป', x: 1.4, z: 31, y: 0.7, r: 5, kind: 'view', about: 'The wall is parted only as far as a door is wide, but almost to its top: from the old hall you see the face, and nothing else, looking out.' }); // prettier-ignore
-  P.point({ id: 'achana', name: 'Phra Achana', local: 'พระอจนะ', x: 0, z: 7.6, y: FLOOR, r: 4, kind: 'shrine', about: 'Eleven metres from knee to knee and fifteen high. Those who come lay gold leaf on the fingers of the right hand, until they shine.' }); // prettier-ignore
-  P.point({ id: 'stair', name: 'The stair in the wall', local: 'อุโมงค์ในผนัง', x: -3.4, z: 14.2, r: 3, kind: 'view', about: 'Within the south wall a narrow stair climbs to the top. More than fifty slates engraved with stories of the former lives of the Buddha line its ceiling; it is closed today.' }); // prettier-ignore
+  P.point({ id: 'slit', name: 'The face in the slit', local: 'ช่องประตูมณฑป', x: 1.4, z: 31, y: 0.7, r: 5, kind: 'view', about: { en: 'The wall is parted only as far as a door is wide, but almost to its top: from the old hall you see the face, and nothing else, looking out.', th: 'ผนังเปิดเป็นช่องกว้างเพียงประตู แต่สูงเกือบถึงยอด เมื่อมองจากวิหารเก่าจะเห็นเพียงพระพักตร์ที่ทอดพระเนตรออกมา' } }); // prettier-ignore
+  P.point({ id: 'achana', name: 'Phra Achana', local: 'พระอจนะ', x: 0, z: 7.6, y: FLOOR, r: 4, kind: 'shrine', about: { en: 'Eleven metres from knee to knee and fifteen high. Those who come lay gold leaf on the fingers of the right hand, until they shine.', th: 'หน้าตักกว้างสิบเอ็ดเมตร สูงสิบห้าเมตร ผู้มาสักการะปิดทองที่นิ้วพระหัตถ์ขวาจนเหลืองอร่าม' } }); // prettier-ignore
+  P.point({ id: 'stair', name: 'The stair in the wall', local: 'อุโมงค์ในผนัง', x: -3.4, z: 14.2, r: 3, kind: 'view', about: { en: 'Within the south wall a narrow stair climbs to the top. More than fifty slates engraved with stories of the former lives of the Buddha line its ceiling; it is closed today.', th: 'ในผนังด้านใต้มีบันไดแคบ ๆ ขึ้นไปถึงยอด เพดานกรุแผ่นหินชนวนสลักภาพชาดกกว่าห้าสิบแผ่น ปัจจุบันปิดไม่ให้ขึ้น' } }); // prettier-ignore
 }
 /** the wall to the east, with its pointed slit closed by corbels, broken along the top */
 function wallWithSlit(g, h) {
