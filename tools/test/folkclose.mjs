@@ -113,6 +113,24 @@ for (const p of people) {
   if (process.argv.includes('-v'))
     console.log('a frame for one person:', mid(0).toFixed(3), 'ms to move,', mid(1).toFixed(3), 'ms to hand over');
 }
+// every corner of every garment is somewhere and hangs on some bone, whatever is worn
+{
+  const { make } = await import('../../js/play/hero/build.js'),
+    { CUTS } = await import('../../js/th/folk/robes.js');
+  for (const cut of [
+    { hem: 0.1, radius: [0.115, 0.11, 0.09], gather: 0.05, ease: 0.02 },
+    { hem: 0.46, radius: [0.1, 0.092, 0.092] },
+  ]) {
+    const M = make({ ...people[0].fit.look, legs: { cut, stuff: 'linen' }, hair: { kind: 'long' } }, 0.22, CUTS);
+    assert.ok(M.pos.every(Number.isFinite), 'corners that are nowhere');
+    for (let i = 0; i < M.shares.length; i += 4)
+      assert.ok(M.shares[i] + M.shares[i + 1] + M.shares[i + 2] + M.shares[i + 3] > 250, 'a corner that hangs on no bone');
+    let sides = 0;
+    // cloth of the left leg does not follow the right one
+    for (let i = 0; i < M.info.length; i += 4) if (M.info[i + 1] === 5 && M.pos[(i / 4) * 3 + 1] < 0.6) sides++;
+    assert.ok(sides > 100, 'trousers: ' + sides);
+  }
+}
 // away again: nothing stays behind
 await wait([], () => C.places.every((q) => !q.who), 10);
 assert.ok(C.meshes.every((m) => m._multiDrawCount === 0 && !m.visible));

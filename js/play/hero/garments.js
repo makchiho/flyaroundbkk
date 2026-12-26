@@ -149,6 +149,9 @@ export function legs(F, at, o = {}) {
         l = hypot(x - cx, (z - cz + 0.004) * 0.97) - r;
       s = melt(s, both(l, y - 0.9, 0.05), 0.045);
       s = melt(s, F.leg(x, y, z) - 0.005, 0.01);
+      // however wide, a leg keeps to its own side, or the two hang together like a sail
+      const gap = 0.013 * ss(0.735, 0.665, y);
+      if (gap > 0) s = both(s, gap - x, 0.006);
     }
     return s;
   };
