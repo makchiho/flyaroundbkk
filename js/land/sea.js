@@ -7,6 +7,7 @@ import { COMMON } from '../shade/common.js';
 import { PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
 import { C } from './index.js';
+import { RIVER } from '../river.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 const meshes = [];
@@ -48,7 +49,7 @@ export function init(ctx, skins) {
   const m = E.mat(
     SEA_VS,
     COMMON + SEA_FS,
-    { ...ctx.own, ...mirror, tSea: v(sheet.texture) },
+    { ...ctx.own, ...mirror, tSea: v(sheet.texture), tWave: RIVER.tWave },
     {
       transparent: true,
       blending: THREE.CustomBlending,

@@ -5,6 +5,7 @@ import { home } from './land/frame.js';
 import * as weather from './mod/weather.js';
 import * as rooftops from './mod/rooftops.js';
 import * as signs from './mod/signs.js';
+import * as houses from './th/houses/near.js';
 import * as streets from './mod/streets.js';
 import * as people from './mod/people.js';
 import * as air from './mod/air.js';
@@ -21,7 +22,7 @@ import * as yipeng from './th/lanna/yipeng.js';
 import * as animals from './th/animals/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, online, hud, missions, animals };
+export const mods = { weather, rooftops, signs, houses, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, online, hud, missions, animals };
 mods.yipeng = yipeng; // sky lanterns over Chiang Mai
 mods.transit = transit; // after play, which may be sitting in one of its trains
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */

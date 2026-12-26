@@ -26,6 +26,7 @@ const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -
   waiting = new Map(), // number of a question -> what to do with the answer
   going = new Set(); // what is fading in or out: { o: its meshes, v: its cell, out, age, then }
 export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
+let built = 0; // ms spent on building in this thread, which only happens without a worker: not counted
 const SOLID = nearFS(false),
   FADING = nearFS(true),
   goods = { value: null },
@@ -35,6 +36,7 @@ function paint() {
   const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
+  t.flipY = false; // goodsAt() in shade.js counts the rows from the top
   t.anisotropy = 4;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -43,7 +45,7 @@ function paint() {
   g.fillRect(0, 0, 2048, 2048);
   t.needsUpdate = true;
   goods.value = t;
-  const list = sheetJobs(c);
+  const list = sheetJobs(c.getContext('2d'));
   list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {
@@ -62,7 +64,12 @@ export async function init(ctx = {}) {
   if (still) {
     // everything at once, so that the next picture has it
     const { answer } = await import('./work.js');
-    send = (m) => got(answer(m));
+    send = (m) => {
+      const t = performance.now(),
+        a = answer(m);
+      built += performance.now() - t;
+      got(a);
+    };
   } else {
     const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
     worker.onerror = (e) => console.error('houses', e.message);
@@ -299,6 +306,7 @@ let left = 0;
 export function update(dt, eye) {
   if (!send) return;
   const t = performance.now();
+  built = 0;
   firmUp();
   thought += dt;
   if (still) for (let i = 0; i < 400 && (left = choose(eye)); i++);
@@ -315,7 +323,7 @@ export function update(dt, eye) {
     going.delete(g);
     g.then();
   }
-  stats.ms = performance.now() - t;
+  stats.ms = performance.now() - t - built;
   stats.most = Math.max(stats.most, stats.ms);
 }
 export const busy = () => left > 0 || waiting.size > 0 || going.size > 0;

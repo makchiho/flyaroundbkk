@@ -57,7 +57,7 @@ export function aboard() {
   if (!m) return null;
   p.set(play.me.x, play.me.y, play.me.z).applyMatrix4(inv.copy(m).invert());
   // against its forward axis, as js/play/online/others.js puts it together again
-  return { id, x: p.x, y: p.y, z: p.z, yaw: play.me.yaw - Math.atan2(m.elements[0], -m.elements[2]) };
+  return { id, x: p.x, y: p.y, z: p.z, yaw: play.me.yaw - Math.atan2(m.elements[0], -m.elements[2]), sits: !!me.seat };
 }
 export function init() {
   const put = () => play.online && Object.assign(play.online, { aboard, carrier });

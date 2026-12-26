@@ -16,7 +16,12 @@ let at = null,
 export function init() {
   hooks.shift.push(() => (at = null));
 }
-const height = (x, y, up) => up + cutLand(x, -y);
+// Where land rises the streets know their height above the sea, on the plain only that of a bridge above the ground: whatever is well above
+// the land is taken as it is, everything else stands on the land
+const height = (x, y, up) => {
+  const land = cutLand(x, -y);
+  return up > land + 1.5 ? up : land;
+};
 function place(eye) {
   at = { x: eye.x, z: eye.z };
   known = net.junctions;

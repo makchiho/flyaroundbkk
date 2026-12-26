@@ -8,6 +8,8 @@ cd "$W/nwa"
 # its library wants this one to be there, though nothing is ever played through it
 if ! ldconfig -p | grep -q libpipewire-0.3 && [ ! -d "$W/pw/x" ]; then
   cd "$W/pw"
+  # a fresh machine has no lists of packages
+  apt-cache show libpipewire-0.3-0t64 >/dev/null 2>&1 || apt-get update -qq >/dev/null 2>&1 || true
   apt-get download libpipewire-0.3-0t64 libspa-0.2-modules >/dev/null
   for f in *.deb; do dpkg -x "$f" x; done
 fi
