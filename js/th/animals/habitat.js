@@ -7,7 +7,7 @@
 //
 // w answers questions about the ground, all in country metres: kind(E, N) a name, at(E, N) height, water(E, N) surface or null, town(E, N) 0..1,
 // region(E, N), ok(E, N, r) free ground to stand on, free(E, N, E2, N2) nothing in between, wall(E, N) something to lie on -> height or null,
-// month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
+// open(E, N) whether it is more than a gap between walls, month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
 import { dice } from '../../play/online/clock.js';
 const { floor, hypot, sin, cos, PI, abs, min, max } = Math;
 export const SIDE = 128;
@@ -218,6 +218,8 @@ export function plan(h, w) {
       N = (last ? h.way[0][1] : h.N) + sin(a) * d;
     if (!good(E, N, K.big ? 1.6 : 0.35)) continue;
     if (K.shore && !last && t < 34 && !w.shore(E, N, 9)) continue;
+    // where people pass, not in the gap behind two houses; who finds nothing better takes that
+    if (w.open && t < 28 && !w.open(E, N)) continue;
     if (last && !w.free(last[0], last[1], E, N)) continue;
     const high = K.high && w.wall ? w.wall(E, N, seed + t) : null;
     last = [E, N, 0, high];

@@ -73,6 +73,22 @@ export const w = {
     solid.push(x, z, r, y, 0.5, o3);
     return Math.hypot(o3[0], o3[1]) < 0.02; // how far it was pushed
   },
+  // in town: to more than half of all sides three metres and a half without a wall, and to one side twelve
+  open(E, N) {
+    const [x, z] = scene(E, N);
+    if (!solid.stat.blocks) return true;
+    const y = ground(x, z) + 0.6;
+    let n = 0,
+      far = false;
+    for (let k = 0; k < 8; k++) {
+      const c = Math.cos(k * 0.785),
+        s = Math.sin(k * 0.785);
+      if (solid.ray(x, y, z, x + c * 3.5, y, z + s * 3.5, 0.3) < 1) continue;
+      n++;
+      far ||= solid.ray(x, y, z, x + c * 12, y, z + s * 12, 0.3) >= 1;
+    }
+    return n > 4 && far;
+  },
   free(E, N, E2, N2) {
     const [x, z] = scene(E, N),
       y = ground(x, z) + 0.3,

@@ -100,8 +100,11 @@ void main() {
   vec3 a = vA.rgb, c1 = vC, c3 = vL;
   gWet = 0.;
 #define nz(p, s) (nz3(p, n, s, px) - .5)
-  if (m < .5) {
+  // the hairs that stand off carry the same marks as the coat under them
+  if (m < .5 || (m > 2.5 && m < 5.)) {
     ${K.skin || ''}
+  }
+  if (m < .5) {
     // hair: noise drawn out along the way it lies
     float hair = clamp(vF.w * 2., 0., 1.) * (1. - own) * ${f(K.shag ?? 1)};
     if (hair > .01) {
@@ -116,14 +119,14 @@ void main() {
       vec4 w = nz3(b, n, s * 9., px) - .5;
       a *= 1. + hair * (q * .55 + w.r * .5 + w.g * .25);
       N = normalize(N + normalize(vF.xyz + 1e-5) * q * .35 * hair);
-      rough = .74;
-      gloss += .10 * hair;
+      rough = .92; // a coat has no surface that could mirror the sky: its sheen is the light along the hairs, below
+      gloss = 0.;
     }
     // wet hide shines
     rough = mix(rough, .28, clamp(vX.x, 0., 1.) * own);
   } else if (m < 1.5) {
     // the eye: pupil, iris with its rays, dark rim, lids
-    float r = length(vX.xy), pu = ${K.pupil || 'r / .42'};
+    float r = length(vX.xy), pu = ${K.pupil || 'r / .56'};
     a *= .75 + .5 * smoothstep(.35, .95, r) + (nz3(b, n, ${f(K.size * 0.05)}, px).g - .5) * .7;
     a = mix(vec3(.004), a, smoothstep(.92, 1.06, pu));
     a = mix(a, ${K.white || 'vec3(.012, .009, .008)'}, smoothstep(${K.white ? '.62, .70' : '.90, 1.02'}, r));
@@ -140,7 +143,8 @@ void main() {
   } else if (m < 5.) {
     // a single hair, dark at the root
     a *= (.80 + .28 * vX.x) * (.82 + .36 * vX.y);
-    rough = .7;
+    h = gloss = 0.;
+    rough = .92;
     thin = .25;
   } else {
     // a feather: barbs run out from the shaft at an angle

@@ -133,7 +133,7 @@ export async function again(id, file = id, body) {
   const M = await import(`./kinds/${file}.js?${Date.now()}`),
     K = Object.values(M).find((k) => k?.id === id);
   Object.assign(KINDS, { [id]: K });
-  show.renew(K, body && (await import('./flesh.js')).grow(K));
+  show.renew(K, body && (await import(`./flesh.js?${Date.now()}`)).grow(K), (await import(`./shade.js?${Date.now()}`)).body);
 }
 E.setHour(16);
 Object.assign(window, { look, put, again, shot, show, E, KINDS, THREE });

@@ -217,10 +217,10 @@ export const cat = {
     wide: 0.052,
     rump: -0.2,
     chest: 0.145,
-    neck: [[0.125, 0.24, 0.04], [0.16, 0.275, 0.033]], // prettier-ignore
+    neck: [[0.122, 0.236, 0.042], [0.153, 0.262, 0.036]], // prettier-ignore
     neckFlat: 0.9,
-    head: [0.19, 0.306],
-    muzzle: [0.249, 0.292],
+    head: [0.181, 0.289],
+    muzzle: [0.24, 0.275],
     skull: [0.037, 0.034, 0.0365],
     muzzleR: [0.022, 0.0125],
     muzzleFlat: 1.25,
@@ -286,9 +286,13 @@ export const cat = {
       },
       // mackerel stripes on back, flanks, legs and tail; marks 0: none, 1: strong
       skin: `
-        float t1 = sin((b.x + b.y * .3 + nz(b, .3).r * .03) * 330.) * smoothstep(.15, .19, b.y) + sin(b.y * 330. + b.x * 60.) * smoothstep(.15, .1, b.y) * 1.2;
-        a = mix(a, c3, smoothstep(.0, .7, t1 + .2) * marks * (1. - vK) * (1. - own));
+        vec4 m0 = nz(b, .3), m1 = nz(b + seed, .11);
+        float t1 = sin((b.x + b.y * .3 + m0.r * .035) * 390. + m1.r * 2.) * smoothstep(.15, .19, b.y) + sin(b.y * 390. + b.x * 60. + m1.r * 2.) * smoothstep(.15, .1, b.y);
+        // stripes are ticked hairs, not paint: soft, broken on the flanks, darkest along the spine
+        float str = smoothstep(.05, .95, t1 + m1.g * .9 + m0.g * .8) * (.42 + .5 * smoothstep(.2, .26, b.y) * smoothstep(.0, .7, n.y)) * smoothstep(.09, .16, b.y + .05);
+        a = mix(a, mix(c3, a * .3, .4), str * marks * step(marks, 1.5) * (1. - vK) * (1. - own));
         // the coat of three colours: patches
+        if (marks > 1.5) a = mix(vec3(.74, .70, .63), a, max(own, vK));
         float p1 = nz(b, .55).r + nz(b + .3, .9).g * .5;
         a = mix(a, c1, smoothstep(.0, .03, p1) * step(1.5, marks) * (1. - own)); a = mix(a, c3, smoothstep(.10, .13, p1) * step(1.5, marks) * (1. - own));`,
     },

@@ -1,6 +1,7 @@
 // For stay.cjs on the city: go to a place, let it fill, find animals there.
 //   await goto_(lon, lat, d, yaw, pit, y, hour)     await settle_(seconds)      seek: tools/dev/animals/seek.js
 window.goto_ = async (lon, lat, d = 30, yaw = 30, pit = 12, y = 1, hour, n = 3) => {
+  delete B.C.ground;
   const R = Math.PI / 180,
     [x, z] = B.ll(lon, lat);
   B.C.set({ x, z, y, d, yaw: yaw * R, pit: pit * R });
@@ -40,7 +41,7 @@ window.find_ = async (kind, o = {}) => {
     D = (o.d || 4) * 1.15,
     free = (y) => {
       const p = (o.pit ?? 10) * R,
-        x = b.x - Math.sin(y * R) * Math.cos(p) * D,
+        x = b.x + Math.sin(y * R) * Math.cos(p) * D,
         z = b.z + Math.cos(y * R) * Math.cos(p) * D;
       return solid.ray(b.x, b.y + 0.4, b.z, x, b.y + 0.4 + Math.sin(p) * D, z) >= 1;
     };
@@ -49,6 +50,16 @@ window.find_ = async (kind, o = {}) => {
     b = A.near(b.x, b.z, 40).find((q) => q.id === hit.id) || b;
     B.C.set({ x: b.x, z: b.z, y: (o.up ?? 0.25) + b.y, d: o.d || 4, yaw: (o.yaw ?? 30) * R, pit: (o.pit ?? 10) * R });
     for (let i = 0; i < 3; i++) B.C.update(0.1);
+    // nearer to the ground than the visitor's camera may go
+    const p = (o.pit ?? 10) * R,
+      y = (o.yaw ?? 30) * R,
+      c = B.E.camera;
+    B.C.ground = () => {
+      c.position.set(b.x + Math.sin(y) * Math.cos(p) * (o.d || 4), b.y + (o.up ?? 0.25) + Math.sin(p) * (o.d || 4), b.z + Math.cos(y) * Math.cos(p) * (o.d || 4)); // prettier-ignore
+      c.lookAt(b.x, b.y + (o.up ?? 0.25), b.z);
+      c.updateMatrixWorld();
+    };
+    B.C.ground();
   };
   for (let i = 0; i < 40; i++) {
     aim();

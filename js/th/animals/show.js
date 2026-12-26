@@ -55,19 +55,21 @@ function sheet(M, few, room) {
   return [g, I];
 }
 // tests: the kind as it is written now, without loading the page again
-export const renew = (K, grown) => {
+export const renew = (K, grown, skin) => {
+  if (skin) paint = skin;
   const old = casts.get(K.id);
   if (old) for (const o of [...old.lods.map((l) => l.o), old.dark.o]) o.removeFromParent();
   stat.grown[K.id] = 0;
   casts.set(K.id, new Cast(K, grown ?? old.A));
 };
+let paint = body;
 class Cast {
   constructor(K, A) {
     this.K = K;
     this.A = A;
     this.id = K.id;
     stat.grown[K.id] = Math.round(performance.now() - stat.grown[K.id]);
-    const m = moving(mat(...body(K), { uAt, tBones }, { side: K.thin ? THREE.DoubleSide : THREE.FrontSide }));
+    const m = moving(mat(...paint(K), { uAt, tBones }, { side: K.thin ? THREE.DoubleSide : THREE.FrontSide }));
     this.lods = A.levels.map((M, l) => {
       const [g, I] = sheet(M, null, INST),
         o = new THREE.Mesh(g, m);
