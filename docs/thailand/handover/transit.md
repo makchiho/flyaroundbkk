@@ -85,7 +85,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 10. Phones get the same models; only distances shrink.
 
 ## Cost
-Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured.
+Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million, over the limit without us.
 
 ## Decisions and dead ends
 - All positions follow from `clock.time()` and `dice`; "Do not wait" and sleeping move the player to another train and never the clock.
@@ -97,7 +97,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
-2. `T.cost()` at an express pier of Bangkok and `T.ms()` in a full third class: our share should stay under 300,000 triangles and 30 draws.
+2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
 3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
