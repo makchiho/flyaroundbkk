@@ -38,7 +38,9 @@ if (!P.has('half')) {
     people = await import('../../mod/people.js'),
     online = await import('./index.js'),
     { place } = await import('./others.js'),
-    { runJobs } = await import('../../hooks.js');
+    { runJobs } = await import('../../hooks.js'),
+    { SPECS } = await import('../vehicles-specs.js'),
+    hero = await import('../hero/index.js');
   Object.assign(E.Q, {
     near: 1700,
     load: 100,
@@ -70,6 +72,9 @@ if (!P.has('half')) {
   play.mode_('foot', { start() {} });
   play.mode_('drive', { start() {} });
   Tr.init();
+  await hero.init();
+  play.hero = hero;
+  hero.look(hero.random(P.get('half') === 'a' ? 11 : 24));
   await people.init({ E, C, Tr });
   await online.init({ E, C, Tr, mods: { people }, play });
   const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
@@ -86,7 +91,7 @@ if (!P.has('half')) {
     play.mode = S.mode;
     if (S.mode === 'drive') {
       place(M, me.x, me.y, me.z, S.yaw, 0, 0);
-      play.ride = { id: S.id, matrix: M, speed: S.v, seat: null, look: { colour: S.colour } };
+      play.ride = { id: S.id, matrix: M, speed: S.v, colour: S.colour ?? [0.5, 0.5, 0.5], look: [0, 0], seats: SPECS[S.id].seats, seat: SPECS[S.id].seats[0] }; // prettier-ignore
       if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { seed: 0.4, colour: S.colour })), (mine.id = S.id));
       mine?.pose?.({ matrix: M.elements, wheels: [], flags: 0, wipe: -1 });
     } else play.ride = null;
@@ -109,9 +114,14 @@ if (!P.has('half')) {
   const step = (dt, draw = true) => {
     move(dt);
     online.update(dt);
+    const { me } = play;
+    if (play.mode === 'drive') hero.sit(play.ride, dt, 0);
+    else if (play.mode === 'foot') {
+      hero.place(me.x, me.y, me.z, me.yaw);
+      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz }, dt);
+    }
     if (!draw) return;
-    const { me } = play,
-      a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
+    const a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
     focus.set(me.x, me.y + cam.look, me.z);
     E.camera.position.set(me.x - Math.sin(a) * cam.back, me.y + cam.up, me.z + Math.cos(a) * cam.back);
     E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
