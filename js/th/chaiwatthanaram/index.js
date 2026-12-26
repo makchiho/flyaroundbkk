@@ -301,6 +301,7 @@ export function* build(P) {
     P.steps(g, { x: 0.8, z: 121.7, w: 9, y: 0.05, rise: 0.18, tread: 0.42, mat: 'sandstone', ink: { age: 0.7 }, cheeks: 0.9, cheekMat: 'sandstone' }); // prettier-ignore
   });
 
+  P.still(-105, 136, 105, 224, -2.02); // at night the floodlit towers stand in the river
   // ---- on the other bank: a landing of planks under the open sky; from here the sun goes down behind the prangs ----
   P.part('landing across', { near: 130, close: 14 }, (g) => {
     g.push().move(-2, 0.42, 0);

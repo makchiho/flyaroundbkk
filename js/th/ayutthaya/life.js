@@ -77,6 +77,7 @@ export function longtails(P, line, y, boats) {
       o.rotation.set(up ? -0.045 + 0.012 * sin(time * 1.9 + i) : 0, atan2(f[0], f[1]), up ? 0.02 * sin(time * 1.3 + i * 2) : 0, 'YXZ');
     };
     P.moves(`long-tail ${i}`, { at: [0, y, 0], far: 900 }, (g) => {
+      g.lit(0); // the floodlights of the temple do not reach out here
       boat(g, 11.5, { colour });
       g.push().move(0, 0.35, -4.55);
       g.ink('cloth', 0x3a4a5a).both((g) => g.tube([[0.1, 0, 0, 0.075], [0.09, 0.8, 0, 0.09]], 6)); // he stands at the engine
