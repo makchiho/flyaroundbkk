@@ -1,6 +1,7 @@
 // The air: atmosphere, clouds, moon and stars, the haze laid over the city and the shafts of light in it.
 // The sky is painted once into a wide panorama (x: azimuth, y: square root of the sine of the elevation, so the
 // horizon gets most of the rows) and only repainted when the hour, the weather or the wind has changed it.
+// Clouds lie at real heights above the sea: the painter knows how high it stands (uEye).
 import { CITY } from '../city.js';
 import { SKYUV, COMMON, LAMPMAP, WIN } from './common.js';
 const CLOUDSH = COMMON.match(/float cloudSh[\s\S]*?\n}/)[0]; // cloud shade, exactly as the ground sees it
@@ -9,7 +10,7 @@ const MIDDLE = (CITY.middle || [0, 0]).map((v, i) => ((i ? -v : v) / 1000).toFix
 export const ATMO = `
 const vec3 BR = vec3(5.802, 13.558, 33.1) * 1e-3;
 const float RG = 6360., RT = 6460.;
-uniform float uHaze;
+uniform float uHaze, uEye;  // uEye: height of the eye above the sea, km
 float sph(vec3 o, vec3 d, float r) {
   float b = dot(o, d), c = dot(o, o) - r * r, h = b * b - c;
   return h < 0. ? -1. : -b + sqrt(h);
@@ -32,7 +33,7 @@ vec3 sunT(vec3 p, vec3 s) {
   return exp(-o);
 }
 vec3 sky(vec3 d, vec3 s, out vec3 Tr) {
-  vec3 o = vec3(0., RG + .05, 0.);
+  vec3 o = vec3(0., RG + .05 + uEye, 0.);
   float t = sph(o, d, RT);
   vec3 L = vec3(0.), T = vec3(1.);
   float mu = dot(d, s), pr = .0596831 * (1. + mu * mu), g = .78, g2 = g * g,
@@ -116,6 +117,13 @@ uniform vec3 uSun, uMoon;
 uniform float uNight, uTime;
 uniform vec4 uCl;    // how much of each: fair-weather cumulus, broken high deck, far towers, cirrus
 uniform vec4 uDk;    // low rain deck, storm in it, haze per km at the ground, smog
+uniform vec4 uDeck[3];  // storms near by carry a piece of that deck of their own: x, z (km from the eye), radius, how closed
+uniform vec4 uLie;   // km above the eye: floor of the cumulus, and what to add for its height above the sea ; the low deck ; a hint of green
+uniform vec3 uDark;  // light of a clear night sky without lamps
+uniform vec4 uDome[5];  // towns below the horizon: east, south (a unit vector), strength, how wide
+uniform mat3 uGal;   // from the scene to the plane of the Milky Way
+uniform float uMilky, uMoonlit;  // strength of the Milky Way, of the moon
+uniform float uNoon0;  // how clean the upper air is: strength of the afterglow
 uniform vec3 uAmb;   // mean light of the sky dome
 uniform vec3 uOver;  // underside of the deck by day
 uniform vec3 uCity;  // town light thrown up into the air after dark
@@ -128,7 +136,8 @@ uniform sampler3D tVol;
 uniform vec2 uAt;  // where the painter stands, km east and south: the low clouds belong to places, so flying passes under them
 uniform vec2 uTexel;  // size of one texel of the panorama, radians: across, up (at 6 degrees)
 ${ATMO}
-const float CB = .95, CT = 2.5;  // cumulus base and depth, km
+#define CB uLie.x
+const float CT = 2.5;  // depth of the cumulus, km
 float hg(float m, float g) { return (1. - g * g) / pow(1. + g * g - 2. * g * m, 1.5); }
 float sat(float x) { return clamp(x, 0., 1.); }
 float remap(float x, float a, float b) { return sat((x - a) / (b - a)); }
@@ -161,7 +170,7 @@ float cuMap(vec2 q) {
 float cuLow(vec3 p) {
   float h = (p.y - CB) / CT;
   if (h < 0. || h > 1.) return 0.;
-  vec3 q = p;
+  vec3 q = vec3(p.x, p.y + uLie.y, p.z);
   q.xz = cuAt(p.xz);
   float c = cuMap(q.xz);
   if (c < .06) return 0.;
@@ -171,7 +180,7 @@ float cuLow(vec3 p) {
 float cu(vec3 p) {
   float b = cuLow(p);
   if (b <= 0.) return 0.;
-  vec3 q = vec3(cuAt(p.xz), p.y - uTime * .002).xzy;
+  vec3 q = vec3(cuAt(p.xz), p.y + uLie.y - uTime * .002).xzy;
   float big = textureLod(tVol, q.xzy * .62, 0.).g - .45, small = textureLod(tVol, q.xzy * 2.05 + .3, 0.).b - .45;
   return sat((b - .23 + big * 1.05 + small * .42) * 6.);
 }
@@ -180,7 +189,7 @@ float shell(float t, float r) { return exp(ceil(log(t) / log(1. + r)) * log(1. +
 #ifdef WIN
 float cuLow(vec3 p) {
   float h = (p.y - CB) / CT, r = 0.;
-  vec3 q = p;
+  vec3 q = vec3(p.x, p.y + uLie.y, p.z);
   q.xz = cuAt(p.xz);
   float c = cuMap(q.xz);
   if (c >= .06 && h >= 0. && h <= 1.) {
@@ -205,7 +214,7 @@ void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
       float b = cuLow(u);
       if (k > 2) b = sat(b * 4. - .5);
       else if (in_ && b > 0.) {
-        vec3 q = vec3(cuAt(u.xz), u.y - uTime * .002);
+        vec3 q = vec3(cuAt(u.xz), u.y + uLie.y - uTime * .002);
         b = sat((b - .23 + (textureLod(tVol, q * .62, 0.).g - .45) * 1.05 + (textureLod(tVol, q * 2.05 + .3, 0.).b - .45) * .42) * 6.);
       }
       o += b * w.y;
@@ -247,7 +256,7 @@ void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 }
 // ---- far towers: cumulus congestus and thunderheads with anvils, tens of kilometres off ----
 float tower(vec3 p, vec4 a, vec4 b, bool fine) {
-  float H = a.w - .8, h = (p.y - .8) / H, den = 0.;
+  float H = a.w - .8, h = (p.y + uEye - .8) / H, den = 0.;
   if (h >= 0. && h <= 1.06) {
     vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
     vec3 s = p + b.y * vec3(3.1, 0., 5.7);
@@ -281,7 +290,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
   for (int i = 0; i < 7; i++) {
     vec4 a = uTwA[i], b = uTwB[i];
     float R = a.z * (2.4 + 1.1 * b.x), q2 = dot(d.xz, d.xz), q1 = dot(d.xz, a.xy), D2 = q1 * q1 - q2 * (dot(a.xy, a.xy) - R * R), D1 = sqrt(max(D2, 0.));
-    float t0 = max((q1 - D1) / q2, .8 / max(d.y, .004)), t1 = min((q1 + D1) / q2, a.w * 1.05 / max(d.y, .004));
+    float t0 = max(max((q1 - D1) / q2, .05), (.8 - uEye) / max(d.y, .004)), t1 = min((q1 + D1) / q2, (a.w * 1.05 - uEye) / max(d.y, .004));
     if (D2 > 0. && b.z >= .01 && A >= .02 && t1 > t0) {
       float t = shell(t0, .0065), dc = t * .0065, df = dc / 4., lo = t, B = 1.;
       vec3 C = vec3(0.);
@@ -381,7 +390,7 @@ void cumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 // ---- far towers: cumulus congestus and thunderheads with anvils, tens of kilometres off ----
 float tower(vec3 p, int i, bool fine) {
   vec4 a = uTwA[i], b = uTwB[i];
-  float y = p.y - .8, H = a.w - .8, h = y / H;
+  float y = p.y + uEye - .8, H = a.w - .8, h = y / H;
   if (h < 0. || h > 1.06) return 0.;
   vec2 q = p.xz - a.xy - vec2(b.w, b.w * .4) * h * h;
   vec3 s = p + b.y * vec3(3.1, 0., 5.7);
@@ -422,7 +431,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     float R = a.z * (2.4 + 1.1 * b.x), q2 = dot(d.xz, d.xz), q1 = dot(d.xz, a.xy), D2 = q1 * q1 - q2 * (dot(a.xy, a.xy) - R * R);
     if (D2 <= 0. || b.z < .01 || A < .02) continue;
     D2 = sqrt(D2);
-    float t0 = max((q1 - D2) / q2, .8 / max(d.y, .004)), t1 = min((q1 + D2) / q2, a.w * 1.05 / max(d.y, .004));
+    float t0 = max(max((q1 - D2) / q2, .05), (.8 - uEye) / max(d.y, .004)), t1 = min((q1 + D2) / q2, (a.w * 1.05 - uEye) / max(d.y, .004));
     if (t1 <= t0) continue;
     float t = shell(t0, .0065), dc = t * .0065, df = dc / 4., lo = t, B = 1.;
     vec3 C = vec3(0.);
@@ -487,7 +496,7 @@ void altocumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 #ifndef WIN
   if (uCl.y < .02) return;
 #endif
-  const float H = 4.3;
+  float H = 4.3 - uEye;
   float by = d.y * 6360., t = -by + sqrt(by * by + 2. * 6360. * H);
   vec2 q = d.xz * t + uAt + uTime * vec2(.010, .004);
   float foot = t * uTexel.y / max(d.y, .03) * .6;
@@ -507,7 +516,7 @@ void altocumulus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
   if (D < .004) return;
   vec2 sx = normalize(uSun.xz) * min(1. / max(abs(uSun.y), .12), 7.);
   float o = acAt(q + sx * .07, foot) * .5 + acAt(q + sx * .20, foot) * .8 + acAt(q + sx * .5, foot);
-  vec3 st = sunAt(H);
+  vec3 st = sunAt(4.3);
 #endif
   // when the sun is low its light comes in under the deck, so thick parts burn instead of going dark
   float under = (1. - smoothstep(.02, .20, uSun.y));
@@ -521,7 +530,7 @@ void cirrus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 #ifndef WIN
   if (uCl.w < .02) return;
 #endif
-  const float H = 10.;
+  float H = 10. - uEye;
   float by = d.y * 6360., t = -by + sqrt(by * by + 2. * 6360. * H);
   vec2 q = d.xz * t + uAt + uTime * vec2(.02, .006);
   q = vec2(q.x * .94 + q.y * .34, -q.x * .34 + q.y * .94);
@@ -535,7 +544,7 @@ void cirrus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
   vec3 st = gSt[4];
 #else
   if (D < .004) return;
-  vec3 st = sunAt(H);
+  vec3 st = sunAt(10.);
 #endif
   vec3 li = st * (hg(mu, .62) * .06 + .13) + uAmb * .5 + uCity * .06;
   float al = (1. - exp(-D * 1.7)) * .85, f = exp(-uDk.z * min(t, 1.5 / max(d.y, .012)) - .0016 * t);
@@ -544,8 +553,14 @@ void cirrus(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
 }
 
 // ---- the low deck of a wet day: a heavy, smoky ceiling with darker scud torn off beneath it ----
+// how closed it is over a place so many km east and south of the eye
+float deckAt(vec2 q) {
+  float c = uDk.x;
+  for (int i = 0; i < 3; i++) c = max(c, uDeck[i].w * smoothstep(uDeck[i].z + 5., uDeck[i].z - .5, length(q - uDeck[i].xy)));
+  return c;
+}
 vec3 ceiling(vec3 d, float mu, out float al) {
-  float k = 1. / (d.y + .030), H = .62;
+  float k = 1. / (d.y + .030), H = uLie.z;
   vec2 q = d.xz * k * H + uAt + uTime * vec2(.011, .004), wd = vec2(.83, .55);
   float foot = H * k * k * uTexel.y * .35;
   vec2 w1 = fl(q * .043, foot * .043).rg - .5;
@@ -571,7 +586,27 @@ vec3 ceiling(vec3 d, float mu, out float al) {
   vec3 c = uOver * day * (1. + .55 * pow(max(mu, 0.), 4.) * thin) + up * town;
   c = mix(c, uOver * .46 + up * vec3(.26, .31, .38), sc);
   c = mix(c, c * (.62 + .5 * thin), uDk.y);
-  al = smoothstep(.12, .75, uDk.x + (th - .5) * .9 + sc * .2);
+  c *= mix(vec3(1.), vec3(.90, 1.07, .97), uLie.w);  // hail and a deep cloud with a low sun behind it: the sky goes green
+  float shut = deckAt(d.xz * min(k, 22.) * H);
+  al = smoothstep(.12, .75, shut + (th - .5) * .9 + sc * .2) * smoothstep(0., .3, shut);
+  return c;
+}
+
+// The Milky Way: a band with a bulge towards the Archer, split by dark clouds, and the two small galaxies near the southern pole
+vec3 milky(vec3 d) {
+  vec3 g = uGal * d;
+  float l = atan(g.y, g.x), b = g.z, n = textureLod(tVol, g * .55 + .2, 0.).a, m = textureLod(tVol, g * 1.7 + .6, 0.).a, f = textureLod(tVol, g * 4.3, 0.).g;
+  float wide = .10 + .045 * exp(-l * l * 1.6), wob = b + .02 * sin(l * 2.3 + 1.) + (n - .5) * .05;
+  float disk = exp(-wob * wob / (2. * wide * wide)) * (.34 + .66 * exp(-l * l * .55)), core = exp(-l * l * 7. - b * b * 34.);
+  float I = disk * (.55 + .9 * smoothstep(.35, .7, m)) + core * 1.15;
+  // the great rift: from the Swan down to the Scorpion's tail, with arms reaching out of the plane
+  float r = (wob - .012 - .035 * sin(l * 1.7 + .4)) / (.030 + .035 * n), rift = exp(-r * r) * smoothstep(-.9, -.1, l) * smoothstep(1.9, .9, l);
+  rift = max(rift, .9 * smoothstep(.52, .70, m * .6 + f * .4) * exp(-wob * wob * 60.));
+  I *= 1. - .82 * clamp(rift * (.55 + .9 * f), 0., 1.);
+  I *= .86 + .28 * f;
+  vec3 c = mix(vec3(.74, .84, 1.), vec3(1., .84, .64), clamp(core * 1.3 + .35 * disk, 0., 1.)) * I;
+  float s1 = dot(g, vec3(.1460, -.8266, -.5436)), s2 = dot(g, vec3(.3860, -.6017, -.6993));
+  c += vec3(.8, .9, 1.) * (.42 * exp((s1 - 1.) * 900.) + .24 * exp((s2 - 1.) * 2600.)) * (.6 + .8 * f);
   return c;
 }
 
@@ -580,9 +615,14 @@ void main() {
   vec3 d = vec3(sin(az) * c, y, -cos(az) * c), T;
   vec3 L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
   float town = .72 + .56 * fl(vec2(vUv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
-  L += uNight * vec3(.0028, .0060, .0175) * (.45 + .55 * d.y);
+  L += uNight * uDark * (.45 + .55 * d.y);
+  if (uMilky > .0001) L += milky(d) * T * uMilky;
   // town light: a warm band along the horizon, thinning out fast into the dark
   L += uCity * town * (vec3(1.75, 1.45, 1.02) * exp(-d.y * 19.) + .50 * exp(-d.y * 5.) + .10 * exp(-d.y * 1.5));
+  // towns beyond the horizon, each a dome of light over its place
+  vec2 dh = normalize(d.xz + 1e-5);
+  for (int i = 0; i < 5; i++)
+    L += uDome[i].z * vec3(1.35, .92, .60) * exp((dot(dh, uDome[i].xy) - 1.) * uDome[i].w) * exp(-d.y * (5. + .22 * uDome[i].w)) * uNight;
   // under a high sun light bounces about in the damp low air until the horizon is nearly white
   L *= 1. + uNoon * (.02 + .85 * exp(-d.y * 5.5));
   L = mix(L, dot(L, vec3(.3, .55, .15)) * vec3(.955, 1., 1.05), .55 * exp(-d.y * 9.) * smoothstep(0., .3, uSun.y));
@@ -590,10 +630,14 @@ void main() {
   float grey = dot(L, vec3(.3, .55, .15));
   L = mix(L, grey * vec3(1.05, 1., .92), uDk.w * .72 * exp(-d.y * 1.1));
   float mu = dot(d, uSun), mm = max(dot(d, uMoon), 0.), nm = uNight * (1. - smoothstep(.0, .12, uSun.y));
-  L += nm * T * vec3(.75, .85, 1.) * (pow(mm, 900.) * .10 + pow(mm, 60.) * .012);
+  L += nm * T * vec3(.75, .85, 1.) * (pow(mm, 900.) * .10 + pow(mm, 60.) * .012) * uMoonlit;
+  // the last purple light: for a quarter of an hour after sunset the upper air glows rosy over the place where the sun went down
+  float af = smoothstep(-.02, -.055, uSun.y) * smoothstep(-.13, -.075, uSun.y);
+  if (af > 0.) L += af * uNoon0 * vec3(.052, .020, .034) * exp(-pow((d.y - .24) / .17, 2.)) * pow(max(dot(dh, normalize(uSun.xz)), 0.), 2.5);
   vec3 S = vec3(0.), low = vec3(0.);
   float A = 1., al = 0.;
-  if (uDk.x > .01) {
+  float dk = (deckAt(dh * 2.5) + deckAt(dh * 7.) + deckAt(dh * 16.)) / 3.;
+  if (uDk.x + uDeck[0].w + uDeck[1].w + uDeck[2].w > .01) {
     low = ceiling(d, mu, al);
     S = low * al;
     A = 1. - al;
@@ -615,7 +659,7 @@ void main() {
   L = L * A + S;
   L *= mix(vec3(1.), vec3(1.07, .93, .70), uWarm * (.22 + .78 * pow(max(mu, 0.), 5.)));
   // under the deck the air itself is grey: the ceiling sinks into it toward the horizon
-  float f = uDk.x * (1. - exp(-(.013 + .010 * uDk.y) / (d.y * d.y * 2.4 + d.y * .06 + 1e-4)));
+  float f = dk * (1. - exp(-(.013 + .010 * uDk.y) / (d.y * d.y * 2.4 + d.y * .06 + 1e-4)));
   vec3 air = uAirR * (.85 + .3 * town) * (1. + .7 * pow(max(mu, 0.), 3.) * smoothstep(-.05, .15, uSun.y));
   // the break in the deck is ragged: streaks of it stand between streaks of cloud
   float torn = fl(vec2(az * .55, y * 7. + az * .12), .02).g * .65 + fl(vec2(az * 1.7 + .3, y * 19.), .03).r * .35;
@@ -643,8 +687,8 @@ uniform sampler2DShadow tS0, tS1, tS2;
 uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uR, uU, uF, uCam, uSun;
 uniform vec2 uNF;
-uniform vec4 uHaz, uCloud;
-uniform float uFrame, uTime, uLay, uVol, uNight, uDamp;
+uniform vec4 uHaz, uCloud, uCells[2];
+uniform float uFrame, uTime, uLay, uVol, uNight, uDamp, uFloor;
 ${LAMPMAP}
 ${CLOUDSH}
 float sun(vec3 P) {
@@ -667,9 +711,9 @@ void main() {
   for (int i = 0; i < N; i++) {
     float x = (float(i) + j) / float(N), t = d * x * x, dt = 2. * x * d / float(N);
     vec3 P = uCam + v * t;
-    float y = max(P.y, 0.), a = uHaz.x * exp(-y / 900.) + uHaz.y * exp(-y / uLay), w = a * dt * exp(-od);
+    float y = max(P.y - uFloor, 0.), a = uHaz.x * exp(-y / 900.) + uHaz.y * exp(-y / uLay), w = a * dt * exp(-od);
     od += a * dt;
-    if (uVol > .5) lit += w * (P.y > 900. ? 1. : sun(P)) * cloudSh(P.xz - uSun.xz / max(uSun.y, .14) * P.y);
+    if (uVol > .5) lit += w * (y > 900. ? 1. : sun(P)) * cloudSh(P.xz - uSun.xz / max(uSun.y, .14) * y);
     W += w;
     // banks of thicker air a few hundred metres across, drifting
     vec2 q = P.xz + vec2(P.y * .8, -P.y * .5) + uTime * vec2(5., 2.);
@@ -680,7 +724,7 @@ void main() {
   gl_FragColor = vec4(uVol > .5 ? lit / max(W, 1e-7) : 0., thick / max(W2, 1e-7), min(zl, 60000.), 0.);
   if (uNight < .02) return;
   // street light only fills the lowest hundred metres: spend all steps there, none on the sky above
-  const float TOP = 120.;
+  float TOP = 120. + uFloor;
   float t0 = uCam.y > TOP ? (uCam.y - TOP) / max(-v.y, 1e-4) : 0., t1 = min(d, 3200.);
   if (v.y > 1e-4) t1 = uCam.y > TOP ? 0. : min(t1, (TOP - uCam.y) / v.y);
   t1 = min(t1, t0 + 2400.);
@@ -691,7 +735,7 @@ void main() {
     float x = (float(i) + j) / float(M), t = t0 + (t1 - t0) * x * mix(x, 1., .35), dt = (t1 - t0) * (2. * x * .65 + .35) / float(M);
     vec3 P = uCam + v * t;
     vec4 l = lampMap(P.xz);
-    float y = max(P.y, 0.), up = max(y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
+    float y = max(P.y - uFloor, 0.), up = max(y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
     g += l.rgb * (.7 * exp(-up / 13.) + .3 * exp(-up / 42.)) * a * dt * exp(-a * t);
   }
   g *= uNight;
@@ -706,6 +750,7 @@ export const FOG_FS =
   `
 uniform sampler2D tC, tD, tA, tSky, tSkyP, tShaft, tNoise;
 uniform vec3 uR, uU, uF, uCam, uSun, uSunCol, uMoon, uDisc;
+uniform vec3 uDay, uPole, uMoonC;  // the sun even when it is down, the pole of the sky, the moon through the air
 uniform vec2 uPx, uNF, uSPx;
 uniform vec4 uHaz;     // haze per metre: mixed through the lowest km, lying on the ground, hanging from the cloud ; bank contrast
 uniform vec3 uHzC;    // what it does to red, green and blue
@@ -714,24 +759,25 @@ uniform vec3 uTown;   // town light in the air near the streets
 uniform vec4 uGlare;  // sunlight in the haze: strength, share of haze light that comes straight from the sun, stars, cloud detail
 uniform vec4 uBolt;   // where lightning is, and how bright
 uniform vec4 uDrift;  // km the clouds have blown, and the eye has flown, since the two pictures were painted
-uniform float uNight, uMix, uLay, uTime, uStreets;
+uniform float uNight, uMix, uLay, uTime, uStreets, uRain;
+uniform vec2 uEdge;   // where the streamed land ends the view closes in: from here on, over so many metres
+uniform float uFloor, uBase, uBow, uShim, uWide;  // the low ground round about ; where rain falls from ; strength of a rainbow ; of hot air
+uniform vec4 uShaft[3];  // rain falling from storms near by: x, z from the eye, radius, extinction per metre
+uniform vec3 uShaftC;
+uniform sampler2D tMist;  // fog in the valleys and cloud on the hills (mist.js): its light, and in alpha what is seen through it
+uniform float uMisty;
 ${SKYUV}
 float Z(vec2 u) {
   float z = textureLod(tD, u, 0.).r;
   return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x));
 }
 vec4 pan(vec2 u, float l) { return mix(textureLod(tSkyP, u, l), textureLod(tSky, u, l), uMix); }
-float h12(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * .1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
 // lightning: in the air it is a wide pale bloom; seen through cloud it is brightest at its heart and broken up by the
 // shape of the cloud in front
-vec3 flashAir(vec3 D) { return uBolt.w * vec3(.58, .68, 1.) * (.035 + .30 * pow(max(dot(D, uBolt.xyz), 0.), 7.)); }
+vec3 flashAir(vec3 D) { return uBolt.w * uWide * vec3(.58, .68, 1.) * (.035 + .30 * pow(max(dot(D, uBolt.xyz), 0.), 7. / uWide)); }
 vec3 bolt(vec3 D, vec4 s, vec2 su) {
   float m = max(dot(D, uBolt.xyz), 0.), sh = dot(pan(su, 2.).rgb, vec3(.33)) / max(dot(pan(su, 5.5).rgb, vec3(.33)), 1e-4);
-  float k = pow(m, 34.) * 2.2 + pow(m, 6.) * .30 + .025;
+  float k = pow(m, 34. / (uWide * uWide)) * 2.2 + (pow(m, 6. / uWide) * .30 + .025) * uWide;
   vec3 c = uBolt.w * vec3(.66, .72, 1.) * k * clamp(.12 + pow(sh, 3.) * .85, .08, 3.);
   return mix(c * (1. - s.a), flashAir(D) * (1. - s.a), exp(-max(D.y, 0.) * 6.5));
 }
@@ -762,28 +808,18 @@ vec3 heavens(vec3 D) {
   vec3 r = s.rgb;
   float up = smoothstep(-.001, .003, D.y);
   // the sun's disc
-  float mu = dot(D, uSun), e = acos(clamp(mu, -1., 1.));
-  r += uDisc * s.a * up * ((1. - smoothstep(.0052, .0066, e)) + .012 * exp(-e * 38.));
+  float mu = dot(D, uDay), e = acos(clamp(mu, -1., 1.));
+  if (uDay.y > -.05) r += uDisc * s.a * up * ((1. - smoothstep(.0052, .0066, e)) + .012 * exp(-e * 38.));
   // moon: a lit ball with its seas
-  vec3 mx = normalize(cross(uMoon, vec3(0., 1., 0.))), my = cross(mx, uMoon);
+  vec3 mx = normalize(cross(uMoon, uPole)), my = cross(mx, uMoon);  // its north towards the pole, so that it leans over as it sets
   vec2 q2 = vec2(dot(D, mx), dot(D, my)) / .0105;
   float r2 = dot(q2, q2), clear = uGlare.z * s.a * up;
   if (clear > .003 && dot(D, uMoon) > .99) {
+    // it is lit from where the sun is, and the dark part a little by the earth
     vec3 mn = vec3(q2, sqrt(max(1. - r2, 0.)));
-    float li = max(dot(mn, normalize(vec3(.62, .25, .66))), 0.), seas = textureLod(tNoise, q2 * .11 + .3, 0.).r;
-    r = mix(r, r * .6 + vec3(1.02, .97, .84) * (.03 + 1.05 * pow(li, .6)) * (1.12 - .85 * smoothstep(.45, .68, seas)),
+    float li = max(dot(mn, vec3(dot(uDay, mx), dot(uDay, my), -dot(uDay, uMoon))), 0.), seas = textureLod(tNoise, q2 * .11 + .3, 0.).r;
+    r = mix(r, r * mix(1., .6, uNight) + uMoonC * vec3(1.06, 1., .90) * (.012 * uNight + 1.05 * pow(li, .6) * mix(.35, 1., uNight)) * (1.12 - .85 * smoothstep(.45, .68, seas)),
             (1. - smoothstep(.95, 1.03, r2)) * clear);
-  }
-  // the few stars a city sky lets through
-  if (clear > .01 && D.y > .10) {
-    vec2 g = vec2(atan(D.x, -D.z) * 26., asin(D.y) * 30.), i = floor(g);
-    float h = h12(i + 3.7);
-    if (h > .72) {
-      vec2 c0 = vec2(h12(i + 17.3), h12(i + 41.9)) * .7 + .15, dv = (g - i - c0) / vec2(26., 30.) * vec2(sqrt(1. - D.y * D.y), 1.);
-      float m = pow((h - .72) / .28, 7.), rr = uPx.y * .55;
-      r += clear * smoothstep(.10, .5, D.y) * (.05 + 1.1 * m) * exp(-dot(dv, dv) / (rr * rr) * .8) *
-           (.8 + .2 * sin(uTime * (2. + h * 5.) + h * 90.)) * mix(vec3(1., .82, .62), vec3(.72, .84, 1.), h12(i + 9.1));
-    }
   }
   return r + bolt(D, s, su);
 }
@@ -813,15 +849,87 @@ vec3 streets(vec3 s) {
   float r = uGlare.y < .02 ? s.x : s.z * 1.5;
   return vec3(r, mix(min(r, s.z), max(r, s.z), .36), s.z) * uStreets;
 }
+// how much haze lies on the way to a point
+float air(float y0, float y1, float d) {
+  float I = layer(900., y0, y1, d) * uHaz.x + layer(uLay, y0, y1, d) * uHaz.y;
+  float r = max(d - uEdge.x, 0.) / uEdge.y;
+  return I + r * r * 1.1;
+}
+// Rain that falls from storms near by, seen from outside: a leaning pillar under each cloud. Returns what it lets through, and how far off it is
+float pillars(vec3 D, float d, out float far) {
+  float od = 0., s = 1e-5, az = atan(D.x, -D.z);
+  far = 0.;
+  vec2 lean = vec2(.10, -.05), q = D.xz - lean * D.y, o = -lean * (uCam.y - uFloor);
+  float a = max(dot(q, q), 1e-4);
+  for (int i = 0; i < 3; i++) {
+    vec2 m = uShaft[i].xy - o;
+    float r = uShaft[i].z, b = dot(q, m), h = b * b - a * (dot(m, m) - r * r);
+    if (h <= 0. || uShaft[i].w <= 0.) continue;
+    h = sqrt(h);
+    float t0 = max((b - h) / a, 0.), t1 = min((b + h) / a, d), top = (uBase - uCam.y) / (abs(D.y) > 1e-4 ? D.y : 1e-4);
+    if (D.y > 0.) t1 = min(t1, top);
+    else if (uCam.y > uBase) t0 = max(t0, top);
+    if (t1 <= t0) continue;
+    // streaks: nearer curtains hang in front of further ones
+    float n = textureLod(tNoise, vec2(az * 1.9 + float(i) * .37 + D.y * .3, D.y * .35 - uTime * .0006), 1.).r * .6 +
+              textureLod(tNoise, vec2(az * 7. + D.y * 1.2, D.y * .8 - uTime * .002), 1.).g * .4;
+    float w = uShaft[i].w * (t1 - t0) * (.30 + 1.4 * smoothstep(.3, .72, n));
+    od += w;
+    far += w * mix(t0, t1, .25);
+    s += w;
+  }
+  far /= s;
+  return exp(-od);
+}
+// the rainbow: red outside, a fainter one the other way round above it, the sky between them darker and that within brighter
+vec3 bow(vec3 D) {
+  float a = acos(clamp(-dot(D, uDay), -1., 1.)) * 57.29578;
+  vec3 p = (a - vec3(42.1, 41.3, 40.5)) / vec3(.75, .7, .75), q = (a - vec3(50.6, 51.6, 52.9)) / vec3(1.3, 1.2, 1.3);
+  return exp(-p * p) * vec3(1., .82, .95) + .33 * exp(-q * q) + .16 * smoothstep(41.5, 37., a) * smoothstep(8., 34., a) - .10 * smoothstep(42.5, 44., a) * smoothstep(50.5, 49., a);
+}
+// what stands between the eye and a point besides the haze
+vec3 between(vec3 c, vec3 D, float d, vec3 H, float vis) {
+  if (uShaft[0].w + uShaft[1].w + uShaft[2].w > 0. || uBow * uRain > .001) {
+    float far, T = pillars(D, d, far), y0 = max(uCam.y - uFloor, 0.);
+    vec3 A = exp(-air(y0, max(y0 + D.y * far, 0.), far) * uHzC), S = uShaftC * mix(.8, 1.15, smoothstep(-.05, .3, D.y));
+    S += uSunCol * (.006 + .05 * pow(max(dot(D, uSun), 0.), 5.)) * (1. - .6 * vis);
+    c = mix(mix(H, S, A), c, T);
+    if (uBow > .001) c = max(c + bow(D) * uBow * uSunCol * .042 * (1. - T + (1. - exp(-d / 1500.)) * min(uRain * 1.6, .8)), c * .8);
+  }
+  if (uMisty > .5) {
+    // the quarter-size picture of the mist, laid on so that it stops at edges
+    vec2 u = vUv / uSPx - .5, f = fract(u);
+    vec4 s = vec4(0.);
+    float w = 1e-5, z = min(d, 60000.);
+    for (int i = 0; i < 4; i++) {
+      vec2 o = vec2(i & 1, i >> 1), g = (floor(u) + .5 + o) * uSPx;
+      float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y);
+      k = (k + .02) * exp(-abs(textureLod(tShaft, g, 0.).z - min(Z(vUv), 60000.)) / (z * .06 + 1.));
+      s += textureLod(tMist, g, 0.) * k;
+      w += k;
+    }
+    s = w > 2e-5 ? s / w : textureLod(tMist, vUv, 0.);
+    c = c * s.a + s.rgb;
+  }
+  return c;
+}
 void main() {
   float zb = textureLod(tD, vUv, 0.).r;
   vec3 v = (uF + uR * (vUv.x * 2. - 1.) + uU * (vUv.y * 2. - 1.)) * min(Z(vUv), uNF.y);
   vec3 P = uCam + v;
   float d = length(v);
-  vec3 D = v / d, c = textureLod(tC, vUv, 0.).rgb;
+  vec3 D = v / d;
+  vec2 u0 = vUv;
+  // hot air trembles over the ground: what is seen far away through it wavers
+  if (uShim > .01 && zb < .9999999) {
+    float a = uShim * smoothstep(90., 700., d) * exp(-max(P.y - uFloor, 0.) / 14.) * exp(-max(uCam.y - uFloor, 0.) / 25.);
+    u0.y += a * 2.2 * uPx.y * (textureLod(tNoise, vec2(vUv.x * 5., vUv.y * 26. - uTime * .35), 0.).r - .5) * 2.;
+  }
+  vec3 c = textureLod(tC, u0, 0.).rgb;
   if (zb >= .9999999) {
     // lights drawn against the sky keep their glow, dimmed by the air
     c = heavens(D) + c * exp(-900. * (uHaz.x + uHaz.y * .3));
+    c = between(c, D, 90000., pan(skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb, 0.);
     if (uNight > .02 && D.y < .5) c += streets(aerial(60000.));
     gl_FragColor = vec4(max(c, 0.), 1.);
     return;
@@ -838,12 +946,8 @@ void main() {
   c *= mix(1., ao, .80);
   vec3 sh = aerial(z), street = streets(sh);
   if (uGlare.y < .02) sh.x = 1.;
-  float y0 = max(uCam.y, 0.), y1 = max(P.y, 0.);
-  float I = layer(900., y0, y1, d) * uHaz.x + layer(uLay, y0, y1, d) * uHaz.y;
-  I *= exp((sh.y - .5) * uHaz.w);
-  // the bare plain beyond the river's bends closes in, whatever the weather
-  float r = max(d - 7000., 0.) / 15000.;
-  I += r * r * 1.1;
+  float y0 = max(uCam.y - uFloor, 0.), y1 = max(P.y - uFloor, 0.);
+  float I = air(y0, y1, d) * exp((sh.y - .5) * uHaz.w);
   // the ragged floor of the cloud: the tallest roofs vanish into it (seen from below only)
   float b0 = min(y0, 380.), b1 = min(y1, 380.);
   I += layer(-46., b0 - 285., b1 - 285., d) * uHaz.z * (.55 + .9 * sh.y) * (1. - smoothstep(170., 380., y0));
@@ -862,6 +966,7 @@ void main() {
   c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
   c += street;
   c += flashAir(D) * (1. - T);
+  c = between(c, D, d, H, 1. - sh.x);
   gl_FragColor = vec4(max(c, 0.), 1.);
 }
 `;

@@ -162,7 +162,8 @@ uniform sampler2D tSky, tNoise;
 uniform sampler2DShadow tS0, tS1, tS2;
 uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uTx, uBias, uPx3;
-uniform vec4 uCloud;
+uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is lamplight, height of the ground, of the low ground, heat
+uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
 float h11(float p) {
@@ -195,9 +196,16 @@ float pulse(float x, float a, float b, float w) {
 // shade of the same cumulus that stand in the sky; uCloud: cover threshold, drift east and south (km), strength
 float cloudSh(vec2 p) {
   if (uCloud.w <= 0.) return 1.;
+  float k = 1.;
+  vec2 s = uSun.xz / max(uSun.y, .07);
+  for (int i = 0; i < 2; i++) {
+    vec2 q = uCells[i].xy - p;
+    q -= s * clamp(dot(q, s) / max(dot(s, s), .01), 1100., 9000.);  // where the beam passes the tower, somewhere between its foot and its top
+    k *= 1. - uCells[i].w * smoothstep(uCells[i].z + 900., uCells[i].z - 900., length(q));
+  }
   p = (p + uSun.xz / max(uSun.y, .14) * 1100.) * .001 + uCloud.yz;
   float n = textureLod(tNoise, p * .0165, 0.).g * .58 + textureLod(tNoise, p * .049 + .37, 0.).r * .42;
-  return 1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n);
+  return k * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n));
 }
 float sm(sampler2DShadow t, vec3 q, float r) {
   float a = ign() * 6.2832, s = 0.;
@@ -262,7 +270,8 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 F0 = mix(vec3(f0), alb, metal);
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);
-  c += gGlow * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(P.y, 0.) / 6.) + .018 * exp(-max(P.y, 0.) / 60.)) *
+  float up = max(P.y - uHere.y, 0.);
+  c += gGlow * uHere.x * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-up / 6.) + .018 * exp(-up / 60.)) *
        (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   c += dif * localLight(P, N);
   vec3 H = normalize(V + uSun);
@@ -275,6 +284,12 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   c += uSunCol * nl * sh * min(D * G, 60.) * F;
   vec3 Fe = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
   c += envMap(reflect(-V, M), rough) * Fe * ao * (1. - rough * .5);
+  // over hot asphalt the far end of the road mirrors the sky
+  if (uHere.w > .01 && N.y > .9 && V.y < .02) {
+    float g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet);
+    g *= smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
+    if (g > 0.) c = mix(c, envMap(vec3(-V.x, .03, -V.z), .2), g * .9);
+  }
   if (uFlash > .001)
     c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - rough * .5));
   return c;

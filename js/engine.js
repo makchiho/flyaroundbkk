@@ -5,11 +5,12 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, exposure, hour, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
+export { AIR, exposure, followClock, here, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
+import { wind } from './shade/wind.js';
 import { hooks, runJobs, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
@@ -57,6 +58,10 @@ export const G = {
   uLoc: v(new V4(1e6, 0, 1, 1)), // the whole sheet, laid over the town so that the map round the eye lies true (sheetFrom)
   uEye: v(new V3()),
   uFace: v(new V3()),
+  uWind: wind.uWind, // js/shade/wind.js
+  uGust: wind.uGust,
+  uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
 };
 const ZERO = v(new V3());
@@ -1371,6 +1376,7 @@ export async function init(canvas, small) {
     uCam: G.uCam,
     uSun: G.uSun,
     uSunCol: G.uSunCol,
+    uRain: G.uRain,
     uPx: v(new V2()),
     uNF: v(new V2()),
     uNight: G.uNight,
