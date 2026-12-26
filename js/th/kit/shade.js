@@ -111,6 +111,7 @@ precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
 uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix;
+uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
@@ -131,7 +132,7 @@ void main() {
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
   vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
+  if (gl_FrontFacing == uTurned > .5) N = -N;
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
   // ---- where on the pattern ----
   vec2 uv = vW;
@@ -158,21 +159,29 @@ void main() {
 #else
   vec4 n4 = n2;
 #endif
+  vec4 n5 = ns(vec2(vW.x * .83 + n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.);  // thin runs of water
+  float grit = (ns(q * 7.3).a - .5) * (1. - smoothstep(.001, .006, px)); // grains, for whoever stands before it
+  float rise = 0.;  // metres that a layer lies higher than what is round it: plaster on brick, flakes of lime
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
-  const vec3 GOLD = vec3(1., .60, .17);
-  vec3 gilt = mix(GOLD, vec3(.62, .33, .09), age * (.35 + .5 * n1.g));
+  const vec3 GOLD = vec3(1., .66, .20);
+  vec3 gilt = mix(GOLD, vec3(.70, .38, .10), age * (.25 + .6 * n1.g));
   // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
   vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
   float under = smoothstep(.55, 1.7, lid.r - vL.y) * step(1e-6, uCap.z), deep = under * (1. - smoothstep(.0, .75, lid.g));
   ao = min(ao, mix(1., .42 + .58 * lid.g, under));
   if (IS(${KIND.gold}.)) {
-    alb = vX.x > .5 && id != ${M.gold} ? alb : gilt * (vC.rgb * .3 + .7);
-    float worn = smoothstep(.95 - age * .45, 1., n2.r * .7 + n1.b * .5) * D.x * 2.;
-    alb = mix(alb, vec3(.16, .035, .02), worn);
-    me *= vX.x > .5 && id != ${M.gold} ? .25 : 1. - worn;
-    ro += worn * .3 + .16 * age + (n2.g - .5) * .14;
+    bool own = vX.x > .5 && id != ${M.gold};
+    // squares of leaf laid one over the other by hand, none quite level; where they have gone the red lacquer shows
+    vec2 f = vW / .052 + (n4.rg - .5) * .5, k = h22(mod(floor(f), 512.)), e = abs(fract(f) - .5);
+    float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
+    slope += (k - .5) * .13 * near + (n4.gb - .5) * .10;
+    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - (.16 * k.x + .10 * lap) * near);
+    float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
+    alb = mix(alb, vec3(.17, .030, .016), worn);
+    me *= own ? .25 : 1. - worn;
+    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
   }
   if (IS(${KIND.tile}.)) {
     // borders of other colours along the edges of a roof
@@ -220,16 +229,26 @@ void main() {
   }
 #ifndef WIN
   if (IS(${KIND.mirror}.)) {
-    // little mirrors, each set a trifle askew
-    vec2 f = uv / A.yz / .045, c = floor(f);
+    // little mirrors, each set a trifle askew: the pieces of the pattern itself where it has any
+    bool cut = id == ${M.mosaic};
+    vec2 f = cut ? vec2(uv.x + uv.y, uv.x - uv.y) * 6. : uv / A.yz / .045, c = floor(f), k = h22(mod(c, 510.));
     float near = 1. - smoothstep(.012, .05, px);
-    slope += (h22(mod(c, 512.)) - .5) * .34 * near * (1. - m) * step(C.x, 1.5);
+    slope += (k - .5) * (cut ? .55 : .34) * near * (1. - m) * step(C.x, cut ? 2.5 : 1.5);
+    if (cut) {
+      // coloured foil behind glass: some pieces deep, some pale, a few clear
+      float p = h21(mod(c, 510.) + 7.);
+      alb = mix(alb, mix(alb * (.55 + .9 * k.x), vec3(.80, .86, .84), step(.90, p)), near * (1. - gap));
+      me = mix(me, .72, 1. - gap);
+    }
   }
 #endif
   if (IS(${KIND.wood}.)) {
     float grey = age * smoothstep(-.2, .5, up + .55 + n1.r * .4) * (id == ${M.shingle} ? .45 : 1.) * (1. - deep);
     alb = mix(alb, vec3(dot(alb, vec3(.3, .5, .2))) * vec3(1.22, 1.16, 1.08) + .012, grey * .85);
     ro = mix(ro, .92, grey);
+    // the grain opens as it ages, and dirt sits in it
+    float fibre = ns(vX.y > .5 ? vec2(vW.x * .35, vW.y * 9.) : vec2(vW.x * 9., vW.y * .35)).r;
+    alb *= 1. + (fibre - .5) * (.45 + .5 * age) * (1. - smoothstep(.002, .012, px));
   }
   if (IS(${KIND.iron}.)) {
     if (id == ${M.iron} && vX.x > .5) me = 0.;
@@ -240,11 +259,14 @@ void main() {
   }
   if (IS(${KIND.ruin}.)) {
     // what is left of the plaster: whole at first, then islands, most of it low down and under ledges
-    float t = n1.r * .62 + n2.g * .30 + (n4.r - .5) * .12 + .04, k = vX.x * 1.15 - .08, w = max(fwidth(t), .006);
+    float t = n1.r * .62 + n2.g * .30 + (n4.r - .5) * .12 + .04, k = vX.x * 1.15 - .08, w = max(fwidth(t), .004);
     float pl = clamp((k - t) / w + .5, 0., 1.), rim = clamp((k + .02 - t) / w + .5, 0., 1.) - pl;
     vec3 old = mix(vec3(.56, .51, .42), vec3(.24, .22, .19), clamp((n2.r - .35) * 1.6 + n3.g * .5, 0., 1.));
-    alb = mix(alb, old, pl);
-    alb *= 1. - .5 * rim;
+    // no two bricks alike: some burnt nearly black, some pale and soft
+    alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.25, .75, R.b)), .8);
+    alb = mix(alb, old * (1. + (n4.b - .5) * .3), pl);
+    alb *= 1. - .35 * rim;
+    rise = .016 * smoothstep(-.004, .010, k - t);
     slope = mix(slope, (n4.rg - .5) * .16, pl);
     ro = mix(ro, .88, pl);
     gap *= 1. - pl;
@@ -257,8 +279,12 @@ void main() {
   float open = smoothstep(.15, .8, ao), old = age * open;
   alb *= 1. + D.x * (.35 + age) * ((n1.r - .5) * 1.1 + (n2.r - .5) * .55) + (n4.b - .5) * .10 * D.x;
   float ledge = exp(-max(vE.w, 0.) * .8);
-  float run = D.y * old * wall * smoothstep(.60 - .25 * age, .92 - .15 * age, n3.g * .85 + n1.g * .30 + ledge * .16) ;
-  alb = mix(alb, vec3(.030, .029, .025) + alb * .16, clamp(run * 1.15, 0., .92));
+  // black runs start under a ledge or a crack and thin out on their way down; the finest are a finger wide
+  float drip = n3.g * .30 + n5.r * .62 + n1.g * .18 + ledge * .16 + (n5.a - .5) * .05;
+  float run = D.y * old * wall * smoothstep(.70 - .20 * age, .80 - .18 * age, drip);
+  alb = mix(alb, vec3(.034, .033, .028) + alb * .15, clamp(run * 1.05, 0., .88));
+  // and a grey bloom round them, crisp where the lime ends
+  alb *= 1. - .30 * D.y * old * smoothstep(.40, .62, n2.r * .5 + n4.r * .25 + n3.g * .3 + age * .08);
   float low = D.z * (.25 + age) * smoothstep(1.5, .0, h + (n2.g - .5) * 1.8) * wall * step(-1., h);
   alb = mix(alb, alb * vec3(.40, .37, .28), clamp(low, 0., 1.));
   alb = mix(alb, vec3(.045, .058, .018), clamp(low * smoothstep(.5, .7, n2.b) * .8 * open, 0., 1.));
@@ -271,17 +297,28 @@ void main() {
     alb = mix(alb, mix(vec3(.05, .10, .018), vec3(.16, .17, .05), n4.r), g);
     ro = mix(ro, .95, g);
   }
+  if (id == ${M.wash} || id == ${M.paint} || id == ${M.concrete}) {
+    // coats of lime laid on year after year come off in flakes; hair cracks run through what is left
+    float t = n4.r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
+    alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
+    rise = -.004 * smoothstep(-.006, .006, k - t) * step(.2, age);
+  }
+  alb *= 1. + grit * .5 * step(me, .5) * step(.5, ro);
   // ---- relief to light ----
-  vec3 n = normalize(N - (T * slope.x + K * slope.y) * im);
+  // the edges of layers catch the light like the relief does
+  vec2 dr = vec2(dFdx(rise), dFdy(rise)) * (1. - smoothstep(.006, .03, px));
+  vec3 n = normalize(N - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap;
-  gWet = (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
+  gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
     if (uRefl < -.5) discard; // not in its own mirror
     vec2 w = vL.xz;
-    vec2 s = (ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10;
+    // p: how still it lies. A breath of wind ruffles it in patches and leaves the rest like glass
+    float still = 1. - vX.x * (1. - .55 * smoothstep(.50, .66, ns(w * .013 + uTime * .0021).g));
+    vec2 s = ((ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10) * still;
     s += uRain > .001 ? ripple(w) * .12 * (1. - smoothstep(8., 30., dist)) : vec2(0.);
     Nw = normalize(vec3(s.x, 1., s.y));
     vec3 V = normalize(uCam - vP);
@@ -323,22 +360,48 @@ void main() {
   // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
   vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao * (1. - .8 * deep));
   vec3 bounce = vec3(1.10, 1., .86) * dot(uSkyCol + uGndCol, vec3(.17, .25, .08)) * (.85 + .3 * n.y);
-  c += deep * ao * bounce * mix(alb * .8, alb * (.5 + .9 * smoothstep(-.5, .8, reflect(normalize(vP - uCam), Nw).y + (n2.g - .5) * .3)), me);
+  c += deep * ao * bounce * mix(vec3(1.), vec3(1.9, 1.08, .25), me) * mix(alb * .8, alb * (.5 + .9 * smoothstep(-.5, .8, reflect(normalize(vP - uCam), Nw).y + (n2.g - .5) * .3)), me);
   if (IS(${KIND.cloth}.)) {
     // the sun shines through
     float back = max(dot(-Nw, uSun), 0.);
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
-  // metal answers the lamps with glints, where it mirrors what lies before and below it
-  vec3 F = mix(alb * .9, alb * (.45 + 1.9 * pow(max(dot(reflect(normalize(vP - uCam), Nw), normalize(vec3(turn * N) * vec3(1., 0., 1.) + vec3(0., -.35, 0.))), 0.), 3.)), me);
+  vec3 V = normalize(uCam - vP), Rv = reflect(-V, Nw);
+  // gold sees more gold: what it mirrors from below is itself and the bright terrace, not a dark lawn
+  c += me * (1. - deep) * ao * alb * alb * (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .13) * smoothstep(.30, -.45, Rv.y);
+#ifndef WIN
+  // panes too small to see still flash one by one when they turn the sun into the eye
+  if (IS(${KIND.mirror}.) || IS(${KIND.gold}.)) {
+    float s = exp2(ceil(log2(max(px * 2.2, .022))));
+    vec2 k = h22(mod(floor(vW / s), 509.)) - .5;
+    vec3 M = normalize(Nw + (k.x * normalize(cross(Nw, vec3(.01, 1., .02))) + k.y * vec3(0., 1., 0.)) * (IS(${KIND.gold}.) ? .5 : 1.1));
+    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw);
+  }
+#endif
+  vec3 side = turn * N;
   if (dusk > .001) {
-    // floodlights stand on the ground a little way off and point up
-    float hh = max(h, 0.), fall = 1. / (1. + pow(hh / uFlood.w, 1.5) * 1.6), spill = .72 + .55 * n1.b * smoothstep(9., 2., hh);
-    c += F * uFlood.rgb * dusk * vX.z * fall * spill * (.50 + .50 * clamp(1. - n.y * 1.15, 0., 1.6)) * mix(1., ao, .6);
+    // floodlights stand on the ground three metres off, one every seven metres, and each wall is lit by the two nearest: a strong one from
+    // one side, a weak one from the other. So ledges throw darkness upwards and every relief stands out
+    float hh = max(h, 0.), fall = 1.15 / (1. + pow(hh / uFlood.w, 1.3) * 3.2);
+    vec2 o = side.xz / max(length(side.xz), .02);
+    vec3 a = vec3(-o.y, 0., o.x), L1 = normalize(vec3(o.x, 0., o.y) * 2.2 + a * 3. - vec3(0., hh * .7 + 1.2, 0.)), L2 = normalize(vec3(o.x, 0., o.y) * 2.6 - a * 3.2 - vec3(0., hh * .7 + .6, 0.));
+    float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(.5, 6., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
+    vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Rv, L1), dot(Rv, L2)), 0.);
+    vec3 dif = alb * (1. - me * .75) * (nl.x * 1.05 + nl.y * .16 + .03),
+         spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(3.)), vec2(.80, .24)) * me);
+    c += (dif + spe) * uFlood.rgb * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec4 pool = textureLod(tPool, (vL.xz + n.xz * .6 - uPool.xy) * uPool.zw, 0.);
     float y = vL.y - pool.a, reach = exp(-max(y - 1., 0.) * .45) * exp(-max(-y - 5., 0.) * .16);
-    c += F * pool.rgb * dusk * reach * (.75 + .25 * n.y) * 1.6;
+    // they hang where the map grows brighter, a little over head height: that gives them a side, and things a shaded one
+    vec2 at = (vL.xz - uPool.xy) * uPool.zw;
+    const vec3 LUM = vec3(.3, .5, .2);
+    float p0 = dot(textureLod(tPool, at, 0.).rgb, LUM);
+    vec2 g = vec2(dot(textureLod(tPool, at + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, at + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
+    vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = turn * L;
+    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * dusk * reach;  // the eye gets used to a bright room
+    float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
+    c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(n, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 + 1.5 * pow(gl, 3.))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);
 }
@@ -365,6 +428,8 @@ const skinned = ({ glsl, main }) =>
     '  // ---- relief to light ----',
     () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
   );
+/** for the bench of tools/dev/kit: the sources as they are, and the table and reliefs shared by all places */
+export const sources = () => ({ VS, FS, common });
 /** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
 export function materials() {
   const { tMat, tRelief } = common();

@@ -147,7 +147,8 @@ export class Feet {
       const f = this[s],
         p = (this.phase + (s === 'L' ? 0 : 0.5)) % 1;
       f.p = p;
-      if (p < duty && f.air && (f.u > 0.6 || p < duty * 0.5)) this.plant(f, W, sp);
+      // one that motion.js has just lifted knows no place to come down yet
+      if (p < duty && f.air && f.to && (f.u > 0.6 || p < duty * 0.5)) this.plant(f, W, sp);
       else if (p >= duty && !f.air && p < 0.96) this.lift(f);
       if (f.air) {
         // where it will come down: under the hips as they will be, and as far ahead as it will be left behind
