@@ -557,9 +557,9 @@ export default [
       scene(
         {
           at: 'nan-phumin',
-          cast: { kham: [0.7, 1.8, 330, 'floor'] },
-          you: [-0.6, 1.2, 20, 'sit'],
-          shots: { 0: ['wide', 'kham'], 2: ['two', 'kham', 'you'], 4: ['close', 'kham'], 7: ['insert', 'scarf'] },
+          cast: { kham: [0.75, 0.9, 330, 'floor'] },
+          you: [-0.7, 0.2, 20, 'floor'],
+          shots: { 0: ['over', 'you', 'kham'], 2: ['two', 'kham', 'you'], 4: ['close', 'kham'], 7: ['insert', 'scarf'] },
           music: 'quiet',
           hour: 17.1,
         },

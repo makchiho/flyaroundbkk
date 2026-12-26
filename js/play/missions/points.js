@@ -12,6 +12,7 @@ export default {
   'hlp-front': 'hua-lamphong/front',
   'hlp-hall': 'hua-lamphong/board',
   'maeklong-stall': 'maeklong/mackerel',
+  'nan-phumin': 'phumin/images',
   'panyee-pitch': 'ko-panyee/pitch',
   'phuket-clock': 'phuket-old-town/clock-tower',
   'phuket-romanee': 'phuket-old-town/romanee',

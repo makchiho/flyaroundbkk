@@ -18,6 +18,7 @@ import { standing, stands } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
 import { KEY } from '../hero/key.js';
+import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
@@ -65,7 +66,7 @@ export const W = {
     if (!p) return { ...me, h: 0 };
     const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
     if (s.point) point(s, p);
-    if (s.kind === 'roof') s.y = above(s);
+    if (s.kind === 'roof' && !s.floor) s.y = above(s);
     return s;
   },
   path(names, ride, f) {
@@ -118,7 +119,7 @@ export const W = {
     const [x, z] = toScene(me.E, me.N);
     since += 1;
     // up on a terrace one waits until the terrace is there
-    if (goal?.kind === 'roof' && above(goal) === undefined && since < 900) return false;
+    if (goal?.kind === 'roof' && !goal.floor && above(goal) === undefined && since < 900) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     return since > 900 || quiet > 20;
@@ -134,8 +135,11 @@ function point(s, p) {
     q = o?.rows.points.find((q) => q.id === id);
   if (!q) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
-  if (hypot(E - p[0], N - p[1]) < 700) ((s.E = E), (s.N = N));
-  else console.warn('mission place far from its point', s.point, E | 0, N | 0);
+  if (hypot(E - p[0], N - p[1]) < 700) {
+    ((s.E = E), (s.N = N));
+    // indoors and on terraces the floor lies above the land, and the roof is no floor
+    if (q.y > 0.5) ((s.y = o.y0 + q.y), (s.floor = true));
+  } else console.warn('mission place far from its point', s.point, E | 0, N | 0);
   s.point = null;
 }
 let pin = null,
@@ -232,8 +236,9 @@ function move(to, o = {}) {
   named = id ? o.ride : null;
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
-  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind };
-  if (pin && solid.ready(x, z) && (p.kind !== 'roof' || p.y !== undefined)) ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
+  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y };
+  if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
+    ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
   if (far > 2500 && play.jump) play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id });
   else play.enter(id ? 'drive' : 'foot', how);
@@ -287,7 +292,20 @@ function walkers(dt) {
   let k = 0;
   for (const a of actors.values()) {
     // whoever plays a part does not hold a hand over their head when it rains
-    if (a.api?.person) a.api.person.dry = true;
+    const p = a.api?.person;
+    if (p) p.dry = true;
+    // where their eyes are, however they sit; slowly, so that no camera nods with them
+    if (p?.body?.p && !p.fresh) {
+      const i = BONE.head * 3,
+        y = p.body.toScene([p.body.p[i], p.body.p[i + 1], p.body.p[i + 2]])[1] + 0.07 * (p.body.k || 1) - p.y;
+      if (y > 0.3 && y < 2) a.eyes = abs(y - (a.eyes ?? 9)) > 0.25 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
+    }
+    // the ground was still coarse when they came: up or down with it when the fine one is there
+    if (p?.place && !a.with && a.y === null && (a.tread = (a.tread ?? 0) - dt) < 0) {
+      a.tread = 0.4;
+      const y = high(a.E, a.N);
+      if (abs(y - p.place[1]) > 0.03) p.y = p.place[1] = y;
+    }
     if (!a.with || !a.api) continue;
     k++;
     const inside = play.mode !== 'foot';
@@ -420,7 +438,7 @@ const eyeOf = {
       if (!a.api) return null;
       const [E, N] = p && !p.fresh ? toCountry(p.x, p.z) : [a.E, a.N],
         off = hypot(E - a.E, N - a.N) < 6;
-      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits }; // prettier-ignore
+      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes }; // prettier-ignore
     }
     const m = movers.get(id) ?? cars.get(id);
     return m?.stand ? { E: m.E, N: m.N, y: m.stand.y, yaw: m.yaw ?? 0, tall: 1.5 } : null;
@@ -464,7 +482,13 @@ function scene(spec, run) {
     yaw = at ? at.yaw + (at.kind === 'side' ? aside(at, spec) : 0) : me.yaw,
     put = ([right = 0, ahead = 0, to = 0] = []) => {
       const [e, n] = side(yaw, right, ahead);
-      return { E: at.E + e, N: at.N + n, yaw: yaw + to * RAD, kind: at.kind, y: at.kind === 'roof' ? at.y : undefined };
+      return {
+        E: at.E + e,
+        N: at.N + n,
+        yaw: yaw + to * RAD,
+        kind: at.kind,
+        y: at.kind === 'roof' || at.floor ? at.y : undefined,
+      };
     };
   if (at && spec.you) {
     const q = put(spec.you);
@@ -626,9 +650,9 @@ export function read(dt) {
   if (pin) {
     const [x, z] = toScene(pin.E, pin.N);
     if (play.mode !== 'foot' || (pin.t += dt) > 25) pin = null;
-    else if (solid.ready(x, z) && (pin.kind !== 'roof' || above(pin) !== undefined)) {
+    else if (solid.ready(x, z) && (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))) {
       const { E, N, yaw } = pin,
-        y = (pin.kind === 'roof' && above(pin)) || high(E, N);
+        y = pin.y ?? ((pin.kind === 'roof' && above(pin)) || high(E, N));
       pin = null;
       if (hypot(E - me.E, N - me.N) < 60) play.enter('foot', { x, z, y, yaw });
     }

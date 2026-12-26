@@ -28,7 +28,8 @@ export function auto(id, o = {}) {
         still = 0;
       }
       still += dt;
-      if (r.ui.ask) {
+      if (r.ui.goal?.[1] === 'Go on foot' && me.ride && me.v < 1) H.use = still % 1 < 0.2;
+      else if (r.ui.ask) {
         if (still > 1.5) r.choose(r.ui.ask.of[(o.pick ?? 0) % r.ui.ask.of.length].i);
       } else if (s.do === 'cook' && r.ui.beat) {
         const n = r.ui.beat.notes.find((q) => q.hit === null && q.at - r.ui.beat.t < dt);
