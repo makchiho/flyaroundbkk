@@ -3,12 +3,12 @@
 // for the southern chedi, twelve sides and lilac tiles for the northern one, a room with an image in each. The profiles are worked out by eye within
 // the outlines of the platforms, the images inside are guessed, and the reliefs on the walls are plain patterns of the kit.
 import { wall } from '../kit/halls.js';
-import { roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { chattra, rings } from '../kit/chedi.js';
 import { bench, lampPost } from '../kit/parts.js';
-import { lotus, polygon, square } from '../kit/outline.js';
+import { lotus, polygon } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
+import { cabin } from './cabin.js';
 export { place } from './place.js';
 const { sin, cos, tan, PI, round, max, hypot, atan2 } = Math;
 const DEG = 180 / PI;
@@ -162,40 +162,6 @@ function flight(P, g, a, b, w, { roofed = false } = {}) {
   g.pop();
 }
 
-// ---- houses ----
-function house(g, w, l, h, { colour = 0x5a4438, bay = 3 } = {}) {
-  g.ink('stucco', 0xddd4c4, { age: 0.3 }).courses(square(w, l), [[0.1, 0], [0.1, 0.5], [0, 0.6], [0, h]], { lid: false }); // prettier-ignore
-  for (const [turn, d, s] of [
-    [0, l / 2, w],
-    [90, w / 2, l],
-    [180, l / 2, w],
-    [270, w / 2, l],
-  ]) {
-    // prettier-ignore
-    const n = max(1, round(s / bay));
-    g.push().turn(turn);
-    for (let i = 0; i < n; i++) {
-      const x = ((i + 0.5) / n - 0.5) * s;
-      g.ink('glass', 0x3a4448, { p: 0.8 }).quad([x - bay * 0.36, 0.5, d + 0.03], [x + bay * 0.36, 0.5, d + 0.03], [x + bay * 0.36, h * 0.8, d + 0.03], [x - bay * 0.36, h * 0.8, d + 0.03]); // prettier-ignore
-      if (g.fine) g.ink('teak', 0x5a4030, { q: 1 }).box(x - bay * 0.36, 0.5, d + 0.05, 0.1, h * 0.8 - 0.5, 0.1).box(x + bay * 0.36, 0.5, d + 0.05, 0.1, h * 0.8 - 0.5, 0.1).box(x, 0.5, d + 0.05, 0.06, h * 0.8 - 0.5, 0.08); // prettier-ignore
-    }
-    g.pop();
-  }
-  roof(g, {
-    style: 'plain',
-    mat: 'shingle',
-    field: colour,
-    w: w + 2,
-    l: l + 2,
-    y: h - 0.3,
-    h: w * 0.42,
-    age: 0.4,
-    boardColour: 0x4a3426,
-    ground: 0x8a6a4c,
-    frame: null,
-  });
-}
-
 // ---- gardens ----
 const NORTH = [[-50.5, -31.4], [-63.5, -23.9], [-69.8, -17], [-83.2, -11.8], [-95.9, -17.1], [-102.5, -30.3], [-114.2, -40.8], [-103.3, -52], [-94, -64], [-82, -62], [-76, -52], [-60, -50], [-49, -44]]; // prettier-ignore
 const SOUTH = [[-60.8, 85.1], [-46.5, 76.9], [-28.9, 81.4], [-13, 92.6], [-7.6, 102.7], [-14.9, 127.7], [-38.5, 132.4], [-51.3, 124.5], [-65.2, 122.1], [-75.7, 109.7], [-74.2, 96.2]]; // prettier-ignore
@@ -252,12 +218,12 @@ export function build(P) {
     flight(P, g, [-3.4, -11.95, 76], [-0.4, UP + 0.05, 110.6], 3.6, { roofed: true });
   });
   P.part('houses', { near: 240 }, (g) => {
-    g.at(-26.6, -9.45, 54, 92, 1, (g) => house(g, 9.4, 18.4, 4));
+    g.at(-26.6, -9.45, 54, 92, 1, (g) => cabin(g, 9.4, 18.4, 4));
     // the shop and the hall for tea: three joined houses
-    g.at(63.4, -11.95, 53, -12, 1, (g) => house(g, 10, 12, 4.2, { colour: 0x3f5a44 }));
-    g.at(65.8, -11.95, 63.6, -12, 1, (g) => house(g, 13, 8, 3.8, { colour: 0x3f5a44 }));
-    g.at(68, -11.95, 72.4, -12, 1, (g) => house(g, 12, 9.6, 4.2, { colour: 0x3f5a44 }));
-    g.at(64.6, P.ground(64.6, 30) - 0.1, 30, 20, 1, (g) => house(g, 5, 8, 3));
+    g.at(63.4, -11.95, 53, -12, 1, (g) => cabin(g, 10, 12, 4.2, { colour: 0x3f5a44 }));
+    g.at(65.8, -11.95, 63.6, -12, 1, (g) => cabin(g, 13, 8, 3.8, { colour: 0x3f5a44 }));
+    g.at(68, -11.95, 72.4, -12, 1, (g) => cabin(g, 12, 9.6, 4.2, { colour: 0x3f5a44 }));
+    g.at(64.6, P.ground(64.6, 30) - 0.1, 30, 20, 1, (g) => cabin(g, 5, 8, 3));
   });
   P.part('fountain', { near: 160 }, (g) => {
     g.push().move(35, -11.95, 66.6);
