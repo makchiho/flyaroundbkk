@@ -1,0 +1,53 @@
+// Works out the pieces of the windows round the eye (js/land/windows.js): heights and water, what covers the ground, and its colours.
+import * as H from './height.js';
+import * as paint from './paint.js';
+const { WEST, SOUTH, sample, S } = H,
+  DRY = -500;
+// heights and water for a piece of window l
+async function heights({ l, step, r: [i0, j0, w, h] }) {
+  const E0 = WEST + i0 * step,
+    N0 = SOUTH + j0 * step,
+    E1 = E0 + w * step,
+    N1 = N0 + h * step,
+    a = new Float32Array(w * h * 2);
+  let rough = false;
+  if (l < 3) await H.need(E0, N0, E1, N1);
+  else {
+    await H.rough();
+    const [a0, b0] = H.midOf(E0, N0),
+      [a1, b1] = H.midOf(E1, N1),
+      all = [];
+    for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) all.push(H.loadMid(c, b));
+    await Promise.all(all);
+  }
+  for (let j = 0, q = 0; j < h; j++) {
+    const N = N0 + j * step;
+    for (let i = 0; i < w; i++, q += 2) {
+      const E = E0 + i * step;
+      if (l < 3) {
+        a[q] = sample(E, N, step);
+        // water keeps its level a little way inland, so that its edge is where the ground comes through
+        a[q + 1] = S.near ?? DRY;
+      } else {
+        a[q] = l === 3 ? H.middling(E, N) : H.distant(E, N);
+        a[q + 1] = DRY;
+      }
+    }
+  }
+  return { a, rough };
+}
+const light = async ({ A, B }) => ({ came: await H.loadLight(A, B) });
+const jobs = { heights, light, ...paint.jobs };
+onmessage = async ({ data }) => {
+  try {
+    const o = await jobs[data.do](data);
+    postMessage(
+      { id: data.id, ...o },
+      Object.values(o)
+        .filter((v) => ArrayBuffer.isView(v))
+        .map((v) => v.buffer),
+    );
+  } catch (e) {
+    postMessage({ id: data.id, err: String(e.stack || e) });
+  }
+};
