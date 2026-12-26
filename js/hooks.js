@@ -4,6 +4,7 @@ export const hooks = {
   cell: [], //   (cell, D) => {}   a 1250 m cell has arrived; D is the worker's raw data (see data notes in props.js)
   drop: [], //   (cell) => {}      the cell is leaving
   hour: [], //   (hour) => {}      the sun has moved
+  shift: [], // (dx, dz) => {}  the scene is measured from another point (js/land/frame.js): add this to every scene position you keep
   resize: [], // (W, H, rt) => {}  make your own targets here with rt(w, h, options)
   // Full-screen passes. Each is { on(), run(ctx, src) -> target }. ctx = { T, D, px, nf, ty, vp, pvp, ivp, dt, camera, renderer, pass, first, exposure, moved }
   //   lit:      linear HDR straight from the scene, before ambient occlusion and haze
