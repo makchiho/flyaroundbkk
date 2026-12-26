@@ -1,0 +1,20 @@
+export const place = {
+  id: 'samui',
+  name: 'Wat Phra Yai, the Big Buddha of Samui',
+  local: 'วัดพระใหญ่ เกาะสมุย',
+  lon: 100.0598,
+  lat: 9.57083,
+  yaw: 0,
+  reach: 4000,
+  level: 2.6, // the court lies a man's height or two above the sea
+  pads: [
+    { poly: [[-26,-30],[6,-36],[40,-12],[92,6],[112,14],[104,48],[80,62],[10,42],[-26,30]], y: 0, soft: 9 },
+    { x: 0, z: 0, r: 27, y: 0, soft: 5 },
+  ],
+  clear: [
+    { poly: [[-24,-26],[22,-26],[22,-13],[66,-14],[96,6],[96,30],[50,18],[50,42],[14,42],[14,24],[-24,24]], roads: false },
+  ],
+  replaces: ['Wat Phra Yai', 'วัดพระใหญ่', 'Big Buddha'],
+  about:
+    'On the little island of Ko Fan, now joined to Samui by a causeway, sits a golden Buddha twelve metres high, made in 1972. He is seen from far out at sea.',
+}; // prettier-ignore
