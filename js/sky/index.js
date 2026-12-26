@@ -34,6 +34,7 @@ export const here = {
   town: 1,
   floor: 0,
   relief: 0, // how high the hills round about rise over it
+  coast: 0, // share of water round about
   ground: 0,
   high: 0, // the eye over the sea
   sun: [0, 1, 0],
@@ -99,6 +100,7 @@ const sky = {
   uEye: v(0),
   uLie: v(new V4(0.95, 0, 0.62, 0)),
   uDark: v(new V3()),
+  uBlue: v(new V3()),
   uGal: v(new THREE.Matrix3()),
   uMilky: v(0),
   uMoonlit: v(1),
@@ -192,7 +194,7 @@ const show = (t, seconds) => {
   AIR.tSkyP.value = (prev || t).texture;
 };
 // the storms, the pieces of rain cloud they carry and the towns beyond the horizon, as they lie round the eye at this moment
-const seen = (q) => q.r + 2500 < q.dist; // from nearer by it is a ceiling, not a tower
+const seen = (q) => q.r + 800 < q.dist; // from nearer by it is a ceiling, not a tower
 function raise() {
   const A = sky.uTwA.value,
     B = sky.uTwB.value;
@@ -218,7 +220,7 @@ function raise() {
       B[i].set(
         q.anvil,
         q.id * 23,
-        ss(0.02, 0.3, q.grown) * ss(q.r + 2500, q.r + 8000, q.dist) * ss(90000, 72000, q.dist),
+        ss(0.02, 0.3, q.grown) * ss(q.r + 800, q.r + 3200, q.dist) * ss(90000, 72000, q.dist),
         q.lean[0],
       );
     }
@@ -289,7 +291,21 @@ function paintStrip(dt) {
   show(t, !dt ? 0 : book === skyMid ? strips * dt : front === skyLo ? 0.35 : strips < 150 ? 0.6 : 3);
 }
 // once a frame: follow the weather, drift the clouds, light the lightning
-const wx = { cover: 0, haze: 0, rain: 0, smoke: 0, mist: 0, hill: 0, sheet: 0, cu: 0, high: 0, cirrus: 0, heat: 0, sunk: 0 }; // the weather the light was last worked out for
+const wx = {
+  cover: 0,
+  haze: 0,
+  rain: 0,
+  smoke: 0,
+  mist: 0,
+  hill: 0,
+  sheet: 0,
+  cu: 0,
+  high: 0,
+  cirrus: 0,
+  heat: 0,
+  sunk: 0,
+  sea: 0,
+}; // the weather the light was last worked out for
 let weather = null,
   flashWas = 0,
   drift = 0;
@@ -310,10 +326,12 @@ function whereabouts(dt) {
     last.look = 2;
     const H = RING.map(([a, b]) => land.at(x + a, z + b)).sort((a, b) => a - b),
       floor = Math.max(0, Math.min(H[4], here.ground)),
-      relief = Math.max(0, H[23] - floor),
+      relief = Math.max(0, H[26] - floor),
       k = leap ? 1 : 0.12;
     here.floor += (floor - here.floor) * k;
     here.relief += (relief - here.relief) * k;
+    // how much of what lies round about is water: salt haze stands over the sea
+    here.coast += (RING.filter(([a, b]) => land.water(x + a, z + b) !== null).length / RING.length - here.coast) * k;
   }
   if (far > 1500) {
     [last.E, last.N] = [here.E, here.N];
@@ -396,8 +414,12 @@ export function skyStep(dt) {
   const f = weather?.glow || G.uFlash.value,
     B = AIR.uBolt.value,
     at = G.uStrike?.value;
-  if (at) B.set(at.x, Math.max(at.y, 0.12), at.z, 0);
-  else if (f > 0.02 && flashWas <= 0.02) {
+  if (at) {
+    // longer than 1 it would be raised to a power of thousands for a far flash, and leave a black disc in the sky
+    const y = Math.max(at.y, 0.12),
+      l = Math.hypot(at.x, y, at.z);
+    B.set(at.x / l, y / l, at.z / l, 0);
+  } else if (f > 0.02 && flashWas <= 0.02) {
     const e = camera.matrixWorld.elements,
       a = Math.atan2(-e[8], e[10]) + (Math.random() - 0.5) * 1.5,
       y = 0.1 + Math.random() * 0.22,
@@ -548,6 +570,7 @@ function relight() {
     up2 = Math.exp(-Math.max(here.high - here.floor, 0) / 1300), // from the hills one looks through less of the thick air
     town = here.town,
     moon = ss(-0.01, 0.14, here.moon[1]) * (0.35 + 0.65 * here.full ** 1.5) * nt, // moonlight
+    lit_ = ss(0.1, 0.6, town), // how much of the night here is lamplight
     dark = (here.dark = (1 - ss(0.02, 0.7, town)) * (1 - 0.75 * moon));
   sky.uHaze.value = 1.35 + 0.75 * gold + 0.25 * nt + 4.2 * smog * up2;
   sky.uEye.value = Math.max(0, here.high) / 1000;
@@ -581,7 +604,7 @@ function relight() {
   const base = 0.95 + 0.00035 * here.floor,
     over_ = Math.max(base - sky.uEye.value, 0.4);
   sky.uLie.value.set(over_, base - over_, Math.max(0.62 + here.floor / 1000 - sky.uEye.value, 0.3), 0);
-  AIR.uBase.value = here.floor + 850;
+  AIR.uBase.value = here.floor + 700; // out of the low deck, see uLie.z
   G.uCloud.value.x = 0.7 - 0.3 * sky.uCl.value.x;
   G.uCloud.value.w = Math.max(0.002, (0.74 - 0.34 * gold - 0.3 * smog) * (1 - sheet)) * day;
 
@@ -611,11 +634,17 @@ function relight() {
   const city = mix3([0.058, 0.0405, 0.039], [0.066, 0.0475, 0.0435], deck).map(
     (q) => q * nt * town * (1 + 1.5 * deck + 0.35 * smog),
   );
+  // the blue hour: light that has been scattered many times over still fills the sky when the sun has long left it
+  sky.uBlue.value
+    .set(0.0085, 0.0185, 0.043)
+    .multiplyScalar(ss(-0.27, -0.075, sy) * (1 - ss(-0.045, 0.02, sy)) * (1 - deck) * (1 - 0.4 * smog));
   // white cloud, walls and streets take the blue out of open shade by day
   const Lm = lumA,
     clear = A.map(
       (q, k) =>
-        (q + (Lm * [1.0, 1, 0.98][k] - q) * 0.4 * day) * (1 + 0.12 * day) + nt * (1 - 0.62 * dark) * [0.0095, 0.0125, 0.0235][k],
+        (q + (Lm * [1.0, 1, 0.98][k] - q) * 0.4 * day) * (1 + 0.12 * day) +
+        nt * (1 - 0.62 * dark) * [0.0095, 0.0125, 0.0235][k] +
+        0.7 * sky.uBlue.value.getComponent(k),
     );
   A = mix3(
     clear,
@@ -625,13 +654,18 @@ function relight() {
   sky.uAmb.value.set(...dome.map((q, k) => q + nt * [0.002, 0.003, 0.007][k]));
   sky.uOver.value.set(...over);
   sky.uCity.value.set(...city);
-  sky.uDark.value.set(0.0028, 0.006, 0.0175).multiplyScalar(1 - 0.72 * dark);
+  // a black night is nearly grey; the moon paints a dim copy of the day's blue; in a town the lamps keep it a dull blue as before
+  sky.uDark.value.set(
+    ...mix3([0.0019, 0.003, 0.0058], [0.0028, 0.006, 0.0175], Math.min(1, town * 1.6)).map(
+      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_),
+    ),
+  );
   sky.uGal.value
     .set(...here.turn[0], ...here.turn[1], ...here.turn[2])
     .transpose()
     .premultiply(GALAXY); // scene to globe to galaxy
   sky.uMilky.value =
-    0.034 *
+    0.021 *
     ss(-0.12, -0.28, sy) *
     (1 - ss(0.03, 0.5, town)) *
     (1 - 0.92 * Math.min(1, 1.6 * moon)) *
@@ -665,12 +699,14 @@ function relight() {
   AIR.uPole.value.set(here.turn[0][2], here.turn[1][2], here.turn[2][2]);
   AIR.uMoonC.value.set(...M.map((q) => Math.max(q, M[0] * 0.3)));
   if (sy < -0.02) {
-    G.uSunCol.value.set(0.016, 0.022, 0.036).multiplyScalar(ss(-0.04, -0.16, sy) * (1 - deck) * moon * 1.35);
+    G.uSunCol.value
+      .set(0.016, 0.022, 0.036)
+      .multiplyScalar(ss(-0.04, -0.16, sy) * (1 - deck) * moon * (1.35 + 4.2 * here.full * (1 - lit_)));
     if (sy < -0.05) G.uSun.value.copy(moon > 0.01 ? sky.uMoon.value : NOWHERE);
   }
   const sc = G.uSunCol.value,
     up = Math.max(G.uSun.value.y, 0),
-    lamps = ss(0.1, 0.6, town); // how much of the night here is lamplight
+    lamps = lit_;
   G.uHere.value.set(lamps, here.ground, here.floor, wx.heat);
   AIR.uShim.value = wx.heat;
   G.uGndCol.value.set(
@@ -692,14 +728,23 @@ function relight() {
   // haze: thin and blue at noon, golden and thick when the sun is low, lying on the ground at dawn, a wall in rain
   const dawn = am ? gold : 0,
     wall = wx.rain * deck,
+    salt = live ? wx.sea * here.coast * (1 - deck) : 0,
     mid =
       0.8e-4 +
       0.75e-4 * gold +
       0.95e-4 * nt +
       2.6e-4 * wx.haze * (1 - 0.55 * deck) +
       1.7e-4 * smog +
-      (1.0e-4 + 2.5e-4 * nt) * wall,
-    low = 0.35e-4 + 0.9e-4 * gold + 2.2e-4 * dawn + 0.7e-4 * nt + 1.8e-4 * wx.haze * (1 - 0.45 * deck) + 0.7e-4 * wall;
+      (1.0e-4 + 2.5e-4 * nt) * wall +
+      0.5e-4 * salt,
+    low =
+      0.35e-4 +
+      0.9e-4 * gold +
+      2.2e-4 * dawn +
+      0.7e-4 * nt +
+      1.8e-4 * wx.haze * (1 - 0.45 * deck) +
+      0.7e-4 * wall +
+      0.7e-4 * salt;
   AIR.uHz.value = mid + low * 0.4;
   AIR.uHaz.value.set(mid, low, wall * 3e-3, 1.1 + 2.2 * wall + 1.2 * dawn);
   AIR.uLay.value = 95 - 35 * dawn + 60 * wall;
@@ -727,7 +772,7 @@ function relight() {
   AIR.uDamp.value = 4e-4 * wall * nt;
   AIR.uFloor.value = here.floor;
   // rain seen from outside: grey, a little blue, lighter where the sky is
-  const grey = lumA * 0.62 + lumS * 0.1;
+  const grey = lumA * 0.36 + lumS * 0.06;
   AIR.uShaftC.value.set(
     ...[0.86, 0.96, 1.05].map((q, k) => q * grey * (1 - 0.35 * storm) + city[k] * 0.5 + nt * [0.0016, 0.0024, 0.0042][k]),
   );
@@ -741,7 +786,10 @@ function relight() {
     seen_ = sheet < 1 ? (1 - shut) / (1 - sheet + 1e-6) : 1, // the share of that sun that gets past the storms
     lum = 0.2126 * (sc.x * u * seen_ + A[0]) + 0.7152 * (sc.y * u * seen_ + A[1]) + 0.0722 * (sc.z * u * seen_ + A[2]);
   exposure = (0.92 + 0.36 * day - 0.17 * gold * day + 0.2 * ss(0.3, 0.75, sy)) / (Math.pow(lum, 0.8) + 0.085);
-  exposure = Math.min(exposure, 1.55 + nt * (0.55 + 1.1 * dark)) * (1 - (0.36 + 0.08 * storm) * deck * (1 - 0.7 * nt));
+  exposure =
+    Math.min(exposure, 1.55 + nt * (0.55 + 1.1 * dark + 0.7 * moon * (1 - lit_))) *
+    (1 - (0.36 + 0.08 * storm) * deck * (1 - 0.7 * nt)) *
+    (1 - 0.22 * wx.smoke);
   sky.uEx.value = exposure;
 }
 export function setDay(day) {
