@@ -134,6 +134,7 @@ ${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
+vec4 veil = vec4(0.);   // colour and thickness of the mist on water
 void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
@@ -352,7 +353,8 @@ void main() {
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
-    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames, and mist over it with it
+    c = mix(c, veil.rgb, veil.a); // mist that lies on it, if the place has a skin that says so
+    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames
     return;
   }
   if (holes < 1. && holes <= g0) discard;

@@ -6,7 +6,7 @@ import { mix, ss, curve } from '../../traffic/mesh.js';
 import { shape, car } from '../../traffic/cars.js';
 import { Parts, PART } from './parts.js';
 // what things inside are made of, see TRIM_FS in skin.js
-export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12 }; // prettier-ignore
+export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12, needle: 13 }; // prettier-ignore
 const s2 = [1, -1],
   BLACK = [0.016, 0.016, 0.017],
   DARK = [0.03, 0.03, 0.032],
@@ -23,6 +23,40 @@ const TRIMS = {
   sports: { seat: M.leather, tone: [0.13, 0.035, 0.018], lining: [0.02, 0.02, 0.021], dash: [0.014, 0.014, 0.015] },
   offroad: { seat: M.leather, tone: [0.1, 0.062, 0.035], lining: [0.24, 0.235, 0.22], dash: [0.024, 0.024, 0.024] },
 };
+// Marigold and jasmine on a thread, as it hangs in every cab, with ribbons under it. k: its size; what the flowers and the cloth
+// are made of depends on the shader that draws them
+export function garland(b, at, k, bud, cloth) {
+  b.put(at, null, k, () => string(b, 0, 0, 0, bud, cloth));
+}
+function string(b, x, y, z, bud, cloth) {
+  const flower = (px, py, pz, r, col) => b.ink(col, bud).ball(px, py, pz, r, r * 0.82, r, 8, 5);
+  const H = 0.105,
+    W = 0.05,
+    n = 46;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI,
+      big = i % 5 === 0 || i % 23 === 0,
+      c = Math.cos(a);
+    flower(x + 0.006 * Math.sin(i * 2.4), y - H + H * c, z + W * Math.sin(a) * (1 - 0.25 * c), big ? 0.0135 : 0.0088, big ? [0.86, 0.3, 0.015] : [0.8, 0.78, 0.68]); // prettier-ignore
+  }
+  flower(x, y - 2 * H - 0.014, z, 0.021, [0.88, 0.36, 0.02]);
+  for (const s of [-1, 0, 1]) {
+    // three strings of buds, each with a rose at its end
+    for (let i = 0; i < 6; i++) flower(x + 0.004 * s, y - 2 * H - 0.035 - i * 0.014, z + s * (0.006 + i * 0.0035), 0.0062, [0.82, 0.8, 0.7]); // prettier-ignore
+    flower(x + 0.004 * s, y - 2 * H - 0.125, z + s * 0.029, 0.0105, [0.55, 0.012, 0.03]);
+  }
+  for (const [k, col] of [
+    [-1, [0.7, 0.05, 0.22]],
+    [0, [0.75, 0.5, 0.03]],
+    [1, [0.05, 0.38, 0.12]],
+  ])
+    // prettier-ignore
+    for (const f of [0, 0.0012])
+      b.ink(col, cloth).sheet(
+        Array.from({ length: 9 }, (_, i) => [-1, 1].map((q) => [x - 0.012 + f + 0.006 * Math.sin(i * 0.9 + k), y - 2 * H - 0.02 - i * 0.02, z + k * (0.012 + i * 0.0032) + q * 0.0085])),
+        { out: f ? -1 : 1 },
+      );
+}
 // A seat: cushion and backrest with raised sides, a head restraint on two bars. x, y: back of the cushion at its top
 export function seat(b, x, y, z, w, T, { back = 0.58, lean = 0.3, deep = 0.5, rest = true, near = true } = {}) {
   const h = w / 2,
@@ -74,7 +108,7 @@ export function dials(b, x, y, z, tilt, r = 0.054, gap = 0.068) {
     b.ink([kind, 0, 0], M.dial).quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => at(u0 + u * r, v * r, 0)), [[-1, -1], [1, -1], [1, 1], [-1, 1]], n); // prettier-ignore
     b.of(part, () => {
       const q = [[-0.0022, -0.012], [0.0022, -0.012], [0.0009, r * 0.86], [-0.0009, r * 0.86]]; // prettier-ignore
-      b.ink([1, 0.1, 0.02], M.plastic).quad(...q.map(([u, v]) => at(u0 + u, v, 0.004)), null, n);
+      b.ink([1, 0.1, 0.02], M.needle).quad(...q.map(([u, v]) => at(u0 + u, v, 0.004)), null, n);
     });
     out[part] = { at: at(u0, 0, 0), axis: n };
   });
@@ -356,8 +390,7 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
   if (id === 'taxi') {
     // flowers under the mirror, the meter, the lamp that says the cab is free, a card with the driver's number
     const [mx_, my, ] = mirrorAt; // prettier-ignore
-    t.ink([1, 1, 1], M.flowers).tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [mx_ - 0.005, my - 0.1 - 0.062 * Math.cos(a), 0.03 * Math.sin(a)]; }), 0.0085, 7); // prettier-ignore
-    t.tube([[mx_ - 0.005, my - 0.165, 0], [mx_ - 0.005, my - 0.21, 0]], [0.012, 0.017], 7); // prettier-ignore
+    garland(t, [mx_ - 0.005, my - 0.035, 0], 0.55, M.flowers, M.flowers);
     const P = [dx + 0.03, top + 0.04, -0.33];
     t.ink(BLACK, M.plastic).soft(P[0], P[1], P[2], 0.06, 0.08, 0.2, 0.01);
     t.ink([free ? 1 : 0, 0, 0], M.free).quad([P[0] + 0.031, P[1] - 0.032, P[2] + 0.09], [P[0] + 0.031, P[1] - 0.032, P[2] - 0.09], [P[0] + 0.031, P[1] + 0.032, P[2] - 0.09], [P[0] + 0.031, P[1] + 0.032, P[2] + 0.09], flat4, [1, 0, 0]); // prettier-ignore

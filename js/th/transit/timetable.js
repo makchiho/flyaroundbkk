@@ -105,6 +105,7 @@ function table(lim, stops, half, top) {
 /**
  * rules: { H seconds of a turn, free: two tracks all the way, top m/s, dwell, ends: seconds a train stands at the ends, phase, from and to: metres left out at either end,
  *          slow: [[from, to, m/s]], single: one track at the far end, where a train goes back as it came,
+ *          never: [[from, to]] where there is no room for a passing loop,
  *          kinds: [{ id, top, serves(station) }], order: which kind each turn has, over and over; -1: that turn belongs to another line }
  * stations: [{ s, rank, ... }] ordered along the line.
  * -> { H, tables: [one for each kind], meets: [{ s, station }], phase }
@@ -136,7 +137,9 @@ export function plan(course, stations, rules) {
       }
     return t + run(lim, p, b, 1, slowest.top).t.at(-1);
   };
-  const spare = rules.dwell;
+  const spare = rules.dwell,
+    ROOM = LOOP / 2 + 80, // with the points at its ends
+    full = (x) => rules.never?.find(([a, b]) => x + ROOM > a && x - ROOM < b);
   // two tracks all the way: no need to meet anywhere in particular
   if (rules.free) {
     n = (time(start, finish) + ends) / half;
@@ -151,7 +154,7 @@ export function plan(course, stations, rules) {
     }
     let best = null;
     for (const q of L) {
-      if (q.s < here + 900 || q.s > finish - 900 || q.rank > 4) continue;
+      if (q.s < here + 900 || q.s > finish - 900 || q.rank > 4 || full(q.s)) continue;
       if (time(here, q.s) + standing + spare / 2 > half) break;
       best = q;
     }
@@ -164,7 +167,8 @@ export function plan(course, stations, rules) {
         const m = (lo + hi) / 2;
         time(here, m) + standing + spare / 2 > half ? (hi = m) : (lo = m);
       }
-      const at = Math.round(lo / 10) * 10;
+      let at = Math.round(lo / 10) * 10;
+      if (full(at)) at = Math.floor((full(at)[0] - ROOM) / 10) * 10;
       if (at < here + 600) {
         // the last bit is short, but not short enough for a long stay at the end
         const stay = 2 * (half - time(here, finish) - standing);

@@ -8,7 +8,7 @@ import { stand, fell, U } from '../trees.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
 import { COMMON } from '../shade/common.js';
-import { WEST, SOUTH } from './height.js';
+import { WEST, SOUTH, old } from './height.js';
 import { hash } from './noise.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';

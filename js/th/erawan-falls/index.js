@@ -8,7 +8,7 @@ import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
-import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock } from './rock.js';
+import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
@@ -42,8 +42,10 @@ export function build(P) {
     for (const line of BROOK) {
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
-      P.path(g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 5.2, { mat: 'rock', colour: LIME, ink: { q: 0.35, age: 0.5 }, lift: 0.12, step: 2, smooth: 4 }); // prettier-ignore
-      P.path(g, line, 3.2, { mat: 'water', colour: 0x4fa598, lift: 0.22, step: 2, smooth: 4 });
+      g.ink('rock', LIME, { q: 0.35, age: 0.5 });
+      stream(P, g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 2.4, 0.06, 0.9);
+      g.ink('water', 0x4fa598);
+      stream(P, g, line, 1.6, 0.16, 0.3);
     }
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----

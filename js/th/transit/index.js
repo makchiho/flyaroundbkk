@@ -20,6 +20,7 @@ import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
 import * as signal from './signal.js';
+import { posts } from './lights.js';
 import * as dawn from './dawn.js';
 import * as lamps from './lamps.js';
 import { roofsDirty } from '../../shade/rain.js';
@@ -66,11 +67,25 @@ const table_ = (line) => {
 const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
+  const q = line.same(s);
+  if (q && q[0].course) return railTop(q[0], q[1]);
+  let y = top_(line, s);
+  // where it leaves the rails of another it starts at their height
+  if (line.on)
+    for (const [a, b, of, d] of line.on) {
+      if (!of.course) continue;
+      const near = s >= b ? 1 - (s - b) / 200 : 1 - (a - s) / 200,
+        x = s >= b ? b : a;
+      if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
+    }
+  return y;
+}
+const top_ = (line, s) => {
   const g = table_(line),
     h = (i) => (g[i] === g[i] ? g[i] : landAt(line, Math.min(line.len, i * grade.KNOT)));
   h.land = landAt;
   return grade.railTop(line, s, h);
-}
+};
 const graded = (line, a, b) => {
   const g = table_(line);
   for (let i = Math.max(0, Math.floor(a / grade.KNOT)); i <= Math.min(g.length - 1, Math.ceil(b / grade.KNOT)); i++)
@@ -102,7 +117,12 @@ function survey(E0, N0) {
       r = 9000;
     if (E0 < a - r || E0 > c + r || N0 < b - r || N0 > d + r) continue;
     if (!l.course) {
-      l.asked ??= ask('line', { line: l.id }).then((d) => (l.take(d), (near.E = 1e9)), tell); // prettier-ignore
+      l.asked ??= ask('line', { line: l.id }).then((d) => {
+        l.take(d);
+        // what takes some milliseconds once for each line, one after the other
+        later(() => l.course.near(E0, N0, 10));
+        later(() => (posts(l), (near.E = 1e9)));
+      }, tell);
       continue;
     }
     const s = l.course.near(E0, N0, SEEN + 400);
@@ -113,11 +133,8 @@ function survey(E0, N0) {
 const SEEN = 3000, // trains
   WAY = 1500, // track
   PIECE = 100; // metres of track in one go
-const owns = (line, s) => {
-  // a stretch that two lines have in common is drawn for the one it belongs to
-  if (line.shares && s < line.shares[1] - 5) return false;
-  return true;
-};
+// a stretch that two lines have in common is drawn for the one it belongs to
+const owns = (line, s) => !line.same(s);
 
 // ---- what stands ----
 let way, houses, ties;

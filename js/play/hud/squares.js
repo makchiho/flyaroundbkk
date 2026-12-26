@@ -81,14 +81,30 @@ export function lay(g, E0, N0, E1, N1, k, ahead = 0) {
         continue;
       }
       whole = false;
-      // a coarser one in its place, cut to fit
-      for (let up = 1; up < 5; up++) {
+      // a coarser one in its place, cut to fit; or the finer ones, when the map has just drawn back
+      let any = false;
+      for (let up = 1; up < 5 && !any; up++) {
         const p = have.get(`${z + up}/${i >> up}/${j >> up}`);
         if (!p?.b) continue;
         const n = 1 << up,
           w = p.b.width / n;
         g.drawImage(p.b, (i & (n - 1)) * w, (n - 1 - (j & (n - 1))) * w, w, w, E, -N, side * 1.002, side * 1.002);
-        break;
+        any = true;
+      }
+      for (let down = 1; down < 3 && !any; down++) {
+        const n = 1 << down,
+          w = side / n;
+        for (let a = 0; a < n * n; a++) {
+          const x = a % n,
+            y = Math.floor(a / n),
+            p = have.get(`${z - down}/${i * n + x}/${j * n + y}`);
+          if (p?.b) (g.drawImage(p.b, E + x * w, -(j * side + (y + 1) * w), w * 1.002, w * 1.002), (any = true));
+        }
+      }
+      // nothing at all: one large square first (the newest question is answered first), it serves until the others come
+      if (!any && z < 11) {
+        const far = `${z + 2}/${i >> 2}/${j >> 2}`;
+        if (!have.has(far)) ask(far, z + 2, i >> 2, j >> 2);
       }
     }
   tidy();

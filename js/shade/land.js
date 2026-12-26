@@ -85,7 +85,8 @@ void main() {
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
   vec4 way_ = cutAt(vP.xz, 0.);
   if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
-  float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
+  // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
+  float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
   if (wooded(k) && d < uWoods) {
     // under the trees
@@ -98,8 +99,8 @@ void main() {
     vec4 m1 = textureLod(tNoise, vQ / 32., max(lm - 5., 0.)), m2 = textureLod(tNoise, vQ / 96. + .3, max(lm - 6.6, 0.));
     float far = 1. - smoothstep(2500., 5000., d), patch_ = (m1.r - .5) * .6 + (m2.g - .5) * .5;
     if (k == 6.) {
-      float garden = smoothstep(-.04, .10, patch_ + (m1.b - .5) * .35);
-      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
+      float garden = smoothstep(-.16, .06, patch_ + (m1.b - .5) * .35);
+      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.088, .115, .036), garden * .85), far);
     } else a *= 1. + patch_ * .55 * far;
   }
   // fields keep what stands on them as far as anyone knows it: water, young green, gold, stubble, with the rows of the plough
@@ -137,8 +138,6 @@ void main() {
     Soil S = soilOf(k, I.y, tint);
     vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
     vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
-    // trodden ways through grass, woods and groves
-    float way = !trodden(k) || abs(I.z - .502) < .0015 ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
@@ -146,16 +145,12 @@ void main() {
     a = mix(ca, cb, m);
     H = mix(A.a, B.a, m) * .035;
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
-    if (way > 0.) {
-      vec4 W = soilTex(DIRT, vQ, 1. / 3.2, gx, gy);
-      a = mix(a, uEarth * mix(1.05, .7, wooded(k) ? 1. : 0.) * W.rgb, way * .92);
-      H = mix(H, W.a * .012 - .02, way);
-      ao = mix(ao, .8 + .3 * W.a, way);
-    }
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
-    lawn.w *= smoothstep(3., 18., d) * (1. - way);
-    a = mix(a, lawn.rgb * (.42 + .5 * A.a + .3 * n2.b), lawn.w * .85);
+    // (near by one looks between the blades down to where hardly any light comes; the further off, the more one sees only their tips)
+    float tips = smoothstep(6., 45., d);
+    lawn.w *= smoothstep(2., 14., d);
+    a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
@@ -173,6 +168,15 @@ void main() {
       a = mix(a, a * .45 + vec3(.012, .012, .006), flood);
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
+    }
+    if (k == 11.) {
+      // the last tide has left puddles between the roots, and the mud shines
+      flood = smoothstep(.50, .56, n1.b * .6 + n2.g * .25 + (1. - A.a) * .22);
+      a = mix(a * 1.15, a * .5 + vec3(.010, .011, .007), flood);
+      ao = mix(ao, 1., flood);
+      H *= 1. - flood;
+      rough = .86;
+      f0 = .012;
     }
     // sand and earth by the water's edge
     vec2 w = landW(vP.xz);
@@ -193,6 +197,7 @@ void main() {
     // where the last wave has just run off the sand shines like glass
     float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
     rough = mix(mix(rough, .42, shore), .09, sheen);
+    f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
     wetness = mix(afar, flood, near);
     a = mix(base, a, near);
@@ -263,6 +268,11 @@ void main() {
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
+  // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
+  float leafy = wooded(k) ? 1. : 0.;
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
+    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
     float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
@@ -277,6 +287,7 @@ void main() {
     if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
+    if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky
     vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
     c = mix(c, mud * (1. - F) + r * F, wetness);
   }

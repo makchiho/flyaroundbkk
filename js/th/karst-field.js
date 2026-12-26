@@ -508,7 +508,7 @@ export function* ledges(F, every, seed = 1) {
  * Down every column of a grid of `every` metres: the roofs that hang free [x, y, z, metres of air below them], where dripstone grows, and the
  * lips, where the rock breaks off under a place one could stand on: [x, y, z, turn outwards in degrees, metres of air below]
  */
-export function* edges(F, every, seed = 1, from = 2.5) {
+export function* edges(F, every, seed = 1, from = 2.5, stout = 0.8) {
   const { f, box } = F, roofs = [], lips = []; // prettier-ignore
   let s = seed * 6007 + 29;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
@@ -531,14 +531,15 @@ export function* edges(F, every, seed = 1, from = 2.5) {
           for (let i = 0; i < 5; i++) f(X, (a + b) / 2, Z) > 0 === last > 0 ? (a = (a + b) / 2) : (b = (a + b) / 2);
           const e = 0.6, gx = f(X + e, a, Z) - f(X - e, a, Z), gy = f(X, a + e, Z) - f(X, a - e, Z), gz = f(X, a, Z + e) - f(X, a, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
           if (v > 0) {
-            if (gy / l > 0.55) roofs.push([X, a, Z, air(X, a, Z, 14)]);
+            if (gy / l > 0.55 && f(X, a + 1 + stout, Z) > stout) roofs.push([X, a, Z, air(X, a, Z, 14)]);
           } else if (-gy / l > 0.35) {
             // outwards until the rock is gone
             const w = hypot(gx, gz) || 1, ux = -gx / w, uz = -gz / w; // prettier-ignore
             for (let o = 0.4; o < 3.6; o += 0.4)
               if (f(X + ux * o, a - 0.6 - o * 0.5, Z + uz * o) < 0) {
                 const below = air(X + ux * (o + 0.3), a - 0.5 - o * 0.5, Z + uz * (o + 0.3), 12);
-                if (below > 3.5) lips.push([X + ux * (o - 0.2), a - o * 0.35, Z + uz * (o - 0.2), (Math.atan2(ux, uz) * 180) / Math.PI, below]); // prettier-ignore
+                // what is thinner than the grain of the far shape would hang in the air there
+                if (below > 3.5 && f(X, a - 1 - stout, Z) > stout) lips.push([X + ux * (o - 0.2), a - o * 0.35, Z + uz * (o - 0.2), (Math.atan2(ux, uz) * 180) / Math.PI, below]); // prettier-ignore
                 break;
               }
           }

@@ -42,6 +42,19 @@ assert(sum / 4000 < 0.05);
 // the squares cover everything once and neighbours differ by one step at most
 const S = [],
   [ex, ez] = toScene(E, N_);
+// ground that has not arrived yet must not pass for a mountain in the shadow maps: far out here only the empty wide windows know of it
+{
+  let asked = 0;
+  select(
+    { x: ex, z: ez },
+    1.7,
+    2.4,
+    () => 2,
+    () => assert.fail('unknown ground throws a shadow'),
+    { far: 20000, least: 6, want: (rise, s) => (asked++, assert(rise < 2000, 'unknown ground is a mountain of ' + rise), false) },
+  );
+  assert(asked > 0);
+}
 select(
   { x: ex, z: ez },
   1.7,

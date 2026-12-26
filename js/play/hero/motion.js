@@ -305,8 +305,12 @@ export class Mover {
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - (this.squint ?? 0) * 0.1 + g.eye[1] * 0.25));
     }
     this.shut = 0;
-    const smile = this.smile ?? 0.12;
-    for (const s of SIDES) set(p, 'smile' + s, spin([0, 0, 1], (s === 'L' ? 1 : -1) * 0.0 * smile));
+    // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
+    const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),
+      smile = (this.grin = mix(this.grin ?? wish, wish, ease(5, this.dt || 0.016)));
+    this.smile = undefined;
+    for (const s of SIDES)
+      set(p, 'smile' + s, qmul(spin([1, 0, 0], -0.12 * smile), spin([0, 1, 0], (s === 'L' ? 0.07 : -0.07) * smile)));
     set(p, 'jaw', spin([1, 0, 0], this.jaw ?? 0));
     this.jaw = 0;
   }
