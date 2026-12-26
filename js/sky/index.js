@@ -34,6 +34,7 @@ export const here = {
   town: 1,
   floor: 0,
   relief: 0, // how high the hills round about rise over it
+  hills: 0, // and the highest within 38 km: a range seen from the plain wears its cloud too
   coast: 0, // share of water round about
   ground: 0,
   high: 0, // the eye over the sea
@@ -315,6 +316,7 @@ const slid = (t) => [blown[0] + here.E / 1000 - t.at.x, blown[1] - here.N / 1000
 // Where the eye is now. A look at the land round about every so often tells how low the valley lies and how high the hills stand
 const last = { E: 1e9, N: 0, look: 0, town: 1, lat: 99, lon: 0 };
 const RING = list(28, (i) => [Math.sin(i * 2.4) * 900 * 1.105 ** i, Math.cos(i * 2.4) * 900 * 1.105 ** i]); // out to 13 km
+const FAR = list(44, (i) => [Math.sin(i * 2.4) * 5000 * 1.0475 ** i, Math.cos(i * 2.4) * 5000 * 1.0475 ** i]); // 5 to 37 km
 function whereabouts(dt) {
   const { x, y, z } = camera.position;
   [here.E, here.N] = toCountry(x, z);
@@ -330,6 +332,7 @@ function whereabouts(dt) {
       k = leap ? 1 : 0.12;
     here.floor += (floor - here.floor) * k;
     here.relief += (relief - here.relief) * k;
+    here.hills += (Math.max(H[27], ...FAR.map(([a, b]) => land.at(x + a, z + b))) - floor - here.hills) * k;
     // how much of what lies round about is water: salt haze stands over the sea
     here.coast += (RING.filter(([a, b]) => land.water(x + a, z + b) !== null).length / RING.length - here.coast) * k;
   }

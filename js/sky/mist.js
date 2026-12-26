@@ -33,21 +33,27 @@ float top(vec2 p, float t) {
   float n = textureLod(tNoise, q * (10. / 48000.) + uTime * .00004, 0.).r * .6 + textureLod(tNoise, q * (37. / 48000.) - uTime * .00007, 1.).g * .4;
   return t + (n - .5) * uFog.y * 3.;
 }
-// x: how much fog stands at a place, per metre; y: how deep it lies under the top
-vec2 thick(vec3 P, vec4 m) {
+// how far a place belongs to a hill that cloud can hang on, 0..1
+float near(vec3 P, float peak) {
+  return smoothstep(uHill.y - 150., uHill.y + 250., peak) * smoothstep(uHill.y - 120., uHill.y + 160., P.y) * smoothstep(peak + 420., peak + 60., P.y);
+}
+// x: how much fog and cloud stands at a place, per metre; y: how deep it lies under the top of the fog; z: the cloud alone
+vec3 thick(vec3 P, vec4 m) {
   vec2 q = P.xz + uGrid;
-  vec2 r = vec2(0., 0.);
+  vec3 r = vec3(0.);
   if (uFog.x > 0. && P.y < uFog.z) {
     float b = textureLod(tVol, vec3(q * (90. / 48000.), P.y * .0024 - uTime * .0009), 0.).r;
     float h = top(P.xz, m.r) + (b - .5) * uFog.y * 1.7 - P.y;
-    r = vec2(uFog.x * smoothstep(0., uFog.y * .8, h), max(h, 0.));
+    r = vec3(uFog.x * smoothstep(0., uFog.y * .8, h), max(h, 0.), 0.);
   }
   if (uHill.x > 0. && P.y > uHill.y - 150. && P.y < uHill.w) {
-    // only where there are hills for it to hang on
-    float near = smoothstep(uHill.y - 150., uHill.y + 250., m.g) * smoothstep(uHill.y - 120., uHill.y + 160., P.y) * smoothstep(m.g + 420., m.g + 60., P.y);
-    vec4 a = textureLod(tVol, vec3(q * (18. / 48000.), P.y * .00055).xzy + vec3(uTime * .0007, 0., 0.), 0.), f = textureLod(tVol, vec3(q * (110. / 48000.), P.y * .0030 - uTime * .002).xzy, 0.);
-    float w = smoothstep(uHill.z, uHill.z + .30, a.a * .72 + f.r * .28 + (near - 1.) * .22) * near;
-    r = vec2(r.x + uHill.x * w, max(r.y, w * 45.));
+    float k = near(P, m.g);
+    if (k > 0.) {
+      vec4 a = textureLod(tVol, vec3(q * (18. / 48000.), P.y * .00055).xzy + vec3(uTime * .0007, 0., 0.), 0.), f = textureLod(tVol, vec3(q * (110. / 48000.), P.y * .0030 - uTime * .002).xzy, 0.);
+      float g = textureLod(tVol, vec3(q * (310. / 48000.), P.y * .0075 - uTime * .004).xzy, 0.).g;  // rags at its hem
+      r.z = uHill.x * smoothstep(uHill.z, uHill.z + .20, a.a * .48 + f.r * .46 + g * .12 - (1. - k) * (1. - k) * .42) * smoothstep(0., .25, k);
+      r.x += r.z;
+    }
   }
   return r;
 }
@@ -69,24 +75,30 @@ void main() {
   // the sun shines through the fog more than it is thrown back by it
   float ahead = .30 + .55 * pow(mu, 4.) + 1.5 * pow(mu, 24.);
   t += j * 14.;
-  for (int i = 0; i < 30; i++) {
+  for (int i = 0; i < 44; i++) {
     if (t >= end || T < .02) break;
     vec3 P = uCam + D * t;
     vec4 m = low(P.xz);
-    vec2 s = thick(P, m);
+    vec3 s = thick(P, m);
     float dt = clamp(t * .10, 9., 60. + t * .012);
     if (s.x < 1e-5) {
-      // clear air: leap towards the top of the fog, not quite reaching it
-      float gap = P.y - m.r - uFog.y * 2.2;
-      if (uHill.x <= 0. && gap > 0.) dt = max(dt, min(gap / max(-D.y, .03) * .75, 5000.));
-      else dt = max(dt, t * .05);
+      // clear air: leap towards the top of the fog, not quite reaching it, and from hill to hill, by less than the map can hide
+      float gap = P.y - m.r - uFog.y * 2.2, a = uFog.x <= 0. ? 9e3 : gap > 0. ? min(gap / max(-D.y, .03) * .75, 5000.) : t * .05, b = 9e3;
+      if (uHill.x > 0.) {
+        float foot = uHill.y - 150. - P.y;
+        b = foot > 0. ? (D.y > 1e-3 ? foot / D.y + 1. : 9e3) : near(P, m.g) > 0. ? 0. : 750.;
+      }
+      dt = max(dt, min(a, b)) * (.75 + .5 * fract(j + float(i) * .618));
     } else {
       dt = min(dt, end - t + 1.);
       // how much fog the sunlight has come through, and whether a mountain stands before the sun
-      vec3 q = P + uSun * 90.;
-      float d1 = thick(q, low(q.xz)).y, open = smoothstep(m.b - 60., m.b + 60., P.y);
-      float lit = exp(-uFog.x * (s.y * .35 + d1 * .65) * .55 / max(uSun.y, .16)) * open, a = 1. - exp(-s.x * dt);
-      vec3 c = uSunCol * lit * (ahead + .45 * max(uSun.y, 0.)) + uSkyCol * (.46 + .50 * exp(-s.y * .009)) + uTown * 3.;
+      vec3 q = P + uSun * 90., s1 = thick(q, low(q.xz));
+      float open = smoothstep(m.b - 60., m.b + 60., P.y), o = uFog.x * (s.y * .35 + s1.y * .65) * .55 / max(uSun.y, .16);
+      // cloud on a hill is a heap with a bright side and a dark one
+      float od = s.z * 55. + s1.z * 150., c1 = s.z / s.x;
+      float lit = mix(exp(-o), (exp(-od) + .30 * exp(-od * .22)) * (.5 + .5 * smoothstep(uHill.y - 100., m.g + 200., P.y)), c1) * open, a = 1. - exp(-s.x * dt);
+      float sky = mix(.46 + .50 * exp(-s.y * .009), .52 + .42 * exp(-od * .5) * smoothstep(uHill.y - 150., m.g + 250., P.y), c1);
+      vec3 c = uSunCol * lit * (ahead + .45 * max(uSun.y, 0.)) + uSkyCol * sky + uTown * 3.;
       L += c * a * T;
       far += t * a * T;
       W += a * T;
@@ -234,7 +246,7 @@ export function stepMist(c, u) {
   const w = here.weather || {},
     fog = w.mist || 0,
     steam = (w.steam || 0) * ss(120, 500, here.relief), // rags that rise from wet forest when the rain is over
-    hill = Math.max(w.hill || 0, 0) * ss(300, 900, here.relief),
+    hill = Math.max(w.hill || 0, 0) * ss(300, 900, Math.max(here.relief, here.hills)),
     on = fog > 0.02 || hill > 0.05 || steam > 0.05;
   mist.on = on;
   air.uMisty.value = +on;
@@ -280,5 +292,12 @@ export function stepMist(c, u) {
       depth -
       camera.position.y;
   mist.sunk = h > 0 ? 1 - Math.exp((-own.uFog.value.x * h * 0.7) / Math.max(here.sun[1], 0.16)) : 0;
+  // nor does whoever drives up into the cloud
+  const y = camera.position.y;
+  if (both > 0.05)
+    mist.sunk = Math.max(
+      mist.sunk,
+      0.9 * ss(0.15, 0.6, both) * ss(foot - 60, foot + 200, y) * (1 - ss(-40, 260, y - here.ground)),
+    );
   pass(M, target);
 }
