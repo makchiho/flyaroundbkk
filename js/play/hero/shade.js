@@ -266,6 +266,13 @@ void main() {
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
   relief += vein * .00035 + mole * .0002 - fold_ * .00022 + noise(flat_ * 7.3, px * 7.3) * .0005;
+  float drop = 0.;
+  if (!eye) {
+    vec2 g = flat_ * vec2(105., 82.), c0 = floor(g), o = h22(c0 + 4.);
+    float r = .10 + .17 * h21(c0 + 9.), l = length(fract(g) - mix(vec2(.38), vec2(.62), o)) / r;
+    drop = step(.66, h21(c0)) * sqrt(max(1. - l * l, 0.)) * wetSkin * smoothstep(.0016, .0005, px);
+  }
+  relief += drop * .00042;
   relief += brow * .0003 - beard * dots * .00004 * fine;
   rough += (noise(flat_ * 13., px * 13.)) * .22 + knuckle * .08;
   // ---- the eye: white, iris seen through the clear part, wet all over ----
@@ -296,7 +303,8 @@ void main() {
   // ---- light ----
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0., self = own(vP - uCam, N, .0055);
   if (vSlot == 3 && !eye) self *= .4;  // the hair behind an ear is finer than the shadow map
-  rough = mix(rough, .24, wetSkin * (eye ? 0. : 1.));
+  // water stands in drops and runs in tracks: no even varnish
+  if (!eye) rough = mix(rough, mix(.44, .25, smoothstep(-.12, .2, noise(vec2(flat_.x * 6., flat_.y * 1.3), px * 6.) + .6 * drop)), wetSkin);
   gVis = 0.;
   gWet = 0.;
   gLoc = .16;
@@ -569,9 +577,9 @@ void main() {
     film = wet * clamp(lies, 0., 1.) * (.65 + .7 * noise(u * 9., px * 9.) + .5 * noise(u * 41., px * 41.));
     h += wet * (noise(u * 23., px * 23.) * .0004 + noise(u * 3.1 + .2, px * 3.1) * .002);  // water draws it into small puckers
   }
-  alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.62 + .3 * film));
-  rough = mix(rough, mix(.62, .40, film), wet);
-  f0 = mix(f0, .05, film);
+  alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.5 + .5 * film));
+  rough = mix(rough, mix(.62, .33, film), wet);
+  f0 = mix(f0, .065, film);
   vec3 M = press(N, back ? -h : h);
   M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float n0 = dot(N, uSun);

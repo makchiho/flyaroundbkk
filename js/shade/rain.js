@@ -167,7 +167,11 @@ float grass(vec3 c) {
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
   vec2 r = clamp(1.7 * vec2(1., max(V.y, .15)) / (dot(p, uF) * 2. * vec2(length(uR), length(uU))), 4. * uPx, vec2(.12));
-  for (int i = 0; i < 4; i++) g = max(g, .9 * grass(textureLod(tC, u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r, 0.).rgb));
+  for (int i = 0; i < 4; i++) {
+    vec2 q = u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r;
+    // only what lies as low as the ground here: a green shirt is no lawn
+    g = max(g, .9 * grass(textureLod(tC, q, 0.).rgb) * step(abs(ray(q).y * Z(q) - p.y), .5));
+  }
   return g;
 }
 // everything about the water at this pixel; false when there is none
