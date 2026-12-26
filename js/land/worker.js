@@ -1,6 +1,7 @@
 // Works out the pieces of the windows round the eye (js/land/windows.js): heights and water, what covers the ground, and its colours.
 import * as H from './height.js';
 import * as paint from './paint.js';
+import { woods } from './woods.js';
 const { WEST, SOUTH, sample, S } = H,
   DRY = -500;
 // heights and water for a piece of window l
@@ -17,7 +18,7 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
     const [a0, b0] = H.midOf(E0, N0),
       [a1, b1] = H.midOf(E1, N1),
       all = [];
-    for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) all.push(H.loadMid(c, b));
+    if (l === 3) for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) all.push(H.loadMid(c, b));
     await Promise.all(all);
   }
   for (let j = 0, q = 0; j < h; j++) {
@@ -30,14 +31,18 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
         a[q + 1] = S.near ?? DRY;
       } else {
         a[q] = l === 3 ? H.middling(E, N) : H.distant(E, N);
-        a[q + 1] = DRY;
+        // out there only the sea is drawn as water; its bed is let down, so that the two are kept apart
+        if (a[q] < 0.05 && H.isSea(E, N)) {
+          a[q] = -30;
+          a[q + 1] = 0;
+        } else a[q + 1] = DRY;
       }
     }
   }
   return { a, rough };
 }
 const light = async ({ A, B }) => ({ came: await H.loadLight(A, B) });
-const jobs = { heights, light, ...paint.jobs };
+const jobs = { heights, light, woods, ...paint.jobs };
 onmessage = async ({ data }) => {
   try {
     const o = await jobs[data.do](data);

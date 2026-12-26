@@ -3,6 +3,7 @@
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
+//   show(name)   another place in the same page, on the same lawn
 //   hour(h)   weather(kind)   level(0 | 1 | 2 | null)   everything at one level, or by distance as in the game      stats()
 import * as THREE from 'three';
 import * as E from '../engine.js';
@@ -14,8 +15,9 @@ import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
 import { O, frameOf } from '../land/frame.js';
-import { Place } from './kit/place.js';
-import { patterns } from './kit/shade.js';
+import { Place, geometry } from './kit/place.js';
+import { Shape } from './kit/mesh.js';
+import { CHUNKS, patterns } from './kit/shade.js';
 import { site } from './site.js';
 const q = new URLSearchParams(location.search),
   name = q.get('place') || 'swatches',
@@ -31,7 +33,7 @@ async function boot() {
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
   Object.assign(O, { x, z });
-  Object.assign(E.Q, { mirror: false, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
   await E.init(cv, true);
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
@@ -39,11 +41,9 @@ async function boot() {
   await weather.init({ still: true });
   people.init?.({ E, still: true });
   if (q.get('w')) weather.set(q.get('w'), 0);
-  P = new Place(place, { flat: !q.has('land') });
-  if (P.flat) lawn(P);
-  P.begin(build);
+  stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { P, E, THREE, look, eye, walkTo, hour, weather: sky, level, stats, land, hooks, tick });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -60,15 +60,29 @@ async function boot() {
   moving = true;
   requestAnimationFrame(loop);
 }
-// a lawn to the horizon, a little below the zero of the place so that paving wins
+let first = null; // where the lawn lies
+function stand(place, build) {
+  first ??= place;
+  P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
+  if (P.flat) lawn(P);
+  P.begin(build);
+}
+async function show(name) {
+  const { place, build } = await import(`./${name}/index.js`);
+  P.end();
+  stand(place, build);
+  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  note.textContent = `${place.name}  ${place.local}`;
+}
+// a lawn to the horizon, a little below the zero of the place so that paving wins, with holes where pads lie lower
 function lawn(P) {
-  const o = P.spec.lawn ?? 0x66743a;
-  P.part('lawn of the viewer', { near: 0, close: 0, solid: false }, (g) => {
-    g.ink('lawn', o, { age: 0.2, p: 0.25 });
-    for (const [a, b, n] of [[0, 400, 1], [400, 6000, 2]]) // prettier-ignore
-      if (n === 1) g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02); // prettier-ignore
-      else g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02, { holes: [[[-a, -a], [a, -a], [a, a], [-a, a]]] }); // prettier-ignore
-  });
+  const g = new Shape(0),
+    square = (b) => [[-b, -b], [b, -b], [b, b], [-b, b]], // prettier-ignore
+    holes = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly);
+  g.part = CHUNKS - 1;
+  g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
+  g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
+  P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
 }
 let clock = 0;
 function tick(dt) {
@@ -84,7 +98,7 @@ function tick(dt) {
 }
 // until nothing is left to do for this view
 async function settle() {
-  for (let i = 0; i < 600; i++) {
+  for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
     P.update(0.5, e, clock);
     updateProps(e);

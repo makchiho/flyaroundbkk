@@ -14,6 +14,27 @@ float pathway(vec2 q) {
   vec2 g = vec2(textureLod(tNoise, (q + vec2(e, 0.)) / 120., 3.).r, textureLod(tNoise, (q + vec2(0., e)) / 120., 3.).r) - n;
   return abs(n - .52) / (length(g) / e + .004);
 }
+// how thick the grass stands, 0 to 1: in wide patches with smaller ones in them
+float clumps(vec4 n1, vec4 n2) { return clamp(n1.r * 1.5 + n2.g * .6 - .55, 0., 1.); }
+// what a sward looks like from so far that blades run together: colour, and in w how much of the ground it hides
+vec4 sward(float k, float stage, float clump, vec3 tint) {
+  vec3 g = vec3(.135, .165, .048), straw = vec3(.36, .29, .14);
+  float w = clamp(.45 + clump, 0., 1.), own = .35;
+  if (k == 2.) g = mix(g, straw, .45);
+  else if (k == 3.) g = mix(g, straw, clamp(clump * 1.6 - .35, 0., .7));
+  else if (k == 5.) {
+    if (stage < .46) return vec4(0.);
+    g = stage < .72 ? vec3(.10, .185, .030) : stage < .88 ? vec3(.40, .29, .075) : straw;
+    w = stage < .88 ? 1. : .6;
+  }
+  else if (k == 7.) { g = mix(g, straw, .6); w = clump * .4; }
+  else if (k == 10.) g = vec3(.13, .16, .05);
+  else if (k == 12.) w = .3 + clump * .6;
+  else if (k == 16.) w = clump * .8;
+  else if (k != 0.) return vec4(0.);
+  float lum = dot(tint, vec3(.3, .55, .15)) + .003, mine = dot(g, vec3(.3, .55, .15));
+  return vec4(mix(g, tint * mix(1.2, mine / lum, .6), own), w);
+}
 bool trodden(float k) { return k != 4. && k != 5. && k != 8. && k != 9. && k != 11. && k != 13.; }
 `;
 export const SOIL_GLSL = `

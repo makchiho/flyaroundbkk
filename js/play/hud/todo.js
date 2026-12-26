@@ -21,7 +21,7 @@ export function begin(h) {
   jobs = new Jobs({
     me,
     hour: () => ctx.E?.hour ?? 12,
-    sky: () => ctx.mods?.weather?.current || 'clear',
+    sky: () => ctx.mods?.weather?.word?.() || 'clear',
     random: Math.random,
     lead(E, N, name, step) {
       const j = jobs.now;
