@@ -29,7 +29,7 @@ const field = (id) =>
 const pack = (S) => {
   const a = S.arrays();
   return [
-    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra, solid: S.solid },
+    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra, solid: S.solid, lamps: S.lamps },
     [a.position, a.normal, a.aC, a.aK, a.aS, a.index].map((q) => q.buffer),
   ];
 };
