@@ -375,13 +375,16 @@ function body({ R, F, s, at, detail, look }, skin, hidden) {
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
-    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < Math.min(top.sleeve === 0 ? 0.128 : 0.17, 0.17 - 0.06 * ss(1.18, 1.23, y)));
+    return (
+      (y > 0.76 && y < 1.0 && abs(x) < 0.2) ||
+      (y > 1.15 && y < 1.33 && abs(x) < Math.min(top.sleeve === 0 ? 0.128 : 0.17, 0.17 - 0.06 * ss(1.18, 1.23, y)))
+    );
   };
   if (m.I.length)
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
-    fine = detail > 0.7 ? 0.0056 : g,
+    fine = detail > 0.7 ? 0.0062 : g,
     h = net(
       F.limb,
       lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g * 1.25)),
@@ -640,7 +643,7 @@ function feet({ R, F, at, look, s, detail }) {
       k = up.P.length / 3,
       e = bend({ P: Float32Array.from([...up.P, ...h.P]), N: Float32Array.from([...up.N, ...h.N]), I: h.I });
     twice(R, e, STUFF.knit, SLOT.lining, { uv: uv(e), hem: () => 0, ao: (i) => (i < k ? 0.8 : [0.8, 0.5, 0.2][(i - k) % 3]) });
-    const so = bend(tread(T.sole(detail > 0.7 ? 46 : 22)));
+    const so = bend(tread(T.sole(detail > 0.7 ? 36 : 22)));
     twice(R, so, STUFF.rubber, SLOT.sole, { uv: (i) => so.uvs[i], ao: low(so, 0.02) });
     if (detail < 0.7) return;
     for (const l of T.laces) {
@@ -657,7 +660,7 @@ function feet({ R, F, at, look, s, detail }) {
   twice(R, m, STUFF.skin, SLOT.hand, { ao: (i) => ao[i] });
   if (kind === 'bare') return;
   const S = sandals(look.feet.cut),
-    so = bend(tread(S.sole(detail > 0.7 ? 46 : 22)), 0);
+    so = bend(tread(S.sole(detail > 0.7 ? 36 : 22)), 0);
   twice(R, so, STUFF.rubber, SLOT.sole, { uv: (i) => so.uvs[i], ao: low(so, 0.012) });
   const instep = (x, y, z) => F.shank(...out([x, y - lift, z]));
   for (const l of S.paths) {

@@ -257,8 +257,8 @@ void main() {
   vec2 mc = floor(flat_ * 26.), mo = h22(mc + float(vSlot) * 7.);
   float mole = step(.965, h21(mc + 3.7)) * smoothstep(.0011, .0005, length(fract(flat_ * 26.) - .25 - .5 * mo) / 26.) * (1. - lip) * (1. - nail);
   alb = mix(alb, alb * vec3(.35, .27, .24), mole * .8);
-  float dots = smoothstep(.12, .3, noise(flat_ * 38., px * 38.) + .12);
-  alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.38, .75 * dots, smoothstep(.0009, .0003, px)), 0., .8));
+  float dots = smoothstep(.12, .3, .75 * noise(flat_ * 38., px * 38.) + .75 * noise(mat2(.8, .6, -.6, .8) * flat_ * 53. + .37, px * 53.) + .12);  // two, turned: one alone shows its tiles
+  alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.36, .75 * dots, smoothstep(.0005, .00018, px)), 0., .8));
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
   alb = mix(alb, uBrow, brow * .86);
   if (head) alb = mix(alb, uBrow * .5, vI.z / 255.);  // the roots of the lashes, and the dark between the lips
@@ -295,6 +295,7 @@ void main() {
   if (eye) M = N;
   // ---- light ----
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0., self = own(vP - uCam, N, .0055);
+  if (vSlot == 3 && !eye) self *= .4;  // the hair behind an ear is finer than the shadow map
   rough = mix(rough, .24, wetSkin * (eye ? 0. : 1.));
   gVis = 0.;
   gWet = 0.;
@@ -319,6 +320,7 @@ void main() {
   float thin = vSlot == 3 && !eye ? clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
   c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .24 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
+  if (!eye) f *= smoothstep(-.02, .16, n0) * (vSlot == 3 ? .3 : 1.);  // no glitter on edges that face away from the sun
   c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
   if (eye) {
     float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
