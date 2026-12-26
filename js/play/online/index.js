@@ -433,6 +433,7 @@ export async function init(c) {
   if (!here) askTime();
   if (!url || net || c.still) return null;
   ctx = c;
+  ctx.mods ??= (await import('../../mods.js')).mods;
   net = new Net({ url, clock, secret, look: look() });
   games = new Together({ net, clock, tell: told });
   play.online = online;

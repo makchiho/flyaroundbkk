@@ -75,7 +75,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const states = () => bots.reduce((o, b) => ((o[b.net.state] = (o[b.net.state] ?? 0) + 1), o), {});
   for (const b of bots) {
     b.join();
-    if (n > 20) await sleep(15);
+    if (n > 20) await sleep(60);
   }
   const loop = setInterval(() => bots.forEach((b) => b.step()), 33);
   await sleep(6000);

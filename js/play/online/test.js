@@ -22,7 +22,9 @@ if (!P.has('half')) {
   // the frames of one tab share what is remembered; two players must not
   for (const k of ['sessionStorage', 'localStorage']) {
     const m = new Map();
-    Object.defineProperty(window, k, { value: { getItem: (i) => m.get(i) ?? null, setItem: (i, v) => m.set(i, v), removeItem: (i) => m.delete(i) } });
+    Object.defineProperty(window, k, {
+      value: { getItem: (i) => m.get(i) ?? null, setItem: (i, v) => m.set(i, v), removeItem: (i) => m.delete(i) },
+    });
   }
   const E = await import('../../engine.js'),
     THREE = await import('three'),
