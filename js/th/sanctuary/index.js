@@ -21,7 +21,7 @@ export function build(P) {
     put = (pose, t, x, y, z, turn = 0, size = 2) => { const [a, b] = spin(t, x, z); figures[pose].push([a, y, b, t + turn, size]); }; // prettier-ignore
 
   // ---- the plinth and the way up on all four sides ----
-  P.part('plinth', { near: 260, close: 30 }, (g) => {
+  P.part('plinth', { near: 260, close: 12 }, (g) => {
     const plan = []; // the outline of the cross
     for (const [t, L, W] of ARMS) { const w = W / 2 + 1.6; plan.push(spin(t, -w, L + 1), spin(t, w, L + 1)); const n = ARMS[(ARMS.findIndex((a) => a[0] === t) + 1) % 4]; plan.push(spin(t, w, n[2] / 2 + 1.6)); } // prettier-ignore
     carved(g, DARK, { age: 0.5 }).courses(plan, [[0.5, 0], [0.5, 0.35], [0.25, 0.5], [0.25, 0.9], [0.05, 1.1], [0.05, 1.7], [0.35, 1.95], [0.45, 2.15], [0.45, F]], { lid: false }); // prettier-ignore
@@ -36,7 +36,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
   for (const [i, [t, L, W]] of ARMS.entries()) {
     const l = L - C - 5, n = round(l / 5.2), bay = l / n, mid = C + l / 2, nave = W * 0.3; // prettier-ignore
     for (let k = 0; k <= n; k++) for (const s of [-1, 1]) { const [x, z] = spin(t, s * nave, C + k * bay); columns.push([x, F, z, t, [1, (k === n ? 14 : 19) / 19, 1]]); } // prettier-ignore
-    P.part('arm ' + (i + 1), { near: 260, close: 22 }, function* (g) {
+    P.part('arm ' + (i + 1), { near: 260, close: 9 }, function* (g) {
       g.push().turn(t).move(0, F, 0);
       for (const s of [-1, 1])
         for (let k = 0; k < n; k++) {
@@ -77,7 +77,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
       g.pop();
     });
     // a lower spire over each arm
-    P.part('spire ' + (i + 1), { near: 260, close: 30 }, function* (g) {
+    P.part('spire ' + (i + 1), { near: 260, close: 10 }, function* (g) {
       const w = W * 0.52, z = C + l * 0.42; // prettier-ignore
       g.push().turn(t).move(0, F, z);
       carved(g).courses(
@@ -108,7 +108,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
   }
 
   // ---- the middle: four walls of trunks, open high up into the great spire ----
-  P.part('middle', { near: 260, close: 24 }, function* (g) {
+  P.part('middle', { near: 260, close: 12 }, function* (g) {
     g.push().move(0, F, 0);
     // the corners between the arms
     for (let i = 0; i < 4; i++) {
@@ -179,7 +179,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
     [0, 3],
     [3, 8],
   ].forEach(([a, b], i) =>
-    P.part('great spire ' + (i + 1), { near: 320, close: 34 }, function* (g) {
+    P.part('great spire ' + (i + 1), { near: 320, close: 10 }, function* (g) {
       for (const [y, w, h] of TIERS.slice(a, b)) {
         g.push().move(0, y, 0), y === TIERS[7][0] ? tip(g, w * 0.55, h) : storey(g, w, h), g.pop(); // prettier-ignore
         yield;
@@ -187,7 +187,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
     }),
   );
   // the arms' roofs run against high gables on the four sides of the middle
-  P.part('high gables', { near: 260, close: 30 }, function* (g) {
+  P.part('high gables', { near: 260, close: 10 }, function* (g) {
     for (let i = 0; i < 4; i++) {
       g.push()
         .turn(i * 90)
@@ -278,8 +278,8 @@ function grounds(P) {
   P.crowd(26, 1, 4, 2.4, { y: F });
   P.crowd(-42, 42, 4, 3);
   P.walk([[-34, F, 1.5], [-12, F, 1.5], [-6, F, 5.5], [6, F, 5.5], [12, F, -1.5], [34, F, -1.5]], { width: 2, perMetre: 0.12 }); // prettier-ignore
-  P.sound('water', -30, -5, -66, { r: 80 });
-  P.sound('water', 60, -5, -40, { r: 70 });
+  P.sound('surf', -30, -5, -66, { r: 80 });
+  P.sound('surf', 60, -5, -40, { r: 70 });
   P.sound('birds', -30, 12, 44, { r: 50 });
   P.point({ id: 'temple', name: 'Sanctuary of Truth', local: 'ปราสาทสัจธรรม', x: 0, y: F, z: 9, r: 9, kind: 'view', about: 'All of it is wood, joined with pegs, dovetails and wedges. Its four wings look to the four sides and its carvings draw on the old stories of Siam, India, China and the Khmer.' }); // prettier-ignore
   P.point({ id: 'carvers', name: 'The carvers', local: 'ช่างแกะสลักไม้', x: -39, z: 39, r: 7, kind: 'view', about: 'Wood by the sea does not last for ever: what the salt and the rain have eaten is carved anew, year after year.' }); // prettier-ignore

@@ -412,7 +412,7 @@ function life(P) {
   for (const [x, z, n] of [[-24, -40, 5], [-24, -20, 5], [-24, 2, 4], [23, -46, 5], [24, -32, 5], [-25, 50, 5], [-25, 76, 5], [-14, 24, 4]]) P.crowd(x, z, n, 4, { y: 0.1 }); // prettier-ignore
   P.seat([[-9.95, 0.58, 16.6, 90], [-8.45, 0.58, 16.6, -90], [-9.95, 0.58, 20.6, 90], [-13.75, 0.58, 18.5, 90], [-12.25, 0.58, 29, -90], [-10.15, 0.58, 28.4, 90]]); // prettier-ignore
   P.sound('market', -1, 1, -30, { r: 60 });
-  P.sound('water', -1, 0, 20, { r: 40 });
+  P.sound('canal', -1, 0, 20, { r: 40 });
   P.sound('birds', 30, 8, 40, { r: 50 });
   P.point({ id: 'boats', name: 'Kitchens afloat', local: 'ก๋วยเตี๋ยวเรือ', x: E + 1, z: -40, r: 5, kind: 'food', about: 'Boat noodles are cooked in the boat and handed up in small bowls. In the morning, before ten, there are most boats.' }); // prettier-ignore
   P.point({ id: 'bridge', name: 'The footbridge', local: 'สะพานข้ามคลอง', x: -0.5, y: 2.9, z: BRIDGES[0], r: 4, kind: 'view', about: 'From up here the canal lies below you with all its boats.' }); // prettier-ignore

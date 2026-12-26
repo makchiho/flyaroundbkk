@@ -79,7 +79,7 @@ export function theBeach(P) {
   P.walk(walk(360, 680, 0), { width: 4.6, perMetre: 0.12 });
   P.walk(walk(60, 660, 44), { width: 5, perMetre: 0.05 });
   for (const u of [84, 160, 238, 306, 402, 462, 548, 626]) { const [x, z] = beach(u, 38); P.crowd(x, z, 5, 5); } // prettier-ignore
-  for (const u of [100, 260, 420, 580]) P.sound('water', beach(u, 52)[0], 0, beach(u, 52)[1], { r: 70, gain: 0.7 });
+  for (const u of [100, 260, 420, 580]) P.sound('surf', beach(u, 52)[0], 0, beach(u, 52)[1], { r: 70, gain: 0.7 });
   const [x, z] = beach(210, 34);
   P.point({ id: 'beach', name: 'Pattaya Beach', local: 'หาดพัทยา', x, z, r: 9, kind: 'view', about: 'Almost three kilometres of sand in the curve of the bay. In 2018 and 2019 it was filled up with new sand, for the sea had taken most of it.' }); // prettier-ignore
 }

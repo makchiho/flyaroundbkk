@@ -1,7 +1,7 @@
 // Hua Hin: the wooden station house and its pavilion, and the beach at the end of the street that leads down from it. Outlines and ways: the open map (OpenStreetMap, Overture).
 // The years are as given in encyclopaedias; the looks of house and pavilion are drawn after their known manner, not measured. Track, trains and the platforms beside the track belong to js/th/transit.
 import { house, pavilion, platforms } from './house.js';
-import { engine } from './engine.js';
+import { engine } from './steam.js';
 import { theBeach } from './beach.js';
 import { stall } from '../kit/houses.js';
 import { bench, lampPost } from '../kit/parts.js';

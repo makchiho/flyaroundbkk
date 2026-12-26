@@ -135,8 +135,8 @@ export function pier(P) {
   const t = turnOf(a, b), k = t / DEG, [mx, mz] = mix(a, b, 0.55); // prettier-ignore
   P.seat([-14, -7, 0, 3.5, 10.5].flatMap((d) => [-1.4, 0.9].map((e) => [mx + sin(k) * (d + 0.05) + cos(k) * e, Y + 0.5, mz + cos(k) * (d + 0.05) - sin(k) * e, t]))); // prettier-ignore
   P.point({ id: 'pier', name: 'Bali Hai Pier', local: 'ท่าเรือแหลมบาลีฮาย', x: stemAt(-60), y: Y, z: -60, r: 7, kind: 'view', about: 'From here ferries and speedboats leave for Ko Lan, the island with the clear water that you see to the west.' }); // prettier-ignore
-  P.sound('water', stemAt(-150), 0, -150, { r: 60 });
-  P.sound('water', -120, 0, -370, { r: 60 });
+  P.sound('surf', stemAt(-150), 0, -150, { r: 60 });
+  P.sound('surf', -120, 0, -370, { r: 60 });
 }
 
 // Moored, at anchor, and under way as the clock of the world says
