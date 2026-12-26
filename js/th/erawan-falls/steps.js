@@ -41,15 +41,15 @@ export const outlet = (q) => shore(q, 0)[1];
 /** what the land has to do: a broad seat in the valley for each step, then its bank, its pool, and the terrace above the fall */
 export function pads() {
   const P = [], to = (q, L) => L.map((p) => out(q, ...p).map((v) => +v.toFixed(1))), box = (q, x0, x1, z0, z1) => to(q, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); // prettier-ignore
-  const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft });
+  const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft, dry: true }); // dry: the brook of the map stays out, ours is drawn here
   for (const q of STEPS) add(box(q, -q.w * 0.8, q.w * 0.8, 1, outlet(q) + 3), q.y + 0.4, 14);
-  // the bed of the brook falls steadily from one level to the next; only where the land has it otherwise
+  // the bed of the brook falls steadily from one level to the next
   RAVINE.slice(0, 6).forEach((line, i) => {
     const up = STEPS.find((q) => q.level === i + 2), low = STEPS.findLast((q) => q.level === i + 1), T = []; // prettier-ignore
     for (let k = line.length - 1, y = low.y + low.drop + 0.1; k >= 0; k--) T[k] = y = min(up.y - 0.35, max(y + 0.1, line[k][3]));
     for (let k = 0; k + 1 < line.length; k++) {
-      const [x, z, h] = line[k], [u, v, m] = line[k + 1], y = (T[k] + T[k + 1]) / 2, l = hypot(u - x, v - z), a = (4 * (v - z)) / l, b = (-4 * (u - x)) / l; // prettier-ignore
-      if (max(abs(h - T[k]), abs(m - T[k + 1])) > 0.9) add([[x + a, z + b], [u + a, v + b], [u - a, v - b], [x - a, z - b]].map((p) => p.map((v) => +v.toFixed(1))), y, 7); // prettier-ignore
+      const [x, z, h] = line[k], [u, v, m] = line[k + 1], y = (T[k] + T[k + 1]) / 2, l = hypot(u - x, v - z), a = (5 * (v - z)) / l, b = (-5 * (u - x)) / l; // prettier-ignore
+      add([[x + a, z + b], [u + a, v + b], [u - a, v - b], [x - a, z - b]].map((p) => p.map((v) => +v.toFixed(1))), y, 7); // prettier-ignore
     }
   });
   // over the highest wall the brook comes out of a cleft in the mountain

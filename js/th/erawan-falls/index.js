@@ -119,9 +119,9 @@ export function build(P) {
     });
   });
   const ferns = STEPS.flatMap((q, n) => ferny(q).map(([x, y, z, size], i) => [...spot(q, x, z, y), i * 77 + n, size, i % 3 ? 0x4c7a30 : 0x3d6a2c])); // prettier-ignore
-  P.copies('fern', { near: 24, far: 130 }, fern, ferns);
+  P.copies('fern', { near: 24, far: 130, cast: false }, fern, ferns);
   const hung = STEPS.flatMap((q, n) => hanging(q).map(([x, y, z, l], i) => [...spot(q, x, z, y), q.turn + ((i * 37 + n) % 40) - 20, [1.5, l, 1.5]])); // prettier-ignore
-  P.copies('creeper', { near: 26, far: 150 }, creeper, hung);
+  P.copies('creeper', { near: 26, far: 150, cast: false }, creeper, hung);
   // ---- people: some bathe, some sit on the rim, some walk up ----
   for (const level of [1, 2, 3, 4, 5, 7]) {
     const q = STEPS.find((q) => q.level === level), s = SIDE[level - 1], [x, , z] = spot(q, s * (q.pool[0] + 2), outlet(q) - 3.5, 0); // prettier-ignore
