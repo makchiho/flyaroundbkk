@@ -69,6 +69,11 @@ export class Ground {
     const q = (v) => Math.max(0, Math.min(this.n - 1, Math.floor(((v + this.half) / this.N) * this.n)));
     return this.cover[q(y) * this.n + q(x)];
   }
+  // among trees: forest, mangrove, orchards and plantations
+  wood(x, y) {
+    const k = this.land(x, y);
+    return k === 1 || k > 10;
+  }
   wet(x, y) {
     const k = this.land(x, y);
     return k === 9 || k === 11;

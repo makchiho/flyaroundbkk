@@ -1,12 +1,12 @@
 // The whole page kept open, so that a picture from the eye of somebody who stands in the street takes seconds instead of minutes.
-//   node tools/dev/roadside/live.cjs serve [CHECKOUT roadside] [--w 960 --h 540 --full --port 8831] &      opens it, answers until stopped
+//   node tools/dev/roadside/live.cjs serve [CHECKOUT roadside] [--w 960 --h 540 --full --win (as Windows sees it) --port 8831] &      opens it, answers until stopped
 //   node tools/dev/roadside/live.cjs shot out.jpg [--n 2 (across)] [--port 8831] "E,N,up,turn,tilt,field @hour #js" ...
 //   "&KIND n,dist,side,up,tilt,field @hour" instead of a place: the front of the n-th nearest thing of that kind, side: degrees round it
 //   node tools/dev/roadside/live.cjs js "return ..."        reload        rain|storm|haze|clear       stop
 // E, N: country metres or longitude, latitude of the EYE; up: above the ground; turn: 0 looks north, clockwise; tilt: degrees down.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const S = process.env.THAI || path.join(os.homedir(), 'thai'), a = process.argv.slice(2), o = { w: 960, h: 540, port: 8831, n: 2 }, rest = [];
-while (a.length) { const k = a.shift(); if (k === '--full') o.full = 1; else if (/^--(w|h|port|n)$/.test(k)) o[k.slice(2)] = +a.shift(); else rest.push(k); }
+while (a.length) { const k = a.shift(); if (k === '--full' || k === '--win') o[k.slice(2)] = 1; else if (/^--(w|h|port|n)$/.test(k)) o[k.slice(2)] = +a.shift(); else rest.push(k); }
 const what = rest.shift();
 if (what !== 'serve') {
   const r = http.request({ port: o.port, method: 'POST' }, (q) => { let s = ''; q.on('data', (d) => (s += d)); q.on('end', () => console.log(s)); });
@@ -23,7 +23,7 @@ async function serve(co) {
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|no pixels/.test(m.text()) && said.push(m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 400)));
   const open = async () => {
-    await p.goto(`http://localhost:8800/${co}/index.html?still&n=1${o.full ? '' : '&lite'}${weather ? '&w=' + weather : ''}&at=${at}`);
+    await p.goto(`http://localhost:8800/${co}/index.html?still&n=1${o.full ? '' : '&lite'}${o.win ? '&win=1' : ''}${weather ? '&w=' + weather : ''}&at=${at}`);
     await p.waitForFunction(() => document.title === 'ready');
     await p.evaluate(inside);
   };

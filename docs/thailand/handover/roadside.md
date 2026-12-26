@@ -1,7 +1,7 @@
 # Handover: roadside
 
 Everything that stands, hangs or is sold along the roads of the country and of Bangkok. The rules, the models, the wires, the stands one can
-use and the tests are written, and it has been looked at in the real page: see "What has been seen, and what never".
+use and the tests are written, and most of it has been looked at in the real page: see "What has been seen, and what never".
 
 ## What stands and where
 All in `js/th/roadside/` unless a path is given. `SEAMS.md` there tells other parts what they may call.
@@ -24,6 +24,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   it measures how far the wall is and gives nine metres of wall one trade, so that stools, jugs and a tub stand together.
 - Shut stands: `shut(kind)` in `stands.js` names what a stand turns into, `hours()` in `stalls.js` does it by the clock (`pile.turn`), and tells
   `index.js` to put its lamps out.
+- `models/village.js` the shop of a village, open and boarded up; `street()` in `life.js` puts one to every few hundred metres outside towns.
+- `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
 - `glow.js` pools of lamplight on open ground, one draw call. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
@@ -52,25 +54,24 @@ DUMP=$HOME/thai/work/roadside-dump.json node tools/test/roadside.mjs, then tools
   (it draws no prints, no textures, no shadows; signs are blank there and only there).
 
 ## What has been seen, and what never
-- Seen in the browser: only the test page, twice, early on: poles, and the carts of `roadside-carts.jpg`. They looked good.
-- Seen as sketches, about ten rounds: most models, and streets of Chiang Mai and Bangkok's rim (rails, medians, markets, stations, lanes).
-- **Never seen in the browser**: anything of `index.js` in the real page, `signs.js`, `signals.js`, `stalls.js` with people, `fumes.js`,
-  `stead.js`, the new surfaces in `js/shade/road.js`, night, rain, golden hour. All shaders do compile, and `roadpage.mjs` runs the logic.
-  One picture of a street in Chiang Mai was about to be taken when the work moved; nothing came of it.
+All of it in the real page through `live.sh`, on a software card at 800 x 450 with the lighter settings such a card gets, unless it says otherwise.
+- Chiang Mai, old town: day, dusk, night. Carts, tables under bulbs, shop fronts, shut stands, pools of lamplight.
+- Bangkok's rim: petrol station day and night, market, fruit stand, tree shrine.
+- Bangkok's middle, next to `main`: Siam three times, Yaowarat twice, an ordinary street, two of them at night. Tables, benches, scooters and taxi
+  ranks of the old city were better and stay (`stead.js`); my carts are better; plain streets have gained most.
+- Only on the test page: spirit houses, sala, bus shelter, coffee stand, station shop, hedges and clipped trees.
+- **Never seen**: direction boards and town names in the page, traffic lights with their count-down, a phone, a real graphics card, Windows.
 
 ## Known faults and doubts, worst first
-1. Unseen, see above. First suspects: heights on slopes, flat things (drains, manholes, zebra) fighting with the road (`PULL`), words on signs.
-2. Bangkok must look at least as good as before: `stead.js` swaps carts, poles, lamps, benches in Siam, Yaowarat, Chatuchak. If something is
-   wrong there, take its name out of `stead.js` and the old model is back. `js/hero/furniture.js` still puts its own steam at the place of the
-   old noodle cart (0.55, 1.05, 0.05): drop it for carts that were swapped, `fumes.js` has its own.
+1. `js/worker.js` knows the trees of the map, and `ground.js` keeps clear of them (`trunk`); trees that `js/land/woods.js` plants in villages are
+   not known to the rules, so a stand may still meet one there.
+2. Words on boards and stones (`signs.js`) and `signals.js` have not been looked at in the page.
 3. Lanes before detached houses are sparse by intent (see below); together with `houses` they may be too bare, or just right.
-4. Triangles: 90,000 to 110,000 in the two tested places, about 17,000 more in the shadow maps (limit 350,000), of which poles, scooters and drains take most. Shorter ranges for
-   scooters (160 m) and drains would be the first saving.
-5. Moved name boards over thatched and tin stalls have not been looked at again; in the picture the roof still hides part of some.
-6. `rules.js` takes 0.3 to 0.9 s a cell in the worker on a busy machine; harmless, but things may pop in when driving fast. The nearest cell goes
-   first; the nearest squares of a cell could too.
-7. In `js/shade/road.js` the branches are flattened by hand for Direct3D, but nothing has been run through `tools/windows-shaders`.
-8. Junctions of hand-made districts keep their old lights; `signals.js` covers all others (24 near the eye).
+4. The table of models is a texture of 896 rows, about 850 used. The next big model needs more rows (`pile.js`).
+5. `rules.js` takes 0.1 to 0.2 s a cell in the worker; things may pop in when driving fast. The nearest cell goes first; the nearest squares of a
+   cell could too.
+6. In `js/shade/road.js` the branches are flattened by hand for Direct3D, but nothing has been run through `tools/windows-shaders`.
+7. Junctions of hand-made districts keep their old lights; `signals.js` covers all others (24 near the eye).
 
 `tools/test/page.mjs` starts the whole page at the street in Chiang Mai without an error of the roadside. It ends with FAULTS all the same: 15 shapes
 stay behind when the scene moves to another frame. By their attributes they belong to cars, people and boats, not to this folder.

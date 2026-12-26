@@ -365,7 +365,7 @@ float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not
     a = pow(at.z > .5 ? named : ink, vec3(2.2));
     int b = m - 33;
     if (back && b != 4) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
-    else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .22 + own * .5);
+    else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .03 + own * .6);
     a *= .92 + .12 * n.r;
     a = mix(a, a * vec3(.72, .68, .60), smoothstep(.55, .85, n.g) * .45);
     ro = .42 + .2 * n.g;
