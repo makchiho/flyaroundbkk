@@ -35,6 +35,7 @@ function paint() {
   const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
+  t.flipY = false; // goodsAt() in shade.js counts the rows from the top
   t.anisotropy = 4;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;

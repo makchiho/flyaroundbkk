@@ -303,6 +303,7 @@ const TRADES = [
     for (let x = -w / 2 + 1.35; x < w / 2 - 1.3; x += 1.3) {
       m.put(x + 0.02, 0, -d * 0.55, L, rack(1.35, [NOODLE, BAG, SWEETS], 0.34, 0xf0f2f2)(d * 0.5));
       m.put(x - 0.02, 0, -d * 0.55, -L, rack(1.35, [CAN, SOAP, BAG], 0.34, 0xf0f2f2)(d * 0.5));
+      m.put(x, 0, -d * 0.3 + 0.32, 0, rack(1.35, [SWEETS, BAG, SWEETS], 0.3, 0xf0f2f2)(0.72)); // the end that faces the door
     }
     left(m, R, -d * 0.75, 0.3, rack(1.8, [PAPERS, TOYS, CREAM, PAPERS], 0.3, 0xf0f2f2)(d * 0.4));
     left(m, R, -0.95, 0.65, (m) => {
