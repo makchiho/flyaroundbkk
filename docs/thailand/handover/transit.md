@@ -106,3 +106,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
 sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.
+
+## Lines on the same rails (new)
+
+`shares` in rail.json tells only of the first kilometres. Beyond that, 160 km more lay twice on the same place: rails, platforms, crossings, signals. `SAME` in lines.js names those stretches. Ask `line.same(s)` whose rails these are, `line.kin(s)` which lines have trains there; booms and signals heed them all. The line to Nam Tok now runs every 30 minutes (was 20), twice the beat of the south, or its trains would drift through others; `never` keeps passing loops off the Kwai bridge and the viaducts of Tham Krasae. `tools/test/transit-same.mjs` checks all of it.
