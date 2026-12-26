@@ -187,8 +187,13 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
   return end;
 }
 // railing from x0 to x1 at z, standing on y
-export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false) {
+export function railing(m, x0, x1, y, z, c, h = 0.95, wooden = false, fine = true) {
   const ink = () => (wooden ? m.ink(c, M.wood, 60, 9, 110) : m.ink(c, M.plain, 60, 110));
+  if (!fine) {
+    ink().box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, 'dlrb');
+    m.ink(c, M.bars, 60, wooden ? 15 : 12, 200, 0).wall(x0, x1, y, y + h - 0.06, z);
+    return m.solid(x0, x1, z - 0.05, z + 0.05, y, y + h);
+  }
   ink()
     .box(x0, x1, y + h - 0.06, y + h, z - 0.03, z + 0.03, '')
     .box(x0, x1, y + 0.1, y + 0.14, z - 0.02, z + 0.02, '');
@@ -389,7 +394,7 @@ export const plinth = (m, b, w, out = 0.05) =>
 // before a closed one flickers. n: which of the wide signs
 export function board(m, x0, x1, y0, y1, z, d, n, lit, e = 0.04) {
   m.ink([0.36, 0.36, 0.36], M.steel).box(x0, x1, y0, y1, z, z + d, 'bf');
-  m.wall(x0, x1, y0, y0 + e, z + d).wall(x0, x1, y1 - e, y1, z + d);
-  m.wall(x0, x0 + e, y0 + e, y1 - e, z + d).wall(x1 - e, x1, y0 + e, y1 - e, z + d);
+  if (e) m.wall(x0, x1, y0, y0 + e, z + d).wall(x0, x1, y1 - e, y1, z + d);
+  if (e) m.wall(x0, x0 + e, y0 + e, y1 - e, z + d).wall(x1 - e, x1, y0 + e, y1 - e, z + d);
   return m.ink(0xffffff, M.sign, n, lit).wall(x0 + e, x1 - e, y0 + e, y1 - e, z + d - 0.004, true);
 }

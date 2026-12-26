@@ -329,8 +329,9 @@ export class Mason {
         this.v(x + c * r1, y + h1, z + q * r1, c * e1, f1, q * e1, t * Math.max(r0, r1), h1);
         if (i) {
           const o = s + i * 2;
-          this.tri(o - 2, o, o + 1);
-          this.tri(o - 2, o + 1, o - 1);
+          // where it ends in a point one of the two is nothing
+          if (r0 > 0.002) this.tri(o - 2, o, o + 1);
+          if (r1 > 0.002) this.tri(o - 2, o + 1, o - 1);
         }
       }
     }
@@ -339,18 +340,26 @@ export class Mason {
   // a wall from x0 to x1, y0 to y1 at z, with openings [x0, x1, y0, y1], and the reveals of the openings, `deep` metres inwards
   pierced(x0, x1, y0, y1, z, holes, deep = 0, reveal = null) {
     const H = holes.filter((h) => h[1] > x0 && h[0] < x1 && h[3] > y0 && h[2] < y1),
-      X = [...new Set([x0, x1, ...H.flatMap((h) => [Math.max(h[0], x0), Math.min(h[1], x1)])])].sort((a, b) => a - b);
-    for (let i = 1; i < X.length; i++) {
-      const a = X[i - 1],
-        b = X[i],
-        m = (a + b) / 2;
-      let y = y0;
-      for (const h of H.filter((h) => h[0] < m && h[1] > m).sort((p, q) => p[2] - q[2])) {
-        this.wall(a, b, y, Math.max(y, h[2]), z);
-        y = Math.max(y, h[3]);
-      }
-      this.wall(a, b, y, y1, z);
-    }
+      // cut into upright strips or into level ones, whichever makes fewer pieces; o: 0 along x, 2 along y
+      strips = (o, a0, a1, b0, b1) => {
+        const X = [...new Set([a0, a1, ...H.flatMap((h) => [Math.max(h[o], a0), Math.min(h[o + 1], a1)])])].sort((a, b) => a - b),
+          out = [];
+        for (let i = 1; i < X.length; i++) {
+          const m = (X[i - 1] + X[i]) / 2;
+          let b = b0;
+          const add = (to) => to - b > 1e-3 && out.push([X[i - 1], X[i], b, to]);
+          for (const h of H.filter((h) => h[o] < m && h[o + 1] > m).sort((p, q) => p[2 - o] - q[2 - o])) {
+            add(Math.min(h[2 - o], b1));
+            b = Math.max(b, h[3 - o]);
+          }
+          add(b1);
+        }
+        return out;
+      },
+      up = strips(0, x0, x1, y0, y1),
+      level = H.length ? strips(2, y0, y1, x0, x1) : up;
+    if (up.length <= level.length) for (const [a, b, c, d] of up) this.wall(a, b, c, d, z);
+    else for (const [c, d, a, b] of level) this.wall(a, b, c, d, z);
     if (deep > 0) {
       const was = [this.r, this.g, this.b, this.m, this.d0, this.d1, this.d2, this.d3],
         sky = this.sky;
