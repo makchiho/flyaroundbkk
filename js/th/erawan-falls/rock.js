@@ -228,8 +228,19 @@ export function brook(g, q) {
   const z0 = outlet(q) - 1.2, n = 6; // prettier-ignore
   g.solid(false).ink('water', MIDDLE, { q: 1 });
   grid(g, 2, n, (k, j) => {
-    const z = z0 + (1 - j / n) * 9, w = 1.7 + 0.6 * noise(z * 0.4, 2) + 1.2 * ease(z0 + 2.4, z0, z); // prettier-ignore
-    return [[(k - 1) * w, -0.01 - 0.012 * (z - z0), z], [0, 1, 0], k, z, 0, [0.3 - 0.22 * abs(k - 1), 0.3, 0.8, 1]];
+    const z = z0 + (1 - j / n) * 7.4, w = 1.7 + 0.6 * noise(z * 0.4, 2) + 1.2 * ease(z0 + 2.4, z0, z); // prettier-ignore
+    return [
+      [
+        (k - 1) * w,
+        -0.01 - 0.012 * (z - z0) - 0.45 * ease(5.6, 7.4, z - z0),
+        z,
+      ] /* it bows down into the bed that goes on from here */,
+      [0, 1, 0],
+      k,
+      z,
+      0,
+      [0.3 - 0.22 * abs(k - 1), 0.3, 0.8, 1],
+    ];
   });
   g.solid(true);
 }

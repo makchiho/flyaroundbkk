@@ -11,10 +11,10 @@ let [cmd, what, ...rest] = process.argv.slice(2);
 if (cmd === 'open') {
   const { chromium } = createRequire(import.meta.url)('playwright'),
     port = +(rest[0] || 8811);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); // prettier-ignore
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-http-cache'] }); // prettier-ignore
   const p = await b.newPage({ viewport: { width: 800, height: 500 } });
   let log = [];
-  // else a module changed a minute ago comes out of the browser's store
+  // else a module changed a minute ago comes out of the browser's store; the workers have only the switch above against it
   await (await p.context().newCDPSession(p)).send('Network.setCacheDisabled', { cacheDisabled: true });
   p.setDefaultTimeout(300000);
   p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));

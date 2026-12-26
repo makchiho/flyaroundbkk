@@ -166,7 +166,7 @@ export function build(P) {
   P.part('high viharn', { near: 200 }, (g) => {
     const { z, w, l, h } = EAST;
     g.at(0, 0, z, 0, 1, (g) => base(g, w, l, h, { steps: 4, plaster: 0.15, grass: 0.55, floor: FLOOR }));
-    for (const x of [-4.6, 4.6]) stairs(P, g, x, z + l / 2 - 1, 2.6, h);
+    for (const x of [-4.6, 0, 4.6]) stairs(P, g, x, z + l / 2 - 1, x ? 2.6 : 3, h); // the middle one lies on the way everybody walks
     stairs(P, g, 0, z - l / 2 + 1, 2.6, h, 180);
     g.at(0, h, z - 6.9, 0, 1, (g) => throne(g, 4.6, 3, 1.1));
   });
