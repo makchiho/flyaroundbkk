@@ -1913,3 +1913,31 @@ body:not(.fly) #go ~ #bar #fly {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.board td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  vertical-align: baseline;
+}
+.board b {
+  font-weight: 400;
+  font-size: 17px;
+}
+.board small,
+.board td:nth-child(2) {
+  color: #b9c0c9;
+  font-size: 14px;
+}
+.board td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.cards .done {
+  opacity: 0.66;
+}

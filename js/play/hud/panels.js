@@ -11,7 +11,7 @@ import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
 import * as todo from './todo.js';
-import { together, wardrobe } from './rooms.js';
+import { together, wardrobe, stories, departures } from './rooms.js';
 const body = document.body.classList;
 export let open = null; // 'map' | 'menu' | 'photo'
 /** h = { me, S, ctx, hud } from index.js */
@@ -70,10 +70,8 @@ export function panels({ me, S, ctx, hud }) {
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online })[
-        w
-      ]?.() ?? true,
-    pages: { together, wardrobe }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board })[w]?.() ?? true, // prettier-ignore
+    pages: { together, wardrobe, stories, departures }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},
     map: () => showMap(),

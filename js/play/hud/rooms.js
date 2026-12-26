@@ -1,7 +1,8 @@
-// Two pages of the menu that belong to others: playing together (play.online) and clothes (play.hero). SEAMS.md says what they are asked for.
+// Pages of the menu that belong to others: playing together (play.online), clothes (play.hero), stories (play.missions), trains and boats
+// (play.transit). SEAMS.md says what they are asked for.
 import { play } from '../index.js';
 import { kept, keep } from './save.js';
-import { t, own, metres } from './say.js';
+import { t, own, other, metres, minutes } from './say.js';
 import { el } from './panes.js';
 const word = (w, f, cls = 'word') => el('button', { type: 'button', className: cls, textContent: w, onclick: f }),
   row = (a, ...b) => el('div', { className: 'row' }, el('span', { textContent: a }), ...b),
@@ -106,4 +107,44 @@ export function wardrobe(box) {
     list.append(b);
   }
   box.append(list);
+}
+
+// the missions one can play, as cards: those at hand first, those already told last
+export function stories(box, api) {
+  const list = el('ul', { className: 'cards' }),
+    L = play.missions
+      .list()
+      .map((m, i) => ({ ...m, i }))
+      .sort((a, b) => !!a.done - !!b.done || !!a.locked - !!b.locked || a.i - b.i);
+  for (const m of L) {
+    const b = word(t(m.done ? 'again_story' : 'begin'), () => (api.close(), m.start()), m.done ? 'word' : 'main');
+    b.disabled = !!m.locked;
+    const words = el('div', {}, el('b', { textContent: own(m.name) }), el('p', { textContent: own(m.locked || m.line) }));
+    words.append(el('small', { textContent: [own(m.part), m.far != null ? metres(m.far) : ''].filter(Boolean).join(', ') }));
+    list.append(el('li', { className: m.done ? 'done' : '' }, words, b));
+  }
+  box.append(list);
+}
+
+// the next trains, boats and buses from the stations round here; on board, what one can ask for
+export function departures(box, api) {
+  const T = play.transit,
+    aboard = T.menu?.() || [],
+    near = T.around?.(play.me.x, play.me.z, 1500) || [];
+  if (aboard.length) {
+    const g = el('div', { className: 'pick' });
+    for (const c of aboard) g.append(word(own(c.label), () => (api.close(), c.use()), 'main'));
+    box.append(g);
+  }
+  for (const s of near.slice(0, 6)) {
+    const rows = el('table', { className: 'board' }),
+      next = T.board(s.id ?? s.en).slice(0, 6);
+    for (const d of next) {
+      const line = el('td', { textContent: own(d.name) || d.line }),
+        to = el('td', {}, el('b', { textContent: own(d.to) }), ' ', el('small', { textContent: other(d.to) }));
+      rows.append(el('tr', {}, to, line, el('td', { textContent: d.in < 45 ? t('now') : minutes(d.in) })));
+    }
+    if (next.length) box.append(el('h3', { textContent: own(s) }), rows);
+  }
+  if (!box.children.length) box.append(text(t('no_trains'), 'lead'));
 }
