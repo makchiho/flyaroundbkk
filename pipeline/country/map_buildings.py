@@ -1,0 +1,405 @@
+"""Every building of a block as a box or an outline with height, kind and colour.
+
+Heights: the map's own, else its floors, else measured from space in the towns, else what such a building has in a Thai village, by its use,
+size, shape and the street it stands on."""
+
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pyarrow as pa
+import shapely
+from scipy.spatial import cKDTree
+
+import map_space as space
+from map_base import BLOCK, CELL, box_of, degrees, finished, lonlat, metres, names, say
+from map_fetch import batches
+
+from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column
+
+LEAST = 11  # square metres: smaller things are left out
+TOWN = 230  # buildings in a cell from which on heights are read from space
+COLUMNS = ["id", "geometry", "height", "num_floors", "min_height", "class", "subtype", "is_underground", "has_parts", "names"]
+
+# Roofs as they are seen from above, on screen (0 to 255), and how common they are on houses: north, north-east, centre, south
+ROOF = np.array(
+    [
+        [176, 176, 172],  # zinc, new
+        [138, 136, 130],  # zinc, old
+        [128, 98, 78],  # zinc, rusty
+        [150, 148, 142],  # grey fibre cement
+        [112, 110, 106],  # the same, darkened by weather
+        [150, 84, 58],  # red brown concrete tiles
+        [176, 104, 66],  # orange tiles
+        [120, 66, 50],  # dark red
+        [92, 116, 150],  # blue sheet
+        [92, 124, 100],  # green sheet
+        [206, 202, 194],  # white sheet
+        [94, 84, 76],  # dark brown tiles
+    ],
+    "f4",
+)
+SHARE = np.array(
+    [
+        [7, 12, 6, 14, 14, 15, 10, 9, 4, 3, 3, 12],
+        [17, 20, 14, 9, 7, 9, 7, 5, 7, 4, 4, 3],
+        [13, 15, 8, 13, 9, 11, 9, 6, 7, 4, 5, 4],
+        [10, 15, 9, 15, 13, 12, 9, 7, 5, 3, 3, 4],
+    ],
+    "f4",
+)
+
+
+def region(lon, lat):
+    """0 north, 1 north-east, 2 centre and east coast, 3 south."""
+    if lat < 11.8:
+        return 3
+    if lat > 16.9 and lon < 101.4 or lat > 15.9 and lon < 99.4:
+        return 0
+    return 1 if lon > 101.3 and lat > 14.1 or lon > 101 and lat > 16.4 else 2
+
+
+def read(I, J):
+    """All buildings whose middle lies in the block, as arrays."""
+    box = box_of(I, J, BLOCK)
+    w, s, e, n = degrees(box)
+    rows, parts = [], []
+    part = [t for t in batches("buildings", "building_part", (w - 0.01, s - 0.01, e, n), [*COLUMNS[:5], "building_id"])]
+    parent = {}
+    if part:
+        part = pa.concat_tables(part, promote_options="permissive")
+        for k, g in zip(part["building_id"].to_pylist(), shapely.area(shapely.from_wkb(part["geometry"].to_numpy(zero_copy_only=False)))):
+            parent[k] = parent.get(k, 0) + g
+    split = set()
+
+    def take(t, whole):
+        geo = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
+        ids = t["id" if whole else "building_id"].to_pylist()
+        if whole and parent:
+            area = shapely.area(geo)
+            cut = np.array([k in parent and parent[k] > 0.5 * a for k, a in zip(ids, area)])
+            split.update(k for k, c in zip(ids, cut) if c)
+            keep = ~cut
+        else:
+            keep = np.ones(len(geo), bool) if whole else np.array([k in split for k in ids], bool)
+        geo = shapely.transform(geo, metres)
+        b = shapely.bounds(geo)
+        x, y = (b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2
+        keep &= (x > box[0] - 200) & (x < box[2] + 200) & (y > box[1] - 200) & (y < box[3] + 200) & ~(finished(x - 300, y - 300) & finished(x + 300, y + 300))
+        geo = np.where(np.isin(shapely.get_type_id(geo), (3, 6)) & keep, geo, None)
+        geo, i = shapely.get_parts(geo, return_index=True)
+        if not len(geo):
+            return
+        b, area = boxes(geo), shapely.area(geo)
+        x, y = b[:, 0], b[:, 1]
+        ok = (area > LEAST) & (b[:, 3] > 0) & (x >= box[0]) & (x < box[2]) & (y >= box[1]) & (y < box[3])
+        if whole:
+            ok &= ~np.array([bool(v) for v in t["is_underground"].to_pylist()])[i]
+        ok &= ~finished(x, y)
+        i = i[ok]
+        cls = column(t, "class", str)[i]
+        label = [names(v)[1] or names(v)[0] if v else "" for v in t["names"].to_pylist()] if whole else [""] * t.num_rows
+        rows.append(
+            dict(
+                box=b[ok],
+                area=area[ok],
+                high=column(t, "height")[i],
+                floors=column(t, "num_floors")[i],
+                foot=np.nan_to_num(column(t, "min_height")[i]),
+                cls=cls.astype("U24"),
+                sub=column(t, "subtype", str)[i].astype("U24"),
+                label=np.array(label, "U40")[i],
+                # only outlines that are far from a rectangle are drawn as they are
+                geo=np.where(area[ok] < 0.83 * b[ok, 2] * b[ok, 3], np.where(area[ok] > 130, geo[ok], None), None),
+            )
+        )
+
+    for t in batches("buildings", "building", (w - 0.01, s - 0.01, e, n), COLUMNS):
+        take(t, True)
+    if len(part) and split:
+        take(part, False)
+    if not rows:
+        return None
+    B = {k: np.concatenate([r[k] for r in rows]) for k in rows[0]}
+    rows.clear()
+    # nothing but the names of temples is needed later
+    ok = B["cls"] != "bridge_structure"
+    return {k: v[ok] for k, v in B.items()}
+
+
+def towns(B, box):
+    """Cells with so many buildings that their heights are worth reading: their columns and rows within the block, 32 x 32."""
+    c, r = np.floor((B["box"][:, 0] - box[0]) / CELL).astype(int), np.floor((B["box"][:, 1] - box[1]) / CELL).astype(int)
+    many = np.bincount(np.clip(r, 0, 31) * 32 + np.clip(c, 0, 31), minlength=1024).reshape(32, 32)
+    return many >= TOWN
+
+
+def measured(B, box, cells):
+    """For each building the height four fifths of it stay below, seen from space; 0 where nothing was seen."""
+    out = np.zeros(len(B["area"]))
+    b = B["box"]
+    c, r = (np.clip(np.floor((b[:, k] - box[k]) / CELL).astype(int), 0, 31) for k in (0, 1))
+    town = cells[r, c]
+    u = np.linspace(-0.44, 0.44, 7)
+    U, V = (q.ravel() for q in np.meshgrid(u, u))
+    # squares of 2.5 km, side by side: a window of each raster that is small enough and not mostly empty
+    k = np.where(town, (r // 2) * 16 + c // 2, -1)
+
+    def one(j):
+        here = np.nonzero(k == j)[0]
+        q = b[here]
+        cos, sin = np.cos(q[:, 4])[:, None], np.sin(q[:, 4])[:, None]
+        x, y = U * q[:, 2:3], V * q[:, 3:4]
+        h = space.building_heights((q[:, 0:1] + x * cos - y * sin).ravel(), (q[:, 1:2] + x * sin + y * cos).ravel()).reshape(len(here), -1)
+        h.sort(1)
+        return here, h[:, int(h.shape[1] * 0.8)]
+
+    with ThreadPoolExecutor(6) as ex:
+        for here, h in ex.map(one, np.unique(k[k >= 0])):
+            out[here] = h
+    return out
+
+
+def streets(B, L):
+    """Distance to the nearest edge of a street, its class, and whether the long side runs along it."""
+    n = len(B["area"])
+    far, cls, along = np.full(n, 1e3), np.full(n, 9), np.zeros(n)
+    use = [r for r in L if r[0] < 7 and not r[2] & 32]
+    if not use:
+        return far, cls, along
+    # points every 6 m or so on all streets
+    P, C, A, W = [], [], [], []
+    for r in use:
+        p = r[3]
+        d = np.hypot(*np.diff(p, axis=0).T)
+        s = np.concatenate([[0], np.cumsum(d)])
+        at = np.arange(3, s[-1], 7.0)
+        if not len(at):
+            at = np.array([s[-1] / 2])
+        k = np.clip(np.searchsorted(s, at) - 1, 0, len(d) - 1)
+        t = ((at - s[k]) / np.maximum(d[k], 1e-6))[:, None]
+        P.append(p[k] * (1 - t) + p[k + 1] * t)
+        C.append(np.full(len(at), r[0]))
+        A.append(np.arctan2(*(p[k + 1] - p[k]).T[::-1]))
+        W.append(np.full(len(at), r[1]))
+    P, C, A, W = map(np.concatenate, (P, C, A, W))
+    b = B["box"]
+    for most in (6, 4):  # any street first; a main street nearby counts for more
+        m = C <= most
+        if not m.any():
+            continue
+        d, i = cKDTree(P[m]).query(b[:, :2], distance_upper_bound=90, workers=2)
+        ok = np.isfinite(d)
+        i = np.where(ok, i, 0)
+        turn = A[m][i] - b[:, 4]
+        reach = np.abs(np.sin(turn)) * b[:, 2] / 2 + np.abs(np.cos(turn)) * b[:, 3] / 2 + W[m][i] / 2
+        gap = np.where(ok, np.maximum(d - reach, 0), 1e3)
+        better = ok & ((gap < 14) if most == 4 else True)
+        far, cls, along = np.where(better, gap, far), np.where(better, C[m][i], cls), np.where(better, np.abs(np.cos(turn)), along)
+    return far, cls, along
+
+
+def temples(B, sites, spots, x, y):
+    """Which buildings stand in the grounds of a temple, and which of them are its halls."""
+    n = len(x)
+    of = np.full(n, -1)
+    tree = shapely.STRtree(shapely.points(x, y))
+    k = 0
+    for g in sites:
+        of[tree.query(g, predicate="contains")] = k
+        k += 1
+    if len(spots):
+        d, i = cKDTree(spots).query(np.column_stack([x, y]), distance_upper_bound=75)
+        m = np.isfinite(d) & (of < 0)
+        of[m] = k + i[m]
+        k += len(spots)
+    hall = np.isin(B["cls"], ("temple", "monastery", "shrine"))
+    b, area = B["box"], B["area"]
+    ratio = b[:, 2] / np.maximum(b[:, 3], 1)
+    fill = area / np.maximum(b[:, 2] * b[:, 3], 1)
+    # halls are long, well built rectangles, and most look east
+    east = np.abs(np.cos(b[:, 4]))
+    score = fill * 2 + east + np.clip(1 - np.abs(ratio - 2), 0, 1) + np.clip(np.log2(np.maximum(area, 1) / 90), 0, 2) * 0.6
+    may = (of >= 0) & (area > 80) & (area < 1100) & (fill > 0.78) & (ratio > 1.25) & (ratio < 4) & (b[:, 3] < 20)
+    i = np.nonzero(may)[0]
+    i = i[np.lexsort((-score[i], of[i]))]
+    first = np.r_[True, of[i][1:] != of[i][:-1]] if len(i) else np.zeros(0, bool)
+    rank = np.arange(len(i)) - np.maximum.accumulate(np.where(first, np.arange(len(i)), 0)) if len(i) else np.zeros(0, int)
+    hall[i[(rank < 3) & (score[i] > 3.3)]] = True
+    hall &= (b[:, 3] < 26) & (area > 40) & (area < 1800)
+    return of >= 0, hall
+
+
+def colours(P, x, y, area, kind, where, rng):
+    """Colours of roofs. What the satellite sees of a large roof is the roof; of a small one it is mostly garden, so there it only says which
+    of the usual roofs is the most likely."""
+    seen = P[:, :3].astype("f4")
+    grey = seen.mean(1, keepdims=True)
+    direct = np.clip((seen - grey) * 1.6 + grey * 1.1 + 6, 18, 250)
+    tint = (seen - grey) / np.maximum(grey, 20)  # reddish, greenish, bluish
+    tint -= np.median(tint, 0) * 0.8
+    base = ROOF.mean(1, keepdims=True)
+    own = (ROOF - base) / base
+    # likely: common in this region, and of the tint and brightness that shine through
+    light = (grey[:, 0] - np.median(grey)) / 40
+    fit = np.log(SHARE[where] / SHARE[where].sum())[None] + np.clip(tint @ own.T * 22, -2.2, 2.2) + np.clip(light[:, None] * (base[:, 0] - 130) / 50, -1.6, 1.6)
+    pick = np.argmax(fit + rng.gumbel(size=fit.shape), 1)
+    usual = ROOF[pick] * rng.uniform(0.86, 1.1, (len(x), 1))
+    trust = np.clip((area - 160) / 700, 0, 0.9)[:, None]
+    trust = np.where(np.isin(kind, (0, 2, 3, 4, 6))[:, None], np.maximum(trust, 0.45), trust)
+    # flat roofs of concrete are grey
+    flat = np.isin(kind, (0, 2, 3, 4, 6))[:, None]
+    usual = np.where(flat, usual * 0.35 + usual.mean(1, keepdims=True) * 0.6 + 8, usual)
+    return np.clip(usual * (1 - trust) + direct * trust, 18, 250)
+
+
+def dress(B, I, J, L, land, spots):
+    """Height, kind, colour, foot of every building. land: {'temple': shapes, 'school': ..., 'industrial': ..., 'greenhouse': ..., 'resort'},
+    spots: {'temple': points, 'fuel': points}."""
+    box = box_of(I, J, BLOCK)
+    rng = np.random.default_rng((I + 100) * 1000 + J + 100)
+    n = len(B["area"])
+    b, area, cls, sub = B["box"], B["area"], B["cls"], B["sub"]
+    x, y, long, wide = b[:, 0], b[:, 1], b[:, 2], b[:, 3]
+    fill = area / np.maximum(long * wide, 0.1)
+    lon, lat = lonlat((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    where = region(lon, lat)
+    rd = rng.random((n, 3))
+    tree = cKDTree(b[:, :2])
+    d, _ = tree.query(b[:, :2], k=min(13, n), workers=2)
+    crowd = d[:, -1] if n > 12 else np.full(n, 500.0)  # metres to the twelfth neighbour: 25 in a town, 60 in a village, 200 on the land
+    gap, road, along = streets(B, L)
+    cells = towns(B, box)
+    seen = measured(B, box, cells)
+
+    high, floors = B["high"], B["floors"]
+    mapped, counted = high > 1, floors > 0
+    typo = mapped & counted & (floors > 3) & ((high > floors * 6) | (floors < 60) & (high < floors * 2))
+    typo |= mapped & (high > 60) & (area < 250)
+    mapped &= ~typo
+    H = np.where(mapped, high, np.where(counted, floors * FLOOR + 1.2, 0.0))
+    known = mapped | counted
+    space_ = ~known & (seen >= 2.4)
+    # what is seen from space blurs small roofs into their gardens: a little more than it says
+    H = np.where(space_, np.minimum(np.where(seen > 84, 86 + rd[:, 0] ** 1.6 * 58, seen + 0.5), np.maximum(6, np.sqrt(area) * 7)), H)
+
+    inside = lambda k: np.zeros(n, bool)
+    if any(len(v) for v in land.values()):
+        points = shapely.STRtree(shapely.points(x, y))
+
+        def inside(k):
+            m = np.zeros(n, bool)
+            if len(land.get(k, ())):
+                m[points.query(land[k], predicate="contains")[1]] = True
+            return m
+
+    school = inside("school") | (sub == "education")
+    works = inside("industrial")
+    glass = inside("greenhouse") | (cls == "greenhouse")
+    wat, hall = temples(B, land.get("temple", ()), spots.get("temple", np.zeros((0, 2))), x, y)
+
+    # ---- what kind of building ----
+    house = np.isin(cls, HOMES)
+    kind = np.full(n, 2)
+    kind[(area < 400) & (fill > 0.66) & (wide > 4.5)] = 1
+    kind[house & (area < 800)] = 1
+    # rows of shophouses: along the main street of a village or a town, in a crowd, one behind the pavement
+    main = (road <= 4) & (gap < 13) & (crowd < 62) | (road <= 5) & (gap < 7) & (crowd < 27)
+    # one long outline along the street, or narrow plots side by side that run away from it
+    series = main & ~house & (wide > 6) & (wide < 24) & (fill > 0.7) & (long > 1.9 * wide) & (along > 0.85)
+    plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
+    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24))
+    kind[row] = 0
+    block = main & ~row & ~house & (area > 90) & (area < 700) & (H == 0) & (rd[:, 0] < np.where(road <= 3, 0.45, 0.28))
+    kind[block | (H > 8.6) & (area < 700) & ~row & ~wat & (kind == 1) & (rd[:, 1] < 0.6)] = 2
+    big = area > 620
+    kind[big & (H < 14) & ~row | np.isin(cls, HALLS) & (H < 24) | works & (area > 260) & (H < 14)] = 5
+    farm = (long > 38) & (long > 3.4 * wide) & (wide > 6) & (crowd > 45) & ~school & ~row  # chickens, pigs, mushrooms
+    kind[farm | glass] = 5
+    kind[(area > 2600) & (H >= 13) & (H < 46) & ~works] = 6
+    teach = school & (long > 22) & (wide > 5.5) & (wide < 20)
+    kind[teach] = np.where(rd[:, 1] < 0.55, 1, 2)[teach]
+    tall = H > 26
+    office = np.isin(cls, ("office", "commercial")) | (sub == "commercial")
+    kind[tall] = np.where(office | (rd[:, 1] < 0.12), 4, 3)[tall]
+    kind[np.isin(cls, (*FLATS, "hotel")) & (H > 13)] = 3
+    kind[np.isin(cls, ROOFS) & (H < 12) | (area < 26) & (H < 4)] = 8
+    kind[hall & (H < 32)] = 7
+
+    # ---- how high, where nobody knows ----
+    want = H <= 0
+    two = rd[:, 0] < np.clip(np.interp(crowd, [20, 40, 90], [0.62, 0.42, 0.3]) + (area > 110) * 0.12 - (area < 55) * 0.3 - (area > 260) * 0.15, 0.03, 0.8)
+    guess = np.where(two, 6.3 + 1.5 * rd[:, 2], 3.7 + 1.2 * rd[:, 2])
+    guess = np.where(area < 28, 2.7 + 0.9 * rd[:, 2], guess)
+    storeys = np.where(crowd < 30, 2 + (rd[:, 1] > 0.3) + (rd[:, 1] > 0.72), np.where(rd[:, 1] < 0.72, 2, 3))
+    guess = np.where(kind == 0, storeys * 3.4 + 0.9, guess)
+    guess = np.where(kind == 2, np.where(area > 90, 1.4 + 3.3 * (1 + (rd[:, 2] > 0.25) + (rd[:, 1] > 0.78)), 3.6), guess)
+    guess = np.where(kind == 5, np.clip(3.6 + np.sqrt(area) * 0.105, 4.5, 11.5) * (0.9 + 0.25 * rd[:, 2]), guess)
+    guess = np.where(farm, 3.6 + 1.2 * rd[:, 2], guess)
+    guess = np.where(glass, 3.4 + 0.8 * rd[:, 2], guess)
+    guess = np.where(teach, np.where(long > 45, 3, 2 + (rd[:, 2] > 0.7)) * 3.4 + 1.2, guess)
+    named = np.array([STOREYS.get(c, 0) for c in cls])
+    guess = np.where((named > 0) & ~house & (kind != 7), named * FLOOR + 1, guess)
+    guess = np.where(kind == 8, np.where(area > 90, 4.6 + rd[:, 2], 2.6 + 0.9 * rd[:, 2]), guess)
+    H = np.where(want, guess, H)
+    # a hall is as high as it is wide: its walls end at 0.55 H and the roof adds 0.62 of its width (js/shade/box.js)
+    H = np.where((kind == 7) & ~mapped, np.clip(wide * 0.62 + 1.6, 4.2, 14), H)
+
+    # petrol stations: the wide roof next to the point
+    fuel = spots.get("fuel", np.zeros((0, 2)))
+    if len(fuel):
+        dist, i = tree.query(fuel, k=min(6, n), distance_upper_bound=45)
+        for q, m in zip(dist.reshape(len(fuel), -1), i.reshape(len(fuel), -1)):
+            m = m[np.isfinite(q)]
+            m = m[(area[m] > 70) & (area[m] < 900) & (fill[m] > 0.75) & (wide[m] > 6) & ~known[m]]
+            if len(m):
+                m = m[np.argmin(np.abs(np.log(area[m] / 260)))]
+                kind[m], H[m] = 8, 5.6 + rng.random() * 0.6
+
+    P = space.tone(space.picture(*lonlat(x, y)))
+    rgb = colours(P, x, y, area, kind, where, rng)
+    pale = glass | (kind == 8) & (area > 70)
+    rgb[pale] = rgb[pale] * 0.3 + np.array([214, 218, 216]) * 0.7
+    # schools and offices of the state wear orange, blue or green
+    proud = teach & (rd[:, 2] < 0.6)
+    rgb[proud] = ROOF[np.array([6, 8, 9, 6, 5])[(rd[proud, 0] * 5).astype(int)]] * rng.uniform(0.9, 1.1, (proud.sum(), 1))
+    foot = np.clip(np.where(B["foot"] < H - 2, B["foot"], 0), 0, 63)
+    say(
+        f"  buildings {n:,}: heights from the map {mapped.sum():,}, floors {(counted & ~mapped).sum():,}, space {space_.sum():,}, "
+        f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; town cells {cells.sum()}"
+    )
+    poly = (fill < 0.82) & (area > 130) & ~np.isin(kind, (1, 8, 7))
+    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, rgb=rgb, poly=poly, geo=B["geo"], area=area, hall=hall, fill=fill, series=series & (kind == 0))
+
+
+def rows_of_houses(D, rng):
+    """A row that the map knows as one long outline becomes groups of houses, each group as high as its owner built it."""
+    m = np.nonzero(D["series"] & ~D["poly"] & (D["l"] > 15))[0]
+    if not len(m):
+        return D
+    keep = np.ones(len(D["x"]), bool)
+    keep[m] = False
+    new = {k: [] for k in ("x", "y", "l", "w", "a", "h", "base", "kind", "rgb")}
+    for i in m:
+        L, a = D["l"][i], D["a"][i]
+        unit = L / max(2, round(L / 4))
+        left, at = round(L / unit), -L / 2
+        while left > 0:
+            k = min(left, int(rng.choice((1, 2, 3, 4, 5, 6), p=(0.12, 0.2, 0.22, 0.2, 0.14, 0.12))))
+            mid = at + k * unit / 2
+            step = rng.choice((-3.3, 0, 0, 0, 3.3)) if D["h"][i] < 17 else 0
+            new["x"].append(D["x"][i] + np.cos(a) * mid)
+            new["y"].append(D["y"][i] + np.sin(a) * mid)
+            new["l"].append(k * unit)
+            new["w"].append(D["w"][i] * rng.choice((1, 1, 0.94)))
+            new["a"].append(a)
+            new["h"].append(max(D["h"][i] + step + rng.uniform(-0.2, 0.4), 4))
+            new["base"].append(0)
+            new["kind"].append(0)
+            new["rgb"].append(np.clip(D["rgb"][i] * rng.uniform(0.82, 1.15), 18, 250))
+            at += k * unit
+            left -= k
+    out = {k: np.concatenate([D[k][keep], np.array(v)]) for k, v in new.items()}
+    extra = len(new["x"])
+    out["poly"] = np.concatenate([D["poly"][keep], np.zeros(extra, bool)])
+    out["geo"] = np.concatenate([D["geo"][keep], np.full(extra, None)])
+    return out
