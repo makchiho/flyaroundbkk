@@ -59,7 +59,7 @@ export function face(f) {
     const t = min(abs(x) / mw, 1),
       k = max(0, 1 - t ** 2.4) ** 0.72;
     return [
-      -0.0722 - 0.0011 * N2(x / 0.0052, 0) + 0.0005 * N2((abs(x) - 0.0095) / 0.006, 0) - 0.0004 * ss(0.7, 1, t),
+      -0.0722 - 0.0011 * N2(x / 0.0052, 0) + 0.0005 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0011 * ss(0.45, 1, t),
       0.0082 * lp * k * (1 - 0.17 * N2(x / 0.0034, 0) + 0.1 * N2((abs(x) - 0.0066) / 0.0045, 0)) * (1 - 0.18 * t),
       0.0101 * lp * k * (1 - 0.12 * t),
     ];
@@ -202,12 +202,17 @@ function rings(f, rows, cols, W) {
     }
   return { P, N, I, cols, [W]: w };
 }
-const OUT = [0.0008, 0.0019, 0.0033, 0.0052, 0.0077, 0.0108, 0.014];
+const OUT = [0.0008, 0.0019, 0.0033, 0.0052, 0.0077, 0.0105, 0.013, 0.0165],
+  // the outer rings slip under the skin that goes on from there
+  under = (d, a, b) => 0.0007 * ss(a, b, d);
+/** how far forward the edge of a lid lies at x, y: on the ball, but in the corners never further behind the skin than `deep` */
+export const rim = (skin, x, y, r, deep) =>
+  max(max(1e-6, r * r - (x - E[0]) ** 2 - (y - E[1]) ** 2) ** 0.5 + E[2], fromFront(skin, x, y + HEAD[1]) - deep);
 /** The left eye's lids. weights: how far a corner follows the closing lid, plus for the upper and minus for the lower. */
 export function eyelid(F, detail = 1) {
   const cols = detail > 0.7 ? 34 : detail > 0.3 ? 18 : 12,
     H = HEAD[1],
-    out = detail > 0.3 ? OUT : [0.0019, 0.0052, 0.0125],
+    out = detail > 0.3 ? OUT : [0.0019, 0.0052, 0.0095, 0.0165],
     edge = (c) => {
       const a = (c / cols) * TAU,
         x = E[0] + F.wide * cos(a),
@@ -215,16 +220,18 @@ export function eyelid(F, detail = 1) {
         s = sin(a);
       return [x, s >= 0 ? up : down, s, a];
     },
-    ball_ = (x, y, r) => max(0.0002, r * r - (x - E[0]) ** 2 - (y - E[1]) ** 2) ** 0.5 + E[2],
+    ball_ = (x, y, r, deep) => rim(F.skin, x, y, r, deep),
     part = (s) => Math.sign(s) * abs(s) ** 0.6;
   const rows = [
     (c) => {
-      const [x, y, s] = edge(c);
-      return { p: [x, y + H + s * 0.0006, ball_(x, y, BALL - 0.0002)], w: part(s) };
+      // behind the edge it runs on under the ball; in the corners, where the opening is wider than the ball, a web of skin closes the gap
+      const [x, y, s, a] = edge(c),
+        X = x - Math.sign(cos(a)) * (cos(a) > 0 ? 0.0024 : 0.0036) * ss(0.72, 1, abs(cos(a)));
+      return { p: [X, y + H + s * 0.0006, ball_(X, y, BALL - 0.0007, 0.0036)], w: part(s) };
     },
     (c) => {
       const [x, y, s] = edge(c);
-      return { p: [x, y + H, ball_(x, y, BALL + 0.0012)], w: part(s) };
+      return { p: [x, y + H, ball_(x, y, BALL + 0.0012, 0.0012)], w: part(s) };
     },
   ];
   for (const d of out)
@@ -233,9 +240,12 @@ export function eyelid(F, detail = 1) {
         nx = cos(a) * 0.55,
         l = 1 / hypot(nx, s),
         X = x + nx * l * d,
-        Y = y + s * l * d,
-        sunk = d === out[out.length - 1] ? 0.0005 : 0; // the last ring dips under the skin that goes on from here
-      return { p: [X, Y + H, fromFront(F.skin, X, Y + H) - sunk], w: part(s) * ss(0.0105, 0.001, d), on: d < 0.001 ? 0.6 : true };
+        Y = y + s * l * d;
+      return {
+        p: [X, Y + H, fromFront(F.skin, X, Y + H) - under(d, 0.0085, 0.0165)],
+        w: part(s) * ss(0.0105, 0.001, d),
+        on: d < 0.001 ? 0.6 : true,
+      };
     });
   return rings(F.skin, rows, cols, 'lid');
 }
@@ -243,7 +253,7 @@ export function eyelid(F, detail = 1) {
 export function mouth(F, jawShare, detail = 1) {
   const cols = detail > 0.7 ? 44 : detail > 0.3 ? 22 : 14,
     H = HEAD[1],
-    out = detail > 0.3 ? [0.0011, 0.0026, 0.0046, 0.0069, 0.0095, 0.0125, 0.016] : [0.0026, 0.0069, 0.014],
+    out = detail > 0.3 ? [0.0011, 0.0026, 0.0046, 0.0069, 0.0095, 0.0125, 0.0155, 0.0185] : [0.0026, 0.0069, 0.0115, 0.0185],
     edge = (c) => {
       const a = (c / cols) * TAU,
         x = F.mw * cos(a);
@@ -265,7 +275,7 @@ export function mouth(F, jawShare, detail = 1) {
         z = fromFront(F.skin, X, Y),
         near = ss(0.013, 0.004, d);
       return {
-        p: [X, Y, d === out[out.length - 1] ? z - 0.0005 : z],
+        p: [X, Y, z - under(d, 0.0105, 0.0185)],
         w: mix(jawShare(X, Y, z), s < 0 ? min(1, -s * 6) : 0, near),
         on: true,
       };

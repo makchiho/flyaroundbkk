@@ -5,7 +5,7 @@ import { dice } from './maths.js';
 
 const C = (id, en, th, hex) => ({ id, en, th, c: hex });
 // skin from light to dark, as one meets it between Chiang Mai and Yala, and visitors
-const SKIN = [['ivory', 0xe9bd9c], ['sand', 0xdcaa84], ['honey', 0xcb946c], ['tan', 0xb87e57], ['bronze', 0xa06a47], ['brown', 0x845338], ['deep', 0x633c28], ['dark', 0x472a1c]].map(([id, c], i) => C(id, `Skin ${i + 1}`, `สีผิว ${i + 1}`, c)); // prettier-ignore
+const SKIN = [['ivory', 0xe6c0a4], ['sand', 0xd7ae8f], ['honey', 0xc69a79], ['tan', 0xb08463], ['bronze', 0x976c50], ['brown', 0x7a543f], ['deep', 0x5b3e2f], ['dark', 0x422c22]].map(([id, c], i) => C(id, `Skin ${i + 1}`, `สีผิว ${i + 1}`, c)); // prettier-ignore
 const HAIR = [C('black', 'Black', 'ดำ', 0x14100e), C('soft', 'Soft black', 'ดำอมน้ำตาล', 0x231912), C('brown', 'Dark brown', 'น้ำตาลเข้ม', 0x3a2417), C('chestnut', 'Chestnut', 'น้ำตาลแดง', 0x553018), C('honey', 'Honey', 'น้ำตาลทอง', 0x8a5b2e), C('blond', 'Blond', 'บลอนด์', 0xb58c55), C('grey', 'Grey', 'เทา', 0x7c7873), C('red', 'Copper', 'ทองแดง', 0x7a3416)]; // prettier-ignore
 const CLOTH = [
   C('white', 'White', 'ขาว', 0xe9e6de), C('cream', 'Cream', 'ครีม', 0xddcfae), C('grey', 'Grey', 'เทา', 0x8d8f91), C('black', 'Black', 'ดำ', 0x26272a),
@@ -244,11 +244,11 @@ export function paint(outfit) {
     alt: { 4: HEX[WITH[topc]], 5: HEX[WITH[o.legsc]], 6: blend(HEX[o.feetc], 0x30343c, 0.35), 11: 0xffffff, 12: 0xffffff },
     pat: { 4: top.print ?? 0, 5: legs.print ?? 0 },
     // half the mouth, lips, length of the lower face, stubble
-    face: [0.0252 * (face.face.mouth ?? 1) * (f ? 0.95 : 1), (face.face.lip ?? 1) * (f ? 1.12 : 1), (face.face.long ?? 1) * (f ? 0.965 : 1), f ? 0 : 0.22 + 0.2 * (1 - k)],
+    face: [0.0252 * (face.face.mouth ?? 1) * (f ? 0.95 : 1), (face.face.lip ?? 1) * (f ? 1.12 : 1), (face.face.long ?? 1) * (f ? 0.965 : 1), f ? 0 : 0.12 + 0.14 * (1 - k)],
     face2: [face.brows[0] * (f ? 0.62 : 1), face.brows[1] + (f ? 0.0012 : 0), 0.0049, f ? 0.45 : 0.25],
     iris: face.eye,
     brow: blend(dye, 0x18100c, 0.55),
-    lip: blend(blend(skin, 0xa8433f, f ? 0.46 : 0.3), 0x3a1a18, 0.1 + 0.2 * k),
+    lip: blend(blend(skin, 0xa03c40, f ? 0.52 : 0.4), 0x3a1a18, 0.1 + 0.2 * k),
   }; // prettier-ignore
 }
 

@@ -156,11 +156,11 @@ void main() {
     // brows: a band that rises, bends and thins out, made of short strokes
     float t = (X - .0115) / .038, mid = .0205 + uFace2.y + .0068 * sin(clamp(t, 0., 1.) * 2.35) - .0035 * t * t, half_ = .0044 * uFace2.x * smoothstep(-.03, .12, t) * smoothstep(1.06, .45, t);
     float slant = X * 1.6 + (h.y - mid) * mix(.35, -1.5, smoothstep(.0, .5, t));
-    float hairs = noise(vec2(slant * 5.2, (h.y - mid) * .8 + X * .4), px * 5.) + .5;
+    float hairs = noise(vec2(slant * 5.2, (h.y - mid) * .8 + X * .4), px * 5.) * .6 + noise(vec2(slant * 14., (h.y - mid) * 2.1 + X), px * 14.) * .75 + .5;
     brow = smoothstep(half_ * 1.25, half_ * .35, abs(h.y - mid)) * step(.03, h.z) * smoothstep(.12, .62, hairs + .32 * smoothstep(half_, 0., abs(h.y - mid)));
     brow *= smoothstep(-.06, .10, t) * smoothstep(1.08, .85, t);
     // lips
-    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0011 * exp(-pow(X / .0052, 2.)) + .0005 * exp(-pow((X - .0095) / .006, 2.)) - .0004 * smoothstep(.7, 1., m), dy = h.y - y0;
+    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0011 * exp(-pow(X / .0052, 2.)) + .0005 * exp(-pow((X - .0095) / .006, 2.)) + .0011 * smoothstep(.45, 1., m), dy = h.y - y0;
     float up = .0082 * uFace.y * k * (1. - .17 * exp(-pow(X / .0034, 2.)) + .1 * exp(-pow((X - .0066) / .0045, 2.))) * (1. - .18 * m), lo = .0101 * uFace.y * k * (1. - .12 * m);
     lip = h.z > .055 && X < uFace.x ? smoothstep(up * 1.12 + .0004, up * .8, dy) * smoothstep(-lo * 1.1 - .0006, -lo * .8, dy) : 0.;
     pink = .55 * exp(-pow((X - .040) / .019, 2.) - pow((h.y + .030) / .017, 2.)) * smoothstep(.02, .05, h.z) + .5 * exp(-pow(X / .014, 2.) - pow((h.y + .036) / .014, 2.)) * smoothstep(.06, .085, h.z);
@@ -179,6 +179,7 @@ void main() {
   alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.38, .75 * dots, smoothstep(.0009, .0003, px)), 0., .8));
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
   alb = mix(alb, uBrow, brow * .86);
+  if (head) alb = mix(alb, uBrow * .5, vI.z / 255.);  // the roots of the lashes, and the dark between the lips
   rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
@@ -215,13 +216,13 @@ void main() {
   gVis = 0.;
   gWet = 0.;
   // light that has been under the skin comes out red, and most where the surface turns away
-  vec3 a3 = pow(vec3(ao), vec3(.62, .95, 1.1));
+  vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.34, .13, .075);
   vec3 dif = clamp((mix(vec3(n1), vec3(n0), vec3(.75, .35, .2)) + wrap) / (1. + wrap), 0., 1.);
   dif *= mix(dif, vec3(1.), .55);
-  vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.62, .92, 1.));
+  vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.76, .95, 1.));
   c += alb * uSunCol * dif * vis * sh;
   // ears, fingers and the wings of the nose let the sun through
   float thin = vSlot == 3 && !eye ? 1. : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
@@ -456,14 +457,14 @@ void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008;
   V /= d;
-  float kind = vI.z, v = vUv.y, id = vI.y * 4000.;
+  float kind = vI.z, v = vUv.y, id = kind < .5 ? 0. : vI.y * 4000.;
   if (!gl_FrontFacing) N = -N;
   vec2 u = kind < .5 ? vUv * vec2(1., 1.) : vec2(vUv.x * .0075 + id * .0131, v * .2);
   float s1 = noise(vec2(u.x * 7., v * .35 + id * .11), px * 7.), s2 = noise(vec2(u.x * 27., v * .9 + .3), px * 27.);
   float strand = s1 * 1.1 + s2 * .9, a = 1.;
-  if (kind > 1.5) a = smoothstep(.0, .12, .55 - abs(fract(u.x * 900.) - .5 + (v - .5) * .3) * 1.15 - v * .42);
-  else if (kind > .5) a = smoothstep(-.05, .25, strand + .62 - .75 * smoothstep(.55, 1., v) - .85 * smoothstep(.35, 1., abs(vUv.x)));
-  else a = smoothstep(.0, .3, strand + .25 + (vI.w - .22) * 3.4);
+  if (kind > 1.5) a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u.x * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
+  else if (kind > .5) a = smoothstep(-.05, .25, strand + .66 - .95 * smoothstep(.35, 1., v) - .85 * smoothstep(.3, 1., abs(vUv.x)));
+  else a = smoothstep(.0, .3, strand + .25 + (vI.y - .006) * 90.);
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
   vec3 T = normalize(vT + N * strand * .12 + 1e-5);

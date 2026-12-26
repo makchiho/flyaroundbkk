@@ -467,11 +467,21 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     inside = (q, cols, dark, reach) => (i) => (i < cols * dark.length ? dark[(i / cols) | 0] : open(q, reach)(i));
   R.hang(attach(m), STUFF.skin, SLOT.face, { ao: open(m) });
   const lid = eyelid(fc, detail),
-    ml = mirror(lid);
+    ml = mirror(lid),
+    // where the lashes grow the edge of the lid is dark, the upper one far more than the lower
+    line = (i) => {
+      const r = (i / lid.cols) | 0,
+        up = lid.lid[i % lid.cols],
+        k = mix(0.75, 1, b.fem) * ss(0.15, 0.6, abs(up)); // none in the corners
+      return k * (up > 0 ? ([200, 235, 110][r] ?? 0) : ([40, 50][r] ?? 0));
+    };
   for (const q of [lid, ml])
-    R.hang(attach(q, null, lid.lid), STUFF.skin, SLOT.face, { ao: inside(q, lid.cols, [0.25, 0.5], 0.01) });
+    R.hang(attach(q, null, lid.lid), STUFF.skin, SLOT.face, { ao: inside(q, lid.cols, [0.25, 0.5], 0.018), extra: line });
   const lip = mouth(fc, jaw, detail);
-  R.hang(attach(lip, lip.jaw), STUFF.skin, SLOT.face, { ao: inside(lip, lip.cols, [0, 0.12, 0.45], 0.012) });
+  R.hang(attach(lip, lip.jaw), STUFF.skin, SLOT.face, {
+    ao: inside(lip, lip.cols, [0, 0.12, 0.45], 0.018),
+    extra: (i) => [255, 200, 70][(i / lip.cols) | 0] ?? 0,
+  });
   if (!look.covered) {
     const ear = net(fc.ear, lines(-0.012, 0.02, 0.0028 * s), lines(-0.046, 0.034, 0.0031 * s), lines(-0.026, 0.024, 0.0029 * s), {
       frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
@@ -491,7 +501,7 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
 }
 function eyeball(c, detail) {
   const rows = detail > 0.7 ? 10 : 6,
-    cols = detail > 0.7 ? 20 : 10,
+    cols = detail > 0.7 ? 28 : 10,
     P = [],
     N = [],
     I = [],
