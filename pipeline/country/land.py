@@ -41,7 +41,7 @@ FINE = 2048  # points of cover and picture along a tile
 F = TILE / FINE  # 9.77 m
 H = TILE / 1024  # 19.5 m, the grid of the heights
 MARGIN = 256  # points of 9.77 m round a square: as far as the filters look
-CITY = (-25500, -30000, 44500, 25000)  # Bangkok, flat at height 0 as it always was
+CITY = (-20500, -30000, 44500, 25000)  # Bangkok, flat at height 0 as it always was
 RAMP = 7000  # metres over which the land rises from it
 LEVEL_REACH = 400  # metres from the shore within which the height of the water is told
 
@@ -559,10 +559,11 @@ class Turns:
 
 def tiles(names):
     """Every tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
-    since = WORK / "since"  # a file whose date says: what is older gets made again
-    since = since.stat().st_mtime if since.exists() and not names else time.time() if names else 0
+    old = WORK / "since"  # a file whose date says: what is older gets made again
+    old = old.stat().st_mtime if old.exists() else 0
+    since = time.time() if names else old
 
-    def fresh(t):
+    def fresh(t, since=since):
         path = OUT / "c" / f"{t[0]}_{t[1]}.webp"
         return path.exists() and path.stat().st_mtime > since
 
@@ -589,7 +590,7 @@ def tiles(names):
         say(f"{i}, {len(todo)} to go; {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
         progress = Path(os.environ.get("LAND_PROGRESS", WORK.parent / "land-progress.txt"))  # for those who wait: written if it is there
         if progress.exists():
-            done = sum(fresh(q) for q in wanted_tiles())
+            done = sum(fresh(q, old) for q in wanted_tiles())
             with open(progress, "a") as o:
                 o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_tiles())} tiles are done, last {A}_{B}\n")
         if i % 10 == 9:
@@ -631,6 +632,8 @@ def check():
     for n in there:
         A, B = map(int, n.split("_"))
         e = edges_of(A, B)
+        if e is None:  # an old one, soon made again
+            continue
         for dA, dB, mine, theirs in ((1, 0, 1, 0), (0, 1, 3, 2)):
             o = edges_of(A + dA, B + dB)
             if o is not None:
