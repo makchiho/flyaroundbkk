@@ -5,8 +5,8 @@ real geometry of the same shape and colours; from 30 to 300 m the shader has to 
 street and its neighbours; and one bumps into what one sees. Budget: under 500,000 triangles and 40 draw calls for all near houses, under 2 ms a frame,
 half on phones, memory given back when one leaves.
 
-**State in one sentence:** the near houses are switched on in `js/mods.js`, stand in the real game in Thonburi and on all eight test streets, by day, at
-dusk, at night and in rain, compile on Direct3D in under three seconds and keep their budget; never run on a real graphics card or phone.
+**State in one sentence:** the near houses are switched on in `js/mods.js`, seen in the real game in Thonburi, Chiang Mai, Phuket and Lat Phrao
+and on all eight test streets, by day, at dusk, at night and in rain, compile on Direct3D in under three seconds and keep their budget; never run on a real graphics card or phone.
 
 ## What stands where
 - `js/th/houses/rules.js`: which type a house is (`typify`, runs in the tile worker), its shape (`form`: wall top, roof rise, feet, parapet), reading the bits
@@ -27,6 +27,8 @@ dusk, at night and in rain, compile on Direct3D in under three seconds and keep 
 node tools/dev/houses/look.mjs NAME --new "street:'row',x:20,yaw:-60,hour:10" ...   # test page in a browser that stays open: 65 s for the first view
                                                 # (the programs), 6 to 15 s for each one after; --new after a change in the code; --stop at the end
 tools/dev/houses/win.sh                         # ms Microsoft's compiler needs for these shaders (apt install wine64 gcc-mingw-w64-x86-64 xvfb)
+node tools/dev/houses/where.mjs LON,LAT          # streets with many house fronts, as places for play.js --en
+node tools/test/stroll.mjs LON,LAT,YAW          # walks, runs, turns through the real page without a card and looks for numbers that are none, 60 s
 node tools/test/housecost.mjs 5_6               # triangles, calls and worker time at a hundred places, against the budget, 8 s
 tools/dev/setup.sh houses                       # once; S = $HOME/thai
 tools/dev/houses/shot.sh NAME 960 540 2 "street:'row',x:20,yaw:-60,hour:10" "street:'village',x:10,yaw:10,hour:18"   # the test page, painted + near
@@ -41,15 +43,17 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 `-6212.6,-2570.7 yaw 180`; Lat Phrao `9294.4,7557.1 yaw 90`, `8714.5,7242.2 yaw 82`; Phuket old town `-232907,-648366`; Chiang Mai old town 98.9867,18.7883.
 
 ## What has been seen, and what never
-- Seen in the browser: all eight test streets near and painted, by day, dusk, night and rain; Thonburi on foot and from 170 m beside the same picture of `main`.
-- Never seen: Chiang Mai, Phuket and Lat Phrao at eye level in the game, the moment of the change at 110 m in motion, phones, a real graphics card, a village
-  in Isan (the samples have no tile there).
-- Measured: 88,000 triangles round the eye in the middle of 200 places, 361,000 at most, 26 calls at most; a square 0.3 to 0.7 ms in the middle and 13 ms at the
-  95th in the worker; near shader 2.7 s in Microsoft's compiler on this machine (limit of the repository 3 s), the painted one 1.0 s.
+- Seen in the browser: all eight test streets near and painted, by day, dusk, night and rain; in the game at eye level Thonburi, Chiang Mai (shops and homes),
+  Phuket old town and Lat Phrao by day and night; Thonburi beside the same pictures of `main`: as good or better at three places. One difference: the painted
+  shop rooms of `main` show a shopkeeper, the real rooms have nobody in them (a job for `people`).
+- Never seen: the moment of the change at 110 m in motion, phones, a real graphics card, a village in Isan (the samples have no tile there).
+- Measured (housecost.mjs): 70,000 triangles round the eye in the middle, 242,000 at the 95th, 367,000 at most, 26 calls at most; a square 0.4 ms in the middle
+  and 17 ms at the 95th in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
+- Microsoft's compiler: near shader 2.5 to 2.6 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
 
 ## Known faults, worst first
-1. The near shader is close to the three seconds: `lit()` alone is more than half of it. Before adding a material run win.sh. A way out: rooms and goods in a program
-   of their own.
+1. The near shader has half a second left below the limit. Before adding a material run win.sh. The materials are `if`s one after the other on purpose: as
+   `else if` they took a fifth longer. No single one is worth taking out (panes 0.4 s, the rest less).
 2. The camera can stand inside an outline (polygon houses): one sees the inside of the near walls. Walking is safe, stills are not.
 3. For outlines nobody knows which wall is the back: every wall that is no front and longer than 15 m (`REAR`) is taken for one.
 4. Every untyped building of the map in towns is guessed; temple halls are plain until the vocabulary of `kit` is used in halls.js.
@@ -58,6 +62,8 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 
 ## Decisions and dead ends
 - Nothing flat may lie less than 12 mm before something else: the nearest plane is 0.5 m, so 4 mm fought from 10 m on. Boards have an open box (`board()`).
+- The sheet of goods has `flipY = false`: `goodsAt()` counts rows from the top. Upside down it still looks like goods, only of another shop.
+- The wall of a house must reach a door's height below the eaves: `form()` in rules.js and `roofForm()` in box.js have the same sum.
 - In shade.js `ns()` is a macro with a told level: derivatives inside branches make Direct3D work out every branch.
 - What moves does so in NEAR_VS by the material: `hung()` cloth, `spun()` blades of fans, leaves. Shadows do not follow.
 - Wear at the foot of walls, repairs and replaced roof sheets fade out from 50 to 105 m, because the painted houses do not have them.
@@ -87,16 +93,17 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - `online`: everything here depends on place and seed only; the share of open shops on the clock (`openAt`). No Math.random().
 - Changed in files of others: js/engine.js (uniforms `tNear uNear uAway`, `arrive`, `{ side: 2 }` on the box material), js/worker.js (`typify`, `purpose`),
   js/mod/people.js and rooftops.js (kind `% 16`), js/play/cells.js (`read`, `form`), js/props.js (`base`), js/mod/shopart.js (telephone numbers that nobody can
-  have), js/mod/signs.js (fences and gates solid, gates open, condensers), tools/test/city.mjs.
+  have), js/mod/signs.js (fences and gates solid, gates open, condensers, stains, light before doors),
+  js/shade/high.js and lmshade.js (`mirrorCity` knows how high the building is: low glass mirrors no towers), tools/windows-shaders/run.sh (`SHADERS=DIR`),
+  js/mods.js (`houses`), tools/test/city.mjs.
 
 ## Next steps
-1. The change at 110 m while walking and driving; Chiang Mai, Phuket and Lat Phrao at eye level.
+1. The change at 110 m while walking and driving.
 2. A real graphics card and a phone: ms a frame, compile time, memory given back after 1 km.
 3. Regions: Chiang Mai (teak, galae), Phuket (arcades one can walk through), Isan (granaries, loom under the house), a fishing village on poles.
 4. Temple halls with the vocabulary of `kit`; a few houses one can go into, upstairs with a balcony.
-5. The three postcards.
 
-## Three postcards to aim for (1600 x 900, full quality)
-1. **Golden hour**: a soi of Thonburi from 1.6 m, sun along the lane, a scooter and jars near, washing overhead, a shutter half down, wires leading to a temple roof.
-2. **Night in the rain**: a noodle shop with steam and one lamp, its light on wet concrete, dark shutters left and right, a curtain with somebody behind it.
-3. **Close enough to touch**: the stairs of a teak house in the north at eight in the morning: worn treads, water jar with a dipper, shoes, a loom below.
+## Postcards (docs/thailand/shots/houses-1.jpg to houses-3.jpg), as render.js views
+1. Golden hour, a shopping soi: `-1873.5,-621.8,5,154,2,1.9 @17.4`
+2. Night in the rain, a chicken-rice shop between two telephone shops: `-10059.1,-3970.5,6,25,4,1.8 @20` with `--rain`
+3. The stairs of a teak house in the north at eight: `-166117.4,555388,8.5,40,6,2.6 @8`
