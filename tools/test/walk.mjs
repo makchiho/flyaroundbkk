@@ -116,9 +116,9 @@ let seed = 5,
   gone = 0,
   far = 0;
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
+camera.cut(yaw);
 const seen = {},
   tuk = [];
-const seen = {};
 for (let k = 0; k < 30 * 180; k++) {
   if (k % 20 === 0) yaw += (dice() - 0.5) * 1.6;
   if (k % 60 === 0) solid.load(b.x, b.z, 120);
