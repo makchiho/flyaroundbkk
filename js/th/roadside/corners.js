@@ -33,12 +33,22 @@ function directions(C, m, a) {
     if (to && !rows.some((r) => r.dir === dir)) rows.push({ dir, th: to.th, en: to.en, km: to.km, ref: b.l.ref });
   }
   if (!rows.length || (rows.length === 1 && rows[0].dir === 'up')) return;
-  const s = a.s + a.way * (a.l.c < 2.5 ? 130 : 80),
-    way = -a.way; // the way they drive
-  if (s < 5 || s > a.l.len - 5) return;
-  const over = a.l.c < 2.5 && a.l.gap,
-    [x, y, t] = a.l.at(s, way * (a.l.half + (over ? 1.4 : 2.6)));
-  if (!C.ground.claim(x, y, over ? 0.6 : 2, over ? 1.5 : 2.6)) return;
+  const way = -a.way, // the way they drive
+    over = a.l.c < 2.5 && a.l.gap,
+    side = way * (a.l.half + (over ? 1.4 : 2.6)),
+    // nothing slender, such as the flags of a temple, may stand before the words
+    clear = (s) => over || [2, 4, 6, 8].every((u) => C.ground.free(...a.l.at(s - way * u, way * (a.l.half + 1)), 0.3));
+  let s = 0,
+    spot = null;
+  for (const more of [0, 12, -12, 24, 36]) {
+    s = a.s + a.way * ((a.l.c < 2.5 ? 130 : 80) + more);
+    if (s < 5 || s > a.l.len - 5 || !clear(s)) continue;
+    spot = a.l.at(s, side);
+    if (C.ground.claim(spot[0], spot[1], over ? 0.6 : 1.3, over ? 1.5 : 2.6)) break;
+    spot = null;
+  }
+  if (!spot) return;
+  const [x, y, t] = spot;
   const order = ['up', 'left', 'right'];
   rows.sort((p, q) => order.indexOf(p.dir) - order.indexOf(q.dir));
   const say = { rows, blue: !a.l.ref || a.l.ref.length > 3 };

@@ -242,9 +242,9 @@ export const POSTS = {
     const P = S(0.97).map(([x, y]) => [x, 0.42 + ((y - 0) / 1.0) * 0.56]);
     for (let i = 1; i + 1 < P.length; i++) {
       const t = [P[0], P[i], P[i + 1]];
-      f.tri(...t.map(([x, y]) => [x, y, 0.1715]), null, t.map(([x, y]) => uv(x, y)));
+      f.tri(...t.map(([x, y]) => [x, y, 0.178]), null, t.map(([x, y]) => uv(x, y)));
     }
-    for (const [x, to] of [[0.268, 0], [-0.268, 1]]) f.face(x, 0.5, 0, 0.3, 0.42, to, [0.02, 0, 0.98, 0.5]);
+    for (const [x, to] of [[0.276, 0], [-0.276, 1]]) f.face(x, 0.5, 0, 0.3, 0.42, to, [0.02, 0, 0.98, 0.5]);
   }, // prettier-ignore
   // name of a village or river: a long plate on two posts
   village: (f) => {
@@ -254,15 +254,9 @@ export const POSTS = {
   },
   // the name of a soi, on a thin post at its mouth
   soi: (f) => {
-    f.ink(0x3a4042, M.paint).lathe(
-      [
-        [0.05, 0],
-        [0.038, 2.75],
-        [0.05, 2.78],
-        [0, 2.84],
-      ],
-      10,
-    );
+    // the plate rides on the post, held by a clamp, so that nothing runs through the name
+    f.ink(0x3a4042, M.paint).lathe([[0.09, 0], [0.09, 0.03], [0.05, 0.05], [0.04, 2.2], [0, 2.2]], 12); // prettier-ignore
+    f.ink(0x8f9698, M.steel).box(0, 2.14, 0, 0.3, 0.085, 0.075, { r: 0.01 }).box(0, 2.205, 0, 1.72, 0.022, 0.06);
     f.ink(0x0d3a7c, M.paint).box(0, 2.22, 0.0, 1.7, 0.44, 0.045, { r: 0.01 });
     f.ink(0xffffff, pick('strip')).face(0, 2.44, 0.025, 1.66, 0.415, 2).face(0, 2.44, -0.025, 1.66, 0.415, 3);
   },
