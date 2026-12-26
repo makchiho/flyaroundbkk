@@ -37,6 +37,8 @@ import * as desk from '../sound/mixer.js';
 import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { sounds, strikes } from '../sound/standing.js';
+import { MARKS } from '../sound/marks.js';
+import { Crowd } from '../sound/crowd.js';
 import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
@@ -159,6 +161,8 @@ function listen() {
     if (what === 'end') score.mood(null);
     else if (what === 'done') cue('won');
   });
+  // somebody has a word for the player: the words are on the screen, the voice is here
+  game.on('say', (l) => !l.you && playing && crowd.say(l.at ?? game.folk?.head?.(l.who), l.whose, l.secs, l.mood));
   game.on('stall', (what) => {
     if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
     else if (what === 'fuel') play('fuel', { ...feet(0.8), last: 3.5, soft: 0.2, bus: 'own', patience: 2 });
@@ -287,7 +291,7 @@ const ahead = (d) => ({ x: game.me.x + desk.ear.fx * d, y: game.me.y + 1.5 + d *
 const SOLE = {
   [KIND.none]: 'asphalt', [KIND.forest]: 'leaves', [KIND.shrub]: 'grass', [KIND.grass]: 'grass', [KIND.crop]: 'earth', [KIND.paddy]: 'mud',
   [KIND.town]: 'concrete', [KIND.bare]: 'earth', [KIND.sand]: 'sand', [KIND.water]: 'water', [KIND.marsh]: 'mud', [KIND.mangrove]: 'mud',
-  [KIND.orchard]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
+  [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
   steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
 }; // prettier-ignore
 export function step(surface = 'asphalt', how = {}) {
@@ -456,7 +460,8 @@ function traffic(e, dt) {
 }
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
 const passers = new Passers(desk, toCountry, toScene),
-  stands = new Stands(desk);
+  stands = new Stands(desk),
+  crowd = new Crowd(desk);
 let transit = null;
 function others(ear) {
   if (mods?.transit && !transit) {
@@ -465,6 +470,7 @@ function others(ear) {
   }
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing);
   stands.look(ear, hooks.stalls);
+  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
 }
 // and on the river the nearest boat that has one
 let boat = null;
@@ -569,6 +575,7 @@ export function update(dt, eye) {
   ear.y = eye.y + (me.y + 1.6 - eye.y) * k;
   ear.z = eye.z + (me.z - eye.z) * k;
   [ear.rx, ear.ry, ear.rz, ear.fx, ear.fy, ear.fz] = [m[0], m[1], m[2], -m[8], -m[9], -m[10]];
+  if (!isFinite(ear.x + ear.y + ear.z + ear.fx)) return; // whoever lost the camera: better a moment's silence than a dead desk
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
   walk(dt);
   if ((sense -= dt) > 0) return desk.quick();
@@ -622,7 +629,7 @@ function survey(now, up, under) {
     town,
     park,
     trees: max(ss(3, 60, W), 0.85 * park),
-    road: cl(0.24 * pow(R.sum, 0.62), 0, 1),
+    road: cl(0.32 * pow(R.sum, 0.62), 0, 1),
     region: region(CE, CN),
     hour: E.hour,
     weekday: d.weekday,
@@ -644,6 +651,8 @@ function survey(now, up, under) {
   Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
   const a = ambience(world);
   world.calls = a.calls;
+  // those who talk behind walls are few where the street itself is full of people
+  for (const k of ['talk.woman', 'talk.man', 'laugh.woman']) world.calls[k] *= crowd.n > 0.5 ? 0.25 : 0.5;
   // up on the map the city is a murmur
   const far = game.mode === 'map' && up > 500 ? ss(9000, 700, up) : 1;
   for (const name in a.beds) {
@@ -694,29 +703,36 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
 function famous(ear, now) {
   given = [];
   const all = new Set();
+  const source = (id, i, q, x, y, z) => {
+    const r = q.r || 40,
+      d = hypot(x - ear.x, z - ear.z);
+    if (d > r * 3) return;
+    sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
+      const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet),
+        key = `${id},${i},${j}`,
+        at = { x, y, z, reach: r * 2.5, gain };
+      if (s.every) {
+        if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
+      } else if (gain > 0.02 && d < r * 2.6) {
+        all.add(key);
+        const l = steady.get(key);
+        if (l) l.set(at);
+        else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
+      }
+    });
+  };
   for (const [id, p] of standing) {
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
-    rows.forEach((q, i) => {
-      const r = q.r || 40,
-        [x, z] = p.toScene(q.x, q.z),
-        d = hypot(x - ear.x, z - ear.z);
-      if (d > r * 3) return;
-      sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
-        const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet),
-          key = `${id},${i},${j}`,
-          at = { x, y: p.y0 + (q.y || 0), z, reach: r * 2.5, gain };
-        if (s.every) {
-          if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
-        } else if (gain > 0.02 && d < r * 2.6) {
-          all.add(key);
-          const l = steady.get(key);
-          if (l) l.set(at);
-          else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
-        }
-      });
-    });
+    rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
+  const day = clock.date().weekday,
+    [CE, CN] = toCountry(ear.x, ear.z);
+  MARKS.forEach(([kind, e, n, r, o], i) => {
+    if (abs(e - CE) > r * 3 || abs(n - CN) > r * 3 || (o.days && !o.days.includes(day))) return;
+    const [x, z] = toScene(e, n);
+    source('mark', i, { kind, r, gain: o.gain, every: o.every }, x, land.at(x, z) + (o.h ?? 1.5), z);
+  });
   for (const [k, l] of steady)
     if (!all.has(k)) {
       l.stop(1.5);
@@ -731,6 +747,7 @@ function struck(ear, under) {
   struckTo = t;
   if (abs(t - from) > 3 || under) return;
   stands.call(from, t);
+  crowd.call(from, t);
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
       // whoever calls sits now here, now there; a bell stays where it hangs
@@ -752,18 +769,26 @@ const words = new Map(),
     if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
     return n;
   };
-// each wave where the sand is nearest, one after the other, as slowly as the wind lets them
+// Each wave where the sand is nearest, one after the other, as slowly as the wind lets them. A beach is a line, not a point: twice as far away
+// it is only 3 dB softer, and a wave does not break everywhere at once.
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;
-  const [n] = clock.turn(6.5 - 1.5 * world.wind);
+  // the south-west monsoon throws itself on the Andaman side from May to October
+  const swell =
+      world.wind +
+      (world.region === 'south' && toCountry(ear.x, ear.z)[0] < -150000 && world.month > 4 && world.month < 11 ? 0.25 : 0),
+    [n] = clock.turn(6.5 - 1.5 * world.wind);
   if (n === waves) return;
   waves = n;
   const d = hypot(shore[0] - ear.x, shore[1] - ear.z);
-  if (d > 240) return;
-  // not always at one point of the beach
-  const a = ((n * 0.618) % 1) * 2 - 1,
-    l = max(1, d),
-    x = shore[0] + (-(shore[1] - ear.z) / l) * a * 25,
-    z = shore[1] + ((shore[0] - ear.x) / l) * a * 25;
-  desk.shot(world.wind > 0.22 ? 'sea.wave' : 'sea.ripple', { x, y: 0, z, k: n, gain: 0.5 + 0.7 * world.wind });
+  if (d > 300) return;
+  const l = max(1, d),
+    along = pow(max(1, d / 14), 0.5),
+    big = swell > 0.3;
+  for (const i of [0, 1]) {
+    const a = (((n * 0.618 + i * 0.47) % 1) * 2 - 1) * (i ? 55 : 18),
+      x = shore[0] - ((shore[1] - ear.z) / l) * a,
+      z = shore[1] + ((shore[0] - ear.x) / l) * a;
+    desk.shot(big ? 'sea.wave' : 'sea.ripple', { x, y: 0, z, k: n + i * 2, delay: i * (1.2 + ((n * 0.37) % 1) * 1.6), patience: 3, gain: (i ? 0.6 : 1) * along * (big ? 0.4 + 0.75 * swell : 0.75 + 0.9 * swell) }); // prettier-ignore
+  }
 }

@@ -200,6 +200,7 @@ export function doorNear(x, y, z, reach, t) {
     });
   };
   passing(x + O.x, -(z + O.z), 260, t, (kind, line, no, way, w) => {
+    if (kind === 'plane') return;
     if (kind === 'train') stands(w.v) && look(train(line, no, way), w);
     else if (abs(w.v) < 0.05) {
       const b = boat(line, no, w.way);
@@ -596,6 +597,7 @@ play.movers.push((x, z, r, out) => {
   if (!transit.ready) return;
   const t = transit.time();
   passing(x + O.x, -(z + O.z), r + 260, t, (kind, line, no, way, w) => {
+    if (kind === 'plane') return; // they keep to their airport
     // what carries one is not in one's way
     if (me.trip && me.trip.line === line && me.trip.no === no && (kind !== 'train' || me.trip.way === way)) return;
     if (kind !== 'train') {

@@ -3,6 +3,24 @@
 import { TAU, cl, mix, ss, white, filter, shape, add, harmonics, drive } from '../dsp.js';
 import { whistle, cry, series, round } from './tools.js';
 const { sin, exp, PI, pow, min, floor } = Math;
+// a voice among trees: the air takes the high notes, trunks and leaves send the rest back late and in pieces
+function smear(d, sr, r, far) {
+  const o = new Float32Array(d.length + sr * 0.9);
+  filter(d, sr, 'low', mix(7000, 2600, far), 0.6);
+  add(o, d, 0, mix(1, 0.45, far));
+  for (let i = 0; i < 16; i++) {
+    const t = 0.03 + 0.75 * r() ** 1.6;
+    add(o, d, t * sr, r.sign() * mix(0.12, 0.34, far) * exp(-t * 4.2));
+  }
+  return o;
+}
+// all equally loud to begin with
+function level(d) {
+  let p = 0;
+  for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+  for (let i = 0; i < d.length; i++) d[i] *= 0.5 / (p || 1);
+  return d;
+}
 /* prettier-ignore */
 export const wild = {
   // ---- birds ----
@@ -214,7 +232,7 @@ export const wild = {
     return series(sr, t + 0.1, L);
   } },
   // the white-handed gibbon greets the morning: long rising whoops that quicken and fall away, heard over kilometres
-  gibbon: { n: 3, level: -27, ref: 60, reach: 1800, make(sr, r) {
+  gibbon: { n: 3, level: -27, ref: 90, reach: 1800, make(sr, r) {
     const L = [], f = r.to(520, 600);
     let t = 0;
     for (let i = 0; i < 3; i++, t += 1.5) L.push([t, whistle(sr, [[0, f * 0.95], [0.5, f * 1.12], [1, f * 1.3]], { env: [0.12, 0.25], bright: 0.14 }), 0.5 + i * 0.1]);
@@ -279,6 +297,27 @@ export const wild = {
       s = harmonics(d, sr, (t) => f * (1 + 0.012 * sin(TAU * 0.31 * t + p) - 0.05 * ss(d - 1.2, d, t)), [1, 0.22, 0.07], (t) => e(t) * (0.45 + 0.55 * (0.5 + 0.5 * sin(TAU * beat * t)) ** 1.5)),
       w = shape(filter(white(s.length, r), sr, 'band', f * 1.05, 6), (t) => e(t) * (0.5 + 0.5 * sin(TAU * beat * t)), sr);
     put(add(s, w, 0, 1.6), r() * 16, r.to(0.35, 1));
+  }) },
+  // What a forest is at six in the morning: some forty singers of a dozen kinds, none of them near. Each has its own phrase and comes back to
+  // it every few seconds; the further away the duller, the softer and the more the trees have smeared it.
+  'chorus.forest': { loop: true, level: -36, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
+    const far = r() ** 0.7, kind = ['bird.forest', 'bird.forest', 'bird.bulbul', 'bird.forest', 'bird.hill', 'bird.barbet', 'bird.bulbul', 'bird.forest'][k % 8],
+      d = smear(wild[kind].make(sr, r), sr, r, far), a = mix(1, 0.16, far) * r.to(0.7, 1) * (kind === 'bird.bulbul' || kind === 'bird.forest' ? 1 : 0.6);
+    level(d);
+    for (let t = r() * 9, end = t + 21 - d.length / sr; t < end; t += d.length / sr + r.to(1.2, 6)) put(d, t, a * r.to(0.6, 1));
+  }) },
+  // and the edge of a village: bulbuls, sparrows, doves, mynas, a cock three farms away
+  'chorus.village': { loop: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
+    const far = r() ** 0.8, kind = ['bird.sparrow', 'bird.bulbul', 'bird.dove', 'bird.myna', 'bird.bulbul', 'bird.sparrow', 'bird.spotted', 'bird.rooster', 'bird.dove', 'bird.sparrow'][k % 10],
+      d = smear(wild[kind].make(sr, r), sr, r, kind === 'bird.rooster' ? 1 : far), a = mix(1, 0.18, far) * (kind === 'bird.rooster' ? 0.5 : 1);
+    level(d);
+    for (let t = r() * 8, end = t + 19 - d.length / sr; t < end; t += d.length / sr + r.to(1, kind === 'bird.rooster' ? 13 : 5)) put(d, t, a * r.to(0.6, 1));
+  }) },
+  // tree crickets and bush crickets in the wet dark under the leaves: thin steady threads, each at its own height, that swell and stop
+  'insect.forest': { loop: true, level: -41, make: (sr, r) => round(sr, 13, 12, (k, put) => {
+    const f = r.pick([r.to(3300, 4200), r.to(4800, 6200), r.to(6500, 8200)]), beat = r.to(38, 74), slowly = r.to(0.5, 1.4), d = r.to(5, 11), p = r() * 9, deep = r.is(0.4) ? 0.85 : 0.3,
+      s = harmonics(d, sr, (t) => f * (1 + 0.002 * sin(TAU * 0.4 * t + p)), [1, 0.08], (t) => ss(0, 0.9, t) * ss(d, d - 0.7, t) * (0.4 + 0.6 * (0.5 + 0.5 * sin(TAU * beat * t))) * (1 - deep * ss(-0.1, 0.5, sin(TAU * slowly * t + p))));
+    put(s, r() * 13, (r.to(0.2, 1) * 3600) / f);
   }) },
   // field crickets: three or four quick pulses to a chirp, each singer at its own pitch and pace; and the steady trill of the small ones
   cricket: { loop: true, level: -38, make: (sr, r) => round(sr, 11, 11, (k, put) => {

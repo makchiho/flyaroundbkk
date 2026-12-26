@@ -80,7 +80,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `monkey.chatter` n 4, -30 at 7 m, to 130 m
 
 ## gibbon
-- `gibbon` n 3, -27 at 60 m, to 1800 m
+- `gibbon` n 3, -27 at 90 m, to 1800 m
 
 ## buffalo
 - `buffalo` n 3, -28 at 6 m, to 260 m
@@ -103,6 +103,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `cicada.noon` goes on, -33 at 3 m, to 200 m
 - `cicada.forest` goes on, -35 at 3 m, to 200 m
 
+## chorus
+- `chorus.forest` goes on, -36 at 3 m, to 200 m
+- `chorus.village` goes on, -37 at 3 m, to 200 m
+
+## insect
+- `insect.forest` goes on, -41 at 3 m, to 200 m
+
 ## cricket
 - `cricket` goes on, -38 at 3 m, to 200 m
 
@@ -117,8 +124,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## sea
 - `sea.far` goes on, -32 at 3 m, to 200 m
-- `sea.wave` n 5, -25 at 8 m, to 260 m
-- `sea.ripple` n 4, -33 at 5 m, to 90 m
+- `sea.wave` n 5, -25 at 14 m, to 420 m
+- `sea.ripple` n 5, -30 at 10 m, to 260 m
 
 ## water
 - `water.under` goes on, -30 at 3 m, to 200 m
@@ -159,8 +166,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `rain.roof` goes on, -27 at 3 m, to 200 m
 
 ## city
-- `city.wash` goes on, -31 at 3 m, to 200 m
-- `city.far` goes on, -34 at 3 m, to 200 m
+- `city.wash` goes on, -37 at 3 m, to 200 m
+- `city.far` goes on, -38 at 3 m, to 200 m
 
 ## road
 - `road.tyres` goes on, -31 at 3 m, to 200 m

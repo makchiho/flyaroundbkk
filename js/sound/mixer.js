@@ -29,7 +29,7 @@ let small = false,
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
-export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null };
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
 const to = (p, x, k = 0.1) => p.setTargetAtTime(x, ctx.currentTime, k);
 export const glide = to;
 const G = (v, ...out) => {
@@ -152,6 +152,7 @@ function hear(v) {
     ahead = (dx * ear.fx + dy * ear.fy + dz * ear.fz) * q,
     side = (dx * ear.rx + dy * ear.ry + dz * ear.rz) * q,
     wide = ss(0, ref * 0.7 + 2, d);
+  if (!isFinite(d)) return Object.assign(v, { loud: 0, edge: 20000, side: 0, ahead: 1, up: 0, echo: 0 }); // somebody's place is not a number
   v.loud = v.gain * v.base * (ref / max(ref, d)) * ss(v.reach, v.reach * 0.7, d);
   // air swallows the high notes, the head shades what is behind, and walls leave the low ones
   v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 - 18900 * v.shut);
@@ -290,6 +291,7 @@ export function shot(name, how = {}) {
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
+      count.tell?.(name, v.loud);
       src.start(at);
       if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
@@ -380,6 +382,7 @@ export class Loop {
       src.buffer = b.buffer;
       src.loop = true;
       src.connect(line.g);
+      count.tell?.(this.name, this.v.loud);
       src.start(0, this.how.from ?? Math.random() * b.buffer.duration);
       b.busy++;
       this.real = { line, src, b };

@@ -314,6 +314,7 @@ function say(p, line, you = false) {
     secs,
     mood: line.mood || 'plain',
     you: !!you,
+    whose: p?.who, // for the voice
   });
   return secs;
 }
