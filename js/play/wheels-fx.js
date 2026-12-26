@@ -128,10 +128,10 @@ void main() {
   vec2 q = vP.xz + (vec2(r, ns(vP.zx * .5).r) - .5) * 1.4;
   float lace = 1. - abs(ns(q * .45).r * 2. - 1.), fine = 1. - abs(ns(q * 1.9 + 3.).g * 2. - 1.), edge = e + (r - .5) * .9;
   float n = lace * .55 + fine * .45, thick = (1. - smoothstep(0., .07, t)) * (1. - smoothstep(0., .8, edge));
-  a *= smoothstep(0., .12, vT.x) * (1. - smoothstep(.2, 1., t)) * (1. - smoothstep(.45, 1., edge));
-  a *= max(thick * (.35 + .65 * fine), smoothstep(.56 + .3 * t, .84 + .16 * t, n + .12 * (1. - e)));
+  a *= smoothstep(.02, .3, vT.x + (fine - .5) * .25) * (1. - smoothstep(.2, 1., t)) * (1. - smoothstep(.45, 1., edge));
+  a *= max(thick * (.12 + .88 * smoothstep(.3, .8, n)), smoothstep(.56 + .3 * t, .84 + .16 * t, n + .12 * (1. - e)));
   if (a < .004) discard;
-  vec3 c = vec3(.84, .92, .98) * (uSkyCol * .8 + uSunCol * max(uSun.y, .1) * .5 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
+  vec3 c = vec3(.84, .92, .98) * (uSkyCol * .66 + uSunCol * max(uSun.y, .1) * .5 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
   gl_FragColor = vec4(c * a, a);
 }`;
 let tracks = null,
