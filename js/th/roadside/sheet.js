@@ -105,45 +105,52 @@ function into(c, block, i, f) {
   f(pen(c), w, h);
   c.restore();
 }
-function draw(c) {
+// all the pictures of the first sheet, as jobs
+function* pictures(c) {
   c.fillStyle = '#777';
   c.fillRect(0, 0, ...SIZE);
-  PLATES.forEach((f, i) => f && into(c, 'plate', i, f));
-  BOARDS.forEach(([t, bg, fg], i) =>
-    into(c, 'stall', i, (p, w, h) => {
-      p.fill(bg);
-      if (i % 3 === 0) p.fill(fg, 0, h - 8, w, 8);
-      if (i % 3 === 1) p.round(5, 5, w - 10, h - 10, 8, null, fg, 3);
-      p.text(t, w / 2, h / 2 + (i % 3 ? 2 : -2), 50, w - 24, { font: 700, fill: fg });
-    }),
-  );
-  MENUS.forEach((f, i) => into(c, 'menu', i, f));
-  BILLS.forEach((f, i) => into(c, 'bill', i, f));
-  POSTERS.forEach((f, i) => into(c, 'poster', i, f));
-  TAGS.forEach((f, i) => into(c, 'tag', i, f));
-}
-function sheet(paint) {
-  const cv = canvas(...SIZE),
-    c = cv.getContext('2d');
-  paint(c);
-  const t = new THREE.CanvasTexture(cv);
-  t.anisotropy = 8;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  return [t, c];
+  for (const [i, f] of PLATES.entries()) yield () => f && into(c, 'plate', i, f);
+  for (const [i, [t, bg, fg]] of BOARDS.entries())
+    yield () =>
+      into(c, 'stall', i, (p, w, h) => {
+        p.fill(bg);
+        if (i % 3 === 0) p.fill(fg, 0, h - 8, w, 8);
+        if (i % 3 === 1) p.round(5, 5, w - 10, h - 10, 8, null, fg, 3);
+        p.text(t, w / 2, h / 2 + (i % 3 ? 2 : -2), 50, w - 24, { font: 700, fill: fg });
+      });
+  for (const [k, l] of Object.entries({ menu: MENUS, bill: BILLS, poster: POSTERS, tag: TAGS }))
+    for (const [i, f] of l.entries()) yield () => into(c, k, i, f);
 }
 export const ink = { value: null },
   names = { value: null };
 export const ready = () => (document.fonts?.load('600 40px Kanit', 'กA') ?? Promise.resolve([])).catch(() => []);
-export function init() {
-  const [t, c] = sheet(draw);
-  ink.value = t;
-  // drawn again once the web font is in, if it was not already
-  ready().then((f) => {
-    if (f.length) draw(c);
-    spent(t);
+/** later: the queue of js/hooks.js, which gets one small job a picture; without it everything is painted at once */
+export async function init(later = (f) => f()) {
+  await ready();
+  const cv = canvas(...SIZE),
+    c = cv.getContext('2d'),
+    t = new THREE.CanvasTexture(cv);
+  t.anisotropy = 8;
+  await new Promise((end) => {
+    const it = pictures(c),
+      go = () => {
+        const t0 = performance.now();
+        for (let q; performance.now() - t0 < 2;)
+          if ((q = it.next()).done) return end();
+          else q.value();
+        later(go);
+      };
+    later(go);
   });
-  [names.value] = sheet((q) => ((q.fillStyle = '#1d6b45'), q.fillRect(0, 0, ...SIZE)));
+  ink.value = spent(t);
+  // room for the words of the signs near by; the card alone has it
+  const n = (names.value = new THREE.DataTexture(null, ...SIZE));
+  n.colorSpace = THREE.NoColorSpace;
+  n.minFilter = THREE.LinearMipmapLinearFilter;
+  n.magFilter = THREE.LinearFilter;
+  n.generateMipmaps = true;
+  n.anisotropy = 8;
+  n.needsUpdate = true;
 }
 // Paints one cell of the second sheet; f(pen, w, h)
 let pad = null;

@@ -1,0 +1,120 @@
+// node tools/test/folkclose.mjs [-v]: the table and the buffer behind the detailed bodies, without a picture: people come near, are made,
+// fade in, change to the finer body, go away again. Checks what the card would be told, and what the budget says.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+const root = new URL('../../', import.meta.url).href,
+  three = root + 'lib/three.module.min.js',
+  ENGINE = `import * as THREE from '${three}';
+export const G={},Q={near:3000},scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),mat=(vs,fs)=>({vertexShader:vs,fragmentShader:fs});`;
+registerHooks({
+  resolve: (name, c, next) =>
+    name === 'three'
+      ? { url: three, shortCircuit: true }
+      : name.endsWith('/engine.js')
+        ? { url: 'data:text/javascript,' + encodeURIComponent(ENGINE), shortCircuit: true }
+        : next(name, c),
+});
+// the tailor's workshop, here in the same thread
+globalThis.Worker = class {
+  constructor() {
+    this.ready = [];
+    Worker.one = this;
+  }
+  postMessage(job) {
+    globalThis.postMessage = (d) => this.ready.push(d);
+    globalThis.onmessage({ data: job });
+  }
+};
+globalThis.onmessage = null;
+await import('../../js/th/folk/tailor.js');
+const { Close } = await import('../../js/th/folk/close.js'),
+  { dressFor, whoIs } = await import('../../js/th/folk/cast.js'),
+  { fit } = await import('../../js/th/folk/fit.js'),
+  { Stir } = await import('../../js/th/folk/stir.js'),
+  { dice } = await import('../../js/play/online/clock.js');
+const tick = () => new Promise((f) => setTimeout(f, 2)),
+  C = new Close({ big: 1, small: 4 }),
+  N = 4;
+const people = Array.from({ length: N }, (_, i) => {
+  let k = 0;
+  const look = dressFor(() => dice(5, i, k++), ['walker', 'office', 'market', 'monk'][i]),
+    who = whoIs(look, 0, 0.2 * i + 0.1, null, 'bangkok'),
+    p = { id: 'p' + i, x: i, y: 0, z: -3, yaw: 0, d: 3 + i, seed: 0.2 * i + 0.1, speed: 0, go: 0, steps: 0, look, who, mode: 2, mood: 'plain', seat: 0 };
+  if (!who.close) return null;
+  p.fit = fit(look, 0, who);
+  p.stir = new Stir(p, p.fit.look, who.size * 1.7);
+  p.body = p.stir.poser;
+  return p;
+}).filter(Boolean); // prettier-ignore
+const eye = { x: 0, y: 1.6, z: 0 },
+  frame = (list) => {
+    for (const p of list) p.stir.step(1 / 30, 1, { wx: 'clear' });
+    C.show(list, eye, 1 / 30);
+    const o = Worker.one;
+    while (o.ready.length) o.onmessage({ data: o.ready.shift() });
+  };
+let most = 0;
+const wait = async (list, until, secs = 100) => {
+  const t = performance.now();
+  while (!until()) {
+    frame(list);
+    most = Math.max(most, C.stats.tris);
+    await tick();
+    assert.ok(performance.now() - t < secs * 1000, 'nothing came of it: ' + JSON.stringify(C.stats));
+  }
+};
+await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+assert.equal(C.stats.faults, 0);
+assert.ok(people[0].places.big && !people[0].places.small, 'the coarser body should have gone');
+assert.ok(people.slice(1).every((p) => p.places.small && !p.places.big));
+assert.ok(C.data.every(Number.isFinite), 'the table has a hole');
+const I = C.g.index.array,
+  rows = C.g.attributes.aRow.array;
+for (const m of C.meshes)
+  for (let k = 0; k < m._multiDrawCount; k++) {
+    const from = m._multiDrawStarts[k] / 4,
+      n = m._multiDrawCounts[k],
+      row = rows[I[from]];
+    assert.ok(n > 0 && n % 3 === 0 && from + n <= I.length);
+    for (let i = from; i < from + n; i++) assert.equal(rows[I[i]], row, 'a triangle between two people');
+  }
+// bones in the right place: the head some 1.5 m above the ground and near its owner
+const { BONE } = await import('../../js/play/hero/rig.js');
+for (const p of people) {
+  const q = p.places.big ?? p.places.small,
+    o = (q.row * C.data.length) / C.places.length + BONE.head * 12,
+    a = C.g.attributes.position.array;
+  // the first corner that hangs on the head alone, brought to its place
+  for (let i = q.v; i < q.v + 9000; i++) {
+    const b = C.g.attributes.aBones.array,
+      s = C.g.attributes.aShares.array;
+    if (b[i * 4] !== BONE.head || s[i * 4] < 250) continue;
+    const at = [0, 1, 2].map((r) => a[i * 3] * C.data[o + r * 4] + a[i * 3 + 1] * C.data[o + r * 4 + 1] + a[i * 3 + 2] * C.data[o + r * 4 + 2] + C.data[o + r * 4 + 3]); // prettier-ignore
+    const x = at[0] + eye.x - p.x,
+      y = at[1] + eye.y,
+      z = at[2] + eye.z - p.z;
+    assert.ok(
+      Math.hypot(x, z) < 0.35 && y > 1.2 && y < 2,
+      `the head of ${p.id} is at ${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`,
+    );
+    break;
+  }
+}
+{
+  const t = [];
+  for (let i = 0; i < 300; i++) {
+    const a = performance.now();
+    for (const p of people) p.stir.step(1 / 30, 1, { wx: 'clear' });
+    const b = performance.now();
+    C.show(people, eye, 1 / 30);
+    t.push([b - a, performance.now() - b]);
+  }
+  const mid = (k) => t.map((q) => q[k]).sort((a, b) => a - b)[150] / people.length;
+  if (process.argv.includes('-v'))
+    console.log('a frame for one person:', mid(0).toFixed(3), 'ms to move,', mid(1).toFixed(3), 'ms to hand over');
+}
+// away again: nothing stays behind
+await wait([], () => C.places.every((q) => !q.who), 10);
+assert.ok(C.meshes.every((m) => m._multiDrawCount === 0 && !m.visible));
+if (process.argv.includes('-v')) console.log(people.length, 'people, at most', most, 'triangles,');
+console.log('bodies near the player: ok');

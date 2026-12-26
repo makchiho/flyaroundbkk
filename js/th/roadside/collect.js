@@ -1,0 +1,66 @@
+// Gathers what the rules (rules.js) want to know about a cell from what the page has: roads, houses, walls, and how the land lies.
+import { S, GX, GY } from '../../engine.js';
+import { boxes } from '../../props.js';
+import { land } from '../../land/index.js';
+import { O } from '../../land/frame.js';
+import { clock } from '../../play/online/clock.js';
+const COVER = 32; // squares along the side of a cell
+export function collect(cell, D) {
+  const cx = GX + (cell.cx + 0.5) * S,
+    cy = GY + (cell.cy + 0.5) * S,
+    move = [],
+    keep = (a) => (move.push(a.buffer), a),
+    B = [],
+    W = [];
+  for (const b of boxes(cell, D)) if (b.base < 3) B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
+  // outlines come as walls of four corners each, then the corners of the roof
+  if (D.poly) {
+    const { n, p } = D.poly;
+    for (let v = 0; v < n.length / 3; v++) {
+      if (n[v * 3 + 1] > 0.5) continue;
+      W.push(p[v * 3], -p[v * 3 + 2], p[(v + 2) * 3], -p[(v + 2) * 3 + 2]);
+      v += 3;
+    }
+  }
+  const roads = [...(D.cars || []), ...(D.lanes || [])].map((L) => {
+    const o = { x: L.x, y: L.y, w: L.w, c: L.c, f: L.f, g: L.g || null, h: L.h || null, name: L.name || null },
+      n = L.x.length;
+    if (!L.g || L.h || L.c > 5.5) return o;
+    // how high the land lies seven metres beside the asphalt, before the road was cut into it
+    o.left = keep(new Float32Array(n));
+    o.right = keep(new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1),
+        b = Math.min(n - 1, i + 1),
+        dx = L.x[b] - L.x[a],
+        dy = L.y[b] - L.y[a],
+        l = Math.hypot(dx, dy) || 1,
+        u = (-dy / l) * (L.w / 2 + 7),
+        v = (dx / l) * (L.w / 2 + 7);
+      o.left[i] = land.at(cx + L.x[i] + u, -(cy + L.y[i] + v));
+      o.right[i] = land.at(cx + L.x[i] - u, -(cy + L.y[i] - v));
+    }
+    return o;
+  });
+  let cover = null;
+  if (cell.wild) {
+    cover = keep(new Uint8Array(COVER * COVER));
+    for (let j = 0; j < COVER; j++)
+      for (let i = 0; i < COVER; i++)
+        cover[j * COVER + i] = land.kind(cx + ((i + 0.5) / COVER - 0.5) * S, -(cy + ((j + 0.5) / COVER - 0.5) * S));
+  }
+  return {
+    cell: {
+      mid: [Math.round(cx + O.x), Math.round(cy - O.z)],
+      half: S / 2,
+      old: !cell.wild,
+      month: clock.date().month,
+      roads,
+      boxes: keep(Float32Array.from(B)),
+      walls: keep(Float32Array.from(W)),
+      cover,
+      points: D.points || [],
+    },
+    move,
+  };
+}

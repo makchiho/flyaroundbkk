@@ -19,16 +19,22 @@ const start = () => {
   worker.onerror = (e) => console.error('map', e.message);
   worker.onmessage = ({ data }) => {
     const key = asked.get(data.id);
-    asked.delete(data.id);
+    if (!data.more) asked.delete(data.id);
     if (data.err) {
       if (data.err !== 'dropped') console.warn('map', data.err);
       if (data.err === 'dropped') have.delete(key);
       return;
     }
-    have.set(key, { b: data.b, t: performance.now() });
-    fresh.n++;
+    if (data.b) arrived(key, data.b);
   };
 };
+function arrived(key, b) {
+  have.get(key)?.b?.close?.(); // the same square without its hills
+  have.set(key, { b, t: performance.now() });
+  fresh.n++;
+}
+/** How many squares are still on their way */
+export const awaited = () => asked.size;
 export const fresh = { n: 0 }; // counts up whenever a square has arrived
 function ask(key, z, i, j) {
   start();
@@ -40,8 +46,13 @@ function ask(key, z, i, j) {
     worker.postMessage(m);
   } else
     local
-      .then((L) => L.square(m, (n) => Object.assign(document.createElement('canvas'), { width: n, height: n })))
-      .then((b) => (have.set(key, { b, t: performance.now() }), fresh.n++))
+      .then((L) =>
+        L.square(
+          m,
+          (n) => Object.assign(document.createElement('canvas'), { width: n, height: n }),
+          (c) => c && arrived(key, c),
+        ),
+      ) // prettier-ignore
       .catch((e) => console.warn('map', e));
 }
 const tidy = () => {

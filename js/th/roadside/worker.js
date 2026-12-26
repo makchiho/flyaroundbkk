@@ -17,7 +17,19 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ model: data.model, levels: out, lo: made.lo, hi: made.hi }, [...new Set(seen.map((l) => l.data.buffer))]);
     return;
   }
-  const { answer } = await import('./rules.js');
-  const { reply, move } = answer(data);
+  const { answer } = await import('./rules.js'),
+    { reply, move } = answer(data, await (data.cell.old ? inTown() : inCountry()));
   self.postMessage({ ...reply, id: data.id }, move);
+};
+// where somebody else has furnished the ground, by country metres: the plots of places made by hand
+const inCountry = async () => {
+  const { kept } = await import('../pads.js');
+  return (E, N) => !kept(E, N, 'house');
+};
+const inTown = async () => {
+  const G = await import('../../extras/ground.js');
+  await G.surveyed;
+  // the district that is modelled house by house brings its own streets, up to the far pavement
+  const hero = (x, y) => G.inHero(x, y) || G.inHero(x + 9, y) || G.inHero(x - 9, y) || G.inHero(x, y + 9) || G.inHero(x, y - 9);
+  return (E, N) => hero(E, N) || G.cleared(E, N) || G.paved(E, N);
 };

@@ -1,0 +1,76 @@
+# kit: the modelling kit for places made by hand, their loader and their viewer
+
+Read js/th/README.md first: it is the contract with everybody who models a place, with worked examples. This file is the state behind it.
+
+## What stands
+| file | what |
+| --- | --- |
+| `js/th/index.js` | the loader: brings places in by `reach`, lets go of them, budgets memory, survives a shift of the frame, works in frame 0, 0; `standing` |
+| `js/th/site.js` | where a place lies: country metres, frame, turn |
+| `js/th/list.js` | made by `node tools/places.mjs` from every `js/th/*/place.js`; empty in the repo so far, **not to be committed from here** (the lead makes it at a merge) |
+| `js/th/view.html`, `view.js` | the viewer: `look`, `eye`, `walkTo`, `show(NAME)`, `hour`, `weather`, `level`, `stats`; `?land` puts the place on the real ground |
+| `js/th/kit/place.js` | `P`, what `build(P)` gets, on the main thread: parts by three levels, copies, movers, lamps, trees, people, still waters, solids, points |
+| `js/th/kit/paper.js` | the same `P` without three.js, for the worker, the sketch and the tests |
+| `js/th/kit/forge.js`, `smith.js`, `smith-worker.js` | the worker pipeline: `build(P)` runs again in a worker, every part is made there; without a worker it runs on the page, in slices |
+| `js/th/kit/mesh.js` | `Shape`, the one mesh class: box, round, loft, courses, sweep, tube, sheet, plate with holes, at/ring/both |
+| `js/th/kit/mats.js`, `reliefs.js`, `reliefs-worker.js` | the table of about 40 materials and the 512 px reliefs they are drawn with |
+| `js/th/kit/shade.js` | the one shader (and its shadow twin, a slim Windows version, and `skin()` for a place's own pattern) |
+| `js/th/kit/cover.js` | a map per place, seen from above, of what covers the ground: under a roof it is dim, warm, dry, free of moss. Builders need do nothing |
+| `js/th/kit/solids.js` | walls and floors to bump into, read off the meshes |
+| `js/th/kit/signs.js`, `lettering.js` | boards on one sheet of 1024 x 2048, Thai and English |
+| `js/th/kit/roof.js halls.js chedi.js parts.js ruins.js houses.js town.js grounds.js figures.js` | the vocabulary |
+| `js/th/kit/flesh.js` | **started, not in use**: bodies of one piece, see step 2 below |
+| `js/th/village-wat`, `js/th/brick-ruin` | the two examples, the bar for the others |
+| `js/th/forms`, `js/th/swatches` | the whole vocabulary, and all materials on balls and walls |
+
+## How to look at it
+- `node tools/sketch.mjs village-wat out.png --level 2 --n 2 "look(0,4,0,62,30,18)" "eye(0,1.7,34,0,4,0,60)"`: seconds, no browser, no textures. Shapes only.
+- `node S/tools/page.js kit out.png "js/th/view.html?place=forms" --w 800 --h 450 --n 3 "await look(...)" "await hour(19.6);await eye(...)"`: the real shader. `&win=1` in the address gives the Windows version.
+- `node tools/test/kit.mjs` (vocabulary at all levels), `node tools/test/place.mjs [NAME]` (a place stands, moves, goes, and what it costs; without a name also the loader, after `node tools/places.mjs`; then `git checkout js/th/list.js`).
+- `node tools/dev/kit/glsl.mjs [--win] [--skin]`: compiles the shaders with glslangValidator. Run it after every change to shade.js.
+- `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
+
+## What has really been seen, and what never
+Seen in the real shader once (`docs/thailand/shots/kit-vocabulary.jpg`): forms by day (six views) and at 19:30 (three). Halls, figures, gates, shophouses, clock towers and the iron bridge look good by day; gold, lacquer with stencils and lettering too.
+After that picture these were changed and **have been compiled and tested, but never seen**: the cover map with its warm bounced light, glints of gold in floodlights, lit windows with curtains and lamps, warmer shingles, the new grass relief, lit shop interiors.
+**Never seen in the real shader at all**: village-wat and brick-ruin, golden hour, rain and wet stone, the Windows version, phones, mirror pools, any place in the real game, whether you can walk up its stairs there, hitches while a place comes in, and whether Bangkok is unchanged with the loader running (it should be: the list is empty).
+The 45 places of the eight builders (as their branches were that evening) were set up in Node with the kit of about commit 7beecd4. All stand; that says nothing about how they look.
+
+## Known faults, worst first
+1. The picture is unproven in low sun, night and rain, see above. Lamps and floodlights made gold and white flat and even in the one night picture; the glints are meant to mend that.
+2. Bodies of images of the Buddha are tubes that meet: from 5 m high on you see seams at shoulders, wrists and ankles. The 45 m image of big-buddha has a body of its own for that reason (js/th/big-buddha/body.js).
+3. Interiors took the full sky (columns turned violet, floors blue). cover.js is the answer; check that nothing outdoors turned dark by mistake, for instance under wide eaves, and that metals inside still shine.
+4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
+5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.
+6. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
+7. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, maeklong 257 and floating-market 199 meshes. They have been told.
+8. `rows.sounds` is filled, and nobody reads it yet.
+
+## Decisions and dead ends
+- One shader for everything, with the material as a number at each corner; the reliefs are layers of one texture array. Splitting it would cost draw calls. Triangles must not span two materials.
+- Levels are 0 far, 1 near, 2 very near. Which part shows what is one uniform per part (`uShow`, at most 128 parts); far geometry is one mesh for the whole place.
+- Mirrors: use `E.mirrorAt` of the engine through `P.still(...)`. A second mirror of the kit's own was thrown away.
+- `uLevel` belongs to the engine's mirror; the kit's own is called `uDetail`. The covers are `tCap`/`uCap`, because `tCover`/`uCover` are the engine's.
+- Moves and ticks get `clock.time()`, never time since the page opened. No Math.random() anywhere in the kit.
+- Windows: no `texture2D` with derivatives inside branches or loops; `textureLod` there. No huge functions.
+- Every hall roof is stacked from tiers with `drop` limited so that people pass under the eaves; do not lower `drop` for looks.
+- Images of the Buddha: the robe lies over the left shoulder, which is +x when the figure looks to +z. No seats, steps or points that lead onto an image.
+
+## Who waits for what
+- The builders of places wait for nothing at the moment; they write when something in the kit is missing or ugly, and they come before the own list.
+- `hud` reads `rows.points` with `about: { en, th }`. `sound` could read `rows.sounds`. `frames` owns js/th/pads.js, which reads list.js and site.js.
+- From `ground`: wet ground and grass that meet the edge of a pad without a line.
+
+## Next steps, in order
+1. Take the pictures that have never been taken: village-wat and brick-ruin at 15:30, 18:05, 19:40 and in rain, swatches at the same hours. Then gold, whitewash with stains, laterite, brick, teak, glazed tiles, mirror glass and wet stone, each at 1 m, 15 m and 300 m. About 45 places wait for exactly these materials: this counts most.
+2. Bodies of one piece: `flesh.js` lays a net over fields that flow into each other; `tools/dev/kit/flesh.mjs` holds a first seated body (closed, 22k triangles at a cell of 0.0165, 5k at 0.034). Wanted: palm and fingers as a Flesh of their own (four metacarpals and a thumb, k about 0.01) laid with `aim()`, a foot with five equal toes, standing, walking and reclining bodies from the tables in figures.js, the robe as a region (`lay` cuts it clean) with a hem tube along `on()`. Cell by size: about 12 mm at least at level 2, never under 0.0165 of the height for small images. Then offer it to big-buddha.
+3. Golden hour: light through the carved gable and doors, dust in it; a rim of light on the chofa.
+4. Rain: runs of water from eaves, puddles on slabs that mirror, dark wet laterite.
+5. Break the repetition of reliefs: two scales blended by noise, or tiles turned by a hash.
+6. The Windows version and phones: compare side by side with the full one.
+7. One place in the real game: walk through the gate, up the stairs, round the hall; drive in and out of `reach` and watch the frame time (`play.js --log`).
+8. Dirt, plants and shadow where walls meet the ground: a skirt of splashed earth, weeds in the corner.
+9. Something that moves in every view: bells and tung in the wind, incense smoke, a flame before the image.
+10. Merge `thailand`, run all places through `tools/test/place.mjs` once more, and thin what costs more than 500k near or 25k far.
+
+Three postcards to aim for: the village wat at 18:05 from inside the gate, naga stairs leading in and the last sun on the gable; the brick prang in rain at dusk, its floodlit foot mirrored in wet laterite; the hand of the image touching the earth, close, gold leaf and dust in a shaft of light from a side door.

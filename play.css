@@ -331,7 +331,7 @@
   transition-duration: 1.4s;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-mini, .h-turn, .h-line) {
+#hud.air > :not(.h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card) {
   display: none;
 }
 
@@ -421,7 +421,8 @@
   bottom: 0;
   border-radius: 24px;
 }
-.for-foot .p-view {
+.for-foot .p-view,
+.for-guest .p-view {
   right: 118px;
   bottom: 84px;
 }
@@ -1197,6 +1198,10 @@
     padding: 18px var(--l) calc(var(--b) - 6px);
     border-radius: 14px 14px 0 0;
   }
+  .a-card:not([hidden]) ~ .a-side,
+  .a-card:not([hidden]) ~ .a-been {
+    display: none;
+  }
   .a-side button:nth-child(n + 3) {
     font-size: 14px;
   }
@@ -1899,4 +1904,41 @@ body:not(.fly) #go ~ #bar #fly {
 }
 #dock #go button[hidden] {
   display: none;
+}
+
+/* said aloud, not shown */
+.h-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.board td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  vertical-align: baseline;
+}
+.board b {
+  font-weight: 400;
+  font-size: 17px;
+}
+.board small,
+.board td:nth-child(2) {
+  color: #b9c0c9;
+  font-size: 14px;
+}
+.board td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.cards .done {
+  opacity: 0.66;
 }

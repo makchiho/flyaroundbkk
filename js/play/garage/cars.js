@@ -16,6 +16,8 @@ const s2 = [1, -1],
 const TRIMS = {
   taxi: { seat: M.leather, tone: [0.16, 0.14, 0.12], lining: [0.3, 0.29, 0.26], dash: [0.06, 0.056, 0.052], beads: 1 },
   sedan: { seat: M.cloth, tone: [0.045, 0.045, 0.05], lining: [0.33, 0.32, 0.3], dash: [0.018, 0.018, 0.02] },
+  hatch: { seat: M.cloth, tone: [0.05, 0.052, 0.06], lining: [0.32, 0.31, 0.29], dash: [0.02, 0.02, 0.022] },
+  suv: { seat: M.leather, tone: [0.05, 0.045, 0.042], lining: [0.33, 0.32, 0.3], dash: [0.02, 0.02, 0.021] },
   pickup: { seat: M.cloth, tone: [0.06, 0.058, 0.056], lining: [0.28, 0.275, 0.26], dash: [0.026, 0.026, 0.028] },
   van: { seat: M.leather, tone: [0.22, 0.17, 0.12], lining: [0.34, 0.33, 0.3], dash: [0.03, 0.029, 0.028] },
   sports: { seat: M.leather, tone: [0.13, 0.035, 0.018], lining: [0.02, 0.02, 0.021], dash: [0.014, 0.014, 0.015] },

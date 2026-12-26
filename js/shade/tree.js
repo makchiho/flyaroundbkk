@@ -45,6 +45,12 @@ vec2 flank(vec3 P, vec3 N) {
   vec3 a = abs(N);
   return a.y > max(a.x, a.z) ? P.xz : a.x > a.z ? P.zy : P.xy;
 }
+// The sprays of the lighter models are large: close up they break into bunches of leaves, some darker, with light between them.
+// x: how much of the spray is missing here, y: how much lighter or darker the bunch is
+vec2 bunches(vec2 u, float seed, float lod, float far) {
+  float a = textureLod(tNoise, u * .45 + seed * 3.1, 0.).a, k = lod * (1. - smoothstep(16., 40., far));
+  return k * vec2(.85 * smoothstep(.55, .72, a), 1.3 * (.5 - a));
+}
 #ifdef WIN
 // for Windows (see WIN in common.js): one look into the finest shadow map that covers the place, for the light that comes through leaves
 float shade1(vec3 P) {
@@ -174,15 +180,16 @@ void main() {
     gn = grain(flank(vP, N), far);
     float lod = max(0., .5 * log2(max(dot(ux, ux), dot(uy, uy)) * 2048. * 2048.)), e = fract(g * 7.17), dt = ux.x * uy.y - ux.y * uy.x;
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
-    float cut = mix(.35 + .3 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    vec2 m = t.rg * 2. - 1.;
+    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    vec2 m = t.rg * 2. - 1., gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    t.a -= gap.x;
     vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6), F = cross(T, B);
     float face = dot(F, uCam - vP) / far, sm = smoothstep(1., 4., lod);
     if (far < vOpen * (.75 + .25 * fract(g * 3.7)) || t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04) ||
         uSlot < 12.5 && abs(face) < .08 + .20 * e) discard;
     N = normalize(N + F * (face < 0. ? -.14 : .14) + (T * m.x - B * m.y) * .80 / (1. + lod * .2) + (w.rgb - .5) * 1.7 * sm);
     code = t.b;
-    tone = clamp(vK.x + (w.a - .5) * .9 * sm, 0., 1.);
+    tone = clamp(vK.x + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
     dry = vK.y;
   } else {
     if (dot(N, uCam - vP) < 0.) N = -N;
@@ -211,7 +218,9 @@ void main() {
     vec4 t = texture2D(tLeaf, vU, -.7);
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
     float e = fract(g * 7.17);
-    float cut = mix(.35 + .3 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    vec2 gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    t.a -= gap.x;
     if (t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04)) discard;
     vec2 m = t.rg * 2. - 1.;
     float dt = ux.x * uy.y - ux.y * uy.x;
@@ -227,7 +236,7 @@ void main() {
     vec4 w = ns(vP.xz * .43 + vP.y * vec2(.31, .37));
     float sm = smoothstep(1., 4., lod);
     N = normalize(N + (vec3(w.r, w.g, w.b) - .5) * 1.7 * sm);
-    tone = clamp(tone + (w.a - .5) * .9 * sm, 0., 1.);
+    tone = clamp(tone + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
   } else {
     if (dot(N, uCam - vP) < 0.) N = -N;
     bark = 1.;

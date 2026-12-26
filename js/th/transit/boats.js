@@ -94,6 +94,21 @@ const sign = (S, uv, x, y, z, h, s) => {
     q = [[x - (s * l) / 2, y, z], [x + (s * l) / 2, y, z], [x + (s * l) / 2, y + h, z], [x - (s * l) / 2, y + h, z]]; // prettier-ignore
   S.face(q, [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]); // prettier-ignore
 };
+// the foam round a moving boat: a strip of water from the bow to far astern, painted by the shader
+function wake(S, half, side) {
+  S.ink(K.wake, 0xffffff, { light: Math.min(1, (half * 2) / 70), more: Math.round(side * 10) });
+  const l = half * 2,
+    rows = [-1, 1, l * 0.5, l, l * 1.6, l * 2.6, l * 4.2].map((s) => [s, side + 1.5 + Math.max(0, s) * 0.32]);
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const [a, w] = rows[i],
+      [b, u] = rows[i + 1];
+    for (const k of [1, -1]) {
+      const q = [[half - a, 0.04, 0], [half - a, 0.04, k * w], [half - b, 0.04, k * u], [half - b, 0.04, 0]], // prettier-ignore
+        c = [[a, 0], [a, k * w], [b, k * u], [b, 0]]; // prettier-ignore
+      k > 0 ? S.face(q.reverse(), c.reverse()) : S.face(q, c);
+    }
+  }
+}
 const lamps = (S, x, y, z) => {
   for (const s of [1, -1])
     S.ink(K.lamp, s > 0 ? 0x30ff70 : 0xff3020, { light: 0.6, seed: 0 }).box(
@@ -168,6 +183,7 @@ function express(lod, text) {
     for (const s of [1, -1]) sign(S, uv, 11.2, 1.02, s * 1.72, 0.28, s);
   }
   lamps(S, 10.2, 2.7, 1.5);
+  wake(S, 15.2, 2.1);
   return S;
 }
 // The ferry that only goes across: broad and open, everybody stands under a roof on posts
@@ -200,6 +216,7 @@ function cross(lod) {
     S.ink(K.lamp, 0xfff0cc, { light: 0.6, seed: 0 }).box(-1, 2.92, -0.05, 0.2, 2.97, 0.05);
   }
   lamps(S, 4.8, 2.8, 2.2);
+  wake(S, 7.2, 2.2);
   return S;
 }
 // The car ferry to the islands: an open deck for forty cars, the ramp at the bow, saloons and bridge above
@@ -249,8 +266,14 @@ function car(lod, text) {
   }
   S.ink(K.steel, 0xe8e6de).rod([11, 10.6, 0], [11, 14.2, 0], 0.09, { n: 6 }).rod([11, 13, -1.2], [11, 13, 1.2], 0.04, { n: 5 });
   // the ramp at the bow, raised while it sails
-  S.ink(K.gear, 0x5d625f);
+  S.ink(K.flap, 0x5d625f, { more: 128 - Math.round((1.12 + 0.13) / 0.02) });
+  const from = S.at;
   S.put(30.3, 2.0, 0, 0, () => S.box(0, -0.12, -3.3, 6.4, 0.12, 3.3), 1.12);
+  for (let i = from; i < S.at; i++) {
+    S.s[i * 2] = S.p[i * 3] - 30.3;
+    S.s[i * 2 + 1] = S.p[i * 3 + 1] - 2.0;
+  }
+  S.ink(K.gear, 0x5d625f);
   for (const s of [1, -1])
     S.box(28.6, 3.0, s * 4.1 - 0.25, 29.4, 7.6, s * 4.1 + 0.25, 'y').rod([29, 7.5, s * 4.1], [33.1, 7.6, s * 3.2], 0.05, {
       n: 5,
@@ -312,6 +335,7 @@ function car(lod, text) {
     for (const s of [1, -1]) sign(S, uv, -4, 2.95, s * 7.31, 0.6, s);
   }
   lamps(S, 13.2, 9.2, 4.45);
+  wake(S, 30, 6.9);
   return S;
 }
 // The passenger ship to the islands: a sharp white hull, two decks of windows, sun deck on top
@@ -361,6 +385,7 @@ function ferry(lod, text) {
     for (const s of [1, -1]) sign(S, uv, -3.5, 3.72, s * 2.96, 0.36, s);
   }
   lamps(S, 5.6, 6.2, 1.9);
+  wake(S, 16.5, 3.1);
   return S;
 }
 // Three big engines at the back, benches along the sides, a canopy: how one gets to the small islands
@@ -389,13 +414,16 @@ function speed(lod) {
     S.ink(K.steel, 0xd8d8d2).pipe([[2.9, 1.25, 1.35], [4.4, 1.75, 0.95], [5.8, 1.95, 0.2], [5.8, 1.95, -0.2], [4.4, 1.75, -0.95], [2.9, 1.25, -1.35]], 0.02, 5); // prettier-ignore
   }
   lamps(S, 2.6, 2.6, 1.3);
+  wake(S, 6, 1.4);
   return S;
 }
 // A pontoon with its roof: where the boats lie. z towards the land; the boat lies at z = 0
-export function pier(o, text) {
+export function pier(o) {
   const S = new Shape(),
     L = o.long ?? 11,
     D = 6;
+  S.stop(-L, -0.6, 0.1, L, 0.62, D);
+  for (const x of [-L - 0.35, L + 0.35]) for (const z of [0.6, D - 0.6]) S.pole(x, z, 0.24, -2, 3);
   S.ink(K.gear, 0x4a4f4c).box(-L, -0.5, 0.15, L, 0.62, D, 'Y');
   S.ink(K.wood, 0x8a6a48).face([[-L, 0.62, D], [L, 0.62, D], [L, 0.62, 0.15], [-L, 0.62, 0.15]], [[D, -L], [D, L], [0, L], [0, -L]]); // prettier-ignore
   S.ink(K.concrete, 0xd8b13a).box(-L, 0.4, 0.1, L, 0.64, 0.18);
@@ -408,6 +436,7 @@ export function pier(o, text) {
     }),
   );
   for (const x of [-L + 3.2, 0.4, L - 4.4]) {
+    S.stop(x, 0.62, D - 1.6, x + 2.2, 1.09, D - 1.1);
     S.ink(K.wood, 0xa87a48).box(x, 1.04, D - 1.6, x + 2.2, 1.09, D - 1.1);
     S.ink(K.gear, 0x3a3a38)
       .box(x + 0.1, 0.62, D - 1.55, x + 0.16, 1.04, D - 1.15, 'yY')
@@ -418,8 +447,12 @@ export function pier(o, text) {
     for (const z of [0.6, D - 0.6]) S.ink(K.concrete, 0x8f8a7e).rod([x, -5, z], [x, 3.0, z], 0.22, { n: 8, cap: true });
   S.ink(K.gear, 0x141414);
   for (let x = -L + 1; x < L; x += 2.2) S.wheel(x, 0.25, -0.04, 0.12, 0.34, { n: 10, hub: 0.16 });
-  const g = o.gangway ?? 9,
-    up = o.up ?? 1.4;
+  // ashore over a gangway, or over a jetty where the water is shallow
+  const long_ = o.jetty > 15,
+    g = long_ ? 9 : o.jetty,
+    up = long_ ? Math.max(2, o.up) : o.up;
+  if (long_) jetty(S, D + g, D + o.jetty, up, o.up, 2.2);
+  S.deck([[-1.3, 0.66, D - 0.4], [1.3, 0.66, D - 0.4], [1.3, up, D + g], [-1.3, up, D + g]], 2); // prettier-ignore
   S.ink(K.floor, 0x7f837d).face([[-1.3, 0.66, D - 0.2], [1.3, 0.66, D - 0.2], [1.3, up, D + g], [-1.3, up, D + g]].reverse()); // prettier-ignore
   S.ink(K.gear, 0x5a615c);
   for (const s of [1, -1]) {
@@ -436,7 +469,90 @@ export function pier(o, text) {
   }
   S.ink(K.lamp, 0xfff2d8, { light: 0.7, seed: 3 });
   for (const x of [-5, 0, 5]) S.box(x - 0.5, 3.52, D / 2 + 0.5, x + 0.5, 3.58, D / 2 + 0.6);
-  void text;
+  return S;
+}
+// a deck on piles from z0 to z1, up metres above the water, going over into land of height `ground`; w: half its width
+function jetty(S, z0, z1, up, ground, w) {
+  const n = Math.max(1, Math.round((z1 - z0) / 7)),
+    y = (z) => up + (ground + 0.05 - up) * Math.max(0, Math.min(1, (z - (z1 - 14)) / 14));
+  for (let i = 0; i < n; i++) {
+    const a = z0 + ((z1 - z0) * i) / n,
+      b = z0 + ((z1 - z0) * (i + 1)) / n;
+    S.deck([[-w, y(a), a], [w, y(a), a], [w, y(b), b], [-w, y(b), b]]); // prettier-ignore
+    S.ink(K.concrete, 0xb4ada0, { seed: i });
+    S.face([[-w, y(b), b], [w, y(b), b], [w, y(a), a], [-w, y(a), a]], [[-w, b], [w, b], [w, a], [-w, a]]); // prettier-ignore
+    for (const k of [1, -1]) {
+      const q = [[k * w, y(a) - 0.4, a], [k * w, y(b) - 0.4, b], [k * w, y(b), b], [k * w, y(a), a]]; // prettier-ignore
+      S.face(k > 0 ? q.reverse() : q);
+      if (i < n - 1 || n === 1) S.rod([k * (w - 0.35), -6, a], [k * (w - 0.35), y(a) - 0.3, a], 0.2, { n: 7 });
+      S.ink(K.steel, 0xd4d0c4).rod([k * (w - 0.08), y(a) + 0.95, a], [k * (w - 0.08), y(b) + 0.95, b], 0.03, { n: 5 });
+      S.rod([k * (w - 0.08), y(a), a], [k * (w - 0.08), y(a) + 0.95, a], 0.03, { n: 5 }).ink(K.concrete, 0xb4ada0, { seed: i });
+    }
+    S.box(-w, y(a) - 0.85, a - 0.25, w, y(a) - 0.3, a + 0.25);
+    if (i % 4 === 1) {
+      S.ink(K.gear, 0x59636a).rod([w - 0.1, y(a), a], [w - 0.1, y(a) + 4.2, a], 0.05, { n: 6 });
+      S.ink(K.lamp, 0xfff2d8, { light: 0.6, seed: 3 }).box(w - 0.9, y(a) + 4.16, a - 0.09, w - 0.05, y(a) + 4.26, a + 0.09);
+    }
+  }
+}
+// Where a car ferry lets down its ramp: z = 0 at the outer end, towards the land z = o.jetty
+export function slip(o) {
+  const S = new Shape(),
+    w = 5,
+    y0 = 1.02,
+    n = Math.max(2, Math.round(o.jetty / 8)),
+    y = (z) => y0 + (o.up + 0.05 - y0) * Math.min(1, Math.max(0, z / o.jetty));
+  for (let i = 0; i < n; i++) {
+    const a = (o.jetty * i) / n,
+      b = (o.jetty * (i + 1)) / n;
+    S.deck([[-w, y(a), a], [w, y(a), a], [w, y(b), b], [-w, y(b), b]]); // prettier-ignore
+    S.ink(K.concrete, 0xa59f93, { seed: i });
+    S.face([[-w, y(b), b], [w, y(b), b], [w, y(a), a], [-w, y(a), a]], [[-w, b], [w, b], [w, a], [-w, a]]); // prettier-ignore
+    for (const k of [1, -1]) {
+      const q = [[k * w, y(a) - 0.7, a], [k * w, y(b) - 0.7, b], [k * w, y(b), b], [k * w, y(a), a]]; // prettier-ignore
+      S.face(k > 0 ? q.reverse() : q);
+      S.rod([k * (w - 0.6), -6, a + 0.4], [k * (w - 0.6), y(a) - 0.5, a + 0.4], 0.32, { n: 8 });
+      S.ink(K.paint, i % 2 ? 0xd8b13a : 0xe8e6de).box(
+        k * (w - 0.2) - 0.15,
+        y(a),
+        a,
+        k * (w - 0.2) + 0.15,
+        y(a) + 0.35,
+        b - 0.05,
+        'Y',
+      );
+      S.ink(K.concrete, 0xa59f93, { seed: i });
+    }
+    S.box(-w, y(a) - 1.2, a, w, y(a) - 0.6, a + 0.6);
+  }
+  S.face([[-w, y0 - 0.7, 0], [w, y0 - 0.7, 0], [w, y0, 0], [-w, y0, 0]].reverse()); // prettier-ignore
+  // dolphins that keep the bow in its place, with tyres
+  for (const k of [1, -1])
+    for (const z of [-3, -14, -25]) {
+      for (const d of [-0.5, 0.5]) S.ink(K.concrete, 0x8f8a7e).rod([k * 8.6, -7, z + d], [k * 8.6, 3.2, z + d], 0.3, { n: 8 });
+      S.box(k * 8.6 - 0.7, 3.1, z - 1.1, k * 8.6 + 0.7, 3.8, z + 1.1);
+      S.ink(K.gear, 0x141414);
+      for (const h of [1.1, 2.1]) S.box(k * 8.1 - 0.16, h - 0.4, z - 0.8, k * 8.1 + 0.16, h + 0.4, z + 0.8);
+    }
+  // a roof for those on foot, and the name over the way ashore
+  S.put(0, y(o.jetty) - 0.62, o.jetty + 4, 0, () => {
+    awning(S, w + 0.6, w + 13, 2.6, 3.6, 0.5, [K.paint, 0x2f6a78], { posts: 4, floor: 0.6, post: [K.gear, 0x44584f], hem: 0.2 });
+    S.stop(w + 0.6, 0, -2.6, w + 13, 0.68, 2.6);
+    S.ink(K.floor, 0x8b8d86).box(w + 0.6, 0, -2.6, w + 13, 0.68, 2.6, 'Y');
+    for (const x of [w + 2, w + 6, w + 10])
+      S.ink(K.wood, 0xa87a48)
+        .box(x, 1.08, -0.3, x + 2.4, 1.13, 0.2)
+        .box(x, 1.13, 0.2, x + 2.4, 1.5, 0.25);
+    for (const k of [1, -1]) S.ink(K.gear, 0x59636a).box(k * (w + 0.2) - 0.12, 0.2, -0.12, k * (w + 0.2) + 0.12, 5.6, 0.12, 'Y');
+    const uv = o.uv,
+      l = 3.6,
+      h = l / uv[4];
+    for (const f of [1, -1])
+      S.put(0, 5.3 - h, f * 0.14, f > 0 ? 0 : Math.PI, () => {
+        S.ink(K.text, 0xffffff, { more: 1 }).face([[-l / 2, 0, 0], [l / 2, 0, 0], [l / 2, h, 0], [-l / 2, h, 0]], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]); // prettier-ignore
+      });
+    S.ink(K.gear, 0x59636a).box(-w - 0.2, 5.4, -0.12, w + 0.2, 5.6, 0.12);
+  });
   return S;
 }
 // long: how the boat lies at its pier; walk: [x0, z0, x1, z1, y]; door: where one steps aboard; draft

@@ -11,7 +11,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -22,6 +22,7 @@ import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
+import { away } from './shade/low.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -460,7 +461,6 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
-  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -479,8 +479,10 @@ export const PULL = 0.0045; // roads on hilly ground are drawn this share of the
 // Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
 const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
   stay = (...a) => {
-    const o = add(...a);
+    const [g, , sm, ro = 0, name] = a,
+      o = add(...a);
     here(o.a, o.b);
+    if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
     return o;
   };
 export { here, stay, slide, settled };
@@ -528,6 +530,7 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
       else {
         o.steps[0][1] = o.g = o.a.geometry = q;
         if (o.b) o.b.geometry = q;
+        g.heir = q; // the same shape, packed
         g.dispose();
       }
     });
@@ -574,7 +577,7 @@ class Cell {
       sp = new THREE.Sphere(new V3(x + S / 2, 60 + (foot + crest) / 2, z - S / 2), S * 0.72 + 90 + (crest - foot) / 2);
     this.foot = foot;
     this.crest = crest;
-    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)) };
+    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)), tNear: v(null), uNear: v(0), uAway: away }; // the last three: js/th/houses
     this.n = D.n;
     this.o = [];
     this.space = new THREE.Box3(
@@ -587,7 +590,7 @@ class Cell {
         u = { ...this.u, uCnt, uLod: LOD };
       this.box = add(
         frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
-        mat(BOX_VS, FS, u),
+        mat(BOX_VS, FS, u, { side: 2 }), // eaves are seen from below
         mat(BOX_VS, DEPTH, u),
         0,
         'cell box',
@@ -874,6 +877,17 @@ const fileXY = (k) => {
   const [a, b] = k.split('_').map(Number);
   return [GX + a * 5000 + 2500, -(GY + b * 5000 + 2500)];
 };
+// a cell takes its place in the scene (test pages bring cells of their own)
+export function arrive(cx, cy, D) {
+  for (const q of [D.lamps, D.paths]) settle(q);
+  for (const f of hooks.data) f(D, GX + cx * S, -(GY + cy * S), S);
+  const c = new Cell(cx, cy, D);
+  c.key = cx + '_' + cy;
+  cells.set(c.key, c);
+  bindCell(c);
+  for (const f of hooks.cell) f(c, D);
+  return c;
+}
 const drop = (k, f) => {
   for (const c of f.cells) {
     c.free();
@@ -929,14 +943,7 @@ export function stream(eye, focus) {
   while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
-    for (const q of [j.a[2].lamps, j.a[2].paths]) settle(q);
-    for (const f of hooks.data) f(j.a[2], GX + j.a[0] * S, -(GY + j.a[1] * S), S);
-    const c = new Cell(...j.a);
-    c.key = c.cx + '_' + c.cy;
-    cells.set(c.key, c);
-    bindCell(c);
-    j.f.cells.push(c);
-    for (const f of hooks.cell) f(c, j.a[2]);
+    j.f.cells.push(arrive(...j.a));
     if (j.last) {
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
@@ -970,7 +977,7 @@ function plans() {
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > PLAN * 1.35 && !jobs.length) {
+      if (!c.wild && c.d > PLAN * 1.35 && !atWork()) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
@@ -994,7 +1001,7 @@ function plans() {
     });
 }
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
+  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
@@ -1690,7 +1697,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD };
+    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
@@ -2014,6 +2021,7 @@ export function frame(dt, focus, dist) {
   const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
+  for (const f of hooks.draw) f(dt);
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;
   drawMirror(focus, cut || Q.keen);

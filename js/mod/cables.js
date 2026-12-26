@@ -1,6 +1,8 @@
 // The black tangle overhead: power lines on the crossarms and thick sagging bundles of telephone, fibre and television cable below them,
 // strung from pole to pole along the side streets. One draw call; strands are laid afresh around the eye as it moves.
-//   run(key, points)   add a line of poles: points [[x, y, ground height], ...] in plan metres; key groups runs so that drop(key) can remove them
+//   run(key, points, seed, weight, how)   add a line of poles: points [[x, y, ground height, lean x, lean y], ...] in plan metres, the road on
+//       their right; lean: metres a metre, may be left out. key groups runs so that drop(key) can remove them
+//       how: 'thick' the poles of hero/furniture.js | 'town', 'open', 'low': those of th/roadside/models/posts.js: in town, on the open road, in villages
 import * as THREE from 'three';
 import { alt, mat, scene } from '../engine.js';
 import { hooks } from '../hooks.js';
@@ -50,25 +52,37 @@ void main() {
   gl_FragColor = vec4(lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7, 1.);
 }
 `;
-const sets = new Map(); // key -> spans: ax, ay, ah, bx, by, bh, seed, weight; and frame, what they are measured from
-const spans = (key) => {
-  let o = sets.get(key);
-  if (!o) sets.set(key, (o = Object.assign([], { frame: frameFor(key) })));
-  return o;
-};
+const sets = new Map(), // key -> Float32Array of spans, STEP numbers each: ax, ay, ah, bx, by, bh, seed, weight, lean of a and of b, how
+  STEP = 13,
+  HOW = ['thick', 'town', 'open', 'low'];
 hooks.shift.push(() => (at = null));
-export function run(key, pts, seed = 0, weight = 1) {
-  const o = spans(key);
+const list = (key) => sets.get(key) ?? sets.set(key, Object.assign([], { frame: frameFor(key) })).get(key);
+export function run(key, pts, seed = 0, weight = 1, how = 'thick') {
+  const o = list(key);
   for (let i = 0; i + 1 < pts.length; i++) {
-    const [ax, ay, ah = 0] = pts[i],
-      [bx, by, bh = 0] = pts[i + 1];
-    o.push(ax, ay, ah, bx, by, bh, (Math.abs(ax * 12.9898 + ay * 78.233 + seed) * 0.137) % 1, weight);
+    const [ax, ay, ah = 0, au = 0, av = 0] = pts[i],
+      [bx, by, bh = 0, bu = 0, bv = 0] = pts[i + 1];
+    o.push(
+      ax,
+      ay,
+      ah,
+      bx,
+      by,
+      bh,
+      (Math.abs(ax * 12.9898 + ay * 78.233 + seed) * 0.137) % 1,
+      weight,
+      au,
+      av,
+      bu,
+      bv,
+      HOW.indexOf(how),
+    );
   }
   at = null;
 }
 // a service wire from a pole to the front of a building
 export function service(key, a, b) {
-  spans(key).push(a[0], a[1], a[2], b[0], b[1], b[2], (Math.abs(a[0] * 3.1 + b[1] * 7.7) * 0.37) % 1, -1);
+  list(key).push(...a.slice(0, 3), ...b.slice(0, 3), (Math.abs(a[0] * 3.1 + b[1] * 7.7) * 0.37) % 1, -1, 0, 0, 0, 0, 0);
 }
 export const drop = (key) => sets.delete(key) && (at = null);
 let mesh = null,
@@ -108,7 +122,7 @@ export function update(eye) {
   for (const o of sets.values()) {
     const x = O.x - o.frame[0] + eye.x, // the eye as these spans see it
       z = O.z - o.frame[1] + eye.z;
-    for (let i = 0; i < o.length; i += 8) {
+    for (let i = 0; i < o.length; i += STEP) {
       const d = Math.hypot((o[i] + o[i + 3]) / 2 - x, -(o[i + 1] + o[i + 4]) / 2 - z, eye.y - 8 - (o[i + 2] + o[i + 5]) / 2);
       if (d < R) near.push([d, o, i]);
     }
@@ -130,7 +144,7 @@ export function update(eye) {
     a[k + 8] = s;
   };
   for (const [d, o, i] of near) {
-    const [ax0, ay0, ah, bx0, by0, bh, seed, weight] = o.slice(i, i + 8),
+    const [ax0, ay0, ah, bx0, by0, bh, seed, weight, au, av, bu, bv, how] = o.slice(i, i + STEP),
       dx = o.frame[0] - O.x,
       dy = O.z - o.frame[1],
       [ax, ay, bx, by] = [ax0 + dx, ay0 + dy, bx0 + dx, by0 + dy];
@@ -147,11 +161,30 @@ export function update(eye) {
         const wa = w + (r() - 0.5) * 0.04,
           j0 = (r() - 0.5) * jh,
           j1 = (r() - 0.5) * jh;
-        put(ax + nx * wa, ay + ny * wa, ah + h + j0, bx + nx * wa, by + ny * wa, bh + h + j1, sag, th, r());
+        put(
+          ax + nx * wa + au * h,
+          ay + ny * wa + av * h,
+          ah + h + j0,
+          bx + nx * wa + bu * h,
+          by + ny * wa + bv * h,
+          bh + h + j1,
+          sag,
+          th,
+          r(),
+        );
       },
       k = l / 30;
-    for (const w of d < 300 ? [-1.05, -0.4, 0.4, 1.05] : [-0.4, 1.05]) line(10.55, w, 0.45 * k * k + 0.1, 0.011);
-    if (d < 340) for (const w of [-0.35, 0.1, 0.55, 0.9]) line(9.5, w, 0.6 * k * k + 0.15, 0.012);
+    if (how < 3)
+      for (const w of d < 300 ? [-1.05, -0.4, 0.4, 1.05] : [-0.4, 1.05]) line(how ? 10.8 : 10.55, w, 0.45 * k * k + 0.1, 0.011);
+    if (how > 1) {
+      // on spools one above the other, and a telephone line or two below
+      const [spool, phone] = how > 2 ? [7.2, 6.27] : [8.5, 6.83];
+      if (d < 340) for (let j = 0; j < 4; j++) line(spool + j * 0.2, 0.17, 0.35 * k * k + 0.12 + r() * 0.08, 0.009);
+      line(phone, 0.22, 0.6 * k * k + 0.15, 0.013);
+      if (d < 200) line(phone + 0.05, 0.2, 0.75 * k * k + 0.2, 0.009);
+      continue;
+    }
+    if (d < 340) for (const w of [-0.35, 0.1, 0.55, 0.9]) line(how ? 9.6 : 9.5, w, 0.6 * k * k + 0.15, 0.012);
     // the bundle itself: a few fat trunks, then loose strands that hang lower the later they were added
     const m = Math.round((d < 110 ? 22 : d < 220 ? 12 : 6) * Math.max(0.35, weight));
     line(8.1, 0.34, 0.75 * k, 0.05);

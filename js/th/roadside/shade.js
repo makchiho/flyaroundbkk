@@ -36,7 +36,9 @@ void main() {
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright
   vP = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + iA.xyz;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
-  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
+  vec4 v = viewMatrix * vec4(vP, 1.);
+  if (p.y < .08 && iB.y > 0.) v.xyz *= .993;   // what lies on the road is drawn a little nearer, as the road itself is
+  gl_Position = projectionMatrix * v;
 }
 `;
 export const PILE_SHADOW = 'void main(){gl_FragColor=vec4(1.);}';

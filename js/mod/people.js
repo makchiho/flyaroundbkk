@@ -28,6 +28,8 @@ import { dress, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
 import { land } from '../land/index.js';
+import { locals } from '../th/folk/local.js';
+import { dressFor } from '../th/folk/cast.js';
 
 // ---- the crowd ----
 // 24 numbers each, as gait.js reads them: a start x y z and place in the round; b end x y z and speed or facing; c seed, light, mode, extra;
@@ -107,10 +109,19 @@ const mate = (r, seed) => {
 // Outfits are drawn as they are needed, a thousand to a kind; nobody meets their double
 const racks = {};
 const POOL = 1024;
-const outfit = (r, kind) => {
-  const k = (racks[kind] ??= []),
-    i = (r() * POOL) | 0;
-  return (k[i] ??= dress(dice(i * 6151 + kind.length * 97 + kind.charCodeAt(0) * 7), kind));
+const outfit = (r, kind, o = null) => {
+  // outside Bangkok the place says who somebody is (o.who); the role is kept beside the row that is about to be pushed
+  const role = o?.who?.(r);
+  if (role) (o.roles ??= [])[o.length / W] = role;
+  const k = (racks[role ? kind + ' ' + role : kind] ??= []),
+    i = (r() * POOL) | 0,
+    q = dice(i * 6151 + kind.length * 97 + kind.charCodeAt(0) * 7);
+  return (k[i] ??= role ? dressFor(q, role, kind) : dress(q, kind));
+};
+// an empty list of rows for the people round a place, in the numbers of a key
+const rowsFor = (key, x, y) => {
+  const [fx, fz] = frameFor(key);
+  return Object.assign([], { who: locals(x + fx, y - fz)?.role });
 };
 // room: how far to the side of their line there is ground
 const walker = (o, r, x0, y0, h0, x1, y1, h1, room = 0.6) => {
@@ -128,12 +139,12 @@ const walker = (o, r, x0, y0, h0, x1, y1, h1, room = 0.6) => {
     row(s, mate(r, seed), -0.33, dress(r, 'child', ACT.led));
   } else if (kind < 0.17) {
     const s = Math.min(v, 1.2);
-    row(s, seed, 0.31, outfit(r, 'walk'));
-    row(s, mate(r, seed), -0.31, outfit(r, 'walk'));
-  } else row(v, seed, 0, outfit(r, 'walk'));
+    row(s, seed, 0.31, outfit(r, 'walk', o));
+    row(s, mate(r, seed), -0.31, outfit(r, 'walk', o));
+  } else row(v, seed, 0, outfit(r, 'walk', o));
 };
 const stander = (o, r, x, y, h, facing, kind = 'stand', sit = false) =>
-  o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, sit ? 3 : 2, 0, ...outfit(r, sit ? 'sit' : kind));
+  o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, sit ? 3 : 2, 0, ...outfit(r, sit ? 'sit' : kind, o));
 // two or three in a talk
 const chat = (o, r, x, y, h, n) => {
   const a0 = r() * 6.28,
@@ -156,12 +167,12 @@ const chat = (o, r, x, y, h, n) => {
       0,
       2,
       0,
-      ...outfit(r, r() < 0.62 ? 'chat' : 'stand'),
+      ...outfit(r, r() < 0.62 ? 'chat' : 'stand', o),
     );
   }
 };
 const crosser = (o, r, x0, y0, h0, x1, y1, h1, when, cycle) =>
-  o.push(x0, h0, -y0, when, x1, h1, -y1, 1.15 + r() * 0.35, r(), 0, 1, cycle, ...outfit(r, 'cross'));
+  o.push(x0, h0, -y0, when, x1, h1, -y1, 1.15 + r() * 0.35, r(), 0, 1, cycle, ...outfit(r, 'cross', o));
 // Rounds are counted from the world's clock, which is too large a number for the card: `epoch` is taken off it, and here off each round.
 const epoch = Math.floor(sim.clock);
 const rebase = (o) => {
@@ -190,10 +201,12 @@ function put(key, o) {
     s.room = wide;
   }
   s.room.set(o, n);
+  if (o.roles) o.roles.forEach((role, i) => ((s.roles ??= [])[n / W + i] = role));
   const up = s.a?.up;
   s.a = s.room.subarray(0, n + o.length);
   const [fx, fz] = frameFor(key);
   s.a.key = key;
+  s.a.roles = s.roles ?? null;
   s.a.up = up ?? null; // the indices of those who are awake
   for (let i = n; i < s.a.length; i += W)
     for (const k of [0, 4]) {
@@ -223,7 +236,7 @@ hooks.shift.push((dx, dz) => {
 
 export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
   const r = dice(seedOf(key, ...pts[0])),
-    o = [];
+    o = rowsFor(key, ...pts[0]);
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay, ah = 0] = pts[i - 1],
       [bx, by, bh = 0] = pts[i],
@@ -254,7 +267,7 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
 }
 export function crowd(key, x, y, h, n, radius, facing) {
   const r = dice(seedOf(key, x, y)),
-    o = [];
+    o = rowsFor(key, x, y);
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28,
       d = Math.sqrt(r()) * radius,
@@ -272,7 +285,7 @@ export function crowd(key, x, y, h, n, radius, facing) {
 // people on stools: rows of [x, y, height of the ground, facing]
 export function seat(key, rows) {
   const r = dice(seedOf(key, ...rows[0])),
-    o = [];
+    o = rowsFor(key, ...rows[0]);
   for (const [x, y, h, facing] of rows) stander(o, r, x, y, h, facing, 'stand', true);
   put(key, o);
 }
@@ -294,8 +307,8 @@ function plan(cell, D, roads) {
   c.fillStyle = '#f00';
   if (D.a)
     for (let i = 0; i < D.a.length; i += 4) {
-      const k = D.b[i + 3] % 256;
-      if (k === 8 || k === 10 || k === 9 || D.b[i + 3] > 2300) continue;
+      const k = D.b[i + 3] % 16;
+      if (k === 8 || k === 10 || k === 9 || ((k === 3 || k === 4) && D.b[i + 3] > 2300)) continue;
       const a = (D.b[i] / 65535) * PI,
         q = Math.cos(a),
         s = Math.sin(a);
@@ -438,6 +451,10 @@ function* settle(cell, roads, used) {
       dens = 2;
       lanes = [0.6, 1.4, 2.3, 3.4, 4.7];
     }
+    // out in the country people are where the houses are
+    const place = cell.wild ? locals(mx + O.x, my - O.z) : null;
+    o.who = place?.role;
+    if (place) dens *= 0.06 + 1.3 * place.town;
     for (const s of [1, -1]) {
       if (main) for (const d of lanes) line(L, ox, oy, s * (L.w / 2 + d), dens / lanes.length, (x, y) => !used(x, y));
       else line(L, ox, oy, s * (L.w / 2 + 0.35), dens / 2, (x, y) => !(used(x, y) & 1) && !(used(x, y) & 2));
@@ -628,6 +645,8 @@ export function init() {
       ready = true;
       let n = 0;
       const t = setInterval(() => (kick(), (!hero || hero.built !== false || ++n > 200) && clearInterval(t)), 60);
+      // those who come near the player get a mind, a face and a voice
+      later(() => import('../th/folk/index.js').then((m) => m.start()).catch((e) => console.error('folk', e.stack || e)));
     });
 }
 let pending = new Map(),

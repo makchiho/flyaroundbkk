@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { O } from '../../land/frame.js';
 import { hooks } from '../../hooks.js';
-import { ground } from '../solid.js';
+import { ground, ready } from '../solid.js';
 import { land } from '../../land/index.js';
 import { ONEWAY } from '../route.js';
 import { kept } from './save.js';
@@ -121,8 +121,10 @@ export class Line {
     if (p[2] !== null) return p[2];
     const x = p[0] - O.x,
       z = -p[1] - O.z,
-      g = ground(x, z, y + 1.4);
-    return (p[2] = g ? g.y : land.at(x, z));
+      g = ground(x, z, y + 1.4),
+      h = g ? g.y : land.at(x, z);
+    if (ready(x, z)) p[2] = h; // for good once the streets there have arrived
+    return h;
   }
   /** now: way of way.js; me; ring: { E, N, r } to stand the light on instead of the goal, or null */
   draw(way, me, dt, ring, out) {

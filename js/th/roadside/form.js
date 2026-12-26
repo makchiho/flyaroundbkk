@@ -133,7 +133,11 @@ export class Form {
   }
   world(x, y, z) {
     const m = this.m;
-    return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]];
+    return [
+      m[0] * x + m[3] * y + m[6] * z + m[9],
+      m[1] * x + m[4] * y + m[7] * z + m[10],
+      m[2] * x + m[5] * y + m[8] * z + m[11],
+    ];
   }
   lamp(x, y, z, s = 1) {
     this.lamps.push([...this.world(x, y, z), s]);
@@ -222,9 +226,7 @@ export class Form {
     for (const [side, q, u, v] of F) {
       if (!(sides & side) || (side === 32 && (low || this.q > 1))) continue;
       const out = side < 4 ? 2 : side < 16 ? 0 : 1,
-        c = q
-          .split(' ')
-          .map(([i, j, k]) => P(sg[i], sg[j], sg[k], out === 0 ? 0 : e, out === 1 ? 0 : e, out === 2 ? 0 : e)),
+        c = q.split(' ').map(([i, j, k]) => P(sg[i], sg[j], sg[k], out === 0 ? 0 : e, out === 1 ? 0 : e, out === 2 ? 0 : e)),
         U = c.map((p) => (long === u ? [p[u] + p[out], p[v]] : [p[v] + p[out], p[u]]));
       this.quad(...c, null, U);
     }
@@ -505,7 +507,9 @@ export class Form {
         ta = unit(cross(n1, Math.abs(n1[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
         tb = cross(n1, ta),
         w = r() * TAU,
-        d = unit(add(add([ta[0] * Math.cos(w), ta[1] * Math.cos(w), ta[2] * Math.cos(w)], tb, Math.sin(w)), n1, r.in(-0.2, 0.75))),
+        d = unit(
+          add(add([ta[0] * Math.cos(w), ta[1] * Math.cos(w), ta[2] * Math.cos(w)], tb, Math.sin(w)), n1, r.in(-0.2, 0.75)),
+        ),
         e = unit(cross(d, n1)),
         L = big * r.in(0.7, 1.25),
         mid = add(p, d, L * 0.45);

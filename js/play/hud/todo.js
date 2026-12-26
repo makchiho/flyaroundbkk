@@ -9,9 +9,12 @@ import { kept, keep, purse, today } from './save.js';
 import { t, own, clock, metres, minutes, money } from './say.js';
 import { stamp, day } from './panes.js';
 import { land } from '../../land/index.js';
+import { standing } from '../../th/index.js';
+import { Finds, reading } from './finds.js';
 const { hypot } = Math;
 let H = null; // { me, S, ctx }
 export let jobs = null;
+export let finds = null;
 export function begin(h) {
   H = h;
   const { me, S, ctx } = h;
@@ -47,15 +50,19 @@ export function begin(h) {
       S.slip({ title: own(slip.title), rows, total: slip.pay ? money(slip.pay) : '' });
     },
   });
+  finds = new Finds({ standing, kept, today, found });
   jobs.add(rides);
   jobs.add(deliveries);
   play.on('bump', (p) => jobs.bump(p ?? 0.5));
   play.on('folk', (what, d) => {
-    if (what === 'buy') eaten(d.item, d.baht);
+    if (what === 'buy' && !eaten(d.item, d.baht)) d.ok = false; // heard at once: they keep the food
     if (what === 'lift') lift(d);
+    if (what === 'rumour') rumour = d;
+    if (what === 'way' && !jobs.now) lead(d.E, d.N, { en: d.en, th: d.th }, me, me.by); // shown the way by somebody
   });
   play.on('job', guest);
 }
+let rumour = null; // the last place somebody in the street has told of: a mark on the maps until one has been there
 // Somebody in the street has asked for a lift, and the answer was yes: a ride like the others, without the fetching
 async function lift({ who, name, to, baht }) {
   const { me } = H,
@@ -89,6 +96,16 @@ export function eaten(item, baht = 0) {
   }
   return true;
 }
+// standing at something worth a look: its name, and a line about it
+function found(f, fresh) {
+  if (fresh) {
+    keep();
+    play.tell('find', f.id);
+  }
+  if (jobs.now) return; // somebody is talking from the back seat
+  const words = [own(f.name), own(f.about)].filter(Boolean).join('. ');
+  H.S.line(fresh ? `${t('found')}: ${words}` : words, reading(words));
+}
 /** What is written at the side while something is under way */
 export function atHand() {
   const j = jobs?.now;
@@ -102,11 +119,19 @@ export function atHand() {
     late: j.left !== null && j.left < 15,
   };
 }
+function heard() {
+  if (rumour && hypot(rumour.E - H.me.E, rumour.N - H.me.N) < 40) rumour = null;
+  return rumour ? [{ E: rumour.E, N: rumour.N, kind: 'find', label: { en: rumour.en, th: rumour.th } }] : [];
+}
 export const marksOf = () => {
   const j = jobs?.now;
   if (!j)
     return jobs
-      ? jobs.waiting.filter((q) => q.sits.includes(H.me.by)).map((q) => ({ E: q.from.E, N: q.from.N, kind: 'job' }))
+      ? [
+          ...finds.marks(),
+          ...heard(),
+          ...jobs.waiting.filter((q) => q.sits.includes(H.me.by)).map((q) => ({ E: q.from.E, N: q.from.N, kind: 'job' })),
+        ]
       : [];
   const s = j.steps[j.step];
   return s.gate ? [{ E: s.at[0], N: s.at[1], kind: 'job' }] : [];
