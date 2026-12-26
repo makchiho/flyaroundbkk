@@ -682,6 +682,8 @@ void main() {
   A *= 1. - f;
   // hold the glare round the sun to what a film could, so that the clouds in front of it keep their shape
   float x = max(L.r, max(L.g, L.b)) * uEx;
+  // (it goes from orange over gold to pale: held back in its own colour it would be redder than the sky beside it, and no brighter)
+  L = mix(L, vec3(1., .84, .56) * x / uEx, .55 * smoothstep(.7, 4., x) * (1. - smoothstep(.75, .95, L.g / max(L.r, 1e-5))) * smoothstep(-.04, .02, uSun.y));
   if (x > 1.2) L = mix(L, vec3(x / uEx), .22 * smoothstep(1.5, 9., x)) * (1.2 + 1.5 * log(1. + (x - 1.2) / 1.5)) / x;
   gl_FragColor = vec4(L, A);
 }
