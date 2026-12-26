@@ -90,7 +90,13 @@ export function path(P, g, line, width, { mat = 'slabs', colour, ink = {}, lift 
   return g.pop();
 }
 /** A pool: water at height y in a plan, with a rim. o: rim: width, high: height of the rim over the water, deep, mat, colour of the water */
-export function basin(P, g, plan, y, { rim = 0.5, high = 0.35, deep = 1, mat = 'granite', ink, colour = 0x24423a, calm = 0 } = {}) {
+export function basin(
+  P,
+  g,
+  plan,
+  y,
+  { rim = 0.5, high = 0.35, deep = 1, mat = 'granite', ink, colour = 0x24423a, calm = 0 } = {},
+) {
   const ring = area(plan) > 0 ? plan : [...plan].reverse();
   g.push().solid(false).ink('water', colour, { p: calm }).flat(ring, y).pop();
   if (rim) {
@@ -115,6 +121,27 @@ export function basin(P, g, plan, y, { rim = 0.5, high = 0.35, deep = 1, mat = '
       { closed: true },
     );
     g.pop();
+  }
+  return g;
+}
+/** One step w wide that rises from y to y + rise at the depth z and runs `tread` back towards -z. Near by its nose stands out over the riser and is worn
+ *  round, most where everybody walks. The ink is set before; worn: 0 for a flight so long that nobody could count the corners */
+export function stair(g, w, y, rise, z, tread, worn = 1) {
+  const a = w / 2, t = y + rise, F = { E: false }; // prettier-ignore
+  if (g.level < 1 || !worn) {
+    g.quad([-a, y, z], [a, y, z], [a, t, z], [-a, t, z], { ao: [0.6, 0.6, 1, 1] });
+    return g.quad([-a, t, z], [a, t, z], [a, t, z - tread], [-a, t, z - tread], { ao: [1, 1, 0.7, 0.7] });
+  }
+  const m = g.close ? max(4, min(12, round(w / 0.4))) : 1, e = 0.022, b = min(0.05, rise * 0.3); // prettier-ignore
+  g.quad([-a, y, z], [a, y, z], [a, t - b, z], [-a, t - b, z], { ao: [0.55, 0.55, 0.42, 0.42] });
+  const dip = (x) => (m > 1 ? 0.013 * Math.exp(-((x / (w * 0.27)) ** 2)) + 0.004 * (0.5 + 0.5 * Math.sin(x * 9.1 + y * 37)) : 0);
+  for (let i = 0; i < m; i++) {
+    const p = -a + (w * i) / m, q = -a + (w * (i + 1)) / m, c = dip(p), d = dip(q), r = 0.016; // prettier-ignore
+    const U = (h0, h1) => [[p, h0], [q, h0], [q, h1], [p, h1]]; // prettier-ignore
+    g.quad([p, t - b, z + e], [q, t - b, z + e], [q, t - d - r, z + e], [p, t - c - r, z + e], F);
+    g.quad([p, t - c - r, z + e], [q, t - d - r, z + e], [q, t - d, z + e - r - d], [p, t - c, z + e - r - c], { ...F, U: U(0, 0.02), N: [[0, 0.2, 1], [0, 0.2, 1], [0, 1, 0.2], [0, 1, 0.2]] }); // prettier-ignore
+    // the tread is laid the other way round than the riser
+    g.quad([p, t - c, z + e - r - c], [q, t - d, z + e - r - d], [q, t, z - tread], [p, t, z - tread], { ...F, U: [[0, p], [0, q], [tread + e, q], [tread + e, p]], ao: [1, 1, 0.7, 0.7] }); // prettier-ignore
   }
   return g;
 }
@@ -147,10 +174,8 @@ export function steps(
     g.quad([-w / 2, y - n * h, n * tread], [w / 2, y - n * h, n * tread], [w / 2, y, 0], [-w / 2, y, 0]);
   } else
     for (let i = 0; i < n; i++) {
-      const t = y - (i + 1) * h, d = (i + 1) * tread, u = t - (i === n - 1 ? 0.3 : 0); // prettier-ignore
-      void u;
-      g.quad([-w / 2, t, d - tread], [w / 2, t, d - tread], [w / 2, t + h, d - tread], [-w / 2, t + h, d - tread]);
-      if (i < n - 1) g.quad([-w / 2, t, d], [w / 2, t, d], [w / 2, t, d - tread], [-w / 2, t, d - tread]);
+      const t = y - (i + 1) * h, d = (i + 1) * tread; // prettier-ignore
+      stair(g, w, t, h, d - tread, i ? tread : 0.02, n < 60);
     }
   if (cheeks)
     for (const s of [-1, 1]) {
