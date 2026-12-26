@@ -170,7 +170,7 @@ export const plant = (m, r, s = 1) => {
   const c = pick(POT, r(2)),
     k = r(3),
     w = (0.14 + 0.07 * r(4)) * s;
-  m.ink(c, plain, 0, c === 0x30486e ? 190 : 40).lathe([[w * 0.75, 0], [w * 1.05, w * 1.5], [w * 1.12, w * 1.55], [w * 0.9, w * 1.45]], 8); // prettier-ignore
+  m.ink(c, plain, 0, c === 0x30486e ? 190 : 40).lathe([[w * 0.75, 0], [w * 1.05, w * 1.5], [w * 0.9, w * 1.45]], 8); // prettier-ignore
   const y = w * 1.2;
   if (k < 0.5) bush(m, 3, r, w * 2.4, w * 4.4, y, 0, pick([0x3f7030, 0x55853a, 0x35602f, 0x6c8c3c], r(5)), 4);
   else if (k < 0.75) bush(m, 3, r, w * 1.7, w * 4.8, y, 1, pick([0x5f8a4c, 0x7e9440], r(5)), 3);
@@ -394,7 +394,7 @@ export const tube = (m, x, y, z, l = 1.2, warm = false) => {
     .ink(warm ? 0xffd9a0 : 0xf2fffb, lamp, 130, 1)
     .box(x - 0.015, x + 0.015, y - 0.06, y - 0.032, z - l / 2 + 0.03, z + l / 2 - 0.03, 'u');
 };
-export const bulb = (m, x, y, z, k = 90, c = 0xffd08a) => m.ink(c, lamp, k).lathe([[0.001, y - 0.05], [0.035, y - 0.02], [0.03, y + 0.02], [0.012, y + 0.05]], 6, x, 0, z); // prettier-ignore
+export const bulb = (m, x, y, z, k = 90, c = 0xffd08a) => m.ink(c, lamp, k).lathe([[0.001, y - 0.05], [0.035, y - 0.01], [0.012, y + 0.05]], 6, x, 0, z); // prettier-ignore
 // electricity meter: round glass on its base, with the wires that come and go
 export const meter = (m, y = 1.75) => {
   m.ink(0x55585a, plain, 0, 60).block(0, y, 0.03, 0.17, 0.24, 0.06, 'b').ink(0xd5d8d6, plain, 0, 240);

@@ -252,7 +252,7 @@ export const FRONT = {
     for (let i = 0; i < 3; i++) J(-0.42 + i * 0.3, 0.58, -0.14);
     crate(f, 0.95, 0, 0.02, 0xc8321e, 0.1);
     crate(f, 0.95, 0.3, 0.02, 0xc8321e, -0.05);
-    for (let i = 0; i < 8 && f.q < 2; i++) bottle(f, 0.77 + (i % 4) * 0.115, 0.34, -0.06 + (i >> 2) * 0.16, 0.034, 0.25, i % 3 ? 0x3a1c0e : 0x4a7a3a, 0xe9e6da);
+    for (let i = 0; i < 8 && f.q < 1; i++) bottle(f, 0.77 + (i % 4) * 0.115, 0.34, -0.06 + (i >> 2) * 0.16, 0.034, 0.25, i % 3 ? 0x3a1c0e : 0x4a7a3a, 0xe9e6da);
   }, // prettier-ignore
   // a grandfather's corner: two chairs, a low table with glasses and a radio
   corner: (f) => {
