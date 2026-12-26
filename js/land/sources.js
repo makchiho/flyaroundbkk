@@ -55,8 +55,8 @@ export async function far() {
   if (!i) return made.far();
   const T = await farSheet();
   if (!T) return null;
-  const { e, n, step, cols } = T;
-  return { e, n, step, w: cols, h: metres(files.numbers(T.h, cols)), k: T.k, nk: T.nk };
+  const { e, n, step, cols, pe, pn, pstep, pcols } = T.c;
+  return { e, n, step, w: cols, h: metres(files.heights(T)), k: T.k ? files.cover(T) : null, pe, pn, pstep, nk: pcols };
 }
 export async function mid(a, b) {
   const i = await index();
@@ -86,5 +86,5 @@ export async function farPicture() {
   if (!i) return made.farPicture();
   const T = await farSheet(),
     p = T && (await files.farPicture());
-  return p && { p, e: T.pe, n: T.pn, step: T.pstep };
+  return p && { p, e: T.c.pe, n: T.c.pn, step: T.c.pstep };
 }

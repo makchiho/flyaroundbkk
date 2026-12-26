@@ -66,8 +66,13 @@ export async function woods({ a, b, thin = 1 }) {
         N = (j + 0.05 + 0.9 * hash(i, j, 103)) * G,
         q = hash(i, j, 104),
         r2 = hash(i, j, 105),
-        k = H.kind(E, N);
-      if (k === 1 && H.slope(E, N) > 1.1) {
+        k = H.kind(E, N),
+        inland = -H.shoreAt(E, N);
+      if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
+        // behind the beach: coconuts, thickest where the sand ends
+        if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114)))
+          put(E, N, q < 0.12 ? 4 + 3 * r2 : 9 + 9 * r2, q < 0.6 ? s.coconut : s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
+      } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, pick(JUNGLE, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
         // clumps of bamboo, more of them in the drier hills

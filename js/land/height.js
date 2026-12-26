@@ -307,6 +307,11 @@ export function farKind(E, N) {
     const q = m.nk / 80000;
     return m.k[Math.min(m.nk - 1, Math.floor((N - m.n) * q)) * m.nk + Math.min(m.nk - 1, Math.floor((E - m.e) * q))];
   }
+  if (whole?.k) {
+    const x = Math.floor((E - whole.pe) / whole.pstep),
+      y = Math.floor((N - whole.pn) / whole.pstep);
+    if (x >= 0 && x < whole.nk && y >= 0 && y * whole.nk + x < whole.k.length) return whole.k[y * whole.nk + x];
+  }
   return distant(E, N) < -0.5 ? 9 : 0;
 }
 /** for the distance: whether low ground there is sea */
@@ -315,7 +320,7 @@ export function isSea(E, N) {
   const t = tile(...tileOf(E, N));
   if (t) return shore(t, E, N) > 0 && surface(t, E, N) < 0.3;
   const m = mids.get(name(...midOf(E, N)));
-  return m?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
+  return (m || whole)?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
 }
 // Tiles further out, of which only the heights are wanted
 const lights = new Map();
