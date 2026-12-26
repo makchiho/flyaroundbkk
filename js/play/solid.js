@@ -284,6 +284,8 @@ class Sorted {
     for (const [make, L] of this.bins.get(j * this.n + i) || []) for (const k of L) make(k, put);
   }
 }
+// has the water of the flat old area come? It is on its way beside the houses, and may be later than they are
+export const watered = () => sources.has('water:0');
 // The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
 export function water({ top, bank }) {
   const sheet = (id, p, n, todo) => {
