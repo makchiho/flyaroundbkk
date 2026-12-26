@@ -1,34 +1,65 @@
 // Roads do not follow the ground up and down: they are cut into a slope or stand on a low bank (js/roadbed.js), and the ground gives way.
 //
 //   cutLand(x, z)   the finished height at a place of the scene: the bed of the road there, else the bank beside it, else the land
+//   draw(eye)       keeps the same thing as a map for the shaders, see js/shade/cut.js; called by js/engine.js in every frame
+//   lay(key, P)     more ways than those of the map, a railway perhaps: seven numbers for every piece, east, north and height of its two
+//                   ends in country metres, and half its width. lay(key) takes them away
 //
 // In Bangkok's old area everything is level and the answer is 0 at once.
-import { GX, GY, S, cells } from './engine.js';
-import { land } from './land/index.js';
+import * as THREE from 'three';
+import { GX, GY, S, cells, mat, renderer } from './engine.js';
+import { land, uniforms, LAND_GLSL } from './land/index.js';
+import { O } from './land/frame.js';
 import { BRIDGE, TUNNEL } from './roadbed.js';
+import { hooks } from './hooks.js';
+import { BOX_VS, POLY_VS } from './shade/box.js';
+import { cut } from './shade/cut.js';
 export const SHOULDER = 1.2, // metres beside the asphalt that are as high as the road
   BANK = 1.5, // metres out for each metre up or down
   WIDEST = 16; // and no wider than this
 const G = 32, // metres: squares by which the pieces of road of a cell are found
   N = Math.ceil(S / G) + 2;
-const beds = new WeakMap(); // cell -> { P: pieces of road, seven numbers each: ax, ay, ah, bx, by, bh, half; at: square -> pieces }
+// cell -> { P: pieces, seven numbers each: ax, ay, ah, bx, by, bh, half; K: what each is made of; at: square -> pieces }, from the cell's middle
+const beds = new WeakMap(),
+  more = new Map(); // what lay() has been given
+let version = 0; // counts what has changed for the map
+export function lay(key, P) {
+  P ? more.set(key, P) : more.delete(key);
+  for (const c of cells.values()) if (c.wild) beds.delete(c);
+  version++;
+}
+hooks.cell.push((cell) => cell.wild && version++);
+hooks.drop.push((cell) => cell.wild && version++);
 function sort(cell) {
   const P = [],
-    at = [];
+    K = [],
+    at = [],
+    square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)),
+    put = (ax, ay, ah, bx, by, bh, half, kind) => {
+      const k = K.length,
+        R = half + WIDEST;
+      P.push(ax, ay, ah, bx, by, bh, half);
+      K.push(kind);
+      for (let j = square(Math.min(ay, by) - R), j1 = square(Math.max(ay, by) + R); j <= j1; j++)
+        for (let q = square(Math.min(ax, bx) - R), q1 = square(Math.max(ax, bx) + R); q <= q1; q++)
+          (at[j * N + q] ??= []).push(k);
+    };
   for (const L of [...(cell.plan.cars || []), ...(cell.plan.lanes || [])]) {
     if (!L.g || L.f & (4 | BRIDGE | TUNNEL) || L.c > 8.5) continue;
-    const half = L.w / 2 + SHOULDER,
-      R = half + WIDEST;
-    for (let i = 1; i < L.x.length; i++) {
-      const k = P.length / 7,
-        [ax, ay, bx, by] = [L.x[i - 1], L.y[i - 1], L.x[i], L.y[i]];
-      P.push(ax, ay, L.g[i - 1], bx, by, L.g[i], half);
-      const s = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1));
-      for (let j = s(Math.min(ay, by) - R), j1 = s(Math.max(ay, by) + R); j <= j1; j++)
-        for (let q = s(Math.min(ax, bx) - R), q1 = s(Math.max(ax, bx) + R); q <= q1; q++) (at[j * N + q] ??= []).push(k);
-    }
+    for (let i = 1; i < L.x.length; i++)
+      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & 8 ? 0.5 : 1);
   }
-  const o = { P: Float64Array.from(P), at };
+  const E = GX + O.x + (cell.cx + 0.5) * S,
+    M = GY - O.z + (cell.cy + 0.5) * S,
+    out = S / 2 + WIDEST;
+  for (const Q of more.values())
+    for (let i = 0; i < Q.length; i += 7) {
+      const [ax, ay, ah, bx, by, bh, half] = Q.slice(i, i + 7);
+      if (Math.max(ax, bx) < E - out || Math.min(ax, bx) > E + out || Math.max(ay, by) < M - out || Math.min(ay, by) > M + out)
+        continue;
+      put(ax - E, ay - M, ah, bx - E, by - M, bh, half, 0);
+    }
+  const o = { P: Float64Array.from(P), K, at };
   beds.set(cell, o);
   return o;
 }
@@ -74,3 +105,173 @@ export function cutLand(x, z) {
   if (i && j) see(i, j);
   return raw + (bed - raw) * Math.min(1, best);
 }
+
+// ---- the map, drawn from straight above ----
+// Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.
+const WAY_VS = `
+attribute vec4 iA;  // one end: east, north, height ; what it is made of
+attribute vec4 iB;  // the other end ; half the width
+uniform vec2 uMid;  // the cell's middle in the scene
+uniform vec3 uWin;  // west and north edge of the sheet, 1 / width
+varying vec2 vXZ;
+flat varying vec4 vA, vB;
+void main() {
+  vec2 d = iB.xy - iA.xy;
+  float l = max(length(d), 1e-3), R = iB.w + ${WIDEST}.;
+  vec2 u = d / l, p = (iA.xy + iB.xy) * .5 + u * position.x * (l * .5 + R) + vec2(-u.y, u.x) * position.y * R;
+  vXZ = uMid + vec2(p.x, -p.y);
+  vA = vec4(uMid.x + iA.x, uMid.y - iA.y, iA.zw);
+  vB = vec4(uMid.x + iB.x, uMid.y - iB.y, iB.zw);
+  gl_Position = vec4((vXZ - uWin.xy) * uWin.z * 2. - 1., 0., 1.);
+}`,
+  WAY_FS = `
+precision highp float;
+precision highp int;
+${LAND_GLSL}
+varying vec2 vXZ;
+flat varying vec4 vA, vB;
+void main() {
+  vec2 e = vB.xy - vA.xy;
+  float t = clamp(dot(vXZ - vA.xy, e) / max(dot(e, e), 1e-4), 0., 1.), d = length(vA.xy + e * t - vXZ) - vB.w;
+  if (d > ${WIDEST}.) discard;
+  float raw = landH(vXZ), h = mix(vA.z, vB.z, t) - raw, w = d <= 0. ? 1. - d * 1e-3 : 1. - d / clamp(abs(h) * ${BANK}, 1.5, ${WIDEST}.);
+  if (w <= 0.) discard;
+  gl_FragColor = vec4(h, min(w, 1.), d < -${SHOULDER} ? vA.w : 0., 0.);
+  gl_FragDepth = 1. - w * .9;
+}`,
+  ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
+  // houses only add to the last number
+  ADD = {
+    ...{ side: 2, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending },
+    ...{ blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor },
+  };
+const SHEETS = [
+    { w: 1024, tex: 'tCutA', houses: true },
+    { w: 5120, tex: 'tCutB', houses: false },
+  ],
+  made = new Map(); // cell -> its pieces of road as a mesh, and its houses once more
+let quad, cam;
+hooks.shift.push((dx, dz) => {
+  for (const u of cut.uCut.value) ((u.x += dx), (u.y += dz));
+  for (const s of SHEETS) if (s.at) ((s.at.x += dx), (s.at.z += dz));
+});
+hooks.drop.push((cell) => {
+  const m = made.get(cell);
+  if (!m) return;
+  made.delete(cell);
+  m.way?.geometry.dispose();
+  for (const o of [m.way, ...m.roofs]) o?.material.dispose();
+});
+function model(cell) {
+  const b = beds.get(cell) || sort(cell);
+  let m = made.get(cell);
+  if (m?.b === b) return m;
+  m?.way?.geometry.dispose();
+  m ??= { roofs: [] };
+  m.b = b;
+  made.set(cell, m);
+  const n = b.K.length;
+  if (n) {
+    const A = new Float32Array(n * 4),
+      B = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      A.set([b.P[i * 7], b.P[i * 7 + 1], b.P[i * 7 + 2], b.K[i]], i * 4);
+      B.set(b.P.subarray(i * 7 + 3, i * 7 + 7), i * 4);
+    }
+    const g = new THREE.InstancedBufferGeometry();
+    quad ??= new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3);
+    g.setAttribute('position', quad);
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4));
+    g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4));
+    g.instanceCount = n;
+    if (m.way) m.way.geometry = g;
+    else {
+      const u = { ...uniforms, uMid: { value: new THREE.Vector2() }, uWin: { value: new THREE.Vector3() } };
+      m.way = new THREE.Mesh(g, mat(WAY_VS, WAY_FS, u, { side: 2, depthFunc: THREE.LessDepth }));
+      m.way.frustumCulled = false;
+      m.way.matrixAutoUpdate = false;
+    }
+  }
+  return m;
+}
+// the outlines of the houses, from the very shapes that are drawn
+function roofs(cell, m) {
+  if (m.roofs.length) return m.roofs;
+  for (const [o, vs] of [
+    [cell.box, BOX_VS],
+    [cell.poly, POLY_VS],
+  ])
+    if (o) {
+      const r = new THREE.Mesh(o.a.geometry, mat(vs, ROOF_FS, o.a.material.uniforms, ADD));
+      r.frustumCulled = r.matrixAutoUpdate = false;
+      r.of = o;
+      m.roofs.push(r);
+    }
+  return m.roofs;
+}
+const clear = new THREE.Color();
+let landed = false;
+export const stat = { draws: 0, ms: 0 };
+hooks.under.push((eye) => {
+  if (!land.on) return;
+  // the fine heights of the land have arrived: what was drawn over the rough ones is a little wrong
+  const quiet = !land.busy?.();
+  if (quiet && !landed) version++;
+  landed = quiet;
+  for (const [l, s] of SHEETS.entries()) {
+    const now = performance.now(),
+      off = s.at ? Math.max(Math.abs(s.at.x - eye.x), Math.abs(s.at.z - eye.z)) : 1e9;
+    if (off < s.w * 0.12 && (s.version === version || now - s.when < 600)) continue;
+    const step = s.w / 1024,
+      x = Math.round(eye.x / step / 16) * step * 16,
+      z = Math.round(eye.z / step / 16) * step * 16,
+      reach = s.w / 2 + S / 2 + WIDEST,
+      L = [];
+    for (const c of cells.values()) if (c.wild && Math.abs(c.mid.x - x) < reach && Math.abs(c.mid.z - z) < reach) L.push(c);
+    Object.assign(s, { at: { x, z }, version, when: now });
+    const u = cut.uCut.value[l];
+    u.w = +(L.length > 0);
+    if (!L.length) continue;
+    s.t ??= new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, generateMipmaps: false });
+    cut[s.tex].value = s.t.texture;
+    Object.assign(u, { x: x - s.w / 2, y: z - s.w / 2, z: 1 / s.w });
+    paint(s, u, L, x, z);
+    stat.draws++;
+    stat.ms = performance.now() - now;
+    return; // one of them in a frame is enough
+  }
+});
+function paint(s, u, L, x, z) {
+  const r = renderer,
+    was = r.getRenderTarget(),
+    alpha = r.getClearAlpha(),
+    auto = r.autoClear;
+  r.getClearColor(clear);
+  cam ??= Object.assign(new THREE.OrthographicCamera(), { matrixAutoUpdate: false });
+  // north is up in the world and down on the sheet, whose rows go the way z does
+  Object.assign(cam, { left: -s.w / 2, right: s.w / 2, top: s.w / 2, bottom: -s.w / 2, near: 0, far: 20000 });
+  cam.updateProjectionMatrix();
+  cam.matrix.makeBasis(X, Z, DOWN).setPosition(x, -10000, z);
+  cam.matrixWorld.copy(cam.matrix);
+  cam.matrixWorldInverse.copy(cam.matrix).invert();
+  r.autoClear = false;
+  r.setRenderTarget(s.t);
+  r.setClearColor(0, 0);
+  r.clear();
+  for (const c of L) {
+    const m = model(c);
+    if (m.way) {
+      m.way.material.uniforms.uMid.value.set(c.mid.x, c.mid.z);
+      m.way.material.uniforms.uWin.value.set(u.x, u.y, u.z);
+      r.render(m.way, cam);
+    }
+    if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.a.geometry), r.render(o, cam));
+  }
+  r.setRenderTarget(was);
+  r.setClearColor(clear, alpha);
+  r.autoClear = auto;
+}
+const X = new THREE.Vector3(1, 0, 0),
+  Z = new THREE.Vector3(0, 0, 1),
+  DOWN = new THREE.Vector3(0, -1, 0);

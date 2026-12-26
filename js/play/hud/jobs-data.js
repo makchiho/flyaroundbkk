@@ -24,7 +24,7 @@ export const RIDERS = [
 ]; // prettier-ignore
 export const REMARKS = {
   bump: [
-    ['Ow. Was that a hole or a person?', 'โอ๊ย หลุมหรืออะไรน่ะ'],
+    ['Ow. Was that a hole, or the end of the road?', 'โอ๊ย หลุมหรืออะไรน่ะ'],
     ['My teeth were straighter this morning.', 'เมื่อเช้าฟันยังเรียงสวยกว่านี้'],
     ['We have brakes, I hope?', 'รถมีเบรกใช่ไหม'],
     ['That one was parked. It could not have come from the left.', 'คันนั้นเขาจอดอยู่นะ'],

@@ -11,6 +11,7 @@ globalThis.fetch = async (url) => {
 let answer;
 globalThis.self = { name: '', postMessage: (m) => answer(m) };
 globalThis.document ??= { baseURI: root.href };
+(await import('../../js/land/files.js')).setRoot(new URL('th/land/', root).href);
 await import('../../js/worker.js');
 const land = await import('../../js/land/height.js');
 const ask = (id) => new Promise((ok) => ((answer = ok), self.onmessage({ data: { id } })));

@@ -406,6 +406,19 @@ const wild = () =>
     await m[0].mapIndex(new URL('../' + CITY.country + 'map/', import.meta.url).href);
     return Object.assign({}, ...m);
   }));
+// the far view of a frame, see js/distance.js and js/horizon.js
+async function beyond({ id, beyond: [X, Z] }) {
+  try {
+    const W = await wild(),
+      { distance } = await import('./distance.js'),
+      [a, b] = W.midOf(X * 80000 - 40000, -Z * 80000 - 40000);
+    await Promise.all([W.rough(), ...[0, 1, 2, 3].map((i) => W.loadMid(a + (i & 1), b + (i >> 1)))]);
+    const { tr = [], ...o } = (await distance(X, Z, { farView: W.farView, at: W.distant }, { ribbons, worth })) || {};
+    self.postMessage({ id, ...o }, tr);
+  } catch (err) {
+    self.postMessage({ id, err: String(err) });
+  }
+}
 const UNLIT = 128; // a road without lamps
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
 function lanes(T, tx, ty, W) {
@@ -429,7 +442,9 @@ function lanes(T, tx, ty, W) {
         y[j] = T.ry[rv] / 10;
         if (h) h[j] = T.rh[rh++] / 4;
       }
-      if (m > 1 && !(f & TUNNEL)) L.push(...gaps({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy }, W));
+      if (m < 2 || f & TUNNEL) continue;
+      const name = T.rq[ri] ? T.names[T.rq[ri] - 1] : null; // [English, Thai, number], for the signs along it
+      L.push(...gaps({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, W));
     }
     cells.push(L);
   }
@@ -517,6 +532,7 @@ if (self.name !== 'static')
   self.onmessage = async (e) => {
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
+    if (e.data.beyond) return beyond(e.data);
     const { id, url, only } = e.data; // no url: a tile of the country
     try {
       await surveyed;

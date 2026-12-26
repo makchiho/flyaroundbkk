@@ -312,7 +312,7 @@ class Heap {
 const cost = (net, e, way) => {
   const pace = way.pace[net.c[e]];
   if (!pace) return Infinity;
-  const v = net.v?.[e] ? min(way.most, net.v[e] * 0.85, pace * 1.25) : pace,
+  const v = net.v?.[e] ? min(way.most, net.sure ? net.v[e] : min(net.v[e] * 0.85, pace * 1.25)) : pace,
     link = net.f[e] & LINK ? 0.62 : 1;
   return (net.len[e] / max(5, v * link)) * 3.6 + 1.2; // every junction costs a moment, so that the way does not zigzag
 };

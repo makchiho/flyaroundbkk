@@ -187,11 +187,11 @@ export const rides = {
     return ride(way, who, w.me.by === 'tuktuk');
   },
 };
-/** way: { from, to, length, seconds }; who: one of RIDERS */
-export function ride(way, who, tuk) {
+/** way: { from, to, length, seconds }; who: one of RIDERS; asked: baht, where a price has been agreed already */
+export function ride(way, who, tuk, asked) {
   const to = names(way.to),
     from = names(way.from),
-    price = tuk ? agreed(way.length) : meter(way.length, way.seconds * 0.12),
+    price = asked || (tuk ? agreed(way.length) : meter(way.length, way.seconds * 0.12)),
     due = way.seconds * (who.haste ? 1.15 : 1.6) + 45;
   return {
     title: who.who,
@@ -250,7 +250,7 @@ export function ride(way, who, tuk) {
       if (!/half/.test(j.told)) return say('half');
     },
     finish(j, J) {
-      const fare = tuk ? price : meter(way.length, j.stood),
+      const fare = tuk || asked ? price : meter(way.length, j.stood),
         late = who.haste && j.spare < 0,
         mood = 1 - j.hurt * (who.care ? 0.6 : 0.32) - (late ? 0.4 : 0) - max(0, (j.took - due) / due) * 0.4,
         tip = mood > 0.85 ? round((fare * (0.18 + J.w.random() * 0.22)) / 5) * 5 + (who.haste ? 20 : 0) : mood > 0.55 ? 5 : 0,

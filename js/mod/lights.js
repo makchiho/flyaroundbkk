@@ -197,6 +197,10 @@ hooks.data.push((D, x0, z0, size, file) => {
         }
       },
     },
+    free() {
+      off?.();
+      kept.delete(rows);
+    },
   });
 });
 hooks.pass.fogged.push({
