@@ -251,7 +251,7 @@ export function build(P) {
   P.part('house of the hells', { near: 220 }, (g) => g.at(-17.4, 0, -13.2, 0, 1, hells));
   P.part('library', { near: 200 }, (g) => g.at(22.9, 0, 18.9, 0, 1, (g) => library(g, { w: 3.8, l: 5.4, h: 3.2 })));
   P.part('boat house', { near: 200, close: 20 }, (g) => g.at(19.4, 0, -17.1, 0, 1, boatHouse));
-  P.part('southern houses', { near: 200, close: 20 }, function* (g) {
+  P.part('southern houses', { near: 200, close: 9 }, function* (g) {
     const at = (x, z, a, o) => (g.push().move(x, 0, z).turn(a), hall(g, { ...SMALL, ...o, roof: { ...TILE, ...o.roof } }), g.pop()); // prettier-ignore
     at(-3.9, -50.3, 90, { w: 8, l: 18, wall: 3.6, bays: 5, altar: true, steps: 2, roof: { front: 1, back: 1 } });
     yield;

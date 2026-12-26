@@ -157,7 +157,7 @@ export function build(P) {
   });
 
   // ---- Wat Chong Klang, the western temple ----
-  P.part('white chedi', { near: 320, close: 14 }, (g) => {
+  P.part('white chedi', { near: 320, close: 8 }, (g) => {
     g.push().move(-12.2, 0, 16);
     white(g, { age: 0.3 }).courses(
       square(21.4, 20.4),
@@ -183,7 +183,7 @@ export function build(P) {
     g.at(-24.8, 0, 13.6, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
     g.at(-24.8, 0, 18, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
   });
-  P.part('chapel by the chedi', { near: 220, close: 7 }, (g) => {
+  P.part('chapel by the chedi', { near: 220, close: 4 }, (g) => {
     g.push().move(3.9, 0, 16.4).turn(180);
     white(g, { age: 0.3 }).courses(square(9.8, 7), step(1.2, 0.1));
     g.ink('tiles', 0x9a5a40, { age: 0.2 }).flat(square(9.8, 7), 1.21);

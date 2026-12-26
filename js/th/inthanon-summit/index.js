@@ -251,7 +251,7 @@ export function build(P) {
   P.copies('moss', { near: 20, close: 0, far: 80 }, (g) => {
     g.solid(false).ink('lawn', COPY);
     for (const [x, z, r] of [[0, 0, 0.5], [0.42, 0.2, 0.34], [-0.3, 0.34, 0.3]].slice(0, g.fine ? 3 : 1)) g.ball(x, 0, z, r, r * 0.42, r, g.fine ? 8 : 5); // prettier-ignore
-  }, cushions.map((r, i) => [...r, [0x7d9434, 0x6a8a2e, 0x8a6a3c, 0x93a04a][i % 4]])); // prettier-ignore
+  }, cushions.map((r, i) => [...r, [0x7d9434, 0x6a8a2e, 0x75783a, 0x93a04a][i % 4]])); // prettier-ignore
   const red = [[-83.6, -48], [-79, -33], [-63, -17.6], [-101, -50.6], [-86.6, -66], [-150, -43.6], [71, -49], [88.4, -53], [60, -25.6], [34, -5], [14.6, 2], [-8, -6], [-31.6, 5]]; // prettier-ignore
   P.copies('rhododendrons', { near: 40, close: 0, far: 220 }, rhododendron, red.map(([x, z], i) => [x, P.ground(x, z), z, i * 77, 0.9 + (i % 3) * 0.2])); // prettier-ignore
   for (const [x, z, h] of [[68, -60, 10], [92, -62, 11], [95, -52, 10], [90, -42, 11], [69, -42, 10], [60, -40, 11], [48, -10, 10], [30, -14, 11], [22, 4, 10], [-14, 22, 11], [-28, 20, 11], [8, 17, 12], [16, 10, 11], [-60, -36, 10], [-44, -35, 11], [-72, -30, 10], [-76, -16, 11]]) P.tree(z % 3 ? 'rain2' : 'rain', x, z, h); // prettier-ignore
