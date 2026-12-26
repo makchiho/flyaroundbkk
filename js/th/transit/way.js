@@ -170,9 +170,10 @@ function columns(line, a, b, top, ground, S, at) {
     if (!(l > 0) || q - p <= 9 || q < a || p > b) continue;
     if (carried(line, (p + q) / 2) !== 'bridge') continue;
     const L = q - p,
-      n = Math.max(1, Math.round(L / (L > 60 ? 42 : 22))),
+      arched = line.arched && p < line.arched[1] && q > line.arched[0],
+      n = Math.max(1, Math.round(L / (arched ? 24 : L > 60 ? 42 : 22))),
       w = L / n,
-      truss = w > 26;
+      truss = w > 26 || arched;
     for (let i = 0; i <= n; i++) {
       const s = p + i * w;
       if (s < a || s >= b) continue;
@@ -192,7 +193,7 @@ function columns(line, a, b, top, ground, S, at) {
       const s = p + (i + 0.5) * w;
       if (s < a || s >= b) continue;
       const d = line.apart(s);
-      here(s, () => (truss ? trussSpan(S, w - 0.5, d + 2.45) : girders(S, w - 0.3, d)));
+      here(s, () => (truss ? trussSpan(S, w - 0.5, d + 2.45, arched ? { high: 4.7, curved: i === n >> 1 ? 0 : 1.5, colour: 0x2b2d2e } : {}) : girders(S, w - 0.3, d)));
     }
   }
   for (const [p, q] of line.trestles || []) {

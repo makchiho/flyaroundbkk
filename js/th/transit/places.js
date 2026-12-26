@@ -375,9 +375,9 @@ export function station(o, text) {
         S.ink(K.concrete, 0xa39c90);
         const x = k * 5.5,
           a = [[0, h, 0], [x, -0.7, 0], [x, -0.7, w], [0, h, w]]; // prettier-ignore
-        S.face(k > 0 ? a.reverse() : a);
-        S.face([[0, h, w], [x, -0.7, w], [x, -1.4, w], [0, -1.4, w]][k > 0 ? 'slice' : 'reverse']()); // prettier-ignore
-        S.face([[0, h, 0], [0, -1.4, 0], [x, -1.4, 0], [x, -0.7, 0]][k > 0 ? 'slice' : 'reverse']()); // prettier-ignore
+        S.face(k > 0 ? a : a.reverse());
+        S.face([[0, h, w], [x, -0.7, w], [x, -1.4, w], [0, -1.4, w]][k > 0 ? 'reverse' : 'slice']()); // prettier-ignore
+        S.face([[0, h, 0], [0, -1.4, 0], [x, -1.4, 0], [x, -0.7, 0]][k > 0 ? 'reverse' : 'slice']()); // prettier-ignore
       });
     }
   };

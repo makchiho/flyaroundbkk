@@ -154,7 +154,7 @@ export class Shape {
       const [a, b] = [o[i], o[i + 1]],
         P = (q, z, R = r) => [x + q[0] * R, y + q[1] * R, z],
         S = (q, R = r) => [q[0] * R, q[1] * R];
-      this.face([P(b, z1), P(b, z0), P(a, z0), P(a, z1)], [S(b), S(b), S(a), S(a)], [[b[0], b[1], 0], [b[0], b[1], 0], [a[0], a[1], 0], [a[0], a[1], 0]]); // prettier-ignore
+      this.face([P(a, z1), P(a, z0), P(b, z0), P(b, z1)], [S(a), S(a), S(b), S(b)], [[a[0], a[1], 0], [a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], 0]]); // prettier-ignore
       this.face([P(a, z1, hub), P(a, z1), P(b, z1), P(b, z1, hub)], [S(a, hub), S(a), S(b), S(b, hub)], [0, 0, 1]);
       this.face([P(b, z0, hub), P(b, z0), P(a, z0), P(a, z0, hub)], [S(b, hub), S(b), S(a), S(a, hub)], [0, 0, -1]);
     }
@@ -242,7 +242,7 @@ export class Shape {
     const P = (x, y, o) => [x, y, (o ? zOut(y) : zIn(y)) * side],
       f = (a, b) => {
         const q = [P(...a, 1), P(...b, 1), P(...b, 0), P(...a, 0)];
-        this.face(side > 0 ? q : q.reverse());
+        this.face(side > 0 ? q.reverse() : q);
       };
     f([x1, y0], [x0, y0]);
     f([x0, y1], [x1, y1]);

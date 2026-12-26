@@ -97,7 +97,7 @@ function shell(b, o, lod) {
   // roof, with a gutter along the eaves
   const R = arch(ROOF),
     ring = (x) => R.map(([z, y]) => [x, y, z]);
-  b.ink(...o.roof).loft([ring(-half), ring(half)], { closed: false });
+  b.ink(...o.roof).loft([ring(-half), ring(half)], { closed: false, flip: true });
   if (lod < 2)
     for (const s of [1, -1])
       b.ink(K.gear, 0x4a4742).box(-half, 3.02, Math.min(s * 1.34, s * 1.4), half, 3.07, Math.max(s * 1.34, s * 1.4), 'y');
@@ -137,7 +137,7 @@ const ceiling = (b, half, ink) => {
   const C = arch(CEIL);
   b.ink(...ink).loft([C.map(([z, y]) => [-half + 0.06, y, z]), C.map(([z, y]) => [half - 0.06, y, z])], {
     closed: false,
-    flip: true,
+    flip: false,
   });
 };
 const steps = (b, x0, x1, lod) => {
@@ -291,7 +291,7 @@ function third(lod, text, vinyl = false) {
   for (let i = 0; i < 5; i++) {
     const x = (i - 2) * 3.12;
     b.ink(K.lamp, 0xf4f8ff, { light: 0.5, seed: 0 }).box(x + 1.2, 3.34, -0.05, x + 1.86, 3.4, 0.05, 'Y');
-    if (!lod) fan(b, x, 3.2, 0, 0.2);
+    if (!lod) fan(b, x, 3.16, 0, 0.27);
   }
   for (const x of [8.95, -8.95]) b.ink(K.lamp, 0xfff0d0, { light: 0.4 }).box(x - 0.12, 3.36, -0.12, x + 0.12, 3.42, 0.12, 'Y');
   if (!lod) {
@@ -528,7 +528,7 @@ function railcar(lod, text, cab) {
       full = (R) => [...R, ...R.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])]; // prettier-ignore
     b.ink(K.paint, 0xffffff, { slot: 2 }).loft(
       [full(ring(x0, 1, 0)), full(ring(x0 + 0.42, 0.97, 0.05)), full(ring(x0 + 0.62, 0.9, 0.12))],
-      { closed: false },
+      { closed: false, flip: true },
     );
     const F = full(ring(x0 + 0.62, 0.9, 0.12));
     b.ink(K.paint, 0xffffff, { slot: 3 }).face(F.slice().reverse());
@@ -677,7 +677,7 @@ function engine(lod, text, old = false) {
   const E = [[1.4, top - 0.45], [1.3, top - 0.16], [1.02, top - 0.03], [0, top + 0.03]]; // prettier-ignore
   const Rr = arch(E);
   b.ink(K.paint, 0xffffff, { slot: 2 }).loft([Rr.map(([z, y]) => [-body, y, z]), Rr.map(([z, y]) => [body, y, z])], {
-    closed: false,
+    closed: false, flip: true,
   });
   for (const s of [1, -1]) {
     // the nose: rings from the hull to the front
@@ -695,7 +695,7 @@ function engine(lod, text, old = false) {
       n = F.length;
     // bands of colour run round the nose as they do along the side
     const slotOf = (i) => (i <= 1 || i >= n - 3 ? 2 : i === 2 || i === n - 4 ? 3 : i === 3 || i === n - 5 ? 1 : 2);
-    for (let i = 0; i + 1 < n; i++) b.ink(K.paint, 0xffffff, { slot: slotOf(i) }).loft(rings.map((r) => [r[i], r[i + 1]]), { closed: false, flip: false }); // prettier-ignore
+    for (let i = 0; i + 1 < n; i++) b.ink(K.paint, 0xffffff, { slot: slotOf(i) }).loft(rings.map((r) => [r[i], r[i + 1]]), { closed: false, flip: true }); // prettier-ignore
     // the front itself in strips between equal heights
     for (let i = 0; i < 7; i++) {
       const a = F[i],
@@ -704,9 +704,9 @@ function engine(lod, text, old = false) {
         e = F[n - 1 - i];
       if (i === 6) continue;
       b.ink(i === 3 ? K.dark : K.paint, i === 3 ? 0x0b0e10 : 0xffffff, { slot: i === 3 ? 0 : i === 2 ? 3 : i < 2 ? 4 : 2 });
-      b.face([a, e, d, c].reverse(), i === 3 ? [[0, 1], [1, 1], [1, 0], [0, 0]] : undefined); // prettier-ignore
+      b.face([a, e, d, c], i === 3 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : undefined); // prettier-ignore
     }
-    b.ink(K.paint, 0xffffff, { slot: 2 }).face([F[6], F[7], F[8]].reverse());
+    b.ink(K.paint, 0xffffff, { slot: 2 }).face([F[6], F[8], F[7]]);
     // post between the panes, lamps, step, plough, buffers' place
     const fx = (y) => {
       for (let i = 0; i < 6; i++)
@@ -812,7 +812,7 @@ function engine(lod, text, old = false) {
   // tank between the bogies
   b.ink(K.gear, 0x2b2927);
   const T = old ? 1.6 : 2.3;
-  b.loft([-T, -T + 0.12, T - 0.12, T].map((x, i) => [[1.2, 0.94], [1.26, 0.5], [1.05, 0.26], [-1.05, 0.26], [-1.26, 0.5], [-1.2, 0.94]].map(([z, y]) => [x, i % 3 ? y : 0.94 - (0.94 - y) * 0.9, z])), { closed: false, flip: true }); // prettier-ignore
+  b.loft([-T, -T + 0.12, T - 0.12, T].map((x, i) => [[1.2, 0.94], [1.26, 0.5], [1.05, 0.26], [-1.05, 0.26], [-1.26, 0.5], [-1.2, 0.94]].map(([z, y]) => [x, i % 3 ? y : 0.94 - (0.94 - y) * 0.9, z])), { closed: false, flip: false }); // prettier-ignore
   for (const x of old ? [4.6, -4.6] : [5.9, -5.9]) {
     if (old) bogie(b, x, lod, { base: 1.15, r: 0.48 });
     else {

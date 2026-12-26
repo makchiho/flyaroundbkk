@@ -44,7 +44,10 @@ export class Line {
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;
     // timber viaducts along the cliff above the Khwae Noi
-    if (meta.id === 'namtok') this.trestles = [[173180, 173470], [173540, 173730]]; // prettier-ignore
+    if (meta.id === 'namtok') {
+      this.trestles = [[173180, 173470], [173540, 173730]]; // prettier-ignore
+      this.arched = [119200, 119500]; // the bridge at Kanchanaburi with its curved trusses
+    }
     this.course = null;
     this.plan = null;
     this.asked = null;
