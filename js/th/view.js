@@ -1,4 +1,5 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
+//   &empty nobody in the picture
 //   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
@@ -26,6 +27,7 @@ const q = new URLSearchParams(location.search),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const target = new THREE.Vector3();
 let P,
+  empty = false,
   far = 60,
   moving = false;
 async function boot() {
@@ -40,10 +42,11 @@ async function boot() {
   E.setHour(+(q.get('h') || 16.2));
   await weather.init({ still: true });
   people.init?.({ E, still: true });
+  empty = q.has('empty');
   if (q.get('w')) weather.set(q.get('w'), 0);
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, reshade });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -65,6 +68,7 @@ function stand(place, build) {
   first ??= place;
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) lawn(P);
+  if (empty) P.people = () => {};
   P.begin(build);
 }
 async function show(name) {
@@ -74,19 +78,61 @@ async function show(name) {
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
+const within = (P, [x, z]) => {
+  let on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, az] = P[j], [bx, bz] = P[i]; // prettier-ignore
+    if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) on = !on;
+  }
+  return on;
+};
 // a lawn to the horizon, a little below the zero of the place so that paving wins, with holes where pads lie lower
 function lawn(P) {
   const g = new Shape(0),
     square = (b) => [[-b, -b], [b, -b], [b, b], [-b, b]], // prettier-ignore
-    holes = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly);
+    low = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly),
+    holes = low.filter((a) => !low.some((b) => b !== a && within(b, a[0]))); // a pond on an island in a lake is no second hole
   g.part = CHUNKS - 1;
   g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
   P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
 }
+// the shader and the table of materials once more from the disk, into the place that stands: for the bench (tools/dev/kit/bench.mjs).
+// The page server sends every file afresh when its address is new, so the module is asked for under a new name each time
+let fresh = 0;
+async function reshade(reliefs = false) {
+  const n = ++fresh,
+    get = async (f) => (await fetch(`js/th/kit/${f}?${n}`)).text(),
+    here = new URL('js/th/kit/', document.baseURI).href,
+    blob = (s) => URL.createObjectURL(new Blob([s], { type: 'text/javascript' })),
+    whole = (s) => s.replace(/(from |new URL\()'(\.[^']*)'/g, (_, a, f) => `${a}'${new URL(f, here).href}'`),
+    mats = blob(whole(await get('mats.js'))),
+    pattern = blob(await get('reliefs.js')),
+    work = blob(whole(await get('reliefs-worker.js')).replace(/'[^']*reliefs\.js'/, `'${pattern}'`)),
+    m = await import(
+      blob(
+        whole(await get('shade.js'))
+          .replace(/'[^']*kit\/mats\.js'/, `'${mats}'`)
+          .replace(/'[^']*reliefs-worker\.js'/, `'${work}'`),
+      )
+    ),
+    { VS, FS, common } = m.sources(),
+    c = common(),
+    u = P.look.u;
+  if (reliefs) (await m.patterns(), (u.tRelief.value = c.tRelief.value));
+  u.tMat.value = c.tMat.value;
+  for (const o of E.scene.children)
+    if (o.name === P.id && o.material.fragmentShader) {
+      Object.assign(o.material, { vertexShader: VS, fragmentShader: FS });
+      o.material.needsUpdate = true;
+    }
+  await settle();
+}
 let clock = 0;
 function tick(dt) {
   clock += dt;
+  // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
+  if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
   const e = E.camera.position;
   weather.update(dt, e);
   people.update?.(dt, e);
@@ -94,6 +140,8 @@ function tick(dt) {
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
+  // the flat land of the engine lies in the lawn
+  if (P.flat) for (const o of E.scene.children) if (o.name === 'land') o.visible = false;
   E.frame(dt, target, far);
 }
 // until nothing is left to do for this view
@@ -108,7 +156,7 @@ async function settle() {
     await wait(2);
   }
   E.shadowsDirty();
-  for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
+  for (let i = 0; i < (empty ? 3 : 6); i++) tick(i ? 0.0001 : 0.05);
 }
 const put = async (a, b, field = 45) => {
   const f = ([x, y, z]) => {

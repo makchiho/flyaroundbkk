@@ -174,7 +174,7 @@ process.on('SIGINT', () => process.exit(1));
       };
       if (o.hour) E.setHour(+o.hour);
       if (o.js) await (0, eval)(`(async()=>{${o.js}})()`);
-      const [x, z] = en ? m.toScene(en[0], en[1]) : m.toScene(...(([X, Z]) => [X, -Z])(B.ll(lon, lat))), // the frame of the scene is where the page has looked first
+      const [x, z] = en ? m.toScene(en[0], en[1]) : B.ll(lon, lat), // both in metres of the frame the page has opened in
         how = { x, z, ...JSON.parse(o.how) };
       if (o.at?.split(',').length > 2 || o.en?.split(',').length > 2) how.yaw = (yaw * Math.PI) / 180;
       play.enter(o.mode, how);
