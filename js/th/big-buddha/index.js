@@ -200,13 +200,13 @@ export function build(P) {
     g.solid(true).ink('concrete', 0xb4aea2, { age: 0.5 });
     const W = around(R, 48);
     for (let i = 0; i < 48; i++) { const a = W[i], b = W[(i + 1) % 48]; g.quad([b[0], -2.6, b[1]], [a[0], -2.6, a[1]], [a[0], 0.06, a[1]], [b[0], 0.06, b[1]]); } // prettier-ignore
-    const from = [7, 70, 236], to = [57, 222, 354]; // prettier-ignore
+    const from = [4.4, 70, 236], to = [57, 222, 343.2]; // prettier-ignore
     from.forEach((a, i) => balustrade(g, around(R - 0.3, max(2, round((to[i] - a) / 9)), a, to[i]), 0.06));
   });
 
   // small bells and leaves of brass with wishes, hung all along the balustrade; the wind plays them
   const hung = [];
-  for (const [a, b] of [[9, 55], [72, 220], [238, 352]]) for (const [x, z] of around(R - 0.3, round((b - a) / 1.6), a, b)) hung.push([x, 0.92, z, hung.length * 53, 0.8 + 0.3 * ((hung.length * 7) % 3) * 0.3, 0xffffff]); // prettier-ignore
+  for (const [a, b] of [[9, 55], [72, 220], [238, 341]]) for (const [x, z] of around(R - 0.3, round((b - a) / 1.6), a, b)) hung.push([x, 0.92, z, hung.length * 53, 0.8 + 0.3 * ((hung.length * 7) % 3) * 0.3, 0xffffff]); // prettier-ignore
   P.part('wishing bells', { near: 40, close: 9, solid: false, cast: false }, (g) => {
     if (g.fine) for (const [x, h, z, a, k] of hung) g.at(x, h, z, a, k, (g) => {
       g.ink('bronze', 0xc89a40).round([[0.055, -0.13], [0.045, -0.06], [0.02, -0.03], [0, -0.03]], g.close ? 9 : 5); // prettier-ignore
