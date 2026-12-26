@@ -1,12 +1,13 @@
 // Small musical signs of the game, a few seconds each, played by the band of the radio.
 //   cue('province', region) the colours of the region one enters; 'mission', 'won', 'failed', 'stamp'  -> { ch: [left, right], gain }
+import { loudness, peak } from '../../sound/dsp.js';
 import { Player } from './mix.js';
 import { Song } from './song.js';
 import { SCALE, ladder } from './theory.js';
 const REGION = {
   // who plays, on which scale, over which drum
   north: { by: ['khim', 'saw'], scale: SCALE.five, key: 65, hit: 'mong' },
-  isan: { by: ['khaen', 'phin'], scale: SCALE.lai, key: 69, hit: 'long' },
+  isan: { by: ['phin', 'khaen'], scale: SCALE.lai, key: 69, hit: 'long' },
   central: { by: ['ranat', 'khong'], scale: SCALE.thai, key: 67, hit: 'taphon' },
   east: { by: ['guitar', 'khlui'], scale: SCALE.five, key: 67, hit: 'mong' },
   west: { by: ['khlui', 'khim'], scale: SCALE.five, key: 64, hit: 'mong' },
@@ -52,9 +53,10 @@ const CUES = {
     return 1;
   },
 };
+const AT = { province: -25, mission: -24, won: -22.5, failed: -26, stamp: -27 }; // LUFS
 export function cue(name, region, sr) {
   const q = REGION[region] || REGION.central,
-    s = new Song({ seed: 5, bpm: 100, human: 0.004, room: { t60: 1.8, wet: 0.5, dark: 0.3 }, warm: 1.1 });
+    s = new Song({ seed: 5, bpm: 100, human: 0.004, room: { t60: 1.8, wet: 0.5, dark: 0.3 }, warm: 1.1, high: -3 });
   for (const k of [
     'ranat',
     'khong',
@@ -85,5 +87,7 @@ export function cue(name, region, sr) {
   const n = ch[0].length,
     f = Math.min(n, sr * 0.6);
   for (const d of ch) for (let i = 0; i < f; i++) d[n - 1 - i] *= (i / f) ** 1.5;
-  return { ch, gain: 0.8 };
+  // all equally loud, and softer than the radio: a sign, no fanfare
+  const g = Math.min(10 ** ((AT[name] ?? -25) / 20 - loudness(ch, sr) / 20), 0.45 / peak(...ch));
+  return { ch, gain: g };
 }
