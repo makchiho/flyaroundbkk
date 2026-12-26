@@ -381,6 +381,7 @@ export function ui(C) {
     }
   };
   addEventListener('keydown', (e) => {
+    if (body.contains('play') || body.contains('reading')) return; // out in the street the keys are js/play/input.js's
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
     if (e.metaKey || e.ctrlKey || e.altKey || $('about').open) return;
     const k = e.key.toLowerCase();
@@ -388,7 +389,7 @@ export function ui(C) {
     if (e.repeat) return;
     if (k === 'f') fly();
     else if (k === 'h') strip();
-    else if (k === 'm' && !$('snd').hidden) $('snd').click();
+    else if (k === 'n' && !$('snd').hidden) $('snd').click();
     else if (k === 'escape') {
       if (bare) strip(false);
       else if (bird.flying?.()) bird.leave();
@@ -620,7 +621,7 @@ export function ui(C) {
     const up = bird.flying?.();
     // Start on a gamepad takes off and comes back
     const start = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[9]?.pressed);
-    if (begun && start && !padded) fly();
+    if (begun && start && !padded && !body.contains('play') && !body.contains('reading')) fly();
     padded = start;
     if (begun) {
       rest(now);

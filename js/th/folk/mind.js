@@ -1,0 +1,387 @@
+// The people near the player are awake: they step aside, look, jump out of the way, answer a wai, stop to listen. Everybody else is walked
+// about by the graphics card. Whoever is awake still belongs to their round (where the world's clock wants them); they may fall behind it
+// (`lag`, made up for by walking a little faster) and stand beside it (`off`, which wears off), so that they can go back to it unseen.
+// No drawing here and no browser: tools/test/folkmind.mjs runs it in Node.
+//
+//   const M = new Minds(world);  M.step(dt, now)
+//   world: nearby(eye, R, f(a, i, place, distance)), round(a, i, later) -> [x, y, z], rows(key) -> a, wake(a, i, up),
+//          who(a, i) -> see cast.js, me -> { x, y, z, vx, vz, yaw, on: 'foot' | 'ride' | '', size: [half width, half length] },
+//          push(x, z, r, y, h, out), height(x, z, y), heard(person, topic)   somebody has a reason to say something
+import { clock, dice } from '../../play/online/clock.js';
+import { ACT } from '../../traffic/wardrobe-acts.js';
+import { LAST, FIXED } from './acts.js';
+
+const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math,
+  TAU = 2 * PI,
+  clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
+  turnTo = (a) => a - TAU * Math.round(a / TAU),
+  ease = (rate, dt) => 1 - Math.exp(-rate * dt);
+export const REACH = 17, // metres round the player in which people wake up
+  LEAVE = 24; // ... and beyond which they go back to their round
+const HURRY = 1.15, // how much faster than usual somebody walks who has fallen behind
+  BODY = 0.3; // half the width of somebody with their arms, metres
+const NAME = Object.fromEntries(Object.entries(ACT).map(([k, v]) => [v, k]));
+// what the arms are busy with in the crowd's own words -> acts.js
+const BASE = { phone: 'phone', call: 'call', carry: 'bag', brolly: 'brolly', eat: 'eat', bowl: 'bowl', chat: 'talk' };
+let serial = 0;
+
+export class Person {
+  constructor(id, a, i, who, p) {
+    Object.assign(this, { id, a, i, who, x: p[0], y: p[1], z: p[2] });
+    this.key = a.key;
+    this.n = serial++;
+    this.dice = floor(a[i + 8] * 1e9); // whole number for dice()
+    this.seed = a[i + 8];
+    this.mode = a[i + 10];
+    this.look = a.slice(i + 12, i + 24); // the twelve numbers of the wardrobe
+    this.pace = this.mode < 1.5 ? a[i + 7] : 1.2;
+    this.yaw = this.mode < 1.5 ? 0 : PI / 2 - a[i + 7]; // rows count from east against the clock, this from north with it
+    this.home = this.yaw;
+    this.lag = 0;
+    this.tempo = 1;
+    this.off = [0, 0]; // beside the round, metres
+    this.offV = [0, 0];
+    this.go = this.mode < 1.5 ? 1 : 0; // share of a walk
+    this.speed = 0;
+    this.steps = this.seed; // double steps so far
+    this.base = BASE[NAME[floor(this.look[2] / 64) % 16]] ?? null;
+    if (this.mode > 2.5 && this.mode < 3.5) this.base = this.base === 'eat' ? 'eat' : 'sit';
+    this.act = null; // a gesture on top of it, and since when
+    this.t = 0;
+    this.eyes = null; // whom or what they look at: [x, y, z]
+    this.eyesFor = 0;
+    this.mood = 'plain';
+    this.held = 0; // seconds they still stand still
+    this.ring = null; // a place in the circle round a musician
+    this.calm = 0; // seconds until the next thing can startle them
+    this.with = false; // in conversation with the player
+    this.d = 99;
+    this.fresh = true;
+  }
+  do(act) {
+    if (this.act === act) return;
+    this.act = act;
+    this.t = 0;
+  }
+  see(x, y, z, secs) {
+    this.eyes = [x, y, z];
+    this.eyesFor = secs;
+  }
+}
+export class Minds {
+  constructor(world, most = 30) {
+    this.world = world;
+    this.most = most;
+    this.all = new Map(); // id -> Person
+    this.guests = new Map(); // people put here by others (folk.put, scenes): they have no round
+    this.wx = 'clear';
+    this.sign = null; // what the player is doing: 'wai' | 'wave' | 'horn' | 'music' | 'dance'
+    this.signT = 0;
+  }
+  *[Symbol.iterator]() {
+    yield* this.all.values();
+    yield* this.guests.values();
+  }
+  get(id) {
+    return this.all.get(id) ?? this.guests.get(id) ?? null;
+  }
+  /** what the player does that others answer to */
+  gesture(what, on = true) {
+    if (!on) {
+      if (this.sign === what) this.sign = null;
+      return;
+    }
+    this.sign = what;
+    this.signT = 0;
+    for (const p of this) p.answered = false;
+  }
+  shift(dx, dz) {
+    for (const p of this) {
+      p.x += dx;
+      p.z += dz;
+      if (p.eyes) ((p.eyes[0] += dx), (p.eyes[2] += dz));
+      if (p.ring) ((p.ring[0] += dx), (p.ring[1] += dz));
+    }
+  }
+  step(dt, now = clock.time()) {
+    const w = this.world,
+      me = w.me;
+    this.signT += dt;
+    if (this.sign && this.signT > 12 && this.sign !== 'music' && this.sign !== 'dance') this.sign = null;
+    // who has come near: the nearest first
+    const found = [];
+    w.nearby(me, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
+    found.sort((x, y) => x[0] - y[0]);
+    for (const [, a, i, x, y, z] of found) {
+      if (this.all.size >= this.most) break;
+      const p = new Person(a.key + '#' + i / 24, a, i, w.who(a, i), [x, y, z]);
+      w.wake(a, i, true);
+      this.all.set(p.id, p);
+    }
+    for (const p of this.all.values()) {
+      const a = w.rows(p.key);
+      if (!a || p.i >= a.length) {
+        this.all.delete(p.id); // their street has gone
+        continue;
+      }
+      p.a = a;
+      this.one(p, dt, now, me);
+      const settled = p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act;
+      if (p.d > LEAVE * 1.9 || (p.d > LEAVE && settled)) this.sleep(p);
+    }
+    for (const p of this.guests.values()) this.one(p, dt, now, me);
+  }
+  sleep(p) {
+    this.world.wake(p.a, p.i, false);
+    this.all.delete(p.id);
+  }
+  one(p, dt, now, me) {
+    const w = this.world,
+      rx = p.x - me.x,
+      rz = p.z - me.z;
+    p.d = hypot(rx, rz);
+    p.t += dt;
+    p.calm = max(0, p.calm - dt);
+    p.held = max(0, p.held - dt);
+    if (p.act && LAST[p.act] && p.t > LAST[p.act]) p.act = null;
+    this.answer(p, dt, me);
+
+    // ---- how fast, and how far behind ----
+    const rounds = p.a && p.mode < 1.5,
+      stop = p.with || p.held > 0 || p.ring || (p.act && FIXED.has(p.act)),
+      want = stop ? 0 : p.lag > 0.02 ? HURRY : 1;
+    p.tempo += (want - p.tempo) * ease(4, dt);
+    if (rounds) p.lag = max(0, p.lag + dt * (1 - p.tempo));
+    const from = [p.x, p.z];
+    let bx, by, bz;
+    if (p.a) {
+      [bx, by, bz] = w.round(p.a, p.i, -p.lag);
+    } else [bx, by, bz] = p.place;
+
+    // ---- to the side ----
+    const goal = this.aside(p, me, dt);
+    let gx = goal[0],
+      gz = goal[1];
+    if (p.ring) ((gx = p.ring[0] - bx), (gz = p.ring[1] - bz));
+    const quick = goal[2] || (p.ring ? 1.3 : 0.9); // metres a second
+    let dx = gx - p.off[0],
+      dz = gz - p.off[1];
+    const l = hypot(dx, dz) || 1e-9,
+      v = min(quick, l * 3.2);
+    const k = ease(goal[2] ? 14 : 6, dt);
+    p.offV[0] += ((dx / l) * v - p.offV[0]) * k;
+    p.offV[1] += ((dz / l) * v - p.offV[1]) * k;
+    p.off[0] += p.offV[0] * dt;
+    p.off[1] += p.offV[1] * dt;
+    // not through walls, and whatever happens, not under a vehicle
+    const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by, 1.6, PUSH);
+    p.off[0] += out[0];
+    p.off[1] += out[1];
+    if (me.on === 'ride') clear(p, bx, bz, me);
+    p.x = bx + p.off[0];
+    p.z = bz + p.off[1];
+    p.y = p.fresh || !w.height ? by : w.height(p.x, p.z, by);
+
+    // ---- which way they face, and their steps ----
+    if (dt > 0) {
+      const mx = (p.x - from[0]) / dt,
+        mz = (p.z - from[1]) / dt,
+        s = p.fresh ? 0 : hypot(mx, mz);
+      p.speed += (min(s, 5) - p.speed) * ease(9, dt);
+      const moving = p.speed > 0.22;
+      p.go += ((moving ? 1 : 0) - p.go) * ease(7, dt);
+      let to = p.home;
+      if (rounds) {
+        const [ax, , az] = w.round(p.a, p.i, 0.25 - p.lag);
+        to = hypot(ax - bx, az - bz) > 0.02 ? atan2(ax - bx, -(az - bz)) : p.yaw;
+      }
+      if ((p.with || p.facing) && p.go < 0.6) to = atan2(me.x - p.x, -(me.z - p.z));
+      else if (p.speed > 0.5 && (p.ring || !rounds) && s > 0.3) to = atan2(mx, -mz);
+      if (p.fresh) p.yaw = to;
+      p.yaw = turnTo(p.yaw + clamp(turnTo(to - p.yaw) * ease(6, dt), -5 * dt, 5 * dt));
+      p.steps += (p.speed * dt) / max(0.5, p.stride || 1.35);
+      p.fresh = false;
+    }
+    if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
+    this.idle(p, now);
+  }
+  // ---- what they do when nothing happens: the same for every player who looks ----
+  idle(p, now) {
+    if (p.act || p.with || p.d > 14) return;
+    const beat = floor(now / 9 + p.seed * 7);
+    if (beat === p.beat) return;
+    const first = p.beat === undefined;
+    p.beat = beat;
+    if (first) return;
+    const q = dice(p.dice, beat);
+    if (this.wx === 'hot' && q < 0.12 && !p.base) p.do('sweat');
+    else if (p.base === 'talk' && q > 0.82) p.do('laugh');
+  }
+  // ---- what the player does ----
+  answer(p, dt, me) {
+    const w = this.world,
+      rx = me.x - p.x,
+      rz = me.z - p.z,
+      ahead = abs(turnTo(atan2(rx, -rz) - p.yaw)),
+      eye = [me.x, me.y + (me.on === 'ride' ? 1.2 : 1.58), me.z],
+      busy = p.act && p.act !== 'phone';
+    p.facing = p.ring || (p.held > 0 && p.faces);
+    if (p.with) return void p.see(...eye, 0.5);
+    const s = this.sign;
+    if (s && !p.answered && !busy && p.who.role !== 'none') {
+      const late = 0.25 + 0.9 * dice(p.dice, 11);
+      if (s === 'wai' && p.d < 6.5 && ahead < 1.9 && this.signT > late) {
+        p.answered = true;
+        p.held = 2.6;
+        p.faces = true;
+        p.see(...eye, 3);
+        // a monk does not wai to others; he smiles and says a blessing
+        if (p.who.role !== 'monk') p.do('wai');
+        w.heard(p, 'wai');
+      } else if (s === 'wave' && p.d < 14 && ahead < 1.6 && this.signT > late) {
+        p.answered = true;
+        p.see(...eye, 3);
+        if (p.who.role !== 'monk' && dice(p.dice, 12) < 0.75) p.do('wave');
+        if (p.d < 7) w.heard(p, 'wave');
+      } else if (s === 'horn' && p.d < 16) {
+        p.answered = true;
+        p.see(...eye, 1.6);
+        if (p.d < 4.5 && ahead > 0.6) (p.do('startle'), w.heard(p, 'horn'));
+      } else if ((s === 'music' || s === 'dance') && this.signT > 1.5 + 14 * dice(p.dice, 13)) {
+        // every other one who comes by stops for a while
+        p.answered = true;
+        if (p.mode < 2.5 && dice(p.dice, 14) < 0.55 && p.who.role !== 'monk') {
+          const a = atan2(p.x - me.x, p.z - me.z) + (dice(p.dice, 15) - 0.5) * 0.7,
+            r = 2.4 + 1.9 * dice(p.dice, 16);
+          p.ring = [me.x + sin(a) * r, me.z + cos(a) * r];
+          p.stay = 25 + 60 * dice(p.dice, 17);
+          w.heard(p, 'gather');
+        } else p.see(...eye, 2.5);
+      }
+    }
+    if (p.ring) {
+      p.stay -= dt;
+      p.see(...eye, 0.5);
+      if (p.go < 0.3 && !p.act) p.do(dice(p.dice, 18) < 0.4 ? 'clap' : 'watch');
+      const over = p.stay < 0 || !(s === 'music' || s === 'dance') || hypot(p.ring[0] - me.x, p.ring[1] - me.z) > 7;
+      if (over) {
+        p.ring = null;
+        if (p.act === 'watch' || p.act === 'clap') p.act = null;
+      }
+      return;
+    }
+    if (p.act === 'watch' || p.act === 'clap') p.act = null;
+    // a glance at whoever comes towards them, a longer one at whoever is in a hurry
+    if (me.on === 'foot' && !p.eyes && p.d < 5 && ahead < 1.2 && p.calm <= 0) {
+      const v = hypot(me.vx, me.vz);
+      p.calm = 6 + 6 * dice(p.dice, 21);
+      if (dice(p.dice, 22, floor(p.steps)) < (v > 4 ? 0.95 : 0.6)) {
+        p.see(...eye, v > 4 ? 2.6 : 0.9 + dice(p.dice, 23));
+        p.mood = v > 4 ? 'plain' : 'glad';
+        if (v > 4.5 && p.d < 3.5) w.heard(p, 'stare');
+      }
+    }
+  }
+  /** where to go, beside the round: [x, z, how fast (0: at ease)] */
+  aside(p, me, dt) {
+    if (!me.on) return ZERO;
+    const rx = p.x - me.x,
+      rz = p.z - me.z,
+      mv = hypot(me.vx, me.vz);
+    if (me.on === 'ride') {
+      if (mv > 1.5) {
+        // the lane the vehicle will sweep: along its way, and beside it
+        const ux = me.vx / mv,
+          uz = me.vz / mv,
+          along = rx * ux + rz * uz,
+          side = rx * -uz + rz * ux,
+          wide = me.size[0] + BODY + 0.35,
+          reach = me.size[1] + 1 + mv * 1.5;
+        if (along > -me.size[1] - 0.6 && along < reach && abs(side) < wide) {
+          const s = side >= 0 ? 1 : -1,
+            need = wide + 0.35 - abs(side);
+          if (p.calm <= 0 || !p.jumped) {
+            p.jumped = true;
+            p.calm = 5;
+            p.do('startle');
+            p.see(me.x, me.y + 1, me.z, 3);
+            p.after = 1.1;
+          }
+          return [
+            p.off[0] - uz * s * need,
+            p.off[1] + ux * s * need,
+            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, 5.5),
+          ];
+        }
+      }
+    }
+    if (p.jumped) {
+      // it has gone by. Most are cross, some laugh; nobody runs after it
+      p.held = max(p.held, 0.2);
+      if ((p.after -= dt) <= 0) {
+        p.jumped = false;
+        p.held = 2.4;
+        p.do(p.who.role === 'monk' ? null : dice(p.dice, 31) < 0.6 ? 'fist' : 'laugh');
+        p.mood = p.act === 'laugh' ? 'laugh' : 'cross';
+        this.world.heard(p, p.act === 'laugh' ? 'laugh' : 'miss');
+      }
+      return [p.off[0], p.off[1], 0];
+    }
+    if (me.on !== 'foot' || p.with) return p.with ? [p.off[0], p.off[1], 0] : ZERO;
+    // on foot: who would meet within two seconds makes room, both keep to their left
+    const pv = p.go * p.pace * p.tempo * (p.a && p.mode < 1.5 ? 1 : 0),
+      vx = sin(p.yaw) * pv - me.vx,
+      vz = -cos(p.yaw) * pv - me.vz,
+      vv = vx * vx + vz * vz,
+      t = vv > 0.04 ? clamp(-(rx * vx + rz * vz) / vv, 0, 2.2) : 0,
+      mx = rx + vx * t,
+      mz = rz + vz * t,
+      miss = hypot(mx, mz);
+    if (p.d < 5 && miss < 0.8 && (mv > 0.2 || p.d < 0.75)) {
+      if (p.mode > 2.5 && p.mode < 3.5) return ZERO; // on a stool one stays
+      let sx, sz;
+      if (pv > 0.3 || mv > 0.3) {
+        // square to the way of whoever moves, to the side they are on already
+        const hx = pv > 0.3 ? sin(p.yaw) : me.vx / mv,
+          hz = pv > 0.3 ? -cos(p.yaw) : me.vz / mv,
+          side = mx * -hz + mz * hx,
+          s = abs(side) < 0.08 ? -1 : side > 0 ? 1 : -1;
+        ((sx = -hz * s), (sz = hx * s));
+      } else ((sx = rx / (p.d || 1)), (sz = rz / (p.d || 1)));
+      const need = 0.85 - miss;
+      if (p.d < 0.6 && mv > 0.5 && p.calm < 5) (p.calm = 9), this.world.heard(p, 'bump'); // prettier-ignore
+      p.hold = 0.8;
+      p.last = [p.off[0] + sx * need, p.off[1] + sz * need];
+      return [p.last[0], p.last[1], clamp(need / max(t, 0.35), 0.5, 1.6)];
+    }
+    // stays there until the other has passed
+    if ((p.hold ?? 0) > 0 && p.d < 4) {
+      p.hold -= dt;
+      return [p.last[0], p.last[1], 0];
+    }
+    return ZERO;
+  }
+}
+const ZERO = [0, 0, 0],
+  PUSH = [0, 0, 0];
+// The last word: a body never overlaps a vehicle. Whatever is inside its outline is put at the nearest place outside.
+function clear(p, bx, bz, me) {
+  const c = cos(me.yaw),
+    s = sin(me.yaw),
+    x = bx + p.off[0] - me.x,
+    z = bz + p.off[1] - me.z,
+    side = x * c + z * s, // to the right of the vehicle
+    fore = x * s - z * c,
+    W = me.size[0] + BODY,
+    L = me.size[1] + BODY,
+    a = W - abs(side),
+    b = L - abs(fore);
+  if (a <= 0 || b <= 0) return;
+  let ds = 0,
+    df = 0;
+  if (a < b + 0.6) ds = side < 0 ? -a : a;
+  else df = fore < 0 ? -b : b;
+  p.off[0] += ds * c + df * s;
+  p.off[1] += ds * s - df * c;
+}
+export { clear, BODY };

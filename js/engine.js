@@ -450,6 +450,7 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
+  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -1777,6 +1778,7 @@ export function ground(list) {
   }
 }
 export function water({ top, bank, quay }) {
+  for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
   const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,

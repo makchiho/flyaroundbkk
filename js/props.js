@@ -58,6 +58,7 @@ export class Props {
     order = 0,
     material = {},
   }) {
+    this.stands = vs === PROP_VS && !!shadow; // the player bumps into it (js/play/places.js)
     this.range = range;
     this.max = max;
     this.cells = new Map();
@@ -106,6 +107,7 @@ export class Props {
   set(key, rows, frame = frameFor(key)) {
     this.cells.set(key, rows);
     this.frame.set(key, frame);
+    for (const f of hooks.props) f(this, key, rows, frame);
     if (this.shade)
       for (let i = 0; i < rows.length; i += 120)
         this.shade.grain = Math.max(
@@ -116,7 +118,9 @@ export class Props {
   }
   drop(key) {
     this.frame.delete(key);
-    if (this.cells.delete(key)) this.at = null;
+    if (!this.cells.delete(key)) return;
+    this.at = null;
+    for (const f of hooks.props) f(this, key, null);
   }
   // called every frame by mods.js; refills only after the eye has moved a tenth of the range or has turned
   update(eye) {
