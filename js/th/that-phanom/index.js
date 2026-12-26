@@ -82,8 +82,8 @@ function storey(g, y0, y1, a, w, crown, low) {
 // ---------------------------------------------------------------- the court ----
 function court(P, g) {
   const plan = [[-39.2, -35], [42.5, -35], [35, 69.5], [-39.6, 66]]; // prettier-ignore
-  P.paving(g, plan, { mat: 'granite', y: 0.04 });
-  P.paving(g, [[-9, 64], [8, 64], [8, 84], [-9, 84]], { mat: 'granite', y: 0.045 }); // prettier-ignore
+  P.paving(g, plan, { mat: 'granite', lift: 0.06 });
+  P.paving(g, [[-9, 64], [8, 64], [8, 84], [-9, 84]], { mat: 'granite', lift: 0.07 }); // prettier-ignore
   // darker lines round the tower, where people walk with candles
   g.ink('granite', 0x7a4a40, { age: 0.2 });
   for (const w of [12.4, 18.9])
