@@ -2,6 +2,7 @@
 // js/engine.js asks here every frame; the tiles themselves are unpacked by js/worker.js.
 import { CITY } from './city.js';
 import { EDGE } from './place.js';
+import { list } from './horizon.js';
 const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner of square 0, 0, and how many squares are Bangkok's
   SIDE = 5000;
 let map = null;
@@ -11,8 +12,9 @@ export async function begin() {
   if (!CITY.country) return;
   try {
     const m = await import('./land/mapfiles.js');
-    await m.mapIndex(new URL(CITY.country + 'map/', document.baseURI).href);
+    const index = await m.mapIndex(new URL(CITY.country + 'map/', document.baseURI).href);
     map = m;
+    list(index.far || []);
     country.on = true;
     Object.assign(EDGE, { west: -380000, east: 580000, north: -780000, south: 930000 });
   } catch (e) {

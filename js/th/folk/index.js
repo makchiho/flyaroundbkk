@@ -1,0 +1,528 @@
+// The people you meet. js/mod/people.js draws the crowd and walks it about; whoever comes near the player is woken here: given a mind
+// (mind.js), a moving body (stir.js), a figure one can look in the face (close.js) and something to say (talk.js). SEAMS.md tells the other
+// parts of the game what they can ask for. Loaded by js/mod/people.js once the city stands.
+import * as E from '../../engine.js';
+import * as people from '../../mod/people.js';
+import { play } from '../../play/index.js';
+import { clock, dice } from '../../play/online/clock.js';
+import * as solid from '../../play/solid.js';
+import { hooks } from '../../hooks.js';
+import { land, KIND } from '../../land/index.js';
+import { toCountry, toScene } from '../../land/frame.js';
+import { Minds, Person, REACH } from './mind.js';
+import { whoIs, dressFor } from './cast.js';
+import { fit } from './fit.js';
+import { Stir } from './stir.js';
+import { Company } from './company.js';
+import { Things } from './things.js';
+import { PROP } from './acts.js';
+import { regionOf, speech } from './who.js';
+import * as talk from './talk.js';
+import * as places from './places.js';
+import { goodsOf, wares } from './goods.js';
+import { nameOf } from './names.js';
+
+const { sin, cos, hypot, abs, min, max, floor, PI } = Math,
+  phone = () => E.Q.near < 2000;
+let minds = null,
+  close = null, // the detailed bodies; without them the crowd's own figures do
+  company = null,
+  things = null,
+  hot = 0;
+
+// ---- the world as the minds see it ----
+const me = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, on: '', size: [0.75, 1.6] },
+  G = {};
+const height = (x, z, y) => {
+  const h = solid.ground(x, z, y + 0.05, G).y;
+  // where nothing is known of a deck or a stair one keeps to the height of the round
+  return abs(h - y) < 0.45 ? h : y;
+};
+let here = { E: 1e9, N: 0, region: 'central', near: '', lon: 100, lat: 14 };
+function spot(x, z) {
+  const [e, n] = toCountry(x, z);
+  if (hypot(e - here.E, n - here.N) > 400) {
+    const [lon, lat] = places.lonlat(e, n);
+    let near = '';
+    for (let r = 60; r <= 240 && !near; r += 60)
+      for (let a = 0; a < 6.2; a += PI / 4)
+        if (solid.wet(x + sin(a) * r, z + cos(a) * r) !== null)
+          near = land.at(x, z) < 6 && land.kind(x, z) === KIND.sand ? 'sea' : 'river';
+    here = { E: e, N: n, lon, lat, region: regionOf(lon, lat), near };
+  }
+  return here;
+}
+/** the hour, the weather and the place, as the lines of speech want them */
+function now() {
+  const s = spot(me.x, me.z),
+    d = clock.date();
+  return {
+    hour: hourNow(),
+    month: d.month,
+    day: d.day,
+    weekday: d.weekday,
+    wx: weather(),
+    region: speech(s.region),
+    near: s.near,
+  };
+}
+// what the sun on the screen says, not the clock: the page may show another hour than the true one
+const hourNow = () => E.hour;
+const weather = () => {
+  const r = E.G.uRain.value;
+  return r > 0.6 ? 'storm' : r > 0.12 ? 'rain' : hot > 0.5 ? 'hot' : 'clear';
+};
+const world = {
+  me,
+  nearby: (eye, R, f) => people.nearby({ x: eye.x, y: eye.y + 1, z: eye.z }, R, f),
+  round: people.roundOf,
+  rows: people.rowsOf,
+  wake: people.wake,
+  steps: people.stepsOf,
+  push: solid.push,
+  height,
+  who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
+  heard: (p, topic) => remark(p, topic),
+};
+function sense(dt) {
+  const m = play.mode,
+    p = play.me;
+  hot += ((E.G.uSun.value.y > 0.62 && E.G.uRain.value < 0.05 ? 1 : 0) - hot) * min(1, dt || 1);
+  if (m === 'map' || m === 'fly') {
+    // nobody is there in person: people wake round the camera so that they can be looked at, and take no notice
+    const c = E.camera.position;
+    Object.assign(me, { x: c.x, y: c.y - 1.6, z: c.z, vx: 0, vz: 0, on: '' });
+    return c.y < land.at(c.x, c.z) + 40;
+  }
+  Object.assign(me, { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, yaw: p.yaw, on: play.ride ? 'ride' : 'foot' });
+  if (play.ride) {
+    const s = play.ride.size; // [width, height, length]
+    me.size[0] = s ? s[0] / 2 : 0.8;
+    me.size[1] = s ? s[2] / 2 : 1.7;
+    if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
+    else if (minds.sign === 'horn') minds.gesture('horn', false);
+  }
+  return true;
+}
+
+// ---- places for the small scenes of company.js ----
+// undefined: the ground there has not arrived; null: nothing goes there; else where, which way to look at it, and what kind of place it is
+function site(x, z, roll) {
+  if (!solid.ready(x, z, 6)) return undefined;
+  const s = spot(me.x, me.z),
+    kind = land.kind(x, z),
+    [E, N] = toCountry(x, z),
+    known = places.near(E, N, 170),
+    has = (k) => known.some((p) => p.kind === k),
+    base = { region: s.region, near: s.near, high: land.at(x, z), lon: s.lon, town: townAt(x, z), kind },
+    q = solid.street(x, z, 26);
+  if (q) {
+    // on the pavement, a little way from the kerb
+    const l = hypot(q.dx, q.dz) || 1,
+      side = roll < 0.5 ? 1 : -1,
+      nx = (-q.dz / l) * side,
+      nz = (q.dx / l) * side,
+      off = q.half + 1.7;
+    return { x: q.x + nx * off, z: q.z + nz * off, yaw: Math.atan2(nx, -nz), spot: { ...base, at: has('t') ? 'temple' : has('m') ? 'market' : has('s') ? 'station' : base.town < 0.25 ? 'village' : 'street' } }; // prettier-ignore
+  }
+  if (solid.wet(x, z) !== null) return null;
+  const yaw = roll * 2 * PI;
+  if (kind === KIND.paddy || kind === KIND.crop) return { x, z, yaw, spot: { ...base, at: 'field' } };
+  if (kind === KIND.sand && s.near) {
+    // look at the sea
+    for (let a = 0; a < 6.2; a += PI / 8)
+      if (solid.wet(x + sin(a) * 45, z - cos(a) * 45) !== null)
+        return { x, z, yaw: a + PI, spot: { ...base, near: 'sea', at: 'beach' } };
+    return null;
+  }
+  if (has('p')) return { x, z, yaw, spot: { ...base, at: 'park' } };
+  if (has('t')) return { x, z, yaw, spot: { ...base, at: 'temple' } };
+  if (kind === KIND.town || (kind === KIND.grass && base.town > 0)) return { x, z, yaw, spot: { ...base, at: 'village' } };
+  return null;
+}
+// how much of a town it is: 1 in the middle of Bangkok, 0 in the fields
+function townAt(x, z) {
+  const [E, N] = toCountry(x, z);
+  if (hypot(E, N) < 14000) return 1;
+  if (!land.on) return hypot(E, N) < 30000 ? 0.6 : 0.3;
+  let n = 0;
+  for (let k = 0; k < 16; k++) if (land.kind(x + sin(k * 2.4) * 25 * Math.sqrt(k * 12), z + cos(k * 2.4) * 25 * Math.sqrt(k * 12)) === KIND.town) n++; // prettier-ignore
+  return (n / 16) * 0.75;
+}
+const outdoors = {
+  me,
+  eye: null,
+  region: () => spot(me.x, me.z).region,
+  height: (x, z, y = null) => (y === null ? solid.ground(x, z, land.at(x, z) + 1, G).y : height(x, z, y)),
+  clear: (x, z, r) => {
+    const q = solid.street(x, z, 12);
+    return (
+      solid.push(x, z, r, solid.ground(x, z, land.at(x, z) + 1, G).y, 1.6, OUT)[2] === 0 &&
+      !(q && hypot(q.x - x, q.z - z) < q.half + 0.1)
+    );
+  },
+  site,
+  forget: (p) => close?.forget(p),
+  say: (p, line) => say(p, line),
+};
+const OUT = [0, 0, 0];
+
+// ---- one frame ----
+const list = [];
+let fault = 0;
+function update(dt) {
+  if (!minds || fault > 5) return;
+  try {
+    step(dt);
+    fault = 0;
+  } catch (e) {
+    if (!fault++) console.error('folk', e.stack || e);
+  }
+}
+function step(dt) {
+  const near = sense(dt);
+  minds.wx = weather();
+  if (near && !me.on) solid.near(me.x, me.z); // on foot and at the wheel the game does it
+  if (near) company.step(dt, now());
+  if (near || minds.all.size) minds.step(dt, clock.time());
+  speech_(dt);
+  const eye = E.camera.position,
+    t = clock.time() % 5000;
+  list.length = 0;
+  for (const p of minds) {
+    if (!p.stir) ready(p);
+    p.far = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z);
+    if (p.far < 30) list.push(p);
+  }
+  list.sort((a, b) => a.far - b.far);
+  const how = { wx: minds.wx, height, ground: false };
+  for (const p of list) {
+    how.ground = p.far < 10;
+    p.sweat = p.act === 'sweat' ? 0.7 : hot * 0.35;
+    p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : 0.7) : 0;
+    p.stir.step(dt, t, how);
+  }
+  close?.show(list, eye, dt);
+  // ---- what they hold and what stands about ----
+  things.begin();
+  const bodies = list.filter((p) => p.shown > 0.5);
+  for (const p of bodies) {
+    if (company.held.has(p.id)) continue; // told by whoever put them there
+    const wet = minds.wx === 'rain' || minds.wx === 'storm',
+      has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
+    for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
+    if (p.fit.look.hat === 'ngob') things.hold('ngob', p.body, 'head');
+  }
+  outdoors.eye = eye;
+  company.things(things, bodies);
+  things.end();
+  for (const p of minds) {
+    const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
+    people.lead(
+      p.x,
+      p.y,
+      p.z,
+      PI / 2 - p.yaw,
+      p.go,
+      p.steps % 1000,
+      max(p.speed, 0.4),
+      0,
+      p.seed,
+      p.look,
+      sit ? 7 : 0,
+      p.shown || 0,
+    );
+  }
+}
+// a body for somebody who has just woken up
+function ready(p) {
+  p.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+  p.brolly = floor(p.look[2] / 262144) % 2 > 0;
+  if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;
+  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7);
+  p.body = p.stir.poser;
+}
+
+// ---- talking ----
+let speaker = null; // whose bubble is up
+const lines = []; // { at, who, line }: what will be said in a moment
+function say(p, line, you = false) {
+  if (!line || !line.th) return;
+  const secs = clamp(1.6 + line.en.length * 0.045, 2, 6.5);
+  if (!you && p) {
+    p.speak = secs * 0.75;
+    p.mood = line.mood || 'plain';
+    speaker = p;
+  }
+  play.tell('say', {
+    who: p?.id ?? null,
+    name: p ? nameFor(p) : null,
+    th: line.th,
+    en: line.en,
+    secs,
+    mood: line.mood || 'plain',
+    you: !!you,
+  });
+  return secs;
+}
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
+  nameFor = (p) => ({ th: p.who.name[0], en: p.who.name[1] }),
+  roll = (p, ...n) => dice(p.dice, floor(clock.time() / 20), ...n);
+let quiet = 0;
+// something has happened that people have a word for; not everybody says it, and never all at once
+function remark(p, topic) {
+  if (p.with) return;
+  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 0.8, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
+  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai') || roll(p, 3) > often) return;
+  quiet = 2.2;
+  const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
+  if (l) lines.push({ at: 0.35, p, l });
+}
+let calls = 4;
+function speech_(dt) {
+  quiet = max(0, quiet - dt);
+  for (const p of minds) if (p.speak > 0) p.speak -= dt;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const q = lines[i];
+    if ((q.at -= dt) > 0) continue;
+    lines.splice(i, 1);
+    if (!q.p.gone) say(q.p, q.l, q.you);
+    q.then?.();
+  }
+  const w = folk.with;
+  if (w) {
+    if (w.p.d > 4.2 || play.mode !== 'foot' || !minds.get(w.who)) folk.bye(true);
+  } else if (me.on === 'foot' && (calls -= dt) < 0) {
+    // a few times a minute somebody nearby calls out, sells, sighs about the heat
+    calls = 9 + 12 * dice(floor(clock.time()), 5);
+    const n = now(),
+      who = [...minds].filter((p) => p.d < 9 && p.d > 1.4 && !p.act && p.who.role !== 'monk'),
+      p = who[floor(dice(floor(clock.time()), 6) * who.length)],
+      l = p && !quiet && (talk.could('call', p.who, n).length ? talk.say('call', p.who, n, {}, roll(p, 7)) : null);
+    if (l) say(p, l);
+  }
+}
+function openings(p) {
+  // what the player can say next: at most four, goodbye the last
+  const w = folk.with,
+    s = spot(p.x, p.z),
+    [e, n] = toCountry(p.x, p.z),
+    o = [];
+  if (!w.seen.has('chat') || w.seen.size > 2) o.push({ key: 'chat', ...talk.ask('chat', true) });
+  const goods = p.goods ?? wares(p.who.role, speech(s.region), p.seed);
+  if (goods && !w.item) o.push({ key: 'sell', ...talk.ask('sell', true) });
+  if (w.item) o.push({ key: 'buy', ...talk.ask('buy', true, { item: [w.item.th, w.item.en], baht: w.item.baht }) });
+  if (w.place) o.push({ key: 'show', ...talk.ask('show', true) });
+  else {
+    w.goal ??= places.toAsk(e, n, roll(p, 21));
+    if (w.goal && !w.seen.has('way')) o.push({ key: 'way', ...talk.ask('way', true, { place: [w.goal.th, w.goal.en] }) });
+    if (!w.seen.has('rumour') && o.length < 3) o.push({ key: 'rumour', ...talk.ask('rumour', true) });
+  }
+  w.ask = [...o.slice(0, 3), { key: 'bye', th: 'ไปก่อนนะครับ', en: 'Goodbye.' }];
+}
+const WHAT = { walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
+
+export const folk = {
+  with: null,
+  /** the nearest one the player could speak to: in front rather than behind */
+  near(reach = 2.6) {
+    if (!minds || me.on !== 'foot') return null;
+    let best = null,
+      least = 1e9;
+    for (const p of minds) {
+      if (p.d > reach || p.mute || (p.act && FLEE.has(p.act))) continue;
+      const side = (p.x - me.x) * sin(me.yaw) - (p.z - me.z) * cos(me.yaw), // ahead of the player
+        w = p.d * (side > p.d * 0.3 ? 1 : 1.8);
+      if (w < least) ((least = w), (best = p));
+    }
+    return best;
+  },
+  offer() {
+    const p = folk.near();
+    if (!p || (folk.with && folk.with.p === p)) return null;
+    return { id: 'talk', who: p.id, d: p.d, en: p.who.name[1], th: p.who.name[0], say: { en: `Talk to ${p.who.name[1]}`, th: `คุยกับ${p.who.name[0]}` }, go: () => folk.talk(p.id) }; // prettier-ignore
+  },
+  /** go up to somebody and say hello */
+  talk(id) {
+    const p = minds?.get(id);
+    if (!p) return false;
+    folk.bye(true);
+    const w = WHAT[p.who.role] ?? WHAT.walker;
+    folk.with = {
+      who: p.id,
+      p,
+      name: nameFor(p),
+      what: { th: w[0], en: w[1] },
+      ask: [],
+      seen: new Set(),
+      item: null,
+      place: null,
+    };
+    p.with = true;
+    p.act = null;
+    play.tell('folk', 'talk', { who: p.id });
+    say(p, p.lines ? word(p, 'hello') : talk.say('hello', p.who, now(), {}, roll(p, 1, floor(clock.time()))));
+    openings(p);
+    return true;
+  },
+  answer(key) {
+    const w = folk.with;
+    if (!w) return;
+    const { p } = w,
+      n = now(),
+      s = spot(p.x, p.z),
+      [e, nn] = toCountry(p.x, p.z),
+      q = w.ask.find((a) => a.key === key);
+    if (key === 'bye') return folk.bye();
+    if (q) say(p, { th: q.th, en: q.en }, true);
+    w.seen.add(key);
+    const later = (l, then) => l && lines.push({ at: 1.1, p, l, then }),
+      r = roll(p, 9, w.seen.size, floor(clock.time()));
+    if (key === 'chat') {
+      later(p.lines ? word(p, 'chat') : talk.say('chat', p.who, n, {}, r));
+      w.seen.delete('chat');
+      w.seen.add('chat' + w.seen.size);
+    } else if (key === 'sell') {
+      const g = p.goods ?? wares(p.who.role, speech(s.region), p.seed);
+      w.item = g[floor(r * g.length)];
+      later(talk.say('sell', p.who, n, { item: [w.item.th, w.item.en], baht: w.item.baht }, r));
+    } else if (key === 'buy') {
+      // whoever keeps the purse can refuse by setting ok to false
+      const deal = { who: p.id, item: { th: w.item.th, en: w.item.en }, baht: w.item.baht, ok: true };
+      play.tell('folk', 'buy', deal);
+      later(talk.say(deal.ok ? 'sold' : 'broke', p.who, n, {}, r));
+      if (deal.ok) p.do('give');
+      w.item = null;
+    } else if (key === 'way') {
+      const g = w.goal,
+        d = hypot(g.E - e, g.N - nn),
+        words = { place: [g.th, g.en], far: talk.far(d), compass: talk.compass(g.E - e, g.N - nn) };
+      if (d < 60) later(talk.say('wayhere', p.who, n, words, r));
+      else if (d > 6000) later(talk.say('wayfar', p.who, n, words, r));
+      else {
+        const [x, z] = toScene(g.E, g.N),
+          a = Math.atan2(x - p.x, -(z - p.z)) - p.yaw;
+        words.turn = talk.directions([e, nn], [g.E, g.N], p.yaw);
+        p.point = [-sin(a), cos(a)];
+        later(talk.say('way', p.who, n, words, r), () => p.do('point'));
+      }
+      w.place = g;
+    } else if (key === 'rumour') {
+      const g = places.rumour(e, nn, r);
+      if (g) {
+        w.place = g;
+        later(
+          talk.say('rumour', p.who, n, { place: [g.th, g.en], far: talk.far(g.d), compass: talk.compass(g.E - e, g.N - nn) }, r),
+        );
+        play.tell('folk', 'rumour', { E: g.E, N: g.N, th: g.th, en: g.en });
+      }
+    } else if (key === 'show') {
+      const g = w.place;
+      play.tell('folk', 'way', { E: g.E, N: g.N, th: g.th, en: g.en });
+      w.place = null;
+      p.do('point');
+    } else p.asks?.(key);
+    openings(p);
+  },
+  bye(quietly = false) {
+    const w = folk.with;
+    if (!w) return;
+    folk.with = null;
+    w.p.with = false;
+    if (!quietly) {
+      say(w.p, { th: 'ไปก่อนนะ', en: 'Goodbye.' }, true);
+      const l = talk.say('bye', w.p.who, now(), {}, roll(w.p, 8));
+      if (l) lines.push({ at: 0.8, p: w.p, l });
+    }
+    play.tell('folk', 'bye', { who: w.who });
+  },
+  /** let somebody say something fitting, or a line of your own: { th, en, mood } */
+  say(id, line = null) {
+    const p = typeof id === 'object' ? id : minds?.get(id);
+    if (!p) return null;
+    const l = line ?? talk.say('chat', p.who, now(), {}, roll(p, 2));
+    say(p, l);
+    return l;
+  },
+  head(id) {
+    const p = minds?.get(id);
+    return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
+  },
+  gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody of your own, see SEAMS.md */
+  put: (o) => company.put(o),
+  scene: (name, o) => company.scene(name, o),
+  /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
+  stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {
+    const role =
+        { flower: 'flower', lottery: 'lottery', craft: 'hill', market: 'market', fruit: 'market', hat: 'market' }[kind] ?? 'cook',
+      act = { wok: 'cook', noodle: 'cook', grill: 'cook', salad: 'chop' }[kind] ?? null,
+      h = hourNow(),
+      on = open[0] < open[1] ? h >= open[0] && h < open[1] : h >= open[0] || h < open[1];
+    if (!on) return { remove() {} };
+    const back = [E - sin(yaw) * 0.75, N - cos(yaw) * 0.75],
+      p = company.put({
+        id: 'stall ' + id,
+        E: back[0],
+        N: back[1],
+        yaw,
+        role,
+        act,
+        goods: goods ?? goodsOf(kind, speech(spot(me.x, me.z).region)),
+      });
+    return p;
+  },
+  board(id, ride, seat = 0) {
+    const p = minds?.get(id);
+    if (!p) return null;
+    folk.bye(true);
+    p.mute = true;
+    play.tell('folk', 'board', { who: id, ride, seat, look: p.fit?.look ?? null, name: nameFor(p) });
+    return p;
+  },
+  alight(id, x, y, z) {
+    const p = minds?.get(id);
+    if (!p) return;
+    p.mute = false;
+    if (p.place) p.place = [x, y, z];
+    p.off = [0, 0];
+    p.fresh = true;
+    say(p, talk.say('arrive', p.who, now(), {}, roll(p, 31)));
+  },
+  stats: () => ({ awake: minds?.all.size ?? 0, guests: minds?.guests.size ?? 0, ...(close?.stats ?? {}) }),
+  get minds() {
+    return minds;
+  },
+  get close() {
+    return close;
+  },
+  get company() {
+    return company;
+  },
+};
+const FLEE = new Set(['startle', 'fist']);
+const word = (p, topic) => {
+  const L = typeof p.lines === 'function' ? p.lines(topic) : p.lines[floor(roll(p, floor(clock.time() / 4)) * p.lines.length)];
+  return L ?? talk.say(topic, p.who, now(), {}, roll(p, 2));
+};
+
+// ---- beginning ----
+export function start() {
+  if (minds) return folk;
+  minds = new Minds(world, phone() ? 16 : 30);
+  things = new Things(phone() ? 90 : 170);
+  company = new Company(Object.assign(outdoors, { minds, now }));
+  import('./close.js')
+    .then(({ Close }) => (close = new Close(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 })))
+    .catch((e) => console.error('folk, close up:', e.stack || e));
+  hooks.shift.push((dx, dz) => minds.shift(dx, dz));
+  play.folk = folk; // js/play/hud draws the bubbles and the box to answer in
+  play.use?.('talk', () => folk.offer());
+  fetch('data/places.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((rows) => places.load(() => rows))
+    .catch(() => {});
+  people.mind.update = update;
+  return folk;
+}
+export { Person, REACH, nameOf, dressFor };

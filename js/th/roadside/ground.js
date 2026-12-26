@@ -1,0 +1,96 @@
+// What is free ground in a cell: a plan of its roads and houses in square metres, and a list of what has been put there already.
+const G = 8;
+export class Ground {
+  // half: half the side of the cell; cover: n x n kinds of land; shut(x, y): somebody else furnishes that place
+  constructor(half, cover, shut) {
+    this.half = half;
+    this.N = Math.round(half * 2);
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house
+    this.cover = cover;
+    this.n = cover ? Math.sqrt(cover.length) : 0;
+    this.shut = shut;
+    this.taken = new Map();
+  }
+  each(x0, y0, x1, y1, f) {
+    const { half, N } = this;
+    for (let j = Math.max(0, Math.floor(y0 + half)); j <= Math.min(N - 1, Math.ceil(y1 + half)); j++)
+      for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++) f(j * N + i, i + 0.5 - half, j + 0.5 - half);
+  }
+  road(ax, ay, bx, by, r) {
+    const l = Math.hypot(bx - ax, by - ay) || 1,
+      ux = (bx - ax) / l,
+      uy = (by - ay) / l;
+    this.each(Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r, (k, x, y) => {
+      const t = Math.max(0, Math.min(l, (x - ax) * ux + (y - ay) * uy));
+      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= 1;
+    });
+  }
+  house(x, y, L, W, a) {
+    const c = Math.cos(a),
+      s = Math.sin(a),
+      r = Math.hypot(L, W) / 2 + 1;
+    this.each(x - r, y - r, x + r, y + r, (k, px, py) => {
+      const u = px - x,
+        v = py - y;
+      if (Math.abs(u * c + v * s) < L / 2 + 0.4 && Math.abs(v * c - u * s) < W / 2 + 0.4) this.plan[k] |= 2;
+    });
+  }
+  // 0 nothing, 1 road, 2 house, -1 outside the cell
+  look(x, y) {
+    const i = Math.floor(x + this.half),
+      j = Math.floor(y + this.half);
+    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i];
+  }
+  land(x, y) {
+    if (!this.n) return 6;
+    const q = (v) => Math.max(0, Math.min(this.n - 1, Math.floor(((v + this.half) / this.N) * this.n)));
+    return this.cover[q(y) * this.n + q(x)];
+  }
+  wet(x, y) {
+    const k = this.land(x, y);
+    return k === 9 || k === 11;
+  }
+  // nothing else within reach? Every thing keeps a circle of its own
+  alone(x, y, r) {
+    const q = Math.floor(x / G),
+      p = Math.floor(y / G);
+    for (let i = -1; i < 2; i++)
+      for (let j = -1; j < 2; j++)
+        for (const [a, b, c] of this.taken.get((q + i) * 4096 + p + j) || []) if ((a - x) ** 2 + (b - y) ** 2 < (r + c) ** 2) return false;
+    return true;
+  }
+  take(x, y, r) {
+    const n = Math.ceil(Math.max(0, r - 1) / G),
+      q = Math.floor(x / G),
+      p = Math.floor(y / G);
+    for (let i = -n; i <= n; i++)
+      for (let j = -n; j <= n; j++) {
+        const k = (q + i) * 4096 + p + j;
+        this.taken.has(k) ? this.taken.get(k).push([x, y, r]) : this.taken.set(k, [[x, y, r]]);
+      }
+  }
+  // room for something of radius r: no road, no house, nothing else
+  free(x, y, r = 0.4) {
+    if (this.look(x, y) !== 0) return false;
+    for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
+    return this.alone(x, y, r) && !this.shut?.(x, y);
+  }
+  // free() and taken at once
+  claim(x, y, r, keep = r) {
+    if (!this.free(x, y, r)) return false;
+    this.take(x, y, keep);
+    return true;
+  }
+  // a whole lot l long and w deep round x, y, turned by a: all of it empty, dry ground
+  lot(x, y, a, l, w) {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    for (let u = -l / 2; u <= l / 2 + 0.01; u += Math.min(2, l / 2))
+      for (let v = -w / 2; v <= w / 2 + 0.01; v += Math.min(2, w / 2)) {
+        const px = x + u * c - v * s,
+          py = y + u * s + v * c;
+        if (this.look(px, py) !== 0 || this.wet(px, py) || this.shut?.(px, py)) return false;
+      }
+    return this.alone(x, y, Math.min(l, w) / 2);
+  }
+}
