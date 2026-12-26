@@ -477,6 +477,7 @@ void main() {
   N = normalize(mix(N, flat_ + V * .15, torn));
   int k = vStuff;
   float hem = vI.y, girth = vI.z / 1000., angle = girth > .01 ? vUv.x / girth : 0., ao = clamp(vI.x, 0., 1.);
+  float turns = fwidth(angle * .155) * .5;  // out here: Windows wants no derivatives in branches
   bool sewn = k == 2 || k == 3 || k == 4 || k == 7;
   bool shoe = vSlot >= 6 && vSlot <= 9;
   if (back && sewn && !shoe && girth < .01) discard;  // the hem is folded inwards: seen from outside it has no back
@@ -582,7 +583,7 @@ void main() {
     h -= .0005 * smoothstep(.0022, .0, y) * mid * (1. - neck);
     vec3 thread = k == 4 ? vec3(.42, .22, .07) : alb * 1.25 + .02;
     alb = mix(alb, thread, line * (k == 4 ? .9 : .5));
-    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0007, .00022, max(px, fwidth(angle * .155) * .5));
+    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0007, .00022, max(px, turns));
     alb = mix(alb, vAlt * .0 + alb * .93, neck * smoothstep(wide + .001, wide - .001, hem));
     // the seams down the sides
     float side = girth > .1 || girth > .07 ? abs(abs(angle) - 1.5708) * girth : abs(angle + 1.5708) * girth;

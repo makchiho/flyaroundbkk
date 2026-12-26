@@ -108,12 +108,41 @@ const bottle = () =>
       [30, 70, 160],
     );
 
+// tips at 0, 0, 0, the handles along x
+const sticks = () =>
+  new Shape()
+    .tube([[0, 0.002, 0.002, 0.0013], [0.24, 0.007, 0.004, 0.0027]], 0.002, 5, [120, 62, 26])
+    .tube([[0.002, -0.002, -0.001, 0.0013], [0.24, -0.007, -0.003, 0.0027]], 0.002, 5, [120, 62, 26]); // prettier-ignore
+// what hangs over them, straight down
+function noodles() {
+  const s = new Shape();
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.4,
+      r = 0.0022 * Math.sqrt(i),
+      x = r * cos(a),
+      z = r * sin(a),
+      l = 0.034 + 0.02 * sin(i * 5.1) ** 2;
+    s.tube(
+      [
+        [x * 0.5, 0.003, z * 0.5],
+        [x, -l * 0.4, z],
+        [x * 1.2 + 0.003 * sin(i), -l, z * 1.2],
+      ],
+      0.0013,
+      4,
+      [226, 178, 92],
+    );
+  }
+  return s;
+}
+
 /** name -> { shape, hand, at(state) } the shape may lie in the hand otherwise than the hand is turned, see place() */
 const KINDS = {
   phone: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 },
   photo: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 }, // held up in both hands
   bowl: { shape: SHAPES.noodles, hand: 'L', gloss: 0.3, level: true },
-  sticks: { shape: SHAPES.sticks, hand: 'R', gloss: 0.5 },
+  sticks: { shape: sticks, hand: 'R', gloss: 0.5 },
+  noodles: { shape: noodles, hand: 'R', gloss: 0.3 },
   bottle: { shape: bottle, hand: 'R', gloss: 0.12 },
   umbrella: { shape: umbrella, hand: 'R', gloss: 0.42 },
 };
@@ -142,6 +171,18 @@ function place(kind, m) {
     const x = unit([h.x[0], 0, h.x[2]]),
       z = [0, -1, 0];
     return { p: h.p, x, y: cross(z, x), z };
+  }
+  if (kind === 'sticks' || kind === 'noodles') {
+    const { up, lips } = m.held.sticks,
+      b = palm(m, 'L').p,
+      tip = [b[0], b[1] + 0.068, b[2]].map((q, i) => mix(q, lips[i], up)),
+      fingers = add(
+        h.p,
+        h.x.map((q, i) => q * 0.045 + h.y[i] * 0.03),
+      ), // between thumb and first finger
+      x = unit(fingers.map((q, i) => q - tip[i])),
+      z = unit(cross(x, [0, 1, 0]));
+    return kind === 'sticks' ? { p: tip, x, y: cross(z, x), z } : { p: tip, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
   }
   if (kind === 'umbrella') {
     // held upright: the wrist gives way; it leans over the head, and into the wind
@@ -185,9 +226,10 @@ void main() {
   vec3 N = normalize(vN), V = uCam - vP, alb = vC;
   float d = length(V), rough = uGloss, thin = 0.;
   V /= d;
+  float r = length(vQ.xz), px = d * .0008 + fwidth(r);  // out here: Windows wants no derivatives in branches
   if (vCloth > .5) {
     // seams over the ribs, a hem at the edge, and rain that has pearled
-    float r = length(vQ.xz), px = d * .0008 + fwidth(r), a = abs(fract(atan(vQ.x, vQ.z) / 6.2832 * ${RIBS}. + .5) - .5) / ${RIBS}. * 6.2832 * r;
+    float a = abs(fract(atan(vQ.x, vQ.z) / 6.2832 * ${RIBS}. + .5) - .5) / ${RIBS}. * 6.2832 * r;
     alb *= 1. - .35 * smoothstep(.003 + px, .001, a);
     alb *= 1. - .25 * smoothstep(.006 + px, .0, abs(r - ${(WIDE - 0.022).toFixed(3)}));
     alb *= .92 + .16 * textureLod(tNoise, vQ.xz * 3., 0.).r;

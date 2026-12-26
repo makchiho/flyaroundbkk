@@ -117,7 +117,7 @@ export const ACTS = {
       });
       grip(p, 'L', [0.25, 0.3, 0.34, 0.38, 0.42], { spread: 0.4, oppose: 0, w });
       const low = c.at(-0.075, 1.41, 0.245),
-        mouth = h.at(-0.088, 1.515, 0.2);
+        mouth = h.at(-0.125, 1.455, 0.225);
       m.c.reach(
         p,
         'R',
@@ -130,7 +130,12 @@ export const ACTS = {
         },
       );
       grip(p, 'R', [0.55, 0.55, 0.55, 0.72, 0.8], { oppose: 0.75, w });
-      m.held = { bowl: w > 0.5 ? 1 : 0, sticks: w > 0.5 ? 1 : 0 };
+      // the sticks go from the bowl to the lips, with something on them until it is eaten
+      m.held = {
+        bowl: w > 0.5 ? 1 : 0,
+        sticks: w > 0.5 ? { up, lips: h.at(0, 1.537, 0.112) } : 0,
+        noodles: w > 0.5 && u > 0.16 && u < 0.5 ? 1 : 0,
+      };
     },
   },
   drink: {
