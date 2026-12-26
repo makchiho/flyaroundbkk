@@ -2,7 +2,8 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
-import { DEPTH_GLSL } from './land-water.js';
+import { DEPTH_GLSL, HILLS_GLSL } from './land-water.js';
+import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
@@ -49,6 +50,8 @@ ${PLACE_GLSL}
 ${SOIL_GLSL}
 ${DEPTH_GLSL}
 ${CUT_GLSL}
+${MIRROR_GLSL}
+${HILLS_GLSL}
 uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
@@ -95,6 +98,24 @@ void main() {
       a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
     } else a *= 1. + patch_ * .55 * far;
   }
+  // fields keep what stands on them as far as anyone knows it: water, young green, gold, stubble, with the rows of the plough
+  float afar = 0.;
+  if (k == 5. || k == 4.) {
+    vec4 I = groundInfo(vP.xz);
+    float in_ = smoothstep(.5, 1.2, I.z + px * .25) * (1. - smoothstep(.85, .98, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+    if (I.x == k && in_ > 0.) {
+      float s = I.y, lum = dot(a, vec3(.3, .55, .15)) / .13;
+      vec3 c = uEarth * .95;
+      if (k == 5.) c = s < .16 ? c : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
+      else c = s < .3 ? c : s > .87 ? vec3(.33, .25, .125) : vec3(.095, .155, .035);
+      vec2 e = vec2(-sin(I.w), cos(I.w));
+      float row = dot(vec2(vQ.x, -vQ.y), e), w = k == 4. ? 1.2 : 3.6;
+      c *= 1. + (k == 4. || s > .7 || s < .16 ? .22 : .08) * cos(row * 6.2831853 / w) * (1. - smoothstep(.15, .5, px / w));
+      c *= .86 + .28 * textureLod(tNoise, vQ / 27., max(log2(max(px, 1e-3) * 19.), 0.)).g;
+      a = mix(a, c * mix(1., clamp(lum, .5, 1.6), .5), in_ * .72);
+      if (k == 5.) afar = in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
+    }
+  }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
   if (near > 0.) {
@@ -102,6 +123,10 @@ void main() {
     vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
     k = I.x;
+    // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
+    vec2 sea = landW(vP.xz);
+    float under = k == 9. && abs(sea.y) < .3 ? 1. : 0.;
+    if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
     if (ridge > .5) k = 0.;
@@ -109,7 +134,7 @@ void main() {
     vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
     vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
     // trodden ways through grass, woods and groves
-    float way = !trodden(k) ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
+    float way = !trodden(k) || abs(I.z - .502) < .0015 ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
@@ -126,7 +151,7 @@ void main() {
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
     lawn.w *= smoothstep(3., 18., d) * (1. - way);
-    a = mix(a, lawn.rgb * (.55 + .45 * A.a + .15 * n2.b), lawn.w * .85);
+    a = mix(a, lawn.rgb * (.42 + .5 * A.a + .3 * n2.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
@@ -159,13 +184,18 @@ void main() {
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
       a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
     }
-    a *= mix(1., k == 8. ? .52 : .6, shore);
-    rough = mix(rough, .38, shore);
-    wetness = flood;
+    a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
+    if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8);
+    // where the last wave has just run off the sand shines like glass
+    float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
+    rough = mix(mix(rough, .42, shore), .09, sheen);
+    H *= 1. - .92 * sheen;
+    wetness = mix(afar, flood, near);
     a = mix(base, a, near);
     H *= near;
     ao = mix(1., ao, near);
   }
+  if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = smoothstep(.80, .58, N.y);
   if (steep > 0.) {
@@ -180,8 +210,12 @@ void main() {
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .7);
     // shrubs in every crack and on every ledge
-    float leaf = smoothstep(.50, .60, textureLod(tNoise, q.xz / 26. + q.y / 31., max(lp - 4.7, 0.)).b + (N.y - .35) * .35 + (1. - w2.a) * .08) * (rock ? 1. : .8);
-    c = mix(c, vec3(.045, .075, .02) * (.5 + w1.a), leaf);
+    vec2 side_ = abs(N.xz);
+    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
+    vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
+    vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
+    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - w2.a) * .10 - .03) * (rock ? 1. : .8);
+    c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
     ao = mix(ao, .55 + .5 * w2.a, steep);
@@ -208,6 +242,9 @@ void main() {
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
   vec3 bump = normalize(abs(det) * N - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) + N * 1e-9);
+  // never so steep that single dots turn black
+  float tilt = max(dot(bump, N), .05);
+  bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));
   N = normalize(mix(N, bump, .85));
   if (wetness > 0.) {
     vec2 rip = textureLod(tNoise, vQ / 1.9 + uTime * vec2(.02, .013), max(log2(px * 270.), 0.)).rg + textureLod(tNoise, vQ.yx / .8 - uTime * vec2(.03, .01), max(log2(px * 640.), 0.)).rg - 1.;
@@ -221,6 +258,18 @@ void main() {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
     float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
     c += a * ao * (uSkyCol * .7 + uSunCol * max(uSun.y, 0.) * (.035 + .30 * hole)) * (1. - smoothstep(uWoods * .7, uWoods, d));
+  }
+  if (wetness > 0.) {
+    // a flooded field: the sky, the hills and the trees along its bunds stand in it, the mud shows at one's feet
+    vec3 V = (uCam - vP) / d, R = reflect(-V, N);
+    R.y = abs(R.y);
+    float F = .02 + .98 * pow(1. - max(dot(N, V), .0), 5.);
+    vec3 r = envMap(R, .05);
+    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
+    vec4 near_ = mirrored(vP, N, d);
+    r = mix(r, near_.rgb, near_.a);
+    vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
+    c = mix(c, mud * (1. - F) + r * F, wetness);
   }
   gl_FragColor = vec4(c, 1.);
 }

@@ -108,7 +108,7 @@ export function play(mission, o = {}) {
       else if (o.skip && ui.line && ['say', 'meet', 'scene'].includes(s.do) && ++asked % 12 === 0) run.say();
       if (s.do === 'cook') {
         const n = run.m.notes.find((q) => q.hit === null && q.at - run.t < dt * 0.6);
-        if (n && Math.random !== null && (n.at * 7) % 5 > 0.4) W[n.key] = true;
+        if (n && run.m.notes.indexOf(n) % 11 !== 6) W[n.key] = true; // one in eleven slips by
       }
       const red = max(0, ...ui.meters.filter((m) => m.bad && ['wake', 'hush', 'seen'].includes(m.id)).map((m) => m.v));
       const pace = (me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) * 0.92;

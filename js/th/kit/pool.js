@@ -127,6 +127,7 @@ class Page {
     };
     for (const e of near) {
       let k = 1;
+      if (tx && (e.set ? e.set.cast === false : pool.mute.has(e.k))) continue;
       if (e.set) {
         k = e.set.count[e.level];
         if (!k || (rough && e.tall < tx * 1.5)) continue;
@@ -139,7 +140,7 @@ class Page {
     end = -1;
     for (const e of far) {
       const s = show[e.k];
-      if (tx ? !rough && s >= 0.5 : s >= 1) continue;
+      if (tx ? pool.mute.has(e.k) || (!rough && s >= 0.5) : s >= 1) continue;
       if (cone.intersectsBox(e.box)) put(e, 1);
     }
     m._multiDrawStarts = starts.subarray(0, n);
@@ -205,7 +206,7 @@ const boxed = (b) => new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THR
 export class Pool {
   /** look: see materials(); node: where the place stands; put(mesh, shade): hangs a mesh into the scene; gone(...meshes) */
   constructor(look, node, put, gone, small) {
-    Object.assign(this, { look, node, put, gone, room: small ? 32768 : MOST, pages: [] });
+    Object.assign(this, { look, node, put, gone, room: small ? 32768 : MOST, pages: [], mute: new Set() }); // mute: parts without a shadow
   }
   page(n, len) {
     let p = this.pages.find((p) => p.corners.fit(n) && p.index.fit(len));

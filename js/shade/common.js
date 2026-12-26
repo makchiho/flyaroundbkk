@@ -165,6 +165,7 @@ uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uTx, uBias, uPx3;
 uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is lamplight, height of the ground, of the low ground, heat
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
+uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
 float h11(float p) {
@@ -235,7 +236,7 @@ float shadow(vec3 P, vec3 N) {
 }
 vec3 envMap(vec3 d, float r) {
   vec3 u = d;
-  float g = smoothstep(.02, -.10, d.y);
+  float w = r * r * .55, g = 1. - smoothstep(-.10 - w, .02 + w, d.y);  // a rough surface sees no sharp horizon
   u.y = max(d.y, .012);
   vec3 s = textureLod(tSky, skyUv(normalize(u)), r * 7.).rgb;
   return mix(s, uGndCol * .75, g);
@@ -267,7 +268,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   float nl = dot(N, uSun);
   float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) * gVis : 0.;
   nl = max(nl, 0.);
-  vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * ao;
+  vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * (1. + vec3(.42, .06, -.30) * dot(N.xz, uGild)) * ao;
   vec3 F0 = mix(vec3(f0), alb, metal);
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);

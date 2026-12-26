@@ -10,7 +10,8 @@ import { dressFor, redress, whoIs } from './cast.js';
 import { SCENES, ball } from './scenes.js';
 import { sceneOf } from './who.js';
 import { nameOf } from './names.js';
-import { PROP } from './acts.js';
+import { PROP, toss } from './acts.js';
+import { held } from './hold.js';
 
 const { sin, cos, hypot, floor, PI, min, max } = Math,
   COME = 42, // metres at which they are there
@@ -24,6 +25,15 @@ const text = (s) => {
   let h = 7;
   for (const c of String(s)) h = (Math.imul(h, 31) + c.codePointAt(0)) | 0;
   return h;
+};
+
+// a matrix as js/th/folk/things.js wants it, without three.js: this runs in Node too
+const M4 = {
+  elements: new Float64Array(16),
+  set(...v) {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) this.elements[c * 4 + r] = v[r * 4 + c];
+    this.elements[15] = 1;
+  },
 };
 
 export class Company {
@@ -128,15 +138,15 @@ export class Company {
     this.held.delete(p.id);
   }
   // ---- groups ----
-  scene(name, { E, N, y = null, yaw = 0, seed = 1, key = `${name}_${floor(E)}_${floor(N)}` }) {
+  scene(name, { E, N, y = null, yaw = 0, seed = 1, half = null, key = `${name}_${floor(E)}_${floor(N)}` }) {
     const make = SCENES[name];
     if (!make) return null;
     this.drop(key);
-    const s = make(roller(text(key), seed)),
-      c = cos(yaw),
+    const c = cos(yaw),
       n = sin(yaw),
       // x to the right and z to the back of somebody who looks along yaw
       at = (x, z) => [E + x * c + z * n, N - x * n + z * c],
+      s = make(roller(text(key), seed), { half: half ?? undefined, run: [this.free(at, -1, y), this.free(at, 1, y)] }),
       g = { name, E, N, y, yaw, s, at, ids: [], key, t: 0 };
     s.people.forEach((p, i) => {
       const [e, nn] = at(p.x, p.z),
@@ -147,6 +157,18 @@ export class Company {
     });
     this.groups.set(key, g);
     return { key, remove: () => this.drop(key) };
+  }
+  /** how far one can walk along the pavement to one side, up to 9 metres */
+  free(at, side, y) {
+    let old = null;
+    for (let d = 0; d <= 9; d += 0.75)
+      for (const z of [0.55, 1.4]) {
+        const [px, pz] = toScene(...at(side * d, z)),
+          h = y ?? this.w.height(px, pz);
+        if ((old !== null && Math.abs(h - old) > 0.3) || !this.w.clear(px, pz, 0.35)) return max(0, d - 0.75);
+        old = h;
+      }
+    return 9;
   }
   drop(key) {
     const g = this.groups.get(key);
@@ -202,7 +224,7 @@ export class Company {
       if (q === undefined) return undefined;
       if (!q) continue;
       const [E, N] = toCountry(q.x, q.z);
-      return { E, N, y: null, yaw: q.yaw, spot: q.spot };
+      return { E, N, y: null, yaw: q.yaw, half: q.spot.half ?? null, spot: q.spot };
     }
     return null;
   }
@@ -227,7 +249,16 @@ export class Company {
       this.due = 0.4;
       this.settle(now);
     }
-    const t = (this.w.when ?? clock.time()) % 100000;
+    const t = (this.w.when ?? clock.time()) % 100000,
+      stop = [];
+    for (const g of this.groups.values()) {
+      const h = g.s.hold?.(t);
+      if (!h || hypot(g.E - E, g.N - N) > COME) continue;
+      const [x, z] = toScene(...g.at(h.x, h.z));
+      stop.push({ x, z, y: g.y ?? this.w.height(x, z), r: h.r });
+    }
+    if (stop.length || this.stopped) this.w.hold?.(stop);
+    this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
       if (!q.p && d < COME && minds.guests.size < 40) this.come(q);
@@ -249,9 +280,23 @@ export class Company {
         }
       }
       if (!p) continue;
+      if (q.o.course) this.follow(q, p, t, dt);
       const [x, z] = toScene(q.E, q.N);
       p.place = [x, q.y ?? this.w.height(x, z, p.place[1]), z];
     }
+  }
+  // who has a course goes where it says for this moment, so that all players see the same; whoever was held up hurries after it
+  follow(q, p, t, dt) {
+    const G = this.groups.get(q.id.split('/')[0]);
+    if (!G || p.with || p.held > 0) return;
+    const c = q.o.course(t),
+      [e, n] = G.at(c.x, c.z),
+      d = hypot(e - q.E, n - q.N),
+      k = p.fresh || p.d > 30 || d < 0.001 ? 1 : min(1, (2.1 * dt) / d);
+    q.E += (e - q.E) * k;
+    q.N += (n - q.N) * k;
+    if (c.yaw !== null) p.home = G.yaw + c.yaw;
+    if (c.act !== undefined && c.act !== p.base) p.base = c.act;
   }
   walk(q, dt) {
     const { way } = q,
@@ -277,6 +322,43 @@ export class Company {
       q.o.arrived?.(q.api);
     }
   }
+  // the bits in the wok: where the hand holds it, and up and back again when it is tossed
+  fry(T, p) {
+    const s = p.stir?.on.get('cook');
+    if (!s || s.k < 0.6) return;
+    const [X, Y, Z, at] = held('wok', p.body, 'L');
+    const mid = [0, 1, 2].map((i) => at[i] + X[i] * 0.32 + Z[i] * 0.04);
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.7 + 0.4,
+        { high, fly } = toss(s.t, i * 0.045),
+        u = 0.045 * cos(a) + 0.05 * sin(PI * fly) * (i % 2 ? 1 : 0.3),
+        v = 0.045 * sin(a),
+        spin = a + fly * (3 + i) + 0.5 * sin(s.t * 5.2 + i),
+        c = cos(spin),
+        n = sin(spin),
+        up = (0.24 + 0.035 * i) * high,
+        w = 0.05 - 0.006 * i; // over the bottom of the pan
+      M4.set(
+        X[0] * c + Y[0] * n, -Z[0], Y[0] * c - X[0] * n, mid[0] + X[0] * u + Y[0] * v + Z[0] * w,
+        X[1] * c + Y[1] * n, -Z[1], Y[1] * c - X[1] * n, mid[1] + X[1] * u + Y[1] * v + Z[1] * w + up,
+        X[2] * c + Y[2] * n, -Z[2], Y[2] * c - X[2] * n, mid[2] + X[2] * u + Y[2] * v + Z[2] * w,
+      ); // prettier-ignore
+      T.put('fried', M4);
+    }
+    // the ladle goes from the other fist to where it stirs, and waits over the rim while the pan is tossed
+    const { off } = toss(s.t),
+      a = s.t * 5.2,
+      e = [0, 1, 2].map((i) => mid[i] + X[i] * (0.06 * cos(a) * (1 - off) - 0.1 * off) + Y[i] * 0.06 * sin(a) * (1 - off) - Z[i] * (0.09 * off - 0.02)),
+      g = held('ladle', p.body, 'R')[3],
+      d = e.map((v, i) => v - g[i]),
+      l = hypot(...d) || 1,
+      h = hypot(d[0], d[2]) || 1,
+      [q0, q1, q2] = d.map((v) => v / l),
+      sx = -d[2] / h,
+      sz = d[0] / h; // level, across the shaft
+    M4.set(sx, q0, -q1 * sz, g[0], 0, q1, q0 * sz - q2 * sx, g[1], sz, q2, q1 * sx, g[2]); // prettier-ignore
+    T.put('ladle', M4);
+  }
   /** hands everything there is to see to the drawer of things */
   things(T, seen) {
     const t = (this.w.when ?? clock.time()) % 100000,
@@ -285,6 +367,7 @@ export class Company {
       const h = this.held.get(p.id);
       if (h) for (const [name, where, colour] of h) T.hold(name, p.body, where, colour);
     }
+    for (const p of seen) this.fry(T, p);
     for (const g of this.groups.values()) {
       const [x, z] = toScene(g.E, g.N);
       if (hypot(x - e.x, z - e.z) > GO + 15) continue;

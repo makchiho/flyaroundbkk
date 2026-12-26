@@ -7,8 +7,10 @@ import numpy as np
 import pyarrow as pa
 import shapely
 
+import map_ways as ways
 from map_base import BLOCK, box_of, degrees, finished, metres, names
 from map_fetch import batches
+from map_rim import trim
 
 import roads as city
 
@@ -16,10 +18,13 @@ LINK, ONEWAY, HIGH, DIRT, BRIDGE, TUNNEL, TRACK = 1, 2, 4, 8, 16, 32, 64
 WIDTH = {**city.WIDTH, "track": 2.8, "pedestrian": 4.5, "narrow_gauge": 4.6}
 CLASS = {**city.CLASS, "track": 6, "pedestrian": 6, "narrow_gauge": 8}
 UNPAVED = {"unpaved", "gravel", "dirt"}
-COLUMNS = "id geometry subtype class names road_surface road_flags rail_flags level_rules access_restrictions connectors routes speed_limits width_rules".split()
+COLUMNS = "id geometry subtype class names road_surface road_flags rail_flags level_rules access_restrictions connectors routes width_rules sources".split()
 AROUND = 3000  # metres beyond the block that count for the heights of its viaducts
 LONGEST = 2200  # metres of road in one piece: it is drawn with the cell its middle lies in
 LONGEST_BRIDGE = 5000
+
+# metres a lane and the two shoulders together, by class
+BY_LANES = [(3.6, 4.2), (3.5, 4.0), (3.5, 3.4), (3.3, 2.4), (3.2, 1.2), (2.9, 0.4), (2.8, 0.4)]
 
 
 def ref_of(routes):
@@ -53,13 +58,14 @@ def length_along(p):
 def pieces(t, box):
     """Lists [class, width, flags, points, level at each point or None, None, name (en, th, ref), first and last connector]."""
     get = lambda k: t[k].to_pylist() if k in t.column_names else [None] * t.num_rows
-    sub, cls, levels, road, rail, access, label, surface, routes, wide = map(
-        get, "subtype class level_rules road_flags rail_flags access_restrictions names road_surface routes width_rules".split()
+    sub, cls, levels, road, rail, access, label, surface, routes = map(
+        get, "subtype class level_rules road_flags rail_flags access_restrictions names road_surface routes".split()
     )
     c, i = shapely.get_coordinates(shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False)), return_index=True)
     P, start = metres(c), np.searchsorted(i, np.arange(t.num_rows + 1))
     lo, hi = np.minimum.reduceat(P, start[:-1]), np.maximum.reduceat(P, start[:-1])
     near = (lo[:, 0] < box[2]) & (hi[:, 0] > box[0]) & (lo[:, 1] < box[3]) & (hi[:, 1] > box[1])
+    number, lanes, drawn = ways.of_segments(get("sources"))
     for k in np.nonzero(near)[0]:
         if sub[k] not in ("road", "rail") or cls[k] not in CLASS or (sub[k] == "rail" and cls[k] == "unknown"):
             continue
@@ -81,11 +87,14 @@ def pieces(t, box):
         one_way = any((r.get("when") or {}).get("heading") == "backward" for r in access[k] or [] if r.get("access_type") == "denied")
         head = int(link) * LINK | int(one_way) * ONEWAY | (TRACK if cls[k] == "track" else 0)
         w = WIDTH.get(cls[k], 4.6) * (0.62 if link else 1)
-        for r in wide[k] or []:
-            if r.get("value") and 0.55 < r["value"] / w < 1.8:
-                w = float(r["value"])
+        if lanes[k] and sub[k] == "road" and cls[k] != "track":
+            # so many metres a lane, and the shoulders of such a road
+            lane, edge = (3.6, 1.2) if link else BY_LANES[min(CLASS[cls[k]], 6)]
+            w = min(max(lanes[k] * lane + edge * (0.72 if one_way and not link else 1), 0.6 * w), 2.6 * w)
+        if 0.5 < drawn[k] / w < 2:
+            w = float(drawn[k])
         en, th = names(label[k]) if label[k] else ("", "")
-        name = (en, th, ref_of(routes[k]))
+        name = (en, th, number[k] or ref_of(routes[k])) if sub[k] == "road" else (en, th, "")
         # paved or not, from place to place; a track is unpaved unless the map says otherwise
         soil = [(tuple(r.get("between") or (0, 1)), r["value"] in UNPAVED) for r in surface[k] or [] if r.get("value") not in (None, "unknown")]
         marks = sorted({0.0, 1.0, *(v for q in bridge + tunnel for v in q), *(v for q, _ in soil for v in q)})
@@ -224,21 +233,21 @@ def rounded(p, most=np.radians(62)):
     turn = np.abs((np.diff(a) + np.pi) % (2 * np.pi) - np.pi)
     # a corner is smooth if it is one of several in a row and no street corner
     bend = np.r_[0, turn, 0]
-    out = [p[:1]]
-    for i in range(len(p) - 1):
-        t0, t1 = bend[i], bend[i + 1]
-        if max(t0, t1) < 0.03 or max(t0, t1) > most or l[i] < 2.5 or l[i] > 140:
-            out.append(p[i + 1 : i + 2])
-            continue
-        # tangents: the middle direction at each end, straight on at the ends of the line and at sharp corners
-        u = d[i] / l[i]
-        e0 = d[i - 1] / l[i - 1] * l[i] + u * l[i - 1] if i and t0 < most else u
-        e1 = u * l[i + 1] + d[i + 1] / l[i + 1] * l[i] if i + 2 < len(p) and t1 < most else u
-        e0, e1 = (e / max(np.hypot(*e), 1e-9) * l[i] for e in (e0, e1))
-        n = int(np.clip(np.ceil((t0 + t1) / 0.16), 2, 8))
-        t = (np.arange(1, n + 1) / n)[:, None]
-        out.append((2 * t**3 - 3 * t**2 + 1) * p[i] + (t**3 - 2 * t**2 + t) * e0 + (3 * t**2 - 2 * t**3) * p[i + 1] + (t**3 - t**2) * e1)
-    return np.concatenate(out)
+    t0, t1 = bend[:-1], bend[1:]
+    worst = np.maximum(t0, t1)
+    soft = (worst >= 0.03) & (worst <= most) & (l >= 2.5) & (l <= 140)
+    if not soft.any():
+        return p
+    # tangents: the middle direction at each end, straight on at the ends of the line
+    u = d / l[:, None]
+    e0, e1 = u.copy(), u.copy()
+    e0[1:] = e1[:-1] = u[:-1] * l[1:, None] + u[1:] * l[:-1, None]
+    e0, e1 = (e * (l / np.maximum(np.hypot(*e.T), 1e-9))[:, None] for e in (e0, e1))
+    n = np.where(soft, np.clip(np.ceil((t0 + t1) / 0.16), 2, 8), 1).astype(int)
+    k = np.repeat(np.arange(len(n)), n)
+    t = ((np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + 1) / n[k])[:, None]
+    q = (2 * t**3 - 3 * t**2 + 1) * p[k] + (t**3 - 2 * t**2 + t) * e0[k] + (3 * t**2 - 2 * t**3) * p[k + 1] + (t**3 - t**2) * e1[k]
+    return np.concatenate([p[:1], q])
 
 
 def slim(p, h, off):
@@ -280,7 +289,7 @@ def lines(I, J, table=None):
     for r in [*rest, *bridges]:
         c, w, f, p, h, _, name = r
         lo, hi = p.min(0), p.max(0)
-        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1] or finished(*lo) and finished(*hi):
+        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1] or finished(*lo) and finished(*hi) and finished(*p[len(p) // 2]):
             continue
         if h is not None and np.max(h) < 0.4:
             h = None
@@ -298,4 +307,4 @@ def lines(I, J, table=None):
                 u = np.concatenate([[a], s[(s > a + 0.05) & (s < b - 0.05)], [b]])
                 g = np.interp(u, s, h)
             out.append([c, w, f | (HIGH if g is not None else 0), q, g, name])
-    return out
+    return trim(out)

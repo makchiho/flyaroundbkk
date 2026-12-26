@@ -52,6 +52,10 @@ export function many(arrays, max, { shade = true, name = 'transit' } = {}) {
   mesh(solid, material(true), E.scene, 0);
   if (clear) mesh(clear, pane(true), E.scene, 6);
   if (shade) S.shadow = mesh(solid.clone(), caster(true), E.shadowScene, 0);
+  S.drop = () => {
+    for (const o of S.meshes) (o.removeFromParent(), o.geometry.dispose());
+    sets.splice(sets.indexOf(S), 1);
+  };
   sets.push(S);
   return S;
 }

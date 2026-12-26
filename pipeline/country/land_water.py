@@ -16,7 +16,9 @@ import shapely
 from scipy import sparse
 from scipy.sparse.linalg import cg
 
-from land_sources import DEM, WATERMASK, to_country
+import land_light
+from land_cover import fill, outlines
+from land_sources import COVER, DEM, SPARE, TILE, WATERMASK, Grid, corner, to_country
 
 SEA, RIVER, LAKE, CANAL, POND = 1, 2, 3, 4, 5  # kinds of water in the files
 KINDS = {"ocean": SEA, "river": RIVER, "stream": RIVER, "canal": CANAL, "lake": LAKE, "reservoir": LAKE, "pond": POND, "water": POND, "human_made": POND}
@@ -207,6 +209,87 @@ def run(folder, box, say):
         elif len(v):
             level[i] = np.percentile(v, 30) - 0.8
     return dict(shapes=shapes, kind=kind, level=level, lines=lines, line_kind=line_kind, width=width, xy=xy.astype("f4"), along=along.astype("f4"), of=of)
+
+
+def islands(result, folder, light, tiles, say):
+    """Islands that the map has under water: drawn, but not cut out of the sea, or missing altogether while the satellite sees woods."""
+    shapes, kind = result["shapes"], result["kind"]
+    t = pq.read_table(folder / "land.parquet", columns=["geometry", "class"])
+    g = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
+    g = g[np.isin(np.array(t["class"].to_pylist(), object), ("land", "island", "islet", "rock")) & np.isin(shapely.get_type_id(g), (3, 6))]
+    g = shapely.make_valid(shapely.transform(g, to_country))
+    sea = np.nonzero(kind == SEA)[0]
+
+    def cut(add):
+        i, j = shapely.STRtree(shapes[sea]).query(add, predicate="intersects")
+        for q in np.unique(j):
+            shapes[sea[q]] = shapely.difference(shapes[sea[q]], shapely.union_all(add[i[j == q]]))
+
+    i, j = shapely.STRtree(shapes[sea]).query(g, predicate="intersects")
+    under = np.bincount(i, shapely.area(shapely.intersection(g[i], shapes[sea[j]])), len(g)) / np.maximum(shapely.area(g), 1)
+    cut(g[under > 0.5])
+    say(f"{(under > 0.5).sum()} islands of the map were under water")
+    # the others: on the small picture of the country first, then their outlines at 10 m
+    seen = np.load(light)["cover"]
+    west, south, step = *land_light.BOX[:2], land_light.STEP
+    whole = Grid(west + step / 2, south + step / 2, step, *seen.shape)
+    m = np.zeros(seen.shape, "u1")
+    for s in shapes[sea]:
+        fill(m, s, 1, whole)
+    lost = cv2.erode(((m > 0) & ~np.isin(seen, (0, 80))).astype("u1"), np.ones((3, 3), "u1"))
+    n, label, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(lost, np.ones((9, 9), "u1")), connectivity=8)
+    at = np.array([corner(A, B) for A, B in tiles])
+    tree, found = shapely.STRtree(shapely.box(*at.T, *(at + TILE).T)), []
+    for x, y, w, h, _ in stats[1:]:
+        box = np.array([west + x * step, south + y * step, west + (x + w) * step, south + (y + h) * step])
+        if not len(tree.query(shapely.box(*box), predicate="intersects")):
+            continue
+        fine = Grid(box[0] + 5, box[1] + 5, 10, int(h * step / 10), int(w * step / 10))
+        land = COVER.on(fine, cv2.INTER_NEAREST)
+        if land is None:
+            continue
+        land, wet = (~np.isin(land, (0, 80))).astype("u1"), np.zeros(fine.shape, "u1")
+        for s in shapes[sea[shapely.intersects(shapes[sea], shapely.box(*box))]]:
+            fill(wet, s, 1, fine)
+        core = cv2.erode(land & wet, np.ones((25, 25), "u1"))
+        grown = cv2.dilate(core, np.ones((61, 61), "u1")) & land  # up to the shore, and a little onto the land it touches
+        p = outlines(grown > 0, fine, 400, 40000)
+        found += list(p)
+        say(f"land in the sea at {box[:2].round()}: {shapely.area(p).sum() / 1e4:.0f} ha")
+    if found:
+        cut(np.array(found, object))
+    p, of = shapely.get_parts(shapes, return_index=True)
+    ok = (shapely.get_type_id(p) == 3) & (shapely.area(p) > 150)
+    shapes, kind = p[ok], kind[of[ok]]
+    return result | dict(shapes=shapes, kind=kind, level=result["level"][of[ok]], spare=in_pieces(shapes[kind == SEA], tree, say))
+
+
+def in_pieces(sea, tree, say):
+    """Islands of which the height model has only parts, while the second model has them whole."""
+    islands = [h for h in (shapely.Polygon(r) for s in sea for r in s.interiors) if 15000 < h.area < 3e7 and len(tree.query(h, predicate="intersects"))]
+
+    def shares(h):
+        b = np.array(h.bounds)
+        g = Grid(b[0] - 100, b[1] - 100, 20, int((b[3] - b[1] + 200) / 20), int((b[2] - b[0] + 200) / 20))
+        inside = np.zeros(g.shape, "u1")
+        fill(inside, h, 1, g)
+        core = cv2.erode(inside, np.ones((5, 5), "u1")) > 0
+        core = core if core.sum() > 3 else inside > 0
+        first = DEM.on(g, threads=1)
+        there = 0 if first is None or not core.any() else (first[core] > 2.5).mean()
+        if there > 0.85 or not core.any():
+            return there, 0, 0
+        second = SPARE.on(g, threads=1)
+        return there, *((0, 0) if second is None else ((second[core] > 2.5).mean(), np.percentile(second[core], 95)))
+
+    out = []
+    with ThreadPoolExecutor(12) as ex:
+        for h, (first, second, top) in zip(islands, ex.map(shares, islands)):
+            if second > first + 0.12 and top > 12:
+                out.append(h)
+                say(f"island of {h.area / 1e4:.1f} ha at {np.round(h.bounds[:2])}: the height model has {first:.2f} of it, the second one {second:.2f}, up to {top:.0f} m")
+    say(f"{len(out)} of {len(islands)} islands take their heights from the second model")
+    return np.array(out, object)
 
 
 def save(result, path):
