@@ -112,6 +112,16 @@ export function riding(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
   return m;
 }
+// Better still for whoever can say where each of their points stood in the last picture (js/th/folk/close.js): alpha 2 and more is a way in
+// pixels, on top of what the camera did, packed into the 15 bits of a half float. MARK writes it, js/shade/post.js reads it. Only for
+// materials without blending. b, a: the point before and the point now, both through wasVP as clip x, y, w; size: of the picture in pixels.
+export const MARK = `
+float mark(vec3 b, vec3 a, vec2 size) {
+  vec2 r = (b.xy / max(b.z, 1e-3) - a.xy / max(a.z, 1e-3)) * .5 * size;
+  ivec2 q = ivec2(floor(sign(r) * sqrt(min(abs(r), 48.) / 48.) * 61. + .5)) + 61;
+  return unpackHalf2x16(uint(16384 + q.x * 123 + q.y)).x;
+}
+`;
 export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
 hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
@@ -1480,6 +1490,8 @@ export const dbg = {
     return P;
   },
 };
+/** the view of the last picture: from the scene to the screen */
+export { pvp as wasVP };
 const pvp = new M4(),
   was = { eye: new V3(), look: new V3() },
   jit = new V2(),
