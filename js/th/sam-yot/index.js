@@ -5,7 +5,7 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
-import { housings, skin, stone } from '../ayutthaya/index.js';
+import { housings, swifts, skin, stone } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
   Z = 0.25; // the line they stand on
@@ -257,6 +257,8 @@ export function* build(P) {
   // ---- trees: the map shows none; the lawn is open, a few stand at its corners ----
   for (const [k, x, z, h] of [['tamarind', -33, -27, 10], ['rain', 32, -27, 12], ['tamarind', -32, 39, 11], ['flame', 38, 18, 8], ['flame', -34, 18, 8], ['tamarind', 8, 32, 9]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
   for (const [x, z] of [[-20, 30], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
+
+  swifts(P, [[-0.35, 0.25, 9, 12, 24], [0, 0, 19, 8, 19]], 28);
 
   // ---- people ----
   P.crowd(-33, -2.8, 4, 1.6, { turn: 90 });

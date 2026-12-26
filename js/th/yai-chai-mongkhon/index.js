@@ -5,7 +5,7 @@ import { hall, offerings } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, jar, lampPost } from '../kit/parts.js';
 import { around, before, bellTower, chapelRuin, dice, enclosures, floodlight, gable, hallRuin, heaps, lerp, old, robed, ruin, tower, tuft, tufts, wallLine, whole, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
-import { housings, skin } from '../ayutthaya/index.js';
+import { housings, swifts, skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const TOP = 15, // the terrace the bell stands on
   C = 0.1; // z of the middle of the chedi
@@ -374,6 +374,8 @@ export function* build(P) {
   // ---- trees: the open map has none here; they stand along the walks, clear of the ruins ----
   for (const [i, [x, z]] of [[52, 34], [53, 9], [52, -14], [53, -36], [30, -66], [40, -62], [54, -64], [-22, -68], [-49, -53], [-50, -4], [-50, 20], [-50, 38], [-36, -8], [-37, 38], [36, -8], [35, 8], [32, 66], [54, 60], [24, 74], [-19, 72], [-19, 92], [62, 88], [-52, 100], [30, 99]].entries()) P.tree(['tamarind', 'fig', 'mango', 'rain'][(i * 3) % 4], x, z, [10, 11, 9, 13][(i * 3) % 4] + ((i * 7) % 3), { wide: 4 }); // prettier-ignore
   for (const [x, z] of [[-32, 24], [-33, -2], [-32, -20], [33, 20], [32, -22], [33, 38], [-15, 48], [15, 47], [-15, 82], [15, 80], [38, 82], [61, 84], [12, -76], [-10, -76]]) P.tree('frangipani', x, z, 4.6); // prettier-ignore
+
+  swifts(P, [[0, 0.1, 15, 30, 58], [0, 0.1, 11, 40, 66]], 28);
 
   // ---- people ----
   P.crowd(0, 46.4, 5, 3, { turn: 180 });

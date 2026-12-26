@@ -47,11 +47,11 @@ function* great(g, seed, stairs) {
 }
 /** Viharn Phra Mongkhon Bophit: a nave under a steep roof in three laps, on both sides a broad aisle under a slope of its own */
 function* bophit(g) {
-  const F = 1.3, W = ['wash', undefined, { age: 0.35, glow: 0.8 }], IN = ['paint', 0xe9e2d2, { age: 0.2 }], tiles = { field: 0xb5522a, border: 'green', age: 0.3 }; // prettier-ignore
+  const F = 1.3, W = ['wash', undefined, { age: 0.14, glow: 0.12 }], IN = ['paint', 0xe9e2d2, { age: 0.2 }], tiles = { field: 0xb5522a, border: 'green', age: 0.3 }; // prettier-ignore
   g.ink('wash', undefined, { age: 0.5 }).courses(square(44.4, 37.2), [[0.3, 0], [0.3, 0.35], [0, 0.5], [0, F - 0.25], [0.16, F - 0.12], [0.16, F]], { lid: false }); // prettier-ignore
   g.ink('marble', 0xcfc8ba, {}).flat(square(44.6, 37.4), F);
   // the nave, 51 m from porch to porch
-  hall(g, { style: 'central', w: 20.8, l: 51.4, floor: F, wall: 10.4, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, open: true, steps: g.level ? 12 : 0, back: 1, columns: { r: 0.52, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xcfc8ba, {}], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 2, h: 12.6, ...tiles }, altar: false }); // prettier-ignore
+  hall(g, { style: 'central', w: 20.8, l: 51.4, floor: F, wall: 10.4, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, open: true, steps: g.level ? 12 : 0, back: 1, columns: { r: 0.52, kind: g.level ? 'redent' : 'square', mat: 'stencil', colour: 0x6e1c12, o: { glow: 0.05 } }, floorMat: ['marble', 0xcfc8ba, {}], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 2, h: 12.6, ...tiles }, altar: false }); // prettier-ignore
   yield;
   // walls: a wide door in the middle of each front, a door and windows for the aisles
   const X = 21.4, Z = 17.7, H = 6.1; // prettier-ignore
@@ -99,7 +99,7 @@ function* bophit(g) {
   if (g.fine) for (let i = -3; i <= 3; i++) g.ink('gold').ball(i * 0.95, F + 1.1, 1.5, 0.18).ink('petal', 0xf0b0c0).ball(i * 0.95 + 0.45, F + 1.15, 1.5, 0.2); // prettier-ignore
 }
 // floodlights: the three chedis from both sides, the columns of the great viharn, the small chedis: [x, y, z, turn, strength, metres they carry, tilt]
-const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [0, 0, 137, 0, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [44, 0, -30, -90, 0.9, 9, 36], [44, 0, 26, -90, 0.9, 9, 36], [44, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
+const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [4.4, 0, 137, 10, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [44, 0, -30, -90, 0.9, 9, 36], [44, 0, 26, -90, 0.9, 9, 36], [44, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
 export function build(P) {
   P.skin(skin(LIGHTS));
   P.flood(0xffb868, 1.2, 22);
@@ -300,7 +300,7 @@ export function build(P) {
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([wall, around(16.9, 55.7, 0.2, 2.9), around(11.2, 32, -0.45, 102), around(33.6, 70.8, 0, -1.5), [[41, -118], [41, 150]], [[-48, -118], [-48, 150]]], 1.5)); // prettier-ignore
   P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS));
-  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-109, -53.5]]; // prettier-ignore
+  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-118, -53.5], [-101, -53.5]]; // prettier-ignore
   P.copies(
     'lamp',
     { near: 60, far: 400 },
@@ -309,7 +309,7 @@ export function build(P) {
   );
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.55);
   for (const [x, z, s] of [[24, 34, 0.8], [24, 0, 0.8], [24, -37, 0.8], [-24, 34, 0.8], [-24, 0, 0.8], [-24, -37, 0.8], [0, 84, 0.5], [0, 116, 0.5], [0, 142, 0.5]]) P.lamp(x, 1.6, z, s, 0xffb868, { spark: false }); // prettier-ignore
-  for (const [x, z, s] of [[-109.5, -76, 1], [-109.5, -66, 0.6], [-109.5, -92, 0.6]]) P.lamp(x, 7, z, s, 0xffd090, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[-109.5, -76, 0.32], [-109.5, -66, 0.2], [-109.5, -92, 0.3]]) P.lamp(x, 7, z, s, 0xffd090, { spark: false }); // prettier-ignore
 
   // ---- trees where the map has them ----
   for (const [i, [x, z]] of [[42, 128], [-43, 116], [46, 111], [48, 96], [-43, 60], [46, 82], [42, 144], [-14, 155], [-3, 178], [-43, -63], [38, -45], [-43, -54], [35, -29], [-39, -23], [-41, 36], [30, -104], [-39, -93], [35, -73], [-44, -145], [-9, -133], [-29, -112], [8, -152], [-26, -146], [-60, 178], [61, 178]].entries()) P.tree(['tamarind', 'rain', 'tamarind', 'fig'][i % 4], x, z, [11, 14, 10, 11][i % 4] + ((i * 7) % 3), { wide: i % 4 === 1 ? 5 : 4 }); // prettier-ignore
