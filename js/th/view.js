@@ -3,6 +3,7 @@
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
+//   show(name)   another place in the same page, on the same lawn
 //   hour(h)   weather(kind)   level(0 | 1 | 2 | null)   everything at one level, or by distance as in the game      stats()
 import * as THREE from 'three';
 import * as E from '../engine.js';
@@ -40,11 +41,9 @@ async function boot() {
   await weather.init({ still: true });
   people.init?.({ E, still: true });
   if (q.get('w')) weather.set(q.get('w'), 0);
-  P = new Place(place, { flat: !q.has('land') });
-  if (P.flat) lawn(P);
-  P.begin(build);
+  stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { P, E, THREE, look, eye, walkTo, hour, weather: sky, level, stats, land, hooks, tick });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -60,6 +59,20 @@ async function boot() {
   };
   moving = true;
   requestAnimationFrame(loop);
+}
+let first = null; // where the lawn lies
+function stand(place, build) {
+  first ??= place;
+  P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
+  if (P.flat) lawn(P);
+  P.begin(build);
+}
+async function show(name) {
+  const { place, build } = await import(`./${name}/index.js`);
+  P.end();
+  stand(place, build);
+  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  note.textContent = `${place.name}  ${place.local}`;
 }
 // a lawn to the horizon, a little below the zero of the place so that paving wins, with holes where pads lie lower
 function lawn(P) {
