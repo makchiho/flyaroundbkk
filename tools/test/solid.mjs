@@ -37,19 +37,16 @@ function stroll(name, [x, z], metres, seed = 7) {
     y = solid.ground(x, z).y,
     gone = 0,
     bumps = 0,
-    worst = 0,
-    calls = 0,
-    ms = 0;
+    worst = 0;
+  const asked = []; // every question once more at the end, to see how long they take
   while (gone < metres) {
     solid.load(x, z, 40);
     if (rand() < 0.004) way += rand() - 0.5;
     const nx = x + Math.sin(way) * 0.1,
       nz = z - Math.cos(way) * 0.1,
-      t = performance.now(),
       p = solid.push(nx, nz, r, y + 0.45, 1.25),
       g = solid.ground(nx + p[0], nz + p[1], y);
-    ms += performance.now() - t;
-    calls += 2;
+    asked.push([nx, nz, y]);
     gone += 0.1;
     if (g.y > y + 0.46 || g.water !== null || Math.hypot(p[0], p[1]) > 0.35) {
       way += 1 + rand() * 2;
@@ -67,11 +64,21 @@ function stroll(name, [x, z], metres, seed = 7) {
     const q = solid.push(x, z, r - 0.02, y + 0.45, 1.25);
     worst = Math.max(worst, Math.hypot(q[0], q[1]));
   }
+  // processor time and not the clock on the wall: the machine may be busy with other things
+  const was = process.cpuUsage(),
+    out = [0, 0, 0],
+    g = {};
+  for (const [u, w, h] of asked) {
+    solid.push(u, w, r, h + 0.45, 1.25, out);
+    solid.ground(u, w, h, g);
+  }
+  const { user, system } = process.cpuUsage(was),
+    us = (user + system) / asked.length / 2;
   console.log(
     `${name}: ${metres} m, ended ${Math.hypot(x - from[0], z - from[1]).toFixed(0)} m away at height ${y.toFixed(2)}, ${bumps} bumps,`,
-    `deepest in a wall ${worst.toFixed(3)} m, ${((ms / calls) * 1000).toFixed(1)} us a question`,
+    `deepest in a wall ${worst.toFixed(3)} m, ${us.toFixed(1)} us of processor time a question`,
   );
-  return { worst, us: (ms / calls) * 1000 };
+  return { worst, us };
 }
 const t0 = performance.now(),
   W = await water();
