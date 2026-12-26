@@ -52,7 +52,7 @@ export const SPECS = {
       { style: 'tuk', hip: [-0.78, 0.8, -0.3], lean: 0.22 },
       { style: 'tuk', hip: [-0.78, 0.8, 0.3], lean: 0.22 },
     ],
-    bars: { at: [0.82, 1.12, 0], w: 0.33 },
+    bars: { at: [0.856, 1.096, 0], w: 0.26 },
     sound: 'tuktuk',
     horn: 'horn.tuktuk',
   },
@@ -85,7 +85,7 @@ export const SPECS = {
       { style: 'bike', hip: [-0.26, 0.86, 0], lean: -0.04, helmet: true },
       { style: 'bike', hip: [-0.62, 0.92, 0], lean: 0, helmet: true },
     ],
-    bars: { at: [0.33, 1.03, 0], w: 0.34 },
+    bars: { at: [0.317, 1.027, 0], w: 0.285 },
     sound: 'scooter',
     horn: 'horn.scooter',
   },
@@ -118,7 +118,7 @@ export const SPECS = {
       { style: 'bike', hip: [-0.24, 0.9, 0], lean: -0.22, helmet: true },
       { style: 'bike', hip: [-0.62, 0.98, 0], lean: -0.1, helmet: true },
     ],
-    bars: { at: [0.42, 1.03, 0], w: 0.36 },
+    bars: { at: [0.406, 1.025, 0], w: 0.318 },
     sound: 'bigbike',
     horn: 'horn.scooter',
   },
@@ -599,7 +599,7 @@ export const SPECS = {
       { style: 'bike', hip: [-0.25, 0.87, 0], lean: -0.06, helmet: true },
       { style: 'bike', hip: [-0.6, 0.9, 0], lean: 0, helmet: true },
     ],
-    bars: { at: [0.33, 1.02, 0], w: 0.33 },
+    bars: { at: [0.327, 1.032, 0], w: 0.293 },
     sound: 'scooter',
     horn: 'horn.scooter',
   },
@@ -609,6 +609,10 @@ for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;
   // where one stands to get in: beside the driver's seat; boats: amidships at the side
-  s.door ??= [s.water ? 0 : s.seats[0].hip[0] + (s.wheels.length > 3 ? 0.1 : 0), s.size[1] / 2 + (s.two ? 0.38 : 0.5)];
+  // and out of the way of a car's door as it swings open
+  s.door ??= [
+    s.water ? 0 : s.seats[0].hip[0] + (s.wheels.length > 3 ? (s.seats[0].style === 'car' && s.kind === 'car' ? -0.5 : 0.1) : 0),
+    s.size[1] / 2 + (s.two ? 0.38 : 0.5),
+  ];
   s.shell = { low: 0.22, belt: s.size[2] * 0.55, top: s.size[2], tx: 0.55, tz: 0.7, ...s.shell };
 }

@@ -20,7 +20,7 @@ const SHERDS = [0xc8302c, 0xe8b828, 0x2a6ab0, 0x2f8a5a, 0xe07a9a, 0xf0e8d8, 0x6a
 const polar = (r, a, y) => [r * sin(a), y, r * cos(a)]; // angle from the front, growing to the right
 const disc = (r, n) => Array.from({ length: n }, (_, i) => [r * sin((i / n) * 2 * PI), r * cos((i / n) * 2 * PI)]);
 export function build(P) {
-  P.flood(0xfff2dc, 1.7, 40);
+  P.flood(0xfff2dc, 1.7, 95);
   P.part('largest image', { near: 420, close: 40 }, (g) => images(g, 0, 1));
   P.part('four images', { near: 320, close: 36 }, (g) => images(g, 1, 5));
   P.part('hall', { near: 220, close: 16 }, hall);
@@ -46,7 +46,9 @@ export function build(P) {
     P.paving(g, [[-9, 27.5], [9, 27.5], [9, 33], [-9, 33]].map(([u, v]) => [CH[0] + u * cos(a) + v * sin(a), CH[2] - u * sin(a) + v * cos(a)]), { mat: 'slabs', lift: 0.05 }); // prettier-ignore
     yield;
     P.steps(g, { x, z, turn: CH[3], w: 7, y: CH[1] + 0.03 });
-    P.path(g, [p(44), p(52), [-33, 24], [-20.6, 14]], 5, { smooth: 3, edge: 0.3 });
+    P.path(g, [p(44), p(50), [-42.6, 38]], 5, { smooth: 3, edge: 0.3 });
+    // across the street (of the map) it goes on, as wide as the gap in the rail
+    P.paving(g, [[-24.2, 12], [-20.4, 12], [-20.4, 22], [-24.2, 22]], { mat: 'slabs' }); // prettier-ignore
   });
   P.part('podium', { near: 240, close: 16 }, G(podium));
   P.part('podium stair', { near: 160, close: 16 }, G(broken));
@@ -321,7 +323,7 @@ function* court(P, g) {
   g.pop();
   yield;
   // rail
-  const L = [[-20.3, -14], [-20.3, -37.8], [18, -37.8], [20.3, -34], [20.3, 34], [16, 38.3], [5, 38.3]], M = [[-7, 38.3], [-17, 38.3], [-20.3, 34], [-20.3, 24]]; // prettier-ignore
+  const L = [[-20.3, 12], [-20.3, -14], [-20.3, -37.8], [18, -37.8], [20.3, -34], [20.3, 34], [16, 38.3], [5, 38.3]], M = [[-7, 38.3], [-17, 38.3], [-20.3, 34], [-20.3, 22]]; // prettier-ignore
   for (const l of [L, M])
     for (let i = 0; i + 1 < l.length; i++) {
       // prettier-ignore

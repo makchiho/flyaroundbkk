@@ -43,14 +43,18 @@ export function tailor(g, X, Y, Z, detail = 1) {
   o.hem = o.from.map((_, i) => max(0, keep(o.P[i * 3], o.P[i * 3 + 1], o.P[i * 3 + 2])));
   return o;
 }
-/** who holds each corner, evened out over the sheet */
-export function hold(m, weigh, part, rounds = 3) {
+/** who holds each corner, evened out over the sheet; below the height `apart` never from one side of the body to the other */
+export function hold(m, weigh, part, rounds = 3, apart = 0) {
   const n = m.P.length / 3;
   let W = Array.from({ length: n }, (_, i) => new Map(sum(weigh([m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], part))));
   if (rounds) {
-    const near = neighbours(m.I, n);
+    const { P } = m,
+      same = (i) => (j) => (P[i * 3 + 1] > apart && P[j * 3 + 1] > apart) || P[i * 3] * P[j * 3] > 0;
+    let near = neighbours(m.I, n);
+    if (apart) near = near.map((l, i) => [...l].filter(same(i)));
     for (let r = 0; r < rounds; r++)
       W = W.map((w, i) => {
+        if (!near[i].length) return w;
         const o = new Map(),
           k = 0.5 / near[i].length;
         for (const [b, s] of w) o.set(b, s * 0.5);

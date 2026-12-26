@@ -405,7 +405,7 @@ export function motorcar(id, C, spec, { extra, variant = 0, free = false, rows =
       [cab.front[0], cab.front[2], cab.rear[2], cab.rear[0]],
       [o.edge(0)[2] - 0.05, cab.zt - 0.03, belt, roofIn],
     ],
-    hinge: s2.map((s) => ({ at: [d0, sill(d0), s * (o.wall(d0, belt - 0.3) - 0.03)], swing: s })), // right, left
+    hinge: s2.map((s) => ({ at: [d0, sill(d0), s * (o.wall(d0, belt - 0.3) - 0.03)], swing: s, len: d0 - d1 })), // right, left
     wipers,
     dials: D,
     lamps: { w, h: hh },

@@ -189,6 +189,8 @@ const fwd = new THREE.Vector3();
 export const strays = [];
 export let lag = 0; // how far the simulation is behind the picture, seconds
 let rolled = false;
+const near = [[], [], []], // what is about, by distance
+  still = [[], []];
 /** thirty steps a second will do; in between everyone rolls straight on. Whoever rides along in the traffic asks for it earlier in the frame */
 export function roll(dt) {
   rolled = true;
@@ -239,15 +241,26 @@ export function update(dt, eye) {
     [480 ** 2, R2],
   ];
   const marks = [];
-  for (const [b0, b1] of bands) {
-    for (const v of sim.cars) {
-      const go = v.v * lag,
+  // everything once by its distance, then band by band
+  for (const l of [...near, ...still]) l.length = 0;
+  for (const v of sim.cars) {
+    const d2 = (v.x - eye.x) ** 2 + (v.y + eye.z) ** 2;
+    if (d2 <= R2) near[d2 < bands[0][1] ? 0 : d2 < bands[1][1] ? 1 : 2].push(v);
+  }
+  for (const P of parked.values())
+    for (const v of P) {
+      const d2 = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
+      if (d2 < bands[1][1]) still[d2 < bands[0][1] ? 0 : 1].push(v);
+    }
+  for (let b = 0; b < 3; b++) {
+    const b0 = bands[b][0];
+    for (const v of near[b]) {
+      const go = v.v * (lag + (v.lane.way.owe || 0)),
         cx = (v.x + v.rx) / 2 + Math.cos(v.an) * go,
         cy = (v.y + v.ry) / 2 + Math.sin(v.an) * go,
         ex = cx - eye.x,
         ez = -cy - eye.z,
         d2 = ex * ex + ez * ez;
-      if (d2 < b0 || d2 >= b1 || d2 > R2) continue;
       const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
         id = lights.KIND[k];
       const h = (v.h + v.rh) / 2,
@@ -258,7 +271,9 @@ export function update(dt, eye) {
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
+        gone = v.fade ? Math.round(v.fade * 15) : 0, // where another player is, see js/play/online/apart.js
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
+      if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside
       if (!v.own)
         fleet.put(
@@ -273,9 +288,9 @@ export function update(dt, eye) {
           Math.atan(slope),
           -v.roll,
           -(v.run / MODELS[k].trim[0][2]) % 6.2832,
-          fl,
+          fl + 32 * gone,
         );
-      if (n < lights.MAX) {
+      if (n < lights.MAX && gone < 8) {
         const i = n++ * 8;
         list[i] = cx;
         list[i + 1] = y;
@@ -287,46 +302,44 @@ export function update(dt, eye) {
         list[i + 7] = 1 + Math.floor(Math.max(0, Math.min(40, v.clear))) + Math.min(0.99, v.v / 30);
       }
     }
-    if (b0 < 480 ** 2)
-      for (const [, P] of parked)
-        for (const v of P) {
-          const ex = v.x - eye.x,
-            ez = v.z - eye.z,
-            d2 = ex * ex + ez * ez;
-          if (d2 < b0 || d2 >= b1) continue;
-          const y = (v.y ??= tarmac(v.x, -v.z, 0));
-          ball.center.set(v.x, y + 1, v.z);
-          ball.radius = 9;
-          if (!frustum.intersectsSphere(ball)) continue;
-          const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
-            id = lights.KIND[k],
-            fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
-          fleet.put(
-            k,
-            d2 + (eye.y - y) ** 2,
-            v.x,
-            y,
-            v.z,
-            v.a,
-            v.col,
-            (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
-            v.pitch || 0,
-            v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
-            v.sd * 6,
-            v.k === 'moto' && v.rider ? fl - 16 : fl,
-          );
-          if (n < lights.MAX) {
-            const i = n++ * 8;
-            list[i] = v.x;
-            list[i + 1] = y;
-            list[i + 2] = v.z;
-            list[i + 3] = v.a;
-            list[i + 4] = id;
-            list[i + 5] = fl;
-            list[i + 6] = v.pitch ? Math.tan(v.pitch) : 0;
-            list[i + 7] = 41;
-          }
+    if (b < 2)
+      for (const v of still[b]) {
+        const ex = v.x - eye.x,
+          ez = v.z - eye.z,
+          d2 = ex * ex + ez * ez;
+        const y = (v.y ??= tarmac(v.x, -v.z, 0));
+        ball.center.set(v.x, y + 1, v.z);
+        ball.radius = 9;
+        if (!frustum.intersectsSphere(ball)) continue;
+        const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
+          id = lights.KIND[k],
+          fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
+        fleet.put(
+          k,
+          d2 + (eye.y - y) ** 2,
+          v.x,
+          y,
+          v.z,
+          v.a,
+          v.col,
+          (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
+          v.pitch || 0,
+          v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
+          v.sd * 6,
+          v.k === 'moto' && v.rider ? fl - 16 : fl,
+        );
+        if (n < lights.MAX) {
+          const i = n++ * 8;
+          list[i] = v.x;
+          list[i + 1] = y;
+          list[i + 2] = v.z;
+          list[i + 3] = v.a;
+          list[i + 4] = id;
+          list[i + 5] = fl;
+          list[i + 6] = v.pitch ? Math.tan(v.pitch) : 0;
+          list[i + 7] = 41;
         }
+      }
     if (!b0)
       for (const f of strays)
         f(

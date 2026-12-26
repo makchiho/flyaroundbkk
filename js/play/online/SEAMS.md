@@ -41,6 +41,10 @@ What everybody has at the same place at the same time needs no messages, only th
 - `craft.js`: the mode `wing`. Reads `transit.flying()` (kind, liv, seed, power, open, on) and draws with `poolFor` and `emit` as the parked ones are.
   A new kind goes at the end of its KINDS
 
+## For the traffic (js/traffic.js)
+`car.fade` 0 .. 1: another player is where only I have that car (`apart.js`). From 0.5 on it is not solid and not heard, at 1 it is not drawn, and after three
+seconds it leaves. Whoever puts something on a car of the traffic looks at it. Friends on foot stand in `sim.guests`.
+
 ## For walking
 `play.movers` gets the others' vehicles that stand still as boxes; moving ones go through whoever walks, so nobody is run over by a stranger.
 

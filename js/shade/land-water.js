@@ -76,8 +76,10 @@ void main() {
   float y = h.y > -400. ? h.y : h.x - 2.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x;
-    vW = vec3(surge(vQ + vec2(e, 0.), h.y - landH(p + vec2(e, 0.))).x - a, surge(vQ + vec2(0., e), h.y - landH(p + vec2(0., e))).x - a, a * e) * k / e;
+    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    // no breaker rises where the bed drops away at once, at the foot of a cliff
+    k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
     y += a * k;
   }
   vP = vec3(p.x, y, p.y);
@@ -132,6 +134,8 @@ void main() {
     u = mix(u, SHEET(c_ / 7.3, I_, (1. / 7.3)).ba + SHEET(M2 * c_ / 4.1 + .11, M2, (1. / 4.1)).ba * M2, home);
   }
   vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
+  vec3 wash = uLotus.w > 0. && still > .5 && d < 400. ? lotusWake(vP.xz - uLotus.xy, foot) : vec3(0.);
+  g += wash.xy;
   float kA = clamp(log(mix(20., 16., home) / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(mix(2.4, 1.8, home) / (2.2 * foot)) / 2.7, 0., 1.);
   float lost = sA * sA * (1. - kA) + sB * sB * (1. - kB) + .0002 + uRain * .004;
   vec3 N = normalize(vec3(-g.x, 1., -g.y));
