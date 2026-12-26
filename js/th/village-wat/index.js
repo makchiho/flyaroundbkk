@@ -66,7 +66,7 @@ export function build(P) {
     nagaStair(g, 8, 3.4, { rise: 1.35 / 8, tread: 0.31, r: 0.2, head: 1.75, heads: 5, colour: 0x2f7a52 });
     g.pop();
   });
-  P.copies('lantern', { near: 45, far: 260 }, (g) => lantern(g.ink('cloth', COPY), 0.42, COPY), [-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => [s * 4.6, 4.2, 15.6 - i * 3.5, 0, 1, [0xf4e4b8, 0xf0c8c0, 0xc8e0d0][i % 3]]))); // prettier-ignore
+  P.copies('lantern', { near: 45, far: 260 }, (g) => lantern(g.ink('cloth', COPY), 0.42, COPY), [-1, 1].flatMap((s) => Array.from({ length: 7 }, (_, i) => [s * (i ? 4.6 : 3.3), 4.2, 15.6 - i * 3.5, 0, 1, [0xf4e4b8, 0xf0c8c0, 0xc8e0d0][i % 3]]))); // prettier-ignore
   for (const s of [-1, 1]) {
     P.lamp(s * 2.6, 4.4, 12, 0.35, 0xffb870, { spark: false });
     P.lamp(s * 2.6, 4.4, 2, 0.35, 0xffb870, { spark: false });

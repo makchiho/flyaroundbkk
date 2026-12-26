@@ -8,10 +8,13 @@ export const place = {
   level: 6.6, // the streets round it: the radar took the chedi itself for a hill
   reach: 6000,
   pads: [{ x: 0, z: 0, r: 114, y: 0, soft: 16 }],
+  ground: [{ poly: [[-122, -118], [122, -118], [122, 150], [-122, 150]], kind: 3 }], // prettier-ignore
   // prettier-ignore
   clear: [
     [[0, 90], [27, 86], [52, 73], [73, 53], [86, 28], [90, 0], [86, -28], [73, -53], [52, -73], [27, -86], [0, -90], [-27, -86], [-52, -73], [-73, -53], [-86, -28], [-90, 0], [-86, 28], [-73, 53], [-52, 73], [-27, 86]],
     [[-24, 80], [24, 80], [24, 114], [-24, 114]],
+    // the grounds of the temple, all lawn and old trees up to the four streets round them
+    { poly: [[-122, -118], [122, -118], [122, 150], [-122, 150]], grass: true },
   ],
   replaces: ['Phra Pathom Chedi', 'พระปฐมเจดีย์', 'องค์พระปฐมเจดีย์'],
   about:

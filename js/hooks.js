@@ -9,6 +9,7 @@ export const hooks = {
   shape: [], //  (geometry, name, { flat, mesh }) => {}  a shape modelled for Bangkok whose corners are still in memory; flat: it is only ground
   props: [], //  (props, key, rows or null, frame the rows are measured from) => {}  the many of one kind in a cell (js/props.js), null when they go
   copies: [], // (geometry, rows, name) => {}  one model in many places of Bangkok for good, twelve numbers each: x y z turn, size x y z, ...
+  bare: null, // (E, N) => whether the map is known to hold nothing at that place, open sea for example; js/country.js puts it here
   hour: [], //   (hour) => {}      the sun has moved
   shift: [], // (dx, dz) => {}  the scene is measured from another point (js/land/frame.js): add this to every scene position you keep
   draw: [], //   (dt) => {}      everything has moved and the camera stands: the picture is about to be drawn

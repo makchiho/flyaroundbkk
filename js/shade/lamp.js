@@ -3,7 +3,7 @@ export const LAMP_VS = `
 attribute vec3 aL;  // x: strength, 1 for a tall trunk-road lamp
 uniform vec3 uEye;
 uniform float uNight, uRain, uWet, uTime, uHaze;
-uniform vec2 uRes;
+uniform vec2 uRes, uO;  // uO: where the scene lies in the country, so that a lamp keeps its colour when that changes
 varying vec3 vC;
 varying vec4 vS;   // share of the sprite taken by the lamp, strength of the halo, softness, turn
 float h(float n) { return fract(sin(n) * 43758.5453); }
@@ -11,8 +11,8 @@ void main() {
   vec3 P = (modelMatrix * vec4(position, 1.)).xyz;
   vec4 q = projectionMatrix * viewMatrix * vec4(P, 1.);
   gl_Position = q;
-  float n = dot(floor(position.xz * 2.), vec2(12.9898, 78.233)) * .01, a = h(n), b = h(n + 1.7), c = h(n + 5.1), e = h(n + 9.3);
-  float street = h(dot(floor(position.xz / 420.), vec2(3.17, 7.93)));  // whole streets were relamped together
+  float n = dot(floor((P.xz + uO) * 2.), vec2(12.9898, 78.233)) * .01, a = h(n), b = h(n + 1.7), c = h(n + 5.1), e = h(n + 9.3);
+  float street = h(dot(floor((P.xz + uO) / 420.), vec2(3.17, 7.93)));  // whole streets were relamped together
   vec3 col = street < .42 ? vec3(1., .56, .21) : street < .72 ? vec3(1., .80, .56) : street < .9 ? vec3(.92, .96, 1.) : vec3(.80, 1., .86);
   col = mix(col, b < .5 ? vec3(1., .60, .26) : vec3(.96, .95, .92), step(.86, a));
   float d = length(P - uEye), thick = clamp(uHaze + uRain * .7, 0., 1.);
