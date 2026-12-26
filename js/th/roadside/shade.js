@@ -6,7 +6,6 @@ export const PILE_VS = `
 precision highp usampler2D;
 uniform usampler2D tVerts;
 uniform vec3 uCam;
-attribute float corner;
 attribute vec4 iA, iB, iC, iD;  // x y z yaw ; size x y z, kind ; colour, seed ; slope along and across, or lean ; first corner ; shrink
 varying vec3 vP, vN, vC;
 varying vec2 vW;
@@ -15,7 +14,7 @@ flat varying vec3 vM;   // material, kind, seed
 int s16(uint v) { return int(v << 16) >> 16; }
 float s8(uint v) { return clamp(float(int(v << 24) >> 24) / 127., -1., 1.); }
 void main() {
-  int at = int(iD.z) + int(corner);
+  int at = int(iD.z) + int(position.x);
   uvec4 t = texelFetch(tVerts, ivec2(at & ${WIDE - 1}, at / ${WIDE}), 0);
   vec3 p = vec3(float(s16(t.x)), float(int(t.x) >> 16), float(s16(t.y))) * .001;
   uint ink = t.y >> 16;
