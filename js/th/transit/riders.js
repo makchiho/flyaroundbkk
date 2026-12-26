@@ -62,7 +62,7 @@ function gone(p) {
 }
 // the train the player sits in, or one that is so near that one looks in at its windows
 function nearest(eye, t) {
-  if (play.mode === 'ride') return transit.riding().trip;
+  if (play.mode === 'aboard') return transit.riding().trip;
   let best = 45,
     is = null;
   passing(eye.x + O.x, -(eye.z + O.z), 190, t, (kind, l, no, way, w) => {
@@ -164,7 +164,7 @@ function step(dt, eye) {
     fill(eye, w);
   }
   let on = -1;
-  const v = play.mode === 'ride' ? play.me : null;
+  const v = play.mode === 'aboard' ? play.me : null;
   for (const { p, part, seat, seed } of seated.values()) {
     if (part !== on) (trip.place(part, w, at), (on = part));
     const [x, , z] = placeIn(at, seat.hip[0], seat.hip[1], seat.hip[2]),

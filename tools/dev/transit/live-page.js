@@ -8,6 +8,7 @@
 //   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
 //   await T.street(kind)                 sits down in a songthaew ('pickup') or tuk-tuk ('tuk') of the street near by
 //   await T.run(seconds)                 lets time pass
+//   await T.cost()                       draw calls and triangles of the whole picture, and without ours
 const L = () => index.transit.lines;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 T.line = async (id) => {
@@ -154,4 +155,20 @@ T.street = async (kind = 'pickup', o = {}) => {
     await T.run(2);
   }
   return 'none about';
+};
+
+// what our own things cost in this picture: the whole frame, and without everything of ours
+T.cost = async () => {
+  const S = E().scene,
+    draw = async () => {
+      await T.draw(2);
+      return [E().stat.calls, E().stat.tris];
+    },
+    all = await draw(),
+    mine = [];
+  S.traverse((o) => /^transit/.test(o.name) && mine.push([o, o.layers.mask]));
+  for (const [o] of mine) o.layers.mask = 0;
+  const rest = await draw();
+  for (const [o, m] of mine) o.layers.mask = m;
+  return { all, rest, ours: [all[0] - rest[0], all[1] - rest[1]], meshes: mine.length };
 };

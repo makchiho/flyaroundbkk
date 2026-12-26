@@ -15,6 +15,7 @@ import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { carried, theirs } from './way.js';
+import { LOW, HIGH } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
@@ -341,6 +342,8 @@ export function pool(name, lod) {
   }
   return p;
 }
+/** how high the platforms of a station are above the rails */
+export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],
@@ -465,16 +468,19 @@ export async function init() {
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
       parts.push(r.update);
-      return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js')]).then(([q, w, v]) => {
-        v.init().catch(tell);
-        parts.push(v.update);
-        transit.street = v;
-        q.init();
-        w.init();
-        actors.push(q.draw);
-        parts.push(w.update);
-        transit.crowd = () => ({ ...q.crowd(), platform: w.count() });
-      });
+      return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
+        ([q, w, v, o]) => {
+          o.init();
+          v.init().catch(tell);
+          parts.push(v.update);
+          transit.street = v;
+          q.init();
+          w.init();
+          actors.push(q.draw);
+          parts.push(w.update);
+          transit.crowd = () => ({ ...q.crowd(), platform: w.count() });
+        },
+      );
     }, tell);
 }
 /** the part of the page, see js/mods.js: the page need not wait for it */

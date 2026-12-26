@@ -1,10 +1,8 @@
 // People at the stations: they come one by one before a train, stand about, walk to the doors when it has stopped, and others get off and go.
 // Who, when and where: waiting.js. Bodies and minds are those of js/th/folk (folk.put).
 import * as E from '../../engine.js';
-import { clock } from '../../play/online/clock.js';
 import { O } from '../../land/frame.js';
-import { transit, railTop } from './index.js';
-import { LOW, HIGH } from './places.js';
+import { transit, railTop, rise } from './index.js';
 import { waiters, leavers, doors, standing, coming, begins, sideOf, front, spot, WIDE } from './waiting.js';
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
   here = new Map(); // id -> { api, q, going }
@@ -21,7 +19,7 @@ function gone(id) {
 function put(q, m, p, x, z, more) {
   const [e, n, yaw] = spot(q, m, x, z),
     h = { q, go: null },
-    y = railTop(q.line, q.s + x) + (q.rank <= 1 ? HIGH : LOW);
+    y = railTop(q.line, q.s + x) + rise(q);
   h.api = folk.put({ id: p.id, E: e, N: n, y, yaw: yaw + (more.turn || 0), role: p.role, act: more.act ?? null, arrived: () => h.go?.() }); // prettier-ignore
   here.set(p.id, h);
   return h;
@@ -39,7 +37,7 @@ function station(q, t) {
 }
 function wait(q, { no, way, in: left }) {
   const m = sideOf(q, way);
-  for (const p of waiters(q, no, way, clock.hour(), few())) {
+  for (const p of waiters(q, no, way, E.hour, few())) {
     if (here.has(p.id) || left > p.before) continue;
     // whoever is due just now comes out of the station; the others have been standing there
     if (p.before - left > 3 || !front(q, m) || left < 30) {
@@ -56,7 +54,7 @@ function stands(q, { no, way, s, since }, left) {
   const m = sideOf(q, way),
     D = doors(q, no, way, s);
   if (!D.length) return;
-  for (const p of waiters(q, no, way, clock.hour(), few())) {
+  for (const p of waiters(q, no, way, E.hour, few())) {
     let h = here.get(p.id);
     const d = D.reduce((a, b) => (Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a));
     // where it begins they come out of the hall one by one while it stands there
@@ -68,7 +66,7 @@ function stands(q, { no, way, s, since }, left) {
     h.api.act(null).walk(flat(q, m, [[d, 0.9], [d, -0.3]]), p.pace); // prettier-ignore
   }
   if (since > 12 || left !== null) return;
-  for (const p of leavers(q, no, way, clock.hour(), few(), s)) {
+  for (const p of leavers(q, no, way, E.hour, few(), s)) {
     if (here.has(p.id) || since < p.at || since > p.at + 2) continue;
     const h = put(q, m, p, p.x, 0.1, { act: p.act, turn: Math.PI });
     h.go = () => gone(p.id);

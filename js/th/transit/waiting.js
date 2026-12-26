@@ -52,7 +52,7 @@ export function begins(q, no, way, t) {
 }
 const ROLES = ['walker', 'market', 'walker', 'keeper', 'campus', 'farmer', 'tourist', 'walker', 'office', 'giver'],
   DOES = [null, null, 'phone', null, 'phone', 'talk', null, 'call'],
-  MANY = [14, 14, 10, 7, 6, 3, 2];
+  MANY = [18, 16, 14, 12, 8, 4, 2];
 const crowd = (q, h, few) => {
   return [Math.round((MANY[q.rank] ?? 2) * few), h > 5 && h < 22 ? 0.9 : 0.35];
 };

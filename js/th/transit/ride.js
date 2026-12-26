@@ -1,4 +1,4 @@
-// On board: play.mode_('ride'). One gets on where a train or a boat stands, walks through it, takes a seat, looks out of the window or the
+// On board: play.mode_('aboard'). One gets on where a train or a boat stands, walks through it, takes a seat, looks out of the window or the
 // open door, and gets off where it stops. Nobody can hurry the clock, for it is the same for all; who does not want to wait sleeps, and wakes
 // in the train of the same line that is just coming in there.
 //
@@ -15,8 +15,7 @@ import { KINDS } from './lines.js';
 import { HEAD } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
-import { LOW, HIGH } from './places.js';
-import { transit, placeCar, poolFor, passing, hold, railTop } from './index.js';
+import { transit, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
   SAT = 0.7,
@@ -262,7 +261,7 @@ export function aboard(trip, how = {}) {
   if (!now) return false;
   trip.place(me.part, now, at);
   me.was = null;
-  if (play.mode !== 'ride') play.enter('ride', { how });
+  if (play.mode !== 'aboard') play.enter('aboard', { how });
   else tellRide();
   // one looks into the carriage, or along it
   if (how.yaw === undefined && !how.keep) camera.cut(PI / 2 - at.a);
@@ -311,7 +310,7 @@ function dream(dt) {
     f();
   }
   const { x, z } = play.me;
-  if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'ride' || seats().length || !part().model.walk))) {
+  if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'aboard' || seats().length || !part().model.walk))) {
     curtain(false);
     if (asleep.words) play.tell('hint', asleep.words, 4);
     asleep = null;
@@ -347,7 +346,7 @@ export function put(q) {
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);
     ((E = p[0] + p[3] * off), (N = p[1] - p[2] * off), (yaw = Math.atan2(-p[3] * m, p[2] * m)));
-    y = railTop(l, q.s) + (q.rank <= 1 ? HIGH : LOW) + 0.05;
+    y = railTop(l, q.s) + rise(q) + 0.05;
   }
   const x = E - O.x,
     z = -N - O.z;
@@ -357,7 +356,7 @@ export function put(q) {
 }
 
 // ---- the mode ----
-play.mode_('ride', {
+play.mode_('aboard', {
   start() {
     outside = false;
     play.offer = null;

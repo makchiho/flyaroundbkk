@@ -125,7 +125,7 @@ export function take(v) {
 /** once a frame */
 export function update(dt) {
   if (!Tr) return;
-  const T = play.mode === 'ride' ? transit.riding()?.trip : null;
+  const T = play.mode === 'aboard' ? transit.riding()?.trip : null;
   if (mine && T?.car !== mine) (go(mine), (mine = null), (off_ = false));
   if (mine && off_) stop(mine);
   if (!wants) return;
