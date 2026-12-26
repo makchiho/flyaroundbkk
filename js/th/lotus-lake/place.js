@@ -1,4 +1,4 @@
-// The pier of Ban Diam on the north shore. 0 is the water of the lake, 167.5 m above the sea; the origin is the tip of the spit.
+// The pier of Ban Diam on the north shore. 0 is the water of the lake, 167.75 m above the sea; the origin is the tip of the spit.
 export const place = {
   id: 'lotus-lake',
   name: 'Red Lotus Lake',
@@ -6,7 +6,7 @@ export const place = {
   lon: 103.033776,
   lat: 17.211125,
   yaw: 0,
-  level: 167.5,
+  level: 167.75,
   reach: 3500,
   pads: [
     { poly: [[-50, -73], [-15, -83], [6, -6], [-10, 5]], y: 1.1, soft: 4 }, // prettier-ignore
