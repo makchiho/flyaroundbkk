@@ -35,10 +35,10 @@ const RULES = {
   maeklong: { H: 1200, order: ['local'], phase: 0 },
 };
 // Places that others build by hand, and what is left to us there. s in metres of the line.
-//   single: no loop at the far end; slow: [from, to, m/s]; bare: from here on only rails and trains, `low` metres above the ground;
+//   single: no loop at the far end; stop: where the middle of the train stands there; slow: [from, to, m/s]; bare: from here on only rails and trains, `low` metres above the ground;
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
-  maeklong: { single: true, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
+  maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   south: { plain: ['Hua Hin'] },
 };
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
@@ -111,7 +111,10 @@ export class Line {
         const q = this.stations.find((q) => Math.abs(q.s - x) <= 700);
         return Math.max(a, Math.min(b, q ? q.s : x));
       };
-    return { from: this.from ?? put(half, 900, 0), to: this.len - put(this.len - 900, this.len - half, this.len) };
+    return {
+      from: this.from ?? put(half, 900, 0),
+      to: this.len - (this.hand.stop ?? put(this.len - 900, this.len - half, this.len)),
+    };
   }
   // The second track: spans [from, to] where there are two, ends included in the easing. Where trains meet on a single track there is a loop.
   lay() {
