@@ -136,15 +136,15 @@ export class Mover {
     // ---- the change from what was before ----
     const Q = p.q,
       O = this.out.q;
-    if (jump && !far) {
+    if (jump && (!far || S.blend)) {
       for (let i = 0; i < BODY; i++) {
         const j = i * 4;
         this.off[i] = qmul([O[j], O[j + 1], O[j + 2], O[j + 3]], qinv([Q[j], Q[j + 1], Q[j + 2], Q[j + 3]]));
         if (this.off[i][3] < 0) this.off[i] = this.off[i].map((q) => -q);
       }
-      this.offAt = sub(this.out.at, p.at).map((q, i) => q + (i === 1 ? (this.shown - W.y) / this.k : 0));
+      this.offAt = sub(this.out.at, p.at).map((q, i) => q + (i === 1 && !far ? (this.shown - W.y) / this.k : 0));
       this.fade = 1;
-      this.fadeT = mode === 'air' || from === 'air' ? 0.16 : 0.32;
+      this.fadeT = S.blend ?? (mode === 'air' || from === 'air' ? 0.16 : 0.32);
       if (now.includes('/knock') || now.includes('/roll')) this.fadeT = 0.12;
     }
     this.shown = W.y;

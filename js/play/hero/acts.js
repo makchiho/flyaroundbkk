@@ -463,7 +463,7 @@ export const FIG = {
   thrownBack: { touch: 0, at: [0, 0.62, -0.12], hips: euler(-0.72, 0, 0.1), back: [0.35, 0.1, 0], neck: [0.5, 0, 0], armL: [1.25, 0.65, 0, 0.55, 0, 0], armR: [1.05, 0.85, 0, 0.75, 0, 0], legL: [0.95, 0.12, 0, 0.75, 0.1, 0], legR: [0.55, 0.12, 0, 0.35, 0.1, 0], grip: 0.12 }, // prettier-ignore
   thrownFront: { touch: 0, at: [0, 0.6, 0.14], hips: euler(0.85, 0, -0.08), back: [-0.2, 0, 0], neck: [-0.45, 0.2, 0], armL: [1.9, 0.3, 0.1, 0.55, 0, 0.5], armR: [1.75, 0.35, 0.1, 0.7, 0, 0.5], legL: [-0.2, 0.08, 0, 0.6, 0.6, 0], legR: [0.25, 0.1, 0, 0.95, 0.4, 0], grip: 0.05 }, // prettier-ignore
   // propped on an arm, then one knee and one foot
-  prop: { touch: 1, at: [0, 0.14, 0.02], hips: euler(-0.3, 0.3, -0.1), back: [0.12, -0.2, 0.08], neck: [0.15, -0.1, 0], armL: [0.95, 0.2, 0.2, 0.75, 0, 0], armR: [-0.6, 0.42, -0.5, 0.18, 0.2, -1.0], legL: [2.1, 0.05, 0.1, 0.85, 0.1, 0], legR: [1.85, 0.3, 0.3, 0.4, 0.3, 0], grip: 0.1 }, // prettier-ignore
+  prop: { touch: 1, at: [0, 0.14, 0.02], hips: euler(-0.3, 0.3, -0.1), back: [0.12, -0.2, 0.08], neck: [0.15, -0.1, 0], armL: [0.95, 0.2, 0.2, 0.75, 0, 0], armR: [-0.6, 0.42, -0.5, 0.18, 0.2, -1.0], legL: [2.12, 0.05, 0.1, 2.0, 0.12, 0], legR: [1.78, 0.28, 0.3, 0.8, 0.3, 0], grip: 0.1 }, // prettier-ignore
   fours: { touch: 1, at: [0, 0.46, -0.1], hips: euler(1.05, 0, 0), back: [0.1, 0, 0], neck: [-0.35, 0, 0], armL: [1.5, 0.12, 0.2, 0.2, 0, -1.1], armR: [1.5, 0.12, 0.2, 0.2, 0, -1.1], legL: [1.0, 0.1, 0, 1.55, 0.55, 0], legR: [1.05, 0.1, 0, 1.6, 0.55, 0], grip: 0.05 }, // prettier-ignore
   knee: { touch: 1, at: [0, 0.5, 0.02], hips: euler(0.35, 0, 0), back: [0.35, 0, 0], neck: [-0.25, 0, 0], armL: [0.75, 0.15, 0.25, 0.85, 0, 0], armR: [0.35, 0.18, 0.2, 0.75, 0, 0], legL: [1.72, 0.08, 0, 1.72, -0.28, 0], legR: [0.28, 0.06, 0, 1.72, 0.45, -0.7], grip: 0.3 }, // prettier-ignore
   ball: { touch: 0, at: [0, 0.36, 0], hips: euler(0.4, 0, 0), back: [1.35, 0, 0], neck: [0.85, 0, 0], armL: [1.35, 0.3, 0.5, 1.35, 0, 0], armR: [1.35, 0.3, 0.5, 1.35, 0, 0], legL: [2.0, 0.12, 0, 2.2, 0.2, 0], legR: [2.0, 0.12, 0, 2.2, 0.2, 0], grip: 0.4 }, // prettier-ignore
@@ -546,7 +546,13 @@ function floor(m, p, t) {
     b = sin(m.time * 1.5);
   f.back = [f.back[0] + 0.012 * b, 0.05 * sin(m.time * 0.3), 0];
   figure(m, p, f, ss(0, 0.45, t));
-  void w;
+  // hands rest on the knees
+  for (const s of SIDES) {
+    const k = m.c.of(p, 'shin' + s).p,
+      q = s === 'L' ? 1 : -1;
+    m.c.reach(p, s, [k[0] - 0.05 * q, k[1] + 0.085, k[2] - 0.075], { pole: [0.9 * q, -0.6, -0.5], palm: [0, -1, 0.1], along: [0.15 * q, -0.2, 1], w: ss(0.6, 1.0, w) }); // prettier-ignore
+    grip(p, s, 0.28, { w: ss(0.6, 1.0, w) });
+  }
   m.stiff = false;
 }
 void min;
