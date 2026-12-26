@@ -150,6 +150,7 @@ function volume(n) {
     depthBuffer: false,
   });
   for (const k of ['wrapS', 'wrapT', 'wrapR']) t.texture[k] = THREE.RepeatWrapping;
+  t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; // three.js forgets those given above
   const m = post(X.VOL_FS, { uZ: v(0) });
   for (let i = 0; i < n; i++) {
     m.uniforms.uZ.value = (i + 0.5) / n;
@@ -331,9 +332,26 @@ function whereabouts(dt) {
   }
   return false;
 }
+// How far the clouds have come. When the weather goes by the clock all players share they are where its wind has carried them since
+// midnight, so that everybody sees the same ones; the wind itself changes from one day to the next only, see steering() in climate.js
+function blow(dt) {
+  const [we, ws] = weather?.steer ?? WIND,
+    gone = weather?.live ? (((weather.sec + 25200) % 86400) + 86400) % 86400 : drift,
+    [x, y] = [we * gone, ws * gone],
+    [a, b] = [x - blown[0], y - blown[1]];
+  blown[0] = x;
+  blown[1] = y;
+  if (Math.hypot(a, b) < 0.4 + dt * 0.1) return;
+  // other clouds altogether: what has been painted stays where it is, and dissolves into the new ones
+  for (const t of new Set([front, prev])) if (t) ((t.at.x += a), (t.at.y += b));
+  strip = -1;
+  stale = true;
+}
 export function skyStep(dt) {
   if (follow) keepTime();
   const moved = whereabouts(dt);
+  drift += dt;
+  blow(dt);
   let d = moved ? 0.05 : 0;
   if (weather) weather.sunk = Math.round(mist.sunk * 20) / 20;
   if (weather) for (const k in wx) d = Math.max(d, Math.abs((weather[k] ?? 0) - wx[k]));
@@ -348,12 +366,6 @@ export function skyStep(dt) {
   calm += dt;
   const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(here.high / 1000 - front.high) * 4;
   if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
-  drift += dt;
-  // seconds of the clock all players share, when the weather goes by it, so that they see the same clouds
-  const [we, ws] = weather?.steer ?? WIND,
-    gone = weather?.live ? weather.sec % 40000 : drift;
-  blown[0] = we * gone;
-  blown[1] = ws * gone;
   if (mixT < 1) {
     mixT = Math.min(1, mixT + dt / mixLen);
     if (mixT === 1) {
