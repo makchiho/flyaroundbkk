@@ -61,7 +61,8 @@ window.shot = async (o = {}) => {
   E.camera.closest = 0.05;
   E.camera.position.set(at[0] + Math.sin(a) * Math.cos(b) * d, at[1] + Math.sin(b) * d, at[2] + Math.cos(a) * Math.cos(b) * d);
   E.camera.lookAt(focus.set(...at));
-  for (let i = 0; i < (o.n ?? 9); i++) {
+  E.forget();
+  for (let i = 0; i < (o.n ?? 7); i++) {
     E.frame(i ? 0.001 : 0.016, focus, d);
     await wait(0);
   }

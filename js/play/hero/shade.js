@@ -1,8 +1,14 @@
 // How skin, eyes, hair and cloth take the light of the page. Three programs (skin with the eyes, cloth with everything worn, hair), one
 // vertex shader. Corners are worked out from the eye, not from the middle of the scene, so nothing trembles far from its origin.
-import { COMMON } from '../../shade/common.js';
+import { COMMON as PLAIN } from '../../shade/common.js';
 import { HEAD } from './face.js';
 import { handFrame } from './rig.js';
+
+// The sky as a rough and rounded thing mirrors it: without this the horizon draws a hard line across cheeks and arms
+const COMMON = PLAIN.replace('float g = smoothstep(.02, -.10, d.y);', 'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);').replace(
+  'r * 7.)',
+  'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))',
+);
 
 /** what the vertex shaders share: bones, folds and sway. Others who draw these bodies in their own way can use it too */
 export const SKINNING = `
@@ -418,7 +424,7 @@ void main() {
     h -= .0005 * smoothstep(.0022, .0, y) * mid * (1. - neck);
     vec3 thread = k == 4 ? vec3(.42, .22, .07) : alb * 1.25 + .02;
     alb = mix(alb, thread, line * (k == 4 ? .9 : .5));
-    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0008, .0003, px);
+    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0007, .00022, max(px, fwidth(angle * .155) * .5));
     alb = mix(alb, vAlt * .0 + alb * .93, neck * smoothstep(wide + .001, wide - .001, hem));
     // the seams down the sides
     float side = girth > .1 || girth > .07 ? abs(abs(angle) - 1.5708) * girth : abs(angle + 1.5708) * girth;
@@ -457,34 +463,53 @@ void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008;
   V /= d;
-  float kind = vI.z, v = vUv.y, id = kind < .5 ? 0. : vI.y * 4000.;
+  float kind = vI.z, id = kind < .5 ? 0. : floor(vI.y * 4000. + .5), v = vUv.y, a = 1., one = .5, deep = 0.;
   if (!gl_FrontFacing) N = -N;
-  vec2 u = kind < .5 ? vUv * vec2(1., 1.) : vec2(vUv.x * .0075 + id * .0131, v * .2);
-  float s1 = noise(vec2(u.x * 7., v * .35 + id * .11), px * 7.), s2 = noise(vec2(u.x * 27., v * .9 + .3), px * 27.);
-  float strand = s1 * 1.1 + s2 * .9, a = 1.;
-  if (kind > 1.5) a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u.x * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
-  else if (kind > .5) a = smoothstep(-.05, .25, strand + .66 - .95 * smoothstep(.35, 1., v) - .85 * smoothstep(.3, 1., abs(vUv.x)));
-  else a = smoothstep(.0, .3, strand + .25 + (vI.y - .006) * 90.);
+  if (kind > 1.5) {
+    float u = vUv.x * .0075 + id * .0131;
+    a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
+  } else if (kind > .5) {
+    // a lock is a bundle of some twenty strands side by side; each ends where it likes, the outer ones sooner, and they close up to points
+    float x = vUv.x + (noise(vec2(id * .137, v * .11), 0.) * .5) * v, s = (x * .5 + .5) * 21. + id * 7., c = floor(s), f = abs(fract(s) - .5) * 2.;
+    float r = h11(c + id * 3.1), clump = noise(vec2(x * .035 + id * .21, v * .02), 0.) * 1.6;
+    float len = (.62 + .42 * r + .25 * clump) * (1. - .42 * x * x), end = smoothstep(len, len - .45, v), w = px * 21. / .012;
+    float sharp = 1. - smoothstep(.35, 1.1, w);
+    a = mix(clamp(end * (1.15 - .75 * x * x), 0., 1.), smoothstep(-.25, .25, end * 1.25 - f) * step(.001, end), sharp);
+    a *= smoothstep(1.02, .80, abs(vUv.x));
+    one = mix(.5 + clump * .5, r, sharp);
+    deep = (f * .45) * sharp;
+  } else {
+    vec2 u = vUv;
+    float s = u.x * 1650. + noise(u * 2.7, 0.) * 5., c = floor(s), sharp = 1. - smoothstep(.35, 1.1, px * 1650.);
+    float lump = noise(vec2(u.x * 5., u.y * .6), px * 5.);
+    one = clamp(.5 + lump * 1.1 + (h11(mod(c, 997.)) - .5) * .7 * sharp, 0., 1.);
+    deep = abs(fract(s) - .5) * .8 * sharp;
+    a = smoothstep(.0, .35, one * .7 + (vI.y - .0055) * 70.);
+  }
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
-  vec3 T = normalize(vT + N * strand * .12 + 1e-5);
-  vec3 alb = vCol * (1. + .7 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
+  float strand = one - .5;
+  vec3 T = normalize(vT + N * strand * .10 + 1e-5);
+  // black hair is a very dark brown, and a little lighter and redder where the sun has been at its tips
+  vec3 alb = vCol * (1. + .55 * strand) * (1. - deep) * mix(vec3(.75), vec3(1.30, 1.12, 1.), smoothstep(0., 1., kind > .5 ? v : .3));
   alb = mix(alb, alb * .45, uSoaked);
-  float ao = clamp(vI.x, 0., 1.) * mix(1., .72 + .6 * strand, .8), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
+  float ao = clamp(vI.x, 0., 1.) * (1. - deep * .8) * (.8 + .4 * one), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   float self = own(vP - uCam, N, .008);
   gVis = 0.;
   gWet = 0.;
-  vec3 c = lit(alb, N, vP, .75, 0., .02, ao);
+  vec3 c = lit(alb, N, vP, 1., 0., .0, ao);
   // two gleams, one off the strands and one that has been through them, both square to the way they run
-  vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .22 * strand)), T2 = normalize(T + N * (.13 + .22 * strand));
+  vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .26 * strand)), T2 = normalize(T + N * (.15 + .26 * strand));
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);
-  float g1 = pow(max(1. - t1 * t1, 0.), mix(45., 90., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 12.);
+  float g1 = pow(max(1. - t1 * t1, 0.), mix(70., 110., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 14.);
   float front = clamp(nl * 1.3 + .25, 0., 1.);
-  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.018 + .05 * uSoaked) + g2 * .07 * sqrt(alb)));
-  // the sky leaves a band of light as well
-  vec3 R = normalize(reflect(-V, normalize(N + T * (.25 * strand))));
-  c += envMap(R, .55) * (.008 + .06 * pow(1. - max(dot(N, V), 0.), 4.)) * ao * (1. + strand);
-  c += alb * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 6.) * .8 * mix(.2, 1., self);
+  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (1. - deep) * (g1 * (.022 + .06 * uSoaked) + g2 * .10 * sqrt(alb)));
+  // the sky leaves a soft band across the strands where they run square to the way to it, most of its blue lost
+  vec3 U = normalize(vec3(0., 1., 0.) + V), sky = mix(vec3(dot(uSkyCol, vec3(.3, .6, .1))), uSkyCol, .45);
+  float tu = dot(T1, U);
+  c += sky * pow(max(1. - tu * tu, 0.), 9.) * smoothstep(-.1, .8, N.y + .25 * N.z * 0.) * ao * (1. - deep) * (.010 + .035 * uSoaked) * (.4 + 1.2 * one);
+  // light from behind sets the rim on fire
+  c += (alb * 1.6 + .006) * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 5.) * mix(.15, 1., self) * (1. - deep);
   gl_FragColor = vec4(c, 1.);
 }
 `;
