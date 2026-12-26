@@ -159,7 +159,7 @@ export function* build(P) {
       g.move(0, 1.25, -0.2);
       yield* robed(g, 5.2, { seed: 6 + i, tone: 0xddd6c8, age: 0.4, cell: 0.8 });
       g.pop();
-      g.ink('lacquer', 0x8a2a1c, { age: 0.3 }).box(0, 0, 1.6, 2.4, 0.75, 0.7);
+      g.ink('lacquer', 0x561a12, { age: 0.4 }).box(0, 0, 1.6, 2.4, 0.75, 0.7);
       offerings(g.push().move(0, 0.75, 1.6), 2);
       g.pop();
       g.pop();
@@ -279,7 +279,7 @@ export function* build(P) {
     g.pop();
     // limewashed, with a cloth of yellow from the shoulder to the feet
     g.at(0.3, 0.96, -0.6, 0, 1, (g) => buddha(g, 11.6, { pose: 'reclining', manner: 'ayutthaya', skin: (g, what) => (what === 'robe' ? g.ink('cloth', YELLOW, { glow: 0.6 }) : g.ink('concrete', what === 'hair' ? 0x5a5249 : what === 'pupil' ? 0x3a2c22 : 0xe0d9cb, { age: what === 'hair' ? 0.2 : 0.35, glow: 0.7 })) })); // prettier-ignore
-    g.ink('lacquer', 0x8a2a1c, { age: 0.3 }).box(0, 0, 2.1, 3, 0.75, 0.7);
+    g.ink('lacquer', 0x561a12, { age: 0.4 }).box(0, 0, 2.1, 3, 0.75, 0.7);
     offerings(g.push().move(0, 0.75, 2.1), 2.6);
     g.pop();
     g.pop();

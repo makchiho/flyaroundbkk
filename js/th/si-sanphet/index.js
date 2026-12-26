@@ -95,7 +95,7 @@ function* bophit(g) {
   g.move(0, 1.9, 0);
   buddha(g, 10.4, { pose: 'earth', skin: 'gold', manner: 'ayutthaya', robe: 0xd9962c });
   g.pop();
-  g.ink('lacquer', 0x8a2a1c, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
+  g.ink('lacquer', 0x6a2014, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
   if (g.fine) {
     // candles, incense and lotus three times, between them footed bowls with a little heap of marigolds
     for (const x of [-2.4, 0, 2.4]) g.at(x, F + 0.9, 1.6, 0, 1, (g) => offerings(g, 1.5));
