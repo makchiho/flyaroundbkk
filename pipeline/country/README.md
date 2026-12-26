@@ -56,7 +56,7 @@ python pipeline/country/land.py check       # what is missing, sizes, whether ne
 node tools/test/landfiles.mjs               # known heights and waters, through the decoder of the page
 ```
 
-One process, up to 2.5 GB, some 10 s a tile on a free machine. Every tile is a file of its own, so `tiles` can be stopped at any time (or by a file
+Up to 2.5 GB, some 10 s a tile on a free machine; several can run side by side (`turns.json` in the work folder keeps them off neighbouring tiles). Every tile is a file of its own, so `tiles` can be stopped at any time (or by a file
 `stop` in the output folder) and goes on where it was. After a change to the programs `touch $LAND_WORK/since`: what is older gets made again.
 Heights, cover and pictures are read over the net by the parts a tile needs.
 

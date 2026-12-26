@@ -10,10 +10,10 @@
 
 Folders: LAND_WORK for downloads, LAND_OUT for the results."""
 
+import fcntl
 import functools
 import json
 import os
-import pickle
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -32,7 +32,7 @@ import land_light
 import land_water as water
 import land_wide
 from land_files import ROUGH, finer, metres, pack8, pack16, read, unpack16, upward, write
-from land_sources import COVER, DEM, S2, TILE, Grid, Trees, corner
+from land_sources import COVER, DEM, S2, TILE, Grid, Trees, corner, to_country
 
 REPO = Path(__file__).resolve().parent.parent.parent
 WORK = Path(os.environ.get("LAND_WORK", REPO / ".work" / "land"))
@@ -54,22 +54,18 @@ def say(*what):
 
 # ---- which tiles ----
 def country():
-    from land_sources import to_country
-
     g = shapely.from_wkb((WORK.parent / "thailand.wkb").read_bytes())
     return shapely.make_valid(shapely.simplify(shapely.transform(shapely.segmentize(g, 0.05), to_country), 150))
 
 
-def wanted():
+@functools.cache
+def wanted_tiles():
     near = country().buffer(17500)
     shapely.prepare(near)
     out = [(A, B) for A in range(-18, 31) for B in range(-46, 41) if near.intersects(shapely.box(*corner(A, B), *(v + TILE for v in corner(A, B))))]
     return out
 
 
-@functools.cache
-def wanted_names():
-    return {f"{A}_{B}" for A, B in wanted()}
 
 
 # ---- what is the same for all tiles ----
@@ -397,7 +393,8 @@ def square(S, A0, B0, size):
 def edges_of(A, B):
     """West, east, south and north edge of the heights of a finished tile, every 39 m; None if it is not there."""
     path, kept = OUT / "g" / f"{A}_{B}.png", WORK / "edges" / f"{A}_{B}.npy"
-    if not path.exists():
+    since = WORK / "since"
+    if not path.exists() or (since.exists() and path.stat().st_mtime < since.stat().st_mtime):  # an old one will be made again and then fit itself to this
         return None
     if kept.exists() and kept.stat().st_mtime >= path.stat().st_mtime:
         return np.load(kept)
@@ -504,43 +501,81 @@ def index():
 # ---- running ----
 # where people go first: longitude, latitude
 FIRST = [
-    (98.985, 18.79), (98.39, 7.89), (100.52, 13.75), (98.5, 8.27), (98.84, 8.03), (98.77, 7.74), (98.92, 18.80), (98.49, 18.59), (100.88, 12.93),
-    (100.57, 14.36), (100.05, 9.53), (99.95, 12.57), (99.53, 14.02), (101.37, 14.44), (102.10, 14.97), (99.83, 19.91), (98.44, 19.36), (99.70, 17.02),
-    (102.83, 16.43), (102.79, 17.41), (100.47, 7.01), (101.45, 12.57), (102.33, 12.08), (99.49, 18.29), (102.74, 17.88), (104.86, 15.23), (100.26, 16.82),
-    (99.33, 9.14), (99.96, 8.43), (104.72, 16.54), (97.97, 19.30), (98.53, 8.92), (99.82, 10.10), (99.18, 10.49), (98.63, 9.96), (99.04, 7.55),
-    (101.75, 16.88), (100.77, 18.78), (103.10, 14.99), (100.61, 14.80), (100.12, 15.70), (98.45, 14.98), (102.10, 12.61), (101.07, 13.36), (99.08, 6.62),
+    (98.985, 18.787), (98.922, 18.805), (98.389, 7.885), (98.295, 7.894), (98.305, 7.762), (98.298, 8.202), (100.55, 13.75), (100.565, 14.350), (100.488, 14.322),
+    (100.614, 14.803), (99.700, 17.020), (99.504, 14.041), (99.143, 14.367), (100.060, 13.820), (102.940, 14.532), (102.494, 15.221), (102.834, 16.408),
+    (104.78, 17.40), (104.724, 16.943), (99.842, 19.923), (99.763, 19.824), (100.083, 20.353), (97.968, 19.299), (100.772, 18.775), (99.389, 18.217),
+    (99.49, 18.29), (98.487, 18.588), (99.959, 13.519), (99.999, 13.407), (100.880, 12.935), (99.955, 12.567), (100.05, 9.53), (99.67, 9.62), (98.838, 8.01),
+    (98.925, 8.127), (98.770, 7.70), (98.502, 8.30), (101.051, 16.790), (98.363, 18.498), (101.78, 16.88), (98.60, 8.95), (102.10, 14.97), (101.37, 14.44),
+    (100.47, 7.01), (102.33, 12.08), (102.79, 17.41), (102.74, 17.88), (104.86, 15.23), (98.44, 19.36), (100.26, 16.82), (99.33, 9.14), (99.96, 8.43),
+    (101.45, 12.57), (104.72, 16.54), (98.53, 8.92), (99.82, 10.10), (99.18, 10.49), (98.63, 9.96), (99.04, 7.55), (103.10, 14.99), (100.12, 15.70),
+    (98.45, 14.98), (102.10, 12.61), (101.07, 13.36), (99.08, 6.62), (101.28, 6.54), (103.65, 16.06), (101.73, 17.49), (100.14, 18.14), (99.90, 19.17),
 ]  # fmt: skip
 
 
 def in_order(todo):
-    """Towns and famous places first, each with 30 km round it, then the rest by distance from them."""
-    p = land_sources.to_country(np.array(FIRST))
+    """First every tile with a famous place on it or just beyond its edge, then 30 km round them, then the rest by distance."""
+    p = to_country(np.array(FIRST))
     rank = {}
     for A, B in todo:
         x, y = corner(A, B)
-        d = np.hypot(*(p - [x + TILE / 2, y + TILE / 2]).T)
-        near = np.nonzero(d < 30000)[0]
-        rank[A, B] = (0, near[0], d[near[0]]) if len(near) else (1, d.min() // 40000, d.min())
+        off = np.maximum(np.maximum([x, y] - p, p - [x + TILE, y + TILE]), 0)
+        d = np.hypot(*off.T)
+        near, round_it = np.nonzero(d < 5000)[0], np.nonzero(d < 20000)[0]
+        rank[A, B] = (0, near[0], d[near[0]]) if len(near) else (1, round_it[0], d[round_it[0]]) if len(round_it) else (2, d.min() // 40000, d.min())
     return sorted(todo, key=rank.get)
 
 
+class Turns:
+    """Several processes share the work: none takes a tile beside one that another is working on, so that every tile finds its neighbours finished
+    or not begun, and takes over their edges."""
+
+    def __init__(self):
+        self.lock, self.list = WORK / "turns.lock", WORK / "turns.json"
+
+    def change(self, choose):
+        with open(self.lock, "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            busy = json.loads(self.list.read_text()) if self.list.exists() else {}
+            busy = {k: v for k, v in busy.items() if k != str(os.getpid()) and Path("/proc", k).exists()}
+            t = choose([tuple(v) for v in busy.values()])
+            if t:
+                busy[str(os.getpid())] = t
+            self.list.write_text(json.dumps(busy))
+        return t
+
+    def next(self, todo, fresh):
+        def choose(busy):
+            for t in list(todo):
+                if fresh(t):
+                    todo.remove(t)
+                elif all(max(abs(t[0] - b[0]), abs(t[1] - b[1])) > 1 for b in busy):
+                    return t
+
+        return self.change(choose)
+
+
 def tiles(names):
-    """Each tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
-    if names:
-        todo = [tuple(map(int, n.split(","))) for n in names]
-    else:
-        since = WORK / "since"  # a file whose date says: what is older gets made again
-        since = since.stat().st_mtime if since.exists() else 0
-        fresh = lambda p: p.exists() and p.stat().st_mtime > since
-        todo = in_order(t for t in wanted() if not fresh(OUT / "c" / f"{t[0]}_{t[1]}.webp"))
-    say(f"{len(todo)} tiles")
-    size, S = [0, 0], None
+    """Every tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
+    since = WORK / "since"  # a file whose date says: what is older gets made again
+    since = since.stat().st_mtime if since.exists() and not names else time.time() if names else 0
+
+    def fresh(t):
+        path = OUT / "c" / f"{t[0]}_{t[1]}.webp"
+        return path.exists() and path.stat().st_mtime > since
+
+    todo = [tuple(map(int, n.split(","))) for n in names] or [t for t in in_order(wanted_tiles()) if not fresh(t)]
+    count, size, turns, i = len(todo), [0, 0], Turns(), 0
+    say(f"{count} tiles")
+    S = Shared()
     cv2.setNumThreads(1)
-    for i, (A, B) in enumerate(todo):
-        if (OUT / "stop").exists():
-            say("stopped")
-            break
-        S = S or Shared()
+    while todo and not (OUT / "stop").exists():
+        now = turns.next(todo, fresh)
+        if not now:
+            time.sleep(1)
+            continue
+        A, B = now
+        todo.remove(now)
+        i += 1
         t = time.time()
         try:
             sizes = square(S, A, B, 1)[A, B]
@@ -548,14 +583,15 @@ def tiles(names):
             say(f"{A},{B} FAILED: {type(e).__name__} {str(e)[:200]}")
             continue
         size = [a + b for a, b in zip(size, sizes)]
-        say(f"{i + 1}/{len(todo)} {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
+        say(f"{i}, {len(todo)} to go; {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
         progress = WORK.parent / "land-progress.txt"  # for those who wait: written if it is there
         if progress.exists():
-            done = sum(1 for p in (OUT / "c").glob("[!.]*.webp"))
+            done = sum(fresh(q) for q in wanted_tiles())
             with open(progress, "a") as o:
-                o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_names())} tiles are there, last {A}_{B}\n")
+                o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_tiles())} tiles are done, last {A}_{B}\n")
         if i % 10 == 9:
             index()
+    turns.change(lambda busy: None)
     index()
 
 
@@ -580,7 +616,7 @@ def wide(names):
 
 def check():
     """What is missing, how large it all is, whether neighbours meet, whether anything stands out."""
-    want = wanted_names()
+    want = {f"{A}_{B}" for A, B in wanted_tiles()}
     there = {p.stem: p.stat().st_size for p in (OUT / "g").glob("[!.]*.png")}
     seen = {p.stem: p.stat().st_size for p in (OUT / "c").glob("[!.]*.webp")}
     wide_size = sum(p.stat().st_size for f in ("mg", "mc") for p in (OUT / f).glob("[!.]*.*"))
