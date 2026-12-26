@@ -540,7 +540,8 @@ export function ground(x, z, y = 0, out = {}) {
     }
   }
   out.on = null;
-  for (const s of movers) {
+  for (const s of out.fixed ? [] : movers) {
+    // out.fixed: only what does not move
     const h = s.top(X, Z, lim);
     if (h > best) {
       best = h;
