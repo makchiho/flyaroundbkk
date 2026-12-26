@@ -1,0 +1,387 @@
+// Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
+// (timetable.js), so all players see the same train at the same place.
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { land } from '../../land/index.js';
+import { O } from '../../land/frame.js';
+import { old } from '../../land/height.js';
+import { clock } from '../../play/online/clock.js';
+import { hooks, later } from '../../hooks.js';
+import { readLines } from './lines.js';
+import { consist } from './consist.js';
+import { CARS } from './cars.js';
+import { carried } from './way.js';
+import { Still } from './still.js';
+import { many, emit, begin, flush, tally } from './many.js';
+import { text, board, table } from './text.js';
+const files = new URL('./data/', import.meta.url);
+export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
+const small = () => E.Q.near < 2000;
+
+// ---- the worker ----
+let worker = null,
+  asked = 0;
+const waiting = new Map();
+export function ask(what, m = {}) {
+  if (!worker) {
+    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' });
+    worker.onmessage = ({ data: d }) => {
+      const [good, bad] = waiting.get(d.id);
+      waiting.delete(d.id);
+      d.error ? bad(new Error(d.error)) : good(d.ok);
+    };
+  }
+  const id = ++asked;
+  return new Promise((good, bad) => {
+    waiting.set(id, [good, bad]);
+    worker.postMessage({ id, what, ...m });
+  });
+}
+const tell = (e) => console.error('transit', e.stack || e);
+
+// ---- heights of the rails ----
+// The files hold them where the land is surveyed. Otherwise the land is levelled out over some hundred metres on the spot.
+const KNOT = 100,
+  OVER = 0.62; // rails above the ground
+const grades = new WeakMap(),
+  P = [0, 0, 0, 0, 0];
+function knot(line, i) {
+  let g = grades.get(line);
+  if (!g) grades.set(line, (g = new Float32Array(Math.ceil(line.len / KNOT) + 2).fill(NaN)));
+  if (g[i] === g[i]) return g[i];
+  let h = 0,
+    w = 0;
+  for (let k = -4; k <= 4; k++) {
+    const s = Math.max(0, Math.min(line.len, (i + k * 0.75) * KNOT));
+    line.course.at(s, P);
+    const q = 5 - Math.abs(k);
+    h += q * land.at(P[0] - O.x, -P[1] - O.z);
+    w += q;
+  }
+  return (g[i] = h / w);
+}
+/** height of the top of the rails above the sea at s metres of a line */
+export function railTop(line, s) {
+  const bare = line.hand.bare;
+  if (bare && s > bare - 100) {
+    // flush with the ground that others have laid there
+    line.course.at(s, P);
+    const low = land.at(P[0] - O.x, -P[1] - O.z) + line.hand.low,
+      t = Math.min(1, (s - bare + 100) / 100);
+    return t < 1 ? low * t + (1 - t) * usual(line, s) : low;
+  }
+  return usual(line, s);
+}
+function usual(line, s) {
+  const c = line.course;
+  if (c.h) return c.at(s, P)[4];
+  const x = Math.max(0, Math.min(line.len, s)) / KNOT,
+    i = Math.floor(x),
+    t = x - i,
+    a = knot(line, i),
+    b = knot(line, i + 1);
+  return a + (b - a) * t * t * (3 - 2 * t) + line.raised(s) + OVER;
+}
+
+// ---- lines and what lies near ----
+const near = { E: 1e9, N: 1e9, lines: [] }; // [line, [from, to, from, to ...]]
+function survey(E0, N0) {
+  near.E = E0;
+  near.N = N0;
+  near.lines = [];
+  for (const l of transit.lines) {
+    const [a, b, c, d] = l.box,
+      r = 9000;
+    if (E0 < a - r || E0 > c + r || N0 < b - r || N0 > d + r) continue;
+    if (!l.course) {
+      l.asked ??= ask('line', { line: l.id }).then((d) => (l.take(d), (near.E = 1e9)), tell); // prettier-ignore
+      continue;
+    }
+    const s = l.course.near(E0, N0, SEEN + 400);
+    if (s.length) near.lines.push([l, s]);
+  }
+}
+const SEEN = 3000, // trains
+  WAY = 1500, // track
+  PIECE = 100; // metres of track in one go
+const owns = (line, s) => {
+  // a stretch that two lines have in common is drawn for the one it belongs to
+  if (line.shares && s < line.shares[1] - 5) return false;
+  return true;
+};
+
+// ---- what stands ----
+let way, houses, ties;
+const wanted = new Map(); // key -> 'asked' | 'there'
+let tieList = new Map(); // key -> places of the sleepers
+function heights(line, a, b) {
+  const step = 10,
+    from = a - 20,
+    n = Math.ceil((b - a + 40) / step) + 2,
+    top = new Float32Array(n),
+    L = [new Float32Array(n), new Float32Array(n), new Float32Array(n)],
+    Q = [0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const s = from + i * step;
+    top[i] = railTop(line, s);
+    line.course.at(s, Q);
+    [-9, 0, 9].forEach((o, k) => (L[k][i] = land.at(Q[0] - Q[3] * o - O.x, -(Q[1] + Q[2] * o) - O.z)));
+  }
+  return { from, step, top, land: L };
+}
+let flying = 0;
+function lay(E0, N0) {
+  const r = small() ? WAY / 2 : WAY,
+    list = [],
+    keep = new Set(),
+    Q = [0, 0, 0, 0, 0];
+  for (const [l, S] of near.lines) {
+    if (l.city) continue;
+    for (let q = 0; q < S.length; q += 2)
+      for (let i = Math.floor(S[q] / PIECE); i * PIECE < S[q + 1]; i++) {
+        const s = (i + 0.5) * PIECE;
+        if (s > l.len) break;
+        l.course.at(s, Q);
+        const d = Math.hypot(Q[0] - E0, Q[1] - N0);
+        if (d > r * 1.2) continue;
+        const key = l.id + ' ' + i;
+        keep.add(key);
+        if (d > r || wanted.has(key) || !owns(l, s)) continue;
+        // the viaducts of Bangkok are part of the city already
+        if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
+        list.push([d, key, l, i]);
+      }
+    for (const q of l.stations) {
+      if (q.E === undefined) continue;
+      const d = Math.hypot(q.E - E0, q.N - N0),
+        key = `${l.id} st ${q.i}`;
+      if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
+      keep.add(key);
+      if (d < r * 0.95 && !wanted.has(key) && owns(l, q.s) && !(old(q.E, q.N) && carried(l, q.s) === 'deck'))
+        list.push([d - 100, key, l, null, q]);
+    }
+  }
+  for (const k of [...wanted.keys()])
+    if (!keep.has(k)) {
+      wanted.delete(k);
+      way.remove(k);
+      houses.remove(k);
+      tieList.delete(k);
+    }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, key, l, i, q] of list) {
+    if (flying >= 3) break;
+    flying++;
+    wanted.set(key, 'asked');
+    (q ? put(key, l, q) : lay1(key, l, i)).catch(tell).finally(() => flying--);
+  }
+}
+async function lay1(key, l, i) {
+  const a = i * PIECE,
+    b = Math.min(l.len, a + PIECE),
+    d = await ask('way', { line: l.id, a, b, heights: heights(l, a, b) });
+  if (wanted.get(key) !== 'asked') return;
+  later(() => {
+    if (wanted.get(key) !== 'asked') return;
+    if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
+    wanted.set(key, 'there');
+    tieList.set(key, d.ties);
+    E.shadowsDirty();
+  });
+}
+async function put(key, l, q) {
+  const Q = [0, 0, 0, 0, 0],
+    c = l.course;
+  c.at(q.s, Q);
+  const [e0, n0, ux, uy] = Q,
+    h0 = railTop(l, q.s),
+    bends = {};
+  // the line as the station sees it: x up the line, z to its right
+  for (let x = -140; x <= 140; x += 10) {
+    c.at(q.s + x, Q);
+    const e = Q[0] - e0,
+      n = Q[1] - n0;
+    bends[x] = [
+      e * ux + n * uy,
+      e * uy - n * ux,
+      Math.atan2(ux * Q[3] - uy * Q[2], ux * Q[2] + uy * Q[3]),
+      railTop(l, q.s + x) - h0,
+    ];
+  }
+  const how = {
+      rank: q.rank,
+      side: -q.side,
+      uv: board(q.th, q.en, 'old'),
+      apart: l.apart(q.s),
+      high: carried(l, q.s) === 'deck',
+      plain: l.hand.plain?.includes(q.en),
+      seed: q.i + l.id.length,
+      bends,
+    },
+    d = await ask('place', { name: 'station', how, table: table() });
+  if (wanted.get(key) !== 'asked') return;
+  // built with x along the line: turned here once, for the mesh they all share knows no turns
+  turn(d, Math.atan2(uy, ux));
+  later(() => {
+    if (wanted.get(key) !== 'asked') return;
+    if (!houses.add(key, d, e0 - O.x, h0, -n0 - O.z)) console.warn('transit: no room for more stations');
+    wanted.set(key, 'there');
+    E.shadowsDirty();
+  });
+}
+function turn(d, a) {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  for (const [k, n] of [
+    ['position', 3],
+    ['normal', 4],
+  ])
+    for (let i = 0, A = d[k]; i < A.length; i += n) {
+      const x = A[i],
+        z = A[i + 2];
+      A[i] = x * c + z * s;
+      A[i + 2] = -x * s + z * c;
+    }
+}
+
+// ---- what runs ----
+const pools = new Map();
+const MOST = [6, 26, 90]; // copies by level of detail
+function pool(name, lod) {
+  const k = name + lod;
+  let p = pools.get(k);
+  if (p === undefined) {
+    pools.set(k, null);
+    p = null;
+    CARS[name].words ??= true;
+    ask('car', { name, lod, table: table() })
+      .then((d) =>
+        later(() => pools.set(k, Object.assign(many(d, MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }))),
+      )
+      .catch(tell);
+  }
+  return p;
+}
+const A = [0, 0, 0, 0, 0],
+  B = [0, 0, 0, 0, 0];
+// where a car stands: middle on the rails, heading, pitch. ahead: metres in front of the middle of the train
+export function placeCar(line, way_, s, ahead, half, out) {
+  const c = line.course,
+    x = s + way_ * ahead,
+    a = x + way_ * half,
+    b = x - way_ * half,
+    pa = line.apart(a) * way_,
+    pb = line.apart(b) * way_;
+  c.at(a, A);
+  c.at(b, B);
+  // keep to the left: the first track lies to the left of the line
+  const ex = A[0] - A[3] * pa * 1,
+    ny = A[1] + A[2] * pa * 1,
+    ex2 = B[0] - B[3] * pb * 1,
+    ny2 = B[1] + B[2] * pb * 1,
+    ha = railTop(line, a),
+    hb = railTop(line, b);
+  out.E = (ex + ex2) / 2;
+  out.N = (ny + ny2) / 2;
+  out.h = (ha + hb) / 2;
+  out.a = Math.atan2(ny - ny2, ex - ex2);
+  out.pitch = Math.atan2(ha - hb, 2 * half);
+  return out;
+}
+const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0 };
+let night = 0;
+function trains(eye, t) {
+  const E0 = eye.x + O.x,
+    N0 = -(eye.z + O.z),
+    far = small() ? SEEN / 2 : SEEN,
+    [d0, d1] = small() ? [25, 120] : [48, 260];
+  transit.stat.trains = 0;
+  for (const [l, S] of near.lines) {
+    if (l.city) continue;
+    for (let q = 0; q < S.length; q += 2)
+      l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
+        const con = consist(l, l.kindOf(no), no, way_),
+          stop = Math.abs(v) < 0.02;
+        transit.stat.trains++;
+        for (let i = 0; i < con.cars.length; i++) {
+          const c = con.cars[i],
+            M = CARS[c.name],
+            x = s + way_ * c.at;
+          l.course.at(x, A);
+          const d = Math.hypot(A[0] - E0, A[1] - N0);
+          if (d > far) continue;
+          placeCar(l, way_, s, c.at, M.bogies, at);
+          const lod = d < d0 ? 0 : d < d1 ? 1 : 2;
+          let p = pool(c.name, lod);
+          if (!p) p = pools.get(c.name + 2) || pools.get(c.name + 1);
+          if (!p) continue;
+          const first = i === 0,
+            last = i === con.cars.length - 1,
+            a = c.turned ? at.a + Math.PI : at.a;
+          let flags = 1;
+          // lamps are on by day as well, the red ones at the end
+          if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
+          if (stop) flags |= 16;
+          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, 0, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
+        }
+      });
+  }
+}
+let tiePool = null,
+  tieAt = new THREE.Vector3(1e9, 0, 0);
+function sleepers(eye) {
+  if (!tiePool) return;
+  const E0 = eye.x + O.x,
+    N0 = -(eye.z + O.z),
+    r = small() ? 35 : 80;
+  for (const [, T] of tieList) {
+    if (Math.abs(T[0] - E0) > r + 130 || Math.abs(T[1] - N0) > r + 130) continue;
+    for (let i = 0; i < T.length; i += 5) {
+      const dx = T[i] - E0,
+        dy = T[i + 1] - N0;
+      if (dx * dx + dy * dy < r * r)
+        emit(tiePool, T[i] - O.x, T[i + 2], -T[i + 1] - O.z, T[i + 3], 0, 0, 0, 0, (i * 0.137) % 1, 0, 0);
+    }
+  }
+}
+
+// ---- life cycle ----
+export async function init() {
+  const read = (n) => fetch(new URL(n, files)).then((r) => r.arrayBuffer());
+  transit.lines = await readLines(read);
+  transit.stations = transit.lines.flatMap((l) => l.stations);
+  way = new Still(150000, 110000, { name: 'transit way' });
+  houses = new Still(110000, 60000, { name: 'transit places' });
+  ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
+  hooks.shift.push((dx, dz) => {
+    way.shift(dx, dz);
+    houses.shift(dx, dz);
+  });
+  transit.ready = true;
+}
+let turnOf = 0;
+export function update(dt, eye) {
+  if (!transit.ready) return;
+  const t = transit.time(),
+    E0 = eye.x + O.x,
+    N0 = -(eye.z + O.z);
+  night = E.G.uNight.value;
+  if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
+  if (turnOf++ % 6 === 0) lay(E0, N0);
+  begin(eye);
+  trains(eye, t);
+  sleepers(eye);
+  flush();
+}
+/** everything asked for has arrived: for pictures */
+export const settled = () => transit.ready && !waiting.size && !flying;
+export const count = () => ({
+  many: tally(),
+  way: way.tris,
+  houses: houses.tris,
+  ...transit.stat,
+  room: way.free[0].reduce((a, f) => a + f[1], 0),
+});
+void night;
+void text;
+void tieAt;

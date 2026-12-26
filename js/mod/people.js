@@ -316,7 +316,7 @@ function plan(cell, D, roads) {
   }
   const ox = GX + cell.cx * S,
     oy = GY + cell.cy * S;
-  if (plots.length) {
+  if (plots.length && home()) {
     c.setTransform(1, 0, 0, 1, -ox, -oy);
     for (const P of plots) {
       if (P[0][0] < ox - 200 || P[0][0] > ox + S + 200 || P[0][1] < oy - 200 || P[0][1] > oy + S + 200) continue;

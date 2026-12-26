@@ -388,7 +388,7 @@ export function sample(E, N, step = 0, padded = true) {
       h = Math.min(h, w - bed(t, E, N, s, x, y));
     } else h = bank(t, E, N, -s, x, y, h, w, rock);
   }
-  return padded ? level(E, N, h, raw) : h;
+  return padded ? level(E, N, h, raw, ready) : h;
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {
@@ -477,11 +477,16 @@ function paddies(t, E, N, h, wet, step) {
 
 export const at = (E, N) => sample(E, N, 0);
 /** the same without the places that were made level by hand (js/th/pads.js) */
-export const raw = (E, N) => sample(E, N, 0, false);
+export const raw = (E, N) => {
+  const was = { ...S }, // it is asked in the middle of another sample, which goes on with what it has found
+    h = sample(E, N, 0, false);
+  Object.assign(S, was);
+  return h;
+};
 export function even(E, N) {
   if (old(E, N)) return 0;
   const t = find(E, N);
-  return t ? level(E, N, smoothAt(t, E, N), raw) : distant(E, N);
+  return t ? level(E, N, smoothAt(t, E, N), raw, ready) : distant(E, N);
 }
 export function water(E, N) {
   if (old(E, N)) return null;

@@ -70,7 +70,15 @@ class Net:
         for r in rows:
             g = shapely.from_wkb(r["geometry"])
             c = shapely.get_coordinates(g)
+            # a bridge may begin in the middle of a straight kilometre: put a point there
             x, y = en(c[:, 0], c[:, 1])
+            s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
+            ends = {e * s[-1] for q in (r["rail_flags"] or []) + (r["level_rules"] or []) for e in q["between"] or ()}
+            ends = [e for e in sorted(ends) if np.abs(s - e).min() > 2]
+            if ends:
+                at = np.searchsorted(s, ends)
+                c = np.insert(c, at, np.c_[np.interp(ends, s, c[:, 0]), np.interp(ends, s, c[:, 1])], axis=0)
+                x, y = en(c[:, 0], c[:, 1])
             k = [self.node(a, p, q) for a, p, q in zip(map(tuple, np.round(c, 7)), x, y)]
             d = np.hypot(np.diff(x), np.diff(y))
             i += k[:-1]
@@ -82,10 +90,10 @@ class Net:
             for q in r["rail_flags"] or []:
                 a, b = q["between"] or (0, 1)
                 v = sum({"is_bridge": 1, "is_tunnel": 2, "is_covered": 4}.get(z, 0) for z in q["values"])
-                f[(s[1:] > a + 1e-6) & (s[:-1] < b - 1e-6)] |= v
+                f[(s[1:] + s[:-1] > 2 * a) & (s[1:] + s[:-1] < 2 * b)] |= v
             for q in r["level_rules"] or []:
                 a, b = q["between"] or (0, 1)
-                level[(s[1:] > a + 1e-6) & (s[:-1] < b - 1e-6)] = q["value"]
+                level[(s[1:] + s[:-1] > 2 * a) & (s[1:] + s[:-1] < 2 * b)] = q["value"]
             for a, b, v, l in zip(k[:-1], k[1:], f, level):
                 self.flag[(a, b)] = self.flag[(b, a)] = (int(v), int(l))
             self.lines.append(shapely.LineString(np.c_[x, y]))
@@ -232,7 +240,9 @@ for r in infra:
         t = dict(r["source_tags"] or [])
         if n.get("primary"):
             common = dict(n.get("common") or [])
-            stations.append((*map(float, en(c.x, c.y)), n["primary"], common.get("en") or t.get("name:en") or "", r["class"], t))
+            th = n["primary"].replace("พระราชวัง", "")
+            eng = (common.get("en") or t.get("name:en") or "").replace("Sanam Chandra Palace", "Sanam Chan").replace("Royal Thai ", "").replace("Royal ", "")
+            stations.append((*map(float, en(c.x, c.y)), th, eng, r["class"], t))
 SX = cKDTree(np.array([s[:2] for s in stations]))
 
 

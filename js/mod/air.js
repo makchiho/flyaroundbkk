@@ -1,7 +1,9 @@
 // What flies: pigeons wheeling over open ground, egrets going home in lines, bats at dusk, and airliners on the approach to the
 // northern airport, which passes over the city from the south-west. Birds are moved entirely by the vertex shader.
 import * as THREE from 'three';
-import { G, mat, scene, hour, Q } from '../engine.js';
+import { G, mat, scene, hour, Q, alt } from '../engine.js';
+import { land } from '../land/index.js';
+import { O, home as inBangkok } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { LM_FS } from '../lmshade.js';
 import { Build, M } from '../build.js';
@@ -61,7 +63,7 @@ const BIRD_VS = `
 attribute vec2 aW;
 attribute vec4 iA, iB;
 uniform vec3 uEye;
-uniform float uClock, uPx;
+uniform float uClock, uPx, uBase;  // uBase: height of the ground about the eye
 uniform vec3 uKinds;
 varying vec3 vP, vC;
 varying float vW;
@@ -84,10 +86,10 @@ vec3 flight(float t) {
     c = mod(c - uEye.xz + B, 2. * B) - B + uEye.xz;
     float lag = k * (1.5 + .3 * h1(f + 9.)), out_ = k * 1.15 * (h1(f + 11.) < .6 ? side : 1.);
     c += d * (-lag + sin(t * .3 + k) * .4) + q * (out_ + sin(t * .23 + k * .5 + f) * .8);
-    return vec3(c.x, iA.y + sin(t * .11 + f + k * .15) * 5. + o.y * .5, c.y);
+    return vec3(c.x, uBase + iA.y + sin(t * .11 + f + k * .15) * 5. + o.y * .5, c.y);
   }
   // bats: quick, crooked, never twice the same way
-  vec3 B = vec3(90., 0., 90.), c = o * vec3(90., 14., 90.) + vec3(0., iA.y, 0.);
+  vec3 B = vec3(90., 0., 90.), c = o * vec3(90., 14., 90.) + vec3(0., uBase + iA.y, 0.);
   c += vec3(sin(t * .37 + s) * 30. + sin(t * 1.7 + s * 3.) * 5. + sin(t * 4.1 + s) * .9, sin(t * 1.1 + s * 5.) * 4. + sin(t * 3.3 + s) * 1.1,
             cos(t * .31 + s * 2.) * 30. + cos(t * 1.9 + s) * 5. + cos(t * 3.7 + s * 4.) * .9);
   c.xz = mod(c.xz - uEye.xz + B.xz, 2. * B.xz) - B.xz + uEye.xz;
@@ -167,7 +169,7 @@ function flocks() {
   g.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(b), 4));
   g.instanceCount = b.length / 4;
   home.pig = pig;
-  birds = new THREE.Mesh(g, moving(mat(BIRD_VS, COMMON + BIRD_FS, { uClock: clock, uPx, uKinds: kinds }, { side: 2 })));
+  birds = new THREE.Mesh(g, moving(mat(BIRD_VS, COMMON + BIRD_FS, { uClock: clock, uPx, uBase, uKinds: kinds }, { side: 2 })));
   birds.frustumCulled = false;
   birds.matrixAutoUpdate = false;
   birds.renderOrder = 1;
@@ -176,21 +178,29 @@ function flocks() {
 const clock = v(0),
   uPx = v(0.001),
   kinds = v(new THREE.Vector3());
+const uBase = v(0);
+hooks.shift.push((dx, dz) => {
+  if (!settledAt) return;
+  settledAt.x += dx;
+  settledAt.z += dz;
+  for (let i = 0; i < home.pig; i++) ((home.array[i * 4] += dx), (home.array[i * 4 + 2] += dz));
+  home.needsUpdate = true;
+});
 let settledAt = null;
 // give each pigeon flock the nearest home; elsewhere in the city a loose grid of homes stands in for the listed ones
 function settle(eye) {
   if (settledAt && Math.hypot(settledAt.x - eye.x, settledAt.z - eye.z) < 160) return;
   settledAt = eye.clone();
-  const H = HOMES.map(([x, y, h, r]) => [x, h, -y, r]),
+  const H = inBangkok() ? HOMES.map(([x, y, h, r]) => [x, h, -y, r]) : [],
     s = 620,
-    cx = Math.floor(eye.x / s),
-    cz = Math.floor(eye.z / s);
+    cx = Math.floor((eye.x + O.x) / s),
+    cz = Math.floor((eye.z + O.z) / s);
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {
       const q = Math.abs(Math.sin((cx + i) * 12.99 + (cz + j) * 78.23) * 43758.5) % 1,
-        x = (cx + i + 0.2 + q * 0.6) * s,
-        z = (cz + j + 0.2 + ((q * 17) % 1) * 0.6) * s;
-      if (!inHero(x, -z)) H.push([x, 62 + q * 25, z, 30 + q * 26]);
+        x = (cx + i + 0.2 + q * 0.6) * s - O.x,
+        z = (cz + j + 0.2 + ((q * 17) % 1) * 0.6) * s - O.z;
+      if (!inHero(x, -z)) H.push([x, land.at(x, z) + 62 + q * 25, z, 30 + q * 26]);
     }
   H.sort((a, b) => Math.hypot(a[0] - eye.x, a[2] - eye.z) - Math.hypot(b[0] - eye.x, b[2] - eye.z));
   const A = home.array,
@@ -420,9 +430,11 @@ export function update(dt, eye) {
     kinds.value.set(
       day * (1 - 0.85 * rain),
       Math.max(ss(5.6, 6, h) * (1 - ss(7.5, 9, h)), ss(15.8, 17, h) * (1 - ss(18.3, 18.9, h)), 0.14 * day) * (1 - 0.6 * rain),
-      ss(17.9, 18.3, h) * (1 - ss(19.6, 21, h)) * (1 - rain) * (eye.y < 150 ? 1 : 0),
+      ss(17.9, 18.3, h) * (1 - ss(19.6, 21, h)) * (1 - rain) * (alt() < 150 ? 1 : 0),
     );
-    birds.visible = eye.y < 900 && kinds.value.x + kinds.value.y + kinds.value.z > 0.01;
+    const base = land.at(eye.x, eye.z);
+    uBase.value += (base - uBase.value) * (Math.abs(base - uBase.value) > 200 ? 1 : Math.min(1, dt * 0.4));
+    birds.visible = alt() < 900 && kinds.value.x + kinds.value.y + kinds.value.z > 0.01;
     if (birds.visible) settle(eye);
   }
   if (!plane) return;
@@ -432,7 +444,7 @@ export function update(dt, eye) {
     const s = 31500 - ((clock.value * FAST + i * GAP + 700) % (GAP * COUNT)),
       x = RUN.x - Math.cos(RUN.a) * s,
       y = RUN.y - Math.sin(RUN.a) * s;
-    A.array.set([x, i < quiet ? 15 + s * 0.0524 : -900, -y, RUN.a], i * 4);
+    A.array.set([x - O.x, i < quiet ? 15 + s * 0.0524 : -900, -y - O.z, RUN.a], i * 4);
   }
   A.needsUpdate = true;
 }
