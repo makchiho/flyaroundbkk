@@ -124,7 +124,7 @@ export const goat = {
       gait: { top: [1.3, 2.8] },
       pupil: 'max(abs(vX.x) * .8, abs(vX.y) * 2.2) / .5',
       horn: `h += .0; a *= .7 + .5 * smoothstep(.3, .7, fract(vX.y * 14.));`,
-      poses: { stand: {}, graze: { neck: -1.65, nod: 0.7, pitch: -0.14, y: -0.02 }, look: { neck: 0.15 }, lie: lying(-0.42), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
+      poses: { stand: {}, graze: { neck: -1.75, nod: 0.6, pitch: -0.27, y: -0.08 }, look: { neck: 0.15 }, lie: lying(-0.42), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
     },
   }),
 };
@@ -173,7 +173,7 @@ export const deer = {
     also: {
       fur: { n: 5200, len: 0.045, wide: 0.04, lift: 0.16 },
       gait: { top: [1.6, 3.2], gallop: { lift: 0.24, bob: 0.1 }, long: 1.05 },
-      poses: { stand: {}, graze: { neck: -2.0, nod: 0.75, pitch: -0.16, y: -0.02 }, look: { neck: 0.2 }, lie: lying(-0.48) },
+      poses: { stand: {}, graze: { neck: -2.0, nod: 0.6, pitch: -0.27, y: -0.08 }, look: { neck: 0.2 }, lie: lying(-0.48) },
       horn: `a *= .7 + .5 * smoothstep(.3, .7, fract(vX.x * 5. + .3 * sin(vX.y * 20.)));`,
     },
   }),

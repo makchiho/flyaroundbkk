@@ -18,6 +18,7 @@ import { standing } from '../index.js';
 import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
+import * as reef from './reef.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, wash } from './habitat.js';
@@ -28,6 +29,7 @@ import { w, country, wires, lamps, solid, land, toCountry } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
+export const hold = { t: null }; // for pictures: the clock stands still at this second
 const squares = new Map(); // 'i,j' -> { i, j, herds, firm }
 let on = false,
   queued = 0,
@@ -374,6 +376,39 @@ function climbers(h, dt) {
   });
 }
 
+function runners(h, dt) {
+  c.dt = min(0.1, dt);
+  h.beasts ??= Array.from({ length: h.n }, (_, m) => new Beast(h, m));
+  for (const b of h.beasts) {
+    const line = h.wires[floor(dice(b.s, 90) * h.wires.length)],
+      long = line[7],
+      L = 9 + 9 * dice(b.s, 91),
+      q = c.T / L + dice(b.s, 92),
+      n = floor(q),
+      at = (n) => 0.06 + 0.88 * dice(b.s, n, 93),
+      [u0, u1] = [at(n - 1), at(n)],
+      go = min(L * 0.8, (abs(u1 - u0) * long) / 2.4), // seconds on the way
+      f = ((q - n) * L) / go,
+      u = u0 + (u1 - u0) * min(1, f),
+      way = u1 > u0 ? 1 : -1;
+    b.x = h.x + line[0] + (line[3] - line[0]) * u;
+    b.z = h.z + line[2] + (line[5] - line[2]) * u;
+    b.y = line[1] + (line[4] - line[1]) * u - line[6] * 4 * u * (1 - u) + 0.01;
+    b.yaw = atan2(-(line[5] - line[2]) * way, (line[3] - line[0]) * way);
+    b.v = f < 1 ? (abs(u1 - u0) * long) / go : 0;
+    b.w = 0;
+    b.act = f < 1 ? 'go' : n & 1 ? 'sit' : 'stand';
+    b.d = hypot(c.me.x - b.x, c.me.z - b.z);
+    b.here = true;
+    b.I.h = 9; // nothing but the cable underfoot
+    b.up = 0;
+    b.pose(c, b.act, false);
+    stat.live++;
+    const px = show.size(b.B, b.x, b.y, b.z, b.scale);
+    if (abs(px) > 5) cand.push([abs(px), px, b]);
+  }
+}
+
 // ---- a frame ----
 const cand = [];
 function herd(h, eye, dt) {
@@ -392,6 +427,10 @@ function herd(h, eye, dt) {
   if (K.dive) return sea(h);
   if (!seen && !h.beasts) return;
   if (K.wall) return h.d < 60 && seen ? climbers(h, dt) : null;
+  if (K.wire && !land.on) {
+    h.wires ??= wires(h.x, h.z, 45);
+    if (h.wires.length) return c.hour > 5.8 && c.hour < 18.6 ? runners(h, dt) : null;
+  }
   if (!h.way) {
     if (h.tried > 2 || plans <= 0) return;
     plans--;
@@ -442,6 +481,7 @@ export function init(ctx) {
       }
     ((c.me.x += dx), (c.me.z += dz), (was.x += dx), (was.z += dz));
     cars.length = bulbs.length = 0;
+    reef.forget();
   });
 }
 const large = [];
@@ -495,6 +535,7 @@ export function update(dt, eye) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
   }
+  if (land.on) reef.update(eye, c.T, w.sites, w);
   show.end();
   swarm.end();
   // whom the traffic has to wait for
@@ -509,8 +550,8 @@ export function update(dt, eye) {
     }
   }
   stat.squares = squares.size;
-  stat.tris = show.stat.tris + swarm.stat.tris;
-  stat.calls = show.stat.calls + swarm.stat.calls;
+  stat.tris = show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = show.stat.calls + swarm.stat.calls + reef.stat.calls;
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;
   stat.most = max(stat.most * 0.995, ms);

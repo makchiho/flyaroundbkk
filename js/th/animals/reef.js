@@ -1,0 +1,311 @@
+// Coral reefs: boulders, brains, tables, leaves, barrel sponges, sea fans and thickets of staghorn, for those who dive or look down through
+// clear shallows. What grows where follows from the place alone. Two bodies, each in two levels of detail: a round sheet bent into six
+// shapes in the vertex shader, and a bush of branches. Four draw calls, and only where there is a reef.
+//   update(eye, sites, w)
+import * as THREE from 'three';
+import { Q, mat, scene } from '../../engine.js';
+import { COMMON } from '../../glsl.js';
+import { moving, ashore } from '../../traffic/moving.js';
+import { dice } from '../../play/online/clock.js';
+import { later } from '../../hooks.js';
+import { toCountry } from '../../land/frame.js';
+import { THROUGH, DEEP } from './water.js';
+const { hypot, floor, sin, cos, PI, max } = Math,
+  v = (x) => ({ value: x }),
+  TILE = 16,
+  STEP = 2.4; // metres from one coral to the next
+const uAt = v(new THREE.Vector3()),
+  uT = v(0);
+export const stat = { corals: 0, tris: 0, calls: 0 };
+
+const VS = `
+precision highp float;
+attribute vec4 iA, iB; // place from uAt, size; kind, turn, seed, height of the surface from uAt
+uniform vec3 uAt;
+uniform float uT;
+varying vec3 vP, vN, vL;
+varying float vWay, vTip;
+flat varying vec3 vK;
+${THROUGH}
+float hh(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+float bump(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hh(i), hh(i + vec3(1., 0., 0.)), f.x), mix(hh(i + vec3(0., 1., 0.)), hh(i + vec3(1., 1., 0.)), f.x), f.y),
+             mix(mix(hh(i + vec3(0., 0., 1.)), hh(i + vec3(1., 0., 1.)), f.x), mix(hh(i + vec3(0., 1., 1.)), hh(i + vec3(1.)), f.x), f.y), f.z); }
+// the shapes: u once round, t from the foot to the top
+vec3 shape(float k, float u, float t, float s) {
+  float a = u * 6.2832, c = cos(a), d = sin(a), r, y;
+  if (k < 1.5) { // boulder and brain
+    float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
+    float l = bump(vec3(c * r, y, d * r) * (k < .5 ? 2.6 : 1.7) + s * 9.) - .5;
+    r *= 1. + l * (k < .5 ? .55 : .25); y *= 1. + l * .4;
+  } else if (k < 2.5) { // table on a short stalk, uneven rim
+    float R = 1. + .28 * (bump(vec3(c * 1.6, s * 7., d * 1.6)) - .5) * 2.;
+    if (t < .3) { r = mix(.24, .15, t / .3); y = t / .3 * .38; }
+    else if (t < .8) { float q = (t - .3) / .5; r = mix(.15, R, q); y = .38 + .15 * sqrt(q); }
+    else { float q = (1. - t) / .2; r = R * q; y = .57 + .03 * (bump(vec3(c * r, s, d * r) * 6.) - .5); }
+  } else if (k < 3.5) { // barrel sponge, ribbed, hollow
+    float rib = 1. + .07 * sin(a * 11.) * step(t, .62);
+    if (t < .62) { float q = t / .62; r = (.30 + .22 * sin(q * 2.4)) * rib; y = q * 1.05; }
+    else { float q = (t - .62) / .38; r = mix(.40, .16, q); y = 1.05 - .55 * q; }
+  } else { // leaves in a bowl with a wavy rim
+    r = .1 + .95 * t; y = .7 * pow(t, 1.4) + .16 * t * t * sin(a * 5. + s * 20.) + .07 * t * sin(a * 11. + s * 50.);
+  }
+  return vec3(c * r, y, d * r);
+}
+void main() {
+  float k = iB.x, s = iB.z;
+  vec3 p, n;
+  vTip = position.y;
+#ifdef BUSH
+  p = position; n = normal; vTip = uv.x;
+  p.xz *= .85 + .3 * hh(vec3(floor(uv.y + .5), s * 91., 1.));
+#else
+  float u = position.x, t = position.y;
+  if (k > 4.5) { // a fan, flat, waving a little with the swell
+    float a = (u * 1.12 - .06) * 3.1416;
+    p = vec3(cos(a) * t * .95, sin(a) * t * 1.1 + .1 * t, .12 * sin(t * 3. + s * 9.) + .1 * t * sin(uT * .9 + iA.x + p.x));
+    n = vec3(.15 * cos(a), .1, 1.);
+  } else {
+    p = shape(k, u, t, s);
+    vec3 a = shape(k, u + .012, t, s) - p, b = shape(k, u, t + .012, s) - p;
+    n = cross(b, a);
+    if (dot(n, n) < 1e-9) n = vec3(0., 1., 0.);
+  }
+#endif
+  float c = cos(iB.y), d = sin(iB.y);
+  mat3 M = mat3(c, 0., -d, 0., 1., 0., d, 0., c);
+  vL = p; // its own measure, for the pattern
+  vK = vec3(k, s, iA.w);
+  vN = M * normalize(n);
+  vP = iA.xyz + M * p * iA.w;
+  vec3 off = uAt - cameraPosition;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * through(vP + off, iB.w + off.y, vWay), 1.);
+}`;
+const FS = `
+uniform vec3 uAt;
+uniform float uT;
+varying vec3 vP, vN, vL;
+varying float vWay, vTip;
+flat varying vec3 vK;
+${DEEP}
+void main() {
+  vec3 P = vP + uAt, V = normalize(uCam - P), N = normalize(vN);
+  if (dot(N, V) < 0.) N = -N;
+  float k = vK.x, s = vK.y, px = length(uCam - P) * .0012 / vK.z;
+  vec4 q = textureLod(tNoise, vL.xz * .35 + vL.y * .23 + s * 7., WLOD(px, .35)), g = textureLod(tNoise, vL.xz * 1.7 + vL.y * 1.1 + s, WLOD(px, 1.7));
+  vec3 a;
+  float pick = fract(s * 13.7), polyp = g.a;
+#ifdef BUSH
+  // brown to olive branches with pale growing tips, some violet or blue
+  a = pick < .5 ? vec3(.26, .17, .075) : pick < .75 ? vec3(.30, .25, .10) : pick < .9 ? vec3(.16, .15, .32) : vec3(.40, .30, .22);
+  a = mix(a, a * 1.2 + vec3(.24, .22, .20), smoothstep(.7, 1., vTip));
+#else
+  if (k < .5) a = pick < .6 ? vec3(.30, .24, .10) : pick < .8 ? vec3(.21, .20, .08) : vec3(.30, .20, .26);
+  else if (k < 1.5) { // winding grooves
+    a = pick < .5 ? vec3(.33, .25, .11) : vec3(.20, .24, .12);
+    float w = sin((vL.x + vL.y * .7 + q.r * .55) * 34. + 5. * sin((vL.z + q.g * .4) * 15.)), f = smoothstep(.05, .012, px);
+    a *= mix(1., .55 + .7 * smoothstep(-.4, .5, w), f);
+  } else if (k < 2.5) a = (pick < .6 ? vec3(.28, .21, .11) : vec3(.22, .25, .16)) + vec3(.16, .15, .15) * smoothstep(.85, 1.1, length(vL.xz));
+  else if (k < 3.5) a = vec3(.30, .115, .10) * (.8 + .5 * smoothstep(.2, .6, sin(atan(vL.z, vL.x) * 11.)));
+  else if (k < 4.5) a = mix(vec3(.30, .27, .10), vec3(.42, .40, .22), smoothstep(.8, 1.05, length(vL.xz)));
+  else { // a net of fine branches: what lies between them is not there
+    a = pick < .5 ? vec3(.42, .07, .06) : pick < .8 ? vec3(.50, .24, .05) : vec3(.38, .10, .30);
+    float r = length(vL.xy), an = atan(vL.y, vL.x) * 26. + 3. * sin(r * 9. + s * 20.), f = smoothstep(.06, .02, px);
+    float net = max(smoothstep(.45, .8, abs(sin(an * .5 * floor(1.5 + r * 2.)))), smoothstep(.6, .9, sin(r * 70. + 2. * sin(an))));
+    if (mix(.62, net, f) < .45 + .1 * q.r || r > .95 + .16 * q.g) discard;
+  }
+#endif
+  a *= (.62 + .75 * q.r) * (.75 + .5 * polyp);
+  // sand and algae towards the foot
+  a = mix(vec3(.17, .16, .10), a, smoothstep(-.02, .2, vL.y + q.b * .1));
+  float ao = smoothstep(-.1, .55, vL.y) * .6 + .4;
+  vec3 c = lit(a, N, P, .85, 0., .03, ao);
+  // the net of light that the waves throw on the bottom
+  vec2 u = P.xz * .55;
+  float w1 = sin(u.x * 2.1 + uT * 1.1 + 2. * sin(u.y * 1.3 + uT * .7)), w2 = sin(u.y * 2.3 - uT * .9 + 2. * sin(u.x * 1.7 - uT * .8));
+  c *= 1. + .55 * pow(max(0., 1. - abs(w1 + w2) * .8), 3.) * max(N.y, 0.);
+  if (sunk(vWay, .07, c)) discard;
+  gl_FragColor = vec4(c, 1.);
+}`;
+function sheet(nu, nt) {
+  const P = [],
+    I = [];
+  for (let j = 0; j <= nt; j++) for (let i = 0; i <= nu; i++) P.push(i / nu, j / nt, 0);
+  for (let j = 0; j < nt; j++)
+    for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i;
+      I.push(a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2);
+    }
+  return { P, I };
+}
+// staghorn: branches that fork upwards. fine: how many, and how many sides
+function bush(many, sides) {
+  const P = [],
+    N = [],
+    T = [],
+    I = [];
+  let no = 0;
+  const twig = (x, y, z, dx, dy, dz, l, r, depth) => {
+    const b = P.length / 3,
+      e = [x + dx * l, y + dy * l, z + dz * l],
+      ux = -dz,
+      uz = dx,
+      k = hypot(ux, uz) || 1;
+    no++;
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * 2 * PI,
+          c = cos(a),
+          s = sin(a),
+          // two directions across the twig
+          nx = (ux / k) * c - ((dy * uz) / k) * s,
+          ny = ((dz * ux - dx * uz) / k) * -s,
+          nz = (uz / k) * c + ((dy * ux) / k) * s,
+          R = r * (j ? 0.62 : 1);
+        P.push((j ? e[0] : x) + nx * R, (j ? e[1] : y) + ny * R, (j ? e[2] : z) + nz * R);
+        N.push(nx, ny, nz);
+        T.push(j ? (depth ? 0.55 : 1) : depth === 2 ? 0 : 0.55 - 0.2 * depth, no);
+      }
+    P.push(e[0] + dx * r, e[1] + dy * r, e[2] + dz * r);
+    N.push(dx, dy, dz);
+    T.push(depth ? 0.55 : 1, no);
+    for (let i = 0; i < sides; i++) {
+      const n = (i + 1) % sides;
+      I.push(b + i, b + sides + i, b + n, b + n, b + sides + i, b + sides + n, b + sides + i, b + 2 * sides, b + sides + n);
+    }
+    if (depth)
+      for (let q = 0; q < 2 + (depth > 1 ? 1 : 0); q++) {
+        const a = dice(no, q, 1) * 2 * PI,
+          t = 0.55 + 0.45 * dice(no, q, 2);
+        let X = dx + cos(a) * 0.75,
+          Y = dy * 0.8 + 0.35,
+          Z = dz + sin(a) * 0.75;
+        const m = hypot(X, Y, Z);
+        ((X /= m), (Y /= m), (Z /= m));
+        twig(x + dx * l * t, y + dy * l * t, z + dz * l * t, X, Y, Z, l * (0.62 + 0.25 * dice(no, q, 3)), r * 0.72, depth - 1);
+      }
+  };
+  for (let i = 0; i < many; i++) {
+    const a = (i / many) * 2 * PI + dice(i, 5),
+      s = 0.35 + 0.35 * dice(i, 6);
+    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 3 ? 2 : 1);
+  }
+  return { P, N, T, I };
+}
+let herds = null;
+const make = ({ P, N, T, I }, most, m) => {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+  if (N) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3));
+  if (T) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T), 2));
+  g.setIndex(I);
+  const a = ['iA', 'iB'].map((k) => {
+    const b = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
+    g.setAttribute(k, b);
+    return b;
+  });
+  const o = new THREE.Mesh(g, m);
+  o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
+  o.renderOrder = 0.55;
+  scene.add(ashore(o));
+  return { o, g, a, most, n: 0, tris: I.length / 3 };
+};
+function init() {
+  const k = Q.near < 2000 ? 0.45 : 1,
+    m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT }, { side: THREE.DoubleSide })),
+    round = m(''),
+    twigs = m('#define BUSH\n');
+  herds = [
+    [make(sheet(24, 14), Math.round(150 * k), round), make(sheet(9, 6), Math.round(1500 * k), round)],
+    [make(bush(7, 5), Math.round(70 * k), twigs), make(bush(7, 3), Math.round(700 * k), twigs)],
+  ];
+}
+// ---- what grows where ----
+const tiles = new Map(); // 'i,j' of 16 m squares -> [[E, N, y, level, kind, size, turn, seed], ...]
+function plant(i, j, rich, w) {
+  const out = [];
+  for (let a = 0; a * STEP < TILE; a++)
+    for (let b = 0; b * STEP < TILE; b++) {
+      const s = [i * 7 + a, j * 7 + b],
+        d = (k) => dice(s[0], s[1], k),
+        E = i * TILE + (a + d(1)) * STEP,
+        N = j * TILE + (b + d(2)) * STEP,
+        level = w.waterAt(E, N);
+      if (level === null) continue;
+      const y = w.at(E, N),
+        deep = level - y;
+      if (deep < 1 || deep > 14) continue;
+      // gardens and bare sand take turns
+      const patch = 0.5 + 0.5 * sin(E / 17 + 2 * sin(N / 23)) * cos(N / 19 + 1.7 * sin(E / 29));
+      if (d(3) > rich * (0.15 + 1.1 * patch)) continue;
+      const q = d(4) + 0.12 * (dice(floor(E / 9), floor(N / 9), 5) - 0.5), // the same kinds stand together
+        // tables and staghorn like the light, fans and sponges the depth
+        kind = q < 0.34 ? 6 : q < 0.52 ? 0 : q < 0.62 ? 1 : q < 0.78 ? (deep < 8 ? 2 : 5) : q < 0.9 ? 4 : deep > 4 ? (q < 0.95 ? 3 : 5) : 0,
+        big = [0.9, 0.7, 1.0, 0.65, 0.6, 0.75, 0.95][kind] * (0.45 + 0.95 * d(6) ** 1.6),
+        size = Math.min(big, deep * 0.55);
+      out.push([E, N, y - 0.04 * size, level, kind, size, d(7) * 2 * PI, d(8)]);
+    }
+  return out;
+}
+let at = null,
+  waits = 0;
+export const forget = () => (at = null); // the scene is measured from another point
+export function update(eye, T, sites, w) {
+  stat.tris = stat.calls = 0;
+  const show = (yes) => herds?.forEach((L) => L.forEach((h) => ((h.o.visible = yes && h.n > 0), yes && h.n && ((stat.tris += h.n * h.tris), stat.calls++))));
+  const [E, N] = toCountry(eye.x, eye.z),
+    site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
+  if (!site || eye.y > 45) return show(false);
+  if (!herds) init();
+  uT.value = T % 4096;
+  const R = Q.near < 2000 ? 45 : 85,
+    I = floor(E / TILE),
+    J = floor(N / TILE),
+    n = Math.ceil(R / TILE);
+  for (let i = I - n; i <= I + n && waits < 6; i++)
+    for (let j = J - n; j <= J + n && waits < 6; j++) {
+      const k = `${i},${j}`;
+      if (tiles.has(k) || hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) > R + 12) continue;
+      tiles.set(k, null);
+      waits++;
+      later(() => {
+        waits--;
+        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? plant(i, j, site.rich ?? 0.7, w) : []);
+        at = null;
+      });
+    }
+  if (!at || hypot(at[0] - E, at[1] - N) > 4) {
+    at = [E, N];
+    uAt.value.set(eye.x, eye.y, eye.z);
+    for (const L of herds) for (const h of L) h.n = 0;
+    for (const [k, list] of tiles) {
+      const [i, j] = k.split(',').map(Number);
+      if (hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) > R + 40) {
+        if (list) tiles.delete(k);
+        continue;
+      }
+      for (const [e, n_, y, level, kind, size, turn, seed] of list ?? []) {
+        const d = hypot(e - E, n_ - N);
+        if (d > R) continue;
+        const L = herds[kind === 6 ? 1 : 0],
+          h = d < 11 + 6 * size && L[0].n < L[0].most ? L[0] : L[1];
+        if (h.n >= h.most) continue;
+        const o = h.n++ * 4;
+        h.a[0].array.set([e - E, y - eye.y, -(n_ - N), size], o);
+        h.a[1].array.set([kind, turn, seed, level - eye.y], o);
+      }
+    }
+    stat.corals = 0;
+    for (const L of herds)
+      for (const h of L) {
+        h.g.instanceCount = h.n;
+        stat.corals += h.n;
+        for (const b of h.a) {
+          b.clearUpdateRanges();
+          b.addUpdateRange(0, max(1, h.n) * 4);
+          b.needsUpdate = true;
+        }
+      }
+  }
+  show(true);
+}

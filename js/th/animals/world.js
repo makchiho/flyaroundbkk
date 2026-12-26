@@ -152,7 +152,8 @@ export function wires(x, z, r) {
         ]);
     }
   }
-  return out;
+  // the same order for everybody, whichever cell came first
+  return out.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
 }
 export function lamps(x, z, r, most) {
   const out = [];
