@@ -393,16 +393,14 @@ export class Place {
       addLamps(id, L.map((l) => ((p) => [p[0], l.y + this.y0, p[1], l.s])(this.toScene(l.x, l.z)))); // prettier-ignore
     uproot(id);
     if (trees.length) {
-      const y0 = this.y0,
-        own = new Map();
+      const y0 = this.y0;
       plant(
         id,
         trees.map(([kind, x, z, h, turn, lamp, wide, y]) => {
           const [X, Z] = this.toScene(x, z);
-          if (y !== undefined) own.set(X + ',' + Z, y0 + y);
-          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide];
+          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide, y === undefined ? undefined : y0 + y];
         }),
-        { ground: (X, Z) => own.get(X + ',' + Z) ?? (this.flat ? y0 : land.at(X, Z)) },
+        { ground: (X, Z) => (this.flat ? y0 : land.at(X, Z)) },
       );
     }
   }

@@ -1,6 +1,7 @@
 // The one shader of all places. What a surface is made of comes from the table in mats.js, its pattern from the reliefs, and what the
 // weather has done to it from its age, its height above the ground and how open it lies to the rain. Patterns are measured in metres of the
 // place itself, so nothing swims or crawls however far the country is from the middle of the scene.
+import { karst } from '../../shade/karst-texture.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
@@ -469,7 +470,7 @@ export function materials() {
     mat: get,
     /** see Place.skin() */
     skin({ glsl = '', main = '', uniforms = {} }) {
-      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms() : uniforms };
+      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms({ karst }) : uniforms };
     },
     dispose() {
       for (const m of have.values()) m.dispose();
