@@ -258,7 +258,7 @@ function words(now) {
   const o = play.offer,
     verb = !o ? '' : o.say ? own(o.say) : o.id === 'in' && own(o) ? t('in_name', { name: own(o) }) : t(o.id);
   S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : '');
-  pads.show(play.mode, verb);
+  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb);
   // the next corner
   const n = way.now;
   if (way.goal && n?.step) {
