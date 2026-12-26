@@ -6,7 +6,8 @@ import { desk } from './hud/desk.js';
 import { PROVINCES } from './hud/thailand.js';
 import { known, KINDS } from './hud/known.js';
 import { t, own, other, lang, metres, minutes, tongueOf, dress } from './hud/say.js';
-import { kept, keep } from './hud/save.js';
+import { kept, keep, once } from './hud/save.js';
+import { wishes } from './hud/wishes.js';
 const { min, max, abs, hypot, log2, exp, log, floor, round, PI } = Math,
   cl = (x, a, b) => max(a, min(b, x)),
   FONT = 'Kanit, "Noto Sans Thai", system-ui, sans-serif',
@@ -20,13 +21,12 @@ const HTML = `
 </div>
 <div class="a-card" hidden>
   <h2 tabindex="-1"></h2><p class="a-th"></p><p class="a-what"></p><p class="a-line"></p>
-  <div class="a-do">
-    <button type="button" data-do="way" class="main"></button>
-    <button type="button" data-do="go" aria-expanded="false"></button>
-    <button type="button" data-do="pin"></button>
-  </div>
-  <div class="a-how" hidden>
+  <div class="a-how" role="group">
     <button type="button" data-how="foot"></button><button type="button" data-how="drive"></button><button type="button" data-how="fly"></button>
+  </div>
+  <div class="a-do">
+    <button type="button" data-do="way"></button>
+    <button type="button" data-do="pin"></button>
   </div>
   <button type="button" class="a-away" data-t-label="close"></button>
 </div>
@@ -38,7 +38,7 @@ const HTML = `
   <button type="button" data-do="all"></button>
 </div>
 <button type="button" class="sheet-close" data-t="close"></button>`;
-export function atlas({ me, way, jump, shut, marks }) {
+export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } }) {
   const root = document.createElement('div');
   root.id = 'atlas';
   root.className = 'sheet';
@@ -71,16 +71,24 @@ export function atlas({ me, way, jump, shut, marks }) {
   const X = (E) => W / 2 + (E - cam.E) / cam.k,
     Y = (N) => H / 2 - (N - cam.N) / cam.k,
     at = (x, y) => [cam.E + (x - W / 2) * cam.k, cam.N - (y - H / 2) * cam.k];
+  const wish = wishes(
+    (p) => fly(p),
+    () => (dirty = true),
+  );
+  $('.a-map').after(wish.box);
   const words = () => {
     dress(root);
+    wish.words();
     input.placeholder = t('find');
     input.setAttribute('aria-label', t('find'));
     c.setAttribute('aria-label', t('map'));
     $('[data-do=me]').textContent = t('where_am_i');
     $('[data-do=all]').textContent = t('whole');
-    $('[data-how=foot]').textContent = t('on_foot');
-    $('[data-how=drive]').textContent = t('in_ride');
-    $('[data-how=fly]').textContent = t('in_air');
+    // the three words of the beginning: one touch, and one is there
+    $('.a-how').setAttribute('aria-label', t('go_there'));
+    $('[data-how=foot]').textContent = t('walk');
+    $('[data-how=drive]').textContent = t('drive');
+    $('[data-how=fly]').textContent = t('fly');
     $('.a-away').textContent = '×';
     $('.a-been').textContent = t('provinces_n', { n: PROVINCES.filter((p) => kept.stamps[p[0]]).length });
   };
@@ -95,7 +103,12 @@ export function atlas({ me, way, jump, shut, marks }) {
   addEventListener('resize', () => open && size());
 
   // ---- moving about ----
-  const whole = () => ({ E: 160000, N: -40000, k: max(1720000 / max(200, H - 60), 800000 / max(200, W - 20)) });
+  const whole = () => {
+    // clear of the words beside it on a wide screen, of those below it on a narrow one
+    const side = W > 760,
+      k = max(1660000 / max(200, H - (side ? 40 : 210)), 800000 / max(200, W - (side ? 420 : 20)));
+    return { E: 160000 - (side ? min(150, W * 0.1) * k : 0), N: -55000 - (side ? 0 : 85 * k), k };
+  };
   const clamp = (o) => {
     o.k = cl(o.k, CLOSE, max(FAR, whole().k * 1.1));
     o.E = cl(o.E, -420000, 780000);
@@ -226,8 +239,7 @@ export function atlas({ me, way, jump, shut, marks }) {
     picked = p;
     dirty = true;
     card.hidden = !p;
-    $('.a-how').hidden = true;
-    $('[data-do=go]').setAttribute('aria-expanded', 'false');
+    $('[data-how=drive]').hidden = !can.drive();
     if (!p) return;
     tell(p);
     if (p.kind === '.' || !p.area) {
@@ -257,7 +269,6 @@ export function atlas({ me, way, jump, shut, marks }) {
     $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : p.line ? own(p.line) : ''; // prettier-ignore
     $('.a-line').classList.toggle('big', !!isGoal && !!way.route);
     $('[data-do=way]').textContent = isGoal ? t(way.route ? 'set_off' : way.none ? 'stop_way' : 'finding') : t('take_me');
-    $('[data-do=go]').textContent = t('go_there');
     $('[data-do=pin]').textContent = t(pinOf(p) < 0 ? 'pin' : 'unpin');
   };
   root.addEventListener('click', (e) => {
@@ -277,13 +288,6 @@ export function atlas({ me, way, jump, shut, marks }) {
       case 'all': {
         const w = whole();
         return goTo(w.E, w.N, w.k);
-      }
-      case 'go': {
-        const h = $('.a-how');
-        h.hidden = !h.hidden;
-        b.setAttribute('aria-expanded', String(!h.hidden));
-        if (!h.hidden) h.firstElementChild.focus();
-        return;
       }
       case 'pin': {
         const i = pinOf(p);
@@ -370,6 +374,9 @@ export function atlas({ me, way, jump, shut, marks }) {
     found = [];
     list();
     c.focus({ preventScroll: true });
+    fly(same, k);
+  };
+  const fly = (same, k = cl((same.size || 300) / 90, 6, 90)) => {
     pick(same);
     const r = card.getBoundingClientRect();
     goTo(same.E - (W > 760 ? (r.width / 2) * k * 0.6 : 0), same.N - (W > 760 ? 0 : (r.height / 2) * k), k);
@@ -454,6 +461,71 @@ export function atlas({ me, way, jump, shut, marks }) {
     }
     return L.sort((a, b) => a[0] - b[0]);
   };
+  let land = null; // the country as one shape, in metres east and south
+  const shape = (P) => {
+    const path = new Path2D();
+    for (const a of P)
+      for (const r of a.rings) {
+        let e = 1e9,
+          n = 1e9;
+        for (let i = 0; i < r.length; i += 2) {
+          if (i && abs(r[i] - e) + abs(r[i + 1] - n) < 700) continue;
+          i ? path.lineTo(r[i], -r[i + 1]) : path.moveTo(r[i], -r[i + 1]);
+          e = r[i];
+          n = r[i + 1];
+        }
+        path.closePath();
+      }
+    return path;
+  };
+  // every sight of the country as a small warm light, and from the words at the side a line to those of the day
+  const lights = () => {
+    const a = cl(log2(cam.k / 420) / 1.2, 0, 1),
+      show = a > 0.5 && !picked && !way.goal;
+    if (wish.shown !== show) ((wish.shown = show), wish.box.classList.toggle('on', show), show && wish.show());
+    if (!a) return;
+    g.globalAlpha = a;
+    g.globalCompositeOperation = 'lighter';
+    for (const p of known) {
+      if (!p.famous) continue;
+      const x = X(p.E),
+        y = Y(p.N),
+        G = g.createRadialGradient(x, y, 0, x, y, 8);
+      G.addColorStop(0, 'rgba(255,206,130,.95)');
+      G.addColorStop(0.2, 'rgba(255,170,84,.5)');
+      G.addColorStop(1, 'rgba(255,140,60,0)');
+      g.fillStyle = G;
+      g.fillRect(x - 8, y - 8, 16, 16);
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (show) {
+      const mark = (p, on) => {
+        g.beginPath();
+        g.arc(X(p.E), Y(p.N), on ? 7 : 4, 0, 7);
+        g.lineWidth = on ? 3 : 1.6;
+        g.strokeStyle = '#fff';
+        g.stroke();
+        if (on) ((g.fillStyle = INK.way), g.fill());
+      };
+      for (const [p, x, y] of wish.ends()) {
+        const on = wish.at === p,
+          u = X(p.E),
+          v = Y(p.N),
+          bend = min(60, abs(v - y));
+        g.beginPath();
+        g.moveTo(x, y);
+        // straight out from the words, then down or up to the place
+        g.lineTo(max(x, u - bend - 14), y);
+        g.lineTo(u - 6, v);
+        g.lineWidth = on ? 2 : 1;
+        g.strokeStyle = on ? INK.way : wish.at ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.42)';
+        g.stroke();
+        if (!on) mark(p, false);
+      }
+      if (wish.at) mark(wish.at, true);
+    }
+    g.globalAlpha = 1;
+  };
   const draw = () => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = INK.land;
@@ -465,10 +537,30 @@ export function atlas({ me, way, jump, shut, marks }) {
       hh = (H / 2) * cam.k;
     lay(g, cam.E - hw, cam.N - hh, cam.E + hw, cam.N + hh, cam.k * (s > 1.4 ? 1 : 0.9));
     g.setTransform(s, 0, 0, s, 0, 0);
+    // the whole country: it lies in the light and its neighbours in the dark
+    const far = cl(log2(cam.k / 260) / 1.6, 0, 1);
+    if (areas && far) {
+      land ||= shape(areas.provinces);
+      const v = round(255 * (1 - 0.58 * far)),
+        l = round(255 * 0.68 * far);
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'color-dodge';
+      g.fillStyle = `rgb(${l},${l},${round(l * 0.94)})`;
+      g.save();
+      g.transform(1 / cam.k, 0, 0, 1 / cam.k, W / 2 - cam.E / cam.k, H / 2 + cam.N / cam.k);
+      g.fill(land);
+      g.restore();
+      g.globalCompositeOperation = 'source-over';
+    }
     // where you have been; the borders themselves are in the picture of the ground
     if (areas && cam.k > 20) {
       g.fillStyle = 'rgba(255, 79, 157, .2)';
+      // strong from afar, gone where one reads streets
+      g.globalAlpha = cl((log2(cam.k) - log2(20)) / 3.3, 0, 1);
       for (const a of areas.provinces) if (kept.stamps[a.id] && seen(a.box)) (rings(a.rings), g.fill());
+      g.globalAlpha = 1;
     }
     if (way.route) {
       const l = way.route.line,
@@ -492,6 +584,7 @@ export function atlas({ me, way, jump, shut, marks }) {
       g.stroke();
       g.setLineDash([]);
     }
+    lights();
     // names, none over another
     drawn = [];
     const written = [],
@@ -690,7 +783,7 @@ export function atlas({ me, way, jump, shut, marks }) {
     look: (E, N, k) => goTo(E, N, k),
     pick,
     /** at: a place to show, or nothing for where you are */
-    show(p) {
+    show(p, o = {}) {
       if (open) return;
       open = true;
       root.hidden = false;
@@ -700,6 +793,8 @@ export function atlas({ me, way, jump, shut, marks }) {
       Object.assign(cam, to);
       if (!areas) desk.areas().then((a) => a && ((areas = a), (dirty = true))).catch(() => {}); // prettier-ignore
       if (way.route) fit(way.route.line);
+      // the first time, all of it: there is more than this street. Later, where one is
+      else if (once('map') || o.whole) (Object.assign(cam, whole()), Object.assign(to, cam));
       if (p) (pick(p), goTo(p.E, p.N, p.k || 4));
       last = performance.now();
       dirty = true;

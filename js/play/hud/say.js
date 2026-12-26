@@ -4,6 +4,8 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   walk: ['Walk', 'เดิน'],
+  anywhere: ['Anywhere', 'ไปไหนก็ได้'],
+  where_to: ['Where to?', 'ไปไหนดี'],
   drive: ['Drive', 'ขับรถ'],
   fly: ['Fly', 'บิน'],
   go_on: ['Go on where you were', 'ไปต่อจากเดิม'],
@@ -138,6 +140,10 @@ export const WORDS = {
   invert: ['Turn up and down round', 'สลับบนล่าง'],
   look_speed: ['Speed of looking', 'ความไวการหันมอง'],
   sound: ['Sound', 'เสียง'],
+  radio: ['Radio', 'วิทยุ'],
+  radio_off: ['Radio off', 'ปิดวิทยุ'],
+  loud: ['How loud', 'ความดัง'],
+  h_radio: ['next station', 'เปลี่ยนสถานี'],
   language: ['Language', 'ภาษา'],
   tilting: ['Steer by tilting the phone', 'เอียงเครื่องเพื่อเลี้ยว'],
   one_thumb: ['Go and brake with the left thumb', 'เร่งและเบรกด้วยนิ้วซ้าย'],

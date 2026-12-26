@@ -35,11 +35,18 @@ export function panels({ me, S, ctx, hud }) {
       if (me.out) grab();
       ctx.canvas.focus({ preventScroll: true });
     };
-  const showMap = (p) => {
+  const showMap = (p, o) => {
       if (open) return;
-      map ||= atlas({ me, way, jump, shut: shutMap, marks: () => [...hud.marks, ...todo.marksOf()] });
+      map ||= atlas({
+        me,
+        way,
+        jump,
+        shut: shutMap,
+        marks: () => [...hud.marks, ...todo.marksOf()],
+        can: { drive: () => !!play.vehicles },
+      });
       over('map');
-      map.show(p);
+      map.show(p, o);
     },
     shutMap = () => {
       map.hide();
@@ -70,8 +77,8 @@ export function panels({ me, S, ctx, hud }) {
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board })[w]?.() ?? true, // prettier-ignore
-    pages: { together, wardrobe, stories, departures }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
+    pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},
     map: () => showMap(),
@@ -156,6 +163,7 @@ export function panels({ me, S, ctx, hud }) {
   start({
     can: { drive: () => !!play.vehicles },
     walk: away('foot'),
+    anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
     drive: away('drive'),
     fly: () => page('fly')?.click(),
     goOn: () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(kept.last[0], kept.last[1], { mode: kept.last[3], yaw: kept.last[2], ride: kept.last[4] })), // prettier-ignore
