@@ -167,20 +167,24 @@ if (isMainThread) {
     });
     await test('two friends in one train stay in their places', async () => {
       // the same train for both, from the timetable: one sits, the other one stands two metres away and then walks up to them
-      const on = (p, seat) => p(async (g, seat) => {
+      const on = (p, seat, same) => p(async (g, seat, same) => {
         g.T ??= await g.trains((n) => import('node:fs/promises').then((f) => f.readFile(new URL('../js/th/transit/data/' + n, 'file://' + process.cwd() + '/server/'))), ['south']);
         const { transit, trains } = g.T, l = transit.lines.find((q) => q.id === 'south');
-        let best = null;
-        // Hua Hin and round about, one that runs fast for the next minute
-        l.each(transit.time(), 100000, 500000, (no, way, kind, s, v) => l.kindOf(no) !== 'freight' && Math.abs(v) > 20 && (!best || no * 2 + way < best[0]) && (best = [no * 2 + way, no, way]));
+        let best = same;
+        // the first one that runs now and in ten seconds as well; they all stand at their stations at the same time
+        const runs = (t) => { const L = new Map(); l.each(t, 0, l.len, (no, way, _, s, v) => Math.abs(v) > 10 && l.kindOf(no) !== 'freight' && L.set(no * 2 + way, [no, way])); return L; };
+        for (let k = 0; k < 900 && !best; k++) {
+          const later = runs(transit.time() + 10);
+          for (const [q, a] of runs(transit.time())) if (later.has(q)) { best = [0, ...a]; break; }
+          if (!best) await new Promise((r) => setTimeout(r, 100));
+        }
         const trip = trains.train(l, best[1], best[2]);
         trains.aboard(trip, { x: 0, z: 0 });
         transit.me.seat = seat;
-        g.key = trip.key;
-        return trip.key;
-      }, seat); // prettier-ignore
-      const keys = [await on(a, { hip: [1, 1.7, 0.9], f: 1 }), await on(b, null)];
-      assert(keys[0] === keys[1], 'two trains: ' + keys);
+        return [...best, trip.key];
+      }, seat, same); // prettier-ignore
+      const which = await on(a, { hip: [1, 1.7, 0.9], f: 1 });
+      await on(b, null, which);
       const inside = (p) => p((g) => {
         const o = g.online.near[0], c = g.online.carrier(g.online.aboard().id), q = c.clone().invert(), f = (E, y, N) => { const v = g.play.ctx_v(E, y, N).applyMatrix4(q); return [v.x, v.y, v.z]; };
         return { v: Math.hypot(g.play.me.vx, g.play.me.vz), me: [g.online.aboard().x, g.online.aboard().z], o: f(o.E, o.y, o.N), taken: g.online.taken(...g.play.ctx_v(o.E, o.y + 0.52, o.N).toArray()) };
