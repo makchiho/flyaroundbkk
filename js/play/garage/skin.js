@@ -3,7 +3,7 @@
 // glass is real glass over a real interior, with rain on it.
 import { mat, riding } from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
-import { HEAD, MAIN, CAR_HEAD, vehFS } from '../../traffic/shade.js';
+import { HEAD, MAIN, CAR_HEAD, defs, vehFS } from '../../traffic/shade.js';
 import { CAR, INSIDE, LAMPS } from '../../traffic/shade-car.js';
 import { BIG, BIG_HEAD } from '../../traffic/shade-big.js';
 import { BIKE } from '../../traffic/shade-bike.js';
@@ -67,11 +67,6 @@ void main() {
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * r, 1.);
 }
 `;
-const defs = (o) =>
-  (o.boats ? '#define BOATS\n' : '') +
-  (o.cars ? '#define CARS\n' : '') +
-  (o.bigs ? '#define BIGS\n' : '') +
-  (o.bikes ? '#define BIKES\n' : '');
 // Axes by the matrix instead of the heading alone; sunlight kept off by a roof of its own; dirt that comes with driving
 const OWN = `
 uniform mat3 uAx;
@@ -90,33 +85,6 @@ const own = (s) =>
     .replace(/vec3 local\(vec3 d\)[^\n]*/, 'vec3 local(vec3 d) { return d * uAx; }')
     .replace('float worn = .25 + .75 * fract(sd * 43.),', 'float worn = .15 + .35 * fract(sd * 43.) + uDirt * 2.4,')
     .replace('film = clamp(film * worn', 'film = clamp((film + uDirt * .22 * smoothstep(1.3, .5, y)) * worn');
-// varnished planks, vW = metres along and share of the height (9: a floor, seen from above), and canvas in stripes
-const WOOD = `
-  } else if (m == 23) {
-    bool floor_ = vW.y > 5.;
-    vec4 g = ns(vec2(L.x * .23, floor_ ? L.z * 3.1 : L.y * 3.1) + L.z * .05), n_ = ns(vec2(L.x + L.z, L.y * 2.) * .21);
-    float q = floor_ ? L.z / .14 : L.y / .15, i = floor(q), f_ = fract(q);
-    s.a = vC * (.62 + .78 * g.r) * (.80 + .4 * h11(i * 3.7));
-    s.a *= 1. - .7 * line((min(f_, 1. - f_)) * .15, .005, fwidth(q) * .15);
-    float wear_ = smoothstep(.45, .75, n_.g);
-    s.a = mix(s.a, s.a * 1.5 + .02, wear_ * (floor_ ? .7 : .35));
-    float weed = smoothstep(.16 + .10 * n_.g, -.02, L.y) * (floor_ ? 0. : 1.);
-    s.a = mix(s.a, vec3(.028, .034, .020), weed * .85);
-    s.ro = mix(floor_ ? .62 : .36, .25, weed);
-    s.coat = floor_ ? 0. : .55 * (1. - wear_ * .6);
-    s.ao = 1.;
-  } else if (m == 24) {
-    vec4 n_ = ns(L.xz * .31 + L.y * .2);
-    bool own_ = vC.r > .99 && vC.g > .99;
-    vec3 c_ = own_ ? vB.rgb : vC;
-    if (own_ && vW.y < 8.) c_ = mix(c_, vec3(.72, .71, .66), cov(abs(fract(L.x / .5) - .5) * .5 - .125, fd.x));
-    s.a = c_ * (.82 + .3 * n_.r);
-    s.ro = .8;
-    s.f0 = .025;
-    s.ao = 1.;
-    N = normalize(N + (n_.gbr - .5) * .16);
-    s.e = s.a * uSunCol * max(uSun.y, 0.) * .10 * step(dot(N, world(vec3(0., 1., 0.))), 0.);  // the sun shines through, seen from below
-  `;
 const BODY = (o) =>
   defs(o) +
   COMMON +
@@ -124,12 +92,10 @@ const BODY = (o) =>
   (o.cars ? CAR_HEAD + INSIDE + LAMPS + own(CAR) : '') +
   (o.bigs ? BIG_HEAD + INSIDE + LAMPS + BIG : '') +
   (o.bikes ? INSIDE + BIKE : '') +
-  MAIN.replace('else if (m == 1) pane(s, N, vl, d, fw, glass, shine);', '')
-    .replace('} else if (m == 3) {', (o.boats ? WOOD : '') + '} else if (m == 3) {')
-    .replace(
-      'vec3 paint = vC.b',
-      'gVis = roofed(L, uSun * uAx);\n  s.ao *= uRoof.w > .1 && L.y < uRoof.w - .03 ? mix(.55, 1., smoothstep(1.1, .3, L.y)) : 1.;\n  vec3 paint = vC.b',
-    );
+  MAIN.replace('else if (m == 1) pane(s, N, vl, d, fw, glass, shine);', '').replace(
+    'vec3 paint = vC.b',
+    'gVis = roofed(L, uSun * uAx);\n  s.ao *= uRoof.w > .1 && L.y < uRoof.w - .03 ? mix(.55, 1., smoothstep(1.1, .3, L.y)) : 1.;\n  vec3 paint = vC.b',
+  );
 // ---- inside: seats, dashboard, doors from within ----
 const TRIM_FS = `
 varying vec3 vP, vN, vL, vO;
