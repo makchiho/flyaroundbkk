@@ -64,7 +64,7 @@ export const TABLE = {
   bark: row(0x6e6252, { lay: 'straw', u: 1.8, v: 2.6, deep: 1.6, ro: 0.95, patch: 0.4, damp: 0.3, top: 0.5 }),
   rope: row(0xa89468, { lay: 'straw', u: 0.3, v: 0.3, deep: 1, ro: 0.9 }),
   // ---- metal, glass, light ----
-  bronze: row(0x8a6a34, { lay: 'trowel', u: 1.2, v: 1.2, deep: 0.2, ro: 0.36, me: 0.85, patch: 0.4, streak: 0.5, kind: 'plain' }),
+  bronze: row(0x8a6a34, { lay: 'trowel', u: 1.2, v: 1.2, deep: 0.2, ro: 0.38, me: 0.85, patch: 0.4, streak: 0.5, kind: 'plain' }),
   steel: row(0xc8ccd0, { lay: 'flat', ro: 0.18, me: 0.95, patch: 0.1 }),
   metal: row(0x4a5458, { lay: 'flat', ro: 0.45, f0: 0.06, patch: 0.2, streak: 0.4, kind: 'iron', }), // painted; age: rust
   glass: row(0x3a5a60, { lay: 'flat', ro: 0.06, f0: 0.08, patch: 0, kind: 'glass' }), // p: share of the light within that shows after dark
@@ -78,7 +78,7 @@ export const TABLE = {
   water: row(0x2e4a40, { ro: 0.05, f0: 0.02, patch: 0.2, kind: 'water' }),
   glaze: row(0x2a6a4a, { lay: 'flat', ro: 0.14, f0: 0.06, patch: 0.15 }), // glazed pots and tiles without a pattern
   plain: row(0x808080, { lay: 'flat', ro: 0.7, patch: 0.15 }),
-  gilt: row(0xffffff, { lay: 'trowel', u: 0.9, v: 0.9, deep: 0.05, tone: 0.12, ro: 0.24, me: 0.8, patch: 0.22, streak: 0.2, kind: 'gold' }), // smooth gold leaf without a pattern: images, bells of chedis
+  gilt: row(0xffffff, { lay: 'trowel', u: 0.9, v: 0.9, deep: 0.05, tone: 0.12, ro: 0.34, me: 0.8, patch: 0.22, streak: 0.2, kind: 'gold' }), // smooth gold leaf without a pattern: images, bells of chedis
 }; // prettier-ignore
 export const M = Object.fromEntries(Object.keys(TABLE).map((k, i) => [k, i]));
 export const LAYERS = [

@@ -124,7 +124,7 @@ export class Line {
   }
   // where the middle of a train stands at either end: at the station, but with all of the train on the track
   ends(order) {
-    const half = this.city ? 48 : order.length === 1 ? 40 : 115,
+    const half = this.city ? 48 : order.length === 1 ? 64 : 154,
       put = (a, b, x) => {
         const q = this.stations.find((q) => Math.abs(q.s - x) <= 700);
         return Math.max(a, Math.min(b, q ? q.s : x));

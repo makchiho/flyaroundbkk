@@ -1494,6 +1494,24 @@ function dress(r, i) {
   }
   for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]));
   (r.rails ??= [])[i] = rails(r.cell.mid, out);
+  // where goods stand on the pavement, x and z of their middles from the middle of the cell
+  const goods = ((r.goods ??= [])[i] = []);
+  for (const k of WARES)
+    for (let q = 0, l = out[k]; q < l.length; q += 12)
+      goods.push(l[q] + Math.sin(l[q + 3]) * 0.6 - r.cell.mid.x, l[q + 2] + Math.cos(l[q + 3]) * 0.6 - r.cell.mid.z);
+}
+// do goods stand within d metres of a place? Nobody stops at them, but no animal should lie in a heap of cartons
+export function wares(x, z, d) {
+  for (const { cell, goods } of known.values()) {
+    const X = x - cell.mid?.x,
+      Z = z - cell.mid?.z;
+    if (!goods || !(Math.abs(X) < S / 2 + 2 && Math.abs(Z) < S / 2 + 2)) continue;
+    const i = Math.min(NCH - 1, Math.max(0, Math.floor((X + S / 2) / CH))),
+      j = Math.min(NCH - 1, Math.max(0, Math.floor((S / 2 - Z) / CH))),
+      l = goods[j * NCH + i];
+    for (let q = 0; q < l?.length; q += 2) if (Math.hypot(l[q] - X, l[q + 1] - Z) < d) return true;
+  }
+  return false;
 }
 // what stops one of a fence: rows as in js/play/solid.js, from the middle of the cell
 function rails(mid, { fence, gate }) {
@@ -1541,7 +1559,7 @@ hooks.shift.push(() => {
 const strip = (r) => {
   for (let i = 0; i < NCH * NCH; i++) if (r.done?.[i]) for (const k in prop) prop[k].drop(r.cell.key + '_' + i);
   for (const i of r.firm || []) solid.homes?.(r.cell, 'fences ' + i, null);
-  r.done = r.rails = r.firm = null;
+  r.done = r.rails = r.firm = r.goods = null;
 };
 // how much of each thing is drawn just now, and its triangles
 export const tally = () =>
