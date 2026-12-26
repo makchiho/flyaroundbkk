@@ -3,13 +3,41 @@
 import * as THREE from 'three';
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
-import { roads, roadPoint } from '../props.js';
+import { roads, roadPoint, roadHeight } from '../props.js';
+import { land } from '../land/index.js';
 const N = 512,
-  TOP = 460,
+  HIGH = 460; // how far above the ground the map looks
+let TOP = HIGH,
   LOW = -10;
 let SPAN = 720; // metres across
 let depth, tgt, packed, pack, cam;
 const map = { x: 0, z: 0, half: 0, h: null, under: null }; // the one in use
+hooks.shift.push((dx, dz) => {
+  map.x += dx;
+  map.z += dz;
+  for (const [m, step, x] of [
+    [lines, 9, [0, 3]],
+    [posts, 3, [0]],
+  ])
+    for (const L of m.values())
+      for (let i = 0; i < L.length; i += step) for (const k of x) ((L[i + k] += dx), (L[i + k + 1] += dz));
+  gone++;
+});
+let gone = 0; // how often that has happened
+/** Height of the ground itself */
+export const ground = (x, z) => land.at(x, z);
+// and between which heights it lies in a square round a point
+function range(x, z) {
+  let lo = 1e9,
+    hi = -1e9;
+  for (let j = -4; j <= 4; j++)
+    for (let i = -4; i <= 4; i++) {
+      const h = ground(x + (i * SPAN) / 8, z + (j * SPAN) / 8);
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+    }
+  return [lo, hi];
+}
 let busy = false,
   files = -1,
   when = 0;
@@ -41,7 +69,7 @@ export function init() {
         }
         next -= l;
         if (r.h[i] > 5 && r.h[i - 1] > 5)
-          L.push(ax, az, r.h[i - 1], bx, bz, r.h[i], Math.max(r.w / 2, 2.4) + 1.6, rail ? 3.2 : 3, 5);
+          L.push(ax, az, roadHeight(r, i - 1), bx, bz, roadHeight(r, i), Math.max(r.w / 2, 2.4) + 1.6, rail ? 3.2 : 3, 5);
       }
     }
     const k = cell.key ?? cell.cx + '_' + cell.cy;
@@ -134,8 +162,14 @@ async function draw(x, z) {
     X = Math.round(x / step) * step,
     Z = Math.round(z / step) * step,
     r = E.renderer,
-    hid = leaves().filter((o) => o.visible);
-  cam.position.set(X, TOP, Z);
+    hid = leaves().filter((o) => o.visible),
+    [lo, hi] = range(X, Z),
+    was = gone,
+    high = Math.ceil(hi) + HIGH,
+    low = Math.floor(lo) - 10;
+  cam.far = high - low;
+  cam.updateProjectionMatrix();
+  cam.position.set(X, high, Z);
   cam.lookAt(X, 0, Z);
   cam.updateMatrixWorld();
   for (const o of hid) o.visible = false;
@@ -156,7 +190,10 @@ async function draw(x, z) {
     busy = false;
     return;
   }
+  if (was !== gone) return void (busy = false); // the scene is measured from another point by now
   info.read = performance.now() - t0;
+  TOP = high;
+  LOW = low;
   const h = map.back?.length === N * N ? map.back : new Float32Array(N * N);
   // rows come bottom up, and the bottom of the picture is south (+z)
   for (let j = 0; j < N; j++)
@@ -188,20 +225,22 @@ const at = (x, z) => {
     j = Math.floor((z - map.z + SPAN / 2) / s);
   return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
 };
-/** Height of whatever stands at a point; 0 outside the map */
+/** Height of whatever stands at a point; that of the ground outside the map */
 export const top = (x, z) => {
-  if (!map.h) return 0;
+  const g = ground(x, z);
+  if (!map.h) return g;
   const k = at(x, z);
-  return k < 0 ? 0 : map.h[k];
+  return k < 0 ? g : Math.max(map.h[k], g);
 };
 /** Is this point (with some room above and below) inside something? thin: the columns under a deck count too */
 export function hit(x, y, z, r = 1, thin = true) {
-  if (y < r) return true;
+  const g = ground(x, z);
+  if (y < g + r) return true;
   if (!map.h) return false;
   const k = at(x, z);
   if (k < 0) return false;
   const h = map.h[k];
-  if (y - r > h || h < 2.6) return false;
+  if (y - r > h || h < g + 2.6) return false;
   const u = map.under[k];
   return u < 0 ? thin : !(u && y + r < u);
 }
@@ -238,14 +277,16 @@ export function roofs(x, z, r = 32) {
   for (let i = -4; i <= 4; i++)
     for (let j = -4; j <= 4; j++) {
       n++;
-      if (top(x + (i * r) / 4, z + (j * r) / 4) > 7) c++;
+      const a = x + (i * r) / 4,
+        b = z + (j * r) / 4;
+      if (top(a, b) > ground(a, b) + 7) c++;
     }
   return c / n;
 }
 /** A flat place big enough to stand on */
 export function flat(x, z, r = 1.7) {
   const h = top(x, z);
-  if (h < 3) return false;
+  if (h < ground(x, z) + 3) return false;
   const k = at(x, z);
   if (k >= 0 && map.under?.[k]) return false;
   for (const [c, s] of RING) if (Math.abs(top(x + c * r, z + s * r) - h) > 0.5) return false;

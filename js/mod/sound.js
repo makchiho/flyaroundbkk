@@ -1,9 +1,21 @@
-// What the city sounds like, made here in Web Audio without a single recording. Silent until the visitor asks for it.
+// What the country sounds like, made here in Web Audio without a single recording. Silent until the visitor asks for it.
 //
 //   toggle(), on(yes)    promises of whether it now plays; `failed` when the browser will not start it
 //   playing, volume(v)   0..1
 //   thunder(dist, power) a clap now; lightning calls it by itself, late by the distance over the speed of sound
 //   probe                levels and an analyser, for tests
+//
+// For the other parts. All of it may be called at any time and does nothing while the sound is off (loops and engines are remembered and
+// begin when it is switched on). Places are scene metres; leave them out for a sound that is simply there, as in the player's own hands.
+//   play(name, { x, y, z, gain = 1, pitch = 1, bus, delay })     once; the names are in js/sound/names.md
+//   loop(name, { x, y, z, gain, pitch, bus, reach })             goes on: -> { set({ x, y, z, gain, pitch }), stop(seconds) }
+//   engine(kind, { x, y, z })     -> { set({ x, y, z, rpm, load, speed, slip, surface, inside }), start(), stop() }
+//   step(surface, { x, y, z, run, gain })     a footfall; surface = a KIND of js/land/index.js or a word: asphalt, wood, metal, tile ...
+//   place(node, { x, y, z, bus }) your own AudioNode, with distance, direction, walls and echo; context() is the AudioContext or null
+//   duck(amount, seconds, buses)  everything else steps back while something matters is said
+//   inside(0..1)                  how closed the cabin or room is that the player sits in
+//   cue('province', region) | cue('mission') | cue('won') | cue('failed') | cue('stamp')     small musical signs of the game
+//   radio: on('car' | 'phone' | 'stall'), off(), next(1 | -1), tune(i), volume(v), now() -> { station, th, title, by }, list
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
@@ -211,7 +223,7 @@ const pan = (p, to) => {
   n.connect(to);
   return n;
 };
-const loop = (buf, to, rate = 1) => {
+const runs = (buf, to, rate = 1) => {
   const s = ctx.createBufferSource();
   s.buffer = buf;
   s.loop = true;
@@ -251,38 +263,38 @@ async function build() {
   await pause();
 
   v.hiss = gain(0, bed);
-  loop(noise.pink, filt('highpass', 1400, 0.4, (v.hissTop = filt('lowpass', 8000, 0.3, v.hiss))));
+  runs(noise.pink, filt('highpass', 1400, 0.4, (v.hissTop = filt('lowpass', 8000, 0.3, v.hiss))));
   v.drops = gain(0, bed);
-  loop(buffer(5, drops(210, 1700, 6800, 0.006)), v.drops);
+  runs(buffer(5, drops(210, 1700, 6800, 0.006)), v.drops);
   await pause();
   v.splash = gain(0, bed); // on puddles, tin and awnings, close by
-  loop(buffer(7, drops(46, 520, 2300, 0.024)), v.splash);
+  runs(buffer(7, drops(46, 520, 2300, 0.024)), v.splash);
   await pause();
 
   v.wind = gain(0, bed);
   v.windF = filt('bandpass', 320, 0.7, v.wind);
-  loop(noise.pink, v.windF, 0.83);
+  runs(noise.pink, v.windF, 0.83);
   v.rush = gain(0, bed);
   v.rushF = filt('bandpass', 900, 1.1, (v.rushP = pan(0, v.rush)));
-  loop(noise.white, v.rushF, 0.9);
+  runs(noise.white, v.rushF, 0.9);
 
   v.rumble = gain(0, bed);
-  loop(noise.brown, filt('lowpass', 170, 0.5, v.rumble));
+  runs(noise.brown, filt('lowpass', 170, 0.5, v.rumble));
   v.road = gain(0, bed);
   v.roadP = pan(0, v.road);
-  loop(noise.pink, filt('highpass', 160, 0.5, (v.roadF = filt('lowpass', 900, 0.4, v.roadP))), 0.71);
+  runs(noise.pink, filt('highpass', 160, 0.5, (v.roadF = filt('lowpass', 900, 0.4, v.roadP))), 0.71);
 
   // the nearest train: wheels, and motors that sing higher the faster it goes. The oscillators start with the first train
   v.rail = gain(0, bed);
   v.railP = pan(0, v.rail);
-  loop(noise.brown, gain(1.5, filt('lowpass', 420, 0.5, v.railP)), 1.6);
-  loop(noise.pink, gain(0.28, filt('bandpass', 1300, 1.2, v.railP)), 0.95);
+  runs(noise.brown, gain(1.5, filt('lowpass', 420, 0.5, v.railP)), 1.6);
+  runs(noise.pink, gain(0.28, filt('bandpass', 1300, 1.2, v.railP)), 0.95);
 
   v.night = gain(0, bed);
-  loop(buffer(8, crickets), filt('highpass', 2500, 0.5, v.night));
+  runs(buffer(8, crickets), filt('highpass', 2500, 0.5, v.night));
   await pause();
   v.frog = gain(0, bed);
-  loop(buffer(9, frogs), filt('lowpass', 1100, 0.5, v.frog));
+  runs(buffer(9, frogs), filt('lowpass', 1100, 0.5, v.frog));
 }
 let want = false,
   making = null; // it takes a second or two to build: a hasty second click waits for the same building, and its wish counts
@@ -398,9 +410,9 @@ function motor() {
   m.osc.push([l, 0.25]);
   m.jet = gain(0, bed);
   m.jetF = filt('bandpass', 420, 0.6, m.jet);
-  loop(noise.pink, m.jetF, 0.9);
+  runs(noise.pink, m.jetF, 0.9);
   m.fan = gain(0, bed);
-  loop(noise.white, filt('bandpass', 2300, 5, m.fan), 0.7);
+  runs(noise.white, filt('bandpass', 2300, 5, m.fan), 0.7);
 }
 function drive(s) {
   if (!v.motor) motor();
@@ -591,3 +603,24 @@ export function update(dt, eye) {
     if (T.d < 230 && quiet === 1) train(T);
   }
 }
+
+// ---- for the other parts (being built: names and shapes are settled) ----
+const nothing = { set() {}, stop() {}, start() {} };
+export const play = (name, how) => nothing;
+export const loop = (name, how) => nothing;
+export const engine = (kind, how) => nothing;
+export const step = (surface, how) => {};
+export const place = (node, how) => nothing;
+export const context = () => null;
+export const duck = (amount, seconds, buses) => {};
+export const inside = (k) => {};
+export const cue = (name, region) => {};
+export const radio = {
+  list: [],
+  on: (where) => {},
+  off: () => {},
+  next: (d = 1) => {},
+  tune: (i) => {},
+  volume: (v) => {},
+  now: () => null,
+};

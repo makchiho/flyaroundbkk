@@ -342,7 +342,7 @@ export function flat() {
     p.push(...P.flatMap(([x, y]) => [x, 0, -y]));
     I.push(...earcut(P.flat()).map((i) => i + k));
   }
-  const a = E.add(geometry({ p, i: I }), material({}, NOT_WATER), null, -4.9, 'lumphini ground');
+  const a = E.stay(geometry({ p, i: I }), material({}, NOT_WATER), null, -4.9, 'lumphini ground');
   a.a.frustumCulled = false;
   return a;
 }
@@ -394,7 +394,7 @@ export function lane(list) {
   Q.push(Q[0]);
   const low = strip(Q, false, 0);
   low.k = low.n.map(() => 3).slice(0, low.p.length / 3);
-  list.push(E.add(geometry(low), material({ SOLID: 1 }, NOT_WATER), null, -4.8, 'lumphini lane'));
+  list.push(E.stay(geometry(low), material({ SOLID: 1 }, NOT_WATER), null, -4.8, 'lumphini lane'));
   list[list.length - 1].a.frustumCulled = false;
   // and again over the bridges
   const all = { p: [], n: [], e: [], i: [] };
@@ -422,7 +422,7 @@ export function solid(parts) {
     for (const v of s.i) o.i.push(v + k);
     for (let i = 0; i < s.p.length / 3; i++) o.k.push(kind);
   });
-  return E.add(geometry(o), material({ SOLID: 1 }), null, 0, 'lumphini banks');
+  return E.stay(geometry(o), material({ SOLID: 1 }), null, 0, 'lumphini banks');
 }
 export function hills() {
   const o = { p: [], n: [], e: [], i: [] },

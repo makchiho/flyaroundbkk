@@ -35,10 +35,10 @@ const soon = (f) => (still ? f() : later(f));
 const body = (f) => [white.field, white.link, white.north, white.entrance, white.court, (m) => halls.sports(m, f), (m) => halls.pools(m, f), (m) => halls.bridge(m, f), (m) => innovation(m, f), (m) => site.things(m, f)]; // prettier-ignore
 export function init(ctx) {
   still = ctx.still;
-  later(() => E.add(ground().geo(), flatPaint(), null, -4.5, 'shrewsbury ground'));
+  later(() => E.stay(ground().geo(), flatPaint(), null, -4.5, 'shrewsbury ground'));
   run(body(false), new Site(), (m) => {
     stat.far = m.tris;
-    plain = E.add(m.geo(), ...paint(), 0, 'shrewsbury');
+    plain = E.stay(m.geo(), ...paint(), 0, 'shrewsbury');
     E.shadowsDirty();
   });
 }
@@ -46,7 +46,7 @@ export function init(ctx) {
 function near() {
   run([...body(true), (m) => m.rails.forEach(([P, y]) => m.tubes(P, y))], new Site(), (m) => {
     stat.near = m.tris;
-    fine = E.add(m.geo(), paint()[0], null, 0, 'shrewsbury near');
+    fine = E.stay(m.geo(), paint()[0], null, 0, 'shrewsbury near');
   });
 }
 export function update(dt, eye) {

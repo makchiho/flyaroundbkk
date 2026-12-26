@@ -2,28 +2,36 @@
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
-import { LATITUDE, SUN } from './place.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
+import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
+export { AIR, exposure, hour, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
-import { hooks, runJobs, jobs, later, waiting } from './hooks.js';
+import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
+import { mirror as RV } from './shade/mirror.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
+import { O, home, leaving, toCountry } from './land/frame.js';
+import { around, begin, country, own } from './country.js';
+import { follow as horizon } from './horizon.js';
+import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
-export const S = 1250,
-  GX = CITY.grid.x,
-  GY = CITY.grid.y; // cell size and grid origin (metres east/north of the local origin)
+export const S = 1250; // cell size
+// Where cell 0, 0 begins, metres east and north of the scene's own 0, 0: they move when the scene is measured from another frame
+export let GX = CITY.grid.x,
+  GY = CITY.grid.y;
 const v = (x) => ({ value: x });
 export const G = {
+  ...cuttings,
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
@@ -87,6 +95,14 @@ export function moving(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.98;}');
   return m;
 }
+// The same for what travels with the camera, the player's own body and vehicle (alpha .96): the antialiasing and the shutter look for
+// it where ride.matrix says it stood in the last picture, so that it stays as sharp as a wall. Set ride.on, and once a frame ride.matrix.
+export function riding(m) {
+  m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
+  return m;
+}
+export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
+hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
 // ---- tiling noise: three independent fractal channels plus fine grain ----
 function noiseTex() {
@@ -242,10 +258,19 @@ export function prepare() {
     fine = left > 0 && !passes.length && [...pending].every((p) => hidden.has(p));
   return { left: pending.size + passes.length + (left > 0 ? 0 : 1), total: all.length + passes.length, fine };
 }
-const pass = (m, t) => {
+// layer: the slice, where the target is a volume
+const pass = (m, t, layer) => {
+  fsMesh.material = m;
+  renderer.setRenderTarget(t, layer);
+  renderer.render(fsScene, fsCam);
+};
+// waits until the program of a big pass is ready, without holding up the graphics card
+pass.ready = async (m, t) => {
   fsMesh.material = m;
   renderer.setRenderTarget(t);
-  renderer.render(fsScene, fsCam);
+  renderer.compile(fsScene, fsCam);
+  renderer.setRenderTarget(null);
+  while (renderer.properties.get(m).currentProgram?.isReady() === false) await new Promise((r) => setTimeout(r, 50));
 };
 const rt = (w, h, o = {}) =>
   new THREE.WebGLRenderTarget(w, h, {
@@ -258,518 +283,6 @@ const rt = (w, h, o = {}) =>
   });
 
 export { post, pass, rt };
-
-// ---- sky ----
-// A panorama painted off to the side: a small one at once when the hour jumps, then a sharp one a strip at a time.
-// Two sharp ones take turns and dissolve into each other, so weather rolls in without a jump. Between repaints the haze
-// pass slides the picture along with the wind, so a repaint every quarter of a minute is enough for clouds to change shape.
-// While the clock runs or the weather turns quickly the light never rests, so three smaller pictures follow one another,
-// each fading in while the next is painted.
-let skyLo,
-  skyMid = [],
-  skyHi = [],
-  book = skyHi, // the set being painted
-  skyMat,
-  front = null, // what is on show, and what it is dissolving from
-  prev = null,
-  mixT = 1,
-  mixLen = 0.6,
-  strip = -1, // next strip to paint, or -1 when resting
-  strips = 40,
-  stale = false, // the light has changed since the last repaint began
-  turning = 0, // seconds for which the light still counts as on the move
-  calm = 0, // seconds since the weather last moved
-  rest = 0;
-const WIND = [0.0065, 0.0025]; // km a second, east and south (the same figures are in SKY_FS)
-// far towers: compass bearing, km away, radius, height of the top, anvil, wind lean
-const TOWERS = [
-  [236, 58, 6.4, 15.6, 1, 1.5],
-  [280, 72, 6.8, 11.8, 0, 1.2],
-  [318, 60, 5.4, 10.6, 0, 1.2],
-  [6, 68, 7.4, 15.8, 0.8, 1.8],
-  [82, 62, 6.8, 16.2, 1, 2],
-  [142, 56, 5.6, 10.4, 0, 1],
-  [186, 80, 8, 14.8, 0.5, 1.6],
-].sort((a, b) => a[1] - b[1]);
-const sky = {
-  uSun: v(new V3(0, 1, 0)),
-  uMoon: v(new V3(-0.62, 0.36, -0.62).normalize()),
-  uNight: G.uNight,
-  uTime: v(0),
-  uHaze: v(2.1),
-  uCl: v(new V4(0.4, 0, 0, 0.5)),
-  uDk: v(new V4()),
-  uAmb: v(new V3()),
-  uOver: v(new V3()),
-  uCity: v(new V3()),
-  uAirR: v(new V3()),
-  uSlit: v(new V3()),
-  uWarm: v(0),
-  uNoon: v(0),
-  uEx: v(1),
-  uTwA: v(TOWERS.map(([a, d, r, h]) => new V4(Math.sin(a / 57.2958) * d, -Math.cos(a / 57.2958) * d, r, h))),
-  uTwB: v(TOWERS.map(([, , , , an, w], i) => new V4(an, 1.7 * i + 0.6, 1, w))),
-  uAt: v(new V2()),
-  uTexel: v(new V2()),
-  tNoise: G.tNoise,
-  tVol: v(null),
-};
-// haze and glare, read by the haze pass
-const AIR = {
-  uHz: v(1e-4), // haze per metre near the ground, all told, for anything drawn after the haze that must dim itself
-  uHaz: v(new V4(1e-4, 5e-5, 0, 1.2)),
-  uHzC: v(new V3(0.75, 1, 1.4)),
-  uNear: v(new V3()),
-  uTown: v(new V3()),
-  uStreets: v(1.2), // how strongly the light of the streets shows in the haze, and the extra damp that hangs over them in rain, per metre
-  uDamp: v(0),
-  uDisc: v(new V3()),
-  uGlare: v(new V4(0, 0, 0, 2)),
-  uBolt: v(new V4(0, 0.2, -1, 0)),
-  uLay: v(90),
-  uMix: v(1),
-  tSkyP: v(null),
-  tShaft: v(null),
-  uSPx: v(new V2(1, 1)),
-  uDrift: v(new V4()), // how far the clouds have blown, and the eye has flown, since each picture was painted
-};
-function volume(n) {
-  const t = new THREE.WebGL3DRenderTarget(n, n, n, {
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    depthBuffer: false,
-  });
-  for (const k of ['wrapS', 'wrapT', 'wrapR']) t.texture[k] = THREE.RepeatWrapping;
-  const m = post(X.VOL_FS, { uZ: v(0) });
-  fsMesh.material = m;
-  for (let i = 0; i < n; i++) {
-    m.uniforms.uZ.value = (i + 0.5) / n;
-    renderer.setRenderTarget(t, i);
-    renderer.render(fsScene, fsCam);
-  }
-  m.dispose();
-  return t.texture;
-}
-function initSky(small) {
-  const o = { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping },
-    phone = !Q.mirror; // set so by main.js
-  sky.tVol.value = volume(small || phone ? 64 : 128);
-  // the painter works from a copy, so that light changing half way through a repaint leaves no seams
-  const u = {};
-  for (const k in sky)
-    u[k] = { value: sky[k].value?.isTexture || Array.isArray(sky[k].value) ? sky[k].value : (sky[k].value?.clone?.() ?? 0) };
-  skyMat = post(X.SKY_FS, u);
-  skyMat.name = 'sky';
-  skyLo = small ? rt(2048, 512, o) : rt(1024, 192, o);
-  if (small) return;
-  skyMid = [0, 1, 2].map(() => (phone ? rt(1024, 192, o) : rt(2048, 384, o)));
-  skyHi = [0, 1].map(() => (phone ? rt(3072, 448, o) : rt(6144, 768, o)));
-}
-const show = (t, seconds) => {
-  prev = seconds ? front : t;
-  front = t;
-  mixT = seconds ? 0 : 1;
-  mixLen = seconds;
-  G.tSky.value = t.texture;
-  AIR.tSkyP.value = (prev || t).texture;
-};
-function freeze() {
-  sky.uTime.value = drift;
-  sky.uAt.value.set(camera.position.x / 1000, camera.position.z / 1000);
-  for (const k in sky) {
-    const a = skyMat.uniforms[k],
-      b = sky[k].value;
-    if (b?.copy && !b.isTexture) a.value.copy(b);
-    else a.value = b;
-  }
-}
-function paint(t) {
-  skyMat.uniforms.uTexel.value.set(6.2832 / t.width, 0.62 / t.height);
-  t.at = skyMat.uniforms.uTime.value;
-  t.from = skyMat.uniforms.uAt.value.clone();
-  pass(skyMat, t);
-}
-function begin(set, n) {
-  freeze();
-  book = set;
-  strip = 0;
-  strips = n;
-  stale = false;
-  rest = 15;
-}
-// the light has jumped: show a rough sky now, then sharpen it
-export function skyDirty() {
-  begin(skyHi, 40);
-  paint(skyLo);
-  show(skyLo, 0);
-  turning = 0;
-  first = true; // and the antialiasing should forget the old one
-}
-function paintStrip(dt) {
-  const t = book.find((q) => q !== front && q !== prev),
-    w = Math.ceil(t.width / strips),
-    last = strip === strips - 1,
-    a = renderer.autoClear;
-  t.scissorTest = true;
-  t.scissor.set(strip * w, 0, w, t.height);
-  t.texture.generateMipmaps = last;
-  renderer.autoClear = false;
-  paint(t);
-  renderer.autoClear = a;
-  strip++;
-  if (!last) return;
-  strip = -1;
-  t.scissorTest = false;
-  show(t, !dt ? 0 : book === skyMid ? strips * dt : front === skyLo ? 0.35 : strips < 150 ? 0.6 : 3);
-}
-// once a frame: follow the weather, drift the clouds, light the lightning
-const wx = { cover: 0, haze: 0, rain: 0 }; // the weather the light was last worked out for
-let weather = null,
-  flashWas = 0,
-  drift = 0;
-const ambient = new V3();
-// how far the clouds have moved against the eye since a picture was painted, km
-const slid = (t) => [
-  (drift - t.at) * WIND[0] + camera.position.x / 1000 - t.from.x,
-  (drift - t.at) * WIND[1] + camera.position.z / 1000 - t.from.y,
-];
-function skyStep(dt) {
-  if (weather) {
-    let d = 0;
-    for (const k in wx) d = Math.max(d, Math.abs(weather[k] - wx[k]));
-    if (d > 0.02 || (d > 0 && !dt)) {
-      relight();
-      if (skyHi.length && dt && d < 0.2) {
-        stale = true;
-        if (calm < 0.3) turning = 0.3;
-      } else skyDirty();
-      calm = 0;
-    }
-    calm += dt;
-  }
-  const flown = front.from.distanceTo(new V2(camera.position.x / 1000, camera.position.z / 1000));
-  if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
-  drift += dt;
-  if (mixT < 1) {
-    mixT = Math.min(1, mixT + dt / mixLen);
-    if (mixT === 1) {
-      prev = front;
-      AIR.tSkyP.value = front.texture;
-    }
-  }
-  AIR.uMix.value = mixT;
-  if (skyHi.length) {
-    rest -= dt;
-    turning -= dt;
-    if (turning > 0) {
-      if (strip < 0 || book === skyHi) {
-        begin(skyMid, 12);
-        stale = true; // to be painted sharp once things settle
-      }
-    } else if (strip < 0 && mixT === 1 && dt && (stale || flown > 0.6 || rest < 0))
-      begin(skyHi, stale ? 60 : flown > 0.6 ? 100 : 150); // quick while the weather turns, at leisure when it is steady
-    if (strip >= 0)
-      do paintStrip(dt);
-      while (!dt && strip >= 0);
-  }
-  G.uCloud.value.y = drift * WIND[0];
-  G.uCloud.value.z = drift * WIND[1];
-  AIR.uDrift.value.set(...slid(prev || front), ...slid(front));
-  // lightning: the weather may say where the stroke fell; if not, each flash picks a place somewhere ahead
-  const f = G.uFlash.value,
-    B = AIR.uBolt.value,
-    at = G.uStrike?.value;
-  if (at) B.set(at.x, Math.max(at.y, 0.12), at.z, 0);
-  else if (f > 0.02 && flashWas <= 0.02) {
-    const e = camera.matrixWorld.elements,
-      a = Math.atan2(-e[8], e[10]) + (Math.random() - 0.5) * 1.5,
-      y = 0.1 + Math.random() * 0.22,
-      c = Math.sqrt(1 - y * y);
-    B.set(Math.sin(a) * c, y, -Math.cos(a) * c, 0);
-  }
-  flashWas = f;
-  B.w = (f * 1.5) / exposure;
-  G.uSkyCol.value.copy(ambient);
-  if (f > 0 && !at) G.uSkyCol.value.add(new V3(0.3, 0.35, 0.5).multiplyScalar((f * 0.8) / exposure));
-}
-export { sky, AIR };
-// the same atmosphere on the CPU, for sun colour, sky light and exposure
-const BR = [5.802e-3, 13.558e-3, 33.1e-3],
-  OZ = [0.65e-3, 1.881e-3, 0.085e-3],
-  RG = 6360,
-  RT = 6460,
-  hz = () => sky.uHaze.value;
-const sph = (o, d, r) => {
-  const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2],
-    c = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - r * r,
-    h = b * b - c;
-  return h < 0 ? -1 : -b + Math.sqrt(h);
-};
-const ext = (h) =>
-  BR.map((b, i) => b * Math.exp(-h / 8) + 4.44e-3 * hz() * Math.exp(-h / 1.2) + OZ[i] * Math.max(0, 1 - Math.abs(h - 25) / 15));
-function sunT(p, s) {
-  const t = sph(p, s, RT),
-    b = p[0] * s[0] + p[1] * s[1] + p[2] * s[2];
-  if (b < 0 && p[0] ** 2 + p[1] ** 2 + p[2] ** 2 - b * b < RG * RG) return [0, 0, 0];
-  const o = [0, 0, 0],
-    dt = t / 16;
-  for (let i = 0; i < 16; i++) {
-    const x = (i + 0.5) / 16,
-      q = x * x * t,
-      e = ext(Math.hypot(p[0] + s[0] * q, p[1] + s[1] * q, p[2] + s[2] * q) - RG);
-    for (let k = 0; k < 3; k++) o[k] += e[k] * 2 * x * dt;
-  }
-  return o.map((q) => Math.exp(-q));
-}
-function skyRad(d, s) {
-  const o = [0, RG + 0.05, 0],
-    t = sph(o, d, RT),
-    mu = d[0] * s[0] + d[1] * s[1] + d[2] * s[2],
-    pr = 0.0596831 * (1 + mu * mu),
-    g = 0.78,
-    g2 = g * g,
-    pm = (0.1193662 * ((1 - g2) * (1 + mu * mu))) / ((2 + g2) * (1 + g2 - 2 * g * mu) ** 1.5),
-    L = [0, 0, 0],
-    T = [1, 1, 1];
-  let last = 0;
-  for (let i = 0; i < 14; i++) {
-    const x = (i + 1) / 14,
-      q = x * x * t,
-      dt = q - last,
-      m = last + dt / 2;
-    last = q;
-    const p = [d[0] * m, o[1] + d[1] * m, d[2] * m],
-      h = Math.hypot(...p) - RG,
-      e = ext(h),
-      st = sunT(p, s),
-      M = 3.996e-3 * hz() * Math.exp(-h / 1.2);
-    for (let k = 0; k < 3; k++) {
-      const R = BR[k] * Math.exp(-h / 8),
-        St = Math.exp(-e[k] * dt),
-        ms = Math.max(0, Math.min(1, (s[1] + 0.12) / 0.22)),
-        A = [0.01, 0.016, 0.028][k] * ms * ms * (3 - 2 * ms),
-        S_ = st[k] * (R * pr + M * pm) + (R + M) * (st[k] * 0.035 + A);
-      L[k] += (T[k] * (S_ - S_ * St)) / Math.max(e[k], 1e-6);
-      T[k] *= St;
-    }
-  }
-  return L.map((q) => q * 20);
-}
-export let hour = 17.2,
-  exposure = 0.2;
-const ss = (a, b, x) => {
-  x = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return x * x * (3 - 2 * x);
-};
-const mix3 = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k);
-// Everything that depends on the hour and the weather: sun, sky light, haze, how much of each cloud, exposure.
-function relight() {
-  const h = hour;
-  if (weather) for (const k in wx) wx[k] = weather[k];
-  // the sun of a fixed day at the city's latitude (js/place.js)
-  const dec = (SUN.declination * Math.PI) / 180,
-    lat = (LATITUDE * Math.PI) / 180,
-    H = ((h - SUN.noon) / 12) * Math.PI,
-    sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H),
-    e = -Math.cos(dec) * Math.sin(H),
-    n = Math.cos(lat) * Math.sin(dec) - Math.sin(lat) * Math.cos(dec) * Math.cos(H),
-    s = new V3(e, sy, -n).normalize(),
-    a = [s.x, s.y, s.z],
-    am = h < 12;
-  const nt = 1 - ss(-0.1, 0.045, sy), // night
-    day = ss(-0.03, 0.04, sy),
-    gold = ss(-0.07, 0.03, sy) * (1 - ss(0.16, 0.42, sy)), // the hour either side of sunrise and sunset
-    deck = ss(0.42, 0.85, wx.cover), // a closed ceiling of rain cloud
-    storm = ss(0.6, 1, wx.rain),
-    smog = wx.haze * (1 - deck);
-  sky.uHaze.value = 1.35 + 0.75 * gold + 0.25 * nt + 4.2 * smog;
-  const T = sunT([0, RG + 0.05, 0], a);
-  T[1] = Math.max(T[1], T[0] * 0.34); // the last light is orange rather than red
-  T[2] = Math.max(T[2], T[0] * 0.08);
-
-  // clouds
-  const aft = ss(10.5, 15, h) * (1 - ss(19, 21, h)),
-    dusk = ss(15.2, 17.4, h) * (1 - ss(19.2, 20.6, h)) + ss(4.8, 6, h) * (1 - ss(7.4, 9.2, h));
-  sky.uCl.value.set(
-    Math.min(1, 0.3 + 0.12 * aft - 0.06 * dusk + 0.4 * ss(0, 0.6, wx.cover) - 0.36 * smog),
-    Math.max(0.16, 0.86 * dusk, 0.8 * smog) * (1 - deck),
-    (0.12 + 0.88 * aft) * (1 - deck) * (1 - 0.55 * smog),
-    0.55 + 0.45 * dusk,
-  );
-  G.uCloud.value.x = 0.7 - 0.3 * sky.uCl.value.x;
-  G.uCloud.value.w = (0.74 - 0.34 * gold - 0.3 * smog) * (1 - deck) * day;
-
-  // sky light: clear dome, and the grey one under a deck
-  let A = [0, 0, 0],
-    W = 0;
-  for (let i = 0; i < 7; i++)
-    for (let j = 0; j < 4; j++) {
-      const y = (j + 0.5) / 4,
-        c = Math.sqrt(1 - y * y),
-        p = ((i + j * 0.5) / 7) * 6.2832,
-        L = skyRad([Math.sin(p) * c, y, Math.cos(p) * c], a);
-      for (let k = 0; k < 3; k++) A[k] += L[k] * y;
-      W += y;
-    }
-  A = A.map((q) => (q / W) * 1.12);
-  const dome = A.slice();
-  const up0 = Math.max(sy, 0),
-    lumA = A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15,
-    lumS = (T[0] * 0.3 + T[1] * 0.55 + T[2] * 0.15) * 6.4 * up0 * day,
-    dim = 0.3 - 0.16 * storm, // what a rain deck lets through
-    late = ss(-0.2, -0.07, sy) * (1 - ss(-0.03, 0.05, sy)), // after sunset the thin places of the deck still let cold light through
-    over = [0.95, 1, 1.05].map((t, k) => t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) + [0.012, 0.018, 0.031][k] * late * deck);
-  // the town lights the cloud from below: rosy brown, a mean of a million lamps
-  const city = mix3([0.058, 0.0405, 0.039], [0.066, 0.0475, 0.0435], deck).map((q) => q * nt * (1 + 1.5 * deck + 0.35 * smog));
-  // white cloud, walls and streets take the blue out of open shade by day
-  const Lm = lumA,
-    clear = A.map((q, k) => (q + (Lm * [1.0, 1, 0.98][k] - q) * 0.4 * day) * (1 + 0.12 * day) + nt * [0.0095, 0.0125, 0.0235][k]);
-  A = mix3(
-    clear,
-    over.map((q, k) => q * 0.95 + city[k] * 0.3 + nt * [0.004, 0.006, 0.011][k]),
-    deck,
-  );
-  sky.uAmb.value.set(...dome.map((q, k) => q + nt * [0.002, 0.003, 0.007][k]));
-  sky.uOver.value.set(...over);
-  sky.uCity.value.set(...city);
-  sky.uAirR.value.set(...over.map((q, k) => q * [0.8, 0.83, 0.87][k] + city[k] * [0.52, 0.7, 0.83][k]));
-  // low in the west the deck ends: sun under its edge, and for half an hour after sunset a rosy break
-  const rose = late * (1 - 0.6 * storm) * deck * (am ? 0.4 : 1);
-  sky.uSlit.value.set(
-    ...T.map((q, k) => Math.sqrt(q) * 0.5 * gold * day * deck * (1 - 0.75 * storm) + [0.3, 0.135, 0.1][k] * rose),
-  );
-  sky.uNoon.value = ss(0.15, 0.7, sy);
-  sky.uWarm.value = gold * day * (1 - deck);
-  ambient.set(...A);
-  G.uSkyCol.value.copy(ambient);
-
-  // sun, or moon
-  G.uNight.value = nt;
-  G.uSun.value.copy(s);
-  sky.uSun.value.copy(s);
-  const thru = (1 - 0.985 * deck) * (1 - 0.35 * smog);
-  G.uSunCol.value.set(...T.map((q, k) => q * (7.2 - [0, 0.5, 1.6][k] * gold) * day * thru));
-  if (sy < -0.02) {
-    G.uSunCol.value.set(0.016, 0.022, 0.036).multiplyScalar(ss(-0.04, -0.16, sy) * (1 - deck));
-    if (sy < -0.05) G.uSun.value.copy(sky.uMoon.value);
-  }
-  const sc = G.uSunCol.value,
-    up = Math.max(G.uSun.value.y, 0);
-  G.uGndCol.value.set(
-    0.26 * (sc.x * up * 0.7 + A[0]) + nt * 0.028,
-    0.235 * (sc.y * up * 0.7 + A[1]) + nt * 0.018,
-    0.19 * (sc.z * up * 0.7 + A[2]) + nt * 0.011,
-  );
-  // share of lamps burning indoors: everybody is in at dusk, offices empty towards ten, few are awake after midnight
-  const awake =
-    h < 5
-      ? 0.24 + 0.11 * ss(3.5, 5, h)
-      : (h < 17.5 ? 0.35 : 0.92) +
-        0.13 * ss(18.2, 18.7, h) -
-        0.2 * ss(19.8, 21.5, h) -
-        0.4 * ss(21.5, 23.2, h) -
-        0.21 * ss(23.2, 24, h);
-  G.uLitP.value = Math.max(awake, 0.35 + 0.35 * deck * day);
-
-  // haze: thin and blue at noon, golden and thick when the sun is low, lying on the ground at dawn, a wall in rain
-  const dawn = am ? gold : 0,
-    wall = wx.rain * deck,
-    mid =
-      0.8e-4 +
-      0.75e-4 * gold +
-      0.95e-4 * nt +
-      2.6e-4 * wx.haze * (1 - 0.55 * deck) +
-      1.7e-4 * smog +
-      (1.0e-4 + 2.5e-4 * nt) * wall,
-    low = 0.35e-4 + 0.9e-4 * gold + 2.2e-4 * dawn + 0.7e-4 * nt + 1.8e-4 * wx.haze * (1 - 0.45 * deck) + 0.7e-4 * wall;
-  AIR.uHz.value = mid + low * 0.4;
-  AIR.uHaz.value.set(mid, low, wall * 3e-3, 1.1 + 2.2 * wall + 1.2 * dawn);
-  AIR.uLay.value = 95 - 35 * dawn + 60 * wall;
-  AIR.uHzC.value.set(...mix3(mix3([0.7, 1, 1.42], [0.82, 1, 1.28], gold), [0.96, 1, 1.05], Math.max(deck, smog * 0.8)));
-  sky.uDk.value.set(deck, storm, (mid + low * 0.1) * 1000 * 0.62, smog * (1 - 0.5 * nt));
-  AIR.uNear.value.set(
-    ...mix3(
-      dome.map(
-        (q, k) =>
-          q * (1 - smog) * [0.5, 0.62, 0.78][k] +
-          lumA * smog * [0.92, 0.88, 0.8][k] +
-          city[k] * [0.55, 0.6, 0.72][k] +
-          nt * [0.002, 0.003, 0.006][k],
-      ),
-      over.map((q, k) => q * [0.35, 0.38, 0.42][k] + city[k] * ([0.5, 0.6, 0.74][k] - 0.16 * nt)),
-      deck,
-    ),
-  );
-  AIR.uTown.value.set(...[0.115, 0.066, 0.036].map((q) => q * nt * (0.55 + 0.6 * wall + 0.6 * smog)));
-  AIR.uDamp.value = 4e-4 * wall * nt;
-  AIR.uDisc.value.set(...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * Math.max(q, 0.002) ** 0.6 * (1 - deck)));
-  AIR.uGlare.value.set(0.1 + 0.3 * gold, day * (0.55 + 0.3 * gold) * (1 - deck), nt * nt * (1 - deck) * (1 - 0.7 * smog), 2.2);
-
-  // exposure: a bright noon, a dusk that is allowed to be dark, and weather that takes light away
-  const u = Math.max(up, 0.25),
-    lum = 0.2126 * (sc.x * u + A[0]) + 0.7152 * (sc.y * u + A[1]) + 0.0722 * (sc.z * u + A[2]);
-  exposure = (0.92 + 0.36 * day - 0.17 * gold * day + 0.2 * ss(0.3, 0.75, sy)) / (Math.pow(lum, 0.8) + 0.085);
-  exposure = Math.min(exposure, 1.55 + nt * 0.55) * (1 - (0.36 + 0.08 * storm) * deck * (1 - 0.7 * nt));
-  sky.uEx.value = exposure;
-}
-export function setHour(h) {
-  const step = Math.abs(((h - hour + 36) % 24) - 12);
-  hour = h;
-  relight();
-  if (renderer) {
-    if (front && skyHi.length && step < 2) {
-      stale = true;
-      turning = 0.3;
-    } else skyDirty();
-  }
-  for (const f of hooks.hour) f(h);
-}
-
-// ---- shafts of light: a quarter-size pass that asks the shadow maps which parts of the haze are in the sun ----
-let shaftM, shaftT;
-function initShafts() {
-  const u = { ...AIR, uVol: v(1), tD: v(null), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uNF: v(new V2()) };
-  for (const k of [
-    'tNoise',
-    'tS0',
-    'tS1',
-    'tS2',
-    'uSM0',
-    'uSM1',
-    'uSM2',
-    'uCam',
-    'uSun',
-    'uCloud',
-    'uFrame',
-    'uTime',
-    'uNight',
-    'tLoc',
-    'uLocA',
-    'uLocB',
-  ])
-    u[k] = G[k];
-  shaftM = post(X.SHAFT_FS, u);
-  shaftM.name = 'shaft';
-  hooks.resize.push((W, H, rt) => {
-    shaftT?.dispose();
-    shaftT = rt(Math.ceil(W / 4), Math.ceil(H / 4), { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    AIR.tShaft.value = shaftT.texture;
-    AIR.uSPx.value.set(1 / shaftT.width, 1 / shaftT.height);
-  });
-  hooks.pass.lit.push({
-    run(c, src) {
-      const e = camera.matrixWorld.elements;
-      u.tD.value = c.D;
-      u.uNF.value.copy(c.nf);
-      u.uR.value.set(e[0], e[1], e[2]).multiplyScalar(c.ty * camera.aspect);
-      u.uU.value.set(e[4], e[5], e[6]).multiplyScalar(c.ty);
-      u.uF.value.set(-e[8], -e[9], -e[10]);
-      u.uVol.value = AIR.uGlare.value.y > 0.02 ? 1 : 0;
-      pass(shaftM, shaftT);
-      return src;
-    },
-  });
-}
 
 // ---- building template ----
 const boxG = (() => {
@@ -869,7 +382,7 @@ const inst = (T, at, n, sph) => {
   g.setAttribute('position', T.p);
   if (T.n) g.setAttribute('normal', T.n);
   if (T.f) g.setAttribute('aF', T.f);
-  for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], 4, false));
+  for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], k === 'aG' ? 2 : 4, false));
   g.instanceCount = n;
   g.boundingSphere = sph;
   return g;
@@ -941,6 +454,7 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
+  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -955,8 +469,19 @@ const add = (g, m, sm, ro = 0, name = '') => {
   }
   return { a, b, g };
 };
+export const PULL = 0.0045; // roads on hilly ground are drawn this share of their distance nearer, so that the ground does not break through
+// Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
+const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
+  stay = (...a) => {
+    const o = add(...a);
+    here(o.a, o.b);
+    return o;
+  };
+export { here, stay, slide, settled };
 const kill = (o) => {
   if (!o) return;
+  o.a.userData.stays = false;
+  if (o.b) o.b.userData.stays = false;
   scene.remove(o.a);
   o.a.material.dispose();
   if (o.b) {
@@ -1034,16 +559,20 @@ class Cell {
     const x = GX + cx * S,
       z = -(GY + cy * S);
     this.mid = new V3(x + S / 2, 0, z - S / 2);
+    this.wild = D.wild = !own(Math.floor(cx / 4), Math.floor(cy / 4)); // outside Bangkok's old area, where the ground need not be level
     this.cars = D.cars || [];
     const uCell = v(new V3(x, z, S)),
-      sp = new THREE.Sphere(new V3(x + S / 2, 60, z - S / 2), S * 0.72 + 90);
+      // the space it takes up: [west, east, top, north, south], metres from the middle, and the lowest and highest ground in it
+      q = D.space || [-S / 2 - 60, S / 2 + 60, 460, -S / 2 - 60, S / 2 + 60],
+      [, , , , , foot = 0, crest = 0] = q,
+      sp = new THREE.Sphere(new V3(x + S / 2, 60 + (foot + crest) / 2, z - S / 2), S * 0.72 + 90 + (crest - foot) / 2);
+    this.foot = foot;
+    this.crest = crest;
     this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)) };
     this.n = D.n;
     this.o = [];
-    // the space it takes up: [west, east, top, north, south], metres from the middle
-    const q = D.space || [-S / 2 - 60, S / 2 + 60, 460, -S / 2 - 60, S / 2 + 60];
     this.space = new THREE.Box3(
-      new V3(this.mid.x + q[0], -6, this.mid.z + q[3]),
+      new V3(this.mid.x + q[0], foot - 6, this.mid.z + q[3]),
       new V3(this.mid.x + q[1], q[2], this.mid.z + q[4]),
     );
     this.ball = sp;
@@ -1051,7 +580,7 @@ class Cell {
       const uCnt = v(new V3(...D.n)),
         u = { ...this.u, uCnt, uLod: LOD };
       this.box = add(
-        frugal(inst(boxG, { aA: D.a, aB: D.b }, D.n[2], sp)),
+        frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
         mat(BOX_VS, FS, u),
         mat(BOX_VS, DEPTH, u),
         0,
@@ -1066,6 +595,7 @@ class Cell {
         ib = new THREE.InterleavedBuffer(D.poly.a, 5);
       g.setAttribute('aQ0', new THREE.InterleavedBufferAttribute(ib, 3, 0));
       g.setAttribute('aQ1', new THREE.InterleavedBufferAttribute(ib, 2, 3));
+      if (D.poly.ag) g.setAttribute('aG', new THREE.BufferAttribute(D.poly.ag, 2));
       this.poly = add(frugal(g), mat(POLY_VS, FS, this.u), mat(POLY_VS, DEPTH, this.u), 0, 'cell poly');
       this.o.push(this.poly);
     }
@@ -1094,7 +624,7 @@ class Cell {
     this.plan = D;
     this.full = true; // plan.g and plan.poly are there
     if (D.t?.length) {
-      this.tree = stand(cx + '_' + cy, x, z, S, D.t, D.tb, D.ts, TFAR);
+      this.tree = stand(cx + '_' + cy, x, z, S, D.t, D.tb, D.ts, TFAR, D.ty);
       this.o.push(this.tree);
     }
   }
@@ -1102,7 +632,7 @@ class Cell {
   lod(eye) {
     const b = this.space,
       d = Math.hypot(Math.max(b.min.x - eye.x, 0, eye.x - b.max.x), Math.max(b.min.z - eye.z, 0, eye.z - b.max.z)),
-      dd = (this.d = Math.hypot(d, eye.y)),
+      dd = (this.d = Math.hypot(d, Math.max(eye.y - this.crest, this.foot - eye.y, 0))),
       L = LOD.value;
     this.rank = dd > L.y ? 0 : dd > L.z ? 1 : 2;
     if (this.tree) this.tree.b.visible = dd < TFAR.value;
@@ -1133,6 +663,15 @@ class Cell {
     const p = this.u.uPh.value;
     if (t) p.set(rect[0], rect[1], 1 / rect[2], 1);
     else p.w = 0;
+  }
+  // the scene is measured from another point
+  move(dx, dz) {
+    const { uCell, uPh } = this.u;
+    for (const p of [this.mid, this.ball.center, this.space.min, this.space.max]) ((p.x += dx), (p.z += dz));
+    uCell.value.x += dx;
+    uCell.value.y += dz;
+    uPh.value.x += dx;
+    uPh.value.y += dz;
   }
   free() {
     for (const f of hooks.drop) f(this);
@@ -1176,11 +715,25 @@ const again = (g) => {
   q.boundingSphere = g.boundingSphere;
   return q;
 };
+// Shapes whose corners are places in the scene are moved by their matrix, which is otherwise the one that changes nothing. like: another
+// shape that has been moved already
+function slide(o, dx, dz, like) {
+  if (like) o.matrix.copy(like.matrix);
+  o.matrix.elements[12] += dx;
+  o.matrix.elements[14] += dz;
+  o.matrixWorldNeedsUpdate = true;
+  return o;
+}
+// The same for a shape in Bangkok's metres that turns up while the scene is measured from elsewhere
+const settled = (o) => (home() ? o : slide(o, -O.x, -O.z));
 // Draws only some of the shapes that were joined: neighbours in one go
 class Runs {
   constructor({ g, ends }, m, ro, name) {
     Object.assign(this, { ends, m, ro, name });
     this.list = [add(frugal(g, true), m, null, ro, name).a];
+  }
+  move(dx, dz) {
+    this.list.forEach((o) => slide(o, dx, dz));
   }
   // want: for each shape 1 (draw it), 0 (do not) or -1 (out of sight, so it does not matter)
   lay(want) {
@@ -1195,7 +748,7 @@ class Runs {
       let to = r + 1;
       for (let q = to; q < n && want[q]; q++) if (want[q] === 1) to = q + 1;
       if (ends[to] > ends[r]) {
-        const o = (list[k] ??= add(again(list[0].geometry), this.m, null, this.ro, this.name).a);
+        const o = (list[k] ??= slide(add(again(list[0].geometry), this.m, null, this.ro, this.name).a, 0, 0, list[0]));
         o.visible = true;
         o.geometry.setDrawRange(ends[r], ends[to] - ends[r]);
         k++;
@@ -1242,6 +795,10 @@ class Slabs extends Runs {
     };
     shadowScene.add(b);
   }
+  move(dx, dz) {
+    super.move(dx, dz);
+    slide(this.b, dx, dz);
+  }
   pose() {
     this.cells.forEach((c, k) => (this.want[k] = c.flat ?? -1));
     this.lay(this.want);
@@ -1252,15 +809,20 @@ class Slabs extends Runs {
     this.b.geometry.dispose();
   }
 }
-// Their streets: over plain ground, and over photographs
-let streetM;
+// Their streets: over plain ground, and over photographs. In the country they lie on ground that rises and falls and may hide them, so
+// they are tested against its depth, drawn a little towards the eye (uPull); in Bangkok only for as long as the eye is outside of it
+let streetM, trackM, laneM; // near ones, those of the country, far ones
+const flatly = { uPull: v(0) }; // what Bangkok's flat streets have
 class Streets {
-  constructor(cells) {
+  constructor(cells, hilly) {
     const all = joined(cells.map((c) => c.g));
-    streetM ??= [0, 1].map((ph) => mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)) }, ROADO));
+    streetM ??= [0, 1].map((ph) => mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)), ...flatly }, ROADO));
+    if (hilly) trackM ??= [mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: noPh, uPull: v(PULL) }, { ...ROADO, depthTest: true })];
     this.cells = cells;
-    this.runs = streetM.map((m, i) => new Runs({ g: i ? again(all.g) : all.g, ends: all.ends }, m, -5, 'cell road'));
-    this.want = streetM.map(() => new Int8Array(cells.length));
+    this.runs = (hilly ? trackM : streetM).map(
+      (m, i) => new Runs({ g: i ? again(all.g) : all.g, ends: all.ends }, m, -5, 'cell road'),
+    );
+    this.want = [0, 1].map(() => new Int8Array(cells.length));
     for (const c of cells) c.g = null;
   }
   pose() {
@@ -1270,6 +832,9 @@ class Streets {
       this.want[1 - ph][k] = c.street > 0 ? 0 : -1;
     });
     this.runs.forEach((r, i) => r.lay(this.want[i]));
+  }
+  move(dx, dz) {
+    this.runs.forEach((r) => r.move(dx, dz));
   }
   free() {
     this.runs.forEach((r) => r.free());
@@ -1296,36 +861,48 @@ let workers = [],
   upl = [];
 export let stats = null; // the tally of ?stats, see stats.js
 export const stat = { files: 0, want: 0, first: 0, bytes: 0 };
+// Bangkok's own files; the country's tiles come from js/land/mapfiles.js, which the worker asks for them when there is no address
+const tileURL = (k) => (own(...k.split('_').map(Number)) ? new URL('data/t' + k + '.png', document.baseURI).href : null),
+  hilly = (k) => !own(...k.split('_').map(Number));
 const fileXY = (k) => {
   const [a, b] = k.split('_').map(Number);
   return [GX + a * 5000 + 2500, -(GY + b * 5000 + 2500)];
 };
-let streamed = 0;
+const drop = (k, f) => {
+  for (const c of f.cells) {
+    c.free();
+    cells.delete(c.cx + '_' + c.cy);
+  }
+  f.sheets?.forEach((q) => q.free());
+  files.delete(k);
+  far(k, true);
+  shadowsDirty();
+};
+let streamed = 0,
+  high = 0; // of the eye above the ground
+/** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
+export const alt = () => high;
 export function stream(eye, focus) {
   if (!index) return;
+  if (!centred) recentre();
+  centred = false;
+  high = eye.y - land.at(eye.x, eye.z);
   const zoom = Math.max(1, Math.min(2.2, 1.05 / Math.tan((camera.fov * Math.PI) / 360) / 2.6));
-  LOD.value.set(90000, Q.mid * zoom, Q.near * zoom + eye.y * 0.6, 0);
-  TFAR.value = Q.trees * zoom + eye.y * 0.8;
+  LOD.value.set(90000, Q.mid * zoom, Q.near * zoom + high * 0.6, 0);
+  TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(eye.y * 2.2, 9000);
-  let want = [];
+    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
+  const want = [],
+    call = (k, d) => d < R + 3200 && !files.has(k) && want.push([Math.max(0, d - 3200), k]);
   for (const k of index.files) {
-    const [x, z] = fileXY(k),
-      d = Math.max(0, Math.hypot(x - px, z - pz) - 3200);
-    const f = files.get(k);
-    if (d < R) {
-      if (!f) want.push([d, k]);
-    } else if (f && f.cells && d > R * 1.12 + 1000) {
-      for (const c of f.cells) {
-        c.free();
-        cells.delete(c.cx + '_' + c.cy);
-      }
-      f.sheets?.forEach((q) => q.free());
-      files.delete(k);
-      far(k, true);
-      shadowsDirty();
-    }
+    const [x, z] = fileXY(k);
+    call(k, Math.hypot(x - px, z - pz));
+  }
+  around(px + O.x, -(pz + O.z), R + 3200, call);
+  for (const [k, f] of files) {
+    const [x, z] = fileXY(k);
+    if (f.cells && Math.hypot(x - px, z - pz) - 3200 > R * 1.12 + 1000) drop(k, f);
   }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
@@ -1338,13 +915,15 @@ export function stream(eye, focus) {
     w.did = (w.did || 0) + 1;
     busy++;
     files.set(k, {});
-    w.postMessage({ id: k, url: new URL('data/t' + k + '.png', document.baseURI).href });
+    w.postMessage({ id: k, url: tileURL(k) });
   }
   handOut();
   dismiss();
   let t = performance.now();
   while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
     const j = upl.shift();
+    if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
+    for (const q of [j.a[2].lamps, j.a[2].paths]) settle(q);
     for (const f of hooks.data) f(j.a[2], GX + j.a[0] * S, -(GY + j.a[1] * S), S);
     const c = new Cell(...j.a);
     c.key = c.cx + '_' + c.cy;
@@ -1355,7 +934,7 @@ export function stream(eye, focus) {
     if (j.last) {
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
-      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells));
+      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
       far(j.k, false);
       stat.files++;
       shadowsDirty();
@@ -1375,6 +954,7 @@ export function stream(eye, focus) {
   updateLights(eye);
   photoStream(px, pz, eye);
   land.stream?.(eye, focus);
+  horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1383,7 +963,8 @@ function plans() {
   const lack = new Map();
   for (const c of cells.values())
     if (c.full) {
-      if (c.d > PLAN * 1.35 && !jobs.length) {
+      // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
+      if (!c.wild && c.d > PLAN * 1.35 && !jobs.length) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
@@ -1395,7 +976,7 @@ function plans() {
   for (const [k, L] of lack)
     ask({
       id: k,
-      url: new URL('data/t' + k + '.png', document.baseURI).href,
+      url: tileURL(k),
       only: L.map((c) => (c.cx & 3) + (c.cy & 3) * 4),
     }).then(({ plans: P, err }) => {
       if (err) return console.error('plan', k, err);
@@ -1465,8 +1046,13 @@ function onTile(e) {
   if (!f) return;
   f.cells = [];
   const [a, b] = k.split('_').map(Number);
+  if (!e.data.cells.length) f.sheets = []; // nothing there
   e.data.cells.forEach((D, i) => upl.push({ a: [a * 4 + (i % 4), b * 4 + (i >> 2), D], f, k, last: i === 15 }));
 }
+// The worker counts in country metres: [x, y, z, strength] each
+const settle = (q) => {
+  if (q && !home()) for (let i = 0; i < q.length; i += 4) ((q[i] -= O.x), (q[i + 2] -= O.z));
+};
 const groups = new Map();
 const far = (k, on) =>
   (groups.get(k) || []).forEach((m) => {
@@ -1477,6 +1063,38 @@ export const farAdd = (k, m) => {
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(m);
 };
+// the far view of another part of the country, in ribbons measured from the middle of its frame (js/horizon.js). -> what takes it away
+function beyond({ sky, major }, X, Z) {
+  const keys = new Set([...Object.keys(sky), ...Object.keys(major)]),
+    had = new Set(quarters.keys());
+  farSky(sky);
+  const sheets = farRoads(major, X * 80000, Z * 80000, true);
+  return () => {
+    for (const k of keys) {
+      for (const m of groups.get(k) || []) m.free?.();
+      groups.delete(k);
+    }
+    for (const [id, q] of quarters)
+      if (
+        !had.has(id) &&
+        Object.keys(sky).some(
+          (k) =>
+            k
+              .split('_')
+              .map((v) => v >> 1)
+              .join('_') === id,
+        )
+      )
+        (q.free(), quarters.delete(id));
+    for (const r of sheets) {
+      r.free();
+      sheetsFar.splice(sheetsFar.indexOf(r), 1);
+      const i = lanes.indexOf(r.lay0);
+      if (i >= 0) lanes.splice(i, 1);
+    }
+    shadowsDirty();
+  };
+}
 
 // ---- photo ground: sharp tiles near the eye, a 5 km overview further out ----
 const ptex = new Map();
@@ -1551,32 +1169,25 @@ const quad = new Set(),
     const [a, b] = k.split('_').map(Number);
     return [`data/q${a >> 1}_${b >> 1}.webp`, [(a & 1) * 2048, (1 - (b & 1)) * 2048, 2048, 2048]];
   };
+// where a photograph lies: its middle in the scene, and its side
+const photoAt = (k) => {
+  const sz = k[0] === 'o' ? 5000 : S,
+    [a, b] = k.replace('o', '').split('_').map(Number);
+  return [GX + (a + 0.5) * sz, -(GY + (b + 0.5) * sz), sz];
+};
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
-  const near = Math.max(1500, Math.min(2600, eye.y * 1.6));
+  const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
-    const [a, b] = k.split('_').map(Number),
-      big = k[0] === 'o';
-    let key = k,
-      x,
-      z,
-      sz;
-    if (big) {
-      const [p, q] = k.slice(1).split('_').map(Number);
-      x = GX + p * 5000 + 2500;
-      z = -(GY + q * 5000 + 2500);
-      sz = 5000;
-    } else {
-      x = GX + a * S + S / 2;
-      z = -(GY + b * S + S / 2);
-      sz = S;
-    }
+    const big = k[0] === 'o',
+      key = k,
+      [x, z, sz] = photoAt(k);
     const d = Math.max(0, Math.max(Math.abs(x - px), Math.abs(z - pz)) - sz / 2),
       lim = big ? (Q.early ? 2500 : Q.wide) : Q.early ? 700 : near,
       h = ptex.get(key);
-    if (d < lim && !(eye.y > 3000 && !big)) {
-      if (!h) want.push([big ? d - 9e4 : d, key, x, z, sz]);
+    if (d < lim && !(high > 3000 && !big)) {
+      if (!h) want.push([big ? d - 9e4 : d, key]);
     } else if (h && h.t && d > lim * 1.4 + 300) {
       scene.remove(h.m);
       h.m.material.dispose();
@@ -1590,7 +1201,7 @@ function photoStream(px, pz, eye) {
   while (pbusy < 2 && want.length) {
     const w = packed() ? hand() : null;
     if (packed() && !w) break;
-    const [, k, x, z, sz] = want.shift();
+    const [, k] = want.shift();
     const h = {};
     ptex.set(k, h);
     pbusy++;
@@ -1598,6 +1209,7 @@ function photoStream(px, pz, eye) {
     loadPhoto(url, crop, Q.photo < 2048 ? [Q.photo, Q.photo] : null, w)
       .then((t) => new Promise((ok) => later(() => ok((renderer.initTexture(t), t))))) // one a frame or so
       .then((t) => {
+        const [x, z, sz] = photoAt(k);
         h.t = t;
         h.rect = [x - sz / 2, z - sz / 2, sz];
         const g = new THREE.PlaneGeometry(sz, sz).rotateX(-Math.PI / 2);
@@ -1607,7 +1219,7 @@ function photoStream(px, pz, eye) {
             X.FLAT_VS,
             GROUND_F,
             {
-              uCell: v(new V3(x, z, 0)),
+              uCell: v(new V3(x, z, 0)), // (moved by shift())
               tGround: v(null),
               uGr: noPh,
               tPhoto: v(t),
@@ -1654,6 +1266,7 @@ function probe(tops) {
     const o = new THREE.Mesh(g, m);
     o.renderOrder = 1; // after everything solid
     o.matrixAutoUpdate = false;
+    settled(o);
     o.layers.set(2); // not in the mirror itself
     let q = null,
       asked = -1;
@@ -1682,55 +1295,76 @@ let mirror,
   fresh = false, // it shows this place
   turned = [],
   mcam = new THREE.PerspectiveCamera();
-const RV = { tRefl: v(null), uRVP: v(new M4()), uRefl: v(0), uProj: v(1.3) },
-  shores = [], // the outline of all water, by square
+const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
-/** Still water of a hand-made place that the eye is close to: its height, or null (set by js/th/index.js). The mirror then shows what stands
- *  round that pool instead of the river; reflection: what the pool's own shader needs to look it up */
-export const still = { y: null, was: null };
-export const reflection = { tRefl: RV.tRefl, uRVP: RV.uRVP, uStill: v(new V2(0, 0)) };
-function drawMirror(focus, cut) {
-  const e = camera.position;
-  for (const b of banks) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, e.y, q.center.z - e.z) < q.radius + 2000;
+// Still water that wants a picture of what stands round it, as the river has: a place calls mirrorAt(id, { x, z, r, y }), metres of the
+// scene, while it stands and mirrorAt(id) when it goes. One at a time, the nearest within 400 m. js/shade/mirror.js is for its shader
+const ponds = new Map();
+export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
+hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+function pondNear(e) {
+  let best = null,
+    at = 400;
+  for (const p of ponds.values()) {
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r;
+    if (d < at && e.y > p.y + 0.05 && e.y < p.y + 300) [best, at] = [p, d];
   }
+  return best;
+}
+const plane = new V4(),
+  corner = new V4();
+// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+function clipBelow(cam, y) {
+  const m = cam.projectionMatrix.elements,
+    w = cam.matrixWorldInverse;
+  // the camera is flipped, so that it looks up from below: what is above y is on the far side
+  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
+  plane.multiplyScalar(2 / plane.dot(corner));
+  m[2] = plane.x;
+  m[6] = plane.y;
+  m[10] = plane.z + 1;
+  m[14] = plane.w;
+}
+function drawMirror(focus, cut) {
+  const e = camera.position,
+    // metres over the map from the eye to the middle of a shape, less its radius
+    off = (b) => {
+      const { center: c, radius } = b.geometry.boundingSphere,
+        m = b.matrix.elements;
+      return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
+    };
+  for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   if (e.y < 30 !== low) {
     low = !low;
     lanes.forEach((f) => f());
   }
   // from low down, water far away is thinner than a line
   const far = Math.min(24000, 1500 + 800 * Math.sqrt(Math.max(2, e.y - WL)));
-  for (const b of shores) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, q.center.z - e.z) < q.radius + far;
-  }
-  for (const b of probes) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, q.center.z - e.z) < q.radius + 5000;
-  }
+  for (const b of shores) b.visible = off(b) < far;
+  for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
-  const pool = still.y;
-  if (!Q.mirror || e.y > 1500 || (pool === null && (!waterNear(focus, e) || dry()))) {
-    reflection.uStill.value.x = RV.uRefl.value = 0;
+  const pond = pondNear(e);
+  if (!Q.mirror || !(pond || (e.y < 1500 && waterNear(focus, e) && !dry()))) {
+    RV.uRefl.value = 0;
     fresh = false;
     return;
   }
   // slower machines draw it every other frame: the ripples hide that, and it is looked up from where it was drawn
-  if (fresh && !cut && Q.tier < 2 && round & 1 && still.was === pool) return;
+  if (fresh && !cut && Q.tier < 2 && round & 1) return;
   fresh = true;
-  still.was = pool;
-  FLIP.elements[13] = 2 * (pool ?? WL);
-  RV.uRefl.value = pool === null ? 1 : 0;
-  reflection.uStill.value.set(pool === null ? 0 : 1, pool ?? 0);
+  RV.uRefl.value = 1;
+  RV.uLevel.value = pond ? pond.y : WL;
+  FLIP.elements[13] = 2 * RV.uLevel.value;
   RV.uProj.value = camera.projectionMatrix.elements[5];
   mcam.projectionMatrix.copy(camera.projectionMatrix);
   mcam.matrixWorldAutoUpdate = false;
   mcam.matrixWorld.copy(camera.matrixWorld).premultiply(FLIP);
   mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();
   RV.uRVP.value.multiplyMatrices(mcam.projectionMatrix, mcam.matrixWorldInverse);
+  if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
     if (o.visible && o.renderOrder < 0) {
@@ -1771,9 +1405,9 @@ const wide = () => {
 const wet = new Set();
 const waterNear = (f, e) => {
   for (const [x, z] of [
-    [f.x, f.z],
-    [(f.x + e.x) / 2, (f.z + e.z) / 2],
-    [e.x, e.z],
+    [f.x + O.x, f.z + O.z],
+    [(f.x + e.x) / 2 + O.x, (f.z + e.z) / 2 + O.z],
+    [e.x + O.x, e.z + O.z],
   ])
     for (let a = -1; a < 2; a++)
       for (let b = -1; b < 2; b++) if (wet.has(Math.round(x / 600) + a + ',' + (Math.round(z / 600) + b))) return true;
@@ -1781,8 +1415,8 @@ const waterNear = (f, e) => {
 };
 // is there river within some 300 m of this square?
 const byRiver = (c) => {
-  const x = GX + c.cx * S,
-    z = -(GY + c.cy * S),
+  const x = CITY.grid.x + c.cx * S,
+    z = -(CITY.grid.y + c.cy * S),
     g = (q) => Math.round(q / 600);
   for (let a = g(x - 200); a <= g(x + S + 200); a++)
     for (let b = g(z - S - 200); b <= g(z + 200); b++) if (wet.has(a + ',' + b)) return true;
@@ -1795,6 +1429,7 @@ let T = {},
   P = {},
   hist = 0,
   first = true;
+export const forget = () => (first = true); // the picture has jumped: the antialiasing starts afresh
 export const dbg = {
   get T() {
     return T;
@@ -1811,13 +1446,15 @@ const pvp = new M4(),
   ivp = new M4(),
   re = new M4(),
   spare = new M4(),
+  rideRe = new M4(),
+  back = new M4(),
   pm = new M4(),
   look = new V3(),
   px = new V2(),
   opx = new V2(),
   nf = new V2(),
   FLIP = new M4().set(1, 0, 0, 0, 0, -1, 0, 2 * WL, 0, 0, 1, 0, 0, 0, 0, 1),
-  ctx = { vp, pvp, ivp, re, px, opx, nf, pass };
+  ctx = { vp, pvp, ivp, re, rideRe, px, opx, nf, pass };
 const run = (stage, src) => {
   for (const p of hooks.pass[stage]) if (!p.on || p.on()) src = p.run(ctx, src) || src;
   return src;
@@ -1848,21 +1485,15 @@ export async function init(canvas, small) {
   }
   G.tNoise.value = noiseTex();
   initSky(small);
-  // read late, so that the weather may itself lean on the engine
-  weather = await import('./mod/weather.js').then((m) => m.now).catch(() => null);
   initTrees(
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
+  await begin();
   await land.init?.({ E: await import('./engine.js'), G });
   initShadows();
   initShafts();
-  // the sky is painted as soon as the light is set, and its program is a big one: wait for it without holding up the graphics card
-  fsMesh.material = skyMat;
-  renderer.setRenderTarget(skyLo);
-  renderer.compile(fsScene, fsCam);
-  renderer.setRenderTarget(null);
-  while (renderer.properties.get(skyMat).currentProgram?.isReady() === false) await new Promise((r) => setTimeout(r, 50));
+  await skyReady();
   setHour(hour);
   P.ao = post(X.AO_FS, {
     tD: v(0),
@@ -1900,6 +1531,7 @@ export async function init(canvas, small) {
     tD: v(0),
     tM: v(0),
     uRe: v(new M4()),
+    uRide: v(new M4()),
     uPx: v(new V2()),
     uJ: v(new V2()),
     uHx: v(new V2()),
@@ -1921,6 +1553,91 @@ export async function init(canvas, small) {
   for (const k of index.wet || []) wet.add(k);
   most = small || !Q.mirror ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
 }
+// ---- when the viewer leaves the frame ----
+// Graphics cards count in short numbers, so the scene is measured from a point that is never far from the eye (js/land/frame.js). When that
+// point changes everything in the scene is told its new place, in one go and between two pictures: nobody sees it. What was made by hand
+// for Bangkok stays behind, out of the scene, and is there again on return.
+let centred = false; // recentre() has been called since the last stream()
+const parked = new Map([
+  ['scene', []],
+  ['shade', []],
+]);
+function park() {
+  for (const [k, S] of [
+    ['scene', scene],
+    ['shade', shadowScene],
+  ]) {
+    const list = parked.get(k);
+    if (home()) {
+      for (const o of list) if (o.userData.stays) S.children.push(o);
+      parked.set(k, []);
+    } else if (S.children.some((o) => o.userData.stays)) {
+      list.push(...S.children.filter((o) => o.userData.stays));
+      S.children = S.children.filter((o) => !o.userData.stays);
+    }
+  }
+}
+/** Call first thing in a frame: changes the frame if the eye has left it */
+export function recentre() {
+  centred = true;
+  const e = camera.position,
+    to = leaving(e.x, e.z);
+  if (!to) return !home() && scene.children.length !== seenIn && park();
+  // work that has been queued remembers places in the old frame: wait for a quiet moment, or finish it if there is no time for that
+  const plain = jobs.some((j) => !j.of);
+  if (!to.hard && (plain || upl.length)) return;
+  if (to.hard) {
+    // so far out that most of what stands here is of no more use
+    const reach = Q.load + 20000;
+    for (const [k, f] of files) {
+      const [x, z] = fileXY(k);
+      if (f.cells && Math.hypot(x - e.x, z - e.z) > reach) drop(k, f);
+    }
+    runPlain();
+  }
+  shift(to.x, to.z);
+}
+let seenIn = 0;
+/** Measures the scene from another point, multiples of 80 km. recentre() does it in time; from outside only for tests */
+export function shift(ox, oz) {
+  const dx = O.x - ox,
+    dz = O.z - oz;
+  O.x = ox;
+  O.z = oz;
+  GX += dx;
+  GY -= dz;
+  for (const c of cells.values()) c.move(dx, dz);
+  for (const f of files.values()) f.sheets?.forEach((q) => q.move(dx, dz));
+  for (const q of quarters.values()) q.move(dx, dz);
+  for (const o of [...sheetsFar, ...lampSet.map((m) => ({ move: (x, z) => slide(m, x, z) }))]) o.move(dx, dz);
+  for (const b of new Set([...shores, ...banks, ...probes, ...soils])) slide(b, dx, dz);
+  if (big) slide(big, dx, dz);
+  for (const m of soils) {
+    const { uGr } = m.material.uniforms;
+    uGr.value.x += dx;
+    uGr.value.y += dz;
+  }
+  for (const h of ptex.values())
+    if (h.m) {
+      const { uPh } = h.m.material.uniforms;
+      slide(h.m, dx, dz);
+      uPh.value.x += dx;
+      uPh.value.y += dz;
+      h.rect[0] += dx;
+      h.rect[1] += dz;
+    }
+  // the eye, and what is remembered of the last picture
+  camera.position.x += dx;
+  camera.position.z += dz;
+  was.eye.x += dx;
+  was.eye.z += dz;
+  pvp.multiply(spare.makeTranslation(-dx, 0, -dz));
+  fresh = false;
+  park();
+  seenIn = scene.children.length;
+  for (const f of hooks.shift) f(dx, dz);
+  shadowsDirty();
+}
 // ---- landmarks and the ordinary temples ----
 const LMF = COMMON + LM_FS,
   LMD = DEPTH;
@@ -1931,7 +1648,7 @@ export function landmark(L) {
   const g = b.geo();
   lmM ??= mat(LM_VS, LMF, {}, { side: 2 });
   lmD ??= mat(LM_VS, LMD, {}, { side: 2 });
-  const o = thin(add(frugal(g), lmM, lmD, 0, 'landmark'));
+  const o = thin(stay(frugal(g), lmM, lmD, 0, 'landmark'));
   o.keen = 0.5; // few, and looked at closely: their crowns must not shift by even a pixel
   shadowsDirty();
   return o;
@@ -1957,7 +1674,7 @@ export function lamps(p, c, pa, ca) {
   const m = new THREE.Points(g, lampM);
   m.matrixAutoUpdate = false;
   m.renderOrder = 5;
-  scene.add(m);
+  scene.add(settled(m));
   lampSet.push(m);
   return m;
 }
@@ -1974,7 +1691,8 @@ class Quarter {
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
-      s = { D, on: true, box: new THREE.Box3().setFromCenterAndSize(new V3(x, 200, z), new V3(5400, 500, 5400)) };
+      [lo, hi] = D.ag ? span(D.ag) : [0, 0],
+      s = { D, on: true, box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)) };
     // places within the file become places within the four
     for (let q = 0; q < D.a.length; q += 4) {
       D.a[q] = D.a[q] / 2 + (i & 1) * 32767.5;
@@ -1994,16 +1712,25 @@ class Quarter {
       },
     };
   }
+  move(dx, dz) {
+    this.u.uCell.value.x += dx;
+    this.u.uCell.value.y += dz;
+    for (const { box } of this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    const c = this.o?.g.boundingSphere.center;
+    if (c) ((c.x += dx), (c.z += dz));
+  }
   build() {
     this.old = false;
     const L = this.sets.filter((s) => s.on),
       n = L.reduce((n, s) => n + s.D.a.length, 0),
       room = new THREE.Box3(),
       at = { aA: new Uint16Array(n), aB: new Uint16Array(n) };
+    if (L.some((s) => s.D.ag)) at.aG = new Float32Array(n / 2);
     let i = 0;
     for (const { D, box } of L) {
       at.aA.set(D.a, i);
       at.aB.set(D.b, i);
+      if (D.ag) at.aG.set(D.ag, i / 2);
       i += D.a.length;
       room.union(box);
     }
@@ -2016,7 +1743,21 @@ class Quarter {
     }
     if (this.o) this.o.a.visible = this.o.b.visible = n > 0;
   }
+  free() {
+    if (!this.o) return;
+    scene.remove(this.o.a);
+    shadowScene.remove(this.o.b);
+    this.o.g.dispose();
+    this.o.a.material.dispose();
+    this.o.b.material.dispose();
+  }
 }
+const span = (ag) => {
+  let lo = 1e9,
+    hi = -1e9;
+  for (let i = 0; i < ag.length; i += 2) ((lo = Math.min(lo, ag[i] - ag[i + 1])), (hi = Math.max(hi, ag[i])));
+  return [lo, hi];
+};
 export function farSky(o) {
   for (const k in o) {
     const [x, z] = fileXY(k),
@@ -2024,16 +1765,17 @@ export function farSky(o) {
       id = i + '_' + j;
     for (const f of hooks.data) f(o[k], x - 2500, z + 2500, 5000, k);
     if (!quarters.has(id)) quarters.set(id, new Quarter(i, j));
-    farAdd(k, quarters.get(id).put(k, { a: o[k].a, b: o[k].b }));
+    farAdd(k, quarters.get(id).put(k, { a: o[k].a, b: o[k].b, ag: o[k].ag }));
     if (files.get(k)?.cells) far(k, false);
   }
   shadowsDirty();
 }
 // Roads of four files in one shape. The flat ones begin 6 km away: from near the ground they are not there
 const lanes = [],
+  sheetsFar = [],
   none = [0, 0, 0, 0];
 let low = false;
-function farSheet(L, name, m, ro) {
+function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   if (name === 'far deck') {
     all.g.computeVertexNormals();
@@ -2043,7 +1785,9 @@ function farSheet(L, name, m, ro) {
     on = L.map(() => 1),
     lay = () => runs.lay(name === 'far road' && low ? none : on);
   lay();
-  if (name === 'far road') lanes.push(lay);
+  sheetsFar.push(runs);
+  runs.list.forEach((o) => slide(settled(o), x, z));
+  if (name === 'far road') lanes.push((runs.lay0 = lay));
   L.forEach(({ k }, i) =>
     farAdd(k, {
       a: {
@@ -2054,9 +1798,12 @@ function farSheet(L, name, m, ro) {
       },
     }),
   );
+  return runs;
 }
-export function farRoads(o) {
-  const u = { uCell: ZERO, uPh: noPh, tPhoto: noTex },
+// x, z: where their 0, 0 lies in the country (east, south). wild: they are not Bangkok's, and the ground there need not be level
+export function farRoads(o, x = 0, z = 0, wild = false) {
+  const sheets = [],
+    u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
@@ -2065,12 +1812,15 @@ export function farRoads(o) {
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
     }
-  const road = mat(X.ROAD_VS, ROAD_F, u, ROADO),
+  const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });
-  for (const L of fours.g.values()) farSheet(L, 'far road', road, -5);
-  for (const L of fours.d.values()) farSheet(L, 'far deck', deck, 0);
+  if (!wild) laneM = road;
+  for (const L of fours.g.values()) sheets.push(farSheet(L, 'far road', road, -5, x, z));
+  for (const L of fours.d.values()) sheets.push(farSheet(L, 'far deck', deck, 0, x, z));
   for (const k in o) if (files.get(k)?.cells) far(k, false);
+  return sheets;
 }
+let big = null; // the wide water under all of Bangkok's rivers
 const soils = [];
 // sharper pictures for the same ground
 export function reground(list) {
@@ -2113,11 +1863,15 @@ export function ground(list) {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     m.renderOrder = -10 + ro;
+    settled(m);
+    m.material.uniforms.uGr.value.x -= O.x;
+    m.material.uniforms.uGr.value.y -= O.z;
     scene.add(m);
     soils.push(m);
   }
 }
 export function water({ top, bank, quay }) {
+  for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
   const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,
@@ -2140,7 +1894,7 @@ export function water({ top, bank, quay }) {
       const o = new THREE.Mesh(g, m);
       o.renderOrder = ro;
       o.matrixAutoUpdate = false;
-      scene.add(o);
+      scene.add(settled(o));
       return o;
     },
     geo = (q) => {
@@ -2154,7 +1908,7 @@ export function water({ top, bank, quay }) {
   probe(tops);
   for (const q of bank) banks.push(put(geo(q), bm, -6));
   for (const b of banks) b.name = 'bank';
-  const big = put(
+  big = put(
     new THREE.PlaneGeometry(160000, 160000, 40, 40).rotateX(-Math.PI / 2).translate(0, WL, 0),
     mat(
       X.FLAT_VS,
@@ -2223,7 +1977,20 @@ export function frame(dt, focus, dist) {
   sheetFrom(e);
   renderer.info.reset();
   stats?.tick();
-  camera.near = Math.max(0.5, Math.min(30, Math.min(e.y - land.at(e.x, e.z), dist) * 0.06));
+  high = e.y - land.at(e.x, e.z);
+  if (country.on && streetM) {
+    const [E, N] = toCountry(e.x, e.z),
+      { x: west, y: south, nx, ny } = CITY.grid,
+      off = Math.hypot(Math.max(0, west - E, E - west - nx * 5000), Math.max(0, south - N, N - south - ny * 5000)), // of Bangkok's map
+      out = off > 0;
+    flatly.uPull.value = out ? PULL : 0;
+    for (const m of [...streetM, laneM]) if (m) m.depthTest = out;
+    // the plain round the city stands in for land that is not there. Where there is some it is not missed, and one sees further
+    for (const m of soils) m.visible = !land.on || off < 60000;
+    const k = land.on ? Math.min(1, off / 12000) : 0;
+    AIR.uEdge?.value.set(7000 + 38000 * k, 15000 + 20000 * k);
+  }
+  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(high, dist) * 0.06));
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -2251,6 +2018,7 @@ export function frame(dt, focus, dist) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   ivp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
   posed(camera, false);
+  for (const f of hooks.under) f(e);
   land.draw?.({ renderer, camera, focus, dist });
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
@@ -2279,6 +2047,11 @@ export function frame(dt, focus, dist) {
   // re: from this frame's picture to where the same point stood in the last one. Built here in double precision.
   spare.copy(vp).invert();
   re.copy(cut ? vp : pvp).multiply(spare);
+  rideRe.copy(re);
+  if (ride.on && ride.known && !cut)
+    rideRe.copy(pvp).multiply(ride.was).multiply(back.copy(ride.matrix).invert()).multiply(spare);
+  ride.was.copy(ride.matrix);
+  ride.known = ride.on;
   Object.assign(ctx, { T, D, ty, dt, dist, cut, camera, renderer, first, exposure, moved: mv, over: undefined });
   u = P.fog.uniforms;
   u.tC.value = run('lit', T.main).texture;
@@ -2304,6 +2077,7 @@ export function frame(dt, focus, dist) {
     u.tD.value = D;
     u.tM.value = T.main.texture;
     u.uRe.value.copy(re);
+    u.uRide.value.copy(rideRe);
     u.uPx.value.copy(px);
     u.uJ.value.copy(jit);
     u.uHx.value.copy(opx);
