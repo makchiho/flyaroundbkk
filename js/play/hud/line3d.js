@@ -16,13 +16,13 @@ const { abs, hypot, min, max, floor, ceil, exp } = Math,
 // as bright on the screen by day as at night: the exposure is divided out
 const OUT = `gl_FragColor=vec4(c/max(uEx,1e-3),a);`,
   BAND_VS = `attribute vec2 aS;varying vec3 vS;void main(){vec4 p=viewMatrix*vec4(position,1.);vS=vec3(aS,-p.z);gl_Position=projectionMatrix*p;}`,
-  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uIn,uTo,uMove;
+  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uIn,uTo,uEnd,uMove;
 void main(){float s=vS.y,d=abs(vS.x),
  // arrow heads that travel along it
  q=fract((s-uTime*7.*uMove-(1.-d)*1.6)/16.),h=smoothstep(.0,.03,q)*smoothstep(.2,.17,q),
  w=fwidth(d),edge=1.-smoothstep(1.-max(w*1.5,.22),1.,d),
  // close by one looks through it, further on it has to be found
- a=edge*mix(.3,.7,smoothstep(5.,24.,vS.z))*(1.+.2*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s));
+ a=edge*mix(.3,.7,smoothstep(5.,24.,vS.z))*(1.+.2*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s))*(1.-smoothstep(uEnd-5.,uEnd,s));
  vec3 c=mix(vec3(1.,.09,.33),vec3(1.,.62,.78),h*.6)*.8;${OUT}}`,
   POST_VS = `uniform vec3 uAt;uniform float uR;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 q;
  if(p.z>.5){q=viewMatrix*vec4(uAt+vec3(p.x*uR,.12,p.y*uR),1.);}
@@ -43,6 +43,7 @@ export class Line {
         uFrom: { value: 0 },
         uIn: { value: 6 }, // metres in which it comes up
         uTo: { value: 0 },
+        uEnd: { value: 0 }, // where the route ends
         uMove: { value: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1 },
       }),
       look = (vs, fs, more) =>
@@ -186,7 +187,8 @@ export class Line {
         this.g.attributes.position.needsUpdate = this.g.attributes.aS.needsUpdate = true;
       }
       // from beside a vehicle, so that it is not all hidden behind the roof; on foot from a step ahead
-      u.uFrom.value = s + (foot ? 1 : -3);
+      u.uFrom.value = max(0, s + (foot ? 1 : -3));
+      u.uEnd.value = r.length;
       u.uIn.value = foot ? 4 : 7;
       u.uTo.value = min((this.first + MOST - 1) * STEP, r.length + 60);
     }

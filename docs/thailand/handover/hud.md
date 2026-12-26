@@ -31,10 +31,11 @@ node tools/dev/hud/{desk,far,trials,areas,gather}.mjs       # the desk with real
 
 ## What has been seen, and what never
 In the visitor's own page (`live.mjs`, 800 x 450 and 390 x 844@touch): the opening flight with Walk, Drive, Fly, Anywhere; Walk and what follows; Drive on a phone; Anywhere, a place chosen, Walk, and the arrival on Doi Inthanon at 4 in the morning.
-In the real city, stepped by `play.sh`: on foot and in the tuk-tuk, dusk and noon, with street name, small map, corner, offer, speed, radio, stamp and the line on the road.
+In the real city, stepped by `play.sh`: on foot and in the tuk-tuk, dusk and noon, with street name, small map, corner, offer, speed, radio, stamp and the line on the road; by scooter in the bends of Doi Suthep, morning.
+The first story speaking over the opening flight, phone upright and sideways; Walk while it speaks.
 On the test page: wide, phone upright and sideways, foldable: every page of the menu but Clothes, Stories, Trains and boats; mission box, choices, notes, title, result card; slip, stamp, phrases; the map near and far.
 
-**Never seen by anyone**: photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; the ring and light at a goal from close by; the first bright seconds after a jump by day; a tablet in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`. Never run on a real graphics card.
+**Never seen by anyone**: photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; the ring at a goal from close by; the first bright seconds after a jump by day; a tablet in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`. Never run on a real graphics card.
 
 Proved in Node only: jobs from start to finish, directions, search, finds. The cost was measured on the test page alone: 0.03 to 0.55 ms a frame.
 
@@ -52,6 +53,8 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- The line asks `ground()` for what does not move (`fixed`), else it climbs over cars. A point every 1.5 m, each the middle of its neighbours: hairpins need it.
+- While `#go` is there and nobody has chosen, `#hud` shows only the story's words, above the four words.
 - `play.jump(E, N, { mode, yaw, ride })` is in panels.js; the missions use it. From the map it goes through `dive()`: the map runs down to the place and fades when the ground there is ready, after 14 s at the latest.
 - The first words stand beside `#dock`, not in it: the page fades its bar after six seconds, and they went with it.
 - The line begins beside the vehicle, not in front of it: 19 m ahead nobody saw it.
