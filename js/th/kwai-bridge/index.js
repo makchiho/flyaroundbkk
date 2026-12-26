@@ -16,7 +16,7 @@ const X = -0.3, // the middle of the track
   ARCH = (TOWN - FAR) / 11, // a curved span; two straight ones replace three of them
   FLAT = ARCH * 1.5,
   W = 4.75, // between the trusses
-  BLACK = 0x25282a;
+  BLACK = 0x1c1f21;
 const SPANS = [];
 for (let z = TOWN, i = 0; i < 10; i++) {
   const flat = i === 3 || i === 4, l = flat ? FLAT : ARCH; // prettier-ignore
@@ -74,7 +74,7 @@ export function build(P) {
   P.part('square', { near: 130, solid: false }, (g) => {
     const plan = [[-36, 125], [-14, 125.6], [-3.2, 125.6], [-3.2, 197], [-17, 197], [-23, 154], [-36, 149]], // prettier-ignore
       other = [[2.6, 125.6], [42, 122], [42, 133], [25, 157], [16, 197], [2.6, 197]]; // prettier-ignore
-    for (const q of [plan, other]) P.paving(g, q, { mat: 'setts', colour: 0x9c9488, lift: 0.04, kerb: true });
+    for (const q of [plan, other]) P.paving(g, q, { mat: 'setts', colour: 0x9c9488, lift: 0.04, kerb: 0.12 });
     // on both sides of the rails planks lie flush, so that one can cross
     g.ink('teak', 0x6e6254, { age: 0.8, q: 1 });
     for (const z of [132, 160]) g.box(X, 0.0, z, 5, 0.2, 4.4);
@@ -134,7 +134,7 @@ export function build(P) {
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
     ['rain', -32, 112, 17, 7], ['rain', 41, 112, 18, 8], ['tamarind', 23, 112, 12], ['fig', -44, 120, 15], ['rain', 34, 170, 17, 7], ['flame', -26, 176, 10], ['flame', 12, 152, 9], ['shower', -20, 190, 9], ['shower', 20, 184, 9],
-    ['bamboo', -30, 92, 11], ['bamboo', 70, 104, 12], ['bamboo', -70, 84, 12], ['rain', 16, -112, 18, 8], ['rain', -18, -108, 17, 7], ['bamboo', 12, -88, 12], ['bamboo', -13, -84, 11], ['bamboo', -34, -76, 12], ['bamboo', 30, -70, 11],
+    ['bamboo', -46, 103, 11], ['bamboo', 74, 118, 12], ['bamboo', -84, 97, 12], ['rain', 16, -112, 18, 8], ['rain', -18, -108, 17, 7], ['bamboo', 12, -88, 12], ['bamboo', -13, -84, 11], ['bamboo', -34, -76, 12], ['bamboo', 30, -70, 11],
     ['tamarind', -20, -140, 14], ['rain', 22, -150, 17, 7], ['mango', -18, -168, 11], ['mango', 18, -178, 11], ['tamarind', -19, -196, 14], ['coconut', 40, -92, 13], ['coconut', -46, -92, 14], ['rain', -60, -104, 18, 8], ['rain', 52, -112, 16, 6],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // ---- life ----
@@ -145,6 +145,15 @@ export function build(P) {
   P.walk([[0.9, 190], [0.9, 126], [0.9, 60], [0.9, 0], [0.9, -60], [0.9, -122]], { width: 0.8, perMetre: 0.05 }); // prettier-ignore
   P.walk([[-38, 144], [-12, 140], [-10, 128], [-3, 131]], { width: 2, perMetre: 0.06 }); // prettier-ignore
   for (const b of BAYS.slice(0, 5)) P.crowd(X + b.s * 2.9, b.z, 2, 0.5, { turn: b.s * 90 });
+  // a longtail shows its guests the bridge: up the river through one span, round, and back through the next but one
+  P.moves('longtail', { at: [0, WATER, 22], far: 700, cast: false }, underway, (o, t) => {
+    const L = 230, R = 16.8, s = (t * 5) % (2 * L + 2 * PI * R), a = s < L ? 0 : s < L + PI * R ? (s - L) / R : s < 2 * L + PI * R ? PI : (s - 2 * L) / R; // prettier-ignore
+    const along = s < L ? s - L / 2 : s < L + PI * R ? L / 2 : s < 2 * L + PI * R ? L * 1.5 + PI * R - s : -L / 2;
+    // on a plan that lies along the river, which runs a little aslant to the bridge
+    const u = along + R * Math.sin(a), v = R * Math.cos(a), c = 0.981, k = 0.196; // prettier-ignore
+    o.position.set(u * c + v * k, WATER + 0.04 * Math.sin((t * 1.7) % (2 * PI)), 22 + u * k + v * c);
+    o.rotation.set(-0.035 + 0.012 * Math.sin((t * 2.3) % (2 * PI)), Math.atan2(Math.cos(a) * c - Math.sin(a) * k, Math.cos(a) * k - Math.sin(a) * c), 0.02 * Math.sin((t * 1.3) % (2 * PI)));
+  }); // prettier-ignore
   P.sound('water', X, WATER, 10, { r: 90 });
   P.sound('birds', 34, 6, 110, { r: 80 });
   P.sound('market', -24, 2, 152, { r: 45 });
@@ -156,8 +165,8 @@ export function build(P) {
 /** one span with its foot at z = 0, running to z = -l: trusses, cross beams, stringers under the sleepers */
 function span(g, l, flat) {
   g.push().move(0, -0.08, 0);
-  truss(g, l - 0.25, W, { kind: flat ? 'flat' : 'arch', h: flat ? 6.1 : 5.5, bow: 0.5, deck: '', colour: flat ? 0x2c3032 : BLACK, panels: flat ? 8 : 6, age: 0.55 }); // prettier-ignore
-  g.ink('metal', BLACK, { age: 0.6 }).both((g) => g.box(0.6, -0.55, -l / 2, 0.24, 0.5, l - 0.2));
+  truss(g, l - 0.25, W, { kind: flat ? 'flat' : 'arch', h: flat ? 6.1 : 5.5, bow: 0.5, deck: '', colour: flat ? 0x262a2c : BLACK, panels: flat ? 8 : 6, age: 0.28 }); // prettier-ignore
+  g.ink('metal', BLACK, { age: 0.38 }).both((g) => g.box(0.6, -0.55, -l / 2, 0.24, 0.5, l - 0.2));
   // a rail for the hand along the inside
   if (g.fine) g.both((g) => g.beam([W / 2 - 0.2, 1.1, 0], [W / 2 - 0.2, 1.1, -l], 0.05, 0.05).beam([W / 2 - 0.2, 0.6, 0], [W / 2 - 0.2, 0.6, -l], 0.03, 0.03)); // prettier-ignore
   return g.pop();
@@ -169,7 +178,7 @@ function deck(g) {
   if (!g.fine) return g.ink('teak', 0x5a4c3e, { age: 0.8 }).box(0, -0.1, -l / 2, 4.1, 0.2, l, { under: true });
   g.ink('teak', 0x4a3c30, { age: 0.85 });
   for (let i = 0; i < n; i++) g.box(0, -0.12, -((i + 0.5) * l) / n, 2.1, 0.2, 0.24, { under: true });
-  g.ink('steel', 0x6d6a64, { age: 0.8 }).box(0, 0.09, -l / 2, 0.72, 0.02, l);
+  g.ink('metal', 0x66625a, { age: 0.75 }).box(0, 0.09, -l / 2, 0.72, 0.02, l);
   // planks laid lengthwise, none quite like the next
   for (const s of [1, -1])
     for (let k = 0; k < 4; k++)
@@ -182,7 +191,7 @@ function deck(g) {
 /** a bay: a floor of planks on two brackets with a rail round it, open to -z of its own frame, where the bridge is */
 function bay(g) {
   g.ink('teak', 0x6e6254, { age: 0.8, q: 1 }).box(0, -0.02, 0, 2.2, 0.12, 1.5, { under: true });
-  g.ink('metal', BLACK, { age: 0.6 }).both((g) => {
+  g.ink('metal', BLACK, { age: 0.38 }).both((g) => {
     g.beam([0.95, -0.1, 0.7], [0.95, -1.3, -0.7], 0.09, 0.09);
     g.box(1.06, 0, 0.7, 0.07, 1.15, 0.07).box(1.06, 0, -0.65, 0.07, 1.15, 0.07);
     g.beam([1.06, 1.1, 0.7], [1.06, 1.1, -0.7], 0.05, 0.05).beam([1.06, 0.6, 0.7], [1.06, 0.6, -0.7], 0.04, 0.04);
@@ -197,7 +206,26 @@ function pier(g) {
   g.push().move(0, -11.5, 0).courses(nose(8.2, 3.4, n), [[0, 0], [0, 4.4], [-0.35, 4.7]]).pop(); // prettier-ignore
   g.push().move(0, -6.8, 0).courses(nose(7, 2.3, n), [[0, 0], [-0.22, 5.9], [0.02, 6], [0.02, 6.6], [-0.05, 6.65]]).pop(); // prettier-ignore
   // shoes under the trusses
-  return g.ink('metal', BLACK, { age: 0.6 }).both((g) => g.box(W / 2, -0.15, 0, 0.6, 0.65, 1.5));
+  return g.ink('metal', BLACK, { age: 0.38 }).both((g) => g.box(W / 2, -0.15, 0, 0.6, 0.65, 1.5));
+}
+/** a longtail with its man at the engine, four guests and a sunshade over them; the bow towards +z */
+function underway(g) {
+  boat(g, 11, { colour: 0xc8402c });
+  const body = (x, y, z, coat, legs, tall) => {
+    g.ink('cloth', legs, { age: 0.3 }).tube(tall ? [[x, y, z, 0.13], [x, y + 0.8, z, 0.16]] : [[x, y + 0.1, z + 0.42, 0.12], [x, y + 0.14, z, 0.17]], 7); // prettier-ignore
+    const k = y + (tall ? 0.8 : 0.1);
+    g.ink('cloth', coat, { age: 0.2 }).tube([[x, k, z, 0.17], [x, k + 0.34, z, 0.2], [x, k + 0.52, z, 0.13], [x, k + 0.6, z, 0.06]], 8); // prettier-ignore
+    g.both((g) => g.tube([[0.2, k + 0.5, z, 0.055], [0.27, k + 0.24, z + 0.1, 0.05], [0.16, k + 0.16, z + 0.32, 0.04]], 5)); // prettier-ignore
+    g.ink('plain', 0x9a6a48).ball(x, k + 0.74, z, 0.1, 0.13, 0.11, 8);
+    g.ink('thatch', 0xd8bc7a).round([[0.27, k + 0.8], [0.12, k + 0.87], [0, k + 0.95]].map(([r, h]) => [r, h]), 10); // prettier-ignore
+  };
+  body(0, 0.12, -4.1, 0x2f5a8a, 0x2a2c34, true);
+  for (const [z, c] of [[-1.6, 0xe8e2d4], [-0.5, 0xd8503a], [0.6, 0x3a8a6a], [1.7, 0xe0b040]]) body(0, 0.22, z, c, 0x39404c); // prettier-ignore
+  g.ink('metal', 0x8a8c8e, { age: 0.4 });
+  for (const z of [-2.2, 2.4]) g.both((g) => g.beam([0.62, 0.3, z], [0.62, 1.75, z], 0.035, 0.035));
+  g.ink('cloth', 0x2f6fae, { age: 0.25 }).sheet((u, v) => [(u - 0.5) * 1.5, 1.75 + 0.22 * Math.sin(u * PI), -2.4 + 5 * v], 6, 1, {
+    thick: 0.02,
+  });
 }
 // rafts: middle, size, turn, and what they look like
 // prettier-ignore
