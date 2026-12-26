@@ -7,6 +7,8 @@ export default {
   // Bangkok
   'siam-air': [300, 150, 'air'],
   'hlp-north': [-1480, -330, 'air'],
+  'bts-end': [-330, 235, 'air'],
+  'rail-banthat': [-830, 285, 'air'],
   'rail-yotse': [-1330, 300, 'air'],
   'rail-mid': [-1405, -60, 'air'],
   'hlp-roof': [-1505, -630, 'roof'],

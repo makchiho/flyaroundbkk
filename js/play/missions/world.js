@@ -128,6 +128,13 @@ export const high = (e, n, y = null) => {
   return solid.ground(x, z, y ?? land.at(x, z) + 1.2, G).y;
 };
 
+/** the ground itself, and the top of whatever stands on it */
+export const bare = (e, n) => solid.bare(...toScene(e, n)),
+  roof = (e, n) => {
+    const [x, z] = toScene(e, n);
+    return solid.ground(x, z, bare(e, n) + 300, G).y;
+  };
+
 // ---- the player ----
 function sense(dt) {
   const { mode, ride } = play,
@@ -321,7 +328,14 @@ const eyeOf = {
       return play.mode === 'map' ? null : { E: me.E, N: me.N, y: p.y - (play.mode === 'fly' ? 0.9 : 0), yaw: me.yaw, tall: 1.68 };
     }
     const a = actors.get(id);
-    if (a) return { E: a.E, N: a.N, y: person(id)?.y ?? a.y ?? high(a.E, a.N), yaw: a.yaw, tall: a.tall, sits: a.sits };
+    if (a) {
+      // where they really stand: walls and other people may have moved them aside. A dog nobody can draw yet is not looked at
+      const p = person(id);
+      if (!a.api) return null;
+      const [E, N] = p && !p.fresh ? toCountry(p.x, p.z) : [a.E, a.N],
+        off = hypot(E - a.E, N - a.N) < 6;
+      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits }; // prettier-ignore
+    }
     const m = movers.get(id) ?? cars.get(id);
     return m?.stand ? { E: m.E, N: m.N, y: m.stand.y, yaw: m.yaw ?? 0, tall: 1.5 } : null;
   },

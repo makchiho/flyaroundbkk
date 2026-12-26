@@ -36,6 +36,8 @@ export default [
         r: 90,
         free: true,
         gates: [
+          ['bts-end', 75, 90],
+          ['rail-banthat', 75, 100],
           ['rail-yotse', 70, 110],
           ['rail-mid', 55, 90],
         ],
@@ -43,15 +45,24 @@ export default [
           [
             ['radio', 'ฝน... พอแล้ว', 'Rain... that’ll do.', { at: 0, sky: 'clear' }],
             ['jaem', '...ใครพูด', '...Who said that?', { wait: 2.4 }],
-            ['radio', 'ทีนี้ก็มองลงไปสิ', 'Now look down.', { wait: 3 }],
+            ['radio', 'ผู้โดยสารท่านใดเห็นโคมลอย โปรดบินลอด', 'Passengers who can see paper lanterns: kindly fly through them.'],
+            ['jaem', 'โคมอะไร ฉันไม่เห็นมีโคม', 'What lanterns? I see no lanterns.', { wait: 2.6 }],
           ],
           [
-            ['jaem', 'เห็นรางไหม ทุกเส้นมาจบที่หน้าห้องฉัน', 'See the rails? Every one of them ends at my door.', { at: 0.2 }],
+            ['jaem', 'รถไฟฟ้าสายนั้นสุดตรงนั้นแหละ กลางอากาศ', 'The Skytrain stops just there. In mid-air.', { at: 0.17 }],
+            ['jaem', 'เขาว่าจะต่อ ว่ามาตั้งแต่ปีสี่สอง', 'They are about to extend it. They have been since 1999.'],
+          ],
+          [
+            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ อายุสิบเอ็ด', 'Ton Khao. Operations. Eleven.', { at: 0.34 }],
+            ['tonkhao', 'ความสูงตอนนี้ผิดกฎหมายอย่างน้อยสามฉบับ', 'Your present altitude breaks at least three laws.'],
+          ],
+          [
+            ['jaem', 'เห็นรางไหม ทุกเส้นมาจบที่หน้าห้องฉัน', 'See the rails? Every one of them ends at my door.', { at: 0.54 }],
             ['jaem', 'หลงเมื่อไหร่ ตามราง', 'Whenever you’re lost, follow the rails.'],
           ],
           [
-            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ อายุสิบเอ็ด', 'Ton Khao. Operations. Eleven.', { at: 0.55 }],
-            ['tonkhao', 'ความสูงตอนนี้ผิดกฎหมายอย่างน้อยสามฉบับ', 'Your present altitude breaks at least three laws.'],
+            ['tonkhao', 'ป้าคะ เขาบินเป็นด้วย', 'Auntie, they can actually fly it.', { at: 0.76 }],
+            ['jaem', 'อย่าไปชม เดี๋ยวขึ้นสูงกว่านี้', 'Don’t say so. They’ll go higher.'],
           ],
         ],
       }),

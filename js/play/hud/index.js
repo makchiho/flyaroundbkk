@@ -74,7 +74,7 @@ export async function init(c) {
   hud.over = new Over(S.root, ctx.E.camera);
   box = talkBox(S.root);
   board = storyBoard(S.root, box);
-  hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  hud.over.add('marks', () => (hud.story?.ui.wide ? [] : board.marks(hud.story)).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
   crowd = folks({ S, hud });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
