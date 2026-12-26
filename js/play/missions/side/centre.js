@@ -1,0 +1,559 @@
+// Bangkok's corners and the river plain: small things, taken home.
+import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
+export default [
+  side({
+    id: 'side/likay',
+    name: ['พระเอกหาย', 'The Leading Man Is Missing'],
+    about: ['สามร้อยคนรอดูลิเก พระเอกติดอยู่บนทางด่วน', 'Three hundred people wait for the opera. The hero is stuck across town.'],
+    at: 'likay-soi',
+    who: 'phra_ek',
+    minutes: 6,
+    gives: { baht: 500, outfit: 'likay-sash' },
+    steps: [
+      meet('phra_ek', 'likay-soi', ['หาพระเอกลิเก', 'Find the leading man'], [
+        ['phra_ek', 'อย่าเพิ่งหัวเราะ ผมแต่งหน้าเสร็จในแท็กซี่', 'Don’t laugh. I did the make-up in a taxi.'],
+        ['phra_ek', 'แท็กซี่ไปส่งผิดวัด วัดชื่อเดียวกันมีสี่วัด', 'It took me to the wrong temple. There are four with that name.'],
+        ['phra_ek', 'อีกหกนาทีผมต้องสู้กับโจรป่า แล้วผมก็คือคนที่ชนะ', 'In six minutes I fight a bandit. And I’m the one who wins.', { act: 'pose' }],
+      ], { scene: { hour: 20.2 } }), // prettier-ignore
+      ride('scooter', 'likay-soi', { as: 'likay', with: 'phra_ek' }),
+      go('likay-fair', {
+        by: 'scooter',
+        r: 12,
+        time: 330,
+        whole: 0.6,
+        goal: ['พาพระเอกไปให้ทันงานวัด', 'Get him to the temple fair in time'],
+        music: 'likay',
+        talk: [
+          [['phra_ek', 'ชฎาผมกินลม! ลดหัวหน่อย! ไม่ใช่คุณ ผม!', 'My crown’s catching the wind! Duck! Not you. Me!', { at: 0.05 }]],
+          [
+            ['phra_ek', '(ร้อง) โอ้ม้าคู่ใจ เจ้าพาพี่ไป...', '(sings) O faithful steed, thou carriest me...', { at: 0.35 }],
+            ['phra_ek', 'ขอโทษนะ ผมต้องวอร์มเสียง คุณคือม้า', 'Sorry. I have to warm up. You’re the horse.'],
+          ],
+          [['phra_ek', 'เห็นไฟไหม นั่นวัดถูกอัน ...ผมว่านะ', 'See the lights? That’s the right one. ...I think.', { at: 0.75 }]],
+        ],
+      }),
+      scene(
+        {
+          at: 'likay-fair',
+          cast: { phra_ek: [0.8, 1.8, 20, 'pose'], tonkhao: [-1.2, 1, 40, 'stand'] },
+          you: [0, 0, 10],
+          shots: { 0: ['crane', 'phra_ek', 'crowd', 2, 12], 2: ['close', 'phra_ek'] },
+        },
+        ['crowd', 'มาแล้ว! พระเอกมาแล้ว! ...มากับมอเตอร์ไซค์!', 'He’s here! The hero’s here! ...On a SCOOTER!'],
+        ['phra_ek', 'ม้าของข้า! ปรบมือให้ม้าหน่อย!', 'My horse! A hand for my horse!', { look: 'you', act: 'point' }],
+        ['tonkhao', 'บันทึก: ส่งคืนพระเอกหนึ่งคน สภาพดี ชฎาเอียง', 'Returned: one leading man. Condition good. Crown crooked.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/saensaep',
+    name: ['เรือหรือวิน', 'Boat or Bike'],
+    about: ['เรือคลองแสนแสบกับวินมอเตอร์ไซค์เถียงกันมาเก้าปี ว่าใครเร็วกว่า', 'Canal boat or motorcycle taxi? A nine-year argument.'],
+    at: 'saensaep-win',
+    who: 'jit',
+    minutes: 5,
+    online: { n: [1, 6], how: 'versus' },
+    gives: { baht: 600, outfit: 'win-vest' },
+    steps: [
+      meet('jit', 'saensaep-win', ['คุยกับพี่จิต วินมอเตอร์ไซค์', 'Talk to Jit at the taxi rank'], [
+        ['jit', 'ผัวขับเรือ ฉันขับวิน กินข้าวไม่เคยสงบ', 'My husband drives the canal boat. I drive this. Dinner is never peaceful.'],
+        ['jit', 'เขาว่าคลองไม่มีไฟแดง ฉันว่าคลองไม่มีทางลัด', 'He says canals have no red lights. I say canals have no shortcuts.'],
+        ['jit', 'วันนี้หลังฉันไม่ดี เธอขี่แทน อย่าให้ฉันแพ้ในบ้านตัวเอง', 'My back’s bad today. You ride. Don’t make me lose in my own home.', { act: 'give' }],
+      ], { scene: { hour: 17.2 } }), // prettier-ignore
+      ride('scooter', 'saensaep-win', { as: 'win' }),
+      race('pon', ['saensaep-win', 'saensaep-mid', 'saensaep-end'], {
+        kind: 'scooter',
+        by: 'scooter',
+        pace: 11.5,
+        lost: 'lost',
+        goal: ['ไปถึงท่าปลายทางก่อนเรือ', 'Beat the boat to the last pier'],
+        music: 'race',
+        talk: [
+          [['jit', '(วิทยุ) เขาออกแล้ว! คนลงเรือยังไม่ทันนั่งเลย!', '(radio) He’s off! They haven’t even sat down yet!', { at: 0 }]],
+          [['jit', '(วิทยุ) ฟุตบาทไม่ใช่ถนนนะ ฉันถือ', '(radio) The pavement is not a road. I’m strict about that.', { at: 0.4 }]],
+          [['jit', '(วิทยุ) เห็นหลังคาเรือไหม โบกมือให้เขา ช้า ๆ', '(radio) See his roof? Wave. Slowly.', { at: 0.75 }]],
+        ],
+      }),
+      say(['jit', 'ชนะ! คืนนี้ฉันเลือกช่อง!', 'WON! Tonight I choose the channel!']),
+      jump('end'),
+      label('lost'),
+      say(['jit', 'แพ้สิบวินาที เดี๋ยวจะบอกเขาว่าเธอเป็นนักท่องเที่ยว', 'Ten seconds. I’ll tell him you were a tourist.']),
+      label('end'),
+      say([
+        'jit',
+        'เอาเสื้อวินไป ใส่แล้วรถทุกคันจะหลบ หรือไม่หลบ ลองดู',
+        'Take a vest. Wear it and every car makes way. Or doesn’t. Try it.',
+      ]),
+    ],
+  }),
+  side({
+    id: 'side/bangkachao',
+    name: ['ทางแคบ', 'The Narrow Way'],
+    about: ['ทางปูนกว้างเมตรครึ่ง ไม่มีราว ข้างล่างคือสวน', 'A concrete path five feet wide. No rail. Garden below.'],
+    at: 'kachao-gate',
+    who: 'nok',
+    minutes: 8,
+    gives: { baht: 400, car: 'bicycle' },
+    steps: [
+      meet('nok', 'kachao-gate', ['พบน้องนกที่ปากทางสวน', 'Meet Nok at the garden gate'], [
+        ['nok', 'ไข่เป็ดสามสิบฟอง ต้องไปถึงยายก่อนหกโมง', 'Thirty duck eggs. Gran needs them by six.'],
+        ['nok', 'หนูทำหล่นเมื่อวาน วันก่อนด้วย วันนี้พี่ลอง', 'I dropped them yesterday. And the day before. Today, you.', { act: 'give' }],
+      ], { scene: { hour: 16.8 } }), // prettier-ignore
+      ride('bicycle', 'kachao-gate', { as: 'eggs' }),
+      go('kachao-mid', {
+        by: 'bicycle',
+        carry: 'eggs',
+        r: 9,
+        goal: ['ปั่นไปตามทางยกระดับ', 'Along the raised path'],
+        music: 'garden',
+        talk: [
+          [
+            'nok',
+            'ถ้าสวนกัน คนที่ตัวเล็กกว่าหลบ ...ตะกวดไม่หลบนะ',
+            'If you meet somebody, the smaller one gives way. ...Not the monitor lizards.',
+          ],
+        ],
+      }),
+      go('kachao-end', {
+        by: 'bicycle',
+        carry: 'eggs',
+        r: 9,
+        goal: ['ไปบ้านยายริมน้ำ', 'On to Gran’s by the water'],
+        talk: [['nok', 'ตรงนี้หายใจลึก ๆ ได้ฟรี ฝั่งโน้นเขาคิดเงิน', 'You can breathe in here for free. Over the river they charge.']],
+      }),
+      say(
+        ['local1', 'สามสิบฟอง ครบ! ...ใครเนี่ย ไม่ใช่หลานฉัน', 'Thirty! All of them! ...Who are you? You’re not my grandchild.'],
+        ['nok', 'ยาย!', 'GRAN!'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/flowers',
+    name: ['ก่อนมะลิจะเหลือง', 'Before the Jasmine Turns'],
+    about: ['มะลิบานได้สิบชั่วโมง รถติดได้สิบเอ็ด', 'Jasmine lasts ten hours. The traffic can last eleven.'],
+    at: 'pakkhlong-market',
+    who: 'malai',
+    minutes: 7,
+    gives: { baht: 550, outfit: 'garland' },
+    steps: [
+      meet('malai', 'pakkhlong-market', ['พบป้ามาลัยที่ปากคลองตลาด', 'Meet Pa Malai at the flower market'], [
+        ['malai', 'ร้อยพวงมาลัยมาห้าสิบปี ไม่เคยรู้ว่าปลายทางเป็นใคร', 'Fifty years I’ve strung these. I never learn where they go.'],
+        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'I know this one. A boy ordered it. He marries this morning. He’s broke.'],
+        ['malai', 'ฉันบอกว่าลดราคา ...ร้อยเปอร์เซ็นต์', 'I told him there’s a discount. ...A hundred per cent.', { act: 'give' }],
+      ], { scene: { hour: 4.4 } }), // prettier-ignore
+      ride('scooter', 'pakkhlong-road', { as: 'jasmine' }),
+      go('wedding-lane', {
+        by: 'scooter',
+        r: 12,
+        time: 400,
+        carry: 'garland',
+        goal: ['พามาลัยข้ามเมืองก่อนพิธี', 'Carry the garland across town before the ceremony'],
+        music: 'dawn-drive',
+        talk: [
+          [
+            [
+              'malai',
+              '(วิทยุ) อย่าให้ลมตี ขี่เหมือนมีคนหลับซ้อนท้าย',
+              '(radio) Keep the wind off. Ride as if someone’s asleep behind you.',
+              { at: 0.05 },
+            ],
+          ],
+          [
+            [
+              'radio',
+              'คืนนี้มีของหายสองชิ้น ความกล้าของเจ้าบ่าว กับแหวน',
+              'Lost tonight, two things. The groom’s nerve. And the ring.',
+              { at: 0.5 },
+            ],
+          ],
+        ],
+      }),
+      say(
+        ['crowd', 'มาลัยมาแล้ว! เจ้าบ่าวล่ะ!', 'The garland’s here! Where’s the groom!'],
+        ['tonkhao', '(วิทยุ) เจอแล้ว อยู่ในห้องน้ำ แหวนก็อยู่ด้วย', '(radio) Found him. He’s in the bathroom. So is the ring.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/bangpu',
+    name: ['นกนางนวลตัวที่หนึ่ง', 'The First Gull'],
+    about: ['กล้องส่องทางไกลหนึ่งอัน กับนกที่บินมาจากไซบีเรีย', 'A pair of binoculars, and birds that fly in from Siberia.'],
+    at: 'bangpu-gate',
+    who: 'local2',
+    minutes: 4,
+    items: ['samutprakan'],
+    gives: { baht: 400, stamp: 'bang-pu' },
+    steps: [
+      meet('local2', 'bangpu-gate', ['คืนกล้องส่องทางไกลที่บางปู', 'Return the binoculars at Bang Pu'], [
+        ['local2', 'ปีที่กล้องหาย ฉันเลยต้องดูด้วยตาเปล่า', 'The year I lost these I had to watch with my bare eyes.'],
+        ['local2', 'เห็นชัดกว่าเดิมอีก เพราะต้องเดินเข้าไปใกล้', 'Saw them better, in fact. I had to walk closer.', { mood: 'soft' }],
+        ['local2', 'ไปถ่ายรูปให้ฉันหน่อยสิ ก่อนเขาไปนอนกัน', 'Go and take a picture for me, before they turn in.', { act: 'point' }],
+      ], { scene: { hour: 17.3, sky: 'clear' } }), // prettier-ignore
+      photo('bangpu-gulls', {
+        from: 'bangpu-pier',
+        r: 14,
+        hour: 17.7,
+        goal: ['ถ่ายฝูงนางนวลปลายสะพาน', 'Photograph the gulls at the end of the pier'],
+        music: 'sea',
+      }),
+      say(
+        ['local2', 'ตัวซ้ายสุดน่ะ มาทุกปี ขาเป๋ข้างหนึ่ง หกพันกิโล', 'The one on the left comes every year. Limps. Six thousand kilometres.'],
+        ['tonkhao', '(วิทยุ) ช้ากี่นาที', '(radio) How many minutes late?'],
+        ['local2', 'ไม่เคยช้าเลยลูก', 'Never been late once, child.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/kret',
+    name: ['หม้อเอียง', 'The Leaning Pot'],
+    about: ['หม้อดินใบหนึ่ง ปั้นเอียงโดยตั้งใจ หรือไม่ตั้งใจ', 'A clay pot that leans. On purpose, or not.'],
+    at: 'kret-pier',
+    who: 'kret',
+    minutes: 7,
+    items: ['nonthaburi'],
+    gives: { baht: 450, stamp: 'koh-kret' },
+    steps: [
+      meet('kret', 'kret-pier', ['พบพี่เกร็ดที่ท่าเรือเกาะเกร็ด', 'Meet Kret at the island pier'], [
+        ['kret', 'หม้อเอียงเหมือนเจดีย์เอียงเลย ปู่ทำเลียนแบบ', 'It leans like our leaning stupa. My grandfather copied it.'],
+        ['kret', 'คนอื่นว่าเสีย ปู่บอกว่าน้ำก็ไม่ได้ตรงนี่', 'People said it was spoiled. He said, the river isn’t straight either.', { mood: 'soft' }],
+        ['kret', 'เอาไปเตาเผาอีกฝั่งเกาะให้หน่อย ใส่ตะกร้าจักรยาน', 'Could you take it to the kiln round the far side? In the bicycle basket.'],
+      ]), // prettier-ignore
+      ride('bicycle', 'kret-pier', { as: 'pots' }),
+      go('kret-kiln', { by: 'bicycle', carry: 'pot', r: 10, goal: ['ปั่นรอบเกาะไปที่เตาเผา', 'Cycle round the island to the kiln'], music: 'garden', talk: [
+        [['kret', 'เกาะนี้ไม่มีรถยนต์ มีแต่คนมอญ หมา แล้วก็ทอดมันหน่อกะลา', 'No cars on this island. Just Mon families, dogs and fishcakes.', { at: 0.1 }]],
+        [['kret', 'เจอทางแคบ คนถือถาดขนมไปก่อนเสมอ', 'Where it’s narrow, whoever carries sweets goes first.', { at: 0.6 }]],
+      ] }), // prettier-ignore
+      say(
+        ['kret', 'วางตรงนั้น ...เอียงแล้วพอดีกับพื้นเอียงเลย', 'Put it there. ...Look. The floor leans the other way.'],
+        ['kret', 'ปู่วัดไว้แล้วนี่หว่า', 'He MEASURED it. The old devil.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/samutsakhon',
+    name: ['ก่อนเกลือจะละลาย', 'Before the Salt Melts'],
+    about: ['ฝนกำลังมา เกลือทั้งนากองอยู่กลางแจ้ง', 'Rain is coming, and a whole field of salt lies in the open.'],
+    at: 'salt-hut',
+    who: 'kluea',
+    minutes: 5,
+    items: ['samutsakhon'],
+    gives: { baht: 600, stamp: 'salt' },
+    steps: [
+      meet('kluea', 'salt-hut', ['คืนหมวกงอบให้ลุงเกลือ', 'Return the palm-leaf hat to Uncle Kluea'], [
+        ['kluea', 'งอบฉัน! ...ใส่ไม่ทันแล้ว ดูนั่น', 'My hat! ...No time to wear it. Look at that.', { act: 'point' }],
+        ['kluea', 'เกลือสี่เดือน ฝนสิบนาที เดาซิใครชนะ', 'Four months of salt. Ten minutes of rain. Guess who wins.'],
+        ['kluea', 'เอากระบะไป ขนกองที่เหลือเข้ายุ้ง', 'Take the pick-up. Get the last heaps into the barn.'],
+      ], { scene: { hour: 15.6, sky: 'haze' } }), // prettier-ignore
+      ride('pickup', 'salt-road', { as: 'saltcar' }),
+      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 14, time: 240, sky: 'storm', slow: 60, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
+        'salt-heap-1': [['kluea', 'ตักเร็ว! อย่าเอาดินมาด้วย! ...เอามานิดหน่อยก็ได้!', 'Shovel! Not the mud! ...All right, a bit of mud!']],
+        'salt-heap-2': [['kluea', 'เมฆมันเดินเร็วกว่าเมียฉันอีก!', 'That cloud’s moving faster than my wife!']],
+      } }), // prettier-ignore
+      go('salt-barn', { by: 'pickup', r: 14, time: 40, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
+      say(
+        ['kluea', '...ทัน เม็ดแรกตกบนหลังคาพอดี ฟังสิ', '...Made it. First drop on the roof. Listen.'],
+        ['kluea', '(ใส่งอบ) ค่อยยังชั่ว', '(puts the hat on) That’s better.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/nakhonsawan',
+    name: ['สองสี', 'Two Colours'],
+    about: ['ตรงที่น้ำปิงกับน้ำน่านมาเจอกัน แล้วยังไม่ยอมเข้ากัน', 'Where two rivers meet and take a while to get on.'],
+    at: 'paknam-pier',
+    who: 'ping',
+    minutes: 7,
+    items: ['nakhonsawan'],
+    gives: { baht: 500, stamp: 'chao-phraya-zero' },
+    steps: [
+      meet('ping', 'paknam-pier', ['พบน้าปิงที่ปากน้ำโพ', 'Meet Na Ping at Pak Nam Pho'], [
+        ['ping', 'ขวดน้ำสองขวด! ขวดเขียวน้ำปิง ขวดแดงน้ำน่าน', 'My two bottles! Green’s the Ping, red’s the Nan.'],
+        ['ping', 'ฉันแต่งงานตรงนี้ เขามาจากน่าน ฉันมาจากปิง ชื่อก็บอก', 'I got married here. He’s from the Nan. I’m from the Ping, as you’d guess.'],
+        ['ping', 'ไปตักน้ำใหม่ให้หน่อย ฝั่งละขวด อย่าตักตรงกลาง', 'Fetch me fresh ones, would you? One from each side. Not the middle.', { act: 'give' }],
+      ], { scene: { hour: 7.5, sky: 'clear' } }), // prettier-ignore
+      ride('longtail', 'paknam-water', { as: 'pingboat' }),
+      find(['paknam-green', 'paknam-red'], { all: true, by: 'longtail', r: 24, goal: ['ตักน้ำฝั่งเขียวกับฝั่งแดง', 'Fill one bottle green, one red'], music: 'river', lines: {
+        'paknam-green': [['ping', '(วิทยุ) เขียวแล้ว ใจเย็น น้ำปิงมาจากเชียงดาว', '(radio) That’s the green one. It’s come from Chiang Dao. It’s in no hurry.']],
+        'paknam-red': [['ping', '(วิทยุ) แดงแล้ว ใจร้อน เหมือนเขาแหละ', '(radio) That’s the red one. Hot-tempered. Like him.']],
+      } }), // prettier-ignore
+      go('paknam-meet', { by: 'longtail', r: 26, goal: ['ไปตรงที่สองสีบรรจบกัน', 'Go to where the colours meet'], stop: true }),
+      say(
+        ['ping', 'เห็นเส้นไหม มันไหลเคียงกันไปหลายร้อยเมตร ไม่ยอมผสม', 'See the line? They run side by side for ages and won’t mix.'],
+        ['ping', 'แล้วพอถึงสะพาน ก็ลืมไปแล้วว่าใครเป็นใคร', 'And by the bridge they’ve forgotten which was which.'],
+        ['ping', 'จากตรงนี้ไป เขาเรียกเจ้าพระยา ชื่อใหม่ของสองคน', 'From here on it’s the Chao Phraya. A new name for the two of them.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/uthaithani',
+    name: ['บ้านเลขที่ลอยน้ำ', 'A House Without a Street'],
+    about: ['จดหมายจ่าหน้าถึงบ้านที่ย้ายที่ตามระดับน้ำ', 'A letter to a house that moves up and down with the river.'],
+    at: 'sakae-market',
+    who: 'phae',
+    minutes: 8,
+    items: ['uthaithani'],
+    gives: { baht: 450, car: 'rowboat', stamp: 'sakae-krang' },
+    steps: [
+      say(
+        [
+          'tonkhao',
+          'จดหมายถึง "แพยายแพ" บ้านเลขที่ลอยอยู่ บุรุษไปรษณีย์ลาออก',
+          'A letter to “Raft of Yai Phae”. The address floats. The postman resigned.',
+        ],
+        ['tonkhao', 'แม่น้ำสะแกกรัง มีบ้านแพเป็นร้อยหลัง ถามเอา', 'There are scores of raft houses on the Sakae Krang. We’ll ask.'],
+      ),
+      ride('rowboat', 'sakae-water', { as: 'post' }),
+      find(['sakae-raft-1', 'sakae-raft-2', 'sakae-raft-3'], { by: 'rowboat', r: 14, is: 'sakae-raft-3', music: 'river', hour: 6.8, goal: ['พายถามทีละแพ', 'Row from raft to raft and ask'], lines: {
+        'sakae-raft-1': [['crowd', 'ยายแพเหรอ เมื่อหน้าฝนอยู่ข้างบ้านฉัน ตอนนี้ลงไปแล้ว', 'Yai Phae? She was next door in the rains. She’s drifted since.']],
+        'sakae-raft-2': [['crowd', 'แพที่มีเตยหอมสามแถว ปลาแรดสองกระชัง แมวหนึ่งตัว', 'Look for three rows of pandan, two cages of fish and a cat.']],
+      } }), // prettier-ignore
+      scene(
+        {
+          at: 'sakae-raft-3',
+          cast: { phae: [0.6, 2.4, 200, 'sit'] },
+          you: [0, 0, 0, 'row'],
+          shots: { 0: ['two', 'phae', 'you'], 2: ['close', 'phae'] },
+        },
+        [
+          'phae',
+          'จดหมายจากลูกสาว สิบสี่ปีก่อน บอกว่าให้ย้ายขึ้นบก',
+          'From my daughter, fourteen years ago. She says, move onto dry land.',
+          { act: 'read' },
+        ],
+        ['phae', 'ป่านนี้เขาย้ายมาอยู่แพข้าง ๆ แล้ว', 'She lives on the next raft now.', { act: 'point' }],
+        [
+          'phae',
+          'บนบกน้ำขึ้นก็ท่วม ที่นี่น้ำขึ้นก็สูงขึ้น',
+          'On land, when the river rises you’re flooded. Here you’re just taller.',
+          { mood: 'soft' },
+        ],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/angthong',
+    name: ['ไม้กลองข้างเดียว', 'One Drumstick'],
+    about: ['กลองใหญ่ที่สุดในหมู่บ้าน ตีได้ครึ่งจังหวะมาหกปี', 'The biggest drum in the village has kept half a beat for six years.'],
+    at: 'drum-yard',
+    who: 'klong',
+    minutes: 3,
+    items: ['angthong'],
+    gives: { baht: 450, stamp: 'ekkarat-drums' },
+    steps: [
+      meet('klong', 'drum-yard', ['คืนไม้กลองให้ลุงกลอง', 'Return the drumstick to Uncle Klong'], [
+        ['klong', 'ตุ้ม ...', 'BOOM. ...', { act: 'drum', wait: 2.2 }],
+        ['klong', 'ได้ยินไหม มันควรเป็นตุ้ม-ตุ้ม หกปีแล้ว', 'Hear that? It ought to be boom-BOOM. Six years.'],
+        ['klong', 'ไม้มันมีคู่ ใช้ไม้อื่น กลองมันรู้', 'They’re a pair. I tried another. The drum knew.'],
+        ['klong', 'เอ้า เธอถือข้างนั้น ฉันถือข้างนี้', 'Come on. You take that one. I’ll take this.', { act: 'give' }],
+      ]), // prettier-ignore
+      cook('drum', [
+        [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
+        [4, 'left', 'ตุ้ม', 'Boom'], [5, 'right', 'ตุ้ม', 'Boom'], [6, 'left', 'ตุ้ม', 'Boom'], [6.5, 'left', 'ตุ้ม', 'Boom'], [7, 'up', 'ชู', 'Up!'],
+        [8, 'left', 'ตุ้ม', 'Boom'], [8.5, 'right', 'ตุ้ม', 'Boom'], [9, 'left', 'ตุ้ม', 'Boom'], [9.5, 'right', 'ตุ้ม', 'Boom'], [10, 'use', 'ปัง!', 'BANG!'],
+      ], { rounds: 3, bpm: 100, pass: 0.5, tune: 'drums', goal: ['ตีกลองคู่กับลุงกลอง', 'Drum with Uncle Klong'] }), // prettier-ignore
+      say(
+        ['klong', 'นั่นแหละ! ...ได้ยินไหม หมาทั้งหมู่บ้านดีใจ', 'THAT’S it! ...Hear that? Every dog in the village is pleased.'],
+        [
+          'klong',
+          'กลองทัดบ้านเราไปทั่วประเทศ แต่ใบนี้ไม่ขาย มันขี้เหงา',
+          'Our drums go all over the country. Not this one. It gets lonely.',
+        ],
+        [
+          'klong',
+          'พามันไปดูโรงเรียนหน่อย เด็ก ๆ เคยได้ยินแต่ครึ่งเพลง',
+          'Let’s take it to the school. Those children only know half the tune.',
+        ],
+      ),
+      ride('pickup', 'drum-road', { as: 'drumcar', with: 'klong' }),
+      go('drum-school', { by: 'pickup', r: 13, carry: 'drum', stop: true, goal: ['พากลองไปโรงเรียน อย่าให้กลิ้ง', 'Take the drum to school. Don’t let it roll.'], music: 'drums', talk: [
+        [['klong', 'ขับนิ่ม ๆ มันตื่นเต้นแล้วจะดังเอง', 'Gently. When it’s excited it goes off by itself.', { at: 0.15 }]],
+        [['klong', 'หลานฉันเกิดมาก็ได้ยินแต่ ตุ้ม...', 'My grandson has only ever heard BOOM...', { at: 0.5 }], ['klong', '...เขาเดินทีละก้าวแล้วหยุด หมอก็หาสาเหตุไม่เจอ', '...He walks one step and waits. The doctors were baffled.']],
+      ] }), // prettier-ignore
+      say(
+        ['klong', 'ตุ้ม-ตุ้ม!', 'Boom-BOOM!', { act: 'drum', wait: 2 }],
+        [
+          'crowd',
+          '(เด็กทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)',
+          '(a whole school dances, on both beats, for the first time)',
+          { wait: 3 },
+        ],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/suphanburi',
+    name: ['ว่ากลอนสด', 'A Duel in Rhyme'],
+    about: [
+      'พัดหนึ่งเล่มของแม่เพลงอีแซว ใครจะคืน ต้องว่ากลอนให้ชนะ',
+      'The fan of a folk-song queen. To return it you must win an argument in rhyme.',
+    ],
+    at: 'samchuk-market',
+    who: 'euang',
+    minutes: 2,
+    items: ['suphanburi'],
+    gives: { baht: 500, stamp: 'sam-chuk', radio: 'i-saew' },
+    steps: [
+      meet('euang', 'samchuk-market', ['หาแม่เอื้องที่ตลาดร้อยปี', 'Find Mae Uang in the old wooden market'], [
+        ['euang', 'พัดของแม่เรา หายไปเหงาใจ', 'My mother’s fan, gone from my hand.', { act: 'fan' }],
+        ['euang', 'ใครเก็บมาให้ ต้องว่ากลอนไหวจึงได้คืน', 'Who’d give it back must rhyme on demand.', { act: 'fan' }],
+        ['tonkhao', '...เธอพูดเป็นกลอนตลอดเลยเหรอ', '...Does she ALWAYS talk like that?'],
+        ['euang', 'เอ้า เริ่ม', 'Ready? Go.', { wait: 1.4 }],
+      ], { scene: { cast: { euang: null, tonkhao: [1.4, 0.8, 230, 'stand'] } } }), // prettier-ignore
+      choose(['euang', 'มาจากกรุงเทพฯ แดนไกล เอาอะไรมาอวด', 'You’ve come from the city, so what have you got?'], ['มีแต่พัดเก่าหนึ่งเล่ม กับรถที่ปวดเข่า', 'One fan and a tuk-tuk that’s falling to bits.', { set: { a: 0 } }], ['มีตุ๊กตุ๊กบินได้หนึ่งคัน กับกาแฟหมดหนึ่งขวด', 'A tuk-tuk that flies and an empty coffee pot.', { set: { a: 1 } }]), // prettier-ignore
+      choose(['euang', 'คนหนุ่มสาวสมัยนี้ ไม่มีเวลาฟัง', 'You young ones today have no time for a song.'], ['ฟังอยู่นี่ไง ถึงได้นั่งจนขาชา', 'I’ve sat and I’ve listened till both my legs hurt.', { set: { b: 0 } }], ['ก็เพลงมันยาว แต่ฟังแล้วยังอยากฟังต่ออีกครั้ง', 'We’d stay to the end if it weren’t quite so long.', { set: { b: 1 } }]), // prettier-ignore
+      choose(['euang', 'แล้วพัดเล่มนี้ จะคืนใครดี ว่ามา', 'So whose is this fan, then? Come on, who’s to say?'], ['ของคนที่โบกแล้ว ลมมันรู้จักหน้า', 'It’s hers whom the wind knows, and always obeys.', { set: { c: 1 } }], ['ของแม่ครับ ของแม่ค่ะ ของแม่เถอะนะ', 'It’s yours. It’s all yours. Please just take it away.', { set: { c: 1 } }]), // prettier-ignore
+      say(
+        ['euang', '...ใครสอน', '...Who taught you that?'],
+        ['euang', 'เดินไปท่าน้ำด้วยกัน แม่ฉันเคยร้องตรงนั้นทุกคืน', 'Walk me to the landing. My mother sang there every night.'],
+      ),
+      go('samchuk-landing', { by: 'foot', with: 'euang', r: 6, hour: 17.8, music: 'dusk', goal: ['เดินไปท่าน้ำกับแม่เอื้อง', 'Walk to the landing with Mae Uang'], talk: [
+        [['euang', 'ห้องแถวนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, these shops. The boards creak in time.', { at: 0.1 }]],
+        [['euang', 'คนขายขนมจ่ายแม่ด้วยขนม แม่เลยเสียงหวาน ฟันเลยผุ', 'They paid her in sweets. It did her voice good. Not her teeth.', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      say(
+        ['euang', 'แม่ฉันว่ากลอนสู้กับพ่อฉันสามคืน แล้วก็แต่งงานกัน', 'My mother and father duelled for three nights. Then they got married.'],
+        ['euang', 'ไม่มีใครรู้ว่าใครชนะ สองคนนั้นก็ไม่รู้', 'Nobody knows who won. Nor did they.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/kanchanaburi',
+    name: ['สะพานไม้ตอนเช้า', 'The Wooden Bridge at Dawn'],
+    about: ['รองเท้าเด็กคู่หนึ่ง ข้ามสะพานมอญมาแล้วไม่ได้ข้ามกลับ', 'A child’s shoes that crossed the Mon bridge and never went back.'],
+    at: 'sangkhla-town',
+    who: 'chan',
+    minutes: 4,
+    items: ['kanchanaburi'],
+    gives: { baht: 550, stamp: 'mon-bridge', outfit: 'thanaka' },
+    steps: [
+      say([
+        'tonkhao',
+        'สังขละบุรี ลงรถแล้วเดิน สะพานไม้ยาวที่สุดในประเทศ',
+        'Sangkhla Buri. On foot from here. The longest wooden bridge in the country.',
+      ]),
+      go('sangkhla-bridge', { by: 'foot', r: 6, hour: 6.1, sky: 'haze', music: 'dawn', goal: ['เดินข้ามสะพานไม้', 'Walk across the wooden bridge'], talk: [
+        ['crowd', 'ทาแป้งไหมคะ ทานาคา เย็นดี', 'Some thanaka on your cheeks? It’s cooling.', { at: 0.4 }],
+        ['tonkhao', '(วิทยุ) พี่ทาแล้วเหมือนตั๋วที่โดนปั๊ม', '(radio) You look like a stamped ticket.'],
+      ] }), // prettier-ignore
+      meet('chan', 'sangkhla-mon', ['พบมิจันทร์ที่ฝั่งมอญ', 'Meet Mi Chan on the Mon side'], [
+        ['chan', 'ฝั่งโน้นพูดไทย ฝั่งนี้พูดมอญ กลางสะพานพูดอะไรก็ได้', 'They speak Thai over there, Mon over here. On the bridge, anything.'],
+        ['chan', 'รองเท้าคู่นี้ของฉัน ตอนห้าขวบ แม่อุ้มข้ามมาตอนน้ำขึ้น', 'These were mine. I was five. My mother carried me over in the flood.', { act: 'take', mood: 'soft' }],
+        ['chan', 'เขาว่าหมู่บ้านเก่าอยู่ใต้น้ำ หน้าแล้งยังเห็นยอดโบสถ์', 'The old village is under the lake. In the dry season the roof comes up.'],
+        ['chan', 'ลูกสาวฉันห้าขวบพอดี', 'My daughter’s just turned five.', { wait: 2.6 }],
+        ['chan', '...คับไป เด็กสมัยนี้เท้าใหญ่', '...Too tight. Children have such big feet nowadays.'],
+      ]), // prettier-ignore
+    ],
+  }),
+  side({
+    id: 'side/ratchaburi',
+    name: ['โอ่งมังกร', 'The Dragon Jar'],
+    about: ['โอ่งหนึ่งใบ มังกรขาดเล็บไปหนึ่ง เจ้าของเขาตามหาเล็บ', 'A water jar whose dragon lacks one claw. We have the claw.'],
+    at: 'jar-works',
+    who: 'ong',
+    minutes: 5,
+    items: ['ratchaburi'],
+    gives: { baht: 600, stamp: 'dragon-jar' },
+    steps: [
+      meet('ong', 'jar-works', ['พบช่างโอ่งที่โรงปั้น', 'Meet the potter at the jar works'], [
+        ['ong', 'มังกรห้าเล็บ ฉันปั้นสี่ แล้วเล็บที่ห้าก็หายไปกับรถไฟ', 'Five claws. I’d made four. The fifth went off on a train.'],
+        ['ong', 'ลูกค้าบอกว่าไม่เป็นไร ฉันบอกว่ามังกรเป็นไร', 'The customer said never mind. I said, the dragon minds.', { mood: 'soft' }],
+        ['ong', '(ติดเล็บ) ...อ้า ทีนี้ต้องส่งแล้ว ช้าไปสิบเอ็ดปี', '(presses the claw on) ...Ahh. Now it must be delivered. Eleven years late.'],
+      ]), // prettier-ignore
+      ride('pickup', 'jar-road', { as: 'jar' }),
+      go('jar-pier', { by: 'pickup', carry: 'jar', r: 14, goal: ['ขนโอ่งไปส่งที่ริมแม่น้ำแม่กลอง', 'Take the jar to the Mae Klong riverside'], music: 'drive', talk: [
+        [['ong', 'ลูกระนาดข้างหน้า! โอ่งร้องไห้เป็นนะ!', 'Speed bump! Jars can cry, you know!', { at: 0.2 }]],
+        [['ong', 'ข้างในโอ่งเย็นเสมอ ตอนเด็กฉันซ่อนตัวในนั้น', 'It’s always cool inside a jar. I used to hide in them.', { at: 0.6 }]],
+      ], oops: { spill: ['เสียงร้าว ...โอเค ยังไม่ร้าว แต่มันกลัวแล้ว เอาใหม่', 'A crack. ...No, all right. But it’s frightened now. Again.'] } }), // prettier-ignore
+      say(
+        [
+          'local1',
+          'โอ่งที่สั่งไว้ตอนแต่งงาน! ...ตอนนี้หลานฉันจะแต่งแล้ว',
+          'The jar we ordered for our wedding! ...It’s our grandson’s turn now.',
+        ],
+        ['ong', 'งั้นก็ตรงเวลา', 'Then it’s on time.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/phetchaburi',
+    name: ['กระบอกตาล', 'Sweet Before Nine'],
+    about: ['น้ำตาลสดต้องลงจากต้นก่อนแดดแรง ไม่งั้นเปรี้ยว', 'Palm sap must come down before the sun is up, or it sours.'],
+    at: 'tan-grove',
+    who: 'tan',
+    minutes: 5,
+    items: ['phetchaburi'],
+    gives: { baht: 550, stamp: 'palm-sugar' },
+    steps: [
+      meet('tan', 'tan-grove', ['คืนมีดปาดตาลให้ตาตาล', 'Return the tapping knife to Ta Tan'], [
+        ['tan', '(จากยอดต้นตาล) วางไว้! เดี๋ยวลงไป! อีกยี่สิบเมตร!', '(from the top of a palm) Leave it there! Coming down! Twenty metres to go!', { shot: ['crane', 'tan', 'tan', 2, 18] }],
+        ['tan', 'มีดเล่มนี้พ่อให้ ปาดงวงตาลต้องบางเท่ากระดาษ', 'My father’s knife. You shave the flower stalk thin as paper.', { act: 'take' }],
+        ['tan', 'ขนกระบอกไปเคี่ยวที่บ้านให้หน่อย ก่อนเก้าโมง ไม่งั้นได้เหล้า', 'Get these to the pan before nine, will you? After that it’s wine.'],
+      ], { scene: { hour: 7.6, sky: 'clear' } }), // prettier-ignore
+      ride('pickup', 'tan-road', { as: 'sap' }),
+      go('tan-pan', { by: 'pickup', carry: 'sap', time: 260, r: 14, goal: ['ขนน้ำตาลสดไปที่เตา', 'Rush the sap to the pan'], music: 'drive', talk: [['tan', 'หกได้ครึ่งกระบอก เกินนั้นเมียฉันจะถามชื่อเธอ', 'You may spill half a tube. More, and my wife will ask your name.', { at: 0.2 }]] }), // prettier-ignore
+      cook('palmsugar', [
+        [0, 'left', 'กวน', 'Stir'], [1, 'right', 'กวน', 'Stir'], [2, 'left', 'กวน', 'Stir'], [3, 'up', 'ช้อนฟอง', 'Skim'], [4, 'left', 'กวน', 'Stir'], [5, 'right', 'กวน', 'Stir'],
+        [6, 'left', 'เร็วขึ้น', 'Faster'], [6.5, 'right', 'เร็วขึ้น', 'Faster'], [7, 'left', 'เร็ว!', 'Faster!'], [7.5, 'right', 'เร็ว!', 'Faster!'], [9, 'use', 'ยกลง', 'Off the fire'],
+      ], { bpm: 88, pass: 0.5, goal: ['เคี่ยวน้ำตาลโตนด', 'Boil it down to sugar'] }), // prettier-ignore
+      say(['tan', 'หยอดใส่ถ้วย ...ชิมสิ นี่คือเช้านี้ ทั้งเช้าเลย', 'Drop it in the cups. ...Taste. That’s this morning. All of it.']),
+    ],
+  }),
+  side({
+    id: 'side/prachuap',
+    name: ['ไฟเขียวกลางทะเล', 'The Green Light Out at Sea'],
+    about: [
+      'แสงสีเขียวที่ขอบฟ้าทุกคืน กับลูกชายที่อยากรู้ว่าพ่ออยู่ดวงไหน',
+      'Green lights on the horizon every night. A son wants to know which is his father’s.',
+    ],
+    at: 'prachuap-pier',
+    who: 'nok',
+    minutes: 8,
+    items: ['prachuap'],
+    gives: { baht: 700, stamp: 'squid-lights' },
+    steps: [
+      meet('nok', 'prachuap-pier', ['หาคนที่ท่าเรืออ่าวประจวบ', 'Find somebody on the pier at Prachuap'], [
+        ['nok', 'วิทยุมือถือของไต๋เขียวเหรอ มิน่า เรียกไม่เคยตอบ', 'Skipper Khiao’s walkie-talkie? No wonder he never answers.'],
+        ['nok', 'เขาออกไปแล้ว นู่น ไฟเขียวนั่น ...หนึ่งในสี่สิบดวง', 'He’s out already. There, the green light. ...One of forty.', { act: 'point' }],
+        ['nok', 'น้องหนูโบกมือให้ผิดดวงทุกคืน', 'My little brother waves at the wrong one every night.', { mood: 'soft' }],
+      ], { scene: { hour: 19.3, sky: 'clear' } }), // prettier-ignore
+      ride('speedboat', 'prachuap-water', { as: 'squid' }),
+      find(['squid-1', 'squid-2', 'squid-3'], { by: 'speedboat', r: 34, is: 'squid-3', goal: ['ไล่ถามทีละดวงไฟ', 'From light to light, and ask'], music: 'sea', lines: {
+        'squid-1': [['crowd', 'ไต๋เขียวเหรอ ไม่ใช่! นี่ไต๋แดง! แต่ไฟเขียว!', 'Khiao? No! This is Skipper Red! With green lights!']],
+        'squid-2': [['crowd', 'ลำนั้น ลำที่ร้องเพลงเพี้ยน ๆ น่ะ', 'That one over there. The one singing flat.']],
+      } }), // prettier-ignore
+      say(
+        ['khiao', '(ร้องเพลงเพี้ยน) ...อ้าว วิทยุฉัน!', '(singing flat) ...Oh! My radio!'],
+        ['khiao', 'บอกลูกว่าพ่อจะกะพริบไฟสามที', 'Tell the boy I’ll blink the lights three times.'],
+        ['nok', '(วิทยุ) เห็นแล้ว! เห็นแล้ว! ...เขาไม่ยอมนอนแล้วทีนี้', '(radio) We see it! We SEE it! ...He’ll never go to bed now.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/chachoengsao',
+    name: ['ร่มใต้ต้นค้างคาว', 'An Umbrella Under the Bats'],
+    about: ['ที่วัดนี้ คนกางร่มทั้งที่ฟ้าใส มีเหตุผล', 'At this temple they put up umbrellas under a clear sky. There’s a reason.'],
+    at: 'bat-gate',
+    who: 'khang',
+    minutes: 4,
+    items: ['chachoengsao'],
+    gives: { baht: 400, stamp: 'fruit-bats', outfit: 'umbrella' },
+    steps: [
+      meet('khang', 'bat-gate', ['คืนร่มให้ป้าค้าง', 'Return the umbrella to Pa Khang'], [
+        ['khang', 'ร่มฉัน! ขอบใจ ...อย่าเงยหน้า', 'My umbrella! Bless you. ...Don’t look up.', { act: 'take' }],
+        ['khang', 'ค้างคาวแม่ไก่สามพันตัว นอนอยู่ในวัดนี้มาตั้งแต่รุ่นทวด', 'Three thousand fruit bats. They’ve slept in this temple since my great-gran.'],
+        ['khang', 'เดินเบา ๆ ไปถึงริมน้ำได้ จะได้ดูตอนเขาออก', 'Walk softly down to the river and you’ll see them leave.'],
+      ], { scene: { hour: 17.6, sky: 'clear' } }), // prettier-ignore
+      sneak('bat-river', { past: ['bat-tree-1', 'bat-tree-2'], ear: 16, music: 'none', goal: ['เดินใต้ต้นไม้ อย่าปลุกค้างคาว', 'Under the trees. Don’t wake the bats.'], oops: { woke: ['...ร่ม! เร็ว!', '...UMBRELLA! QUICK!'] } }), // prettier-ignore
+      photo('bat-sky', { from: 'bat-river', r: 12, hour: 18.35, goal: ['ถ่ายตอนค้างคาวออกหากิน', 'Photograph them setting out'], music: 'wonder' }), // prettier-ignore
+      say(
+        [
+          'khang',
+          'ไปทีละพัน กลับมาครบทุกตัว ไม่ต้องมีห้องของหาย',
+          'They go by the thousand and every one comes back. No lost property room.',
+        ],
+        ['tonkhao', '(วิทยุ) ...ใครทำตารางให้เขา', '(radio) ...Who does their schedule?'],
+      ),
+    ],
+  }),
+];

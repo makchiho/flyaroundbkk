@@ -1,32 +1,47 @@
 // Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, wheel, heap, basket, crate, bottle, STEEL, WHITE, BLACK, umbrella } from './parts.js';
+import { M, TINT, rnd, pick, print, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
 const CONC = 0xb3aea2,
   LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
 // body of a car from its side outline: stations along x with [bottom, top, half width]
 const loft = (f, col, rows, mat = M.sheen, pw = 5) => f.ink(col, mat).hull(rows.map(([x, lo, hi, w]) => [x, (lo + hi) / 2, w, (hi - lo) / 2]), 14, true, pw); // prettier-ignore
-// a pick-up as half the country drives it; nose to +x; gives the height of the bed
+// a pick-up as half the country drives it: high on its wheels, four doors, an upright nose to +x; gives the height of the bed
 function pickup(f, col) {
-  loft(f, col, [[-2.55, 0.5, 0.98, 0.84], [-2.5, 0.45, 1.02, 0.88], [-1.0, 0.42, 1.02, 0.9], [0.2, 0.4, 1.02, 0.9], [1.6, 0.42, 1.02, 0.9], [2.3, 0.45, 0.94, 0.86], [2.52, 0.5, 0.8, 0.78]]); // prettier-ignore
-  loft(f, col, [[-0.92, 0.98, 1.06, 0.84], [-0.78, 0.98, 1.68, 0.7], [0.3, 0.98, 1.72, 0.7], [0.55, 0.98, 1.66, 0.7], [1.2, 0.98, 1.06, 0.8]], M.sheen, 4); // prettier-ignore
+  loft(f, col, [[-2.62, 0.6, 0.98, 0.87], [-2.58, 0.55, 1.02, 0.9], [-0.98, 0.48, 1.02, 0.92], [-0.95, 0.48, 1.18, 0.92], [1.0, 0.48, 1.18, 0.92], [1.6, 0.5, 1.17, 0.92], [2.3, 0.54, 1.12, 0.9], [2.5, 0.56, 1.06, 0.87], [2.6, 0.62, 0.96, 0.8]], M.sheen, 7); // prettier-ignore
+  // the cabin leans in towards the roof
+  const lean = (y) => 0.875 - (y - 1.14) * 0.25,
+    ring = ([x, top]) => {
+      const y = Math.max(1.15, top - 0.07),
+        half = [[lean(1.12), 1.12], [lean(y), y], [lean(y) - 0.1, top]]; // prettier-ignore
+      return [...half, ...half.map(([z, h]) => [-z, h]).reverse()].map(([z, h]) => [x, h, z]);
+    },
+    cabin = [[-0.99, 1.2], [-0.92, 1.75], [-0.3, 1.8], [0.36, 1.79], [0.46, 1.745], [1.28, 1.19]].map(ring); // prettier-ignore
+  for (let k = 1; k < cabin.length; k++)
+    for (let q = 0; q < 5; q++) f.quad(cabin[k - 1][q], cabin[k][q], cabin[k][q + 1], cabin[k - 1][q + 1]);
   f.ink(0x1a2226, M.glass);
-  for (const s of [-1, 1]) f.quad([-0.68, 1.06, s * 0.835], [0.98, 1.06, s * 0.82], [0.5, 1.58, s * 0.745], [-0.62, 1.58, s * 0.735]);
-  f.quad([1.17, 1.08, -0.68], [1.17, 1.08, 0.68], [0.62, 1.63, 0.6], [0.62, 1.63, -0.6]).quad([-0.94, 1.08, 0.66], [-0.94, 1.08, -0.66], [-0.82, 1.6, -0.58], [-0.82, 1.6, 0.58]);
-  // open bed: a floor and dark inner walls above the painted flank
-  f.ink(0x23262a, M.paint).box(-1.72, 1.0, 0, 1.52, 0.03, 1.56);
-  f.ink(col, M.sheen);
-  for (const s of [-1, 1]) f.box(-1.72, 1.0, s * 0.82, 1.6, 0.26, 0.07, { r: 0.015 });
-  f.box(-2.5, 1.0, 0, 0.06, 0.26, 1.66, { r: 0.015 }).box(-0.96, 1.0, 0, 0.06, 0.26, 1.66);
-  for (const x of [-1.72, 1.56]) for (const s of [-1, 1]) {
-    f.ink(0x0c0d0e, M.dark).disc(x, 0.42, s * 0.905, 0.43, 0, 18);
-    wheel(f, x, 0.36, s * 0.83, 0.36, 0.22, 6);
-  }
-  f.ink(0x17191b, M.plastic).box(2.45, 0.42, 0, 0.18, 0.16, 1.6, { r: 0.03 }).box(-2.6, 0.42, 0, 0.12, 0.14, 1.6, { r: 0.03 });
   for (const s of [-1, 1]) {
-    f.ink(0xe9f0f2, M.glass).box(2.42, 0.72, s * 0.62, 0.14, 0.15, 0.34, { r: 0.03 }).ink(0xb01c14, M.reflex).box(-2.55, 0.72, s * 0.76, 0.05, 0.28, 0.12);
-    f.ink(0x17191b, M.plastic).box(0.98, 1.05, s * 0.98, 0.1, 0.13, 0.16, { r: 0.02 }).box(0.0, 0.9, s * 0.905, 0.14, 0.03, 0.02);
+    const at = (x, y) => [x, y, s * (lean(y) + 0.006)];
+    f.quad(at(-0.86, 1.25), at(-0.2, 1.25), at(-0.2, 1.67), at(-0.8, 1.67)).quad(at(-0.1, 1.25), at(1.02, 1.25), at(0.44, 1.67), at(-0.1, 1.67));
   }
-  print(f, 2.545, 0.52, 0, 0.36, 0.14, 0, 'tag', 12);
-  print(f, -2.665, 0.52, 0, 0.36, 0.14, 1, 'tag', 13);
+  f.quad([1.235, 1.235, -0.76], [1.235, 1.235, 0.76], [0.52, 1.72, 0.64], [0.52, 1.72, -0.64]).quad([-0.985, 1.28, 0.7], [-0.985, 1.28, -0.7], [-0.945, 1.66, -0.62], [-0.945, 1.66, 0.62]);
+  // open bed: a floor and dark inner walls above the painted flank
+  f.ink(0x23262a, M.paint).box(-1.79, 1.0, 0, 1.56, 0.03, 1.62);
+  f.ink(col, M.sheen);
+  for (const s of [-1, 1]) f.box(-1.79, 1.0, s * 0.865, 1.62, 0.3, 0.07, { r: 0.015 });
+  f.box(-2.58, 1.0, 0, 0.06, 0.3, 1.74, { r: 0.015 }).box(-1.03, 1.0, 0, 0.05, 0.3, 1.7);
+  for (const x of [-1.62, 1.58]) for (const s of [-1, 1]) {
+    f.ink(0x0c0d0e, M.dark).disc(x, 0.47, s * 0.925, 0.47, 0, 20);
+    wheel(f, x, 0.38, s * 0.83, 0.38, 0.24, 6);
+  }
+  f.ink(0x17191b, M.plastic).box(2.52, 0.44, 0, 0.24, 0.2, 1.74, { r: 0.04 }).box(2.585, 0.72, 0, 0.05, 0.3, 1.0, { r: 0.02 });
+  f.ink(0xb9bfc1, M.chrome).box(2.605, 0.86, 0, 0.035, 0.045, 0.98, { r: 0.01 }).box(-2.68, 0.46, 0, 0.14, 0.13, 1.7, { r: 0.03 });
+  for (const s of [-1, 1]) {
+    f.ink(0xe9f0f2, M.glass).box(2.54, 0.77, s * 0.72, 0.16, 0.2, 0.36, { r: 0.04 }).ink(0xb01c14, M.reflex).box(-2.6, 0.74, s * 0.82, 0.07, 0.42, 0.13, { r: 0.01 });
+    f.ink(0x17191b, M.plastic).box(1.06, 1.2, s * 1.0, 0.11, 0.17, 0.2, { r: 0.03 }).rod([-0.8, 0.42, s * 0.93], [0.95, 0.42, s * 0.93], 0.035, undefined, 6, true);
+    for (const x of [-0.88, -0.14, 0.98]) f.box(x, 0.56, s * 0.921, 0.012, 0.6, 0.006);
+    for (const x of [-0.7, 0.04]) f.box(x, 1.02, s * 0.93, 0.16, 0.035, 0.025, { r: 0.01 });
+  }
+  print(f, 2.65, 0.54, 0, 0.36, 0.14, 0, 'tag', 12);
+  print(f, -2.76, 0.6, 0, 0.36, 0.14, 1, 'tag', 13);
   return 1.03;
 } // prettier-ignore
 export const THINGS = {
@@ -57,7 +72,20 @@ export const THINGS = {
     f.ink(0x2f5426, M.leaf).box(0, 0, 0, 2.02, 0.62, 0.5, { top: 0.98 });
     const R = rnd(8);
     f.ink(0, M.leaf);
-    for (let i = 0; i < 6; i++) f.leaves(-0.85 + i * 0.34, 0.36, 0, 0.27, 0.33, 0.31, 46, 0.1, R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c], i + 2, 0.1);
+    for (let i = 0; i < 6; i++)
+      f.leaves(
+        -0.85 + i * 0.34,
+        0.36,
+        0,
+        0.27,
+        0.33,
+        0.31,
+        46,
+        0.1,
+        R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c],
+        i + 2,
+        0.1,
+      );
   },
   // concrete bowl with a plant
   planter: (f) => {
@@ -90,10 +118,10 @@ export const THINGS = {
     heap(f, -2.05, y, 0, 0.72, 1.4, 0.05, [0xf08a1c, 0xe87a14, 0xf59a2c], { rows: 5 });
     heap(f, -1.35, y, 0, 0.66, 1.4, 0.045, [0x7ab04a, 0xe2bb2a, 0x9ac45a], { rows: 5, sx: 1.4 });
     f.ink(STEEL, M.steel);
-    for (const x of [-2.45, -1.0]) for (const s of [-1, 1]) f.rod([x, 1.2, s * 0.8], [x, 2.15, s * 0.8], 0.016, undefined, 5);
+    for (const x of [-2.45, -1.0]) for (const s of [-1, 1]) f.rod([x - 0.04, 1.2, s * 0.865], [x - 0.04, 2.15, s * 0.865], 0.016, undefined, 5);
     f.ink(0x2f6ea8, M.cloth).sheet([-2.75, 2.12, 1.15], [-0.85, 2.12, 1.15], [-0.85, 2.16, -0.95], [-2.75, 2.16, -0.95], 4, 7, (u, v) => [0, 0.16 * Math.sin(v * 3.14) - 0.04 * Math.sin(u * 9), 0]);
-    print(f, -1.72, 1.28, 0.95, 1.4, 0.44, 2, 'stall', 10);
-    f.ink(0xd8d4c8, M.card).box(-1.72, 1.05, 0.935, 1.44, 0.47, 0.012);
+    print(f, -1.79, 1.28, 0.965, 1.4, 0.44, 2, 'stall', 10);
+    f.ink(0xd8d4c8, M.card).box(-1.79, 1.05, 0.95, 1.44, 0.47, 0.012);
     print(f, -2.2, 1.62, 0.72, 0.34, 0.13, 2, 'tag', 3);
     umbrella(f, -3.2, 0.5, 2.3, 1.1, 0xc8321e, 0xf2c21c);
     basket(f, -2.0, 0, 1.25, 0.24, 0.24);
@@ -188,7 +216,10 @@ export const THINGS = {
     }
   }, // prettier-ignore
   bench: (f) => {
-    f.ink(0xc9c2b2, M.sheen).box(0, 0.4, 0, 1.4, 0.07, 0.42, { r: 0.02 }).box(-0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 }).box(0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 });
+    f.ink(0xc9c2b2, M.sheen)
+      .box(0, 0.4, 0, 1.4, 0.07, 0.42, { r: 0.02 })
+      .box(-0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 })
+      .box(0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 });
     f.push().move(0, 0.46, -0.2).tilt(-0.16).box(0, 0, 0, 1.4, 0.42, 0.06, { r: 0.02 }).pop();
   },
   hydrant: (f) => {

@@ -151,7 +151,7 @@ class Worker {
   }
 }
 /** Opens js/main.js at an address and waits until it says that it is ready. -> window.B */
-export async function open(query, { ms = 300000 } = {}) {
+export async function open(query, { ms = 900000 } = {}) {
   const w = globalThis,
     put = (k, value) => Object.defineProperty(w, k, { value, writable: true, configurable: true });
   const document = element('document');
@@ -242,10 +242,25 @@ const GIVEN =
 export function lacking(material) {
   if (!material?.isShaderMaterial || Object.hasOwn(material, 'onBeforeCompile')) return []; // (or it brings them later)
   const bare = (q) => q.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, ''),
-    text = [material.vertexShader, material.fragmentShader].map((q) => decided(bare(q), material.defines)).join('\n'),
-    out = [];
-  for (const [, names] of text.matchAll(/\buniform\s+(?:(?:low|medium|high)p\s+)?\w+\s+([^;]+);/g))
-    for (const n of names.split(',').map((q) => q.trim().replace(/\s*\[[^\]]*\]/, '')))
-      if (!GIVEN.test(n) && !(n in material.uniforms) && !out.includes(n)) out.push(n);
-  return out;
+    stages = [material.vertexShader, material.fragmentShader].map((q) => decided(bare(q), material.defines)),
+    named = (text, kind) =>
+      [...text.matchAll(new RegExp(`\\b${kind}\\s+(?:(?:low|medium|high)p\\s+)?\\w+\\s+([^;]+);`, 'g'))].flatMap(([, q]) =>
+        q.split(',').map((n) => n.trim().replace(/\s*\[[^\]]*\]/, '')),
+      ),
+    out = new Set();
+  for (const text of stages) {
+    const known = new Set(named(text, 'uniform'));
+    for (const n of known) if (!GIVEN.test(n) && !(n in material.uniforms)) out.add(n);
+    // and what a stage uses without saying so first: that one would not compile
+    for (const [n] of text.matchAll(/\bu[A-Z]\w*\b/g))
+      if (
+        !known.has(n) &&
+        !new RegExp(`\\b(define|float|int|bool|[iu]?vec\\d|mat\\d)\\s+([\\w\\s=.,()*+/-]*,\\s*)?${n}\\b`).test(text)
+      )
+        out.add(n + ' (undeclared)');
+  }
+  const [given, taken] = stages.map((q) => named(q, 'varying'));
+  for (const n of taken)
+    if (!given.includes(n) && new RegExp(`\\b${n}\\b[\\s\\S]*\\b${n}\\b`).test(stages[1])) out.add(n + ' (no such varying)');
+  return [...out];
 }

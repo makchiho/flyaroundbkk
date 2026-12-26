@@ -1,0 +1,405 @@
+# name kind area ref [options]
+# ---- Bangkok
+siam-air air bangkok 300,150
+hlp-north air bangkok -1480,-330
+rail-yotse air bangkok -1330,300
+rail-mid air bangkok -1405,-60
+hlp-roof roof bangkok -1505,-630
+hlp-front field bangkok -1518,-667 yaw=0
+hlp-counter field bangkok -1545,-661 yaw=0
+hlp-plaza road bangkok -1512,-682
+hlp-kerb road bangkok -1552,-676
+hlp-hall field bangkok -1490,-664 yaw=0
+seng-corner road bangkok -2300,-450
+seng-stall side bangkok -2322,-490
+krungkasem-1 road bangkok -1605,-300
+krungkasem-2 road bangkok -1600,300
+krungkasem-3 road bangkok -1590,600
+bamrungmueang road bangkok -2000,1000 rx=บำรุงเมือง
+gm-road road bangkok -2520,960
+gm-foot side bangkok -2560,940
+gm-top roof bangkok -2602,1013
+gm-rail roof bangkok -2612,1013
+wan-garage side bangkok -2010,-1050
+wan-kerb road bangkok -1990,-1060
+talatnoi-pier shore bangkok -2105,-1065
+talatnoi-water water bangkok -2140,-1070 m=14
+river-memorial water bangkok -3370,-60 m=60
+river-talatnoi water bangkok -2230,-1200 m=60
+river-rivercity water bangkok -2060,-1640 m=60
+river-sathon water bangkok -2080,-2780 m=60
+river-sathon-s water bangkok -2200,-3600 m=60
+river-krungthep water bangkok -3400,-4300 m=60
+river-rama3 water bangkok -4480,-5200 m=60
+air-odeon air bangkok -1945,-900
+air-traimit air bangkok -1700,-880
+air-yaowarat air bangkok -2300,-460
+air-pakkhlong air bangkok -3500,250
+sathon-pier shore bangkok -1930,-2810
+wongwian-lane road bangkok -4300,-2150 cls=residential
+yaowarat-mid side bangkok -2080,-590
+likay-soi road bangkok -4450,-900 cls=residential
+likay-fair road bangkok -2700,930 cls=residential,service,unclassified,tertiary
+saensaep-win road bangkok 1300,900
+saensaep-mid road bangkok 2600,850
+saensaep-end road bangkok 4000,650
+pakkhlong-market side bangkok -3560,330
+pakkhlong-road road bangkok -3540,320
+wedding-lane road bangkok -1554,-2093 cls=any
+kachao-gate road kachao 4150,-5050 cls=any
+kachao-mid path kachao 3700,-5600
+kachao-end path kachao 3507,-6170
+bangpu-gate road bangpu @100.6553,13.5190
+bangpu-pier path bangpu @100.6545,13.5150
+bangpu-gulls roof bangpu @100.6535,13.5110
+kret-pier path kret poi/ท่าเรือวัดปรมัยยิกาวาส/
+kret-kiln path kret poi/โรงงานเครื่องปั้นดินเผาป้าตุ่ม/
+# ---- centre
+salt-hut side samutsakhon @100.1080,13.5000
+salt-road road samutsakhon @100.1085,13.5000
+salt-heap-1 road samutsakhon -46080,-27680 cls=any
+salt-heap-2 road samutsakhon -45480,-27750 cls=any
+salt-heap-3 road samutsakhon -45150,-27300 cls=any
+salt-barn road samutsakhon -45330,-27100 cls=any
+paknam-pier shore nakhonsawan @100.1385,15.7030
+paknam-water water nakhonsawan @100.1400,15.7025 m=25
+paknam-green water nakhonsawan -42950,217300 m=20
+paknam-red water nakhonsawan -42350,216500 m=20
+paknam-meet water nakhonsawan -43350,216000 m=30
+sakae-market shore uthaithani @100.0290,15.3790
+sakae-water water uthaithani -55000,180930 m=8
+sakae-raft-1 water uthaithani -55080,181100 m=8
+sakae-raft-2 water uthaithani -54900,180820 m=8
+sakae-raft-3 water uthaithani -54700,180620 m=8
+drum-yard side angthong poi/ลัดดาทำกลอง/
+samchuk-market side samchuk -47080,111560
+sangkhla-town path sangkhlaburi -224470,154560
+sangkhla-bridge path sangkhlaburi -224500,154380
+sangkhla-mon path sangkhlaburi -224600,154100
+jar-works side ratchaburi @99.8060,13.5270
+jar-road road ratchaburi @99.8062,13.5268
+jar-pier road ratchaburi -76900,-22850
+tan-grove field phetchaburi -65883,-72984
+tan-road road phetchaburi -65883,-72984
+tan-pan road phetchaburi -64568,-71456 cls=any
+prachuap-pier path prachuap -78434,-214543
+prachuap-water water prachuap -78150,-214543 m=60
+squid-1 water prachuap -76800,-214000 m=200
+squid-2 water prachuap -75900,-215100 m=200
+squid-3 water prachuap -75300,-213600 m=200
+bat-gate side bangkhla 72700,-1950
+bat-tree-1 field bangkhla 72690,-1895
+bat-tree-2 field bangkhla 72672,-1862
+bat-river shore bangkhla 72640,-1820
+bat-sky roof bangkhla 72500,-1700
+# ---- north
+ayu-mahathat-gate road ayutthaya @100.5668,14.3567 cls=any
+ayu-wall-mahathat path ayutthaya @100.5680,14.3572
+ayu-wall-rat path ayutthaya @100.5670,14.3587
+ayu-wall-thammikarat path ayutthaya @100.5615,14.3592
+ayu-pier-water water ayutthaya 1560,66120 m=16
+ayu-chai-water water ayutthaya @100.5435,14.3425 m=16
+ayu-chai-wall path ayutthaya @100.5410,14.3432
+ayu-dog-1 field ayutthaya @100.5424,14.3428
+ayu-dog-2 field ayutthaya @100.5420,14.3434
+ayu-dog-3 field ayutthaya @100.5415,14.3429
+ayu-chai roof ayutthaya @100.5417,14.3430
+lop-prang path lopburi @100.6139,14.8027
+lop-rail road lopburi @100.6143,14.8010 cls=any
+lop-shop road lopburi @100.6125,14.8012 cls=any
+lop-market road lopburi @100.6110,14.8020 cls=any
+lop-sanphrakan road lopburi @100.6150,14.8022 cls=any
+lampang-platform rail lampang @99.4763,18.2790
+khuntan-platform rail khuntan @99.2690,18.4990
+khuntan-yard path khuntan @99.2690,18.4985
+cnx-thaphae road chiangmai @98.9935,18.7877
+cnx-warorot road chiangmai @99.0010,18.7900
+cnx-changphueak road chiangmai @98.9870,18.7960
+cnx-suandok road chiangmai @98.9680,18.7885
+doi-naga path suthep -173953,559182
+doi-terrace path suthep -173741,559242
+pai-bridge road pai @98.4460,19.3590
+pai-road-end road kiulom @98.3400,19.4370
+pai-meadow field kiulom @98.3405,19.4373
+ridge-school road kiulom -231600,631200 cls=any
+ridge-field field kiulom ridge-school+30,20
+ridge-gate-1 air kiulom -234300,629700
+ridge-gate-2 air kiulom -233300,630300
+ridge-gate-3 air kiulom -232400,630900
+nan-loom side nan 21550,558030
+nan-loom-road road nan 21564,558045 cls=any
+nan-bridge road nan @100.7800,18.7850
+nan-corner road nan @100.7750,18.7800
+nan-phumin-road road nan @100.7718,18.7750
+nan-phumin path nan @100.7716,18.7746
+salong-low road chiangrai @99.6500,20.1500
+salong-top road chiangrai @99.6280,20.1650
+kwan-pier shore phayao @99.8960,19.1660
+kwan-water water phayao -71900,599850 m=40
+kwan-1 water phayao -72000,599950 m=40
+kwan-2 water phayao -72150,600120 m=40
+kwan-3 water phayao -71980,600100 m=40
+thunghong-yard side thunghong -41250,489800
+thunghong-line path thunghong thunghong-yard+20,12
+laplae-gate road laplae -55016,432500
+laplae-house side laplae -55016,433051
+tak-bank shore tak -152700,346100
+tak-water shore tak tak-bank+-6,2
+phitlok-night side phitsanulok @100.2605,16.8200
+phitlok-catch path phitsanulok phitlok-night+9,0
+sukho-gate road sukhothai @99.7070,17.0175
+sukho-pond path sukhothai @99.7010,17.0180
+sukho-chedi roof sukhothai @99.7000,17.0190
+sukho-kiln path sukhothai -90640,362594
+thapboek-field road phetchabun 57900,347800
+thapboek-down road phetchabun 56300,349700
+# ---- north-east
+korat-warehouse side korat @102.1000,14.9760
+korat-crate field korat korat-warehouse+22,18
+korat-dog-1 field korat korat-warehouse+8,6
+korat-dog-2 field korat korat-warehouse+14,14
+korat-dog-3 field korat korat-warehouse+22,28
+korat-gate field korat korat-warehouse+24,38
+korat-road road korat korat-warehouse+40,60 cls=any
+nangrong-market road nangrong @102.7920,14.6280
+rung-gate road phanomrung @102.9450,14.5310 cls=any
+rung-stairs path phanomrung @102.9425,14.5317
+rung-axis path phanomrung @102.9408,14.5318
+rung-doors roof phanomrung @102.9395,14.5317
+yaso-yard side yasothon 385100,233560
+yaso-field-road road yasothon 384559,233246 cls=any
+yaso-dike-1 road yasothon 384000,233100 cls=any
+yaso-dike-2 road yasothon 383300,232800 cls=any
+yaso-pond road yasothon 383330,232300 cls=any
+yaso-fall road yasothon 383350,231600 cls=any
+yaso-launch field yasothon yaso-yard+-14,24
+roiet-lake side roiet 332625,260770
+roiet-lake-road road roiet 332640,260800 cls=any
+roiet-n road roiet 332350,261250 cls=any
+roiet-e road roiet 333000,260880 cls=any
+roiet-stage road roiet 332300,260650 cls=any
+lotus-pier shore lotus 262700,385300
+lotus-pier-water water lotus 262790,385300 m=15
+lotus-lek water lotus 262990,385180 m=40
+lotus-bua water lotus 263010,385430 m=40
+lotus-middle water lotus 263060,385310 m=40
+phonphisai-pier shore phonphisai @103.0780,18.0290
+phonphisai-water water phonphisai @103.0775,18.0320 m=60
+mekong-1 water phonphisai 266500,479300 m=60
+mekong-2 water phonphisai 266450,480200 m=60
+mekong-3 water phonphisai 266300,480900 m=60
+mekong-deep water phonphisai 266150,481500 m=60
+khonkaen-road road khonkaen 242320,298162
+khonkaen-south road khonkaen 241950,296750 cls=primary,trunk
+phuwiang-gate road khonkaen2 192000,327250 cls=any
+phuwiang-pit-1 road khonkaen2 190200,326900 cls=any
+phuwiang-pit-2 road khonkaen2 189400,326450 cls=any
+phuwiang-pit-3 road khonkaen2 188950,327900 cls=any
+mahasarakham-hall side mahasarakham poi/หอประชุมโรงเรียนผดุงนารี/
+dansai-square road loei @101.1530,17.2780 cls=any
+dansai-ghost-1 path loei @101.1520,17.2790
+dansai-ghost-2 path loei @101.1540,17.2785
+dansai-ghost-3 path loei @101.1535,17.2770
+dansai-ghost-4 path loei @101.1515,17.2775
+dansai-temple path loei @101.1510,17.2800
+tharae-church road tharae 386000,395150 cls=any
+tharae-road road tharae 386000,395350
+tharae-lake road tharae 385000,394950 cls=any
+nkp-bank shore nakhonphanom @104.7865,17.4060
+nkp-water water nakhonphanom @104.7885,17.4060 m=40
+nkp-fireboat water nakhonphanom 450250,414000 m=80
+ubon-workshop side ubon @104.8600,15.2390
+ubon-road road ubon @104.8600,15.2385
+ubon-shade-1 road ubon @104.8620,15.2340
+ubon-shade-2 road ubon @104.8640,15.2300
+ubon-parade road ubon @104.8580,15.2290
+surin-village path taklang 317450,174600
+surin-path-1 path taklang 317200,174900
+surin-river path taklang 316950,175000
+wind-gate road chaiyaphum 91000,210000 cls=any
+wind-1 road chaiyaphum 90700,210700 cls=any
+wind-2 road chaiyaphum 90250,211200 cls=any
+wind-3 road chaiyaphum 90650,211800 cls=any
+phuthok-gate road buengkan 351000,491600 cls=any
+phuthok-3 path buengkan 351050,492000
+phuthok-5 path buengkan 351130,492250
+phuthok-view roof buengkan 350900,492420
+# ---- east
+khaoyai-gate road khaoyai 90600,81400
+khaoyai-elephants road khaoyai 89800,79100
+khaoyai-camp road khaoyai 90200,77100 cls=any
+khaoyai-listen path khaoyai khaoyai-camp+300,-150
+khaoyai-roost roof khaoyai khaoyai-camp+200,-60
+khaoyai-roost-2 roof khaoyai khaoyai-camp+260,-160
+pattaya-pier shore larn 28480,-90750
+pattaya-water water larn 28650,-90750 m=30
+larn-ne water larn 29100,-89600 m=80
+larn-n water larn 29600,-88400 m=80
+larn-w water larn 28700,-87900 m=80
+larn-s water larn 28050,-88700 m=80
+larn-se water larn 28750,-89200 m=80
+pattaya-water-in water larn 28640,-90700 m=30
+chan-gems side chanthaburi @102.1050,12.6090
+chan-table-1 side chanthaburi @102.1056,12.6086
+chan-table-2 side chanthaburi @102.1045,12.6094
+chan-table-3 side chanthaburi @102.1062,12.6096
+chan-orchard road chanthaburi @102.0900,12.6440 cls=any
+chan-cathedral road chanthaburi @102.1185,12.6095 cls=any
+chan-river water chanthaburi @102.1165,12.6090 m=8
+laemngop-pier shore laemngop 203624,-172650
+laemngop-water water laemngop 203500,-173000 m=50
+chang-east water laemngop 200500,-175500 m=300
+chang-south-water water bangbao 198700,-197200 m=300
+bangbao-water water bangbao 195770,-194902 m=8
+lighthouse path bangbao 195850,-194900
+banphe-pier shore banphe poi/ท่ารถท่าเรือเพ/
+banphe-water water banphe 98300,-124100 m=40
+samet-water water samet 102373,-129483 m=8
+samet-beach beach samet 102500,-129450
+# ---- south
+maeklong-market rail maeklong -57090,-37470
+maeklong-stall rail maeklong -57170,-37540
+amphawa-water water amphawa @99.9555,13.4260 m=5
+amphawa-trees water amphawa @99.9500,13.4170 m=25
+cheowlan-pier shore cheowlan @98.8175,8.9750
+cheowlan-water water cheowlan @98.8160,8.9770 m=30
+cheowlan-karst water cheowlan @98.7900,8.9900 m=60
+cheowlan-school water cheowlan @98.7750,9.0050 m=60
+khanom-beach beach khanom -69350,-502600
+khanom-road road khanom -69243,-502614 cls=any
+khanom-junction road khanom -70300,-504700
+khaophanom-road road railay -181000,-630900
+krabi-pier-road road railay -180739,-632675 cls=any
+krabi-water water railay -180700,-632650 m=40
+railay-water water railay -182900,-634550 m=30
+railay-beach beach railay -183400,-634380
+phuket-kopi side phuket @98.3870,7.8846
+phuket-thalang side phuket @98.3885,7.8847
+phuket-romanee side phuket @98.3890,7.8856
+phuket-dibuk side phuket @98.3880,7.8867
+phuket-krabi side phuket @98.3860,7.8855
+phuket-scooter road phuket @98.3890,7.8846
+phuket-clock road phuket @98.3930,7.8840
+phuket-bypass road phuket -233050,-646300
+phuket-heroines road phuket -232700,-645300
+phuket-thalangtown road phuket -232400,-644700
+surakul-pier shore surakul -218900,-591450
+surakul-water water surakul -218850,-591600 m=15
+phangnga-mouth water surakul -220300,-597600 m=60
+phangnga-karst-1 water surakul -221300,-598200 m=60
+phangnga-lod water surakul -222300,-598600 m=60
+phangnga-karst-2 water surakul -221300,-598900 m=60
+panyee-water water surakul -219981,-598671 m=5
+panyee-pitch roof surakul @98.5048,8.3352
+thalenoi-pier shore thalenoi @100.1290,7.7830
+thalenoi-water water thalenoi -41600,-659450 m=10
+thalenoi-buffalo water thalenoi -40700,-659900 m=20
+thalenoi-lotus water thalenoi -40000,-659300 m=40
+phatthalung-stage side phatthalung -46250,-677750
+saiburi-yard shore saiburi 125350,-777350
+saiburi-water water saiburi 125400,-777250 m=20
+saiburi-mouth water saiburi 126300,-776550 m=30
+saiburi-sea-1 water saiburi 126650,-776050 m=60
+saiburi-sea-2 water saiburi 126950,-776500 m=60
+yala-road road betong 66472,-881487 cls=any
+betong-tunnel road betong @101.0750,5.7790
+betong-postbox road betong 63892,-881607
+betong-hut path betong @101.0690,5.7710
+betong-down road betong 64175,-880142 cls=any
+hatyai-road road hatyai -3104,-743397
+hatyai-north road hatyai @100.4700,7.0380
+chumphon-sea water chumphon -135379,-365625
+chumphon-north water chumphon -134500,-363500 m=200
+huahin-road road huahin -61078,-131751
+huahin-north road huahin -61800,-129700 cls=trunk,primary
+dinso-foot side dinso poi/จุดชมวิวเขาดินสอ/
+dinso-road road dinso dinso-foot+0,0 cls=any
+dinso-air-1 air dinso dinso-foot+300,-700
+dinso-air-2 air dinso dinso-foot+100,-1500
+dinso-air-3 air dinso dinso-foot+-300,-2300
+dinso-south field dinso dinso-foot+-500,-2900
+lipe-pier beach lipe @99.3010,6.4870
+lipe-beach beach lipe @99.3020,6.4868
+lipe-water water lipe @99.3020,6.4850 m=30
+hinngam-water water hinngam -136330,-800080 m=20
+hinngam-beach beach hinngam -136470,-800000
+dimsum-shop side songkhla poi/ร้านบ้านแต้เตี้ยม/
+dimsum-road road songkhla dimsum-shop+0,0
+samila-beach road songkhla 10400,-722350
+trang-station side trang -98870,-684800
+trang-station-road road trang -98840,-684850
+trang-market road trang -97500,-684250
+narathat-beach beach narathiwat 147000,-806250
+narathat-end path narathiwat 147229,-806572
+narathat-sky roof narathiwat narathat-end+-20,60
+nakhonsi-square side nakhonsi @99.9660,8.4150
+lamphun-start road lamphun @99.0080,18.5770
+lamphun-road road lamphun lamphun-start+620,420 cls=residential,unclassified,tertiary
+lamphun-door side lamphun lamphun-road+0,0
+phichit-start road phichit -19950,298035 cls=any
+phichit-road road phichit phichit-start+620,420 cls=residential,unclassified,tertiary
+phichit-door side phichit phichit-road+0,0
+kamphaeng-start road kamphaeng @99.5180,16.4850
+kamphaeng-road road kamphaeng kamphaeng-start+620,420 cls=residential,unclassified,tertiary
+kamphaeng-door side kamphaeng kamphaeng-road+0,0
+chainat-start road chainat @100.1250,15.1850
+chainat-road road chainat chainat-start+620,420 cls=residential,unclassified,tertiary
+chainat-door side chainat chainat-road+0,0
+singburi-start road singburi -14505,127546 cls=any
+singburi-road road singburi singburi-start+620,420 cls=residential,unclassified,tertiary
+singburi-door side singburi singburi-road+0,0
+saraburi-start road saraburi @100.9100,14.5280
+saraburi-road road saraburi saraburi-start+620,420 cls=residential,unclassified,tertiary
+saraburi-door side saraburi saraburi-road+0,0
+nakhonpathom-start road nakhonpathom @100.0600,13.8200
+nakhonpathom-road road nakhonpathom nakhonpathom-start+620,420 cls=residential,unclassified,tertiary
+nakhonpathom-door side nakhonpathom nakhonpathom-road+0,0
+pathumthani-start road pathumthani @100.5250,14.0200
+pathumthani-road road pathumthani pathumthani-start+620,420 cls=residential,unclassified,tertiary
+pathumthani-door side pathumthani pathumthani-road+0,0
+sakaeo-start road sakaeo @102.0650,13.8150
+sakaeo-road road sakaeo sakaeo-start+620,420 cls=residential,unclassified,tertiary
+sakaeo-door side sakaeo sakaeo-road+0,0
+prachin-start road prachinburi @101.3700,14.0500
+prachin-road road prachinburi prachin-start+620,420 cls=residential,unclassified,tertiary
+prachin-door side prachinburi prachin-road+0,0
+kalasin-start road kalasin @103.5060,16.4330
+kalasin-road road kalasin kalasin-start+620,420 cls=residential,unclassified,tertiary
+kalasin-door side kalasin kalasin-road+0,0
+nongbua-start road nongbua @102.4400,17.2040
+nongbua-road road nongbua nongbua-start+620,420 cls=residential,unclassified,tertiary
+nongbua-door side nongbua nongbua-road+0,0
+mukdahan-start road mukdahan @104.7280,16.5430
+mukdahan-road road mukdahan mukdahan-start+620,420 cls=residential,unclassified,tertiary
+mukdahan-door side mukdahan mukdahan-road+0,0
+amnat-start road amnat @104.6260,15.8600
+amnat-road road amnat amnat-start+620,420 cls=residential,unclassified,tertiary
+amnat-door side amnat amnat-road+0,0
+sisaket-start road sisaket @104.3290,15.1150
+sisaket-road road sisaket sisaket-start+620,420 cls=residential,unclassified,tertiary
+sisaket-door side sisaket sisaket-road+0,0
+ranong-start road ranong @98.6340,9.9650
+ranong-road road ranong ranong-start+620,420 cls=residential,unclassified,tertiary
+ranong-door side ranong ranong-road+0,0
+pai-road-low road kiulom -233190,629492
+phangnga-start water surakul -219950,-595800 m=60
+hinngam-out water lipe -134500,-801500 m=100
+doi-bend road suthep -173600,557500
+doi-top road suthep -173700,558850
+khuntan-far field khuntan -137543,523965 yaw=0
+samet-out water samet 100642,-126995 m=20
+rung-low road phanomrung 259159,92465 cls=any
+drum-school road angthong -11539,84665 cls=any
+samchuk-landing side samchuk -47129,111806
+thunghong-school road thunghong -41330,488905 cls=any
+phitlok-greens road phitsanulok -30939,339356 cls=any
+phitlok-kitchen road phitsanulok phitlok-night+0,0 cls=any
+boem-home road mahasarakham 294169,275053 cls=any
+mahasarakham-road road mahasarakham mahasarakham-hall+0,0 cls=any
+nora-stage road nakhonsi -59404,-588528 cls=any
+nakhonsi-road road nakhonsi nakhonsi-square+0,0 cls=any
+thunghong-road road thunghong thunghong-yard+0,0 cls=any
+drum-road road angthong drum-yard+0,0 cls=any
+tak-shell-1 shore tak tak-bank+0,24
+tak-shell-2 shore tak tak-bank+0,48
+tak-shell-3 shore tak tak-bank+0,72

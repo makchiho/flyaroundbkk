@@ -160,7 +160,9 @@ export function ahead(E, N, dx, dy, wide = 0.72) {
     if (s < nd) [near, nd] = [t, s];
     if (t.rank > 1 && s / t.rank < fd) [far, fd] = [t, s / t.rank];
   }
-  return [near, far !== near ? far : null].filter(Boolean).map((t) => ({ ...t, km: Math.max(1, Math.round((Math.hypot(t.E - E, t.N - N) * 1.22) / 1000)) }));
+  return [near, far !== near ? far : null]
+    .filter(Boolean)
+    .map((t) => ({ ...t, km: Math.max(1, Math.round((Math.hypot(t.E - E, t.N - N) * 1.22) / 1000)) }));
 }
 // north, isan, centre, east, west, south; from the middle of the zone in country metres
 export function region(E, N) {

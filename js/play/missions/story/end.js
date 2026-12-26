@@ -10,7 +10,7 @@ export default [
     need: { lines: 2 }, // two of the four lines are finished
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 7,
+    minutes: 8,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 2000, stamp: 'night-flight', outfit: 'flying-goggles' },
     steps: [
@@ -286,7 +286,7 @@ export default [
         [
           'tonkhao',
           'คืนพรุ่งนี้เขาปิดห้อง ประมูลหมด ป้าแจ่มด้วย ...หนูหมายถึง ป้าจะไม่มีที่โทร',
-          'They close it tomorrow night. All of it. ...There’ll be nowhere for her to ring from.',
+          'They close it all tomorrow night. ...There’ll be nowhere for her to ring.',
         ],
         ['mek', '...', '...', { wait: 3.4 }],
         [
@@ -308,7 +308,7 @@ export default [
     after: ['end/fog'],
     at: 'betong-postbox',
     who: 'mek',
-    minutes: 12,
+    minutes: 24,
     online: { n: [1, 6], how: 'together' },
     gives: { baht: 5000, stamp: 'relay', outfit: 'relay-jacket' },
     steps: [
@@ -347,7 +347,7 @@ export default [
       go('betong-down', {
         by: 'pickup',
         r: 20,
-        time: 330,
+        time: 160,
         goal: ['ลงเขาจากเบตง', 'Down the mountain from Betong'],
         music: 'relay',
         talk: [
@@ -499,7 +499,7 @@ export default [
       fly('hlp-plaza', {
         by: 'flytuk',
         r: 60,
-        time: 300,
+        time: 610,
         goal: ['พาเมฆกลับไปที่หลังคา ...ไม่ ที่พื้น', 'Take Mek back to the roof. ...No. To the ground.'],
         gates: [
           ['river-memorial', 60, 90],
@@ -521,7 +521,7 @@ export default [
             [
               'mek',
               'กระเทียมเจียว เยาวราช ...มีคนนั่งทำบะหมี่อยู่ คนเมื่อก่อนเขายืน',
-              'Fried garlic. Yaowarat. ...Someone’s cooking noodles sitting down. He used to stand.',
+              'Fried garlic. Yaowarat. ...Someone’s cooking sitting down. He used to stand.',
               { at: 0.5 },
             ],
           ],
@@ -579,7 +579,7 @@ export default [
         [
           'khrop',
           'ผมบอกครูว่าลืมไว้บนรถไฟ ครูให้ยืนหน้าห้อง ทั้งห้องหัวเราะ',
-          'I told the teacher I’d left it on the train. I had to stand up. They all laughed.',
+          'I told the teacher I’d left it on the train. They all laughed.',
         ],
         ['khrop', 'ผมไม่ได้โกหก', 'I wasn’t lying.', { wait: 3, mood: 'soft' }],
         [
@@ -655,22 +655,14 @@ export default [
       ),
       choose(
         ['jaem', 'เหลือกุญแจห้องหนึ่งดอก เธอจะเอายังไงกับมัน', 'That leaves the key to this room. What will you do with it?'],
-        [
-          'เปิดห้องต่อ ของหายยังไม่หมดประเทศ',
-          'Keep it open. The country isn’t finished losing things.',
-          { keep: { room: 'open' }, to: 'open' },
-        ],
-        [
-          'ปิดห้อง แล้วเอาห้องขึ้นรถไปด้วย',
-          'Close the room. Put it on wheels and take it along.',
-          { keep: { room: 'wheels' }, to: 'wheels' },
-        ],
+        ['เปิดห้องต่อ ของหายยังไม่หมดประเทศ', 'Keep it open. People still lose things.', { keep: { room: 'open' }, to: 'open' }],
+        ['ปิดห้อง แล้วเอาห้องขึ้นรถไปด้วย', 'Close the room. Put it on wheels.', { keep: { room: 'wheels' }, to: 'wheels' }],
       ),
       label('open'),
       say([
         'jaem',
         'ดี เปิดแปดโมง อย่าสาย ...ฉันไม่อยู่นะ ฉันจะไปเที่ยว',
-        'Good. We open at eight. Don’t be late. ...I shan’t be here. I’m going travelling.',
+        'Good. We open at eight. ...I shan’t be here. I’m going travelling.',
       ]),
       jump('last'),
       label('wheels'),

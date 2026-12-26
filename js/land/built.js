@@ -37,6 +37,7 @@ function line(o, ax, ay, bx, by, r, v) {
 }
 function draw(T) {
   const o = new Uint8Array(N * N);
+  o.trees = 0; // one bit for each of the 16 cells whose trees the map has
   let b = 0,
     p = 0,
     ring = 0,
@@ -44,9 +45,10 @@ function draw(T) {
     road = 0,
     rv = 0;
   for (let k = 0; k < 16; k++) {
-    const [c0, c1, c2, np, , nr] = T.c[k],
+    const [c0, c1, c2, np, , nr, , trees] = T.c[k],
       X = (k % 4) * CELL,
       Y = (k >> 2) * CELL;
+    if (trees) o.trees |= 1 << k;
     for (let i = 0; i < c0 + c1 + c2; i++, b++) {
       const x = X + (T.bx[b] / 65535) * CELL,
         y = Y + (T.by[b] / 65535) * CELL,
@@ -97,7 +99,10 @@ function table(a, b) {
   while (tables.size > KEEP) tables.delete(tables.keys().next().value);
   return t;
 }
-/** -> (E, N) => what is built there, for a box in country metres; or null where nothing is */
+/**
+ * -> (E, N) => what is built there, for a box in country metres; or null where nothing is. Its trees(E, N): whether the map brings the trees
+ * of that town, as it does for all but villages
+ */
 export async function built(E0, N0, E1, N1) {
   ready ??= mapIndex(new URL('../../th/map/', import.meta.url).href).then(
     () => true,
@@ -113,7 +118,7 @@ export async function built(E0, N0, E1, N1) {
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(table(a, b));
   const T = await Promise.all(all.map((p) => Promise.resolve(p).catch(() => null)));
   if (!T.some(Boolean)) return null;
-  return (E, N_) => {
+  const at = (E, N_) => {
     const x = E - WEST - a0 * SIDE,
       y = N_ - SOUTH - b0 * SIDE,
       a = Math.floor(x / SIDE),
@@ -121,4 +126,11 @@ export async function built(E0, N0, E1, N1) {
       t = a >= 0 && a < w && b >= 0 ? T[b * w + a] : null;
     return t ? t[Math.floor((y - b * SIDE) * Q) * N + Math.floor((x - a * SIDE) * Q)] : 0;
   };
+  at.trees = (E, N_) => {
+    const i = Math.floor((E - WEST) / CELL) - a0 * 4,
+      j = Math.floor((N_ - SOUTH) / CELL) - b0 * 4,
+      t = i >= 0 && i < w * 4 && j >= 0 ? T[(j >> 2) * w + (i >> 2)] : null;
+    return !!t && !!((t.trees >> ((j & 3) * 4 + (i & 3))) & 1);
+  };
+  return at;
 }

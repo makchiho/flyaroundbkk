@@ -34,15 +34,39 @@ function cells(T, a, b) {
       boxes = [],
       roads = [];
     for (let n = c[0] + c[1] + c[2]; n--; i++)
-      boxes.push((T.bx[i] / 65535 - 0.5) * S, (T.by[i] / 65535 - 0.5) * S, T.bl[i] / 50, T.bw[i] / 50, (T.ba[i] / 65535) * Math.PI, T.bh[i] / 20, T.bk[i]);
+      boxes.push(
+        (T.bx[i] / 65535 - 0.5) * S,
+        (T.by[i] / 65535 - 0.5) * S,
+        T.bl[i] / 50,
+        T.bw[i] / 50,
+        (T.ba[i] / 65535) * Math.PI,
+        T.bh[i] / 20,
+        T.bk[i],
+      );
     for (let n = c[5]; n--; r++) {
       const m = T.rn[r],
         x = [],
         y = [];
       for (let j = 0; j < m; j++, v++) (x.push(T.rx[v] / 10), y.push(T.ry[v] / 10));
-      if (m > 1) roads.push({ x, y, w: T.rw[r] / 10, c: T.rc[r], f: T.rf[r], g: null, h: T.rf[r] & 4 ? x.map(() => 6) : null, name: T.rq[r] ? T.names[T.rq[r] - 1] : null });
+      if (m > 1)
+        roads.push({
+          x,
+          y,
+          w: T.rw[r] / 10,
+          c: T.rc[r],
+          f: T.rf[r],
+          g: null,
+          h: T.rf[r] & 4 ? x.map(() => 6) : null,
+          name: T.rq[r] ? T.names[T.rq[r] - 1] : null,
+        });
     }
-    out.push({ mid: [-25500 + a * 5000 + ((k % 4) + 0.5) * S, -30000 + b * 5000 + ((k >> 2) + 0.5) * S], half: S / 2, roads, boxes: Float32Array.from(boxes), cover: null });
+    out.push({
+      mid: [-25500 + a * 5000 + ((k % 4) + 0.5) * S, -30000 + b * 5000 + ((k >> 2) + 0.5) * S],
+      half: S / 2,
+      roads,
+      boxes: Float32Array.from(boxes),
+      cover: null,
+    });
   }
   return out;
 }
@@ -67,8 +91,10 @@ for (const [lon, lat] of places) {
     assert.equal(o.rows.length, o.K.length * 16);
     assert(o.rows.every(Number.isFinite), 'a number is missing');
     const g = new Ground(cell.half, null);
-    for (const l of cell.roads) if (!l.h && !(l.f & 32)) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.w / 2 - 0.8);
-    const may = /^(kerb|jersey|drain|manhole|walkway|festoon|pennants|fairArch|gate|bridgeRail|bougain|topiary|hedge|railEnd|tubeLight|lamp|banner)/;
+    for (const l of cell.roads)
+      if (!l.h && !(l.f & 32)) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.w / 2 - 0.8);
+    const may =
+      /^(kerb|jersey|drain|manhole|walkway|festoon|pennants|fairArch|gate|bridgeRail|bougain|topiary|hedge|railEnd|tubeLight|lamp|banner)/;
     let bad = 0;
     for (let i = 0; i < o.K.length; i++) {
       const name = KINDS[o.K[i]].name,
@@ -81,7 +107,16 @@ for (const [lon, lat] of places) {
     n += o.K.length;
     stalls += o.stalls.length;
     signs += o.signs.length;
-    if (process.env.DUMP) dump.push({ mid: cell.mid, roads: cell.roads, boxes: [...cell.boxes], K: [...o.K].map((k) => KINDS[k].name), rows: [...o.rows], wires: o.wires, signs: o.signs });
+    if (process.env.DUMP)
+      dump.push({
+        mid: cell.mid,
+        roads: cell.roads,
+        boxes: [...cell.boxes],
+        K: [...o.K].map((k) => KINDS[k].name),
+        rows: [...o.rows],
+        wires: o.wires,
+        signs: o.signs,
+      });
   }
   console.log(`${lon}, ${lat}: tile ${a}_${b}: ${n} things, ${stalls} stands, ${signs} signs`);
 }

@@ -3,6 +3,7 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { MIRROR_GLSL } from './mirror.js';
+import { LOTUS_GLSL } from './lotus.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
@@ -67,10 +68,12 @@ ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uOld;
+uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying vec3 vP, vW;
 varying vec2 vQ;
 ${SWELL}
+${LOTUS_GLSL}
 void main() {
   if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
   vec3 Vd = uCam - vP;
@@ -137,7 +140,7 @@ void main() {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
     vec3 b = surge(p, depth);
-    float n = ns(p / 4.8 + g * .3).a * .55 + ns(p / 1.5 - t * .01).g * .45, n2 = ns(p / 15.).b;
+    float lf = log2(max(foot, 1e-4) * 512.), n = textureLod(tNoise, p / 4.8 + g * .3, max(lf - 2.3, 0.)).a * .55 + textureLod(tNoise, p / 1.5 - t * .01, max(lf - .6, 0.)).g * .45, n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
     float lace = 1. - smoothstep(.0, .16 + .22 * n2, abs(depth - .05 - .12 * n2)), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
     float wash = b.z * (smoothstep(.78, .98, b.y) * smoothstep(1.6, .7, depth) + exp(-b.y * 3.4) * smoothstep(1.5, .5, depth));
     float a = max(max(wash * 1.15, lace * .72 * smoothstep(1.2, .3, steep)), rock);
@@ -152,6 +155,11 @@ void main() {
   // the very edge is a film without colour
   float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
   c = mix(c * film, vec3(.82, .84, .84) * E * .62, foam);
+  if (uLotus.w > 0. && still > .5) {
+    vec4 lily = lotus(vP.xz - uLotus.xy, V, foot, depth);
+    c = mix(c, lily.rgb * E * .8, lily.a);
+    cover = mix(cover, 1., lily.a);
+  }
   gl_FragColor = vec4(c, mix(cover, 1., foam));
 }
 `;

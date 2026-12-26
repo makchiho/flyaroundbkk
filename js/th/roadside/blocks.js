@@ -13,6 +13,7 @@ export const BLOCKS = {
   stone: [0, 1792, 128, 256, 16, 16, 1], // kilometre stones (upper half: the number; lower half: a town and how far)
 };
 export const NAMES = Object.keys(BLOCKS);
+export const cells = (block) => BLOCKS[block][5];
 export const cellOf = (block, i = 0) => {
   const [x, y, w, h, n] = BLOCKS[block];
   return [x + (i % n) * w, y + Math.floor(i / n) * h, w, h];
@@ -29,7 +30,13 @@ export function rect(block, i = 0, [a, b, c, d] = [0, 0, 1, 1]) {
 export const pick = (block) => 33 + NAMES.indexOf(block);
 export const BLOCK_GLSL = `
 vec3 blockUv(int b, float i, vec2 u) {  // -> place on the sheet, and which sheet
-  vec4 r = ${NAMES.map((k, j) => `${j < NAMES.length - 1 ? `b == ${j} ? ` : ''}vec4(${BLOCKS[k].slice(0, 4).map((v) => v + '.').join(', ')})`).join(' : ')};
+  vec4 r = ${NAMES.map(
+    (k, j) =>
+      `${j < NAMES.length - 1 ? `b == ${j} ? ` : ''}vec4(${BLOCKS[k]
+        .slice(0, 4)
+        .map((v) => v + '.')
+        .join(', ')})`,
+  ).join(' : ')};
   vec3 n = ${NAMES.map((k, j) => `${j < NAMES.length - 1 ? `b == ${j} ? ` : ''}vec3(${BLOCKS[k][4]}., ${BLOCKS[k][5]}., ${BLOCKS[k][6]}.)`).join(' : ')};
   i = mod(floor(i + .5), n.y);
   vec2 o = r.xy + vec2(mod(i, n.x), floor(i / n.x + .001)) * r.zw + 1.;

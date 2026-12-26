@@ -6,6 +6,7 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
+import { typify, purpose } from './th/houses/rules.js';
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
@@ -566,7 +567,8 @@ if (self.name !== 'static')
         ri = 0,
         rv = 0,
         rh = 0,
-        ti = 0;
+        ti = 0,
+        si = 0;
       for (let k = 0; k < 16; k++) {
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
           ox = GX + (tx * 4 + (k % 4)) * S,
@@ -579,6 +581,9 @@ if (self.name !== 'static')
           J = keep.flat(),
           n = J.length,
           cell = { n: [n0, n0 + n1, n] };
+        // stops, crossings, petrol stations ... beside the road, for js/th/roadside: [x, y from the middle of the cell, kind]
+        for (let e = si + (T.c[k][8] || 0); si < e; si++)
+          (cell.points ??= []).push([(T.sx[si] / 65535 - 0.5) * S, (T.sy[si] / 65535 - 0.5) * S, T.sk[si]]);
         b += a0 + a1 + a2;
         if (n) {
           const X = [];
@@ -641,7 +646,7 @@ if (self.name !== 'static')
             c[o] = T.ba[j];
             c[o + 1] = T.bh[j];
             c[o + 2] = T.bc[j];
-            c[o + 3] = T.bb[j] * 256 + T.bk[j];
+            c[o + 3] = T.bb[j] * 256 + T.bk[j] + purpose(T.bk[j], T.bu?.[j]);
           }
           cell.a = a;
           cell.b = c;
@@ -684,7 +689,7 @@ if (self.name !== 'static')
           for (let i = 0; i < np; i++, pi++) {
             const R = T.pr[pi],
               H = T.ph[pi] / 20,
-              K = T.pk[pi],
+              K = T.pk[pi] + purpose(T.pk[pi], T.pu?.[pi]),
               C = T.pc[pi],
               flat = [],
               holes = [];
@@ -826,6 +831,8 @@ if (self.name !== 'static')
             for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
           }
         }
+        typify(cell, ox, oy, S, W?.kind);
+        if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],
           stretch = (x, y, z) => {

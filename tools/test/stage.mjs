@@ -1,0 +1,69 @@
+// Runs the camera through every scene of every mission: it must stand still in the numbers, not in somebody's head, not below the ground,
+// and whoever speaks has to be in the picture unless the scene asks for something else: node tools/test/stage.mjs [part of an id]
+import { MISSIONS } from '../../js/play/missions/book.js';
+import { flatten, readTime } from '../../js/play/missions/steps.js';
+import { who as cast } from '../../js/play/missions/cast.js';
+import { Stage } from '../../js/play/missions/stage.js';
+import P from '../../js/play/missions/places.js';
+const only = process.argv[2],
+  RAD = Math.PI / 180,
+  { sin, cos, hypot, acos } = Math;
+let scenes = 0,
+  pictures = 0;
+const wrong = [];
+for (const m of MISSIONS) {
+  if (only && !m.id.includes(only)) continue;
+  let before = null;
+  flatten(m.steps).steps.forEach((s, i) => {
+    const spec = s.do === 'scene' ? s.spec : s.do === 'meet' ? { cast: { [s.who]: null }, ...s.scene } : null;
+    if (!spec) return;
+    if (spec.keep && before) ((before.lines = s.lines), (before.spec = { ...before.spec, shots: spec.shots }));
+    else {
+      const o = P[spec.at ?? s.at] ?? [0, 0, 'road', 0],
+        yaw = (o[3] ?? 0) * RAD,
+        put = ([r = 0, a = 0, t = 0] = []) => ({ E: o[0] + sin(yaw) * a + cos(yaw) * r, N: o[1] + cos(yaw) * a - sin(yaw) * r, y: 0, yaw: yaw + t * RAD, tall: 1.6 }),
+        people = { you: put(spec.at ? spec.you : [0, -1.8, 0]) }; // prettier-ignore
+      for (const k in spec.cast)
+        people[k] = { ...put(spec.cast[k] ?? [0, 0, 180]), tall: cast(k)?.look?.tall ?? (cast(k)?.animal ? 0.5 : 1.6) };
+      before = new Stage(
+        {
+          who: (id) => people[id] ?? null,
+          place: (n) => (P[n] ? { E: P[n][0], N: P[n][1], y: P[n][2] === 'roof' ? 20 : 0, yaw: 0 } : null),
+          high: () => 0,
+          clear: () => 1,
+        },
+        spec,
+        s.lines,
+      );
+      before.people = people;
+    }
+    scenes++;
+    const S = before;
+    for (const [n, l] of s.lines.entries()) {
+      S.line(n, l);
+      const long = readTime(l[1], l[2]);
+      for (let t = 0; t < long; t += 0.25) {
+        const f = S.frame(0.25);
+        pictures++;
+        const at = `${m.id} ${i} line ${n} (${S.shot})`;
+        if (!f || ![...f.eye, ...f.at, f.fov].every(Number.isFinite)) return void wrong.push(at + ': no picture');
+        if (f.eye[2] < 0.2) wrong.push(at + ': below the ground');
+        for (const k in S.people) {
+          const p = S.people[k],
+            d = hypot(p.E - f.eye[0], p.N - f.eye[1]);
+          if (d < 0.3 && f.eye[2] < p.y + p.tall + 0.2) return void wrong.push(`${at}: the camera is in ${k}'s head`);
+        }
+        const p = S.people[l[0]];
+        if (p && ['two', 'over', 'close'].includes(S.shot[0]) && !s.spec?.shots?.[n] && t > long * 0.6) {
+          const v = [p.E - f.eye[0], p.N - f.eye[1], p.y + p.tall * 0.9 - f.eye[2]],
+            w = [0, 1, 2].map((k) => f.at[k] - f.eye[k]),
+            a = acos((v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / (hypot(...v) * hypot(...w))) / RAD;
+          if (a > f.fov * 0.8)
+            return void wrong.push(`${at}: ${l[0]} speaks out of the picture (${a | 0} degrees off, ${f.fov | 0} wide)`);
+        }
+      }
+    }
+  });
+}
+console.log(wrong.length ? [...new Set(wrong)].join('\n') : `stage: ${scenes} scenes, ${pictures} pictures, all well`);
+process.exit(wrong.length ? 1 : 0);
