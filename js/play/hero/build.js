@@ -1,7 +1,7 @@
 // Puts a person together: make(look, detail) -> plain typed arrays, ready to be drawn or packed together with others. No three.js, no page.
 // Every figure is a grown person and is dressed: whatever a look leaves out is a T-shirt and shorts.
 import { PI, TAU, abs, atan2, clamp, dice, hypot, max, min, mix, ss, unit, cross, sub } from './maths.js';
-import { BONE, HAND, MAN, WOMAN, handFrame, rest, weigher, EYE } from './rig.js';
+import { BONE, HAND, MAN, WOMAN, four, handFrame, rest, weigher, EYE } from './rig.js';
 import { form } from './form.js';
 import { FACE, HEAD, BALL, EAR, covered, eyelid, face, mouth } from './face.js';
 import { both, melt } from './shapes.js';
@@ -176,8 +176,8 @@ export function make(look, detail = 1, own = {}) {
     fc = face({ ...FACE, fem: b.fem, ...look.face }),
     weigh = weigher(at),
     R = new Rack(),
-    s = detail > 0.7 ? 1.2 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
-    sh = detail > 0.7 ? 1.03 : s, // the head less so
+    s = detail > 0.7 ? 1.4 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
+    sh = detail > 0.7 ? 1.14 : s, // the head less so
     C = { look, detail, b, at, F, fc, weigh, R, s, sh, rnd: dice(look.seed ?? 7) },
     layers = [];
   // ---- the body in one piece: clothes fall on it in a few poses, then only what shows of it is kept ----
@@ -215,6 +215,7 @@ export function make(look, detail = 1, own = {}) {
         const lain = { ...m, P: takeBack(m, falls[0].frame, X[0]).P };
         for (const l of layers) follow(lain, l.m);
       }
+      if (g.over) loosen(m);
       const [stand, reach, lap] = X.map((x, i) => x && takeBack(m, falls[i].frame, x));
       folds = [reach, lap].map((f) => f && { P: f.P.map((q, i) => q - stand.P[i]), N: f.N.map((q, i) => q - stand.N[i]) });
       m.P = stand.P;
@@ -225,7 +226,11 @@ export function make(look, detail = 1, own = {}) {
   const { top, legs, dress } = look;
   if (dress) wear(cutting.skirt(F, at, { bodice: true, ...dress.cut }), dress.stuff ?? 'linen', SLOT.top);
   else {
-    wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, legs.cut), legs.stuff ?? 'denim', SLOT.legs);
+    const { hem = 0.5 } = legs.cut ?? {},
+      coat = top.cut?.hem ?? 1;
+    // shorts that end near the edge of a long coat are cut a little shorter: they would only come through it
+    const under = !legs.skirt && coat < 0.8 && hem > coat - 0.18 ? { ...legs.cut, hem: Math.max(hem, coat + 0.05) } : legs.cut;
+    wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, under), legs.stuff ?? 'denim', SLOT.legs);
     wear((own[top.kind] ?? cutting.top)(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
   for (const l of layers) if (!l.g.over) tuck(l, layers);
@@ -242,6 +247,33 @@ export function make(look, detail = 1, own = {}) {
   return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
 
+/** The hem of a shirt is one ring that hangs from the hips: the legs take it along only a little, and neither side alone */
+function loosen(m) {
+  const legs = new Set(['thigh', 'thighT', 'midThigh', 'shin', 'midKnee'].flatMap((n) => [BONE[n + 'L'], BONE[n + 'R']]));
+  for (let i = 0; i < m.P.length / 3; i++) {
+    if (m.P[i * 3 + 1] > 1.02) continue;
+    const j = i * 4;
+    let t = 0;
+    const L = [];
+    for (let e = 0; e < 4; e++) {
+      const b = m.bones[j + e],
+        w = m.shares[j + e];
+      if (legs.has(b)) t += w;
+      else if (w) L.push([b, w]);
+    }
+    if (!t) continue;
+    const own = 0.5 + 0.5 * clamp(m.P[i * 3] / 0.15, -1, 1);
+    L.push([BONE.hips, t * 0.62], [BONE.midThighL, t * 0.38 * own], [BONE.midThighR, t * 0.38 * (1 - own)]);
+    const [b, s] = four(L);
+    m.bones.set(b, j);
+    m.shares.set(s, j);
+  }
+}
+/** how freely a point of a garment swings */
+const loose = (g, p) => {
+  if (g.kind === 'top') return 0.95 * ss(1.1, 0.88, p[1]) * ss(0.36, 0.29, abs(p[0])); // not the cuffs
+  return g.kind === 'skirt' ? ss(0.95, 0.4, p[1]) : 0;
+};
 /** The waistband under a shirt lies a little closer to the body, so that it does not come through while both move */
 function tuck({ m }, layers) {
   for (const { g } of layers) {
@@ -297,6 +329,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
     uv: (i) => q.uvs[i],
     hem: (i) => q.hem[i],
     extra: (i) => q.uvs[i][2] * 1000,
+    loose: (i) => loose(g, P3(q.P, i)),
     folds,
     ao: (i) => 0.62 + 0.38 * ss(0, 0.03, q.hem[i]),
   });
@@ -318,12 +351,13 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   R.hang(e, stuff, slot, {
     uv: (i) => flat(region(P3(e.P, i)), P3(e.P, i)),
     hem: () => 0,
+    loose: (i) => loose(g, P3(e.P, i)),
     folds,
     ao: (i) => (i < k ? 0.62 : [0.6, 0.35, 0.12][(i - k) % 3]),
   });
 }
 
-function body({ R, F, s, at }, skin, hidden) {
+function body({ R, F, s, at, detail }, skin, hidden) {
   const hand = at[BONE.handL],
     H = handFrame(),
     past = (x, y, z) => (abs(x) < 0.3 ? -1 : (abs(x) - hand[0]) * H.a[0] + (y - hand[1]) * H.a[1] + (z - hand[2]) * H.a[2]),
@@ -339,17 +373,24 @@ function body({ R, F, s, at }, skin, hidden) {
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
-    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.36 && abs(x) < 0.17);
+    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < 0.17 - 0.06 * ss(1.18, 1.23, y));
   };
   if (m.I.length)
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
-    h = net(F.limb, lines(-0.012, 0.2, g), lines(-0.06, 0.09, g), lines(-0.03, 0.045, g * 0.9), {
-      frame: { o: hand, x: H.a, y: H.b, z: H.c },
-      polish: 3,
-      keep: (x, y, z) => past(x, y, z) > -0.004,
-    });
+    fine = detail > 0.7 ? 0.0049 : g,
+    h = net(
+      F.limb,
+      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)),
+      lines(-0.06, 0.09, fine * 1.08),
+      lines(-0.03, 0.045, fine),
+      {
+        frame: { o: hand, x: H.a, y: H.b, z: H.c },
+        polish: 3,
+        keep: (x, y, z) => past(x, y, z) > -0.004,
+      },
+    );
   fingers(h, F);
   // where the nails are
   const up = HAND.map((_, j) => (j ? H.c.map((q) => -q) : unit(H.b.map((q, k) => q * 0.55 - H.c[k] * 0.6)))),
@@ -358,6 +399,9 @@ function body({ R, F, s, at }, skin, hidden) {
         n = P3(h.N, i);
       let k = 0;
       HAND.forEach((f, j) => {
+        // the skin over a knuckle: darker, redder and creased, up to 140
+        const back = ss(0.1, 0.7, n[0] * up[j][0] + n[1] * up[j][1] + n[2] * up[j][2]);
+        for (const e of [1, 2]) k = max(k, 0.55 * back * ss(0.0085, 0.002, hypot(...sub(p, f[e])) - 0.0085));
         const l = unit(sub(f[3], f[2])),
           o = sub(p, f[3]),
           t = o[0] * l[0] + o[1] * l[1] + o[2] * l[2];
@@ -366,7 +410,11 @@ function body({ R, F, s, at }, skin, hidden) {
       });
       return k * 255;
     };
-  twice(R, h, STUFF.skin, SLOT.hand, { ao: open(h, F.limb, 0.02), extra: nail });
+  twice(R, h, STUFF.skin, SLOT.hand, {
+    ao: (i) => mix(open(h, F.limb, 0.03)(i), open(h, F.limb, 0.02)(i), ss(0, 0.03, F.toHand(...P3(h.P, i))[0])),
+    extra: nail,
+    uv: (i) => F.toHand(...P3(h.P, i % (h.P.length / 3))),
+  });
 }
 const NAMES = Object.keys(BONE);
 /** the same bone on the other side */
@@ -483,7 +531,7 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     extra: (i) => [255, 200, 70][(i / lip.cols) | 0] ?? 0,
   });
   if (!look.covered) {
-    const ear = net(fc.ear, lines(-0.012, 0.02, 0.0028 * s), lines(-0.046, 0.034, 0.0031 * s), lines(-0.026, 0.024, 0.0029 * s), {
+    const ear = net(fc.ear, lines(-0.012, 0.02, 0.004 * s), lines(-0.046, 0.034, 0.0041 * s), lines(-0.026, 0.024, 0.004 * s), {
       frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
       polish: 3,
       keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
@@ -588,7 +636,7 @@ function feet({ R, F, at, look, s, detail }) {
     return;
   }
   // the foot itself, standing on the sole
-  const m = bend(net(F.shank, ...grid(0.0058 * s, 0.075)), 1),
+  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075)), 1),
     lift = kind === 'bare' ? 0 : 0.0165,
     ao = Array.from({ length: m.P.length / 3 }, (_, i) => openness(F.shank, ...P3(m.P, i), P3(m.N, i), 0.02));
   for (let i = 1; i < m.P.length; i += 3) m.P[i] += lift * ss(0.13, 0.03, m.P[i]);

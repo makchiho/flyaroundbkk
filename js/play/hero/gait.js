@@ -147,21 +147,23 @@ export class Feet {
       const f = this[s],
         p = (this.phase + (s === 'L' ? 0 : 0.5)) % 1;
       f.p = p;
-      // one that motion.js has just lifted knows no place to come down yet
-      if (p < duty && f.air && f.to && (f.u > 0.6 || p < duty * 0.5)) this.plant(f, W, sp);
-      else if (p >= duty && !f.air && p < 0.96) this.lift(f);
+      // where it will come down: under the hips as they will be, and as far ahead as it will be left behind
+      const left = p >= duty ? (1 - p) * T : 0,
+        ahead = (duty * T) / 2 - mix(0.05, 0.13, ss(1.6, 3.4, sp)) / sp,
+        yaw = W.yaw + spinning * (left + 0.12) * 0.8,
+        wide = mix(this.wide * 0.62, 0.035, ss(0.8, 3.5, sp)) + 0.03 * (1 - abs(along)),
+        spot = (t) => ({
+          x: W.x + (vx * t - Math.cos(yaw) * f.m * wide) * W.k,
+          z: W.z + (vz * t - Math.sin(yaw) * f.m * wide) * W.k,
+          yaw: yaw - f.m * mix(0.12, 0.04, ss(1, 3, sp)),
+        });
+      if (p < duty && f.air && (f.u > 0.6 || p < duty * 0.5)) {
+        // lifted only a moment ago because it was out of reach: straight down where it belongs now
+        if (!f.to) this.point(f, spot((duty / 2 - p) * T), 1, ground, W);
+        this.plant(f, W, sp);
+      } else if (p >= duty && !f.air && p < 0.96) this.lift(f);
       if (f.air) {
-        // where it will come down: under the hips as they will be, and as far ahead as it will be left behind
-        const u = clamp((p - duty) / (1 - duty)),
-          left = p >= duty ? (1 - p) * T : 0,
-          ahead = (duty * T) / 2 - mix(0.05, 0.13, ss(1.6, 3.4, sp)) / sp,
-          yaw = W.yaw + spinning * (left + 0.12) * 0.8,
-          wide = mix(this.wide * 0.62, 0.035, ss(0.8, 3.5, sp)) + 0.03 * (1 - abs(along)),
-          spot = (t) => ({
-            x: W.x + (vx * t - Math.cos(yaw) * f.m * wide) * W.k,
-            z: W.z + (vz * t - Math.sin(yaw) * f.m * wide) * W.k,
-            yaw: yaw - f.m * mix(0.12, 0.04, ss(1, 3, sp)),
-          });
+        const u = clamp((p - duty) / (1 - duty));
         f.u = max(f.u, u);
         f.long = (1 - duty) * T;
         let to = spot(left + ahead);
