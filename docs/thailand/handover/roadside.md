@@ -60,6 +60,9 @@ DUMP=$HOME/thai/work/roadside-dump.json node tools/test/roadside.mjs, then tools
 7. In `js/shade/road.js` the branches are flattened by hand for Direct3D, but nothing has been run through `tools/windows-shaders`.
 8. Junctions of hand-made districts keep their old lights; `signals.js` covers all others (24 near the eye).
 
+`tools/test/page.mjs` starts the whole page at the street in Chiang Mai without an error of the roadside. It ends with FAULTS all the same: 15 shapes
+stay behind when the scene moves to another frame. By their attributes they belong to cars, people and boats, not to this folder.
+
 ## Decisions and dead ends
 - Everything is a function of place and clock, so all players see the same. Never `Math.random()`, never "since the page opened".
 - One texture holds all models as packed vertices; a copy is 16 numbers. Instanced meshes for each kind were given up: over 100 draw calls.
