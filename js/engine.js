@@ -20,7 +20,6 @@ import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
-import { land } from './land/index.js';
 import { around, begin, country, own } from './country.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250; // cell size
@@ -472,7 +471,7 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
     here(o.a, o.b);
     return o;
   };
-export { here, stay };
+export { here, stay, slide, settled };
 const kill = (o) => {
   if (!o) return;
   o.a.userData.stays = false;

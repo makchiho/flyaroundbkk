@@ -401,9 +401,10 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
 // What only they need is fetched with the first of them
 let wilds = null;
 const wild = () =>
-  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js')]).then((m) =>
-    Object.assign({}, ...m),
-  ));
+  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js')]).then(async (m) => {
+    await m[0].mapIndex(new URL('../' + CITY.country + 'map/', import.meta.url).href);
+    return Object.assign({}, ...m);
+  }));
 const UNLIT = 128; // a road without lamps
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
 function lanes(T, tx, ty, W) {

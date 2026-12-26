@@ -13,6 +13,7 @@ import './page.js';
 import { Governor } from './govern.js';
 import { sheets, waiting, queue } from './hooks.js';
 import { setAvenues } from './lightmap.js';
+import { home } from './land/frame.js';
 import { LIGHT, WIN } from './shade/common.js';
 const $ = (q) => document.querySelector(q),
   P = new URLSearchParams(location.search),
@@ -145,6 +146,7 @@ async function boot() {
   const landmarks = await parts;
   const LQ = [...landmarks].sort((a, b) => Math.hypot(a.x - C.t.x, a.y + C.t.z) - Math.hypot(b.x - C.t.x, b.y + C.t.z));
   const build = () => {
+    if (!home()) return; // the landmarks are Bangkok's
     const l = LQ.shift();
     if (l)
       try {
@@ -159,6 +161,7 @@ async function boot() {
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
   const tick = (dt) => {
+    E.recentre();
     updateMods(dt, E.camera.position);
     C.update(dt);
     E.stream(E.camera.position, C.t);
@@ -170,8 +173,9 @@ async function boot() {
     $('#load').remove();
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 4000 && got < 3; i++) await wait(20);
-    while (LQ.length) build();
     let q = 0;
+    E.recentre();
+    while (LQ.length && home()) build();
     for (let i = 0; i < 6000 && q < 3; i++) {
       E.stream(E.camera.position, C.t);
       if (E.stat.want === 0 && E.idle()) q++;
@@ -250,7 +254,7 @@ async function boot() {
   const raised = (near) => {
     const h = mods.hero?.hero,
       e = E.camera.position;
-    if (!h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
+    if (!home() || !h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
     let K = Object.values(h.kits).filter((k) => k.at); // the places outside the district have none
     if (near) {
       const by = K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
@@ -318,7 +322,7 @@ async function boot() {
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
       loadBar.style.transform = `scaleX(${(high = Math.max(high, k)).toFixed(3)})`; // never backwards
       loadText.textContent = `Building the city, ${Math.round(high * 100)}%`;
-      const placed = got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && LQ.length < 16 && up === 1,
+      const placed = got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1,
         now = spent;
       // a slow machine is given the time it needs for as long as it gets on with the work
       if (k > best + 0.004) ((best = k), (gain = now));

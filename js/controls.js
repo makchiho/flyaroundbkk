@@ -1,6 +1,9 @@
 // Map-style camera: drag to move, right-drag / two fingers to turn and tilt, wheel to zoom at the pointer, WASD to move.
 // While `pilot` is set something else (the bird, js/mod/bird.js) moves the camera and all of this stands aside.
 import { Vector3, Quaternion } from 'three';
+import { hooks } from './hooks.js';
+import { O } from './land/frame.js';
+import { land } from './land/index.js';
 import { EDGE } from './place.js';
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
   ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -21,6 +24,13 @@ export class Controls {
     this.pilot = null;
     this.mix = null;
     this.fov = 0;
+    hooks.shift.push((dx, dz) => {
+      for (const p of [this.t, this.g, this.fly?.a, this.fly?.b, this.mix?.p])
+        if (p) {
+          p.x += dx;
+          p.z += dz;
+        }
+    });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       if (this.pilot) return;
@@ -133,8 +143,8 @@ export class Controls {
     return { x: this.t.x, y: this.t.y, z: this.t.z, d: this.d, yaw: this.yaw, pit: this.pit };
   }
   clamp() {
-    this.g.x = cl(this.g.x, EDGE.west, EDGE.east);
-    this.g.z = cl(this.g.z, EDGE.north, EDGE.south);
+    this.g.x = cl(this.g.x + O.x, EDGE.west, EDGE.east) - O.x;
+    this.g.z = cl(this.g.z + O.z, EDGE.north, EDGE.south) - O.z;
   }
   pick(X, Y) {
     const r = this.el.getBoundingClientRect(),

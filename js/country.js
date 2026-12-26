@@ -1,6 +1,7 @@
 // The country round Bangkok, as far as streaming goes: which squares of 5 km it has a map tile for, beyond Bangkok's own files.
 // js/engine.js asks here every frame; the tiles themselves are unpacked by js/worker.js.
 import { CITY } from './city.js';
+import { EDGE } from './place.js';
 const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner of square 0, 0, and how many squares are Bangkok's
   SIDE = 5000;
 let map = null;
@@ -13,6 +14,7 @@ export async function begin() {
     await m.mapIndex(new URL(CITY.country + 'map/', document.baseURI).href);
     map = m;
     country.on = true;
+    Object.assign(EDGE, { west: -380000, east: 580000, north: -780000, south: 930000 });
   } catch (e) {
     console.info('no country round the city:', e.message || e);
   }
