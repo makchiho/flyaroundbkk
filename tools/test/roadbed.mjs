@@ -41,4 +41,9 @@ beds(P, { at: vale, water: (E) => (Math.abs(E - 1100) < 60 ? 0 : null) });
 for (const L of [P[1], P[2]]) L.g.forEach((g, i) => assert(g + L.h[i] > 2.9, 'above the water'));
 const top = (L, i) => L.g.at(i) + (L.h ? L.h.at(i) : 0);
 assert(Math.abs(top(P[1], 0) - top(P[0], -1)) < 1e-4 && Math.abs(top(P[2], -1) - top(P[3], 0)) < 1e-4, 'it meets the banks');
+// a flyover that rises above the line between its ends
+const F = line([[0, 0], [100, 0], [200, 0]], { f: BRIDGE | 4, h: Float32Array.of(0, 6, 0) }); // prettier-ignore
+beds([F], { at: (E) => (Math.abs(E - 1100) < 60 ? -4 : 2 + (E - 1000) / 100), box: [-1e6, -1e6, 1e6, 1e6] });
+const mid = F.x.findIndex((x) => x > 99);
+assert(Math.abs(top(F, 0) - 2) < 1e-4 && Math.abs(top(F, -1) - 4) < 1e-4 && Math.abs(top(F, mid) - 9) < 0.5 && F.h[mid] > 12);
 console.log('roadbed ok');
