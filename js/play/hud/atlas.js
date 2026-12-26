@@ -8,6 +8,7 @@ import { mapIndex, mapTile, has, farView } from '../../land/mapfiles.js';
 import * as land from '../../land/files.js';
 import { relief, shores } from './relief.js';
 import { netFiles, landOf, LAND } from './nets.js';
+import { areas } from './areas.js';
 export const base =
   typeof document === 'undefined' ? new URL('../../../', import.meta.url).href : new URL('./', document.baseURI).href;
 land.setRoot(base + 'th/land/');
@@ -100,6 +101,9 @@ export const water = recall(1, async () => {
   }
   return W;
 });
+/** Provinces and districts, see areas.js; null where they are not to be had */
+export const borders = recall(1, () => areas(base + 'th/areas.png').catch(() => null));
+
 // ---- the ground ----
 // 20 km, 80 km or the whole country, whichever is just fine enough: { E, N, w, h metres, pic a canvas }
 const there = recall(1, () => grabJson('th/land/index.json')),
@@ -259,6 +263,11 @@ export async function gather(E0, N0, E1, N1, k) {
       ? []
       : L.filter((q) => q.wet && !(q.E >= WEST && q.E < WEST + 70000 && q.N >= SOUTH && q.N < SOUTH + 60000)).map((q) => q.wet);
   D.parks = CITY.parks || [];
+  if (k > 6) {
+    const A = await borders(0),
+      seen = (l) => l.filter((q) => touches(q.box, E0, N0, E1, N1));
+    if (A) D.borders = [k < 96 ? seen(A.districts) : [], seen(A.provinces)];
+  }
   return D;
 }
 const range = (a, b) => {

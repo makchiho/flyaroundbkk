@@ -8,6 +8,7 @@ export const INK = {
   tall: '#414a54',
   edge: '#1a1f25', // beside the larger roads
   rail: '#8c86a8',
+  border: ['rgba(226, 214, 255, 0.2)', 'rgba(236, 226, 255, 0.55)'], // district, province
   // motorway, trunk, primary, secondary, tertiary, street, service, track
   road: ['#ffc476', '#f6dcab', '#e4dcc9', '#b9bdbd', '#99a0a4', '#727a82', '#525a62', '#525a62'],
   way: '#ff4f9d',
@@ -30,9 +31,35 @@ const trace = (g, x, y, a, b, X, Y, fine) => {
     g.lineTo((px = qx), (py = qy));
   }
 };
+// where one district ends and the next begins; under the roads, so that those stay whole
+function limits(g, borders, X, Y, k, s) {
+  g.lineJoin = 'round';
+  g.lineCap = 'butt';
+  borders.forEach((list, i) => {
+    g.strokeStyle = INK.border[i];
+    g.lineWidth = (i ? 1.1 : 0.8) * s;
+    g.setLineDash(i && k < 900 ? [5 * s, 2.5 * s, 1 * s, 2.5 * s] : i ? [] : [2 * s, 3 * s]);
+    g.beginPath();
+    for (const { rings } of list)
+      for (const L of rings) {
+        let px = X(L[0]),
+          py = Y(L[1]);
+        g.moveTo(px, py);
+        for (let j = 2; j < L.length; j += 2) {
+          const x = X(L[j]),
+            y = Y(L[j + 1]);
+          if (Math.abs(x - px) + Math.abs(y - py) < 1.6) continue;
+          g.lineTo((px = x), (py = y));
+        }
+        g.closePath();
+      }
+    g.stroke();
+  });
+  g.setLineDash([]);
+}
 /**
  * One square. at = { E west edge, N north edge, k, size: pixels of the screen it is wide, s: pixels of the canvas to each }
- * D = { base(g, at) or null, water: [{ x, y, rings: [start, ...] }], parks: [[E, N, radius], ...], houses: [{ x, y, l, w, a, h }], roads: [{ x, y, c, w, f }] }
+ * D = { base(g, at) or null, water: [{ x, y, rings: [start, ...] }], parks: [[E, N, radius], ...], houses: [{ x, y, l, w, a, h }], roads: [{ x, y, c, w, f }], borders: [districts, provinces] }
  */
 export function paint(g, at, D) {
   const { E, N, k, size, s } = at,
@@ -86,6 +113,7 @@ export function paint(g, at, D) {
         }
       g.fill();
     }
+  if (D.borders) limits(g, D.borders, X, Y, k, s);
   if (!D.roads?.length) return;
   // small ones first; the edge of a class lies under the whole of it, so that crossings stay open
   g.lineJoin = 'round';

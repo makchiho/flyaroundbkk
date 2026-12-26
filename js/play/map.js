@@ -364,7 +364,7 @@ export function atlas({ me, way, jump, shut, marks }) {
   const choose = (i) => {
     const p = found[i];
     if (!p) return;
-    const k = p.kind === 'P' ? 220 : p.kind === 'c' ? 30 : cl((p.size || 300) / 220, 1, 90),
+    const k = p.kind === 'P' ? 220 : p.kind === 'c' ? 30 : p.kind === 'D' ? 55 : cl((p.size || 300) / 220, 1, 90),
       same = known.find((q) => q.name === p.name && hypot(q.E - p.E, q.N - p.N) < 4000) || p;
     input.value = '';
     found = [];
@@ -465,24 +465,10 @@ export function atlas({ me, way, jump, shut, marks }) {
       hh = (H / 2) * cam.k;
     lay(g, cam.E - hw, cam.N - hh, cam.E + hw, cam.N + hh, cam.k * (s > 1.4 ? 1 : 0.9));
     g.setTransform(s, 0, 0, s, 0, 0);
-    if (areas && cam.k > 6) {
-      g.lineJoin = 'round';
-      for (const a of areas.provinces) {
-        if (!seen(a.box)) continue;
-        if (kept.stamps[a.id]) {
-          rings(a.rings);
-          g.fillStyle = 'rgba(255, 79, 157, .2)';
-          g.fill();
-        }
-      }
-      if (cam.k < 260 && areas.districts) {
-        g.strokeStyle = 'rgba(255,255,255,.13)';
-        g.lineWidth = 1;
-        for (const a of areas.districts) if (seen(a.box)) (rings(a.rings), g.stroke());
-      }
-      g.strokeStyle = 'rgba(255,255,255,.34)';
-      g.lineWidth = cam.k > 700 ? 0.8 : 1.2;
-      for (const a of areas.provinces) if (seen(a.box)) (rings(a.rings), g.stroke());
+    // where you have been; the borders themselves are in the picture of the ground
+    if (areas && cam.k > 20) {
+      g.fillStyle = 'rgba(255, 79, 157, .2)';
+      for (const a of areas.provinces) if (kept.stamps[a.id] && seen(a.box)) (rings(a.rings), g.fill());
     }
     if (way.route) {
       const l = way.route.line,
@@ -535,9 +521,10 @@ export function atlas({ me, way, jump, shut, marks }) {
     const most = W * H < 500000 ? 34 : 80;
     for (const [, p, x, y] of NAMES()) {
       if (n > most) break;
-      const P = p.kind === 'P',
+      const D = p.kind === 'D',
+        P = p.kind === 'P' || D, // an area: its name lies on it, without a sign
         name = own({ en: p.name, th: p.th }),
-        font = P ? `500 ${cam.k > 900 ? 12 : 15}px ${FONT}` : `400 ${p.famous ? 14 : 13}px ${FONT}`;
+        font = D ? `300 14px ${FONT}` : P ? `500 ${cam.k > 900 ? 12 : 15}px ${FONT}` : `400 ${p.famous ? 14 : 13}px ${FONT}`;
       g.font = font;
       const w = g.measureText(name).width,
         x0 = P ? x - w / 2 : x + 9,
@@ -549,7 +536,7 @@ export function atlas({ me, way, jump, shut, marks }) {
       }
       n++;
       if (!P) sign(p.kind, x, y);
-      text(name, x0, y, font, P && kept.stamps[p.id] ? '#ffb3d2' : '#fff');
+      text(name, x0, y, font, D ? '#d6cfe6' : P && kept.stamps[p.id] ? '#ffb3d2' : '#fff');
       const b = [x0 - (P ? 2 : 18), y - 10, x0 + w + 4, y + 10];
       boxes.push(b);
       drawn.push([...b, p]);
