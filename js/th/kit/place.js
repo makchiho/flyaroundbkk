@@ -18,6 +18,7 @@ import { Pool, Sheet } from './pool.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
+import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil } = Math;
 const phone = matchMedia('(pointer:coarse)').matches;
@@ -41,9 +42,12 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
 let count = 0;
 export class Place {
-  constructor(spec, { flat = false } = {}) {
+  /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
+  constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
     this.spec = spec;
-    this.id = 'th:' + spec.id;
+    this.id = 'th:' + spec.id + (rough ? '~' : ''); // its lamps and trees may stand beside those of the finished one for a moment
+    this.rough = rough;
+    this.hidden = hidden;
     this.site = site(spec);
     this.flat = flat; // a level lawn instead of the land, for the viewer
     this.small = phone;
@@ -76,7 +80,12 @@ export class Place {
   // ---- where ----
   // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
   zero() {
-    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+    if (this.flat) return 0;
+    const said = this.spec.level,
+      there = land.at(...this.at);
+    // the coarse land knows nothing of the pads and often lies some metres too high: what is rough stands on what is seen, not under it.
+    // At the sea it is the water that counts
+    return said === undefined ? there : this.rough && said > 2 ? max(said, there) : said;
   }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
@@ -158,7 +167,8 @@ export class Place {
     const { c, s } = this.site,
       turn = Math.atan2(s, c);
     this.tick((dt, e) => {
-      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60)) E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
+      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60))
+        E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
     });
   }
   /** the sun and the moon of one day of the year for whoever is within r metres: morning and evening, each [month, day] */
@@ -240,6 +250,7 @@ export class Place {
     if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
   mirrors(on) {
+    if (on && (this.rough || this.hidden)) return;
     this.waters.forEach(([x0, z0, x1, z1, y], i) => {
       const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
       E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
@@ -306,7 +317,14 @@ export class Place {
         for (let i = 0; i < n; i++) h[j * n + i] = this.ground(x0 + i * step, z0 + j * step);
         j++;
       }
-      j < m ? this.later(rows) : ask({ x: x0, z: z0, step, n, m, h });
+      if (j < m) return void this.later(rows);
+      // a few of these heights are kept, to notice when the land has become another one: see uneasy()
+      this.felt = [];
+      for (let k = 0; k < 25; k++) {
+        const x = x0 + ((x1 - x0) * (0.5 + (k % 5))) / 5, z = z0 + ((z1 - z0) * (0.5 + floor(k / 5))) / 5; // prettier-ignore
+        this.felt.push([x, z, this.ground(x, z)]);
+      }
+      ask({ x: x0, z: z0, step, n, m, h });
     };
     this.later(rows);
   }
@@ -345,6 +363,7 @@ export class Place {
     m.matrix.copy(this.node);
     m.matrixWorld.copy(this.node);
     m.matrixWorldNeedsUpdate = true;
+    if (this.hidden) m.visible = false;
     this.meshes.add(m);
     return m;
   }
@@ -358,6 +377,7 @@ export class Place {
   stand(o) {
     this.letter(o.boards);
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
+    if (this.rough) for (const p of this.parts) p.aloft = this.aloft((p.box[0] + p.box[3]) / 2, (p.box[2] + p.box[5]) / 2);
     for (const w of o.pools) this.still(...w);
     this.mirrors(true);
     if (o.cover) {
@@ -377,7 +397,7 @@ export class Place {
     this.tally.parts = this.parts.length;
     this.pools();
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
-    this.movers.forEach((m, i) => this.mover(m, i));
+    if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
     this.later(() => this.people());
     this.state = 'on';
     E.shadowsDirty();
@@ -445,6 +465,7 @@ export class Place {
     }
   }
   people() {
+    if (this.rough || this.hidden) return;
     const id = this.id, T = (turn) => { const a = turn * RAD + this.site.turn; return Math.atan2(-Math.cos(a), Math.sin(a)); },
       Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0, at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }; // prettier-ignore
     people.remove(id);
@@ -464,6 +485,7 @@ export class Place {
   }
   // what you bump into, part by part as their near models come
   solids(p) {
+    if (this.rough || this.hidden) return;
     const put = (name, o) => {
       solid.add(`${this.id}:${name}`, { x: this.at[0], y: this.y0, z: this.at[1], yaw: this.site.turn, ...o });
     };
@@ -487,10 +509,35 @@ export class Place {
     const was = this.y0;
     this.settle();
     for (const m of this.meshes) this.pose(m);
-    if (this.state !== 'on') return;
+    if (this.state !== 'on' || this.hidden) return;
     this.furnish();
     if (this.y0 !== was) (this.solids(), this.mirrors(true)); // else what is solid stays where it is in the country
     this.people();
+  }
+  // does something rough hang in the air there? The coarse land has not got every hill on which a pad was laid
+  aloft(x, z) {
+    const drawn = this.ground(x, z) + this.y0,
+      lift = this.y0 - (this.spec.level ?? this.y0),
+      meant = shaped(...this.site.toCountry(x, z), drawn, () => this.y0);
+    return meant !== drawn && meant + lift - drawn > 8;
+  }
+  /** metres by which the land now differs, on average, from that on which the place was made; what only lifts all of it does not count */
+  uneasy() {
+    if (!this.felt || this.flat) return 0;
+    return this.felt.reduce((a, [x, z, h]) => a + abs(this.ground(x, z) - h), 0) / this.felt.length;
+  }
+  /** out of sight, or into it with all that belongs to it */
+  conceal() {
+    this.hidden = true;
+    for (const m of this.meshes) m.visible = false;
+    E.shadowsDirty();
+  }
+  reveal() {
+    this.hidden = false;
+    this.moved();
+    for (const m of this.meshes) m.visible = true;
+    this.mirrors(true);
+    E.shadowsDirty();
   }
   // models of a part for near by (1) and very near (2)
   refine(p, level) {
@@ -555,8 +602,10 @@ export class Place {
     c.box = new THREE.Box3();
     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
-    let left = 2 + !!c.close;
-    for (const level of c.close ? [0, 1, 2] : [0, 1])
+    let left;
+    const levels = this.rough ? [0] : c.close ? [0, 1, 2] : [0, 1];
+    left = levels.length;
+    for (const level of levels)
       this.order('copy', [k, level], (o) => {
         if (o.any) this.castOne(c, level, o);
         if (level === 1 && o.hits) this.stamp(c, o.hits);
@@ -626,7 +675,7 @@ export class Place {
       leap = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]) > 60;
     this.eye = [x, y, z];
     this.look.u.uEyeL.value.set(x, y, z);
-    if (!this.lived) {
+    if (!this.lived && !this.hidden) {
       this.lived = true;
       this.later(() => {
         this.furnish();
@@ -638,13 +687,14 @@ export class Place {
       const d = gap(p.box, x, y, z);
       let want = d < p.near * k ? (p.close && d < p.close * k ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
+      if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) this.refine(p, 1);
       if (want >= 2 && !p.state[2]) this.refine(p, 2);
       const can = p.state[1] === 2 ? (p.state[2] === 2 ? 2 : 1) : 0,
         s = min(want, can),
         was = p.s;
       p.s = leap || this.level !== null ? s : p.s < s ? min(s, p.s + dt * 1.8) : max(s, p.s - dt * 1.8);
-      show[p.k] = p.s;
+      show[p.k] = p.aloft ? 2 : p.s; // as if it were near, but there is no such model
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
       for (const [l, r] of [
         [1, p.near],
@@ -653,7 +703,7 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
-    for (const f of this.ticks) f(dt, { x, y, z }, time);
+    if (!this.rough && !this.hidden) for (const f of this.ticks) f(dt, { x, y, z }, time);
     for (const c of this.sets) {
       if (!c.r) continue;
       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
@@ -674,7 +724,7 @@ export class Place {
     for (const m of this.movers) {
       if (!m.mesh) continue;
       const on = hypot(m.at[0] - x, m.at[1] - y, m.at[2] - z) < m.far;
-      for (const q of m.mesh) q.visible = on;
+      for (const q of m.mesh) q.visible = on && !this.hidden;
       if (!on) continue;
       m.move(m.o, time, dt);
       m.o.updateMatrix();
@@ -688,9 +738,9 @@ export class Place {
   get idle() {
     return (
       this.state === 'on' &&
-      this.lived &&
+      (this.lived || this.hidden) &&
       this.sets.every((c) => c.done && c.at) &&
-      this.movers.every((m) => m.mesh) &&
+      (this.rough || this.movers.every((m) => m.mesh)) &&
       this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1)
     );
   }

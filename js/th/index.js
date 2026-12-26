@@ -2,12 +2,15 @@
 // How to make one: README.md. mods.js calls init() and update().
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
-import { land } from '../land/index.js';
+import { C, land, levels } from '../land/index.js';
 import { clock } from '../play/online/clock.js';
 import { list } from './list.js';
 import { site } from './site.js';
 export const places = list;
+// Far from the eye the country has only coarse heights. There a place stands as a rough one: its outline from afar, on the land as it is seen
+// from there. Once the fine land has come it is made again out of sight, and takes the other's stand when it is complete.
 const here = new Map(), // id -> Place, while it stands
+  next = new Map(), // id -> the one that will take its stand
   coming = new Set(),
   failed = new Set(),
   sites = new Map(list.map((p) => [p.id, site(p)])),
@@ -20,13 +23,16 @@ export const away = (p, eye) => {
   const s = sites.get(p.id);
   return Math.hypot(s.E - O.x - eye.x, -s.N - O.z - eye.z);
 };
-async function bring(p) {
+async function bring(p, rough) {
   coming.add(p.id);
   try {
     const [m, { Place }] = await Promise.all([import(`./${p.id}/index.js`), import('./kit/place.js')]);
     if (!coming.has(p.id)) return;
-    const o = new Place(p);
-    here.set(p.id, o);
+    const was = here.get(p.id),
+      o = new Place(p, { rough, hidden: !!was });
+    o.since = clock.time();
+    o.again = was && !was.rough && !rough ? (was.again || 0) + 1 : 0;
+    (was ? next : here).set(p.id, o);
     o.begin(m.build);
   } catch (e) {
     failed.add(p.id);
@@ -37,12 +43,42 @@ async function bring(p) {
 }
 function take(id) {
   coming.delete(id);
-  const o = here.get(id);
-  if (o) later(() => o.end());
-  here.delete(id);
+  for (const m of [next, here]) {
+    const o = m.get(id);
+    if (o) later(() => o.end());
+    m.delete(id);
+  }
+}
+// the new one steps forward in the same picture in which the old one goes
+function swap(id, o) {
+  const was = here.get(id);
+  next.delete(id);
+  here.set(id, o);
+  if (was.id === o.id)
+    was.end(); // lamps, trees and solids go by that name: the old ones away before the new ones come
+  else (was.conceal(), later(() => was.end()));
+  o.reveal();
+}
+/** does anybody know yet how high the land is there, if only roughly? */
+const known = (x, z) => {
+  const d = Math.max(Math.abs(x + O.x - C.E), Math.abs(-(z + O.z) - C.N));
+  return levels.some((w) => w.reach > d);
+};
+// what is to be done for a place within reach: nothing, 'rough' or 'fine'
+function wanted(p, eye) {
+  if (coming.has(p.id) || failed.has(p.id) || next.has(p.id)) return null;
+  const at = scene(p),
+    fine = land.ready(...at),
+    o = here.get(p.id);
+  if (!o) return fine ? 'fine' : known(...at) ? 'rough' : null;
+  if (o.state !== 'on') return null;
+  if (o.rough && fine) return 'fine';
+  // the land has turned out otherwise than when it was made: again, but not for what nobody can see from here, nor over and over
+  if (clock.time() - o.since < 5 || o.again > 1) return null;
+  return o.uneasy() > Math.max(1, away(p, eye) / 800) ? (fine ? 'fine' : o.rough ? 'rough' : null) : null;
 }
 export function init() {
-  hooks.shift.push(() => here.forEach((o) => o.moved()));
+  hooks.shift.push(() => [here, next].forEach((m) => m.forEach((o) => o.moved())));
 }
 export function update(dt, eye) {
   if ((since += dt) > 0.3) {
@@ -56,20 +92,28 @@ export function update(dt, eye) {
     near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST);
     const keep = new Set(near.map((q) => q[1].id));
     for (const id of [...here.keys(), ...coming]) if (!keep.has(id)) take(id);
-    for (const [, p] of near) if (!here.has(p.id) && !coming.has(p.id) && !failed.has(p.id) && land.ready(...scene(p))) bring(p);
+    for (const [, p] of near) {
+      const how = wanted(p, eye);
+      if (how) bring(p, how === 'rough');
+    }
     // the land under a place may come later, or finer, than the place
-    for (const o of here.values()) if (Math.abs(o.zero() - o.y0) > 0.03) o.moved();
+    for (const m of [here, next]) for (const o of m.values()) if (Math.abs(o.zero() - o.y0) > 0.03) o.moved();
   }
   // seconds of the clock that all players share, so that a bell swings alike for everybody
   const time = clock.time();
   for (const o of here.values()) o.update(dt, eye, time);
+  for (const [id, o] of next) {
+    o.update(dt, eye, time);
+    if (o.idle) swap(id, o);
+  }
 }
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it */
 export const stands = (x, z) =>
   list.every((p) => {
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
-    return d > Math.min(p.reach, 260) || failed.has(p.id) || here.get(p.id)?.state === 'on';
+    const o = here.get(p.id);
+    return d > Math.min(p.reach, 260) || failed.has(p.id) || (o?.state === 'on' && !o.rough);
   });
 const scene = (p) => {
   const s = sites.get(p.id);
