@@ -3,9 +3,13 @@
 // other without a jump.
 import { COMMON, WIN } from '../../shade/common.js';
 import { LOW_BASE } from '../../shade/low.js';
+import { WIND_GLSL } from '../../shade/wind.js';
 import { M } from './mason.js';
 
+// What moves: cloth with aD.w (how loose a corner hangs), leaves, and the blades of ceiling fans, plain with aD.z and aD.w: where the hub is
 export const NEAR_VS = `
+uniform float uTime;
+${WIND_GLSL}
 attribute vec4 aQ, aC, aD;
 attribute vec2 aU;
 varying vec3 vP, vN, vC;
@@ -21,6 +25,19 @@ void main() {
   vC = pow(aC.rgb / 255., vec3(2.2));
   vM = aC.a;
   vD = aD;
+  if (abs(aC.a - ${M.cloth}.) < .5 && aD.w > 0.) {
+    vec2 w = windAt(vP.xz);
+    float k = aD.w / 255. * min(length(w), 6.), t = uTime * 2.1 + dot(vP.xz, vec2(1.9, 1.3));
+    vP.xz += (w / max(length(w), .1)) * k * (.030 + .028 * sin(t) + .012 * sin(t * 2.7 + 1.));
+    vP.y += k * .006 * sin(t);
+  } else if (abs(aC.a - ${M.leaf}.) < .5) {
+    float t = uTime * 1.7 + dot(vP.xz, vec2(2.3, 1.7));
+    vP.xz += windAt(vP.xz) * vU.y * .006 * (1. + sin(t) + .5 * sin(t * 2.3));
+  } else if (abs(aC.a - ${M.plain}.) < .5 && aD.z > 0.) {
+    vec2 o = (aD.zw - 128.) * .01;
+    float a = -uTime * 5.5, c = cos(a), n = sin(a);
+    vP.xz += vec2(c * o.x - n * o.y, n * o.x + c * o.y) - o;
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -80,6 +97,23 @@ vec3 boards(vec3 c, vec2 q, float w, float old, float s, vec2 fw, out float gap)
   return c * (1. - .72 * gap * mix(.4, 1., k));
 }
 `;
+// sixty rainy seasons at the foot of a wall and forty years of repairs: q along and up the wall, v how much of it shows. Gone where the painted
+// houses take over
+const WEAR = `
+vec3 wear(vec3 a, vec2 q, float s, vec4 n1, vec4 n2, float v) {
+  float up = smoothstep(1.05, 0., q.y + (n1.r - .5) * 1.1 + (n2.g - .5) * .6), low = smoothstep(.34, 0., q.y + (n1.g - .5) * .35);
+  // squares painted over in what was left of another tin, or filled with cement and never painted
+  vec2 c = vec2(q.x / 3.1 + s * 17., q.y / 2.1 + s * 5.), i = floor(c), f = fract(c), o = h22(i + s * 41.);
+  float r = h21(i + s * 23.), g = n1.b * .05;
+  vec2 z = vec2(.12, .10) + o * vec2(.10, .16);
+  vec2 e = min(f - o * .55 - g, o * .55 + z * 1.9 - f + g);
+  float in_ = smoothstep(0., .012, min(e.x, e.y)) * step(.62, r);
+  a = mix(a, r > .86 ? vec3(.37, .355, .33) * (.8 + .4 * n1.r) : a * (r > .74 ? 1.22 : .80), in_ * .75 * v);
+  a = mix(a, a * vec3(.52, .47, .40), up * .85 * v);
+  a = mix(a, vec3(.085, .105, .045) * (.6 + .8 * n1.r), smoothstep(.40, .62, n1.g * .55 + n2.r * .45) * max(low, up * .55) * step(.3, h11(s * 13.)) * .8 * v);
+  return a;
+}
+`;
 const BODY = `
 void main() {
   FADE_
@@ -104,7 +138,7 @@ void main() {
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
       a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);
     }
-    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : weather(a, q.x, q.y, H, s16, 0., dirt);
+    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room));
     rough_ = true;
   } else if (m == ${M.plain}) {
     a *= .88 + .22 * n1.r;
@@ -142,8 +176,11 @@ void main() {
   } else if (m == ${M.sheet}) {
     float c = max(vD.z, 4.) * .01, x = q.x / c, f = fract(x), k = 1. - smoothstep(.15, .6, fw.x / c), sh = floor(q.x / .76), r = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .9)) + s * 57.);
     a *= .80 + .34 * r;
+    // sheets that were replaced, each time with what the shop had
+    float nw = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .9)) * 1.7 + s * 31.), pt = step(nw, .20 * smoothstep(60., 200., vD.y)) * (1. - smoothstep(60., 105., d));
+    a = mix(a, r < .4 ? vec3(.50, .51, .51) : r < .62 ? vec3(.12, .24, .37) : r < .8 ? vec3(.15, .29, .21) : vec3(.33, .12, .08), pt * .88);
     a = mix(a, vec3(.56, .57, .57), step(.96, r) * .7);
-    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255.;
+    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255. * (1. - .75 * pt);
     a = mix(a, vec3(.235, .105, .05) * (.55 + .9 * n1.b), ru);
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
@@ -236,6 +273,7 @@ void main() {
   } else if (m == ${M.poster}) {
     a = goodsAt(vec2(mod(vD.x, 8.), floor(vD.x / 8.)), q, gx, gy) * (.85 + .2 * n1.r);
     e = a * vD.y / 60. * uNight;
+    if (vD.z > .5) e = a * (.5 + 1.6 * uNight) * (.55 + .45 * h11(floor(uTime * .7 + s * 9.)) + .10 * sin(uTime * 23.));  // a television that is on: every cut another light
     ro = .5;
   } else if (m == ${M.steel}) {
     a *= .85 + .2 * n1.r;
@@ -323,5 +361,5 @@ void main() {
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
-export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + BODY;
+export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + WEAR + BODY;
 export { WIN };

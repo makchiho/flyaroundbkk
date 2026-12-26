@@ -188,17 +188,18 @@ float lines(float x, float half_, float w) { return pulse(x + half_, 0., 2. * ha
 float rect(vec2 p, vec4 r, vec2 w) { return span(p.x, r.x, r.z, w.x) * span(p.y, r.y, r.w, w.y); }
 vec3 house_paint(float r) {
   r *= 13.;
-  return r < 2.    ? vec3(.78, .74, .64)
-         : r < 3.  ? vec3(.70, .70, .67)
+  return r < 1.    ? vec3(.74, .69, .56)
+         : r < 2.  ? vec3(.72, .58, .38)
+         : r < 3.  ? vec3(.64, .64, .61)
          : r < 4.  ? vec3(.80, .64, .36)
          : r < 5.  ? vec3(.50, .70, .55)
          : r < 6.  ? vec3(.78, .54, .47)
          : r < 7.  ? vec3(.44, .63, .74)
-         : r < 8.  ? vec3(.84, .83, .80)
+         : r < 8.  ? vec3(.79, .78, .73)
          : r < 9.  ? vec3(.74, .70, .46)
          : r < 10. ? vec3(.48, .47, .45)
          : r < 11. ? vec3(.68, .44, .28)
-         : r < 12. ? vec3(.80, .76, .72)
+         : r < 12. ? vec3(.71, .62, .55)
                    : vec3(.33, .58, .55);
 }
 vec3 wood_paint(float r) {

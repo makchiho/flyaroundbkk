@@ -190,6 +190,16 @@ const WARES_VS = PROP_VS.replace('uniform vec3 uEye;', 'uniform vec3 uEye;\nunif
 );
 
 // ---- light falling out of open shops on to the pavement, and the shop itself mirrored in it when the ground is wet ----
+const STAIN_FS = `
+varying vec3 vP;
+varying vec2 vW;
+flat varying vec2 vK;
+void main() {
+  float x = (vW.x - .5) * 2., n = textureLod(tNoise, vec2(vW.x * .31 + vK.y * 7., vP.y * .021 + vK.y), 0.).r, m = textureLod(tNoise, vec2(vW.x * .9 + vK.y * 3., vP.y * .05), 0.).g;
+  float k = smoothstep(1., .25, abs(x) + (n - .5) * 1.3) * smoothstep(0., .5, vW.y + (m - .5) * .5) * (.35 + 1.1 * m) * smoothstep(110., 60., length(uCam - vP));
+  gl_FragColor = vec4(mix(vec3(1.), mix(vec3(.50, .40, .27), vec3(.30, .36, .22), smoothstep(.45, .6, n)), clamp(k, 0., .85)), 1.);
+}
+`;
 const SPILL_VS = `
 attribute vec4 iA, iB, iC;
 uniform float uRange, uNight, uLitP;
@@ -247,6 +257,9 @@ const LEAF = 2.45, // how far a gate has been pushed open, and how far behind th
   LEAF_Z = -0.17;
 const MODELS = {
   // condenser 0.85 x 0.6 x 0.32 m on two brackets, with its insulated pipe going up and in
+  // what a condenser has dripped down the wall in ten years
+  stain: (b) =>
+    uvq(b.ink(0xffffff, KIT.plain), [-0.36, -1, 0], [0.36, -1, 0], [0.36, 0, 0], [-0.36, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]), // prettier-ignore
   ac: (b) => {
     b.ink(0xd8d6cc, KIT.plain).box(0, 0, 0.2, 0.84, 0.58, 0.3);
     uvq(
@@ -806,23 +819,24 @@ const COLORS = {
 };
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
 const PAINT = [
-  [0.78, 0.74, 0.64],
-  [0.78, 0.74, 0.64],
-  [0.7, 0.7, 0.67],
+  [0.74, 0.69, 0.56],
+  [0.72, 0.58, 0.38],
+  [0.64, 0.64, 0.61],
   [0.8, 0.64, 0.36],
   [0.5, 0.7, 0.55],
   [0.78, 0.54, 0.47],
   [0.44, 0.63, 0.74],
-  [0.84, 0.83, 0.8],
+  [0.79, 0.78, 0.73],
   [0.74, 0.7, 0.46],
   [0.48, 0.47, 0.45],
   [0.68, 0.44, 0.28],
-  [0.8, 0.76, 0.72],
+  [0.71, 0.62, 0.55],
   [0.33, 0.58, 0.55],
 ]; // house_paint() in low.js
 
 // range in metres, room for copies, whether it throws a shadow
 const SPEC = {
+  stain: [110, 1500, false],
   ac: [150, 4000, false],
   awning: [420, 2600, true],
   leanto: [420, 1600, true],
@@ -1053,19 +1067,12 @@ function dressWall(r, b, w, out) {
     if (H > 5 && !blocked(r, b, x + nx * 1.2, z + nz * 1.2)) {
       const key = unitKey(b.s, l, face, 77);
       for (let i = 0; i < 2; i++)
-        if (rnd(key, i) < 0.45)
-          put(
-            'ac',
-            (rnd(key, i + 5) - 0.5) * l * 0.8,
-            2.6 + Math.floor(rnd(key, i + 9) * (H - 3)),
-            0,
-            1,
-            1,
-            1,
-            0,
-            W1,
-            rnd(key, i + 3),
-          );
+        if (rnd(key, i) < 0.45) {
+          const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
+            y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
+          put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
+          put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));
+        }
       if (H > 7 && rnd(key, 40) < 0.2) {
         const u = (rnd(key, 41) - 0.5) * l * 0.7,
           y = 2.7 + rnd(key, 42) * 2;
@@ -1372,6 +1379,21 @@ function dressHouse(r, b, out) {
       up = b.H - foot > 5 && R(i + 9) < 0.6;
     if (w.front && !up) return; // there are the door and the porch
     out.ac.push(x, foot + (up ? 3.3 : 0.3), z, yaw, 1, 1, 1, 0, 1, 1, 1, R(i + 13));
+    if (up)
+      out.stain.push(
+        x + Math.sin(yaw) * 0.012,
+        foot + 3.3,
+        z + Math.cos(yaw) * 0.012,
+        yaw,
+        1,
+        1.6 + 1.5 * R(i + 15),
+        1,
+        0,
+        1,
+        1,
+        1,
+        R(i + 13),
+      );
     if (w.front || foot) return;
     if (R(i + 17) < 0.5) {
       const s = 0.9 + R(i + 21);
@@ -1504,13 +1526,15 @@ export async function init(ctx) {
   });
   if (still) await ready;
   for (const k in SPEC) {
-    const [range, max, shadow] = SPEC[k];
+    const [range, max, shadow] = SPEC[k],
+      stain = k === 'stain';
     prop[k] = new Props({
       geo: model(MODELS[k]),
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,
       shadow: shadow && !small,
-      fs: KIT_FS,
+      fs: stain ? STAIN_FS : KIT_FS,
+      ...(stain && { order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
       vs: WARES.has(k) ? WARES_VS : PROP_VS,
       uniforms: { uGlow: { value: WARES.has(k) ? 1 : 0 } },
     });

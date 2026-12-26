@@ -429,10 +429,12 @@ export function room(m, { ty, w, d, h, r, sign = 0, fine = true }) {
     // ceiling fan
     m.put(0, 0, -d * 0.45, r(94) * 3, (m) => {
       m.ink(0xe4e2da, M.plain, 0, 90).rod([0, h, 0], [0, h - 0.34, 0], 0.014, 4).lathe([[0.001, h - 0.42], [0.1, h - 0.4], [0.1, h - 0.33], [0.001, h - 0.31]], 8); // prettier-ignore
-      for (let i = 0; i < 3; i++)
-        m.put(0, h - 0.37, 0, i * 2.094, (m) =>
-          m.quad([0.1, 0, -0.03], [0.62, 0.01, -0.07], [0.62, -0.02, 0.07], [0.1, -0.01, 0.03], null, true),
-        );
+      m.spun((m) => {
+        for (let i = 0; i < 3; i++)
+          m.put(0, h - 0.37, 0, i * 2.094, (m) =>
+            m.quad([0.1, 0, -0.03], [0.62, 0.01, -0.07], [0.62, -0.02, 0.07], [0.1, -0.01, 0.03], null, true),
+          );
+      });
     });
   if (w > 2.4 && d > 2.8) TRADES[ty](m, { w, d, h, r, sign });
   m.sky = was;

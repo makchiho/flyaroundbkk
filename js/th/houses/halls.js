@@ -1,6 +1,6 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
-import { M, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
@@ -287,15 +287,7 @@ export function shed(m, b, env, detail) {
     // the firm's name along the front
     if (s > 0.5 && w.front && w.l > 12 && H > 5) {
       const l = Math.min(w.l * 0.5, 14);
-      m.ink([0.45, 0.45, 0.44], M.steel).box(-l / 2 - 0.06, l / 2 + 0.06, H - 0.66 - l * 0.16, H - 0.54, 0, 0.09, 'b');
-      m.ink([0.85, 0.85, 0.85], M.sign, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], 0).wall(
-        -l / 2,
-        l / 2,
-        H - 0.6 - l * 0.16,
-        H - 0.6,
-        0.12,
-        true,
-      );
+      board(m, -l / 2 - 0.06, l / 2 + 0.06, H - 0.66 - l * 0.16, H - 0.54, 0, 0.1, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], 0);
     }
     if (fine && w.free > 2 && !w.front && h11(s * 4.1 + w.face) < 0.5) m.put(w.l * 0.3, 0, 0.6, 0, (m) => T.cartonPile(m, (q) => h11(s * 9 + q))); // prettier-ignore
     m.pop();

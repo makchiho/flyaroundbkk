@@ -165,6 +165,23 @@ export class Mason {
     if (two) this.quad(b, a, d, c, [T[2], T[1], T[0], T[3]]);
     return this;
   }
+  // cloth that hangs from its upper edge (c, d): the lower corners are free to swing, k of 255
+  hung(a, b, c, d, k = 255) {
+    const n = this.n;
+    this.quad(a, b, c, d, null, true);
+    for (const i of [0, 1, 4, 5]) this.d[(n + i) * 4 + 3] = k;
+    return this;
+  }
+  // everything f draws turns round the origin of this frame, no wider than 1.2 m (plain material)
+  spun(f) {
+    const n = this.n;
+    f(this);
+    for (let i = n; i < this.n; i++) {
+      this.d[i * 4 + 2] = Math.max(1, Math.min(255, 128 + Math.round((this.p[i * 3] - this.x) * 100)));
+      this.d[i * 4 + 3] = Math.max(1, Math.min(255, 128 + Math.round((this.p[i * 3 + 2] - this.z) * 100)));
+    }
+    return this;
+  }
   // three corners, each with its own [u, v] if given
   face(a, b, c, U) {
     const ex = b[0] - a[0],

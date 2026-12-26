@@ -1,6 +1,6 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
-import { M, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import * as T from './things.js';
 import { room } from './rooms.js';
 const frac = (v) => v - Math.floor(v);
@@ -160,15 +160,7 @@ function upper(m, b, B, j, fh, fine, r) {
     if (u(27) < 0.7 && j % 2) {
       const h = (bw - 0.56) * 0.27,
         y = fh * 0.32;
-      m.ink([0.4, 0.4, 0.4], M.steel).box(0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, z + 0.14, 'b');
-      m.ink(0xffffff, M.sign, Math.floor(u(22) * 16) * 3 + Math.floor(u(28) * 3), u(28) < 0.7 ? 1 : 0).wall(
-        0.28,
-        bw - 0.28,
-        y,
-        y + h,
-        z + 0.145,
-        true,
-      );
+      board(m, 0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, 0.14, Math.floor(u(22) * 16) * 3 + Math.floor(u(28) * 3), u(28) < 0.7 ? 1 : 0); // prettier-ignore
     }
   }
   m.sky = sky;
@@ -321,23 +313,7 @@ function sign(m, b, B, L, H, env) {
   const sh = Math.min((L.bw - 0.16) * 0.235, 0.98),
     y = L.g < 3.8 ? L.g - 0.42 : 3.02,
     lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
-  // a box open in front with a rim: a board a few millimetres before a closed one flickers
-  m.ink([0.34, 0.34, 0.34], M.steel).box(0.08, L.bw - 0.08, y, y + sh, 0, 0.13, 'bf');
-  for (const [x0, x1, y0, y1] of [
-    [0.08, L.bw - 0.08, y, y + 0.04],
-    [0.08, L.bw - 0.08, y + sh - 0.04, y + sh],
-    [0.08, 0.12, y + 0.04, y + sh - 0.04],
-    [L.bw - 0.12, L.bw - 0.08, y + 0.04, y + sh - 0.04],
-  ])
-    m.wall(x0, x1, y0, y1, 0.13);
-  m.ink(0xffffff, M.sign, ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0).wall(
-    0.12,
-    L.bw - 0.12,
-    y + 0.04,
-    y + sh - 0.04,
-    0.128,
-    true,
-  );
+  board(m, 0.08, L.bw - 0.08, y, y + sh, 0, 0.13, ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0);
 }
 // what stands and hangs at the foot of a front
 const ROADSIDE = 2.3;
@@ -396,6 +372,10 @@ export function side(m, b, w, detail) {
     }
   }
   m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
+  if (w.free > 1.5 && w.l > 5 && h11(s * 5.3 + w.face) < 0.3) {
+    const x = (h11(s * 6.1 + w.face) - 0.5) * (w.l - 4);
+    T.creeper(m, x - 1.8, x + 1.8, Math.min(H - 0.5, 2.5 + 5 * h11(s * 8.3)), (n) => rnd(Math.floor(s * 1e6) + w.face, n));
+  }
   // an advert painted long ago
   if (s > 0.86 && w.l > 8 && H > 7) {
     const h = (w.l - 2) * 0.25;

@@ -107,6 +107,21 @@ export const tank = (m, c = 0xaeb4b8, h = 1.75) => {
   m.ink(0x5a5d60, steel).lathe([[0.53, 0.66 + h * 0.33], [0.53, 0.69 + h * 0.33]], 12).lathe([[0.53, 0.66 + h * 0.66], [0.53, 0.69 + h * 0.66]], 12); // prettier-ignore
   return m.ink(0x4678ad, plain).pipe([[0.45, 0.8, 0.25], [0.62, 0.8, 0.3], [0.62, 0, 0.3]], 0.022, 4); // prettier-ignore
 };
+// a creeper that has climbed a wall, from x0 to x1 and up to h
+export const creeper = (m, x0, x1, h, r) => {
+  const n = Math.min(26, Math.ceil(((x1 - x0) * h) / 0.8)),
+    c = pick([0x3f6b2a, 0x55752f, 0x2f5a2c], r(300));
+  for (let i = 0; i < n; i++) {
+    const t = Math.sqrt(r(301 + i * 4)),
+      y = (1 - t) * h,
+      x = x0 + (x1 - x0) * (0.5 + (r(302 + i * 4) - 0.5) * (0.35 + 0.65 * t)),
+      k = 0.55 + 0.6 * r(303 + i * 4),
+      z = 0.05 + 0.16 * r(304 + i * 4);
+    m.ink(c, leaf, (i * 37) % 255, 5 + Math.floor(r(305 + i) * 4), 0);
+    m.quad([x - k, y - 0.15, z], [x + k, y - 0.15, z + 0.06], [x + k * 0.9, y + k * 1.7, 0.04 + z * 0.4], [x - k * 0.9, y + k * 1.7, 0.03], [0, 0, 1, 1]); // prettier-ignore
+  }
+  return m;
+};
 // water pump with its pressure tank, blue box over it
 export const pump = (m) => {
   m.ink(0x2f62a0, plain, 0, 120).block(0, 0.06, 0, 0.36, 0.34, 0.3).ink(0xdadbd8, plain, 0, 120).lathe([[0.15, 0.4], [0.15, 0.62], [0.08, 0.72], [0.001, 0.74]], 9); // prettier-ignore
@@ -161,17 +176,10 @@ export const washing = (m, x0, x1, y, z, r) => {
     m.ink(c, cloth, r(i + 130) * 255, k > 0.9 ? 6 : 0);
     if (k < 0.45) {
       // a shirt: body and two short sleeves
-      m.quad([x + 0.08, y - h, z], [x + w - 0.08, y - h, z], [x + w - 0.08, y - 0.04, z], [x + 0.08, y - 0.04, z], null, true);
-      m.quad([x, y - 0.24, z], [x + 0.08, y - 0.27, z], [x + 0.08, y - 0.05, z], [x + 0.06, y - 0.05, z], null, true);
-      m.quad(
-        [x + w - 0.08, y - 0.27, z],
-        [x + w, y - 0.24, z],
-        [x + w - 0.06, y - 0.05, z],
-        [x + w - 0.08, y - 0.05, z],
-        null,
-        true,
-      );
-    } else m.quad([x, y - h, z + 0.02], [x + w, y - h * (0.96 + 0.06 * r(i)), z + 0.02], [x + w, y, z], [x, y, z], null, true);
+      m.hung([x + 0.08, y - h, z], [x + w - 0.08, y - h, z], [x + w - 0.08, y - 0.04, z], [x + 0.08, y - 0.04, z]);
+      m.hung([x, y - 0.24, z], [x + 0.08, y - 0.27, z], [x + 0.08, y - 0.05, z], [x + 0.06, y - 0.05, z], 110);
+      m.hung([x + w - 0.08, y - 0.27, z], [x + w, y - 0.24, z], [x + w - 0.06, y - 0.05, z], [x + w - 0.08, y - 0.05, z], 110);
+    } else m.hung([x, y - h, z + 0.02], [x + w, y - h * (0.96 + 0.06 * r(i)), z + 0.02], [x + w, y, z], [x, y, z]);
     x += w + 0.05 + 0.12 * r(i + 140);
   }
   return m;
@@ -289,7 +297,7 @@ export const freezer = (m, r = () => 0.3) => {
 // television, fan, clock, calendar, altar: the walls of a room
 export const tv = (m, w = 0.95) => {
   m.ink(0x111214, plain, 0, 200).block(0, 0, 0.03, w, w * 0.58, 0.05, 'b');
-  return m.ink(0xffffff, poster, 42, 90).wall(-w / 2 + 0.02, w / 2 - 0.02, 0.02, w * 0.58 - 0.02, 0.058, true);
+  return m.ink(0xffffff, poster, 42, 90, 1).wall(-w / 2 + 0.02, w / 2 - 0.02, 0.02, w * 0.58 - 0.02, 0.058, true);
 };
 export const fan = (m, stand = true) => {
   const y = stand ? 1.05 : 0;
