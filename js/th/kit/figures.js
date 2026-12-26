@@ -1,11 +1,18 @@
 // Figures: images of the Buddha, and the beasts and giants that keep the gates. All look towards +z and stand on 0, 0, 0 of the frame in use.
 // Images of the Buddha are drawn after the old canon: calm, broad shouldered, narrow waisted, without a bone or a muscle.
 import { curve } from './mesh.js';
+import { aim, bodyOf, cellOf, hand } from './image.js';
 const { sin, cos, PI, exp, abs, max, min, round, hypot, asin } = Math;
 const bell = (x, s) => exp(-((x / s) ** 2)),
   ease = (a, b, x) => {
     const t = min(1, max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
+  };
+// nobody finds shelter under it, whatever its shoulders overhang
+const solid = (f) =>
+  function (g, ...a) {
+    g.figure(() => f(g, ...a));
+    return g;
   };
 // ---- the head ----
 // height above the chin, half width, depth to the front, depth to the back; the crown is at 4.86
@@ -119,27 +126,8 @@ const skinOf = (S, sq = 2.3) => {
     return [c * e * a, y, z + s * e * b];
   };
 };
-// turns the frame so that a hand's fingers point along f and its palm faces p
-function aim(g, f, p) {
-  const u = (v) => { const l = hypot(...v); return v.map((q) => q / l); }, F = u(f), k = F[0] * p[0] + F[1] * p[1] + F[2] * p[2], P = u(p.map((q, i) => q - k * F[i])), X = [F[1] * P[2] - F[2] * P[1], F[2] * P[0] - F[0] * P[2], F[0] * P[1] - F[1] * P[0]], m = g.m; // prettier-ignore
-  g.m = [X, F.map((q) => -q), P.map((q) => -q)].flatMap((v) => [0, 1, 2].map((i) => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2])).concat(m.slice(9)); // prettier-ignore
-  return g;
-}
 // five toes of one length, as the canon has it: across x, along z, from z0
 const toes = (g, z0, y, r = 0.0058) => { if (g.shows(r * 1.5)) for (let i = -2; i < 3; i++) g.tube([[i * r * 1.9, y, z0 - r * 2, r], [i * r * 1.9, y, z0 + r * 2, r], [i * r * 1.9, y, z0 + r * 3.4, r * 0.8], [i * r * 1.9, y, z0 + r * 4, r * 0.2]], 6); }; // prettier-ignore
-// a left hand (side -1: a right one) of four fingers and a thumb: from the wrist at 0, 0, 0 along -y, its palm towards -z
-function hand(g, k, bend = 0.2, side = 1, thumb = 1) {
-  g.push().size(side * k, k, k);
-  g.tube([[0, 0, 0, 0.028], [0, -0.05, 0.006, 0.04], [0, -0.1, 0.006, 0.043], [0, -0.13, 0, 0.036]], 7, { flat: 0.5 }); // prettier-ignore
-  if (g.shows(0.05))
-    for (let i = 0; i < 4; i++) {
-      const x = -0.033 + i * 0.022, l = [0.085, 0.098, 0.096, 0.082][i]; // all of nearly the same length, as the canon has it
-      g.tube([[x * 0.9, -0.115, 0.004, 0.0125], [x, -0.115 - l * 0.5, -bend * 0.03, 0.0115], [x * 1.05, -0.115 - l, -bend * 0.09, 0.004]], 5); // prettier-ignore
-    }
-  else g.tube([[0, -0.12, 0, 0.036], [0, -0.21, -bend * 0.08, 0.02]], 5, { flat: 0.4 }); // prettier-ignore
-  if (thumb && g.shows(0.04)) g.tube([[-0.03, -0.03, 0, 0.016], [-0.058, -0.075, -0.004, 0.0145], [-0.062, -0.125, -0.008, 0.005]], 5); // prettier-ignore
-  g.pop();
-}
 const INK = {
   gold: { skin: ['gilt', undefined, {}], robe: ['gilt', undefined, { age: 0.3 }], hair: ['gilt', undefined, { age: 0.35 }] },
   bronze: { skin: ['bronze', 0x7a5a30, {}], robe: ['bronze', 0x6a4c28, {}], hair: ['bronze', 0x54401f, {}] },
@@ -162,7 +150,7 @@ const inks = (skin, robe, o = {}) => {
 /** An image of the Buddha, h metres high to the crown of the head (the flame comes on top).
  *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
  *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder */
-export function buddha(
+export const buddha = solid(function (
   g,
   h,
   { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, o } = {},
@@ -176,10 +164,20 @@ export function buddha(
     g.move(0, h * base, 0);
   }
   g.size(h);
-  if (pose === 'earth' || pose === 'meditation') seated(g, ink, pose, { robe, manner, flame, eyes });
+  const cell = cellOf(g, h),
+    whole = cell && bodyOf(g, ink, pose, cell, { robe, hands });
+  if (whole) crown(g, ink, pose, { manner, flame, eyes });
+  else if (pose === 'earth' || pose === 'meditation') seated(g, ink, pose, { robe, manner, flame, eyes });
   else if (pose === 'reclining') reclining(g, ink, { manner, flame, eyes });
   else upright(g, ink, pose, { robe, manner, flame, eyes, hands });
   return g.pop();
+});
+// the head on a body of image.js
+function crown(g, ink, pose, o) {
+  if (pose === 'reclining') head(g.push().move(-0.322, 0.158, 0.004).roll(62), 0.148, { ink, ...o });
+  else if (pose === 'earth' || pose === 'meditation') head(g.push().move(0, 0.722, 0.012), 0.278, { ink, ...o });
+  else head(g.push().move(0, 0.872, 0.004), 0.147, { ink, ...o });
+  g.pop();
 }
 /** a throne of lotus petals w wide, d deep, h high */
 export function throne(g, w, d, h, { o, mat = 'gold' } = {}) {
@@ -315,7 +313,7 @@ function reclining(g, ink, o) {
 // ---- those who keep the gates ----
 /** A naga along points [[x, y, z], ...] from the tail to the neck, whose neck then rises h and carries one, three, five or seven heads that look along the last stretch.
  *  r: radius of the body. skin: 'scales' (glazed), 'mosaic', 'gold', 'wash' or a colour of the scales */
-export function naga(
+export const naga = solid(function (
   g,
   line,
   r,
@@ -372,7 +370,7 @@ export function naga(
     g.pop();
   }
   return g.pop();
-}
+});
 function nagaHead(g, r, h, body, gilt) {
   body(g);
   g.tube(
@@ -408,7 +406,7 @@ function paw(g, x, z) {
     for (let i = 0; i < 4; i++) g.ball(x - 0.039 + i * 0.026, 0.024, z + 0.052 - abs(i - 1.5) * 0.008, 0.0165, 0.026, 0.028, 7);
 }
 /** A singha, the lion before the temples of the north: seated on its haunches, mouth open, chest out. h: height */
-export function singha(g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
+export const singha = solid(function (g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
   const c = { glow: 0.7, age: 0.35, ...o }, body = () => g.ink(skin, colour, c), gilt = () => g.ink(trim, trim === 'gold' ? undefined : colour, c); // prettier-ignore
   g.push().size(h);
   body();
@@ -444,9 +442,13 @@ export function singha(g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = 
     g.ink('glaze', 0x101010).both((g) => g.ball(0.078, 0.877, 0.237, 0.013));
   }
   return g.pop();
-}
+});
 /** An elephant, h high at the shoulder. half: only the front half that comes out of a wall at z = 0, as round the bases of old chedis. skin: 'wash', 'brick', 'stucco', 'bronze' ... */
-export function elephant(g, h, { skin = 'wash', colour, half = false, trunk = 'down', o = {}, saddle = false } = {}) {
+export const elephant = solid(function (
+  g,
+  h,
+  { skin = 'wash', colour, half = false, trunk = 'down', o = {}, saddle = false } = {},
+) {
   g.push()
     .size(h)
     .ink(skin, colour, { glow: 0.7, age: 0.5, ...(skin === 'brick' && { p: 0.75, q: 0.1 }), ...o });
@@ -472,9 +474,9 @@ export function elephant(g, h, { skin = 'wash', colour, half = false, trunk = 'd
   void z0;
   g.pop();
   return g.pop();
-}
+});
 /** A yaksha, the giant that guards a gate, both hands on the club before it. h: height without the crown's spire. colour: its skin and its coat of mosaic */
-export function yaksha(g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold', o = {} } = {}) {
+export const yaksha = solid(function (g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold', o = {} } = {}) {
   const c = { glow: 0.8, age: 0.15, ...o }, skin = () => g.ink('glaze', colour, c), cloth = (q = coat) => g.ink('china', q, c), gilt = () => g.ink(crown, undefined, c); // prettier-ignore
   g.push().size(h);
   // legs apart, knees out, in greaves of mosaic
@@ -579,4 +581,4 @@ export function yaksha(g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold
     ); // flames at the ears
   g.pop();
   return g.pop();
-}
+});
