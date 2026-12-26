@@ -470,6 +470,7 @@ export const folk = {
       w.lift = p.wish = null;
       p.with = false;
       folk.with = null;
+      p.held = 60; // waits for the vehicle
       play.tell('folk', 'lift', { who: p.id, name: nameFor(p), to, baht });
       play.tell('folk', 'bye', { who: p.id });
       return void lines.push({ at: 0.8, p, l: talk.say('lifted', p.who, n, {}, r) });
