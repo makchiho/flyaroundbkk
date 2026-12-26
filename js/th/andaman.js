@@ -22,7 +22,7 @@ export function sand(P, name, poly, o = {}) {
     s = o.soft ?? 24,
     X = poly.map((p) => p[0]), Z = poly.map((p) => p[1]), x0 = min(...X) - s, x1 = max(...X) + s, z0 = min(...Z) - s, z1 = max(...Z) + s; // prettier-ignore
   P.part(name, { near: o.near ?? 200, close: 0 }, (g) => {
-    const c = (o.cell ?? 2.5) * [3, 1, 1][g.level],
+    const c = (o.cell ?? 2.5) * [4, 1, 1][g.level],
       nx = ceil((x1 - x0) / c),
       nz = ceil((z1 - z0) / c),
       id = new Int32Array((nx + 1) * (nz + 1)).fill(-1),
@@ -334,6 +334,7 @@ export function lane(
     gap = 0.9,
     fill = 0.86,
     night = 0.3,
+    piece = 45, // metres of the lane in one part
   } = {},
 ) {
   let s = seed * 6151 + 3, run = 0; // prettier-ignore
@@ -352,7 +353,7 @@ export function lane(
         // left of the way (side -1) is [uz, -ux]
         const nx = side < 0 ? uz : -uz, nz = side < 0 ? -ux : ux, x = a[0] + ux * m + nx * off, z = a[1] + uz * m + nz * off, kind = KINDS[k], names = NAMES[kind], turn = (atan2(-nx, -nz) * 180) / PI; // prettier-ignore
         const o = [x, z, turn, kind, w, names[floor(dice() * names.length)], floor(dice() * 1e4)],
-          key = floor((run + m) / 45);
+          key = floor((run + m) / piece);
         (groups.get(key) || groups.set(key, []).get(key)).push(o);
         all.push(o);
         if (night) P.lamp(x - nx * 0.6, y(x, z) + 2.4, z - nz * 0.6, night, 0xffc890, { r: 7 });

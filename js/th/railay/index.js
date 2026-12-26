@@ -12,7 +12,7 @@ const STREET = [[8, -160], [90, -163], [184, -232], [268, -249]],
 export function* build(P) {
   stone(P);
   if (P.flat) P.part('sea', { solid: false }, (g) => g.ink('water', 0x2f8f86).flat([[-1200, -1200], [1200, -1200], [1200, 1200], [-1200, 1200]], 0)); // prettier-ignore
-  const big = { tile: 160, cells: [16, 3.2, 2], near: 380, close: 40, trees: 10, tall: [7, 14], crags: 0.6 };
+  const big = { tile: 160, cells: [20, 3.2, 2], near: 380, close: 40, trees: 10, tall: [7, 14], crags: 0.6 };
   const head = yield* karst(P, 'phra nang', {
     ...big, plan: PHRANANG, h: 130, seed: 21, lean: 0.03, shoulder: 0.66, round: 0.35, notch: 2.4, tide: 2.2, foot: -3, hollow: 1.25,
     peaks: [[330, 600, 132, 130], [385, 680, 128, 110], [470, 450, 86, 110], [560, 330, 84, 110], [640, 480, 80, 110], [560, 790, 100, 130], [420, 780, 112, 100]],
@@ -44,7 +44,7 @@ export function* build(P) {
     { plan: [[204, 763], [210, 776], [223, 770], [212, 759]], h: 9, seed: 6, notch: 1.5 },
     { plan: [[236, 793], [208, 810], [205, 822], [246, 837], [250, 812]], h: 26, seed: 7, notch: 3, trees: 6 },
     { plan: [[201, 1059], [185, 1068], [177, 1087], [207, 1113], [226, 1110], [231, 1101], [227, 1084], [214, 1065]], h: 30, seed: 8, notch: 3.4, trees: 6 },
-  ].map((r) => ({ lean: 0.02, tall: [3, 6], ...r })), { cells: [4, 1.6, 0.8] }); // prettier-ignore
+  ].map((r) => ({ lean: 0.02, tall: [3, 6], ...r })), { cells: [6, 1.8, 0.8] }); // prettier-ignore
   const west = sand(P, 'railay west', BEACH, { y: 1.95, soft: 26, cell: 3 }),
     south = sand(P, 'phra nang beach', CAVE, { y: 1.95, soft: 22, cell: 3 });
   const land = (x, z) => Math.max(west(x, z), south(x, z), head.f(x, 0, z), wand.f(x, 0, z), ...islets.map((F) => F.f(x, 0, z)));

@@ -21,7 +21,7 @@ export function* build(P) {
     P.part('ground', (g) => g.ink('mud', 0xa89878).flat([[-480, 24], [-300, -50], [-200, -120], [-40, -300], [0, -380], [130, -330], [190, -170], [100, 60], [70, 300], [45, 370], [-20, 250], [-100, 220], [-342, 155], [-470, 145]], 3.2)); // prettier-ignore
   }
   const y = P.flat ? () => 3.2 : P.ground;
-  const big = { tile: 200, cells: [20, 4, 2], near: 420, close: 40, trees: 13, tall: [7, 14], crags: 0.8, foot: -5, notch: 3.2 };
+  const big = { tile: 200, cells: [25, 4, 2], near: 420, close: 40, trees: 13, tall: [7, 14], crags: 0.8, foot: -5, notch: 3.2 };
   const wall = yield* karst(P, 'ton sai wall', { ...big, plan: WALL, h: 158, seed: 91, lean: 0.05, shoulder: 0.56, round: 0.42, hollow: 1.2, peaks: [[-985, 760, 140, 150], [-890, 880, 150, 170], [-860, 980, 136, 140], [-740, 1100, 122, 140], [-760, 1260, 146, 170], [-760, 1370, 134, 140], [-900, 660, 96, 90]] }); // prettier-ignore
   const dalum = yield* karst(P, 'loh dalum wall', { ...big, plan: DALUM, h: 98, seed: 95, lean: 0.05, shoulder: 0.58, round: 0.42, peaks: [[-950, -480, 90, 110], [-965, -320, 98, 110], [-960, -190, 88, 100], [-985, -580, 66, 80]] }); // prettier-ignore
   const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320 }),
@@ -48,9 +48,9 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92 });
-  LANES.forEach((L, i) => lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, skip: [[0, i < 3 ? 9 : 3]] }));
-  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3 });
+  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90 });
+  LANES.forEach((L, i) => lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, piece: 80, skip: [[0, i < 3 ? 9 : 3]] }));
+  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120 });
   // ---- the pier ----
   P.part('pier', { near: 300 }, (g) => {
     const o = { mat: 'concrete', down: () => -5, piles: 5, pile: 0.5, thick: 0.4, colour: 0xb4b0a4 }; // prettier-ignore
