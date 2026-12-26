@@ -65,7 +65,7 @@ export class Mover {
     let k = 1;
     if (this.mood === 'race')
       k = max(0.62, min(1, 0.93 - gap / 400)); // never faster than its machine: whoever drives well gets away
-    else if (this.mood === 'flee') k = max(0.5, min(1.3, 1.22 - max(0, gap - 15) / 190));
+    else if (this.mood === 'flee') k = max(0.36, min(1.3, 1.22 - max(0, gap - 15) / 130));
     else if (this.mood === 'lead') k = gap > 130 ? 0 : max(0.25, min(1.2, 1.25 - max(0, gap - 25) / 105));
     const want = min(this.pace * k * ease, this.path.easy(this.s));
     this.v += (want - this.v) * (1 - exp(-dt * 1.3));

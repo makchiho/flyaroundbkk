@@ -357,7 +357,8 @@ function back() {
     rig.place(x, g.y, z, g.a);
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      p = vehicles.room(id, x, z, PI / 2 - rig.body.heading, on.stand) || { x, y, z, a: rig.body.heading };
+      to = rig.body.heading || 0,
+      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);

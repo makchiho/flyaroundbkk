@@ -26,7 +26,8 @@ const foot = (m, p, S, ground) => {
       idle.want = m.rnd() < 0.2 ? 0 : -Math.sign(idle.want || 1) * (0.55 + 0.45 * m.rnd());
       idle.next = 3.5 + m.rnd() * 6;
     }
-    if ((idle.wait -= dt) < 0) {
+    if (S.still) ((idle.act = null), (idle.wait = max(idle.wait, 4)));
+    else if ((idle.wait -= dt) < 0) {
       const list = (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'stretch', 'phone'] : ['scratch', 'phone', 'stretch', 'neck'];
       idle.act = list[(m.rnd() * list.length) | 0];
       idle.wait = 11 + m.rnd() * 16;

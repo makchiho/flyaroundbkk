@@ -1,26 +1,30 @@
 // The world as a mission sees it (the contract is at the top of engine.js), made of the parts of the game: the player and what they ride
 // (js/play), the flying tuk-tuk (js/mod/bird.js), people (js/th/folk), hour, weather and sound. Whatever is missing is done without.
+import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { view } from '../camera.js';
 import { land } from '../../land/index.js';
+import { here as sky } from '../../sky/index.js';
+import { sunTimes } from '../../sky/almanac.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
 import POINTS from './points.js';
-import { standing } from '../../th/index.js';
+import { standing, stands } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
+import { KEY } from '../hero/key.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
-  G = {};
+  G = { fixed: true };
 let mods = null,
   ctx = null,
   folk = null,
@@ -32,6 +36,15 @@ let named = null, // what the vehicle under the player is called in the story
   shot = false;
 const pressed = { use: false, left: false, up: false, right: false },
   before = { left: false, up: false, right: false };
+// is a place made by hand still at the finer shape of what stands round here?
+const modelled = (x, z) =>
+  [...standing.values()].some((o) => {
+    if (o.state !== 'on' || o.rough || !o.parts) return false;
+    const [a, b] = o.toLocal(x, z);
+    return o.parts.some(
+      (p) => p.state.includes?.(1) && a > p.box[0] - 60 && a < p.box[3] + 60 && b > p.box[2] - 60 && b < p.box[5] + 60,
+    );
+  });
 export const W = {
   me,
   hour: 12,
@@ -52,6 +65,7 @@ export const W = {
     if (!p) return { ...me, h: 0 };
     const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
     if (s.point) point(s, p);
+    if (s.kind === 'roof') s.y = above(s);
     return s;
   },
   path(names, ride, f) {
@@ -64,7 +78,8 @@ export const W = {
     }
     f(out);
   },
-  clock(hour, sec = 5) {
+  clock(asked, sec = 5) {
+    const hour = byTheSun(asked);
     const d = (((hour - E.hour) % 24) + 24) % 24;
     sun = sec > 0 && d > 0.02 ? { from: E.hour, d: d > 23 ? d - 24 : d, t: 0, sec } : null; // an hour back is an hour back, not a day on
     if (!sun) E.setHour(hour);
@@ -86,7 +101,7 @@ export const W = {
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,
-      y = high(p.E, p.N) + 2,
+      y = (p.y ?? high(p.E, p.N)) + 2,
       v = [x - c.position.x, y - c.position.y, z - c.position.z],
       l = hypot(...v) || 1,
       m = c.matrixWorld.elements;
@@ -102,7 +117,11 @@ export const W = {
   settled: () => {
     const [x, z] = toScene(me.E, me.N);
     since += 1;
-    return since > 900 || (solid.ready(x, z, 30) && !waiting({ x, z }, 60));
+    // up on a terrace one waits until the terrace is there
+    if (goal?.kind === 'roof' && above(goal) === undefined && since < 900) return false;
+    // work comes in waves with nothing to do in between: it has to be quiet for a while
+    quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
+    return since > 900 || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -121,6 +140,7 @@ function point(s, p) {
 }
 let pin = null,
   sun = null,
+  quiet = 0, // pictures in a row with nothing left to build
   since = 0;
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
@@ -130,6 +150,11 @@ export const high = (e, n, y = null) => {
 
 /** the ground itself, and the top of whatever stands on it */
 export const bare = (e, n) => solid.bare(...toScene(e, n)),
+  // how high one stands on a roof or terrace, if it is built yet
+  above = (p) => {
+    const y = roof(p.E, p.N);
+    return y > bare(p.E, p.N) + 2.5 ? y : undefined;
+  },
   roof = (e, n) => {
     const [x, z] = toScene(e, n);
     return solid.ground(x, z, bare(e, n) + 300, G).y;
@@ -167,15 +192,32 @@ function sense(dt) {
   }
   me.bump = shook;
   shook = 0;
-  W.hour = E.hour;
+  W.hour = told(E.hour);
   W.sky = mods.weather?.current ?? 'clear';
 }
+// The stories are written for a sun that rises at six and six minutes and sets at 18.24. On the day and at the place where one plays it
+// may be half an hour out: the hours round dawn and dusk go with it, so first light is first light
+const RISE = 6.1,
+  SET = 18.4,
+  near = (h, at) => max(0, min(1, (1.6 - Math.abs(h - at)) / 1)),
+  byTheSun = (h) => {
+    const { rise, set } = sunTimes(sky.lat, sky.lon, sky.day);
+    return h + (rise - RISE) * near(h, RISE) + (set - SET) * near(h, SET);
+  },
+  // and back: the hour of the story that a clock shows
+  told = (h) => {
+    let a = h;
+    for (let i = 0; i < 12; i++) a += h - byTheSun(a);
+    return a;
+  };
+let goal = null; // where one was sent last
 function move(to, o = {}) {
   const p = W.at(to),
     yaw = o.yaw ?? p.yaw ?? 0,
     [x, z] = toScene(p.E, p.N),
     far = hypot(p.E - me.E, p.N - me.N);
-  since = 0;
+  since = quiet = 0;
+  goal = p;
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
     // in the air again, where one was
@@ -190,8 +232,8 @@ function move(to, o = {}) {
   named = id ? o.ride : null;
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
-  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0 };
-  if (pin && solid.ready(x, z)) ((how.y = high(p.E, p.N)), (pin = null));
+  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind };
+  if (pin && solid.ready(x, z) && (p.kind !== 'roof' || p.y !== undefined)) ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
   if (far > 2500 && play.jump) play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id });
   else play.enter(id ? 'drive' : 'foot', how);
@@ -213,15 +255,18 @@ function actor(id, place, o = {}) {
     a = was ?? { id, tall: 1.62 };
   Object.assign(a, { E: p.E, N: p.N, y: p.y ?? null, yaw: o.yaw ?? p.yaw ?? atan2(me.E - p.E, me.N - p.N), pose: o.pose ?? null, with: false, stays: o.stays ?? true }); // prettier-ignore
   a.sits = sits(a.pose);
+  a.kind = p.kind ?? o.kind;
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
+    if (a.api?.person) a.api.person.seat = a.sits;
   } else {
     actors.set(id, a);
+    if (C && !C.animal && !folk) a.wants = o; // as soon as the crowd is there
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits ? 0.45 : undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) a.tall = 0.5;
   }
   return a;
@@ -241,6 +286,8 @@ function company(id, on) {
 function walkers(dt) {
   let k = 0;
   for (const a of actors.values()) {
+    // whoever plays a part does not hold a hand over their head when it rains
+    if (a.api?.person) a.api.person.dry = true;
     if (!a.with || !a.api) continue;
     k++;
     const inside = play.mode !== 'foot';
@@ -262,6 +309,13 @@ function walkers(dt) {
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [me.E + e, me.N + n]], v)); // prettier-ignore
     }
   }
+}
+
+// whoever sits has a stool to sit on, unless on the floor or in a boat
+function stools() {
+  const L = [];
+  for (const a of actors.values()) if (a.sits > 0.2 && !a.with && a.api?.person && !a.api.person.fresh && a.kind !== 'water') L.push({ E: a.E, N: a.N, y: a.y ?? high(a.E, a.N), yaw: a.yaw }); // prettier-ignore
+  things.stools(L);
 }
 
 // ---- vehicles that wait, and those that drive ahead ----
@@ -295,14 +349,18 @@ function park() {
     if (hypot(c.E - me.E, c.N - me.N) > 180) continue;
     const [x, z] = toScene(c.E, c.N);
     if (!solid.ready(x, z, 20)) continue;
-    const q = (c.road || SPECS[c.id].water) && veh.room(c.id, x, z, c.yaw ?? null);
-    c.stand = veh.leave({ id: c.id, x, z, a: PI / 2 - (c.yaw ?? 0), mine: true, ...(q || {}) });
+    // a boat comes to whoever waits on the pier for it
+    const [mx, mz] = toScene(me.E, me.N),
+      q =
+        (SPECS[c.id].water && play.mode === 'foot' && hypot(c.E - me.E, c.N - me.N) < 60 && veh.berth(c.id, mx, mz)) ||
+        ((c.road || SPECS[c.id].water) && veh.room(c.id, x, z, c.yaw ?? null));
+    c.stand = veh.leave({ id: c.id, x, z, a: PI / 2 - (c.yaw ?? 0), mine: true, look: PAINT[c.ride], ...(q || {}) });
   }
 }
 function mover(key, o) {
   const m = movers.get(key);
   if (!o) {
-    if (m) (gone(m.stand), movers.delete(key));
+    if (m) (gone(m.stand), m.api?.remove(), movers.delete(key));
     return;
   }
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, stand: null }); // prettier-ignore
@@ -314,9 +372,37 @@ function pose(key, e, n, yaw, v) {
     a = PI / 2 - yaw;
   Object.assign(m, { E: e, N: n, yaw, v });
   const y = SPECS[m.id].water ? (solid.wet(x, z) ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
-  if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, driven: true });
+  if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] });
   const s = m.stand;
-  Object.assign(s, { x, z, y: s.y + (y - s.y) * 0.4, a: s.a + turn(a - s.a) * 0.3, v, vx: 0, vz: 0, va: 0 });
+  Object.assign(s, { x, z, y: s.y + (y - s.y) * 0.4, a: s.a + turn(a - s.a) * 0.3, v, va: 0 });
+  s.vx = v * cos(s.a);
+  s.vz = -v * sin(s.a);
+  helm(m, key);
+}
+// what is known by its colour
+const PAINT = { blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 } };
+// whoever steers sits in it, unless they are standing somewhere else in the story just now
+function helm(m, key) {
+  const C = cast(m.who),
+    near = hypot(m.E - me.E, m.N - me.N) < 60 && !actors.has(m.who);
+  if (!near || !folk || !C?.look) {
+    m.api?.remove();
+    m.api = null;
+    return;
+  }
+  const s = m.stand,
+    [hx, hy, hz] = SPECS[m.id].seats[0].hip,
+    c = cos(s.a),
+    q = sin(s.a),
+    x = s.x + c * hx + q * hz,
+    z = s.z - q * hx + c * hz,
+    b = (m.body ??= body(m.who, C.look)),
+    y = s.y + hy - 0.262 * b.tall,
+    [E, N] = toCountry(x, z),
+    yaw = PI / 2 - s.a;
+  m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
+  const p = m.api.person;
+  if (p) Object.assign(p, { ridden: true, x, y, z, yaw, home: yaw, place: [x, y, z], act: null, base: 'steer' });
 }
 
 // ---- scenes ----
@@ -346,6 +432,7 @@ const eyeOf = {
     return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
   },
   high,
+  size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
     const [ax, az] = toScene(a[0], a[1]),
       [bx, bz] = toScene(b[0], b[1]);
@@ -354,7 +441,10 @@ const eyeOf = {
 };
 function scene(spec, run) {
   if (!spec) {
-    W.stage = null;
+    W.stage = framed = null;
+    KEY.uKeyCol.value.set(0, 0, 0);
+    crowd?.spare([]);
+    things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;
       ctx.C.hold?.(0.7);
@@ -371,10 +461,10 @@ function scene(spec, run) {
     return;
   }
   const at = spec.at ? W.at(spec.at) : null,
-    yaw = at ? at.yaw : me.yaw,
+    yaw = at ? at.yaw + (at.kind === 'side' ? aside(at, spec) : 0) : me.yaw,
     put = ([right = 0, ahead = 0, to = 0] = []) => {
       const [e, n] = side(yaw, right, ahead);
-      return { E: at.E + e, N: at.N + n, yaw: yaw + to * RAD };
+      return { E: at.E + e, N: at.N + n, yaw: yaw + to * RAD, kind: at.kind, y: at.kind === 'roof' ? at.y : undefined };
     };
   if (at && spec.you) {
     const q = put(spec.you);
@@ -388,19 +478,62 @@ function scene(spec, run) {
     if (!c || id === 'you') continue;
     if (at) {
       const q = put(c),
-        a = actor(id, q, { yaw: q.yaw, pose: c[3] });
+        a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
       if (a) a.extra = true;
     }
   }
+  if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
+  for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
+  for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
   s.line(0, lines[0]);
   if (play.mode !== 'map' || at) {
     if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
     ctx.C.pilot = shoot;
   }
 }
+/** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
+function aside(at, spec) {
+  const all = [spec.you ?? [0, 0], ...Object.values(spec.cast ?? {})].filter(Boolean),
+    cost = (turn) => {
+      let road = 0,
+        shut = 0;
+      for (const [right = 0, ahead = 0] of all) {
+        const [e, n] = side(at.yaw + turn, right, ahead),
+          [x, z] = toScene(at.E + e, at.N + n),
+          y = solid.ground(x, z, bare(at.E + e, at.N + n) + 0.6, G).y,
+          s = solid.street(x, z, 12),
+          p = solid.push(x, z, 0.3, y + 0.35, 1.2);
+        if (s && s.off < s.half - 0.1) road++;
+        if (hypot(p[0], p[1]) > 0.05 || eyeOf.clear([at.E, at.N, y + 1.2], [at.E + e, at.N + n, y + 1.2]) < 0.98) shut++;
+      }
+      return [road, road + 2 * shut];
+    };
+  if (!cost(0)[0]) return 0;
+  const turns = [0, 90, -90, 60, -60, 120, -120, 180, 150, -150].map((d) => d * RAD),
+    C = turns.map((t) => cost(t)[1]);
+  return turns[C.indexOf(min(...C))];
+}
 const leaving = []; // [who, seconds]
+/** Whoever ran up to somebody stands a step in front of them when the talk begins, not inside them */
+function apart(cast) {
+  const them = cast.map((id) => id !== 'you' && eyeOf.who(id)).filter((p) => p && hypot(p.E - me.E, p.N - me.N) < 6),
+    p = them.sort((a, b) => hypot(a.E - me.E, a.N - me.N) - hypot(b.E - me.E, b.N - me.N))[0],
+    d = p ? hypot(p.E - me.E, p.N - me.N) : 9;
+  if (d > 1.15) return;
+  const from = d > 0.3 ? atan2(me.E - p.E, me.N - p.N) : (p.yaw ?? 0),
+    free = (o) => {
+      const w = from + o,
+        [E, N] = [p.E + Math.sin(w) * 1.4, p.N + Math.cos(w) * 1.4],
+        y = high(E, N, p.y + 0.6);
+      return them.every((q) => q === p || hypot(q.E - E, q.N - N) > 0.9) && Math.abs(y - p.y) < 0.5 && eyeOf.clear([p.E, p.N, p.y + 1.1], [p.E + Math.sin(w) * 1.7, p.N + Math.cos(w) * 1.7, p.y + 1.1]) > 0.98 && { E, N, y, yaw: w + Math.PI }; // prettier-ignore
+    };
+  for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) {
+    const q = free(o);
+    if (q) return move(q, { ride: null, yaw: q.yaw });
+  }
+}
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
@@ -411,6 +544,10 @@ function spoken(line, how, n) {
     p.mood = o.mood ?? 'plain';
     const act = o.act && does(o.act);
     if (act) p.do(act);
+    const seat = o.act && o.act !== 'eat' ? sits(o.act) : 0,
+      a = actors.get(who);
+    // who sits down in the middle of a talk stays down
+    if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
   }
   // who is looked at: the one named, else whoever spoke before, else the player
   const to = o.look ?? (heard && heard !== who ? heard : 'you'),
@@ -427,12 +564,28 @@ function spoken(line, how, n) {
   W.said?.(line, how);
 }
 let heard = null;
+// Nobody of the crowd stands among those who talk, or between them and the camera: seen to at every cut
+let cooking = false,
+  framed = null,
+  crowd = null;
+import('../../mod/people.js').then((m) => (crowd = m), () => {}); // prettier-ignore
+function clear_(s, f) {
+  const line = (a, b, r) => [...toScene(a[0], a[1]), ...toScene(b[0], b[1]), r],
+    all = [...new Set(['you', ...s.cast])].map((id) => eyeOf.who(id)).filter(Boolean),
+    // past the one it looks at as well: nobody looks over their shoulder
+    past = [0, 1].map((k) => f.at[k] + ((f.at[k] - f.eye[k]) / (hypot(f.at[0] - f.eye[0], f.at[1] - f.eye[1]) || 1)) * 2.2),
+    L = [line(f.eye, past, 0.9)];
+  for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.9));
+  crowd?.spare(L);
+}
 // moves the picture while a scene is on; the city goes on behind it
 function shoot(dt) {
   const s = W.stage,
     c = E.camera,
     f = s?.frame(dt);
   if (!f) return;
+  things.show(s.thing?.id, s.thing);
+  if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
   // the bird flies on
   const [x, z] = toScene(f.eye[0], f.eye[1]),
     [ax, az] = toScene(f.at[0], f.at[1]),
@@ -440,6 +593,11 @@ function shoot(dt) {
     dy = f.at[2] - f.eye[2],
     dz = az - z,
     d = hypot(dx, dy, dz) || 1;
+  // the crew's lamp: beside the camera and above, the stronger the darker it is
+  const dark_ = min(1, max(0, 1 - E.sky.uSun.value.y * 6)),
+    w = atan2(x - ax, z - az) + 0.75;
+  KEY.uKeyAt.value.set(sin(w) * 0.8, 0.6, cos(w) * 0.8).normalize();
+  KEY.uKeyCol.value.set(0.4, 0.29, 0.19).multiplyScalar(dark_);
   c.position.set(x, f.eye[2], z);
   c.rotation.order = 'YXZ';
   c.rotation.set(Math.asin(dy / d), atan2(-dx, -dz), 0);
@@ -468,14 +626,17 @@ export function read(dt) {
   if (pin) {
     const [x, z] = toScene(pin.E, pin.N);
     if (play.mode !== 'foot' || (pin.t += dt) > 25) pin = null;
-    else if (solid.ready(x, z)) {
-      const { E, N, yaw } = pin;
+    else if (solid.ready(x, z) && (pin.kind !== 'roof' || above(pin) !== undefined)) {
+      const { E, N, yaw } = pin,
+        y = (pin.kind === 'roof' && above(pin)) || high(E, N);
       pin = null;
-      if (hypot(E - me.E, N - me.N) < 60) play.enter('foot', { x, z, y: high(E, N), yaw });
+      if (hypot(E - me.E, N - me.N) < 60) play.enter('foot', { x, z, y, yaw });
     }
   }
+  if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore
   park();
   walkers(dt);
+  stools();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
       a = actors.get(l[0]);
@@ -485,6 +646,7 @@ export function read(dt) {
 }
 /** Hands off while a scene is on or something is cooked; keys are read before they are taken away. Called by js/play/index.js */
 export function hands(input, still) {
+  input.still = !!still;
   const m = input.move ?? [0, 0],
     now = { left: m[0] < -0.5, up: m[1] > 0.5, right: m[0] > 0.5 };
   for (const k in now) {
@@ -515,6 +677,13 @@ export function clear() {
 export function ease(run, dt) {
   const s = run.step_;
   if (!s || run.over) return;
+  // nobody leans over the pan while something is cooked
+  if ((s.do === 'cook') !== cooking && !W.stage) {
+    cooking = s.do === 'cook';
+    const [x, z] = toScene(me.E, me.N),
+      c = E.camera.position;
+    crowd?.spare(cooking ? [[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]] : []); // prettier-ignore
+  }
   const fly = play.mode === 'fly',
     ground = s.do === 'off' || s.by === 'foot' || (s.do === 'meet' && !s.sit) || s.do === 'cook' || s.do === 'sneak';
   if (fly && !me.auto && ground && !run.down) {
@@ -555,4 +724,4 @@ export async function init(c) {
   play.on('bump', (p) => (shook = max(shook, p)));
   play.on('photo', () => (shot = true));
 }
-hooks.shift.push(() => since && (since = 0));
+hooks.shift.push(() => since && (since = quiet = 0));
