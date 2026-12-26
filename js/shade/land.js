@@ -75,7 +75,10 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
 void main() {
   if (oldSide(vP.xz)) discard;
   vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
-  if (min(rim.x, rim.y) > 0. && groundKind(vP.xz) == 9.) discard;  // a river of Bangkok's, which this would cover
+  if (min(rim.x, rim.y) > 0.) {
+    float wet = groundKind(vP.xz);
+    if (vP.y < -.2 || wet == 9. || wet == 24.) discard;  // a river of Bangkok's, which this would cover
+  }
   vec2 gx = dFdx(vQ), gy = dFdy(vQ);
   vec3 sx = dFdx(vP), sy = dFdy(vP);
   float d = length(uCam - vP), px = max(length(gx), length(gy));
