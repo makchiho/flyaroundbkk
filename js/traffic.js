@@ -46,7 +46,10 @@ function park(cell, small) {
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
-      p = L.c < 5.5 ? 0.5 : 0.3;
+      p = L.c < 5.5 ? 0.5 : 0.3,
+      half = L.w / 2,
+      by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+    let taken = 0; // the side where cars stand: on both only where a third one fits between them
     for (const side of [1, -1]) {
       if (r() > (L.c < 5.5 ? 0.75 : 0.5)) continue;
       let next = 9 + r() * 12;
@@ -62,10 +65,14 @@ function park(cell, small) {
             f = sim.outfit(5, moto, true),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
-            o = kerb(x, y, -dy / l, dx / l, side, side * (L.w / 2 - (moto ? 0.2 : 0.55)), moto ? 0.7 : 1.15);
+            o = kerb(x, y, -dy / l, dx / l, side, side * (moto ? half - 0.2 : by), moto ? 0.7 : 1.15);
           if (o === null || cleared(x - (dy / l) * o, y + (dx / l) * o)) continue;
           // now and then a street kitchen on its side-car, drawn up along the kerb
           const stall = moto && r() < 0.12;
+          if (!moto) {
+            if (by > half + 0.2 || (taken === -side && L.w < 6.2)) continue;
+            taken ||= side;
+          }
           out.push({
             ...f,
             ...(stall && { m: 'cart' }),
