@@ -63,9 +63,15 @@ async function boot() {
 let first = null; // where the lawn lies
 function stand(place, build) {
   first ??= place;
+  if (!q.has('land')) bare();
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) lawn(P);
   P.begin(build);
+}
+// the lawn takes the place of the land, which would otherwise lie over it
+function bare() {
+  Object.assign(land, { draw() {}, stream() {} });
+  E.scene.traverse((o) => /^(land|woods|sea)/.test(o.name) && (o.visible = false));
 }
 async function show(name) {
   const { place, build } = await import(`./${name}/index.js`);
