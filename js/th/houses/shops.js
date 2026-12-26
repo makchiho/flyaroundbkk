@@ -329,23 +329,25 @@ function sign(m, b, B, L, H, env) {
   );
 }
 // what stands and hangs at the foot of a front
+const ROADSIDE = 2.3;
 function clutter(m, b, B, L, w, r) {
   const { opn, home, ty, bw } = B,
-    room = Math.min(w.free, w.front ? w.kerb : 9);
+    // the first metres along the road belong to js/th/roadside: its carts, tables and scooters
+    room = Math.min(w.free, w.front ? w.kerb - ROADSIDE : 9);
   m.put(0.085, 0, 0, 0, (m) => T.meter(m, 1.75));
   if (r(1) < 0.3) m.ink([0.5, 0.51, 0.52], M.steel).rod([0.07, 1.95, 0.05], [0.07, L.g + 0.2, 0.05], 0.014, 4);
   if (b.drop > 0.5) return; // nobody knows how deep the ground lies here
   if (home || opn < 0.5) {
-    if (room > 1.4 && r(2) < 0.5) m.put(bw - 0.5, 0, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
-    if (room > 1.6 && r(3) < 0.35) m.put(0.75, 0, 0.45, 0, (m) => T.bench(m, 1.1));
+    if (room > 0.7 && r(2) < 0.5) m.put(bw - 0.5, 0, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
+    if (room > 0.7 && r(3) < 0.35) m.put(0.75, 0, 0.45, 0, (m) => T.bench(m, 1.1));
     if (r(4) < 0.4) m.put(bw / 2 + 0.6, 0, 0.3, 0, (m) => T.shoes(m, r));
     if (r(5) < 0.25) m.put(0.22, 0, 0, 0, (m) => T.letterbox(m));
     return;
   }
-  if (room < 1.2) return;
+  if (room < 0.6) return;
   if (r(2) < 0.35) m.put(0.45, 0, 0.5, r(6) - 0.5, (m) => T.plant(m, r, 0.9));
-  if (ty === 0 && room > 2) m.put(bw * 0.62, 0, 1.0, 0, (m) => T.eating(m, (n) => r(n + 40)));
-  else if (ty === 9 && room > 2) m.put(bw * 0.6, 0, 0.95, 1.4, (m) => T.scooter(m, r));
+  if (ty === 0 && room > 1.6) m.put(bw * 0.62, 0, 0.95, 0, (m) => T.eating(m, (n) => r(n + 40)));
+  else if (ty === 9 && room > 1.4) m.put(bw * 0.6, 0, 0.95, 1.4, (m) => T.scooter(m, r));
   else if (ty === 6) m.put(bw - 0.6, 0, 0.42, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(7))));
   if ((ty === 4 || ty === 6) && r(8) < 0.7) m.put(0.6, 0, 0.35, 0, (m) => T.gas(m));
 }

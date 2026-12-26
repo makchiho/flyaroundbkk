@@ -10,6 +10,7 @@ import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
+import * as solid from '../play/solid.js';
 
 // ---- the two painted sheets every facade reads; they start as one plain pixel ----
 const sheet = (w, h) => {
@@ -242,6 +243,8 @@ void main() {
 const W1 = [1, 1, 1];
 const uvq = (b, a, c, d, e, U) => b.quad(...[a, c, d, e].map((p) => b.P(...p)), null, U);
 const box5 = (b, x0, x1, y0, y1, z0, z1) => b.box((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0);
+const LEAF = 2.45, // how far a gate has been pushed open, and how far behind the fence it runs, metres
+  LEAF_Z = -0.17;
 const MODELS = {
   // condenser 0.85 x 0.6 x 0.32 m on two brackets, with its insulated pipe going up and in
   ac: (b) => {
@@ -688,14 +691,15 @@ const MODELS = {
     uvq(b.ink(0x2b2f31, KIT.bars), [-1.08, 0.77, 0], [1.2, 0.77, 0], [1.2, 1.58, 0], [-1.08, 1.58, 0], [[0, 0], [2.28, 0], [2.28, 0.81], [0, 0.81]]); // prettier-ignore
     b.ink(0x2b2f31, KIT.plain).box(0.06, 1.56, 0, 2.28, 0.04, 0.04);
   },
-  // sliding steel gate, 3.4 m, sheeted to waist height
+  // sliding steel gate, 3.4 m, sheeted to waist height; it has been pushed open, along the inside of the fence
   gate: (b) => {
     b.ink(0x8f8b82, KIT.plain);
     for (const x of [-1.76, 1.76]) b.box(x, 0, 0, 0.27, 1.8, 0.27).box(x, 1.8, 0, 0.35, 0.06, 0.35);
-    b.ink(W1, KIT.plain).box(0, 0.08, 0, 3.4, 0.72, 0.04);
-    for (const y of [0.05, 0.8, 1.66]) b.box(0, y, 0, 3.4, 0.05, 0.06);
-    for (const x of [-1.68, 0, 1.68]) b.box(x, 0.05, 0, 0.05, 1.64, 0.06);
-    uvq(b.ink(W1, KIT.bars), [-1.7, 0.85, 0], [1.7, 0.85, 0], [1.7, 1.66, 0], [-1.7, 1.66, 0], [[0, 0], [3.4, 0], [3.4, 0.81], [0, 0.81]]); // prettier-ignore
+    b.ink(0x4a4a48, KIT.steel).box(LEAF / 2, 0, LEAF_Z, 3.4 + LEAF, 0.05, 0.05); // the rail it runs on
+    b.ink(W1, KIT.plain).box(LEAF, 0.08, LEAF_Z, 3.4, 0.72, 0.04);
+    for (const y of [0.05, 0.8, 1.66]) b.box(LEAF, y, LEAF_Z, 3.4, 0.05, 0.06);
+    for (const x of [-1.68, 0, 1.68]) b.box(LEAF + x, 0.05, LEAF_Z, 0.05, 1.64, 0.06);
+    uvq(b.ink(W1, KIT.bars), [LEAF - 1.7, 0.85, LEAF_Z], [LEAF + 1.7, 0.85, LEAF_Z], [LEAF + 1.7, 1.66, LEAF_Z], [LEAF - 1.7, 1.66, LEAF_Z], [[0, 0], [3.4, 0], [3.4, 0.81], [0, 0.81]]); // prettier-ignore
   },
   // wind-driven roof ventilator
   vent: (b) => {
@@ -1342,13 +1346,13 @@ function fence(r, b, w, out, R, gate) {
     room = gate && len > 6 ? 3.5 : 0,
     n = Math.max(1, Math.round((len - room) / 2.4)),
     st = (len - room) / n;
-  const put = (name, u, sx, c) => {
+  const put = (name, u, sx, c, turn = 0) => {
     const [x, z] = P(u);
-    out[name].push(x, 0, z, yaw, sx, 0.92 + R(4) * 0.2, 1, 0, c[0], c[1], c[2], R(5));
+    out[name].push(x, 0, z, yaw + turn, sx, 0.92 + R(4) * 0.2, 1, 0, c[0], c[1], c[2], R(5));
   };
   const left = R(6) < 0.5; // which end the gate is at
   for (let i = 0; i < n; i++) put('fence', -len / 2 + (left ? room : 0) + (i + 0.5) * st, st / 2.4, paint);
-  if (room) put('gate', left ? -len / 2 + room / 2 : len / 2 - room / 2, 1, pick(COLORS.bars, R(7)));
+  if (room) put('gate', left ? -len / 2 + room / 2 : len / 2 - room / 2, 1, pick(COLORS.bars, R(7)), left ? 0 : Math.PI); // it slides towards the fence
   return true;
 }
 function dressHouse(r, b, out) {
@@ -1423,6 +1427,31 @@ function dress(r, i) {
     if (b.y) for (const k in prop) for (let q = was[k] + 1; q < out[k].length; q += 12) out[k][q] += b.y;
   }
   for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]));
+  (r.rails ??= [])[i] = rails(r.cell.mid, out);
+}
+// what stops one of a fence: rows as in js/play/solid.js, from the middle of the cell
+function rails(mid, { fence, gate }) {
+  const o = [],
+    bar = (list, q, u, w, hl, hw, h) => {
+      const [x, y, z, yaw, sx, sy] = list.slice(q, q + 6),
+        c = Math.cos(yaw),
+        n = Math.sin(yaw);
+      o.push(0, x + c * u * sx + n * w - mid.x, z - n * u * sx + c * w - mid.z, hl * sx, hw, yaw, y - 1, y + h * sy);
+    };
+  for (let q = 0; q < fence.length; q += 12) bar(fence, q, 0, 0, 1.2, 0.07, 1.6);
+  for (let q = 0; q < gate.length; q += 12) {
+    bar(gate, q, LEAF, LEAF_Z, 1.7, 0.04, 1.7);
+    for (const e of [-1.76, 1.76]) bar(gate, q, e, 0, 0.14, 0.14, 1.8);
+  }
+  return o.length ? Float32Array.from(o) : null;
+}
+// only round the player: chunk i of a cell, d metres away
+function firm(r, i, d) {
+  const here = d < 60 || (d < 110 && r.firm?.has(i));
+  if (here === !!r.firm?.has(i) || !r.rails?.[i]) return;
+  if (here) (r.firm ??= new Set()).add(i);
+  else r.firm.delete(i);
+  solid.homes?.(r.cell, 'fences ' + i, here ? { solids: r.rails[i] } : null);
 }
 function dressOne(r, b, out) {
   {
@@ -1445,7 +1474,8 @@ hooks.shift.push(() => {
 });
 const strip = (r) => {
   for (let i = 0; i < NCH * NCH; i++) if (r.done?.[i]) for (const k in prop) prop[k].drop(r.cell.key + '_' + i);
-  r.done = null;
+  for (const i of r.firm || []) solid.homes?.(r.cell, 'fences ' + i, null);
+  r.done = r.rails = r.firm = null;
 };
 // how much of each thing is drawn just now, and its triangles
 export const tally = () =>
@@ -1542,10 +1572,11 @@ export function update(dt, eye) {
     }
     r.done ??= new Uint8Array(NCH * NCH);
     for (let i = 0; i < NCH * NCH; i++) {
-      if (r.done[i]) continue;
       const cx = x0 + ((i % NCH) + 0.5) * CH,
-        cz = z1 - (Math.floor(i / NCH) + 0.5) * CH;
-      if (Math.max(Math.abs(cx - eye.x), Math.abs(cz - eye.z)) - CH / 2 > reach) continue;
+        cz = z1 - (Math.floor(i / NCH) + 0.5) * CH,
+        off = Math.max(Math.abs(cx - eye.x), Math.abs(cz - eye.z)) - CH / 2;
+      if (r.done[i]) firm(r, i, off);
+      if (r.done[i] || off > reach) continue;
       r.done[i] = 1;
       if (still) dress(r, i);
       else later(() => r.done && dress(r, i));
