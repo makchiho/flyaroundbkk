@@ -17,7 +17,7 @@ function bay(b, w, i, L, env) {
     same = h11(s * 19.3 + 4) < 0.45,
     paint = dim(housePaint(same ? h11(s * 31.7 + 2) : u(1)), 0.88 + 0.2 * u(2)),
     home = st === S0.TOWN && b.k === 0 ? true : b.k === 0 && st === S0.PLAIN,
-    style = upperStyle(same && u(4) < 0.7 ? rnd(unitKey(s, w.l, w.face, 0), 3) : u(3), false, b.f.wt, b.k === 0 ? st : 0),
+    style = upperStyle(same && u(4) < 0.7 ? rnd(unitKey(s, w.l, w.face, 0), 3) : u(3), b.town, b.f.wt, b.k === 0 ? st : 0),
     hs = u(21),
     jt = u(23),
     opn = home ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
@@ -35,7 +35,21 @@ function bay(b, w, i, L, env) {
       c = GREEN_TILES[tr < 0.06 ? 0 : tr < 0.11 ? 1 : tr < 0.16 ? 2 : 3];
     wall = (m) => m.ink(c, M.tile, s * 255, tr < 0.11 ? 10 : 20, 70, 90);
   }
-  return { key, u, paint, home, style, hs, jt, ty: Math.floor(u(22) * 16), opn, wall, same, row, bw: L.bw };
+  return {
+    key,
+    u,
+    paint,
+    home,
+    style,
+    hs,
+    jt,
+    ty: b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    opn,
+    wall,
+    same,
+    row,
+    bw: L.bw,
+  };
 }
 
 // one upper floor of one bay, in a frame whose corner is the lower left one of the bay's recess; hh: its height without the slab

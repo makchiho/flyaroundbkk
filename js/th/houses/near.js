@@ -1,2 +1,303 @@
-export async function init() {}
-export async function settle() {}
+// Within a hundred metres of the eye the painted houses of js/shade/box.js give way to built ones. A cell is cut into 25 x 25 squares of
+// 50 m; a worker builds the squares round the eye (build.js), in full within FINE metres and plainer further out. A square comes in grain by
+// grain over the painted houses, and when all of it is there a texel of the cell's tNear tells the shaders to leave theirs out.
+// When the eye moves on, all of it is given back.
+import * as THREE from 'three';
+import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
+import { hooks, later, spent } from '../../hooks.js';
+import { O, home } from '../../land/frame.js';
+import { YAOWARAT } from '../../shade/low.js';
+import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
+import { sheetJobs } from './sheet.js';
+import { openAt } from './build.js';
+const SIDE = S / 25,
+  N = 25,
+  FADE = 0.45; // seconds
+let reach = 110,
+  fine = 42,
+  worker = null,
+  asks = 0,
+  still = false,
+  shared = null, // the material of all squares that are fully there
+  shade = null,
+  thought = 1e9; // seconds since the list of squares was last gone through
+const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), t: Uint8Array, tex }
+  waiting = new Map(), // number of a question -> what to do with the answer
+  going = new Set(); // what is fading in or out: { mesh, from, to, age, then }
+export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
+/** What one bumps into in the built squares: listeners get (key, solids or null), numbers as in js/th/houses/mason.js, from the cell's middle */
+export const ears = [];
+const goods = { value: null };
+
+function paint() {
+  const c = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }),
+    t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8a8274';
+  g.fillRect(0, 0, 2048, 2048);
+  t.needsUpdate = true;
+  goods.value = t;
+  const list = sheetJobs(c);
+  list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
+}
+export async function init(ctx = {}) {
+  still = !!ctx.still;
+  if (Q.near < 2000) ((reach = 60), (fine = 24));
+  paint();
+  const u = () => ({ tGoods: goods, uFade: { value: 1 } });
+  shared = mat(NEAR_VS, nearFS(false), u());
+  shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
+  worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
+  worker.onerror = (e) => console.error('houses', e.message);
+  worker.onmessage = ({ data }) => {
+    const f = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (data.err) console.error('houses', data.err);
+    f?.(data.g);
+  };
+  hooks.cell.push((cell, D) => {
+    if (D.a || D.poly) surveys.set(cell.cx + '_' + cell.cy, { cell, D, told: false, squares: new Map(), t: null, tex: null });
+  });
+  hooks.drop.push((cell) => forget(cell.cx + '_' + cell.cy));
+  hooks.shift.push((dx, dz) => {
+    for (const o of meshes())
+      for (const m of [o.a, o.b]) {
+        m.position.x += dx;
+        m.position.z += dz;
+        place(m);
+        if (m.box) for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
+      }
+    thought = 1e9;
+  });
+}
+function* meshes() {
+  for (const v of surveys.values())
+    for (const s of v.squares.values()) {
+      if (s.o) yield s.o;
+      if (s.old) yield s.old;
+    }
+  for (const g of going) if (g.out) yield g.o;
+}
+const place = (m) => {
+  m.updateMatrix();
+  m.matrixWorld.copy(m.matrix);
+};
+function forget(key) {
+  const v = surveys.get(key);
+  if (!v) return;
+  for (const [q, s] of v.squares) {
+    drop(s.o);
+    drop(s.old);
+    tell(key, q, null);
+  }
+  for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
+  v.tex?.dispose();
+  v.cell.u.uNear.value = 0;
+  surveys.delete(key);
+  if (v.told) worker.postMessage({ forget: key });
+}
+const tell = (key, q, solids) => ears.forEach((f) => f(key + ':' + q, solids));
+function drop(o) {
+  if (!o) return;
+  scene.remove(o.a);
+  shadowScene.remove(o.b);
+  if (o.a.material !== shared) o.a.material.dispose();
+  o.g.dispose();
+  shadowsDirty();
+}
+
+// ---- a square arrives ----
+function mesh(v, r) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(r.p, 3));
+  g.setAttribute('aQ', new THREE.BufferAttribute(r.q, 4));
+  g.setAttribute('aU', new THREE.BufferAttribute(r.u, 2));
+  g.setAttribute('aC', new THREE.BufferAttribute(r.c, 4));
+  g.setAttribute('aD', new THREE.BufferAttribute(r.d, 4));
+  g.setIndex(new THREE.BufferAttribute(r.i, 1));
+  // the card has its own copy
+  for (const a of [g.index, ...Object.values(g.attributes)]) a.onUploadCallback = letGo;
+  const lo = new THREE.Vector3(...r.lo),
+    hi = new THREE.Vector3(...r.hi);
+  g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2);
+  const m = mat(
+      NEAR_VS,
+      nearFS(true),
+      { tGoods: goods, uFade: { value: 0 } },
+      { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 },
+    ),
+    a = new THREE.Mesh(g, m),
+    b = new THREE.Mesh(g, shade),
+    { mid } = v.cell;
+  for (const o of [a, b]) {
+    o.name = 'near houses';
+    o.matrixAutoUpdate = false;
+    o.position.set(mid.x, 0, mid.z);
+    place(o);
+  }
+  b.box = new THREE.Box3(lo, hi).translate(b.position);
+  b.cast = (texel) => texel < 3;
+  scene.add(a);
+  shadowScene.add(b);
+  return { a, b, g, tris: r.i.length / 3 };
+}
+function letGo() {
+  this.array = null;
+}
+// the shaders leave out (or show again) their houses in square q
+function hide(v, q, on) {
+  if (!v.tex) {
+    v.t = new Uint8Array(N * N);
+    v.tex = new THREE.DataTexture(v.t, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+    v.tex.unpackAlignment = 1;
+    v.cell.u.tNear.value = v.tex;
+  }
+  v.t[q] = on ? 255 : 0;
+  v.tex.needsUpdate = true;
+  v.cell.u.uNear.value = v.t.some((x) => x) ? 1 : 0;
+  shadowsDirty();
+}
+function fade(o, v, out, then) {
+  if (out && o.a.material === shared) {
+    o.a.material = mat(NEAR_VS, nearFS(true), { tGoods: goods, uFade: { value: 1 } });
+  }
+  halt(o);
+  going.add({ o, v, out, age: 0, then });
+}
+const halt = (o) => {
+  for (const g of going) if (g.o === o) going.delete(g);
+};
+function arrived(v, key, q, s, r, env) {
+  s.asked = 0;
+  if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
+  s.env = env;
+  s.has = s.want;
+  if (!r) return (s.none = true);
+  // what stood here until now stays until the new one is all there; what it took the place of itself goes at once
+  if (s.old) drop(s.old);
+  if (s.o) halt(s.o);
+  s.old = s.o;
+  s.o = mesh(v, r);
+  s.solids = r.solids;
+  tell(key, q, r.solids);
+  fade(s.o, v, false, () => {
+    s.o.a.material.dispose();
+    s.o.a.material = shared;
+    hide(v, q, true);
+    drop(s.old);
+    s.old = null;
+  });
+}
+function leave(v, key, q, s) {
+  v.squares.delete(q);
+  tell(key, q, null);
+  if (!s.o) return;
+  drop(s.old);
+  hide(v, q, false);
+  fade(s.o, v, true, () => drop(s.o));
+}
+
+// ---- which squares ----
+const neon = YAOWARAT.length
+  ? [0, 1].map((i) => [Math.min(...YAOWARAT.map((p) => p[i])) - 60, Math.max(...YAOWARAT.map((p) => p[i])) + 60])
+  : null;
+// the street of neon signs has fronts of its own: the painted ones stay
+const special = (x, z) => neon && home() && x > neon[0][0] && x < neon[0][1] && -z > neon[1][0] && -z < neon[1][1];
+function choose(eye) {
+  const want = [],
+    env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5);
+  for (const [key, v] of surveys) {
+    const { cell } = v,
+      x0 = cell.mid.x - S / 2,
+      z0 = cell.mid.z + S / 2,
+      lift = Math.max(0, Math.abs(eye.y - (v.floor ?? eye.y)) - 12);
+    if (eye.x < x0 - reach * 1.3 || eye.x > x0 + S + reach * 1.3 || eye.z > z0 + reach * 1.3 || eye.z < z0 - S - reach * 1.3) {
+      for (const [q, s] of v.squares) leave(v, key, q, s);
+      if (v.told) (worker.postMessage({ forget: key }), (v.told = false));
+      continue;
+    }
+    const far = (q) => {
+      const x = x0 + ((q % N) + 0.5) * SIDE,
+        z = z0 - (Math.floor(q / N) + 0.5) * SIDE,
+        d = Math.hypot(Math.max(Math.abs(eye.x - x) - SIDE / 2, 0), Math.max(Math.abs(eye.z - z) - SIDE / 2, 0), lift);
+      return special(x, z) ? 1e9 : d;
+    };
+    for (const [q, s] of v.squares) if (far(q) > reach * 1.15) leave(v, key, q, s);
+    const at = (e, o) => Math.floor((e - o) / SIDE),
+      r = Math.ceil(reach / SIDE),
+      i0 = at(eye.x, x0),
+      j0 = at(z0, eye.z);
+    for (let j = Math.max(0, j0 - r); j <= Math.min(N - 1, j0 + r); j++)
+      for (let i = Math.max(0, i0 - r); i <= Math.min(N - 1, i0 + r); i++) {
+        const q = i + N * j,
+          d = far(q);
+        if (d > reach) continue;
+        let s = v.squares.get(q);
+        if (!s) v.squares.set(q, (s = { want: 0, has: 0, asked: 0 }));
+        if (s.none) continue;
+        s.want = d < fine || (s.has === 2 && d < fine * 1.35) ? 2 : 1;
+        // built again when shops have opened or shut since
+        const stale = s.env && Math.abs(s.env.share - env.share) > 0.12;
+        if (!s.asked && (s.has !== s.want || stale)) want.push({ d: d + (s.has ? 30 : 0), v, key, q, s });
+      }
+  }
+  want.sort((a, b) => a.d - b.d);
+  for (const { v, key, q, s } of want) {
+    if (waiting.size > (still ? 8 : 1)) break;
+    if (!v.told) {
+      if (!v.cell.full) continue; // its outlines are on their way
+      const { a, b, ag, poly, cars, lanes } = v.D,
+        lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
+        { mid } = v.cell;
+      worker.postMessage({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
+      v.told = true;
+      v.floor = ag?.length ? ag[0] : 0;
+    }
+    const id = ++asks;
+    s.asked = id;
+    waiting.set(id, (g) => arrived(v, key, q, s, g, env));
+    worker.postMessage({ build: key, q, detail: s.want, env, id });
+  }
+  return want.length;
+}
+let left = 0;
+export function update(dt, eye) {
+  if (!worker) return;
+  const t = performance.now();
+  thought += dt;
+  if (thought > 0.12) {
+    thought = 0;
+    left = choose(eye);
+  }
+  for (const g of [...going]) {
+    g.age += dt;
+    const k = still ? 1 : Math.min(1, g.age / FADE);
+    g.o.a.material.uniforms.uFade.value = g.out ? -k : k;
+    if (k < 1) continue;
+    going.delete(g);
+    g.then();
+  }
+  stats.ms = performance.now() - t;
+  stats.most = Math.max(stats.most, stats.ms);
+}
+export const busy = () => left > 0 || waiting.size > 0 || going.size > 0;
+export function tally() {
+  stats.squares = stats.tris = stats.solids = 0;
+  for (const v of surveys.values())
+    for (const s of v.squares.values()) if (s.o) (stats.squares++, (stats.tris += s.o.tris), (stats.solids += s.solids.length / 8)); // prettier-ignore
+  return stats;
+}
+/** For still pictures: everything round the eye at once */
+export async function settle(eye) {
+  thought = 1e9;
+  for (let i = 0; i < 600; i++) {
+    update(0.2, eye);
+    if (i > 2 && !busy()) break;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  return tally();
+}

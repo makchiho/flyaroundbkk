@@ -1,6 +1,6 @@
 // Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
 // turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
-import { form, read, readPoly, rings, seedOf, square, Streets, Plan } from './rules.js';
+import { form, read, readPoly, rings, seedOf, Streets, Plan } from './rules.js';
 export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
 const FAR = 9; // how far we look for the next house
 const lin = (v) => v ** 2.2;
@@ -8,8 +8,9 @@ const lin = (v) => v ** 2.2;
 const colour = (q) => [lin(Math.floor(q / 2048) / 31), lin((Math.floor(q / 32) % 64) / 63), lin((q % 32) / 31)];
 
 export class Survey {
-  // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell
-  constructor(D, S) {
+  // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell; town(x, z): in Bangkok's old town?
+  constructor(D, S, town = () => false) {
+    this.town = town;
     this.D = D;
     this.S = S;
     this.at = new Map(); // square: [boxes, outlines]
@@ -26,7 +27,8 @@ export class Survey {
           x = (a[i] / 65535 - 0.5) * S,
           z = (0.5 - a[i + 1] / 65535) * S;
         if (k !== 8) this.plan.box(x, z, Math.cos(an), Math.sin(an), a[i + 2] / 100, a[i + 3] / 100, 1 + (id++ % 255));
-        if (NEAR_KINDS.has(k)) list(square(x, z, S))[0].push(i);
+        // the square as the shader works it out, or a house on the line would be drawn twice or not at all
+        if (NEAR_KINDS.has(k)) list(Math.floor((a[i] * 25) / 65536) + 25 * Math.floor((a[i + 1] * 25) / 65536))[0].push(i);
       }
     if (poly) {
       const tris = new Map(),
@@ -38,7 +40,7 @@ export class Survey {
         if (!NEAR_KINDS.has(k)) continue;
         starts.push(o.ring[1]);
         tris.set(o.ring[1], []);
-        list(square(o.x, o.z, S))[1].push({ ...o, k, tris: tris.get(o.ring[1]) });
+        list(Math.floor(poly.ag[o.ring[0] * 2 + 1] / 64))[1].push({ ...o, k, tris: tris.get(o.ring[1]) });
       }
       // the triangles of the roofs, each to the outline whose corners it uses
       for (let t = 0; t < poly.i.length; t += 3) {
@@ -90,6 +92,7 @@ export class Survey {
       out.push({ k, st, s, reg: region, H, f: { hr: 0, rl: 0.5, ov: 0, par: 0, wt: H, H, foot: 0 }, x: o.x, y: poly.ag ? poly.ag[v * 2] : 0, z: o.z, yaw: 0, L: o.L, W: o.W, drop: poly.ag ? poly.ag[v * 2 + 1] % 64 : 0, rc: colour(A[v * 5 + 2]), walls, tris: o.tris }); // prettier-ignore
     }
     for (const h of out) {
+      h.town = this.town(h.x, h.z);
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
