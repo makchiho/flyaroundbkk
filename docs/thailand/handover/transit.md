@@ -63,7 +63,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
-then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/worker.js (nothing of the map on
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: who sits in the player's train is kept as sharp as its walls), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
