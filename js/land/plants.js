@@ -4,19 +4,20 @@ import * as THREE from 'three';
 import { O } from './frame.js';
 import { land, cover, KIND } from './index.js';
 import { WEST, SOUTH } from './height.js';
-import { sight } from './quadtree.js';
+import { ring } from './ring.js';
+import { kept } from '../th/pads.js';
 import { PLANT_VS, PLANT_FS } from '../shade/land-plants.js';
 import { COMMON } from '../shade/common.js';
 const v = (value) => ({ value });
 // side of a square, metres; hills along it; blades in a hill; pieces of a blade; how much broader; distances [0 there, all there, still there, gone]
 const RINGS = [
-  { side: 2.5, hills: 10, blades: 11, bits: 3, broad: 1, d: [-2, -1, 7, 11] },
-  { side: 5, hills: 12, blades: 10, bits: 2, broad: 1.5, d: [7, 11, 24, 34] },
-  { side: 15, hills: 17, blades: 9, bits: 1, broad: 2.4, d: [24, 34, 85, 120] },
-  { side: 60, hills: 26, blades: 8, bits: 1, broad: 4, d: [85, 120, 260, 420] },
+  { side: 2.5, hills: 11, blades: 13, bits: 3, broad: 1, d: [-2, -1, 7, 11] },
+  { side: 5, hills: 15, blades: 11, bits: 2, broad: 1.5, d: [7, 11, 24, 34] },
+  { side: 15, hills: 21, blades: 10, bits: 1, broad: 2.4, d: [24, 34, 85, 120] },
+  { side: 60, hills: 30, blades: 8, bits: 1, broad: 4, d: [85, 120, 260, 420] },
 ];
 const bare = new Uint8Array(32);
-bare[KIND.water] = 1;
+bare[KIND.water] = bare[25] = bare[26] = 1;
 export const stat = { squares: 0, tris: 0 };
 const rings = [],
   up = v(0);
@@ -96,36 +97,20 @@ const grows = (E, N, s) => {
     }
   return false;
 };
-export function draw({ camera, high, pv, px }) {
-  const e = camera.position,
-    eE = e.x + O.x,
-    eN = -(e.z + O.z),
-    sees = sight(pv);
-  up.value = e.y - high;
+const span = [0, 0];
+export function draw({ camera, high, sees, px }) {
+  up.value = camera.position.y - high;
   stat.squares = stat.tris = 0;
   for (const r of rings) {
     const s = r.side,
-      out = Math.sqrt(Math.max(0, r.d[3] ** 2 - high * high)),
-      list = [];
-    if (high < r.d[3])
-      for (let j = Math.floor((eN - out) / s); j <= (eN + out) / s; j++)
-        for (let i = Math.floor((eE - out) / s); i <= (eE + out) / s; i++) {
-          const E = i * s,
-            N = j * s,
-            dx = Math.max(E - eE, 0, eE - E - s),
-            dy = Math.max(N - eN, 0, eN - N - s),
-            d = Math.hypot(dx, dy, high),
-            f = Math.hypot(Math.max(eE - E, E + s - eE), Math.max(eN - N, N + s - eN), high);
-          if (d > r.d[3] || f < r.d[0]) continue;
-          const x = E - O.x,
-            z = -N - O.z,
-            y = land.at(x + s / 2, z - s / 2),
-            room = 2.5 + s * 0.3;
-          if (!sees(x - 1, y - room, z - s - 1, x + s + 1, y + room + 1, z + 1) || !grows(E, N, s)) continue;
-          list.push([d, x, z]);
-        }
-    list.sort((a, b) => a[0] - b[0]);
-    const n = Math.min(list.length, r.most);
+      list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
+        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'tree'))) return null;
+        const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
+        span[0] = y - 2.5 - s * 0.3;
+        span[1] = y + 3.5 + s * 0.3;
+        return span;
+      }),
+      n = Math.min(list.length, r.most);
     for (let i = 0; i < n; i++) r.a.array.set([list[i][1], list[i][2], s], i * 3);
     r.g.instanceCount = n;
     r.o.visible = n > 0;

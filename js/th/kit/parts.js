@@ -2,7 +2,7 @@
 import { naga } from './figures.js';
 import { chedi } from './chedi.js';
 import { chofa, pyramid, roof } from './roof.js';
-import { column } from './halls.js';
+import { column, hall } from './halls.js';
 import { indented, lotus, polygon, square } from './outline.js';
 const { max, min, round, sin, cos, PI, hypot, atan2 } = Math;
 /** A wall that follows the land along points [x, z]. o: h, t: height and thickness; coping: 'round' | 'tile' | 'flat'; posts: metres between piers; niches; close: joins the ends; gaps: [[from, to], ...] metres along it that are left open */
@@ -326,4 +326,49 @@ export function spiritHouse(g, h = 2.1) {
     roof(g, { style: 'central', w: 0.72, l: 0.8, y: 0, h: 0.42, laps: 2, front: 1, back: 1, gableOver: 0 }),
   );
   return g;
+}
+/** A library of scriptures (ho trai): a small hall of wood, gilded, high on a base of masonry; windows below are only painted on. w, l: of the hall; h: height of the base */
+export function library(
+  g,
+  { style = 'lanna', w = 4.2, l = 6.2, h = 3.4, skin = ['stencil', 0x5a1410, { age: 0.25, glow: 0.8 }] } = {},
+) {
+  g.ink('wash', undefined, { age: 0.45, glow: 0.7 });
+  g.courses(square(w * 1.5, l * 1.32), lotus(h * 0.3, 0.16));
+  g.push().move(0, h * 0.3, 0).courses(square(w * 1.32, l * 1.22), [[0, 0], [0, h * 0.58], [0.12, h * 0.62], [0.12, h * 0.68], [0.02, h * 0.7]]).pop(); // prettier-ignore
+  if (g.fine) for (const s of [90, 270]) for (const x of [-0.3, 0, 0.3]) g.at(0, h * 0.3, 0, s, 1, (g) => g.at(x * l * 1.22, h * 0.13, w * 0.66, 0, 1, (g) => g.ink('stucco', undefined, { age: 0.4, glow: 0.8 }).plate([[-0.34, 0], [0.34, 0], [0.34, h * 0.26], [0, h * 0.38], [-0.34, h * 0.26]], 0, 0.07))); // prettier-ignore
+  g.at(0, h, 0, 0, 1, (g) => hall(g, { style, w, l, floor: 0.25, wall: 2.1, bays: 4, porch: [1, 0], aisles: 0, front: 1, steps: 0, walls: skin, inner: skin, base: 'stencil', windows: { w: 0.55, h: 1, y: 0.5 }, doors: { w: 0.9, h: 1.6 }, columns: { r: 0.11, mat: 'stencil' } })); // prettier-ignore
+  // a stair as steep as a ladder
+  const n = round(h / 0.24), z = (l * 1.22) / 2; // prettier-ignore
+  g.ink('wash', undefined, { age: 0.45 });
+  for (let i = 0; i < n; i++) g.box(0, 0, z + (n - i) * 0.11, 1, (h * (i + 1)) / n, (n - i) * 0.22, { no: 'z' });
+  return g;
+}
+/** the props of carved and painted wood that people lean against a holy tree: n of them round it, r metres away */
+export function props(g, n = 14, r = 2.6, h = 3) {
+  const C = [0xc8402a, 0xe0a030, 0x3a7a4a, 0xd8d0b8, 0x2a5a8a, 0xb86a3a];
+  g.push().solid(false);
+  for (let i = 0; i < n; i++)
+    g.at(0, 0, 0, (i * 360) / n + ((i * 37) % 11), 1, (g) => {
+      const a = h * (0.8 + 0.1 * ((i * 5) % 4)), R = r * (0.9 + 0.05 * ((i * 3) % 5)); // prettier-ignore
+      g.ink('plain', C[i % 6], { age: 0.4 }).beam([0, 0, R], [0, a, R * 0.32], 0.09);
+      if (g.fine)
+        g.beam([-0.16, a * 1.06, R * 0.3], [0, a * 0.93, R * 0.34], 0.07).beam(
+          [0.16, a * 1.06, R * 0.3],
+          [0, a * 0.93, R * 0.34],
+          0.07,
+        );
+    });
+  return g.pop();
+}
+/** a well with a kerb, a frame of wood and a bucket */
+export function well(g, r = 0.7) {
+  g.ink('brick', undefined, { p: 0.3, q: 0.3, age: 0.5 }).round([[r * 1.2, 0], [r * 1.2, 0.8], [r * 1.24, 0.82], [r * 1.24, 0.9], [r, 0.9], [r, 0.1]], 18); // prettier-ignore
+  g.ink('room').round([[r, 0.12], [0, 0.12]], 14); // prettier-ignore
+  g.ink('teak', undefined, { age: 0.7 })
+    .both((g) => g.box(r * 1.35, 0, 0, 0.12, 2.1, 0.12))
+    .box(0, 2.05, 0, r * 3.2, 0.12, 0.12, { under: true });
+  g.push().turn(90);
+  roof(g, { style: 'plain', mat: 'shingle', field: 0x70604e, gable: null, w: 1.6, l: r * 3.8, y: 2.1, h: 0.5 });
+  g.pop();
+  return g.ink('metal', 0x6a7074, { age: 0.6 }).round([[0.12, 1.1], [0.16, 1.4], [0.14, 1.4]], 9).ink('rope').tube([[0, 1.4, 0, 0.012], [0, 2.05, 0, 0.012]], 4); // prettier-ignore
 }

@@ -141,7 +141,7 @@ export function sky(box, api) {
   const now = el('button', { type: 'button', className: 'word', textContent: t('now') });
   now.onclick = () => (page('now').click(), setTimeout(() => ((time.value = api.hour()), set()), 2200));
   const kinds = el('div', { className: 'pick', role: 'group', 'aria-label': t('weather') });
-  for (const k of ['clear', 'haze', 'rain', 'storm']) {
+  for (const k of ['live', 'clear', 'haze', 'rain', 'storm']) {
     const b = el('button', { type: 'button', textContent: t(k), 'aria-pressed': String(api.weather() === k) });
     b.onclick = () => {
       document.querySelector(`#sky [data-k=${k}]`)?.click();
