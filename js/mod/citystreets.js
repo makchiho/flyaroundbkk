@@ -74,7 +74,7 @@ function pavement(cell, D) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('aR', new THREE.BufferAttribute(A, 4));
   g.setIndex(new THREE.BufferAttribute(I, 1));
-  g.boundingSphere = cell.ball;
+  g.boundingSphere = cell.ball.clone(); // the cell's own moves with it, this one with the matrix of the shape
   const m = new THREE.Mesh(
     g,
     mat(
