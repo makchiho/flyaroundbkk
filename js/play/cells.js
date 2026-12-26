@@ -2,6 +2,7 @@
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
+import { O } from '../land/frame.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
 const S = 1250,
   SIDE = S / 8,
@@ -24,14 +25,19 @@ export class CellSource {
     this.z0 = this.north - rim * SIDE;
     this.side = SIDE;
     this.n = 8 + 2 * rim;
+    this.middle = [this.west + S / 2, this.north + S / 2];
     this.bins = new Map(); // block -> what is in it
+    this.gone = new Set(); // houses that stand there with their rooms, see homes() in solid.js: number in D.a, or -1 - first corner in D.poly
   }
   // the outlines of the houses are only there while the eye is near, see plans() in js/engine.js
   get ready() {
     return this.cell.full !== false;
   }
+  key(i, j) {
+    return Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
+  }
   bin(i, j) {
-    const k = Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
+    const k = this.key(i, j);
     let b = this.bins.get(k);
     if (!b) this.bins.set(k, (b = { box: [], ring: [], line: [], tree: [] }));
     return b;
@@ -76,10 +82,33 @@ export class CellSource {
   make(i, j, put) {
     const b = this.bins.get(j * this.n + i);
     if (!b) return;
-    for (const k of b.box) this.house(k, put);
-    for (let k = 0; k < b.ring.length; k += 2) this.outline(b.ring[k], b.ring[k + 1], put);
+    for (const k of b.box) this.plain(k, put);
+    for (let k = 0; k < b.ring.length; k += 2) this.plain(-1 - b.ring[k], put, b.ring[k + 1]);
     for (const [L, k] of b.line) this.stretch(L, k, (shape) => put(shape, true));
     for (const k of b.tree) this.tree(k, put);
+  }
+  // one house as a box or by its outline, unless it is there with its rooms
+  plain(id, put, to) {
+    if (this.gone.has(id)) return;
+    const mine = (shape) => {
+      shape.house = id;
+      put(shape);
+    };
+    if (id >= 0) this.house(id, mine);
+    else this.outline(-1 - id, to, mine);
+  }
+  // the block a house is sorted into, and where its outline ends
+  home(id) {
+    const { a, poly } = this.D,
+      [x, z] =
+        id >= 0
+          ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
+          : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]],
+      k = this.key(Math.floor((x - this.x0) / SIDE), Math.floor((z - this.z0) / SIDE)),
+      ring = this.bins.get(k)?.ring || [];
+    let to = 0;
+    if (id < 0) for (let i = 0; i < ring.length; i += 2) if (ring[i] === -1 - id) to = ring[i + 1];
+    return [k, to];
   }
   // the same sums as in js/shade/box.js
   house(i, put) {
@@ -126,12 +155,15 @@ export class CellSource {
       kind = 'metal';
     } else if (k === 9) base = Math.max(H - base * 4 - 0.3, 0);
     else base = Math.max(H - base - 0.3, 0);
-    const y = this.foot(x, z);
-    put(new Box(x, z, yaw, L / 2 || 0.1, half, y + (base ? base : -2), y + top, kind, rise, rail, lean));
+    // outside Bangkok the worker has found the floor, and how far the ground falls away below it
+    const { ag } = this.D,
+      y = ag ? ag[i / 2] : 0,
+      down = ag ? ag[i / 2 + 1] + 1 : 2;
+    put(new Box(x, z, yaw, L / 2 || 0.1, half, y + (base ? base : -down), y + top, kind, rise, rail, lean));
   }
   // height of the ground a thing stands on
   foot(x, z) {
-    return land.on ? this.land(x, z) : 0;
+    return land.at(x - O.x, z - O.z);
   }
   outline(from, to, put) {
     const { p, a } = this.D.poly || {},
@@ -165,8 +197,10 @@ export class CellSource {
     }
     close();
     const H = a[from * 5 + 4],
-      y = this.foot(E[0], E[1]);
-    put(new Outline(Float64Array.from(E), y - 2, y + H));
+      { ag } = this.D.poly,
+      y = ag ? ag[from * 2] : 0,
+      down = ag ? ag[from * 2 + 1] + 1 : 2;
+    put(new Outline(Float64Array.from(E), y - down, y + H));
   }
   // the edge of a road at point i: how far to go sideways for one metre of width, as ribbon() in js/worker.js does it
   edge(L, i) {
@@ -218,9 +252,16 @@ export class CellSource {
       rail = L.c >= 8,
       ha = L.h ? L.h[i] : 0,
       hb = L.h ? L.h[i + 1] : 0,
-      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & 8 ? 'earth' : L.c < 5 ? 'asphalt' : 'concrete';
+      // L.g: height of the bed above the sea, where the ground is not level (js/roadbed.js)
+      ya = L.g ? L.g[i] : 0,
+      yb = L.g ? L.g[i + 1] : 0,
+      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & (8 | 64) ? 'earth' : L.c < 5 ? 'asphalt' : 'concrete';
     if (Math.max(ha, hb) < 0.05) {
-      if (L.w > 0) put(new Street(ax, az, bx, bz, L.w / 2, PAVE[L.c] || 0, kind, L.c));
+      if (L.w > 0) {
+        const s = new Street(ax, az, bx, bz, L.w / 2, L.g ? Math.max(PAVE[L.c] || 0, 2.5) : PAVE[L.c] || 0, kind, L.c);
+        if (L.g) ((s.ya = ya), (s.yb = yb));
+        put(s);
+      }
       return;
     }
     const deep = rail ? 1.7 : 1.5,
@@ -228,10 +269,8 @@ export class CellSource {
       w = rail ? Math.max(L.w / 2, 2.35) : L.w / 2,
       [ux, uy] = this.edge(L, i),
       [vx, vy] = this.edge(L, i + 1),
-      ya = this.foot(ax, az) + ha,
-      yb = this.foot(bx, bz) + hb,
       q = [ax - ux * w, az + uy * w, bx - vx * w, bz + vy * w, bx + vx * w, bz - vy * w, ax + ux * w, az - uy * w],
-      deck = new Deck(L, ax, ya, az, bx, yb, bz, q, Math.min(ha, hb) > 0.3 ? deep : 0, kind);
+      deck = new Deck(L, ax, ya + ha, az, bx, yb + hb, bz, q, Math.min(ha, hb) > 0.3 ? deep : 0, kind);
     put(deck);
     if (Math.min(ha, hb) <= 0.3) return;
     // parapets, a hand's breadth thick, inside the edge
@@ -239,7 +278,7 @@ export class CellSource {
       under = (y, h) => (h < deep * 0.6 + 0.4 ? y - h - 1 : y - deep * 0.6);
     for (const s of [-1, 1]) {
       const edge = new Wall(ax + ux * k * s, az - uy * k * s, bx + vx * k * s, bz - vy * k * s,
-        under(ya, ha), ya + high, under(yb, hb), yb + high, 0.125); // prettier-ignore
+        under(ya + ha, ha), ya + ha + high, under(yb + hb, hb), yb + hb + high, 0.125); // prettier-ignore
       edge.of = deck;
       put(edge);
     }
@@ -255,7 +294,7 @@ export class CellSource {
         x = ax + (bx - ax) * t,
         z = az + (bz - az) * t;
       if (h < 4.2) continue;
-      const y = this.foot(x, z);
+      const y = ya + (yb - ya) * t;
       put(new Box(x, z, Math.atan2(uy, ux), r, r * 0.8, y - 2, y + h - deep));
     }
   }

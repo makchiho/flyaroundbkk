@@ -84,7 +84,7 @@ export class Mini {
       const d = hypot(X, Y),
         most = r - 11;
       if (d > most) {
-        if (m.kind === 'place' || m.kind === 'other') continue;
+        if (m.kind === 'place' || m.kind === 'find' || m.kind === 'other') continue;
         X *= most / d;
         Y *= most / d;
       }
@@ -161,6 +161,7 @@ export class Mini {
       g.fill();
     } else if (m.kind === 'friend') dot(5, '#ffd9e9', '#14181d');
     else if (m.kind === 'other') dot(4, m.colour || '#9fd6ff', '#14181d');
+    else if (m.kind === 'find') dot(3.4, '#ffd36b', 'rgba(20,24,29,.85)', 2.5);
     else dot(2.2, 'rgba(255,255,255,.85)', 'rgba(20,24,29,.7)', 1.5);
   }
 }

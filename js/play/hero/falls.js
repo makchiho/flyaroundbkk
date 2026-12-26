@@ -10,7 +10,7 @@ export const FALLS = {
   stand() {
     const p = still();
     for (const s of SIDES) {
-      arm(p, s, 0.13, -1, 0.02);
+      arm(p, s, 0.36, -1, 0.04); // clear of the hips, so that the hands do not push the cloth
       set(p, 'thigh' + s, spin([0, 0, 1], s === 'L' ? -0.035 : 0.035));
     }
     return p;

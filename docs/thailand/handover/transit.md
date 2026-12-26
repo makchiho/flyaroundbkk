@@ -39,7 +39,7 @@ never been opened since transit joined it. Looking is the first job, not one of 
 - **It does not quite fit sideways.** The bridge is built round x = -0.3; our line runs at x = .25 (town end), -.35 (z 46), -.38 (z 0), -.23 (z -53), .16 (far end),
   .82 (end of the viaduct). The widest car is 3.03 m between trusses 4.2 m apart: 58 cm to spare, 55 of them used up at the town end. Cure: lay the course dead straight
   at x = -0.3 from s 119222 to 119545 and blend over 60 m on both sides (in `lines.js`, after the course is read, both in `take()` and in `load()`).
-  `kwai.mjs` prints these numbers once `js/th/kwai-bridge` is in the branch.
+  `node tools/dev/transit/kwai.mjs` prints these numbers.
 - The part is in branch `transit` since 427c467 and **not yet in `thailand`** when this was written.
 
 ## Other agreements
@@ -85,7 +85,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 ## The next ten steps
 1. `tools/dev/setup.sh transit`; the tests above; then the whole page in Bangkok once: does it start, do trains, boats and planes appear, is anything double?
 2. `look.sh 1`, `2`, `3`; repair the worst three things of each, again and again. Paint chips on inner walls first (`K.paint` in skin.js).
-3. Straighten the course on the Kwai bridge (above), merge with sukhothai, look at it together with a train on it.
+3. Straighten the course on the Kwai bridge (above), look at it together with a train on it (the bridge itself is in the branch now).
 4. Call `lay()` for tracks and stations; see that the map worker calls `clear.js`; look at Hua Hin, Chiang Mai and Tham Krasae on real ground.
 5. Ride: a picture from a third-class seat by the open window, from the door, the sleeper at night; then a flight in each craft, seen from behind and inside.
 6. Level crossings with bells and barriers, then signals, points and buffer stops.

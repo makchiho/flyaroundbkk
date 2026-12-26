@@ -6,6 +6,7 @@ const NEW = {
   stamps: {}, // id of a province or place -> day it was stamped, as 2026-12-26
   cards: {}, // postcards whose picture was taken
   food: {}, // street food found: id -> day
+  finds: {}, // things found at the famous places: 'place/point' -> [day, English, Thai]
   pins: [], // [E, N, name]
   garage: ['tuktuk'],
   best: {}, // time trials: id -> seconds

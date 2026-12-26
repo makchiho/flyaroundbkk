@@ -65,6 +65,26 @@ export class Feet {
     this.go = false;
     this.speed = 0;
   }
+  /** comes down running: one foot lands, the other is still on its way */
+  touch(W, vx, vz, ground) {
+    const v = hypot(vx, vz);
+    this.stand(W, ground);
+    if (v < 0.6) return;
+    this.speed = v;
+    this.go = true;
+    const first = this.phase < 0.5 ? this.L : this.R,
+      d = PACE(v, 1),
+      ahead = ((d * PACE(v, 0)) / v / 2 - 0.03) * W.k;
+    this.phase = first === this.L ? 0.01 : 0.51;
+    first.x += vx * ahead;
+    first.z += vz * ahead;
+    this.settle(first, ground, W);
+    const o = first === this.L ? this.R : this.L;
+    o.x -= vx * 0.1 * W.k;
+    o.z -= vz * 0.1 * W.k;
+    this.lift(o);
+    o.u = clamp((0.51 - d) / (1 - d));
+  }
   settle(f, ground, W) {
     const g = ground(f.x, f.z, f.y ?? W.y);
     f.y = g.y;

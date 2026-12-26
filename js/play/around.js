@@ -18,7 +18,7 @@ function parked(x, z) {
   for (const list of Tr.parked.values()) {
     const a = list[0];
     if (!a || Math.abs(a.x - x) > 1900 || Math.abs(a.z - z) > 1900) continue; // another cell
-    for (const v of list) if (Math.abs(v.x - x) < 45 && Math.abs(v.z - z) < 45) stood.push(box(v, v.x, 0, v.z, v.a));
+    for (const v of list) if (Math.abs(v.x - x) < 45 && Math.abs(v.z - z) < 45) stood.push(box(v, v.x, v.y || 0, v.z, v.a));
   }
   at = [x, z];
   since = 0;

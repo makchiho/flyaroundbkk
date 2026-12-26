@@ -2,7 +2,7 @@
 // riverside at Tha Tien. One light model of everything is always there (one draw call); each part changes to its fine model as the eye comes near.
 import * as THREE from 'three';
 import { stay as add, Q as QUALITY, shadowsDirty } from '../../engine.js';
-import { later } from '../../hooks.js';
+import { hooks, later } from '../../hooks.js';
 import { plant } from '../../trees.js';
 import { addLamps } from '../../lights.js';
 import { walkway, crowd } from '../../mod/people.js';
@@ -83,6 +83,7 @@ class Copies {
     this.reach = reach;
     this.now = new THREE.Vector3(...reach); // shared with both materials
     this.kinds = [this.make(f, true)];
+    if (name !== 'pot') for (const g of hooks.copies) g(this.kinds[0].g, Float32Array.from(this.rows.flat(2)));
     if (reach[2]) this.kinds.push(this.make(f, false));
   }
   make(f, fine) {
@@ -145,7 +146,7 @@ export function init(ctx) {
   for (const [x, y, h, a, s, c] of L.small) C.smallest(g.push().at(x, y, a, h).size(s), c).pop();
   for (const [x, y, h, a, s] of L.gate) C.farGate(g.push().at(x, y, a, h).size(s)).pop();
   crowdOf.to = g.i;
-  far = add(g.geo(), ...material('far'));
+  far = add(g.geo(), ...material('far'), 0, 'pho far');
   far.all = far.g.index.array.slice();
   far.tris = g.i / 3;
   images.length = 0; // filled again by the fine galleries

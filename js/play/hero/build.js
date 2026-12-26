@@ -13,6 +13,7 @@ import { sandals, surface, trainers } from './shoes.js';
 import { FALLS } from './falls.js';
 import { P3, chart, pick } from './chart.js';
 import { hair } from './hair.js';
+import { gear } from './gear.js';
 
 // What a corner is made of; the shader knows how each takes light
 export const STUFF = { skin: 0, eye: 1, knit: 2, linen: 3, denim: 4, rubber: 5, leather: 6, sport: 7, plastic: 8, straw: 9, metal: 10, glass: 11, strap: 12, hair: 13, gum: 14, tooth: 15, scalp: 16 }; // prettier-ignore
@@ -175,8 +176,9 @@ export function make(look, detail = 1) {
     fc = face({ ...FACE, fem: b.fem, ...look.face }),
     weigh = weigher(at),
     R = new Rack(),
-    s = detail > 0.7 ? 1 : detail > 0.25 ? 1.65 : 2.6, // how much coarser
-    C = { look, detail, b, at, F, fc, weigh, R, s, rnd: dice(look.seed ?? 7) },
+    s = detail > 0.7 ? 1.2 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
+    sh = detail > 0.7 ? 1.03 : s, // the head less so
+    C = { look, detail, b, at, F, fc, weigh, R, s, sh, rnd: dice(look.seed ?? 7) },
     layers = [];
   // ---- the body in one piece: clothes fall on it in a few poses, then only what shows of it is kept ----
   const skin = hold(
@@ -220,10 +222,15 @@ export function make(look, detail = 1) {
     wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, legs.cut), legs.stuff ?? 'denim', SLOT.legs);
     wear(cutting.top(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
-  body(C, skin, (x, y, z) => layers.some(({ g }) => g.hems.every((h) => h(x, y, z) > 0.022) && g.solid(x, y, z) < 0.004));
+  body(C, skin, (x, y, z) =>
+    layers.some(
+      ({ g }) => g.hems.every((h, i) => h(x, y, z) > (g.slips?.[i] ?? 0.022)) && g.solid(x, y, z) < (y < 1.02 ? 0.014 : 0.004),
+    ),
+  );
   head(C);
   feet(C);
   for (const l of layers) sheet(C, l, layers);
+  gear(Object.assign(C, { falls }), STUFF, SLOT, { rigid, ribbon, smooth });
   const soft = hair(C, STUFF, SLOT);
   return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
@@ -239,7 +246,7 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   let M = m;
   if (over.length && !g.over) {
     // the waistband under a shirt that hangs over it goes, but not close to the shirt's hem, which may lift
-    M = cut(m, (x, y, z) => !over.some((l) => l.g.hems.every((h) => h(x, y, z) > 0.07)));
+    M = cut(m, (x, y, z) => !over.some((l) => l.g.hems.every((h) => h(x, y, z) > 0.04)));
     const f = M.from;
     M = {
       ...M,
@@ -387,7 +394,7 @@ function fingers(m, F) {
   }
 }
 
-function head({ R, F, fc, s, detail, look }) {
+function head({ R, F, fc, sh: s, detail, look }) {
   const H = HEAD[1],
     solid = (x, y, z) => (y < 1.58 ? melt(fc.skin(x, y, z), F.neck(abs(x), y, z), 0.02) : fc.skin(x, y, z)),
     whole = (x, y, z) => (y < 1.5 ? melt(solid(x, y, z), F.body(x, y, z), 0.012) : solid(x, y, z)),
@@ -543,10 +550,11 @@ function feet({ R, F, at, look, s, detail }) {
   }
   // the foot itself, standing on the sole
   const m = bend(net(F.shank, ...grid(0.0058 * s, 0.075)), 1),
-    lift = 0.0165,
+    lift = kind === 'bare' ? 0 : 0.0165,
     ao = Array.from({ length: m.P.length / 3 }, (_, i) => openness(F.shank, ...P3(m.P, i), P3(m.N, i), 0.02));
   for (let i = 1; i < m.P.length; i += 3) m.P[i] += lift * ss(0.13, 0.03, m.P[i]);
   twice(R, m, STUFF.skin, SLOT.hand, { ao: (i) => ao[i] });
+  if (kind === 'bare') return;
   const S = sandals(look.feet.cut),
     so = bend(tread(S.sole(detail > 0.7 ? 46 : 22)), 0);
   twice(R, so, STUFF.rubber, SLOT.sole, { uv: (i) => so.uvs[i], ao: low(so, 0.012) });
