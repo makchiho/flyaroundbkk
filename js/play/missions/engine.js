@@ -15,7 +15,7 @@ import { flatten, readTime } from './steps.js';
 import { holds } from './cond.js';
 import { RIDES, fits } from './rides.js';
 import { Path, Mover } from './mover.js';
-const { max, min, hypot, abs, exp } = Math,
+const { max, min, hypot, abs, exp, sin, cos } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   gap = (a, b) => hypot(a.E - b.E, a.N - b.N),
   arr = (a) => (Array.isArray(a) ? a : a === undefined ? [] : [a]);
@@ -809,6 +809,10 @@ function moved(run, s, m, dt) {
   m.mine = M.path.along(W.me.E, W.me.N, m.mine).s;
   if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine, 1 - 0.06 * min(run.tries, 4));
   else M.path.pose(M.s, M.out);
+  // the line lies in the middle of the road: they keep to their side of it
+  const l = s.left ?? 0;
+  M.out[0] -= cos(M.out[2]) * l;
+  M.out[1] += sin(M.out[2]) * l;
   W.pose(m.key, M.out[0], M.out[1], M.out[2], M.v);
   return M;
 }

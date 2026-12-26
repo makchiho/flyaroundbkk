@@ -1529,6 +1529,16 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-stamp.on svg {
   animation: thud 0.34s cubic-bezier(0.3, 0, 0.6, 1.4);
 }
+/* a low window: clear of the next corner of the way above it */
+@media (max-height: 560px) {
+  .h-stamp {
+    top: 34%;
+  }
+  .h-stamp svg {
+    width: 104px;
+    height: 104px;
+  }
+}
 @keyframes thud {
   from {
     transform: scale(1.7);

@@ -513,8 +513,10 @@ import('../../mod/people.js').then((m) => (crowd = m), () => {}); // prettier-ig
 function clear_(s, f) {
   const line = (a, b, r) => [...toScene(a[0], a[1]), ...toScene(b[0], b[1]), r],
     all = [...new Set(['you', ...s.cast])].map((id) => eyeOf.who(id)).filter(Boolean),
-    L = [line(f.eye, f.at, 0.9)];
-  for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.5));
+    // past the one it looks at as well: nobody looks over their shoulder
+    past = [0, 1].map((k) => f.at[k] + ((f.at[k] - f.eye[k]) / (hypot(f.at[0] - f.eye[0], f.at[1] - f.eye[1]) || 1)) * 2.2),
+    L = [line(f.eye, past, 0.9)];
+  for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.9));
   crowd?.spare(L);
 }
 // moves the picture while a scene is on; the city goes on behind it

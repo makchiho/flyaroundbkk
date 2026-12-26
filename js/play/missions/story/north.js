@@ -532,7 +532,8 @@ export default [
         ['kham', 'แพ้ ล้างจานทั้งหมู่บ้าน', 'Loser does the washing-up. For the village.'],
       ], { scene: { hour: 16.2, sky: 'clear' } }), // prettier-ignore
       ride('tuktuk', 'nan-loom-road', { as: 'nantuk' }),
-      race('kham', ['nan-loom-road', 'nan-corner', 'nan-phumin-road'], {
+      race('kham', ['nan-loom-road', 'nan-phumin-road'], {
+        left: 1.7,
         kind: 'saleng',
         by: ['tuktuk', 'flytuk'],
         pace: 13.5,

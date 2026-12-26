@@ -61,7 +61,7 @@ function make(id, plain) {
   }
   const group = new THREE.Group(),
     own = { uShow: { value: new Float32Array(CHUNKS).fill(2) }, tPool: { value: lampOf() } },
-    body = new THREE.Mesh(geometry(g.arrays(), g.bounds()), look.mat(2, false, false, own, 'thing'));
+    body = new THREE.Mesh(geometry(g.arrays(), g.bounds()), look.mat(false, true, own, 'thing'));
   body.frustumCulled = false;
   group.add(body);
   for (const [kind, at, a, tilt = 0, up = 0, turn = 0] of m.glass ?? []) {

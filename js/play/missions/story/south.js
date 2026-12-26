@@ -181,7 +181,7 @@ export default [
     after: ['south/bell'],
     at: 'khanom-beach',
     who: 'mali',
-    minutes: 14,
+    minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['krabi'],
     gives: { baht: 1400, stamp: 'two-seas' },
@@ -195,10 +195,10 @@ export default [
       ], { scene: { hour: 6.2, sky: 'clear', cast: { mali: null, tonkhao: [1.3, 0.8, 230, 'map'] } } }), // prettier-ignore
       ride('pickup', 'khanom-road', { as: 'seas', with: 'tonkhao' }),
       go('khanom-junction', {
-        until: 0.4,
+        until: 0.3,
         by: 'pickup',
         r: 18,
-        time: 170,
+        time: 150,
         goal: ['ออกจากฝั่งตะวันออก', 'Leave the eastern shore'],
         music: 'drive',
         talk: [
@@ -219,10 +219,10 @@ export default [
         title: ['ข้ามคาบสมุทร', 'Across the peninsula', 'ยางพารา ปาล์ม ฝน / rubber, palms, rain'],
       }),
       go('krabi-pier-road', {
-        until: 0.6,
+        until: 0.45,
         by: 'pickup',
         r: 18,
-        time: 210,
+        time: 155,
         goal: ['ลงเขาไปฝั่งอันดามัน', 'Down to the Andaman side'],
         hour: 16.6,
         quick: 20,
@@ -345,12 +345,13 @@ export default [
         ],
       ),
       ride('scooter', 'phuket-scooter', { as: 'kopiscooter', goal: ['ขึ้นมอเตอร์ไซค์!', 'The scooter!'] }),
-      chase('tong', ['phuket-scooter', 'phuket-clock', 'phuket-bypass', 'phuket-heroines', 'phuket-thalangtown'], {
+      chase('tong', ['phuket-scooter', 'phuket-thalangtown'], {
+        left: 1.7,
         kind: 'blackpickup',
         by: 'scooter',
         pace: 16,
         start: 55,
-        near: 14,
+        near: 17,
         hold: 2.5,
         goal: ['ประตูกำลังหนี ตามให้ทัน', 'The door is getting away. Catch it.'],
         music: 'chase',
