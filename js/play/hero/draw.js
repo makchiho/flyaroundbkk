@@ -5,6 +5,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { COMMON } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
+import { KEY } from './key.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
 
 const v = (x) => ({ value: x }),
@@ -79,6 +80,7 @@ export class Figure {
       uSoaked: v(0),
       uBare: v(0),
       uFrom: v(new M4()),
+      ...KEY,
     };
     const kind = first ? E.riding : E.moving,
       two = { side: THREE.DoubleSide };

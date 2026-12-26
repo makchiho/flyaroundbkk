@@ -79,7 +79,7 @@ function look(x, z) {
   vehicles.others(x, z, 14, near);
   for (const f of play.crowds || []) f(x, z, 14, near); // whoever else has something in the way: js/play/index.js, movers
   for (const b of near) {
-    if (b.id === on.stand) continue;
+    if (b.id === on.stand || !Number.isFinite(b.x + b.z + b.yaw + b.v)) continue;
     const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
     boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
   }
@@ -345,7 +345,8 @@ function back() {
     rig.place(x, g.y, z, g.a);
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      p = vehicles.room(id, x, z, PI / 2 - rig.body.heading, on.stand) || { x, y, z, a: rig.body.heading };
+      to = rig.body.heading || 0,
+      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);

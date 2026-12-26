@@ -189,6 +189,7 @@ export function boxes(rig, o) {
       n = d < 0 ? [-a[0], -a[1]] : a;
     }
   }
+  if (!n) return null; // numbers that are none: drive.js puts the vehicle back
   // the middle of the corners of each that lie inside the other
   let x = 0,
     z = 0,

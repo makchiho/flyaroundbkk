@@ -562,6 +562,13 @@ export const ACTS = {
     plus(P, 'head', k, -0.1, 0.05 * slow(t * 0.17 + w.seed * 5), 0);
     plus(P, 'shrug', k, 0.12, 0.12);
   },
+  steer(P, k, t, w) {
+    // at the wheel, the bars or the long arm of a boat's engine
+    seat(P, k, on(w, 0.45), { ahead: 0.42, apart: 0.14, lean: 0.04, knee: 0.12 });
+    const q = 0.02 * slow(t * 0.9 + w.seed * 9);
+    hand(P, 'L', k, [0.19, -0.2 + q, 0.4], [-0.15, 0.2, 0.95], [0, -0.9, 0.3], 'stick', 0.35);
+    hand(P, 'R', k, [0.19, -0.2 - q, 0.4], [-0.15, 0.2, 0.95], [0, -0.9, 0.3], 'stick', 0.35);
+  },
   write(P, k, t, w) {
     // slowly, in a book that lies before one, and looks up at every full stop
     const line = (t * 0.22 + w.seed) % 1,
@@ -610,5 +617,5 @@ export const PROP = {
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give sit eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+  'give sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
 );

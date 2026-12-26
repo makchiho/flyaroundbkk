@@ -79,7 +79,8 @@ export class Stage {
       f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
     const o = f.call(this, A, B, t, { a, b, c, d });
     // somebody else stands where the camera would: from in front, then
-    if (kind === 'over' && this.cast.some((id) => id !== a && this.near(id, o.eye))) return this.settle(this.close(B, A, t));
+    if (kind === 'over' && (this.cast.some((id) => id !== a && this.near(id, o.eye)) || this.w.clear(o.at, o.eye) < 0.75))
+      return this.settle(this.close(B, A, t));
     return this.settle(o);
   }
   near(id, eye) {
@@ -91,8 +92,21 @@ export class Stage {
       yaw = atan2(B[0] - A[0], B[1] - A[1]),
       s = this.across(A, B),
       m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2 - 0.22],
-      r = max(2.3, far * 1.15 + 1.1) + 0.05 * t,
-      w = yaw + s * (PI / 2 - 0.35 + 0.012 * t);
+      r = max(2.3, far * 1.15 + 1.1) + 0.05 * t;
+    // where nothing is in the way and nobody's head covers the other's: looked for once a shot
+    if (this.pair?.n !== this.n || this.pair.shot !== this.shot) {
+      const from = (o) => [m[0] + sin(yaw + s * o) * r, m[1] + cos(yaw + s * o) * r, m[2] + 0.2],
+        worth = (o, i) => {
+          const e = from(o),
+            [p, q] = [A, B].map((h) => atan2(h[0] - e[0], h[1] - e[1])),
+            apart = A === B ? 1 : min(1, abs(sin(p - q)) / 0.22);
+          return min(1, this.w.clear(m, e)) + apart - 0.02 * i;
+        },
+        all = [1.22, 1.6, 0.95, 1.95, -1.22, -1.6, -0.95, -1.95],
+        score = all.map(worth);
+      this.pair = { n: this.n, shot: this.shot, o: all[score.indexOf(max(...score))] };
+    }
+    const w = yaw + s * (this.pair.o + 0.012 * t);
     return { eye: [m[0] + sin(w) * r, m[1] + cos(w) * r, m[2] + 0.2], at: m, fov: 34 };
   }
   over(A, B, t) {

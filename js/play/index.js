@@ -286,6 +286,7 @@ function pose(dt) {
     }
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
+    s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
     const P = mods.people;

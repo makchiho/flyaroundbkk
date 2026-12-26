@@ -85,7 +85,7 @@ export default [
         ],
         ['ploy', 'หนึ่ง', 'One.', { wait: 1.3 }],
       ),
-      go('korat-road', { by: 'foot', r: 5, time: 25, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
+      go('korat-road', { by: 'foot', r: 5, time: 20, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
       say(
         ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
         ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],
@@ -198,7 +198,7 @@ export default [
     after: ['isan/doors'],
     at: 'yaso-yard',
     who: 'phlu',
-    minutes: 11,
+    minutes: 7,
     online: { n: [1, 4], how: 'versus' },
     items: ['yasothon'],
     gives: { baht: 1200, car: 'etan', stamp: 'yasothon', clue: 'isan' },
@@ -212,7 +212,7 @@ export default [
         ['tonkhao', 'บนรถไฟขบวนเจ็ดสิบเอ็ด ทะลุหลังคาลงมา', 'On train 71. It came through the roof.'],
         ['phlu', 'ข้อยว่าแล้วว่ามันสูง! ไป มื้อนี้จุดพอดี ใครเก็บได้ก่อนชนะ', 'I KNEW it went high! Come on, we launch today. First to fetch it wins!'],
       ], { scene: { hour: 13.5, sky: 'clear' } }), // prettier-ignore
-      ride('etan', 'yaso-field-road', { as: 'etan', goal: ['ขึ้นรถอีแต๋น', 'Climb onto the farm truck'] }),
+      leap('yaso-launch', { by: 'foot' }),
       scene(
         {
           at: 'yaso-launch',
@@ -229,6 +229,7 @@ export default [
         ['crowd', '(เสียงเหมือนฟ้าฉีก)', '(a sound like the sky being torn along the dotted line)', { wait: 3.4, cue: 'rocket' }],
         ['phlu', 'ไปเลย! มันลงทางทิศเหนือ!', 'Go! It’s coming down to the north!', { act: 'point' }],
       ),
+      leap('yaso-field-road', { by: 'etan', title: ['อีแต๋น', 'The farm truck', 'เบรกไม่มี / no brakes to speak of'] }),
       race('team', ['yaso-field-road', 'yaso-dike-1', 'yaso-dike-2', 'yaso-pond', 'yaso-fall'], {
         kind: 'etan',
         driver: 'local4',

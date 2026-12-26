@@ -198,7 +198,7 @@ export default [
         until: 0.4,
         by: 'pickup',
         r: 18,
-        time: 220,
+        time: 170,
         goal: ['ออกจากฝั่งตะวันออก', 'Leave the eastern shore'],
         music: 'drive',
         talk: [

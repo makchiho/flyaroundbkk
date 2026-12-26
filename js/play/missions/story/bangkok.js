@@ -279,7 +279,7 @@ export default [
     after: ['bkk/stool'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 12,
+    minutes: 3,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 600, car: 'scooter', stamp: 'golden-mount' },
     steps: [
@@ -346,7 +346,7 @@ export default [
         ['phak', 'เหลือหนึ่งภาพ มันยังเหลือหนึ่งภาพอยู่เลย', 'One left. There’s still one left in it.', { mood: 'soft', shot: ['close', 'phak'] }],
         ['phak', 'ฉันถ่ายคนที่งานนี้มาสี่สิบปี หมื่นกว่าคน', 'Forty years at this fair. Ten thousand faces.'],
         ['phak', 'ไม่เคยมีใครถ่ายฉัน', 'Nobody ever took mine.'],
-        ['phak', 'ข้างบนแสงดีที่สุดตอนหกโมงห้านาที', 'Up top the light is best at five past six.', { look: 'gm-top', act: 'point' }],
+        ['phak', 'ข้างบนแสงดีที่สุดตอนตะวันสูงแค่นิ้วเดียว', 'Up top the light is best when the sun is one finger high.', { look: 'gm-top', act: 'point' }],
         ['phak', 'ไปไหม แต่ฉันเดินช้านะ', 'Shall we? I walk slowly, mind.'],
       ]), // prettier-ignore
       leap('gm-top', { by: 'foot', hour: 5.95, title: ['สามร้อยสี่สิบสี่ขั้น', 'Three hundred and forty-four steps', 'ช้า ๆ / slowly'] }),
@@ -354,7 +354,7 @@ export default [
       photo('gm-rail', {
         r: 14,
         from: 'gm-top',
-        hour: 6.08,
+        hour: 6.22,
         goal: ['ถ่ายน้าภาค ภาพสุดท้ายในม้วน', 'Take his picture. The last one on the roll.'],
         music: 'dawn',
         talk: [

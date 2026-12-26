@@ -1525,6 +1525,7 @@
 /* the other words at the foot of the picture stand down meanwhile */
 /* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
 #hud:has(.h-line.on) > .h-keys,
+#hud:has(.h-keys.on) > .h-road,
 #hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
   opacity: 0;
   visibility: hidden;

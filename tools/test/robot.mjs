@@ -52,7 +52,11 @@ export class World {
   });
   mover = (k, o) => (o ? (this.moverAt[k] = {}) : delete this.moverAt[k]);
   pose = (k, E, N) => (this.moverAt[k] = { E, N });
-  scene = (s) => (this.staged = s);
+  scene = (s) => {
+    this.staged = s;
+    // the page puts the player where the scene wants them
+    if (s?.at && s.you && P[s.at]?.[2] !== 'water') this.move(s.at, {});
+  };
   spoken = (l) => this.o.heard?.(l);
   sees = (p) => (hypot(p.E - this.me.E, p.N - this.me.N) < 1e6 ? 0.1 : 1);
   give = (g) => this.given.push(g);
