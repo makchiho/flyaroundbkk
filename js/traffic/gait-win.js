@@ -339,6 +339,7 @@ const float HEM[9] = float[9](.8, .5, .5, .47, .13, .12, .24, .63, .3);  // wher
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vec3 P = stroll();
+  giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye), slot = aV.z, seen = uThin * uThin / (d * d);
   int si = clamp(int(slot + .5), 0, 16);
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);

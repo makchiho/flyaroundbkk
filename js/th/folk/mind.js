@@ -154,9 +154,14 @@ export class Minds {
     p.tempo += (want - p.tempo) * ease(4, dt);
     if (rounds) p.lag = max(0, p.lag + dt * (1 - p.tempo));
     const from = [p.x, p.z];
-    let bx, by, bz;
+    let bx,
+      by,
+      bz,
+      watch = null; // the way to look when something comes along a lane they stand in
     if (p.a) {
-      [bx, by, bz] = w.round(p.a, p.i, -p.lag);
+      const at = w.round(p.a, p.i, -p.lag);
+      [bx, by, bz] = at;
+      if (!rounds && at.look) watch = atan2(at.look[0], -at.look[1]);
     } else [bx, by, bz] = p.place;
 
     // ---- to the side ----
@@ -191,7 +196,7 @@ export class Minds {
       p.speed += (min(s, 5) - p.speed) * ease(9, dt);
       const moving = p.speed > 0.22;
       p.go += ((moving ? 1 : 0) - p.go) * ease(7, dt);
-      let to = p.home;
+      let to = watch ?? p.home;
       if (rounds) {
         const [ax, , az] = w.round(p.a, p.i, 0.25 - p.lag);
         to = hypot(ax - bx, az - bz) > 0.02 ? atan2(ax - bx, -(az - bz)) : p.yaw;
