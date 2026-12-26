@@ -14,8 +14,9 @@ import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
 import { O, frameOf } from '../land/frame.js';
-import { Place } from './kit/place.js';
-import { patterns } from './kit/shade.js';
+import { Place, geometry } from './kit/place.js';
+import { Shape } from './kit/mesh.js';
+import { CHUNKS, patterns } from './kit/shade.js';
 import { site } from './site.js';
 const q = new URLSearchParams(location.search),
   name = q.get('place') || 'swatches',
@@ -60,15 +61,15 @@ async function boot() {
   moving = true;
   requestAnimationFrame(loop);
 }
-// a lawn to the horizon, a little below the zero of the place so that paving wins
+// a lawn to the horizon, a little below the zero of the place so that paving wins, with holes where pads lie lower
 function lawn(P) {
-  const o = P.spec.lawn ?? 0x66743a;
-  P.part('lawn of the viewer', { near: 0, close: 0, solid: false }, (g) => {
-    g.ink('lawn', o, { age: 0.2, p: 0.25 });
-    for (const [a, b, n] of [[0, 400, 1], [400, 6000, 2]]) // prettier-ignore
-      if (n === 1) g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02); // prettier-ignore
-      else g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02, { holes: [[[-a, -a], [a, -a], [a, a], [-a, a]]] }); // prettier-ignore
-  });
+  const g = new Shape(0),
+    square = (b) => [[-b, -b], [b, -b], [b, b], [-b, b]], // prettier-ignore
+    holes = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly);
+  g.part = CHUNKS - 1;
+  g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
+  g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
+  P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
 }
 let clock = 0;
 function tick(dt) {

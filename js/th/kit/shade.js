@@ -342,6 +342,13 @@ const black = () => {
   return t;
 };
 let blank = null;
+// Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
+// vE, px, dist, kind, id, h, up, n1 .. n4
+const skinned = ({ glsl, main }) =>
+  FS.replace('void main() {', () => glsl + '\nvoid main() {').replace(
+    '  // ---- relief to light ----',
+    () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
+  );
 /** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
 export function materials() {
   const { tMat, tRelief } = common();
@@ -356,12 +363,18 @@ export function materials() {
     tPool: v(blank.pool),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
   };
+  let skin = null;
   const have = new Map(),
     get = (level, inst, shade, own = {}, key = '') => {
       const k = [level, inst, shade, key].join();
       if (!have.has(k)) {
         const defines = { ...(inst && { INST: 1 }), ...(shade && { SHADE: 1 }) },
-          m = E.mat(VS, shade ? SHADOW : FS, { ...u, ...own, uLevel: v(level) }, { side: 2 });
+          m = E.mat(
+            VS,
+            shade ? SHADOW : skin ? skinned(skin) : FS,
+            { ...u, ...own, ...(!shade && skin?.u), uLevel: v(level) },
+            { side: 2 },
+          );
         m.defines = defines;
         have.set(k, m);
       }
@@ -370,6 +383,10 @@ export function materials() {
   return {
     u,
     mat: get,
+    /** see Place.skin() */
+    skin({ glsl = '', main = '', uniforms = {} }) {
+      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms() : uniforms };
+    },
     dispose() {
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
