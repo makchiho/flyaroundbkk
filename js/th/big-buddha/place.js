@@ -27,6 +27,8 @@ export const place = {
   ],
   // the slope under him is a kept lawn, not the bare earth of the map
   ground: [
+    // the paved court first: no grass between its slabs
+    { kind: 6, poly: [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]] }, // prettier-ignore
     {
       kind: 3,
       poly: [
