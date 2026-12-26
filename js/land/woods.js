@@ -83,8 +83,12 @@ export async function woods({ a, b, thin = 1 }) {
         q = hash(i, j, 104),
         r2 = hash(i, j, 105),
         k = H.kind(E, N),
-        inland = -H.shoreAt(E, N);
-      if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
+        inland = -H.shoreAt(E, N),
+        yard = !!on && on(E, N) === YARD;
+      if (yard && !(on.trees(E, N) && k === 6)) {
+        // round a house people plant for themselves, whatever grows beyond the fence
+        if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+      } else if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
         // behind the beach: coconuts, thickest where the sand ends
         if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114))) {
           const palm = q < 0.6,
@@ -129,12 +133,8 @@ export async function woods({ a, b, thin = 1 }) {
         }
       } else if (k === 6) {
         // towns bring their own trees with the map (th/map); in a village they are ours, round the houses and between them
-        if (on && !on.trees(E, N)) {
-          const yard = on(E, N) === YARD;
-          if (r < (yard ? 0.1 : 0.05)) put(E, N, ...home(q, r2, hash(i, j, 111), yard), 0.95, r2);
-        } else if (r < 0.012 && on && on(E, N) === YARD) put(E, N, 3 + 7 * q, q < 0.4 ? s.banana : pick(FIELD, r2), 0.9, r2);
-      } else if (on && on(E, N) === YARD) {
-        if (r < 0.09) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+        if (yard || r >= (on && !on.trees(E, N) ? 0.05 : 0)) continue;
+        put(E, N, ...home(q, r2, hash(i, j, 111), false), 0.95, r2);
       } else if (k === 3 || k === 7 || k === 10 || k === 0) {
         if (r < (k === 3 ? 0.03 : 0.012)) put(E, N, 4 + 8 * q, pick(DRY, r2), 1, r2);
       }
@@ -145,7 +145,7 @@ export async function woods({ a, b, thin = 1 }) {
       P = 2.6 * thin;
     for (let N = N0; N < N0 + CELL; N += P)
       for (let E = E0; E < E0 + CELL; E += P) {
-        const k = H.kind(E, N);
+        const k = on && on(E, N) === YARD ? 0 : H.kind(E, N);
         if (k !== 14 && k !== 15 && k !== 16 && k !== 12) continue;
         const f = field(E, N);
         if (f.lane < 2.5) continue;
