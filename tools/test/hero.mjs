@@ -1,0 +1,179 @@
+// node tools/test/hero.mjs : the player's body in motion, without a page. Feet stay where they stand, joints stay within what joints can
+// do, arms stay out of the trunk; outfits and poses survive being packed.
+import assert from 'node:assert/strict';
+import { ACTS, Mover } from '../../js/play/hero/motion.js';
+import { HEEL, OUT, TOE } from '../../js/play/hero/gait.js';
+import { LIMITS } from '../../js/play/hero/limbs.js';
+import { BONE, MAN, WOMAN, rest } from '../../js/play/hero/rig.js';
+import { form } from '../../js/play/hero/form.js';
+import { qinv, turn } from '../../js/play/hero/maths.js';
+import * as wardrobe from '../../js/play/hero/wardrobe.js';
+import { packPose, unpackPose } from '../../js/play/hero/wire.js';
+
+const dt = 1 / 60,
+  report = process.argv.includes('-v'),
+  people = [MAN, WOMAN].map((b, i) => {
+    const at = rest(b);
+    return { name: ['man', 'woman'][i], at, trunk: form(b, at).trunk, fem: b.fem };
+  });
+
+/** runs f(t) -> state with v: [forward, left] or [x, y, z] of the way for so many seconds; calls look(m, W, t) after each frame */
+function run(who, seconds, f, look, ground, tall = 1.72) {
+  const m = new Mover(who.at, { tall, fem: who.fem, seed: 7 }),
+    W = { x: 0, y: 0, z: 0, yaw: 0.6 };
+  for (let t = 0; t < seconds; t += dt) {
+    const s = f(t);
+    W.yaw += (s.turn ?? 0) * dt;
+    const [a, b] = s.v ?? [0, 0],
+      S = { mode: 'foot', ...s };
+    S.vx = Math.sin(W.yaw) * a - Math.cos(W.yaw) * b;
+    S.vz = -Math.cos(W.yaw) * a - Math.sin(W.yaw) * b;
+    S.vy = s.vy ?? 0;
+    W.x += S.vx * dt;
+    W.z += S.vz * dt;
+    W.y = s.y ?? (ground ? ground(W.x, W.z, W.y).y : 0);
+    m.step(dt, { ...W }, S, ground);
+    look(m, W, t, S);
+  }
+  return m;
+}
+
+// ---- feet ----
+/** how far the part of a standing foot that carries it is from where it was set down */
+function slip(m, W, side) {
+  const f = m.feet[side];
+  if (f.air || m.free || m.solid || !f.reached) return 0;
+  const p = m.c.of(m.pose, 'foot' + side),
+    pivot = f.reached.pitch > 0 ? TOE : HEEL,
+    k = f.m,
+    o = turn(p.r, [k * Math.sin(OUT) * pivot, -m.feet.high, Math.cos(OUT) * pivot]),
+    b = [p.p[0] + o[0], p.p[2] + o[2]],
+    c = Math.cos(Math.PI - W.yaw),
+    s = Math.sin(Math.PI - W.yaw),
+    x = W.x + (b[0] * c + b[1] * s) * m.k,
+    z = W.z + (-b[0] * s + b[1] * c) * m.k,
+    // the spot: f.x, f.z is under the ankle, the pivot lies ahead of it along the foot
+    dx = Math.sin(f.yaw) * pivot * m.k,
+    dz = -Math.cos(f.yaw) * pivot * m.k;
+  return Math.hypot(x - f.x - dx, z - f.z - dz);
+}
+const flat = undefined,
+  hill = (x, z) => {
+    const n = 1 / Math.hypot(1, 0.22, 0.1);
+    return { y: 0.22 * x + 0.1 * z, nx: -0.22 * n, ny: n, nz: -0.1 * n };
+  },
+  stairs = (x, z) => ({ y: Math.floor((z + 1000) / 0.3) * -0.16 + 533.28, nx: 0, ny: 1, nz: 0 });
+const walks = {
+  stand: (t) => ({ v: [0, 0] }),
+  stroll: () => ({ v: [0.8, 0] }),
+  walk: () => ({ v: [1.4, 0] }),
+  jog: () => ({ v: [3.2, 0] }),
+  sprint: () => ({ v: [6.2, 0] }),
+  bend: () => ({ v: [1.6, 0], turn: 0.9 }),
+  'running bend': () => ({ v: [4.5, 0], turn: 0.8 }),
+  'start and stop': (t) => ({ v: [t % 3 < 1.6 ? Math.min(3, (t % 3) * 6) : Math.max(0, 3 - ((t % 3) - 1.6) * 9), 0] }),
+  backwards: () => ({ v: [-1.1, 0] }),
+  sideways: () => ({ v: [0, 1.1] }),
+  'turning on the spot': (t) => ({ turn: t % 3 < 1.5 ? 2.2 : -1.4 }),
+};
+let worst = [0, ''];
+for (const who of people)
+  for (const [ground, where] of [
+    [flat, 'on the flat'],
+    [hill, 'on a slope'],
+    [stairs, 'on stairs'],
+  ])
+    // prettier-ignore
+    for (const [name, f] of Object.entries(walks)) {
+      if (ground === stairs && /sprint|running/.test(name)) continue;
+      let far = 0,
+        all = 0,
+        n = 0;
+      run(who, 6, f, (m, W, t) => {
+        for (const s of 'LR') {
+          const d = slip(m, W, s);
+          if (t > 0.3) ((all += d), n++, (far = Math.max(far, d)));
+          if (d > worst[0] && d>0.015 && report) console.log(who.name,name,where,t.toFixed(2),s,d.toFixed(3));if (d > worst[0]) worst = [d, `${who.name}, ${name} ${where} at ${t.toFixed(2)} s`];
+        }
+      }, ground); // prettier-ignore
+      if (report)
+        console.log(who.name, name, where, 'slip up to', (far * 100).toFixed(2), 'cm, mean', ((all / n) * 100).toFixed(3));
+    }
+console.log(`feet: at most ${(worst[0] * 100).toFixed(2)} cm off their spot (${worst[1]})`);
+
+// ---- joints and arms ----
+const angle = (p, i) => 2 * Math.acos(Math.min(1, Math.abs(p.q[i * 4 + 3])));
+const through = {},
+  beyond = {};
+function check(m, who, name, t) {
+  const p = m.pose;
+  for (const q of p.q) assert(Number.isFinite(q), `${name}: a turn that is no number at ${t}`);
+  for (const [n, most] of Object.entries(LIMITS))
+    for (const b of BONE[n] === undefined ? [n + 'L', n + 'R'] : [n]) {
+      const a = angle(p, BONE[b]);
+      if (a > most + 0.02 && a - most > (beyond[name + ' ' + b]?.[0] ?? 0)) beyond[name + ' ' + b] = [a - most, a, t];
+    }
+  // points along the forearm against the trunk, seen from the chest
+  const C = m.c.of(p, 'chest'),
+    I = qinv(C.r),
+    r = who.at[BONE.chest];
+  for (const s of 'LR') {
+    const e = m.c.of(p, 'fore' + s).p,
+      w = m.c.of(p, 'hand' + s).p;
+    for (const u of [0, 0.5, 0.9]) {
+      const q = e.map((a, i) => a + (w[i] - a) * u - C.p[i]),
+        l = turn(I, q).map((a, i) => a + r[i]);
+      if (l[1] < 1.12) continue; // the belly bends with other bones
+      const d = who.trunk(Math.abs(l[0]), l[1], l[2]) - 0.022;
+      if (d < (through[name]?.[0] ?? 0)) through[name] = [d, s, u, t];
+    }
+  }
+}
+const seat = {
+  matrix: null,
+  speed: 0,
+};
+const states = {
+  ...Object.fromEntries(Object.entries(walks).map(([n, f]) => [n, f])),
+  jump: (t) => {
+    const u = t % 1.6,
+      y = Math.max(0, 4 * u - 4.9 * u * u);
+    return y > 0 ? { mode: 'air', v: [3, 0], vy: 4 - 9.8 * u, y } : { v: [3, 0], y: 0 };
+  },
+  fall: (t) => (t < 1.2 ? { mode: 'air', vy: -9.8 * t, y: 7.1 - 4.9 * t * t } : { y: 0, act: t < 2 ? 'roll' : undefined }),
+  swim: (t) => ({ mode: 'swim', v: [t % 4 < 2 ? 1.1 : 0, 0], water: 1.35, y: 0 }),
+  dive: () => ({ mode: 'dive', v: [1, 0], vy: -0.4, water: 5, y: 0 }),
+  sit: () => ({ mode: 'sit' }),
+  crouch: () => ({ v: [1.2, 0], crouch: 1 }),
+  knock: (t) => ({ act: t < 1.4 ? 'knock' : 'up', knock: [2, 1] }),
+};
+for (const n of Object.keys(ACTS)) states['act ' + n] ??= (t) => ({ act: t % 5 > 0.4 ? n : undefined });
+for (const n of ['wave', 'phone', 'eat', 'drink', 'photo', 'point'])
+  states['walking, ' + n] = (t) => ({ v: [1.4, 0], act: t % 7 > 0.4 ? n : undefined });
+for (const who of people)
+  for (const [name, f] of Object.entries(states)) run(who, 7, f, (m, W, t) => check(m, who, `${who.name}: ${name}`, t));
+const bad = [
+  ...Object.entries(beyond).map(([n, [d, a, t]]) => `${n} ${a.toFixed(2)} rad, ${d.toFixed(2)} too far, at ${t.toFixed(2)} s`),
+  ...Object.entries(through)
+    .filter(([, [d]]) => d < -0.012)
+    .map(([n, [d, s, u, t]]) => `${n}: arm ${s} at ${u} is ${(-d * 100).toFixed(1)} cm in the trunk at ${t.toFixed(2)} s`),
+];
+bad.slice(0, 60).forEach((b) => console.log('  ' + b));
+if (report) console.log(through, beyond);
+console.log(`joints and arms: ${Object.keys(states).length} ways of moving, ${bad.length} faults`);
+
+// ---- packing ----
+for (let i = 0; i < 400; i++) {
+  const o = wardrobe.random(i),
+    bytes = wardrobe.pack(o);
+  assert(bytes.length <= 16);
+  assert.deepEqual(wardrobe.unpack(bytes), o);
+  wardrobe.cut(wardrobe.unpack(Uint8Array.from({ length: 16 }, (_, j) => (i * 97 + j * 31) & 255)));
+}
+const s = { mode: 'foot', vx: 1.4, vy: 0, vz: -2.2, act: 'wave', wet: 0.5 },
+  back = unpackPose(packPose(s));
+assert(Math.abs(back.vx - 1.4) < 0.1 && Math.abs(back.vz + 2.2) < 0.1 && back.act === 'wave' && back.mode === 'foot');
+for (let i = 0; i < 300; i++) unpackPose(Uint8Array.from({ length: 9 }, (_, j) => (i * 53 + j * 77) & 255));
+assert(worst[0] < 0.015, 'a foot slides: ' + worst[1]);
+assert(!bad.length, 'joints or arms out of bounds');
+console.log('hero ok');

@@ -61,7 +61,11 @@ function made(outfit, detail, first = false) {
 const WORLD = { p: [0, 0, 0] },
   m4 = new THREE.Matrix4(),
   spare = new THREE.Matrix4(),
-  one = new THREE.Vector3(1, 1, 1);
+  one = new THREE.Vector3(1, 1, 1),
+  P0 = new THREE.Vector3(),
+  P1 = new THREE.Vector3(),
+  Q0 = new THREE.Quaternion(),
+  Q1 = new THREE.Quaternion();
 /** One person. The player is the first; extra() gives more */
 class Person {
   constructor(first) {
@@ -140,11 +144,14 @@ class Person {
   }
   pose(S = {}, dt = 0) {
     if (!this.at) return;
-    const { x, y, z, yaw } = this.at;
-    this.mover.step(dt, this.at, S, S.ground ?? floor_);
+    const { x, y, z, yaw } = this.at,
+      out = this.seated; // just got out of something
+    if (out) this.rise(x, y, z);
+    this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
       .setPosition(x, y, z);
+    this.slide(dt, m4);
     this.after(dt, m4, S);
     if (this.first) {
       E.ride.on = true;
@@ -155,15 +162,60 @@ class Person {
   sit(ride, dt = 0, place = 0) {
     const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
     // the vehicle looks along x with z to the right, the body along z with x to the left
+    const two = s.style === 'bike' || s.style === 'cycle',
+      sits = this.seated;
+    if (!sits) this.settle(ride, s, two ? 0.7 : 1.1);
     this.at = { x: 0, y: 0, z: 0, yaw: 0 };
-    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k }, floor_);
+    const g = this.glide;
+    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? g.t / g.T : 0, blend: g && !sits ? g.T * 0.85 : undefined }, floor_); // prettier-ignore
     const h = s.hip;
     m4.set(0, 0, 1, h[0], 0, 1, 0, h[1] - this.rest[0][1] * this.k, -1, 0, 0, h[2], 0, 0, 0, 1);
-    spare.multiplyMatrices(ride.matrix, m4).scale(one.setScalar(this.k));
+    m4.scale(one.setScalar(this.k));
+    this.slide(dt, m4); // measured from the vehicle, which may roll already
+    spare.multiplyMatrices(ride.matrix, m4);
     this.after(dt, spare, {});
+  }
+  recent() {
+    return this.last && performance.now() - this.lastAt < 1500;
+  }
+  /** from where one stood to the seat, when that is close by; a helmet goes on where one is worn */
+  settle(ride, seat, T) {
+    this.seated = ride;
+    this.glide = null;
+    const f = this.last;
+    if (this.recent() && Math.hypot(f.elements[12] - ride.matrix.elements[12], f.elements[14] - ride.matrix.elements[14]) < 4.5)
+      this.glide = { t: 0, T, from: new THREE.Matrix4().copy(ride.matrix).invert().multiply(f), high: T < 1 ? 0.1 : -0.06 };
+    if (seat.helmet && this.outfit && this.outfit.head !== 'helmet') {
+      this.bare = this.outfit;
+      this.look({ ...this.outfit, head: 'helmet', headc: this.outfit.topc });
+    }
+  }
+  /** and back on one's feet */
+  rise(x, y, z) {
+    const f = this.last,
+      near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
+    this.glide = near ? { t: 0, T: 0.8, from: f.clone(), high: 0 } : null;
+    this.seated = null;
+    if (this.bare) this.look(this.bare);
+    this.bare = null;
+  }
+  /** M, on its way from where it was */
+  slide(dt, M) {
+    const g = this.glide;
+    if (!g) return;
+    g.t += dt;
+    if (g.t >= g.T) return void (this.glide = null);
+    const u = g.t / g.T,
+      e = u * u * (3 - 2 * u);
+    g.from.decompose(P0, Q0, one);
+    M.decompose(P1, Q1, one);
+    M.compose(P0.lerp(P1, e), Q0.slerp(Q1, e), one);
+    M.elements[13] += g.high * Math.sin(PI * u);
   }
   after(dt, M, S) {
     const { frame, mover } = this;
+    (this.last ??= new THREE.Matrix4()).copy(M);
+    this.lastAt = performance.now();
     frame.bend(mover.pose);
     const e = M.elements;
     this.soft.step(
@@ -228,6 +280,7 @@ export async function init() {
       p.soft.shift(dx, dz);
       if (p.at) ((p.at.x += dx), (p.at.z += dz));
       for (const f of [p.figure]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
+      for (const m of [p.last, p.seated ? null : p.glide?.from]) if (m) ((m.elements[12] += dx), (m.elements[14] += dz)); // prettier-ignore
     }
   });
   hooks.draw.push(() => ready());
