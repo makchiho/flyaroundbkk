@@ -30,26 +30,34 @@ node tools/dev/hud/{desk,far,trials,areas,gather}.mjs       # the desk with real
 `play.sh` exists because `?still` (render.js, play.js) leaves the interface out: it starts it by hand. `?still&hud` works as well. The test page has no `three`, no line on the road and no real modes.
 
 ## What has been seen, and what never
-Seen in the real city, laptop size, dusk: on foot and in the tuk-tuk, with street name, small map, corner, offer, speed, radio.
-Seen on the test page, wide, phone upright and sideways: all pages of the menu but Clothes, Stories, Trains and boats; mission box, choices, notes, title, result card; slip, stamp, phrases; the map near and far, on the foldable too.
+In the visitor's own page (`live.mjs`, 800 x 450 and 390 x 844@touch): the opening flight with Walk, Drive, Fly, Anywhere; Walk and what follows; Drive on a phone; Anywhere, a place chosen, Walk, and the arrival on Doi Inthanon at 4 in the morning.
+In the real city, stepped by `play.sh`: on foot and in the tuk-tuk, dusk and noon, with street name, small map, corner, offer, speed, radio, stamp and the line on the road.
+On the test page: wide, phone upright and sideways, foldable: every page of the menu but Clothes, Stories, Trains and boats; mission box, choices, notes, title, result card; slip, stamp, phrases; the map near and far.
 
-**Never seen by anyone**: the line on the road from close by (`line3d.js`), photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; anything at noon; any phone size in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`.
+**Never seen by anyone**: photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; the ring and light at a goal from close by; the first bright seconds after a jump by day; a tablet in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`. Never run on a real graphics card.
 
-Proved in Node only: jobs from start to finish, directions, search, finds. The cost was measured on the test page alone: 0.03 to 0.06 ms a frame.
+Proved in Node only: jobs from start to finish, directions, search, finds. The cost was measured on the test page alone: 0.03 to 0.55 ms a frame.
 
 ## Known faults, worst first
 1. Nobody has played it with their hands.
-2. While the sound is off the radio still says what would be on; turning the knob switches the sound on.
-3. The city comes up in 70 s for `play.sh` on a machine of its own, a run takes about three minutes; `live.mjs` takes longer, a frame without a graphics card is seconds.
-4. Islands: no way over water. Bangkok to Ko Samui says "No road leads there" and shows a dotted line. Ferries are known to `transit` and should become roads of the network.
-5. A lone English line at finds when the language is Thai, where a place gives `about` as a plain string (`{ en, th }` is read too; kit was told).
-6. Where a fine land tile is missing the map falls back to the far picture: soft, with a straight seam. It heals as tiles arrive.
-7. Highway numbers with Thai letters (มส.4024) stand in English sentences. Some U-turns in the long routes look doubtful (Betong, km 117); not looked into.
-8. The first question for a long route reads the main network: about 1 s of the worker's time, later ones about 0.2 s at most.
-9. `th/` is not copied by `tools/build.mjs`.
+2. After a jump the picture may still be bare when the map gives way (14 s at the latest). On the software renderer it was dark and empty for half a minute; on a real machine nobody knows. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
+3. The small map was still an empty disc in some of the first pictures after an arrival; the route is there at once, the streets come when the worker is through.
+4. `play.jump` cannot be judged with `play.sh`: it steps the game without fetching land while it waits. Start there with `--en` instead, or use `live.mjs`.
+5. While the sound is off the radio still says what would be on; turning the knob switches the sound on.
+6. Islands: no way over water. Bangkok to Ko Samui says "No road leads there" and shows a dotted line. Ferries are known to `transit` and should become roads of the network.
+7. A lone English line at finds when the language is Thai, where a place gives `about` as a plain string (`{ en, th }` is read too; kit was told).
+8. Where a fine land tile is missing the map falls back to the far picture: soft, with a straight seam. It heals as tiles arrive.
+9. Highway numbers with Thai letters (มส.4024) stand in English sentences. Some U-turns in the long routes look doubtful (Betong, km 117); not looked into.
+10. The first question for a long route reads the main network: about 1 s of the worker's time, later ones about 0.2 s at most.
+11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
 - `play.jump(E, N, { mode, yaw, ride })` is in panels.js; the missions use it. From the map it goes through `dive()`: the map runs down to the place and fades when the ground there is ready, after 14 s at the latest.
+- The first words stand beside `#dock`, not in it: the page fades its bar after six seconds, and they went with it.
+- The line begins beside the vehicle, not in front of it: 19 m ahead nobody saw it.
+- Directions announce a turn even where nothing else may be entered (one-way streets); before, those corners were silent.
+- Stations that stories give (`gift`) are on the dial once given; 77.7 is below every scale, the needle stands at the edge for it.
+- No boxes in the menus: `.main` is a word underlined in pink.
 - Pushing the stick on runs (0.38 s at the rim); the button Run stays for those who look for it.
 - The desk is one worker for everything (search, route, near, where). About 140 MB with the country read.
 - A route in three pieces: streets, main roads (`main.png`), streets, joined where nodes coincide to a metre. If nothing is found it looks again with ends up to 450 m further out: loose scraps of road ended journeys before they began.
@@ -69,15 +77,15 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 `js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (two workers, play.css).
 
 ## Next ten steps
-1. The line on the road, close, by day and night; the jump from one frame into another.
-2. `shots.sh` with all names again after every change of play.css. Bright noon picture as `bg`.
-3. Listen to the radio on a real machine: does the needle arrive when the hiss ends, is the loudness right.
-4. Drive a taxi ride and a delivery from the first look to the slip in the real page as soon as `play.vehicles` is there.
-5. The start: Walk, Drive, Fly over the opening flight; the first ten seconds after the tap decide everything. Look at them.
-6. 844 x 390, 390 x 844, 884 x 1104: nothing under a thumb, safe areas, sun behind white letters (a bright noon picture as `bg`).
-7. A mission from beginning to end with `missions` merged; then Stories, Together, Clothes, Trains and boats with the real parts instead of `stubs.js`.
+1. A real machine with a graphics card: the first minute, by hand. Walk, Drive, Anywhere, Walk. Count the seconds.
+2. What one sees between the map giving way and the ground being there: hold the map longer, or mist, but never a bare plain.
+3. The ring and the light at a goal from close by; a taxi ride and a delivery from the first look to the slip in the real page.
+4. `shots.sh` with all names again after every change of play.css.
+5. Listen to the radio: does the needle arrive when the hiss ends, is the loudness right.
+6. 844 x 390 and 884 x 1104 in the real city: safe areas, sun behind white letters.
+7. A mission from beginning to end; then Stories, Together, Clothes, Trains and boats with the real parts instead of `stubs.js`; photo mode.
 8. Ferries in the network, with "Take the boat" as a step.
 9. Cost in the real page (under 1 ms a frame, no spike over 4 ms at the start), keyboard alone through every panel, reduced motion, a screen reader's order.
 10. Search by voice of the street: "ร้านก๋วยเตี๋ยวใกล้ฉัน", "beach near Krabi"; the kinds are in the data, the words are not.
 
-Three postcards: (1) dusk in Yaowarat on foot, the pink line running between the stalls, minimap and one hint, nothing else; (2) the whole country at night on the map with visited provinces lit and a route from Bangkok to Mae Hong Son; (3) a phone held upright in the Mae Hong Son curves in morning mist, the next bend announced, a stamp just coming down.
+Postcards, `docs/thailand/shots/`: `hud-1.jpg` Yaowarat at dusk with the way on the road (`play.sh`, real city), `hud-2.jpg` the way from Bangkok to Mae Hong Son with visited provinces (`shots.sh OUT journey`), `hud-3.jpg` the bends up to Doi Suthep in the morning.

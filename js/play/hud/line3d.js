@@ -7,9 +7,9 @@ import { ground, ready } from '../solid.js';
 import { land } from '../../land/index.js';
 import { ONEWAY } from '../route.js';
 import { kept } from './save.js';
-const { hypot, min, max, floor, ceil, exp } = Math,
-  STEP = 4, // metres between two points of the band
-  MOST = 84, // points
+const { abs, hypot, min, max, floor, ceil, exp } = Math,
+  STEP = 3, // metres between two points of the band
+  MOST = 104, // points
   LANE = [3.6, 3.4, 3.2, 1.8, 1.7, 1.3, 1, 0, 0]; // how far left of the middle, by the class of the road, where traffic goes both ways
 // as bright on the screen by day as at night: the exposure is divided out
 const OUT = `gl_FragColor=vec4(c/max(uEx,1e-3),a);`,
@@ -19,8 +19,9 @@ void main(){float s=vS.y,d=abs(vS.x),
  // arrow heads that travel along it
  q=fract((s-uTime*7.*uMove-(1.-d)*1.6)/16.),h=smoothstep(.0,.03,q)*smoothstep(.2,.17,q),
  w=fwidth(d),edge=1.-smoothstep(1.-max(w*1.5,.22),1.,d),
- a=edge*(.74+.24*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s));
- vec3 c=mix(vec3(1.,.09,.33),vec3(1.,.62,.78),h*.75)*.8;${OUT}}`,
+ // close by one looks through it, further on it has to be found
+ a=edge*mix(.34,.8,smoothstep(5.,24.,vS.z))*(1.+.2*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s));
+ vec3 c=mix(vec3(1.,.09,.33),vec3(1.,.62,.78),h*.6)*.8;${OUT}}`,
   POST_VS = `uniform vec3 uAt;uniform float uR;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 q;
  if(p.z>.5){q=viewMatrix*vec4(uAt+vec3(p.x*uR,.12,p.y*uR),1.);}
  else{vec4 b=viewMatrix*vec4(uAt+vec3(0.,p.y*46.,0.),1.);b.x+=p.x*max(.16,-b.z*.0016);q=b;}
@@ -137,7 +138,7 @@ export class Line {
     band.visible = !!r;
     if (r) {
       const foot = me.by === 'foot',
-        wide = foot ? 0.4 : 0.8, // half of it, metres
+        wide = foot ? 0.3 : /cycle|scooter/.test(me.by) ? 0.42 : 0.62, // half of it, metres
         s = r.length - (way.now?.left ?? r.length),
         first = max(0, floor(s / STEP) - (foot ? 1 : 2));
       // again now and then, too, as long as the streets under some of it have not arrived
@@ -148,10 +149,18 @@ export class Line {
         this.more(first + MOST);
         const n = min(MOST, this.pts.length - first);
         let y = me.y;
+        // corners of the drawn line are rounded, as one drives them
+        const L = this.pts.length - 1,
+          soft = (j) => {
+            const o = [0, 0];
+            if (j < 2 || j > L - 2) return this.pts[max(0, min(L, j))];
+            for (let q = -2; q < 3; q++) for (const c of [0, 1]) o[c] += (this.pts[j + q][c] * (3 - abs(q))) / 9;
+            return o;
+          };
         for (let k = 0; k < n; k++) {
-          const p = this.pts[first + k],
-            a = this.pts[max(0, first + k - 1)],
-            b = this.pts[min(this.pts.length - 1, first + k + 1)],
+          const p = soft(first + k),
+            a = soft(first + k - 1),
+            b = soft(first + k + 1),
             dx = b[0] - a[0],
             dy = b[1] - a[1],
             l = hypot(dx, dy) || 1;
