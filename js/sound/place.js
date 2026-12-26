@@ -43,7 +43,12 @@ function known(near, town) {
     open = none > 0.5 ? none * (1 - 0.8 * town) : 0;
   n.orchard = (n.orchard || 0) + rubber + oilpalm + coconut;
   n.forest = (n.forest || 0) + 0.5 * rubber;
-  for (const [k, q] of [['crop', 0.4], ['grass', 0.25], ['shrub', 0.35]]) n[k] = (n[k] || 0) + q * open;
+  for (const [k, q] of [
+    ['crop', 0.4],
+    ['grass', 0.25],
+    ['shrub', 0.35],
+  ])
+    n[k] = (n[k] || 0) + q * open;
   return n;
 }
 /* prettier-ignore */

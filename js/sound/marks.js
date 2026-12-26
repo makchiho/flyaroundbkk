@@ -3,7 +3,19 @@
 const line = (kind, r, o, ...pts) => pts.map(([e, n]) => [kind, e, n, r, o]);
 export const MARKS = [
   // Yaowarat: supper on both sides of the road, all the way
-  ...line('night market', 46, { gain: 0.75 }, [-1978, -668], [-2040, -616], [-2110, -546], [-2196, -497], [-2292, -464], [-2374, -406], [-2466, -364], [-2532, -284]),
+  ...line(
+    'night market',
+    46,
+    { gain: 0.75 },
+    [-1978, -668],
+    [-2040, -616],
+    [-2110, -546],
+    [-2196, -497],
+    [-2292, -464],
+    [-2374, -406],
+    [-2466, -364],
+    [-2532, -284],
+  ),
   ...line('kitchen', 34, { gain: 0.8 }, [-2076, -590], [-2244, -470], [-2420, -396]),
   ['market', -2172, -330, 60, { gain: 0.8 }], // the lane of the old market
   ['market', -2616, -188, 60, { gain: 0.8 }], // Sampheng
