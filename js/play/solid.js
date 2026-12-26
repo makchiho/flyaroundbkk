@@ -1,10 +1,577 @@
-// What you can stand on and what you bump into, on foot and at the wheel. Scene metres.
-import { land } from '../land/index.js';
-// the highest surface not more than 1.2 m above y: ground, road deck, pier, roof
-export const ground = (x, z, y = 0) => ({ y: land.at(x, z), kind: land.kind(x, z), nx: 0, ny: 1, nz: 0 });
-// moves an upright cylinder (radius r, from y to y + h) out of walls: out = [dx, dz, how many it touched]
-export const push = (x, z, r, y, h, out = [0, 0, 0]) => ((out[0] = out[1] = out[2] = 0), out);
-// how much of the way from a to b is free, 0 to 1
-export const ray = (ax, ay, az, bx, by, bz) => 1;
-export const add = (id, shapes) => {};
-export const remove = (id) => {};
+// What you stand on and what you bump into: see the contract below. Everything near the player lies in a grid of small squares; it is
+// made block by block, in jobs, from sources that know a piece of the country each: the cells of the generated city (cells.js), the water
+// of Bangkok, and places modelled by hand (add). Kept in country metres, z minus north, so that nothing has to move when the frame of the
+// scene shifts. No three.js: tools/test/solid.mjs walks through real tiles in Node.
+//
+//   ground(x, z, y)               { y, kind, nx, ny, nz, water, on }: the highest surface not more than 1.2 m above y, always something.
+//                                 kind: asphalt concrete earth grass sand water wood metal rock gravel. water: height of the surface when
+//                                 the place is under water, else null (y is then the bed). on: what moves under you, or null
+//   push(x, z, r, y, h, out, me)  moves an upright cylinder of radius r from y to y + h out of everything solid: out = [dx, dz, how many].
+//                                 What ends at or below y is not in the way: lift y by the height you can step up. Move by less than r + 0.3
+//                                 at a time, or thin walls are jumped. me: the moving thing that must not bump into itself
+//   ray(ax, ay, az, bx, by, bz)   free share of the way from a to b, 1 when nothing is met. Things thinner than 0.35 m do not count;
+//                                 give another width as the last number
+//   add(id, {...}), remove(id)    a modelled place, see below
+//   near(x, z), ready(x, z)       keeps the squares round a place, and tells whether they are there. index.js calls near() every frame
+//   moving(list)                  boxes that move, given anew each frame: [{ x, z, y0, y1, yaw, hl, hw, id, kind }]
+import { land, KIND } from '../land/index.js';
+import { O } from '../land/frame.js';
+import { hooks, later } from '../hooks.js';
+import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
+import { CellSource } from './cells.js';
+const SIDE = 8, // of a square
+  STEP_UP = 1.2,
+  RANGE = 300, // metres round the player where everything is there
+  KEEP = 480, // and beyond which it goes
+  WL = -1.6, // the water of Bangkok
+  BED = -3.6,
+  TARMAC = 0.04; // streets are drawn so high above the ground
+const squares = new Map(),
+  sources = new Map(), // id -> { x0, z0, side, n, ready, sort(), make(i, j, put), blocks }
+  keyOf = (i, j) => (i + 262144) * 524288 + (j + 262144);
+export const tune = { range: 1 }; // phones: less
+export const stat = { blocks: 0, shapes: 0 };
+let mark = 0;
+
+// ---- the grid ----
+// within: [x0, z0, x1, z1], only the squares there: for shapes so big that several blocks share them
+function put(shape, block, within) {
+  const [x0, z0, x1, z1] = shape.box(),
+    lo = (v, w) => Math.floor((within ? Math.max(v, within[w]) : v) / SIDE),
+    hi = (v, w) => Math.floor((within ? Math.min(v, within[w]) : v) / SIDE),
+    a = lo(x0, 0),
+    b = hi(x1, 2),
+    c = lo(z0, 1),
+    d = hi(z1, 3);
+  for (let i = a; i <= b; i++)
+    for (let j = c; j <= d; j++) {
+      if ((b > a || d > c) && !shape.near(i * SIDE, j * SIDE, (i + 1) * SIDE, (j + 1) * SIDE)) continue;
+      const k = keyOf(i, j);
+      let q = squares.get(k);
+      if (!q) squares.set(k, (q = { solid: [], flat: [] }));
+      (shape.lies ? q.flat : q.solid).push(shape);
+      block.keys.add(k);
+    }
+  shape.block = block;
+  block.count++;
+  stat.shapes++;
+}
+function clear(block) {
+  for (const k of block.keys) {
+    const q = squares.get(k);
+    if (!q) continue;
+    q.solid = q.solid.filter((s) => s.block !== block);
+    q.flat = q.flat.filter((s) => s.block !== block);
+    if (!q.solid.length && !q.flat.length) squares.delete(k);
+  }
+  stat.blocks--;
+  stat.shapes -= block.count;
+}
+const square = (x, z) => squares.get(keyOf(Math.floor(x / SIDE), Math.floor(z / SIDE)));
+const decks = (x, z) => square(x, z)?.solid.filter((s) => s.deep !== undefined) || [];
+function build(source, i, j) {
+  const block = { keys: new Set(), count: 0 };
+  source.blocks.set(j * source.n + i, block);
+  stat.blocks++;
+  const x0 = source.x0 + i * source.side,
+    z0 = source.z0 + j * source.side,
+    within = [x0, z0, x0 + source.side, z0 + source.side];
+  source.make(i, j, (shape, shared = source.shared) => {
+    if (shape.deep !== undefined) shape.others = decks;
+    put(shape, block, shared ? within : null);
+  });
+}
+// how far a block, or a whole source, is from a place
+const away = (x0, z0, side, x, z) => Math.hypot(Math.max(x0 - x, 0, x - x0 - side), Math.max(z0 - z, 0, z - z0 - side));
+// the nearest thing left to do within r metres: [source, i, j]
+function next(X, Z, r) {
+  let best = null,
+    far = r;
+  for (const s of sources.values()) {
+    const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
+    if (whole >= far) continue;
+    if (!s.sorted) {
+      far = whole;
+      best = [s, 0, 0];
+      if (!far) return best;
+      continue;
+    }
+    for (const k of s.bins.keys()) {
+      if (s.blocks.has(k)) continue;
+      const i = k % s.n,
+        j = Math.floor(k / s.n),
+        d = away(s.x0 + i * s.side, s.z0 + j * s.side, s.side, X, Z);
+      if (d >= far) continue;
+      far = d;
+      best = [s, i, j];
+      if (!d) return best;
+    }
+  }
+  return best;
+}
+function work(X, Z, r) {
+  const n = next(X, Z, r);
+  if (!n) return false;
+  const [s, i, j] = n;
+  if (!s.sorted) s.sorted = s.sort();
+  else if (s.ready) build(s, i, j);
+  else return false; // its outlines are on the way
+  return true;
+}
+let here = null,
+  busy = false,
+  fresh = true;
+export function near(x, z) {
+  const X = x + O.x,
+    Z = z + O.z,
+    r = RANGE * tune.range;
+  if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
+    here = [X, Z];
+    fresh = false;
+    for (const s of sources.values())
+      for (const [k, b] of s.blocks)
+        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > KEEP * tune.range) {
+          clear(b);
+          s.blocks.delete(k);
+        }
+  }
+  if (busy || !next(X, Z, r)) return;
+  busy = true;
+  later(() => {
+    busy = false;
+    const t = performance.now();
+    while (performance.now() - t < 2 && work(...here, r)); // one after the other, the nearest first
+  });
+}
+// everything at once: for tests, and before the first step in a new place
+export function load(x, z, r = 60) {
+  for (let i = 0; i < 4000 && work(x + O.x, z + O.z, r); i++);
+}
+// Is all there within r metres? Until a cell of the city has come nobody knows what it holds: then no
+export function ready(x, z, r = 12) {
+  const X = x + O.x,
+    Z = z + O.z;
+  if (!land.ready(x, z)) return false;
+  let any = false;
+  for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
+  return any && !next(X, Z, r);
+}
+
+// ---- the sources ----
+const source = (id, s) => {
+  drop(id);
+  s.blocks = new Map();
+  sources.set(id, s);
+  fresh = true;
+};
+const drop = (id) => {
+  const s = sources.get(id);
+  if (!s) return;
+  for (const b of s.blocks.values()) clear(b);
+  sources.delete(id);
+};
+export const cell = (c, D) => source('cell:' + c.cx + '_' + c.cy, new CellSource(c, D));
+export const uncell = (c) => drop('cell:' + c.cx + '_' + c.cy);
+hooks.cell.push(cell);
+hooks.drop.push(uncell);
+// Long arrays of triangles, walls and the like, sorted into blocks. todo: [{ list, each: how many numbers make one,
+// mid(list, at): its middle or, when `shared`, its [x0, z0, x1, z1], make(at, put) }]
+class Sorted {
+  constructor(x0, z0, side, n) {
+    Object.assign(this, { x0, z0, side, n, ready: true, todo: [], bins: new Map() });
+  }
+  sort() {
+    // in pieces of 20,000, so that a big place does not hold up a frame
+    const t = this.todo[0];
+    if (!t) return true;
+    const { list, each, mid, make } = t,
+      end = Math.min(list.length, (t.at || 0) + each * 20000),
+      place = (v, from) => Math.max(0, Math.min(this.n - 1, Math.floor((v - from) / this.side)));
+    for (let k = t.at || 0; k < end; k += each) {
+      const [x, z, x1 = x, z1 = z] = mid(list, k);
+      for (let i = place(x, this.x0); i <= place(x1, this.x0); i++)
+        for (let j = place(z, this.z0); j <= place(z1, this.z0); j++) {
+          const q = j * this.n + i;
+          let b = this.bins.get(q);
+          if (!b) this.bins.set(q, (b = new Map()));
+          b.get(make)?.push(k) || b.set(make, [k]);
+        }
+    }
+    t.at = end;
+    if (end === list.length) this.todo.shift();
+    return !this.todo.length;
+  }
+  make(i, j, put) {
+    for (const [make, L] of this.bins.get(j * this.n + i) || []) for (const k of L) make(k, put);
+  }
+}
+// The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
+export function water({ top, bank }) {
+  const sheet = (id, p, n, todo) => {
+    let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let v = 0; v < p.length; v += 3) {
+      x0 = Math.min(x0, p[v]);
+      x1 = Math.max(x1, p[v]);
+      z0 = Math.min(z0, p[v + 2]);
+      z1 = Math.max(z1, p[v + 2]);
+    }
+    const s = new Sorted(x0, z0, Math.max(x1 - x0, z1 - z0) / n + 0.01, n);
+    s.shared = true;
+    s.todo.push(todo);
+    source(id, s);
+  };
+  const around = (X, Z) => [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
+  top.forEach(({ p, i }, k) =>
+    sheet('water:' + k, p, 32, {
+      list: i,
+      each: 3,
+      mid: (_, v) => {
+        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+        return around([p[a], p[b], p[c]], [p[a + 2], p[b + 2], p[c + 2]]);
+      },
+      make: (v, put) => {
+        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+        put(new Water(p[a], p[a + 2], p[b], p[b + 2], p[c], p[c + 2], WL));
+      },
+    }),
+  );
+  bank.forEach(({ p }, k) =>
+    sheet('bank:' + k, p, 16, {
+      list: p,
+      each: 12,
+      mid: (_, v) => around([p[v], p[v + 3]], [p[v + 2], p[v + 5]]),
+      make: (v, put) => put(new Wall(p[v], p[v + 2], p[v + 3], p[v + 5], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
+    }),
+  );
+}
+const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
+// A place modelled by hand: { x, y, z, yaw: where its 0, 0, 0 lies in the scene, turned like three.js' rotation.y; box: [x0, y0, z0, x1, y1, z1];
+//   walls: [ax, az, bx, bz, y0, y1, ...]                 upright faces, solid from both sides
+//   posts: [x, z, r, y0, y1, ...]                        round things
+//   boxes: [x, z, yaw, halfLength, halfWidth, y0, y1, ...]  solid blocks one can stand on
+//   floors: [x0, y0, z0, x1, y1, z1, x2, y2, z2, ...]    triangles to stand on; steeper than 50 degrees they are walls
+//   kinds: one a floor triangle, a place in KINDS }      all in metres of the place itself. The arrays are kept, not copied
+// It stays where it is in the country when the frame of the scene shifts. add() with the same id replaces it.
+export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, box }) {
+  const X = x + O.x,
+    Z = z + O.z,
+    c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    px = (u, w) => X + u * c + w * s,
+    pz = (u, w) => Z - u * s + w * c;
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  const wide = (u, w) => {
+    x0 = Math.min(x0, px(u, w));
+    x1 = Math.max(x1, px(u, w));
+    z0 = Math.min(z0, pz(u, w));
+    z1 = Math.max(z1, pz(u, w));
+  };
+  if (box) for (const u of [box[0], box[3]]) for (const w of [box[2], box[5]]) wide(u, w);
+  else {
+    for (let k = 0; k < (walls?.length || 0); k += 6) (wide(walls[k], walls[k + 1]), wide(walls[k + 2], walls[k + 3]));
+    for (let k = 0; k < (posts?.length || 0); k += 5) wide(posts[k], posts[k + 1]);
+    for (let k = 0; k < (boxes?.length || 0); k += 7) wide(boxes[k], boxes[k + 1]);
+    for (let k = 0; k < (floors?.length || 0); k += 3) wide(floors[k], floors[k + 2]);
+  }
+  if (x0 > x1) return drop(id);
+  const size = Math.max(x1 - x0, z1 - z0) + 0.01,
+    n = Math.max(1, Math.min(32, Math.round(size / 60))),
+    q = new Sorted(x0, z0, size / n, n);
+  if (walls?.length)
+    q.todo.push({
+      list: walls,
+      each: 6,
+      mid: (a, k) => [px((a[k] + a[k + 2]) / 2, (a[k + 1] + a[k + 3]) / 2), pz((a[k] + a[k + 2]) / 2, (a[k + 1] + a[k + 3]) / 2)],
+      make: (k, put) => {
+        const [a, b, d, e, lo, hi] = walls.subarray ? walls.subarray(k, k + 6) : walls.slice(k, k + 6);
+        put(new Wall(px(a, b), pz(a, b), px(d, e), pz(d, e), y + lo, y + hi));
+      },
+    });
+  if (posts?.length)
+    q.todo.push({
+      list: posts,
+      each: 5,
+      mid: (a, k) => [px(a[k], a[k + 1]), pz(a[k], a[k + 1])],
+      make: (k, put) =>
+        put(new Post(px(posts[k], posts[k + 1]), pz(posts[k], posts[k + 1]), posts[k + 2], y + posts[k + 3], y + posts[k + 4])),
+    });
+  if (boxes?.length)
+    q.todo.push({
+      list: boxes,
+      each: 7,
+      mid: (a, k) => [px(a[k], a[k + 1]), pz(a[k], a[k + 1])],
+      make: (k, put) => {
+        const [a, b, turn, hl, hw, lo, hi] = Array.from({ length: 7 }, (_, i) => boxes[k + i]);
+        put(new Box(px(a, b), pz(a, b), yaw + turn, hl, hw, y + lo, y + hi));
+      },
+    });
+  if (floors?.length)
+    q.todo.push({
+      list: floors,
+      each: 9,
+      mid: (a, k) => {
+        const u = (a[k] + a[k + 3] + a[k + 6]) / 3,
+          w = (a[k + 2] + a[k + 5] + a[k + 8]) / 3;
+        return [px(u, w), pz(u, w)];
+      },
+      make: (k, put) => {
+        const f = floors,
+          v = (i) => [px(f[k + i], f[k + i + 2]), y + f[k + i + 1], pz(f[k + i], f[k + i + 2])];
+        put(new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
+      },
+    });
+  source(id, q);
+}
+export const remove = drop;
+
+// ---- what moves ----
+let movers = [];
+const pool = [];
+export function moving(list) {
+  movers = list.map((m, i) => {
+    const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
+    b.x = m.x + O.x;
+    b.z = m.z + O.z;
+    b.c = Math.cos(m.yaw);
+    b.s = Math.sin(m.yaw);
+    b.hl = m.hl;
+    b.hw = m.hw;
+    b.y0 = m.y0;
+    b.y1 = m.y1;
+    b.kind = m.kind || 'metal';
+    b.who = m.id ?? m;
+    return b;
+  });
+}
+
+// ---- the questions ----
+// other surfaces: f(x, z, y) -> { y, kind } or null, in scene metres; for ground that is worked out and not modelled (js/hero/ground.js)
+export const layers = [];
+const OF = [];
+for (const [k, name] of Object.entries({
+  none: 'earth',
+  forest: 'earth',
+  shrub: 'earth',
+  grass: 'grass',
+  crop: 'earth',
+  paddy: 'earth',
+  town: 'concrete',
+  bare: 'earth',
+  sand: 'sand',
+  water: 'earth',
+  marsh: 'earth',
+  mangrove: 'earth',
+  orchard: 'grass',
+  rock: 'rock',
+}))
+  // prettier-ignore
+  OF[KIND[k]] = name;
+const n3 = [0, 1, 0];
+export function ground(x, z, y = 0, out = {}) {
+  const X = x + O.x,
+    Z = z + O.z,
+    lim = y + STEP_UP,
+    q = square(X, Z);
+  let best = land.at(x, z),
+    kind = null,
+    shape = null,
+    wet = land.water(x, z);
+  const dry = best;
+  if (wet !== null && wet <= best) wet = null;
+  if (q) {
+    let street = null,
+      far = 0;
+    for (const s of q.flat) {
+      if (s.wet) {
+        if (wet === null && s.holds(X, Z)) {
+          wet = s.y0;
+          best = Math.min(best, BED);
+        }
+      } else {
+        const d = s.off(X, Z);
+        if (d < s.half + s.verge && (!street || d - s.half < far)) {
+          street = s;
+          far = d - s.half;
+        }
+      }
+    }
+    if (street && dry + TARMAC <= lim) {
+      // on dry land, or a small bridge over a canal
+      best = dry + TARMAC;
+      kind = far < 0 ? street.kind : 'concrete';
+      wet = null;
+    }
+    for (const s of q.solid) {
+      const h = s.top(X, Z, lim);
+      if (h > best) {
+        best = h;
+        shape = s;
+      }
+    }
+  }
+  for (const f of layers) {
+    const h = f(x, z, y);
+    if (h && h.y > best - (shape ? 0 : 0.2) && h.y <= lim) {
+      best = h.y;
+      kind = h.kind;
+      shape = null;
+      wet = null;
+    }
+  }
+  out.on = null;
+  for (const s of movers) {
+    const h = s.top(X, Z, lim);
+    if (h > best) {
+      best = h;
+      shape = s;
+      out.on = s.who;
+    }
+  }
+  if (shape) {
+    kind = shape.kind;
+    shape.up(X, Z, n3);
+    if (wet !== null && best > wet - 0.02) wet = null;
+  } else if (land.on) land.normal(x, z, n3);
+  else ((n3[0] = 0), (n3[1] = 1), (n3[2] = 0));
+  out.y = best;
+  out.water = wet;
+  out.kind = wet !== null ? 'water' : kind || OF[land.kind(x, z)] || 'earth';
+  out.nx = n3[0];
+  out.ny = n3[1];
+  out.nz = n3[2];
+  return out;
+}
+const P = { x: 0, z: 0 };
+export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
+  P.x = x + O.x;
+  P.z = z + O.z;
+  let hits = 0;
+  // the first round finds everything within reach, the next ones look whether one wall has pushed it into another
+  for (let round = 0; round < 5; round++) {
+    const m = ++mark;
+    let any = false;
+    const a = Math.floor((P.x - r) / SIDE),
+      b = Math.floor((P.x + r) / SIDE),
+      c = Math.floor((P.z - r) / SIDE),
+      d = Math.floor((P.z + r) / SIDE);
+    for (let i = a; i <= b; i++)
+      for (let j = c; j <= d; j++) {
+        const q = squares.get(keyOf(i, j));
+        if (!q) continue;
+        for (const s of q.solid) {
+          if (s.mark === m) continue;
+          s.mark = m;
+          if (s.out(P, r, y, h)) {
+            any = true;
+            hits++;
+          }
+        }
+      }
+    for (const s of movers)
+      if (s.who !== me && s.out(P, r, y, h)) {
+        any = true;
+        hits++;
+      }
+    if (!any) break;
+  }
+  out[0] = P.x - x - O.x;
+  out[1] = P.z - z - O.z;
+  out[2] = hits;
+  return out;
+}
+const R = { ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, thin: 0 };
+export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
+  R.ax = ax + O.x;
+  R.ay = ay;
+  R.az = az + O.z;
+  R.dx = bx - ax;
+  R.dy = by - ay;
+  R.dz = bz - az;
+  R.thin = thin / 2;
+  let best = 1;
+  const m = ++mark,
+    sx = R.dx > 0 ? 1 : -1,
+    sz = R.dz > 0 ? 1 : -1,
+    tx = Math.abs(SIDE / (R.dx || 1e-12)),
+    tz = Math.abs(SIDE / (R.dz || 1e-12));
+  let i = Math.floor(R.ax / SIDE),
+    j = Math.floor(R.az / SIDE),
+    nx = (sx > 0 ? (i + 1) * SIDE - R.ax : R.ax - i * SIDE) / Math.abs(R.dx || 1e-12),
+    nz = (sz > 0 ? (j + 1) * SIDE - R.az : R.az - j * SIDE) / Math.abs(R.dz || 1e-12);
+  // from square to square along the way
+  for (let from = 0; from < best;) {
+    const q = squares.get(keyOf(i, j));
+    if (q)
+      for (const s of q.solid) {
+        if (s.mark === m) continue;
+        s.mark = m;
+        const t = s.cut(R);
+        if (t < best) best = t;
+      }
+    if (nx < nz) {
+      from = nx;
+      nx += tx;
+      i += sx;
+    } else {
+      from = nz;
+      nz += tz;
+      j += sz;
+    }
+  }
+  for (const s of movers) best = Math.min(best, s.cut(R));
+  // and the land itself: looked at every two metres
+  const l = Math.hypot(R.dx, R.dz),
+    n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;
+  let was = ay - land.at(ax, az);
+  for (let k = 1; k <= n; k++) {
+    const t = k / n;
+    if ((k - 1) / n >= best) break;
+    const h = ay + R.dy * t - land.at(ax + R.dx * t, az + R.dz * t);
+    if (h < 0 && was >= 0) best = Math.min(best, (k - 1 + was / (was - h)) / n);
+    was = h;
+  }
+  return best;
+}
+// the surface of the water at a place, or null on dry land
+export const wet = (x, z) => {
+  const w = land.water(x, z);
+  if (w !== null) return w;
+  for (const s of square(x + O.x, z + O.z)?.flat || []) if (s.wet && s.holds(x + O.x, z + O.z)) return s.y0;
+  return null;
+};
+// the street one is on or next to: { x, z: the nearest point of its middle, dx, dz: its direction, half, verge, kind, class, off }; r: how far to look
+export function street(x, z, r = 40) {
+  const X = x + O.x,
+    Z = z + O.z,
+    m = ++mark,
+    n = Math.ceil(r / SIDE);
+  let best = null,
+    far = r;
+  for (let i = -n; i <= n; i++)
+    for (let j = -n; j <= n; j++)
+      for (const s of square(X + i * SIDE, Z + j * SIDE)?.flat || []) {
+        if (s.wet || s.mark === m) continue;
+        s.mark = m;
+        const d = s.off(X, Z);
+        if (d - s.half < far) {
+          far = d - s.half;
+          best = s;
+        }
+      }
+  if (!best) return null;
+  const dx = best.bx - best.ax,
+    dz = best.bz - best.az,
+    l = Math.hypot(dx, dz) || 1,
+    t = Math.max(0, Math.min(1, ((X - best.ax) * dx + (Z - best.az) * dz) / (l * l)));
+  return {
+    x: best.ax + dx * t - O.x,
+    z: best.az + dz * t - O.z,
+    dx: dx / l,
+    dz: dz / l,
+    half: best.half,
+    verge: best.verge,
+    kind: best.kind,
+    class: best.class,
+    off: best.off(X, Z),
+  };
+}
