@@ -1,6 +1,12 @@
 // What runs on the browser's own thread for sound: the engines, and the guard at the very end that lets nothing get too loud.
 import { Engine } from './engine.js';
-const k = (name, max, min = 0, defaultValue = 0) => ({ name, minValue: min, maxValue: max, defaultValue, automationRate: 'k-rate' });
+const k = (name, max, min = 0, defaultValue = 0) => ({
+  name,
+  minValue: min,
+  maxValue: max,
+  defaultValue,
+  automationRate: 'k-rate',
+});
 class EngineNode extends AudioWorkletProcessor {
   static get parameterDescriptors() {
     return [k('rpm', 20000), k('load', 1, -1), k('speed', 200), k('slip', 1), k('inside', 1)];

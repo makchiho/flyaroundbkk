@@ -35,6 +35,7 @@ export const levels = STEPS.map((step, l) =>
     a: new Float32Array(N * N * 2), // height, surface of the water
     low: new Float32Array(32 * 32).fill(1e9), // lowest and highest in squares of 16 x 16, to leave out what cannot be seen
     high: new Float32Array(32 * 32).fill(-1e9),
+    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen (js/shade/land-water.js: nothing shows from 25 m down)
   }),
 );
 export const C = { E: 0, N: 0 }; // the middle of all windows, country metres
@@ -179,6 +180,12 @@ vec2 landW(vec2 xz) {
   return h;
 }
 float landH(vec2 xz) { return landW(xz).x; }
+// the same without the blend between the tables: half the work, for searches along a ray
+float landR(vec2 xz) {
+  vec2 q = abs(xz - uLandC);
+  float d = max(q.x, q.y);
+  return landL(d < uLand[0].w ? 0 : d < uLand[1].w ? 1 : d < uLand[2].w ? 2 : d < uLand[3].w ? 3 : 4, xz).x;
+}
 `;
 // The part that draws needs the page and three.js, so it is only fetched when the engine asks for it
 let show = null;
