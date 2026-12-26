@@ -78,7 +78,7 @@ function person(q, i) {
     role = q.role ?? 'walker';
   for (let k = 0; k < 400; k++) {
     // sex: 'f' or 'm', hair: 'scarf' ...: the first one like that
-    row.set(q.row ?? dressFor(roller((seed * 1e6) | 0, 1 + k), role, role === 'win' ? 'win' : 'stand'), 12);
+    row.set(q.row ?? dressFor(roller((seed * 1e6) | 0, 1 + k), q.dress ?? role, role === 'win' ? 'win' : 'stand'), 12);
     const r = read(row, 12);
     if ((!q.sex || q.sex === (r.fem > 0.5 ? 'f' : 'm')) && (!q.hair || q.hair === r.hair) && (!q.arm || r.trunk !== 'robe'))
       break;

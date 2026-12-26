@@ -12,7 +12,7 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   // seconds to come and to go
   COME = { startle: 0.12, laugh: 0.3, wave: 0.35 },
   // these know by themselves how to sit
-  SEATED = new Set(['sit', 'eat', 'chess', 'give', 'mend', 'squat']),
+  SEATED = new Set(['sit', 'eat', 'chess', 'give', 'mend', 'weave', 'squat']),
   SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.08, cross: -0.35, shout: 0.2 };
 
 export class Stir {

@@ -84,7 +84,9 @@ export class Company {
       role = o.role ?? 'walker',
       kind = role === 'cook' || role === 'market' ? 'cart' : role === 'win' ? 'win' : 'stand',
       row = new Float32Array(24);
-    let looks = o.row ?? dressFor(r, role, kind);
+    // dress: like another role; wear: changes to it, as redress() of cast.js takes them
+    let looks = o.row ?? dressFor(r, o.dress ?? role, kind);
+    if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
     row[8] = dice(n, 2);

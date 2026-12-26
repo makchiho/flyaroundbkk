@@ -44,7 +44,7 @@ export function whoIs(row, at, seed, role = null, region = 'central') {
 const LOOK = {
   office: 'office', campus: 'campus', school: 'school', market: 'market', cook: 'market', monk: 'monk', win: 'rider', rider: 'rider', tourist: 'tourist',
   runner: 'sport', football: 'sport', keeper: 'elder', chess: 'elder', giver: 'elder', guard: 'office', police: 'office', staff: 'office', flower: 'market',
-  farmer: 'market', fisher: 'casual', hill: 'elder', surfer: 'sport', beach: 'casual', dancer: 'silk',
+  farmer: 'market', fisher: 'casual', hill: 'elder', surfer: 'sport', beach: 'casual', dancer: 'silk', weaver: 'elder',
 }; // prettier-ignore
 // What a role puts on that no passer-by would: changes to the shapes and colours of the look above. [he, she] where they differ.
 const cloth = (r, list) => parseInt(list.split(' ')[Math.floor(r() * list.split(' ').length)], 16);
@@ -55,16 +55,18 @@ const COSTUME = {
   guard: () => ({ trunk: 'tucked', arm: 'long', collar: 'shirt', leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, hat: 'cap', top: 0x6d86a6, low: 0x20242e, cap: 0x20242e, shoe: 0x17161a, patTop: 0, patLow: 0 }),
   sweeper: () => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', gear: 0, hat: 'sun', top: 0x3f7d4a, low: 0x2f3a34, cap: 0x3f6a4a, patTop: 0, patLow: 0 }),
   // indigo shirts of heavy cotton, against the sun
-  farmer: (r, she) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'wide', skirt: 'seat', foot: r() < 0.5 ? 'bare' : 'thong', gear: 0, top: cloth(r, '2f3f66 27365a 3a4a6e 7a4a52 5f6d48'), low: cloth(r, '262b38 3a3a38 4a4030'), patTop: she && r() < 0.5 ? 3 : 0, patLow: 0 }),
+  farmer: (r, she) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: r() < 0.5 ? 'wide' : 'cropped', skirt: 'seat', foot: r() < 0.5 ? 'bare' : 'thong', gear: 0, top: cloth(r, '2f3f66 44567c 7a4a52 5f6d48 8a7a5a 6e3f3a b8b09a 4a5a62'), low: cloth(r, '262b38 3a3a38 4a4030 55606a'), patTop: she && r() < 0.5 ? 3 : 0, patLow: 0 }),
   fisher: (r) => ({ trunk: r() < 0.5 ? 'singlet' : 'loose', arm: 'cap', collar: 0, leg: 'cropped', skirt: 'seat', foot: 'bare', gear: 0, patLow: 0 }),
   // everyday dress in the hills: a dark jacket with a bright border, a woven tube skirt for her, wide dark trousers for him
   hill: (r, she) => ({ trunk: she ? 'blouse' : 'loose', arm: 'rolled', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'thong', gear: 0, hat: 0, top: cloth(r, '23252e 2a2438 1f2f3a'), low: she ? cloth(r, '7a2436 2a3a66 5a2a52') : 0x22242c, trim: cloth(r, 'd9853a c94f78 e0c060 5fae9a'), patTop: 1, patLow: she ? 8 : 0 }),
   // on the stage of a temple fair: a silk blouse and a long tube skirt with a gold hem; he in wide silk trousers
   dancer: (r, she) => ({ hair: she ? 'bun' : null, trunk: she ? 'bodice' : 'loose', arm: 'cap', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, 'd9a02a c8305a 2f8a6a'), low: cloth(r, '7a1f4a 23407a 1f5f4a'), trim: 0xe0b850, patTop: 0, patLow: she ? 11 : 0 }),
+  // silk or cotton of the house: a blouse and a tube skirt with a patterned hem
+  weaver: (r, she) => ({ trunk: she ? 'blouse' : 'loose', arm: 'rolled', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'thong', gear: 0, hat: 0, top: cloth(r, 'e8e0d0 d8b8a0 b8c4d4 c9a9b8'), low: cloth(r, '2a2f52 5a2438 24463c'), trim: 0xd9b050, patTop: 0, patLow: she ? 11 : 0 }),
   drummer: (r) => ({ trunk: 'loose', arm: 'tee', collar: 0, leg: 'wide', skirt: 'seat', foot: 'bare', gear: 0, top: cloth(r, '27365a c9a23a'), low: 0x23252e, patTop: 0, patLow: 0 }),
   // two teams, whoever they are
   football: (r) => ({ trunk: 'tee', arm: 'tee', collar: 0, leg: 'brief', skirt: 'seat', foot: r() < 0.4 ? 'bare' : 'trainer', gear: 0, hat: 0, top: r() < 0.5 ? 0xc93a2c : 0x2f68c0, low: 0x23262e, trim: 0xf0ede4, patTop: 9, patLow: 0 }),
-  builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), cap: cloth(r, 'dda21c e8e4da 2f68b0 d8602a'), patLow: 4, patTop: 0 }),
+  builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, shoe: cloth(r, '3a2a1e 1f1d1c 5a4632'), top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), cap: cloth(r, 'dda21c e8e4da 2f68b0 d8602a'), patLow: 4, patTop: 0 }),
   surfer: (r, she) => ({ trunk: 'slipped', arm: 'long', collar: 0, leg: she ? 'slim' : 'brief', skirt: 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, '1f5a7a 23262e d8593a'), patTop: 9, patLow: 0 }),
   beach: (r) => ({ foot: r() < 0.6 ? 'bare' : 'thong' }),
   monk: () => ({ arm: 'robe', foot: 'bare' }),
@@ -90,8 +92,10 @@ export function redress(row, o) {
 }
 export function dressFor(r, role, kind = 'walk', act = null) {
   if (role === 'school') return dress(r, 'child', act, 'school');
-  const row = dress(r, kind, act, LOOK[role] || null),
-    q = read(row);
+  let row = dress(r, kind, act, LOOK[role] || null);
+  // weaving is nearly always women's work
+  for (let i = 0; role === 'weaver' && i < 8 && read(row).fem < 0.5; i++) row = dress(r, kind, act, LOOK.weaver);
+  const q = read(row);
   if (!COSTUME[role] || !grown(q, role)) return row;
   const o = COSTUME[role](r, q.fem > 0.5);
   if (['dancer', 'drummer', 'hill', 'football', 'surfer', 'diver'].includes(role)) o.wear = 0; // no mask, no dark glasses

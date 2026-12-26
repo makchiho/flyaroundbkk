@@ -1,7 +1,7 @@
 // Small groups with their things: supper at a street cart, alms at dawn, a net being mended. Each is a list of people and things in its own
 // metres: x to the right and z to the back as seen by somebody who looks at it from the street; yaw 0 looks away from the street, PI at it.
 // Which one stands where and when is decided in who.js (sceneOf). Runs in Node too.
-//   SCENES[name](r) -> { people: [{ x, z, yaw, role, act, sit, prop, colour, look }], things: [{ name, x, z, y, yaw, colour, size }], wide, deep }
+//   SCENES[name](r) -> { people: [{ x, z, yaw, role, act, sit, prop, colour, dress, wear }], things: [{ name, x, z, y, yaw, colour, size }], wide, deep }
 //   r: dice, 0..1 at every call; always the same row for the same place
 const { sin, cos, PI, floor } = Math;
 const CLOTH = [[0.55, 0.04, 0.03], [0.02, 0.13, 0.4], [0.02, 0.3, 0.14], [0.6, 0.3, 0.02], [0.5, 0.48, 0.42], [0.33, 0.02, 0.2]], // prettier-ignore
@@ -116,8 +116,8 @@ export const SCENES = {
   },
   weaving(r) {
     return {
-      people: [{ x: 0, z: -0.98, yaw: 0, sit: 0.4, role: 'keeper', act: 'mend', bare: true }, { x: 1.5, z: -0.3, yaw: -1.37, role: 'keeper', act: 'squat' }],
-      things: [{ name: 'loom', x: 0, z: 0, yaw: PI, colour: one(r, CLOTH) }, { name: 'low', x: 0, z: -1, colour: [0.2, 0.09, 0.03], size: 1.4 }, { name: 'basket', x: 1.2, z: 0.35, size: 0.7 }],
+      people: [{ x: 0, z: -0.9, yaw: 0, sit: 0.4, role: 'keeper', dress: 'weaver', act: 'weave' }, { x: 1.5, z: -0.3, yaw: -1.37, role: 'keeper', act: 'squat' }],
+      things: [{ name: 'loom', x: 0, z: 0, yaw: PI, colour: one(r, CLOTH) }, { name: 'low', x: 0, z: -0.93, colour: [0.2, 0.09, 0.03], size: 1.4 }, { name: 'basket', x: 1.2, z: 0.35, size: 0.7 }],
       wide: 1.8,
       deep: 1.4,
     }; // prettier-ignore
@@ -155,7 +155,9 @@ export const SCENES = {
   officer: () => ({ people: [{ x: 0, z: 0, yaw: PI, role: 'police', act: 'direct' }], things: [], wide: 0.6, deep: 0.6 }),
   musician(r) {
     // against the wall, the listeners between them and the street
-    const people = [{ x: 0, z: 2.6, yaw: PI, role: 'musician', act: 'strum', prop: ['guitar', 'belly'] }],
+    const people = [
+        { x: 0, z: 2.6, yaw: PI, role: 'musician', dress: 'campus', wear: { gear: 0 }, act: 'strum', prop: ['guitar', 'belly'] },
+      ],
       n = 4 + floor(r() * 5);
     row(n, (i) => {
       const a = (i / (n - 1) - 0.5) * 2.3 + (r() - 0.5) * 0.2,
@@ -203,7 +205,7 @@ export const SCENES = {
   },
   exercise() {
     const people = [{ x: 0, z: 2.4, yaw: PI, role: 'runner', act: 'taichi', same: true }];
-    row(9, (i) => people.push({ x: ((i % 3) - 1) * 1.7, z: -1.6 * floor(i / 3), yaw: 0, role: i % 2 ? 'keeper' : 'runner', act: 'taichi', same: true })); // prettier-ignore
+    row(9, (i) => people.push({ x: ((i % 3) - 1) * 1.7, z: -1.6 * floor(i / 3), yaw: 0, role: i % 2 ? 'keeper' : 'runner', wear: { gear: 0 }, act: 'taichi', same: true })); // prettier-ignore
     return { people, things: [], wide: 2.8, deep: 4 };
   },
 };
