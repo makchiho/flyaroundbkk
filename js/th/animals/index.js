@@ -25,7 +25,7 @@ import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
-import { w, country, wires, lamps, solid, land, toCountry } from './world.js';
+import { w, country, wires, lamps, solid, land, toCountry, flat } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
@@ -67,7 +67,7 @@ function snatch(b) {
 const reach = () => (phone() ? 480 : 900);
 function look(eye) {
   const [E0, N0] = toCountry(eye.x, eye.z),
-    R = land.on ? reach() : 300,
+    R = land.on && !flat(eye.x, eye.z) ? reach() : 300,
     n = Math.ceil(R / SIDE),
     i0 = floor(E0 / SIDE),
     j0 = floor(N0 / SIDE),
@@ -89,7 +89,7 @@ function look(eye) {
       firm = solid.ready(sx, sz, SIDE * 0.6),
       k = `${i},${j}`,
       q = squares.get(k);
-    if (q ? !firm : !firm && !(land.on && land.ready(sx, sz))) continue;
+    if (q ? !firm : !firm && !(land.on && land.ready(sx, sz) && !flat(sx, sz))) continue; // in the old city only the streets know what is there
     queued++;
     later(() => {
       queued--;

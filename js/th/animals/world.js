@@ -1,6 +1,8 @@
 // The ground as animals ask for it: the land of the country and the streets, walls and waters of the town, by scene metres and by country metres
 import { land, KIND } from '../../land/index.js';
 import { O, toScene, toCountry, home } from '../../land/frame.js';
+import { old } from '../../land/height.js';
+import { CITY } from '../../city.js';
 import * as solid from '../../play/solid.js';
 import { region } from '../../sound/place.js';
 import { sets as cables, STEP } from '../../mod/cables.js';
@@ -13,10 +15,14 @@ const G = {};
 const under = (x, z, y) => solid.ground(x, z, y ?? land.at(x, z) + 0.4, G);
 export const ground = (x, z, y) => under(x, z, y).y;
 export const water = (x, z) => solid.wet(x, z);
+// the old, flat city: the country's data call all of it town, only its own streets, waters and list of parks know better
+const flat = (x, z) => old(x + O.x, -z - O.z);
+const park = (x, z) => (CITY.parks || []).some(([E, N, r]) => Math.hypot(E - O.x - x, -N - O.z - z) < r);
 // what lies there: a kind of land, or in town 'pave' and 'road'; 'none' inside a house
 const kindAt = (x, z) => {
   const g = under(x, z);
   if (g.water !== null || g.kind === 'water') return 'water';
+  if (flat(x, z)) return g.kind === 'asphalt' ? 'road' : park(x, z) ? 'grass' : 'town';
   const k = NAME[land.kind(x, z)];
   if (g.kind === 'asphalt') return 'road';
   if (PAVED.has(g.kind) && (k === 'none' || k === 'town')) return 'pave';
@@ -44,17 +50,18 @@ export const w = {
   kind: (E, N) => kindAt(...scene(E, N)),
   cover(E, N) {
     const [x, z] = scene(E, N);
-    if (!land.on) return kindAt(x, z);
+    if (!land.on || flat(x, z)) return kindAt(x, z);
     return land.water(x, z) !== null ? 'water' : NAME[land.kind(x, z)];
   },
   // how built up it is; the old city has no kinds of land, there it is all town but for the parks
   town(E, N) {
+    if (old(E, N)) return park(...scene(E, N)) ? 0.2 : 1;
     const k = land.kind(...scene(E, N));
     return k === KIND.town ? 0.6 : k === KIND.none && home() ? 1 : 0;
   },
   // does the open sea lie near?
   sea(E, N) {
-    if (home() && !land.on) return false;
+    if (old(E, N)) return false;
     for (const [a, b] of [[0, 0], [180, 0], [-180, 0], [0, 180], [0, -180]]) {
       const [x, z] = scene(E + a, N + b),
         s = land.water(x, z);
@@ -171,6 +178,7 @@ export function wires(x, z, r) {
   // the same order for everybody, whichever cell came first
   return out.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
 }
+export { flat };
 export function lamps(x, z, r, most) {
   const out = [];
   for (const { a, frame } of lampSets.values())
