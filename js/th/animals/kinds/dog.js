@@ -152,7 +152,20 @@ export const dog = {
   // the shadow of the ribs under thin skin, and creases where neck meets shoulder: how far the skin is raised, metres
   skin: `
     float rib = smoothstep(.0, .06, b.x + .06) * smoothstep(.16, .08, b.x) * smoothstep(.33, .37, b.y) * smoothstep(.47, .43, b.y);
-    h = .00035 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0002 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);`,
+    h = .00035 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0002 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);
+    // marks 1: white with patches, 2: brindle; and on everyone the bald lines of old bites
+    if (marks > .5) {
+      vec4 q = nz(b + seed * .37, .9), w = nz(b, .12);
+      if (marks < 1.5) a = mix(a, c1, smoothstep(.015, .045, q.r + w.r * .12 + .05 * smoothstep(.36, .44, b.x) * step(.6, b.y)) * (1. - own));
+      else a = mix(a, c3, smoothstep(.1, .6, sin((b.x + abs(b.z) * .3 + b.y * .25 + w.r * .05) * 210.) + q.r * 2.) * .62 * (1. - own) * (1. - vK));
+    }
+    for (float i = 0.; i < 3.; i++) {
+      vec4 q = vec4(h11(seed * 71. + i), h11(seed * 37. + i * 3.1), h11(seed * 91. + i * 1.7), h11(seed * 13. + i * 2.3));
+      vec2 d = b.xy - vec2(mix(-.25, .38, q.x), mix(.3, .52, q.y)), e = vec2(cos(q.z * 3.), sin(q.z * 3.));
+      float l = abs(dot(d, vec2(-e.y, e.x))) + .0012 * nz(b, .05).a, t = abs(dot(d, e)), side = step(0., (b.z) * (q.w - .5)) * step(q.w, .35 + step(.65, q.w));
+      float k = smoothstep(.0032, .0012, l) * smoothstep(.022, .014, t) * side;
+      a = mix(a, vec3(.24, .15, .125), k * .8);
+    }`,
   extras(F) {
     F.pair(() => {
       F.eye('head', h(0.401, 0.6432, 0.0325), 0.0094, [0.72, 0.04, 0.62], [0.12, 0.042, 0.01]);

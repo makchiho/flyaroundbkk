@@ -1,5 +1,6 @@
 // Asian elephant: rounded back, two domes on the forehead, ears no higher than the crown, one finger at the end of the trunk.
 import { ss } from '../field.js';
+import { smooth } from './buffalo.js';
 const T = [[1.52, 2.0, 0, 0.215], [1.66, 1.72, 0, 0.17], [1.735, 1.42, 0, 0.135], [1.76, 1.12, 0, 0.112], [1.765, 0.82, 0, 0.094], [1.775, 0.56, 0, 0.08], [1.815, 0.33, 0, 0.066]]; // prettier-ignore
 export const elephant = {
   id: 'elephant',
@@ -122,19 +123,19 @@ export const elephant = {
     float fold = sin((b.y + q.r * .11 + q.g * .05) * 62.) * leg;
     float hang = sin((b.x * 1.2 + b.y * .5 + q.r * .5) * 34.) * (1. - leg) * (1. - trunk);
     float crack = abs(w.r + w.g * .6);
-    h = .0055 * ring + .006 * fold + .006 * hang + .010 * smoothstep(0., .1, crack) + .005 * q.g;
-    a *= 1. + q.r * .45 + .12 * smoothstep(0., .1, crack);
+    h = .0032 * ring + .0035 * fold + .0045 * hang + .0011 * smoothstep(0., .12, crack) + .0022 * q.g;
+    a *= 1. + q.r * .45 + .16 * smoothstep(0., .1, crack) + .10 * ring * trunk;
     // freckles where the pigment is lost: ears, trunk, face
     a = mix(a, vec3(.46, .25, .20), smoothstep(.02, .16, w.a * .5 + w.g * .7 + (marks - .5) * .3) * smoothstep(.25, .7, vK) * .75);
-    rough = .72;
-    gloss = .2;`,
+    rough = .84;
+    gloss = .05;`,
   extras(F) {
     F.pair(() => {
       F.eye('head', [1.366, 2.02, 0.238], 0.03, [0.45, -0.05, 0.9], [0.09, 0.04, 0.012]);
       // ear: a sail with a folded upper edge, hanging to a point
       const N = [12, 7, 4][F.fine],
         C = [10, 6, 3][F.fine],
-        rim = [[1.07, 2.36, 0.33], [0.88, 2.4, 0.5], [0.64, 2.29, 0.63], [0.52, 2.04, 0.67], [0.56, 1.77, 0.63], [0.71, 1.52, 0.55], [0.88, 1.37, 0.47], [0.98, 1.42, 0.41], [1.04, 1.64, 0.35], [1.07, 1.84, 0.32]], // prettier-ignore
+        rim = smooth([[1.07, 2.31, 0.33], [0.97, 2.36, 0.42], [0.82, 2.33, 0.54], [0.66, 2.2, 0.63], [0.57, 2.0, 0.66], [0.57, 1.78, 0.63], [0.67, 1.56, 0.56], [0.82, 1.4, 0.48], [0.95, 1.4, 0.42], [1.03, 1.58, 0.36], [1.07, 1.82, 0.32]], 4), // prettier-ignore
         root = [[1.07, 2.32, 0.315], [1.08, 2.27, 0.32], [1.08, 2.22, 0.32], [1.08, 2.17, 0.32], [1.08, 2.12, 0.32], [1.08, 2.07, 0.32], [1.08, 2.02, 0.32], [1.08, 1.97, 0.315], [1.08, 1.92, 0.31], [1.075, 1.87, 0.305]], // prettier-ignore
         on = (P, t) => {
           const s = t * (P.length - 1),
@@ -149,7 +150,8 @@ export const elephant = {
               const u = j / C,
                 a = on(root, i / N),
                 e = on(rim, i / N),
-                w = Math.sin(u * 7 + i * 0.9) * 0.018 * u + 0.05 * Math.sin(u * Math.PI);
+                top = Math.max(0, 1 - i / N / 0.3), // the upper edge rolls forward and out
+                w = Math.sin(u * 7 + i * 0.9) * 0.018 * u + 0.05 * Math.sin(u * Math.PI) + 0.07 * top * u ** 4;
               return [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, a[2] + (e[2] - a[2]) * u + w + side * (0.014 - 0.01 * u)];
             }),
           ),

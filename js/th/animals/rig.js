@@ -187,7 +187,8 @@ export class Rig {
     if (this.wings[0].length) this.fly(p);
     this.short = 0;
     for (const l of this.legs) if (l.b.length) l.solve(p, feet);
-    for (const i of this.rest) this.hang(i, 0, 0, 0);
+    // ears that hang over at half their length, each its own way
+    for (const i of this.rest) this.hang(i, 0, this.tips && i === this.no.tipR ? -this.tips[0] : this.tips && i === this.no.tipL ? -this.tips[1] : 0, 0);
     write(this, out, o);
     return out;
   }

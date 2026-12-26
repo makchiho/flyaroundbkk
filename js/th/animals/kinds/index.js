@@ -7,7 +7,8 @@ import * as birds from './birds.js';
 import * as beasts from './beasts.js';
 import * as crawlers from './crawlers.js';
 import * as sea from './sea.js';
-export const KINDS = Object.fromEntries([dog, buffalo, elephant, macaque, ...Object.values(birds), ...Object.values(beasts), ...Object.values(crawlers), ...Object.values(sea).filter((K) => K.id)].map((K) => [K.id, K]));
+import { gibbon } from './gibbon.js';
+export const KINDS = Object.fromEntries([dog, buffalo, elephant, macaque, ...Object.values(birds), ...Object.values(beasts), ...Object.values(crawlers), gibbon, ...Object.values(sea).filter((K) => K.id)].map((K) => [K.id, K]));
 const c = (h) => [((h >> 16) / 255) ** 2.2, (((h >> 8) & 255) / 255) ** 2.2, ((h & 255) / 255) ** 2.2];
 const set = (...L) => L.map((r) => r.map(c));
 export const COATS = {
@@ -38,6 +39,7 @@ export const COATS = {
     [0xe6dccb, 0xd9cab2, 0xf0e9dc, 0x3c2e25], // Siamese
   ),
   squirrel: set([0x9a6a42, 0x7e5434, 0xd9b98e, 0x6a4a34], [0xd9cfba, 0xc9bca2, 0xefe8d8, 0xb9a98c], [0x6a4634, 0x57382a, 0xa8553a, 0x4a3226]),
+  gibbon: set([0x1d1a18, 0x1d1a18, 0xe6dfd2, 0x141210], [0xc2a574, 0xc2a574, 0xefe8da, 0x8a7350]),
   monitor: set([0x35322b, 0xb59a4e, 0xc9b988, 0x1f1d19], [0x47422f, 0xa8924e, 0xb8a878, 0x26231c]),
   gecko: set([0xb39f86, 0x7a6a56, 0xe2d4c2, 0x5a4c3e], [0xcbbba4, 0x9a8870, 0xe8dccc, 0x6e6050]),
   snake: set([0x6b5a3a, 0x544628, 0xc9b98c, 0x2a2318], [0x4e5a34, 0x3e4828, 0xc4c090, 0x1f2616]),

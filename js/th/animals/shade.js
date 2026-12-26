@@ -1,10 +1,11 @@
 // How animals look: one skinned body for every kind, with coats drawn along the lie of the hair, wrinkled hide, scales, feathers, wet eyes
 // that shine back at night, light through thin ears, mud and rain. A kind may add a piece of GLSL of its own (K.skin), see below.
 import { COMMON } from '../../glsl.js';
+import { THROUGH, DEEP } from './water.js';
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x));
 export const WIDE = 48, // bones at most, three texels each
   TILES = 8; // shadows: so many side by side
-// iA: place from uAt (metres), scale; iB: row of its bones, tile of its shadow, eyelids 0..1, seed 0..1; iC: four colours; iD: wet, mud, marks
+// iA: place from uAt (metres), scale; iB: row of its bones, tile of its shadow, eyelids 0..1, seed 0..1; iC: four colours; iD: wet, mud, marks, girth
 const SKIN = `
 precision highp float;
 precision highp sampler2D;
@@ -41,14 +42,21 @@ flat varying vec4 vS; // eyelids, seed, marks, scale
 flat varying vec3 vC; // second colour, for the marks of a kind
 flat varying vec3 vL; // third
 `;
-export const BODY_VS = `${SKIN}
+// K.afloat: iD.w is the height of the water's surface from uAt instead, iD.y how clear it is
+export const bodyVS = (K) => `${K.afloat ? '#define AFLOAT\n' : ''}${SKIN}
 attribute vec4 col, ski, flo;
 attribute vec2 aux;
 uniform vec3 uAt;
 ${VARY}
+varying float vWay;
+${THROUGH}
 void main() {
   mat4 m = skin();
+#ifdef AFLOAT
   vec3 p = iA.xyz + (m * vec4(position, 1.)).xyz * iA.w;
+#else
+  vec3 p = iA.xyz + (m * vec4(position.xy, position.z * (1. + iD.w), 1.)).xyz * iA.w; // some are stouter than others
+#endif
   vP = vec4(p, nor.w);
   vB = vec4(position, col.w * 255.);
   mat3 r = mat3(m);
@@ -64,14 +72,23 @@ void main() {
   vX = vec4(aux, iD.xy);
   vS = vec4(iB.zw, iD.z, iA.w);
   // measured from the eye, so that nothing trembles far from the middle of the scene
-  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (p + (uAt - cameraPosition)), 1.);
+  vec3 e = p + (uAt - cameraPosition);
+  vWay = 0.;
+#ifdef AFLOAT
+  e = through(e, iD.w + uAt.y - cameraPosition.y, vWay);
+#endif
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * e, 1.);
 }`;
 // K.skin: may change  a (colour), rough, h (metres the skin is raised), gloss (0..1), thin (light let through); knows b (place at rest), n (outwards
 // at rest), own, seed, marks, px (metres to a pixel), c1, c3 (second and last colour of the coat), nz(p, metres) noise about 0
 export const bodyFS = (K) => `
 uniform vec3 uAt;
-uniform float uTube;
 ${VARY}
+varying float vWay;
+${K.afloat ? DEEP : ''}
+float h11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float h21(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 h22(vec2 p) { vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 // noise on a body, taken on the side it faces; s: metres to a repeat, which holds 64 (g) or 128 (a) grains and 8 to 128 lumps (r)
 vec4 nz3(vec3 q, vec3 n, float s, float px) {
   vec3 e = abs(n);
@@ -142,10 +159,13 @@ void main() {
     vec3 X = dFdx(vP.xyz), Y = dFdy(vP.xyz), R1 = cross(Y, N), R2 = cross(N, X);
     float det = dot(X, R1), hs = h * vS.w * smoothstep(${f(0.02 * K.size)}, ${f(0.004 * K.size)}, px);
     vec3 g = sign(det) * (dFdx(hs) * R1 + dFdy(hs) * R2);
-    N = normalize(abs(det) * N - g * step(m, .5));
+    // folds are never steeper than half a right angle, and those too fine to see make the surface duller instead of sparkling
+    float steep = length(g) / max(abs(det), 1e-12), k = step(m, .5) / max(1., steep / .55);
+    N = normalize(abs(det) * N - g * k);
+    rough = min(1., rough + .25 * min(steep, 1.) * step(m, .5));
   }
   // mud: dries pale, clings to legs and belly, cracks
-  float mud = vX.w;
+  float mud = ${K.afloat ? '0.' : 'vX.w'};
   if (mud > .001 && m < 5. && (m < .5 || m > 1.5)) {
     vec4 q = nz3(b, n, ${f(0.9 * K.size ** 0.7)}, px);
     float w = smoothstep(.12, -.05, (q.r - .5) * .9 + (q.g - .5) * .5 + b.y * ${f(1.4 / K.height)} - mud * 1.9 + .25);
@@ -166,9 +186,10 @@ void main() {
   c += a * rim * ao * (uSkyCol * .5 + uSunCol * .12 * max(dot(-V, uSun) + .3, 0.));
   // light through ears, wings and single hairs
   if (thin > 0.) c += a * (m < .5 ? vec3(1.3, .55, .4) : vec3(1.)) * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
+  ${K.afloat ? 'if (sunk(vWay, vX.w, c)) discard;' : ''}
   gl_FragColor = vec4(c, 1.);
 }`;
-export const body = (K) => [BODY_VS, COMMON + bodyFS(K)];
+export const body = (K) => [bodyVS(K), COMMON + bodyFS(K)];
 
 // ---- shadows: every animal near by is drawn, seen from the sun, into a small square of its own; that square is laid on the ground ----
 // iE: middle of the body from uAt, reach (half the side of its square, metres)

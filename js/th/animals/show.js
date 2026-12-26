@@ -1,7 +1,7 @@
 // Draws whatever animals it is given each frame: bodies in three levels of detail, all bones in one picture, soft shadows on the ground.
 //   show.want(kind)                    asks for the model of a kind; answers its cast once it is there, null until then
 //   show.begin(camera); show.add(cast, a) ...; show.end()
-// a: { x, y, z (scene, the ground between the feet), scale, rig (solved into show.row(a)), coat: [4 numbers], blink, seed, wet, mud, marks }
+// a: { x, y, z (scene, the ground between the feet), scale, rig (solved into show.row(a)), coat: [4 numbers], blink, seed, wet, mud, marks, girth }; those that swim: { level: height of the water's surface, clear: how fast it swallows what is in it }
 import * as THREE from 'three';
 import { G, Q, mat, scene, renderer } from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
@@ -59,7 +59,7 @@ class Cast {
     this.A = A;
     this.id = K.id;
     stat.grown[K.id] = Math.round(performance.now() - stat.grown[K.id]);
-    const m = moving(mat(...body(K), { uAt, tBones, uTube: v(0) }, { side: K.thin ? THREE.DoubleSide : THREE.FrontSide }));
+    const m = moving(mat(...body(K), { uAt, tBones }, { side: K.thin ? THREE.DoubleSide : THREE.FrontSide }));
     this.lods = A.levels.map((M, l) => {
       const [g, I] = sheet(M, null, INST),
         o = new THREE.Mesh(g, m);
@@ -170,7 +170,7 @@ export function add(cast, a, row, pixels, feet) {
     rz = a.z - e.z;
   // shadow
   let tile = -1;
-  if (ground.n < TILES * TILES && Math.abs(pixels) > 14 && !a.afloat) {
+  if (ground.n < TILES * TILES && Math.abs(pixels) > 14 && !(K.afloat && a.level !== undefined)) {
     tile = ground.n++;
     const o = tile * 4,
       I = ground.I,
@@ -196,7 +196,7 @@ export function add(cast, a, row, pixels, feet) {
     I.iA.array.set([rx, ry, rz, s], o);
     I.iB.array.set([row, tile, a.blink || 0, a.seed || 0], o);
     I.iC.array.set(a.coat, o);
-    I.iD.array.set([a.wet || 0, a.mud || 0, a.marks || 0, 0], o);
+    I.iD.array.set(K.afloat ? [0, a.clear ?? 0.2, a.marks || 0, (a.level ?? -999) - e.y] : [a.wet || 0, a.mud || 0, a.marks || 0, a.girth || 0], o);
   }
 }
 const fresh = (I, n) => {

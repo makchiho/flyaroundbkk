@@ -1,0 +1,394 @@
+// Birds, bats, insects and fish by the hundred: one simple body for all that fly and one for all that swim, given its proportions, colours and
+// wing beat by the kind. Each is one instance; two sizes of detail. The few close by are drawn with their full models (js/th/animals/show.js).
+//   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, size, level);
+//   glow(x, y, z, strength); end()
+import * as THREE from 'three';
+import { Q, mat, scene, renderer } from '../../engine.js';
+import { COMMON } from '../../glsl.js';
+import { moving, ashore } from '../../traffic/moving.js';
+import { THROUGH, DEEP } from './water.js';
+const phone = () => Q.near < 2000,
+  v = (x) => ({ value: x }),
+  { hypot } = Math;
+// span and length in metres; wing: 0 pointed .. 1 broad, chord: share of the half span; tail: share of the length, fork: < 0 forked, > 0 round;
+// legs: how far they trail behind, share of the length; bill, neck: shares of the length; fat; sort: 0 bird 1 butterfly 2 dragonfly 3 bat;
+// mark: 0 plain 1 white bar on the wing 2 dark fingers 3 spots 4 dark band on the breast 5 bright patch; colours: back, belly, wing, bill and legs
+const LOOK = {
+  pigeon: { span: 0.66, long: 0.32, wing: 0.35, chord: 0.36, tail: 0.32, fork: 0.1, bill: 0.05, neck: 0.1, fat: 0.17, mark: 2, c: [0x6e747c, 0x8a8f98, 0x8d939a, 0x8a4a3c] },
+  sparrow: { span: 0.21, long: 0.14, wing: 0.6, chord: 0.42, tail: 0.34, bill: 0.07, neck: 0.04, fat: 0.2, mark: 1, c: [0x7d5a3a, 0xc9bfb0, 0x8a6a48, 0x2a2420] },
+  myna: { span: 0.42, long: 0.25, wing: 0.6, chord: 0.4, tail: 0.28, fork: 0.2, bill: 0.08, neck: 0.07, fat: 0.18, mark: 5, c: [0x4a3324, 0x5a4230, 0x2e2622, 0xd8a020] },
+  swallow: { span: 0.32, long: 0.17, wing: 0, chord: 0.26, tail: 0.42, fork: -1.2, bill: 0.03, neck: 0.03, fat: 0.14, mark: 4, c: [0x232c44, 0xd8c8b4, 0x232a38, 0x1a1a1c] },
+  egret: { span: 1.0, long: 0.62, wing: 0.75, chord: 0.36, tail: 0.13, bill: 0.13, neck: 0.16, fat: 0.1, legs: 0.34, c: [0xeceae2, 0xf0eee8, 0xf0eee8, 0x2a2824] },
+  kite: { span: 1.2, long: 0.48, wing: 0.7, chord: 0.36, tail: 0.36, fork: 0.25, bill: 0.05, neck: 0.08, fat: 0.13, mark: 2, c: [0x9a4a24, 0xe8e2d8, 0xa04e26, 0xc0b060] },
+  seaeagle: { span: 2.0, long: 0.75, wing: 0.9, chord: 0.4, tail: 0.2, fork: 0.5, bill: 0.06, neck: 0.1, fat: 0.14, mark: 2, c: [0x6a6e72, 0xf0eee8, 0x8a8e92, 0x5a5650] },
+  hornbill: { span: 1.55, long: 1.15, wing: 0.95, chord: 0.38, tail: 0.38, bill: 0.17, neck: 0.12, fat: 0.1, mark: 1, c: [0x1a1a1c, 0xd8d0c0, 0x18181a, 0xd8b23a] },
+  bat: { span: 0.28, long: 0.09, wing: 0.55, chord: 0.52, tail: 0.1, bill: 0.02, neck: 0.02, fat: 0.24, sort: 3, c: [0x2a211b, 0x33281f, 0x1c1613, 0x1a1411] },
+  butterfly: { span: 0.075, long: 0.028, wing: 1, chord: 1.15, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x2a1d14, 0xe8a23a, 0xe08a22, 0x15110e] },
+  white: { span: 0.055, long: 0.02, wing: 1, chord: 1.1, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, c: [0x3a362e, 0xe8e6c8, 0xe6e2a8, 0x2a2822] },
+  blue: { span: 0.11, long: 0.034, wing: 1, chord: 1.2, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x14120f, 0x3a88c8, 0x1c5a9a, 0x0e0e12] },
+  dragonfly: { span: 0.085, long: 0.062, wing: 0.85, chord: 0.5, tail: 0.02, bill: 0.01, neck: 0.05, fat: 0.07, sort: 2, c: [0xa03018, 0x7a2a18, 0xc8ccc4, 0x3a1a12] },
+  moth: { span: 0.045, long: 0.018, wing: 0.9, chord: 0.95, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.17, sort: 1, c: [0x8a7a62, 0xa8987c, 0x9a8a70, 0x5a4e40] },
+}; // prettier-ignore
+export const looks = Object.keys(LOOK),
+  span = (id) => LOOK[id].span;
+const at = Object.fromEntries(looks.map((k, i) => [k, i]));
+// long in metres; deep, wide: shares of the length; stripes: 1 bars 2 bands 3 lines 4 scales 5 flank line
+const FISH = {
+  fry: { long: 0.05, deep: 0.2, wide: 0.12, mark: 5, c: [0x6a6a50, 0xd8d8c8, 0x8a8a70, 0x2a2a20] },
+  barb: { long: 0.24, deep: 0.32, wide: 0.13, mark: 4, c: [0x8a8a72, 0xd8d6c8, 0xb8743c, 0x3a3a30] },
+  catfish: { long: 0.6, deep: 0.2, wide: 0.15, mark: 0, c: [0x4a4e56, 0xb8bab8, 0x3c4046, 0x24262a] },
+  sergeant: { long: 0.15, deep: 0.5, wide: 0.14, mark: 1, c: [0xd2cc9a, 0xe4e4de, 0x9aa08a, 0x1c1e26] },
+  banner: { long: 0.17, deep: 0.62, wide: 0.12, mark: 2, c: [0xeae2c8, 0xf0ece0, 0xe8c84a, 0x15151a] },
+  butterflyfish: { long: 0.14, deep: 0.6, wide: 0.11, mark: 3, c: [0xe8bc36, 0xeed890, 0xe8b428, 0x1a1a20] },
+  parrot: { long: 0.38, deep: 0.36, wide: 0.16, mark: 4, c: [0x2f9c98, 0x5fc0a8, 0xd06a8a, 0x1f6a88] },
+  fusilier: { long: 0.22, deep: 0.24, wide: 0.13, mark: 5, c: [0x2f7cb0, 0xe0c4b8, 0xe8d048, 0xe8d048] },
+  snapper: { long: 0.26, deep: 0.36, wide: 0.15, mark: 5, c: [0xd8b84a, 0xe8dcc0, 0xe0b830, 0x4a86b8] },
+  damsel: { long: 0.07, deep: 0.45, wide: 0.15, mark: 0, c: [0x2456c8, 0x3a6ad8, 0x2450b0, 0x122a60] },
+}; // prettier-ignore
+export const fishes = Object.keys(FISH);
+const fishAt = Object.fromEntries(fishes.map((k, i) => [k, i]));
+const table = (L, f) => {
+  const a = L.flatMap(f).map((q) => new THREE.Vector4(...q));
+  return v(a);
+};
+const uFly = table(Object.values(LOOK), (s) => [
+  [s.span, s.long, s.wing, s.chord],
+  [s.tail, s.fork || 0, s.legs || 0, s.bill],
+  [s.fat, s.sort || 0, s.neck, s.mark || 0],
+  s.c,
+]);
+const uFish = table(Object.values(FISH), (s) => [[s.long, s.deep, s.wide, s.mark], s.c]);
+
+// ---- the two bodies: position holds places in shares, aPart which part it is ----
+const quads = (R, C, f, P, T, I, part) => {
+  const o = P.length / 3;
+  for (let i = 0; i <= R; i++) for (let j = 0; j <= C; j++) (P.push(...f(i / R, j / C)), T.push(part));
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) ((a) => I.push(a, a + 1, a + C + 2, a, a + C + 2, a + C + 1))(o + i * (C + 1) + j);
+};
+function flyer(fine) {
+  const P = [],
+    T = [],
+    I = [],
+    U = fine ? [0, 0.045, 0.09, 0.15, 0.22, 0.32, 0.45, 0.6, 0.78, 1] : [0, 0.14, 0.42, 1];
+  quads(U.length - 1, fine ? 7 : 3, (u, a) => [U[Math.round(u * (U.length - 1))], a, 0], P, T, I, 0);
+  for (const s of [1, -1]) quads(fine ? 6 : 2, fine ? 3 : 1, (a, c) => [a, c, s], P, T, I, 1);
+  quads(1, fine ? 4 : 2, (t, w) => [t, w * 2 - 1, 0], P, T, I, 2);
+  for (const s of fine ? [1, -1] : [1]) quads(1, 1, (t, w) => [t, w * 2 - 1, s], P, T, I, 3);
+  return [P, T, I];
+}
+function fishBody() {
+  const P = [],
+    T = [],
+    I = [];
+  quads(7, 6, (u, a) => [u, a, 0], P, T, I, 0);
+  quads(1, 2, (t, w) => [t, w * 2 - 1, 0], P, T, I, 1); // tail
+  quads(3, 1, (t, w) => [t, w, 1], P, T, I, 2); // back fin
+  quads(2, 1, (t, w) => [t, w, -1], P, T, I, 2); // belly fin
+  return [P, T, I];
+}
+const COLOUR = `vec3 colour(float c) { c = floor(c + .5); vec3 q = vec3(floor(c / 65536.), mod(floor(c / 256.), 256.), mod(c, 256.)) / 255.; return q * q; }
+float h1(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }`;
+const FLY_VS = `
+precision highp float;
+attribute float aPart;
+attribute vec4 iA, iB, iC; // place from uAt, size; yaw, pitch, bank, beat of the wings (-1 to 1); look, how open, seed, head down
+uniform vec3 uAt;
+uniform vec4 uL[${looks.length * 4}];
+uniform float uPx;
+varying vec3 vP, vN, vQ;    // vQ: part, along the wing or body, across
+flat varying vec4 vS;       // sort, mark, seed, open
+flat varying vec3 vC0, vC1, vC2, vC3;
+${COLOUR}
+void main() {
+  int k = int(iC.x + .5) * 4;
+  vec4 A = uL[k], B = uL[k + 1], C = uL[k + 2], K = uL[k + 3];
+  float L = A.y, S = A.x * .5, open = iC.y, u = position.x, w = position.y, sd = iC.z, sort = C.y;
+  vec3 p = vec3(0.), n = vec3(0., 1., 0.);
+  float r = C.x * L * .5;
+  if (aPart < .5) {
+    // bill, head, neck, breast, belly, root of the tail
+    float e = B.w / .09, b = L * (1. - B.x * .8);
+    float q = u < .1 ? mix(.02, .14, u / .1) : u < .22 ? .62 * sqrt(max(0., 1. - pow((u - .16) / .075, 2.))) + .12 : 0.;
+    float t = clamp((u - .1) / .9, 0., 1.), body = sqrt(max(0., t * (1. - t))) * 2. * (1.15 - .3 * t);
+    q = max(q, body * smoothstep(.10, .10 + C.z * 1.6 + .02, u));
+    if (sort > .5) q = u < .05 ? .3 : .55 + .45 * step(u, .5) * step(sort, 2.5) - .25 * u;
+    float a = w * 6.2832;
+    n = vec3(0., cos(a), sin(a));
+    p = vec3(L * .5 - u * b - (u < .1 ? 0. : 0.) + (u < .001 ? L * max(0., B.w - .06) : 0.), 0., 0.) + n * r * q * vec3(1., 1.08, 1.);
+    // a perched bird holds its head up
+    float up = (1. - open) * step(sort, .5) * (1. - smoothstep(.0, .5, u));
+    p.y += up * r * 1.1 * (1. - 2.2 * iC.w);
+    p.x -= up * L * .1;
+  } else if (aPart < 1.5) {
+    float side = position.z, s = u, c = w, ch = A.w * S;
+    // outline: from pointed and swept to broad and fingered
+    float lead = ch * mix(.10 * sin(s * 2.6) - .75 * s * s, .06 * sin(s * 3.) - .22 * s * s * s, A.z), trail = lead - ch * mix(pow(1. - s, .75) + .06, pow(max(0., 1. - pow(s, 3.5)), .5) * (1. - .15 * s) + .05, A.z);
+    if (sort > .5 && sort < 2.5) { lead = ch * (.42 + .18 * s); trail = -ch * (.55 - .3 * s) * (1. - .55 * smoothstep(.55, 1., s)); if (c > .3 && c < .8) trail += ch * .0; }
+    if (sort > 2.5) trail += ch * .22 * abs(sin(s * 9.4)) * step(.05, s); // the scallops of a skin wing
+    float x = mix(lead, trail, c) + L * (sort > .5 ? .12 : .10);
+    float a1 = iB.w * (sort > .5 && sort < 1.5 ? 1. : .75), a2 = a1 - (iB.w > 0. ? .15 : .75) * abs(iB.w) * step(sort, .5) - .1 * step(sort, .5);
+    float s1 = min(s, .45), s2 = max(0., s - .45);
+    vec3 o = vec3(x, r * .5 + S * (sin(a1) * s1 + sin(a2) * s2), side * (r * .5 + S * (cos(a1) * s1 + cos(a2) * s2)));
+    // folded along the body like a closed fan
+    float ang = mix(2.05, .25, c) * side, rr = r * (1.12 - .5 * s);
+    vec3 f = vec3(L * (.26 - .78 * s), rr * cos(ang) + r * .05, rr * sin(ang) * 1.02);
+    if (sort > .5) f = vec3(x, S * s, side * .06 * S * s);
+    p = mix(f, o, smoothstep(0., 1., open));
+    n = vec3(0.);
+  } else if (aPart < 2.5) {
+    float t = u, len = B.x * L * step(sort, .5) + .001;
+    float fan = mix(.35, 1., open);
+    p = vec3(-L * .5 + B.x * L * .75 - t * len * (1. - B.y * .5 * abs(w) * t * (B.y < 0. ? 1. : .6) * (B.y < 0. ? 1. : 1.)), r * .12, w * mix(.45 * r, len * .42 * fan, t));
+    n = vec3(0.);
+  } else {
+    float len = B.z * L, side = position.z;
+    // in flight behind the tail, on the ground under the body
+    vec3 a = vec3(-L * .3 - u * (L * .2 + len), -r * .2, side * r * .25 + w * .012 * L), b = vec3(-L * .02 + w * .012 * L, -r * .6 - u * max(len * 1.25, L * .22), side * r * .4);
+    p = mix(b, a, open) * step(sort, .5);
+    n = vec3(0.);
+  }
+  float cy = cos(iB.x), sy = sin(iB.x), cp = cos(iB.y), sp = sin(iB.y), cb = cos(iB.z), sb = sin(iB.z);
+  mat3 M = mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(cp, sp, 0., -sp, cp, 0., 0., 0., 1.) * mat3(1., 0., 0., 0., cb, sb, 0., -sb, cb);
+  vec3 e = iA.xyz + uAt - cameraPosition;
+  // never thinner than a pixel or two, or far flocks would flicker
+  float big = iA.w * max(1., min(length(e), 500.) * uPx * 2.2 / A.x);
+  p = M * p * big;
+  vP = iA.xyz + p;
+  vN = M * n;
+  vQ = vec3(aPart, u, w);
+  vS = vec4(sort, C.w, sd, open);
+  float tone = .82 + .36 * h1(sd * 91.7);
+  vC0 = colour(K.x) * tone;
+  vC1 = colour(K.y) * (.9 + .2 * h1(sd * 37.1));
+  vC2 = colour(K.z) * tone;
+  vC3 = colour(K.w);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (p + e), 1.);
+}`;
+const FLY_FS = `
+uniform vec3 uAt;
+varying vec3 vP, vN, vQ;
+flat varying vec4 vS;
+flat varying vec3 vC0, vC1, vC2, vC3;
+void main() {
+  vec3 P = vP + uAt, V = normalize(uCam - P), F = normalize(cross(dFdx(vP), dFdy(vP)));
+  if (dot(F, V) < 0.) F = -F;
+  float part = vQ.x, u = vQ.y, w = vQ.z, mark = vS.y, sort = vS.x, thin = 0.;
+  vec3 N = part < .5 ? normalize(vN) : F, a;
+  bool below = F.y < 0.;
+  if (part < .5) {
+    float under = smoothstep(.22, .34, min(w, 1. - w));
+    a = mix(vC0, vC1, under);
+    if (sort < .5 && u < .085) a = vC3;
+    if (mark > 3.5 && mark < 4.5) a = mix(a, u < .24 ? vec3(.28, .07, .03) : vC0, under * step(.12, u) * step(u, .30));
+    if (sort > 1.5 && sort < 2.5) a *= .7 + .5 * step(.5, fract(u * 9.));
+  } else if (part < 1.5) {
+    a = below ? mix(vC2, vC1, .55) : mix(vC0, vC2, smoothstep(.0, .5, max(u, w)));
+    if (sort < .5) a *= .86 + .2 * smoothstep(.2, .5, abs(fract(u * 9. + w * 1.5) - .5));
+    if (mark > .5 && mark < 1.5) a = mix(a, vec3(.75), smoothstep(.1, .05, abs(w - (sort < .5 ? .55 : .5))) * .8 * step(.12, u));
+    if (mark > 1.5 && mark < 2.5) a = mix(a, vec3(.02), smoothstep(.72, .86, u) * .85 + .4 * smoothstep(.85, 1., w));
+    if (mark > 4.5) a = mix(a, vec3(.72), smoothstep(.55, .62, u) * smoothstep(.86, .8, u) * smoothstep(.2, .35, w) * .95);
+    if (sort > .5 && sort < 1.5) {
+      // dark border and veins, a row of pale dots along it
+      float e = max(smoothstep(.80, .92, u), smoothstep(.86, .95, w));
+      a = mix(below ? vC1 : vC2, vC3, e * .85);
+      if (mark > 2.5) { a = mix(a, vC3, .7 * smoothstep(.09, .04, abs(fract(w * 4. + u * .8) - .5))); a = mix(a, vec3(.7), smoothstep(.25, .1, length(vec2(fract(w * 7.) - .5, (u - .9) * 6.)))); }
+      thin = .6;
+    } else if (sort > 1.5 && sort < 2.5) {
+      if (abs(w - .5) < .07 + .04 * u && u > .06) discard;
+      if (ign() > .55) discard;
+      thin = .8;
+    } else thin = sort > 2.5 ? .5 : .35;
+  } else if (part < 2.5) a = below ? vC1 * .8 : vC0;
+  else a = vC3;
+  vec3 c = lit(a, N, P, .75, 0., .03, 1.);
+  c += a * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
+  gl_FragColor = vec4(c, 1.);
+}`;
+const FISH_VS = `
+precision highp float;
+attribute float aPart;
+attribute vec4 iA, iB, iC; // place from uAt, size; yaw, pitch, phase of the tail, strength; look, seed, height of the surface from uAt, how clear
+uniform vec3 uAt;
+uniform vec4 uL[${fishes.length * 2}];
+varying vec3 vP, vN, vQ;
+varying float vWay;
+flat varying vec4 vS;
+flat varying vec3 vC0, vC1, vC2, vC3;
+${COLOUR}
+${THROUGH}
+void main() {
+  int k = int(iC.x + .5) * 2;
+  vec4 A = uL[k], K = uL[k + 1];
+  float L = A.x, u = position.x, w = position.y;
+  vec3 p, n = vec3(0.);
+  float back = pow(max(0., sin(3.1416 * pow(u * .97 + .015, .62))), .8) * (1. - .55 * smoothstep(.7, 1., u));
+  if (aPart < .5) {
+    float a = w * 6.2832, e = back * (1. - .75 * smoothstep(.8, 1., u));
+    n = normalize(vec3(.5 - u, cos(a) * A.z, sin(a) * A.y));
+    p = vec3(L * (.5 - u * .85), cos(a) * e * A.y * L * .5, sin(a) * e * A.z * L * .5);
+  } else if (aPart < 1.5) p = vec3(L * (-.34 - u * (.12 + .1 * abs(w))), w * L * A.y * mix(.12, .52, u), 0.);
+  else { float s = mix(.25, .8, u) + (position.z < 0. ? .15 * (1. - u) : 0.), e = pow(sin(3.1416 * pow(s, .62)), .8); p = vec3(L * (.5 - s * .85 - w * .08), position.z * A.y * L * (.46 * e + w * .16 * (1. - .4 * u)), 0.); }
+  float s = .5 - p.x / L, ang = sin(iB.z - s * 5.) * iB.w * s * s;
+  p.z += ang * L * .22;
+  float cy = cos(iB.x), sy = sin(iB.x), cp = cos(iB.y), sp = sin(iB.y);
+  mat3 M = mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(cp, sp, 0., -sp, cp, 0., 0., 0., 1.);
+  p = M * p * iA.w;
+  vP = iA.xyz + p;
+  vN = M * n;
+  vQ = vec3(aPart, u, w);
+  vS = vec4(A.w, iC.y, iC.w, 0.);
+  float tone = .85 + .3 * h1(iC.y * 91.7);
+  vC0 = colour(K.x) * tone; vC1 = colour(K.y) * tone; vC2 = colour(K.z) * tone; vC3 = colour(K.w);
+  vec3 off = uAt - cameraPosition;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * through(vP + off, iC.z + off.y, vWay), 1.);
+}`;
+const FISH_FS = `
+uniform vec3 uAt;
+varying vec3 vP, vN, vQ;
+varying float vWay;
+flat varying vec4 vS;
+flat varying vec3 vC0, vC1, vC2, vC3;
+${DEEP}
+void main() {
+  vec3 P = vP + uAt, V = normalize(uCam - P), N = vQ.x < .5 ? normalize(vN) : normalize(cross(dFdx(vP), dFdy(vP))), a;
+  if (vQ.x > .5 && dot(N, V) < 0.) N = -N;
+  float u = vQ.y, v = min(vQ.z, 1. - vQ.z) * 2., m = vS.x;
+  if (vQ.x > .5) a = vC2 * (.75 + .4 * smoothstep(.2, .8, fract(u * 6.)));
+  else {
+    a = mix(vC0, vC1, smoothstep(.35, .75, v));
+    if (m > .5 && m < 1.5) a = mix(a, vC3, smoothstep(.2, .5, sin(u * 33. - 1.2)) * step(.18, u));
+    else if (m > 1.5 && m < 2.5) a = mix(a, vC3, max(smoothstep(.03, 0., abs(u - .24) - .07), smoothstep(.03, 0., abs(u - .72) - .08)));
+    else if (m > 2.5 && m < 3.5) a = mix(a, vC3, max(.5 * smoothstep(.3, .6, sin((u * 1.2 + v * .6) * 50.)) * step(.22, u), smoothstep(.02, 0., abs(u - .11) - .03)));
+    else if (m > 3.5 && m < 4.5) a *= .8 + .4 * smoothstep(.2, .5, length(fract(vec2(u * 22., v * 9. + .5 * floor(u * 22.))) - .5));
+    else if (m > 4.5) a = mix(a, vC3, smoothstep(.05, 0., abs(v - .4) - .05));
+    // the eye
+    vec2 e = vec2((u - .1) * 1.6, v - .42) * vec2(1., .35);
+    a = mix(a, vec3(.004), smoothstep(.03, .02, length(e)));
+  }
+  vec3 c = lit(a, N, P, .3, 0., .045, 1.);
+  if (sunk(vWay, vS.z, c)) discard;
+  gl_FragColor = vec4(c, 1.);
+}`;
+const GLOW_VS = `
+precision highp float;
+attribute vec4 iA; // place from uAt, strength
+uniform vec3 uAt;
+uniform float uPx;
+varying vec2 vQ;
+varying float vI;
+void main() {
+  vec3 e = iA.xyz + uAt - cameraPosition;
+  float d = length(e), r = max(.045, d * uPx * 2.2);
+  vQ = position.xy;
+  vI = iA.w * min(1., .045 * .045 / (r * r) * 30.);
+  gl_Position = projectionMatrix * (vec4(mat3(viewMatrix) * e, 1.) + vec4(position.xy * r, 0., 0.));
+}`;
+const GLOW_FS = `
+varying vec2 vQ;
+varying float vI;
+void main() {
+  float d = dot(vQ, vQ);
+  gl_FragColor = vec4(vec3(.55, 1., .16) * vI * (exp(-d * 22.) * 3. + exp(-d * 4.) * .25) * step(d, 1.), 0.);
+}`;
+
+// ---- the lists ----
+const uAt = v(new THREE.Vector3()),
+  uPx = v(0.001);
+class Herd {
+  constructor([P, T, I], max, keys, vs, fs, uniforms, how, wrap = moving) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+    if (T) g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(T), 1));
+    g.setIndex(I);
+    this.a = keys.map((k) => {
+      const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute(k, b);
+      return b;
+    });
+    this.g = g;
+    this.max = max;
+    this.tris = I.length / 3;
+    this.n = 0;
+    const o = (this.o = new THREE.Mesh(g, wrap(mat(vs, fs, { uAt, uPx, ...uniforms }, how))));
+    o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
+    scene.add(ashore(o));
+  }
+  end(stat) {
+    this.o.visible = this.n > 0;
+    this.g.instanceCount = this.n;
+    if (!this.n) return;
+    for (const b of this.a) {
+      b.clearUpdateRanges();
+      b.addUpdateRange(0, this.n * 4);
+      b.needsUpdate = true;
+    }
+    stat.tris += this.n * this.tris;
+    stat.calls++;
+  }
+}
+let near = null,
+  far,
+  fish,
+  glows,
+  eye = null;
+export const stat = { tris: 0, calls: 0, flying: 0, swimming: 0 };
+export function init() {
+  if (near) return;
+  const k = phone() ? 0.4 : 1,
+    two = { side: THREE.DoubleSide };
+  near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
+  far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
+  fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
+  fish.o.renderOrder = 0.6;
+  const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
+  glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(500 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
+  glows.o.renderOrder = 2;
+}
+export function begin(camera) {
+  eye = camera.position;
+  uAt.value.copy(eye);
+  uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
+  near.n = far.n = fish.n = glows.n = 0;
+}
+export const roomy = () => near.max + far.max - near.n - far.n;
+export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
+  x -= eye.x;
+  y -= eye.y;
+  z -= eye.z;
+  const k = at[look],
+    d = hypot(x, y, z) / (LOOK[look].span * size);
+  let h = d < 70 ? near : far;
+  if (h.n >= h.max) h = far;
+  if (h.n >= h.max) return;
+  const o = h.n++ * 4,
+    [A, B, C] = h.a;
+  A.array[o] = x;
+  A.array[o + 1] = y;
+  A.array[o + 2] = z;
+  A.array[o + 3] = size;
+  B.array[o] = yaw;
+  B.array[o + 1] = pitch;
+  B.array[o + 2] = bank;
+  B.array[o + 3] = flap;
+  C.array[o] = k;
+  C.array[o + 1] = open;
+  C.array[o + 2] = seed;
+  C.array[o + 3] = down;
+}
+export function swim(look, x, y, z, yaw, pitch, phase, seed, size, level, clear = 0.2, strong = 1) {
+  if (fish.n >= fish.max) return;
+  const o = fish.n++ * 4,
+    [A, B, C] = fish.a;
+  A.array.set([x - eye.x, y - eye.y, z - eye.z, size], o);
+  B.array.set([yaw, pitch, phase % 6.2831853, strong], o);
+  C.array.set([fishAt[look], seed, level - eye.y, clear], o);
+}
+export function glow(x, y, z, strength) {
+  if (glows.n < glows.max) glows.a[0].array.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
+}
+export function end() {
+  stat.tris = stat.calls = 0;
+  stat.flying = near.n + far.n;
+  stat.swimming = fish.n;
+  for (const h of [near, far, fish, glows]) h.end(stat);
+}
