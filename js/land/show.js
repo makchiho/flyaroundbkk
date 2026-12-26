@@ -4,7 +4,9 @@ import { O } from './frame.js';
 import { land, uniforms, C } from './index.js';
 import * as cover from './cover.js';
 import * as stream from './stream.js';
+import * as plants from './plants.js';
 import { OLD } from './height.js';
+import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
@@ -17,9 +19,10 @@ let E,
   K = 3.2;
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
-  oldBox = v(new THREE.Vector4());
+  oldBox = v(new THREE.Vector4()),
+  corner = v(new THREE.Vector2());
 export const stat = { squares: 0, tris: 0, ms: 0 };
-export const own = { ...uniforms, ...cover.uniforms, uLook: look, uOld: oldBox };
+export const own = { ...uniforms, ...cover.uniforms, ...soil, uLook: look, uOld: oldBox, uCorner: corner, uWoods: v(1500) };
 // 32 x 32 squares, two triangles each, counted in whole numbers from the south-west corner
 function mesh() {
   const n = 33,
@@ -58,6 +61,7 @@ export async function init(ctx) {
   phone = E.Q.near < 2000;
   if (phone) K = 2.7;
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
+  await loadSoil(E.renderer, phone);
   const m = E.mat(LAND_VS, COMMON + LAND_FS, own, {
     stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
     stencilRef: 0,
@@ -70,6 +74,7 @@ export async function init(ctx) {
   main.frustumCulled = false;
   main.matrixAutoUpdate = false;
   E.scene.add(main);
+  if (!new URLSearchParams(location.search).has('noplants')) plants.init({ E, own, phone });
   land.on = true;
 }
 let last = 0,
@@ -90,6 +95,9 @@ export function draw({ camera }) {
   let n = 0;
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
+  // patterns repeat after 960 m at the latest, so a corner that jumps by that much is not noticed
+  corner.value.set(Math.floor((e.x + O.x) / 960) * 960 - O.x, Math.floor((e.z + O.z) / 960) * 960 - O.z);
+  earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   select(e, up, K, sight(pv), (x, z, s, l) => {
     if (n >= MOST) return;
@@ -101,8 +109,11 @@ export function draw({ camera }) {
   });
   send(g, n);
   main.visible = n > 0;
+  // one dot of the picture, in metres at a distance of one metre
+  plants.draw({ camera, high: up, pv, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stat.squares = n;
   stat.tris = n * 2048;
+  stat.plants = plants.stat.tris;
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();

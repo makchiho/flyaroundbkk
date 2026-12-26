@@ -1,0 +1,759 @@
+// Plays one mission. Knows nothing of the page or of three.js: all it sees of the world is W (world.js in the game, tools/test/robot.mjs
+// in the tests), and all it says is `ui`, which the interface draws. Every step can be begun again on its own, so failing costs seconds.
+//
+//   W.me      { E, N, up (metres above what is below), yaw, v (m/s), g (felt sideways and lengthways, m/s2), bump, ride: { id, name, kind, damage } | null }
+//   W.hour, W.sky, W.crew ([{ E, N, i, ready }] others in the same party), W.use / left / up / right (pressed in this frame), W.shot (a picture taken)
+//   W.at(place) -> { E, N, h, yaw }     W.path([places], ride, f)  f gets [[E, N], ...] along roads or water
+//   W.clock(hour, sec)  W.weather(kind, sec)  W.cue(name)  W.fade(dark, sec)  W.move(place or pose, { ride, yaw, hour })
+//   W.actor(who, place | null, o)  W.company(who, on)  W.vehicle(name, ride, place)  W.mover(key, { kind, who } | null)  W.pose(key, E, N, yaw, v)
+//   W.scene(spec | null, run)  W.sees(place) -> how far off the middle of the picture, radians   W.give(gifts, mission)  W.train(from, to) -> { aboard, there } | null
+import { flatten, readTime } from './steps.js';
+import { holds } from './cond.js';
+import { RIDES, fits } from './rides.js';
+import { Path, Mover } from './mover.js';
+const { max, min, hypot, abs, exp } = Math,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  gap = (a, b) => hypot(a.E - b.E, a.N - b.N),
+  arr = (a) => (Array.isArray(a) ? a : a === undefined ? [] : [a]);
+
+// what is said when something goes wrong and the step has no words of its own
+export const OOPS = {
+  time: ['ไม่ทันแล้ว ลองใหม่นะ', 'Too late. Let’s try that again.'],
+  spill: ['หกหมดแล้ว ตักใหม่ เริ่มใหม่', 'All of it spilled. We refill, we restart.'],
+  lost: ['คลาดกันแล้ว', 'Lost them.'],
+  seen: ['ใกล้ไป เขาเห็นแล้ว', 'Too close. We were seen.'],
+  woke: ['ตื่นแล้ว! ถอยก่อน', 'It’s awake! Back up.'],
+  broke: ['รถไม่ไหวแล้ว ซ่อมก่อน', 'This machine has had enough. Quick repair.'],
+  beaten: ['เขาถึงก่อน เอาใหม่', 'They got there first. Again.'],
+  missed: ['ยังไม่อร่อย ลองอีกหม้อ', 'Not quite dinner yet. Another pot.'],
+  speed: ['ความเร็วหลุดแล้ว', 'Lost the right speed.'],
+};
+export const blank = () => ({
+  mission: null, // { id, name, line }
+  goal: null, // ['ไทย', 'English']: the one thing to do now
+  more: null, // a smaller line below it
+  marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, name }]
+  route: null, // { E, N, by }: draw the way there
+  clock: null, // { left, of }: seconds
+  meters: [], // [{ id, th, en, v: 0..1, bad }]
+  line: null, // { who, th, en, t, of, n, on, side: 'scene' | 'radio' | 'talk' }
+  ask: null, // { who, th, en, of: [{ th, en, i }] }
+  beat: null, // { t, notes: [{ at, key, th, en, hit }], score, of }: cooking along
+  title: null, // { th, en, sub, t, of }
+  again: null, // { th, en, t, of, pass }: something went wrong; pass: may be skipped
+  card: null, // the result: { name, baht, stamp, car, outfit, radio, items, time, best }
+  wide: false, // a cutscene is on: bars above and below, other things out of the way
+});
+
+/** Lines one after another */
+class Talk {
+  constructor(lines, run, side = 'talk') {
+    this.lines = lines.filter((l) => holds(l[3]?.if, run));
+    this.n = 0;
+    this.t = 0;
+    this.side = side;
+  }
+  get on() {
+    return this.lines[this.n];
+  }
+  get long() {
+    const l = this.on;
+    return l ? (l[3]?.wait ?? readTime(l[1], l[2])) : 0;
+  }
+  next() {
+    this.n++;
+    this.t = 0;
+  }
+  step(dt) {
+    if (!this.on) return true;
+    this.t += dt;
+    if (this.t > this.long + 0.18) this.next();
+    return !this.on;
+  }
+  show() {
+    const l = this.on;
+    return l ? { who: l[0], th: l[1], en: l[2], t: this.t, of: this.long, n: this.n, on: l[3] ?? {}, side: this.side } : null;
+  }
+}
+
+export class Run {
+  constructor(mission, W, { book = null, from = null } = {}) {
+    Object.assign(this, { mission, W, book, vars: {}, along: new Set(), i: -1, tries: 0, t: 0, time: 0, over: null, m: {} });
+    Object.assign(this, flatten(mission.steps));
+    this.talk = null;
+    this.movers = {};
+    this.ready = false; // in company: this player has done the present step
+    this.down = 0; // seconds since something went wrong
+    this.ui = blank();
+    this.ui.mission = { id: mission.id, name: mission.name, line: mission.line };
+    if (from) this.adopt(from);
+    else this.enter(0);
+  }
+  get step_() {
+    return this.steps[this.i];
+  }
+
+  // ---- from step to step ----
+  enter(i, again = false) {
+    if (this.m.end) this.m.end();
+    for (; i < this.steps.length; i++) {
+      const s = this.steps[i];
+      if (s.do === 'jump') {
+        if (!s.unless || !holds(s.unless, this)) i = this.where(s.to) - 1;
+        continue;
+      }
+      if (s.if && !holds(s.if, this)) continue;
+      if (s.do === 'set') Object.assign(this.vars, s.vars);
+      else if (s.do === 'give') this.W.give(s.gifts, this.mission);
+      else if (s.do === 'put') for (const k in s.who) this.W.actor(k, s.who[k]);
+      else break;
+    }
+    this.i = i;
+    if (!again) this.tries = 0;
+    if (i >= this.steps.length) return this.finish();
+    this.begin(this.steps[i], again);
+  }
+  where(name) {
+    const i = this.names[name];
+    if (i === undefined) throw new Error(`${this.mission.id}: no place called ${name}`);
+    return i;
+  }
+  begin(s, again) {
+    const { W, ui } = this;
+    this.t = 0;
+    this.ready = false;
+    this.m = {};
+    Object.assign(ui, { goal: s.goal ?? null, more: null, marks: [], route: null, clock: null, meters: [], line: null, ask: null, beat: null, again: null, wide: false }); // prettier-ignore
+    if (!again) {
+      if (s.hour !== undefined && s.do !== 'until') W.clock(s.hour, s.quick ?? 5);
+      if (s.sky) W.weather(s.sky, s.slow ?? 8);
+      if (s.music) W.cue(s.music);
+      for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
+      for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);
+      this.back = { E: W.me.E, N: W.me.N, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
+    }
+    this.talk = null;
+    // what is said on the way: groups of lines, spread over the way or at their own share of it (at: 0..1)
+    const T = s.talk;
+    this.groups = !T || (again && this.tries > 1) ? [] : (Array.isArray(T[0]?.[0]) ? T : [T]).map((lines, k, all) => ({ lines, at: lines[0][3]?.at ?? k / all.length, done: false })); // prettier-ignore
+    DO[s.do].start?.(this, s, this.m);
+  }
+  next(to) {
+    const s = this.step_;
+    this.W.done?.(this.mission.id, this.i);
+    if (s?.after) Object.assign(this.vars, s.after);
+    this.enter(to === undefined ? this.i + 1 : this.where(to));
+  }
+  finish() {
+    if (this.over) return;
+    this.over = 'done';
+    for (const w of this.along) this.W.company(w, false);
+    for (const k in this.movers) this.W.mover(k, null);
+    this.W.scene(null, this);
+    Object.assign(this.ui, blank(), { mission: this.ui.mission });
+    const { gives = {}, name, items } = this.mission;
+    this.ui.card = { name, ...gives, items: items ?? [], time: this.time };
+  }
+  /** Leaves the mission. It can be taken up again where it was */
+  quit() {
+    if (this.over) return;
+    this.over = 'left';
+    this.m.end?.();
+    for (const w of this.along) this.W.company(w, false);
+    for (const k in this.movers) this.W.mover(k, null);
+    this.W.scene(null, this);
+    Object.assign(this.ui, blank());
+  }
+
+  // ---- what the player says to it ----
+  /** The next line at once */
+  say() {
+    this.talk?.next();
+  }
+  /** The whole scene */
+  skip() {
+    if (this.step_?.do === 'title') this.t = 99;
+    else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do))
+      this.talk.n = this.talk.lines.length;
+  }
+  choose(k) {
+    this.m.chosen = k;
+  }
+  /** After several tries one may go on regardless */
+  pass() {
+    if (this.ui.again?.pass) {
+      const s = this.step_;
+      this.down = 0;
+      if (s.to && RIDES[arr(s.by)[0]]?.water !== true) this.W.move(s.to, { ride: this.back.ride });
+      this.next(s.lost);
+    }
+  }
+  fail(why) {
+    const s = this.step_,
+      w = s.oops?.[why] ?? OOPS[why] ?? OOPS.time;
+    this.tries++;
+    this.down = 0.001;
+    this.why = why;
+    this.m.end?.();
+    this.W.cue('oops');
+    this.ui.again = { th: w[0], en: w[1], t: 0, of: 2.6, pass: this.tries >= 3 };
+  }
+  retry() {
+    this.down = 0;
+    this.W.move(this.back, { ride: this.back.ride, again: true });
+    this.enter(this.i, true);
+  }
+
+  // ---- a frame ----
+  step(dt) {
+    if (this.over) return;
+    const { W, ui } = this;
+    this.time += dt;
+    if (ui.title && this.step_.do !== 'title') {
+      ui.title.t += dt;
+      if (ui.title.t > ui.title.of) ui.title = null;
+    }
+    if (this.down) {
+      this.down += dt;
+      ui.again.t = this.down;
+      if (this.down > ui.again.of) this.retry();
+      return;
+    }
+    this.t += dt;
+    const s = this.step_,
+      m = this.m;
+    ui.marks.length = ui.meters.length = 0;
+    ui.goal = s.goal ?? null;
+    ui.more = null;
+    const r = DO[s.do].step(this, s, m, dt);
+    this.chatter(s, m, dt);
+    if (this.steps[this.i] !== s || this.over) return;
+    if (r) {
+      if (r.fail) return this.fail(r.fail);
+      this.ready = true;
+      if (s.who === 'all' && W.crew?.some((c) => c.i === this.i && !c.ready)) {
+        ui.more = ['รอเพื่อนก่อน', 'Waiting for the others'];
+        return;
+      }
+      return this.next(r.to);
+    }
+    // what may go wrong in any step
+    if (s.time) {
+      const of = s.time * (1 + 0.2 * this.tries);
+      ui.clock = { left: max(0, of - this.t), of };
+      if (this.t > of) return s.late ? this.next(s.late) : this.fail('time');
+    }
+    if (s.whole !== undefined && (W.me.ride?.damage ?? 0) > s.whole + 0.15 * this.tries) return this.fail('broke');
+    if (s.carry) {
+      const load = (m.load ??= { v: 0 }),
+        limit = 3.1 + 0.4 * this.tries,
+        felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 2.7 ? 5.4 : 0; // walking is safe, running is not
+      load.v = cl(load.v + max(0, felt - limit) * 0.085 * dt + (W.me.bump ?? 0) * 0.35);
+      ui.meters.push({ id: 'spill', th: 'หก', en: 'Spilled', v: load.v, bad: true, what: s.carry });
+      if (load.v >= 1) return this.fail('spill');
+    }
+    if (s.keep) {
+      // a speed that has to be held, km/h
+      const [a, b] = s.keep,
+        v = W.me.v * 3.6;
+      m.off = this.t < 7 ? 0 : cl((m.off ?? 0) + (v < a || v > b ? dt / (4 + this.tries) : -dt / 3));
+      ui.meters.push({ id: 'speed', th: `${a}–${b} กม./ชม.`, en: `${a}–${b} km/h`, v: 1 - m.off, now: v, a, b });
+      if (m.off >= 1) return this.fail('speed');
+    }
+  }
+  chatter(s, m, dt) {
+    if (
+      this.talk &&
+      [
+        'go',
+        'fly',
+        'ride',
+        'race',
+        'chase',
+        'follow',
+        'find',
+        'photo',
+        'sneak',
+        'tune',
+        'until',
+        'hold',
+        'train',
+        'off',
+      ].includes(s.do)
+    ) {
+      if (this.talk.step(dt)) this.talk = null;
+    } else if (!this.talk && this.groups?.length) {
+      const g = this.groups.find((q) => !q.done);
+      if (g && this.t > 1.2 && (m.p ?? 0) >= g.at - 0.001) {
+        g.done = true;
+        this.talk = new Talk(g.lines, this, 'radio');
+      }
+    }
+    this.ui.line = this.talk?.show() ?? null;
+  }
+
+  // ---- small helpers for the steps ----
+  mark(p, kind, r, name, h) {
+    this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, r, kind, name });
+  }
+  /** Is everybody (or anybody) of the party there? */
+  there(p, r, s) {
+    const d = gap(this.W.me, p);
+    return d < r || (s.who !== 'all' && this.W.crew?.some((c) => gap(c, p) < r)) || false;
+  }
+  /** In the wrong vehicle, or in none: say so and point at the right one. -> true when all is well */
+  aboard(s) {
+    if (!s.by || fits(s.by, this.W.me.ride)) return true;
+    const want = arr(s.by).find((b) => b !== 'foot'),
+      at = this.W.vehicle?.where?.(want);
+    if (!want) this.ui.goal = ['ลงเดิน', 'Go on foot'];
+    else {
+      const R = RIDES[want];
+      this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
+      if (at) this.mark(at, 'ride', 3, null);
+      else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
+    }
+    return false;
+  }
+  way(names, by, f) {
+    this.W.path(names, by, (pts) => f(new Path(pts)));
+  }
+
+  // ---- for keeping and for sharing ----
+  /** Everything another player of the party needs, or a later visit: well under 200 bytes */
+  share() {
+    const v = {};
+    for (const k in this.movers) v[k] = [Math.round(this.movers[k].s), +this.movers[k].v.toFixed(1)];
+    return { id: this.mission.id, i: this.i, v: this.vars, a: [...this.along], t: Math.round(this.time), r: this.ready ? 1 : 0, ...(Object.keys(v).length ? { m: v } : {}) }; // prettier-ignore
+  }
+  adopt(o) {
+    if (o.v) this.vars = { ...o.v };
+    this.time = max(this.time, o.t ?? 0);
+    if (o.i !== this.i) {
+      for (const w of o.a ?? []) if (!this.along.has(w)) (this.along.add(w), this.W.company(w, true));
+      this.enter(o.i);
+    }
+    for (const k in o.m ?? {}) if (this.movers[k] && abs(this.movers[k].s - o.m[k][0]) > 25) this.movers[k].s = o.m[k][0];
+  }
+}
+
+// ---- the steps ----
+const reach = (s, me) => s.r ?? (me.ride ? (RIDES[me.ride.name]?.r ?? 14) : 4);
+const farther = (m, d) => (m.d0 = max(m.d0 ?? 0, d));
+export const DO = {
+  go: {
+    step(run, s, m) {
+      const { W, ui } = run,
+        p = W.at(s.to),
+        d = gap(W.me, p),
+        r = reach(s, W.me);
+      m.p = 1 - d / (farther(m, d) || 1);
+      if (!run.aboard(s)) return;
+      run.mark(p, s.mark ?? 'go', r, s.to);
+      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      if (s.hush) {
+        // so slowly that nothing stirs, m/s
+        m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * (1 / 60));
+        ui.meters.push({ id: 'hush', th: 'เบา ๆ', en: 'Quietly', v: m.wake, bad: true });
+        if (m.wake >= 1) return { fail: 'woke' };
+      }
+      return run.there(p, r, s) && (!s.stop || W.me.v < 1.2);
+    },
+  },
+  ride: {
+    start(run, s, m) {
+      run.W.vehicle(s.as ?? s.kind, s.kind, s.at);
+    },
+    step(run, s, m) {
+      const { W } = run,
+        p = W.vehicle.where?.(s.as ?? s.kind) ?? W.at(s.at),
+        d = gap(W.me, p);
+      m.p = 1 - d / (farther(m, d) || 1);
+      if (W.me.ride && fits(s.kind, W.me.ride)) return true;
+      run.mark(p, 'ride', 3, s.at);
+      run.ui.route = { E: p.E, N: p.N, by: 'foot' };
+      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get into the ${RIDES[s.kind].en}`];
+    },
+  },
+  off: {
+    step(run, s) {
+      run.ui.goal = s.goal ?? ['ลงจากรถ', 'Get out'];
+      return !run.W.me.ride;
+    },
+  },
+  fly: {
+    start(run, s, m) {
+      m.n = 0;
+    },
+    step(run, s, m) {
+      const { W, ui } = run,
+        G = s.gates ?? [];
+      if (!run.aboard(s)) return;
+      const p = W.at(s.to),
+        g = G[m.n];
+      m.p = G.length ? (m.n + 0.01) / (G.length + 1) : 1 - gap(W.me, p) / (farther(m, gap(W.me, p)) || 1);
+      if (g) {
+        const q = W.at(g[0]),
+          h = g[1] ?? 40,
+          r = (g[2] ?? 45) + 10 * run.tries;
+        run.mark(q, 'gate', r, g[0], h);
+        if (G[m.n + 1]) run.mark(W.at(G[m.n + 1][0]), 'gate', G[m.n + 1][2] ?? 45, G[m.n + 1][0], G[m.n + 1][1] ?? 40);
+        ui.more = [`อีก ${G.length - m.n}`, `${G.length - m.n} to go`];
+        // a gate one has flown past counts as missed only when it was far off; being kind keeps the flow
+        if (gap(W.me, q) < r && (s.free || abs(W.me.up - h) < r)) (m.n++, W.cue('gate'));
+      }
+      if (!s.strict || !g) {
+        run.mark(p, 'go', s.r ?? 45, s.to, s.h);
+        ui.route = g ? null : { E: p.E, N: p.N, by: 'fly' };
+        const low = s.h === undefined || W.me.up < s.h + 15;
+        return !g && run.there(p, s.r ?? 45, s) && low && (!s.stop || W.me.v < 2);
+      }
+    },
+  },
+  leap: {
+    start(run, s) {
+      run.W.fade(1, 0.7);
+      run.ui.title = s.title ? { th: s.title[0], en: s.title[1], sub: s.title[2], t: 0, of: 4.2 } : null;
+    },
+    step(run, s, m) {
+      if (!m.gone && run.t > 0.9) {
+        m.gone = true;
+        run.W.move(s.to, { ride: s.by === 'foot' ? null : (s.by ?? run.W.me.ride?.name ?? null), hour: s.hour, leap: true });
+      }
+      if (m.gone && run.t > 1.4 && (run.W.settled?.() ?? true)) {
+        run.W.fade(0, 0.9);
+        return true;
+      }
+    },
+  },
+  train: {
+    step(run, s, m) {
+      const { W } = run,
+        p = W.at(s.from);
+      if (!m.on) {
+        run.mark(p, 'go', s.r ?? 25, s.from);
+        run.ui.route = { E: p.E, N: p.N, by: 'foot' };
+        run.ui.goal = s.goal ?? ['ไปรอที่ชานชาลา', 'Wait on the platform'];
+        if (gap(W.me, p) > (s.r ?? 25) || W.me.ride) return;
+        m.on = run.t;
+        m.ride = W.train?.(s.from, s.to) ?? null;
+      }
+      m.p = m.ride ? (m.ride.p ?? 0) : cl((run.t - m.on) / 30);
+      if (m.ride) return m.ride.there;
+      // no trains yet: a few seconds of waiting, then the journey as a cut
+      if (run.t - m.on < 3) return;
+      if (!m.cut) ((m.cut = true), W.fade(1, 0.8));
+      if (run.t - m.on > 4 && !m.gone) ((m.gone = true), W.move(s.to, { ride: null, hour: s.arrive, leap: true }));
+      if (run.t - m.on > 5 && (W.settled?.() ?? true)) return (W.fade(0, 1), true);
+    },
+  },
+
+  race: {
+    start: (run, s, m) => pursue(run, s, m, 'race'),
+    step(run, s, m, dt) {
+      const { W, ui } = run,
+        M = moved(run, s, m, dt);
+      if (!M || !run.aboard(s)) return;
+      const end = W.at(s.path.at(-1));
+      run.mark(end, 'go', reach(s, W.me), s.path.at(-1));
+      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot' };
+      const ahead = m.mine - M.s;
+      ui.more =
+        ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
+      m.p = m.mine / M.path.long;
+      if (gap(W.me, end) < reach(s, W.me)) return ((run.vars.won = true), true);
+      if (m.end_) {
+        m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
+        if (m.late > 1.5) return s.lost ? ((run.vars.won = false), { to: s.lost }) : { fail: 'beaten' };
+      }
+    },
+  },
+  chase: {
+    start: (run, s, m) => pursue(run, s, m, 'flee', s.start ?? 45),
+    step(run, s, m, dt) {
+      const { W, ui } = run,
+        M = moved(run, s, m, dt);
+      if (!M || !run.aboard(s)) return;
+      const d = hypot(M.out[0] - W.me.E, M.out[1] - W.me.N),
+        near = s.near ?? 14;
+      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'rival', near, null);
+      m.held = cl((m.held ?? 0) + (d < near ? dt / (s.hold ?? 2.5) : -dt / 4));
+      ui.meters.push({ id: 'gap', th: 'ทันแล้ว', en: 'Alongside', v: m.held });
+      ui.more = [`ห่าง ${d | 0} ม.`, `${d | 0} m away`];
+      m.p = m.mine / M.path.long;
+      if (m.held >= 1) return true;
+      if (d > (s.lose ?? 420) || (m.end_ && d > near * 3)) return s.lost ? { to: s.lost } : { fail: 'lost' };
+      if (m.end_ && !s.open) return true; // the way ends, and they with it
+    },
+  },
+  follow: {
+    start: (run, s, m) => pursue(run, s, m, 'lead', s.start ?? 40),
+    step(run, s, m, dt) {
+      const { W, ui } = run,
+        M = moved(run, s, m, dt);
+      if (!M || !run.aboard(s)) return;
+      const d = hypot(M.out[0] - W.me.E, M.out[1] - W.me.N);
+      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'who', 6, null);
+      if (s.shy) {
+        m.seen = cl((m.seen ?? 0) + (d < s.shy ? dt / 3 : -dt / 5));
+        ui.meters.push({ id: 'seen', th: 'ใกล้ไป', en: 'Too close', v: m.seen, bad: true });
+        if (m.seen >= 1) return { fail: 'seen' };
+      }
+      m.p = M.s / M.path.long;
+      m.away = d > (s.lose ?? 260) ? (m.away ?? 0) + dt : 0;
+      if (m.away > 5) return { fail: 'lost' };
+      return m.end_ && d < max(30, (s.shy ?? 0) + 15);
+    },
+  },
+
+  find: {
+    start(run, s, m) {
+      m.left = [...s.among];
+      m.hit = s.is ?? s.among[(run.vars.luck ?? s.among.length - 1) % s.among.length]; // the right one is known to the story, not to the player
+      m.need = s.all ? s.among.length : 1;
+      m.got = 0;
+    },
+    step(run, s, m) {
+      const { W, ui } = run,
+        r = s.r ?? (W.me.ride ? 16 : 3.5);
+      let near = 1e9;
+      for (const n of m.left) {
+        const p = W.at(n),
+          d = gap(W.me, p);
+        if (s.all || n === m.hit) near = min(near, d);
+        if (!s.warm) run.mark(p, 'find', r, n);
+        if (d < r && (!s.by || run.aboard(s))) {
+          m.left = m.left.filter((q) => q !== n);
+          if (s.all) {
+            W.cue('found');
+            if (++m.got >= m.need) return true;
+            const l = s.lines?.[n];
+            if (l) run.talk = new Talk(l, run, 'talk');
+          } else if (n === m.hit) return true;
+          else {
+            W.cue('nothing');
+            const l = s.lines?.[n];
+            if (l) run.talk = new Talk(l, run, 'talk');
+          }
+          break;
+        }
+      }
+      if (s.all) ui.more = [`${m.got} / ${m.need}`, `${m.got} of ${m.need}`];
+      if (s.warm) {
+        const v = cl(exp(-near / s.warm));
+        ui.meters.push({ id: 'warm', th: 'ใกล้แล้ว', en: 'Warmer', v });
+        // after a minute or so nobody is left to wander for ever
+        if (run.t > (s.patience ?? 75)) run.mark(W.at(s.all ? m.left[0] : m.hit), 'find', r, null);
+      }
+      m.p = s.all ? m.got / m.need : 1 - m.left.length / s.among.length;
+    },
+  },
+  photo: {
+    step(run, s, m) {
+      const { W, ui } = run,
+        o = W.at(s.of),
+        from = W.at(s.from ?? s.of),
+        d = gap(W.me, from),
+        r = s.r ?? (s.from ? 12 : 60);
+      m.p = 1 - d / (farther(m, d) || 1);
+      if (d > r) {
+        run.mark(from, 'photo', r, s.from ?? s.of);
+        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot' };
+        return;
+      }
+      const off = W.sees(o);
+      ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
+      run.mark(o, 'photo', 0, s.of);
+      if (!(W.shot || W.use)) return;
+      if (off < 0.35) return (W.cue('shutter'), true);
+      ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];
+    },
+  },
+  sneak: {
+    start(run, s, m) {
+      m.wake = 0;
+    },
+    step(run, s, m, dt) {
+      const { W, ui } = run,
+        p = W.at(s.to);
+      let ear = 0;
+      for (const q of arr(s.past)) {
+        const d = gap(W.me, W.at(q));
+        ear = max(ear, cl(1.25 - d / (s.ear ?? 15)));
+      }
+      const loud = (W.me.v / (W.me.ride ? 2.2 : 1.45)) ** 2 - 0.55 + (W.horn ? 9 : 0) + (W.me.bump ?? 0) * 6;
+      m.wake = cl(m.wake + ear * loud * dt * (0.42 - 0.08 * min(run.tries, 3)) - (ear < 0.05 ? dt * 0.12 : 0));
+      m.p = 1 - gap(W.me, p) / (farther(m, gap(W.me, p)) || 1);
+      run.mark(p, 'go', s.r ?? 4, s.to);
+      ui.meters.push({ id: 'wake', th: 'ตื่น', en: 'Awake', v: m.wake, bad: true });
+      if (m.wake >= 1) return { fail: 'woke' };
+      return gap(W.me, p) < (s.r ?? 4);
+    },
+  },
+  tune: {
+    step(run, s, m) {
+      const { W, ui } = run,
+        p = W.at(s.at),
+        d = gap(W.me, p),
+        far = farther(m, d);
+      m.p = 1 - d / (far || 1);
+      if (!run.aboard(s)) return;
+      // the aerial points where the bonnet points: turn, and the needle moves
+      const to = Math.atan2(p.E - W.me.E, p.N - W.me.N) - W.me.yaw,
+        face = (1 + Math.cos(to)) / 2;
+      ui.meters.push({ id: 'signal', th: 'สัญญาณ', en: 'Signal', v: cl((0.25 + 0.75 * m.p) * (0.35 + 0.65 * face)) });
+      if (run.t > (s.patience ?? 150)) ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      return d < reach(s, W.me);
+    },
+  },
+  cook: {
+    start(run, s, m) {
+      m.beat = 60 / (s.bpm ?? 96);
+      const lead = 4 * m.beat;
+      m.notes = s.beats.map(([b, key, th, en]) => ({ at: lead + b * m.beat, key, th, en, hit: null }));
+      m.long = m.notes.at(-1).at + 1.2;
+      run.W.cue(s.tune ?? 'cook');
+    },
+    step(run, s, m) {
+      const { W, ui } = run,
+        slack = 0.2 + 0.05 * run.tries,
+        keys = ['left', 'up', 'right', 'use'].filter((k) => W[k]);
+      for (const k of keys) {
+        const n = m.notes.find((q) => q.hit === null && abs(q.at - run.t) < slack && (q.key === k || W.plain)); // plain: any key will do
+        if (n) ((n.hit = 1 - abs(n.at - run.t) / slack / 2), W.cue('hit'));
+      }
+      for (const n of m.notes) if (n.hit === null && run.t > n.at + slack) ((n.hit = 0), W.cue('miss'));
+      const score = m.notes.reduce((a, n) => a + (n.hit || 0), 0) / m.notes.length;
+      ui.beat = { t: run.t, notes: m.notes, score, of: m.long, dish: s.dish };
+      m.p = run.t / m.long;
+      if (run.t < m.long) return;
+      const got = m.notes.filter((n) => n.hit > 0).length / m.notes.length;
+      run.vars.taste = got;
+      return got >= (s.pass ?? 0.55) - 0.12 * run.tries ? true : { fail: 'missed' };
+    },
+  },
+  until: {
+    start(run, s, m) {
+      const d = (((s.hour - run.W.hour) % 24) + 24) % 24;
+      m.sec = d < 0.05 ? 0 : cl(d * 0.9, 2.5, 7);
+      run.W.clock(s.hour, m.sec);
+    },
+    step: (run, s, m) => ((m.p = cl(run.t / (m.sec || 1))), run.t > m.sec + 0.3),
+  },
+  hold: {
+    step(run, s, m, dt) {
+      const { W, ui } = run,
+        ok = (!s.at || gap(W.me, W.at(s.at)) < (s.r ?? 5)) && (!s.still || W.me.v < 0.7) && (!s.key || W.held?.[s.key]);
+      if (s.at) run.mark(W.at(s.at), 'go', s.r ?? 5, s.at);
+      m.held = cl((m.held ?? 0) + (ok ? dt / s.sec : -dt / (s.sec * 1.5)));
+      m.p = m.held;
+      if (s.bar) ui.meters.push({ id: 'hold', th: s.bar[0], en: s.bar[1], v: m.held });
+      return m.held >= 1;
+    },
+  },
+
+  say: {
+    start(run, s) {
+      run.talk = new Talk(s.lines, run, 'radio');
+    },
+    step(run, s, m, dt) {
+      if (run.talk.step(dt)) return ((run.talk = null), true);
+    },
+  },
+  meet: {
+    start(run, s, m) {
+      if (s.at) run.W.actor(s.who, s.at, { pose: s.pose, wait: true });
+    },
+    step(run, s, m, dt) {
+      const { W } = run;
+      if (!m.met) {
+        const p = W.where?.(s.who) ?? W.at(s.at),
+          d = gap(W.me, p);
+        m.p = 1 - d / (farther(m, d) || 1);
+        run.mark(p, 'who', 2.4, s.at);
+        run.ui.route = { E: p.E, N: p.N, by: W.me.ride ? W.me.ride.name : 'foot' };
+        // on foot and beside them; from the saddle a little further off, if the step allows it
+        if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
+        m.met = true;
+        run.ui.goal = null;
+        run.groups = [];
+        run.talk = new Talk(s.lines, run, 'scene');
+        W.scene({ who: s.who, at: null, cast: { [s.who]: null }, ...s.scene }, run);
+        m.end = () => W.scene(null, run);
+      }
+      run.ui.goal = null;
+      run.ui.marks.length = 0;
+      run.ui.route = null;
+      run.ui.wide = true;
+      return run.talk.step(dt) ? ((run.talk = null), true) : undefined;
+    },
+  },
+  scene: {
+    start(run, s, m) {
+      run.talk = new Talk(s.lines, run, 'scene');
+      run.W.scene(s.spec, run);
+      m.end = () => run.W.scene(null, run);
+      run.ui.wide = true;
+    },
+    step(run, s, m, dt) {
+      run.ui.wide = true;
+      if (run.talk.step(dt) && run.t > (s.spec.least ?? 0)) return ((run.talk = null), true);
+    },
+  },
+  choose: {
+    start(run, s, m) {
+      m.of = s.of.map(([th, en, o = {}], i) => ({ th, en, o, i })).filter((c) => holds(c.o.if, run));
+      m.held = run.W.scene.on;
+    },
+    step(run, s, m) {
+      const [who, th, en, on = {}] = s.ask;
+      run.ui.ask = { who, th, en, on, of: m.of };
+      run.ui.goal = null;
+      run.ui.wide = true;
+      const c = m.of.find((q) => q.i === m.chosen);
+      if (!c) return ((m.chosen = undefined), undefined);
+      run.ui.ask = null;
+      if (c.o.set) Object.assign(run.vars, c.o.set);
+      if (c.o.keep) Object.assign((run.book ?? { flags: {} }).flags, c.o.keep);
+      return { to: c.o.to };
+    },
+  },
+  title: {
+    start(run, s) {
+      run.ui.title = { th: s.th, en: s.en, sub: s.sub, t: 0, of: 3.4 };
+      run.W.cue('title');
+    },
+    step(run) {
+      run.ui.title.t = run.t;
+      if (run.t > 3.4) return ((run.ui.title = null), true);
+    },
+  },
+};
+// somebody sets out along a way
+function pursue(run, s, m, mood, start = 0) {
+  const key = s.rival ?? s.whom,
+    kind = s.kind ?? 'blackpickup';
+  m.key = key;
+  run.W.mover(key, { kind, who: s.driver ?? key });
+  run.way(s.path, kind, (path) => {
+    if (run.step_ !== s) return;
+    const me = path.along(run.W.me.E, run.W.me.N);
+    m.M = run.movers[key] = new Mover(
+      path,
+      s.pace ?? RIDES[kind].pace,
+      mood,
+      mood === 'race' ? me.s + (s.start ?? 12) : max(me.s, 0) + start,
+    );
+    m.mine = me.s;
+  });
+}
+function moved(run, s, m, dt) {
+  const { W } = run,
+    M = m.M;
+  if (!M) return null;
+  m.mine = M.path.along(W.me.E, W.me.N, m.mine).s;
+  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine, 1 - 0.06 * min(run.tries, 4));
+  else M.path.pose(M.s, M.out);
+  W.pose(m.key, M.out[0], M.out[1], M.out[2], M.v);
+  return M;
+}

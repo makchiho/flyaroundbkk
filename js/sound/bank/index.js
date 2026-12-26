@@ -1,0 +1,24 @@
+// Every sound of the game that is neither music nor an engine, by name; see ../names.md. render() makes one, the same every time.
+import { dice, hash, loudness, unDC, fade } from '../dsp.js';
+import { wild } from './wild.js';
+import { air } from './air.js';
+import { town } from './town.js';
+import { hand } from './hand.js';
+export const BANK = { ...wild, ...air, ...town, ...hand };
+// -> { ch: [Float32Array, ...], sr, gain }: with that gain it is as loud as its `level` says, heard from `ref` metres
+export function render(name, k, sr) {
+  const s = BANK[name];
+  sr = s.sr ? Math.min(s.sr, sr) : sr;
+  let ch = s.make(sr, dice(hash(name, k)), k);
+  if (!Array.isArray(ch)) ch = [ch];
+  for (const d of ch) {
+    unDC(d);
+    if (!s.loop) fade(d, 0.001 * sr, 0.004 * sr);
+  }
+  // for something that happens once the loudest 0.4 s count, for what goes on all of it
+  let L = -99;
+  const w = Math.min(ch[0].length, s.loop ? Infinity : (0.4 * sr) | 0);
+  for (let i = 0; i + w <= ch[0].length; i += Math.max(1, w >> 1)) L = Math.max(L, loudness(ch.map((d) => d.subarray(i, i + w)), sr)); // prettier-ignore
+  if (ch.length === 1) L += 3; // one channel comes out of two loudspeakers
+  return { ch, sr, gain: Math.pow(10, ((s.level ?? -30) - L) / 20) };
+}
