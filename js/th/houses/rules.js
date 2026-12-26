@@ -1,0 +1,492 @@
+// Which house stands where. The map knows a footprint, a height and a rough kind (js/worker.js); this file makes a type of house of it,
+// from its size, its neighbours, the street it looks on to, the ground and the part of the country. Always the same one for the same
+// house. It runs once per cell in the tile worker, in plain numbers, and the shaders, the near houses and the solids all read its answer.
+//
+// The kinds of the map (lo & 15):  0 shophouse  1 house  2 small block  5 shed  6 big hall  7 temple hall  8 canopy  (3, 4, 9, 10: towers and
+// their parts, not touched here). Each kind comes in up to eight styles:
+//   0 shophouse  ROW concrete row with shops   WOODROW old timber row   SINO southern row with arcades   TOWN dwellings with a car port in
+//                front   STALL one storey, open to the street   GLASS new, clad in glass and steel   PLAIN a back house with no shop
+//   1 house      LOW one storey, concrete   TWO two storeys, concrete   HALF below concrete, above timber   STILT timber on posts, open
+//                below   TEAK the northern one with crossed gables   HIP the southern one on short footings   SHACK boards and tin
+//                VILLA walled, on an estate      EXTRA (flag set): BUNGALOW of a resort   POLES in the water   GRANARY   CUBE modern
+//   2 block      SHOPS   FLATS with open corridors   OFFICE offices, clinics, the authorities   SCHOOL two or three long storeys
+//                HOUSE a big dwelling
+//   5 shed       STORE warehouse   MILL rice mill   MARKET open hall   DOME arched roof over a court   BARN long, for hens or pigs
+//                GARAGE workshop   SHOPS
+// How it is told:
+//   * A wall looks on to a street if the kerb lies within 14 m in front of it with no other house between. The nearest such wall is the front;
+//     walls nearly as near count too (corner houses). Without a street the wall with the most room before it is the front, and nothing is sold.
+//   * Rows (kind 0) with a street sell; away from it, or on a lane in the outskirts, some are dwellings (TOWN). Timber rows stand in the old
+//     middle of country towns, SINO rows in the old ports of the south.
+//   * In the country the map takes most of what stands in a town for plain houses. Where they stand wall to wall along a street, less than
+//     5 m from its kerb and among many others, they are rows with shops all the same.
+//   * Houses: three neighbours of the same size and direction within 45 m make an estate (VILLA). Under 24 m2: a granary in Isan and the
+//     north, elsewhere a shack. Over water, mudflat or mangrove: POLES. The rest is drawn by lot, with odds for each part of the country (ODDS).
+//   * Blocks more than 2.6 times as long as deep, over 24 m, in the country: every third is a SCHOOL. Without a street: FLATS or HOUSE.
+//   * Sheds: four times as long as wide in open land: BARN; big ones in rice country: MILL by lot; square and big: DOME by lot.
+//   * Where the map knows what a building is used for (USE, in the four bits above the kind), that settles it.
+// What is written: lo gets style * 16 (and 128 for the second eight). The byte of the foot, which these kinds do not need, gets the fronts
+// (bit 0..3: walls 0..3 of js/shade/box.js), the region << 4 and 128 as the sign that all this has been done. Outlines carry
+// kind + 16 * style (0..15) + 256 * front + 512 * region + 4096 in the number that was only the kind.
+export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
+export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11}; // prettier-ignore
+export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4 };
+export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6 };
+export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
+// What the map knows about the use of a building of these kinds; 0: nothing
+export const USE = {SCHOOL: 1, CLINIC: 2, OFFICE: 3, RESORT: 4, WORKS: 5, FARM: 6, GLASS: 7, SHOP: 8, HOME: 9, FUEL: 10, SHRINE: 11, MONKS: 12, SPORT: 13}; // prettier-ignore
+const LOW_KINDS = new Set([0, 1, 2, 5, 6, 7, 8]);
+
+// Country metres east and north (js/land/frame.js) to a part of the country
+const OLD_PORTS = [
+  [-22, -651],
+  [-73, -543],
+  [175, -729],
+  [-7, -683],
+  [-100, -420],
+]; // Phuket, Takua Pa, Songkhla, Trang, Ranong, in km // prettier-ignore
+export function region(E, N) {
+  const e = E / 1000,
+    n = N / 1000;
+  if (Math.hypot(e, n) < 34) return REGION.BANGKOK;
+  if (n < -280) return REGION.SOUTH;
+  if (n > 185 && e < 55 + (n - 185) * 0.12) return REGION.NORTH;
+  if (e > 78 && n > 30 + Math.max(0, 110 - e) * 1.2) return REGION.ISAN;
+  if (e > 45 && n < 40) return REGION.EAST;
+  if (e < -45 || n < -90) return REGION.WEST;
+  return REGION.CENTRAL;
+}
+const oldPort = (E, N) => OLD_PORTS.some(([a, b]) => Math.hypot(E / 1000 - a, N / 1000 - b) < 9);
+
+// chances of each style of house by region, in the order of S1 (VILLA to GRANARY come from rules of their own)
+const ODDS = [
+  //  LOW TWO HALF STILT TEAK HIP SHACK VILLA BUNG POLES GRAN CUBE
+  [22, 40, 12, 3, 0, 0, 5, 12, 0, 0, 0, 6], // Bangkok
+  [28, 24, 18, 16, 0, 0, 6, 4, 0, 0, 0, 4], // the plain
+  [28, 20, 20, 8, 16, 0, 4, 2, 0, 0, 0, 2], // north
+  [22, 12, 26, 30, 0, 0, 5, 2, 0, 0, 0, 3], // Isan
+  [32, 26, 14, 8, 0, 0, 8, 6, 0, 0, 0, 6], // east
+  [30, 22, 18, 16, 0, 0, 7, 3, 0, 0, 0, 4], // west
+  [30, 20, 10, 6, 0, 24, 5, 2, 0, 0, 0, 3], // south
+];
+const lot = (r, odds) => {
+  let s = 0;
+  for (const o of odds) s += o;
+  r *= s;
+  for (let i = 0; i < odds.length; i++) if ((r -= odds[i]) < 0) return i;
+  return 0;
+};
+const mix = (a, b, t) => a + (b - a) * t,
+  fr = Math.fround;
+// the seed of a low house, as BOX_VS works it out in single precision
+export const seedOf = (ax, ay, ab) => {
+  const t = fr(fr(fr(ax * fr(0.01371)) + fr(ay * fr(0.02713))) + fr(ab * fr(0.0077)));
+  return t - Math.floor(t);
+};
+const hash = (s, n) => {
+  let h = (Math.floor(s * 16777216) ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
+
+// ---- the shape of the roof ----
+// for the styles of houses: least and greatest rise as a share of the width, the most it rises, overhang; share with hips; height of the floor
+export const HOUSES = [
+  [0.24, 0.34, 3.4, 0.75, 0.55, 0.35], // LOW
+  [0.26, 0.38, 4.2, 0.7, 0.6, 0.3], // TWO
+  [0.26, 0.36, 3.8, 0.75, 0.35, 0.3], // HALF
+  [0.32, 0.44, 4.0, 0.9, 0.15, 2.2], // STILT
+  [0.46, 0.58, 4.6, 0.9, 0, 1.9], // TEAK
+  [0.42, 0.52, 4.4, 0.85, 1, 0.75], // HIP
+  [0.14, 0.24, 1.6, 0.4, 0, 0.12], // SHACK
+  [0.32, 0.44, 4.6, 0.8, 0.8, 0.45], // VILLA
+  [0.42, 0.6, 4.2, 1.1, 0.35, 0.6], // BUNGALOW
+  [0.24, 0.34, 2.6, 0.7, 0, 1.6], // POLES
+  [0.4, 0.5, 2.0, 0.55, 0, 1.3], // GRANARY
+  [0, 0, 0, 0, 0, 0.35], // CUBE
+];
+// { hr: rise, rl: half length of the ridge as a share, ov: overhang, par: parapet, wt: height of the wall, H, foot: height of the lowest floor }
+// The same sums stand in GLSL in js/shade/box.js: roofForm().
+export function form(k, st, s, L, W, H) {
+  const f = { hr: 0, rl: 0.5, ov: 0, par: 0, wt: H, H, foot: 0 };
+  if (k === 0) {
+    if (st === S0.WOODROW || st === S0.SINO || st === S0.STALL) {
+      f.hr = Math.min(W * (st === S0.STALL ? 0.16 : 0.3), st === S0.STALL ? 1.4 : 2.6);
+      f.ov = 0.5;
+      f.wt = Math.max(H - f.hr * 0.6, 2.4);
+    } else if (st === S0.GLASS) f.par = 0.9;
+    else if (s < 0.22) ((f.hr = Math.min(W * 0.22, 1.6)), (f.ov = 0.25));
+    else f.par = s > 0.35 ? 0.7 : 0;
+    // a single one, deeper than it is wide, slopes down to its street
+    if (f.hr > 0 && W < 7.5 && L > 1.3 * W) f.rl = Math.max(0.5 - (W / L) * 0.45, 0.02);
+  } else if (k === 1) {
+    const [a, b, most, ov, hip, foot] = HOUSES[st];
+    if (st === S1.STILT || st === S1.TEAK) f.H = H = Math.max(H, 5.4);
+    if (st === S1.POLES || st === S1.GRANARY) f.H = H = Math.max(H, 4.4);
+    f.hr = Math.min(W * mix(a, b, s), most);
+    f.ov = ov;
+    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2);
+    f.rl = hash8(s) < hip ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
+    f.foot = foot;
+    if (st === S1.CUBE) f.par = 0.6;
+  } else if (k === 2) {
+    if (st === S2.SCHOOL || st === S2.HOUSE || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+      f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
+      f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
+      f.rl = st === S2.HOUSE ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
+      f.wt = Math.max(H - f.hr * 0.5, 3);
+    } else f.par = 0.8;
+  } else if (k === 5) {
+    f.hr = st === S5.DOME ? Math.min(W * 0.3, 7) : st === S5.MILL ? Math.min(W * 0.2, 5) : Math.min(W * 0.13, 4);
+    f.ov = st === S5.BARN || st === S5.MARKET ? 1 : 0.45;
+    if (st === S5.DOME) f.wt = Math.max(H - f.hr * 0.5, 4);
+  } else if (k === 6) f.par = 1.2;
+  else if (k === 7) ((f.hr = W * 0.62), (f.ov = 0.9), (f.wt = H * 0.55));
+  else if (k === 8) ((f.foot = Math.max(H - 0.22, 2)), (f.hr = s > 0.5 ? Math.min(W * 0.1, 1.2) : 0));
+  return f;
+}
+const hash8 = (s) => {
+  const v = s * 13.7;
+  return v - Math.floor(v);
+};
+
+// ---- what lies on the roof ----
+// share of the houses of each style with sheets instead of tiles
+export const SHEETS = [0.45, 0.3, 0.5, 0.6, 0.12, 0.2, 1, 0, 0.12, 1, 0.8, 1];
+export const TILE_INK = [[0.36, 0.14, 0.08], [0.36, 0.34, 0.31], [0.25, 0.16, 0.12], [0.1, 0.23, 0.17], [0.11, 0.17, 0.3]]; // prettier-ignore
+export const SHEET_INK = [[0.47, 0.47, 0.45], [0.33, 0.21, 0.14], [0.13, 0.25, 0.36], [0.14, 0.29, 0.2], [0.4, 0.16, 0.1], [0.52, 0.49, 0.4]]; // prettier-ignore
+const frac = (v) => v - Math.floor(v);
+export const h11 = (p) => {
+  p = frac(p * 0.1031);
+  p *= p + 33.33;
+  p *= p + p;
+  return frac(p);
+};
+// { sheet, kd, ink, rust }: the same sums as roofLook() in js/shade/low.js. rc: the colour seen from the air, linear
+export function roofLook(k, st, s, rc) {
+  const r = h11(s * 71.3 + 0.7),
+    kd = h11(s * 33.7 + 0.3),
+    sheet = k > 4 && k < 6 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
+    m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4], // prettier-ignore
+    lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
+  return { sheet, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), 0.52)) };
+}
+
+// ---- the streets round a house ----
+export class Streets {
+  // lines: [{ x, y, w, c, h }] in metres from the middle of the cell, y to the north; reach: how far off a street still counts
+  constructor(lines, reach = 46) {
+    this.m = new Map();
+    for (const o of lines) {
+      if (o.c > 7 || o.h) continue;
+      for (let i = 1; i < o.x.length; i++) {
+        const q = [o.x[i - 1], -o.y[i - 1], o.x[i], -o.y[i], o.w / 2, o.c];
+        for (let a = Math.floor((Math.min(q[0], q[2]) - reach) / 32); a <= (Math.max(q[0], q[2]) + reach) / 32; a++)
+          for (let b = Math.floor((Math.min(q[1], q[3]) - reach) / 32); b <= (Math.max(q[1], q[3]) + reach) / 32; b++) {
+            const k = a * 4099 + b;
+            (this.m.get(k) || this.m.set(k, []).get(k)).push(q);
+          }
+      }
+    }
+  }
+  // from a wall looking along nx, nz: metres to the nearest kerb in front of it, and the class of the street (also in this.d, this.c)
+  from(x, z, nx, nz) {
+    let best = 99,
+      cls = 9;
+    const list = this.m.get(Math.floor(x / 32) * 4099 + Math.floor(z / 32));
+    if (list)
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i],
+          ax = q[0] - x,
+          az = q[1] - z,
+          ex = q[2] - q[0],
+          ez = q[3] - q[1],
+          t = Math.max(0, Math.min(1, -(ax * ex + az * ez) / (ex * ex + ez * ez || 1))),
+          dx = ax + ex * t,
+          dz = az + ez * t,
+          d2 = dx * dx + dz * dz,
+          far = best + q[4];
+        if (d2 >= far * far) continue;
+        const d = Math.sqrt(d2);
+        if (d > 0.5 && dx * nx + dz * nz < 0.55 * d) continue;
+        best = d - q[4];
+        cls = q[5];
+      }
+    this.d = best;
+    this.c = cls;
+    return [best, cls];
+  }
+}
+// a map of what is built, 1 bit for each 1.25 m, to look along a line of sight
+export class Plan {
+  constructor(S) {
+    this.n = 1024;
+    this.k = this.n / S;
+    this.S = S;
+    this.bits = new Uint8Array(this.n * this.n);
+  }
+  box(x, z, c, n, hl, hw, id) {
+    const e = Math.abs(c) * hl + Math.abs(n) * hw,
+      f = Math.abs(n) * hl + Math.abs(c) * hw,
+      { k, S } = this;
+    for (let i = Math.max(0, Math.ceil((x - e + S / 2) * k)); i <= Math.min(this.n - 1, (x + e + S / 2) * k); i++)
+      for (let j = Math.max(0, Math.ceil((z - f + S / 2) * k)); j <= Math.min(this.n - 1, (z + f + S / 2) * k); j++) {
+        const dx = i / k - S / 2 - x,
+          dz = j / k - S / 2 - z;
+        if (Math.abs(dx * c - dz * n) < hl && Math.abs(dx * n + dz * c) < hw) this.bits[j * this.n + i] = id;
+      }
+  }
+  at(x, z) {
+    const i = Math.floor((x + this.S / 2) * this.k),
+      j = Math.floor((z + this.S / 2) * this.k);
+    return i < 0 || j < 0 || i >= this.n || j >= this.n ? 0 : this.bits[j * this.n + i];
+  }
+  // free metres in front of a wall, up to far
+  free(x, z, nx, nz, far) {
+    for (let d = 1.6; d < far; d += 1.2) if (this.at(x + nx * d, z + nz * d)) return d;
+    return far;
+  }
+}
+
+// the types of the kinds: r(n) draws numbers for this house; o: what is known about it
+function style(k, o, r) {
+  const { L, W, H, reg, near, twins, wet, E, N, cls, use } = o,
+    A = L * W,
+    city = reg === REGION.BANGKOK,
+    sells = o.sells && use !== USE.HOME && use !== USE.MONKS;
+  if (k === 0) {
+    if (!sells) return H < 4.4 ? S0.STALL : r(1) < 0.55 ? S0.TOWN : S0.PLAIN;
+    if (H < 4.4) return S0.STALL;
+    if (H < 9.5 && reg === REGION.SOUTH && r(2) < (oldPort(E, N) ? 0.72 : 0.08)) return S0.SINO;
+    if (H < 8.2 && r(3) < (city ? 0.07 : near > 9 ? 0.3 : 0.14)) return S0.WOODROW;
+    if (cls > 5 && r(4) < 0.4) return S0.TOWN;
+    return r(5) < 0.06 ? S0.GLASS : S0.ROW;
+  }
+  if (k === 1) {
+    if (wet) return S1.POLES;
+    if (use === USE.RESORT && A < 130) return S1.BUNGALOW;
+    if (use === USE.MONKS && A > 24) return r(7) < 0.4 ? S1.STILT : r(7) < 0.7 ? S1.HALF : S1.TWO;
+    if (A < 24) return (reg === REGION.ISAN || reg === REGION.NORTH) && r(6) < 0.6 ? S1.GRANARY : S1.SHACK;
+    if (twins > 3 && H > 4) return S1.VILLA;
+    if (reg === REGION.SOUTH && A < 62 && H < 6 && twins > 2 && r(8) < 0.7) return S1.BUNGALOW;
+    if (reg === REGION.EAST && A < 50 && twins > 3 && r(8) < 0.5) return S1.BUNGALOW;
+    const odds = ODDS[reg].slice();
+    if (H > 6.4) ((odds[S1.LOW] = odds[S1.SHACK] = odds[S1.HIP] = 0), (odds[S1.STILT] *= 0.8));
+    if (H < 4.6) ((odds[S1.TWO] = odds[S1.HALF] = odds[S1.VILLA] = odds[S1.CUBE] = 0), (odds[S1.STILT] *= 0.7));
+    if (A > 220) ((odds[S1.SHACK] = odds[S1.STILT] = 0), (odds[S1.TEAK] *= 0.5));
+    if (near > 14) ((odds[S1.STILT] *= 0.6), (odds[S1.TEAK] *= 0.7));
+    return lot(r(7), odds);
+  }
+  if (k === 2) {
+    if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.RESORT) return S2.FLATS;
+    if (use === USE.SHOP && o.sells) return S2.SHOPS;
+    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
+    if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
+    if (H > 9 && A > 130) return S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
+    return S2.HOUSE;
+  }
+  if (k === 5) {
+    if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
+    if (use === USE.SPORT) return S5.DOME;
+    if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
+    if (use === USE.SHOP) return sells && H > 6 ? S5.SHOPS : S5.MARKET;
+    if (use === USE.WORKS) return A > 700 && !city && r(13) < 0.12 ? S5.MILL : S5.STORE;
+    if (L > W * 3.6 && L > 34 && !city) return S5.BARN;
+    if (A > 700 && !city && (reg === REGION.CENTRAL || reg === REGION.ISAN || reg === REGION.NORTH) && r(13) < 0.16)
+      return S5.MILL;
+    if (A > 420 && W > 16 && L < W * 2.4 && r(14) < (city ? 0.05 : 0.16)) return S5.DOME;
+    if (sells && A > 260 && r(15) < 0.12) return S5.MARKET;
+    if (sells && H > 6 && near > 8 && r(16) < 0.5) return S5.SHOPS;
+    return A < 420 && r(17) < 0.6 ? S5.GARAGE : S5.STORE;
+  }
+  return 0;
+}
+
+// does a neighbour stand against one of the walls beside the front?
+function joined(o, fronts, plan) {
+  const f = o.walls[fronts.indexOf(true)];
+  return o.walls.some(([x, z, nx, nz, l]) => {
+    if (l < 3 || Math.abs(nx * f[2] + nz * f[3]) > 0.35) return false;
+    const at = plan.at(x + nx * 1.4, z + nz * 1.4);
+    return at && at !== o.id;
+  });
+}
+// what a building is used for travels to typify() in the bits of the style
+export const purpose = (k, use) => (use && LOW_KINDS.has(k) ? 16 * use : 0);
+// cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
+// landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
+export function typify(cell, E0, N0, S, landKind = null) {
+  const { a, b, poly } = cell;
+  if (!a && !poly) return;
+  const roads = new Streets([...(cell.cars || []), ...(cell.lanes || [])]),
+    plan = new Plan(S),
+    all = [],
+    byPlace = new Map();
+  const put = (o) => {
+    all.push(o);
+    o.id = 1 + (all.length % 255);
+    const k = Math.floor(o.x / 45) * 4099 + Math.floor(o.z / 45);
+    (byPlace.get(k) || byPlace.set(k, []).get(k)).push(o);
+  };
+  if (a)
+    for (let i = 0; i < a.length; i += 4) {
+      const lo = b[i + 3] & 255,
+        an = (b[i] / 65535) * 3.14159265,
+        o = { i, k: lo & 15, use: lo >> 4, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
+      if (o.k === 9 || o.k === 10) continue;
+      o.s = seedOf(a[i], a[i + 1], b[i]);
+      if (o.k !== 8) plan.box(o.x, o.z, o.c, o.n, o.L / 2, o.W / 2, 1 + ((all.length + 1) % 255));
+      put(o);
+      o.walls = [
+        [o.x + (o.c * o.L) / 2, o.z - (o.n * o.L) / 2, o.c, -o.n, o.W],
+        [o.x - (o.c * o.L) / 2, o.z + (o.n * o.L) / 2, -o.c, o.n, o.W],
+        [o.x + (o.n * o.W) / 2, o.z + (o.c * o.W) / 2, o.n, o.c, o.L],
+        [o.x - (o.n * o.W) / 2, o.z - (o.c * o.W) / 2, -o.n, -o.c, o.L],
+      ];
+    }
+  if (poly) {
+    // the square of 50 m an outline stands in goes with each of its corners, so that the shader knows which ones real geometry replaces
+    const ag = (poly.ag ??= new Float32Array((poly.a.length / 5) * 2));
+    for (const o of rings(poly)) {
+      put(o);
+      const q = square(o.x, o.z, S);
+      for (let v = o.ring[0]; v < o.ring[2]; v++) ag[v * 2 + 1] = (ag[v * 2 + 1] % 64) + 64 * q;
+    }
+  }
+  // the outlines of polygons are filled wall by wall: enough for a look across the street
+  for (const o of all)
+    if (o.ring)
+      for (const [x, z, nx, nz, l] of o.walls)
+        for (let t = -l / 2 + 0.4; t < l / 2; t += 1) {
+          const i = Math.floor((x + nz * t - nx * 0.7 + S / 2) * plan.k),
+            j = Math.floor((z - nx * t - nz * 0.7 + S / 2) * plan.k);
+          if (i >= 0 && j >= 0 && i < plan.n && j < plan.n) plan.bits[j * plan.n + i] = o.id;
+        }
+  for (const o of all) {
+    if (!LOW_KINDS.has(o.k)) continue;
+    const E = E0 + S / 2 + o.x,
+      N = N0 + S / 2 - o.z,
+      reg = region(E, N);
+    // the front: nearest street that can be seen from the wall
+    let best = 99,
+      cls = 9;
+    const far = o.walls.map(([x, z, nx, nz, l]) => {
+      if (l < 2.2) return 99;
+      roads.from(x, z, nx, nz);
+      const { d, c } = roads;
+      if (d > 45 || (d > 2 && plan.free(x, z, nx, nz, Math.min(d, 14)) < Math.min(d, 14))) return 99;
+      if (d < best) ((best = d), (cls = c));
+      return d;
+    });
+    const sells = best < 14;
+    let fronts = o.walls.map((w, i) =>
+      sells ? far[i] < Math.max(best * 1.25, best + 1.5) && far[i] < 14 : far[i] === best && best < 99,
+    );
+    // the ends of a long row are party walls, a street or not; a single deep house has its front at the end
+    if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
+      if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
+    }
+    if (!fronts.some((f) => f)) {
+      let most = 0,
+        at = 0;
+      o.walls.forEach(([x, z, nx, nz, l], i) => {
+        const f = l < 2.2 ? 0 : plan.free(x, z, nx, nz, 16) + Math.min(l, 20) * 0.15;
+        if (f > most) ((most = f), (at = i));
+      });
+      fronts[at] = true;
+    }
+    // who lives next door
+    let near = 0,
+      twins = 0;
+    const I = Math.floor(o.x / 45),
+      J = Math.floor(o.z / 45);
+    look: for (let i = I - 1; i <= I + 1; i++)
+      for (let j = J - 1; j <= J + 1; j++)
+        for (const q of byPlace.get(i * 4099 + j) || []) {
+          if (near > 14 && (twins > 3 || o.k !== 1)) break look; // enough to know
+          if (q === o || (q.x - o.x) ** 2 + (q.z - o.z) ** 2 > 2025) continue;
+          near++;
+          if (!o.ring && !q.ring && q.k === o.k && Math.abs(q.L - o.L) < o.L * 0.09 && Math.abs(q.W - o.W) < o.W * 0.09) twins++;
+        }
+    const g = landKind ? landKind(E, N) : -1,
+      r = (n) => hash(o.s, n);
+    if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
+    // neighbours of the same size share the lot for a type: an estate is built in one go
+    const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r;
+    const st = style(o.k, { ...o, reg, sells, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls }, q);
+    if (o.ring) {
+      const { a: A } = poly;
+      for (let v = o.ring[0]; v < o.ring[2]; v++) {
+        const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
+        A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + 512 * reg + 4096 + Math.min(o.s, 0.999);
+      }
+    } else {
+      const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
+      b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
+    }
+  }
+}
+// a cell has 25 x 25 squares, counted from the south-west; x, z from its middle
+export const square = (x, z, S) => {
+  const q = (v) => Math.max(0, Math.min(24, Math.floor((v / S + 0.5) * 25)));
+  return q(x) + 25 * q(-z);
+};
+// The outlines of a cell: walls of four corners each, then the corners of the roof. Yields what typify() needs; ring: where its corners
+// begin, where the roof begins, where it ends
+export function* rings(poly) {
+  const { p, n, a } = poly,
+    N = p.length / 3;
+  for (let v = 0, id = 0; v < N; id++) {
+    const from = v,
+      walls = [];
+    let x = 0,
+      z = 0,
+      sum = 0;
+    while (v < N && n[v * 3 + 1] < 0.5) {
+      const [ax, az, bx, bz] = [p[v * 3], p[v * 3 + 2], p[v * 3 + 6], p[v * 3 + 8]],
+        l = Math.hypot(bx - ax, bz - az);
+      walls.push([(ax + bx) / 2, (az + bz) / 2, n[v * 3], n[v * 3 + 2], l]);
+      x += ((ax + bx) / 2) * l;
+      z += ((az + bz) / 2) * l;
+      sum += l;
+      v += 4;
+    }
+    const roof = v;
+    while (v < N && n[v * 3 + 1] > 0.5) v++;
+    if (v === from) break;
+    if (!walls.length) continue;
+    const q = a[from * 5 + 3],
+      L = Math.max(...walls.map((w) => w[4])),
+      per = sum / 2;
+    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, use: (Math.floor(q) >> 4) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
+  }
+}
+// what the two bytes of a house say
+export const read = (w) => {
+  const lo = w & 255,
+    foot = w >> 8,
+    k = lo & 15,
+    low = LOW_KINDS.has(k),
+    typed = low && foot > 127;
+  return {
+    k,
+    st: low ? lo >> 4 : 0,
+    typed,
+    fronts: typed ? foot & 15 : -1,
+    region: typed ? (foot >> 4) & 7 : 0,
+    base: low ? 0 : foot * 0.25,
+  };
+};
+export const readPoly = (q) => {
+  const w = Math.floor(q);
+  return { k: w & 15, st: (w >> 4) & 15, typed: w > 4095, front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };
+};
+// Does a house sell something at the walls of its street?
+export const shops = (k, st) =>
+  (k === 0 && st !== S0.TOWN && st !== S0.PLAIN) || (k === 2 && st === S2.SHOPS) || (k === 5 && st === S5.SHOPS);
+/** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
+export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];

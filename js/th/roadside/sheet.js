@@ -150,6 +150,7 @@ export async function init(later = (f) => f()) {
   n.magFilter = THREE.LinearFilter;
   n.generateMipmaps = true;
   n.anisotropy = 8;
+  n.source.dataReady = false; // there is nothing to send yet
   n.needsUpdate = true;
 }
 // Paints one cell of the second sheet; f(pen, w, h)
