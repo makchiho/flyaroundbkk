@@ -14,6 +14,7 @@ import { updateTrees, growing } from '../trees.js';
 import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
+import * as yipeng from './lanna/yipeng.js';
 import { O, frameOf } from '../land/frame.js';
 import { Place, geometry } from './kit/place.js';
 import { Shape } from './kit/mesh.js';
@@ -41,9 +42,10 @@ async function boot() {
   await weather.init({ still: true });
   people.init?.({ E, still: true });
   if (q.get('w')) weather.set(q.get('w'), 0);
+  yipeng.stand.all = () => [P];
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, yipeng });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -64,13 +66,15 @@ let first = null; // where the lawn lies
 function stand(place, build) {
   first ??= place;
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
-  if (P.flat) lawn(P);
+  if (P.flat) ((yipeng.floorOf.at = () => 0), lawn(P));
   P.begin(build);
 }
-async function show(name) {
-  const { place, build } = await import(`./${name}/index.js`);
+// from: another address of the folder js/th, for a page that stays open while the files change (tools/dev/chiangmai/live.mjs)
+async function show(name, from) {
+  const { place, build } = await import(`${from || '.'}/${name}/index.js`);
   P.end();
-  stand(place, build);
+  stand(from ? { ...place, id: `../..${from}/${name}` } : place, build);
+  if (from) return;
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
@@ -94,11 +98,12 @@ function tick(dt) {
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
+  yipeng.update(dt, e);
   E.frame(dt, target, far);
 }
 // until nothing is left to do for this view
 async function settle() {
-  for (const t = performance.now(); performance.now() - t < 90000;) {
+  for (const t = performance.now(); performance.now() - t < (window.patience ?? 90000);) {
     const e = E.camera.position;
     P.update(0.5, e, clock);
     updateProps(e);

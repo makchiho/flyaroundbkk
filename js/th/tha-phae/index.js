@@ -13,7 +13,7 @@ const SQUARE = [[-98, 3], [74.6, 3], [75, 28.2], [29, 29.2], [-5.6, 46], [-14, 4
 const TREES = [[-112, -0.5, 'shower', 8], [-104.2, 0.1, 'angsana', 10], [-99.9, 6.3, 'angsana', 11], [-84.8, 6, 'trumpet', 9], [-75, 6.6, 'angsana', 11], [-61.4, 7.1, 'trumpet', 9], [-85.1, 15.3, 'rain', 14], [-71.9, 17.4, 'angsana', 12], [-89.1, 22.1, 'fig', 13], [-57.8, 20.4, 'rain', 14], [22.4, 26.4, 'trumpet', 9], [22.1, 8.6, 'shower', 8], [-25.6, 7.5, 'shower', 8], [-51.2, 7, 'angsana', 10], [-35.9, 6.7, 'trumpet', 9], [67.1, 8.7, 'angsana', 11], [56.9, 8.2, 'trumpet', 9], [48.1, 8.4, 'angsana', 11], [33.3, 8.5, 'trumpet', 9], [34.4, 25.3, 'angsana', 11], [59.8, 24.8, 'rain', 13], [47.5, 24.8, 'fig', 11], [-11.3, 42.5, 'angsana', 11], [-0.3, 38.3, 'trumpet', 9], [-25.5, 40.9, 'angsana', 11], [-47.2, 36.1, 'rain', 13], [-37.8, 38.6, 'trumpet', 9]]; // prettier-ignore
 
 export function build(P) {
-  P.flood(0xffb060, 1.3, 9);
+  P.flood(0xffb468, 0.62, 5.5);
   // ---- the ground: brick-red setts in fields between bands of grey stone, a round of stone before the gate ----
   P.part('square', { solid: false, near: 220 }, (g) => {
     P.paving(g, SQUARE, { mat: 'slabs', colour: 0xb4a798, ink: { age: 0.35 }, lift: 0.05, kerb: 0.12 });
@@ -149,6 +149,17 @@ function pigeons(P, X, Z, R) {
 }
 
 function life(P) {
+  // rings of people on the square: on the evenings of Yi Peng they have a lantern between them (js/th/lanna/yipeng.js)
+  const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [0, 36, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
+  for (const [x, z, n] of rings) P.crowd(x, z, n, 1.1);
+  // little oil lamps along the foot of the wall and on its teeth, round the star, on the seats
+  const lamps = [];
+  for (const s of [-1, 1]) {
+    for (let x = 3.4; x < 97; x += 0.62) if (s < 0 || x < 68) lamps.push([s * x, x < 8.6 ? 0.52 : 0.42, x < 8.6 ? 3.15 : 2.42]); // on the plinth
+    for (let x = 9.2; x < 97; x += 1.65) if (s < 0 || x < 68) lamps.push([s * x, 4.4 + 0.24, 2.1]);
+  }
+  for (const [r, n] of [[13.2, 110], [10.05, 84]]) for (const [x, z] of circle(r, n, 0, 19.5)) if (Math.abs(x) > 1.6) lamps.push([x, 0.14, z]); // prettier-ignore
+  P.festival({ lamps, rings });
   P.crowd(-13, 27, 6, 3, { turn: 170 });
   P.crowd(3, 14, 5, 3);
   P.crowd(26, 21, 4, 2.4);

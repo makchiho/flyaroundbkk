@@ -51,7 +51,7 @@ export class Place {
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y] of each still water
-    this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
+    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
     this.look = materials();
@@ -166,6 +166,16 @@ export class Place {
       width,
       perMetre,
     });
+  }
+  /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
+   *  js/th/folk/cast.js; hours: when they are there */
+  file(a, b, n, { hours = [0, 24], ...o } = {}) {
+    this.rows.files.push({ a, b, n, hours, o, on: false });
+  }
+  /** what the evenings of Yi Peng need to know (js/th/lanna/yipeng.js): lamps: [[x, y, z], ...] little oil lamps, over the zero of the place;
+   *  rings: [[x, z], ...] where people stand round a paper lantern before they let it go */
+  festival(o) {
+    this.rows.festival = o;
   }
   /** lettering: draws a board w metres wide, its lower middle at 0, 0, 0 of the frame in use, facing +z. lines: ['ข้าวซอย', 'KHAO SOI'].
    *  Only inside the model of a part, which the smith works out: see signs.js */
@@ -423,6 +433,20 @@ export class Place {
       if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
     }
   }
+  // files of people come and go with the hour
+  files() {
+    this.rows.files.forEach((f, i) => {
+      const on = E.hour >= f.hours[0] && E.hour < f.hours[1],
+        at = ([x, y, z]) => ((p) => [p[0], -p[1], y + this.y0])(this.toScene(x, z));
+      if (on === f.on) return;
+      f.on = on;
+      if (on) people.file(`${this.id}:file${i}`, at(f.a), at(f.b), f.n, f.o);
+      else people.remove(`${this.id}:file${i}`);
+    });
+  }
+  unfile() {
+    this.rows.files.forEach((f, i) => f.on && ((f.on = false), people.remove(`${this.id}:file${i}`)));
+  }
   // what you bump into, part by part as their near models come
   solids(p) {
     const put = (name, o) => {
@@ -452,6 +476,7 @@ export class Place {
     this.furnish();
     if (this.y0 !== was) (this.solids(), this.mirrors(true)); // else what is solid stays where it is in the country
     this.people();
+    this.unfile();
   }
   // models of a part for near by (1) and very near (2)
   refine(p, level) {
@@ -613,6 +638,7 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
+    this.files();
     for (const f of this.ticks) f(dt, { x, y, z }, time);
     for (const c of this.sets) {
       if (!c.a) continue;
@@ -660,6 +686,7 @@ export class Place {
     dropLamps(this.id);
     uproot(this.id);
     people.remove(this.id);
+    this.unfile();
     solid.remove(this.id + ':by hand');
     for (const p of this.parts) if (p.hits) solid.remove(`${this.id}:${p.name}`);
     jobsOf.delete(this.id);
