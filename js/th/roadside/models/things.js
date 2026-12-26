@@ -1,5 +1,5 @@
 // Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, wheel, heap, basket, crate, bottle, STEEL, WHITE, BLACK, umbrella } from './parts.js';
+import { M, TINT, rnd, pick, print, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
 const CONC = 0xb3aea2,
   LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
 // body of a car from its side outline: stations along x with [bottom, top, half width]
@@ -72,7 +72,20 @@ export const THINGS = {
     f.ink(0x2f5426, M.leaf).box(0, 0, 0, 2.02, 0.62, 0.5, { top: 0.98 });
     const R = rnd(8);
     f.ink(0, M.leaf);
-    for (let i = 0; i < 6; i++) f.leaves(-0.85 + i * 0.34, 0.36, 0, 0.27, 0.33, 0.31, 46, 0.1, R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c], i + 2, 0.1);
+    for (let i = 0; i < 6; i++)
+      f.leaves(
+        -0.85 + i * 0.34,
+        0.36,
+        0,
+        0.27,
+        0.33,
+        0.31,
+        46,
+        0.1,
+        R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c],
+        i + 2,
+        0.1,
+      );
   },
   // concrete bowl with a plant
   planter: (f) => {
@@ -203,7 +216,10 @@ export const THINGS = {
     }
   }, // prettier-ignore
   bench: (f) => {
-    f.ink(0xc9c2b2, M.sheen).box(0, 0.4, 0, 1.4, 0.07, 0.42, { r: 0.02 }).box(-0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 }).box(0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 });
+    f.ink(0xc9c2b2, M.sheen)
+      .box(0, 0.4, 0, 1.4, 0.07, 0.42, { r: 0.02 })
+      .box(-0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 })
+      .box(0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 });
     f.push().move(0, 0.46, -0.2).tilt(-0.16).box(0, 0, 0, 1.4, 0.42, 0.06, { r: 0.02 }).pop();
   },
   hydrant: (f) => {

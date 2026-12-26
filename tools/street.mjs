@@ -65,13 +65,32 @@ if (o.kinds) {
     for (let k = 0; k <= want; k++) {
       const c = T.c[k];
       for (let n = c[0] + c[1] + c[2]; n--; i++)
-        if (k === want) boxes.push((T.bx[i] / 65535 - 0.5) * S, (T.by[i] / 65535 - 0.5) * S, T.bl[i] / 50, T.bw[i] / 50, (T.ba[i] / 65535) * Math.PI, T.bh[i] / 20, T.bk[i]);
+        if (k === want)
+          boxes.push(
+            (T.bx[i] / 65535 - 0.5) * S,
+            (T.by[i] / 65535 - 0.5) * S,
+            T.bl[i] / 50,
+            T.bw[i] / 50,
+            (T.ba[i] / 65535) * Math.PI,
+            T.bh[i] / 20,
+            T.bk[i],
+          );
       for (let n = c[5]; n--; r++) {
         const m = T.rn[r],
           x = [],
           y = [];
         for (let j = 0; j < m; j++, v++) (x.push(T.rx[v] / 10), y.push(T.ry[v] / 10));
-        if (k === want && m > 1) roads.push({ x, y, w: T.rw[r] / 10, c: T.rc[r], f: T.rf[r], g: null, h: T.rf[r] & 4 ? x.map(() => 6) : null, name: T.rq[r] ? T.names[T.rq[r] - 1] : null });
+        if (k === want && m > 1)
+          roads.push({
+            x,
+            y,
+            w: T.rw[r] / 10,
+            c: T.rc[r],
+            f: T.rf[r],
+            g: null,
+            h: T.rf[r] & 4 ? x.map(() => 6) : null,
+            name: T.rq[r] ? T.names[T.rq[r] - 1] : null,
+          });
       }
     }
     const t = performance.now(),
@@ -80,9 +99,34 @@ if (o.kinds) {
     for (let k = 0; k < f.K.length; k++) {
       const q = f.rows.subarray(k * 16, k * 16 + 16);
       const y = q[14] ? f.rows[(q[14] - 1) * 16 + 1] + q[1] : q[1];
-      things.push([KINDS[f.K[k]].name, q[0] + mid[0], y, q[2] - mid[1], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[12], q[13]]);
+      things.push([
+        KINDS[f.K[k]].name,
+        q[0] + mid[0],
+        y,
+        q[2] - mid[1],
+        q[3],
+        q[4],
+        q[5],
+        q[6],
+        q[7],
+        q[8],
+        q[9],
+        q[10],
+        q[12],
+        q[13],
+      ]);
     }
-    for (const w of f.wires) for (let k = 0; k + 7 < w.pts.length; k += 4) wires.push([w.how, w.pts[k] + mid[0], w.pts[k + 1] + mid[1], w.pts[k + 4] + mid[0], w.pts[k + 5] + mid[1], w.pts.slice(k + 2, k + 4), w.pts.slice(k + 6, k + 8)]);
+    for (const w of f.wires)
+      for (let k = 0; k + 7 < w.pts.length; k += 4)
+        wires.push([
+          w.how,
+          w.pts[k] + mid[0],
+          w.pts[k + 1] + mid[1],
+          w.pts[k + 4] + mid[0],
+          w.pts[k + 5] + mid[1],
+          w.pts.slice(k + 2, k + 4),
+          w.pts.slice(k + 6, k + 8),
+        ]);
     for (const l of roads.sort((a, b) => b.c - a.c))
       for (let k = 1; k < l.x.length; k++) {
         const dx = l.x[k] - l.x[k - 1],
@@ -94,7 +138,11 @@ if (o.kinds) {
           c = l.f & 8 ? [0.36, 0.2, 0.12] : [0.13, 0.13, 0.13];
         const y = 0.02 + (7 - l.c) * 0.004;
         flat([p(k - 1, -1, 0, y), p(k - 1, 1, 0, y), p(k, 1, 0, y), p(k, -1, 0, y)], c);
-        if (l.c < 4.5) flat([p(k - 1, -0.03, 0, y + 0.01), p(k - 1, 0.03, 0, y + 0.01), p(k, 0.03, 0, y + 0.01), p(k, -0.03, 0, y + 0.01)], [0.6, 0.45, 0.1]);
+        if (l.c < 4.5)
+          flat(
+            [p(k - 1, -0.03, 0, y + 0.01), p(k - 1, 0.03, 0, y + 0.01), p(k, 0.03, 0, y + 0.01), p(k, -0.03, 0, y + 0.01)],
+            [0.6, 0.45, 0.1],
+          );
       }
     for (let k = 0; k < boxes.length; k += 7) {
       const [x, y, L, W, g, H] = boxes.slice(k, k + 7),
@@ -127,7 +175,12 @@ function picture(E, N, up = 1.6, turn = 0, tilt = 0, field = 55) {
   const tally = {};
   let tris = 0;
   const near = 0.1,
-    view = (x, y, z) => ((x -= ex), (y -= ey), (z -= ez), [x * R[0] + z * R[2], x * U[0] + y * U[1] + z * U[2], x * F[0] + y * F[1] + z * F[2]]);
+    view = (x, y, z) => (
+      (x -= ex),
+      (y -= ey),
+      (z -= ez),
+      [x * R[0] + z * R[2], x * U[0] + y * U[1] + z * U[2], x * F[0] + y * F[1] + z * F[2]]
+    );
   function tri(A, B, C, col, nx, ny, nz, glow = 0) {
     let poly = [A, B, C];
     const ahead = poly.filter((t) => t[2] > near).length;
@@ -217,10 +270,20 @@ const pics = views.map((v) => picture(...v)),
   raw = Buffer.alloc((w * 3 + 1) * h);
 pics.forEach((c, i) => {
   for (let y = 0; y < H; y++)
-    for (let x = 0; x < W * 3; x++) raw[(((i / n) | 0) * H + y) * (w * 3 + 1) + 1 + (i % n) * W * 3 + x] = 255 * Math.min(1, Math.max(0, c[y * W * 3 + x])) ** 0.4545;
+    for (let x = 0; x < W * 3; x++)
+      raw[(((i / n) | 0) * H + y) * (w * 3 + 1) + 1 + (i % n) * W * 3 + x] =
+        255 * Math.min(1, Math.max(0, c[y * W * 3 + x])) ** 0.4545;
 });
 const crc = (b) => { let c = -1; for (const q of b) { c ^= q; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return (c ^ -1) >>> 0; }; // prettier-ignore
 const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), L = Buffer.alloc(4), C = Buffer.alloc(4); L.writeUInt32BE(d.length); C.writeUInt32BE(crc(b)); return Buffer.concat([L, b, C]); }; // prettier-ignore
 const head = Buffer.alloc(13);
 (head.writeUInt32BE(w, 0), head.writeUInt32BE(h, 4), (head[8] = 8), (head[9] = 2));
-await writeFile(out, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 3 })), chunk('IEND', Buffer.alloc(0))]));
+await writeFile(
+  out,
+  Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(raw, { level: 3 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]),
+);

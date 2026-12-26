@@ -1,11 +1,22 @@
 // Bus stops, the police box, the petrol station with its shop and kiosk, what crosses the road or bridges a ditch, big boards and flags.
 // Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, sign, jar, bottle, bulbs, tube, STEEL, WHITE, BLACK } from './parts.js';
+import { M, rnd, pick, print, sign, jar, bottle, bulbs, tube, STEEL, WHITE, BLACK } from './parts.js';
 import { CONC } from './shrines.js';
 const GREEN = 0x0f8a5f, // the station's colours; its name is "Nok Kaeo", the parrot
   YELLOW = 0xf2c21c,
   LIGHTS = [0xffd34a, 0xff5a8a, 0x7ef2ff, 0x9aff8a];
-const SEGMENTS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgecd', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+const SEGMENTS = {
+  0: 'abcdef',
+  1: 'bc',
+  2: 'abged',
+  3: 'abgcd',
+  4: 'fgbc',
+  5: 'afgcd',
+  6: 'afgecd',
+  7: 'abc',
+  8: 'abcdefg',
+  9: 'abcdfg',
+};
 // figures out of lit bars
 function digits(f, text, x, y, z, h, col) {
   const w = h * 0.5,
@@ -301,7 +312,9 @@ export const PLACES = {
   },
   // narrow cloth on a lamp post, its pole at the origin
   banner: (f) => {
-    f.ink(0x7b8183, M.steel).rod([0.08, 4.9, 0], [0.95, 4.9, 0], 0.014, undefined, 5).rod([0.08, 3.2, 0], [0.95, 3.2, 0], 0.014, undefined, 5);
+    f.ink(0x7b8183, M.steel)
+      .rod([0.08, 4.9, 0], [0.95, 4.9, 0], 0.014, undefined, 5)
+      .rod([0.08, 3.2, 0], [0.95, 3.2, 0], 0.014, undefined, 5);
     sign(f, 0.52, 4.05, 0.012, 0.82, 1.64, 2, 'poster');
     sign(f, 0.52, 4.05, -0.012, 0.82, 1.64, 3, 'poster');
   },
@@ -309,7 +322,16 @@ export const PLACES = {
   flag: (f) => {
     f.ink(0xb9924e, M.wood).rod([0, 0, 0], [0.1, 3.6, 0], 0.022, 0.012, 7);
     const wave = (u, v) => [0, -0.05 * u * (1 - v), 0.07 * Math.sin(u * 7 + v * 1.5) * u];
-    f.ink(0xffffff, pick('poster')).sheet([0.1, 2.5, 0], [0.86, 2.42, 0], [0.88, 3.4, 0], [0.1, 3.5, 0], 6, 3, wave, [0, 0, 1, 1]);
+    f.ink(0xffffff, pick('poster')).sheet(
+      [0.1, 2.5, 0],
+      [0.86, 2.42, 0],
+      [0.88, 3.4, 0],
+      [0.1, 3.5, 0],
+      6,
+      3,
+      wave,
+      [0, 0, 1, 1],
+    );
   },
   // little pennants on a string, 6 m
   pennants: (f) => {
