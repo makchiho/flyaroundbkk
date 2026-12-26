@@ -53,6 +53,7 @@ vec3 thick(vec3 P, vec4 m) {
     if (k > 0.) {
       vec4 a = textureLod(tVol, vec3(q * (18. / 48000.), P.y * .00055).xzy + vec3(uTime * .0007, 0., 0.), 0.), f = textureLod(tVol, vec3(q * (110. / 48000.), P.y * .0030 - uTime * .002).xzy, 0.);
       float g = textureLod(tVol, vec3(q * (310. / 48000.), P.y * .0075 - uTime * .004).xzy, 0.).g;  // rags at its hem
+      k = min(k, near(P + vec3(0., (.62 - a.a) * 620., 0.), m.g));  // heaped here, sunk to the slope there
       r.z = uHill.x * smoothstep(uHill.z, uHill.z + .20, a.a * .48 + f.r * .46 + g * .12 - (1. - k) * (1. - k) * .42) * smoothstep(0., .25, k);
       r.x += r.z;
     }
