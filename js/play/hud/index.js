@@ -148,7 +148,7 @@ async function look(now) {
     const first = !told;
     told = key;
     S.caption(w.district, own(w.province), first ? 4 : 5);
-    play.tell('place', p);
+    play.tell('district', p);
   }
   const r = own(w.road);
   if (r !== toldRoad) ((toldRoad = r), (roadAt = now));

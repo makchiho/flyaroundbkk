@@ -1897,3 +1897,6 @@ body:not(.fly) #go ~ #bar #fly {
   display: block;
   color: #6a6555;
 }
+#dock #go button[hidden] {
+  display: none;
+}

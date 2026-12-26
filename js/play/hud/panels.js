@@ -63,7 +63,7 @@ export function panels({ me, S, ctx, hud }) {
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
-    play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) });
+    if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
@@ -154,6 +154,7 @@ export function panels({ me, S, ctx, hud }) {
   };
   const away = (mode) => () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(...from(), { mode }));
   start({
+    can: { drive: () => !!play.vehicles },
     walk: away('foot'),
     drive: away('drive'),
     fly: () => page('fly')?.click(),

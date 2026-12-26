@@ -45,7 +45,7 @@ Held, true or a number for as long as it is pressed:
 - `hud.api.pages.name = (element) => {}`: a page of your own in the menu; its word goes into WORDS of say.js and the list in menu.js
 - js/play/hud/jobs.js: `jobs.add({...})`, see the head of the file. `purse.add(baht, why)`, `purse.pay(baht, why)` in js/play/hud/save.js
 - `eaten({ id, en, th }, baht)` of js/play/hud/todo.js: something bought from a stall. Pays, remembers the dish, false: not enough money
-- events: `play.on('job', (event, job, slip) => {})` 'start' 'step' 'done' 'failed'; `play.on('stamp', (id) => {})`
+- events: `play.on('job', (event, job, slip) => {})` 'start' 'step' 'done' 'failed'; `play.on('stamp', (id) => {})`, `play.on('district', (hud.place) => {})` when another one is entered
 
 ## Missions: js/play/missions/
 
