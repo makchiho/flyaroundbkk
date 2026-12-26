@@ -54,7 +54,7 @@ export const STYLES = {
     from: unit([0.16, 0.86, -0.42]),
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
-    locks: 430,
+    locks: 340,
     long: (r, y, z) => mix(0.028, 0.056, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
     lift: 0.55,
     width: 0.0145,
@@ -246,7 +246,7 @@ export function hair(C, STUFF, SLOT) {
     for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
         L = st.long(r, r0[1] - H, r0[2]),
-        m = max(3, Math.round((st.falls ? 10 : st.to ? 7 : 4) * steps)),
+        m = max(3, Math.round((st.falls ? 9 : st.to ? 7 : 3.4) * steps)),
         pts = [];
       let p = r0,
         nn = out(p),

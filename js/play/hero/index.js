@@ -74,6 +74,7 @@ class Person {
     this.outfit = null;
     this.wanted = true;
     this.at = null; // { x, y, z, yaw }
+    this.lag = null; // the hem, see hem()
     this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
     this.wind = [0, 0, 0];
     this.dress(rest({ ...MAN }), { tall: MAN.tall, fem: 0 }, []);
@@ -255,13 +256,54 @@ class Person {
     u.uFold.value.set(...mover.fold);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
-    u.uSway.value.set(0, 0, 0, Math.min(1, 0.15 + mover.sp * 0.1));
+    this.hem(dt, M, u);
     u.uSoaked.value += ((S.wet ?? 0) - u.uSoaked.value) * Math.min(1, dt * 0.7);
     u.uSweat.value = S.hot ?? 0;
     if (!this.posed) {
       this.posed = true;
       this.shown();
     }
+  }
+  /** the hem of a shirt or skirt is a weight on a spring: it stays behind when the hips start, bob, turn or stop */
+  hem(dt, M, u) {
+    const { frame, mover } = this,
+      hips = BONE.hips,
+      at = P0.fromArray(frame.p[hips]).applyMatrix4(M).toArray(),
+      yaw = (q) => 2 * Math.atan2(q[1], q[3]),
+      low = yaw(frame.r[hips]),
+      high = yaw(frame.r[BONE.chest]),
+      e = M.elements,
+      turn_ = Math.atan2(e[8], e[10]) + low,
+      h = (this.lag ??= { x: [0, 0, 0], v: [0, 0, 0], a: 0, w: 0, at, was: [0, 0, 0], yaw: turn_, spin: 0 }),
+      far = !dt || Math.hypot(at[0] - h.at[0], at[1] - h.at[1], at[2] - h.at[2]) > 1.5;
+    if (far) Object.assign(h, { x: [0, 0, 0], v: [0, 0, 0], a: 0, w: 0, was: [0, 0, 0], spin: 0 });
+    else {
+      const d = Math.min(dt, 0.034),
+        wet = u.uSoaked.value,
+        k = 170 * (1 + wet),
+        c = 7 + 8 * wet;
+      for (let i = 0; i < 3; i++) {
+        const v = (at[i] - h.at[i]) / dt,
+          a = Math.max(-14, Math.min(14, (v - h.was[i]) / dt));
+        h.was[i] = v;
+        // the air holds it back as well, and the wind takes it along
+        h.v[i] += (-k * h.x[i] - c * h.v[i] - a + (this.wind[i] - v) * 0.55 * (i === 1 ? 0.4 : 1)) * d;
+        h.x[i] = Math.max(-0.035, Math.min(0.035, h.x[i] + h.v[i] * d));
+      }
+      const s = Math.atan2(Math.sin(turn_ - h.yaw), Math.cos(turn_ - h.yaw)) / dt;
+      h.w += (-k * h.a - c * h.w - Math.max(-60, Math.min(60, (s - h.spin) / dt))) * d;
+      h.a = Math.max(-0.3, Math.min(0.3, h.a + h.w * d));
+      h.spin = s;
+    }
+    h.at = at;
+    h.yaw = turn_;
+    // from the scene into the body's own directions
+    const l = 1 / (this.k * this.k),
+      q = (i) => (e[i] * h.x[0] + e[i + 1] * h.x[1] + e[i + 2] * h.x[2]) * l;
+    u.uSway.value.set(q(0), q(4), q(8), Math.min(1, 0.12 + mover.sp * 0.1 + Math.hypot(...this.wind) * 0.06));
+    u.uSwirl.value = h.a + 0.3 * (high - low);
+    u.uTwist.value = high - low;
+    u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
   }
 }
 let floor_ = (x, z, y) => ({ y, nx: 0, ny: 1, nz: 0 });
