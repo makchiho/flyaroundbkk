@@ -413,6 +413,8 @@ export async function init() {
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false) Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => parts.push(r.update), tell);
 }
+/** the part of the page, see js/mods.js: the page need not wait for it */
+export const life = { init: (c) => void setTimeout(() => init().catch(tell), c?.still ? 0 : 1500), update: (dt, eye) => update(dt, eye) };
 let turnOf = 0,
   held = null;
 /** the time of this frame, for who moves before the picture does */
