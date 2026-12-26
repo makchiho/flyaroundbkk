@@ -13,8 +13,7 @@ import { areas } from './areas.js';
 export const base =
   typeof document === 'undefined' ? new URL('../../../', import.meta.url).href : new URL('./', document.baseURI).href;
 land.setRoot(base + 'th/land/');
-const { grid } = CITY,
-  inTown = own;
+const inTown = own;
 /** Remembers the last n answers; one that failed may be asked for again */
 export const recall = (n, f) => {
   const M = new Map();

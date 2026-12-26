@@ -167,6 +167,7 @@ uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is l
 uniform highp vec4 uOld;  // Bangkok's own ground in the scene: west, north, east, south
 uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
+uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
 float h11(float p) {
@@ -269,7 +270,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   float nl = dot(N, uSun);
   float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) * gVis : 0.;
   nl = max(nl, 0.);
-  vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * ao;
+  vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * (1. + vec3(.42, .06, -.30) * dot(N.xz, uGild)) * ao;
   vec3 F0 = mix(vec3(f0), alb, metal);
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);

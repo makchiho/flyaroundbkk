@@ -68,7 +68,8 @@ if (!P.has('half')) {
   O.z = oz;
   let garage = null,
     mine = null;
-  const M = new THREE.Matrix4();
+  const M = new THREE.Matrix4(),
+    LOOK = { variant: 0, tone: 2, seed: 0.4 };
   play.mode_('foot', { start() {} });
   play.mode_('drive', { start() {} });
   Tr.init();
@@ -91,8 +92,8 @@ if (!P.has('half')) {
     play.mode = S.mode;
     if (S.mode === 'drive') {
       place(M, me.x, me.y, me.z, S.yaw, 0, 0);
-      play.ride = { id: S.id, matrix: M, speed: S.v, colour: S.colour ?? [0.5, 0.5, 0.5], look: [0, 0], seats: SPECS[S.id].seats, seat: SPECS[S.id].seats[0] }; // prettier-ignore
-      if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { seed: 0.4, colour: S.colour })), (mine.id = S.id));
+      play.ride = { id: S.id, matrix: M, speed: S.v, colour: S.colour ?? [0.5, 0.5, 0.5], look: [0, 0], seats: SPECS[S.id].seats, seat: SPECS[S.id].seats[0], stand: { look: { ...LOOK, colour: S.colour } } }; // prettier-ignore
+      if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { ...LOOK, colour: S.colour })), (mine.id = S.id));
       mine?.pose?.({ matrix: M.elements, wheels: [], flags: 0, wipe: -1 });
     } else play.ride = null;
   }
@@ -113,24 +114,25 @@ if (!P.has('half')) {
   }
   const step = (dt, draw = true) => {
     move(dt);
-    online.update(dt);
-    const { me } = play;
-    if (play.mode === 'drive') hero.sit(play.ride, dt, 0);
-    else if (play.mode === 'foot') {
-      hero.place(me.x, me.y, me.z, me.yaw);
-      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz }, dt);
-    }
-    if (!draw) return;
-    const a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
+    // the camera first, as in the game: what is built in full depends on how far away it is
+    const { me } = play,
+      a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
     focus.set(me.x, me.y + cam.look, me.z);
     E.camera.position.set(me.x - Math.sin(a) * cam.back, me.y + cam.up, me.z + Math.cos(a) * cam.back);
     E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
     E.camera.lookAt(focus);
     E.camera.fov = 50;
+    online.update(dt);
+    if (play.mode === 'drive') hero.sit(play.ride, dt, 0);
+    else if (play.mode === 'foot') {
+      hero.place(me.x, me.y, me.z, me.yaw);
+      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz }, dt);
+    }
+    people.update(dt, E.camera.position); // every time, or the crowd keeps whoever it was given the times before
+    if (!draw) return runJobs(4);
     E.stream(E.camera.position, focus);
     runJobs(20);
     if (draw === 'load') return; // a picture takes seconds here: none before everything has come
-    people.update(dt, E.camera.position);
     Tr.update(dt, E.camera.position);
     E.frame(dt, focus, cam.back);
     names();

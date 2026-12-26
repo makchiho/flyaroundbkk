@@ -23,6 +23,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
+import { GRID, flat } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -73,6 +74,7 @@ export const G = {
   uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
 };
@@ -1324,12 +1326,12 @@ function pondNear(e) {
 }
 const plane = new V4(),
   corner = new V4();
-// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+// what lies under the water must not show in it, nor the water itself: the near plane of the picture is laid just over its surface
 function clipBelow(cam, y) {
   const m = cam.projectionMatrix.elements,
     w = cam.matrixWorldInverse;
   // the camera is flipped, so that it looks up from below: what is above y is on the far side
-  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  plane.set(0, 1, 0, -y - 0.015).applyMatrix4(back.copy(cam.matrixWorld).transpose());
   corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
   plane.multiplyScalar(2 / plane.dot(corner));
   m[2] = plane.x;
@@ -1391,6 +1393,7 @@ function drawMirror(focus, cut) {
     }
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
   RV.uRefl.value = -1; // and the water itself stays out of it
+  RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
@@ -1401,6 +1404,7 @@ function drawMirror(focus, cut) {
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
+  RV.uTurned.value = 0;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -1560,14 +1564,15 @@ export async function init(canvas, small) {
   index = await (await grab('data/index.json')).json();
   if (country.on) {
     // what lies beyond the border is the country's now (js/border.js)
-    const inside = (n) => (k) =>
-      own(
+    const inside = (is, n) => (k) =>
+      is(
         ...k
           .replace('o', '')
           .split('_')
           .map((q) => Math.floor(q / (k[0] === 'o' ? 1 : n))),
       );
-    for (const [k, n] of Object.entries({ files: 1, photo: 4, syn: 4, quad: 4 })) index[k] = index[k]?.filter(inside(n));
+    index.files = index.files.filter(inside(own, 1));
+    for (const k of ['photo', 'syn', 'quad']) index[k] = index[k]?.filter(inside(flat, 4));
   }
   for (const k of index.photo || []) photos.add(k);
   for (const k of index.syn || []) {
@@ -2021,8 +2026,7 @@ export function frame(dt, focus, dist) {
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
-      { x: west, y: south, nx, ny } = CITY.grid,
-      off = Math.hypot(Math.max(0, west - E, E - west - nx * 5000), Math.max(0, south - N, N - south - ny * 5000)), // of Bangkok's map
+      off = Math.hypot(Math.max(0, GRID.west - E, E - GRID.east), Math.max(0, GRID.south - N, N - GRID.north)), // of Bangkok's map
       out = off > 0;
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;

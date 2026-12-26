@@ -53,6 +53,10 @@ if (isMainThread) {
         assert(Math.abs(d - 3) < 2, 'too far off');
         assert(o.shown, 'no vehicle is drawn');
         assert(Math.abs((o.colour >> 16) - 190) < 3 && ((o.colour >> 8) & 255) < 45, 'another colour: ' + o.colour.toString(16));
+        assert(
+          o.of.variant === 1 && o.of.tone === 5 && Math.abs(o.of.seed - 0.7391) < 1e-6,
+          'another make: ' + JSON.stringify(o.of),
+        );
       }
     });
     await test('a bump arrives as a push', async () => {
@@ -82,6 +86,8 @@ if (isMainThread) {
       assert(d > 8, 'the guest does not move: ' + d);
       const seats = [await a((g) => [g.sat, g.seat, g.online.levels]), await b((g) => [g.sat, g.seat, g.online.levels])];
       assert(seats[0][1] === 1 && seats[1][0] > 10, 'nobody is seen in the seats: ' + JSON.stringify(seats));
+      const own = await b((g) => g.mine);
+      assert(own === 1, 'the guest sees themselves on seat ' + own + ', the driver’s is 0');
       await b((g) => g.online.act('wave'));
       await until(a, (g) => g.act === 'wave', 'the guest to wave');
       await a((g) => g.go({ v: 0 }));

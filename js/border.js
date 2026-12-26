@@ -1,13 +1,19 @@
 // Where Bangkok ends and the country begins, in country metres. The numbers themselves stand in js/city.js: `grid`, the squares whose houses
 // and streets are Bangkok's own files, and `ground`, the photographs under them. Page and workers ask here, so that they always agree.
 import { CITY } from './city.js';
+// STRIP: the country's map has its tiles for the column in the west, the row in the north and two squares in the south-east, where Bangkok's
+// own files are thin or empty (data/t0_*, t*_11, t12_0, t13_0). They are then the country's. Until they are there Bangkok's are shown.
+export const STRIP = false;
 const { x, y, nx, ny } = CITY.grid,
+  cut = STRIP && !!CITY.country,
+  a0 = cut ? 1 : 0,
+  b1 = cut ? 11 : ny,
   [W, Z, WIDE, DEEP] = CITY.ground?.[0] ?? [x, -y - ny * 5000, nx * 5000, ny * 5000];
 /** the squares of Bangkok: flat, at height 0 */
-export const GRID = { west: x, south: y, east: x + nx * 5000, north: y + ny * 5000 };
+export const GRID = { west: x + a0 * 5000, south: y, east: x + nx * 5000, north: y + b1 * 5000 };
 /** the part of them that has Bangkok's own ground. Between the two lies the country's, as flat as the streets that cross it */
 export const OLD = {
-  west: Math.max(x, W),
+  west: Math.max(GRID.west, W),
   south: Math.max(y, -Z - DEEP),
   east: Math.min(GRID.east, W + WIDE),
   north: Math.min(GRID.north, -Z),
@@ -23,5 +29,7 @@ export const rise = (E, N) => {
   const t = Math.hypot(a, b) / 700;
   return t < 1 ? t * t * (3 - 2 * t) : 1;
 };
-/** a file of 5 km that belongs to Bangkok */
-export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
+/** a square of 5 km whose houses and streets are Bangkok's own. The two in the south-east are not, though the ground there is */
+export const own = (a, b) => a >= a0 && b >= 0 && a < nx && b < b1 && !(cut && b === 0 && a >= 12);
+/** a square of 5 km on Bangkok's own ground */
+export const flat = (a, b) => a >= a0 && b >= 0 && a < nx && b < b1;

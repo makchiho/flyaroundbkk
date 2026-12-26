@@ -13,6 +13,7 @@ import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
+import { mirror } from '../shade/mirror.js';
 const v = (value) => ({ value });
 let E,
   G,
@@ -79,12 +80,17 @@ export async function init(ctx) {
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
   await loadSoil(E.renderer, phone);
-  const m = E.mat(LAND_VS, COMMON + LAND_FS, own, {
-    stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
-    stencilRef: 0,
-    stencilFunc: THREE.AlwaysStencilFunc,
-    stencilZPass: THREE.ReplaceStencilOp,
-  });
+  const m = E.mat(
+    LAND_VS,
+    COMMON + LAND_FS,
+    { ...own, ...mirror },
+    {
+      stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
+      stencilRef: 0,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilZPass: THREE.ReplaceStencilOp,
+    },
+  );
   main = new THREE.Mesh(list(), m);
   main.name = 'land';
   main.renderOrder = -9;
@@ -133,6 +139,26 @@ function caster(i) {
   };
   E.shadowScene.add(o);
 }
+// The nearest still water, a flooded paddy, a pond or a quiet river, gets a picture of what stands round it (js/engine.js). One look a frame,
+// further out each time.
+let turn = 0,
+  found = null;
+function pool(eye) {
+  const n = 48,
+    k = turn++ % n;
+  if (!k) {
+    if (found) E.mirrorAt('land', found);
+    else E.mirrorAt('land');
+    found = null;
+  }
+  if (found) return;
+  const r = 3 + 130 * (k / n) ** 1.5,
+    x = eye.x + Math.cos(k * 2.39996) * r,
+    z = eye.z + Math.sin(k * 2.39996) * r,
+    w = land.water(x, z),
+    y = w === null ? land.flood(x, z) : Math.abs(w) > 0.4 ? w : null; // the sea moves too much for it
+  if (y !== null && eye.y > y + 0.05) found = { x, z, r: 0, y };
+}
 let last = 0,
   up = 100;
 export function follow(eye) {
@@ -142,6 +168,7 @@ export function follow(eye) {
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
   forest.follow(eye, up);
+  if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {
