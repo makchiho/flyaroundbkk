@@ -512,8 +512,8 @@ void main() {
       s += .5 * smoothstep(.17, .06, r) * smoothstep(.02, .08, r) * fold(vec2(atan(c.y, -c.x) * .26 + .1 * sign(vQ.z), r * .7));
     }
     s *= smoothstep(.0, .03, hem) * big * seam;
-    h += s * .0052;
-    ao *= .86 + .14 * min(s * 1.6, 1.);
+    h += s * .0066;
+    ao *= .72 + .28 * smoothstep(.0, .5, s);
     alb *= .95 + .07 * min(s, 1.);
   }
   if (sewn && !shoe && k != 12) {
@@ -539,25 +539,26 @@ void main() {
     alb = mix(alb, vAlt, smoothstep(.001, -.001, z + .035 - vUv.y * .55) * .9);
   }
   if (back) { alb *= .82; ao *= .55; }
-  vec3 M = press(N, back ? -h : h);
-  M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
   // soaked cloth is darker, and shines in patches where it lies on the body with water in it; it is heavier below, where the water runs to
   float film = 0.;
   if (wet > .01 && sewn && !shoe) {
     float lies = smoothstep(-.02, .10, swell(vec2(u.x * .8, vQ.y * .45) + .7) - .42) + (vSlot == 4 ? .8 * smoothstep(1.26, 1.40, vQ.y) : 0.) + .5 * smoothstep(.12, .0, hem);
-    film = wet * clamp(lies, 0., 1.);
+    film = wet * clamp(lies, 0., 1.) * (.65 + .7 * noise(u * 9., px * 9.) + .5 * noise(u * 41., px * 41.));
+    h += wet * (noise(u * 23., px * 23.) * .0004 + noise(u * 3.1 + .2, px * 3.1) * .002);  // water draws it into small puckers
   }
   alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.62 + .3 * film));
-  rough = mix(rough, mix(.55, .31, film), wet);
+  rough = mix(rough, mix(.62, .40, film), wet);
   f0 = mix(f0, .05, film);
+  vec3 M = press(N, back ? -h : h);
+  M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float n0 = dot(N, uSun);
   gVis = own(vP - uCam, N, .005);
   gWet = 0.;
   gLoc = .16;
   gGlow = .25;
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
-  c += lamplight(alb, M, V, vP, rough, f0, ao, .25, 1.);
+  c += lamplight(alb, M, V, vP, rough, f0, ao, .25, .75);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
   c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));

@@ -92,8 +92,8 @@ export const STYLES = {
     tail: 0.27,
     wisps: 4,
   },
-  long: { part: 0.018, thick: (x, y) => mix(0.011, 0.0145, ss(0.04, 0.09, y - H)), locks: 190, long: (r) => 0.27 + 0.07 * r, lift: 0.18, width: 0.024, falls: true }, // prettier-ignore
-  bob: { part: -0.02, thick: (x, y) => mix(0.013, 0.0165, ss(0.04, 0.09, y - H)), locks: 175, long: (r) => 0.138 + 0.022 * r, lift: 0.22, width: 0.024, falls: true }, // prettier-ignore
+  long: { part: 0.018, thick: (x, y) => mix(0.011, 0.0145, ss(0.04, 0.09, y - H)), locks: 190, long: (r) => 0.27 + 0.07 * r, lift: 0.18, width: 0.030, falls: true }, // prettier-ignore
+  bob: { part: -0.02, thick: (x, y) => mix(0.013, 0.0165, ss(0.04, 0.09, y - H)), locks: 175, long: (r) => 0.138 + 0.022 * r, lift: 0.22, width: 0.028, falls: true }, // prettier-ignore
 };
 
 /** C: what build.js hands on. Hangs the parts on the rack and returns the soft bones: [{ bone, parent, at, tip }] */

@@ -2,7 +2,7 @@
 //   PORT=8812 PAGE='index.html?still&n=1&lite&w=rain&at=100.5095,13.7408' W=800 H=450 tools/dev/hero/s.sh city \
 //     "const c=await import('/hero/tools/dev/hero/city.js');await c.take({...})"
 // take({ go: [lon, lat], x, z, hour, wear, state, v, t, face, wet, ride, cam: { yaw, pit, d, up, side, fov, look: [x, y, z] }, n })
-//   x, z: metres of the scene (without them the point of `go`); cam.yaw: 0 behind the person, 180 in front; d metres from the point `up`
+//   by: metres east and south of `go`. x, z: metres of the scene (without them the point of `go`); cam.yaw: 0 behind the person, 180 in front; d metres from the point `up`
 //   above the feet, pushed `side` metres to the right in the picture. Returns where it stands and what the frame cost.
 const { E, C, Tr, THREE, ll } = window.B,
   at = (f) => import(new URL(f, document.baseURI).href),
@@ -15,22 +15,25 @@ let begun = false,
   worn = '',
   hour = -1;
 const focus = new THREE.Vector3();
-export async function settle(most = 300) {
+export async function settle(most = 300, least = 8) {
   for (let k = 0; k < most; k++) {
-    updateMods(0, E.camera.position);
+    updateMods(0.02, E.camera.position); // some time has to pass, or no place is ever brought
     E.stream(E.camera.position, C.t);
     await wait(25);
-    if (k > 8 && !E.stat.want && E.idle()) break;
+    if (k > least && !E.stat.want && E.idle()) break;
   }
 }
 export async function take(o) {
   if (!begun) (await hero.init?.(), (begun = true));
   let [x, z] = o.x !== undefined ? [o.x, o.z] : ll(...o.go);
+  const by = o.by ?? [0, 0];
+  x += by[0];
+  z += by[1];
   const c = { yaw: 0, pit: 6, d: 3, up: 1.3, side: 0, fov: 40, ...o.cam },
     face = ((o.face ?? 0) * Math.PI) / 180, // 0 north, 90 east
     v = o.v ?? 0;
-  if (o.go || o.far) (C.set({ x, z, y: 2, d: 60, yaw: 0, pit: 0.3 }), C.update(0.1), await settle());
-  if (o.x === undefined) [x, z] = ll(...o.go); // the middle of the scene may have moved
+  if (o.go || o.far) (C.set({ x, z, y: 2, d: 60, yaw: 0, pit: 0.3 }), C.update(0.1), await settle(900, 160));
+  if (o.x === undefined) [x, z] = ll(...o.go).map((q, i) => q + by[i]); // the middle of the scene may have moved
   solid.load(x, z, 60);
   for (let k = 0; k < 80 && !solid.ready(x, z, 12); k++) await wait(50);
   if (hour !== o.hour && o.hour) E.setHour((hour = o.hour));
