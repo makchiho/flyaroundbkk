@@ -110,6 +110,8 @@ void main() {
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
   float dirt = smoothstep(.35, .75, n.g * .55 + g.r * .45), grime = 1. - vS.x;  // dirt gathers where the rag never comes
   vec2 G = vec2(0.);
+  // four short chains, not one long one: the parser in front of Direct3D gives up on forty links
+  if (m < 10) {
   if (m == 0) {
     // paint on metal: dull patches, chips down to rust, runs below them
     a *= .82 + .30 * n.r;
@@ -188,7 +190,9 @@ void main() {
     a = mix(a, vec3(.17, .145, .115), .30 * dirt);
     ro = .84;
     G = (k.rg - .5) * .25;
-  } else if (m == 10) {
+  }
+  } else if (m < 21) {
+  if (m == 10) {
     // fruit: a soft shine, specks and blushes
     a *= .80 + .40 * g.r;
     a = mix(a, a * vec3(.55, .60, .35), smoothstep(.66, .82, k.g) * .55 * near);
@@ -254,7 +258,9 @@ void main() {
     a *= (.72 + .36 * n.r + .2 * (g.g - .5)) * mix(1., .62 + .7 * v, f);
     ro = .8;
     G = (h22(c) - .5) * 1.3 * f + (g.rg - .5) * .35;
-  } else if (m == 21) {
+  }
+  } else if (m < 30) {
+  if (m == 21) {
     // blossoms threaded close together
     vec2 q = u * 62., c = floor(q), r = fract(q) - .5;
     float f = smoothstep(.03, .006, px), v = h21(c);
@@ -313,7 +319,9 @@ void main() {
     e = a * mix(1.3, 5., uNight);
     a *= .2;
     ro = .2;
-  } else if (m == 30) {
+  }
+  } else {
+  if (m == 30) {
     a *= .90 + .14 * n.r;
     a = mix(a, vec3(.20, .17, .13), .22 * dirt * smoothstep(1., .2, abs(high)) + .10 * grime);
     ro = .20 + .16 * dirt;
@@ -370,6 +378,7 @@ float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not
     a = mix(a, a * vec3(.72, .68, .60), smoothstep(.55, .85, n.g) * .45);
     ro = .42 + .2 * n.g;
     G = (n.rg - .5) * .07;
+  }
   }
   N = normalize(N + (T * G.x + B * G.y) * mix(.0, 1., smoothstep(26., 4., d)));
   gGlow = mix(.9, .5, smoothstep(0., .6, own));

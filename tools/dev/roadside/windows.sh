@@ -34,6 +34,6 @@ P
 cp -r "$CACHE/bin/." "$work/"
 cd "$work"
 # shellcheck disable=SC2046
-xvfb-run -a env -i HOME="$HOME" PATH="$PATH" DISPLAY="${DISPLAY:-:99}" WINEPREFIX="$CACHE/prefix" WINEDEBUG=-all \
+xvfb-run -a bash -c 'env -i DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" "$@"' _ HOME="$HOME" PATH="$PATH" WINEPREFIX="$CACHE/prefix" WINEDEBUG=-all \
   WINEDLLOVERRIDES="d3dcompiler_47=n,b;mscoree=;mshtml=" LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 \
   "${WINE:-$(command -v wine64 || echo /usr/lib/wine/wine64)}" compile.exe shaders $(cat shaders/names.txt) </dev/null | tr -d '\r'

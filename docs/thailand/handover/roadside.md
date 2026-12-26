@@ -40,6 +40,7 @@ node tools/street.mjs out.png --kinds "spirit pickup" --gap 5 "x,z,up,turn,tilt,
 node tools/dev/roadside/glsl.mjs                   compiles all my shaders and js/shade/road.js (apt install glslang-tools)
 tools/dev/roadside/live.sh serve roadside --w 800 --h 450       keeps the whole page open (60 s), then:
 tools/dev/roadside/live.sh shot out.jpg --n 2 "E,N,up,turn,tilt,field @hour" "&cartNoodle 0,4,30,1.6,8,62"     about 20 s a picture
+tools/dev/roadside/windows.sh [name]                the shaders of the open page (`serve roadside --win`) through the compiler of Windows
 tools/dev/roadside/shot.sh NAME "js" ...           pictures of the test page; tools/dev/roadside/city.sh NAME "view" ... of the real page
 DUMP=$HOME/thai/work/roadside-dump.json node tools/test/roadside.mjs, then tools/dev/roadside/{spots,find,map}.py       where to look
 ```
@@ -100,20 +101,13 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles), `js/shade/road.js` (laterite, slabs, frayed edges,
   patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points).
 
-## The next ten steps
-1. `city.sh a "98.9893,18.7990,32,60,6,1.5 @16 street #await RS()"`. Read the console first, then the picture. Repair until it stands.
-2. The same on a slope (the road up to Doi Suthep, near 98.9212,18.8047), a road by the sea on Phuket (98.2965,7.8965),
-   the rim of Bangkok (100.62,14.02), a laterite track.
-3. Bangkok: an ordinary street, Siam, Yaowarat, Chatuchak, next to pictures of `main`. Nothing may have become worse.
-4. The test page for what was never seen in the light: shrines, places, signs, signals, things, road surfaces, smoke. Then the same at night.
-5. Night: pools of light at stands and stations, the strings of bulbs over a market, tubes on poles. Closed stands should look closed: lamps out,
-   a sheet over the goods. They only lose their keeper now.
-6. A morning and a night market worth a detour: denser rows, a roof of tarpaulins, people between them (`people`), steam against the light.
-7. Dirt where things meet the ground: leaves and dust at the foot of poles and kerbs, stains under carts, oil at the pumps, litter at bins.
-8. Movement: nothing of mine moves yet but smoke, steam and the figures of the traffic lights. Flags, pennants, awnings, garlands and leaves
-   need a sway in the vertex shader of `shade.js` (materials `cloth` and `leaf`), with the wind of `js/mod/weather.js`.
-9. Rain: umbrellas dripping, plastic sheets over the goods, puddles in the holes of the road.
-10. Cost on a phone and in Bangkok, Windows shaders, then the postcards.
+## The next steps
+1. Rain: umbrellas dripping, plastic sheets over the goods, puddles in the holes of the road. Wet surfaces come from `lit()` already.
+2. `signs.js` (boards, stones, village names) and `signals.js` in the page, by day and at night.
+3. Lanes before detached houses, together with `houses`.
+4. A morning market and a night market worth a detour: denser rows, a roof of tarpaulins, people between them, steam against the light.
+5. Chatuchak and the rest of Bangkok next to `main`; poles, planters, crates and bins of `stead.js` one by one.
+6. Cost on a phone and at full quality on a real card.
 
 Postcards to aim for: **golden hour**, the hairpin road to Doi Suthep, a grilled-chicken stand in the foreground with smoke lit from behind, wires
 leading into the haze; **night in rain**, a noodle cart under a bulb, its steam, the road a mirror of a petrol station's tubes; **close enough to
