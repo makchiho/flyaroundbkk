@@ -8,6 +8,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { geo, toScene } from '../../land/frame.js';
+import * as people from '../../mod/people.js';
 import { standing } from '../index.js';
 import { clock } from '../../play/online/clock.js';
 import { here } from '../../sky/index.js';
@@ -228,12 +229,39 @@ function hear() {
   if (sign === heard) return;
   heard = sign;
   lit = -1;
+  part();
   cupsOf.length = rings.length = 0;
   for (const p of all) {
     const to = ([x, y, z]) => ((q) => [q[0], y + p.y0, q[1]])(p.toScene(x, z));
     cupsOf.push(...(p.rows.festival.lamps || []).map(to));
     rings.push(...(p.rows.festival.rings || []).map(([x, z]) => to([x, 0, z])));
   }
+}
+// those who come for the evening alone: they are there from dusk until the last lamps go out
+const guests = new Set();
+let share = 0;
+function part() {
+  for (const k of guests) people.remove(k);
+  guests.clear();
+  share = 0;
+}
+function gather(k) {
+  const want = k > 0.25 ? (k > 0.65 ? 1 : 0.5) : 0;
+  if (want === share) return;
+  part();
+  share = want;
+  if (!want) return;
+  const few = E.Q.near < 2000 ? 0.4 : 1;
+  for (const p of stand.all())
+    if (p.rows.festival?.crowd && p.state === 'on')
+      p.rows.festival.crowd.forEach(([x, z, n, r], i) => {
+        const key = p.id + ':feast' + i,
+          [X, Z] = p.toScene(x, z),
+          m = Math.round(n * want * few);
+        if (m < 1) return;
+        guests.add(key);
+        people.crowd(key, X, -Z, p.ground(x, z) + p.y0, m, r);
+      });
 }
 let lit = -1;
 
@@ -270,11 +298,12 @@ export function update(dt, eye) {
   const near = k > 0 && abs(here.lat - 18.79) < 0.3 && abs(here.lon - 98.98) < 0.3;
   if (!near) {
     if (sets) for (const s of sets) s.m.visible = false;
+    if (guests.size) part();
     lit = -1;
     return;
   }
   sets ??= [layer(shell(16, true), 260, FS), layer(shell(7, false), ALL.length, FS), layer(cup(), 1600, CUP_FS)];
-  if (!sites || (stale -= dt) < 0) (place(), hear(), (stale = 3));
+  if (!sites || (stale -= dt) < 0) (place(), hear(), gather(k), (stale = 3));
   uPix.value = (2 * Math.tan((E.camera.fov * PI) / 360)) / max(300, innerHeight);
   const [full, far, cups] = sets,
     t = (when.t ?? clock.time()) % (ROUND * 1000);

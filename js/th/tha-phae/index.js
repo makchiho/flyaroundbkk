@@ -159,7 +159,14 @@ function life(P) {
     for (let x = 9.2; x < 97; x += 1.65) if (s < 0 || x < 68) lamps.push([s * x, 4.4 + 0.24, 2.1]);
   }
   for (const [r, n] of [[13.2, 110], [10.05, 84]]) for (const [x, z] of circle(r, n, 0, 19.5)) if (Math.abs(x) > 1.6) lamps.push([x, 0.14, z]); // prettier-ignore
-  P.festival({ lamps, rings });
+  // that evening the square is full, but for the star with its ring of lamps and the way through the gate
+  const crowd = [], r = dice(1296); // prettier-ignore
+  for (let i = 0; i < 74; i++) {
+    const x = -62 + r() * 122, z = 6 + r() * 36; // prettier-ignore
+    if (hypot(x, z - 19.5) < 14.6 || (Math.abs(x) < 3 && z < 10)) continue;
+    crowd.push([x, z, 3 + ((r() * 4) | 0), 1 + r() * 0.9]);
+  }
+  P.festival({ lamps, rings, crowd });
   P.crowd(-13, 27, 6, 3, { turn: 170 });
   P.crowd(3, 14, 5, 3);
   P.crowd(26, 21, 4, 2.4);
