@@ -55,11 +55,13 @@ export function begin(h) {
   jobs.add(deliveries);
   play.on('bump', (p) => jobs.bump(p ?? 0.5));
   play.on('folk', (what, d) => {
-    if (what === 'buy') eaten(d.item, d.baht);
+    if (what === 'buy' && !eaten(d.item, d.baht)) d.ok = false; // heard at once: they keep the food
     if (what === 'lift') lift(d);
+    if (what === 'rumour') rumour = d;
   });
   play.on('job', guest);
 }
+let rumour = null; // the last place somebody in the street has told of: a mark on the maps until one has been there
 // Somebody in the street has asked for a lift, and the answer was yes: a ride like the others, without the fetching
 async function lift({ who, name, to, baht }) {
   const { me } = H,
@@ -116,12 +118,17 @@ export function atHand() {
     late: j.left !== null && j.left < 15,
   };
 }
+function heard() {
+  if (rumour && hypot(rumour.E - H.me.E, rumour.N - H.me.N) < 40) rumour = null;
+  return rumour ? [{ E: rumour.E, N: rumour.N, kind: 'find', label: { en: rumour.en, th: rumour.th } }] : [];
+}
 export const marksOf = () => {
   const j = jobs?.now;
   if (!j)
     return jobs
       ? [
           ...finds.marks(),
+          ...heard(),
           ...jobs.waiting.filter((q) => q.sits.includes(H.me.by)).map((q) => ({ E: q.from.E, N: q.from.N, kind: 'job' })),
         ]
       : [];
