@@ -137,8 +137,10 @@ export class Line {
     if (r) {
       const s = r.length - (way.now?.left ?? r.length),
         first = max(0, floor(s / STEP) - 1);
-      if (first !== this.first) {
+      // again now and then, too, as long as the streets under some of it have not arrived
+      if (first !== this.first || (this.loose && this.again++ > 30)) {
         this.first = first;
+        this.again = 0;
         this.more(first + MOST);
         const n = min(MOST, this.pts.length - first);
         let y = me.y;
@@ -162,6 +164,7 @@ export class Line {
             this.s[(k * 2 + q) * 2 + 1] = (first + k) * STEP;
           }
         }
+        this.loose = this.pts.slice(first, first + n).some((p) => p[2] === null);
         this.g.setDrawRange(0, max(0, n - 1) * 6);
         this.g.attributes.position.needsUpdate = this.g.attributes.aS.needsUpdate = true;
       }

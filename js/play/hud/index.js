@@ -104,15 +104,17 @@ function mode(m, was) {
 }
 // how it is done, said once for each way of getting about and each kind of hand
 let hintDue = 0;
+// the vehicle itself may still be on its way
+const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
   if (!me.out) return;
-  const m = play.ride ? 'drive' : 'foot',
+  const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
-  const m = play.ride ? 'drive' : 'foot',
+  const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
   if (h === 'touch') return S.line(t(m === 'drive' && hands.tilt !== null ? 't_tilt' : 't_' + m), 7);
