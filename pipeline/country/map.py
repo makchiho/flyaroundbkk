@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_base as base
 from map_base import BLOCK, OUT, TILE, WORK, box_of, country, degrees, lonlat, metres, say, square, write_json
 
-VERSION = 6
+VERSION = 7
 CREDITS = [
     "Buildings, roads and places: © OpenStreetMap contributors, Microsoft, Google, Overture Maps Foundation (ODbL)",
     "Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0)",
@@ -229,9 +229,11 @@ def main():
         if not a.again:
             todo = [q for q in todo if not done(q)]
         say(f"{len(todo)} blocks to do")
+        there = lambda q: (DONE / f"{q[0]}_{q[1]}.json").exists()  # made by an older version: these wait until all others are there
+        new = [] if a.blocks else ordered([q for q in todo if not there(q)])
         os.environ["MALLOC_ARENA_MAX"] = "2"  # for the processes started now: otherwise every thread keeps memory of its own
         with ProcessPoolExecutor(a.jobs, max_tasks_per_child=4) as ex:
-            for k, found in enumerate(ex.map(bundle, [[q] for q in todo] if a.blocks else ordered(todo))):
+            for k, found in enumerate(ex.map(bundle, [[q] for q in todo] if a.blocks else new + ordered([q for q in todo if there(q)]))):
                 for q, err in found:
                     if err:
                         say(f"block {q[0]}_{q[1]} failed:\n{err}")

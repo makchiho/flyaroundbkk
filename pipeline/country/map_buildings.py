@@ -14,9 +14,10 @@ import map_space as space
 from map_base import BLOCK, CELL, box_of, degrees, finished, lonlat, metres, names, say
 from map_fetch import batches
 
-from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column
+from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column, corners
 
 LEAST = 11  # square metres: smaller things are left out
+SKEW = 0.92  # of its rectangle: a house that fills less of it is looked at more closely
 TOWN = 230  # buildings in a cell from which on heights are read from space
 COLUMNS = ["id", "geometry", "height", "num_floors", "min_height", "class", "subtype", "is_underground", "has_parts", "names"]
 
@@ -125,8 +126,8 @@ def read(I, J):
                 cls=cls.astype("U24"),
                 sub=column(t, "subtype", str)[i].astype("U24"),
                 label=np.array(label, "U40")[i],
-                # only outlines that are far from a rectangle are drawn as they are
-                geo=np.where(area[ok] < 0.83 * b[ok, 2] * b[ok, 3], np.where(area[ok] > 130, geo[ok], None), None),
+                # an outline is needed only where it differs from its rectangle
+                geo=np.where(area[ok] < SKEW * b[ok, 2] * b[ok, 3], geo[ok], None),
             )
         )
 
@@ -226,6 +227,68 @@ def streets(B, L):
         better = ok & ((gap < 14) if most == 4 else True)
         far, cls, along = np.where(better, gap, far), np.where(better, C[m][i], cls), np.where(better, np.abs(np.cos(turn)), along)
     return far, cls, along
+
+
+def intrudes(b, geo, i, L):
+    """Which of the houses i have a rectangle that reaches into a street while their walls stay out of it."""
+    out = np.zeros(len(b), bool)
+    use = [r for r in L if r[0] < 8 and not r[2] & 48]  # not over bridges or through tunnels
+    if not len(i) or not use:
+        return out
+    ways, half = np.array([shapely.linestrings(r[3]) for r in use]), np.array([r[1] / 2 for r in use])
+    box = corners(b[i])
+    way, k = shapely.STRtree(box).query(ways, predicate="dwithin", distance=half + 0.2)
+    out[i[k[shapely.distance(ways[way], geo[i[k]]) - shapely.distance(ways[way], box[k]) > 0.4]]] = True
+    return out
+
+
+def cleared(D, L):
+    """Takes from the houses what stands on a street, up to a third of a house: outlines and street maps are some metres off each other."""
+    use = [r for r in L if r[0] < 6 and not r[2] & 48]
+    if not use or not len(D["x"]):
+        return 0
+    ways = shapely.buffer(np.array([shapely.linestrings(r[3]) for r in use]), np.array([r[1] / 2 + 0.2 for r in use]), cap_style="flat")
+    box = np.column_stack([D[k] for k in "xylwa"])
+    shape = corners(box)
+    shape[D["poly"]] = D["geo"][D["poly"]]
+    way, k = shapely.STRtree(shape).query(ways, predicate="intersects")
+    ok = ~np.isin(D["kind"][k], (7, 8)) & (D["base"][k] < 3)
+    way, k = way[ok], k[ok]
+    cut = 0
+    for i, w in zip(k.tolist(), way.tolist()):
+        # one after the other, for a house at a corner stands at two streets
+        x, y, l, b, a = box[i]
+        old = shape[i]
+        on = shapely.intersection(old, ways[w])
+        if shapely.area(on) < 0.3 or shapely.area(on) > 0.33 * shapely.area(old):
+            continue
+        if D["poly"][i]:
+            new = shapely.difference(old, ways[w])
+            if new.geom_type == "MultiPolygon":
+                new = max(new.geoms, key=lambda q: q.area)
+            if new.geom_type != "Polygon" or new.area < 0.67 * old.area:
+                continue
+            shape[i] = D["geo"][i] = new
+            cut += 1
+            continue
+        c, s = np.cos(a), np.sin(a)
+        q = shapely.get_coordinates(on) - [x, y]
+        u, v = q @ [c, s], q @ [-s, c]
+        # from which of the four sides the least is lost
+        loss = [(u.max() + l / 2) / l, (l / 2 - u.min()) / l, (v.max() + b / 2) / b, (b / 2 - v.min()) / b]
+        j = int(np.argmin(loss))
+        if loss[j] > 0.33 or (l if j < 2 else b) * (1 - loss[j]) < 2.5:
+            continue
+        off = loss[j] * (l if j < 2 else b)
+        move = off / 2 * (1 if j % 2 == 0 else -1)
+        box[i] = (x + move * c, y + move * s, l - off, b, a) if j < 2 else (x - move * s, y + move * c, l, b - off, a)
+        if box[i, 3] > box[i, 2]:
+            box[i, 2], box[i, 3], box[i, 4] = box[i, 3], box[i, 2], (a + np.pi / 2) % np.pi
+        shape[i] = corners(box[i : i + 1])[0]
+        cut += 1
+    for j, n in enumerate("xylwa"):
+        D[n] = box[:, j]
+    return cut
 
 
 def temples(B, sites, spots, x, y):
@@ -424,6 +487,16 @@ def dress(B, I, J, L, land, spots):
         f"  buildings {n:,}: heights from the map {mapped.sum():,}, floors {(counted & ~mapped).sum():,}, space {space_.sum():,}, "
         f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; uses {np.bincount(use, minlength=14).tolist()}; town cells {cells.sum()}"
     )
-    poly = (fill < 0.82) & (area > 130) & ~np.isin(kind, (1, 8, 7))
-    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, use=use, rgb=rgb, poly=poly, geo=B["geo"], area=area)
+    roofed = np.isin(kind, (1, 8, 7))  # these are always rectangles
+    poly = (fill < 0.82) & (area > 130) & ~roofed
+    out = intrudes(b, B["geo"], np.nonzero((fill < SKEW) & (area > 15) & ~poly)[0], L)
+    poly |= out & ~roofed
+    # and so they become smaller, as large as the house really is
+    i = np.nonzero(out & roofed)[0]
+    if len(i):
+        c, k = shapely.get_coordinates(shapely.centroid(B["geo"][i])), np.sqrt(np.clip(fill[i], 0.4, 1))
+        x[i], y[i], long[i], wide[i] = c[:, 0], c[:, 1], long[i] * k, wide[i] * k
+    D = dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, use=use, rgb=rgb, poly=poly, geo=B["geo"], area=area)
+    say(f"  corners in the street: {out.sum():,} ({(out & ~roofed).sum():,} as outlines); outlines {poly.sum():,}; cut back {cleared(D, L):,}")
+    return D
 

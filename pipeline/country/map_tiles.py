@@ -26,7 +26,7 @@ def steps(v, scale, by):
 def outline(p, mx, my):
     """Rings of a building's outline in steps of 0.1 m from the middle of the cell."""
     p = max(shapely.get_parts(shapely.simplify(p, 0.4)), key=shapely.area)
-    if p.geom_type != "Polygon" or p.area < 40:
+    if p.geom_type != "Polygon" or p.area < 12:
         return None
     R = [shapely.get_coordinates(p.exterior)[:-1]]
     if not p.exterior.is_ccw:
