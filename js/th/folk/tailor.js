@@ -1,0 +1,30 @@
+// Makes the detailed bodies of passers-by out of sight of the main thread (js/play/hero/build.js), one after the other, the most wanted
+// first. In: { id, look, detail } or { drop: id }; out: { id, mesh } or { id, fault }. Every figure is a dressed grown person: fit.js sees
+// to who is asked for, build.js to what they wear.
+import { make } from '../../play/hero/build.js';
+const queue = [];
+let busy = false;
+function next() {
+  const job = queue.shift();
+  if (!job) return void (busy = false);
+  busy = true;
+  try {
+    const m = make(job.look, job.detail),
+      { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body } = m,
+      mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body };
+    postMessage({ id: job.id, mesh }, [...new Set(Object.values(mesh).filter((a) => a?.buffer).map((a) => a.buffer))]); // prettier-ignore
+  } catch (e) {
+    postMessage({ id: job.id, fault: String(e?.stack || e).slice(0, 400) });
+  }
+  setTimeout(next); // lets newer wishes in
+}
+onmessage = ({ data }) => {
+  if (data.drop !== undefined) {
+    const i = queue.findIndex((q) => q.id === data.drop);
+    if (i >= 0) queue.splice(i, 1);
+    return;
+  }
+  queue.push(data);
+  queue.sort((a, b) => a.d - b.d);
+  if (!busy) next();
+};

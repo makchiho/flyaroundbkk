@@ -3,14 +3,16 @@
 import { PI, TAU, abs, atan2, clamp, dice, hypot, max, min, mix, ss, unit, cross, sub } from './maths.js';
 import { BONE, HAND, MAN, WOMAN, handFrame, rest, weigher, EYE } from './rig.js';
 import { form } from './form.js';
-import { FACE, HEAD, BALL, covered, eyelid, face, mouth } from './face.js';
+import { FACE, HEAD, BALL, EAR, covered, eyelid, face, mouth } from './face.js';
 import { both, melt } from './shapes.js';
 import { cut, lines, mirror, net, normals } from './mesh.js';
-import { Shell, drape, hemmed, hold, tailor, takeBack } from './cloth.js';
+import { Shell, drape, follow, hemmed, hold, tailor, takeBack } from './cloth.js';
 import { Frame, skinned } from './pose.js';
 import * as cutting from './garments.js';
 import { sandals, surface, trainers } from './shoes.js';
 import { FALLS } from './falls.js';
+import { P3, chart, pick } from './chart.js';
+import { hair } from './hair.js';
 
 // What a corner is made of; the shader knows how each takes light
 export const STUFF = { skin: 0, eye: 1, knit: 2, linen: 3, denim: 4, rubber: 5, leather: 6, sport: 7, plastic: 8, straw: 9, metal: 10, glass: 11, strap: 12, hair: 13, gum: 14, tooth: 15, scalp: 16 }; // prettier-ignore
@@ -23,19 +25,13 @@ const openness = (f, x, y, z, n, reach = 0.02) => {
   for (const [h, w] of [[0.2, 0.3], [0.5, 0.35], [1, 0.35]]) o += w * clamp(f(x + n[0] * reach * h, y + n[1] * reach * h, z + n[2] * reach * h) / (reach * h)); // prettier-ignore
   return o;
 };
-const P3 = (A, i) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
-/** picks rows of w numbers out of a list */
-const pick = (A, w, from, T = A.constructor) => {
-  const o = new T(from.length * w);
-  for (let j = 0; j < from.length; j++) for (let k = 0; k < w; k++) o[j * w + k] = A[from[j] * w + k];
-  return o;
-};
 /** collects the parts */
 class Rack {
   parts = [];
   /** m: { P, N, I, bones, shares }; uv, ao, hem, extra: per corner; folds: [with the arms up, in the lap] from the cloth, by m.from1 */
   hang(m, stuff, slot, o = {}) {
-    this.parts.push({ m, stuff, slot, ...o });
+    const k = typeof stuff === 'number' ? stuff : 0;
+    this.parts.push({ m, stuff, slot, group: k === STUFF.hair ? 2 : k <= 1 ? 0 : 1, ...o }); // skin, cloth or hair: a program each
     return m;
   }
   pack() {
@@ -71,6 +67,8 @@ class Rack {
         A.info[j + 1] = of(p.slot, i);
         A.info[j + 2] = p.hem ? min(255, p.hem(i) * 4000) : 255;
         A.info[j + 3] = clamp(p.extra ? p.extra(i) : 0, 0, 255);
+        if (p.loose) A.foldA[j + 3] = clamp(p.loose(i)) * 1000;
+        if (p.way) for (let e = 0; e < 3; e++) A.turnA[j + e] = Math.round(p.way(i)[e] * 127);
         if (p.uv) {
           const w = p.uv(i);
           A.uv[(v + i) * 2] = w[0];
@@ -111,31 +109,6 @@ export const rigid = (m, ...list) => {
   for (let i = 0; i < n; i++) list.forEach(([b, w], k) => ((m.bones[i * 4 + k] = BONE[b] ?? b), (m.shares[i * 4 + k] = w)));
   return m;
 };
-/** Splits a sheet where its flat pattern is torn: region(p) -> number, flat(region, p) -> [u, v, girth]; u goes once round in TAU * girth */
-export function chart(m, region, flat) {
-  const n = m.P.length / 3,
-    key = new Map(),
-    from = [],
-    uvs = [],
-    I = [];
-  for (let t = 0; t < m.I.length; t += 3) {
-    const c = [m.I[t], m.I[t + 1], m.I[t + 2]],
-      r = region([0, 1, 2].map((k) => (m.P[c[0] * 3 + k] + m.P[c[1] * 3 + k] + m.P[c[2] * 3 + k]) / 3)),
-      f = c.map((i) => flat(r, P3(m.P, i))),
-      hi = max(f[0][0], f[1][0], f[2][0]);
-    c.forEach((i, e) => {
-      const w = hi - f[e][0] > PI * f[e][2] ? 1 : 0,
-        k = (r * 2 + w) * n + i;
-      if (!key.has(k)) {
-        key.set(k, from.length);
-        from.push(i);
-        uvs.push([f[e][0] + w * TAU * f[e][2], f[e][1], f[e][2]]);
-      }
-      I.push(key.get(k));
-    });
-  }
-  return { P: pick(m.P, 3, from), N: pick(m.N, 3, from), I, bones: pick(m.bones, 4, from), shares: pick(m.shares, 4, from), hem: from.map((i) => m.hem?.[i] ?? 1), uvs, from1: from }; // prettier-ignore
-}
 /** a flat band along points with normals: width across (may depend on how far along), thick */
 export function ribbon(pts, width, thick) {
   const n = pts.length,
@@ -221,12 +194,17 @@ export function make(look, detail = 1) {
     const st = g.step * s,
       m = tailor(g, lines(-0.66, 0.66, st), lines(0, 1.52, st), lines(-0.36, 0.42, st), detail);
     hold(m, weigh, null, detail > 0.7 ? 6 : 2);
+    for (const l of layers) if (g.over) follow(m, l.m);
     m.pin = Float32Array.from({ length: m.P.length / 3 }, (_, k) => g.pinned(abs(m.P[k * 3]), m.P[k * 3 + 1], m.P[k * 3 + 2]));
     let folds = [];
     if (detail > 0.2) {
       const [stand, reach, lap] = falls.map(({ name, frame, shell }) => {
         if ((name === 'reach' && g.kind !== 'top') || (name !== 'stand' && detail < 0.3)) return null;
-        const X = drape(m, frame, shell, { rounds: detail > 0.7 ? 90 : 45, ...g.drape });
+        const X = drape(m, frame, shell, {
+          rounds: detail > 0.7 ? 90 : 45,
+          off: layers.length ? 0.003 + 0.0025 * (s - 1) : 0.003,
+          ...g.drape,
+        });
         shell.add(X, normals(X, m.I)); // the next garment lies on this one
         return takeBack(m, frame, X);
       });
@@ -246,7 +224,8 @@ export function make(look, detail = 1) {
   head(C);
   feet(C);
   for (const l of layers) sheet(C, l, layers);
-  return { ...R.pack(), rest: at, body: b, wide: fc.wide };
+  const soft = hair(C, STUFF, SLOT);
+  return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
 
 /** a garment: its flat pattern, its hems, and what lies under others left out */
@@ -459,7 +438,7 @@ function head({ R, F, fc, s, detail, look }) {
   R.hang(attach(lip, lip.jaw), STUFF.skin, SLOT.face, { ao: inside(lip, lip.cols, [0, 0.12, 0.45], 0.012) });
   if (!look.covered) {
     const ear = net(fc.ear, lines(-0.012, 0.02, 0.0028 * s), lines(-0.046, 0.034, 0.0031 * s), lines(-0.026, 0.024, 0.0029 * s), {
-      frame: { o: [0.0755, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
+      frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
       polish: 3,
       keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
     });
