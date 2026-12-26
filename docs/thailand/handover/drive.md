@@ -2,8 +2,8 @@
 
 For whoever takes over the vehicles. Read `docs/thailand/BRIEF.md` first, then this, then `js/play/garage/SEAMS.md` (what others read from a ride).
 
-**The most important sentence: nobody has ever seen the drive mode in a browser.** Physics, getting in and out, traffic and boats work in Node
-with the real streets of Yaowarat; the models were seen on a test page; the two together never. Get that picture first (step 1 below).
+**The most important sentence: it has been driven in the browser now, but only by scripts, on a computer without a graphics card.** Getting in, a ride,
+parking, getting out and the next scooter work in Yaowarat; nobody has yet held the keys, heard the engines or seen it at sixty pictures a second.
 
 ## What stands and where
 - `js/play/drive.js` the mode `drive`: phases wait, in, go, halt, out; input to physics, camera numbers, body, `play.ride`, pushes between players
@@ -20,6 +20,7 @@ with the real streets of Yaowarat; the models were seen on a test page; the two 
 
 ## How to look at it
 From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a free machine.
+- `node tools/test/getin.mjs` gets into four vehicles, drives, gets out: the whole mode without a picture. Run it after every change to drive.js
 - `node tools/test/drive.mjs` physics, says `all well`. Also run `walk.mjs` and `solid.mjs`, they share files with us
 - `node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/getin.mjs` walk to a parked car, in, off. Same way: `all.mjs` every land vehicle,
   `boats.mjs`, `traffic.mjs` hail a stopped car, `pier.mjs` plan of a mooring, `lanes.mjs` lanes with walls in them,
@@ -30,35 +31,32 @@ From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a
 - `node --import ./tools/dev/drive/hook.mjs tools/dev/drive/glsl.mjs [win]` and `glsl-fx.mjs`: all shaders through glslangValidator (apt: glslang-tools)
 - `sh tools/dev/drive/road.sh drive` the yard without the city: get in, drive, look out, get out (`js/play/garage/road.html`)
 - `js/play/garage/test.html` with page.js: `await car('taxi', { yaw, dist, pit, view, open, steer, rain, seed })`
-- The city (a line like this one timed out here, so the script in it has never run): `node S/tools/play.js drive /abs/out.png --at 100.5290,13.7275 --hour 16 --js "$(cat tools/dev/drive/help.js)" "0.5; js=return goCar(['sedan','taxi']); 1; use; 4; shot=in; 4 gas; shot=off; js=return tell()"`
+- The city: `node ~/thai/tools/live.js drive "index.html?still&n=1&lite&at=100.5110,13.7395,160,0,25" --w 960 --h 540 --port 8812` keeps one page open and takes
+  scripts by `curl localhost:8812/?/abs/out.jpg --data-binary @file`. Load `tools/dev/drive/stage.js` first: `begin(lon,lat,yaw)`, `go(s,hands)`, `onLane(id)`,
+  `pilot(s,kmh)`, `draw(n)`. Weather goes into the address (`&w=rain`); a value set by hand is overwritten
 
 ## What has been seen, and what never
-Seen: taxi and saloon on the garage page, outside and from the seat (`docs/thailand/shots/drive-garage.jpg`), before two repairs: the glass did not
-compile, the doors swung inwards. All 20 as sketches (`drive-sketch-outside.jpg`, `drive-sketch-inside.jpg`), there the doors open outwards.
-The yard page once, one frame only: yard, taxi and tuk-tuk are there, the camera hung high above, because `at()` put the player down wrongly.
-`at()` is changed since, and the page was made cheaper; neither has been seen working.
+Seen in the city: a parked taxi entered on foot and one hailed from the traffic, the seat at night in rain (drops, wipers, needles, mirrors), headlamps on the
+road, hands on the wheel in all vehicles, the long-tail with spray and waves, the tuk-tuk from near and on two wheels. Ten minutes by the pilot in two minute legs,
+parked, out, on to a scooter. Pictures: `docs/thailand/shots/drive-1.jpg` to `-3.jpg`.
+Shaders also compile the way Windows sees them (`glsl.mjs win`).
 
-Tried in Node only: getting in and out, traffic, dents, three boats at one single pier. `all.mjs`: 17 land vehicles start, gather speed for three seconds and
-let you out; 15 of them also take the bend after it, the motorbike and the sports car are in the wall by then, so their steering at speed is known from
-`tools/test/drive.mjs` alone. (Until the last day the script left each vehicle standing in the way of the next, so older results of it say little.)
-Headlamp, dust and glass: the shaders compile, no more.
-Against other parts: pushes between players only with stand-ins on both sides.
-
-Never seen or tried: glass, rain on it, dust, spray, tracks, wake, headlamps, any vehicle but taxi and saloon with its real paint, the driver who gets out and waves,
-the player's body in a seat, any sound of ours by ear, the frame time in a browser, a phone, Windows, a drive outside Bangkok, a hill road.
+Never seen or tried: dust, tracks and dents from near, wiper at rest, a hill road, a drive outside Bangkok, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
-1. The whole city did not come up within 270 s for play.js on the crowded machine, so there is no picture of a street. Not known to be a fault of ours
-2. On `drive-garage.jpg`: a sliver of paint stands off at the front wheel arches, the wheel houses are open and light inside, the side mirrors are empty,
-   the cabin is one brown
-3. In the small sois 1,995 of 24,466 points along the first car lane (1.5 km round Yaowarat) lie in something solid, at 453 places; on larger streets about
-   100 of 13,700. Not looked into: houses, roadside things or the lanes may be off
-4. `follow.mjs` got stuck in two of three runs; at one place its own steering cut the corner, the others are open
-5. Pier in `boats.mjs` is the only one tried. A long-tail used to lie there boxed in by the bank; repaired by looking ahead over its whole width
-6. The saloon is still in first gear at 40 km/h after three seconds of full gas, at 0.92 of its revs: probably right, but listen to it
-7. `play.vehicles.light(id)` (a cheap model for others) does not exist. The other players do not need it any more
+1. The pilot in `stage.js` cuts corners in small sois and hits kerbs and house corners there; that is the pilot, the lanes at those spots are free (`map.mjs`).
+   It has therefore never done ten minutes in one go at speed
+2. Of 453 blocked places on lanes 272 are left (`lanes.mjs`; 609 of about 38,000 points, 218 of the places in sois). Most went when the walls were put right.
+   The rest is not sorted by cause; the owner is `walk`
+3. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
+4. Mirrors show an invented street in the colours of the real place, not the real cars behind
+5. The inside of the tuk-tuk's front is one dull grey
+6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
+- `S.tips` in the specs: how far a three-wheeler lifts its inner wheel (radians) before the driver opens the bend. Its sign must follow asin(R[7]); wrong way round it rolls over
+- `centre` and `bar` decide how much a body leans: less of both, more lean. A saloon does 3.5 degrees now
+- Getting out you look along the car, not away from it: otherwise the camera stands on its roof
 - A rig stands on `solid.ground` with `out.fixed`, and meets what moves as boxes. Otherwise it climbs on its own box and on scooters
 - The vehicle you drive is left out of `vehicles.solids`; boats are not pushed up the bank
 - `play.ride.matrix` is a THREE.Matrix4, `colour` three linear numbers, `size` [width, height, length]. Body, sound, menus and other players read them
@@ -71,6 +69,8 @@ the player's body in a seat, any sound of ours by ear, the frame time in a brows
 ## Lines of ours in files of others
 `js/play/index.js` (loads drive.js; "use" walks round corners through `v.way`; walkTo gives in after 4 s within 3.2 m), `js/play/camera.js` (`tip`),
 `js/play/solid.js` (`push` with `me === false`, `ground` with `out.fixed`). The owner of walking has agreed to all three.
+Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavement, on one side), `js/traffic/shade.js` (mirrors `behind`, chrome, leathercloth),
+`js/traffic/shade-car.js` (ceiling light in cabins), `js/play/hero/modes.js` (grip of the hands), `tools/dev/play.js` (runs queued jobs).
 
 ## Who waits for whom
 - From `hero`: the body is in since the last merge. `drive.js` calls `hero.sit(ride, dt)`, `show`, `head`; nobody has looked at it in a vehicle or tried it with a real ride
@@ -80,17 +80,12 @@ the player's body in a seat, any sound of ours by ear, the frame time in a brows
 - For `online`: done. Their boxes carry `player` and `hit(h)`; we take the `player` way first, so a push is sent once
 - For `hud`: the garage pane reads `play.vehicles.list` and calls `bring(id)`
 
-## The next ten steps
-1. A car driving on a real street in Yaowarat, whatever it looks like: `road.sh` first, then play.js
-2. Repair what these two show; then get in and out of a parked taxi and of a hailed car, watching door, driver and body
-3. The body in the seat: hands, feet and head in all kinds of vehicles, getting in and out
-4. Glass, rain and wipers, headlamps on road and walls: Yaowarat at night in rain
-5. Every vehicle with its real paint from three metres behind and from the seat; wheel houses, mirrors, cabin colours
-6. Dust, spray, tracks and wake, one picture each; the long-tail on the river
-7. Feel: `follow.mjs`, then hairpins and slopes at Doi Suthep; Rama VIII bridge, a U-turn on Sathorn, a soi with the scooter
-8. Blocked lanes in the sois: find out whose they are, tell the owner with a plan from `map.mjs`
-9. Measure: frame time, draw calls, phones, `?win`
-10. Listen to every engine, horn, door
+## The next steps
+1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
+2. Dust, tracks and dents from near; wheel arches; the front of the tuk-tuk inside
+3. Hills: Doi Suthep, and a drive on a country road
+4. Phones, and Windows
+5. The good benches for parked tuk-tuks close by
 
 Postcards: a long-tail at speed against the evening sun, spray lit from behind, Wat Arun in the haze (golden hour); the taxi's windscreen in Yaowarat in rain, neon in
 the drops, needles glowing, wipers half way (night); a tuk-tuk's chrome, stitched seat and hanging garland an arm's length away, the street blurred behind (close).

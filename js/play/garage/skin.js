@@ -208,7 +208,7 @@ void main() {
     e = vec3(1., .05, .02) * t * 2.2 * vC.x;
     a = vec3(.012);
   } else if (m == 11) { // flowers of a garland
-    a = mix(vec3(.75, .72, .62), vec3(.80, .38, .03), step(.6, fract(L.y * 28.)));
+    a *= .75 + .5 * ns(vW * 3. + L.yz * 40.).g;
     ro = .9;
   } else if (m == 12) { // doors from within: card below, armrest and pocket as shadows
     float y = (L.y - uCabB.z) / .5;   // 0 at the belt, -1 half a metre lower
