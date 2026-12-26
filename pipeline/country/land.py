@@ -459,12 +459,12 @@ def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
 
 # ---- what there is ----
 CREDITS = [
-    "Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Buildings and trees taken off, changed",
-    "Pictures: contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0)",
-    "Land cover: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
-    "Shores, beaches, orchards: © OpenStreetMap contributors, Overture Maps Foundation (ODbL)",
+    "Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Buildings and trees taken off",
+    "Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
+    "Pictures: contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0), colours changed",
+    "Water, beaches, orchards: © OpenStreetMap contributors, Overture Maps Foundation (ODbL)",
     "Height of the woods: Potapov et al. 2021, GLAD, University of Maryland (CC BY 4.0)",
-    "Crop maps (CC BY 4.0): oil palm and coconut by Descals et al., rice by Sun et al., rubber by Ahrends et al.",
+    "Crops: oil palm and coconut by Descals et al., rice by Sun et al., rubber by Ahrends et al. (CC BY 4.0)",
 ]
 
 
