@@ -13,6 +13,7 @@
 //           rough = 1             how wild the walls are
 //           hollow = 1            how deep the hollows in the walls are
 //           ledges = 1            how much they step
+//           crags = 0             how far great blades and gullies break up the crown (1 for whole islands)
 //           drip = 1              dripstone under what hangs over
 //           shoulder = 0.6        height at which the wall ends and the round crown begins, as a share of h
 //           round = 0.5           how far in the crown goes on rising, as a share of the half width
@@ -20,6 +21,7 @@
 //           relief: { x, z, step, w, rows: [...] }  heights of the crown, known from a survey, instead of the dome
 //           cuts: [{ pts: [[x, y, z, r], ...], rough }]           tunnels and caves: tubes taken out of the rock
 //           adds: [{ pts: [[x, y, z, r], ...], rough }]           and put on it
+//           hangs: [{ pts, rough }]                               put on it last of all: dripstone that hangs in the mouths of caves
 //           gashes: [{ a: [x, z], b: [x, z], w, h, y = 0 }]       a cleft from a to b, w wide at its floor y and closed h above it: one side
 //                                                                 upright (left of the way from a to b), the other leaning against it
 //           profile: [[y, back], ...]                             how far the wall stands back at each height, besides all else
@@ -171,7 +173,7 @@ const end = (o) => {
 };
 export const field = (rock) => end(fielding(rock));
 function* make(rock) {
-  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
+  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, crags = 0, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], hangs = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
   const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), M = 10, x0 = min(...xs) - M, x1 = max(...xs) + M, z0 = min(...zs) - M, z1 = max(...zs) + M, size = max(x1 - x0, z1 - z0); // prettier-ignore
   const S = clamp(h / 62, 0.22, 1.15), // small rocks have small forms
     K = 1 / clamp(h / 45, 0.45, 1),
@@ -206,7 +208,8 @@ function* make(rock) {
         rough *
         (9 * noise3(x / 34 + o, 3.3, z / 34) +
           5 * noise3(x / 13, 7.7 + o, z / 13) +
-          2.2 * (1 - 3 * abs(noise3(x / 6, 1.1, z / 6 + o))));
+          2.2 * (1 - 3 * abs(noise3(x / 6, 1.1, z / 6 + o))) +
+          (crags && crags * (24 - 75 * abs(noise3(x / 62 + 0.25 * noise3(x / 21, 2.2, z / 21), 5.1 + o, z / 62)))));
       return t;
     },
     C = yield* new Sheet(x0, z0, x1, z1, clamp(size / 170, 0.7, 3)).fill(crown);
@@ -245,6 +248,7 @@ function* make(rock) {
   };
   const C_ = cuts.map((c) => [tube(c.pts), c.rough ?? 1]),
     A_ = adds.map((c) => [tube(c.pts), c.rough ?? 1]),
+    H_ = hangs.map((c) => [tube(c.pts), c.rough ?? 1]),
     G_ = gashes.map(gash),
     P_ = planes.map((p) => ({ ...p, l: hypot(...p.n) }));
   const f = (x, y, z) => {
@@ -286,6 +290,11 @@ function* make(rock) {
           0.8,
         );
       }
+    }
+    for (const [g, k] of H_) {
+      const e = g(x, y, z);
+      if (e < 6)
+        v = -smin(-v, e + k * (0.7 * noise3(x / 1.9 + o, y / 9, z / 1.9) + 0.25 * noise3(x / 0.8, y / 2.2, z / 0.8)), 1.2);
     }
     return min(v, y - foot);
   };

@@ -242,3 +242,152 @@ export function stalls(g, line, y, { depth = 2.6, h = 2.5, colour = 0x3a7a9a, fa
     });
   }
 }
+// ---- a lane of small shops ----
+const NAMES = {
+  food: [['ครัวริมเล', 'RIM LAY KITCHEN'], ['อาหารตามสั่ง', 'THAI FOOD'], ['โรตีบังหมาน', 'BANG MAN ROTI'], ['ซีฟู้ดเจ๊หนู', 'SEAFOOD']],
+  bar: [['บาร์กะลา', 'COCONUT SHELL BAR'], ['น้ำผลไม้ปั่น', 'FRUIT SHAKES'], ['กาแฟปากอ่าว', 'PAK AO COFFEE'], ['ไอศกรีมกะทิ', 'COCONUT ICE CREAM']],
+  shop: [['ร้านชำป้าสม', 'MINIMART'], ['เสื้อผ้าชายหาด', 'BEACH WEAR'], ['ของฝาก', 'SOUVENIRS'], ['ร้านยา', 'PHARMACY']],
+  trip: [['ตั๋วเรือ', 'BOAT TICKETS'], ['ดำน้ำตื้น', 'SNORKEL TRIPS'], ['เรียนปีนผา', 'CLIMBING SCHOOL'], ['ซักอบรีด', 'LAUNDRY']],
+  rest: [['นวดแผนไทย', 'THAI MASSAGE'], ['นวดเท้า', 'FOOT MASSAGE']],
+}; // prettier-ignore
+const KINDS = ['food', 'bar', 'shop', 'trip', 'rest', 'shop', 'bar', 'food', 'trip'];
+/** One small shop of wood under a roof of palm or iron, w wide, d deep, its open front at z = 0 looking to +z */
+export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
+  let s = seed * 7919 + 13;
+  const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
+    h = 2.75, palm = roof ?? dice() < 0.55, wall = [0x8a6a48, 0x6f523a, 0x9a8058, 0x4f7f86, 0xb9a888][floor(dice() * 5)]; // prettier-ignore
+  g.ink('teak', 0x8a7254, { q: 1, age: 0.6 }).box(0, -0.6, -d / 2, w, 0.85, d, { no: 'y' });
+  g.ink('teak', wall, { age: 0.55 });
+  g.box(0, 0.25, -d + 0.05, w, h - 0.25, 0.1).both((g) => g.box(w / 2 - 0.05, 0.25, -d * 0.62, 0.1, h - 0.25, d * 0.76));
+  g.ink('teak', 0x6a4c30, { age: 0.5 });
+  if (g.fine)
+    g.both((g) => g.box(w / 2 - 0.08, 0.25, -0.12, 0.14, h - 0.25, 0.14)).box(0, h - 0.14, -0.12, w, 0.14, 0.14, { under: true });
+  // the roof: hipped, of palm leaves, or a lean-to of iron
+  if (palm) {
+    const a = w / 2 + 0.7, f = 1.3, b = -d - 0.6, r = h + 0.42 * d, m = -d / 2, k = max(0.3, a - d * 0.55), e = h - 0.35; // prettier-ignore
+    g.ink('thatch', undefined, { age: 0.4 });
+    g.quad([-a, e, f], [a, e, f], [k, r, m], [-k, r, m]).quad([a, e, b], [-a, e, b], [-k, r, m], [k, r, m]);
+    g.tri([a, e, f], [a, e, b], [k, r, m]).tri([-a, e, b], [-a, e, f], [-k, r, m]);
+  } else
+    g.ink('iron', [0x8c4a34, 0x3f6f58, 0x9aa0a0, 0x3a6688][floor(dice() * 4)], { p: 1, age: 0.6 }).quad([-w / 2 - 0.4, h + 0.02, 1.4], [w / 2 + 0.4, h + 0.02, 1.4], [w / 2 + 0.4, h + 0.75, -d - 0.4], [-w / 2 - 0.4, h + 0.75, -d - 0.4]); // prettier-ignore
+  if (sign && g.fine) {
+    g.push().move(0, h - 0.1, palm ? 0.35 : 0.3);
+    P.sign(g, sign, min(w * 0.72, 4.2), 0.62, { back: [0x1f4a52, 0x6a2a20, 0xf2ead8, 0x2a2a28][floor(dice() * 4)], ink: 0xf6e2b0, night: true }); // prettier-ignore
+    g.pop();
+  }
+  if (!g.fine) return;
+  g.solid(false);
+  if (kind === 'shop') {
+    for (let j = 0; j < 4; j++) {
+      g.ink('teak', 0x8a6a48).box(0, 0.5 + j * 0.52, -d + 0.38, w - 0.5, 0.04, 0.5, { under: true });
+      for (let k = 0, n = floor((w - 0.6) / 0.34); k < n; k++) g.ink('plain', WARES[floor(dice() * WARES.length)]).box(-w / 2 + 0.5 + k * 0.34, 0.54 + j * 0.52, -d + 0.4, 0.24, 0.16 + 0.2 * dice(), 0.3); // prettier-ignore
+    }
+    for (let k = 0; k < floor(w / 0.55) - 1; k++) g.ink('cloth', WARES[floor(dice() * WARES.length)]).plate([[-0.22, 0], [0.22, 0], [0.22, 0.85], [-0.22, 0.85]].map(([X, Y]) => [X - w / 2 + 0.6 + k * 0.55, Y + h - 1.05]), -0.25, 0); // prettier-ignore
+    g.ink('teak', 0x7a5a3a).box(w * 0.28, 0.25, -1.2, 1.4, 0.95, 0.6);
+  } else if (kind === 'food') {
+    for (const [x, z] of [
+      [-w * 0.27, -1.1],
+      [w * 0.2, -1.2],
+      [-w * 0.05, -2.8],
+    ]) {
+      g.ink('teak', 0x9a7a52).box(x, 0.95, z, 1.1, 0.05, 0.75, { under: true }).box(x, 0.25, z, 0.1, 0.7, 0.1);
+      for (const q of [-1, 1]) g.ink('plain', 0xc8402e).box(x + q * 0.85, 0.7, z, 0.36, 0.05, 0.36, { under: true }).box(x + q * 0.85, 0.25, z, 0.28, 0.45, 0.28); // prettier-ignore
+    }
+    g.ink('steel').box(w * 0.22, 0.25, -d + 0.65, w * 0.46, 0.85, 0.7);
+  } else if (kind === 'bar') {
+    g.ink('bamboo')
+      .box(0, 0.25, -1.9, w * 0.72, 1.05, 0.5)
+      .ink('teak', 0x5a3c24)
+      .box(0, 1.3, -1.85, w * 0.78, 0.06, 0.66, { under: true });
+    for (let k = 0; k < 4; k++) g.ink('teak', 0x6a4a30).ball(-w * 0.28 + k * w * 0.19, 0.95, -1.05, 0.18, 0.05, 0.18, 8).box(-w * 0.28 + k * w * 0.19, 0.25, -1.05, 0.06, 0.68, 0.06); // prettier-ignore
+    for (let k = 0; k < 14; k++)
+      g.ink('glass', [0x3a6a3a, 0x8a5a2a, 0xb0c8c0][k % 3]).box(-w * 0.32 + k * w * 0.046, 1.5, -d + 0.3, 0.08, 0.28, 0.08);
+    g.ink('teak', 0x6a4a30).box(0, 1.46, -d + 0.3, w * 0.72, 0.04, 0.3, { under: true });
+    for (let k = 0; k < 7; k++) g.ink('lamp', [0xffc070, 0xff9060, 0xffe0a0][k % 3]).ball(-w * 0.45 + k * w * 0.15, h - 0.35 - 0.12 * (k % 2), 0.1, 0.07, 0.09, 0.07, 6); // prettier-ignore
+  } else if (kind === 'rest') {
+    for (let k = 0, n = floor(w / 1.5); k < n; k++) {
+      const x = -w / 2 + 1 + k * 1.5; // prettier-ignore
+      g.ink('cloth', [0xd8a040, 0x9a3a4a, 0x3a7a78][k % 3]).box(x, 0.25, -d * 0.55, 0.9, 0.22, 2.0).ink('cloth', 0xf0ece0).box(x, 0.47, -d * 0.55 - 0.75, 0.5, 0.12, 0.34); // prettier-ignore
+    }
+  } else {
+    g.ink('teak', 0x7a5a3a).box(0, 0.25, -1.1, w * 0.6, 0.95, 0.6);
+    // pictures of islands and prices on the wall
+    for (let k = 0, n = floor(w / 1.1) - 1; k < n; k++) g.ink('plain', [0x3a9aa8, 0x2a6a9a, 0x5a9a5a, 0xe8d8a8][floor(dice() * 4)]).box(-w / 2 + 1 + k * 1.1, 1.3, -d + 0.13, 0.85, 1.0, 0.04); // prettier-ignore
+  }
+  g.solid(true);
+}
+/** Shops on both sides of a way along points [x, z], in parts of about 45 m. off: metres from the middle of the way to their fronts. y(x, z): their ground.
+ *  skip: [[from, to], ...] metres along it without any; sides: [-1, 1]. -> [[x, z, turn, kind], ...] */
+export function lane(
+  P,
+  name,
+  line,
+  {
+    off = 3,
+    sides = [-1, 1],
+    seed = 1,
+    skip = [],
+    y = P.ground,
+    w: [w0, w1] = [5, 7.5],
+    d = 5,
+    gap = 0.9,
+    fill = 0.86,
+    night = 0.3,
+  } = {},
+) {
+  let s = seed * 6151 + 3, run = 0; // prettier-ignore
+  const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
+    groups = new Map(), all = []; // prettier-ignore
+  const free = { [-1]: 0, 1: 0 };
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i], b = line[i + 1], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; // prettier-ignore
+    for (const side of sides) {
+      let t = max(1, free[side] - run);
+      while (t < l - 3) {
+        const w = w0 + (w1 - w0) * dice(), m = t + w / 2, empty = dice() > fill, k = floor(dice() * KINDS.length); // prettier-ignore
+        if (t + w > l + 1.5) break;
+        t += w + gap * (0.5 + dice());
+        if (empty || skip.some(([p, q]) => run + m + w / 2 > p && run + m - w / 2 < q)) continue;
+        // left of the way (side -1) is [uz, -ux]
+        const nx = side < 0 ? uz : -uz, nz = side < 0 ? -ux : ux, x = a[0] + ux * m + nx * off, z = a[1] + uz * m + nz * off, kind = KINDS[k], names = NAMES[kind], turn = (atan2(-nx, -nz) * 180) / PI; // prettier-ignore
+        const o = [x, z, turn, kind, w, names[floor(dice() * names.length)], floor(dice() * 1e4)],
+          key = floor((run + m) / 45);
+        (groups.get(key) || groups.set(key, []).get(key)).push(o);
+        all.push(o);
+        if (night) P.lamp(x - nx * 0.6, y(x, z) + 2.4, z - nz * 0.6, night, 0xffc890, { r: 7 });
+      }
+      free[side] = run + t;
+    }
+    run += l;
+  }
+  for (const [k, rows] of groups)
+    P.part(`${name} ${k}`, { near: 180, close: 30 }, (g) => {
+      for (const [x, z, turn, kind, w, sign, seed] of rows)
+        g.at(x, y(x, z), z, turn, 1, (g) => shack(P, g, kind, { w, d, sign, seed }));
+    });
+  return all;
+}
+/** palms along a line [x, z], every so many metres, a little out of line */
+export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'coconut', off = 2.5 } = {}) {
+  let s = seed * 3571 + 11, left = 0; // prettier-ignore
+  const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i], b = line[i + 1], l = hypot(b[0] - a[0], b[1] - a[1]); // prettier-ignore
+    let t = left;
+    for (; t < l; t += every * (0.6 + 0.8 * dice())) {
+      const x = a[0] + ((b[0] - a[0]) * t) / l + (dice() - 0.5) * 2 * off, z = a[1] + ((b[1] - a[1]) * t) / l + (dice() - 0.5) * 2 * off; // prettier-ignore
+      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0 });
+    }
+    left = t - l;
+  }
+}
+/** kayak, 3.6 m, along z */
+export const kayak = (g) => {
+  const n = g.sides(10, 5), w = (t) => 0.38 * Math.sqrt(max(0, 1 - (2 * t - 1) ** 2)) + 0.02; // prettier-ignore
+  const R = (v) => (u) => [
+    (u * 2 - 1) * w(v),
+    0.3 - 0.28 * (1 - (u * 2 - 1) ** 2) * Math.sqrt(w(v) / 0.4) + 0.12 * (2 * v - 1) ** 2,
+    (v - 0.5) * 3.6,
+  ];
+  g.ink('glaze', COPY).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
+};
