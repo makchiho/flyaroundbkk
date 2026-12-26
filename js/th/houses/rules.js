@@ -126,7 +126,8 @@ export function form(k, st, s, L, W, H) {
     if (st === S1.POLES || st === S1.GRANARY) f.H = H = Math.max(H, 4.4);
     f.hr = Math.min(W * mix(a, b, s), most);
     f.ov = ov;
-    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2);
+    // tall enough for a door below the eaves, which hang the lower the steeper the roof is
+    f.wt = Math.max(H - f.hr * 0.55, foot + 2.2 + (1.5 * ov * f.hr) / Math.max(W, 1));
     f.rl = hash8(s) < hip ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;

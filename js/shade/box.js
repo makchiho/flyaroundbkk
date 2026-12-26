@@ -37,7 +37,7 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
     if (abs(st - 9.5) < 1.) H = max(H, 4.4);
     a.x = min(W * mix(q.x, q.y, s), q.z);
     a.z = q.w;
-    b = vec3(max(H - a.x * .55, z.y + 2.2), H, z.y);
+    b = vec3(max(H - a.x * .55, z.y + 2.2 + 1.5 * a.z * a.x / max(W, 1.)), H, z.y);
     if (fract(s * 13.7) < z.x) a.y = max(.5 - W / L * .45, .02);
     if (st > 10.5) a.w = .6;
   } else if (k < 2.5) {
