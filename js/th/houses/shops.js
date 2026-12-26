@@ -1,6 +1,6 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
-import { M, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import * as T from './things.js';
 import { room } from './rooms.js';
 const frac = (v) => v - Math.floor(v);
@@ -20,7 +20,9 @@ function bay(b, w, i, L, env) {
     style = upperStyle(same && u(4) < 0.7 ? rnd(unitKey(s, w.l, w.face, 0), 3) : u(3), b.town, b.f.wt, b.k === 0 ? st : 0),
     hs = u(21),
     jt = u(23),
-    opn = home ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
+    ty = b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    // the first of the three boards of a home says that the house is to let: that one is shut
+    opn = home || (ty === 8 && u(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -43,7 +45,7 @@ function bay(b, w, i, L, env) {
     style,
     hs,
     jt,
-    ty: b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    ty,
     opn,
     wall,
     same,
@@ -66,7 +68,7 @@ function upper(m, b, B, j, fh, fine, r) {
   if (style === 0) {
     const O = [0.42, bw - 0.42, 1.02, top - 0.42];
     wall(m).pierced(x0, x1, 0, top, z, [O], fine ? 0.13 : 0);
-    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.005), { trim, n: 4, r: r1, fine, light: fine ? 0.36 : 0 });
+    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.014), { trim, n: 4, r: r1, fine, light: fine ? 0.36 : 0 });
     if (fine) m.ink(dim(paint, 1.05), M.plain, 9, 20).box(O[0] - 0.08, O[1] + 0.08, O[2] - 0.09, O[2], z, z + 0.09, 'b');
   } else if (style === 6) {
     m.ink(mix(paint, [0.4, 0.47, 0.52], 0.55), M.plain, 9, 60).wall(x0, x1, 0, 0.92, z);
@@ -86,7 +88,7 @@ function upper(m, b, B, j, fh, fine, r) {
     m.side(x0, back, z, 0, top, 1).side(x1, back, z, 0, top, -1);
     m.ink([0.56, 0.55, 0.52], M.plain, 5, 10).under(x0, x1, back, 0, top);
     m.ink([0.34, 0.24, 0.19], M.tile, u(33) * 255, 20, 30, 70).top(x0, x1, back, 0, 0.0);
-    const q = fine ? back - 0.08 : back + 0.004;
+    const q = fine ? back - 0.08 : back + 0.014;
     door(m, d0, d1, 2.05, q, woodPaint(h11(r1 * 7)), { r: r1, fine });
     if (w1 - w0 > 0.5) window(m, w0, w1, 0.85, 2.05, q, { trim, n: 3, r: r1, fine });
     if (u(9) < 0.55) {
@@ -126,15 +128,15 @@ function upper(m, b, B, j, fh, fine, r) {
     wall(m).pierced(x0, x1, 0, top, z, at.map((x) => [x - 0.56, x + 0.56, y0, yt]), fine ? 0.1 : 0); // prettier-ignore
     at.forEach((x, c) => {
       const r2 = h21(c, j + r1 * 17),
-        q = z - (fine ? 0.1 : -0.005),
+        q = z - (fine ? 0.1 : -0.014),
         leaf = (a, d, zz) => m.ink(dim(wd, 0.95), M.shutter, r2 * 255, 40, 2).wall(a, d, y0, y1, zz);
       window(m, x - 0.56, x + 0.56, y1 + 0.03, yt, q, { trim: dim(wd, 0.8), n: 3, r: r2, fine: false });
       if (r2 > 0.62) {
         glass(m, r2).quad(
-          [x - 0.56, y0, q + 0.004],
-          [x + 0.56, y0, q + 0.004],
-          [x + 0.56, y1, q + 0.004],
-          [x - 0.56, y1, q + 0.004],
+          [x - 0.56, y0, q + 0.01],
+          [x + 0.56, y0, q + 0.01],
+          [x + 0.56, y1, q + 0.01],
+          [x - 0.56, y1, q + 0.01],
           [0, 0, 1, 0.8],
         );
         const o = Math.min(0.53, cw / 2 - 0.58);
@@ -160,15 +162,7 @@ function upper(m, b, B, j, fh, fine, r) {
     if (u(27) < 0.7 && j % 2) {
       const h = (bw - 0.56) * 0.27,
         y = fh * 0.32;
-      m.ink([0.4, 0.4, 0.4], M.steel).box(0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, z + 0.14, 'b');
-      m.ink(0xffffff, M.sign, Math.floor(u(22) * 16) * 3 + Math.floor(u(28) * 3), u(28) < 0.7 ? 1 : 0).wall(
-        0.28,
-        bw - 0.28,
-        y,
-        y + h,
-        z + 0.145,
-        true,
-      );
+      board(m, 0.24, bw - 0.24, y - 0.04, y + h + 0.04, z, 0.14, Math.floor(u(22) * 16) * 3 + Math.floor(u(28) * 3), u(28) < 0.7 ? 1 : 0); // prettier-ignore
     }
   }
   m.sky = sky;
@@ -321,15 +315,7 @@ function sign(m, b, B, L, H, env) {
   const sh = Math.min((L.bw - 0.16) * 0.235, 0.98),
     y = L.g < 3.8 ? L.g - 0.42 : 3.02,
     lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
-  m.ink([0.34, 0.34, 0.34], M.steel).box(0.08, L.bw - 0.08, y, y + sh, 0, 0.13, 'b');
-  m.ink(0xffffff, M.sign, ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0).wall(
-    0.12,
-    L.bw - 0.12,
-    y + 0.04,
-    y + sh - 0.04,
-    0.134,
-    true,
-  );
+  board(m, 0.08, L.bw - 0.08, y, y + sh, 0, 0.13, ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0);
 }
 // what stands and hangs at the foot of a front
 const ROADSIDE = 2.3;
@@ -365,29 +351,68 @@ export function side(m, b, w, detail) {
     n = Math.floor(w.l / 3.7);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w, 0.02);
-  for (let i = 0; i < n; i++)
-    for (let j = 0; 1 + (j + 1) * fh < H - 0.6; j++) {
-      const cr = h21(i + s * 37, j + s * 37);
-      if (cr > 0.72) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
-    }
+  // the back of a row: every owner has a kitchen and a bathroom window on each floor
+  const R = lay(w.l, H),
+    rear = w.rear && fh > 2.2,
+    baths = [];
+  if (rear)
+    for (let i = 0; i < R.n; i++)
+      for (let j = 0, y = g - fh; y + 0.8 < H - 1.4; j++, y += fh) {
+        const cr = h21(i + s * 37, j + s * 37),
+          x = -w.l / 2 + i * R.bw;
+        if (cr > 0.12) holes.push([x + 0.5, x + R.bw * 0.56, y + 1, Math.min(y + 2.1, H - 0.4), cr]);
+        baths.push([x + R.bw - 1.15, x + R.bw - 0.55, y + 1.75, Math.min(y + 2.25, H - 0.3)]);
+      }
+  else
+    for (let i = 0; i < n; i++)
+      for (let j = 0; 1 + (j + 1) * fh < H - 0.6; j++) {
+        const cr = h21(i + s * 37, j + s * 37);
+        if (cr > 0.72) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
+      }
   // back doors where there is room to open them
   const doors = [];
-  if (fine && !b.tris && w.face > 1 && w.free > 1.5)
+  if (fine && (w.rear || (!b.tris && w.face > 1)) && w.free > 1.5)
     for (let i = 0, u = lay(w.l, H); i < u.n; i++)
       if (h21(i + 7, s * 53) < 0.6) doors.push([-w.l / 2 + i * u.bw + 0.5, -w.l / 2 + i * u.bw + 1.35, 0, 2.02, h21(i, s * 91)]);
   const open = [...doors, ...holes.filter((h) => !doors.some((d) => d[0] < h[1] && d[1] > h[0] && h[2] < 2.1))];
-  party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  if (rear) {
+    const same = h11(s * 19.3 + 4) < 0.45;
+    for (let i = 0; i < R.n; i++) {
+      const x = -w.l / 2 + i * R.bw,
+        mine = open.filter((h) => h[0] >= x - 0.01 && h[1] <= x + R.bw + 0.01),
+        key = unitKey(s, w.l, w.face, i),
+        c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.42);
+      plaster(m, b, c, 1.09).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
+      // soot over the kitchen's fan, a clothes rail on two brackets
+      if (fine && rnd(key, 50) < 0.5)
+        m.ink([0.45, 0.46, 0.46], M.steel).pipe([[x + R.bw * 0.6, g - 0.9, 0], [x + R.bw * 0.6, g - 0.9, 0.22], [x + R.bw * 0.6, Math.min(g + 2, H), 0.22]], 0.09, 6); // prettier-ignore
+      if (fine && w.free > 1.2 && rnd(key, 51) < 0.45 && g + 2.2 < H) {
+        const k = g + fh * Math.floor(rnd(key, 52) * Math.max(1, Math.floor((H - g) / fh)));
+        m.ink([0.5, 0.5, 0.48], M.steel).rod([x + 0.5, k + 0.95, 0], [x + 0.5, k + 0.95, 0.5], 0.012, 4).rod([x + R.bw * 0.56, k + 0.95, 0], [x + R.bw * 0.56, k + 0.95, 0.5], 0.012, 4); // prettier-ignore
+        T.washing(m, x + 0.45, x + R.bw * 0.58, k + 0.97, 0.45, (q) => rnd(key, q + 53));
+      }
+    }
+    for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
+  } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
   for (const h of open) {
-    if (doors.includes(h))
-      door(m, h[0], h[1], h[3], -0.1, pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]), { r: h[4] }); // prettier-ignore
-    else {
-      const z = fine ? -0.1 : 0.004;
+    if (doors.includes(h)) {
+      const c = pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]);
+      door(m, h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, -0.085, c, { r: h[4] });
+      m.ink(dim(c, 0.8), M.wood, 9, 12, 40, 255);
+      m.box(h[0], h[0] + 0.045, 0, h[3], -0.1, -0.045, 'b').box(h[1] - 0.045, h[1], 0, h[3], -0.1, -0.045, 'b');
+      m.box(h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, h[3], -0.1, -0.045, 'bu');
+    } else {
+      const z = fine ? -0.1 : 0.014;
       m.ink([0.42, 0.42, 0.4], M.plain).wall(h[0], h[1], h[2], h[3], z);
       glass(m, h[4], 0, 2).wall(h[0] + 0.06, h[1] - 0.06, h[2] + 0.06, h[3] - 0.06, z + 0.012, true);
       if (fine && h[4] > 0.86) bars(m, h[0], h[1], h[2], h[3], -0.01, Math.floor(h[4] * 9999), false);
     }
   }
   m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
+  if (w.free > 1.5 && w.l > 5 && h11(s * 5.3 + w.face) < 0.3) {
+    const x = (h11(s * 6.1 + w.face) - 0.5) * (w.l - 4);
+    T.creeper(m, x - 1.8, x + 1.8, Math.min(H - 0.5, 2.5 + 5 * h11(s * 8.3)), (n) => rnd(Math.floor(s * 1e6) + w.face, n));
+  }
   // an advert painted long ago
   if (s > 0.86 && w.l > 8 && H > 7) {
     const h = (w.l - 2) * 0.25;
@@ -396,7 +421,7 @@ export function side(m, b, w, detail) {
       w.l / 2 - 1,
       H - 1.2 - h,
       H - 1.2,
-      0.006,
+      0.014,
       true,
     );
   }
