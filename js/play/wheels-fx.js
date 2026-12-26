@@ -60,14 +60,16 @@ void main() {
     float veil = smoothstep(.38, .74, ns(vQ * .13 + vK.y * 7. + vK.z * .03).r * .75 + .42 * a), px = fwidth(vQ.x);
     vec2 q = vQ * (3.6 - 1.2 * vK.z) + vK.y * 31., i = floor(q), h = h22(i);
     float fleck = smoothstep(.30, .12, length(fract(q) - .3 - .4 * h)) * step(.45, h11(h.x * 57.)) * smoothstep(.16, .04, px);
-    a = max(veil * a * .8, fleck * sqrt(a));
+    // the veil is torn into fine strands, so that light falls through it
+    veil *= mix(.75, smoothstep(.30, .70, ns(vQ * vec2(.9, .35) + vK.y * 13. - vK.z * .12).g), smoothstep(.12, .03, px));
+    a = max(veil * a * .85, fleck * sqrt(a));
   } else if (vK.x < 2.5) a *= smoothstep(.12, .75, ns(vQ * .11 + vK.y * 7. + vK.z * .02).r + .35 * a);
   a *= vC.a;
   if (a < .003) discard;
   vec3 c = vC.rgb;
   if (vK.x > 3.5) c *= 6. * (1. - vK.z);
   else if (vK.x > .5 && vK.x < 1.5 || vK.x > 2.5)   // water is white all through, and lights up against the sun
-    c *= uSkyCol * 1.05 + uGndCol * .25 + uSunCol * (.10 + .30 * max(uSun.y, 0.) + .32 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 4.)) * step(0., uSun.y) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .7 + uNight * .014;
+    c *= uSkyCol * 1.05 + uGndCol * .25 + uSunCol * (.10 + .30 * max(uSun.y, 0.) + .62 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 5.)) * step(0., uSun.y) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .7 + uNight * .014;
   else c *= uSkyCol * .5 + uGndCol * .3 + uSunCol * (max(uSun.y, .2) * .32 + .16 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 5.)) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .55 + uNight * .012;
   gl_FragColor = vec4(c * a, vK.x > 3.5 ? 0. : a);
 }`;
@@ -391,7 +393,7 @@ function boat(dt, rig, S, m) {
     for (let k = due('screw', few * abs(rig.gas) * (S.shaft ? 80 : 50), dt); k-- > 0;) {
       const p = on(x + wide(0.4), z + wide(0.3)),
         drop = random() < 0.45,
-        u = (S.shaft ? 2.4 + random() * 3.2 : 1.2 + random() * 1.8) * g * (drop ? 1.15 : 0.85),
+        u = (S.shaft ? 2.8 + random() * 3.8 : 1.2 + random() * 1.8) * g * (drop ? 1.15 : 0.85),
         go = 1.5 + random() * 3; // thrown backwards, while the boat runs away from it
       puff(p[0], p[1], p[2], v[0] * 0.45 - m[0] * go + ax * wide(1.6), u, v[2] * 0.45 - m[2] * go + az * wide(1.6), 0.7 + random() * 0.5, drop ? 0.07 : 0.4, drop ? 0.06 : 2.3, drop ? 3 : 1, drop ? 0.9 : 0.9, WHITE); // prettier-ignore
     }

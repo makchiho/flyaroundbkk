@@ -200,8 +200,7 @@ void main() {
     ro = .42;
     f0 = .045;
   } else if (m == 9) {  // mirror
-    vec3 r = uBack > .5 ? normalize(world(vec3(-1., .02 + vW.y * .10, vW.x * .34))) : reflect(-V, N);
-    e = street(r, vP, max(L.y, .1), .10) * .8;   // the houses and the road behind, as in the glass
+    e = uBack > .5 ? behind(normalize(vec3(-1., .01 + vW.y * .07, vW.x * .30)), vP, max(L.y, .1)) * .85 : street(reflect(-V, N), vP, max(L.y, .1), .1) * .8;
     a = vec3(0.);
     ro = .1;
   } else if (m == 10) { // the red lamp that says the cab is free, seen from behind it is a box
