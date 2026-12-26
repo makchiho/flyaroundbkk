@@ -91,7 +91,7 @@ function* corridor(g, l, seed) {
 const LIGHTS = [[-13.2, 0, 13.9, 0, 1.25, 12, 46], [12.6, 0, 13.9, 0, 1.25, 12, 46], [-13.2, 0, -14.8, 180, 1.25, 12, 46], [12.6, 0, -14.8, 180, 1.25, 12, 46], [-0.3, 0, -14.8, 180, 1.25, 12, 46], [0, 0, 27, 0, 1.25, 12, 46], [25.4, 0, 0, 90, 1.25, 12, 46], [-25.8, 0, 0, -90, 1.25, 12, 46]]; // prettier-ignore
 export function* build(P) {
   P.skin(skin(LIGHTS));
-  P.flood(0xffb060, 1.25, 20);
+  P.flood(0xffc07c, 1, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {
     P.paving(g, lawn, { mat: 'lawn', colour: 0x647c36, ink: { p: 0.22, age: 0.35 }, lift: 0.03, cell: 14 }); // prettier-ignore

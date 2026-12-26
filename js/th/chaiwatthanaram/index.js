@@ -35,7 +35,7 @@ const LIGHTS = [
 ]; // prettier-ignore
 export function* build(P) {
   P.skin(skin(LIGHTS));
-  P.flood(0xffa04a, 1.15, 17);
+  P.flood(0xffb468, 1.05, 17);
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.12, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore

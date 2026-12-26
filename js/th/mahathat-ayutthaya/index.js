@@ -16,7 +16,7 @@ const T1 = 0.9, // of the outer terrace
 const LIGHTS = [[-14, 0, 30, -30, 1.4, 14, 42], [14, 0, 30, 30, 1.4, 14, 42], [28, 0, 8, 80, 1.4, 14, 42], [-28, 0, 8, -80, 1.4, 14, 42], [27, 0, -20, 120, 1.4, 14, 42], [-27, 0, -20, -120, 1.4, 14, 42], [0, 0, -29, 180, 1.4, 14, 42], [13.5, 0, 60, 90, 0.8, 8, 28], [-12.5, 0, 60, -90, 0.8, 8, 28], [13.5, 0, 86, 90, 0.8, 8, 28], [-12.5, 0, 86, -90, 0.8, 8, 28], [43.5, 0, 42, -90, 1, 9, 42], [43.5, 0, 12, -90, 1, 9, 42], [43.5, 0, -16, -90, 1, 9, 42], [-43.5, 0, 26, 90, 1, 9, 42], [-43.5, 0, -14, 90, 1, 9, 42], [-43, 0, 57, 45, 1, 9, 42], [25, 0, 42, -160, 1, 9, 42], [-22, 0, 45, 130, 1, 9, 42], [22, 0, -43, 40, 1, 9, 42], [-25, 0, -43, -40, 1, 9, 42]]; // prettier-ignore
 export function* build(P) {
   P.skin(skin(LIGHTS));
-  P.flood(0xffa850, 1.15, 13);
+  P.flood(0xffbc74, 1, 13);
   const many = (name, list, o = {}) =>
     P.part(name, { near: 130, close: 12, ...o }, function* (g) {
       for (const [i, q] of list.entries()) {
@@ -232,7 +232,7 @@ export function* build(P) {
     yield* bodhiRoots(g);
   });
   P.part('stone head', { near: 70, close: 22, solid: false }, (g) => headInRoots(g.move(TREE[0], 0, TREE[1]).turn(90)));
-  P.tree('fig', TREE[0] - 0.5, TREE[1] - 0.2, 13, { wide: 6 });
+  P.tree('rain', TREE[0] - 0.55, TREE[1] - 0.1, 9.8, { wide: 6, y: 4.1, lamp: 0 }); // only a crown on the limbs of roots.js: the fig of the engine brings props and a trunk of its own
   P.part('before the head', { near: 80 }, (g) => {
     // a rope at the height of a knee: one sits down here
     const line = [[-44.4, 73.4], [-41.2, 73.4], [-41.2, 82.2], [-44.4, 82.2]]; // prettier-ignore

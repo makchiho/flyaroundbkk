@@ -1,7 +1,7 @@
 // Wat Phra Si Sanphet and Viharn Phra Mongkhon Bophit. Outlines, bearing, trees and walks: the open map (OpenStreetMap through Overture). Dates: Wikipedia and the signs of the Fine
 // Arts Department. The chedis are 17.5 m across on the map; their height, 38 m, is worked out from their proportions, like that of the hall beside.
 import { square } from '../kit/outline.js';
-import { hall, wall as plain } from '../kit/halls.js';
+import { hall, offerings, wall as plain } from '../kit/halls.js';
 import { bargeboard } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
@@ -96,13 +96,21 @@ function* bophit(g) {
   buddha(g, 10.4, { pose: 'earth', skin: 'gold', manner: 'ayutthaya', robe: 0xd9962c });
   g.pop();
   g.ink('lacquer', 0x8a2a1c, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
-  if (g.fine) for (let i = -3; i <= 3; i++) g.ink('gold').ball(i * 0.95, F + 1.1, 1.5, 0.18).ink('petal', 0xf0b0c0).ball(i * 0.95 + 0.45, F + 1.15, 1.5, 0.2); // prettier-ignore
+  if (g.fine) {
+    // candles, incense and lotus three times, between them footed bowls with a little heap of marigolds
+    for (const x of [-2.4, 0, 2.4]) g.at(x, F + 0.9, 1.6, 0, 1, (g) => offerings(g, 1.5));
+    for (const x of [-3.2, -1.2, 1.2, 3.2])
+      g.at(x, F + 0.9, 1.7, 0, 1, (g) => {
+        g.ink('gold', undefined, { age: 0.2 }).round([[0.09, 0], [0.04, 0.03], [0.04, 0.08], [0.17, 0.14], [0.18, 0.16], [0.1, 0.15]], 14); // prettier-ignore
+        for (let i = 0; i < 9; i++) g.ink('petal', i % 3 ? 0xf0a020 : 0xf6c93a).ball(i < 6 ? 0.1 * Math.sin(i * 1.05) : 0.045 * Math.sin(i * 2.1), i < 6 ? 0.18 : 0.235, i < 6 ? 0.1 * Math.cos(i * 1.05) : 0.045 * Math.cos(i * 2.1), 0.05); // prettier-ignore
+      });
+  }
 }
 // floodlights: the three chedis from both sides, the columns of the great viharn, the small chedis: [x, y, z, turn, strength, metres they carry, tilt]
 const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [4.4, 0, 137, 10, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [44, 0, -30, -90, 0.9, 9, 36], [44, 0, 26, -90, 0.9, 9, 36], [44, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
 export function build(P) {
   P.skin(skin(LIGHTS));
-  P.flood(0xffb868, 1.2, 22);
+  P.flood(0xffc484, 1, 22);
   // ---- the ground ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-67.3, -157], [64, -154.9], [65.4, 49], [66.4, 183.2], [-64.6, 185.4], [-65.5, 76.1], [-75.6, 76.1], [-77.3, 66.3], [-75.8, 56.6], [-65.7, 56.4], [-65.8, 17.6]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.16, age: 0.35 }, lift: 0.03, cell: 18 }); // prettier-ignore
