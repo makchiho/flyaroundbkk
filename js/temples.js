@@ -66,8 +66,15 @@ function kind(list, ref, f) {
     b = new Build();
   list.forEach((t, i) => L.set([t[0] - O.x, t[1] + O.z, t[2], t[3], t[4] / 100, t[5], t[6] / 100, 0], i * 8));
   f(b);
-  const full = b.geo(),
-    G = STEPS.map((s) => blunt(full, s)),
+  const full = b.geo();
+  for (const g of hooks.copies)
+    g(
+      full,
+      Float32Array.from(
+        list.flatMap((t) => [t[0], 0, -t[1], t[4] / 100, t[2] / ref[0], t[5] / ref[1], t[3] / ref[2], 0, 0, 0, 0, 0]),
+      ),
+    );
+  const G = STEPS.map((s) => blunt(full, s)),
     u = { uRef: { value: new THREE.Vector4(...ref, 0) } },
     o = { side: 2, defines: { INST: 1 } },
     m = mat(LM_VS, COMMON + LM_FS, u, o),

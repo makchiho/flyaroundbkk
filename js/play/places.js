@@ -3,7 +3,7 @@
 import { hooks, jobs, later } from '../hooks.js';
 import { O } from '../land/frame.js';
 import * as solid from './solid.js';
-import { Soup, blocks } from './soup.js';
+import { Soup, blocksSoon } from './soup.js';
 import { M } from '../build.js';
 import { K } from '../rail/shade.js';
 import { H } from '../hero/solid.js';
@@ -66,6 +66,17 @@ function shape(g, name = '', { flat = false } = {}) {
   const { of } = jobs.at(-1);
 }
 hooks.shape.push(shape);
+// runs a generator a step a job
+function soon(steps, then) {
+  let of = null;
+  const go = () => {
+    const { done, value } = steps.next();
+    if (done) then(value);
+    else jobs.unshift({ f: go, of });
+  };
+  later(go);
+  ({ of } = jobs.at(-1));
+}
 // Copies of one model in a place made by hand: columns, statues, stalls, small chedis
 let sets = 0;
 hooks.copies.push((g, rows) => {
@@ -76,27 +87,34 @@ hooks.copies.push((g, rows) => {
     P = p.array.slice(),
     I = g.index?.array?.slice(),
     m = aM?.itemSize === 1 ? aM.array.slice() : null;
-  later(() => {
-    const b = blocks(P, I, m, READ.aM.soft);
+  soon(blocksSoon(P, I, m, READ.aM.soft), (b) => {
     stat.list.push(['copies', p.count, b.length, rows.length / 12]);
     solid.many(id, rows, b, [0, 0]);
   });
 });
 // street furniture and what stands on roofs
-const numbers = new WeakMap();
+const known = new WeakMap(); // props -> { id, blocks, laid: key -> [rows, frame] until the blocks are known }
 let kinds = 0;
 hooks.props.push((props, key, rows, frame) => {
   if (!props.stands) return;
-  let n = numbers.get(props);
-  if (!n) numbers.set(props, (n = { id: 'props ' + ++kinds + ' ', blocks: null }));
-  if (!rows) return solid.remove(n.id + key);
-  if (!n.blocks) {
+  let n = known.get(props);
+  if (!n) {
+    n = { id: 'props ' + ++kinds + ' ', blocks: null, laid: new Map() };
+    known.set(props, n);
     const { position: P, aM } = props.g.attributes;
-    if (!P.array?.length || P.count > 20000) return;
-    n.blocks = blocks(P.array, props.g.index?.array, aM?.array, READ.aM.soft);
-    stat.list.push(['prop', P.count, n.blocks.length, rows.length / 12, props.range]);
+    if (P.array?.length && P.count < 20000)
+      soon(blocksSoon(P.array.slice(), props.g.index?.array?.slice(), aM?.array?.slice(), READ.aM.soft), (b) => {
+        n.blocks = b;
+        stat.list.push(['prop', P.count, b.length, n.laid.size, props.range]);
+        for (const [k, [r, f]] of n.laid) solid.many(n.id + k, r, b, f);
+        n.laid.clear();
+      });
   }
-  solid.many(n.id + key, rows, n.blocks, frame);
+  if (!rows) {
+    n.laid.delete(key);
+    solid.remove(n.id + key);
+  } else if (n.blocks) solid.many(n.id + key, rows, n.blocks, frame);
+  else n.laid.set(key, [rows, frame]);
 });
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
 solid.layers.push((x, z) => {
