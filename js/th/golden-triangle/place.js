@@ -20,6 +20,8 @@ export const place = {
     { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 57, soft: 12 }, // the old temple above it
   ],
   clear: [
+    { poly: [[-92, -34], [-92, 30], [-60, 22], [-58, -30]], grass: true }, // no house on the edge of the bank, beside the terrace
+    { poly: [[104, -194], [134, -194], [142, -150], [120, -92], [84, -84], [44, -92], [74, -150]], grass: true }, // the view from the hill down to the rivers
     { poly: [[-60, -31], [-60, 12], [-40, 24.6], [-20, 32], [8, 33], [30, 24], [46, 9], [44, -30], [34, -27], [12, -15], [-1, -11], [-15, -11], [-35, -17]] }, // prettier-ignore
     { poly: [[-104, -24], [-104, -2], [-83, -2], [-83, -24]] }, // prettier-ignore
     { poly: [[108, -192], [108, -172], [128, -172], [128, -192]] }, // prettier-ignore

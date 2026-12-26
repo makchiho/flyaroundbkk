@@ -19,7 +19,7 @@ const F = 1.9,
   EW = 7.8,
   H = 4.05,
   RISE = 11; // floor, half width of an arm, reach of the arms, height of the walls, steps of each stair
-const white = (g, o) => g.ink('wash', 0xf6f3ea, { age: 0.22, glow: 0.8, ...o }),
+const white = (g, o) => g.ink('wash', 0xfdfaf2, { age: 0.08, glow: 0.8, ...o }),
   gilt = (g, o) => g.ink('gold', undefined, { age: 0.2, glow: 0.8, ...o }),
   scroll = (g, o) => g.ink('kanok', undefined, { age: 0.2, glow: 0.8, ...o });
 // the plan of the cross, its arms wider and longer by out
