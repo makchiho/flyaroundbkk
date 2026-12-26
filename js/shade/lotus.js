@@ -21,12 +21,14 @@ vec3 lotusDice(vec2 p) {
   q += dot(q, q.yzx + 33.33);
   return fract((q.xxy + q.yzz) * q.zyx);
 }
+// no derivatives, for this is called in a branch
+vec4 lotusN(vec2 p, float s, float o, float foot) { return textureLod(tNoise, p / s + o, max(log2(foot * 512. / s), 0.)); }
 // p: metres from the pier, x east, y south; V: towards the eye; foot: metres a pixel covers; depth of the water.
 // Gives the colour (before light) and how much of the water it hides
 vec4 lotus(vec2 p, vec3 V, float foot, float depth) {
   if (length(p - vec2(700., 4300.)) > 6700.) return vec4(0.);
-  vec4 a = ns(p / 310.), b = ns(p / 43. + .31);
-  float n = ns(p / 6.5 + .7).g;
+  vec4 a = lotusN(p, 310., 0., foot), b = lotusN(p, 43., .31, foot);
+  float n = lotusN(p, 6.5, .7, foot).g;
   float grow = smoothstep(.40, .56, a.g * .6 + b.r * .4) * smoothstep(.15, .8, depth) * smoothstep(3., 5.5, lotusWay(p) + (b.b - .5) * 3.);
   if (grow < .01) return vec4(0.);
   float ny = max(V.y, .03), cot = length(V.xz) / ny;
