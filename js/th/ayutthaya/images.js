@@ -1,0 +1,125 @@
+// Seated images of brick, stone and stucco as rain and war have left them. A masonry image is one mass: the arms lie against the body and centuries have rounded
+// all of it. So it is not put together from parts but drawn as one skin round rounded limbs that run into one another, with bits broken off and robes laid on.
+import { clamp, bump, lerp, noise } from './worn.js';
+const { max, min, sqrt, abs, floor, ceil } = Math;
+// ---- limbs of an image 1 m high to the crown, looking towards +z: from x, y, z, radius to x, y, z, radius ----
+const both = (L) => L.flatMap((q) => [q, [-q[0], q[1], q[2], q[3], -q[4], q[5], q[6], q[7]]]);
+const LIMBS = {
+  body: [...both([[0.06, 0.1, -0.05, 0.14, 0.06, 0.22, -0.045, 0.122], [0.06, 0.22, -0.045, 0.122, 0.07, 0.32, -0.035, 0.108], [0.07, 0.32, -0.035, 0.108, 0.105, 0.48, -0.028, 0.105]]), [-0.13, 0.55, -0.032, 0.075, 0.13, 0.55, -0.032, 0.075], [-0.05, 0.58, -0.034, 0.07, 0.05, 0.58, -0.034, 0.07], [0, 0.6, -0.034, 0.068, 0, 0.74, -0.022, 0.058]], // prettier-ignore
+  legs: [...both([[0.08, 0.1, -0.05, 0.125, 0.33, 0.092, 0.1, 0.095], [0.33, 0.092, 0.1, 0.095, 0.4, 0.082, 0.18, 0.08]]), [0.4, 0.078, 0.18, 0.078, 0.05, 0.055, 0.31, 0.056], [-0.4, 0.082, 0.18, 0.078, -0.2, 0.1, 0.29, 0.066], [-0.2, 0.1, 0.29, 0.066, 0.17, 0.145, 0.265, 0.048], [-0.1, 0.05, 0.32, 0.05, 0.05, 0.05, 0.32, 0.05], [0, 0.07, 0.05, 0.12, 0, 0.07, 0.17, 0.1]], // prettier-ignore
+  right: [[-0.185, 0.548, -0.032, 0.07, -0.25, 0.41, -0.03, 0.057], [-0.25, 0.41, -0.03, 0.057, -0.295, 0.29, 0.07, 0.046], [-0.295, 0.29, 0.07, 0.046, -0.32, 0.2, 0.19, 0.036], [-0.32, 0.2, 0.19, 0.04, -0.32, 0.08, 0.255, 0.03]], // prettier-ignore
+  left: [[0.185, 0.548, -0.032, 0.07, 0.25, 0.4, -0.03, 0.057], [0.25, 0.4, -0.03, 0.057, 0.215, 0.28, 0.09, 0.047], [0.215, 0.28, 0.09, 0.047, 0.09, 0.215, 0.185, 0.038], [0.09, 0.212, 0.19, 0.042, -0.07, 0.2, 0.225, 0.034]], // prettier-ignore
+  stumps: [
+    [-0.185, 0.548, -0.032, 0.07, -0.235, 0.44, -0.032, 0.058],
+    [0.185, 0.548, -0.032, 0.07, 0.228, 0.46, -0.032, 0.058],
+  ],
+};
+const K = 0.05; // how far limbs run into one another
+export function limbs(L, x, y, z) {
+  let d = 9;
+  for (let i = 0; i < L.length; i++) {
+    const q = L[i], ux = q[4] - q[0], uy = q[5] - q[1], uz = q[6] - q[2], px = x - q[0], py = y - q[1], pz = z - q[2], l = ux * ux + uy * uy + uz * uz, t = l > 0 ? max(0, min(1, (px * ux + py * uy + pz * uz) / l)) : 0; // prettier-ignore
+    const a = px - ux * t, b = py - uy * t, c = pz - uz * t, e = sqrt(a * a + b * b + c * c) - q[3] - (q[7] - q[3]) * t, k = max(0, K - abs(d - e)) / K; // prettier-ignore
+    d = min(d, e) - k * k * K * 0.25;
+  }
+  return d;
+}
+/** the skin of a body given by its distance f(x, y, z) (less than nought inside) within a box [x0, y0, z0, x1, y1, z1], in cells of the size s:
+ *  -> { P: corners, N: normals, Q: faces of four } */
+export function skin(f, box, s) {
+  const [x0, y0, z0] = box, nx = ceil((box[3] - x0) / s) + 1, ny = ceil((box[4] - y0) / s) + 1, nz = ceil((box[5] - z0) / s) + 1, V = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i, C = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], Q = []; // prettier-ignore
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f(x0 + i * s, y0 + j * s, z0 + k * s); // prettier-ignore
+  for (let k = 0; k + 1 < nz; k++)
+    for (let j = 0; j + 1 < ny; j++)
+      for (let i = 0; i + 1 < nx; i++) {
+        let n = 0, x = 0, y = 0, z = 0; // prettier-ignore
+        // where the skin crosses the twelve edges of the cell, on average
+        for (let e = 0; e < 12; e++) {
+          const ax = e >> 2, a = e & 1, b = (e >> 1) & 1, p = ax === 0 ? [0, a, b] : ax === 1 ? [a, 0, b] : [a, b, 0], u = V[at(i + p[0], j + p[1], k + p[2])], v = V[at(i + p[0] + (ax === 0), j + p[1] + (ax === 1), k + p[2] + (ax === 2))]; // prettier-ignore
+          if (u < 0 === v < 0) continue;
+          p[ax] = u / (u - v);
+          ((x += p[0]), (y += p[1]), (z += p[2]), n++);
+        }
+        if (!n) continue;
+        const p = [x0 + (i + x / n) * s, y0 + (j + y / n) * s, z0 + (k + z / n) * s], h = s * 0.4, g = [f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2]), f(p[0], p[1] + h, p[2]) - f(p[0], p[1] - h, p[2]), f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)], l = Math.hypot(...g) || 1; // prettier-ignore
+        C[at(i, j, k)] = P.length;
+        P.push(p);
+        N.push(g.map((q) => q / l));
+      }
+  for (let k = 1; k + 1 < nz; k++)
+    for (let j = 1; j + 1 < ny; j++)
+      for (let i = 1; i + 1 < nx; i++) {
+        const v = V[at(i, j, k)] < 0;
+        for (const [w, a, b, c, d] of [
+          [at(i + 1, j, k), at(i, j, k), at(i, j - 1, k), at(i, j - 1, k - 1), at(i, j, k - 1)],
+          [at(i, j + 1, k), at(i, j, k), at(i, j, k - 1), at(i - 1, j, k - 1), at(i - 1, j, k)],
+          [at(i, j, k + 1), at(i, j, k), at(i - 1, j, k), at(i - 1, j - 1, k), at(i, j - 1, k)],
+        ]) {
+          // prettier-ignore
+          if (V[w] < 0 === v) continue;
+          const q = [C[a], C[b], C[c], C[d]];
+          if (q.some((e) => e < 0)) continue;
+          Q.push(v ? q.reverse() : q);
+        }
+      }
+  return { P, N, Q };
+}
+/** draws a skin: keep(p) leaves faces out, ao(p): open sky */
+export function drape(g, { P, N, Q }, { keep, ao } = {}) {
+  const have = new Map(),
+    on = keep && P.map(keep);
+  const v = (i) => {
+    let k = have.get(i);
+    if (k === undefined) have.set(i, (k = g.v(P[i], N[i], P[i][0] + P[i][2] * 0.7, P[i][1], undefined, ao ? ao(P[i]) : 1)));
+    return k;
+  };
+  for (const q of Q) {
+    if (on && !(on[q[0]] && on[q[1]] && on[q[2]] && on[q[3]])) continue;
+    const [a, b, c, d] = q.map(v);
+    g.face(a, b, c);
+    g.face(a, c, d);
+  }
+  return g;
+}
+const store = new Map(), // skins of images already worked out: many are drawn, few are different
+  made = (key, f) => {
+    if (!store.has(key)) {
+      if (store.size > 40) store.delete(store.keys().next().value);
+      store.set(key, f());
+    }
+    return store.get(key);
+  };
+/** A seated image, h high if it still had its head. left: height at which it broke, 0.7: at the neck, 0.5: without shoulders, 0.25: only the lap; arms: 0, 1 or 2 left whole;
+ *  worn: how much rain has taken; robe: colour of a cloth laid over it; plaster: share of stucco on the brick; cell: how fine */
+export function seated(
+  g,
+  h,
+  { seed = 1, left = 0.7, arms = 2, worn = 1, robe, mat = 'brick', colour, plaster = 0.85, grass = 0.1, age = 0.6, hem = true, cell = 1 } = {}, // prettier-ignore
+) {
+  const L = [...LIMBS.body, ...LIMBS.legs, ...(arms > 1 ? LIMBS.right : [LIMBS.stumps[0]]), ...(arms > 0 ? LIMBS.left : [LIMBS.stumps[1]])], s = [0.105, 0.046, 0.026][g.level] * cell; // prettier-ignore
+  const f = (x, y, z) => {
+    let d = limbs(L, x, y, z);
+    if (d > 0.09) return d;
+    if (hem && z > -0.02 && y > 0.24 && y < 0.64 && abs(x) < 0.2) {
+      // the folded cloth that hangs from the left shoulder, and the edge of the robe under the right breast
+      d -= 0.009 * bump(0.036, 0.022, abs(x - 0.085 - (y - 0.4) * 0.12)) * bump(0.25, 0.3, y);
+      d -= 0.007 * bump(-0.014, 0.0, 0.555 - 0.5 * (0.1 - x) - y) * bump(0.36, 0.4, y);
+    }
+    if (worn) d += worn * (0.016 * noise(x * 9, y * 9, z * 9, seed) - 0.006 + 0.028 * bump(0.66, 0.8, noise(x * 4.5, y * 4.5, z * 4.5, seed + 3))); // prettier-ignore
+    if (left < 1) d = max(d, y - left + 0.1 * (noise(x * 6, 1, z * 6, seed + 5) - 0.3) * (left < 0.6 ? 1.6 : 0.4));
+    return d;
+  };
+  const b = [-0.54, -0.04, -0.26, 0.54, min(left, 0.82) + 0.08, 0.46],
+    body = made([seed, left, arms, worn, s, hem].join(), () => skin(f, b, s));
+  g.push().size(h);
+  g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.75 });
+  drape(g, body, { ao: (p) => (p[2] > 0.02 && p[1] > 0.14 && p[1] < 0.3 ? 0.72 : 1) });
+  if (robe) {
+    // the same skin a finger's breadth further out, cut along the lines a robe has: from the left shoulder under the right arm, down to the lap
+    const o = made([seed, left, arms, worn, s, 'robe'].join(), () => skin((x, y, z) => limbs(L, x, y, z) - 0.013 - 0.004 * Math.sin(y * 60 + x * 25), b, s * 0.9)); // prettier-ignore
+    g.ink('cloth', robe, { glow: 0.7 });
+    drape(g, o, { keep: ([x, y, z]) => y > 0.17 && y < min(left, 0.6 + max(0, x) * 0.3) && y < 0.565 + 0.62 * (x - 0.02) + (z < 0 ? 0.05 : 0) && !(x < -0.2 && y < 0.5) }); // prettier-ignore
+  }
+  return g.pop();
+}
+void [clamp, lerp, floor];
