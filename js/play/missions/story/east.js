@@ -14,7 +14,7 @@ export default [
     items: ['nakhonnayok'],
     gives: { baht: 900, stamp: 'khao-yai', radio: 'forest' },
     steps: [
-      meet('chanida', 'khaoyai-gate', ['พบหมอชะนีที่ด่านเขาใหญ่', 'Meet Dr. Gibbon at the park gate'], [
+      meet('chanida', 'khaoyai-gate', ['พบหมอชะนีบนทางขึ้นเขาใหญ่', 'Meet Dr. Gibbon on the road into Khao Yai'], [
         ['chanida', 'ขึ้นรถเลยค่ะ เดี๋ยวมืด ในป่านี่เขามีกฎข้อเดียว', 'Get in, it’s nearly dark. There’s one rule in this forest.'],
         ['chanida', 'ช้างไปก่อน ห้ามบีบแตร ห้ามแซง ห้ามอุทาน', 'Elephants go first. No horn, no overtaking, no gasping.', { act: 'count' }],
         ['you', '(ยื่นเทป)', '(holds out a cassette)', { act: 'give', wait: 1.6, shot: ['insert', 'tape'] }],
@@ -121,13 +121,13 @@ export default [
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
     steps: [
-      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่ท่าเรือแหลมบาลีฮาย', 'Return the cup to Yai Jood at Bali Hai pier'], [
+      meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่ท่าหน้าบ้าน เกาะล้าน', 'Return the cup to Yai Jood at Na Baan pier, Koh Larn'], [
         ['you', 'ถ้วยนี้ของ "จู๊ด สายฟ้า" รู้จักไหม', 'This belongs to “Lightning Jood”. Do you know them?', { act: 'give' }],
         ['jood', 'รู้จัก', 'I do.', { wait: 1.8, shot: ['close', 'jood'] }],
         ['jood', 'หลานฉันไม่เชื่อสักคน ว่ายายเคยเป็นแชมป์อ่าวไทย', 'Not one of my grandchildren believes Granny was champion of the Gulf.'],
         ['crowd', 'ยาย! อย่าไปอวดพี่เขา! ถือน้ำพริกไปไหน!', 'Gran! Don’t bother them! Where are you going with that chilli paste!'],
         ['jood', 'ถือไว้', 'Hold this.', { act: 'give', wait: 1.4 }],
-        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ รอบเกาะล้าน', 'You take that one. I’ll take this one. Once round Koh Larn.', { act: 'point' }],
+        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมเกาะสากหนึ่งรอบ', 'You take that one. I’ll take this one. Once round Koh Sak.', { act: 'point' }],
         ['jood', 'ไม่ต้องออมมือ ฉันก็ไม่ออม', 'Don’t go easy on me. I shan’t on you.', { act: 'wink' }],
       ], { scene: { hour: 16.6, sky: 'clear' } }), // prettier-ignore
       ride('jetski', 'pattaya-water', { as: 'ski', goal: ['ขึ้นเจ็ตสกี', 'Get on the jet-ski'] }),
@@ -136,7 +136,7 @@ export default [
         by: 'jetski',
         pace: 17,
         lost: 'lost',
-        goal: ['แข่งกับยายจู๊ดรอบเกาะล้าน', 'Race Yai Jood round Koh Larn'],
+        goal: ['แข่งกับยายจู๊ดอ้อมเกาะสาก', 'Race Yai Jood round Koh Sak'],
         music: 'race',
         talk: [
           [['jood', 'ยืดเข่า! คลื่นไม่ใช่ศัตรู มันเป็นบันได!', 'Bend your knees! Waves aren’t the enemy, they’re stairs!', { at: 0.06 }]],
@@ -355,12 +355,13 @@ export default [
           spill: ['เสียงเพล้ง ...โชคดี นั่นขวดน้ำปลา หลอดยังอยู่ เอาใหม่', 'CRASH. ...Lucky. That was the fish sauce. Bulb’s fine. Again.'],
         },
       }),
+      leap('chang-south-water', { by: 'speedboat', title: ['อ้อมใต้เกาะช้าง', 'Round the south of Koh Chang', 'คลื่นสองเมตร / two-metre seas'] }),
       go('bangbao-water', {
         by: 'speedboat',
         r: 40,
         carry: 'bulb',
         time: 420,
-        goal: ['อ้อมใต้เกาะ ไปท่าบางเบ้า', 'Round the south of the island to Bang Bao'],
+        goal: ['เข้าอ่าวบางเบ้า', 'Into Bang Bao bay'],
         talk: [
           [
             [

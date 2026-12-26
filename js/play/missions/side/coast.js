@@ -1,5 +1,5 @@
 // Both seas and the deep south, off the main line: a flute, hawks, a pebble, a hundred dumplings, a frog, a kite, golden fingernails.
-import { go, ride, off, fly, photo, cook, hold, say, meet } from '../steps.js';
+import { go, ride, off, fly, leap, photo, cook, hold, say, meet } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -79,6 +79,7 @@ export default [
         ['han', 'เรือหัวโทงผม ขับดี ๆ มันอายุเท่าผม', 'Take my boat. Be nice to her. We’re the same age.', { act: 'point' }],
       ], { scene: { hour: 8.4, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'lipe-water', { as: 'hanboat', with: 'han' }),
+      leap('hinngam-out', { by: 'longtail', title: ['ครึ่งชั่วโมงต่อมา', 'Half an hour later', 'ทะเลอาดัง / the Adang sea'] }),
       go('hinngam-water', { by: 'longtail', r: 30, goal: ['ไปเกาะหินงาม', 'Out to Koh Hin Ngam'], stop: true, music: 'sea', talk: [
         [['han', 'คนอูรักลาโว้ยดูกระแสน้ำจากสี ตรงเขียวอ่อนอย่าไป', 'We Urak Lawoi read the current by its colour. Keep off the pale green.', { at: 0.15 }]],
         [['han', 'ปู่ไม่มีคำว่าเป็นเจ้าของทะเล มีแต่คำว่ารู้จัก', 'Grandfather had no word for owning a sea. Only for knowing one.', { at: 0.6 }]],

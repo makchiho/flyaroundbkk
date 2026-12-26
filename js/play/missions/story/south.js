@@ -256,6 +256,14 @@ export default [
           [['tonkhao', 'หนึ่งนิ้ว! นิ้วก้อย!', 'One finger! The little one!', { at: 0.7 }]],
         ],
       }),
+      off({ goal: ['ลุยน้ำขึ้นฝั่ง', 'Wade ashore'] }),
+      go('railay-beach', {
+        by: 'foot',
+        r: 9,
+        time: 200,
+        goal: ['วิ่งข้ามแหลมไปหาดตะวันตก!', 'Run across to the west beach!'],
+        talk: [['tonkhao', 'ฝั่งนี้คือตะวันออก! ผิดฝั่ง! วิ่ง!', 'This is the EAST side! Wrong side! Run!', { at: 0 }]],
+      }),
       scene(
         {
           at: 'railay-beach',
@@ -421,9 +429,10 @@ export default [
         ['nasrin', 'เริ่มสี่โมงครึ่ง แข่งกันไปสนามไหม ผ่านถ้ำนะ ทางผู้ใหญ่ไกลกว่า', 'Kick-off at half four. Race you to the pitch? Through the caves. The adults’ way’s longer.', { act: 'wink' }],
       ], { scene: { hour: 15.7, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'surakul-water', { as: 'ballboat' }),
+      leap('phangnga-start', { by: 'longtail', title: ['อ่าวพังงา', 'Phang Nga Bay', 'น้ำกำลังลง / the tide is going out'] }),
       race(
         'nasrin',
-        ['surakul-water', 'phangnga-mouth', 'phangnga-karst-1', 'phangnga-lod', 'phangnga-karst-2', 'panyee-water'],
+        ['phangnga-start', 'phangnga-mouth', 'phangnga-karst-1', 'phangnga-lod', 'phangnga-karst-2', 'panyee-water'],
         {
           kind: 'longtail',
           by: 'longtail',
@@ -443,8 +452,8 @@ export default [
             [
               [
                 'nasrin',
-                'ถ้ำลอด! ก้มหัว! น้ำขึ้นครึ่งเมตรจากเมื่อเช้า!',
-                'Tham Lot! Heads down! Tide’s half a metre up since this morning!',
+                'ชิดเขาไว้! น้ำลงครึ่งเมตรแล้ว กลางอ่าวตื้น!',
+                'Hug the cliffs! Tide’s half a metre down, it’s shallow in the middle!',
                 { at: 0.42 },
               ],
             ],

@@ -239,7 +239,7 @@ export default [
         ],
       ),
       ride('motorbike', 'khuntan-yard', { as: 'trail' }),
-      go('khuntan-north', {
+      go('khuntan-far', {
         by: 'motorbike',
         r: 14,
         time: 330,
@@ -262,18 +262,18 @@ export default [
         ],
       }),
       hold(5, {
-        at: 'khuntan-north',
+        at: 'khuntan-far',
         r: 14,
         goal: ['กิ่งไม้ขวางราง ลากออก', 'A branch on the line. Drag it clear.'],
         bar: ['ลากกิ่งไม้', 'Dragging'],
       }),
       scene(
         {
-          at: 'khuntan-north',
+          at: 'khuntan-far',
           you: [0, 0, 180, 'lamp'],
           cast: {},
           shots: {
-            0: ['crane', 'you', 'khuntan-north', 1.6, 9],
+            0: ['crane', 'you', 'khuntan-far', 1.6, 9],
             1: ['cut', 'khuntan-platform', 'prasit'],
             3: ['close', 'prasit'],
           },
@@ -337,13 +337,13 @@ export default [
           'cnx-suandok': [['crowd', 'เข่าไม่ให้ขึ้น แต่ใจลากมา', 'My knees said no. I brought them anyway.']],
         },
       }),
-      go('doi-kruba', {
+      leap('doi-bend', { by: 'songthaew', hour: 5.2, title: ['ถนนขึ้นดอย', 'The road up the mountain', 'ตีห้าสิบสอง / 5.12 a.m.'] }),
+      go('doi-top', {
         by: 'songthaew',
         r: 18,
         goal: ['ขึ้นดอยสุเทพ อย่าให้ข้าวซอยหก', 'Up Doi Suthep. Mind the khao soi.'],
         carry: 'khaosoi',
         time: 420,
-        hour: 5.2,
         talk: [
           [['crowd', 'โค้งหนึ่ง! ...สอง! ...เบา ๆ น้ำข้าวซอย!', 'Bend one! ...Two! ...Gently! The soup!', { at: 0.15 }]],
           [
@@ -408,6 +408,7 @@ export default [
         ['nawpaw', 'ถ้าเมฆลงมาถึงถนน อย่าแข่งกับมัน เปิดไฟแล้วไปช้า ๆ', 'If the cloud comes down to the road, don’t race it. Lights on, go slow.'],
       ], { scene: { hour: 5.6, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'pai-bridge', { as: 'mailtruck' }),
+      leap('pai-road-low', { by: 'pickup', hour: 6.1, title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'] }),
       go('pai-road-end', {
         by: 'pickup',
         r: 18,

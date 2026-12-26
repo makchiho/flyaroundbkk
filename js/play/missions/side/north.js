@@ -1,5 +1,5 @@
 // The north, off the main line: tea, candles under water, indigo, a town where nobody lies, a coconut, a flying supper, cabbages.
-import { go, ride, photo, cook, say, meet, scene, choose, label, jump } from '../steps.js';
+import { go, ride, leap, photo, cook, say, meet, scene, choose, label, jump } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -48,7 +48,7 @@ export default [
         ['pon', 'พระท่านกลับขึ้นมาแล้ว เราก็พายเรือเวียนเทียนให้ท่าน', 'The Buddha came up again. So we circle him by boat, with candles.', { mood: 'soft' }],
         ['pon', 'พายช้า ๆ เทียนดับง่ายกว่าคนน้อยใจ', 'Row slowly. A candle goes out faster than a proud man.'],
       ], { scene: { hour: 18.6, sky: 'clear' } }), // prettier-ignore
-      ride('rowboat', 'kwan-water', { as: 'candle' }),
+      leap('kwan-water', { by: 'rowboat', title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'] }),
       go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['พายตามขบวนเรือเทียน', 'Follow the candle boats'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
       go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
       go('kwan-3', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['อีกนิดเดียว', 'Nearly round'] }),
