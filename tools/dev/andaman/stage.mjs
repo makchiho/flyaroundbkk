@@ -26,6 +26,7 @@ if (what === 'serve') {
   const b = await pw.chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
+  for (const k of ['SIGTERM', 'SIGINT']) process.on(k, () => b.close().finally(() => process.exit(0)));
   let p,
     now,
     log = [];

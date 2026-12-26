@@ -29,7 +29,7 @@ export function* build(P) {
     profile: [[-5, 0.4], [-1.5, 1.4], [0.4, 2.5], [2, 2.45], [4.5, 1.6], [8, 0.5], [12, -0.5], [16, -0.9], [19, -0.5], [22, 1.2]],
   }); // prettier-ignore
   // the small bare rock in the north
-  const north = yield* karst(P, 'north', { plan: [[-14, -159], [-4, -163], [5, -165.7], [9.7, -168.2], [8.9, -170.5], [2, -173], [-5, -174], [-8.3, -172], [-14, -165]], h: 5, seed: 4, notch: 0.8, trees: 0, near: 160, tile: 24 }); // prettier-ignore
+  const north = yield* karst(P, 'north', { plan: [[-14, -159], [-4, -163], [5, -165.7], [9.7, -168.2], [8.9, -170.5], [2, -173], [-5, -174], [-8.3, -172], [-14, -165]], h: 5, seed: 4, notch: 0.8, shoulder: 0.35, round: 1.6, rough: 1.5, peaks: [[-5, -169, 7, 9], [6, -167, 4.6, 6]], trees: 0, near: 160, tile: 24 }); // prettier-ignore
   const beach = sand(P, 'sand', BEACH, { y: 1.9, soft: 22 }),
     second = sand(P, 'western sand', WESTERN, { y: 1.7, soft: 22 });
   const land = (x, z) => Math.max(east.f(x, 0, z), west.f(x, 0, z), nail.f(x, 0, z), north.f(x, 0, z), beach(x, z), second(x, z));

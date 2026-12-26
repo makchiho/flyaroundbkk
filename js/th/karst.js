@@ -92,7 +92,7 @@ const drop = (k) => (g) => {
 };
 // a curtain of creepers over an edge, one metre long and wide: strings of leaves in front of each other; outwards is +z
 const vine = (k) => (g) => {
-  const N = g.level > 1 ? 16 : g.level ? 9 : 4, M = g.level > 1 ? 15 : g.level ? 9 : 4, leaf = [0.42, 0.2, 0.125][g.level], h = (a, b) => ((Math.sin(a * 12.9898 + b * 78.233 + k * 3.7) * 43758.5453) % 1 + 1) % 1; // prettier-ignore
+  const N = [8, 11, 16][g.level], M = [6, 10, 15][g.level], leaf = [0.24, 0.17, 0.125][g.level], h = (a, b) => ((Math.sin(a * 12.9898 + b * 78.233 + k * 3.7) * 43758.5453) % 1 + 1) % 1; // prettier-ignore
   g.ink('leaf', 0x2a4116, { age: 0 }).base(-9);
   for (let i = 0; i < N; i++) {
     const x = ((i + 0.5) / N - 0.5) * 1.05 + 0.05 * (h(i, 1) - 0.5), l = 0.3 + 0.7 * h(i, 2) * (1 - 1.6 * x * x), z = 0.16 * h(i, 3); // prettier-ignore
@@ -136,7 +136,7 @@ function* hang(P, F, seed, every, keep = () => true, rock = 0.8) {
   let sets = HUNG.get(P);
   if (!sets) {
     const drips = { near: 45, close: 12, far: 420 },
-      vines = { near: 40, close: 12, far: 600 };
+      vines = { near: 60, close: 14, far: 600 };
     sets = [
       ...[0, 1, 2].map((k) => P.copies(`drip ${k}`, drips, drop(k), [])),
       ...[0, 1].map((k) => P.copies(`vines ${k}`, vines, vine(k), [])),
