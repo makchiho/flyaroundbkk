@@ -1,0 +1,322 @@
+// The ten to thirty people nearest the player, with faces, fingers and folds. Their bodies are the player's own kind (js/play/hero), made to
+// measure in a worker; here they share one buffer, cut into places, and are drawn all at once: a draw each for skin, cloth and hair. What
+// belongs to one person (bones, colours, face, how far they have faded in) is a row of a small table that the shaders look up.
+//
+//   const C = new Close({ big: 4, small: 22 })
+//   C.show(persons, eye, dt)     persons as in mind.js, nearest first, each posed: p.body (pose.js), p.fit (fit.js)
+//                                sets p.shown 0..1: how much of them is drawn here; the crowd draws the rest, dot for dot
+//   C.stats                      { people, tris, waiting, ms }
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { moving, ashore } from '../../traffic/moving.js';
+import { BONE, BODY, COUNT } from '../../play/hero/rig.js';
+import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
+
+const PLACE = { big: { v: 17000, i: 90000, detail: 0.35 }, small: { v: 8200, i: 42000, detail: 0.15 } },
+  OWN = COUNT * 3, // the first texel of a row after the bones
+  // texels of a row from there on
+  T = { fold: 0, sway: 1, part: 2, gaze: 3, sheet: 4, face: 36, face2: 37, iris: 38, brow: 39, lip: 40, wet: 41 }, // sheet: 32 colours
+  WIDE = OWN + 42,
+  FADE = 0.35; // seconds
+// ---- shaders: the player's own, with a table instead of uniforms ----
+// what the fragment stage knows about one person -> texel of their row
+const WHO = {
+  uFace: `WHO(${T.face})`,
+  uFace2: `WHO(${T.face2})`,
+  uGaze: `WHO(${T.gaze})`,
+  uIris: `WHO(${T.iris}).rgb`,
+  uBrow: `WHO(${T.brow}).rgb`,
+  uLip: `WHO(${T.lip}).rgb`,
+  uSweat: `WHO(${T.wet}).x`,
+  uSoaked: `WHO(${T.wet}).y`,
+};
+const LOOKUP = `flat varying int vRow;
+uniform highp sampler2D tBones;
+#define WHO(k) texelFetch(tBones, ivec2(${OWN} + (k), vRow), 0)
+`;
+/** takes the declarations of what is now looked up out of a shader, and the player's private shadow map with them */
+export function shared(src) {
+  let s = src.replace(/uniform\s+(\w+)\s+([^;]+);/g, (all, type, list) => {
+    const names = list.split(',').map((q) => q.trim()),
+      left = names.filter((q) => !(q in WHO) && !['tOwn', 'uOwn', 'uOwnAt'].includes(q));
+    return left.length === names.length ? all : left.length ? `uniform ${type} ${left.join(', ')};` : '';
+  });
+  const a = s.indexOf('float own(vec3'),
+    b = a < 0 ? -1 : s.indexOf('\n}', a);
+  if (b > 0) s = s.slice(0, a) + 'float own(vec3 q, vec3 N, float soft) { return 1.; }' + s.slice(b + 2);
+  const main = s.indexOf('void main()'),
+    open = s.indexOf('{', main) + 1,
+    use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
+  // one kind of dots with the crowd's own fading: what one leaves out the other draws
+  const head = s.indexOf('varying vec3 vP');
+  return s.slice(0, head) + LOOKUP + use + s.slice(head, open) + `\n  vec2 part = WHO(${T.part}).xy;\n  float dot_ = ign();\n  if (dot_ < part.x || dot_ >= part.y) discard;` + s.slice(open); // prettier-ignore
+}
+const VS = `
+precision highp float;
+precision highp int;
+attribute vec4 aN, aBones, aShares, aInfo, aFoldA, aFoldB, aTurnA, aTurnB;
+attribute float aRow;
+uniform vec3 uCam, uFrom;  // uFrom: the point the bones are measured from
+uniform float uBeat;
+varying vec3 vP, vN, vQ, vNb, vT;
+varying vec2 vUv;
+varying vec4 vI;
+flat varying int vStuff, vSlot;
+flat varying vec3 vCol, vAlt;
+flat varying float vPat;
+${LOOKUP}
+mat4 bone(int k) {
+  return mat4(texelFetch(tBones, ivec2(k, vRow), 0), texelFetch(tBones, ivec2(k + 1, vRow), 0), texelFetch(tBones, ivec2(k + 2, vRow), 0), vec4(0., 0., 0., 1.));
+}
+void main() {
+  vRow = int(aRow + .5);
+  vec4 fold = WHO(${T.fold}), sway = WHO(${T.sway});
+  ivec4 b = ivec4(aBones + .5) * 3;
+  mat4 m = aShares.x * bone(b.x) + aShares.y * bone(b.y) + aShares.z * bone(b.z) + aShares.w * bone(b.w);  // rows
+  vec2 f = position.x > 0. ? fold.xz : fold.yw;
+  vec3 p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5, n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  float loose = aFoldA.w / 1000.;
+  vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
+  p = (vec4(p, 1.) * m).xyz + (sway.xyz + wave * sway.w * .011) * loose * loose;
+  mat3 R = mat3(m);
+  vN = n * R;
+  p += uFrom - uCam;
+  vP = p + uCam;
+  vQ = position;
+  vNb = aN.xyz;
+  vUv = uv;
+  vStuff = int(aInfo.x + .5);
+  vSlot = int(aInfo.y + .5);
+  vI = vec4(aN.w, aInfo.z / 4000., aInfo.w, loose);
+  vec4 c = WHO(${T.sheet} + vSlot);  // sixteen colours with their patterns, then the second colours
+  vCol = c.rgb;
+  vPat = c.w;
+  vAlt = WHO(${T.sheet + 16} + vSlot).rgb;
+  // R holds rows: a vector times R goes from the body to the scene, R times a vector back again. It is a little larger or smaller than a turn
+  vT = vStuff == 13 ? aTurnA.xyz * R : R * -normalize(p);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
+}
+`;
+
+export class Close {
+  constructor({ big = 4, small = 22 } = {}) {
+    const places = [];
+    let v = 0,
+      i = 0;
+    for (const [kind, n] of [['big', big], ['small', small]])
+      for (let k = 0; k < n; k++) {
+        places.push({ row: places.length, kind, v, i, who: null, groups: null, t: 0 });
+        v += PLACE[kind].v;
+        i += PLACE[kind].i;
+      } // prettier-ignore
+    this.places = places;
+    this.big = big;
+    this.most = big + small;
+    this.stats = { people: 0, tris: 0, waiting: 0, ms: 0, faults: 0 };
+    // ---- one buffer for all ----
+    const g = (this.g = new THREE.BufferGeometry()),
+      A = (name, array, n, normalized = false) => {
+        const a = new THREE.BufferAttribute(array, n, normalized).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute(name, a);
+        return a;
+      };
+    this.at = {
+      pos: A('position', new Float32Array(v * 3), 3),
+      nrm: A('aN', new Int8Array(v * 4), 4, true),
+      uv: A('uv', new Float32Array(v * 2), 2),
+      bones: A('aBones', new Uint8Array(v * 4), 4),
+      shares: A('aShares', new Uint8Array(v * 4), 4, true),
+      info: A('aInfo', new Uint8Array(v * 4), 4),
+      foldA: A('aFoldA', new Int16Array(v * 4), 4),
+      foldB: A('aFoldB', new Int16Array(v * 4), 4),
+      turnA: A('aTurnA', new Int8Array(v * 4), 4, true),
+      turnB: A('aTurnB', new Int8Array(v * 4), 4, true),
+    };
+    const rows = new Uint8Array(v);
+    for (const p of places) rows.fill(p.row, p.v, p.v + PLACE[p.kind].v);
+    A('aRow', rows, 1);
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(THREE.DynamicDrawUsage));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
+    // ---- the table ----
+    this.data = new Float32Array(WIDE * places.length * 4);
+    this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    this.uni = { tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
+    // three draws, each of as many pieces as there are people
+    this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
+      const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
+      Object.assign(m, {
+        isBatchedMesh: true, // for the renderer: many pieces of one buffer in one call
+        _multiDrawStarts: new Int32Array(this.most), _multiDrawCounts: new Int32Array(this.most), _multiDrawCount: 0,
+        _multiDrawInstances: null, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null,
+        frustumCulled: false, matrixAutoUpdate: false, visible: false, name: 'close ' + kind,
+      }); // prettier-ignore
+      E.scene.add(ashore(m));
+      return m;
+    });
+    // ---- the tailor ----
+    this.shapes = new Map(); // key and detail -> { state: 'asked' | 'here' | 'fault', mesh, used }
+    this.jobs = new Map(); // id -> shape
+    this.serial = 0;
+    this.worker = new Worker(new URL('./tailor.js', import.meta.url), { type: 'module', name: 'tailor' });
+    this.worker.onmessage = ({ data }) => {
+      const s = this.jobs.get(data.id);
+      this.jobs.delete(data.id);
+      if (!s) return;
+      if (data.fault) {
+        s.state = 'fault';
+        if (!this.stats.faults++) console.warn('a passer-by could not be dressed:', data.fault);
+        return;
+      }
+      s.mesh = data.mesh;
+      s.state = 'here';
+    };
+    this.worker.onerror = (e) => (this.stats.faults++, console.warn('tailor:', e.message));
+  }
+  // a shape by its key; asks for it when it is not there yet
+  shape(fit, kind, d) {
+    const key = kind + fit.key;
+    let s = this.shapes.get(key);
+    if (!s) {
+      if (this.jobs.size > 5) return null;
+      s = { state: 'asked', mesh: null, used: 0 };
+      this.shapes.set(key, s);
+      this.jobs.set(++this.serial, s);
+      this.worker.postMessage({ id: this.serial, look: fit.look, detail: PLACE[kind].detail, d: d + (kind === 'big' ? 3 : 0) });
+      if (this.shapes.size > 60) {
+        // forgets the one that has not been worn for longest
+        let old = null;
+        for (const [k, q] of this.shapes) if (q.state === 'here' && (!old || q.used < old[1].used)) old = [k, q];
+        if (old && old[1] !== s) this.shapes.delete(old[0]);
+      }
+    }
+    s.used = performance.now();
+    return s.state === 'here' ? s : null;
+  }
+  // puts a shape into a place of the buffer
+  load(place, mesh) {
+    const P = PLACE[place.kind],
+      n = mesh.pos.length / 3,
+      ni = mesh.index.length;
+    if (n > P.v || ni > P.i) {
+      if (!this.stats.faults++) console.warn(`a body too large for its place: ${n} corners, ${ni / 3} triangles`);
+      return false;
+    }
+    for (const k in this.at) {
+      const a = this.at[k],
+        w = a.itemSize;
+      a.array.set(mesh[k], place.v * w);
+      a.addUpdateRange(place.v * w, n * w);
+      a.needsUpdate = true;
+    }
+    const I = this.g.index;
+    for (let i = 0; i < ni; i++) I.array[place.i + i] = mesh.index[i] + place.v;
+    I.addUpdateRange(place.i, ni);
+    I.needsUpdate = true;
+    place.groups = mesh.groups;
+    place.tris = ni / 3;
+    return true;
+  }
+  show(persons, eye, dt) {
+    const t0 = performance.now(),
+      { places, data } = this;
+    let loads = dt ? 1 : 99; // one body a frame; in still pictures all at once
+    // who should be here, and who of them at the finer level
+    const here = new Map(); // person -> wants the finer body
+    let waiting = 0;
+    for (const p of persons) {
+      p.shown = 0;
+      if (!p.fit || here.size >= this.most) continue;
+      p.places ??= { big: null, small: null };
+      here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
+    }
+    for (const [p, fine] of here) {
+      const want = fine ? 'big' : 'small';
+      if (p.places[want]) continue;
+      const s = this.shape(p.fit, want, p.d),
+        // the coarser one is soon made: it comes first
+        first = fine && !s && !p.places.small ? this.shape(p.fit, 'small', p.d) : null,
+        kind = s ? want : 'small',
+        got = s ?? first;
+      if (!s) waiting++;
+      const free = got && loads && places.find((q) => q.kind === kind && !q.who);
+      if (!free) continue;
+      loads--;
+      if (!this.load(free, got.mesh)) {
+        p.fit = null;
+        continue;
+      }
+      free.who = p;
+      // under a finer body that is there already it need not fade in
+      free.t = kind === 'small' && p.places.big ? 1 : 0;
+      p.places[kind] = free;
+      this.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
+    }
+    // ---- fading: the coarser body over the crowd's figure, the finer one over both ----
+    const step = dt ? dt / FADE : 1;
+    for (const q of places) {
+      const p = q.who;
+      if (!p) continue;
+      const { big, small } = p.places;
+      if (q === small && here.get(p) && big?.t >= 1) {
+        this.quit(q); // nothing of it shows any more
+        continue;
+      }
+      // the finer body only goes when the coarser one stands behind it, unless they both go
+      const up = here.has(p) && (q === small || here.get(p) || !small);
+      q.t = Math.max(0, Math.min(1, q.t + (up ? step : -step)));
+      if (!up && q.t <= 0) this.quit(q);
+    }
+    // ---- the table ----
+    const from = this.uni.uFrom.value.copy(eye);
+    let people = 0,
+      tris = 0;
+    for (const q of places) {
+      const p = q.who;
+      if (!p) continue;
+      const o = q.row * WIDE * 4,
+        w = o + OWN * 4,
+        { big, small } = p.places,
+        fine = big?.t ?? 0;
+      p.shown = Math.max(fine, small?.t ?? 0);
+      p.body.write(data, o, from.x, from.y, from.z);
+      // loose parts (hair, hems) hang from the head until they have a life of their own
+      const head = o + BONE.head * 12;
+      for (let b = BODY; b < COUNT; b++) data.copyWithin(o + b * 12, head, head + 12);
+      data.set(p.body.folds(), w + T.fold * 4);
+      data.set(p.sway ?? NONE, w + T.sway * 4);
+      // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
+      data[w + T.part * 4] = 1 - (q === big ? fine : p.shown);
+      data[w + T.part * 4 + 1] = q === big || !fine ? 2 : 1 - fine;
+      const g = p.body.gaze;
+      data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
+      data[w + T.wet * 4] = p.sweat ?? 0;
+      data[w + T.wet * 4 + 1] = p.soaked ?? 0;
+      if (q.t > 0) (people++, (tris += q.tris));
+    }
+    this.table.needsUpdate = people > 0;
+    this.meshes.forEach((m, kind) => {
+      let n = 0;
+      for (const q of places) {
+        if (!q.who || q.t <= 0) continue;
+        for (const c of q.groups)
+          if (c.kind === kind) ((m._multiDrawStarts[n] = (q.i + c.start) * 4), (m._multiDrawCounts[n++] = c.count));
+      }
+      m._multiDrawCount = n;
+      m.visible = n > 0;
+    });
+    if (dt) this.uni.uBeat.value = (this.uni.uBeat.value + dt) % 628.318;
+    Object.assign(this.stats, { people, tris, waiting });
+    this.stats.ms += (performance.now() - t0 - this.stats.ms) * 0.1;
+  }
+  quit(place) {
+    const p = place.who;
+    if (p?.places) p.places[place.kind] = null;
+    place.who = null;
+    place.t = 0;
+  }
+  /** somebody has gone for good */
+  forget(p) {
+    for (const k of ['big', 'small']) if (p.places?.[k]) this.quit(p.places[k]);
+  }
+}
+const NONE = [0, 0, 0, 0];

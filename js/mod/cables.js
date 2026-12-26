@@ -2,7 +2,9 @@
 // strung from pole to pole along the side streets. One draw call; strands are laid afresh around the eye as it moves.
 //   run(key, points)   add a line of poles: points [[x, y, ground height], ...] in plan metres; key groups runs so that drop(key) can remove them
 import * as THREE from 'three';
-import { mat, scene } from '../engine.js';
+import { alt, mat, scene } from '../engine.js';
+import { hooks } from '../hooks.js';
+import { O, frameFor } from '../land/frame.js';
 import { COMMON } from '../shade/common.js';
 import { LAMPLIGHT } from '../shade/ground.js';
 import { lampUniforms, small } from '../hero/ground.js';
@@ -48,10 +50,15 @@ void main() {
   gl_FragColor = vec4(lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7, 1.);
 }
 `;
-const sets = new Map(); // key -> Float32Array of spans: ax, ay, ah, bx, by, bh, seed, weight
-export function run(key, pts, seed = 0, weight = 1) {
+const sets = new Map(); // key -> spans: ax, ay, ah, bx, by, bh, seed, weight; and frame, what they are measured from
+const spans = (key) => {
   let o = sets.get(key);
-  if (!o) sets.set(key, (o = []));
+  if (!o) sets.set(key, (o = Object.assign([], { frame: frameFor(key) })));
+  return o;
+};
+hooks.shift.push(() => (at = null));
+export function run(key, pts, seed = 0, weight = 1) {
+  const o = spans(key);
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, ay, ah = 0] = pts[i],
       [bx, by, bh = 0] = pts[i + 1];
@@ -61,9 +68,7 @@ export function run(key, pts, seed = 0, weight = 1) {
 }
 // a service wire from a pole to the front of a building
 export function service(key, a, b) {
-  let o = sets.get(key);
-  if (!o) sets.set(key, (o = []));
-  o.push(a[0], a[1], a[2], b[0], b[1], b[2], (Math.abs(a[0] * 3.1 + b[1] * 7.7) * 0.37) % 1, -1);
+  spans(key).push(a[0], a[1], a[2], b[0], b[1], b[2], (Math.abs(a[0] * 3.1 + b[1] * 7.7) * 0.37) % 1, -1);
 }
 export const drop = (key) => sets.delete(key) && (at = null);
 let mesh = null,
@@ -97,14 +102,17 @@ export function update(eye) {
   const R = small() ? 260 : 460;
   if (at && Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z) < 14) return;
   at = (at || new THREE.Vector3()).copy(eye);
-  mesh.visible = eye.y < R;
+  mesh.visible = alt() < R + 100;
   if (!mesh.visible) return;
   const near = [];
-  for (const o of sets.values())
+  for (const o of sets.values()) {
+    const x = O.x - o.frame[0] + eye.x, // the eye as these spans see it
+      z = O.z - o.frame[1] + eye.z;
     for (let i = 0; i < o.length; i += 8) {
-      const d = Math.hypot((o[i] + o[i + 3]) / 2 - eye.x, -(o[i + 1] + o[i + 4]) / 2 - eye.z, eye.y - 8);
+      const d = Math.hypot((o[i] + o[i + 3]) / 2 - x, -(o[i + 1] + o[i + 4]) / 2 - z, eye.y - 8 - (o[i + 2] + o[i + 5]) / 2);
       if (d < R) near.push([d, o, i]);
     }
+  }
   near.sort((a, b) => a[0] - b[0]);
   const a = buf.array;
   let n = 0;
@@ -122,7 +130,10 @@ export function update(eye) {
     a[k + 8] = s;
   };
   for (const [d, o, i] of near) {
-    const [ax, ay, ah, bx, by, bh, seed, weight] = o.slice(i, i + 8);
+    const [ax0, ay0, ah, bx0, by0, bh, seed, weight] = o.slice(i, i + 8),
+      dx = o.frame[0] - O.x,
+      dy = O.z - o.frame[1],
+      [ax, ay, bx, by] = [ax0 + dx, ay0 + dy, bx0 + dx, by0 + dy];
     if (weight < 0) {
       if (d < 200) put(ax, ay, ah, bx, by, bh, 0.35, 0.007, seed);
       continue;

@@ -59,7 +59,7 @@ export function update(dt, eye) {
     for (const id of [...here.keys(), ...coming]) if (!keep.has(id)) take(id);
     for (const [, p] of near) if (!here.has(p.id) && !coming.has(p.id) && !failed.has(p.id) && land.ready(...scene(p))) bring(p);
     // the land under a place may come later, or finer, than the place
-    for (const o of here.values()) if (Math.abs(land.at(...o.at) - o.y0) > 0.03) o.moved();
+    for (const o of here.values()) if (Math.abs(o.zero() - o.y0) > 0.03) o.moved();
   }
   for (const o of here.values()) o.update(dt, eye, time);
 }

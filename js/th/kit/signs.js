@@ -1,14 +1,11 @@
-// Plain lettering for the boards of a place: all of them on one sheet, painted once. Invented names only.
-import * as THREE from 'three';
-import { spent } from '../../hooks.js';
+// The boards of a place: all on one sheet of 1024 x 2048 points. Here they get their room on it and their faces; lettering.js paints them.
+// Invented names only, and the place's own.
 const PX = 96; // points to the metre for a board of usual size
-export class Signs {
+export class Sheet {
   constructor() {
     this.list = new Map();
     this.w = 1024;
-    this.h = 1024;
     this.x = this.y = this.row = 2;
-    this.y = 2;
   }
   // o: back, ink: colours; font: weight; night: shines after dark 0..1; frame: a line round it; thick: the board itself; z: how far in front
   board(
@@ -42,48 +39,5 @@ export class Signs {
     g.quad([-a, 0, thick], [a, 0, thick], [a, h, thick], [-a, h, thick], { U: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] }); // prettier-ignore
     if (thick) g.ink('plain', back, { age: 0.4 }).box(0, 0, 0, w, h, thick * 2 - 0.004, { no: 'Z', under: true });
     return g.pop();
-  }
-  texture() {
-    if (!this.list.size) return null;
-    const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 2048 }),
-      x = c.getContext('2d'),
-      css = (n) => '#' + n.toString(16).padStart(6, '0');
-    for (const s of this.list.values()) {
-      x.save();
-      x.beginPath();
-      x.rect(s.x - 2, s.y - 2, s.W + 4, s.H + 4);
-      x.clip();
-      x.fillStyle = css(s.back);
-      x.fill();
-      const m = Math.min(s.W, s.H) * 0.07;
-      if (s.frame) {
-        x.strokeStyle = css(s.ink);
-        x.lineWidth = Math.max(1, m * 0.3);
-        x.strokeRect(s.x + m * 0.7, s.y + m * 0.7, s.W - m * 1.4, s.H - m * 1.4);
-      }
-      x.fillStyle = css(s.ink);
-      x.textAlign = 'center';
-      x.textBaseline = 'middle';
-      const L = s.upright ? s.lines.flatMap((l) => [...new Intl.Segmenter('th').segment(l)].map((q) => q.segment)) : s.lines,
-        part = L.map((_, i) => (i && !s.upright ? 0.62 : 1)),
-        sum = part.reduce((a, b) => a + b, 0),
-        room = s.H - m * 3;
-      let y = s.y + m * 1.5;
-      L.forEach((l, i) => {
-        const h = (room * part[i]) / sum;
-        let z = h * 0.68;
-        x.font = `${s.weight} ${z}px Kanit, sans-serif`;
-        const w = x.measureText(l).width;
-        if (w > s.W - m * 3.4) x.font = `${s.weight} ${(z *= (s.W - m * 3.4) / w)}px Kanit, sans-serif`;
-        x.fillText(l, s.x + s.W / 2, y + h * 0.53);
-        y += h;
-      });
-      x.restore();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.generateMipmaps = true;
-    t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.anisotropy = 8;
-    return spent(t);
   }
 }

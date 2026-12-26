@@ -1,0 +1,173 @@
+// What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
+import { play } from '../index.js';
+import { hold, grab, release, onHand } from '../input.js';
+import { toScene, toCountry } from '../../land/frame.js';
+import { atlas } from '../map.js';
+import { menu } from './menu.js';
+import { photo } from './photo.js';
+import { start } from './start.js';
+import { way, stop } from './way.js';
+import { kept, keep } from './save.js';
+import { t, own, onTongue, dress } from './say.js';
+import { el } from './panes.js';
+import * as todo from './todo.js';
+import { together, wardrobe } from './rooms.js';
+const body = document.body.classList;
+export let open = null; // 'map' | 'menu' | 'photo'
+/** h = { me, S, ctx, hud } from index.js */
+export function panels({ me, S, ctx, hud }) {
+  const { C, E } = ctx;
+  let map = null,
+    cam = null;
+  const over = (name) => {
+      open = hud.panel = name;
+      play.paused = true;
+      hold(true);
+      body.toggle('reading', true);
+      S.root.classList.add('under');
+    },
+    back = () => {
+      open = hud.panel = null;
+      play.paused = false;
+      hold(false);
+      body.remove('reading');
+      S.root.classList.remove('under');
+      if (me.out) grab();
+      ctx.canvas.focus({ preventScroll: true });
+    };
+  const showMap = (p) => {
+      if (open) return;
+      map ||= atlas({ me, way, jump, shut: shutMap, marks: () => [...hud.marks, ...todo.marksOf()] });
+      over('map');
+      map.show(p);
+    },
+    shutMap = () => {
+      map.hide();
+      back();
+    };
+  // ---- anywhere in the country ----
+  // the frames have their own way of doing this once they are there (play.jump); until then only what lies in the frame that is set
+  async function jump(E1, N1, how = {}) {
+    const mode = how.mode || 'foot';
+    if (mode !== 'fly') {
+      // to the nearest street, not into a house or a river
+      const { desk } = await import('./desk.js'),
+        q = await desk.snap(E1, N1, 'car').catch(() => null);
+      if (q && q.d < 400) [E1, N1, how.yaw] = [q.E, q.N, how.yaw ?? q.dir];
+    }
+    stop();
+    if (play.jump) return play.jump(E1, N1, { ...how, mode, ride: how.ride || (play.ride ? play.ride.id : kept.garage.at(-1)) });
+    const [x, z] = toScene(E1, N1);
+    if (mode === 'fly') {
+      play.enter('map');
+      C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
+      return ctx.mods?.bird?.enter?.({ auto: false });
+    }
+    if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
+  }
+  // ---- the menu ----
+  const page = (id) => document.getElementById(id),
+    vehicles = () => play.vehicles?.list || [];
+  const api = {
+    has: (w) =>
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online })[
+        w
+      ]?.() ?? true,
+    pages: { together, wardrobe }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+    shut: back,
+    resume() {},
+    map: () => showMap(),
+    photo: () => showPhoto(),
+    overview() {
+      play.enter('map');
+      const [x, z] = toScene(me.E, me.N);
+      C.set({ x, z, y: 0, d: 900, yaw: 0, pit: 0.5 });
+      page('fly')?.click();
+    },
+    graphics: (v) => setPicture(v),
+    sound: (v) => {
+      const s = page('snd');
+      if (v === undefined) return s?.getAttribute('aria-pressed') === 'true';
+      if (s && (s.getAttribute('aria-pressed') === 'true') !== v) s.click();
+    },
+    calm: (v) => ctx.mods?.bird?.settings && (ctx.mods.bird.settings.calm = v),
+    mini: (v) => S.root.classList.toggle('no-mini', !v),
+    hour: () => E.hour,
+    weather: () => ctx.mods?.weather?.current,
+    vehicles,
+    take: (v) => (m.hide(), play.vehicles.bring ? play.vehicles.bring(v.id) : play.enter('drive', { ride: v.id })),
+    jobs: () => {
+      const T = todo.atHand();
+      return { now: T && { title: T.title, words: T.words }, offers: todo.offers(jump) };
+    },
+    quit: () => todo.jobs.quit(),
+    close: () => m.hide(),
+  };
+  const m = menu(api);
+  const showMenu = (w) => {
+    if (open === 'menu') return m.hide();
+    if (open) return;
+    over('menu');
+    m.show(w);
+  };
+  const showPhoto = () => {
+    if (open || !E.renderer) return;
+    cam ||= photo(ctx, { where: () => hud.place, done: back, taken: todo.taken });
+    over('photo');
+    cam.show();
+  };
+  onHand('menu', () => showMenu());
+  onHand('map', () => showMap());
+  onHand('photo', showPhoto);
+  onHand('jobs', () => showMenu('jobs'));
+  // M opens the map from the page's own view of the city as well
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || me.out || open) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (document.body.classList.contains('clean') || document.querySelector('dialog[open], #load')) return;
+    const p = ctx.mods?.bird?.flying?.() ? ctx.mods.bird.state.p : C.t;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  });
+  S.$('mini').onclick = () => showMap();
+  S.$('menu').onclick = () => showMenu();
+  S.root.querySelector('.h-quit').onclick = () => todo.jobs.quit();
+  onTongue(() => (map?.words(), cam?.words()));
+  // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
+  function setPicture(v) {
+    const G = window.B?.gov;
+    if (!G) return;
+    G.judge0 ||= G.judge;
+    if (v === 'auto') return void (G.judge = G.judge0);
+    G.judge = () => {}; // stays where it is put
+    G.go({ high: 0, middle: Math.floor(G.rungs / 2), low: G.rungs - 1 }[v]);
+  }
+  if (kept.set.graphics !== 'auto') setTimeout(() => setPicture(kept.set.graphics), 8000);
+  api.mini(kept.set.mini);
+  if (kept.set.calm) api.calm(true);
+  // ---- the beginning ----
+  const from = () => {
+    // where the opening flight is just now, brought down to the nearest street
+    const b = ctx.mods?.bird,
+      p = b?.flying?.() ? b.state.p : C.t;
+    return toCountry(p.x, p.z);
+  };
+  const away = (mode) => () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(...from(), { mode }));
+  start({
+    can: { drive: () => !!play.vehicles },
+    walk: away('foot'),
+    drive: away('drive'),
+    fly: () => page('fly')?.click(),
+    goOn: () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(kept.last[0], kept.last[1], { mode: kept.last[3], yaw: kept.last[2], ride: kept.last[4] })), // prettier-ignore
+  });
+  document.getElementById('dock')?.addEventListener('dress', () => dress());
+  // where you were, for next time
+  setInterval(() => {
+    if (!me.out || open) return;
+    kept.last = [Math.round(me.E), Math.round(me.N), +me.yaw.toFixed(2), me.mode, play.ride?.id || null];
+    keep();
+  }, 10000);
+  addEventListener('blur', () => release());
+  return { showMap, showMenu, showPhoto, jump, api };
+}
+export { own, t, el };

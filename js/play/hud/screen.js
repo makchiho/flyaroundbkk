@@ -1,0 +1,187 @@
+// What stands on the picture while you play: the small map's place, the name of the street, speed, corners, hints, the job at hand.
+// Only the elements and how to write into them; what they say is decided in index.js. Nothing is touched unless its words have changed.
+import { t, own, other, lang, dress, tongueOf } from './say.js';
+export const ARROWS = {
+  // drawn in a square of 48: the way you come from below, the way you go in full white
+  straight: 'M24 42V9M14 19 24 8l10 11',
+  left: 'M31 42V24a8 8 0 0 0-8-8H9M18 6 8 16l10 10',
+  right: 'M17 42V24a8 8 0 0 1 8-8h14M30 6l10 10-10 10',
+  keepleft: 'M29 42V30L17 14M16 27l-1-15 14 5',
+  keepright: 'M19 42V30l12-16M32 27l1-15-14 5',
+  uturn: 'M15 42V19a9 9 0 0 1 18 0v15M24 26l9 10 9-10',
+  arrive: 'M24 44c8-11 13-17 13-24a13 13 0 0 0-26 0c0 7 5 13 13 24ZM24 25a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z',
+};
+const HTML = `
+<div class="h-caption" role="status"><b></b><span></span><small></small></div>
+<button type="button" class="h-mini" data-t-label="map"><canvas aria-hidden="true"></canvas></button>
+<p class="h-road"><b></b><span></span><small></small></p>
+<p class="h-dial" aria-hidden="true"><b></b><i></i><small></small><em></em></p>
+<div class="h-top"><p class="h-now"><b></b><span></span></p><p class="h-money" role="status"><b></b><span></span></p></div>
+<div class="h-turn" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path/></svg><p><b></b><span></span></p></div>
+<div class="h-task" role="status"><b></b><span></span><i></i><button type="button" class="h-quit" data-t="give_up"></button></div>
+<div class="h-slip" role="status"></div>
+<div class="h-stamp" role="status"></div>
+<p class="h-ask" role="status"><kbd></kbd><span></span></p>
+<ul class="h-keys"></ul>
+<p class="h-line" role="status"></p>
+<button type="button" class="h-menu" data-t-label="menu"><i></i><i></i></button>`;
+export function screen() {
+  const root = document.createElement('div');
+  root.id = 'hud';
+  root.hidden = true;
+  root.lang = lang();
+  root.innerHTML = HTML;
+  document.body.append(root);
+  dress(root);
+  const $ = (q) => root.querySelector('.h-' + q),
+    was = new Map();
+  /** Writes words into an element, or hides it when there are none */
+  const write = (e, s = '') => {
+    if (was.get(e) === s) return false;
+    was.set(e, s);
+    e.textContent = s;
+    e.hidden = !s;
+    return true;
+  };
+  const show = (e, on) => {
+    if (was.get(e) === on) return;
+    was.set(e, on);
+    e.classList.toggle('on', on);
+  };
+  const S = { root, $, write, show };
+
+  const cap = $('caption');
+  let capEnd = 0;
+  /** The name of where you have just come to, large, for a few seconds */
+  S.caption = (name, under, sec = 5) => {
+    write(cap.children[0], own(name));
+    write(cap.children[1], other(name));
+    cap.children[1].lang = tongueOf(other(name));
+    write(cap.children[2], under || '');
+    show(cap, true);
+    capEnd = performance.now() + sec * 1000;
+  };
+  const road = $('road');
+  S.road = (name, area) => {
+    write(road.children[0], own(name));
+    write(road.children[1], other(name));
+    write(road.children[2], area || '');
+  };
+  const dial = $('dial');
+  S.dial = (n, unit, gear, revs) => {
+    show(dial, n !== null);
+    if (n === null) return;
+    write(dial.children[0], String(n));
+    write(dial.children[1], gear == null ? '' : String(gear));
+    write(dial.children[2], unit);
+    const r = revs == null ? -1 : Math.round(revs * 50) / 50;
+    if (was.get(dial.children[3]) !== r) {
+      was.set(dial.children[3], r);
+      dial.children[3].hidden = r < 0;
+      dial.children[3].style.transform = `scaleX(${Math.max(0, r)})`;
+      dial.children[3].classList.toggle('hot', r > 0.86);
+    }
+  };
+  const turn = $('turn'),
+    path = turn.querySelector('path');
+  /** kind: a key of ARROWS or null for nothing */
+  S.turn = (kind, far, words) => {
+    show(turn, !!kind);
+    if (!kind) return;
+    if (was.get(path) !== kind) (was.set(path, kind), path.setAttribute('d', ARROWS[kind] || ARROWS.straight));
+    write(turn.querySelector('b'), far);
+    write(turn.querySelector('span'), words);
+  };
+  const ask = $('ask');
+  S.ask = (key, words) => {
+    show(ask, !!words);
+    if (!words) return;
+    write(ask.children[0], key);
+    write(ask.children[1], words);
+  };
+  const line = $('line');
+  let lineEnd = 0;
+  S.line = (words, sec = 5) => {
+    if (words) line.textContent = words;
+    show(line, !!words);
+    lineEnd = performance.now() + sec * 1000;
+  };
+  const keys = $('keys');
+  let keysEnd = 0;
+  /** rows: [[['W','A','S','D'], 'walk'], ...]; or one line of words for thumbs */
+  S.keys = (rows, sec = 12) => {
+    if (rows)
+      keys.replaceChildren(
+        ...rows.map(([caps, words]) => {
+          const li = document.createElement('li');
+          for (const c of caps) li.append(Object.assign(document.createElement('kbd'), { textContent: c }));
+          li.append(words);
+          return li;
+        }),
+      );
+    show(keys, !!rows);
+    keysEnd = performance.now() + sec * 1000;
+  };
+  const now = $('now');
+  S.now = (clock, sky) => (write(now.children[0], clock), write(now.children[1], sky));
+  const cash = $('money');
+  let cashEnd = 0;
+  S.money = (n, change, why) => {
+    write(cash.children[0], n);
+    write(cash.children[1], [change, why].filter(Boolean).join('  '));
+    show(cash, true);
+    cashEnd = performance.now() + 5000;
+  };
+  const task = $('task');
+  S.task = (o) => {
+    show(task, !!o);
+    if (!o) return;
+    write(task.children[0], o.title);
+    write(task.children[1], o.words);
+    write(task.children[2], o.clock || '');
+    task.children[2].classList.toggle('late', !!o.late);
+    write(task.children[3], o.quit === false ? '' : t('give_up'));
+  };
+  const slip = $('slip');
+  let slipEnd = 0;
+  /** What a job was worth: { title, rows: [[words, number], ...], total } */
+  S.slip = (o, sec = 7) => {
+    const line = (cls, a, b) => {
+      const p = document.createElement('p');
+      p.className = cls;
+      p.append(
+        Object.assign(document.createElement('span'), { textContent: a }),
+        Object.assign(document.createElement('b'), { textContent: b }),
+      );
+      return p;
+    };
+    slip.replaceChildren(
+      Object.assign(document.createElement('h3'), { textContent: o.title }),
+      ...o.rows.map(([a, b]) => line('', a, b)),
+      ...(o.total ? [line('sum', t('paid'), o.total)] : []),
+    );
+    show(slip, true);
+    slipEnd = performance.now() + sec * 1000;
+  };
+  const mark = $('stamp');
+  let markEnd = 0;
+  /** A new stamp comes down on a corner of paper. svg: see panes.js */
+  S.stamp = (svg, name, sight) => {
+    mark.innerHTML = svg;
+    mark.append(Object.assign(document.createElement('span'), { textContent: t('stamp_got', { name }) }));
+    mark.classList.toggle('sight', !!sight);
+    show(mark, false);
+    void mark.offsetWidth;
+    show(mark, true);
+    markEnd = performance.now() + 5500;
+  };
+  S.tick = (t0) => {
+    if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
+    if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
+    if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
+    if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
+    if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));
+    if (cashEnd && t0 > cashEnd) ((cashEnd = 0), show(cash, false));
+  };
+  return S;
+}

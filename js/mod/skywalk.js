@@ -1,8 +1,8 @@
 // The elevated pedestrian walkway along Rama I, round the Ratchaprasong and Pathumwan junctions and up Ratchadamri,
 // with its stairs, roofs and balustrades, and every other railing of the hero district.
 import * as THREE from 'three';
-import { G, mat, scene, shadowScene, Q } from '../engine.js';
-import { later } from '../hooks.js';
+import { G, mat, here, scene, shadowScene, Q } from '../engine.js';
+import { hooks, later } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { HERO_VS, LAMPLIGHT } from '../shade/ground.js';
 import { Sheet, fill, walkLine, along, lengthOf, swell, lampUniforms, DECK_Y, RAISED, ready, addPool } from '../hero/ground.js';
@@ -365,10 +365,11 @@ export async function init() {
     const u = { ...lampUniforms, uGrid: { value: new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)) } };
     body = S.mesh(HERO_VS, FS, u, { side: 2 }, 0);
     rail = R.mesh(RAIL_VS, RAIL_FS, u, { side: 2 }, 1);
+    for (const o of [body, rail]) for (const f of hooks.shape) f(o.geometry, 'skywalk');
     shade = new THREE.Mesh(body.geometry, mat(HERO_VS, 'void main(){gl_FragColor=vec4(1.);}', {}, { side: 2 }));
     shade.matrixAutoUpdate = false;
     body.userData.thin.b = shade;
-    shadowScene.add(shade);
+    shadowScene.add(here(shade));
   });
 }
 export function update(dt, eye) {

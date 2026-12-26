@@ -13,7 +13,7 @@ const UP = [1, 1, 1], // upper colour of a two-tone car
 const FLANK = [[0, 0.12], [0.02, 0.05], [0.07, 0.016], [0.13, 0.018], [0.24, 0.03], [0.36, 0.014], [0.5, 0.004], [0.62, 0.01], [0.72, 0.015], [0.77, 0.002], [0.8, 0.0], [0.83, 0.014], [0.9, 0.044], [0.96, 0.068], [1, 0.1]]; // prettier-ignore
 const NOSE = [[0, 0.16], [0.03, 0.07], [0.1, 0.03], [0.2, 0.025], [0.38, 0.02], [0.48, 0.002], [0.6, 0], [0.7, 0.02], [0.8, 0.045], [0.9, 0.08], [0.96, 0.12], [1, 0.18]]; // prettier-ignore
 const TAIL = [[0, 0.14], [0.05, 0.04], [0.12, 0.01], [0.25, 0], [0.4, 0], [0.46, 0.012], [0.5, 0.045], [0.55, 0.06], [0.75, 0.07], [0.88, 0.075], [0.94, 0.06], [1, 0.1]]; // prettier-ignore
-const BOX = [[0, 0.1], [0.05, 0.03], [0.12, 0.005], [0.3, 0], [0.38, 0.012], [0.42, 0.045], [0.5, 0.05], [0.9, 0.055], [1, 0.07]]; // prettier-ignore
+export const BOX = [[0, 0.1], [0.05, 0.03], [0.12, 0.005], [0.3, 0], [0.38, 0.012], [0.42, 0.045], [0.5, 0.05], [0.9, 0.055], [1, 0.07]]; // prettier-ignore
 export const CARS = {
   // the saloon that most taxis are: tall cabin, short nose
   taxi: {
@@ -330,7 +330,7 @@ const LEVELS = [
   COLS = [[0, 1], [0, 0.12, 0.45, 1], [0, 0.05, 0.16, 0.36, 0.66, 1]]; // prettier-ignore
 const cached = new Map();
 // everything about a shape that all three levels share
-function shape(C) {
+export function shape(C) {
   if (cached.has(C)) return cached.get(C);
   const [L, W] = C.size,
     xf = L / 2,

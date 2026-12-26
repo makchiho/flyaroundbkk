@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
+import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 export const CHUNKS = 64;
 const v = (value) => ({ value });
@@ -55,7 +56,7 @@ uniform vec4 uReach;        // metres at which the near model starts and is comp
 uniform float uEnd;         // and where the far one stops
 #endif
 uniform float uShow[${CHUNKS}];  // of each part: 0 far, 1 near, 2 very near
-uniform float uLevel, uTime;
+uniform float uDetail, uTime;
 uniform vec3 uEyeL;         // the eye, in metres of the place
 varying vec3 vP, vL, vN;
 varying vec4 vE, vX;
@@ -82,11 +83,11 @@ void main() {
   float d = distance(iA.xyz, uEyeL) / max(iB.x, max(iB.y, iB.z)), s = 2. - smoothstep(uReach.y, uReach.x, d) - smoothstep(uReach.w, uReach.z, d);
   s = 2. - s;
   s = clamp(s, 0., 2.);
-  if (uLevel < .5) s = max(s, smoothstep(uEnd * .85, uEnd, d) * 1.001);
+  if (uDetail < .5) s = max(s, smoothstep(uEnd * .85, uEnd, d) * 1.001);
 #else
   float s = uShow[int(aX.w + .5)];
 #endif
-  vF = uLevel < .5 ? vec2(s, 9.) : uLevel < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
+  vF = uDetail < .5 ? vec2(s, 9.) : uDetail < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
   vL = p;
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   vN = n;
@@ -117,6 +118,7 @@ varying vec4 vE, vX;
 varying vec2 vW, vF;
 flat varying vec4 vC;
 flat varying vec3 vG;
+${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
@@ -279,7 +281,9 @@ void main() {
     vec3 V = normalize(uCam - vP);
     float fr = .02 + .98 * pow(1. - max(dot(V, Nw), 0.), 5.);
     vec3 c = vC.rgb * (uSkyCol * .5 + uSunCol * max(uSun.y, 0.) * .32 * shadow(vP, vec3(0., 1., 0.))) + localLight(vP, vec3(0., 1., 0.)) * vC.rgb;
-    c = mix(c, envMap(reflect(-V, Nw), .02), fr);
+    vec4 round = mirrored(vP, Nw, dist); // what stands round it, from the engine's mirror
+    vec3 seen = mix(envMap(reflect(-V, Nw), .02), round.rgb, round.a);
+    c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
     gl_FragColor = vec4(c, .98);
@@ -342,6 +346,13 @@ const black = () => {
   return t;
 };
 let blank = null;
+// Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
+// vE, px, dist, kind, id, h, up, n1 .. n4
+const skinned = ({ glsl, main }) =>
+  FS.replace('void main() {', () => glsl + '\nvoid main() {').replace(
+    '  // ---- relief to light ----',
+    () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
+  );
 /** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
 export function materials() {
   const { tMat, tRelief } = common();
@@ -355,13 +366,20 @@ export function materials() {
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
+    ...mirror,
   };
+  let skin = null;
   const have = new Map(),
     get = (level, inst, shade, own = {}, key = '') => {
       const k = [level, inst, shade, key].join();
       if (!have.has(k)) {
         const defines = { ...(inst && { INST: 1 }), ...(shade && { SHADE: 1 }) },
-          m = E.mat(VS, shade ? SHADOW : FS, { ...u, ...own, uLevel: v(level) }, { side: 2 });
+          m = E.mat(
+            VS,
+            shade ? SHADOW : skin ? skinned(skin) : FS,
+            { ...u, ...own, ...(!shade && skin?.u), uDetail: v(level) },
+            { side: 2 },
+          );
         m.defines = defines;
         have.set(k, m);
       }
@@ -370,6 +388,10 @@ export function materials() {
   return {
     u,
     mat: get,
+    /** see Place.skin() */
+    skin({ glsl = '', main = '', uniforms = {} }) {
+      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms() : uniforms };
+    },
     dispose() {
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore

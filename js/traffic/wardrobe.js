@@ -1,8 +1,8 @@
 // Who comes down the street, and what they put on. Every person is drawn once from a repeatable generator: a build, a face, and clothes that
 // go together. The result is twelve numbers for the shaders in gait.js (iD, iE, iF there).
 import { number as N } from './figure.js';
-// what the body is busy with; the angles are in gait.js
-export const ACT = { free: 0, phone: 1, call: 2, strap: 3, carry: 4, brolly: 5, clasp: 6, cross: 7, hip: 8, chat: 9, eat: 10, cup: 11, bowl: 12, lead: 13, led: 14, pocket: 15 }; // prettier-ignore
+import { ACT } from './wardrobe-acts.js';
+export { ACT };
 const NO = 7,
   hex = (s) => s.split(' ').map((c) => parseInt(c, 16));
 // colours as the eye sees them; the shader squares them, which is near enough to linear
@@ -222,12 +222,14 @@ function bottom(o, r, k, she) {
 } // prettier-ignore
 
 // r: the generator. kind: 'walk' | 'stand' | 'chat' | 'sport' | 'silk' (tai chi) | 'mat' (on the ground) | 'bench' | 'cross' | 'sit' | 'win' (motorcycle-taxi rank) | 'child' | 'cart' (stallholder) | 'parent'
-// act: what the arms do, if that is settled already. Returns the twelve numbers.
-export function dress(r, kind, act = null) {
+// act: what the arms do, if that is settled already. as: a look by name, instead of drawing one. Returns the twelve numbers.
+export const LOOKS = Object.keys(LOOK);
+export function dress(r, kind, act = null, as = null) {
   const child = kind === 'child',
     she = r() < (kind === 'win' ? 0.1 : 0.52);
   const old = !child && kind !== 'win' && kind !== 'parent' && r() < (kind === 'silk' ? 0.7 : 0.13);
-  const look = child ? (r() < 0.4 ? 'school' : 'casual')
+  const look = as ? as
+    : child ? (r() < 0.4 ? 'school' : 'casual')
     : kind === 'win' ? 'rider'
     : kind === 'cart' ? 'market'
     : kind === 'sport' || kind === 'silk' ? kind
@@ -235,6 +237,8 @@ export function dress(r, kind, act = null) {
     : kind === 'walk' && !she && r() < 0.012 ? 'monk'
     : old ? 'elder'
     : luck(r, { casual: 50, dress: she ? 13 : 0, office: 17, campus: 5, tourist: 8, rider: she ? 0 : 2.4, school: 2.5 }); // prettier-ignore
+  // whoever wears the school uniform is a pupil, and has the size of one
+  if (look === 'school' && !child) return dress(r, 'child', act, 'school');
   const o = {
     head: child ? 'child' : old ? 'elder' : she ? (r() < 0.55 ? 'lady' : 'round') : r() < 0.6 ? 'man' : 'broad',
     trunk: 'tee', arm: 'tee', leg: 'straight', skirt: 'seat', foot: 'trainer', collar: 0, hat: 0, gear: 0, hold: 0,
