@@ -1387,6 +1387,8 @@ function drawMirror(focus, cut) {
       m.side = 1;
       turned.push(m);
     }
+  RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
+  RV.uRefl.value = -1; // and the water itself stays out of it
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
@@ -1396,6 +1398,7 @@ function drawMirror(focus, cut) {
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
+  RV.uRefl.value = 1;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
