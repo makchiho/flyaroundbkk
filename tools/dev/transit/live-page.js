@@ -232,6 +232,28 @@ T.field = async (id, o = {}) => {
   await T.stand(e, n, o.up ?? 2, 90 - (r.dir * 180) / Math.PI - (o.turn || 0), o.pit, o.fov);
   T.free.h = f.top(e, n) + (o.up ?? 2);
 };
+// an airliner on its way down, `before` seconds before it touches the ground (after it: less than 0). The eye stands `ahead` metres further on and
+// `left` of its way, looking at it
+T.plane = async (id, o = {}) => {
+  while (!index.transit.fields) await nap(50);
+  const f = index.transit.fields.find((q) => q.id === id),
+    w = {};
+  let no = Math.ceil(T.clock / f.beat);
+  while (!f.slot(no) || (o.kind && f.slot(no)[1] !== o.kind)) no++;
+  T.clock = no * f.beat - (o.before ?? 6);
+  f.where(no, T.clock, w);
+  const c = Math.cos(w.a),
+    s = Math.sin(w.a),
+    ahead = o.ahead ?? 70,
+    left = o.left ?? 45,
+    e = w.E + c * ahead - s * left,
+    n = w.N + s * ahead + c * left,
+    look = (Math.atan2(w.E - e, w.N - n) * 180) / Math.PI;
+  await T.stand(e, n, o.up ?? 1.8, look + (o.turn || 0), 0, o.fov);
+  const h = f.top(w.E, w.N) + w.h + 2;
+  await T.stand(e, n, o.up ?? 1.8, look + (o.turn || 0), (Math.atan2(h - T.free.h, Math.hypot(ahead, left)) * 180) / Math.PI + (o.pit ?? -6), o.fov); // prettier-ignore
+  return { no, kind: w.kind, stage: w.stage, up: +(h - T.free.h).toFixed(1), at: [Math.round(e), Math.round(n)] };
+};
 // a level crossing: number i of a line, or the first with at least that rank; `before` seconds before the nose of a train comes there. The eye
 // stands `back` metres down the road and `left` of its middle, looking at the track, turned to the left
 T.cross = async (id, o = {}) => {

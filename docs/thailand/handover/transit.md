@@ -39,9 +39,9 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
 
 ## What has really been seen (in the whole game, still pictures from a software renderer)
-- Good to very good: Tham Krasae from the open door at 17:20 on the real cliff; third class with passengers and the seller coming down the aisle, fields outside (near
-  Khao Yoi, Lampang, Ban Pong Siao); Nakhon Pathom by evening with people on the platform; Nakhon Lampang at night in rain; the end of the line at Chiang Mai;
-  the Kwai bridge; a songthaew ride in Bangkok.
+- Good to very good: Tham Krasae from the open door (shots/transit-1); third class at sunset with the seller and flooded fields (transit-3); a lit train in the rain
+  at Nakhon Pathom (transit-2); balloons over Chiang Mai at dawn (transit-4); inside the old Bangkok bus with passengers; signals at dusk; the express pier Si Phraya
+  with people and a boat; the ferry at Phi Phi; Nakhon Lampang at night in rain; the end of the line at Chiang Mai; the Kwai bridge; a songthaew ride in Bangkok.
 - Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
