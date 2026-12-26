@@ -1,0 +1,233 @@
+// Reads the files of the land (th/land/, described in th/FORMAT.md): heights, water, cover and pictures. Plain functions on typed arrays:
+// no three.js, no page, so the page, its workers and Node read them alike. Nothing is kept here; whoever asks keeps what it gets.
+// All grids run from the south-west corner eastwards, row after row to the north. Pictures are the exception: north is up.
+import { grab, table } from '../data.js';
+
+export const TILE = 20000, // metres: a land tile A, B
+  WIDE = 80000, // a wide square a, b = floor(A / 4), floor(B / 4)
+  WEST = -25500, // country metres of the corner of tile 0, 0 and of square 0, 0
+  SOUTH = -30000,
+  BASE = -100, // heights are whole numbers: metres = BASE + UNIT * number
+  UNIT = 0.05;
+export const WATER = { none: 0, sea: 1, river: 2, lake: 3, canal: 4, pond: 5 };
+let root = 'th/land/';
+export const setRoot = (where) => (root = where); // for tests, and workers that stand in another folder
+
+const whole = (A, B) => `${Math.round(A)}_${Math.round(B)}`;
+export async function index() {
+  const r = await grab(root + 'index.json');
+  if (!r.ok) throw new Error('land index ' + r.status);
+  return r.json();
+}
+
+// ---- unpacking ----
+// Every number is kept as the difference from what its neighbours to the west, south and south-west suggest; even: up, odd: down
+function unfold(v, cols, out) {
+  const rows = v.length / cols;
+  for (let r = 0, i = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++, i++) {
+      const d = v[i] & 1 ? -((v[i] + 1) >> 1) : v[i] >> 1,
+        w = c ? out[i - 1] : 0,
+        s = r ? out[i - cols] : 0;
+      out[i] = d + (c && r ? w + s - out[i - cols - 1] : c ? w : s);
+    }
+  return out;
+}
+async function sheet(name) {
+  let t;
+  try {
+    t = await table(root + name + '.png');
+  } catch (e) {
+    if (/ 404$/.test(e.message)) return null; // no land there
+    throw e;
+  }
+  return t;
+}
+
+// One file holds everything about a tile but its picture. Ask for it once and take from it what you need:
+//   const T = await tile(A, B);  if (T) { heights(T), water(T), shore(T), cover(T) }
+export const tile = (A, B) => sheet('g/' + whole(A, B));
+export const wide = (a, b) => sheet('mg/' + whole(a, b)); // 80 km
+export const far = () => sheet('far'); // the whole country
+
+// Heights of the ground as it would be without water (see bank() below): Uint16Array n x n, edges shared with the neighbours.
+// n = 513 (39.0625 m apart) or 1025 (19.53 m: walls of rock come out better). Wide squares: 513, 156.25 m apart.
+// The file holds every other point and what the finer ground adds to an even curve through them.
+export function heights(T, n = 513) {
+  const m = Math.sqrt(T.h.length),
+    h = unfold(T.h, m, new Uint16Array(m * m));
+  if (n === m) return h;
+  const o = new Uint16Array(n * n),
+    curve = (from, step) => {
+      // the points between two others, along a line of the finer grid
+      let a = o[from],
+        b = a,
+        c = o[from + 2 * step];
+      for (let i = 1; i < n; i += 2) {
+        const d = i + 3 < n ? o[from + (i + 3) * step] : c;
+        o[from + i * step] = (9 * (b + c) - a - d + 8) >> 4;
+        a = b;
+        b = c;
+        c = d;
+      }
+    };
+  for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) o[2 * r * n + 2 * c] = h[r * m + c];
+  for (let c = 0; c < n; c += 2) curve(c, n);
+  for (let r = 0; r < n; r++) curve(r * n, 1);
+  if (T.e) for (let i = 0; i < o.length; i++) if (T.e[i]) o[i] += 8 * (T.e[i] & 1 ? -((T.e[i] + 1) >> 1) : T.e[i] >> 1);
+  // straight along the edges, where a neighbour may know every other point only
+  for (let i = 1; i < n; i += 2)
+    for (const [at, step] of [
+      [i, 1],
+      [n * (n - 1) + i, 1],
+      [i * n, n],
+      [i * n + n - 1, n],
+    ])
+      o[at] = (o[at - step] + o[at + step]) >> 1;
+  return o;
+}
+
+// The nearest water: height of its surface (numbers like heights) and what it is (WATER; 0 = none within 400 m), 513 x 513
+export function water(T) {
+  const n = Math.sqrt(T.w.length);
+  return { n, level: unfold(T.w, n, new Uint16Array(T.w.length)), kind: unfold(T.t, n, new Uint8Array(T.t.length)) };
+}
+
+// What covers the ground, KIND of js/land/index.js and three more: 14 rubber, 15 oil palm, 16 coconut. n x n, points at (i + 0.5) / n.
+export function cover(T) {
+  const k = T.k,
+    n = T.c.k || Math.sqrt(k.length),
+    o = new Uint8Array(k.length);
+  for (let i = 0; i < k.length; i++) o[i] = k[i] ? k[i] - 1 : o[i - n];
+  return o;
+}
+
+// Metres to the shore in decimetres, positive on water, worked out from the outlines themselves: exact within 120 m of the shore whatever the
+// distance of the points, to a few metres beyond, no more than +-508 m. n x n points of the square that begins `x`, `y` metres from the
+// south-west corner of the tile and is `size` wide; points at (i + 0.5) / n, or with nodes: true at i / (n - 1), edges shared.
+const NEAR = 120;
+export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } = {}) {
+  const step = nodes ? size / (n - 1) : size / n,
+    x0 = x + (nodes ? 0 : step / 2),
+    y0 = y + (nodes ? 0 : step / 2),
+    out = new Int16Array(n * n),
+    near = new Float32Array(n * n).fill(NEAR * NEAR),
+    inside = new Uint8Array(n * n),
+    reach = NEAR / step;
+  let X = 0,
+    Y = 0,
+    p = 0;
+  const px = new Float64Array(65536),
+    py = new Float64Array(65536);
+  for (const count of T.rn) {
+    for (let i = 0; i < count; i++, p++) {
+      X = (X + (T.rx[p] & 1 ? -((T.rx[p] + 1) >> 1) : T.rx[p] >> 1)) & 65535;
+      Y = (Y + (T.ry[p] & 1 ? -((T.ry[p] + 1) >> 1) : T.ry[p] >> 1)) & 65535;
+      px[i] = (X / 3.2 - 240 - x0) / step;
+      py[i] = (Y / 3.2 - 240 - y0) / step;
+    }
+    const cut = [(-230 - x0) / step, (TILE + 230 - x0) / step, (-230 - y0) / step, (TILE + 230 - y0) / step];
+    for (let i = 0, j = count - 1; i < count; j = i++) {
+      const ax = px[j],
+        ay = py[j],
+        bx = px[i],
+        by = py[i],
+        dx = bx - ax,
+        dy = by - ay;
+      // inside or not: every edge turns over what lies east of it
+      const lo = Math.max(0, Math.ceil(Math.min(ay, by))),
+        hi = Math.min(n, Math.ceil(Math.max(ay, by)));
+      for (let r = lo; r < hi; r++) {
+        const c = Math.max(0, Math.ceil(ax + ((r - ay) * dx) / dy));
+        if (c < n) inside[r * n + c] ^= 1;
+      }
+      // where the outline was cut off beyond the tile there is no shore
+      const e = 1 / step;
+      if (dx * dx < e * e * 0.2 && (Math.abs(ax - cut[0]) < e || Math.abs(ax - cut[1]) < e)) continue;
+      if (dy * dy < e * e * 0.2 && (Math.abs(ay - cut[2]) < e || Math.abs(ay - cut[3]) < e)) continue;
+      const c0 = Math.max(0, Math.ceil(Math.min(ax, bx) - reach)),
+        c1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) + reach)),
+        r0 = Math.max(0, Math.ceil(Math.min(ay, by) - reach)),
+        r1 = Math.min(n - 1, Math.floor(Math.max(ay, by) + reach)),
+        len = dx * dx + dy * dy || 1e-9,
+        s2 = step * step;
+      for (let r = r0; r <= r1; r++) {
+        // of a long slanting edge only the points beside it
+        let a = c0,
+          b = c1;
+        if (dx * dx > 0.01 && dy * dy > 0.01) {
+          const m = ax + ((r - ay) * dx) / dy,
+            w = reach * Math.sqrt(1 + (dx * dx) / (dy * dy)) + 1;
+          a = Math.max(a, Math.floor(m - w));
+          b = Math.min(b, Math.ceil(m + w));
+        }
+        for (let c = a, q = r * n + a; c <= b; c++, q++) {
+          let t = ((c - ax) * dx + (r - ay) * dy) / len;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const u = c - ax - t * dx,
+            v = r - ay - t * dy,
+            d = (u * u + v * v) * s2;
+          if (d < near[q]) near[q] = d;
+        }
+      }
+    }
+  }
+  const m = Math.sqrt(T.d.length),
+    d = unfold(T.d, m, new Uint8Array(T.d.length)),
+    k = (m - 1) / TILE;
+  for (let r = 0, q = 0; r < n; r++) {
+    const fy = Math.min(m - 1.001, Math.max(0, (y0 + r * step) * k)),
+      iy = fy | 0,
+      v = fy - iy;
+    let wet = 0;
+    for (let c = 0; c < n; c++, q++) {
+      wet ^= inside[q];
+      let s = Math.sqrt(near[q]);
+      if (s > NEAR * 0.7) {
+        const fx = Math.min(m - 1.001, Math.max(0, (x0 + c * step) * k)),
+          ix = fx | 0,
+          u = fx - ix,
+          i = iy * m + ix,
+          g = Math.abs((d[i] * (1 - u) + d[i + 1] * u) * (1 - v) + (d[i + m] * (1 - u) + d[i + m + 1] * u) * v - 128) * 4,
+          t = (s / NEAR - 0.7) / 0.3;
+        s = s * (1 - t) + Math.max(g, NEAR * 0.9) * t;
+      }
+      out[q] = (wet ? s : -s) * 10;
+    }
+  }
+  return out;
+}
+
+// ---- where land and water meet ----
+// The heights tell how high the bank stands, also over the water beside it: so a cliff keeps its wall up to the very shore, however far apart
+// the points are. The ground itself is this: h height of the bank, d metres to the shore (positive on water), w surface of the water,
+// sea: 1 for the sea, whose bottom falls gently. The same in GLSL below.
+export function bank(h, d, w, sea) {
+  if (d <= 0) {
+    const t = -d;
+    return Math.min(h, w - 0.05 + t * (0.45 + 0.3 * t));
+  }
+  return w - 0.05 - Math.min(d * (sea ? 0.07 : 0.5), sea ? 9 : 3);
+}
+export const BANK_GLSL = `float bank(float h, float d, float w, float sea) {
+  float t = max(-d, 0.);
+  float up = min(h, w - .05 + t * (.45 + .3 * t));
+  float down = w - .05 - min(max(d, 0.) * mix(.5, .07, sea), mix(3., 9., sea));
+  return d <= 0. ? up : down;
+}
+`;
+
+// ---- pictures ---- (page and workers only) ImageBitmap, north up; flip: south up, as the other grids
+async function image(name, flip) {
+  const r = await grab(root + name + '.webp');
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(r.url + ' ' + r.status);
+  return createImageBitmap(await r.blob(), {
+    imageOrientation: flip ? 'flipY' : 'none',
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  });
+}
+export const picture = (A, B, flip = false) => image('c/' + whole(A, B), flip); // 2048 x 2048, 9.77 m
+export const widePicture = (a, b, flip = false) => image('mc/' + whole(a, b), flip); // 2048 x 2048, 39 m
+export const farPicture = (flip = false) => image('far', flip);
