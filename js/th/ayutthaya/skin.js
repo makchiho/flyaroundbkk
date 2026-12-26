@@ -113,6 +113,16 @@ const main = /* glsl */ `
     ro = .86;
     slope = (a1.rg - .5) * vec2(.75, .10) + (a2.rg - .5) * vec2(.55, .10);
   }
+  if (id == ${M.sand}) {
+    // foam behind a boat, which lies at 0, 0 with its bow to +z: two arms that open, and the churned streak of the screw; rags that stay where they are on the river
+    float b = -vL.z - 4., s = abs(vL.x), arm = s - .7 - .29 * b;
+    vec4 f1 = textureLod(tNoise, vP.xz * .16, WLOD(px, .16)), f2 = textureLod(tNoise, vP.zx * .55 + .2, WLOD(px, .55));
+    float rag = f1.g * .5 + f2.r * .5, d = .92 * exp(-arm * arm * 3.2 / (1. + b * .10)) * smoothstep(52., 4., b) * (.6 + .4 * sin(b * 1.3 - s * 2.)) + 1.25 * exp(-s * s * 4. / (1. + b * .16)) * exp(-max(b, 0.) / 24.);
+    if (d < .16 + .85 * rag) discard;
+    alb = vec3(.60, .60, .56);
+    ro = .6;
+    slope = (f2.rg - .5) * .8;
+  }
   if (dusk > .001) {
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
     vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);

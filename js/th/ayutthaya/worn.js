@@ -59,7 +59,7 @@ function thin(P, e) {
 export function* worn(g, plan, prof, o = {}) {
   const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72, even = false, small = false } = o; // prettier-ignore
   if (area(plan) > 0) plan = [...plan].reverse(); // from left to right as seen from outside
-  const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.62][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
+  const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.8][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
   // ---- columns of corners round the plan ----
   const wide = size ? plan.map(([x, z]) => [x * big, z * big]) : plan;
   let cols = [],

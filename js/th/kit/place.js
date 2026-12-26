@@ -606,6 +606,8 @@ export class Place {
       p.s = leap || this.level !== null ? s : p.s < s ? min(s, p.s + dt * 1.8) : max(s, p.s - dt * 1.8);
       show[p.k] = p.s;
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
+      if (p.m[1]) p.m[1][0].visible = p.s > 0 && p.s < 2; // what a finer or a coarser model hides is not drawn at all
+      if (p.m[2]) p.m[2][0].visible = p.s > 1;
       for (const [l, r] of [
         [1, p.near],
         [2, p.close],
