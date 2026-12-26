@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G, Q, mat, scene, renderer } from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
-import { Rig } from './rig.js';
+import { rigOf } from './rig.js';
 import { KINDS } from './kinds/index.js';
 import { body, CAST_VS, CAST_FS, SHADOW_VS, SHADOW_FS, WIDE, TILES } from './shade.js';
 const phone = () => Q.near < 2000;
@@ -75,7 +75,7 @@ class Cast {
     dark.add(this.dark.o);
   }
   rig() {
-    return new Rig(this.K, this.A);
+    return rigOf(this.K, this.A);
   }
 }
 let cast_ = null;

@@ -16,11 +16,14 @@ import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
+import { mirror as RV } from './shade/mirror.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { around, begin, country, own } from './country.js';
+import { follow as horizon } from './horizon.js';
+import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250; // cell size
 // Where cell 0, 0 begins, metres east and north of the scene's own 0, 0: they move when the scene is measured from another frame
@@ -28,6 +31,7 @@ export let GX = CITY.grid.x,
   GY = CITY.grid.y;
 const v = (x) => ({ value: x });
 export const G = {
+  ...cuttings,
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
@@ -950,6 +954,7 @@ export function stream(eye, focus) {
   updateLights(eye);
   photoStream(px, pz, eye);
   land.stream?.(eye, focus);
+  horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -958,7 +963,8 @@ function plans() {
   const lack = new Map();
   for (const c of cells.values())
     if (c.full) {
-      if (c.d > PLAN * 1.35 && !jobs.length) {
+      // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
+      if (!c.wild && c.d > PLAN * 1.35 && !jobs.length) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
@@ -1057,6 +1063,38 @@ export const farAdd = (k, m) => {
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(m);
 };
+// the far view of another part of the country, in ribbons measured from the middle of its frame (js/horizon.js). -> what takes it away
+function beyond({ sky, major }, X, Z) {
+  const keys = new Set([...Object.keys(sky), ...Object.keys(major)]),
+    had = new Set(quarters.keys());
+  farSky(sky);
+  const sheets = farRoads(major, X * 80000, Z * 80000, true);
+  return () => {
+    for (const k of keys) {
+      for (const m of groups.get(k) || []) m.free?.();
+      groups.delete(k);
+    }
+    for (const [id, q] of quarters)
+      if (
+        !had.has(id) &&
+        Object.keys(sky).some(
+          (k) =>
+            k
+              .split('_')
+              .map((v) => v >> 1)
+              .join('_') === id,
+        )
+      )
+        (q.free(), quarters.delete(id));
+    for (const r of sheets) {
+      r.free();
+      sheetsFar.splice(sheetsFar.indexOf(r), 1);
+      const i = lanes.indexOf(r.lay0);
+      if (i >= 0) lanes.splice(i, 1);
+    }
+    shadowsDirty();
+  };
+}
 
 // ---- photo ground: sharp tiles near the eye, a 5 km overview further out ----
 const ptex = new Map();
@@ -1257,10 +1295,38 @@ let mirror,
   fresh = false, // it shows this place
   turned = [],
   mcam = new THREE.PerspectiveCamera();
-const RV = { tRefl: v(null), uRVP: v(new M4()), uRefl: v(0), uProj: v(1.3) },
-  shores = [], // the outline of all water, by square
+const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
+// Still water that wants a picture of what stands round it, as the river has: a place calls mirrorAt(id, { x, z, r, y }), metres of the
+// scene, while it stands and mirrorAt(id) when it goes. One at a time, the nearest within 400 m. js/shade/mirror.js is for its shader
+const ponds = new Map();
+export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
+hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+function pondNear(e) {
+  let best = null,
+    at = 400;
+  for (const p of ponds.values()) {
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r;
+    if (d < at && e.y > p.y + 0.05 && e.y < p.y + 300) [best, at] = [p, d];
+  }
+  return best;
+}
+const plane = new V4(),
+  corner = new V4();
+// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+function clipBelow(cam, y) {
+  const m = cam.projectionMatrix.elements,
+    w = cam.matrixWorldInverse;
+  // the camera is flipped, so that it looks up from below: what is above y is on the far side
+  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
+  plane.multiplyScalar(2 / plane.dot(corner));
+  m[2] = plane.x;
+  m[6] = plane.y;
+  m[10] = plane.z + 1;
+  m[14] = plane.w;
+}
 function drawMirror(focus, cut) {
   const e = camera.position,
     // metres over the map from the eye to the middle of a shape, less its radius
@@ -1280,7 +1346,8 @@ function drawMirror(focus, cut) {
   for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
-  if (!Q.mirror || e.y > 1500 || !waterNear(focus, e) || dry()) {
+  const pond = pondNear(e);
+  if (!Q.mirror || !(pond || (e.y < 1500 && waterNear(focus, e) && !dry()))) {
     RV.uRefl.value = 0;
     fresh = false;
     return;
@@ -1289,12 +1356,15 @@ function drawMirror(focus, cut) {
   if (fresh && !cut && Q.tier < 2 && round & 1) return;
   fresh = true;
   RV.uRefl.value = 1;
+  RV.uLevel.value = pond ? pond.y : WL;
+  FLIP.elements[13] = 2 * RV.uLevel.value;
   RV.uProj.value = camera.projectionMatrix.elements[5];
   mcam.projectionMatrix.copy(camera.projectionMatrix);
   mcam.matrixWorldAutoUpdate = false;
   mcam.matrixWorld.copy(camera.matrixWorld).premultiply(FLIP);
   mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();
   RV.uRVP.value.multiplyMatrices(mcam.projectionMatrix, mcam.matrixWorldInverse);
+  if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
     if (o.visible && o.renderOrder < 0) {
@@ -1528,7 +1598,8 @@ export function recentre() {
   shift(to.x, to.z);
 }
 let seenIn = 0;
-function shift(ox, oz) {
+/** Measures the scene from another point, multiples of 80 km. recentre() does it in time; from outside only for tests */
+export function shift(ox, oz) {
   const dx = O.x - ox,
     dz = O.z - oz;
   O.x = ox;
@@ -1620,7 +1691,8 @@ class Quarter {
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
-      s = { D, on: true, box: new THREE.Box3().setFromCenterAndSize(new V3(x, 200, z), new V3(5400, 500, 5400)) };
+      [lo, hi] = D.ag ? span(D.ag) : [0, 0],
+      s = { D, on: true, box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)) };
     // places within the file become places within the four
     for (let q = 0; q < D.a.length; q += 4) {
       D.a[q] = D.a[q] / 2 + (i & 1) * 32767.5;
@@ -1653,10 +1725,12 @@ class Quarter {
       n = L.reduce((n, s) => n + s.D.a.length, 0),
       room = new THREE.Box3(),
       at = { aA: new Uint16Array(n), aB: new Uint16Array(n) };
+    if (L.some((s) => s.D.ag)) at.aG = new Float32Array(n / 2);
     let i = 0;
     for (const { D, box } of L) {
       at.aA.set(D.a, i);
       at.aB.set(D.b, i);
+      if (D.ag) at.aG.set(D.ag, i / 2);
       i += D.a.length;
       room.union(box);
     }
@@ -1669,7 +1743,21 @@ class Quarter {
     }
     if (this.o) this.o.a.visible = this.o.b.visible = n > 0;
   }
+  free() {
+    if (!this.o) return;
+    scene.remove(this.o.a);
+    shadowScene.remove(this.o.b);
+    this.o.g.dispose();
+    this.o.a.material.dispose();
+    this.o.b.material.dispose();
+  }
 }
+const span = (ag) => {
+  let lo = 1e9,
+    hi = -1e9;
+  for (let i = 0; i < ag.length; i += 2) ((lo = Math.min(lo, ag[i] - ag[i + 1])), (hi = Math.max(hi, ag[i])));
+  return [lo, hi];
+};
 export function farSky(o) {
   for (const k in o) {
     const [x, z] = fileXY(k),
@@ -1677,7 +1765,7 @@ export function farSky(o) {
       id = i + '_' + j;
     for (const f of hooks.data) f(o[k], x - 2500, z + 2500, 5000, k);
     if (!quarters.has(id)) quarters.set(id, new Quarter(i, j));
-    farAdd(k, quarters.get(id).put(k, { a: o[k].a, b: o[k].b }));
+    farAdd(k, quarters.get(id).put(k, { a: o[k].a, b: o[k].b, ag: o[k].ag }));
     if (files.get(k)?.cells) far(k, false);
   }
   shadowsDirty();
@@ -1687,7 +1775,7 @@ const lanes = [],
   sheetsFar = [],
   none = [0, 0, 0, 0];
 let low = false;
-function farSheet(L, name, m, ro) {
+function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   if (name === 'far deck') {
     all.g.computeVertexNormals();
@@ -1698,8 +1786,8 @@ function farSheet(L, name, m, ro) {
     lay = () => runs.lay(name === 'far road' && low ? none : on);
   lay();
   sheetsFar.push(runs);
-  runs.list.forEach(settled);
-  if (name === 'far road') lanes.push(lay);
+  runs.list.forEach((o) => slide(settled(o), x, z));
+  if (name === 'far road') lanes.push((runs.lay0 = lay));
   L.forEach(({ k }, i) =>
     farAdd(k, {
       a: {
@@ -1710,9 +1798,12 @@ function farSheet(L, name, m, ro) {
       },
     }),
   );
+  return runs;
 }
-export function farRoads(o) {
-  const u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...flatly },
+// x, z: where their 0, 0 lies in the country (east, south). wild: they are not Bangkok's, and the ground there need not be level
+export function farRoads(o, x = 0, z = 0, wild = false) {
+  const sheets = [],
+    u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
@@ -1721,11 +1812,13 @@ export function farRoads(o) {
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
     }
-  const road = (laneM = mat(X.ROAD_VS, ROAD_F, u, ROADO)),
+  const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });
-  for (const L of fours.g.values()) farSheet(L, 'far road', road, -5);
-  for (const L of fours.d.values()) farSheet(L, 'far deck', deck, 0);
+  if (!wild) laneM = road;
+  for (const L of fours.g.values()) sheets.push(farSheet(L, 'far road', road, -5, x, z));
+  for (const L of fours.d.values()) sheets.push(farSheet(L, 'far deck', deck, 0, x, z));
   for (const k in o) if (files.get(k)?.cells) far(k, false);
+  return sheets;
 }
 let big = null; // the wide water under all of Bangkok's rivers
 const soils = [];
@@ -1887,9 +1980,15 @@ export function frame(dt, focus, dist) {
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
-      out = !own(Math.floor((E - CITY.grid.x) / 5000), Math.floor((N - CITY.grid.y) / 5000));
+      { x: west, y: south, nx, ny } = CITY.grid,
+      off = Math.hypot(Math.max(0, west - E, E - west - nx * 5000), Math.max(0, south - N, N - south - ny * 5000)), // of Bangkok's map
+      out = off > 0;
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;
+    // the plain round the city stands in for land that is not there. Where there is some it is not missed, and one sees further
+    for (const m of soils) m.visible = !land.on || off < 60000;
+    const k = land.on ? Math.min(1, off / 12000) : 0;
+    AIR.uEdge?.value.set(7000 + 38000 * k, 15000 + 20000 * k);
   }
   camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(high, dist) * 0.06));
   camera.far = 90000;
@@ -1919,6 +2018,7 @@ export function frame(dt, focus, dist) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   ivp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
   posed(camera, false);
+  for (const f of hooks.under) f(e);
   land.draw?.({ renderer, camera, focus, dist });
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);

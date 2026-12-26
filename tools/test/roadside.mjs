@@ -1,0 +1,91 @@
+// node tools/test/roadside.mjs [folder with map/] [lon,lat ...] : lays out the roadside of real map tiles and checks that nothing stands on
+// a road or in a house, that all kinds have models, and that two runs give the same. With DUMP=file it writes what it found, as JSON
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { geo } from '../../js/land/frame.js';
+import { mapIndex, has, mapTile } from '../../js/land/mapfiles.js';
+import { furnish } from '../../js/th/roadside/rules.js';
+import { KINDS } from '../../js/th/roadside/catalog.js';
+import { MODELS } from '../../js/th/roadside/models/index.js';
+import { STANDS } from '../../js/th/roadside/stands.js';
+import { GOODS } from '../../js/th/roadside/goods.js';
+import { Ground } from '../../js/th/roadside/ground.js';
+
+for (const k of KINDS) assert(MODELS[k.name], 'no model: ' + k.name);
+for (const [k, s] of Object.entries(STANDS)) {
+  assert(KINDS.some((q) => q.name === k), 'stand without a model: ' + k); // prettier-ignore
+  assert(GOODS[s.goods]?.length, 'nothing to sell: ' + k);
+  assert(s.boards.length, 'no board: ' + k);
+}
+const args = process.argv.slice(2),
+  root = args[0] && !args[0].includes(',') ? args.shift() : new URL('../../th', import.meta.url).pathname;
+globalThis.fetch = async (url) => new Response(await readFile(url));
+await mapIndex(root + '/map/');
+const S = 1250,
+  places = args.length ? args.map((a) => a.split(',').map(Number)) : [[98.98, 18.79], [98.36, 7.95], [98.9, 18.95], [100.62, 14.1]]; // prettier-ignore
+// the cells of a tile as the page hands them to the rules, on level ground
+function cells(T, a, b) {
+  const out = [];
+  let i = 0,
+    r = 0,
+    v = 0;
+  for (let k = 0; k < 16; k++) {
+    const c = T.c[k],
+      boxes = [],
+      roads = [];
+    for (let n = c[0] + c[1] + c[2]; n--; i++)
+      boxes.push((T.bx[i] / 65535 - 0.5) * S, (T.by[i] / 65535 - 0.5) * S, T.bl[i] / 50, T.bw[i] / 50, (T.ba[i] / 65535) * Math.PI, T.bh[i] / 20, T.bk[i]);
+    for (let n = c[5]; n--; r++) {
+      const m = T.rn[r],
+        x = [],
+        y = [];
+      for (let j = 0; j < m; j++, v++) (x.push(T.rx[v] / 10), y.push(T.ry[v] / 10));
+      if (m > 1) roads.push({ x, y, w: T.rw[r] / 10, c: T.rc[r], f: T.rf[r], g: null, h: T.rf[r] & 4 ? x.map(() => 6) : null, name: T.rq[r] ? T.names[T.rq[r] - 1] : null });
+    }
+    out.push({ mid: [-25500 + a * 5000 + ((k % 4) + 0.5) * S, -30000 + b * 5000 + ((k >> 2) + 0.5) * S], half: S / 2, roads, boxes: Float32Array.from(boxes), cover: null });
+  }
+  return out;
+}
+const total = {},
+  dump = [];
+let most = 0;
+for (const [lon, lat] of places) {
+  const [a, b] = geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000));
+  if (!has(a, b)) {
+    console.log(lon, lat, 'no map tile', a, b);
+    continue;
+  }
+  const T = await mapTile(a, b);
+  let n = 0,
+    stalls = 0,
+    signs = 0;
+  for (const cell of cells(T, a, b)) {
+    const t = performance.now(),
+      o = furnish(cell);
+    most = Math.max(most, performance.now() - t);
+    assert.deepEqual(furnish(cell).rows, o.rows, 'not the same twice');
+    assert.equal(o.rows.length, o.K.length * 16);
+    assert(o.rows.every(Number.isFinite), 'a number is missing');
+    const g = new Ground(cell.half, null);
+    for (const l of cell.roads) if (!l.h && !(l.f & 32)) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.w / 2 - 0.8);
+    const may = /^(kerb|jersey|drain|manhole|walkway|festoon|pennants|fairArch|gate|bridgeRail|bougain|topiary|hedge|railEnd|tubeLight|lamp|banner)/;
+    let bad = 0;
+    for (let i = 0; i < o.K.length; i++) {
+      const name = KINDS[o.K[i]].name,
+        on = g.look(o.rows[i * 16], -o.rows[i * 16 + 2]);
+      total[name] = (total[name] || 0) + 1;
+      if (!may.test(name) && on > 0 && on & 1) bad++;
+    }
+    assert(bad <= o.K.length * 0.002, `${bad} things on the road in ${cell.mid}`);
+    for (const s of o.stalls) assert(STANDS[s.kind]);
+    n += o.K.length;
+    stalls += o.stalls.length;
+    signs += o.signs.length;
+    if (process.env.DUMP) dump.push({ mid: cell.mid, roads: cell.roads, boxes: [...cell.boxes], K: [...o.K].map((k) => KINDS[k].name), rows: [...o.rows], wires: o.wires, signs: o.signs });
+  }
+  console.log(`${lon}, ${lat}: tile ${a}_${b}: ${n} things, ${stalls} stands, ${signs} signs`);
+}
+console.log('longest cell', most.toFixed(0), 'ms');
+if (process.env.LIST) console.log(Object.entries(total).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')); // prettier-ignore
+if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
+console.log('roadside ok');

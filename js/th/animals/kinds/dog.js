@@ -152,7 +152,7 @@ export const dog = {
   // the shadow of the ribs under thin skin, and creases where neck meets shoulder: how far the skin is raised, metres
   skin: `
     float rib = smoothstep(.0, .06, b.x + .06) * smoothstep(.16, .08, b.x) * smoothstep(.33, .37, b.y) * smoothstep(.47, .43, b.y);
-    h = .0007 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0005 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);`,
+    h = .00035 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0002 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);`,
   extras(F) {
     F.pair(() => {
       F.eye('head', h(0.401, 0.6432, 0.0325), 0.0094, [0.72, 0.04, 0.62], [0.12, 0.042, 0.01]);

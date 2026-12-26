@@ -1,0 +1,158 @@
+// All lettering of trains, stations and piers on one sheet: numbers and notices near the top, below them name boards that come and go with
+// the places round the eye. text(words, style) -> [u0, v0, u1, v1, width / height] (v upwards).
+import * as THREE from 'three';
+import { shared } from './skin.js';
+const W = 2048,
+  H = 2048,
+  TOP = 512, // rows above this line stay for good
+  FACE = "Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif";
+const STYLES = {
+  number: { px: 56, w: 400, ink: '#ffffff', gap: 4 },
+  class: { px: 120, w: 500, ink: '#ffffff', gap: 4 },
+  box: { px: 90, w: 600, ink: '#ffffff', gap: 10 },
+  notice: { px: 34, w: 400, ink: '#a02020', paper: '#f1ece0', pad: 14 },
+  sign: { px: 44, w: 500, ink: '#ffffff', paper: '#1c4b8c', pad: 16 },
+};
+let c, tex, soft;
+const known = new Map();
+let x = 4,
+  y = 4,
+  row = 0,
+  boards = [], // rows of the lower part: { y, h, x }
+  bottom = TOP;
+function open() {
+  if (c) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  c = canvas.getContext('2d', { willReadFrequently: false });
+  tex = new THREE.CanvasTexture(canvas);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 8;
+  shared.tText.value = tex;
+}
+// the face of the page arrives late: whatever was written before is written again
+document.fonts?.ready.then(() => {
+  if (!known.size) return;
+  c.clearRect(0, 0, W, H);
+  for (const k of known.values()) k.draw();
+  tex.needsUpdate = true;
+});
+const place = (px, py, w, h) => [px / W, 1 - (py + h) / H, (px + w) / W, 1 - py / H, w / h];
+export function text(words, style) {
+  open();
+  const key = style + '|' + words;
+  let k = known.get(key);
+  if (k) return k.at;
+  const s = STYLES[style],
+    lines = words.split('\n'),
+    pad = s.pad ?? 3,
+    font = `${s.w} ${s.px}px ${FACE}`;
+  c.font = font;
+  const w = Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + pad * 2,
+    h = Math.ceil(lines.length * s.px * 1.3) + pad * 2;
+  if (x + w > W) {
+    x = 4;
+    y += row + 6;
+    row = 0;
+  }
+  const [px, py] = [x, y];
+  x += w + 8;
+  row = Math.max(row, h);
+  if (py + h > TOP) console.warn('transit: no room left for', words);
+  k = {
+    at: place(px, py, w, h),
+    draw() {
+      if (s.paper) ((c.fillStyle = s.paper), c.fillRect(px, py, w, h));
+      c.font = font;
+      c.fillStyle = s.ink;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      lines.forEach((l, i) => c.fillText(l, px + w / 2, py + pad + (i + 0.54) * s.px * 1.3));
+    },
+  };
+  k.draw();
+  known.set(key, k);
+  tex.needsUpdate = true;
+  return k.at;
+}
+// The name board of a station or pier: Thai large, the Latin letters below. look: 'old' (black on white), 'new' (dark on white with a
+// coloured band), 'pier' (white on dark green). Boards not asked for in a while make room for others.
+export function board(th, en, look = 'old') {
+  open();
+  const key = 'board|' + look + '|' + th;
+  let k = known.get(key);
+  if (!k) {
+    const w = 504,
+      h = 152;
+    let slot = boards.find((b) => !b.used);
+    if (!slot) {
+      const n = boards.length,
+        px = 4 + (n % 4) * 511,
+        py = bottom + Math.floor(n / 4) * 160;
+      if (py + h > H) {
+        slot = boards.reduce((a, b) => (a.last < b.last ? a : b));
+        known.delete(slot.used);
+      } else boards.push((slot = { px, py }));
+    }
+    const { px, py } = slot,
+      [paper, ink, line] = { old: ['#f3f0e6', '#1b1a18', '#1b1a18'], new: ['#f4f3ee', '#1d2430', '#8d2331'], pier: ['#20523f', '#ffffff', '#e8c65a'] }[look]; // prettier-ignore
+    k = {
+      slot,
+      at: place(px, py, w, h),
+      draw() {
+        c.save();
+        c.beginPath();
+        c.rect(px, py, w, h);
+        c.clip();
+        c.fillStyle = paper;
+        c.fillRect(px, py, w, h);
+        c.strokeStyle = line;
+        c.lineWidth = 5;
+        if (look === 'new') ((c.fillStyle = line), c.fillRect(px, py + h - 14, w, 14));
+        else c.strokeRect(px + 9, py + 9, w - 18, h - 18);
+        c.fillStyle = ink;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        const fit = (t, size, weight, yy) => {
+          c.font = `${weight} ${size}px ${FACE}`;
+          const l = c.measureText(t).width;
+          if (l > w - 44) c.font = `${weight} ${Math.floor((size * (w - 44)) / l)}px ${FACE}`;
+          c.fillText(t, px + w / 2, py + yy);
+        };
+        fit(th, 66, 500, 58);
+        fit(en, 34, 400, 116);
+        c.restore();
+      },
+    };
+    k.draw();
+    known.set(key, k);
+    slot.used = key;
+    tex.needsUpdate = true;
+  }
+  k.slot.last = performance.now();
+  return k.at;
+}
+
+// All that the shapes of the worker say, written once: 'style|words' -> place
+const WORDS = [
+  ['บชส. ๑๑๓๖', 'number'],
+  ['บชส. ๑๐๒๔', 'number'],
+  ['บนท.ป. ๑๐๔๘', 'number'],
+  ['กซข.ป. ๒๕๑๑', 'number'],
+  ['กซม.ป. ๒๑๐๖', 'number'],
+  ['พสต. ๓๐๗', 'number'],
+  ['4128', 'number'],
+  ['5217', 'number'],
+  ['3', 'class'],
+  ['2', 'class'],
+  ['ห้ามยื่นส่วนใดของร่างกาย\nออกนอกหน้าต่าง', 'notice'],
+  ['SIAM NUEA', 'box'],
+  ['KHONG', 'box'],
+  ['CHAO TALE', 'box'],
+  ['น้ำมันไฮดีเซล', 'box'],
+  ['จำหน่ายตั๋ว  Tickets', 'sign'],
+];
+let sheet = null;
+export const table = () => (sheet ??= Object.fromEntries(WORDS.map(([w, s]) => [s + '|' + w, text(w, s)])));

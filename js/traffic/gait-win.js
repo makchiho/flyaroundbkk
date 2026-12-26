@@ -143,7 +143,7 @@ vec3 stroll() {
   gYaw = m < 1.5 ? atan(-look.y, look.x) + (cross_ ? (back ? 3.14159 : 0.) + (h1(iC.x * 31.) - .5) * 2.4 * smoothstep(L - .5, L, over) : 0.) : iB.w;
   gGo = walk ? 1. : cross_ ? smoothstep(0., .45, over) * smoothstep(0., .45, L - over) : led ? min(iB.x, 1.) : 0.;
   gPh = walk ? s / S : cross_ ? over / S : led ? iA.w : 0.;
-  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && m < 2.5;
+  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && (m < 2.5 || m > 3.5 && gPose < .5 && iC.y < .01);
   gAct = gUmb ? 5. : bits(z, 64., 16.);
   return P;
 }
@@ -339,10 +339,12 @@ const float HEM[9] = float[9](.8, .5, .5, .47, .13, .12, .24, .63, .3);  // wher
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vec3 P = stroll();
+  giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye), slot = aV.z, seen = uThin * uThin / (d * d);
   int si = clamp(int(slot + .5), 0, 16);
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
   if (uThin > 0.) vT.y *= smoothstep(seen, seen * .8, h1(iC.x * 517.));
+  if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);
   vec3 k3 = PACK[si];
   float side = aV.w, kind = bits(k3.x < .5 ? iD.x : k3.x < 1.5 ? iD.y : iD.z, k3.y, k3.z), umb = gUmb ? 1. : 0.;
   bool rainy = uRain > .2;

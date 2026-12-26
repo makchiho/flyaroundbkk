@@ -1,0 +1,311 @@
+// What the whole body does: on foot, in the air, in the water, climbing, sitting, lying. Each fills the pose and says how the legs go on.
+import { PI, TAU, abs, atan2, clamp, cos, ease, hypot, max, min, mix, qmul, sin, spin, ss, mad, unit } from './maths.js';
+import { SIDES, BONE } from './rig.js';
+import { set, get } from './pose.js';
+import { grip } from './limbs.js';
+import { lie } from './acts.js';
+
+const X = [1, 0, 0],
+  Y = [0, 1, 0],
+  Z = [0, 0, 1],
+  euler = (x, y, z) => qmul(spin(Y, y), qmul(spin(X, x), spin(Z, z)));
+export { euler, X, Y, Z };
+/** the bend of the back spread over its three joints */
+export const back = (p, x, y, z, w = [0.3, 0.34, 0.36]) =>
+  ['spine1', 'spine2', 'chest'].forEach((n, i) => set(p, n, euler(x * w[i], y * w[i], z * w[i])));
+
+const foot = (m, p, S, ground) => {
+  const { W, dt, feet, idle, c } = m,
+    sp = m.sp,
+    crouch = clamp(S.crouch ?? 0),
+    calm = 1 - ss(0.1, 0.7, sp); // standing about
+  // ---- standing: the weight goes from one leg to the other now and then ----
+  if (calm > 0.99 && !S.act) {
+    idle.t += dt;
+    if ((idle.next -= dt) < 0) {
+      idle.want = m.rnd() < 0.2 ? 0 : -Math.sign(idle.want || 1) * (0.55 + 0.45 * m.rnd());
+      idle.next = 3.5 + m.rnd() * 6;
+    }
+    if ((idle.wait -= dt) < 0) {
+      const list = (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'stretch', 'phone'] : ['scratch', 'phone', 'stretch', 'neck'];
+      idle.act = list[(m.rnd() * list.length) | 0];
+      idle.wait = 11 + m.rnd() * 16;
+    }
+  } else if (calm < 0.99) {
+    idle.t = 0;
+    idle.act = null;
+    idle.wait = 5 + m.rnd() * 6;
+  }
+  idle.side += (idle.want * calm - idle.side) * ease(2.6, dt);
+  const sd = idle.side,
+    w = feet.wide,
+    stance = {
+      L: [w * (1 + crouch * 0.4), 0.012 + 0.03 * max(0, -sd), 0.15 + 0.16 * max(0, -sd)],
+      R: [w * (1 + crouch * 0.4), -0.014 + 0.03 * max(0, sd), 0.15 + 0.16 * max(0, sd)],
+    };
+  feet.step(dt, W, m.v[0], m.v[2], m.spinning, ground, stance);
+  for (const q of feet.heard) m.events.push(['step', ...q]);
+  // ---- moving: everything swings with the feet ----
+  const go = feet.go ? ss(0.05, 0.8, feet.speed) : 0,
+    v = feet.speed,
+    run = ss(1.9, 3.3, v),
+    fast = ss(3.2, 6.4, v),
+    a = TAU * feet.phase, // 0: the left heel lands
+    along = feet.along ?? 1,
+    t = m.time,
+    breath = sin(t * mix(1.5, 3.4, max(run, m.puff ?? 0))),
+    sway = 0.02 * go * mix(1, 0.4, run);
+  m.puff = clamp((m.puff ?? 0) + dt * (fast * 0.12 - 0.05));
+  m.swing = (m.swing ?? 0) + (go - (m.swing ?? 0)) * ease(9, dt);
+  const g = m.swing,
+    mid = feet.duty ? feet.duty / 2 : 0.3,
+    bob = cos(2 * (a - TAU * mid)) * mix(0.014, -0.034, ss(1.7, 2.7, v)) * g * mix(1, 0.8, fast);
+  p.at[0] = sd * 0.036 * (1 - g) + sway * cos(a - TAU * mid);
+  p.at[1] =
+    (m.base - W.y) / W.k -
+    0.011 -
+    0.008 * abs(sd) * (1 - g) +
+    bob -
+    0.012 * g -
+    0.03 * run -
+    0.02 * fast -
+    crouch * 0.3 -
+    m.squash +
+    0.0015 * breath;
+  p.at[2] = 0.012 * g + 0.03 * run - 0.05 * crouch - 0.12 * m.squash;
+  const lean = (mix(0.035, 0.12, run) + 0.13 * fast) * g * along + m.lean[0] + 0.5 * crouch + m.squash * 1.6,
+    list = 0.055 * cos(a - TAU * mid) * g * mix(1, 0.7, run) + 0.055 * sd * (1 - g),
+    tw = mix(0.085, 0.13, run) * (1 + 0.5 * fast) * g * cos(a) * along,
+    side = m.lean[1],
+    strafe = clamp(m.side / max(sp, 0.6), -1, 1) * go * 0.42 * Math.sign(m.fwd + 0.3 || 1);
+  // hips: leaning (all of the body from the ankles), dropping on the side of the free leg, turning with the stride
+  set(p, 'hips', qmul(euler(lean * 0.45, 0, -side), euler(0, -tw + strafe + 0.05 * sd * (1 - g), list)));
+  p.at[2] += lean * 0.1;
+  p.at[0] += sin(side) * 0.9;
+  p.at[1] -= (1 - cos(side)) * 0.9;
+  back(
+    p,
+    lean * 0.55 - 0.02 + 0.012 * breath * (1 - g),
+    tw * 2.1 - strafe * 0.9 - 0.07 * sd * (1 - g),
+    -list * 1.25 - side * 0.1 - 0.02 * sd * (1 - g),
+  );
+  // ---- arms: against the legs, from the shoulder, the forearm a little late ----
+  const A = mix(0.33, 0.62, run) + 0.38 * fast,
+    amp = A * g * mix(0.25, 1, ss(0.2, 1.3, v)),
+    shrug = 0.03 * breath * (1 - 0.6 * g) + 0.06 * run;
+  // what is left over when the body starts, stops or lands
+  const lag = m.soft;
+  lag.armV += (-(m.lean[0] * 1.4) - lag.arm) * 60 * dt - lag.armV * 7 * dt;
+  lag.arm += lag.armV * dt;
+  for (const s of SIDES) {
+    const q = s === 'L' ? 1 : -1,
+      b = cos(a - 0.14) * q, // 1: this side's leg is ahead, the arm behind
+      late = cos(a - 0.62) * q,
+      idleSwing = 0.02 * sin(t * 1.1 + q);
+    m.c.arm(p, s, {
+      flex: 0.02 - 0.05 * g * (1 - run) - lean * 0.7 - amp * b + 0.10 * run + lag.arm + idleSwing + 0.35 * crouch + 0.02 * q * sd,
+      out: mix(0.125, 0.09, g) + 0.06 * run + abs(m.squash) * 1.2 + max(0, q * side) * 0.5,
+      roll: 0.04 + 0.34 * run,
+      elbow: 0.2 + 0.05 * (1 - g) + g * (0.02 + 0.13 * (1 - late) * (1 - run)) + run * (1.18 - 0.28 * late) + 0.12 * fast + 0.5 * crouch + m.squash,
+      twist: mix(0.05, 0.25, run),
+      hand: [0.06 - 0.07 * late * g * (1 - run), 0],
+    }); // prettier-ignore
+    set(p, 'clav' + s, euler(0, (s === 'L' ? 1 : -1) * 0.1 * amp * b, (s === 'L' ? 1 : -1) * shrug));
+    grip(p, s, [0.25 + 0.25 * run, 0.17 + 0.33 * run, 0.22 + 0.33 * run, 0.27 + 0.33 * run, 0.32 + 0.3 * run], {
+      oppose: 0.35 + 0.2 * run,
+    });
+  }
+  m.level = 0.93;
+};
+
+/** ankles in the body's space for legs that are not standing: up, ahead and apart from where they rest, and how the foot points */
+const hold = (m, p, s, { up = 0, ahead = 0, apart = 0, point = 0, pole }) => {
+  const r = m.rest[BONE['footL']],
+    q = s === 'L' ? 1 : -1;
+  m.c.step(p, s, [(r[0] - 0.02 + apart) * q + p.at[0], r[1] + up, r[2] + ahead], {
+    pole: pole ?? [0.15, 0, 1],
+    foot: spin(X, point),
+  });
+};
+
+const air = (m, p) => {
+  // leaving the ground stretched, knees up at the top, legs reaching down for the landing
+  const vy = m.v[1],
+    rise = ss(0.3, 3.2, vy),
+    fall = ss(-1, -6, vy),
+    long = ss(0.7, 1.6, m.modeT) * ss(-6, -10, vy), // a real fall: arms beat about
+    top = 1 - max(rise, fall),
+    go = ss(1, 4, m.sp),
+    t = m.time;
+  m.free = true;
+  p.at[1] = -0.02;
+  const lean = 0.1 + 0.16 * go - 0.12 * fall + m.lean[0];
+  set(p, 'hips', euler(lean * 0.6, 0, -m.lean[1]));
+  back(p, lean * 0.5 + 0.12 * top - 0.05 * rise, 0.1 * go, 0);
+  const lead = (m.feet.phase < 0.5 ? 1 : -1) * go;
+  for (const s of SIDES) {
+    const q = s === 'L' ? 1 : -1,
+      k = q * lead; // the leg in front in a running jump
+    hold(m, p, s, {
+      up: 0.03 * rise * (1 - k) + top * (0.24 + 0.10 * k) + fall * 0.07 + go * max(0, -k) * 0.16,
+      ahead: k * 0.26 * go * (1 - 0.6 * fall) + 0.09 * top + 0.1 * fall,
+      apart: 0.02 + 0.05 * fall,
+      point: mix(0.75 * rise + 0.35 * top, 0.12, fall) + go * max(0, -k) * 0.5,
+    }); // prettier-ignore
+    set(p, 'toe' + s, spin(X, 0.1 * rise));
+    m.c.arm(p, s, {
+      flex: 0.35 - k * 0.55 + 0.55 * rise + 0.25 * top - 0.1 * fall + long * 0.7 * sin(t * 9 + q),
+      out: 0.25 + 0.35 * top + 0.75 * fall + long * 0.3 * cos(t * 9 + q),
+      roll: 0.2,
+      elbow: 0.75 - 0.25 * fall,
+    }); // prettier-ignore
+    set(p, 'clav' + s, spin(Z, q * (0.08 + 0.1 * fall)));
+    grip(p, s, 0.18 + 0.1 * top, { spread: 0.5 * fall });
+  }
+};
+
+const swim = (m, p, S) => {
+  const deep = S.mode === 'dive',
+    v3 = hypot(m.sp, deep ? m.v[1] : 0),
+    go = (m.flat = (m.flat ?? 0) + (ss(0.15, 0.7, v3) - (m.flat ?? 0)) * ease(3, m.dt)),
+    W = m.W,
+    beat = mix(0.85, 1.05, go) * (1 + 0.35 * ss(1.2, 2.2, v3));
+  m.stroke = ((m.stroke ?? 0) + m.dt * beat * 0.62) % 1;
+  m.free = true;
+  const u = m.stroke, // 0 glide, .25 pull, .5 hands at the chest, .7 kick and reach
+    pull = ss(0.12, 0.42, u) * ss(0.72, 0.52, u),
+    reach = 1 - ss(0.12, 0.4, u) + ss(0.55, 0.78, u),
+    draw = ss(0.35, 0.6, u) * ss(0.78, 0.66, u), // heels drawn up
+    kick = ss(0.62, 0.74, u) * ss(0.92, 0.8, u),
+    climb = deep ? atan2(-m.v[1], max(m.sp, 0.05)) : 0,
+    // on the surface the shoulders come up to breathe with every stroke
+    tilt = go * (deep ? PI / 2 + clamp(climb, -1.3, 1.3) - 0.1 : 1.36 - 0.22 * pull);
+  const surface = S.water ?? W.y + 0.25,
+    hips = deep ? W.y + 0.35 : surface - mix(0.58, 0.17 - 0.03 * pull, go) * W.k + 0.025 * sin(m.time * 1.7);
+  p.at = [0, (hips - W.y) / W.k - m.rest[0][1], -0.35 * go];
+  set(p, 'hips', euler(tilt, 0, -m.lean[1] * 0.8 + 0.04 * sin(m.time * 1.3)));
+  back(p, -0.16 * go - 0.22 * pull * go + 0.05 * (1 - go), 0.05 * sin(m.time * 1.1) * (1 - go), 0);
+  m.level = 1;
+  const t = m.time * 2.6;
+  for (const s of SIDES) {
+    const q = s === 'L' ? 1 : -1,
+      B = m.c.of(p, 'chest'),
+      from = m.rest[BONE.chest],
+      place = (x, y, z) => { const o = turn_(B.r, [x * q - from[0], y - from[1], z - from[2]]); return [B.p[0] + o[0], B.p[1] + o[1], B.p[2] + o[2]]; },
+      dirr = (x, y, z) => turn_(B.r, [x * q, y, z]); // prettier-ignore
+    // stroke, in the space of the chest: up is ahead when lying in the water
+    const out = pull * sin(PI * ss(0.12, 0.5, u)),
+      to = [
+        mix(0.055, 0.4, out) * (1 - draw) + 0.07 * draw,
+        1.9 * reach + (1 - reach) * mix(1.5, 1.3, ss(0.3, 0.5, u)),
+        mix(0.03, 0.26, 1 - reach),
+      ];
+    // treading water: hands sweep to and fro, legs turn like a beater
+    const tread = [0.42 + 0.13 * sin(t + 0.4), 1.17 + 0.03 * cos(t), 0.3 + 0.05 * cos(t)],
+      x = to.map((k, i) => mix(tread[i], k, go));
+    m.c.reach(p, s, place(...x), { pole: dirr(1, mix(-0.4, 0.2, go), mix(-0.6, 0.5, go)), palm: dirr(mix(0.15 * cos(t), 0.5, go), mix(-1, -0.7, go * out), mix(0.1, 0.35, go)), along: dirr(mix(0.7, 0.05, reach * go), go, mix(0.7, 0.1, go)) }); // prettier-ignore
+    grip(p, s, 0.06, { oppose: 0.1 });
+    // frog legs, or the beater
+    const c = t + (q > 0 ? 0 : PI),
+      H = m.c.of(p, 'hips'),
+      r = m.rest[BONE.footL],
+      hr = m.rest[0],
+      F = [
+        mix(0.2 + 0.09 * cos(c), 0.08 + 0.2 * draw + 0.24 * kick, go),
+        mix(0.44 + 0.07 * sin(c), 0.09 + 0.42 * draw + 0.12 * kick, go),
+        mix(0.08 + 0.13 * sin(c), -0.04 - 0.02 * draw + 0.02 * sin(t * 1.5 + q) * (1 - draw), go),
+      ], // prettier-ignore
+      o = turn_(H.r, [F[0] * q - hr[0], F[1] - hr[1], F[2] - hr[2]]);
+    void r;
+    m.c.step(p, s, [H.p[0] + o[0], H.p[1] + o[1], H.p[2] + o[2]], {
+      pole: turn_(H.r, [mix(0.5, 0.9, max(draw, kick)) * (q > 0 ? 1 : 1), 0.1, mix(1, 0.7, draw)]).map((k, i) => (i ? k : k)),
+      foot: qmul(H.r, spin(X, mix(0.3, mix(1.1, -0.1, max(draw, kick)), go))),
+    });
+  }
+};
+const turn_ = (q, v) => {
+  const [x, y, z, w] = q,
+    tx = 2 * (y * v[2] - z * v[1]),
+    ty = 2 * (z * v[0] - x * v[2]),
+    tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+};
+export { turn_ };
+
+/** [forward, up] in metres while a ledge of that height is climbed; t in seconds */
+export const LEDGE = (t, high) => {
+  const T = climbTime(high),
+    u = clamp(t / T);
+  return [0.42 * ss(0.62, 1, u) + 0.0 * u, high * (ss(0.12, 0.7, u) * 0.86 + 0.14 * ss(0.62, 0.96, u))];
+};
+export const climbTime = (high) => clamp(0.55 + high * 0.27, 0.7, 1.1);
+const climb = (m, p, S) => {
+  const W = m.W,
+    L = S.ledge ?? [W.x, W.y + 1, W.z],
+    high = max(S.high ?? L[1] - W.y + LEDGE(S.t ?? m.modeT, 1.6)[1], 0.3),
+    u = clamp((S.t ?? m.modeT) / climbTime(high)),
+    c = cos(PI - W.yaw),
+    s_ = sin(PI - W.yaw),
+    x = (L[0] - W.x) / W.k,
+    z = (L[2] - W.z) / W.k,
+    edge = [x * c - z * s_, (L[1] - W.y) / W.k, x * s_ + z * c], // the ledge in the body's space
+    over = ss(0.45, 0.72, u), // the body has come above its hands
+    up = ss(0.72, 1, u);
+  m.free = true;
+  p.at = [0, -0.05 - 0.28 * over * (1 - up) - 0.05 * ss(0, 0.12, u) * (1 - over), -0.02 + 0.05 * over * (1 - up)];
+  const lean = 0.1 + 0.75 * over * (1 - up);
+  set(p, 'hips', euler(lean * 0.7, 0, 0.05 * sin(u * PI)));
+  back(p, lean * 0.6, 0.12 * sin(u * TAU), 0);
+  m.face = [0, mix(-0.6, 0.25, over) * (1 - up)];
+  for (const s of SIDES) {
+    const q = s === 'L' ? 1 : -1,
+      let_ = ss(0.74, 0.92, u);
+    m.c.arm(p, s, { flex: 0.2, out: 0.15, elbow: 0.4 });
+    m.c.reach(p, s, [edge[0] + 0.2 * q, edge[1] + 0.035, edge[2] + 0.035], { pole: [0.5 * q, mix(-1, 0.4, over), mix(-0.5, -1, over)], palm: [0, -1, 0.12], along: [-0.25 * q * over, 0.15, 1], w: ss(0, 0.1, u) * (1 - let_) }); // prettier-ignore
+    grip(p, s, mix(0.35, 0.12, over) * (1 - let_) + 0.2 * let_);
+    // one knee comes up to the ledge, the other leg follows
+    const lead = s === 'R',
+      k = lead ? ss(0.42, 0.66, u) : ss(0.62, 0.86, u),
+      f = m.rest[BONE['foot' + s]],
+      from = [f[0] * 0.8, 0.12 - 0.1 * sin(u * 9 + q) * (1 - over), f[2] - 0.16 * (1 - up) - 0.1 * sin(PI * k) * (1 - k)],
+      onto = [f[0] * 0.9, max(edge[1], 0) * (1 - up) + f[1], mix(edge[2] + 0.1, f[2] + (lead ? 0.03 : -0.03), up)];
+    m.c.step(
+      p,
+      s,
+      from.map((a, i) => mix(a, onto[i], k) + (i === 1 ? 0.13 * sin(PI * k) : 0)),
+      { pole: [0.25, 0.3, 1], foot: spin(X, mix(0.7, 0, k)) },
+    );
+  }
+};
+
+const sit = (m, p, S, ground) => {
+  // on a bench or a step: place.y is the ground in front of it, high the height of the seat
+  const high = (S.high ?? 0.45) / m.W.k + 0.085,
+    t = m.time,
+    b = sin(t * 1.5);
+  p.at = [0.01 * sin(t * 0.31), high - m.rest[0][1], -0.02];
+  set(p, 'hips', euler(-0.16, 0.02 * sin(t * 0.23), 0));
+  back(p, 0.3 + 0.012 * b, 0.05 * sin(t * 0.23), 0.02 * sin(t * 0.31));
+  m.solid = {};
+  for (const s of SIDES) {
+    const q = s === 'L' ? 1 : -1,
+      f = m.rest[BONE.footL];
+    m.solid[s] = {
+      p: [0.125 * q, f[1], 0.4 - 0.05 * q + (high > 0.62 ? -0.06 : 0)],
+      q: qmul(spin(Y, 0.08 * q), ONE_),
+      pole: [0.12, 0.5, 1],
+    };
+    m.c.arm(p, s, { flex: 0.5, out: 0.12, elbow: 0.9 });
+    const K = [0.125 * q, high + 0.03, 0.3 - 0.02 * q];
+    m.c.reach(p, s, [K[0] * 1.02 + 0.012 * q, K[1] + 0.045, K[2] - 0.05], {
+      pole: [1 * q, -0.4, -0.5],
+      palm: [-0.1 * q, -1, 0],
+      along: [-0.22 * q, -0.12, 1],
+    });
+    grip(p, s, [0.2, 0.22, 0.25, 0.28, 0.3]);
+  }
+};
+const ONE_ = [0, 0, 0, 1];
+const down = (m, p, S) => lie(m, p, S);
+export const MODES = { foot, air, swim, dive: swim, climb, sit, down };
+void [abs, min, get, mad, unit];

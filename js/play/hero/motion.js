@@ -1,0 +1,314 @@
+// How the person moves: what they do goes in, a pose comes out. Pure arithmetic, runs in Node (tools/test/hero.mjs).
+//   const m = new Mover(rest, { tall, fem, seed });  m.step(dt, { x, y, z, yaw }, state, ground) -> m.pose, m.fold, m.events
+// Each frame: the feet find their places, the hips follow, trunk, arms and head are laid over that, a gesture over those, the change from
+// one way of moving to another is smoothed away, and at the end the legs reach for the feet once more.
+import { PI, TAU, abs, atan2, clamp, cos, dice, ease, hypot, mad, max, min, mix, qinv, qmul, sin, slerp, spin, ss, sub, turn, unit, wrap } from './maths.js'; // prettier-ignore
+import { BODY, BONE, SIDES } from './rig.js';
+import { get, set, still } from './pose.js';
+import { Chain, add_, grip } from './limbs.js';
+import { Feet } from './gait.js';
+import { ACTS, act as play } from './acts.js';
+import { MODES } from './modes.js';
+
+const LEGS = new Set(SIDES.flatMap((s) => ['thigh', 'shin', 'foot', 'toe'].map((n) => BONE[n + s]))),
+  ONE = [0, 0, 0, 1],
+  FLAT = (x, z, y) => ({ y: 0, nx: 0, ny: 1, nz: 0 });
+
+export class Mover {
+  constructor(rest, { tall = 1.72, fem = 0, seed = 5 } = {}) {
+    this.rest = rest;
+    this.k = tall / 1.72;
+    this.fem = fem;
+    this.rnd = dice(seed);
+    this.c = new Chain(rest);
+    this.feet = new Feet(rest, fem);
+    this.pose = still();
+    this.out = still(); // the last pose shown
+    this.off = Array.from({ length: BODY }, () => ONE); // what is left of the change from one way of moving to the next
+    this.offAt = [0, 0, 0];
+    this.fade = 0;
+    this.time = this.rnd() * 60;
+    this.W = null;
+    this.mode = '';
+    this.base = 0; // height the hips are eased to
+    this.fold = [0, 0, 0, 0];
+    this.events = [];
+    this.v = [0, 0, 0];
+    this.lean = [0, 0]; // forwards, to the left
+    this.leanV = [0, 0];
+    this.squash = 0;
+    this.squashV = 0;
+    this.spinning = 0;
+    this.gaze = { yaw: 0, pitch: 0, eye: [0, 0], blink: 2, next: 1, at: [0, 0] };
+    this.idle = { t: 0, side: 1, want: 1, next: 3, act: null, wait: 7 };
+    this.shut = 0;
+    this.act = null; // { name, t }
+    this.soft = { arm: 0, armV: 0 };
+  }
+  shift(dx, dz) {
+    if (this.W) ((this.W.x += dx), (this.W.z += dz));
+    this.feet.shift(dx, dz);
+  }
+  step(dt, at, S = {}, ground = FLAT) {
+    dt = clamp(dt, 0, 0.1);
+    this.events.length = 0;
+    this.time += dt;
+    const first = !this.W,
+      was = this.W ?? at,
+      W = (this.W = { x: at.x, y: at.y, z: at.z, yaw: at.yaw, k: this.k }),
+      mode = S.mode ?? 'foot',
+      M = MODES[mode] ?? MODES.foot,
+      p = (this.pose = still()),
+      far = first || hypot(W.x - was.x, W.z - was.z) > 3 || abs(W.y - was.y) > 3;
+    this.S = S;
+    this.dt = dt;
+    // speeds in lengths of this body
+    const vx = (S.vx ?? 0) / this.k,
+      vy = (S.vy ?? 0) / this.k,
+      vz = (S.vz ?? 0) / this.k,
+      turned = far || !dt ? 0 : wrap(W.yaw - was.yaw) / dt;
+    this.spinning += (clamp(turned, -9, 9) - this.spinning) * ease(12, dt);
+    const old = this.v,
+      a = dt ? [(vx - old[0]) / dt, (vz - old[2]) / dt] : [0, 0];
+    this.v = [vx, vy, vz];
+    const f = [Math.sin(W.yaw), -Math.cos(W.yaw)],
+      l = [-Math.cos(W.yaw), -Math.sin(W.yaw)],
+      sp = hypot(vx, vz);
+    this.fwd = vx * f[0] + vz * f[1];
+    this.side = vx * l[0] + vz * l[1];
+    this.sp = sp;
+    // lean into what the body is made to do: a spring, so that it overshoots a little
+    const want = [
+      clamp((a[0] * f[0] + a[1] * f[1]) * 0.03, -0.3, 0.3),
+      clamp((a[0] * l[0] + a[1] * l[1]) * 0.03 - clamp(sp * this.spinning * 0.055, -0.32, 0.32), -0.36, 0.36),
+    ];
+    for (let i = 0; i < 2; i++) {
+      this.leanV[i] += ((far ? 0 : want[i]) - this.lean[i]) * 90 * dt - this.leanV[i] * 13 * dt;
+      this.lean[i] += this.leanV[i] * dt;
+    }
+    if (far) {
+      this.base = W.y;
+      this.feet.stand(W, ground);
+      this.lean = [0, 0];
+      this.leanV = [0, 0];
+    }
+    const from = this.mode,
+      changed = mode !== from && !first;
+    if (changed) {
+      if (from === 'air' && mode === 'foot') {
+        // the ground stops the fall, the knees take it
+        this.squashV = clamp(this.fall ?? 3, 1, 9) * 0.52;
+        this.feet.stand(W, ground);
+        this.events.push(
+          ['step', this.feet.L.x, this.feet.L.y, this.feet.L.z, true, 1],
+          ['step', this.feet.R.x, this.feet.R.y, this.feet.R.z, false, 1],
+        );
+      } else if (mode === 'foot') this.feet.stand(W, ground);
+      this.modeT = 0;
+    }
+    this.mode = mode;
+    this.modeT = (this.modeT ?? 0) + dt;
+    this.fall = mode === 'air' ? max(-vy, 0) : 0;
+    this.squashV += (-this.squash * 130 - this.squashV * 17) * dt;
+    this.squash = clamp(this.squash + this.squashV * dt, -0.05, 0.42);
+    this.base += (W.y - this.base) * (mode === 'foot' ? ease(sp > 3 ? 16 : 11, dt) : 1);
+    if (abs(this.base - W.y) > 0.4) this.base = W.y + Math.sign(this.base - W.y) * 0.4;
+
+    // ---- the whole body ----
+    this.free = false; // legs that hang or swim instead of standing
+    this.solid = null; // ankles held by something else: { L: { p, q }, R }
+    this.toes = { L: 0, R: 0 };
+    M(this, p, S, ground);
+    // ---- a gesture on top ----
+    const name = S.act ?? this.idle.act;
+    if (name && ACTS[name]) {
+      if (this.act?.name !== name) this.act = { name, t: 0, mine: !S.act };
+      else this.act.t += dt;
+      if (S.act && S.t !== undefined) this.act.t = S.t;
+      const T = ACTS[name].time;
+      if (this.act.mine && this.act.t > T) ((this.idle.act = null), (this.act = null));
+      else play(this, p, this.act.name, ACTS[name].loops ? this.act.t : min(this.act.t, T));
+    } else this.act = null;
+    const now = mode + '/' + (this.act && ACTS[this.act.name].whole ? this.act.name : ''),
+      jump = now !== this.now && !first;
+    this.now = now;
+    this.head(p, S, dt);
+    // ---- the change from what was before ----
+    const Q = p.q,
+      O = this.out.q;
+    if (jump && !far) {
+      for (let i = 0; i < BODY; i++) {
+        const j = i * 4;
+        this.off[i] = qmul([O[j], O[j + 1], O[j + 2], O[j + 3]], qinv([Q[j], Q[j + 1], Q[j + 2], Q[j + 3]]));
+        if (this.off[i][3] < 0) this.off[i] = this.off[i].map((q) => -q);
+      }
+      this.offAt = sub(this.out.at, p.at).map((q, i) => q + (i === 1 ? (this.shown - W.y) / this.k : 0));
+      this.fade = 1;
+      this.fadeT = mode === 'air' || from === 'air' ? 0.16 : 0.32;
+      if (now.includes('/knock') || now.includes('/roll')) this.fadeT = 0.12;
+    }
+    this.shown = W.y;
+    if (this.fade > 0) {
+      this.fade = max(0, this.fade - dt / this.fadeT);
+      const w = ss(0, 1, this.fade);
+      for (let i = 0; i < BODY; i++) {
+        if (!this.free && LEGS.has(i)) continue;
+        const j = i * 4,
+          q = qmul(slerp(ONE, this.off[i], w), [Q[j], Q[j + 1], Q[j + 2], Q[j + 3]]);
+        Q.set(q, j);
+      }
+      p.at = p.at.map((q, i) => q + this.offAt[i] * w);
+    }
+    // ---- legs last ----
+    if (this.solid) {
+      for (const s of SIDES)
+        this.c.step(p, s, this.solid[s].p, { pole: this.solid[s].pole ?? [0.15, 0.2, 1], foot: this.solid[s].q ?? ONE });
+      for (const s of SIDES) if (this.toes[s]) set(p, 'toe' + s, spin([1, 0, 0], -this.toes[s]));
+    } else if (!this.free) this.legs(p, W);
+    this.folds(p);
+    this.out = p;
+    return p;
+  }
+
+  /** legs reach for the feet; the hips give way when one of them would have to stretch */
+  legs(p, W) {
+    const { feet, c } = this,
+      B = { ...W, y: W.y },
+      T = {},
+      low = 0.9965 * c.leg;
+    let drop = 0;
+    const hip = (s) => c.of(p, 'thigh' + s).p;
+    for (const s of SIDES) {
+      const f = feet[s];
+      let t = feet.ankle(f, B);
+      if (!f.air) {
+        // a heel comes up by itself when the hips have gone past
+        const h = hip(s);
+        for (let i = 0, more = 0; i < 7 && f.pitch + more < 1.12; i++) {
+          const d = hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) - low,
+            behind = feet.go && f.p > feet.duty * 0.35;
+          if (d <= 0 || !behind) break;
+          more += clamp(d * 4.5, 0.03, 0.25);
+          t = feet.ankle(f, B, more);
+        }
+      }
+      T[s] = t;
+      const h = hip(s),
+        flat = hypot(t.p[0] - h[0], t.p[2] - h[2]),
+        w = f.air ? ss(0.75, 1, f.u) : 1,
+        over = h[1] - t.p[1] - Math.sqrt(max(low * low - flat * flat, 0.04));
+      if (w > 0) drop = max(drop, over * w);
+      if (!f.air && feet.go && over > 0.13 && f.p > feet.duty * 0.5) feet.lift(f);
+    }
+    // eased, but never so slowly that a foot would be pulled off its spot
+    this.sunk = max(drop, (this.sunk ?? 0) + (drop - (this.sunk ?? 0)) * ease(10, this.dt));
+    p.at[1] -= clamp(this.sunk, 0, 0.45);
+    for (const s of SIDES) {
+      const t = T[s],
+        f = feet[s],
+        d = clamp(t.d, -0.9, 0.9);
+      this.c.step(p, s, t.p, { pole: [sin(d) * f.m + 0.06, 0, cos(d)], foot: t.q });
+      // toes stay on the ground while the heel is up, and hang a little in the air
+      const bend = f.air ? max(0, t.pitch) * 0.35 * (1 - ss(0, 0.5, f.u)) : max(0, t.pitch);
+      set(p, 'toe' + s, spin([cos(0.11), 0, -sin(0.11) * f.m], -min(bend, 1)));
+      f.reached = t;
+    }
+  }
+
+  /** head and eyes find something to look at and stay level while the body moves */
+  head(p, S, dt) {
+    const g = this.gaze,
+      W = this.W,
+      chest = this.c.of(p, 'chest');
+    let yaw = clamp(-this.spinning * 0.16, -0.7, 0.7),
+      pitch = 0.03,
+      held = 0;
+    if (S.look) {
+      const c = cos(PI - W.yaw),
+        s = sin(PI - W.yaw),
+        x = S.look[0] - W.x,
+        z = S.look[2] - W.z,
+        mx = x * c - z * s,
+        mz = x * s + z * c;
+      if (hypot(mx, mz) > 0.05) {
+        yaw = clamp(atan2(mx, mz), -1.45, 1.45);
+        pitch = clamp(-Math.atan2(S.look[1] - W.y - (this.rest[BONE.eyeL][1] + p.at[1]) * this.k, hypot(mx, mz)), -0.8, 0.9);
+        held = 1;
+      }
+    } else if (this.face) {
+      [yaw, pitch] = this.face;
+      held = 1;
+    }
+    this.face = null;
+    // glances
+    g.next -= dt;
+    if (g.next < 0) {
+      const still_ = this.sp < 0.3 && this.mode === 'foot';
+      g.at =
+        held || this.rnd() < 0.35
+          ? [0, 0]
+          : [(this.rnd() - 0.5) * (still_ ? 1.7 : 0.6), (this.rnd() - 0.45) * (still_ ? 0.4 : 0.2)];
+      g.next = 0.8 + this.rnd() * (still_ ? 3.2 : 2.2);
+      if (this.rnd() < 0.5) g.blink = min(g.blink, 0.05);
+    }
+    if (!held) ((yaw += g.at[0]), (pitch += g.at[1]));
+    const e = ease(this.sp > 2 ? 7 : 5, dt || 1);
+    g.yaw += (yaw - g.yaw) * e;
+    g.pitch += (pitch - g.pitch) * e;
+    if (!dt) ((g.yaw = yaw), (g.pitch = pitch));
+    // the head's own turn, against whatever the trunk does; the neck takes a good third of it
+    if (!this.stiff) {
+      const lead = clamp(g.yaw, -1.25, 1.25) * 0.82,
+        want = qmul(spin([0, 1, 0], lead), spin([1, 0, 0], g.pitch * 0.75)),
+        level = this.level ?? 1;
+      let q = qmul(qinv(level > 0.99 ? chest.r : slerp(ONE, chest.r, level)), want);
+      const a = 2 * Math.acos(clamp(abs(q[3]), 0, 1));
+      if (a > 1.45) q = slerp(ONE, q, 1.45 / a);
+      const keep = this.nod ?? 0; // a gesture that bows the head
+      if (keep) q = qmul(q, spin([1, 0, 0], keep));
+      set(p, 'neck', slerp(ONE, q, 0.38));
+      set(p, 'head', qmul(qinv(slerp(ONE, q, 0.38)), q));
+    }
+    this.stiff = false;
+    this.level = 1;
+    this.nod = 0;
+    // eyes run ahead of the head and jump from point to point
+    const ex = clamp(yaw - g.yaw * 0.82, -0.42, 0.42),
+      ey = clamp(pitch - g.pitch * 0.75, -0.25, 0.3);
+    if (abs(ex - g.eye[0]) + abs(ey - g.eye[1]) > 0.045 || held) {
+      const j = ease(38, dt || 1);
+      g.eye[0] += (ex - g.eye[0]) * j;
+      g.eye[1] += (ey - g.eye[1]) * j;
+    }
+    const eye = qmul(spin([0, 1, 0], g.eye[0]), spin([1, 0, 0], g.eye[1]));
+    set(p, 'eyeL', eye);
+    set(p, 'eyeR', eye);
+    // blinking: shut quickly, open a little slower; the upper lid follows the eye up and down
+    g.blink -= dt;
+    if (g.blink < -0.2) g.blink = 1.6 + this.rnd() * 3.8;
+    const b = g.blink < 0 ? ss(0, 0.06, -g.blink) * ss(0.2, 0.1, -g.blink) : 0,
+      shut = max(b, this.shut),
+      lid = 0.52 * shut + g.eye[1] * 0.55 * (1 - shut) + (this.squint ?? 0) * 0.12;
+    for (const s of SIDES) {
+      set(p, 'lid' + s, spin([1, 0, 0], lid));
+      set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - (this.squint ?? 0) * 0.1 + g.eye[1] * 0.25));
+    }
+    this.shut = 0;
+    const smile = this.smile ?? 0.12;
+    for (const s of SIDES) set(p, 'smile' + s, spin([0, 0, 1], (s === 'L' ? 1 : -1) * 0.0 * smile));
+    set(p, 'jaw', spin([1, 0, 0], this.jaw ?? 0));
+    this.jaw = 0;
+  }
+
+  /** how far the folds of raised arms and bent hips have come */
+  folds(p) {
+    SIDES.forEach((s, i) => {
+      const a = qmul(get(p, 'clav' + s), get(p, 'arm' + s)),
+        d = turn(a, [(i ? -1 : 1) * 0.66, -0.75, 0]),
+        t = turn(get(p, 'thigh' + s), [0, -1, 0]);
+      this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.35 + d[2]);
+      this.fold[2 + i] = clamp((t[2] - 0.12) / 0.86) * ss(1.1, 0.2, abs(t[0]));
+    });
+  }
+}
+export { ACTS, add_, grip, mad, mix, unit, TAU };
