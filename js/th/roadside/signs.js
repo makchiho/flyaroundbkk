@@ -19,7 +19,7 @@ export function shift(dx, dz) {
 }
 // the cells that belong to nobody are painted plain once
 let plain = ['guide', 'strip', 'stone'];
-export function update(eye) {
+export function update(eye, up) {
   if (plain.length) {
     const b = plain.pop();
     paint(b, 0, (p) => p.fill(b === 'stone' ? '#e9e8e2' : b === 'guide' ? '#0b6242' : '#12439b'));
@@ -29,7 +29,7 @@ export function update(eye) {
     near = Infinity;
   for (const l of sets.values())
     for (const s of l) {
-      const d = Math.hypot(s.x - eye.x, s.z - eye.z) + Math.max(0, eye.y - 60) * 4;
+      const d = Math.hypot(s.x - eye.x, s.z - eye.z) + Math.max(0, up - 60) * 4;
       s.d = d;
       if (!s.slot && d < REACH[s.block] && d < near) [near, best] = [d, s];
     }
@@ -115,3 +115,5 @@ const PAINTERS = {
 };
 export const waiting = (eye) =>
   [...sets.values()].some((l) => l.some((s) => !s.slot && Math.hypot(s.x - eye.x, s.z - eye.z) < REACH[s.block] * 0.6));
+/** How many signs carry their words now */
+export const written = () => Object.values(held).reduce((n, h) => n + h.filter(Boolean).length, 0);
