@@ -1,5 +1,6 @@
 // What swims: fish of rivers, reefs and temple piers, sharks, rays, dolphins, jellyfish. Rows of cross sections, fins as leaves.
 import { ss, mix } from '../field.js';
+import { smooth } from './buffalo.js';
 const { sin, cos, PI, sqrt, max, abs } = Math;
 // profile: [share of the length from the nose, middle, up, down, half width] in shares of the length
 const line = (P, n) =>
@@ -50,16 +51,26 @@ export function fish(S) {
       const n = [26, 14, 7][F.fine],
         seg = [16, 10, 6][F.fine],
         P = line(S.profile, n);
-      F.loft(P.map(([t, y, u, d, w]) => [X(t), y * L, u * L, d * L, w * L, S.square ?? 1]), seg, B, { over: S.over, skin: S.skinAt }); // prettier-ignore
+      const [nose] = P,
+        cap = [
+          [nose[0] - 0.004, nose[1], 0.0002, 0.0002, 0.0002],
+          [nose[0] - 0.003, nose[1], nose[2] * 0.7, nose[3] * 0.7, nose[4] * 0.7],
+        ]; // the snout is closed
+      F.loft([...cap, ...P].map(([t, y, u, d, w]) => [X(t), y * L, u * L, d * L, w * L, S.square ?? 1]), seg, B, { over: S.over, skin: S.skinAt }); // prettier-ignore
       // unpaired fins: outline points [share of the length at the root, height of the root, share at the edge, height of the edge]
       for (const f of S.fins || []) {
-        const R = f.line.length;
-        F.fin(f.line.map(([t, y]) => [X(t), y * L, 0]), f.line.map(([, , t, y]) => [X(t), y * L, 0]), { ties: (u, v) => { const q = f.line[Math.round(u * (R - 1))]; return tie(X(mix(q[0], q[2], v * (f.limp ?? 0.6)))); }, cols: F.fine ? 1 : 3, over: f.over ?? S.finOver ?? (() => [0, 0, 1]), matter: S.solid ? 0 : 6 }); // prettier-ignore
+        const line = smooth(f.line, [4, 2, 1][F.fine]),
+          R = line.length;
+        F.fin(line.map(([t, y]) => [X(t), y * L, 0]), line.map(([, , t, y]) => [X(t), y * L, 0]), { ties: (u, v) => { const q = line[Math.round(u * (R - 1))]; return tie(X(mix(q[0], q[2], v * (f.limp ?? 0.6)))); }, cols: F.fine ? 1 : 3, over: f.over ?? S.finOver ?? (() => [0, 0, 1]), matter: S.solid ? 0 : 6 }); // prettier-ignore
       }
       F.pair(() => {
-        const e = S.eye;
-        F.eye('s0', [X(e.at[0]), e.at[1] * L, e.at[2] * L], e.r * L, [0.25, 0.05, 1], e.colour);
-        for (const f of S.pairs || []) F.fin(f.line.map(([t, y, z]) => [X(t), y * L, z * L]), f.line.map(([, , , t, y, z]) => [X(t), y * L, z * L]), { ties: f.bone ?? 'finR', cols: F.fine ? 1 : 3, over: f.over ?? S.finOver ?? (() => [0, 0, 1]), matter: S.solid ? 0 : 6, up: [0, 1, 0.3] }); // prettier-ignore
+        // the eyeball sits in the head: only the cornea stands out
+        const e = S.eye,
+          k = P.reduce((a, q) => (Math.abs(q[0] - e.at[0]) < Math.abs(a[0] - e.at[0]) ? q : a)),
+          dy = e.at[1] - k[1],
+          wide = k[4] * sqrt(max(0.05, 1 - (dy / (dy > 0 ? k[2] : k[3])) ** 2));
+        F.eye('s0', [X(e.at[0]), e.at[1] * L, (wide - e.r * 0.72) * L], e.r * L, [0.25, 0.05, 1], e.colour);
+        for (const f of S.pairs || []) F.fin(smooth(f.line, [3, 2, 1][F.fine]).map(([t, y, z]) => [X(t), y * L, z * L]), smooth(f.line, [3, 2, 1][F.fine]).map(([, , , t, y, z]) => [X(t), y * L, z * L]), { ties: f.bone ?? 'finR', cols: F.fine ? 1 : 3, over: f.over ?? S.finOver ?? (() => [0, 0, 1]), matter: S.solid ? 0 : 6, up: [0, 1, 0.3] }); // prettier-ignore
       });
       S.extras?.(F, { L, X, B, tie });
     },
@@ -89,7 +100,16 @@ export const catfish = {
       { line: [[0.5, -0.08, 0.55, -0.13], [0.6, -0.062, 0.65, -0.115], [0.7, -0.045, 0.74, -0.085], [0.8, -0.028, 0.82, -0.05]] },
     ], // prettier-ignore
     pec: { at: [0.17, -0.04, 0.06] },
-    pairs: [pec(0.17, -0.035, 0.062, 0.12), { line: [[0.42, -0.08, 0.03, 0.5, -0.115, 0.05], [0.45, -0.08, 0.025, 0.5, -0.12, 0.035]], bone: 's2' }],
+    pairs: [
+      pec(0.17, -0.035, 0.062, 0.12),
+      {
+        line: [
+          [0.42, -0.08, 0.03, 0.5, -0.115, 0.05],
+          [0.45, -0.08, 0.025, 0.5, -0.12, 0.035],
+        ],
+        bone: 's2',
+      },
+    ],
     eye: { at: [0.07, -0.004, 0.0625], r: 0.0105, colour: [0.2, 0.18, 0.12] },
     over: (t, a) => [ss(0.4, 0.05, a) * 0.9, ss(0.5, 0.8, a), 0],
     skin: `a = mix(a, c1, .55 * smoothstep(.035, .0, abs(vX.y - .42 + .02 * sin(vX.x * 9.)) - .012) * step(.1, vX.x)); a *= 1. + nz(b, .4).r * .3; rough = .22; gloss = 1.;`,
@@ -101,7 +121,9 @@ export const catfish = {
         F.tube([[X(0.03), -0.028 * L, 0.02 * L, 0.0028 * L], [X(0.0), -0.055 * L, 0.03 * L, 0.002 * L], [X(0.05), -0.08 * L, 0.04 * L, 0.0005 * L]], 4); // prettier-ignore
       });
       // an open pink mouth, held out of the water when bread falls
-      F.tied('s0').ink([0.32, 0.12, 0.1], 0).ball([X(0.008), 0, 0], [0.012 * L, 0.012 * L, 0.03 * L], 8, 5);
+      F.tied('s0')
+        .ink([0.32, 0.12, 0.1], 0)
+        .ball([X(0.008), 0, 0], [0.012 * L, 0.012 * L, 0.03 * L], 8, 5);
     },
   }),
 };
@@ -115,7 +137,16 @@ export const barb = {
     profile: [[0, 0, 0.012, 0.012, 0.014], [0.06, 0.004, 0.05, 0.04, 0.036], [0.18, 0.008, 0.11, 0.09, 0.052], [0.35, 0.01, 0.165, 0.125, 0.056], [0.52, 0.01, 0.135, 0.115, 0.044], [0.68, 0.01, 0.075, 0.065, 0.026], [0.8, 0.01, 0.045, 0.04, 0.014], [0.86, 0.01, 0.045, 0.04, 0.008]], // prettier-ignore
     fins: [tailFork(0.84, 0.04, 1.03, 0.15, 0.6), { line: [[0.36, 0.17, 0.44, 0.27], [0.43, 0.16, 0.51, 0.2], [0.52, 0.14, 0.55, 0.17]] }, { line: [[0.62, -0.085, 0.7, -0.17], [0.7, -0.055, 0.75, -0.09]] }], // prettier-ignore
     pec: { at: [0.23, -0.05, 0.05] },
-    pairs: [pec(0.23, -0.05, 0.05, 0.13), { line: [[0.42, -0.115, 0.02, 0.51, -0.18, 0.03], [0.46, -0.115, 0.015, 0.52, -0.16, 0.02]], bone: 's2' }],
+    pairs: [
+      pec(0.23, -0.05, 0.05, 0.13),
+      {
+        line: [
+          [0.42, -0.115, 0.02, 0.51, -0.18, 0.03],
+          [0.46, -0.115, 0.015, 0.52, -0.16, 0.02],
+        ],
+        bone: 's2',
+      },
+    ],
     eye: { at: [0.09, 0.012, 0.038], r: 0.02, colour: [0.6, 0.45, 0.12] },
     over: (t, a) => [ss(0.35, 0.05, a), ss(0.5, 0.9, a), 0],
     skin: `${sc(34)} rough = .25; gloss = 1.;`,
@@ -139,8 +170,17 @@ export const reef = {
     profile: [[0, -0.02, 0.012, 0.012, 0.012], [0.06, 0.0, 0.065, 0.045, 0.034], [0.18, 0.015, 0.17, 0.14, 0.055], [0.38, 0.02, 0.245, 0.215, 0.062], [0.58, 0.015, 0.2, 0.18, 0.045], [0.74, 0.01, 0.08, 0.075, 0.02], [0.8, 0.01, 0.055, 0.05, 0.01]], // prettier-ignore
     fins: [tailFork(0.78, 0.05, 1.0, 0.16, 0.35), { line: [[0.28, 0.225, 0.33, 0.31], [0.45, 0.25, 0.53, 0.36], [0.6, 0.195, 0.72, 0.33], [0.7, 0.11, 0.78, 0.18]], limp: 0.3 }, { line: [[0.48, -0.2, 0.55, -0.29], [0.6, -0.165, 0.71, -0.28], [0.7, -0.09, 0.78, -0.16]], limp: 0.3 }], // prettier-ignore
     pec: { at: [0.24, -0.03, 0.055], row: 0.5 },
-    pairs: [pec(0.24, -0.02, 0.056, 0.16), { line: [[0.32, -0.205, 0.02, 0.42, -0.34, 0.02], [0.36, -0.21, 0.015, 0.42, -0.3, 0.015]], bone: 's1' }],
-    eye: { at: [0.095, 0.045, 0.037], r: 0.028, colour: [0.3, 0.2, 0.08] },
+    pairs: [
+      pec(0.24, -0.02, 0.056, 0.16),
+      {
+        line: [
+          [0.32, -0.205, 0.02, 0.42, -0.34, 0.02],
+          [0.36, -0.21, 0.015, 0.42, -0.3, 0.015],
+        ],
+        bone: 's1',
+      },
+    ],
+    eye: { at: [0.095, 0.045, 0.037], r: 0.024, colour: [0.3, 0.2, 0.08] },
     over: (t, a) => [0, ss(0.6, 0.95, a) * 0.6, 0],
     finOver: () => [0.5, 0, 0],
     skin: `${sc(30)} ${REEF} rough = .3; gloss = 1.;`,
@@ -247,7 +287,9 @@ export const ray = {
     ...Object.fromEntries([0, 1, 2, 3].map((i) => ['t' + i, [i ? 't' + (i - 1) : 'body', -0.26 - i * 0.14, 0, 0]])),
   },
   swing: {
-    ...Object.fromEntries(RZ.map((_, i) => [`w${i}R`, { roll: [[0.14, 0.24, 0.32][i], i * 0.75, 0], pitch: [0.05 * i, i + 1, 0] }])),
+    ...Object.fromEntries(
+      RZ.map((_, i) => [`w${i}R`, { roll: [[0.14, 0.24, 0.32][i], i * 0.75, 0], pitch: [0.05 * i, i + 1, 0] }]),
+    ),
     ...Object.fromEntries([0, 1, 2, 3].map((i) => ['t' + i, { yaw: [0.1, i * 0.8, 0, 0.3], pitch: [0.03, i, 0] }])),
   },
   build(F) {
@@ -268,10 +310,15 @@ export const ray = {
             return [x, s > 0 ? e * (0.022 + 0.06 * (1 - q) ** 2.5) : -e * 0.018 * (1 - q * 0.5), z];
           });
         });
-        F.coat([0, s > 0 ? 0 : 1, 0], 0).sheet(P, { out: [0, -s * 9, 0], flat: true, ties: (j) => tie((j / m) ** 0.9 * 0.36), uv: (j, i) => [i / n, s] });
+        F.coat([0, s > 0 ? 0 : 1, 0], 0).sheet(P, {
+          out: [0, -s * 9, 0],
+          flat: true,
+          ties: (j) => tie((j / m) ** 0.9 * 0.36),
+          uv: (j, i) => [i / n, s],
+        });
       }
       F.tied('body').coat([0.2, 0, 0], 0).ball([0.14, 0.07, 0.055], [0.038, 0.028, 0.026], 8, 6);
-      F.eye('body', [0.15, 0.079, 0.068], 0.016, [0.5, 0.3, 0.8], [0.3, 0.24, 0.1]);
+      F.eye('body', [0.152, 0.074, 0.07], 0.011, [0.5, 0.3, 0.8], [0.3, 0.24, 0.1]);
     });
     F.loft(Array.from({ length: 15 }, (_, i) => { const t = i / 14, r = 0.022 * (1 - t * 0.9); return [-0.22 - t * 0.56, 0.008, r, r * 0.8, r]; }), [8, 5, 4][F.fine], [0, 1, 2, 3].map((i) => ['t' + i, -0.26 - i * 0.14]), { over: () => [0, 0, 0.3] }); // prettier-ignore
   },
@@ -289,8 +336,19 @@ export const jelly = {
   thin: true,
   sheds: 0,
   lods: [0, 0, 0],
-  bones: { bell: [null, 0, 0, 0], a0: [null, 0, -0.03, 0], a1: ['a0', 0, -0.12, 0], a2: ['a1', 0, -0.21, 0], a3: ['a2', 0, -0.3, 0] },
-  swing: { bell: { puff: [0.16, 0] }, a1: { pitch: [0.14, 1, 0], yaw: [0.1, 0, 0] }, a2: { pitch: [0.2, 1.9, 0] }, a3: { pitch: [0.24, 2.8, 0] } },
+  bones: {
+    bell: [null, 0, 0, 0],
+    a0: [null, 0, -0.03, 0],
+    a1: ['a0', 0, -0.12, 0],
+    a2: ['a1', 0, -0.21, 0],
+    a3: ['a2', 0, -0.3, 0],
+  },
+  swing: {
+    bell: { puff: [0.16, 0] },
+    a1: { pitch: [0.14, 1, 0], yaw: [0.1, 0, 0] },
+    a2: { pitch: [0.2, 1.9, 0] },
+    a3: { pitch: [0.24, 2.8, 0] },
+  },
   build(F) {
     const n = [12, 7, 4][F.fine],
       m = [28, 16, 9][F.fine];

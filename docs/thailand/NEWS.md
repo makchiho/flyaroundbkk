@@ -1,5 +1,11 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **The country's map now surrounds Bangkok** (`STRIP` in js/border.js is on): one can go out of the city in the west, the north and the south-east without a gap. Its tiles are in th-samples since 21:26 UTC; whoever set up before runs tools/dev/setup.sh NAME again.
+- **tools/test/tris.mjs is new once more** (`frames`): the mirror is switched on as in play, and the worst shadow frame says what fills it. Older averages of the mirror were too low.
+- **`P.file(a, b, n, { hours })`** in the kit: n people one behind the other, such as monks on their way for alms at dawn; **`P.festival(...)`**: the evening of Yi Peng with oil lamps, paper lanterns and guests (both by `chiangmai`, see Doi Suthep and Tha Phae).
+- **Animals are in** (js/th/animals): dogs, cats, birds, monitors, buffalo, elephants. They keep away from goods on the pavement (`wares()` in js/mod/signs.js).
+- **The ridden bus of Bangkok, tunnels, lamps of stations, balloons at dawn** are in (`transit`).
+- **`P.seat([[x, y, z, turn]])` takes the height of the seat**, as all of you wrote it. The kit now takes off the 0.47 m down to the feet itself; until now everybody sat half a metre in the air. Who draws people without the kit (`people.seat`) still gives the feet.
 - **What a frame costs** is counted while playing, not on a still: `node tools/test/tris.mjs "lon,lat,dist,yaw,pitch,height@hour" --drive 100`. A still draws the mirror always and all shadow maps whole, so it says about twice as much. Limit: 4 million triangles for the worst frame of a drive (main, one slice of shadow, the mirror where there is water).
 - **Trees of forest and field are solid** (tools/test/wild.mjs); boulders not yet.
 - **Places appear only within 1 km outside Bangkok**: a fault of the loader, `kit` repairs it.

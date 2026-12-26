@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ring } from './ring.js';
 import { land } from './index.js';
+import { old } from '../border.js';
 import { kept } from '../th/pads.js';
 import { O } from './frame.js';
 import { hash } from './noise.js';
@@ -35,7 +36,7 @@ export function init({ E, own, phone }) {
 export function draw({ camera, high, sees }) {
   for (const { side, reach, g, a, o } of rings) {
     const list = ring(camera.position, high, side, 0, reach, sees, (i, j, E, N) => {
-        if (!kept(E + side / 2, N + side / 2, 'tree')) return null;
+        if (old(E + side / 2, N + side / 2) || !kept(E + side / 2, N + side / 2, 'tree')) return null;
         const y = land.at(E + side / 2 - O.x, -(N + side / 2) - O.z);
         span[0] = y - 2 - side * 0.4;
         span[1] = y + 2 + side * 0.4;

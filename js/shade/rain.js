@@ -265,7 +265,9 @@ flat varying float vH;
 varying float vS;
 float h(float n) { return fract(sin(n) * 43758.5453); }
 // a lamp given by its strength alone takes the colour that lamp.js draws it in: whole streets alike, and a few odd ones out
+uniform vec2 uO;
 vec3 tint(vec3 p) {
+  p.xz += uO;
   float n = dot(floor(p.xz * 2.), vec2(12.9898, 78.233)) * .01, s = h(dot(floor(p.xz / 420.), vec2(3.17, 7.93))), b = h(n + 1.7);
   vec3 c = s < .42 ? vec3(1., .56, .21) : s < .72 ? vec3(1., .80, .56) : s < .9 ? vec3(.92, .96, 1.) : vec3(.80, 1., .86);
   return mix(c, b < .5 ? vec3(1., .60, .26) : vec3(.96, .95, .92), step(.86, h(n))) * mix(.45, 1.7, b * b) * step(h(n + 5.1), .965);
@@ -1052,6 +1054,8 @@ export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
 /** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
 export const needRoofs = (on) => (roof.wanted = on);
+/** something with a roof has come or gone near the eye */
+export const roofsDirty = () => (roof.files = -1);
 
 // ---- the shape of a stroke ----
 const strokes = { n: 0 };
