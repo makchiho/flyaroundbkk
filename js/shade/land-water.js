@@ -137,7 +137,7 @@ void main() {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
     vec3 b = surge(p, depth);
-    float n = ns(p / 4.8 + g * .3).a * .55 + ns(p / 1.5 - t * .01).g * .45, n2 = ns(p / 15.).b;
+    float lf = log2(max(foot, 1e-4) * 512.), n = textureLod(tNoise, p / 4.8 + g * .3, max(lf - 2.3, 0.)).a * .55 + textureLod(tNoise, p / 1.5 - t * .01, max(lf - .6, 0.)).g * .45, n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
     float lace = 1. - smoothstep(.0, .16 + .22 * n2, abs(depth - .05 - .12 * n2)), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
     float wash = b.z * (smoothstep(.78, .98, b.y) * smoothstep(1.6, .7, depth) + exp(-b.y * 3.4) * smoothstep(1.5, .5, depth));
     float a = max(max(wash * 1.15, lace * .72 * smoothstep(1.2, .3, steep)), rock);

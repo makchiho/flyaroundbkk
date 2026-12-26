@@ -152,8 +152,8 @@ export function draw({ camera }) {
   let n = 0;
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
-  // patterns repeat after 960 m at the latest, so a corner that jumps by that much is not noticed
-  corner.value.set(Math.floor((e.x + O.x) / 960) * 960 - O.x, Math.floor((e.z + O.z) / 960) * 960 - O.z);
+  // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
+  corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);

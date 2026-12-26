@@ -12,7 +12,7 @@ ${LAND_GLSL}
 ${CUT_GLSL}
 attribute vec4 iP;
 uniform vec4 uLook;  // eye x and z, its height above the ground, how fine (K of js/land/quadtree.js)
-uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 960: patterns are counted from there
+uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 9600: patterns are counted from there
 varying vec3 vP;
 varying vec2 vQ;
 void main() {
