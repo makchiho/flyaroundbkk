@@ -1333,6 +1333,14 @@
 .rest #go {
   transform: none;
 }
+/* dusk behind the words, over whatever neon passes there */
+#go::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -150px calc(-1 * var(--edge)) -200px;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72) 215px, rgba(5, 8, 12, 0.4) 56%, transparent);
+}
 #go button {
   position: relative;
   min-height: 60px;
@@ -1412,7 +1420,8 @@
   border-radius: 50%;
   box-shadow: 0 0 18px rgba(5, 8, 12, 0.45);
 }
-/* the large caption says it already */
+/* the large caption says it already; and the keys need the room */
+#hud:has(.h-keys.on) > .h-road,
 .h-caption.on ~ .h-road {
   opacity: 0;
 }

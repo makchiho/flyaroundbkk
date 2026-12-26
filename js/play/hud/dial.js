@@ -11,13 +11,18 @@ const { abs, exp, min, max, round } = Math,
   TO = 109, // megahertz at the ends of the glass
   OFF = 108.6, // where the needle rests when it is off
   SHOWN = 5; // seconds
-const share = (at) => (at - FROM) / (TO - FROM);
+// a story gives a station that is below every scale: the needle stands at the very edge of the glass for it
+const EDGE = 87.4,
+  share = (at) => (max(at, EDGE) - FROM) / (TO - FROM);
 /** The place on the glass nearest to a point 0..1 of it: a station's number in L, or -1 for off, beyond the last one */
 export function nearest(L, x) {
   const at = FROM + x * (TO - FROM);
   let best = -1,
     d = abs(OFF - at);
-  L.forEach((s, i) => abs(s.at - at) < d && ((d = abs(s.at - at)), (best = i)));
+  L.forEach((s, i) => {
+    const e = abs(max(s.at, EDGE) - at);
+    if (e < d) ((d = e), (best = i));
+  });
   return best;
 }
 /** The next station along the glass; after the last one comes off (-1), and after that the first */
@@ -66,9 +71,15 @@ export function dial({ S, ctx }) {
     till = 0,
     due = 0,
     page = null; // the large one in the menu, while it is open
-  const at = () => list().findIndex((s) => s.id === kept.set.station), // -1: none of them
+  const at = () => {
+      const R = radio(),
+        i = list().findIndex((s) => s.id === kept.set.station);
+      if (i >= 0 || !R?.playing) return i; // -1: none of them
+      kept.set.station = R.list[R.station].id; // a story has put another one in its place
+      return R.station;
+    },
     now = () => (kept.set.radio ? at() : -1),
-    aim = () => list()[now()]?.at ?? OFF,
+    aim = () => max(EDGE, list()[now()]?.at ?? OFF),
     // a car has loudspeakers; everywhere else it is the telephone in the pocket
     where = () => (!play.ride || /cycle|scooter|bike|boat|longtail|jetski/.test(play.ride.kind || '') ? 'phone' : 'car');
   function set(i, show = true) {
@@ -99,7 +110,8 @@ export function dial({ S, ctx }) {
     const R = radio();
     if (!R) return;
     if (r && kept.set.radio && !r.guest)
-      (set(at() < 0 ? 1 : at(), false), (till = heard() ? performance.now() + SHOWN * 1000 : 0));
+      (set(max(0, at() < 0 ? list().findIndex((s) => !s.gift) : at()), false),
+        (till = heard() ? performance.now() + SHOWN * 1000 : 0));
     else if (!r && R.where === 'car') R.off();
   });
   // the needle: quick at first, then settling, like a cord on a wheel
