@@ -1,0 +1,145 @@
+// Small maths on plain arrays, shared by the body, its clothes and its movements. Everything here also runs outside a browser.
+export const PI = Math.PI,
+  TAU = PI * 2,
+  { sin, cos, abs, sqrt, min, max, hypot, atan2, exp, floor } = Math;
+export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+export const mix = (a, b, t) => a + (b - a) * t;
+/** 0 below a, 1 above b, smooth in between (a may be larger than b) */
+export const ss = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+export const bell = (x, m, w) => exp(-(((x - m) / w) ** 2));
+/** the share of the way to go in dt when something follows with this many e-foldings a second */
+export const ease = (rate, dt) => 1 - exp(-rate * dt);
+export const wrap = (a) => a - TAU * Math.round(a / TAU);
+/** repeatable random numbers */
+export const dice = (seed = 1) => {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+/** a smooth curve through [x, ...values], looked up in a table */
+export function curve(keys, n = 160) {
+  const x0 = keys[0][0],
+    x1 = keys[keys.length - 1][0],
+    w = keys[0].length - 1,
+    T = new Float32Array((n + 1) * w);
+  for (let k = 0; k < w; k++) {
+    // monotone where the keys are, so that nothing swells between them
+    const X = keys.map((q) => q[0]),
+      Y = keys.map((q) => q[k + 1]),
+      d = X.slice(1).map((x, i) => (Y[i + 1] - Y[i]) / (x - X[i])),
+      m = X.map((_, i) => {
+        if (!i || i === X.length - 1) return d[i ? i - 1 : 0];
+        return d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
+      });
+    for (let i = 0, s = 0; i <= n; i++) {
+      const x = mix(x0, x1, i / n);
+      while (s < X.length - 2 && x > X[s + 1]) s++;
+      const h = X[s + 1] - X[s],
+        t = (x - X[s]) / h,
+        a = 1 - t;
+      T[i * w + k] =
+        Y[s] * (1 + 2 * t) * a * a + h * m[s] * t * a * a + Y[s + 1] * t * t * (3 - 2 * t) - h * m[s + 1] * t * t * a;
+    }
+  }
+  const at = (x, k = 0) => {
+    const u = clamp((x - x0) / (x1 - x0)) * n,
+      i = min(u | 0, n - 1);
+    return mix(T[i * w + k], T[(i + 1) * w + k], u - i);
+  };
+  return at;
+}
+
+// ---- vectors ----
+export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  mad = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s],
+  dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len = (a) => sqrt(dot(a, a)),
+  lerp = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)],
+  dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const unit = (a) => {
+  const l = len(a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+/** the part of a that is square to the unit vector n, made a unit vector */
+export const square = (a, n) => unit(mad(a, n, -dot(a, n)));
+
+// ---- turns: quaternions [x, y, z, w] ----
+export const ONE = [0, 0, 0, 1];
+export const spin = (axis, angle) => {
+  const s = sin(angle / 2);
+  return [axis[0] * s, axis[1] * s, axis[2] * s, cos(angle / 2)];
+};
+export const qmul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+export const qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
+export const turn = (q, v) => {
+  const [x, y, z, w] = q,
+    tx = 2 * (y * v[2] - z * v[1]),
+    ty = 2 * (z * v[0] - x * v[2]),
+    tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+};
+export const slerp = (a, b, t) => {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
+    s = 1;
+  if (d < 0) ((d = -d), (s = -1));
+  let u = 1 - t,
+    v = t;
+  if (d < 0.9995) {
+    const o = Math.acos(d),
+      k = 1 / sin(o);
+    u = sin(u * o) * k;
+    v = sin(t * o) * k;
+  }
+  const q = [a[0] * u + b[0] * v * s, a[1] * u + b[1] * v * s, a[2] * u + b[2] * v * s, a[3] * u + b[3] * v * s],
+    l = 1 / hypot(...q);
+  return [q[0] * l, q[1] * l, q[2] * l, q[3] * l];
+};
+/** the shortest turn that takes unit vector a to unit vector b */
+export const between = (a, b) => {
+  const d = dot(a, b);
+  if (d < -0.9999) return spin(square(abs(a[0]) < 0.7 ? [1, 0, 0] : [0, 1, 0], a), PI);
+  const c = cross(a, b),
+    l = 1 / sqrt((1 + d) * 2);
+  return [c[0] * l, c[1] * l, c[2] * l, 0.5 / l];
+};
+/** the turn whose axes are the columns x, y, z */
+export const fromAxes = (x, y, z) => {
+  const t = x[0] + y[1] + z[2];
+  if (t > 0) {
+    const s = 0.5 / sqrt(t + 1);
+    return [(y[2] - z[1]) * s, (z[0] - x[2]) * s, (x[1] - y[0]) * s, 0.25 / s];
+  }
+  if (x[0] > y[1] && x[0] > z[2]) {
+    const s = 2 * sqrt(1 + x[0] - y[1] - z[2]);
+    return [0.25 * s, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s];
+  }
+  if (y[1] > z[2]) {
+    const s = 2 * sqrt(1 + y[1] - x[0] - z[2]);
+    return [(y[0] + x[1]) / s, 0.25 * s, (z[1] + y[2]) / s, (z[0] - x[2]) / s];
+  }
+  const s = 2 * sqrt(1 + z[2] - x[0] - y[1]);
+  return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, 0.25 * s, (x[1] - y[0]) / s];
+};
+/** the turn that carries the pair (main direction, second direction) to another such pair */
+export const carry = (d0, s0, d1, s1) => {
+  const f = (d, s) => {
+    const y = square(s, d);
+    return fromAxes(d, y, cross(d, y));
+  };
+  return qmul(f(d1, s1), qinv(f(d0, s0)));
+};

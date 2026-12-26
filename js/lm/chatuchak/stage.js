@@ -1,7 +1,7 @@
 // What is drawn from where the eye is. show(): fixed meshes with the distance up to which they are seen; Copies: many copies of small models,
 // of which only those within reach and in front of the eye go to the graphics card. Both dissolve grain by grain (skin.js) before they go.
 import * as THREE from 'three';
-import { add, shadowsDirty, Q } from '../../engine.js';
+import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { paint } from './skin.js';
 const SOFT = 0.76, // copies start to dissolve at this share of their reach
   CONE = 0.47; // cosine: well outside the corners of the picture

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { SPECIES, slotOf, byBins } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
-import { later } from './hooks.js';
+import { hooks, later } from './hooks.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
@@ -245,6 +245,7 @@ const quad = {
 // t: four numbers a tree: place in the square (0 to 65535, x east and y north), height * 7 + 256 * kind + 4096 * lamplight, seed * 8 + width
 const TREE_F = COMMON + TREE_FS;
 // show: the same trees, the most visible first, so that a far square can be drawn from the first part of its list
+// ground: (x, z) => height, or the heights made already, { t, show }
 export function stand(key, x, z, S, t, bins, show, uFar, ground) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = quad.i;
@@ -256,11 +257,13 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground) {
   g.instanceCount = n;
   // heights of the ground under the trees of a list
   const rise = (a) => new Float32Array(n).map((_, i) => ground(x + (a[i * 4] / 65535) * S, z - (a[i * 4 + 1] / 65535) * S)),
-    Y = ground && rise(t);
-  if (Y) g.setAttribute('aY', new THREE.InstancedBufferAttribute(rise(show), 1));
-  g.boundingSphere = new THREE.Sphere(new V3(x + S / 2, 10, z - S / 2), S * 0.72 + 40);
+    Y = ground && (ground.t || rise(t)),
+    top = Y ? Y.reduce((m, y) => Math.max(m, y), -1e9) : 0,
+    foot = Y ? Y.reduce((m, y) => Math.min(m, y), 1e9) : 0;
+  if (Y) g.setAttribute('aY', new THREE.InstancedBufferAttribute(ground.show || rise(show), 1));
+  g.boundingSphere = new THREE.Sphere(new V3(x + S / 2, 10 + (top + foot) / 2, z - S / 2), S * 0.72 + 40 + (top - foot) / 2);
   const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n) };
-  stands.set(key, { x, z, S, t, bins, g, n, Y, top: Y ? Math.max(...Y) : 0 });
+  stands.set(key, { x, z, S, t, bins, g, n, Y, top, u });
   at = null;
   const o = E.add(g, E.mat(TREE_VS, TREE_F, u, { side: 2 }), E.mat(TREE_VS, TREE_SH, u, { side: 2 }));
   o.b.grain = 8;
@@ -277,6 +280,18 @@ export function fell(key) {
   if (stands.delete(key)) at = null;
 }
 const planted = new Map();
+hooks.shift.push((dx, dz) => {
+  for (const s of stands.values()) {
+    s.x += dx;
+    s.z += dz;
+    s.u.uCell.value.x += dx;
+    s.u.uCell.value.y += dz;
+    const c = s.g.boundingSphere.center;
+    c.x += dx;
+    c.z += dz;
+  }
+  at = null;
+});
 export function plant(key, rows, { ground, far } = {}) {
   uproot(key);
   if (!rows.length) return;
