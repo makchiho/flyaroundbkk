@@ -23,6 +23,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
+import { GRID, flat } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -70,6 +71,8 @@ export const G = {
   uFace: v(new V3()),
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
+  uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
+  uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
@@ -1336,6 +1339,18 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
+// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
+// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+function lost(o, e) {
+  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  const g = o.geometry,
+    b = g?.boundingSphere,
+    m = o.matrix.elements;
+  if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
+  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - WL,
+    off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
+  return off > 600 && top < off * 0.02;
+}
 function drawMirror(focus, cut) {
   const e = camera.position,
     // metres over the map from the eye to the middle of a shape, less its radius
@@ -1376,7 +1391,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea')) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || (!pond && lost(o, e)))) {
       o.visible = false;
       hid.push(o);
     }
@@ -1559,6 +1574,18 @@ export async function init(canvas, small) {
   P.plain.last = true;
   initLights();
   index = await (await grab('data/index.json')).json();
+  if (country.on) {
+    // what lies beyond the border is the country's now (js/border.js)
+    const inside = (is, n) => (k) =>
+      is(
+        ...k
+          .replace('o', '')
+          .split('_')
+          .map((q) => Math.floor(q / (k[0] === 'o' ? 1 : n))),
+      );
+    index.files = index.files.filter(inside(own, 1));
+    for (const k of ['photo', 'syn', 'quad']) index[k] = index[k]?.filter(inside(flat, 4));
+  }
   for (const k of index.photo || []) photos.add(k);
   for (const k of index.syn || []) {
     photos.add(k);
@@ -1619,6 +1646,7 @@ export function shift(ox, oz) {
     dz = O.z - oz;
   O.x = ox;
   O.z = oz;
+  G.uO.value.set(ox, oz);
   GX += dx;
   GY -= dz;
   for (const c of cells.values()) c.move(dx, dz);
@@ -1679,7 +1707,7 @@ export function lamps(p, c, pa, ca) {
   lampM ??= new THREE.ShaderMaterial({
     vertexShader: X.LAMP_VS,
     fragmentShader: X.LAMP_FS,
-    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES },
+    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES, uO: G.uO },
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
@@ -1703,7 +1731,16 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
+    this.u = {
+      uCell: v(new V3(x, z, n * 5000)),
+      tPhoto: noTex,
+      uPh: noPh,
+      uCnt: v(new V3()),
+      uLod: LOD,
+      uAway: away,
+      tNear: noTex,
+      uNear: v(0),
+    };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
@@ -1878,7 +1915,7 @@ export function ground(list) {
           tPhoto: v(null),
           uPh: noPh,
         },
-        NOTW,
+        { ...NOTW, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }, // under the country's ground where the two lie at one height
       ),
     );
     m.frustumCulled = false;
@@ -2001,8 +2038,7 @@ export function frame(dt, focus, dist) {
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
-      { x: west, y: south, nx, ny } = CITY.grid,
-      off = Math.hypot(Math.max(0, west - E, E - west - nx * 5000), Math.max(0, south - N, N - south - ny * 5000)), // of Bangkok's map
+      off = Math.hypot(Math.max(0, GRID.west - E, E - GRID.east), Math.max(0, GRID.south - N, N - GRID.north)), // of Bangkok's map
       out = off > 0;
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;

@@ -8,7 +8,14 @@ export const KNOT = 100,
   OVER = 0.62, // rails above the ground
   FLUSH = 0.05; // and above the asphalt of a road
 const P = [0, 0, 0, 0, 0],
-  REACH = 300;
+  REACH = 300,
+  MOUTH = 30; // metres before a tunnel where the height of its mouth is taken
+/** tunnels through hills, not the short ones under a street or a runway: there the line does not follow the land */
+export const bored = (line) =>
+  (line.bored ??= (line.city ? [] : line.tunnel || []).filter(
+    ([a, b]) => a > 100000 && b - a > 100 && !(line.id === 'south' && a < 300000),
+  ));
+const through = (line, s) => bored(line).find(([a, b]) => s > a - MOUTH && s < b + MOUTH);
 export async function ready(line, i, H) {
   line.course.at(i * KNOT, P);
   const [E, N] = P,
@@ -16,18 +23,29 @@ export async function ready(line, i, H) {
   if (old(E - r, N - r) && old(E + r, N + r)) return;
   await H.rough?.();
   await H.need(E - r, N - r, E + r, N + r);
+  for (const [a, b] of bored(line))
+    if (i * KNOT > a - REACH - KNOT && i * KNOT < b + REACH + KNOT)
+      for (const s of [a - MOUTH, b + MOUTH]) {
+        line.course.at(s, P);
+        await H.need(P[0] - 40, P[1] - 40, P[0] + 40, P[1] + 40);
+      }
+}
+function level(line, s, H) {
+  line.course.at(s, P);
+  const wet = H.water(P[0], P[1]),
+    y = H.even(P[0], P[1]);
+  return wet === null ? y : Math.max(y, wet + 2.5);
 }
 export function knot(line, i, H) {
   let h = 0,
     w = 0;
   for (let k = -4; k <= 4; k++) {
     const s = Math.max(0, Math.min(line.len, (i + k * 0.75) * KNOT));
-    line.course.at(s, P);
-    // over a river the line keeps to the height of the banks
+    // over a river the line keeps to the height of the banks; through a hill it goes straight from one mouth to the other
     const q = 5 - Math.abs(k),
-      wet = H.water(P[0], P[1]),
-      y = H.even(P[0], P[1]);
-    h += q * (wet === null ? y : Math.max(y, wet + 2.5));
+      hole = through(line, s),
+      [a, b] = hole ? [hole[0] - MOUTH, hole[1] + MOUTH] : [0, 0];
+    h += q * (hole ? level(line, a, H) + ((level(line, b, H) - level(line, a, H)) * (s - a)) / (b - a) : level(line, s, H));
     w += q;
   }
   return h / w;
