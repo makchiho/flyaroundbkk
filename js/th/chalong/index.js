@@ -197,10 +197,10 @@ export function build(P) {
     for (let i = 0; i < 8; i++) { const [x, z] = [[0, 13.4], [10.6, 13], [10.6, 0], [10.6, -13], [0, -13.4], [-10.6, -13], [-10.6, 0], [-10.6, 13]][i], [X, Z] = u(x + (i % 4 ? 0 : 3.2), z); g.at(X, y(X, Z), Z, TURN, 1, (g) => sema(g, 1.5)); } // prettier-ignore
   });
 
-  // ---- the gate to the road in the west, a wall to each side ----
+  // ---- the gate to the road in the south, a wall to each side ----
   P.part('gate', { near: 260, close: 26 }, (g) => {
-    const [x, z] = [-14, 14.5]; // prettier-ignore
-    g.at(x, y(x, z), z, TURN + 6, 1, (g) => {
+    const [x, z] = [4.9, 23.4]; // on the way that comes up from the road
+    g.at(x, y(x, z), z, -17, 1, (g) => {
       gate(g, 5, 9.5, { kind: 'central', doors: false });
       g.both((g) => {
         g.ink('wash', 0xf0e6d2, { age: 0.75 }).box(9.8, -0.6, 0, 11, 2.1, 0.3).ink('tiles', 0xa8481c, { age: 0.5 }).box(9.8, 1.5, 0, 11.2, 0.16, 0.55, { under: true, top: [1, 0.4] }); // prettier-ignore
@@ -264,7 +264,7 @@ export function build(P) {
     // the whole yard between the halls is paved, worn and patched; the trees stand in beds
     P.paving(g, [[-30, -46], [-44, -66], [-38, -82], [2, -69], [39, -60.5], [70, -40.5], [118, -4], [103, 36], [66, 23], [30, 12], [18, 3], [4, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.03 }); // prettier-ignore
     // from the long sala by the western gate across to the hall of the abbots
-    P.paving(g, [[-21, -5], [-33, -9], [-55, -17], [-66, 6], [-34, 19], [-28, 14], [-24, 18], [-4, 14], [3, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.028 }); // prettier-ignore
+    P.paving(g, [[-21, -5], [-33, -9], [-55, -17], [-66, 6], [-34, 19], [-27, 12], [-10, 17], [0, 24], [10, 27], [20, 23], [18, 6], [3, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.028 }); // prettier-ignore
     const o = { mat: 'slabs', colour: 0xc4b8a4, ink: { age: 0.3 }, lift: 0.05 };
     P.paving(g, [[-14.5, -12.4], [14.5, -12.4], [14.5, 17.5], [-14.5, 17.5]].map((p) => c(...p)), o); // prettier-ignore
     P.paving(g, [[-17, -14.5], [17, -14.5], [17, 23.5], [-17, 23.5]].map((p) => v(...p)), o); // prettier-ignore
@@ -336,7 +336,7 @@ export function build(P) {
   for (const [x, z, h, s] of inside) P.lamp(x, y(x, z) + h, z, s, 0xffc070, { spark: false, r: 10 });
 
   // ---- trees, people, sounds ----
-  const T = [['fig', 28, -32, 14], ['rain', 26, 12, 13], ['mango', -24, -20, 9], ['frangipani', 0, -48, 5], ['frangipani', 14, -36, 4.6], ['royal', ...c(-17, 18.5), 10], ['royal', ...c(17, 18.5), 10], ['royal', ...c(17.4, -9), 10], ['royal', ...c(-17, -13), 10], ['frangipani', ...q(-12.6, 12), 4.4], ['frangipani', ...q(12.6, 12), 4.4], ['frangipani', ...q(12.6, -12), 4.4], ['fig', 74, -24, 13], ['shower', 82, -18, 8], ['mango', 36, 22, 9], ['trumpet', 52, 14, 8], ['flame', -14, -4, 9], ['coconut', 40, -52, 11], ['coconut', 46, -48, 10], ['mango', -52, -28, 10]]; // prettier-ignore
+  const T = [['rain', -8, 30, 13], ['frangipani', 16, 32, 4.6], ['mango', 34, 40, 9], ['flame', 46, 34, 8], ['frangipani', 26, 36, 4.4], ['rain', -30, 28, 12], ['royal', -2, 33, 10], ['royal', 8, 36, 10], ['shower', 62, 48, 8], ['frangipani', -18, 24, 4.6], ['fig', 28, -32, 14], ['rain', 26, 12, 13], ['mango', -24, -20, 9], ['frangipani', 0, -48, 5], ['frangipani', 14, -36, 4.6], ['royal', ...c(-17, 18.5), 10], ['royal', ...c(17, 18.5), 10], ['royal', ...c(17.4, -9), 10], ['royal', ...c(-17, -13), 10], ['frangipani', ...q(-12.6, 12), 4.4], ['frangipani', ...q(12.6, 12), 4.4], ['frangipani', ...q(12.6, -12), 4.4], ['fig', 74, -24, 13], ['shower', 82, -18, 8], ['mango', 36, 22, 9], ['trumpet', 52, 14, 8], ['flame', -14, -4, 9], ['coconut', 40, -52, 11], ['coconut', 46, -48, 10], ['mango', -52, -28, 10]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => P.tree(k, x, z, h, { turn: i * 53 }));
   P.walk([[10, -10], [13, -24], c(-13, 0), c(-12.6, 14), c(0, 15.6), c(12.6, 14), c(12.8, 0)], { width: 2.4, perMetre: 0.11 });
   P.walk([v(-15, 19), v(0, 16.5), v(14, 18), [16, -14], [40, 12], [68, 6]], { width: 2.4, perMetre: 0.1 });

@@ -259,8 +259,19 @@ function furnish(P, H, out) {
     for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12).solid(false).ink('leaf', 0x4a7a34, { q: 0.95 }).ball(0, 1.5, 0, 0.6, 0.85, 0.5, 9).ball(0.35, 2.5, 0.1, 0.7, 0.6, 0.5, 9).ball(-0.4, 3.1, 0, 0.6, 0.45, 0.42, 8); }); // prettier-ignore
   });
   // ---- people ----
-  P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.1 }); // prettier-ignore
-  P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.08 }); // prettier-ignore
+  // guests at the tables in the covered way
+  for (const h of H) {
+    if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
+    const m = h.seed % 2 ? 1 : -1, rows = []; // prettier-ignore
+    for (const a of [80, 260]) {
+      if ((h.seed * 7 + a) % 10 < 3) continue;
+      const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
+      rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
+    }
+    if (rows.length) P.seat(rows);
+  }
+  P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.24 }); // prettier-ignore
+  P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.2 }); // prettier-ignore
   P.walk(
     [
       [-6.6, 20],
@@ -269,7 +280,7 @@ function furnish(P, H, out) {
       [-1.4, -70],
       [-0.2, -104],
     ],
-    { width: 2.6, perMetre: 0.16 },
+    { width: 2.6, perMetre: 0.3 },
   );
   P.walk(
     [
