@@ -14,6 +14,8 @@ import { COMMON } from '../glsl.js';
 import { hooks, later } from '../hooks.js';
 import { CITY } from '../city.js';
 import { cleared, inHero } from '../extras/ground.js';
+import { O, frameFor, home } from '../land/frame.js';
+import { cutLand } from '../cut.js';
 import { hero, heroReady, plots, plotsReady, zebras, banks } from '../traffic/hero.js';
 import { minor, junctions } from '../traffic/net.js';
 import { figures } from '../traffic/figure.js';
@@ -159,8 +161,11 @@ function put(key, o) {
   }
   s.room.set(o, n);
   s.a = s.room.subarray(0, n + o.length);
+  const [fx, fz] = frameFor(key);
   for (let i = n; i < s.a.length; i += W)
     for (const k of [0, 4]) {
+      s.a[i + k] += fx - O.x;
+      s.a[i + k + 2] += fz - O.z;
       s.x0 = Math.min(s.x0, s.a[i + k]);
       s.x1 = Math.max(s.x1, s.a[i + k]);
       s.z0 = Math.min(s.z0, s.a[i + k + 2]);
@@ -168,6 +173,20 @@ function put(key, o) {
     }
   dirty();
 }
+// everybody is told their new place when the scene is measured from another point. Keys that begin with 'th:' are laid afresh by their owner
+hooks.shift.push((dx, dz) => {
+  remove('@crossings');
+  crossSig = '';
+  for (const [key, s] of store) {
+    if (key.startsWith('th:')) continue;
+    s.x0 += dx;
+    s.x1 += dx;
+    s.z0 += dz;
+    s.z1 += dz;
+    for (let i = 0; i < s.a.length; i += i % W ? W - 4 : 4) ((s.a[i] += dx), (s.a[i + 2] += dz));
+  }
+  dirty();
+});
 
 export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
   const r = dice(++seedAt * 7919),
@@ -264,7 +283,7 @@ function plan(cell, D, roads) {
   }
   const ox = GX + cell.cx * S,
     oy = GY + cell.cy * S;
-  if (plots.length) {
+  if (plots.length && home()) {
     c.setTransform(1, 0, 0, 1, -ox, -oy);
     for (const P of plots) {
       if (P[0][0] < ox - 200 || P[0][0] > ox + S + 200 || P[0][1] < oy - 200 || P[0][1] > oy + S + 200) continue;
@@ -296,6 +315,7 @@ function plan(cell, D, roads) {
 // The street that is busiest after dark (Yaowarat Road in Bangkok): 2 on the street itself, 1 in the lanes around it
 const BUSY = CITY.crowds || CITY.neon || [];
 const lively = (x, y) => {
+  if (!home()) return 0;
   let near = 1e9;
   for (let i = 1; i < BUSY.length; i++) {
     const [ax, ay] = BUSY[i - 1],
@@ -331,8 +351,8 @@ function* settle(cell, roads, used) {
     o = [],
     ox = GX + (cell.cx + 0.5) * S,
     oy = GY + (cell.cy + 0.5) * S,
-    built = hero?.inArea,
-    height = (x, y) => (built && hero.inArea(x, y) ? hero.groundY(x, -y) : 0.04);
+    built = home() && hero?.inArea,
+    height = (x, y) => (built && hero.inArea(x, y) ? hero.groundY(x, -y) : 0.04 + (cell.wild ? cutLand(x, -y) : 0));
   // one side of a street: runs of clear pavement, then people along them
   const line = (L, lx, ly, off, dens, open) => {
     let run = [];
@@ -508,12 +528,14 @@ function crossings() {
         const t = (r() - 0.5) * 3,
           d = r() < 0.5 ? 1 : -1,
           at = (q) => [p[0] + Math.cos(a) * t - Math.sin(a) * q, p[1] + Math.sin(a) * t + Math.cos(a) * q];
-        crosser(o, r, ...at(d * (hw + r() * 1.4)), 0.04, ...at(-d * (hw + r() * 1.4)), 0.04, z.when, z.cycle);
+        const A = at(d * (hw + r() * 1.4)),
+          B = at(-d * (hw + r() * 1.4));
+        crosser(o, r, ...A, 0.04 + cutLand(A[0], -A[1]), ...B, 0.04 + cutLand(B[0], -B[1]), z.when, z.cycle);
       }
     }
   }
-  store.delete('crossings');
-  put('crossings', o);
+  store.delete('@crossings');
+  put('@crossings', o);
 }
 
 export function init() {
@@ -564,7 +586,7 @@ const HOURS = [
 // cells are peopled only once the eye comes near, a few milliseconds each
 function kick() {
   const eye = camera?.position;
-  if (!ready || !eye || eye.y > 700 || (hero && hero.built === false)) return;
+  if (!ready || !eye || engine.alt() > 700 || (hero && home() && hero.built === false)) return;
   for (const [k, [cell, D]] of pending) {
     if (!cell.full) continue;
     const dx = Math.max(0, Math.abs(cell.mid.x - eye.x) - S / 2),
@@ -738,7 +760,7 @@ export function update(dt, eye) {
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
-  const on = ready3 && eye.y < RANGE,
+  const on = ready3 && engine.alt() < RANGE,
     guests = led.n;
   led.n = 0;
   if (!on) {

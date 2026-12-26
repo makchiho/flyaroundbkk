@@ -45,6 +45,7 @@ export function leaving(x, z) {
   const [ox, oz] = frameOf(...toCountry(x, z));
   return { x: ox, z: oz, hard: out > SLACK / 2 };
 }
-// The parts keep lists of things under the key of a cell ('12_7') or of a place of the country ('th:...'), in metres of the scene at that
-// moment. Under any other name they were made by hand for Bangkok, in Bangkok's metres. Gives the frame such a list is measured from.
-export const frameFor = (key) => (/^(-?\d+_-?\d+$|th:)/.test(key) ? [O.x, O.z] : [0, 0]);
+// The parts keep lists of things under the key of a cell ('12_7', also '12_7_c', 'paths 12_7', '@12_7' or anything else that begins with @)
+// or of a place of the country ('th:...'), in metres of the scene at that moment. Under any other name they were made by hand for Bangkok,
+// in Bangkok's metres. Gives the frame such a list is measured from.
+export const frameFor = (key) => (/^@|^th:|^(paths )?-?\d+_-?\d+(_c)?$/.test(key) ? [O.x, O.z] : [0, 0]);

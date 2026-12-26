@@ -4,7 +4,8 @@
 //   beds(lines, { at, water, box })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
 //
 // lines: [{ x, y, h, w, c, f, ox, oy }], points in metres from ox, oy, which is a place in country metres. Points are added where they stand
-// far apart. f: 4 the line has heights above the ground, 16 a bridge, 64 a track. box: [west, south, east, north] of the tile.
+// far apart. f: 4 the line has heights h above the ground, 16 a bridge (its h, if it has any, is what it rises above the straight line from
+// bank to bank), 64 a track. box: [west, south, east, north] of the tile.
 const STEP = 12, // metres between points
   JOIN = 0.35, // ends this close are one junction
   CLEAR = 3; // how high a bridge stands above the water at least
@@ -58,6 +59,7 @@ export function beds(lines, { at, water = () => null, box }) {
   };
   for (const L of lines) {
     dense(L);
+    if (L.f & BRIDGE) [L.rise, L.h] = [L.h, null];
     const n = L.x.length;
     L.n = new Int32Array(n);
     for (let i = 0; i < n; i++) {
@@ -100,7 +102,7 @@ export function beds(lines, { at, water = () => null, box }) {
   for (const L of lines) {
     const n = L.n.length,
       g = (L.g = new Float32Array(n));
-    if (L.f & BRIDGE && !L.h) {
+    if (L.f & BRIDGE) {
       L.h = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         g[i] = Math.min(low[L.n[i]], V[L.n[i]]);
@@ -108,6 +110,7 @@ export function beds(lines, { at, water = () => null, box }) {
       }
     } else for (let i = 0; i < n; i++) g[i] = V[L.n[i]];
     delete L.n;
+    delete L.rise;
   }
   return lines;
 }
@@ -147,13 +150,13 @@ function tied(lines, { E, N, ends, grade }) {
   }
   return ties;
 }
-// Bridges without heights of their own: a straight line from bank to bank, high enough above the water. One bridge may come in pieces
+// Bridges: a straight line from bank to bank and what they rise above it, high enough over the water. One bridge may come in pieces
 function span(lines, { E, N, V, low, grade, fixed, water }) {
-  const parts = lines.filter((L) => L.f & BRIDGE && !L.h),
+  const parts = lines.filter((L) => L.f & BRIDGE),
     next = new Map(), // point -> the pieces that begin or end there
     put = (i, L) => (next.get(i) || next.set(i, []).get(i)).push(L),
     done = new Set();
-  for (const L of parts) (put(L.n[0], L), put(L.n[L.n.length - 1], L));
+  for (const L of parts) if (!L.rise) (put(L.n[0], L), put(L.n[L.n.length - 1], L));
   const through = (i) => next.get(i)?.length === 2 && grade[i] === 2; // only the bridge goes on here
   for (const L of parts) {
     if (done.has(L)) continue;
@@ -181,7 +184,7 @@ function span(lines, { E, N, V, low, grade, fixed, water }) {
     let lift = 0;
     way.forEach((i, k) => {
       const t = D[k] / all;
-      V[i] = a + (b - a) * t;
+      V[i] = a + (b - a) * t + (L.rise?.[k] || 0);
       lift = Math.max(lift, (least(i) - V[i]) / Math.max(0.35, 4 * t * (1 - t)));
     });
     lift = Math.min(lift, all * 0.05);

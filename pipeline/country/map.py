@@ -85,6 +85,7 @@ def land_of(box):
 
 def block(I, J):
     import map_buildings as houses
+    import map_far as far
     import map_roads as roads
     import map_tiles as tiles
     import map_trees as trees
@@ -108,6 +109,7 @@ def block(I, J):
         D = {k: np.zeros(0) for k in ("x", "y", "l", "w", "a", "h", "base")} | {"kind": np.zeros(0, int), "rgb": np.zeros((0, 3)), "poly": np.zeros(0, bool), "geo": np.zeros(0, object)}
     t3 = time.time()
     T = trees.trees(box, D, L)
+    far.keep(I, J, D, L)
     t4 = time.time()
     found = tiles.tiles(I, J, D, L, T)
     state = {}
@@ -131,7 +133,10 @@ def index():
         for k, (mask, cut, b) in s["land"].items():
             land[k] = [mask, cut]
             size += b
-    write_json(OUT / "map" / "index.json", {"version": VERSION, "release": base.RELEASE, "land": land, "credits": CREDITS})
+    import map_far
+
+    far = map_far.write() if any(map_far.STORE.glob("*.npz")) else []
+    write_json(OUT / "map" / "index.json", {"version": VERSION, "release": base.RELEASE, "land": land, "far": far, "credits": CREDITS})
     say(f"index: {len(land)} land tiles, {sum(bin(m).count('1') for m, _ in land.values()):,} map tiles, {size / 1e6:.0f} MB; {n[0]:,} buildings, {n[1]:,} roads, {n[2]:,} trees")
 
 
