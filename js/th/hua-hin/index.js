@@ -26,6 +26,14 @@ export function build(P) {
       { mat: 'lawn', lift: 0.09, kerb: 0.12 },
     );
   });
+  // the green before the house: a lawn within a kerb, beds of flowers, a palm at each end
+  P.part('green', { near: 140, close: 0, solid: false }, (g) => {
+    P.paving(g, [[-28, 21], [50, 18], [48, 34], [-26, 37]], { mat: 'lawn', lift: 0.08, kerb: 0.14 });
+    for (const [x, z] of [[-16, 29], [11, 27.5], [37, 26]]) {
+      const ring = (r) => Array.from({ length: 14 }, (_, i) => [x + r * 1.6 * Math.cos((i / 14) * 6.2832), z - r * Math.sin((i / 14) * 6.2832)]);
+      for (const [r, h, c] of [[2.6, 0.3, 0x3f6a30], [2.0, 0.42, 0xc8322a], [1.2, 0.55, 0xf0c040]]) g.ink('leaf', c).flat(ring(r), h).ink('leaf', c, { age: 0.3 }).courses(ring(r), [[0, 0.05], [0, h]], { lid: false }); // prettier-ignore
+    }
+  });
   P.part('forecourt things', { near: 80, close: 14 }, (g) => {
     g.at(-23.6, 0.05, 7, 90, 1, (g) => stall(g, 2.2, { goods: 'food', cover: 'parasol', colour: 0x9c2c1e, seed: 2 }));
     g.at(-23.6, 0.05, 3.4, 90, 1, (g) => stall(g, 2.2, { goods: 'fruit', cover: 'parasol', colour: 0xe0d2a8, seed: 7 }));
@@ -35,7 +43,7 @@ export function build(P) {
   for (const [x, z] of [[-10, 12.6], [12, 12.6], [36, 9.8]]) P.lamp(x, 3.45, z, 0.6, 0xffe0b0); // prettier-ignore
   for (const [x, z] of [[0, -6.4], [-12, -6.4], [12, -6.4], [0, 0.5], [-12, 7], [12, 7]]) P.lamp(x, 3.6, z, 0.35, 0xffdcaa, { spark: false }); // prettier-ignore
   P.lamp(44.7, 4.4, 1.1, 0.4, 0xffdcaa, { spark: false });
-  for (const [k, x, z, h] of [['frangipani', 27, 4.6, 4.5], ['frangipani', 33.6, 1, 5], ['flame', 30, 1.6, 8], ['rain', -34, 6, 13], ['coconut', 56, -1, 10], ['coconut', 58, 3, 12], ['tamarind', -46, 4, 10]]) P.tree(k, x, z, h, { turn: x * 9 }); // prettier-ignore
+  for (const [k, x, z, h] of [['frangipani', 27, 4.6, 4.5], ['frangipani', 33.6, 1, 5], ['flame', 30, 1.6, 8], ['rain', -34, 6, 13], ['coconut', 56, -1, 10], ['coconut', 58, 3, 12], ['tamarind', -46, 4, 10], ['coconut', -24, 30, 9], ['coconut', 45, 24, 10], ['frangipani', -3, 31, 4.5], ['frangipani', 25, 29, 4.5]]) P.tree(k, x, z, h, { turn: x * 9 }); // prettier-ignore
   // travellers
   P.seat([[-17.6, TOP + 0.46, -4.75, 180], [-13.2, TOP + 0.46, -4.75, 180], [11.8, TOP + 0.46, -4.75, 180], [-27, TOP + 0.46, -25.4, 180], [9.4, TOP + 0.46, -25.4, 180], [25, TOP + 0.46, -24.6, 0], [-11, TOP + 0.46, -24.6, 0]]); // prettier-ignore
   for (const [x, z, n] of [[-6, -10.6, 4], [6, -11, 4], [22, -11, 3], [-20, -28.4, 4], [14, -28, 5], [36, -28.4, 3]]) P.crowd(x, z, n, 1.8, { y: TOP }); // prettier-ignore
