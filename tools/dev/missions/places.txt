@@ -18,8 +18,8 @@ krungkasem-3 road bangkok -1590,600
 bamrungmueang road bangkok -2000,1000 rx=บำรุงเมือง
 gm-road road bangkok -2520,960
 gm-foot side bangkok -2560,940
-gm-top roof bangkok -2602,1013
-gm-rail roof bangkok -2612,1013
+gm-top roof bangkok -2604.8,1006.6
+gm-rail roof bangkok -2602.5,1006.5
 wan-garage side bangkok -2010,-1050
 wan-kerb road bangkok -1990,-1060
 talatnoi-pier shore bangkok -2105,-1065
@@ -35,7 +35,7 @@ air-odeon air bangkok -1945,-900
 air-traimit air bangkok -1700,-880
 air-yaowarat air bangkok -2300,-460
 air-pakkhlong air bangkok -3500,250
-sathon-pier shore bangkok -1930,-2810
+sathon-pier shore bangkok -1883.6,-2818.3
 wongwian-lane road bangkok -4300,-2150 cls=residential
 yaowarat-mid side bangkok -2080,-590
 likay-soi road bangkok -4450,-900 cls=residential
@@ -173,7 +173,7 @@ yaso-dike-2 road yasothon 383300,232800 cls=any
 yaso-pond road yasothon 383330,232300 cls=any
 yaso-fall road yasothon 383350,231600 cls=any
 yaso-launch field yasothon yaso-yard+-14,24
-roiet-lake side roiet 332625,260770
+roiet-lake side roiet 332641.4,260718.3
 roiet-lake-road road roiet 332640,260800 cls=any
 roiet-n road roiet 332350,261250 cls=any
 roiet-e road roiet 333000,260880 cls=any
@@ -245,7 +245,7 @@ chan-table-2 side chanthaburi @102.1045,12.6094
 chan-table-3 side chanthaburi @102.1062,12.6096
 chan-orchard road chanthaburi @102.0900,12.6440 cls=any
 chan-cathedral road chanthaburi @102.1185,12.6095 cls=any
-chan-river water chanthaburi @102.1165,12.6090 m=8
+chan-river side chanthaburi 173151,-124061.1
 laemngop-pier shore laemngop 203624,-172650
 laemngop-water water laemngop 203500,-173000 m=50
 chang-east water laemngop 200500,-175500 m=300
@@ -329,7 +329,7 @@ samila-beach road songkhla 10400,-722350
 trang-station side trang -98870,-684800
 trang-station-road road trang -98840,-684850
 trang-market road trang -97500,-684250
-narathat-beach beach narathiwat 147000,-806250
+narathat-beach beach narathiwat 147015,-806500.5
 narathat-end path narathiwat 147229,-806572
 narathat-sky roof narathiwat narathat-end+-20,60
 nakhonsi-square side nakhonsi @99.9660,8.4150

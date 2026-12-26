@@ -4,6 +4,7 @@ import { MISSIONS } from '../../js/play/missions/book.js';
 import { flatten, readTime } from '../../js/play/missions/steps.js';
 import { who as cast } from '../../js/play/missions/cast.js';
 import { Stage } from '../../js/play/missions/stage.js';
+import { MODELS } from '../../js/play/missions/models.js';
 import P from '../../js/play/missions/places.js';
 const only = process.argv[2],
   RAD = Math.PI / 180,
@@ -30,6 +31,7 @@ for (const m of MISSIONS) {
           who: (id) => people[id] ?? null,
           place: (n) => (P[n] ? { E: P[n][0], N: P[n][1], y: P[n][2] === 'roof' ? 20 : 0, yaw: 0 } : null),
           high: () => 0,
+          size: (n) => (MODELS[n] ? { r: MODELS[n].r / 10, mid: MODELS[n].mid / 10 } : null),
           clear: () => 1,
         },
         spec,

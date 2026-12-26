@@ -9,10 +9,11 @@ import { bench, lampPost } from '../kit/parts.js';
 import { cross, indented, lotus, polygon, square, step } from '../kit/outline.js';
 import { rings } from '../kit/chedi.js';
 import { flame as tongue } from './flame.js';
+import { lawn, MOWN } from './lawn.js';
 import { glitter } from './glitter.js';
 import { lilies } from './lilies.js';
 export { place } from './place.js';
-const { sin, cos, PI, round, max, hypot } = Math;
+const { abs, sin, cos, PI, round, max, hypot } = Math;
 const FLOOR = 2; // height of the floor of the hall
 const NEW = { age: 0.06, glow: 1 };
 const lace = (g, o) => g.ink('frost', 0xfafaf8, { ...NEW, ...o }), // carving edged with bits of mirror
@@ -125,7 +126,9 @@ function bridge(g) {
   span(g, Z1, Z0, g.sides(26, 8), deck, wide, 0.62);
   plaster(g); // its piers, and the last three steps up to the door
   for (const z of [15.2, 19.4, 23.6, 27.8, 32, 36.2]) g.box(0, -0.3, z, 3.9, deck(z) + 0.2, 0.9, { no: 'Y' });
-  for (let i = 0; i < 3; i++) g.box(0, 1.2, 10.7 + (3 - i) * 0.16, 3.4, 0.27 * (i + 1), (3 - i) * 0.32, { no: 'z' });
+  g.solid(false); // one walks on a slope, see build
+  for (let i = 0; i < 3; i++) g.box(0, 1.2, 10.7 + (3 - i) * 0.18, 3.4, 0.27 * (i + 1), (3 - i) * 0.36, { no: 'z' });
+  g.solid(true);
 }
 
 // ---- the tower for relics behind the hall ----
@@ -364,12 +367,16 @@ function* set(g, x, z, turn, size, f) {
   g.pop();
 }
 export function build(P) {
-  P.skin(glitter());
+  const mirror = glitter();
+  P.skin({ ...mirror, main: mirror.main + MOWN });
   P.flood(0xdfe9ff, 0.62, 24);
   FLAMES = [];
   P.part('hall', { near: 340, close: 34 }, ubosot);
   P.part('roofs of the hall', { near: 340, close: 9 }, roofs);
   flamesOfHall();
+  // the last three steps are too steep for risers one bumps into: a slope from the bridge to the floor of the hall
+  const s0 = [11.95, deck(11.95)], s1 = [10.6, FLOOR + 0.02]; // prettier-ignore
+  P.bump({ floors: [[[1.7, s0[1], s0[0]], [-1.7, s0[1], s0[0]], [-1.7, s1[1], s1[0]]], [[1.7, s0[1], s0[0]], [-1.7, s1[1], s1[0]], [1.7, s1[1], s1[0]]]] }); // prettier-ignore
   P.part('bridge', { near: 220, close: 30 }, (g) => {
     bridge(g);
     // on the parapets two nagas come down to meet whoever arrives
@@ -466,22 +473,24 @@ export function build(P) {
   }, wishes); // prettier-ignore
 
   // ---- lawns, ways, water ----
+  const WAYS = [
+    [[[-33, 76], [-33.3, 1], [-33.7, -80], [-34.9, -106]], 5],
+    [[[-45, 77], [-46, 27], [-46.5, 0], [-44.7, -57], [-43.8, -88], [-35.3, -105.7]], 3.4, { smooth: 3 }],
+    [[[-34.9, -105.8], [0, -105.8], [36.7, -106.6]], 3],
+    [[[-33.4, 1.2], [-9, 0.6]], 2.6],
+    [[[-33.4, -21.1], [-15.1, -22.6], [-8.4, -27.4], [-0.5, -35], [-0.2, -38.4]], 2.6, { smooth: 4 }],
+    [[[0, -59.2], [0, -63]], 3.4],
+    [[[0, 44], [0, 66]], 3.8],
+    [[[0, 65], [-9.4, 66], [-16.8, 65.3], [-25.6, 58.6], [-29, 55], [-44.8, 55]], 3, { smooth: 3 }],
+    [[[-0.4, -62.3], [16.2, -79.5], [0.1, -97.5], [-13.8, -80.6], [-0.4, -62.3]], 2.8],
+    [[[-13.8, -80.6], [-33.7, -80.6]], 2.4],
+    [[[-46.6, 27], [-63, 27.6]], 3.4],
+    [[[-46, -14], [-52, -27]], 3],
+  ]; // prettier-ignore
   P.part('ground', { solid: false, near: 260 }, (g) => {
     P.paving(g, [[-103, -106], [35, -106], [26, -20], [11, 68], [-100, 72]], { mat: 'lawn', colour: 0x5a7a34, ink: { p: 0.05 }, lift: 0.03, holes: [POND, CANAL, MOAT] }); // prettier-ignore
     P.paving(g, [[-13.9, 11], [-13.9, 17], [13, 17], [13, 11], [9.4, 11], [9.4, -34], [-9.4, -34], [-9.4, 11]], { mat: 'slabs', colour: 0xd6d4cc, lift: 0.055 }); // prettier-ignore
-    const way = (line, w, o) => P.path(g, line, w, { mat: 'slabs', colour: 0xcfcbc0, lift: 0.07, ...o });
-    way([[-33, 76], [-33.3, 1], [-33.7, -80], [-34.9, -106]], 5); // prettier-ignore
-    way([[-45, 77], [-46, 27], [-46.5, 0], [-44.7, -57], [-43.8, -88], [-35.3, -105.7]], 3.4, { smooth: 3 }); // prettier-ignore
-    way([[-34.9, -105.8], [0, -105.8], [36.7, -106.6]], 3); // prettier-ignore
-    way([[-33.4, 1.2], [-9, 0.6]], 2.6); // prettier-ignore
-    way([[-33.4, -21.1], [-15.1, -22.6], [-8.4, -27.4], [-0.5, -35], [-0.2, -38.4]], 2.6, { smooth: 4 }); // prettier-ignore
-    way([[0, -59.2], [0, -63]], 3.4); // prettier-ignore
-    way([[0, 44], [0, 66]], 3.8); // prettier-ignore
-    way([[0, 65], [-9.4, 66], [-16.8, 65.3], [-25.6, 58.6], [-29, 55], [-44.8, 55]], 3, { smooth: 3 }); // prettier-ignore
-    way([[-0.4, -62.3], [16.2, -79.5], [0.1, -97.5], [-13.8, -80.6], [-0.4, -62.3]], 2.8); // prettier-ignore
-    way([[-13.8, -80.6], [-33.7, -80.6]], 2.4); // prettier-ignore
-    way([[-46.6, 27], [-63, 27.6]], 3.4); // prettier-ignore
-    way([[-46, -14], [-52, -27]], 3); // prettier-ignore
+    for (const [line, w, o] of WAYS) P.path(g, line, w, { mat: 'slabs', colour: 0xcfcbc0, lift: 0.07, ...o });
     P.paving(g, polygon(9.4, 20).map(([x, z]) => [x - 54.7, z - 5.5]), { mat: 'slabs', colour: 0xdcd0b0, lift: 0.08 }); // prettier-ignore
     P.paving(g, [[-74, 18], [-62, 16.5], [-59.4, 41], [-71, 43]], { mat: 'slabs', colour: 0xdcd0b0, lift: 0.065 }); // prettier-ignore
   });
@@ -501,9 +510,9 @@ export function build(P) {
   }
   P.part('water, pits and fence', { near: 180, close: 0 }, (g) => {
     pits(g);
-    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', colour: 0x3a5a52 });
-    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
-    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
+    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x3a5a52 });
+    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x35524a });
+    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x35524a });
     plaster(g, { age: 0.25 });
     for (const [x, z, turn, l] of fence) if (l) g.at(x, 0, z, turn, 1, (g) => g.box(l / 2, 0, 0, l, 0.75, 0.16, { no: 'xX' }).box(l / 2, 0.75, 0, l, 0.09, 0.28, { no: 'xX', under: true })); // prettier-ignore
   });
@@ -512,13 +521,16 @@ export function build(P) {
   P.copies('flames', { near: 26, close: 9, far: 330 }, (g) => tongue(lace(g).solid(false)), FLAMES);
 
   // ---- trees, lamps, people ----
-  for (const [k, x, z, h] of [
+  const TREES = [
     ['frangipani', -27, 8, 4.6], ['frangipani', -27, -6, 5], ['frangipani', -26, 20, 4.8], ['frangipani', -27, -30, 4.6], ['frangipani', 16, 4, 4.6], ['frangipani', 17, -8, 5],
     ['shrub', -30, 2, 1.6], ['shrub', -30, 14, 1.5], ['shrub', -30, 26, 1.5], ['shrub', -30, -12, 1.6],
     ['rain', -40, 40, 10], ['mango', -40, 14, 7.5], ['mango', -40, -12, 7.5], ['rain', -39.5, -32, 10], ['angsana', -52, -44, 9], ['rain', 21, -34, 11], ['tamarind', 24, -14, 9],
     ['angsana', 18, 12, 8], ['bamboo', 31, -60, 9], ['rain', -18, -70, 11], ['tamarind', -20, -92, 10], ['flame', 20, -101, 8], ['mango', -60, -88, 8], ['rain', -72, -92, 12], ['bamboo', -90, -92, 10],
     ['rain', -88, -78, 12], ['angsana', -50, 38, 8], ['coconut', -24, 66, 9],
-  ]) P.tree(k, x, z, h); // prettier-ignore
+  ]; // prettier-ignore
+  for (const [k, x, z, h] of TREES) P.tree(k, x, z, h);
+  const court = (x, z) => (abs(x) < 9.5 && z > -34 && z < 17) || (abs(x) < 14 && z > 11 && z < 17) || hypot(x + 54.7, z + 5.5) < 9.6 || (x > -74 && x < -59 && z > 16 && z < 43); // prettier-ignore
+  lawn(P, { ponds: [POND, CANAL, MOAT], ways: WAYS, trees: TREES.filter((t) => t[0] !== 'shrub').map(([, x, z, h]) => [x, z, h]), free: court });
   const posts = [66, 50, 34, 18, 2, -14, -32, -48].flatMap((z) => [[-29.9, 0, z], [-42, 0, z - 6]]); // prettier-ignore
   posts.push([5, 0, 62], [-5, 0, 64], [-13, 0, -62], [12, 0, -58], [-12, 0, -98], [14, 0, -98]); // prettier-ignore
   P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3, { colour: 0xe8e8e4 }), posts);
@@ -532,9 +544,13 @@ export function build(P) {
   P.crowd(-52, 20, 5, 3);
   P.crowd(-48, -6, 5, 2.6);
   P.crowd(-31, -20, 4, 2);
+  P.crowd(-30.4, 56.6, 3, 1.2, { turn: 120 });
+  P.crowd(-14, 0.9, 3, 1.3);
+  P.crowd(-15, -22.8, 2, 1);
   P.walk([[0, 0.07, 60], ...[43, 38, 33, 28, 23, 18, 13].map((z) => [0, deck(z), z])], { width: 2.2, perMetre: 0.22 }); // prettier-ignore
   P.walk([[-33, 74], [-33.2, 20], [-33.5, -40], [-34.4, -100]], { width: 4, perMetre: 0.1 }); // prettier-ignore
-  P.walk([[0, 64], [-9, 65.8], [-17, 65], [-28, 55], [-44, 55], [-46, 28], [-46.4, 2]], { width: 2.4, perMetre: 0.12 }); // prettier-ignore
+  P.walk([[0, 64], [-9, 65.8], [-17, 65], [-28, 55], [-44, 55], [-46, 28], [-46.4, 2]], { width: 2.4, perMetre: 0.16 }); // prettier-ignore
+  P.walk([[-33.2, 24], [-33.4, 1.2], [-9.6, 0.6], [-9.6, -20], [-15.1, -22.6], [-33.4, -21.1]], { width: 2, perMetre: 0.13 }); // prettier-ignore
   P.sound('bell', 0, 5, -20, { r: 60, every: 40 });
   P.sound('water', -16, 0, 44, { r: 25 });
   P.point({ id: 'bridge', name: 'The bridge', local: 'สะพาน', x: 0, z: 46, r: 4, kind: 'view', about: 'It leads out of the round of birth and death, past longing and pain, up to the house of the Buddha.' }); // prettier-ignore

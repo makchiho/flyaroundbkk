@@ -28,14 +28,14 @@ const LIGHTS = [
   ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 14, 48]),
   ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 38, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 38, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
   ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 38.4 + b * 3, 0, b * 38.4 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
-  [0, 0, 95, 0, 0.7, 10, 16],
+  [4.6, 0, 95, 8, 0.7, 10, 16],
   [-6, 1.9, 55, 0, 0.5, 6, 20],
   [29.5, 0, 98, -70, 1, 9, 42],
   [-28, 0, 96, 65, 1, 9, 36],
 ]; // prettier-ignore
 export function* build(P) {
   P.skin(skin(LIGHTS));
-  P.flood(0xffa04a, 1.15, 17);
+  P.flood(0xffb468, 1.05, 17);
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.12, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
@@ -120,7 +120,8 @@ export function* build(P) {
         if (way) {
           g.push().move(x, 0, M);
           old(g, 0.03, 0.4);
-          for (const a of [0, 180]) g.at(0, 0, 0, a, 1, (g) => wornStair(g, 2.7, HALL - 0.1, 1.5, { seed: seed + a, rise: 0.24 }).box(0, 0, -0.6, 2.7, HALL - 0.1, 1.3)); // prettier-ignore
+          for (const a of [0, 180]) g.at(0, 0, 0, a, 1, (g) => g.at(0, 0, 2.7, 0, 1, (g) => wornStair(g, 2.7, HALL - 0.1, 1.6, { seed: seed + a, rise: 0.24 }))); // prettier-ignore
+          g.box(0, 0, 0, 2.8, HALL - 0.1, 5.4);
           g.pop();
         }
         // the closed wall outside, higher near the towers

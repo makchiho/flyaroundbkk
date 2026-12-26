@@ -78,12 +78,14 @@ function place(g, ink, what, p, f, q, s) {
   g.m = [...at(X), ...at(Y), ...at(Z), ...at(p).map((c, i) => c + m[9 + i])];
   g.size(s, abs(s), abs(s));
   // a finger is 12 mm thick on a figure of a metre, and wants two cells across it
-  const c = foot ? [0.013, g.scale < 2.4 ? 0.0054 : 0.0044] : [0.0085, g.scale > 4 ? 0.0058 : 0.0072];
+  const c = foot
+    ? [0.013, g.scale > 6 ? 0.0044 : g.scale > 2.4 ? 0.0055 : 0.0066]
+    : [0.0085, g.scale > 6 ? 0.0058 : g.scale > 4 ? 0.0066 : 0.0085];
   lay(g, what, max(c[+g.close], (g.close ? 0.013 : 0.03) / g.scale), [[() => ink(g, 'skin')]]);
   g.pop();
 }
 // ---- seated ----
-const TORSO = [[0.02, 0.2, 0.15, -0.05], [0.12, 0.185, 0.14, -0.045], [0.2, 0.156, 0.112, -0.04], [0.28, 0.15, 0.104, -0.035], [0.37, 0.17, 0.114, -0.03], [0.46, 0.202, 0.124, -0.026], [0.54, 0.22, 0.12, -0.028], [0.6, 0.208, 0.102, -0.034], [0.64, 0.16, 0.082, -0.036], [0.664, 0.1, 0.068, -0.034], [0.69, 0.066, 0.06, -0.028], [0.74, 0.058, 0.057, -0.02]]; // prettier-ignore
+const TORSO = [[0.02, 0.2, 0.15, -0.05], [0.12, 0.185, 0.14, -0.045], [0.2, 0.156, 0.112, -0.04], [0.28, 0.15, 0.104, -0.035], [0.37, 0.17, 0.114, -0.03], [0.46, 0.202, 0.124, -0.026], [0.54, 0.22, 0.12, -0.028], [0.6, 0.208, 0.102, -0.034], [0.64, 0.16, 0.082, -0.036], [0.664, 0.1, 0.068, -0.034], [0.69, 0.066, 0.06, -0.028], [0.74, 0.058, 0.057, -0.02], [0.775, 0.053, 0.053, -0.015], [0.81, 0.036, 0.038, -0.006]]; // prettier-ignore
 const shoulder = [0.212, 0.566, -0.036, 0.059], elbow = [0.302, 0.4, -0.045, 0.047], ramp = [0.5, 0.58, 0.006, 0.06]; // prettier-ignore
 const breast = [[0.07, 0.535, 0.04, 0.055, 0.125, 0.55, 0.02, 0.05]];
 const LEGS = [
@@ -91,21 +93,22 @@ const LEGS = [
   { of: limb([[-0.1, 0.105, -0.03, 0.115], [-0.405, 0.088, 0.14, 0.085], [0.145, 0.138, 0.262, 0.036]], 1), k: 0.03, join: 0.05 }, // prettier-ignore
   { of: limb([[0.1, 0.105, -0.03, 0.115], [0.405, 0.084, 0.14, 0.083], [-0.08, 0.05, 0.3, 0.049], [-0.2, 0.042, 0.29, 0.035]], 1), k: 0.03, join: 0.02 }, // prettier-ignore
 ];
-const inLap = (up) => limb([shoulder, elbow, [0.23, 0.275 + up, 0.09, 0.042], [0.112, 0.208 + up, 0.186, 0.027], [0.09, 0.204 + up, 0.191, 0.0255], [0.068, 0.203 + up, 0.193, 0.017]]); // prettier-ignore
-const seat = (right) => new Flesh([{ of: trunk(TORSO) }, ...LEGS, { of: right, join: ramp }, { of: inLap(0), join: ramp }, { of: [...breast, ...flip(breast)], k: 0.02, join: 0.06 }], { floor: 0.002 }); // prettier-ignore
-const EARTH = seat(
-  flip(
-    limb([
-      shoulder,
-      elbow,
-      [0.338, 0.268, 0.14, 0.035],
-      [0.345, 0.225, 0.236, 0.0275],
-      [0.345, 0.216, 0.256, 0.0255],
-      [0.345, 0.198, 0.268, 0.017],
-    ]),
-  ),
-);
-const LAP = seat(flip(inLap(0.024)));
+const inLap = (up) => [shoulder, elbow, [0.23, 0.275 + up, 0.09, 0.042], [0.112, 0.208 + up, 0.186, 0.027], [0.09, 0.204 + up, 0.191, 0.0255], [0.068, 0.203 + up, 0.193, 0.017]]; // prettier-ignore
+// k: how much wider than usual the shoulders are; waist, lap and hands stay where they are
+const wider = (k) => ([x, y, z, r]) => [x * (1 + (k - 1) * ease(0.24, 0.52, y)), y, z, r]; // prettier-ignore
+const seat = (right, k = 1) => {
+  const w = wider(k), arm = (L) => limb(L.map(w)), chest = breast.map(([a, b, c, r, d, e, f, s]) => [a * k, b, c, r, d * k, e, f, s]); // prettier-ignore
+  const torso = TORSO.map(([y, a, b, z]) => [y, a * (1 + (k - 1) * ease(0.24, 0.5, y) * ease(0.69, 0.62, y)), b, z]);
+  return new Flesh([{ of: trunk(torso) }, ...LEGS, { of: flip(arm(right)), join: ramp }, { of: arm(inLap(0)), join: ramp }, { of: [...chest, ...flip(chest)], k: 0.02, join: 0.06 }], { floor: 0.002 }); // prettier-ignore
+};
+const DOWN = [shoulder, elbow, [0.338, 0.268, 0.14, 0.035], [0.345, 0.225, 0.236, 0.0275], [0.345, 0.216, 0.256, 0.0255], [0.345, 0.198, 0.268, 0.017]]; // prettier-ignore
+const SEATED = new Map(); // kept for good, for their nets are used again
+const seated = (pose, k) => {
+  k = min(1.25, max(0.85, floor(k * 50 + 0.5) / 50));
+  const key = pose + k;
+  if (!SEATED.has(key)) SEATED.set(key, seat(pose === 'earth' ? DOWN : inLap(0.024), k));
+  return SEATED.get(key);
+};
 // more than 0 where the robe lies: it leaves the right shoulder bare, and ends at the wrist and the ankles
 const seatedRobe = (b) => (p) => {
   const [x, y] = p,
@@ -151,7 +154,9 @@ const lyingRobe = (p) => {
 /** cells for a figure h metres high, or 0 where tubes will do */
 export function cellOf(g, h) {
   if (!g.fine || (!g.close && h < 2)) return 0; // from a dozen metres nobody sees how a small one is made
-  const c = g.close ? max(h > 6 ? 0.0135 : h > 4 ? 0.0165 : 0.023, 0.042 / h) : max(0.024, 0.06 / h);
+  const c = g.close
+    ? max(h > 6 ? 0.0135 : h > 4 ? 0.021 : 0.028, h < 0.9 ? 0.042 / h : min(0.046, 0.05 / h))
+    : max(0.024, 0.06 / h);
   return c > 0.047 ? 0 : c;
 }
 // the body, its robe a little thicker than the skin, with a hem along every edge
@@ -180,7 +185,8 @@ function dress(g, ink, b, cell, where, robe) {
 function folds(g, ink, b, ys, z, r) {
   if (!g.close || !g.shows(r * 2)) return;
   ink(g, 'skin');
-  for (const y of ys) g.tube(Array.from({ length: 17 }, (_, i) => { const a = ((i - 8) / 8) * 1.9, k = Math.cos((a / 1.9) * (PI / 2)); return [...b.on(0.06 * sin(a), y - 0.008 * k, z + 0.06 * Math.cos(a), -r * 0.72), r * (0.25 + 0.75 * k)]; }), 6, { smooth: 1 }); // prettier-ignore
+  const n = g.scale > 4 ? 16 : 8;
+  for (const y of ys) g.tube(Array.from({ length: n + 1 }, (_, i) => { const a = ((i * 2) / n - 1) * 1.9, k = Math.cos((a / 1.9) * (PI / 2)); return [...b.on(0.06 * sin(a), y - 0.008 * k, z + 0.06 * Math.cos(a), -r * 0.72), r * (0.25 + 0.75 * k)]; }), 6, { smooth: 1 }); // prettier-ignore
 }
 // the folded cloth over the left shoulder: along points on the skin, w wide, ending in a fishtail
 function sash(g, b, cloth, line, w) {
@@ -190,15 +196,15 @@ function sash(g, b, cloth, line, w) {
     const t = v * m, i = min(m - 1, floor(t)), k = t - i, c = L[i].map((q, e) => q + (L[i + 1][e] - q) * k), tail = v > 0.93 ? (v - 0.93) * 0.35 * abs(u - 0.5) * 2 : 0; // prettier-ignore
     const fold = (u * 4) % 1, over = 1 + 0.12 * ease(0.8, 1, v); // each pleat lies on the edge of the next one, and they open a little towards the end
     return b.on(c[0] + (0.5 - u) * w * over, c[1] - tail - 0.006 * fold * ease(0.9, 1, v), c[2], 0.0065 + 0.0065 * min(fold * 1.15, (1 - fold) * 7.5));
-  }, g.sides(16, 8), g.sides(24, 16), { thick: 0.003 }); // prettier-ignore
+  }, ...(g.close ? (g.scale > 4 ? [17.5, 26] : g.scale > 2 ? [12.5, 22] : [10, 11]) : [8, 16]), { thick: g.close && g.scale > 4 ? 0.003 : 0 }); // prettier-ignore
 }
 /** the body of a pose in cells of size `cell`, in shares of the height; false if there is none for it */
-export function bodyOf(g, ink, pose, cell, { robe, hands } = {}) {
+export function bodyOf(g, ink, pose, cell, { robe, hands, shoulder: k = 1 } = {}) {
   if (pose === 'earth' || pose === 'meditation') {
-    const b = pose === 'earth' ? EARTH : LAP,
+    const b = seated(pose, k),
       cloth = dress(g, ink, b, cell, seatedRobe(b), robe);
-    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]], 0.06); // prettier-ignore
     folds(g, ink, b, [0.69, 0.709, 0.728], -0.026, 0.0042);
+    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]].map(wider(k)), 0.06); // prettier-ignore
     // cloth that falls between the knees
     g.sheet((u, v) => [(u - 0.5) * (0.17 + 0.17 * (1 - v)), 0.003 + 0.062 * v, 0.335 + 0.045 * (1 - v) * sin(PI * u) + 0.005 * sin(u * 22) * (1 - v * 0.6)], g.sides(22, 8), 4); // prettier-ignore
     if (pose === 'earth') place(g, ink, STRAIGHT, [-0.345, 0.216, 0.258], [0, -0.86, 0.5], [0, -0.5, -0.86], -0.92);
@@ -218,8 +224,8 @@ export function bodyOf(g, ink, pose, cell, { robe, hands } = {}) {
   }
   const walk = pose === 'walking', how = walk ? 'walking' : hands === 'down' || hands === 'one' ? hands : 'both', b = STANDING[how]; // prettier-ignore
   const cloth = dress(g, ink, b, cell * 0.72, standingRobe(b), robe);
-  sash(g, b, cloth, [[0.052, 0.72, -0.08], [0.06, 0.82, -0.07], [0.066, 0.868, -0.01], [0.062, 0.835, 0.05], [0.055, 0.76, 0.08], [0.047, 0.68, 0.08], [0.042, 0.6, 0.08], [0.04, 0.53, 0.09]], 0.034); // prettier-ignore
   folds(g, ink, b, [0.868, 0.877, 0.886], 0, 0.0022);
+  sash(g, b, cloth, [[0.052, 0.72, -0.08], [0.06, 0.82, -0.07], [0.066, 0.868, -0.01], [0.062, 0.835, 0.05], [0.055, 0.76, 0.08], [0.047, 0.68, 0.08], [0.042, 0.6, 0.08], [0.04, 0.53, 0.09]], 0.034); // prettier-ignore
   // the hem over the feet
   if (g.shows(0.02)) g.tube(Array.from({ length: 28 }, (_, i) => [...b.on((walk ? sway(0.06) : 0) + 0.1 * sin((i / 28) * 2 * PI), 0.056, 0.06 * sin(PI / 2 - (i / 28) * 2 * PI), 0.003), 0.004]), 5, { closed: true, caps: false, smooth: 1.4 }); // prettier-ignore
   // wings of the robe at both sides, down from the arms

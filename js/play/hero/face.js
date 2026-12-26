@@ -26,6 +26,7 @@ export const FACE = {
   long: 1,
   full: 0.3,
   fem: 0,
+  old: 0,
 };
 const N2 = (a, b) => exp(-a * a - b * b);
 
@@ -34,12 +35,13 @@ export function face(f) {
     ch = f.chin * mix(1, 0.84, f.fem),
     br = f.brow * mix(0.62, 0.12, f.fem),
     ck = f.cheek * mix(1, 1.02, f.fem),
-    ns = f.nose * mix(1, 0.85, f.fem),
-    lp = f.lip * mix(1, 1.12, f.fem),
+    old = f.old, // 0 grown up .. 1 old
+    ns = f.nose * mix(1, 0.85, f.fem) * (1 + 0.07 * old),
+    lp = f.lip * mix(1, 1.12, f.fem) * (1 - 0.26 * old),
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
     wide = 0.0139 * f.eye * mix(1, 1.04, f.fem), // half the opening of the eye
-    open = 0.0046 * f.eye * mix(1, 1.15, f.fem),
+    open = 0.0046 * f.eye * mix(1, 1.15, f.fem) * (1 - 0.16 * old),
     tilt = 0.075 + 0.1 * f.tilt,
     mw = 0.0252 * f.mouth * mix(1, 0.95, f.fem); // half the mouth
   const cran = (x, y, z) => {
@@ -81,6 +83,13 @@ export function face(f) {
     s = melt(s, ball(X, y, z, 0.029, -0.048, 0.049, 0.023 + 0.005 * fu, 0.029, 0.0205 + 0.006 * fu), 0.036); // cheek
     s = melt(s, ball(X, y, z, 0.013, -0.088, 0.02, 0.026, 0.018, 0.04), 0.028); // floor of the mouth
     s = melt(s, ball(x, y, z, 0, -0.069, 0.0615, 0.0275, 0.0235, 0.0255), 0.018); // the round of the teeth, under the lips
+    if (old > 0) {
+      // the cheek has sunk under its bone, the skin hangs a little at the jaw and under the chin
+      s += 0.0034 * old * N2((x - 0.047) / 0.013, (y + 0.05) / 0.017) * ss(0.0, 0.03, z);
+      s += 0.0022 * old * N2((x - 0.0575) / 0.012, (y - 0.02) / 0.016) * ss(0.02, 0.045, z); // temples
+      s = melt(s, ball(X, y, z, 0.0305 * j, -0.0865, 0.0415, 0.0115 * old, 0.0125 * old, 0.0165 * old), 0.02);
+      s = melt(s, bar(x, y, z, 0.007, -0.103, 0.05, 0.012, -0.135, 0.012, 0.004 * old, 0.004 * old), 0.018);
+    }
     s += 0.0045 * N2((z + 0.001) / 0.0105, (y + 0.013) / 0.0125) * ss(0.045, 0.058, x); // room for the bowl of the ear
     // brow, and the shallow hollow below it
     s = melt(s, bar(X, y, z, 0.012, 0.0205, 0.0815, 0.0415, 0.0215, 0.0675, 0.0056 + 0.0022 * br, 0.005 + 0.002 * br), 0.032);
@@ -99,6 +108,18 @@ export function face(f) {
     s = melt(s, n, 0.0095);
     s += 0.0008 * N2((x - 0.0204 * ns) / 0.003, (y + 0.0425) / 0.008) * ss(0.068, 0.076, z); // groove round the wing
     if (!f.plain) s = carve(s, bar(x, y, z, 0.0068 * ns, -0.0425, 0.0905, 0.0082 * ns, -0.0482, 0.0862, 0.0022, 0.0034), 0.002); // nostrils
+    if (old > 0 && z > 0.035) {
+      // from the wing of the nose past the corner of the mouth, and from there down to the jaw
+      const t = clamp((-0.04 - y) / 0.036),
+        line = mix(0.0205 * ns, mw + 0.0085, t ** 0.8),
+        run = ss(-0.036, -0.043, y) * ss(-0.083, -0.07, y);
+      s += 0.0021 * old * run * N2((x - line) / 0.0026, 0) - 0.0013 * old * run * N2((x - line - 0.0075) / 0.0058, 0);
+      s += 0.0012 * old * N2((x - mw - 0.004 - 0.1 * (-0.074 - y)) / 0.0026, 0) * ss(-0.074, -0.08, y) * ss(-0.1, -0.09, y);
+      // bags under the eyes
+      const u = (x - E[0]) / 0.0165,
+        bag = E[1] - 0.0142 + 0.0052 * u * u;
+      s += (0.0011 * N2((y - bag) / 0.0021, 0) - 0.001 * N2((y - bag - 0.0042) / 0.0026, 0)) * old * ss(1.15, 0.6, abs(u));
+    }
     // the lid over the ball, with its fold, deep or hardly there
     if (hypot(x - E[0], y - E[1], z - E[2]) < 0.035) {
       const [up, down, q] = lids(x),

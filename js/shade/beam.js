@@ -32,6 +32,7 @@ vec3 beamLight(vec3 eye, vec3 dir, float d, float toSun) {
   }
   // and the glare of the sun in the eye itself, over whatever stands round the opening
   float a = acos(min(toSun, 1.));
-  return uBeamC * ((1. - exp(-sum * .05)) * (.03 + .16 * pow(max(toSun, 0.), 24.)) + uBeamSun.w * (9. * exp(-a * 110.) + .55 * exp(-a * 22.) + .10 * exp(-a * 5.)));
+  vec3 core = uBeamC.r * vec3(1., .80, .50);
+  return uBeamC * ((1. - exp(-sum * .08)) * (.035 + .24 * pow(max(toSun, 0.), 24.)) + uBeamSun.w * (1. * exp(-a * 20.) + .11 * exp(-a * 5.))) + core * uBeamSun.w * 15. * exp(-a * 95.);
 }
 `;

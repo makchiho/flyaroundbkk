@@ -14,7 +14,7 @@ const STEEL = [150, 152, 156],
   TINT = [255, 255, 255, 255],
   RED = [150, 14, 10],
   SHINE = [255, 196, 120, 128]; // a bulb: gives light after dark (lamps.js)
-class Shape {
+export class Shape {
   constructor() {
     this.pos = [];
     this.nrm = [];

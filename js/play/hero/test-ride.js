@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { make } from '../garage/index.js';
 import { SPECS } from '../vehicles-specs.js';
+import { ajar } from './getin.js';
 import { cos, sin, PI, ss } from './maths.js';
 
 let now = null;
@@ -27,7 +28,7 @@ export function stage(o) {
   let bars = steer;
   car.show(true);
   const pose = () =>
-    car.pose({ matrix: matrix.elements, wheels: S.wheels?.map((w) => ({ up: 0, steer: w.steer ? steer : 0, turn: v })) || [], bars, tail: S.water ? -steer * 0.5 : undefined, doors: o.doors ?? [0, 0], kmh: v * 3.6, revs: 0.4, gear: 1, wipe: -1, crank: o.crank ?? 0.6, flags: 0, view: 'chase', fast: v }); // prettier-ignore
+    car.pose({ matrix: matrix.elements, wheels: S.wheels?.map((w) => ({ up: 0, steer: w.steer ? steer : 0, turn: v })) || [], bars, tail: S.water ? -steer * 0.5 : undefined, doors: o.doors ?? (o.way !== undefined ? [o.side < 0 ? 0 : ajar(o.way), o.side < 0 ? ajar(o.way) : 0] : [0, 0]), kmh: v * 3.6, revs: 0.4, gear: 1, wipe: -1, crank: o.crank ?? 0.6, flags: 0, view: 'chase', fast: v }); // prettier-ignore
   if (S.bars?.r) {
     bars = (steer / (S.lock || 0.6)) * 7.4;
     const { at, tilt, r: R } = S.bars,
@@ -70,6 +71,10 @@ export function stage(o) {
     matrix,
     speed: v,
     g: o.g ?? [0, 0, 0],
+    way: o.way ?? 1,
+    hinge: car.hinge,
+    door: [S.door[0], 0, S.door[1] * (o.side ?? 1)],
+    side: o.side ?? 1,
     seat: S.seats[0],
     seats: S.seats,
     grips,

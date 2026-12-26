@@ -196,4 +196,5 @@ export function stream(eye, up, dt, now) {
   place();
   cover.place();
 }
+export const left = () => waiting.size + answers.length;
 export const busy = () => waiting.size > 0 || answers.length > 0;

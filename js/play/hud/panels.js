@@ -8,7 +8,9 @@ import { photo } from './photo.js';
 import { start } from './start.js';
 import { way, stop } from './way.js';
 import { ready } from '../solid.js';
-import { waiting } from '../../hooks.js';
+import { waiting, runJobs } from '../../hooks.js';
+import { land } from '../../land/index.js';
+import { desk } from './desk.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
@@ -54,20 +56,35 @@ export function panels({ me, S, ctx, hud }) {
       map.hide();
       back();
     };
-  // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it
-  function dive(E1, N1, how) {
-    let there = false;
-    back();
-    map.dive(E1, N1, () => there && standing());
+  // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it. Until then the
+  // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
+  async function dive(E1, N1, how) {
+    let landed = false,
+      most = 0;
+    open = hud.panel = 'dive';
+    play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
     jump(E1, N1, how)
       .catch((e) => console.error('jump', e.stack || e))
-      .then(() => (there = true));
+      .then(() => (landed = true));
+    // what is there already, in the order in which it comes: the land, the streets and houses, what stands and walks about on them
+    const share = () => {
+      if (!landed) return { of: 0, what: 'comes_land' };
+      const air = play.mode === 'fly' || play.mode === 'map',
+        [x, z] = air ? toScene(E1, N1) : [play.me.x, play.me.z];
+      // nobody sees the picture under the map: the time goes to what is being built
+      runJobs(16, { x, z });
+      if (!land.ready(x, z)) return { of: 0.08, what: 'comes_land' };
+      if (!air && !ready(x, z, 30)) return { of: 0.3, what: 'comes_streets' };
+      // what stands within a few steps, then the ground up to the hills: without it one would arrive on a bare plain
+      if (waiting({ x, z }, 60)) return { of: 0.5, what: 'comes_life' };
+      most = Math.max(most, land.left());
+      if (land.busy()) return { of: 0.6 + 0.35 * (1 - land.left() / (most || 1)), what: 'comes_hills' };
+      return { of: E.idle?.() === false ? 0.96 : 1, what: 'comes_life' };
+    };
+    await map.dive(E1, N1, how, share);
+    if (open === 'dive') back();
   }
-  const standing = () => {
-    const { x, z } = play.me;
-    return play.mode === 'fly' || play.mode === 'map' || (ready(x, z, 30) && !waiting({ x, z }, 60) && E.idle?.() !== false);
-  };
   // ---- anywhere in the country ----
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot';
@@ -181,7 +198,12 @@ export function panels({ me, S, ctx, hud }) {
     anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
     drive: away('drive'),
     fly: () => page('fly')?.click(),
-    goOn: () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(kept.last[0], kept.last[1], { mode: kept.last[3], yaw: kept.last[2], ride: kept.last[4] })), // prettier-ignore
+    async goOn() {
+      const [E1, N1, yaw, mode, ride] = kept.last,
+        w = await desk.where(E1, N1).catch(() => null);
+      showMap();
+      dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
+    },
   });
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
