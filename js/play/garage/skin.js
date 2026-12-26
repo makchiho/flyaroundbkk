@@ -200,8 +200,8 @@ void main() {
     ro = .42;
     f0 = .045;
   } else if (m == 9) {  // mirror
-    vec3 r = reflect(-V, N);
-    e = street(r, vP, max(L.y, .1), .4) * .7;   // the houses and the road behind, as in the glass
+    vec3 r = uBack > .5 ? normalize(world(vec3(-1., .02 + vW.y * .10, vW.x * .34))) : reflect(-V, N);
+    e = street(r, vP, max(L.y, .1), .10) * .8;   // the houses and the road behind, as in the glass
     a = vec3(0.);
     ro = .1;
   } else if (m == 10) { // the red lamp that says the cab is free, seen from behind it is a box
@@ -236,6 +236,8 @@ void main() {
   vec3 R = reflect(-V, N), F = mix(vec3(f0), a, me);
   F += (max(vec3(1. - ro), F) - F) * pow(1. - max(dot(N, V), 0.), 5.) * .5;
   c += envMap(vec3(R.x, abs(R.y) * .6 + .1, R.z), ro) * F * (.12 + .5 * deep) * .5;
+  // signs and lamps outside lie on everything that looks up
+  if (uNight > .02) c += localLight(vP, vec3(0., 1., 0.)) * (.006 + a * .3) * (.25 + .75 * max(n.y, 0.)) * deep;
   // the instruments light the hands and the wheel a little
   c += (a + .012) * vec3(.34, .46, .75) * uLit * .22 * exp(-3.4 * length(L - vec3(uCabA.x - .55, belt, .37)));
   gl_FragColor = vec4(max(c + e, 0.), 1.);

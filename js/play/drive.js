@@ -171,7 +171,9 @@ function out() {
       if (bad < best) ((best = bad), (at = [px + o[0], g.y, pz + o[1]]));
     }
   }
-  const yaw = atan2(at[0] - x, -(at[2] - z));
+  // beside a car you look along it and a little across it: turned away from it, the camera behind you would stand on its roof
+  const side = (at[0] - x) * n + (at[2] - z) * c,
+    yaw = S.water || abs(side) < 0.5 ? atan2(at[0] - x, -(at[2] - z)) : PI / 2 - s.a - sign(side) * 0.4;
   play.enter('foot', { x: at[0], y: at[1], z: at[2], yaw, from: 'drive' });
 }
 // the stand gets what has become of the vehicle

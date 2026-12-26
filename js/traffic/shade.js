@@ -424,6 +424,11 @@ void main() {
     s.me = 1. - rim_;
     s.ro = .03;
     N = normalize(N + world(vec3(0., vW.y, vW.x)) * .06);
+    // close to the eye: set for whoever looks into it, bulging, so that the street behind lies in it
+    if (d < 1.6) {
+      N = normalize(V + normalize(world(vec3(-1., .03 + vW.y * .17, (L.z > 0. ? .16 : -.16) + vW.x * .30))));
+      s.ro = .10;
+    }
   } else if (m == 21) {   // plate: two letters behind a figure, four figures, the province under them
     vec2 p = vW, q = vec2(p.x * 7.6 - .3, (p.y - .30) / .62);
     float t = 0., i = floor(q.x), f = q.x - i, r_ = vS.w;
