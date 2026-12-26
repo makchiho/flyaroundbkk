@@ -25,6 +25,7 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 ## How to look at it
 ```
 node tools/test/roadside.mjs                       real tiles laid out and checked (nothing on a road, in a house, in water)
+node tools/test/page.mjs 98.9893,18.7990,60,60,10,2         the whole page on a card that draws nothing, about four minutes; `LOUD=1` tells more
 SHOW=1 node tools/test/roadpage.mjs                the whole way from cell to picture without a browser, in Bangkok and Chiang Mai: cost, buying
 node tools/street.mjs out.png "E,N,up,turn,tilt,field" ...              a sketch of a real street in 3 to 10 s, no browser
 node tools/street.mjs out.png --kinds "spirit pickup" --gap 5 "x,z,up,turn,tilt,field"        models in a row
@@ -76,7 +77,7 @@ DUMP=$HOME/thai/work/roadside-dump.json node tools/test/roadside.mjs, then tools
 - Pumps, roofs and shops of petrol stations are mine; `houses` leaves the lot free and draws only roofs that tiles mark as such (use 10).
 - `drive` has no fuel yet. When it has: listen to `play.on('stall', (what, stall, item) => ...)` with `what === 'fuel'`. `'taxi'` waits for them too.
 - `people` stands somebody behind each open counter through `play.folk.stall(...)`; money goes through `eaten()` of `js/play/hud/todo.js`.
-- `walk` finds seats by their height (`bench()`, in the branch of `walk`, not yet in `thailand`): the stools at my tables are solids 0.45 m high
+- `walk` finds seats by their height (`bench()` in `js/play/walk.js`): the stools at my tables are solids 0.45 m high
   for that. Not tried together.
 - `mapdata` will send points beside the road (stops, crossings, lights, petrol stations, markets, kilometre stones; `sx sy sk sq`). `js/worker.js`
   hands them on as `D.points`; `along.js` uses stops, `rules.js` petrol stations and markets. Today's samples have none, then the rules guess.
