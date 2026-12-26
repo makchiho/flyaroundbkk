@@ -2414,9 +2414,58 @@ body:has(#go) #fly {
 #atlas.going {
   pointer-events: none;
 }
-#atlas.going > :not(.a-map) {
+#atlas.going > :not(.a-map, .a-there) {
   opacity: 0;
   transition: opacity 0.2s;
+}
+/* where one is going, written on it as at the beginning of a chapter; a thin line fills as the place comes */
+.a-there {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  bottom: calc(var(--b) + 10px);
+  text-shadow: var(--soft);
+}
+.a-there::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -120px -60px -60px;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.7) 40%, transparent);
+}
+.a-there h2 {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(38px, 6vw, 76px);
+  line-height: 1.1;
+}
+.a-there p {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+.a-there p:empty {
+  display: none;
+}
+.a-there i {
+  display: block;
+  width: min(420px, 100%);
+  height: 2px;
+  margin-top: 22px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.a-there i b {
+  display: block;
+  height: 100%;
+  background: var(--lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s;
+}
+.a-there small {
+  display: block;
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
 }
 #atlas.gone {
   opacity: 0;

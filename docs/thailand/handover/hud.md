@@ -41,7 +41,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 
 ## Known faults, worst first
 1. Nobody has played it with their hands.
-2. After a jump the picture may still be bare when the map gives way (14 s at the latest). On the software renderer it was dark and empty for half a minute; on a real machine nobody knows. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
+2. After a jump: see the veil below. On a real machine nobody has timed it. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
 3. The small map may be empty for a second or two after a far jump, until the first large square is drawn.
 4. `play.jump` cannot be judged with `play.sh`: it steps the game without fetching land while it waits. Start there with `--en` instead, or use `live.mjs`.
 5. While the sound is off the radio still says what would be on; turning the knob switches the sound on.
@@ -53,6 +53,10 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, the things within 60 m and the pieces of ground (`land.left()`) are there; a minute at most, standstills not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
+- On a flight the map orders only the squares of the goal and of the top of the way. It used to order everything it passed, hundreds, and the finished ones were thrown out to make room for orders: that was every empty map, large and small. What nobody looks at any more is cancelled, and hills have a queue of their own in ink-worker.js.
+- Fine ground fades into the coarse where its neighbour is missing (`soften()` in atlas.js).
+- Open: arriving in Chiang Mai froze the page once for 90 to 100 s here (no graphics card), between `jump` and the first streets. Not looked into; belongs to the engine.
 - squares.js fills a gap from coarser squares, else from finer ones, else asks for one large square first. Only the coarser were used once: the small map went blank whenever one drove off.
 - Beside the speed stands only R, never a gear.
 - The line asks `ground()` for what does not move (`fixed`), else it climbs over cars. `ready()` of solid.js is dear (it once cost 27 ms in every twentieth frame): three questions at a time, no more. A point every 1.5 m, each the middle of its neighbours: hairpins need it.
@@ -83,7 +87,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 
 ## Next ten steps
 1. A real machine with a graphics card: the first minute, by hand. Walk, Drive, Anywhere, Walk. Count the seconds.
-2. What one sees between the map giving way and the ground being there: hold the map longer, or mist, but never a bare plain.
+2. The standstill on arriving in a large town (see below), together with the engine.
 3. The ring and the light at a goal from close by; a taxi ride and a delivery from the first look to the slip in the real page.
 4. `shots.sh` with all names again after every change of play.css.
 5. Listen to the radio: does the needle arrive when the hiss ends, is the loudness right.

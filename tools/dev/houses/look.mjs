@@ -51,6 +51,7 @@ p.on('console', (m) => ['error', 'warning', 'log'].includes(m.type()) && !/GPU s
 await p.setViewportSize({ width: +o.w, height: +o.h });
 const url = 'http://localhost:8800/houses/js/th/houses/test.html' + o.q;
 if (o.new || p.url() !== url) {
+  await (await ctx.newCDPSession(p)).send('Network.setCacheDisabled', { cacheDisabled: true }); // else files changed a minute ago come from the cache
   await p.goto(url);
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 200000 });
   tick('page ready');
