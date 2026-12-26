@@ -56,7 +56,7 @@ uniform vec4 uReach;        // metres at which the near model starts and is comp
 uniform float uEnd;         // and where the far one stops
 #endif
 uniform float uShow[${CHUNKS}];  // of each part: 0 far, 1 near, 2 very near
-uniform float uLevel, uTime;
+uniform float uDetail, uTime;
 uniform vec3 uEyeL;         // the eye, in metres of the place
 varying vec3 vP, vL, vN;
 varying vec4 vE, vX;
@@ -83,11 +83,11 @@ void main() {
   float d = distance(iA.xyz, uEyeL) / max(iB.x, max(iB.y, iB.z)), s = 2. - smoothstep(uReach.y, uReach.x, d) - smoothstep(uReach.w, uReach.z, d);
   s = 2. - s;
   s = clamp(s, 0., 2.);
-  if (uLevel < .5) s = max(s, smoothstep(uEnd * .85, uEnd, d) * 1.001);
+  if (uDetail < .5) s = max(s, smoothstep(uEnd * .85, uEnd, d) * 1.001);
 #else
   float s = uShow[int(aX.w + .5)];
 #endif
-  vF = uLevel < .5 ? vec2(s, 9.) : uLevel < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
+  vF = uDetail < .5 ? vec2(s, 9.) : uDetail < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
   vL = p;
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   vN = n;
@@ -377,7 +377,7 @@ export function materials() {
           m = E.mat(
             VS,
             shade ? SHADOW : skin ? skinned(skin) : FS,
-            { ...u, ...own, ...(!shade && skin?.u), uLevel: v(level) },
+            { ...u, ...own, ...(!shade && skin?.u), uDetail: v(level) },
             { side: 2 },
           );
         m.defines = defines;
