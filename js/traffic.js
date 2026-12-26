@@ -174,7 +174,7 @@ const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   ball = new THREE.Sphere(new THREE.Vector3(), 8);
 const fwd = new THREE.Vector3();
-let lag = 0;
+export let lag = 0; // how far the simulation is behind the picture, seconds
 export function update(dt, eye) {
   const night = G.uNight.value,
     ss = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));

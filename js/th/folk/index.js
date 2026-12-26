@@ -15,6 +15,8 @@ import { fit } from './fit.js';
 import { Stir } from './stir.js';
 import { Company } from './company.js';
 import { Things } from './things.js';
+import { Aboard } from './aboard.js';
+import * as traffic from '../../traffic.js';
 import { PROP } from './acts.js';
 import { regionOf, speech } from './who.js';
 import * as talk from './talk.js';
@@ -28,6 +30,7 @@ let minds = null,
   close = null, // the detailed bodies; without them the crowd's own figures do
   company = null,
   things = null,
+  aboard = null,
   hot = 0;
 
 // ---- the world as the minds see it ----
@@ -72,8 +75,24 @@ const weather = () => {
   const r = E.G.uRain.value;
   return r > 0.6 ? 'storm' : r > 0.12 ? 'rain' : hot > 0.5 ? 'hot' : 'clear';
 };
+// where one can stand out of the rain: right by the nearest wall
+function wall(x, y, z) {
+  const R = 9;
+  let best = 1,
+    a = 0;
+  for (let k = 0; k < 12; k++) {
+    const t = solid.ray(x, y + 1.3, z, x + sin((k * PI) / 6) * R, y + 1.3, z - cos((k * PI) / 6) * R);
+    if (t < best) ((best = t), (a = (k * PI) / 6));
+  }
+  if (best === 1) return null;
+  const d = max(0, best * R - 0.42),
+    q = [x + sin(a) * d, z - cos(a) * d, a + PI],
+    s = solid.street(q[0], q[1], 9);
+  return s && hypot(s.x - q[0], s.z - q[1]) < s.half + 0.2 ? null : q; // not in the road
+}
 const world = {
   me,
+  wall,
   nearby: (eye, R, f) => people.nearby({ x: eye.x, y: eye.y + 1, z: eye.z }, R, f),
   round: people.roundOf,
   rows: people.rowsOf,
@@ -164,6 +183,8 @@ const outdoors = {
   site,
   forget: (p) => close?.forget(p),
   say: (p, line) => say(p, line),
+  // somebody on the back of a pick-up shouts hello
+  call: (p) => say(p, talk.say('call', { ...p.who, role: 'pickup' }, now(), {}, roll(p, 53))),
 };
 const OUT = [0, 0, 0];
 
@@ -185,9 +206,11 @@ function step(dt) {
   if (near && !me.on) solid.near(me.x, me.z); // on foot and at the wheel the game does it
   if (near) company.step(dt, now());
   if (near || minds.all.size) minds.step(dt, clock.time());
-  speech_(dt);
   const eye = E.camera.position,
     t = clock.time() % 5000;
+  if (near) aboard.step(dt, eye, traffic.lag);
+  carry();
+  speech_(dt);
   list.length = 0;
   for (const p of minds) {
     if (!p.stir) ready(p);
@@ -199,19 +222,18 @@ function step(dt) {
   for (const p of list) {
     how.ground = p.far < 10;
     p.sweat = p.act === 'sweat' ? 0.7 : hot * 0.35;
-    p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : 0.7) : 0;
+    p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : p.dry ? 0.35 : 0.7) : 0;
     p.stir.step(dt, t, how);
   }
   close?.show(list, eye, dt);
   // ---- what they hold and what stands about ----
   things.begin();
-  const bodies = list.filter((p) => p.shown > 0.5);
+  const bodies = list.filter((p) => p.fit && p.shown > 0.5);
   for (const p of bodies) {
     if (company.held.has(p.id)) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
-    if (p.fit.look.hat === 'ngob') things.hold('ngob', p.body, 'head');
   }
   outdoors.eye = eye;
   company.things(things, bodies);
@@ -232,6 +254,25 @@ function step(dt) {
       sit ? 7 : 0,
       p.shown || 0,
     );
+  }
+}
+// those who ride with the player; and those who have been let out are gone once nobody looks
+function carry() {
+  for (const p of minds.guests.values()) {
+    if (p.went && p.d > 45) {
+      p.gone = true;
+      close?.forget(p);
+      minds.guests.delete(p.id);
+    }
+    const ride = p.inside && play.ride;
+    if (!ride?.matrix) continue;
+    const m = ride.matrix.elements,
+      h = (ride.seats?.[p.inside.seat] ?? ride.seats?.at(-1) ?? ride.seat)?.hip ?? [-0.6, 0.8, 0],
+      at = (k) => m[k] * h[0] + m[4 + k] * h[1] + m[8 + k] * h[2] + m[12 + k];
+    [p.x, p.z] = [at(0), at(2)];
+    p.y = at(1) - 0.445 * p.who.size;
+    p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.place = [p.x, p.y, p.z];
   }
 }
 // a body for somebody who has just woken up
@@ -302,6 +343,35 @@ function speech_(dt) {
     if (l) say(p, l);
   }
 }
+// one in seven or so is waiting for a ride somewhere: { E, N, th, en, baht } or null
+const RIDES = new Set(['walker', 'tourist', 'keeper', 'market', 'campus', 'office', 'farmer', 'giver']);
+function wish(p) {
+  if (p.wish !== undefined) return p.wish;
+  p.wish = null;
+  if (!p.who.close || !RIDES.has(p.who.role) || p.lines || p.goods || p.mode > 2.5 || dice(p.dice, 71) > 0.15) return null;
+  const [e, n] = toCountry(p.x, p.z),
+    all = places.near(e, n, 6000, (q) => q.sight || q.kind === 's' || q.kind === 't' || q.kind === 'm').filter((q) => q.d > 900);
+  if (!all.length) return null;
+  const g = all[floor(dice(p.dice, 72) * all.length)];
+  return (p.wish = { E: g.E, N: g.N, th: g.th, en: g.en, baht: 5 * Math.round((40 + g.d * 0.016) / 5) });
+}
+// the way there along the streets, from the worker that also leads the player (js/play/hud/desk.js)
+async function wayOn(w, from) {
+  const g = w.goal;
+  if (!g || hypot(g.E - from[0], g.N - from[1]) > 6000) return;
+  try {
+    const { desk } = await import('../../play/hud/desk.js'),
+      r = await desk.route(from, [g.E, g.N], { by: 'foot' });
+    if (!r?.line || w.goal !== g) return;
+    const L = r.line,
+      n = L.length;
+    if (hypot(L[n - 2] - g.E, L[n - 1] - g.N) > 250 || hypot(L[0] - from[0], L[1] - from[1]) > 60) return; // ends or starts elsewhere
+    w.path = Array.from({ length: n / 2 }, (_, i) => [L[i * 2], L[i * 2 + 1]]);
+    w.long = r.length;
+  } catch {
+    // without it they point the way
+  }
+}
 function openings(p) {
   // what the player can say next: at most four, goodbye the last
   const w = folk.with,
@@ -309,12 +379,19 @@ function openings(p) {
     [e, n] = toCountry(p.x, p.z),
     o = [];
   if (!w.seen.has('chat') || w.seen.size > 2) o.push({ key: 'chat', ...talk.ask('chat', true) });
+  if (w.lift) {
+    w.ask = [
+      { key: 'lift', ...talk.ask('lift', true) },
+      { key: 'nolift', ...talk.ask('nolift', true) },
+    ];
+    return;
+  }
   const goods = p.goods ?? wares(p.who.role, speech(s.region), p.seed);
   if (goods && !w.item) o.push({ key: 'sell', ...talk.ask('sell', true) });
   if (w.item) o.push({ key: 'buy', ...talk.ask('buy', true, { item: [w.item.th, w.item.en], baht: w.item.baht }) });
   if (w.place) o.push({ key: 'show', ...talk.ask('show', true) });
   else {
-    w.goal ??= places.toAsk(e, n, roll(p, 21));
+    if (!w.goal && (w.goal = places.toAsk(e, n, roll(p, 21)))) wayOn(w, [e, n]);
     if (w.goal && !w.seen.has('way')) o.push({ key: 'way', ...talk.ask('way', true, { place: [w.goal.th, w.goal.en] }) });
     if (!w.seen.has('rumour') && o.length < 3) o.push({ key: 'rumour', ...talk.ask('rumour', true) });
   }
@@ -361,7 +438,10 @@ export const folk = {
     p.with = true;
     p.act = null;
     play.tell('folk', 'talk', { who: p.id });
-    say(p, p.lines ? word(p, 'hello') : talk.say('hello', p.who, now(), {}, roll(p, 1, floor(clock.time()))));
+    const to = wish(p);
+    if (to) folk.with.lift = to;
+    if (to) say(p, talk.say('lift', p.who, now(), { place: [to.th, to.en], baht: to.baht }, roll(p, 73)));
+    else say(p, p.lines ? word(p, 'hello') : talk.say('hello', p.who, now(), {}, roll(p, 1, floor(clock.time()))));
     openings(p);
     return true;
   },
@@ -393,16 +473,29 @@ export const folk = {
       later(talk.say(deal.ok ? 'sold' : 'broke', p.who, n, {}, r));
       if (deal.ok) p.do('give');
       w.item = null;
+    } else if (key === 'lift') {
+      const { baht, ...to } = w.lift;
+      w.lift = p.wish = null;
+      p.with = false;
+      folk.with = null;
+      play.tell('folk', 'lift', { who: p.id, name: nameFor(p), to, baht });
+      play.tell('folk', 'bye', { who: p.id });
+      return void lines.push({ at: 0.8, p, l: talk.say('lifted', p.who, n, {}, r) });
+    } else if (key === 'nolift') {
+      w.lift = p.wish = null;
+      later(talk.say('nolift', p.who, n, {}, r));
     } else if (key === 'way') {
       const g = w.goal,
         d = hypot(g.E - e, g.N - nn),
-        words = { place: [g.th, g.en], far: talk.far(d), compass: talk.compass(g.E - e, g.N - nn) };
+        words = { place: [g.th, g.en], far: talk.far(w.long ?? d), compass: talk.compass(g.E - e, g.N - nn) };
       if (d < 60) later(talk.say('wayhere', p.who, n, words, r));
       else if (d > 6000) later(talk.say('wayfar', p.who, n, words, r));
       else {
         const [x, z] = toScene(g.E, g.N),
-          a = Math.atan2(x - p.x, -(z - p.z)) - p.yaw;
-        words.turn = talk.directions([e, nn], [g.E, g.N], p.yaw);
+          first = w.path?.find((q) => hypot(q[0] - e, q[1] - nn) > 15), // down the street, not through the houses
+          [px, pz] = first ? toScene(first[0], first[1]) : [x, z],
+          a = Math.atan2(px - p.x, -(pz - p.z)) - p.yaw;
+        words.turn = talk.directions([e, nn], [g.E, g.N], p.yaw, w.path);
         p.point = [-sin(a), cos(a)];
         later(talk.say('way', p.who, n, words, r), () => p.do('point'));
       }
@@ -472,24 +565,42 @@ export const folk = {
       });
     return p;
   },
-  board(id, ride, seat = 0) {
-    const p = minds?.get(id);
+  /** they get into the player's vehicle, on to seat number `seat` of ride.seats, and are driven along until they are let out */
+  board(who, ride, seat = 1) {
+    const p = minds?.get(who?.id ?? who);
     if (!p) return null;
-    folk.bye(true);
-    p.mute = true;
-    play.tell('folk', 'board', { who: id, ride, seat, look: p.fit?.look ?? null, name: nameFor(p) });
+    if (folk.with?.p === p) folk.bye(true);
+    if (p.a) {
+      // no longer on their round
+      minds.all.delete(p.id);
+      minds.guests.set(p.id, p);
+      p.a = null;
+    } else company.release(p);
+    Object.assign(p, { mute: true, ridden: true, inside: { seat }, seat: 0.36, act: null, base: null, roof: null, ring: null });
+    play.tell('folk', 'board', { who: p.id, ride, seat, look: p.fit?.look ?? null, name: nameFor(p) });
     return p;
   },
-  alight(id, x, y, z) {
-    const p = minds?.get(id);
+  alight(who, x, y, z) {
+    const p = minds?.get(who?.id ?? who);
     if (!p) return;
-    p.mute = false;
-    if (p.place) p.place = [x, y, z];
-    p.off = [0, 0];
-    p.fresh = true;
+    const a = me.yaw + PI / 2;
+    Object.assign(p, {
+      mute: false,
+      ridden: false,
+      inside: null,
+      seat: 0,
+      off: [0, 0],
+      offV: [0, 0],
+      fresh: true,
+      home: a - PI,
+      went: true,
+    });
+    p.place = [x + sin(a) * 1.5, y, z - cos(a) * 1.5];
+    p.do('wai');
     say(p, talk.say('arrive', p.who, now(), {}, roll(p, 31)));
   },
   stats: () => ({ awake: minds?.all.size ?? 0, guests: minds?.guests.size ?? 0, ...(close?.stats ?? {}) }),
+  kinds: { Person },
   get minds() {
     return minds;
   },
@@ -512,6 +623,7 @@ export function start() {
   minds = new Minds(world, phone() ? 16 : 30);
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
+  aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js')
     .then(({ Close }) => (close = new Close(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 })))
     .catch((e) => console.error('folk, close up:', e.stack || e));

@@ -73,9 +73,9 @@ export class Stir {
     this.look(dt, t);
     // ---- feet on the ground ----
     if (this.high === null) this.high = p.y;
-    this.high += (p.y - this.high) * (abs(p.y - this.high) > 1.2 ? 1 : ease(11, dt || 1));
+    this.high += (p.y - this.high) * (p.ridden || abs(p.y - this.high) > 1.2 ? 1 : ease(11, dt || 1));
     let lift = null;
-    if (ground && height) {
+    if (ground && height && !p.ridden) {
       const c = cos(p.yaw),
         s = sin(p.yaw);
       ['footL', 'footR'].forEach((n, i) => {

@@ -12,7 +12,7 @@ import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
-const PLACE = { big: { v: 17000, i: 90000, detail: 0.35 }, small: { v: 8200, i: 42000, detail: 0.22 } },
+const PLACE = { big: { v: 22000, i: 112000, detail: 0.35 }, small: { v: 9200, i: 46000, detail: 0.22 } },
   OWN = COUNT * 3, // the first texel of a row after the bones
   // texels of a row from there on
   T = { fold: 0, sway: 1, part: 2, gaze: 3, sheet: 4, face: 36, face2: 37, iris: 38, brow: 39, lip: 40, wet: 41 }, // sheet: 32 colours

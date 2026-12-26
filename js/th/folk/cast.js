@@ -64,7 +64,7 @@ const COSTUME = {
   drummer: (r) => ({ trunk: 'loose', arm: 'tee', collar: 0, leg: 'wide', skirt: 'seat', foot: 'bare', gear: 0, top: cloth(r, '27365a c9a23a'), low: 0x23252e, patTop: 0, patLow: 0 }),
   // two teams, whoever they are
   football: (r) => ({ trunk: 'tee', arm: 'tee', collar: 0, leg: 'brief', skirt: 'seat', foot: r() < 0.4 ? 'bare' : 'trainer', gear: 0, hat: 0, top: r() < 0.5 ? 0xc93a2c : 0x2f68c0, low: 0x23262e, trim: 0xf0ede4, patTop: 9, patLow: 0 }),
-  builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), patLow: 4, patTop: 0 }),
+  builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), cap: cloth(r, 'dda21c e8e4da 2f68b0 d8602a'), patLow: 4, patTop: 0 }),
   surfer: (r, she) => ({ trunk: 'slipped', arm: 'long', collar: 0, leg: she ? 'slim' : 'brief', skirt: 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, '1f5a7a 23262e d8593a'), patTop: 9, patLow: 0 }),
   beach: (r) => ({ foot: r() < 0.6 ? 'bare' : 'thong' }),
   monk: () => ({ arm: 'robe', foot: 'bare' }),
