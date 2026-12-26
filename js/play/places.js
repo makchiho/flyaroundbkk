@@ -1,7 +1,7 @@
 // The places modelled by hand, the elevated railway and the walkways as something to stand on: every drawn shape passes by here before its
 // corners go to the graphics card (hooks.shape in js/engine.js) and is read by soup.js, a slice at a time.
 import { hooks, jobs, later } from '../hooks.js';
-import { O } from '../land/frame.js';
+import { O, home } from '../land/frame.js';
 import * as solid from './solid.js';
 import { Soup, blocksSoon } from './soup.js';
 import { M } from '../build.js';
@@ -118,7 +118,7 @@ hooks.props.push((props, key, rows, frame) => {
 });
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
 solid.layers.push((x, z) => {
-  if (!hooks.groundY || !hero.inArea(x, -z)) return null;
+  if (!hooks.groundY || !home() || !hero.inArea(x, -z)) return null;
   const up = hero.isRaised(x, z);
   return { y: hero.groundY(x, z), kind: up ? 'concrete' : 'asphalt' };
 });
