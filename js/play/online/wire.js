@@ -23,6 +23,7 @@ export const M = {
   BLOCK: 12, // I want nothing more to do with somebody
   GONE: 13, //                                         -> GONE: somebody left or is out of sight
   NEWS: 14, //                                         -> NEWS: how many we are, how fast to send
+  WELCOME: 16, //
   LINK: 15, //                                         -> LINK: close to here another room begins, talk to that as well
 };
 // why the server hangs up
