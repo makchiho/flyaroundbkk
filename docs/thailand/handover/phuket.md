@@ -97,8 +97,9 @@ map's road away, so one arrives in the lane behind the shops. Behind the first r
 
 - `play.js` puts the walker down before the places stand, and without a height on the nearest pavement of the map. Enter again after half a second
   with `y`: `play.enter('foot', { x, z, y: ground(x, z, 2000).y, yaw })`, `ground` from `js/play/solid.js`, x and z from `toScene(E, N)`.
-- `ground: [{ poly, kind }]` in `place.js`: the first outline that holds the point wins. Paved courts (6) stand before the lawn (3), or grass grows
-  between the slabs.
+- `ground: [{ poly, kind }]` in `place.js` sets lawn or built up, the first outline that holds the point wins, but it blends over metres. What keeps
+  blades, poles and trees of the map off a paved court is an outline in `clear` without `grass: true`.
+- The game reads `pads`, `clear` and `ground` from the generated `js/th/list.js`: run `node tools/places.mjs` before looking, or you see the old ones.
 
 ## Who waits for whom
 - From `houses`: big outlines without a kind become industrial sheds; behind the first row Patong should be hotels and flats.

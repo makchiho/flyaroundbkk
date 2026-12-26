@@ -24,6 +24,7 @@ export const place = {
   // prettier-ignore
   clear: [
     { poly: [[-49, -52], [44, -50], [119, -26], [150, 43], [121, 63], [60, 58], [26, 66], [-6, 64], [-20, 34], [-46, 12]], roads: true, grass: true },
+    [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]],
   ],
   // the slope under him is a kept lawn, not the bare earth of the map
   ground: [
