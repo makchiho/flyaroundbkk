@@ -241,6 +241,12 @@ T.plane = async (id, o = {}) => {
     ahead = o.ahead ?? 70,
     left = o.left ?? 45;
   let no;
+  // a field knows its flights only when somebody is near
+  await T.goto(f.land.a[0] + 200, f.land.a[1], 0);
+  for (let i = 0; !f.ready; i++) {
+    if (i > 200) throw new Error('the field never comes: ' + id);
+    await T.settle(5);
+  }
   // twice: the way there takes time, and the plane does not wait
   for (let k = 0; k < 2; k++) {
     no = Math.ceil(T.clock / f.beat);
