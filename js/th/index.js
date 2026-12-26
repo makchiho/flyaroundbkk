@@ -69,7 +69,7 @@ export const stands = (x, z) =>
   list.every((p) => {
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
-    return d > Math.min(p.reach, 260) || failed.has(p.id) || here.get(p.id)?.state === 'on';
+    return d > Math.min(p.reach, 260) || failed.has(p.id) || !!here.get(p.id)?.firm(x, z);
   });
 const scene = (p) => {
   const s = sites.get(p.id);

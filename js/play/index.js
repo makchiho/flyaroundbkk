@@ -22,6 +22,7 @@ const modes = new Map(),
   uses = new Map(),
   spots = new Map();
 let ctx = null, // { E, C, Tr, still } once the page is there
+  early = false, // on foot before all that is solid had come
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null; // js/play/around.js
@@ -130,9 +131,17 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? true);
-      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) arrive(waiting);
-      else return;
+      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) {
+        early = !made;
+        arrive(waiting);
+      } else return;
+    }
+    // it began before the ground made by hand was there: once that has come, up on to it
+    if (early && !aloft && mods?.places?.stands?.(body.x, body.z) && solid.ready(body.x, body.z)) {
+      early = false;
+      const g = solid.ground(body.x, body.z, body.y + 2.5);
+      if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
     if (aloft) return hero?.hide?.();
     const tuk = whistle.at();

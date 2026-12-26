@@ -643,6 +643,12 @@ export class Place {
       if (m.cast !== false) m.mesh.push(this.caster(q, own, 'moves', (tx) => tx < 0.5));
     });
   }
+  /** can one stand at X, Z in the scene? What is solid comes with the near models: until those round the feet are there, one would sink in */
+  firm(X, Z) {
+    if (this.state !== 'on' || !this.lived) return false;
+    const [x, z] = this.toLocal(X, Z);
+    return this.parts.every((p) => p.state[1] === 2 || gap(p.box, x, (p.box[1] + p.box[4]) / 2, z) > 8 || gap(p.box, ...this.eye) > p.near * 0.5);
+  }
   // ---- every picture ----
   update(dt, eye, time) {
     if (this.state !== 'on') return;
