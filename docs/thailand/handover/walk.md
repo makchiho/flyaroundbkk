@@ -58,6 +58,7 @@ With pictures:
   Tha Tien, legs over the water; swimming and diving there; a phone held upright in Chiang Mai.
 - Played in Node only: a scooter, a boat, benches. Nothing has been seen on a real graphics card or a real phone.
 - For the skywalk start on its stairs, not on the road before them: `js=play.enter('foot',{x:1133.6,z:18.6,y:1.7,yaw:Math.PI/2})`.
+- Postcards: `shots/walk-1.jpg` (river wall), `walk-2.jpg` (skywalk in the rain; the trains' clock put forward to bring one in), `walk-3.jpg` (Yaowarat).
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
   night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
 
@@ -66,6 +67,8 @@ With pictures:
   bare roof to bare roof, 3.5 m between parapets.
 - A whole step on the processor in Node, shared machine: Yaowarat 12 to 16 ms (traffic 4 to 6, streaming 3, play 2 to 2.5), Chiang Mai 5 ms. Body
   4 us, camera 20 us. No measurement on a real graphics card exists.
+- Triangles on foot at a jog, worst frame of 4 s (`tools/test/tris.mjs ... --drive 20`, one slice of shadow, the simple picture): Yaowarat 3.7
+  million, skywalk at Siam 3.4, river wall 2.3 and up to 3.5 with the mirror; 250 to 480 calls. Stills at full quality draw 5 to 6.7 million.
 - Small streets cost 100 to 200 ms of the 1.4 to 1.7 s a tile of an old town takes in the worker.
 
 ## Known faults, worst first
