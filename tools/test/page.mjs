@@ -1,8 +1,9 @@
-// node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] : starts the whole page on a card that draws nothing, lets some
+// node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] [--win] : starts the whole page on a card that draws nothing, lets some
 // frames go by, moves the scene to another frame of the country and back, and says what went wrong. LOUD=1 shows messages as they come.
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, card, said, lost, lacking } from './dummy/page.mjs';
+globalThis.FORCE_WIN = process.argv.includes('--win') || undefined; // the shaders for Windows
 const a = process.argv.slice(2),
   at = a.find((q) => /^[\d.]+,/.test(q)) || '100.605,14.125,300,60,22,8', // near the edge between two frames, on Bangkok's rim
   t0 = Date.now(),
@@ -87,7 +88,7 @@ const less = (a, b) => {
   return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
 };
 const gone = less(was, moved),
-  strange = less(moved, was),
+  strange = near ? less(moved, was) : [], // far from an edge no whole step can be made there, and what follows the eye would lag behind
   after = [...less(was, now).map((q) => '- ' + q), ...less(now, was).map((q) => '+ ' + q)];
 console.log(
   was.length,
