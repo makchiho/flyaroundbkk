@@ -67,7 +67,7 @@ export const cow = {
       fur: { n: 3200, len: 0.04, wide: 0.035, lift: 0.15 },
       shag: 0.55,
       gait: { top: [1.5, 3.4], walk: { duty: 0.66, lift: 0.07 }, long: 1.0 },
-      poses: { stand: {}, graze: { neck: -1.25, nod: -0.35 }, look: { neck: 0.15 }, lie: lying(-0.44) },
+      poses: { stand: {}, graze: { neck: -1.5, nod: 0.75, pitch: -0.13, y: -0.02 }, look: { neck: 0.15 }, lie: lying(-0.44) },
       skin: `vec4 q = nz(b, .6); h = .003 * sin((b.x * 1.2 + b.y * .35 + q.r * .06) * 60.) * smoothstep(.45, .6, b.x) * smoothstep(1.1, .9, b.y) * smoothstep(.6, .75, b.y) + .003 * q.g + .003 * sin((b.x + b.y * .2) * 52.) * smoothstep(-.3, -.1, b.x) * smoothstep(.3, .1, b.x) * smoothstep(.7, .8, b.y) * smoothstep(1.15, 1.05, b.y); gloss = .2; rough = .66;`,
       horn: `a *= .8 + .5 * vX.y;`,
     },
@@ -120,7 +120,7 @@ export const goat = {
       gait: { top: [1.3, 2.8] },
       pupil: 'max(abs(vX.x) * .8, abs(vX.y) * 2.2) / .5',
       horn: `h += .0; a *= .7 + .5 * smoothstep(.3, .7, fract(vX.y * 14.));`,
-      poses: { stand: {}, graze: { neck: -1.5, nod: -0.4 }, look: { neck: 0.15 }, lie: lying(-0.42), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
+      poses: { stand: {}, graze: { neck: -1.65, nod: 0.7, pitch: -0.14, y: -0.02 }, look: { neck: 0.15 }, lie: lying(-0.42), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
     },
   }),
 };
@@ -168,7 +168,7 @@ export const deer = {
     also: {
       fur: { n: 5200, len: 0.045, wide: 0.04, lift: 0.16 },
       gait: { top: [1.6, 3.2], gallop: { lift: 0.24, bob: 0.1 }, long: 1.05 },
-      poses: { stand: {}, graze: { neck: -1.75, nod: -0.4 }, look: { neck: 0.2 }, lie: lying(-0.48) },
+      poses: { stand: {}, graze: { neck: -2.0, nod: 0.75, pitch: -0.16, y: -0.02 }, look: { neck: 0.2 }, lie: lying(-0.48) },
       horn: `a *= .7 + .5 * smoothstep(.3, .7, fract(vX.x * 5. + .3 * sin(vX.y * 20.)));`,
     },
   }),
@@ -250,8 +250,8 @@ export const cat = {
       poses: {
         stand: { tail: 0.0 },
         sit: { pitch: 0.62, y: -0.2, x: -0.06, neck: 0.05, nod: -0.25, arch: 0.25, tail: -0.75, side: 0.5, curl: 0.1, fore: { x: -0.1, can: 0.05 }, hind: { x: 0.22, can: -0.75, out: 0.2 } }, // prettier-ignore
-        loaf: { y: -0.36, tail: -0.55, side: 0.75, neck: -0.1, fore: { x: -0.06, y: 0.02, can: -1.2 }, hind: { x: 0.25, can: -1.1, out: 0.2 }, own: 0 },
-        sleep: { y: -0.42, roll: 0.9, bend: 1.0, neck: -0.5, nod: -0.3, look: 0.6, tail: -0.3, side: 1.0, own: 1, fore: { x: 0.0, y: 0.3 }, hind: { x: 0.25, y: 0.3, can: -0.6 } }, // prettier-ignore
+        loaf: { y: -0.5, tail: -0.75, side: 0.9, neck: 0.05, fore: { x: -0.05, y: 0.03, can: -1.4 }, hind: { x: 0.2, can: -1.2, out: 0.6, y: 0.03 } },
+        sleep: { y: -0.72, roll: 1.4, bend: 0.4, neck: -0.4, nod: -0.1, tail: -0.4, own: 1, fore: { x: 0.15, y: 0.12, can: 0.1, toe: 0.7 }, hind: { x: 0.2, y: 0.12, can: -0.3, toe: 0.7 } },
         arch: { arch: 0.9, y: 0.1, tail: 1.6, curl: 0.1, ear: 1, neck: -0.2 },
       },
       // mackerel stripes on back, flanks, legs and tail; marks 0: none, 1: strong

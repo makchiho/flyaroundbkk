@@ -1,0 +1,265 @@
+// What stays in the air or in the water: paths that are a function of the common clock and nothing else, so everybody sees the same swallow in
+// the same place. Swallows on their wires at dusk, kites, hornbills, butterflies, dragonflies, fireflies, bats out of a cave, schools of fish.
+//   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
+//   stream(site, c, put)     the bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
+// put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
+import { dice } from '../../play/online/clock.js';
+import { from } from './habitat.js';
+const { sin, cos, atan2, hypot, max, min, floor, PI, abs } = Math,
+  TAU = 2 * PI,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
+const A = [0, 0, 0],
+  B = [0, 0, 0],
+  D = [0, 0, 0];
+// the ways of moving: at(s: number of the animal, t: seconds, h) puts a place, from the middle of the flock, into o
+const WAY = {
+  // swallows hunting: wide loops, now low, now high, never the same way twice
+  chase(s, t, h, o) {
+    const a = 0.17 + 0.06 * dice(s, 1),
+      p = dice(s, 2) * TAU,
+      q = dice(s, 3) * TAU,
+      R = 30 + 26 * dice(s, 4);
+    o[0] = R * sin(a * t + p) + R * 0.5 * sin(a * 2.3 * t + q);
+    o[2] = R * cos(a * 0.83 * t + q) + R * 0.42 * sin(a * 2.9 * t + p);
+    o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.32 * sin(a * 1.3 * t + p) + 0.18 * sin(a * 4.1 * t + q));
+  },
+  // bats hunting: the same, small and jerky
+  hawk(s, t, h, o) {
+    const p = dice(s, 2) * TAU,
+      q = dice(s, 3) * TAU,
+      R = 11 + 9 * dice(s, 4);
+    o[0] = R * sin(0.41 * t + p) + 4 * sin(1.7 * t + q) + 0.8 * sin(5.3 * t + p);
+    o[2] = R * cos(0.37 * t + q) + 4 * sin(1.9 * t + p) + 0.8 * cos(4.9 * t + q);
+    o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.3 * sin(0.9 * t + p) + 0.2 * sin(3.3 * t + q));
+  },
+  // kites and eagles: circles on rising air, that drift
+  soar(s, t, h, o) {
+    const R = 20 + 22 * dice(s, 4),
+      a = 8.5 / R,
+      p = dice(s, 2) * TAU,
+      k = dice(s, 5) < 0.5 ? 1 : -1;
+    o[0] = R * cos(k * a * t + p) + 60 * sin(0.013 * t + p);
+    o[2] = R * sin(k * a * t + p) + 60 * cos(0.011 * t + p * 2);
+    o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.5 * sin(0.021 * t + p));
+  },
+  // butterflies: tumble from flower to flower and rest there
+  flutter(s, t, h, o) {
+    const p = dice(s, 2) * TAU,
+      q = dice(s, 3) * TAU,
+      L = 9 + 6 * dice(s, 6),
+      n = floor(t / L + p),
+      f = t / L + p - n,
+      e = ss(0.22, 0.95, f),
+      go = f > 0.22 && f < 0.95 ? sin((PI * (f - 0.22)) / 0.73) : 0,
+      R = 13;
+    for (const [i, k] of [[0, 1], [2, 2]]) o[i] = (dice(s, n, k) - 0.5) * 2 * R * (1 - e) + (dice(s, n + 1, k) - 0.5) * 2 * R * e; // prettier-ignore
+    o[0] += go * (0.8 * sin(1.9 * t + p) + 0.25 * sin(7.1 * t + q));
+    o[2] += go * (0.8 * cos(1.6 * t + q) + 0.25 * sin(6.3 * t + p));
+    o[1] = 0.25 + 0.5 * dice(s, n, 3) * (1 - e) + 0.5 * dice(s, n + 1, 3) * e + go * (0.9 + 0.22 * sin(8.3 * t + p) + 0.3 * sin(1.3 * t));
+    o.rest = go === 0;
+  },
+  // dragonflies: hang in one place, and are in another
+  dart(s, t, h, o) {
+    const L = 1.7 + 1.6 * dice(s, 6),
+      n = floor(t / L + s),
+      f = t / L + s - n,
+      e = ss(0, 0.22, f),
+      R = 9;
+    for (const [i, k] of [[0, 1], [2, 2]]) o[i] = (dice(s, floor(n / 9), k) - 0.5) * 2 * R + ((dice(s, n - 1, k + 4) - 0.5) * (1 - e) + (dice(s, n, k + 4) - 0.5) * e) * 5; // prettier-ignore
+    o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (dice(s, n - 1, 9) * (1 - e) + dice(s, n, 9) * e) + 0.03 * sin(5 * t + s);
+  },
+};
+export const ways = WAY;
+const heading = (a, b, d, dt) => {
+  d[0] = (b[0] - a[0]) / dt;
+  d[1] = (b[1] - a[1]) / dt;
+  d[2] = (b[2] - a[2]) / dt;
+};
+// wing beats: [beats a second, how wide, share of the time it glides]
+const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], kite: [2.6, 0.45, 0.93], seaeagle: [2, 0.4, 0.92], hornbill: [2.7, 0.62, 0.2], butterfly: [7, 1.25, 0.05], white: [8.5, 1.3, 0], blue: [6, 1.25, 0.2], dragonfly: [22, 0.35, 0], moth: [16, 1.0, 0] }; // prettier-ignore
+const wing = (look, t, s, v = 0) => {
+  const [hz, wide, glide] = BEAT[look],
+    g = glide ? ss(1 - glide * 2 - 0.12, 1 - glide * 2 + 0.12, sin(t * 0.9 + s * 1.7) + v) : 0;
+  return sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) + (look === 'bat' ? 0.1 : 0.16) + 0.02 * g;
+};
+// how many sit on the wires at this hour, 0..1: they come in with the last light and are gone before the sun is up
+const perched = (h) => (h > 12 ? ss(17.75, 18.75, h) : 1 - ss(5.7, 6.35, h));
+export function fly(h, c, put, glow) {
+  const { K, seed } = h,
+    t = c.T,
+    way = WAY[K.air];
+  if (K.air === 'glow') {
+    // each tree of fireflies keeps its own time, and all in it flash together
+    for (let m = 0; m < h.n; m++) {
+      const s = seed + m * 31,
+        tree = floor(m / 14),
+        a = dice(seed, tree, 1) * TAU,
+        d = 5 + 26 * dice(seed, tree, 2),
+        b = dice(s, 3) * TAU,
+        r = 2.6 * Math.sqrt(dice(s, 4)),
+        lost = dice(s, 5) < 0.12, // a few wander about by themselves
+        u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
+        on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
+      if (on < 0.02) continue;
+      glow(h.x + cos(a) * d + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)), h.y + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8), h.z + sin(a) * d + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0), on * (0.5 + 0.7 * dice(s, 9)) * h.show);
+    }
+    return;
+  }
+  if (K.air === 'cross') {
+    // a pair of hornbills on its way from one fruiting tree to the next, heard before it is seen
+    const L = 150,
+      q = t / L + dice(seed, 1),
+      n = floor(q),
+      f = (q - n) * L,
+      go = 34;
+    if (f > go) return;
+    const a = dice(seed, n, 2) * TAU;
+    for (let m = 0; m < h.n; m++) {
+      const s = seed + m,
+        u = f - m * 2.1,
+        x = (u - go / 2) * 14;
+      put('hornbill', h.x + cos(a) * x - sin(a) * m * 5, h.y + K.up[0] + 9 * dice(seed, n, 3) + 1.6 * sin(u * 0.6 + m) + 5 * abs(u / go - 0.5), h.z - sin(a) * x - cos(a) * m * 5, a, 0.04 * cos(u * 0.6 + m), 0.08 * sin(u * 0.5), wing('hornbill', t, s), 1, dice(s, 5), 1); // prettier-ignore
+    }
+    return;
+  }
+  const looks = K.looks,
+    sit = h.id === 'swallow' && h.wires?.length && c.cool ? perched(c.hour) : 0;
+  for (let m = 0; m < h.n; m++) {
+    const s = seed + m * 7919,
+      look = looks ? looks[floor(dice(s, 11) * looks.length)] : h.id,
+      size = 0.88 + 0.24 * dice(s, 12);
+    if (sit && dice(s, 13) < sit) {
+      perch(h.wires, s, dice(s, 14), h.x, h.z, t, put, size);
+      continue;
+    }
+    way(s, t, h, A);
+    const rest = A.rest;
+    way(s, t + 0.06, h, B);
+    heading(A, B, D, 0.06);
+    const v = hypot(D[0], D[2]);
+    way(s, t + 0.4, h, B);
+    let yaw = atan2(-D[2], D[0]);
+    const later = atan2(-(B[2] - A[2]), B[0] - A[0]),
+      bank = cl(-Math.atan2(sin(later - yaw), cos(later - yaw)) * (K.air === 'soar' ? 4 : 2.2), -1, 1);
+    if (K.air === 'dart' && v < 1.2) yaw = dice(s, floor(t / 7), 15) * TAU;
+    const x = h.x + A[0],
+      z = h.z + A[2],
+      y = (K.air === 'flutter' || K.air === 'dart' ? c.w.ground(x, z) : h.y) + A[1];
+    // resting butterflies fold their wings over the back and open them slowly
+    if (rest) put(look, x, y, z, dice(s, 16, floor(t / 11)) * TAU, 0.2, 0, 0.9 + 0.55 * sin(t * 1.3 + s), 1, dice(s, 17), size);
+    else put(look, x, y, z, yaw, cl(atan2(D[1], max(v, 1)), -0.9, 0.9) * (K.air === 'flutter' ? 0.4 : 1), bank, wing(look, t, s, D[1] < -1 ? 0.5 : 0), 1, dice(s, 17), size);
+  }
+}
+// one bird on a wire: `u` runs along all wires of the list; wires: [ax, ay, az, bx, by, bz, sag, length], places from ox, oz
+function perch(W, s, u, ox, oz, t, put, size) {
+  const w = W[floor(u * W.length * 0.9999)],
+    // they keep the distance of a beak from one another
+    n = max(3, floor((w[7] - 1.5) / 0.13)),
+    k = (0.75 + floor(dice(s, 21) * n) * 0.13 + 0.03 * dice(s, 22)) / w[7],
+    x = ox + w[0] + (w[3] - w[0]) * k,
+    z = oz + w[2] + (w[5] - w[2]) * k,
+    y = w[1] + (w[4] - w[1]) * k - w[6] * 4 * k * (1 - k) + 0.035,
+    side = atan2(-(w[5] - w[2]), w[3] - w[0]) + PI / 2 + (dice(s, 23) < 0.7 ? 0 : PI) + 0.5 * (dice(s, 24) - 0.5),
+    fuss = dice(s, floor(t / 3), 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
+  put('swallow', x, y, z, side, 0.62, 0, fuss, abs(fuss) > 0 ? 0.5 : 0, dice(s, 17), size, 0);
+}
+// the roost: every bird has its minute of coming in, till then it is part of the cloud over the street
+export function roost(site, c, put, most) {
+  const { hour, T: t } = c;
+  if (!c.cool || !site.wires?.length || (hour > 7 && hour < 17.3)) return;
+  const n = min(most, floor(site.wires.reduce((a, w) => a + w[7], 0) * 2.6)),
+    sit = perched(hour),
+    air = hour > 12 ? ss(17.3, 17.8, hour) : ss(6.9, 6.2, hour),
+    h = { K: { up: [14, 60] }, x: site.x, y: site.y, z: site.z };
+  for (let m = 0; m < n; m++) {
+    const s = 90001 + m * 7919,
+      when = dice(s, 13),
+      u = ss(when - 0.004, when + 0.004, sit); // a few seconds from the cloud down to the wire
+    if (u >= 1) perch(site.wires, s, dice(s, 14), site.x, site.z, t, put, 0.94 + 0.12 * dice(s, 12));
+    else if (dice(s, 15) < air) {
+      WAY.chase(s, t * 1.2, h, A);
+      WAY.chase(s, t * 1.2 + 0.06, h, B);
+      const yaw = atan2(-(B[2] - A[2]), B[0] - A[0]);
+      put('swallow', h.x + A[0] * 1.7, h.y + A[1], h.z + A[2] * 1.7, yaw, cl((B[1] - A[1]) * 2, -0.7, 0.7), 0.4 * sin(t + s), wing('swallow', t, s), 1, dice(s, 17), 1);
+    }
+  }
+}
+// Bats leave the cave in one long ribbon that winds over the hills; every bat is a number that runs along it
+export function stream(site, c, put, most) {
+  const { hour, T: t } = c,
+    on = from(hour, 17.95, 18.75, 0.12);
+  if (on <= 0) return;
+  const V = 11,
+    LONG = 1900,
+    n = floor(most * on),
+    dx = cos(site.toward),
+    dz = -sin(site.toward);
+  const line = (d, o) => {
+    const k = d / LONG;
+    o[0] = dx * d + dz * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
+    o[2] = dz * d - dx * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
+    o[1] = site.up + 95 * ss(0, 700, d) + 24 * sin(d / 140 - t * 0.07) * ss(60, 500, d);
+  };
+  for (let m = 0; m < n; m++) {
+    const s = m * 7919 + 17,
+      d = (dice(s, 1) * LONG + t * V) % LONG,
+      r = 2 + 5 * ss(0, 900, d);
+    line(d, A);
+    line(d + 3, B);
+    const a = dice(s, 2) * TAU + t * (0.6 + dice(s, 3)),
+      q = r * Math.sqrt(dice(s, 4));
+    put('bat', site.x + A[0] + q * cos(a) * dz, site.y + A[1] + q * sin(a) * 0.7 + 0.5 * sin(t * 3 + s), site.z + A[2] - q * cos(a) * dx, atan2(-(B[2] - A[2]), B[0] - A[0]) + 0.4 * sin(t * 2.1 + s), 0.3 * sin(t * 1.7 + s), 0.5 * sin(t * 2.3 + s), wing('bat', t, s), 1, dice(s, 5), 1); // prettier-ignore
+  }
+}
+// moths: a small mad planetary system round each lamp
+export function moths(lamps, c, put) {
+  lamps.forEach(([x, y, z], i) => {
+    for (let m = 0; m < 5; m++) {
+      const s = i * 131 + m * 17 + 5,
+        a = c.T * (2.6 + 2 * dice(s, 1)) * (m & 1 ? 1 : -1) + s,
+        r = 0.22 + 0.4 * dice(s, 2) + 0.18 * sin(c.T * 3.1 + s);
+      put('moth', x + cos(a) * r, y - 0.15 + 0.3 * sin(c.T * 4.3 + s) * dice(s, 3), z + sin(a * 1.07) * r, -a - (m & 1 ? PI / 2 : -PI / 2), 0.4 * sin(c.T * 5 + s), 0.5, wing('moth', c.T, s), 1, dice(s, 4), 1); // prettier-ignore
+    }
+  });
+}
+// ---- fish: a school keeps together, turns as one and gives way to whoever comes too close ----
+export function school(h, c, swim) {
+  const { seed } = h,
+    t = c.T,
+    { look, size, roam, deep, tight } = h.fish,
+    p = dice(seed, 1) * TAU,
+    a = 0.7 / roam,
+    mid = (t, o) => {
+      o[0] = roam * sin(a * t + p) + roam * 0.45 * sin(2.3 * a * t + 2 * p);
+      o[2] = roam * cos(a * 0.8 * t + 2 * p) + roam * 0.45 * sin(1.9 * a * t + p);
+      return o;
+    };
+  mid(t, A);
+  mid(t + 1, B);
+  const yaw = atan2(-(B[2] - A[2]), B[0] - A[0]),
+    cy = cos(yaw),
+    sy = sin(yaw),
+    me = c.me;
+  for (let m = 0; m < h.n; m++) {
+    const s = seed + m * 7919,
+      u = (dice(s, 2) - 0.5) * 2.4 + 0.3 * sin(t * 0.4 + s),
+      v = (dice(s, 3) - 0.5) * 1.5 + 0.2 * sin(t * 0.53 + s * 2);
+    let x = h.x + A[0] + (u * cy + v * sy) * tight * roam * 0.4,
+      z = h.z + A[2] + (-u * sy + v * cy) * tight * roam * 0.4,
+      turn = 0.35 * sin(t * 0.7 + s);
+    const level = c.w.water(x, z);
+    if (level === null) continue;
+    const bed = c.w.ground(x, z),
+      room = level - bed;
+    if (room < 0.18) continue;
+    let y = level - min(room - 0.06, max(0.05, deep * room * (0.5 + 0.7 * dice(s, 4)) + 0.04 * sin(t + s)));
+    // away from legs and divers
+    const ex = x - me.x,
+      ez = z - me.z,
+      e = hypot(ex, ez, (y - me.y) * 0.7),
+      R = 1.8;
+    if (e < R) ((x += (ex / (e + 0.05)) * (R - e)), (z += (ez / (e + 0.05)) * (R - e)), (turn += 0.8));
+    swim(look, x, y, z, yaw + turn, 0.12 * sin(t * 0.3 + s), t * (9 + 5 * dice(s, 5)) + s, dice(s, 6), size * (0.75 + 0.5 * dice(s, 7)), level, h.fish.clear, 1);
+  }
+}

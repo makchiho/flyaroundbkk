@@ -183,6 +183,18 @@ export const dog = {
         });
     });
   },
+  poses: {
+    stand: {},
+    sit: { pitch: 0.72, y: -0.2, x: -0.1, arch: 0.15, neck: 0.0, nod: -0.32, tail: -0.9, side: 0.3, fore: { x: 0.02, can: 0.1 }, hind: { x: 0.28, can: -1.05, out: 0.25 } },
+    // on the chest like a lion
+    lie: { y: -0.5, neck: 0.15, nod: -0.05, tail: -0.9, side: 0.5, fore: { x: 0.2, can: -1.3, y: 0.02 }, hind: { x: 0.2, can: -1.2, out: 0.7, y: 0.02, z: 0.06 } },
+    // flat on its side in the shade
+    sleep: { y: -0.68, roll: 1.42, neck: -0.45, nod: 0.05, tail: -0.5, own: 1, fore: { x: 0.12, y: 0.1, can: 0.1, toe: 0.7 }, hind: { x: 0.12, y: 0.12, can: -0.2, toe: 0.7 } },
+    sniff: { neck: -1.15, nod: -0.35, tail: 0.25 },
+    scratch: { pitch: 0.55, y: -0.2, x: -0.05, bend: 0.55, look: 0.5, neck: -0.1, nod: -0.4, tilt: 0.5, tail: -0.8, fore: { can: 0.1 }, rh: { x: 0.28, can: -1.05, out: 0.2 }, lh: { x: 0.55, y: 0.42, z: -0.05, can: -0.5, out: 0.5 } },
+    bark: { neck: 0.25, nod: 0.2, jaw: 0.35, ear: 0.3, tail: 0.5 },
+    beg: { neck: 0.35, nod: 0.05, tail: 0.3, pitch: 0.03 },
+  },
 };
 function paw(b, bone, x, z, s) {
   b.egg(bone, [x + 0.006 * s, 0.022 * s, z], [0.026 * s, 0.019 * s, 0.0215 * s], [0, 0.12], { k: 0.012, tag: 11 });

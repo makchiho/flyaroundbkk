@@ -1,0 +1,76 @@
+// Places known for their animals. lon, lat, r metres; one: a single troop that keeps to the spot; wild: a protected forest with large animals
+import { geo } from '../../land/frame.js';
+const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
+export const SITES = [
+  // forests under protection
+  S('park', 101.38, 14.42, 24000, { wild: true }), // Khao Yai
+  S('park', 102.2, 14.25, 22000, { wild: true }), // Thap Lan, Pang Sida
+  S('park', 99.3, 12.88, 26000, { wild: true }), // Kaeng Krachan
+  S('park', 99.6, 12.08, 9000, { wild: true }), // Kui Buri
+  S('park', 99.15, 15.6, 36000, { wild: true }), // Huai Kha Khaeng, Thung Yai
+  S('park', 101.72, 13.35, 14000, { wild: true }), // Ang Rue Nai
+  S('park', 101.55, 16.4, 20000, { wild: true }), // Nam Nao, Phu Khiao
+  S('park', 101.8, 16.88, 9000, { wild: true }), // Phu Kradueng
+  S('park', 98.49, 18.57, 13000, { wild: true }), // Doi Inthanon
+  S('park', 98.92, 18.82, 9000, { wild: true }), // Doi Suthep
+  S('park', 98.6, 8.93, 17000, { wild: true }), // Khao Sok
+  S('park', 99.6, 6.95, 15000, { wild: true }), // Thale Ban, Khao Banthat
+  S('park', 101.5, 5.8, 20000, { wild: true }), // Hala-Bala
+  // elephants that roam by a river in the hills, in the care of people who do not ride them
+  S('elephant', 98.86, 19.21, 700, { n: 5 }), // Mae Taeng
+  S('elephant', 98.62, 18.62, 600, { n: 4 }), // Mae Wang
+  S('elephant', 99.24, 18.36, 500, { n: 5 }), // Hang Chat
+  S('elephant', 99.19, 14.13, 600, { n: 4 }), // on the Khwae Noi
+  // wild ones on the grassland and the road
+  S('elephant', 101.4, 14.4, 900, { n: 4, wild: true }),
+  S('elephant', 101.372, 14.4394, 600, { n: 3, wild: true }),
+  S('elephant', 99.62, 12.06, 1200, { n: 7, wild: true }),
+  S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
+  S('deer', 101.3745, 14.448, 900, { n: 5 }),
+  // macaques where people meet them
+  S('macaque', 100.614, 14.80285, 45, { one: true, n: 22 }), // Phra Prang Sam Yot, Lopburi
+  S('macaque', 100.6162, 14.8024, 55, { one: true, n: 16 }), // San Phra Kan
+  S('macaque', 100.9035, 13.309, 180, { one: true, n: 14 }), // Khao Sam Muk, Bang Saen
+  S('macaque', 99.797, 11.8125, 130, { one: true, n: 14 }), // Khao Chong Krachok
+  S('macaque', 99.947, 13.1, 160, { one: true, n: 12 }), // Khao Wang, Phetchaburi
+  S('macaque', 101.3963, 14.3965, 160, { one: true, n: 9 }), // Khao Yai, a bend with a view
+  S('macaque', 98.3905, 7.8945, 160, { one: true, n: 12 }), // Khao Toh Sae, Phuket
+  // fireflies over the canals
+  S('firefly', 99.957, 13.423, 2600), // Amphawa
+  S('firefly', 100.603, 13.62, 900), // Bang Krachao
+  S('firefly', 98.92, 8.06, 1500),
+  // a cave that lets out its bats at dusk
+  S('bats', 101.3995, 14.5345, 60, { up: 60, toward: 2.4 }), // Pak Chong, on the way to Khao Yai
+  S('bats', 99.782, 13.7375, 60, { up: 45, toward: 0.4 }), // Khao Chong Phran, Ratchaburi
+  // swallows by the thousand on the wires, from October to March
+  S('roost', 100.5325, 13.7282, 260), // Si Lom
+  S('roost', 100.127, 15.703, 240), // Nakhon Sawan
+  S('roost', 101.283, 6.541, 260), // Yala
+  // catfish fed from the pier of a temple
+  S('catfish', 100.4889, 13.7437, 45), // Tha Tien
+  S('catfish', 100.4913, 13.7006, 60),
+  S('catfish', 100.4853, 13.7265, 60),
+  S('catfish', 100.5136, 13.7697, 60), // Thewet
+  S('catfish', 100.5748, 14.3455, 70), // Wat Phanan Choeng, Ayutthaya
+  // reefs, and who comes by
+  S('reef', 99.8283, 10.1174, 1100, { rich: 1 }), // Ko Tao, east and west side
+  S('reef', 99.8203, 10.1023, 900, { rich: 1 }),
+  S('reef', 99.8135, 10.1185, 900, { rich: 1 }), // Ko Nang Yuan
+  S('reef', 97.64, 8.65, 4000, { rich: 1 }), // Similan
+  S('reef', 97.88, 9.43, 4000, { rich: 1 }), // Surin
+  S('reef', 98.77, 7.74, 3500, { rich: 0.9 }), // Phi Phi
+  S('reef', 99.3, 6.53, 3500, { rich: 1 }), // Lipe, Adang
+  S('reef', 98.37, 7.6, 2500, { rich: 0.8 }), // Racha
+  S('reef', 102.4, 11.97, 6000, { rich: 0.7 }), // Ko Chang, Ko Rang
+  S('reef', 99.98, 9.6, 9000, { rich: 0.6 }), // Samui
+  S('reef', 100.02, 9.75, 7000, { rich: 0.6 }), // Phangan
+  S('reef', 100.95, 12.57, 3500, { rich: 0.6 }), // Samae San
+  S('whaleshark', 99.8142, 10.1802, 700), // Chumphon Pinnacle and Ko Tao
+  S('whaleshark', 99.8405, 10.0955, 900),
+  S('whaleshark', 97.63, 8.67, 1500),
+  S('dolphin', 99.868, 9.262, 2600), // the pink ones off Khanom
+  S('dolphin', 100.95, 13.42, 2500), // Bang Pakong in the cool months
+  S('turtle', 97.65, 8.57, 2500),
+  S('turtle', 99.835, 10.09, 1500),
+  S('turtle', 97.88, 9.42, 3000),
+].map((s) => (([s.E, s.N] = geo(s.lon, s.lat)), s));

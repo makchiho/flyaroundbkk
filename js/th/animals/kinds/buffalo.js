@@ -155,7 +155,7 @@ export const buffalo = {
   },
   poses: {
     stand: { tail: 0.05 },
-    graze: { neck: -0.75, nod: -0.3, tail: 0.02 },
+    graze: { neck: -1.35, nod: 0.6, pitch: -0.1, y: -0.02, tail: 0.02 },
     look: { neck: 0.18, nod: 0.05 },
     // lies with the legs folded under and to one side
     lie: {

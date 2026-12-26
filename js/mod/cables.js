@@ -50,7 +50,7 @@ void main() {
   gl_FragColor = vec4(lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7, 1.);
 }
 `;
-const sets = new Map(); // key -> spans: ax, ay, ah, bx, by, bh, seed, weight; and frame, what they are measured from
+export const sets = new Map(); // key -> spans: ax, ay, ah, bx, by, bh, seed, weight; and frame, what they are measured from
 const spans = (key) => {
   let o = sets.get(key);
   if (!o) sets.set(key, (o = Object.assign([], { frame: frameFor(key) })));

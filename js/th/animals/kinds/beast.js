@@ -64,7 +64,7 @@ export function beast(S) {
       t.hair ??= 0.6;
       if (q.tag > 2 && q.tag < 7) {
         const d = hypot(o.u - eye.at[0], (o.v - eye.at[1]) * 1.2) / (eye.r / face);
-        if (d < 1.55 && z > skull[2] * 0.25) return { ...t, skin: [0.022, 0.017, 0.014], own: ss(1.55, 1.25, d), hair: 0 };
+        if (d < 1.4 && z > skull[2] * 0.25) return { ...t, skin: [0.022, 0.017, 0.014], own: ss(1.4, 1.1, d), hair: 0 };
       }
       return t;
     },

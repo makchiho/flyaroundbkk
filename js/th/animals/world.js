@@ -1,0 +1,152 @@
+// The ground as animals ask for it: the land of the country and the streets, walls and waters of the town, by scene metres and by country metres
+import { land, KIND } from '../../land/index.js';
+import { O, toScene, toCountry, home } from '../../land/frame.js';
+import * as solid from '../../play/solid.js';
+import { region } from '../../sound/place.js';
+import { sets as cables } from '../../mod/cables.js';
+import { lampSets } from '../../lights.js';
+import { clock } from '../../play/online/clock.js';
+import { SITES } from './sites.js';
+const NAME = Object.fromEntries(Object.entries(KIND).map(([k, i]) => [i, k])),
+  PAVED = new Set(['concrete', 'tile', 'wood', 'metal', 'brick', 'stone', 'pavement']);
+const G = {};
+const under = (x, z, y) => solid.ground(x, z, y ?? land.at(x, z) + 0.4, G);
+export const ground = (x, z, y) => under(x, z, y).y;
+export const water = (x, z) => solid.wet(x, z);
+// what lies there: a kind of land, or in town 'pave' and 'road'; 'none' inside a house
+const kindAt = (x, z) => {
+  const g = under(x, z);
+  if (g.water !== null || g.kind === 'water') return 'water';
+  const k = NAME[land.kind(x, z)];
+  if (g.kind === 'asphalt') return 'road';
+  if (PAVED.has(g.kind) && (k === 'none' || k === 'town')) return 'pave';
+  if (k !== 'none') return k;
+  return g.kind === 'grass' ? 'grass' : g.kind === 'sand' ? 'sand' : 'town';
+};
+const o3 = [0, 0, 0],
+  S = [0, 0];
+const scene = (E, N) => {
+  S[0] = E - O.x;
+  S[1] = -N - O.z;
+  return S;
+};
+export const w = {
+  sites: SITES,
+  region,
+  scene,
+  ground,
+  water,
+  get month() {
+    return clock.date().month;
+  },
+  at: (E, N) => land.at(...scene(E, N)),
+  waterAt: (E, N) => water(...scene(E, N)),
+  kind: (E, N) => kindAt(...scene(E, N)),
+  // how built up it is; the old city has no kinds of land, there it is all town but for the parks
+  town(E, N) {
+    const k = land.kind(...scene(E, N));
+    return k === KIND.town ? 0.6 : k === KIND.none && home() ? 1 : 0;
+  },
+  // does the open sea lie near?
+  sea(E, N) {
+    if (home() && !land.on) return false;
+    for (const [a, b] of [[0, 0], [180, 0], [-180, 0], [0, 180], [0, -180]]) {
+      const [x, z] = scene(E + a, N + b),
+        s = land.water(x, z);
+      if (s !== null && Math.abs(s) < 1.2 && land.at(x, z) < -0.8) return true;
+    }
+    return false;
+  }, // prettier-ignore
+  // free ground of radius r: no wall, no steep slope, no street
+  ok(E, N, r, K) {
+    const [x, z] = scene(E, N),
+      y = under(x, z).y;
+    if (G.kind === 'asphalt' && !K.where.includes('road')) return false;
+    if (G.water !== null && G.water - y > 0.9) return false;
+    if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2) return false;
+    solid.push(x, z, r, y, 0.5, o3);
+    return Math.hypot(o3[0] - x, o3[1] - z) < 0.02;
+  },
+  free(E, N, E2, N2) {
+    const [x, z] = scene(E, N),
+      y = ground(x, z) + 0.3,
+      [u, v] = scene(E2, N2);
+    if (solid.ray(x, y, z, u, ground(u, v) + 0.3, v, 0.4) < 1) return false;
+    // nor a street or water across the way
+    for (let k = 1; k < 8; k++) if (water(x + ((u - x) * k) / 8, z + ((v - z) * k) / 8) !== null) return false;
+    return true;
+  },
+  shore(E, N, r) {
+    const [x, z] = scene(E, N);
+    for (let k = 0; k < 8; k++) if (water(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r) !== null) return true;
+    return false;
+  },
+  // something broad enough to lie on, at the height of a wall or a car, near by
+  wall(E, N, s) {
+    const [x0, z0] = scene(E, N),
+      y0 = ground(x0, z0);
+    for (let k = 0; k < 9; k++) {
+      const a = s * 1.7 + k * 2.4,
+        r = 0.6 + k * 0.45,
+        x = x0 + Math.cos(a) * r,
+        z = z0 + Math.sin(a) * r,
+        h = ground(x, z, y0 + 2.4) - y0;
+      if (h > 0.45 && h < 2.4) {
+        const c = toCountry(x, z);
+        return { E: c[0], N: c[1], h };
+      }
+    }
+    return null;
+  },
+  // ---- by scene metres, for the animals on their way ----
+  way: (x, y, z, u, v) => solid.ray(x, y + 0.25, z, u, ground(u, v, y + 0.5) + 0.25, v, 0.3),
+  dry(x, z, K) {
+    const s = water(x, z);
+    return s === null || K.swim || K.where.includes('water') || s - land.at(x, z) < 0.25;
+  },
+  push(b, r) {
+    if (!solid.stat.blocks) return;
+    solid.push(b.x, b.z, Math.max(0.12, r * b.scale), b.y, 0.4, o3, b);
+    b.x = o3[0];
+    b.z = o3[1];
+  },
+  wet: (x, z) => water(x, z),
+};
+// habitat.js asks for water by country metres, life.js by scene metres
+export const country = { ...w, water: w.waterAt };
+Object.defineProperty(country, 'month', { get: () => clock.date().month });
+// the topmost wires round x, z: [ax, ay, az, bx, by, bz, sag, length], places from x, z
+export function wires(x, z, r) {
+  const out = [];
+  for (const o of cables.values()) {
+    const dx = o.frame[0] - O.x - x,
+      dz = o.frame[1] - O.z - z;
+    for (let i = 0; i < o.length; i += 8) {
+      if (o[i + 7] < 0) continue; // the line into a house
+      const ax = o[i] + dx,
+        az = -o[i + 1] + dz,
+        bx = o[i + 3] + dx,
+        bz = -o[i + 4] + dz,
+        l = Math.hypot(bx - ax, bz - az);
+      if (l < 6 || l > 70 || Math.hypot((ax + bx) / 2, (az + bz) / 2) > r) continue;
+      const nx = -(bz - az) / l,
+        nz = (bx - ax) / l,
+        sag = 0.45 * (l / 30) ** 2 + 0.1;
+      // as js/mod/cables.js strings them, on both sides of the poles
+      for (const q of [-0.4, 1.05]) out.push([ax + nx * q * -1, o[i + 2] + 10.55, az + nz * q * -1, bx + nx * q * -1, o[i + 5] + 10.55, bz + nz * q * -1, sag, l]);
+    }
+  }
+  return out;
+}
+export function lamps(x, z, r, most) {
+  const out = [];
+  for (const { a, frame } of lampSets.values())
+    for (let i = 0; i < a.length; i += 4) {
+      const X = a[i] + frame[0] - O.x,
+        Z = a[i + 2] + frame[1] - O.z,
+        d = Math.hypot(X - x, Z - z);
+      if (d < r) out.push([X, a[i + 1], Z, d]);
+    }
+  return out.sort((p, q) => p[3] - q[3]).slice(0, most);
+}
+export { solid, land, toScene, toCountry };
