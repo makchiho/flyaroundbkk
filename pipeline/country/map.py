@@ -3,8 +3,10 @@
 stopped: python pipeline/country/map.py [--blocks=I_J,I_J] [--jobs 2] [--again]"""
 
 import argparse
+import ctypes
 import gc
 import json
+import os
 import sys
 import time
 import traceback
@@ -26,7 +28,7 @@ CREDITS = [
     "Trees in towns: canopy height by Meta and the World Resources Institute (CC BY 4.0)",
 ]
 DONE = WORK / "blocks"
-TOGETHER, ENOUGH = 4, 450000  # blocks at once in a process, and houses in them
+TOGETHER, ENOUGH = 3, 300000  # blocks at once in a process, and houses in them
 
 
 def blocks():
@@ -203,6 +205,7 @@ def one(q):
 
         gc.collect()
         pa.default_memory_pool().release_unused()
+        ctypes.CDLL(None).malloc_trim(0)
 
 
 def bundle(qq):
@@ -226,7 +229,8 @@ def main():
         if not a.again:
             todo = [q for q in todo if not done(q)]
         say(f"{len(todo)} blocks to do")
-        with ProcessPoolExecutor(a.jobs, max_tasks_per_child=6) as ex:
+        os.environ["MALLOC_ARENA_MAX"] = "2"  # for the processes started now: otherwise every thread keeps memory of its own
+        with ProcessPoolExecutor(a.jobs, max_tasks_per_child=4) as ex:
             for k, found in enumerate(ex.map(bundle, [[q] for q in todo] if a.blocks else ordered(todo))):
                 for q, err in found:
                     if err:
