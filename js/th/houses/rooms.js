@@ -382,9 +382,9 @@ const BARE = new Set([2, 14]); // gold and karaoke keep up appearances
 function lived(m, { ty, w, d, h, r }) {
   if (BARE.has(ty)) return;
   const R = { w, d, h, r },
-    y = RACKS[ty],
+    y = RACKS[ty] && RACKS[ty] + 0.09, // on the topmost board
     pin = (side, z, up, n, a, b) => side(m, R, z, 0, (m) => poster(m, n, 0, up, a, b, 0.004));
-  if (y && y + 0.5 < h)
+  if (y && y + 0.42 < h)
     left(m, R, -d * 0.52, 0.18, (m) => {
       for (let i = 0, x = -d * 0.32; i < 12 && x < d * 0.32; i++) {
         const l = 0.3 + 0.28 * r(i + 200),
