@@ -126,6 +126,8 @@ export function screen() {
     show(keys, !!rows);
     keysEnd = performance.now() + sec * 1000;
   };
+  /** Whoever is under way needs the keys only a little longer */
+  S.moving = (t0) => keysEnd > t0 + 5000 && (keysEnd = t0 + 5000);
   const now = $('now');
   S.now = (clock, sky) => (write(now.children[0], clock), write(now.children[1], sky));
   const cash = $('money');

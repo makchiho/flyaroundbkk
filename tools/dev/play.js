@@ -108,9 +108,11 @@ process.on('SIGINT', () => process.exit(1));
         i.back = hand.back ?? Math.max(0, -hand.move[1]);
         i.kind = 'keys';
       };
-      const { updateMods } = await import(new URL('js/mods.js', document.baseURI).href);
+      const { updateMods } = await import(new URL('js/mods.js', document.baseURI).href),
+        { runJobs } = await import(new URL('js/hooks.js', document.baseURI).href);
       // one step of the game without a picture
       T.step = (dt) => {
+        runJobs(4, E.camera.position); // the page does it in its loop: traffic, models and stalls are made there
         updateMods(dt, E.camera.position);
         C.update(dt);
         E.stream(E.camera.position, C.t);
@@ -233,6 +235,11 @@ process.on('SIGINT', () => process.exit(1));
               run: false,
               brake: false,
               horn: false,
+              jump: false,
+              use: false,
+              lights: false,
+              view: false,
+              reset: false,
               steer: undefined,
               gas: undefined,
               back: undefined,

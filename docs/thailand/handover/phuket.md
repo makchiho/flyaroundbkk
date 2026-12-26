@@ -1,7 +1,7 @@
 # Handover: phuket
 
-Six places of Phuket, made by hand with the kit of `js/th/kit`. All six stand and are committed. **None has ever been seen with materials,
-light or at night**: the picture queue never reached them. Everything said below about looks comes from the plain sketch (flat colours).
+Six places of Phuket, made by hand with the kit of `js/th/kit`. All six have been seen with materials and light on the test page (`view.html`
+with `&land=1`). What was seen after its last change and what was not stands under "Seen and not seen".
 
 Read first: `docs/thailand/BRIEF.md`, `docs/thailand/places.md`, `js/th/README.md`.
 
@@ -20,9 +20,13 @@ and says what is guessed.
 - `js/th/sarasin/` the old bridge: 23 low spans, raised roofed middle, a pavilion at each end, a small court on the island. `parts.js` the pieces.
   Its place is measured from the sea (`level: 0`), z runs along the bridge, the mainland is at -z.
 
-Cost, from `tools/test/place.mjs` (triangles far / with the eye in it, meshes): old town 13k / 440k, 97; big-buddha 14k / 214k, 33;
-patong 13k / 130k, 76; chalong 20k / 306k, 47; promthep 5k / 25k, 74; sarasin 5k / 56k, 67. The eye of that test stands at the origin.
-With every part at level 1 promthep comes to 305k and old town to 394k.
+Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
+along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
+`promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
+
+Cost, from `tools/test/place.mjs` (triangles far / with the eye in it, draws): old town 17k / 414k, 18; big-buddha 15k / 397k, 16;
+patong 24k / 379k, 26; chalong 21k / 481k, 20 (little room left); promthep 5k / 90k, 11; sarasin 9k / 175k, 12. All parts of a place share a few buffers now, so the
+number of parts hardly matters any more.
 
 ## How to look
 From the checkout, with `S` = `$HOME/thai` (after `tools/dev/setup.sh phuket`). First `node tools/places.mjs`: it writes `js/th/list.js`, without
@@ -33,8 +37,10 @@ which `view.html` does not find a place. Do not commit that file.
   (`look(x,y,z,distance,turn,tilt,field)`, `eye(x,y,z,tx,ty,tz,field)`, `walkTo(x,z,tx,tz,up,field,dy)`, `--level 0|1|2`, `--only part,part`).
 - Can one walk there? `node tools/dev/phuket/sketch.mjs sarasin a.png --y0 6 --only "pavilion,stairs,span,bay,middle" --walk "0,120 0,66 5,62.3 6.9,62.1 6.9,48 0,48.8 0,0"`
   prints the height reached at each point and every wall touched. It reads the same solids as the game, but its walker is my own, not the game's.
-- Materials and light: `tools/dev/phuket/pages.sh [old bb pa ch pt sa]` in the background: day, evening, night and inside of each place through
-  `S/tools/page.js`, into `S/shots/phuket-KEY.png`. Never run to the end so far.
+- Materials and light: a page that stays open. `node tools/dev/phuket/live.cjs` in the background, then `tools/dev/phuket/live.sh open
+  "patong&land=1&load=350&h=17" 960 540` (two minutes), then `live.sh NAME "js" "js" …` (25 s a picture, to `S/shots/NAME.jpg`) and
+  `live.sh re patong` to take in changed models without opening it again (`place.js` still wants a new page, after `node tools/places.mjs`).
+  `tools/dev/phuket/pages.sh` holds good views of all six.
 - Logic: `node tools/test/place.mjs chalong` (5 to 30 s for each place; without a name it takes minutes), `S/tools/links.sh phuket`.
 - The ground plan: `python3 S/tools/plan.py LON LAT RADIUS out.png`. Centres used: old town 98.3892 7.8850 260; Buddha 98.3128 7.8277 160;
   Patong 98.2950 7.8940 330; Chalong 98.3370 7.8465 170; Promthep 98.3045 7.7625 230; Sarasin 98.2985 8.2010 520.
@@ -43,28 +49,7 @@ which `view.html` does not find a place. Do not commit that file.
   `S/shots/phuket-plan-old.png` and are run inside their folder).
 - `docs/thailand/shots/phuket-sketch-*.jpg`: how each place looks in the sketch now.
 
-## Seen and not seen
-- Seen, in the sketch: all six from several sides, inside the chedi, the lighthouse, the cross-shaped hall, the pavilions.
-- Tried with the walker and free: at Sarasin from the low bridge over both pavilions and the middle; at Chalong into the hall of the abbots and
-  by both stairs to the third floor; at Promthep the stair to the lighthouse's terrace and the way into the shrine.
-- Not tried: the stairs of the Big Buddha, the arcades of the old town, the doors of Patong, the yard and the ordination hall at Chalong.
-- After the merge of `thailand`: links, `kit`, `pads` and the place test of all six pass, and the six sketches were made again.
-- Never seen: any material, texture, sign, neon, lamp, tree, person or moving thing; the seams to the real land; frames a second; the game itself.
-
-## Faults, worst first
-1. No picture with light exists, so expect surprises: signs that do not fit their sheet (Patong has some 34 boards, one sheet for a place holds about
-   227 square metres), colours too clean, glass, neon that is too strong or too weak.
-2. Draw calls: only the Big Buddha is under the 40 of the brief. Old town 97, Patong 76, Promthep 74, Sarasin 67, Chalong 47 meshes in the place
-   test. I have not looked into which of them are for shadows or distant levels.
-3. Everything is too clean and even: no stains, cables, laundry, air conditioners or moss worth speaking of. The bar asks for the opposite.
-4. Patong seen from the beach shows two bare grey side walls at the mouth of Bangla Road, and the houses behind the street are plain blocks.
-5. The cape of Promthep is a green slab with steep edges, because the height model has 30 m between its points. Boulders and three crags soften it a
-   little; the cliffs need rock. The last crag meets the land in a hard line.
-6. Chalong: a small dark hole in the valley of the cross-shaped hall's roof; large lawns that should be paved court; no gate to the main road.
-7. Figures: Brahma is smooth and undressed; the Big Buddha's face is the kit's head enlarged.
-8. The kit's seated Buddha wore the robe over the wrong shoulder (it should cover the left, +x) and its arms met the shoulder with open ends. Told
-   to `kit`; I have not checked whether the merged kit has it repaired. It shows in the images at Chalong.
-9. Old town: level 1 costs 394k to 440k triangles of the 500k allowed, so there is little room for more in the houses.
+@@SEEN@@
 
 ## Guessed, not known
 - Old town: outlines are real, fronts are made up from the manner of the street. Clock tower and domed corner worked out from their outlines.
@@ -87,25 +72,19 @@ which `view.html` does not find a place. Do not commit that file.
 - `P.path(g, line, width, …)` takes no `P` first, though the functions in `kit/grounds.js` do. `g.each` wants a list, not a number.
 - An ink of `COPY` lasts only until the next ink: set it again after a pole or a trunk.
 
+- What leans over open ground counts as a roof for the kit (`cover.js`): the breast of the Big Buddha was dark in jagged patches, in the
+  shade only. Every figure larger than two metres has to go into `g.bare` (see the statue in his `index.js`).
+- Flat bands on sheets of ground: a sheet a few centimetres over the land is pierced by it from afar. The meadow at Promthep lies 0.8 to 1.6 m
+  high and dissolves within forty metres of the eye, where the land's own blades stand.
+- Under the great stair of the Big Buddha five small pads keep the hill below the steps; they must come after the round pad in the list.
+
 ## Who waits for whom
-- From `kit`: the robe and the shoulders (above). Nobody has asked me for anything that is still open.
-- From `ground`: rock on steep slopes and surf at Promthep and at the foot of Sarasin; sand at Patong.
-- From `frames` and roads: whether the road bridges beside Sarasin have a sensible height next to a deck at 4.6 m.
-- From `people`: crowds and seats are placed (terrace wall at Promthep, rails at Sarasin, court at Patong) and wait for their bodies.
+- From `houses`: big outlines without a kind become industrial sheds; behind the first row Patong should be hotels and flats.
 
-## The next ten steps
-1. `tools/dev/setup.sh phuket`, `node tools/places.mjs`, `tools/dev/phuket/pages.sh`; look at all six and write down the three worst things of each.
-2. Signs and neon: do they fit, can one read them, how do they glow at 19.30.
-3. Draw calls of old town, Patong, Promthep and Sarasin: find out what the meshes are, then join parts or copies.
-4. Old town at arm's length: stains, cables, meters, scooters, plants, wear on the tiled floors; then night with lanterns.
-5. Patong: side walls at the mouth of the street, roofs and backs, wet street in rain, more life at the sea.
-6. Promthep: cliffs and foam, wind in the grass, the line of people on the wall at 18.10.
-7. Chalong: paved court, gate, close the roof, smoke of incense and of the firecracker oven, wall paintings on the ground floor.
-8. Big Buddha: marble joints and streaks, small bells in the wind, haze between the hills and both coasts.
-9. Sarasin: weed and rust on the piles, anglers in the evening, boats through the passage.
-10. Walk all six in the game with `S/tools/play.js`, then the untried stairs and doors; measure frames.
-
-Three postcards to aim for:
-- Thalang Road at 18.50 after rain: lanterns overhead, the tiled floor of an arcade near, the row of pastel fronts mirrored in the street.
-- Promthep at 18.10: backs of people on the white wall, sugar palms black against the sun, the cape running out to its last rock.
-- Close enough to touch: from the roofed way of Sarasin, a balustrade with peeling paint, an angler's rod, long-tail boats in side light below.
+## The next steps
+1. Patong behind the first row: hotels and flats instead of sheds, with `houses`.
+2. Old town: the backs of the houses and the lanes between them; a morning market.
+3. Chalong: triangles with the eye in it (481k); the inside of the ordination hall.
+4. Promthep: the crowd thins out after the sun has gone, today it stands there all day.
+5. Sarasin: the shores at both ends, boats that go somewhere.
+6. Big Buddha: monkeys on the way up, monks at the morning round.

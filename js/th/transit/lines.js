@@ -23,7 +23,7 @@ const RULES = {
   ubon: { H: 900, order: turns(['special', 'ordinary', 'railcar', 'freight', 'rapid', 'ordinary'], 0), phase: 0 },
   nongkhai: { H: 900, order: turns(['ordinary', 'special', 'ordinary', 'rapid', 'freight', 'railcar'], 1), phase: 0 },
   south: { H: 900, order: trunk, phase: 100 },
-  namtok: { H: 1200, order: ['ordinary', 'local', 'railcar'], phase: 200 },
+  namtok: { H: 1800, order: ['ordinary', 'local', 'railcar'], phase: 450 }, // twice the beat of the south, on whose rails it leaves Bangkok
   padang: { H: 1500, order: ['railcar', 'freight'], phase: 500 },
   buayai: { H: 1500, order: ['railcar', 'freight', 'ordinary'], phase: 300 },
   kantang: { H: 1500, order: ['railcar'], phase: 700 },
@@ -46,11 +46,23 @@ const HANDS = {
   // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
   namtok: {
     rails: [119222, 119545],
+    never: [
+      [119222, 119545],
+      [173180, 173730],
+    ], // neither on the bridge nor on the viaducts of Tham Krasae // prettier-ignore
     high: 32.25,
     slow: [[119200, 119560, 3]],
     straight: [119222, 119545, [-111067.701, 32395.958], [-111211.007, 32107.27], 60],
   },
 };
+// Where lines lie on the very same rails beyond what the file says (`shares`): from, to, whose rails they are, how many metres further on it
+// that is. Checked by tools/test/transit-same.mjs.
+const SAME = {
+  nongkhai: [[171450, 171700, 'ubon', 0], [172600, 260100, 'ubon', 1.95]],
+  buayai: [[1000, 11000, 'ubon', 105487.2]],
+  namtok: [[6300, 62750, 'south', 9169.3]],
+  pattaya: [[15300, 15500, 'east', 0], [18900, 19950, 'east', 0.15], [23000, 23450, 'east', 0.1], [24050, 24300, 'east', 0.2], [24700, 26500, 'east', 0.3], [27300, 27750, 'east', 0.1], [31050, 60950, 'east', -0.65]],
+}; // prettier-ignore
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
 
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
@@ -71,6 +83,27 @@ export class Line {
     this.course = null;
     this.plan = null;
     this.asked = null;
+  }
+  // whose rails these are, if not its own: [line, metres on it, the stretch], else null
+  same(s) {
+    if (this.on) for (const q of this.on) if (s >= q[0] && s < q[1]) return [q[2], s + q[3], q];
+    return null;
+  }
+  // all lines on these rails, itself first: [[line, metres on it]]
+  kin(s) {
+    const root = (l, x) => {
+      for (let q; (q = l.same(x));) [l, x] = q;
+      return [l, x];
+    };
+    const [me, at] = root(this, s),
+      out = [[this, s]];
+    for (const l of this.all || [])
+      for (const x of new Set([at, ...(l.on || []).map((q) => at - q[3])])) {
+        if (l === this || x < 0 || x > l.len || out.some((o) => o[0] === l)) continue;
+        const [r, y] = root(l, x);
+        if (r === me && Math.abs(y - at) < 8) out.push([l, x]);
+      }
+    return out;
   }
   // takes over what a worker has read and worked out: { E, N, s, h, plan }, stations by their number
   take(d) {
@@ -114,6 +147,7 @@ export class Line {
         ...R,
         ...this.ends(R.order),
         slow: this.hand.slow,
+        never: this.hand.never,
         single: this.hand.single,
         kinds: names.map((k) => KINDS[k]),
         order: R.order.map((k) => names.indexOf(k)),
@@ -124,7 +158,7 @@ export class Line {
   }
   // where the middle of a train stands at either end: at the station, but with all of the train on the track
   ends(order) {
-    const half = this.city ? 48 : order.length === 1 ? 40 : 115,
+    const half = this.city ? 48 : order.length === 1 ? 64 : 154,
       put = (a, b, x) => {
         const q = this.stations.find((q) => Math.abs(q.s - x) <= 700);
         return Math.max(a, Math.min(b, q ? q.s : x));
@@ -155,6 +189,8 @@ export class Line {
   }
   // how far each of the two tracks lies from the middle: 0 on single track
   apart(s) {
+    const o = this.on && this.same(s);
+    if (o && o[0].pairs) return o[0].apart(o[1]);
     for (const [a, b, d] of this.pairs) {
       if (s < a - 70) return 0;
       if (s <= b + 70) return d * smooth((s - a + 70) / 70) * smooth((b + 70 - s) / 70);
@@ -210,6 +246,11 @@ export async function readLines(read) {
   const by = Object.fromEntries(L.map((l) => [l.id, l]));
   // what two lines have in common they cross in common; the owner comes first in the list
   for (const l of L) if (l.shares) l.cross = [...by[l.shares[0]].cross.filter(([s]) => s < l.shares[1]), ...l.cross];
+  for (const l of L) {
+    l.all = L;
+    const on = [...(l.shares ? [[0, l.shares[1] - 5, l.shares[0], 0]] : []), ...(SAME[l.id] || [])];
+    if (on.length) l.on = on.map(([a, b, id, d]) => [a, b, by[id], d]);
+  }
   // this one is walked from Saraburi, but its trains begin where it leaves the line to Ubon
   if (by.buayai) by.buayai.from = by.buayai.stations.find((q) => /แก่งคอย/.test(q.th))?.s ?? 0;
   return L;

@@ -1,4 +1,4 @@
-// On board: play.mode_('ride'). One gets on where a train or a boat stands, walks through it, takes a seat, looks out of the window or the
+// On board: play.mode_('aboard'). One gets on where a train or a boat stands, walks through it, takes a seat, looks out of the window or the
 // open door, and gets off where it stops. Nobody can hurry the clock, for it is the same for all; who does not want to wait sleeps, and wakes
 // in the train of the same line that is just coming in there.
 //
@@ -7,6 +7,7 @@
 import { play, solid, camera } from '../../play/index.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
+import { shelter } from '../../mod/weather.js';
 import { O } from '../../land/frame.js';
 import { CARS } from './cars.js';
 import { consist } from './consist.js';
@@ -14,8 +15,7 @@ import { KINDS } from './lines.js';
 import { HEAD } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
-import { LOW, HIGH } from './places.js';
-import { transit, placeCar, poolFor, passing, hold, railTop } from './index.js';
+import { transit, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
   SAT = 0.7,
@@ -54,7 +54,7 @@ export function train(line, no, way) {
     // where it stands: at a station, and on which side that has a platform
     here(w) {
       if (!stands(w.v)) return null;
-      return line.stations.find((q) => abs(q.s - w.s) < 90) ?? null;
+      return line.stations.find((q) => abs(q.s - w.s) < 170) ?? null;
     },
     ahead: (t) => line.ahead(no, way, t),
     // the one that comes to that station next, of the same line and way
@@ -112,8 +112,11 @@ let now = null, // where the train is in this frame
   said = null;
 const part = () => me.trip.parts[me.part];
 const seats = () => {
+  const own = part().model.seats;
+  if (own) return own.filter((s) => !s.crew);
   const p = poolFor(part().name, 0);
-  return p ? [...(p.seats || []), ...(p.beds || [])] : [];
+  // nobody sits down on another player
+  return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || !play.online?.taken(...world(...s.hip))) : [];
 };
 const rects = (p) => p.model.walk || [];
 const floorAt = (p, x, z) => {
@@ -200,6 +203,7 @@ export function doorNear(x, y, z, reach, t) {
     });
   };
   passing(x + O.x, -(z + O.z), 260, t, (kind, line, no, way, w) => {
+    if (kind === 'plane') return;
     if (kind === 'train') stands(w.v) && look(train(line, no, way), w);
     else if (abs(w.v) < 0.05) {
       const b = boat(line, no, w.way);
@@ -211,6 +215,7 @@ export function doorNear(x, y, z, reach, t) {
 /** the place one steps out to: { x, y, z, yaw } in the scene, on the side with something to stand on */
 function outOf() {
   const p = part();
+  if (me.trip.beside) return me.trip.beside();
   if (me.trip.kind === 'boat') {
     const q = me.trip.here(now) ?? me.trip.line.stations.reduce((a, b) => (hypot(a.E - at.E, a.N - at.N) < hypot(b.E - at.E, b.N - at.N) ? a : b)); // prettier-ignore
     const r = q.jetty + (me.trip.line.kind === 'car' ? -4 : HEAD - 2.6),
@@ -258,12 +263,13 @@ export function aboard(trip, how = {}) {
   if (!now) return false;
   trip.place(me.part, now, at);
   me.was = null;
-  if (play.mode !== 'ride') play.enter('ride', { how });
+  if (play.mode !== 'aboard') play.enter('aboard', { how });
   else tellRide();
   // one looks into the carriage, or along it
   if (how.yaw === undefined && !how.keep) camera.cut(PI / 2 - at.a);
   return true;
 }
+export const off = (to) => leave(to);
 function leave(to = outOf()) {
   play.enter('foot', { ...to, from: 'drive' });
 }
@@ -306,7 +312,7 @@ function dream(dt) {
     f();
   }
   const { x, z } = play.me;
-  if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'ride' || seats().length || !part().model.walk))) {
+  if (asleep.t > 7 || (asleep.t > 2 && land.ready(x, z) && (play.mode !== 'aboard' || seats().length || !part().model.walk))) {
     curtain(false);
     if (asleep.words) play.tell('hint', asleep.words, 4);
     asleep = null;
@@ -342,7 +348,7 @@ export function put(q) {
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);
     ((E = p[0] + p[3] * off), (N = p[1] - p[2] * off), (yaw = Math.atan2(-p[3] * m, p[2] * m)));
-    y = railTop(l, q.s) + (q.rank <= 1 ? HIGH : LOW) + 0.05;
+    y = railTop(l, q.s) + rise(q) + 0.05;
   }
   const x = E - O.x,
     z = -N - O.z;
@@ -352,7 +358,7 @@ export function put(q) {
 }
 
 // ---- the mode ----
-play.mode_('ride', {
+play.mode_('aboard', {
   start() {
     outside = false;
     play.offer = null;
@@ -360,9 +366,11 @@ play.mode_('ride', {
   },
   stop(next) {
     E.ride.on = next === 'foot'; // on foot the body sets it itself
+    shelter();
     transit.mine = null;
     play.ride = null;
     play.tell('ride', null);
+    play.hero?.aboard?.(null);
     play.hero?.stand?.();
     play.hero?.hide?.();
     me.trip = null;
@@ -370,9 +378,11 @@ play.mode_('ride', {
   step(dt) {
     const T = me.trip,
       t = hold();
+    T.roll?.(dt);
     now = T.when(t);
     if (!now) {
       // the end of the line: everybody gets off
+      if (T.end) return T.end();
       const q = T.to;
       return put(q);
     }
@@ -384,14 +394,22 @@ play.mode_('ride', {
         const good = L.filter((q) => !q.bed && abs(q.hip[2]) > 0.9 && abs(q.hip[0]) < 6),
           f = T.kind === 'train' ? (part().turned ? -1 : 1) : 1,
           list = good.filter((q) => q.f === f);
-        me.seat = (list.length ? list : good.length ? good : L)[Math.floor((list.length || good.length || L.length) / 2)];
+        const from = list.length ? list : good.length ? good : L,
+          middle = from.length / 2;
+        // the one with the best view, near the middle of the carriage
+        me.seat = from.reduce(
+          (a, q, i) => ((q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02) > (a?.score ?? -9) ? q : a),
+          null,
+        );
         me.want = null;
       }
     }
     if (!me.seat) walk(dt);
-    else if (hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
+    else if (T.kind !== 'road' && hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
     me.sat = (me.sat ?? 0) + dt;
     T.place(me.part, now, at);
+    // two sat down on one seat at the same moment: one of them moves up
+    if (me.seat && me.sat < 3 && play.online?.taken(...world(...me.seat.hip), true)) ((me.seat = null), (me.want = true));
     // the carriage turns, and with it who looks out of it
     turned = me.was === null || me.was === undefined ? 0 : -turn(at.a - me.was);
     if (me.on !== me.part) ((turned = 0), (me.on = me.part));
@@ -412,6 +430,8 @@ play.mode_('ride', {
     // tells the antialiasing what travels with the camera
     matrix(at, E.ride.matrix.elements);
     E.ride.on = true;
+    // and no rain falls inside
+    shelter(E.ride.matrix, [0, p.model.floor + 1.2, 0], [p.model.half, 1.35, (p.model.side ?? 1.42) * 0.98]);
     const h = T.here(now);
     if (h !== said) {
       said = h;
@@ -427,7 +447,7 @@ play.mode_('ride', {
       eye = [s ? s.hip[0] : me.x, s ? s.hip[1] + SAT : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP, s ? s.hip[2] : me.z],
       heading = PI / 2 - at.a;
     if (outside) {
-      const long = me.trip.kind === 'train' ? 24 : p.model.half * 2.1;
+      const long = me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1);
       return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5 }; // prettier-ignore
     }
     // at the window or in the door one leans out a little when one looks that way
@@ -446,17 +466,23 @@ play.mode_('ride', {
   },
 });
 const turn = (a) => a - 2 * PI * Math.round(a / (2 * PI));
-const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
+const flat = { y: 0, nx: 0, ny: 1, nz: 0 },
+  deck = E.ride.matrix.clone();
 function body(dt, p, s) {
   me.t += dt;
   const h = play.hero;
   if (!h?.pose) return;
   const m = play.me;
-  flat.y = m.y;
+  const here = [s ? s.hip[0] : me.x, s ? s.hip[1] - 0.52 : (floorAt(p, me.x, me.z) ?? p.model.floor), s ? s.hip[2] : me.z],
+    yaw = m.yaw + at.a; // there x is the nose, and yaw counts from minus z
+  flat.y = here[1];
   h.show?.();
-  h.place(m.x, m.y, m.z, m.yaw);
+  // in the axes of the carriage, or the feet would stay behind on the rails
+  matrix(at, deck.elements);
+  h.aboard?.(deck);
+  h.place(here[0], here[1], here[2], yaw);
   h.head?.(outside);
-  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(m.yaw) * (me.speed || 0), vy: 0, vz: -cos(m.yaw) * (me.speed || 0), ground: () => flat }, dt); // prettier-ignore
+  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(yaw) * (me.speed || 0), vy: 0, vz: -cos(yaw) * (me.speed || 0), ground: () => flat, ...play.online?.doing }, dt); // prettier-ignore
 }
 function up() {
   // to the nearest place one can stand on
@@ -481,6 +507,11 @@ function offer() {
   if (h || (T.kind === 'train' && stands(now.v))) {
     const near = me.seat ? null : doorsOf(p).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
     if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
+  }
+  // on the street it stops where one likes
+  if (T.kind === 'road') {
+    if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
+    return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks(), (T.asks = null)) } : null;
   }
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
@@ -596,6 +627,7 @@ play.movers.push((x, z, r, out) => {
   if (!transit.ready) return;
   const t = transit.time();
   passing(x + O.x, -(z + O.z), r + 260, t, (kind, line, no, way, w) => {
+    if (kind === 'plane') return; // they keep to their airport
     // what carries one is not in one's way
     if (me.trip && me.trip.line === line && me.trip.no === no && (kind !== 'train' || me.trip.way === way)) return;
     if (kind !== 'train') {

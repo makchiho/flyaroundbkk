@@ -7,7 +7,8 @@ import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-export const CHUNKS = 128;
+import { CHUNKS } from './smith.js';
+export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
 const small = WIN || matchMedia('(pointer:coarse)').matches;
@@ -47,17 +48,17 @@ function common() {
   return shared;
 }
 export const patterns = () => common().done;
+export const LIST = 1024,
+  COPY = 512; // how many go in a row of tList and of tCopy
 const VS = `
 precision highp float;
 attribute vec4 aN, aC, aX, aE;
 attribute vec2 aW, aG;
-#ifdef INST
-attribute vec4 iA, iB, iC;  // place and turn (radians); size and seed; colour, and age
-uniform vec4 uReach;        // metres at which the near model starts and is complete, the same for the very near one
-uniform float uEnd;         // and where the far one stops
-#endif
+uniform highp sampler2D tHead;  // of each row of copies: metres at which the near model starts and is complete, the same for the very near one; where the far one stops, where its list begins, how many it has
+uniform highp sampler2D tList;  // which of the copies are to be drawn at each level
+uniform highp sampler2D tCopy;  // of each copy: place and turn (radians); size and seed; colour, and age
 uniform float uShow[${CHUNKS}];  // of each part: 0 far, 1 near, 2 very near
-uniform float uDetail, uTime;
+uniform float uTime;
 uniform vec3 uEyeL;         // the eye, in metres of the place
 varying vec3 vP, vL, vN;
 varying vec4 vE, vX;
@@ -66,39 +67,47 @@ flat varying vec4 vC;
 flat varying vec3 vG;       // height of the ground, age, seed
 void main() {
   vec3 c = aC.rgb / 255., n = aN.xyz, p = position;
-  float age = floor(aG.y / 256.) / 127., seed = fract(aG.y / 256.), foot = aG.x * .05;
-  if (aC.a > ${M.cloth - 0.5} && aC.a < ${M.cloth + 0.5}) {
+  float age = floor(aG.y / 256.) / 127., seed = fract(aG.y / 256.), foot = aG.x * .05, id = aC.a, level = 0., s;
+  if (id > 127.5) { id -= 128.; level = 1.; }
+  if (aG.y < 0.) { age = floor((aG.y + 32768.) / 256.) / 127.; level = 2.; }
+  if (abs(id - ${M.cloth}.) < .5) {
     float w = aX.x / 255., t = uTime * 2.3 + seed * 40.;
     p += n * w * (sin(t + p.x * 2.1 + p.y * 1.3) * .16 + sin(t * 2.7 + p.x * 5. - p.y * 3.1 + p.z * 4.) * .05);
   }
-#ifdef INST
-  float q = cos(iA.w), r = sin(iA.w);
-  p *= iB.xyz;
-  n /= iB.xyz;
-  p = vec3(p.x * q + p.z * r, p.y, p.z * q - p.x * r) + iA.xyz;
-  n = vec3(n.x * q + n.z * r, n.y, n.z * q - n.x * r);
-  if (c.r > .99 && c.g < .01 && c.b > .99) c = iC.rgb;
-  age = clamp(age + iC.a, 0., 1.);
-  seed = fract(seed + iB.w);
-  foot = foot * iB.y + iA.y;
-  float d = distance(iA.xyz, uEyeL) / max(iB.x, max(iB.y, iB.z)), s = 2. - smoothstep(uReach.y, uReach.x, d) - smoothstep(uReach.w, uReach.z, d);
-  s = 2. - s;
-  s = clamp(s, 0., 2.);
-  if (uDetail < .5) s = max(s, smoothstep(uEnd * .85, uEnd, d) * 1.001);
-#else
-  float s = uShow[int(aX.w + .5)];
+  if (aX.w > ${CHUNKS - 0.5}) {
+    int row = int(aX.w + .5) - ${CHUNKS};
+    vec4 reach = texelFetch(tHead, ivec2(0, row), 0), head = texelFetch(tHead, ivec2(1, row), 0);
+    int at = int(head.y + level * head.z + .5) + gl_InstanceID, i = int(texelFetch(tList, ivec2(at & ${LIST - 1}, at / ${LIST}), 0).r + .5),
+        u = (i & ${COPY - 1}) * 3, w = i / ${COPY};
+    vec4 A = texelFetch(tCopy, ivec2(u, w), 0), B = texelFetch(tCopy, ivec2(u + 1, w), 0), C = texelFetch(tCopy, ivec2(u + 2, w), 0);
+    float q = cos(A.w), r = sin(A.w);
+    p *= B.xyz;
+    n /= B.xyz;
+    p = vec3(p.x * q + p.z * r, p.y, p.z * q - p.x * r) + A.xyz;
+    n = vec3(n.x * q + n.z * r, n.y, n.z * q - n.x * r);
+    if (c.r > .99 && c.g < .01 && c.b > .99) c = C.rgb;
+    age = clamp(age + C.a, 0., 1.);
+    seed = fract(seed + B.w);
+    foot = foot * B.y + A.y;
+    float d = distance(A.xyz, uEyeL) / max(B.x, max(B.y, B.z));
+    s = clamp(smoothstep(reach.y, reach.x, d) + smoothstep(reach.w, reach.z, d), 0., 2.);
+    if (level < .5) s = max(s, smoothstep(head.x * .85, head.x, d) * 1.001);
+#ifdef SHADE
+    // one of them throws the shadow; a part (below) has been chosen by the page already
+    if (level < .5 ? s > .5 : level < 1.5 ? s <= .5 || s > 1.5 : s <= 1.5) { gl_Position = vec4(2., 2., 2., 1.); return; }
 #endif
-  vF = uDetail < .5 ? vec2(s, 9.) : uDetail < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
+  } else s = uShow[int(aX.w + .5)];
+  vF = level < .5 ? vec2(s, 9.) : level < 1.5 ? vec2(s - 1., s) : vec2(-1., s - 1.);
   vL = p;
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   vN = n;
-  vC = vec4(c * c * (c * .3 + .7), aC.a);
+  vC = vec4(c * c * (c * .3 + .7), id);
   vX = vec4(aX.xyz / 255., aN.w);
   vW = aW;
   vE = aE / 500.;
   vG = vec3(foot, age, seed);
 #ifdef SHADE
-  bool on = vF.x <= .5 && vF.y > .5;
+  const bool on = true;
 #else
   bool on = vF.x < 1. && vF.y > max(vF.x, 0.);
 #endif
@@ -125,6 +134,7 @@ ${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
+vec4 veil = vec4(0.);   // colour and thickness of the mist on water
 void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
@@ -166,7 +176,7 @@ void main() {
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
-  const vec3 GOLD = vec3(1., .66, .20);
+  const vec3 GOLD = vec3(1., .62, .165);
   vec3 gilt = mix(GOLD, vec3(.70, .38, .10), age * (.25 + .6 * n1.g));
   // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
   vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
@@ -177,14 +187,25 @@ void main() {
     // squares of leaf laid one over the other by hand, none quite level; where they have gone the red lacquer shows
     vec2 f = vW / .052 + (n4.rg - .5) * .5, k = h22(mod(floor(f), 512.)), e = abs(fract(f) - .5);
     float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
-    slope += (k - .5) * .13 * near + (n4.gb - .5) * .10;
-    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - (.16 * k.x + .10 * lap) * near);
+    slope += (k - .5) * (id == ${M.gold} ? .13 : .01) * near + (n4.gb - .5) * (id == ${M.gold} ? .10 : .05); // smooth work was burnished: its leaves hardly show
+    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - ((id == ${M.gold} ? .16 : .07) * k.x + .10 * lap) * near);
     float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
     alb = mix(alb, vec3(.17, .030, .016), worn);
     me *= own ? .25 : 1. - worn;
-    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
+    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * (id == ${M.gold} ? .10 : .012) * near;
   }
   if (IS(${KIND.tile}.)) {
+    if (id == ${M.tile}) {
+      // no two came out of the kiln alike, and none lies quite level: that is what makes a glazed roof glitter and not shine like a sheet
+      float row = floor(uv.y * 8.), near = 1. - smoothstep(.02, .09, px);
+      vec2 c = vec2(floor(uv.x * 8. + .5 * mod(row, 2.)), row), k = h22(mod(c, 509.)) - .5, k2 = h22(mod(c.yx, 503.) + 3.) - .5;
+      slope += k * vec2(.10, .13) * near;
+      alb *= 1. + near * (k2.x * vec3(.34, .42, .40) - step(.46, k2.y) * vec3(.34, .30, .24));
+      ro += near * (k.y * .16 + step(.46, k2.y) * .22);
+      // the glaze is crazed, which only shows from a step away
+      float craze = abs(ns(q * 5.3 + k).r - .5) + abs(ns(q.yx * 3.1).g - .5) * .35;
+      alb *= 1. - .22 * smoothstep(.030, .008, craze) * (1. - smoothstep(.0012, .004, px));
+    }
     // borders of other colours along the edges of a roof
     float e = min(min(vE.x, vE.y), vE.w), bw = vX.x * 1.2, w = fwidth(e) + 1e-4;
     int c = int(vX.y * 255. + .5);
@@ -244,6 +265,8 @@ void main() {
   }
 #endif
   if (IS(${KIND.wood}.)) {
+    // heartwood red, sapwood honey
+    alb *= mix(vec3(.90, .84, .80), vec3(1.12, 1.13, 1.06), smoothstep(.3, .7, ns(vX.y > .5 ? vec2(vW.x * .11, vW.y * 1.3) : vec2(vW.x * 1.3, vW.y * .11)).b));
     float grey = age * smoothstep(-.2, .5, up + .55 + n1.r * .4) * (id == ${M.shingle} ? .45 : 1.) * (1. - deep);
     alb = mix(alb, vec3(dot(alb, vec3(.3, .5, .2))) * vec3(1.22, 1.16, 1.08) + .012, grey * .85);
     ro = mix(ro, .92, grey);
@@ -330,7 +353,8 @@ void main() {
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
-    gl_FragColor = vec4(c, .98);
+    c = mix(c, veil.rgb, veil.a); // mist that lies on it, if the place has a skin that says so
+    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames
     return;
   }
   if (holes < 1. && holes <= g0) discard;
@@ -347,7 +371,12 @@ void main() {
     glow = vec3(1., .60, .26) * on * (.10 + .34 * exp(-2.2 * abs(vE.z / max(vE.z + vE.w, .1) - .62)) * (.6 + .8 * n1.g)) * mix(1., .55, cu);
     alb *= .35;
   }
-  if (IS(${KIND.lamp}.)) { glow = vC.rgb * (vX.x > .5 ? 3.4 : 4.2 * dusk + .12); alb *= .7; }
+  if (IS(${KIND.lamp}.)) {
+    // brightest where one looks straight at the flame behind the shade, and redder towards its rim
+    float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
+    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1);
+    alb *= .7;
+  }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));
     glow = vC.rgb * (.25 + 3.2 * dusk) * b;
@@ -356,6 +385,11 @@ void main() {
     // a dim room: darker above, a little lamplight low down when evening comes
     ao *= .25;
     glow = vec3(1., .62, .30) * vC.rgb * dusk * .5 * smoothstep(3.5, .3, vE.z) * step(fract(seed * 5.7), uLitP);
+  }
+  // the engine's rain squares a colour to darken it, which would make pale stone brighter than when it was dry: marble shall lose a quarter
+  if (uWet * gWet > .001 && Nw.y > .7) {
+    vec3 t = min(alb * (1.6 * alb + .28), alb * .74);
+    alb = mix(alb, (sqrt(.0784 + 6.4 * t) - .28) / 3.2, min(uWet * gWet * 2., 1.) * smoothstep(.7, .9, Nw.y));
   }
   // ---- light ----
   // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
@@ -368,6 +402,15 @@ void main() {
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
   vec3 V = normalize(uCam - vP), Rv = reflect(-V, Nw);
+  if (me > .5) {
+    // the engine's mirror of the sky ends in a hard line at the horizon, fit for glass and chrome. On leaf beaten by hand sky and land melt
+    // into each other, and clouds are no more than a brighter side
+    float blur = clamp(ro * 1.6, .2, 1.), dry = 1. - clamp(uWet * gWet * 1.5, 0., 1.);
+    vec3 F0 = mix(vec3(f0), alb, me), Fe = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - max(dot(V, Nw), 1e-3), 5.), up = normalize(vec3(Rv.x, max(Rv.y, .06), Rv.z));
+    vec3 soft = mix(textureLod(tSky, skyUv(up), 4.5 + 3. * blur).rgb, uGndCol * .75, smoothstep(.55 * blur, -.75 * blur, Rv.y));
+    soft = mix(soft, vec3(dot(soft, vec3(.3, .5, .2))) * vec3(1.06, 1., .9), .75); // the eye forgives gold no blue
+    c += (soft - envMap(Rv, clamp(ro, .05, 1.))) * Fe * ao * (1. - .8 * deep) * (1. - ro * .5) * dry;
+  }
   // gold sees more gold: what it mirrors from below is itself and the bright terrace, not a dark lawn
   c += me * (1. - deep) * ao * alb * alb * (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .13) * smoothstep(.30, -.45, Rv.y);
 #ifndef WIN
@@ -376,7 +419,7 @@ void main() {
     float s = exp2(ceil(log2(max(px * 2.2, .022))));
     vec2 k = h22(mod(floor(vW / s), 509.)) - .5;
     vec3 M = normalize(Nw + (k.x * normalize(cross(Nw, vec3(.01, 1., .02))) + k.y * vec3(0., 1., 0.)) * (IS(${KIND.gold}.) ? .5 : 1.1));
-    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw);
+    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw) * (id == ${M.gilt} ? smoothstep(.01, .04, px) : 1.); // near by, smooth gold has no panes
   }
 #endif
   vec3 side = turn * N;
@@ -421,6 +464,11 @@ const black = () => {
   t.needsUpdate = true;
   return t;
 };
+const zero = () => {
+  const t = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
+};
 let blank = null;
 // Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
 // vE, px, dist, kind, id, h, up, n1 .. n4
@@ -431,14 +479,17 @@ const skinned = ({ glsl, main }) =>
   );
 /** for the bench of tools/dev/kit: the sources as they are, and the table and reliefs shared by all places */
 export const sources = () => ({ VS, FS, common });
-/** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
+/** The uniforms of one place, and its materials: mat(shade, lone) */
 export function materials() {
   const { tMat, tRelief } = common();
-  blank ??= { sign: white(), pool: black() };
+  blank ??= { sign: white(), pool: black(), head: zero() };
   const u = {
     tMat,
     tRelief,
     uShow: v(new Float32Array(CHUNKS)),
+    tHead: v(blank.head),
+    tList: v(blank.head),
+    tCopy: v(blank.head),
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     tSign: v(blank.sign),
@@ -450,17 +501,12 @@ export function materials() {
   };
   let skin = null;
   const have = new Map(),
-    get = (level, inst, shade, own = {}, key = '') => {
-      const k = [level, inst, shade, key].join();
+    // shade: throws shadows; lone: for a mesh by itself, with uniforms of its own (key says which), else for the pages of pool.js
+    get = (shade, lone = false, own = {}, key = '') => {
+      const k = [shade, lone, key].join();
       if (!have.has(k)) {
-        const defines = { ...(inst && { INST: 1 }), ...(shade && { SHADE: 1 }) },
-          m = E.mat(
-            VS,
-            shade ? SHADOW : skin ? skinned(skin) : FS,
-            { ...u, ...own, ...(!shade && skin?.u), uDetail: v(level) },
-            { side: 2 },
-          );
-        m.defines = defines;
+        const m = E.mat(VS, shade ? SHADOW : skin ? skinned(skin) : FS, { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
+        m.defines = { ...(lone && { LONE: 1 }), ...(shade && { SHADE: 1 }) }; // LONE: only so that the engine does not take the two for one program
         have.set(k, m);
       }
       return have.get(k);
@@ -474,7 +520,7 @@ export function materials() {
     },
     dispose() {
       for (const m of have.values()) m.dispose();
-      for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
+      for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },
   };
 }

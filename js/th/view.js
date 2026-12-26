@@ -16,6 +16,7 @@ import { updateTrees, growing } from '../trees.js';
 import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
+import * as yipeng from './lanna/yipeng.js';
 import { O, frameOf, toScene } from '../land/frame.js';
 import { Place, geometry } from './kit/place.js';
 import { Shape } from './kit/mesh.js';
@@ -36,7 +37,16 @@ async function boot() {
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
   if (!q.has('land')) Object.assign(O, { x, z });
-  Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, load: +(q.get('load') || 700), trees: 900, jobs: 60, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  Object.assign(E.Q, {
+    mirror: true,
+    tier: 0,
+    keen: true,
+    near: 2000,
+    load: +(q.get('load') || 700),
+    trees: 900,
+    jobs: 60,
+    ...(q.has('live') ? {} : { shadow: 2048 }),
+  });
   await E.init(cv, true);
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
@@ -45,15 +55,33 @@ async function boot() {
   people.init?.({ E, still: true });
   empty = q.has('empty');
   if (q.get('w')) weather.set(q.get('w'), 0);
+  yipeng.stand.all = () => [P];
   if (q.has('land')) {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
     const [X, Z] = [s.E - O.x, -s.N - O.z];
     E.camera.position.set(X, 400, Z);
-    await bring(new THREE.Vector3(X, 0, Z)); // the models ask for the heights as they are worked out
+    await bring(new THREE.Vector3(X, 0, Z), 20000); // the models ask for the heights as they are worked out
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, snap, reshade });
+  Object.assign(window, {
+    E,
+    THREE,
+    look,
+    eye,
+    walkTo,
+    show,
+    hour,
+    weather: sky,
+    level,
+    stats,
+    land,
+    hooks,
+    tick,
+    snap,
+    reshade,
+    yipeng,
+  });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -93,7 +121,7 @@ async function stand(place, build) {
   // the land first: trees, people and pads are put on its heights
   if (q.has('land')) await under(place);
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
-  if (P.flat) lawn(P);
+  if (P.flat) ((yipeng.floorOf.at = () => 0), lawn(P));
   if (empty) P.people = () => {};
   P.begin(build);
 }
@@ -102,10 +130,12 @@ function bare() {
   Object.assign(land, { draw() {}, stream() {} });
   E.scene.traverse((o) => /^(land|woods|sea)/.test(o.name) && (o.visible = false));
 }
-async function show(name) {
-  const { place, build } = await import(`./${name}/index.js`);
+// from: another address of the folder js/th, for a page that stays open while the files change (tools/dev/chiangmai/live.mjs)
+async function show(name, from) {
+  const { place, build } = await import(`${from || '.'}/${name}/index.js`);
   P.end();
-  await stand(place, build);
+  await stand(from ? { ...place, id: `../../..${from}/${name}` } : place, build);
+  if (from) return;
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
@@ -126,7 +156,7 @@ function lawn(P) {
   g.part = CHUNKS - 1;
   g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
-  P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
+  P.mesh(geometry(g.arrays(), g.bounds()));
 }
 // the shader and the table of materials once more from the disk, into the place that stands: for the bench (tools/dev/kit/bench.mjs).
 // The page server sends every file afresh when its address is new, so the module is asked for under a new name each time
@@ -165,7 +195,7 @@ function ground(e) {
   updateTrees(e, E.camera, E.Q);
 }
 let clock = 0;
-function tick(dt) {
+function tick(dt = 0.016) {
   clock += dt;
   // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
   if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
@@ -177,16 +207,16 @@ function tick(dt) {
   ground(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
-  // the flat land of the engine lies in the lawn
-  if (P.flat) for (const o of E.scene.children) if (o.name === 'land') o.visible = false;
+  yipeng.update(dt, e);
+  if (empty) P.people = () => {};
   E.frame(dt, target, far);
 }
 // fetches the land and what the map has on it, until nothing is missing round the eye
-async function bring(focus) {
+async function bring(focus, most = 45000) {
   let still = 0;
   const t = performance.now(),
     busy = () => land.busy?.() || E.stat.want || jobs.length || growing();
-  while (performance.now() - t < 45000 && still < 12) {
+  while (performance.now() - t < most && still < 12) {
     E.stream(E.camera.position, focus);
     await wait(4);
     still = busy() ? 0 : still + 1;
@@ -195,10 +225,10 @@ async function bring(focus) {
 }
 // until nothing is left to do for this view
 async function settle() {
-  if (q.has('land')) await bring(target);
-  for (const t = performance.now(); performance.now() - t < 90000;) {
+  if (q.has('land')) await bring(target, window.patience ?? 10000); // more is only the far hills, tile by tile
+  for (const t = performance.now(); performance.now() - t < (window.patience ?? 90000);) {
     const e = E.camera.position;
-      P.update(0.5, e, clock);
+    P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
     ground(e);

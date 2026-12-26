@@ -13,10 +13,12 @@ import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
 import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
-import { CHUNKS, materials } from './shade.js';
+import { CHUNKS, COPY, LIST, materials } from './shade.js';
+import { Pool, Sheet } from './pool.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
+import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil } = Math;
 const phone = matchMedia('(pointer:coarse)').matches;
@@ -40,9 +42,12 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
 let count = 0;
 export class Place {
-  constructor(spec, { flat = false } = {}) {
+  /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
+  constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
     this.spec = spec;
-    this.id = 'th:' + spec.id;
+    this.id = 'th:' + spec.id + (rough ? '~' : ''); // its lamps and trees may stand beside those of the finished one for a moment
+    this.rough = rough;
+    this.hidden = hidden;
     this.site = site(spec);
     this.flat = flat; // a level lawn instead of the land, for the viewer
     this.small = phone;
@@ -52,7 +57,7 @@ export class Place {
     this.ticks = [];
     this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y] of each still water
-    this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
+    this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
     this.look = materials();
@@ -61,14 +66,26 @@ export class Place {
     this.eye = [0, 1e6, 0];
     this.clock = 0;
     this.state = 'new';
-    this.tally = { far: 0, near: 0, parts: 0 };
+    this.tally = { far: 0, near: 0, close: 0, parts: 0 }; // triangles at levels 0, 1 and 2
     this.node = new THREE.Matrix4();
+    this.pool = new Pool(
+      this.look,
+      this.node,
+      (m, shade) => (shade ? this.caster(m) : this.mesh(m)),
+      (...m) => this.gone(...m),
+      phone,
+    );
     this.settle();
   }
   // ---- where ----
   // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
   zero() {
-    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+    if (this.flat) return 0;
+    const said = this.spec.level,
+      there = land.at(...this.at);
+    // the coarse land knows nothing of the pads and often lies some metres too high: what is rough stands on what is seen, not under it.
+    // At the sea it is the water that counts
+    return said === undefined ? there : this.rough && said > 2 ? max(said, there) : said;
   }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
@@ -116,12 +133,26 @@ export class Place {
   /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1 */
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
-    const c = { name, near: 60, close: 0, far: 900, solid: false, ...o, model, rows: [...rows], lists: [], at: null };
+    const c = {
+      name,
+      near: 60,
+      close: 0,
+      far: 900,
+      solid: false,
+      ...o,
+      model,
+      rows: [...rows],
+      lists: [],
+      count: [0, 0, 0],
+      at: null,
+    };
     // changes one of them while the place stands; all that changed is written once, at the next picture
     c.set = (i, row) => {
       c.rows[i] = row;
       if (!c.a) return;
+      if (i >= c.a.length) return console.error('place', this.spec.id, c.name, 'has no copy', i);
       c.a[i] = copyOf(row, i);
+      this.enter(c, i);
       c.at = null;
     };
     this.sets.push(c);
@@ -136,7 +167,8 @@ export class Place {
     const { c, s } = this.site,
       turn = Math.atan2(s, c);
     this.tick((dt, e) => {
-      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60)) E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
+      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60))
+        E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
     });
   }
   /** the sun and the moon of one day of the year for whoever is within r metres: morning and evening, each [month, day] */
@@ -176,7 +208,7 @@ export class Place {
   crowd(x, z, n, radius = 3, { y, turn } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn });
   }
-  /** people sitting: rows of [x, y, z, turn] */
+  /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet */
   seat(rows) {
     this.rows.people.push({ is: 'seat', rows });
   }
@@ -188,6 +220,16 @@ export class Place {
       width,
       perMetre,
     });
+  }
+  /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
+   *  js/th/folk/cast.js; hours: when they are there */
+  file(a, b, n, { hours = [0, 24], ...o } = {}) {
+    this.rows.files.push({ a, b, n, hours, o, on: false });
+  }
+  /** what the evenings of Yi Peng need to know (js/th/lanna/yipeng.js): lamps: [[x, y, z], ...] little oil lamps, over the zero of the place;
+   *  rings: [[x, z], ...] where people stand round a paper lantern before they let it go; crowd: [[x, z, n, radius], ...] guests of that evening */
+  festival(o) {
+    this.rows.festival = o;
   }
   /** lettering: draws a board w metres wide, its lower middle at 0, 0, 0 of the frame in use, facing +z. lines: ['ข้าวซอย', 'KHAO SOI'].
    *  Only inside the model of a part, which the smith works out: see signs.js */
@@ -218,6 +260,7 @@ export class Place {
     if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
   mirrors(on) {
+    if (on && (this.rough || this.hidden)) return;
     this.waters.forEach(([x0, z0, x1, z1, y], i) => {
       const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
       E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
@@ -284,7 +327,14 @@ export class Place {
         for (let i = 0; i < n; i++) h[j * n + i] = this.ground(x0 + i * step, z0 + j * step);
         j++;
       }
-      j < m ? this.later(rows) : ask({ x: x0, z: z0, step, n, m, h });
+      if (j < m) return void this.later(rows);
+      // a few of these heights are kept, to notice when the land has become another one: see uneasy()
+      this.felt = [];
+      for (let k = 0; k < 25; k++) {
+        const x = x0 + ((x1 - x0) * (0.5 + (k % 5))) / 5, z = z0 + ((z1 - z0) * (0.5 + floor(k / 5))) / 5; // prettier-ignore
+        this.felt.push([x, z, this.ground(x, z)]);
+      }
+      ask({ x: x0, z: z0, step, n, m, h });
     };
     this.later(rows);
   }
@@ -303,16 +353,16 @@ export class Place {
   letter(boards) {
     this.letters.paint(boards, (t) => (this.look.u.tSign.value = t));
   }
-  mesh(q, level, inst, own, key, ro = 0) {
-    const a = new THREE.Mesh(q, this.look.mat(level, inst, false, own, key));
+  // a mesh, or the buffers for one of its own
+  mesh(q, own, key) {
+    const a = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(false, true, own, key));
     a.name = this.id;
-    a.renderOrder = ro;
     E.scene.add(a);
     return this.pose(a);
   }
-  // casts shadows; all: for the coarse maps far from the eye, where every part is drawn at its simplest
-  caster(q, level, inst, own, key, test) {
-    const b = new THREE.Mesh(q, this.look.mat(level, inst, true, own, key));
+  // the same for what casts shadows; test: see js/shadows.js
+  caster(q, own, key, test) {
+    const b = q.isMesh ? q : new THREE.Mesh(q, this.look.mat(true, true, own, key));
     b.name = this.id;
     if (test) b.cast = test;
     E.shadowScene.add(b);
@@ -323,6 +373,7 @@ export class Place {
     m.matrix.copy(this.node);
     m.matrixWorld.copy(this.node);
     m.matrixWorldNeedsUpdate = true;
+    if (this.hidden) m.visible = false;
     this.meshes.add(m);
     return m;
   }
@@ -336,6 +387,7 @@ export class Place {
   stand(o) {
     this.letter(o.boards);
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
+    if (this.rough) for (const p of this.parts) p.aloft = this.aloft((p.box[0] + p.box[3]) / 2, (p.box[2] + p.box[5]) / 2);
     for (const w of o.pools) this.still(...w);
     this.mirrors(true);
     if (o.cover) {
@@ -347,18 +399,15 @@ export class Place {
       this.look.u.uCap.value.set(...at);
     }
     if (o.any) {
-      const q = geometry(o, o.box);
-      this.far = [
-        this.mesh(q, 0, false),
-        this.caster(q, 0, false, undefined, '', (tx) => tx < 0.5),
-        this.caster(q, -1, false, undefined, '', (tx) => tx >= 0.5),
-      ];
+      this.pool.mute = new Set(this.parts.filter((p) => p.cast === false).map((p) => p.k));
+      this.pool.whole(o);
       this.tally.far = o.tris;
     }
+    this.lay();
     this.tally.parts = this.parts.length;
     this.pools();
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
-    this.movers.forEach((m, i) => this.mover(m, i));
+    if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
     this.later(() => this.people());
     this.state = 'on';
     E.shadowsDirty();
@@ -426,12 +475,14 @@ export class Place {
     }
   }
   people() {
+    if (this.rough || this.hidden) return;
     const id = this.id, T = (turn) => { const a = turn * RAD + this.site.turn; return Math.atan2(-Math.cos(a), Math.sin(a)); },
       Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0, at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }; // prettier-ignore
     people.remove(id);
     for (const p of this.rows.people) {
       const few = this.small ? 0.5 : 1;
-      if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y, z), T(t)])); // prettier-ignore
+      // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
+      if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)])); // prettier-ignore
       if (p.is === 'crowd')
         people.crowd(
           id,
@@ -443,8 +494,23 @@ export class Place {
       if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
     }
   }
+  // files of people come and go with the hour
+  files() {
+    this.rows.files.forEach((f, i) => {
+      const on = E.hour >= f.hours[0] && E.hour < f.hours[1],
+        at = ([x, y, z]) => ((p) => [p[0], -p[1], y + this.y0])(this.toScene(x, z));
+      if (on === f.on) return;
+      f.on = on;
+      if (on) people.file(`${this.id}:file${i}`, at(f.a), at(f.b), f.n, f.o);
+      else people.remove(`${this.id}:file${i}`);
+    });
+  }
+  unfile() {
+    this.rows.files.forEach((f, i) => f.on && ((f.on = false), people.remove(`${this.id}:file${i}`)));
+  }
   // what you bump into, part by part as their near models come
   solids(p) {
+    if (this.rough || this.hidden) return;
     const put = (name, o) => {
       solid.add(`${this.id}:${name}`, { x: this.at[0], y: this.y0, z: this.at[1], yaw: this.site.turn, ...o });
     };
@@ -468,10 +534,36 @@ export class Place {
     const was = this.y0;
     this.settle();
     for (const m of this.meshes) this.pose(m);
-    if (this.state !== 'on') return;
+    if (this.state !== 'on' || this.hidden) return;
     this.furnish();
     if (this.y0 !== was) (this.solids(), this.mirrors(true)); // else what is solid stays where it is in the country
     this.people();
+    this.unfile();
+  }
+  // does something rough hang in the air there? The coarse land has not got every hill on which a pad was laid
+  aloft(x, z) {
+    const drawn = this.ground(x, z) + this.y0,
+      lift = this.y0 - (this.spec.level ?? this.y0),
+      meant = shaped(...this.site.toCountry(x, z), drawn, () => this.y0);
+    return meant !== drawn && meant + lift - drawn > 8;
+  }
+  /** metres by which the land now differs, on average, from that on which the place was made; what only lifts all of it does not count */
+  uneasy() {
+    if (!this.felt || this.flat) return 0;
+    return this.felt.reduce((a, [x, z, h]) => a + abs(this.ground(x, z) - h), 0) / this.felt.length;
+  }
+  /** out of sight, or into it with all that belongs to it */
+  conceal() {
+    this.hidden = true;
+    for (const m of this.meshes) m.visible = false;
+    E.shadowsDirty();
+  }
+  reveal() {
+    this.hidden = false;
+    this.moved();
+    for (const m of this.meshes) m.visible = true;
+    this.mirrors(true);
+    E.shadowsDirty();
   }
   // models of a part for near by (1) and very near (2)
   refine(p, level) {
@@ -484,21 +576,17 @@ export class Place {
         this.solids(p);
       }
       if (!o.any) return;
-      const q = geometry(o, o.box);
-      p.m[level] = [
-        this.mesh(q, level, false),
-        ...(level === 1 && p.cast !== false ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
-      ];
+      p.m[level] = this.pool.part(p.k, level, o);
+      this.unsorted = true;
       p.tris = o.tris;
-      this.tally.near += o.tris;
+      this.tally[level === 1 ? 'near' : 'close'] += o.tris;
     });
   }
   coarsen(p, level) {
     p.state[level] = 0;
     const m = p.m[level];
     if (!m) return;
-    m[0].geometry.dispose();
-    this.gone(...m);
+    this.pool.drop(m);
     p.m[level] = null;
     if (level === 1 && p.hits) {
       solid.remove(`${this.id}:${p.name}`);
@@ -506,16 +594,44 @@ export class Place {
     }
   }
   // ---- copies ----
+  // three sheets for the shader: the copies of all rows one after the other, the lists of those wanted at each level, and where each row begins
+  lay() {
+    if (!this.sets.length) return;
+    if (this.sets.length > 256 - CHUNKS) throw new Error(`${this.id}: more than ${256 - CHUNKS} rows of copies`);
+    let n = 0;
+    for (const c of this.sets) {
+      c.a = c.rows.map(copyOf);
+      c.first = n;
+      n += c.a.length;
+    }
+    const u = this.look.u;
+    this.sheets = { head: new Sheet(2 * this.sets.length, 2), list: new Sheet(3 * n, LIST, 1), copy: new Sheet(3 * n, 3 * COPY) };
+    u.tHead.value = this.sheets.head.t;
+    u.tList.value = this.sheets.list.t;
+    u.tCopy.value = this.sheets.copy.t;
+    for (const c of this.sets) c.a.forEach((_, i) => this.enter(c, i));
+  }
+  enter(c, i) {
+    const s = this.sheets.copy, k = (c.first + i) * 12; // prettier-ignore
+    s.a.set(c.a[i].v, k);
+    s.touch(k, k + 12);
+    if (c.r) this.widen(c, c.a[i]);
+  }
+  // how far the row reaches; a copy that moves only ever makes that larger
+  widen(c, { p, big }) {
+    const r = c.span * big;
+    for (const e of [-r, r]) c.box.expandByPoint(new THREE.Vector3(p[0] + e, p[1] + e, p[2] + e));
+  }
   cast(c, k) {
-    c.a = c.rows.map(copyOf);
+    c.k = k;
+    c.span = 0;
+    c.box = new THREE.Box3();
     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
-    c.own = {
-      uReach: { value: new THREE.Vector4(near, near * 1.12, close || -2, (close || -2) + max(0.01, close * 0.12)) },
-      uEnd: { value: c.far },
-    };
-    let left = 2 + !!c.close;
-    for (const level of c.close ? [0, 1, 2] : [0, 1])
+    let left;
+    const levels = this.rough ? [0] : c.close ? [0, 1, 2] : [0, 1];
+    left = levels.length;
+    for (const level of levels)
       this.order('copy', [k, level], (o) => {
         if (o.any) this.castOne(c, level, o);
         if (level === 1 && o.hits) this.stamp(c, o.hits);
@@ -524,28 +640,11 @@ export class Place {
       });
   }
   castOne(c, level, o) {
-    const n = c.a.length, q = geometry(o, o.box), t = new THREE.InstancedBufferGeometry(); // prettier-ignore
-    for (const k in q.attributes) t.setAttribute(k, q.attributes[k]);
-    t.setIndex(q.index);
-    const data = ['iA', 'iB', 'iC'].map((k) => {
-      const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
-      b.setUsage(THREE.DynamicDrawUsage);
-      t.setAttribute(k, b);
-      return b;
-    });
-    t.instanceCount = 0;
-    const b = o.box,
-      r = hypot(max(-b[0], b[3]), max(-b[2], b[5]));
-    t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = [
-      this.mesh(t, level, true, c.own, c.name),
-      ...(level < 2 && c.cast !== false
-        ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)]
-        : []),
-    ];
-    if (level === 0 && c.cast !== false)
-      m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && b[4] - b[1] > tx * 1.5 && !!t.instanceCount));
-    c.lists[level] = { t, data, m, r, tris: o.tris };
+    const b = o.box;
+    c.span = max(c.span, hypot(max(-b[0], b[3]), max(-b[1], b[4]), max(-b[2], b[5])));
+    for (const q of c.a) this.widen(c, q);
+    c.lists[level] = { m: this.pool.copies(c, level, o), tris: o.tris };
+    this.unsorted = true;
   }
   // the solids of all copies in one go
   stamp(c, { walls, floors, kinds }) {
@@ -565,39 +664,32 @@ export class Place {
     this.later(() => this.solids());
   }
   fill(c) {
-    const [x, y, z] = this.eye, n = [0, 0, 0], L = c.lists; // prettier-ignore
-    for (const o of c.a) {
+    const [x, y, z] = this.eye, n = [0, 0, 0], L = c.lists, N = c.a.length, { list, head } = this.sheets, a = list.a; // prettier-ignore
+    c.a.forEach((o, i) => {
       let d = hypot(o.p[0] - x, o.p[1] - y, o.p[2] - z) / o.big;
       if (this.level !== null) d = [c.far * 0.5, c.r[2] + 1, 0][this.level];
       const put = (k) => {
         const l = L[k];
         if (!l) return;
-        const i = n[k]++ * 4;
-        for (let e = 0; e < 3; e++) l.data[e].array.set(o.v.slice(e * 4, e * 4 + 4), i);
+        a[c.first * 3 + k * N + n[k]++] = c.first + i;
       };
       const slack = 3 / o.big;
       if (d < c.far + slack && (d > c.r[0] - slack || !L[1])) put(0);
       if (d < c.r[1] + slack && (!c.close || d > c.r[2] - slack)) put(1);
       if (c.close && d < c.r[3] + slack) put(2);
-    }
-    L.forEach((l, k) => {
-      l.t.instanceCount = n[k];
-      for (const b of l.data) {
-        b.clearUpdateRanges();
-        b.addUpdateRange(0, max(1, n[k]) * 4);
-        b.needsUpdate = true;
-      }
-      for (const m of l.m) m.visible = n[k] > 0;
     });
     c.count = n;
+    n.forEach((m, k) => m && list.touch(c.first * 3 + k * N, c.first * 3 + k * N + m));
+    head.a.set([...c.reach, c.far, c.first * 3, N, 0], c.k * 8);
+    head.touch(c.k * 8, c.k * 8 + 8);
   }
   // ---- moving things ----
   mover(m, k) {
     this.order('mover', [k], (o) => {
       const q = geometry(o, o.box),
         own = { uShow: { value: new Float32Array(CHUNKS).fill(1) } };
-      m.mesh = [this.mesh(q, 1, false, own, 'moves')];
-      if (m.cast !== false) m.mesh.push(this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5));
+      m.mesh = [this.mesh(q, own, 'moves')];
+      if (m.cast !== false) m.mesh.push(this.caster(q, own, 'moves', (tx) => tx < 0.5));
     });
   }
   // ---- every picture ----
@@ -609,7 +701,7 @@ export class Place {
       leap = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]) > 60;
     this.eye = [x, y, z];
     this.look.u.uEyeL.value.set(x, y, z);
-    if (!this.lived) {
+    if (!this.lived && !this.hidden) {
       this.lived = true;
       this.later(() => {
         this.furnish();
@@ -621,13 +713,14 @@ export class Place {
       const d = gap(p.box, x, y, z);
       let want = d < p.near * k ? (p.close && d < p.close * k ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
+      if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) this.refine(p, 1);
       if (want >= 2 && !p.state[2]) this.refine(p, 2);
       const can = p.state[1] === 2 ? (p.state[2] === 2 ? 2 : 1) : 0,
         s = min(want, can),
         was = p.s;
       p.s = leap || this.level !== null ? s : p.s < s ? min(s, p.s + dt * 1.8) : max(s, p.s - dt * 1.8);
-      show[p.k] = p.s;
+      show[p.k] = p.aloft ? 2 : p.s; // as if it were near, but there is no such model
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
       for (const [l, r] of [
         [1, p.near],
@@ -636,21 +729,31 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
-    for (const f of this.ticks) f(dt, { x, y, z }, time);
+    if (!this.rough && !this.hidden) {
+      this.files();
+      for (const f of this.ticks) f(dt, { x, y, z }, time);
+    }
     for (const c of this.sets) {
-      if (!c.a) continue;
+      if (!c.r) continue;
       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
       c.at = [x, y, z];
       c.was = this.level;
       if (this.level !== null)
-        c.own.uReach.value.set(...[[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]); // prettier-ignore
-      else c.own.uReach.value.set(...c.r.map((r, i) => r || [-2, -1, -2, -1][i]));
+        c.reach = [[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]; // prettier-ignore
+      else c.reach = c.r.map((r, i) => r || [-2, -1, -2, -1][i]);
       this.fill(c);
+    }
+    if (this.sheets) for (const s of Object.values(this.sheets)) s.send();
+    const w = (this.sorted ??= [0, 0, 1e9]);
+    if (this.unsorted || hypot(w[0] - x, w[1] - y, w[2] - z) > 3) {
+      this.sorted = [x, y, z];
+      this.unsorted = false;
+      this.pool.sort((k) => gap(this.parts[k].box, x, y, z), x, y, z);
     }
     for (const m of this.movers) {
       if (!m.mesh) continue;
       const on = hypot(m.at[0] - x, m.at[1] - y, m.at[2] - z) < m.far;
-      for (const q of m.mesh) q.visible = on;
+      for (const q of m.mesh) q.visible = on && !this.hidden;
       if (!on) continue;
       m.move(m.o, time, dt);
       m.o.updateMatrix();
@@ -664,15 +767,16 @@ export class Place {
   get idle() {
     return (
       this.state === 'on' &&
-      this.lived &&
+      (this.lived || this.hidden) &&
       this.sets.every((c) => c.done && c.at) &&
-      this.movers.every((m) => m.mesh) &&
+      (this.rough || this.movers.every((m) => m.mesh)) &&
       this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1)
     );
   }
   end() {
     this.state = 'gone';
     if (this.dated) E.dateHere(null);
+    this.pool.end();
     for (const m of [...this.meshes]) {
       m.geometry.dispose();
       this.gone(m);
@@ -684,6 +788,7 @@ export class Place {
     dropLamps(this.id);
     uproot(this.id);
     people.remove(this.id);
+    this.unfile();
     solid.remove(this.id + ':by hand');
     for (const p of this.parts) if (p.hits) solid.remove(`${this.id}:${p.name}`);
     jobsOf.delete(this.id);

@@ -79,7 +79,7 @@ export function bench(S, x, z, y, face, long = 1.8) {
   for (const e of [-1, 1]) S.box(x + e * (long / 2 - 0.2) - 0.03, y, z - 0.2, x + e * (long / 2 - 0.2) + 0.03, y + 0.4, z + 0.2, 'yY').box(x + e * (long / 2 - 0.2) - 0.03, y, z - face * 0.27 - 0.02, x + e * (long / 2 - 0.2) + 0.03, y + 0.9, z - face * 0.27 + 0.02, 'y'); // prettier-ignore
 }
 export function lamp(S, x, z, y, arms = [1, -1]) {
-  S.pole(x, z, 0.09, y, y + 3.8);
+  S.pole(x, z, 0.09, y, y + 3.8).shine(x, y + 3.55, z);
   S.ink(K.gear, 0x35433d)
     .rod([x, y, z], [x, y + 0.6, z], 0.09, { n: 8 })
     .rod([x, y + 0.6, z], [x, y + 3.9, z], 0.05, { n: 8 });
@@ -219,7 +219,9 @@ function timber(S, uv, text, y, o) {
   bench(S, -1.2, 1.2, y + 0.03, -1, 2.4);
   bench(S, 1.4, 3.1, y + 0.03, -1, 2.4);
   bench(S, -1.4, 5.1, y + 0.03, 1, 2.4);
-  S.ink(K.lamp, 0xf6f8ff, { light: 0.7, seed: 3 }).box(-0.7, y + H - 0.32, 2.9, 0.7, y + H - 0.26, 3.0);
+  S.shine(0, y + H - 0.36, 2.95, 1)
+    .ink(K.lamp, 0xf6f8ff, { light: 0.7, seed: 3 })
+    .box(-0.7, y + H - 0.32, 2.9, 0.7, y + H - 0.26, 3.0);
   // verandah: posts with curved brackets
   const n = Math.round((2 * L) / 3.1);
   for (let i = 0; i <= n; i++) {
@@ -353,6 +355,7 @@ export function station(o, text) {
       const [X, Z, a, Y] = line(x);
       S.put(X, Y, Z, a, () => (q > 0 ? S.put(0, 0, e, 0, f) : S.put(0, 0, -e, Math.PI, f)));
     };
+  const gap = rank <= 4 ? 25 : 28;
   const platform = (q, L, w, h) => {
     const n = Math.ceil((2 * L) / 12),
       l = (2 * L) / n;
@@ -414,7 +417,10 @@ export function station(o, text) {
             (k > 0 ? a.slice().reverse() : a).map((p) => [p[0], p[2]]),
           );
         }
-        if (i % 2 === 0) S.ink(K.lamp, 0xf4f8ff, { light: 0.6, seed: 3 }).box(-0.7, h + 3.45, zp + 0.5, 0.7, h + 3.52, zp + 0.62);
+        if (i % 2 === 0)
+          S.shine(0, h + 3.4, zp + 0.56, 1)
+            .ink(K.lamp, 0xf4f8ff, { light: 0.6, seed: 3 })
+            .box(-0.7, h + 3.45, zp + 0.5, 0.7, h + 3.52, zp + 0.62);
         if (i % 3 === 1) bench(S, 1.9, zp, h, -1, 2.2);
       });
   };
@@ -422,7 +428,11 @@ export function station(o, text) {
   const two = d > 1 && rank <= 4;
   if (two) platform(-m, half, rank <= 2 ? 5 : 3, y);
   S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
-  if (o.plain) return S;
+  if (o.plain) {
+    // only lamps, and none before the house, which brings its own
+    for (let x = -half + 6; x <= half - 5; x += gap) if (Math.abs(x) > 56) here(x, m, () => lamp(S, 0, wide - 0.6, y));
+    return S;
+  }
   const old = o.style === 'seaside' ? pavilion : rank <= 2 ? town : timber,
     set = o.seed ?? 0,
     colours =
@@ -446,7 +456,6 @@ export function station(o, text) {
   for (const x of rank <= 4 ? [-half + 9, half - 9] : [-half + 5]) here(x, m, () => board(S, uv, 0, back - 0.7, y, false));
   if (rank <= 4) here(half * 0.42, m, () => board(S, uv, 0, back - 0.4, y, false));
   if (two) here(-half * 0.3, -m, () => board(S, uv, 0, (rank <= 2 ? 5 : 3) - 0.5, y, false));
-  const gap = rank <= 4 ? 25 : 28;
   for (let x = -half + 6; x <= half - 5; x += gap)
     if (rank > 4 || Math.abs(x) > 24 || rank > 2) here(x, m, () => lamp(S, 0, back - 0.1, y));
   if (rank <= 4 && rank > 2)

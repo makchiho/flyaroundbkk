@@ -11,7 +11,7 @@ export function rough(x, z) {
 }
 /** a sugar palm, 11 m high: a straight dark trunk, a round head of stiff fans, some dry ones hanging under it */
 export function sugarPalm(g) {
-  const H = 10.2, n = g.level === 0 ? 7 : g.close ? 30 : 20; // prettier-ignore
+  const H = 10.2, n = g.level === 0 ? 7 : g.close ? 34 : 28; // prettier-ignore
   g.ink('bark', 0x5c5248, { age: 0.5 }).tube(g.level === 0 ? [[0, -0.6, 0, 0.3], [0.12, 10.2, 0.04, 0.2]] : [[0, -0.6, 0, 0.36], [0.02, 0.5, 0, 0.27], [0.06, 4, 0.03, 0.2], [0.1, 7, 0.04, 0.24], [0.12, H, 0.04, 0.2]], g.sides(9, 3)); // prettier-ignore
   g.solid(false);
   if (g.fine) g.ink('plain', 0x2c2018);
@@ -23,21 +23,15 @@ export function sugarPalm(g) {
     const at = (t, k, dip) => [0, 1, 2].map((j) => c[j] + (d[j] * cos(t) + r[j] * sin(t)) * k + q[j] * dip);
     g.ink('leaf', dry ? 0x8a6a3a : [0x5f7a38, 0x54702f, 0x6c843e][i % 3]);
     if (g.level === 0) { g.quad(at(-2.1, w * 0.8, 0), at(-0.7, w, 0), at(0.7, w, 0), at(2.1, w * 0.8, 0), { E: false }); g.quad(at(2.1, w * 0.8, 0), at(0.7, w, 0), at(-0.7, w, 0), at(-2.1, w * 0.8, 0), { E: false }); continue; } // prettier-ignore
-    const m = g.close ? 11 : 6;
+    const m = g.close ? 13 : 8;
     for (let k = 0; k < m; k++) {
       const s = (k + 0.5) / m, t0 = mix(-2.35, 2.35, k / m), t1 = mix(-2.35, 2.35, (k + 1) / m), tm = (t0 + t1) / 2; // prettier-ignore
       const e = w * (0.92 + 0.16 * hash(i, k)), dip = 0.12 * (1 - abs(s - 0.5)) * w; // prettier-ignore
       // each blade is folded along its middle and pointed
       g.tri(c, at(t1, e * 0.78, dip), at(tm, e, 0)).tri(c, at(tm, e, 0), at(t0, e * 0.78, dip)).tri(c, at(tm, e, 0), at(t1, e * 0.78, dip)).tri(c, at(t0, e * 0.78, dip), at(tm, e, 0)); // prettier-ignore
     }
-    if (g.close)
-      g.ink('bark', 0x7a7a44).tube(
-        [
-          [0.12, H - 0.05, 0.04, 0.045],
-          [...c, 0.02],
-        ],
-        3,
-      );
+    // the stalk that carries the fan
+    g.ink('bark', dry ? 0x6a5638 : 0x7a7a44).tube([[0.12, H - 0.12, 0.04, 0.05], [...c, 0.024]], 3, { caps: false }); // prettier-ignore
   }
   g.solid(true);
 }

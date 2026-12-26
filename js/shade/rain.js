@@ -167,7 +167,11 @@ float grass(vec3 c) {
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
   vec2 r = clamp(1.7 * vec2(1., max(V.y, .15)) / (dot(p, uF) * 2. * vec2(length(uR), length(uU))), 4. * uPx, vec2(.12));
-  for (int i = 0; i < 4; i++) g = max(g, .9 * grass(textureLod(tC, u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r, 0.).rgb));
+  for (int i = 0; i < 4; i++) {
+    vec2 q = u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r;
+    // only what lies as low as the ground here: a green shirt is no lawn
+    g = max(g, .9 * grass(textureLod(tC, q, 0.).rgb) * step(abs(ray(q).y * Z(q) - p.y), .5));
+  }
   return g;
 }
 // everything about the water at this pixel; false when there is none
@@ -265,7 +269,9 @@ flat varying float vH;
 varying float vS;
 float h(float n) { return fract(sin(n) * 43758.5453); }
 // a lamp given by its strength alone takes the colour that lamp.js draws it in: whole streets alike, and a few odd ones out
+uniform vec2 uO;
 vec3 tint(vec3 p) {
+  p.xz += uO;
   float n = dot(floor(p.xz * 2.), vec2(12.9898, 78.233)) * .01, s = h(dot(floor(p.xz / 420.), vec2(3.17, 7.93))), b = h(n + 1.7);
   vec3 c = s < .42 ? vec3(1., .56, .21) : s < .72 ? vec3(1., .80, .56) : s < .9 ? vec3(.92, .96, 1.) : vec3(.80, 1., .86);
   return mix(c, b < .5 ? vec3(1., .60, .26) : vec3(.96, .95, .92), step(.86, h(n))) * mix(.45, 1.7, b * b) * step(h(n + 5.1), .965);
@@ -1058,6 +1064,8 @@ export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
 /** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
 export const needRoofs = (on) => (roof.wanted = on);
+/** something with a roof has come or gone near the eye */
+export const roofsDirty = () => (roof.files = -1);
 
 // ---- the shape of a stroke ----
 const strokes = { n: 0 };

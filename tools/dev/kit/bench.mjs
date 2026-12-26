@@ -17,7 +17,13 @@ if (what === 'open') {
   let log = [];
   p.setDefaultTimeout(180000);
   p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 600)));
-  p.on('console', (m) => /GPU stall|useProgram|GL Driver/.test(m.text()) || log.push(m.text().slice(0, 1500)));
+  p.on(
+    'console',
+    (m) =>
+      /GPU stall|useProgram|GL Driver/.test(m.text()) ||
+      log.includes(m.text().slice(0, 1500)) ||
+      log.push(m.text().slice(0, 1500)),
+  );
   await p.goto(`http://localhost:8800/${co}/${page}`);
   await p.waitForFunction(() => document.title === 'ready' || document.title === 'failed');
   let line = Promise.resolve();

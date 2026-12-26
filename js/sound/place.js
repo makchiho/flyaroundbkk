@@ -35,10 +35,27 @@ export function season(month, where) {
   return { wet, hot: about(month * 2, 8, 6), cool: about(month * 2, 0.6, 4.5) };
 }
 const HOUSES = /^(tv|fry|aircon|wok|mortar|vendor|broom|gecko\.house|crowd\.school)/;
+// Rows of rubber, oil palm and coconut are orchards to the ear, rubber half a forest. Where nobody knows yet what grows there it is open
+// country, for that is what most of it is; silence would be the one thing it is not.
+function known(near, town) {
+  const n = { ...near },
+    { rubber = 0, oilpalm = 0, coconut = 0, none = 0 } = near,
+    open = none > 0.5 ? none * (1 - 0.8 * town) : 0;
+  n.orchard = (n.orchard || 0) + rubber + oilpalm + coconut;
+  n.forest = (n.forest || 0) + 0.5 * rubber;
+  for (const [k, q] of [
+    ['crop', 0.4],
+    ['grass', 0.25],
+    ['shrub', 0.35],
+  ])
+    n[k] = (n[k] || 0) + q * open;
+  return n;
+}
 /* prettier-ignore */
 export function ambience(w) {
-  const { hour: h, near: n = {}, trees = 0, town = 0, road = 0, rain = 0, wet = 0, wind = 0.25, up = 2, high = 0, sea = 1e9, roof = 0, park = 0, region: where = 'central', weekday = 3, month = 5 } = w,
+  const { hour: h, near: seen = {}, trees = 0, town = 0, road = 0, rain = 0, wet = 0, wind = 0.25, up = 2, high = 0, sea = 1e9, roof = 0, park = 0, region: where = 'central', weekday = 3, month = 5 } = w,
     s = season(month, where),
+    n = known(seen, town),
     low = exp(-max(0, up - 2) / 45), // how close to the ground, for small things
     mid = exp(-max(0, up - 2) / 220), // for the noise of a town
     dry = 1 - ss(0.08, 0.55, rain),
@@ -60,6 +77,10 @@ export function ambience(w) {
     'city.far': cl(town * 1.3 + 0.12) * (0.4 + 0.6 * busy) * ss(3, 40, up + 40 * (1 - city)) * exp(-up / 3500),
     'road.tyres': cl(road) * busy * mid * (1 - 0.35 * wet),
     'road.wet': cl(road) * busy * wet * low,
+    // all the birds that are too far away or too many to tell apart, and the insects of the forest that never stop
+    'chorus.forest': ss(0.15, 0.7, forest) * cl(1.15 * dawn + 0.3 * day + 0.5 * about(h, 17.6, 1.2)) * dry * exp(-up / 160) * fair,
+    'chorus.village': cl(0.35 * village + 0.7 * fields + 0.6 * trees * (1 - 0.6 * city) + 0.5 * (n.orchard || 0)) * (1 - 0.7 * ss(0.3, 0.8, forest)) * cl(1.1 * dawn + 0.22 * day + 0.4 * about(h, 17.8, 1)) * dry * exp(-up / 120) * fair,
+    'insect.forest': ss(0.2, 0.8, forest) * (0.4 + 0.6 * max(night, dawn)) * (1 - 0.7 * rain) * exp(-up / 70) * fair,
     // insects and frogs. Cicadas belong to the hot months and the heat of the day, and once more to the last light
     'cicada.noon': leafy * (1 - 0.65 * ss(0.4, 1, forest)) * (0.12 + 0.88 * s.hot) * cl(noon + 0.8 * dusk) * dry * low * fair,
     'cicada.forest': ss(0.25, 0.8, forest) * (0.4 + 0.6 * s.hot) * cl(0.55 * noon + 0.2 * day + 1.1 * dusk) * dry * exp(-up / 90) * fair,
@@ -154,9 +175,10 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
     if (some > 0.7) return mean < 4.5 ? 'room' : mean < 30 ? 'hall' : 'under';
     return 'under';
   }
+  // trunks stop a ray as walls do, but they answer like leaves
+  if (forest > 0.5 && town < 0.3) return relief > 260 ? 'valley' : 'forest';
   if (near > 0.45) return 'soi';
   if (some > 0.45) return 'street';
-  if (forest > 0.5) return relief > 260 ? 'valley' : 'forest';
   if (relief > 160) return 'valley';
   // nothing is known of the walls yet: the density of the houses has to do
   if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
@@ -169,8 +191,8 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
 // last: seconds it goes on (for loops), g: so much louder than life, or the small things of a town drown in its traffic
 /* prettier-ignore */
 export const CALLS = {
-  'bird.koel': { g: 1.5, side: 260, up: 9 }, 'bird.bulbul': { g: 1.6, side: 90, up: 6 }, 'bird.myna': { g: 1.8, side: 90, up: 6 }, 'bird.sparrow': { g: 2.2, side: 60, up: 5 }, 'bird.dove': { g: 1.8, side: 110, up: 5 }, 'bird.spotted': { side: 150, up: 7 },
-  'bird.barbet': { side: 200, up: 12 }, 'bird.hill': { side: 240, up: 16 }, 'bird.forest': { side: 120, up: 11 }, 'bird.hornbill': { side: 500, up: 22 }, gibbon: { side: 1500, up: 24 }, 'cicada.dusk': { side: 200, up: 8 },
+  'bird.koel': { g: 1.5, side: 260, up: 9 }, 'bird.bulbul': { g: 1.6, side: 90, up: 6 }, 'bird.myna': { g: 1.8, side: 90, up: 6 }, 'bird.sparrow': { g: 2.2, side: 60, up: 5 }, 'bird.dove': { g: 1.8, side: 110, up: 5 }, 'bird.spotted': { g: 1.4, side: 150, up: 7 },
+  'bird.barbet': { g: 1.4, side: 200, up: 12 }, 'bird.hill': { g: 1.5, side: 240, up: 16 }, 'bird.forest': { g: 1.7, side: 120, up: 11 }, 'bird.hornbill': { g: 1.4, side: 500, up: 22 }, gibbon: { g: 2, side: 1500, up: 24 }, 'cicada.dusk': { side: 200, up: 8 },
   'bird.nightjar': { side: 240, up: 2 }, 'bird.owl': { side: 220, up: 10 }, 'bird.rooster': { g: 1.3, side: 260, up: 1 }, 'bird.hen': { side: 80, up: 0.3 }, 'bird.duck': { side: 130, up: 0.3 },
   'gecko.tokay': { g: 1.4, side: 130, up: 4 }, 'gecko.house': { g: 2, side: 36, up: 3 }, 'frog.tree': { side: 60, up: 1.5 }, 'dog.bark': { g: 1.7, side: 170, up: 0.5 }, 'dog.howl': { side: 420, up: 0.5 }, buffalo: { side: 260, up: 1.2 }, cow: { side: 300, up: 1.2 },
   'horn.far': { g: 2.2, side: 520, up: 1 }, 'vendor.truck': { g: 1.6, side: 300, up: 2.5 }, 'vendor.call': { g: 1.8, side: 130, up: 1.5 }, 'hand.bell': { g: 1.8, side: 160, up: 1 }, 'bamboo.clack': { g: 1.6, side: 180, up: 1 }, broom: { g: 2.4, side: 60, up: 0 }, 'wok.clank': { g: 2.6, side: 60, up: 1 }, mortar: { g: 2.2, side: 90, up: 1 },

@@ -107,6 +107,7 @@ export class Teller {
       if (now - T[0].t > 2500) T.shift();
     }
     const p = pulse(d, n, pace);
+    if (me.on) p.gap = Math.max(p.gap, 200); // nobody runs in there
     // things that happen at a moment: heard and seen from near, so they go at once
     if (since > 60 && d < 400 && (me.act !== L.act || me.mode !== L.mode || (me.bits ^ L.bits) & SEEN || !!me.seat !== !!L.seat || (me.on?.id !== L.on?.id))) return this.send(now, me, rest); // prettier-ignore
     if (me.seat) return since > p.gap * 2 && Math.abs(wrap(me.yaw - L.yaw)) > 0.5 && d < 100 ? this.send(now, me, true) : null;
@@ -194,7 +195,8 @@ export class Track {
         const q = ahead(last, last.rest ? 0 : Math.max(0, p.t - last.t) / 1000);
         return Math.hypot(q.E - p.E, q.N - p.N) > slip;
       });
-      const need = wrong ? now - Math.max(wrong.t, s.t - 600) : 0;
+      // in a train the place in there is told, without a speed: shown so late that the next one is known already
+      const need = s.on ? (gap < 600 ? now - last.t : 0) : wrong ? now - Math.max(wrong.t, s.t - 600) : 0;
       if (need > this.want) this.want += (Math.min(need, latest(d)) - this.want) * 0.6;
     }
     const from = L.length;
@@ -268,13 +270,38 @@ export class Track {
       if (p !== 'yaw') s[v] += o[v];
     }
     s.t = t;
-    for (const k of ['mode', 'bits', 'act', 'seat', 'on', 'rest']) s[k] = of[k];
+    for (const k of ['mode', 'bits', 'act', 'seat', 'rest']) s[k] = of[k];
+    s.on = of.on ? this.inside(t, dt, of) : (this.in = null);
     s.turn = of.turn;
     s.pitch += (of.pitch - s.pitch) * Math.min(1, dt * 8);
     s.roll += (of.roll - s.roll) * Math.min(1, dt * 8);
     s.age = of.act ? of.age + Math.max(0, t - of.t) / 1000 : 0;
     s.yaw = wrap(s.yaw);
     return s;
+  }
+  // the place in a train at that time, in its own axes, and how fast one walks there
+  inside(t, dt, a) {
+    const b = this.L[this.L.indexOf(a) + 1],
+      p = a.on,
+      q = b?.on?.id === p.id && b.t > t ? b.on : p,
+      // who has stood there for long set off just before the message
+      from = q === p ? 0 : Math.max(a.t, b.t - 350),
+      u = q === p ? 0 : clamp((t - from) / Math.max(1, b.t - from), 0, 1),
+      was = this.in?.id === p.id ? this.in : null,
+      I = was ?? (this.in = { ...p, vx: 0, vz: 0 });
+    if (!dt) return I;
+    const k = was ? 1 - Math.exp(-14 * dt) : 1,
+      { x, z } = I;
+    const to = (c) => p[c] + (q[c] - p[c]) * u - I[c],
+      far = Math.hypot(to('x'), to('z')) * k,
+      // late news are made good at a brisk walk, not with a leap
+      slow = far > 2.4 * dt && far < 4 * k ? (2.4 * dt) / far : 1;
+    for (const c of ['x', 'y', 'z']) I[c] += to(c) * k * slow;
+    I.yaw = wrap(I.yaw + wrap(p.yaw + wrap(q.yaw - p.yaw) * u - I.yaw) * k);
+    const e = 1 - Math.exp(-10 * dt);
+    I.vx += ((I.x - x) / dt - I.vx) * e;
+    I.vz += ((I.z - z) / dt - I.vz) * e;
+    return I;
   }
   // the latest place known, as good as can be told: for the map and for distances
   place(now, out = {}) {

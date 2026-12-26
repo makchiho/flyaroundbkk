@@ -4,9 +4,8 @@ State of `js/land/*` (without files.js, mapfiles.js, netfiles.js, frame.js) and 
 
 ## In one paragraph
 Heights, colours and kinds of ground for the whole country stream into windows round the eye; a quadtree of squares is drawn from them, with
-photographed grounds, grass, rice, stones, trees, distant woods and a sea on top. It runs in the browser on real tiles. One view has been called
-the best picture of the project so far: the coast north of Phuket (`docs/thailand/shots/ground-coast-north-of-phuket.jpg`). **The owner has seen
-it and it is the measure for everything else.** Much was written after that picture and has never been looked at: see "Never seen".
+photographed grounds, grass, rice, stones, trees, distant woods and a sea on top. The measure is in `docs/thailand/shots/ground-1.jpg` (flooded fields
+at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality, 1600 x 900, from the land's test page, not from the whole game.
 
 ## What stands, and where
 - `js/land/height.js`: the height of any place in country metres, without three.js, for page, workers and Node: `need` (fetch), `sample(E, N, step)`
@@ -24,8 +23,13 @@ it and it is the measure for everything else.** Much was written after that pict
 - `th/soil.webp`, `th/soils.webp` (phones): packed by `tools/soil.py` from CC0 photographs of Poly Haven, credited in index.html.
 
 ## How to look at it
-- `tools/dev/ground/shot.sh NAME "await look({E,N,up,yaw,pit,h,n:4})" ...`: the land alone, one picture for each piece of js. Yaw in degrees from north,
-  clockwise; `up` metres above the ground. Default is `?lite`; `LITE=0` for full quality. By hand: `js/land/test.html?live&at=98.95,18.8&up=2`.
+- `tools/dev/ground/open.sh`, then `tools/dev/ground/see.sh NAME "{E:-243071,N:-646545,up:1.7,yaw:20,pit:-4,h:16,n:3}" ...` -> `~/thai/shots/NAME.png`.
+  The page stays open and takes changed texts of `js/shade/` before every job: 10 to 20 s a view after 40 to 80 s for the first. Everything else
+  needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
+- **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
+  cuttings**: hills bury mountain roads there, and only there.
+- Black or blinking bits: let the shader say it. Replace its last line on the open page (a view can be any js) by one that paints isnan().
+- By hand: `js/land/test.html?live&at=98.95,18.8&up=2`. `shot.sh` is the older, slower way.
 - `node tools/dev/ground/glsl.mjs`: compiles all shaders of this part in two seconds (needs `glslang-tools`). Run it after every change of a shader.
 - `node tools/test/land.mjs` (heights on page = heights of the function; squares without gaps), `node tools/test/landpage.mjs` (sets the land up without
   a browser, laptop and phone, and finds uniforms nobody sets), `tools/dev/links.sh`.
@@ -34,35 +38,31 @@ it and it is the measure for everything else.** Much was written after that pict
 - Places (E, N): coast north of Phuket -244750, -607100; Patong's sand -243034, -646597; rubber -231784, -609761; oil palm -243620, -593471; mangrove
   -226276, -607300; paddies near Chiang Mai -166276, 566295; jungle -178932, 550239; Suthep -176564, 560029; karst -194934, -598067 and -198215, -609980.
 
-## Really seen (640 x 360, `?lite`, software rendering, all before the last dozen commits)
-- Coast north of Phuket, 1.7 m, 16 h: long grass, laterite path, palms, sea behind. Very good.
-- Rubber plantation, 10 h: rows are recognisable, floor much too dark and blue (`ground-rubber-too-dark.jpg`).
-- Paddy near Chiang Mai, 9 h: stubble, trees and hills good. Bangkok's photograph lay over the field: a fault of the test page, repaired since.
-- Basin of Chiang Mai from 60 m, 16.5 h: trees and far hills good, town ground bare, smooth and pinkish (`ground-chiang-mai-basin.jpg`).
-- Earlier: grass and footpaths on made-up land (`ground-early-views.jpg`).
+## Really seen
+Land alone, software rendering, brightness as in the game:
+- Patong at 1.7 m by day and night, from 120 m; the surf; coast north of Phuket; rubber; karst wall; jungle of Suthep.
+- Paddies near Chiang Mai at 9 h, sunset, in rain, from the air; Chiang Mai from Doi Suthep, and a sea of mist below it at sunrise (`w:'mist'`).
+- `shots/ground-regions.jpg`: the lily lake at 7.6 h on its real tile, oil palms, ridges in haze, Isan's fields, mangrove from the air, jungle floor.
+- Isan by day, evening and dawn, from 1.7 m and 60 m: red earth, cane, sugar palms. The Mekong (0_37) at evening from 250 m.
+Whole game: road 1004 to Doi Suthep on foot (banks, verges, undergrowth), Patong, all four edges of old Bangkok.
 
-## Never seen by anyone
-Written, compiled offline, set up in Node, but never in a picture. Expect faults:
-- the sea and a beach from close by: waves, breakers, foam, shallows, reflections of hills, two colours of sea, silt before Bangkok; tide line and ripples;
-- rock walls, stones, hills' shadows far away, caustics, lakes and rivers, the lilies;
-- repairs of what the lead asked for: grass closing to a meadow from 3 to 18 m, sky light on grass in the shade, light through leaves, sprays of
-  the light tree models broken into bunches (`bunches()` in js/shade/tree.js), light flecks on the forest floor;
-- gardens in towns, patches in far fields, yard trees of villages, level ground drawn with a quarter of the triangles, coarse skin for far water;
-- the whole city page with this land in it, the seam at Bangkok's old edge, night, rain, haze, a phone, and anything at full quality.
+## Never seen
+Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Known faults and doubts, worst first
-1. The list above. One wrong sign there can spoil every view, so look before you build.
-2. The seam at Bangkok's old area (E -25500..44500, N -30000..30000) has never been checked, neither in height nor in colour.
-3. Cost is above the wish (1.2 million triangles, 60 draws, 3 ms). The only browser numbers are of old code: 1.8 to 3.4 million triangles in the
-   whole test page, 5 to 44 ms for `draw()` on a machine with ten times its load. Several cuts were made since. Measured in Node with
-   `F=1 P=2 fly.mjs`, one place only, the paddies near Chiang Mai: ground 464 k triangles, plants 644 k, distant crowns 254 k, together 1.36 million; 12 draws;
-   `draw()` 4.3 ms of processor time. Single trees, shadows and the mirror are not in that.
-4. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel.
-5. Under heavy load the windows took 86 s to fill in Node, and one frame of `follow()` 157 ms. On a normal machine never measured. `far` and `wide` answer meanwhile.
-6. Isan has no look of its own beyond earth colours and scattered trees. No sugar palms: all sixteen slots for kinds of tree are taken.
-7. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
-8. `tools/test/page.mjs` (the whole page in Node, by `frames`) did not finish in 200 s after the last merge, on a machine with fifteen times its load, so nobody
-   knows whether it passes with this land in it. Run it first. `walk.mjs` was not run again either. land, landpage, frame, solid and worker pass.
+1. Bangkok's own ground (`GROUND_FS` in js/shade/ground.js, of `frames`) is flat and blurred, and next to the fields outside one sees it: a line of colour at
+   the edge. Heights and roads meet. The look of Bangkok is promised to stay, so this is the lead's to decide.
+   Inside its old rectangle (south of about N -27000) the Gulf is drawn as grey ground too; outside it is sea.
+2. No frame time on a graphics card is known. `tris.mjs` in flight: 390 to 470 k triangles for the whole game. On foot on road 1004 a still has 1.1 to
+   1.2 million (`lite`), the flooded fields 2.5 million at full quality, shadows and mirror included. Limit of the lead: 4 million.
+   `F=1 P=2 fly.mjs`, paddies: ground 410 k, plants 569 k, crowns 254 k; `draw()` 1.9 ms, `follow()` 0.4 ms of processor time.
+3. In rain and mist the first metres of a stubble field look washed out.
+4. Bamboo far off shows its stems as a yellow stump under a green ball.
+5. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel; none seen.
+6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
+7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
+   edge meets the border of a tile there can be a step.
+8. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
 ## Decisions, and roads not to walk again
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
@@ -71,26 +71,21 @@ Written, compiled offline, set up in Node, but never in a picture. Expect faults
 - The test page must change frames with `E.shift()`, never by writing `O`. Deep sea squares (`wet === 1`) skip their bed: nothing shows below 25 m.
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
+- Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
+- The satellite's colour is used for plants only where it is a colour (`vivid()`), and straw only where the picture is yellow (`parched()`).
+- Outside Bangkok the tree slots 7 and 14 are rubber and sugar palm (`WILD` in js/species.js).
+- One mirror a frame: the nearest flooded field or fresh water asks for it (`pool()` in show.js).
 
 ## Who waits for whom
 - From here to others: `frames` cuts roads through `cutAt()` and takes `level()` from js/th/pads.js. `mapdata` plants trees only in cells where `c[k][7]` is
-  above 0; all others are planted here. `isan` wants the lake at 167.5 m and should read `land.water()` once land tile 14_20 exists.
+  above 0; all others are planted here. `isan` wants the lily lake at 167.5 m; land tile 14_20 exists and the lilies lie on it.
 - To here: `andaman` offers `limestone()` in js/shade/limestone.js, meant for the `steep` branch of js/shade/land.js; they had not yet said that it looks
   right. `landdata` replaces tiles in place. `sky` owns haze, mist, night and wind.
-- Lines in files of others: js/shade/tree.js (`lean()`, `vRoot`, sky light through leaves, `bunches()`), js/engine.js (the mirror leaves out meshes named
-  'sea'), js/th/pads.js (`dry`), index.html and DATA.md (credits).
+- Lines in files of others: js/species.js, js/grow.js, js/trees.js (`WILD`), js/shade/tree.js (bark, `lean()`, `vRoot`, `bunches()`), js/shade/mirror.js (level
+  tolerance .9 m), js/shade/ground.js and js/engine.js (`uCityBox`: Bangkok's plain ends at its edge once the land is there; the mirror leaves out
+  meshes named 'sea'), js/th/pads.js (`dry`), index.html and DATA.md (credits).
 
-## The next ten steps
-1. Tests, then four pictures: Patong's beach, the coast north of Phuket, rubber, paddies. Repair what is broken before anything new.
-2. The coast again at full quality, 1600 x 900, until crowns, shade and meadow satisfy: this was the lead's order of wishes.
-3. The first ten metres everywhere: grass, soil, stones, leaves, paths. They come before the karst.
-4. Beach and sea from 1.7 m, 100 m and 300 m; then rocks and foam.
-5. The seam at Bangkok's edge, in the whole city, from 400 m and from the road.
-6. Measure triangles, draws and milliseconds in the page; bring them under the wish; then `?phone`.
-7. Karst bay with `limestone()`; check that towers stand as towers from 3 km.
-8. Northern hills in mist, Isan, southern hills: each to be known at a glance.
-9. Golden hour, moonlight, rain, haze; the shared wind in the grass.
-10. Drive and fly 20 km without a hole or a jolt.
-
-Postcards to aim for: (1) low sun through palms on the coast north of Phuket, wet sand and foam in front; (2) paddies under water near Chiang Mai in the blue
-hour, bunds leading to Doi Suthep in mist, moon in the water; (3) the path at your feet after rain, laterite, grass and fallen leaves close enough to touch.
+## Next steps
+1. The list "Never seen", and a drive of 20 km without a hole or a jolt.
+2. Bangkok's outskirts, if the lead agrees. 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
+5. `karstWall()` beside this part's own rock, and the better of the two. 6. Every region to be known at a glance: southern hills, central plain.

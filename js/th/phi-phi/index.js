@@ -48,11 +48,19 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90 });
+  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90, open: LANES });
   LANES.forEach((L, i) =>
-    lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, piece: 80, skip: [[0, i < 3 ? 9 : 3]] }),
+    lane(P, 'lane ' + i, L, {
+      off: 2.4,
+      seed: 20 + i,
+      y,
+      fill: 0.9,
+      piece: 80,
+      skip: [[0, i < 3 ? 9 : 3]],
+      open: [QUAY, ...LANES],
+    }),
   );
-  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120 });
+  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
   // ---- the pier ----
   P.part('pier', { near: 300 }, (g) => {
     const o = { mat: 'concrete', down: () => -5, piles: 5, pile: 0.5, thick: 0.4, colour: 0xb4b0a4 }; // prettier-ignore

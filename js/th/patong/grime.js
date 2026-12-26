@@ -1,12 +1,12 @@
 // What years of rain, salt and business leave on a town by the sea: bare flank walls with their paintings and scrawls, pipes, machines, cables, scooters, crates.
 const { sin, cos, PI, floor, max, min, round } = Math;
-const any = (n, k = 0) => { const x = sin(n * 73.3 + k * 151.9) * 43758.5453; return x - floor(x); }; // prettier-ignore
+export const any = (n, k = 0) => { const x = sin(n * 73.3 + k * 151.9) * 43758.5453; return x - floor(x); }; // prettier-ignore
 const arc = (x, y, r, a, b, n = 12, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = ((a + ((b - a) * i) / n) * PI) / 180; return [x + r * cos(t), y + r * k * sin(t)]; }); // prettier-ignore
 const SPRAY = [0xe83a7a, 0x2ab8c8, 0xf0c030, 0x6a3ab0, 0xf0f0ea, 0x3ab05a, 0xe86a2a];
 
 /** a painting over a whole wall, l wide and h high, its lower edge at y = 0: the bay at evening with a boat, a fish leaping, or great leaves */
 function mural(g, l, h, k) {
-  const P = (c, pts, z) => g.ink('paint', c, { age: 0.55, glow: 0.5 }).plate(pts, 0.015 + z * 0.013, 0); // prettier-ignore
+  const P = (c, pts, z) => g.ink('paint', c, { age: 0.95, glow: 0.3 }).plate(pts, 0.015 + z * 0.013, 0); // prettier-ignore
   const a = l / 2;
   g.solid(false);
   if (k % 3 === 0) {
@@ -133,9 +133,19 @@ export function machine(g) {
   g.ink('metal', 0x7a4a30, { age: 1 }).both((g) => g.box(0.3, -0.06, 0.24, 0.05, 0.06, 0.48, { under: true }));
 }
 /** crates of bottles, bins and black bags behind a house */
+export function crate(g, c, x, y, z, a) {
+  g.at(x, y, z, a, 1, (g) => {
+    g.ink('plain', 0x0c0c0d).box(0, 0.01, 0, 0.42, 0.21, 0.3);
+    g.ink('plain', c, { age: 0.8 })
+      .box(0, 0, 0, 0.46, 0.05, 0.34, { under: true })
+      .box(0, 0.19, 0, 0.46, 0.055, 0.34, { under: true });
+    if (!g.close) return void g.box(0, 0.1, 0, 0.45, 0.04, 0.33);
+    g.box(0, 0.1, 0, 0.45, 0.025, 0.33, { under: true }).both((g) => { for (const x of [0.215, 0.13, 0.045]) g.box(x, 0.05, 0, 0.025, 0.14, 0.336, { no: 'yY' }); g.box(0.218, 0.05, 0, 0.02, 0.14, 0.05, { no: 'yY' }); }); // prettier-ignore
+  });
+}
 export function crates(g, k = 1) {
-  for (let i = 0; i < 5; i++) { const n = 1 + floor(any(k, i) * 4); for (let j = 0; j < n; j++) g.ink('plain', [0xc83a2a, 0x2a6a4a, 0xe0b030, 0x2a5a9a][floor(any(k + i, j) * 4)]).at(i * 0.52 - 1.3, j * 0.27, 0.06 * any(i, j), 6 * (any(j, i) - 0.5), 1, (g) => g.box(0, 0, 0, 0.46, 0.25, 0.34)); } // prettier-ignore
-  g.ink('plain', 0x2f5a3a).at(1.7, 0, 0, 8, 1, (g) =>
+  for (let i = 0; i < 5; i++) { const n = 1 + floor(any(k, i) * 4); for (let j = 0; j < n; j++) crate(g, [0x7e2c22, 0x24503c, 0x9a7a2c, 0x28486e][floor(any(k + i, j) * 4)], i * 0.52 - 1.3, j * 0.27, 0.06 * any(i, j), 6 * (any(j, i) - 0.5)); } // prettier-ignore
+  g.ink('plain', 0x26442f, { age: 0.8 }).at(1.7, 0, 0, 8, 1, (g) =>
     g.box(0, 0.08, 0, 0.56, 0.85, 0.6, { top: 1.12 }).box(0, 0.95, 0.02, 0.66, 0.07, 0.72, { under: true }),
   );
   for (const [x, z, r] of [[2.35, 0.1, 0.34], [2.7, -0.12, 0.28], [2.5, 0.42, 0.26]]) g.ink('plain', 0x1a1a1e).ball(x, r * 0.72, z, r, r * 0.78, r * 0.9, 9).ball(x, r * 1.42, z, r * 0.16, r * 0.24, r * 0.16, 6); // prettier-ignore

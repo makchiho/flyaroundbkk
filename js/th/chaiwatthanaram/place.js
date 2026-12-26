@@ -11,8 +11,9 @@ export const place = {
     { x: 0, z: 0, r: 60, y: 0, soft: 10 },
   ],
   clear: [
-    [[-73, -110], [82, -110], [82, 126], [-73, 126]],
+    [[-73, -110], [82, -110], [82, 138], [-73, 138]],
     { poly: [[-53, -55], [82, -55], [82, 121], [-53, 121]], roads: true },
+    [[-34, 214], [30, 214], [22, 264], [-24, 264]], // the landing on the other bank, from where one sees it all
   ],
   replaces: [],
   about:
