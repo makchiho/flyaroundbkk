@@ -224,9 +224,9 @@ export function build(P) {
   posts.push([-4.4, 0, 60], [5.6, 0, 60], [-4.4, 0, 72], [5.6, 0, 72], [18, 0, -10], [17.4, 0, 14], [-20, 0, 30], [-14, 0, 62]); // prettier-ignore
   P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => lampPost(g, 3.2, { colour: 0x1c3c98 }), posts);
   for (const [x, , z] of posts) P.lamp(x, 3.2, z, 0.4, 0xffe8c8);
-  for (const z of [-9, -3, 3, 9]) P.lamp(0, 8, z, 0.7, 0x8fb0ff, { spark: false, r: 9 }); // the blue light inside
-  P.lamp(0, 7.4, -7.5, 0.9, 0xfff0dc, { spark: false, r: 6 });
-  P.lamp(0, 6, 14, 0.5, 0xffd8a0, { spark: false });
+  for (const z of [-3, 5, 11]) P.lamp(0, 8, z, 0.3, 0x3a56a0, { spark: false, r: 7 }); // the blue light inside, dim, so that the image stands out
+  P.lamp(0, 7.4, -7.5, 0.3, 0x9c8468, { spark: false, r: 5 });
+  P.lamp(0, 6, 14, 0.2, 0x9a7a50, { spark: false });
   P.copies('pots', { near: 30, close: 8, far: 200, solid: true }, (g) => pot(g, 0.8, 0x3f7a34), [[-7, 0, 27], [7, 0, 27], [-7, 0, 34], [7, 0, 34], [-9.6, 0, 17], [9.4, 0, 17], [-9.6, 0, 4], [9.4, 0, 4], [-9.6, 0, -9], [9.4, 0, -9]]); // prettier-ignore
   P.copies('benches', { near: 40, far: 180, solid: true }, (g) => bench(g, 1.8, 'granite', 0xc8d0e0), [[-10.6, 0, 27, 90], [-10.6, 0, 14, 90], [-10.6, 0, -13, 90], [10.2, 0, 27, -90], [10.2, 0, -26, -90]]); // prettier-ignore
   for (const [k, x, z, h] of [
