@@ -106,8 +106,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
   const whole = () => {
     // clear of the words beside it on a wide screen, of those below it on a narrow one
     const side = W > 760,
-      k = max(1660000 / max(200, H - (side ? 40 : 210)), 800000 / max(200, W - (side ? 420 : 20)));
-    return { E: 160000 - (side ? min(150, W * 0.1) * k : 0), N: -55000 - (side ? 0 : 85 * k), k };
+      k = max(1660000 / max(200, H - (side ? 40 : 290)), 800000 / max(200, W - (side ? 420 : 20)));
+    return { E: 160000 - (side ? min(150, W * 0.1) * k : 0), N: -55000 - (side ? 0 : 52 * k), k };
   };
   const clamp = (o) => {
     o.k = cl(o.k, CLOSE, max(FAR, whole().k * 1.1));
@@ -277,7 +277,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     const p = picked;
     if (b.classList.contains('sheet-close')) return shut();
     if (b.classList.contains('a-away')) return pick(null);
-    if (b.dataset.how) return (shut(), jump(p.E, p.N, { mode: b.dataset.how, name: { en: p.name, th: p.th }, kind: p.kind }));
+    if (b.dataset.how) return jump(p.E, p.N, { mode: b.dataset.how, name: { en: p.name, th: p.th }, kind: p.kind });
     switch (b.dataset.do) {
       case 'in':
         return zoom(0.5);
@@ -450,7 +450,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       const x = X(p.E),
         y = Y(p.N);
       if (x < -60 || y < -20 || x > W + 60 || y > H + 20) continue;
-      if (p.kind === 'P') k > 45 && k < 2100 && L.push([kept.stamps[p.id] ? 1 : 2, p, x, y]);
+      if (p.kind === 'P') k > 45 && !wish.shown && k < 2100 && L.push([kept.stamps[p.id] ? 1 : 2, p, x, y]);
       else if (k < 700) L.push([3 + (p.size > 3000 ? 0 : 1) + (k > 260 ? 2 : 0), p, x, y]);
     }
     for (const p of extra) {
@@ -483,6 +483,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     const a = cl(log2(cam.k / 420) / 1.2, 0, 1),
       show = a > 0.5 && !picked && !way.goal;
     if (wish.shown !== show) ((wish.shown = show), wish.box.classList.toggle('on', show), show && wish.show());
+    if (show) wish.lay((p) => Y(p.N), H);
     if (!a) return;
     g.globalAlpha = a;
     g.globalCompositeOperation = 'lighter';
@@ -490,12 +491,13 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       if (!p.famous) continue;
       const x = X(p.E),
         y = Y(p.N),
-        G = g.createRadialGradient(x, y, 0, x, y, 8);
+        R = min(8, H / 80),
+        G = g.createRadialGradient(x, y, 0, x, y, R);
       G.addColorStop(0, 'rgba(255,206,130,.95)');
       G.addColorStop(0.2, 'rgba(255,170,84,.5)');
       G.addColorStop(1, 'rgba(255,140,60,0)');
       g.fillStyle = G;
-      g.fillRect(x - 8, y - 8, 16, 16);
+      g.fillRect(x - R, y - R, 2 * R, 2 * R);
     }
     g.globalCompositeOperation = 'source-over';
     if (show) {
@@ -800,6 +802,20 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       dirty = true;
       requestAnimationFrame(tick);
       c.focus({ preventScroll: true });
+    },
+    /** Down into the picture of a place, and away as soon as the world itself is there: there() says so */
+    async dive(E, N, there) {
+      const till = performance.now() + 14000,
+        soon = performance.now() + (calm() ? 300 : 1500);
+      root.classList.add('going');
+      pick(null);
+      goTo(E, N, 0.45, 1.7);
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      while (performance.now() < soon || (performance.now() < till && !there())) await wait(80);
+      root.classList.add('gone');
+      await wait(700);
+      root.classList.remove('going', 'gone');
+      this.hide();
     },
     hide() {
       open = false;

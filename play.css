@@ -2069,7 +2069,13 @@ body:not(.fly) #go ~ #bar #fly {
 }
 #hud[data-hand='touch'] .h-radio.rest {
   visibility: visible;
-  opacity: 0.62;
+  opacity: 0.85;
+}
+.h-radio svg {
+  filter: drop-shadow(0 0 2px rgba(5, 8, 12, 0.9));
+}
+#hud[data-hand='touch'] .h-radio path {
+  stroke-width: 2;
 }
 #hud[data-hand='touch'] .h-radio.on {
   opacity: 1;
@@ -2192,11 +2198,9 @@ body:not(.fly) #go ~ #bar #fly {
 .a-wish {
   position: absolute;
   left: var(--l);
-  top: 50%;
-  transform: translateY(-46%);
+  top: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(4px, 1.6vh, 18px);
   max-width: 330px;
   opacity: 0;
   visibility: hidden;
@@ -2209,6 +2213,13 @@ body:not(.fly) #go ~ #bar #fly {
   visibility: visible;
 }
 .a-wish button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 330px;
+  min-height: 0;
+  padding: 0;
   text-align: left;
   transition: opacity 0.2s;
 }
@@ -2240,8 +2251,8 @@ body:not(.fly) #go ~ #bar #fly {
     left: 0;
     right: 0;
     top: auto;
+    top: auto;
     bottom: calc(var(--b) + 26px);
-    transform: none;
     flex-direction: row;
     gap: 14px;
     max-width: none;
@@ -2254,6 +2265,8 @@ body:not(.fly) #go ~ #bar #fly {
     touch-action: pan-x;
   }
   .a-wish button {
+    position: static;
+    transform: none !important;
     flex: 0 0 76%;
     scroll-snap-align: start;
   }
@@ -2265,9 +2278,6 @@ body:not(.fly) #go ~ #bar #fly {
   }
 }
 @media (max-height: 480px) and (min-width: 761px) {
-  .a-wish {
-    transform: translateY(-42%);
-  }
   .a-wish b {
     font-size: 19px;
   }
@@ -2281,4 +2291,19 @@ body:not(.fly) #go ~ #bar #fly {
     top: calc(var(--t) + var(--mini) + 72px);
     max-width: 62vw;
   }
+}
+
+#atlas.going {
+  pointer-events: none;
+}
+#atlas.going > :not(.a-map) {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+#atlas.gone {
+  opacity: 0;
+  transform: scale(1.25);
+  transition:
+    opacity 0.65s,
+    transform 0.65s ease-in;
 }

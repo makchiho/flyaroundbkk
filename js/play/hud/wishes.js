@@ -48,6 +48,21 @@ export function wishes(go, look) {
       [...box.children].forEach((b, i) => b.classList.toggle('at', list[i] === p));
       look();
     },
+    /** Each as level with its place as the others allow, so that the lines run straight across. y(place): its height on the screen */
+    lay(y, H) {
+      const B = [...box.children];
+      if (row()) return void (box.style.height = '');
+      const h = Math.max(...B.map((b) => b.offsetHeight)) + 6,
+        top = Math.min(84, H * 0.16),
+        low = H - 56,
+        at = list.map((p) => y(p) - 16);
+      for (let i = 0; i < at.length; i++) at[i] = Math.max(at[i], i ? at[i - 1] + h : top);
+      for (let i = at.length - 1; i >= 0; i--) at[i] = Math.min(at[i], i < at.length - 1 ? at[i + 1] - h : low - h);
+      B.forEach((b, i) => {
+        const s = `translateY(${Math.round(at[i])}px)`;
+        if (b.style.transform !== s) b.style.transform = s;
+      });
+    },
     /** Where the line to each begins: [place, x, y]. In a strip under the thumb there are no lines, only the light of the one in the middle */
     ends: () => (row() ? [] : [...box.children].map((b, i) => [list[i], b.firstChild.getBoundingClientRect()]).map(([p, r]) => [p, r.right + 12, (r.top + r.bottom) / 2])), // prettier-ignore
   };

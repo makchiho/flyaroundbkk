@@ -7,6 +7,8 @@ import { menu } from './menu.js';
 import { photo } from './photo.js';
 import { start } from './start.js';
 import { way, stop } from './way.js';
+import { ready } from '../solid.js';
+import { waiting } from '../../hooks.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
@@ -40,7 +42,7 @@ export function panels({ me, S, ctx, hud }) {
       map ||= atlas({
         me,
         way,
-        jump,
+        jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
         can: { drive: () => !!play.vehicles },
@@ -52,8 +54,21 @@ export function panels({ me, S, ctx, hud }) {
       map.hide();
       back();
     };
+  // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it
+  function dive(E1, N1, how) {
+    let there = false;
+    back();
+    map.dive(E1, N1, () => there && standing());
+    if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
+    jump(E1, N1, how)
+      .catch((e) => console.error('jump', e.stack || e))
+      .then(() => (there = true));
+  }
+  const standing = () => {
+    const { x, z } = play.me;
+    return play.mode === 'fly' || play.mode === 'map' || (ready(x, z, 30) && !waiting({ x, z }, 60) && E.idle?.() !== false);
+  };
   // ---- anywhere in the country ----
-  // the frames have their own way of doing this once they are there (play.jump); until then only what lies in the frame that is set
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot';
     if (mode !== 'fly') {
@@ -63,7 +78,6 @@ export function panels({ me, S, ctx, hud }) {
       if (q && q.d < 400) [E1, N1, how.yaw] = [q.E, q.N, how.yaw ?? q.dir];
     }
     stop();
-    if (play.jump) return play.jump(E1, N1, { ...how, mode, ride: how.ride || (play.ride ? play.ride.id : kept.garage.at(-1)) });
     const [x, z] = toScene(E1, N1);
     if (mode === 'fly') {
       play.enter('map');
@@ -72,6 +86,7 @@ export function panels({ me, S, ctx, hud }) {
     }
     if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
+  play.jump = jump; // the missions go by it too
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];
