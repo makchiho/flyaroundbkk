@@ -5,6 +5,7 @@ import { O } from './frame.js';
 import { land, cover, KIND } from './index.js';
 import { WEST, SOUTH } from './height.js';
 import { ring } from './ring.js';
+import { kept } from '../th/pads.js';
 import { PLANT_VS, PLANT_FS } from '../shade/land-plants.js';
 import { COMMON } from '../shade/common.js';
 const v = (value) => ({ value });
@@ -103,7 +104,7 @@ export function draw({ camera, high, sees, px }) {
   for (const r of rings) {
     const s = r.side,
       list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
-        if (!grows(E, N, s)) return null;
+        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'tree'))) return null;
         const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
         span[0] = y - 2.5 - s * 0.3;
         span[1] = y + 3.5 + s * 0.3;

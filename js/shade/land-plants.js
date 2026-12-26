@@ -3,6 +3,7 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL } from './land-soil.js';
+import { CUT_GLSL } from './cut.js';
 export const PLANT_VS = `
 #define COVERED(q) texture(tCover, q)
 precision highp float;
@@ -12,6 +13,7 @@ uniform float uTime, uWet;
 uniform vec3 uCam;
 ${LAND_GLSL}
 ${COVER_GLSL}
+${CUT_GLSL}
 ${PLACE_GLSL}
 attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
 attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
@@ -95,6 +97,10 @@ void main() {
   }
   vec2 w = landW(p);
   if (w.y > w.x + (k == 10. ? .5 : .02)) return;
+  // not on roads, nor under houses
+  vec4 cut = cutAt(p, w.x);
+  if (cut.y > .3 || cut.w > .1) return;
+  w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   // the blade
   float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
@@ -145,7 +151,7 @@ void main() {
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * pow(max(dot(-V, uSun), 0.), 3.) * .8;
   // and the sky does, from above and behind
-  c += vC * uSkyCol * vB.z * .5 * vB.y;
+  c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
   gl_FragColor = vec4(c, 1.);
 }
 `;

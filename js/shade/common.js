@@ -137,7 +137,7 @@ void soak(inout vec3 alb, inout vec3 M, vec3 P, vec3 V, float d, inout float rou
 }
 `;
 
-export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps of the town seen from above: colour, and in alpha how high it hangs.
+export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps of the town seen from above: colour, and in alpha how high above the sea it hangs.
 // The finest map that covers a place answers (js/lightmap.js).
 uniform sampler2D tLoc;
 uniform vec4 uLocA[4], uLocB[4];  // a map's west and north edge, 1 / width, 1 / depth ; where it lies on the sheet, and its size there
@@ -156,6 +156,7 @@ precision highp float;
 precision highp sampler2DShadow;
 uniform vec3 uCam, uSun, uSunCol, uSkyCol, uGndCol;
 uniform float uNight, uTime, uLitP, uFrame;
+uniform float uGrade;  // height of the ground round about
 uniform float uWet, uRain, uFlash;  // weather, all 0..1: standing water, falling rain, lightning
 uniform vec3 uStrike;  // direction to the last lightning stroke
 uniform sampler2D tSky, tNoise;
@@ -262,7 +263,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 F0 = mix(vec3(f0), alb, metal);
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);
-  c += gGlow * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(P.y, 0.) / 6.) + .018 * exp(-max(P.y, 0.) / 60.)) *
+  c += gGlow * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(P.y - uGrade, 0.) / 6.) + .018 * exp(-max(P.y - uGrade, 0.) / 60.)) *
        (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   c += dif * localLight(P, N);
   vec3 H = normalize(V + uSun);

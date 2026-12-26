@@ -2,6 +2,7 @@
 // The ground below it colours itself as seen through water (bedLight), the skin adds what the water throws back, the sky, hills and foam.
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
+import { MIRROR_GLSL } from './mirror.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] sea, [1] rivers and lakes
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[2], uBody[2];
@@ -61,6 +62,7 @@ export const SEA_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
 ${DEPTH_GLSL}
+${MIRROR_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uOld;
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
@@ -108,6 +110,8 @@ void main() {
       r = mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
     }
   }
+  vec4 near_ = mirrored(vP, N, d);
+  r = mix(r, near_.rgb, near_.a);
   r *= 1. + 1.3 * uNight;
   // its own colour; the picture from space knows where rivers bring mud and where the bay is green
   vec3 murk = mix(uMurk[0], uMurk[1], still), body = mix(uBody[0], uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));

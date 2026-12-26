@@ -3,11 +3,13 @@ import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
 import { DEPTH_GLSL } from './land-water.js';
+import { CUT_GLSL } from './cut.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
 precision highp int;
 ${LAND_GLSL}
+${CUT_GLSL}
 attribute vec4 iP;
 uniform vec4 uLook;  // eye x and z, its height above the ground, how fine (K of js/land/quadtree.js)
 uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 960: patterns are counted from there
@@ -21,7 +23,9 @@ void main() {
   vec2 odd = mod(g, 2.) * m;
   p -= vec2(odd.x, -odd.y) * cell;
   vQ = (iP.xy - uCorner) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
-  vP = vec3(p.x, landH(p), p.y);
+  // cut into the slope for a road, or banked up under it; a hand below the asphalt, which lies there on its own
+  vec4 c = cutAt(p, landH(p));
+  vP = vec3(p.x, c.x - .12 * c.y * c.y, p.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -44,6 +48,7 @@ ${LAND_NORMAL}
 ${PLACE_GLSL}
 ${SOIL_GLSL}
 ${DEPTH_GLSL}
+${CUT_GLSL}
 uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
@@ -71,6 +76,8 @@ void main() {
   vec3 sx = dFdx(vP), sy = dFdy(vP);
   float d = length(uCam - vP), px = max(length(gx), length(gy));
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
+  vec4 way_ = cutAt(vP.xz, 0.);
+  if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
   float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
   float fine_ = min(length(gx), length(gy)), k = d < uWoods ? groundKind(vP.xz) : 0.;
   if (wooded(k)) {
@@ -94,6 +101,7 @@ void main() {
     // trodden ways through grass, woods and groves
     float way = !trodden(k) ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
+    m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
     vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55), cb = S.cb * B.rgb;
     a = mix(ca, cb, m);
@@ -187,7 +195,13 @@ void main() {
     f0 = mix(f0, .025, wetness);
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
-  gl_FragColor = vec4(lit(a, N, vP, rough, 0., f0, ao), 1.);
+  vec3 c = lit(a, N, vP, rough, 0., f0, ao);
+  if (wooded(k) && d < uWoods) {
+    // light that has come down from leaf to leaf, and the few spots where the sun gets through
+    float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
+    c += a * ao * (uSkyCol * .7 + uSunCol * max(uSun.y, 0.) * (.035 + .30 * hole)) * (1. - smoothstep(uWoods * .7, uWoods, d));
+  }
+  gl_FragColor = vec4(c, 1.);
 }
 `;
 export const LAND_DEPTH = 'void main() { gl_FragColor = vec4(1.); }';

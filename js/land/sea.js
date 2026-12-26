@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { WAVE_FS } from '../shade/water.js';
 import { SEA_VS, SEA_FS } from '../shade/land-water.js';
+import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
 import { geo } from './frame.js';
 import { smooth, mix } from './noise.js';
@@ -38,7 +39,7 @@ export function init(ctx, geometry) {
   const m = E.mat(
     SEA_VS,
     COMMON + SEA_FS,
-    { ...ctx.own, tSea: v(sheet.texture) },
+    { ...ctx.own, ...mirror, tSea: v(sheet.texture) },
     {
       transparent: true,
       blending: THREE.CustomBlending,

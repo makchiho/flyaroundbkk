@@ -18,7 +18,7 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
     const [a0, b0] = H.midOf(E0, N0),
       [a1, b1] = H.midOf(E1, N1),
       all = [];
-    for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) all.push(H.loadMid(c, b));
+    if (l === 3) for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) all.push(H.loadMid(c, b));
     await Promise.all(all);
   }
   for (let j = 0, q = 0; j < h; j++) {

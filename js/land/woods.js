@@ -1,6 +1,7 @@
 // Which trees stand in a square of 625 m, by what covers the ground: jungle, rubber and oil palm in lines, coconuts behind the beach, a few old
 // trees left standing among the paddies. Runs in the worker; js/land/forest.js puts them up with the city's own trees (js/trees.js).
 import * as H from './height.js';
+import { kept } from '../th/pads.js';
 import { slotOf, byBins } from '../species.js';
 import { field } from './fields.js';
 import { hash, noise, clamp, smooth } from './noise.js';
@@ -46,7 +47,7 @@ export async function woods({ a, b, thin = 1 }) {
       y = N - N0;
     if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
     if (H.old(E, N) || (on && on(E, N) >= VERGE)) return;
-    if (H.shoreAt(E, N) > -2.5) return;
+    if (H.shoreAt(E, N) > -2.5 || !kept(E, N, 'tree')) return;
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,

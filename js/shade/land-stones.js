@@ -1,6 +1,7 @@
 // Stones and boulders near the eye: one instance is one stone, a ball pushed out of shape; the place it lies on says how large and how many.
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
+import { CUT_GLSL } from './cut.js';
 import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
 export const STONE_VS = `
 #define COVERED(q) texture(tCover, q)
@@ -10,6 +11,7 @@ uniform sampler2D tNoise;
 uniform vec3 uCam, uEarth;
 ${LAND_GLSL}
 ${COVER_GLSL}
+${CUT_GLSL}
 ${PLACE_GLSL}
 attribute vec4 iP;  // the square: west and south edge in the scene, side, a number of its own
 uniform vec2 uCorner;
@@ -38,6 +40,9 @@ void main() {
   if (fract(b.x * 37. + a.y) > dens) return;
   if (trodden(k) && pathway(q) < .6) return;
   vec2 g = landW(p);
+  vec4 cut = cutAt(p, g.x);
+  if (cut.y > .1 || cut.w > .05) return;
+  g.x = cut.x;
   float turn = a.x * 40.;
   vec3 o = normalize(position), s = vec3(1., .55 + .35 * a.y, .7 + .5 * b.y);
   // cut by planes and rounded by the weather
