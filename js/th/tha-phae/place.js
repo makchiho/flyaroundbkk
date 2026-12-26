@@ -12,5 +12,5 @@ export const place = {
   ],
   clear: [[[-116, -4.4], [70, -4.4], [75, 3], [75, 28.6], [29, 29.6], [-5.6, 47], [-14, 48], [-54, 40.4], [-86, 33.4], [-102, 26.6], [-116, 24]]],
   about:
-    'The eastern gate of the old town, named after the landing of the rafts on the river Ping. Wall and gate were built up again in 1985 after old photographs; the square before them is where the town meets.',
+    'The eastern gate of the old town, named after the landing of the rafts on the river Ping. Wall and gate were built up again in 1985 and 1986 with the help of an old photograph; the square before them is where the town meets.',
 }; // prettier-ignore

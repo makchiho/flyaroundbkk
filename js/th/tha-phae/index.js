@@ -1,5 +1,5 @@
-// Tha Phae Gate, Chiang Mai, with its square between the two ends of the moat. Outlines of the wall, square, moat, trees and the fountain from the
-// open map; heights of wall (4.4 m) and towers (6.4 m) worked out from what the openings and people beside them look like in descriptions.
+// Tha Phae Gate, Chiang Mai, with its square between the two ends of the moat. Outlines of the wall, square, moat, trees and the fountain from the open
+// map; the years from Wikipedia. Guessed: the heights of wall (4.4 m) and towers (6.4 m), and the pattern of the paving.
 import { bench, flag, lampPost, tung } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
@@ -162,7 +162,7 @@ function life(P) {
   P.sound('market', -76, 1.5, 25, { r: 32 });
   P.sound('water', 90, 0, 15, { r: 24 });
   P.sound('birds', -60, 8, 18, { r: 45 });
-  P.point({ id: 'gate', name: 'Tha Phae Gate', local: 'ประตูท่าแพ', x: 0, z: 9, r: 6, kind: 'view', about: { en: 'The landing of rafts, tha phae, lay a kilometre to the east on the river Ping, where traders came in by water. The gate leaves of teak were hung when wall and towers were built up again in 1985.', th: 'ท่าแพอยู่ห่างออกไปทางตะวันออกราวหนึ่งกิโลเมตรริมแม่น้ำปิง เป็นที่พ่อค้าขึ้นจากเรือ บานประตูไม้สักติดตั้งเมื่อสร้างกำแพงและป้อมขึ้นใหม่ใน พ.ศ. 2528' } }); // prettier-ignore
+  P.point({ id: 'gate', name: 'Tha Phae Gate', local: 'ประตูท่าแพ', x: 0, z: 9, r: 6, kind: 'view', about: { en: 'The landing of rafts, tha phae, lay a kilometre to the east on the river Ping, where traders came in by water. The gate first bore the name of a village, Chiang Rueak; what stands here was built up again in 1985 and 1986.', th: 'ท่าแพอยู่ห่างออกไปทางตะวันออกราวหนึ่งกิโลเมตรริมแม่น้ำปิง เป็นที่พ่อค้าขึ้นจากเรือ เดิมประตูนี้ชื่อเชียงเรือกตามชื่อหมู่บ้าน ที่เห็นอยู่สร้างขึ้นใหม่ในช่วง พ.ศ. 2528–2529' } }); // prettier-ignore
   P.point({ id: 'pigeons', name: 'The pigeons', local: 'นกพิราบ', x: -13, z: 21, r: 5, kind: 'view', about: { en: 'They have lived here as long as anybody sells corn. The town asks people not to feed them any more.', th: 'อยู่กันมานานเท่าที่มีคนขายข้าวโพด ปัจจุบันทางเมืองขอความร่วมมืองดให้อาหาร' } }); // prettier-ignore
   P.point({ id: 'stalls', name: 'Evening stalls', local: 'ร้านริมคูเมือง', x: -78, z: 23, r: 5, kind: 'food', about: { en: 'Sticky rice, sai ua sausage, mango. On Sundays the market runs from here all the way down Ratchadamnoen Road.', th: 'ข้าวเหนียว ไส้อั่ว มะม่วง วันอาทิตย์มีถนนคนเดินจากตรงนี้ไปตลอดถนนราชดำเนิน' } }); // prettier-ignore
 }
