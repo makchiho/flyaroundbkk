@@ -33,6 +33,7 @@ import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { ambience, due, region, surroundings } from '../sound/place.js';
+import { Passers, Stands } from '../sound/passers.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
@@ -82,6 +83,7 @@ export function init() {
   hooks.shift.push((dx, dz) => {
     [trees, ways, rails].forEach((m) => m.clear());
     desk.shift(dx, dz);
+    passers.shift(dx, dz);
     given = [];
     for (const s of spots) if (s.at) s.at = null;
   });
@@ -154,6 +156,10 @@ function listen() {
   game.on('story', (what) => {
     if (what === 'end') score.mood(null);
     else if (what === 'done') cue('won');
+  });
+  game.on('stall', (what) => {
+    if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
+    else if (what === 'fuel') play('fuel', { ...feet(0.8), last: 3.5, soft: 0.2, bus: 'own', patience: 2 });
   });
   // another province: once, and not again on the way back over the border
   let last = null,
@@ -446,6 +452,18 @@ function traffic(e, dt) {
   }
   if (river) sail(e);
 }
+// ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
+const passers = new Passers(desk, toCountry, toScene),
+  stands = new Stands(desk);
+let transit = null;
+function others(ear) {
+  if (mods?.transit && !transit) {
+    transit = {};
+    import('../th/transit/index.js').then((m) => (transit = m));
+  }
+  if (transit?.passing) passers.look(ear, clock.time(), transit.passing);
+  stands.look(ear, hooks.stalls);
+}
 // and on the river the nearest boat that has one
 let boat = null;
 function sail(e) {
@@ -562,6 +580,7 @@ export function update(dt, eye) {
   if (flying && b.state) fly(b.state);
   else park();
   traffic(ear, passed);
+  passers.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
@@ -572,6 +591,7 @@ export function update(dt, eye) {
     follow(ear);
     survey(now, up, under);
     famous(ear, now);
+    others(ear);
   }
   calls(ear);
   struck(ear, under);
@@ -704,6 +724,7 @@ function struck(ear, under) {
     from = struckTo;
   struckTo = t;
   if (abs(t - from) > 3 || under) return;
+  stands.call(from, t);
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
       // whoever calls sits now here, now there; a bell stays where it hangs
