@@ -407,12 +407,8 @@ export function typify(cell, E0, N0, S, landKind = null) {
       });
       fronts[at] = true;
     }
-    // Bangkok's own houses keep the fronts they always had, street or not, as long as there is some air before the wall
-    if (!landKind && o.k !== 1)
-      fronts = fronts.map((f, i) => {
-        const [x, z, nx, nz, l] = o.walls[i];
-        return f || (l > 2.2 && (o.ring || wasFront(i, o.L, o.W)) && plan.free(x, z, nx, nz, 3) > 2.4);
-      });
+    // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
+    if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
     // who lives next door
     let near = 0,
       twins = 0;
