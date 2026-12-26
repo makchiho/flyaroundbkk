@@ -18,7 +18,7 @@ ${COVER}attribute vec4 iR;
 uniform vec4 uHere;
 uniform vec3 uCam, uGone;  // uGone: how far wind and weight have carried them
 uniform vec4 uMix;  // shares, one on top of the other: leaves, petals, ash; the rest are fireflies
-uniform float uTime, uGold;
+uniform float uTime, uGold, uPulse;  // uPulse: fireflies of the mangroves flash together
 varying vec3 vP, vN;
 varying vec2 vQ;
 flat varying vec4 vK;  // kind, tone, light of its own
@@ -37,7 +37,10 @@ void main() {
   vK = vec4(k, r, 0., 0.);
   if (k > 2.5) {
     // a glow that swells and fades, each in its own time
-    float g = pow(max(sin(t * (1.1 + r) + a.y), 0.), 6.);
+    float alone = pow(max(sin(t * (1.1 + r) + a.y), 0.), 6.), all = pow(max(sin(t * 6.1 + sin(a.y) * .35), 0.), 3.) * (.55 + .45 * sin(t * .37 + a.x * .1));
+    float g = mix(alone, all, uPulse), far = length(q);
+    s = max(.03, far * .0034);  // a spark is never smaller than the eye can hold, only fainter
+    vK.w = min(1., .012 / s * 2.2);
     vK.z = g;
     keep *= step(.02, g) * step(o.y, uHere.y + 4.5);
   }
@@ -65,7 +68,8 @@ void main() {
   if (vK.x > 2.5) {
     float d = dot(vQ, vQ);
     if (d > 1.) discard;
-    gl_FragColor = vec4(vec3(.62, 1., .16) * 5. * vK.z * (1. - d), 1.);
+    d = 1. - d;
+    gl_FragColor = vec4(vec3(.62, 1., .16) * (9. * d * d * d * d + .5 * d * d) * vK.z * vK.w * 1.6, 1.);
     return;
   }
   // a leaf is pointed at both ends, a petal round
@@ -80,7 +84,7 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }
 `;
-const U = { uMix: v(new THREE.Vector4()), uGone: v(new THREE.Vector3()), uGold: v(0.5) };
+const U = { uMix: v(new THREE.Vector4()), uGone: v(new THREE.Vector3()), uGold: v(0.5), uPulse: v(0) };
 let mesh = null,
   most = 0,
   look = 0,
@@ -139,7 +143,7 @@ function share(x, z) {
     Math.min(1, trees * (south ? 0.15 : LEAVES[m]) * windy * dry * 0.55),
     Math.min(1, Math.min(trees, 0.6) * PETALS[m] * windy * dry * 0.4),
     ss(0.3, 0.9, now.smoke) * dry * 0.6,
-    evening * dry * warm * (damp ? 1 : 0.25) * Math.min(1, trees + 0.3) * (1 - ss(0.05, 0.3, here.town)) * 0.35,
+    evening * dry * warm * (damp ? 1 : 0.25) * Math.min(1, trees + 0.3) * (1 - ss(0.05, 0.3, here.town)) * 0.5,
   ];
 }
 export function step(dt, eye) {
@@ -151,6 +155,8 @@ export function step(dt, eye) {
     want = Math.min(1, sum);
     if (sum > 0.01) U.uMix.value.set(s[0] / sum, (s[0] + s[1]) / sum, (s[0] + s[1] + s[2]) / sum, 0);
     U.uGold.value = here.lat < 14 ? 0.35 : 0.55;
+    // along the klongs and river mouths from Amphawa south whole trees of them keep time
+    U.uPulse.value = here.lat < 14 && here.lon < 102.5 ? 0.9 : 0;
     needRoofs(want > 0.01);
   }
   const n = Math.round(most * want);

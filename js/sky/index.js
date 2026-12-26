@@ -645,7 +645,7 @@ function relight() {
   const Lm = lumA,
     clear = A.map(
       (q, k) =>
-        (q + (Lm * [1.0, 1, 0.98][k] - q) * 0.4 * day) * (1 + 0.12 * day) +
+        (q + (Lm * [1.0, 1, 0.98][k] - q) * (0.4 - 0.2 * gold) * day) * (1 + 0.12 * day) +
         nt * (1 - 0.62 * dark) * [0.0095, 0.0125, 0.0235][k] +
         0.7 * sky.uBlue.value.getComponent(k),
     );
@@ -712,6 +712,9 @@ function relight() {
     lamps = lit_;
   G.uHere.value.set(lamps, here.ground, here.floor, wx.heat);
   AIR.uShim.value = wx.heat;
+  // half the sky glows and the other half is blue, from an hour before the sun goes down until the afterglow is out
+  const gild = (ss(-0.13, -0.03, sy) * (1 - ss(0.12, 0.36, sy)) * (1 - deck)) / (Math.hypot(sx, sz) || 1);
+  G.uGild.value.set(sx * gild, sz * gild);
   G.uGndCol.value.set(
     0.26 * (sc.x * up * 0.7 + A[0]) + nt * lamps * 0.028,
     0.235 * (sc.y * up * 0.7 + A[1]) + nt * lamps * 0.018,

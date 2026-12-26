@@ -934,7 +934,7 @@ void main() {
   vec2 u0 = vUv;
   // hot air trembles over the ground: what is seen far away through it wavers
   if (uShim > .01 && zb < .9999999) {
-    float a = uShim * smoothstep(90., 700., d) * exp(-max(P.y - uFloor, 0.) / 14.) * exp(-max(uCam.y - uFloor, 0.) / 25.);
+    float a = uShim * smoothstep(90., 700., d) * exp(-max(P.y - uGround, 0.) / 14.) * exp(-max(uCam.y - uGround, 0.) / 25.);
     u0.y += a * 2.2 * uPx.y * (textureLod(tNoise, vec2(vUv.x * 5., vUv.y * 26. - uTime * .35), 0.).r - .5) * 2.;
   }
   vec3 c = textureLod(tC, u0, 0.).rgb;

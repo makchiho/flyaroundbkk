@@ -4,7 +4,7 @@
 // its own at its own height. A quarter-size pass walks through it; the haze pass lays the result over the picture (see between() in sky.js).
 // Nothing runs while there is neither fog nor hill cloud.
 import * as THREE from 'three';
-import { G, camera, pass, post, rt } from '../engine.js';
+import { G, Q, camera, pass, post, rt } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -16,6 +16,8 @@ const N = 48,
   STEP = 1500,
   TILE = 48000; // all patterns repeat over this many metres, so that they stay put when the frame of the scene moves
 export const FS = `
+#define STEPS 44
+#define COARSE 1.
 precision highp float;
 precision highp sampler3D;
 varying vec2 vUv;
@@ -75,12 +77,12 @@ void main() {
   // the sun shines through the fog more than it is thrown back by it
   float ahead = .30 + .55 * pow(mu, 4.) + 1.5 * pow(mu, 24.);
   t += j * 14.;
-  for (int i = 0; i < 44; i++) {
+  for (int i = 0; i < STEPS; i++) {
     if (t >= end || T < .02) break;
     vec3 P = uCam + D * t;
     vec4 m = low(P.xz);
     vec3 s = thick(P, m);
-    float dt = clamp(t * .10, 9., 60. + t * .012);
+    float dt = clamp(t * .10, 9., 60. + t * .012) * COARSE;
     if (s.x < 1e-5) {
       // clear air: leap towards the top of the fog, not quite reaching it, and from hill to hill, by less than the map can hide
       float gap = P.y - m.r - uFog.y * 2.2, a = uFog.x <= 0. ? 9e3 : gap > 0. ? min(gap / max(-D.y, .03) * .75, 5000.) : t * .05, b = 9e3;
@@ -255,7 +257,8 @@ export function stepMist(c, u) {
     newMap();
     own.tVol = sky.tVol;
     for (const k in own) if (own[k].late) own[k] = G[own[k].late];
-    M = post(FS, { ...u, ...own });
+    // phones take fewer and longer steps
+    M = post(Q.mirror ? FS : FS.replace('STEPS 44', 'STEPS 28').replace('COARSE 1.', 'COARSE 1.5'), { ...u, ...own });
     M.name = 'mist';
   }
   // the map follows the eye
