@@ -78,7 +78,7 @@ void main() {
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
-  if (k < 0. || k == 9.) return;
+  if (k < 0. || k == 9. || k > 16.5) return;
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
   float clump = clamp(n1.r * 1.5 + n2.g * .9 - .75, 0., 1.);

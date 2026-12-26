@@ -5,6 +5,8 @@ import * as files from './files.js';
 const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
+// a worker's addresses begin at its own file
+if (typeof document === 'undefined' && globalThis.location) files.setRoot(new URL('../../th/land/', import.meta.url).href);
 let real = null; // index of the files, or false
 const search = globalThis.location?.search || '',
   asked = /[?&]made\b/.test(search),
@@ -63,7 +65,12 @@ export async function mid(a, b) {
   const T = await files.wide(a, b);
   if (!T) return null;
   const k = T.k ? files.cover(T) : null;
-  return { ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 }, h: metres(files.heights(T, 513)), k, nk: k ? Math.sqrt(k.length) : 0 };
+  return {
+    ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
+    h: metres(files.heights(T, 513)),
+    k,
+    nk: k ? Math.sqrt(k.length) : 0,
+  };
 }
 export const picture = async (A, B) => {
   const i = await index();

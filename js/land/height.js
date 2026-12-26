@@ -131,24 +131,34 @@ function shares(t) {
     { k, nk } = t;
   if (!k) return o;
   const q = nk / M,
-    sum = new Uint16Array(514 * 514 * 4),
-    n = new Uint16Array(514 * 514);
-  // every spot of cover counts for the four heights round it
+    sum = new Uint8Array(M * M * 4), // how many spots of each square
+    most = q * q;
   for (let y = 0; y < nk; y++) {
-    const j = Math.floor((y + 0.5) / q);
-    for (let x = 0; x < nk; x++) {
-      const m = part[k[y * nk + x] & 31],
-        i = Math.floor((x + 0.5) / q);
-      for (let c = 0; c < 4; c++) {
-        const a = (j + (c >> 1)) * 514 + i + (c & 1);
-        n[a]++;
-        if (m) for (let b = 0; b < 4; b++) if ((m >> b) & 1) sum[a * 4 + b]++;
+    const j = Math.floor(y / q) * M;
+    for (let i = 0, a = y * nk; i < M; i++)
+      for (let x = 0; x < q; x++, a++) {
+        const m = part[k[a] & 31];
+        if (!m) continue;
+        const c = (j + i) * 4;
+        if (m & 1) sum[c]++;
+        else if (m & 2) sum[c + 1]++;
+        else if (m & 4) sum[c + 2]++;
+        else sum[c + 3]++;
       }
+  }
+  // every height takes from the four squares round it
+  for (let j = 0; j < 513; j++) {
+    const v = Math.max(0, j - 1) * M,
+      w = Math.min(M - 1, j) * M;
+    for (let i = 0; i < 513; i++) {
+      const x = Math.max(0, i - 1),
+        y = Math.min(M - 1, i),
+        c = (j * 513 + i) * 4;
+      for (let b = 0; b < 4; b++)
+        o[c + b] =
+          (255 * (sum[(v + x) * 4 + b] + sum[(v + y) * 4 + b] + sum[(w + x) * 4 + b] + sum[(w + y) * 4 + b])) / (4 * most);
     }
   }
-  for (let j = 0; j < 513; j++)
-    for (let i = 0; i < 513; i++)
-      for (let b = 0; b < 4; b++) o[(j * 513 + i) * 4 + b] = (255 * sum[(j * 514 + i) * 4 + b]) / Math.max(1, n[j * 514 + i]);
   return o;
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
@@ -275,6 +285,14 @@ export function farKind(E, N) {
     return m.k[Math.min(m.nk - 1, Math.floor((N - m.n) * q)) * m.nk + Math.min(m.nk - 1, Math.floor((E - m.e) * q))];
   }
   return distant(E, N) < -0.5 ? 9 : 0;
+}
+/** for the distance: whether low ground there is sea */
+export function isSea(E, N) {
+  if (old(E, N)) return false;
+  const t = tile(...tileOf(E, N));
+  if (t) return shore(t, E, N) > 0 && surface(t, E, N) < 0.3;
+  const m = mids.get(name(...midOf(E, N)));
+  return m?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
 }
 // Tiles further out, of which only the heights are wanted
 const lights = new Map();
@@ -488,6 +506,20 @@ export function water(E, N) {
   const t = find(E, N);
   if (!t) return whole && distant(E, N) < -0.5 ? 0 : null;
   return shore(t, E, N) > 0 ? surface(t, E, N) : null;
+}
+/** metres to the shore, positive on water; far from any less than -250 */
+export function shoreAt(E, N) {
+  const t = old(E, N) ? null : find(E, N);
+  return t ? shore(t, E, N) : -300;
+}
+/** how steep the surveyed ground is there: 1 is 45 degrees */
+export function slope(E, N) {
+  const t = find(E, N);
+  if (!t) return 0;
+  const i = clamp(Math.round((E - t.e) / D), 0, T) + 1,
+    j = clamp(Math.round((N - t.n) / D), 0, T) + 1,
+    q = j * P + i;
+  return Math.hypot(t.h[q + 1] - t.h[q - 1], t.h[q + P] - t.h[q - P]) / (2 * D);
 }
 /** what kind of water: 1 sea, 2 river, 3 lake, 4 canal, 5 pond, 0 unknown */
 export function waterKind(E, N) {

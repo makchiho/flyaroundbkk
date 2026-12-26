@@ -5,6 +5,8 @@ import { land, uniforms, C } from './index.js';
 import * as cover from './cover.js';
 import * as stream from './stream.js';
 import * as plants from './plants.js';
+import * as forest from './forest.js';
+import * as sea from './sea.js';
 import { OLD } from './height.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
@@ -14,6 +16,7 @@ const v = (value) => ({ value });
 let E,
   G,
   grid,
+  skin, // the squares with water
   main,
   phone = false,
   K = 3.2;
@@ -22,7 +25,16 @@ const MOST = 1400, // squares at once
   oldBox = v(new THREE.Vector4()),
   corner = v(new THREE.Vector2());
 export const stat = { squares: 0, tris: 0, ms: 0 };
-export const own = { ...uniforms, ...cover.uniforms, ...soil, uLook: look, uOld: oldBox, uCorner: corner, uWoods: v(1500) };
+export const own = {
+  ...uniforms,
+  ...cover.uniforms,
+  ...soil,
+  ...sea.water,
+  uLook: look,
+  uOld: oldBox,
+  uCorner: corner,
+  uWoods: v(1500),
+};
 // 32 x 32 squares, two triangles each, counted in whole numbers from the south-west corner
 function mesh() {
   const n = 33,
@@ -74,7 +86,10 @@ export async function init(ctx) {
   main.frustumCulled = false;
   main.matrixAutoUpdate = false;
   E.scene.add(main);
-  if (!new URLSearchParams(location.search).has('noplants')) plants.init({ E, own, phone });
+  plants.init({ E, own, phone });
+  skin = list();
+  sea.init({ E, G, own, phone }, skin);
+  forest.init({ E, own, phone, ask: stream.spare });
   land.on = true;
 }
 let last = 0,
@@ -85,35 +100,45 @@ export function follow(eye) {
   last = t;
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
+  forest.follow(eye, up);
 }
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
     g = main.geometry,
-    a = g.attributes.iP.array;
-  let n = 0;
+    a = g.attributes.iP.array,
+    w = skin.attributes.iP.array;
+  let n = 0,
+    m = 0;
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 960 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 960) * 960 - O.x, Math.floor((e.z + O.z) / 960) * 960 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  select(e, up, K, sight(pv), (x, z, s, l) => {
+  const sees = sight(pv);
+  select(e, up, K, sees, (x, z, s, l, lo, hi, wet) => {
     if (n >= MOST) return;
     a[n * 4] = x;
     a[n * 4 + 1] = z;
     a[n * 4 + 2] = s;
     a[n * 4 + 3] = l;
+    if (wet) w.set([x, z, s, l], m++ * 4);
     n++;
   });
   send(g, n);
+  send(skin, m);
+  sea.colours(e.x + O.x, -e.z - O.z);
+  sea.draw(m);
   main.visible = n > 0;
   // one dot of the picture, in metres at a distance of one metre
-  plants.draw({ camera, high: up, pv, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
+  plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
+  forest.draw({ camera, high: up, sees });
   stat.squares = n;
+  stat.wet = m;
   stat.tris = n * 2048;
-  stat.plants = plants.stat.tris;
+  Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();

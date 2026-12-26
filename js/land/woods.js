@@ -1,0 +1,152 @@
+// Which trees stand in a square of 625 m, by what covers the ground: jungle, rubber and oil palm in lines, coconuts behind the beach, a few old
+// trees left standing among the paddies. Runs in the worker; js/land/forest.js puts them up with the city's own trees (js/trees.js).
+import * as H from './height.js';
+import { slotOf, byBins } from '../species.js';
+import { field } from './fields.js';
+import { hash, noise, clamp, smooth } from './noise.js';
+import { built, YARD, VERGE } from './built.js';
+export const CELL = 625;
+const s = slotOf;
+// kinds of tree with their share
+const pick = (list, r) => {
+  for (const [k, share] of list) if ((r -= share) <= 0) return s[k];
+  return s[list[0][0]];
+};
+const JUNGLE = [
+    ['angsana', 0.3],
+    ['fig', 0.24],
+    ['tamarind', 0.16],
+    ['mango', 0.14],
+    ['rain', 0.08],
+    ['rain2', 0.08],
+  ],
+  DRY = [
+    ['tamarind', 0.34],
+    ['angsana', 0.3],
+    ['mango', 0.2],
+    ['rain2', 0.16],
+  ],
+  FIELD = [
+    ['rain', 0.3],
+    ['tamarind', 0.3],
+    ['mango', 0.25],
+    ['fig', 0.15],
+  ];
+/** a, b: the square, counted from the corner of land tile 0, 0 */
+export async function woods({ a, b, thin = 1 }) {
+  const E0 = H.WEST + a * CELL,
+    N0 = H.SOUTH + b * CELL;
+  await H.need(E0, N0, E0 + CELL, N0 + CELL);
+  const on = await built(E0 - 5, N0 - 5, E0 + CELL + 5, N0 + CELL + 5),
+    out = [],
+    south = smooth(-160000, -280000, N0),
+    isan = smooth(110000, 190000, E0 - 0.15 * N0);
+  const put = (E, N, h, kind, wide, seed) => {
+    const x = E - E0,
+      y = N - N0;
+    if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
+    if (H.old(E, N) || (on && on(E, N) >= VERGE)) return;
+    if (H.shoreAt(E, N) > -2.5) return;
+    out.push(
+      (x / CELL) * 65535,
+      (y / CELL) * 65535,
+      clamp(Math.round(h * 7), 4, 252) + 256 * kind,
+      Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
+    );
+  };
+  // what comes up by itself, on a loose grid
+  const G = 6 * thin,
+    i0 = Math.floor(E0 / G),
+    j0 = Math.floor(N0 / G);
+  let planted = false;
+  for (let j = j0; j <= (N0 + CELL) / G; j++)
+    for (let i = i0; i <= (E0 + CELL) / G; i++) {
+      const r = hash(i, j, 101),
+        E = (i + 0.05 + 0.9 * hash(i, j, 102)) * G,
+        N = (j + 0.05 + 0.9 * hash(i, j, 103)) * G,
+        q = hash(i, j, 104),
+        r2 = hash(i, j, 105),
+        k = H.kind(E, N);
+      if (k === 1) {
+        // clumps of bamboo, more of them in the drier hills
+        if (noise(E / 85, N / 85, 108) > 0.5 + south * 0.35) {
+          if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
+        } else if (r < 0.92 - 0.35 * smooth(0.2, 0.8, noise(E / 60, N / 60, 107))) {
+          const giant = q > 0.965,
+            h = giant ? 25 + 8 * r2 : 9 + 6 * noise(E / 140, N / 140, 106) + 7 * q * q,
+            palm = south > 0.4 && q > 0.45 && q < 0.49;
+          put(
+            ...[E, N, Math.max(5, h), palm ? s.coconut : pick(isan > 0.5 ? DRY : JUNGLE, r2)],
+            ...[giant ? 1 : 0.85 + 0.35 * hash(i, j, 109), hash(i, j, 110)],
+          );
+        }
+      } else if (k === 11)
+        put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), q > 0.5 ? s.fig : s.angsana, 0.8 + 0.3 * r2, r2);
+      else if (k === 13) {
+        if (r < 0.5 && H.slope(E, N) < 1.1) put(E, N, 2.5 + 4 * q, pick(JUNGLE, r2), 1, r2);
+      } else if (k === 2) {
+        if (r < 0.1 + 0.22 * smooth(-0.1, 0.6, noise(E / 60, N / 60, 107)))
+          put(E, N, 3 + 5 * q, pick(DRY, r2), 1, hash(i, j, 111));
+      } else if (k === 14 || k === 15 || k === 16 || k === 12) planted = true;
+      else if (k === 5 || k === 4) {
+        // trees left standing in the fields, and palms on the bunds along the lanes
+        if (r < 0.0035 + 0.011 * isan * smooth(-0.4, 0.4, noise(E / 500, N / 500, 113)))
+          put(E, N, 7 + 7 * q, pick(FIELD, r2), 1.05, r2);
+        else if (r > 0.72 && noise(E / 1300, N / 1300, 112) > 0.05) {
+          const f = field(E, N);
+          if (f.lane < 3.2)
+            put(E, N, q < 0.3 ? 3 + 1.5 * r2 : 9 + 8 * r2, q < 0.3 ? s.banana : q < 0.85 ? s.coconut : s.tamarind, 0.9, r2);
+        }
+      } else if (k === 6) {
+        // towns bring their own trees with the map (th/map), villages hardly any
+        if (r < 0.012 && on && on(E, N) === YARD) put(E, N, 3 + 7 * q, q < 0.4 ? s.banana : pick(FIELD, r2), 0.9, r2);
+      } else if (on && on(E, N) === YARD) {
+        if (r < 0.03) put(E, N, 3 + 7 * q, q < 0.3 ? s.banana : q < 0.5 ? s.coconut : pick(FIELD, r2), 0.9, r2);
+      } else if (k === 3 || k === 7 || k === 10 || k === 0) {
+        if (r < (k === 3 ? 0.03 : 0.012)) put(E, N, 4 + 8 * q, pick(DRY, r2), 1, r2);
+      }
+    }
+  // what was set out in lines
+  if (planted) {
+    const seen = new Set(),
+      P = 2.6 * thin;
+    for (let N = N0; N < N0 + CELL; N += P)
+      for (let E = E0; E < E0 + CELL; E += P) {
+        const k = H.kind(E, N);
+        if (k !== 14 && k !== 15 && k !== 16 && k !== 12) continue;
+        const f = field(E, N);
+        if (f.lane < 2.5) continue;
+        const [along, across] = k === 14 ? [3, 7] : k === 15 ? [9, 7.8] : k === 16 ? [8, 8] : [6, 7],
+          c = Math.cos(f.turn),
+          n = Math.sin(f.turn),
+          row = Math.round((N * c - E * n) / across),
+          shift = k === 15 ? (row & 1) / 2 : 0,
+          spot = Math.round((E * c + N * n) / along - shift),
+          id = row * 1048573 + spot;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const r = hash(row, spot, 121),
+          q = hash(row, spot, 122),
+          loose = k === 16 ? 3.4 : k === 12 ? 0.8 : 0.35,
+          u = (spot + shift) * along + (q - 0.5) * loose,
+          v = row * across + (r - 0.5) * loose,
+          x = u * c - v * n,
+          y = u * n + v * c;
+        if (r > 0.94) continue; // one has died here and there
+        const age = noise(f.e / 900, f.n / 900, 123);
+        if (k === 14) put(x, y, 13 + 4 * age + 1.5 * q, s.angsana, 0.6, q);
+        else if (k === 15) put(x, y, 7.5 + 3 * age + q, s.coconut, 1.3, q);
+        else if (k === 16) put(x, y, 11 + 8 * r, s.coconut, 0.9 + 0.2 * q, q);
+        else put(x, y, 4.5 + 1.5 * age + q, age > 0.35 ? s.banana : s.mango, 1.1, q);
+      }
+  }
+  if (!out.length) return { n: 0 };
+  const o = byBins(Uint16Array.from(out)),
+    rise = (t) => {
+      const y = new Float32Array(t.length / 4);
+      for (let i = 0; i < y.length; i++)
+        y[i] = H.sample(E0 + (t[i * 4] / 65535) * CELL, N0 + (t[i * 4 + 1] / 65535) * CELL, 2) - 0.12;
+      return y;
+    };
+  return { n: out.length / 4, t: o.t, bins: o.bins, show: o.show, yt: rise(o.t), ys: rise(o.show) };
+}

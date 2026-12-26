@@ -2,6 +2,7 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
+import { DEPTH_GLSL } from './land-water.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
@@ -42,6 +43,7 @@ ${COVER_GLSL}
 ${LAND_NORMAL}
 ${PLACE_GLSL}
 ${SOIL_GLSL}
+${DEPTH_GLSL}
 uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
@@ -112,6 +114,24 @@ void main() {
     a = mix(base, a, near);
     H *= near;
     ao = mix(1., ao, near);
+  }
+  vec2 level = landW(vP.xz);
+  float depth = level.y - vP.y;
+  if (depth > 0.) {
+    // the bed, as the water above it lets it be seen, with the light that waves gather into lines
+    if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
+    float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
+    float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35);
+    a *= bedLight(depth, level.y) * (1. + 1.3 * net);
+    rough = 1.;
+    f0 = 0.;
+    H *= .5;
+  } else if (k > 23.5 && k < 24.5 && near <= 0.) {
+    // a lake or river too far away for a skin of its own
+    N = vec3(0., 1., 0.);
+    a *= .8;
+    rough = .22;
+    f0 = .02;
   }
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
