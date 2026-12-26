@@ -59,6 +59,11 @@ export function poles(C, l) {
       if (!p) continue;
       if (lit === l.side) put(C.town ? 'tubeLight' : 'lowLight', p[0], p[1], p[2]);
       else if (C.town && p[3].is(0.16)) put('trafo', p[0], p[1], p[2]);
+      if (!C.town) continue;
+      // years of cable, the meters of the houses, notes at eye level; the hanks hang on either side
+      if (p[3].is(0.75)) put('nest', p[0], p[1], p[2], { size: [p[3].is(0.5) ? 1 : -1, 1, 1] });
+      if (p[3].is(0.3)) put('meters', p[0], p[1], p[2] + (p[3].is(0.5) ? Math.PI : Math.PI / 2));
+      if (p[3].is(0.4)) put('notes', p[0], p[1], p[2] + (p[3].is(0.5) ? 0 : Math.PI));
     }
     close(how, l.side);
   }

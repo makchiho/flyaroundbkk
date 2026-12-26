@@ -159,8 +159,25 @@ export function print(key, i, v) {
   c.rows[i * ROW + 7] = v;
   at = null;
 }
+/** Makes copy i of a set a thing of another kind, by its name */
+export function turn(key, i, name) {
+  const c = cells.get(key),
+    n = kind(name);
+  if (!c || n < 0 || c.kinds[i] === n) return;
+  c.kinds[i] = n;
+  dirty = true;
+}
 export function drop(key) {
   if (cells.delete(key)) dirty = true;
+}
+/** Where the copies of a kind stand now, [[x, z, yaw, y], ...] in scene metres: for pictures and tests */
+export function places(name) {
+  const n = kind(name),
+    out = [];
+  for (const { kinds: K, rows } of cells.values())
+    for (let i = 0; i < K.length; i++)
+      if (K[i] === n) out.push([rows[i * ROW], rows[i * ROW + 2], rows[i * ROW + 3], rows[i * ROW + 1]]);
+  return out;
 }
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
