@@ -1339,6 +1339,18 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
+// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
+// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+function lost(o, e) {
+  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  const g = o.geometry,
+    b = g?.boundingSphere,
+    m = o.matrix.elements;
+  if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
+  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - WL,
+    off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
+  return off > 600 && top < off * 0.02;
+}
 function drawMirror(focus, cut) {
   const e = camera.position,
     // metres over the map from the eye to the middle of a shape, less its radius
@@ -1379,7 +1391,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea')) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || (!pond && lost(o, e)))) {
       o.visible = false;
       hid.push(o);
     }
