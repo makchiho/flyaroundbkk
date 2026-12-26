@@ -251,6 +251,7 @@ export class Beast {
     this.x = x;
     this.z = z;
     this.y = w.ground(x, z) + (I.h || 0);
+    if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
     this.here = true;

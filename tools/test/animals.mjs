@@ -113,7 +113,7 @@ for (const k of ['dog', 'cat', 'buffalo', 'cow', 'goat', 'elephant', 'macaque', 
     if (c.T > from + 300) ((c.me.x = b.x + 3 * cos(c.T)), (c.me.z = b.z + 3), (c.me.y = b.y), (c.me.v = 5));
     const x0 = b.x, z0 = b.z; // prettier-ignore
     b.step(c, false);
-    if (n++ === 0) feet?.put(b.x / s, b.y / s, b.z / s, b.yaw, (a, d) => W.ground(a * s, d * s) / s);
+    if (n++ === 0) feet?.put(b.x / s, b.y / s, b.z / s, b.yaw, (a, d) => b.floor(a, d, W));
     const step = hypot(b.x - x0, b.z - z0);
     walked += step;
     if (!feet || b.act === 'fly' || b.swims || step > 1) { was = null; continue; } // prettier-ignore
