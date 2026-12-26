@@ -35,6 +35,8 @@ export const RATES = {
   play: [8, 2],
   ask: [4, 0.5],
 };
+// and over a long time, all messages of one connection: so many, and so many a second since it came. A player among thirty others needs about one
+export const LONG = [4000, 3];
 export const PATIENCE = 40; // so many faults before the server hangs up; one is forgiven every two seconds
 // How far who is seen (metres), and at most how often somebody is told about somebody else: [nearer than, ms between two messages]
 export const SIGHT = 12000,

@@ -14,10 +14,11 @@ import * as sound from './mod/sound.js';
 import * as places from './th/index.js';
 import * as hud from './play/hud/index.js';
 import * as play from './play/index.js';
+import * as online from './play/online/index.js';
 import * as animals from './th/animals/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, hud, animals };
+export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, online, hud, animals };
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */
 export const handmade = () =>
   extras().then((m) => {

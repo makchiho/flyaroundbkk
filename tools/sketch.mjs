@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 import { Shape } from '../js/th/kit/mesh.js';
 import { TABLE, rgb } from '../js/th/kit/mats.js';
 import { solids } from '../js/th/kit/solids.js';
-import * as grounds from '../js/th/kit/grounds.js';
+import { Paper, finish } from '../js/th/kit/paper.js';
 const a = process.argv.slice(2),
   [name, out] = a.splice(0, 2),
   o = { level: 1, w: 900, h: 560, n: 2, only: '', solids: 0 },
@@ -16,45 +16,36 @@ while (a.length) {
   if (k.startsWith('--')) o[k.slice(2)] = isNaN(+a[0]) ? a.shift() : +a.shift();
   else views.push(k);
 }
-const { build } = await import(`../js/th/${name}/index.js`),
-  parts = [],
-  sets = [],
-  nothing = () => {};
-// enough of kit/place.js to run a build()
-export const P = {
-  small: false, flat: true, ground: () => 0,
-  part(n, q, f) { if (typeof q === 'function') f = q; parts.push([n, f]); return {}; },
-  copies(n, q, f, rows) { if (typeof q === 'function') [rows, f] = [f, q]; sets.push([n, f, [...rows]]); return {}; },
-  moves(n, q, f) { sets.push([n, f, [[...(q.at || [0, 0, 0])]]]); return {}; },
-  sign: (g, l, w, h, { back = 0xf6f1e4 } = {}) => g.push().ink('plain', back).box(0, 0, 0, w, h, 0.1).pop(),
-  lamp: nothing, flood: nothing, tree: (k, x, z, h) => trees.push([x, z, h]), crowd: nothing, seat: nothing, walk: nothing, sound: nothing, point: nothing, bump: nothing,
-  toScene: (x, z) => [x, z],
-}; // prettier-ignore
-const trees = [];
-for (const k of ['paving', 'path', 'basin', 'steps']) P[k] = (g, ...q) => grounds[k](P, g, ...q);
-P.scatter = (...q) => grounds.scatter(P, ...q);
-const run = (r) => { if (r?.next) while (!r.next().done); }; // prettier-ignore
-run(build(P));
+const { place, build } = await import(`../js/th/${name}/index.js`),
+  P = new Paper({ lon: 100, lat: 14, ...place });
+await finish(build(P));
 const G = new Shape(o.level),
   want = o.only ? String(o.only).split(',') : null,
   tally = [];
-for (const [n, f] of parts) {
+for (const { name: n, f } of P.parts) {
   if (want && !want.some((q) => n.includes(q))) continue;
   const t = performance.now(), i = G.i, d = G.st.length; // prettier-ignore
-  run(f(G.push()));
+  await finish(f(G.push()));
   G.pop();
   if (G.st.length !== d) console.log('!!', n, 'push and pop do not match');
   tally.push([n, (G.i - i) / 3, performance.now() - t]);
 }
-for (const [n, f, rows] of sets) {
+const things = [...P.sets.map((c) => [c.name, c.model, c.rows]), ...P.movers.map((m) => [m.name, m.model, [m.at]])];
+for (const [n, f, rows] of things) {
   if (want && !want.some((q) => n.includes(q))) continue;
   const m = new Shape(o.level);
-  f(m);
-  for (const [x, y, z, turn, size] of rows) G.at(x, y, z, turn, size, (g) => g.add(m));
+  await finish(f(m));
+  for (const [x, y, z, turn, size, colour] of rows) {
+    const i = G.n;
+    G.at(x, y, z, turn, size, (g) => g.add(m));
+    for (let k = i; k < G.n; k++)
+      if (G.C[k * 4] === 255 && !G.C[k * 4 + 1] && G.C[k * 4 + 2] === 255)
+        G.C.set([(colour >> 16) & 255, (colour >> 8) & 255, colour & 255], k * 4); // COPY
+  }
   tally.push([n + ' x' + rows.length, m.tris, 0]);
 }
 G.ink('leaf', 0x4a6a34).solid(false);
-if (!want) for (const [x, z, h] of trees) G.ball(x, h * 0.62, z, h * 0.36, h * 0.38, h * 0.36, 8).box(x, 0, z, 0.4, h * 0.4, 0.4);
+if (!want) for (const [, x, z, h, { y = 0 }] of P.trees) G.ball(x, y + h * 0.62, z, h * 0.36, h * 0.38, h * 0.36, 8).box(x, y, z, 0.4, h * 0.4, 0.4);
 console.log(tally.map(([n, t, ms]) => `${n}: ${t}${ms > 60 ? ' (' + Math.round(ms) + ' ms)' : ''}`).join(', '), '| all', G.tris);
 if (o.solids) {
   const s = solids(G);

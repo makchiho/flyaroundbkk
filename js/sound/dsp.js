@@ -192,7 +192,7 @@ export function add(d, s, at = 0, g = 1) {
 // the same into a loop: what runs over the end goes on at the beginning
 export function addLoop(d, s, at = 0, g = 1) {
   const n = d.length;
-  let j = ((at | 0) % n + n) % n;
+  let j = (((at | 0) % n) + n) % n;
   for (let i = 0; i < s.length; i++) {
     d[j] += s[i] * g;
     if (++j === n) j = 0;

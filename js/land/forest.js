@@ -1,0 +1,133 @@
+// Puts up the trees of the country: near the eye one by one, as the city's own trees (js/trees.js; js/land/woods.js in the worker says where),
+// further out as crowns the graphics card sets out by itself (js/shade/land-forest.js).
+import * as THREE from 'three';
+import { O } from './frame.js';
+import { stand, fell, U } from '../trees.js';
+import { FOREST_VS } from '../shade/land-forest.js';
+import { TREE_FS } from '../shade/tree.js';
+import { COMMON } from '../shade/common.js';
+import { WEST, SOUTH } from './height.js';
+import { hash } from './noise.js';
+import { relief, UNIT } from './quadtree.js';
+import { ring } from './ring.js';
+const CELL = 625, // as in woods.js
+  v = (value) => ({ value });
+let E,
+  ask,
+  far = v(420), // all trees stand out to here; at 2.6 times this the last is gone
+  phone = false;
+const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
+export const stat = { trees: 0, cells: 0, crowns: 0 };
+// side of a square in units of the quadtree (2^n); distances [0 there, all there, still there, gone]
+const RINGS = [
+    { n: 2, d: [330, 900, 1500, 2100] },
+    { n: 3, d: [1500, 2100, 3200, 4300] },
+    { n: 4, d: [3200, 4300, 6200, 8500] },
+  ],
+  rings = [];
+export function init(ctx) {
+  ({ E, ask, phone } = ctx);
+  if (phone) far.value = 240;
+  for (const r of RINGS) {
+    const g = new THREE.InstancedBufferGeometry(),
+      most = 420,
+      a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4, false, 256).setUsage(THREE.DynamicDrawUsage),
+      d = r.d.map((x) => (phone ? x * 0.55 : x));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('iP', a);
+    g.instanceCount = 0;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    const m = E.mat(FOREST_VS, COMMON + TREE_FS, { ...ctx.own, ...U, uRing: v(new THREE.Vector4(...d)) }, { side: 2 }),
+      o = new THREE.Mesh(g, m);
+    o.name = 'woods ' + r.n;
+    o.renderOrder = 1;
+    o.frustumCulled = false;
+    o.matrixAutoUpdate = false;
+    E.scene.add(o);
+    rings.push({ ...r, d, g, a, o, most });
+  }
+}
+const take = (k, r) => {
+  const c = cells.get(k);
+  if (!c) return; // out of reach again
+  cells.set(k, { n: 0 });
+  if (!r?.n) return;
+  const [a, b] = k.split('_').map(Number),
+    x = WEST + a * CELL - O.x,
+    z = -(SOUTH + b * CELL) - O.z;
+  cells.set(k, { n: r.n, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
+  E.shadowsDirty();
+};
+const drop = (k, c) => {
+  if (c.o) {
+    E.kill(c.o);
+    fell('wild ' + k);
+  }
+  cells.delete(k);
+};
+/** Once a frame: fetches the squares that have come near and lets go of those left behind */
+export function follow(eye, high) {
+  const eE = eye.x + O.x,
+    eN = -(eye.z + O.z),
+    out = far.value * 2.6,
+    gap = (a, b) =>
+      Math.hypot(
+        Math.max(WEST + a * CELL - eE, 0, eE - WEST - (a + 1) * CELL),
+        Math.max(SOUTH + b * CELL - eN, 0, eN - SOUTH - (b + 1) * CELL),
+        high,
+      );
+  stat.trees = stat.cells = 0;
+  for (const [k, c] of cells) {
+    const [a, b] = k.split('_').map(Number),
+      d = gap(a, b);
+    if (d > out * 1.3) {
+      drop(k, c);
+      continue;
+    }
+    if (!c.o) continue;
+    const n = Math.ceil(c.n * Math.min(1, Math.pow(far.value / Math.max(d, 1), 2.2)));
+    c.o.a.geometry.instanceCount = n;
+    c.o.a.visible = d < out;
+    c.o.b.visible = d < far.value;
+    stat.cells++;
+    stat.trees += d < out ? n : 0;
+  }
+  if (high > out) return;
+  let best = null,
+    least = out;
+  const r = Math.sqrt(out * out - high * high);
+  for (let b = Math.floor((eN - r - SOUTH) / CELL); b <= (eN + r - SOUTH) / CELL; b++)
+    for (let a = Math.floor((eE - r - WEST) / CELL); a <= (eE + r - WEST) / CELL; a++) {
+      const d = gap(a, b);
+      if (d < least && !cells.has(a + '_' + b)) {
+        least = d;
+        best = [a, b];
+      }
+    }
+  if (best) {
+    const k = best[0] + '_' + best[1];
+    if (ask({ do: 'woods', a: best[0], b: best[1], thin: phone ? 1.5 : 1 }, (r) => take(k, r))) cells.set(k, { n: 0 });
+  }
+}
+const span = [0, 0];
+export function draw({ camera, high, sees }) {
+  stat.crowns = 0;
+  for (const r of rings) {
+    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j) => {
+        const y = relief(i * 2 ** r.n, j * 2 ** r.n, r.n);
+        span[0] = y[0];
+        span[1] = y[1] + 30;
+        return span;
+      }),
+      n = Math.min(r.most, list.length);
+    for (let i = 0; i < n; i++)
+      r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
+    r.g.instanceCount = n * 256;
+    r.o.visible = n > 0 && U.tShotA.value !== null;
+    r.a.clearUpdateRanges();
+    r.a.addUpdateRange(0, n * 4);
+    r.a.needsUpdate = true;
+    stat.crowns += n * 256;
+  }
+}

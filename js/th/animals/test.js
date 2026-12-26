@@ -49,7 +49,6 @@ export async function put(L) {
         x: 0,
         y: 0,
         z: 0,
-        yaw: 0,
         scale: 1,
         seed: 0.4,
         ...o,

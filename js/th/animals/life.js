@@ -262,13 +262,7 @@ export class Beast {
     this.up = LOW.has(I.act) ? 1 : 0;
     this.act = I.act;
     this.p.set(poseOf(this.B, I.act === 'go' ? 'stand' : I.act));
-    this.body?.feet?.put(
-      x / this.scale,
-      this.y / this.scale,
-      z / this.scale,
-      this.yaw,
-      (a, b) => this.floor(a, b, w),
-    );
+    this.body?.feet?.put(x / this.scale, this.y / this.scale, z / this.scale, this.yaw, (a, b) => this.floor(a, b, w));
   }
   // a vehicle that would reach it within two seconds: the place to leap to, away from its path
   danger(cars) {
@@ -584,12 +578,8 @@ export class Beast {
         v = d > 0.08 ? min(d * 2, K.v * 1.6) : 0;
       if (!this.walks)
         ((this.walks = true),
-          this.body?.feet?.put(
-            this.x / this.scale,
-            this.y / this.scale,
-            this.z / this.scale,
-            this.yaw,
-            (a, b) => this.floor(a, b, w),
+          this.body?.feet?.put(this.x / this.scale, this.y / this.scale, this.z / this.scale, this.yaw, (a, b) =>
+            this.floor(a, b, w),
           ));
       const to = v ? atan2(-dz, dx) : I.yaw,
         e = turnTo(to - this.yaw);
