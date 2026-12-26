@@ -5,10 +5,10 @@ import { HEAD } from './face.js';
 import { handFrame } from './rig.js';
 
 // The sky as a rough and rounded thing mirrors it: without this the horizon draws a hard line across cheeks and arms
-const COMMON = PLAIN.replace('float g = smoothstep(.02, -.10, d.y);', 'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);').replace(
-  'r * 7.)',
-  'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))',
-);
+const COMMON = PLAIN.replace(
+  'float g = smoothstep(.02, -.10, d.y);',
+  'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);',
+).replace('r * 7.)', 'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))');
 
 /** what the vertex shaders share: bones, folds and sway. Others who draw these bodies in their own way can use it too */
 export const SKINNING = `

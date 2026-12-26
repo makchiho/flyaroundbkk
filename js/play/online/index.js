@@ -66,6 +66,7 @@ let ctx = null,
   question = null,
   said = null,
   pushed = 0,
+  asked = 0, // when I last asked the others for something
   dressed = '',
   hidden = 0;
 const words = (en, th) => ({ en, th }),
@@ -110,6 +111,9 @@ const DO = {
 function offer(what) {
   const p = DO[what]?.[2]();
   if (!p) return hint('First set a marker on the map', 'ปักหมุดบนแผนที่ก่อนนะ');
+  // the others hear one question in ten seconds from each of us
+  if (clock.now() < asked + 10500) return hint('One moment', 'แป๊บนึงนะ', 2);
+  asked = clock.now();
   games.offer(what, p, me);
   if (what === 'photo') gesture('photo', 7);
 }

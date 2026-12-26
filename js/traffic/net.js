@@ -284,7 +284,7 @@ export function link() {
     // slip roads and merges without a real crossing carry no lights
     const x = g.reduce((a, n) => a + n.x, 0) / g.length,
       y = g.reduce((a, n) => a + n.y, 0) / g.length,
-      r = Math.abs(Math.sin((x + O.x) * 12.9898 + (y - O.z) * 78.233) * 43758.5) % 1;
+      r = Math.abs(Math.sin(Math.round(x + O.x) * 12.9898 + Math.round(y - O.z) * 78.233) * 43758.5) % 1; // whole metres: the same from every frame
     const J = {
       x,
       y,

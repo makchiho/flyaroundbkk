@@ -6,7 +6,9 @@ const { chromium } = require('playwright'),
   S = (process.env.THAI ?? process.env.HOME + '/thai') + '/shots/';
 const port = +(process.argv[2] ?? 8811);
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
   let p = null,
     log = [];
   const open = async (w, h, page) => {
@@ -14,7 +16,11 @@ const port = +(process.argv[2] ?? 8811);
     p = await b.newPage({ viewport: { width: w, height: h } });
     p.setDefaultTimeout(100000);
     p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 700)));
-    p.on('console', (m) => /GPU stall|willReadFrequently/.test(m.text()) || log.length > 60 || log.push(m.type() + ' ' + m.text().slice(0, 900)));
+    p.on(
+      'console',
+      (m) =>
+        /GPU stall|willReadFrequently/.test(m.text()) || log.length > 60 || log.push(m.type() + ' ' + m.text().slice(0, 900)),
+    );
     await p.goto('http://localhost:8800/hero/' + page);
     await p.waitForFunction(() => document.title === 'ready');
   };
@@ -46,12 +52,18 @@ const port = +(process.argv[2] ?? 8811);
             log.push('FAIL ' + e.message.slice(0, 900));
           }
           if (F.length)
-            execFileSync('python3', ['-c', `
+            execFileSync('python3', [
+              '-c',
+              `
 import sys,os
 from PIL import Image
 k=int(sys.argv[2]);F=sys.argv[3:];I=[Image.open(f).convert('RGB') for f in F];w,h=I[0].size;k=min(k,len(I));c=Image.new('RGB',(w*k,h*((len(I)+k-1)//k)))
 for i,q in enumerate(I):c.paste(q,(i%k*w,i//k*h))
-c.save(sys.argv[1]);[os.remove(f) for f in F]`, `${S}${out}.png`, String(n), ...F]);
+c.save(sys.argv[1]);[os.remove(f) for f in F]`,
+              `${S}${out}.png`,
+              String(n),
+              ...F,
+            ]);
           r.end(log.join('\n') + `\n${((Date.now() - t) / 1000).toFixed(1)}s\n`);
         });
       });

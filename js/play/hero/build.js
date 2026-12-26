@@ -376,11 +376,17 @@ function body({ R, F, s, at, detail }, skin, hidden) {
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
     fine = detail > 0.7 ? 0.0043 : g,
-    h = net(F.limb, lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)), lines(-0.06, 0.09, fine * 1.08), lines(-0.03, 0.045, fine), {
-      frame: { o: hand, x: H.a, y: H.b, z: H.c },
-      polish: 3,
-      keep: (x, y, z) => past(x, y, z) > -0.004,
-    });
+    h = net(
+      F.limb,
+      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)),
+      lines(-0.06, 0.09, fine * 1.08),
+      lines(-0.03, 0.045, fine),
+      {
+        frame: { o: hand, x: H.a, y: H.b, z: H.c },
+        polish: 3,
+        keep: (x, y, z) => past(x, y, z) > -0.004,
+      },
+    );
   fingers(h, F);
   // where the nails are
   const up = HAND.map((_, j) => (j ? H.c.map((q) => -q) : unit(H.b.map((q, k) => q * 0.55 - H.c[k] * 0.6)))),
@@ -400,7 +406,11 @@ function body({ R, F, s, at, detail }, skin, hidden) {
       });
       return k * 255;
     };
-  twice(R, h, STUFF.skin, SLOT.hand, { ao: (i) => mix(open(h, F.limb, 0.03)(i), open(h, F.limb, 0.02)(i), ss(0, 0.03, F.toHand(...P3(h.P, i))[0])), extra: nail, uv: (i) => F.toHand(...P3(h.P, i % (h.P.length / 3))) });
+  twice(R, h, STUFF.skin, SLOT.hand, {
+    ao: (i) => mix(open(h, F.limb, 0.03)(i), open(h, F.limb, 0.02)(i), ss(0, 0.03, F.toHand(...P3(h.P, i))[0])),
+    extra: nail,
+    uv: (i) => F.toHand(...P3(h.P, i % (h.P.length / 3))),
+  });
 }
 const NAMES = Object.keys(BONE);
 /** the same bone on the other side */

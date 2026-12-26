@@ -161,8 +161,7 @@ export class Feet {
         // lifted only a moment ago because it was out of reach: straight down where it belongs now
         if (!f.to) this.point(f, spot((duty / 2 - p) * T), 1, ground, W);
         this.plant(f, W, sp);
-      }
-      else if (p >= duty && !f.air && p < 0.96) this.lift(f);
+      } else if (p >= duty && !f.air && p < 0.96) this.lift(f);
       if (f.air) {
         const u = clamp((p - duty) / (1 - duty));
         f.u = max(f.u, u);
