@@ -7,11 +7,11 @@ Five places built by hand: four temples of the old capital and the three towers 
 | --- | --- | --- | --- |
 | `chaiwatthanaram` | great prang, four smaller, eight towers, the gallery with 120 headless images, ordination hall, two chedis, river front; swifts, two long-tail boats, the mirror in the river, a landing on the other bank | 18.3k | 310k |
 | `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 499k |
-| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 456k |
-| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 379k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, 24 perches for macaques; swifts | 8.6k | 183k |
+| `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 470k |
+| `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 426k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, 24 perches for macaques; swifts | 8.6k | 225k |
 
-Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Own draw calls counted on the page: 14 to 38, in Chaiwatthanaram not counted since boats, swifts and landing came.
+Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
 Shared tools, `js/th/ayutthaya/` (no `place.js`, so it is not a place), all through `index.js`:
 - `worn.js` old masonry. `worn(g, plan, prof, o)` is the heart: a body with mouldings whose edges are eaten, courses missing, top broken off. Also `wornWall`, `wallLine` (walls along points, with gaps), `wornColumn`, `wornStair`, `old(g, plaster, grass, age, mat, colour)` for the ink. All but the last two are generators: `yield*` them.
@@ -42,13 +42,13 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - yai-chai-mongkhon: `eye(24,16,62,0,28,0,75)`, rows `eye(-19.5,1.7,30,-27,2,8,65)`, reclining `eye(49.5,2.4,99,49.5,2,86,65)`, ubosot `eye(0,3,78,0,3.6,50,70)`
 - sam-yot: through all three towers `eye(-9.5,2.9,0.3,0,2.7,0.3,75)`
 
-`docs/thailand/shots/ayutthaya-sketch-*.jpg` show two views of each, as sketches.
+`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg`: all out of the game. In `-1` the blur of the lens was switched off and the shared clock set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
 
 ## Seen and never seen
-**In the game, with the player** (`play.js`, one or two standpoints each, software renderer, late December 2026): Chaiwatthanaram from the landing across the river in the last sun and the walk over the gallery into the inner court; Yai Chai Mongkhon from the court, up the great stair, in the chamber, and the court in rain at night; Mahathat from the front, at the rope and at the head; Bophit from the forecourt to the great image; Sam Yot's cell.
+**In the game, with the player** (`play.js`, one or two standpoints each, software renderer, late December 2026): Chaiwatthanaram from the landing across the river in the last sun and the walk over the gallery into the inner court; Yai Chai Mongkhon from the court, up the great stair, in the chamber, and the court in rain at night; Mahathat from the front, at the rope and at the head; Bophit from the forecourt to the great image; Sam Yot's lawn, cell, corridor and a macaque on the terrace.
 **On the test page:** all five by day from several sides; night at all five; storm at Sam Yot only; swifts and boats at Chaiwatthanaram.
 **By `reach.sh`, over the real solids and land:** gallery and inner court of Chaiwatthanaram, chamber and ubosot of Yai Chai Mongkhon, all three cells and corridors of Sam Yot, porches of two of the three chedis and Bophit, prang terrace, great hall and rope at Mahathat.
-**Never seen:** the swifts at Yai Chai Mongkhon and Sam Yot, the macaques (they come with `animals`), any place from a vehicle or from the air in the game, any frame time on a real graphics card, phones.
+**Never seen:** the swifts at Yai Chai Mongkhon and Sam Yot, any place from a vehicle or from the air in the game, any frame time on a real graphics card, phones.
 
 ## Known faults, worst first
 1. Mahathat has 0.8k triangles left in its budget. The remedy is `cell` of the small towers or a smaller `near` for the halls beside.
@@ -71,14 +71,14 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - No climbing on images: they are solid and nothing leads up to them.
 
 ## Waiting for each other
-- `animals`: perches of Sam Yot are `P.point` with `kind: 'perch'`, an empty name and a height `y` over the zero of the place. Its code reads exactly that.
+- `animals`: its macaques live on the 24 perches of Sam Yot (`P.point`, `kind: 'perch'`, empty name). It finds the solid floor itself and adds `y`, so `y` is 0 there; with the real height they hung in the air.
 - `hud`, `missions`: whoever lists points as finds must leave out `kind: 'perch'`.
 - `kit`: nothing missing. The branch `kit` had `show(name)` for the viewer (another place in the same page) before main did; with it one job can look at several places.
 - From `landdata`, `ground`: heights and water for Ayutthaya and Lopburi.
 - `js/th/list.js` is never committed from here.
 
 ## What would help next
-1. Look at the four softened nights in the game, and at the macaques on their perches once `animals` is in.
+1. Look at the four softened nights in the game.
 2. A slope under the stair of Mahathat's prang, or a rope before it.
 3. Creepers and dead leaves where walls meet the ground, incense smoke in Bophit, pigeons on the prangs.
 4. Frame time on a real card: Chaiwatthanaram from the landing, with the mirror, is the dearest view.
