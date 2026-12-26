@@ -1,10 +1,10 @@
 // Wat Si Chum, Sukhothai. The mondop (24 m square), the viharn before it and the small viharn north of it stand on their outlines in the open map;
 // 15 m of height, 11.3 m from knee to knee and the stair inside the south wall after Wikipedia. The shape of the slit is worked out by eye.
-import { base, dice, rubble, ruinWall } from '../kit/ruins.js';
+import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
 import { bench, jar } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
-import { bicycle, brick, image, nicheTower, pillar, stucco } from '../sukhothai-mahathat/forms.js';
+import { base, bicycle, brick, image, nicheTower, pillar, rubble, ruinWall, stucco } from '../sukhothai-mahathat/forms.js';
 import { place } from './place.js';
 export { place };
 const W = 24.4,
@@ -25,7 +25,7 @@ export function build(P) {
 
   // ---- the cube: four walls three metres thick, moulded at the foot, broken along the top, a pointed slit from the floor almost to the top ----
   P.part('mondop', { near: 420, close: 34 }, function* (g) {
-    base(g, W + 3.4, W + 2.6, FLOOR, { steps: 2, plaster: 0.25, grass: 0.5, floor: ['bricks', 0x8e6a52, { age: 0.85 }] });
+    base(g, W + 3.4, W + 2.6, FLOOR, { steps: 2, plaster: 0.25, grass: 0.5, floor: ['bricks', 0x806454, { age: 0.85 }] });
     g.push().move(0, FLOOR, 0);
     const o = { plaster: 0.68, grass: 0.12, bite: 0.95, foot: false },
       side = W / 2 - T / 2;
@@ -115,7 +115,7 @@ export function build(P) {
   // ---- north of the cube: the small viharn with its image, and a little mondop with another ----
   P.part('small viharn', { near: 170, close: 24 }, function* (g) {
     g.push().move(17.4, 0, -3.8);
-    base(g, 5.9, 12.2, 0.7, { steps: 2, plaster: 0.2, grass: 0.5, floor: ['bricks', 0x96705a, { age: 0.85 }] });
+    base(g, 5.9, 12.2, 0.7, { steps: 2, plaster: 0.2, grass: 0.5, floor: ['bricks', 0x866a58, { age: 0.85 }] });
     g.move(0, 0.7, 0);
     for (const k of [1, -1]) g.at(k * 2.2, 0, -1, k * 90, 1, (g) => ruinWall(g, 9, 2.6, 0.7, { seed: 30 + k, low: 0.2, plaster: 0.4, bite: 1 })); // prettier-ignore
     g.at(0, 0, -5.3, 180, 1, (g) => ruinWall(g, 4.6, 3.8, 0.7, { seed: 33, low: 0.6, plaster: 0.45 }));
@@ -196,4 +196,4 @@ function wallWithSlit(g, h) {
   const slit = [...up, ...up.map(([x, y]) => [-x, y]).reverse()];
   brick(g, 0.62, 0.15, { age: 0.72 }).plate([[-W / 2, 0], ...slit, [W / 2, 0], ...L], W / 2 - T / 2, T); // prettier-ignore
 }
-const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x9a6349, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
+const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore

@@ -16,7 +16,7 @@ const X = -0.3, // the middle of the track
   ARCH = (TOWN - FAR) / 11, // a curved span; two straight ones replace three of them
   FLAT = ARCH * 1.5,
   W = 4.75, // between the trusses
-  BLACK = 0x25282a;
+  BLACK = 0x1c1f21;
 const SPANS = [];
 for (let z = TOWN, i = 0; i < 10; i++) {
   const flat = i === 3 || i === 4, l = flat ? FLAT : ARCH; // prettier-ignore
@@ -156,8 +156,8 @@ export function build(P) {
 /** one span with its foot at z = 0, running to z = -l: trusses, cross beams, stringers under the sleepers */
 function span(g, l, flat) {
   g.push().move(0, -0.08, 0);
-  truss(g, l - 0.25, W, { kind: flat ? 'flat' : 'arch', h: flat ? 6.1 : 5.5, bow: 0.5, deck: '', colour: flat ? 0x2c3032 : BLACK, panels: flat ? 8 : 6, age: 0.55 }); // prettier-ignore
-  g.ink('metal', BLACK, { age: 0.6 }).both((g) => g.box(0.6, -0.55, -l / 2, 0.24, 0.5, l - 0.2));
+  truss(g, l - 0.25, W, { kind: flat ? 'flat' : 'arch', h: flat ? 6.1 : 5.5, bow: 0.5, deck: '', colour: flat ? 0x262a2c : BLACK, panels: flat ? 8 : 6, age: 0.28 }); // prettier-ignore
+  g.ink('metal', BLACK, { age: 0.38 }).both((g) => g.box(0.6, -0.55, -l / 2, 0.24, 0.5, l - 0.2));
   // a rail for the hand along the inside
   if (g.fine) g.both((g) => g.beam([W / 2 - 0.2, 1.1, 0], [W / 2 - 0.2, 1.1, -l], 0.05, 0.05).beam([W / 2 - 0.2, 0.6, 0], [W / 2 - 0.2, 0.6, -l], 0.03, 0.03)); // prettier-ignore
   return g.pop();
@@ -182,7 +182,7 @@ function deck(g) {
 /** a bay: a floor of planks on two brackets with a rail round it, open to -z of its own frame, where the bridge is */
 function bay(g) {
   g.ink('teak', 0x6e6254, { age: 0.8, q: 1 }).box(0, -0.02, 0, 2.2, 0.12, 1.5, { under: true });
-  g.ink('metal', BLACK, { age: 0.6 }).both((g) => {
+  g.ink('metal', BLACK, { age: 0.38 }).both((g) => {
     g.beam([0.95, -0.1, 0.7], [0.95, -1.3, -0.7], 0.09, 0.09);
     g.box(1.06, 0, 0.7, 0.07, 1.15, 0.07).box(1.06, 0, -0.65, 0.07, 1.15, 0.07);
     g.beam([1.06, 1.1, 0.7], [1.06, 1.1, -0.7], 0.05, 0.05).beam([1.06, 0.6, 0.7], [1.06, 0.6, -0.7], 0.04, 0.04);
@@ -197,7 +197,7 @@ function pier(g) {
   g.push().move(0, -11.5, 0).courses(nose(8.2, 3.4, n), [[0, 0], [0, 4.4], [-0.35, 4.7]]).pop(); // prettier-ignore
   g.push().move(0, -6.8, 0).courses(nose(7, 2.3, n), [[0, 0], [-0.22, 5.9], [0.02, 6], [0.02, 6.6], [-0.05, 6.65]]).pop(); // prettier-ignore
   // shoes under the trusses
-  return g.ink('metal', BLACK, { age: 0.6 }).both((g) => g.box(W / 2, -0.15, 0, 0.6, 0.65, 1.5));
+  return g.ink('metal', BLACK, { age: 0.38 }).both((g) => g.box(W / 2, -0.15, 0, 0.6, 0.65, 1.5));
 }
 // rafts: middle, size, turn, and what they look like
 // prettier-ignore

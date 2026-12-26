@@ -281,6 +281,7 @@ void main() {
   if (IS(${KIND.water}.)) {
     vec2 w = vL.xz;
     vec2 s = (ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10;
+    s *= 1. - vX.x; // p: how still
     s += uRain > .001 ? ripple(w) * .12 * (1. - smoothstep(8., 30., dist)) : vec2(0.);
     Nw = normalize(vec3(s.x, 1., s.y));
     vec3 V = normalize(uCam - vP);
@@ -291,7 +292,7 @@ void main() {
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
-    gl_FragColor = vec4(c, .98);
+    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames, and mist over it with it
     return;
   }
   if (holes < 1. && holes <= g0) discard;
