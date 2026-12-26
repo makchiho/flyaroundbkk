@@ -50,6 +50,7 @@ only says so), `worker.mjs`, `solid.mjs`, `walk.mjs`. Good places: sois of Thonb
 ## Known faults, worst first
 1. Near houses are not in js/mods.js. Switching on: `import * as houses from './th/houses/near.js';` after signs, and the key `houses` after `signs` in `mods`.
    First look at the test page, it uses near.js already.
+   `node tools/test/page.mjs LON,LAT,...` starts the whole page without a graphics card: run it right after, before the first picture.
 2. The near fragment shader is about 39 kB. On Windows it may take seconds to compile; near.js has three unseen meshes in the scene so that the engine
    makes the programs early. If it is too slow: split shop interiors into a program of their own.
 3. Grain on painted shutters and boards (sparkle at 20 to 60 m, see shots/houses-painted.jpg): the relief needs to fade with fwidth.
