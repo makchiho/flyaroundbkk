@@ -2,6 +2,7 @@
 // first. In: { id, look, detail } or { drop: id }; out: { id, mesh } or { id, fault }. Every figure is a dressed grown person: fit.js sees
 // to who is asked for, build.js to what they wear.
 import { make } from '../../play/hero/build.js';
+import { wear } from './worn.js';
 const queue = [];
 let busy = false;
 function next() {
@@ -9,9 +10,8 @@ function next() {
   if (!job) return void (busy = false);
   busy = true;
   try {
-    const m = make(job.look, job.detail),
-      { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body } = m,
-      mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body };
+    const { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft } = wear(make(job.look, job.detail), job.look.on, job.detail), // prettier-ignore
+      mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft };
     postMessage({ id: job.id, mesh }, [...new Set(Object.values(mesh).filter((a) => a?.buffer).map((a) => a.buffer))]); // prettier-ignore
   } catch (e) {
     postMessage({ id: job.id, fault: String(e?.stack || e).slice(0, 400) });

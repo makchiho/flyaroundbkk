@@ -9,10 +9,10 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
-import { BONE, BODY, COUNT } from '../../play/hero/rig.js';
+import { BONE, COUNT } from '../../play/hero/rig.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
-const PLACE = { big: { v: 17000, i: 90000, detail: 0.35 }, small: { v: 8200, i: 42000, detail: 0.15 } },
+const PLACE = { big: { v: 17000, i: 90000, detail: 0.35 }, small: { v: 8200, i: 42000, detail: 0.22 } },
   OWN = COUNT * 3, // the first texel of a row after the bones
   // texels of a row from there on
   T = { fold: 0, sway: 1, part: 2, gaze: 3, sheet: 4, face: 36, face2: 37, iris: 38, brow: 39, lip: 40, wet: 41 }, // sheet: 32 colours
@@ -213,6 +213,7 @@ export class Close {
     I.addUpdateRange(place.i, ni);
     I.needsUpdate = true;
     place.groups = mesh.groups;
+    place.soft = lengths(mesh.soft);
     place.tris = ni / 3;
     return true;
   }
@@ -279,9 +280,11 @@ export class Close {
         fine = big?.t ?? 0;
       p.shown = Math.max(fine, small?.t ?? 0);
       p.body.write(data, o, from.x, from.y, from.z);
-      // loose parts (hair, hems) hang from the head until they have a life of their own
-      const head = o + BONE.head * 12;
-      for (let b = BODY; b < COUNT; b++) data.copyWithin(o + b * 12, head, head + 12);
+      // long hair starts from the head and lies on the back and the shoulders further down
+      const head = o + BONE.head * 12,
+        back = o + BONE.chest * 12;
+      for (const { bone, k } of q.soft)
+        for (let e = 0; e < 12; e++) data[o + bone * 12 + e] = data[head + e] * (1 - k) + data[back + e] * k;
       data.set(p.body.folds(), w + T.fold * 4);
       data.set(p.sway ?? NONE, w + T.sway * 4);
       // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
@@ -318,5 +321,14 @@ export class Close {
   forget(p) {
     for (const k of ['big', 'small']) if (p.places?.[k]) this.quit(p.places[k]);
   }
+}
+/** how much a piece of hair goes with the back instead of the head, by how far down its chain it is */
+export function lengths(soft = []) {
+  const deep = new Map();
+  return soft.map(({ bone, parent }) => {
+    const n = (deep.get(parent) ?? -1) + 1;
+    deep.set(bone, n);
+    return { bone, k: [0.12, 0.55, 0.75, 0.85][Math.min(n, 3)] };
+  });
 }
 const NONE = [0, 0, 0, 0];

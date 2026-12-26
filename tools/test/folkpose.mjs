@@ -106,4 +106,18 @@ test('a short person is a small one: head and feet where they belong', () => {
     near(p.point(BONE.footL, 0.12, 0, 0)[1] - 3, 0, 0.03, 'sole');
   }
 });
+test('standing at ease no bone is far from where the clothes were cut: no leg on back to front', () => {
+  const P = fresh(),
+    p = new Poser(rest(MAN), 1.72);
+  for (const go of [0, 1])
+    for (let t = 0; t < 10; t += 0.7) {
+      gait(P, { t, seed: 0.3, go, run: 0, phase: t, stride: 1.25 });
+      p.set(P, 0, 0, 0, 0);
+      for (const n in BONE) {
+        if (/thumb|index|middle|ring|little/.test(n) || BONE[n] >= BODY || (go && /shin|foot|toe|Knee/.test(n))) continue;
+        const a = 2 * Math.acos(Math.min(1, Math.abs(p.q[BONE[n] * 4 + 3])));
+        assert.ok(a < 1.25, `${n} is turned by ${((a * 180) / Math.PI).toFixed(0)} degrees`);
+      }
+    }
+});
 console.log(n, 'groups of checks passed');

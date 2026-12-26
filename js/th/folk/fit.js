@@ -7,6 +7,7 @@
 //            then six rows for the face: uFace, uFace2, iris, brows, lips, [sweat, soaked, 0, 0]
 // Only grown people: who.close (cast.js) is asked before anything else.
 import { number as N } from '../../traffic/figure.js';
+import { BRIM } from './worn.js';
 
 const part = (x, from, size) => Math.floor(x / from) % size,
   name = (kind, i) => Object.keys(N[kind])[i] ?? null,
@@ -58,6 +59,11 @@ const SKIRTS = {
   maxi: { hem: 0.1, flare: 0.2 },
   sarong: { hem: 0.12, flare: 0.03 },
 };
+// the crowd's hair -> a style of js/play/hero/hair.js, for him and for her
+const HAIR = {
+  crop: ['crop', 'short'], parted: ['short', 'short'], fringe: ['short', 'bob'], bob: ['short', 'bob'], shoulder: ['short', 'long'], long: ['bob', 'long'], waves: ['bob', 'long'],
+  tail: ['tail', 'tail'], bun: ['bun', 'bun'], low: ['bun', 'bun'], perm: ['short', 'short'], thin: ['buzz', 'buzz'], shaved: ['buzz', 'buzz'],
+}; // prettier-ignore
 const FEET = {
   trainer: { kind: 'trainers' },
   leather: { kind: 'trainers', stuff: 'leather' },
@@ -73,6 +79,7 @@ export function fit(row, at, who) {
       head: name('head', part(a, 1, 16)),
       hair: name('hair', part(a, 16, 16)),
       trunk: name('trunk', part(a, 256, 16)),
+      collar: name('collar', part(a, 4096, 8)),
       hat: name('hat', part(a, 32768, 8)),
       arm: name('arm', part(b, 1, 8)),
       leg: name('leg', part(b, 1024, 16)),
@@ -81,6 +88,7 @@ export function fit(row, at, who) {
       gear: name('gear', part(c, 1, 8)),
       top: part(c, 1024, 16),
       low: part(c, 16384, 16),
+      wear: part(c, 2097152, 4), // 1 a mask, 2 dark glasses
     },
     top = TOPS[q.trunk],
     skirt = q.skirt === 'seat' ? null : SKIRTS[q.skirt],
@@ -126,10 +134,15 @@ export function fit(row, at, who) {
       ? { skirt: true, cut: { ...skirt, high: 1.0 }, stuff: 'linen' }
       : { cut: legs, stuff: q.low === 4 ? 'denim' : 'linen' },
     feet: FEET[q.foot],
-    hair: q.hat && q.hair !== 'crop' ? 'low' : q.hair,
-    hat: q.hat,
-    gear: q.gear,
+    hair: { kind: (HAIR[q.hair] ?? HAIR.crop)[she ? 1 : 0] },
   };
+  // what goes over it all (worn.js)
+  const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider'),
+    on = { vest: rider, collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: ['open', 'tucked', 'blouse'].includes(q.trunk) || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt, gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: who.hat ?? q.hat, face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
+  for (const k in on) if (!on[k]) delete on[k];
+  if (rider) look.top = { cut: { ease: 0.024, hem: 0.88, sleeve: 0.53 }, stuff: 'knit' };
+  if (on.hat) look.head = { brim: BRIM[on.hat] ?? 0.035 };
+  if (Object.keys(on).length) look.on = on;
   // ---- colours ----
   const [trim, topC, lowC, bagC, capC, skinC, hairC, shoeC] = [3, 4, 5, 6, 7, 8, 9, 10].map((k) => light(row[at + k])),
     sheet = new Float32Array(38 * 4),
@@ -147,11 +160,19 @@ export function fit(row, at, who) {
   put(SLOT.sole, q.foot === 'trainer' ? [0.72, 0.71, 0.68] : k(shoeC, 0.6));
   put(SLOT.lace, q.foot === 'trainer' ? [0.75, 0.74, 0.72] : k(shoeC, 0.7));
   put(SLOT.hair, hairC);
-  put(SLOT.hat, capC, 0, k(capC, 0.6));
+  if (on.hat) put(SLOT.hat, capC, 0, k(capC, 0.6));
+  else put(SLOT.hat, topC.some((c) => c > 0.25) ? [0.72, 0.71, 0.68] : k(topC, 0.5)); // the buttons
+
   put(SLOT.bag, bagC, 0, k(bagC, 0.6));
   put(SLOT.under, [0.04, 0.045, 0.06]);
-  put(SLOT.gear, bagC);
+  put(SLOT.gear, on.gear === 'pass' ? [0.74, 0.75, 0.77] : on.face === 'mask' && !on.gear ? (r() < 0.6 ? [0.42, 0.56, 0.66] : [0.7, 0.71, 0.72]) : bagC); // prettier-ignore
   put(SLOT.trim, trim);
+  if (rider) {
+    // the bright vest of the rank over whatever they put on this morning
+    put(SLOT.gear, topC);
+    put(SLOT.top, [[0.36, 0.36, 0.34], [0.03, 0.035, 0.05], [0.12, 0.14, 0.17], [0.2, 0.06, 0.05]][floor4(r())]);
+    put(SLOT.trim, [0.6, 0.63, 0.5]);
+  } // prettier-ignore
   // half the mouth and the fullness of the lips follow the shape of the face (js/play/hero/face.js)
   sheet.set([0.0252 * look.face.mouth * (she ? 0.95 : 1), look.face.lip * (she ? 1.12 : 1), look.face.long * mix(1, 0.965, fem), she ? 0 : r() < 0.4 ? 0.25 + 0.5 * r() : 0.08], 32 * 4); // prettier-ignore
   sheet.set([(she ? 0.75 : 1) * one(0.25), 0, 0.0146 * look.face.eye, she ? 0.35 : 0.1], 33 * 4);
@@ -163,6 +184,7 @@ export function fit(row, at, who) {
   sheet.set([skinC[0] * 0.86, skinC[1] * 0.58, skinC[2] * 0.6], 36 * 4);
   return { look, key: JSON.stringify(look), sheet, tall: who.size * 1.7, tone: bagC };
 }
+const floor4 = (x) => Math.floor(x * 4) % 4;
 function round(x) {
   return Math.round(x * 100) / 100;
 }
