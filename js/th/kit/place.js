@@ -237,7 +237,7 @@ export class Place {
     return g;
   }
   /** a look of its own for some material of this place: glsl: functions, main: code just before the relief is lit (see shade.js for what is at
-   *  hand there), uniforms: { name: { value } } or a function that gives them. Call it first of all */
+   *  hand there), after: code when all is lit, for what lies in the air before it, uniforms: { name: { value } } or a function that gives them. Call it first of all */
   skin(o) {
     this.look.skin(o);
   }

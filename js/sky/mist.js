@@ -302,7 +302,9 @@ export function stepMist(c, u) {
     if (map.row === N) settle();
   }
   const relief = ss(60, 600, here.relief),
-    depth = (28 + 190 * relief) * (0.45 + 0.55 * fog),
+    // who stands high over the valley looks down on more of it: a sea of cloud that has risen under the cold air, always well below the eye
+    over = 620 * fog * relief * ss(500, 950, camera.position.y - here.floor),
+    depth = (28 + 190 * relief) * (0.45 + 0.55 * fog) + over,
     soft = 7 + 34 * relief,
     key = [Math.round(here.sun[1] * 150), Math.round(depth / 4), map.done.E, map.done.S, Math.round(here.floor / 8)].join();
   if (map.sun !== key) {
