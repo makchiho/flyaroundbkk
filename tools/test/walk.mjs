@@ -114,6 +114,21 @@ go(1, forward);
 assert(b.mode === 'foot', 'and gets up');
 at(1.75, 10);
 assert(!walk.bench(), 'a table of a metre is no seat');
+// on the edge of the tower, legs over the side; gets up on the roof and not in the air
+at(3, 40, 9);
+{
+  const from = [b.x, b.z];
+  let edge = null;
+  for (let k = 0; k < 60 && !(edge = walk.brink()); k++) b.x += 0.1;
+  assert(edge && Math.abs(edge.high - 0.45) < 0.01 && Math.abs(edge.yaw - Math.PI / 2) < 0.06, 'an edge ' + JSON.stringify(edge));
+  walk.sit(edge);
+  go(1);
+  assert(b.mode === 'sit' && Math.abs(b.y - 8.55) < 0.01, 'sits on the edge');
+  go(0.1, forward);
+  assert(b.mode === 'foot' && Math.abs(b.y - 9) < 0.01, 'and gets up on the roof ' + b.mode + b.y);
+  b.yaw = -Math.PI / 2;
+  [b.x, b.z] = from;
+}
 // ---- Yaowarat ----
 const [x, y] = geo(100.5095, 13.7408),
   z = -y;

@@ -355,7 +355,7 @@ function offers(dt) {
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
     if (!best && body.speed < 0.4) {
-      const s = walk.bench();
+      const s = walk.bench() ?? walk.brink();
       if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
     }
     if (!best) {
