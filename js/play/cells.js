@@ -11,6 +11,40 @@ const S = 1250,
   PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1], // width of the pavement by class of road, as in js/mod/citystreets.js
   // radius of the trunk for every metre of the tree's height, by kind (js/species.js, js/grow.js); 0: nothing to bump into
   TRUNK = [0.03, 0.037, 0.043, 0.03, 0.03, 0.024, 0, 0.016, 0.028, 0.02, 0.02, 0.034, 0.075, 0.014, 0.02, 0.06];
+// The trees of a square of forest, plantation or field (hooks.wild): their trunks
+export class WildSource {
+  constructor({ x, z, side, t, y }) {
+    this.n = 5;
+    this.side = side / this.n;
+    this.x0 = x;
+    this.z0 = z - side;
+    this.place = (i) => [x + (t[i] / 65535) * side, z - (t[i + 1] / 65535) * side];
+    this.t = t;
+    this.y = y;
+    this.bins = new Map();
+  }
+  get ready() {
+    return true;
+  }
+  sort() {
+    const { t, n, side, x0, z0, bins } = this,
+      no = (v) => Math.max(0, Math.min(n - 1, Math.floor(v / side)));
+    for (let i = 0; i < t.length; i += 4) {
+      const [x, z] = this.place(i),
+        k = no(z - z0) * n + no(x - x0);
+      bins.get(k)?.push(i) || bins.set(k, [i]);
+    }
+    return true;
+  }
+  make(i, j, put) {
+    for (const k of this.bins.get(j * this.n + i) || []) {
+      const h = (this.t[k + 2] & 255) / 7,
+        r = TRUNK[(this.t[k + 2] >> 8) & 15] * h,
+        y = this.y[k / 4];
+      if (r >= 0.03) put(new Post(...this.place(k), r, y - 1, y + h * 0.75, 'wood'));
+    }
+  }
+}
 export class CellSource {
   // x0, z0: north-west corner of the blocks in country metres, z minus north; west, north: of the cell itself
   constructor(cell, D) {

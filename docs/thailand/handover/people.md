@@ -65,6 +65,7 @@ Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (no
   moved came within 1.6 m of a pupil. On weekdays, 7 to 8 and 15:40 to 16:50.
 - **Cook** tossing the wok with the food in the air, guests eating; **monks** on their round and people kneeling with rice; **taxi rank** with
   orange vests and their motorbikes.
+- Rain at night on Yaowarat: ten of sixteen woken people under umbrellas.
 - The same three people from 22, 15, 8 and 3 m: no jump in colour, size or pose. These were people of a scene; somebody of the crowd changing
   into a body while they walk has not been looked at picture by picture.
 - `Target crashed` (the first try on Yaowarat) never came back, with the repairs and without them. Probably the crowded machine; not proved.

@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { hooks } from '../../hooks.js';
 import { model } from '../../props.js';
 import { H } from '../../hero/solid.js';
+import { clutter } from '../../th/animals/clutter.js';
 const PI = Math.PI;
 const RED = 0xb00a06;
 // a shade on a pole, eight ribs
@@ -485,6 +486,7 @@ export const GOODS = {
   ],
 };
 const V = ([x, y, z]) => new Vector3(x, y, z);
+const STANDS = new Set(['stock', 'heap', 'cart', 'barrow', 'ice', 'table', 'pipes', 'pots']); // no animal lies in these
 // put('cart', east, north, height, { a, color, s }) once the kit knows the models
 export function shelf(k) {
   const P = {};
@@ -493,6 +495,7 @@ export function shelf(k) {
     P[n] = k.prop('yw-' + n, f, { near: 60, ...o, far: o.far && model(o.far) });
   }
   return (n, x, y, h, o) => {
+    if (h < 0.3 && STANDS.has(n)) clutter(x, y);
     (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, 1, 1, 1, 0, 1, 1, 1, 0.5);
     return P[n](x, y, h, o);
   };
