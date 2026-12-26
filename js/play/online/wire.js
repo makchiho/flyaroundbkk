@@ -218,7 +218,10 @@ export function readLook(r) {
     colour = r.u24(),
     n = r.u8();
   if (n > LOOK_MAX) throw new RangeError('look');
-  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, look: r.bytes(n) };
+  const look = r.bytes(n);
+  // numbers of clothes and colours, all below 64: letters do not fit through here
+  if (look.some((x) => x > 63)) throw new RangeError('look');
+  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, look };
 }
 
 // ---- something done together ----

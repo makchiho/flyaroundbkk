@@ -9,7 +9,7 @@ One Cloudflare Worker with two kinds of Durable Objects. It only passes on what 
 | `hall.js` | up to 60 players: who sees whom, how often, seats, blocking, checking everything that comes in |
 | `limits.js` | **every limit in one place** |
 | `COST.md` | the sums behind them |
-| `bots.mjs`, `test.mjs`, `dev.sh` | players made of arithmetic, tests, the server on one's own machine |
+| `bots.mjs`, `test.mjs`, `pages.mjs`, `dev.sh` | players made of arithmetic, tests of the server, the real client twice, the server on one's own machine |
 
 Messages, names and phrases are shared with the page: `js/play/online/{wire,words}.js`. A change of the messages needs a higher `VERSION` there,
 and server and page brought out together; pages of the old version then play alone until they are loaded again.
@@ -19,6 +19,8 @@ and server and page brought out together; pages of the old version then play alo
 npm i wrangler ws                      # somewhere outside the repository, then WRANGLER=.../node_modules/.bin/wrangler
 server/dev.sh                          # port 8791
 node server/test.mjs                   # starts and stops a server of its own on 8791
+node server/pages.mjs                  # two real clients meet (with dev.sh running)
+node tools/test/online-words.mjs       # nothing but ready phrases and names from the lists reaches a screen; needs no server
 node server/bots.mjs 30 60             # 30 players for a minute
 http://localhost:8800/?online=8791     # the game with them in it (the page has to come from port 8800, or change ORIGINS in dev.sh)
 ```
@@ -39,7 +41,11 @@ Nothing of this has been done. It takes an account at Cloudflare and about five 
 A number made from a random secret of the browser tab, a name out of two lists, clothes and vehicle, the place: in memory and with the open
 connection, gone when it closes. Addresses are only used to count how many connections come from one: as a number made with a salt that changes
 every day, kept with the connection. The gate stores counts, the names of areas and of rooms in use, never who. Logs are off in `wrangler.jsonc`
-on purpose: Cloudflare's own logs would keep addresses. There is no text, so nobody can write anything to anybody.
+on purpose: Cloudflare's own logs would keep addresses.
+
+There is no text anywhere in the messages, only numbers of phrases and names, looked up in the lists of `words.js` by whoever receives them. The
+server turns away numbers that are not on the lists and, among the clothes, anything that could be a letter; the page would show a harmless name
+even if one came through. So nobody can write anything to anybody, with a changed page either.
 
 What it cannot do: tell a child from an adult or stop anybody who writes a page of their own from lying about where they are, within what a player
 could do anyway. The checks keep that from hurting the others.

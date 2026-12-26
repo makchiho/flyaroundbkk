@@ -323,6 +323,62 @@ const PARTS = {
         assert(b.net.msgsIn > h, 'nothing moves any more');
         for (const o of [...a.net.others.values()]) assert(o === other(a, b) || !Number.isNaN(o.s?.E ?? 0));
       },
+      async 'a changed page can send neither text nor a name of its own'() {
+        const a = bot({ seed: 1, E: 0, N: 60000 }),
+          got = [];
+        stand(a);
+        await until(() => a.net.state === 'on', 'the world');
+        for (const e of ['join', 'look', 'say']) a.net.on(e, (...x) => got.push([e, ...x]));
+        const good = { name: [1, 1, 1], lang: 'en', kind: 255, colour: 0, look: [] },
+          letters = [...'EVILWORD'].map((c) => c.charCodeAt(0)),
+          hello = (w) =>
+            writeLook(
+              new Out(99)
+                .u8(M.HELLO)
+                .u8(VERSION)
+                .bytes(crypto.getRandomValues(new Uint8Array(16))),
+              w,
+            ),
+          here = () => writeMove(new Out().u8(M.MOVE), { ...EMPTY, t: Date.now(), E: 3, N: 60000 });
+        // names that are not on the lists, numbers that some use as a sign, letters among the clothes, text behind the end
+        for (const w of [
+          { name: [250, 1, 1] },
+          { name: [1, 250, 1] },
+          { name: [1, 1, 0] },
+          { name: [1, 1, 69] },
+          { name: [1, 1, 88] },
+          { name: [1, 1, 200] },
+          { look: letters },
+        ]) {
+          // prettier-ignore
+          const x = raw(`v=${VERSION}&a=0,7`);
+          await x.open;
+          x.send(hello({ ...good, ...w }));
+          x.send(here());
+          await sleep(120);
+          assert.equal(a.net.others.size, 0, 'let in: ' + JSON.stringify(w));
+          x.ws.close();
+        }
+        const x = raw(`v=${VERSION}&a=0,7`);
+        await x.open;
+        x.send(hello(good));
+        x.send(here());
+        await until(() => a.net.others.size === 1, 'an honest one');
+        x.send('EVILWORD');
+        x.send(new Out().u8(M.SAY).bytes(letters)); // the first letter is no phrase
+        x.send(new Out().u8(M.SAY).u8(2).bytes(letters)); // a phrase with something behind it
+        x.send(writeLook(new Out(99).u8(M.LOOK), { ...good, name: [1, 1, 88] }));
+        x.send(writeLook(new Out(99).u8(M.LOOK), good).bytes(letters));
+        for (const i of [13, 14, 99]) x.send(new Out().u8(i).bytes(letters));
+        await sleep(700);
+        assert.deepEqual(
+          got.filter((g) => g[0] === 'say').map((g) => g[2]),
+          [2],
+        );
+        assert.deepEqual([...a.net.others.values()][0].look.name, [1, 1, 1]);
+        assert.equal(got.filter((g) => g[0] === 'look').length, 0);
+        x.ws.close();
+      },
       async 'nobody moves faster than one can, or bumps from afar'() {
         const a = bot({ seed: 1, E: 0, N: 50000 }),
           x = raw(`v=${VERSION}&a=0,6`);

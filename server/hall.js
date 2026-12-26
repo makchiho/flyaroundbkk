@@ -3,7 +3,7 @@
 // losing the connection. What it has to know after waking is kept with each connection; nothing about players is ever stored.
 import { DurableObject } from 'cloudflare:workers';
 import { M, BYE, MODE, MODES, OPS, GAMES, VERSION, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
-import { FIRST, SECOND, NUMBERS, PHRASES, ACTS } from '../js/play/online/words.js';
+import { FIRST, SECOND, goodNumber, PHRASES, ACTS } from '../js/play/online/words.js';
 import { limits, today, midnight, RATES, LONG, PATIENCE, SIGHT, LOST, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
 const VEHICLES = new Set([MODE.drive, MODE.boat, MODE.fly]),
   SEATS = 7; // beside the driver
@@ -364,7 +364,7 @@ export class Hall extends DurableObject {
   dress(p, r) {
     const from = r.n,
       w = readLook(r);
-    if (r.left || w.name[0] >= Math.max(200, FIRST.length) || w.name[1] >= Math.max(200, SECOND.length) || !w.name[2] || w.name[2] > NUMBERS) throw new RangeError('look'); // prettier-ignore
+    if (r.left || w.name[0] >= Math.max(200, FIRST.length) || w.name[1] >= Math.max(200, SECOND.length) || !goodNumber(w.name[2])) throw new RangeError('look'); // prettier-ignore
     p.look = r.b.slice(from, r.n);
     p.riders = w.riders;
   }

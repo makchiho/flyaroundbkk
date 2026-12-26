@@ -16,6 +16,7 @@ const { hypot, round, random } = Math,
 export const fare = (metres) => round((40 + metres * 0.016) / 5) * 5;
 export class Together {
   games = new Map();
+  me = { E: 1e9, N: 1e9 }; // where I am
   heard = new Map(); // from whom the last offer came, and when
   constructor({ net, clock, tell }) {
     Object.assign(this, { net, clock, tell });
@@ -71,6 +72,7 @@ export class Together {
     const op = OPS[p.op],
       game = GAMES[p.game],
       now = this.clock.now();
+    if (!op || !game) return; // from a newer page
     if (op === 'offer') {
       // not more than one in ten seconds from the same person, whatever the page of that person does
       if (now - (this.heard.get(o.tag) ?? 0) < 10e3) return;
@@ -86,8 +88,10 @@ export class Together {
     if (!g || g.state === 'over') return;
     if (op === 'join') {
       if (g.game === 'taxi' && g.by === 'me' && g.driver) return; // somebody else was faster
+      if (g.with.has(o)) return;
       g.with.add(o);
-      this.tell('joined', g, o);
+      // told once, however often somebody comes and goes
+      if (!(g.ever ??= new Set()).has(o.tag)) (g.ever.add(o.tag), this.tell('joined', g, o));
       if (g.game === 'taxi' && g.by === 'me') {
         g.driver = o;
         this.start(g);
@@ -109,7 +113,9 @@ export class Together {
       else g.state = 'over';
     } else if (op === 'done' && g.state === 'on') {
       if (game === 'race') this.result(g, o, p.t);
-      if (game === 'taxi' && g.by === o && g.driver === 'me') this.end(g, 'there');
+      // paid is only who has really driven there
+      if (game === 'taxi' && g.by === o && g.driver === 'me')
+        this.end(g, hypot(this.me.E - g.E, this.me.N - g.N) < 250 ? 'there' : 'gone');
     } else if (op === 'stop' && g.by === o) this.end(g, 'stopped');
   }
   result(g, who, t) {
@@ -136,6 +142,7 @@ export class Together {
   // once a frame. me: my state (wire.js); riding: the Other on whose seat I sit
   step(me, riding) {
     const now = this.clock.now();
+    this.me = me;
     for (const [k, g] of this.games) {
       if (g.state === 'over') {
         if (!g.over || now - g.over > 60e3) this.games.delete(k);
