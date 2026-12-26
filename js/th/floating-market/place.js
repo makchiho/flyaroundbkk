@@ -6,14 +6,16 @@ export const place = {
   lat: 13.519457,
   yaw: -10.8,
   reach: 1000,
+  level: 2.8, // the boards of the banks; the origin itself lies in the bed of the canal, whose water stands 2.1 m above the sea
   pads: [
     { poly: [[-62, -62], [44, -62], [48, 70], [66, 84], [68, 106], [16, 116], [16, 176], [-30, 176], [-30, 126], [-80, 134], [-84, 104], [-62, 96]], y: 0, soft: 12 },
     { x: 0, z: 0, r: 20, y: 0, soft: 4 },
-    { poly: [[-6.3, -72], [5.3, -72], [5.3, 98], [-6.3, 100]], y: -2.6, soft: 2.2 },
-    { poly: [[-78, 113], [-6, 100], [5, 98], [64, 88], [65.6, 97.6], [5.5, 108.4], [6, 174], [-6, 174], [-6.5, 110.4], [-76.2, 122.8]], y: -2.6, soft: 2.2 },
+    { poly: [[-6.3, -72], [5.3, -72], [5.3, 98], [-6.3, 100]], y: -2.6, soft: 2.2, dry: true },
+    { poly: [[-78, 113], [-6, 100], [5, 98], [64, 88], [65.6, 97.6], [5.5, 108.4], [6, 174], [-6, 174], [-6.5, 110.4], [-76.2, 122.8]], y: -2.6, soft: 2.2, dry: true },
   ],
   clear: [
     [[-36, -60], [42, -65], [42, 50], [48, 68], [34, 90], [66, 84], [68, 100], [14, 112], [14, 176], [-28, 176], [-28, 124], [-80, 130], [-82, 108], [-52, 100], [-52, 62], [-36, 34]],
+    [[-34, -58], [44, -58], [44, -128], [-34, -128]], // the sheds that would close the view along the canal
   ],
   about:
     'Canals between wooden houses, boats full of fruit and small kitchens afloat. The canal of the same name was dug in the 1860s to join the Mae Klong with the Tha Chin river.',
