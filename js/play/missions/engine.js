@@ -432,7 +432,7 @@ export const DO = {
       }
       if (!s.strict || !g) {
         run.mark(p, 'go', s.r ?? 45, s.to, s.h);
-        ui.route = g ? null : { E: p.E, N: p.N, by: 'fly' };
+        ui.route = null; // no streets up here: the lanterns show the way
         const low = s.h === undefined || W.me.up < s.h + 15;
         return !g && run.there(p, s.r ?? 45, s) && low && (!s.stop || W.me.v < 2);
       }

@@ -368,6 +368,35 @@ function floors(P) {
     }
     g.ink('concrete', 0x9a9282, { age: 0.5 }).box(0, 0, 13, 100, 0.03, 4.4);
   });
+  // out under the sky: the yard, where the tracks draw together
+  P.part('yard', { near: 260 }, (g) => {
+    g.ink('gravel', 0x7f776a, { age: 0.7 }).box(-10, 0, -242, 74, 0.05, 184);
+    g.ink('steel', 0x9a948c, { age: 0.5 }).solid(false);
+    const line = (x0, x1) => {
+      for (const e of [-0.5, 0.5])
+        for (let k = 0, n = g.fine ? 8 : 2; k < n; k++) {
+          const at = (t) => [x0 + (x1 - x0) * t * t * (3 - 2 * t) + e, 0.12, -150 - 184 * t];
+          g.beam(at(k / n), at((k + 1) / n), 0.07, 0.13);
+        }
+    };
+    for (const [a, b] of [[-12.3, -12.3], [-9.3, -8], [9.3, -3.6], [12.3, 0.8], [-28, -16.8], [-34.2, -21.2], [-38.8, -25.6], [-45, -30]]) line(a, b); // prettier-ignore
+    g.solid(true);
+    // signals, green for nobody
+    if (g.fine)
+      for (const [x, z] of [
+        [-10.8, -158],
+        [10.8, -158],
+        [-2, -230],
+      ]) {
+        g.ink('metal', 0x3c4240)
+          .box(x, 0, z, 0.14, 4.6, 0.14)
+          .box(x, 3.6, z + 0.1, 0.36, 0.95, 0.2);
+        g.ink('lamp', 0x3cff8a, { p: 1 })
+          .ball(x, 4.3, z + 0.22, 0.09)
+          .ink('lamp', 0x401008)
+          .ball(x, 3.85, z + 0.22, 0.09);
+      }
+  });
   P.copies('sleepers', { near: 50, far: 150, solid: false }, (g) => g.ink('teak', 0x4a3c30, { age: 0.8 }).box(0, 0.03, 0, 2, 0.06, 0.24), TRACKS.flatMap((x) => Array.from({ length: 58 }, (_, i) => [x, 0, -79 - i * 1.2, 0, 1]))); // prettier-ignore
 }
 // ---- the long walls of the hall: shops below, a gallery with a rail, louvred windows; the arcades of the shed ----

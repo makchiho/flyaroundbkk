@@ -454,6 +454,8 @@ function shoot(dt) {
 /** before the mission's step */
 export function read(dt) {
   sense(dt);
+  // whoever was set down for a scene gets a camera of their own a moment later: the scene keeps the picture
+  if (W.stage && play.mode !== 'map' && ctx.C.pilot !== shoot) ((before_ = ctx.C.pilot), (ctx.C.pilot = shoot));
   Object.assign(W, pressed, { shot, horn: !!play.input.horn });
   pressed.use = pressed.left = pressed.up = pressed.right = shot = false;
   if (sun) {
