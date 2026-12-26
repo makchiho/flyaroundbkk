@@ -1,6 +1,7 @@
 // Trees. Three weights of the same models (js/grow.js): full geometry near the eye, lighter geometry around it, and pictures of the full models
 // taken from sixteen sides for everything further out. All three share one light model, so they cross-fade without a visible step.
 // The blue code of a leaf texel: 0 to .2 wood, .25 to .6 leaf, .65 to 1 petal, dark to light.
+import { slotOf } from '../species.js';
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -11,6 +12,14 @@ vec3 sway(vec3 o, float y, float h, float s) {
   float k = pow(clamp(y / h, 0., 1.2), 1.6) * h * .013 * A;
   float a = g * 1.6 + .55 * sin(t * 1.25 + s * 40. + o.x * .05) + .28 * sin(t * 2.7 + s * 90.);
   return vec3(.83, 0., -.56) * a * k + vec3(.56, 0., .83) * .4 * sin(t * 1.7 + s * 70.) * k;
+}`;
+// Palms by the sea lean out over the sand. js/land/woods.js marks them with the faintest lamplight there is (1 of 15) and picks a seed whose
+// turn points to the water and whose tens say how far they lean
+const LEAN = `
+vec3 lean(float kind, float lamp, float s, float y, float h) {
+  if (kind != ${slotOf.coconut}. || abs(lamp - .0667) > .01) return vec3(0.);
+  float q = clamp(y / h, 0., 1.1), a = floor(s * 10.) * .075;
+  return vec3(cos(s * 62.8318), -.4 * a, -sin(s * 62.8318)) * a * h * q * (1.35 - .35 * q);
 }`;
 const FADE = `
 uniform vec4 uNear;  // full geometry out to x, lighter geometry out to y; pictures beyond
@@ -101,6 +110,7 @@ attribute vec4 iA, iB;
 uniform vec3 uSize[16];
 uniform float uSlot, uLod;
 ${WIND}
+${LEAN}
 ${FADE}
 varying vec3 vP, vN;
 varying vec4 vL;
@@ -120,7 +130,7 @@ void main() {
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
   vL = vec4(R * (aL.xyz * 2. - 1.), aL.w);
   float A = mix(.25, 1.6, uRain);
-  p += sway(o, p.y, iA.z, s);
+  p += sway(o, p.y, iA.z, s) + lean(uSlot, iB.y, s, p.y, iA.z);
   p += (sin(uTime * vec3(3.1, 2.3, 2.7) + p.yzx * 1.7 + s * 50.) + .6 * sin(uTime * vec3(6.3, 5.1, 7.1) + p.zxy * 3.1)) * .022 * A * aK.y;
   vP = p + o;
   vU = aU;
@@ -337,6 +347,7 @@ uniform vec3 uFace;
 uniform vec2 uTreePx;
 uniform vec3 uSize[16];  // of each model: crown radius, height, nothing
 ${WIND}
+${LEAN}
 ${FADE}
 varying vec2 vU, vC;     // place on the card: -1 to 1, and in metres
 varying vec3 vP;
@@ -367,7 +378,7 @@ void main() {
   // looking up from the street keeps the trunk upright
   y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
-  p += sway(o, max(p.y - aY, 0.), h, s) * keep;
+  p += (sway(o, max(p.y - aY, 0.), h, s) + lean(sl, lamp, s, max(p.y - aY, 0.), h)) * keep;
   vX = x;
   vY = y;
   vZ = f;

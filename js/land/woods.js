@@ -41,7 +41,7 @@ export async function woods({ a, b, thin = 1 }) {
     out = [],
     south = smooth(-160000, -280000, N0),
     isan = smooth(110000, 190000, E0 - 0.15 * N0);
-  const put = (E, N, h, kind, wide, seed) => {
+  const put = (E, N, h, kind, wide, seed, mark = 0) => {
     const x = E - E0,
       y = N - N0;
     if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
@@ -50,7 +50,7 @@ export async function woods({ a, b, thin = 1 }) {
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,
-      clamp(Math.round(h * 7), 4, 252) + 256 * kind,
+      clamp(Math.round(h * 7), 4, 252) + 256 * kind + 4096 * mark,
       Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
     );
   };
@@ -70,8 +70,15 @@ export async function woods({ a, b, thin = 1 }) {
         inland = -H.shoreAt(E, N);
       if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
         // behind the beach: coconuts, thickest where the sand ends
-        if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114)))
-          put(E, N, q < 0.12 ? 4 + 3 * r2 : 9 + 9 * r2, q < 0.6 ? s.coconut : s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
+        if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114))) {
+          const palm = q < 0.6,
+            sea =
+              Math.atan2(H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4), H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N)) + (r2 - 0.5) * 1.6,
+            far = Math.floor(9.99 * hash(i, j, 110) * smooth(60, 9, inland)); // those in front lean most (js/shade/tree.js)
+          if (palm)
+            put(E, N, q < 0.1 ? 5 + 3 * r2 : 9 + 9 * r2, s.coconut, 0.9 + 0.2 * r2, (far + ((sea / 6.28318 + 1) % 1)) / 10, 1);
+          else put(E, N, 5 + 7 * r2, s.fig, 0.9 + 0.2 * r2, hash(i, j, 110));
+        }
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, pick(JUNGLE, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
