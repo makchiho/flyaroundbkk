@@ -86,6 +86,90 @@ function trade(C, l, s, big) {
   if (g.claim(qx, qy, 1.3, 2.6)) put(D.is(0.4) ? 'fruitTruck' : 'pickup', qx, qy, b, { col: D.pick(PAINT) });
 }
 
+// What people set down before their shops, up against the wall or by the kerb, and what lies about under it. Things of one trade keep
+// company: where somebody cooks there are stools, jugs and a corner to wash up in.
+const TRADES = [
+  ['washing', 'stools', 'jugs', 'puddle', 'crates', 'icebox', 'charcoal'],
+  ['pots', 'potsHerbs', 'corner', 'pots', 'laundry', 'waterBox'],
+  ['sundries', 'crates', 'jugs', 'icebox', 'aboard', 'topUp'],
+  ['pots', 'potsLotus', 'whips', 'aboard', 'pots', 'bench'],
+  ['potsHerbs', 'laundry', 'corner', 'jars', 'pots', 'trash'],
+];
+const WIDTH = {
+    pots: 1,
+    potsHerbs: 0.8,
+    potsLotus: 0.75,
+    washing: 1.1,
+    stools: 0.95,
+    laundry: 1.05,
+    sundries: 1,
+    jugs: 1.1,
+    corner: 0.95,
+    jars: 0.95,
+    bench: 0.85,
+    whips: 0.9,
+  }, // half as long as they are, with room to pass
+  DEEP = { washing: 0.55, corner: 0.42, laundry: 0.4, puddle: 0.5 };
+function fronts(C, l) {
+  const { ground: g, put, town } = C;
+  for (const side of [1, -1])
+    for (let s = 5; s < l.len - 4;) {
+      const [x, y] = l.at(s, side * (l.half + 1)),
+        D = dice(C.ME + x, C.MN + y, 69),
+        at = s;
+      s += D.in(2.6, town ? 6 : 9);
+      if (!l.clear(at, l.half + 5) || (side < 0 && l.gapAt(at))) continue;
+      // how far off is the wall? A fence before a garden leaves half a metre
+      let wall = 0,
+        yard = false;
+      for (let d = 0.9; d < 7 && !wall && !yard; d += 0.35) {
+        const p = g.look(...l.at(at, side * (l.half + d)));
+        if (p & 2) wall = d;
+        else if (p & 4) yard = true;
+        else if (p) break;
+      }
+      // dead leaves gather along a fence, weeds in the joint below a wall
+      const low = wall ? Math.min(wall - 0.15, 2.2) : 0.9,
+        [lx, ly, la] = l.beside(at + 1.2, side, l.half + low);
+      if ((wall || yard) && D.is(yard ? 0.5 : 0.35) && g.look(lx, ly) === 0 && !g.shut?.(lx, ly))
+        put(yard ? (D.is(0.6) ? 'leaves' : 'weeds') : D.pick(['weeds', 'weeds', 'litter', 'leaves']), lx, ly, la, {
+          size: D.in(0.7, 1.15),
+        });
+      if (!wall) {
+        if (!yard || !D.is(0.35)) continue;
+        const [nx, ny, b] = l.beside(at, side, l.half + 0.5);
+        if (g.claim(nx, ny, 0.35, 0.8)) put(D.pick(['pots', 'potsHerbs', 'pots', 'jugs']), nx, ny, b, { size: 0.8 });
+        continue;
+      }
+      if (wall < 1.3) continue;
+      // one trade for some eight metres of wall: the same shop
+      const [bx, by] = l.at(at, side * (l.half + wall)),
+        trade = TRADES[Math.floor(C.dice(bx, by, 9, 73)() * TRADES.length)],
+        kind = D.pick(trade),
+        half = WIDTH[kind] || 0.5,
+        deep = DEEP[kind] || 0.3,
+        off = Math.min(wall - deep - 0.12, 2.3 - deep),
+        [px, py, a] = l.beside(at, side, l.half + Math.max(deep + 0.15, off));
+      if (!D.is(town ? 0.72 : 0.5)) {
+        if (D.is(0.4)) {
+          const [ox, oy, t] = l.beside(at, side, l.half + D.in(-1.3, 0.8));
+          if (!g.shut?.(ox, oy))
+            put(D.pick(['oil', 'oil', 'litter', 'puddle']), ox, oy, t + D.in(-0.4, 0.4), { size: D.in(0.7, 1.2) });
+        }
+        continue;
+      }
+      if (kind === 'puddle') {
+        put('puddle', px, py, a, { size: D.in(0.6, 1) });
+        continue;
+      }
+      // long and thin: it wants its ends free, but not a circle
+      const thin = Math.min(0.35, deep);
+      if (![0, -half * 0.8, half * 0.8].every((u) => g.free(...from(px, py, a, u, 0), thin))) continue;
+      for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), half * 0.5);
+      put(kind, px, py, a + D.in(-0.06, 0.06), { col: D.pick(CLOTH), size: D.in(0.9, 1.06), v: Math.floor(D() * 14) });
+      if (D.is(0.3)) s = Math.max(s, at + half + 1.4);
+    }
+}
 const CARTS = ['cartGrill', 'cartBalls', 'cartNoodle', 'cartFruit', 'cartDrinks', 'cartRoti', 'cartSweets', 'cartFried', 'cartSquid', 'garlandStand', 'lottery', 'cartInsects'], // prettier-ignore
   YARD = ['somtam', 'tyreShop', 'curryStand', 'somtam', 'spirit', 'spirit', 'fruitStand', 'coconutStand', 'treeShrine'];
 export function street(C, l) {
@@ -155,6 +239,7 @@ export function street(C, l) {
       else if (q < 0.95) old && put('hydrant', px, py, a);
       else if (q < 0.98 && !town) C.stand(D.is(0.7) ? 'bottleRack' : 'handPump', px, py, a, D);
     }
+  fronts(C, l);
   // iron covers in the gutter and the lane
   if (l.c < 5.5)
     for (let s = 9; s < l.len - 12; s += 27) {

@@ -81,7 +81,7 @@ export const PLACES = {
     f.box(0, 1.7, -0.6, 3.0, 0.03, 0.03);
     for (let i = 0; i < 6; i++) {
       const x = -1.2 + i * 0.36;
-      f.ink(0xf0641a, M.cloth).sheet([x - 0.17, 1.02, -0.55], [x + 0.17, 1.02, -0.55], [x + 0.13, 1.66, -0.56], [x - 0.13, 1.66, -0.56], 3, 4, (u, v) => [0, 0, 0.03 * Math.sin(u * 6 + i) * (1 - v)]);
+      f.hang((_, y) => (1.6 - y) * 0.9, () => f.ink(0xf0641a, M.cloth).sheet([x - 0.17, 1.02, -0.55], [x + 0.17, 1.02, -0.55], [x + 0.13, 1.66, -0.56], [x - 0.13, 1.66, -0.56], 3, 4, (u, v) => [0, 0, 0.03 * Math.sin(u * 6 + i) * (1 - v)]));
       f.ink(0xe9e8c0, M.reflex).box(x, 1.18, -0.52, 0.3, 0.04, 0.004, { sides: 1 });
       print(f, x, 1.42, -0.515, 0.16, 0.2, 2, 'poster', 15);
     }
@@ -322,15 +322,12 @@ export const PLACES = {
   flag: (f) => {
     f.ink(0xb9924e, M.wood).rod([0, 0, 0], [0.1, 3.6, 0], 0.022, 0.012, 7);
     const wave = (u, v) => [0, -0.05 * u * (1 - v), 0.07 * Math.sin(u * 7 + v * 1.5) * u];
-    f.ink(0xffffff, pick('poster')).sheet(
-      [0.1, 2.5, 0],
-      [0.86, 2.42, 0],
-      [0.88, 3.4, 0],
-      [0.1, 3.5, 0],
-      6,
-      3,
-      wave,
-      [0, 0, 1, 1],
+    f.hang(
+      (x) => (x - 0.12) / 0.74,
+      () =>
+        f
+          .ink(0xffffff, pick('poster'))
+          .sheet([0.1, 2.5, 0], [0.86, 2.42, 0], [0.88, 3.4, 0], [0.1, 3.5, 0], 6, 3, wave, [0, 0, 1, 1]),
     );
   },
   // little pennants on a string, 6 m
@@ -342,7 +339,10 @@ export const PLACES = {
     for (let i = 0; i < n; i++) {
       const [x, y] = at((i + 0.5) / n);
       f.ink([0xe9437a, 0xf2c21c, 0x2f9fd6, 0x38a852, 0xf4efe0, 0xe8741c][i % 6], M.cloth);
-      f.tri([x - w, y, 0], [x + 0.02, y - 0.28, 0.03 * Math.sin(i)], [x + w, y, 0]);
+      f.hang(
+        (_, py) => (y - py) * 4,
+        () => f.tri([x - w, y, 0], [x + 0.02, y - 0.28, 0.03 * Math.sin(i)], [x + w, y, 0]),
+      );
     }
   },
   // the way in to a temple fair, all bulbs and bright boards; 7 m clear

@@ -87,7 +87,7 @@ async function furnish(cell, D) {
   if (!there(cell)) return;
   const { cell: what, move } = collect(cell, D),
     t = performance.now(),
-    { K, rows, blocks, wires, stalls: stands, signs: words, lamps, solid: hard } = await pile.ask({ cell: what }, move);
+    { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
   stats.worker = performance.now() - t;
   if (!there(cell)) return;
   // from the middle of the cell to the scene, and down on to the ground: a slice at a time
@@ -135,13 +135,20 @@ async function furnish(cell, D) {
         z = oz - lamps[i + 1];
       lamps.set([x, high(x, z) + lamps[i + 2], z], i);
     }
-    addLamps(name, lamps);
   }
   signs.set(
     key,
     words.map((w) => ({ ...w, key, x: w.x + ox, z: oz - w.y, slot: 0 })),
   );
-  stalls.set(key, stands, rows);
+  // the lamps of those stands that are open
+  const light = (list) => {
+    if (!lamps.length) return;
+    const on = [];
+    lampOf.forEach((s, i) => (s < 0 || list[s].shown) && on.push(...lamps.subarray(i * 4, i * 4 + 4)));
+    addLamps(name, Float32Array.from(on));
+  };
+  stalls.set(key, stands, rows, light);
+  light(stalls.at(key));
   await string(cell, wires);
   stats.cells = done.size;
 }

@@ -46,5 +46,10 @@ export const STANDS = {
   pump: S('pump', at('นกแก้ว'), { stand: [0, 1.0], keeper: [0.9, 0.7], open: [0, 24], lamps: [] }),
   winStand: S('taxi', at('วินมอ'), { stand: [0, 1.2], keeper: [-0.8, -0.3], seats: [[-0.9, -0.35], [0, -0.35], [0.7, -0.35]], open: [5, 24], lamps: [[0, 0.2, 2.1, 0.2]] }),
 };
+// what is left of a stand when it has shut: things under a sheet, a shed with its cloths let down; the rest stays as it is
+const SHEDS = ['somtam', 'fruitStand', 'durianStand', 'curryStand', 'crafts'],
+  TABLES = ['garlandStand', 'coconutStand', 'bambooRice', 'vegStand', 'fishStand', 'clothStand', 'trinkets'];
+export const shut = (kind) =>
+  kind.startsWith('cart') ? 'cartShut' : SHEDS.includes(kind) ? 'shedShut' : TABLES.includes(kind) ? 'tableShut' : kind === 'lottery' ? 'stools' : null; // prettier-ignore
 // the cell of the sheet for its sign board
 export const boardFor = (kind, dice) => (STANDS[kind]?.boards.length ? dice.pick(STANDS[kind].boards) : 0);

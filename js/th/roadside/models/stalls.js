@@ -1,5 +1,5 @@
 // Everything that is sold along the road. The customer stands at +z, the keeper at -z. Table tops are about 0.8 m high.
-import { M, TINT, rnd, rect, pick, print, sign, wheel, stool, table, jar, bottle, bowl, pot, tray, basket, heap, umbrella, bulbs, gas, crate, icebox, garland, awning, tube, STEEL } from './parts.js'; // prettier-ignore
+import { M, TINT, stain, tuft, rnd, rect, pick, print, sign, wheel, stool, table, jar, bottle, bowl, pot, tray, basket, heap, umbrella, bulbs, gas, crate, icebox, garland, awning, tube, STEEL } from './parts.js'; // prettier-ignore
 const WOOD = 0x9a6b3c,
   DARKWOOD = 0x5f3f22,
   BAMBOO = 0xb9924e,
@@ -7,6 +7,7 @@ const WOOD = 0x9a6b3c,
 // ---- frames ----
 // push cart: steel box on two bicycle wheels and a leg, handle at -x. Gives the height of the top.
 function cart(f, l, w, h, { col = 0xc9cdce, mat = M.steel, big = true, shelf = true, skirt = null } = {}) {
+  stain(f, 0.05, 0.12, l * 1.25, w * 2.3);
   f.ink(col, mat).box(0, 0.5, 0, l, h - 0.5, w, { r: 0.012 });
   f.ink(0xd9dddd, M.chrome).box(0, h - 0.004, 0, l + 0.05, 0.022, w + 0.05);
   if (skirt !== null) print(f, 0, (h + 0.5) / 2, w / 2 + 0.006, l * 0.94, (h - 0.5) * 0.86, 2, 'stall', skirt);
@@ -89,7 +90,7 @@ function grill(f, x, y, z, l, w, legs = 0) {
 const bags = (f, x, y, z, n, col = 0xe9e6da) => {
   // plastic bags on a nail
   const R = rnd(x * 9 + 2);
-  for (let i = 0; i < n; i++) f.ink(R.pick([col, 0xd85a5a, 0x9ad0d8]), M.plastic).sheet([x - 0.07 + i * 0.012, y - 0.26, z + i * 0.012], [x + 0.08, y - 0.27, z + i * 0.014], [x + 0.035, y, z], [x - 0.035, y, z], 2, 3, (u, v) => [0, 0, 0.03 * Math.sin(v * 3 + u * 4 + i)]); // prettier-ignore
+  for (let i = 0; i < n; i++) f.hang((_, py) => (y - py) * 3.4, () => f.ink(R.pick([col, 0xd85a5a, 0x9ad0d8]), M.plastic).sheet([x - 0.07 + i * 0.012, y - 0.26, z + i * 0.012], [x + 0.08, y - 0.27, z + i * 0.014], [x + 0.035, y, z], [x - 0.035, y, z], 2, 3, (u, v) => [0, 0, 0.03 * Math.sin(v * 3 + u * 4 + i)])); // prettier-ignore
 };
 // a leaf, or many: banana leaves laid out as a cloth
 const leafmat = (f, x, y, z, l, w, seed = 1) => {
@@ -104,7 +105,9 @@ const leafmat = (f, x, y, z, l, w, seed = 1) => {
 };
 // ---- shelters ----
 // lean-to on rough posts: roof of leaf thatch, blue sheet, or rusty corrugated iron
-function shed(f, l, w, h0, h1, roof = 'thatch', post = DARKWOOD) {
+export function shed(f, l, w, h0, h1, roof = 'thatch', post = DARKWOOD) {
+  stain(f, 0, 0.35, l * 1.3, w * 1.9, 0x2a2119);
+  for (const s of [-1, 1]) tuft(f, (s * l) / 2, -w / 2, 0.22, 16, 0.2);
   f.ink(post, M.wood);
   for (const s of [-1, 1]) {
     f.rod([(s * l) / 2, 0, w / 2], [(s * l) / 2 + 0.02, h1, w / 2], 0.05, 0.042, 7).rod([(s * l) / 2, 0, -w / 2], [(s * l) / 2 - 0.02, h0, -w / 2], 0.05, 0.042, 7);
@@ -740,7 +743,7 @@ export const STALLS = {
           c = R.pick([0xd81b4a, 0x1f5b8f, 0xf2c21c, 0x17191b, 0xf0eee6, 0x2f8f5c, 0x8a3ab0, 0xe8741c, 0x5a7ab0]);
         f.push().move(x, y, z).turn(Math.PI / 2 + a);
         f.ink(c, M.cloth);
-        f.sheet([-0.21, -0.62, 0], [0.21, -0.62, 0], [0.19, -0.05, 0], [-0.19, -0.05, 0], 3, 4, (u, v) => [0, 0, 0.022 * Math.sin(u * 7 + i) * (1 - v * 0.6)]);
+        f.hang((_, py) => -py * 1.1, () => f.sheet([-0.21, -0.62, 0], [0.21, -0.62, 0], [0.19, -0.05, 0], [-0.19, -0.05, 0], 3, 4, (u, v) => [0, 0, 0.022 * Math.sin(u * 7 + i) * (1 - v * 0.6)]));
         f.quad([-0.19, -0.05, 0], [-0.13, 0, 0], [-0.22, -0.2, 0.01], [-0.3, -0.18, 0.01]).quad([0.19, -0.05, 0], [0.3, -0.18, 0.01], [0.22, -0.2, 0.01], [0.13, 0, 0]).quad([-0.19, -0.05, 0], [0.19, -0.05, 0], [0.07, 0.0, 0], [-0.07, 0.0, 0]);
         f.ink(0xd8d8d4, M.steel).rod([0, 0, 0], [0, 0.04, 0], 0.003, undefined, 3);
         f.pop();
@@ -775,7 +778,7 @@ export const STALLS = {
       f.push().turn((k * Math.PI) / 2);
       // each side sinks a little between its poles
       f.sheet([-e, 2.14, e], [e, 2.14, e], [0.001, P[1], 0], [-0.001, P[1], 0], n, n, (u, v) => [0, -0.09 * Math.sin(v * Math.PI) - 0.05 * Math.sin(u * Math.PI) * (1 - v), 0]);
-      f.sheet([-e, 1.92, e + 0.01], [e, 1.92, e + 0.01], [e, 2.14, e], [-e, 2.14, e], n * 2, 1, (u, v) => [0, -0.05 * Math.sin(u * Math.PI) * v, 0.02 * Math.sin(u * 19) * (1 - v)]);
+      f.hang((_, py) => (py < 2 ? 0.8 : 0), () => f.sheet([-e, 1.92, e + 0.01], [e, 1.92, e + 0.01], [e, 2.14, e], [-e, 2.14, e], n * 2, 1, (u, v) => [0, -0.05 * Math.sin(u * Math.PI) * v, 0.02 * Math.sin(u * 19) * (1 - v)]));
       f.pop();
     }
     bulbs(f, [-1.2, 2.08, 0.55], [1.2, 2.08, 0.55], 2, 0.05, 1.5);

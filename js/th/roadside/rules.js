@@ -11,6 +11,7 @@
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
 //      ground it stands, [14] = n + 1: it stands as high as thing n, [15] = 1: [1] is a height above the sea
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
+//      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { KINDS } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -43,6 +44,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
       stalls: [],
       signs: [],
       lamps: [],
+      lampOf: [], // lamp -> which of the stalls it belongs to
       temples: [],
       ground: new Ground(half, cover, shut),
       lines: roads.map((l, i) => new Line(l, i, ME)).filter((l) => l.len > 1 && !(l.f & TUNNEL)),
@@ -96,7 +98,10 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
   };
   C.stall = (row, kind, x, y, a, seed) => {
     C.stalls.push({ row, kind, x, y, a, seed });
-    for (const [u, w, h, p] of STANDS[kind].lamps) C.lamps.push(...from(x, y, a, u, -w), h, p);
+    for (const [u, w, h, p] of STANDS[kind].lamps) {
+      C.lampOf[C.lamps.length / 4] = C.stalls.length - 1;
+      C.lamps.push(...from(x, y, a, u, -w), h, p);
+    }
   };
   C.stand = (name, x, y, a, D, more = {}) => {
     const n = C.put(name, x, y, a, { v: boardFor(name, D), col: D.pick(CLOTH), ...more });
@@ -138,6 +143,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     stalls: C.stalls,
     signs: C.signs,
     lamps: Float32Array.from(C.lamps),
+    lampOf: Int32Array.from({ length: C.lamps.length / 4 }, (_, i) => C.lampOf[i] ?? -1),
   };
 }
 /** For worker.js. shut(E, N): true where a place made by hand has furnished the ground */
