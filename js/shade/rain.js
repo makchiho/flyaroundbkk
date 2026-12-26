@@ -512,7 +512,7 @@ void main() {
   }
   // a thread of drops one after the other, quick in the rain and slower and slower after it
   float every = max(sqrt(b / 4.9) * 1.04, 1. / (mix(.3, 4., uDrip) * (.6 + .8 * iR.w))), t = fract(uTime / every + iR.w * 19.) * every;  // it falls all the way before the next lets go
-  float y = b - 4.9 * t * t, l = 9.8 * t * .035 + .03;
+  float y = b - 4.9 * t * t, l = 9.8 * t * .045 + .04;
   if (y < 0.) return;
   vec3 P = vec3(hi.x, uHere.y + y, hi.y) + vec3(uWind.x, 0., uWind.y) * t * .12;
   vec4 p = uVP * vec4(P, 1.), q = uVP * vec4(P + vec3(0., l, 0.), 1.);
@@ -525,7 +525,7 @@ void main() {
   gl_Position = c;
   vQ = position.xy;
   vZ = c.w;
-  vA = min(px / w, 1.) * 1.25 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
+  vA = min(px / w, 1.) * 1.6 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
 }
 `;
 // Crowns thrown up where drops land. A splash looks up the depth buffer to find the surface under it.
@@ -717,7 +717,7 @@ function make() {
     veil: full(VEIL_FS),
     glass: full(GLASS_FS),
     drips: stage(
-      quad([rnd(small ? 1300 : 3600)], ['iR'], small ? 1300 : 3600),
+      quad([rnd(small ? 1800 : 6500)], ['iR'], small ? 1800 : 6500),
       over(DRIP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat,
     ),
     drops: stage(quad([rnd(drops)], ['iR'], drops), over(DROP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat),
