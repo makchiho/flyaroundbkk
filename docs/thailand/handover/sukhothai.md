@@ -55,8 +55,8 @@ hill shows a white void, not a fault.
 - Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat up the middle flight onto the high viharn,
   Si Chum up on its viharn, Erawan level 3 and the end of the stair down to level 7, Nakhon Pathom up the great stair, Sa Si over the long footbridge to the island.
 - `tools/dev/links.sh` was not run: its esbuild was not at hand.
-- The trail of Erawan was measured every metre with `P.ground()`: nowhere steeper than 1.14 (one slides from 1.19 on). Its footbridges were crossed in
-  the game. The whole of it in one go has not been walked.
+- The trail of Erawan was walked in one go in the game, 1668 m from the road over three bridges to level 7 in under nine minutes, without a halt:
+  `tools/dev/sukhothai/follow.mjs` (called from `play.js`, see its head). It was measured too: nowhere too steep, along or across.
 - Clear nights at Sa Si and Mahathat, the weathered plaster of Si Chum, and the train seen from the height of the longtail were looked at on the stage.
 - Never: frame rate on a real graphics card.
 
@@ -79,6 +79,7 @@ hill shows a white void, not a fault.
 - Mist as sheets thinned out by dots looks fine in a still picture and is a field of white dots in the game. The water carries it now (`mist.js`, `veil` in
   `kit/shade.js`).
 - Workers fetch their modules from the browser's store even when the page does not: start the browser with `--disable-http-cache` (the stage does).
+- The stage may keep a module through a reload: after a change of `ways.js` or `steps.js` close it and open a new one, or old lines are measured.
 - A bridge must not take its height from `P.ground()` at the edge of a cliff: the land is drawn too coarsely there, and the deck hung a metre too low.
   `BRIDGES` in `ways.js` states it for both the land and the deck.
 - The mirror of the pools falls back on dark leaves, not on the sky, where it has no picture.
@@ -101,6 +102,6 @@ hill shows a white void, not a fault.
 ## Next steps
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
 2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
-3. Walk the whole trail of Erawan in one go with `play.js`.
+3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. Loy Krathong at Sa Si: the krathongs are there, the night has not been seen.
 5. People who step into the bays when the train whistles (`transit` knows when it comes).
