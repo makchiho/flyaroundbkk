@@ -556,7 +556,7 @@ export function sample(E, N, step = 0, padded = true) {
       S.water = w;
       h = Math.min(h, w - bed(t, E, N, s, x, y));
     } else h = bank(t, E, N, -s, x, y, h, w, rock);
-  }
+  } else if (h < 0 && surface(t, E, N) < 0.05) h = 0; // no gully in the flat land behind a beach lies below the sea
   const up = rise(E, N);
   if (up < 1) {
     // beside Bangkok the land comes down to the flat, and its water to that of the river there
@@ -568,7 +568,18 @@ export function sample(E, N, step = 0, padded = true) {
     }
     h = mix(flat, h, up);
   }
-  return padded ? level(E, N, h, raw, ready) : h;
+  if (!padded) return h;
+  const g = level(E, N, h, raw, ready);
+  if (g !== h) {
+    // a place that takes a hill of the map away takes the ponds on it along
+    if (h - g > 5) S.near = S.water = null;
+    // and what it cuts down below the sea lies under water, however far the map's own shore is
+    if (S.water === null && (g < 0 || surface(t, E, N) < 0.05) && !dry(E, N)) {
+      S.near ??= 0;
+      if (g < 0) S.water = S.near;
+    }
+  }
+  return g;
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {

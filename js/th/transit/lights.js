@@ -53,15 +53,18 @@ export function posts(line) {
 }
 export function aspect(line, p, t) {
   let is = 'red';
-  line.each(t, p.s - 3200, p.s + 3200, (no, way) => {
-    if (way !== p.way || is !== 'red') return;
-    const w = passage(line, no, way, p.s);
-    if (!w) return;
-    const left = w[0] - t;
-    if (left < 0 || left > (p.home ? SOON : GO)) return;
-    // will it stop at the platform?
-    const v = p.home && line.ahead(no, way, t).some((a) => a.station === p.q);
-    is = v ? 'yellow' : 'green';
-  });
+  // the trains of every line on these rails heed it
+  for (const [l, x] of (p.kin ??= line.kin(p.s)))
+    l.each(t, x - 3200, x + 3200, (no, way) => {
+      if (way !== p.way || is !== 'red') return;
+      const w = passage(l, no, way, x);
+      if (!w) return;
+      const left = w[0] - t;
+      if (left < 0 || left > (p.home ? SOON : GO)) return;
+      // will it stop at the platform?
+      const at = x + p.q.s - p.s,
+        v = p.home && l.ahead(no, way, t).some((a) => Math.abs(a.station.s - at) < 150);
+      is = v ? 'yellow' : 'green';
+    });
   return is;
 }

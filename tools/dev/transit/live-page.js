@@ -311,9 +311,14 @@ T.ms = async (n = 240) => {
 // what our own things cost in this picture: the whole frame, and without everything of ours
 T.cost = async () => {
   const S = E().scene,
+    // some frames renew more shadow maps than others: the cheapest of several, with and without
     draw = async () => {
-      await T.draw(2);
-      return [E().stat.calls, E().stat.tris];
+      let least = [Infinity, Infinity];
+      for (let i = 0; i < 5; i++) {
+        await T.draw(1);
+        if (E().stat.tris < least[1]) least = [E().stat.calls, E().stat.tris];
+      }
+      return least;
     },
     all = await draw(),
     mine = [];
@@ -322,4 +327,18 @@ T.cost = async () => {
   const rest = await draw();
   for (const [o, m] of mine) o.layers.mask = m;
   return { all, rest, ours: [all[0] - rest[0], all[1] - rest[1]], meshes: mine.length };
+};
+// which of our meshes cost what: [name, thousands of triangles, pieces, throws a shadow], the dearest first
+T.parts = () => {
+  const out = [];
+  E().scene.traverse((o) => {
+    if (!/^transit/.test(o.name) || !o.visible || !o.geometry) return;
+    const g = o.geometry,
+      n = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (g.instanceCount === Infinity ? 1 : g.instanceCount) : 1;
+    let v = g.index ? g.index.count : (g.attributes.position?.count ?? 0);
+    if (o._multiDrawCount !== undefined) v = [...o._multiDrawCounts.slice(0, o._multiDrawCount)].reduce((a, b) => a + b, 0);
+    else if (g.drawRange.count !== Infinity) v = Math.min(v, g.drawRange.count);
+    if (n && v) out.push([o.name, +((v * n) / 3000).toFixed(1), n, !!o.castShadow]);
+  });
+  return out.sort((a, b) => b[1] - a[1]);
 };

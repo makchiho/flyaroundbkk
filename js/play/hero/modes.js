@@ -408,7 +408,7 @@ const ride = (m, p, S) => {
         A = unit([dirTo[0] - B[0] * d, dirTo[1] - B[1] * d, dirTo[2] - B[2] * d]),
         N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]].map((o) => o * e);
       m.c.reach(p, s, G.map((o, j) => o - A[j] * 0.076 - N[j] * 0.03), { pole: w1(0.75 * e, two ? -0.45 : -1, -0.25), palm: N, along: A, w: takes }); // prettier-ignore
-      grip(p, s, [0.5, 0.72, 0.74, 0.74, 0.74], { oppose: 0.75 });
+      grip(p, s, [0.6, 0.95, 1, 1, 1], { oppose: 1 });
     } else if (s === 'L' && over > 0.5) {
       // the arm goes over the back of the seat beside
       m.c.reach(p, s, [0.42, H[1] + 0.42, -0.12], { pole: [0.6, 0.3, -1], palm: [0, -1, -0.2], along: [0.8, 0.1, -0.5] });

@@ -523,6 +523,8 @@ function diver(lod) {
     n,
     [K.hull, 0xe9e7e0],
   );
+  // slot 7: left out in the view from inside, like every pilot
+  for (let k = 0; k < S.at; k++) S.k[k * 4 + 2] = 7;
   return S;
 }
 // a light helicopter with a glass nose, on skids

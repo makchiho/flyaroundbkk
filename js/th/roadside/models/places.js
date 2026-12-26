@@ -175,7 +175,29 @@ export const PLACES = {
     for (let r = 0; r < 4; r++) {
       const z = -3.4 + r * 1.7;
       f.ink(0xd9dddd, M.paint).box(-0.8, 0.18, z, 9.4, 1.6, 0.5);
-      if (f.q < 2) for (let k = 0; k < 4; k++) for (let i = 0; i < 31; i++) f.ink(R.pick([0xd8301c, 0x2f9fd6, 0xf2c21c, 0x38a852, 0xf0eee6, 0xe8741c, 0x8a3ab0]), M.card).box(-5.3 + i * 0.3, 0.3 + k * 0.37, z + 0.27, 0.26, 0.26, 0.05, { sides: 1 });
+      if (f.q > 1) {
+        for (let k = 0; k < 4; k++) f.ink([0xa8583c, 0x5a88a0, 0xb89a4c, 0x6a8a5a][(k + r) % 4], M.card).box(-0.8, 0.28 + k * 0.38, z + 0.255, 9.2, 0.25, 0.01, { sides: 1 });
+        continue;
+      }
+      // each ware has its own packet, three to seven side by side; bottles below, bags above, a rail with prices along every shelf
+      for (let k = 0; k < 4; k++) {
+        const y = 0.24 + k * 0.39;
+        f.ink(0xf4f2ea, M.paint).box(-0.8, y - 0.04, z + 0.3, 9.4, 0.035, 0.1, { sides: 5 });
+        for (let x = -5.4; x < 3.6; ) {
+          const w = R.in(0.07, 0.19),
+            h = R.in(0.13, k === 3 ? 0.3 : 0.29),
+            n = Math.ceil(R.in(2, 7) * (w < 0.12 ? 1.4 : 0.8)),
+            c = R.pick([0xb8281c, 0x2f7fb6, 0xe0b02c, 0x3a8a4a, 0xe8e2d2, 0xd0641c, 0x6a3a8a, 0x8a5a34, 0x1f3f6a, 0xd87a9a, 0xe8e2d2]),
+            l = R.pick([0xf4efe0, 0xf2c21c, 0xf4efe0, 0x20242a, 0xc8321e]),
+            t = R.in(0.25, 0.65);
+          for (let i = 0; i < n && x < 3.8; i++, x += w + 0.012) {
+            f.ink(c, k && w > 0.12 ? M.card : M.plastic).box(x + w / 2, y, z + 0.3, w, h, 0.06, { sides: 1 });
+            if (f.q < 1 || r === 3) f.ink(l, M.card).box(x + w / 2, y + h * t * 0.6, z + 0.303, w * 0.8, h * 0.28, 0.06, { sides: 1 });
+          }
+          if (r === 3 && f.q < 1) f.ink(R.is(0.3) ? 0xf2c21c : 0xffffff, M.card).box(x - 0.1, y - 0.035, z + 0.353, 0.07, 0.035, 0.002, { sides: 1 });
+          x += R.in(0, 0.05);
+        }
+      }
     }
     for (const z of [-3, 0, 2.8]) f.ink(0xf4fff8, M.led).box(0, 3.3, z, 11, 0.04, 0.2);
     for (const x of [-4, 0, 4]) for (const z of [-3, 0, 3]) f.lamp(x, 3.1, z, 7);
