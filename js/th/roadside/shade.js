@@ -300,7 +300,7 @@ void main() {
     // printed: vinyl, reflecting foil, paper behind plastic
     a = pow(at.z > .5 ? named : ink, vec3(2.2));
     int b = m - 33;
-    if (back) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
+    if (back && b != 4) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
     else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .22 + own * .5);
     a *= .92 + .12 * n.r;
     a = mix(a, a * vec3(.72, .68, .60), smoothstep(.55, .85, n.g) * .45);
