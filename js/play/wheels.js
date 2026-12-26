@@ -45,7 +45,7 @@ export class Rig extends Thing {
     this.base = xf - xr;
     this.wheels = W.map((q) => {
       const load = q.x > spec.cg[0] ? nf : nr,
-        sag = q.sag ?? 0.09;
+        sag = q.sag ?? 0.1;
       return {
         ...q,
         load,
@@ -175,7 +175,7 @@ export class Rig extends Thing {
         full = w.sag + w.bump;
       let N = w.k * w.comp + w.c * (vn > 0 ? 0.8 : 1.25) * vn;
       if (w.comp > full) N += w.k * 7 * (w.comp - full) + w.c * 1.5 * max(vn, 0); // on the rubber
-      if (w.mate >= 0) N += w.k * (S.bar ?? 0.32) * (w.comp - this.wheels[w.mate].comp);
+      if (w.mate >= 0) N += w.k * (S.bar ?? 0.14) * (w.comp - this.wheels[w.mate].comp);
       w.N = N = cl(N, 0, w.load * 7);
       sum += N;
       on++;
@@ -239,7 +239,20 @@ export class Rig extends Thing {
     this.steer += cl(aim - this.steer, -rate * h, rate * h);
     // A hand on its shoulder. It may turn as fast as the bend that the tyres hold, and not run sideways; behind the hand brake it is
     // only kept from going round like a top.
-    if (this.assist <= 0 || v < 4) return;
+    if (this.assist <= 0) return;
+    // On three wheels the inner one comes off the road in a hard bend. That is the fun of it, but a driver does not let it go over:
+    // from here on he opens the bend and hangs himself out against it
+    if (S.tips) {
+      const over = asin(cl(R[7], -1, 1)),
+        far = abs(over) - S.tips,
+        rolls = b.w[0] * R[0] + b.w[1] * R[1] + b.w[2] * R[2];
+      if (far > 0) {
+        const k = (sign(over) * far * 90 - rolls * 7) * b.I[0] * this.assist;
+        for (let i = 0; i < 3; i++) b.T[i] += R[i] * k;
+        this.steer *= 1 - min(1, h * far * 30 * this.assist);
+      }
+    }
+    if (v < 4) return;
     const bend = min(abs(v * tan(this.want * lock)) / this.base, (mu * G) / v) * sign(this.want),
       extra = sign(yaw) === sign(yaw - bend) ? yaw - bend : 0,
       askew = atan2(side, v), // to the right
@@ -363,8 +376,8 @@ export class Rig extends Thing {
       ask = Td / w.r - g.s.drag * w.N * cl(vl * 2, -1, 1);
     if (helped && !hand) {
       brake = min(brake, top * 0.96); // wheels that never lock
-      // and hardly spin, least of all while they have to hold a bend
-      const may = min(S.spins ?? 1.02, sqrt(max(0.06, 1.05 - ((w.fy || 0) / top) ** 2)));
+      // and hardly spin, least of all while they have to hold a bend: on a dry street an ordinary car just grips, in the wet it spins
+      const may = min(S.spins ?? (g.grip < 0.85 ? 1.02 : 0.98), sqrt(max(0.06, 1.05 - ((w.fy || 0) / top) ** 2)));
       if (!this.hand) ask = cl(ask, -top * may, top * may);
     }
     if (brake > 0)
@@ -404,7 +417,7 @@ export class Rig extends Thing {
     if (w.N > w.load * 0.2) this.slip = max(this.slip, w.slip);
     b.push(w.P, fx * fl, fy * fl, fz * fl);
     // sideways forces take hold a little above the ground, so that it leans but does not fall over for every bend
-    const up = S.two ? 0 : (S.centre ?? 0.28) * S.cg[1];
+    const up = S.two ? 0 : (S.centre ?? 0.12) * S.cg[1];
     B[0] = w.P[0] + R[3] * up;
     B[1] = w.P[1] + R[4] * up;
     B[2] = w.P[2] + R[5] * up;

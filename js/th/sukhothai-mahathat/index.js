@@ -6,7 +6,7 @@ import { lotus, octagon, square, step } from '../kit/outline.js';
 import { bench } from '../kit/parts.js';
 import * as S from './forms.js';
 import { base, rubble, ruinWall } from './forms.js';
-import { mist, morning } from './mist.js';
+import { morning } from './mist.js';
 import { place } from './place.js';
 export { place };
 const { max, hypot, atan2, PI, round } = Math;
@@ -51,7 +51,6 @@ export function build(P) {
     way([[0, 97], [-20, 100], [-21.5, 130], [-37.6, 137]], 2); // prettier-ignore
   });
   P.skin(morning);
-  P.part('mist', { solid: false, near: 200, cast: false }, (g) => { if (g.fine) for (const plan of [west, front, north, middle]) mist(g, plan, WATER, { wide: 9, k: 1.2 }); }); // prettier-ignore
   // bridges over the moat
   P.part('bridges', { near: 90 }, (g) => {
     for (const [x, z, turn, l] of [
