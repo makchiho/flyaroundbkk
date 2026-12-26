@@ -49,7 +49,21 @@ which `view.html` does not find a place. Do not commit that file.
   `S/shots/phuket-plan-old.png` and are run inside their folder).
 - `docs/thailand/shots/phuket-sketch-*.jpg`: how each place looks in the sketch now.
 
-@@SEEN@@
+## Seen and not seen
+On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09.@@GAME@@
+On the test page with materials, light and the real land:
+- Old town: Thalang Road and Soi Romanee by day and in the rain, the covered way from three places.
+- Big Buddha: morning, evening, floodlit; the great stair from its foot.
+- Patong: from the air by day and at dusk, the beach at sunset, the street at night, hotels of the beach road.
+- Chalong: from the air, the chedi by day and at night. Not since then: the gate on the way from the road, the lawns.
+- Promthep: from the air, terrace, the grass before the sea. The green flash: it stands for about a minute of the day, while the sun is 0.2 to 0.4
+  degrees under the horizon (on the test page at `hour(18.591)`), in clear weather only.
+- Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
+
+Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum and the rooms of the chedi at Chalong
+with light; all six on a phone; the way from one place to the next.
+Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
+map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 
 ## Guessed, not known
 - Old town: outlines are real, fronts are made up from the manner of the street. Clock tower and domed corner worked out from their outlines.
