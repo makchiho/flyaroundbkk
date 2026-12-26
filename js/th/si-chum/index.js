@@ -27,7 +27,7 @@ export function build(P) {
   P.part('mondop', { near: 420, close: 34 }, function* (g) {
     base(g, W + 3.4, W + 2.6, FLOOR, { steps: 2, plaster: 0.25, grass: 0.5, floor: ['bricks', 0x806454, { age: 0.85 }] });
     g.push().move(0, FLOOR, 0);
-    const o = { plaster: 0.5, grass: 0.18, bite: 0.95, foot: false },
+    const o = { colour: 0x776152, plaster: 0.56, grass: 0.18, bite: 0.95, foot: false },
       side = W / 2 - T / 2;
     // left of the slit, a dark door opens to the stair within the wall
     wallWithSlit(g, H);
@@ -194,6 +194,6 @@ function wallWithSlit(g, h) {
   const up = [[-a, 0], [-a, s]]; // prettier-ignore
   for (let i = 1; i <= 8; i++) up.push([-a * (1 - i / 9) ** 0.75, s + ((SLIT.h - s) * (i - 0.9)) / 8], [-a * (1 - i / 9) ** 0.75, s + ((SLIT.h - s) * i) / 8]); // prettier-ignore
   const slit = [...up, ...up.map(([x, y]) => [-x, y]).reverse()];
-  brick(g, 0.47, 0.2, { age: 0.8 }).plate([[-W / 2, 0], ...slit, [W / 2, 0], ...L], W / 2 - T / 2, T); // prettier-ignore
+  g.ink('brick', 0x776152, { p: 0.54, q: 0.2, age: 0.8, glow: 0.95 }).plate([[-W / 2, 0], ...slit, [W / 2, 0], ...L], W / 2 - T / 2, T); // prettier-ignore
 }
 const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
