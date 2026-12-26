@@ -39,8 +39,8 @@ export const place = {
     { poly: [[-480, 24], [-300, -50], [-200, -120], [-40, -300], [0, -380], [60, -330], [90, -170], [100, 60], [70, 300], [45, 370], [-20, 250], [-100, 220], [-342, 155], [-470, 145]], y: 3.2, soft: 12 }, // prettier-ignore
     // the northern bay is so shallow that one can wade far out
     { poly: [[-850, -420], [-840, -90], [-620, -20], [-480, -40], [-300, -130], [-130, -290], [-60, -420], [-110, -560], [-330, -560], [-600, -520]], y: -1.4, soft: 120 }, // prettier-ignore
-    { poly: SOUTH, y: 1.6, soft: 20 },
-    { poly: NORTH, y: 1.6, soft: 34 },
+    { poly: SOUTH, y: 1.05, soft: 20 },
+    { poly: NORTH, y: 1.05, soft: 34 },
     { x: VIEW.x, z: VIEW.z, r: 22, y: VIEW.y, soft: 80 },
     { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
