@@ -9,7 +9,7 @@ export default [
     after: ['bkk/board'],
     at: 'ayu-mahathat-gate',
     who: 'nid',
-    minutes: 15,
+    minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['ayutthaya'],
     gives: { baht: 700, car: 'bicycle', stamp: 'ayutthaya' },
@@ -52,10 +52,11 @@ export default [
         hour: 18,
         title: ['ฝากจักรยานไว้ที่ท่า', 'Bicycles stay ashore', 'แม่น้ำเจ้าพระยา อยุธยา / the river at Ayutthaya'],
       }),
-      go('ayu-chai-water', { by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
+      go('ayu-chai-water', { until: 0.5, by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],
       ] }), // prettier-ignore
+      leap('ayu-chai-water', { by: 'longtail' }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
         goal: ['เดินผ่านหมาเจ้าถิ่น เบา ๆ', 'Past the local dogs, softly'],
@@ -312,7 +313,7 @@ export default [
     after: ['north/whistle'],
     at: 'cnx-thaphae',
     who: 'dao',
-    minutes: 15,
+    minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['chiangmai'],
     gives: { baht: 1000, car: 'songthaew', stamp: 'doi-suthep' },
@@ -364,6 +365,7 @@ export default [
       off({ goal: ['ลงเดิน กิโลสุดท้ายต้องเดิน', 'Get out. The last bit is on foot.'], without: 'dao' }),
       put({ dao: 'doi-naga' }),
       go('doi-naga', {
+        until: 0.4,
         by: 'foot',
         r: 5,
         goal: ['เดินไปบันไดนาค', 'Walk to the naga stairs'],
@@ -516,7 +518,7 @@ export default [
     after: ['north/shoe', 'north/mailbag'],
     at: 'nan-loom',
     who: 'kham',
-    minutes: 19,
+    minutes: 4,
     online: { n: [1, 4], how: 'versus' },
     items: ['nan'],
     gives: { baht: 1500, car: 'saleng', outfit: 'scarf-clouds', stamp: 'nan', clue: 'north' },
@@ -530,7 +532,8 @@ export default [
         ['kham', 'แพ้ ล้างจานทั้งหมู่บ้าน', 'Loser does the washing-up. For the village.'],
       ], { scene: { hour: 16.2, sky: 'clear' } }), // prettier-ignore
       ride('tuktuk', 'nan-loom-road', { as: 'nantuk' }),
-      race('kham', ['nan-loom-road', 'nan-bridge', 'nan-corner', 'nan-phumin-road'], {
+      race('kham', ['nan-loom-road', 'nan-phumin-road'], {
+        left: 1.7,
         kind: 'saleng',
         by: ['tuktuk', 'flytuk'],
         pace: 13.5,
@@ -554,7 +557,7 @@ export default [
       scene(
         {
           at: 'nan-phumin',
-          cast: { kham: [0.7, 1.8, 330, 'sit'] },
+          cast: { kham: [0.7, 1.8, 330, 'floor'] },
           you: [-0.6, 1.2, 20, 'sit'],
           shots: { 0: ['wide', 'kham'], 2: ['two', 'kham', 'you'], 4: ['close', 'kham'], 7: ['insert', 'scarf'] },
           music: 'quiet',

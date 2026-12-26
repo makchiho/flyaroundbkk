@@ -2,7 +2,7 @@
 import { PI, TAU, abs, atan2, clamp, cos, ease, hypot, max, min, mix, qmul, sin, slerp, spin, ss, mad, unit } from './maths.js';
 import { SIDES, BONE } from './rig.js';
 import { set, get } from './pose.js';
-import { grip } from './limbs.js';
+import { clasp, clasped, grip } from './limbs.js';
 import { lie } from './acts.js';
 
 const X = [1, 0, 0],
@@ -26,7 +26,8 @@ const foot = (m, p, S, ground) => {
       idle.want = m.rnd() < 0.2 ? 0 : -Math.sign(idle.want || 1) * (0.55 + 0.45 * m.rnd());
       idle.next = 3.5 + m.rnd() * 6;
     }
-    if ((idle.wait -= dt) < 0) {
+    if (S.still) ((idle.act = null), (idle.wait = max(idle.wait, 4)));
+    else if ((idle.wait -= dt) < 0) {
       const list = (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'stretch', 'phone'] : ['scratch', 'phone', 'stretch', 'neck'];
       idle.act = list[(m.rnd() * list.length) | 0];
       idle.wait = 11 + m.rnd() * 16;
@@ -309,7 +310,8 @@ const sit = (m, p, S, ground) => {
 const ONE_ = [0, 0, 0, 1];
 /** At the wheel, on the saddle, in the back. S: { ride, seat, driver, k }, see js/play/garage/SEAMS.md; the vehicle's x is the body's z */
 const ride = (m, p, S) => {
-  const { ride: V, seat, driver, k } = S,
+  const { ride: V, seat, driver, k, door } = S,
+    sat = door ? door.sit : 1, // on the way through a door one stands first
     h = seat.hip,
     st = seat.style,
     H = m.rest[0],
@@ -339,8 +341,27 @@ const ride = (m, p, S) => {
   // while getting on or in: a leg swung over the saddle, or a bow under the roof
   const up = S.enter ? sin(PI * clamp(S.enter)) : 0;
   const tilt = st === 'stand' ? 0 : two ? -lean * 0.65 - 0.1 : -lean * 0.8 - 0.12;
-  set(p, 'hips', euler(tilt, 0.05 * over, side * 0.4));
-  back(p, (two ? 0.2 - lean * 0.35 : 0.2) + b + up * (two ? 0.3 : 0.75), 0.42 * over, side * 0.6);
+  const bow = door ? door.bow : 0,
+    pitch = tilt * sat + 0.3 * bow;
+  set(p, 'hips', euler(pitch, 0.05 * over, side * 0.4));
+  // the shoulders turn with a handlebar
+  let along = 0;
+  if (driver && !door && V.grips && V.S?.bars?.w) {
+    const [L, R] = V.grips.map(to);
+    along = -0.8 * atan2(L[2] - R[2], L[0] - R[0]) * (1 - over);
+  }
+  back(p, (two ? 0.2 - lean * 0.35 : 0.2) * sat + b + up * (two ? 0.3 : 0.75) + 0.6 * bow, 0.42 * over + along, side * 0.6);
+  // one sits so that the elbows stay bent: whoever is too far from the bar leans towards it (not while getting in through a door)
+  if (driver && !door && V.grips) {
+    const far = (d) => {
+      set(p, 'hips', euler(pitch + d, 0.05 * over, side * 0.4));
+      return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - 0.6; // prettier-ignore
+    };
+    let d = clamp(far(0) / 0.4, 0, 0.42);
+    d = clamp(d + far(d) / 0.4, 0, 0.42);
+    m.bow = m.bow === undefined || S.enter ? d : m.bow + (d - m.bow) * ease(9, dt);
+    far(m.bow);
+  }
   m.free = true;
   m.level = open ? 0.95 : 0.8;
   const look = V.look ?? [0, 0];
@@ -388,10 +409,18 @@ const ride = (m, p, S) => {
       foot = foot.map((o, j) => mix(S.held[i][j], o, w) + (j === 1 ? lift : 0));
       turn = slerp([0, 0, 0, 1], turn, w);
     }
-    m.c.step(p, s, foot, { pole: [two ? 0.3 : 0.16, 0.6, 1], foot: turn });
+    if (door) {
+      const F = door.feet[s],
+        w = 1 - F.w,
+        lift = 0.13 * sin(PI * w),
+        a = F.yaw;
+      foot = foot.map((o, j) => mix(F.p[j] + (j === 1 ? m.feet.high : 0), o, w) + (j === 1 ? lift : 0));
+      turn = slerp(spin(Y, a), turn, w);
+    }
+    m.c.step(p, s, foot, { pole: [two ? 0.3 : 0.16, 0.6 * sat, 1], foot: turn });
   }
   // ---- arms ----
-  const takes = !S.enter || two ? 1 : ss(0.45, 0.95, S.enter), // one sits down before one takes the wheel
+  const takes = door ? door.takes : !S.enter || two ? 1 : ss(0.45, 0.95, S.enter), // one sits down before one takes the wheel
     C = m.c.of(p, 'chest'),
     w1 = (x, y, z) => turn_(C.r, [x, y, z]);
   for (const s of SIDES) {
@@ -402,13 +431,19 @@ const ride = (m, p, S) => {
     if (driver && V.grips && !(s === 'L' && over > 0.5)) {
       const G = to(V.grips[i]),
         B = unit(way(V.gripDir?.[i] ?? [0, 1, 0])),
-        S0 = m.c.of(p, 'arm' + s).p,
-        dirTo = [G[0] - S0[0], G[1] - S0[1] - 0.08, G[2] - S0[2]],
-        d = dirTo[0] * B[0] + dirTo[1] * B[1] + dirTo[2] * B[2],
-        A = unit([dirTo[0] - B[0] * d, dirTo[1] - B[1] * d, dirTo[2] - B[2] * d]),
-        N = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]].map((o) => o * e);
-      m.c.reach(p, s, G.map((o, j) => o - A[j] * 0.076 - N[j] * 0.03), { pole: w1(0.75 * e, two ? -0.45 : -1, -0.25), palm: N, along: A, w: takes }); // prettier-ignore
-      grip(p, s, [0.6, 0.95, 1, 1, 1], { oppose: 1 });
+        pole = w1(0.75 * e, two ? -0.45 : -1, -0.25),
+        lets = V.free?.[i] || 0; // on the way to another place on the wheel
+      let q = m.c.of(p, 'arm' + s).p,
+        ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]];
+      // hand and forearm decide about each other: a few rounds, each half way
+      for (let k = 0; k < 4; k++) {
+        const h = clasped(s, G, B, ahead);
+        m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along, w: k ? takes : 1 });
+        q = m.c.of(p, 'fore' + s).p;
+        ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));
+      }
+      clasp(p, s);
+      if (lets) grip(p, s, 0.25, { oppose: 0.4, w: lets });
     } else if (s === 'L' && over > 0.5) {
       // the arm goes over the back of the seat beside
       m.c.reach(p, s, [0.42, H[1] + 0.42, -0.12], { pole: [0.6, 0.3, -1], palm: [0, -1, -0.2], along: [0.8, 0.1, -0.5] });
@@ -416,6 +451,12 @@ const ride = (m, p, S) => {
     } else {
       m.c.reach(p, s, [knee[0] * 0.98 + 0.01 * e, knee[1] + 0.062, knee[2] - 0.11], { pole: [1 * e, -0.5, -0.4], palm: [-0.1 * e, -1, 0.05], along: [-0.2 * e, -0.05, 1], w: takes }); // prettier-ignore
       grip(p, s, [0.2, 0.2, 0.24, 0.27, 0.3]);
+    }
+    if (door && s === door.outer && door.hand.w > 0) {
+      const S0 = m.c.of(p, 'arm' + s).p,
+        A = unit(door.hand.p.map((o, j) => o - S0[j] - (j === 1 ? 0.05 : 0)));
+      m.c.reach(p, s, door.hand.p.map((o, j) => o - A[j] * 0.085), { pole: [0.7 * e, -1, -0.3], palm: [-0.7 * e, -0.35, 0.2], along: A, w: door.hand.w }); // prettier-ignore
+      grip(p, s, 0.6, { w: door.hand.w });
     }
   }
 };

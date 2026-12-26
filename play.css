@@ -1402,7 +1402,7 @@
   font-size: 17px;
   font-weight: 400;
 }
-:is(.play, .fly, .reading, .bare, .clean) #go {
+:is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
   /* they go where they stand */
@@ -1529,6 +1529,16 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-stamp.on svg {
   animation: thud 0.34s cubic-bezier(0.3, 0, 0.6, 1.4);
 }
+/* a low window: clear of the next corner of the way above it */
+@media (max-height: 560px) {
+  .h-stamp {
+    top: 40%;
+  }
+  .h-stamp svg {
+    width: 104px;
+    height: 104px;
+  }
+}
 @keyframes thud {
   from {
     transform: scale(1.7);
@@ -1628,7 +1638,14 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   display: none;
 }
 /* the other words at the foot of the picture stand down meanwhile */
-#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys) {
+/* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
+#hud:has(.h-line.on) > .h-keys,
+#hud:has(.h-keys.on) > .h-road,
+#hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
+  opacity: 0;
+  visibility: hidden;
+}
+#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption) {
   opacity: 0;
 }
 
