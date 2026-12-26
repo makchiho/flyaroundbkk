@@ -592,13 +592,20 @@ export function good(g, name, R, seed = 0) {
 }
 // ---- what they lie in: f(g, R, colour) -> [height of its floor, share of its width that the goods may take] ----
 const PLASTIC = [0xc83428, 0x2a62a8, 0x2f8a4a, 0xe0b428, 0xe8e6de, 0xd8628a, 0x3aa0a8];
+// woven work: the strands k times finer than the matting of walls
+export function woven(g, k, prof, seg) {
+  const from = g.n;
+  g.round(prof, seg);
+  for (let i = from * 2; i < g.n * 2; i++) g.W[i] *= k;
+  return g;
+}
 const VESSEL = {
   none: () => [0, 1],
-  basket: (g, R) => (g.ink('bamboo', 0xb89458, { age: 0.3 }).round([[R * 0.86, 0], [R * 1.02, R * 0.3], [R * 1.05, R * 0.34], [R * 0.98, R * 0.34], [R * 0.84, R * 0.06]], 16), [R * 0.2, 0.92]), // prettier-ignore
-  tray: (g, R) => (g.ink('bamboo', 0xc0a060, { age: 0.25 }).round([[R * 0.96, 0], [R * 1.08, 0.035], [R * 1.08, 0.055], [R * 1.02, 0.055], [R * 0.98, 0.016], [0, 0.014]], 18), [0.016, 0.98]), // prettier-ignore
+  basket: (g, R) => (woven(g.ink('bamboo', 0xb89458, { age: 0.3 }), 6, [[R * 0.86, 0], [R * 1.02, R * 0.3], [R * 1.05, R * 0.34], [R * 0.98, R * 0.34], [R * 0.84, R * 0.06]], 16), [R * 0.2, 0.92]), // prettier-ignore
+  tray: (g, R) => (woven(g.ink('bamboo', 0xc0a060, { age: 0.25 }), 7, [[R * 0.96, 0], [R * 1.08, 0.035], [R * 1.08, 0.055], [R * 1.02, 0.055], [R * 0.98, 0.016], [0, 0.014]], 18), [0.016, 0.98]), // prettier-ignore
   basin: (g, R) => (g.ink('steel', 0xc8ccce, { age: 0.1 }).round([[R * 0.7, 0], [R * 0.98, R * 0.36], [R * 1.08, R * 0.4], [R * 1.08, R * 0.42], [R * 0.95, R * 0.38], [R * 0.68, 0.02]], 18), [R * 0.3, 0.92]), // prettier-ignore
   plate: (g, R, c) => (g.ink('glaze', c, { age: 0.05 }).round([[R * 0.6, 0], [R * 1.05, R * 0.26], [R * 1.05, R * 0.29], [R * 0.98, R * 0.27], [R * 0.58, 0.012], [0, 0.012]], 14), [R * 0.06, 0.88]), // prettier-ignore
-  sack: (g, R) => (g.ink('bamboo', 0xd8d2be, { age: 0.2 }).round([[R * 0.86, 0], [R * 1.02, R * 0.3], [R * 0.98, R * 1.1], [R * 1.06, R * 1.2], [R * 1.14, R * 1.14], [R * 1.12, R * 1.24], [R * 0.95, R * 1.27], [R * 0.9, R * 1.12]], 14), [R * 1.02, 0.92]), // prettier-ignore
+  sack: (g, R) => (woven(g.ink('bamboo', 0xd8d2be, { age: 0.2 }), 14, [[R * 0.86, 0], [R * 1.02, R * 0.3], [R * 0.98, R * 1.1], [R * 1.06, R * 1.2], [R * 1.14, R * 1.14], [R * 1.12, R * 1.24], [R * 0.95, R * 1.27], [R * 0.9, R * 1.12]], 14), [R * 1.02, 0.92]), // prettier-ignore
   bucket: (g, R, c) => (g.ink('glaze', c, { age: 0.1 }).round([[R * 0.55, 0], [R * 0.72, R * 1.1], [R * 0.78, R * 1.14], [R * 0.7, R * 1.12], [R * 0.54, R * 0.1]], 13), [R * 0.5, 0.66]), // prettier-ignore
   leaf: (g, R) => (g.ink('plain', 0x3f6a2e, { age: 0.1 }).box(0, 0, 0, R * 2, 0.006, R * 1.8), [0.008, 0.9]), // a piece of banana leaf
   foam(g, R) {
