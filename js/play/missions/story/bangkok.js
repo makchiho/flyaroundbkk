@@ -10,7 +10,7 @@ export default [
     self: true, // begins by itself, in the opening flight
     at: 'siam-air',
     who: 'mek',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 1] },
     gives: { baht: 100, radio: '77.7' },
     then: 'bkk/stool',
@@ -384,7 +384,7 @@ export default [
     after: ['bkk/stool'],
     at: 'wan-garage',
     who: 'wan',
-    minutes: 8,
+    minutes: 6,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 700, car: 'longtail', stamp: 'talat-noi' },
     steps: [

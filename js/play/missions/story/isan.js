@@ -12,7 +12,7 @@ export default [
     after: ['bkk/board'],
     at: 'korat-warehouse',
     who: 'khrop',
-    minutes: 4,
+    minutes: 3,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 900, stamp: 'korat' },
     steps: [
@@ -85,7 +85,7 @@ export default [
         ],
         ['ploy', 'หนึ่ง', 'One.', { wait: 1.3 }],
       ),
-      go('korat-road', { by: 'foot', r: 5, time: 40, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
+      go('korat-road', { by: 'foot', r: 5, time: 25, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
       say(
         ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
         ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],

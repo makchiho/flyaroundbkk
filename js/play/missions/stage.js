@@ -7,7 +7,7 @@
 //          ['crane', from, a, height, seconds] comes down from high above `from` to a (or the other way when a is a place)
 //          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
 import { readTime } from './steps.js';
-const { sin, cos, atan2, hypot, max, min, PI, exp } = Math,
+const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
   ss = (x) => ((x = max(0, min(1, x))), x * x * (3 - 2 * x)),
   mix = (a, b, t) => a + (b - a) * t;
 export class Stage {
@@ -42,6 +42,8 @@ export class Stage {
     return this.cast.find((c) => c !== who && this.w.who(c)) ?? 'you';
   }
   cut(shot, n = 0) {
+    // what lies on the table stays there; what was held up is put away
+    if (this.thing && !this.thing.lies) this.thing = null;
     this.shot = shot;
     this.t = 0;
     this.n = n;
@@ -147,12 +149,62 @@ export class Stage {
     this.from ??= [A[0] + sin(A[3] + 0.5) * 9, A[1] + cos(A[3] + 0.5) * 9, A[2] - 0.7];
     return { eye: this.from, at: [A[0], A[1], A[2] - 0.5], fov: 38 };
   }
-  insert(A, B, t) {
-    // hands and what they hold, of whoever stands before the player
-    const id = this.cast.find((c) => this.w.who(c)),
-      P = this.head(id) ?? A,
-      w = P[3] + 0.5;
-    return { eye: [P[0] + sin(w) * 1.25, P[1] + cos(w) * 1.25, P[2] + 0.12], at: [P[0] + sin(P[3]) * 0.22, P[1] + cos(P[3]) * 0.22, P[2] - 0.36], fov: 36 - 0.6 * min(t, 5) }; // prettier-ignore
+  // the thing itself, close, on the counter between two people or held up between them
+  insert(A, B, t, { a: id }) {
+    const size = this.w.size?.(id);
+    if (!size) {
+      // a vehicle: the camera goes slowly round it
+      const p = this.w.who(id);
+      if (!p) return this.wide(this.head(this.cast[0]) ?? A, B, t);
+      const w = (p.yaw ?? 0) + 0.65 + 0.04 * t;
+      return { eye: [p.E + sin(w) * 4.6, p.N + cos(w) * 4.6, p.y + 1.25], at: [p.E, p.N, p.y + 0.75], fov: 36 };
+    }
+    const it = this.thing?.id === id && this.thing.n === this.n ? this.thing : (this.thing = this.lay(id, size)),
+      { r, mid } = size;
+    // the counter may still be on its way when the scene begins
+    if (!it.table && t < 3 && r < 0.45 && (it.look = (it.look ?? 0) + 1) % 10 === 0) {
+      const again = this.lay(id, size);
+      if (again.table) Object.assign(it, again);
+    }
+    const far = max(0.42, r * 4.4) * (1 - 0.02 * min(t, 6)),
+      w = it.from + 0.035 * t;
+    return {
+      eye: [it.E + sin(w) * far, it.N + cos(w) * far, it.y + mid + far * 0.4],
+      at: [it.E, it.N, it.y + mid * 0.95 - r * 0.12],
+      fov: min(44, (2 * atan2(r * 1.32, far) * 180) / PI),
+    };
+  }
+  lay(id, { r, mid }) {
+    const who = this.cast.find((c) => this.w.who(c)),
+      p = this.w.who(who) ?? this.w.who('you'),
+      you = this.w.who('you') ?? p,
+      gap = hypot(you.E - p.E, you.N - p.N),
+      to = gap > 0.4 && gap < 6 ? atan2(you.E - p.E, you.N - p.N) : (p.yaw ?? 0),
+      out = gap > 0.4 && gap < 2.4 ? gap * 0.5 : r > 0.25 ? 0.7 + r : 0.5;
+    // a counter may be deep: whatever is highest and still a table
+    let best = null;
+    for (const k of [0, -0.25, 0.25, 0.45]) {
+      const E = p.E + sin(to) * (out + k), N = p.N + cos(to) * (out + k), y = this.w.high(E, N, p.y + 1.25); // prettier-ignore
+      if (y > p.y + 0.4 && y < p.y + 1.25 && r < 0.45) {
+        // what is large goes to one side, so that they still see each other
+        const s = r > 0.2 ? -(this.side ?? this.across(this.head('you') ?? [you.E, you.N, 0], [p.E, p.N, 0])) * 0.62 : 0,
+          e = [E - cos(to) * s, N + sin(to) * s],
+          there = s && abs(this.w.high(e[0], e[1], p.y + 1.25) - y) < 0.05;
+        best = { E: there ? e[0] : E, N: there ? e[1] : N, y, lies: true, table: true };
+        break;
+      }
+    }
+    best ??= { E: p.E + sin(to) * out, N: p.N + cos(to) * out, y: r > 0.25 ? p.y : p.y + 1.18 - mid, lies: r > 0.25 };
+    // from the side of the player, past everybody
+    const far = max(0.42, r * 4.4),
+      free = (w) => {
+        const e = [best.E + sin(w) * far, best.N + cos(w) * far, best.y + mid + far * 0.4];
+        return (
+          !['you', ...this.cast].some((c) => this.near(c, e)) && this.w.clear([best.E, best.N, best.y + mid + 0.05], e) > 0.98
+        );
+      },
+      off = [0.5, -0.5, 0.85, -0.85, 1.2, -1.2, 1.6, -1.6, 0].find((o) => free(to + o)) ?? 0.5;
+    return { ...best, id, n: this.n, from: to + off, yaw: to + off - 0.12 };
   }
   cutTo(A, B, t) {
     return { eye: [A[0], A[1], A[2] + 0.6 + 0.03 * t], at: [B[0], B[1], B[2] - 0.2], fov: 36 };

@@ -266,6 +266,8 @@ export class Run {
     ui.goal = s.goal ?? null;
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
+    // the last steps on foot need no signpost: the mark stands there
+    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;
     this.chatter(s, m, dt);
     if (this.steps[this.i] !== s || this.over) return;
     if (r) {
@@ -370,8 +372,10 @@ export const DO = {
         p = W.at(s.to),
         d = gap(W.me, p),
         r = reach(s, W.me);
-      m.p = 1 - d / (farther(m, d) || 1);
+      // until: the picture is cut on the way, when that share of it is behind and everything has been said
+      m.p = (1 - d / (farther(m, d) || 1)) / (s.until ?? 1);
       if (!run.aboard(s)) return;
+      if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
       run.mark(p, s.mark ?? 'go', r, s.to);
       ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
       if (s.hush) {
@@ -489,10 +493,22 @@ export const DO = {
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
       m.p = m.mine / M.path.long;
-      if (gap(W.me, end) < reach(s, W.me)) return ((run.vars.won = true), true);
+      // a round course ends where it begins
+      if (gap(W.me, end) < reach(s, W.me) && m.mine > M.path.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
-        if (m.late > 1.5) return s.lost ? ((run.vars.won = false), { to: s.lost }) : { fail: 'beaten' };
+        if (m.late <= 1.5) return;
+        if (!s.lost) return { fail: 'beaten' };
+        // the story goes on at the finish: whoever is far behind is not made to drive there alone
+        if (!m.tow && gap(W.me, end) > 150) ((m.tow = run.t), W.fade(1, 0.6));
+        if (m.tow) {
+          if (!m.gone && run.t > m.tow + 0.8)
+            ((m.gone = run.t), W.move(s.path.at(-1), { ride: W.me.ride?.name ?? null, leap: true }));
+          if (!m.gone || run.t < m.gone + 0.6 || !(W.settled?.() ?? true)) return;
+          W.fade(0, 0.9);
+        }
+        run.vars.won = false;
+        return { to: s.lost };
       }
     },
   },

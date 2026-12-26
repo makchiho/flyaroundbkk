@@ -1,0 +1,105 @@
+// The lost things in the picture: one at a time, made when a scene first asks for it, out of the clay in models.js with the materials of the
+// kit for places. A scene shows it on whatever counter or table is under the hands, or held up between two people.
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { toScene } from '../../land/frame.js';
+import { Shape } from '../../th/kit/mesh.js';
+import { Sheet } from '../../th/kit/signs.js';
+import { materials, CHUNKS } from '../../th/kit/shade.js';
+import { Lettering } from '../../th/kit/lettering.js';
+import { geometry } from '../../th/kit/place.js';
+import { MODELS, tag } from './models.js';
+import I from './items.js';
+const RAD = Math.PI / 180,
+  // glass over it: what it mirrors, more at the rim. It writes depth, or the sky would wipe it away
+  VS = `varying vec3 vN,vV;void main(){vec4 q=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=q.xyz;gl_Position=projectionMatrix*q;}`,
+  FS = `precision highp float;varying vec3 vN,vV;uniform float uEx,uDay;void main(){vec3 n=normalize(vN),v=normalize(-vV);if(dot(n,v)<0.)n=-n;
+ float f=pow(1.-max(dot(n,v),0.),3.),s=smoothstep(.965,.99,dot(reflect(-v,n),normalize(vec3(-.45,.75,.5)))),w=smoothstep(.0,.9,reflect(-v,n).y);
+ vec3 c=mix(vec3(.10,.16,.15),vec3(.75,.88,.95),w)*mix(.25,1.,uDay)+s*vec3(1.,.95,.85);gl_FragColor=vec4(c/max(uEx,1e-3),clamp(.07+.6*f+s*.8,0.,.95));}`;
+let look = null,
+  letters,
+  sheet,
+  told = 0,
+  glassy;
+// Whoever shows it holds a lamp to it after dark: the kit takes its lamps from a map of the place, and these things belong to no place.
+// One soft light from in front, above and to the left
+let pool;
+function lampOf() {
+  if (pool) return pool;
+  const a = new Uint16Array(4 * 4 * 4),
+    h = THREE.DataUtils.toHalfFloat;
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) a.set([1.0, 0.72, 0.44, 0].map((v, k) => h(k < 3 ? v * (0.75 - 0.1 * i + 0.14 * j) : 3)), (j * 4 + i) * 4); // prettier-ignore
+  pool = new THREE.DataTexture(a, 4, 4, THREE.RGBAFormat, THREE.HalfFloatType);
+  pool.magFilter = pool.minFilter = THREE.LinearFilter;
+  pool.needsUpdate = true;
+  look.u.uPool.value.set(-20, -20, 1 / 40, 1 / 40);
+  return pool;
+}
+const made = new Map(); // name -> { group, m }
+const board = (...a) => sheet.board(...a);
+function make(id) {
+  const m = MODELS[id];
+  if (!look) {
+    look = materials();
+    look.u.uShow.value.fill(2);
+    look.u.uEyeL.value.set(0, 5, 10);
+    sheet = new Sheet();
+    letters = new Lettering();
+    glassy = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: true, side: THREE.DoubleSide, uniforms: { uEx: { value: 1 }, uDay: { value: 1 } } }); // prettier-ignore
+  }
+  const g = new Shape(2);
+  g.push();
+  m.draw(g, board);
+  while (g.st.length) g.pop();
+  if (m.item) {
+    const no = Object.keys(I).indexOf(m.item) + 1;
+    g.push()
+      .move(m.r * 0.42, 0, m.r * 0.62)
+      .size(0.55 + m.r * 0.38);
+    tag(g, board, no, I[m.item][1][0]);
+    g.pop();
+  }
+  const group = new THREE.Group(),
+    own = { uShow: { value: new Float32Array(CHUNKS).fill(2) }, tPool: { value: lampOf() } },
+    body = new THREE.Mesh(geometry(g.arrays(), g.bounds()), look.mat(2, false, false, own, 'thing'));
+  body.frustumCulled = false;
+  group.add(body);
+  for (const [kind, at, a, tilt = 0, up = 0, turn = 0] of m.glass ?? []) {
+    const q =
+      kind === 'disc'
+        ? new THREE.SphereGeometry(a * 3, 32, 6, 0, Math.PI * 2, 0, Math.asin(1 / 3)).rotateX(Math.PI / 2).translate(0, 0, up - a * 2.83 + 0.02) // prettier-ignore
+        : new THREE.LatheGeometry(a.map((p) => new THREE.Vector2(...p)), 48).rotateZ(-Math.PI / 2).rotateY(tilt * RAD); // prettier-ignore
+    if (kind === 'disc') q.rotateX(tilt * RAD).rotateY(turn * RAD);
+    const s = new THREE.Mesh(q.translate(...at), glassy);
+    s.renderOrder = 3;
+    s.frustumCulled = false;
+    group.add(s);
+  }
+  group.scale.setScalar(0.1);
+  group.visible = false;
+  group.name = 'lost thing';
+  E.scene.add(group);
+  const fresh = [...sheet.list.values()].slice(told);
+  told = sheet.list.size;
+  letters.paint(fresh, (t) => (look.u.tSign.value = t));
+  return { group, m };
+}
+export const knows = (id) => id in MODELS;
+/** metres: how far it reaches, and how high its middle is */
+export const size = (id) => ({ r: MODELS[id].r / 10, mid: MODELS[id].mid / 10 });
+let on = null;
+/** shows one of them at E, N, y (what it stands on), turned to yaw; null: puts it away */
+export function show(id, at) {
+  const o = id && MODELS[id] ? (made.get(id) ?? made.set(id, make(id)).get(id)) : null;
+  if (on && on !== o) on.group.visible = false;
+  on = o;
+  if (!o) return;
+  const [x, z] = toScene(at.E, at.N);
+  o.group.position.set(x, at.y, z);
+  o.group.rotation.y = Math.PI - at.yaw;
+  o.group.visible = true;
+  glassy.uniforms.uEx.value = E.exposure;
+  glassy.uniforms.uDay.value = Math.min(1, Math.max(0.12, E.sky.uSun.value.y * 4 + 0.4));
+}
+/** made before it is wanted, in a quiet moment */
+export const ready = (id) => MODELS[id] && !made.has(id) && made.set(id, make(id));

@@ -1,5 +1,6 @@
 // The world as a mission sees it (the contract is at the top of engine.js), made of the parts of the game: the player and what they ride
 // (js/play), the flying tuk-tuk (js/mod/bird.js), people (js/th/folk), hour, weather and sound. Whatever is missing is done without.
+import * as things from './things.js';
 import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
@@ -346,6 +347,7 @@ const eyeOf = {
     return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
   },
   high,
+  size: (id) => (things.knows(id) ? things.size(id) : null),
   clear(a, b) {
     const [ax, az] = toScene(a[0], a[1]),
       [bx, bz] = toScene(b[0], b[1]);
@@ -355,6 +357,7 @@ const eyeOf = {
 function scene(spec, run) {
   if (!spec) {
     W.stage = null;
+    things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;
       ctx.C.hold?.(0.7);
@@ -394,6 +397,8 @@ function scene(spec, run) {
   }
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
+  for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
+  for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
   s.line(0, lines[0]);
   if (play.mode !== 'map' || at) {
     if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
@@ -433,6 +438,7 @@ function shoot(dt) {
     c = E.camera,
     f = s?.frame(dt);
   if (!f) return;
+  things.show(s.thing?.id, s.thing);
   // the bird flies on
   const [x, z] = toScene(f.eye[0], f.eye[1]),
     [ax, az] = toScene(f.at[0], f.at[1]),

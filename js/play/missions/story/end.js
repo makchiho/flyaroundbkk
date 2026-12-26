@@ -10,7 +10,7 @@ export default [
     need: { lines: 2 }, // two of the four lines are finished
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 8,
+    minutes: 6,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 2000, stamp: 'night-flight', outfit: 'flying-goggles' },
     steps: [
@@ -308,7 +308,7 @@ export default [
     after: ['end/fog'],
     at: 'betong-postbox',
     who: 'mek',
-    minutes: 24,
+    minutes: 13,
     online: { n: [1, 6], how: 'together' },
     gives: { baht: 5000, stamp: 'relay', outfit: 'relay-jacket' },
     steps: [
@@ -345,9 +345,10 @@ export default [
       title('ขาที่หนึ่ง ฟารีดา', 'Leg One: Farida', 'เบตง – หาดใหญ่ / Betong to Hat Yai'),
       ride('pickup', 'betong-postbox', { as: 'leg1', with: ['mek', 'farida'] }),
       go('betong-down', {
+        until: 0.62,
         by: 'pickup',
         r: 20,
-        time: 160,
+        time: 150,
         goal: ['ลงเขาจากเบตง', 'Down the mountain from Betong'],
         music: 'relay',
         talk: [
@@ -368,9 +369,10 @@ export default [
         title: ['ขาที่สอง น้าเลิศ', 'Leg Two: Na Loet', 'หาดใหญ่ – สุราษฎร์ / Hat Yai to Surat'],
       }),
       go('hatyai-north', {
+        until: 0.55,
         by: 'van',
         r: 20,
-        time: 240,
+        time: 150,
         goal: ['รถตู้คณะหนังตะลุง ฝ่าตลาดหาดใหญ่', 'The puppet troupe’s minibus, out through Hat Yai'],
         with: 'loet',
         without: 'farida',
@@ -393,9 +395,10 @@ export default [
         title: ['ขาที่สาม กัปตันหมิว', 'Leg Three: Captain Miu', 'ชุมพร – หัวหิน / Chumphon to Hua Hin'],
       }),
       go('chumphon-north', {
+        until: 0.5,
         by: 'speedboat',
         r: 50,
-        time: 330,
+        time: 160,
         goal: ['ตัดอ่าวไทยขึ้นเหนือ', 'North across the Gulf'],
         with: 'miu',
         without: 'loet',
@@ -419,9 +422,10 @@ export default [
         title: ['ขาที่สี่ พลอยกับต๋อง', 'Leg Four: Ploy and Tong', 'หัวหิน – แม่กลอง / Hua Hin to Maeklong'],
       }),
       go('huahin-north', {
+        until: 0.6,
         by: ['pickup', 'blackpickup'],
         r: 20,
-        time: 300,
+        time: 190,
         goal: ['กระบะดำ ขึ้นเหนือเลียบทะเล', 'The black pick-up, north along the coast'],
         with: ['ploy', 'tong'],
         without: 'miu',
@@ -451,6 +455,7 @@ export default [
         title: ['ขณะเดียวกัน แอ๋ว', 'Meanwhile: Aeow', 'ถนนมิตรภาพ / the Friendship Highway'],
       }),
       go('khonkaen-south', {
+        until: 0.5,
         by: 'soundtruck',
         r: 26,
         keep: [20, 60],
@@ -499,7 +504,7 @@ export default [
       fly('hlp-plaza', {
         by: 'flytuk',
         r: 60,
-        time: 610,
+        time: 480,
         goal: ['พาเมฆกลับไปที่หลังคา ...ไม่ ที่พื้น', 'Take Mek back to the roof. ...No. To the ground.'],
         gates: [
           ['river-memorial', 60, 90],
@@ -541,7 +546,7 @@ export default [
     after: ['end/pass'],
     at: 'hlp-front',
     who: 'tonkhao',
-    minutes: 8,
+    minutes: 6,
     online: { n: [1, 6], how: 'together' },
     items: ['yala', 'nakhonratchasima', 'bangkok'],
     gives: { baht: 7777, car: 'flytuk', outfit: 'pilot', stamp: 'home', radio: '77.7-live' },

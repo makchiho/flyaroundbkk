@@ -1523,7 +1523,7 @@
   display: none;
 }
 /* the other words at the foot of the picture stand down meanwhile */
-#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys) {
+#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption) {
   opacity: 0;
 }
 
