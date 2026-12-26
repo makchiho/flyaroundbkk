@@ -62,5 +62,8 @@ halls share the country and pages near a border listen to two of them; tried her
   one of the 100,000 Worker requests a day of the *whole account*; the limit for each address (20 a minute) stops one caller from coming in, not
   the counting. The only complete protection of the other workers is an account of its own for this one (free, five minutes), or the paid plan
   with a spending limit. `OPEN: "no"` or `wrangler delete` ends it at once.
+- **Somebody who plays by the rules, but without pause.** One connection may send 3 messages a second in the long run (540 units an hour), one
+  address have 10 of them. A few such callers can use up the day's share: then this world is closed until 00:00 UTC, the rest of the account is not
+  touched.
 - **After the first busy day** compare *Durable Objects > Duration* on the dashboard with what is written here. If it is a few hundred GB-s, set
   `awake: Infinity` in `limits.js`.

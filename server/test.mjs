@@ -207,9 +207,10 @@ const PARTS = {
         await until(() => other(d, b)?.host && other(d, b).host === other(d, a), 'the seat for a newcomer');
         a.net.off(other(a, b));
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out');
-        b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true };
-        b.net.ask(other(b, a), 2);
-        await until(() => b.net.riding, 'the seat again', 9000);
+        // the car drives on meanwhile: asked again until it is within reach
+        let next = 0;
+        const again = () => Date.now() > next && ((next = Date.now() + 700), (b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true }), setTimeout(() => b.net.riding || b.net.ask(other(b, a), 2), 150)); // prettier-ignore
+        await until(() => (again(), b.net.riding), 'the seat again', 9000);
         part(a);
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out when the driver goes');
       },

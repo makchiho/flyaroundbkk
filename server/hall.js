@@ -4,7 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { M, BYE, MODE, MODES, OPS, GAMES, VERSION, MOST, FLAG, AT_TIME, AREA, LAND, In, Out, readMove, readLook, readPlay, areaOf, areaKey } from '../js/play/online/wire.js'; // prettier-ignore
 import { FIRST, SECOND, NUMBERS, PHRASES, ACTS } from '../js/play/online/words.js';
-import { limits, today, midnight, RATES, PATIENCE, SIGHT, LOST, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
+import { limits, today, midnight, RATES, LONG, PATIENCE, SIGHT, LOST, OFTEN, FRIENDS, SEAM, TOP } from './limits.js';
 const VEHICLES = new Set([MODE.drive, MODE.boat, MODE.fly]),
   SEATS = 7; // beside the driver
 // a short name for a page that lasts as long as its tab: the page keeps a secret of 16 bytes, everybody sees this number made from it
@@ -53,6 +53,7 @@ class Player {
   faults = 0;
   fault = 0;
   msgs = 0; // since the last report
+  sum = 0; // since it came
   awake = 0;
   saved = 0;
   linked = new Map(); // seams it has been told of
@@ -73,7 +74,7 @@ class Player {
     }
   }
 }
-const KEEP = ['slot', 'tag', 'key', 'look', 'riders', 'body', 'E', 'N', 'y', 'vE', 'vN', 't', 'mode', 'act', 'bits', 'host', 'seat', 'no', 'msgs', 'awake', 'hall', 'code', 'open', 'area', 'from', 'since']; // prettier-ignore
+const KEEP = ['slot', 'tag', 'key', 'look', 'riders', 'body', 'E', 'N', 'y', 'vE', 'vN', 't', 'mode', 'act', 'bits', 'host', 'seat', 'no', 'msgs', 'sum', 'awake', 'hall', 'code', 'open', 'area', 'from', 'since']; // prettier-ignore
 export class Hall extends DurableObject {
   all = new Map(); // connection -> Player
   slots = [];
@@ -175,7 +176,7 @@ export class Hall extends DurableObject {
   }
   webSocketError(ws) {
     const p = this.all.get(ws);
-    if (p) this.gone(p);
+    if (p) (this.gone(p), this.owe());
   }
   // what gone players have cost must not be forgotten when the object sleeps before it has told the gate
   owe() {
@@ -262,7 +263,8 @@ export class Hall extends DurableObject {
     if (!p) return ws.close(BYE.idle);
     this.passed(p, now);
     p.msgs++;
-    if (!p.may('any', now)) this.fault(p, now, 1);
+    p.sum++;
+    if (!p.may('any', now) || p.sum > LONG[0] + (LONG[1] * (now - p.since)) / 1000) this.fault(p, now, 1);
     else if (typeof data === 'string') this.fault(p, now, data === 'p' ? 0 : 5);
     else if (data.byteLength > MOST || !data.byteLength) this.fault(p, now, 10);
     else {
