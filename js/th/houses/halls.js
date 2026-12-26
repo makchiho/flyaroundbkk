@@ -1,6 +1,6 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
-import { M, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
@@ -49,14 +49,14 @@ export function block(m, b, env, detail) {
         m.ink([0.4, 0.37, 0.33], M.tile, s * 255, 30, 20, 60).top(-w.l / 2, w.l / 2, -dp, -0.0, yf);
         if (ground)
           concrete(m, [0.42, 0.4, 0.37])
-            .wall(-w.l / 2, w.l / 2, 0, FLOOR, 0.005)
+            .wall(-w.l / 2, w.l / 2, 0, FLOOR, 0.012)
             .solid(-w.l / 2, w.l / 2, -dp, 0, -0.3, FLOOR, 2);
         m.ink([0.62, 0.61, 0.57], M.plain, 9, 10).under(-w.l / 2, w.l / 2, -dp, -0.2, y + top + 0.02);
         const back = rooms.flatMap(({ x }) => [[x + 0.35, x + 1.2, y, y + 2.05], [x + 1.5, x + bw - 0.35, y + 0.95, y + 2.1]]); // prettier-ignore
         render(m).pierced(-w.l / 2, w.l / 2, y, y + top + 0.02, -dp, back, fine ? 0.08 : 0);
         if (school) m.ink(dim(trim, 0.75), M.plain, 9, 30).wall(-w.l / 2, w.l / 2, yf, yf + 0.11, -dp + 0.01);
         rooms.forEach(({ x, key }, i) => {
-          const z = -dp - (fine ? 0.08 : -0.004);
+          const z = -dp - (fine ? 0.08 : -0.014);
           m.put(x + 0.35, y, 0, 0, (m) =>
             door(m, 0, 0.85, 2.05, z, school ? woodPaint(h11(s * 7.7)) : woodPaint(h11(s * 7.7)), {
               r: rnd(key, 3),
@@ -115,7 +115,7 @@ export function block(m, b, env, detail) {
         }
         render(m).pierced(-w.l / 2, w.l / 2, y, y + fh, 0, holes, fine ? 0.16 : 0);
         for (const [h, key, way] of put) {
-          const z = fine ? -0.16 : 0.004;
+          const z = fine ? -0.16 : 0.014;
           window(m, h[0], h[1], h[2], h[3], z, { trim, n: way ? 4 : band ? 3 : 4, r: rnd(key, 3), tint: band ? 80 : 0, fine: near && j < 4, light: way ? 0.5 : 0 }); // prettier-ignore
           if (way && fine) {
             // steps, a canopy, the plate with the name
@@ -287,15 +287,7 @@ export function shed(m, b, env, detail) {
     // the firm's name along the front
     if (s > 0.5 && w.front && w.l > 12 && H > 5) {
       const l = Math.min(w.l * 0.5, 14);
-      m.ink([0.45, 0.45, 0.44], M.steel).box(-l / 2 - 0.06, l / 2 + 0.06, H - 0.66 - l * 0.16, H - 0.54, 0, 0.09, 'b');
-      m.ink([0.85, 0.85, 0.85], M.sign, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], 0).wall(
-        -l / 2,
-        l / 2,
-        H - 0.6 - l * 0.16,
-        H - 0.6,
-        0.1,
-        true,
-      );
+      board(m, -l / 2 - 0.06, l / 2 + 0.06, H - 0.66 - l * 0.16, H - 0.54, 0, 0.1, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], 0);
     }
     if (fine && w.free > 2 && !w.front && h11(s * 4.1 + w.face) < 0.5) m.put(w.l * 0.3, 0, 0.6, 0, (m) => T.cartonPile(m, (q) => h11(s * 9 + q))); // prettier-ignore
     m.pop();

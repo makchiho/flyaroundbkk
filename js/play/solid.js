@@ -20,7 +20,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
-import { CellSource, WildSource } from './cells.js';
+import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
   RANGE = 300, // metres round the player where everything is there
@@ -112,18 +112,50 @@ function next(X, Z, r, all = false) {
       if (!far) return best;
       continue;
     }
-    for (const k of s.bins.keys()) {
-      if (s.blocks.has(k)) continue;
-      const i = k % s.n,
-        j = Math.floor(k / s.n),
-        d = away(s.x0 + i * s.side, s.z0 + j * s.side, s.side, X, Z);
-      if (d >= far) continue;
-      far = d;
-      best = [s, i, j];
-      if (!d) return best;
-    }
+    // only the squares that can be nearer than the best so far
+    const { side, n } = s,
+      last = (v) => Math.min(n - 1, Math.floor((v + far) / side)),
+      i0 = Math.max(0, Math.floor((X - s.x0 - far) / side)),
+      i1 = last(X - s.x0),
+      j1 = last(Z - s.z0);
+    for (let j = Math.max(0, Math.floor((Z - s.z0 - far) / side)); j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i;
+        if (!s.bins.has(k) || s.blocks.has(k)) continue;
+        const d = away(s.x0 + i * side, s.z0 + j * side, side, X, Z);
+        if (d >= far) continue;
+        far = d;
+        best = [s, i, j];
+        if (!d) return best;
+      }
   }
   return best;
+}
+// all that is left to do within r metres, the nearest last: near() works through it without looking again after every block
+function left(X, Z, r) {
+  const L = [];
+  for (const s of sources.values()) {
+    const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
+    if (whole >= r) continue;
+    if (!s.sorted) {
+      L.push([whole, s, 0, 0]);
+      continue;
+    }
+    if (s.blocks.size >= s.bins.size || !s.ready) continue;
+    const { side, n } = s,
+      cap = (v) => Math.min(n - 1, Math.floor((v + r) / side)),
+      i0 = Math.max(0, Math.floor((X - s.x0 - r) / side)),
+      i1 = cap(X - s.x0),
+      j1 = cap(Z - s.z0);
+    for (let j = Math.max(0, Math.floor((Z - s.z0 - r) / side)); j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i;
+        if (!s.bins.has(k) || s.blocks.has(k)) continue;
+        const d = away(s.x0 + i * side, s.z0 + j * side, side, X, Z);
+        if (d < r) L.push([d, s, i, j]);
+      }
+  }
+  return L.sort((a, b) => b[0] - a[0]);
 }
 function work(X, Z, r) {
   const n = next(X, Z, r);
@@ -136,6 +168,7 @@ function work(X, Z, r) {
 let here = null,
   idle = 0, // calls of near() for which nothing was left to do: then it looks only now and then
   busy = false,
+  todo = [],
   fresh = true;
 export function near(x, z) {
   const X = x + O.x,
@@ -144,6 +177,7 @@ export function near(x, z) {
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
     idle = 0;
+    todo = [];
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
@@ -154,13 +188,22 @@ export function near(x, z) {
   }
   // (what waits for its outlines tells nobody when they come)
   if (busy || (idle && idle++ % 20)) return;
-  if (!next(X, Z, r)) return void (idle ||= 1);
+  if (!todo.length) todo = left(...here, r);
+  if (!todo.length) return void (idle ||= 1);
   idle = 0;
   busy = true;
   later(() => {
     busy = false;
     const t = performance.now();
-    while (performance.now() - t < 2 && work(...here, r)); // one after the other, the nearest first
+    // one after the other, the nearest first
+    while (todo.length && performance.now() - t < 2) {
+      const [, s, i, j] = todo.pop();
+      if (!s.alive) continue; // taken away in the meantime
+      if (!s.sorted) {
+        s.sorted = s.sort();
+        todo = left(...here, r); // now it is known what it holds
+      } else if (s.ready && s.bins.has(j * s.n + i) && !s.blocks.has(j * s.n + i)) build(s, i, j);
+    }
   });
 }
 // everything at once: for tests, and before the first step in a new place
@@ -174,13 +217,15 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r, true);
+  // at sea no cell ever comes
+  return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
 const source = (id, s) => {
   drop(id);
   s.blocks = new Map();
+  s.alive = true;
   sources.set(id, s);
   fresh = true;
 };
@@ -188,6 +233,7 @@ const drop = (id) => {
   const s = sources.get(id);
   if (!s) return;
   for (const b of s.blocks.values()) clear(b);
+  s.alive = false;
   sources.delete(id);
 };
 export const cell = (c, D) => {
@@ -249,8 +295,8 @@ export function homes(c, name, what) {
 const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);
 hooks.drop.push(uncell);
-// trunks of the trees outside the city
-export const wild = (id, w) => (w ? source(id, new WildSource(w)) : drop(id));
+// trunks of the trees outside the city, and the boulders
+export const wild = (id, w) => (w ? source(id, new (w.stones ? StoneSource : WildSource)(w)) : drop(id));
 hooks.wild.push(wild);
 hooks.water.push((w) => water(w));
 // Long arrays of triangles, walls and the like, sorted into blocks. todo: [{ list, each: how many numbers make one,
@@ -284,6 +330,8 @@ class Sorted {
     for (const [make, L] of this.bins.get(j * this.n + i) || []) for (const k of L) make(k, put);
   }
 }
+// has the water of the flat old area come? It is on its way beside the houses, and may be later than they are
+export const watered = () => sources.has('water:0');
 // The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
 export function water({ top, bank }) {
   const sheet = (id, p, n, todo) => {
@@ -447,8 +495,17 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
 // ---- what moves ----
 let movers = [];
 const pool = [];
+const sound = (m) => {
+  if (Number.isFinite(m.x + m.z + m.y0 + m.y1 + m.yaw + m.hl + m.hw)) return true;
+  if (!stat.lost)
+    console.warn(
+      'solid: something that moves is nowhere',
+      (stat.lost = JSON.stringify({ ...m, id: m.id?.id ?? m.id?.k ?? String(m.id) })),
+    );
+  return false; // else whoever touches it is nowhere too
+};
 export function moving(list) {
-  movers = list.map((m, i) => {
+  movers = list.filter(sound).map((m, i) => {
     const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
     b.x = m.x + O.x;
     b.z = m.z + O.z;
@@ -633,7 +690,8 @@ export function inside(x, z, r, y, h) {
       }
   return [...seen];
 }
-export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
+// still: only what stands for good; a passing car or train is no wall to the ear
+export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   R.ax = ax + O.x;
   R.ay = ay;
   R.az = az + O.z;
@@ -671,7 +729,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
       j += sz;
     }
   }
-  for (const s of movers) best = Math.min(best, s.cut(R));
+  if (!still) for (const s of movers) best = Math.min(best, s.cut(R));
   // and the land itself: looked at every two metres
   const l = Math.hypot(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;

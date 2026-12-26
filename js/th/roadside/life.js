@@ -3,6 +3,8 @@
 import { FRUIT } from './towns.js';
 import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
+// is the land beside the road as high as the road? What is built there would stand in a pit or on a bank
+const level = (l, side, s) => !l.left || Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) < 0.7;
 const CROP = 4,
   PADDY = 5;
 export function highway(C, l) {
@@ -110,6 +112,38 @@ const WIDTH = {
     whips: 0.9,
   }, // half as long as they are, with room to pass
   DEEP = { washing: 0.55, corner: 0.42, laundry: 0.4, puddle: 0.5 };
+// What the people of a house set out before their fence, on the metre that is left beside the lane. Every nine metres somebody else lives, with
+// habits of their own: one gardens, one hangs out washing, one has scooters, one sits outside in the evening
+const HOMES = [
+  ['pots', 'bougain', 'potsHerbs', 'planter', 'pots'],
+  ['laundry', 'jars', 'pots', 'jugs'],
+  ['scooter', 'scooter', 'pots', 'scooter', 'bin', 'potsHerbs'],
+  ['corner', 'pots', 'scooter', 'potsLotus'],
+  ['bougain', 'planter', 'bougain', 'trash'],
+  ['jars', 'potsHerbs', 'crates', 'laundry'],
+  [], // nobody at home
+];
+// returns how far along the lane it is taken now
+function household(C, l, at, side) {
+  const { ground: g, put } = C,
+    [x, y] = l.at(at, side * (l.half + 3)),
+    home = C.dice(x, y, 9, 77),
+    D = dice(C.ME + x, C.MN + y, 78),
+    habit = HOMES[Math.floor(home() * HOMES.length)],
+    kind = habit[Math.floor(D() * habit.length)];
+  if (!kind || !D.is(0.85)) return at;
+  const size = { bougain: 0.62, jars: 0.72, corner: 0.85, planter: 0.75, laundry: 0.9 }[kind] || 0.85,
+    half = (WIDTH[kind] || { scooter: 0.95, bougain: 1.1 }[kind] || 0.45) * size,
+    [px, py, a] = l.beside(at + half, side, l.half + 0.52);
+  // the metre is narrower than the squares of the plan, so only its middle is asked, from end to end
+  if (at + half * 2 > l.len - 4 || g.trunk(px, py) || g.shut?.(px, py)) return at;
+  if (![-half, 0, half].every((u) => !(g.look(...from(px, py, a, u, 0)) & 3) && g.alone(...from(px, py, a, u, 0), 0.32)))
+    return at;
+  for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), Math.max(0.35, half * 0.5));
+  const col = kind === 'scooter' ? D.pick(PAINT) : kind === 'bin' ? D.pick([0x2f8f5c, 0xf2c21c, 0x2f6ea8]) : D.pick(BLOOM);
+  put(kind, px, py, a + (kind === 'scooter' && D.is(0.5) ? Math.PI : D.in(-0.05, 0.05)), { size: size * D.in(0.92, 1.05), col });
+  return at + half * 2 + D.in(0.3, 1.6);
+}
 function fronts(C, l) {
   const { ground: g, put, town } = C;
   for (const side of [1, -1])
@@ -136,12 +170,11 @@ function fronts(C, l) {
           size: D.in(0.7, 1.15),
         });
       if (!wall) {
-        if (!yard || !D.is(0.35)) continue;
-        const [nx, ny, b] = l.beside(at, side, l.half + 0.5);
-        if (g.claim(nx, ny, 0.35, 0.8)) put(D.pick(['pots', 'potsHerbs', 'pots', 'jugs']), nx, ny, b, { size: 0.8 });
+        const back = l.beside(at, side, l.half + 0.55);
+        if (yard || g.home(back[0], back[1], back[2], 12)) s = Math.max(s, household(C, l, at, side));
         continue;
       }
-      if (wall < 1.3) continue;
+      if (wall < 0.95) continue;
       // one trade for some eight metres of wall: the same shop
       const [bx, by] = l.at(at, side * (l.half + wall)),
         trade = TRADES[Math.floor(C.dice(bx, by, 9, 73)() * TRADES.length)],
@@ -164,7 +197,13 @@ function fronts(C, l) {
       }
       // long and thin: it wants its ends free, but not a circle
       const thin = Math.min(0.35, deep);
-      if (![0, -half * 0.8, half * 0.8].every((u) => g.free(...from(px, py, a, u, 0), thin))) continue;
+      if (g.trunk(px, py) || g.shut?.(px, py)) continue;
+      // the plan knows walls to the metre only: a hand's breadth nearer to the road is asked, along the whole length
+      const open = (u) => {
+        const [ex, ey] = from(px, py, a, u, 0);
+        return g.alone(ex, ey, thin) && !(g.look(ex, ey) & 5) && !(g.look(...from(px, py, a, u, -0.55)) & 6);
+      };
+      if (![0, -half * 0.9, half * 0.9].every(open)) continue;
       for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), half * 0.5);
       put(kind, px, py, a + D.in(-0.06, 0.06), { col: D.pick(CLOTH), size: D.in(0.9, 1.06), v: Math.floor(D() * 14) });
       if (D.is(0.3)) s = Math.max(s, at + half + 1.4);
@@ -228,7 +267,10 @@ export function street(C, l) {
           const p = (n > 1 || D.is(0.4)) && back(u, w, 0.75);
           if (p) (set++, put('tables', p[0], p[1], p[2] + D.in(-0.3, 0.3)));
         }
-        if (set > 1) {
+        if (set === 1 || (set > 1 && D.is(0.35))) {
+          const [ux, uy, ua] = l.beside(mid + 0.1, side, off + 3.7);
+          if (g.look(ux, uy) === 0) put('umbrella', ux, uy, ua, { col: D.pick(CLOTH) });
+        } else if (set > 1) {
           const [bx, by, b] = l.beside(mid, side, off + 3.6);
           put('bulbs', bx, by, b);
           for (const u of [-1.3, 1.3]) C.lamps.push(...from(bx, by, b, u, 0), 2.3, 0.35);
@@ -273,6 +315,26 @@ export function street(C, l) {
       put('drain', x, y, t, { up: 0.03 });
       if (town && D.is(0.4)) put('manhole', ...l.at(s + 9, l.half * D.in(-0.5, 0.5)).slice(0, 2), 0, { up: 0.03 });
     }
+  // the shop of the village, one to every few hundred metres: petrol in bottles beside it, a scooter or two before it
+  if (!town && !old && l.c > 2.5)
+    for (let s = 40, last = -1e9; s < l.len - 30; s += 20) {
+      const [x, y] = l.at(s),
+        D = C.dice(x, y, 20, 71);
+      if (s - last < 260 || !D.is(0.3) || !l.clear(s, 14)) continue;
+      const side = D.is(0.5) || l.gapAt(s) ? 1 : -1,
+        [px, py, a] = l.beside(s, side, l.half + 4.1);
+      if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, 7.4, 5.4)) continue;
+      last = s;
+      g.take(px, py, 3.4);
+      C.stand('grocer', px, py, a, D);
+      const [bx, by, b] = l.beside(s + 4.1, side, l.half + 1.9);
+      if (g.claim(bx, by, 0.55, 0.7)) C.stand('bottleRack', bx, by, b, D);
+      for (let i = 0; i < 1 + Math.floor(D() * 3); i++) {
+        const [mx, my, m] = l.beside(s - 0.6 + i * 0.85, side, l.half + 0.95);
+        if (g.look(mx, my) === 0) put('scooter', mx, my, m + Math.PI / 2 + D.in(-0.2, 0.2), { col: D.pick(PAINT) });
+      }
+      if (D.is(0.5)) put('leaves', ...l.beside(s - 3.2, side, l.half + 1.4));
+    }
   // on an empty lot: a table of papaya salad under its own roof, a shop for tyres, a shrine
   for (let s = 30; s < l.len - 20; s += 60) {
     const [x, y] = l.at(s),
@@ -282,7 +344,7 @@ export function street(C, l) {
       name = D.pick(YARD),
       deep = name === 'treeShrine' ? 6 : name === 'spirit' ? 1.6 : 2.4,
       [px, py, a] = l.beside(s, side, l.half + 0.8 + deep);
-    if (!g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
+    if (!level(l, side, s) || g.wood(px, py) || !g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
     g.take(px, py, deep);
     if (name === 'spirit' || name === 'treeShrine') {
       put(name, px, py, a);

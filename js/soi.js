@@ -136,7 +136,10 @@ export function between(L, houses, ox = 0, oy = 0) {
       l = Math.hypot(X[b] - X[a], Y[b] - Y[a]) || 1;
     nx[i] = -(Y[b] - Y[a]) / l;
     ny[i] = (X[b] - X[a]) / l;
-    houses.across(X[i] + ox, Y[i] + oy, nx[i], ny[i]);
+    if (!houses.across(X[i] + ox, Y[i] + oy, nx[i], ny[i])) {
+      room.fill(half, i * N, i * N + N); // nothing stands here
+      continue;
+    }
     let d = half;
     for (let k = 0; k < N; k++) room[i * N + k] = d = dent[k] ? 0 : Math.min(half, d + FINE);
     d = half;

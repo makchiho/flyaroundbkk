@@ -1,4 +1,4 @@
-// Tries the whole thing on this machine: starts server/dev.sh itself (port 8791, needs wrangler or WRANGLER), then two players who meet, ride
+// Tries the whole thing on this machine: starts server/dev.sh itself (port $PORT or 8791, needs wrangler or WRANGLER), then two players who meet, ride
 // together and part, private rooms, strangers who send rubbish, lines that break, halls that sleep, a full world, a day that is used up, and
 // several halls side by side.     node server/test.mjs [part of a name]
 import { spawn, execFileSync } from 'node:child_process';
@@ -26,7 +26,7 @@ let server;
 async function start(limits) {
   const STATE = process.env.STATE || '/tmp/flyaround-online-test';
   rmSync(STATE, { recursive: true, force: true });
-  server = spawn(new URL('./dev.sh', import.meta.url).pathname, ['8791', JSON.stringify({ door: false, address: 400, ...limits })], { env: { ...process.env, STATE, CI: '1', WRANGLER_SEND_METRICS: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); // prettier-ignore
+  server = spawn(new URL('./dev.sh', import.meta.url).pathname, [process.env.PORT || '8791', JSON.stringify({ door: false, address: 400, ...limits })], { env: { ...process.env, STATE, CI: '1', WRANGLER_SEND_METRICS: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); // prettier-ignore
   server.log = '';
   for (const s of [server.stdout, server.stderr]) s.on('data', (d) => (server.log += d));
   for (let i = 0; i < 80; i++) {

@@ -8,7 +8,7 @@ import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
-import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock } from './rock.js';
+import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream } from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
@@ -42,8 +42,10 @@ export function build(P) {
     for (const line of BROOK) {
       // the bed begins a little below the water, so that no edge of it lies across the outlet
       const [[x, z], [u, v]] = line, k = 4 / hypot(u - x, v - z); // prettier-ignore
-      P.path(g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 5.2, { mat: 'rock', colour: LIME, ink: { q: 0.35, age: 0.5 }, lift: 0.12, step: 2, smooth: 4 }); // prettier-ignore
-      P.path(g, line, 3.2, { mat: 'water', colour: 0x4fa598, lift: 0.22, step: 2, smooth: 4 });
+      g.ink('rock', LIME, { q: 0.35, age: 0.5 });
+      stream(P, g, [[x + (u - x) * k, z + (v - z) * k], ...line.slice(1)], 2.4, 0.06, 0.9);
+      g.ink('water', 0x4fa598);
+      stream(P, g, line, 1.6, 0.16, 0.3);
     }
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
@@ -54,7 +56,11 @@ export function build(P) {
     }
   });
   P.part('bridges', { near: 160, close: 20 }, (g) => {
-    for (const [a, b] of BRIDGES) jetty(g, [a, b], max(P.ground(...a), P.ground(...b)) + 0.35, 1.7, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
+    // the deck reaches a metre onto the rock at both ends: the land is drawn too coarsely to meet it at a line
+    for (const [a, b, y] of BRIDGES) {
+      const k = 1 / hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) * k, v = (b[1] - a[1]) * k; // prettier-ignore
+      jetty(g, [[a[0] - u, a[1] - v], [b[0] + u, b[1] + v]], y + 0.12, 1.9, { down: 2.6, rail: 1, every: 2.4, colour: 0x7a6248, age: 0.75 }); // prettier-ignore
+    }
   });
   // ---- where one arrives: the hut of the park with a map, and the last place to eat ----
   P.part('hut', { near: 120, close: 18 }, (g) => {

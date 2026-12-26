@@ -13,7 +13,7 @@ attribute float aM;
 attribute vec2 aW;
 attribute vec4 iA;  // x, y, z, heading
 attribute vec4 iB;  // paint, variant + 8 * tone
-attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside)
+attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside, 32 times 0 to 15 how far it has faded)
 uniform vec3 uCam;
 #ifdef BIGS
 uniform vec4 uB[36], uT[16];
@@ -45,7 +45,7 @@ void main() {
   p.y += up_ * (Z.x - 1.);
 #endif
   bool gone = part > .5 && (part < 6.5 ? abs(part - var) > .5 : part < 7.5 ? var > 4.5 : part < 8.5 ? sd >= .5 : part < 9.5 ? sd < .5
-            : part < 10.5 ? fl > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
+            : part < 10.5 ? mod(fl, 32.) > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
   if (gone) p = vec3(0., .3, 0.);
   vL = p;
   vO = n;
@@ -167,6 +167,46 @@ vec3 street(vec3 R, vec3 P, float h, float r) {
   }
   return c;
 }
+// What a driver sees in a mirror: the street running away behind. q: the way he looks, in the axes of the vehicle, h: height above the road
+vec3 behind(vec3 q, vec3 P, float h) {
+  float el = q.y / max(-q.x, .05), sl = q.z / max(-q.x, .05), fw = fwidth(sl) + 1e-4;
+  vec3 R = world(q), c = envMap(normalize(vec3(R.x, max(R.y, .02), R.z)), .08);
+  vec3 grey = uSkyCol * .22 + uGndCol * .2 + uSunCol * max(uSun.y, 0.) * .05, haze = mix(c, grey * 1.6, .5);
+  float s = dot(P.xz, vec2(vF.x, -vF.y)), side = sl > 0. ? 1. : -1., t = 9.5 / max(abs(sl), .012), y = h + el * t;
+  vec4 l = vec4(0.);
+  if (uNight > .02) {
+    vec2 g = (P.xz + R.xz * min(t, 60.) - uLoc.xy) * uLoc.zw;
+    if (min(g.x, g.y) > 0. && max(g.x, g.y) < 1.) l = textureLod(tLoc, g, 2.);
+  }
+  // fronts: a house every eight metres, shops at the foot, signs that stand out over the pavement
+  float u = (s - t) / 8.3, i = floor(u), f = fract(u), a = h11(i * 1.73 + side * 31.), b = h11(i * 5.1 + side * 7.), fine = clamp(.05 / (fw * t * t * .05 + .01), 0., 1.);
+  float in_ = step(y, 8. + 9. * a) * step(0., y), far_ = 1. - exp(-t * .009);
+  vec3 wall = grey * mix(vec3(.5, .48, .46), vec3(1.15, 1.1, 1.02), mix(.5, b, fine));
+  wall *= 1. - .4 * fine * step(.25, fract(u * 4.)) * step(.35, fract(y / 3.2));
+  vec3 tint = .5 + .5 * cos(6.283 * (a * 2.3 + vec3(0., .33, .67)));
+  wall += uNight * (l.rgb * .35 + vec3(1., .72, .4) * .05) * (1. + 1.6 * step(y, 3.6));
+  float sign_ = smoothstep(.10, .0, abs(f - .5) - .10) * smoothstep(.5, .0, abs(y - 5.5 - 2. * b) - 1.4) * step(.35, b);
+  wall = mix(wall, tint * (grey * 1.2 + uNight * 1.1), sign_ * mix(.35, 1., fine));
+  c = mix(c, mix(wall, haze, far_), in_);
+  // the road, and the line in its middle
+  if (el < 0.) {
+    float d = h / -el, z = sl * d, w = fw * d;
+    vec3 road = grey * .55 + uNight * (l.rgb * .10 + vec3(1., .78, .5) * .03) * (1. + 1.5 * uWet);
+    road = mix(road, grey * 1.6 + uNight * .10, cov(abs(z - 1.7) - .06, w) * step(.45, fract((s - d) / 9.)) * smoothstep(60., 20., d));
+    c = mix(c, mix(road, haze, 1. - exp(-d * .009)), step(abs(z), 9.5));
+  }
+  // whoever comes behind: a dark shape, and after dark a pair of lamps
+  for (int k = 0; k < 3; k++) {
+    float n = float(k), d = 13. + 17. * n + 4. * sin(uTime * .11 + n * 2.1 + vS.w * 9.), at_ = k == 1 ? 3.3 : k == 2 ? -.2 : .1;
+    vec2 q2 = vec2(sl * d - at_, h + el * d);
+    float body = cov(bx(q2, vec2(0., .82), vec2(.86, .5), .18), fw * d) + cov(bx(q2, vec2(0., 1.25), vec2(.62, .28), .16), fw * d);
+    c = mix(c, grey * (.25 + .5 * h11(n + vS.w * 31.)), min(body, 1.) * step(q2.y, 1.9) * step(0., q2.y));
+    q2.x = abs(q2.x) - .62;
+    q2.y -= .68;
+    c += uNight * vec3(1., .90, .72) * (3. * exp(-dot(q2, q2) * 90.) + .35 * exp(-dot(q2, q2) * 5.));
+  }
+  return c;
+}
 // ---- the light model: a matt or metallic ground under clear coat ----
 struct Skin {
   vec3 a;      // colour
@@ -264,7 +304,8 @@ export const MAIN = `
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP), L = vL, G;
   float d = length(uCam - vP), nv = dot(N, V);
-  if (nv < .02) N = normalize(N + V * (.03 - nv));
+  if (nv < -.2) N = -N;   // the inner side of a sheet, seen only where a vehicle is open
+  else if (nv < .02) N = normalize(N + V * (.03 - nv));
   G = N;
   int m = int(vK.w + .5);
   vec3 vl = normalize(vE - L);  // towards the eye, in the vehicle's axes
@@ -392,7 +433,7 @@ void main() {
   } else if (m == 8) {
     s.a = vC.r > .55 ? vec3(.76, .77, .78) : vC * 1.5;
     s.me = 1.;
-    s.ro = .22;
+    s.ro = mix(.07, .22, smoothstep(1., 7., d));   // polished, which only shows from near
     s.ao = max(s.ao, .7);
   } else if (m == 11) {   // lit box with lettering
     float t = vW.x > 1.5 ? ink(vec4(0., 14., 4., 1.), vW - vec2(2., 0.), wdx.xy, wdx.zw) : vW.x > -.5 ? ink(vec4(8., 2., 8., 1.), vW, wdx.xy, wdx.zw) : 0.;
@@ -405,6 +446,8 @@ void main() {
     s.ro = .42;
     s.a = vC.b > .99 && vC.r < .01 && vC.g < .01 ? vK.rgb : vC;
     s.a *= .8 + .35 * ns(L.xz * 1.7 + vS.w).g;
+    // the grain of the leathercloth, and the sheen where it is sat on
+    if (d < 2.5) N = normalize(N + (ns(L.xz * 9. + L.y * 7.).gbr - .5) * .16 * smoothstep(2.5, .6, d));
   } else if (m == 15) {
     vec3 c = vS.w < .3 ? vec3(.05, .35, 1.) : vS.w < .55 ? vec3(1., .08, .55) : vS.w < .8 ? vec3(.10, 1., .35) : vec3(.6, .15, 1.);
     s.a = vec3(.6);
@@ -424,6 +467,13 @@ void main() {
     s.me = 1. - rim_;
     s.ro = .03;
     N = normalize(N + world(vec3(0., vW.y, vW.x)) * .06);
+    // close to the eye: set for whoever looks into it, bulging a little
+    if (d < 1.6) {
+      s.e = behind(normalize(vec3(-1., .01 + vW.y * .13, (L.z > 0. ? .10 : -.10) + vW.x * .24)), vP, h) * (1. - rim_) * .85;
+      s.a = vec3(.02);
+      s.me = 0.;
+      s.ro = .3;
+    }
   } else if (m == 21) {   // plate: two letters behind a figure, four figures, the province under them
     vec2 p = vW, q = vec2(p.x * 7.6 - .3, (p.y - .30) / .62);
     float t = 0., i = floor(q.x), f = q.x - i, r_ = vS.w;
@@ -464,6 +514,7 @@ void main() {
     c = glass * (1. - F) + refl * F + uSunCol * nl * sh * ggx(M, V, H, nl, .003) * .05 * shine;
     if (uFlash > .001) c += FLASH * uFlash * F * .3;
   } else c = glow(s, M, G, V, h, refl);
+  if (vS.z > 31.5 && ign() < floor(vS.z / 32.) / 15.) discard;   // a car that only I see, where another player is
   gl_FragColor = vec4(max(c, 0.), 1.);
 }
 `;

@@ -5,6 +5,7 @@ import { home } from './land/frame.js';
 import * as weather from './mod/weather.js';
 import * as rooftops from './mod/rooftops.js';
 import * as signs from './mod/signs.js';
+import * as houses from './th/houses/near.js';
 import * as streets from './mod/streets.js';
 import * as people from './mod/people.js';
 import * as air from './mod/air.js';
@@ -17,27 +18,12 @@ import * as play from './play/index.js';
 import * as online from './play/online/index.js';
 import { life as transit } from './th/transit/index.js';
 import * as missions from './play/missions/index.js';
+import * as yipeng from './th/lanna/yipeng.js';
+import * as animals from './th/animals/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = {
-  weather,
-  rooftops,
-  signs,
-  rail: {},
-  streets,
-  people,
-  air,
-  lens,
-  bird,
-  sound,
-  hero: {},
-  places,
-  sites: {},
-  play,
-  online,
-  hud,
-  missions,
-};
+export const mods = { weather, rooftops, signs, houses, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, online, hud, missions, animals };
+mods.yipeng = yipeng; // sky lanterns over Chiang Mai
 mods.transit = transit; // after play, which may be sitting in one of its trains
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */
 export const handmade = () =>
@@ -46,7 +32,7 @@ export const handmade = () =>
     return m.landmarks;
   });
 // The game is set up once the city is on show: the first picture does without it
-const GAME = new Set(['play', 'online', 'hud', 'missions', 'transit']);
+const GAME = new Set(['play', 'online', 'hud', 'missions', 'transit', 'animals', 'yipeng']);
 const up = new Set();
 /** game: undefined: everything, false: all but the game, true: the game, a part a frame */
 export async function initMods(ctx, game) {

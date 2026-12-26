@@ -33,7 +33,7 @@ void main() {
   vec4 n = ns(vP.xz * .7), m = ns(vP.xz * 2.9);
   float a = pow(1. + l * l, -1.5) * smoothstep(1., .55, r) * (.55 + .5 * n.r + .5 * (m.g - .5) * smoothstep(40., 8., d));
   a *= vK.x * uNight * smoothstep(${REACH}., 110., d) * smoothstep(.2, .8, m.b + .45);
-  gl_FragColor = vec4(vec3(1., .66, .34) * vec3(.62, .55, .42) * a, 0.);
+  gl_FragColor = vec4(vec3(1., .66, .34) * vec3(.50, .47, .40) * a, 0.);
 }`;
 let mesh = null,
   buf = null,
@@ -73,13 +73,13 @@ export function light(key, rows) {
 export function drop(key) {
   if (sets.delete(key)) at = null;
 }
-export function update(eye) {
+export function update(eye, up) {
   if (!mesh) return;
   if (at && at.distanceTo(eye) < 12) return;
   at = (at || new THREE.Vector3()).copy(eye);
   const near = [],
     reach = Q.near < 2000 ? REACH * 0.6 : REACH;
-  if (eye.y < 500)
+  if (up < 500)
     for (const c of sets.values())
       for (let i = 0; i < c.a.length; i += 5) {
         const d = Math.hypot(c.a[i] - eye.x, c.a[i + 2] - eye.z);

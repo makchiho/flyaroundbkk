@@ -3,9 +3,13 @@
 // other without a jump.
 import { COMMON, WIN } from '../../shade/common.js';
 import { LOW_BASE } from '../../shade/low.js';
+import { WIND_GLSL } from '../../shade/wind.js';
 import { M } from './mason.js';
 
+// What moves: cloth with aD.w (how loose a corner hangs), leaves, and the blades of ceiling fans, plain with aD.z and aD.w: where the hub is
 export const NEAR_VS = `
+uniform float uTime;
+${WIND_GLSL}
 attribute vec4 aQ, aC, aD;
 attribute vec2 aU;
 varying vec3 vP, vN, vC;
@@ -21,6 +25,19 @@ void main() {
   vC = pow(aC.rgb / 255., vec3(2.2));
   vM = aC.a;
   vD = aD;
+  if (abs(aC.a - ${M.cloth}.) < .5 && aD.w > 0.) {
+    vec2 w = windAt(vP.xz);
+    float k = aD.w / 255. * min(length(w), 6.), t = uTime * 2.1 + dot(vP.xz, vec2(1.9, 1.3));
+    vP.xz += (w / max(length(w), .1)) * k * (.030 + .028 * sin(t) + .012 * sin(t * 2.7 + 1.));
+    vP.y += k * .006 * sin(t);
+  } else if (abs(aC.a - ${M.leaf}.) < .5) {
+    float t = uTime * 1.7 + dot(vP.xz, vec2(2.3, 1.7));
+    vP.xz += windAt(vP.xz) * vU.y * .006 * (1. + sin(t) + .5 * sin(t * 2.3));
+  } else if (abs(aC.a - ${M.plain}.) < .5 && aD.z > 0.) {
+    vec2 o = (aD.zw - 128.) * .01;
+    float a = -uTime * 5.5, c = cos(a), n = sin(a);
+    vP.xz += vec2(c * o.x - n * o.y, n * o.x + c * o.y) - o;
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -33,6 +50,12 @@ uniform float uFade;
 #else
 #define FADE_
 #endif
+`;
+// what is shared with the painted walls reads its noise with the derivatives of the card; here that happens inside branches, which Direct3D
+// answers by working out all of them. So the level is told, for grain of two to three metres to a tile
+const LEVEL = `
+float gPx = 0.;  // metres to a pixel
+#define ns(p) textureLod(tNoise, p, WLOD(gPx, .4))
 `;
 // sun shadows: only what has holes needs a second look
 export const NEAR_SHADOW = `
@@ -74,12 +97,31 @@ vec3 boards(vec3 c, vec2 q, float w, float old, float s, vec2 fw, out float gap)
   return c * (1. - .72 * gap * mix(.4, 1., k));
 }
 `;
+// sixty rainy seasons at the foot of a wall and forty years of repairs: q along and up the wall, v how much of it shows. Gone where the painted
+// houses take over
+const WEAR = `
+vec3 wear(vec3 a, vec2 q, float s, vec4 n1, vec4 n2, float v) {
+  v *= min(aged(s), 1.);
+  float up = smoothstep(1.05, 0., q.y + (n1.r - .5) * 1.1 + (n2.g - .5) * .6), low = smoothstep(.34, 0., q.y + (n1.g - .5) * .35);
+  // squares painted over in what was left of another tin, or filled with cement and never painted
+  vec2 c = vec2(q.x / 3.1 + s * 17., q.y / 2.1 + s * 5.), i = floor(c), f = fract(c), o = h22(i + s * 41.);
+  float r = h21(i + s * 23.), g = n1.b * .05;
+  vec2 z = vec2(.12, .10) + o * vec2(.10, .16);
+  vec2 e = min(f - o * .55 - g, o * .55 + z * 1.9 - f + g);
+  float in_ = smoothstep(0., .012, min(e.x, e.y)) * step(.62, r);
+  a = mix(a, r > .86 ? vec3(.37, .355, .33) * (.8 + .4 * n1.r) : a * (r > .74 ? 1.22 : .80), in_ * .75 * v);
+  a = mix(a, a * vec3(.52, .47, .40), up * .85 * v);
+  a = mix(a, vec3(.085, .105, .045) * (.6 + .8 * n1.r), smoothstep(.40, .62, n1.g * .55 + n2.r * .45) * max(low, up * .55) * step(.3, h11(s * 13.)) * .8 * v);
+  return a;
+}
+`;
 const BODY = `
 void main() {
   FADE_
   vec3 N = normalize(vN), P = vP, a = vC, e = vec3(0.), V = uCam - P;
   float d = length(V), sky = max(vSky, 0.), room = max(-vSky, 0.), px = d * .0011;
   V /= d;
+  gPx = px;
   int m = int(vM + .5);
   vec2 q = vU, gx = dFdx(vU), gy = dFdy(vU), fw = vec2(length(vec2(gx.x, gy.x)), length(vec2(gx.y, gy.y))) + 1e-4;
   vec3 dPx = dFdx(vP), dPy = dFdy(vP);  // out here: Direct3D wants no derivatives inside branches
@@ -88,29 +130,33 @@ void main() {
   vec2 pq = mod(abs(N.y) > .7 ? P.xz : vec2(dot(P, T), P.y), 100.);
   vec4 n1 = textureLod(tNoise, pq * .37, WLOD(px, .37)), n2 = textureLod(tNoise, vec2(pq.x * 1.3, pq.y * .09), WLOD(px, 1.3));
   bool rough_ = false;  // surfaces that get the grain of plaster at arm's length
+  // one after the other, not "else if": twenty-four levels deep, Direct3D needs a fifth longer to compile them
   if (m == ${M.wall}) {
     float s16 = (vD.x * 256. + vD.y) / 65535., H = vD.z * .25, dirt = vD.w > 140. ? 1.15 : vD.w / 127.;
     if (vD.w > 140.) {  // the bare side of a row, as in shopWall()
-      float br = smoothstep(.60, .67, ns(vec2(q.x * .035 + s16 * 5., q.y * .05)).b * .8 + ns(vec2(q.x * .21, q.y * .23)).g * .2);
+      float gone = .60 + .17 * abs(sin(s16 * 40.)), br = smoothstep(gone, gone + .07, textureLod(tNoise, vec2(q.x * .035 + s16 * 5., q.y * .05), WLOD(px, .05)).b * .8 + textureLod(tNoise, vec2(q.x * .21, q.y * .23), WLOD(px, .23)).g * .2);
       float row = floor(q.y / .085), jt = max(pulse(q.y / .085, 0., .16, fw.y / .085), pulse(q.x / .23 + .5 * mod(row, 2.), 0., .07, fw.x / .23));
       vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(q.x / .23 + .5 * mod(row, 2.)), row)));
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
       a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);
     }
-    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : weather(a, q.x, q.y, H, s16, 0., dirt);
+    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room));
     rough_ = true;
-  } else if (m == ${M.plain}) {
+  }
+  if (m == ${M.plain}) {
     a *= .88 + .22 * n1.r;
     a *= 1. - .22 * smoothstep(.55, .78, n2.g) * (1. - room);
     ro = mix(.72, .22, vD.y / 255.);
     f0 = .045;
-  } else if (m == ${M.wood}) {
+  }
+  if (m == ${M.wood}) {
     float gap;
     a = boards(a, q, max(vD.y, 2.) * .01, vD.z / 255., s, fw, gap);
     if (vD.w > 127.) a = mix(vC * (.8 + .3 * n1.r), a, .25 + .5 * smoothstep(.55, .75, n2.r));  // paint coming off
     ro = mix(.62, .85, vD.z / 255.);
     N = normalize(N + vec3(0., (gap - .1) * .15, 0.));
-  } else if (m == ${M.tile}) {
+  }
+  if (m == ${M.tile}) {
     float t = max(vD.y, 2.) * .01, k = 1. - smoothstep(.15, .7, max(fw.x, fw.y) / t);
     vec2 c = q / t, i = floor(c);
     float j = max(pulse(c.x, 0., .055, fw.x / t), pulse(c.y, 0., .055, fw.y / t)), r = h21(i + s * 57.);
@@ -121,7 +167,8 @@ void main() {
     N = normalize(N + (T * (h11(r * 7.) - .5) + (abs(N.y) > .7 ? vec3(0., 0., h11(r * 13.) - .5) : vec3(0., h11(r * 13.) - .5, 0.))) * .03 * k);
     ro = mix(.16, .55, j) + .2 * smoothstep(.45, .75, n1.g);
     f0 = .05;
-  } else if (m == ${M.shutter}) {
+  }
+  if (m == ${M.shutter}) {
     bool leaves = vD.z > .5 && vD.z < 1.5;
     float x = leaves ? q.x / .105 : q.y / .085, w = (leaves ? fw.x / .105 : fw.y / .085), f = fract(x), k = 1. - smoothstep(.2, .8, w);
     a *= .74 + .5 * textureLod(tNoise, vec2(q.x * .33, q.y * .5 + s), WLOD(px, .5)).r;
@@ -132,20 +179,25 @@ void main() {
     if (leaves) a *= 1. - .5 * pulse(q.y / .52, 0., .03, fw.y / .52);
     ro = mix(.42, .85, ru);
     f0 = .10;
-  } else if (m == ${M.sheet}) {
-    float c = max(vD.z, 4.) * .01, x = q.x / c, f = fract(x), k = 1. - smoothstep(.15, .6, fw.x / c), sh = floor(q.x / .76), r = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .9)) + s * 57.);
+  }
+  if (m == ${M.sheet}) {
+    float c = max(vD.z, 4.) * .01, x = q.x / c, f = fract(x), k = 1. - smoothstep(.15, .6, fw.x / c), sh = floor(q.x / .76), r = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .05)) + s * 57.);
     a *= .80 + .34 * r;
+    // sheets that were replaced, each time with what the shop had
+    float nw = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .05)) * 1.7 + s * 31.), pt = step(nw, .20 * smoothstep(60., 200., vD.y)) * (1. - smoothstep(60., 105., d));
+    a = mix(a, r < .4 ? vec3(.50, .51, .51) : r < .62 ? vec3(.12, .24, .37) : r < .8 ? vec3(.15, .29, .21) : vec3(.33, .12, .08), pt * .88);
     a = mix(a, vec3(.56, .57, .57), step(.96, r) * .7);
-    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255.;
+    float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255. * (1. - .75 * pt);
     a = mix(a, vec3(.235, .105, .05) * (.55 + .9 * n1.b), ru);
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
-    a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .9, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
+    a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .05, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
     vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dPx * gy.y - dPy * gx.y);
     N = normalize(N + S * sign(gx.x * gy.y - gy.x * gx.y) * cos(f * 6.2832) * .42 * k);
     ro = mix(.38, .85, ru);
     f0 = mix(.12, .04, ru);
-  } else if (m == ${M.rooftile}) {
+  }
+  if (m == ${M.rooftile}) {
     float kind = vD.z, tw = kind < .5 ? .30 : kind < 1.5 ? .20 : .11, th = kind < 1.5 ? .32 : .13;
     float row = floor(q.y / th), x = q.x / tw + (kind < .5 || kind > 1.5 ? .5 * mod(row, 2.) : 0.), f = fract(x), y = fract(q.y / th), kx = 1. - smoothstep(.2, .8, fw.x / tw), ky = 1. - smoothstep(.2, .8, fw.y / th);
     float r = h21(vec2(floor(x), row) + s * 31.);
@@ -162,7 +214,8 @@ void main() {
     N = normalize(N + S * (kind > .5 && kind < 1.5 ? cos(f * 6.2832) * .55 : (r - .5) * .10) * kx * ky + R * (y - .35) * .22 * ky);
     ro = mix(.55, .8, moss);
     f0 = .045;
-  } else if (m == ${M.pane}) {
+  }
+  if (m == ${M.pane}) {
     float r = (vD.x * 256. + vD.y) / 65535.;
     vec3 dT = vec3(dot(-V, T), -V.y, dot(-V, -N));
     vec2 dd = dT.xy / max(dT.z, .09);
@@ -180,7 +233,8 @@ void main() {
     pane = mirror_(inn, normalize(N + T * jn.x + vec3(0., jn.y, 0.)), V, P, .08, 0.) * mix(1., .6 + .4 * sky, .8);
     if (room > 0.) pane = mix(pane, inn + a * .1, .5);
     gl = 1.;
-  } else if (m == ${M.bars}) {
+  }
+  if (m == ${M.bars}) {
     vec2 g = vec2(max(vD.y, 3.), max(vD.z, 6.)) * .01, c = q / g, w = fw / g;
     float b = max(pulse(c.x + .07, 0., .14, w.x), pulse(c.y + .02, 0., .045 * max(1., .4 / g.y), w.y));
     if (vD.w > .5 && vD.w < 1.5) b = max(b, max(pulse(c.x * .5 + c.y * .5, 0., .06, w.x), pulse(c.x * .5 - c.y * .5, 0., .06, w.x)));
@@ -190,25 +244,29 @@ void main() {
     a = mix(a, vec3(.22, .095, .045), smoothstep(.5, .68, n1.g) * .7);
     ro = .5;
     f0 = .1;
-  } else if (m == ${M.sign}) {
+  }
+  if (m == ${M.sign}) {
     vec3 t = signCell(vD.x, q, gx, gy).rgb;
     float on = vD.y / 255.;
     a = mix(t, vec3(dot(t, vec3(.33))) * 1.1 + .04, .18) * .84 * (.80 + .3 * n1.r);
     e = t * (1.9 / (.75 + dot(t, vec3(.4, .5, .3)))) * (.8 + .35 * (1. - abs(q.y - .5) * 1.6)) * on * uNight;
     ro = .32;
     f0 = .05;
-  } else if (m == ${M.lamp}) {
+  }
+  if (m == ${M.lamp}) {
     e = a * vD.x / 40. * mix(vD.y > .5 ? .5 : 0., 1., uNight);
     a *= .8;
     ro = .4;
-  } else if (m == ${M.cloth}) {
+  }
+  if (m == ${M.cloth}) {
     if (vD.y > .5) a = mix(a, vec3(.66, .64, .58), pulse(q.x / (vD.y * .02), 0., .5, fw.x / (vD.y * .02)));
     a *= (.75 + .35 * n1.r) * (1. - .35 * smoothstep(.45, .72, n2.r) * (1. - room));
     a *= .88 + .16 * sin(q.x * 31. + n1.r * 9. + s * 7.);
     float th = max(-dot(N, uSun), 0.) * step(0., uSun.y) * sky;
     e = a * uSunCol * th * .20;
     ro = .95;
-  } else if (m == ${M.leaf}) {
+  }
+  if (m == ${M.leaf}) {
     float n = max(vD.y, 2.);
     vec2 c = q * n, i = floor(c), f = fract(c) - .5, o = h22(i + s * 77. + vD.z) - .5;
     f -= o * .55;
@@ -220,21 +278,27 @@ void main() {
     N = normalize(N * .4 + vec3(o.x * 1.2, .9, o.y * 1.2) + V * .2);
     e = a * vec3(1.1, 1.2, .4) * uSunCol * .07 * step(0., uSun.y) * sky;
     ro = .55;
-  } else if (m == ${M.goods}) {
+  }
+  if (m == ${M.goods}) {
     a = goodsAt(vD.xy, fract(q), gx, gy) * a;
     if (vD.z > .5) e = a * mix(.35, 1.1, uNight) * vD.z / 90.;  // a lit cabinet
     ro = mix(.55, .2, vD.w / 255.);
-  } else if (m == ${M.shop}) {
+  }
+  if (m == ${M.shop}) {
     a = shopCell(vec2(mod(vD.x, 8.), floor(vD.x / 8.)), q, gx, gy).rgb * a;
-  } else if (m == ${M.poster}) {
+  }
+  if (m == ${M.poster}) {
     a = goodsAt(vec2(mod(vD.x, 8.), floor(vD.x / 8.)), q, gx, gy) * (.85 + .2 * n1.r);
     e = a * vD.y / 60. * uNight;
+    if (vD.z > .5) e = a * (.5 + 1.6 * uNight) * (.55 + .45 * h11(floor(uTime * .7 + s * 9.)) + .10 * sin(uTime * 23.));  // a television that is on: every cut another light
     ro = .5;
-  } else if (m == ${M.steel}) {
+  }
+  if (m == ${M.steel}) {
     a *= .85 + .2 * n1.r;
     ro = .24 + .25 * n2.r * n1.g;
     me = .85;
-  } else if (m == ${M.thatch}) {
+  }
+  if (m == ${M.thatch}) {
     if (vD.y < .5) {
       float r = q.y / .22, f = fract(r), t = textureLod(tNoise, vec2(q.x * 3.1, q.y * .35 + floor(r) * .3), WLOD(px, 3.1)).r;
       a *= (.45 + .95 * t) * mix(1., .55 + .6 * f, 1. - smoothstep(.3, 1., fw.y / .22)) * (.75 + .5 * n1.g);
@@ -244,7 +308,8 @@ void main() {
       a *= (.7 + .4 * n1.r) * mix(.85, .6 + .5 * sin(t * 3.14159) + .12 * sin((o > .5 ? f.y : f.x) * 25.), k);
     }
     ro = .92;
-  } else if (m == ${M.brick}) {
+  }
+  if (m == ${M.brick}) {
     vec2 z = vD.y < .5 ? vec2(.215, .075) : vD.y < 1.5 ? vec2(.40, .20) : vec2(.20, .20);
     float row = floor(q.y / z.y);
     vec2 c = vec2(q.x / z.x + (vD.y < 1.5 ? .5 * mod(row, 2.) : 0.), q.y / z.y), f = abs(fract(c) - .5);
@@ -257,7 +322,8 @@ void main() {
     a = mix(a, vec3(.42, .39, .34) * (.7 + .4 * n1.r), j * .75);
     a *= 1. - .4 * smoothstep(.5, .75, n2.g * .7 + n1.r * .3);
     rough_ = true;
-  } else if (m == ${M.yard}) {
+  }
+  if (m == ${M.yard}) {
     float k = vD.x;
     vec4 b = textureLod(tNoise, mod(P.xz, 200.) * .043, 0.), g = textureLod(tNoise, mod(P.xz, 100.) * 1.9, WLOD(px, 1.9));
     if (k < .5) a *= (.72 + .34 * n1.r + .16 * (g.r - .5)) * (1. - .35 * smoothstep(.5, .66, b.g)) * (1. - .35 * max(pulse(q.x / 2.4, 0., .006, fw.x / 2.4), pulse(q.y / 2.4, 0., .006, fw.y / 2.4)));
@@ -272,11 +338,13 @@ void main() {
       ro = .3;
     }
     rough_ = k < .5;
-  } else if (m == ${M.water}) {
+  }
+  if (m == ${M.water}) {
     ro = .06;
     f0 = .03;
     N = normalize(N + vec3(n1.r - .5, 0., n1.g - .5) * .06);
-  } else if (m == ${M.gilt}) {
+  }
+  if (m == ${M.gilt}) {
     vec2 c = q / .045, i = floor(c);
     float r = h21(i + s * 9.);
     a = mix(a, vC * vec3(.5, 1.2, 1.1), step(.86, r) * (1. - smoothstep(.3, 1., fw.x / .045)));
@@ -284,14 +352,16 @@ void main() {
     a *= .8 + .4 * n1.r;
     ro = .30;
     me = .75;
-  } else if (m == ${M.mesh}) {
+  }
+  if (m == ${M.mesh}) {
     float g = max(vD.x, 1.) * .001;
     vec2 c = vec2(q.x + q.y, q.x - q.y) / g, w = (fw.xx + fw.yy) / g;
     float b = max(pulse(c.x, 0., .10, w.x), pulse(c.y, 0., .10, w.x));
     if (b < ign() * .92 + .04) discard;
     ro = .5;
     f0 = .1;
-  } else if (m == ${M.flame}) {
+  }
+  if (m == ${M.flame}) {
     e = a * 3. * (.8 + .3 * sin(uTime * 13. + P.x * 9.));
   }
   if (gl < .5) {
@@ -312,10 +382,9 @@ void main() {
       sky = .16;
     }
     pane = lit(a, N, P, ro, me, f0, sky);
-    if (room <= 0.) pane += a * neonSpill(P, N);
   }
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
-export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LOW_BASE + HEAD + BODY;
+export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + WEAR + BODY;
 export { WIN };
