@@ -49,14 +49,15 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - The change at 110 m: real and painted houses side by side from 75 to 110 m (row, village, homes) are nearly the same picture: colours, windows, daylight
   under the posts. Creepers and crossed gables only the real ones have. To repeat it: look.mjs with and without `--q '?near=0'`, `fov:16`.
 - Never seen: that change in motion, phones, a real graphics card, a village in Isan (the samples have no tile there).
-- Measured (housecost.mjs): 91,000 triangles round the eye in the middle, 306,000 at the 95th, 442,000 at most, 26 calls at most; a square 0.4 ms in the middle
-  and 17 ms at the 95th in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
+- Measured (housecost.mjs): 91,000 triangles round the eye in the middle, 306,000 at the 95th, 442,000 at most, 26 calls at most; a square 0.3 ms in the middle,
+  8 to 9 ms at the 95th and 60 at most in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
 - Microsoft's compiler: near shader and its fading twin 2.5 to 2.98 s, the painted one 1.0 to 1.5 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
 
 ## Known faults, worst first
 1. The near shader has half a second left below the limit. Before adding a material run win.sh. The materials are `if`s one after the other on purpose: as
    `else if` they took a fifth longer. No single one is worth taking out (panes 0.4 s, the rest less).
-2. The camera can stand inside an outline (polygon houses): one sees the inside of the near walls. Walking is safe, stills are not.
+2. The camera can stand inside a house in stills: walls vanish, the window frames seem to float on the house behind (`-5515.6,-1982.7,28,-35` stands 0.2 m
+   behind a front). Walking is safe, stills are not.
 3. For outlines nobody knows which wall is the back: every wall that is no front and longer than 15 m (`REAR`) is taken for one.
 4. Every untyped building of the map in towns is guessed; temple halls are plain until the vocabulary of `kit` is used in halls.js.
 5. Behind each open shop is a room, behind it nothing: the house is hollow and shut. No way upstairs.
