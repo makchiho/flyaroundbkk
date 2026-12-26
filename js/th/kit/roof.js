@@ -166,6 +166,17 @@ function lap(g, t, z0, z1, o, inset = [0, 0]) {
 /** the cross-section of a roof: laps from the ridge down as [x upper, y upper, x lower, y lower] */
 export const section = (half, y, rise, laps) =>
   LAPS[laps].map(([a, b, c, d]) => [a * half, y + b * rise, c * half, y + d * rise]);
+/** how high the underside of such a cross-section hangs at the distance x from the ridge: for walls that reach up to a roof */
+export function under(T, x, thick = 0.1) {
+  let y = 1e9;
+  for (const t of T)
+    for (let i = 0, p = hang(t, 0); i < 12; i++) {
+      const q = hang(t, (i + 1) / 12);
+      if (x >= p[0] - 1e-6 && x <= q[0] + 1e-6) y = min(y, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0] || 1));
+      p = q;
+    }
+  return (y > 1e8 ? T[T.length - 1][3] : y) - thick;
+}
 /** A whole roof in the manner of a region.
  *  w: width over the eaves, l: length over the gables, y: height of the lowest eaves, h: rise from there to the ridge (default by style)
  *  front, back: how often the ridge steps down on its way out (0..4); runs: [front, back] metres of each step; head: the last gable's wall ends no lower than this; laps: 1..4 down the slope; every value of STYLE may be given as well.

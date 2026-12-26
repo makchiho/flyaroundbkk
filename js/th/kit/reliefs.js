@@ -160,10 +160,13 @@ const LIST = {
     const c = ss(0.001, 0.0085, d - (n - 0.5) * 0.01) * (1 - 0.75 * gone);
     return [0.0085 * c + (n - 0.5) * 0.012 + (n2 - 0.5) * 0.01 + c * (id - 0.5) * 0.006, 0.47 + (id - 0.5) * 0.42 + (n - 0.5) * 0.35 - 0.12 * (1 - c), 1 - c]; // prettier-ignore
   },
-  // laterite: big blocks full of holes
+  // laterite: big soft-edged blocks, eaten through with holes and worm channels of every size, crusts of iron between them
   pitted: (u, v) => {
-    const [d, id] = bond(u, v, 4, 7, 0.5, 0.02, 31), n = fbm(u, v, 28, 28, 3, 32), [d1] = cells(u, v, 44, 33, 1), p = ss(0.42, 0.18, d1) * ss(0.35, 0.6, n), c = ss(0.002, 0.012, d - (n - 0.5) * 0.012); // prettier-ignore
-    return [0.012 * c - 0.007 * p + n * 0.008, 0.5 + (id - 0.5) * 0.35 + (n - 0.5) * 0.4 - p * 0.32, max(1 - c, p * 0.7)];
+    const [d, id, x, y] = bond(u, v, 4, 7, 0.5, 0.016, 31), n = fbm(u, v, 24, 24, 4, 32), w = fbm(u, v, 9, 9, 3, 35), q = u + (n - 0.5) * 0.045, r = v + (fbm(u, v, 24, 24, 3, 36) - 0.5) * 0.045; // prettier-ignore
+    const [a, , ai] = cells(q, r, 26, 33, 1), [b, , bi] = cells(q, r, 62, 34, 1), worm = ss(0.045, 0.012, abs(fbm(q, r, 30, 30, 2, 37) - 0.5)) * ss(0.5, 0.62, w); // prettier-ignore
+    const p = max(ss(0.44, 0.2, a / (0.35 + hash(ai, 3, 38))) * (hash(ai, 1, 38) > 0.55 ? 1 : 0), 0.7 * ss(0.4, 0.2, b) * (hash(bi, 2, 38) > 0.45 ? 1 : 0), 0.75 * worm); // prettier-ignore
+    const c = ss(0.0, 0.017, d - (n - 0.5) * 0.014 - 0.001);
+    return [0.012 * c - 0.006 * p + n * 0.012 + w * 0.01 + c * ((id - 0.5) * x + (hash(id * 9999, 2) - 0.5) * y) * 0.006, 0.52 + (id - 0.5) * 0.4 + (n - 0.5) * 0.5 + (w - 0.5) * 0.35 - p * 0.22, max((1 - c) * 0.9, p * 0.6)]; // prettier-ignore
   },
   // squared sandstone, courses of uneven height, joints as thin as a knife
   ashlar: (u, v) => {

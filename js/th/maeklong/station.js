@@ -2,7 +2,6 @@
 import { bench, bell, pot } from '../kit/parts.js';
 import { roof } from '../kit/roof.js';
 import { wall, frame } from '../kit/halls.js';
-import { COPY } from '../kit/mats.js';
 import { clock } from '../../play/online/clock.js';
 import { beside, byRail, END, track } from './track.js';
 import { show } from './train.js';
@@ -10,14 +9,15 @@ const CREAM = 0xe8dcb4,
   BROWN = 0x6a3a22,
   TOP = 0.92; // of the platform over the rails' foot // prettier-ignore
 /** what lies between and beside the rails; the rails themselves too where js/th/transit has none */
-export function tracks(P) {
+export function tracks(P, ground) {
   const rails = (g, a, b) => {
     for (const e of [-0.53, 0.53]) {
       const N = Math.max(1, Math.round((b - a) / 5)), line = Array.from({ length: N + 1 }, (_, i) => { const [x, , z] = beside(a + ((b - a) * i) / N, -1, 0, 0, e); return [x, z]; }); // prettier-ignore
       for (let i = 0; i < N; i++) g.ink('steel', 0x9a948c, { age: 0.35 }).beam([line[i][0], 0.05, line[i][1]], [line[i + 1][0], 0.05, line[i + 1][1]], 0.065, 0.1); // prettier-ignore
     }
   };
-  P.part('track', { near: 90, solid: false }, (g) => {
+  P.part('track', { near: 90, close: 0, solid: false }, (g) => {
+    ground(g);
     if (P.flat) rails(g, END, 180);
     else rails(g, END, S_LAST);
     // gravel trodden hard between the sleepers
@@ -26,6 +26,11 @@ export function tracks(P) {
       const a = END - 2 + (i * 240) / N, b = END - 2 + ((i + 1) * 240) / N, w = a < -72 || a > 86 ? 1.5 : 0.64, p = (u, lz) => { const [x, , z] = beside(u, -1, 0, 0, lz); return [x, 0.03, z]; }; // prettier-ignore
       g.ink('gravel', 0x8a8070, { age: 0.8 }).quad(p(a, w), p(b, w), p(b, -w), p(a, -w), { E: false });
     }
+    if (g.fine)
+      for (let u = END + 0.6; u < 130; u += 0.66) {
+        const [x, , z] = beside(u, -1);
+        g.ink('teak', (u * 3.7) % 1 < 0.4 ? 0x6a6258 : 0x57493c, { age: 0.9 }).at(x, -0.02, z, track(u)[2] + ((u * 7.3) % 1) * 3 - 1.5, 1, (g) => g.box(0, 0, 0, 0.22, 0.066, 1.9)); // prettier-ignore
+      }
     // the buffer: two bent rails and a beam in red and white
     byRail(g, END + 1.2, -1, (g) => {
       g.turn(90);
@@ -33,9 +38,6 @@ export function tracks(P) {
       for (let i = 0; i < 5; i++) g.ink('paint', i & 1 ? 0xe8e4d8 : 0xb8281c, { age: 0.4 }).box((i - 2) * 0.42, 0.78, 0.12, 0.42, 0.34, 0.16, { under: true }); // prettier-ignore
     });
   });
-  const rows = [];
-  for (let u = END + 0.6; u < 130; u += 0.66) rows.push([...beside(u, -1, 0, 0, 0).slice(0, 3), track(u)[2] + ((u * 7.3) % 1) * 3 - 1.5, 1, (u * 3.7) % 1 < 0.4 ? 0x6a6258 : 0x57493c]); // prettier-ignore
-  P.copies('sleepers', { near: 40, far: 130 }, (g) => g.ink('teak', COPY, { age: 0.9 }).box(0, -0.02, 0, 0.22, 0.066, 1.9), rows);
 }
 const S_LAST = -110; // u where the rails of js/th/transit end
 export function station(P) {
@@ -49,7 +51,9 @@ export function station(P) {
       });
     }
   };
-  P.part('platforms', { near: 200 }, (g) => {
+  P.part('platforms', { near: 160, close: 10 }, (g) => {
+    canopy(g, -131, -78, -1, 6.4, -5.2);
+    canopy(g, -98, -77, 1, 4.6, -3.7);
     deck(g, -139, -76, -1, 7.6);
     deck(g, -119, -76, 1, 4.2);
     // a ramp at the town's end of each
@@ -82,10 +86,10 @@ export function station(P) {
       g.pop();
     });
   };
-  P.part('canopy north', { near: 160, close: 20 }, (g) => canopy(g, -131, -78, -1, 6.4, -5.2));
-  P.part('canopy south', { near: 160, close: 20 }, (g) => canopy(g, -98, -77, 1, 4.6, -3.7));
   // the house: a hall to wait in, open to the platform, and the office with its two windows
-  P.part('station', { near: 180, close: 24 }, function* (g) {
+  P.part('station', { near: 150, close: 10 }, function* (g) {
+    things(g);
+    yield;
     byRail(g, -115, -1, (g) => {
       const W = 24, D = 7.2, H = 3.5; // prettier-ignore
       g.push().move(0, 0, -13.2);
@@ -115,7 +119,8 @@ export function station(P) {
     });
     yield;
   });
-  P.part('station things', { near: 110, close: 18 }, (g) => {
+  function things(g) {
+    if (!g.fine) return;
     // the name of the place, twice, as all along the line: white boards, black letters
     for (const [u, side, z] of [
       [-134, -1, -6.6],
@@ -147,7 +152,7 @@ export function station(P) {
           P.sign(g.move(0, 1.75, 0.06), ['ระวังรถไฟ'], 0.95, 0.32, { back: 0xf0c828, ink: 0x14120e, thick: 0.02 });
         }),
       );
-  });
+  }
   for (const u of [-128, -114, -100, -86]) { const [x, y, z] = beside(u, -1, 0, 3.6, -5); P.lamp(x, y, z, 0.35, 0xffe2b8, { spark: false }); } // prettier-ignore
   { const [x, y, z] = beside(-88, 1, 0, 3.6, -3.7); P.lamp(x, y, z, 0.3, 0xffe2b8, { spark: false }); const q = beside(-122, -1, 0, 3.4, -13); P.lamp(q[0], q[1], q[2], 0.35, 0xffe2b8, { spark: false }); } // prettier-ignore
   const sit = (u, lz, t) => { const [x, , z, a] = beside(u, -1, 0, 0, lz); return [x, TOP + 0.46, z, a + t]; }; // prettier-ignore
