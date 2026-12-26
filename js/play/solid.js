@@ -8,7 +8,7 @@
 //                                 the place is under water, else null (y is then the bed). on: what moves under you, or null
 //   push(x, z, r, y, h, out, me)  moves an upright cylinder of radius r from y to y + h out of everything solid: out = [dx, dz, how many].
 //                                 What ends at or below y is not in the way: lift y by the height you can step up. Move by less than r + 0.3
-//                                 at a time, or thin walls are jumped. me: the moving thing that must not bump into itself
+//                                 at a time, or thin walls are jumped. me: the moving thing that must not bump into itself, false: nothing that moves counts
 //   ray(ax, ay, az, bx, by, bz)   free share of the way from a to b, 1 when nothing is met. Things thinner than 0.35 m do not count;
 //                                 give another width as the last number
 //   add(id, {...}), remove(id)    a modelled place, see below
@@ -16,6 +16,7 @@
 //   moving(list)                  boxes that move, given anew each frame: [{ x, z, y0, y1, yaw, hl, hw, id, kind }]
 import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
+import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource } from './cells.js';
@@ -325,7 +326,8 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
 }
 export const remove = drop;
 // The same small thing in many places. rows of 12 as in js/props.js: x, y, z, yaw, size in x, y, z, ...; blocks: see soup.js
-export function many(id, rows, blocks, kind = 'metal') {
+// frame: [x, z] of js/land/frame.js' O that the rows are measured from
+export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let k = 0; k < rows.length; k += 12) {
     x0 = Math.min(x0, rows[k]);
@@ -334,7 +336,7 @@ export function many(id, rows, blocks, kind = 'metal') {
     z1 = Math.max(z1, rows[k + 2]);
   }
   if (x0 > x1 || !blocks.length) return drop(id);
-  const { x: X, z: Z } = O, // the scene may be measured from elsewhere by the time they are looked at
+  const [X, Z] = frame,
     size = Math.max(x1 - x0, z1 - z0) + 0.01,
     n = Math.max(1, Math.min(16, Math.round(size / 80))),
     q = new Sorted(x0 + X, z0 + Z, size / n, n);
@@ -416,6 +418,7 @@ export function ground(x, z, y = 0, out = {}) {
   let best = land.at(x, z),
     kind = null,
     shape = null,
+    bent = null, // the road on a slope that lies here
     wet = land.water(x, z);
   const dry = best;
   if (wet !== null && wet <= best) wet = null;
@@ -436,9 +439,17 @@ export function ground(x, z, y = 0, out = {}) {
         }
       }
     }
-    if (street && dry + TARMAC <= lim) {
+    let bed = dry;
+    if (street && street.ya !== null) {
+      // cut into the slope or banked up, and beyond its edge the ground comes back to where it was
+      const t = Math.max(0, Math.min(1, (far / street.verge - 0.4) / 0.6));
+      bed = street.level(X, Z);
+      bed += (dry - bed) * t * t * (3 - 2 * t);
+      bent = street;
+    }
+    if (street && bed + TARMAC <= lim) {
       // on dry land, or a small bridge over a canal
-      best = dry + TARMAC;
+      best = bed + TARMAC;
       kind = far < 0 ? street.kind : 'concrete';
       wet = null;
     }
@@ -472,7 +483,16 @@ export function ground(x, z, y = 0, out = {}) {
     kind = shape.kind;
     shape.up(X, Z, n3);
     if (wet !== null && best > wet - 0.02) wet = null;
-  } else if (land.on) land.normal(x, z, n3);
+  } else if (bent && best !== dry) {
+    // level across, as steep as the road along it
+    const dx = bent.bx - bent.ax,
+      dz = bent.bz - bent.az,
+      k = -(bent.yb - bent.ya) / (dx * dx + dz * dz || 1),
+      m = 1 / Math.hypot(dx * k, 1, dz * k);
+    n3[0] = dx * k * m;
+    n3[1] = m;
+    n3[2] = dz * k * m;
+  } else if (!old(X, -Z)) land.normal(x, z, n3);
   else ((n3[0] = 0), (n3[1] = 1), (n3[2] = 0));
   out.y = best;
   out.water = wet;
@@ -508,7 +528,7 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
           }
         }
       }
-    for (const s of movers)
+    for (const s of me === false ? [] : movers)
       if (s.who !== me && s.out(P, r, y, h)) {
         any = true;
         hits++;
@@ -581,6 +601,8 @@ export const wet = (x, z) => {
   return null;
 };
 // the street one is on or next to: { x, z: the nearest point of its middle, dx, dz: its direction, half, verge, kind, class, off }; r: how far to look
+/** height of the bare ground, whatever stands on it */
+export const bare = (x, z) => land.at(x, z);
 export function street(x, z, r = 40) {
   const X = x + O.x,
     Z = z + O.z,
@@ -606,6 +628,7 @@ export function street(x, z, r = 40) {
     t = Math.max(0, Math.min(1, ((X - best.ax) * dx + (Z - best.az) * dz) / (l * l)));
   return {
     x: best.ax + dx * t - O.x,
+    y: best.ya === null ? land.at(x, z) : best.level(X, Z),
     z: best.az + dz * t - O.z,
     dx: dx / l,
     dz: dz / l,

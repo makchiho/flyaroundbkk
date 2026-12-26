@@ -454,7 +454,6 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
-  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -473,6 +472,8 @@ export const PULL = 0.0045; // roads on hilly ground are drawn this share of the
 // Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
 const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
   stay = (...a) => {
+    const [g, , sm, ro = 0, name] = a;
+    if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
     const o = add(...a);
     here(o.a, o.b);
     return o;

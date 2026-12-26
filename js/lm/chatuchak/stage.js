@@ -1,6 +1,7 @@
 // What is drawn from where the eye is. show(): fixed meshes with the distance up to which they are seen; Copies: many copies of small models,
 // of which only those within reach and in front of the eye go to the graphics card. Both dissolve grain by grain (skin.js) before they go.
 import * as THREE from 'three';
+import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { paint } from './skin.js';
 const SOFT = 0.76, // copies start to dissolve at this share of their reach
@@ -43,6 +44,7 @@ export function copies(m, list, reach, { shade = false, from = 0, walk = false }
     rows = new Float32Array(list),
     g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(rows.length), 12).setUsage(THREE.DynamicDrawUsage);
+  if (shade && !from && !walk) for (const f of hooks.copies) f(src, rows);
   g.setIndex(src.index);
   for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
   ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
