@@ -159,14 +159,16 @@ float swell(vec2 p) {
 }
 float fold(vec2 p) { float a = swell(p) / .15; return 1. / (1. + a * a); }
 float ridge(vec2 p, float px) { float a = noise(p, px) / .062; return 1. / (1. + a * a); }
+`;
+// After dark the light comes from somewhere: from the signs and lamps on each side, as the map of the town's lights has them, and where
+// there is no map from a street lamp now ahead, now behind. lit() knows such light only as an even glow, which leaves a body flat.
+// wrap: how far it creeps round; gleam: how much of the shine is wanted
+export const LAMPS = `
 float ggx(vec3 N, vec3 V, vec3 L, float rough) {
   vec3 H = normalize(V + L);
   float a = max(rough * rough, .002), nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.), nv = max(dot(N, V), .02), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
   return min(a * a / (PI * d * d) * nl / (4. * (nv * (1. - k) + k) * (nl * (1. - k) + k)), 40.);
 }
-// After dark the light comes from somewhere: from the signs and lamps on each side, as the map of the town's lights has them, and where
-// there is no map from a street lamp now ahead, now behind. lit() knows such light only as an even glow, which leaves a body flat.
-// wrap: how far it creeps round; gleam: how much of the shine is wanted
 vec3 lamplight(vec3 alb, vec3 N, vec3 V, vec3 P, float rough, float f0, float ao, float wrap, float gleam) {
   if (uNight < .02) return vec3(0.);
   vec3 c = vec3(0.), col[4];
@@ -193,6 +195,7 @@ const V3 = (a) => `vec3(${a.map((q) => q.toFixed(4)).join(', ')})`;
 export const SKIN_FS = `
 ${COMMON}
 ${START}
+${LAMPS}
 uniform vec4 uFace;   // half the mouth, how full the lips are, length of the lower face, stubble
 uniform vec4 uFace2;  // thickness of the brows, their height, half the opening of an eye, blush
 uniform vec4 uGaze;   // which way the left and the right eye have turned
@@ -439,6 +442,7 @@ vec3 print_(int k, vec2 u, vec3 q, vec3 a, vec3 b, float girth, float w) {
 export const CLOTH_FS = `
 ${COMMON}
 ${START}
+${LAMPS}
 ${PRINTS}
 uniform float uSoaked, uTwist, uBow;  // uTwist: shoulders against hips, radians; uBow: how far the back is bent
 void main() {
@@ -603,6 +607,7 @@ void main() {
 export const HAIR_FS = `
 ${COMMON}
 ${START}
+${LAMPS}
 uniform float uSoaked;
 void main() {
   // u across a lock, -1 to 1, v from root to tip; in extra: 0 the close cap (there u and v are metres), 1 a lock, 2 lashes

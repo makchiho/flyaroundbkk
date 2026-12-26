@@ -1,0 +1,296 @@
+// What the person holds: phone, bowl and chopsticks, a bottle, an umbrella. The movements say what is in which hand (mover.held, mover.brolly),
+// here it is put there and drawn, with the light and the shadows of the body. Shapes: numbers as in js/th/folk/shapes.js, metres,
+// 0, 0, 0 in the grip; x the way the fingers point, y the way the thumb points along a handle, z out of the palm.
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { SHAPES, Shape } from '../../th/folk/shapes.js';
+import { COMMON } from '../../shade/common.js';
+import { OWN, LAMPS } from './shade.js';
+import { add, cross, mix, qmul, spin, turn, unit, sin, cos, PI, TAU } from './maths.js';
+import { handFrame } from './rig.js';
+
+const HAND = handFrame(),
+  STEEL = [150, 152, 156],
+  DARK = [9, 9, 10],
+  TINT = [255, 255, 255, 255];
+
+const RIBS = 8,
+  ROWS = 9,
+  ACROSS = 6,
+  WIDE = 0.57,
+  TOP = 0.84;
+/** the cloth of an umbrella: u from the middle to the edge, t round about, between: 0 at a rib, 1 halfway to the next */
+function dome(u, t, between) {
+  const a = u * 1.3,
+    r = ((WIDE * sin(a)) / sin(1.3)) * (1 - 0.075 * between * u), // the edge runs straight from rib to rib, or nearly
+    y = TOP - (0.23 * (1 - cos(a))) / (1 - cos(1.3)) - 0.02 * between * sin(u * PI * 0.9) + 0.012 * between * u ** 6;
+  return [sin(t) * r, y, cos(t) * r];
+}
+function umbrella() {
+  const s = new Shape();
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 7, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 7, DARK); // prettier-ignore
+  // a curved handle, which hangs over the arm when it is not wanted
+  const hook = [
+    [0, 0.06, 0],
+    [0, -0.1, 0],
+  ];
+  for (let i = 1; i <= 7; i++) hook.push([0.03 - 0.03 * cos((i / 7) * PI), -0.1 - 0.036 * sin((i / 7) * PI), 0]);
+  s.tube([[0, 0.072, 0, 0.007], ...hook], 0.0105, 9, [52, 25, 10]);
+  for (let k = 0; k < RIBS; k++) {
+    const g = [],
+      at = (i, j) => dome(i / ROWS, (TAU * (k + j / ACROSS)) / RIBS, sin((PI * j) / ACROSS));
+    for (let i = 0; i <= ROWS; i++)
+      for (let j = 0; j <= ACROSS; j++) {
+        const e = 0.02,
+          a = at(i + e, j),
+          b = at(i - e, j),
+          c = at(i || 0.3, j + e),
+          d = at(i || 0.3, j - e),
+          n = cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]);
+        g.push(s.dot(at(i, j), n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, TINT));
+      }
+    for (let i = 0; i < ROWS; i++)
+      for (let j = 0; j < ACROSS; j++) {
+        const q = g[i * (ACROSS + 1) + j],
+          w = g[(i + 1) * (ACROSS + 1) + j];
+        s.index.push(q, w, w + 1, q, w + 1, q + 1);
+      }
+    // a rib under every seam, a stay from the slider to its middle, a small tip beyond the cloth
+    const t = (TAU * k) / RIBS,
+      rib = [];
+    for (let i = 0; i <= 6; i++) {
+      const p = dome((i / 6) * 1.015, t, 0);
+      rib.push([p[0], p[1] - 0.004, p[2]]);
+    }
+    const mid = dome(0.5, t, 0);
+    s.tube(rib, 0.0016, 4, STEEL).tube([[sin(t) * 0.009, TOP - 0.23, cos(t) * 0.009], [mid[0], mid[1] - 0.005, mid[2]]], 0.0014, 4, STEEL); // prettier-ignore
+  }
+  return s.lathe(
+    [
+      [0.006, TOP - 0.255],
+      [0.011, TOP - 0.25],
+      [0.011, TOP - 0.222],
+      [0.006, TOP - 0.218],
+    ],
+    10,
+    DARK,
+  );
+}
+// drinking water in clear plastic, seen as what it mirrors: pale, with a label; the cap is off
+const bottle = () =>
+  new Shape()
+    .lathe(
+      [
+        [0, -0.085],
+        [0.026, -0.085],
+        [0.03, -0.078],
+        [0.0295, -0.06],
+        [0.031, -0.04],
+        [0.031, -0.04],
+        [0.031, 0.035],
+        [0.031, 0.035],
+        [0.029, 0.05],
+        [0.0305, 0.066],
+        [0.024, 0.092],
+        [0.0125, 0.108],
+        [0.0125, 0.116],
+      ].map(([r, y], i) => [r, y, i > 4 && i < 7 ? [40, 96, 170] : [150, 172, 180]]),
+      18,
+      STEEL,
+    ) // prettier-ignore
+    .lathe(
+      [
+        [0.0145, 0.1],
+        [0.0145, 0.104],
+        [0.0125, 0.105],
+      ],
+      14,
+      [30, 70, 160],
+    );
+
+/** name -> { shape, hand, at(state) } the shape may lie in the hand otherwise than the hand is turned, see place() */
+const KINDS = {
+  phone: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 },
+  photo: { shape: SHAPES.phone, hand: 'L', gloss: 0.18 }, // held up in both hands
+  bowl: { shape: SHAPES.noodles, hand: 'L', gloss: 0.3, level: true },
+  sticks: { shape: SHAPES.sticks, hand: 'R', gloss: 0.5 },
+  bottle: { shape: bottle, hand: 'R', gloss: 0.12 },
+  umbrella: { shape: umbrella, hand: 'R', gloss: 0.42 },
+};
+const sided = (s, v) => (s === 'L' ? v : [-v[0], v[1], v[2]]);
+/** the grip of a hand in the body's space: { p, x, y, z } */
+function palm(m, s) {
+  const { r, p } = m.c.of(m.pose, 'hand' + s),
+    way = (v) => turn(r, sided(s, v)),
+    [x, y, z] = [way(HAND.a), way(HAND.b), way(HAND.c)];
+  return { p: add(p, [0, 1, 2].map((i) => x[i] * 0.083 + z[i] * 0.026)), x, y, z }; // prettier-ignore
+}
+/** where a thing is, as three axes and a place in the body's space */
+function place(kind, m) {
+  const k = KINDS[kind],
+    h = palm(m, k.hand);
+  if (kind === 'photo') {
+    // across, between both hands, the picture towards the face
+    const o = palm(m, 'R'),
+      y = unit(add(h.p, o.p.map((q) => -q))),
+      z = unit(cross(cross([0, 0, -1], y).map((q) => -q), y)); // prettier-ignore
+    const back = z[2] > 0 ? z.map((q) => -q) : z;
+    return { p: h.p.map((q, i) => (q + o.p[i]) / 2 - y[i] * 0.03 + back[i] * 0.014), x: cross(y, back), y, z: back };
+  }
+  if (k.level) {
+    // what is full stays level, however the wrist is turned: its top is at -z
+    const x = unit([h.x[0], 0, h.x[2]]),
+      z = [0, -1, 0];
+    return { p: h.p, x, y: cross(z, x), z };
+  }
+  if (kind === 'umbrella') {
+    // held upright: the wrist gives way; it leans over the head, and into the wind
+    const lean = m.brolly.lean,
+      y = unit([mix(h.y[0], 0, 0.85) + 0.1 + lean[0], 1, mix(h.y[2], 0, 0.85) - 0.04 + lean[1]]),
+      z = unit(cross(h.x, y)); // prettier-ignore
+    return { p: h.p, x: cross(y, z), y, z };
+  }
+  return h;
+}
+
+const VS = `
+precision highp float;
+attribute vec4 aCol;
+uniform mat4 uThing, uRoot;  // thing to body, body to the scene as seen from the eye
+uniform vec3 uCam, uTint;
+uniform float uOpen;
+varying vec3 vP, vN, vC, vQ;
+varying float vCloth;
+void main() {
+  vec3 q = position;
+  // shut, the cloth and its ribs lie along the stick
+  float out_ = length(q.xz) * step(.3, q.y) * step(.0125, length(q.xz)), shut = 1. - uOpen;
+  if (out_ > 0.) { q.xz *= mix(1., .11, shut); q.y -= shut * out_ * .75; }
+  vCloth = aCol.a;
+  vQ = position;
+  vec3 p = (uRoot * (uThing * vec4(q, 1.))).xyz;
+  vP = p + uCam;
+  vN = mat3(uRoot) * mat3(uThing) * normal;
+  vC = aCol.a > .5 ? uTint : aCol.rgb;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
+}`,
+  FS = `
+${COMMON}
+varying vec3 vP, vN, vC, vQ;
+varying float vCloth;
+uniform float uGloss, uWetness;
+${OWN}
+${LAMPS}
+void main() {
+  vec3 N = normalize(vN), V = uCam - vP, alb = vC;
+  float d = length(V), rough = uGloss, thin = 0.;
+  V /= d;
+  if (vCloth > .5) {
+    // seams over the ribs, a hem at the edge, and rain that has pearled
+    float r = length(vQ.xz), px = d * .0008 + fwidth(r), a = abs(fract(atan(vQ.x, vQ.z) / 6.2832 * ${RIBS}. + .5) - .5) / ${RIBS}. * 6.2832 * r;
+    alb *= 1. - .35 * smoothstep(.003 + px, .001, a);
+    alb *= 1. - .25 * smoothstep(.006 + px, .0, abs(r - ${(WIDE - 0.022).toFixed(3)}));
+    alb *= .92 + .16 * textureLod(tNoise, vQ.xz * 3., 0.).r;
+    rough = mix(rough, .16, uWetness);
+    alb *= 1. - .3 * uWetness;
+    thin = .38;
+  }
+  bool under = dot(N, V) < 0.;
+  if (under) N = -N;
+  gVis = own(vP - uCam, N, .006);
+  gWet = 0.;
+  vec3 c = lit(alb, N, vP, rough, 0., .04, under && vCloth > .5 ? .55 : 1.);
+  c += lamplight(alb, N, V, vP, rough, .04, under ? .6 : 1., .25, .8);
+  // the day comes through the cloth
+  float n0 = dot(N, uSun);
+  if (thin > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * thin * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz);
+  if (under) c += alb * uSkyCol * thin * .5;
+  gl_FragColor = vec4(c, 1.);
+}`,
+  CAST = `
+precision highp float;
+uniform mat4 uThing, uFrom;
+uniform float uOpen;
+void main() {
+  vec3 q = position;
+  float out_ = length(q.xz) * step(.3, q.y) * step(.0125, length(q.xz)), shut = 1. - uOpen;
+  if (out_ > 0.) { q.xz *= mix(1., .11, shut); q.y -= shut * out_ * .75; }
+  gl_Position = uFrom * (uThing * vec4(q, 1.));
+}`;
+
+const made = new Map(); // the shapes are the same for all
+function geometry(kind) {
+  if (!made.has(kind)) {
+    const s = KINDS[kind].shape(),
+      g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nrm), 3));
+    g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(s.col), 4, true));
+    g.setIndex(s.index);
+    made.set(kind, g);
+  }
+  return made.get(kind);
+}
+const CLOTHS = [[0.016, 0.03, 0.085], [0.24, 0.018, 0.02], [0.02, 0.1, 0.075], [0.13, 0.03, 0.1], [0.42, 0.24, 0.03], [0.05, 0.05, 0.055]]; // prettier-ignore
+
+/** the things of one person. figure: draw.js */
+export class Goods {
+  constructor(figure, stage, tint = 0) {
+    Object.assign(this, { figure, stage, tint: CLOTHS[tint % CLOTHS.length], all: new Map() });
+  }
+  get(kind) {
+    let t = this.all.get(kind);
+    if (!t) {
+      const u = {
+          ...this.figure.u, // the same uniforms as the body: its place, its shadow
+          uThing: { value: new THREE.Matrix4() },
+          uTint: { value: new THREE.Vector3(...this.tint) },
+          uGloss: { value: KINDS[kind].gloss },
+          uOpen: { value: 1 },
+          uWetness: { value: 0 },
+        },
+        two = { side: THREE.DoubleSide },
+        put = (m, to) => {
+          const o = new THREE.Mesh(geometry(kind), m);
+          Object.assign(o, { frustumCulled: false, matrixAutoUpdate: false, visible: false, name: 'in the hand' });
+          to.add(o);
+          return o;
+        };
+      t = {
+        u,
+        mesh: put(this.figure.marked(E.mat(VS, FS, u, two)), E.scene),
+        cast: put(new THREE.ShaderMaterial({ vertexShader: CAST, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', uniforms: u, ...two }), this.stage), // prettier-ignore
+      };
+      this.all.set(kind, t);
+    }
+    return t;
+  }
+  /** after the pose of a frame: m: the mover */
+  step(m, wet = 0) {
+    const want = new Set();
+    for (const k in m.held) if (m.held[k]) want.add(k === 'phone' && m.held[k] === 'photo' ? 'photo' : k);
+    if (m.brolly.up > 0.45) want.add('umbrella');
+    for (const [k, t] of this.all) if (!want.has(k) || !this.figure.shown) t.mesh.visible = false;
+    if (!this.figure.shown) return;
+    for (const k of want) {
+      if (!KINDS[k]) continue;
+      const t = this.get(k),
+        { p, x, y, z } = place(k, m);
+      t.u.uThing.value.set(x[0], y[0], z[0], p[0], x[1], y[1], z[1], p[1], x[2], y[2], z[2], p[2], 0, 0, 0, 1);
+      if (k === 'umbrella') ((t.u.uOpen.value = m.brolly.open), (t.u.uWetness.value = wet));
+      t.mesh.visible = true;
+    }
+  }
+  /** those of the shadow pictures that belong to this person */
+  shades() {
+    return [...this.all.values()].filter((t) => t.mesh.visible).map((t) => t.cast);
+  }
+  free() {
+    for (const t of this.all.values())
+      for (const o of [t.mesh, t.cast]) {
+        o.removeFromParent();
+        o.material.dispose();
+      }
+    this.all.clear();
+  }
+}

@@ -13,7 +13,7 @@ const STEEL = [150, 152, 156],
   GREEN = [40, 84, 18],
   TINT = [255, 255, 255, 255],
   RED = [150, 14, 10];
-class Shape {
+export class Shape {
   constructor() {
     this.pos = [];
     this.nrm = [];

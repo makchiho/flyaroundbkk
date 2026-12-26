@@ -7,7 +7,7 @@ import { BODY, BONE, SIDES } from './rig.js';
 import { get, set, still } from './pose.js';
 import { Chain, add_, grip } from './limbs.js';
 import { Feet } from './gait.js';
-import { ACTS, act as play } from './acts.js';
+import { ACTS, act as play, umbrella } from './acts.js';
 import { MODES } from './modes.js';
 
 const LEGS = new Set(SIDES.flatMap((s) => ['thigh', 'shin', 'foot', 'toe'].map((n) => BONE[n + s]))),
@@ -45,6 +45,8 @@ export class Mover {
     this.shut = 0;
     this.act = null; // { name, t }
     this.soft = { arm: 0, armV: 0 };
+    this.held = {}; // what a gesture has put into the hands, drawn by goods.js
+    this.brolly = { want: 0, up: 0, open: 0, lean: [0, 0], wind: [0, 0] };
   }
   shift(dx, dz) {
     if (this.W) ((this.W.x += dx), (this.W.z += dz));
@@ -121,6 +123,9 @@ export class Mover {
     this.toes = { L: 0, R: 0 };
     M(this, p, S, ground);
     // ---- a gesture on top ----
+    this.held = {};
+    const brolly = this.brolly;
+    if (brolly.up > 0) this.idle.act = null; // that hand is taken
     const name = S.act ?? this.idle.act;
     if (name && ACTS[name]) {
       if (this.act?.name !== name) this.act = { name, t: 0, mine: !S.act };
@@ -130,6 +135,7 @@ export class Mover {
       if (this.act.mine && this.act.t > T) ((this.idle.act = null), (this.act = null));
       else play(this, p, this.act.name, ACTS[name].loops ? this.act.t : min(this.act.t, T));
     } else this.act = null;
+    umbrella(this, p, dt);
     const now = mode + '/' + (this.act && ACTS[this.act.name].whole ? this.act.name : ''),
       jump = now !== this.now && !first;
     this.now = now;

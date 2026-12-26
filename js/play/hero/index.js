@@ -149,6 +149,7 @@ class Person {
     const { x, y, z, yaw } = this.at,
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
+    this.shelter(dt, S);
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
@@ -191,6 +192,7 @@ class Person {
         .multiplyScalar(this.k);
       look = [-P0.x, P0.y, -P0.z];
     }
+    this.mover.brolly.want = 0;
     const act = !g && ACTS[S.act] && !ACTS[S.act].whole ? S.act : undefined;
     this.mover.step(dt, this.at, { mode: 'ride', act, t: S.t, look, ride, seat: s, driver: !place, k: this.k, enter: g ? Math.min(1, g.t / g.T) : 0, held, blend: g && !sits ? g.T * 0.6 : undefined }, floor_); // prettier-ignore
     spare.multiplyMatrices(ride.matrix, m4);
@@ -274,6 +276,7 @@ class Person {
     if (!f) return;
     f.root.copy(M);
     f.bones.set(frame.m);
+    f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
       l = BONE.eyeL * 4,
@@ -306,13 +309,34 @@ class Person {
     }
     const rain = (air?.rain ?? 0) * this.open,
       water = S.mode === 'swim' || S.mode === 'dive';
-    this.rained = water ? 1 : Math.max(0, Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 : -0.0016)));
+    this.rained = water
+      ? 1
+      : Math.max(
+          0,
+          Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 * (1 - 0.8 * this.mover.brolly.open) : -0.0016)),
+        );
     this.damp = Math.max(this.rained, S.wet ?? 0);
     const w = this.wind,
       k = (0.35 + 0.65 * this.open) * (this.seated?.seat.style === 'car' ? 0 : 1),
       s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
     w[0] = (air?.wind[0] ?? 0) * k - (s * e[8]) / this.k;
     w[2] = -(air?.wind[1] ?? 0) * k - (s * e[10]) / this.k;
+  }
+  /** Whoever is caught by the rain takes out an umbrella, and puts it away to run, to use the hands or under a roof. S.umbrella: true or
+   * false decides it instead */
+  shelter(dt, S) {
+    const b = this.mover.brolly,
+      rain = (air?.rain ?? 0) * (this.open ?? 0) > 0.12,
+      head = this.outfit?.head,
+      free =
+        (S.mode ?? 'foot') === 'foot' && !S.act && Math.hypot(S.vx ?? 0, S.vz ?? 0) < 2.7 && (S.crouch ?? 0) < 0.4 && !this.glide,
+      wants = free && head !== 'helmet' && (S.umbrella ?? rain);
+    this.dryFor = wants ? (this.dryFor ?? 0) + dt : 0;
+    b.want = wants && (S.umbrella || b.want || this.dryFor > 1.6) ? 1 : 0;
+    // the wind in the body's own directions
+    const { yaw } = this.at,
+      [x, , z] = this.wind;
+    b.wind = [-x * Math.cos(yaw) - z * Math.sin(yaw), x * Math.sin(yaw) - z * Math.cos(yaw)];
   }
   /** the hem of a shirt or skirt is a weight on a spring: it stays behind when the hips start, bob, turn or stop */
   hem(dt, M, u) {
