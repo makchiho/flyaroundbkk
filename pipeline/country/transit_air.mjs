@@ -29,7 +29,8 @@ async function heights(d) {
       E = r.a[0] + r.ux * s,
       N = r.a[1] + r.uy * s,
       u = ((E - f.E) * r.ux + (N - f.N) * r.uy) / 1000;
-    sure &&= H.ready(E, N);
+    // (H.ready also says yes where no tile will ever come and only the coarse land of far away is known)
+    sure &&= H.old(E, N) || !!H.tile(...H.tileOf(E, N));
     // the ends count for more: there a runway that lies too deep or too high shows
     P.push([u, H.at(E, N), i < 3 || i > 37 ? 12 : 1]);
   }

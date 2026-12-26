@@ -42,7 +42,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Good to very good: Tham Krasae from the open door (shots/transit-1); third class at sunset with the seller and flooded fields (transit-3); a lit train in the rain
   at Nakhon Pathom (transit-2); balloons over Chiang Mai at dawn (transit-4); inside the old Bangkok bus with passengers; signals at dusk; the express pier Si Phraya
   with people and a boat; the ferry at Phi Phi; Nakhon Lampang at night in rain; the end of the line at Chiang Mai; the Kwai bridge; a songthaew ride in Bangkok.
-- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
+- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no fine land tiles there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
 - Pictures are taken with the clock held. Two faults came from that, both cured in `live.cjs`: rain under roofs (the map of roofs needs one frame), and dark or bright dots
@@ -80,7 +80,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
-6. Airports: all 30 have heights from the surveyed land now (`pipeline/country/transit_air.mjs`, the ends of the runway count twelvefold). In the middle of Phuket's runway and at Loei the land is up to 7 m off: a curve of three numbers cannot follow it.
+6. Airports: 20 (with the two of Bangkok, which lie at 0) have heights from the surveyed land in `air.json`; the other 12 (Hat Yai, Surat Thani, U-Tapao, Trat, Buri Ram, Sakon Nakhon, Loei, Trang, Ranong, Narathiwat, Chumphon, Mae Sot) have no fine land tile under the whole runway yet and measure what is there when somebody comes near. When th/land gets more tiles: `node pipeline/country/transit_air.mjs`. In the middle of Phuket's runway the land is up to 7 m off: a curve of three numbers cannot follow it.
 7. Single frames while loading: signals and index of a new line are now worked out one after the other (Kaeng Khoi from 12 to 3 ms in Node); the first frame of all, at the start, still takes 20 to 30 ms. The usual frame is .1 to .9 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
@@ -100,7 +100,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 ## The next steps, best first
 1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
 2. `T.ms()` in a full third class on a real graphics card; it has never been measured.
-3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
+3. Tunnels on real ground: none of the six lies in a fine land tile yet (Khun Tan, line `north` s 674060-675450, needs `-6_27`). Seen on the coarse land: the portal stands free on a bank before a bare hill, and the hill is lower than the portal at the short tunnels. Look again once the tiles exist: does the hill close over the portal and stay out of the bore? Of 3847 km of line 1328 km have fine land.
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
 6. Coaches and cooled city buses to ride in (the old open one is done); a window seat in an airliner; points at the stations.
