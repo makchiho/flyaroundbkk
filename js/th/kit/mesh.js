@@ -33,6 +33,7 @@ export class Shape {
     this.room(cap);
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; // images of the three axes, then the origin
     this.st = [];
+    this.bare = []; // stretches of the index that give no shelter: see figure()
     this.foot = null; // height above which damp and floodlight count; null: the zero of the part
     this.age = 0.35;
     this.glow = 0;
@@ -76,6 +77,13 @@ export class Shape {
       this[k] = a;
     }
     this.cap = cap;
+  }
+  /** f draws a figure or another solid thing: what lies beneath its shoulders is not indoors, as it would be under a roof (cover.js) */
+  figure(f) {
+    const from = this.i;
+    f(this);
+    this.bare.push([from, this.i]);
+    return this;
   }
   // ---- where ----
   push() {

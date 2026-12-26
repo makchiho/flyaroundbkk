@@ -20,7 +20,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 | `js/th/kit/solids.js` | walls and floors to bump into, read off the meshes |
 | `js/th/kit/signs.js`, `lettering.js` | boards on one sheet of 1024 x 2048, Thai and English |
 | `js/th/kit/roof.js halls.js chedi.js parts.js ruins.js houses.js town.js grounds.js figures.js` | the vocabulary |
-| `js/th/kit/flesh.js` | **started, not in use**: bodies of one piece, see step 2 below |
+| `js/th/kit/flesh.js`, `image.js` | bodies of one piece as nets over fields; the images of the Buddha made with it: seated, standing, walking, lying, with hands, feet, a robe with hems. Below a metre or so, and far away, the tubes of figures.js stand in |
 | `js/th/village-wat`, `js/th/brick-ruin` | the two examples, the bar for the others |
 | `js/th/forms`, `js/th/swatches` | the whole vocabulary, and all materials on balls and walls |
 
@@ -40,7 +40,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 ## Known faults, worst first
 1. The picture is unproven in low sun, night and rain, see above. Lamps and floodlights made gold and white flat and even in the one night picture; the glints are meant to mend that.
-2. Bodies of images of the Buddha are tubes that meet: from 5 m high on you see seams at shoulders, wrists and ankles. The 45 m image of big-buddha has a body of its own for that reason (js/th/big-buddha/body.js).
+2. Images of the Buddha at level 2 cost about 19 thousand triangles at 1 m, 34 at 2 m, 45 at 3 m, 60 at 5 m and more (the tubes: about 22). It put three places over the 500k of level 1: chedi-luang 540k (was 445), phra-singh 541k (436), mae-hong-son 542k (498). Already over it and a little higher now: sukhothai-mahathat 574k, yai-chai-mongkhon 565k, forms 556k, si-sanphet 512k. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
 3. Interiors took the full sky (columns turned violet, floors blue). cover.js is the answer; check that nothing outdoors turned dark by mistake, for instance under wide eaves, and that metals inside still shine.
 4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
 5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.
@@ -58,6 +58,8 @@ The 45 places of the eight builders (as their branches were that evening) were s
 - Moves and ticks get `clock.time()`, never time since the page opened. No Math.random() anywhere in the kit.
 - Windows: no `texture2D` with derivatives inside branches or loops; `textureLod` there. No huge functions.
 - Every hall roof is stacked from tiers with `drop` limited so that people pass under the eaves; do not lower `drop` for looks.
+- `g.figure(f)`: what f draws gives no shelter in cover.js. Without it the chest of a statue counted as indoors, below its own shoulders.
+- Metals of the kit replace the engine's reflection of the sky by a softer one (shade.js, `soft`): the engine's ends in a hard line at the horizon, which drew patches on every smooth golden body.
 - Images of the Buddha: the robe lies over the left shoulder, which is +x when the figure looks to +z. No seats, steps or points that lead onto an image.
 
 ## Who waits for what
@@ -68,7 +70,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 ## Next steps, in order
 0. `pool.js` has been seen in the viewer only, on a software renderer: try it in the real game, on Windows and on a phone.
 1. Take the pictures that have never been taken: village-wat and brick-ruin at 15:30, 18:05, 19:40 and in rain, swatches at the same hours. Then gold, whitewash with stains, laterite, brick, teak, glazed tiles, mirror glass and wet stone, each at 1 m, 15 m and 300 m. About 45 places wait for exactly these materials: this counts most.
-2. Bodies of one piece: `flesh.js` lays a net over fields that flow into each other; `tools/dev/kit/flesh.mjs` holds a first seated body (closed, 22k triangles at a cell of 0.0165, 5k at 0.034). Wanted: palm and fingers as a Flesh of their own (four metacarpals and a thumb, k about 0.01) laid with `aim()`, a foot with five equal toes, standing, walking and reclining bodies from the tables in figures.js, the robe as a region (`lay` cuts it clean) with a hem tube along `on()`. Cell by size: about 12 mm at least at level 2, never under 0.0165 of the height for small images. Then offer it to big-buddha.
+2. Bodies: three folds at the neck, a face of the same net as the neck, robes of the other schools (`manner` changes only the head so far).
 3. Golden hour: light through the carved gable and doors, dust in it; a rim of light on the chofa.
 4. Rain: runs of water from eaves, puddles on slabs that mirror, dark wet laterite.
 5. Break the repetition of reliefs: two scales blended by noise, or tiles turned by a hash.
