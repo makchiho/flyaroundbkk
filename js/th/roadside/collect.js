@@ -1,6 +1,7 @@
 // Gathers what the rules (rules.js) want to know about a cell from what the page has: roads, houses, walls, and how the land lies.
 import { S, GX, GY } from '../../engine.js';
 import { boxes } from '../../props.js';
+import { read } from '../houses/rules.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
@@ -12,7 +13,9 @@ export function collect(cell, D) {
     keep = (a) => (move.push(a.buffer), a),
     B = [],
     W = [];
-  for (const b of boxes(cell, D)) if (b.base < 3) B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15);
+  const F = []; // which of its four sides look on a street, one bit each; -1: not known
+  for (const b of boxes(cell, D))
+    if (b.base < 3) (B.push(b.x - cx, -b.z - cy, b.L, b.W, b.ang, b.H, b.kind & 15), F.push(read(D.b[b.i * 4 + 3]).fronts ?? -1));
   // outlines come as walls of four corners each, then the corners of the roof
   if (D.poly) {
     const { n, p } = D.poly;
@@ -63,6 +66,7 @@ export function collect(cell, D) {
       month: clock.date().month,
       roads,
       boxes: keep(Float32Array.from(B)),
+      fronts: F,
       walls: keep(Float32Array.from(W)),
       cover,
       trees: keep(trees),
