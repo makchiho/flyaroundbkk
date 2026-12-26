@@ -42,6 +42,7 @@ parked, out, on to a scooter. Pictures: `docs/thailand/shots/drive-1.jpg` to `-3
 Dust, tyre smoke and marks, dents (yard page). The road up Doi Suthep with a pickup, 108 m at up to 33 km/h: slopes, banks and barriers hold.
 Shaders also compile the way Windows sees them (`glsl.mjs win`).
 
+A scooter on the same road in the rain, 200 m at up to 42 km/h without a fault.
 Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
@@ -54,6 +55,13 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 5. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
+- Hands: `clasp()` and `clasped()` in js/play/hero/limbs.js lay fingers on a tube of 16 mm; the numbers were fitted once to the bones of the hand. If a hand
+  floats, the arm is too short: `ride()` in modes.js then bows the body, and turns the shoulders with a handlebar. Grips of handlebars are read after the
+  vehicle was posed (`holds()` in drive.js), or the hands are one picture late
+- Mountain roads: heights are evened out by distance, not by points (js/roadbed.js). `node tools/dev/drive/grades.mjs lon,lat` prints how steep and how kinked
+  the roads of a tile are; main roads should stay under 17 % for 99 % of their length. Cuttings are limited by the true ground, see tools/test/hills.mjs
+- Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
+- Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
   streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else
 - `S.tips` in the specs: how far a three-wheeler lifts its inner wheel (radians) before the driver opens the bend. Its sign must follow asin(R[7]); wrong way round it rolls over
