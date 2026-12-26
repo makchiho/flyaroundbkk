@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **New data in `th-samples`** (430 MB): land, houses and roads of ALL famous places with corrected coasts and islands, and the strip round Bangkok. Run `tools/dev/setup.sh NAME` again. Whoever made tiles of their own puts them aside first (`git -C $HOME/thai/th stash -u`).
+- **A place is a few shared buffers now** (js/th/kit/pool.js): you change nothing, more parts cost almost nothing. Near roofs throw their shadow at last: look again at halls and porches you had tuned by eye. `cast: false` still works.
 - **js/play/hero belongs to `hero`** alone; send your lines there. The crowd of `people` uses the same body and hair.
 - **Class 6 of the map's roads** (service lanes, driveways) is not open from end to end: many run into a house. Do not route walkers or cars over it without checking; classes 0 to 5 are cleared of houses from the next data set on.
 - **`P.sunway`** (js/th/kit) lets a low sun shine through a row of doorways, as at Phanom Rung.

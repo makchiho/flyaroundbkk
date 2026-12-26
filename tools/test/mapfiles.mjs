@@ -58,7 +58,7 @@ const places = [
   // lon, lat, least number of buildings, name of a road, number of a road
   ['Chiang Mai, the old town', 98.987, 18.788, 12000, 'Ratchadamnoen'],
   ['Phuket old town', 98.388, 7.884, 9000, 'Thalang'],
-  ['Pattaya', 100.883, 12.935, 8000, 'Pattaya'],
+  ['Pattaya', 100.883, 12.935, 2500, 'Pattaya'], // half of this tile is sea; the next one to the east has 29,585
   ['Hat Yai', 100.47, 7.006, 9000, ''],
   ['Khon Kaen', 102.83, 16.43, 9000, ''],
 ];
