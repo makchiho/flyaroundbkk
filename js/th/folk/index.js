@@ -19,6 +19,7 @@ import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
 import { PROP } from './acts.js';
 import { regionOf, speech } from './who.js';
+import { townAt } from './local.js';
 import * as talk from './talk.js';
 import * as places from './places.js';
 import { goodsOf, wares } from './goods.js';
@@ -158,15 +159,6 @@ function site(x, z, roll) {
   if (has('t')) return { x, z, yaw, spot: { ...base, at: 'temple' } };
   if (kind === KIND.town || (kind === KIND.grass && base.town > 0)) return { x, z, yaw, spot: { ...base, at: 'village' } };
   return null;
-}
-// how much of a town it is: 1 in the middle of Bangkok, 0 in the fields
-function townAt(x, z) {
-  const [E, N] = toCountry(x, z);
-  if (hypot(E, N) < 14000) return 1;
-  if (!land.on) return hypot(E, N) < 30000 ? 0.6 : 0.3;
-  let n = 0;
-  for (let k = 0; k < 16; k++) if (land.kind(x + sin(k * 2.4) * 25 * Math.sqrt(k * 12), z + cos(k * 2.4) * 25 * Math.sqrt(k * 12)) === KIND.town) n++; // prettier-ignore
-  return (n / 16) * 0.75;
 }
 const outdoors = {
   me,
