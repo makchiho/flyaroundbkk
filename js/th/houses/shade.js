@@ -8,14 +8,13 @@ import { M } from './mason.js';
 export const NEAR_VS = `
 attribute vec4 aQ, aC, aD;
 attribute vec2 aU;
-uniform vec3 uAt;
 varying vec3 vP, vN, vC;
 varying vec2 vU;
 varying float vSky;
 flat varying float vM;
 flat varying vec4 vD;
 void main() {
-  vP = position + uAt;
+  vP = (modelMatrix * vec4(position, 1.)).xyz;  // squares are moved, never turned
   vN = aQ.xyz;
   vSky = aQ.w / 127.;
   vU = aU / 256.;
@@ -83,14 +82,22 @@ void main() {
   V /= d;
   int m = int(vM + .5);
   vec2 q = vU, gx = dFdx(vU), gy = dFdy(vU), fw = vec2(length(vec2(gx.x, gy.x)), length(vec2(gx.y, gy.y))) + 1e-4;
+  vec3 dPx = dFdx(vP), dPy = dFdy(vP);  // out here: Direct3D wants no derivatives inside branches
   float s = vD.x / 255., ro = .86, me = 0., f0 = .04, gl = 0., wet = 1.;
   vec3 pane = vec3(0.), T = abs(N.y) > .9 ? vec3(1., 0., 0.) : normalize(vec3(N.z, 0., -N.x));
   vec2 pq = mod(abs(N.y) > .7 ? P.xz : vec2(dot(P, T), P.y), 100.);
   vec4 n1 = textureLod(tNoise, pq * .37, WLOD(px, .37)), n2 = textureLod(tNoise, vec2(pq.x * 1.3, pq.y * .09), WLOD(px, 1.3));
   bool rough_ = false;  // surfaces that get the grain of plaster at arm's length
   if (m == ${M.wall}) {
-    float s16 = (vD.x * 256. + vD.y) / 65535., H = vD.z * .25, y = P.y - uFoot;
-    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : weather(a, q.x, q.y, H, s16, 0., vD.w / 127.);
+    float s16 = (vD.x * 256. + vD.y) / 65535., H = vD.z * .25, dirt = vD.w > 140. ? 1.15 : vD.w / 127.;
+    if (vD.w > 140.) {  // the bare side of a row, as in shopWall()
+      float br = smoothstep(.60, .67, ns(vec2(q.x * .035 + s16 * 5., q.y * .05)).b * .8 + ns(vec2(q.x * .21, q.y * .23)).g * .2);
+      float row = floor(q.y / .085), jt = max(pulse(q.y / .085, 0., .16, fw.y / .085), pulse(q.x / .23 + .5 * mod(row, 2.), 0., .07, fw.x / .23));
+      vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(q.x / .23 + .5 * mod(row, 2.)), row)));
+      a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
+      a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);
+    }
+    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : weather(a, q.x, q.y, H, s16, 0., dirt);
     rough_ = true;
   } else if (m == ${M.plain}) {
     a *= .88 + .22 * n1.r;
@@ -115,7 +122,7 @@ void main() {
     ro = mix(.16, .55, j) + .2 * smoothstep(.45, .75, n1.g);
     f0 = .05;
   } else if (m == ${M.shutter}) {
-    bool leaves = vD.z > .5;
+    bool leaves = vD.z > .5 && vD.z < 1.5;
     float x = leaves ? q.x / .105 : q.y / .085, w = (leaves ? fw.x / .105 : fw.y / .085), f = fract(x), k = 1. - smoothstep(.2, .8, w);
     a *= .74 + .5 * textureLod(tNoise, vec2(q.x * .33, q.y * .5 + s), WLOD(px, .5)).r;
     a *= mix(.84, .56 + .52 * (leaves ? 1. - pow(abs(f - .5) * 2., 6.) : smoothstep(0., .8, f)), k);
@@ -134,7 +141,7 @@ void main() {
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
     a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .9, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
-    vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dFdx(vP) * gy.y - dFdy(vP) * gx.y);
+    vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dPx * gy.y - dPy * gx.y);
     N = normalize(N + S * sign(gx.x * gy.y - gy.x * gx.y) * cos(f * 6.2832) * .42 * k);
     ro = mix(.38, .85, ru);
     f0 = mix(.12, .04, ru);
@@ -148,7 +155,7 @@ void main() {
     float moss = vD.y / 255., run = textureLod(tNoise, vec2(q.x * .31 + s, q.y * .04), 0.).g;
     a *= 1. - .50 * moss * smoothstep(.42, .70, run * .7 + n1.r * .3);
     a = mix(a, vec3(.055, .062, .04), moss * smoothstep(.58, .74, textureLod(tNoise, pq * .06 + s, 0.).b * .7 + n1.g * .3) * .75);
-    vec3 S = dFdx(vP) * gy.y - dFdy(vP) * gx.y, R = dFdy(vP) * gx.x - dFdx(vP) * gy.x;
+    vec3 S = dPx * gy.y - dPy * gx.y, R = dPy * gx.x - dPx * gy.x;
     float sg = sign(gx.x * gy.y - gy.x * gx.y);
     S = normalize(S * sg + 1e-6);
     R = normalize(R * sg + 1e-6);
@@ -310,6 +317,5 @@ void main() {
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
-export const nearFS = (fading) =>
-  (fading ? '#define FADING 1\n' : '') + COMMON + 'uniform float uFoot;\n' + FADE + LOW_BASE + HEAD + BODY;
+export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LOW_BASE + HEAD + BODY;
 export { WIN };
