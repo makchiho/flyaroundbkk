@@ -45,7 +45,7 @@ const c = {
   dt: 0,
   hour: 12,
   x: { rain: 0, wet: 0, hot: 0 },
-  me: { x: 0, y: -999, z: 0, v: 0, still: 0, drive: false },
+  me: { x: 0, y: -999, z: 0, v: 0, still: 0, eats: false },
   cars,
   w,
   say,
@@ -55,6 +55,12 @@ const c = {
 
 function say(name, b, gain = 1) {
   sound.play(name, { x: b.x, y: b.y + 0.4, z: b.z, gain, pitch: 1.18 - 0.36 * b.seed + (b.scale < 0.75 ? 0.25 : 0) });
+}
+
+// a macaque has got hold of what the player was eating
+function snatch(b) {
+  play.body.act = null;
+  play.tell('animal', { what: 'snatched', ...info(b) });
 }
 
 // ---- squares ----
@@ -141,6 +147,7 @@ function meet(dt, eye) {
     walks = play.mode === 'foot' || play.mode === 'drive',
     P0 = walks ? play.me : play.mode === 'fly' ? eye : null;
   c.drives = play.mode === 'drive';
+  me.eats = play.mode === 'foot' && (play.body.act === 'eat' || play.body.act === 'drink');
   if (!P0) ((me.x = eye.x), (me.y = -9999), (me.z = eye.z), (me.v = 0), (me.still = 0));
   else {
     const v = hypot(P0.x - me.x, P0.z - me.z) / max(dt, 1e-3);

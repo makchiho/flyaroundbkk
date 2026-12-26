@@ -201,7 +201,15 @@ export const dog = {
       hind: { x: 0.28, can: -1.05, out: 0.25 },
     },
     // on the chest like a lion
-    lie: { y: -0.52, neck: 0.15, nod: -0.05, tail: -0.9, side: 0.5, fore: { x: 0.2, can: -1.3, y: 0.02 }, hind: { x: 0.42, can: -1.35, out: 0.3, y: 0.02, z: 0.05 } },
+    lie: {
+      y: -0.52,
+      neck: 0.15,
+      nod: -0.05,
+      tail: -0.9,
+      side: 0.5,
+      fore: { x: 0.2, can: -1.3, y: 0.02 },
+      hind: { x: 0.42, can: -1.35, out: 0.3, y: 0.02, z: 0.05 },
+    },
     // flat on its side in the shade
     sleep: {
       y: -0.68,

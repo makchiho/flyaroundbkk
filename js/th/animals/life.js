@@ -158,13 +158,25 @@ export class Beast {
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
-    } else if (d < shy && this.mode !== 'flee' && this.mode !== 'dodge') {
+    } else if (
+      d < shy &&
+      this.mode !== 'flee' &&
+      this.mode !== 'dodge' &&
+      this.mode !== 'snatch' &&
+      !(me.eats && this.t.can.includes('feed'))
+    ) {
       if (this.kind === 'elephant' && me.v < 9 && this.mode !== 'alarm') {
         // stands its ground, spreads its ears and trumpets
         ((this.mode = 'alarm'), (this.till = now + 4));
         c.say('elephant.trumpet', this, 1);
       } else if (this.kind !== 'elephant' || d < shy * 0.5) this.flee(c, dx, dz);
-    } else if (this.kind === 'dog' && this.mode === 'calm') {
+    } else if (me.eats && this.mode === 'calm' && this.kind === 'macaque' && d < 14 && now > (c.robbed || 0)) {
+      // one of the troop is quicker than you
+      ((this.mode = 'snatch'), (this.till = now + 6), (c.robbed = now + 25));
+      c.say('monkey.chatter', this, 1);
+    } else if (me.eats && this.mode === 'calm' && (this.kind === 'dog' || this.kind === 'cat') && d < 9)
+      ((this.mode = 'come'), (this.till = now + 5));
+    else if (this.kind === 'dog' && this.mode === 'calm') {
       if (d < 5 && me.still > 0.8 && c.calm) ((this.mode = 'greet'), (this.till = now + 5));
       else if (this.seed < 0.45) {
         // some cannot let a scooter pass without a word
@@ -192,6 +204,9 @@ export class Beast {
       [gx, gz] = this.goal;
       want = t.run;
       act = 'go';
+    } else if (this.mode === 'snatch') {
+      ((gx = me.x), (gz = me.z), (want = t.run), (act = 'go'));
+      if (d < 1.1) ((this.loot = now + 16), c.snatch?.(this), this.flee(c, dx, dz));
     } else if (this.mode === 'chase') {
       gx = this.car.x;
       gz = this.car.z;
@@ -215,6 +230,7 @@ export class Beast {
       if (want > 0 && I.act !== 'go' && e > 0.5) act = 'go';
       if (!want && !LOW.has(I.act)) face = I.yaw;
       if (K.cross && I.v > 0) want = I.v;
+      if (this.loot > now && !(this.v > 0.1)) ((act = 'eat'), (want = 0));
     }
     // it has to get up before it can go
     if (want > 0 && this.up > 0.25) want = 0;

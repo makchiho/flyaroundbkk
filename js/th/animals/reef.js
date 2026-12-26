@@ -240,7 +240,24 @@ function plant(i, j, rich, w) {
       if (d(3) > rich * (0.15 + 1.1 * patch)) continue;
       const q = d(4) + 0.12 * (dice(floor(E / 9), floor(N / 9), 5) - 0.5), // the same kinds stand together
         // tables and staghorn like the light, fans and sponges the depth
-        kind = q < 0.34 ? 6 : q < 0.52 ? 0 : q < 0.62 ? 1 : q < 0.78 ? (deep < 8 ? 2 : 5) : q < 0.9 ? 4 : deep > 4 ? (q < 0.95 ? 3 : 5) : 0,
+        kind =
+          q < 0.34
+            ? 6
+            : q < 0.52
+              ? 0
+              : q < 0.62
+                ? 1
+                : q < 0.78
+                  ? deep < 8
+                    ? 2
+                    : 5
+                  : q < 0.9
+                    ? 4
+                    : deep > 4
+                      ? q < 0.95
+                        ? 3
+                        : 5
+                      : 0,
         big = [0.9, 0.7, 1.0, 0.65, 0.6, 0.75, 0.95][kind] * (0.45 + 0.95 * d(6) ** 1.6),
         size = Math.min(big, deep * 0.55);
       out.push([E, N, y - 0.04 * size, level, kind, size, d(7) * 2 * PI, d(8)]);
@@ -252,7 +269,10 @@ let at = null,
 export const forget = () => (at = null); // the scene is measured from another point
 export function update(eye, T, sites, w) {
   stat.tris = stat.calls = 0;
-  const show = (yes) => herds?.forEach((L) => L.forEach((h) => ((h.o.visible = yes && h.n > 0), yes && h.n && ((stat.tris += h.n * h.tris), stat.calls++))));
+  const show = (yes) =>
+    herds?.forEach((L) =>
+      L.forEach((h) => ((h.o.visible = yes && h.n > 0), yes && h.n && ((stat.tris += h.n * h.tris), stat.calls++))),
+    );
   const [E, N] = toCountry(eye.x, eye.z),
     site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
   if (!site || eye.y > 45) return show(false);
