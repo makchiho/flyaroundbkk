@@ -3,6 +3,7 @@ import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, HALL } from './low
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
+import { REAR } from '../th/houses/rules.js';
 const FULL = `
 uniform sampler2D tPhoto;
 uniform vec4 uPh;  // xy origin, 1/size, on
@@ -91,6 +92,8 @@ ${ROOF}
   bool yao = H < 34. && onYaowarat(P.xz - T.xz * u, N.xz), typed = vT.z > -.5;
   float sty0 = k < 2.5 || k > 4.5 ? vT.x : 0.;
   bool front = typed ? vT.z > .5 : isFront(!(L == 14. && vI.z < .5), vI.z, L, W);
+  // the back of a row: opposite its front; of an outline any long wall that is none
+  bool rear = !front && (vT.z > .2 || (L == 14. && vI.z < .5 && wl > ${REAR.toFixed(1)}));
   bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && sty0 > 5.5) : isShop(k, s, H, P.xz);
   if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}
@@ -125,7 +128,7 @@ ${PLANT}
     float nv = max(dot(n2, V), .02), sn = max(dot(N, uSun), 0.), sh = sn > 0. ? shadow(P, N) * cloudSh(P.xz) : 0.;
     float F = mix(refl, 1., pow(1. - nv, 5.));
     vec3 R = reflect(-V, n2);
-    vec3 rf = mirrorCity(P, R, envMap(R, .04), dist) * reflTint;
+    vec3 rf = mirrorCity(P, R, envMap(R, .04), dist, H) * reflTint;
     vec3 inside = gc * (uSkyCol * .5 + .1 * uSunCol * sn);
     if (k < 3.5 || (k > 5.5 && k < 9.5)) {
       float cu = h11(wr * 173.), hb = h11(wr * 61.);  // curtains, blinds and pale rooms behind some panes

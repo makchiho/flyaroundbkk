@@ -55,7 +55,10 @@ function plate(at, nu, nv, thick, { round = false, uv = (u, v) => [u, v] } = {})
   return { P: Float32Array.from(P2), N: Float32Array.from(N2), I: I2, uvs: all, inner: (i) => i >= n && i < 2 * n };
 }
 /** a hat turned about the head: profile [[radius, height above the eyes], ...] from the middle of the crown to the edge of the brim */
-function turned(profile, { deep = 1.2, thick = 0.003, bend = () => 0, back = -0.014, n = 40, m = 26 } = {}) {
+function turned(
+  profile,
+  { deep = 1.2, thick = 0.003, bend = () => 0, back = -0.014, n = 40, m = 26, head = null, clear = 0.008 } = {},
+) {
   const K = curve(profile.map(([r, y], i) => [i / (profile.length - 1), r, y]), 120); // prettier-ignore
   let long = 0,
     was = null;
@@ -70,7 +73,14 @@ function turned(profile, { deep = 1.2, thick = 0.003, bend = () => 0, back = -0.
       const a = u * TAU,
         r = K(v, 0),
         oval = mix(1, deep, ss(0.02, 0.07, r) * ss(0.26, 0.1, r)); // the head is longer than wide, the brim nearly round
-      return [sin(a) * r, H + K(v, 1) + bend(a, r), back + cos(a) * r * oval];
+      const p = [sin(a) * r, H + K(v, 1) + bend(a, r), back + cos(a) * r * oval];
+      // no head is quite like another: where it is wider than the hat, the hat gives way
+      if (head && p[1] > H + 0.02)
+        for (let i = 0; i < 3; i++) {
+          const far = clear - head(...p);
+          if (far > 0) ((p[0] += sin(a) * far), (p[2] += cos(a) * far), p[1] > H + 0.11 && (p[1] += far * 0.5));
+        }
+      return p;
     },
     n,
     m,
@@ -105,7 +115,7 @@ export function gear(C, STUFF, SLOT, tools) {
   };
   const head = look.head?.kind;
   const X = (a, st) => lines(-a, a, st * s),
-    round = 40 * (near ? 1 : 0.6);
+    round = near ? 36 : 24;
   if (head === 'cap') {
     // six panels and a curved peak
     const seam = (x, z) => 0.0007 * Math.exp(-((sin(atan2(x, z + 0.014) * 3) / 0.09) ** 2)),
@@ -132,14 +142,14 @@ export function gear(C, STUFF, SLOT, tools) {
   } else if (head === 'straw') {
     const wave = (a, r) =>
       0.006 * ss(0.1, 0.17, r) * (sin(a * 2 + 0.7) + 0.6 * sin(a * 3)) - 0.01 * ss(0.1, 0.17, r) * cos(a) ** 2;
-    on(turned([[0.001, 0.136], [0.03, 0.137], [0.056, 0.134], [0.069, 0.118], [0.0755, 0.085], [0.079, 0.052], [0.088, 0.044], [0.115, 0.04], [0.15, 0.033], [0.166, 0.027]], { bend: wave, n: round, m: near ? 34 : 16 }), 'straw', 'hat'); // prettier-ignore
-    on(turned([[0.0764, 0.079], [0.0785, 0.066], [0.0806, 0.052]], { n: round, m: 2, thick: 0.0015 }), 'linen', 'trim'); // prettier-ignore
+    on(turned([[0.001, 0.136], [0.03, 0.137], [0.056, 0.134], [0.069, 0.118], [0.0755, 0.085], [0.079, 0.052], [0.088, 0.044], [0.115, 0.04], [0.15, 0.033], [0.166, 0.027]], { bend: wave, n: round, head: fc.skull, m: near ? 13 : 14 }), 'straw', 'hat'); // prettier-ignore
+    on(turned([[0.0764, 0.079], [0.0785, 0.066], [0.0806, 0.052]], { n: round, head: fc.skull, clear: 0.0105, m: 2, thick: 0.0015 }), 'linen', 'trim'); // prettier-ignore
   } else if (head === 'field') {
     // the farmers' hat of palm leaf, standing on a ring above the head
-    on(turned([[0.001, 0.172], [0.022, 0.17], [0.05, 0.158], [0.074, 0.134], [0.09, 0.112], [0.125, 0.09], [0.17, 0.057], [0.198, 0.03], [0.202, 0.024]], { deep: 1.04, n: round, m: near ? 26 : 12 }), 'straw', 'hat'); // prettier-ignore
-    on(turned([[0.0765, 0.11], [0.0775, 0.08], [0.0785, 0.052]], { n: round, m: 2, thick: 0.002 }), 'straw', 'trim'); // prettier-ignore
+    on(turned([[0.001, 0.172], [0.022, 0.17], [0.05, 0.158], [0.074, 0.134], [0.09, 0.112], [0.125, 0.09], [0.17, 0.057], [0.198, 0.03], [0.202, 0.024]], { deep: 1.04, n: round, head: fc.skull, m: near ? 13 : 12 }), 'straw', 'hat'); // prettier-ignore
+    on(turned([[0.0765, 0.11], [0.0775, 0.08], [0.0785, 0.052]], { n: round, head: fc.skull, clear: 0.0105, m: 2, thick: 0.002 }), 'straw', 'trim'); // prettier-ignore
   } else if (head === 'bucket') {
-    on(turned([[0.001, 0.133], [0.04, 0.1335], [0.066, 0.13], [0.073, 0.12], [0.078, 0.075], [0.0815, 0.046], [0.094, 0.03], [0.117, 0.006], [0.12, 0.002]], { deep: 1.18, n: round, m: near ? 30 : 14, thick: 0.0025 }), 'denim', 'hat'); // prettier-ignore
+    on(turned([[0.001, 0.133], [0.04, 0.1335], [0.066, 0.13], [0.073, 0.12], [0.078, 0.075], [0.0815, 0.046], [0.094, 0.03], [0.117, 0.006], [0.12, 0.002]], { deep: 1.18, n: round, head: fc.skull, m: near ? 13 : 14, thick: 0.0025 }), 'denim', 'hat'); // prettier-ignore
   } else if (head === 'helmet') {
     // open in front, as worn in town: a smooth shell, a soft lining at the edge, a strap under the chin
     const shell = (x, y, z) => ball(x, y, z, 0, H + 0.028, -0.014, 0.108, 0.122, 0.13),

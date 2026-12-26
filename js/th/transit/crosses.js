@@ -20,7 +20,7 @@ export async function pins(E0, N0, E1, N1, H) {
     await l.load(read);
     const knots = (l.knots ??= new Map());
     for (const [s, deg, w] of l.cross) {
-      if (l.shares && s < l.shares[1]) continue;
+      if (l.same(s)) continue;
       l.course.at(s, P);
       const [E, N] = P;
       if (E < E0 || E > E1 || N < N0 || N > N1) continue;
