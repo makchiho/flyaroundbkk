@@ -18,10 +18,12 @@ if (isMainThread) {
       assert.fail(`waited in vain: ${what}\n${JSON.stringify(await p((g) => ({ state: g.online.state, near: g.online.near, hints: g.hints, levels: g.online.levels, mode: g.play.mode })))}`); // prettier-ignore
     },
     test = async (what, f) => {
+      if (only && !what.includes(only) && !what.includes('two meet')) return;
       const t = Date.now();
       await f();
       console.log('ok  ', what, `(${((Date.now() - t) / 1000).toFixed(0)} s)`);
     };
+  const only = process.argv[2]; // a word of the name of the only part to try, after the first
   try {
     await test('two meet and walk side by side', async () => {
       await a((g) => g.go({ mode: 'foot', E: 0, N: 0, yaw: 0, v: 1.4 }));

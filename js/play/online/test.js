@@ -83,7 +83,7 @@ if (!P.has('half')) {
   const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
   function move(dt) {
     const { me } = play;
-    if (play.mode === 'guest' || play.mode === 'ride') return play.step(dt);
+    if (play.mode === 'guest' || play.mode === 'aboard') return play.step(dt);
     S.yaw += S.turn * dt;
     S.E += Math.sin(S.yaw) * S.v * dt;
     S.N += Math.cos(S.yaw) * S.v * dt;
@@ -118,10 +118,10 @@ if (!P.has('half')) {
     move(dt);
     // the camera first, as in the game: what is built in full depends on how far away it is
     const { me } = play,
-      a = (play.mode === 'guest' || play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
+      a = (play.mode === 'guest' || play.mode === 'aboard' ? me.yaw : S.yaw) + cam.yaw;
     focus.set(me.x, me.y + cam.look, me.z);
     E.camera.position.set(me.x - Math.sin(a) * cam.back, me.y + cam.up, me.z + Math.cos(a) * cam.back);
-    if (play.mode !== 'ride')
+    if (play.mode !== 'aboard')
       E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
     E.camera.lookAt(focus);
     E.camera.fov = cam.fov ?? 50;
@@ -193,7 +193,7 @@ if (!P.has('half')) {
       const trip = rail.r.train(q.l, q.no, q.way),
         part = trip.parts.findIndex((c) => /^third/.test(c.name));
       rail.r.aboard(trip, { part, x: at[0], z: at[1], seat });
-      S.mode = 'ride';
+      S.mode = 'aboard';
       return q.key;
     },
     garage: async () => (garage = await import('../garage/index.js')),

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything that can be tried without a picture, side by side, about two minutes: tools/dev/online/test.sh [node|server|pages]
+# Everything that can be tried without a picture, side by side, about two minutes: tools/dev/online/test.sh [node|server|pages [a word of one part]]
 # Each part that needs a server has its own, on a port and with a store of its own, so they do not hear each other.
 S=${THAI:-$HOME/thai}
 H=$(cd "$(dirname "$0")" && pwd)
@@ -16,11 +16,11 @@ say() { # name of the log, then the command
 server() { PORT=$2 STATE=$L/state$2 say "$1" node server/test.mjs "$1"; } # starts and stops its own server
 pages() {
   WPORT=8794 "$H/server.sh" start >"$L/start" 2>&1 || { echo "FAILED pages: no server" | tee -a "$L/all"; cat "$L/start"; return; }
-  PORT=8794 say pages node server/pages.mjs
+  PORT=8794 say pages node server/pages.mjs $2
   WPORT=8794 "$H/server.sh" stop
 }
 case ${1:-all} in server | all) server open 8792 & server full 8793 & server halls 8795 & ;; esac
-case ${1:-all} in pages | all) pages & ;; esac
+case ${1:-all} in pages | all) pages "" "$2" & ;; esac
 wait # those above measure times to the hundredth of a second; the sums below would take the processor from them
 case ${1:-all} in node | all) for t in words track bodies same aboard; do say $t node tools/test/online-$t.mjs & done; say map node tools/test/online-same.mjs map & ;; esac
 wait

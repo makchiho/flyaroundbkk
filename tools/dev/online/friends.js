@@ -57,7 +57,7 @@ setInterval(() => {
     f.z -= Math.cos(f.yaw) * v * dt;
     if (v && !f.wing) f.y = solid.ground(f.x, f.z, f.y + 0.3).y;
     const [E, N] = toCountry(f.x, f.z);
-    f.net.step({ ...W.EMPTY, t: now, E, N, y: f.y, yaw: f.yaw, vE: Math.sin(f.yaw) * v, vN: Math.cos(f.yaw) * v, turn: f.ring ? f.turn : 0, mode: f.wing ? W.MODE.fly : f.kind ? W.MODE.drive : W.MODE.foot, roll: f.roll ?? 0, pitch: f.pitch ?? 0, bits: (f.wing ? W.BIT.engine : W.BIT.ground) | (f.night ? W.BIT.lights : 0), act: act > 0 ? act : 0, age: act > 0 ? ((now - f.from) / 1000) % 6 : 0 }, dt); // prettier-ignore
+    f.net.step({ ...W.EMPTY, t: now, E, N, y: f.y, yaw: f.yaw, vE: Math.sin(f.yaw) * v, vN: Math.cos(f.yaw) * v, turn: f.ring ? f.turn : 0, mode: f.net.riding ? W.MODE.sit : f.wing ? W.MODE.fly : f.kind ? W.MODE.drive : W.MODE.foot, roll: f.roll ?? 0, pitch: f.pitch ?? 0, bits: (f.wing ? W.BIT.engine : W.BIT.ground) | (f.night ? W.BIT.lights : 0), act: act > 0 ? act : 0, age: act > 0 ? ((now - f.from) / 1000) % 6 : 0 }, dt); // prettier-ignore
   }
 }, 40);
 window.crowd = (n, r = 40) => {
@@ -108,4 +108,30 @@ window.cost = async (seconds = 12) => {
   const s = (last - from) / 1000,
     f = (v) => +v.toFixed(2);
   return { players: play.online.near.length, pictures: ms.length, middle: f(ms[ms.length >> 1]), mean: f(ms.reduce((x, y) => x + y, 0) / ms.length), worst5: f(ms[Math.floor(ms.length * 0.95)]), hears: { msgs: f((a.msgsIn - was.msgsIn) / s), bytes: Math.round((a.bytesIn - was.bytesIn) / s) }, says: { msgs: f((a.msgsOut - was.msgsOut) / s), bytes: Math.round((a.bytesOut - was.bytesOut) / s) }, levels: { ...play.online.levels } }; // prettier-ignore
+};
+// names, bubbles and the rest of the interface: needs --blocks '&online=8791&hud', or it is not there at all
+window.names = async () => {
+  const { kept } = await import(new URL('js/play/hud/save.js', document.baseURI).href);
+  for (const m of ['foot', 'drive']) kept.told['how-' + m + '-keys'] = 1;
+  document.getElementById('hud').classList.add('shown');
+  return !!play.online.near.length;
+};
+// friend number i takes a seat of friend number j
+window.seat = async (i, j, n = 1) => {
+  const f = friends[i],
+    host = [...f.net.others.values()].find((o) => o.tag === friends[j].net.tag);
+  if (!host) return 'does not see them';
+  f.net.ask(host, n);
+  for (let k = 0; k < 40 && !f.net.riding; k++) await new Promise((r) => setTimeout(r, 50));
+  return !!f.net.riding;
+};
+// I take a seat of friend number i
+window.ridewith = async (i) => {
+  const o = play.online.near.find((q) => q.id === friends[i].net.tag),
+    ok = play.online.sit(o?.id);
+  for (let k = 0; k < 60 && play.mode !== 'guest'; k++) {
+    T.step(1 / 60);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return [ok, play.mode, play.ride?.id];
 };

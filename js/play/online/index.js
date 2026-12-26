@@ -13,7 +13,6 @@ import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
-import * as rail from './aboard.js';
 
 // ---- where the server is ----
 // Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
@@ -308,14 +307,14 @@ export const online = {
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
-  carrier: rail.carrier,
-  aboard: rail.aboard,
+  // js/th/transit/together.js fills both in
+  carrier: null,
+  aboard: null,
   /** what my hands do just now, for whoever moves my body while I sit: null or { act, t } */
   get doing() {
     return doing();
   },
-  /** does another player sit there? x, y, z: the hips, in the scene */
-  /** does somebody sit there? first: only who has the older right to it than I, when both have sat down at once */
+  /** does another player sit there (x, y, z: the hips, in the scene)? first: only who has the older right to it than I, when both have sat down at once */
   taken: (x, y, z, first) => others.taken(x, y, z, first ? net.tag : Infinity),
   clock,
   levels: others.levels,

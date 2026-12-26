@@ -54,7 +54,7 @@ export async function page(Socket) {
       start(how = {}, was) {
         S.mode = m;
         const { x = play.me.x, z = play.me.z } = how;
-        if (how.x !== undefined || was === 'guest' || was === 'ride') Object.assign(S, { E: x + O.x, N: -z - O.z });
+        if (how.x !== undefined || was === 'guest' || was === 'aboard') Object.assign(S, { E: x + O.x, N: -z - O.z });
       },
     });
   const { use, tell, enter } = play;
@@ -140,18 +140,23 @@ export async function page(Socket) {
   });
   /** real trains (js/th/transit/) without their pictures. read(name of the file) -> bytes, ids: which lines */
   P.trains = async (read, ids) => {
-    const [t, ride, { readLines }] = await Promise.all(['index', 'ride', 'lines'].map((n) => get(`js/th/transit/${n}.js`))),
+    const [t, ride, { readLines }, together] = await Promise.all(
+        ['index', 'ride', 'lines', 'together'].map((n) => get(`js/th/transit/${n}.js`)),
+      ),
       file = async (n) => ((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))(await read(n));
     t.transit.lines = await readLines(file);
     for (const l of t.transit.lines) if (ids.includes(l.id)) await l.load(file);
     t.transit.boats = [];
     t.transit.ready = true;
+    together.init();
+    P.frame = () => t.hold(true);
     return { transit: t.transit, trains: ride };
   };
   play.ctx_v = (e, y, n) => new THREE.Vector3(e - O.x, y, -n - O.z); // a place on the map as a point in the scene
   P.step = (dt) => {
+    P.frame?.();
     const { me } = play;
-    if (play.mode === 'guest' || play.mode === 'ride') play.step(dt);
+    if (play.mode === 'guest' || play.mode === 'aboard') play.step(dt);
     else {
       S.E += Math.sin(S.yaw) * S.v * dt;
       S.N += Math.cos(S.yaw) * S.v * dt;

@@ -1,4 +1,4 @@
-// On somebody else's back seat: the mode 'guest' of js/play/index.js ('ride' are the trains and boats). The vehicle is moved by its driver's messages (others.js); here one only sits,
+// On somebody else's back seat: the mode 'guest' of js/play/index.js ('aboard' are the trains and boats). The vehicle is moved by its driver's messages (others.js); here one only sits,
 // looks about, waves and gets off again. The hud shows it like any other ride.
 import { play } from '../index.js';
 import { hooks } from '../../hooks.js';

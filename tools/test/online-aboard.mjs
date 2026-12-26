@@ -12,9 +12,7 @@ const G = await page(class { addEventListener() {} close() {} send() {} }), // p
     (n) => readFile(new URL('../../js/th/transit/data/' + n, import.meta.url)),
     ['south', 'maeklong', 'north'],
   ),
-  { number, find, carrier } = await import('../../js/play/online/aboard.js');
-carrier(0); // fetches what it needs
-await new Promise((r) => setTimeout(r, 300));
+  { pack, unpack } = await import('../../js/th/transit/together.js');
 let n = 0;
 for (const t of [1000, 3e6, transit.time(), 6e8])
   // also years from now
@@ -23,10 +21,13 @@ for (const t of [1000, 3e6, transit.time(), 6e8])
       const trip = trains.train(l, no, way);
       trip.parts.forEach((p, i) => {
         if (!p.model.walk || i > 31) return;
-        const id = number(trip, i),
-          q = find(id, t);
+        const id = pack(l, no, way, i),
+          q = unpack(id, t);
         assert(id === id >>> 0 && q, `no such train: ${trip.key} ${i}`);
-        assert(q.part === i && q.trip.key === trip.key, `${trip.key} ${i} became ${q.trip.key} ${q.part}`);
+        assert(
+          q.part === i && q.line === l && q.no === no && q.way === way,
+          `${trip.key} ${i} became ${q.line.id} ${q.no} ${q.part}`,
+        );
         n++;
       });
     });
