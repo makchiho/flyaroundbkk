@@ -334,14 +334,20 @@ export function build(P) {
   P.walk(street, { width: 6.5, perMetre: 0.75 });
   P.walk(
     [-130, -90, -50, -20, 10, 45, 90, 135, 180].map((z) => [between(LAND, z) + 4.4, z]),
-    { width: 2.6, perMetre: 0.12 },
+    { width: 2.6, perMetre: 0.24 },
   );
   P.walk(
     [-120, -60, 0, 60, 120, 180].map((z) => [beach(z, 0.14), z]),
-    { width: 4, perMetre: 0.07 },
+    { width: 5, perMetre: 0.22 },
   );
   for (const [s, t, n, a] of [[120, -14, 6, 180], [216.5, 8.2, 9, 0], [213, 17.4, 4, 180], [60, -9, 4, 200], [96, -6, 5, 30], [140, -6, 5, 200], [180, -8, 6, 0], [250, -10, 6, 180], [300, -4, 5, 20], [38, -12, 5, 90]]) { const [x, z] = W(s, t); P.crowd(x, z, n, 2.2, { turn: a }); } // prettier-ignore
   for (const [z, k, n] of [
+    [-140, 0.3, 4],
+    [-96, 0.22, 6],
+    [-30, 0.2, 5],
+    [34, 0.18, 6],
+    [92, 0.2, 6],
+    [150, 0.25, 5],
     [-60, 0.35, 5],
     [6, 0.4, 6],
     [66, 0.3, 5],
@@ -353,6 +359,15 @@ export function build(P) {
   for (const h of H) if (h.k % 2 === 0) { const a = (h.turn * PI) / 180; P.crowd(h.x + sin(a) * 2.6, h.z + cos(a) * 2.6, 2 + (h.k % 3), 1.3, { turn: h.turn + (h.k % 4 ? 180 : 60) }); } // prettier-ignore
   // a bulb over every stall by the beach
   for (const z of [-90, -60, 50, 86, 120]) { const x = between(LAND, z) + 9; P.lamp(x, y(x, z) + 2.0, z, 0.5, 0xffe0b0, { r: 5 }); } // prettier-ignore
+  // small circles of friends who sit in the sand and wait for the sun to go
+  {
+    const rows = [];
+    for (let i = 0; i < 16; i++) {
+      const z = -150 + i * 20 + 9 * any(i, 1), x = beach(z, 0.2 + 0.24 * any(i, 2)), n = 2 + floor(any(i, 3) * 4); // prettier-ignore
+      for (let k = 0; k < n; k++) { const q = z + (k - (n - 1) / 2) * 0.85, w = x + 0.35 * any(i, k); rows.push([w, y(w, q) + 0.1, q, -(90 + slant) + 24 * (any(k, i) - 0.5)]); } // prettier-ignore
+    }
+    P.seat(rows);
+  }
   P.sound('water', beach(0, 0), -2.5, 0, { r: 70, gain: 0.7 });
   P.sound('water', beach(100, 0), -2.5, 100, { r: 70, gain: 0.7 });
   const spot = (id, name, local, [x, z], r, kind, about) => P.point({ id, name, local, x, z, r, kind, about });
