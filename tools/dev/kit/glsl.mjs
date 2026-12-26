@@ -44,7 +44,7 @@ const dir = mkdtempSync(tmpdir() + '/glsl-');
 let bad = 0;
 for (const inst of [false, true])
   for (const shade of [false, true]) {
-    const m = M.mat(1, inst, shade),
+    const m = M.mat(shade, inst),
       D = Object.keys(m.defines)
         .map((k) => `#define ${k} 1\n`)
         .join('');

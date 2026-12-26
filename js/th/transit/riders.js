@@ -9,7 +9,7 @@ import { held } from '../folk/hold.js';
 import { O } from '../../land/frame.js';
 import { emit } from './many.js';
 import { transit, hold, passing, poolFor } from './index.js';
-import { train } from './ride.js';
+import { train, boat } from './ride.js';
 const { PI, floor, hypot, sin, min, max } = Math,
   NEAR = 26,
   FAR = 34;
@@ -20,7 +20,7 @@ const seated = new Map(), // id -> { p, part, seat, trip }
 let trip = null,
   due = 0,
   seller = null;
-export const share = (kind) => ({ sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
+export const share = (kind) => ({ road: 0, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
   let h = 7;
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
@@ -62,12 +62,13 @@ function gone(p) {
 }
 // the train the player sits in, or one that is so near that one looks in at its windows
 function nearest(eye, t) {
-  if (play.mode === 'ride') return transit.riding().trip;
+  if (play.mode === 'aboard') return transit.riding().trip;
   let best = 45,
     is = null;
   passing(eye.x + O.x, -(eye.z + O.z), 190, t, (kind, l, no, way, w) => {
-    if (kind !== 'train' || Math.abs(w.v) > 14) return;
-    const T = known(l, no, way);
+    if (Math.abs(w.v) > 14) return;
+    const T = known(kind, l, no, kind === 'train' ? way : w.way);
+    if (kind !== 'train') T.when(t);
     T.parts.forEach((p, i) => {
       if (!p.model.walk) return;
       T.place(i, w, at);
@@ -78,17 +79,17 @@ function nearest(eye, t) {
   return is;
 }
 const trips = new Map();
-function known(l, no, way) {
+function known(kind, l, no, way) {
   const key = `${l.id}:${no}:${way}`;
   if (trips.size > 30) trips.clear();
-  return trips.get(key) ?? trips.set(key, train(l, no, way)).get(key);
+  return trips.get(key) ?? trips.set(key, (kind === 'train' ? train : boat)(l, no, way)).get(key);
 }
 function empty() {
   for (const id of [...seated.keys()]) out(id);
   if (seller) (gone(seller.p), (seller = null));
 }
 const aisled = (T) => T.parts.map((p, i) => [p, i]).filter(([p]) => /^third|^railcar|^trailer/.test(p.name));
-const seatsOf = (p) => poolFor(p.name, 0)?.seats || [];
+const seatsOf = (p) => p.model.seats || poolFor(p.name, 0)?.seats || [];
 // who should be there: the nearest seats round the eye, but never the player's own
 function fill(eye, w) {
   const T = trip,
@@ -164,7 +165,7 @@ function step(dt, eye) {
     fill(eye, w);
   }
   let on = -1;
-  const v = play.mode === 'ride' ? play.me : null;
+  const v = play.mode === 'aboard' ? play.me : null;
   for (const { p, part, seat, seed } of seated.values()) {
     if (part !== on) (trip.place(part, w, at), (on = part));
     const [x, , z] = placeIn(at, seat.hip[0], seat.hip[1], seat.hip[2]),

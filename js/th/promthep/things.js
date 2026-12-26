@@ -42,33 +42,32 @@ export function sugarPalm(g) {
   g.solid(true);
 }
 /** a boulder about 2 m across */
-export function boulder(g) {
+export function boulder(g, colour = COPY) {
   const n = g.fine ? 9 : 5, seed = 1; // prettier-ignore
   const ring = Array.from({ length: n }, (_, i) => { const a = (-i / n) * 2 * PI, r = 1 + 0.35 * (hash(i, seed) - 0.5); return [cos(a) * r, sin(a) * r]; }); // prettier-ignore
   const L = g.fine ? [[0.9, -0.7], [1.06, 0], [0.98, 0.42], [0.7, 0.8], [0.3, 0.98], [0, 1]] : [[1, -0.7], [0.95, 0.4], [0.5, 0.9], [0, 0.95]]; // prettier-ignore
-  g.ink('rock', COPY, { q: 0.05, age: 0.4 }).loft(L, ring);
+  g.ink('rock', colour, { q: 0.05, age: 0.4 }).loft(L, ring);
 }
 /** a ridge of rock that runs from a to b and sinks into the sea; w: half its width, h: [height at a, at b], y: the level of the sea */
-export function crag(g, a, b, w, h, y, seed = 1, green = 0.35) {
+export function crag(g, a, b, w, h, y, seed = 1) {
   const d = [b[0] - a[0], b[1] - a[1]], l = hypot(...d), t = [d[0] / l, d[1] / l]; // prettier-ignore
-  g.ink('rock', 0x8a7d6c, { q: 0.1, age: 0.5 }).sheet(
+  const edge = (q) => 1 - abs(2 * q - 1); // a crest where the noise is in the middle
+  g.ink('rock', 0x84705a, { q: 0.02, age: 0.3 }).sheet(
     (u, v) => {
-      const s = u * l, k = v * 2 - 1, W = mix(w[0], w[1], u) * (0.8 + 0.4 * rough(s * 0.09 + seed, 7)); // prettier-ignore
+      const s = u * l, k = v * 2 - 1, W = mix(w[0], w[1], u) * (0.55 + 0.75 * rough(s * 0.11 + seed, 7 + (k > 0 ? 3 : 0))); // prettier-ignore
       const x = a[0] + t[0] * s + t[1] * k * W, z = a[1] + t[1] * s - t[0] * k * W; // prettier-ignore
-      const ridge = 1 - abs(k + 0.5 * (rough(s * 0.07, seed) - 0.5)) ** 1.5, n = rough(x * 0.16, z * 0.16) * 0.6 + rough(x * 0.42, z * 0.42) * 0.28 + rough(x * 1.1, z * 1.1) * 0.12; // prettier-ignore
-      const end = min(1, (1 - u) * 7), top = mix(h[0], h[1], u ** 0.8); // prettier-ignore
-      // steps in the rock: heights gather on ledges
-      let q = top * max(-0.3, ridge * end) * (0.45 + 1.1 * n);
-      const s0 = q / 1.7,
-        f = s0 - floor(s0);
-      q = mix(q, (floor(s0) + f ** 3) * 1.7, 0.6);
-      return [x, y - 1.2 + q, z];
+      // slabs that all lean the same way, broken across: teeth, not mounds
+      const tooth = edge(rough(s * 0.17 + k * 0.5, seed)), blade = edge(rough((s + k * W * 0.6) * 0.3, seed + 4)), chip = rough(x * 0.9, z * 0.9); // prettier-ignore
+      const flank = max(0, 1 - abs(k + 0.6 * (rough(s * 0.07, seed) - 0.5)) ** 1.3), end = min(1, (1 - u) * 5), top = mix(h[0], h[1], u ** 0.8); // prettier-ignore
+      let q = top * flank ** 0.7 * end * (0.18 + 0.8 * tooth ** 1.7 + 0.45 * blade ** 2) + 0.7 * chip * flank;
+      const s0 = (q + 0.5 * k) / 1.3, f = s0 - floor(s0); // prettier-ignore
+      q = mix(q, (floor(s0) + f ** 4) * 1.3 - 0.5 * k, 0.55 * flank);
+      return [x + 0.6 * (chip - 0.5), y - 1.2 + q + (abs(k) > 0.99 ? -1 : 0), z + 0.6 * (rough(x * 1.1, z * 0.8) - 0.5)];
     },
-    max(10, l / 2.2),
-    max(8, (w[0] + w[1]) / 2.4),
-    { p: undefined, E: false },
+    max(10, l / (g.fine ? 0.9 : 3)),
+    max(8, (w[0] + w[1]) / (g.fine ? 1.1 : 3)),
+    { E: false },
   );
-  void green;
 }
 /** Brahma, seated, with four faces and four pairs of arms, h high */
 export function brahma(g, h) {
@@ -138,5 +137,8 @@ export function yacht(g) {
   g.ink('glaze', 0xe8e4da).box(0, 1, -0.4, 1.7, 0.6, 3.4, { top: [0.8, 0.85] }).ink('metal', 0xc8ccd0).tube([[0, 1, 0.8, 0.09], [0, 14.5, 0.8, 0.05]], 6).tube([[0, 2.1, 0.8, 0.07], [0, 2, -4.2, 0.05]], 5); // prettier-ignore
   g.ink('cloth', 0xf8f6ee, { p: 0.2 });
   const main = (u, v) => [0.5 * sin(PI * u) * (1 - v * 0.6), mix(2.2, 14, v), mix(0.7, mix(-4, 0.6, v), u)], jib = (u, v) => [0.6 * sin(PI * u) * (1 - v), mix(1.4, 12.4, v), mix(0.95, mix(5.6, 0.95, v), 1 - u)]; // prettier-ignore
-  for (const f of [main, jib]) g.sheet(f, 5, 6, { E: false }).sheet((u, v) => f(1 - u, v), 5, 6, { E: false });
+  for (const f of [main, jib])
+    g.sheet(f, 5, 6, { E: false }).sheet((u, v) => f(1 - u, v), 5, 6, {
+      E: false,
+    });
 }
