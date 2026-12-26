@@ -71,6 +71,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       w = i * 2.4;
     bots.push(new Bot({ kind: kinds[i % kinds.length], seed: i + 1, idle, E: far ? -200000 + i * 14000 : E + Math.cos(w) * r, N: far ? 300000 : N + Math.sin(w) * r, code: opt('room', '') })); // prettier-ignore
   }
+  if (n > 60) for (const b of bots) b.net.lazy = 0.7;
   const states = () => bots.reduce((o, b) => ((o[b.net.state] = (o[b.net.state] ?? 0) + 1), o), {});
   for (const b of bots) {
     b.join();

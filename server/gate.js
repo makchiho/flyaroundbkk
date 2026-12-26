@@ -2,7 +2,6 @@
 // It is asked once for each connection and told by the halls once in a thousand messages. Nothing about any person passes through here.
 import { DurableObject } from 'cloudflare:workers';
 import { limits, today, midnight } from './limits.js';
-const STALE = 45 * 60e3; // a hall that has said nothing for so long is asked
 export class Gate extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -38,9 +37,9 @@ export class Gate extends DurableObject {
     if (this.over()) return { no: 'day', until: midnight(now) };
     s.units += 2; // this question, and the connection to the hall
     s.visits++;
-    if (this.count() >= this.L.players) await this.recount(now);
-    let hall = null;
-    if (this.count() < this.L.players) hall = code ? this.forRoom(code, open, now) : this.forArea(area);
+    const find = () => (this.count() >= this.L.players ? null : code ? this.forRoom(code, open, now) : this.forArea(area));
+    let hall = find();
+    if (!hall && (await this.recount(now))) hall = find();
     if (!hall) {
       this.save();
       return { no: 'full' };
@@ -87,10 +86,9 @@ export class Gate extends DurableObject {
   }
   // before anybody is turned away: are they all still there?
   async recount(now) {
-    if (now - this.asked < 20000) return;
+    if (now - this.asked < 20000) return false;
     this.asked = now;
     for (const k of Object.keys(this.s.halls)) {
-      if (this.count() < this.L.players && now - this.s.halls[k].seen < STALE) continue;
       this.s.units++;
       try {
         this.take(k, await this.env.HALL.getByName(k).tell(), now);
@@ -98,6 +96,7 @@ export class Gate extends DurableObject {
         // it answers another time
       }
     }
+    return true;
   }
   take(name, r, now) {
     const s = this.s;

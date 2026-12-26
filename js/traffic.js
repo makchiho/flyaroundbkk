@@ -261,27 +261,29 @@ export function update(dt, eye) {
             ez = v.z - eye.z,
             d2 = ex * ex + ez * ez;
           if (d2 < b0 || d2 >= b1) continue;
-          ball.center.set(v.x, 1, v.z);
+          ball.center.set(v.x, (v.y || 0) + 1, v.z);
           ball.radius = 9;
           if (!frustum.intersectsSphere(ball)) continue;
           const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
             id = lights.KIND[k],
             fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
           const y = (v.y ??= tarmac(v.x, -v.z, 0));
-          fleet.put(
-            k,
-            d2 + eye.y * eye.y,
-            v.x,
-            y,
-            v.z,
-            v.a,
-            v.col,
-            (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
-            0,
-            v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
-            v.sd * 6,
-            v.k === 'moto' && v.rider ? fl - 16 : fl,
-          );
+          // other players' vehicles are here as well (js/play/online/others.js): they lean, roll, and some are drawn by the garage
+          if (!v.own)
+            fleet.put(
+              k,
+              d2 + (eye.y - y) ** 2,
+              v.x,
+              y,
+              v.z,
+              v.a,
+              v.col,
+              (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
+              v.pitch || 0,
+              v.roll || (v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0),
+              v.spin ?? v.sd * 6,
+              v.k === 'moto' && v.rider ? fl - 16 : fl,
+            );
           if (n < lights.MAX) {
             const i = n++ * 8;
             list[i] = v.x;

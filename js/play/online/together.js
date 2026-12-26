@@ -1,0 +1,177 @@
+// Things to do together: go to a place, race there, be driven there as a taxi's guest, follow each other, take a photo at the same moment. There
+// is no referee on the server: everybody hears the same few messages, checks them against what it sees itself and comes to the same result.
+// No picture and no page, so it runs in Node as well (server/test.mjs).
+//
+// An offer goes to all who are near and to the friends of one's room. A game is { id, game, by: Other or 'me', E, N, x, state: 'offer' | 'on' |
+// 'over', with: Set of Others, inn: am I in it, t0: when it starts (shared clock), results: [{ who, t }], driver }
+import { GAMES, OPS } from './wire.js';
+const { hypot, round, random } = Math,
+  OP = Object.fromEntries(OPS.map((o, i) => [o, i])),
+  G = Object.fromEntries(GAMES.map((g, i) => [g, i])),
+  LAST = { goal: 45e3, race: 60e3, taxi: 120e3, photo: 15e3, convoy: 60e3 }, // ms an offer stands
+  LEAD = { race: 6000, photo: 6000 }, // ms from the start being given to the moment itself
+  THERE = 30, // metres from the finish that count as there
+  FASTEST = 110; // m/s: whoever says to have been quicker than that is not believed
+/** What a taxi takes for the way, in baht: both sides work it out by themselves, so nobody has to be believed */
+export const fare = (metres) => round((40 + metres * 0.016) / 5) * 5;
+export class Together {
+  games = new Map();
+  heard = new Map(); // from whom the last offer came, and when
+  constructor({ net, clock, tell }) {
+    Object.assign(this, { net, clock, tell });
+    net.on('play', (o, p) => this.hear(o, p));
+    net.on('leave', (o) => this.gone(o));
+  }
+  send(op, g, more = {}) {
+    this.net.play({ op: OP[op], game: G[g.game], id: g.id, E: g.E, N: g.N, t: g.t0 || this.clock.now(), x: g.x, ...more });
+  }
+  mine = () => [...this.games.values()].find((g) => g.inn && g.state !== 'over');
+  key = (o, id) => (o === 'me' ? 'me' : o.tag) + ':' + id;
+  // ---- what I do ----
+  offer(game, { E, N, x = 0 }, me) {
+    const was = this.mine();
+    if (was) this.leave(was);
+    const g = { game, id: 1 + ((random() * 65000) | 0), by: 'me', E, N, x, from: { E: me.E, N: me.N }, state: 'offer', with: new Set(), inn: true, t0: 0, results: [], made: this.clock.now() }; // prettier-ignore
+    this.games.set(this.key('me', g.id), g);
+    this.send('offer', g);
+    if (game === 'photo') this.start(g);
+    this.tell('made', g);
+    return g;
+  }
+  join(g) {
+    if (g.state === 'over' || g.by === 'me' || (g.state === 'on' && g.game !== 'convoy' && g.game !== 'photo')) return false;
+    const was = this.mine();
+    if (was && was !== g) this.leave(was);
+    g.inn = true;
+    this.send('join', g, { x: g.by.tag });
+    this.tell('joined', g, 'me');
+    return true;
+  }
+  leave(g) {
+    if (!g.inn) return;
+    this.send(g.by === 'me' ? 'stop' : 'leave', g, { x: g.by === 'me' ? g.x : g.by.tag });
+    g.inn = false;
+    this.end(g, 'left');
+  }
+  start(g) {
+    if (g.by !== 'me' || g.state !== 'offer') return;
+    g.t0 = this.clock.now() + (LEAD[g.game] ?? 0);
+    g.state = 'on';
+    this.send('start', g, { t: g.t0, x: g.driver ? g.driver.tag : g.x });
+    this.tell('start', g);
+  }
+  end(g, why) {
+    if (g.state === 'over') return;
+    g.state = 'over';
+    g.over = this.clock.now();
+    this.tell('over', g, why);
+  }
+  // ---- what the others say ----
+  hear(o, p) {
+    const op = OPS[p.op],
+      game = GAMES[p.game],
+      now = this.clock.now();
+    if (op === 'offer') {
+      // not more than one in ten seconds from the same person, whatever the page of that person does
+      if (now - (this.heard.get(o.tag) ?? 0) < 10e3) return;
+      this.heard.set(o.tag, now);
+      const g = { game, id: p.id, by: o, E: p.E, N: p.N, x: p.x, from: { E: o.s?.E ?? p.E, N: o.s?.N ?? p.N }, state: 'offer', with: new Set([o]), inn: false, t0: 0, results: [], made: now }; // prettier-ignore
+      for (const q of [...this.games.values()]) if (q.by === o && !q.inn) this.games.delete(this.key(o, q.id));
+      this.games.set(this.key(o, p.id), g);
+      return this.tell('offer', g);
+    }
+    // whose game: of the one who speaks, mine, or that of a third
+    const own = this.games.get(this.key(o, p.id)),
+      g = own?.game === game ? own : [...this.games.values()].find((q) => q.id === p.id && q.game === game && (q.by === 'me' || p.x === q.by.tag || q.with.has(o))); // prettier-ignore
+    if (!g || g.state === 'over') return;
+    if (op === 'join') {
+      if (g.game === 'taxi' && g.by === 'me' && g.driver) return; // somebody else was faster
+      g.with.add(o);
+      this.tell('joined', g, o);
+      if (g.game === 'taxi' && g.by === 'me') {
+        g.driver = o;
+        this.start(g);
+      }
+    } else if (op === 'leave') {
+      g.with.delete(o);
+      this.tell('left', g, o);
+      if (g.driver === o || (g.by === 'me' && g.state === 'on' && !g.with.size)) this.end(g, 'alone');
+    } else if (op === 'start' && g.by === o && g.state === 'offer') {
+      // the moment has to lie ahead, but not far
+      if (LEAD[game] && (p.t < now - 3000 || p.t > now + 15e3)) return;
+      g.state = 'on';
+      g.t0 = p.t;
+      if (game === 'taxi') {
+        if (p.x !== this.net.tag) return this.games.delete(this.key(o, g.id)), g.inn && ((g.inn = false), this.end(g, 'taken')); // prettier-ignore
+        g.driver = 'me';
+      }
+      if (g.inn || game === 'photo') this.tell('start', g);
+      else g.state = 'over';
+    } else if (op === 'done' && g.state === 'on') {
+      if (game === 'race') this.result(g, o, p.t);
+      if (game === 'taxi' && g.by === o && g.driver === 'me') this.end(g, 'there');
+    } else if (op === 'stop' && g.by === o) this.end(g, 'stopped');
+  }
+  result(g, who, t) {
+    if (g.results.some((r) => r.who === who)) return;
+    const s = (t - g.t0) / 1000,
+      now = this.clock.now();
+    if (who !== 'me') {
+      const at = who.track.place(now) ?? who.s;
+      if (s * FASTEST < hypot(g.E - g.from.E, g.N - g.from.N) - 400 || Math.abs(t - now) > 6000) return;
+      if (at && hypot(at.E - g.E, at.N - g.N) > 400) return; // it is nowhere near
+    }
+    g.results.push({ who, t: s });
+    g.results.sort((a, b) => a.t - b.t);
+    this.tell('result', g, who, g.results.findIndex((r) => r.who === who) + 1);
+    if (g.results.length > g.with.size) this.end(g, 'done');
+  }
+  gone(o) {
+    for (const g of this.games.values()) {
+      if (g.state === 'over') continue;
+      g.with.delete(o);
+      if (g.by === o || g.driver === o) g.inn ? this.end(g, 'gone') : (g.state = 'over');
+    }
+  }
+  // once a frame. me: my state (wire.js); riding: the Other on whose seat I sit
+  step(me, riding) {
+    const now = this.clock.now();
+    for (const [k, g] of this.games) {
+      if (g.state === 'over') {
+        if (!g.over || now - g.over > 60e3) this.games.delete(k);
+        continue;
+      }
+      if (g.state === 'offer') {
+        if (now - g.made > LAST[g.game]) this.end(g, 'late');
+        continue;
+      }
+      const left = hypot(me.E - g.E, me.N - g.N);
+      if (g.game === 'race' && g.inn) {
+        const s = Math.ceil((g.t0 - now) / 1000);
+        if (s !== g.count && s <= 5 && s >= 0) this.tell('count', g, (g.count = s));
+        if (now > g.t0 && left < THERE && !g.results.some((r) => r.who === 'me')) {
+          this.send('done', g, { t: now, x: g.by === 'me' ? 0 : g.by.tag });
+          this.result(g, 'me', now);
+        }
+        if (now - g.t0 > 45 * 60e3) this.end(g, 'late');
+      } else if (g.game === 'taxi' && g.by === 'me') {
+        if (riding && riding === g.driver) {
+          g.sat = true;
+          if (left < 80 && hypot(riding.s?.vE ?? 0, riding.s?.vN ?? 0) < 2) {
+            this.send('done', g, { t: now, x: g.driver.tag });
+            this.end(g, 'there');
+          }
+        }
+        if (now - g.t0 > 60 * 60e3) this.end(g, 'late');
+      } else if (g.game === 'photo') {
+        const s = Math.ceil((g.t0 - now) / 1000);
+        if (s !== g.count && s <= 5 && s >= 0) this.tell('count', g, (g.count = s));
+        if (now > g.t0) this.end(g, 'now');
+      } else if (g.game === 'convoy' && g.by !== 'me' && g.by.s) {
+        g.E = g.by.s.E; // the goal is whoever leads
+        g.N = g.by.s.N;
+      } else if (g.game === 'goal' && left < 60) this.end(g, 'there');
+    }
+  }
+}
+export const paid = (g) => fare(hypot(g.E - g.from.E, g.N - g.from.N));
