@@ -1,0 +1,34 @@
+// The country round Bangkok, as far as streaming goes: which squares of 5 km it has a map tile for, beyond Bangkok's own files.
+// js/engine.js asks here every frame; the tiles themselves are unpacked by js/worker.js.
+import { CITY } from './city.js';
+const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner of square 0, 0, and how many squares are Bangkok's
+  SIDE = 5000;
+let map = null;
+export const country = { on: false };
+/** Looks whether there is any. Without the files the city stands alone, as it always did */
+export async function begin() {
+  if (!CITY.country) return;
+  try {
+    const m = await import('./land/mapfiles.js');
+    await m.mapIndex(new URL(CITY.country + 'map/', document.baseURI).href);
+    map = m;
+    country.on = true;
+  } catch (e) {
+    console.info('no country round the city:', e.message || e);
+  }
+}
+/** a square of Bangkok's own, whose tiles are the files data/t*.png */
+export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
+export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);
+/** the squares of the country whose middle is within reach of a place in country metres: calls f(key, metres to the middle) */
+export function around(E, N, reach, f) {
+  if (!map) return;
+  const x = (E - WEST) / SIDE - 0.5,
+    y = (N - SOUTH) / SIDE - 0.5,
+    r = reach / SIDE;
+  for (let b = Math.ceil(y - r); b <= y + r; b++)
+    for (let a = Math.ceil(x - r); a <= x + r; a++) {
+      const d = Math.hypot(a - x, b - y) * SIDE;
+      if (d <= reach && has(a, b)) f(a + '_' + b, d);
+    }
+}

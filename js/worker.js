@@ -6,14 +6,16 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
+import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
 // The points of a line that are worth drawing: the rest lie within `off` metres of it in plan and `up` in height.
-function worth({ x, y, h }, off, up) {
+function worth({ x, y, h, g }, off, up) {
   const n = x.length,
-    keep = new Uint8Array(n);
+    keep = new Uint8Array(n),
+    top = g ? (h ? g.map((q, i) => q + h[i]) : g) : h; // the road itself, above the sea if the ground has a height
   keep[0] = keep[n - 1] = 1;
   if (h) for (let i = 1; i < n; i++) for (const q of [0.3, 0.9]) if (h[i] > q !== h[i - 1] > q) keep[i] = keep[i - 1] = 1; // where a ramp leaves the ground
   const todo = [];
@@ -33,7 +35,7 @@ function worth({ x, y, h }, off, up) {
       const s = Math.max(0, Math.min(1, ((x[i] - x[a]) * dx + (y[i] - y[a]) * dy) / l)),
         e = Math.max(
           Math.hypot(x[a] + dx * s - x[i], y[a] + dy * s - y[i]) / off,
-          h ? Math.abs(h[a] + (h[b] - h[a]) * s - h[i]) / up : 0,
+          top ? Math.abs(top[a] + (top[b] - top[a]) * s - top[i]) / up : 0,
         );
       if (e > m) {
         m = e;
@@ -47,12 +49,12 @@ function worth({ x, y, h }, off, up) {
   const k = [];
   for (let i = 0; i < n; i++) if (keep[i]) k.push(i);
   const f = (a) => a && Float32Array.from(k, (i) => a[i]);
-  return { x: f(x), y: f(y), h: f(h) };
+  return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
 // ox, oy: where 0, 0 lies in the city
 export function ribbons(L, o, ox = 0, oy = 0) {
-  if (L.h && !L.cut) {
+  if (L.h && !L.cut && !L.g) {
     const P = pieces(L, ox, oy); // where a modelled bridge brings its own deck, this one stops
     if (!P[0].whole) return P.forEach((p) => p.name || ribbons({ ...L, ...p, cut: true }, o));
   }
@@ -71,11 +73,12 @@ function tidy(L) {
     L.x = f(L.x);
     L.y = f(L.y);
     L.h = f(L.h);
+    L.g = f(L.g);
   }
   return true;
 }
 function ribbon(L, o, plain) {
-  // L: {x,y,h|null,w,c,f} metres, y north → z = -y
+  // L: {x,y,h|null,g|undefined,w,c,f} metres, y north → z = -y; h: above the ground, g: the ground above the sea, where it is not flat
   const n = L.x.length,
     hw = L.w / 2,
     D = new Float32Array(n);
@@ -120,7 +123,8 @@ function ribbon(L, o, plain) {
     nx[i] = -ty * m;
     ny[i] = tx * m;
   }
-  const up = (i) => (L.h ? L.h[i] : 0);
+  const up = (i) => (L.h ? L.h[i] : 0),
+    bed = (i) => (L.g ? L.g[i] : 0);
   // on the ground: one strip, slightly overlapping at both ends so junctions close
   if (!plain) {
     const G = o.g;
@@ -139,7 +143,7 @@ function ribbon(L, o, plain) {
         x = L.x[i] + (dx / l) * e,
         yy = L.y[i] + (dy / l) * e;
       for (const s of [-1, 1]) {
-        G.p.push(x + nx[i] * hw * s, Math.max(0, y), -(yy + ny[i] * hw * s));
+        G.p.push(x + nx[i] * hw * s, Math.max(0, y) + bed(i), -(yy + ny[i] * hw * s));
         G.a.push(s * hw, D[i] + e, L.w, L.c + L.f * 16);
       }
       const k = G.p.length / 3;
@@ -194,7 +198,7 @@ function ribbon(L, o, plain) {
         ey = B[1] - A[1],
         el = Math.hypot(ex, ey) || 1;
       for (const V of [A, B]) {
-        Q.p.push(L.x[i] + nx[i] * V[0], y + V[1], -(L.y[i] + ny[i] * V[0]));
+        Q.p.push(L.x[i] + nx[i] * V[0], y + bed(i) + V[1], -(L.y[i] + ny[i] * V[0]));
         Q.n.push((nx[i] * ey) / el, -ex / el, (-ny[i] * ey) / el);
         Q.a.push(V[0], D[i], L.w, (k === top ? 0 : 32) + L.c + L.f * 64);
       }
@@ -213,8 +217,10 @@ function ribbon(L, o, plain) {
     let i = 1;
     while (i < n - 1 && D[i] < s) i++;
     const t = (s - D[i - 1]) / Math.max(D[i] - D[i - 1], 0.01),
-      y = up(i - 1) * (1 - t) + up(i) * t;
-    if (y < 4.2) continue;
+      above = up(i - 1) * (1 - t) + up(i) * t,
+      foot = bed(i - 1) * (1 - t) + bed(i) * t,
+      y = above + foot;
+    if (above < 4.2) continue;
     const x = L.x[i - 1] * (1 - t) + L.x[i] * t,
       z = -(L.y[i - 1] * (1 - t) + L.y[i] * t),
       a = Math.atan2(-ny[i], nx[i]),
@@ -239,7 +245,7 @@ function ribbon(L, o, plain) {
         Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
       }
     };
-    box(r, r * 0.8, 0, y - th);
+    box(r, r * 0.8, L.g ? foot - 2 : 0, y - th);
     if (L.w > 8 && !plain) box(Math.min(w2 * 0.85, 5), r * 0.7, y - th - 1.3, y - th * 0.5);
   }
 }
@@ -275,7 +281,7 @@ function street(L, x0, y0, out) {
       const lx = x0 + L.x[i - 1] + dx * t - (dy / l) * u,
         ly = y0 + L.y[i - 1] + dy * t + (dx / l) * u;
       if ((!tall && (lit !== side || cleared(lx, ly))) || paved(lx, ly)) continue;
-      out.push(lx, y, -ly, k);
+      out.push(lx, y + (L.g ? L.g[i - 1] + (L.g[i] - L.g[i - 1]) * t : 0), -ly, k);
     }
     d += l;
   }
@@ -391,19 +397,148 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
   self.postMessage({ levels }, tr);
 }
 
+// ---- tiles outside Bangkok: the same tables, on ground that has a height ----
+// What only they need is fetched with the first of them
+let wilds = null;
+const wild = () =>
+  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js')]).then((m) =>
+    Object.assign({}, ...m),
+  ));
+const UNLIT = 128; // a road without lamps
+// The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
+function lanes(T, tx, ty, W) {
+  const cells = [],
+    towns = crowd(T);
+  let ri = 0,
+    rv = 0,
+    rh = 0;
+  for (let k = 0; k < 16; k++) {
+    const L = [],
+      ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
+      oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
+    for (let i = 0; i < T.c[k][5]; i++, ri++) {
+      const m = T.rn[ri],
+        f = T.rf[ri],
+        x = new Float32Array(m),
+        y = new Float32Array(m),
+        h = f & 4 ? new Float32Array(m) : null;
+      for (let j = 0; j < m; j++, rv++) {
+        x[j] = T.rx[rv] / 10;
+        y[j] = T.ry[rv] / 10;
+        if (h) h[j] = T.rh[rh++] / 4;
+      }
+      if (m > 1 && !(f & TUNNEL)) L.push(...gaps({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy }, W));
+    }
+    cells.push(L);
+  }
+  const west = GX + tx * 5000,
+    south = GY + ty * 5000;
+  beds(cells.flat(), { at: W.even || W.at, water: W.water, box: [west, south, west + 5000, south + 5000] });
+  return cells.map((L) =>
+    L.flatMap((l) => (l.h || l.c > 6.5 ? [l] : lit(l, towns, west, south))).map((l) => ({
+      ...l,
+      ...worth(l, 0.08, 0.06),
+      f: l.h ? l.f | 4 : l.f,
+    })),
+  );
+}
+// where a place made by hand brings its own roads the map's stop
+function gaps(L, { kept }) {
+  const ok = Array.from(L.x, (x, i) => !kept || kept(L.ox + x, L.oy + L.y[i], 'road'));
+  if (ok.every((q) => q)) return [L];
+  const out = [];
+  for (let a = 0; a < ok.length; a++) {
+    if (!ok[a]) continue;
+    let b = a;
+    while (ok[b + 1]) b++;
+    if (b > a) out.push({ ...L, x: L.x.slice(a, b + 1), y: L.y.slice(a, b + 1), h: L.h && L.h.slice(a, b + 1) });
+    a = b;
+  }
+  return out;
+}
+// how many buildings stand in each square of 40 m of the tile
+const Q = 40,
+  NQ = 5000 / Q;
+function crowd(T) {
+  const n = new Uint16Array(NQ * NQ),
+    at = (v) => Math.max(0, Math.min(NQ - 1, Math.floor(v / Q))),
+    put = (x, y) => n[at(y) * NQ + at(x)]++;
+  let b = 0,
+    p = 0,
+    r = 0,
+    v = 0;
+  for (let k = 0; k < 16; k++) {
+    const [a0, a1, a2, np] = T.c[k],
+      x0 = (k % 4) * S,
+      y0 = (k >> 2) * S;
+    for (let i = 0; i < a0 + a1 + a2; i++, b++) put(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S);
+    for (let i = 0; i < np; i++, p++) {
+      put(x0 + S / 2 + T.px[v] / 20, y0 + S / 2 + T.py[v] / 20);
+      for (let q = T.pr[p]; q > 0; q--) v += T.pn[r++];
+    }
+  }
+  return n;
+}
+// Roads have lamps where houses stand along them. A long one is cut where its lamps begin and end
+function lit(L, towns, west, south) {
+  const n = L.x.length,
+    on = Array.from(L.x, (x, i) => {
+      const a = Math.floor((L.ox + x - west) / Q),
+        b = Math.floor((L.oy + L.y[i] - south) / Q);
+      let m = 0;
+      for (let v = b - 1; v < b + 2; v++)
+        for (let u = a - 1; u < a + 2; u++) if (u >= 0 && v >= 0 && u < NQ && v < NQ) m += towns[v * NQ + u];
+      return m > 6;
+    }),
+    out = [];
+  for (let a = 0; a < n - 1;) {
+    let b = a + 1;
+    while (b < n - 1 && (on[b] === on[a] || b - a < 9 || n - b < 9)) b++;
+    const cut = (q) => q && q.slice(a, b + 1);
+    out.push({ ...L, x: cut(L.x), y: cut(L.y), h: cut(L.h), g: cut(L.g), f: on[a] ? L.f : L.f | UNLIT });
+    a = b;
+  }
+  return out;
+}
+// The floor of a building stands level with the highest ground under its outline, and its foot goes down to the lowest: [floor, how far down]
+function floor(W, pts) {
+  let hi = -1e9,
+    lo = 1e9;
+  for (let i = 0; i < pts.length; i += 2) {
+    const h = W.at(pts[i], pts[i + 1]);
+    if (h > hi) hi = h;
+    if (h < lo) lo = h;
+  }
+  return [hi, hi - lo];
+}
 if (self.name !== 'static')
   self.onmessage = async (e) => {
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
-    const { id, url, only } = e.data;
+    const { id, url, only } = e.data; // no url: a tile of the country
     try {
       await surveyed;
-      const T = await table(url, only && { cache: 'force-cache' }),
-        hero = await replaced(), // buildings modelled one by one take the place of the generated ones
-        [tx, ty] = id.split('_').map(Number),
+      const [tx, ty] = id.split('_').map(Number),
+        W = url ? null : await wild(),
+        west = GX + tx * 5000,
+        south = GY + ty * 5000,
+        T = await (W ? W.mapTile(tx, ty) : table(url, only && { cache: 'force-cache' })),
         cells = [],
         tr = [];
-      clearStations(T, id);
+      if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
+      let hero, roads;
+      if (W) {
+        await W.need(west - 80, south - 80, west + 5080, south + 5080);
+        const gone = (x, y, what) => !!W.kept && !W.kept(x, y, what); // where a place made by hand stands
+        hero = {
+          at: (x, y, tree) => gone(x, y, tree === 0 ? 'tree' : 'house'),
+          ring: (p) => gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house'),
+        };
+        roads = lanes(T, tx, ty, W);
+      } else {
+        hero = await replaced(); // buildings modelled one by one take the place of the generated ones
+        clearStations(T, id);
+      }
       let b = 0,
         pi = 0,
         rg = 0,
@@ -491,10 +626,39 @@ if (self.name !== 'static')
           cell.a = a;
           cell.b = c;
           tr.push(a.buffer, c.buffer);
+          if (W) {
+            const ag = new Float32Array(N * 2);
+            for (let i = 0; i < N; i++) {
+              const x = ox + (a[i * 4] / 65535) * S,
+                y = oy + (a[i * 4 + 1] / 65535) * S,
+                an = (c[i * 4] / 65535) * Math.PI,
+                l = a[i * 4 + 2] / 100,
+                w = a[i * 4 + 3] / 100,
+                [ux, uy, vx, vy] = [Math.cos(an) * l, Math.sin(an) * l, -Math.sin(an) * w, Math.cos(an) * w];
+              ag.set(
+                floor(W, [
+                  x + ux + vx, y + uy + vy, x + ux - vx, y + uy - vy, x - ux + vx, y - uy + vy, x - ux - vx, y - uy - vy,
+                ]), // prettier-ignore
+                i * 2,
+              );
+            }
+            // a machine room stands on the floor of the house it belongs to: the boxes come in the order of the houses
+            for (let i = 0; i < e; i++) {
+              let best = 0,
+                bd = 1e9;
+              for (let j = e; j < e + n0; j++) {
+                const d = Math.hypot(a[j * 4] - a[i * 4], a[j * 4 + 1] - a[i * 4 + 1]);
+                if (c[j * 4] === c[i * 4] && c[j * 4 + 2] === c[i * 4 + 2] && d < bd) [best, bd] = [j, d];
+              }
+              if (best) ag.copyWithin(i * 2, best * 2, best * 2 + 2);
+            }
+            cell.ag = ag;
+            tr.push(ag.buffer);
+          }
         }
         if (np) {
           const q = soup(),
-            U = [];
+            ag = []; // floor and foot for every corner, where the ground is not flat
           for (let i = 0; i < np; i++, pi++) {
             const R = T.pr[pi],
               H = T.ph[pi] / 20,
@@ -554,8 +718,13 @@ if (self.name !== 'static')
               q.a.push(0, 0, C, K + seed * 0.99, H);
             }
             for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 1], s + I[j + 2]);
+            if (W) {
+              const g = floor(W, flat.map((v, j) => v + S / 2 + (j & 1 ? oy : ox))); // prettier-ignore
+              for (let j = made; j < q.p.length / 3; j++) ag.push(...g);
+            }
           }
           const f = fin(q);
+          if (W) tr.push((f.ag = Float32Array.from(ag)).buffer);
           cell.poly = f;
           tr.push(f.p.buffer, f.n.buffer, f.a.buffer, f.i.buffer);
         }
@@ -566,7 +735,13 @@ if (self.name !== 'static')
             [fx, fy] = id.split('_').map(Number),
             midX = GX + (fx * 4 + (k % 4) + 0.5) * S,
             midY = GY + (fy * 4 + (k >> 2) + 0.5) * S;
-          for (let i = 0; i < nr; i++, ri++) {
+          for (const L of roads?.[k] ?? []) {
+            ribbons(L, o);
+            if (L.c < 7 && !L.h && !(L.f & UNLIT)) street(L, midX, midY, lit);
+            if (L.c < 5 || L.c === 9 || L.c === 10 || (L.c === 8 && L.h)) cell.cars.push(L);
+            else if (L.c < 8 && !L.h) (cell.lanes ??= []).push(L);
+          }
+          for (let i = 0; i < nr && !W; i++, ri++) {
             const m = T.rn[ri],
               c = T.rc[ri],
               f = T.rf[ri],
@@ -619,9 +794,18 @@ if (self.name !== 'static')
           cell.ts = q.show;
           cell.paths = Float32Array.from(q.lamps.flat());
           tr.push(q.t.buffer, q.bins.buffer, q.show.buffer);
+          if (W) {
+            const rise = (a) =>
+              Float32Array.from({ length: a.length / 4 }, (_, i) =>
+                W.at(X0 + (a[i * 4] / 65535) * S, Y0 + (a[i * 4 + 1] / 65535) * S),
+              );
+            cell.ty = { t: rise(q.t), show: rise(q.show) };
+            tr.push(cell.ty.t.buffer, cell.ty.show.buffer);
+            for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
+          }
         }
-        // how much room it takes: west, east, top, north, south, in metres from its middle
-        const E = [-S / 2, S / 2, 20, -S / 2, S / 2],
+        // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
+        const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],
           stretch = (x, y, z) => {
             E[0] = Math.min(E[0], x);
             E[1] = Math.max(E[1], x);
@@ -629,14 +813,27 @@ if (self.name !== 'static')
             E[3] = Math.min(E[3], z);
             E[4] = Math.max(E[4], z);
           };
+        if (W) {
+          let lo = 1e9,
+            hi = -1e9;
+          for (let j = 0; j <= S; j += S / 10)
+            for (let i = 0; i <= S; i += S / 10) {
+              const h = W.at(ox + i, oy + j);
+              lo = Math.min(lo, h);
+              hi = Math.max(hi, h);
+            }
+          E[2] = hi + 40; // the trees
+          E[5] = lo - 4;
+          E[6] = hi;
+        }
         for (const q of [cell.poly, cell.g, cell.d])
-          if (q) for (let i = 0; i < q.p.length; i += 3) stretch(q.p[i], q.p[i + 1], q.p[i + 2]);
+          if (q) for (let i = 0; i < q.p.length; i += 3) stretch(q.p[i], q.p[i + 1] + (q.ag ? q.ag[(i / 3) * 2] : 0), q.p[i + 2]);
         if (cell.a)
           for (let i = 0; i < cell.a.length; i += 4) {
             const r = Math.hypot(cell.a[i + 2], cell.a[i + 3]) / 100 + 2,
               x = (cell.a[i] / 65535 - 0.5) * S,
               z = (0.5 - cell.a[i + 1] / 65535) * S;
-            stretch(x - r, cell.b[i + 1] / 20 + 24, z - r); // with a roof or a machine room on top
+            stretch(x - r, cell.b[i + 1] / 20 + 24 + (cell.ag ? cell.ag[i / 2] : 0), z - r); // with a roof or a machine room on top
             stretch(x + r, 0, z + r);
           }
         cell.space = E;
