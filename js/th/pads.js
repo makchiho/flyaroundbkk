@@ -2,7 +2,8 @@
 // the workers of the land and of the streets, and Node all ask here, for every blade of grass, so it is quick where there is no place.
 //
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
-//          over which the land comes up or down to it); cap: true only lowers the land, never fills]; where two overlap the later one counts
+//          over which the land comes up or down to it); cap: true only lowers the land, never fills;
+//          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   clear  [[[x, z], ...] | { poly, roads: true }]: outlines without the map's houses and trees, and without its roads if it says so
 import { list } from './list.js';
@@ -30,7 +31,7 @@ function index(places) {
   return out;
 }
 // off(x, z): metres outside it, 0 or less within
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false }) {
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     off = poly
@@ -43,7 +44,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -86,6 +87,17 @@ export function level(E, N, h, raw, sure) {
     }
   }
   return h;
+}
+/** Has a place taken the map's water away here? */
+export function dry(E, N) {
+  const L = near(E, N);
+  if (!L) return false;
+  for (const q of L) {
+    if (!q.pads.some((a) => a.dry)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    if (q.pads.some((a) => a.dry && a.off(x, z) <= 0)) return true;
+  }
+  return false;
 }
 /** Does something of the map stay at this point? what: 'house', 'tree' or 'road' */
 export function kept(E, N, what) {

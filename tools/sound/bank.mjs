@@ -11,6 +11,17 @@ for (const name of Object.keys(BANK)) {
   let ch = b.ch;
   if (BANK[name].loop) ch = ch.map((c) => Float32Array.from({ length: c.length * 2 }, (_, i) => c[i % c.length]));
   const g = 0.5 / peak(...ch);
-  wav(`${dir}/${name}.wav`, ch.map((c) => c.map((v) => v * g)), b.sr);
-  console.log(name.padEnd(20), ms.toFixed(0) + ' ms', (b.ch[0].length / b.sr).toFixed(2) + ' s', 'x' + b.ch.length, 'peak in the game', (b.gain * peak(...b.ch)).toFixed(3));
+  wav(
+    `${dir}/${name}.wav`,
+    ch.map((c) => c.map((v) => v * g)),
+    b.sr,
+  );
+  console.log(
+    name.padEnd(20),
+    ms.toFixed(0) + ' ms',
+    (b.ch[0].length / b.sr).toFixed(2) + ' s',
+    'x' + b.ch.length,
+    'peak in the game',
+    (b.gain * peak(...b.ch)).toFixed(3),
+  );
 }
