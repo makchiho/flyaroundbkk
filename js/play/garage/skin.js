@@ -251,6 +251,7 @@ uniform vec4 uT[16];
 uniform float uBack;    // 1 seen from the seat
 uniform vec4 uWipe;     // place of the wipers in their turn 0..1 (below 0: at rest), length of a turn in seconds, speed of the car m/s, -
 uniform vec3 uFilm;     // light the glass lets through: windscreen, sides, rear
+uniform sampler2D tInk;
 STREET
 // drops: tilt of the water's surface, and how much of the place is water. They grow, hang, and run off along \`flow\`
 vec3 drops(vec2 p, vec2 flow, float much) {

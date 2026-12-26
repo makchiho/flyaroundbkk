@@ -1,6 +1,7 @@
 // The vehicle you drive as you see it: make(id, look) builds it, pose(state) moves its parts and hangs it into the scene.
 //   look   { colour: [r, g, b] linear, variant, tone, seed }     as the traffic knows a vehicle
 //   state  { matrix: 16 numbers to scene metres (column-major), wheels: [{ up, steer, turn }], bars: angle of the steering wheel or handlebar,
+//            tail: of the engine at the stern,
 //            doors: [right, left] 0..1, kmh, revs 0..1, gear, wipe: 0..1 or -1, crank: radians, flags (1 brake, 2 left, 4 right, 8 lights,
 //            32 reverse), dents: [{ at, to, deep }], dirt 0..1, view: 'inside' | ... }
 import * as THREE from 'three';
@@ -22,14 +23,14 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
   // what each is built from: () => model, and the measurements its paint needs
   PLANS = {
     taxi: [
-      (s) => motorcar('taxi', CARS.taxi, s, { extra: taxiSign, variant: 1, free: false }),
+      (s, v) => motorcar('taxi', CARS.taxi, s, { extra: taxiSign, variant: v, free: false }),
       () => auto(CARS.taxi),
       { variant: 1 },
     ],
     sedan: [(s) => motorcar('sedan', CARS.sedan, s), () => auto(CARS.sedan)],
     hatch: [(s) => motorcar('hatch', CARS.hatch, s), () => auto(CARS.hatch)],
     suv: [(s) => motorcar('suv', CARS.suv, s), () => auto(CARS.suv)],
-    pickup: [(s) => motorcar('pickup', CARS.pickup, s, { extra: load }), () => auto(CARS.pickup)],
+    pickup: [(s, v) => motorcar('pickup', CARS.pickup, s, { extra: load, variant: v }), () => auto(CARS.pickup)],
     songthaew: [(s) => motorcar('pickup', CARS.pickup, s, { extra: load, variant: 2 }), () => auto(CARS.pickup), { variant: 2 }],
     van: [(s) => motorcar('van', VAN, s, { rows: [0, -0.85, -1.7] }), () => auto(CARS.van)],
     sports: [(s) => motorcar('sports', SPORTS, s, { extra: wing }), () => auto(SPORTS)],
@@ -80,7 +81,7 @@ export function make(id, look = {}) {
   const spec = SPECS[id],
     [build, plan, base = {}] = PLANS[id],
     L = { variant: 0, tone: 0, seed: 0.37, ...base, ...look },
-    model = build(spec, L.variant || base.variant || 0),
+    model = build(spec, L.variant),
     T = plan();
   if (model.styles) T.styles = model.styles;
   const { u, body, inside, glass } = skins(T, model.cab),
@@ -96,7 +97,7 @@ export function make(id, look = {}) {
     },
     M = { body: mesh(model.body, body, 0), inside: mesh(model.inside, inside, 0), glass: mesh(model.glass, glass, 40) },
     P = u.uG.value,
-    c = L.colour || paintOf(id, L.seed * 97);
+    c = (L.colour ??= paintOf(id, L.seed * 97));
   u.uPaint.value.set(c[0], c[1], c[2], L.variant + 8 * L.tone);
   if (model.roof) u.uRoof.value.set(model.roof[0], model.roof[1], model.roof[2], model.roof[3]);
   if (spec.kind === 'car' && !model.solo) u.uFilm.value.set(0.82, id === 'taxi' ? 0.6 : 0.5, 0.42);
@@ -104,6 +105,7 @@ export function make(id, look = {}) {
   group.matrixAutoUpdate = false;
   group.name = 'yours ' + id;
   scene.add(group);
+  const seen = new THREE.Vector3(NaN);
   const tris = [model.body, model.glass, model.inside].reduce((s, p) => s + (p ? p.tris : 0), 0);
   const it = {
     id,
@@ -130,7 +132,7 @@ export function make(id, look = {}) {
         g.premultiply(m1.makeTranslation(0, k.up || 0, 0));
       });
       if (model.fork) {
-        about(P[PART.fork], model.fork.at, model.fork.axis, -(s.bars || 0));
+        about(P[PART.fork], model.fork.at, model.fork.axis, -(s.tail ?? s.bars ?? 0));
         if (model.fork.wheel && W[0]) P[PART.fork].premultiply(m1.makeTranslation(0, (W[0].up || 0) * 0.35, 0)); // the fork springs
       }
       if (spec.bars?.r) {
@@ -177,13 +179,20 @@ export function make(id, look = {}) {
       });
       it.view = s.view;
       it.matrix.fromArray(s.matrix);
-      it.place();
+      const inHere = s.view === 'inside';
+      u.uBack.value = inHere ? 1 : 0;
+      if (model.solo) {
+        M.body.visible = !inHere;
+        M.inside.visible = M.glass.visible = inHere;
+      }
+      seen.x = NaN;
     },
-    // The eye of the picture about to be drawn: called once more when the camera has moved
+    // everything is drawn from the eye of the very picture, which moves after pose()
     place() {
       const me = u.uMe.value,
-        eye = camera.position,
-        inHere = it.view === 'inside';
+        eye = camera.position;
+      if (seen.equals(eye)) return;
+      seen.copy(eye);
       me.copy(it.matrix);
       me.elements[12] -= eye.x;
       me.elements[13] -= eye.y;
@@ -195,23 +204,27 @@ export function make(id, look = {}) {
         ey = v.y,
         ez = v.z;
       for (let i = 0; i < 16; i++) u.uE.value[i].set(ex, ey, ez).applyMatrix4(m0.copy(P[i]).invert());
-      u.uBack.value = inHere ? 1 : 0;
-      if (model.solo) {
-        M.body.visible = !inHere;
-        M.inside.visible = M.glass.visible = inHere;
-      }
-      group.matrixWorldNeedsUpdate = false;
+    },
+    /** the look of another one of the same kind; false when that one is built differently */
+    dress(look) {
+      if (look.variant !== L.variant && (model.solo || ['taxi', 'pickup'].includes(id))) return false;
+      Object.assign(L, look);
+      it.paint(L.colour);
+      return true;
     },
     paint(colour) {
       u.uPaint.value.set(colour[0], colour[1], colour[2], L.variant + 8 * L.tone);
       L.colour = colour;
     },
+    // where a point of the handlebar is now that it has been turned
+    bar: (p, out) => v.set(p[0], p[1], p[2]).applyMatrix4(P[PART.fork]).toArray(out),
     done() {
       scene.remove(group);
       for (const k in M) if (M[k]) (M[k].geometry.dispose(), M[k].material.dispose());
     },
   };
   it.matrix = new THREE.Matrix4();
+  for (const k in M) if (M[k]) M[k].onBeforeRender = it.place;
   it.scale = spec.engine?.max ? spec.engine.max / 1000 : 1;
   return it;
 }

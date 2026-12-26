@@ -465,6 +465,15 @@ export const leave = (v) => {
   if (i >= 0) q.splice(i, 1);
   cars.delete(v);
 };
+/** and puts it back where it left */
+export function join(v) {
+  const { q } = v.lane;
+  let i = q.length;
+  while (i > 0 && q[i - 1].p < v.p) i--;
+  q.splice(i, 0, v);
+  v.v = 0;
+  cars.add(v);
+}
 export function step(dt) {
   clock += dt;
   if (foreign.length || walls.size) obstruct();
