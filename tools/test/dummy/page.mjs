@@ -151,7 +151,7 @@ class Worker {
   }
 }
 /** Opens js/main.js at an address and waits until it says that it is ready. -> window.B */
-export async function open(query, { ms = 300000 } = {}) {
+export async function open(query, { ms = 900000 } = {}) {
   const w = globalThis,
     put = (k, value) => Object.defineProperty(w, k, { value, writable: true, configurable: true });
   const document = element('document');

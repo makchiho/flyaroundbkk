@@ -36,7 +36,7 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 
 ## How to look at it
 - `node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] [--win]` starts the **whole page** in Node on a card that draws nothing:
-  errors, uniforms missing or never declared, things that do not keep their place over a shift. One to three minutes on a busy machine. It does
+  errors, uniforms missing or never declared, things that do not keep their place over a shift. One to three minutes; more than five at load 60. It does
   not compile shaders. Always before a picture. `LOUD=1` shows progress, `LINES=99` more of the differences.
 - `node --expose-gc tools/test/memory.mjs [--phone]` the journey (some minutes, up to 3 GB).
 - Seconds: `node tools/test/{frame,streaming,distance,pads,mapfiles,worker,roadbed,solid}.mjs`; `worker.mjs a_b` for one tile.
@@ -44,8 +44,9 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `node tools/dev/frames/plinth.mjs lon,lat` how high houses stand on their bare foot round a place.
 
 ## Known faults, worst first
-@@STATE@@
-2. A tile full of houses takes long in the worker: Chiang Mai's middle (36 500 boxes) 12 s on a machine with load 40, where 2 s would be right. It has not been
+1. Solids fail on hilly ground: `this.land is not a function`, `js/play/cells.js:134` (`foot`). The branch of `walk` has it repaired
+   (643cfd5: `land.at(x - O.x, z - O.z)`); merge that instead of repairing it twice. Until then `page.mjs` ends with "page: FAULTS" on Bangkok's rim.
+2. A tile full of houses takes long in the worker: Chiang Mai's middle (36 500 boxes) 12 s at load 40, 22 s at load 60, where 2 s would be right. It has not been
    timed on a quiet machine. The heights under houses and roads are the first suspects.
 3. Where a land tile is missing the ground jumps to the coarse sheet, and houses on the seam stood on feet of up to 307 m (east of Chiang Mai,
    tile -7_28, before houses were cut into slopes). Goes when the tile is there; until then a limit would do no harm.
@@ -63,7 +64,7 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `js/engine.js` must not import `js/cut.js`: the two then wait for each other ("Cannot access 'S' before initialization"). Hence `hooks.under`.
 - Country roads test depth and are pulled a little to the eye (`uPull`); Bangkok's are painted in order as before.
 - Far squares belong to one frame each. When two frames shared a square, letting go of one took the square from the other.
-- The shape of a pavement must have a bounding sphere of its own: the cell's is moved by the shift, and the pavement vanished 80 km away.
+- The shape of a pavement must have a bounding sphere of its own: the cell's is moved by the shift already, and the sphere was then 80 km off.
 - `js/land/show.js` must carry every uniform of its shader (`uHills` once lacked and stopped phones). `page.mjs` finds that now.
 
 ## Who waits for what
