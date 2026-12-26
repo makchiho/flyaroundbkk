@@ -130,7 +130,8 @@ export class Mover {
       if (this.act.mine && this.act.t > T) ((this.idle.act = null), (this.act = null));
       else play(this, p, this.act.name, ACTS[name].loops ? this.act.t : min(this.act.t, T));
     } else this.act = null;
-    const now = mode + '/' + (this.act && ACTS[this.act.name].whole ? this.act.name : ''),
+    const did = this.act && ACTS[this.act.name],
+      now = mode + '/' + (did?.whole || did?.loops ? this.act.name : ''), // what is held until it is over has no end of its own
       jump = now !== this.now && !first;
     this.now = now;
     this.head(p, S, dt);

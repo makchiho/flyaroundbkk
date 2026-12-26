@@ -113,7 +113,8 @@ let now = null, // where the train is in this frame
 const part = () => me.trip.parts[me.part];
 const seats = () => {
   const p = poolFor(part().name, 0);
-  return p ? [...(p.seats || []), ...(p.beds || [])] : [];
+  // nobody sits down on another player
+  return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || !play.online?.taken(...world(...s.hip))) : [];
 };
 const rects = (p) => p.model.walk || [];
 const floorAt = (p, x, z) => {
@@ -363,6 +364,7 @@ play.mode_('ride', {
     transit.mine = null;
     play.ride = null;
     play.tell('ride', null);
+    play.hero?.aboard?.(null);
     play.hero?.stand?.();
     play.hero?.hide?.();
     me.trip = null;
@@ -446,17 +448,23 @@ play.mode_('ride', {
   },
 });
 const turn = (a) => a - 2 * PI * Math.round(a / (2 * PI));
-const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
+const flat = { y: 0, nx: 0, ny: 1, nz: 0 },
+  deck = E.ride.matrix.clone();
 function body(dt, p, s) {
   me.t += dt;
   const h = play.hero;
   if (!h?.pose) return;
   const m = play.me;
-  flat.y = m.y;
+  const here = [s ? s.hip[0] : me.x, s ? s.hip[1] - 0.52 : (floorAt(p, me.x, me.z) ?? p.model.floor), s ? s.hip[2] : me.z],
+    yaw = m.yaw + at.a; // there x is the nose, and yaw counts from minus z
+  flat.y = here[1];
   h.show?.();
-  h.place(m.x, m.y, m.z, m.yaw);
+  // in the axes of the carriage, or the feet would stay behind on the rails
+  matrix(at, deck.elements);
+  h.aboard?.(deck);
+  h.place(here[0], here[1], here[2], yaw);
   h.head?.(outside);
-  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(m.yaw) * (me.speed || 0), vy: 0, vz: -cos(m.yaw) * (me.speed || 0), ground: () => flat }, dt); // prettier-ignore
+  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(yaw) * (me.speed || 0), vy: 0, vz: -cos(yaw) * (me.speed || 0), ground: () => flat, ...play.online?.doing }, dt); // prettier-ignore
 }
 function up() {
   // to the nearest place one can stand on

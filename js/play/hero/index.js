@@ -66,6 +66,17 @@ const WORLD = { p: [0, 0, 0] },
   P1 = new THREE.Vector3(),
   Q0 = new THREE.Quaternion(),
   Q1 = new THREE.Quaternion();
+// what can be done sitting down. Under the roof of a car nobody throws up their arms, and whoever drives keeps a hand on the wheel
+const SEATED = new Set(['wave', 'point', 'wai', 'cheer', 'photo', 'phone', 'eat', 'drink', 'stretch', 'scratch', 'wipe']),
+  INSTEAD = { dance: 'cheer' },
+  LOW = { cheer: 'wave', stretch: 'wave' };
+function seated_(doing, seat, driver, ride) {
+  if (!doing?.act) return null;
+  let act = INSTEAD[doing.act] ?? doing.act;
+  if (seat.style === 'car') act = LOW[act] ?? act;
+  if (driver && Math.abs(ride.speed ?? 0) > 0.5 && act !== 'point') act = act === 'wave' || act === 'cheer' ? 'wave' : null;
+  return SEATED.has(act) ? { act, t: doing.t } : null;
+}
 /** One person. The player is the first; extra() gives more */
 class Person {
   constructor(first) {
@@ -74,6 +85,7 @@ class Person {
     this.outfit = null;
     this.wanted = true;
     this.at = null; // { x, y, z, yaw }
+    this.deck = null; // the carriage one is in, see aboard()
     this.lag = null; // the hem, see hem()
     this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
     this.wind = [0, 0, 0];
@@ -143,6 +155,11 @@ class Person {
   place(x, y, z, yaw) {
     this.at = { x, y, z, yaw };
   }
+  /** in a train or on a ferry: from now on place() and pose() are in the axes of this Matrix4, which is read at every pose(); null: the ground */
+  aboard(matrix = null) {
+    if (!matrix !== !this.deck) this.glide = this.seated = null;
+    this.deck = matrix;
+  }
   pose(S = {}, dt = 0) {
     if (!this.at) return;
     const { x, y, z, yaw } = this.at,
@@ -153,14 +170,16 @@ class Person {
       .scale(one.setScalar(this.k))
       .setPosition(x, y, z);
     this.slide(dt, m4);
+    // hair and hems feel what one does in there, not that the train moves
+    if (this.deck) return void this.after(dt, spare.multiplyMatrices(this.deck, m4), S, m4);
     this.after(dt, m4, S);
     if (this.first) {
       E.ride.on = true;
       E.ride.matrix.copy(m4);
     }
   }
-  /** in or on a vehicle; place: which seat, 0 the driver's */
-  sit(ride, dt = 0, place = 0) {
+  /** in or on a vehicle; place: which seat, 0 the driver's; doing: { act, t }, a gesture meanwhile */
+  sit(ride, dt = 0, place = 0, doing = null) {
     const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
     // the vehicle looks along x with z to the right, the body along z with x to the left
     const two = s.style === 'bike' || s.style === 'cycle',
@@ -168,7 +187,7 @@ class Person {
     if (!sits) this.settle(ride, s, two ? 0.7 : 1.1);
     this.at = { x: 0, y: 0, z: 0, yaw: 0 };
     const g = this.glide;
-    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? g.t / g.T : 0, blend: g && !sits ? g.T * 0.85 : undefined }, floor_); // prettier-ignore
+    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? g.t / g.T : 0, blend: g && !sits ? g.T * 0.85 : undefined, ...seated_(doing, s, !place, ride) }, floor_); // prettier-ignore
     const h = s.hip;
     m4.set(0, 0, 1, h[0], 0, 1, 0, h[1] - this.rest[0][1] * this.k, -1, 0, 0, h[2], 0, 0, 0, 1);
     m4.scale(one.setScalar(this.k));
@@ -213,17 +232,18 @@ class Person {
     M.compose(P0.lerp(P1, e), Q0.slerp(Q1, e), one);
     M.elements[13] += g.high * Math.sin(PI * u);
   }
-  after(dt, M, S) {
+  after(dt, M, S, L = M) {
     const { frame, mover } = this;
     (this.last ??= new THREE.Matrix4()).copy(M);
     this.lastAt = performance.now();
     frame.bend(mover.pose);
-    const e = M.elements;
+    const e = M.elements,
+      l_ = L.elements;
     this.weather(dt, e, S);
     this.soft.step(
       dt,
       frame,
-      { x: e[12], y: e[13], z: e[14], yaw: PI - Math.atan2(e[8], e[10]), k: this.k },
+      { x: l_[12], y: l_[13], z: l_[14], yaw: PI - Math.atan2(l_[8], l_[10]), k: this.k },
       this.wind,
       this.damp,
     );
@@ -258,7 +278,7 @@ class Person {
     u.uStride.value.set(...mover.stride);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
-    this.hem(dt, M, u);
+    this.hem(dt, L, u);
     u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
     u.uSweat.value = S.hot ?? 0;
     if (!this.posed) {
@@ -271,7 +291,7 @@ class Person {
     if ((this.nextLook = (this.nextLook ?? 0) - dt) <= 0) {
       this.nextLook = 0.6;
       const [x, y, z] = [e[12], e[13] + 1.9, e[14]],
-        car = this.seated?.seat.style === 'car';
+        car = this.deck || this.seated?.seat.style === 'car';
       this.open = car
         ? 0
         : solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1
@@ -285,7 +305,7 @@ class Person {
     this.rained = water ? 1 : Math.max(0, Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 : -0.0016)));
     this.damp = Math.max(this.rained, S.wet ?? 0);
     const w = this.wind,
-      k = (0.35 + 0.65 * this.open) * (this.seated?.seat.style === 'car' ? 0 : 1),
+      k = (0.35 + 0.65 * this.open) * (this.deck || this.seated?.seat.style === 'car' ? 0 : 1),
       s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
     w[0] = (air?.wind[0] ?? 0) * k - (s * e[8]) / this.k;
     w[2] = -(air?.wind[1] ?? 0) * k - (s * e[10]) / this.k;
@@ -348,9 +368,12 @@ export async function init() {
   floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
   hooks.shift.push((dx, dz) => {
     for (const p of people) {
-      p.mover.shift(dx, dz);
-      p.soft.shift(dx, dz);
-      if (p.at) ((p.at.x += dx), (p.at.z += dz));
+      // aboard something everything is measured from there
+      if (!p.deck) {
+        p.mover.shift(dx, dz);
+        p.soft.shift(dx, dz);
+        if (p.at) ((p.at.x += dx), (p.at.z += dz));
+      }
       for (const f of [p.figure]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
       for (const m of [p.last, p.seated ? null : p.glide?.from]) if (m) ((m.elements[12] += dx), (m.elements[14] += dz)); // prettier-ignore
     }
@@ -362,7 +385,8 @@ export const look = (outfit) => you().look(outfit);
 export const outfit = () => you().outfit;
 export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
 export const pose = (state, dt) => you().pose(state, dt);
-export const sit = (ride, dt, seat) => you().sit(ride, dt, seat);
+export const sit = (ride, dt, seat, doing) => you().sit(ride, dt, seat, doing);
+export const aboard = (matrix) => you().aboard(matrix);
 export const stand = () => {};
 export const show = (yes) => you().show(yes);
 export const hide = () => you().hide();

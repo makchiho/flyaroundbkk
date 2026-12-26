@@ -8,11 +8,12 @@ import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
 import { MODE, BIT, RIDERS, WHY } from './wire.js';
 import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
-import { mine, forget, gesture, vehicle, kinds, onSome, me } from './me.js';
+import { mine, forget, gesture, doing, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
+import * as rail from './aboard.js';
 
 // ---- where the server is ----
 // Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
@@ -208,7 +209,7 @@ export const online = {
     if (Number.isInteger(i) && PHRASES[i]) {
       net.say(i);
       said = { words: words(PHRASES[i][1], PHRASES[i][2]), till: performance.now() + 4500 };
-      if (/wave|hello/.test(PHRASES[i][0]) && play.mode === 'foot') online.act('wave');
+      if (/wave|hello/.test(PHRASES[i][0])) online.act('wave');
     } else if (typeof i === 'string') {
       const [what, k] = i.split(' ');
       if (what === 'act') online.act(k);
@@ -217,7 +218,7 @@ export const online = {
   },
   act(name) {
     gesture(name);
-    play.act?.(name, GESTURES.find((g) => g[0] === name)?.[3] ?? 3);
+    if (play.mode === 'foot') play.act?.(name, GESTURES.find((g) => g[0] === name)?.[3] ?? 3);
   },
   get name() {
     return words(nameOf(S.name, 'en'), nameOf(S.name, 'th'));
@@ -307,8 +308,14 @@ export const online = {
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
-  carrier: null,
-  aboard: null,
+  carrier: rail.carrier,
+  aboard: rail.aboard,
+  /** what my hands do just now, for whoever moves my body while I sit: null or { act, t } */
+  get doing() {
+    return doing();
+  },
+  /** does another player sit there? x, y, z: the hips, in the scene */
+  taken: (x, y, z) => others.taken(x, y, z),
   clock,
   levels: others.levels,
   get traffic() {
@@ -428,7 +435,7 @@ export function update(dt) {
     if (v?.on) ((p.E = v.x + O.x), (p.N = -v.z - O.z), (p.y = v.y - (o.host ? 0.8 : 0)));
     else ((p.E = o.s.E), (p.N = o.s.N), (p.y = o.s.y));
     p.d = o.d;
-    p.yaw = o.s.yaw;
+    p.yaw = v?.on ? v.yaw : o.s.yaw;
     p.friend = o.friend;
     p.colour = o.look.colour;
     p.away = o.s.mode === MODE.away; // looks at the map just now

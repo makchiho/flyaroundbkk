@@ -79,7 +79,7 @@ if (isMainThread) {
           .find((o) => o?.id === 'in')
           .go(),
       );
-      await until(b, (g) => g.play.mode === 'ride', 'the seat');
+      await until(b, (g) => g.play.mode === 'guest', 'the seat');
       await a((g) => g.go({ v: 12 }));
       await sleep(4000);
       const d = await b((g) => Math.hypot(g.play.me.vx, g.play.me.vz));
@@ -105,7 +105,7 @@ if (isMainThread) {
       await a((g) => g.online.asks.answer(true));
       await until(b, (g) => g.hints.some((h) => /is coming for you/.test(h)), 'a driver');
       await b((g) => g.online.sit(g.online.near[0].id));
-      await until(b, (g) => g.play.mode === 'ride', 'the seat');
+      await until(b, (g) => g.play.mode === 'guest', 'the seat');
       await until(a, (g) => g.goal?.[1] === 9600, 'the way to be shown to the driver');
       await a((g) => g.go({ v: 45 }));
       await until(a, (g) => g.S.N > 9560, 'the way there', 20000);
@@ -162,6 +162,40 @@ if (isMainThread) {
       for (const p of two) await until(p, (g) => g.online.near[0]?.friend, 'the friend');
       await b((g) => g.online.visit(g.online.near[0].id));
       assert(await b((g) => Math.hypot(g.play.me.x - g.online.near[0].E, g.play.me.z + g.online.near[0].N) < 20 || g.play.mode === 'foot')); // prettier-ignore
+    });
+    await test('two friends in one train stay in their places', async () => {
+      // the same train for both, from the timetable: one sits, the other one stands two metres away and then walks up to them
+      const on = (p, seat) => p(async (g, seat) => {
+        g.T ??= await g.trains((n) => import('node:fs/promises').then((f) => f.readFile(new URL('../js/th/transit/data/' + n, 'file://' + process.cwd() + '/server/'))), ['south']);
+        const { transit, trains } = g.T, l = transit.lines.find((q) => q.id === 'south');
+        let best = null;
+        // Hua Hin and round about, one that runs fast for the next minute
+        l.each(transit.time(), 100000, 500000, (no, way, kind, s, v) => kind !== 'freight' && Math.abs(v) > 20 && (!best || no * 2 + way < best[0]) && (best = [no * 2 + way, no, way]));
+        const trip = trains.train(l, best[1], best[2]);
+        trains.aboard(trip, { x: 0, z: 0 });
+        transit.me.seat = seat;
+        g.key = trip.key;
+        return trip.key;
+      }, seat); // prettier-ignore
+      const keys = [await on(a, { hip: [1, 1.7, 0.9], f: 1 }), await on(b, null)];
+      assert(keys[0] === keys[1], 'two trains: ' + keys);
+      const inside = (p) => p((g) => {
+        const o = g.online.near[0], c = g.online.carrier(g.online.aboard().id), q = c.clone().invert(), f = (E, y, N) => { const v = g.play.ctx_v(E, y, N).applyMatrix4(q); return [v.x, v.y, v.z]; };
+        return { v: Math.hypot(g.play.me.vx, g.play.me.vz), me: [g.online.aboard().x, g.online.aboard().z], o: f(o.E, o.y, o.N), taken: g.online.taken(...g.play.ctx_v(o.E, o.y + 0.52, o.N).toArray()) };
+      }); // prettier-ignore
+      for (const p of two)
+        await until(p, (g) => g.online.near.length === 1 && g.online.near[0].d < 12, 'the friend in the train');
+      await sleep(3000);
+      let worst = 0;
+      for (let k = 0; k < 20; k++, await sleep(100)) {
+        const [p, q] = await Promise.all([inside(a), inside(b)]);
+        assert(p.v > 5, 'the train stands');
+        worst = Math.max(worst, Math.hypot(p.o[0] - q.me[0], p.o[2] - q.me[1]), Math.hypot(q.o[0] - p.me[0], q.o[2] - p.me[1]));
+        assert(q.taken && !p.taken, 'the seat of the one who sits is taken, the place of the other one is not');
+      }
+      console.log('      at', (await inside(a)).v.toFixed(0), 'm/s nobody is further than', (worst * 100).toFixed(1), 'cm from their place in the carriage'); // prettier-ignore
+      assert(worst < 0.06);
+      for (const p of two) await p((g) => (g.play.enter('foot', { x: 0, z: 0 }), g.go({ mode: 'foot', E: 0, N: 0, v: 0 })));
     });
     console.log('bytes', await a((g) => g.online.traffic));
   } catch (e) {

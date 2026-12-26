@@ -22,6 +22,6 @@ pages() {
 case ${1:-all} in server | all) server open 8792 & server full 8793 & server halls 8795 & ;; esac
 case ${1:-all} in pages | all) pages & ;; esac
 wait # those above measure times to the hundredth of a second; the sums below would take the processor from them
-case ${1:-all} in node | all) for t in words track bodies same; do say $t node tools/test/online-$t.mjs & done; say map node tools/test/online-same.mjs map & ;; esac
+case ${1:-all} in node | all) for t in words track bodies same aboard; do say $t node tools/test/online-$t.mjs & done; say map node tools/test/online-same.mjs map & ;; esac
 wait
 ! grep -q ^FAILED "$L/all"

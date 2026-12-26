@@ -102,6 +102,7 @@ function fill(eye, w) {
       if (!taken(T.key, i, n, p.name)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
+      if (play.online?.taken(...q)) return; // a friend sits there
       if (d < 0.75 || d > (seated.has(id) ? FAR : NEAR)) return;
       want.push([d, id, i, n, s]);
     });

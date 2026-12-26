@@ -156,11 +156,12 @@ function crowd(P, o, x, y, z, yaw, dt, sitting) {
     if (outfits.size > 300) outfits.clear();
     outfits.set(key, (w = P.outfitOf(seed, 'bench', arms)));
   }
-  const speed = sitting ? 0 : hypot(s.vE, s.vN);
+  const speed = sitting ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN);
   v.step = ((v.step ?? 0) + (speed * dt) / P.strideOf(max(speed, 0.6), seed, w)) % 1000;
   P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0); // prettier-ignore
   levels.crowd++;
 }
+const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
 const LIST = [],
   ride = (o, id, m) => {
     // what the body wants to know about the seat it sits on, as js/play/garage/SEAMS.md has it
@@ -204,6 +205,7 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
       const p = at(c, [s.on.x, s.on.y, s.on.z]);
       [x, y, z] = [p.x, p.y, p.z];
       yaw = Math.atan2(c.elements[0], -c.elements[2]) + s.on.yaw;
+      (v.deck ??= new THREE.Matrix4()).copy(c);
     } else if (s.mode === MODE.drive || s.mode === MODE.boat || s.mode === MODE.fly) id = idOf(o.look.kind) ?? 'sedan';
     v.d = hypot(x - eye.x, y - eye.y, z - eye.z);
     if (s.mode === MODE.foot && v.d < 60 && !s.on) {
@@ -294,7 +296,14 @@ export function draw(others, dt, { riding, mine, people }) {
         doing = { act, t: act ? s.age : undefined },
         in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
       if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
-      else {
+      else if (s.on) {
+        // in the axes of the carriage, or the feet would stay behind on the rails
+        flat.y = s.on.y;
+        a.aboard?.(v.deck);
+        a.place(s.on.x, s.on.y, s.on.z, s.on.yaw + PI / 2);
+        a.pose({ mode: s.bits & BIT.sits ? 'sit' : 'foot', vx: s.on.vx, vy: 0, vz: s.on.vz, ground: () => flat, ...doing }, dt);
+      } else {
+        a.aboard?.(null);
         a.place(v.x, v.y, v.z, v.yaw);
         const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
         a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, ...doing }, dt);
@@ -309,7 +318,17 @@ export function draw(others, dt, { riding, mine, people }) {
       const hip = drives ? (seatsOf(v.id)[0] ?? [0, 0.8, 0]) : v.seat,
         q = at((drives ? v : (host.view ?? host)).matrix, [hip[0] + 0.04, hip[1] - 0.54, hip[2]]); // prettier-ignore
       crowd(P, o, q.x, q.y, q.z, v.yaw, dt, true);
-    } else crowd(P, o, v.x, v.y - (s.mode === MODE.swim || s.mode === MODE.dive ? 0.2 : 0), v.z, v.yaw, dt, s.mode === MODE.sit);
+    } else
+      crowd(
+        P,
+        o,
+        v.x,
+        v.y - (s.mode === MODE.swim || s.mode === MODE.dive ? 0.2 : 0),
+        v.z,
+        v.yaw,
+        dt,
+        s.mode === MODE.sit || (!!s.on && !!(s.bits & BIT.sits)),
+      );
   }
   list.length = n;
 }
@@ -339,6 +358,14 @@ export function solids(x, z, r, out = [], walking = false) {
   return out;
 }
 export const nearest = () => LIST;
+/** does one of them sit there, in a train or boat? x, y, z: the hips */
+export function taken(x, y, z) {
+  for (const o of LIST) {
+    const v = o.view;
+    if (v?.on && o.s.on && o.s.bits & BIT.sits && hypot(v.x - x, v.y + 0.52 - y, v.z - z) < 0.42) return true;
+  }
+  return false;
+}
 let push = null; // told when I run into one
 export function init(c) {
   ctx = c;

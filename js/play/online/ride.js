@@ -1,9 +1,9 @@
-// On somebody else's back seat: the mode 'ride' of js/play/index.js. The vehicle is moved by its driver's messages (others.js); here one only sits,
+// On somebody else's back seat: the mode 'guest' of js/play/index.js ('ride' are the trains and boats). The vehicle is moved by its driver's messages (others.js); here one only sits,
 // looks about, waves and gets off again. The hud shows it like any other ride.
 import { play } from '../index.js';
 import { hooks } from '../../hooks.js';
 import * as E from '../../engine.js';
-import { kinds, WET } from './me.js';
+import { kinds, WET, doing } from './me.js';
 import { seatsOf, halfOf } from './others.js';
 import { nameOf } from './words.js';
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ let on = null, // { o: Other, seat }
   shifted = null;
 // net: Net, step(dt): everybody to their places for this picture, before I sit down on mine
 export function init({ net, step }) {
-  play.mode_('ride', {
+  play.mode_('guest', {
     start(how) {
       on = { o: how.on, seat: how.seat };
       const id = on.o.view?.id ?? 'sedan',
@@ -52,10 +52,12 @@ export function init({ net, step }) {
         E.ride.on = true;
         E.ride.matrix.copy(v.matrix);
       }
-      play.hero?.sit?.(R, dt, on.seat); // the first seat is the driver's
-      play.offer = speed < 3 ? { id: 'out', en: 'Get off', th: 'ลงรถ' } : null;
+      play.hero?.show?.(true);
+      play.hero?.head?.(!play.view?.eyes);
+      play.hero?.sit?.(R, dt, on.seat, doing()); // the first seat is the driver's
       if (i.use && speed < 3) net.off();
     },
+    offer: () => (play.ride?.speed < 3 ? { id: 'out', d: 0, en: 'Get off', th: 'ลงรถ', go: () => net.off() } : null),
     stop() {
       on = null;
       play.ride = null;
@@ -75,8 +77,8 @@ export function init({ net, step }) {
   });
   net.on('seat', (who, host, seat) => {
     if (who !== 'me') return;
-    if (host) play.enter('ride', { on: host, seat });
-    else if (play.mode === 'ride') {
+    if (host) play.enter('guest', { on: host, seat });
+    else if (play.mode === 'guest') {
       // down on the side of the pavement: Thailand drives on the left
       const p = last ?? play.me,
         w = (last?.hw ?? 0.8) + 0.6;
