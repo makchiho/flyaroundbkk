@@ -44,7 +44,7 @@ export const PRICES = [
 ];
 /** a card with a price on a stick; P: the place, for its lettering */
 export function tag(P, g, text, w = 0.13) {
-  if (!g.close) return g.ink('sign', 0xf4efe0).quad([-w / 2, 0.05, 0.02], [w / 2, 0.05, 0.02], [w / 2, 0.05 + w * 0.6, 0], [-w / 2, 0.05 + w * 0.6, 0], { U: [[0, 0], [0, 0], [0, 0], [0, 0]] }); // prettier-ignore
+  if (!g.close) return g.ink('plain', 0xf4efe0).quad([-w / 2, 0.05, 0.02], [w / 2, 0.05, 0.02], [w / 2, 0.05 + w * 0.6, 0], [-w / 2, 0.05 + w * 0.6, 0]); // prettier-ignore
   g.ink('bamboo').box(0, 0, -0.01, 0.008, 0.08, 0.006);
   return g.at(0, 0.05, 0, 0, w / 1.7, (g) => P.sign(g.tilt(-8), [text], 1.7, 1, { back: [0xf6f0dc, 0xf0d84a, 0xf4b8a8][text.length % 3], ink: 0xb01c18, frame: false, thick: 0, weight: 700 })); // prettier-ignore
 }
@@ -164,7 +164,7 @@ export function awning(g, stripes = false, colour = COPY) {
       }
   }
   // the hem that hangs from its front edge
-  if (g.fine) for (let i = 0; i < 9; i++) { const a = i / 9 - 0.5, b = (i + 1) / 9 - 0.5; g.ink('cloth', stripes && i & 1 ? 0xe8e2d2 : colour, { age: 0.3 }).quad([a + 0.012, Y(1, a) - 0.075, 1.002], [b - 0.012, Y(1, b) - 0.075, 1.002], [b, Y(1, b), 1], [a, Y(1, a), 1], { E: false, p: [0.08, 0.08, 0, 0] }); } // prettier-ignore
+  if (g.fine) for (let i = 0; i < 9; i++) { const a = i / 9 - 0.5, b = (i + 1) / 9 - 0.5; g.ink('cloth', stripes && i & 1 ? 0xe8e2d2 : colour, { age: 0.3 }).quad([a + 0.012, Y(1, a) - 0.075, 1.002], [b - 0.012, Y(1, b) - 0.075, 1.002], [b, Y(1, b), 1], [a, Y(1, a), 1], { E: false, p: [0.025, 0.025, 0.02, 0.02] }); } // prettier-ignore
   for (let i = from * 2; i < g.n * 2; i++) g.W[i] *= 3; // a finer weave: it is drawn two or three times as large
   return g;
 }
