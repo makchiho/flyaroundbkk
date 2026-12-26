@@ -719,7 +719,7 @@ export function waterKind(E, N) {
 }
 export function kind(E, N) {
   const t = find(E, N);
-  if (t?.k && old(E, N)) return !within(E, N, 0, BLEND) && t.s && shore(t, E, N) > 0 ? 9 : 6; // Bangkok's rivers go on through the blend
+  if (t?.k && within(E, N, 0, BLEND)) return 6; // where the two grounds mix the country's has its own rivers and fields
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
