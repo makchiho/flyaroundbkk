@@ -14,9 +14,10 @@ import map_space as space
 from map_base import BLOCK, CELL, box_of, degrees, finished, lonlat, metres, names, say
 from map_fetch import batches
 
-from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column
+from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column, corners
 
 LEAST = 11  # square metres: smaller things are left out
+SKEW = 0.92  # of its rectangle: a house that fills less of it is looked at more closely
 TOWN = 230  # buildings in a cell from which on heights are read from space
 COLUMNS = ["id", "geometry", "height", "num_floors", "min_height", "class", "subtype", "is_underground", "has_parts", "names"]
 
@@ -47,6 +48,23 @@ SHARE = np.array(
     ],
     "f4",
 )
+
+
+# What a building is used for, where the map or the ground it stands on tells (0: nobody knows)
+USE = dict(school=1, hospital=2, office=3, hotel=4, factory=5, farm=6, greenhouse=7, shop=8, home=9, fuel=10, prayer=11, temple=12, sports=13)
+USED = dict(
+    school=("school", "university", "college", "kindergarten", "library"),
+    hospital=("hospital", "clinic"),
+    office=("office", "government", "civic", "public", "fire_station", "post_office"),
+    hotel=("hotel",),
+    factory=("factory", "industrial", "warehouse", "manufacture"),
+    farm=("agricultural", "barn", "farm", "farm_auxiliary", "cowshed", "sty", "stable", "silo"),
+    greenhouse=("greenhouse", "glasshouse"),
+    shop=("retail", "commercial", "supermarket", "kiosk"),
+    prayer=("mosque", "church", "chapel", "cathedral", "synagogue", "presbytery"),
+    sports=("sports_hall", "sports_centre", "stadium", "grandstand", "pavilion"),
+)
+USED_SUB = dict(education="school", medical="hospital", civic="office", industrial="factory", agricultural="farm", commercial="shop")
 
 
 def region(lon, lat):
@@ -108,8 +126,8 @@ def read(I, J):
                 cls=cls.astype("U24"),
                 sub=column(t, "subtype", str)[i].astype("U24"),
                 label=np.array(label, "U40")[i],
-                # only outlines that are far from a rectangle are drawn as they are
-                geo=np.where(area[ok] < 0.83 * b[ok, 2] * b[ok, 3], np.where(area[ok] > 130, geo[ok], None), None),
+                # an outline is needed only where it differs from its rectangle
+                geo=np.where(area[ok] < SKEW * b[ok, 2] * b[ok, 3], geo[ok], None),
             )
         )
 
@@ -159,6 +177,19 @@ def measured(B, box, cells):
     return out
 
 
+def joined(b, near):
+    """Whether a building shares the wall of a long side with the next one that runs the same way: 0 no, 1 as one of a pair, 2 in a row of three
+    or more. near: numbers of the neighbours of each building."""
+    ex, ey = np.cos(b[:, 4])[:, None], np.sin(b[:, 4])[:, None]
+    dx, dy = b[near, 0] - b[:, :1], b[near, 1] - b[:, 1:2]
+    ahead, aside = dx * ex + dy * ey, dy * ex - dx * ey
+    wall = np.abs(np.abs(aside) - (b[near, 3] + b[:, 3:4]) / 2) < 1.2
+    level = np.abs(ahead) < 0.35 * np.minimum(b[near, 2], b[:, 2:3]) + 2
+    same = wall & level & (np.abs(np.sin(b[near, 4] - b[:, 4:5])) < 0.2) & (near != np.arange(len(b))[:, None])
+    sides = (same & (aside > 0)).any(1).astype(int) + (same & (aside < 0)).any(1)
+    return np.maximum(sides, (np.where(same, sides[near], 0)).max(1))
+
+
 def streets(B, L):
     """Distance to the nearest edge of a street, its class, and whether the long side runs along it."""
     n = len(B["area"])
@@ -196,6 +227,68 @@ def streets(B, L):
         better = ok & ((gap < 14) if most == 4 else True)
         far, cls, along = np.where(better, gap, far), np.where(better, C[m][i], cls), np.where(better, np.abs(np.cos(turn)), along)
     return far, cls, along
+
+
+def intrudes(b, geo, i, L):
+    """Which of the houses i have a rectangle that reaches into a street while their walls stay out of it."""
+    out = np.zeros(len(b), bool)
+    use = [r for r in L if r[0] < 8 and not r[2] & 48]  # not over bridges or through tunnels
+    if not len(i) or not use:
+        return out
+    ways, half = np.array([shapely.linestrings(r[3]) for r in use]), np.array([r[1] / 2 for r in use])
+    box = corners(b[i])
+    way, k = shapely.STRtree(box).query(ways, predicate="dwithin", distance=half + 0.2)
+    out[i[k[shapely.distance(ways[way], geo[i[k]]) - shapely.distance(ways[way], box[k]) > 0.4]]] = True
+    return out
+
+
+def cleared(D, L):
+    """Takes from the houses what stands on a street, up to a third of a house: outlines and street maps are some metres off each other."""
+    use = [r for r in L if r[0] < 6 and not r[2] & 48]
+    if not use or not len(D["x"]):
+        return 0
+    ways = shapely.buffer(np.array([shapely.linestrings(r[3]) for r in use]), np.array([r[1] / 2 + 0.2 for r in use]), cap_style="flat")
+    box = np.column_stack([D[k] for k in "xylwa"])
+    shape = corners(box)
+    shape[D["poly"]] = D["geo"][D["poly"]]
+    way, k = shapely.STRtree(shape).query(ways, predicate="intersects")
+    ok = ~np.isin(D["kind"][k], (7, 8)) & (D["base"][k] < 3)
+    way, k = way[ok], k[ok]
+    cut = 0
+    for i, w in zip(k.tolist(), way.tolist()):
+        # one after the other, for a house at a corner stands at two streets
+        x, y, l, b, a = box[i]
+        old = shape[i]
+        on = shapely.intersection(old, ways[w])
+        if shapely.area(on) < 0.3 or shapely.area(on) > 0.33 * shapely.area(old):
+            continue
+        if D["poly"][i]:
+            new = shapely.difference(old, ways[w])
+            if new.geom_type == "MultiPolygon":
+                new = max(new.geoms, key=lambda q: q.area)
+            if new.geom_type != "Polygon" or new.area < 0.67 * old.area:
+                continue
+            shape[i] = D["geo"][i] = new
+            cut += 1
+            continue
+        c, s = np.cos(a), np.sin(a)
+        q = shapely.get_coordinates(on) - [x, y]
+        u, v = q @ [c, s], q @ [-s, c]
+        # from which of the four sides the least is lost
+        loss = [(u.max() + l / 2) / l, (l / 2 - u.min()) / l, (v.max() + b / 2) / b, (b / 2 - v.min()) / b]
+        j = int(np.argmin(loss))
+        if loss[j] > 0.33 or (l if j < 2 else b) * (1 - loss[j]) < 2.5:
+            continue
+        off = loss[j] * (l if j < 2 else b)
+        move = off / 2 * (1 if j % 2 == 0 else -1)
+        box[i] = (x + move * c, y + move * s, l - off, b, a) if j < 2 else (x - move * s, y + move * c, l, b - off, a)
+        if box[i, 3] > box[i, 2]:
+            box[i, 2], box[i, 3], box[i, 4] = box[i, 3], box[i, 2], (a + np.pi / 2) % np.pi
+        shape[i] = corners(box[i : i + 1])[0]
+        cut += 1
+    for j, n in enumerate("xylwa"):
+        D[n] = box[:, j]
+    return cut
 
 
 def temples(B, sites, spots, x, y):
@@ -265,7 +358,7 @@ def dress(B, I, J, L, land, spots):
     where = region(lon, lat)
     rd = rng.random((n, 3))
     tree = cKDTree(b[:, :2])
-    d, _ = tree.query(b[:, :2], k=min(13, n), workers=2)
+    d, near = tree.query(b[:, :2], k=min(13, n), workers=2)
     crowd = d[:, -1] if n > 12 else np.full(n, 500.0)  # metres to the twelfth neighbour: 25 in a town, 60 in a village, 200 on the land
     gap, road, along = streets(B, L)
     cells = towns(B, box)
@@ -279,8 +372,10 @@ def dress(B, I, J, L, land, spots):
     H = np.where(mapped, high, np.where(counted, floors * FLOOR + 1.2, 0.0))
     known = mapped | counted
     space_ = ~known & (seen >= 2.4)
-    # what is seen from space blurs small roofs into their gardens: a little more than it says
-    H = np.where(space_, np.minimum(np.where(seen > 84, 86 + rd[:, 0] ** 1.6 * 58, seen + 0.5), np.maximum(6, np.sqrt(area) * 7)), H)
+    # what is seen from space blurs roofs into their gardens: beside buildings whose floors are known (Phuket, Pattaya) it is some 15 % short from
+    # three storeys on
+    seen = seen + 0.3 + np.clip((seen - 7) * 0.15, 0, 7)
+    H = np.where(space_, np.minimum(np.where(seen > 91, 92 + rd[:, 0] ** 1.6 * 58, seen), np.maximum(6, np.sqrt(area) * 7)), H)
 
     inside = lambda k: np.zeros(n, bool)
     if any(len(v) for v in land.values()):
@@ -307,11 +402,23 @@ def dress(B, I, J, L, land, spots):
     # one long outline along the street, or narrow plots side by side that run away from it
     series = main & ~house & (wide > 6) & (wide < 24) & (fill > 0.7) & (long > 1.9 * wide) & (along > 0.85)
     plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
-    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24))
+    plot |= ~house & (wide > 3.4) & (wide < 14) & (long > 2.1 * wide) & (long < 60) & (fill > 0.7) & (crowd < 29) & (gap < 7) & (along < 0.4)
+    # wall to wall with the next one: terraces and the deep plots of old towns
+    wall = joined(b, near) if n > 12 else np.zeros(n)
+    wall = (wall == 2) | (wall == 1) & (main | (road <= 5) & (gap < 9) & (along < 0.4) & (long > 2.2 * wide))
+    terrace = wall & ~house & (wide > 3) & (long < 65) & (fill > 0.7) & (crowd < 75) & ((wide < 8.5) & (long > 1.35 * wide) | (wide < 14) & (long > 2 * wide))
+    plot |= terrace
+    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24) | terrace & (H > 0))
     kind[row] = 0
-    block = main & ~row & ~house & (area > 90) & (area < 700) & (H == 0) & (rd[:, 0] < np.where(road <= 3, 0.45, 0.28))
+    # what else stands on the pavement of a main street is seldom a house: shops with flats above them, in a row or alone
+    front = main & (gap < 9) & ~row & ~house & ~wat & ~school & (area > 45) & (area < 700)
+    likely = np.where(H == 0, np.where(road <= 3, 0.45, 0.28), np.where(road <= 3, 0.78, 0.6) * np.clip(1.5 - crowd / 60, 0.3, 1))
+    block = front & (rd[:, 0] < likely)
     kind[block | (H > 8.6) & (area < 700) & ~row & ~wat & (kind == 1) & (rd[:, 1] < 0.6)] = 2
-    big = area > 620
+    kind[block & (H > 5.2) & (wide < 15) & (fill > 0.7)] = 0
+    # broad ones are halls and sheds, but in the middle of a town, with several storeys, mostly shops, banks, offices
+    solid = (H > 6.8) & (crowd < 62) & (area < 2200) & ~works & ~np.isin(cls, HALLS) & (rd[:, 0] < 0.7)
+    big = (area > 620) & ~solid
     kind[big & (H < 14) & ~row | np.isin(cls, HALLS) & (H < 24) | works & (area > 260) & (H < 14)] = 5
     farm = (long > 38) & (long > 3.4 * wide) & (wide > 6) & (crowd > 45) & ~school & ~row  # chickens, pigs, mushrooms
     kind[farm | glass] = 5
@@ -344,6 +451,19 @@ def dress(B, I, J, L, land, spots):
     # a hall is as high as it is wide: its walls end at 0.55 H and the roof adds 0.62 of its width (js/shade/box.js)
     H = np.where((kind == 7) & ~mapped, np.clip(wide * 0.62 + 1.6, 4.2, 14), H)
 
+    # ---- what it is used for: first what the ground says, then what the map says of the building itself ----
+    use = np.zeros(n, int)
+    use[house] = USE["home"]
+    for name, m in (("factory", works), ("shop", inside("shop")), ("hotel", inside("hotel")), ("hospital", inside("hospital")), ("school", school), ("farm", farm)):
+        use[m & ~house] = USE[name]
+    for k, name in USED_SUB.items():
+        use[sub == k] = USE[name]
+    for name, c in USED.items():
+        use[np.isin(cls, c)] = USE[name]
+    use[glass] = USE["greenhouse"]
+    use[wat & (kind != 7)] = USE["temple"]
+    use[(kind == 7) | (cls == "") & (area < 26)] = 0
+
     # petrol stations: the wide roof next to the point
     fuel = spots.get("fuel", np.zeros((0, 2)))
     if len(fuel):
@@ -353,7 +473,7 @@ def dress(B, I, J, L, land, spots):
             m = m[(area[m] > 70) & (area[m] < 900) & (fill[m] > 0.75) & (wide[m] > 6) & ~known[m]]
             if len(m):
                 m = m[np.argmin(np.abs(np.log(area[m] / 260)))]
-                kind[m], H[m] = 8, 5.6 + rng.random() * 0.6
+                kind[m], H[m], use[m] = 8, 5.6 + rng.random() * 0.6, USE["fuel"]
 
     P = space.tone(space.picture(*lonlat(x, y)))
     rgb = colours(P, x, y, area, kind, where, rng)
@@ -365,41 +485,18 @@ def dress(B, I, J, L, land, spots):
     foot = np.clip(np.where(B["foot"] < H - 2, B["foot"], 0), 0, 63)
     say(
         f"  buildings {n:,}: heights from the map {mapped.sum():,}, floors {(counted & ~mapped).sum():,}, space {space_.sum():,}, "
-        f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; town cells {cells.sum()}"
+        f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; uses {np.bincount(use, minlength=14).tolist()}; town cells {cells.sum()}"
     )
-    poly = (fill < 0.82) & (area > 130) & ~np.isin(kind, (1, 8, 7))
-    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, rgb=rgb, poly=poly, geo=B["geo"], area=area, hall=hall, fill=fill, series=series & (kind == 0))
+    roofed = np.isin(kind, (1, 8, 7))  # these are always rectangles
+    poly = (fill < 0.82) & (area > 130) & ~roofed
+    out = intrudes(b, B["geo"], np.nonzero((fill < SKEW) & (area > 15) & ~poly)[0], L)
+    poly |= out & ~roofed
+    # and so they become smaller, as large as the house really is
+    i = np.nonzero(out & roofed)[0]
+    if len(i):
+        c, k = shapely.get_coordinates(shapely.centroid(B["geo"][i])), np.sqrt(np.clip(fill[i], 0.4, 1))
+        x[i], y[i], long[i], wide[i] = c[:, 0], c[:, 1], long[i] * k, wide[i] * k
+    D = dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, use=use, rgb=rgb, poly=poly, geo=B["geo"], area=area)
+    say(f"  corners in the street: {out.sum():,} ({(out & ~roofed).sum():,} as outlines); outlines {poly.sum():,}; cut back {cleared(D, L):,}")
+    return D
 
-
-def rows_of_houses(D, rng):
-    """A row that the map knows as one long outline becomes groups of houses, each group as high as its owner built it."""
-    m = np.nonzero(D["series"] & ~D["poly"] & (D["l"] > 15))[0]
-    if not len(m):
-        return D
-    keep = np.ones(len(D["x"]), bool)
-    keep[m] = False
-    new = {k: [] for k in ("x", "y", "l", "w", "a", "h", "base", "kind", "rgb")}
-    for i in m:
-        L, a = D["l"][i], D["a"][i]
-        unit = L / max(2, round(L / 4))
-        left, at = round(L / unit), -L / 2
-        while left > 0:
-            k = min(left, int(rng.choice((1, 2, 3, 4, 5, 6), p=(0.12, 0.2, 0.22, 0.2, 0.14, 0.12))))
-            mid = at + k * unit / 2
-            step = rng.choice((-3.3, 0, 0, 0, 3.3)) if D["h"][i] < 17 else 0
-            new["x"].append(D["x"][i] + np.cos(a) * mid)
-            new["y"].append(D["y"][i] + np.sin(a) * mid)
-            new["l"].append(k * unit)
-            new["w"].append(D["w"][i] * rng.choice((1, 1, 0.94)))
-            new["a"].append(a)
-            new["h"].append(max(D["h"][i] + step + rng.uniform(-0.2, 0.4), 4))
-            new["base"].append(0)
-            new["kind"].append(0)
-            new["rgb"].append(np.clip(D["rgb"][i] * rng.uniform(0.82, 1.15), 18, 250))
-            at += k * unit
-            left -= k
-    out = {k: np.concatenate([D[k][keep], np.array(v)]) for k, v in new.items()}
-    extra = len(new["x"])
-    out["poly"] = np.concatenate([D["poly"][keep], np.zeros(extra, bool)])
-    out["geo"] = np.concatenate([D["geo"][keep], np.full(extra, None)])
-    return out

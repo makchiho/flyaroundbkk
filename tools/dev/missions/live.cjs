@@ -1,0 +1,165 @@
+// The game in a browser that stays open, so that a story can be watched without waiting for the city each time.
+//   node tools/dev/missions/live.cjs open [--w 768 --h 432] [--full] [--port 8810] ["&w=rain"]    in the background; says "up"
+//   node tools/dev/missions/live.cjs js "code"          runs it in the page (async; B, play, solid, T, story in reach), prints what it returns
+//   node tools/dev/missions/live.cjs shot /abs/out.png [n]     a picture of the page with its interface, n frames smoothed
+//   node tools/dev/missions/live.cjs run SECONDS "until"       plays on until the expression holds, in game seconds
+//   node tools/dev/missions/live.cjs story bkk/sit /abs/prefix [--every 4] [--from 3] [--to 9] [--pick 1]
+//                                              the robot plays it; a picture at every step, every line of a scene and every so many seconds
+//   node tools/dev/missions/live.cjs close
+const http = require('http'),
+  a = process.argv.slice(2),
+  what = a.shift(),
+  o = { w: 768, h: 432, port: 8810 },
+  rest = [];
+while (a.length) {
+  const k = a.shift();
+  if (k === '--full' || k === '--ui') o[k.slice(2)] = 1;
+  else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
+  else rest.push(k);
+}
+if (what !== 'open') {
+  const q = http.request({ port: o.port, method: 'POST' }, (r) => {
+    let s = '';
+    r.on('data', (d) => (s += d));
+    r.on('end', () => console.log(s));
+  });
+  q.on('error', (e) => console.log('no page open:', e.message));
+  q.end(JSON.stringify({ what, rest, o }));
+} else open();
+
+async function open() {
+  const { chromium } = require('playwright'),
+    t0 = Date.now(),
+    said = [],
+    b = await chromium.launch({
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    }),
+    p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
+  p.setDefaultTimeout(600000);
+  p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
+  p.on('console', (m) => {
+    if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) said.push(m.type() + ' ' + m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 500)); // prettier-ignore
+  });
+  await p.goto(
+    `http://localhost:8800/missions/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=100.5123,13.7435,160,0,25`,
+  );
+  await p.waitForFunction(() => document.title === 'ready');
+  await p.evaluate(async () => {
+    const imp = (f) => import(new URL(f, document.baseURI).href),
+      { play, walk, solid, camera } = await imp('js/play/index.js'),
+      { updateMods } = await imp('js/mods.js'),
+      { E, C, Tr } = B,
+      hand = { move: [0, 0], look: [0, 0] },
+      T = { t: 0, hand };
+    Object.assign(window, { play, walk, solid, camera, T });
+    play.read = () => {
+      const i = play.input;
+      for (const k of ['run', 'jump', 'use', 'brake', 'horn', 'lights', 'view', 'reset']) i[k] = !!hand[k];
+      i.move = [...hand.move];
+      i.look = [...hand.look];
+      i.steer = hand.steer ?? hand.move[0];
+      i.gas = hand.gas ?? Math.max(0, hand.move[1]);
+      i.back = hand.back ?? Math.max(0, -hand.move[1]);
+      i.kind = 'keys';
+    };
+    T.step = (dt) => {
+      updateMods(dt, E.camera.position);
+      C.update(dt);
+      E.stream(E.camera.position, C.t);
+      Tr.update(dt, E.camera.position);
+      E.camera.updateMatrixWorld();
+      T.t += dt;
+    };
+    T.run = async (sec, until = 'false', dt = 1 / 30) => {
+      const f = new Function('return ' + until),
+        n = Math.round(sec / dt);
+      let k = 0;
+      for (; k < n && !f(); k++) {
+        T.step(dt);
+        if (k % 6 === 5) await new Promise((r) => setTimeout(r, E.stat.want > 3 ? 20 : 0));
+      }
+      return k * dt;
+    };
+    T.draw = async (n = 5) => {
+      for (let k = 0; k < 40 && (E.stat.want || !E.idle()); k++) {
+        updateMods(0, E.camera.position);
+        E.stream(E.camera.position, C.t);
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      for (let k = 0; k < Math.min(n, 3); k++) {
+        updateMods(k ? 0 : 0.0001, E.camera.position);
+        E.frame(k ? 0 : 0.016, C.t, C.d);
+      }
+      for (let k = 3; k < n; k++) E.frame(0, C.t, C.d);
+      return { calls: E.stat.calls, tris: E.stat.tris };
+    };
+    await imp('tools/dev/missions/auto.js');
+    window.story = B.mods.missions.story;
+    document.body.classList.replace('clean', 'rest'); // as after a few seconds without a hand on the mouse
+  });
+  const js = (c) => p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), c),
+    shot = async (f, n = 5) => {
+      const c = await p.evaluate((n) => T.draw(n), +n);
+      await p.screenshot({ path: f });
+      return c;
+    },
+    say = () => p.evaluate(() => { const r = story.run, u = r?.ui; return r ? { i: r.i, do: r.step_?.do, over: r.over, goal: u.goal?.[1], line: u.line && `${u.line.who}: ${u.line.en}`, n: u.line?.n, ask: !!u.ask, wide: u.wide, title: !!u.title } : null; }); // prettier-ignore
+  const DO = {
+    js: ([c]) => js(c),
+    shot: ([f, n]) => shot(f, n),
+    run: ([s, u]) => p.evaluate(([s, u]) => T.run(s, u), [+s, u || 'false']),
+    async story([id, pre], q) {
+      const every = +(q.every ?? 6),
+        out = [],
+        end = Date.now() + 1000 * (q.real ?? 100);
+      if (id !== '-') {
+        await p.evaluate(({ id, pick, from }) => { if (id === 'bkk/sit') play.enter('fly', { auto: true, fresh: true }); if (T.plain) T.step = T.plain; T.shown = 0; auto(id, { pick }); if (from) { B.mods.bird.steer?.(); story.adopt({ id, i: from }); } }, { id, pick: +(q.pick ?? 0), from: +(q.from ?? 0) }); // prettier-ignore
+        DO.k = 0;
+      }
+      for (;;) {
+        // on to the next thing worth a picture
+        const was = JSON.stringify(await say()).replace(/"goal.*?,/, '');
+        await p.evaluate(
+          async ([every]) => {
+            const key = () => { const r = story.run, u = r?.ui; return [r?.i, u?.wide ? u.line?.n : 0, r?.over, !!u?.ask, !!u?.again].join(); }, k = key(); // prettier-ignore
+            let t = 0;
+            while (t < every && key() === k) t += await T.run(0.2);
+            await T.run(1.1);
+          },
+          [every],
+        );
+        const s = await say(),
+          f = `${pre}-${String(DO.k++).padStart(2, '0')}.png`;
+        const c = await shot(f, q.n ?? 1);
+        out.push(`${f.split('/').at(-1)} ${JSON.stringify(s)} ${play_(await js('return [play.mode, T.t.toFixed(1)]'))} ${c.calls} calls ${(c.tris / 1e6).toFixed(1)}M`); // prettier-ignore
+        if (!s || s.over || (q.to && s.i > +q.to) || Date.now() > end) break;
+      }
+      out.push(...(await js('const l = AUTO.log.slice(T.shown); T.shown = AUTO.log.length; return l')));
+      return out.join('\n');
+    },
+    close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
+  };
+  const play_ = (v) => v.join(' ');
+  let line = Promise.resolve();
+  http
+    .createServer((q, r) => {
+      let s = '';
+      q.on('data', (d) => (s += d));
+      q.on('end', () => {
+        const { what, rest, o } = JSON.parse(s);
+        line = line.then(async () => {
+          let v;
+          try {
+            v = await DO[what](rest, o);
+          } catch (e) {
+            v = 'FAIL ' + e.message.slice(0, 900);
+          }
+          r.end(
+            (typeof v === 'string' ? v : (JSON.stringify(v) ?? '')) +
+              (said.length ? '\n!! ' + [...new Set(said.splice(0))].slice(0, 12).join('\n!! ') : ''),
+          );
+        });
+      });
+    })
+    .listen(+o.port, '127.0.0.1', () => console.log('up', ((Date.now() - t0) / 1000).toFixed(0) + 's'));
+}

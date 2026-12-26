@@ -79,27 +79,24 @@ export function* chapelRuin(g, w, l, { seed = 1, wall = 2.4, floor = 0.7, ink = 
   for (const [i, L] of [[[X, Z], [X, -Z]], [[X, -Z], [-X, -Z]], [[-X, -Z], [-X, Z]]].entries()) if (r() > 0.12) yield* wallLine(g, L, h() * (i === 1 ? 1.3 : 1), 0.8, { seed: seed + 2 + i, ...o }); // prettier-ignore
   g.pop();
 }
-/** A broken wall along a line of points, as a part of its own; open: [[x, z], ...] where a way goes through it, wide: how wide */
-export const enclosure = (
-  P,
-  name,
-  line,
-  h,
-  { low = 0.25, seed = 1, open = [], wide = 3.4, thick = 0.85, ink = [0.22, 0.6], ...o } = {},
-) =>
-  P.part(name, { near: 190, close: 16, ...o }, function* (g) {
+/** Broken walls along lines of points, all in one part; list: [line, height, seed, low share] each; open: [[x, z], ...] where a way goes through, wide: how wide */
+export const enclosures = (P, name, list, { open = [], wide = 3.4, thick = 0.85, ink = [0.22, 0.6], ...o } = {}) =>
+  P.part(name, { near: 110, close: 9, ...o }, function* (g) {
     old(g, ...ink);
-    for (let i = 1; i < line.length; i++) {
-      const a = line[i - 1], b = line[i], len = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], w = wide / 2; // prettier-ignore
-      let from = 0;
-      const cut = open.map(([x, z]) => [(x - a[0]) * u[0] + (z - a[1]) * u[1], abs((z - a[1]) * u[0] - (x - a[0]) * u[1])]).filter(([t, d]) => d < 1 && t > 0.1 - w && t < len + w - 0.1).sort((p, q) => p[0] - q[0]); // prettier-ignore
-      for (const [t] of [...cut, [len + w]]) {
-        const e = min(len, t - w);
-        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 2, piece: g.level ? 12 : 40 }); // prettier-ignore
-        from = max(0, t + w);
+    for (const [line, h, seed = 1, low = 0.25] of list)
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1], b = line[i], len = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], w = wide / 2; // prettier-ignore
+        let from = 0;
+        const cut = open.map(([x, z]) => [(x - a[0]) * u[0] + (z - a[1]) * u[1], abs((z - a[1]) * u[0] - (x - a[0]) * u[1])]).filter(([t, d]) => d < 1 && t > 0.1 - w && t < len + w - 0.1).sort((p, q) => p[0] - q[0]); // prettier-ignore
+        for (const [t] of [...cut, [len + w]]) {
+          const e = min(len, t - w);
+          if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 2, piece: g.level ? 12 : 40 }); // prettier-ignore
+          from = max(0, t + w);
+        }
       }
-    }
   });
+/** one of them */
+export const enclosure = (P, name, line, h, { seed, low, ...o } = {}) => enclosures(P, name, [[line, h, seed, low]], o);
 /** rows for P.copies(…, tuft, rows): long grass where the mower does not reach, along lines of points */
 export function tufts(lines, every = 1.1, seed = 810) {
   const q = dice(seed), rows = []; // prettier-ignore
