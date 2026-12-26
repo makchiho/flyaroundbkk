@@ -29,6 +29,7 @@ import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
 import { toCountry, toScene } from '../land/frame.js';
+import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
@@ -613,11 +614,14 @@ function survey(now, up, under) {
       ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
       : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
     town = max(near.town || 0, ss(8, 90, R.n)),
+    // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
+    park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
   world = {
     near,
     town,
-    trees: ss(3, 60, W),
+    park,
+    trees: max(ss(3, 60, W), 0.85 * park),
     road: cl(0.24 * pow(R.sum, 0.62), 0, 1),
     region: region(CE, CN),
     hour: E.hour,
