@@ -10,10 +10,10 @@
 
 Folders: LAND_WORK for downloads, LAND_OUT for the results."""
 
+import fcntl
 import functools
 import json
 import os
-import pickle
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -32,7 +32,7 @@ import land_light
 import land_water as water
 import land_wide
 from land_files import ROUGH, finer, metres, pack8, pack16, read, unpack16, upward, write
-from land_sources import COVER, DEM, S2, TILE, Grid, Trees, corner
+from land_sources import COVER, DEM, S2, SPARE, TILE, Grid, Trees, corner, to_country
 
 REPO = Path(__file__).resolve().parent.parent.parent
 WORK = Path(os.environ.get("LAND_WORK", REPO / ".work" / "land"))
@@ -41,7 +41,7 @@ FINE = 2048  # points of cover and picture along a tile
 F = TILE / FINE  # 9.77 m
 H = TILE / 1024  # 19.5 m, the grid of the heights
 MARGIN = 256  # points of 9.77 m round a square: as far as the filters look
-CITY = (-25500, -30000, 44500, 30000)  # Bangkok, flat at height 0 as it always was
+CITY = (-20500, -30000, 44500, 25000)  # Bangkok, flat at height 0 as it always was
 RAMP = 7000  # metres over which the land rises from it
 LEVEL_REACH = 400  # metres from the shore within which the height of the water is told
 
@@ -54,22 +54,18 @@ def say(*what):
 
 # ---- which tiles ----
 def country():
-    from land_sources import to_country
-
     g = shapely.from_wkb((WORK.parent / "thailand.wkb").read_bytes())
     return shapely.make_valid(shapely.simplify(shapely.transform(shapely.segmentize(g, 0.05), to_country), 150))
 
 
-def wanted():
+@functools.cache
+def wanted_tiles():
     near = country().buffer(17500)
     shapely.prepare(near)
     out = [(A, B) for A in range(-18, 31) for B in range(-46, 41) if near.intersects(shapely.box(*corner(A, B), *(v + TILE for v in corner(A, B))))]
     return out
 
 
-@functools.cache
-def wanted_names():
-    return {f"{A}_{B}" for A, B in wanted()}
 
 
 # ---- what is the same for all tiles ----
@@ -78,7 +74,7 @@ class Light:
 
     def __init__(self):
         z = np.load(WORK / "light.npz")
-        self.haze, self.woods, self.waters = z["haze"], z["woods"], z["waters"]
+        self.haze, self.woods, self.waters, self.edge = z["haze"], z["woods"], z["waters"], z["edge"]
         # fitted once over Bangkok, by kinds of greenness, so that the country has the colours of data/g0.webp
         self.tone = json.loads(Path(__file__).with_name("land_tone.json").read_text())
 
@@ -89,6 +85,7 @@ class Shared(Light):
         w = water.read(WORK / "water.pickle")
         self.__dict__.update(w)
         self.shape_tree, self.line_tree = shapely.STRtree(self.shapes), shapely.STRtree(self.lines)
+        self.spare_tree = shapely.STRtree(self.spare)
         self.xy, self.along = self.xy[::2].copy(), self.along[::2].copy()  # still every 40 m or so
         self.along_tree = cKDTree(self.xy)
         Trees.fetch(WORK / "src" / "woods.tif")
@@ -104,31 +101,7 @@ class Shared(Light):
 def ponds(world, grid, wet):
     """Water the satellite sees all year and the map lacks (fish and shrimp ponds, new reservoirs), as outlines."""
     seen = (world == 80) & (cv2.dilate(wet, np.ones((5, 5), "u1")) == 0)
-    n, label, stats, _ = cv2.connectedComponentsWithStats(seen.astype("u1"), connectivity=4)
-    keep = np.zeros(n, bool)
-    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 45
-    out = []
-    # one by one: contours at half, four times finer, so that they run smoothly between the points
-    for q in np.flatnonzero(keep):
-        x, y, w, h = stats[q, :4]
-        x0, y0 = max(0, x - 4), max(0, y - 4)
-        part = (label[y0 : y + h + 4, x0 : x + w + 4] == q).astype("f4")
-        big = cv2.resize(cv2.GaussianBlur(part, (0, 0), 0.9), None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
-        rings, tree = cv2.findContours((big > 0.5).astype("u1"), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-        at = lambda r: ((r[:, 0].astype("f8") + 0.5) / 4 - 0.5 + [x0, y0]) * grid.step + [grid.west, grid.south]
-        for i, r in enumerate(rings):
-            if tree[0][i][3] >= 0 or len(r) < 24:
-                continue
-            holes, j = [], tree[0][i][2]
-            while j >= 0:
-                if len(rings[j]) > 40:
-                    holes.append(at(rings[j]))
-                j = tree[0][j][0]
-            out.append(shapely.Polygon(at(r), holes))
-    if not out:
-        return np.array([], object)
-    p = shapely.get_parts(shapely.make_valid(shapely.simplify(np.array(out, object), 1.8)))
-    return p[(shapely.get_type_id(p) == 3) & (shapely.area(p) > 3000)]
+    return cover.outlines(seen, grid, 45, 3000)
 
 
 def cut(shapes, box):
@@ -274,7 +247,10 @@ def painted(S, bands, grid, dist, sharpen=0.55, wood=None):
     # open water: near the shore the mean of what is there, further out the even colour of the region, which has no gaps
     if dist.max() > 15:
         w = ((dist > 25) & (bands[..., 0] > 0)).astype("f4")
-        out = np.maximum(land_height.step(dist, 250, 900), 1 - land_height.step(land_height.blur(w, 24), 0.02, 0.2))
+        # the pictures of the sea end in straight lines: before that they fade
+        edge = cv2.remap(S.edge.astype("f4") * 25, 4 * X + 1.5, 4 * Y + 1.5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        ends = (1 - land_height.step(edge, 400, 3500)) * land_height.step(dist, 100, 900)
+        out = np.maximum(np.maximum(land_height.step(dist, 200, 2300), ends), 1 - land_height.step(land_height.blur(w, 24), 0.02, 0.2))
         around = [land_height.mean(a[..., b], w, 24)[0] for b in range(4)]
         lies = land_light.glare(around[0], around[2], around[3])
         for b in range(3):
@@ -353,6 +329,9 @@ def square(S, A0, B0, size):
         bands = ex.submit(S2.on, view, cv2.INTER_LINEAR, 6)
         dem, trees, world, bands = (q.result() for q in (dem, trees, world, bands))
     dem = np.zeros(high.shape, "f4") if dem is None else dem.astype("f4")
+    i = S.spare_tree.query(shapely.box(*high.box))
+    if len(i):
+        dem = mended(dem, S.spare[i], high)
     world = np.full(fine.shape, 80, "u1") if world is None else world
     bands = np.zeros((*view.shape, 4), "u2") if bands is None else bands
     wet = Wet(S, fine, world, cv2.resize(dem, (n, n), interpolation=cv2.INTER_LINEAR))
@@ -373,6 +352,7 @@ def square(S, A0, B0, size):
     kind, level = wet.surface(S, at, at)
     level = lowered(G, kind, level, dist, np.isin(kind, (water.RIVER, water.CANAL)))
     G = land_height.shore(G, dist, np.where(np.abs(dist) < 1000, level, np.nan), kind)
+    G = land_height.islets(G, dist, kind)
     up = ramp(high)
     # far out on the water the bank tells nothing
     G = np.where(np.isfinite(level) & (dist > 0), level + (G - level) * (1 - land_height.step(dist, 60, 160)), G) * up
@@ -384,8 +364,11 @@ def square(S, A0, B0, size):
     sea10 = cv2.resize((kind == water.SEA).astype("u1"), (n, n), interpolation=cv2.INTER_NEAREST)[inner, inner] > 0
     dist10 = wet.dist[inner, inner]
     crops = {k: S.crops[k].on(view) if k in S.crops else np.zeros(view.shape, "u1") for k in ("rubber", "palm", "coconut", "rice")}
+    # north of Mae Sai the rice map loses sight of the paddies, on both banks of the Ruak: level fields there are taken for paddies
+    north = (view.south + np.arange(view.rows) * F > 727000)[:, None]
+    crops["rice"] |= north & (cv2.GaussianBlur(slope, (0, 0), 6) < 0.035) & (world[inner, inner] == 40)
     K = cover.classify(world[inner, inner], bands, crops, S.drawn.on(view), dist10, sea10, slope, high10, level10)
-    P = painted(S, bands, view, dist10, wood=np.isin(world[inner, inner], (10, 95)))
+    P = painted(S, bands, view, dist10, wood=np.isin(world[inner, inner], (10, 95)) & (dist10 < 15))
     sizes = {}
     for a in range(size):
         for b in range(size):
@@ -394,10 +377,26 @@ def square(S, A0, B0, size):
     return sizes
 
 
+def mended(dem, islands, grid):
+    """Islands of rock that the height model has in pieces: heights of the second model, and between what that has a rounded top."""
+    here = np.zeros(grid.shape, "u1")
+    for p in islands:
+        cover.fill(here, p, 1, grid)
+    other = SPARE.on(grid, cv2.INTER_CUBIC)
+    if other is None:
+        return dem
+    dem = np.where(here > 0, np.maximum(other.astype("f4"), 0), dem)
+    known = ((here > 0) & (dem > 3)).astype("f4")
+    round_it = cv2.GaussianBlur(dem * known, (0, 0), 5) / np.maximum(cv2.GaussianBlur(known, (0, 0), 5), 0.02)
+    shore = cv2.distanceTransform(here, cv2.DIST_L2, 5) * grid.step
+    return np.where((here > 0) & (known == 0), np.maximum(dem, 0.6 * round_it * land_height.step(shore, 0, 80)), dem)
+
+
 def edges_of(A, B):
     """West, east, south and north edge of the heights of a finished tile, every 39 m; None if it is not there."""
     path, kept = OUT / "g" / f"{A}_{B}.png", WORK / "edges" / f"{A}_{B}.npy"
-    if not path.exists():
+    since = WORK / "since"
+    if not path.exists() or (since.exists() and path.stat().st_mtime < since.stat().st_mtime):  # an old one will be made again and then fit itself to this
         return None
     if kept.exists() and kept.stat().st_mtime >= path.stat().st_mtime:
         return np.load(kept)
@@ -484,6 +483,7 @@ def tile(A, B, G, kind, level, dist, wet, K, P, h0, f0):
 # ---- what there is ----
 CREDITS = [
     "Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Buildings and trees taken off",
+    "Heights of some small islands: NASADEM, NASA JPL 2020 (public domain)",
     "Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
     "Pictures: contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0), colours changed",
     "Water, beaches, orchards: © OpenStreetMap contributors, Overture Maps Foundation (ODbL)",
@@ -504,43 +504,82 @@ def index():
 # ---- running ----
 # where people go first: longitude, latitude
 FIRST = [
-    (98.985, 18.79), (98.39, 7.89), (100.52, 13.75), (98.5, 8.27), (98.84, 8.03), (98.77, 7.74), (98.92, 18.80), (98.49, 18.59), (100.88, 12.93),
-    (100.57, 14.36), (100.05, 9.53), (99.95, 12.57), (99.53, 14.02), (101.37, 14.44), (102.10, 14.97), (99.83, 19.91), (98.44, 19.36), (99.70, 17.02),
-    (102.83, 16.43), (102.79, 17.41), (100.47, 7.01), (101.45, 12.57), (102.33, 12.08), (99.49, 18.29), (102.74, 17.88), (104.86, 15.23), (100.26, 16.82),
-    (99.33, 9.14), (99.96, 8.43), (104.72, 16.54), (97.97, 19.30), (98.53, 8.92), (99.82, 10.10), (99.18, 10.49), (98.63, 9.96), (99.04, 7.55),
-    (101.75, 16.88), (100.77, 18.78), (103.10, 14.99), (100.61, 14.80), (100.12, 15.70), (98.45, 14.98), (102.10, 12.61), (101.07, 13.36), (99.08, 6.62),
+    (98.985, 18.787), (98.922, 18.805), (98.389, 7.885), (98.295, 7.894), (98.305, 7.762), (98.298, 8.202), (100.55, 13.75), (100.565, 14.350), (100.488, 14.322),
+    (100.614, 14.803), (99.700, 17.020), (99.504, 14.041), (99.143, 14.367), (100.060, 13.820), (102.940, 14.532), (102.494, 15.221), (102.834, 16.408),
+    (104.78, 17.40), (104.724, 16.943), (99.842, 19.923), (99.763, 19.824), (100.083, 20.353), (97.968, 19.299), (100.772, 18.775), (99.389, 18.217),
+    (99.49, 18.29), (98.487, 18.588), (99.959, 13.519), (99.999, 13.407), (100.880, 12.935), (99.955, 12.567), (100.05, 9.53), (99.67, 9.62), (98.838, 8.01),
+    (98.925, 8.127), (98.770, 7.70), (98.502, 8.30), (101.051, 16.790), (98.363, 18.498), (101.78, 16.88), (98.60, 8.95), (102.10, 14.97), (101.37, 14.44),
+    (100.47, 7.01), (102.33, 12.08), (102.79, 17.41), (102.74, 17.88), (104.86, 15.23), (98.44, 19.36), (100.26, 16.82), (99.33, 9.14), (99.96, 8.43),
+    (101.45, 12.57), (104.72, 16.54), (98.53, 8.92), (99.82, 10.10), (99.18, 10.49), (98.63, 9.96), (99.04, 7.55), (103.10, 14.99), (100.12, 15.70),
+    (98.45, 14.98), (102.10, 12.61), (101.07, 13.36), (99.08, 6.62), (101.28, 6.54), (103.65, 16.06), (101.73, 17.49), (100.14, 18.14), (99.90, 19.17),
 ]  # fmt: skip
 
 
 def in_order(todo):
-    """Towns and famous places first, each with 30 km round it, then the rest by distance from them."""
-    p = land_sources.to_country(np.array(FIRST))
+    """First every tile with a famous place on it or just beyond its edge, then 30 km round them, then the rest by distance."""
+    p = to_country(np.array(FIRST))
     rank = {}
     for A, B in todo:
         x, y = corner(A, B)
-        d = np.hypot(*(p - [x + TILE / 2, y + TILE / 2]).T)
-        near = np.nonzero(d < 30000)[0]
-        rank[A, B] = (0, near[0], d[near[0]]) if len(near) else (1, d.min() // 40000, d.min())
+        off = np.maximum(np.maximum([x, y] - p, p - [x + TILE, y + TILE]), 0)
+        d = np.hypot(*off.T)
+        near, round_it = np.nonzero(d < 5000)[0], np.nonzero(d < 20000)[0]
+        rank[A, B] = (0, near[0], d[near[0]]) if len(near) else (1, round_it[0], d[round_it[0]]) if len(round_it) else (2, d.min() // 40000, d.min())
     return sorted(todo, key=rank.get)
 
 
+class Turns:
+    """Several processes share the work: none takes a tile beside one that another is working on, so that every tile finds its neighbours finished
+    or not begun, and takes over their edges."""
+
+    def __init__(self):
+        self.lock, self.list = WORK / "turns.lock", WORK / "turns.json"
+
+    def change(self, choose):
+        with open(self.lock, "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            busy = json.loads(self.list.read_text()) if self.list.exists() else {}
+            busy = {k: v for k, v in busy.items() if k != str(os.getpid()) and Path("/proc", k).exists()}
+            t = choose([tuple(v) for v in busy.values()])
+            if t:
+                busy[str(os.getpid())] = t
+            self.list.write_text(json.dumps(busy))
+        return t
+
+    def next(self, todo, fresh):
+        def choose(busy):
+            for t in list(todo):
+                if fresh(t):
+                    todo.remove(t)
+                elif all(max(abs(t[0] - b[0]), abs(t[1] - b[1])) > 1 for b in busy):
+                    return t
+
+        return self.change(choose)
+
+
 def tiles(names):
-    """Each tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
-    if names:
-        todo = [tuple(map(int, n.split(","))) for n in names]
-    else:
-        since = WORK / "since"  # a file whose date says: what is older gets made again
-        since = since.stat().st_mtime if since.exists() else 0
-        fresh = lambda p: p.exists() and p.stat().st_mtime > since
-        todo = in_order(t for t in wanted() if not fresh(OUT / "c" / f"{t[0]}_{t[1]}.webp"))
-    say(f"{len(todo)} tiles")
-    size, S = [0, 0], None
+    """Every tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
+    old = WORK / "since"  # a file whose date says: what is older gets made again
+    old = old.stat().st_mtime if old.exists() else 0
+    since = time.time() if names else old
+
+    def fresh(t, since=since):
+        path = OUT / "c" / f"{t[0]}_{t[1]}.webp"
+        return path.exists() and path.stat().st_mtime > since
+
+    todo = [tuple(map(int, n.split(","))) for n in names] or [t for t in in_order(wanted_tiles()) if not fresh(t)]
+    count, size, turns, i = len(todo), [0, 0], Turns(), 0
+    say(f"{count} tiles")
+    S = Shared()
     cv2.setNumThreads(1)
-    for i, (A, B) in enumerate(todo):
-        if (OUT / "stop").exists():
-            say("stopped")
-            break
-        S = S or Shared()
+    while todo and not (OUT / "stop").exists():
+        now = turns.next(todo, fresh)
+        if not now:
+            time.sleep(1)
+            continue
+        A, B = now
+        todo.remove(now)
+        i += 1
         t = time.time()
         try:
             sizes = square(S, A, B, 1)[A, B]
@@ -548,14 +587,15 @@ def tiles(names):
             say(f"{A},{B} FAILED: {type(e).__name__} {str(e)[:200]}")
             continue
         size = [a + b for a, b in zip(size, sizes)]
-        say(f"{i + 1}/{len(todo)} {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
-        progress = WORK.parent / "land-progress.txt"  # for those who wait: written if it is there
+        say(f"{i}, {len(todo)} to go; {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
+        progress = Path(os.environ.get("LAND_PROGRESS", WORK.parent / "land-progress.txt"))  # for those who wait: written if it is there
         if progress.exists():
-            done = sum(1 for p in (OUT / "c").glob("[!.]*.webp"))
+            done = sum(fresh(q, old) for q in wanted_tiles())
             with open(progress, "a") as o:
-                o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_names())} tiles are there, last {A}_{B}\n")
+                o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_tiles())} tiles are done, last {A}_{B}\n")
         if i % 10 == 9:
             index()
+    turns.change(lambda busy: None)
     index()
 
 
@@ -580,7 +620,7 @@ def wide(names):
 
 def check():
     """What is missing, how large it all is, whether neighbours meet, whether anything stands out."""
-    want = wanted_names()
+    want = {f"{A}_{B}" for A, B in wanted_tiles()}
     there = {p.stem: p.stat().st_size for p in (OUT / "g").glob("[!.]*.png")}
     seen = {p.stem: p.stat().st_size for p in (OUT / "c").glob("[!.]*.webp")}
     wide_size = sum(p.stat().st_size for f in ("mg", "mc") for p in (OUT / f).glob("[!.]*.*"))
@@ -592,6 +632,8 @@ def check():
     for n in there:
         A, B = map(int, n.split("_"))
         e = edges_of(A, B)
+        if e is None:  # an old one, soon made again
+            continue
         for dA, dB, mine, theirs in ((1, 0, 1, 0), (0, 1, 3, 2)):
             o = edges_of(A + dA, B + dB)
             if o is not None:
@@ -613,6 +655,7 @@ if __name__ == "__main__":
         water.save(water.run(WORK / "src", (-385000, -945000, 595000, 790000), say), WORK / "water.pickle")
     elif what == "light":
         land_light.run(WORK / "light.npz", say)
+        water.save(water.islands(water.read(WORK / "water.pickle"), WORK / "src", WORK / "light.npz", wanted_tiles(), say), WORK / "water.pickle")
     elif what == "tiles":
         tiles(names)
     elif what == "wide":

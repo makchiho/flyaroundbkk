@@ -49,21 +49,22 @@ export LAND_WORK=...   # work folder: downloads and the two steps made once, som
 export LAND_OUT=...    # th/land
 python pipeline/country/land.py fetch       # water, land use and crop maps (3 GB) and the height of the woods, once
 python pipeline/country/land.py water       # outlines, kind and height of all water of the country, once (13 minutes)
-python pipeline/country/land.py light       # a small picture of the whole country: haze, usual colour of woods and sea, once (2 minutes)
+python pipeline/country/land.py light       # a small picture of the whole country: haze, usual colour of woods and sea; islands the map lacks, once (3 minutes)
 python pipeline/country/land.py tiles       # all tiles that are not there yet, famous places first; with names (-8,29 0,0) these again
 python pipeline/country/land.py wide        # squares of 80 km and far.*, from the finished tiles; before that from coarser sources
 python pipeline/country/land.py check       # what is missing, sizes, whether neighbours meet
 node tools/test/landfiles.mjs               # known heights and waters, through the decoder of the page
 ```
 
-One process, up to 2.5 GB, some 10 s a tile on a free machine. Every tile is a file of its own, so `tiles` can be stopped at any time (or by a file
+Up to 2.5 GB, some 10 s a tile on a free machine; several can run side by side (`turns.json` in the work folder keeps them off neighbouring tiles). Every tile is a file of its own, so `tiles` can be stopped at any time (or by a file
 `stop` in the output folder) and goes on where it was. After a change to the programs `touch $LAND_WORK/since`: what is older gets made again.
 Heights, cover and pictures are read over the net by the parts a tile needs.
 
 - `land_sources.py` the layers and where they lie; `land_fetch.py` downloads
 - `land_height.py` bare earth: the height of the woods is taken off, what stands above its open surroundings counts for little, and every place is
   smoothed as widely as its shape allows, from 25 m on a cliff to 600 m on a plain. Banks, beds and Bangkok's flat area come after that
-- `land_water.py` outlines from the map, rivers as lines widened to their size, surfaces that fall downstream
+- `land_water.py` outlines from the map, rivers as lines widened to their size, surfaces that fall downstream; islands that the map has under
+  water are cut out of the sea again, some 90 of them
 - `land_cover.py` 17 kinds of ground from ESA's map, four crop maps, the map and the slope; `land_light.py` haze, woods, sea
 - `land_wide.py` the view from further away; `land_files.py` packing, the counterpart of `js/land/files.js`; `land_tone.json` the colours of Bangkok's picture
 
@@ -75,6 +76,7 @@ season in the north-east; orchards other than rubber, oil palm and coconut are o
 | what | from | licence |
 | --- | --- | --- |
 | heights, mask of water | Copernicus DEM GLO-30 | free for any use, with the notice below |
+| heights of 70 small islands the first model has in pieces | NASADEM HGT v001, NASA JPL, through OpenTopography | public domain |
 | cover, pictures | ESA WorldCover 2021 v200 and its Sentinel-2 composites | CC BY 4.0 |
 | water, beaches, orchards, airfields | Overture Maps, base, release 2026-12-16.0 | ODbL 1.0 |
 | height of the woods | GLAD Global Forest Canopy Height 2019, University of Maryland | CC BY 4.0 |
@@ -85,6 +87,7 @@ season in the north-east; orchards other than rubber, oil palm and coconut are o
 The credit lines the licences ask for, also in `credits` of `th/land/index.json`:
 
 - Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Buildings and trees taken off
+- Heights of some small islands: NASADEM, NASA JPL 2020 (public domain)
 - Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)
 - Pictures: contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0), colours changed
 - Water, beaches, orchards: © OpenStreetMap contributors, Overture Maps Foundation (ODbL)
