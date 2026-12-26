@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 .env*
 .DS_Store
+/data
+/th
+/check/
+/shots/
