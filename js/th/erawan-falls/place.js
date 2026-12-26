@@ -5,7 +5,6 @@ export const place = {
   lon: 99.143212,
   lat: 14.367397,
   yaw: 180,
-  level: 126, // metres above the sea of the pool of the third step
   reach: 1600,
   // worked out by pads() of steps.js: when a step moves there, print them anew
   // prettier-ignore

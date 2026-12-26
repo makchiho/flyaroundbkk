@@ -5,6 +5,7 @@ export const place = {
   lon: 99.701338,
   lat: 17.019723,
   yaw: 261.5,
+  level: 62.2, // the lake lies at 61.5
   reach: 1200,
   // the lake Traphang Trakuan, its two islands, and the pond in the larger one
   // prettier-ignore
