@@ -13,6 +13,7 @@ import './page.js';
 import { Governor } from './govern.js';
 import { sheets, waiting, queue } from './hooks.js';
 import { setAvenues } from './lightmap.js';
+import './townlight.js';
 import { home } from './land/frame.js';
 import { LIGHT, WIN } from './shade/common.js';
 const $ = (q) => document.querySelector(q),

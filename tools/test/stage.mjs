@@ -23,7 +23,8 @@ for (const m of MISSIONS) {
         yaw = (o[3] ?? 0) * RAD,
         put = ([r = 0, a = 0, t = 0] = []) => ({ E: o[0] + sin(yaw) * a + cos(yaw) * r, N: o[1] + cos(yaw) * a - sin(yaw) * r, y: 0, yaw: yaw + t * RAD, tall: 1.6 }),
         people = { you: put(spec.at ? spec.you : [0, -1.8, 0]) }; // prettier-ignore
-      for (const k in spec.cast) people[k] = { ...put(spec.cast[k] ?? [0, 0, 180]), tall: cast(k)?.look?.tall ?? (cast(k)?.animal ? 0.5 : 1.6) };
+      for (const k in spec.cast)
+        people[k] = { ...put(spec.cast[k] ?? [0, 0, 180]), tall: cast(k)?.look?.tall ?? (cast(k)?.animal ? 0.5 : 1.6) };
       before = new Stage(
         {
           who: (id) => people[id] ?? null,
@@ -57,7 +58,8 @@ for (const m of MISSIONS) {
           const v = [p.E - f.eye[0], p.N - f.eye[1], p.y + p.tall * 0.9 - f.eye[2]],
             w = [0, 1, 2].map((k) => f.at[k] - f.eye[k]),
             a = acos((v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / (hypot(...v) * hypot(...w))) / RAD;
-          if (a > f.fov * 0.8) return void wrong.push(`${at}: ${l[0]} speaks out of the picture (${a | 0} degrees off, ${f.fov | 0} wide)`);
+          if (a > f.fov * 0.8)
+            return void wrong.push(`${at}: ${l[0]} speaks out of the picture (${a | 0} degrees off, ${f.fov | 0} wide)`);
         }
       }
     }

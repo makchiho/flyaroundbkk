@@ -125,8 +125,12 @@ function colonnade(P) {
     g.ink('paint', CREAM, { age: 0.4, glow: 0.6 });
     g.box(0, 5.3, D - 0.7, 2 * X, 0.75, 0.8, { under: true });
     g.box(0, 6.05, D / 2 + 0.3, 2 * X + 0.5, 0.35, D + 0.5, { under: true });
-    g.box(0, 6.4, D + 0.3, 2 * X + 1, 0.22, 0.9, { under: true }).both((g) => g.box(X + 0.1, 6.4, D / 2, 0.8, 0.22, D, { under: true }));
-    g.box(0, 7.62, D, 2 * X, 0.16, 0.34, { under: true }).both((g) => g.box(X - 0.2, 7.62, D / 2 + 0.2, 0.34, 0.16, D - 0.6, { under: true }));
+    g.box(0, 6.4, D + 0.3, 2 * X + 1, 0.22, 0.9, { under: true }).both((g) =>
+      g.box(X + 0.1, 6.4, D / 2, 0.8, 0.22, D, { under: true }),
+    );
+    g.box(0, 7.62, D, 2 * X, 0.16, 0.34, { under: true }).both((g) =>
+      g.box(X - 0.2, 7.62, D / 2 + 0.2, 0.34, 0.16, D - 0.6, { under: true }),
+    );
     if (!g.fine) g.box(0, 6.62, D, 2 * X, 1, 0.1);
     // the middle steps forward and carries the name
     g.box(0, 6.6, D + 0.1, 17, 1.9, 0.7, { under: true }).box(0, 8.5, D + 0.1, 17.8, 0.22, 1.1, { under: true });
@@ -176,7 +180,9 @@ function offices(P, g, x0, x1, z0, z1, west = false) {
   g.ink('paint', STONE, { age: 0.45, glow: 0.4 });
   const w = x1 - x0 + 0.9,
     l = z1 - z0 + 0.9;
-  g.box(xm, h - 0.1, zm + l / 2 - 0.35, w, 0.4, 0.7, { under: true }).box(xm, h - 0.1, zm - l / 2 + 0.35, w, 0.4, 0.7, { under: true });
+  g.box(xm, h - 0.1, zm + l / 2 - 0.35, w, 0.4, 0.7, { under: true }).box(xm, h - 0.1, zm - l / 2 + 0.35, w, 0.4, 0.7, {
+    under: true,
+  });
   g.box(x0 - 0.1, h - 0.1, zm, 0.7, 0.4, l, { under: true }).box(x1 + 0.1, h - 0.1, zm, 0.7, 0.4, l, { under: true });
   // the dome
   const X1 = west ? x0 + 4 : x1 - 4;
@@ -205,10 +211,12 @@ function hatch(P) {
     for (let s = 0; s < 4; s++) {
       g.ink('teak', 0x5a3c26, { age: 0.5 }).box(0, 0.3 + s * 0.78, -4.8, 6.8, 0.05, 0.7, { under: true });
       if (g.fine)
-        for (let x = -3.2; x < 3.1; ) {
+        for (let x = -3.2; x < 3.1;) {
           const w = 0.18 + r() * 0.5, h = 0.14 + r() * 0.46, k = r(); // prettier-ignore
           if (k > 0.12) {
-            g.ink(k > 0.8 ? 'cloth' : k > 0.5 ? 'bamboo' : 'paint', k > 0.5 && k <= 0.8 ? undefined : T[(r() * T.length) | 0], { age: 0.5 });
+            g.ink(k > 0.8 ? 'cloth' : k > 0.5 ? 'bamboo' : 'paint', k > 0.5 && k <= 0.8 ? undefined : T[(r() * T.length) | 0], {
+              age: 0.5,
+            });
             k > 0.72 ? g.at(x + w / 2, 0.35 + s * 0.78, -4.75, 0, 1, (g) => g.round([[w * 0.42, 0], [w * 0.5, h * 0.4], [w * 0.3, h * 0.9], [0, h]], 8)) : g.box(x + w / 2, 0.35 + s * 0.78, -4.8, w, h, 0.2 + r() * 0.3); // prettier-ignore
           }
           x += w + 0.04 + r() * 0.1;
@@ -218,7 +226,10 @@ function hatch(P) {
       // umbrellas in a drum, the ledger, the telephone, a clock that is right
       g.ink('metal', 0x44504a, { age: 0.5 }).at(-2.7, 0, -1.6, 0, 1, (g) => g.round([[0.26, 0], [0.26, 0.6], [0.24, 0.6], [0.24, 0.1]], 12)); // prettier-ignore
       for (let i = 0; i < 9; i++) g.ink('cloth', T[i % 8], { age: 0.4 }).beam([-2.7 + (r() - 0.5) * 0.3, 0.1, -1.6 + (r() - 0.5) * 0.3], [-2.7 + (r() - 0.5) * 0.6, 0.95 + r() * 0.2, -1.6 + (r() - 0.5) * 0.6], 0.06, 0.06); // prettier-ignore
-      g.ink('plain', 0xf0e8d2).box(-0.5, 0.97, 0.3, 0.5, 0.04, 0.36).ink('plain', 0x5a2a24).box(-0.5, 0.965, 0.3, 0.54, 0.02, 0.4);
+      g.ink('plain', 0xf0e8d2)
+        .box(-0.5, 0.97, 0.3, 0.5, 0.04, 0.36)
+        .ink('plain', 0x5a2a24)
+        .box(-0.5, 0.965, 0.3, 0.54, 0.02, 0.4);
       g.ink('plain', 0x1f2422).box(1.05, 0.97, 0.2, 0.24, 0.1, 0.22).box(1.05, 1.08, 0.2, 0.3, 0.05, 0.07);
       g.at(2.2, 2.35, -5.15, 0, 1, (g) => dial(g, 0.6, { hour: 18.05, night: false }));
     }
@@ -235,7 +246,13 @@ function inside(P) {
   P.part('floor', { near: 200 }, (g) => {
     g.ink('terrazzo', 0xcabd9f, { age: 0.35 }).box(0, 0, -28.6, 2 * A - 0.8, F, 57.6);
     // platforms with the tracks between them
-    for (const [x, w] of [[-19.4, 6], [-7.2, 8.4], [7.2, 8.4], [19.4, 6]]) { // prettier-ignore
+    for (const [x, w] of [
+      [-19.4, 6],
+      [-7.2, 8.4],
+      [7.2, 8.4],
+      [19.4, 6],
+    ]) {
+      // prettier-ignore
       g.ink('concrete', 0xb0a894, { age: 0.5 }).box(x, 0, -99, w, F, 83);
       g.ink('paint', 0xe0b428, { age: 0.4 }).both((g) => x > 0 && g.flat([[x - w / 2, -58], [x - w / 2 + 0.14, -58], [x - w / 2 + 0.14, -140], [x - w / 2, -140]], F + 0.01, {})); // prettier-ignore
     }

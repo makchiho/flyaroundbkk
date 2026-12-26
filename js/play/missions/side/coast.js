@@ -5,10 +5,13 @@ export default [
   side({
     id: 'side/rayong',
     name: ['ปี่ที่ทำให้หลับ', 'The Flute That Puts You to Sleep'],
-    about: ['ในวรรณคดี ปี่เลานี้เป่าแล้วยักษ์หลับ ในชีวิตจริง ข้างบ้านร้องเรียน', 'In the old poem this flute sends giants to sleep. In life, the neighbours complain.'],
+    about: [
+      'ในวรรณคดี ปี่เลานี้เป่าแล้วยักษ์หลับ ในชีวิตจริง ข้างบ้านร้องเรียน',
+      'In the old poem this flute sends giants to sleep. In life, the neighbours complain.',
+    ],
     at: 'banphe-pier',
     who: 'pi',
-    minutes: 5,
+    minutes: 9,
     items: ['rayong'],
     gives: { baht: 550, stamp: 'koh-samet' },
     steps: [
@@ -37,10 +40,13 @@ export default [
   side({
     id: 'side/chumphon',
     name: ['บินกับเหยี่ยว', 'In Company of Hawks'],
-    about: ['ห่วงขานกหนึ่งวง เบอร์ 0077 กับเหยี่ยวแสนตัวที่ผ่านมาทุกตุลา', 'Bird ring 0077, and the hundred thousand hawks that pass each October.'],
+    about: [
+      'ห่วงขานกหนึ่งวง เบอร์ 0077 กับเหยี่ยวแสนตัวที่ผ่านมาทุกตุลา',
+      'Bird ring 0077, and the hundred thousand hawks that pass each October.',
+    ],
     at: 'dinso-foot',
     who: 'yiao',
-    minutes: 4,
+    minutes: 6,
     items: ['chumphon'],
     gives: { baht: 700, stamp: 'khao-dinso' },
     steps: [
@@ -66,12 +72,16 @@ export default [
     about: ['หินจากเกาะหินงาม กับจดหมายขอโทษ ลายมือคุ้น ๆ', 'A stone from Koh Hin Ngam, and an apology in a hand we’ve seen before.'],
     at: 'lipe-pier',
     who: 'han',
-    minutes: 6,
+    minutes: 8,
     items: ['satun'],
     gives: { baht: 700, stamp: 'hin-ngam' },
     steps: [
       say(
-        ['tonkhao', '"ขอโทษค่ะ หนูหยิบหินมา แล้วเรือก็เสีย มือถือก็ตกน้ำ"', '“Sorry. I took a stone. Then the boat broke down and my phone fell in.”'],
+        [
+          'tonkhao',
+          '"ขอโทษค่ะ หนูหยิบหินมา แล้วเรือก็เสีย มือถือก็ตกน้ำ"',
+          '“Sorry. I took a stone. Then the boat broke down and my phone fell in.”',
+        ],
         ['tonkhao', '...ลายมือเดียวกับอิฐอยุธยา คนนี้ไปเที่ยวมาทั่วประเทศ', '...It’s the same writing as the brick. She’s been EVERYWHERE.'],
       ),
       meet('han', 'lipe-pier', ['หาคนเรือที่เกาะหลีเป๊ะ', 'Find a boat on Koh Lipe'], [
@@ -86,9 +96,20 @@ export default [
         [['han', 'ปู่ไม่มีคำว่าเป็นเจ้าของทะเล มีแต่คำว่ารู้จัก', 'Grandfather had no word for owning a sea. Only for knowing one.', { at: 0.6 }]],
       ] }), // prettier-ignore
       off({ goal: ['ลงหาดหิน', 'Onto the stones'] }),
-      hold(3, { at: 'hinngam-beach', r: 25, still: true, goal: ['วางหินคืนที่เดิม', 'Put the stone back'], bar: ['วางลง', 'Setting down'] }),
+      hold(3, {
+        at: 'hinngam-beach',
+        r: 25,
+        still: true,
+        goal: ['วางหินคืนที่เดิม', 'Put the stone back'],
+        bar: ['วางลง', 'Setting down'],
+      }),
       say(
-        ['han', '(คลื่นถอยลงไป หินทั้งหาดส่งเสียงกริ๊ง)', '(a wave draws back and the whole beach rings like glass)', { wait: 3.4, cue: 'stones' }],
+        [
+          'han',
+          '(คลื่นถอยลงไป หินทั้งหาดส่งเสียงกริ๊ง)',
+          '(a wave draws back and the whole beach rings like glass)',
+          { wait: 3.4, cue: 'stones' },
+        ],
         ['tonkhao', '(วิทยุ) เมื่อกี้มีคนโทรมา บอกว่ามือถือเปิดติดแล้ว', '(radio) A woman just rang. Her phone’s come back on.'],
         ['han', '...บังเอิญครับ', '...Coincidence.', { wait: 2 }],
       ),
@@ -100,7 +121,7 @@ export default [
     about: ['เข่งติ่มซำหนึ่งใบ เจ้าของกำลังจะส่งอีกเก้าสิบเก้า', 'One bamboo steamer. The owner is about to send out the other ninety-nine.'],
     at: 'dimsum-shop',
     who: 'timsam',
-    minutes: 4,
+    minutes: 2,
     items: ['songkhla'],
     gives: { baht: 600, stamp: 'songkhla-old-town' },
     steps: [
@@ -110,23 +131,30 @@ export default [
         ['timsam', 'แปดสิบคน เรียนจบพร้อมกันหกสิบปีก่อน ฟันรวมกันสามร้อยซี่', 'Eighty old classmates, sixty years on. About three hundred teeth between them.'],
       ], { scene: { hour: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'dimsum-road', { as: 'steam' }),
-      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 330, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
+      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 110, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
         [['timsam', '(วิทยุ) เลี้ยวขวาแล้วขนมจีบไหลซ้าย จำไว้', '(radio) Turn right and the dumplings slide left. Remember that.', { at: 0.1 }]],
         [['timsam', '(วิทยุ) เมืองเก่าถนนแคบ ลุงฝั่งขวาไม่เคยหลบใคร', '(radio) Old town, narrow streets. The gentleman on the right yields to nobody.', { at: 0.45 }]],
       ], oops: { spill: ['ซาลาเปากลิ้งลงทะเลสาบ มันลอยนะ', 'The buns are in the lake. They float, though.'] } }), // prettier-ignore
       say(
         ['crowd', 'มาแล้ว! ...เธอ ฉันจำเธอได้! เธอลอกการบ้านฉัน!', 'It’s here! ...YOU! I remember you! You copied my homework!'],
-        ['timsam', '(วิทยุ) หกสิบปียังจำได้ ...ติ่มซำต้องร้อน เรื่องอื่นเย็นได้', '(radio) Sixty years. ...Dumplings must be hot. Other things may cool.'],
+        [
+          'timsam',
+          '(วิทยุ) หกสิบปียังจำได้ ...ติ่มซำต้องร้อน เรื่องอื่นเย็นได้',
+          '(radio) Sixty years. ...Dumplings must be hot. Other things may cool.',
+        ],
       ),
     ],
   }),
   side({
     id: 'side/trang',
     name: ['หัวกบ', 'Frog-Headed'],
-    about: ['ไฟหน้าของตุ๊กตุ๊กหัวกบเมืองตรัง และผู้หญิงที่เคยยืมเก้าอี้', 'A headlamp off a frog-nosed tuk-tuk. And a woman who once borrowed a stool.'],
+    about: [
+      'ไฟหน้าของตุ๊กตุ๊กหัวกบเมืองตรัง และผู้หญิงที่เคยยืมเก้าอี้',
+      'A headlamp off a frog-nosed tuk-tuk. And a woman who once borrowed a stool.',
+    ],
     at: 'trang-station',
     who: 'hua',
-    minutes: 5,
+    minutes: 8,
     items: ['trang'],
     gives: { baht: 600, car: 'tuktuk', stamp: 'trang', outfit: 'frog-cap' },
     steps: [
@@ -137,8 +165,16 @@ export default [
       ride('tuktuk', 'trang-station-road', { as: 'frog' }),
       go('trang-market', { by: 'tuktuk', r: 12, goal: ['ไปรับลูกค้าที่ตลาด', 'To the market for the regular'], music: 'city' }),
       say(
-        ['local3', 'ไปสถานีค่ะ วันนี้ลูกสาวกลับบ้าน ยี่สิบหกแล้ว', 'The station, please. My daughter’s coming home today. Twenty-six, she is.'],
-        ['local3', 'เกือบคลอดบนรถไฟเที่ยวนั้นแหละ ตั๋วยืน แต่มีคนให้ยืมเก้าอี้', 'Nearly had her on that very train. Standing ticket. But a man lent me a stool.'],
+        [
+          'local3',
+          'ไปสถานีค่ะ วันนี้ลูกสาวกลับบ้าน ยี่สิบหกแล้ว',
+          'The station, please. My daughter’s coming home today. Twenty-six, she is.',
+        ],
+        [
+          'local3',
+          'เกือบคลอดบนรถไฟเที่ยวนั้นแหละ ตั๋วยืน แต่มีคนให้ยืมเก้าอี้',
+          'Nearly had her on that very train. Standing ticket. But a man lent me a stool.',
+        ],
         ['you', '...เก้าอี้พลาสติก สีแดงเหรอ', '...A plastic stool? A red one?'],
         ['local3', 'หนูรู้ได้ยังไง', 'How would you know that?', { mood: 'soft' }],
       ),
@@ -146,13 +182,20 @@ export default [
         [['local3', 'ฉันฝากเก้าอี้ไปกับรถไฟขาขึ้น ติดป้ายไว้ด้วย คงหลุด', 'I sent the stool back up on the train. With a label. It must’ve come off.', { at: 0.1 }]],
         [['local3', 'ฝากบอกเขานะ เด็กคนนั้นเป็นหมอแล้ว ...หมอเข่า', 'Do tell him the baby’s a doctor now. ...Knees.', { at: 0.6 }]],
       ] }), // prettier-ignore
-      say(['tonkhao', '(วิทยุ) ...ก๋งนั่งลงแล้ว บอกว่าฝุ่นเข้าตา ทั้งสองข้าง', '(radio) ...Grandpa’s sitting down. He says there’s dust in his eye. Both eyes.']),
+      say([
+        'tonkhao',
+        '(วิทยุ) ...ก๋งนั่งลงแล้ว บอกว่าฝุ่นเข้าตา ทั้งสองข้าง',
+        '(radio) ...Grandpa’s sitting down. He says there’s dust in his eye. Both eyes.',
+      ]),
     ],
   }),
   side({
     id: 'side/narathiwat',
     name: ['ว่าววงเดือน', 'The Moon Kite'],
-    about: ['ว่าววงเดือนตัวใหญ่ สายขาดเมื่อสองปีก่อน เจ้าของยังมองฟ้าอยู่', 'A great moon kite whose string broke two years ago. Its maker still looks up.'],
+    about: [
+      'ว่าววงเดือนตัวใหญ่ สายขาดเมื่อสองปีก่อน เจ้าของยังมองฟ้าอยู่',
+      'A great moon kite whose string broke two years ago. Its maker still looks up.',
+    ],
     at: 'narathat-beach',
     who: 'wau',
     minutes: 3,
@@ -165,7 +208,7 @@ export default [
         ['wau', 'ว่าววงเดือนมันร้องได้นะ มีคันธนูอยู่บนหลัง', 'A moon kite sings, you know. There’s a bow on its back.', { act: 'open' }],
         ['wau', 'ลมมาแล้ว ช่วยวิ่งที เข่าผมส่งเข้าอู่', 'Here’s the wind. Run for me. My knees are in the shop.', { act: 'give' }],
       ], { scene: { hour: 17.1, sky: 'clear' } }), // prettier-ignore
-      go('narathat-end', { by: 'foot', r: 6, time: 75, goal: ['วิ่ง! ให้ว่าวขึ้น!', 'Run! Get it up!'], music: 'kite', talk: [['wau', 'อย่ามองข้างหลัง! ฟังเอา!', 'Don’t look round! Listen!', { at: 0.2 }]] }), // prettier-ignore
+      go('narathat-end', { by: 'foot', r: 6, time: 160, goal: ['วิ่ง! ให้ว่าวขึ้น!', 'Run! Get it up!'], music: 'kite', talk: [['wau', 'อย่ามองข้างหลัง! ฟังเอา!', 'Don’t look round! Listen!', { at: 0.2 }]] }), // prettier-ignore
       photo('narathat-sky', { from: 'narathat-end', r: 30, hour: 17.9, goal: ['มองขึ้นไป', 'Look up'], music: 'wonder' }),
       say(
         ['wau', '(เสียงคันธนูครางอยู่บนฟ้า)', '(high up, the bow begins to hum)', { wait: 3, cue: 'kite' }],
@@ -195,7 +238,11 @@ export default [
       say(
         ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
         ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],
-        ['nora', 'คืนนี้มีโรง ฉันไม่ได้รำเต็มสองมือมาสิบปี ไปส่งหน่อย ห้ามสาย', 'There’s a show tonight. Two whole hands! Drive me. We can’t be late.'],
+        [
+          'nora',
+          'คืนนี้มีโรง ฉันไม่ได้รำเต็มสองมือมาสิบปี ไปส่งหน่อย ห้ามสาย',
+          'There’s a show tonight. Two whole hands! Drive me. We can’t be late.',
+        ],
       ),
       ride('tuktuk', 'nakhonsi-road', { as: 'norataxi', with: 'nora' }),
       go('nora-stage', { by: ['tuktuk', 'flytuk'], r: 13, time: 200, stop: true, goal: ['ส่งครูโนราที่โรง', 'Take Kru Nora to her stage'], music: 'nora', talk: [

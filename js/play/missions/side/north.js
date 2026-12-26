@@ -5,10 +5,13 @@ export default [
   side({
     id: 'side/chiangrai',
     name: ['ชาบนโค้ง', 'Tea on the Bends'],
-    about: ['กระติกน้ำชาหนึ่งใบ ใครขับรถแล้วชาไม่กระเพื่อม ถือว่าผ่าน', 'One tea flask. Drive so that the tea lies still and you have passed.'],
+    about: [
+      'กระติกน้ำชาหนึ่งใบ ใครขับรถแล้วชาไม่กระเพื่อม ถือว่าผ่าน',
+      'One tea flask. Drive so that the tea lies still and you have passed.',
+    ],
     at: 'salong-low',
     who: 'ami',
-    minutes: 5,
+    minutes: 8,
     items: ['chiangrai'],
     gives: { baht: 600, stamp: 'mae-salong', outfit: 'tea-hat' },
     steps: [
@@ -35,7 +38,10 @@ export default [
   side({
     id: 'side/phayao',
     name: ['เทียนรอบวัดใต้น้ำ', 'Candles Round a Drowned Temple'],
-    about: ['กลางกว๊านพะเยามีวัดอยู่ใต้น้ำ ปีละสามคืน คนพายเรือเวียนเทียน', 'A temple lies under Phayao’s lake. Three nights a year they circle it by boat.'],
+    about: [
+      'กลางกว๊านพะเยามีวัดอยู่ใต้น้ำ ปีละสามคืน คนพายเรือเวียนเทียน',
+      'A temple lies under Phayao’s lake. Three nights a year they circle it by boat.',
+    ],
     at: 'kwan-pier',
     who: 'pon',
     minutes: 5,
@@ -64,7 +70,7 @@ export default [
     about: ['เสื้อหม้อห้อมตัวหนึ่ง ซักมาสามสิบปี ยังตกสีอยู่เลย', 'An indigo shirt, washed for thirty years and still bleeding blue.'],
     at: 'thunghong-yard',
     who: 'mo',
-    minutes: 3,
+    minutes: 6,
     items: ['phrae'],
     gives: { baht: 500, stamp: 'mo-hom', outfit: 'mo-hom' },
     steps: [
@@ -79,9 +85,22 @@ export default [
       ], { bpm: 84, pass: 0.5, goal: ['ย้อมครามกับป้าหม้อ', 'Dye with Pa Mo'] }), // prettier-ignore
       go('thunghong-line', { by: 'foot', r: 5, carry: 'shirt', goal: ['เอาไปตากที่ราวหน้าบ้าน', 'Hang it on the line out front'] }),
       say(
-        ['mo', 'ขึ้นมาเขียว แล้วพอโดนลมก็น้ำเงิน เห็นกี่ทีก็ยังตกใจ', 'It comes out green, and then the air turns it blue. It still startles me.'],
-        ['mo', 'ใส่ไปเลย มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ', 'Wear it. Your hands will be blue for three days. That makes you family.'],
-        ['mo', 'ญาติก็ต้องช่วยงาน เสื้อนักเรียนยี่สิบตัว ส่งก่อนระฆังนะ', 'Family helps out. Twenty school shirts, please, before the bell.', { act: 'give' }],
+        [
+          'mo',
+          'ขึ้นมาเขียว แล้วพอโดนลมก็น้ำเงิน เห็นกี่ทีก็ยังตกใจ',
+          'It comes out green, and then the air turns it blue. It still startles me.',
+        ],
+        [
+          'mo',
+          'ใส่ไปเลย มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ',
+          'Wear it. Your hands will be blue for three days. That makes you family.',
+        ],
+        [
+          'mo',
+          'ญาติก็ต้องช่วยงาน เสื้อนักเรียนยี่สิบตัว ส่งก่อนระฆังนะ',
+          'Family helps out. Twenty school shirts, please, before the bell.',
+          { act: 'give' },
+        ],
       ),
       ride('bicycle', 'thunghong-road', { as: 'shirtbike' }),
       go('thunghong-school', { by: 'bicycle', r: 9, time: 400, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
@@ -89,7 +108,12 @@ export default [
         [['tonkhao', '(วิทยุ) มีคนโทรมาถามว่าใครปั่นจักรยานสีน้ำเงิน', '(radio) Someone’s rung to ask who’s on the blue bicycle.', { at: 0.5 }], ['tonkhao', '(วิทยุ) ...มันเคยเป็นสีขาวใช่ไหม', '(radio) ...It used to be white, didn’t it?']],
       ] }), // prettier-ignore
       say(
-        ['crowd', '(ระฆังดัง ยี่สิบคนยกมือไหว้ มือน้ำเงินทุกคน)', '(the bell; twenty children thank you with twenty pairs of blue hands)', { wait: 3 }],
+        [
+          'crowd',
+          '(ระฆังดัง ยี่สิบคนยกมือไหว้ มือน้ำเงินทุกคน)',
+          '(the bell; twenty children thank you with twenty pairs of blue hands)',
+          { wait: 3 },
+        ],
         ['mo', '(โทรศัพท์) เห็นไหม ใครก็รู้ว่ามาจากไหน', '(on the phone) See? Everyone knows where they’re from.', { mood: 'soft' }],
       ),
     ],
@@ -105,7 +129,11 @@ export default [
     gives: { baht: 500, stamp: 'laplae' },
     steps: [
       say(
-        ['tonkhao', 'เมืองลับแล ป้ายเขียนว่าห้ามพูดเท็จ หนูจะปิดไมค์ไว้ก่อน', 'Laplae. The sign says no lying. I’m switching off my microphone.'],
+        [
+          'tonkhao',
+          'เมืองลับแล ป้ายเขียนว่าห้ามพูดเท็จ หนูจะปิดไมค์ไว้ก่อน',
+          'Laplae. The sign says no lying. I’m switching off my microphone.',
+        ],
         ['tonkhao', '...หนูไม่ได้ปิด นั่นเป็นการทดสอบ', '...I haven’t. That was a test.'],
       ),
       meet('laplae', 'laplae-house', ['พบแม่เฒ่าลับแล', 'Meet the old lady of Laplae'], [
@@ -128,10 +156,18 @@ export default [
       say(['laplae', 'ดี ฉันนับไว้แล้วก่อนหาย หักแค่สอง', 'Good. I counted before I lost it. Only two were missing.']),
       jump('end'),
       label('true'),
-      say(['laplae', 'หักอยู่แล้วสอง ซี่ที่สามใหม่เชียว ...แต่เธอก็พูดเท่าที่รู้', 'Two were. The third’s quite fresh. ...But you said what you knew.']),
+      say([
+        'laplae',
+        'หักอยู่แล้วสอง ซี่ที่สามใหม่เชียว ...แต่เธอก็พูดเท่าที่รู้',
+        'Two were. The third’s quite fresh. ...But you said what you knew.',
+      ]),
       label('end'),
       say(
-        ['laplae', 'นิทานว่าพ่อปลอบลูกว่า "แม่มาแล้ว" เลยต้องออกจากเมือง', 'In the tale a father tells his crying child “Mummy’s here”. He’s sent away.'],
+        [
+          'laplae',
+          'นิทานว่าพ่อปลอบลูกว่า "แม่มาแล้ว" เลยต้องออกจากเมือง',
+          'In the tale a father tells his crying child “Mummy’s here”. He’s sent away.',
+        ],
         ['laplae', 'ฉันว่าเขาไม่ได้โกหก เขาแค่พูดเร็วไป', 'I don’t think he lied. I think he was early.', { mood: 'soft' }],
       ),
     ],
@@ -142,7 +178,7 @@ export default [
     about: ['กระทงสายเมืองตาก ใช้กะลาพันใบ ขาดอยู่หนึ่ง', 'Tak floats a thousand coconut shells in one long line. It is one short.'],
     at: 'tak-bank',
     who: 'yim',
-    minutes: 3,
+    minutes: 2,
     items: ['tak'],
     gives: { baht: 550, stamp: 'krathong-sai' },
     steps: [
@@ -156,12 +192,21 @@ export default [
         'tak-shell-1': [['yim', 'ใบนั้นหนีทุกปี ฉันจำหน้าได้', 'That one runs off every year. I know its face.']],
         'tak-shell-2': [['yim', 'เคาะดู ถ้าเสียงใส แปลว่าลอย', 'Tap it. If it rings, it floats.']],
       } }), // prettier-ignore
-      say(['yim', 'ครบพัน! ปล่อยทีละใบ เท่า ๆ กัน ห้ามใจร้อน ห้ามใจลอย', 'A thousand again! One by one, evenly. Don’t hurry. Don’t dream.']),
+      say([
+        'yim',
+        'ครบพัน! ปล่อยทีละใบ เท่า ๆ กัน ห้ามใจร้อน ห้ามใจลอย',
+        'A thousand again! One by one, evenly. Don’t hurry. Don’t dream.',
+      ]),
       go('tak-water', { by: 'foot', r: 5, goal: ['ลงไปที่ริมน้ำ', 'Down to the water’s edge'], carry: 'shells' }),
       cook('krathong', Array.from({ length: 14 }, (_, i) => (i === 13 ? [i * 1.5, 'use', 'ใบที่พัน', 'The last'] : [i * 1.5, ['left', 'right'][i % 2], 'ปล่อย', 'Let go'])), { bpm: 60, pass: 0.6, tune: 'krathong', goal: ['ปล่อยกะลาทีละใบ เท่า ๆ กัน', 'Let them go, one by one, evenly'], oops: { missed: ['ชนกันเป็นกระจุก ...เหมือนรถติด เอาใหม่', 'They’ve bunched up. ...Like traffic. Again.'] } }), // prettier-ignore
       say(
         ['yim', 'ดูสิ เส้นเดียว จากมือเราไปถึงโค้งน้ำโน่น', 'Look at that. One line, from our hands to the bend.'],
-        ['yim', 'กะลาพวกนี้เหลือจากทำเมี่ยง ของเหลือทั้งนั้น', 'They’re leftovers, you know. From making snacks. All leftovers.', { mood: 'soft' }],
+        [
+          'yim',
+          'กะลาพวกนี้เหลือจากทำเมี่ยง ของเหลือทั้งนั้น',
+          'They’re leftovers, you know. From making snacks. All leftovers.',
+          { mood: 'soft' },
+        ],
         ['yim', 'แต่จุดไฟแล้ว ใครจะรู้', 'But light them, and who can tell.'],
       ),
     ],
@@ -169,10 +214,13 @@ export default [
   side({
     id: 'side/phitsanulok',
     name: ['ผักบุ้งเหินฟ้า', 'Flying Supper'],
-    about: ['ผักบุ้งไฟแดงที่ข้ามถนนได้ คนรับหายไปเมื่อแปดปีก่อน', 'Fried greens that cross the street through the air. The catcher quit years ago.'],
+    about: [
+      'ผักบุ้งไฟแดงที่ข้ามถนนได้ คนรับหายไปเมื่อแปดปีก่อน',
+      'Fried greens that cross the street through the air. The catcher quit years ago.',
+    ],
     at: 'phitlok-night',
     who: 'gob',
-    minutes: 3,
+    minutes: 4,
     items: ['phitsanulok'],
     gives: { baht: 500, stamp: 'flying-greens' },
     steps: [
@@ -182,10 +230,15 @@ export default [
       ], { scene: { hour: 19.6 } }), // prettier-ignore
       ride('scooter', 'phitlok-kitchen', { as: 'greens' }),
       go('phitlok-greens', { by: 'scooter', r: 11, stop: true, goal: ['ไปเอาผักบุ้งที่ตลาด', 'Fetch the morning glory'], music: 'errand', talk: [['tonkhao', '(วิทยุ) เอากำที่ก้านกลวง มันบินดีกว่า หนูคำนวณแล้ว', '(radio) Hollow stems. They fly better. I’ve done the sums.', { at: 0.3 }]] }), // prettier-ignore
-      go('phitlok-kitchen', { by: 'scooter', r: 11, time: 200, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
+      go('phitlok-kitchen', { by: 'scooter', r: 11, time: 100, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
       off(),
       say(
-        ['gob', 'คนโยนมี คนรับไม่มี ข้ามถนนไป ยืนตรงนั้น ถือจาน', 'I can throw. Nobody can catch. Go over there, stand still, hold a plate.', { act: 'point' }],
+        [
+          'gob',
+          'คนโยนมี คนรับไม่มี ข้ามถนนไป ยืนตรงนั้น ถือจาน',
+          'I can throw. Nobody can catch. Go over there, stand still, hold a plate.',
+          { act: 'point' },
+        ],
         ['gob', 'กฎข้อเดียว อย่าหลับตา', 'One rule. Don’t close your eyes.'],
       ),
       go('phitlok-catch', { by: 'foot', r: 4, goal: ['ข้ามไปยืนอีกฝั่ง', 'Cross over and take your place'] }),
@@ -194,7 +247,11 @@ export default [
       ], { rounds: 3, bpm: 100, pass: 0.5, goal: ['รับผักบุ้งกลางอากาศ', 'Catch the greens in mid-air'], oops: { missed: ['อยู่บนหัว ...อร่อยไหม', 'It’s on your head. ...Any good?'] } }), // prettier-ignore
       say(
         ['crowd', 'รับได้! ...ไม่หกสักใบ!', 'CAUGHT! ...Not a leaf lost!'],
-        ['gob', 'คนรับคนเก่าคือเมียฉัน เขาย้ายไปเปิดร้านฝั่งตรงข้าม', 'My last catcher was my wife. She opened her own place across the road.'],
+        [
+          'gob',
+          'คนรับคนเก่าคือเมียฉัน เขาย้ายไปเปิดร้านฝั่งตรงข้าม',
+          'My last catcher was my wife. She opened her own place across the road.',
+        ],
         ['gob', '...จานเมื่อกี้ลงโต๊ะเขาพอดี', '...That plate just landed on her table.', { mood: 'soft' }],
       ),
     ],
@@ -205,7 +262,7 @@ export default [
     about: ['ชามสังคโลกครึ่งใบ อายุเจ็ดร้อยปี อีกครึ่งอยู่ที่ไหนสักแห่ง', 'Half a bowl, seven hundred years old. The other half is somewhere.'],
     at: 'sukho-gate',
     who: 'din',
-    minutes: 5,
+    minutes: 9,
     items: ['sukhothai'],
     gives: { baht: 600, stamp: 'sukhothai' },
     steps: [
@@ -218,9 +275,19 @@ export default [
       photo('sukho-chedi', { from: 'sukho-pond', r: 14, hour: 17.6, goal: ['ถ่ายเงาเจดีย์ในสระบัว', 'Photograph the stupa in the lotus pond'], music: 'dusk', talk: [['din', '(วิทยุ) ปั่นรอบนอกนะ ทางเดินข้างในให้เดิน', '(radio) Cycle round the outside. Inside, we walk.']] }), // prettier-ignore
       go('sukho-kiln', { by: 'bicycle', r: 10, goal: ['ไปเตาเผาของครูดิน', 'On to Kru Din’s kiln'], talk: [['din', '(วิทยุ) เจอหางปลาแล้ว อยู่ใต้กองใบเสร็จ', '(radio) Found the tail. It was under the receipts.']] }), // prettier-ignore
       scene(
-        { at: 'sukho-kiln', cast: { din: [0.4, 1.6, 200, 'sit'] }, you: [0, 0, 5], shots: { 0: ['insert', 'bowl'], 1: ['close', 'din'] } },
+        {
+          at: 'sukho-kiln',
+          cast: { din: [0.4, 1.6, 200, 'sit'] },
+          you: [0, 0, 5],
+          shots: { 0: ['insert', 'bowl'], 1: ['close', 'din'] },
+        },
         ['din', '(สองชิ้นเข้ากัน แต่มีช่องเล็ก ๆ อยู่ตรงกลาง)', '(the halves meet; there’s one small gap in the middle)', { wait: 3 }],
-        ['din', 'ตรงนี้เราจะอุดด้วยดินใหม่ คนละสี ไม่ต้องซ่อน', 'We’ll fill it with new clay. Another colour. No need to hide it.', { mood: 'soft' }],
+        [
+          'din',
+          'ตรงนี้เราจะอุดด้วยดินใหม่ คนละสี ไม่ต้องซ่อน',
+          'We’ll fill it with new clay. Another colour. No need to hide it.',
+          { mood: 'soft' },
+        ],
         ['din', 'เจ็ดร้อยปีหน้า เขาจะได้รู้ว่าเราเคยเจอมัน', 'So that in seven hundred years they’ll know we found it.'],
       ),
     ],
@@ -231,7 +298,7 @@ export default [
     about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
     at: 'thapboek-field',
     who: 'jai',
-    minutes: 5,
+    minutes: 7,
     items: ['phetchabun'],
     gives: { baht: 700, stamp: 'thap-boek' },
     steps: [

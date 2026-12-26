@@ -1,10 +1,11 @@
 // The old railway station of Bangkok. The zero is the middle of the glass front, at the level of the forecourt.
 export const place = {
+  example: true, // not on the map until it is finished: docs/thailand/handover/missions.md
   id: 'hua-lamphong',
   name: 'Bangkok Station (Hua Lamphong)',
   local: 'สถานีกรุงเทพ (หัวลำโพง)',
-  lon: 100.516764,
-  lat: 13.738693,
+  lon: 100.516714,
+  lat: 13.7387,
   yaw: 8.5,
   reach: 1500,
   pads: [{ poly: [[-44, -146], [42, -146], [42, 14], [-44, 14]], y: 0, soft: 4 }, { x: 0, z: 0, r: 10, y: 0, soft: 4 }],

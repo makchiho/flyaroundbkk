@@ -52,6 +52,19 @@ const T = [
     [['local2', 'น้ำแร่ระนอง ฉันส่งให้พี่สาวที่กรุงเทพฯ แก้ปวดเข่า', 'Ranong spring water. I was sending it to my sister, for her knees.'], ['local2', 'สี่ปีแล้วยังอุ่น ...กระติกดี หรือน้ำดี', 'Four years and it’s still warm. ...Good flask, or good water?']],
     [['local2', 'ที่นี่ฝนแปดแดดสี่ วันนี้แดด รีบแช่เท้าเลย', 'Eight months rain, four months sun. Today it’s sun. Get your feet in, quick.']]],
 ];
+const LONG = {
+  lamphun: 5,
+  phichit: 4,
+  chainat: 4,
+  saraburi: 1,
+  nakhonpathom: 5,
+  sakaeo: 2,
+  prachinburi: 2,
+  mukdahan: 4,
+  amnatcharoen: 2,
+  sisaket: 2,
+  ranong: 2,
+}; // minutes, where it is not three
 export default T.map(([province, name, about, who, key, by, hand, last]) => ({
   id: 'small/' + province,
   line: 'small',
@@ -60,14 +73,19 @@ export default T.map(([province, name, about, who, key, by, hand, last]) => ({
   after: ['bkk/stool'],
   at: key + '-start',
   who,
-  minutes: 3,
+  minutes: LONG[province] ?? 3,
   online: { n: [1, 4], how: 'together' },
   items: [province],
   gives: { baht: 300, stamp: province },
   steps: [
     ride(by, key + '-start', { as: 'errand' }),
     go(key + '-road', { by, goal: ['เอาไปคืนถึงบ้าน', 'Take it home to its owner'], music: 'errand' }),
-    meet(who, key + '-door', ['ส่งคืนให้ถึงมือ', 'Hand it over'], [['you', '(ยื่นของให้)', '(holds it out)', { act: 'give', wait: 1.6 }], ...hand]),
+    meet(
+      who,
+      key + '-door',
+      ['ส่งคืนให้ถึงมือ', 'Hand it over'],
+      [['you', '(ยื่นของให้)', '(holds it out)', { act: 'give', wait: 1.6 }], ...hand],
+    ),
     say(...last),
   ],
 }));

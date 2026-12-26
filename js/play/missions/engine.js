@@ -95,7 +95,20 @@ class Talk {
 
 export class Run {
   constructor(mission, W, { book = null, from = null } = {}) {
-    Object.assign(this, { mission, W, book, vars: {}, along: new Set(), i: -1, tries: 0, fails: 0, t: 0, time: 0, over: null, m: {} });
+    Object.assign(this, {
+      mission,
+      W,
+      book,
+      vars: {},
+      along: new Set(),
+      i: -1,
+      tries: 0,
+      fails: 0,
+      t: 0,
+      time: 0,
+      over: null,
+      m: {},
+    });
     Object.assign(this, flatten(mission.steps));
     this.talk = null;
     this.movers = {};
@@ -145,7 +158,7 @@ export class Run {
     if (!again) {
       if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
       if (s.sky) W.weather(s.sky, s.slow ?? 8);
-      if (s.music) W.cue(s.music);
+      if (s.music) W.cue(s.music, 'music');
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
       for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);
       this.back = { E: W.me.E, N: W.me.N, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
@@ -625,7 +638,7 @@ export const DO = {
       for (let k = 0, at = lead; k < (s.rounds ?? 1); at += bars * m.beat, m.beat *= 0.93, k++)
         for (const [b, key, th, en] of s.beats) m.notes.push({ at: at + b * m.beat, key, th, en, hit: null });
       m.long = m.notes.at(-1).at + 1.2;
-      run.W.cue(s.tune ?? 'cook');
+      run.W.cue(s.tune ?? 'cook', { bpm: s.bpm ?? 96, beats: s.beats, rounds: s.rounds ?? 1 });
     },
     step(run, s, m) {
       const { W, ui } = run,

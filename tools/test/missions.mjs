@@ -129,7 +129,8 @@ if (process.argv.includes('--cues')) {
   for (const m of ALL)
     for (const s of flatten(m.steps).steps) {
       for (const k of [s.music, s.tune, s.spec?.music, s.scene?.music]) add(k, m.id);
-      for (const l of [...(Array.isArray(s.lines) ? s.lines : []), ...(s.talk ?? []).flat(1)]) if (Array.isArray(l)) add(l[3]?.cue, m.id);
+      for (const l of [...(Array.isArray(s.lines) ? s.lines : []), ...(s.talk ?? []).flat(1)])
+        if (Array.isArray(l)) add(l[3]?.cue, m.id);
     }
   for (const k of Object.keys(of).sort()) console.log(k.padEnd(16), [...of[k]].join(' '));
   process.exit(0);
@@ -236,7 +237,12 @@ for (const m of ALL) {
   if (!r) continue;
   // a robot never misses a turn, and catches whom it wants at once: people take half as long again
   let sec = 0;
-  r.run.steps.forEach((s, i) => (sec += Math.max(r.spent[i] ?? 0, s.do === 'chase' ? 45 : 0) * (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.3)));
+  r.run.steps.forEach(
+    (s, i) =>
+      (sec +=
+        Math.max(r.spent[i] ?? 0, s.do === 'chase' ? 45 : 0) *
+        (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.3)),
+  );
   const min = sec / 60,
     [a, b] = m.line === 'small' ? [1, 5] : m.line === 'side' ? [2, 8] : [m.short ? 1 : 3, 13];
   if (min < a || min > b) bad(m.id, `takes ${min.toFixed(1)} minutes`);

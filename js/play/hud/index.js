@@ -238,7 +238,6 @@ function sight() {
   else if (me.out) M.push(...todo.marksOf());
   return view;
 }
-const WEATHER = { clear: 'clear', haze: 'haze', rain: 'rain', storm: 'storm' };
 export const hourWords = (h) => {
   const m = round(h * 60) % 1440;
   return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -253,7 +252,7 @@ function words(now) {
     driving ? (R.gear ?? null) : null,
     driving ? (R.revs ?? null) : null,
   );
-  S.now(hourWords(ctx.E?.hour ?? 12), t(WEATHER[ctx.mods?.weather?.current] || 'clear'));
+  S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   // what the third button would do
   const o = play.offer,
     verb = !o ? '' : o.say ? own(o.say) : o.id === 'in' && own(o) ? t('in_name', { name: own(o) }) : t(o.id);

@@ -29,8 +29,8 @@ const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup
   SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
 export const nameOf = (m, variant) => (m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] ? m : null));
-const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }, // the taxis' body without the sign
-  labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
+const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
+export const labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
 let Tr = null,
   crowd = null; // js/mod/people.js draws the drivers who have got out
 

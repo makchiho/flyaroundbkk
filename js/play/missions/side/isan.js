@@ -5,10 +5,13 @@ export default [
   side({
     id: 'side/khonkaen',
     name: ['กระดูกชิ้นที่ 207', 'Bone 207'],
-    about: ['กล่องรองเท้าใส่กระดูกหนึ่งชิ้น เด็กเขียนว่า "ของไดโนเสาร์แน่นอน"', 'A shoebox with a bone. In a child’s hand: “definitely dinosaur”.'],
+    about: [
+      'กล่องรองเท้าใส่กระดูกหนึ่งชิ้น เด็กเขียนว่า "ของไดโนเสาร์แน่นอน"',
+      'A shoebox with a bone. In a child’s hand: “definitely dinosaur”.',
+    ],
     at: 'phuwiang-gate',
     who: 'dino',
-    minutes: 4,
+    minutes: 6,
     items: ['khonkaen'],
     gives: { baht: 500, stamp: 'phu-wiang' },
     steps: [
@@ -24,7 +27,11 @@ export default [
       } }), // prettier-ignore
       say(
         ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
-        ['local3', '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.'],
+        [
+          'local3',
+          '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี',
+          '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.',
+        ],
         ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
       ),
     ],
@@ -46,7 +53,12 @@ export default [
         ['boem', 'คนเยอะ', 'Many people.', { act: 'point', wait: 1.8 }],
         ['tonkhao', '(วิทยุ) เป่าจากหลังม่านสิ ไม่มีกฎว่าต้องเห็น', '(radio) Play from behind the curtain. No rule says they must see you.'],
       ], { scene: { hour: 18.8 } }), // prettier-ignore
-      hold(5, { at: 'mahasarakham-hall', r: 8, goal: ['หรี่ไฟเวทีทีละดวง', 'Turn the stage lights down, one by one'], bar: ['หรี่ไฟ', 'Dimming'] }),
+      hold(5, {
+        at: 'mahasarakham-hall',
+        r: 8,
+        goal: ['หรี่ไฟเวทีทีละดวง', 'Turn the stage lights down, one by one'],
+        bar: ['หรี่ไฟ', 'Dimming'],
+      }),
       cook('khaen', [
         [0, 'left', 'หายใจเข้า', 'In'], [2, 'right', 'ออก', 'Out'], [4, 'left', 'เข้า', 'In'], [5, 'right', 'ออก', 'Out'], [6, 'left', 'เข้า', 'In'], [7, 'right', 'ออก', 'Out'], [8, 'up', 'สูง', 'High'], [9, 'up', 'ค้าง', 'Hold'], [11, 'left', 'เข้า', 'In'], [12, 'right', 'ออก', 'Out'], [14, 'use', 'จบ', 'And end'],
       ], { rounds: 2, bpm: 90, pass: 0.5, tune: 'khaen', goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
@@ -62,7 +74,11 @@ export default [
         [['boem', 'เลี้ยวซ้าย ...บ้านผมไฟเปิดอยู่ แม่รอ', 'The light’s on. ...My mother waited up.', { at: 0.75, mood: 'soft' }]],
       ] }), // prettier-ignore
       say(
-        ['boem', 'ผมมีอีกเพลง เริ่มไว้แล้ว ชื่อ "คนมาส่ง" วันหลังมาฟังนะครับ', 'I’ve begun another. “The One Who Drove Me Home”. Do come and hear it.'],
+        [
+          'boem',
+          'ผมมีอีกเพลง เริ่มไว้แล้ว ชื่อ "คนมาส่ง" วันหลังมาฟังนะครับ',
+          'I’ve begun another. “The One Who Drove Me Home”. Do come and hear it.',
+        ],
         ['tonkhao', '(วิทยุ) ...นั่นสิบเจ็ดคำ!', '(radio) ...That was FOURTEEN WORDS!'],
       ),
     ],
@@ -73,7 +89,7 @@ export default [
     about: ['หน้ากากผีตาโขน ทาสีไปครึ่งเดียว ยิ้มครึ่งปาก', 'A Phi Ta Khon ghost mask, painted halfway. It smiles on one side.'],
     at: 'dansai-square',
     who: 'khon',
-    minutes: 4,
+    minutes: 10,
     items: ['loei'],
     gives: { baht: 600, stamp: 'phi-ta-khon', outfit: 'ghost-mask' },
     steps: [
@@ -88,7 +104,11 @@ export default [
         'dansai-ghost-3': [['crowd', 'เขางอเหรอ ทุกปีก็มีสักคนเดินชนเสา', 'Crooked horns? Every year somebody walks into a post.']],
       } }), // prettier-ignore
       say(
-        ['local3', '(ถอดหน้ากาก) เอามา ฉันจำได้ว่าพ่อจะยิ้มยังไง', '(lifts the mask) Give it here. I remember how Dad would have smiled it.'],
+        [
+          'local3',
+          '(ถอดหน้ากาก) เอามา ฉันจำได้ว่าพ่อจะยิ้มยังไง',
+          '(lifts the mask) Give it here. I remember how Dad would have smiled it.',
+        ],
         ['khon', '...ใช่เลย', '...That’s it. That’s the one.'],
         ['khon', 'ใส่สิ วันนี้พ่อเดินกับเธอ', 'Put it on. Dad walks with you today.'],
       ),
@@ -101,7 +121,7 @@ export default [
     about: ['ดาวกระดาษดวงใหญ่ ก่อนวันแห่ดาวที่ท่าแร่', 'A great paper star, on the eve of the Star Parade in Tha Rae.'],
     at: 'tharae-church',
     who: 'star',
-    minutes: 4,
+    minutes: 9,
     items: ['sakonnakhon'],
     gives: { baht: 600, stamp: 'tha-rae' },
     steps: [
@@ -116,7 +136,11 @@ export default [
         [['star', 'ช้า ๆ ข้างหลังมีดาวอีกสองร้อยดวง', 'Slowly. There are two hundred stars behind us.', { at: 0.1 }]],
         [['tonkhao', '(วิทยุ) หนูเห็นจากแผนที่เลย เหมือนฟ้ากลับหัว', '(radio) I can see it on the map. The sky’s upside down.', { at: 0.6 }]],
       ] }), // prettier-ignore
-      say(['star', 'ตาบอกว่าทำใหญ่ ๆ ไว้ เผื่อมีใครยังอยู่กลางน้ำ', 'Grandpa said, make it big. In case someone’s still out on the water.']),
+      say([
+        'star',
+        'ตาบอกว่าทำใหญ่ ๆ ไว้ เผื่อมีใครยังอยู่กลางน้ำ',
+        'Grandpa said, make it big. In case someone’s still out on the water.',
+      ]),
     ],
   }),
   side({
@@ -125,7 +149,7 @@ export default [
     about: ['ตะเกียงน้ำมันดวงเล็ก หนึ่งในหนึ่งหมื่นดวงของเรือไฟ', 'One small oil lamp, of the ten thousand on a fire boat.'],
     at: 'nkp-bank',
     who: 'fai',
-    minutes: 4,
+    minutes: 2,
     items: ['nakhonphanom'],
     gives: { baht: 600, stamp: 'fire-boats' },
     steps: [
@@ -136,9 +160,20 @@ export default [
       ], { scene: { hour: 18.9, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'nkp-water', { as: 'lamp' }),
       go('nkp-fireboat', { by: 'longtail', r: 26, carry: 'lamp', hush: 6, goal: ['พาตะเกียงไปที่เรือไฟ', 'Take the lamp out to the fire boat'], music: 'river', stop: true }), // prettier-ignore
-      hold(3, { at: 'nkp-fireboat', r: 32, still: true, goal: ['จุดตาพญานาค', 'Light the Naga’s eye'], bar: ['จุดไฟ', 'Lighting'] }),
+      hold(3, {
+        at: 'nkp-fireboat',
+        r: 32,
+        still: true,
+        goal: ['จุดตาพญานาค', 'Light the Naga’s eye'],
+        bar: ['จุดไฟ', 'Lighting'],
+      }),
       say(
-        ['crowd', '(เรือทั้งลำสว่างขึ้น แล้วแม่น้ำก็พาไป)', '(the whole ship blazes up, and the river takes it)', { wait: 4, cue: 'fireboat' }],
+        [
+          'crowd',
+          '(เรือทั้งลำสว่างขึ้น แล้วแม่น้ำก็พาไป)',
+          '(the whole ship blazes up, and the river takes it)',
+          { wait: 4, cue: 'fireboat' },
+        ],
         ['fai', '(วิทยุ) สองตาแล้ว! ...เบิ่งดี ๆ เขามองกลับมา', '(radio) Two eyes! ...Look properly. It’s looking back.'],
       ),
     ],
@@ -146,10 +181,13 @@ export default [
   side({
     id: 'side/ubon',
     name: ['เทียนกลัวแดด', 'A Candle Afraid of the Sun'],
-    about: ['ชิ้นส่วนต้นเทียนพรรษา แกะเป็นหน้านางฟ้า แดดสี่สิบองศา', 'A piece of a great wax carving: an angel’s face. It’s forty degrees out.'],
+    about: [
+      'ชิ้นส่วนต้นเทียนพรรษา แกะเป็นหน้านางฟ้า แดดสี่สิบองศา',
+      'A piece of a great wax carving: an angel’s face. It’s forty degrees out.',
+    ],
     at: 'ubon-workshop',
     who: 'thian',
-    minutes: 4,
+    minutes: 5,
     items: ['ubonratchathani'],
     gives: { baht: 600, stamp: 'candle-parade' },
     steps: [
@@ -164,7 +202,12 @@ export default [
       go('ubon-parade', { by: ['tuktuk', 'flytuk'], r: 14, time: 110, goal: ['ไปทุ่งศรีเมือง', 'To Thung Si Mueang'] }),
       say(
         ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!'],
-        ['thian', '(วิทยุ) ฉันแกะให้เธอหน้าเฉย ...แดดมันแก้ให้', '(radio) I carved her solemn. ...The sun corrected me.', { mood: 'soft' }],
+        [
+          'thian',
+          '(วิทยุ) ฉันแกะให้เธอหน้าเฉย ...แดดมันแก้ให้',
+          '(radio) I carved her solemn. ...The sun corrected me.',
+          { mood: 'soft' },
+        ],
       ),
     ],
   }),
@@ -174,7 +217,7 @@ export default [
     about: ['กระดิ่งช้างหนึ่งใบ เจ้าของสูงสองเมตรครึ่ง ใจดี เดินช้า', 'An elephant’s bell. The owner is eight feet tall, kind, and slow.'],
     at: 'surin-village',
     who: 'bunlai',
-    minutes: 5,
+    minutes: 9,
     items: ['surin'],
     gives: { baht: 600, stamp: 'surin' },
     steps: [
@@ -200,7 +243,7 @@ export default [
     about: ['หมวกฟางหนึ่งใบ คืนเจ้าของแล้ว แล้วลมก็มา', 'One straw hat, safely returned. Then came the wind.'],
     at: 'wind-gate',
     who: 'krajiao',
-    minutes: 4,
+    minutes: 1,
     items: ['chaiyaphum'],
     gives: { baht: 550, stamp: 'siam-tulips' },
     steps: [
@@ -217,14 +260,21 @@ export default [
       go('wind-gate', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
       say(
         ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.'],
-        ['krajiao', 'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ', 'The tulips bloom two months a year. The wind, twelve. Pick your month.'],
+        [
+          'krajiao',
+          'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ',
+          'The tulips bloom two months a year. The wind, twelve. Pick your month.',
+        ],
       ),
     ],
   }),
   side({
     id: 'side/buengkan',
     name: ['บันไดเจ็ดชั้น', 'Seven Storeys of Stairs'],
-    about: ['ร่มของพระคันหนึ่ง เจ้าของอยู่บนภูเขาที่มีแต่บันไดไม้', 'A monk’s umbrella. Its owner lives up a rock with wooden stairs all round.'],
+    about: [
+      'ร่มของพระคันหนึ่ง เจ้าของอยู่บนภูเขาที่มีแต่บันไดไม้',
+      'A monk’s umbrella. Its owner lives up a rock with wooden stairs all round.',
+    ],
     at: 'phuthok-gate',
     who: 'phuthok',
     minutes: 4,
@@ -232,7 +282,11 @@ export default [
     gives: { baht: 500, stamp: 'phu-thok' },
     steps: [
       say(
-        ['tonkhao', 'ภูทอก เจ็ดชั้น ชาวบ้านกับพระช่วยกันทำบันไดอยู่ห้าปี', 'Phu Thok. Seven levels. Monks and villagers took five years over the stairs.'],
+        [
+          'tonkhao',
+          'ภูทอก เจ็ดชั้น ชาวบ้านกับพระช่วยกันทำบันไดอยู่ห้าปี',
+          'Phu Thok. Seven levels. Monks and villagers took five years over the stairs.',
+        ],
         ['tonkhao', 'ที่นี่เขาขอความเงียบ หนูจะเงียบ ...เริ่มเลย', 'They ask for quiet here. I’ll be quiet. ...Starting now.'],
       ),
       go('phuthok-3', { by: 'foot', r: 6, hour: 15.8, goal: ['เดินขึ้นบันไดไม้ เงียบ ๆ', 'Up the wooden stairs, quietly'], music: 'none', hush: 3.4, oops: { woke: ['เสียงฝีเท้าดังไปทั้งภู เดินช้า ๆ นะ', 'The whole rock heard your feet. Walk slowly.'] } }), // prettier-ignore
@@ -243,7 +297,13 @@ export default [
         ['phuthok', 'ขึ้นมาถึงนี่ เหนื่อยไหม', 'Was it hard, coming up?', { look: 'you' }],
         ['phuthok', 'ขาลงง่ายกว่า แต่คนลืมดูวิว', 'Going down is easier. People forget to look.'],
       ]), // prettier-ignore
-      photo('phuthok-view', { from: 'phuthok-5', r: 14, hour: 17.4, goal: ['มองออกไปจากหน้าผา', 'Look out from the cliff'], music: 'quiet' }),
+      photo('phuthok-view', {
+        from: 'phuthok-5',
+        r: 14,
+        hour: 17.4,
+        goal: ['มองออกไปจากหน้าผา', 'Look out from the cliff'],
+        music: 'quiet',
+      }),
     ],
   }),
 ];
