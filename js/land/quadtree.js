@@ -68,7 +68,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       lo = r[0],
       hi = r[1],
       wet = r[2],
-      flat = r[3] < 0.001 * d && d > 150;
+      flat = r[3] < 0.005 * d && d > 150; // what is lost by it is about an eighth of the rise, under a dot of the picture
     if (inside < 2) {
       inside = sees(E - O.x, lo, -N - s - O.z, E + s - O.x, hi, -N - O.z);
       if (!inside) return;
