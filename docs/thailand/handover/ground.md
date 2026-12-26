@@ -30,7 +30,7 @@ it and it is the measure for everything else.** Much was written after that pict
 - `node tools/test/land.mjs` (heights on page = heights of the function; squares without gaps), `node tools/test/landpage.mjs` (sets the land up without
   a browser, laptop and phone, and finds uniforms nobody sets), `tools/dev/links.sh`.
 - `tools/dev/ground/find.mjs A B kind...` (where a kind of ground lies), `probe.mjs E,N` (heights round a place), `villages.mjs` (yard trees),
-  `fly.mjs` (triangles and time of real places in Node; see the last section).
+  `fly.mjs` (triangles and time of real places in Node).
 - Places (E, N): coast north of Phuket -244750, -607100; Patong's sand -243034, -646597; rubber -231784, -609761; oil palm -243620, -593471; mangrove
   -226276, -607300; paddies near Chiang Mai -166276, 566295; jungle -178932, 550239; Suthep -176564, 560029; karst -194934, -598067 and -198215, -609980.
 
@@ -54,12 +54,15 @@ Written, compiled offline, set up in Node, but never in a picture. Expect faults
 1. The list above. One wrong sign there can spoil every view, so look before you build.
 2. The seam at Bangkok's old area (E -25500..44500, N -30000..30000) has never been checked, neither in height nor in colour.
 3. Cost is above the wish (1.2 million triangles, 60 draws, 3 ms). The only browser numbers are of old code: 1.8 to 3.4 million triangles in the
-   whole test page, 5 to 44 ms for `draw()` on a machine with ten times its load. Several cuts were made since; none is measured.
+   whole test page, 5 to 44 ms for `draw()` on a machine with ten times its load. Several cuts were made since. Measured in Node with
+   `F=1 P=2 fly.mjs`, one place only, the paddies near Chiang Mai: ground 464 k triangles, plants 644 k, distant crowns 254 k, together 1.36 million; 12 draws;
+   `draw()` 4.3 ms of processor time. Single trees, shadows and the mirror are not in that.
 4. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel.
-5. Under heavy load the finest windows took minutes to fill. On a normal machine never measured. `far` and `wide` answer meanwhile.
+5. Under heavy load the windows took 86 s to fill in Node, and one frame of `follow()` 157 ms. On a normal machine never measured. `far` and `wide` answer meanwhile.
 6. Isan has no look of its own beyond earth colours and scattered trees. No sugar palms: all sixteen slots for kinds of tree are taken.
 7. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
-8. `tools/test/solid.mjs` and `page.mjs` were cut off by a 60 s limit on the crowded machine after the last merge: run them first.
+8. `tools/test/page.mjs` (the whole page in Node, by `frames`) did not finish in 200 s after the last merge, on a machine with fifteen times its load, so nobody
+   knows whether it passes with this land in it. Run it first. `walk.mjs` was not run again either. land, landpage, frame, solid and worker pass.
 
 ## Decisions, and roads not to walk again
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
