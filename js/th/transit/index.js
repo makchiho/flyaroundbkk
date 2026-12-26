@@ -18,6 +18,7 @@ import { carried, theirs } from './way.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
+import * as signal from './signal.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -449,6 +450,7 @@ export async function init() {
   houses = new Still(110000, 60000, { name: 'transit places' });
   noise.init({ near, railTop });
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
+  signal.init({ near, owns, graded, railTop, poolFor, small });
   afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
@@ -497,6 +499,7 @@ export function update(dt, eye) {
   begin(eye);
   trains(eye, t);
   crossing.draw(eye, t);
+  signal.draw(eye, t);
   noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);

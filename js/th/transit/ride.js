@@ -7,6 +7,7 @@
 import { play, solid, camera } from '../../play/index.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
+import { shelter } from '../../mod/weather.js';
 import { O } from '../../land/frame.js';
 import { CARS } from './cars.js';
 import { consist } from './consist.js';
@@ -360,6 +361,7 @@ play.mode_('ride', {
   },
   stop(next) {
     E.ride.on = next === 'foot'; // on foot the body sets it itself
+    shelter();
     transit.mine = null;
     play.ride = null;
     play.tell('ride', null);
@@ -418,6 +420,8 @@ play.mode_('ride', {
     // tells the antialiasing what travels with the camera
     matrix(at, E.ride.matrix.elements);
     E.ride.on = true;
+    // and no rain falls inside
+    shelter(E.ride.matrix, [0, p.model.floor + 1.2, 0], [p.model.half, 1.35, (p.model.side ?? 1.42) * 0.98]);
     const h = T.here(now);
     if (h !== said) {
       said = h;

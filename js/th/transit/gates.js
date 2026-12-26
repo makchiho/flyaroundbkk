@@ -105,12 +105,47 @@ const mast = (lod) => {
   S.ink(K.concrete, 0x9b968a).box(-0.45, -0.5, -0.45, 0.4, 0.04, 0.45, 'y');
   return S;
 };
+// a signal of three lights on a mast with a ladder, its face towards +x: green above, then yellow, red below
+const signal = (lod) => {
+  const S = new Shape(),
+    H = 4.6;
+  S.ink(K.gear, 0xa9adac).rod([0, 0, 0], [0, H + 0.5, 0], 0.065, { n: lod ? 6 : 10, cap: true });
+  S.ink(K.concrete, 0x9b968a).box(-0.35, -0.5, -0.35, 0.35, 0.12, 0.35, 'y');
+  S.ink(K.paint, 0x141516).box(0.06, H - 0.72, -0.24, 0.16, H + 0.72, 0.24);
+  for (const [y, colour, when] of [
+    [H + 0.45, 0x2cff9a, 1],
+    [H, 0xffb52a, 0],
+    [H - 0.45, 0xff2414, 2],
+  ]) {
+    S.ink(K.lamp, colour, { light: 1, seed: when });
+    S.face(
+      Array.from({ length: 12 }, (_, i) => [0.165, y + 0.1 * Math.sin((i / 12) * 6.2832), -0.1 * Math.cos((i / 12) * 6.2832)]),
+    );
+    if (lod < 2) {
+      S.ink(K.gear, 0x151617);
+      const p = (k, x) => [x, y + 0.125 * Math.sin((k / 6) * Math.PI), -0.125 * Math.cos((k / 6) * Math.PI)];
+      for (let i = 0; i < 6; i++) S.face([p(i, 0.15), p(i, 0.36), p(i + 1, 0.3), p(i + 1, 0.15)]);
+    }
+    glow(S, [0.24, y, 0], colour, 0.34, when, 1);
+  }
+  if (!lod) {
+    // the ladder and its little platform
+    S.ink(K.gear, 0x8d9294);
+    for (const z of [-0.17, 0.17]) S.rod([-0.42, 0, z], [-0.3, H - 0.6, z], 0.016, { n: 5 });
+    for (let y = 0.35; y < H - 0.7; y += 0.32)
+      S.rod([-0.42 + (0.12 * y) / H, y, -0.17], [-0.42 + (0.12 * y) / H, y, 0.17], 0.011, { n: 4 });
+    S.box(-0.52, H - 0.66, -0.3, -0.05, H - 0.62, 0.3);
+    S.ink(K.paint, 0xc9ccc8).box(-0.8, 0.1, 0.55, -0.35, 1.15, 1.15, 'y');
+  }
+  return S;
+};
 const kind = (make, half) => ({ make, half, walk: null });
 export const GATES = {
   boom4: kind((l) => boom(4.2, l), 4),
   boom6: kind((l) => boom(6.2, l), 6),
   boom8: kind((l) => boom(8.4, l), 8),
   mast: kind(mast, 1),
+  signal: kind(signal, 1),
 };
 export const BOOMS = [['boom4', 4.2], ['boom6', 6.2], ['boom8', 8.4]]; // prettier-ignore
 
