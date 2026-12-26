@@ -36,10 +36,13 @@ const RULES = {
 };
 // Places that others build by hand, and what is left to us there. s in metres of the line.
 //   single: no loop at the far end; stop: where the middle of the train stands there; slow: [from, to, m/s]; bare: from here on only rails and trains, `low` metres above the ground;
+//   rails: [from, to] where only rails and trains are ours, `high` metres above the sea;
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   south: { plain: ['Hua Hin'] },
+  // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
+  namtok: { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] },
 };
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
 

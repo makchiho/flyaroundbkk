@@ -72,6 +72,12 @@ export function railTop(line, s) {
       t = Math.min(1, (s - bare + 100) / 100);
     return t < 1 ? low * t + (1 - t) * usual(line, s) : low;
   }
+  if (line.hand.high) {
+    const [a, b] = line.hand.rails,
+      t = Math.max(0, 1 - Math.max(a - s, s - b, 0) / 100),
+      k = t * t * (3 - 2 * t);
+    return k ? line.hand.high * k + usual(line, s) * (1 - k) : usual(line, s);
+  }
   return usual(line, s);
 }
 function usual(line, s) {
