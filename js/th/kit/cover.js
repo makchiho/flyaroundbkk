@@ -10,14 +10,16 @@ export function toHalf(x) {
   const b = half[0], s = (b >>> 16) & 0x8000, e = ((b >>> 23) & 255) - 112; // prettier-ignore
   return e <= 0 ? s : e >= 31 ? s | 0x7bff : s | (e << 10) | ((b >>> 13) & 0x3ff);
 }
-/** P: corners xyz, I: three to a triangle; ground(x, z). -> { at: [x0, z0, 1 / width, 1 / depth], w, h, sky: Uint16Array of pairs }, or null when nothing covers anything */
-export function coverOf(P, I, ground, { most = 384, fine = 0.5, tall = 2 } = {}) {
+/** P: corners xyz, I: three to a triangle; ground(x, z). -> { at: [x0, z0, 1 / width, 1 / depth], w, h, sky: Uint16Array of pairs }, or null when nothing covers anything. bare: stretches of I that shelter nobody */
+export function coverOf(P, I, ground, { most = 384, fine = 0.5, tall = 2, bare = [] } = {}) {
   // only what rises over a person's head counts; courts and lawns would make the map needlessly wide
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; // prettier-ignore
-  const high = new Uint8Array(P.length / 3);
+  const high = new Uint8Array(P.length / 3),
+    solid = new Uint8Array(high.length);
+  for (const [a, b] of bare) for (let i = a; i < b; i++) solid[I[i]] = 1;
   for (let i = 0; i < high.length; i++) {
     const x = P[i * 3], z = P[i * 3 + 2]; // prettier-ignore
-    if (P[i * 3 + 1] - ground(x, z) < tall) continue;
+    if (solid[i] || P[i * 3 + 1] - ground(x, z) < tall) continue;
     high[i] = 1;
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;

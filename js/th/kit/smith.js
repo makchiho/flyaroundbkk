@@ -4,6 +4,7 @@ import { Shape } from './mesh.js';
 import { Stands, solids, stands } from './solids.js';
 import { coverOf } from './cover.js';
 import { Paper, finish, gridded } from './paper.js';
+export const CHUNKS = 128; // parts a place may have, and rows of copies besides: a corner says in a byte to which it belongs
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false } = {}) {
     this.P = new Paper(spec, { ground: gridded(grid), small, flat });
@@ -18,13 +19,17 @@ export class Smith {
     const all = [...this.P.signs.list.values()],
       boards = all.slice(this.told);
     this.told = all.length;
+    // the level goes along in two bits that nothing else needs: see the top of the shader
+    if (g.level === 1) for (let i = 0; i < g.n; i++) g.C[i * 4 + 3] |= 128;
+    if (g.level === 2) for (let i = 0; i < g.n; i++) g.G[i * 2 + 1] |= 0x8000;
     return { ...(g.i && g.arrays()), box: g.bounds(), tris: g.tris, any: g.i > 0, boards, ...more };
   }
   /** every part at level 0 in one mesh; boxes: the extent of each */
   async far() {
-    const g = new Shape(0), boxes = []; // prettier-ignore
+    const g = new Shape(0), boxes = [], starts = []; // prettier-ignore
     for (const p of this.P.parts) {
       const n = g.n;
+      starts.push(g.i);
       g.part = p.k;
       g.push();
       await finish(p.f(g));
@@ -33,8 +38,8 @@ export class Smith {
     }
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground) : null;
-    return this.out(g, { boxes, asked, pools: this.P.pools, cover, sky: cover?.sky });
+    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
+    return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky });
   }
   async part(k, level) {
     const p = this.P.parts[k],
@@ -50,6 +55,7 @@ export class Smith {
   async copy(k, level) {
     const c = this.P.sets[k],
       g = new Shape(level, c.small?.[level]);
+    g.part = CHUNKS + k;
     await finish(c.model(g));
     return this.out(g, { hits: level === 1 && c.solid ? solids(g) : null });
   }

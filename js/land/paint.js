@@ -5,6 +5,7 @@
 import * as files from './sources.js';
 import * as H from './height.js';
 import { field } from './fields.js';
+import { soil } from '../th/pads.js';
 import { built, YARD, VERGE, TRACK, ROAD } from './built.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
@@ -167,7 +168,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
         c[q + 2] = 255;
       } else {
         c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
-        c[q + 2] = 255;
+        c[q + 2] = soil(E, N) ? 128 : 255; // 128: a court somebody keeps, no winding footpaths across it
       }
     }
   }

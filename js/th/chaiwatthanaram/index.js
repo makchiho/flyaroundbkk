@@ -7,7 +7,7 @@ import { dice, noise, old, tower, wallLine, whole, worn, wornColumn, wornStair, 
 import {
   around,
   before,
-  enclosure,
+  enclosures,
   floodlight,
   heaps,
   meru,
@@ -18,11 +18,24 @@ import {
   tuft,
   tufts,
 } from '../ayutthaya/index.js';
+import { housings, longtails, skin, swifts } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
+// the great prang from the corners of its court and from the axes, the eight towers from outside, the hall and the chedis: [x, y, z, turn, strength, metres it carries, tilt]
+const LIGHTS = [
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a * 20.5, 0, b * 20.5, (Math.atan2(a, b) * 180) / Math.PI, 1.5, 17, 50]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 14, 48]),
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 38, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 38, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 38.4 + b * 3, 0, b * 38.4 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
+  [0, 0, 95, 0, 0.7, 10, 16],
+  [-6, 1.9, 55, 0, 0.5, 6, 20],
+  [29.5, 0, 98, -70, 1, 9, 42],
+  [-28, 0, 96, 65, 1, 9, 36],
+]; // prettier-ignore
 export function* build(P) {
-  P.flood(0xffa850, 1.25, 17);
+  P.skin(skin(LIGHTS));
+  P.flood(0xffa04a, 1.15, 17);
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.12, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
@@ -59,7 +72,7 @@ export function* build(P) {
     old(g, 0.05, 0.45);
     for (let i = 0; i < 4; i++) for (const x of i % 2 ? [0] : [-8, 8]) g.at(0, 0, 0, i * 90, 1, (g) => g.at(x, 0, 16.7, 0, 1, (g) => wornStair(g, 2.4, FLOOR, 1.9, { seed: i + x, rise: 0.23, cheeks: 0.4 }))); // prettier-ignore
   });
-  P.part('great prang', { near: 420, close: 40 }, function* (g) {
+  P.part('great prang', { near: 300, close: 30 }, function* (g) {
     g.move(0, FLOOR, 0);
     yield* prangTower(g, 33.6, 24.4, { seed: 1, n: 5, deep: 0.125, stairs: [1.1, 0.8, 0.8, 0.8] });
   });
@@ -79,7 +92,7 @@ export function* build(P) {
   // ---- eight towers round the court, and between them the gallery without its roof ----
   const M = 29.35;
   [[1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]].forEach(([a, b], i) =>
-    P.part(`tower ${i}`, { near: 300, close: 24 }, function* (g) {
+    P.part(`tower ${i}`, { near: 170, close: 16 }, function* (g) {
       const corner = a && b;
       g.push().move(a * M, 0, b * M);
       // those in the middle of a side are a way through; the corner towers open towards the court
@@ -89,7 +102,7 @@ export function* build(P) {
   ); // prettier-ignore
   const images = [];
   for (let s = 0; s < 4; s++) {
-    P.part(`gallery ${s}`, { near: 260, close: 20 }, function* (g) {
+    P.part(`gallery ${s}`, { near: 140, close: 14 }, function* (g) {
       g.push().turn(s * 90);
       for (const d of [-1, 1]) {
         const x = d * 14.65,
@@ -143,13 +156,13 @@ export function* build(P) {
         const x = d * 14.65 - 8.75 + i * 1.25, z = M + 1.2, q = r(); // prettier-ignore
         if (s % 2 === 0 && Math.abs(x - d * 14.65) < 1.9) continue;
         if (q < 0.05) continue;
-        images.push([x * Math.cos(a) + z * Math.sin(a), HALL + 0.46, z * Math.cos(a) - x * Math.sin(a), s * 90 + 180 + (r() - 0.5) * 5, 1.42 + r() * 0.16, r() < 0.3 ? 0x9a8468 : r() < 0.4 ? 0x8a6a50 : 0xa99a80, r() * 0.25, [0, 0, 0, 1, 1, 2, 2, 3, 4][Math.floor(r() * 9)]]); // prettier-ignore
+        images.push([x * Math.cos(a) + z * Math.sin(a), HALL + 0.46, z * Math.cos(a) - x * Math.sin(a), s * 90 + 180 + (r() - 0.5) * 5, 1.2 + r() * 0.1, r() < 0.3 ? 0x9a8468 : r() < 0.4 ? 0x8a6a50 : 0xa99a80, r() * 0.25, [0, 0, 0, 1, 1, 0, 1, 2, 2][Math.floor(r() * 9)]]); // prettier-ignore
       }
   }
-  // no two alike: five models, each turned, sized and stained in its own way
-  const kinds = [{ left: 0.7, arms: 2 }, { left: 0.68, arms: 1 }, { left: 0.69, arms: 0 }, { left: 0.52, arms: 0 }, { left: 0.27, arms: 0 }].map((o, i) => ({ ...o, seed: i + 1, plaster: 0.9, colour: COPY, age: 0.5 })); // prettier-ignore
+  // no two alike: three models, each turned, sized and stained in its own way
+  const kinds = [{ left: 0.7, arms: 2 }, { left: 0.62, arms: 0 }, { left: 0.3, arms: 0 }].map((o, i) => ({ ...o, seed: i + 1, plaster: 0.9, colour: COPY, age: 0.5 })); // prettier-ignore
   yield* before(kinds);
-  kinds.forEach((o, k) => P.copies(`image ${k}`, { near: 30, close: 9, far: 170 }, (g) => seated(g, 1, o), images.filter((q) => q[7] === k).map((q) => q.slice(0, 7)))); // prettier-ignore
+  kinds.forEach((o, k) => P.copies(`image ${k}`, { near: 26, close: 6, far: 170 }, (g) => seated(g, 1, o), images.filter((q) => q[7] === k).map((q) => q.slice(0, 7)))); // prettier-ignore
 
   // ---- the ordination hall towards the river: its base, stumps of its columns, the images that sat on its altar ----
   P.part('ordination hall', { near: 260, close: 24 }, function* (g) {
@@ -209,7 +222,7 @@ export function* build(P) {
     old(g, 0.3, 0.3);
     g.push().move(0, 0, -13.2);
     yield* worn(g, square(6.4, 4.8), lotus(1.15, 0.24), { seed: 78, wear: 0.09 });
-    g.at(0, 1.1, 0.1, 0, 1, (g) => seated(g, 3.9, { left: 0.69, arms: 1, seed: 9, mat: 'sandstone', colour: 0x9c8c78, age: 0.8, cell: 0.7 })); // prettier-ignore
+    g.at(0, 1.1, 0.1, 0, 1, (g) => seated(g, 3.9, { left: 0.69, arms: 1, seed: 9, mat: 'concrete', colour: 0x9c8c78, age: 0.8, cell: 0.7 })); // prettier-ignore
     g.pop();
     g.pop();
     g.pop();
@@ -270,14 +283,14 @@ export function* build(P) {
   const ring = [[0.7, 103.9], [14, 103.9], [14, 100.8], [17, 100.8], [17, 97.8], [20, 97.8], [20, 49.6], [39, 49.6], [39, 44.6], [44.5, 44.6], [44.5, 39], [49.5, 39], [49.5, -39.2], [44.6, -39.2], [44.6, -44.7], [39, -44.7], [39, -49.6], [-38.8, -49.6], [-38.8, -44.6], [-44.3, -44.6], [-44.3, -39.1], [-49.2, -39.1], [-49.2, 39.1], [-44.4, 39.1], [-44.4, 44.7], [-38.9, 44.7], [-38.9, 49.6], [-20, 49.6], [-20, 97.8], [-17.2, 97.8], [-17.2, 100.8], [-14, 100.8], [-14, 103.9], [0.7, 103.9]]; // prettier-ignore
   // gates: where a walk goes through
   const open = [[0.7, 103.9], [20, 89.4], [-20, 88.5], [49.5, -0.3], [-49.2, -0.4], [15.8, -49.6], [-17, -49.6]]; // prettier-ignore
-  const walled = (name, line, h, low, seed) => enclosure(P, name, line, h, { low, seed, open });
-  walled('wall of the hall', [...ring.slice(27), ...ring.slice(1, 7)], 1.7, 0.3, 200);
-  walled('wall north', ring.slice(6, 15), 1.9, 0.25, 300);
-  walled('wall west', ring.slice(14, 21), 1.8, 0.2, 400);
-  walled('wall south', ring.slice(20, 28), 1.9, 0.25, 500);
+  enclosures(P, 'wall of the hall', [[[...ring.slice(27), ...ring.slice(1, 7)], 1.7, 200, 0.3], [ring.slice(6, 15), 1.9, 300, 0.25]], { open }); // prettier-ignore
+  enclosures(P, 'wall behind', [[ring.slice(14, 21), 1.8, 400, 0.2], [ring.slice(20, 28), 1.9, 500, 0.25]], { open });
   open.push([0.8, 114.2], [-24.4, 113.1], [27, 115.1], [83, 0.8], [-52.5, -0.6], [-0.7, -54.5]);
-  walled('outer wall', [[-52.6, 112], [54.3, 116.2], [82.5, 117.2]], 1.1, 0.25, 600); // prettier-ignore
-  walled('outer wall north', [[83, 117], [83.4, 4], [83.7, -55], [-52, -54.2]], 1.2, 0.2, 700); // prettier-ignore
+  enclosures(P, 'outer wall', [[[[-52.6, 112], [54.3, 116.2], [82.5, 117.2]], 1.1, 600, 0.25], [[[83, 117], [83.4, 4], [83.7, -55], [-52, -54.2]], 1.2, 700, 0.2]], { open }); // prettier-ignore
+
+  // ---- life: swifts round the prangs, boats on the river, whose middle is read off the land ----
+  swifts(P, [[0, 0, 19, 13, 37], [0, 0, 27, 9, 26], [0, 0, 15, 20, 42]]); // prettier-ignore
+  longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 190, 0, 0xc8402c], [-12, 7.4, 230, 100, 0x2a7ab0]]); // prettier-ignore
 
   // ---- the river front: a bank of stone, a landing with steps ----
   P.part('river front', { near: 260 }, (g) => {
@@ -287,6 +300,26 @@ export function* build(P) {
     P.paving(g, [[-72, 118.6], [83, 118.6], [83, 122.3], [12, 121.8], [-10, 121.3], [-72, 118.8]], { mat: 'slabs', ink: { age: 0.6 }, lift: 0.04, y: 0 }); // prettier-ignore
     P.steps(g, { x: 0.8, z: 121.7, w: 9, y: 0.05, rise: 0.18, tread: 0.42, mat: 'sandstone', ink: { age: 0.7 }, cheeks: 0.9, cheekMat: 'sandstone' }); // prettier-ignore
   });
+
+  P.still(-105, 136, 105, 224, -2.02); // at night the floodlit towers stand in the river
+  // ---- on the other bank: a landing of planks under the open sky; from here the sun goes down behind the prangs ----
+  P.part('landing across', { near: 130, close: 14 }, (g) => {
+    g.push().move(-2, 0.42, 0);
+    g.ink('teak', 0x7a6248, { age: 0.75 }).box(0, -0.12, 226.5, 9, 0.12, 13, { under: true });
+    g.ink('teak', 0x5a4632, { age: 0.8 });
+    for (const x of [-4.3, 0, 4.3]) for (const z of [220.4, 224.5, 228.6, 232.6]) g.box(x, -5.4, z, 0.2, x && z < 230 ? 6.1 : 5.28, 0.2); // prettier-ignore
+    for (const x of [-4.45, 4.45]) g.box(x, -0.34, 226.5, 0.14, 0.24, 13);
+    g.box(0, -0.34, 220.1, 9, 0.24, 0.14);
+    // a rope from post to post on both sides; the front is open to the water
+    g.ink('rope', 0xb8a888).both((g) => { for (const z of [220.4, 224.5]) g.tube([[4.3, 0.55, z, 0.018], [4.3, 0.4, z + 2.05, 0.018], [4.3, 0.55, z + 4.1, 0.018]], 4); }); // prettier-ignore
+    for (const x of [-2.6, 2.6]) g.at(x, 0, 229.4, 180, 1, (g) => bench(g, 1.8, 'teak'));
+    g.pop();
+    P.path(g, [[-2, 232.6], [-2, 246], [4, 262]], 2.4, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.8 }, lift: 0.07, step: 6 }); // prettier-ignore
+  });
+  P.lamp(-6.2, 3.42, 229, 0.4);
+  P.crowd(-3.6, 224, 2, 0.8, { y: 0.42, turn: 180 });
+  P.seat([[-4.6, 0.9, 229.4, 180], [0.6, 0.9, 229.4, 180]]);
+  P.point({ id: 'across', name: 'The view from across the river', local: 'ชมวัดจากฝั่งตรงข้าม', x: -2, y: 0.42, z: 222.5, r: 4, kind: 'view', about: 'Come when the sun is low: it sets right behind the great prang, and the swifts come home.' }); // prettier-ignore
 
   // ---- small things ----
   P.part('fallen bricks', { near: 70, solid: false }, (g) => {
@@ -298,8 +331,8 @@ export function* build(P) {
     });
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([ring, around(32.2), around(26.4)]));
-  P.copies('floodlight', { near: 30, far: 90 }, floodlight, [[-24, 0, 24, -45], [24, 0, 24, 45], [-24, 0, -24, -135], [24, 0, -24, 135], [0, 0, 24, 0], [0, 0, -24, 180], [24, 0, 0, 90], [-24, 0, 0, -90], ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[a * 37, 0, b * 14, a * 90], [a * 14, 0, b * 37, b > 0 ? 0 : 180], [a * 38, 0, b * 38, a * (b > 0 ? 45 : 135)]])), [-26, 0, 92, 90], [28, 0, 94, -90], [0, 0, 95, 0]]); // prettier-ignore
-  P.copies('lamp', { near: 60, far: 400 }, (g) => lampPost(g, 3), [[-62, 0, 114.4], [-40, 0, 114.8], [44, 0, 118.6], [64, 0, 118.9], [41, 0, 2.4], [60, 0, 2.6], [78, 0, 2.6]]); // prettier-ignore
+  P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS)); // prettier-ignore
+  P.copies('lamp', { near: 60, far: 400 }, (g) => lampPost(g, 3), [[-62, 0, 114.4], [-40, 0, 114.8], [44, 0, 118.6], [64, 0, 118.9], [41, 0, 2.4], [60, 0, 2.6], [78, 0, 2.6], [-6.2, 0.42, 229]]); // prettier-ignore
   for (const [x, z] of [[-62, 114.4], [-40, 114.8], [44, 118.6], [64, 118.9], [41, 2.4], [60, 2.6], [78, 2.6]]) P.lamp(x, 3, z, 0.55); // prettier-ignore
   for (const [x, z, s] of [[0, 20, 0.7], [20, 0, 0.6], [0, -20, 0.6], [-20, 0, 0.6], [0, 38, 0.5], [0, 62, 0.4], [0, 80, 0.4]]) P.lamp(x, 1.2, z, s, 0xffa850, { spark: false }); // prettier-ignore
 

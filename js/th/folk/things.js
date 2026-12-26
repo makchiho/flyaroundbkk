@@ -74,7 +74,10 @@ export class Things {
     e[12] -= eye.x;
     e[13] -= eye.y;
     e[14] -= eye.z;
-    this.mesh.setGeometryIdAt(id, kind);
+    if (this.mesh.getGeometryIdAt(id) !== kind) {
+      this.mesh.setGeometryIdAt(id, kind);
+      this.mesh._visibilityChanged = true; // three.js forgets this one, and would go on drawing the old shape
+    }
     this.mesh.setMatrixAt(id, M);
     this.mesh.setColorAt(id, colour ? C.setRGB(...colour) : C.setRGB(0.6, 0.6, 0.6));
     if (this.n > this.was) this.mesh.setVisibleAt(id, true);

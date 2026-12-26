@@ -7,6 +7,7 @@ pieces are joined by position. Layout: th/FORMAT.md, reader: js/land/netfiles.js
 
 import argparse
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -15,13 +16,14 @@ import pyarrow.compute as pc
 import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_base import LAND, OUT, SOUTH, WEST, WORK, country, metres, names, raw_table, say, write_png
+import map_ways as ways
+from map_base import LAND, OUT, SOUTH, WEST, WORK, country, lonlat, metres, names, raw_table, say, write_png
 from map_fetch import batches
 from map_roads import BRIDGE, CLASS, DIRT, LINK, ONEWAY, TUNNEL, UNPAVED, ref_of
 
 import roads as city
 
-COLUMNS = "geometry subtype class subclass names road_surface road_flags access_restrictions connectors routes speed_limits".split()
+COLUMNS = "geometry subtype class subclass names road_surface road_flags access_restrictions connectors routes sources".split()
 SPEED = [112, 92, 84, 76, 62, 38, 18, 16]  # km/h one drives where nothing slows one down, by class; 7 is a track
 MAIN = 4  # classes up to this one are in the main graph
 STORE = WORK / "net"
@@ -42,7 +44,7 @@ def gather(i, j):
         g = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
         xy, of = shapely.get_coordinates(g, return_index=True)
         first = np.searchsorted(of, np.arange(len(g)))
-        ok = shapely.contains_xy(country(), *xy[first].T) | shapely.contains_xy(country(), *xy[np.r_[first[1:], len(xy)] - 1].T)
+        ok = shapely.contains_xy(country(sea=True), *xy[first].T) | shapely.contains_xy(country(sea=True), *xy[np.r_[first[1:], len(xy)] - 1].T)
         flags = t["road_flags"].to_pylist()
         ok &= ~np.array([any(v in city.OUT for r in f or [] for v in r["values"]) for f in flags])
         if not ok.any():
@@ -85,6 +87,9 @@ def gather(i, j):
         at = some("routes")
         for k, r in zip(at, t["routes"].take(pa.array(at)).to_pylist()):
             text[k] = (text[k] or "|") + "|" + ref_of(r)
+        for k, v in enumerate(ways.of_segments(t["sources"].to_pylist())[0]):
+            if v:
+                text[k] = "|".join([*(text[k] or "|").split("|")[:2], v])
         label += [q if q.count("|") == 2 or not q else q + "|" for q in text]
         q = t["connectors"].combine_chunks()
         off = q.offsets.to_numpy()
@@ -113,9 +118,25 @@ def gather(i, j):
     say(f"  {i}_{j}: {seg:,} segments")
 
 
-def together(squares):
-    """All gathered squares as one set of arrays."""
-    parts = [np.load(f, allow_pickle=False) for f in squares]
+def some_of(p, keep):
+    """The segments of a gathered square for which keep(first point of each, classes, points) holds."""
+    p = {k: p[k] for k in p.files}
+    n, first = len(p["count"]), np.concatenate([[0], np.cumsum(p["count"])[:-1]])
+    m = keep(first, p["cls"], p["P"])
+    if m.all():
+        return p
+    new = np.cumsum(m) - 1
+    joint, span = m[p["jseg"]], m[p["spans"][:, 0].astype(int)]
+    out = dict(P=p["P"][np.repeat(m, p["count"])], names=p["names"], jseg=new[p["jseg"][joint]], jat=p["jat"][joint], jid=p["jid"][joint])
+    out |= {k: p[k][m] for k in ("count", "cls", "flag", "name")}
+    out["spans"] = p["spans"][span]
+    out["spans"][:, 0] = new[out["spans"][:, 0].astype(int)]
+    return out
+
+
+def together(squares, keep):
+    """Gathered squares as one set of arrays, without what is not needed."""
+    parts = (some_of(np.load(f, allow_pickle=False), keep) for f in squares)
     S, before, points = {}, 0, 0
     text, name = {}, []
     out = {k: [] for k in ("P", "count", "cls", "flag", "jseg", "jat", "jid", "spans")}
@@ -342,9 +363,44 @@ def hilbert(x, y, bits=20):
     return d
 
 
+REGION = 6  # land tiles: so many by so many are worked out in one go
+
+
 def build(squares, only=None):
-    S, text = together([f for i, j in squares if (f := STORE / f"{i}_{j}.npz").exists()])
-    say(f"{len(S['count']):,} segments, {len(S['P']):,} points, {len(text):,} names")
+    files = [(q, f) for q in squares if (f := STORE / f"{q[0]}_{q[1]}.npz").exists()]
+    if only is None:
+        network([f for _, f in files], lambda first, cls, P: cls <= MAIN, None)
+    regions, index = {}, {}
+    for i, j in [q for q, _ in files]:
+        # which land tiles a square degree touches
+        x, y = metres(np.array([[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1], [i + 0.5, j], [i + 0.5, j + 1]])).T
+        for a in range(int((x.min() - WEST) // LAND) - 1, int((x.max() - WEST) // LAND) + 2):
+            for b in range(int((y.min() - SOUTH) // LAND) - 1, int((y.max() - SOUTH) // LAND) + 2):
+                if only is None or (a, b) in only:
+                    regions.setdefault((a // REGION, b // REGION), set()).add((a, b))
+    total = dict(nodes=0, edges=0, bytes=0)
+    for (a, b), tiles in sorted(regions.items()):
+        box = np.array([WEST + a * REGION * LAND, SOUTH + b * REGION * LAND, WEST + (a + 1) * REGION * LAND, SOUTH + (b + 1) * REGION * LAND]) + [-2000, -2000, 2000, 2000]
+        lon, lat = lonlat(box[[0, 2, 0, 2]], box[[1, 1, 3, 3]])
+        near = [f for (i, j), f in files if i < lon.max() + 0.1 and i + 1.6 > lon.min() and j < lat.max() + 0.1 and j + 1.6 > lat.min()]
+
+        def touches(first, cls, P):
+            lo, hi = np.minimum.reduceat(P, first) / 10, np.maximum.reduceat(P, first) / 10
+            return (lo[:, 0] < box[2]) & (hi[:, 0] > box[0]) & (lo[:, 1] < box[3]) & (hi[:, 1] > box[1])
+
+        index |= network(near, touches, tiles, total)
+    say(f"{len(index)} tiles: {total}")
+    return index
+
+
+def network(files, keep, tiles, total=None):
+    """The main graph (tiles None) or the tiles of a region, from the segments that keep() lets through. Junctions of the main roads and the
+    ends of their stretches come out the same in both, as they depend only on what meets there."""
+    if not files:
+        return {}
+    S, text = together(files, keep)
+    if not len(S["count"]):
+        return {}
     place, E = edges(S)
     P = S["P"]
     S.clear()
@@ -355,34 +411,30 @@ def build(squares, only=None):
     stop = np.zeros(len(place), bool)
     stop[E["a"][crossing]] = stop[E["b"][crossing]] = True
     main = E["cls"] <= MAIN
-    say(f"{len(place):,} junctions, {len(E['a']):,} edges, {main.sum():,} of main roads")
     # main roads: one number of the highway, one class; where there is no number, one name
-    number = np.array([hash(q.split("|")[2] or q) & 0xFFFFFFF if q else 0 for q in text])
+    number = np.array([zlib.crc32((q.split("|")[2] or q).encode()) & 0xFFFFFFF if q else 0 for q in text] or [0])
     way = E["cls"].astype("i8") * 8 + (E["flag"] & (LINK | ONEWAY))
     big = number[E["name"]] * 64 + way
+    if tiles is None:
+        say(f"main graph: {graph(place, P, E, text, main, stop, big, 30, 20, OUT / 'net' / 'main.png')}")
+        say(f"motorways and trunk roads: {graph(place, P, E, text, E['cls'] <= 1, stop & False, big, 80, 40, OUT / 'net' / 'trunk.png')}")
+        return {}
     fine = (E["name"].astype("i8") * 256 + E["flag"]) * 8 + E["cls"]
-    if only is None:
-        q = graph(place, P, E, text, main, stop, big, 30, 20, OUT / "net" / "main.png")
-        say(f"main graph: {q}")
-        q = graph(place, P, E, text, E["cls"] <= 1, stop & False, big, 80, 40, OUT / "net" / "trunk.png")
-        say(f"motorways and trunk roads: {q}")
     # nodes of the main graph stay nodes in the tiles
-    idx = np.nonzero(main)[0]
-    ends = np.bincount(E["a"][idx], minlength=len(place)) + np.bincount(E["b"][idx], minlength=len(place))
-    _, runs = chains(E, main, stop, big)
-    e, t = np.array([r[0] for r in runs]).T
-    f, u = np.array([r[-1] for r in runs]).T
-    stop[np.where(t, E["b"][idx[e]], E["a"][idx[e]])] = True
-    stop[np.where(u, E["a"][idx[f]], E["b"][idx[f]])] = True
-    home = tile[np.minimum(E["a"], E["b"])]
-    home = np.where(crossing, np.minimum(tile[E["a"]], tile[E["b"]]), home)
+    idx, runs = chains(E, main, stop, big)
+    if runs:
+        e, t = np.array([r[0] for r in runs]).T
+        f, u = np.array([r[-1] for r in runs]).T
+        stop[np.where(t, E["b"][idx[e]], E["a"][idx[e]])] = True
+        stop[np.where(u, E["a"][idx[f]], E["b"][idx[f]])] = True
+    home = np.minimum(tile[E["a"]], tile[E["b"]])
     o = np.argsort(home, kind="stable")
     keys, at = np.unique(home[o], return_index=True)
-    total, index = dict(nodes=0, edges=0, bytes=0), {}
+    index = {}
     for k, part in zip(keys, np.split(o, at[1:])):
-        a, b = int(np.floor((k + 500) / 1000)), 0
+        a = int(np.floor((k + 500) / 1000))
         b = int(k - a * 1000)
-        if only is not None and (a, b) not in only:
+        if (a, b) not in tiles:
             continue
         part.sort()
         q = graph(place, P, {n: v[part] for n, v in E.items()}, text, np.ones(len(part), bool), stop, fine[part], 12, 5, OUT / "net" / f"{a}_{b}.png")
@@ -390,7 +442,6 @@ def build(squares, only=None):
             index[f"{a}_{b}"] = q["edges"]
             for n in total:
                 total[n] += q[n]
-    say(f"{len(index)} tiles: {total}")
     return index
 
 
@@ -412,7 +463,7 @@ def main():
     if only is None:
         from map_base import write_json
 
-        write_json(OUT / "net" / "index.json", {"tiles": sorted(index)})
+        write_json(OUT / "net" / "index.json", {"tiles": sorted(index), "main": True, "trunk": True})
 
 
 if __name__ == "__main__":
