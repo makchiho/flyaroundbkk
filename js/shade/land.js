@@ -53,12 +53,20 @@ void main() {
   float d = length(uCam - vP), px = max(length(gx), length(gy));
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
   float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
-  float near = (1. - smoothstep(.10, .32, px)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+  float fine_ = min(length(gx), length(gy)), k = d < uWoods ? groundKind(vP.xz) : 0.;
+  if (wooded(k)) {
+    // under the trees
+    Soil S = soilOf(k, 0., tint);
+    a = mix(mix(S.ca, S.cb, S.m) * .8, tint, smoothstep(uWoods * .7, uWoods, d));
+  }
+  vec3 base = a;
+  float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
   if (near > 0.) {
     float lp = log2(max(px, 1e-4) * 512.);
     vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
-    float k = I.x, field = float(k == 4. || k == 5.), flood = 0.;
+    k = I.x;
+    float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
@@ -101,10 +109,9 @@ void main() {
     a *= mix(1., k == 8. ? .52 : .6, shore);
     rough = mix(rough, .38, shore);
     wetness = flood;
-    a = mix(tint, a, near);
+    a = mix(base, a, near);
     H *= near;
     ao = mix(1., ao, near);
-    if (wooded(I.x)) a = mix(a, tint, smoothstep(uWoods * .7, uWoods, d));
   }
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);

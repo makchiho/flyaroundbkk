@@ -6,13 +6,15 @@ const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
 let real = null; // index of the files, or false
-const asked = /[?&]made\b/.test(globalThis.location?.search || '');
+const search = globalThis.location?.search || '',
+  asked = /[?&]made\b/.test(search),
+  any = { has: () => true };
 export const index = () =>
   (real ??= asked
     ? Promise.resolve(false)
     : files.index().then(
         (i) => ({ ...i, has: new Set(i.tiles), hasWide: new Set(i.wide) }),
-        () => false,
+        () => /[?&]real\b/.test(search) && { has: any, hasWide: any }, // files that are still being made have no index
       ));
 const metres = (h) => {
   const o = new Float32Array(h.length);
