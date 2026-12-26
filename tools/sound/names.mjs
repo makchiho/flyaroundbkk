@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { KINDS as PLACES } from '../../js/sound/standing.js';
 import { BANK } from '../../js/sound/bank/index.js';
 import { KINDS, surfaces } from '../../js/sound/engine.js';
+import { MOODS, tunes } from '../../js/play/radio/score.js';
 import { list } from '../../js/play/radio/list.js';
 const out = [
   '# What can be played',
@@ -42,5 +43,24 @@ out.push(
   '',
   `surfaces: ${(Array.isArray(surfaces) ? surfaces : Object.keys(surfaces)).join(', ')}`,
 );
-out.push('', '## radio', '', ...list.map((s, i) => `${i}. ${s.th} (${s.name}), ${s.at.toFixed(1)}: ${s.kind}`), '');
+out.push(
+  '',
+  '## stories',
+  '',
+  "`sound.cue(mood, 'music')`: plays on until the next mood, `none`, or the end of the mission; silent while the radio is on.",
+  '',
+  Object.keys(MOODS).join(', '),
+  '',
+  '`sound.cue(tune, { bpm, beats, rounds })`, the numbers of a step to be pressed in time: ' + tunes.join(', '),
+);
+out.push(
+  '',
+  '## radio',
+  '',
+  ...list.map(
+    (s) =>
+      `- \`${s.id}\` ${s.th} (${s.name}), ${s.at.toFixed(1)}: ${s.kind}${s.gift ? '. A gift of a story: on the dial once `sound.radio.given(ids)` has its id' : ''}`,
+  ),
+  '',
+);
 fs.writeFileSync(new URL('../../js/sound/names.md', import.meta.url), out.join('\n'));

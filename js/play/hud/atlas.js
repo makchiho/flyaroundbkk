@@ -232,42 +232,39 @@ async function distant(E0, N0, E1, N1, k) {
   const R = await Promise.all(L.map((p) => p.catch(() => [])));
   return R.flat().filter((l) => touches(l.box, E0, N0, E1, N1));
 }
-/** Everything there is to draw between two corners at k metres to a pixel */
+/**
+ * Everything there is to draw between two corners at k metres to a pixel. Hills and borders take the longest and need not be waited for:
+ * D.late is a promise that puts them into D, or null when they were at hand already
+ */
 export async function gather(E0, N0, E1, N1, k) {
   const pad = 12 * k + 20,
-    D = { roads: [], houses: [], water: [], parks: [], base: null },
-    old = E1 > WEST && E0 < WEST + 70000 && N1 > SOUTH && N0 < SOUTH + 60000; // where Bangkok's own files lie
-  const [W, L] = await Promise.all([
-    old || k > 24 ? water(0).catch(() => []) : [],
-    grounds(E0, N0, E1, N1, k),
-    k <= 8 && !(old && k > 4)
-      ? Promise.all(
-          range((E0 - pad - WEST) / TILE, (E1 + pad - WEST) / TILE).flatMap((a) =>
-            range((N0 - pad - SOUTH) / TILE, (N1 + pad - SOUTH) / TILE).map((b) => tile(a + '_' + b).catch(() => [])),
-          ),
-        ).then((T) => {
-          for (const c of T.flat()) {
-            if (c.E > E1 + pad || c.E + 1250 < E0 - pad || c.N > N1 + pad || c.N + 1250 < N0 - pad) continue;
-            D.roads.push(...c.roads);
-            if (k <= 2) D.houses.push(c.houses);
-          }
-        })
-      : distant(E0 - pad, N0 - pad, E1 + pad, N1 + pad, k).then((R) => (D.roads = R)),
-  ]);
+    D = { roads: [], houses: [], water: [], parks: CITY.parks || [], base: null, wet: [], borders: null, late: null },
+    old = E1 > WEST && E0 < WEST + 70000 && N1 > SOUTH && N0 < SOUTH + 60000, // where Bangkok's own files lie
+    ground = Promise.all([grounds(E0, N0, E1, N1, k), k > 6 ? borders(0) : null]).then(([L, A]) => {
+      if (L.length) D.base = layDown(L);
+      // the shores themselves are finer than any picture of them; Bangkok has its own
+      if (k <= 24)
+        D.wet = L.filter((q) => q.wet && !(q.E >= WEST && q.E < WEST + 70000 && q.N >= SOUTH && q.N < SOUTH + 60000)).map((q) => q.wet); // prettier-ignore
+      const seen = (l) => l.filter((q) => touches(q.box, E0, N0, E1, N1));
+      if (A) D.borders = [k < 96 ? seen(A.districts) : [], seen(A.provinces)];
+      D.late = null;
+    });
+  D.late = ground;
+  const W = old || k > 24 ? water(0).catch(() => []) : [];
+  if (k <= 8 && !(old && k > 4)) {
+    const T = await Promise.all(
+      range((E0 - pad - WEST) / TILE, (E1 + pad - WEST) / TILE).flatMap((a) =>
+        range((N0 - pad - SOUTH) / TILE, (N1 + pad - SOUTH) / TILE).map((b) => tile(a + '_' + b).catch(() => [])),
+      ),
+    );
+    for (const c of T.flat()) {
+      if (c.E > E1 + pad || c.E + 1250 < E0 - pad || c.N > N1 + pad || c.N + 1250 < N0 - pad) continue;
+      D.roads.push(...c.roads);
+      if (k <= 2) D.houses.push(c.houses);
+    }
+  } else D.roads = await distant(E0 - pad, N0 - pad, E1 + pad, N1 + pad, k);
   const big = (w) => w.box[2] - w.box[0] > k * 1.5 || w.box[3] - w.box[1] > k * 1.5;
-  D.water = W.filter((w) => touches(w.box, E0, N0, E1, N1) && big(w));
-  if (L.length) D.base = layDown(L);
-  // the shores themselves are finer than any picture of them; Bangkok has its own
-  D.wet =
-    k > 24
-      ? []
-      : L.filter((q) => q.wet && !(q.E >= WEST && q.E < WEST + 70000 && q.N >= SOUTH && q.N < SOUTH + 60000)).map((q) => q.wet);
-  D.parks = CITY.parks || [];
-  if (k > 6) {
-    const A = await borders(0),
-      seen = (l) => l.filter((q) => touches(q.box, E0, N0, E1, N1));
-    if (A) D.borders = [k < 96 ? seen(A.districts) : [], seen(A.provinces)];
-  }
+  D.water = (await W).filter((w) => touches(w.box, E0, N0, E1, N1) && big(w));
   return D;
 }
 const range = (a, b) => {

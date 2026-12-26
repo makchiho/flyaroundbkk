@@ -11,13 +11,30 @@ export function poles(C, l) {
   const { ground: g, put } = C,
     big = l.c < 3.5;
   let chain = [];
-  const close = (how) => {
-    if (chain.length) C.wires.push({ how, c: l.c, pts: chain.flat() });
+  const close = (how, side) => {
+    // the wires want the road on their right
+    if (chain.length) C.wires.push({ how, c: l.c, pts: (side > 0 ? chain : chain.reverse()).flat() });
     chain = [];
+  };
+  // a pole at s metres, or a little before or after when something is in the way; its wires go with the last one if that is not too far
+  const pole = (kind, how, s, side, off, reach, slack, sway) => {
+    for (const d of slack) {
+      const [x, y, a] = l.beside(Math.max(1, Math.min(l.len - 1, s + d)), side, off);
+      if (!g.alone(x, y, 5) || !g.claim(x, y, 0.3, 0.5)) continue;
+      const D = dice(C.ME + x, C.MN + y, 1),
+        [u, v] = [D.in(-sway, sway), D.in(-sway, sway)],
+        last = chain.at(-1);
+      put(kind, x, y, a, { lean: [u, v] });
+      if (last && Math.hypot(last[0] - x, last[1] - y) > reach) close(how, side);
+      // the lean in the plan: u along the front, v towards the road
+      chain.push([x, y, u * Math.cos(a) + v * Math.sin(a), u * Math.sin(a) - v * Math.cos(a)]);
+      return [x, y, a, D];
+    }
+    return null;
   };
   if (l.lit && l.c < 6.5 && (l.c < 5.5 || l.w > 4)) {
     const step = big ? 32 : 26,
-      how = C.town ? 'thick' : 'low';
+      how = C.town ? 'town' : 'low';
     for (let k = 0; (k + 0.5) * step < l.len - 2; k++) {
       const s = (k + 0.5) * step,
         lit = k & 1 ? 1 : -1;
@@ -29,20 +46,26 @@ export function poles(C, l) {
         if (C.town && k % 5 === 0 && !w) put('banner', x, y, a, { v: Math.floor(C.seat * 12) });
         continue;
       }
-      const [x, y, a] = l.beside(s, l.side, l.half + 0.55);
-      if (!g.alone(x, y, 5) || !g.claim(x, y, 0.3, 0.5)) {
-        close(how);
-        continue;
-      }
-      const D = dice(C.ME + x, C.MN + y, 1);
-      put(C.town ? 'pole' : 'poleLow', x, y, a, { size: [1, D.in(0.95, 1.05), 1], lean: [D.in(-0.012, 0.012), D.in(-0.012, 0.012)] });
-      if (lit === l.side) put(C.town ? 'tubeLight' : 'lowLight', x, y, a);
-      else if (C.town && D.is(0.16)) put('trafo', x, y, a);
-      const last = chain.at(-1);
-      if (last && Math.hypot(last[0] - x, last[1] - y) > 42) close(how);
-      chain.push([x, y]);
+      const p = pole(
+        C.town ? 'pole' : 'poleLow',
+        how,
+        s,
+        l.side,
+        l.half + 0.55,
+        60,
+        lit === l.side ? [0, 1.5, -1.5] : [0, 3, -3, 6, -6],
+        0.012,
+      );
+      if (!p) continue;
+      if (lit === l.side) put(C.town ? 'tubeLight' : 'lowLight', p[0], p[1], p[2]);
+      else if (C.town && p[3].is(0.16)) put('trafo', p[0], p[1], p[2]);
+      if (!C.town) continue;
+      // years of cable, the meters of the houses, notes at eye level; the hanks hang on either side
+      if (p[3].is(0.75)) put('nest', p[0], p[1], p[2], { size: [p[3].is(0.5) ? 1 : -1, 1, 1] });
+      if (p[3].is(0.3)) put('meters', p[0], p[1], p[2] + (p[3].is(0.5) ? Math.PI : Math.PI / 2));
+      if (p[3].is(0.4)) put('notes', p[0], p[1], p[2] + (p[3].is(0.5) ? 0 : Math.PI));
     }
-    close(how);
+    close(how, l.side);
   }
   if (C.old || l.c < 0.5 || l.f & (TRACK | LINK) || (l.lit && !big) || (l.c > 5.5 && hash(l.seed, 2) > 0.4)) return;
   const low = l.c > 5.5,
@@ -51,22 +74,15 @@ export function poles(C, l) {
     side = l.gap ? 1 : l.side,
     how = low ? 'low' : 'open';
   for (let s = step / 2; s < l.len; s += step) {
-    const [x, y, a] = l.beside(s, side, off);
-    if (!g.claim(x, y, 0.3, 0.5)) {
-      close(how);
-      continue;
-    }
-    const D = dice(C.ME + x, C.MN + y, 1);
-    put(low ? 'poleLow' : 'poleOpen', x, y, a, { lean: [D.in(-0.02, 0.02), D.in(-0.03, 0.03)] });
-    if (!low && D.is(0.05)) put('trafo', x, y, a);
-    chain.push([x, y]);
+    const p = pole(low ? 'poleLow' : 'poleOpen', how, s, side, off, 90, [0, 5, -5, 10], 0.022);
+    if (p && !low && p[3].is(0.05)) put('trafo', p[0], p[1], p[2]);
   }
-  close(how);
+  close(how, side);
 }
 
 // Bends: a warning before them, chevrons round the outside, rails where the land falls away, white posts elsewhere
 export function bends(C, l) {
-  if ((l.c > 5.5 && !l.g) || l.f & TRACK) return;
+  if ((l.c > 5.5 && !l.g) || l.f & TRACK || (l.lit && l.c > (C.town ? 3.5 : 4.5))) return;
   const tight = l.c < 3.5 ? 1 / 240 : 1 / 110,
     runs = (l.runs = []);
   let run = null;
@@ -98,7 +114,7 @@ export function bends(C, l) {
     if (rail) rails(C, l, a - 14, b + 14, out);
     for (let s = a; s <= b; s += Math.max(8, Math.min(20, 0.2 / k))) {
       const [x, y, t] = l.at(s, out * (l.half + (rail ? 1.5 : 1.1)));
-      if (!C.ground.claim(x, y, 0.3, 0.4)) continue;
+      if ((out < 0 && l.gapAt(s)) || !C.ground.claim(x, y, 0.3, 0.4)) continue;
       // back to back, for both ways
       C.put(sign > 0 ? 'chevronL' : 'chevron', x, y, t - Math.PI / 2 - out * 0.15);
       C.put(sign > 0 ? 'chevron' : 'chevronL', x, y, t + Math.PI / 2 + out * 0.15);
@@ -121,9 +137,9 @@ function rails(C, l, a, b, side) {
   const n = Math.floor((b - a) / 4);
   for (let i = 0; i < n; i++) {
     const s = a + 2 + i * 4,
-      [x, y, t] = l.beside(s, side, l.half + 0.75);
-    if (C.ground.look(x, y) !== 0 || !l.clear(s, 8)) continue;
-    C.put('rail', x, y, t);
+      [x, y, t, long] = l.piece(s - 2, s + 2, side, l.half + 0.75);
+    if (C.ground.look(x, y) !== 0 || !l.clear(s, 8) || (side < 0 && l.gapAt(s))) continue;
+    C.put('rail', x, y, t, { size: [long / 4, 1, 1] });
     // its turned ends; the model has the one at its right hand
     if (i === 0 || i === n - 1) {
       const right = (i === 0) === side < 0;
@@ -132,7 +148,7 @@ function rails(C, l, a, b, side) {
   }
 }
 function post(C, l, s, side) {
-  if (s < 1 || s > l.len - 1 || !l.clear(s, 7)) return;
+  if (s < 1 || s > l.len - 1 || !l.clear(s, 7) || (side < 0 && l.gapAt(s))) return;
   const [x, y, t] = l.beside(s, side, l.half + 0.8);
   if (C.ground.claim(x, y, 0.2)) C.put('guide', x, y, t);
 }
@@ -161,10 +177,11 @@ export function stones(C, l) {
       q = measure(C.ME + x, C.MN + y, ref),
       km = Math.floor(q.km);
     if (was !== null && was !== km) {
-      const [px, py, a] = l.beside(s, 1, l.half + 1.9),
+      const [px, py, a] = l.beside(s, 1, l.half + 2.6),
         n = Math.max(km, was),
         to = C.ahead(x, y, t)[0];
-      if (C.ground.claim(px, py, 0.4)) C.say('stone', 'stone', px, py, a, { km: n, ref, to: (to || q.from).th, far: to ? to.km : n });
+      if (C.ground.claim(px, py, 0.4, 0.8))
+        C.say('stone', 'stone', px, py, a, { km: n, ref, to: (to || q.from).th, far: to ? to.km : n });
       if (n % 5 === 0) {
         const [sx, sy] = l.at(s + 14, l.half + 1.4);
         if (C.ground.claim(sx, sy, 0.4)) C.say('shield', 'stone', sx, sy, t - Math.PI / 2, { shield: ref });
@@ -180,15 +197,23 @@ export function stops(C, l) {
   for (let s = 30; s < l.len - 30; s += 10) {
     const [x, y] = l.at(s),
       D = C.dice(x, y, 420, 41);
-    if (known.length ? !known.some((p) => Math.hypot(p[0] - x, p[1] - y) < l.half + 9) : !D.is(l.lit ? 0.5 : 0.22) || Math.floor(D() * 42) !== Math.floor(s / 10) % 42) continue;
+    if (
+      known.length
+        ? !known.some((p) => Math.hypot(p[0] - x, p[1] - y) < l.half + 9)
+        : !D.is(l.lit ? 0.5 : 0.22) || Math.floor(D() * 42) !== Math.floor(s / 10) % 42
+    )
+      continue;
     if (l.clear(s, 14)) shelter(C, l, s, l.gap || D.is(0.5) ? 1 : -1, Math.floor(D() * 12));
   }
-  if (l.c < 2.5 && l.lit) for (let s = 60; s < l.len - 60; s += 60) if (C.dice(...l.at(s).slice(0, 2), 60, 43).is(0.09) && l.clear(s, 30) && over(C, l, s)) s += 400;
+  if (l.c < 2.5 && l.lit)
+    for (let s = 60; s < l.len - 60; s += 60)
+      if (C.dice(...l.at(s).slice(0, 2), 60, 43).is(0.09) && l.clear(s, 30) && over(C, l, s)) s += 400;
 }
 function shelter(C, l, s, side, v) {
   const { ground: g, town } = C,
     [x, y, a] = l.beside(s, side, l.half + (town ? 1.5 : 3.0));
-  if (!g.free(x, y, town ? 0.9 : 1.5) || !g.free(...from(x, y, a, 2.2, 0), 0.8) || !g.free(...from(x, y, a, -2.6, 0), 0.8)) return;
+  if (!g.free(x, y, town ? 0.9 : 1.5) || !g.free(...from(x, y, a, 2.2, 0), 0.8) || !g.free(...from(x, y, a, -2.6, 0), 0.8))
+    return;
   g.take(x, y, 3.2);
   C.put(town ? 'shelter' : 'sala', x, y, a, { v: town ? v : 33 });
   if (!town) C.plate(l, s - side * 9, side, 'signSquare', 44);
@@ -218,7 +243,11 @@ function over(C, l, s) {
     long = a0 + a1 - 1.2,
     n = Math.max(1, Math.round(long / 4));
   C.put('stairs', bx, by, t);
-  for (let i = 0; i < n; i++) C.put('walkway', ...l.at(s, a0 - 0.6 - ((i + 0.5) * long) / n).slice(0, 2), t + Math.PI / 2, { size: [long / n / 4, 1, 1], level });
+  for (let i = 0; i < n; i++)
+    C.put('walkway', ...l.at(s, a0 - 0.6 - ((i + 0.5) * long) / n).slice(0, 2), t + Math.PI / 2, {
+      size: [long / n / 4, 1, 1],
+      level,
+    });
   return true;
 }
 // Railings of a bridge, and a warning before a narrow one
@@ -229,7 +258,11 @@ export function bridge(C, l) {
   for (const side of [1, -1])
     for (let i = 0; i < n; i++) {
       const s = ((i + 0.5) * l.len) / n,
-        [x, y, a] = l.beside(s, side, l.half + 0.18);
-      C.put('bridgeRail', x, y, a, { size: [l.len / n / 4, 1, 1], ...(l.g ? { sea: true, up: l.value(l.g, s) + (l.h ? l.value(l.h, s) : 0) } : {}) });
+        [x, y, a, long] = l.piece(s - l.len / n / 2, s + l.len / n / 2, side, l.half + 0.18);
+      if (C.spans.some((o) => o !== l && o.on(x, y))) continue; // two bridges side by side have none between them
+      C.put('bridgeRail', x, y, a, {
+        size: [long / 4, 1, 1],
+        ...(l.g ? { sea: true, up: l.value(l.g, s) + (l.h ? l.value(l.h, s) : 0) } : {}),
+      });
     }
 }

@@ -18,6 +18,7 @@ import { Over } from './over.js';
 import { talkBox } from './talk.js';
 import { storyBoard } from './story.js';
 import { folks } from './folks.js';
+import { dial } from './dial.js';
 const { hypot, round, abs, max, min } = Math,
   body = document.body.classList;
 let ctx = null,
@@ -26,6 +27,7 @@ let ctx = null,
   line = null,
   box = null,
   board = null,
+  tuner = null, // the radio
   crowd = null, // people and players round you
   pads = null;
 // the player in country metres: what every part of the interface goes by
@@ -38,7 +40,7 @@ export const hud = {
   stop: () => stop(),
   say: (words, sec) => S?.line(typeof words === 'string' ? words : own(words), sec),
   caption: (name, under, sec) => S?.caption(name, under, sec),
-  task: null, // { title, words, clock, late }: what somebody else (a mission) wants done; comes before the small jobs
+  task: null, // { title, words, clock, late, quit: words or false, leave() }: what somebody else (a mission) wants done; comes before the small jobs
   story: null, // a mission that is being played, see story.js
   talk: null, // somebody in the street: { name, words, second, choices, more, pick(i) }, see talk.js
   over: null, // words that stand in the world, see over.js
@@ -76,6 +78,7 @@ export async function init(c) {
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
   crowd = folks({ S, hud });
+  tuner = hud.radio = dial({ S, ctx });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
   Object.assign(hud, panels({ me, S, ctx, hud }));
@@ -117,7 +120,7 @@ function giveHint() {
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
   S.keys(
     m === 'drive'
-      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['F'], t('h_lights')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
+      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['Q'], t('h_radio')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
       : [W, [[t('mouse')], t('h_look')], [['Shift'], t('h_run')], [[t('space')], t('h_jump')], [['E'], t('h_in')], [['M'], t('h_map')], [['Esc'], t('h_menu')]], // prettier-ignore
     14,
   );
@@ -144,10 +147,10 @@ async function look(now) {
   const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
-  if (w.district && key !== told && me.out) {
+  if ((w.district || w.province) && key !== told && me.out) {
     const first = !told;
     told = key;
-    S.caption(w.district, own(w.province), first ? 4 : 5);
+    S.caption(w.district || w.province, w.district ? own(w.province) : '', first ? 4 : 5);
     play.tell('district', p);
   }
   const r = own(w.road);
@@ -173,7 +176,7 @@ export function update(dt) {
   if (!S) return;
   const now = performance.now(),
     bird = ctx.mods?.bird,
-    air = !me.out && !!bird?.flying?.() && !bird.state.auto;
+    air = !me.out && !!bird?.flying?.() && (!bird.state.auto || !!hud.story);
   if (!input.wasRead()) (input.read(dt), input.wasRead());
   if (!me.out && !air) {
     line?.draw(way, me, dt, null, false);
@@ -199,9 +202,11 @@ export function update(dt) {
     me.look = play.view?.yaw ?? p.yaw; // where the camera looks
     me.by = play.ride ? BY[play.ride.kind] || 'car' : 'foot';
   }
+  if (me.out) tuner.draw(dt, now);
   if (hud.panel) return;
   follow(me, me.by, dt, now);
   if (me.out && !hud.story) todo.jobs.tick(dt);
+  if (me.out && !hud.story) todo.finds.tick(me, dt);
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
   side = board.draw(hud.story);
@@ -275,7 +280,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || todo.atHand();
+  const task = side || hud.task || todo.atHand() || crowd.game();
   S.task(task);
   todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

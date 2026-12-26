@@ -12,7 +12,7 @@ Held, true or a number for as long as it is pressed:
   True for exactly one frame:
 - `jump` (space on foot), `use` (E: get in, get out, sit down, take the boat), `lights` (F), `view` (V), `reset` (R: back on the wheels)
 - `look` = [right, up] in radians since the last frame, already with the player's own speed and inversion
-- `shift` -1 | 1 for one frame (gears by hand, on a gamepad), `zoom` what the camera's distance is to be multiplied by (the wheel)
+- `zoom` what the camera's distance is to be multiplied by (the wheel)
 - `kind` 'keys' | 'pad' | 'touch': what was used last. `calm` true: no shake, no roll, no swinging field of view
 
 ## What the interface reads
@@ -21,7 +21,7 @@ Held, true or a number for as long as it is pressed:
 - `play.ride` while you sit in something (all optional, what is missing is worked out or not shown):
   `id`, `label` { en, th }, `kind` 'tuktuk' | 'car' | 'pickup' | 'scooter' | 'bus' | 'boat' | 'cycle' ..., `kmh` (else from the speed),
   `gear` 'P' | 'R' | 'N' | 'D' or a number, `revs` 0..1 (a thin line under the speed), `seats`, `lit` (lamps on), `can` { horn, lights, brake }
-  for the buttons on a phone (each true unless it is false)
+  for the buttons on a phone (each true unless it is false), `guest` true: somebody else drives, no pedals
 - `play.offer` = `{ id, en, th, say: { en, th }, busy }` or null, set every frame by whoever knows: what `use` would do right now. `id` one of
   'in' 'out' 'sit' 'stand' 'boat' 'board' 'open' 'talk' 'climb' 'swim', or any other word with its own `say`. The hint on the screen and
   the third button on a phone come from it. While driving slowly 'out' is assumed
@@ -61,14 +61,24 @@ Set `hud.story = { ui, who, say, skip, choose, pass, quit, done }` while one is 
 
 `folk.with` { name, what, ask: [{ key, th, en }] }, `folk.answer(key)`, `folk.head(who)`, and the events 'say' and 'folk' as in their SEAMS.
 
+The menu has a page "Stories" as soon as there is `play.missions = { list() }` -> [{ name, line, part, far, done, locked: false or the reason,
+start() }], texts as { th, en }, in the order in which they should be told.
+
 ## Other players: js/play/online/, as `play.online`
 
-- `on` connected, `alone`, `setAlone(yes)`, `many` how many are out there in all
-- `near` = [{ id, name: { en, th }, E, N, y, d, friend, colour, say: { en, th } | null }]: `say` for as long as the bubble should stand
-- `name` { en, th }, `rename()`: another one. `riders` 'all' | 'friends' | 'none', `setRiders(k)`. `hide(id)`: not to be seen again
-- `room` null | { code: 'ABCD-EFGH', link }, `makeRoom()`, `joinRoom(code)` -> false if there is none, `leaveRoom()`
-- `groups` = [{ name: { en, th }, say: [{ i, en, th }] }], phrases and gestures alike; `say(one of them)`
-- `asks` null | { name, words: { en, th }, answer(yes) }: somebody wants to ride along, or to race
+What it has is in js/play/online/SEAMS.md. The interface reads on, state, alone, many, name, riders, mute, near, groups, said, asks, game and room,
+and calls the setters, hide, forgive, visit, say, makeRoom, joinRoom, leaveRoom and quit. Hearing `play.on('photo', { inn: true })` it takes a picture.
+
+## Things to find: js/th/PLACE/
+
+`P.point({ id, name, local, x, y, z, r, kind, about })` is enough. Within 260 m it is a small yellow mark on the maps; whoever stands inside `r` (on foot
+or slowly) reads name and `about` once, and has found it: `play.on('find', (id) => {})` with id 'place/point', kept in the passport. `about` may be a
+string or { en, th }: with a string alone, players who read Thai get an English line.
+
+## Trains, boats, buses: js/th/transit/, as `play.transit`
+
+`board(id or name)` -> [{ line, name: { th, en }, to: { th, en }, in: seconds }], `around(x, z, metres)` -> stations near by, [{ id, th, en }], nearest
+first; `menu()` -> [{ label: { th, en }, use() }] while one is on board. They make the page "Trains and boats".
 
 ## Clothes: js/play/hero/, as `play.hero`
 

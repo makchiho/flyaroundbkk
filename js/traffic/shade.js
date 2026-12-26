@@ -114,13 +114,13 @@ float ink(vec4 c, vec2 p, vec2 dx, vec2 dy) {
 vec3 street(vec3 R, vec3 P, float h, float r) {
   vec3 q = local(R), c = envMap(vec3(R.x, max(R.y, .015), R.z), r);
   float s = dot(P.xz, vec2(vF.x, -vF.y)), side = q.z > 0. ? 1. : -1., az = max(abs(q.z), .06), el = R.y;
-  float t = 13. / az, u = s + q.x * t, y = P.y + el * t, soft = .5 + r * 14. + t * .06;
+  float t = 13. / az, u = s + q.x * t, here = P.y - uHere.y, y = here + el * t, soft = .5 + r * 14. + t * .06;
   float day = 1. - uNight, sunUp = max(uSun.y, 0.);
   vec3 grey = uSkyCol * .15 + uGndCol * .17 + uSunCol * sunUp * .035;
   if (el > -.35) {
     // the front the ray meets: a house every eight metres or so, some low, a few tall
     float i = floor(u / 8.3), f = fract(u / 8.3), a = h11(i * 1.73 + side * 31.), b = h11(i * 5.1 + side * 7.);
-    float top = P.y > 6. ? 9. : 8. + 7. * a + 46. * step(.86, b) * a;
+    float top = here > 6. ? 9. : 8. + 7. * a + 46. * step(.86, b) * a;
     float far_ = smoothstep(34., 130., t);
     vec3 wall = grey * mix(vec3(.62, .60, .58), vec3(1.25, 1.2, 1.12), b);
     float wu = fract(u / 2.1), wy = fract(y / 3.2), win = smoothstep(.20, .32, wu) * smoothstep(1., .94, wu) * smoothstep(.36, .46, wy) * smoothstep(1., .95, wy), fine = clamp(1.4 - soft * .7, 0., 1.) * (1. - far_);
@@ -137,21 +137,21 @@ vec3 street(vec3 R, vec3 P, float h, float r) {
       vec2 g = (P.xz + R.xz / max(length(R.xz), .1) * clamp(t, 9., 34.) - uLoc.xy) * uLoc.zw;
       if (min(g.x, g.y) > 0. && max(g.x, g.y) < 1.) {
         vec4 l = textureLod(tLoc, g, r * 2.);
-        float up = l.a * 32., on_ = smoothstep(.40, .60, texture2D(tNoise, vec2(u * .021, y * .035) + side * .3).g);
+        float up = l.a * 32. - uHere.y, on_ = smoothstep(.40, .60, texture2D(tNoise, vec2(u * .021, y * .035) + side * .3).g);
         wall += l.rgb * uNight * (1.1 * on_ + .12) * exp(-abs(y - up - 1.) * .11);
       }
     }
     c = mix(c, wall, smoothstep(top + soft, top - soft, y) * smoothstep(420., 160., t));
     // lamps on their arms over the kerb
     if (uNight > .02 && el > .02) {
-      float k = (7.6 - P.y + s * 0.) / el, lz = abs(q.z) * k - 6., lx = (fract((s + q.x * k) / 30.) - .5) * 30.;
+      float k = (7.6 - here + s * 0.) / el, lz = abs(q.z) * k - 6., lx = (fract((s + q.x * k) / 30.) - .5) * 30.;
       float w = .5 + r * 5. + k * .02;
-      if (P.y < 5.) c += uNight * vec3(1., .74, .46) * 2.6 * exp(-(lz * lz * .8 + lx * lx * .5) / (w * w)) / (1. + r * 9.) * smoothstep(90., 20., k);
+      if (here < 5.) c += uNight * vec3(1., .74, .46) * 2.6 * exp(-(lz * lz * .8 + lx * lx * .5) / (w * w)) / (1. + r * 9.) * smoothstep(90., 20., k);
     }
     // whoever stands in the next lane
     float t2 = 1.9 / az, u2 = s + q.x * t2, y2 = h + el * t2, k2 = floor(u2 / 5.9), c2 = h11(k2 * 3.1 + side * 11.), x2 = (fract(u2 / 5.9) - .5) * 5.9;
     float cab_ = step(abs(x2 + .3), 1.35 - (y2 - .95) * .9), body = smoothstep(.06 + r, -.06 - r, max(abs(x2) - 2.2, max(y2 - mix(.95, 1.45, cab_), .22 - y2)));
-    if (t2 < 60. && c2 < .55 && P.y < 60.) {
+    if (t2 < 60. && c2 < .55 && here < 60.) {
       vec3 v2 = grey * (c2 < .2 ? vec3(1.5) : c2 < .3 ? vec3(.22) : c2 < .42 ? vec3(.8) : .4 + 1.2 * sc);
       v2 = mix(v2, grey * .16, step(.97, y2));
       c = mix(c, v2, body * .8 * smoothstep(40., 8., t2));
@@ -183,7 +183,7 @@ vec3 glow(Skin s, vec3 N, vec3 G, vec3 V, float h, vec3 refl) {
   nl = max(dot(N, uSun), 0.);
   vec3 F0 = mix(vec3(s.f0), s.a, s.me), dif = s.a * (1. - s.me), sun = uSunCol * nl * sh;
   vec3 c = dif * (sun + mix(uGndCol, uSkyCol, N.y * .5 + .5) * s.ao);
-  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y, 0.) / 6.) + .018) * s.ao *
+  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * s.ao *
        (.35 + 1.5 * smoothstep(.42, .72, texture2D(tNoise, vP.xz * .0061).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   if (uNight > .02) {
     vec3 l = localLight(vP, N) * s.ao;
@@ -317,6 +317,32 @@ void main() {
       float e_ = min(1. - abs(vW.x), min(vW.y, 1. - vW.y) * 2.);
       s.a = mix(vec3(.02, .022, .024), vec3(.012), cov(e_ - .05, fwidth(e_) + 1e-4));
     }
+#ifdef BOATS
+  } else if (m == 23) {   // varnished planks; vW.y above 5: a floor
+    bool floor_ = vW.y > 5.;
+    vec4 g = ns(vec2(L.x * .23, floor_ ? L.z * 3.1 : L.y * 3.1) + L.z * .05), n_ = ns(vec2(L.x + L.z, L.y * 2.) * .21);
+    float q = floor_ ? L.z / .14 : L.y / .15, i = floor(q), f_ = fract(q);
+    s.a = vC * (.62 + .78 * g.r) * (.80 + .4 * h11(i * 3.7));
+    s.a *= 1. - .7 * line((min(f_, 1. - f_)) * .15, .005, fwidth(q) * .15);
+    float wear_ = smoothstep(.45, .75, n_.g);
+    s.a = mix(s.a, s.a * 1.5 + .02, wear_ * (floor_ ? .7 : .35));
+    float weed = smoothstep(.16 + .10 * n_.g, -.02, L.y) * (floor_ ? 0. : 1.);
+    s.a = mix(s.a, vec3(.028, .034, .020), weed * .85);
+    s.ro = mix(floor_ ? .62 : .36, .25, weed);
+    s.coat = floor_ ? 0. : .55 * (1. - wear_ * .6);
+    s.ao = 1.;
+  } else if (m == 24) {
+    vec4 n_ = ns(L.xz * .31 + L.y * .2);
+    bool own_ = vC.r > .99 && vC.g > .99;
+    vec3 c_ = own_ ? vB.rgb : vC;
+    if (own_ && vW.y < 8.) c_ = mix(c_, vec3(.72, .71, .66), cov(abs(fract(L.x / .5) - .5) * .5 - .125, fd.x));
+    s.a = c_ * (.82 + .3 * n_.r);
+    s.ro = .8;
+    s.f0 = .025;
+    s.ao = 1.;
+    N = normalize(N + (n_.gbr - .5) * .16);
+    s.e = s.a * uSunCol * max(uSun.y, 0.) * .10 * step(dot(N, world(vec3(0., 1., 0.))), 0.);  // the sun shines through, seen from below
+#endif
   } else if (m == 3) {
     s.ro = .55;
     s.f0 = .03;
@@ -442,7 +468,7 @@ void main() {
 }
 `;
 // options: which family of vehicle; riders and passengers dressed by the vertex stage
-const defs = (o) => (o.people ? '#define PEOPLE\n' : '') + (o.cars ? '#define CARS\n' : '') + (o.bigs ? '#define BIGS\n' : '') + (o.bikes ? '#define BIKES\n' : ''); // prettier-ignore
+export const defs = (o) => (o.boats ? '#define BOATS\n' : '') + (o.people ? '#define PEOPLE\n' : '') + (o.cars ? '#define CARS\n' : '') + (o.bigs ? '#define BIGS\n' : '') + (o.bikes ? '#define BIKES\n' : ''); // prettier-ignore
 export const vehVS = (o) => defs(o) + VS;
 export const CAR_HEAD = '#define LAMP_STYLE uT[15].x\n#define LAMP_R .062\n';
 const FULL = (o) =>

@@ -161,7 +161,11 @@ test('close up they wear what they wore from afar, and a child is never fitted',
     some++;
     assert.ok(f.look.top && f.look.legs && f.sheet.every(Number.isFinite));
     const c = light(row[4]);
-    for (let e = 0; e < 3; e++) assert.ok(Math.abs(f.sheet[4 * 4 + e] - c[e]) < 1e-6, 'colour of the shirt');
+    for (let e = 0; e < 3; e++)
+      assert.ok(
+        Math.abs(f.sheet[(f.look.on?.vest ? 14 : 4) * 4 + e] - c[e]) < 1e-6,
+        'colour of the shirt, or of the vest over it',
+      );
     assert.ok(f.tall > 1.4 && f.tall < 2, 'height ' + f.tall);
     assert.equal(fit(row, 0, who).key, f.key);
   }

@@ -32,6 +32,7 @@ export class Mover {
     this.mode = '';
     this.base = 0; // height the hips are eased to
     this.fold = [0, 0, 0, 0];
+    this.stride = [0, 0]; // how far each thigh points forwards of the hips, -1..1
     this.events = [];
     this.v = [0, 0, 0];
     this.lean = [0, 0]; // forwards, to the left
@@ -98,7 +99,7 @@ export class Mover {
       if (from === 'air' && mode === 'foot') {
         // the ground stops the fall, the knees take it
         this.squashV = clamp(this.fall ?? 3, 1, 9) * 0.52;
-        this.feet.stand(W, ground);
+        this.feet.touch(W, vx, vz, ground);
         this.events.push(
           ['step', this.feet.L.x, this.feet.L.y, this.feet.L.z, true, 1],
           ['step', this.feet.R.x, this.feet.R.y, this.feet.R.z, false, 1],
@@ -136,15 +137,15 @@ export class Mover {
     // ---- the change from what was before ----
     const Q = p.q,
       O = this.out.q;
-    if (jump && !far) {
+    if (jump && (!far || S.blend)) {
       for (let i = 0; i < BODY; i++) {
         const j = i * 4;
         this.off[i] = qmul([O[j], O[j + 1], O[j + 2], O[j + 3]], qinv([Q[j], Q[j + 1], Q[j + 2], Q[j + 3]]));
         if (this.off[i][3] < 0) this.off[i] = this.off[i].map((q) => -q);
       }
-      this.offAt = sub(this.out.at, p.at).map((q, i) => q + (i === 1 ? (this.shown - W.y) / this.k : 0));
+      this.offAt = sub(this.out.at, p.at).map((q, i) => q + (i === 1 && !far ? (this.shown - W.y) / this.k : 0));
       this.fade = 1;
-      this.fadeT = mode === 'air' || from === 'air' ? 0.16 : 0.32;
+      this.fadeT = S.blend ?? (mode === 'air' || from === 'air' ? 0.16 : 0.32);
       if (now.includes('/knock') || now.includes('/roll')) this.fadeT = 0.12;
     }
     this.shown = W.y;
@@ -183,12 +184,18 @@ export class Mover {
       let t = feet.ankle(f, B);
       if (!f.air) {
         // a heel comes up by itself when the hips have gone past
-        const h = hip(s);
-        for (let i = 0, more = 0; i < 7 && f.pitch + more < 1.12; i++) {
+        const h = hip(s),
+          low_ = clamp((h[2] - t.p[2] - 0.3) * 2, 0, 0.6) * ss(0.86, 0.72, h[1] - t.p[1]); // and when they are low on a stair
+        let more = max(0, min(low_, 0.95 - f.pitch));
+        if (more) t = feet.ankle(f, B, more);
+        for (let i = 0; i < 8; i++) {
           const d = hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) - low,
-            behind = feet.go && f.p > feet.duty * 0.35;
-          if (d <= 0 || !behind) break;
-          more += clamp(d * 4.5, 0.03, 0.25);
+            late = feet.go && f.p > feet.duty * 0.35;
+          if (d <= 0 || !late) break;
+          // going backwards the toes come up instead
+          const next = clamp(f.pitch + more + clamp(d * 3.5, 0.02, 0.2) * (t.p[2] < h[2] + 0.05 ? 1 : -1), min(f.pitch, -0.45), max(f.pitch, 0.95)); // prettier-ignore
+          if (next === f.pitch + more) break;
+          more = next - f.pitch;
           t = feet.ankle(f, B, more);
         }
       }
@@ -206,7 +213,10 @@ export class Mover {
     for (const s of SIDES) {
       const t = T[s],
         f = feet[s],
-        d = clamp(t.d, -0.9, 0.9);
+        d = clamp(t.d, -0.9, 0.9),
+        h = hip(s);
+      // still out of reach: then it leaves the ground now rather than being dragged along
+      if (!f.air && feet.go && f.p > feet.duty * 0.1 && hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) > c.leg + 0.004) feet.lift(f); // prettier-ignore
       this.c.step(p, s, t.p, { pole: [sin(d) * f.m + 0.06, 0, cos(d)], foot: t.q });
       // toes stay on the ground while the heel is up, and hang a little in the air
       const bend = f.air ? max(0, t.pitch) * 0.35 * (1 - ss(0, 0.5, f.u)) : max(0, t.pitch);
@@ -306,8 +316,9 @@ export class Mover {
       const a = qmul(get(p, 'clav' + s), get(p, 'arm' + s)),
         d = turn(a, [(i ? -1 : 1) * 0.66, -0.75, 0]),
         t = turn(get(p, 'thigh' + s), [0, -1, 0]);
-      this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.35 + d[2]);
-      this.fold[2 + i] = clamp((t[2] - 0.12) / 0.86) * ss(1.1, 0.2, abs(t[0]));
+      this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.15 + 1.1 * d[2]);
+      this.stride[i] = t[2];
+      this.fold[2 + i] = clamp((t[2] - 0.26) / 0.72) * ss(1.1, 0.2, abs(t[0]));
     });
   }
 }

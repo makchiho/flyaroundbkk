@@ -1,0 +1,237 @@
+// Everything that stands, hangs or is sold along the roads, in Bangkok as in the rest of the country. js/mod/streets.js calls init() and update(eye).
+//   collect.js   what is known about a cell        rules.js   what stands where (in worker.js)      catalog.js, models/   the things
+//   pile.js      draws them all                    signs.js   signs with words of their own         signals.js            traffic lights
+//   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
+//   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
+import { cells, S, Q, alt } from '../../engine.js';
+import { hooks, later } from '../../hooks.js';
+import { land } from '../../land/index.js';
+import { O } from '../../land/frame.js';
+import { cutLand } from '../../cut.js';
+import { addLamps, dropLamps } from '../../lights.js';
+import * as solid from '../../play/solid.js';
+import * as cables from '../../mod/cables.js';
+import * as pile from './pile.js';
+import * as sheet from './sheet.js';
+import * as signs from './signs.js';
+import * as signals from './signals.js';
+import * as stalls from './stalls.js';
+import * as fumes from './fumes.js';
+import * as glow from './glow.js';
+import { collect } from './collect.js';
+import { lift } from './solids.js';
+const { ROW } = pile,
+  REACH = () => (Q.near < 2000 ? 420 : 900), // metres from the edge of a cell at which it is furnished
+  waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
+  done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
+let ready = false,
+  wanted = true, // a cell near the eye still waits
+  busy = 0;
+export const stats = { cells: 0, ms: 0, worker: 0 };
+
+export function init() {
+  hooks.roadside = true;
+  hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
+  hooks.drop.push((cell) => {
+    waiting.delete(cell.key);
+    if (done.has(cell.key)) clear(cell.key);
+  });
+  hooks.shift.push((dx, dz) => {
+    signs.shift(dx, dz);
+    stalls.shift(dx, dz);
+  });
+  sheet.init(later).then(() => {
+    pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
+    signals.init();
+    stalls.init();
+    fumes.init();
+    glow.init();
+    ready = true;
+  });
+}
+function clear(key) {
+  done.delete(key);
+  pile.drop(key);
+  signs.drop(key);
+  stalls.drop(key);
+  cables.drop('@road ' + key);
+  dropLamps('@road ' + key);
+  glow.drop(key);
+  solid.remove('@road ' + key);
+}
+export function update(eye) {
+  if (!ready) return;
+  pile.update(eye);
+  signs.update(eye);
+  signals.update(eye);
+  stalls.update();
+  fumes.update(eye);
+  glow.update(eye);
+  if (busy) return;
+  wanted = false;
+  if (!waiting.size || alt() > 1200) return;
+  let best = null,
+    near = REACH();
+  const town = near * 0.7; // Bangkok is dense, and has a haze of roofs between
+  for (const [k, [cell]] of waiting) {
+    const d = Math.hypot(Math.max(Math.abs(cell.mid.x - eye.x) - S / 2, 0), Math.max(Math.abs(cell.mid.z - eye.z) - S / 2, 0));
+    if (d < (cell.wild ? near : Math.min(near, town)) && (cell.wild ? land.ready(cell.mid.x, cell.mid.z) : cell.full))
+      [near, best] = [d, k];
+  }
+  if (!best) return;
+  wanted = true;
+  const [cell, D] = waiting.get(best);
+  waiting.delete(best);
+  busy++;
+  done.set(best, { ends: [] });
+  later(() => furnish(cell, D).finally(() => busy--));
+}
+const there = (cell) => cells.get(cell.key) === cell && done.has(cell.key);
+async function furnish(cell, D) {
+  if (!there(cell)) return;
+  const { cell: what, move } = collect(cell, D),
+    t = performance.now(),
+    { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
+  stats.worker = performance.now() - t;
+  if (!there(cell)) return;
+  // from the middle of the cell to the scene, and down on to the ground: a slice at a time
+  const n = K.length,
+    SLICE = 16, // few, as each may ask for the height of the ground three times
+    H = new Float32Array(n);
+  const high = cell.wild ? cutLand : () => 0; // Bangkok is level
+  await slices(n, SLICE, (i) => {
+    const o = i * ROW,
+      x = rows[o] + cell.mid.x,
+      z = rows[o + 2] + cell.mid.z,
+      level = rows[o + 14];
+    if (rows[o + 15]) H[i] = rows[o + 1];
+    else if (level) H[i] = H[level - 1] + rows[o + 1];
+    else {
+      const y = high(x, z);
+      H[i] = y + rows[o + 1];
+      if (cell.wild && rows[o + 5] > 0) {
+        // what lies follows the slope: how much it rises along its own x and z
+        const c = Math.cos(rows[o + 3]),
+          s = Math.sin(rows[o + 3]);
+        rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);
+        rows[o + 13] = slope(cutLand(x + s * 0.7, z + c * 0.7) - y);
+      }
+    }
+  });
+  if (!there(cell)) return;
+  const ox = cell.mid.x,
+    oz = cell.mid.z;
+  for (let i = 0; i < n; i++) {
+    const o = i * ROW;
+    rows[o] += ox;
+    rows[o + 1] = H[i];
+    rows[o + 2] += oz;
+    rows[o + 14] = rows[o + 15] = 0;
+  }
+  const key = cell.key,
+    name = '@road ' + key;
+  for (const b of blocks) ((b.x += ox), (b.z += oz));
+  pile.set(key, { kinds: K, rows, blocks });
+  later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
+  const under = new Float32Array(lamps.length / 4); // the ground below each lamp
+  if (lamps.length) {
+    for (let i = 0; i < lamps.length; i += 4) {
+      const x = lamps[i] + ox,
+        z = oz - lamps[i + 1];
+      under[i / 4] = high(x, z);
+      lamps.set([x, under[i / 4] + lamps[i + 2], z], i);
+    }
+  }
+  signs.set(
+    key,
+    words.map((w) => ({ ...w, key, x: w.x + ox, z: oz - w.y, slot: 0 })),
+  );
+  // the lamps of those stands that are open
+  const light = (list) => {
+    if (!lamps.length) return;
+    const on = [],
+      pools = [];
+    lampOf.forEach((s, i) => {
+      if (s >= 0 && !list[s].shown) return;
+      const l = lamps.subarray(i * 4, i * 4 + 4);
+      on.push(...l);
+      pools.push(...l, under[i]);
+    });
+    addLamps(name, Float32Array.from(on));
+    glow.light(key, Float32Array.from(pools));
+  };
+  stalls.set(key, stands, rows, light);
+  light(stalls.at(key));
+  await string(cell, wires);
+  stats.cells = done.size;
+}
+const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
+// f(i) for every i below n, so many a frame
+const slices = (n, size, f) =>
+  new Promise((end) => {
+    let i = 0;
+    const go = () => {
+      const t = performance.now();
+      do for (const to = Math.min(n, i + size); i < to; i++) f(i);
+      while (i < n && performance.now() - t < 1.5);
+      stats.ms = Math.max(stats.ms, performance.now() - t);
+      i < n ? later(go) : end();
+    };
+    later(go);
+  });
+// Wires from pole to pole, and over the edge of the cell to the last pole of the same line in the next one
+function string(cell, wires) {
+  const key = '@road ' + cell.key;
+  return slices(wires.length, 1, (w) => {
+    if (!there(cell)) return;
+    const { how, c, pts } = wires[w],
+      { ends } = done.get(cell.key),
+      { x: ox, z: oz } = cell.mid;
+    const line = [];
+    for (let i = 0; i < pts.length; i += 4) {
+      const x = pts[i] + ox,
+        y = pts[i + 1] - oz;
+      line.push([x, y, cell.wild ? cutLand(x, -y) : 0, pts[i + 2], pts[i + 3]]);
+    }
+    if (line.length > 1) cables.run(key, line, 0, c < 4.5 ? 1 : 0.75, how);
+    for (const first of [true, false]) {
+      const p = first ? line[0] : line.at(-1),
+        q = first ? line[1] : line.at(-2);
+      if (Math.max(Math.abs(p[0] - ox), Math.abs(p[1] + oz)) < S / 2 - 50) continue;
+      const l = q ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 1,
+        me = {
+          p,
+          how,
+          first,
+          dx: q ? (p[0] - q[0]) / l : 0,
+          dy: q ? (p[1] - q[1]) / l : 0,
+          x: p[0] + O.x,
+          y: p[1] - O.z,
+          used: false,
+        };
+      let best = null,
+        near = 62;
+      for (const [k, d] of done)
+        if (k !== cell.key)
+          for (const e of d.ends) {
+            if (e.used || e.how !== how || e.first === first) continue;
+            const ex = e.x - me.x,
+              ey = e.y - me.y,
+              d = Math.hypot(ex, ey);
+            if (d < near && d > 4 && (!q || (ex * me.dx + ey * me.dy) / d > 0.8) && (!e.dx || (ex * e.dx + ey * e.dy) / d < -0.8))
+              [near, best] = [d, e];
+          }
+      if (best) {
+        best.used = me.used = true;
+        const other = [best.x - O.x, best.y + O.z, ...best.p.slice(2)];
+        cables.run(key, first ? [other, p] : [p, other], 0, c < 4.5 ? 1 : 0.75, how);
+      }
+      ends.push(me);
+    }
+  });
+}
+export { stalls };
+
+// for tests and pictures: set up, and nothing under way or wanted near the eye
+export const isReady = () => ready,
+  idle = () => ready && !busy && !wanted;

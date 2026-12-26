@@ -1,18 +1,20 @@
 // Makes the detailed bodies of passers-by out of sight of the main thread (js/play/hero/build.js), one after the other, the most wanted
-// first. In: { id, look, detail } or { drop: id }; out: { id, mesh } or { id, fault }. Every figure is a dressed grown person: fit.js sees
+// first. In: { id, look, detail } or { drop: id }; out: { id, mesh, ms } or { id, fault }. Every figure is a dressed grown person: fit.js sees
 // to who is asked for, build.js to what they wear.
 import { make } from '../../play/hero/build.js';
+import { wear } from './worn.js';
+import { CUTS } from './robes.js';
 const queue = [];
 let busy = false;
 function next() {
   const job = queue.shift();
   if (!job) return void (busy = false);
   busy = true;
+  const t0 = performance.now();
   try {
-    const m = make(job.look, job.detail),
-      { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body } = m,
-      mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, rest, body };
-    postMessage({ id: job.id, mesh }, [...new Set(Object.values(mesh).filter((a) => a?.buffer).map((a) => a.buffer))]); // prettier-ignore
+    const { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft } = wear(make(job.look, job.detail, CUTS), job.look.on, job.detail), // prettier-ignore
+      mesh = { pos, nrm, uv, bones, shares, info, foldA, foldB, turnA, turnB, index, groups, soft };
+    postMessage({ id: job.id, mesh, ms: performance.now() - t0 }, [...new Set(Object.values(mesh).filter((a) => a?.buffer).map((a) => a.buffer))]); // prettier-ignore
   } catch (e) {
     postMessage({ id: job.id, fault: String(e?.stack || e).slice(0, 400) });
   }

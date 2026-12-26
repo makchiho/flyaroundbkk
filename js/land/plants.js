@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { O } from './frame.js';
 import { land, cover, KIND } from './index.js';
-import { WEST, SOUTH } from './height.js';
+import { WEST, SOUTH, old } from './height.js';
 import { ring } from './ring.js';
 import { kept } from '../th/pads.js';
 import { PLANT_VS, PLANT_FS } from '../shade/land-plants.js';
@@ -11,10 +11,10 @@ import { COMMON } from '../shade/common.js';
 const v = (value) => ({ value });
 // side of a square, metres; hills along it; blades in a hill; pieces of a blade; how much broader; distances [0 there, all there, still there, gone]
 const RINGS = [
-  { side: 2.5, hills: 11, blades: 13, bits: 3, broad: 1, d: [-2, -1, 7, 11] },
-  { side: 5, hills: 15, blades: 11, bits: 2, broad: 1.5, d: [7, 11, 24, 34] },
-  { side: 15, hills: 21, blades: 10, bits: 1, broad: 2.4, d: [24, 34, 85, 120] },
-  { side: 60, hills: 30, blades: 8, bits: 1, broad: 4, d: [85, 120, 260, 420] },
+  { side: 2.5, hills: 11, blades: 12, bits: 3, broad: 1, d: [-2, -1, 5, 8] },
+  { side: 5, hills: 13, blades: 10, bits: 2, broad: 1.55, d: [5, 8, 16, 24] },
+  { side: 12, hills: 15, blades: 9, bits: 1, broad: 2.5, d: [16, 24, 60, 85] },
+  { side: 30, hills: 14, blades: 8, bits: 1, broad: 4.4, d: [60, 85, 170, 260] },
 ];
 const bare = new Uint8Array(32);
 bare[KIND.water] = bare[25] = bare[26] = 1;
@@ -104,7 +104,8 @@ export function draw({ camera, high, sees, px }) {
   for (const r of rings) {
     const s = r.side,
       list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
-        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'tree'))) return null;
+        if (old(E + s / 2, N + s / 2)) return null; // the old city has its own gardens, and what is street there the cover does not know
+        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'blade'))) return null;
         const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
         span[0] = y - 2.5 - s * 0.3;
         span[1] = y + 3.5 + s * 0.3;

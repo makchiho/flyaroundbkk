@@ -30,16 +30,16 @@ export const FACE = {
 const N2 = (a, b) => exp(-a * a - b * b);
 
 export function face(f) {
-  const j = f.jaw * mix(1, 0.92, f.fem),
+  const j = f.jaw * mix(1, 0.86, f.fem),
     ch = f.chin * mix(1, 0.84, f.fem),
-    br = f.brow * mix(1, 0.5, f.fem),
+    br = f.brow * mix(0.62, 0.12, f.fem),
     ck = f.cheek * mix(1, 1.02, f.fem),
-    ns = f.nose * mix(1, 0.89, f.fem),
+    ns = f.nose * mix(1, 0.85, f.fem),
     lp = f.lip * mix(1, 1.12, f.fem),
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
-    wide = 0.0139 * f.eye, // half the opening of the eye
-    open = 0.0049 * f.eye * mix(1, 1.13, f.fem),
+    wide = 0.0139 * f.eye * mix(1, 1.04, f.fem), // half the opening of the eye
+    open = 0.0046 * f.eye * mix(1, 1.15, f.fem),
     tilt = 0.075 + 0.1 * f.tilt,
     mw = 0.0252 * f.mouth * mix(1, 0.95, f.fem); // half the mouth
   const cran = (x, y, z) => {
@@ -57,12 +57,11 @@ export function face(f) {
   // the line on which the lips meet, and how high each is
   const lips = (x) => {
     const t = min(abs(x) / mw, 1),
-      k = max(0, 1 - t * t) ** 0.6,
-      bow = N2(x / 0.0034, 0);
+      k = max(0, 1 - t ** 2.4) ** 0.72;
     return [
-      -0.0718 - 0.0014 * N2(x / 0.0055, 0) + 0.0029 * t * t - 0.0006 * ss(0.75, 1, t),
-      0.0071 * lp * k * (1 - 0.16 * bow + 0.12 * N2((abs(x) - 0.0068) / 0.0042, 0)),
-      0.0092 * lp * k * (1 - 0.1 * t),
+      -0.0722 - 0.0011 * N2(x / 0.0052, 0) + 0.0005 * N2((abs(x) - 0.0095) / 0.006, 0) + 0.0011 * ss(0.45, 1, t),
+      0.0082 * lp * k * (1 - 0.17 * N2(x / 0.0034, 0) + 0.1 * N2((abs(x) - 0.0066) / 0.0045, 0)) * (1 - 0.18 * t),
+      0.0101 * lp * k * (1 - 0.12 * t),
     ];
   };
   const roll = (t) =>
@@ -74,25 +73,32 @@ export function face(f) {
     if (y < 0) y /= lo;
     let s = cran(x, y, z);
     s = melt(s, ball(x, y, z, 0.0, -0.034, 0.03, mix(0.0495, 0.0465, f.fem) * mix(1, ck, 0.5), 0.066, 0.0445), 0.045);
-    s = melt(s, ball(X, y, z, 0.041 * ck, -0.0205, 0.0485, 0.0225, 0.0165, 0.0225), 0.026); // cheekbone
+    s = melt(s, ball(X, y, z, 0.0405 * ck, -0.0225, 0.0475, 0.0225, 0.0175, 0.0235), 0.034); // cheekbone
     s = melt(s, bar(x, y, z, 0.046 * ck, -0.0175, 0.05, 0.0625, -0.01, 0.01, 0.0085, 0.007), 0.024); // its arch, back to the ear
     s = melt(s, bar(X, y, z, 0.0405 * j, -0.0645, 0.009, 0.0125 * j, -0.0965, 0.065, 0.0105, 0.0105), 0.028); // jaw
     s = melt(s, bar(x, y, z, 0.0555, -0.02, -0.004, 0.0405 * j, -0.0645, 0.007, 0.0105, 0.0105), 0.03);
     s = melt(s, ball(X, y, z, 0.0055 * ch, -0.0995, 0.0735, 0.0165 * ch, 0.0135, 0.0125 * ch), 0.024); // chin
-    s = melt(s, ball(X, y, z, 0.0305, -0.049, 0.0495, 0.021 + 0.005 * fu, 0.026, 0.0185 + 0.006 * fu), 0.028); // cheek
+    s = melt(s, ball(X, y, z, 0.029, -0.048, 0.049, 0.023 + 0.005 * fu, 0.029, 0.0205 + 0.006 * fu), 0.036); // cheek
     s = melt(s, ball(X, y, z, 0.013, -0.088, 0.02, 0.026, 0.018, 0.04), 0.028); // floor of the mouth
     s = melt(s, ball(x, y, z, 0, -0.069, 0.0615, 0.0275, 0.0235, 0.0255), 0.018); // the round of the teeth, under the lips
+    s += 0.0045 * N2((z + 0.001) / 0.0105, (y + 0.013) / 0.0125) * ss(0.045, 0.058, x); // room for the bowl of the ear
     // brow, and the shallow hollow below it
-    s = melt(s, bar(X, y, z, 0.012, 0.0205, 0.0815, 0.0415, 0.0215, 0.0675, 0.0052 + 0.0022 * br, 0.0046 + 0.002 * br), 0.026);
-    s = carve(s, ball(x, y, z, E[0] - 0.003, 0.0, E[2] + 0.0252, 0.0175, 0.0105, 0.0105), 0.02);
-    // nose: ridge, tip, wings, the bridge between the nostrils
-    let n = blade(x, y, z, 0, 0.008, 0.0735 + 0.0016 * (f.bridge - 1), 0, -0.0305, 0.0895, 0.0082, 0.0115 * ns, 1, 0, 0, 0.84);
-    n = melt(n, ball(x, y, z, 0, -0.0385, 0.0948, 0.0115 * ns, 0.0095, 0.0112), 0.011);
-    n = melt(n, ball(x, y, z, 0.0136 * ns, -0.0405, 0.0845, 0.0068 * ns, 0.0088, 0.0118), 0.0055);
-    n = melt(n, bar(x, y, z, 0, -0.045, 0.0935, 0, -0.0515, 0.0835, 0.0036, 0.0045), 0.006);
-    s = melt(s, n, 0.008);
-    s += 0.0009 * N2((x - 0.0222 * ns) / 0.003, (y + 0.042) / 0.009) * ss(0.07, 0.078, z); // groove round the wing
-    s = carve(s, ball(x, y, z, 0.0078 * ns, -0.0498, 0.0875, 0.0042 * ns, 0.0036, 0.0058), 0.004); // nostrils
+    s = melt(s, bar(X, y, z, 0.012, 0.0205, 0.0815, 0.0415, 0.0215, 0.0675, 0.0056 + 0.0022 * br, 0.005 + 0.002 * br), 0.032);
+    s = carve(s, ball(x, y, z, E[0] - 0.004, 0.001, E[2] + 0.0252, 0.0165, 0.0095, 0.0095), 0.022);
+    // nose: ridge, its sides, tip, wings that arch over the nostrils, the bridge between those
+    const nz = 0.0018 * (f.bridge - 1),
+      w = 0.0142 * ns;
+    let n = bar(x, y, z, 0, 0.012, 0.0742 + nz, 0, -0.0315, 0.0908 + nz * 0.5, 0.0062, 0.0084);
+    n = melt(n, bar(x, y, z, 0.0045, 0.0, 0.0688, 0.0098 * ns, -0.0375, 0.0795, 0.0062, 0.0072), 0.013);
+    n = melt(n, ball(x, y, z, 0, -0.0382, 0.0942, 0.0102 * ns, 0.0086, 0.0092), 0.011);
+    n = melt(n, ball(x, y, z, 0.0042 * ns, -0.0392, 0.0948, 0.0062 * ns, 0.0064, 0.0068), 0.008);
+    let a = bar(x, y, z, 0.0092 * ns, -0.0408, 0.0922, w, -0.0418, 0.0848, 0.0041, 0.0046);
+    a = melt(a, bar(x, y, z, w, -0.0418, 0.0848, 0.0136 * ns, -0.0458, 0.0782, 0.0046, 0.0036), 0.003);
+    n = melt(n, a, 0.0062);
+    n = melt(n, bar(x, y, z, 0, -0.0425, 0.0955, 0, -0.0478, 0.0835, 0.0034, 0.0036), 0.006);
+    s = melt(s, n, 0.0095);
+    s += 0.0008 * N2((x - 0.0204 * ns) / 0.003, (y + 0.0425) / 0.008) * ss(0.068, 0.076, z); // groove round the wing
+    if (!f.plain) s = carve(s, bar(x, y, z, 0.0068 * ns, -0.0425, 0.0905, 0.0082 * ns, -0.0482, 0.0862, 0.0022, 0.0034), 0.002); // nostrils
     // the lid over the ball, with its fold, deep or hardly there
     if (hypot(x - E[0], y - E[1], z - E[2]) < 0.035) {
       const [up, down, q] = lids(x),
@@ -104,10 +110,14 @@ export function face(f) {
     if (z > 0.045 && y < -0.045) {
       const [part, ut, lt] = lips(x),
         c = ss(1.12, 0.93, x / mw);
-      s -= (0.0036 * roll((y - part) / max(ut, 5e-4)) + 0.0046 * roll((part - y) / max(lt, 5e-4))) * c * min(1, 0.45 + ut * 95);
+      s -= (0.0036 * roll((y - part) / max(ut, 5e-4)) + 0.0046 * roll((part - y) / max(lt, 5e-4))) * c * min(1, 0.3 + ut * 92);
       s += 0.0007 * N2((y - part) / 0.0009, 0) * c;
-      s += 0.0017 * N2((x - mw - 0.0005) / 0.0036, (y - part + 0.0005) / 0.0042); // corners
-      s += 0.0007 * exp(-((x / 0.0036) ** 2)) * ss(-0.053, -0.058, y) * ss(-0.0665, -0.062, y); // groove under the nose
+      s += 0.0009 * N2((x - mw - 0.0005) / 0.005, (y - part + 0.0005) / 0.0055); // corners
+      s += 0.0016 * N2(X / 0.017, (y + 0.0885) / 0.0048); // the hollow over the chin
+      s +=
+        (0.0011 * exp(-((x / 0.0034) ** 2)) - 0.0004 * exp(-(((x - 0.0062) / 0.0026) ** 2))) *
+        ss(-0.053, -0.0575, y) *
+        ss(-0.0665, -0.062, y); // groove under the nose
     }
     return s;
   }
@@ -124,14 +134,15 @@ export function face(f) {
       h = v > 0 ? 0.0315 : 0.0325,
       k = hypot((u + 0.0035) / w, v / h),
       rim = (k - 1) * min(w, 0.017),
-      n = X - 0.0065 - 0.0045 * ss(0.3, 1.0, k) * mix(1, 0.4, ss(-0.006, 0.006, u));
-    let s = both(abs(n) - 0.0024, rim, 0.002);
+      n = X - mix(0.0046, 0.0082, ss(0.38, 0.62, k)) - 0.0042 * ss(0.55, 1.0, k) * mix(1, 0.4, ss(-0.006, 0.006, u));
+    let s = both(max(n - 0.0022, -n - mix(0.0065, 0.0022, ss(0.62, 0.85, k))), rim, 0.002);
     s = melt(s, hypot(rim + 0.0022, n - 0.0012) - 0.0026 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
-    s = melt(s, hypot((k - 0.6) * 0.0165, n - 0.0008) - 0.0021 * ss(-0.02, -0.004, v), 0.0026); // the inner ridge
-    s = melt(s, ball(u, v, X, 0.0088, -0.006, 0.0075, 0.0038, 0.0062, 0.0034), 0.003); // the flap over the hole
-    s = melt(s, ball(u, v, X, 0.0012, -0.0268, 0.0065, 0.0066, 0.0068, 0.0034), 0.005); // lobe
-    s = melt(s, ball(u, v, X, 0.002, -0.004, 0.0015, 0.0105, 0.014, 0.0045), 0.004);
-    s = carve(s, ball(u, v, X, 0.0015, -0.004, 0.0132, 0.0068, 0.0098, 0.0062), 0.003); // the bowl
+    // the inner ridge, forked above, only behind the bowl
+    s = melt(s, hypot((k - 0.64) * 0.0165, n - 0.0004) - 0.0023 * ss(-0.022, -0.012, v) * ss(0.0075, 0.0005, u) - 0.0002, 0.0026);
+    s = melt(s, bar(u, v, X, 0.0115, 0.0035, 0.0052, 0.0005, 0.0022, 0.0034, 0.0021, 0.0012), 0.003); // where the rim begins, in the bowl
+    s = melt(s, ball(u, v, X, 0.0116, -0.0062, 0.0052, 0.0034, 0.0056, 0.0036), 0.005); // the flap over the hole
+    s = melt(s, ball(u, v, X, 0.0012, -0.0165, 0.0072, 0.0052, 0.003, 0.0028), 0.004); // its counterpart
+    s = melt(s, ball(u, v, X, 0.0022, -0.0268, 0.0062, 0.0066, 0.0068, 0.0032), 0.006); // lobe
     return melt(s, blade(u, v, X, 0.006, 0.016, -0.004, 0.005, -0.018, -0.004, 0.008, 0.007, 1, 0, 0, 0.8), 0.006); // root
   }
   const H = HEAD[1],
@@ -191,12 +202,17 @@ function rings(f, rows, cols, W) {
     }
   return { P, N, I, cols, [W]: w };
 }
-const OUT = [0.0008, 0.0019, 0.0033, 0.0052, 0.0077, 0.0108, 0.014];
+const OUT = [0.0008, 0.0019, 0.0033, 0.0052, 0.0077, 0.0105, 0.013, 0.0165],
+  // the outer rings slip under the skin that goes on from there
+  under = (d, a, b) => 0.0007 * ss(a, b, d);
+/** how far forward the edge of a lid lies at x, y: on the ball, but in the corners never further behind the skin than `deep` */
+export const rim = (skin, x, y, r, deep) =>
+  max(max(1e-6, r * r - (x - E[0]) ** 2 - (y - E[1]) ** 2) ** 0.5 + E[2], fromFront(skin, x, y + HEAD[1]) - deep);
 /** The left eye's lids. weights: how far a corner follows the closing lid, plus for the upper and minus for the lower. */
 export function eyelid(F, detail = 1) {
   const cols = detail > 0.7 ? 34 : detail > 0.3 ? 18 : 12,
     H = HEAD[1],
-    out = detail > 0.3 ? OUT : [0.0019, 0.0052, 0.0125],
+    out = detail > 0.3 ? OUT : [0.0019, 0.0052, 0.0095, 0.0165],
     edge = (c) => {
       const a = (c / cols) * TAU,
         x = E[0] + F.wide * cos(a),
@@ -204,16 +220,18 @@ export function eyelid(F, detail = 1) {
         s = sin(a);
       return [x, s >= 0 ? up : down, s, a];
     },
-    ball_ = (x, y, r) => max(0.0002, r * r - (x - E[0]) ** 2 - (y - E[1]) ** 2) ** 0.5 + E[2],
+    ball_ = (x, y, r, deep) => rim(F.skin, x, y, r, deep),
     part = (s) => Math.sign(s) * abs(s) ** 0.6;
   const rows = [
     (c) => {
-      const [x, y, s] = edge(c);
-      return { p: [x, y + H + s * 0.0006, ball_(x, y, BALL - 0.0002)], w: part(s) };
+      // behind the edge it runs on under the ball; in the corners, where the opening is wider than the ball, a web of skin closes the gap
+      const [x, y, s, a] = edge(c),
+        X = x - Math.sign(cos(a)) * (cos(a) > 0 ? 0.0024 : 0.0036) * ss(0.72, 1, abs(cos(a)));
+      return { p: [X, y + H + s * 0.0006, ball_(X, y, BALL - 0.0007, 0.0036)], w: part(s) };
     },
     (c) => {
       const [x, y, s] = edge(c);
-      return { p: [x, y + H, ball_(x, y, BALL + 0.0012)], w: part(s) };
+      return { p: [x, y + H, ball_(x, y, BALL + 0.0012, 0.0012)], w: part(s) };
     },
   ];
   for (const d of out)
@@ -223,7 +241,11 @@ export function eyelid(F, detail = 1) {
         l = 1 / hypot(nx, s),
         X = x + nx * l * d,
         Y = y + s * l * d;
-      return { p: [X, Y + H, fromFront(F.skin, X, Y + H)], w: part(s) * ss(0.0105, 0.001, d), on: d < 0.001 ? 0.6 : true };
+      return {
+        p: [X, Y + H, fromFront(F.skin, X, Y + H) - under(d, 0.0085, 0.0165)],
+        w: part(s) * ss(0.0105, 0.001, d),
+        on: d < 0.001 ? 0.6 : true,
+      };
     });
   return rings(F.skin, rows, cols, 'lid');
 }
@@ -231,7 +253,7 @@ export function eyelid(F, detail = 1) {
 export function mouth(F, jawShare, detail = 1) {
   const cols = detail > 0.7 ? 44 : detail > 0.3 ? 22 : 14,
     H = HEAD[1],
-    out = detail > 0.3 ? [0.0011, 0.0026, 0.0046, 0.0069, 0.0095, 0.0125, 0.016] : [0.0026, 0.0069, 0.014],
+    out = detail > 0.3 ? [0.0011, 0.0026, 0.0046, 0.0069, 0.0095, 0.0125, 0.0155, 0.0185] : [0.0026, 0.0069, 0.0115, 0.0185],
     edge = (c) => {
       const a = (c / cols) * TAU,
         x = F.mw * cos(a);
@@ -252,7 +274,11 @@ export function mouth(F, jawShare, detail = 1) {
         Y = y + s * l * d + H,
         z = fromFront(F.skin, X, Y),
         near = ss(0.013, 0.004, d);
-      return { p: [X, Y, z], w: mix(jawShare(X, Y, z), s < 0 ? min(1, -s * 6) : 0, near), on: true };
+      return {
+        p: [X, Y, z - under(d, 0.0105, 0.0185)],
+        w: mix(jawShare(X, Y, z), s < 0 ? min(1, -s * 6) : 0, near),
+        on: true,
+      };
     });
   return rings(F.skin, rows, cols, 'jaw');
 }

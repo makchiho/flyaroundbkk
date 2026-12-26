@@ -37,7 +37,12 @@ export const M = {
   dark: 31, // holes, insides
   print: 32, // on the printed sheet: u, v are places on it
   cell: 33, // from here on a block of the printed sheet, its cell picked by the copy (sheet.js); u, v 0..1
+  stain: 44, // what has dripped, been spilt or been trodden in: u, v -1..1 across the patch
+  water: 45, // a puddle, the same way
 };
+// What can hang loose: a corner of one of these that has been given some play (hang()) is packed as material FREE + its place in this list
+export const FREE = 48,
+  LOOSE = [M.cloth, M.leaf, M.flower, M.plastic, M.print, M.cell + 4, M.card, M.cell];
 const TAU = Math.PI * 2,
   smallest = [0, 0.045, 0.13, 0.38], // parts smaller than this stay out of a level
   corners = [1, 0.7, 0.5, 0.36];
@@ -79,6 +84,8 @@ export class Form {
     this.col = 0x808080;
     this.mat = 0;
     this.keep = false;
+    this.W = []; // how loose each corner hangs, 0..1
+    this.play = null;
   }
   // ---- where ----
   push() {
@@ -133,10 +140,31 @@ export class Form {
   }
   world(x, y, z) {
     const m = this.m;
-    return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]];
+    return [
+      m[0] * x + m[3] * y + m[6] * z + m[9],
+      m[1] * x + m[4] * y + m[7] * z + m[10],
+      m[2] * x + m[5] * y + m[8] * z + m[11],
+    ];
   }
   lamp(x, y, z, s = 1) {
     this.lamps.push([...this.world(x, y, z), s]);
+    return this;
+  }
+  // what f draws moves in the wind: play(x, y, z), in the metres of the place we are at now, says how much, 0 fast .. 1 the loose end
+  hang(play, f) {
+    const was = this.play,
+      m = this.m,
+      q = [m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[3] ** 2 + m[4] ** 2 + m[5] ** 2, m[6] ** 2 + m[7] ** 2 + m[8] ** 2];
+    this.play = (X) => {
+      const [x, y, z] = [X[0] - m[9], X[1] - m[10], X[2] - m[11]];
+      return play(
+        (m[0] * x + m[1] * y + m[2] * z) / q[0],
+        (m[3] * x + m[4] * y + m[5] * z) / q[1],
+        (m[6] * x + m[7] * y + m[8] * z) / q[2],
+      );
+    };
+    f(this);
+    this.play = was;
     return this;
   }
   // is a part of this size left out of this level?
@@ -178,6 +206,7 @@ export class Form {
       U ? this.U.push(U[i][0], U[i][1]) : this.U.push(0, 0);
       this.C.push(this.col);
       this.K.push(this.mat);
+      this.W.push(this.play && LOOSE.includes(this.mat) ? Math.max(0, Math.min(1, this.play(X[i]))) : 0);
     }
     return this;
   }
@@ -222,9 +251,7 @@ export class Form {
     for (const [side, q, u, v] of F) {
       if (!(sides & side) || (side === 32 && (low || this.q > 1))) continue;
       const out = side < 4 ? 2 : side < 16 ? 0 : 1,
-        c = q
-          .split(' ')
-          .map(([i, j, k]) => P(sg[i], sg[j], sg[k], out === 0 ? 0 : e, out === 1 ? 0 : e, out === 2 ? 0 : e)),
+        c = q.split(' ').map(([i, j, k]) => P(sg[i], sg[j], sg[k], out === 0 ? 0 : e, out === 1 ? 0 : e, out === 2 ? 0 : e)),
         U = c.map((p) => (long === u ? [p[u] + p[out], p[v]] : [p[v] + p[out], p[u]]));
       this.quad(...c, null, U);
     }
@@ -505,11 +532,19 @@ export class Form {
         ta = unit(cross(n1, Math.abs(n1[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
         tb = cross(n1, ta),
         w = r() * TAU,
-        d = unit(add(add([ta[0] * Math.cos(w), ta[1] * Math.cos(w), ta[2] * Math.cos(w)], tb, Math.sin(w)), n1, r.in(-0.2, 0.75))),
+        d = unit(
+          add(add([ta[0] * Math.cos(w), ta[1] * Math.cos(w), ta[2] * Math.cos(w)], tb, Math.sin(w)), n1, r.in(-0.2, 0.75)),
+        ),
         e = unit(cross(d, n1)),
         L = big * r.in(0.7, 1.25),
         mid = add(p, d, L * 0.45);
       this.col = cols[Math.floor(r() * cols.length)];
+      // each leaf nods about its stalk, the higher in the bush the more
+      const was = this.play,
+        foot = this.world(...p);
+      if (this.q < 2)
+        this.play = (X) =>
+          (0.3 + 0.7 * Math.min(1, Math.hypot(X[0] - foot[0], X[1] - foot[1], X[2] - foot[2]) / L)) * (0.55 + 0.45 * t);
       this.quad(
         p,
         add(mid, e, L * 0.3),
@@ -523,6 +558,7 @@ export class Form {
           [0, 0.45],
         ],
       );
+      this.play = was;
     }
     return this;
   }
@@ -530,7 +566,7 @@ export class Form {
 
 // ---- light and shade worked into the corners ----
 // The model as a grid of filled dots; from each corner some rays look round: how much sky they see, and how much of the model's own lamps.
-const CLEAR = new Set([M.glass, M.leaf, M.mark, M.liquid, M.lamp, M.bulb]);
+const CLEAR = new Set([M.glass, M.leaf, M.mark, M.liquid, M.lamp, M.bulb, M.stain, M.water]);
 function shades(f, ground) {
   const P = f.P,
     n = P.length / 3,
@@ -618,6 +654,7 @@ function shades(f, ground) {
 
 // ---- packed: four 32-bit numbers a corner, read back by js/th/roadside/shade.js ----
 //   0: x, y   1: z, colour 5-6-5   2: normal folded on an octahedron 8 + 8, material 6, open sky 5, own lamps 5   3: u, v
+//   what hangs loose has open sky 3, looseness 2 instead
 // places in millimetres; u, v in millimetres too, or 0..65535 across the printed sheet
 const s16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v))) & 0xffff,
   s8 = (v) => Math.round(v * 127) & 0xff,
@@ -645,15 +682,17 @@ export function pack(f, { ground = true } = {}) {
     // all ones means "the colour of the copy"; true white is one step less
     let ink = c === TINT ? 0xffff : (((c >> 19) & 31) << 11) | (((c >> 10) & 63) << 5) | ((c >> 3) & 31);
     if (c !== TINT && ink === 0xffff) ink = 0xffdf;
+    const free = Math.round(f.W[i] * 3),
+      sky = free ? (Math.round(ao[i] * 7) << 2) | free : Math.round(ao[i] * 31);
     o[i * 4] = s16(x * 1000) | (s16(y * 1000) << 16);
     o[i * 4 + 1] = s16(z * 1000) | (ink << 16);
     o[i * 4 + 2] =
       s8(a) |
       (s8(b) << 8) |
-      (m << 16) |
-      (Math.round(ao[i] * 31) << 22) |
+      ((free ? FREE + LOOSE.indexOf(m) : m) << 16) |
+      (sky << 22) |
       (Math.min(31, Math.round(Math.sqrt(Math.min(glow[i], 4) / 4) * 31)) << 27);
-    o[i * 4 + 3] = m >= M.print ? u16(u) | (u16(v) << 16) : s16(u * 1000) | (s16(v * 1000) << 16);
+    o[i * 4 + 3] = m >= M.print && m < M.stain ? u16(u) | (u16(v) << 16) : s16(u * 1000) | (s16(v * 1000) << 16);
   }
   return { data: o, n, lo, hi };
 }

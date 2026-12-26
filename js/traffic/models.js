@@ -6,17 +6,19 @@ import { CARS, car, trimOf, lampsOf } from './cars.js';
 import { taxiSign, load } from './extras.js';
 import { moto, scoot, cart, tuk } from './bikes.js';
 import { bus, truck, BUS, LORRY, STYLES } from './big.js';
+import { SPORTS, OFFROAD, wing, expedition, roadster, bicycle, samlor } from '../play/garage/shapes.js';
+import { afloat } from '../play/garage/boats.js';
 export { skin } from './skin.js';
 const make = (f) => (lod) => {
   const b = new Mesh([700, 4000, 16000][lod]);
   f(b, lod);
   return b;
 };
-const auto = (name, extra, o = {}) => ({
-  make: make((b, lod) => car(b, CARS[name], lod, extra)),
-  size: CARS[name].size,
-  trim: trimOf(CARS[name]),
-  lamps: lampsOf(CARS[name]),
+const auto = (name, extra, o = {}, C = CARS[name]) => ({
+  make: make((b, lod) => car(b, C, lod, extra)),
+  size: C.size,
+  trim: trimOf(C),
+  lamps: lampsOf(C),
   shader: { cars: true },
   ...o,
 });
@@ -32,6 +34,8 @@ const open = (f, size, r, lamps, o) => ({
   high: [0.12, -0.42, 0.2, 1.62],
   ...o,
 });
+// afloat they throw no light and no shadow on a road
+const boat = (id, size) => ({ ...open((b, lod) => afloat(b, id, lod), size, 0.3, [size[0] / 2, 0.8, 0, -size[0] / 2, 0.6, 0.3], { max: [4, 16, 40], afloat: true }), shader: { bikes: true, boats: true } }); // prettier-ignore
 const large = (f, B, size, lamps, styles, o) => ({
   make: make(f),
   size,
@@ -62,6 +66,15 @@ export const MODELS = {
   moto: open(moto, [1.9, 0.7, 1.62], 0.285, [0.52, 0.985, 0, -0.88, 0.715, 0], { max: [40, 220, 1600] }),
   scoot: open(scoot, [1.9, 0.7, 1.62], 0.25, [0.6, 0.72, 0.07, -0.92, 0.76, 0], { max: [40, 220, 600], share: { far: 'moto' } }), // prettier-ignore
   cart: open(cart, [1.95, 1.5, 2.2], 0.285, [0.52, 0.985, 0, -0.88, 0.715, 0], { max: [6, 20, 60], low: [0.7, -0.8, 0.6, 0.85] }),
+  // what the simulation never sends out by itself, but players leave standing about (js/play/vehicles.js)
+  sports: auto('sports', wing, { max: [4, 16, 40] }, SPORTS),
+  offroad: auto('offroad', expedition, { max: [4, 16, 40] }, OFFROAD),
+  roadster: open(roadster, [2.05, 0.74, 1.15], 0.3, [0.64, 0.86, 0, -0.9, 0.855, 0], { max: [6, 20, 60], axles: [0.71, -0.69, 0], high: [0.4, -0.8, 0.2, 1.05] }), // prettier-ignore
+  bicycle: open(bicycle, [1.75, 0.56, 1.08], 0.34, [0.47, 0.88, 0, -0.77, 0.66, 0], { max: [6, 20, 60], axles: [0.53, -0.52, 0], low: [0.4, -0.5, 0.05, 0.8], high: [0.3, -0.4, 0.1, 1.05] }), // prettier-ignore
+  samlor: open(samlor, [2.5, 1.12, 1.78], 0.34, [0.95, 0.9, 0, -1.15, 0.65, 0.33], { max: [4, 16, 40], axles: [1, -0.75, 0.47], low: [0.3, -1.1, 0.45, 0.9], high: [-0.1, -1.15, 0.48, 1.75] }), // prettier-ignore
+  longtail: boat('longtail', [11.2, 1.7, 1.9]),
+  speedboat: boat('speedboat', [7.6, 2.4, 2.2]),
+  jetski: boat('jetski', [3.25, 1.2, 1.1]),
 };
 // what the simulation steers: name and size
 const of = (m) => ({ size: MODELS[m].size, wheel: MODELS[m].trim[0][2] });

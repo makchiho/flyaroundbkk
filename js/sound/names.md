@@ -372,13 +372,28 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 surfaces: asphalt, concrete, paving, wood, earth, gravel, rock, sand, mud, grass, water
 
+## stories
+
+`sound.cue(mood, 'music')`: plays on until the next mood, `none`, or the end of the mission; silent while the radio is on.
+
+quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, bell, fog, night-train, relay-end, drive, dawn-drive, errand, city, market, river, sea, mek, mountain, fly, kite, kolae, baba, monkey, train-pass, finale, chase, race, rival, river-race, night-chase, relay, launch, storm, sneak, ghosts, forest, naga, nang, morlam, khaen, likay, nora, drums
+
+`sound.cue(tune, { bpm, beats, rounds })`, the numbers of a step to be pressed in time: cook, paint, match, nora, krathong, khaen, flute, drums
+
 ## radio
 
-0. เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
-1. ลูกทุ่งรวงทอง (Luk Thung Ruang Thong), 95.2: country songs
-2. กรุงเทพราตรี (Bangkok After Dark), 98.6: city pop
-3. คลื่นเกาะ (Island Wave), 101.3: soi reggae
-4. ลานระนาด (The Ranat Court), 92.8: classical piphat
-5. ฝนตกตอนดึก (Late Rain), 104.7: lo-fi for the night
-6. กลองใต้ (Southern Drums), 89.9: nora and rong ngeng
-7. ข่าวด่วนทันทาง (Roads and News), 106.1: news and traffic
+- `molam` เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
+- `lukthung` ลูกทุ่งรวงทอง (Luk Thung Ruang Thong), 95.2: country songs
+- `citypop` กรุงเทพราตรี (Bangkok After Dark), 98.6: city pop
+- `reggae` คลื่นเกาะ (Island Wave), 101.3: soi reggae
+- `piphat` ลานระนาด (The Ranat Court), 92.8: classical piphat
+- `lofi` ฝนตกตอนดึก (Late Rain), 104.7: lo-fi for the night
+- `southern` กลองใต้ (Southern Drums), 89.9: nora and rong ngeng
+- `news` ข่าวด่วนทันทาง (Roads and News), 106.1: news and traffic
+- `77.7` คลื่น 77.7 (77.7), 77.7: lost things, read at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: gibbons at dawn, and what answers. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: lam sing, live and without a break. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `baba` ร้านกาแฟโกปี๊ (The Kopi Shop), 94.3: old waltzes and foxtrots of the port. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `i-saew` พ่อเพลงแม่เพลง (Duel in Rhyme), 97.0: i-saew, call and answer. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `khaen` หลังม่าน (Behind the Curtain), 93.5: one khaen, alone. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7-live` คลื่น 77.7 สด (77.7, live), 77.7: found things, read by the river. A gift of a story: on the dial once `sound.radio.given(ids)` has its id

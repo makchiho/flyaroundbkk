@@ -1,0 +1,173 @@
+// The camera of the scenes. A scene knows who stands where; this decides from where one sees them: what the mission asks for (shots in the
+// scene's spec), and otherwise by the old rules of the trade: first both of them, then whoever speaks over the shoulder of whoever listens,
+// closer when it matters, and never across the line between the two, so that left stays left. The picture keeps breathing a little; walls and
+// ground are kept out of it. Everything in country metres (E, N) and metres of height, no page and no three.js in here.
+//
+//   shots: { line: [kind, ...] }   ['two', a, b]  ['over', a, b] behind a, looking at b  ['close', a]  ['wide', a]  ['by', a] low, as it goes by
+//          ['crane', from, a, height, seconds] comes down from high above `from` to a (or the other way when a is a place)
+//          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
+import { readTime } from './steps.js';
+const { sin, cos, atan2, hypot, max, min, PI, exp } = Math,
+  ss = (x) => ((x = max(0, min(1, x))), x * x * (3 - 2 * x)),
+  mix = (a, b, t) => a + (b - a) * t;
+export class Stage {
+  /** w: { who(id) -> { E, N, y, yaw, tall } | null, place(name) -> { E, N, y } | null, high(E, N, y) -> ground, clear([E,N,y], [E,N,y]) -> 0..1 } */
+  constructor(w, spec = {}, lines = []) {
+    this.w = w;
+    this.spec = spec;
+    this.lines = lines;
+    this.t = 0;
+    this.shot = null;
+    this.eye = null;
+    this.side = 0; // which side of the line the camera stays on
+    this.cast = Object.keys(spec.cast ?? {});
+    this.last = null;
+  }
+  /** a line begins: another picture, or the same one a little longer */
+  line(n, [who, th, en, o = {}] = []) {
+    const asked = (Array.isArray(o.shot) ? o.shot : null) ?? this.spec.shots?.[n];
+    if (asked) return ((this.last = null), this.cut(asked, n));
+    const here = this.w.who(who),
+      to = o.look && this.w.who(o.look) ? o.look : this.other(who);
+    if (!here) return this.shot || this.cut(['wide', this.cast[0] ?? 'you'], n);
+    if (this.last === who && this.shot && this.t < 6.5) return; // the same person goes on
+    this.last = who;
+    const long = readTime(th ?? '', en ?? '');
+    // short words come close, long ones over the shoulder; every now and then all of them again
+    if (!this.shot || (n % 7 === 6 && this.cast.length > 1)) return this.cut(['two', who, to], n);
+    this.cut(long < 2.6 || n % 3 === 2 ? ['close', who, to] : ['over', to, who], n);
+  }
+  other(who) {
+    if (this.last && this.last !== who && this.w.who(this.last)) return this.last;
+    return this.cast.find((c) => c !== who && this.w.who(c)) ?? 'you';
+  }
+  cut(shot, n = 0) {
+    this.shot = shot;
+    this.t = 0;
+    this.n = n;
+    this.from = null;
+  }
+  // the head of somebody, or a place as if somebody stood there
+  head(id, up = 0.93) {
+    const p = this.w.who(id);
+    if (p) return [p.E, p.N, p.y + (p.tall ?? 1.65) * (p.sits ? 0.7 : 1) * up, p.yaw ?? 0];
+    const q = this.w.place(id);
+    return q ? [q.E, q.N, (q.y ?? 0) + 1.5, q.yaw ?? 0] : null;
+  }
+  // on which side of the line from a to b the camera stands: settled once in a scene, by where there is more room
+  across(a, b) {
+    const yaw = atan2(b[0] - a[0], b[1] - a[1]);
+    if (!this.side) {
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+        room = (s) => this.w.clear(m, [m[0] + sin(yaw + (s * PI) / 2) * 6, m[1] + cos(yaw + (s * PI) / 2) * 6, m[2] + 0.4]);
+      this.side = room(1) >= room(-1) ? 1 : -1;
+      this.first = yaw;
+    }
+    // the line may turn as people do: stay on the side of the first one
+    return cos(yaw - this.first) >= 0 ? this.side : -this.side;
+  }
+  /** -> { eye: [E, N, y], at: [E, N, y], fov } */
+  frame(dt) {
+    this.t += dt;
+    const [kind, a = 'you', b, c, d] = this.shot ?? ['wide', this.cast[0]],
+      t = this.t,
+      A = this.head(a) ?? this.head(this.cast[0]) ?? this.head('you');
+    if (!A) return null;
+    const B = (b && this.head(b)) || this.head(this.other(a)) || A,
+      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
+    const o = f.call(this, A, B, t, { a, b, c, d });
+    // somebody else stands where the camera would: from in front, then
+    if (kind === 'over' && this.cast.some((id) => id !== a && this.near(id, o.eye))) return this.settle(this.close(B, A, t));
+    return this.settle(o);
+  }
+  near(id, eye) {
+    const p = this.w.who(id);
+    return p && hypot(p.E - eye[0], p.N - eye[1]) < 0.45;
+  }
+  two(A, B, t) {
+    const far = max(1.1, hypot(A[0] - B[0], A[1] - B[1])),
+      yaw = atan2(B[0] - A[0], B[1] - A[1]),
+      s = this.across(A, B),
+      m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2 - 0.22],
+      r = max(2.3, far * 1.15 + 1.1) + 0.05 * t,
+      w = yaw + s * (PI / 2 - 0.35 + 0.012 * t);
+    return { eye: [m[0] + sin(w) * r, m[1] + cos(w) * r, m[2] + 0.2], at: m, fov: 34 };
+  }
+  over(A, B, t) {
+    if (A === B || hypot(A[0] - B[0], A[1] - B[1]) < 0.4) return this.close(B, A, t);
+    const yaw = atan2(B[0] - A[0], B[1] - A[1]),
+      s = this.across(A, B),
+      back = 0.95 - 0.02 * t,
+      out = 0.42;
+    return {
+      eye: [
+        A[0] - sin(yaw) * back + sin(yaw + (s * PI) / 2) * out,
+        A[1] - cos(yaw) * back + cos(yaw + (s * PI) / 2) * out,
+        A[2] + 0.12,
+      ],
+      at: [B[0] - sin(yaw + (s * PI) / 2) * 0.12, B[1] - cos(yaw + (s * PI) / 2) * 0.12, B[2] - 0.06],
+      fov: 32,
+    };
+  }
+  close(A, B, t) {
+    const to = hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) : A[3],
+      s = A === B ? 1 : this.across(A, B),
+      w = to + s * 0.55,
+      r = 1.75 - 0.03 * min(t, 6);
+    return { eye: [A[0] + sin(w) * r, A[1] + cos(w) * r, A[2] + 0.02], at: [A[0], A[1], A[2] - 0.08], fov: 27 };
+  }
+  wide(A, B, t) {
+    const s = this.across(A, B),
+      yaw = A === B ? A[3] : atan2(B[0] - A[0], B[1] - A[1]),
+      w = yaw + s * (1.05 + 0.01 * t),
+      r = 7.5 - 0.12 * min(t, 8);
+    return { eye: [A[0] + sin(w) * r, A[1] + cos(w) * r, A[2] + 1.1], at: [A[0], A[1], A[2] - 0.2], fov: 40 };
+  }
+  crane(A, B, t, { a, b, c = 14, d = 5 }) {
+    // one of the two is a person: the camera ends with them, or leaves them behind and rises
+    const down = !this.w.who(a),
+      P = down ? B : A,
+      Q = down ? A : B,
+      sec = max(3, min(9, d > 9 ? 7 : d)),
+      high = max(c, d > 9 ? d : 0, 8),
+      k = ss(t / sec),
+      u = down ? k : 1 - k,
+      to = atan2(Q[0] - P[0], Q[1] - P[1]),
+      yaw = hypot(Q[0] - P[0], Q[1] - P[1]) > 1 ? to + PI : P[3],
+      r = mix(high * 1.1, 4.2, u),
+      w = yaw + 0.35 * (1 - u);
+    return {
+      eye: [P[0] + sin(w) * r, P[1] + cos(w) * r, P[2] + mix(high, 0.35, u)],
+      at: [mix(Q[0], P[0], mix(0.75, 1, u)), mix(Q[1], P[1], mix(0.75, 1, u)), mix(P[2] + 2, P[2] - 0.15, u)],
+      fov: mix(50, 36, u),
+    };
+  }
+  by(A, B, t) {
+    // stands still beside the way and turns after whatever passes
+    this.from ??= [A[0] + sin(A[3] + 0.5) * 9, A[1] + cos(A[3] + 0.5) * 9, A[2] - 0.7];
+    return { eye: this.from, at: [A[0], A[1], A[2] - 0.5], fov: 38 };
+  }
+  insert(A, B, t) {
+    // hands and what they hold, of whoever stands before the player
+    const id = this.cast.find((c) => this.w.who(c)),
+      P = this.head(id) ?? A,
+      w = P[3] + 0.5;
+    return { eye: [P[0] + sin(w) * 1.0, P[1] + cos(w) * 1.0, P[2] - 0.05], at: [P[0] + sin(P[3]) * 0.25, P[1] + cos(P[3]) * 0.25, P[2] - 0.5], fov: 30 - 0.6 * min(t, 5) }; // prettier-ignore
+  }
+  cutTo(A, B, t) {
+    return { eye: [A[0], A[1], A[2] + 0.6 + 0.03 * t], at: [B[0], B[1], B[2] - 0.2], fov: 36 };
+  }
+  // not through a wall, not under the ground, and a hand that holds the camera
+  settle({ eye, at, fov }) {
+    const k = this.w.clear(at, eye),
+      q = k < 0.98 ? max(0.22, k * 0.92) : 1,
+      e = [mix(at[0], eye[0], q), mix(at[1], eye[1], q), mix(at[2], eye[2], q)],
+      g = this.w.high(e[0], e[1], e[2]) + 0.25;
+    if (e[2] < g) e[2] = g;
+    const s = this.t,
+      sway = 0.006;
+    e[0] += sway * sin(s * 0.9);
+    e[2] += sway * sin(s * 1.3 + 1);
+    return { eye: e, at, fov: q < 1 ? min(62, fov / max(0.45, q ** 0.6)) : fov };
+  }
+}

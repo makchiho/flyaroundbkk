@@ -1,7 +1,15 @@
 // Off the page: reads the lines, works out their timetables and builds the shapes. Asked by index.js: { id, what, ... } -> { id, ... }
 import { readLines } from './lines.js';
 import { CARS } from './cars.js';
+import { BOATS, pier, slip } from './boats.js';
+import { Voyage } from './water.js';
+import { AIRCRAFT } from './planes.js';
+import { readAir } from './air.js';
+import { pieces } from './field.js';
 import { stretch, tie } from './way.js';
+import { GATES, crossing } from './gates.js';
+import { SNACKS } from './snacks.js';
+import { ready, knot } from './grade.js';
 import { STATIC } from './places.js';
 const files = new URL('./data/', import.meta.url);
 const read = (name) =>
@@ -9,12 +17,19 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS },
+  PLACES = { ...STATIC, pier, slip, crossing };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
+let fields = null;
+const field = (id) =>
+  (fields ??= read('air.json').then((b) => readAir(JSON.parse(new TextDecoder().decode(b))))).then((F) =>
+    F.find((f) => f.id === id),
+  );
 const pack = (S) => {
   const a = S.arrays();
   return [
-    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra },
+    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra, solid: S.solid },
     [a.position, a.normal, a.aC, a.aK, a.aS, a.index].map((q) => q.buffer),
   ];
 };
@@ -37,8 +52,33 @@ const does = {
     }));
     return [{ E, N, s, h, plan }, []];
   },
+  // heights of the land under a line at its knots, see grade.js
+  async grade({ line, from, to }) {
+    const l = await (await lines()).get(line).load(read),
+      H = await import('../../land/height.js'),
+      out = new Float32Array(to - from);
+    for (let i = from; i < to; i++) {
+      await ready(l, i, H);
+      out[i - from] = knot(l, i, H);
+    }
+    return [out, [out.buffer]];
+  },
+  async water() {
+    const { routes } = JSON.parse(new TextDecoder().decode(await read('water.json')));
+    return [routes.map((d) => [d, new Voyage(d).pack()]), []];
+  },
+  async airways({ field: id }) {
+    return [(await field(id)).pack(), []];
+  },
+  // piece number n of what lies on the ground there; h: heights of the field, if the page had to find them
+  async ground({ field: id, n, h }) {
+    const f = await field(id);
+    f.h = h;
+    f.pieces ??= pieces(f);
+    return pack(f.pieces[n].make());
+  },
   async car({ name, lod, table }) {
-    return pack(CARS[name].make(lod, letters(table)));
+    return pack(MODELS[name].make(lod, letters(table)));
   },
   async tie() {
     return pack(tie());
@@ -54,7 +94,7 @@ const does = {
     return [{ ...m, E: w.E, N: w.N, h: w.h, ties }, [...t, ties.buffer]];
   },
   async place({ name, how, table }) {
-    return pack(STATIC[name](how, letters(table)));
+    return pack(PLACES[name](how, letters(table)));
   },
 };
 onmessage = async ({ data }) => {

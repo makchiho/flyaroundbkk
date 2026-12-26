@@ -10,7 +10,11 @@ export function cut(a) {
   const solid = [],
     clear = [];
   for (let i = 0; i < a.index.length; i += 3)
-    (a.aK[a.index[i] * 4] === K.pane ? clear : solid).push(a.index[i], a.index[i + 1], a.index[i + 2]);
+    (a.aK[a.index[i] * 4] >= K.pane && a.aK[a.index[i] * 4] < K.gone ? clear : solid).push(
+      a.index[i],
+      a.index[i + 1],
+      a.index[i + 2],
+    );
   const geo = (index) => {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', attr(a.position, 3));
@@ -48,6 +52,10 @@ export function many(arrays, max, { shade = true, name = 'transit' } = {}) {
   mesh(solid, material(true), E.scene, 0);
   if (clear) mesh(clear, pane(true), E.scene, 6);
   if (shade) S.shadow = mesh(solid.clone(), caster(true), E.shadowScene, 0);
+  S.drop = () => {
+    for (const o of S.meshes) (o.removeFromParent(), o.geometry.dispose());
+    sets.splice(sets.indexOf(S), 1);
+  };
   sets.push(S);
   return S;
 }

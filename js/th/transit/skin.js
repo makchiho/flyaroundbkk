@@ -11,6 +11,7 @@ const v = (x) => ({ value: x });
 export const shared = {
   // four colours to a livery, see kinds.js
   uLiv: v(Object.values(LIVERIES).flatMap((l) => l.map((c) => new THREE.Vector3(...rgb(c).map((q) => (q / 255) ** 2))))),
+  uDot: v(0.0015), // how large, seen from the eye, a lamp far away is drawn at least
   tText: v(null), // names, numbers and boards (text.js)
 };
 const HEAD = `
@@ -20,6 +21,19 @@ varying vec3 vP, vN, vL;
 varying vec2 vS;
 varying vec4 vC;
 flat varying vec4 vK;
+uniform float uTime, uNight, uDot;
+// A lamp seen as a spot of light that never gets smaller than a dot. seed: 0 on with the lights inside, 1 the headlamps, 2 the tail lamps,
+// 3 always, 4 a flash every second, 5 at night, 6 at night and running towards smaller s; more: how large, 1/50 m; s, t: its corner
+vec4 lamp(vec4 p, int fl) {
+  int w = int(aK.y + .5);
+  float on = w == 0 ? float(fl & 1) : w == 1 ? float((fl >> 1) & 1) : w == 2 ? float((fl >> 3) & 1) : 1.;
+  if (w == 4) on = float((fl >> 3) & 1) * step(fract(uTime * .85 + aC.a * 3.), .07);
+  if (w == 5) on = step(.12, uNight);
+  if (w == 7) on = float((fl >> 3) & 1) * step(.5, fract(uTime * .75 + aC.a));
+  if (w == 6) on = step(.12, uNight) * step(fract(uTime * 2. + aC.a * 8.), .12);
+  float r = max(aK.w * .02, p.w * uDot) * on;
+  return p + vec4(aS.x * r * projectionMatrix[0][0], aS.y * r * projectionMatrix[1][1], -.002 * p.w, 0.);
+}
 `;
 // iA: place from the anchor, and the direction (radians to the left from east); iB: nose up, lean to the right, livery, lights and riding
 // (bits 1 lit inside, 2 headlamps, 4 the player sits in it, 8 tail lamps, 16 doors open); iC: seed, way travelled, throttle or fan, text row
@@ -28,7 +42,6 @@ export const MANY_VS =
   `
 attribute vec4 iA, iB, iC;
 uniform vec3 uLiv[48];
-uniform float uTime;
 flat varying vec4 vI;
 vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 void main() {
@@ -53,23 +66,34 @@ void main() {
     n.xz = turn(n.xz, iC.z);
   } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
     p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+  } else if (k == ${K.flap}) {  // a ramp let down while the doors are open; s, t: the place seen from its hinge, w: how far, 1/50 radian
+    float f = float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+    p.xy += turn(aS, f) - aS;
+    n.xy = turn(n.xy, f);
+  } else if (k == ${K.leg}) p *= 1. - float((fl >> 5) & 1);  // wheels and legs that are drawn in
+  int slot = int(aK.z + .5);
+  if (slot == 7) {  // whoever sits in it
+    p *= float((fl >> 6) & 1);
+    slot = 0;
   }
   vL = p;
-  p.xy = turn(p.xy, iB.x);
-  n.xy = turn(n.xy, iB.x);
-  p.yz = turn(p.yz, iB.y);
-  n.yz = turn(n.yz, iB.y);
+  if (k != ${K.wake}) {  // the water stays level when the boat rolls
+    p.xy = turn(p.xy, iB.x);
+    n.xy = turn(n.xy, iB.x);
+    p.yz = turn(p.yz, iB.y);
+    n.yz = turn(n.yz, iB.y);
+  }
   float c = cos(iA.w), s = sin(iA.w);
   p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iA.xyz;
   vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   vS = aS;
-  int slot = int(aK.z + .5);
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   if (slot > 0) vC.rgb = uLiv[int(iB.z + .5) * 4 + slot - 1];
   vK = aK;
   vI = vec4(iB.w, iC.x, iC.w, iC.z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+  if (k == ${K.glow}) gl_Position = lamp(gl_Position, fl);
 }`;
 export const ONE_VS =
   HEAD +
@@ -83,7 +107,11 @@ void main() {
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   vK = aK;
   vI = vec4(1., aK.y / 255., 0., 0.);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  vec4 q = modelViewMatrix * vec4(position, 1.);
+  // what lies flat on the ground: seen at the same place, but measured a little nearer, or it would flicker from afar
+  if (int(aK.x + .5) == ${K.runway}) q.xyz *= .9985 - aK.y * .0004;
+  gl_Position = projectionMatrix * q;
+  if (int(aK.x + .5) == ${K.glow}) gl_Position = lamp(gl_Position, 1);
 }`;
 const LIB = `
 varying vec3 vP, vN, vL;
@@ -114,11 +142,12 @@ void main() {
   if (k == ${K.gone}) discard;
   if (k == ${K.paint}) {
     // enamel: a skin of dust that thickens downwards, runs of rain from the gutter, brake dust along the sill
-    float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y));
+    float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y)) * (1. - li);
     a *= .93 + .13 * n.r;
     a = mix(a, vec3(.20, .15, .10), (.10 + .30 * low) * smoothstep(.3, .75, n.g + .25 * low));
     a *= 1. - .35 * run * smoothstep(1., 3.4, vL.y);
-    a = mix(a, vec3(.11, .06, .035), smoothstep(.70, .82, g.r + .16 * low) * .5 * fine);  // chips and first rust
+    a = mix(a, vec3(.13, .075, .045), smoothstep(.80, .90, g.r + .12 * low) * .4 * fine * (1. - li));  // chips and first rust, outside only
+    a = mix(a, a * vec3(.80, .74, .62), li * (.35 + .5 * smoothstep(1.9, 1.2, vL.y)) * smoothstep(.35, .7, n.g));  // inside, where hands and backs rub
     ro = mix(.24, .62, .3 + .5 * n.g);
     f0 = .05;
   } else if (k == ${K.ribs}) {
@@ -185,7 +214,7 @@ void main() {
     f0 = .02;
   } else if (k == ${K.lamp}) {
     // the slot says when: 0 with the lights inside, 1 the headlamp, 2 the tail lamp, 3 always
-    float b = sd < .5 ? on * (.35 + .65 * night) : sd < 1.5 ? float((fl >> 1) & 1) : sd < 2.5 ? float((fl >> 3) & 1) : 1.;
+    float b = sd < .5 ? on * (.35 + .65 * night) : sd < 1.5 ? float((fl >> 1) & 1) : sd < 2.5 ? float((fl >> 3) & 1) : sd < 6.5 ? 1. : 2. * float((fl >> 3) & 1) * step(.5, fract(uTime * .75 + vC.a)) / max(li, .05);
     e = a * a * b * li * 9.;
     a *= .5;
     li = 0.;
@@ -197,8 +226,11 @@ void main() {
     ro = .55 + .2 * n.r;
   } else if (k == ${K.text}) {
     vec4 c = texture2D(tText, vS);
-    a = mix(a, c.rgb * c.rgb, c.a);
-    if (vK.w > .5) e = a * (.04 + .85 * uNight);
+    if (vK.w > 1.5) {  // letters painted on, in the colour of the livery
+      if (c.a < .5) discard;
+      ro = .3;
+    } else a = mix(a, c.rgb * c.rgb, c.a);
+    if (vK.w > .5 && vK.w < 1.5) e = a * (.04 + .85 * uNight);
     ro = .42;
   } else if (k == ${K.concrete}) {
     vec4 b = texture2D(tNoise, vP.xz * .037 + vP.y * .05);
@@ -265,6 +297,7 @@ void main() {
     ro = .7;
     f0 = .025;
     e = a * uSunCol * max(dot(-N, uSun), 0.) * .22;  // the sun shines through
+    e += a * float((fl >> 1) & 1) * vec3(1., .55, .22) * .5 * exp(-pow((vL.y - 9.) * .16, 2.));  // and the burner, from below
   } else if (k == ${K.blade} || k == ${K.rotor} || k == ${K.prop}) {
     ro = .45;
   } else if (k == ${K.ballast} || k == ${K.ties}) {
@@ -299,6 +332,41 @@ void main() {
     a = mix(vec3(.23, .135, .075) * (.75 + .5 * w2.g), mix(vec3(.085, .115, .030), vec3(.19, .19, .068), w.r) * (.6 + .8 * w2.b), grass);
     ro = .95;
     f0 = .025;
+  } else if (k == ${K.hull}) {
+    // clean enamel over riveted sheets; w: height of the row of windows, 1/20 m, 0 for none
+    float seam = max(pulse(vL.x / 2.65, 0., .006, fwidth(vL.x) / 2.65), pulse(vL.x / 2.65 + .5, 0., .003, fwidth(vL.x) / 2.65));
+    a *= (.95 + .08 * n.r) * (1. - .35 * seam * fine);
+    a = mix(a, a * vec3(.80, .77, .72), smoothstep(.35, .8, n.g) * smoothstep(.2, -.8, N.y) * .6);
+    ro = .2 + .12 * n.g;
+    f0 = .05;
+    if (vK.w > .5) {
+      vec2 p = vec2((fract(vL.x / .533) - .5) * .533, vL.y - vK.w * .05), w = fwidth(vL.xy) + 1e-4;
+      float r = length(p / vec2(.115, .165)) - 1., m = clamp(.5 - r / max(fwidth(length(p / vec2(.115, .165))), .05), 0., 1.);
+      // far away the row melts into a grey line
+      float line = clamp(.5 - (abs(p.y) - .165) / w.y, 0., 1.);
+      m = mix(m, line * .34, smoothstep(.16, .34, w.x));
+      a = mix(a, vec3(.012, .014, .017), m);
+      ro = mix(ro, .06, m);
+      e = vec3(1., .86, .62) * m * on * (.03 + .8 * night) * step(.18, h11(floor(vL.x / .533) + vI.y * 37.));
+    }
+  } else if (k == ${K.leg}) {
+    a *= .75 + .4 * n.r;
+    ro = .5;
+  } else if (k == ${K.runway}) {
+    // s along it, t across: grooved asphalt, black with rubber where the wheels touch; w: 1 asphalt, 2 concrete slabs, 3 paint
+    vec4 w = texture2D(tNoise, vP.xz * .023), w2 = texture2D(tNoise, vP.xz * .9);
+    a *= .82 + .22 * w.g + .16 * (w2.a - .5) * fine;
+    if (vK.w < 1.5) {
+      float rub = smoothstep(150., 330., s) * smoothstep(1050., 600., s) * bar(abs(t) - 4.6, 5.2, 2.6);
+      a = mix(a, vec3(.018), rub * (.55 + .35 * texture2D(tNoise, vec2(t * .6, s * .008)).g) * step(.5, li));
+      li = 0.;
+    } else if (vK.w < 2.5) {
+      vec2 p = vP.xz / 7.5, f = fwidth(vP.xz) / 7.5;
+      a *= .93 + .12 * h21(floor(p));
+      a *= 1. - .35 * max(pulse(p.x, 0., .012, f.x), pulse(p.y, 0., .012, f.y));
+      a = mix(a, vec3(.05, .045, .04), .5 * smoothstep(.66, .78, texture2D(tNoise, vP.xz * .057).g));
+    } else a = mix(a, vec3(.05), .45 * smoothstep(.45, .7, w2.g));
+    ro = .88;
   } else if (k == ${K.tarmac}) {
     vec4 w = texture2D(tNoise, vP.xz * .031), w2 = texture2D(tNoise, vP.xz * 1.9);
     a *= .75 + .4 * w.g + .25 * (w2.a - .5) * fine;
@@ -313,7 +381,10 @@ void main() {
   // Inside: li says how much of the sky is kept out and the lamps light instead
   float in_ = li;
   gGlow = 1. - in_;
-  vec3 c = lit(a, N, vP, ro, me, f0, ao * mix(1., .30, in_));
+  // and no clouds are mirrored in the walls
+  ro = mix(ro, max(ro, .85), in_);
+  f0 *= 1. - .8 * in_;
+  vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
   c += a * (1. - me * .7) * lamp * in_ * on * (.06 + .85 * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
   // daylight thrown about between the walls
@@ -326,7 +397,33 @@ export const STILL_FS = SKIN_FS.replace('gl_FragColor.a = (fl & 4) > 0 ? .96 : .
 export const PANE_FS =
   LIB +
   `
+// Foam on the water. s: metres behind the bow, t: across; the boat is vK.w / 10 half wide and vC.a * 70 long; vI.w: its speed, 0 to 1
+vec4 wake() {
+  float s = vS.x, t = abs(vS.y), b = vK.w * .1, l = vC.a * 70., v = vI.w, m = max(length(fwidth(vS)), .02);
+  vec2 q = vP.xz;
+  vec4 n = texture2D(tNoise, q * .09 + uTime * .006), g = texture2D(tNoise, q * .43 - uTime * .011);
+  // the bow wave spreads to both sides; further out it is a swell without foam
+  float arm = b * .8 + s * .24, far = exp(-s / (l * 1.5 + 6.));
+  float w = .35 + s * .03 + m, bow = clamp(1. - abs(t - arm) / w, 0., 1.) * far;
+  // what the screw stirs up behind the stern, and froth along the sides
+  float a = s - l, wash = step(0., a) * smoothstep(b * (.8 + a * .015) + 1., b * .35, t) * exp(-a / (12. + l * 1.6));
+  float side = smoothstep(0., 2., s) * step(a, 0.) * smoothstep(1. + m, .1, t - b) * .55;
+  float f = max(max(bow, wash * 1.1), side) * smoothstep(.02, .5, v) * (.5 + .5 * v);
+  f *= smoothstep(.42 - .5 * f, .62, n.g * .55 + g.r * .5);
+  f = clamp(f * 1.25, 0., .9);
+  vec3 c = vec3(.62, .64, .60) * (uSunCol * max(uSun.y, 0.) * .32 + uSkyCol * .62) + vec3(.02, .018, .012) * uNight;
+  return vec4(c * f, f);
+}
 void main() {
+  if (int(vK.x + .5) == ${K.wake}) {
+    gl_FragColor = wake();
+    return;
+  }
+  if (int(vK.x + .5) == ${K.glow}) {
+    float r = length(vS);
+    gl_FragColor = vec4(vC.rgb * (exp(-r * r * 7.) * 9. + exp(-r * 4.) * .5) * smoothstep(1., .7, r) * (.12 + .88 * uNight), 0.);
+    return;
+  }
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V);
   V /= d;

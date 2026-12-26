@@ -23,7 +23,7 @@ export async function areas(from) {
     at(E, N) {
       if (!last || !inside(last, E, N)) last = districts.find((d) => inside(d, E, N)) || null;
       if (!last) return { district: null, province: null, id: null };
-      return { district: [last.en, last.th], province: [last.of.en, last.of.th], id: last.of.id };
+      return { district: last.en ? [last.en, last.th] : null, province: [last.of.en, last.of.th], id: last.of.id };
     },
   };
 }

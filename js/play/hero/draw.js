@@ -21,6 +21,7 @@ const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 12),
   stage = new THREE.Scene(),
   SPOTS = [[0, 0, 0.5], [0.5, 0, 0.25], [0.75, 0, 0.25], [0.5, 0.25, 0.25], [0.75, 0.25, 0.25], [0, 0.5, 0.25], [0.25, 0.5, 0.25], [0.5, 0.5, 0.25], [0.75, 0.5, 0.25], [0, 0.75, 0.25], [0.25, 0.75, 0.25], [0.5, 0.75, 0.25]]; // prettier-ignore
 export const everyone = new Set();
+export const renderer = () => E.renderer;
 
 function start() {
   if (sheet.tex) return;
@@ -71,7 +72,12 @@ export class Figure {
       uBrow: v(new V3(0.012, 0.009, 0.008)),
       uLip: v(new V3(0.42, 0.17, 0.14)),
       uSweat: v(0),
+      uStride: v(new THREE.Vector2()),
+      uSwirl: v(0),
+      uTwist: v(0),
+      uBow: v(0),
       uSoaked: v(0),
+      uBare: v(0),
       uFrom: v(new M4()),
     };
     const kind = first ? E.riding : E.moving,

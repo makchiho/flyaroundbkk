@@ -1,11 +1,22 @@
 // Bus stops, the police box, the petrol station with its shop and kiosk, what crosses the road or bridges a ditch, big boards and flags.
 // Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, sign, jar, bottle, bulbs, tube, STEEL, WHITE, BLACK } from './parts.js';
+import { M, rnd, pick, print, sign, jar, bottle, bulbs, tube, STEEL, WHITE, BLACK } from './parts.js';
 import { CONC } from './shrines.js';
 const GREEN = 0x0f8a5f, // the station's colours; its name is "Nok Kaeo", the parrot
   YELLOW = 0xf2c21c,
   LIGHTS = [0xffd34a, 0xff5a8a, 0x7ef2ff, 0x9aff8a];
-const SEGMENTS = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgecd', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+const SEGMENTS = {
+  0: 'abcdef',
+  1: 'bc',
+  2: 'abged',
+  3: 'abgcd',
+  4: 'fgbc',
+  5: 'afgcd',
+  6: 'afgecd',
+  7: 'abc',
+  8: 'abcdefg',
+  9: 'abcdfg',
+};
 // figures out of lit bars
 function digits(f, text, x, y, z, h, col) {
   const w = h * 0.5,
@@ -70,7 +81,7 @@ export const PLACES = {
     f.box(0, 1.7, -0.6, 3.0, 0.03, 0.03);
     for (let i = 0; i < 6; i++) {
       const x = -1.2 + i * 0.36;
-      f.ink(0xf0641a, M.cloth).sheet([x - 0.17, 1.02, -0.55], [x + 0.17, 1.02, -0.55], [x + 0.13, 1.66, -0.56], [x - 0.13, 1.66, -0.56], 3, 4, (u, v) => [0, 0, 0.03 * Math.sin(u * 6 + i) * (1 - v)]);
+      f.hang((_, y) => (1.6 - y) * 0.9, () => f.ink(0xc4500f, M.cloth).sheet([x - 0.17, 1.02, -0.55], [x + 0.17, 1.02, -0.55], [x + 0.13, 1.66, -0.56], [x - 0.13, 1.66, -0.56], 3, 4, (u, v) => [0, 0, 0.03 * Math.sin(u * 6 + i) * (1 - v)]));
       f.ink(0xe9e8c0, M.reflex).box(x, 1.18, -0.52, 0.3, 0.04, 0.004, { sides: 1 });
       print(f, x, 1.42, -0.515, 0.16, 0.2, 2, 'poster', 15);
     }
@@ -102,6 +113,8 @@ export const PLACES = {
       for (const x of [-8.7, 8.7]) f.ink(YELLOW, M.paint).box(Math.sign(x) * 8.3, 0, z, 0.2, 0.185, 1.32).tube([[x, 0, z - 0.5], [x, 0.85, z - 0.5], [x, 0.95, z - 0.4], [x, 0.95, z + 0.4], [x, 0.85, z + 0.5], [x, 0, z + 0.5]], 0.05, 7);
     }
   }, // prettier-ignore
+  // two bars of a crossing, 2 x 3 m
+  zebra: (f) => f.ink(0xe6e6de, M.mark).flat(-0.5, 0, 0, 0.55, 3).flat(0.5, 0, 0, 0.55, 3),
   // the concrete it all stands on, in slabs with tarred joints; 46 x 36 m
   apron: (f) => {
     f.ink(0x23211f, M.dark).flat(0, 0.04, 0, 46, 36).ink(CONC, M.concrete);
@@ -299,7 +312,9 @@ export const PLACES = {
   },
   // narrow cloth on a lamp post, its pole at the origin
   banner: (f) => {
-    f.ink(0x7b8183, M.steel).rod([0.08, 4.9, 0], [0.95, 4.9, 0], 0.014, undefined, 5).rod([0.08, 3.2, 0], [0.95, 3.2, 0], 0.014, undefined, 5);
+    f.ink(0x7b8183, M.steel)
+      .rod([0.08, 4.9, 0], [0.95, 4.9, 0], 0.014, undefined, 5)
+      .rod([0.08, 3.2, 0], [0.95, 3.2, 0], 0.014, undefined, 5);
     sign(f, 0.52, 4.05, 0.012, 0.82, 1.64, 2, 'poster');
     sign(f, 0.52, 4.05, -0.012, 0.82, 1.64, 3, 'poster');
   },
@@ -307,7 +322,13 @@ export const PLACES = {
   flag: (f) => {
     f.ink(0xb9924e, M.wood).rod([0, 0, 0], [0.1, 3.6, 0], 0.022, 0.012, 7);
     const wave = (u, v) => [0, -0.05 * u * (1 - v), 0.07 * Math.sin(u * 7 + v * 1.5) * u];
-    f.ink(0xffffff, pick('poster')).sheet([0.1, 2.5, 0], [0.86, 2.42, 0], [0.88, 3.4, 0], [0.1, 3.5, 0], 6, 3, wave, [0, 0, 1, 1]);
+    f.hang(
+      (x) => (x - 0.12) / 0.74,
+      () =>
+        f
+          .ink(0xffffff, pick('poster'))
+          .sheet([0.1, 2.5, 0], [0.86, 2.42, 0], [0.88, 3.4, 0], [0.1, 3.5, 0], 6, 3, wave, [0, 0, 1, 1]),
+    );
   },
   // little pennants on a string, 6 m
   pennants: (f) => {
@@ -318,7 +339,10 @@ export const PLACES = {
     for (let i = 0; i < n; i++) {
       const [x, y] = at((i + 0.5) / n);
       f.ink([0xe9437a, 0xf2c21c, 0x2f9fd6, 0x38a852, 0xf4efe0, 0xe8741c][i % 6], M.cloth);
-      f.tri([x - w, y, 0], [x + 0.02, y - 0.28, 0.03 * Math.sin(i)], [x + w, y, 0]);
+      f.hang(
+        (_, py) => (y - py) * 4,
+        () => f.tri([x - w, y, 0], [x + 0.02, y - 0.28, 0.03 * Math.sin(i)], [x + w, y, 0]),
+      );
     }
   },
   // the way in to a temple fair, all bulbs and bright boards; 7 m clear

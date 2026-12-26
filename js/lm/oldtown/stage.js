@@ -2,6 +2,7 @@
 //   far: one mesh for all the sites, always drawn. lod: stand-ins for the fine parts, drawn beyond FADE.
 //   near, one per site, and the many copies of small models, one mesh a kind: drawn close by. Everything cross-fades grain by grain (mat.js).
 import * as THREE from 'three';
+import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { paint } from './mat.js';
 import { MODELS, make } from './models.js';
@@ -44,6 +45,7 @@ export function* showCopies(all) {
   for (const kind in all) {
     const [draw, { reach, shade, near, low }] = MODELS[kind],
       rows = new Float32Array(all[kind]);
+    if (shade) for (const f of hooks.copies) f(make(low || draw), rows);
     for (const [d, from, to] of low
       ? [
           [draw, 0, near],

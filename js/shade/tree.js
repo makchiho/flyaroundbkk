@@ -45,6 +45,12 @@ vec2 flank(vec3 P, vec3 N) {
   vec3 a = abs(N);
   return a.y > max(a.x, a.z) ? P.xz : a.x > a.z ? P.zy : P.xy;
 }
+// The sprays of the lighter models are large: close up they break into bunches of leaves, some darker, with light between them.
+// x: how much of the spray is missing here, y: how much lighter or darker the bunch is
+vec2 bunches(vec2 u, float seed, float lod, float far) {
+  float a = textureLod(tNoise, u * .45 + seed * 3.1, 0.).a, k = lod * (1. - smoothstep(16., 40., far));
+  return k * vec2(.85 * smoothstep(.55, .72, a), 1.3 * (.5 - a));
+}
 #ifdef WIN
 // for Windows (see WIN in common.js): one look into the finest shadow map that covers the place, for the light that comes through leaves
 float shade1(vec3 P) {
@@ -174,15 +180,16 @@ void main() {
     gn = grain(flank(vP, N), far);
     float lod = max(0., .5 * log2(max(dot(ux, ux), dot(uy, uy)) * 2048. * 2048.)), e = fract(g * 7.17), dt = ux.x * uy.y - ux.y * uy.x;
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
-    float cut = mix(.35 + .3 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
-    vec2 m = t.rg * 2. - 1.;
+    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    vec2 m = t.rg * 2. - 1., gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    t.a -= gap.x;
     vec3 T = normalize((px * uy.y - py * ux.y) * sign(dt) + 1e-6), B = normalize((py * ux.x - px * uy.x) * sign(dt) + 1e-6), F = cross(T, B);
     float face = dot(F, uCam - vP) / far, sm = smoothstep(1., 4., lod);
     if (far < vOpen * (.75 + .25 * fract(g * 3.7)) || t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04) ||
         uSlot < 12.5 && abs(face) < .08 + .20 * e) discard;
     N = normalize(N + F * (face < 0. ? -.14 : .14) + (T * m.x - B * m.y) * .80 / (1. + lod * .2) + (w.rgb - .5) * 1.7 * sm);
     code = t.b;
-    tone = clamp(vK.x + (w.a - .5) * .9 * sm, 0., 1.);
+    tone = clamp(vK.x + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
     dry = vK.y;
   } else {
     if (dot(N, uCam - vP) < 0.) N = -N;
@@ -211,7 +218,9 @@ void main() {
     vec4 t = texture2D(tLeaf, vU, -.7);
     // close up a leaf has a clean edge; once leaves are smaller than a pixel their share of it is dithered
     float e = fract(g * 7.17);
-    float cut = mix(.35 + .3 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    float cut = mix(.3 + .4 * e, .04 + .92 * e, smoothstep(1.5, 4., lod));
+    vec2 gap = uSlot < 12.5 ? bunches(vU, vK.x, uLod, far) : vec2(0.);
+    t.a -= gap.x;
     if (t.a * (1. + lod * .12) < max(cut - gn * .12 * smoothstep(.8, 2.5, lod), .04)) discard;
     vec2 m = t.rg * 2. - 1.;
     float dt = ux.x * uy.y - ux.y * uy.x;
@@ -227,7 +236,7 @@ void main() {
     vec4 w = ns(vP.xz * .43 + vP.y * vec2(.31, .37));
     float sm = smoothstep(1., 4., lod);
     N = normalize(N + (vec3(w.r, w.g, w.b) - .5) * 1.7 * sm);
-    tone = clamp(tone + (w.a - .5) * .9 * sm, 0., 1.);
+    tone = clamp(tone + (w.a - .5) * .9 * sm + gap.y, 0., 1.);
   } else {
     if (dot(N, uCam - vP) < 0.) N = -N;
     bark = 1.;
@@ -240,14 +249,18 @@ void main() {
     float u = vU.x, v = vW.x, fd = 1. - smoothstep(30., 90., far);
     vec4 n = ns(vec2(u * .5, v * .06)), m = ns(vec2(u * 1.5, v * .22) + .37);
     // broad-leaved trees: long cracks between plates of bark, pale where lichen grows
-    float crack = ty > 1.5 ? 0. : smoothstep(1.1, .15, abs(ns(vec2(u * 2., v * .11)).g - .5) / .155) * fd;
-    float b = ty > 1.5 ? .78 + .3 * n.g : (.60 + .60 * n.r + .7 * (m.g - .5) * fd) * (1. - .58 * crack);
+    // the cracks wander, join and end; they are drawn out along the stem, but no more than three times as long as wide
+    vec2 bq = vec2(u * 1., v * .16) + (ns(vec2(u, v * .13)).rg - .5) * .16;
+    float w1 = ns(bq).g, w2 = ns(bq * vec2(2., 2.4) + .31).b, crack = ty > 1.5 ? 0. : (.8 * smoothstep(.085, .0, abs(w1 - .5)) + .5 * smoothstep(.07, .0, abs(w2 - .5))) * fd;
+    float b = ty > 1.5 ? .78 + .3 * n.g : (.66 + .45 * n.r + .8 * (m.g - .5) * fd) * (1. - .55 * min(crack, 1.));
+    if (uSlot == 7.) b = .82 + .3 * n.r + .35 * (m.g - .5) * fd - .1 * crack;  // smooth: rubber
     if (ty > 1.5 && ty < 2.5) b *= 1. - .34 * fd * pulse(v / .17, 0., .22, fwidth(v / .17));
-    if (ty > 4.5) b *= 1. - .5 * fd * pulse(v / .36, 0., .12, fwidth(v / .36));
+    if (ty > 4.5 && ty < 5.5) b *= 1. - .5 * fd * pulse(v / .36, 0., .12, fwidth(v / .36));
     vec3 a = vec3(b);
     if (ty < 1.5) a *= mix(vec3(.92, .96, 1.), vec3(1.7, 1.85, 1.75), smoothstep(.60, .78, m.b) * smoothstep(.35, .6, n.g) * fd);
     if (ty > 2.5 && ty < 3.5) a *= vec3(.62, .95, .30);
     if (ty > 3.5 && ty < 4.5) a *= vec3(1.15, .95, .28);
+    if (ty > 5.5) a = ty < 6.5 ? vec3(2.4, 1.9, 1.3) : vec3(.10);  // the cut in a rubber tree, and its cup
     a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
     N = normalize(N + (dFdx(b) * px / max(dot(px, px), 1e-6) + dFdy(b) * py / max(dot(py, py), 1e-6)) * -.05 * fd);
     c = foliage(vP, N, vL, .1, .5, 0., int(uSlot), vI.x, vI.y, 1., 1. - uLod, 0.) * a;

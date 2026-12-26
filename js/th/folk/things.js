@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { moving, ashore } from '../../traffic/moving.js';
-import { BONE } from '../../play/hero/rig.js';
+import { held } from './hold.js';
 import { SHAPES, names } from './shapes.js';
 
 const VS = `
@@ -35,10 +35,7 @@ void main() {
   gl_FragColor = vec4(lit(vC, N, vP, .62, 0., .04, 1.), 1.);
 }`;
 const M = new THREE.Matrix4(),
-  C = new THREE.Color(),
-  X = [0, 0, 0],
-  Y = [0, 0, 0],
-  Z = [0, 0, 0];
+  C = new THREE.Color();
 export class Things {
   constructor(most = 160) {
     const parts = names.map((k) => {
@@ -77,7 +74,10 @@ export class Things {
     e[12] -= eye.x;
     e[13] -= eye.y;
     e[14] -= eye.z;
-    this.mesh.setGeometryIdAt(id, kind);
+    if (this.mesh.getGeometryIdAt(id) !== kind) {
+      this.mesh.setGeometryIdAt(id, kind);
+      this.mesh._visibilityChanged = true; // three.js forgets this one, and would go on drawing the old shape
+    }
     this.mesh.setMatrixAt(id, M);
     this.mesh.setColorAt(id, colour ? C.setRGB(...colour) : C.setRGB(0.6, 0.6, 0.6));
     if (this.n > this.was) this.mesh.setVisibleAt(id, true);
@@ -88,31 +88,10 @@ export class Things {
       s = Math.sin(yaw) * size;
     this.put(name, H.set(c, 0, s, x, 0, size, 0, y, -s, 0, c, z, 0, 0, 0, 1), colour);
   }
-  /** in somebody's hand ('L' or 'R'), or on the head */
+  /** in somebody's hand, on the head or before the belly: see hold.js */
   hold(name, poser, where, colour = null) {
-    if (where === 'belly') {
-      // hung from the neck in front of the body, slanting: a guitar, a long drum
-      const o = poser.chestPoint(0, 0, 0) && name === 'guitar' ? [-0.02, 1.08, 0.17] : [0.05, 1.08, 0.2],
-        a = name === 'guitar' ? -1.15 : -0.95,
-        at = poser.point(BONE.spine2, ...o),
-        axes = name === 'guitar' ? [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1]] : [[1, 0, 0], [0, 0.5, 0.866], [0, -0.866, 0.5]]; // prettier-ignore
-      return this.frame(name, poser, BONE.spine2, o, axes, at, colour);
-    }
-    const S = poser.side[where === 'L' ? 0 : 1],
-      b = where === 'head' ? BONE.head : BONE['hand' + where],
-      r = poser.rest,
-      o = where === 'head' ? [0, 1.742, -0.012] : [0, 1, 2].map((i) => r[b * 3 + i] + S.ha[i] * 0.083 + S.hc[i] * 0.026),
-      [x, y, z] = where === 'head' ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : [S.ha, S.hb, S.hc], // prettier-ignore
-      at = poser.point(b, ...o);
-    this.frame(name, poser, b, o, [x, y, z], at, colour);
-  }
-  // three axes given for the resting body, fixed to bone b
-  frame(name, poser, b, o, [x, y, z], at, colour) {
-    for (const [v, d] of [[X, x], [Y, y], [Z, z]]) {
-      poser.point(b, o[0] + d[0], o[1] + d[1], o[2] + d[2], v);
-      for (let i = 0; i < 3; i++) v[i] -= at[i];
-    } // prettier-ignore
-    this.put(name, H.set(X[0], Y[0], Z[0], at[0], X[1], Y[1], Z[1], at[1], X[2], Y[2], Z[2], at[2], 0, 0, 0, 1), colour);
+    const [x, y, z, at] = held(name, poser, where);
+    this.put(name, H.set(x[0], y[0], z[0], at[0], x[1], y[1], z[1], at[1], x[2], y[2], z[2], at[2], 0, 0, 0, 1), colour);
   }
   end() {
     for (let i = this.n; i < this.was; i++) this.mesh.setVisibleAt(this.ids[i], false);

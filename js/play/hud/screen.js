@@ -17,12 +17,13 @@ const HTML = `
 <p class="h-road"><b></b><span></span><small></small></p>
 <p class="h-dial" aria-hidden="true"><b></b><i></i><small></small><em></em></p>
 <div class="h-top"><p class="h-now"><b></b><span></span></p><p class="h-money" role="status"><b></b><span></span></p></div>
-<div class="h-turn" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path/></svg><p><b></b><span></span></p></div>
-<div class="h-task" role="status"><b></b><span></span><i></i><button type="button" class="h-quit" data-t="give_up"></button></div>
+<div class="h-turn"><svg viewBox="0 0 48 48" aria-hidden="true"><path/></svg><p><b></b><span></span></p></div>
+<div class="h-task"><b></b><span></span><i></i><button type="button" class="h-quit" data-t="give_up"></button></div>
 <div class="h-slip" role="status"></div>
 <div class="h-stamp" role="status"></div>
 <p class="h-ask" role="status"><kbd></kbd><span></span></p>
 <ul class="h-keys"></ul>
+<p class="h-heard" role="log"></p>
 <p class="h-line" role="status"></p>
 <button type="button" class="h-menu" data-t-label="menu"><i></i><i></i></button>`;
 export function screen() {
@@ -49,6 +50,8 @@ export function screen() {
     e.classList.toggle('on', on);
   };
   const S = { root, $, write, show };
+  /** For whoever listens instead of looking: only what is new, not every metre and second */
+  S.tell = (words) => words && write($('heard'), words);
 
   const cap = $('caption');
   let capEnd = 0;
@@ -90,7 +93,8 @@ export function screen() {
     if (!kind) return;
     if (was.get(path) !== kind) (was.set(path, kind), path.setAttribute('d', ARROWS[kind] || ARROWS.straight));
     write(turn.querySelector('b'), far);
-    write(turn.querySelector('span'), words);
+    const span = turn.querySelector('span');
+    if (write(span, words) && kind !== 'straight') S.tell(`${far} ${words}`);
   };
   const ask = $('ask');
   S.ask = (key, words) => {
@@ -137,10 +141,11 @@ export function screen() {
     show(task, !!o);
     if (!o) return;
     write(task.children[0], o.title);
-    write(task.children[1], o.words);
+    if (write(task.children[1], o.words)) S.tell(`${o.title}: ${o.words}`);
     write(task.children[2], o.clock || '');
     task.children[2].classList.toggle('late', !!o.late);
-    write(task.children[3], o.quit === false ? '' : t('give_up'));
+    write(task.children[3], o.quit === false ? '' : o.quit || t('give_up'));
+    S.leave = o.leave || null;
   };
   const slip = $('slip');
   let slipEnd = 0;
@@ -165,8 +170,11 @@ export function screen() {
   };
   const mark = $('stamp');
   let markEnd = 0;
+  const waiting = []; // stamps that come down when nobody is speaking and nothing else is to be read
+  const BUSY = '.h-talk.on,.h-slip.on,.h-card.on,.h-beat.on,.h-wide.on,.h-title.on,.h-again.on,.h-caption.on';
   /** A new stamp comes down on a corner of paper. svg: see panes.js */
-  S.stamp = (svg, name, sight) => {
+  S.stamp = (...a) => waiting.push(a);
+  const press = (svg, name, sight) => {
     mark.innerHTML = svg;
     mark.append(Object.assign(document.createElement('span'), { textContent: t('stamp_got', { name }) }));
     mark.classList.toggle('sight', !!sight);
@@ -178,6 +186,7 @@ export function screen() {
   S.tick = (t0) => {
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
+    if (waiting.length && !markEnd && !root.querySelector(BUSY)) press(...waiting.shift());
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));

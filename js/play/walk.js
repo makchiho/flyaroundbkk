@@ -36,6 +36,7 @@ export const body = {
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began
+  leap = false, // jump was pressed again during a climb: straight off the top
   fallen = 0, // speed of the last fall
   stuck = 0;
 const g = {},
@@ -61,7 +62,7 @@ export function put(x, z, yaw = body.yaw, y = null) {
 }
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60) {
-  const free = (px, pz, y = 0) => {
+  const free = (px, pz, y = solid.bare(px, pz)) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
         q = solid.ground(px + o[0], pz + o[1], y);
       return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6
@@ -77,7 +78,7 @@ export function pavement(x, z, reach = 60) {
         for (const out of [Math.max(0.5, Math.min(s.verge * 0.55, 1.5)), 0.4, -0.5]) {
           const px = s.x + s.dx * along - s.dz * k * (s.half + out),
             pz = s.z + s.dz * along + s.dx * k * (s.half + out),
-            q = free(px, pz);
+            q = free(px, pz, s.y);
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
   }
@@ -88,7 +89,7 @@ export function pavement(x, z, reach = 60) {
       if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
       if (!r) break;
     }
-  return { x, z, y: solid.ground(x, z, 0).y, yaw: 0 };
+  return { x, z, y: solid.ground(x, z, solid.bare(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
 export function knock(vx, vz) {
@@ -109,6 +110,7 @@ export function ledge(reach = 0.95, most = 2.25) {
   const b = body,
     fx = Math.sin(b.yaw),
     fz = -Math.cos(b.yaw);
+  if (solid.isHoly(b.x, b.z)) most = 0.7;
   for (let d = 0.35; d <= reach; d += 0.15) {
     const x = b.x + fx * d,
       z = b.z + fz * d,
@@ -123,6 +125,34 @@ export function ledge(reach = 0.95, most = 2.25) {
   }
   return null;
 }
+// Something of a height to sit on ahead, a bench, a step, a low wall -> { x, z, y: of the ground before it, yaw: which way one looks, high }
+export function bench(reach = 0.9) {
+  const b = body,
+    fx = Math.sin(b.yaw),
+    fz = -Math.cos(b.yaw),
+    top = (x, z) => {
+      const q = solid.ground(x, z, b.y - 0.3, {});
+      return q.water === null && q.ny > 0.95 && !q.on ? q.y - b.y : 0;
+    };
+  for (let d = 0.15; d <= reach; d += 0.1) {
+    const x = b.x + fx * d,
+      z = b.z + fz * d,
+      high = top(x, z);
+    if (high < 0.3 || high > 0.62) continue;
+    // square to its edge, as far as that can be told
+    const o = solid.push(x, z, 0.3, b.y + 0.12, 0.12),
+      l = Math.hypot(o[0], o[1]),
+      [nx, nz] = l > 0.02 ? [o[0] / l, o[1] / l] : [-fx, -fz],
+      [u, v] = [x - nx * 0.2, z - nz * 0.2];
+    if (nx * fx + nz * fz > -0.3) return null; // it is the wrong side of it
+    // wide enough, and nothing where the back and the head go
+    for (const k of [-0.24, 0, 0.24]) if (Math.abs(top(u - nz * k, v + nx * k) - high) > 0.06) return null;
+    const p = solid.push(u, v, 0.2, b.y + high + 0.15, 0.75);
+    if (Math.hypot(p[0], p[1]) > 0.12) return null;
+    return { x: u, z: v, y: b.y, yaw: Math.atan2(nx, -nz), high };
+  }
+  return null;
+}
 export function sit(seat) {
   const b = body;
   b.seat = seat;
@@ -132,7 +162,7 @@ export function sit(seat) {
 export const stand = () => {
   const s = body.seat;
   body.seat = null;
-  if (s) put(s.x + Math.sin(s.yaw) * 0.45, s.z - Math.cos(s.yaw) * 0.45, s.yaw, body.y);
+  if (s) put(s.x + Math.sin(s.yaw) * 0.55, s.z - Math.cos(s.yaw) * 0.55, s.yaw, body.y);
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
@@ -153,7 +183,10 @@ export function step(dt, i, yaw, pitch = 0) {
     if (b.time > 0.6 && (push > 0.3 || i.jump)) stand();
     return news;
   }
-  if (b.mode === 'climb') return climbing(news);
+  if (b.mode === 'climb') {
+    if (i.jump && b.time > 0.12) leap = true;
+    return climbing(news);
+  }
   if (b.mode === 'swim' || b.mode === 'dive') return swimming(dt, i, way, push, pitch, news);
   // ---- what the legs want ----
   const down = b.mode === 'down',
@@ -208,6 +241,9 @@ export function step(dt, i, yaw, pitch = 0) {
       want = 0;
       b.ledge = l;
       from = [b.x, b.y, b.z];
+      // at a run a low wall is taken in one go, with a hand on it, and the run goes on
+      l.pace = b.speed > 2.6 && l.high < 1.45 ? b.speed : 0;
+      leap = false;
       b.vx = b.vy = b.vz = 0;
       to('climb');
       news.push('climb');
@@ -337,27 +373,31 @@ export function step(dt, i, yaw, pitch = 0) {
   return news;
 }
 // seconds a climb takes, and how far along it one is: up first, then forward (the body may bring its own curve, see index.js)
-export const CLIMB = (high) => (high < 1.15 ? 0.62 : 0.75 + high * 0.17);
+export const CLIMB = (high, pace = 0) => (pace ? 0.3 + high * 0.12 : high < 1.15 ? 0.62 : 0.75 + high * 0.17);
 export const curve = { climb: null };
 function climbing(news) {
   const b = body,
     l = b.ledge,
-    T = CLIMB(l.high),
+    T = CLIMB(l.high, l.pace),
     k = Math.min(1, b.time / T),
     s = (a, c) => {
       const q = cl((k - a) / (c - a), 0, 1);
       return q * q * (3 - 2 * q);
     },
     up = s(0.08, 0.72),
-    on = s(l.high < 1.15 ? 0.25 : 0.5, 1);
+    on = l.pace ? k : s(l.high < 1.15 ? 0.25 : 0.5, 1);
   b.x = from[0] + (l.x - from[0]) * on;
   b.y = from[1] + (l.y - from[1]) * up;
   b.z = from[2] + (l.z - from[2]) * on;
   if (k === 1) {
     b.ledge = null;
-    b.speed = l.high < 1.15 ? 1.4 : 0;
+    b.speed = l.pace ? l.pace * 0.92 : l.high < 1.15 ? 1.4 : 0;
+    if (l.pace) ((b.vx = Math.sin(b.yaw) * b.speed), (b.vz = -Math.cos(b.yaw) * b.speed));
     b.water = null;
     to('foot');
+    want = leap ? 0.16 : 0;
+    spare = 0.12;
+    leap = false;
     news.push('up');
   }
   return news;

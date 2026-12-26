@@ -17,7 +17,6 @@ export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
   HIGH = 896, // rows of the vertex texture
-  BLOCK = 160, // metres: copies are looked through by squares of this size
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();
@@ -33,7 +32,13 @@ export const stats = { copies: 0, tris: 0, ms: 0, fills: 0, rows: 0 };
 function list(max, size, uniforms, shadow) {
   const g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW).setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: size }, (_, i) => i), 1));
+  g.setAttribute(
+    'position',
+    new THREE.BufferAttribute(
+      Float32Array.from({ length: size }, (_, i) => i),
+      1,
+    ),
+  );
   ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
   g.setDrawRange(0, size);
   g.instanceCount = 0;
@@ -65,20 +70,20 @@ export function init(uniforms) {
   worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
-  hooks.shift.push((dx, dz) => {
-    for (const c of cells.values()) {
-      for (let i = 0; i < c.rows.length; i += ROW) {
-        c.rows[i] += dx;
-        c.rows[i + 2] += dz;
-      }
-      for (const b of c.blocks) {
-        b.x += dx;
-        b.z += dz;
-      }
-    }
-    at = null;
-  });
 }
+hooks.shift.push((dx, dz) => {
+  for (const c of cells.values()) {
+    for (let i = 0; i < c.rows.length; i += ROW) {
+      c.rows[i] += dx;
+      c.rows[i + 2] += dz;
+    }
+    for (const b of c.blocks) {
+      b.x += dx;
+      b.z += dz;
+    }
+  }
+  at = null;
+});
 // asks the worker for something other than a model
 const ears = new Map();
 let asks = 0;
@@ -130,40 +135,49 @@ const want = (k, i) => {
   k.asked = true;
   worker.postMessage({ model: i });
 };
-export function set(key, { kinds: K, rows }) {
-  // in order of the squares they stand in
-  const by = new Map();
-  for (let i = 0; i < K.length; i++) {
-    const q = Math.floor(rows[i * ROW] / BLOCK) + ',' + Math.floor(rows[i * ROW + 2] / BLOCK);
-    by.has(q) ? by.get(q).push(i) : by.set(q, [i]);
-  }
-  const R = new Float32Array(rows.length),
-    N = new Uint16Array(K.length),
-    blocks = [];
-  let n = 0;
-  for (const l of by.values()) {
-    let x0 = 1e9,
-      x1 = -1e9,
-      z0 = 1e9,
-      z1 = -1e9,
-      range = 0;
-    const from = n;
-    for (const i of l) {
-      R.set(rows.subarray(i * ROW, i * ROW + ROW), n * ROW);
-      N[n++] = K[i];
+/** blocks: when the copies come in the order of the squares they stand in, [{ x, z, r: their middle and reach, from, to, range }, ...] */
+export function set(key, { kinds: K, rows, blocks = null }) {
+  if (!blocks) {
+    // few enough to be one square
+    let [x0, x1, z0, z1, range] = [1e9, -1e9, 1e9, -1e9, 0];
+    for (let i = 0; i < K.length; i++) {
       x0 = Math.min(x0, rows[i * ROW]);
       x1 = Math.max(x1, rows[i * ROW]);
       z0 = Math.min(z0, rows[i * ROW + 2]);
       z1 = Math.max(z1, rows[i * ROW + 2]);
       range = Math.max(range, kinds[K[i]].range);
     }
-    blocks.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from, to: n, range });
+    blocks = [{ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from: 0, to: K.length, range }];
   }
-  cells.set(key, { rows: R, kinds: N, blocks });
+  cells.set(key, { rows, kinds: K, blocks });
+  dirty = true;
+}
+/** Gives copy i of a set another cell of the printed sheet */
+export function print(key, i, v) {
+  const c = cells.get(key);
+  if (!c) return;
+  c.rows[i * ROW + 7] = v;
+  at = null;
+}
+/** Makes copy i of a set a thing of another kind, by its name */
+export function turn(key, i, name) {
+  const c = cells.get(key),
+    n = kind(name);
+  if (!c || n < 0 || c.kinds[i] === n) return;
+  c.kinds[i] = n;
   dirty = true;
 }
 export function drop(key) {
   if (cells.delete(key)) dirty = true;
+}
+/** Where the copies of a kind stand now, [[x, z, yaw, y], ...] in scene metres: for pictures and tests */
+export function places(name) {
+  const n = kind(name),
+    out = [];
+  for (const { kinds: K, rows } of cells.values())
+    for (let i = 0; i < K.length; i++)
+      if (K[i] === n) out.push([rows[i * ROW], rows[i * ROW + 2], rows[i * ROW + 3], rows[i * ROW + 1]]);
+  return out;
 }
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);

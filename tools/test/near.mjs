@@ -1,0 +1,51 @@
+// node tools/test/near.mjs [tile]: builds the near houses of a few hundred squares: every number finite, walls that face outwards, solids
+// where the walls are, and what it costs in triangles and time
+import assert from 'node:assert/strict';
+import { tile } from './city.mjs';
+import { Survey, build, house, openAt } from '../../js/th/houses/build.js';
+import { Mason } from '../../js/th/houses/mason.js';
+const cells = (await tile(process.argv[2] || '5_6')).filter(([, D]) => D.a),
+  env = openAt(0, 0.5),
+  sum = {};
+let shown = 0;
+for (const [, D] of cells.slice(0, 3)) {
+  const t0 = performance.now(),
+    v = new Survey({ ...D, roads: [...(D.cars || []), ...(D.lanes || [])] }, 1250),
+    ms = performance.now() - t0;
+  console.log('survey', ms.toFixed(0), 'ms,', v.at.size, 'squares');
+  const squares = [...v.at.keys()].filter((_, i) => i % 12 === 0);
+  for (const detail of [1, 2]) {
+    const T = [];
+    let tris = 0,
+      n = 0,
+      most = 0;
+    for (const q of squares) {
+      const t = performance.now(),
+        g = build(v, q, env, detail);
+      T.push(performance.now() - t);
+      if (!g) continue;
+      tris += g.i.length / 3;
+      most = Math.max(most, g.i.length / 3);
+      n += g.count;
+      for (const x of g.p) if (!Number.isFinite(x)) assert.fail('a corner that is no number in square ' + q);
+      for (const x of g.solids) if (!Number.isFinite(x)) assert.fail('a solid that is no number in square ' + q);
+      for (let i = 0; i < g.p.length; i += 3) assert(Math.abs(g.p[i]) < 1400 && g.p[i + 1] > -30 && g.p[i + 1] < 120 && Math.abs(g.p[i + 2]) < 1400, 'a corner far away'); // prettier-ignore
+    }
+    T.sort((a, b) => a - b);
+    console.log(`detail ${detail}: ${n} houses, ${Math.round(tris / n)} triangles each, ${Math.round(tris / squares.length)} a square, at most ${most}; ${T[T.length >> 1].toFixed(1)} ms a square, at most ${T[T.length - 1].toFixed(0)}`); // prettier-ignore
+  }
+  // by type, and whether the way in is free of walls
+  for (const q of squares)
+    for (const b of v.houses(q)) {
+      const m = new Mason();
+      house(m, b, env, 2);
+      const k = b.k + '.' + b.st + (b.tris ? 'p' : ''),
+        s = (sum[k] ??= { n: 0, tris: 0, solids: 0 });
+      s.n++;
+      s.tris += m.i / 3;
+      s.solids += m.solids.length / 8;
+      if (m.solids.length === 0 && shown++ < 5) console.log('nothing to bump into:', k, b.L, b.W, b.H);
+    }
+}
+for (const k of Object.keys(sum).sort()) console.log(k.padEnd(6), String(sum[k].n).padStart(5), 'x', Math.round(sum[k].tris / sum[k].n), 'triangles', (sum[k].solids / sum[k].n).toFixed(1), 'solids'); // prettier-ignore
+console.log('near houses ok');

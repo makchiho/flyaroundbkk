@@ -1,5 +1,6 @@
 // Street furniture of the hero district: every lamp, signal, sign, shelter, stall, scooter and flower pot is a copy of a small model.
 // Models stand at the origin with +x along the street (the way its traffic goes) and +z towards the carriageway.
+import { instead } from '../th/roadside/stead.js';
 import * as THREE from 'three';
 import { S, GX, GY, lamps } from '../engine.js';
 import { later } from '../hooks.js';
@@ -432,14 +433,16 @@ export async function init() {
   for (const [name, [range, max, shadow, colours]] of Object.entries(SPEC)) {
     if (!P[name]?.length) continue;
     later(() => {
-      kinds[name] = new Props({
-        geo: model(MODELS[name]),
-        range: less ? range * 0.5 : range,
-        max: less ? max >> 1 : max,
-        shadow,
-        fs: FS,
-        uniforms,
-      });
+      kinds[name] =
+        instead(name) ||
+        new Props({
+          geo: model(MODELS[name]),
+          range: less ? range * 0.5 : range,
+          max: less ? max >> 1 : max,
+          shadow,
+          fs: FS,
+          uniforms,
+        });
     });
     later(() => {
       place(
@@ -543,14 +546,14 @@ function string(D, r) {
   const ends = [],
     high = ([x, y]) => [x, y, groundY(x, -y)];
   for (const w of D.wire) {
-    run('hero', w.map(high), 0, 1);
+    run('hero', w.map(high), 0, 1, 'town');
     ends.push([w[0], w], [w.at(-1), w]);
   }
   ends.forEach(([p, w], i) => {
     for (let j = 0; j < i; j++) {
       const [q, u] = ends[j],
         d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-      if (w !== u && d > 4 && d < 38) run('hero', [high(p), high(q)], 0, 0.45);
+      if (w !== u && d > 4 && d < 38) run('hero', [high(p), high(q)], 0, 0.45, 'town');
     }
   });
   // from every pole to three of the fronts beside it

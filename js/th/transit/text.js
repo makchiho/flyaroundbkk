@@ -4,13 +4,15 @@ import * as THREE from 'three';
 import { shared } from './skin.js';
 const W = 2048,
   H = 2048,
-  TOP = 512, // rows above this line stay for good
+  TOP = 768, // rows above this line stay for good
   FACE = "Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif";
 const STYLES = {
   number: { px: 56, w: 400, ink: '#ffffff', gap: 4 },
-  class: { px: 120, w: 500, ink: '#ffffff', gap: 4 },
-  box: { px: 90, w: 600, ink: '#ffffff', gap: 10 },
+  class: { px: 96, w: 500, ink: '#ffffff', gap: 4 },
+  box: { px: 72, w: 600, ink: '#ffffff', gap: 10 },
+  livery: { px: 76, w: 700, ink: '#ffffff', gap: 4 },
   notice: { px: 34, w: 400, ink: '#a02020', paper: '#f1ece0', pad: 14 },
+  stop: { px: 80, w: 600, ink: '#ffffff', gap: 4 },
   sign: { px: 44, w: 500, ink: '#ffffff', paper: '#1c4b8c', pad: 16 },
 };
 let c, tex, soft;
@@ -151,8 +153,14 @@ const WORDS = [
   ['SIAM NUEA', 'box'],
   ['KHONG', 'box'],
   ['CHAO TALE', 'box'],
+  ['KHLUEN KHAO', 'box'],
+  ['เรือด่วน', 'box'],
   ['น้ำมันไฮดีเซล', 'box'],
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
+  ['หยุด', 'stop'],
+  ['LOM TAI AIR', 'livery'],
+  ['MEKHALA', 'livery'],
+  ['KAEW ISLANDS', 'livery'],
 ];
 let sheet = null;
 export const table = () => (sheet ??= Object.fromEntries(WORDS.map(([w, s]) => [s + '|' + w, text(w, s)])));

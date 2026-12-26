@@ -33,9 +33,14 @@ float hash(vec2 p) {
 // the hills that are there; lo, hi: colour at foot and tip; sat: how much of the colour comes from the satellite's picture; row: metres between rows
 struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; float sat; };
 Form formOf(float k, float stage, float r, float clump, float far) {
-  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.055, .07, .02), vec3(.16, .20, .055), .35);
+  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.085, .112, .026), vec3(.185, .245, .052), .35);
   vec3 straw = vec3(.42, .33, .16);
-  if (k == 1.) f = Form(.05, .50, .034, .95, 1.5, clump * .5 - .06, 1.5, 0., vec3(.018, .032, .008), vec3(.055, .11, .022), .1);
+  if (k == 1.) {
+    // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
+    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .08, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .25 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+    else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
+  }
   else if (k == 2.) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
     if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);
@@ -58,12 +63,15 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   }
   else if (k == 6.) f.dens = clump * .5 - .12;
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
-  else if (k == 8.) f = Form(0., .30, .022, .40, .7, clump * .4 - .14, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
+  else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
   else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
   else if (k == 12.) f.dens = .25 + clump * .8;
   else if (k == 13.) f = Form(0., .34, .02, 1.1, 1.3, clump * .45 - .1, 1.2, 0., vec3(.03, .045, .012), vec3(.09, .15, .035), .1);
-  else if (k == 14.) f = Form(.05, .32, .03, 1., 1.3, clump * .4 - .08, 1.4, 0., vec3(.02, .035, .01), vec3(.07, .13, .025), .1);
+  else if (k == 14.) {
+    f = Form(.05, .30, .026, 1., 1.3, clump * .5 - .02, 1.4, 0., vec3(.03, .055, .012), vec3(.12, .20, .035), .1);
+    if (r > .5) f = Form(0., .24, .006, 1.3, .9, clump * 1.1 - .15, 1., 0., vec3(.05, .07, .018), vec3(.17, .23, .05), .1);
+  }
   else if (k == 15.) f = Form(0., .45, .022, 1.1, 1.4, .1 + clump * .8, 1.2, 0., vec3(.025, .042, .01), vec3(.08, .15, .028), .1);
   else if (k == 16.) f.dens = clump * .9 - .1;
   return f;
@@ -71,7 +79,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vP = uCam; vN = vec3(0., 1., 0.); vC = vec3(0.); vB = vec4(0.);
-  vec2 q0 = iP.xy - uCorner, s = floor(q0 / iP.z + .5);
+  vec2 q0 = iP.xy - uCorner, s = mod(floor(q0 / iP.z + .5), 9600. / iP.z);  // the same number again when uCorner jumps
   float r1 = hash(s * 7.31 + aH.xy * 91.7), r2 = hash(s * 3.17 + aH.yx * 57.3 + 9.), r3 = fract(r1 * 57. + aH.z), r4 = fract(r2 * 43. + aH.w);
   vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
   float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));
@@ -96,7 +104,7 @@ void main() {
     if (uHill.x < f.row * .6) { float w = dot(q, e); p += e * ((floor(w / f.row) + .5) * f.row + (r2 - .5) * .1 - w) * step(.9, f.row) * step(k, 4.5) * step(f.y0, 1.25); }
   }
   vec2 w = landW(p);
-  if (w.y > w.x + (k == 10. ? .5 : .02)) return;
+  if (w.y > w.x + (k == 10. ? .5 : .02) || (k == 8. && w.x - w.y < .9)) return;
   // not on roads, nor under houses
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .3 || cut.w > .1) return;
@@ -135,7 +143,7 @@ void main() {
   hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.5, 1., smoothstep(0., .8, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
@@ -149,7 +157,7 @@ void main() {
   vec3 c = lit(vC, N, vP, vB.w + .2, 0., .035, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
-  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * pow(max(dot(-V, uSun), 0.), 3.) * .8;
+  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
   // and the sky does, from above and behind
   c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
   gl_FragColor = vec4(c, 1.);

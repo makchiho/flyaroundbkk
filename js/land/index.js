@@ -35,12 +35,12 @@ export const levels = STEPS.map((step, l) =>
     a: new Float32Array(N * N * 2), // height, surface of the water
     low: new Float32Array(32 * 32).fill(1e9), // lowest and highest in squares of 16 x 16, to leave out what cannot be seen
     high: new Float32Array(32 * 32).fill(-1e9),
-    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen (js/shade/land-water.js: nothing shows from 25 m down)
+    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen
   }),
 );
 export const C = { E: 0, N: 0 }; // the middle of all windows, country metres
 // what covers the ground close by, on a grid of its own
-export const cover = Object.assign(new Window(1024, 1.220703125, 128), { a: null });
+export const cover = Object.assign(new Window(1024, 1.220703125, 128), { a: null, stage: null }); // stage: of the crop, 0 to 255 (js/land/paint.js)
 
 const both = [0, 0];
 function read(w, E, N_) {
@@ -121,6 +121,15 @@ export const land = {
     if (cover.a && i >= cover.i0 && i < cover.i1 && j >= cover.j0 && j < cover.j1)
       return cover.a[(j & (cover.n - 1)) * cover.n + (i & (cover.n - 1))];
     return height.kind(E, N_);
+  },
+  /** a paddy under water: the height of its surface, else null */
+  flood(x, z) {
+    const i = Math.floor((x + O.x - WEST) / cover.step),
+      j = Math.floor((-(z + O.z) - SOUTH) / cover.step);
+    if (!cover.a || i < cover.i0 || i >= cover.i1 || j < cover.j0 || j >= cover.j1) return null;
+    const q = (j & (cover.n - 1)) * cover.n + (i & (cover.n - 1)),
+      s = cover.stage[q] / 255;
+    return cover.a[q] === KIND.paddy && s > 0.17 && s < 0.5 ? this.at(x, z) : null;
   },
   /** the fine heights of that place have arrived */
   ready(x, z) {

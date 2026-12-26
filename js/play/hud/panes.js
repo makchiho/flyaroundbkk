@@ -102,7 +102,7 @@ export function settings(box, api) {
     location.reload();
   };
   const K = [
-    [['W', 'A', 'S', 'D'], 'h_drive'], [['E'], 'h_in'], [[t('space')], 'h_hand'], [['Shift'], 'h_run'], [['H'], 'h_horn'], [['F'], 'h_lights'],
+    [['W', 'A', 'S', 'D'], 'h_drive'], [['E'], 'h_in'], [[t('space')], 'h_hand'], [['Shift'], 'h_run'], [['H'], 'h_horn'], [['F'], 'h_lights'], [['Q'], 'h_radio'],
     [['V'], 'h_view'], [['M'], 'h_map'], [['P'], 'photo'], [['J'], 'jobs'], [['Esc'], 'h_menu'],
   ]; // prettier-ignore
   box.append(
@@ -255,6 +255,10 @@ export function passport(box) {
           ),
         ),
       );
+    const G = Object.values(kept.finds);
+    if (G.length)
+      book.append(el('section', {}, el('h3', { textContent: t('finds') }, el('small', { textContent: ` ${G.length}` })),
+        el('ul', { className: 'sights' }, ...G.map(([date, en, th]) => el('li', { className: 'got' }, own([en, th]), el('small', { textContent: day(date) })))))); // prettier-ignore
     const D = DISHES.filter((d) => kept.food[d[0]]);
     const menu = el('ul', { className: 'sights' });
     for (const d of [...DISHES].sort((a, b) => !!kept.food[b[0]] - !!kept.food[a[0]]))

@@ -7,7 +7,7 @@
 //   PROP[name]                 what is in the hand: [thing, 'L' | 'R', ...]
 import { AT, clamp, mix, slow, ss, h1 } from './pose.js';
 
-const { sin, cos, abs, max, PI } = Math,
+const { sin, cos, abs, max, floor, PI } = Math,
   TAU = 2 * PI;
 // moves the numbers of one slot towards v by k; null leaves one alone
 const to = (P, name, k, ...v) => {
@@ -92,6 +92,20 @@ function speak(P, k, t, sd) {
   face(P, k, null, 0.12 + 0.5 * max(0, syll), 0.25 * slow(t * 0.9 + sd));
   plus(P, 'head', k, 0.05 * sin(t * 2.6 + sd * 7), 0.04 * slow(t * 0.8), 0.06 * slow(t * 1.1));
 }
+/** the wok at time t: how the left hand moves (y, z, tip), whether the ladle keeps off, how high the food is, 0..1, for the bit that leaves `late` */
+export const TOSS = 4.6; // seconds from one round of tosses to the next
+export function toss(t, late = 0) {
+  // three in a row, then it is stirred again
+  const c = (t % TOSS) - 1.9,
+    n = floor(c / 0.72),
+    on = c > 0 && n < 3 ? 1 : 0,
+    u = on ? c / 0.72 - n : 0,
+    back = on * ss(0, 0.2, u) * (1 - ss(0.2, 0.36, u)),
+    up = on * ss(0.2, 0.36, u) * (1 - ss(0.4, 0.66, u)),
+    dip = on * ss(0.76, 0.86, u) * (1 - ss(0.86, 1, u)),
+    fly = on * clamp((u - 0.3 - late) / 0.5);
+  return { y: 0.085 * up - 0.03 * back - 0.045 * dip, z: 0.07 * back - 0.06 * up, tip: -0.2 * back + 0.42 * up, up, off: ss(1.55, 1.9, t % TOSS) * (1 - ss(4.1, 4.5, t % TOSS)), high: 4 * fly * (1 - fly), fly }; // prettier-ignore
+}
 export const ACTS = {
   talk(P, k, t, w) {
     speak(P, k, t, w.seed);
@@ -148,6 +162,24 @@ export const ACTS = {
     plus(P, 'shrug', u, 0.3, 0.3);
     face(P, u, -0.2, 0.7, 1, -0.4);
   },
+  bumped(P, k, t, w) {
+    // a shoulder gives way, a hand comes up between the two, and they look who it was. aim: where the other one is, in the space of the body
+    const u = k * ss(0, 0.1, t) * (1 - ss(0.7, 1.5, t)),
+      s = (w.aim?.[0] ?? 0) > 0 ? 1 : -1, // 1: hit on the left
+      jolt = k * ss(0, 0.08, t) * (1 - ss(0.12, 0.6, t));
+    plus(P, 'chest', jolt, -0.06, -0.16 * s, -0.4 * s);
+    plus(P, 'shrug', u, s > 0 ? 0.3 : 0.1, s > 0 ? 0.1 : 0.3);
+    hand(P, s > 0 ? 'L' : 'R', u, [0.16, -0.14, 0.27], [-0.35, 0.85, 0.3], [0.1, 0.1, 1], 'open', 0.5);
+    face(P, u, -0.15, 0.45 * (1 - ss(0.3, 0.8, t)), 0.7, -0.3);
+  },
+  halt(P, k, t, w) {
+    // sees children over the road: the red paddle high in the right hand, the left keeps the cars where they are
+    const b = 0.02 * sin(t * 2.1 + w.seed * 9);
+    hand(P, 'R', k, [0.2, 0.2 + b, 0.22], [-0.5, 0.25, 0.8], [-0.8, 0.1, -0.5], 'fist', 0.55);
+    hand(P, 'L', k, [0.42, 0 + b, 0.3], [0.3, 0.93, 0.15], [0.35, 0, 0.95], 'open', 0.5);
+    to(P, 'head', k * 0.7, 0.02, 0, 0.7 * slow(t * 0.55 + w.seed * 5));
+    face(P, k, 0.2, 0, 0.1);
+  },
   phone(P, k, t, w) {
     hand(P, 'R', k, [0.09, -0.2, 0.27], [-0.12, 0.72, 0.5], [-0.25, 0.45, -0.85], 'phone', 0.2);
     if (h1(w.seed * 71) < 0.5)
@@ -201,9 +233,11 @@ export const ACTS = {
   },
   give(P, k, t, w) {
     kneel(P, k, 0.16);
-    const u = ss(-0.2, 0.3, slow(t * 0.3 + w.seed * 4)); // offers, and then folds the hands
-    for (const s of ['L', 'R']) hand(P, s, k, [mix(0.013, 0.09, u), mix(-0.04, 0.02, u), mix(0.2, 0.36, u)], [0, mix(0.93, 0.2, u), mix(0.32, 0.95, u)], [-1, mix(0, 0.8, u), 0], 'open', 0.3); // prettier-ignore
-    to(P, 'head', k, mix(0.35, -0.1, u), 0, 0);
+    // the bowl is raised to the forehead with a wish, and then held out
+    const u = ss(-0.2, 0.3, slow(t * 0.3 + w.seed * 4));
+    hand(P, 'L', k, [mix(0.07, 0.09, u), mix(0.07, -0.08, u), mix(0.21, 0.36, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
+    hand(P, 'R', k, [mix(0.07, 0.07, u), mix(0.07, -0.08, u), mix(0.23, 0.4, u)], [-0.5, 0.15, 0.85], [-0.15, 0.95, 0.1], 'cup', 0.35);
+    to(P, 'head', k, mix(0.42, -0.08, u), 0, 0);
     face(P, k, 0.4);
   },
   sit(P, k, t, w) {
@@ -239,23 +273,25 @@ export const ACTS = {
     face(P, u, 0, 0.3, 0.1, 0.4);
   },
   cook(P, k, t, w) {
-    // the wok in the left hand, tossed now and then; the ladle in the right goes round
-    const a = t * 5.2,
-      toss = max(0, sin(t * 0.9 + w.seed * 9)) ** 6 * sin(t * 9);
-    plus(P, 'chest', k, 0.16);
-    hand(P, 'L', k, [0.24, -0.36 + 0.05 * toss, 0.33 - 0.05 * toss], [-0.25, -0.1, 0.95], [-0.2, 0.7, 0.1], 'stick', 0.35);
+    // the wok in the left hand: stirred, drawn back, flicked up, and what is in it caught again; the ladle in the right goes round
+    const f = toss(t),
+      a = t * 5.2,
+      off = f.off;
+    plus(P, 'chest', k, 0.16 - 0.05 * f.up);
+    hand(P, 'L', k, [0.24, -0.27 + f.y, 0.33 + f.z], [-0.62, 0.12 + f.tip * 0.8, 0.75], [0, 1, -0.3 * f.tip], 'stick', 0.6);
     hand(
       P,
       'R',
       k,
-      [0.13 + 0.05 * cos(a), -0.27 + 0.015 * sin(a * 2), 0.36 + 0.05 * sin(a)],
+      [0.03 + 0.03 * cos(a) * (1 - off) + 0.05 * off, -0.17 + 0.012 * sin(a * 2) + 0.05 * off, 0.4 + 0.03 * sin(a) * (1 - off) - 0.04 * off],
       [-0.4, -0.45, 0.8],
       [-0.6, -0.4, -0.3],
       'stick',
       0.5,
     );
-    to(P, 'head', k, 0.42, 0, 0.1 * slow(t * 0.4));
-    face(P, k, 0.1, 0, 0, 0.15, 0, 0.35);
+    to(P, 'head', k, 0.42 - 0.3 * f.high, 0, 0.1 * slow(t * 0.4));
+    face(P, k, 0.1 + 0.3 * off, 0, 0.3 * f.high, 0.15, 0, 0.35 - 0.3 * f.high);
+    void w;
   },
   chop(P, k, t) {
     const c = abs(sin(t * 7)) * ss(-0.1, 0.2, slow(t * 0.5));
@@ -290,6 +326,17 @@ export const ACTS = {
     );
     to(P, 'head', k, 0.5, 0, mix(0.05, -0.08, u));
     face(P, k, 0.05, 0, 0, 0.2, 0, 0.4);
+  },
+  weave(P, k, t, w) {
+    // at the loom: the shuttle goes through from one hand to the other, then both beat the weft home
+    const f = (t * 0.42 + w.seed) % 1,
+      side = floor(t * 0.42 + w.seed) % 2 ? 1 : -1,
+      out = ss(0.02, 0.22, f) * (1 - ss(0.3, 0.5, f)),
+      beat = ss(0.55, 0.66, f) * (1 - ss(0.72, 0.9, f));
+    seat(P, k, on(w, 0.48), { lean: 0.26 + 0.05 * beat, ahead: 0.42 });
+    for (const [s, m] of [['L', 1], ['R', -1]]) hand(P, s, k, [0.17 + 0.16 * out * (m === side ? 1 : 0.3), -0.18 - 0.03 * beat, 0.44 - 0.1 * beat], [-0.2, -0.05, 0.95], [-0.3, -0.9, 0], m === side && out > 0.2 ? 'pinch' : 'stick', 0.5); // prettier-ignore
+    to(P, 'head', k, 0.38, 0, -0.12 * side * out);
+    face(P, k, 0.08, 0, 0, 0.1, side * out * 0.4, 0.35);
   },
   plant(P, k, t, w) {
     // bent double, backwards through the mud: a pinch of seedlings from the left hand, pressed in with the right
@@ -474,12 +521,15 @@ export const ACTS = {
     to(P, 'head', k, 0.05, 0, 0.3 * a);
   },
 };
-export const LAST = { wai: 2.1, wave: 2.8, point: 3.6, fist: 2.5, laugh: 3, startle: 1.6, sweat: 2.2, drink: 3, photo: 4 };
+export const LAST = { wai: 2.1, wave: 2.8, point: 3.6, fist: 2.5, laugh: 3, startle: 1.6, bumped: 1.5, sweat: 2.2, drink: 3, photo: 4 };
 export const PROP = {
   phone: ['phone', 'R'], call: ['phone', 'R'], photo: ['phone', 'R'], brolly: ['brolly', 'R'], bag: ['bag', 'R'], tray: ['tray', 'L'],
-  bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L', 'ladle', 'R'],
-  chop: ['cleaver', 'R'], sweep: ['broom', 'R'], mend: ['net', 'L', 'needle', 'R'], plant: ['seedlings', 'L'], reap: ['bunch', 'L', 'sickle', 'R'],
+  bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L'], // the ladle: company.js
+ 
+  chop: ['cleaver', 'R'], halt: ['paddle', 'R'], sweep: ['broom', 'R'], mend: ['net', 'L', 'needle', 'R'], plant: ['seedlings', 'L'], reap: ['bunch', 'L', 'sickle', 'R'],
   drum: ['longdrum', ''], strum: ['guitar', ''], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
-export const FIXED = new Set('give sit eat mend plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '));
+export const FIXED = new Set(
+  'give sit eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+);

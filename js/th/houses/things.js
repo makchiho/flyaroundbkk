@@ -11,7 +11,8 @@ export const stool = (m, c = 0xc23327) =>
 export const chair = (m, c = 0x2c5fa8) => {
   m.ink(c, plain, 0, 130).block(0, 0.42, 0, 0.42, 0.035, 0.42).block(0, 0.48, -0.19, 0.4, 0.36, 0.03);
   m.ink(0x8a8d90, steel);
-  for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) m.rod([x, 0, z], [x * 0.92, z < 0 ? 0.8 : 0.42, z * 0.95], 0.011, 4);
+  for (const x of [-0.18, 0.18])
+    for (const z of [-0.18, 0.18]) m.rod([x, 0, z], [x * 0.92, z < 0 ? 0.8 : 0.42, z * 0.95], 0.011, 4);
   return m;
 };
 export const table = (m, l = 0.95, w = 0.65, h = 0.74, c = 0xc9ccce) => {
@@ -22,17 +23,48 @@ export const table = (m, l = 0.95, w = 0.65, h = 0.74, c = 0xc9ccce) => {
 };
 export const woodTable = (m, l = 1.2, w = 0.7, h = 0.72, c = 0x7a5230) => {
   m.ink(c, wood, 40, 14, 60).block(0, h - 0.05, 0, l, 0.05, w, '');
-  for (const x of [-1, 1]) for (const z of [-1, 1]) m.block(x * (l / 2 - 0.08), 0, z * (w / 2 - 0.07), 0.06, h - 0.05, 0.06, 'du');
+  for (const x of [-1, 1])
+    for (const z of [-1, 1]) m.block(x * (l / 2 - 0.08), 0, z * (w / 2 - 0.07), 0.06, h - 0.05, 0.06, 'du');
   return m;
 };
 // folding table with stools, a caddy of sauces, a napkin box and a water jug
 export function eating(m, r) {
   table(m);
   m.ink(0xb3261c, plain, 0, 180).lathe([[0.03, 0.74], [0.032, 0.88], [0.012, 0.93], [0.012, 0.96]], 6, -0.12, 0, 0.05); // prettier-ignore
-  m.ink(0x2c6b34, plain, 0, 180).lathe([[0.028, 0.74], [0.03, 0.87], [0.01, 0.92]], 6, -0.03, 0, 0.12);
+  m.ink(0x2c6b34, plain, 0, 180).lathe(
+    [
+      [0.028, 0.74],
+      [0.03, 0.87],
+      [0.01, 0.92],
+    ],
+    6,
+    -0.03,
+    0,
+    0.12,
+  );
   m.ink(0xe8e4d6, plain, 0, 180).block(0.12, 0.74, 0, 0.13, 0.08, 0.1);
-  m.ink(0xc7a15a, plain, 0, 90).lathe([[0.045, 0.74], [0.05, 0.86], [0.05, 0.87]], 7, -0.28, 0, -0.1);
-  m.ink(0xb9dcea, plain, 0, 220).lathe([[0.06, 0.74], [0.075, 0.95], [0.05, 0.98]], 8, 0.32, 0, 0.12);
+  m.ink(0xc7a15a, plain, 0, 90).lathe(
+    [
+      [0.045, 0.74],
+      [0.05, 0.86],
+      [0.05, 0.87],
+    ],
+    7,
+    -0.28,
+    0,
+    -0.1,
+  );
+  m.ink(0xb9dcea, plain, 0, 220).lathe(
+    [
+      [0.06, 0.74],
+      [0.075, 0.95],
+      [0.05, 0.98],
+    ],
+    8,
+    0.32,
+    0,
+    0.12,
+  );
   const c = pick(STOOL, r(1));
   for (const [x, z] of [[-0.3, 0.55], [0.32, 0.6], [-0.28, -0.56], [0.34, -0.6]]) if (r(x * 9 + z * 5 + 20) < 0.85) m.put(x + 0.1 * (r(x + 3) - 0.5), 0, z, 0, (m) => stool(m, c)); // prettier-ignore
   return m;
@@ -131,7 +163,14 @@ export const washing = (m, x0, x1, y, z, r) => {
       // a shirt: body and two short sleeves
       m.quad([x + 0.08, y - h, z], [x + w - 0.08, y - h, z], [x + w - 0.08, y - 0.04, z], [x + 0.08, y - 0.04, z], null, true);
       m.quad([x, y - 0.24, z], [x + 0.08, y - 0.27, z], [x + 0.08, y - 0.05, z], [x + 0.06, y - 0.05, z], null, true);
-      m.quad([x + w - 0.08, y - 0.27, z], [x + w, y - 0.24, z], [x + w - 0.06, y - 0.05, z], [x + w - 0.08, y - 0.05, z], null, true);
+      m.quad(
+        [x + w - 0.08, y - 0.27, z],
+        [x + w, y - 0.24, z],
+        [x + w - 0.06, y - 0.05, z],
+        [x + w - 0.08, y - 0.05, z],
+        null,
+        true,
+      );
     } else m.quad([x, y - h, z + 0.02], [x + w, y - h * (0.96 + 0.06 * r(i)), z + 0.02], [x + w, y, z], [x, y, z], null, true);
     x += w + 0.05 + 0.12 * r(i + 140);
   }
@@ -145,7 +184,11 @@ export const scooter = (m, r = () => 0.4) => {
     m.put(0, 0.28, z, Math.PI / 2, (m) => {
       // a ring lying in the x, y plane
       const n = 12;
-      for (const [ra, rb, w, col] of [[0.28, 0.215, 0.05, dark], [0.21, 0.19, 0.03, 0x9a9da0]]) { // prettier-ignore
+      for (const [ra, rb, w, col] of [
+        [0.28, 0.215, 0.05, dark],
+        [0.21, 0.19, 0.03, 0x9a9da0],
+      ]) {
+        // prettier-ignore
         m.ink(col, plain, 0, 60);
         for (let i = 0; i < n; i++) {
           const a = (i / n) * 6.2832,
@@ -163,17 +206,19 @@ export const scooter = (m, r = () => 0.4) => {
   wheel(0.62);
   // engine, frame, exhaust, stand
   m.ink(0x54575a, plain, 0, 120).block(0, 0.22, -0.02, 0.2, 0.22, 0.34, '');
-  m.ink(0x8d9093, steel).rod([0.13, 0.3, 0.05], [0.15, 0.27, -0.75], 0.042, 6).rod([-0.1, 0.3, -0.2], [-0.24, 0, -0.12], 0.012, 4);
+  m.ink(0x8d9093, steel)
+    .rod([0.13, 0.3, 0.05], [0.15, 0.27, -0.75], 0.042, 6)
+    .rod([-0.1, 0.3, -0.2], [-0.24, 0, -0.12], 0.012, 4);
   m.ink(0x2a2c2e, plain).block(0, 0.27, -0.42, 0.14, 0.09, 0.4, '');
   // body: tail, middle, leg shield and front, in slanted slabs
   const slab = (z0, y0, z1, y1, h0, h1, w0, w1, col) => {
     m.ink(col, plain, 0, 215);
     const P = [
-      [-w0, y0, z0],
-      [w0, y0, z0],
-      [w1, y1, z1],
-      [-w1, y1, z1],
-    ],
+        [-w0, y0, z0],
+        [w0, y0, z0],
+        [w1, y1, z1],
+        [-w1, y1, z1],
+      ],
       Q = P.map(([x, y, z], i) => [x * 0.8, y + (i < 2 ? h0 : h1), z]);
     m.quad(Q[1], Q[0], Q[3], Q[2]).quad(P[0], P[1], P[2], P[3]);
     m.quad(P[1], P[0], Q[0], Q[1]).quad(P[3], P[2], Q[2], Q[3]).quad(P[2], P[1], Q[1], Q[2]).quad(P[0], P[3], Q[3], Q[0]);
@@ -187,9 +232,13 @@ export const scooter = (m, r = () => 0.4) => {
   m.ink(0x17181a, plain, 0, 70).block(0, 0.74, -0.4, 0.23, 0.09, 0.66, 'd');
   m.ink(0x909396, steel).rod([-0.3, 1.0, 0.34], [0.3, 1.0, 0.34], 0.012, 5);
   m.ink(dark, plain).rod([-0.36, 1.0, 0.33], [-0.22, 1.0, 0.34], 0.02, 5).rod([0.36, 1.0, 0.33], [0.22, 1.0, 0.34], 0.02, 5);
-  m.ink(0xe8eaea, plain, 0, 250).block(0, 0.9, 0.585, 0.13, 0.09, 0.03).ink(0xb01712, plain, 0, 230).block(0, 0.7, -0.885, 0.1, 0.06, 0.03);
+  m.ink(0xe8eaea, plain, 0, 250)
+    .block(0, 0.9, 0.585, 0.13, 0.09, 0.03)
+    .ink(0xb01712, plain, 0, 230)
+    .block(0, 0.7, -0.885, 0.1, 0.06, 0.03);
   m.ink(0x2a2c2e, plain);
-  for (const s of [-1, 1]) m.rod([s * 0.2, 1.0, 0.36], [s * 0.27, 1.17, 0.33], 0.006, 3).block(s * 0.28, 1.16, 0.33, 0.1, 0.065, 0.02);
+  for (const s of [-1, 1])
+    m.rod([s * 0.2, 1.0, 0.36], [s * 0.27, 1.17, 0.33], 0.006, 3).block(s * 0.28, 1.16, 0.33, 0.1, 0.065, 0.02);
   m.ink(0xffffff, poster, 48 + Math.floor(r(3) * 2)).back(-0.1, 0.1, 0.48, 0.62, -0.9, true);
   if (r(4) < 0.4) {
     m.ink(0x8d9093, steel); // wire basket
@@ -210,12 +259,14 @@ export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5) => {
 // crate of bottles
 export const crate = (m, c = 0xb3261c, col = 5) => {
   m.ink(c, plain, 0, 90).block(0, 0, 0, 0.42, 0.24, 0.32, 'u');
-  return m.ink(0xffffff, goods, 0, 6).top(-0.2, 0.2, -0.15, 0.15, 0.22);
+  return m.ink(0xffffff, goods, 7, 0).top(-0.2, 0.2, -0.15, 0.15, 0.22);
 };
 export const bucket = (m, c = 0x2f6fb5) => m.ink(c, plain, 0, 130).lathe([[0.11, 0], [0.15, 0.28], [0.16, 0.28], [0.13, 0.03]], 9); // prettier-ignore
 export const broom = (m) => {
   m.ink(0x9c7b4a, wood, 3, 5).rod([0, 0.3, 0.12], [0, 1.25, 0.01], 0.011, 4);
-  return m.ink(0xc2a25c, M.thatch, 9).quad([-0.13, 0, 0.17], [0.13, 0, 0.17], [0.03, 0.36, 0.11], [-0.03, 0.36, 0.11], null, true);
+  return m
+    .ink(0xc2a25c, M.thatch, 9)
+    .quad([-0.13, 0, 0.17], [0.13, 0, 0.17], [0.03, 0.36, 0.11], [-0.03, 0.36, 0.11], null, true);
 };
 export const ladder = (m, h = 2.6, c = 0x9ea2a5) => {
   m.ink(c, steel);
@@ -257,9 +308,10 @@ export const shelves = (m, w, h, cells, dep = 0.36, c = 0xb9bcbd, r = () => 0.5)
   const n = Math.max(2, Math.round(h / 0.42)),
     st = h / n;
   m.ink(c, plain, 0, 90);
-  m.back(-w / 2, w / 2, 0, h, 0.0);
+  m.wall(-w / 2, w / 2, 0, h, 0.01 - dep).back(-w / 2, w / 2, 0, h, -dep);
   for (const x of [-w / 2, w / 2 - 0.03]) m.box(x, x + 0.03, 0, h, -dep, 0.0, 'db');
-  for (let i = 0; i <= n; i++) m.ink(c, plain, 0, 90).box(-w / 2, w / 2, i * st + 0.06, i * st + 0.085, -dep, 0, i ? 'blr' : 'blrd');
+  for (let i = 0; i <= n; i++)
+    m.ink(c, plain, 0, 90).box(-w / 2, w / 2, i * st + 0.06, i * st + 0.085, -dep, 0, i ? 'blr' : 'blrd');
   for (let i = 0; i < n; i++) {
     const [a, b] = cells[i % cells.length],
       q = Math.max(1, Math.round(w / 0.62)),
@@ -279,7 +331,8 @@ export const counter = (m, w, cell, h = 0.98, base = 0xd8d5cc, lit = 40) => {
   m.ink(0xffffff, goods, cell[0], cell[1], lit, 200);
   m.quad([-w / 2 + 0.02, h * 0.42, -0.06], [w / 2 - 0.02, h * 0.42, -0.06], [w / 2 - 0.02, h - 0.04, -0.3], [-w / 2 + 0.02, h - 0.04, -0.3], [0, 0, n, 1]); // prettier-ignore
   m.ink(0xc5c8ca, steel);
-  for (const x of [-w / 2, w / 2 - 0.02]) m.box(x, x + 0.02, h * 0.42, h, -0.02, 0, 'du').box(x, x + 0.02, h - 0.02, h, -0.55, 0, 'd');
+  for (const x of [-w / 2, w / 2 - 0.02])
+    m.box(x, x + 0.02, h * 0.42, h, -0.02, 0, 'du').box(x, x + 0.02, h - 0.02, h, -0.55, 0, 'd');
   m.box(-w / 2, w / 2, h - 0.02, h, -0.02, 0.003, 'b').box(-w / 2, w / 2, h * 0.42, h * 0.42 + 0.02, -0.02, 0.003, 'b');
   m.ink(0x9fb0b4, plain, 0, 250).top(-w / 2, w / 2, -0.55, -0.24, h - 0.005);
   return m.solid(-w / 2, w / 2, -0.55, 0, 0, h);
@@ -296,7 +349,9 @@ export const cartonPile = (m, r) => {
 // light tube on a ceiling at y, along z
 export const tube = (m, x, y, z, l = 1.2, warm = false) => {
   m.ink(0xd9dbda, plain, 0, 60).box(x - 0.035, x + 0.035, y - 0.03, y, z - l / 2, z + l / 2, 'u');
-  return m.ink(warm ? 0xffd9a0 : 0xf2fffb, lamp, 130, 1).box(x - 0.015, x + 0.015, y - 0.06, y - 0.032, z - l / 2 + 0.03, z + l / 2 - 0.03, 'u');
+  return m
+    .ink(warm ? 0xffd9a0 : 0xf2fffb, lamp, 130, 1)
+    .box(x - 0.015, x + 0.015, y - 0.06, y - 0.032, z - l / 2 + 0.03, z + l / 2 - 0.03, 'u');
 };
 export const bulb = (m, x, y, z, k = 90, c = 0xffd08a) => m.ink(c, lamp, k).lathe([[0.001, y - 0.05], [0.035, y - 0.02], [0.03, y + 0.02], [0.012, y + 0.05]], 6, x, 0, z); // prettier-ignore
 // electricity meter: round glass on its base, with the wires that come and go
@@ -349,7 +404,11 @@ export const spirits = (m, r = () => 0.5) => {
   for (const x of [-0.2, 0.2]) for (const z of [-0.18, 0.18]) m.block(x, 1.21, z, 0.035, 0.36, 0.035, 'du');
   m.block(0, 1.21, -0.1, 0.34, 0.3, 0.16);
   m.ink(0xa03a1c, M.rooftile, 9, 0, 2);
-  for (const [w, y0, y1, l] of [[0.34, 1.55, 1.82, 0.58], [0.2, 1.75, 2.02, 0.44]]) // prettier-ignore
+  for (const [w, y0, y1, l] of [
+    [0.34, 1.55, 1.82, 0.58],
+    [0.2, 1.75, 2.02, 0.44],
+  ])
+    // prettier-ignore
     for (const s of [-1, 1])
       m.quad([(-s * l) / 2, y0, s * w], [(s * l) / 2, y0, s * w], [(s * l) / 2, y1, 0], [(-s * l) / 2, y1, 0], null, true);
   m.ink(0xc9962e, plain, 0, 180);
@@ -357,14 +416,37 @@ export const spirits = (m, r = () => 0.5) => {
   // garlands, red water glasses, incense
   m.ink(0xe0a020, plain, 0, 60).pipe([[-0.2, 1.5, 0.21], [-0.1, 1.38, 0.23], [0.02, 1.36, 0.23], [0.12, 1.4, 0.23], [0.2, 1.5, 0.21]], 0.016, 4); // prettier-ignore
   m.ink(0xa81d22, plain, 0, 230);
-  for (const x of [-0.12, 0, 0.12]) m.lathe([[0.02, 1.21], [0.024, 1.27]], 6, x, 0, 0.27);
+  for (const x of [-0.12, 0, 0.12])
+    m.lathe(
+      [
+        [0.02, 1.21],
+        [0.024, 1.27],
+      ],
+      6,
+      x,
+      0,
+      0.27,
+    );
   return m.solid(-0.35, 0.35, -0.35, 0.35, 0, 1.9);
 };
 // red floor shrine of a Chinese household
 export const shrine = (m) => {
-  m.ink(0xa3160f, plain, 0, 170).block(0, 0, -0.2, 0.6, 0.62, 0.36, 'f').ink(0x7a0f0a, plain, 0, 60).wall(-0.27, 0.27, 0.04, 0.58, -0.3);
+  m.ink(0xa3160f, plain, 0, 170)
+    .block(0, 0, -0.2, 0.6, 0.62, 0.36, 'f')
+    .ink(0x7a0f0a, plain, 0, 60)
+    .wall(-0.27, 0.27, 0.04, 0.58, -0.3);
   m.ink(0xd9a53a, plain, 0, 180).block(0, 0.62, -0.17, 0.68, 0.05, 0.44, '').block(0, 0.67, -0.2, 0.4, 0.09, 0.05, '').block(-0.28, 0, -0.03, 0.04, 0.62, 0.04).block(0.28, 0, -0.03, 0.04, 0.62, 0.04); // prettier-ignore
   m.ink(0xff5a30, lamp, 60, 1).lathe([[0.02, 0.1], [0.028, 0.14], [0.001, 0.2]], 5, -0.16, 0, -0.1).lathe([[0.02, 0.1], [0.028, 0.14], [0.001, 0.2]], 5, 0.16, 0, -0.1); // prettier-ignore
-  return m.ink(0xc99a3a, plain, 0, 150).lathe([[0.05, 0.05], [0.07, 0.12], [0.05, 0.13]], 7, 0, 0, -0.1);
+  return m.ink(0xc99a3a, plain, 0, 150).lathe(
+    [
+      [0.05, 0.05],
+      [0.07, 0.12],
+      [0.05, 0.13],
+    ],
+    7,
+    0,
+    0,
+    -0.1,
+  );
 };
 export { POT, STOOL, pane, sheet };

@@ -1,0 +1,205 @@
+// Everything along the roads where something can be had: stands, carts, shops, pumps, motorbike taxis.
+//
+//   stalls.near(x, z, r)      -> the ones within r metres of a place of the scene, the nearest first
+//   stalls.all()              all that are loaded;  stalls.byKind('pump')
+//     a stall: { id (the same for all players), kind (catalog.js), sells: key of GOODS, name: { th, en }, goods: [{ id, th, en, baht, sort }],
+//                x, y, z, yaw (scene, as three.js turns),  stand: [x, z, facing], keeper: [x, z, facing], seats: [[x, z, facing], ...],
+//                open: [from, to] }          facing: radians, 0 looks north, clockwise, as play.me.yaw
+//   stalls.isOpen(s)          by the clock of all players;   stalls.buy(s, item) -> true when it was paid for
+//   play.on('stall', (what, stall, item) => ...)      'near' and 'far' as the player comes within 2.6 m and goes, 'buy' with the item,
+//                             'fuel' at a pump, 'taxi' at a stand of motorbike taxis
+// "use" offers one ware after the other by itself (play.use); behind each counter stands somebody of js/th/folk/ who can be talked to.
+import { toCountry } from '../../land/frame.js';
+import { clock } from '../../play/online/clock.js';
+import { hooks } from '../../hooks.js';
+import { play } from '../../play/index.js';
+import { STANDS, shut } from './stands.js';
+import { GOODS, BOARDS } from './goods.js';
+import { ROW, turn } from './pile.js';
+const sets = new Map(), // key of the cell -> stalls
+  staffed = new Map(), // id -> who minds it
+  told = new Map(), // key -> what to call when a stand there opens or shuts
+  SERVED = 70; // metres within which somebody stands behind the counter
+const TAU = Math.PI * 2,
+  WARES = Object.fromEntries(Object.entries(GOODS).map(([k, l]) => [k, l.map((g) => ({ ...g, baht: g.price }))]));
+// a direction in the plan (0 east, against the clock) as play.me.yaw has it
+const facing = (a) => (((Math.PI / 2 - a) % TAU) + TAU) % TAU;
+// change(): called when one of them has opened or shut
+export function set(key, list, rows, change = null) {
+  if (change) told.set(key, change);
+  sets.set(
+    key,
+    list.map(({ row, kind, seed }) => {
+      const s = STANDS[kind],
+        o = row * ROW,
+        [x, y, z, yaw] = rows.subarray(o, o + 4),
+        c = Math.cos(yaw),
+        q = Math.sin(yaw),
+        at = ([u, w], look) => [x + u * c + w * q, z - u * q + w * c, look],
+        out = facing(yaw - Math.PI / 2), // the way its front looks
+        [E, N] = toCountry(x, z),
+        board = BOARDS[rows[o + 7]]?.[0] || '';
+      return {
+        id: `${Math.round(E)}_${Math.round(N)}`,
+        kind,
+        row,
+        shown: true, // drawn as open
+        sells: s.goods,
+        name: { th: board, en: ENGLISH[s.goods] || s.goods },
+        goods: WARES[s.goods],
+        seed,
+        x,
+        y,
+        z,
+        yaw,
+        stand: at(s.stand, (out + Math.PI) % TAU),
+        keeper: at(s.keeper, out),
+        seats: s.seats.map((p) => at(p, (out + Math.PI) % TAU)),
+        open: s.open[1] - s.open[0] >= 24 ? s.open : [s.open[0] + ((seed % 7) - 3) * 0.2, s.open[1] - (seed % 5) * 0.3],
+        next: seed % GOODS[s.goods].length,
+      };
+    }),
+  );
+  dress(key, sets.get(key));
+}
+const ENGLISH = { grill: 'Grill', balls: 'Meatballs', noodle: 'Noodles', fruitcart: 'Cut fruit', drinks: 'Iced drinks', roti: 'Roti', sweets: 'Thai sweets', fried: 'Fried snacks', squid: 'Grilled squid', insects: 'Fried insects', somtam: 'Papaya salad', fruit: 'Fruit', coconut: 'Young coconuts', curry: 'Curry and rice', garland: 'Garlands', lottery: 'Lottery tickets', bottles: 'Petrol in bottles', handpump: 'Petrol by hand', tyres: 'Tyre repair', khaolam: 'Rice in bamboo', crafts: 'Basketry', pots: 'Jars and pots', veg: 'Vegetables', fish: 'Fish', clothes: 'Clothes', trinkets: 'Souvenirs', coffee: 'Coffee', shop: 'Shop', pump: 'Petrol', taxi: 'Motorbike taxi' }; // prettier-ignore
+// what people of js/th/folk/ call the work at such a stand
+const WORK = { grill: 'grill', balls: 'wok', noodle: 'noodle', fruitcart: 'fruit', roti: 'wok', sweets: 'sweet', fried: 'wok', squid: 'grill', insects: 'wok', somtam: 'salad', fruit: 'fruit', coconut: 'fruit', curry: 'noodle', garland: 'flower', lottery: 'lottery', crafts: 'craft' }; // prettier-ignore
+export function drop(key) {
+  for (const s of sets.get(key) || []) dismiss(s);
+  sets.delete(key);
+  told.delete(key);
+}
+function dismiss(s) {
+  staffed.get(s.id)?.remove?.();
+  staffed.delete(s.id);
+  if (s === close) leave();
+}
+export function shift(dx, dz) {
+  for (const s of all()) {
+    s.x += dx;
+    s.z += dz;
+    for (const p of [s.stand, s.keeper, ...s.seats]) ((p[0] += dx), (p[1] += dz));
+  }
+}
+export function* all() {
+  for (const l of sets.values()) yield* l;
+}
+export const at = (key) => sets.get(key);
+export const byKind = (kind) => [...all()].filter((s) => s.kind === kind);
+export const near = (x, z, r = 30) =>
+  [...all()]
+    .map((s) => [Math.hypot(s.x - x, s.z - z), s])
+    .filter((q) => q[0] < r)
+    .sort((a, b) => a[0] - b[0])
+    .map((q) => q[1]);
+export function isOpen(s) {
+  const h = clock.hour();
+  return h >= s.open[0] && h < s.open[1];
+}
+// carts go under their sheets when the hour has come; a few cells at a time, as each change costs a new list for the card
+let looked = 0;
+function hours() {
+  const h = clock.hour();
+  if (Math.abs(h - looked) < 0.02) return;
+  looked = h;
+  for (const [key, list] of sets) dress(key, list);
+}
+function dress(key, list) {
+  let n = 0;
+  for (const s of list) {
+    const now = isOpen(s),
+      other = shut(s.kind);
+    if (now === s.shown) continue;
+    s.shown = now;
+    n++;
+    if (other) turn(key, s.row, now ? s.kind : other);
+  }
+  if (n) told.get(key)?.(list);
+}
+// ---- buying ----
+let paid = null; // eaten() of js/play/hud/todo.js: takes the money and remembers the dish
+export function buy(s, item) {
+  if (paid && !paid({ id: item.id, th: item.th, en: item.en }, item.baht)) return false;
+  play.tell(
+    'stall',
+    s.kind === 'pump' || s.sells === 'bottles' || s.sells === 'handpump' ? 'fuel' : s.sells === 'taxi' ? 'taxi' : 'buy',
+    s,
+    item,
+  );
+  if (item.sort === 'food' || item.sort === 'drink') play.act(item.sort === 'food' ? 'eat' : 'drink', 4);
+  return true;
+}
+let close = null; // the one the player stands at
+function leave() {
+  if (close) play.tell('stall', 'far', close);
+  close = null;
+}
+let round = [], // the ones in the neighbourhood, looked up again every half second
+  due = 0;
+function offer(me, reach) {
+  let best = null,
+    d = reach;
+  for (const s of round) {
+    const q = Math.hypot(s.stand[0] - me.x, s.stand[1] - me.z);
+    if (q < d && Math.abs(s.y - me.y) < 2 && isOpen(s)) [d, best] = [q, s];
+  }
+  if (best !== close) {
+    leave();
+    close = best;
+    if (best) play.tell('stall', 'near', best);
+  }
+  if (!best) return null;
+  const item = best.goods[best.next % best.goods.length];
+  return {
+    id: 'order',
+    en: `${item.en}, ${item.baht} baht`,
+    th: `${item.th} ${item.baht} บาท`,
+    d: d + 0.3, // whoever stands nearer to talk to goes first
+    go() {
+      const [x, z, yaw] = best.stand;
+      play.walkTo(x, z, yaw, () => {
+        if (buy(best, item)) best.next++;
+      });
+    },
+  };
+}
+function staff() {
+  const { folk, me } = play;
+  if (!folk?.stall) return;
+  for (const [id, who] of staffed) if (!round.some((s) => s.id === id)) (who.remove?.(), staffed.delete(id));
+  for (const s of round) {
+    if (staffed.size >= 14) break;
+    const kind = WORK[s.sells] || 'market';
+    if (staffed.has(s.id) || !isOpen(s) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED || s.sells === 'pump') continue;
+    const [x, z, yaw] = s.keeper,
+      [E, N] = toCountry(x, z);
+    // they put the keeper three quarters of a metre behind the place they are given
+    staffed.set(
+      s.id,
+      folk.stall({
+        id: s.id,
+        E: E + Math.sin(yaw) * 0.75,
+        N: N + Math.cos(yaw) * 0.75,
+        yaw,
+        kind,
+        goods: s.goods,
+        open: s.open,
+      }) || {},
+    );
+  }
+}
+export function init() {
+  play.use('order', offer);
+  import('../../play/hud/todo.js').then((m) => (paid = m.eaten)).catch(() => {});
+}
+export function update() {
+  const t = performance.now();
+  if (t < due) return;
+  due = t + 500;
+  hours();
+  const { me } = play;
+  round = play.mode === 'map' ? [] : near(me.x, me.z, SERVED + 12);
+  staff();
+}
+hooks.stalls = { near, all, byKind, isOpen, buy };
