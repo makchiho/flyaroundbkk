@@ -135,8 +135,8 @@ export function face(f) {
       k = hypot((u + 0.0035) / w, v / h),
       rim = (k - 1) * min(w, 0.017),
       n = X - mix(0.0046, 0.0082, ss(0.38, 0.62, k)) - 0.0042 * ss(0.55, 1.0, k) * mix(1, 0.4, ss(-0.006, 0.006, u));
-    let s = both(max(n - 0.0022, -n - mix(0.0065, 0.0022, ss(0.62, 0.85, k))), rim, 0.002);
-    s = melt(s, hypot(rim + 0.0022, n - 0.0012) - 0.0026 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
+    let s = both(max(n - 0.0025, -n - mix(0.0065, 0.003, ss(0.62, 0.85, k))), rim, 0.002);
+    s = melt(s, hypot(rim + 0.0026, n - 0.001) - 0.0031 * ss(-0.026, -0.012, v) - 0.0006, 0.0028); // rolled edge
     // the inner ridge, forked above, only behind the bowl
     s = melt(s, hypot((k - 0.64) * 0.0165, n - 0.0004) - 0.0023 * ss(-0.022, -0.012, v) * ss(0.0075, 0.0005, u) - 0.0002, 0.0026);
     s = melt(s, bar(u, v, X, 0.0115, 0.0035, 0.0052, 0.0005, 0.0022, 0.0034, 0.0021, 0.0012), 0.003); // where the rim begins, in the bowl
