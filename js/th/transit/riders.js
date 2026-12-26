@@ -20,14 +20,14 @@ const seated = new Map(), // id -> { p, part, seat, trip }
 let trip = null,
   due = 0,
   seller = null;
-export const share = (kind) => ({ road: 0, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
+export const share = (kind) => ({ road: 0, bus: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
   let h = 7;
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   return h;
 };
 /** is that seat of a train somebody else's? */
-export const taken = (key, part, i, kind) => dice(hash(key), part, i, 11) < share(kind);
+export const taken = (key, part, i, kind) => (kind === 'bus' && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);
@@ -93,6 +93,7 @@ const seatsOf = (p) => p.model.seats || poolFor(p.name, 0)?.seats || [];
 // who should be there: the nearest seats round the eye, but never the player's own
 function fill(eye, w) {
   const T = trip,
+    mine = play.mode === 'aboard' && transit.riding()?.trip.key === T.key ? transit.me.seat : null,
     want = [];
   T.parts.forEach((p, i) => {
     if (!p.model.walk) return;
@@ -100,12 +101,12 @@ function fill(eye, w) {
     if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + FAR) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
-      if (!taken(T.key, i, n, p.name)) return;
+      if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
       if (play.online?.taken(...q)) return; // a friend sits there
-      if (d < 0.75 || d > (seated.has(id) ? FAR : NEAR)) return;
-      want.push([d, id, i, n, s]);
+      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
+      want.push([s.crew ? 0 : d, id, i, n, s]);
     });
   });
   want.sort((a, b) => a[0] - b[0]);
@@ -147,6 +148,8 @@ function stroll(T, t) {
     along = long / 2 - (x - c * bays) * STEP; // from the front of the carriage backwards
   return { part: i, x: p.turned ? -along : along, way: b > a ? -1 : 1, go: u < go ? sin(k * PI) : 0, rest: u - go, n };
 }
+/** where on that train the seller is at t */
+export const selling = (T, t) => stroll(T, t + dice(hash(T.key), 6) * 600);
 const CALLS = [
   { th: 'ไก่ย่างร้อนๆ จ้า ไก่ย่าง ข้าวเหนียว', en: 'Hot grilled chicken! Chicken and sticky rice!' },
   { th: 'ไก่ย่างไหมจ๊ะ ไม้ละสามสิบ', en: 'Grilled chicken? Thirty baht a stick.' },
@@ -189,7 +192,7 @@ function step(dt, eye) {
   sell(dt, t, w, eye, v);
 }
 function sell(dt, t, w, eye, v) {
-  const q = trip.kind === 'train' ? stroll(trip, t + dice(hash(trip.key), 6) * 600) : null;
+  const q = trip.kind === 'train' ? selling(trip, t) : null;
   if (!q) return;
   trip.place(q.part, w, at);
   const part = trip.parts[q.part],

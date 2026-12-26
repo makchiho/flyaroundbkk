@@ -54,7 +54,7 @@ export function train(line, no, way) {
     // where it stands: at a station, and on which side that has a platform
     here(w) {
       if (!stands(w.v)) return null;
-      return line.stations.find((q) => abs(q.s - w.s) < 90) ?? null;
+      return line.stations.find((q) => abs(q.s - w.s) < 170) ?? null;
     },
     ahead: (t) => line.ahead(no, way, t),
     // the one that comes to that station next, of the same line and way
@@ -113,7 +113,7 @@ let now = null, // where the train is in this frame
 const part = () => me.trip.parts[me.part];
 const seats = () => {
   const own = part().model.seats;
-  if (own) return own;
+  if (own) return own.filter((s) => !s.crew);
   const p = poolFor(part().name, 0);
   // nobody sits down on another player
   return p ? [...(p.seats || []), ...(p.beds || [])].filter((s) => s === me.seat || !play.online?.taken(...world(...s.hip))) : [];

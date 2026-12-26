@@ -8,7 +8,7 @@ import * as plants from './plants.js';
 import * as forest from './forest.js';
 import * as sea from './sea.js';
 import * as stones from './stones.js';
-import { OLD } from './height.js';
+import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH } from '../shade/land.js';
@@ -26,7 +26,6 @@ let E,
   K = 2.9;
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
-  oldBox = v(new THREE.Vector4()),
   corner = v(new THREE.Vector2());
 export const stat = { squares: 0, tris: 0, ms: 0 };
 export const own = {
@@ -35,7 +34,6 @@ export const own = {
   ...soil,
   ...sea.water,
   uLook: look,
-  uOld: oldBox,
   uCorner: corner,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
@@ -181,7 +179,7 @@ export function draw({ camera }) {
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   look.value.set(e.x, e.z, up, K);
-  oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
+  G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);

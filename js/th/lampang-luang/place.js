@@ -5,13 +5,16 @@ export const place = {
   lon: 99.388993,
   lat: 18.217348,
   yaw: 271.8,
+  level: 230.3, // the court; the village lies seven metres and a half lower
   reach: 2600,
   pads: [
-    // the court on its hill, the slope under the naga stair, the open place at its foot
-    { poly: [[-38, -57.5], [33.5, -54], [35.2, 43.4], [-46, 40]], y: 0, soft: 8 },
+    // the court on its hill, which the surveyed heights do not know: they are level here, so the place raises it itself (see level);
+    // the bodhi tree outside the south wall, the slope under the naga stair, the open place at its foot
+    { poly: [[-38, -57.5], [33.5, -54], [35.2, 43.4], [-46, 40]], y: 0, soft: 17 },
+    { x: -58, z: 18, r: 6.5, y: -2.2, soft: 7 },
     { poly: [[-3.4, 43.6], [3.4, 43.6], [3.4, 49], [-3.4, 49]], y: -3.2, soft: 5 },
     { poly: [[-3.4, 49], [3.4, 49], [3.4, 54], [-3.4, 54]], y: -5.6, soft: 5 },
-    { poly: [[-11, 57.5], [13, 57.5], [13, 69], [-1, 70], [-11, 62]], y: -7.65, soft: 6 },
+    { poly: [[-11, 57.5], [13, 57.5], [13, 69], [-1, 70], [-11, 62]], y: -7.65, soft: 9 },
   ],
   clear: [
     { poly: [[-38.5, -58], [34, -54.6], [35.8, 45], [5, 44], [12, 57], [14, 70], [0, 72], [-1, 63], [-12, 62], [-5, 43], [-46.6, 40.8], [-42, -11]], roads: true },

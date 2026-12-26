@@ -20,6 +20,9 @@ import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
 import * as signal from './signal.js';
+import * as dawn from './dawn.js';
+import * as lamps from './lamps.js';
+import { roofsDirty } from '../../shade/rain.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -192,6 +195,7 @@ function lay(E0, N0, high = 0) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      lamps.remove(k);
       solid.remove('transit ' + k);
       aloft.remove(k);
       crossing.remove(k);
@@ -216,8 +220,10 @@ function ground(key, l, a, b) {
   for (let s = a; s < b - 0.5; s += 10) {
     const e = Math.min(b, s + 10),
       how = theirs(l, (s + e) / 2) ? 'theirs' : carried(l, (s + e) / 2);
-    if (how === 'theirs' || how === 'tunnel') continue;
-    const bank = how === 'bank',
+    if (how === 'theirs') continue;
+    // the first metres of a tunnel lie open behind its mouth, or the hill would hang into it
+    if (how === 'tunnel' && !grade.bored(l).some(([p, q]) => (s + e) / 2 - p < 10 || q - (s + e) / 2 < 10)) continue;
+    const bank = how === 'bank' || how === 'tunnel',
       down = bank ? bed.BELOW : 0.15,
       d = Math.max(l.apart(s), l.apart(e));
     l.course.at(s, Q);
@@ -306,8 +312,10 @@ export async function stand(key, name, how, e, n, h, a) {
   later(() => {
     if (wanted.get(key) !== 'asked') return;
     if (!houses.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
+    if (d.lamps) lamps.add(key, d.lamps, e, n, h);
     wanted.set(key, 'there');
     E.shadowsDirty();
+    roofsDirty();
   });
 }
 function turn(d, a) {
@@ -316,8 +324,9 @@ function turn(d, a) {
   for (const [k, n] of [
     ['position', 3],
     ['normal', 4],
+    ['lamps', 4],
   ])
-    for (let i = 0, A = d[k]; i < A.length; i += n) {
+    for (let i = 0, A = d[k] || []; i < A.length; i += n) {
       const x = A[i],
         z = A[i + 2];
       A[i] = x * c + z * s;
@@ -473,6 +482,7 @@ export async function init() {
           o.init();
           v.init().catch(tell);
           parts.push(v.update);
+          actors.push(v.draw);
           transit.street = v;
           q.init();
           w.init();
@@ -509,6 +519,8 @@ export function update(dt, eye) {
   trains(eye, t);
   crossing.draw(eye, t);
   signal.draw(eye, t);
+  dawn.draw(eye, t, poolFor);
+  lamps.update(eye);
   noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
@@ -529,6 +541,7 @@ export function renew() {
   for (const k of wanted.keys())
     (way.remove(k),
       houses.remove(k),
+      lamps.remove(k),
       aloft.remove(k),
       crossing.remove(k),
       solid.remove('transit ' + k),
