@@ -60,6 +60,7 @@ function made(outfit, detail, first = false) {
 
 const WORLD = { p: [0, 0, 0] },
   m4 = new THREE.Matrix4(),
+  m5 = new THREE.Matrix4(),
   spare = new THREE.Matrix4(),
   one = new THREE.Vector3(1, 1, 1),
   P0 = new THREE.Vector3(),
@@ -168,11 +169,13 @@ class Person {
     if (!sits) this.settle(ride, s, two ? 0.7 : 1.1);
     this.at = { x: 0, y: 0, z: 0, yaw: 0 };
     const g = this.glide;
-    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? g.t / g.T : 0, blend: g && !sits ? g.T * 0.85 : undefined }, floor_); // prettier-ignore
     const h = s.hip;
     m4.set(0, 0, 1, h[0], 0, 1, 0, h[1] - this.rest[0][1] * this.k, -1, 0, 0, h[2], 0, 0, 0, 1);
     m4.scale(one.setScalar(this.k));
     this.slide(dt, m4); // measured from the vehicle, which may roll already
+    // the feet stay where they stood until it is their turn
+    const held = g?.held && (m5.copy(m4).invert(), g.held.map((q) => P0.copy(q).applyMatrix4(m5).toArray()));
+    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k, enter: g ? Math.min(1, g.t / g.T) : 0, held, blend: g && !sits ? g.T * 0.6 : undefined }, floor_); // prettier-ignore
     spare.multiplyMatrices(ride.matrix, m4);
     this.after(dt, spare, {});
   }
@@ -184,8 +187,11 @@ class Person {
     this.seated = ride;
     this.glide = null;
     const f = this.last;
-    if (this.recent() && Math.hypot(f.elements[12] - ride.matrix.elements[12], f.elements[14] - ride.matrix.elements[14]) < 4.5)
-      this.glide = { t: 0, T, from: new THREE.Matrix4().copy(ride.matrix).invert().multiply(f), high: T < 1 ? 0.1 : -0.06 };
+    if (this.recent() && Math.hypot(f.elements[12] - ride.matrix.elements[12], f.elements[14] - ride.matrix.elements[14]) < 4.5) {
+      const from = new THREE.Matrix4().copy(ride.matrix).invert().multiply(f),
+        held = ['footL', 'footR'].map((n) => new THREE.Vector3().fromArray(this.frame.p[BONE[n]]).applyMatrix4(from));
+      this.glide = { t: 0, T, from, held, high: T < 1 ? 0.1 : -0.06 };
+    }
     if (seat.helmet && this.outfit && this.outfit.head !== 'helmet') {
       this.bare = this.outfit;
       this.look({ ...this.outfit, head: 'helmet', headc: this.outfit.topc });

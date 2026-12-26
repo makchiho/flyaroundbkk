@@ -271,7 +271,7 @@ void main() {
   vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.76, .95, 1.));
   c += alb * uSunCol * dif * vis * sh;
   // ears, fingers and the wings of the nose let the sun through
-  float thin = vSlot == 3 && !eye ? 1. : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
+  float thin = vSlot == 3 && !eye ? clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
   c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .30 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
   c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
@@ -516,8 +516,15 @@ void main() {
   vec3 M = press(N, back ? -h : h);
   M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
-  alb = mix(alb, alb * alb * .75 + alb * .28, wet * .8);
-  rough = mix(rough, k == 7 || k == 2 || k == 3 ? .42 : .34, wet * .8);
+  // soaked cloth is darker, and shines in patches where it lies on the body with water in it; it is heavier below, where the water runs to
+  float film = 0.;
+  if (wet > .01 && sewn && !shoe) {
+    float lies = smoothstep(-.02, .10, swell(vec2(u.x * .8, vQ.y * .45) + .7) - .42) + (vSlot == 4 ? .8 * smoothstep(1.26, 1.40, vQ.y) : 0.) + .5 * smoothstep(.12, .0, hem);
+    film = wet * clamp(lies, 0., 1.);
+  }
+  alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.62 + .3 * film));
+  rough = mix(rough, mix(.55, .31, film), wet);
+  f0 = mix(f0, .05, film);
   float n0 = dot(N, uSun);
   gVis = own(vP - uCam, N, .005);
   gWet = 0.;
