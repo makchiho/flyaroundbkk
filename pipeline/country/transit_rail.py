@@ -29,29 +29,28 @@ def en(lon, lat):
     return np.asarray(x) - EO, np.asarray(y) - NO
 
 
-# id, name th, name en, kind, line it shares its beginning with, stations it goes by (lon, lat)
+# id, name th, name en, kind, line it shares its beginning with, stations it goes by
 LINES = [
-    ["north", "สายเหนือ", "Northern Line", "srt", None, [(100.5403, 13.8037), (100.5830, 14.3567), (100.7247, 14.4497), (100.6157, 14.8020), (100.1300, 15.7230), (100.2650, 16.8060), (100.0960, 17.6250), (100.0530, 17.9870), (99.5050, 18.2790), (99.0170, 18.7838)]],
-    ["ubon", "สายตะวันออกเฉียงเหนือ (อุบลราชธานี)", "Northeastern Line (Ubon)", "srt", "north", [(100.5403, 13.8037), (100.7247, 14.4497), (100.9200, 14.5260), (101.4150, 14.7030), (102.0790, 14.9720), (103.1070, 14.9995), (103.4930, 14.8890), (104.3310, 15.1200), (104.8570, 15.2257)]],
-    ["nongkhai", "สายตะวันออกเฉียงเหนือ (หนองคาย)", "Northeastern Line (Nong Khai)", "srt", "ubon", [(100.5403, 13.8037), (100.7247, 14.4497), (102.0790, 14.9720), (102.4290, 15.5920), (102.8260, 16.4270), (102.8020, 17.4060), (102.7200, 17.8505)]],
-    ["south", "สายใต้", "Southern Line", "srt", None, [(100.5403, 13.8037), (100.0610, 13.8250), (99.8140, 13.5270), (99.9550, 12.5670), (99.7960, 11.8140), (99.1770, 10.4960), (99.2300, 9.1080), (99.6750, 8.1650), (100.0840, 7.6190), (100.4660, 7.0030), (101.2860, 6.5430), (101.9630, 6.0310)]],
-    ["padang", "สายชุมทางหาดใหญ่–ปาดังเบซาร์", "Padang Besar Branch", "srt", None, [(100.4660, 7.0030), (100.3260, 6.6650)]],
-    ["namtok", "สายกาญจนบุรี–น้ำตก", "Kanchanaburi and Nam Tok Line", "srt", None, [(100.4797, 13.7597), (100.0610, 13.8250), (99.5230, 14.0310), (99.1680, 14.1050), (99.0667, 14.2300)]],
-    ["mahachai", "สายแม่กลอง (วงเวียนใหญ่–มหาชัย)", "Maeklong Railway (Maha Chai)", "local", None, [(100.4910, 13.7205), (100.2768, 13.5480)]],
-    ["maeklong", "สายแม่กลอง (บ้านแหลม–แม่กลอง)", "Maeklong Railway (Mae Klong)", "local", None, [(100.2640, 13.5430), (99.9990, 13.4070)]],
-    ["east", "สายตะวันออก", "Eastern Line", "srt", None, [(100.5170, 13.7390), (100.7800, 13.7260), (101.0700, 13.6920), (101.8250, 13.8900), (102.5010, 13.6900)]],
-    ["pattaya", "สายตะวันออก (พัทยา)", "Eastern Seaboard Line", "srt", "east", [(100.5170, 13.7390), (101.0700, 13.6920), (100.9240, 13.1660), (100.9200, 12.9330), (100.9580, 12.7230)]],
-    ["buayai", "สายแก่งคอย–บัวใหญ่", "Kaeng Khoi and Bua Yai Line", "srt", None, [(101.0020, 14.5870), (101.8260, 15.7980), (102.4290, 15.5920)]],
-    ["kantang", "สายกันตัง", "Kantang Branch", "srt", None, [(99.6750, 8.1650), (99.6070, 7.5570), (99.5130, 7.4110)]],
-    ["nakhonsi", "สายนครศรีธรรมราช", "Nakhon Si Thammarat Branch", "srt", None, [(99.7710, 8.2440), (99.9710, 8.4330)]],
-    ["suphan", "สายสุพรรณบุรี", "Suphan Buri Branch", "srt", None, [(99.9260, 13.8080), (100.1080, 14.4600)]],
+    ["north", "สายเหนือ", "Northern Line", "srt", None, ["กรุงเทพอภิวัฒน์", "อยุธยา", "ลพบุรี", "นครสวรรค์", "พิษณุโลก", "อุตรดิตถ์", "เด่นชัย", "นครลำปาง", "เชียงใหม่"]],
+    ["ubon", "สายตะวันออกเฉียงเหนือ (อุบลราชธานี)", "Northeastern Line (Ubon)", "srt", "north", ["กรุงเทพอภิวัฒน์", "อยุธยา", "สระบุรี", "ปากช่อง", "นครราชสีมา", "บุรีรัมย์", "สุรินทร์", "ศรีสะเกษ", "อุบลราชธานี"]],
+    ["nongkhai", "สายตะวันออกเฉียงเหนือ (หนองคาย)", "Northeastern Line (Nong Khai)", "srt", "ubon", ["กรุงเทพอภิวัฒน์", "อยุธยา", "สระบุรี", "นครราชสีมา", "ชุมทางบัวใหญ่", "ขอนแก่น", "อุดรธานี", "หนองคาย"]],
+    ["south", "สายใต้", "Southern Line", "srt", None, ["กรุงเทพอภิวัฒน์", "นครปฐม", "ราชบุรี", "หัวหิน", "ประจวบคีรีขันธ์", "ชุมพร", "สุราษฎร์ธานี", "ชุมทางทุ่งสง", "พัทลุง", "ชุมทางหาดใหญ่", "ยะลา", "สุไหงโก-ลก"]],
+    ["padang", "สายชุมทางหาดใหญ่–ปาดังเบซาร์", "Padang Besar Branch", "srt", None, ["ชุมทางหาดใหญ่", "Padang_Besar"]],
+    ["namtok", "สายกาญจนบุรี–น้ำตก", "Kanchanaburi and Nam Tok Line", "srt", None, ["ธนบุรี", "นครปฐม", "กาญจนบุรี", "น้ำตกไทรโยคน้อย"]],
+    ["mahachai", "สายแม่กลอง (วงเวียนใหญ่–มหาชัย)", "Maeklong Railway (Maha Chai)", "local", None, ["วงเวียนใหญ่", "มหาชัย"]],
+    ["maeklong", "สายแม่กลอง (บ้านแหลม–แม่กลอง)", "Maeklong Railway (Mae Klong)", "local", None, ["บ้านแหลม", "แม่กลอง"]],
+    ["east", "สายตะวันออก", "Eastern Line", "srt", None, ["กรุงเทพ", "หัวตะเข้", "ชุมทางฉะเชิงเทรา", "อรัญประเทศ"]],
+    ["pattaya", "สายตะวันออก (พัทยา)", "Eastern Seaboard Line", "srt", "east", ["กรุงเทพ", "ชุมทางฉะเชิงเทรา", "ชลบุรี", "พัทยา", "บ้านพลูตาหลวง"]],
+    ["buayai", "สายแก่งคอย–บัวใหญ่", "Kaeng Khoi and Bua Yai Line", "srt", None, ["สระบุรี", "ลำนารายณ์", "ชุมทางบัวใหญ่"]],
+    ["kantang", "สายกันตัง", "Kantang Branch", "srt", None, ["ชุมทางทุ่งสง", "ตรัง", "กันตัง"]],
+    ["nakhonsi", "สายนครศรีธรรมราช", "Nakhon Si Thammarat Branch", "srt", None, ["ชุมทางเขาชุมทอง", "นครศรีธรรมราช"]],
+    ["suphan", "สายสุพรรณบุรี", "Suphan Buri Branch", "srt", None, ["ชุมทางหนองปลาดุก", "สุพรรณบุรี"]],
 ]
 # city lines: id, th, en, kind, where to begin and end; only their own segments (by the words in the name)
 CITY = [
     ["sukhumvit", "สายสุขุมวิท", "Sukhumvit Line", "bts", ["สุขุมวิท", "สายสีเขียว"], [(100.6470, 13.9320), (100.5341, 13.7456), (100.6080, 13.5680)]],
     ["silom", "สายสีลม", "Silom Line", "bts", ["สีลม"], [(100.5290, 13.7465), (100.4577, 13.7208)]],
     ["blue", "สายสีน้ำเงิน", "Blue Line", "mrt", ["สีน้ำเงิน"], [(100.4730, 13.7300), (100.4090, 13.7110)]],
-    ["bluenorth", "สายสีน้ำเงิน (ท่าพระ–เตาปูน)", "Blue Line (Tha Phra to Tao Poon)", "mrt", ["สีน้ำเงิน"], [(100.4745, 13.7305), (100.5308, 13.8062)]],
     ["purple", "สายสีม่วง", "Purple Line", "mrt", ["สีม่วง"], [(100.5308, 13.8062), (100.3960, 13.8925)]],
     ["airlink", "แอร์พอร์ต เรล ลิงก์", "Airport Rail Link", "arl", ["เอราวัน", "แอร์พอร์ต"], [(100.5350, 13.7565), (100.7510, 13.6980)]],
     ["pink", "สายสีชมพู", "Pink Line", "mono", ["สีชมพู"], [(100.5150, 13.8610), (100.7060, 13.8130)]],
@@ -136,12 +135,12 @@ class Net:
 
     def route(self, stops):
         """Points of the way that passes close to every stop."""
-        start = int(self.near.query(en(*stops[0]))[1])
+        start = int(self.near.query(stops[0])[1])
         from_ = self.leaving[start]
         way = []
         for stop in stops[1:]:
             d, before, _ = dijkstra(self.g, indices=from_, return_predecessors=True, min_only=True)
-            here = np.array(en(*stop))
+            here = np.array(stop)
             for reach in (60, 200, 600, 1500):
                 ends = np.flatnonzero(np.isin(self.b, self.near.query_ball_point(here, reach)) & np.isfinite(d))
                 if len(ends):
@@ -157,7 +156,12 @@ class Net:
                 leg.append(int(before[leg[-1]]))
             way += leg[::-1][1 if way else 0 :]
             from_ = [e]
-        return [int(self.a[way[0]])] + [int(self.b[e]) for e in way]
+        out = [int(self.a[way[0]])]
+        for e in way:
+            if self.a[e] != out[-1]:
+                out.append(int(self.a[e]))
+            out.append(int(self.b[e]))
+        return out
 
 
 def resample(x, y, step):
@@ -232,10 +236,19 @@ for r in infra:
 SX = cKDTree(np.array([s[:2] for s in stations]))
 
 
+def named(stops):
+    """Names of stations (or lon, lat) as places in metres."""
+    big = {}
+    for e, n, th, eng, cls, _ in sorted(stations, key=lambda q: q[4] != "railway_station"):
+        for q in (th, eng.replace(" ", "_")):
+            big.setdefault(q, (e, n))
+    return [big[q] if isinstance(q, str) else tuple(map(float, en(*q))) for q in stops]
+
+
 def line(net, stops, base=None, city=False):
-    nodes = net.route(stops)
+    nodes = net.route(named(stops))
     P = net.xy[nodes]
-    fl = np.array([net.flag[(a, b)] for a, b in zip(nodes, nodes[1:])])
+    fl = np.array([net.flag.get((a, b), (0, 0)) for a, b in zip(nodes, nodes[1:])])
     x, y, s0 = resample(P[:, 0], P[:, 1], STEP)
     at = np.clip(np.searchsorted(s0, np.linspace(0, s0[-1], len(x)), "right") - 1, 0, len(fl) - 1)
     flag, level = fl[at, 0], fl[at, 1]
@@ -293,7 +306,7 @@ def along(L, kind):
         d, k = t.query((e, n))
         srt = kind in ("srt", "local")
         urban = tag.get("station") in ("subway", "light_rail", "monorail") or cls == "subway_station"
-        if d > (90 if srt else 130) or srt == urban or tag.get("disused") == "yes" or tag.get("abandoned") == "yes":
+        if d > (90 if srt else 130) or (srt == urban and kind != "arl") or tag.get("disused") == "yes" or tag.get("abandoned") == "yes":
             continue
         c = tag.get("railway:station_category", "")
         rank = 5 if cls == "railway_halt" else int(c) if c.isdigit() else 3
@@ -322,8 +335,8 @@ def write(id, th, eng, kind, L):
     X, Y = np.round(x[k] * 100).astype(int), np.round(y[k] * 100).astype(int)
     d = np.c_[np.diff(X), np.diff(Y)]
     assert np.abs(d).max() < 32767
-    d.astype("<i2").T.tobytes()
-    (OUT / f"rail-{id}.bin").write_bytes(d.astype("<i2").T.tobytes())
+    # steps east and north in cm, then how many 5 m of the line lie between the two knots
+    (OUT / f"rail-{id}.bin").write_bytes(d.astype("<i2").T.tobytes() + np.diff(k).astype("u1").tobytes())
     spans = lambda m, least: [[a * 5, b * 5] for a, b in runs(m, least)]
     e = dict(
         id=id, th=th, en=eng, kind=kind, at=[int(X[0]), int(Y[0])], n=len(k), len=round((len(x) - 1) * STEP),
