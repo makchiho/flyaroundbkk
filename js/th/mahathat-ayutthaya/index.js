@@ -81,7 +81,7 @@ export function* build(P) {
     'bell',
     (i * 7) % 4,
     i * 67,
-    { y: T1 - 0.05, h: 8.6, tiers: 1, terrace: 0.05, cell: 3.4 },
+    { y: T1 - 0.05, h: 8.6, tiers: 1, terrace: 0.05, cell: 3.8 },
   ];
   many('small towers', small.map(ringed), { near: 110 });
   many('towers of the court', [[-29.1, 31.6, 3.5, 0.86, 'prang', 2.6, 60], [29.8, 31.9, 3.1, 1, 'prang', 0.8, 200], [-29.5, -26, 3.6, 0.5, 'prang', 1.4, 300], [29.9, -28.2, 2.9, 0.95, 'prang', 3.4, 20]].map((q) => [...q, { h: q[2] * 4.6, cell: 1.35 }]), { near: 180 }); // prettier-ignore
