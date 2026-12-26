@@ -8,9 +8,9 @@ export const place = {
   yaw: 266.5,
   reach: 6000,
   pads: [
-    { x: 0, z: 0, r: 30, y: 0, soft: 10 },
+    { x: 0, z: 0, r: 30, y: 0, soft: 10, soil: 6 },
     { x: 91.8, z: 246.5, r: 14, y: 0, soft: 6 },
-    { poly: [[-46, -42], [49, -42], [42, 80], [-46, 78]], y: 0, soft: 10 },
+    { poly: [[-46, -42], [49, -42], [42, 80], [-46, 78]], y: 0, soft: 10, soil: 6 },
   ], // prettier-ignore
   clear: [
     { poly: [[-46, -42], [48, -42], [40, 77], [-46, 76]], roads: true },

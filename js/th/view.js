@@ -15,7 +15,7 @@ import { updateTrees, growing } from '../trees.js';
 import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
-import { O, frameOf } from '../land/frame.js';
+import { O, frameOf, toScene } from '../land/frame.js';
 import { Place, geometry } from './kit/place.js';
 import { Shape } from './kit/mesh.js';
 import { CHUNKS, patterns } from './kit/shade.js';
@@ -44,7 +44,7 @@ async function boot() {
   people.init?.({ E, still: true });
   empty = q.has('empty');
   if (q.get('w')) weather.set(q.get('w'), 0);
-  stand(place, build);
+  await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
   Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, snap, reshade });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
@@ -64,17 +64,41 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 let first = null; // where the lawn lies
-function stand(place, build) {
+async function under(place) {
+  const s = site(place),
+    [x, z] = toScene(s.E, s.N),
+    e = E.camera.position;
+  target.set(x, 0, z);
+  for (const t = performance.now(); performance.now() - t < 60000;) {
+    target.y = land.at(x, z);
+    e.set(x + 1, target.y + 40, z + 60);
+    E.camera.lookAt(target);
+    E.camera.updateMatrixWorld();
+    land.stream(e, target);
+    runJobs(200, e);
+    if (performance.now() - t > 1500 && !land.busy() && land.ready(x, z)) break;
+    await wait(20);
+  }
+}
+async function stand(place, build) {
   first ??= place;
+  if (!q.has('land')) bare();
+  // the land first: trees, people and pads are put on its heights
+  if (q.has('land')) await under(place);
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) lawn(P);
   if (empty) P.people = () => {};
   P.begin(build);
 }
+// the lawn takes the place of the land, which would otherwise lie over it
+function bare() {
+  Object.assign(land, { draw() {}, stream() {} });
+  E.scene.traverse((o) => /^(land|woods|sea)/.test(o.name) && (o.visible = false));
+}
 async function show(name) {
   const { place, build } = await import(`./${name}/index.js`);
   P.end();
-  stand(place, build);
+  await stand(place, build);
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
