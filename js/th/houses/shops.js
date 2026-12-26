@@ -269,8 +269,21 @@ export function front(m, b, w, env, detail) {
     let y = L.g,
       j = 1;
     for (; y < H - 0.05 && L.fh >= 2.2; y += L.fh, j++) holes.push([0.11, L.bw - 0.11, y, Math.min(y + L.fh, H) - 0.16]);
-    if (!holes.length) wall(m).wall(0, L.bw, L.g, H, 0);
-    else {
+    if (!holes.length) {
+      wall(m).wall(0, L.bw, L.g, H, 0);
+      // one storey behind a tall front: blocks with holes let the hot air out above the board, a rib parts one house from the next
+      const y0 = Math.ceil((L.g + 0.72) * 5) / 5,
+        n = Math.floor(L.bw * (0.25 + 0.2 * r(60)) * 2.5),
+        x0 = Math.round((L.bw / 2) * 5 - n) / 5,
+        x1 = x0 + n * 0.4;
+      if (fine && y0 + 0.55 < H + b.f.par && n > 1) {
+        m.ink(dim(paint, 0.92), M.brick, 80 + r(61) * 175, 2).wall(x0, x1, y0, y0 + 0.4, 0.02);
+        m.ink(dim(paint, 0.98), M.plain, 9, 10);
+        for (const y of [y0 - 0.06, y0 + 0.4]) m.box(x0 - 0.06, x1 + 0.06, y, y + 0.06, 0, 0.05, 'b');
+        for (const x of [x0 - 0.06, x1]) m.box(x, x + 0.06, y0, y0 + 0.4, 0, 0.05, 'bdu');
+      }
+      if (fine && i) m.ink(dim(paint, 0.9), M.plain, 9, 10).box(-0.05, 0.05, L.g + 0.56, H + b.f.par, 0, 0.06, 'b');
+    } else {
       wall(m).pierced(0, L.bw, L.g, H, 0, holes, 0.22);
       holes.forEach((h, n) => m.put(0, h[2], 0, 0, (m) => upper(m, b, B, n + 1, h[3] - h[2] + 0.16, fine, (q) => r(q + n * 19))));
     }

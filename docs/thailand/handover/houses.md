@@ -47,9 +47,9 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
   Phuket old town and Lat Phrao by day and night; Thonburi beside the same pictures of `main`: as good or better at three places. One difference: the painted
   shop rooms of `main` show a shopkeeper, the real rooms have nobody in them (a job for `people`).
 - Never seen: the moment of the change at 110 m in motion, phones, a real graphics card, a village in Isan (the samples have no tile there).
-- Measured (housecost.mjs): 70,000 triangles round the eye in the middle, 242,000 at the 95th, 367,000 at most, 26 calls at most; a square 0.4 ms in the middle
+- Measured (housecost.mjs): 77,000 triangles round the eye in the middle, 256,000 at the 95th, 401,000 at most, 26 calls at most; a square 0.4 ms in the middle
   and 17 ms at the 95th in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
-- Microsoft's compiler: near shader 2.5 to 2.6 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
+- Microsoft's compiler: near shader 2.5 to 2.8 s, its fading twin up to 2.98 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
 
 ## Known faults, worst first
 1. The near shader has half a second left below the limit. Before adding a material run win.sh. The materials are `if`s one after the other on purpose: as
@@ -104,6 +104,6 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 4. Temple halls with the vocabulary of `kit`; a few houses one can go into, upstairs with a balcony.
 
 ## Postcards (docs/thailand/shots/houses-1.jpg to houses-3.jpg), as render.js views
-1. Golden hour, a shopping soi: `-1873.5,-621.8,5,154,2,1.9 @17.4`
-2. Night in the rain, a chicken-rice shop between two telephone shops: `-10059.1,-3970.5,6,25,4,1.8 @20` with `--rain`
-3. The stairs of a teak house in the north at eight: `-166117.4,555388,8.5,40,6,2.6 @8`
+1. Golden hour, a shopping soi of Thonburi: `-5993.3,-1029.4,6,-32,2,2 @17.3`
+2. Night in the rain, a chicken-rice shop between two telephone shops: `-10059.1,-3970.5,6.5,13,2,1.95 @20` with `--rain`
+3. The stairs of a teak house in the north, ten to nine in the morning: `-166117.4,555388,4.9,97,6,1.5 @8.8`
