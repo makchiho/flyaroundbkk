@@ -99,7 +99,10 @@ varying vec2 vQ;
 ${SWELL}
 ${LOTUS_GLSL}
 void main() {
-  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  // it ends a good way inside Bangkok, over the city's own water: seen at a slant the bed beyond the border shows before the border is reached
+  vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  float in_ = 1. - smoothstep(120., 380., min(rim.x, rim.y));
+  if (in_ <= 0.) discard;
   vec3 Vd = uCam - vP;
   float d = length(Vd), foot = max(length(dFdx(vQ)), length(dFdy(vQ))), t = uTime;
   vec3 V = Vd / d;
@@ -189,6 +192,6 @@ void main() {
     c = mix(c, lily.rgb * E * .8, lily.a);
     cover = mix(cover, 1., lily.a);
   }
-  gl_FragColor = vec4(c, mix(cover, 1., foam));
+  gl_FragColor = vec4(c, mix(cover, 1., foam)) * in_;
 }
 `;
