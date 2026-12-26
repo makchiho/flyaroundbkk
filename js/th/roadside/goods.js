@@ -76,4 +76,8 @@ export const BOARDS = [
   ['ลานจอดรถ 20.-', '#12439b', '#fff'],
   ['นกแก้ว  NOK KAEO', '#0f8a5f', '#ffe14d'],
 ];
-export const board = (text) => Math.max(0, BOARDS.findIndex((b) => b[0].startsWith(text)));
+export const board = (text) =>
+  Math.max(
+    0,
+    BOARDS.findIndex((b) => b[0].startsWith(text)),
+  );

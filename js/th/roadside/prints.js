@@ -15,7 +15,9 @@ const ban = (f) => (p) => (p.fill(RED), p.disc(64, 64, 63, RED), p.disc(64, 64, 
     (f, col = YEL) =>
     (p) => (p.fill(col), p.shape([[64, 5], [123, 64], [64, 123], [5, 64]], null, INK, 4), f(p)), // prettier-ignore
   bend = (d) => warn((p) => (p.path(d, INK, 11), p)),
-  info = (f, col = '#1450ad') => (p) => (p.fill(col), p.round(6, 6, 116, 116, 9, null, '#fff', 4), f(p));
+  info =
+    (f, col = '#1450ad') =>
+    (p) => (p.fill(col), p.round(6, 6, 116, 116, 9, null, '#fff', 4), f(p));
 const mirror = (f) => (p, w, h) => {
   p.c.translate(128, 0);
   p.c.scale(-1, 1);
@@ -25,8 +27,10 @@ const man = (p, x, y, s, col = INK) => {
   p.disc(x, y - 17 * s, 5.5 * s, col);
   p.path(`M${x} ${y - 11 * s} L${x - 1 * s} ${y + 4 * s} L${x - 9 * s} ${y + 19 * s} M${x - 1 * s} ${y + 4 * s} L${x + 7 * s} ${y + 10 * s} L${x + 9 * s} ${y + 20 * s} M${x} ${y - 8 * s} L${x + 9 * s} ${y + 1 * s} M${x} ${y - 8 * s} L${x - 9 * s} ${y + 2 * s}`, col, 6 * s, 'round'); // prettier-ignore
 };
-const elephant = 'M27 84 L27 62 C27 46 40 40 58 41 L72 42 C74 34 86 31 94 37 C102 42 102 52 101 60 C100 70 103 80 108 84 C104 89 97 86 95 78 C94 72 92 68 88 66 L84 66 L84 90 L74 90 L73 74 L52 74 L51 90 L41 90 L40 72 L34 66 L32 84 Z',
-  cow = 'M28 88 L30 62 L26 56 L30 48 L78 48 L86 38 L84 32 L91 36 L99 34 L97 40 L104 50 L100 55 L90 54 L84 66 L84 90 L77 90 L75 70 L46 70 L42 90 L35 90 L36 70 Z',
+const elephant =
+    'M27 84 L27 62 C27 46 40 40 58 41 L72 42 C74 34 86 31 94 37 C102 42 102 52 101 60 C100 70 103 80 108 84 C104 89 97 86 95 78 C94 72 92 68 88 66 L84 66 L84 90 L74 90 L73 74 L52 74 L51 90 L41 90 L40 72 L34 66 L32 84 Z',
+  cow =
+    'M28 88 L30 62 L26 56 L30 48 L78 48 L86 38 L84 32 L91 36 L99 34 L97 40 L104 50 L100 55 L90 54 L84 66 L84 90 L77 90 L75 70 L46 70 L42 90 L35 90 L36 70 Z',
   truck = 'M34 62 L70 62 L70 40 L34 40 Z M73 62 L73 46 L86 46 L94 56 L94 62 Z';
 export const PLATES = [
   (p) => (ban(() => {})(p), p.disc(64, 64, 49, BLUE), slash(p), p.turned(64, 64, -Math.PI / 4, () => p.fill(RED, -52, -6, 104, 12))), // 0 no stopping
@@ -95,13 +99,21 @@ export const PLATES = [
   (p) => (p.fill('#fff'), p.round(4, 4, 120, 120, 6, null, BLUE, 5), p.text('จุดชม', 64, 40, 34, 100, { font: 700, fill: BLUE }), p.text('วิว', 64, 84, 46, 100, { font: 700, fill: BLUE })),
 ]; // prettier-ignore
 // ---- menus and A-boards, 128 x 192 ----
-const list = (bg, fg, head, rows, line = fg) => (p, w, h) => {
-  p.fill(bg).round(5, 5, w - 10, h - 10, 5, null, line, 2).text(head, w / 2, 26, 25, w - 20, { font: 700, fill: fg });
-  rows.forEach(([a, b], i) => {
-    const y = 56 + (i * (h - 72)) / Math.max(1, rows.length - 0.4);
-    p.text(a, 13, y, 16, w - 54, { align: 'left', fill: fg, font: 500 }).text(b, w - 12, y, 18, 38, { align: 'right', fill: line, font: 700 });
-  });
-};
+const list =
+  (bg, fg, head, rows, line = fg) =>
+  (p, w, h) => {
+    p.fill(bg)
+      .round(5, 5, w - 10, h - 10, 5, null, line, 2)
+      .text(head, w / 2, 26, 25, w - 20, { font: 700, fill: fg });
+    rows.forEach(([a, b], i) => {
+      const y = 56 + (i * (h - 72)) / Math.max(1, rows.length - 0.4);
+      p.text(a, 13, y, 16, w - 54, { align: 'left', fill: fg, font: 500 }).text(b, w - 12, y, 18, 38, {
+        align: 'right',
+        fill: line,
+        font: 700,
+      });
+    });
+  };
 const chalk = (a, b, d, bg = '#20231f', fg = '#f4efe0') => (p, w, h) => {
   p.fill('#6a4526').fill(bg, 7, 7, w - 14, h - 14);
   p.text(a, w / 2, 46, 32, 104, { font: 600, fill: fg }).text(b, w / 2, 100, 42, 104, { font: 700, fill: '#ffd85a' }).text(d, w / 2, 152, 19, 104, { font: 400, fill: fg });
@@ -129,7 +141,10 @@ export const BILLS = [
   (p, w, h) => {
     p.fill(p.fade(0, 0, 0, h, '#8fd0f0', '#e8f6ea'));
     p.shape([[0, 190], [120, 96], [220, 170], [330, 80], [512, 196], [512, 256], [0, 256]], '#5d9b63').shape([[0, 226], [200, 186], [512, 216], [512, 256], [0, 256]], '#e8c84c'); // prettier-ignore
-    p.round(318, 92, 150, 118, 10, '#fff').round(330, 104, 126, 66, 6, '#2f8f5c').disc(393, 137, 22, '#ffe14d').text('5 กก.', 393, 190, 26, 120, { fill: '#2f8f5c' });
+    p.round(318, 92, 150, 118, 10, '#fff')
+      .round(330, 104, 126, 66, 6, '#2f8f5c')
+      .disc(393, 137, 22, '#ffe14d')
+      .text('5 กก.', 393, 190, 26, 120, { fill: '#2f8f5c' });
     p.text('ข้าวหอมทุ่งทอง', 160, 74, 50, 300, { font: 700, fill: '#1d5a34' }).text('หอมจากนา ถึงจานคุณ', 160, 122, 27, 290, { fill: '#25502f' }).text('GOLDEN FIELD RICE', 160, 228, 22, 280, { font: 500, fill: '#5b4310' }); // prettier-ignore
   },
   (p, w, h) => {
@@ -147,7 +162,17 @@ export const BILLS = [
   (p, w, h) => {
     p.fill(p.fade(0, 0, 0, h, '#0b2a4a', '#1c6a8c', '#7fd0c8'));
     p.shape([[260, 256], [290, 90], [330, 60], [360, 110], [372, 256]], '#23493c').shape([[390, 256], [410, 130], [450, 104], [486, 150], [500, 256]], '#2f5f4c').fill('#58c4bd', 0, 206, 512, 50); // prettier-ignore
-    p.shape([[70, 214], [220, 214], [240, 196], [206, 204], [84, 204], [58, 192]], '#7a4420');
+    p.shape(
+      [
+        [70, 214],
+        [220, 214],
+        [240, 196],
+        [206, 204],
+        [84, 204],
+        [58, 192],
+      ],
+      '#7a4420',
+    );
     p.text('เกาะฟ้าใส รีสอร์ท', 190, 62, 48, 340, { font: 700, fill: '#fff' }).text('ห้องริมทะเล เริ่ม 1,290.-', 190, 114, 28, 330, { fill: '#ffe9b0' }).text('45 กม. ข้างหน้า', 180, 160, 26, 320, { fill: '#fff' }); // prettier-ignore
   },
   (p, w, h) => {
@@ -193,7 +218,10 @@ export const POSTERS = [
   tall('#f07a12', (p, w) => (p.text('วิน', w / 2, 60, 60, 110, { font: 700, fill: '#111' }).text('12', w / 2, 158, 96, 110, { font: 700, fill: '#fff' }))),
 ]; // prettier-ignore
 // ---- small labels, 128 x 48 ----
-const tag = (t, bg = '#fff', fg = '#c0141c', px = 34) => (p, w, h) => p.fill(bg).text(t, w / 2, h / 2 + 2, px, w - 10, { font: 700, fill: fg });
+const tag =
+  (t, bg = '#fff', fg = '#c0141c', px = 34) =>
+  (p, w, h) =>
+    p.fill(bg).text(t, w / 2, h / 2 + 2, px, w - 10, { font: 700, fill: fg });
 export const TAGS = [
   tag('20.-'),
   tag('กก. 40.-'),

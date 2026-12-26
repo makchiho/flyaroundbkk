@@ -2,7 +2,16 @@
 // All places in the stand's own metres: u along its front, v towards the road, where the customers are.
 import { BOARDS } from './goods.js';
 const at = (...t) => t.map((s) => BOARDS.findIndex((b) => b[0].startsWith(s))).filter((i) => i >= 0);
-const S = (goods, boards, more = {}) => ({ goods, boards, stand: [0, 1.15], keeper: [0, -0.75], seats: [], lamps: [[0, 0.6, 1.9, 0.12]], open: [6, 22], ...more });
+const S = (goods, boards, more = {}) => ({
+  goods,
+  boards,
+  stand: [0, 1.15],
+  keeper: [0, -0.75],
+  seats: [],
+  lamps: [[0, 0.6, 1.9, 0.12]],
+  open: [6, 22],
+  ...more,
+});
 // prettier-ignore
 export const STANDS = {
   cartGrill: S('grill', at('ไก่ย่าง', 'หมูปิ้ง'), { open: [5, 21] }),

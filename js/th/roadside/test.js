@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { runJobs, jobs } from '../../hooks.js';
+import { ROAD_VS, ROAD_FS } from '../../shade/road.js';
 import { lookRound } from '../../sector.js';
 import * as pile from './pile.js';
 import * as sheet from './sheet.js';
@@ -25,7 +26,8 @@ E.resize(innerWidth, innerHeight);
   E.renderer.clear();
   E.G.tCover.value = d;
 }
-const floorVS = 'varying vec3 vP,vN;void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}';
+const floorVS =
+  'varying vec3 vP,vN;void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}';
 const floorFS = `varying vec3 vP,vN;
 void main(){
   vec3 N=normalize(vN);
@@ -37,8 +39,7 @@ void main(){
 }`;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), E.mat(floorVS, COMMON + floorFS, {}, {}));
 E.scene.add(floor);
-sheet.init();
-await sheet.ready();
+await sheet.init();
 const uSig = { value: Array.from({ length: 48 }, (_, i) => new THREE.Vector2(i % 3, 10 + i)) };
 pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig });
 const T = new THREE.Vector3(),
@@ -59,6 +60,24 @@ const S = (window.S = {
     });
     pile.set('t' + sets++, { kinds, rows });
   },
+  // a straight road along x: width, class and flags as in js/worker.js; its middle at z, from x0 to x1
+  road(w, c, f, z = 0, x0 = -120, x1 = 120, y = 0.02) {
+    const g = new THREE.BufferGeometry(), P = [], A = [], I = [];
+    for (let x = x0, k = 0; x <= x1; x += 10, k++) {
+      P.push(x, y, z - w / 2, x, y, z + w / 2);
+      A.push(-w / 2, x - x0, w, c + f * 16, w / 2, x - x0, w, c + f * 16);
+      if (k) I.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2);
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('aR', new THREE.Float32BufferAttribute(A, 4));
+    g.setIndex(I);
+    const m = new THREE.Mesh(g, E.mat(ROAD_VS, COMMON + ROAD_FS, { uCell: { value: new THREE.Vector3() }, uPull: { value: E.PULL }, uPh: { value: new THREE.Vector4() } }, { transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: 2 }));
+    m.frustumCulled = false;
+    m.renderOrder = 1;
+    E.scene.add(m);
+    (S.roads ??= []).push(m);
+  },
+  noRoads() { for (const m of S.roads || []) E.scene.remove(m); S.roads = []; },
   row(names, gap = 2, z = 0, v = 0) {
     S.put(names.map((n, i) => [n, (i - (names.length - 1) / 2) * gap, 0, z, 0, 1, v + i]));
   },

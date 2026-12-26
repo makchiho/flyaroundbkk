@@ -3,7 +3,7 @@ import { land, KIND } from '../../land/index.js';
 import { O, toScene, toCountry, home } from '../../land/frame.js';
 import * as solid from '../../play/solid.js';
 import { region } from '../../sound/place.js';
-import { sets as cables } from '../../mod/cables.js';
+import { sets as cables, STEP } from '../../mod/cables.js';
 import { lampSets } from '../../lights.js';
 import { clock } from '../../play/online/clock.js';
 import { SITES } from './sites.js';
@@ -127,7 +127,7 @@ export function wires(x, z, r) {
   for (const o of cables.values()) {
     const dx = o.frame[0] - O.x - x,
       dz = o.frame[1] - O.z - z;
-    for (let i = 0; i < o.length; i += 8) {
+    for (let i = 0; i < o.length; i += STEP) {
       if (o[i + 7] < 0) continue; // the line into a house
       const ax = o[i] + dx,
         az = -o[i + 1] + dz,

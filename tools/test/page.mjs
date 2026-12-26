@@ -1,8 +1,9 @@
-// node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] : starts the whole page on a card that draws nothing, lets some
+// node tools/test/page.mjs [lon,lat,dist,yaw,pitch,height] [--phone] [--win] : starts the whole page on a card that draws nothing, lets some
 // frames go by, moves the scene to another frame of the country and back, and says what went wrong. LOUD=1 shows messages as they come.
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, card, said, lost, lacking } from './dummy/page.mjs';
+globalThis.FORCE_WIN = process.argv.includes('--win') || undefined; // the shaders for Windows
 const a = process.argv.slice(2),
   at = a.find((q) => /^[\d.]+,/.test(q)) || '100.605,14.125,300,60,22,8', // near the edge between two frames, on Bangkok's rim
   t0 = Date.now(),
@@ -87,7 +88,7 @@ const less = (a, b) => {
   return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
 };
 const gone = less(was, moved),
-  strange = less(moved, was),
+  strange = near ? less(moved, was) : [], // far from an edge no whole step can be made there, and what follows the eye would lag behind
   after = [...less(was, now).map((q) => '- ' + q), ...less(now, was).map((q) => '+ ' + q)];
 console.log(
   was.length,
@@ -102,14 +103,16 @@ console.log(
 for (const q of [...strange.map((q) => 'there: ' + q), ...after.map((q) => 'back: ' + q)].slice(0, +process.env.LINES || 30)) console.log('  ' + q); // prettier-ignore
 // shaders and their uniforms
 const seen = new Set();
+let broken = 0; // shaders that no card would take
 for (const S of [E.scene, E.shadowScene]) S?.traverse((o) => [o.material].flat().forEach((m) => {
   const L = lacking(m).filter((n) => n !== 'uB'); // (only the big vehicles call what reads it)
+  if (L.some((n) => n.includes('('))) broken++;
   if (L.length && !seen.has(o.name + L)) (seen.add(o.name + L), console.log('  uniforms not set:', o.name || o.type, L.join(' ')));
 })); // prettier-ignore
 if (lost.size) console.log('  files not there:', [...lost].slice(0, 12).join(' '));
 const bad = new Map();
 for (const [kind, text] of said) bad.set(kind + ' ' + text.slice(0, 700), 1 + (bad.get(kind + ' ' + text.slice(0, 700)) || 0));
 for (const [text, n] of bad) console.log(`${n} x ${text}`);
-const fault = said.some((q) => q[0] === 'error') || strange.length || after.length;
+const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken;
 console.log(fault ? 'page: FAULTS' : 'page ok');
 process.exit(fault ? 1 : 0);
