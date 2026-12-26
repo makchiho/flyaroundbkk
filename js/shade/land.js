@@ -105,6 +105,11 @@ void main() {
       H = mix(H, W.a * .012 - .02, way);
       ao = mix(ao, .8 + .3 * W.a, way);
     }
+    // some steps away the blades hide the ground, also where the card draws none of them
+    vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
+    lawn.w *= smoothstep(3., 18., d) * (1. - way);
+    a = mix(a, lawn.rgb * (.55 + .45 * A.a + .15 * n2.b), lawn.w * .85);
+    H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
     float row = dot(vec2(vQ.x, -vQ.y), vec2(-e.y, e.x));
