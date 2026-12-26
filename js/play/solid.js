@@ -690,7 +690,8 @@ export function inside(x, z, r, y, h) {
       }
   return [...seen];
 }
-export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
+// still: only what stands for good; a passing car or train is no wall to the ear
+export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   R.ax = ax + O.x;
   R.ay = ay;
   R.az = az + O.z;
@@ -728,7 +729,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
       j += sz;
     }
   }
-  for (const s of movers) best = Math.min(best, s.cut(R));
+  if (!still) for (const s of movers) best = Math.min(best, s.cut(R));
   // and the land itself: looked at every two metres
   const l = Math.hypot(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;

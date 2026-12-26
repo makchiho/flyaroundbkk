@@ -54,26 +54,22 @@ let mods = null,
 // ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
 const BIN = 125,
   trees = new Map(), // how many in each square of 125 m
-  ways = new Map(),
-  rails = new Map();
+  ways = new Map(); // their heights are above the ground, not above the sea
 const spot = (x, z) => floor(x / BIN) + ',' + floor(z / BIN);
 export function init() {
   hooks.cell.push((cell, D) => {
     const k = cell.key,
       x = cell.mid.x - E.S / 2,
       z = cell.mid.z + E.S / 2,
-      R = [],
-      L = [];
+      R = [];
     for (const r of roads(D)) {
-      const out = r.c >= 8 ? L : r.c <= 6 ? R : null;
-      if (!out) continue;
-      for (let i = 0; i < r.x.length; i += out === R ? 2 : 1) {
+      if (r.c > 6) continue;
+      for (let i = 0; i < r.x.length; i += 2) {
         const p = roadPoint(cell, r, i);
-        out.push(p[0], r.h ? r.h[i] : 0, p[1], out === R ? (r.c <= 4 ? 1 - r.c * 0.14 : 0.12) : 1);
+        R.push(p[0], r.h ? r.h[i] : 0, p[1], r.c <= 4 ? 1 - r.c * 0.14 : 0.12);
       }
     }
     if (R.length) ways.set(k, R);
-    if (L.length) rails.set(k, L);
     if (D.t) {
       const T = new Map();
       for (let i = 0; i < D.t.length; i += 4) {
@@ -83,9 +79,9 @@ export function init() {
       trees.set(k, T);
     }
   });
-  hooks.drop.push((c) => [trees, ways, rails].forEach((m) => m.delete(c.key)));
+  hooks.drop.push((c) => [trees, ways].forEach((m) => m.delete(c.key)));
   hooks.shift.push((dx, dz) => {
-    [trees, ways, rails].forEach((m) => m.clear());
+    [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
     given = [];
@@ -108,7 +104,7 @@ const cellsNear = (e, r) => {
   return out;
 };
 // how loud a list of points is together, which is nearest, and how many there are
-function hear(map, e, r) {
+function hear(map, e, up, r) {
   let sum = 0,
     best = 1e9,
     p = null,
@@ -117,7 +113,7 @@ function hear(map, e, r) {
     const L = map.get(k);
     if (!L) continue;
     for (let i = 0; i < L.length; i += 4) {
-      const d = hypot(L[i] - e.x, L[i + 1] - e.y, L[i + 2] - e.z);
+      const d = hypot(L[i] - e.x, L[i + 1] - up, L[i + 2] - e.z);
       if (d > r) continue;
       n++;
       sum += L[i + 3] / (1 + (d / 28) ** 2);
@@ -328,7 +324,7 @@ export function thunder(dist = 1500, power = 0.6, wait = 0, at) {
       cl(0.45 + 0.75 * power, 0.2, 1.2) *
       pow({ near: 500, mid: 1400, far: 3500, horizon: 8000 }[name] / max(150, dist), 0.7) *
       0.9;
-  desk.shot('thunder.' + name, { gain: g, delay: wait, patience: 4, vary: 0.2, ...(at && dist > 900 ? { x: at.x, y: 400, z: at.z, ref: 1e5, reach: 1e6 } : {}) }); // prettier-ignore
+  desk.shot('thunder.' + name, { gain: g, delay: wait, patience: 4, vary: 0.2, ...(at && dist > 900 ? { x: at.x, y: desk.ear.y + 400, z: at.z, ref: 1e5, reach: 1e6 } : {}) }); // prettier-ignore
 }
 
 // ---- the ear and what is around it ----
@@ -432,9 +428,10 @@ function revs(kind, v) {
 let sim = null,
   river = null;
 import('../traffic.js').then((m) => ([sim, river] = [m.sim, m.river]));
-function traffic(e, dt) {
+// up: how high the ear is above the ground; the country itself reaches 2500 m above the sea, and the heights of the cars count from there
+function traffic(e, up, dt) {
   const L = [];
-  if (sim && e.y < 160)
+  if (sim && up < 160)
     for (const v of sim.cars) {
       const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
       if (d > 90 || v.fade > 0.5) continue;
@@ -466,11 +463,10 @@ function traffic(e, dt) {
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
-    const lag = land.on ? land.at(v.x, -v.y) : 0;
     m.set({
       gain: 0.95 * m.here * m.here,
       x: v.x,
-      y: v.h + lag + 0.7,
+      y: v.h + 0.7,
       z: -v.y,
       rpm: revs(m.kind, v.v),
       load: m.pull,
@@ -620,13 +616,13 @@ export function update(dt, eye) {
   glance(ear, up);
   if (flying && b.state) fly(b.state);
   else park();
-  traffic(ear, passed);
+  traffic(ear, up, passed);
   passers.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
     if (up < 700) {
-      R = hear(ways, ear, 220);
+      R = hear(ways, ear, up, 220);
       W = wood(ear);
     } else R = { sum: 0, d: 1e9, n: 0 };
     follow(ear);
