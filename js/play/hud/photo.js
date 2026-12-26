@@ -70,6 +70,11 @@ export function photo({ E, C }, { where, done, taken }) {
     if (touch.size === 2) {
       const o = [...touch].find(([i]) => i !== e.pointerId)[1];
       zoom.value = +zoom.value * (hypot(p.x - o.x, p.y - o.y) / max(20, hypot(e.clientX - o.x, e.clientY - o.y)));
+      // both fingers the same way: the camera itself moves, aside and up; each of the two brings its half
+      const m = (cam.fov / 50) * 0.011;
+      cam.x -= cos(cam.yaw) * dx * m;
+      cam.z -= sin(cam.yaw) * dx * m;
+      cam.y += dy * m;
     } else {
       cam.yaw -= dx * k;
       cam.pit = min(1.5, max(-1.5, cam.pit + dy * k));
