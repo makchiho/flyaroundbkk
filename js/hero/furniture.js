@@ -440,6 +440,7 @@ export async function init() {
           range: less ? range * 0.5 : range,
           max: less ? max >> 1 : max,
           shadow,
+          stands: !!shadow || ['cabinet', 'totem'].includes(name), // no shadow, and yet nobody walks through
           fs: FS,
           uniforms,
         });

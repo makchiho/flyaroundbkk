@@ -52,6 +52,7 @@ export class Props {
     range = 600,
     max = 4000,
     shadow = true, // or a simpler model that throws the same shadow
+    stands = !!shadow, // the player bumps into it (js/play/places.js)
     fs = LM_FS,
     vs = PROP_VS,
     uniforms = {},
@@ -59,7 +60,7 @@ export class Props {
     order = 0,
     material = {},
   }) {
-    this.stands = vs === PROP_VS && !!shadow; // the player bumps into it (js/play/places.js)
+    this.stands = vs === PROP_VS && stands;
     this.range = range;
     this.max = max;
     this.cells = new Map();
