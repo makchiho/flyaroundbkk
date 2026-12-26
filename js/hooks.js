@@ -77,6 +77,8 @@ export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
+// is anything left to do that does not rest?
+export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?
 export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
 // everything that belongs to no place, to the end (see recentre() in js/engine.js)
@@ -95,7 +97,7 @@ export function runJobs(ms = 3, eye = null, streets = false) {
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
-  while (jobs.some((j) => !rests(j.of)) && performance.now() - t < ms) {
+  while (atWork() && performance.now() - t < ms) {
     let plain = -1,
       near = -1,
       best = Infinity;

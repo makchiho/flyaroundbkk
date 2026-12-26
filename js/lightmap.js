@@ -27,6 +27,7 @@ export const steps = (it, done) => {
   };
   later(go);
 };
+// (the height is that above the sea, so in the hills it holds the ground as well)
 // Puts a finished map on the sheet. slot: which uniforms it takes, finest maps first; x, y: its north-west corner in plan metres;
 // cell: metres to a dot; at: its corner on the sheet; map: r, g, b, height / 32 for every dot
 function* lay({ slot, x, y, cell, w, h, at }, map) {
@@ -169,8 +170,13 @@ let city = null,
   asked = [];
 const at = [0, 0, 0, 0]; // what city(x, y) has found
 const avenues = (f) => (city ? f(city) : asked.push(f));
+let laid = null; // the avenues of Bangkok, to be put back
+/** The slot of the avenues for a town elsewhere, as for lay(); without one Bangkok's come back. The steps of a generator, for steps() */
+export const elsewhere = (place, map) =>
+  place ? lay({ ...place, slot: 3, at: [0, 0] }, map) : laid ? lay(...laid) : [][Symbol.iterator]();
 export function setAvenues({ x, y, cell, w, h, map }) {
-  steps(lay({ slot: 3, x, y, cell, w, h, at: [0, 0] }, map));
+  laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
+  steps(lay(...laid));
   city = (px, py) => {
     const u = Math.max(0, Math.min(w - 1.001, (px - x) / cell - 0.5)),
       v = Math.max(0, Math.min(h - 1.001, (y - py) / cell - 0.5)),

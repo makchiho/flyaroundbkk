@@ -40,6 +40,8 @@ const ask = (w, msg, then) => {
   waiting.set(id, then);
   w.postMessage({ id, ...msg });
 };
+/** A question of others (js/land/forest.js), taken when the worker has little else to do. -> whether it was */
+export const spare = (msg, then) => hands[1].busy < 2 && (ask(hands[1], msg, then), true);
 export function open(r, phone, lite) {
   renderer = r;
   gl = r.getContext();
@@ -98,7 +100,8 @@ function takeHeights(w, q, o) {
     for (let v = r >> 4; v <= (r + hh - 1) >> 4; v++)
       for (let u = c >> 4; u <= (c + ww - 1) >> 4; u++) {
         let lo = 1e9,
-          hi = -1e9;
+          hi = -1e9,
+          wet = 0;
         for (let j = v * 16; j < v * 16 + 16; j++)
           for (let i = u * 16; i < u * 16 + 16; i++) {
             const h = w.a[(j * N + i) * 2],
@@ -106,9 +109,12 @@ function takeHeights(w, q, o) {
             if (h < lo) lo = h;
             if (h > hi) hi = h;
             if (s > hi) hi = s;
+            if (s > h - 0.3) wet |= 1;
+            if (s < h + 26) wet |= 2;
           }
         w.low[v * 32 + u] = lo;
         w.high[v * 32 + u] = hi;
+        w.wet[v * 32 + u] = wet;
       }
     write(tLand, gl.TEXTURE_2D, (w.l % 3) * N + c, Math.floor(w.l / 3) * N + r, 0, ww, hh, a, q.r, x, y, gl.RG, gl.FLOAT);
   });

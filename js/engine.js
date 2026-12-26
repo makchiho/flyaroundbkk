@@ -5,12 +5,13 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, exposure, hour, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
+export { AIR, exposure, followClock, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
-import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { wind } from './shade/wind.js';
+import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -21,7 +22,7 @@ import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
-import { around, begin, country, own } from './country.js';
+import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -47,6 +48,7 @@ export const G = {
   uStrike: v(new V3(0, 0.2, -1)), // towards the last stroke of lightning
   tCover: v(null), // what hangs overhead near the eye (rain.js)
   uCover: v(new V4(0, 0, 1 / 200, 0)),
+  uCoverY: v(0),
   tSky: v(null),
   tNoise: v(null),
   tS0: v(null),
@@ -65,6 +67,10 @@ export const G = {
   uLoc: v(new V4(1e6, 0, 1, 1)), // the whole sheet, laid over the town so that the map round the eye lies true (sheetFrom)
   uEye: v(new V3()),
   uFace: v(new V3()),
+  uWind: wind.uWind, // js/shade/wind.js
+  uGust: wind.uGust,
+  uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
 };
 const ZERO = v(new V3());
@@ -894,15 +900,15 @@ export function stream(eye, focus) {
     pz = focus.z * 0.6 + eye.z * 0.4,
     R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
   const want = [],
-    call = (k, d) => d < R + 3200 && !files.has(k) && want.push([Math.max(0, d - 3200), k]);
+    call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
   for (const k of index.files) {
     const [x, z] = fileXY(k);
     call(k, Math.hypot(x - px, z - pz));
   }
-  around(px + O.x, -(pz + O.z), R + 3200, call);
+  around(px + O.x, -(pz + O.z), R + HALF, call);
   for (const [k, f] of files) {
     const [x, z] = fileXY(k);
-    if (f.cells && Math.hypot(x - px, z - pz) - 3200 > R * 1.12 + 1000) drop(k, f);
+    if (f.cells && past(Math.hypot(x - px, z - pz), R)) drop(k, f);
   }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
@@ -964,7 +970,7 @@ function plans() {
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > PLAN * 1.35 && !jobs.length) {
+      if (!c.wild && c.d > PLAN * 1.35 && !atWork()) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
@@ -988,7 +994,7 @@ function plans() {
     });
 }
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
+  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
@@ -1062,30 +1068,25 @@ const far = (k, on) =>
 export const farAdd = (k, m) => {
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k).push(m);
+  added?.push([k, m]);
 };
+let added = null; // what comes while beyond() is at work
 // the far view of another part of the country, in ribbons measured from the middle of its frame (js/horizon.js). -> what takes it away
 function beyond({ sky, major }, X, Z) {
-  const keys = new Set([...Object.keys(sky), ...Object.keys(major)]),
-    had = new Set(quarters.keys());
-  farSky(sky);
+  const of = `${X} ${Z} `,
+    mine = (added = []);
+  farSky(sky, of);
   const sheets = farRoads(major, X * 80000, Z * 80000, true);
+  added = null;
   return () => {
-    for (const k of keys) {
-      for (const m of groups.get(k) || []) m.free?.();
-      groups.delete(k);
+    // a square on the edge of a frame has something of its neighbour as well, which stays
+    for (const [k, m] of mine) {
+      m.free?.();
+      const L = groups.get(k);
+      L.splice(L.indexOf(m), 1);
+      if (!L.length) groups.delete(k);
     }
-    for (const [id, q] of quarters)
-      if (
-        !had.has(id) &&
-        Object.keys(sky).some(
-          (k) =>
-            k
-              .split('_')
-              .map((v) => v >> 1)
-              .join('_') === id,
-        )
-      )
-        (q.free(), quarters.delete(id));
+    for (const [id, q] of quarters) if (id.startsWith(of)) (q.free(), quarters.delete(id));
     for (const r of sheets) {
       r.free();
       sheetsFar.splice(sheetsFar.indexOf(r), 1);
@@ -1367,7 +1368,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && o.renderOrder < 0) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea')) {
       o.visible = false;
       hid.push(o);
     }
@@ -1521,6 +1522,7 @@ export async function init(canvas, small) {
     uCam: G.uCam,
     uSun: G.uSun,
     uSunCol: G.uSunCol,
+    uRain: G.uRain,
     uPx: v(new V2()),
     uNF: v(new V2()),
     uNight: G.uNight,
@@ -1682,21 +1684,25 @@ const lampSet = [];
 // far stand-ins, one set per 5 km file, hidden once the detailed tile is in. Four files are drawn together, to save calls
 const quarters = new Map();
 class Quarter {
-  constructor(i, j) {
-    const x = GX + i * 10000,
-      z = -(GY + j * 10000);
+  // n: how many files across, i, j: counted in such squares
+  constructor(i, j, n = 2) {
+    const x = GX + i * n * 5000,
+      z = -(GY + j * n * 5000);
+    this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, 10000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD };
+    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
       [lo, hi] = D.ag ? span(D.ag) : [0, 0],
       s = { D, on: true, box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)) };
-    // places within the file become places within the four
+    // places within the file become places within the square
+    const { n } = this,
+      part = 65535 / n;
     for (let q = 0; q < D.a.length; q += 4) {
-      D.a[q] = D.a[q] / 2 + (i & 1) * 32767.5;
-      D.a[q + 1] = D.a[q + 1] / 2 + (j & 1) * 32767.5;
+      D.a[q] = D.a[q] / n + (i & (n - 1)) * part;
+      D.a[q + 1] = D.a[q + 1] / n + (j & (n - 1)) * part;
     }
     this.sets.push(s);
     this.old = true;
@@ -1758,13 +1764,15 @@ const span = (ag) => {
   for (let i = 0; i < ag.length; i += 2) ((lo = Math.min(lo, ag[i] - ag[i + 1])), (hi = Math.max(hi, ag[i])));
   return [lo, hi];
 };
-export function farSky(o) {
+// of: the frame of the country they belong to, '' for Bangkok's own; those are drawn sixteen files at a time, for they are thinly spread
+export function farSky(o, of = '') {
+  const s = of ? 2 : 1;
   for (const k in o) {
     const [x, z] = fileXY(k),
-      [i, j] = k.split('_').map((q) => q >> 1),
-      id = i + '_' + j;
+      [i, j] = k.split('_').map((q) => q >> s),
+      id = of + i + '_' + j;
     for (const f of hooks.data) f(o[k], x - 2500, z + 2500, 5000, k);
-    if (!quarters.has(id)) quarters.set(id, new Quarter(i, j));
+    if (!quarters.has(id)) quarters.set(id, new Quarter(i, j, 1 << s));
     farAdd(k, quarters.get(id).put(k, { a: o[k].a, b: o[k].b, ag: o[k].ag }));
     if (files.get(k)?.cells) far(k, false);
   }
@@ -1807,7 +1815,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
-      const id = k.split('_').map((q) => q >> 1) + '';
+      const id = k.split('_').map((q) => q >> (wild ? 2 : 1)) + '';
       if (!o[k][s]) continue;
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });

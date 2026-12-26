@@ -428,7 +428,7 @@ export class Shape {
         [m - 1, 1],
       ]) {
         // prettier-ignore
-        if (P[i][3] < 0.012 || !this.fine) continue;
+        if (P[i][3] < 1e-4 || !this.shows(P[i][3] * 1.5)) continue;
         const t = dir(i).map((q) => q * s), c = this.v(P[i], t, 0, 0), k = this.n; // prettier-ignore
         for (let j = 0; j <= n; j++) {
           const q = (base + i * (n + 1) + j) * 3;
