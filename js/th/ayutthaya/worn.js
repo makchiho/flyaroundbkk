@@ -214,6 +214,8 @@ export function* worn(g, plan, prof, o = {}) {
         if (m && m[0] * fx + m[1] * fy + m[2] * fz > crease) ((x += m[0]), (y += m[1]), (z += m[2]));
       }
     }
+    // the upright side of a step in the broken edge lies between twins and has no neighbour that bends with it: its own way out
+    if (x * x + y * y + z * z < 1e-9) ((x = fx), (y = fy), (z = fz));
     const l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), S = (made[c] ??= []); // prettier-ignore
     ((x *= l), (y *= l), (z *= l));
     for (let i = 0; i < S.length; i += 4) if (S[i] * x + S[i + 1] * y + S[i + 2] * z > 0.998) return S[i + 3];
