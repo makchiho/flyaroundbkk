@@ -6,6 +6,7 @@ import * as K from '../kit/parts.js';
 import * as R from '../kit/roof.js';
 import * as T from '../kit/town.js';
 import * as U from '../kit/houses.js';
+import { round4 } from '../kit/ruins.js';
 export { place } from './place.js';
 export function build(P) {
   const row = (z, gap, list, o) =>
@@ -29,6 +30,20 @@ export function build(P) {
   );
   some(135.01, 5, 'beasts', []);
   P.part('keepers', { solid: false }, (g) => [(g) => F.singha(g, 3), (g) => F.elephant(g, 2.4), (g) => F.yaksha(g, 5), (g) => F.naga(g, [[0, 0.3, -8], [0, 0.3, -4], [0, 0.3, 0]], 0.28, 2.6, { heads: 7 })].forEach((f, i) => g.at(14 + i * 5, 0, 135, 0, 1, f))); // prettier-ignore
+  // a chedi borne by elephants, with images in niches above them
+  P.part('elephants', { solid: false }, (g) =>
+    g.at(62, 0, 126, 0, 1, (g) => {
+      g.ink('wash', 0xd8cfba, { age: 0.6 }).box(0, 0, 0, 13, 0.5, 13).box(0, 0.5, 0, 11, 3, 11).box(0, 3.5, 0, 11.6, 0.35, 11.6);
+      round4(g, 11, 4, (g, i, corner) => g.at(0, 0.5, 0, 0, 1, (g) => F.elephant(g, 2.7, { half: true, skin: 'stucco' })), {
+        corners: true,
+      });
+      g.at(0, 3.85, 0, 0, 1, (g) => {
+        g.ink('wash', 0xd8cfba, { age: 0.6 }).box(0, 0, 0, 8, 2.6, 8);
+        round4(g, 8, 3, (g) => C.niche(g, 1.7, 2.5, 0.35, { inside: (g) => F.buddha(g, 1.1, { skin: 'white', base: 0.12 }) }));
+        g.at(0, 2.6, 0, 0, 1, (g) => C.chedi(g, 11, { skin: 'wash', terraces: 0, base: 'octagon' }));
+      });
+    }),
+  );
   row(160, 12, [...['central', 'lanna', 'roof', 'city'].map((kind) => ['gate ' + kind, (g) => K.gate(g, 3, 9, { kind })]), ['belfry', (g) => K.belfry(g)], ['stair', (g) => K.nagaStair(g, 24, 4, { landings: 12 })]]); // prettier-ignore
   some(
     175,

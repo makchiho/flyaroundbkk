@@ -15,7 +15,7 @@ export const STYLE = {
   // steep and tall, glazed tiles with a border of another colour, gilded boards with a comb of flames, a chofa on every peak
   central: { mat: 'tile', field: 0xc65a1e, border: 'green', bw: 0.55, laps: 3, front: 2, back: 2, drop: 0.075, run: 0.1, thin: 0.015, board: 'gold', comb: 1, chofa: 'garuda', gable: 'gable', ground: 0x6e1a16, age: 0.15 }, // prettier-ignore
   // low and wide, eaves near the ground, narrow porches in front, plain tiles or shingles
-  lanna: { mat: 'shingle', field: 0x7c5f48, border: 'none', bw: 0, laps: 2, front: 2, back: 1, drop: 0.085, run: 0.15, thin: 0.12, board: 'mosaic', comb: 0.55, chofa: 'bird', gable: 'kanok', ground: 0x5a1c12, age: 0.55 }, // prettier-ignore
+  lanna: { mat: 'shingle', field: 0x94694a, border: 'none', bw: 0, laps: 2, front: 2, back: 1, drop: 0.085, run: 0.15, thin: 0.12, board: 'mosaic', comb: 0.55, chofa: 'bird', gable: 'kanok', ground: 0x5a1c12, age: 0.55 }, // prettier-ignore
   // small, very steep above, a broad wing below
   isan: { mat: 'shingle', field: 0x70604e, border: 'none', bw: 0, laps: 2, front: 1, back: 1, drop: 0.09, run: 0.17, thin: 0.02, board: 'teak', comb: 0.4, chofa: 'plain', gable: 'carving', ground: 0x5e3a22, age: 0.6 }, // prettier-ignore
   south: { mat: 'tile', field: 0xb14a2a, border: 'green', bw: 0.4, laps: 2, front: 1, back: 1, drop: 0.07, run: 0.12, thin: 0.02, board: 'stucco', comb: 0.8, chofa: 'garuda', gable: 'stucco', ground: 0x2c4a78, age: 0.35 }, // prettier-ignore
@@ -111,7 +111,9 @@ export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads 
 /** the wall in a gable: from the ridge down along the laps to the height foot, at the frame's z = 0, facing +z */
 export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age = 0.2, frame = 'gold', bands = 0 } = {}) {
   const P = [];
-  for (const t of T) P.push([t[0], t[1]], [t[2], t[3]]);
+  // along the underside of the slopes, which hang a little
+  const m = g.sides(3, 1);
+  for (const t of T) for (let i = 0; i <= m; i++) P.push([hang(t, i / m)[0], hang(t, i / m)[1] - (g.fine ? 0.09 : 0.02)]);
   if (foot < P[P.length - 1][1] - 0.02) P.push([P[P.length - 1][0], foot]);
   // a foot over the eaves (headroom in a porch): the outline is cut there
   while (P.length > 2 && P[P.length - 2][1] <= foot) P.pop();
@@ -134,7 +136,7 @@ export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age
     const s = max(0.07, tall * 0.022);
     g.box(0, foot - s * 0.6, 0.03, half * 2, s * 1.5, s, { under: true });
     for (let k = 1; k <= bands; k++) {
-      const y = foot + ((tall * 0.86) / (bands + 1)) * k, a = at(y); // prettier-ignore
+      const y = foot + ((tall * 0.86) / (bands + 1)) * k, a = at(y + s) - 0.05; // prettier-ignore
       g.box(0, y, 0.02, a * 2, s, s * 0.8, { under: true });
       const m = max(1, round((a * 2) / (tall / (bands + 1)) / 0.9));
       for (let i = 1; i < m; i++) {
@@ -227,7 +229,8 @@ export function roof(g, o) {
       if (S.board)
         g.both((g) => T.forEach((t, i) => bargeboard(g, t, bh, { mat: S.board, comb: S.comb, heads: S.heads ?? (S.style === 'lanna' ? 1 : 1), end: S.comb > 0 || S.style === 'lanna', o: { colour: S.boardColour, age: S.age * 0.6 } }))); // prettier-ignore
       g.push().move(0, 0, -max(0.25, bh * 1.2));
-      pediment(g, T, foot, { mat: S.gable, colour: S.ground, age: S.age * 0.6, frame: S.frame === undefined ? (S.board === 'mosaic' ? 'gold' : S.board) : S.frame, bands: S.bands ?? (S.style === 'lanna' ? 3 : 0) }); // prettier-ignore
+      if (S.gable)
+        pediment(g, T, foot, { mat: S.gable, colour: S.ground, age: S.age * 0.6, frame: S.frame === undefined ? (S.board === 'mosaic' ? 'gold' : S.board) : S.frame, bands: S.bands ?? (S.style === 'lanna' ? 3 : 0) }); // prettier-ignore
       g.pop();
       if (S.chofa)
         g.at(0, T[0][1] + bh * 0.4, 0, 0, 1, (g) =>

@@ -1,0 +1,384 @@
+# What can be played
+
+Names for `sound.play(name, …)` and `sound.loop(name, …)` of js/mod/sound.js. Written by `node tools/sound/names.mjs`, do not edit.
+`n`: so many different ones, chosen by chance (or `k`). `goes on`: made for `loop`; `play` cuts out a piece (`last` seconds).
+The loudness is in LUFS at so many metres; beyond the last number it is not heard at all.
+
+## for the famous places
+
+`P.sound(kind, x, y, z, { r, gain, every })` of js/th/kit/place.js knows these kinds. Each is several sounds that come and go with the hour
+(js/sound/standing.js). `r`: clearly heard within so many metres, gone at two and a half times as many. `every`: seconds between two strokes or
+calls, on the common clock; leave it out for what suits the kind. Any name of the lists below may be a kind as well.
+Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.
+
+- `bell`: temple.bell every 45 s
+- `bells`: temple.chimes
+- `gong`: temple.gong every 90 s
+- `drum`: temple.drum every 70 s
+- `chant`: temple.chant
+- `market`: crowd.market, crowd.night, vendor.call every 19 s, talk.woman every 8 s, mortar every 16 s, knife every 11 s
+- `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
+- `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
+- `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
+- `school`: crowd.school
+- `station`: station.speaker every 50 s, station.chime every 100 s
+- `water`: water.stream
+- `waterfall`: water.fall
+- `stream`: water.stream
+- `canal`: water.lap
+- `fountain`: water.stream
+- `surf`: sea.wave every 7 s, water.lap
+- `drip`: drip every 3 s
+- `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
+- `pigeons`: bird.dove every 9 s, bird.flap every 21 s
+- `forest`: bird.forest every 11 s, bird.barbet every 28 s, bird.hill every 31 s, gecko.tokay every 60 s, cicada.forest
+- `cicadas`: cicada.noon
+- `crickets`: cricket
+- `frogs`: frog.paddy, frog.tree every 13 s
+- `monkeys`: monkey.chatter every 17 s
+- `elephants`: elephant.rumble every 34 s, elephant.trumpet every 210 s
+- `dogs`: dog.bark every 55 s
+- `rooster`: bird.rooster every 40 s, bird.hen every 23 s
+- `wind`: wind.high
+- `leaves`: wind.leaves
+- `bamboo`: bamboo every 12 s, wind.leaves
+- `boats`: water.stroke every 9 s, water.lap
+- `tv`: tv
+
+
+## bird
+- `bird.koel` n 4, -28 at 25 m, to 500 m
+- `bird.bulbul` n 6, -31 at 8 m, to 130 m
+- `bird.myna` n 5, -31 at 8 m, to 120 m
+- `bird.sparrow` n 6, -36 at 6 m, to 70 m
+- `bird.dove` n 4, -32 at 8 m, to 140 m
+- `bird.spotted` n 3, -31 at 10 m, to 200 m
+- `bird.barbet` n 3, -34 at 15 m, to 260 m
+- `bird.hill` n 4, -31 at 20 m, to 350 m
+- `bird.forest` n 7, -33 at 12 m, to 240 m
+- `bird.nightjar` n 3, -34 at 14 m, to 260 m
+- `bird.owl` n 3, -35 at 15 m, to 260 m
+- `bird.hornbill` n 3, -28 at 25 m, to 500 m
+- `bird.rooster` n 5, -24 at 12 m, to 420 m
+- `bird.hen` n 5, -35 at 4 m, to 40 m
+- `bird.duck` n 4, -31 at 6 m, to 90 m
+- `bird.flap` n 4, -33 at 4 m, to 50 m
+
+## gecko
+- `gecko.tokay` n 4, -27 at 6 m, to 160 m
+- `gecko.house` n 5, -36 at 3 m, to 40 m
+
+## dog
+- `dog.bark` n 8, -26 at 6 m, to 260 m
+- `dog.howl` n 3, -30 at 10 m, to 420 m
+- `dog.whine` n 3, -36 at 3 m, to 40 m
+
+## cat
+- `cat.meow` n 4, -32 at 4 m, to 60 m
+
+## monkey
+- `monkey.chatter` n 4, -30 at 7 m, to 130 m
+
+## gibbon
+- `gibbon` n 3, -27 at 60 m, to 1800 m
+
+## buffalo
+- `buffalo` n 3, -28 at 6 m, to 260 m
+
+## cow
+- `cow` n 3, -27 at 7 m, to 380 m
+
+## goat
+- `goat` n 3, -30 at 6 m, to 160 m
+
+## elephant
+- `elephant.trumpet` n 3, -19 at 12 m, to 900 m
+- `elephant.rumble` n 3, -28 at 6 m, to 260 m
+
+## frog
+- `frog.tree` n 4, -31 at 5 m, to 90 m
+
+## cicada
+- `cicada.dusk` n 4, -32 at 15 m, to 320 m
+- `cicada.noon` goes on, -33 at 3 m, to 200 m
+- `cicada.forest` goes on, -35 at 3 m, to 200 m
+
+## cricket
+- `cricket` goes on, -38 at 3 m, to 200 m
+
+## frog
+- `frog.bull` goes on, -32 at 3 m, to 200 m
+- `frog.paddy` goes on, -34 at 3 m, to 200 m
+
+## water
+- `water.stream` goes on, -33 at 3 m, to 90 m
+- `water.fall` goes on, -26 at 12 m, to 700 m
+- `water.lap` goes on, -36 at 3 m, to 60 m
+
+## sea
+- `sea.far` goes on, -32 at 3 m, to 200 m
+- `sea.wave` n 5, -25 at 8 m, to 260 m
+- `sea.ripple` n 4, -33 at 5 m, to 90 m
+
+## water
+- `water.under` goes on, -30 at 3 m, to 200 m
+
+## splash
+- `splash.small` n 4, -30 at 3 m, to 60 m
+- `splash` n 4, -24 at 5 m, to 160 m
+
+## water
+- `water.stroke` n 5, -32 at 3 m, to 40 m
+
+## drip
+- `drip` n 5, -38 at 2 m, to 25 m
+
+## wind
+- `wind.leaves` goes on, -36 at 3 m, to 200 m
+- `wind.palm` goes on, -37 at 3 m, to 200 m
+- `wind.high` goes on, -32 at 3 m, to 200 m
+- `wind.low` goes on, -33 at 3 m, to 200 m
+
+## rush
+- `rush` goes on, -28 at 3 m, to 200 m
+
+## bamboo
+- `bamboo` n 5, -36 at 6 m, to 60 m
+
+## thunder
+- `thunder.near` n 3, -16 at 3 m, to 200 m
+- `thunder.mid` n 3, -19 at 3 m, to 200 m
+- `thunder.far` n 3, -24 at 3 m, to 200 m
+- `thunder.horizon` n 3, -30 at 3 m, to 200 m
+
+## rain
+- `rain.air` goes on, -31 at 3 m, to 200 m
+- `rain.drops` goes on, -33 at 3 m, to 200 m
+- `rain.splash` goes on, -33 at 3 m, to 200 m
+- `rain.leaves` goes on, -33 at 3 m, to 200 m
+- `rain.roof` goes on, -27 at 3 m, to 200 m
+
+## city
+- `city.wash` goes on, -31 at 3 m, to 200 m
+- `city.far` goes on, -34 at 3 m, to 200 m
+
+## road
+- `road.tyres` goes on, -31 at 3 m, to 200 m
+- `road.wet` goes on, -33 at 3 m, to 200 m
+
+## crowd
+- `crowd.market` goes on, -31 at 5 m, to 160 m
+- `crowd.night` goes on, -32 at 5 m, to 160 m
+- `crowd.hall` goes on, -34 at 6 m, to 120 m
+- `crowd.school` goes on, -33 at 15 m, to 260 m
+
+## talk
+- `talk.man` n 8, -29 at 1.6 m, to 30 m
+- `talk.woman` n 8, -29 at 1.6 m, to 30 m
+- `talk.child` n 5, -29 at 1.6 m, to 30 m
+
+## greet
+- `greet.man` n 4, -29 at 1.6 m, to 25 m
+- `greet.woman` n 4, -29 at 1.6 m, to 25 m
+
+## laugh
+- `laugh.man` n 4, -30 at 2 m, to 30 m
+- `laugh.woman` n 4, -30 at 2 m, to 30 m
+- `laugh.child` n 3, -30 at 2 m, to 30 m
+
+## shout
+- `shout.man` n 4, -25 at 2.5 m, to 90 m
+- `shout.woman` n 4, -25 at 2.5 m, to 90 m
+
+## vendor
+- `vendor.call` n 6, -26 at 4 m, to 110 m
+- `vendor.truck` n 3, -27 at 6 m, to 200 m
+
+## crowd
+- `crowd.cheer` n 3, -25 at 6 m, to 200 m
+
+## applause
+- `applause` n 3, -27 at 5 m, to 120 m
+
+## tv
+- `tv` goes on, -37 at 2 m, to 35 m
+
+## fry
+- `fry` goes on, -34 at 2 m, to 32 m
+
+## wok
+- `wok.clank` n 6, -33 at 2 m, to 40 m
+
+## mortar
+- `mortar` n 5, -30 at 2 m, to 60 m
+
+## knife
+- `knife` n 4, -34 at 2 m, to 35 m
+
+## bamboo
+- `bamboo.clack` n 3, -29 at 4 m, to 160 m
+
+## hand
+- `hand.bell` n 3, -31 at 4 m, to 150 m
+
+## broom
+- `broom` n 4, -37 at 2 m, to 30 m
+
+## aircon
+- `aircon` goes on, -38 at 2 m, to 25 m
+
+## bottles
+- `bottles` n 4, -34 at 2 m, to 35 m
+
+## shop
+- `shop.door` n 1, -32 at 3 m, to 40 m
+
+## school
+- `school.bell` n 1, -27 at 15 m, to 400 m
+
+## temple
+- `temple.bell` n 5, -25 at 8 m, to 900 m
+- `temple.gong` n 3, -24 at 8 m, to 900 m
+- `temple.drum` n 3, -22 at 8 m, to 900 m
+- `temple.chimes` goes on, -39 at 6 m, to 90 m
+- `temple.chant` goes on, -33 at 12 m, to 330 m
+
+## horn
+- `horn.scooter` goes on, -25 at 3 m, to 160 m
+- `horn.car` goes on, -21 at 4 m, to 300 m
+- `horn.tuktuk` goes on, -23 at 4 m, to 220 m
+- `horn.truck` goes on, -18 at 6 m, to 600 m
+- `horn.bus` goes on, -20 at 6 m, to 450 m
+- `horn.boat` goes on, -19 at 12 m, to 1500 m
+- `horn.ship` goes on, -18 at 30 m, to 5000 m
+- `horn.train` goes on, -17 at 15 m, to 2500 m
+- `horn.bell` n 3, -29 at 3 m, to 80 m
+- `horn.far` n 6, -36 at 60 m, to 900 m
+
+## rail
+- `rail.joints` goes on, -27 at 6 m, to 500 m
+- `rail.squeal` goes on, -32 at 8 m, to 260 m
+- `rail.diesel` goes on, -25 at 8 m, to 900 m
+- `rail.electric` goes on, -28 at 8 m, to 400 m
+
+## crossing
+- `crossing.bell` goes on, -26 at 6 m, to 350 m
+
+## station
+- `station.chime` n 1, -30 at 6 m, to 160 m
+- `station.speaker` n 4, -31 at 6 m, to 130 m
+
+## doors
+- `doors.slide` n 2, -32 at 3 m, to 40 m
+
+## plane
+- `plane.jet` goes on, -20 at 60 m, to 6000 m
+- `plane.prop` goes on, -24 at 25 m, to 2500 m
+
+## heli
+- `heli` goes on, -22 at 25 m, to 2500 m
+
+## rocket
+- `rocket.rise` n 3, -28 at 15 m, to 700 m
+- `rocket.burst` n 4, -21 at 60 m, to 4000 m
+
+## firecrackers
+- `firecrackers` n 3, -19 at 10 m, to 900 m
+
+## step
+- `step.asphalt` n 7, -37 at 1.6 m, to 26 m
+- `step.concrete` n 7, -37 at 1.6 m, to 26 m
+- `step.tile` n 7, -36 at 1.6 m, to 26 m
+- `step.wood` n 7, -34 at 1.6 m, to 26 m
+- `step.metal` n 7, -34 at 1.6 m, to 26 m
+- `step.earth` n 7, -39 at 1.6 m, to 26 m
+- `step.gravel` n 7, -34 at 1.6 m, to 26 m
+- `step.sand` n 7, -39 at 1.6 m, to 26 m
+- `step.grass` n 7, -39 at 1.6 m, to 26 m
+- `step.leaves` n 7, -36 at 1.6 m, to 26 m
+- `step.mud` n 7, -36 at 1.6 m, to 26 m
+- `step.water` n 7, -33 at 1.6 m, to 26 m
+
+## body
+- `body.jump` n 4, -38 at 1.6 m, to 20 m
+- `body.land` n 4, -31 at 1.6 m, to 30 m
+- `body.fall` n 4, -29 at 2 m, to 35 m
+- `body.climb` n 5, -37 at 1.6 m, to 20 m
+
+## breath
+- `breath` n 4, -42 at 1 m, to 8 m
+
+## door
+- `door.car` n 3, -28 at 2 m, to 60 m
+- `door.van` n 2, -28 at 2 m, to 70 m
+- `door.house` n 3, -32 at 2 m, to 40 m
+
+## starter
+- `starter` n 2, -28 at 2 m, to 60 m
+
+## gear
+- `gear` n 4, -36 at 1.5 m, to 20 m
+
+## indicator
+- `indicator` goes on, -42 at 1 m, to 8 m
+
+## bump
+- `bump` n 5, -23 at 4 m, to 120 m
+- `bump.big` n 4, -17 at 5 m, to 300 m
+
+## land
+- `land` n 3, -22 at 3 m, to 90 m
+
+## scrape
+- `scrape` goes on, -26 at 3 m, to 100 m
+
+## skid
+- `skid` goes on, -25 at 4 m, to 200 m
+- `skid.loose` goes on, -28 at 3 m, to 90 m
+
+## glass
+- `glass` n 3, -24 at 3 m, to 120 m
+
+## fuel
+- `fuel` goes on, -36 at 1.5 m, to 20 m
+
+## coin
+- `coin` n 4, -34 at 1.5 m, to 20 m
+
+## camera
+- `camera` n 2, -33 at 1.5 m, to 20 m
+
+## paper
+- `paper` n 4, -37 at 1.5 m, to 12 m
+
+## stamp
+- `stamp.thump` n 2, -26 at 1.5 m, to 12 m
+
+## phone
+- `phone.buzz` n 1, -36 at 1 m, to 8 m
+
+## ui
+- `ui.tap` n 2, -41 at 3 m, to 200 m
+- `ui.on` n 1, -39 at 3 m, to 200 m
+- `ui.off` n 1, -39 at 3 m, to 200 m
+- `ui.no` n 1, -38 at 3 m, to 200 m
+- `ui.tick` n 1, -42 at 3 m, to 200 m
+- `ui.beep` n 1, -34 at 3 m, to 200 m
+- `ui.go` n 1, -32 at 3 m, to 200 m
+
+## engines
+
+`sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor
+
+surfaces: asphalt, concrete, paving, wood, earth, gravel, rock, sand, mud, grass, water
+
+## radio
+
+0. เสียงแคนม่วน (Siang Khaen Muan), 91.4: molam and lam sing
+1. ลูกทุ่งรวงทอง (Luk Thung Ruang Thong), 95.2: country songs
+2. กรุงเทพราตรี (Bangkok After Dark), 98.6: city pop
+3. คลื่นเกาะ (Island Wave), 101.3: soi reggae
+4. ลานระนาด (The Ranat Court), 92.8: classical piphat
+5. ฝนตกตอนดึก (Late Rain), 104.7: lo-fi for the night
+6. กลองใต้ (Southern Drums), 89.9: nora and rong ngeng
+7. ข่าวด่วนทันทาง (Roads and News), 106.1: news and traffic
