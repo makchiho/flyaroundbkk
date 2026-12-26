@@ -208,7 +208,7 @@ export function hair(C, STUFF, SLOT) {
     return out_;
   };
   // far off only hair that hangs needs its locks: fewer, and broader for it
-  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : st.falls ? 0.2 : 0,
+  const few = detail > 0.7 ? 1 : detail > 0.3 ? (st.falls ? 0.8 : 0.85) : st.falls ? 0.26 : 0,
     broad = few < 0.3 ? 2 : 1,
     steps = detail > 0.7 ? 1 : 0.6;
   // chains for hair that falls free of the head
@@ -387,7 +387,7 @@ export function hair(C, STUFF, SLOT) {
       R.hang(ring, STUFF.rubber, SLOT.trim, { uv: () => [0, 0] });
     }
     // a few short ones that have come loose at the temples and the nape
-    if (few) for (let i = 0; i < st.wisps; i++) {
+    if (few > 0.6) for (let i = 0; i < st.wisps; i++) {
         const back = i % 2,
           m = i % 4 < 2 ? 1 : -1,
           a0 = back ? 2.75 + rnd() * 0.3 : 0.98 + rnd() * 0.2,

@@ -49,6 +49,8 @@ const LOOK = {
 // What a role puts on that no passer-by would: changes to the shapes and colours of the look above. [he, she] where they differ.
 const cloth = (r, list) => parseInt(list.split(' ')[Math.floor(r() * list.split(' ').length)], 16);
 const COSTUME = {
+  // the orange vest of the motorbike taxis
+  win: (r) => ({ trunk: 'jacket', arm: 'jacket', collar: 0, top: cloth(r, 'e8641a f07018 dc5a1e') }),
   // a khaki brown uniform, close-cut, and a cap
   police: () => ({ trunk: 'tucked', arm: 'tee', collar: 'shirt', leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, hat: 'cap', top: 0x8a7350, low: 0x6e5a3d, cap: 0x6a5638, shoe: 0x17161a, patTop: 0, patLow: 0 }),
   staff: () => ({ trunk: 'tucked', arm: 'tee', collar: 'shirt', gear: 'pass', hat: 0, top: 0x9db7d2, low: 0x1f2a42, trim: 0x1f3f8a, patTop: 0, patLow: 0 }),
