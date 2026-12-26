@@ -10,6 +10,12 @@ uniform vec3 uMurk[3], uBody[3];
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
 float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
 float fresh(float level) { return smoothstep(.25, .8, abs(level)); }
+// silt of the great rivers in front of Bangkok, whose own water goes on from here: how much of it, up a river (still 1) or out at sea (0)
+const vec3 SILT = vec3(.106, .087, .048);
+float silted(vec2 xz, float still) {
+  float off = length(max(max(uOld.xy - xz, xz - uOld.zw), 0.)), s = 1. - smoothstep(2000., 45000., off);
+  return mix(s * s, 1. - smoothstep(300., 9000., off), still);  // up the rivers it ends sooner
+}
 // what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
 vec3 bedLight(vec2 xz, float depth, float level) {
   vec3 k = mix(mix(uMurk[0], uMurk[2], andaman(xz)), uMurk[1], fresh(level));
@@ -87,7 +93,6 @@ ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
-uniform vec4 uOld;
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying vec3 vP, vW;
@@ -107,6 +112,14 @@ void main() {
   float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
   float open = mix(1., .30, still) * smoothstep(-.1, 2.5, depth);
   float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
+  // where a river comes to Bangkok it has the waves, the silt and the light of the city's (js/shade/water.js), and no line is seen across it
+  vec2 c_ = vP.xz;
+  float home = still * (1. - smoothstep(100., 1600., length(max(max(uOld.xy - c_, c_ - uOld.zw), 0.)))), air = mix(1., .58, uNight * (1. - uRain));
+  if (home > 0.) {
+    float gu = smoothstep(.36, .70, ns(c_ * .0031 + t * vec2(.0011, .0007)).b * .7 + ns(c_ * .011 - t * .002).r * .3), o = smoothstep(.1, 2.5, depth);
+    sA = mix(sA, .060 * o * (.62 + .75 * gu) * (1. + uRain) * air, home);
+    sB = mix(sB, .092 * mix(.35, 1., o) * (.40 + 1.05 * gu) * (1. + .5 * uRain) * air, home);
+  }
   const mat2 M1 = mat2(.8192, .5736, -.5736, .8192), M2 = mat2(.2588, -.9659, .9659, .2588);
   vec2 s = texture2D(tSea, p / 60.).rg + texture2D(tSea, M1 * p / 37.3 + .37).rg * M1, u = texture2D(tSea, p / 9.6).ba + texture2D(tSea, M2 * p / 5.3 + .11).ba * M2;
   vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
@@ -121,6 +134,7 @@ void main() {
   vec3 r = envMap(normalize(R), clamp(sg * 2.2, .03, .5));
   if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg);
   vec4 near_ = mirrored(vP, N, d);
+  r = mix(r, dot(r, vec3(.3, .5, .2)) * vec3(1.08, .98, .92), .55 * uNight * home);
   r = mix(r, near_.rgb, near_.a);
   r *= 1. + 1.3 * uNight;
   // its own colour; the picture from space knows where rivers bring mud and where the bay is green
@@ -128,11 +142,9 @@ void main() {
   vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
-  // silt of the great rivers in front of Bangkok, whose own water goes on from here
-  float silt = 1. - smoothstep(2000., 45000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.)));
-  silt *= silt * (1. - still);
+  float silt = silted(vP.xz, still);
   murk = mix(murk, vec3(1.1, .9, 1.2), silt);
-  body = mix(body, vec3(.106, .087, .048), silt);
+  body = mix(body, SILT * mix(1., .60 + .32 * ns(c_ * .0019 + t * .0004).r + .34 * ns(c_ * .013 + g * .4).g, home), silt);
   float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
   float sh = shadow(vP, vec3(0., 1., 0.)) * cloudSh(vP.xz);
   vec2 sd = uSun.xz / max(length(uSun.xz), .1);
@@ -140,7 +152,7 @@ void main() {
   // light coming through a steep wave towards the eye
   body += vec3(.01, .07, .055) * (1. - still) * smoothstep(.12, .5, vW.z) * smoothstep(.2, 1., dot(vh, sd) + .4);
   // foam: on the breakers, what they leave behind, a lace along the water's edge, and round rocks
-  float foam = 0.;
+  float foam = 0., froth = 1.;
   if (d < 2600. && still < .5) {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
@@ -153,19 +165,24 @@ void main() {
     // the front of the water as it runs up the sand, the breakers, what they leave behind, and rocks
     float edge = 1. - smoothstep(.0, .022 + .035 * n2, depth), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
     float crest = b.z * smoothstep(.74, .97, b.y) * smoothstep(1.7, .6, depth), wake = b.z * exp(-b.y * 2.6) * smoothstep(1.7, .5, depth) + .32 * smoothstep(.75, .1, depth) * n2;
+    froth = .74 + .30 * w2.g + .34 * w1.g * w2.a + .10 * n2;
     float a = max(max(crest * 1.25, edge * .8 * smoothstep(1.2, .3, steep)), rock);
     float full = smoothstep(.30, .95, a + (w2.g - .5) * .9 + (w1.b - .5) * .5), thin = smoothstep(.012 + .075 * wake, .0, web - .035 * wake) * smoothstep(.04, .5, wake);
     foam = mix(max(full, thin * .8), clamp(a * .55 + wake * .3, 0., 1.), smoothstep(.25, 1.6, foot)) * step(.01, max(a, wake));
     foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * w2.a * (.15 + uRain) * open);
   }
-  vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol, c = body * E * (1. - Tr) * (1. - F) + r * F;
+  vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol;
+  // after dark the lamps of the town along the beach, as on the sand (lit() in common.js)
+  if (uNight > .02 && d < 2600.) E += localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .12;
+  E += uNight * vec3(.95, .74, .58) * .022 * home; // Bangkok's river by night, near its border
+  vec3 c = body * E * (1. - Tr) * (1. - F) + r * F;
   vec3 H = normalize(V + uSun);
   vec2 ds = H.xz / max(H.y, .02) - N.xz / N.y;
   float v2 = lost * .5 + .00012, D = exp(-min(dot(ds, ds) / (2. * v2), 40.)) / (6.2832 * v2), hv = max(dot(H, V), 0.);
   c += uSunCol * min(D * (.02 + .98 * pow(1. - hv, 5.)) / (4. * max(ny, st * .6) * pow(max(H.y, .2), 4.)), 26.) * sh * smoothstep(-.01, .07, uSun.y) * (1. - foam);
   // the very edge is a film without colour
   float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
-  c = mix(c * film, vec3(.82, .84, .84) * E * .62, foam);
+  c = mix(c * film, vec3(.90, .92, .92) * E * .80 * froth, foam);
   if (uLotus.w > 0. && still > .5) {
     vec4 lily = lotus(vP.xz - uLotus.xy, V, foot, depth);
     c = mix(c, lily.rgb * E * .8, lily.a);

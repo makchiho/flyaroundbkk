@@ -36,6 +36,8 @@ const M4 = {
   },
 };
 
+// what one does not walk through: half the length, half the width, height
+const FIRM = { cart: [0.64, 0.32, 0.95], table: [0.3, 0.3, 0.74], moped: [0.2, 0.85, 1] };
 export class Company {
   constructor(world) {
     this.w = world;
@@ -156,6 +158,18 @@ export class Company {
       g.ids.push(id);
     });
     this.groups.set(key, g);
+    // the height is asked once, or a cart would climb on the block it is itself, and the bowls hover over their table
+    const firm = s.things.filter((q) => FIRM[q.name]);
+    for (const q of s.things) {
+      if (q.ball) continue;
+      const [x, z] = toScene(...at(q.x, q.z));
+      Object.assign(q, { h: (y ?? this.w.height(x, z)) + (q.y ?? 0) });
+    }
+    if (firm.length)
+      this.w.block?.(key, firm.map((q) => {
+        const [x, z] = toScene(...at(q.x, q.z));
+        return { x, z, y: q.h, yaw: yaw + (q.yaw ?? 0) + PI, size: FIRM[q.name] };
+      })); // prettier-ignore
     return { key, remove: () => this.drop(key) };
   }
   /** how far one can walk along the pavement to one side, up to 9 metres */
@@ -174,6 +188,7 @@ export class Company {
     const g = this.groups.get(key);
     if (!g) return;
     for (const id of g.ids) this.puts.get(id)?.api.remove();
+    this.w.block?.(key, null);
     this.groups.delete(key);
   }
   // which scenes the country itself has round here
@@ -375,7 +390,10 @@ export class Company {
         let { x: a, z: b, y = 0 } = q;
         if (q.ball) [a, y, b] = ball(q.ball, t);
         const [px, pz] = toScene(...g.at(a, b));
-        T.stand(q.name, px, (g.y ?? this.w.height(px, pz)) + y, pz, g.yaw + (q.yaw ?? 0) + PI, q.colour, q.size ?? 1);
+        const h = q.h ?? (g.y ?? this.w.height(px, pz)) + y,
+          turn = g.yaw + (q.yaw ?? 0) + PI;
+        T.stand(q.name, px, h, pz, turn, q.colour, q.size ?? 1);
+        if (q.name === 'cart') this.w.lamp?.(px + 0.05 * sin(turn), h + 1.69, pz - 0.05 * cos(turn), h); // its bulb
       }
     }
   }

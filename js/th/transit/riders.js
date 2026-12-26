@@ -104,6 +104,7 @@ function fill(eye, w) {
       if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
+      if (play.online?.taken(...q)) return; // a friend sits there
       if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
       want.push([s.crew ? 0 : d, id, i, n, s]);
     });
@@ -177,6 +178,7 @@ function step(dt, eye) {
     p.y = fl[1];
     p.yaw = p.home = PI / 2 - at.a + (seat.side ? (seat.side * PI) / 2 : seat.f < 0 ? PI : 0);
     p.place = [p.x, p.y, p.z];
+    p.along = !!v; // see js/th/folk/close.js
     // now and then out of the window, at the seller, or at whoever has just sat down opposite
     const g = floor(t / 7 + dice(seed, 8) * 7),
       r = dice(seed, 9, g);
@@ -211,7 +213,7 @@ function sell(dt, t, w, eye, v) {
     ahead = PI / 2 - at.a + (part.turned ? PI : 0) + (q.way < 0 ? PI : 0),
     // in the pause towards the benches, to one side and the other
     aside = q.rest > 0 ? (q.n & 1 ? 1 : -1) * 1.15 * max(0, min(1, q.rest / 0.6, (TURN - 2.1 - q.rest) / 0.5)) : 0;
-  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z] });
+  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z], along: !!v && !q.go });
   p.yaw = p.home = ahead + aside;
   p.steps += (p.speed * dt) / 1.1;
   if (v && p.d < 3.2 && q.rest > 0) p.see(v.x, v.y + 1.2, v.z, 1);

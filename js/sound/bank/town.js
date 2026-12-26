@@ -11,18 +11,20 @@ const noiseLoop = (sr, r, sec, make, ...F) => {
   return d;
 };
 // n people round you, each talks for a while and is silent for a while
-const chatter = (sr, r, sec, n, who, { mood = 0.5, say = 3, rest = 2, dull = 0 } = {}) => round(sr, sec, n, (k, put) => {
-  const w = r.pick(who), far = r.to(0.25, 1);
-  for (let t = r() * sec, end = t + sec - 0.6; t < end;) {
-    const s = min(r.to(0.6, 1.4) * say, end - t);
-    if (s < 0.5) break;
-    const v = talk(sr, r, { sec: s, who: w, mood: cl(mood + r.to(-0.25, 0.25)), polite: 0.35 });
-    // further away: weaker and duller
-    filter(v, sr, 'low', 1300 + 5200 * far * (1 - dull), 0.6);
-    put(v, t, far * far + 0.06);
-    t += s + r.to(0.4, 1.6) * rest;
-  }
-});
+const chatter = (sr, r, sec, n, who, { mood = 0.5, say = 3, rest = 2, dull = 0 } = {}) =>
+  round(sr, sec, n, (k, put) => {
+    const w = r.pick(who),
+      far = r.to(0.25, 1);
+    for (let t = r() * sec, end = t + sec - 0.6; t < end;) {
+      const s = min(r.to(0.6, 1.4) * say, end - t);
+      if (s < 0.5) break;
+      const v = talk(sr, r, { sec: s, who: w, mood: cl(mood + r.to(-0.25, 0.25)), polite: 0.35 });
+      // further away: weaker and duller
+      filter(v, sr, 'low', 1300 + 5200 * far * (1 - dull), 0.6);
+      put(v, t, far * far + 0.06);
+      t += s + r.to(0.4, 1.6) * rest;
+    }
+  });
 // a loudspeaker the size of a hand
 const small = (d, sr, lo = 420, hi = 3400, k = 1) => {
   filter(filter(filter(d, sr, 'high', lo, 0.8), sr, 'low', hi, 0.9), sr, 'peak', (lo * hi) ** 0.5, 1.2, 5);
@@ -31,13 +33,33 @@ const small = (d, sr, lo = 420, hi = 3400, k = 1) => {
 // bronze: pairs of modes a hair apart, so that the tone swings
 const bronze = (sr, r, sec, f, list, swing = 0.7, soft = 0.0006) => {
   const L = [];
-  for (const [m, t60, a] of list) { const b = swing * r.to(0.4, 1.2); L.push([f * m - b, t60, a * 0.55], [f * m + b, t60 * 0.93, a * 0.45]); }
+  for (const [m, t60, a] of list) {
+    const b = swing * r.to(0.4, 1.2);
+    L.push([f * m - b, t60, a * 0.55], [f * m + b, t60 * 0.93, a * 0.45]);
+  }
   return modes(sec, sr, L, soft);
 };
-const knock = (sr, r, sec, F, noise = 0.3, bright = 3000) => add(modes(sec, sr, F), shape(filter(white(sec * sr, r), sr, 'low', bright), (t) => exp(-t * 260) * ss(0, 0.0007, t), sr), 0, noise);
-const horn = (sr, F, amps, wob = 0) => { // one second; whole hertz, so that it can be held for ever
+const knock = (sr, r, sec, F, noise = 0.3, bright = 3000) =>
+  add(
+    modes(sec, sr, F),
+    shape(filter(white(sec * sr, r), sr, 'low', bright), (t) => exp(-t * 260) * ss(0, 0.0007, t), sr),
+    0,
+    noise,
+  );
+const horn = (sr, F, amps, wob = 0) => {
+  // one second; whole hertz, so that it can be held for ever
   const d = secs(1, sr);
-  for (const f of F) add(d, harmonics(1, sr, () => f, amps, (t) => 1 + wob * sin(TAU * 7 * t)).subarray(0, d.length));
+  for (const f of F)
+    add(
+      d,
+      harmonics(
+        1,
+        sr,
+        () => f,
+        amps,
+        (t) => 1 + wob * sin(TAU * 7 * t),
+      ).subarray(0, d.length),
+    );
   return d;
 };
 const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.1, 0.07];
@@ -235,6 +257,22 @@ export const town = {
     for (let i = 0; i < 4; i++) for (const [q, a] of [[0, 1], [0.085, 0.8], [0.5, 0.55], [0.585, 0.45]]) addLoop(d, knock(sr, r, 0.3, [[88, 0.16, 1], [410, 0.06, 0.35], [1230, 0.05, 0.16], [2870, 0.04, 0.07]], 0.4, 1800), (i + q) * 1.2 * sr, a * r.to(0.85, 1.1) * 0.9);
     return d;
   } },
+  // the same from inside, windows open: the joints come up through the floor, everything that is loose answers them
+  'rail.aboard': { loop: true, level: -26, make(sr, r) {
+    const sec = 9.6, o = both(() => { const d = noiseLoop(sr, r, sec, brown, ['low', 300, 0.5], ['high', 45]); return add(gain(d, 0.38), noiseLoop(sr, r, sec, pink, ['band', 1100, 0.5]), 0, 0.17); });
+    for (let i = 0; i < 8; i++) for (const [q, a, c] of [[0, 1, 0], [0.09, 0.85, 0], [0.62, 0.5, 1], [0.71, 0.42, 1]]) {
+      const t = (i + q) * 1.2, w = r.to(0.6, 0.8) * a;
+      const k = knock(sr, r, 0.4, [[78, 0.13, 1], [165, 0.12, 1.1], [390, 0.08, 1], [880, 0.06, 0.7], [2300, 0.05, 0.3]], 0.35, 2200);
+      addLoop(o[c], k, t * sr, w); addLoop(o[1 - c], k, (t + 0.0004) * sr, w * 0.72);
+      // a shutter, a latch, a table
+      for (let j = 0, n = r.int(1, 4); j < n; j++) addLoop(o[r.int(0, 1)], knock(sr, r, 0.12, [[r.to(700, 1500), 0.04, 0.5], [r.to(1900, 3600), 0.025, 0.35]], 0.5, 5200), (t + r.to(0.015, 0.16)) * sr, r.to(0.05, 0.24) * a);
+    }
+    return o;
+  } },
+  'rail.fans': { loop: true, level: -40, sr: 24000, make: (sr, r) => {
+    const d = noiseLoop(sr, r, 6, pink, ['band', 520, 0.5]);
+    return slow(d, (t) => 1 + 0.22 * sin(TAU * (32 / 6) * t) + 0.12 * sin(TAU * (45 / 6) * t), sr);
+  } },
   'rail.squeal': { loop: true, level: -32, ref: 8, reach: 260, make: (sr, r) => { const d = noiseLoop(sr, r, 5, white, ['band', 2650, 22]); return add(gain(d, 3), harmonics(5, sr, (t) => 2650 + 12 * sin(TAU * 0.6 * t), [1, 0.2], (t) => 0.6 + 0.3 * sin(TAU * 0.4 * t)).subarray(0, d.length), 0, 0.1); } },
   'rail.diesel': { loop: true, level: -25, ref: 8, reach: 900, sr: 32000, make(sr, r) {
     // twelve slow cylinders and a turbine above them
@@ -270,7 +308,17 @@ export const town = {
   firecrackers: { n: 3, level: -19, ref: 10, reach: 900, make: (sr, r) => { const L = []; for (let i = 0, t = 0; i < 46; i++, t += r.to(0.02, 0.1)) L.push([t, shape(filter(white(0.09 * sr, r), sr, 'low', r.to(2500, 7000)), (q) => ss(0, 0.0006, q) * exp(-q * 75), sr), r.to(0.3, 1)]); return series(sr, 3.6, L); } },
 };
 function glock(sr, f) {
-  return modes(1.6, sr, [[f, 1.5, 0.8], [f * 2, 0.8, 0.14], [f * 3.01, 0.5, 0.1], [f * 5.4, 0.12, 0.05]], 0.002);
+  return modes(
+    1.6,
+    sr,
+    [
+      [f, 1.5, 0.8],
+      [f * 2, 0.8, 0.14],
+      [f * 3.01, 0.5, 0.1],
+      [f * 5.4, 0.12, 0.05],
+    ],
+    0.002,
+  );
 }
 /* prettier-ignore */
 function hello(sr, r, who) {

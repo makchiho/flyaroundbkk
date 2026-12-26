@@ -1,6 +1,6 @@
-// Voices without words: a throat (pulses of breath) and a mouth (five resonances), moved by tracks of a few numbers every five milliseconds.
+// Voices without words: a throat (pulses of breath) and a mouth (eight resonances), moved by tracks of a few numbers every five milliseconds.
 // Used for people talking in the melody of Thai, for crowds and televisions, for chanting, and for the singers on the radio.
-import { TAU, cl, mix, secs, dice, Biquad, white } from './dsp.js';
+import { TAU, cl, mix, secs, dice, Biquad, filter, white } from './dsp.js';
 const { sin, cos, exp, max, min, PI, pow, floor, round, sqrt, abs } = Math;
 // where the resonances lie for the long vowels, in a man's mouth
 const VOWEL = {
@@ -58,8 +58,8 @@ export function speak(T, sr, r, { size = 1, soft = 0.4, rough = 0.012, sec = (T.
     n = d.length,
     air = white(n, r),
     per = STEP * sr,
-    R = [0, 1, 2, 3, 4].map(() => [0, 0, 0, 0, 0]), // a, b, c, y1, y2
-    B = [70 + 40 * soft, 90, 130, 220, 280],
+    R = [0, 1, 2, 3, 4, 5, 6, 7].map(() => [0, 0, 0, 0, 0]), // a, b, c, y1, y2
+    B = [70 + 40 * soft, 90, 130, 220, 280, 420, 560, 700],
     open = mix(0.5, 0.72, soft),
     tilt = exp((-TAU * mix(5200, 1700, soft)) / sr);
   let ph = 0,
@@ -85,10 +85,19 @@ export function speak(T, sr, r, { size = 1, soft = 0.4, rough = 0.012, sec = (T.
         k2 = min(T.n - 2, floor(t + 64 / per)),
         q2 = t + 64 / per - k2,
         at = (a, k, q) => a[k] + (a[k + 1] - a[k]) * q,
-        F = [at(T.f1, k, q) * size, at(T.f2, k, q) * size, at(T.f3, k, q) * size, 3450 * size, 4500 * size];
+        F = [
+          at(T.f1, k, q) * size,
+          at(T.f2, k, q) * size,
+          at(T.f3, k, q) * size,
+          3450 * size,
+          4500 * size,
+          5600 * size,
+          6800 * size,
+          8100 * size,
+        ];
       // the first resonance never falls below the voice itself
       F[0] = max(F[0], at(T.f0, k, q) * 1.02);
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < R.length; j++) {
         const c = -exp((-TAU * B[j]) / sr),
           b = 2 * exp((-PI * B[j]) / sr) * cos((TAU * min(F[j], sr * 0.46)) / sr);
         R[j][0] = 1 - b - c;
@@ -130,7 +139,7 @@ export function speak(T, sr, r, { size = 1, soft = 0.4, rough = 0.012, sec = (T.
     lp = g * gate + (lp - g * gate) * tilt;
     const a = air[i];
     let x = lp * av * 1.6 + a * ah * (ph < open ? 0.32 : 0.16);
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < R.length; j++) {
       const q = R[j],
         y = q[0] * x + q[1] * q[3] + q[2] * q[4];
       q[4] = q[3];
@@ -140,9 +149,12 @@ export function speak(T, sr, r, { size = 1, soft = 0.4, rough = 0.012, sec = (T.
     const s = sc[0] * a + sc[1] * h1 - sc[2] * h2;
     h2 = h1;
     h1 = s;
-    d[i] = x + s * as * 0.8;
+    d[i] = x + s * as * 0.32;
   }
-  return d;
+  // A real mouth has more resonances than eight, and the missing ones would lift the top: without this, people talk behind a curtain.
+  // Fitted to the long-term spectrum of real speech: against the octave at 500 Hz about -6 dB at 1 kHz, -12 at 2, -16 at 4, -19 at 8.
+  filter(d, sr, 'peak', 1170, 1.1, -8);
+  return filter(d, sr, 'highshelf', 5000, 0.7, 23 - 8 * soft);
 }
 
 // ---- talking ----

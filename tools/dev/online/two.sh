@@ -29,6 +29,7 @@ await nap(2500); await both(async (p, i) => { if (i === 1) p.online.sit(p.online
 await both(async (p, i) => { if (i === 0) p.go({ v: 6, turn: 0.05 }); p.camera({ back: 5, up: 2.2, yaw: i ? -2.4 : 2.4 }); }); await nap(2500);
 await tellme("seat"); await both(async (p) => p.see(2));' ;;
     drive) echo "$help"'
+await both(async (p, i) => { if (i && p.play.mode === "guest") p.play.enter("foot"); });
 await both(async (p, i) => { p.go({ mode: "drive", id: i ? "scooter" : "tuktuk", colour: i ? [0.5, 0.03, 0.02] : [0.02, 0.15, 0.5], E: p.E0 + i * 3, N: p.N0 + 120, yaw: 0, v: 12, turn: 0 }); p.camera({ back: 7, up: 2.4, yaw: i ? -0.7 : 0.7 }); });
 await nap(5000); await tellme("drive"); await both(async (p) => p.see(2));' ;;
   esac

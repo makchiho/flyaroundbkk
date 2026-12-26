@@ -56,7 +56,24 @@ export function thumbs(canvas, root) {
     stick.style.transform = `translate(${x}px, ${y}px)`;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   };
+  // pushed forward as far as it goes and held there: running, so that the other thumb stays free to look round
+  let dash = 0;
+  const push = (hard) => {
+    if (hard && !dash)
+      dash = setTimeout(() => {
+        T.dash = true;
+        stick.classList.add('dash');
+        buzz(0.15, 20);
+      }, 380);
+    if (!hard && dash) {
+      clearTimeout(dash);
+      dash = 0;
+      T.dash = false;
+      stick.classList.remove('dash');
+    }
+  };
   const free = () => {
+    push(false);
     T.on = false;
     T.x = T.y = 0;
     base = null;
@@ -114,6 +131,8 @@ export function thumbs(canvas, root) {
     const dead = 0.12,
       q = min(1, hypot(dx, dy) / r),
       k = q < dead ? 0 : (q - dead) / (1 - dead) / q;
+    // once running it takes less to go on than it took to begin
+    push(!play.ride && dy < -r * (T.dash ? 0.55 : 0.8) && hypot(dx, dy) > r * (T.dash ? 0.7 : 0.97));
     T.x = (dx / r) * k;
     T.y = (-dy / r) * k;
   });

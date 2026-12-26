@@ -52,6 +52,7 @@ export class Props {
     range = 600,
     max = 4000,
     shadow = true, // or a simpler model that throws the same shadow
+    stands = !!shadow, // the player bumps into it (js/play/places.js)
     fs = LM_FS,
     vs = PROP_VS,
     uniforms = {},
@@ -59,7 +60,7 @@ export class Props {
     order = 0,
     material = {},
   }) {
-    this.stands = vs === PROP_VS && !!shadow; // the player bumps into it (js/play/places.js)
+    this.stands = vs === PROP_VS && stands;
     this.range = range;
     this.max = max;
     this.cells = new Map();
@@ -77,6 +78,9 @@ export class Props {
     this.mesh = new THREE.Mesh(g, mat(vs, COMMON + fs, u, { side, ...material }));
     this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = order;
+    this.mesh.across = 0; // metres of the largest of them: small ones are left out of the river's mirror by day (js/engine.js)
+    if (!g.boundingBox) g.computeBoundingBox();
+    this.whole = g.boundingBox.getSize(new THREE.Vector3());
     scene.add(this.mesh);
     if (shadow) {
       let sg = g;
@@ -109,6 +113,9 @@ export class Props {
     this.cells.set(key, rows);
     this.frame.set(key, frame);
     for (const f of hooks.props) f(this, key, rows, frame);
+    const { x, y, z } = this.whole;
+    for (let i = 0; i < rows.length; i += 12)
+      this.mesh.across = Math.max(this.mesh.across, x * rows[i + 4], y * rows[i + 5], z * rows[i + 6]);
     if (this.shade)
       for (let i = 0; i < rows.length; i += 120)
         this.shade.grain = Math.max(
