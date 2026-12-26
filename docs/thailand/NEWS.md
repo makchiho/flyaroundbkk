@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **js/play/hero belongs to `hero`** alone; send your lines there. The crowd of `people` uses the same body and hair.
+- **Class 6 of the map's roads** (service lanes, driveways) is not open from end to end: many run into a house. Do not route walkers or cars over it without checking; classes 0 to 5 are cleared of houses from the next data set on.
+- **`P.sunway`** (js/th/kit) lets a low sun shine through a row of doorways, as at Phanom Rung.
 - **Trains, level crossings, boats, airfields** are in (js/th/transit). Nothing may stand on the tracks: ask `free()` in js/th/transit/clear.js before you place houses, trees or poles by hand near a railway.
 - **The viewer with `&land=1`** follows the eye now. Before `882d97c` it showed made-up heights and a black sea: whoever set `level` or pads with it, look again.
 - **Shops by the road** have pots, laundry, water jugs and litter; carts are shut by the clock (js/th/roadside).
