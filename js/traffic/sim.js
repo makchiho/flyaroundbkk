@@ -346,6 +346,107 @@ function mind() {
         }
   }
 }
+// ---- those whom the simulation does not steer: players ----
+// Boxes { x, y (north), h (height), an, hl, hw, v }, given anew every frame by js/play/vehicles.js. Drivers see them as they see each other:
+// they queue behind, change lanes or drive round whoever stands in the way, and hoot.
+export const foreign = [];
+const walls = new Set(); // lanes with one of them on it: lane.wall = [{ p0, p1 from and to, v, o its middle, w half as wide }]
+function obstruct() {
+  for (const l of walls) l.wall = null;
+  walls.clear();
+  for (const g of foreign)
+    for (const w of live) {
+      const e = w.e,
+        n = e.X.length;
+      if (w !== e.ways[0] || Math.hypot(e.X[n >> 1] - g.x, e.Y[n >> 1] - g.y) > e.len + 12) continue;
+      let best = 1e9, s = 0, o = 0, tx = 1, ty = 0, h = 0; // prettier-ignore
+      for (let i = 1; i < n; i++) {
+        const ax = e.X[i - 1],
+          ay = e.Y[i - 1],
+          l = e.D[i] - e.D[i - 1] || 1,
+          ux = (e.X[i] - ax) / l,
+          uy = (e.Y[i] - ay) / l,
+          t = Math.max(0, Math.min(l, (g.x - ax) * ux + (g.y - ay) * uy)),
+          d = Math.hypot(ax + ux * t - g.x, ay + uy * t - g.y);
+        if (d >= best) continue;
+        best = d;
+        s = e.D[i - 1] + (g.x - ax) * ux + (g.y - ay) * uy;
+        o = (g.y - ay) * ux - (g.x - ax) * uy;
+        tx = ux;
+        ty = uy;
+        h = e.h ? e.h[i] : 0;
+      }
+      if (best > e.w / 2 + 2 || Math.abs(h - g.h) > 3) continue;
+      const c = Math.cos(g.an) * tx + Math.sin(g.an) * ty,
+        k = Math.sqrt(Math.max(0, 1 - c * c)),
+        along = Math.abs(c) * g.hl + k * g.hw,
+        across = k * g.hl + Math.abs(c) * g.hw;
+      if (s < -along || s > e.len + along) continue;
+      for (const q of e.ways)
+        for (const lane of q.lanes) {
+          if (Math.abs(o - lane.o) > across + (lane.moto ? 0.35 : 0.85)) continue;
+          const p = q.dir > 0 ? s : e.len - s;
+          (lane.wall ??= []).push({ p0: p - along, p1: p + along, v: g.v * c * q.dir, o, w: across });
+          walls.add(lane);
+        }
+    }
+}
+const impatient = [];
+// waiting behind one who does not move: the next lane if it is free, else round the outside when nobody comes the other way
+function around(v) {
+  const { lane } = v,
+    w = lane.way,
+    b = v.wall;
+  for (const n of w.lanes) {
+    if (n === lane || n.moto !== lane.moto || Math.abs(n.o - lane.o) > 4.2) continue;
+    if (n.wall?.some((c) => c.p0 < v.p + 30 && c.p1 > v.p - v.L)) continue;
+    if (n.q.some((u) => u.p > v.p - v.L - 4 - u.v * 1.6 && u.p - u.L < v.p + 5)) continue;
+    const { x, y } = v,
+      q = lane.q;
+    q.splice(q.indexOf(v), 1);
+    v.lane = n;
+    at(w, v.p, n.o + v.j, pose);
+    v.ex = x - pose[0];
+    v.ey = y - pose[1];
+    v.el = 13;
+    v.ed = 0;
+    v.turned = 0.6;
+    v.ind = (n.o - lane.o) * w.dir > 0 ? 1 : 2;
+    let i = n.q.length;
+    while (i > 0 && n.q[i - 1].p < v.p) i--;
+    n.q.splice(i, 0, v);
+    v.mad = 0;
+    return;
+  }
+  if (Math.abs(b.v) > 0.4 || v.mad < 3) return;
+  const half = w.e.w / 2 - v.W / 2 - 0.1,
+    room = b.w + v.W / 2 + 0.3,
+    sides = [b.o + room, b.o - room]
+      .filter((o) => Math.abs(o) < half)
+      .sort((p, q) => Math.abs(p - lane.o) - Math.abs(q - lane.o));
+  if (!sides.length) return;
+  const other = w.e.ways.find((q) => q !== w),
+    // over the middle only when nobody comes
+    over = other && sides[0] * other.lanes[0].o > 0,
+    from = w.len - v.p;
+  if (over && other.lanes.some((l) => l.q.some((u) => u.p < from + 4 && u.p > from - 45))) return;
+  v.dodge = sides[0] - lane.o;
+  v.past = b;
+}
+// pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks
+export function knock(v, dx, dy, hard) {
+  const t = Math.min(1, v.ed / Math.max(v.el || 1, 0.1)),
+    k = 1 - t * t * (3 - 2 * t);
+  v.ex = v.ex * k + dx;
+  v.ey = v.ey * k + dy;
+  v.ed = 0;
+  v.el = 16;
+  v.v *= Math.max(0, 1 - hard * 0.3);
+  if (hard > 1) {
+    v.daze = Math.max(v.daze || 0, 1.2 + v.sd * 2);
+    if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
+  }
+}
 // Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
 // Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
 export const guests = [];
@@ -363,17 +464,28 @@ function giveWay() {
   }
 }
 let beat = 0;
-const leave = (v) => {
+/** Takes a vehicle out of the traffic */
+export const leave = (v) => {
   const q = v.lane.q,
     i = q.indexOf(v);
   if (i >= 0) q.splice(i, 1);
   cars.delete(v);
 };
+/** and puts it back where it left */
+export function join(v) {
+  const { q } = v.lane;
+  let i = q.length;
+  while (i > 0 && q[i - 1].p < v.p) i--;
+  q.splice(i, 0, v);
+  v.v = 0;
+  cars.add(v);
+}
 export function step(dt) {
   clock += dt;
   // follows the world's clock without a leap that anybody would see
   const late = world.time() - clock;
   clock += Math.abs(late) > 30 ? late : Math.max(-0.3 * dt, Math.min(0.3 * dt, late));
+  if (foreign.length || walls.size) obstruct();
   for (const w of live) {
     const l = light(w, clock);
     for (const lane of w.lanes) {
@@ -405,6 +517,31 @@ export function step(dt) {
             if (d > 45) break;
           }
         }
+        // a player ahead, on this street or the next
+        v.wall = null;
+        if (walls.size) {
+          const see = (l, d) => {
+            for (const b of l.wall) {
+              const g = d + b.p0 - v.p - v.nose;
+              if (
+                d + b.p1 < v.p - 1 ||
+                g < -v.L * 0.5 ||
+                g > gap ||
+                (v.past && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
+              )
+                continue;
+              gap = Math.max(g, 0.05);
+              lv = Math.max(0, b.v);
+              v.wall = d ? null : b;
+            }
+          };
+          if (lane.wall) see(lane, 0);
+          for (let k = 0, d = rest; k < v.path.length && d < 60; d += v.path[k++].way.len) if (v.path[k].wall) see(v.path[k], d);
+        }
+        v.mad = v.wall && v.v < 1.5 && gap < 9 ? (v.mad || 0) + dt : 0;
+        if (v.mad > 1.2) impatient.push(v);
+        if (v.mad > 2.2 + v.sd * 3 && clock - (v.said || -99) > 3.5 + v.sd * 4) ((v.said = clock), told.hoot?.(v));
+        if (v.past && (!lane.wall || lane.wall.every((b) => b.p1 < v.p - v.L))) v.past = null;
         v.clear = gap - v.nose;
         // signals: this way's own, then the next one's if it is close
         if (l < 2 && w.sig) {
@@ -465,13 +602,14 @@ export function step(dt) {
           r = v.v / Math.max(v0, 0.5);
         let a = v.a * (1 - r * r * r * r - (gap < 200 ? (Math.max(ds, s0) / Math.max(gap, 0.12)) ** 2 : 0));
         a = Math.max(-7, Math.min(a, v.a));
+        if (v.held > 0 || v.daze > 0) ((a = -6), (v.held -= dt), (v.daze -= dt)); // somebody wants to get in, or it has just been hit
         // nobody waits for ever inside a junction
         v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : Math.min(0, v.wait);
         if (v.wait > 1.6 + v.sd * 2.5 && v.block < 1e3) v.pass = 6;
         if (v.wait > 22 && i === 0 && w.len < 40 && !(v.give < 99)) a = v.a;
         const was = v.v;
         v.v = Math.max(0, v.v + a * dt);
-        if (gap < s0 * 0.5 && v.wait < 22) v.v = Math.min(v.v, Math.max(0, gap));
+        if (gap < s0 * 0.5 && (v.wait < 22 || v.wall)) v.v = Math.min(v.v, Math.max(0, gap));
         const d = ((v.v + was) / 2) * dt;
         v.p += d;
         v.run += d;
@@ -509,9 +647,14 @@ export function step(dt) {
       }
     }
   }
+  for (const v of impatient) if (v.wall && cars.has(v)) around(v);
+  impatient.length = 0;
   // bodies: the front axle follows the lane, the rear axle is towed behind it
   for (const v of cars) {
-    at(v.lane.way, v.p, v.lane.o + v.j + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.22 : 0), pose);
+    if (v.past || v.off)
+      v.off = (v.off || 0) + ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * 0.22 + (v.past ? dt * 0.5 : 0));
+    if (Math.abs(v.off) < 0.01) v.off = 0;
+    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.22 : 0), pose);
     let x = pose[0],
       y = pose[1];
     if (v.ed < v.el) {

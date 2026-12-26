@@ -193,6 +193,29 @@ function beam(S, x, y, a, l, w, y0, y1, kind) {
   fill(S, [r.slice(0, 4)], kind, y0, -1, true);
   fill(S, [r.slice(0, 4)], kind, y1, 1, true);
 }
+// where the stretch of balustrade from p to q crosses the head of a stair: [from, to] as shares of it, or null
+function mouth([a, b], p, q) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    ux = (b[0] - a[0]) / l,
+    uy = (b[1] - a[1]) / l;
+  let from = 0,
+    to = 1;
+  for (const [f, w] of [
+    [(x, y) => (x - a[0]) * ux + (y - a[1]) * uy, 0.9],
+    [(x, y) => (y - a[1]) * ux - (x - a[0]) * uy, 1.05],
+  ]) {
+    const c = f(p.x, p.y),
+      d = f(q.x, q.y) - c;
+    if (Math.abs(d) < 1e-6) {
+      if (Math.abs(c) > w) return null;
+      continue;
+    }
+    const [u, v] = [(-w - c) / d, (w - c) / d];
+    from = Math.max(from, Math.min(u, v));
+    to = Math.min(to, Math.max(u, v));
+  }
+  return to - from > 1e-4 ? [from, to] : null;
+}
 function stairs(S, R, [a, b]) {
   const n = 40,
     dx = b[0] - a[0],
@@ -305,7 +328,26 @@ export async function init() {
     for (const p of D.walk) {
       fill(S, p, 0, DECK_Y, 1, true);
       fill(S, p, 2, under, -1, true);
-      p.forEach((r, i) => band(S, [...r, r[0]], under - 0.18, DECK_Y + 0.16, 1, 0, -1));
+      // its edge stands a little higher, but not where a stair arrives
+      for (const r of p) {
+        const edge = (l, top) => l.length > 1 && band(S, l, under - 0.18, top, 1, 0, -1);
+        let run = [r[0]];
+        for (let i = 0; i < r.length; i++) {
+          const [a, b] = [r[i], r[(i + 1) % r.length]],
+            [p, q] = [a, b].map(([x, y]) => ({ x, y })),
+            open = D.stair.map((s) => mouth(s, p, q)).find((m) => m);
+          if (open) {
+            const [u, v] = open.map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            if (open[0] > 0.001) run.push(u);
+            edge(run, DECK_Y + 0.16);
+            edge([u, v], DECK_Y);
+            run = [v];
+            if (open[1] > 0.999) continue;
+          }
+          run.push(b);
+        }
+        edge(run, DECK_Y + 0.16);
+      }
     }
   });
   later(() => {
@@ -356,8 +398,23 @@ export async function init() {
         R.put(q.x, q.y, h + top, q.nx, 0, -q.ny, k, q.s, top);
       }
       for (let i = 0; i + 1 < L.length; i++) {
-        const a = o + i * 2;
-        R.i.push(a, a + 2, a + 3, a, a + 3, a + 1);
+        const a = o + i * 2,
+          open = k === 0 && D.stair.map((s) => mouth(s, L[i], L[i + 1])).find((m) => m);
+        if (!open) R.i.push(a, a + 2, a + 3, a, a + 3, a + 1);
+        else
+          for (const [from, to] of [
+            [0, open[0]],
+            [open[1], 1],
+          ]) {
+            if (to - from < 0.01) continue;
+            const e = R.at;
+            for (const t of [from, to]) {
+              const [p, q] = [L[i], L[i + 1]],
+                at = (n) => p[n] + (q[n] - p[n]) * t;
+              for (const y of [0, top]) R.put(at('x'), at('y'), base + y, p.nx, 0, -p.ny, k, at('s'), y);
+            }
+            R.i.push(e, e + 2, e + 3, e, e + 3, e + 1);
+          }
       }
     }
   });

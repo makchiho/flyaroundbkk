@@ -106,83 +106,146 @@ export class Soup {
   }
 }
 
-// A small shape that stands in many places (js/props.js), as a few upright blocks: [[x, z, halfLength, halfWidth, y0, y1], ...] in its own
-// metres. What hangs higher than a man counts for nothing, so a lamp post is its post and a shelter its posts and bench.
+// A shape that stands in many places (js/props.js, columns and statues of temples), as a few upright blocks:
+// [[x, z, halfLength, halfWidth, y0, y1], ...] in its own metres. What hangs higher than a man counts for nothing, so a lamp post is its post
+// and a shelter its posts and bench. blocksSoon() is a generator that stops every few hundred triangles, blocks() does it at once.
 const CELL = 0.4,
   REACH = 1.9;
-export function blocks(p, index, m = null, soft = null) {
+export function* blocksSoon(p, index, m = null, soft = null) {
   const n = (index ? index.length : p.length / 3) / 3,
-    cells = new Map();
+    cells = new Map(),
+    cell = (v) => Math.floor(v / CELL);
   let [x0, z0, x1, z1, y0, y1] = [1e9, 1e9, -1e9, -1e9, 1e9, -1e9];
-  const mark = (x, z, y) => {
-    const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL),
+  const mark = (i, j, lo, hi) => {
+    if (lo > REACH) return;
+    hi = Math.min(hi, REACH + 0.4);
+    const k = i + ',' + j,
       c = cells.get(k);
-    if (!c) cells.set(k, [y, y]);
+    if (!c) cells.set(k, [lo, hi]);
     else {
-      if (y < c[0]) c[0] = y;
-      if (y > c[1]) c[1] = y;
+      if (lo < c[0]) c[0] = lo;
+      if (hi > c[1]) c[1] = hi;
     }
+    y0 = Math.min(y0, lo);
+    y1 = Math.max(y1, hi);
   };
-  for (let t = 0; t < n; t++) {
-    const q = [0, 1, 2].map((k) => (index ? index[t * 3 + k] : t * 3 + k));
-    if (m && soft?.has(m[q[0]])) continue;
-    const v = q.map((k) => [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]]);
-    if (Math.min(v[0][1], v[1][1], v[2][1]) > REACH) continue;
-    // points all over the triangle, a third of a cell apart
-    const far = Math.max(...[0, 1, 2].map((k) => Math.hypot(...v[k].map((c, w) => c - v[(k + 1) % 3][w])))),
-      s = Math.min(40, Math.ceil((far / CELL) * 3) || 1);
-    for (let i = 0; i <= s; i++)
-      for (let j = 0; j <= s - i; j++) {
-        const [a, b] = [i / s, j / s],
-          [x, y, z] = v[0].map((c, w) => c + (v[1][w] - c) * a + (v[2][w] - c) * b);
-        if (y > REACH + 0.4) continue;
-        mark(x, z, y);
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-        z0 = Math.min(z0, z);
-        z1 = Math.max(z1, z);
-        y0 = Math.min(y0, y);
-        y1 = Math.max(y1, y);
+  for (let t = 0, work = 0; t < n; t++) {
+    const [a, b, c] = [0, 1, 2].map((k) => (index ? index[t * 3 + k] : t * 3 + k));
+    if (m && soft?.has(m[a])) continue;
+    const V = [a, b, c].map((k) => [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]]);
+    if (Math.min(V[0][1], V[1][1], V[2][1]) > REACH) continue;
+    for (const v of V)
+      if (v[1] < REACH + 0.4) {
+        x0 = Math.min(x0, v[0]);
+        x1 = Math.max(x1, v[0]);
+        z0 = Math.min(z0, v[2]);
+        z1 = Math.max(z1, v[2]);
       }
+    // a wall: from its lower to its upper edge, step by step along it
+    const far = [0, 1, 2].reduce(
+      (best, e) => {
+        const [q, r] = [V[e], V[(e + 1) % 3]],
+          l = Math.hypot(r[0] - q[0], r[2] - q[2]);
+        return l > best[0] ? [l, q, r] : best;
+      },
+      [1e-9, V[0], V[1]],
+    );
+    {
+      const [l, q, r] = far,
+        [ux, uz] = [(r[0] - q[0]) / l, (r[2] - q[2]) / l],
+        at = V.map((v) => (v[0] - q[0]) * ux + (v[2] - q[2]) * uz),
+        off = V.map((v) => (v[2] - q[2]) * ux - (v[0] - q[0]) * uz);
+      if (Math.max(...off.map(Math.abs)) < CELL)
+        for (let g = 0, s = Math.max(1, Math.ceil(l / (CELL * 0.4))); g <= s; g++, work++) {
+          const u = (l * g) / s;
+          let [lo, hi, o, count] = [1e9, -1e9, 0, 0];
+          for (let e = 0; e < 3; e++) {
+            const f = (e + 1) % 3;
+            if ((at[e] - u) * (at[f] - u) > 1e-9) continue;
+            const t = Math.abs(at[f] - at[e]) < 1e-6 ? [0, 1] : [Math.max(0, Math.min(1, (u - at[e]) / (at[f] - at[e])))];
+            for (const k of t) {
+              const y = V[e][1] + (V[f][1] - V[e][1]) * k;
+              lo = Math.min(lo, y);
+              hi = Math.max(hi, y);
+              o += off[e] + (off[f] - off[e]) * k;
+              count++;
+            }
+          }
+          if (count) mark(cell(q[0] + ux * u - (uz * o) / count), cell(q[2] + uz * u + (ux * o) / count), lo, hi);
+        }
+    }
+    // all along its edges
+    for (let e = 0; e < 3; e++) {
+      const [q, r] = [V[e], V[(e + 1) % 3]],
+        s = Math.max(1, Math.ceil(Math.hypot(r[0] - q[0], r[2] - q[2]) / (CELL * 0.4)));
+      let was = q[1];
+      for (let i = 0; i <= s; i++) {
+        const y = q[1] + ((r[1] - q[1]) * i) / s;
+        mark(cell(q[0] + ((r[0] - q[0]) * i) / s), cell(q[2] + ((r[2] - q[2]) * i) / s), Math.min(y, was), Math.max(y, was));
+        was = y;
+      }
+      work += s;
+    }
+    // and wherever the middle of a cell lies under it
+    const d = (V[1][0] - V[0][0]) * (V[2][2] - V[0][2]) - (V[2][0] - V[0][0]) * (V[1][2] - V[0][2]);
+    if (Math.abs(d) > CELL * CELL) {
+      const lo = (k) => cell(Math.min(V[0][k], V[1][k], V[2][k])),
+        hi = (k) => cell(Math.max(V[0][k], V[1][k], V[2][k]));
+      for (let i = lo(0); i <= hi(0); i++)
+        for (let j = lo(2); j <= hi(2); j++) {
+          const x = (i + 0.5) * CELL - V[0][0],
+            z = (j + 0.5) * CELL - V[0][2],
+            u = (x * (V[2][2] - V[0][2]) - (V[2][0] - V[0][0]) * z) / d,
+            v = ((V[1][0] - V[0][0]) * z - x * (V[1][2] - V[0][2])) / d;
+          work++;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          const y = V[0][1] + (V[1][1] - V[0][1]) * u + (V[2][1] - V[0][1]) * v;
+          mark(i, j, y, y);
+        }
+    }
+    if (work > 4000) ((work = 0), yield);
   }
   if (y1 - y0 < 0.3) return [];
   if (Math.max(x1 - x0, z1 - z0) < 1.3 || cells.size < 5)
     return [[(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, y0, y1]];
-  // cells of about the same height in a row are one block, and rows that agree are laid together
-  const rows = new Map();
-  for (const [k, [lo, hi]] of cells) {
-    if (hi - lo < 0.12 && hi < 0.36) continue;
-    const [i, j] = k.split(',').map(Number);
-    rows.has(j) || rows.set(j, []);
-    rows.get(j).push([i, i + 1, lo, hi]);
-  }
-  const out = [];
-  let open = [];
-  const like = (a, b) => Math.abs(a[2] - b[2]) < 0.3 && Math.abs(a[3] - b[3]) < 0.25;
-  for (const j of [...rows.keys()].sort((a, b) => a - b)) {
-    const runs = [];
-    for (const c of rows.get(j).sort((a, b) => a[0] - b[0])) {
-      const l = runs.at(-1);
-      if (l && l[1] === c[0] && like(l, c)) ((l[1] = c[1]), (l[2] = Math.min(l[2], c[2])), (l[3] = Math.max(l[3], c[3])));
-      else runs.push([...c]);
-    }
-    const next = [];
-    for (const r of runs) {
-      const o = open.find((o) => o.j1 === j && o.r[0] === r[0] && o.r[1] === r[1] && like(o.r, r));
-      if (o) ((o.j1 = j + 1), next.push(o));
-      else {
-        const o = { r, j0: j, j1: j + 1 };
-        next.push(o);
-        out.push(o);
+  yield;
+  // cells of about the same height are laid together: along a row first, then as many rows as agree
+  const kind = new Map();
+  for (const [k, [lo, hi]] of cells)
+    if (hi > 0.2 || hi - lo > 0.12) kind.set(k, Math.round(Math.max(lo, 0) / 0.5) * 64 + Math.round(hi / 0.2));
+  const out = [],
+    rows = [...kind.keys()].map((k) => k.split(',').map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (const [i, j] of rows) {
+    const what = kind.get(i + ',' + j);
+    if (what === undefined) continue;
+    const same = (u, v) => kind.get(u + ',' + v) === what;
+    let w = 1,
+      h = 1;
+    while (same(i + w, j)) w++;
+    grow: for (; ; h++) for (let u = 0; u < w; u++) if (!same(i + u, j + h)) break grow;
+    let lo = 1e9,
+      hi = -1e9;
+    for (let u = 0; u < w; u++)
+      for (let v = 0; v < h; v++) {
+        const k = i + u + ',' + (j + v),
+          c = cells.get(k);
+        kind.delete(k);
+        lo = Math.min(lo, c[0]);
+        hi = Math.max(hi, c[1]);
       }
-    }
-    open = next;
+    const a = Math.max(x0, i * CELL),
+      b = Math.min(x1, (i + w) * CELL),
+      c = Math.max(z0, j * CELL),
+      d = Math.min(z1, (j + h) * CELL);
+    // a floor on the ground is as thick as it is high
+    out.push([(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, lo < 0.7 ? Math.min(lo, 0) : lo, hi]);
   }
-  return out.map(({ r, j0, j1 }) => {
-    const a = Math.max(x0, r[0] * CELL),
-      b = Math.min(x1, r[1] * CELL),
-      c = Math.max(z0, j0 * CELL),
-      d = Math.min(z1, j1 * CELL);
-    return [(a + b) / 2, (c + d) / 2, (b - a) / 2, (d - c) / 2, r[2], r[3]];
-  });
+  return out;
+}
+export function blocks(...a) {
+  const g = blocksSoon(...a);
+  for (;;) {
+    const { done, value } = g.next();
+    if (done) return value;
+  }
 }

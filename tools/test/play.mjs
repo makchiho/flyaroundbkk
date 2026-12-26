@@ -1,0 +1,157 @@
+// node tools/test/play.mjs : the ways between the map, the air and the street, with the page around js/play/index.js played by dummies:
+// stepping out of the flying tuk-tuk, whistling for it, sitting, being knocked over, offers, the frame of the scene moving
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+const dummy = {
+  'js/engine.js': `import { Vector3, Matrix4, Euler } from 'three';
+    export const G = { uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Vector3(1, 1, 1) }, uNight: { value: 0 } }, Q = {},
+      camera = { position: new Vector3(0, 60, 0), rotation: new Euler(), aspect: 1.6, fov: 50 }, ride = { on: false, matrix: new Matrix4() };`,
+  'js/bird/draw.js': `import { Matrix4, Vector3, Vector4, Vector2 } from 'three';
+    export const bird = { on: false, matrix: new Matrix4(), centre: new Vector3(), foot: new Vector4(), way: new Vector2() };
+    export const setPose = () => {}, mark = () => {};`,
+  'js/mods.js': `export const mods = globalThis.dummies.mods;`,
+  'js/play/places.js': `export const stat = {}, update = () => {};`,
+  'js/play/drive.js': `export const init = () => {};`,
+  'js/play/around.js': `export const start = () => {}, update = (next) => (globalThis.dummies.next = next);`,
+  'js/traffic/models.js': `export const TYPES = {};`,
+  'js/play/hero/index.js': `export const poses = []; export const init = () => {}, place = () => {}, pose = (s) => (poses[0] = s), show = () => {}, hide = () => (poses[0] = null);`,
+};
+const root = new URL('../../', import.meta.url).href;
+registerHooks({
+  resolve(name, context, next) {
+    if (name === 'three') return { url: root + 'lib/three.module.min.js', format: 'module', shortCircuit: true };
+    const url = name.startsWith('.') ? new URL(name, context.parentURL).href : '';
+    return url.slice(root.length) in dummy && url.startsWith(root)
+      ? { url, format: 'module', shortCircuit: true }
+      : next(name, context);
+  },
+  load(url, context, next) {
+    const part = url.slice(root.length);
+    if (part in dummy) return { format: 'module', source: dummy[part], shortCircuit: true };
+    if (part === 'lib/three.module.min.js') return { format: 'module', source: readFileSync(new URL(url)), shortCircuit: true };
+    return next(url, context);
+  },
+});
+const store = {};
+globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) };
+const { Vector3 } = await import('three');
+const air = { p: new Vector3(0, 40, 0), yaw: 0, mode: 'air' };
+const bird = {
+  state: air,
+  on: false,
+  onChange: [],
+  flying: () => bird.on,
+  enter() {
+    bird.on = true;
+    for (const f of bird.onChange) f('enter');
+  },
+  from: (p, yaw, v) => Object.assign(air, { p: p.clone(), yaw, v, mode: 'air' }),
+  leave() {
+    bird.on = false;
+    for (const f of bird.onChange) f('leave');
+  },
+};
+globalThis.dummies = { mods: { bird, people: null } };
+const game = await import('../../js/play/index.js'),
+  solid = await import('../../js/play/solid.js'),
+  { poses } = await import('../../js/play/hero/index.js'),
+  { play } = game;
+const boxes = [];
+for (const [x, z, hl, hw, top] of [
+  [30, 0, 5, 5, 12], // a house with a flat roof
+  [3, -4, 0.25, 0.9, 0.45], // a bench
+])
+  boxes.push(x, z, 0, hl, hw, 0, top);
+solid.add('stage', { boxes });
+const { CITY } = await import('../../js/city.js'),
+  near = (v, g) => Math.floor((v - g) / 1250);
+// empty cells of the city, for as long as none has come nobody knows what stands there
+for (const u of [-300, 300]) for (const w of [-300, 300]) solid.cell({ cx: near(u, CITY.grid.x), cy: near(w, CITY.grid.y), full: true }, {}); // prettier-ignore
+solid.load(0, 0, 300);
+const C = { t: new Vector3(), d: 300, pilot: null, set: (o) => (C.last = o), hold() {}, stop() {} };
+await game.init({ E: await import('../../js/engine.js'), C, still: false, Tr: { sim: {} } });
+await new Promise((r) => setTimeout(r, 50));
+const go = (seconds, input = {}, until) => {
+    for (let k = 0; k < seconds * 30; k++) {
+      Object.assign(play.input, { move: [0, 0], look: [0, 0], run: false }, input, {
+        jump: !!input.jump && !k,
+        use: !!input.use && !k,
+      });
+      game.update(1 / 30);
+      C.pilot?.(1 / 30);
+      if (until?.()) return k / 30;
+    }
+    return until ? Infinity : seconds;
+  },
+  news = [];
+play.on('mode', (to, was) => news.push(was + '>' + to));
+const is = (mode) => assert.equal(play.mode, mode);
+// from the map to the street
+is('map');
+play.enter('foot', { x: 0, z: 0, y: 0, yaw: 0, from: 'drive' });
+is('foot');
+assert(C.pilot, 'the picture is moved from here');
+go(1);
+assert.equal(poses[0].mode, 'foot');
+const { me } = play;
+// whistling: it comes, one walks to it, gets in, and is in the air
+play.enter('fly');
+is('foot');
+const wait = go(20, {}, () => play.mode === 'fly');
+assert(wait > 5 && wait < 14, 'in the air after ' + wait);
+assert(air.p.y > 20 && air.v > 8 && bird.on && !C.pilot, 'handed over in flight');
+assert.equal(poses[0], null, 'nobody is left in the street');
+// it perches on the roof and one steps out there; it stays
+Object.assign(air, { p: new Vector3(30, 12.92, 0), yaw: 0.4, mode: 'perch' });
+play.enter('foot');
+go(0.5);
+assert(me.y > 11.9 && me.y < 12.1 && Math.abs(me.x - 30) < 4, 'on the roof: ' + [me.x, me.y, me.z]);
+assert.equal(play.offer?.id, 'in', 'it waits there');
+// off the roof, and it is out of reach; whistled for, it comes down; whoever walks away finds it standing
+play.enter('foot', { x: 0, z: 0, y: 0, yaw: 0, from: 'drive' });
+go(0.5);
+assert(!play.offer, 'nothing here');
+assert(play.whistle(), 'comes again');
+go(5.5, { move: [0, 1], run: true });
+is('foot');
+go(3);
+is('foot');
+assert(Math.hypot(me.x, me.z) > 20, 'walked away');
+// asked twice there is no waiting
+play.whistle();
+play.enter('fly');
+is('fly');
+play.enter('map');
+is('map');
+assert(!bird.on && !C.pilot);
+// the bench
+play.enter('foot', { x: 2, z: -4, y: 0, yaw: Math.PI / 2, from: 'drive' });
+go(0.5);
+assert.equal(play.offer?.id, 'sit', 'a bench');
+go(3, { use: true });
+assert.equal(poses[0].mode, 'sit');
+assert(poses[0].seat > 0.3 && poses[0].seat < 0.6, 'height of the seat');
+assert.equal(play.offer?.id, 'stand');
+go(2, { use: true });
+assert.equal(poses[0].mode, 'foot');
+// the frame of the scene moves: everybody with it
+const { hooks } = await import('../../js/hooks.js'),
+  { O } = await import('../../js/land/frame.js'),
+  [x, z] = [me.x, me.z];
+O.x += 1000;
+O.z -= 500;
+for (const f of hooks.shift) f(-1000, 500);
+go(0.1);
+assert(Math.abs(me.x - x + 1000) < 0.1 && Math.abs(me.z - z - 500) < 0.1, 'still there');
+// hit by a car
+play.movers.push((x, z, r, out) => out.push({ x: x - 2, z, y0: 0, y1: 1.5, yaw: 0, hl: 2.2, hw: 0.9, v: 9, id: 'car' }));
+let bump = 0;
+play.on('bump', (v) => (bump = v));
+go(0.2);
+play.movers.pop();
+assert(bump > 0.5 && poses[0].mode === 'down', 'knocked over');
+assert(go(8, {}, () => poses[0].mode === 'foot') < 6, 'gets up');
+go(5);
+assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the place');
+console.log('play ok:', news.join(' '));
