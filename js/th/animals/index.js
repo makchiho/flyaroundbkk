@@ -25,7 +25,7 @@ import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
-import { w, country, wires, lamps, solid, land, toCountry, flat } from './world.js';
+import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
@@ -86,7 +86,7 @@ function look(eye) {
     const x = (i + 0.5) * SIDE,
       z = (j + 0.5) * SIDE,
       [sx, sz] = w.scene(x, z),
-      firm = solid.ready(sx, sz, SIDE * 0.6),
+      firm = known(sx, sz, SIDE * 0.6),
       k = `${i},${j}`,
       q = squares.get(k);
     if (q ? !firm : !firm && !(land.on && land.ready(sx, sz) && !flat(sx, sz))) continue; // in the old city only the streets know what is there

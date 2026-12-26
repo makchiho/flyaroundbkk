@@ -10,12 +10,19 @@ const [co, port, page, w = 800, h = 500] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), // prettier-ignore
     p = await b.newPage({ viewport: { width: +w, height: +h } });
+  const cdp = await p.context().newCDPSession(p);
   let log = [];
   const say = (s) => log.length < 60 && log.push(s.slice(0, 700));
   p.setDefaultTimeout(280000);
   p.on('pageerror', (e) => say('PAGEERROR ' + (e.stack || e.message)));
-  p.on('console', (m) => /GPU stall/.test(m.text()) || say(`${m.type() === 'log' ? '' : m.type().toUpperCase() + ' '}${m.text()}`));
+  p.on(
+    'console',
+    (m) => /GPU stall/.test(m.text()) || say(`${m.type() === 'log' ? '' : m.type().toUpperCase() + ' '}${m.text()}`),
+  );
   const open = async () => {
+    // nothing out of the browser's store: it mixes old modules with new ones, silently
+    await cdp.send('Network.enable');
+    await cdp.send('Network.clearBrowserCache');
     await p.goto(`http://localhost:8800/${co}/${page}`);
     await p.waitForFunction(() => document.title === 'ready');
   };

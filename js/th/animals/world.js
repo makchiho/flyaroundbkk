@@ -6,8 +6,10 @@ import { CITY } from '../../city.js';
 import * as solid from '../../play/solid.js';
 import { region } from '../../sound/place.js';
 import { sets as cables, STEP } from '../../mod/cables.js';
+import { wares } from '../../mod/signs.js';
 import { lampSets } from '../../lights.js';
 import { clock } from '../../play/online/clock.js';
+import { cluttered } from './clutter.js';
 import { SITES } from './sites.js';
 const NAME = Object.fromEntries(Object.entries(KIND).map(([k, i]) => [i, k])),
   PAVED = new Set(['concrete', 'tile', 'wood', 'metal', 'brick', 'stone', 'pavement']);
@@ -17,6 +19,11 @@ export const ground = (x, z, y) => under(x, z, y).y;
 export const water = (x, z) => solid.wet(x, z);
 // the old, flat city: the country's data call all of it town, only its own streets, waters and list of parks know better
 const flat = (x, z) => old(x + O.x, -z - O.z);
+// is all known that decides who lives in a square? The lakes of the old city come by a way of their own: whoever settled before them would find
+// other animals than the next player. After a minute without them the square does without
+let since = 0;
+const known = (x, z, r) =>
+  solid.ready(x, z, r) && (!flat(x, z) || solid.watered() || performance.now() - (since ||= performance.now()) > 60000);
 const park = (x, z) => (CITY.parks || []).some(([E, N, r]) => Math.hypot(E - O.x - x, -N - O.z - z) < r);
 // what lies there: a kind of land, or in town 'pave' and 'road'; 'none' inside a house
 const kindAt = (x, z) => {
@@ -77,6 +84,7 @@ export const w = {
     if (G.water !== null && G.water - y > 0.9) return false;
     if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2)
       return false;
+    if (y < 1 && (wares(x, z, r + 0.6) || cluttered(E, N, r))) return false;
     solid.push(x, z, r, y, 0.5, o3);
     return Math.hypot(o3[0], o3[1]) < 0.02; // how far it was pushed
   },
@@ -103,6 +111,11 @@ export const w = {
     if (solid.ray(x, y, z, u, ground(u, v) + 0.3, v, 0.4) < 1) return false;
     // nor a street or water across the way
     for (let k = 1; k < 8; k++) if (water(x + ((u - x) * k) / 8, z + ((v - z) * k) / 8) !== null) return false;
+    // nor what the shops have put out
+    const n = flat(x, z) ? Math.ceil(Math.hypot(u - x, v - z) / 0.7) : 0;
+    for (let k = 1; k < n; k++)
+      if (wares(x + ((u - x) * k) / n, z + ((v - z) * k) / n, 0.8) || cluttered(E + ((E2 - E) * k) / n, N + ((N2 - N) * k) / n))
+        return false;
     return true;
   },
   shore(E, N, r) {
@@ -178,7 +191,7 @@ export function wires(x, z, r) {
   // the same order for everybody, whichever cell came first
   return out.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
 }
-export { flat };
+export { flat, known };
 export function lamps(x, z, r, most) {
   const out = [];
   for (const { a, frame } of lampSets.values())

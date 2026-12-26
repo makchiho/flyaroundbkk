@@ -32,7 +32,9 @@ window.who_ = (r = 300) => {
 window.find_ = async (kind, o = {}) => {
   const A = B.mods.animals,
     R = Math.PI / 180,
-    hit = A.near(B.C.t.x, B.C.t.z, o.r || 280).filter((q) => q.kind === kind && (!o.doing || o.doing.includes(q.doing)))[o.n || 0];
+    hit = A.near(B.C.t.x, B.C.t.z, o.r || 280).filter((q) => q.kind === kind && (!o.doing || o.doing.includes(q.doing)))[
+      o.n || 0
+    ];
   if (!hit) return `no ${kind}; ${who_()}`;
   A.hold.t = Date.now() / 1000 - 1767225600;
   let b = hit;
@@ -70,4 +72,18 @@ window.find_ = async (kind, o = {}) => {
   draw_(o.frames || 2);
   A.hold.t = null;
   return `${b.id} ${b.doing} y ${b.y.toFixed(2)} ${JSON.stringify(A.stat)}`;
+};
+// goes to where the n-th nearest group of a kind lives; the small ones wake only when one is near
+window.to_ = async (kind, n = 0, s = 6) => {
+  const h = [...B.mods.animals.animals.squares.values()]
+    .flatMap((q) => q.herds)
+    .filter((h) => h.id === kind)
+    .map((h) => [Math.hypot(h.x - B.C.t.x, h.z - B.C.t.z), h])
+    .sort((a, b) => a[0] - b[0])[n]?.[1];
+  if (!h) return 'no group of ' + kind;
+  delete B.C.ground;
+  B.C.set({ x: h.x, z: h.z, y: 1, d: 25, yaw: 0.5, pit: 0.3 });
+  for (let k = 0; k < 40; k++) B.C.update(0.1);
+  await fill_(s);
+  return who_(60);
 };
