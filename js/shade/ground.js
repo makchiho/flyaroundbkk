@@ -34,7 +34,9 @@ void main() {
     a = pow(texture2D(tPhoto, (vP.xz - uPh.xy) * uPh.z).rgb, vec3(2.2)) * 1.12;
   else {
     vec2 j = (m.rg - .5) * 9. * uGr.zw * nr;
-    a = pow(texture2D(tGround, clamp(u + j, .0002, .9998)).rgb, vec3(2.2)) * 1.25;
+    // the picture ends up to 5 km short of the old city's edge: there it goes on as its own mirror image, not as its last row drawn out
+    vec2 e = u + j, o = min(max(-e, e - 1.), .1);
+    a = pow(texture2D(tGround, clamp(mix(e, mix(o, 1. - o, step(.5, e)), step(0., o)), .0002, .9998)).rgb, vec3(2.2)) * 1.25;
     float g = smoothstep(.0, .05, a.g - max(a.r, a.b) * .98);
     a *= mix(1., .62 + .45 * n.r + .32 * m.g, nr);
     a = mix(a, a * vec3(.8, 1.05, .62), g * .5);
