@@ -164,6 +164,7 @@ uniform sampler2DShadow tS0, tS1, tS2;
 uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uTx, uBias, uPx3;
 uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is lamplight, height of the ground, of the low ground, heat
+uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}

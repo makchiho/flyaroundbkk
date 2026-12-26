@@ -69,6 +69,7 @@ export const G = {
   uFace: v(new V3()),
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
+  uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
@@ -1608,6 +1609,7 @@ export function shift(ox, oz) {
     dz = O.z - oz;
   O.x = ox;
   O.z = oz;
+  G.uO.value.set(ox, oz);
   GX += dx;
   GY -= dz;
   for (const c of cells.values()) c.move(dx, dz);
@@ -1668,7 +1670,7 @@ export function lamps(p, c, pa, ca) {
   lampM ??= new THREE.ShaderMaterial({
     vertexShader: X.LAMP_VS,
     fragmentShader: X.LAMP_FS,
-    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES },
+    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES, uO: G.uO },
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
