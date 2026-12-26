@@ -34,7 +34,9 @@ export function lay(l, H) {
     m = Math.floor((H - g) / 3.25 + 0.5);
   return { n, bw: l / n, g, m, fh: m < 1 ? Math.max(H - g, 0.5) : (H - g) / m };
 }
-export const inTown = (x, z) => Math.hypot(x - TOWN[0], z + TOWN[1]) < TOWN[2];
+// 1 while the scene is measured from another point than the middle of Bangkok (js/land/frame.js): then nothing here is in its old town
+export const away = { value: 0 };
+export const inTown = (x, z) => !away.value && Math.hypot(x - TOWN[0], z + TOWN[1]) < TOWN[2];
 export const isShop = (k, s, H, x, z) =>
   k === 0 ||
   (k === 2 && (s < 0.5 || H < 19 || inTown(x, z))) ||
@@ -52,7 +54,7 @@ const BOX = [
 // Along the neon street every wall that looks on to the street is a shop front, whatever the building behind it.
 // x, z is the middle of the wall, nx, nz the way it faces.
 export function onYaowarat(x, z, nx, nz) {
-  if (x < BOX[0] || x > BOX[1] || z < BOX[2] || z > BOX[3]) return false;
+  if (away.value || x < BOX[0] || x > BOX[1] || z < BOX[2] || z > BOX[3]) return false;
   let best = 99,
     f = 0;
   for (let i = 1; i < YAOWARAT.length; i++) {
@@ -104,7 +106,7 @@ const f = (x) => Number(x).toFixed(1);
 const NEON = YAOWARAT.length
   ? `const vec2 YAO[${YAOWARAT.length}] = vec2[${YAOWARAT.length}](${YAOWARAT.map((p) => `vec2(${f(p[0])}, ${f(-p[1])})`).join(', ')});
 bool onYaowarat(vec2 p, vec2 n) {
-  if (p.x < ${f(BOX[0])} || p.x > ${f(BOX[1])} || p.y < ${f(BOX[2])} || p.y > ${f(BOX[3])}) return false;
+  if (uAway > .5 || p.x < ${f(BOX[0])} || p.x > ${f(BOX[1])} || p.y < ${f(BOX[2])} || p.y > ${f(BOX[3])}) return false;
   float best = 99., f = 0.;
   for (int i = 0; i < ${YAOWARAT.length - 1}; i++) {
     vec2 e = YAO[i + 1] - YAO[i], q = p - YAO[i], g = e * clamp(dot(q, e) / dot(e, e), 0., 1.) - q;
@@ -118,7 +120,7 @@ bool onYaowarat(vec2 p, vec2 n) {
 }
 // neon light spilling from there on to the walls that face it
 vec3 neonSpill(vec3 P, vec3 N) {
-  if (uNight < .02 || P.x < ${f(BOX[0] - 50)} || P.x > ${f(BOX[1] + 50)} || P.z < ${f(BOX[2] - 50)} || P.z > ${f(BOX[3] + 50)}) return vec3(0.);
+  if (uAway > .5 || uNight < .02 || P.x < ${f(BOX[0] - 50)} || P.x > ${f(BOX[1] + 50)} || P.z < ${f(BOX[2] - 50)} || P.z > ${f(BOX[3] + 50)}) return vec3(0.);
   float best = 1e9, along = 0., run = 0.;
   vec2 to = vec2(1., 0.);
   for (int i = 0; i < ${YAOWARAT.length - 1}; i++) {
@@ -141,7 +143,8 @@ vec3 neonSpill(vec3 P, vec3 N) {
 }`
   : `bool onYaowarat(vec2 p, vec2 n) { return false; }
 vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
-export const IN_TOWN = `bool inTown(vec2 p) { return length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }`;
+export const IN_TOWN = `uniform float uAway;
+bool inTown(vec2 p) { return uAway < .5 && length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }`;
 // what the painted walls share with the real ones of js/th/houses: colours, weather, rooms, shops, signs
 export const LOW_BASE = `
 uniform sampler2D tShop, tBoard;  // shop interiors and shop signs, drawn on canvases by js/mod/signs.js

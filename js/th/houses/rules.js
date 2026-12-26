@@ -302,6 +302,8 @@ function style(k, o, r) {
   return 0;
 }
 
+// what a building is used for travels to typify() in the bits of the style
+export const purpose = (k, use) => (use && LOW_KINDS.has(k) ? 16 * use : 0);
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
 export function typify(cell, E0, N0, S, landKind = null) {

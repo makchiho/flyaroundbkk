@@ -1,5 +1,6 @@
 // What follows from js/city.js: longitude and latitude to metres, the season's sun, the local time, the side of the road.
 import { CITY } from './city.js';
+import { O } from './land/frame.js';
 const R = Math.PI / 180,
   A = 6378137, // the WGS 84 ellipsoid
   F = 1 / 298.257223563,
@@ -8,7 +9,8 @@ const R = Math.PI / 180,
   MIDDLE = CITY.utm * 6 - 183, // longitude there
   [EAST, NORTH] = CITY.origin,
   FALSE_NORTH = CITY.south ? 1e7 : 0; // south of the equator northings count from ten million
-// where a longitude and latitude lie: [x, z] in the scene, metres east and minus north of the origin (transverse Mercator, UTM)
+// where a longitude and latitude lie: [x, z] in the scene, metres east and minus north of the origin (transverse Mercator, UTM; good to a
+// few centimetres anywhere in the country)
 export const ll = (lon, lat) => {
   const p = lat * R,
     l = (lon - MIDDLE) * R,
@@ -24,7 +26,7 @@ export const ll = (lon, lat) => {
         ((15 * E2 * E2) / 256 + (45 * E2 ** 3) / 1024) * Math.sin(4 * p) -
         ((35 * E2 ** 3) / 3072) * Math.sin(6 * p));
   return [
-    K * N * (a + ((1 - t + c) * a ** 3) / 6 + ((5 - 18 * t + t * t + 72 * c - 58 * ep) * a ** 5) / 120) + 500000 - EAST,
+    K * N * (a + ((1 - t + c) * a ** 3) / 6 + ((5 - 18 * t + t * t + 72 * c - 58 * ep) * a ** 5) / 120) + 500000 - EAST - O.x,
     -(
       K *
         (M +
@@ -35,7 +37,7 @@ export const ll = (lon, lat) => {
               ((61 - 58 * t + t * t + 600 * c - 330 * ep) * a ** 6) / 720)) +
       FALSE_NORTH -
       NORTH
-    ),
+    ) - O.z,
   ];
 };
 // the place the page opens at, metres east and north
@@ -43,8 +45,9 @@ export const START = CITY.start.at || (([x, z]) => [x, -z])(ll(CITY.start.lon, C
 // near enough for the sun: a degree of latitude is 111 km
 export const LATITUDE = CITY.climate?.latitude ?? (NORTH - FALSE_NORTH) / K / 110950;
 export const LONGITUDE = MIDDLE + (EAST - 500000) / (111320 * Math.cos(LATITUDE * R));
-// can this pair be a longitude and a latitude in this city? Anything else is metres
-export const isLonLat = (x, y) => Math.abs(x - LONGITUDE) < 2 && Math.abs(y - LATITUDE) < 2;
+// can this pair be a longitude and a latitude in this city, or in the country round it? Anything else is metres
+export const isLonLat = (x, y) =>
+  CITY.country ? x > 97 && x < 106 && y > 5 && y < 21 : Math.abs(x - LONGITUDE) < 2 && Math.abs(y - LATITUDE) < 2;
 const C = CITY.climate || {};
 // The sun of one fixed day. In the tropics it is a day of the dry season, with a high and golden sun; further north or south the
 // equinox, because in February a street there would never see it.
@@ -73,7 +76,8 @@ export const localTime = () => {
 };
 // 1 where traffic keeps to the left, -1 where it keeps to the right
 export const KEEP = CITY.drive === 'left' ? 1 : -1;
-// The end of the world, in the scene's x and z: where the buildings or the ground picture stop, whichever comes first
+// The end of the world, in the scene's x and z of the city's own frame: where the buildings or the ground picture stop, whichever comes
+// first. js/country.js moves it out to the borders when the country is there
 const { x: GX, y: GY, nx, ny } = CITY.grid,
   // the ground pictures, and a plain ground as wide as the data where a city has none
   WHOLE = [GX, -GY - ny * 5000, nx * 5000, ny * 5000];

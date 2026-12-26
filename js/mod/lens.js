@@ -404,7 +404,7 @@ function finish(ctx, cur) {
   // The lens opens at night and in rain, and closes at noon. Lamps behind the subject always open into small discs.
   // Surfaces go soft only when the camera is low and close; from a rooftop the same blur would make a toy of the city.
   const f = want,
-    low = (1 - step(20, 110, f)) * (1 - step(8, 45, ctx.camera.position.y)),
+    low = (1 - step(20, 110, f)) * (1 - step(8, 45, E.alt())),
     far = clamp(0.0042 * (60 / f) ** 0.36, 0, 0.007) * (1 - step(2500, 9000, f)) * look.open * s.dof,
     near = far * lerp(0.35, 0.6, low),
     share = lerp(0.3, 0.65, low),

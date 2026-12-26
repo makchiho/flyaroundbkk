@@ -5,10 +5,12 @@ import * as E from './engine.js';
 import { hooks, later } from './hooks.js';
 import { Props, model } from './props.js';
 import { M } from './build.js';
+import { O, frameFor } from './land/frame.js';
 const MAX = matchMedia('(pointer:coarse)').matches ? 30000 : 90000,
-  sets = new Map(), // key -> { a: Float32Array of x, y, z, strength; x, z: middle, or null for a set spread over the city }
+  sets = new Map(), // key -> { a: Float32Array of x, y, z, strength; x, z: middle, or null for a set spread over the city; frame: theirs }
   live = new Set(); // cells that are loaded
 let g,
+  points,
   pos,
   str,
   stale = false,
@@ -26,9 +28,13 @@ export function addLamps(key, rows) {
     z1 = Math.max(z1, a[i + 2]);
   }
   const wide = x1 - x0 + z1 - z0 > 5000;
-  sets.set(key, { a, x: wide ? null : (x0 + x1) / 2, z: (z0 + z1) / 2 });
+  sets.set(key, { a, x: wide ? null : (x0 + x1) / 2, z: (z0 + z1) / 2, frame: frameFor(key) });
   refresh();
 }
+hooks.shift.push((dx, dz) => {
+  if (at) ((at.x += dx), (at.z += dz));
+  refresh();
+});
 export function updateLights(eye) {
   if (at && Math.hypot(at.x - eye.x, at.z - eye.z) < 500) return;
   at = { x: eye.x, z: eye.z };
@@ -44,16 +50,26 @@ function refresh() {
     stale = false;
     // the loaded city has well over 100,000 lamps: nearest squares first, then every second and every fourth lamp further out
     const e = at || { x: 0, z: 0 },
-      L = [...sets.values()].map((s) => [s.x === null ? 0 : Math.hypot(s.x - e.x, s.z - e.z), s.a]).sort((p, q) => p[0] - q[0]);
+      L = [];
+    for (const { a, x, z, frame } of sets.values()) {
+      const dx = frame[0] - O.x, // from the frame of these lamps to the one in use
+        dz = frame[1] - O.z,
+        d = x === null ? Math.hypot(dx, dz) : Math.hypot(x + dx - e.x, z + dz - e.z);
+      if (d < 30000) L.push([d, a, dx, dz]);
+    }
+    L.sort((p, q) => p[0] - q[0]);
     let n = 0;
-    for (const [d, a] of L)
+    for (const [d, a, dx, dz] of L)
       for (let i = 0, step = d < 3600 ? 4 : d < 7000 ? 8 : 16; i < a.length && n < MAX; i += step, n++) {
-        pos.array[n * 3] = a[i];
+        pos.array[n * 3] = a[i] + dx;
         pos.array[n * 3 + 1] = a[i + 1];
-        pos.array[n * 3 + 2] = a[i + 2];
+        pos.array[n * 3 + 2] = a[i + 2] + dz;
         str.array[n * 3] = a[i + 3];
       }
     g.setDrawRange(0, n);
+    // until now the matrix had to say how far the frame had moved since the last time
+    points.matrix.identity();
+    points.matrixWorldNeedsUpdate = true;
     for (const b of [pos, str]) {
       b.clearUpdateRanges();
       b.addUpdateRange(0, n * 3);
@@ -75,7 +91,8 @@ void main() {
   vec3 c = mix(vec3(1., .74, .42), vec3(1., .95, .80), step(.62, vK.y));
   gl_FragColor = vec4(c * vec3(.95, 1., .62) * a * uNight * .62, 0.);
 }`;
-function paths(key, a) {
+const LAMP = 3.7; // how high the light of a path lamp is above its foot, as in js/worker.js
+function paths(key, a, level) {
   if (!post) {
     post = new Props({
       geo: model((b) =>
@@ -122,9 +139,10 @@ function paths(key, a) {
   const A = [],
     B = [];
   for (let i = 0; i < a.length; i += 4) {
-    const s = Math.abs(a[i] * 0.37 + a[i + 2] * 0.71) % 1;
-    A.push(a[i], 0, a[i + 2], s * 6.28, 1, 1, 1, 0, 1, 1, 1, s);
-    B.push(a[i], 0.07, a[i + 2], 0, 11, 1, 11, 0, 1, 1, 1, s);
+    const s = Math.abs((a[i] + O.x) * 0.37 + (a[i + 2] + O.z) * 0.71) % 1,
+      y = level ? 0 : a[i + 1] - LAMP;
+    A.push(a[i], y, a[i + 2], s * 6.28, 1, 1, 1, 0, 1, 1, 1, s);
+    B.push(a[i], y + 0.07, a[i + 2], 0, 11, 1, 11, 0, 1, 1, 1, s);
   }
   post.set(key, Float32Array.from(A));
   pool.set(key, Float32Array.from(B));
@@ -133,14 +151,15 @@ function paths(key, a) {
 export function initLights() {
   pos = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
   str = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  g = E.lamps(pos.array, str.array, pos, str).geometry;
+  points = E.lamps(pos.array, str.array, pos, str);
+  g = points.geometry;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   g.setDrawRange(0, 0);
   // worked out in worker.js
   hooks.cell.push((cell, D) => {
     live.add(cell.key);
     if (D.lamps) addLamps(cell.key, D.lamps);
-    if (D.paths?.length) later(() => live.has(cell.key) && paths(cell.key, D.paths));
+    if (D.paths?.length) later(() => live.has(cell.key) && paths(cell.key, D.paths, !D.ty));
   });
   hooks.drop.push((cell) => {
     live.delete(cell.key);

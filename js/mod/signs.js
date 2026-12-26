@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { G, GX, GY, S, Q } from '../engine.js';
 import { hooks, later, spent } from '../hooks.js';
+import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
-import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT } from '../shade/low.js';
+import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
 
@@ -1439,6 +1440,7 @@ function dressOne(r, b, out) {
 }
 // the scene is measured from another point: what was worked out in its coordinates is worked out anew
 hooks.shift.push(() => {
+  away.value = O.x || O.z ? 1 : 0;
   for (const r of known.values()) if (!r.busy) r.chunks = r.grid = r.roads = null;
 });
 const strip = (r) => {

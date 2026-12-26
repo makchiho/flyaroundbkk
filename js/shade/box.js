@@ -85,7 +85,7 @@ void main() {
   bool lowk = k < 2.5 || (k > 4.5 && k < 8.5), typed = lowk && foot > 127.5;
   vec2 c = vec2(uCell.x + aA.x / 65535. * uCell.z, uCell.y - aA.y / 65535. * uCell.z);
   float id = float(gl_InstanceID);
-  float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, 0., c.y) - uEye);
+  float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, aG.x, c.y) - uEye);
   float g = 1. - smoothstep(far * .82, far, ds);
   vec2 ax = vec2(cos(ang), -sin(ang)), az = vec2(sin(ang), cos(ang));  // length axis, width axis on the map
   // The template has one long and one short wall: the two of the four that can be seen. They turn to the eye, or to the sun in the shadow maps.
@@ -124,7 +124,7 @@ void main() {
   vec3 p = at, n;
   vec2 uv;
   if (aF < 3.5) {
-    float y = mix(base > 0. ? base : -aG.y, wt + par, p.y);
+    float y = mix(base > .01 ? base : -aG.y, wt + par, p.y);
     n = nm;
     uv = vec2(abs(nm.x) > .5 ? p.z * W * nm.x * -1. : p.x * L * nm.z, y);
     p = vec3(p.x * L, y, p.z * W);
@@ -181,10 +181,9 @@ flat varying vec4 vI;
 flat varying vec3 vC;
 flat varying vec4 vT;
 void main() {
-  vec3 w = vec3(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5);
   bool r = normal.y > .5;
   float square = floor(aG.y / 64.), y = position.y > .01 ? position.y : square * 64. - aG.y;
-  w.y = y + aG.x;
+  vec3 w = vec3(position.x + uCell.x + uCell.z * .5, y + aG.x, position.z + uCell.y - uCell.z * .5);
   vP = w;
   vN = normal;
   vU = r ? w.xz : vec2(aQ0.x, y);

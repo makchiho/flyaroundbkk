@@ -1,15 +1,19 @@
 // What the generated city has to leave out because a hand-made part stands there. The page and the workers both ask; without extras in
 // js/city.js the answer is always no. Import the questions from here, and wait for `surveyed` once before the first of them.
 import { CITY } from '../city.js';
+import { home } from '../land/frame.js';
 let G = {};
 export const surveyed = import(`./${CITY.extras || 'none'}/ground.js`).then((m) => {
   G = m;
 });
-// places are plan metres, east and north
-export const cleared = (x, y) => !!G.cleared && G.cleared(x, y); // the plot of a hand-made landmark
-export const precinct = (x, y) => !!G.precinct && G.precinct(x, y); // a temple modelled by hand
-export const inHero = (x, y) => !!G.inHero && G.inHero(x, y); // a district modelled house by house
-export const paved = (x, y) => !!G.paved && G.paved(x, y); // a square that a mapped lane runs across
+// places are plan metres, east and north. While the scene is measured from another frame nothing of all this is near
+export const cleared = (x, y) => !!G.cleared && home() && G.cleared(x, y); // the plot of a hand-made landmark
+export const precinct = (x, y) => !!G.precinct && home() && G.precinct(x, y); // a temple modelled by hand
+export const inHero = (x, y) => !!G.inHero && home() && G.inHero(x, y); // a district modelled house by house
+export const paved = (x, y) => !!G.paved && home() && G.paved(x, y); // a square that a mapped lane runs across
+// the same for lists that are in Bangkok's metres whatever the frame
+export const clearedHome = (x, y) => !!G.cleared && G.cleared(x, y);
+export const precinctHome = (x, y) => !!G.precinct && G.precinct(x, y);
 // buildings: resolves to { at(x, y, slack), ring(outline) }, true where a modelled one takes the place of a generated one
 // (unless ground.js says so itself: whatever has its middle on a cleared plot)
 export const replaced = async () =>

@@ -1,7 +1,7 @@
 // The trains: four cars, seen through and through when near, painted when far. They keep a timetable worked out once from the line itself:
 // speed limited by curves, steady acceleration and braking, twenty seconds at every stop, one train every two and a half minutes.
 import * as THREE from 'three';
-import { mat, scene } from '../engine.js';
+import { mat, here, scene } from '../engine.js';
 import { COMMON } from '../shade/common.js';
 import { tracks, Track, STATIONS } from './line.js';
 import { BEYOND } from './data.js';
@@ -511,7 +511,7 @@ export function build() {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     m.visible = false;
-    scene.add(m);
+    scene.add(here(m));
     // the windows once more as clear glass
     let w = null;
     if (near) {
@@ -525,7 +525,7 @@ export function build() {
       w = new THREE.Mesh(q, pane);
       w.frustumCulled = w.matrixAutoUpdate = w.visible = false;
       w.renderOrder = 3;
-      scene.add(w);
+      scene.add(here(w));
     }
     (sets ??= {})[(cab ? 'cab' : 'mid') + (near ? 'Near' : 'Far')] = { m, g, w, tris: b.index.count / 3 };
   };
