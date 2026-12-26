@@ -170,8 +170,11 @@ export function screen() {
   };
   const mark = $('stamp');
   let markEnd = 0;
+  const waiting = []; // stamps that come down when nobody is speaking and nothing else is to be read
+  const BUSY = '.h-talk.on,.h-slip.on,.h-card.on,.h-beat.on,.h-wide.on,.h-title.on,.h-again.on,.h-caption.on';
   /** A new stamp comes down on a corner of paper. svg: see panes.js */
-  S.stamp = (svg, name, sight) => {
+  S.stamp = (...a) => waiting.push(a);
+  const press = (svg, name, sight) => {
     mark.innerHTML = svg;
     mark.append(Object.assign(document.createElement('span'), { textContent: t('stamp_got', { name }) }));
     mark.classList.toggle('sight', !!sight);
@@ -183,6 +186,7 @@ export function screen() {
   S.tick = (t0) => {
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
+    if (waiting.length && !markEnd && !root.querySelector(BUSY)) press(...waiting.shift());
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));

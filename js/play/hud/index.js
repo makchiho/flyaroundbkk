@@ -18,6 +18,7 @@ import { Over } from './over.js';
 import { talkBox } from './talk.js';
 import { storyBoard } from './story.js';
 import { folks } from './folks.js';
+import { dial } from './dial.js';
 const { hypot, round, abs, max, min } = Math,
   body = document.body.classList;
 let ctx = null,
@@ -26,6 +27,7 @@ let ctx = null,
   line = null,
   box = null,
   board = null,
+  tuner = null, // the radio
   crowd = null, // people and players round you
   pads = null;
 // the player in country metres: what every part of the interface goes by
@@ -76,6 +78,7 @@ export async function init(c) {
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
   crowd = folks({ S, hud });
+  tuner = hud.radio = dial({ S, ctx });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
   Object.assign(hud, panels({ me, S, ctx, hud }));
@@ -117,7 +120,7 @@ function giveHint() {
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
   S.keys(
     m === 'drive'
-      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['F'], t('h_lights')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
+      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['Q'], t('h_radio')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
       : [W, [[t('mouse')], t('h_look')], [['Shift'], t('h_run')], [[t('space')], t('h_jump')], [['E'], t('h_in')], [['M'], t('h_map')], [['Esc'], t('h_menu')]], // prettier-ignore
     14,
   );
@@ -199,6 +202,7 @@ export function update(dt) {
     me.look = play.view?.yaw ?? p.yaw; // where the camera looks
     me.by = play.ride ? BY[play.ride.kind] || 'car' : 'foot';
   }
+  if (me.out) tuner.draw(dt, now);
   if (hud.panel) return;
   follow(me, me.by, dt, now);
   if (me.out && !hud.story) todo.jobs.tick(dt);

@@ -5,7 +5,7 @@ import { kept, keep } from './save.js';
 import { t, own, other, metres, minutes } from './say.js';
 import { el } from './panes.js';
 const word = (w, f, cls = 'word') => el('button', { type: 'button', className: cls, textContent: w, onclick: f }),
-  row = (a, ...b) => el('div', { className: 'row' }, el('span', { textContent: a }), ...b),
+  row = (a, ...b) => el('div', { className: 'row' }, a instanceof Node ? a : el('span', { textContent: a }), ...b),
   text = (s, cls = '') => el('p', { className: cls, textContent: s });
 
 const STATES = new Set(['joining', 'full', 'closed', 'old']);
