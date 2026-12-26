@@ -304,7 +304,8 @@ export const MAIN = `
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP), L = vL, G;
   float d = length(uCam - vP), nv = dot(N, V);
-  if (nv < .02) N = normalize(N + V * (.03 - nv));
+  if (nv < -.2) N = -N;   // the inner side of a sheet, seen only where a vehicle is open
+  else if (nv < .02) N = normalize(N + V * (.03 - nv));
   G = N;
   int m = int(vK.w + .5);
   vec3 vl = normalize(vE - L);  // towards the eye, in the vehicle's axes

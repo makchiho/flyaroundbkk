@@ -50,8 +50,7 @@ Never seen or tried: dust, tracks and dents from near, wiper at rest, a hill roa
    The rest is not sorted by cause; the owner is `walk`
 3. Wheel arches from near: a sliver of paint stands off, the wheel houses are light inside. On the lorry-like bodies the dashboard pokes into the bonnet
 4. Mirrors show an invented street in the colours of the real place, not the real cars behind
-5. The inside of the tuk-tuk's front is one dull grey
-6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
+5. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
 - `S.tips` in the specs: how far a three-wheeler lifts its inner wheel (radians) before the driver opens the bend. Its sign must follow asin(R[7]); wrong way round it rolls over
@@ -82,7 +81,7 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
-2. Dust, tracks and dents from near; wheel arches; the front of the tuk-tuk inside
+2. Dust, tracks and dents from near; wheel arches
 3. Hills: Doi Suthep, and a drive on a country road
 4. Phones, and Windows
 5. The good benches for parked tuk-tuks close by
