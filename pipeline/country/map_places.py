@@ -338,8 +338,9 @@ def main():
     from map_famous import place
 
     ok = shapely.contains_xy(country(sea=True), *lonlat(x, y))
-    rows = clean([r for r, a in zip(rows, ok) if a])
-    top, rows, lost = place(rows, metres)
+    source = [list(r) for r, a in zip(rows, ok) if a]
+    rows = clean([list(r) for r in source])
+    top, rows, lost = place(source, rows, metres)
     say(f"{len(top)} famous places, not on the map by name: {', '.join(lost)}")
     T = towns(D)
     everything = T + top + rows
@@ -380,6 +381,9 @@ def main():
     for (a, b), L in tiles.items():
         total += write_png(OUT / "places" / f"{a}_{b}.png", json.dumps({"kinds": kinds, "rows": L}, ensure_ascii=False, separators=(",", ":")).encode())
     write_json(OUT / "places" / "index.json", sorted(f"{a}_{b}" for a, b in tiles))
+    for f in (OUT / "places").glob("*.png"):
+        if f.stem not in {f"{a}_{b}" for a, b in tiles}:
+            f.unlink()  # of an earlier run
     say(f"places by land tiles: {len(tiles)} files, {total / 1e6:.1f} MB, {sum(map(len, tiles.values())):,} rows: {Counter(kinds[r[4]] for L in tiles.values() for r in L)}")
 
 

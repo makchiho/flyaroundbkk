@@ -119,21 +119,23 @@ FAMOUS = [
 LIKE = {"wat", "historic", "view", "museum", "waterfall", "beach", "cave", "dam", "park", "zoo", "garden", "station", "market", "shrine", "peak", "island", "lake", "spring", "church"}
 
 
-def place(rows, metres):
-    """rows: [kind, English, Thai, x, y, size, rank]. -> the famous ones at their places, the other rows without the same places again, and the names the map lacks."""
-    xy = np.array([[r[3], r[4]] for r in rows])
+def place(source, rows, metres):
+    """Looks the famous ones up in `source`, everything the map has, [kind, English, Thai, x, y, size, rank] each. -> them at their places, `rows`
+    without the same places again, and the names the map lacks."""
+    at = lambda L: np.array([[r[3], r[4]] for r in L])
+    xy, seen = at(source), at(rows)
     gone, out, lost = set(), [], []
     for kind, en, th, text, lon, lat, rank in FAMOUS:
         p = metres(np.array([[lon, lat]]))[0]
         far = np.hypot(*(xy - p).T)
         name = re.compile(text, re.I)
-        same = [i for i in np.nonzero(far < 4000)[0] if rows[i][0] in LIKE and (name.search(rows[i][1] or "") or name.search(rows[i][2] or ""))]
+        called = lambda r: r[0] in LIKE and (name.search(r[1] or "") or name.search(r[2] or ""))
+        same = [i for i in np.nonzero(far < 4000)[0] if called(source[i])]
         if not same:
             lost.append(en)
             continue
         # of its own kind first, then the nearest
-        best = min(same, key=lambda i: far[i] + 1500 * (rows[i][0] != kind))
-        x, y = rows[best][3:5]
-        gone.update(i for i in same if np.hypot(rows[i][3] - x, rows[i][4] - y) < 700)
+        x, y = source[min(same, key=lambda i: far[i] + 1500 * (source[i][0] != kind))][3:5]
+        gone.update(i for i in np.nonzero(np.hypot(*(seen - [x, y]).T) < 700)[0] if called(rows[i]))
         out.append([kind, en, th, x, y, 0, rank])
     return out, [r for i, r in enumerate(rows) if i not in gone], lost
