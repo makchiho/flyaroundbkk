@@ -42,7 +42,7 @@ Nothing else is needed: `node tools/test/place.mjs NAME` sets it up, moves it an
 ## Rules of the frame
 Metres, x to the right, y up, **z towards you**: fronts look to +z. All angles are degrees; `turn(90)` makes what looked at you look to the right (+x). Never use scene or country coordinates: the site moves under you every 80 km. `P.ground(x, z)` is the height of the land, pads included.
 
-Pads count from the untouched land at the origin (or from `level`), later ones win, and they do not lift the place itself: with a pad of `y: 4` under the origin build on height 4. `soil: 3` on a pad (3 grass, 6 trodden, 7 bare earth) says what the ground is there whatever the map says, and keeps the land's own footpaths off it.
+Pads count from the untouched land at the origin (or from `level`), later ones win, and they do not lift the place itself: with a pad of `y: 4` under the origin build on height 4. `soil: 3` on a pad (3 grass, 6 trodden, 7 bare earth) says what the ground is there whatever the map says.
 
 ## Parts and levels
 `P.part(name, { near: 240, close: 26, solid: true }, f)`: `f(g)` is called once for each level, `g.level` 0 (far; all parts in one mesh), 1 (within `near`), 2 (within `close`). The shapes thin themselves out: fewer sides, small mouldings dropped. Help them: `if (g.fine)` (level 1 and 2), `if (g.close)`, `if (g.shows(0.2))` (is something 20 cm large worth drawing now?). At most 128 parts to a place; one part is one building or one group within 40 m or so, up to about 40,000 triangles at level 1. 
