@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_base as base
 from map_base import BLOCK, OUT, WORK, box_of, country, degrees, lonlat, metres, say, square, write_json
 
-VERSION = 3
+VERSION = 4
 CREDITS = [
     "Buildings, roads and places: © OpenStreetMap contributors, Microsoft, Google, Overture Maps Foundation (ODbL)",
     "Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0)",

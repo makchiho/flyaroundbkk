@@ -328,8 +328,12 @@ def dress(B, I, J, L, land, spots):
     plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
     row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24))
     kind[row] = 0
-    block = main & ~row & ~house & (area > 90) & (area < 700) & (H == 0) & (rd[:, 0] < np.where(road <= 3, 0.45, 0.28))
+    # what else stands on the pavement of a main street is seldom a house: shops with flats above them, in a row or alone
+    front = main & (gap < 9) & ~row & ~house & ~wat & ~school & (area > 45) & (area < 700)
+    likely = np.where(H == 0, np.where(road <= 3, 0.45, 0.28), np.where(road <= 3, 0.75, 0.5) * np.clip(1.5 - crowd / 60, 0.3, 1))
+    block = front & (rd[:, 0] < likely)
     kind[block | (H > 8.6) & (area < 700) & ~row & ~wat & (kind == 1) & (rd[:, 1] < 0.6)] = 2
+    kind[block & (H > 5.2) & (wide < 15) & (fill > 0.7)] = 0
     big = area > 620
     kind[big & (H < 14) & ~row | np.isin(cls, HALLS) & (H < 24) | works & (area > 260) & (H < 14)] = 5
     farm = (long > 38) & (long > 3.4 * wide) & (wide > 6) & (crowd > 45) & ~school & ~row  # chickens, pigs, mushrooms

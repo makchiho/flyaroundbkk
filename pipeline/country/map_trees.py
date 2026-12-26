@@ -11,7 +11,7 @@ from map_base import CELL, TILE
 
 FINE = 250  # metres: the grid on which houses are counted
 RES = 2
-TOWN = 120, 350  # houses in 1.5 square kilometres: from the first number on single trees begin to stand, from the second on all of them
+TOWN = 200, 450  # houses in 1.5 square kilometres: from the first number on single trees begin to stand, from the second on all of them
 MOST = 3400  # trees in a cell
 
 
@@ -26,8 +26,8 @@ def trees(box, D, L):
     share = share * share * (3 - 2 * share)
     at = lambda x, y: cv2.remap(share, *(((v - o) / FINE - 0.5).astype("f4")[:, None] for v, o in ((x, box[0]), (y, box[1]))), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
     k = round(TILE / FINE)
-    todo = [(box[0] + i * FINE, box[1] + j * FINE) for j in range(0, n, k) for i in range(0, n, k) if share[j : j + k, i : i + k].max() >= 0.1]
-    # most of the time goes into waiting for the pictures: several at once
+    todo = [(box[0] + i * FINE, box[1] + j * FINE) for j in range(0, n, k) for i in range(0, n, k) if share[j : j + k, i : i + k].mean() > 0.05]
+    # only tiles with a square kilometre of town or more; most of the time goes into waiting for the pictures: several at once
     with ThreadPoolExecutor(6) as ex:
         out = [t for t in ex.map(lambda q: tile((q[0], q[1], q[0] + TILE, q[1] + TILE), D, L, at), todo) if t is not None]
     return np.concatenate(out) if out else np.zeros((0, 3))
