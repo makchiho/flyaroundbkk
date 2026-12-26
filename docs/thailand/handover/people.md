@@ -1,17 +1,16 @@
 # Handover: the people you meet
 
-Branch `people` on the old machine, `th/people` from now on. Merged with `thailand` on 26 December. Read `js/th/folk/SEAMS.md` next to this:
-it is the interface the other parts use.
+Branch `th/people`. Read `js/th/folk/SEAMS.md` next to this: it is the interface the other parts use.
 
-**In one sentence:** the code for all five parts of the task is there and passes its tests in Node, but it has been seen in a real browser
-exactly once (the small stage), and never in the city. Looking is what is missing.
+**In one sentence:** the people live in the city, seen in the real browser on Yaowarat and on an ordinary Bangkok street, by day, at dusk, at
+dawn and at night; what is missing is a real graphics card, a phone, hills, and the country outside Bangkok.
 
-It is switched on: `js/mod/people.js` fetches `js/th/folk/index.js` by itself once the city stands (search for `th/folk/index.js`), so there
-is no line of its own in `js/mods.js`. If the import fails it only says so in the console (`folk ...`) and the old crowd goes on without it.
+It is switched on: `js/mod/people.js` fetches `js/th/folk/index.js` by itself once the city stands. If the import fails it only says so in
+the console (`folk ...`) and the old crowd goes on without it.
 
 ## How it hangs together
-`js/mod/people.js` lays out the crowd and the graphics card walks it about (rows of 24 numbers). Whoever comes within some 30 m of the player
-is *woken*: taken out of the instanced crowd, given a mind, a pose worked out on the processor, a body from the tailor, and words. When they
+`js/mod/people.js` lays out the crowd and the graphics card walks it about (rows of 24 numbers). Whoever comes within 17 m of the player
+is *woken* (at most 30, or 16 on phones and in `lite`; in a crowd those next to the player and before the camera go first): taken out of the instanced crowd, given a mind, a pose worked out on the processor, a body from the tailor, and words. When they
 are left behind they walk back to where the world's clock wants them and return to the crowd. Players side by side see the same people,
 because who stands where is a pure function of place and `js/play/online/clock.js`; only reactions to a player differ.
 
@@ -20,17 +19,19 @@ because who stands where is a pure function of place and `js/play/online/clock.j
 | `index.js` | puts all together, one frame, talking, selling, lifts, the way; exports `folk` (also `play.folk`) |
 | `mind.js` | the woken: rounds, stepping aside, jumping from vehicles, looking, wai, shelter from rain, gathering |
 | `who.js`, `local.js` | roles and small scenes by place, region, hour, weekday, month, weather; the crowd outside Bangkok |
-| `company.js`, `scenes.js` | people who are put somewhere (`folk.put`, `folk.scene`, `folk.stall`); 22 small scenes with their things |
+| `company.js`, `scenes.js` | people who are put somewhere (`folk.put`, `folk.scene`, `folk.stall`); 23 small scenes with their things; carts, tables and motorbikes are solid (`outdoors.block`) |
 | `aboard.js` | people on the back of pick-ups and songthaews |
 | `cast.js`, `fit.js`, `worn.js`, `robes.js` | role -> dress; the crowd's twelve numbers -> a look for the tailor; hats, aprons, vests, bags, sashes; the monk's robe |
 | `close.js`, `tailor.js` | the near bodies: worker that makes them, one shared buffer, a table texture, three multi-draws (skin, cloth, hair) |
 | `pose.js`, `acts.js`, `stir.js` | gait with feet on the ground, some forty acts (eat, phone, weave, mend, wai ...), easing between them |
-| `shapes.js`, `hold.js`, `things.js` | 46 things people hold, sit on or work with, in one draw |
+| `lamps.js` | the bulb of a stall after dark: lights people, things and the ground round it |
+| `shapes.js`, `hold.js`, `things.js` | 49 things people hold, sit on or work with, in one draw |
 | `talk.js`, `lines/*.js`, `places.js`, `goods.js`, `names.js` | about 380 lines Thai and English, picked by role, region, hour, weather; directions and rumours from the places files; wares and prices |
 | `test.html`, `test.js`, `doll.js` | the stage for looking |
 
 Outside the folder: `js/mod/people.js`, `js/traffic/{gait,figure,wardrobe}*.js` (crowd), `js/traffic/lane.js` (people step off a lane).
-Lines in other parts' files: `js/traffic/sim.js` (its clock starts from the world's), `js/traffic.js` (`lag` is exported),
+Lines in other parts' files: `js/lm/yaowarat/{goods,index}.js` (stalls are solid), `js/shade/common.js` (one line in `envMap`),
+`js/play/hero/{maths,build,face,hair,shade}.js` (legs that keep apart, ankles, hair, light on skin in shade), `js/traffic/sim.js` (its clock starts from the world's), `js/traffic.js` (`lag` is exported),
 `js/play/hero/hair.js` (`few` and `broad` locks at low detail), `js/play/hero/build.js` (third argument `own`, cuts of our own).
 The branch also carries a state of `js/play/hero/` (gear, wardrobe, picture, wire) that was not yet in `thailand` when it was merged: in a
 clash there, hero's own branch is right, as long as the four small changes above survive.
@@ -50,37 +51,35 @@ node tools/play.js people $S/shots/people-y1.png --at 100.5096,13.7405,60 --hour
   --js "window.folkHere=async()=>{for(let i=0;i<240;i++){await new Promise(f=>setTimeout(f,250));T.step(.03);if(i>12&&play.folk?.stats().waiting===0)break}return play.folk?.stats()}" \
   "js=return await folkHere();1;js=return await folkHere();shot"
 ```
-(`play.js` cuts its script at every `;`, also inside `js=`: longer code goes into `--js`, as above. This line has not been run yet.) `folk.stats()` gives people, triangles, bodies still being made,
-milliseconds and faults. `S.cast` faces the camera at turn 90. In the sketcher use `does:` instead of `act:` for gestures that are soon over
+`folk.stats()` gives people, triangles, bodies still being made, milliseconds and faults. `play.folk.company.scene(name, { E, N, yaw, half, seed })`
+puts a scene wherever one wants to look at it, `play.folk.company.squares` tells what the country itself has chosen round here.
+`S.cast` faces the camera at turn 90. In the sketcher use `does:` instead of `act:` for gestures that are soon over
 (wai, wave, fist, laugh, startle, photo, point, sweat). Small helpers: `tools/dev/people/` (body sizes, cost, places, roles).
 `folkglsl` compiles all six programs with glslangValidator, plain and in the Windows form (`FORCE_WIN`).
 
-## What has been seen
-- About fifteen rounds with the sketcher: rows of roles, gestures, supper at a cart, chess, alms, planting, harvest, nets, weaving, musician,
-  building, exercise, tea, drums, dancers, beach, diving. Poses, hats and things read well (`docs/thailand/shots/people-sketch-*.jpg`).
-- **Once** the stage in the browser: six people, no shader or script error, 76,000 triangles for five bodies
-  (`docs/thailand/shots/people-stage-first.jpg`).
-- The one try in the city (Yaowarat) ended with `Target crashed` before the script began, on a machine with 26 jobs and hardly any free memory.
-  It is **not known** whether the machine or our code was the cause. (Its script had a `;` inside `js=` and would have failed later anyway.)
-- **Never seen:** people in any street, on hills or stairs; the change from crowd to body while walking up; rain with umbrellas, night,
-  golden hour; pick-ups; talking with hud's bubbles; the crowd outside Bangkok; a phone; a Windows machine; a real graphics card.
+## What has been seen (26 December)
+Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (noodle cart, night), `-3` (alms at dawn, close).
+- Yaowarat, day and night, `lite` and full: the page lives; everybody near is a real body; they walk round the stalls. One bump was provoked:
+  she staggered and spoke.
+- **School crossing:** over 120 seconds of traffic the cars stopped while the warden stood on the road and drove on afterwards; none that
+  moved came within 1.6 m of a pupil. On weekdays, 7 to 8 and 15:40 to 16:50.
+- **Cook** tossing the wok with the food in the air, guests eating; **monks** on their round and people kneeling with rice; **taxi rank** with
+  orange vests and their motorbikes.
+- The same three people from 22, 15, 8 and 3 m: no jump in colour, size or pose. These were people of a scene; somebody of the crowd changing
+  into a body while they walk has not been looked at picture by picture.
+- `Target crashed` (the first try on Yaowarat) never came back, with the repairs and without them. Probably the crowded machine; not proved.
+- **Never seen:** hills and stairs, pick-ups with people, a whole conversation with hud's bubbles, the crowd outside Bangkok, a phone, a
+  Windows machine, a real graphics card. `folkglsl` checks nothing where glslangValidator is missing.
 
 ## Known faults, worst first
-1. Everything in "never seen". Expect surprises.
-2. The first stage picture shows see-through ghosts round arms and streaks on trousers and skirts. Likely cause: people moved on by the real
-   clock while one still picture was drawn over and over. `index.js` now holds the time while dt is 0 (`when`). **Not yet looked at again.**
-   If the streaks stay, look at linen in `CLOTH_FS` (js/play/hero/shade.js) and at the crowd's figure still being drawn under the body.
-3. Hair at low detail looks like thick plaits, too brown, with a blue-white gleam at the crown; tufts come out below caps at the temples.
-   Hero's own hair at full detail is much better (`js/play/hero/test.html`): raise the number of locks before anything else.
-4. Faces of the small tier (.22) are stern and alike, eyes pale. Needs more spread in `fit.js` (face) and a resting expression.
-5. The tailor is slow: 7.6 s for a body on the crowded machine. Measure on a free one with `tools/dev/people/sizes.mjs .22 12`. Over half a
-   second means: keep more finished shapes (60 now), fewer different looks (`round` in `fit.js`), or a second worker.
-6. A tucked shirt shows small white corners below the belt; a sling bag's strap sinks into the vest of the motorbike-taxi rank (give them no
-   bag, or lay the strap on the vest); caps are deep and round like a helmet; the apron's cross straps end in the air on the chest.
-7. Shorts bunch on somebody who sits on the floor; the band of a tube skirt breaks where the cloth folds; a gap at the armpit when a
-   cap-sleeved arm goes up.
-8. "Clothes break open at the waist, hips too wide" (seen in an early sketch, people-s1): repaired since, see `people-sketch-row.jpg`.
-9. Only about 380 lines; dialects are a flavour (north, isan, south), not checked by a native speaker.
+1. The whole frame on Yaowarat is over the budget of 4 million triangles: 4.5 million in `lite`, 7.2 to 7.6 in full. Ours are 0.17 and 0.35.
+2. The far crowd (beyond 17 m, drawn on the card) still walks through stalls; only the woken go round them.
+3. Faces of women are somewhat plain; hair of the small bodies is broad locks when looked at from half a metre.
+4. Small pokes of cloth at the hem of vests and shirts when somebody walks or sits.
+5. A body takes 0.45 s (small) or 1.1 s (large) of a worker; in a dense crowd the last of them arrive some ten seconds after the player.
+6. The light of stalls reaches our people, our things and the ground, but not walls, vehicles or the player's own body.
+7. Only about 380 lines; dialects are a flavour, not checked by a native speaker.
+8. The player's idle gesture with both hands before the face looks odd in a crowd (hero's).
 
 ## Decided, and not to be opened again
 - **Every close body is clearly grown up and always dressed.** Children exist only as the simple dressed figure of the crowd, at every
@@ -101,28 +100,19 @@ milliseconds and faults. `S.cast` faces the camera at turn 90. In the sketcher u
 - From us: `hud` draws bubbles, choices, buying, lifts (`play.folk`, `js/play/hud/folks.js`); `missions` puts its people with `folk.put`
   (`js/play/missions/cast.js`); `roadside` can call `folk.stall` for each stall it models: check that no stall has two keepers; `walk` may
   use `play.use('talk')`.
-- We need: hero's better hair at low detail; a list of stalls with places from `roadside`; `landdata`/`mapdata` for places outside the samples
+- We need: a list of stalls with places from `roadside`; `landdata`/`mapdata` for places outside the samples
   (without them `local.js` takes every village for a small town).
-- Nothing after commit 2b6dce6 has been merged into `thailand`: it should go in once Yaowarat has been looked at.
 
 ## Cost
-Aim: under 500,000 triangles, 12 draw calls, 1.5 ms. Reckoned: 4 bodies at 26,000 and 22 at 10,700, about 340,000 triangles, phones 2 and 10;
-4 draw calls. Processor, measured in Node: 0.025 ms a person, 0.65 ms for 26. On a graphics card: not measured.
+Aim: under 500,000 triangles, 12 draw calls, 1.5 ms. Measured on Yaowarat, by a processor drawing: full 26 bodies, 338,000 to 358,000 triangles,
+0.23 to 0.46 ms; `lite` 12 bodies, 170,000 triangles, 0.3 to 0.4 ms. Five draw calls (skin, cloth, hair, things, light of the stalls).
+On a graphics card: not measured.
 
-## The next ten steps
-1. Setup, tests, then the stage picture again: are the ghosts gone? Then heads at 1.5 m, one by one, in sun, shade and at night.
-2. Yaowarat with `play.js`: does the page live? Watch memory. If it crashes, switch parts of `step()` in `index.js` off one by one.
-3. Merge into `thailand` as soon as Bangkok stands, so that others can meet the people.
-4. Hair and caps (faults 3 and 6), then faces and expressions (4).
-5. Walk up to somebody in ten pictures from 25 m to 1.5 m: no jump in size, colour, step or place.
-6. Tha Tien pier and Siam at eye level, morning and evening; hills and stairs (Doi Suthep): feet on every step.
-7. Rain: umbrellas, wet cloth, people under awnings. Then night at the carts, faces lit by lamps.
-8. The scenes in their real places, among roadside's stalls; pick-ups in traffic; a conversation with hud's bubbles from hello to goodbye.
-9. Milliseconds, triangles, calls in the busiest street; phones at half; the tailor's time; `tools/windows-shaders`.
-10. More lines, more small life: a cat on a lap, a broom, somebody asleep in a hammock, children's shouts from the school at four.
-
-Three postcards to aim for:
-- **Golden hour:** alms at dawn on a village road, monks in a row coming towards us, a kneeling family near the lens, mist and low side light.
-- **Night, rain:** supper at a cart on Yaowarat, steam and red signs, wet stools, one person laughing with chopsticks half way, an umbrella
-  passing in front.
-- **Close enough to touch:** the weaver's hands and face at the loom, side light through the slats, threads and wrinkles sharp.
+## The next steps
+1. A real graphics card and a phone: milliseconds, and whether the shaders compile (`tools/windows-shaders`).
+2. Let the far crowd's lanes keep clear of stalls (`line()` in `js/mod/people.js`, the test `used`).
+3. Somebody of the crowd turning into a body at 17 m, in ten pictures.
+4. Tha Tien pier, Siam; hills and stairs (Doi Suthep): feet on every step. Villages and fields outside Bangkok.
+5. A conversation with hud's bubbles from hello to goodbye; pick-ups in traffic.
+6. Faces of women, hems, finer hair.
+7. More lines, more small life: a cat on a lap, a broom, somebody asleep in a hammock.
