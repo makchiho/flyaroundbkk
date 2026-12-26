@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
+import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
@@ -143,7 +144,7 @@ export class Close {
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
     this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
-    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
+    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 }, ...KEY };
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
       const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));

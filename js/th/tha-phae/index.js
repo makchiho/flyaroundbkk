@@ -6,6 +6,7 @@ import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
 import { circle, hedge, lanternStrings, rect } from '../lanna/index.js';
 import { fountains, gateLeaf, gateTower, townWall } from '../lanna/walls.js';
+import { leaves, relaid } from '../lanna/wear.js';
 export { place } from './place.js';
 const { cos, hypot, sin, PI } = Math;
 const SQUARE = [[-98, 3], [74.6, 3], [75, 28.2], [29, 29.2], [-5.6, 46], [-14, 47], [-53, 39.6], [-86, 32.6], [-102, 25.6], [-109.6, 24.4], [-108.6, 18], [-107.6, 12], [-108.6, 6], [-112, 0], [-112, -3], [-98, -3]]; // prettier-ignore
@@ -14,6 +15,8 @@ const TREES = [[-112, -0.5, 'shower', 8], [-104.2, 0.1, 'angsana', 10], [-99.9, 
 
 export function build(P) {
   P.flood(0xffb468, 0.62, 5.5);
+  leaves(P, TREES.map(([x, z, k, h]) => [k, x, z, h]), 0.085); // prettier-ignore
+  relaid(P, 'slabs laid anew', [-95, 6, 70, 40], 90, { colour: 0xb4a798, y: 0.056 });
   // ---- the ground: brick-red setts in fields between bands of grey stone, a round of stone before the gate ----
   P.part('square', { solid: false, near: 220 }, (g) => {
     P.paving(g, SQUARE, { mat: 'slabs', colour: 0xb4a798, ink: { age: 0.35 }, lift: 0.05, kerb: 0.12 });

@@ -14,7 +14,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - `js/land/windows.js`, `stream.js`, `worker.js`: the windows, what is asked for next, the answers (2 ms a frame), the uploads.
 - `js/land/cover.js`, `paint.js`, `fields.js`, `built.js`, `sources.js`: kinds and colours; fields with their stage; roads and houses that keep plants off.
 - `js/land/quadtree.js`, `show.js`: which squares, how fine (K); the ground, its three shadow casters, what is called once a frame.
-- `js/land/plants.js`, `stones.js`, `ring.js`: grass, rice and crops in four rings to 260 m; stones in two.
+- `js/land/plants.js`, `stones.js`, `ring.js`: grass, rice and crops in four rings to 260 m; stones in two. `boulders.js`: the big ones, set out on the
+  processor for the picture and for js/play/solid.js alike; at most 900 are drawn, tools/test/boulders.mjs watches that.
 - `js/land/woods.js`, `forest.js`: single trees by kind of ground to about 1 km (rubber and oil palm in lines, coconuts leaning over beaches,
   yard trees in villages); crowns set out by the graphics card to 8.5 km.
 - `js/land/sea.js`: the skin of sea, lakes and rivers. `js/land/soil.js`: the photographed grounds, colour of earth and sand by region.
@@ -31,6 +32,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - Black or blinking bits: let the shader say it. Replace its last line on the open page (a view can be any js) by one that paints isnan().
 - By hand: `js/land/test.html?live&at=98.95,18.8&up=2`. `shot.sh` is the older, slower way.
 - `node tools/dev/ground/glsl.mjs`: compiles all shaders of this part in two seconds (needs `glslang-tools`). Run it after every change of a shader.
+- `node tools/test/bays.mjs` (water where a place cuts the land below the sea), `node tools/dev/ground/parcels.cjs` (GLSL fields = `field()`; run it when
+  either changes).
 - `node tools/test/land.mjs` (heights on page = heights of the function; squares without gaps), `node tools/test/landpage.mjs` (sets the land up without
   a browser, laptop and phone, and finds uniforms nobody sets), `tools/dev/links.sh`.
 - `tools/dev/ground/find.mjs A B kind...` (where a kind of ground lies), `probe.mjs E,N` (heights round a place), `villages.mjs` (yard trees),
@@ -44,15 +47,15 @@ Land alone, software rendering, brightness as in the game:
 - Paddies near Chiang Mai at 9 h, sunset, in rain, from the air; Chiang Mai from Doi Suthep, and a sea of mist below it at sunrise (`w:'mist'`).
 - `shots/ground-regions.jpg`: the lily lake at 7.6 h on its real tile, oil palms, ridges in haze, Isan's fields, mangrove from the air, jungle floor.
 - Isan by day, evening and dawn, from 1.7 m and 60 m: red earth, cane, sugar palms. The Mekong (0_37) at evening from 250 m.
-Whole game: road 1004 to Doi Suthep on foot (banks, verges, undergrowth), Patong, all four edges of old Bangkok.
+Whole game (lite): road 1004 to Doi Suthep on foot, Patong, all four edges of old Bangkok (`shots/ground-bangkok-edge.jpg`), the Gulf across the border.
 
 ## Never seen
 Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Known faults and doubts, worst first
-1. Bangkok's own ground (`GROUND_FS` in js/shade/ground.js, of `frames`) is flat and blurred, and next to the fields outside one sees it: a line of colour at
-   the edge. Heights and roads meet. The look of Bangkok is promised to stay, so this is the lead's to decide.
-   Inside its old rectangle (south of about N -27000) the Gulf is drawn as grey ground too; outside it is sea.
+1. Bangkok's outskirts (js/shade/ground.js, more than about 22 km from the centre) draw the country's fields: `js/shade/parcels.js` is `field()` once more
+   in GLSL, the photograph says what grows. Drawn only: no bunds raised, no blades, so on foot a field there is a flat carpet. In the last 400 m
+   the two grounds change places in patches (`frames`' blend); the parcels are the same on both sides, their crops are not.
 2. No frame time on a graphics card is known. `tris.mjs` in flight: 390 to 470 k triangles for the whole game. On foot on road 1004 a still has 1.1 to
    1.2 million (`lite`), the flooded fields 2.5 million at full quality, shadows and mirror included. Limit of the lead: 4 million.
    `F=1 P=2 fly.mjs`, paddies: ground 410 k, plants 569 k, crowns 254 k; `draw()` 1.9 ms, `follow()` 0.4 ms of processor time.
@@ -62,11 +65,17 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
 7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
    edge meets the border of a tile there can be a step.
-8. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
+8. Of the list of `eyes` not begun: undergrowth like folded paper, the step in a trunk, pale polygons at Chaiwatthanaram, Chiang Mai's moat like a lawn,
+   Promthep's smooth dunes and dark blots, teal patches on cliffs near Ko Tapu, pale far woods; places' pads on the coarse heights (asked by `kit`).
+9. Cliffs use this part's own rock, not `karstWall()` of `andaman`; not compared.
 
 ## Decisions, and roads not to walk again
 - Heights are baked in the worker and read by the same steps in JavaScript and GLSL. Never add a height in only one of the two.
 - Limestone from the 30 m survey looks like cones; `upright()` pushes heights to foot or top. Modelled rock belongs to `andaman`, hung before my cliffs.
+- Bangkok's water is drawn through a stencil that the land clears. The land's bed must not be drawn where one looks at it through that water
+  (`thru` in js/shade/land.js), or a green strip lies along the border at sea.
+- The land throws a shadow only where its height is known and it is steep enough; hills in the shadow maps have every other corner.
+- No footpaths from noise: they looked like veins. A path needs two ends.
 - A uniform that is missing is silently 0. That switched hills' shadows off and stopped phones from starting; landpage.mjs now catches it.
 - The test page must change frames with `E.shift()`, never by writing `O`. Deep sea squares (`wet === 1`) skip their bed: nothing shows below 25 m.
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
@@ -82,10 +91,9 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - To here: `andaman` offers `limestone()` in js/shade/limestone.js, meant for the `steep` branch of js/shade/land.js; they had not yet said that it looks
   right. `landdata` replaces tiles in place. `sky` owns haze, mist, night and wind.
 - Lines in files of others: js/species.js, js/grow.js, js/trees.js (`WILD`), js/shade/tree.js (bark, `lean()`, `vRoot`, `bunches()`), js/shade/mirror.js (level
-  tolerance .9 m), js/shade/ground.js and js/engine.js (`uCityBox`: Bangkok's plain ends at its edge once the land is there; the mirror leaves out
-  meshes named 'sea'), js/th/pads.js (`dry`), index.html and DATA.md (credits).
+  tolerance .9 m), js/shade/ground.js (the outskirts), js/engine.js (the mirror leaves out meshes named 'sea'), js/play/cells.js and solid.js (`StoneSource`), js/hooks.js (a comment), js/th/pads.js (`dry`, `touched`), index.html and DATA.md (credits).
 
 ## Next steps
 1. The list "Never seen", and a drive of 20 km without a hole or a jolt.
-2. Bangkok's outskirts, if the lead agrees. 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
+2. The list of `eyes` above. 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
 5. `karstWall()` beside this part's own rock, and the better of the two. 6. Every region to be known at a glance: southern hills, central plain.

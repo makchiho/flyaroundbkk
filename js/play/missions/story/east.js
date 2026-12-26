@@ -9,7 +9,7 @@ export default [
     after: ['bkk/board'],
     at: 'khaoyai-gate',
     who: 'chanida',
-    minutes: 15,
+    minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['nakhonnayok'],
     gives: { baht: 900, stamp: 'khao-yai', radio: 'forest' },
@@ -67,7 +67,8 @@ export default [
         ['tonkhao', '(วิทยุ) ช้างพยักหน้าได้เหรอ', '(radio) Elephants can nod?'],
         ['chanida', 'ถ้าเขาอยากให้ไป เราจะเห็นว่าพยักค่ะ', 'If she wants you gone, you’ll find that she’s nodded.'],
       ),
-      go('khaoyai-camp', { by: 'pickup', r: 18, goal: ['ไปที่พักกลางป่า', 'On to the camp in the forest'] }),
+      go('khaoyai-camp', { by: 'pickup', r: 18, until: 0.45, goal: ['ไปที่พักกลางป่า', 'On to the camp in the forest'] }),
+      leap('khaoyai-camp', { by: 'pickup' }),
       until(5.6, { goal: ['พักจนฟ้าสาง', 'Rest until first light'] }),
       off(),
       sneak('khaoyai-listen', {
@@ -304,7 +305,7 @@ export default [
     after: ['east/pebble'],
     at: 'laemngop-pier',
     who: 'miu',
-    minutes: 16,
+    minutes: 11,
     online: { n: [1, 4], how: 'together' },
     items: ['trat'],
     gives: { baht: 2000, car: 'speedboat', stamp: 'koh-chang', outfit: 'sea-coat', clue: 'east' },
@@ -316,7 +317,7 @@ export default [
         ['miu', 'เธอถือหลอด ฉันอ่านคลื่น ใครขับ', 'You hold the bulb, I’ll read the waves. So who drives?', { look: 'you' }],
         ['miu', '...ก็ได้ เธอขับ ฉันถือทุกอย่าง', '...Fine. You drive. I’ll hold everything.'],
       ], { scene: { hour: 19.4, sky: 'storm' } }), // prettier-ignore
-      ride('speedboat', 'laemngop-water', { as: 'miuboat', with: 'miu' }),
+      leap('laemngop-water', { by: 'speedboat', with: 'miu', title: ['ออกจากท่า', 'Casting off', 'แหลมงอบ / Laem Ngop'] }),
       go('chang-east', {
         by: 'speedboat',
         r: 45,
