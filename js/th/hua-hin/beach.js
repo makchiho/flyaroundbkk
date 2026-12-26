@@ -42,7 +42,27 @@ export function theBeach(P) {
     const [x, h, z] = on(u + any(i) * 3, -5 + any(i, 2) * 6.5), s = 0.75 + any(i, 3) * 0.55; // prettier-ignore
     trees.push([x, h - 0.1, z, any(i, 4) * 360, [s, s * (0.95 + any(i, 5) * 0.3), s], [0x5c7048, 0x66794e, 0x546a44][i % 3]]);
   }
-  P.copies('casuarina', { near: 34, close: 12, far: 700, solid: false }, casuarina, trees);
+  P.copies('casuarina', { near: 60, close: 12, far: 700, solid: false }, casuarina, trees);
+  // the stones the town is named after, smooth and grey, at the northern end where the waves break on them
+  const stones = [];
+  for (let i = 0; i < 46; i++) {
+    const [x, h, z] = on(-6 + any(i, 20) ** 1.6 * 58, 21 + any(i, 21) * 26), k = 0.5 + any(i, 22) ** 2.4 * 2.3; // prettier-ignore
+    stones.push([x, h - 0.16 * k, z, any(i, 23) * 360, [k * 1.25, k * (0.6 + 0.4 * any(i, 24)), k], [0x9a9488, 0x8a847a, 0xa89e8e][i % 3]]);
+  }
+  P.copies('stone', { near: 45, close: 10, far: 600, solid: true }, (g) => {
+    const a = g.sides(18, 7), rows = g.fine ? 9 : 4, at = (i, k) => { const t = (i / a) * 2 * PI, e = (k / rows) * PI * 0.62, f = 1 + 0.13 * sin(t * 2 + 1.3) + 0.08 * sin(t * 5 + e * 3) + 0.06 * sin(e * 7 + t); return [cos(t) * sin(e) * f, 0.9 * cos(e) * (1 + 0.07 * sin(t * 3)) + 0.05, -sin(t) * sin(e) * f]; }; // prettier-ignore
+    g.ink('rock', COPY, { q: 0, age: 0.3 });
+    for (let k = 0; k < rows; k++) for (let i = 0; i < a; i++) k ? g.quad(at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), at(i, k), { E: false }) : g.tri(at(i, 1), at(i + 1, 1), at(0, 0), { E: false }); // prettier-ignore
+  }, stones); // prettier-ignore
+  // kites over the sand, each on its line
+  const KITES = [[150, 14, 34, 0xd8402c], [196, 10, 26, 0xf0b428], [282, 12, 38, 0x2a7ab0], [318, 9, 22, 0xe86aa0], [356, 13, 30, 0x3a9a5a]]; // prettier-ignore
+  const air = ([u, v, h], i, t) => { const [x, z] = beach(u + 9 * sin(t * 0.23 + i * 2) + 2 * sin(t * 0.9 + i), v - 16 - 5 * cos(t * 0.31 + i)); return [x, h - 7.5 + 2.4 * sin(t * 0.41 + i * 1.7), z]; }; // prettier-ignore
+  const kites = P.copies('kite', { near: 90, far: 700, solid: false }, kite, KITES.map((k, i) => [...air(k, i, 0), 0, 1, k[3]]));
+  P.tick(() => {
+    const t = clock.time() % 86400;
+    KITES.forEach((k, i) => kites.set(i, [...air(k, i, t), seaward(k[0]) + 180 + 24 * sin(t * 0.5 + i), 1, k[3]]));
+  });
+  for (const [u, v] of KITES) P.crowd(...beach(u, v), 2, 0.8, { turn: seaward(u) + 180 });
   // prints of hoofs along the way of the ponies
   const prints = [];
   for (let s = 0, i = 0; s < LOOP.length; s += 0.29, i++) {
@@ -120,10 +140,14 @@ function casuarina(g) {
   const r = (i, k) => any(i + 3, k);
   g.ink('bark', 0x6a5a4a, { age: 0.5 }).tube([[0, 0, 0, 0.2], [0.05, 3, 0.04, 0.15], [-0.04, 7, 0.02, 0.09], [0.08, 11.6, 0, 0.02]], g.fine ? 7 : 3); // prettier-ignore
   if (!g.fine) {
-    // from afar three ragged bells of green
+    // from afar loose tufts that hang from the boughs, with sky between them
     g.ink('leaf', COPY);
-    for (const [a, y, h, t] of [[2.5, 2.4, 4.6, 0], [2.0, 5.0, 4.4, 30], [1.2, 8.2, 4.2, 15]]) // prettier-ignore
-      for (let i = 0; i < 6; i++) { const p = (i / 6) * 2 * PI + t, q = p + PI / 3, k = 0.8 + 0.4 * r(i, a); g.tri([cos(q) * a, y + r(i, 1), -sin(q) * a].map((v) => v), [0, y + h, 0], [cos(p) * a * k, y + r(i + 1, 2), -sin(p) * a * k], { E: false }); g.tri([cos(p) * a * k, y + r(i + 1, 2), -sin(p) * a * k], [0, y + h, 0], [cos(q) * a, y + r(i, 1), -sin(q) * a], { E: false }); } // prettier-ignore
+    for (let i = 0; i < 26; i++) {
+      const u = (i + 0.5) / 26, y = 2.6 + u * 9.2, l = (1 - u * 0.8) * (1.5 + r(i, 1) * 1.4), a = i * 2.39996, c = cos(a), z = -sin(a), w = 0.75 - 0.4 * u, d = 1.5 + r(i, 2) * 1.1, t = [c * l, y + l * 0.35, z * l]; // prettier-ignore
+      const q = [[0, y + 0.1, 0], [t[0] - z * w, y - d * 0.4, t[2] + c * w], t, [t[0] * 0.8, y - d, t[2] * 0.8], [t[0] * 0.55 + z * w, y - d * 0.5, t[2] * 0.55 - c * w]]; // prettier-ignore
+      g.tri(q[0], q[1], q[2], { E: false }).tri(q[2], q[1], q[3], { E: false }).tri(q[0], q[2], q[4], { E: false });
+      if (i % 2) g.tri(q[0], q[3], q[1], { E: false });
+    }
     return;
   }
   const n = g.close ? 74 : 46;
@@ -139,6 +163,17 @@ function casuarina(g) {
       g.tri([x - e, h + 0.1, z - o], p, [x + e, h + 0.1, z + o], { E: false }).tri([x + e, h + 0.1, z + o], p, [x - e, h + 0.1, z - o], { E: false }); // prettier-ignore
     }
   }
+}
+/** a kite of paper in the shape of a star with a long tail, leaning on the wind; its face to +z */
+function kite(g) {
+  g.push().tilt(-38).solid(false).ink('cloth', COPY, { p: 0.2, glow: 0.5 }); // prettier-ignore
+  const n = 5, R = 1.0; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const a = PI / 2 + (i / n) * 2 * PI, p = (t, r) => [cos(a + t) * r, sin(a + t) * r, 0], q = [p(0, R), p(PI / n, R * 0.42), [0, 0, 0.12], p(-PI / n, R * 0.42)]; // prettier-ignore
+    g.quad(q[3], q[2], q[1], q[0], { E: false }).quad(q[0], q[1], q[2], q[3], { E: false });
+  }
+  g.pop();
+  for (let i = 0; i < 9; i++) { const y = -0.7 - i * 0.55, x = 0.22 * sin(i * 0.9), X = 0.22 * sin(i * 0.9 + 0.9); g.quad([x - 0.07, y, -0.2 - i * 0.2], [x + 0.07, y, -0.2 - i * 0.2], [X + 0.05, y - 0.55, -0.4 - i * 0.2], [X - 0.05, y - 0.55, -0.4 - i * 0.2], { E: false }).quad([x + 0.07, y, -0.2 - i * 0.2], [x - 0.07, y, -0.2 - i * 0.2], [X - 0.05, y - 0.55, -0.4 - i * 0.2], [X + 0.05, y - 0.55, -0.4 - i * 0.2], { E: false }); } // prettier-ignore
 }
 /** the mark of one hoof, open behind */
 function print(g) {

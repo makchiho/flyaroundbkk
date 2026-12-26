@@ -276,11 +276,11 @@ function grounds(P) {
   for (const [t, L] of ARMS) {
     const [x, z] = spin(t, 0, L + 8);
     P.lamp(x, 3.4, z, 0.7, 0xffd8a0);
-    P.lamp(...((p) => [p[0], F + 7, p[1]])(spin(t, 0, C + 8)), 0.6, 0xffc888, { spark: false, r: 14 });
+    P.lamp(...((p) => [p[0], F + 7, p[1]])(spin(t, 0, C + 8)), 1, 0xffc888, { spark: false, r: 18 });
     P.crowd(x, z, 4, 3);
     P.walk([spin(t, -10, L + 9), spin(t, 0, L + 10), spin(t, 10, L + 9)], { width: 3, perMetre: 0.12 }); // prettier-ignore
   }
-  P.lamp(0, F + 9, 0, 0.9, 0xffc888, { spark: false, r: 18 });
+  P.lamp(0, F + 9, 0, 1.2, 0xffc888, { spark: false, r: 22 });
   P.crowd(0, 6.4, 5, 2, { y: F, turn: 180 });
   P.crowd(-24, 0, 4, 2.4, { y: F });
   P.crowd(26, 1, 4, 2.4, { y: F });
