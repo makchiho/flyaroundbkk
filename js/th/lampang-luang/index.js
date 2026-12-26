@@ -59,6 +59,8 @@ function ground(P) {
 function entrance(P) {
   P.part('naga stair', { near: 140, close: 14 }, (g) => {
     g.at(0, FOOT, 59.7, 0, 1, (g) => nagaStair(g, 46, 3.3, { rise: -FOOT / 46, tread: 0.35, r: 0.36, head: 2.9, heads: 5, skin: 'concrete', colour: 0xcfc3aa, trim: 'gold', mat: 'bricks' })); // prettier-ignore
+    // what its balustrades stand on
+    g.ink('brick', undefined, { p: 0.4, q: 0.4, age: 0.7 }).both((g) => g.beam([2.01, FOOT - 1.9, 59.7], [2.01, -1.9, 43.6], 0.5, 3.6)); // prettier-ignore
     // lions on high feet to either side of it
     g.both((g) => g.at(4.6, FOOT, 60.6, 0, 1, (g) => (g.ink('stucco', undefined, STUCCO).courses(square(2.1), lotus(1.5, 0.24)), g.at(0, 1.5, 0, 0, 1, (g) => singha(g, 3, { skin: 'stucco', o: STUCCO }))))); // prettier-ignore
   });
