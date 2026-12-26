@@ -3,9 +3,14 @@ import { edges, light, redFor, at, wrap, link, addCell, dropCell, busyZebra } fr
 import { TYPES } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
+import { hooks } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { clock as world } from '../play/online/clock.js';
 export const cars = new Set();
 export let clock = world.time(); // the lights are the same for all players
+hooks.shift.push((dx, dz) => {
+  for (const v of cars) ((v.x += dx), (v.rx += dx), (v.y -= dz), (v.ry -= dz));
+});
 const rnd = Math.random,
   pick = (a) => a[(rnd() * a.length) | 0];
 // share of the road's capacity in use through the day
@@ -341,6 +346,22 @@ function mind() {
         }
   }
 }
+// Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
+// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
+export const guests = [];
+export const told = { hoot: null };
+function giveWay() {
+  for (const v of hot) {
+    v.give = 1e3;
+    for (const u of guests) {
+      const x = u.x - v.x,
+        y = u.y - v.y,
+        a = x * v.fx + y * v.fy - u.r;
+      if (a < -0.5 || a > 34 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
+      if (Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25) v.give = Math.min(v.give, Math.max(a, 0.05));
+    }
+  }
+}
 let beat = 0;
 const leave = (v) => {
   const q = v.lane.q,
@@ -425,6 +446,14 @@ export function step(dt) {
           gap = v.block;
           lv = 0;
         }
+        if (v.give < gap) {
+          gap = v.give;
+          lv = 0;
+          if (v.wait > 1.2 + v.sd * 5 && v.give < 9) {
+            told.hoot?.(v);
+            v.wait = -4 * v.sd; // and again after a while
+          }
+        }
         // coming up to the next street, take whichever of its suitable lanes is emptiest
         if (i === 0 && rest < 14 && v.picked !== v.path[0] && v.path[0]) v.picked = v.path[0] = pickLane(v);
         // slow for the corner
@@ -437,9 +466,9 @@ export function step(dt) {
         let a = v.a * (1 - r * r * r * r - (gap < 200 ? (Math.max(ds, s0) / Math.max(gap, 0.12)) ** 2 : 0));
         a = Math.max(-7, Math.min(a, v.a));
         // nobody waits for ever inside a junction
-        v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : 0;
+        v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : Math.min(0, v.wait);
         if (v.wait > 1.6 + v.sd * 2.5 && v.block < 1e3) v.pass = 6;
-        if (v.wait > 22 && i === 0 && w.len < 40) a = v.a;
+        if (v.wait > 22 && i === 0 && w.len < 40 && !(v.give < 99)) a = v.a;
         const was = v.v;
         v.v = Math.max(0, v.v + a * dt);
         if (gap < s0 * 0.5 && v.wait < 22) v.v = Math.min(v.v, Math.max(0, gap));
@@ -515,10 +544,16 @@ export function step(dt) {
     v.rh += (v.h - v.rh) * Math.min(1, (v.go || 0) / v.wb + (v.h ? 0 : 1));
   }
   if (++beat & 1) mind();
+  giveWay();
 }
 // streets fuller than others of their kind: f(east, north) gives how many times as full, for the middle of a street
 export const crawl = [];
-const thick = (w) => (w.thick ??= crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), 1));
+// out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
+const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
+const thick = (w) =>
+  (w.thick ??= home()
+    ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
+    : EMPTY(w.e));
 const want = (w, dens) => w.len * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * LOADM(w.c));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {

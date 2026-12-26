@@ -1,7 +1,7 @@
 // The lots behind the pavements: garden walls, fences and sheet gates, from the wall lines in data/hero-ground.json.
 // The cars, guard booths, tanks and crates inside them are props, placed by furniture.js.
 import * as THREE from 'three';
-import { mat, scene, shadowScene } from '../engine.js';
+import { mat, here, scene, shadowScene } from '../engine.js';
 import { later } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { WALL_VS, WALL_FS, WALL_SHADE_FS } from '../shade/ground.js';
@@ -103,7 +103,7 @@ export async function init() {
     mesh = S.mesh(WALL_VS, WALL_FS, { ...lampUniforms }, { side: 2 }, -1, true);
     shade = new THREE.Mesh(mesh.geometry, mat(WALL_VS, WALL_SHADE_FS, {}, { side: 2 }));
     shade.matrixAutoUpdate = false;
-    shadowScene.add(shade);
+    shadowScene.add(here(shade));
     wanted.splice(0).forEach(clear);
   });
 }

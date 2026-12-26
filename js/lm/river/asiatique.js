@@ -1,6 +1,6 @@
 // Asiatique: the 60 m wheel over the river, the quayside warehouses of the East Asiatic Company as a night market, the two white domes.
 import * as THREE from 'three';
-import { add, mat, moving } from '../../engine.js';
+import { stay as add, mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { SOLID_VS, SOLID_FS } from '../../hero/solid.js';
 import { lights } from '../../hero/pool.js';
