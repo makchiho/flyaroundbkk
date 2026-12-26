@@ -50,7 +50,12 @@ export function coverOf(P, I, ground, { most = 384, fine = 0.5, tall = 2 } = {})
   }
   // the share of open sky within some three metres
   const open = new Float32Array(w * h);
-  for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) open[i] = top[i] - ground(x0 + (k + 0.5) * step, z0 + (j + 0.5) * step) < tall ? 1 : 0; // prettier-ignore
+  for (let j = 0, i = 0; j < h; j++)
+    for (let k = 0; k < w; k++, i++) {
+      const y = ground(x0 + (k + 0.5) * step, z0 + (j + 0.5) * step);
+      top[i] = max(top[i], y);
+      open[i] = top[i] - y < tall ? 1 : 0;
+    }
   const r = max(1, round(1.9 / step)), line = new Float32Array(max(w, h)); // prettier-ignore
   const blur = (n, m, at) => {
     for (let j = 0; j < m; j++) {
@@ -65,6 +70,6 @@ export function coverOf(P, I, ground, { most = 384, fine = 0.5, tall = 2 } = {})
   };
   for (let i = 0; i < 2; i++) (blur(w, h, (k, j) => j * w + k), blur(h, w, (k, j) => k * w + j));
   const sky = new Uint16Array(w * h * 2);
-  for (let i = 0; i < w * h; i++) ((sky[i * 2] = toHalf(max(top[i], -1000))), (sky[i * 2 + 1] = toHalf(open[i])));
+  for (let i = 0; i < w * h; i++) ((sky[i * 2] = toHalf(top[i])), (sky[i * 2 + 1] = toHalf(open[i])));
   return { at: [x0, z0, 1 / (w * step), 1 / (h * step)], w, h, sky };
 }
