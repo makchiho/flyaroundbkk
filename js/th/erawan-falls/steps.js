@@ -63,7 +63,9 @@ export function pads() {
   for (const q of STEPS) {
     const end = outlet(q), W = q.w * 0.8; // prettier-ignore
     add(box(q, -W, W, 0.5, q.front ? end - 0.4 : end + 1.5), q.y + 0.18, q.front ? 1.6 : 2.5);
-    if (!q.front) add(box(q, -1.7, 1.7, end - 2, end + 7), q.y - 0.35, 1.4); // the way out for the brook
+    // the way out for the brook, between banks
+    if (!q.front)
+      (add(box(q, -6.5, 6.5, end, end + 7.5), q.y + 0.22, 4.5), add(box(q, -1.9, 1.9, end - 2, end + 8), q.y - 0.35, 1.8));
     add(
       to(
         q,
