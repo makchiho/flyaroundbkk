@@ -120,6 +120,15 @@ export function panels({ me, S, ctx, hud }) {
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
   onHand('jobs', () => showMenu('jobs'));
+  // M opens the map from the page's own view of the city as well
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || me.out || open) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (document.body.classList.contains('clean') || document.querySelector('dialog[open], #load')) return;
+    const p = ctx.mods?.bird?.flying?.() ? ctx.mods.bird.state.p : C.t;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
   S.root.querySelector('.h-quit').onclick = () => todo.jobs.quit();
