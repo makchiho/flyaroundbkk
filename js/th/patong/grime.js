@@ -1,6 +1,6 @@
 // What years of rain, salt and business leave on a town by the sea: bare flank walls with their paintings and scrawls, pipes, machines, cables, scooters, crates.
 const { sin, cos, PI, floor, max, min, round } = Math;
-const any = (n, k = 0) => { const x = sin(n * 73.3 + k * 151.9) * 43758.5453; return x - floor(x); }; // prettier-ignore
+export const any = (n, k = 0) => { const x = sin(n * 73.3 + k * 151.9) * 43758.5453; return x - floor(x); }; // prettier-ignore
 const arc = (x, y, r, a, b, n = 12, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const t = ((a + ((b - a) * i) / n) * PI) / 180; return [x + r * cos(t), y + r * k * sin(t)]; }); // prettier-ignore
 const SPRAY = [0xe83a7a, 0x2ab8c8, 0xf0c030, 0x6a3ab0, 0xf0f0ea, 0x3ab05a, 0xe86a2a];
 

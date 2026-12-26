@@ -49,7 +49,7 @@ async function boot() {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
     const [X, Z] = [s.E - O.x, -s.N - O.z];
     E.camera.position.set(X, 400, Z);
-    await bring(new THREE.Vector3(X, 0, Z)); // the models ask for the heights as they are worked out
+    await bring(new THREE.Vector3(X, 0, Z), 20000); // the models ask for the heights as they are worked out
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
