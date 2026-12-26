@@ -101,5 +101,5 @@ const at = (x, z, yaw = 90, id) => {
   if (id) return play.enter('drive', { ride: { from: 'stand', v: put(id, x, z, yaw), id }, again: true });
   return play.enter('foot', { x: X + x, z: Z + z, y: base + Y, yaw: yaw * R, from: 'drive', again: true });
 };
-Object.assign(window, { E, THREE, play, solid, camera, vehicles, drive, run, put, at, state, X, Z, C });
+Object.assign(window, { step, E, THREE, play, solid, camera, vehicles, drive, run, put, at, state, X, Z, C });
 document.title = 'ready';

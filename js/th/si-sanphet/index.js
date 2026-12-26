@@ -5,7 +5,8 @@ import { hall, wall as plain } from '../kit/halls.js';
 import { bargeboard } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
-import { around, bellTower, chapelRuin, dice, door, enclosure, floodlight, gable, hallRuin, heaps, lerp, old, ruin, tower, tuft, tufts, wallLine, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
+import { around, bellTower, chapelRuin, dice, door, enclosures, floodlight, gable, hallRuin, heaps, lerp, old, ruin, tower, tuft, tufts, wallLine, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
+import { housings, skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const TERRACE = 1.5, // on which the three stand
   STUCCO = { low: [0.62, 0.28, 0.85], mid: [0.8, 0.2, 0.85], bell: [0.88, 0.16, 0.8], top: [0.84, 0.18, 0.85] }; // much of their white is left, black with rain
@@ -97,7 +98,10 @@ function* bophit(g) {
   g.ink('lacquer', 0x8a2a1c, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
   if (g.fine) for (let i = -3; i <= 3; i++) g.ink('gold').ball(i * 0.95, F + 1.1, 1.5, 0.18).ink('petal', 0xf0b0c0).ball(i * 0.95 + 0.45, F + 1.15, 1.5, 0.2); // prettier-ignore
 }
+// floodlights: the three chedis from both sides, the columns of the great viharn, the small chedis: [x, y, z, turn, strength, metres they carry, tilt]
+const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [0, 0, 137, 0, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [44, 0, -30, -90, 0.9, 9, 36], [44, 0, 26, -90, 0.9, 9, 36], [44, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
 export function build(P) {
+  P.skin(skin(LIGHTS));
   P.flood(0xffb868, 1.2, 22);
   // ---- the ground ----
   P.part('ground', { near: 260, solid: false }, (g) => {
@@ -120,13 +124,13 @@ export function build(P) {
     [0.4, -0.1],
     [0.5, -36.8],
   ].forEach(([x, z], i) =>
-    P.part(`great chedi ${i}`, { near: 420, close: 36 }, function* (g) {
+    P.part(`great chedi ${i}`, { near: 280, close: 28 }, function* (g) {
       g.push().move(x, TERRACE - 0.05, z).roll([0.25, -0.2, 0.35][i]); // prettier-ignore
       yield* great(g, 11 + i * 10, [1, 3]);
       g.pop();
     }),
   );
-  P.part('chapels between', { near: 260, close: 24 }, function* (g) {
+  P.part('chapels between', { near: 150, close: 18 }, function* (g) {
     for (const [i, [z, l]] of [
       [51.2, 14.2],
       [17.1, 15.8],
@@ -149,7 +153,7 @@ export function build(P) {
   const r = dice(91);
   const sides = [[[-33.2, 67.6], [-8.6, 67.6]], [[7.9, 67.4], [33.6, 67.4]], [[30.6, 70], [30.2, -70.6]], [[33, -70.5], [7.4, -70.5]], [[-7.2, -70.3], [-33.6, -70.3]], [[-31, -70.4], [-30.3, 70.4]]]; // prettier-ignore
   sides.forEach((L, s) =>
-    P.part(`gallery ${s}`, { near: 220, close: 18 }, function* (g) {
+    P.part(`gallery ${s}`, { near: 130, close: 14 }, function* (g) {
       const [a, b] = L, l = Math.hypot(b[0] - a[0], b[1] - a[1]), turn = (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI; // prettier-ignore
       g.push()
         .move((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2)
@@ -183,7 +187,7 @@ export function build(P) {
     }),
   );
   // ---- the great viharn before them, with its columns; halls beside and in front ----
-  P.part('great hall', { near: 300, close: 26 }, function* (g) {
+  P.part('great hall', { near: 180, close: 20 }, function* (g) {
     g.push().move(-0.45, 0, 102).turn(0.5);
     yield* hallRuin(g, 21.6, 63.2, { seed: 141, floor: 1.4, wall: 3.4, low: 0.1, columns: 7.4, fallen: 1.5, every: 4.4, thick: 1.1, ink: [0.5, 0.4], windows: true, front: 0.3 }); // prettier-ignore
     g.pop();
@@ -204,7 +208,7 @@ export function build(P) {
     g.ink('brick', 0x95583c, { p: 0.08, q: 0.75, age: 0.85 }).flat(square(15.8, 12.4), TERRACE - 0.05);
     g.pop();
   });
-  P.part('halls beside', { near: 240, close: 22 }, function* (g) {
+  P.part('halls beside', { near: 130, close: 16 }, function* (g) {
     for (const [i, x] of [-27.9, 28.1].entries()) {
       g.push().move(x, 0, 85.6);
       yield* hallRuin(g, 21.8, 21.6, { seed: 150 + i, floor: 1, wall: 2.6, columns: 3.4, back: 0, image: i ? 0 : 2.4, imageOf: { left: 0.35, arms: 0, plaster: 0.5 } }); // prettier-ignore
@@ -214,7 +218,7 @@ export function build(P) {
       g.pop();
     }
   });
-  P.part('halls in front', { near: 240, close: 22 }, function* (g) {
+  P.part('halls in front', { near: 130, close: 16 }, function* (g) {
     g.push().move(-28.3, 0, 144.4);
     yield* hallRuin(g, 13.2, 31.4, { seed: 170, floor: 1.1, wall: 3, columns: 3, every: 3.8 });
     g.pop();
@@ -226,7 +230,7 @@ export function build(P) {
     g.pop();
   });
   // the hall in the shape of a cross behind
-  P.part('cross hall', { near: 240, close: 22 }, function* (g) {
+  P.part('cross hall', { near: 130, close: 16 }, function* (g) {
     const O = [[27.4, -77.7], [27.4, -89.1], [21.3, -90.7], [7.4, -90.8], [7.4, -106], [5, -110.8], [-5.3, -110.8], [-7.1, -106], [-7.2, -90.8], [-21.5, -90.8], [-27, -89], [-27.1, -77.9], [-21.6, -76], [-7.2, -76], [-7.2, -60.4], [-3, -56.9], [4.2, -56.9], [7.3, -60.4], [7.4, -75.9], [21.3, -75.9]]; // prettier-ignore
     old(g, 0.15, 0.55);
     yield* worn(g, O, [[0, 0], [0, 0.4], [-0.2, 0.5], [-0.2, 1], [-0.05, 1.1], [-0.05, 1.25]], { seed: 180, wear: 0.15, cell: 1.2, lid: false }); // prettier-ignore
@@ -245,7 +249,7 @@ export function build(P) {
   const row = (name, x, chedis, chapels, seed) => {
     const all = [...chedis.map((z) => [z, 1]), ...chapels.map((z) => [z, 0])].sort((a, b) => a[0] - b[0]), n = 4, q = Math.ceil(all.length / n); // prettier-ignore
     for (let k = 0; k < n; k++)
-      P.part(`${name} ${k}`, { near: 210, close: 18 }, function* (g) {
+      P.part(`${name} ${k}`, { near: 120, close: 14 }, function* (g) {
         for (const [i, [z, round]] of all.slice(k * q, k * q + q).entries()) {
           const s = seed + k * 20 + i, u = dice(s * 3); // prettier-ignore
           g.push().move(x + (z + 107) * 0.0072 * (x > 0 ? 1 : 0.4), 0, z);
@@ -259,7 +263,7 @@ export function build(P) {
   row('north row', 53.4, N, nc, 300);
   row('south row', -54, M, mc, 400);
   const field = (name, chedis, chapels) =>
-    P.part(name, { near: 210, close: 18 }, function* (g) {
+    P.part(name, { near: 120, close: 14 }, function* (g) {
       for (const [x, z, R, left, kind = 'bell', lean = 1.4, to = x * 9] of chedis) {
         g.push().move(x, 0, z);
         yield* ruin(g, { r: R, left, kind, lean, to, seed: Math.round(x * 5 + z), cell: 1.35, h: R * 3.9 });
@@ -276,7 +280,7 @@ export function build(P) {
   field('corners of the court', [[-22, 57.5, 3, 0.7], [22.6, 57.6, 3, 0.4], [-22.6, -59.3, 3, 0.35], [22.3, -59.6, 3, 1]], [[-22.6, 32.6, 5.2, 9.8, 90]]); // prettier-ignore
 
   // ---- the hall of the great bronze image, whole again ----
-  P.part('viharn mongkhon bophit', { near: 420, close: 40 }, function* (g) {
+  P.part('viharn mongkhon bophit', { near: 230, close: 26 }, function* (g) {
     g.push().move(-109.7, 0, -81.8).turn(1.6);
     yield* bophit(g);
     g.pop();
@@ -285,10 +289,8 @@ export function build(P) {
   // ---- the wall round the temple ----
   const wall = [[15.7, 188.2], [15.7, 184], [66.5, 183.4], [65.5, 49.1], [64.1, -155], [-0.1, -156.2], [-67.5, -157.3], [-65.9, 17.6], [-65.8, 56.2], [-76, 56.4], [-77.5, 66.3], [-75.8, 76.3], [-65.6, 76.2], [-64.7, 185.7], [-15.2, 184.7], [-15.1, 188.4], [15.7, 188.2]]; // prettier-ignore
   const o = { open: [[21, 184], [-20, 184.8], [65.5, 49.1], [-65.9, 17.6], [-0.1, -156.2]], thick: 1, ink: [0.25, 0.55] }; // prettier-ignore
-  enclosure(P, 'wall front', [...wall.slice(13), ...wall.slice(1, 3)], 2, { seed: 600, low: 0.3, ...o });
-  enclosure(P, 'wall north', wall.slice(2, 5), 1.9, { seed: 640, low: 0.25, ...o });
-  enclosure(P, 'wall behind', wall.slice(4, 7), 1.8, { seed: 680, low: 0.2, ...o });
-  enclosure(P, 'wall south', wall.slice(6, 14), 1.9, { seed: 720, low: 0.25, ...o });
+  enclosures(P, 'wall north', [[wall.slice(1, 5), 1.9, 640, 0.25], [wall.slice(4, 6), 1.8, 680, 0.2]], o);
+  enclosures(P, 'wall south', [[wall.slice(5, 14), 1.9, 720, 0.25], [wall.slice(13), 2, 600, 0.3]], o);
 
   // ---- small things ----
   P.part('fallen bricks', { near: 70, solid: false }, (g) => {
@@ -297,7 +299,7 @@ export function build(P) {
     g.at(-9.5, 0, 180.6, -6, 1, (g) => { g.ink('teak', 0x4a3424, { age: 0.6 }).both((g) => g.box(1.25, 0, 0, 0.12, 1.75, 0.12)); P.sign(g.move(0, 0.85, 0.04), ['วัดพระศรีสรรเพชญ์', 'WAT PHRA SI SANPHET'], 2.4, 0.85, { back: 0x4a3424, ink: 0xf4ead0 }); }); // prettier-ignore
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([wall, around(16.9, 55.7, 0.2, 2.9), around(11.2, 32, -0.45, 102), around(33.6, 70.8, 0, -1.5), [[41, -118], [41, 150]], [[-48, -118], [-48, 150]]], 1.5)); // prettier-ignore
-  P.copies('floodlight', { near: 30, far: 90 }, floodlight, [...[34.7, 0, -36.8].flatMap((z) => [[23, 0, z + 5, 90], [23, 0, z - 5, 90], [-23, 0, z + 5, -90], [-23, 0, z - 5, -90]]), [-13, 0, 84, -90], [13, 0, 84, 90], [-13, 0, 116, -90], [13, 0, 116, 90], [0, 0, 137, 0], [-6, 0, 62, 20], [6, 0, 62, -20], [44, 0, -30, -90], [44, 0, 26, -90], [44, 0, 82, -90], [-44, 0, -30, 90], [-44, 0, 26, 90], [-44, 0, 82, 90]]); // prettier-ignore
+  P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS));
   const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-109, -53.5]]; // prettier-ignore
   P.copies(
     'lamp',
