@@ -188,22 +188,7 @@ export class Rig {
     this.short = 0;
     for (const l of this.legs) if (l.b.length) l.solve(p, feet);
     for (const i of this.rest) this.hang(i, 0, 0, 0);
-    for (let i = 0; i < this.n; i++) {
-      const q = i * 9,
-        w = o + i * 12,
-        x = at[i * 3],
-        y = at[i * 3 + 1],
-        z = at[i * 3 + 2];
-      for (let r = 0; r < 3; r++) {
-        const a = R[q + r * 3],
-          b = R[q + r * 3 + 1],
-          c = R[q + r * 3 + 2];
-        out[w + r * 4] = a;
-        out[w + r * 4 + 1] = b;
-        out[w + r * 4 + 2] = c;
-        out[w + r * 4 + 3] = X[i * 3 + r] - (a * x + b * y + c * z);
-      }
-    }
+    write(this, out, o);
     return out;
   }
   // Folded wings lie on the body as one closed shell; to fly they change places with the open ones within a tenth of a second.
@@ -229,6 +214,87 @@ export class Rig {
   }
   scale(i, s) {
     for (let k = 0; k < 9; k++) this.R[i * 9 + k] *= s;
+  }
+}
+// Bodies without walking legs, or with too many: every bone swings about its parent as the kind tells it to.
+// K.swing: { bone: { yaw, pitch, roll } }, each a list [of waves, still part, share of bend, share of open]: waves [amplitude, lag, harmonic]
+export class Loose {
+  constructor(K, { bones, up, at }) {
+    this.K = K;
+    this.n = bones.length;
+    this.no = Object.fromEntries(bones.map((b, i) => [b, i]));
+    this.up = Int16Array.from(up);
+    this.at = Float64Array.from(at.flat());
+    this.R = new Float64Array(this.n * 9);
+    this.X = new Float64Array(this.n * 3);
+    this.h = K.height;
+    this.legs = [];
+    this.short = 0;
+    this.turns = bones.map((b) => {
+      const left = b.endsWith('L') && !(b in (K.swing || {})),
+        s = K.swing?.[left ? b.slice(0, -1) + 'R' : b] || {};
+      return ['yaw', 'pitch', 'roll'].map((k, q) => {
+        const [amp = 0, lag = 0, still = 0, bend = 0, open = 0, sweep = 0, up2 = 0] = s[k] || [],
+          m = left && q !== 1 ? -1 : 1;
+        return [amp * m, lag + (left ? (s.lagL ?? 0) : 0), still * m, bend * (q === 1 ? 1 : 1), open * m, sweep * m, up2 * m];
+      });
+    });
+    this.puff = bones.map((b) => K.swing?.[b]?.puff || null);
+  }
+  hang(...a) {
+    Rig.prototype.hang.apply(this, a);
+  }
+  // pose: x, y, pitch, roll as for the others; beat: the phase of the swing, wave: how strong (1 as modelled); bend: turning; open, sweep
+  solve(p, yaw, slope, lean, feet, out, o = 0) {
+    const { R, X, at, h } = this,
+      ph = p[P.beat],
+      amp = p[P.wave];
+    const swing = (q) => q[2] + q[0] * amp * sin(ph - q[1]) + q[3] * p[P.bend] + q[4] * p[P.open] + q[5] * p[P.sweep] + q[6] * p[P.flap];
+    for (let i = 0; i < this.n; i++) {
+      const [a, b, c] = this.turns[i];
+      if (this.up[i] < 0) {
+        turn(yaw, slope + p[P.pitch] + swing(b), lean + p[P.roll] + swing(c));
+        if (this.K.swing) {
+          const y = swing(a);
+          if (y) {
+            M9.set(T);
+            turn(y, 0, 0);
+            mul(M9, 0, T, 0, R, i * 9);
+          } else R.set(T, i * 9);
+        } else R.set(T, i * 9);
+        X[i * 3] = cos(yaw) * (p[P.x] * h + at[i * 3]);
+        X[i * 3 + 1] = at[i * 3 + 1] + p[P.y] * h;
+        X[i * 3 + 2] = -sin(yaw) * (p[P.x] * h + at[i * 3]);
+      } else this.hang(i, swing(a), swing(b), swing(c));
+      const f = this.puff[i];
+      if (f) {
+        // swells and shrinks: bells of jellyfish, throats of frogs
+        const s = 1 + f[0] * amp * sin(ph - f[1]);
+        for (const k of [1, 2, 4, 5, 7, 8]) R[i * 9 + k] *= s;
+      }
+    }
+    write(this, out, o);
+    return out;
+  }
+}
+const M9 = new Float64Array(9);
+// turns and places of all bones as matrices that move points given in the rest pose
+function write({ n, R, X, at }, out, o) {
+  for (let i = 0; i < n; i++) {
+    const q = i * 9,
+      w = o + i * 12,
+      x = at[i * 3],
+      y = at[i * 3 + 1],
+      z = at[i * 3 + 2];
+    for (let r = 0; r < 3; r++) {
+      const a = R[q + r * 3],
+        b = R[q + r * 3 + 1],
+        c = R[q + r * 3 + 2];
+      out[w + r * 4] = a;
+      out[w + r * 4 + 1] = b;
+      out[w + r * 4 + 2] = c;
+      out[w + r * 4 + 3] = X[i * 3 + r] - (a * x + b * y + c * z);
+    }
   }
 }
 // a leg: upper bone, lower bone, cannon (metacarpals or metatarsals), foot. The cannon follows the foot, the two above bend to meet it.
@@ -423,3 +489,4 @@ class Leg {
   }
 }
 const AXES = new Float64Array(9);
+export const rigOf = (K, A) => (K.shape && !K.swing ? new Rig(K, A) : new Loose(K, A));
