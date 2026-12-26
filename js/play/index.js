@@ -168,6 +168,7 @@ play.mode_('foot', {
       if (n === 'fall') play.tell('bump', 0.6);
     }
     stand();
+    if (i.view && !aloft) camera.swap();
     if (i.use) {
       if (play.offer?.go && !going) play.offer.go();
       else if (body.mode === 'sit') walk.stand();

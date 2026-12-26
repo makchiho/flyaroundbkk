@@ -40,6 +40,12 @@ export const cut = (yaw = null) => {
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
+let far = 1; // how far back it was before it went behind the eyes
+/** from over the shoulder to behind the eyes, and back to where it was */
+export function swap() {
+  if (view.zoom < 0.3) view.zoom = far;
+  else [far, view.zoom] = [view.zoom, 0.12];
+}
 /** does somebody standing at x, z hide the player's body at bx, bz from the lens at ex, ez, or fill the lens? */
 export function hides(x, z, ex, ez, bx, bz) {
   const dx = bx - ex,

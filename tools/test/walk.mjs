@@ -180,6 +180,29 @@ for (let k = 0; k < 30 * 180; k++) {
   // from the head to the camera nothing may stand in between, and the camera is in no house
   if (b.mode !== 'climb' && solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) walls++;
 }
+// behind the eyes and back again
+{
+  const w = {
+      at: [b.x, b.y + 1.5, b.z],
+      yaw: b.yaw,
+      speed: 0,
+      back: 3,
+      up: 0.25,
+      side: 0.45,
+      view: 'over',
+      eye: [b.x, b.y + 1.6, b.z],
+    },
+    see = () => {
+      for (let k = 0; k < 60; k++) camera.follow(dt, w);
+      return camera.view.eyes;
+    },
+    was = [see()];
+  camera.swap();
+  was.push(see());
+  camera.swap();
+  was.push(see());
+  if (was.join() !== 'false,true,false') throw new Error('the view through the eyes: ' + was);
+}
 console.log(
   `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
   seen,
