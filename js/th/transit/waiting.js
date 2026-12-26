@@ -32,7 +32,7 @@ export function doors(q, no, way, s = q.s) {
 /** the trains that stand there (two, where they pass each other): [{ no, way, s, since: seconds }] */
 export function standing(q, t) {
   const out = [];
-  q.line.each(t, q.s - 125, q.s + 125, (no, way, kind, s, v) => {
+  q.line.each(t, q.s - 170, q.s + 170, (no, way, kind, s, v) => {
     if (Math.abs(v) > 0.03 || q.line.kindOf(no) === 'freight') return;
     let since = 0;
     while (since < 60 && Math.abs(q.line.where(no, way, t - since - 1)?.[1] ?? 1) < 0.03) since++;

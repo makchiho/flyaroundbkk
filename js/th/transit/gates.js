@@ -139,6 +139,26 @@ const signal = (lod) => {
   }
   return S;
 };
+// where the rails end: two old rails bent up out of the track, a beam across at the height of the buffers, a red lamp; trains come from -x. y = 0: rail top
+const stopper = (lod) => {
+  const S = new Shape(),
+    n = lod ? 4 : 6;
+  for (const z of [-0.54, 0.54]) {
+    S.ink(K.rail, 0x5a3f30)
+      .rod([-0.1, -0.05, z], [0.12, 1.28, z], 0.055, { n })
+      .rod([2.1, -0.1, z], [0.12, 1.12, z], 0.055, { n });
+    if (!lod) S.rod([-0.4, -0.02, z], [2.3, -0.02, z], 0.05, { n });
+  }
+  S.ink(K.wood, 0x7a5a3e).box(-0.22, 0.78, -1.15, 0.02, 1.2, 1.15);
+  S.ink(K.paint, 0xb3261c).box(-0.245, 0.82, -1.1, -0.22, 1.16, 1.1);
+  S.ink(K.paint, 0xe9e5da);
+  for (const z of [-0.86, 0.86]) S.box(-0.26, 0.84, z - 0.17, -0.245, 1.14, z + 0.17);
+  S.ink(K.gear, 0x2a2624).rod([0.05, 1.2, 0], [0.05, 1.5, 0], 0.025, { n: 5 });
+  S.ink(K.lamp, 0xff2414, { light: 1, seed: 2 }).box(-0.03, 1.48, -0.08, 0.13, 1.68, 0.08);
+  if (!lod) S.ink(K.concrete, 0x918b80).box(0.5, -0.5, -0.9, 2.2, 0.12, 0.9);
+  glow(S, [-0.1, 1.58, 0], 0xff2414, 0.2, 2, 1);
+  return S;
+};
 const kind = (make, half) => ({ make, half, walk: null });
 export const GATES = {
   boom4: kind((l) => boom(4.2, l), 4),
@@ -146,6 +166,7 @@ export const GATES = {
   boom8: kind((l) => boom(8.4, l), 8),
   mast: kind(mast, 1),
   signal: kind(signal, 1),
+  stopper: kind(stopper, 2),
 };
 export const BOOMS = [['boom4', 4.2], ['boom6', 6.2], ['boom8', 8.4]]; // prettier-ignore
 

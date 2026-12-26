@@ -46,8 +46,12 @@ function station(q, t) {
     next = coming(q, t),
     mine = `${q.line.id}/${q.i} `,
     keys = [...now, next].filter(Boolean).map((a) => `${mine}${a.no}:${a.way} `);
-  // whoever did not get in before it went
-  for (const [id, h] of here) if (id.startsWith(mine) && !id.includes(' off ') && !h.going && !keys.some((k) => id.startsWith(k))) gone(id); // prettier-ignore
+  // whoever did not get in before it went, and whoever was about to when the clock leapt
+  for (const [id, h] of here) {
+    if (!id.startsWith(mine) || id.includes(' off ')) continue;
+    const i = keys.findIndex((k) => id.startsWith(k));
+    if (i < 0 || (h.going && i >= now.length)) gone(id);
+  }
   for (const a of now) stands(q, a, begins(q, a.no, a.way, t));
   if (next && !now.some((a) => a.no === next.no && a.way === next.way)) wait(q, next);
 }
@@ -103,7 +107,11 @@ function pier(q, t) {
   const { lies, next } = calling(q, t),
     mine = `${q.line.id}/p${q.i} `,
     keys = [...lies, next].filter(Boolean).map((a) => `${mine}${a.no}:${a.way} `);
-  for (const [id, h] of here) if (id.startsWith(mine) && !id.includes(' off ') && !h.going && !keys.some((k) => id.startsWith(k))) gone(id); // prettier-ignore
+  for (const [id, h] of here) {
+    if (!id.startsWith(mine) || id.includes(' off ')) continue;
+    const i = keys.findIndex((k) => id.startsWith(k));
+    if (i < 0 || (h.going && i >= lies.length)) gone(id);
+  }
   for (const a of lies) {
     if (!a.end)
       for (const p of queue(q, a.no, a.way, E.hour, few())) {
