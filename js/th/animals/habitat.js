@@ -40,16 +40,17 @@ const LAND = [
     'forest',
     'pave',
     'road',
+    'lawn', // a park in the middle of town: no pasture
   ],
   OPEN = ['grass', 'crop', 'paddy', 'bare', 'shrub', 'orchard', 'coconut', 'marsh', 'rubber', 'oilpalm'];
 export const KIND = {
   dog: {
-    p: (s, x) => 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
+    p: (s, x) => 0.25 * s.lawn + 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
     n: [1, 3], r: 2.2, roam: 34, turn: 70, lull: 200, v: 0.95, sight: 130, where: LAND,
     day: [[(h) => 0.35 + 1.6 * noon(h) + 0.5 * night(h), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h) => 0.35 + 0.4 * noon(h), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
     go: (h) => 0.22 + 0.4 * dusk(h) + 0.2 * night(h) - 0.12 * noon(h),
   },
-  cat: { p: (s) => 0.55 * ss(0.1, 0.6, s.town), n: [1, 2], r: 1.2, roam: 16, turn: 110, lull: 260, v: 0.55, sight: 70, where: LAND, high: true,
+  cat: { p: (s) => 0.3 * s.lawn + 0.55 * ss(0.1, 0.6, s.town), n: [1, 2], r: 1.2, roam: 16, turn: 110, lull: 260, v: 0.55, sight: 70, where: LAND, high: true,
     day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h) },
   hen: { p: (s) => 0.55 * ss(0.05, 0.3, s.town) * ss(0.95, 0.5, s.dense) + 0.12 * (s.crop + s.orchard), n: [2, 6], r: 1.6, roam: 14, turn: 40, v: 0.35, sight: 60, where: LAND,
     flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h) },
@@ -66,7 +67,7 @@ export const KIND = {
   deer: { p: (s, x) => (x.site('deer') ? 0.8 : x.big ? 0.2 * s.grass + 0.05 * s.forest : 0), n: [2, 6], r: 5, roam: 40, turn: 100, v: 0.8, sight: 260, where: [...OPEN, 'forest'], big: true,
     day: [[(h) => 1 + dusk(h), 'graze'], [() => 0.6, 'stand'], [(h) => 1.5 * noon(h), 'lie']], go: (h) => 0.4 },
   gibbon: { p: (s, x) => (x.wild ? 0.22 * s.forest * s.forest : 0), n: [2, 4], r: 6, roam: 50, turn: 50, v: 3.2, sight: 180, where: ['forest'], up: 13, day: [[(h) => 1, 'sit'], [() => 0.4, 'hang']], go: (h) => 0.55 * from(h, 5.8, 17) },
-  squirrel: { p: (s) => 0.35 * s.town + 0.3 * s.orchard + 0.2 * s.coconut + 0.15 * s.forest, n: [1, 3], r: 2, roam: 30, turn: 16, v: 1.7, sight: 60, where: LAND, day: [[() => 1, 'sit'], [() => 1, 'stand']], go: (h) => 0.75 * from(h, 5.6, 18.4), wire: true },
+  squirrel: { p: (s) => 0.35 * s.town + 0.8 * s.lawn + 0.3 * s.orchard + 0.2 * s.coconut + 0.15 * s.forest, n: [1, 3], r: 2, roam: 30, turn: 16, v: 1.7, sight: 60, where: LAND, day: [[() => 1, 'sit'], [() => 1, 'stand']], go: (h) => 0.75 * from(h, 5.6, 18.4), wire: true },
   monitor: { p: (s, x) => (x.site('monitor') && s.fresh ? 1 : 0) + ({ central: 0.45, south: 0.3, east: 0.25 }[x.region] ?? 0.1) * ss(0.02, 0.15, s.fresh) * (0.3 + s.town + s.mangrove + s.marsh + s.orchard), n: [1, 2], r: 5, roam: 28, turn: 120, v: 0.45, sight: 110, where: [...LAND, 'marsh', 'mangrove', 'water'], shore: true,
     day: [[(h) => 1 - 0.6 * night(h), 'bask'], [() => 0.4, 'look']], go: (h) => 0.4 * from(h, 7, 18), swim: true },
   frog: { p: (s, x) => 0.85 * s.paddy + 0.8 * s.marsh + 0.2 * s.fresh * s.town, n: [3, 7], r: 3.5, roam: 9, turn: 21, v: 1.4, sight: 26, where: [...OPEN, 'town', 'mangrove'], shore: true, day: [[() => 1, 'stand']], go: (h, x) => (0.15 + 0.4 * night(h)) * (0.5 + x.rain), seen: (h, x) => night(h) + x.rain > 0.2 },
@@ -74,16 +75,16 @@ export const KIND = {
   crab: { p: (s, x) => (x.sea ? 0.95 : 0) * ss(0.02, 0.2, s.sand), n: [6, 14], r: 6, roam: 10, turn: 13, v: 0.75, sight: 22, where: ['sand'], day: [[() => 1, 'stand'], [() => 0.4, 'threat']], go: () => 0.5, sideways: true },
   gecko: { p: (s) => 0.8 * ss(0.05, 0.4, s.town), n: [3, 8], r: 0, roam: 0, turn: 9, v: 0.5, sight: 14, where: LAND, wall: true, day: [[() => 1, 'flat'], [() => 0.2, 'bark']], go: () => 0.5, seen: (h) => night(h) > 0.4 },
   // ---- birds that spend their time on the ground, on roofs and wires, and fly from one to the other ----
-  pigeon: { p: (s, x) => 0.4 * ss(0.5, 1, s.dense) + 0.1 * s.town, n: [8, 26], r: 3.2, roam: 46, turn: 100, v: 0.3, sight: 420, where: LAND, flies: 9, day: [[(h) => 1 - night(h), 'peck'], [() => 0.3, 'stand']], go: (h) => 0.5, seen: (h) => night(h) < 0.6 },
-  sparrow: { p: (s) => 0.8 * ss(0.05, 0.5, s.town), n: [5, 14], r: 2.2, roam: 26, turn: 33, v: 0.3, sight: 90, where: LAND, flies: 8, day: [[() => 1, 'peck'], [() => 0.4, 'stand']], go: () => 0.7, seen: (h) => night(h) < 0.6 },
-  myna: { p: (s) => 0.5 * s.town + 0.5 * (s.grass + s.crop + s.orchard) + 0.3 * s.paddy, n: [2, 6], r: 2.8, roam: 40, turn: 47, v: 0.55, sight: 150, where: LAND, flies: 9, day: [[() => 1, 'peck'], [() => 0.6, 'stand']], go: () => 0.65, seen: (h) => night(h) < 0.6 },
-  egret: { p: (s) => 0.75 * s.paddy + 0.6 * s.marsh + 0.35 * s.mangrove + 0.25 * s.fresh, n: [3, 14], r: 9, roam: 60, turn: 140, v: 0.45, sight: 900, where: [...OPEN, 'mangrove', 'water', 'sand'], flies: 7.5, wade: true, day: [[() => 1, 'hunt'], [() => 0.7, 'stand'], [() => 0.4, 'rest']], go: () => 0.4, seen: (h) => night(h) < 0.7 },
+  pigeon: { p: (s, x) => 0.4 * s.lawn + 0.4 * ss(0.5, 1, s.dense) + 0.1 * s.town, n: [8, 26], r: 3.2, roam: 46, turn: 100, v: 0.3, sight: 420, where: LAND, flies: 9, day: [[(h) => 1 - night(h), 'peck'], [() => 0.3, 'stand']], go: (h) => 0.5, seen: (h) => night(h) < 0.6 },
+  sparrow: { p: (s) => 0.8 * ss(0.05, 0.5, s.town + s.lawn), n: [5, 14], r: 2.2, roam: 26, turn: 33, v: 0.3, sight: 90, where: LAND, flies: 8, day: [[() => 1, 'peck'], [() => 0.4, 'stand']], go: () => 0.7, seen: (h) => night(h) < 0.6 },
+  myna: { p: (s) => 0.5 * s.town + 0.9 * s.lawn + 0.5 * (s.grass + s.crop + s.orchard) + 0.3 * s.paddy, n: [2, 6], r: 2.8, roam: 40, turn: 47, v: 0.55, sight: 150, where: LAND, flies: 9, day: [[() => 1, 'peck'], [() => 0.6, 'stand']], go: () => 0.65, seen: (h) => night(h) < 0.6 },
+  egret: { p: (s) => 0.75 * s.paddy + 0.6 * s.marsh + 0.35 * s.mangrove + 0.25 * s.fresh, n: [3, 14], r: 9, roam: 60, turn: 140, v: 0.45, sight: 900, where: [...OPEN, 'mangrove', 'water', 'sand', 'lawn'], flies: 7.5, wade: true, day: [[() => 1, 'hunt'], [() => 0.7, 'stand'], [() => 0.4, 'rest']], go: () => 0.4, seen: (h) => night(h) < 0.7 },
   // ---- those that stay in the air ----
   swallow: { p: (s) => 0.35 * s.paddy + 0.3 * s.fresh + 0.2 * s.marsh + 0.22 * s.town, n: [8, 22], air: 'chase', up: [3, 22], sight: 260, seen: (h) => from(h, 6, 18.3) > 0.3 },
   kite: { p: (s, x) => (({ central: 0.22, south: 0.2, east: 0.18 })[x.region] ?? 0) * ss(0.05, 0.3, s.water + s.mangrove + 0.4 * s.marsh), n: [1, 3], air: 'soar', up: [28, 90], sight: 900, seen: (h) => from(h, 7, 17.6) > 0.3 },
   seaeagle: { p: (s, x) => (x.sea ? 0.09 * ss(0.05, 0.3, s.water) * (s.forest + s.rock + s.mangrove + 0.2) * 2 : 0), n: [1, 2], air: 'soar', up: [40, 120], sight: 1200, seen: (h) => from(h, 7, 17.6) > 0.3 },
   hornbill: { p: (s, x) => (x.wild ? 0.14 * s.forest * s.forest : 0), n: [2, 2], air: 'cross', up: [22, 34], sight: 700, seen: (h) => from(h, 6, 18) > 0.3 },
-  butterfly: { p: (s) => 0.35 * s.forest + 0.6 * (s.shrub + s.orchard + s.grass) + 0.2 * s.town, n: [3, 9], air: 'flutter', up: [0.3, 1.8], sight: 45, looks: ['butterfly', 'white', 'blue', 'white'], seen: (h, x) => from(h, 7.5, 17.3) > 0.2 && x.rain < 0.1 },
+  butterfly: { p: (s) => 0.35 * s.forest + 0.6 * s.lawn + 0.6 * (s.shrub + s.orchard + s.grass) + 0.2 * s.town, n: [3, 9], air: 'flutter', up: [0.3, 1.8], sight: 45, looks: ['butterfly', 'white', 'blue', 'white'], seen: (h, x) => from(h, 7.5, 17.3) > 0.2 && x.rain < 0.1 },
   dragonfly: { p: (s) => 0.7 * (s.paddy + s.marsh) + ss(0.02, 0.2, s.fresh) * 0.6, n: [4, 10], air: 'dart', up: [0.5, 2.2], sight: 40, seen: (h, x) => from(h, 7, 18) > 0.2 && x.rain < 0.1 },
   firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [24, 60], air: 'glow', up: [1.2, 6.5], sight: 140, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
   bat: { p: (s) => 0.3 * (s.crop + s.paddy + s.orchard + s.fresh) + 0.2 * s.town, n: [2, 6], air: 'hawk', up: [5, 16], sight: 110, seen: (h, x) => from(h, 18.3, 5.6) > 0.2 && x.rain < 0.3 },
@@ -102,7 +103,7 @@ names.forEach((k, i) => (KIND[k].no = i + 1));
 // the shares of a square's ground, from a dozen places in it
 const POINTS = Array.from({ length: 16 }, (_, k) => [((k % 4) + 0.5) / 4, (floor(k / 4) + 0.5) / 4]);
 const ZERO = Object.fromEntries(
-  'forest shrub grass crop paddy town bare sand water marsh mangrove orchard rock rubber oilpalm coconut pave road none dense'
+  'forest shrub grass crop paddy town bare sand water marsh mangrove orchard rock rubber oilpalm coconut pave road lawn none dense'
     .split(' ')
     .map((k) => [k, 0]),
 );
@@ -213,7 +214,11 @@ export function plan(h, w) {
   let last = null;
   for (let k = 0, t = 0; t < 40 && k < WAYS; t++) {
     const a = dice(seed, 20, t) * 2 * PI,
-      d = K.roam * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
+      // whoever lives by the water looks for the bank all over its square
+      d =
+        !last && K.shore && t < 30
+          ? 70 * dice(seed, 22, t)
+          : K.roam * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
       E = (last ? h.way[0][0] : h.E) + cos(a) * d,
       N = (last ? h.way[0][1] : h.N) + sin(a) * d;
     if (!good(E, N, K.big ? 1.6 : 0.35)) continue;

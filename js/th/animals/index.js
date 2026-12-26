@@ -431,6 +431,7 @@ function herd(h, eye, dt) {
     if (!seen) return;
     if (h.id === 'swallow' && h.d < 200) strung(h, 60);
     h.show = 1;
+    if (h.id === 'firefly' && !h.trees) h.trees = banks(h);
     return flocks.fly(h, c, swarm.fly, swarm.glow);
   }
   if (h.id === 'school') return flocks.school(h, c, swarm.swim);
@@ -481,6 +482,20 @@ function herd(h, eye, dt) {
   }
 }
 let plans = 0;
+// trees full of fireflies stand on the bank and hang over the water
+function banks(h) {
+  const out = [];
+  for (let k = 0; k < 60 && out.length < Math.ceil(h.n / 14); k++) {
+    const a = dice(h.seed, k, 51) * 2 * PI,
+      d = 64 * dice(h.seed, k, 52),
+      x = cos(a) * d,
+      z = sin(a) * d;
+    if (w.water(h.x + x, h.z + z) !== null || !country.shore(...toCountry(h.x + x, h.z + z), 4)) continue;
+    if (out.every((p) => hypot(p[0] - x, p[2] - z) > 9)) out.push([x, w.ground(h.x + x, h.z + z) - h.y, z]);
+  }
+  // away from any water a few in the grass and the low trees, as in the hills
+  return out.length || h.site ? out : [0, 1].map((k) => [30 * dice(h.seed, k, 53) - 15, 0, 30 * dice(h.seed, k, 54) - 15]);
+}
 // the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
 function strung(h, r) {
   if (h.wires?.length || tick < (h.asks ?? 0)) return;

@@ -52,12 +52,14 @@ export async function put(L) {
         z: 0,
         scale: 1,
         seed: 0.4,
+        level: o.kind && KINDS[o.kind].afloat ? 60 : undefined, // under water, for those that swim
+        clear: 0.05,
         ...o,
         yaw: (o.yaw || 0) * R,
         coat: show.pack(COATS[o.kind][o.set || 0]),
         c,
         rig,
-        feet: new Feet(rig),
+        feet: rig.legs ? new Feet(rig) : null,
         p: newPose(),
       },
       K = c.K,
@@ -92,7 +94,7 @@ function draw() {
       r = show.room();
     if (!r) break;
     a.rig.solve(a.p, a.yaw, 0, 0, a.rel || null, r[0], r[1]);
-    const F = Array.from({ length: 12 }, (_, i) => a.rig.legs[Math.floor(i / 3)].D?.[i % 3] ?? 9);
+    const F = Array.from({ length: 12 }, (_, i) => a.rig.legs?.[Math.floor(i / 3)]?.D?.[i % 3] ?? 9);
     show.add(a.c, a, r[2], a.lod !== undefined ? [1000, 200, 20][a.lod] : px, F);
   }
   show.end();

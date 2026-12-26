@@ -22,7 +22,7 @@ const park = (x, z) => (CITY.parks || []).some(([E, N, r]) => Math.hypot(E - O.x
 const kindAt = (x, z) => {
   const g = under(x, z);
   if (g.water !== null || g.kind === 'water') return 'water';
-  if (flat(x, z)) return g.kind === 'asphalt' ? 'road' : park(x, z) ? 'grass' : 'town';
+  if (flat(x, z)) return g.kind === 'asphalt' ? 'road' : park(x, z) ? 'lawn' : 'town';
   const k = NAME[land.kind(x, z)];
   if (g.kind === 'asphalt') return 'road';
   if (PAVED.has(g.kind) && (k === 'none' || k === 'town')) return 'pave';

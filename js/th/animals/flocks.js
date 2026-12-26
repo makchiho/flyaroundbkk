@@ -102,16 +102,18 @@ export function fly(h, c, put, glow) {
         tree = floor(m / 14),
         a = dice(seed, tree, 1) * TAU,
         d = 5 + 26 * dice(seed, tree, 2),
+        // index.js has looked for the trees on the bank: [x, height, z] from the middle
+        at = h.trees ? h.trees[tree % Math.max(1, h.trees.length)] : [cos(a) * d, 0, sin(a) * d],
         b = dice(s, 3) * TAU,
         r = 2.6 * Math.sqrt(dice(s, 4)),
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
-      if (on < 0.02) continue;
+      if (on < 0.02 || !at) continue;
       glow(
-        h.x + cos(a) * d + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),
-        h.y + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8),
-        h.z + sin(a) * d + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0),
+        h.x + at[0] + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),
+        h.y + at[1] + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8),
+        h.z + at[2] + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0),
         on * (0.5 + 0.7 * dice(s, 9)) * h.show,
       );
     }
