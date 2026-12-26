@@ -17,11 +17,16 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'stand'], khrop: [2.9, 0.1, 200, 'sit'], tonkhao: [-1.4, 0.05, 110, 'stand'] },
+          cast: { jaem: [0, 1.5, 180, 'stand'], khrop: [1.35, -0.25, 330, 'stand'], tonkhao: [-1.4, 0.05, 110, 'stand'] },
           you: [0, 0, 0],
           hour: 21,
           sky: 'rain',
-          shots: { 0: ['wide', 'khrop'], 2: ['over', 'khrop', 'jaem'], 5: ['close', 'jaem'], 7: ['two', 'tonkhao', 'jaem'] },
+          shots: {
+            0: ['two', 'khrop', 'jaem'],
+            2: ['close', 'khrop', 'jaem'],
+            5: ['close', 'jaem'],
+            7: ['two', 'tonkhao', 'jaem'],
+          },
           music: 'rival',
         },
         [
@@ -345,7 +350,7 @@ export default [
       title('ขาที่หนึ่ง ฟารีดา', 'Leg One: Farida', 'เบตง – หาดใหญ่ / Betong to Hat Yai'),
       ride('pickup', 'betong-postbox', { as: 'leg1', with: ['mek', 'farida'] }),
       go('betong-down', {
-        until: 0.62,
+        until: 0.56,
         by: 'pickup',
         r: 20,
         time: 150,
@@ -422,7 +427,7 @@ export default [
         title: ['ขาที่สี่ พลอยกับต๋อง', 'Leg Four: Ploy and Tong', 'หัวหิน – แม่กลอง / Hua Hin to Maeklong'],
       }),
       go('huahin-north', {
-        until: 0.6,
+        until: 0.55,
         by: ['pickup', 'blackpickup'],
         r: 20,
         time: 190,

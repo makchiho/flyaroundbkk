@@ -296,8 +296,8 @@
 "info": ""
 },
 "sathon-pier": {
-"E": -1894.7,
-"N": -2818.1,
+"E": -1883.6,
+"N": -2818.3,
 "kind": "shore",
 "area": "bangkok",
 "off": 36,
@@ -1471,8 +1471,8 @@
 "info": ""
 },
 "roiet-lake": {
-"E": 332625.7,
-"N": 260769.0,
+"E": 332641.4,
+"N": 260718.3,
 "kind": "side",
 "area": "roiet",
 "off": 1,
@@ -2089,12 +2089,13 @@
 "yaw": 68
 },
 "chan-river": {
-"E": 173130.9,
-"N": -124091.0,
-"kind": "water",
+"E": 173151,
+"N": -124061.1,
+"kind": "side",
 "area": "chanthaburi",
 "off": 0,
-"info": ""
+"info": "",
+"yaw": 160
 },
 "laemngop-pier": {
 "E": 203744.8,
@@ -2800,8 +2801,8 @@
 "yaw": 352
 },
 "narathat-beach": {
-"E": 146983.6,
-"N": -806351.1,
+"E": 147015,
+"N": -806500.5,
 "kind": "beach",
 "area": "narathiwat",
 "off": 102,

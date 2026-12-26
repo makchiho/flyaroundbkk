@@ -5,7 +5,7 @@ province. The player begins by sitting down in tuk-tuk No. 1 (item 1, "do not si
 closes on Loy Krathong night. Item 77 is Jaem herself, who runs the room. Mek, 72, the voice of radio 77.7, sits in foggy Betong.
 88 missions: 32 on the main line (`bkk/ north/ isan/ east/ south/ end/`), 56 off it (`side/ small/`), every text in Thai and English.
 
-**The honest state in one line: a robot plays all 88 in plain Node; four of them (`bkk/sit`, `bkk/stool`, `bkk/camera`, `bkk/wan`) have been watched in the page to the card, each found faults no test had: the other 84 will hide more.**
+**The honest state in one line: a robot plays all 88 in plain Node; six of them (all of `bkk/`) have been watched in the page to the card, each found faults no test had: the other 82 will hide more.**
 
 ## What stands, and where
 All in `js/play/missions/`; `README.md` there is the interface for the others.
@@ -41,10 +41,13 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - Somebody cast beside a road stood on the roof of a passing taxi and was driven off: heights ignore what moves (`G.fixed`), and a scene at a `side` place turns until nobody stands on the road (`aside`)
 - A place of kind `roof` needs something solid there; people of old landmarks (`S.folk` in `js/lm/`) are part of the building and cannot be sent home
 - Hours round dawn and dusk go with the real sun of the day (`byTheSun`): write 6.1 for sunrise, 18.4 for sunset
+- `node tools/dev/missions/survey.mjs [id]` goes to the place of every scene in the open page (live.cjs) and says who would stand in a wall or in water, and where there is room: all 130 in three minutes. Far from Bangkok only the samples are there, so `panyee-pitch` could not be judged. The three `lotus-*` are on the water on purpose
+- After a cut the curtain rose on half-built places: `settled` said yes in the first picture. It now wants every place near to stand and 20 quiet pictures; a story called up from far away also begins in the dark
+- Children never get the detailed body (`grown` in `js/th/folk/cast.js`, on purpose); they are drawn by the crowd. `away` in `js/mod/people.js` took them for extras and hid them in every scene
 - When a branch is merged, look again: the kit's `mat()` had other arguments and every lost thing was pure white
 
 ## Known faults, worst first
-1. 84 missions have not been watched. Outside Bangkok no scene has been seen at all
+1. 82 missions have not been watched. Outside Bangkok no scene has been seen at all
 2. Tok the dog and the monkey have no body. 54 of the 77 things have none; no scene shows them close
 3. Trains are a dark screen with sound (`W.train`); company does not sit visibly in the vehicle
 4. Loads (`carry`) can be finished; whether they are fair has not been judged by hand

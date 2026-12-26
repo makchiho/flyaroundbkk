@@ -24,6 +24,7 @@ let ctx = null,
 const book = new Book(load(), keep);
 W.book = book;
 W.saved = () => run && !run.over && book.left(run.share());
+let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
   book,
   get run() {
@@ -37,7 +38,11 @@ export const story = {
     const left = !again && book.s.at?.id === id ? book.s.at : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
-    if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) W.move(p, { ride: null, leap: true });
+    if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) {
+      W.fade(1, 0);
+      W.move(p, { ride: null, leap: true });
+      arrive = 0.6;
+    }
     run = new Run(m, W, { book, from: left });
     show();
     play.tell('story', 'start', id);
@@ -66,6 +71,7 @@ function end() {
   hud.story = panel = null;
   world.clear();
   lanterns?.clear();
+  arrive = 0;
   document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
   play.tell('story', 'end', id);
@@ -197,6 +203,12 @@ function step(dt) {
   // whoever chooses to walk away from the opening goes for a walk; the story waits at the station
   if (run.mission.self && run.i < 4 && !bird && !run.over) return void story.quit();
   world.ease(run, dt);
+  // from far off one arrives in the dark, and nothing begins before the place stands
+  if (arrive) {
+    if ((arrive = Math.max(0.01, arrive - dt)) > 0.01 || !W.settled()) return;
+    arrive = 0;
+    W.fade(0, 0.9);
+  }
   const was = run.over;
   run.step(dt);
   if (!was && run.over === 'done') reward(run);

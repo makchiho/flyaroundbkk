@@ -51,7 +51,7 @@ export default [
       scene(
         {
           at: 'maeklong-stall',
-          cast: { sri: [0.8, 0.8, 250, 'stand'], tonkhao: [-0.7, 0.5, 100, 'stand'] },
+          cast: { sri: [0.8, 0.8, 250, 'stand'], tonkhao: [-0.6, -0.8, 60, 'stand'] },
           you: [0, 0, 90],
           shots: { 0: ['wide', 'sri'], 1: ['by', 'train'], 3: ['two', 'sri', 'tonkhao'] },
           music: 'train-pass',

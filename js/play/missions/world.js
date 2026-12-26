@@ -14,7 +14,7 @@ import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
 import POINTS from './points.js';
-import { standing } from '../../th/index.js';
+import { standing, stands } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
 import { KEY } from '../hero/key.js';
@@ -36,6 +36,15 @@ let named = null, // what the vehicle under the player is called in the story
   shot = false;
 const pressed = { use: false, left: false, up: false, right: false },
   before = { left: false, up: false, right: false };
+// is a place made by hand still at the finer shape of what stands round here?
+const modelled = (x, z) =>
+  [...standing.values()].some((o) => {
+    if (o.state !== 'on' || o.rough || !o.parts) return false;
+    const [a, b] = o.toLocal(x, z);
+    return o.parts.some(
+      (p) => p.state.includes?.(1) && a > p.box[0] - 60 && a < p.box[3] + 60 && b > p.box[2] - 60 && b < p.box[5] + 60,
+    );
+  });
 export const W = {
   me,
   hour: 12,
@@ -110,7 +119,9 @@ export const W = {
     since += 1;
     // up on a terrace one waits until the terrace is there
     if (goal?.kind === 'roof' && above(goal) === undefined && since < 900) return false;
-    return since > 900 || (solid.ready(x, z, 30) && !waiting({ x, z }, 60));
+    // work comes in waves with nothing to do in between: it has to be quiet for a while
+    quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
+    return since > 900 || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -129,6 +140,7 @@ function point(s, p) {
 }
 let pin = null,
   sun = null,
+  quiet = 0, // pictures in a row with nothing left to build
   since = 0;
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
@@ -204,7 +216,7 @@ function move(to, o = {}) {
     yaw = o.yaw ?? p.yaw ?? 0,
     [x, z] = toScene(p.E, p.N),
     far = hypot(p.E - me.E, p.N - me.N);
-  since = 0;
+  since = quiet = 0;
   goal = p;
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
@@ -274,6 +286,8 @@ function company(id, on) {
 function walkers(dt) {
   let k = 0;
   for (const a of actors.values()) {
+    // whoever plays a part does not hold a hand over their head when it rains
+    if (a.api?.person) a.api.person.dry = true;
     if (!a.with || !a.api) continue;
     k++;
     const inside = play.mode !== 'foot';
@@ -710,4 +724,4 @@ export async function init(c) {
   play.on('bump', (p) => (shook = max(shook, p)));
   play.on('photo', () => (shot = true));
 }
-hooks.shift.push(() => since && (since = 0));
+hooks.shift.push(() => since && (since = quiet = 0));
