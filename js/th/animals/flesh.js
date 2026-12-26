@@ -289,6 +289,59 @@ export class Flesh {
     const tot = L[L.length - 1] || 1;
     return this.sheet(rows, { ties, uv: uv || ((i, j) => [j / seg, L[i] / tot]) });
   }
+  // a body along x out of cross sections [x, y of the middle, up, down, half width, how square]; bones: [[name, x], ...] from head to tail,
+  // between which every point is shared; over(i 0..1 from head to tail, angle 0 top .. 1 bottom) -> shares of the colours
+  loft(S, seg, bones, { over = () => [0, 0, 0], own = null, matter = 0, skin = null, flow = [-1, 0, 0] } = {}) {
+    const n = S.length,
+      tie = (x) => {
+        for (let k = 0; k < bones.length - 1; k++) {
+          const [a, xa] = bones[k],
+            [b, xb] = bones[k + 1];
+          if ((x - xa) * (x - xb) <= 0) {
+            const t = (x - xa) / (xb - xa || 1);
+            return [[a, 1 - t], [b, t]]; // prettier-ignore
+          }
+        }
+        return [[(x - bones[0][1]) * (bones.at(-1)[1] - bones[0][1]) < 0 ? bones[0][0] : bones.at(-1)[0], 1]];
+      },
+      k0 = this.pos.length / 3,
+      P = S.map(([x, y, up, dn, w, sq = 1]) =>
+        Array.from({ length: seg + 1 }, (_, j) => {
+          const a = (j / seg) * 2 * Math.PI,
+            c = Math.cos(a),
+            s = Math.sin(a),
+            f = (q) => Math.sign(q) * Math.abs(q) ** (1 / sq);
+          return [x, y + f(c) * (c > 0 ? up : dn), f(s) * w];
+        }),
+      );
+    this.coat([0, 0, 0], matter).sheet(P, { ties: (i) => tie(S[i][0]), uv: (i, j) => [i / (n - 1), 1 - Math.abs((j / seg) * 2 - 1)] });
+    const L = Math.abs(S[0][0] - S[n - 1][0]);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j <= seg; j++) {
+        const k = k0 + i * (seg + 1) + j,
+          t = Math.abs(S[i][0] - S[0][0]) / L,
+          a = 1 - Math.abs((j / seg) * 2 - 1),
+          o = over(t, a);
+        for (let q = 0; q < 3; q++) this.col[k * 4 + q] = Math.round(clamp(o[q] || 0) * 255);
+        for (let q = 0; q < 3; q++) this.flo[k * 4 + q] = flow[q] * 127;
+        const c = skin?.(t, a);
+        if (c) for (let q = 0; q < 4; q++) this.ski[k * 4 + q] = Math.round((q < 3 ? Math.sqrt(clamp(c[q])) : (c[3] ?? 1)) * 255);
+      }
+    return this;
+  }
+  // a fin, wing or leaf: rows of points of any outline, seen from both sides; line A runs along the root, line B along the free edge
+  fin(A, B, { ties, cols = 3, over = () => [0, 0, 0], matter = 6, up = [0, 0, 1] } = {}) {
+    const R = A.length,
+      k0 = this.pos.length / 3,
+      P = A.map((a, i) => Array.from({ length: cols + 1 }, (_, j) => a.map((q, k) => q + ((B[i][k] - q) * j) / cols)));
+    this.coat([0, 0, 0], matter).sheet(P, { out: [P[0][0][0] - up[0] * 99, P[0][0][1] - up[1] * 99, P[0][0][2] - up[2] * 99], flat: true, ties: typeof ties === 'function' ? (i, j) => ties(i / (R - 1), j / cols) : (ties && this.tied(ties), null), uv: (i, j) => [(i / (R - 1)) * 2 - 1, j / cols] }); // prettier-ignore
+    for (let i = 0; i < R; i++)
+      for (let j = 0; j <= cols; j++) {
+        const o = over(i / (R - 1), j / cols);
+        for (let q = 0; q < 3; q++) this.col[(k0 + i * (cols + 1) + j) * 4 + q] = Math.round(clamp(o[q] || 0) * 255);
+      }
+    return this;
+  }
   ball(c, r, seg = 10, rows = 7, uv) {
     const R = typeof r === 'number' ? [r, r, r] : r,
       P = Array.from({ length: rows + 1 }, (_, i) => {
@@ -418,6 +471,7 @@ const REACH = [0.015, 0.04, 0.09, 0.18];
 export function grow(K, levels = [0, 1, 2]) {
   const B = new Body(K.bones);
   B.size = K.size; // about how long, metres
+  if (!K.shape) return loose(K, B, levels);
   if (K.melt) B.k = K.melt;
   K.shape(B);
   B.pack();
@@ -465,6 +519,19 @@ export function grow(K, levels = [0, 1, 2]) {
     F.skinned = n;
     if (K.fur && !L) hairs(F, K, roots);
     K.extras?.(F);
+    out[L] = F.out();
+  }
+  return { bones: B.names, up: B.up, at: B.at, levels: out };
+}
+// Fish, snakes, crabs and insects are put together from rows of points alone, without a field
+function loose(K, B, levels) {
+  const F = new Flesh(B),
+    out = [];
+  B.pack();
+  for (const L of levels) {
+    F.fine = L;
+    F.reset();
+    K.build(F);
     out[L] = F.out();
   }
   return { bones: B.names, up: B.up, at: B.at, levels: out };
