@@ -30,6 +30,7 @@ float outer(float d) { return smoothstep(uNear.y * .86, uNear.y + .01, d); }`;
 // light on leaves: L = how much light gets through to here (average in w, direction in xyz), worked out when the tree was grown
 const LEAF = `
 uniform vec3 uLa[16], uLb[16], uFa[16], uFb[16], uBk[16];
+flat varying float vRoot;  // height of the ground the tree stands on
 uniform float uBloom[16], uFoot;  // uFoot: metres to a pixel, one metre away
 // Bunches of leaves shading one another, about two pixels wide: what keeps a crown crisp at any distance. About -2 to 2.
 // It is fixed to the world; as the eye comes closer one size hands over to the next finer one.
@@ -78,7 +79,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   float sv = clamp(L.w + dot(L.xyz, uSun), 0., 1.);
   sv = sv * sv * (3. - 2. * sv);
   float ao = clamp(L.w * .9 + .42 * L.y, .05, 1.);
-  ao *= mix(.42, 1., clamp(t * 1.25 + wood + petal, 0., 1.)) * mix(.7, 1., clamp(P.y / 2.5, 0., 1.)) * clamp(1. + gn * .17, .5, 1.4);
+  ao *= mix(.42, 1., clamp(t * 1.25 + wood + petal, 0., 1.)) * mix(.7, 1., clamp((P.y - vRoot) / 2.5, 0., 1.)) * clamp(1. + gn * .17, .5, 1.4);
   gVis = mix(sv, 1., fine * .35) * clamp(1. + gr * 1.3 + gn * .30, .25, 1.7);
   N = normalize(N + V * max(0., .3 - dot(N, V)) * (1. - wood));
   float rough = mix(mix(.72, .50, fine), mix(.58, .36, fine), wet);
@@ -92,7 +93,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
   c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * .17, wood) * (1.15 - ao);
   // street lamps: warm light from below, strongest around the lantern height
-  float y = P.y;
+  float y = P.y - vRoot;
   float lp = uNight * lamp * exp(-abs(y - 4.5) / 4.2) * (.55 - .45 * N.y) * (.35 + .9 * n.r) * (.5 + .7 * t + .4 * wood);
   c += (a * mix(1., .5, petal) + thr * .5 * (1. - wood) * (1. - petal * .6)) * vec3(1.45, .86, .40) * lp * 1.5;
   // windows and the glow of the city reach every tree a little
@@ -117,8 +118,9 @@ varying vec4 vL;
 varying vec3 vK;
 varying vec2 vU, vW;
 flat varying vec4 vI;
-flat varying float vOpen;
+flat varying float vOpen, vRoot;
 void main() {
+  vRoot = iB.w;
   float q = cos(iA.w), r = sin(iA.w), k = iA.z / uSize[int(uSlot)].y, w = iB.z, s = iB.x;
   vec3 o = vec3(iA.x, iB.w, iA.y);  // iB.w: height of the ground
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
@@ -186,7 +188,7 @@ void main() {
           b = ty > 1.5 ? (.78 + .3 * n.g) * (1. - (ty < 2.5 ? .34 : ty > 4.5 ? .5 : 0.) * fd * pulse(vW.x / ring, 0., ty > 4.5 ? .12 : .22, fw / ring))
                        : (.60 + .60 * n.r) * (1. - .58 * smoothstep(1.1, .15, abs(w.g - .5) / .155) * fd);
     a = b * (ty < 1.5 ? vec3(1.05, 1.1, 1.1) : ty > 2.5 && ty < 3.5 ? vec3(.62, .95, .30) : ty > 3.5 && ty < 4.5 ? vec3(1.15, .95, .28) : vec3(1.));
-    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y)) * .6);
+    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
   }
   gShift = uLod < .5 ? uSun * .12 : uSun * uSize[int(uSlot)].x * vW.y / uSize[int(uSlot)].y * 1.15;
   gl_FragColor = vec4(foliage(vP, N, vL, code, tone, dry, int(uSlot), vI.x, vI.y, bark, 1. - uLod, gn) * a, 1.);
@@ -243,7 +245,7 @@ void main() {
     if (ty < 1.5) a *= mix(vec3(.92, .96, 1.), vec3(1.7, 1.85, 1.75), smoothstep(.60, .78, m.b) * smoothstep(.35, .6, n.g) * fd);
     if (ty > 2.5 && ty < 3.5) a *= vec3(.62, .95, .30);
     if (ty > 3.5 && ty < 4.5) a *= vec3(1.15, .95, .28);
-    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y)) * .6);
+    a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
     N = normalize(N + (dFdx(b) * px / max(dot(px, px), 1e-6) + dFdy(b) * py / max(dot(py, py), 1e-6)) * -.05 * fd);
     c = foliage(vP, N, vL, .1, .5, 0., int(uSlot), vI.x, vI.y, 1., 1. - uLod, 0.) * a;
   } else
@@ -355,7 +357,9 @@ varying vec3 vX, vY, vZ;
 flat varying vec4 vI;   // seed, lamplight, detail level of the picture, hidden share
 flat varying vec4 vF;   // column a, column b, row a, row b
 flat varying vec4 vG;   // share of column b, share of row b, crown radius, kind
+flat varying float vRoot;
 void main() {
+  vRoot = aY;
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 16.), lamp = floor(aT.z / 4096.) / 15.;
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
@@ -421,7 +425,7 @@ void main() {
   vec4 L = vec4(vX * l.x + vY * l.y + vZ * l.z, B.w);
   gShift = uSun * vG.z * 1.25;
   vec3 P = vP + vZ * vG.z * .55 * sqrt(max(0., 1. - dot(vU, vU)));
-  P.y = max(P.y, .05);
+  P.y = max(P.y, vRoot + .05);
   gl_FragColor = vec4(foliage(P, N, L, A.b, .5, 0., int(vG.w), vI.x, vI.y, 0., 0., gn), 1.);
 }
 `;
