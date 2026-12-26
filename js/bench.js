@@ -75,10 +75,13 @@ export async function bench({ E, C, mods, gov }, fixed) {
     };
     E.setHour(hour);
     const t0 = performance.now();
-    for (let calm = 0; calm < 60 && performance.now() - t0 < LONGEST * 1000;) {
+    let there = false;
+    for (let calm = 0; !there && performance.now() - t0 < LONGEST * 1000;) {
       await wait();
-      calm =
-        performance.now() - t0 > 1500 && E.stat.want === 0 && E.idle() && (!stands || stands(x - O.x, z - O.z)) ? calm + 1 : 0;
+      const t = performance.now(),
+        done = t - t0 > 1500 && E.stat.want === 0 && E.idle() && (!stands || stands(x - O.x, z - O.z));
+      calm = done ? calm || t : 0;
+      there = done && t - calm > 700; // for a moment, not just between two files
     }
     const load = (performance.now() - t0) / 1000;
     going = 1;
@@ -99,7 +102,7 @@ export async function bench({ E, C, mods, gov }, fixed) {
       }
       last = t;
     }
-    rows.push({ name, ...sums(ms), ms, tris, calls, load, scale: E.Q.scale });
+    rows.push({ name, ...sums(ms), ms, tris, calls, load, there, scale: E.Q.scale });
     say.remove();
   }
   C.stop();
@@ -144,7 +147,7 @@ export async function bench({ E, C, mods, gov }, fixed) {
         (r.tris / 1e6).toFixed(2) + ' M',
         String(r.calls),
         r.scale.toFixed(2),
-        r.load.toFixed(0) + ' s',
+        r.load.toFixed(0) + (r.there ? ' s' : ' s, not all'),
       ],
       'td',
     );
