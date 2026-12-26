@@ -1,0 +1,217 @@
+// Small groups with their things: supper at a street cart, alms at dawn, a net being mended. Each is a list of people and things in its own
+// metres: x to the right and z to the back as seen by somebody who looks at it from the street; yaw 0 looks away from the street, PI at it.
+// Which one stands where and when is decided in who.js (sceneOf). Runs in Node too.
+//   SCENES[name](r) -> { people: [{ x, z, yaw, role, act, sit, prop, colour, look }], things: [{ name, x, z, y, yaw, colour, size }], wide, deep }
+//   r: dice, 0..1 at every call; always the same row for the same place
+const { sin, cos, PI, floor } = Math;
+const CLOTH = [[0.55, 0.04, 0.03], [0.02, 0.13, 0.4], [0.02, 0.3, 0.14], [0.6, 0.3, 0.02], [0.5, 0.48, 0.42], [0.33, 0.02, 0.2]], // prettier-ignore
+  PLASTIC = [[0.62, 0.03, 0.02], [0.02, 0.12, 0.5], [0.62, 0.36, 0.02], [0.02, 0.32, 0.16]]; // prettier-ignore
+const one = (r, list) => list[floor(r() * list.length) % list.length];
+// people in a row or a ring
+const row = (n, f) => Array.from({ length: n }, (_, i) => f(i, n));
+// n places strewn over a field, nobody on anybody's toes
+const strewn = (r, n, wide, deep, gap) => {
+  const o = [];
+  for (let k = 0; o.length < n && k < 400; k++) {
+    const q = [(r() - 0.5) * wide, (r() - 0.5) * deep];
+    if (o.every((p) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > gap * gap)) o.push(q);
+  }
+  return o;
+};
+
+export const SCENES = {
+  noodles(r) {
+    const seat = one(r, PLASTIC),
+      people = [{ x: -0.25, z: -0.62, yaw: 0, role: 'cook', act: 'cook' }],
+      things = [{ name: 'cart', x: 0, z: 0, yaw: PI, colour: one(r, CLOTH) }];
+    for (const [tx, tz] of [[-1.75, 0.35], [1.95, 0.25]]) {
+      things.push({ name: 'table', x: tx, z: tz, yaw: r() * 0.2 });
+      for (let k = 0; k < 4; k++) {
+        const a = (k * PI) / 2,
+          x = tx + sin(a) * 0.68,
+          z = tz + cos(a) * 0.68;
+        things.push({ name: 'stool', x, z, colour: seat });
+        if (r() < 0.62) {
+          // whoever sits looks at the table
+          people.push({ x, z, yaw: a + PI, sit: 0.45, act: r() < 0.75 ? 'eat' : 'talk', role: r() < 0.2 ? 'office' : 'eater' });
+          things.push({ name: 'bowlOn', x: tx + sin(a) * 0.24, z: tz + cos(a) * 0.24, y: 0.733 });
+        }
+      }
+    } // prettier-ignore
+    return { people, things, wide: 3.1, deep: 1.4 };
+  },
+  alms(r) {
+    const n = 2 + floor(r() * 3),
+      people = row(n, (i) => ({
+        x: (i - (n - 1) / 2) * 0.95,
+        z: 0.55,
+        yaw: PI,
+        role: 'monk',
+        act: 'bowl',
+        prop: ['almsbowl', 'L'],
+      }));
+    const m = 2 + floor(r() * 3);
+    row(m, (i) => people.push({ x: (i - (m - 1) / 2) * 0.72, z: -0.45, yaw: 0, role: 'giver', act: 'give', prop: ['rice', 'L'] }));
+    return { people, things: [{ name: 'mat', x: 0, z: -0.5, colour: [0.32, 0.05, 0.04] }], wide: 2.6, deep: 1 };
+  },
+  chess(r) {
+    const people = [
+      { x: -0.62, z: 0, yaw: PI / 2, sit: 0.4, role: 'chess', act: 'chess' },
+      { x: 0.62, z: 0, yaw: -PI / 2, sit: 0.4, role: 'chess', act: 'chess' },
+    ];
+    if (r() < 0.75) people.push({ x: 0.1, z: -0.85, yaw: 0, role: 'chess', act: 'watch' });
+    if (r() < 0.45) people.push({ x: -0.75, z: -0.8, yaw: 0.75, role: 'win', act: 'watch' });
+    const c = one(r, PLASTIC);
+    return {
+      people,
+      things: [{ name: 'board', x: 0, z: 0 }, { name: 'stool', x: -0.68, z: 0, colour: c, size: 0.9 }, { name: 'stool', x: 0.68, z: 0, colour: c, size: 0.9 }],
+      wide: 1.3,
+      deep: 1.1,
+    }; // prettier-ignore
+  },
+  rank(r) {
+    const people = row(3, (i) => ({ x: i * 0.95 - 0.95, z: 0.1 * sin(i * 2), yaw: PI + (r() - 0.5) * 0.9, role: 'win', ...(r() < 0.55 ? { sit: 0.45, act: r() < 0.5 ? 'phone' : 'talk' } : { act: r() < 0.5 ? 'phone' : 'talk' }) })), // prettier-ignore
+      c = one(r, PLASTIC);
+    return {
+      people,
+      things: people.filter((p) => p.sit).map((p) => ({ name: 'stool', x: p.x, z: p.z, colour: c })),
+      wide: 1.7,
+      deep: 0.8,
+    };
+  },
+  gate(r) {
+    // school is over: pupils in twos and threes, a grandmother waiting
+    const people = strewn(r, 7, 4.6, 1.9, 0.62).map(([x, z], i) => ({
+      x,
+      z,
+      yaw: r() * 6.28,
+      role: 'school',
+      act: i % 3 ? 'talk' : null,
+    }));
+    people.push({ x: -2.7, z: 0.2, yaw: PI / 2, role: 'giver', act: 'brolly', prop: ['brolly', 'R'], colour: one(r, CLOTH) });
+    return { people, things: [], wide: 3, deep: 1.2 };
+  },
+  nets(r) {
+    const n = 2 + floor(r() * 2);
+    return {
+      people: row(n, (i) => ({ x: i * 1.3 - 0.65 * (n - 1), z: 0.2 * (i % 2), yaw: PI + (r() - 0.5) * 0.8, role: 'fisher', act: 'mend' })),
+      things: [{ name: 'basket', x: -1.9, z: 0.1 }, { name: 'basket', x: 1.95, z: -0.2, size: 0.85 }],
+      wide: 2.2,
+      deep: 1,
+    }; // prettier-ignore
+  },
+  planting(r) {
+    const n = 4 + floor(r() * 3);
+    return { people: row(n, (i) => ({ x: i * 1.15 - 0.57 * (n - 1), z: 0.35 * sin(i * 1.7), yaw: 0.1 * (r() - 0.5), role: 'farmer', act: 'plant', hat: 'ngob' })), things: [], wide: 4, deep: 1, field: true }; // prettier-ignore
+  },
+  harvest(r) {
+    const n = 4 + floor(r() * 3);
+    return { people: row(n, (i) => ({ x: i * 1.4 - 0.7 * (n - 1), z: 0.5 * sin(i * 2.1), yaw: 0.2 * (r() - 0.5), role: 'farmer', act: 'reap', hat: 'ngob' })), things: [], wide: 4.5, deep: 1.2, field: true }; // prettier-ignore
+  },
+  tea(r) {
+    const n = 3 + floor(r() * 2);
+    return { people: row(n, (i) => ({ x: i * 1.3 - 0.65 * (n - 1), z: 0.2 * (i % 2), yaw: (r() - 0.5) * 0.5, role: 'hill', act: 'plant', hat: 'ngob' })), things: [{ name: 'basket', x: 1.4, z: -0.9 }, { name: 'basket', x: -1.6, z: -0.8 }], wide: 3, deep: 1.2, field: true }; // prettier-ignore
+  },
+  weaving(r) {
+    return {
+      people: [{ x: 0, z: -0.98, yaw: 0, sit: 0.4, role: 'keeper', act: 'mend', bare: true }, { x: 1.5, z: -0.3, yaw: -1.37, role: 'keeper', act: 'squat' }],
+      things: [{ name: 'loom', x: 0, z: 0, yaw: PI, colour: one(r, CLOTH) }, { name: 'low', x: 0, z: -1, colour: [0.2, 0.09, 0.03], size: 1.4 }, { name: 'basket', x: 1.2, z: 0.35, size: 0.7 }],
+      wide: 1.8,
+      deep: 1.4,
+    }; // prettier-ignore
+  },
+  dance(r) {
+    const people = row(5, (i) => ({ x: i * 1.25 - 2.5, z: 2.4, yaw: PI, role: 'dancer', act: 'dance', same: true }));
+    row(6, (i) => people.push({ x: i * 1.05 - 2.6 + 0.3 * r(), z: -0.6 - 0.5 * r(), yaw: 0.3 * (r() - 0.5), role: r() < 0.3 ? 'tourist' : 'keeper', act: r() < 0.4 ? 'photo' : 'watch' })); // prettier-ignore
+    return { people, things: [], wide: 3.6, deep: 3 };
+  },
+  drums() {
+    const people = row(3, (i) => ({ x: i * 1.5 - 1.5, z: 1.7, yaw: PI, role: 'drummer', act: 'drum', same: true, prop: ['longdrum', 'belly'], colour: [0.45, 0.05, 0.02] })); // prettier-ignore
+    row(3, (i) => people.push({ x: i * 1.4 - 1.4, z: 0, yaw: PI, role: 'dancer', act: 'dance', same: true }));
+    return { people, things: [], wide: 2.8, deep: 2.6 };
+  },
+  football(r) {
+    const people = strewn(r, 8, 9, 12, 1.4).map(([x, z], i) => ({ x, z, yaw: r() * 6.28, role: 'football', act: null, play: i }));
+    return { people, things: [{ name: 'goal', x: 0, z: -8, y: 0 }, { name: 'goal', x: 0, z: 8 }, { name: 'football', x: 0.4, z: 0.3, y: 0.11, ball: 'pitch' }], wide: 6, deep: 9 }; // prettier-ignore
+  },
+  takraw() {
+    const people = [[-1.3, -1.6, 0], [1.4, -1.8, 0], [0, -3.1, 0], [-1.2, 1.7, PI], [1.3, 1.5, PI], [0, 3, PI]].map(([x, z, yaw]) => ({ x, z, yaw, role: 'football', act: 'kick' })); // prettier-ignore
+    return { people, things: [{ name: 'takrawnet', x: 0, z: 0 }, { name: 'takraw', x: 0, z: 0, y: 1.9, ball: 'net' }], wide: 3.6, deep: 4 }; // prettier-ignore
+  },
+  building(r) {
+    return {
+      people: [
+        { x: -1.2, z: -0.5, yaw: 0.8, role: 'builder', act: 'shovel', hat: 'hardhat', colour: [0.65, 0.45, 0.02] },
+        { x: 0.4, z: 0, yaw: PI, role: 'builder', act: 'hammer', hat: 'hardhat', colour: [0.65, 0.45, 0.02] },
+        { x: 1.7, z: -0.4, yaw: PI * 1.2, role: 'builder', act: r() < 0.5 ? 'point' : 'talk', hat: 'hardhat', colour: [0.6, 0.6, 0.58] },
+      ],
+      things: [{ name: 'heap', x: -0.5, z: 0.2 }, { name: 'bricks', x: 1, z: 0.7, yaw: 0.2 }],
+      wide: 2.4,
+      deep: 1.2,
+    }; // prettier-ignore
+  },
+  officer: () => ({ people: [{ x: 0, z: 0, yaw: PI, role: 'police', act: 'direct' }], things: [], wide: 0.6, deep: 0.6 }),
+  musician(r) {
+    // against the wall, the listeners between them and the street
+    const people = [{ x: 0, z: 2.6, yaw: PI, role: 'musician', act: 'strum', prop: ['guitar', 'belly'] }],
+      n = 4 + floor(r() * 5);
+    row(n, (i) => {
+      const a = (i / (n - 1) - 0.5) * 2.3 + (r() - 0.5) * 0.2,
+        d = 2.5 + r() * 0.9;
+      people.push({ x: sin(a) * d, z: 2.6 - cos(a) * d, yaw: -a, role: r() < 0.25 ? 'tourist' : 'walker', act: r() < 0.3 ? 'clap' : r() < 0.4 ? 'photo' : 'watch' }); // prettier-ignore
+    });
+    return { people, things: [{ name: 'guitarcase', x: 0.1, z: 1.6, yaw: PI / 2 }], wide: 3, deep: 2.8 };
+  },
+  birds(r) {
+    const n = 3;
+    return {
+      people: row(n, (i) => ({ x: i * 1.2 - 1.2, z: -0.9, yaw: 0.2 * (r() - 0.5), role: 'birds', act: i ? 'watch' : 'talk' })),
+      things: row(n, (i) => [{ name: 'pole', x: i * 1.5 - 1.5, z: 0.4 }, { name: 'birdcage', x: i * 1.5 - 1.5 + 0.06, z: 0.4, y: 2.5 + 0.3 * r() }]).flat(),
+      wide: 2.2,
+      deep: 1.4,
+    }; // prettier-ignore
+  },
+  sunning(r) {
+    const c = one(r, CLOTH);
+    return {
+      people: [
+        { x: -0.6, z: 0, yaw: PI, sit: 0.12, role: 'beach', act: 'phone', floor: true },
+        { x: 1.6, z: 0.4, yaw: PI * 1.1, role: 'beach', act: 'talk' },
+      ],
+      things: [{ name: 'towel', x: -0.6, z: 0.35, colour: c }, { name: 'towel', x: 0.5, z: 0.3, yaw: 0.1, colour: one(r, CLOTH) }, { name: 'sunshade', x: 0, z: -0.5, colour: c }],
+      wide: 2.2,
+      deep: 1.4,
+    }; // prettier-ignore
+  },
+  surf(r) {
+    return {
+      people: row(3, (i) => ({ x: i * 1.3 - 1.3, z: 0.2 * i, yaw: PI + 0.4 * (r() - 0.5), role: 'surfer', act: i ? 'talk' : 'point' })),
+      things: row(3, (i) => ({ name: 'surfboard', x: i * 1.3 - 0.75, z: -0.3, yaw: PI + 0.2 * r(), colour: one(r, CLOTH) })),
+      wide: 2.4,
+      deep: 1,
+    }; // prettier-ignore
+  },
+  dive(r) {
+    return {
+      people: row(3, (i) => ({ x: i * 1.2 - 1.2, z: -0.3 * (i % 2), yaw: PI + (r() - 0.5), role: 'diver', act: i ? 'talk' : 'squat' })),
+      things: row(4, (i) => ({ name: 'tank', x: i * 0.32 - 0.5, z: 0.6, colour: i % 2 ? [0.6, 0.5, 0.05] : [0.45, 0.47, 0.5] })),
+      wide: 2,
+      deep: 1.1,
+    }; // prettier-ignore
+  },
+  exercise() {
+    const people = [{ x: 0, z: 2.4, yaw: PI, role: 'runner', act: 'taichi', same: true }];
+    row(9, (i) => people.push({ x: ((i % 3) - 1) * 1.7, z: -1.6 * floor(i / 3), yaw: 0, role: i % 2 ? 'keeper' : 'runner', act: 'taichi', same: true })); // prettier-ignore
+    return { people, things: [], wide: 2.8, deep: 4 };
+  },
+};
+/** where a ball is: over the net in turns, or wandering about the pitch. t: the world's clock */
+export function ball(kind, t) {
+  if (kind === 'net') {
+    const f = (t / 1.25) % 2,
+      u = f % 1,
+      s = f < 1 ? 1 : -1;
+    return [0.7 * sin(floor(t / 2.5) * 2.4), 0.6 + 6.2 * u * (1 - u), s * (1.7 - 3.4 * u)];
+  }
+  return [3.2 * sin(t * 0.31) + 1.1 * sin(t * 0.83), 0.11, 5.2 * sin(t * 0.23 + 1) + 1.2 * cos(t * 0.71)];
+}
