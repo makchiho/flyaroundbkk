@@ -39,7 +39,7 @@ void main() {
   vec3 S = normalize(vec3(uSun.x, max(uSun.y, .35), uSun.z));
   float beams = 0.;
   for (int i = 0; i < 6; i++) {
-    float t = (float(i) + hash(gl_FragCoord.xy + float(i))) * .9 / (uThick * 6. + .2);
+    float t = (float(i) + hash(gl_FragCoord.xy + float(i) + floor(fract(uTime * 7.) * 64.))) * .9 / (uThick * 6. + .2);
     if (t > way) break;
     vec3 P = uAt + D * t;
     beams += net((P.xz + S.xz / S.y * (uTop - P.y)) * .9) * exp(-t * uThick) / 6.;
@@ -72,7 +72,7 @@ export function under(level, sea = false) {
   if (!on) return;
   u.uTop.value = level;
   u.uThick.value = sea ? 0.075 : 0.26;
-  sea ? u.uTint.value.set(0.05, 0.27, 0.31) : u.uTint.value.set(0.17, 0.18, 0.075);
+  sea ? u.uTint.value.set(0.05, 0.27, 0.31) : u.uTint.value.set(0.092, 0.08, 0.036);
 }
 hooks.pass.fogged.push({
   on: () => on,

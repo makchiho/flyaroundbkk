@@ -18,13 +18,16 @@ Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/i
 - `js/soi.js` small streets laid through the middle of the real gap between houses, in the worker.
   `js/play/around.js` who and what is near.
 - `js/play/whistle.js`, `landing.js` the flying tuk-tuk on the ground: finds room, comes, waits, takes you up.
+- `js/play/deep.js` what one sees under water, a pass over the picture, loaded with the first bath.
 - `js/play/stage/` the game on a small stage of blocks without the city, for page.js.
 
 Lines of this part in files of others: js/engine.js (`hooks.water`; `hooks.shape` called in `stay` with the mesh; `g.heir` in `thin()`; near plane
 in a close view), js/hooks.js (water, shape, props, copies), js/props.js, js/temples.js and js/lm/{oldtown,aphiwat,chatuchak,pho} (`hooks.copies`),
 js/mod/skywalk.js (stair heads opened in the balustrade), js/rail/shape.js, js/mod/bird.js (`from`), js/traffic/sim.js (cars give way), js/mods.js, js/worker.js (`standing`, `soi`), js/traffic/net.js (`aside` in sois),
 js/play/hero/index.js (`climbTime`), js/th/index.js (`stands(x, z)`: is the hand-made place here built?), js/land/plants.js (nothing grows in the
-old area of Bangkok), js/mod/signs.js (`firm`), js/th/folk/{index,close}.js (`thin`).
+old area of Bangkok), js/mod/signs.js (`firm`), js/th/folk/{index,close}.js (`thin`), js/traffic/sim.js (a vehicle
+has its angle from the start), js/hero/furniture.js (cabinets are solid), js/engine.js `drawMirror` (an eye lower than the street: the river is cut
+out on the water itself).
 
 ## How to look at it
 Without a picture, from the root of the checkout, in seconds on a free machine:
@@ -50,8 +53,11 @@ With pictures:
 
 ## Seen, and never seen
 - Seen in the page, small and with the simple picture: Yaowarat by day (crowd, traffic, whistle, tuk-tuk), getting into a parked car there; Chiang
-  Mai's old town at a run; Wat Chedi Luang from the street up the stairs into the hall; the foot of the Siam skywalk. SEEN_MORE
-- Played in Node only: boarding and flying the tuk-tuk, a taxi, the way up on the skywalk's deck (start at x 1128, z 18.6, look east), swimming.
+  Mai's old town at a run; Wat Chedi Luang from the street up the stairs into the hall; the Siam skywalk
+  at night in the rain, up the stairs and along the deck; the tuk-tuk whistled for, boarded and flown over Yaowarat; sitting on the river wall at
+  Tha Tien, legs over the water; swimming and diving there; a phone held upright in Chiang Mai.
+- Played in Node only: a scooter, a boat, benches. Nothing has been seen on a real graphics card or a real phone.
+- For the skywalk start on its stairs, not on the road before them: `js=play.enter('foot',{x:1133.6,z:18.6,y:1.7,yaw:Math.PI/2})`.
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
   night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
 
@@ -67,7 +73,7 @@ With pictures:
    the map pipeline, which makes rectangles of skewed houses (`pipeline/buildings.py`, outline only below fill .82), whose corners stand up to 5 m
    in the street. The cure is there: keep outlines below about .9.
 2. In gaps of less than 2 m the camera stays close to the body for a third of the time.
-3. A stroll through a house with rooms, by its door and stairs, is still not in solid.mjs.
+3. Under water there is nothing to see but the light: no bed of the river with things on it, no fish, no bubbles.
 4. Copies in js/lm are solid only where `hooks.copies` is called (oldtown, aphiwat, chatuchak, pho, temples). silom, river, bridges, elephant,
    chatuchak, aphiwat, lumphini and shrewsbury have had no plan printed since the rule of the one on show.
 5. The plans of the palace and the old town are coarse (step 4 to 5 m): single closed gates may hide there.
