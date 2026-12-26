@@ -50,9 +50,24 @@ export class Shape {
   sides(k, least = 3) {
     return max(least, round(k * [0.45, 1, 1.7][this.level]));
   }
+  // the same for a round thing of radius r: no more sides than it takes to look round at the distance this level is seen from
+  round_(k, r, least = 5) {
+    const m = this.m,
+      R = r * sqrt(max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[6] * m[6] + m[7] * m[7] + m[8] * m[8]));
+    return max(least, min(this.sides(k), ceil(PI / sqrt((2 * [0.05, 0.006, 0.0015][this.level]) / max(R, 1e-3)))));
+  }
   // is something of this size worth drawing at this level?
   shows(size) {
-    return size >= this.small;
+    return size * this.scale >= this.small;
+  }
+  // how much larger the frame in use draws things
+  get scale() {
+    const m = this.m;
+    return (
+      Math.cbrt(
+        abs(m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6])),
+      ) || 1
+    );
   }
   room(cap) {
     for (const [k, T, w] of COLS) {
@@ -131,7 +146,11 @@ export class Shape {
   // a point of the frame in use, in the frame of the part
   to(x, y, z) {
     const m = this.m;
-    return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]];
+    return [
+      m[0] * x + m[3] * y + m[6] * z + m[9],
+      m[1] * x + m[4] * y + m[7] * z + m[10],
+      m[2] * x + m[5] * y + m[8] * z + m[11],
+    ];
   }
   // ---- what ----
   // material by name, colour (or none for its own), { p, q: free numbers 0..1, see mats.js; glow: floodlight at night 0..1; age: 0 new to 1 old; seed }
@@ -205,7 +224,8 @@ export class Shape {
       else S.push([this.i, this.i + 3]);
     }
     // in a mirrored frame the corners run the other way round
-    if (m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]) < 0) [b, c] = [c, b];
+    if (m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]) < 0)
+      [b, c] = [c, b];
     this.I[this.i++] = a;
     this.I[this.i++] = b;
     this.I[this.i++] = c;
@@ -252,7 +272,9 @@ export class Shape {
     const H = o.holes || [],
       { points, tris } = fill(P, H),
       n = [0, o.down ? -1 : 1, 0],
-      k = points.map((p) => this.v([p[0], typeof y === 'function' ? y(p[0], p[1]) : y, p[1]], n, p[0], -p[1], o.edge ? rims(p, P) : FAR, o.ao ?? 1));
+      k = points.map((p) =>
+        this.v([p[0], typeof y === 'function' ? y(p[0], p[1]) : y, p[1]], n, p[0], -p[1], o.edge ? rims(p, P) : FAR, o.ao ?? 1),
+      );
     for (const [a, b, c] of tris) o.down ? this.face(k[a], k[c], k[b]) : this.face(k[a], k[b], k[c]);
     return this;
   }
@@ -280,14 +302,21 @@ export class Shape {
     s(-1, 1, 1, 1);
     s(-1, -1, -1, 1);
     s(1, -1, -1, -1);
-    if (o.ends !== false) this.quad(P(a, 1, -1), P(a, -1, -1), P(a, -1, 1), P(a, 1, 1), o).quad(P(b, -1, -1), P(b, 1, -1), P(b, 1, 1), P(b, -1, 1), o);
+    if (o.ends !== false)
+      this.quad(P(a, 1, -1), P(a, -1, -1), P(a, -1, 1), P(a, 1, 1), o).quad(
+        P(b, -1, -1),
+        P(b, 1, -1),
+        P(b, 1, 1),
+        P(b, -1, 1),
+        o,
+      );
     return this;
   }
   // Round body: prof = [[radius, height], ...] from below upwards. seg: sides at 20 m; o.arc: [from, to] degrees (0 looks right, 90 at you);
   // o.sx, o.sz: squash. Gentle bends are shaded smooth, sharp ones stay sharp
   round(prof, seg = 16, o = {}) {
-    const n = this.sides(seg, o.least ?? 5), [t0, t1] = (o.arc || [0, 360]).map((q) => q * RAD), sx = o.sx ?? 1, sz = o.sz ?? 1, full = !o.arc; // prettier-ignore
-    const Q = this.level ? prof : lean(prof, this.small * 0.6),
+    const n = this.round_(seg, max(...prof.map((p) => p[0])), o.least ?? 5), [t0, t1] = (o.arc || [0, 360]).map((q) => q * RAD), sx = o.sx ?? 1, sz = o.sz ?? 1, full = !o.arc; // prettier-ignore
+    const Q = lean(prof, (this.small * (this.level ? 0.12 : 0.6)) / this.scale),
       L = [0];
     for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
     const slope = (k) => {
@@ -301,7 +330,11 @@ export class Shape {
     for (let k = 0; k + 1 < Q.length; k++) {
       if (!slope(k)) continue;
       const lo = gentle(k, k - 1), hi = gentle(k, k + 1), H = L[k + 1] - L[k], R = max(Q[k][0], Q[k + 1][0]), T = (t1 - t0) * R, base = this.n; // prettier-ignore
-      for (const [j, s] of [[k, lo], [k + 1, hi]]) // prettier-ignore
+      for (const [j, s] of [
+        [k, lo],
+        [k + 1, hi],
+      ])
+        // prettier-ignore
         for (let i = 0; i <= n; i++) {
           const t = t0 + ((t1 - t0) * i) / n, c = cos(t), q = sin(t), u = (T * i) / n, r = Q[j][0]; // prettier-ignore
           this.v([c * r * sx, Q[j][1], q * r * sz], [(c * s[0]) / sx, s[1], (q * s[0]) / sz], full ? -u : u, L[j], full ? [T - u, u, j > k ? H : 0, j > k ? 0 : H] : [u, T - u, j > k ? H : 0, j > k ? 0 : H], Q[j][2] ?? 1); // prettier-ignore
@@ -315,14 +348,14 @@ export class Shape {
     return this;
   }
   ball(x, y, z, rx, ry = rx, rz = rx, seg = 10) {
-    const n = max(3, round(this.sides(seg) * 0.6)),
+    const n = max(3, round(this.round_(seg, max(rx, ry, rz)) * 0.6)),
       P = Array.from({ length: n + 1 }, (_, i) => [max(sin((i / n) * PI), 1e-5), -cos((i / n) * PI)]);
     return this.at(x, y, z, 0, [rx, ry, rz], (g) => g.round(P, seg));
   }
   // Body of flat sides over a plan: plan = [[x, z], ...] in metres (see outline.js), prof = [[out, height], ...]: how far each course stands
   // out from the plan. A third number is the open sky a course sees. o.ink: [[from course, material, colour, options], ...]
   courses(plan, prof, o = {}) {
-    const Q = this.level ? prof : lean(prof, this.small * 0.7),
+    const Q = this.level ? prof : lean(prof, (this.small * 0.7) / this.scale),
       S = Q.map(([d]) => swell(plan, d)),
       n = plan.length,
       ccw = area(plan) > 0; // seen with z towards you, x to the right
@@ -345,7 +378,7 @@ export class Shape {
   }
   // stack of sections of one outline that shrink towards the middle: prof = [[size, height], ...], outline of unit size
   loft(prof, plan, o = {}) {
-    const Q = this.level ? prof : lean(prof, this.small * 0.7),
+    const Q = this.level ? prof : lean(prof, (this.small * 0.7) / this.scale),
       n = plan.length,
       ccw = area(plan) > 0;
     for (let k = 0; k + 1 < Q.length; k++) {
@@ -370,7 +403,7 @@ export class Shape {
   tube(pts, seg = 6, o = {}) {
     let P = pts.map((p) => [p[0], p[1], p[2], p[3] ?? o.r ?? 0.05]);
     if (o.smooth) P = curve(P, max(1, round(o.smooth * [0.5, 1, 1.5][this.level])), o.closed);
-    const m = P.length, n = max(3, round(seg * [0.6, 1, 1.5][this.level])), base = this.n, sq = o.flat ?? 1; // prettier-ignore
+    const m = P.length, n = max(3, min(round(seg * [0.6, 1, 1.5][this.level]), this.round_(seg * 2, max(...P.map((p) => p[3])), 3))), base = this.n, sq = o.flat ?? 1; // prettier-ignore
     if (m < 2) return this;
     const dir = (i) => unit(sub(P[min(m - 1, i + 1)], P[max(0, i - 1)]));
     let d = dir(0), e = unit(cross(d, o.up ?? (abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))), len = 0; // prettier-ignore
@@ -390,7 +423,11 @@ export class Shape {
         if (P[i + 1][3] > 1e-4) this.face(a, d + 1, d);
       }
     if (o.caps !== false)
-      for (const [i, s] of [[0, -1], [m - 1, 1]]) { // prettier-ignore
+      for (const [i, s] of [
+        [0, -1],
+        [m - 1, 1],
+      ]) {
+        // prettier-ignore
         if (P[i][3] < 0.012 || !this.fine) continue;
         const t = dir(i).map((q) => q * s), c = this.v(P[i], t, 0, 0), k = this.n; // prettier-ignore
         for (let j = 0; j <= n; j++) {
@@ -410,15 +447,27 @@ export class Shape {
       { points, tris } = fill(P, H, true),
       y0 = min(...P.map((p) => p[1]));
     for (const s of t && o.back !== false ? [1, -1] : [1]) {
-      const k = points.map((p) => this.v([p[0], p[1], z + (s * t) / 2], [0, 0, s], (o.u || 0) + p[0], p[1] - (o.w ?? y0), o.edge ? rims(p, P) : FAR, o.ao ?? 1));
+      const k = points.map((p) =>
+        this.v(
+          [p[0], p[1], z + (s * t) / 2],
+          [0, 0, s],
+          (o.u || 0) + p[0],
+          p[1] - (o.w ?? y0),
+          o.edge ? rims(p, P) : FAR,
+          o.ao ?? 1,
+        ),
+      );
       for (const [a, b, c] of tris) s > 0 ? this.face(k[a], k[b], k[c]) : this.face(k[a], k[c], k[b]);
     }
     if (t && o.rim !== false && (this.fine || t > this.small))
-      for (const [r, inner] of [[P, 1], ...H.map((h) => [h, -1])]) { // prettier-ignore
+      for (const [r, inner] of [[P, 1], ...H.map((h) => [h, -1])]) {
+        // prettier-ignore
         const cw = area(r) * inner < 0;
         for (let i = 0; i < r.length; i++) {
           const j = (i + 1) % r.length, [a, b] = cw ? [r[j], r[i]] : [r[i], r[j]]; // prettier-ignore
-          this.quad([a[0], a[1], z + t / 2], [a[0], a[1], z - t / 2], [b[0], b[1], z - t / 2], [b[0], b[1], z + t / 2], { E: false });
+          this.quad([a[0], a[1], z + t / 2], [a[0], a[1], z - t / 2], [b[0], b[1], z - t / 2], [b[0], b[1], z + t / 2], {
+            E: false,
+          });
         }
       }
     return this;
@@ -546,7 +595,12 @@ export function curve(P, k = 4, closed = false) {
     const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
     for (let j = 0; j < k; j++) {
       const t = j / k, t2 = t * t, t3 = t2 * t; // prettier-ignore
-      o.push(b.map((q, e) => 0.5 * (2 * q + (c[e] - a[e]) * t + (2 * a[e] - 5 * q + 4 * c[e] - d[e]) * t2 + (3 * q - a[e] - 3 * c[e] + d[e]) * t3)));
+      o.push(
+        b.map(
+          (q, e) =>
+            0.5 * (2 * q + (c[e] - a[e]) * t + (2 * a[e] - 5 * q + 4 * c[e] - d[e]) * t2 + (3 * q - a[e] - 3 * c[e] + d[e]) * t3),
+        ),
+      );
     }
   }
   o.push(closed ? o[0] : P[n - 1]);
@@ -593,7 +647,9 @@ export function fill(P, H = [], up = false) {
       }
     R = [...R.slice(0, bi + 1), ...h.slice(bj), ...h.slice(0, bj + 1), ...R.slice(bi)];
   }
-  const points = R, tris = [], L = R.map((_, i) => i), // prettier-ignore
+  const points = R,
+    tris = [],
+    L = R.map((_, i) => i), // prettier-ignore
     turn = (a, b, c) => flip * ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
   let guard = L.length * 3, i = 0; // prettier-ignore
   while (L.length > 3 && guard-- > 0) {

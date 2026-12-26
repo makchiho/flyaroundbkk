@@ -129,7 +129,11 @@ const stats = () => ({
 function controls() {
   let a = 0.4, t = 0.2, d = far, down = null; // prettier-ignore
   const go = () => {
-    E.camera.position.set(target.x + Math.sin(a) * Math.cos(t) * d, target.y + Math.sin(t) * d, target.z + Math.cos(a) * Math.cos(t) * d);
+    E.camera.position.set(
+      target.x + Math.sin(a) * Math.cos(t) * d,
+      target.y + Math.sin(t) * d,
+      target.z + Math.cos(a) * Math.cos(t) * d,
+    );
     far = d;
     E.camera.lookAt(target);
   };

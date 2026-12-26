@@ -7,7 +7,7 @@ for (const name of readdirSync(dir).sort()) {
   const { place } = await import(new URL(name + '/place.js', dir));
   const bad = ['id', 'name', 'local', 'lon', 'lat', 'reach', 'about'].filter((k) => place[k] === undefined);
   if (place.id !== name) bad.push('id is not the name of the folder');
-  if (bad.length) console.error('!!', name, 'lacks:', bad.join(', ')), (process.exitCode = 1);
+  if (bad.length) (console.error('!!', name, 'lacks:', bad.join(', ')), (process.exitCode = 1));
   if (JSON.stringify(place) !== JSON.stringify(JSON.parse(JSON.stringify(place)))) console.error('!!', name, 'is not plain data');
   if (!place.example) rows.push(place);
 }
