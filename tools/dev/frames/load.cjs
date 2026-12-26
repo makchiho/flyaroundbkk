@@ -86,8 +86,10 @@ const server = require('http').createServer((q, res) => {
     await new Promise((r) => setTimeout(r, Math.max(0, s * 1000 - (Date.now() - began))));
     await shot(s);
   }
-  const done = await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, { timeout: 400000 }).then(() => true, () => false); // prettier-ignore
+  const done = await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, { timeout: +opt('most', 400) * 1000 }).then(() => true, () => false); // prettier-ignore
   const shown = (Date.now() - began) / 1000;
+  if (!done)
+    console.log('what stands:', await p.evaluate(() => JSON.stringify({ load: B.load, stat: B.E.stat, idle: B.E.idle(), dressed: B.E.dressed(), queue: B.queue().left, bar: document.querySelector('#loadText')?.textContent, kits: Object.entries(B.mods.hero?.hero?.kits || {}).map(([k, v]) => [k, v.made, v.pending, v.stat?.finish]) }))); // prettier-ignore
   if (a.includes('--profile')) {
     const { profile } = await c.send('Profiler.stop'),
       by = new Map(profile.nodes.map((n) => [n.id, n])),
