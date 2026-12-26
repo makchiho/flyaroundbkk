@@ -18,7 +18,7 @@ const LOOKS = [
   { seed: 3, tone: 0xdad3c4, age: 0.35, cell: 1.3, robe: 0xeaae2a },
 ];
 // floodlights: the great chedi from its court and from the corners, the stair, the viharn, the reclining image: [x, y, z, turn, strength, metres they carry, tilt]
-const LIGHTS = [[19.6, 0, 8, 90, 1.1, 12, 50], [19.6, 0, -8, 90, 1.1, 12, 50], [-19.6, 0, 8, -90, 1.1, 12, 50], [-19.6, 0, -8, -90, 1.1, 12, 50], [8, 0, -19.4, 180, 1.1, 12, 50], [-8, 0, -19.4, 180, 1.1, 12, 50], [5, 0, 32.4, 0, 1.2, 13, 44], [-5, 0, 32.4, 0, 1.2, 13, 44], [-12, 0, -40, -90, 0.8, 9, 34], [12, 0, -40, 90, 0.8, 9, 34], [44, 0, 95.6, 0, 0.8, 9, 34], [55, 0, 95.6, 0, 0.8, 9, 34], [36, 0, 1, -90, 0.8, 9, 34], [-38, 0, 8, 90, 0.8, 9, 34], [-38, 0, -28, 90, 0.8, 9, 34], [27, 0.6, 31, 42, 2.4, 34, 56], [-27, 0.6, 31, -42, 2.4, 34, 56], [27, 0.6, -26, 136, 2.4, 34, 56], [-27, 0.6, -26, -136, 2.4, 34, 56]]; // prettier-ignore
+const LIGHTS = [[19.6, 0, 8, 90, 0.6, 12, 50], [19.6, 0, -8, 90, 0.6, 12, 50], [-19.6, 0, 8, -90, 0.6, 12, 50], [-19.6, 0, -8, -90, 0.6, 12, 50], [8, 0, -19.4, 180, 0.6, 12, 50], [-8, 0, -19.4, 180, 0.6, 12, 50], [5, 0, 32.4, 0, 0.7, 13, 44], [-5, 0, 32.4, 0, 0.7, 13, 44], [-12, 0, -40, -90, 0.8, 9, 34], [12, 0, -40, 90, 0.8, 9, 34], [44, 0, 95.6, 0, 0.8, 9, 34], [55, 0, 95.6, 0, 0.8, 9, 34], [36, 0, 1, -90, 0.8, 9, 34], [-38, 0, 8, 90, 0.8, 9, 34], [-38, 0, -28, 90, 0.8, 9, 34], [27, 0.6, 31, 42, 0.85, 34, 58], [-27, 0.6, 31, -42, 0.85, 34, 58], [27, 0.6, -26, 136, 0.85, 34, 58], [-27, 0.6, -26, -136, 0.85, 34, 58]]; // prettier-ignore
 export function* build(P) {
   P.skin(skin(LIGHTS));
   P.flood(0xffb060, 1.25, 34);
@@ -115,7 +115,7 @@ export function* build(P) {
   });
   // the stair and the porch at its head, with a chamber one can step into
   P.part('stair and porch', { near: 260, close: 18 }, function* (g) {
-    g.at(0, 0, 13.4, 0, 1, (g) => (old(g, 0.05, 0.25), wornStair(g, 4.6, TOP, 17.1, { seed: 31, rise: 0.27, cheeks: 0.9 })));
+    g.at(0, 0, 13.4, 0, 1, (g) => (old(g, 0.05, 0.25), wornStair(g, 4.6, TOP, 17.1, { seed: 31, rise: 0.27, cheeks: 0.9, ramp: true })));
     yield;
     g.push().move(0, TOP - 0.05, 0);
     const X = 2.7, H = 4.4; // prettier-ignore
@@ -131,11 +131,13 @@ export function* build(P) {
     (gable(g.push().move(0, 0, 13.45), 5, H - 0.9, 2.5, 51, 0.3), g.pop());
     if (g.level) {
       g.ink('room', 0x2c221a).quad([X, H - 0.12, 7], [-X, H - 0.12, 7], [-X, H - 0.12, 12.4], [X, H - 0.12, 12.4]);
-      g.ink('stucco', 0xcabfa8, { age: 0.6 }).box(0, 0, 10.6, 4.4, 0.7, 0.9);
-      if (g.fine) for (const x of [-1.25, 0, 1.25]) g.at(x, 0.7, 10.6, 0, 1, (g) => buddha(g, x ? 0.85 : 1.2, { pose: 'earth', skin: 'gold', manner: 'ayutthaya', robe: YELLOW, base: false })); // prettier-ignore
+      g.ink('concrete', 0xb8ab94, { age: 0.6, glow: 0.05 }).box(0, 0, 10.6, 4.4, 0.7, 0.9);
+      if (g.fine) for (const x of [-1.25, 0, 1.25]) g.at(x, 0.7, 10.6, 0, 1, (g) => buddha(g, x ? 0.85 : 1.2, { pose: 'earth', skin: 'gold', manner: 'ayutthaya', robe: YELLOW, base: false, o: { glow: 0.04 } })); // prettier-ignore
     }
     g.pop();
   });
+
+  P.bump({ floors: [[[-2.3, 0, 30.6], [2.3, 0, 30.6], [2.3, TOP + 0.02, 13.35]], [[-2.3, 0, 30.6], [2.3, TOP + 0.02, 13.35], [-2.3, TOP + 0.02, 13.35]]] }); // the slope under its steps
 
   // ---- two chapels beside the stair, each with a great seated image ----
   P.part('chapels beside the stair', { near: 150, close: 15 }, function* (g) {
@@ -368,8 +370,8 @@ export function* build(P) {
     posts.map(([x, z]) => [x, 0, z]),
   );
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.5);
-  for (const [x, z, s] of [[20, 10, 0.8], [20, -10, 0.8], [-20, 10, 0.8], [-20, -10, 0.8], [0, -20, 0.8], [0, 33, 0.8], [0, -44, 0.5], [49.5, 92.6, 0.7]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
-  for (const [x, y, z, s] of [[0, TOP + 2.6, 11.4, 0.35], [0, 6.4, 58, 0.8], [0, 6.4, 72, 0.7]]) P.lamp(x, y, z, s, 0xffd090, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[20, 10, 0.35], [20, -10, 0.35], [-20, 10, 0.35], [-20, -10, 0.35], [0, -20, 0.35], [0, 33, 0.4], [0, -44, 0.5], [49.5, 92.6, 0.7]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
+  for (const [x, y, z, s] of [[0, TOP + 2.6, 11.4, 0.07], [0, 6.4, 58, 0.8], [0, 6.4, 72, 0.7]]) P.lamp(x, y, z, s, 0xffd090, { spark: false }); // prettier-ignore
 
   // ---- trees: the open map has none here; they stand along the walks, clear of the ruins ----
   for (const [i, [x, z]] of [[52, 34], [53, 9], [52, -14], [53, -36], [30, -66], [40, -62], [54, -64], [-22, -68], [-49, -53], [-50, -4], [-50, 20], [-50, 38], [-36, -8], [-37, 38], [36, -8], [35, 8], [32, 66], [54, 60], [24, 74], [-19, 72], [-19, 92], [62, 88], [-52, 100], [30, 99]].entries()) P.tree(['tamarind', 'fig', 'mango', 'rain'][(i * 3) % 4], x, z, [10, 11, 9, 13][(i * 3) % 4] + ((i * 7) % 3), { wide: 4 }); // prettier-ignore

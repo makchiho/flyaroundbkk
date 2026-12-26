@@ -40,7 +40,7 @@ function* great(g, seed, stairs) {
     g.pop();
     old(g, 0.12, 0.35);
     if (stairs.includes(i))
-      g.at(0, 0, 9.2, 0, 1, (g) => wornStair(g, 2.6, y - 0.05, 4.4, { seed: seed + i, rise: 0.3, cheeks: 0.55 }));
+      g.at(0, 0, 9.2, 0, 1, (g) => wornStair(g, 2.6, y - 0.05, 4.4, { seed: seed + i, rise: 0.3, cheeks: 0.55, ramp: true }));
     g.pop();
     yield;
   }
@@ -130,6 +130,12 @@ export function build(P) {
       g.pop();
     }),
   );
+  // the slope under the steps of their six stairs, which are too steep for the knees
+  for (const [x, z] of [[0.3, 34.7], [0.4, -0.1], [0.5, -36.8]]) // prettier-ignore
+    for (const e of [-1, 1]) {
+      const [u, v, lo, hi] = [x + e * 14, x + e * 9, TERRACE - 0.03, TERRACE + 4.68], [a, b] = [z - 1.3 * e, z + 1.3 * e]; // prettier-ignore
+      P.bump({ floors: [[[u, lo, a], [u, lo, b], [v, hi, b]], [[u, lo, a], [v, hi, b], [v, hi, a]]] }); // prettier-ignore
+    }
   P.part('chapels between', { near: 150, close: 18 }, function* (g) {
     for (const [i, [z, l]] of [
       [51.2, 14.2],

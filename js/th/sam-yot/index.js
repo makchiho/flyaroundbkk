@@ -251,7 +251,7 @@ export function* build(P) {
     posts.map(([x, z]) => [x, 0, z]),
   );
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.5);
-  for (const [x, z, s] of [[-13.2, 12.5, 0.8], [12.6, 12.5, 0.8], [-13.2, -13, 0.7], [-0.3, -13, 0.8], [12.6, -13, 0.7], [0, 24, 0.7]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[-13.2, 12.5, 0.45], [12.6, 12.5, 0.45], [-13.2, -13, 0.4], [-0.3, -13, 0.45], [12.6, -13, 0.4], [0, 24, 0.4]]) P.lamp(x, 1.4, z, s, 0xffb868, { spark: false }); // prettier-ignore
   for (const [x, y, z, s] of [[-13.2, F + 2.6, Z + 1, 0.3], [-0.35, F + 2.6, Z + 1.2, 0.35], [12.6, F + 2.6, Z + 1, 0.3], [-0.35, 3.4, 13.5, 0.35]]) P.lamp(x, y, z, s, 0xffc890, { spark: false }); // prettier-ignore
 
   // ---- trees: the map shows none; the lawn is open, a few stand at its corners ----

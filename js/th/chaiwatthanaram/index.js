@@ -120,7 +120,8 @@ export function* build(P) {
         if (way) {
           g.push().move(x, 0, M);
           old(g, 0.03, 0.4);
-          for (const a of [0, 180]) g.at(0, 0, 0, a, 1, (g) => wornStair(g, 2.7, HALL - 0.1, 1.5, { seed: seed + a, rise: 0.24 }).box(0, 0, -0.6, 2.7, HALL - 0.1, 1.3)); // prettier-ignore
+          for (const a of [0, 180]) g.at(0, 0, 0, a, 1, (g) => g.at(0, 0, 2.7, 0, 1, (g) => wornStair(g, 2.7, HALL - 0.1, 1.6, { seed: seed + a, rise: 0.24 }))); // prettier-ignore
+          g.box(0, 0, 0, 2.8, HALL - 0.1, 5.4);
           g.pop();
         }
         // the closed wall outside, higher near the towers

@@ -96,6 +96,11 @@ const main = /* glsl */ `
     alb = c * (1. - .5 * pit);
     slope = slope * .45 + (n5.rg - .5) * .35 + (n4.rg - .5) * .25;
   }
+  if (id == ${M.stucco}) {
+    // flowers of stucco after centuries of rain: half gone, grey in every hollow
+    slope *= .55;
+    alb *= (.72 + .5 * n4.g) * mix(1., .55, smoothstep(.42, .68, n2.r * .6 + n1.g * .4) * age);
+  }
   if (id == ${M.concrete}) {
     // one piece of stone, worn by hands and rain: grain, pits, lichen, dark where water runs
     float far = smoothstep(.004, .05, px);
