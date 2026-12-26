@@ -13,7 +13,7 @@ import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
 import { level, dry } from '../th/pads.js';
-import { OLD, old, rise } from '../border.js';
+import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
   SOUTH = -30000,
@@ -645,7 +645,7 @@ export function waterKind(E, N) {
 }
 export function kind(E, N) {
   const t = find(E, N);
-  if (t?.k && old(E, N)) return t.s && shore(t, E, N) > 0 ? 9 : 6;
+  if (t?.k && old(E, N)) return !within(E, N, 0, BLEND) && t.s && shore(t, E, N) > 0 ? 9 : 6; // Bangkok's rivers go on through the blend
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];

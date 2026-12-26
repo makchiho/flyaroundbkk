@@ -1903,7 +1903,7 @@ export function ground(list) {
           tPhoto: v(null),
           uPh: noPh,
         },
-        NOTW,
+        { ...NOTW, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }, // under the country's ground where the two lie at one height
       ),
     );
     m.frustumCulled = false;

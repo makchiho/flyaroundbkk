@@ -97,7 +97,7 @@ function covered(E, N) {
   const w = noise(E / 13, N / 13, 81) * 5 + noise(E / 5, N / 5, 83) * 2,
     v = noise(E / 13, N / 13, 82) * 5 + noise(E / 5, N / 5, 84) * 2;
   let k = H.kind(E + w, N + v);
-  if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null ? 9 : k === 9 ? 3 : k;
+  if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null || H.old(E, N) ? 9 : k === 9 ? 3 : k;
   return k;
 }
 // How far a field has come, 0 to 1, as its colour in the picture tells: ploughed .1, under water .25, young .4, full .6, gold .8, stubble .95

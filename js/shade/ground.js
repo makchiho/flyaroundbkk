@@ -27,7 +27,7 @@ void main() {
   if (heroGround(vP.xz)) discard;
   if (uPh.w > .5) {
     if (!oldSide(vP.xz)) discard;
-  } else if (!oldSide(vP.xz) && besideOld(vP.xz)) discard;
+  } else if (besideOld(vP.xz)) discard;
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;
