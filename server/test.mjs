@@ -95,6 +95,17 @@ const partner = (o) => {
   };
   return b;
 };
+// a seat in a car that drives on meanwhile: asked again until it is within reach
+const board = async (b, a, seat) => {
+  let next = 0;
+  const again = () => {
+    if (Date.now() < next || b.net.riding) return;
+    next = Date.now() + 700;
+    b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true };
+    setTimeout(() => ((b.me.jump = false), b.net.riding || b.net.ask(other(b, a), seat)), 100);
+  };
+  await until(() => (again(), b.net.riding), 'the seat', 12000);
+};
 const stand = (b) => (b.step = () => b.net.step({ ...b.me, vE: 0, vN: 0, vy: 0, turn: 0 }, 1 / 30));
 // a line without any manners
 function raw(q = `v=${VERSION}&a=0,0`) {
@@ -193,8 +204,7 @@ const PARTS = {
           c = bot({ seed: 7, E: 6, N: 9003 });
         for (const x of [b, c]) stand(x);
         await until(() => other(b, a)?.s && other(c, b)?.s && other(a, c)?.s && a.me.mode === MODE.drive, 'the others');
-        b.net.ask(other(b, a), 1);
-        await until(() => b.net.riding, 'the seat');
+        await board(b, a, 1);
         await until(() => other(c, b).host === other(c, a) && other(a, b).host === 'me', 'that all know');
         // asking for the time, a few times after coming in, does not count
         const spoken = () => b.net.msgsOut + b.net.pings.length,
@@ -207,10 +217,7 @@ const PARTS = {
         await until(() => other(d, b)?.host && other(d, b).host === other(d, a), 'the seat for a newcomer');
         a.net.off(other(a, b));
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out');
-        // the car drives on meanwhile: asked again until it is within reach
-        let next = 0;
-        const again = () => Date.now() > next && ((next = Date.now() + 700), (b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true }), setTimeout(() => b.net.riding || b.net.ask(other(b, a), 2), 150)); // prettier-ignore
-        await until(() => (again(), b.net.riding), 'the seat again', 9000);
+        await board(b, a, 2);
         part(a);
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out when the driver goes');
       },
