@@ -124,6 +124,8 @@ function sit(seated) {
   on.lamp = null;
   on.motor = horn.motor(S, s);
   play.ride = ride();
+  // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
+  on.rig.matrix(play.ride.matrix.elements);
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);
@@ -293,6 +295,13 @@ function arrive(dt) {
     return void play.enter('foot', { x, z });
   }
   on.stand = vehicles.leave({ id, ...p, ...(how.look && { look: how.look }) });
+  if (!S.water) {
+    // as the road lies there, uphill or across
+    const g = solid.ground(p.x, p.z, p.y),
+      [c, n] = [cos(p.a), sin(p.a)];
+    on.stand.pitch = -asin(cl(g.nx * c - g.nz * n, -0.5, 0.5));
+    on.stand.roll = cl(g.nx * n + g.nz * c, -0.4, 0.4);
+  }
   on.car = fetch(on.stand, true);
   sit(true);
   where(0);
@@ -333,7 +342,7 @@ function safety(dt, i, v, fast) {
   if (on.sunk > 2.2) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
-  } else if (under > 6 || y < -400 || !Number.isFinite(x)) back();
+  } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
 }
 function back() {
   const { rig, id } = on;

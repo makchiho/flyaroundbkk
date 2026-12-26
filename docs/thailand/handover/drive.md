@@ -39,9 +39,10 @@ From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a
 Seen in the city: a parked taxi entered on foot and one hailed from the traffic, the seat at night in rain (drops, wipers, needles, mirrors), headlamps on the
 road, hands on the wheel in all vehicles, the long-tail with spray and waves, the tuk-tuk from near and on two wheels. Ten minutes by the pilot in two minute legs,
 parked, out, on to a scooter. Pictures: `docs/thailand/shots/drive-1.jpg` to `-3.jpg`.
+Dust, tyre smoke and marks, dents (yard page). The road up Doi Suthep with a pickup, 108 m at up to 33 km/h: slopes, banks and barriers hold.
 Shaders also compile the way Windows sees them (`glsl.mjs win`).
 
-Never seen or tried: dust, tracks and dents from near, wiper at rest, a hill road, a drive outside Bangkok, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
+Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
 1. The pilot in `stage.js` cuts corners in small sois and hits kerbs and house corners there; that is the pilot, the lanes at those spots are free (`map.mjs`).
@@ -53,6 +54,8 @@ Never seen or tried: dust, tracks and dents from near, wiper at rest, a hill roa
 5. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
 ## Decisions and dead ends
+- Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
+  streets under the player are let go, the ground is raw mountain for a second and `safety()` puts the car somewhere else
 - `S.tips` in the specs: how far a three-wheeler lifts its inner wheel (radians) before the driver opens the bend. Its sign must follow asin(R[7]); wrong way round it rolls over
 - `centre` and `bar` decide how much a body leans: less of both, more lean. A saloon does 3.5 degrees now
 - Getting out you look along the car, not away from it: otherwise the camera stands on its roof
@@ -81,8 +84,8 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
-2. Dust, tracks and dents from near; wheel arches
-3. Hills: Doi Suthep, and a drive on a country road
+2. Wheel arches from near
+3. Hairpins at speed, and a long drive on a country road
 4. Phones, and Windows
 5. The good benches for parked tuk-tuks close by
 
