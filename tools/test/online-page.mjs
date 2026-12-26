@@ -43,7 +43,14 @@ export async function page(Socket) {
     else if (x && typeof x === 'object' && deep < 3)
       for (const k of ['en', 'th', 'name', 'words', 'say', 'label', 'by']) note(x[k], deep + 1);
   };
-  for (const m of ['foot', 'drive']) play.mode_(m, { start: (how = {}) => (S.mode = m) && how.x !== undefined && Object.assign(S, { E: how.x + O.x, N: -how.z - O.z }) }); // prettier-ignore
+  for (const m of ['foot', 'drive'])
+    play.mode_(m, {
+      start(how = {}, was) {
+        S.mode = m;
+        const { x = play.me.x, z = play.me.z } = how;
+        if (how.x !== undefined || was === 'ride') Object.assign(S, { E: x + O.x, N: -z - O.z });
+      },
+    });
   const { use, tell, enter } = play;
   play.use = (n, f) => (uses.push(f), use?.call(play, n, f));
   play.tell = (what, ...a) => {
@@ -83,8 +90,9 @@ export async function page(Socket) {
       show() {},
       place: (...a) => assert(a.every(Number.isFinite), 'a body without a place'),
       pose: (s) => assert(Number.isFinite(s.vx + s.vz)),
-      sit(ride, dt, seat) {
+      sit(ride, dt, seat, doing) {
         seated(ride, dt, seat);
+        if (doing?.act) P.act = doing.act;
         P.sat++;
         P.seat = seat;
       },
