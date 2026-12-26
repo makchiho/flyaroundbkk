@@ -74,11 +74,11 @@ def done(q):
 
 
 def inside(x, y):
-    """Which points lie in Thailand, or within some 300 m of it: a border town keeps the houses on the river bank."""
+    """Which points lie in Thailand or on its waters."""
     if not len(x):
         return np.zeros(0, bool)
     lon, lat = lonlat(x, y)
-    return shapely.contains_xy(country(), lon, lat)
+    return shapely.contains_xy(country(sea=True), lon, lat)
 
 
 def land_of(box):

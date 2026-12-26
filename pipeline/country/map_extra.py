@@ -42,7 +42,7 @@ def main():
             continue
         t = t.take(m)
         geo = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
-        ok = shapely.contains_xy(country(), *shapely.get_coordinates(shapely.point_on_surface(geo)).T) | np.isin(c[m], ("pier", "breakwater", "groyne", "runway"))
+        ok = shapely.contains_xy(country(sea=True), *shapely.get_coordinates(shapely.point_on_surface(geo)).T)
         for k, g, q, high, tags, here in zip(c[m], geo, t["names"].to_pylist(), t["height"].to_pylist(), t["source_tags"].to_pylist(), ok):
             if not here:
                 continue

@@ -44,7 +44,7 @@ def gather(i, j):
         g = shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False))
         xy, of = shapely.get_coordinates(g, return_index=True)
         first = np.searchsorted(of, np.arange(len(g)))
-        ok = shapely.contains_xy(country(), *xy[first].T) | shapely.contains_xy(country(), *xy[np.r_[first[1:], len(xy)] - 1].T)
+        ok = shapely.contains_xy(country(sea=True), *xy[first].T) | shapely.contains_xy(country(sea=True), *xy[np.r_[first[1:], len(xy)] - 1].T)
         flags = t["road_flags"].to_pylist()
         ok &= ~np.array([any(v in city.OUT for r in f or [] for v in r["values"]) for f in flags])
         if not ok.any():

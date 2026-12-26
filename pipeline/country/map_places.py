@@ -336,9 +336,8 @@ def main():
     x, y = np.array([[r[3], r[4]] for r in rows]).T
     from map_base import lonlat
 
-    ok = shapely.contains_xy(shapely.buffer(country(), 0.02), *lonlat(x, y))
-    small = np.array([r[0] in ("island", "beach", "bay", "cape") for r in rows])
-    rows = clean([r for r, a, b in zip(rows, ok, small) if a or b])
+    ok = shapely.contains_xy(country(sea=True), *lonlat(x, y))
+    rows = clean([r for r, a in zip(rows, ok) if a])
     T = towns(D)
     everything = T + rows
     tree = shapely.STRtree(outline)
