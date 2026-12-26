@@ -18,38 +18,16 @@ const H = await import('../../js/land/height.js');
 const STEP = 3, // seconds between two looks
   AIR = 6; // metres between wing tips at least
 async function heights(d) {
-  const f = new Field(d),
-    r = f.runs[0],
-    P = [];
+  const f = new Field(d);
   if (H.old(f.E, f.N)) return [0, 0, 0];
-  await H.need?.(f.box[0] - 200, f.box[1] - 200, f.box[2] + 200, f.box[3] + 200).catch(() => 0);
+  await H.need(f.box[0] - 200, f.box[1] - 200, f.box[2] + 200, f.box[3] + 200).catch(() => 0);
   let sure = true;
-  for (let i = 0; i <= 40; i++) {
-    const s = (i / 40) * r.len,
-      E = r.a[0] + r.ux * s,
-      N = r.a[1] + r.uy * s,
-      u = ((E - f.E) * r.ux + (N - f.N) * r.uy) / 1000;
+  const h = f.survey((E, N) => {
     // (H.ready also says yes where no tile will ever come and only the coarse land of far away is known)
     sure &&= H.old(E, N) || !!H.tile(...H.tileOf(E, N));
-    // the ends count for more: there a runway that lies too deep or too high shows
-    P.push([u, H.at(E, N), i < 3 || i > 37 ? 12 : 1]);
-  }
-  // least squares through 1, u, u2
-  const A = [0, 1, 2].map((i) => [0, 1, 2].map((j) => P.reduce((t, [u, , w]) => t + w * u ** (i + j), 0))),
-    b = [0, 1, 2].map((i) => P.reduce((t, [u, h, w]) => t + w * h * u ** i, 0));
-  for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++)
-      if (j !== i) {
-        const k = A[j][i] / A[i][i];
-        for (let q = 0; q < 3; q++) A[j][q] -= k * A[i][q];
-        b[j] -= k * b[i];
-      }
-  const h = b.map((v, i) => v / A[i][i]);
-  // no runway is steeper than one in eighty
-  h[1] = Math.max(-12, Math.min(12, h[1]));
-  h[2] = Math.max(-3, Math.min(3, h[2]));
-  if (!sure) return null; // not surveyed yet: the page asks the land itself
-  return h.map((v) => +v.toFixed(3));
+    return H.at(E, N);
+  });
+  return sure ? h : null; // not surveyed yet: the page asks the land itself
 }
 function turns(d) {
   const M = d.stands.length;

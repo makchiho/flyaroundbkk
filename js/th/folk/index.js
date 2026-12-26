@@ -292,7 +292,7 @@ function step(dt) {
       p.go,
       p.steps % 1000,
       max(p.speed, 0.4),
-      0,
+      (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
       p.look,
       sit ? 7 : 0,

@@ -45,9 +45,11 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no fine land tiles there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
-- Pictures are taken with the clock held. Two faults came from that, both cured in `live.cjs`: rain under roofs (the map of roofs needs one frame), and dark or bright dots
-  on people (the dither of a body that fades, frozen half way). In play the dots could come too, in a full carriage: only four people have the fine body, and with every
-  sway others were the nearest four. js/th/folk/index.js now lets them keep it until somebody is .5 m nearer.
+- Pictures are taken with the clock held. Two faults came from that: rain under roofs (the map of roofs needs one frame), and dots on people. The dots are the dither of a body
+  that fades in over the crowd's figure (js/th/folk/close.js), frozen after a step of .1 ms; `T.inside` now waits until everybody is dressed. By day nobody saw them, at night the fine
+  body was much darker than the crowd's figure, for nothing lit it: `p.lit` (riders.js) puts both under the lamps of the carriage.
+- In a full carriage only four people have the fine body. js/th/folk/index.js lets them keep it until somebody is .5 m nearer, or they would change with every sway.
+- Straps of bags sink into clothes here and there (yellow or green patches on shoulders): js/th/folk, not cured.
 - `p.along` (js/th/folk/close.js) has nothing to do with the dots: it tells the antialiasing that a passenger moves with the player's own train.
 
 ## The bridge over the Kwai (for sukhothai)

@@ -211,12 +211,17 @@ T.vendor = async (from = 1.2, to = 2.6) => {
   return 'nobody';
 };
 // where to look while riding: degrees to the right of the way it goes
-T.inside = (right = 0, pit = 0) => {
+T.inside = async (right = 0, pit = 0) => {
   const r = index.transit.riding(),
     p = r.trip.parts[index.transit.me.part];
   camera.view.yaw = Math.PI / 2 - r.at.a + (p.turned ? Math.PI : 0) + (right * Math.PI) / 180;
   camera.view.pitch = (pit * Math.PI) / 180;
-  T.step(0.0001);
+  // everybody dressed and their bodies faded in, or they stand there half way, as dots
+  const { folk } = await import(new URL('js/th/folk/index.js', document.baseURI).href);
+  for (let k = 0; k < 400 && (k < 12 || folk.close?.stats.waiting); k++) {
+    T.step(k % 8 ? 0.0001 : 0.05);
+    await nap(50);
+  }
 };
 T.field = async (id, o = {}) => {
   while (!index.transit.fields) await nap(50);
