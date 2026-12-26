@@ -2,7 +2,8 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
-import { DEPTH_GLSL } from './land-water.js';
+import { DEPTH_GLSL, HILLS_GLSL } from './land-water.js';
+import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
@@ -49,6 +50,8 @@ ${PLACE_GLSL}
 ${SOIL_GLSL}
 ${DEPTH_GLSL}
 ${CUT_GLSL}
+${MIRROR_GLSL}
+${HILLS_GLSL}
 uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
@@ -224,6 +227,18 @@ void main() {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
     float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
     c += a * ao * (uSkyCol * .7 + uSunCol * max(uSun.y, 0.) * (.035 + .30 * hole)) * (1. - smoothstep(uWoods * .7, uWoods, d));
+  }
+  if (wetness > 0.) {
+    // a flooded field: the sky, the hills and the trees along its bunds stand in it, the mud shows at one's feet
+    vec3 V = (uCam - vP) / d, R = reflect(-V, N);
+    R.y = abs(R.y);
+    float F = .02 + .98 * pow(1. - max(dot(N, V), .0), 5.);
+    vec3 r = envMap(R, .05);
+    if (uHills > .5 && F > .05 && d < 1500.) r = hillsIn(vP, R, r, .02);
+    vec4 near_ = mirrored(vP, N, d);
+    r = mix(r, near_.rgb, near_.a);
+    vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
+    c = mix(c, mud * (1. - F) + r * F, wetness);
   }
   gl_FragColor = vec4(c, 1.);
 }

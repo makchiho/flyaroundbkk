@@ -11,7 +11,7 @@ export let layers = [];
 export function open(n) {
   size = n;
   layers = TEXELS.map((step, l) => Object.assign(new Window(n, step, l ? 128 : 64), { l, texel: step }));
-  Object.assign(kinds, new Window(n, TEXELS[0], 64), { a: new Uint8Array(n * n) });
+  Object.assign(kinds, new Window(n, TEXELS[0], 64), { a: new Uint8Array(n * n), stage: new Uint8Array(n * n) });
   for (let l = 0; l < 5; l++) uniforms.uCover_.value[l].z = 1 / (n * TEXELS[l]);
   uniforms.uCoverN.value = n;
 }

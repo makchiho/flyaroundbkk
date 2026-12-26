@@ -84,7 +84,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   else if (k == 11.) s = Soil(MUD, LEAVES, .3, .1, vec3(.085, .072, .052), vec3(.11, .07, .038));
   else if (k == 12.) s = Soil(GRASS, LEAVES, .45, .3, vec3(.12, .13, .04), vec3(.17, .10, .05));
   else if (k == 13.) s = Soil(STONE, KARST, .5, .3, vec3(.26, .25, .22), vec3(.23, .22, .20));
-  else if (k == 14.) s = Soil(LEAVES, LATERITE, .4, .1, vec3(.20, .115, .055), uEarth * .8);
+  else if (k == 14.) s = Soil(LEAVES, GRASS, .42, .1, vec3(.27, .155, .070), vec3(.12, .15, .035));
   else if (k == 15.) s = Soil(GRASS, LEAVES, .4, .2, vec3(.10, .115, .035), vec3(.13, .085, .045));
   else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
   // the picture's colour, as bright as the ground's own, so that what is dark from above only because trees stand there stays light below

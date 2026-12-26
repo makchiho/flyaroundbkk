@@ -35,7 +35,9 @@ function pose() {
   focus.set(eye.x + dx * d, y + Math.sin(b) * d, eye.z + dz * d);
   return d;
 }
-let dist = 60;
+let dist = 60,
+  camera = null; // ?lens: the weather and the film camera of the game (js/mod/), so that the picture is as bright as it will be there
+
 export async function look(o) {
   if (o.at) [o.lon, o.lat] = o.at;
   if (o.lon !== undefined) [o.E, o.N] = geo(o.lon, o.lat);
@@ -47,7 +49,9 @@ export async function look(o) {
   }
   for (const k of ['up', 'yaw', 'pit', 'far']) if (o[k] !== undefined) eye[k] = o[k];
   if (o.fov) E.camera.fov = o.fov;
+  if (o.day) E.setDay(o.day);
   if (o.h) E.setHour(o.h);
+  if (camera) camera.weather.set(o.w || 'clear', 0);
   let still = 0;
   for (let i = 0; i < 1500 && still < 4; i++) {
     dist = pose();
@@ -57,6 +61,7 @@ export async function look(o) {
   }
   for (let i = 0; i < (o.n || 6); i++) {
     dist = pose();
+    camera?.weather.update(i ? 0 : 0.016, E.camera.position);
     E.frame(i ? 0 : 0.016, focus, dist);
     await wait(0);
   }
@@ -73,6 +78,11 @@ export async function look(o) {
   );
 }
 await E.init(document.getElementById('c'), true);
+if (P.has('lens')) {
+  camera = { weather: await import('../mod/weather.js'), lens: await import('../mod/lens.js') };
+  await camera.weather.init({ still: true });
+  await camera.lens.init();
+}
 // nothing hangs overhead here: a map of one dot, wide open
 const open = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
 open.depthTexture.compareFunction = THREE.LessEqualCompare;

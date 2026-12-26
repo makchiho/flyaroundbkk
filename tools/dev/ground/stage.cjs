@@ -9,7 +9,7 @@ const S = process.env.THAI || process.env.HOME + '/thai',
   W = +process.env.W || 640,
   H = +process.env.H || 360,
   port = +process.env.PORT || 8811,
-  page = `http://localhost:8800/ground/js/land/test.html?${process.env.LITE === '0' ? 'full' : 'lite'}${process.env.PHONE ? '&phone' : ''}`;
+  page = `http://localhost:8800/ground/js/land/test.html?${process.env.LITE === '0' ? 'full' : 'lite'}${process.env.PHONE ? '&phone' : ''}&lens`;
 let p,
   b,
   turn = 0,
@@ -107,3 +107,7 @@ http
   })
   .listen(port, '127.0.0.1');
 line = open().catch((e) => log.push(e.message));
+process.on('SIGTERM', async () => {
+  await b?.close().catch(() => 0);
+  process.exit();
+});

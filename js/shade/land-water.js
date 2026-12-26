@@ -16,6 +16,23 @@ vec3 bedLight(vec2 xz, float depth, float level) {
   return exp(-(k - min(k.r, min(k.g, k.b))) * depth * 2.1);
 }
 `;
+// hills in the mirror: along the ray R from P, in steps that grow, until the ground stands higher. r: what the sky shows there, sg: how rough
+export const HILLS_GLSL = `
+vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg) {
+  vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
+  float a = 4. + 14. * ign(), hit = 0., y = 0.;
+  for (int i = 0; i < 6; i++) {
+    vec3 p = P + q * a;
+    float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
+    if (hit < .5 && up > p.y && gr > P.y + .8) { hit = a; y = gr; }
+    a *= 2.4;
+  }
+  if (hit < .5) return r;
+  vec3 c = groundTint(P.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
+  float far = exp(-hit * .00016);
+  return mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
+}
+`;
 const SWELL = `
 // metres from the shore, as the depth over a sandy bed tells it
 float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
@@ -66,6 +83,7 @@ ${LAND_GLSL}
 ${COVER_GLSL}
 ${DEPTH_GLSL}
 ${MIRROR_GLSL}
+${HILLS_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
 uniform vec4 uOld;
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
@@ -99,22 +117,7 @@ void main() {
   vec3 Nl = normalize(vec3(N.xz - vh * sg * .8 * (1. - ny), N.y).xzy), R = reflect(-V, Nl);
   R.y = abs(R.y);
   vec3 r = envMap(normalize(R), clamp(sg * 2.2, .03, .5));
-  // hills in the mirror: along the ray, in steps that grow, until the ground stands higher
-  if (uHills > .5 && F > .04 && d < 12000.) {
-    vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
-    float a = 4. + 14. * ign(), hit = 0., y = 0.;
-    for (int i = 0; i < 6; i++) {
-      vec3 P = vP + q * a;
-      float gr = landR(P.xz), up = gr + min(8., max(gr - vP.y, 0.));
-      if (hit < .5 && up > P.y && gr > vP.y + .3) { hit = a; y = gr; }
-      a *= 2.4;
-    }
-    if (hit > .5) {
-      vec3 c = groundTint(vP.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
-      float far = exp(-hit * .00016);
-      r = mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
-    }
-  }
+  if (uHills > .5 && F > .04 && d < 12000.) r = hillsIn(vP, R, r, sg);
   vec4 near_ = mirrored(vP, N, d);
   r = mix(r, near_.rgb, near_.a);
   r *= 1. + 1.3 * uNight;

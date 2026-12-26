@@ -63,7 +63,10 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
   else if (k == 12.) f.dens = .25 + clump * .8;
   else if (k == 13.) f = Form(0., .34, .02, 1.1, 1.3, clump * .45 - .1, 1.2, 0., vec3(.03, .045, .012), vec3(.09, .15, .035), .1);
-  else if (k == 14.) f = Form(.05, .32, .03, 1., 1.3, clump * .4 - .08, 1.4, 0., vec3(.02, .035, .01), vec3(.07, .13, .025), .1);
+  else if (k == 14.) {
+    f = Form(.05, .30, .026, 1., 1.3, clump * .5 - .02, 1.4, 0., vec3(.03, .055, .012), vec3(.12, .20, .035), .1);
+    if (r > .5) f = Form(0., .24, .006, 1.3, .9, clump * 1.1 - .15, 1., 0., vec3(.05, .07, .018), vec3(.17, .23, .05), .1);
+  }
   else if (k == 15.) f = Form(0., .45, .022, 1.1, 1.4, .1 + clump * .8, 1.2, 0., vec3(.025, .042, .01), vec3(.08, .15, .028), .1);
   else if (k == 16.) f.dens = clump * .9 - .1;
   return f;
