@@ -30,6 +30,7 @@ void main() {
   vec3 z = abs(iB.xyz) * iD.w;
   p *= z;
   n = normalize(n / max(z, vec3(1e-4)));
+  if (iB.x < 0.) p.x = -p.x, n.x = -n.x;     // the other way round, as in a mirror
   float q = cos(iA.w), r = sin(iA.w);
   if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright

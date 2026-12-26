@@ -102,6 +102,15 @@ export const PLACES = {
       for (const x of [-8.7, 8.7]) f.ink(YELLOW, M.paint).box(Math.sign(x) * 8.3, 0, z, 0.2, 0.185, 1.32).tube([[x, 0, z - 0.5], [x, 0.85, z - 0.5], [x, 0.95, z - 0.4], [x, 0.95, z + 0.4], [x, 0.85, z + 0.5], [x, 0, z + 0.5]], 0.05, 7);
     }
   }, // prettier-ignore
+  // the concrete it all stands on, in slabs with tarred joints; 46 x 36 m
+  apron: (f) => {
+    f.ink(0x23211f, M.dark).flat(0, 0.04, 0, 46, 36).ink(CONC, M.concrete);
+    const nx = f.q > 1 ? 4 : 12,
+      nz = f.q > 1 ? 3 : 9;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) f.flat(-23 + ((i + 0.5) * 46) / nx, 0.055, -18 + ((j + 0.5) * 36) / nz, 46 / nx - 0.03, 36 / nz - 0.03);
+    f.ink(0xe9e2c8, M.mark);
+    for (let i = 0; i < 7; i++) f.flat(6 + i * 2.6, 0.065, -8.5, 0.1, 4.6);
+  }, // prettier-ignore
   // one pump, both sides
   pump: (f) => {
     f.ink(0xe9e8e2, M.sheen).box(0, 0, 0, 1.0, 1.5, 0.5, { r: 0.03 }).ink(GREEN, M.sheen).box(0, 1.5, 0, 1.04, 0.55, 0.54, { r: 0.03 }).box(0, 0, 0, 1.03, 0.2, 0.53);
