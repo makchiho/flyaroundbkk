@@ -1,9 +1,14 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
 import assert from 'node:assert';
 import { BANK, render } from '../../js/sound/bank/index.js';
-import { ambience, due, CALLS, region } from '../../js/sound/place.js';
-import { ROOMS, echo, surroundings } from '../../js/sound/rooms.js';
+import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
+import { ROOMS, echo } from '../../js/sound/rooms.js';
 import { KINDS, Engine } from '../../js/sound/engine.js';
+import { list } from '../../js/play/radio/list.js';
+import { Station, programme, slotOf } from '../../js/play/radio/station.js';
+import { BAND } from '../../js/play/radio/inst.js';
+import { DRUMS } from '../../js/play/radio/drums.js';
+import { cue } from '../../js/play/radio/cues.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
 for (const name in BANK) {
@@ -33,7 +38,8 @@ assert.equal(surroundings({ walls: Array(8).fill(14), roof: 9 }), 'hall');
 for (const k in KINDS) {
   const e = new Engine(k, 48000, 5),
     o = new Float32Array(128);
-  for (let i = 0; i < 400; i++) e.run(o, 128, { rpm: 900 + i * 10, load: 1, speed: i / 12, slip: i > 300 ? 1 : 0, inside: 0, surface: 'gravel' });
+  for (let i = 0; i < 400; i++)
+    e.run(o, 128, { rpm: 900 + i * 10, load: 1, speed: i / 12, slip: i > 300 ? 1 : 0, inside: 0, surface: 'gravel' });
   assert(o.every((v) => Math.abs(v) < 1) && o.some((v) => Math.abs(v) > 1e-4), 'engine ' + k);
 }
 // noon in a hot garden, night over wet fields, a big street
@@ -44,18 +50,52 @@ const noon = ambience({ ...base, hour: 12.5, trees: 0.8, town: 0.5 }),
 assert(noon.beds['cicada.noon'] > 0.3 && !noon.beds.cricket);
 assert(field.beds['frog.paddy'] > 0.6 && field.beds['frog.bull'] > 0.6 && field.beds['cicada.noon'] < 0.01);
 assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 20);
-for (const w of [noon, field, street]) for (const k in w.beds) assert(BANK[k]?.loop && w.beds[k] >= 0 && w.beds[k] <= 1.01, k + ' ' + w.beds[k]);
+for (const w of [noon, field, street])
+  for (const k in w.beds) assert(BANK[k]?.loop && w.beds[k] >= 0 && w.beds[k] <= 1.01, k + ' ' + w.beds[k]);
 for (const k in noon.calls) assert(BANK[k] && (CALLS[k] || k === 'sea.wave'), 'nobody knows ' + k);
 // every call comes once and is the same for whoever asks, however the time is cut up
-const list = (step) => {
+const koels = (step) => {
   const out = [];
   for (let t = 5000; t < 8600; t += step) out.push(...due('bird.koel', 40, t, t + step, 1000, 2000));
-  return out.map((c) => c.at.toFixed(2)).sort().join();
+  return out
+    .map((c) => c.at.toFixed(2))
+    .sort()
+    .join();
 };
-assert.equal(list(0.2), list(1));
-assert(list(1).split(',').length > 150 && list(1).split(',').length < 700, 'calls an hour from nine squares: ' + list(1).split(',').length);
+assert.equal(koels(0.2), koels(1));
+assert(
+  koels(1).split(',').length > 150 && koels(1).split(',').length < 700,
+  'calls an hour from nine squares: ' + koels(1).split(',').length,
+);
 assert.equal(region(0, 0), 'central');
 assert.equal(region(-168000, 559000), 'north');
 assert.equal(region(-237000, -649000), 'south');
 assert.equal(region(250000, 200000), 'isan');
+// ---- the radio ----
+// a song fits its slot and leaves room for a word; whoever tunes in later hears what the others hear
+list.forEach((q, i) => {
+  for (const k of [0, 1, 901]) {
+    const { song, info } = programme(i, k),
+      left = slotOf(i) - song.sec;
+    assert(q.id === 'news' || (left > 8 && left < 30), `${q.id} ${k} leaves ${left}`);
+    assert(song.events.length > 100 && song.events.every((e) => e.t >= 0 && e.d > 0 && (BAND[e.inst] || DRUMS[e.inst])), q.id);
+    assert(info.th && info.title && info.by);
+  }
+  assert.deepEqual(programme(i, 5).song.events.length, programme(i, 5).song.events.length);
+});
+const early = new Station(3, sr, 48000 + 100, 1),
+  late = new Station(3, sr, 48000 + 103, 1);
+for (let i = 0; i < 6; i++) early.next();
+let a, b;
+for (let i = 0; i < 6; i++) [a, b] = [early.next(), late.next()];
+assert(Math.abs(a.time - b.time) < 1e-9 && a.song.title === b.song.title);
+let ab = 0,
+  aa = 0;
+for (let i = 0; i < a.ch[0].length; i++) ((ab += a.ch[0][i] * b.ch[0][i]), (aa += a.ch[0][i] ** 2));
+assert(aa > 0 && ab / aa > 0.6, 'two radios play the same: ' + ab / aa);
+for (const k of ['province', 'mission', 'won', 'failed', 'stamp'])
+  assert(
+    cue(k, 'north', sr).ch[0].every((v) => Math.abs(v) < 1),
+    k,
+  );
 console.log('sound: ok,', n, 'sounds');
