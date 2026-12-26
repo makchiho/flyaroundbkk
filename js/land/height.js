@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry } from '../th/pads.js';
+import { level, dry, soil } from '../th/pads.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
   SOUTH = -30000,
@@ -631,6 +631,7 @@ export function kind(E, N) {
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
-  return t.s ? (shore(t, E, N) > 0 ? (dry(E, N) ? 3 : 9) : k === 9 ? 3 : k) : k;
+  if (t.s && shore(t, E, N) > 0 && !dry(E, N)) return 9;
+  return soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;
