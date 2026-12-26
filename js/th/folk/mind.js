@@ -316,6 +316,18 @@ export class Minds {
       }
     }
   }
+  /** the player has walked into them */
+  bump(p, me) {
+    p.calm = 9;
+    p.see(me.x, me.y + 1.58, me.z, 2.6);
+    p.held = max(p.held, 1.5);
+    const x = me.x - p.x,
+      z = me.z - p.z;
+    // the left and the front of whoever is bumped
+    p.point = [-(x * cos(p.yaw) + z * sin(p.yaw)), x * sin(p.yaw) - z * cos(p.yaw)];
+    if (p.who.role !== 'monk' && !(p.act && FIXED.has(p.act))) p.do('bumped');
+    this.world.heard(p, 'bump');
+  }
   /** where to go, beside the round: [x, z, how fast (0: at ease)] */
   aside(p, me, dt) {
     if (!me.on) return ZERO;
@@ -383,7 +395,7 @@ export class Minds {
         ((sx = -hz * s), (sz = hx * s));
       } else ((sx = rx / (p.d || 1)), (sz = rz / (p.d || 1)));
       const need = 0.85 - miss;
-      if (p.d < 0.6 && mv > 0.5 && p.calm < 5) (p.calm = 9), this.world.heard(p, 'bump'); // prettier-ignore
+      if (p.d < 0.6 && mv > 0.5 && p.calm < 5) this.bump(p, me); // prettier-ignore
       p.hold = 0.8;
       p.last = [p.off[0] + sx * need, p.off[1] + sz * need];
       return [p.last[0], p.last[1], clamp(need / max(t, 0.35), 0.5, 1.6)];

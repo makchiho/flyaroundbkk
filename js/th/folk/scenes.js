@@ -3,7 +3,8 @@
 // Which one stands where and when is decided in who.js (sceneOf). Runs in Node too.
 //   SCENES[name](r) -> { people: [{ x, z, yaw, role, act, sit, prop, colour, dress, wear }], things: [{ name, x, z, y, yaw, colour, size }], wide, deep }
 //   r: dice, 0..1 at every call; always the same row for the same place
-const { sin, cos, PI, floor } = Math;
+const { sin, cos, PI, floor, min, max } = Math,
+  clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const CLOTH = [[0.55, 0.04, 0.03], [0.02, 0.13, 0.4], [0.02, 0.3, 0.14], [0.6, 0.3, 0.02], [0.5, 0.48, 0.42], [0.33, 0.02, 0.2]], // prettier-ignore
   PLASTIC = [[0.62, 0.03, 0.02], [0.02, 0.12, 0.5], [0.62, 0.36, 0.02], [0.02, 0.32, 0.16]]; // prettier-ignore
 const one = (r, list) => list[floor(r() * list.length) % list.length];
@@ -19,10 +20,29 @@ const strewn = (r, n, wide, deep, gap) => {
   return o;
 };
 
+// there along z = a, back along z = b, at the pace of somebody who walks barefoot. Returns where the one is who goes `behind` metres after the
+// first, at time t; they stand still for a while when the first is at x = stop
+const round =
+  ([left, right], a, b) =>
+  (t, behind, stop) => {
+    const PACE = 0.82,
+      STAND = 15,
+      w = left + right,
+      d = b - a,
+      L = 2 * (w + d),
+      at = left + stop,
+      s = t % (L / PACE + STAND),
+      first = s < at / PACE ? s * PACE : max(at, (s - STAND) * PACE),
+      still = first === at,
+      u = (((first - behind) % L) + L) % L,
+      [x, z] = u < w ? [u - left, a] : u < w + d ? [right, a + u - w] : u < 2 * w + d ? [right - (u - w - d), b] : [-left, b - (u - 2 * w - d)]; // prettier-ignore
+    return { x, z, yaw: still ? PI : null };
+  };
+
 export const SCENES = {
   noodles(r) {
     const seat = one(r, PLASTIC),
-      people = [{ x: -0.25, z: -0.62, yaw: 0, role: 'cook', act: 'cook' }],
+      people = [{ x: -0.1, z: -0.62, yaw: 0, role: 'cook', act: 'cook' }],
       things = [{ name: 'cart', x: 0, z: 0, yaw: PI, colour: one(r, CLOTH) }];
     for (const [tx, tz] of [[-1.75, 0.35], [1.95, 0.25]]) {
       things.push({ name: 'table', x: tx, z: tz, yaw: r() * 0.2 });
@@ -40,15 +60,21 @@ export const SCENES = {
     } // prettier-ignore
     return { people, things, wide: 3.1, deep: 1.4 };
   },
-  alms(r) {
+  // Monks on their round before breakfast: barefoot, in single file, the eldest first. They come along the pavement, stand while people kneel
+  // and give, and walk on; a little later they come back behind the others. run: metres free to the left and to the right
+  alms(r, { run = [0, 0] } = {}) {
     const n = 2 + floor(r() * 3),
+      walk = min(run[0], run[1]) > 3.5,
+      way = round(run, 0.55, 1.4),
+      gap = 1.1,
       people = row(n, (i) => ({
-        x: (i - (n - 1) / 2) * 0.95,
+        x: ((n - 1) / 2 - i) * gap,
         z: 0.55,
         yaw: PI,
         role: 'monk',
         act: 'bowl',
         prop: ['almsbowl', 'L'],
+        ...(walk && { course: (t) => way(t, i * gap, ((n - 1) / 2) * gap) }),
       }));
     const m = 2 + floor(r() * 3);
     row(m, (i) =>
@@ -80,6 +106,45 @@ export const SCENES = {
       wide: 1.7,
       deep: 0.8,
     };
+  },
+  // School is out, or not yet in: pupils wait two by two at the kerb, a volunteer in a bright vest walks out and holds the traffic, and over
+  // they go. half: half the width of the street
+  crossing(r, { half = 3.5 } = {}) {
+    const K = 3 + floor(r() * 2),
+      far = -(2 * half + 3.4),
+      mid = -(half + 1.7),
+      pace = 1.25,
+      over = -far / pace + K * 0.95, // seconds until the last of them is there
+      HALF = 26 + over, // they wait, and cross; then the same the other way
+      // 0 on this side, 1 on the other, for somebody who sets off `late` seconds after the first
+      side = (t, late, len) => {
+        const u = t % (2 * HALF),
+          go = clamp(((u % HALF) - 22 - late) / (len / pace));
+        return u < HALF ? go : 1 - go;
+      },
+      people = [];
+    for (let k = 0; k < K; k++)
+      for (const s of [-1, 1]) {
+        const x = s * 0.31 + (r() - 0.5) * 0.12,
+          near = 0.05 + 0.78 * k + (r() - 0.5) * 0.14,
+          there = far - 0.78 * (K - 1 - k),
+          late = r() * 0.2;
+        people.push({ x, z: near, yaw: PI, role: 'school', act: r() < 0.45 ? 'talk' : null, course: (t) => {
+          const back = t % (2 * HALF) >= HALF,
+            u = side(t, (back ? K - 1 - k : k) * 0.95 + late, near - there);
+          return { x, z: near + (there - near) * u, yaw: u > 0.5 ? 0 : PI };
+        } }); // prettier-ignore
+      }
+    // out before the first of them, in after the last
+    people.push({ x: 1.45, z: -0.35, yaw: PI, role: 'warden', act: null, prop: ['paddle', 'R'], course: (t) => {
+      const u = t % HALF,
+        out = clamp((u - 17.5) / 2.8) * (1 - clamp((u - 22 - over) / 2.8));
+      return { x: 1.45, z: -0.35 + (mid + 0.35) * out, yaw: out > 0.9 ? PI / 2 : PI, act: out > 0.6 ? 'halt' : null };
+    } }); // prettier-ignore
+    return { people, things: [], wide: 1.9, deep: 1.4, hold: (t) => {
+      const u = t % HALF;
+      return u > 17 && u < 24 + over ? { x: 0, z: mid, r: max(3.2, half + 1) } : null;
+    } }; // prettier-ignore
   },
   gate(r) {
     // school is over: pupils in twos and threes, a grandmother waiting
