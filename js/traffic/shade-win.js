@@ -460,8 +460,8 @@ void main() {
   N = normalize(N + V * max(.03 - dot(N, V), 0.));
   vec3 R = reflect(-V, N), grey = uSkyCol * .15 + uGndCol * .17 + uSunCol * max(uSun.y, 0.) * .035, sun = vec3(0.), H = normalize(V + uSun);
   // the street in paint and glass: fronts along both sides, shops at their foot, asphalt below
-  float mr = coat > .1 ? .03 : ro, rz = R.x * vF.y + R.z * vF.x, rx = R.x * vF.x - R.z * vF.y, far = 13. / max(abs(rz), .06), ry = vP.y + R.y * far, soft = .5 + mr * 14. + far * .06;
-  float hs = h11(floor((dot(vP.xz, vec2(vF.x, -vF.y)) + rx * far) / 8.3) * 1.73 + (rz > 0. ? 31. : -31.)), top_ = vP.y > 6. ? 9. : 8. + 7. * hs + 40. * step(.86, hs);
+  float mr = coat > .1 ? .03 : ro, rz = R.x * vF.y + R.z * vF.x, rx = R.x * vF.x - R.z * vF.y, far = 13. / max(abs(rz), .06), ry = vP.y - uHere.y + R.y * far, soft = .5 + mr * 14. + far * .06;
+  float hs = h11(floor((dot(vP.xz, vec2(vF.x, -vF.y)) + rx * far) / 8.3) * 1.73 + (rz > 0. ? 31. : -31.)), top_ = vP.y - uHere.y > 6. ? 9. : 8. + 7. * hs + 40. * step(.86, hs);
   float shop = smoothstep(4.2 + soft, 3.2 - soft * .4, ry), dn = h / max(-R.y, .015);
   vec3 refl = envMap(vec3(R.x, max(R.y, .015), R.z), mr);
   vec3 wall = grey * mix(.62, 1.15, hs) * mix(1., .75, shop) + uNight * (shop * vec3(1., .72, .45) * (.10 + .55 * step(.45, hs)) + vec3(1., .72, .40) * .02);
@@ -473,7 +473,7 @@ void main() {
   if (dot(G, uSun) > 0. && uSunCol.r + uSunCol.b > 1e-4) sun = uSunCol * nl * shade1(vP, G) * cloudSh(vP.xz) * gVis;
   vec3 F0 = mix(vec3(f0), a, me), dif = a * (1. - me);
   vec3 c = dif * (sun + mix(uGndCol, uSkyCol, N.y * .5 + .5) * ao);
-  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y, 0.) / 6.) + .018) * ao * (.6 + .4 * N.y + .3 * (1. - abs(N.y))) *
+  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * ao * (.6 + .4 * N.y + .3 * (1. - abs(N.y))) *
        (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g));
   c += (dif + F0 * .35) * near2 * ao;
   float nv = max(dot(N, V), 1e-3), nh = max(dot(N, H), 0.), vh = pow(1. - max(dot(V, H), 0.), 5.), fr = pow(1. - nv, 5.);
@@ -494,4 +494,7 @@ export const SLIM = (o) =>
   MAIN.replace('CAR_\n', () => (o.cars ? CAR : '') + '\n')
     .replace('BIG_\n', () => (o.bigs ? BIG : '') + '\n')
     .replace('BIKE_\n', () => (o.bikes ? BIKE : '') + '\n')
-    .replace('int m = int(vK.w + .5);', 'int m = int(vK.w + .5);\n  float wink = step(.5, L.z > 0. ? bit(4.) : bit(2.)) * step(.5, fract(uTime * 1.45 + sd));');
+    .replace(
+      'int m = int(vK.w + .5);',
+      'int m = int(vK.w + .5);\n  float wink = step(.5, L.z > 0. ? bit(4.) : bit(2.)) * step(.5, fract(uTime * 1.45 + sd));',
+    );
