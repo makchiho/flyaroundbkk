@@ -12,7 +12,7 @@ export async function page(Socket) {
     ears = {},
     on = (e, f) => (ears[e] ??= []).push(f),
     set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-  set('location', { search: '?online=8791', hostname: 'localhost', origin: 'http://localhost:8800', pathname: '/', hash: '' });
+  set('location', { search: '?online=' + (process.env.PORT || 8791), hostname: 'localhost', origin: 'http://localhost:8800', pathname: '/', hash: '' });
   set('document', { hidden: false, baseURI: 'http://localhost:8800/', addEventListener: on, createElement: () => ({ style: {}, getContext: () => null }), querySelector: () => null, body: {} }); // prettier-ignore
   set('window', globalThis);
   set('matchMedia', () => ({ matches: false, addEventListener() {} }));
