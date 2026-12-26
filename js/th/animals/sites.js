@@ -35,6 +35,7 @@ export const SITES = [
   S('macaque', 99.947, 13.1, 160, { one: true, n: 12 }), // Khao Wang, Phetchaburi
   S('macaque', 101.3963, 14.3965, 160, { one: true, n: 9 }), // Khao Yai, a bend with a view
   S('macaque', 98.3905, 7.8945, 160, { one: true, n: 12 }), // Khao Toh Sae, Phuket
+  S('monitor', 100.5418, 13.7307, 420, { n: 3 }), // Lumphini, the most famous of all
   // fireflies over the canals
   S('firefly', 99.957, 13.423, 2600), // Amphawa
   S('firefly', 100.603, 13.62, 900), // Bang Krachao

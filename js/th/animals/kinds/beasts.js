@@ -6,9 +6,9 @@ const lying = (y) => ({
   roll: 0.08,
   tail: -0.1,
   side: 0.4,
-  fore: { y: 0.05, x: -0.12, can: -1.45, toe: -0.1 },
-  rh: { x: 0.34, y: 0.05, z: 0.08, can: -1.25, out: 0.4 },
-  lh: { x: 0.42, y: 0.03, z: 0.14, can: -1.3, out: 0.7 },
+  fore: { y: -0.005, x: -0.12, can: -1.45, toe: -0.1 },
+  rh: { x: 0.34, y: 0.005, z: 0.08, can: -1.25, out: 0.4 },
+  lh: { x: 0.42, y: -0.01, z: 0.14, can: -1.3, out: 0.7 },
 });
 export const cow = {
   id: 'cow',

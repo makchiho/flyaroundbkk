@@ -160,14 +160,14 @@ export const macaque = {
     sit: {
       y: -0.305,
       x: -0.12,
-      pitch: 0.95,
+      pitch: 1.05,
       arch: 0.55,
       neck: -0.5,
       nod: -0.35,
       tail: -1.2,
       curl: 0.12,
-      fore: { x: -0.2, z: -0.02, can: 0.1 },
-      hind: { x: 0.34, z: 0.08, can: -0.5, out: 0.45 },
+      fore: { x: -0.06, y: 0.36, z: 0.03, can: 0.5 },
+      hind: { x: 0.2, z: 0.08, can: -0.9, out: 0.5 },
     },
     eat: {
       y: -0.305,

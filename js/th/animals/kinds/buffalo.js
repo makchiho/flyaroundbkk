@@ -172,9 +172,9 @@ export const buffalo = {
       own: 0,
       tail: -0.1,
       side: 0.4,
-      fore: { y: 0.05, x: -0.12, can: -1.45, toe: -0.1 },
-      rh: { x: 0.34, y: 0.05, z: 0.1, can: -1.25, out: 0.4 },
-      lh: { x: 0.42, y: 0.03, z: 0.16, can: -1.3, out: 0.7 },
+      fore: { y: -0.005, x: -0.12, can: -1.45, toe: -0.1 },
+      rh: { x: 0.34, y: 0.005, z: 0.1, can: -1.25, out: 0.4 },
+      lh: { x: 0.42, y: -0.01, z: 0.16, can: -1.3, out: 0.7 },
     },
     // up to the nostrils in a wallow
     soak: { y: -0.5, neck: 0.22, nod: 0.1, fore: { x: -0.15, can: -1.3, y: 0.05 }, hind: { x: 0.35, can: -1.2, y: 0.05 } },

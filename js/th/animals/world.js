@@ -158,14 +158,14 @@ export function wires(x, z, r) {
         k2 = (l / 30) ** 2,
         [lx0, lz0, lx1, lz1] = [o[i + 8], -o[i + 9], o[i + 10], -o[i + 11]];
       let q = o[i + 6] * 233280;
-      const r = () => (q = (q * 9301 + 49297) % 233280) / 233280,
+      const roll = () => (q = (q * 9301 + 49297) % 233280) / 233280,
         hang = (h, w, sag) => {
-          const a = w + (r() - 0.5) * 0.04;
-          (r(), r());
-          out.push([ax + nx * a + lx0 * h, o[i + 2] + h, az + nz * a + lz0 * h, bx + nx * a + lx1 * h, o[i + 5] + h, bz + nz * a + lz1 * h, sag, l, r()]); // prettier-ignore
+          const a = w + (roll() - 0.5) * 0.04;
+          (roll(), roll());
+          out.push([ax + nx * a + lx0 * h, o[i + 2] + h, az + nz * a + lz0 * h, bx + nx * a + lx1 * h, o[i + 5] + h, bz + nz * a + lz1 * h, sag, l, roll()]); // prettier-ignore
         };
       if (how < 3) for (const w of [-1.05, -0.4, 0.4, 1.05]) hang(how ? 10.8 : 10.55, w, 0.45 * k2 + 0.1);
-      else for (let j = 0; j < 4; j++) hang(7.2 + j * 0.2, 0.17, 0.35 * k2 + 0.12 + r() * 0.08);
+      else for (let j = 0; j < 4; j++) hang(7.2 + j * 0.2, 0.17, 0.35 * k2 + 0.12 + roll() * 0.08);
     }
   }
   // the same order for everybody, whichever cell came first
