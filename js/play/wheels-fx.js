@@ -276,7 +276,7 @@ export function update(dt, rig, S, ride, world) {
   pu.uNow.value = now;
   own.S = S;
   own.on = !!ride.lit && !S.water && !!MODELS[modelFor(S.id)]?.lamps;
-  own.matrix.fromArray(ride.matrix.elements || ride.matrix);
+  own.matrix.copy(ride.matrix);
   if (dt > 0) (S.water ? boat : wheels)(dt, rig, S, own.matrix.elements, world);
   puffs.visible = now < busy;
   tracks.visible = now < (tracks.until || 0);

@@ -9,7 +9,7 @@ player is, and those pixels are looked up in the last picture by that rigid moti
 On foot set it to the root of the body, at the wheel js/play/drive.js sets it to the vehicle. Casters go into `E.shadowScene` as usual.
 
 `play.ride` while you sit in something:
-- `matrix` to scene metres; `speed` m/s along x; `g` = [ax, ay, az] felt acceleration, m/s2, for swaying
+- `matrix`: THREE.Matrix4 to scene metres; `speed` m/s along x; `g` = [ax, ay, az] felt acceleration, m/s2, for swaying
 - `seat` = `{ style, hip: [x, y, z], lean, helmet }`: middle between the hip joints; lean backwards in radians;
   style `car | tuk | bike | cycle | boat | stand`. `seats` = the same for passengers
 - `grips` = [left, right]: middle of the palm; `gripDir` = [left, right] unit vector along the rim or bar, towards the thumb
