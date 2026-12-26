@@ -43,7 +43,7 @@ function paint() {
   g.fillRect(0, 0, 2048, 2048);
   t.needsUpdate = true;
   goods.value = t;
-  const list = sheetJobs(c);
+  const list = sheetJobs(c.getContext('2d'));
   list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
 }
 function got(data) {

@@ -34,6 +34,12 @@ uniform float uFade;
 #define FADE_
 #endif
 `;
+// what is shared with the painted walls reads its noise with the derivatives of the card; here that happens inside branches, which Direct3D
+// answers by working out all of them. So the level is told, for grain of two to three metres to a tile
+const LEVEL = `
+float gPx = 0.;  // metres to a pixel
+#define ns(p) textureLod(tNoise, p, WLOD(gPx, .4))
+`;
 // sun shadows: only what has holes needs a second look
 export const NEAR_SHADOW = `
 precision highp float;
@@ -80,6 +86,7 @@ void main() {
   vec3 N = normalize(vN), P = vP, a = vC, e = vec3(0.), V = uCam - P;
   float d = length(V), sky = max(vSky, 0.), room = max(-vSky, 0.), px = d * .0011;
   V /= d;
+  gPx = px;
   int m = int(vM + .5);
   vec2 q = vU, gx = dFdx(vU), gy = dFdy(vU), fw = vec2(length(vec2(gx.x, gy.x)), length(vec2(gx.y, gy.y))) + 1e-4;
   vec3 dPx = dFdx(vP), dPy = dFdy(vP);  // out here: Direct3D wants no derivatives inside branches
@@ -91,7 +98,7 @@ void main() {
   if (m == ${M.wall}) {
     float s16 = (vD.x * 256. + vD.y) / 65535., H = vD.z * .25, dirt = vD.w > 140. ? 1.15 : vD.w / 127.;
     if (vD.w > 140.) {  // the bare side of a row, as in shopWall()
-      float br = smoothstep(.60, .67, ns(vec2(q.x * .035 + s16 * 5., q.y * .05)).b * .8 + ns(vec2(q.x * .21, q.y * .23)).g * .2);
+      float br = smoothstep(.60, .67, textureLod(tNoise, vec2(q.x * .035 + s16 * 5., q.y * .05), WLOD(px, .05)).b * .8 + textureLod(tNoise, vec2(q.x * .21, q.y * .23), WLOD(px, .23)).g * .2);
       float row = floor(q.y / .085), jt = max(pulse(q.y / .085, 0., .16, fw.y / .085), pulse(q.x / .23 + .5 * mod(row, 2.), 0., .07, fw.x / .23));
       vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(q.x / .23 + .5 * mod(row, 2.)), row)));
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
@@ -312,10 +319,9 @@ void main() {
       sky = .16;
     }
     pane = lit(a, N, P, ro, me, f0, sky);
-    if (room <= 0.) pane += a * neonSpill(P, N);
   }
   gl_FragColor = vec4(pane + e, 1.);
 }
 `;
-export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LOW_BASE + HEAD + BODY;
+export const nearFS = (fading) => (fading ? '#define FADING 1\n' : '') + COMMON + FADE + LEVEL + LOW_BASE + HEAD + BODY;
 export { WIN };

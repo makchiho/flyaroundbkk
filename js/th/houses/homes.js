@@ -101,7 +101,7 @@ function wall(m, b, w, A, detail) {
         m.ink([0.62, 0.6, 0.56], M.plain, 9, 10).box(-w.l / 2 - 0.03, w.l / 2 + 0.03, y - 0.02, y + 0.1, 0, 0.05, 'b');
     }
     for (const { h, key, r, kind } of put) {
-      const z = fine ? -deep : 0.004,
+      const z = fine ? -deep : 0.014,
         trim = wood ? [0.2, 0.11, 0.06] : r < 0.5 ? [0.6, 0.6, 0.58] : [0.12, 0.1, 0.09],
         two = h[1] - h[0] > 1.5;
       if (kind === 'way') {

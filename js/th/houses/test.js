@@ -52,7 +52,7 @@ const eye = new THREE.Vector3(),
   ahead = new THREE.Vector3(),
   R = Math.PI / 180;
 /** street: its name; x metres along it, z off its middle (+ south); h over the ground; yaw 0 north, clockwise; pitch up; hour; w: weather */
-window.view = async ({ street = 'row', x = 0, z = 0, h = 1.65, yaw = 0, pitch = 0, fov = 60, hour, w, frames = 8 } = {}) => {
+window.view = async ({ street = 'row', x = 0, z = 0, h = 1.65, yaw = 0, pitch = 0, fov = 60, hour, w, frames = 2 } = {}) => {
   eye.set(at[street][0] + x, h, at[street][1] + z);
   const c = E.camera;
   c.fov = fov;

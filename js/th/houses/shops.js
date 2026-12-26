@@ -66,7 +66,7 @@ function upper(m, b, B, j, fh, fine, r) {
   if (style === 0) {
     const O = [0.42, bw - 0.42, 1.02, top - 0.42];
     wall(m).pierced(x0, x1, 0, top, z, [O], fine ? 0.13 : 0);
-    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.005), { trim, n: 4, r: r1, fine, light: fine ? 0.36 : 0 });
+    window(m, O[0], O[1], O[2], O[3], z - (fine ? 0.13 : -0.014), { trim, n: 4, r: r1, fine, light: fine ? 0.36 : 0 });
     if (fine) m.ink(dim(paint, 1.05), M.plain, 9, 20).box(O[0] - 0.08, O[1] + 0.08, O[2] - 0.09, O[2], z, z + 0.09, 'b');
   } else if (style === 6) {
     m.ink(mix(paint, [0.4, 0.47, 0.52], 0.55), M.plain, 9, 60).wall(x0, x1, 0, 0.92, z);
@@ -86,7 +86,7 @@ function upper(m, b, B, j, fh, fine, r) {
     m.side(x0, back, z, 0, top, 1).side(x1, back, z, 0, top, -1);
     m.ink([0.56, 0.55, 0.52], M.plain, 5, 10).under(x0, x1, back, 0, top);
     m.ink([0.34, 0.24, 0.19], M.tile, u(33) * 255, 20, 30, 70).top(x0, x1, back, 0, 0.0);
-    const q = fine ? back - 0.08 : back + 0.004;
+    const q = fine ? back - 0.08 : back + 0.014;
     door(m, d0, d1, 2.05, q, woodPaint(h11(r1 * 7)), { r: r1, fine });
     if (w1 - w0 > 0.5) window(m, w0, w1, 0.85, 2.05, q, { trim, n: 3, r: r1, fine });
     if (u(9) < 0.55) {
@@ -126,15 +126,15 @@ function upper(m, b, B, j, fh, fine, r) {
     wall(m).pierced(x0, x1, 0, top, z, at.map((x) => [x - 0.56, x + 0.56, y0, yt]), fine ? 0.1 : 0); // prettier-ignore
     at.forEach((x, c) => {
       const r2 = h21(c, j + r1 * 17),
-        q = z - (fine ? 0.1 : -0.005),
+        q = z - (fine ? 0.1 : -0.014),
         leaf = (a, d, zz) => m.ink(dim(wd, 0.95), M.shutter, r2 * 255, 40, 2).wall(a, d, y0, y1, zz);
       window(m, x - 0.56, x + 0.56, y1 + 0.03, yt, q, { trim: dim(wd, 0.8), n: 3, r: r2, fine: false });
       if (r2 > 0.62) {
         glass(m, r2).quad(
-          [x - 0.56, y0, q + 0.004],
-          [x + 0.56, y0, q + 0.004],
-          [x + 0.56, y1, q + 0.004],
-          [x - 0.56, y1, q + 0.004],
+          [x - 0.56, y0, q + 0.01],
+          [x + 0.56, y0, q + 0.01],
+          [x + 0.56, y1, q + 0.01],
+          [x - 0.56, y1, q + 0.01],
           [0, 0, 1, 0.8],
         );
         const o = Math.min(0.53, cw / 2 - 0.58);
@@ -321,13 +321,21 @@ function sign(m, b, B, L, H, env) {
   const sh = Math.min((L.bw - 0.16) * 0.235, 0.98),
     y = L.g < 3.8 ? L.g - 0.42 : 3.02,
     lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
-  m.ink([0.34, 0.34, 0.34], M.steel).box(0.08, L.bw - 0.08, y, y + sh, 0, 0.13, 'b');
+  // a box open in front with a rim: a board a few millimetres before a closed one flickers
+  m.ink([0.34, 0.34, 0.34], M.steel).box(0.08, L.bw - 0.08, y, y + sh, 0, 0.13, 'bf');
+  for (const [x0, x1, y0, y1] of [
+    [0.08, L.bw - 0.08, y, y + 0.04],
+    [0.08, L.bw - 0.08, y + sh - 0.04, y + sh],
+    [0.08, 0.12, y + 0.04, y + sh - 0.04],
+    [L.bw - 0.12, L.bw - 0.08, y + 0.04, y + sh - 0.04],
+  ])
+    m.wall(x0, x1, y0, y1, 0.13);
   m.ink(0xffffff, M.sign, ty * 3 + Math.floor(u(25) * 3), lit ? 1 : 0).wall(
     0.12,
     L.bw - 0.12,
     y + 0.04,
     y + sh - 0.04,
-    0.134,
+    0.128,
     true,
   );
 }
@@ -381,7 +389,7 @@ export function side(m, b, w, detail) {
     if (doors.includes(h))
       door(m, h[0], h[1], h[3], -0.1, pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]), { r: h[4] }); // prettier-ignore
     else {
-      const z = fine ? -0.1 : 0.004;
+      const z = fine ? -0.1 : 0.014;
       m.ink([0.42, 0.42, 0.4], M.plain).wall(h[0], h[1], h[2], h[3], z);
       glass(m, h[4], 0, 2).wall(h[0] + 0.06, h[1] - 0.06, h[2] + 0.06, h[3] - 0.06, z + 0.012, true);
       if (fine && h[4] > 0.86) bars(m, h[0], h[1], h[2], h[3], -0.01, Math.floor(h[4] * 9999), false);
@@ -396,7 +404,7 @@ export function side(m, b, w, detail) {
       w.l / 2 - 1,
       H - 1.2 - h,
       H - 1.2,
-      0.006,
+      0.014,
       true,
     );
   }
