@@ -57,6 +57,7 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
     at = (x, t, o = 0) => skin(asin(max(-1, min(1, x / form(t)[0]))), t, o);
   g.push().size(k * wide, k, k);
   const fineFace = g.shows(0.16),
+    small = 4.86 * g.scale < 0.6, // the head of an image below three metres or so: fewer and larger curls do
     F = (u) => {
       const s = u * 2 - 1;
       return PI * (0.52 * s + 0.48 * s * s * s);
@@ -65,14 +66,14 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
   if (!g.shows(0.7)) {
     g.sheet((u, v) => skin((u * 2 - 1) * PI, -0.12 + 4.98 * v), 9, 7);
   } else {
-    const n = fineFace ? 30 : 16;
-    g.sheet((u, v) => skin(F(u), -0.12 + (hairline(F(u)) + 0.12) * v), n, fineFace ? 20 : 9, {
+    const n = fineFace ? (small ? 24 : 30) : 16;
+    g.sheet((u, v) => skin(F(u), -0.12 + (hairline(F(u)) + 0.12) * v), n, fineFace ? (small ? 16 : 20) : 9, {
       U: (u, v) => [F(u) * 1.5 * k, v * 3 * k],
     });
     ink(g, 'hair');
     // curls of hair: rows of little knobs
     const curls = fineFace && g.shows(0.12);
-    g.sheet((u, v) => { const f = F(u), t = hairline(f), y = t + (4.86 - t) * v; return skin(f, y, 0.05 + (curls ? 0.045 * abs(sin(f * 12)) * abs(sin(v * 34)) : 0)); }, curls ? 60 : n, curls ? 34 : 7, { U: (u, v) => [F(u) * 1.5 * k, v * 2 * k] }); // prettier-ignore
+    g.sheet((u, v) => { const f = F(u), t = hairline(f), y = t + (4.86 - t) * v; return skin(f, y, 0.05 + (curls ? 0.045 * abs(sin(f * (small ? 8 : 12))) * abs(sin(v * (small ? 22 : 34))) : 0)); }, curls ? (small ? 40 : 60) : n, curls ? (small ? 22 : 34) : 7, { U: (u, v) => [F(u) * 1.5 * k, v * 2 * k] }); // prettier-ignore
   }
   ink(g, 'hair');
   const fl = flame ?? { sukhothai: 1.75, ayutthaya: 1.5, lanna: 0.7, khmer: 0.9 }[manner] ?? 1.5; // prettier-ignore

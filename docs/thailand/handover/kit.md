@@ -40,7 +40,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 ## Known faults, worst first
 1. The picture is unproven in low sun, night and rain, see above. Lamps and floodlights made gold and white flat and even in the one night picture; the glints are meant to mend that.
-2. Images of the Buddha at level 2 cost 30 to 70 thousand triangles each (tubes: 22). Places with several near each other went up by 10 to 40 %. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
+2. Images of the Buddha at level 2 cost about 19 thousand triangles at 1 m, 34 at 2 m, 45 at 3 m, 60 at 5 m and more (the tubes: about 22). It put three places over the 500k of level 1: chedi-luang 540k (was 445), phra-singh 541k (436), mae-hong-son 542k (498). Already over it and a little higher now: sukhothai-mahathat 574k, yai-chai-mongkhon 565k, forms 556k, si-sanphet 512k. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
 3. Interiors took the full sky (columns turned violet, floors blue). cover.js is the answer; check that nothing outdoors turned dark by mistake, for instance under wide eaves, and that metals inside still shine.
 4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
 5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.

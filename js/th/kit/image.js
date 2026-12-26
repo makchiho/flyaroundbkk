@@ -77,8 +77,8 @@ function place(g, ink, what, p, f, q, s) {
   g.m = [...at(X), ...at(Y), ...at(Z), ...at(p).map((c, i) => c + m[9 + i])];
   g.size(s, abs(s), abs(s));
   // a finger is 12 mm thick on a figure of a metre, and wants two cells across it
-  const c = foot ? [0.013, 0.0062] : [0.0085, 0.0058];
-  lay(g, what, max(c[+g.close], (g.close ? 0.011 : 0.03) / g.scale), [[() => ink(g, 'skin')]]);
+  const c = foot ? [0.013, g.scale > 4 ? 0.0062 : 0.0095] : [0.0085, g.scale > 4 ? 0.0058 : 0.0072];
+  lay(g, what, max(c[+g.close], (g.close ? 0.013 : 0.03) / g.scale), [[() => ink(g, 'skin')]]);
   g.pop();
 }
 // ---- seated ----
@@ -150,7 +150,7 @@ const lyingRobe = (p) => {
 /** cells for a figure h metres high, or 0 where tubes will do */
 export function cellOf(g, h) {
   if (!g.fine) return 0;
-  const c = g.close ? max(h > 6 ? 0.0135 : 0.0165, 0.032 / h) : max(0.024, 0.06 / h);
+  const c = g.close ? max(h > 6 ? 0.0135 : h > 4 ? 0.0165 : 0.023, 0.042 / h) : max(0.024, 0.06 / h);
   return c > 0.047 ? 0 : c;
 }
 // the body, its robe a little thicker than the skin, with a hem along every edge
