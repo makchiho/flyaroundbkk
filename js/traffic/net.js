@@ -3,6 +3,8 @@
 import { S, GX, GY } from '../engine.js';
 import { KEEP } from '../place.js';
 import { hero, measured, junctionAt, axisOf, heldFrom, zebras, stopLines } from './hero.js';
+import { hooks } from '../hooks.js';
+import { O, home } from '../land/frame.js';
 const TAU = Math.PI * 2,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 export const nodes = new Map();
@@ -23,6 +25,26 @@ function nodeAt(x, y) {
 }
 // lane layout, the same rule the road shader paints
 export const laneCount = (w, c) => Math.max(1, Math.floor((w - 0.8) / (c < 1.5 ? 3.6 : c < 4.5 ? 3.25 : 2.7)));
+// the scene is measured from another point: 80 km are a whole number of the squares that nodes are found by
+hooks.shift.push((dx, dz) => {
+  const all = [...nodes.values()].flat();
+  nodes.clear();
+  for (const n of all) {
+    n.x += dx;
+    n.y -= dz;
+    n.k = key(n.x, n.y);
+    const q = nodes.get(n.k);
+    q ? q.push(n) : nodes.set(n.k, [n]);
+  }
+  const done = new Set();
+  for (const list of edges.values())
+    for (const { X, Y } of list) {
+      if (done.has(X)) continue;
+      done.add(X);
+      for (let i = 0; i < X.length; i++) ((X[i] += dx), (Y[i] -= dz));
+    }
+  for (const J of junctions) ((J.x += dx), (J.y -= dz));
+});
 export class Way {
   constructor(e, dir) {
     this.e = e;
@@ -68,7 +90,8 @@ class Lane {
     this.q = []; // vehicles, the leader first
   }
 }
-function edge(x, y, h, w, c, f, cell) {
+// h: metres above the ground, if it is a bridge; g: the height of the ground under it, where that is not level
+function edge(x, y, h, w, c, f, cell, g) {
   // streets meet where the map says they do, whatever their measured shape
   let A = [x[0], y[0]],
     B = [x[x.length - 1], y[y.length - 1]];
@@ -83,7 +106,9 @@ function edge(x, y, h, w, c, f, cell) {
   for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]);
   const len = D[n - 1];
   if (len < 0.8) return null;
-  const e = { X: x, Y: y, h, D, len, w, c, f, cell, ways: [] };
+  const over = h ? [h[0], h[h.length - 1]] : null; // how far above the ground its ends are
+  if (g) h = Float32Array.from(g, (v, i) => v + (h ? h[i] : 0));
+  const e = { X: x, Y: y, h, over, D, len, w, c, f, cell, ways: [] };
   e.a = nodeAt(...A);
   e.b = nodeAt(...B);
   const one = (f & 2) > 0,
@@ -115,6 +140,9 @@ function edge(x, y, h, w, c, f, cell) {
 }
 // small streets come only as ribbons: pairs of kerb points, x z about the cell centre
 export function minor(D) {
+  // in the country they come as lines too, with their heights
+  if (D.wild)
+    return (D.lanes || []).filter((L) => L.c > 4.5 && L.c < 6.5 && !(L.f & 64)).map((L) => ({ ...L, cf: L.c + L.f * 16 }));
   const g = D.g,
     out = [];
   if (!g) return out;
@@ -164,7 +192,7 @@ export function addCell(cell, small) {
   const [ox, oy] = centre(cell),
     list = [];
   for (const L of cell.cars) {
-    if (L.c > 4.5) continue;
+    if (L.c > 4.5 || L.f & 64) continue;
     const e = edge(
       Float32Array.from(L.x, (v) => v + ox),
       Float32Array.from(L.y, (v) => v + oy),
@@ -173,6 +201,7 @@ export function addCell(cell, small) {
       L.c,
       L.f,
       cell,
+      L.g,
     );
     if (e) list.push(e);
   }
@@ -186,6 +215,7 @@ export function addCell(cell, small) {
       L.c,
       L.f,
       cell,
+      L.g,
     );
     if (e) list.push(e);
   }
@@ -231,7 +261,7 @@ export function link() {
       w.inner = false;
       w.zebra = [];
     }
-    if (e.c > 4.5 || (e.h && Math.max(e.h[0], e.h[e.h.length - 1]) > 2.5)) continue;
+    if (e.c > 4.5 || (e.over && Math.max(...e.over) > 2.5)) continue;
     for (const n of [e.a, e.b]) if (!up.has(n)) up.set(n, n);
     if (e.len < 30) up.set(find(e.a), find(e.b));
   }
@@ -246,7 +276,7 @@ export function link() {
       app = [];
     for (const n of g)
       for (const w of n.in)
-        if (w.c < 4.5 && w.len > 24 && !(inside.has(w.from) && w.len < 30) && !(w.e.h && w.e.h[0] > 2.5)) app.push(w);
+        if (w.c < 4.5 && w.len > 24 && !(inside.has(w.from) && w.len < 30) && !(w.e.over?.[0] > 2.5)) app.push(w);
     if (app.length < 2) continue;
     const main = app.reduce((a, b) => (b.c < a.c || (b.c === a.c && b.e.w > a.e.w) ? b : a)),
       side = app.filter((w) => Math.abs(Math.cos(w.a1 - main.a1)) < 0.72);
@@ -254,7 +284,7 @@ export function link() {
     // slip roads and merges without a real crossing carry no lights
     const x = g.reduce((a, n) => a + n.x, 0) / g.length,
       y = g.reduce((a, n) => a + n.y, 0) / g.length,
-      r = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5) % 1;
+      r = Math.abs(Math.sin((x + O.x) * 12.9898 + (y - O.z) * 78.233) * 43758.5) % 1;
     const J = {
       x,
       y,
@@ -294,7 +324,7 @@ export function link() {
     }
     junctions.push(J);
   }
-  if (hero) painted(all);
+  if (hero && home()) painted(all);
   for (const J of junctions) for (const w of J.app) for (const q of w.e.ways) q.zebra.sort((a, b) => a.s - b.s);
   return true;
 }
@@ -320,7 +350,7 @@ function painted(all) {
   const Z = zebras(),
     L = stopLines();
   for (const e of all) {
-    if (e.c > 4.5 || (e.h && e.h[0] > 2.5)) continue;
+    if (e.c > 4.5 || e.over?.[0] > 2.5) continue;
     const m = e.X.length >> 1,
       near = (q) => Math.hypot(q.x - e.X[m], q.y - e.Y[m]) < e.len + 12;
     for (const z of Z) {

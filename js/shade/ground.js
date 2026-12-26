@@ -1,6 +1,6 @@
 // Bare ground, photographed or generated.
 import { WIN } from './common.js';
-export const FLAT_VS = `uniform vec3 uCell;varying vec3 vP;void main(){vP=vec3(position.x+uCell.x,position.y,position.z+uCell.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
+export const FLAT_VS = `uniform vec3 uCell;varying vec3 vP;void main(){vP=(modelMatrix*vec4(position.x+uCell.x,position.y,position.z+uCell.y,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
 export const HERO_CUT = `
 uniform float uHeroOn;  // 1 once the hero district has laid its own ground
 uniform vec4 uHeroBox;  // its bounds: x, z, x, z
