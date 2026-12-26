@@ -14,12 +14,12 @@ const { hypot, min, max, floor, ceil, exp } = Math,
 // as bright on the screen by day as at night: the exposure is divided out
 const OUT = `gl_FragColor=vec4(c/max(uEx,1e-3),a);`,
   BAND_VS = `attribute vec2 aS;varying vec3 vS;void main(){vec4 p=viewMatrix*vec4(position,1.);vS=vec3(aS,-p.z);gl_Position=projectionMatrix*p;}`,
-  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uTo,uMove;
+  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uIn,uTo,uMove;
 void main(){float s=vS.y,d=abs(vS.x),
  // arrow heads that travel along it
  q=fract((s-uTime*7.*uMove-(1.-d)*1.6)/16.),h=smoothstep(.0,.03,q)*smoothstep(.2,.17,q),
  w=fwidth(d),edge=1.-smoothstep(1.-max(w*1.5,.22),1.,d),
- a=edge*(.5+.4*h)*smoothstep(uFrom,uFrom+14.,s)*(1.-smoothstep(uTo-90.,uTo,s));
+ a=edge*(.74+.24*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s));
  vec3 c=mix(vec3(1.,.09,.33),vec3(1.,.62,.78),h*.75)*.8;${OUT}}`,
   POST_VS = `uniform vec3 uAt;uniform float uR;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 q;
  if(p.z>.5){q=viewMatrix*vec4(uAt+vec3(p.x*uR,.12,p.y*uR),1.);}
@@ -38,6 +38,7 @@ export class Line {
         uEx: { value: 1 },
         uTime: { value: 0 },
         uFrom: { value: 0 },
+        uIn: { value: 6 }, // metres in which it comes up
         uTo: { value: 0 },
         uMove: { value: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1 },
       }),
@@ -135,12 +136,15 @@ export class Line {
     if (r !== this.route) r ? this.follow(r) : (this.route = null);
     band.visible = !!r;
     if (r) {
-      const s = r.length - (way.now?.left ?? r.length),
-        first = max(0, floor(s / STEP) - 1);
+      const foot = me.by === 'foot',
+        wide = foot ? 0.4 : 0.8, // half of it, metres
+        s = r.length - (way.now?.left ?? r.length),
+        first = max(0, floor(s / STEP) - (foot ? 1 : 2));
       // again now and then, too, as long as the streets under some of it have not arrived
-      if (first !== this.first || (this.loose && this.again++ > 30)) {
+      if (first !== this.first || wide !== this.wide || (this.loose && this.again++ > 30)) {
         this.first = first;
         this.again = 0;
+        this.wide = wide;
         this.more(first + MOST);
         const n = min(MOST, this.pts.length - first);
         let y = me.y;
@@ -157,9 +161,9 @@ export class Line {
             [1, 1],
           ]) {
             const o = (k * 2 + q) * 3;
-            this.p[o] = p[0] - O.x + (dy / l) * side * 0.55;
+            this.p[o] = p[0] - O.x + (dy / l) * side * wide;
             this.p[o + 1] = y + 0.09;
-            this.p[o + 2] = -p[1] - O.z + (dx / l) * side * 0.55;
+            this.p[o + 2] = -p[1] - O.z + (dx / l) * side * wide;
             this.s[(k * 2 + q) * 2] = side;
             this.s[(k * 2 + q) * 2 + 1] = (first + k) * STEP;
           }
@@ -168,7 +172,9 @@ export class Line {
         this.g.setDrawRange(0, max(0, n - 1) * 6);
         this.g.attributes.position.needsUpdate = this.g.attributes.aS.needsUpdate = true;
       }
-      u.uFrom.value = s + (out && me.by === 'foot' ? 1.5 : 5);
+      // from beside a vehicle, so that it is not all hidden behind the roof; on foot from a step ahead
+      u.uFrom.value = s + (foot ? 1 : -3);
+      u.uIn.value = foot ? 4 : 7;
       u.uTo.value = min((this.first + MOST - 1) * STEP, r.length + 60);
     }
     const g = ring || way.goal;
