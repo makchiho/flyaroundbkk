@@ -402,7 +402,7 @@ void main() {
   f0 *= 1. - .8 * in_;
   vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
-  c += a * (1. - me * .7) * lamp * in_ * on * (.06 + 1.7 * night * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
+  c += a * (1. - me * .7) * lamp * in_ * on * (.06 + ((fl & 4) != 0 ? .8 * mix(.5, 1.1, smoothstep(1.1, 3.1, vL.y)) : 1.7) * night * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
   if (uLamps > 0) c += a * (1. - me * .6) * (1. - in_) * lamplight(vP, N);
   // daylight thrown about between the walls
   c += a * uSkyCol * in_ * .10;
