@@ -5,6 +5,7 @@
 import * as files from './sources.js';
 import * as H from './height.js';
 import { field } from './fields.js';
+import { built, YARD, VERGE, TRACK, ROAD } from './built.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
 
@@ -78,9 +79,13 @@ async function shown(E0, N0, E1, N1, fine) {
   return n.filter(Boolean);
 }
 // rivers and lakes among the coloured layers; the sea is KIND.water
-export const FRESH = 24;
+export const FRESH = 24,
+  PAVED = 25, // under a road and
+  HOUSED = 26; // under a house nothing grows
 let was = null;
+const BLANK = { e: 0, top: 0, size: 1, w: 2, h: 2, d: new Uint8Array(16).fill(96) };
 const seen = (P, E, N) => {
+  if (!P.length) return look(BLANK, 0, 0);
   const on = (p) => E >= p.e && E < p.e + p.w * p.size && N < p.top && N >= p.top - p.h * p.size;
   if (!was || was.of !== P || !on(was.p)) was = { of: P, p: P.find(on) || P[P.length - 1] };
   return look(was.p, E, N);
@@ -128,13 +133,18 @@ async function close({ step, r: [i0, j0, w, h] }) {
     N0 = SOUTH + j0 * step;
   await H.need(E0, N0, E0 + w * step, N0 + h * step);
   const P = await shown(E0 - 300, N0 - 300, E0 + w * step + 300, N0 + h * step + 300, true),
+    on = await built(E0, N0, E0 + w * step, N0 + h * step),
     c = new Uint8Array(w * h * 4),
     kinds = new Uint8Array(w * h);
   for (let j = 0, q = 0; j < h; j++) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
       const E = E0 + (i + 0.5) * step,
-        k = covered(E, N);
+        o = on ? on(E, N) : 0;
+      let k = covered(E, N);
+      if (o >= TRACK && k !== 9) k = o === TRACK ? 7 : o === ROAD ? PAVED : HOUSED;
+      else if (o === YARD && k !== 9) k = 6;
+      else if (o === VERGE && (isField(k) || k === 1)) k = 3;
       c[q] = kinds[q >> 2] = k;
       if (isField(k) || isGrove(k)) {
         const f = field(E, N);

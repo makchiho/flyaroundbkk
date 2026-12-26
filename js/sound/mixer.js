@@ -1,0 +1,648 @@
+// The desk: one graph for everything that sounds.
+//
+//   world, vehicles, voices --> outside --> lid (closed cabin, under water) --+
+//        `-- each by its loudness --> echo of the place (two, cross-faded) --'+--> main (volume) --> limiter --> loudspeakers
+//   own vehicle, music, interface ----------------------------------------- --+
+//
+// What has a place is heard with distance, direction, walls between and echo. Only the loudest few dozen really sound; the rest is kept as
+// a note and comes back when it matters. The sounds themselves come from a worker (worker.js), the engines from a worklet (worklet.js).
+import { ray } from '../play/solid.js';
+const { max, min, hypot, exp, pow, sqrt, abs } = Math,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
+  loud = (level) => pow(10, level / 20);
+export let ctx = null,
+  bus = {}, // world, vehicles, voices, own (the player's vehicle and feet), music, interface
+  main = null,
+  meta = {}, // what the worker says about each sound: { n, loop, level, ref, reach, short }
+  worker = null,
+  rate = 48000, // of what the worker makes
+  an = null;
+// how loud each bus stands when nothing else is said
+const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, interface: 1 };
+let small = false,
+  CAP = { all: 32, loops: 9, engines: 5, hrtf: 4, bytes: 90e6 },
+  wets = {},
+  lid,
+  outside,
+  wet,
+  walls = null, // whether solid.js knows anything yet
+  worklet = false;
+export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null };
+const to = (p, x, k = 0.1) => p.setTargetAtTime(x, ctx.currentTime, k);
+export const glide = to;
+const G = (v, ...out) => {
+  const g = ctx.createGain();
+  g.gain.value = v;
+  out.forEach((o) => g.connect(o));
+  return g;
+};
+export const lowpass = (f, out, type = 'lowpass', q = 0.5) => {
+  const b = ctx.createBiquadFilter();
+  b.type = type;
+  b.frequency.value = f;
+  b.Q.value = q;
+  if (out) b.connect(out);
+  return b;
+};
+
+// ---- setting up ----
+export async function open(phone) {
+  small = phone;
+  if (small) CAP = { all: 16, loops: 5, engines: 2, hrtf: 0, bytes: 40e6 };
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
+  ctx.resume();
+  main = ctx.createGain();
+  main.gain.value = 0;
+  try {
+    await ctx.audioWorklet.addModule(new URL('js/sound/worklet.js', document.baseURI));
+    worklet = true;
+  } catch {
+    worklet = false; // an old browser, or a page without https: no engines, and a compressor instead of the limiter
+  }
+  let last;
+  if (worklet) last = new AudioWorkletNode(ctx, 'limit', { outputChannelCount: [2], processorOptions: { top: 0.84 } });
+  else {
+    last = ctx.createDynamicsCompressor();
+    Object.assign(last.threshold, { value: -8 });
+    Object.assign(last.ratio, { value: 12 });
+    Object.assign(last.attack, { value: 0.004 });
+  }
+  main.connect(last).connect(ctx.destination);
+  an = ctx.createAnalyser();
+  an.fftSize = 8192;
+  last.connect(an);
+  lid = lowpass(20000, main);
+  outside = G(1, lid);
+  for (const k in SHARE) bus[k] = G(SHARE[k], /world|vehicles|voices/.test(k) ? outside : main);
+  wet = G(1);
+  worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
+  worker.onmessage = heard;
+  worker.onerror = (e) => console.error('sound worker', e.message);
+  const known = new Promise((r) => (told = r));
+  // phones: a lower rate, a third less of everything
+  rate = small ? 32000 : ctx.sampleRate;
+  worker.postMessage({ rate });
+  await known;
+}
+let told = null;
+export const listeners = { radio: null };
+
+// ---- sounds from the worker ----
+const store = new Map(); // key -> { buffer, gain, used, bytes, wait: [functions] }
+let ids = 0;
+const asked = new Map();
+function heard({ data: m }) {
+  if (m.names) {
+    meta = m.names;
+    wets = m.rooms;
+    return told();
+  }
+  if (m.radio !== undefined) return listeners.radio?.(m);
+  const s = asked.get(m.id);
+  asked.delete(m.id);
+  if (!s) return;
+  if (m.err) {
+    console.error('sound', s.key, m.err);
+    s.dead = true;
+    s.wait = [];
+    return;
+  }
+  const b = ctx.createBuffer(m.ch.length, m.ch[0].length, m.sr);
+  m.ch.forEach((d, i) => b.copyToChannel(d, i));
+  s.buffer = b;
+  s.gain = m.gain ?? 1;
+  s.bytes = b.length * b.numberOfChannels * 4;
+  s.used = ctx.currentTime;
+  count.bytes += s.bytes;
+  s.wait.splice(0).forEach((f) => f(s));
+  // the longest unused go when there is too much
+  if (count.bytes > CAP.bytes)
+    for (const [k, q] of [...store].filter(([, q]) => q.buffer && !q.busy).sort((a, b) => a[1].used - b[1].used)) {
+      if (count.bytes < CAP.bytes * 0.8 || ctx.currentTime - q.used < 20) break;
+      count.bytes -= q.bytes;
+      store.delete(k);
+    }
+}
+export function need(key, message, then, soon = false) {
+  let s = store.get(key);
+  if (!s) {
+    s = { key, wait: [], busy: 0, used: 0 };
+    store.set(key, s);
+    const id = ++ids;
+    asked.set(id, s);
+    worker.postMessage({ id, soon, ...message });
+  }
+  if (s.buffer) then?.(s);
+  else if (!s.dead && then) s.wait.push(then);
+  return s;
+}
+const sound = (name, k, then, soon) => need(name + '#' + k, { name, k }, then, soon);
+
+// ---- a place in the air ----
+// how a thing at x, y, z is heard: loudness, edge (hertz), side -1..1, echo
+function hear(v) {
+  const dx = v.x - ear.x,
+    dy = v.y - ear.y,
+    dz = v.z - ear.z,
+    d = (v.d = hypot(dx, dy, dz)),
+    ref = v.ref,
+    q = 1 / (d || 1),
+    ahead = (dx * ear.fx + dy * ear.fy + dz * ear.fz) * q,
+    side = (dx * ear.rx + dy * ear.ry + dz * ear.rz) * q,
+    wide = ss(0, ref * 0.7 + 2, d);
+  v.loud = v.gain * v.base * (ref / max(ref, d)) * ss(v.reach, v.reach * 0.7, d);
+  // air swallows the high notes, the head shades what is behind, and walls leave the low ones
+  v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 - 18900 * v.shut);
+  v.side = side * wide;
+  v.ahead = ahead;
+  v.up =
+    (dx * (ear.ry * ear.fz - ear.rz * ear.fy) +
+      dy * (ear.rz * ear.fx - ear.rx * ear.fz) +
+      dz * (ear.rx * ear.fy - ear.ry * ear.fx)) *
+    q;
+  v.loud *= 1 - 0.45 * v.shut;
+  // the echo hardly grows weaker with distance, so far things are mostly echo
+  v.echo = 0.9 * min(3, sqrt(max(1, d / ref))) * (1 - 0.3 * v.shut);
+}
+// everything that sounds hangs on one of these: source --> gain --> [edge --> direction] --> bus
+class Line {
+  constructor(v, near = false) {
+    this.v = v;
+    const out = bus[v.bus] || bus.world;
+    this.g = ctx.createGain();
+    this.g.gain.value = 0;
+    if (v.x === undefined) {
+      if (v.cut) this.g.connect((this.lp = lowpass(v.cut, out)));
+      else this.g.connect(out);
+      return;
+    }
+    this.lp = lowpass(v.edge || 20000);
+    this.g.connect(this.lp);
+    if (near && hrtf < CAP.hrtf) {
+      hrtf++;
+      this.p = ctx.createPanner();
+      this.p.panningModel = 'HRTF';
+      this.p.distanceModel = 'linear';
+      this.p.rolloffFactor = 0;
+    } else if (ctx.createStereoPanner) this.p = ctx.createStereoPanner();
+    if (this.p) this.lp.connect(this.p).connect(out);
+    else this.lp.connect(out);
+    this.s = G(0, wet);
+    this.lp.connect(this.s);
+  }
+  // k: seconds to get there; 0 = now
+  set(k = 0.08) {
+    const { v, g, lp, p, s } = this,
+      put = (q, x) => (k ? to(q, x, k) : ((q.value = x), q.setValueAtTime?.(x, ctx.currentTime)));
+    if (v.x === undefined) {
+      put(g.gain, v.gain * v.base * v.scale);
+      if (lp && v.cut) put(lp.frequency, v.cut);
+      return;
+    }
+    put(g.gain, v.loud * v.scale);
+    put(lp.frequency, max(120, v.edge));
+    if (p?.pan) put(p.pan, cl(v.side * 0.85, -1, 1));
+    else if (p) {
+      put(p.positionX, v.side);
+      put(p.positionY, v.up);
+      put(p.positionZ, -v.ahead - 0.02);
+    }
+    put(s.gain, v.echo);
+  }
+  end() {
+    if (this.p && !this.p.pan) hrtf--;
+    for (const n of [this.g, this.lp, this.p, this.s]) n?.disconnect();
+  }
+}
+let hrtf = 0;
+const describe = (name, how, m = meta[name] || {}) => ({
+  name,
+  x: how.x,
+  y: how.y ?? (how.x === undefined ? undefined : ear.y),
+  z: how.z,
+  gain: how.gain ?? 1,
+  pitch: how.pitch ?? 1,
+  bus: how.bus || (/^(talk|greet|laugh|shout|vendor|crowd)/.test(name) ? 'voices' : /^(horn|door|rail|plane|skid|bump|starter|heli|crossing)/.test(name) ? 'vehicles' : /^(ui|phone)/.test(name) ? 'interface' : 'world'), // prettier-ignore
+  cut: how.cut,
+  base: loud(m.level ?? -30), // how loud it is at `ref` metres, for comparing; scale: what its samples have to be multiplied by for that
+  scale: 1,
+  ref: how.ref ?? m.ref ?? 3,
+  reach: how.reach ?? m.reach ?? 200,
+  shut: 0,
+  loud: 0,
+  d: 0,
+});
+const blocked = (v) => (v.d < 1.5 || v.d > 260 ? 0 : ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z) < 0.97 ? 1 : 0);
+
+// ---- once ----
+const shots = [];
+export function shot(name, how = {}) {
+  const m = meta[name];
+  if (!m) return null;
+  const v = describe(name, how);
+  if (v.x !== undefined) {
+    hear(v);
+    if (v.loud < 0.0004) return null; // beyond hearing
+    v.shut = blocked(v);
+    hear(v);
+  } else v.loud = v.gain * v.base;
+  const all = shots.length + count.loops + count.engines + count.beds;
+  if (all >= CAP.all) {
+    // somebody has to be quiet: the softest, or the newcomer
+    const least = shots.reduce((a, b) => (b.v.loud < a.v.loud ? b : a), shots[0]);
+    count.dropped++;
+    if (!least || least.v.loud > v.loud) return null;
+    drop(least, 0.03);
+  }
+  const s = { v, line: null, src: null, dead: false, stop: (sec = 0.05) => drop(s, sec) },
+    k = how.k !== undefined ? how.k % (m.n || 1) : (Math.random() * (m.n || 1)) | 0,
+    asked = ctx.currentTime,
+    delay = how.delay || 0;
+  shots.push(s);
+  count.shots = shots.length;
+  sound(
+    name,
+    k,
+    (b) => {
+      // made only now for the first time: a little late is fine, much too late is wrong
+      const late = ctx.currentTime - asked;
+      if (s.dead || (late > (how.patience ?? 0.6) && late > delay)) return drop(s, 0);
+      b.used = ctx.currentTime;
+      v.scale = b.gain / v.base;
+      if (v.x !== undefined) hear(v);
+      s.line = new Line(v, v.x !== undefined && v.d < 22);
+      s.line.set(0);
+      const src = (s.src = ctx.createBufferSource()),
+        at = ctx.currentTime + max(0, delay - late),
+        last = m.loop ? (how.last ?? m.short ?? 1) : b.buffer.duration / v.pitch;
+      src.buffer = b.buffer;
+      src.loop = !!m.loop;
+      src.playbackRate.value = v.pitch * (m.loop ? 1 : 1 + (Math.random() - 0.5) * (how.vary ?? 0.05));
+      if (m.loop) {
+        // a held note, cut out of something that could go on for ever
+        s.e = G(0, s.line.g);
+        s.e.gain.setValueAtTime(0, at);
+        s.e.gain.linearRampToValueAtTime(1, at + 0.012);
+        s.e.gain.setValueAtTime(1, at + last - 0.02);
+        s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
+        src.connect(s.e);
+      } else src.connect(s.line.g);
+      src.start(at);
+      if (m.loop) src.stop(at + last + 0.05);
+      src.onended = () => drop(s, 0);
+      b.busy++;
+      s.b = b;
+    },
+    true,
+  );
+  return s;
+}
+function drop(s, sec) {
+  if (s.dead) return;
+  s.dead = true;
+  const i = shots.indexOf(s);
+  if (i >= 0) shots.splice(i, 1);
+  count.shots = shots.length;
+  if (s.b) s.b.busy--;
+  if (!s.line) return;
+  s.src.onended = null;
+  if (!sec) return s.line.end();
+  to(s.line.g.gain, 0, sec / 3);
+  try {
+    s.src.stop(ctx.currentTime + sec * 1.5);
+  } catch {
+    // it had ended by itself
+  }
+  s.src.onended = () => s.line.end();
+}
+
+// ---- what goes on ----
+export const loops = new Set();
+export class Loop {
+  constructor(name, how = {}) {
+    this.name = name;
+    this.how = how;
+    this.k = how.k ?? 0;
+    this.v = null;
+    this.real = null;
+    this.x = how.x;
+    this.y = how.y;
+    this.z = how.z;
+    this.gain = how.gain ?? 1;
+    this.pitch = how.pitch ?? 1;
+    this.shut = 0;
+    loops.add(this);
+  }
+  set(q) {
+    for (const k of ['x', 'y', 'z', 'gain', 'pitch', 'cut']) if (q[k] !== undefined) this[k] = q[k];
+    return this;
+  }
+  stop(sec = 0.25) {
+    this.gone = true;
+    loops.delete(this);
+    this.rest(sec);
+  }
+  // a note in the book: how loud it would be now
+  weigh() {
+    const v = (this.v ??= describe(this.name, this.how));
+    v.x = this.x;
+    v.y = this.y ?? ear.y;
+    v.z = this.z;
+    v.gain = this.gain;
+    v.cut = this.cut ?? this.how.cut;
+    v.shut += (this.shut - v.shut) * 0.35;
+    if (v.x === undefined) v.loud = v.gain * v.base;
+    else {
+      const was = v.d;
+      hear(v);
+      // coming nearer it sounds higher, going away lower
+      if (this.real && this.stamp && ctx.currentTime > this.stamp) {
+        const rate = (v.d - was) / (ctx.currentTime - this.stamp);
+        this.shift = abs(rate) < 70 ? 343 / (343 + rate) : 1;
+      }
+    }
+    this.stamp = ctx.currentTime;
+    return v.loud;
+  }
+  wake() {
+    if (this.real || this.wait || this.gone) return;
+    this.wait = true;
+    const n = meta[this.name].n || 1;
+    sound(this.name, this.k % n, (b) => {
+      this.wait = false;
+      if (this.gone || this.real || !this.want) return;
+      const line = new Line(this.v),
+        src = ctx.createBufferSource();
+      this.v.scale = b.gain / this.v.base;
+      src.buffer = b.buffer;
+      src.loop = true;
+      src.connect(line.g);
+      src.start(0, this.how.from ?? Math.random() * b.buffer.duration);
+      b.busy++;
+      this.real = { line, src, b };
+      this.weigh();
+      line.set(0);
+      line.g.gain.cancelScheduledValues(ctx.currentTime);
+      line.g.gain.setValueAtTime(0, ctx.currentTime);
+      this.follow(this.how.rise ?? 0.35);
+    });
+  }
+  follow(k = 0.1) {
+    if (!this.real) return;
+    this.real.line.set(k);
+    to(this.real.src.playbackRate, cl(this.pitch * (this.shift || 1), 0.05, 8), 0.08);
+  }
+  rest(sec = 0.4) {
+    const r = this.real;
+    if (!r) return;
+    this.real = null;
+    to(r.line.g.gain, 0, sec / 3);
+    r.src.stop(ctx.currentTime + sec * 1.4);
+    r.src.onended = () => {
+      r.b.busy--;
+      r.b.used = ctx.currentTime;
+      r.line.end();
+    };
+  }
+}
+
+// ---- engines ----
+export const engines = new Set();
+let seeds = 1;
+export class Motor {
+  constructor(kind, how = {}) {
+    this.kind = kind;
+    this.how = how;
+    Object.assign(this, { x: how.x, y: how.y, z: how.z, gain: how.gain ?? 1, seed: how.seed ?? ++seeds });
+    this.p = { rpm: 0, load: 0, speed: 0, slip: 0, inside: 0, surface: 'asphalt' };
+    this.v = null;
+    this.shut = 0;
+    engines.add(this);
+  }
+  set(q) {
+    const p = this.p;
+    for (const k of ['x', 'y', 'z', 'gain']) if (q[k] !== undefined) this[k] = q[k];
+    for (const k in p) if (q[k] !== undefined) p[k] = q[k];
+    return this;
+  }
+  start() {
+    this.off = false;
+    this.how.ref ??= 3.2;
+    if (ctx && this.p.speed < 1)
+      shot('starter', { x: this.x, y: this.y, z: this.z, bus: this.mine() ? 'own' : 'vehicles', gain: 0.8 });
+    this.crank = ctx ? ctx.currentTime + 0.6 : 0;
+    return this;
+  }
+  stop(sec = 0.5) {
+    this.gone = true;
+    engines.delete(this);
+    if (this.real) {
+      const { node } = this.real;
+      to(node.parameters.get('rpm'), 0, sec / 4);
+      to(node.parameters.get('speed'), 0, sec / 4);
+    }
+    this.rest(sec);
+  }
+  // the vehicle the player sits in is not behind the windscreen
+  mine() {
+    return (
+      this.how.own ?? (this.x === undefined || (ear.me && hypot(this.x - ear.me.x, this.z - ear.me.z) < 2.6 && ear.me.riding))
+    );
+  }
+  weigh() {
+    const v = (this.v ??= {
+      ...describe('', this.how, { level: this.mine() ? -9.5 : -2, ref: 3.2, reach: 420 }),
+      bus: this.how.bus || (this.mine() ? 'own' : 'vehicles'),
+    });
+    v.x = this.x;
+    v.y = this.y ?? ear.y;
+    v.z = this.z;
+    v.gain = this.gain;
+    v.shut += (this.shut - v.shut) * 0.35;
+    if (v.x === undefined) return (v.loud = v.gain * v.base);
+    const was = v.d;
+    hear(v);
+    if (this.stamp && ctx.currentTime > this.stamp) {
+      const rate = (v.d - was) / (ctx.currentTime - this.stamp);
+      this.shift = abs(rate) < 70 ? (this.shift ?? 1) * 0.5 + 0.5 * (343 / (343 + rate)) : 1;
+    }
+    this.stamp = ctx.currentTime;
+    return v.loud * (0.15 + 0.85 * max(this.p.load, this.p.rpm / 5000, this.p.speed / 30));
+  }
+  wake() {
+    if (this.real || !worklet) return;
+    const line = new Line(this.v),
+      node = new AudioWorkletNode(ctx, 'engine', {
+        numberOfInputs: 0,
+        outputChannelCount: [1],
+        processorOptions: { kind: this.kind, seed: this.seed },
+      });
+    node.connect(line.g);
+    this.real = { line, node, surface: '' };
+    line.set(0);
+    line.g.gain.cancelScheduledValues(ctx.currentTime);
+    line.g.gain.setValueAtTime(0, ctx.currentTime);
+    this.follow(0.06);
+  }
+  follow(k = 0.05) {
+    if (!this.real) return;
+    const { line, node } = this.real,
+      { p } = this,
+      cranking = this.crank > ctx.currentTime;
+    line.set(k);
+    to(node.parameters.get('rpm'), this.off || cranking ? 0 : p.rpm * (this.shift || 1), 0.03);
+    for (const q of ['load', 'speed', 'slip', 'inside']) to(node.parameters.get(q), p[q], 0.05);
+    if (p.surface !== this.real.surface) node.port.postMessage((this.real.surface = p.surface));
+  }
+  rest(sec = 0.3) {
+    const r = this.real;
+    if (!r) return;
+    this.real = null;
+    to(r.line.g.gain, 0, sec / 3);
+    setTimeout(() => {
+      r.node.port.postMessage('end');
+      r.node.disconnect();
+      r.line.end();
+    }, sec * 1500);
+  }
+}
+
+// somebody else's node, given a place
+export const placed = new Set();
+export class Place {
+  constructor(node, how) {
+    this.v = { ...describe('', how, { level: 0 }), base: 1 };
+    this.line = new Line(this.v);
+    node.connect(this.line.g);
+    this.node = node;
+    placed.add(this);
+    this.set({});
+  }
+  set(q) {
+    Object.assign(this.v, q);
+    if (this.v.x === undefined) this.v.loud = this.v.gain;
+    else hear(this.v);
+    this.line.set(0.06);
+    return this;
+  }
+  stop() {
+    placed.delete(this);
+    this.node.disconnect(this.line.g);
+    this.line.end();
+  }
+}
+
+// ---- the echo ----
+let rooms = [null, null],
+  now = 0;
+export function room(name) {
+  if (count.room === name) return;
+  count.room = name;
+  const enter = (b) => {
+    if (count.room !== name) return;
+    const old = rooms[now];
+    now = 1 - now;
+    if (old) {
+      to(old.g.gain, 0, 0.35);
+      setTimeout(() => (wet.disconnect(old.c), setTimeout(() => (old.c.disconnect(), old.g.disconnect()), 4000)), 2000);
+    }
+    rooms[now] = null;
+    if (!b) return;
+    const c = ctx.createConvolver();
+    c.normalize = false;
+    c.buffer = b.buffer;
+    const g = G(0, outside);
+    c.connect(g);
+    wet.connect(c);
+    to(g.gain, wets[name] * 0.5, 0.35);
+    rooms[now] = { c, g };
+  };
+  if (name) need('room ' + name, { room: name, small, sr: ctx.sampleRate }, enter);
+  else enter(null);
+}
+
+// ---- stepping back, and lids ----
+const ducked = {};
+export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music']) {
+  for (const b of which) {
+    if (!bus[b]) continue;
+    const until = ctx.currentTime + sec;
+    if (ducked[b]?.until > until && ducked[b].k <= k) continue;
+    ducked[b] = { until, k };
+    to(bus[b].gain, SHARE[b] * (1 - k), 0.06);
+  }
+}
+const unduck = () => {
+  for (const b in ducked)
+    if (ducked[b].until < ctx.currentTime) {
+      to(bus[b].gain, SHARE[b], 0.35);
+      delete ducked[b];
+    }
+};
+// 0 open, 1 closed; water: the head is under
+export function cover(k, water) {
+  to(lid.frequency, water ? 420 : 20000 * pow(0.11, k), 0.08);
+  to(outside.gain, water ? 0.8 : 1 - 0.5 * k, 0.1);
+}
+
+// ---- a few times a second: who sounds ----
+let turn = 0;
+export function mix(engineFrames) {
+  unduck();
+  const L = [...loops].filter((l) => meta[l.name]),
+    beds = [];
+  let n = 0;
+  for (const l of L) {
+    l.weigh();
+    if (l.x === undefined) beds.push(l);
+  }
+  for (const l of beds) {
+    l.want = l.v.loud > 0.0006;
+    if (l.want) n++;
+    l.want ? (l.wake(), l.follow(l.how.slow ?? 0.5)) : l.rest(1.5);
+  }
+  count.beds = n;
+  const P = L.filter((l) => l.x !== undefined).sort((a, b) => b.v.loud * (b.real ? 1.3 : 1) - a.v.loud * (a.real ? 1.3 : 1));
+  n = 0;
+  P.forEach((l, i) => {
+    l.want = i < CAP.loops && l.v.loud > 0.0005;
+    if (l.want) n++;
+    l.want ? (l.wake(), l.follow()) : l.rest();
+  });
+  count.loops = n;
+  const M = [...engines];
+  for (const e of M) e.rank = e.weigh() * (e.real ? 1.3 : 1) * (e.mine() ? 50 : 1);
+  M.sort((a, b) => b.rank - a.rank);
+  n = 0;
+  M.forEach((e, i) => {
+    const want = i < CAP.engines && e.v.loud > 0.001;
+    if (want) n++;
+    want ? (e.wake(), e.follow()) : e.rest();
+  });
+  count.engines = n;
+  // two or three looks through the walls each time, one after the other
+  const sees = [...P.slice(0, CAP.loops), ...M.slice(0, CAP.engines)].filter((q) => q.x !== undefined);
+  for (let i = 0; i < 3 && sees.length; i++) {
+    const q = sees[turn++ % sees.length];
+    q.shut = blocked(q.v);
+  }
+  for (const s of shots)
+    if (s.line && s.v.x !== undefined) {
+      hear(s.v);
+      s.line.set(0.05);
+    }
+  for (const p of placed) p.set({});
+}
+// between two mixes: what moves fast
+export function quick() {
+  for (const e of engines) if (e.real) (e.weigh(), e.follow(0.03));
+}
+export function shift(dx, dz) {
+  for (const s of [...loops, ...engines, ...shots.map((s) => s.v), ...[...placed].map((p) => p.v)])
+    if (s.x !== undefined) {
+      s.x += dx;
+      s.z += dz;
+    }
+}

@@ -61,4 +61,21 @@ for (const w of names) {
   for (const k in sum) sum[k] = Math.round(sum[k] * 10) / 10;
   console.log(id, Math.round(ms) + ' ms', JSON.stringify(sum));
 }
+// the far view of a frame, if one has been made: everything in it near its frame and none of it in the air
+const { mapIndex } = await import('../../js/land/mapfiles.js');
+for (const k of ((await mapIndex(new URL('th/map/', root).href)).far || []).slice(0, 2)) {
+  const [X, Z] = k.split('_').map(Number),
+    r = await new Promise((ok) => ((answer = ok), self.onmessage({ data: { id: 'far ' + k, beyond: [X, Z] } })));
+  assert(!r.err, `${k}: ${r.err}`);
+  let boxes = 0,
+    dots = 0;
+  for (const q of Object.values(r.sky)) boxes += q.a.length / 4;
+  for (const q of Object.values(r.major))
+    if (q.g)
+      for (let i = 0; i < q.g.p.length; i += 3, dots++) {
+        const [x, y, z] = q.g.p.subarray(i, i + 3);
+        assert(Math.max(Math.abs(x), Math.abs(z)) < 60000 && Math.abs(y - land.distant(X * 80000 + x, -Z * 80000 - z)) < 60, `${k}: ${[x, y, z]}`); // prettier-ignore
+      }
+  console.log('far', k, { squares: Object.keys(r.major).length, boxes, dots });
+}
 console.log('worker ok');
