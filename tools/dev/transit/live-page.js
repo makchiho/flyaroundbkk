@@ -121,6 +121,28 @@ T.lunch = async (id, s, o = {}) => {
   }
   return 'nobody';
 };
+// among the balloons of a field: u seconds after the first has gone up, looking `yaw` (degrees from north) past the one that hangs nearest
+// to the others, `away` metres behind it
+T.dawn = async (which, u, { yaw = 250, away = 70, side = 22, up = 4, pit = -3, fov = 60 } = {}) => {
+  const { FIELDS, where } = await import(new URL('js/th/transit/balloons.js', document.baseURI).href),
+    f = FIELDS[which];
+  await T.goto(f.E, f.N, yaw);
+  T.clock = Math.ceil(T.clock / 2400) * 2400 + u;
+  const all = [],
+    r = (yaw * Math.PI) / 180,
+    d = [Math.sin(r), Math.cos(r)];
+  for (let i = 0; i < f.n; i++) {
+    const o = {};
+    if (where(f, i, T.clock, o)) all.push({ i, E: o.E, N: o.N, up: o.up });
+  }
+  // the hindmost as seen that way, so that all the others are in front
+  all.sort((a, b) => (a.E - b.E) * d[0] + (a.N - b.N) * d[1]);
+  const q = all[0],
+    ground = play.me.y;
+  T.eye(q.E - d[0] * away + d[1] * side, q.N - d[1] * away - d[0] * side, ground + q.up + up, yaw, pit, fov);
+  await T.settle(80);
+  return { ground, all: all.map((q) => [q.i, q.E - f.E, q.N - f.N, q.up].map(Math.round)) };
+};
 // leaning out of a door while the train runs where the line is `s` metres long: o: { kind, way, left: which side, back: share of the train
 // that is ahead, out: metres from the middle, up: over the rails, turn: degrees outwards from the way it goes, pit, fov }
 T.lean = async (id, s, o = {}) => {
