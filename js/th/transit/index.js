@@ -482,6 +482,7 @@ export async function init() {
           o.init();
           v.init().catch(tell);
           parts.push(v.update);
+          actors.push(v.draw);
           transit.street = v;
           q.init();
           w.init();

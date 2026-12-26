@@ -20,14 +20,14 @@ const seated = new Map(), // id -> { p, part, seat, trip }
 let trip = null,
   due = 0,
   seller = null;
-export const share = (kind) => ({ road: 0, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
+export const share = (kind) => ({ road: 0, bus: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
   let h = 7;
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   return h;
 };
 /** is that seat of a train somebody else's? */
-export const taken = (key, part, i, kind) => dice(hash(key), part, i, 11) < share(kind);
+export const taken = (key, part, i, kind) => (kind === 'bus' && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);
@@ -105,7 +105,7 @@ function fill(eye, w) {
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
       if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
-      want.push([d, id, i, n, s]);
+      want.push([s.crew ? 0 : d, id, i, n, s]);
     });
   });
   want.sort((a, b) => a[0] - b[0]);

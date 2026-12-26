@@ -113,7 +113,7 @@ let now = null, // where the train is in this frame
 const part = () => me.trip.parts[me.part];
 const seats = () => {
   const own = part().model.seats;
-  if (own) return own;
+  if (own) return own.filter((s) => !s.crew);
   const p = poolFor(part().name, 0);
   return p ? [...(p.seats || []), ...(p.beds || [])] : [];
 };
