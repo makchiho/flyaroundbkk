@@ -6,7 +6,8 @@
 //          dry: true no water of the map within it: the place draws its own pond] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   ground [{ poly, kind: 3 }]: what covers the ground there, a KIND of js/land/index.js, instead of what the map says (a bare cape under grass)
-//   clear  [[[x, z], ...] | { poly, roads: true }]: outlines without the map's houses and trees, and without its roads if it says so
+//   clear  [[[x, z], ...] | { poly, roads: true, grass: true }]: outlines without the map's houses, trees and blades of grass; roads: also without
+//          its roads; grass: the blades stay
 import { list } from './list.js';
 import { site } from './site.js';
 const SIDE = 1000; // metres: squares by which places are found
@@ -19,7 +20,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, box: boxOf(c.poly || c) })), ground: p.ground || [], y: p.level ?? null }; // prettier-ignore
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), ground: p.ground || [], y: p.level ?? null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -119,14 +120,16 @@ export function covers(E, N) {
   }
   return 0;
 }
-/** Does something of the map stay at this point? what: 'house', 'tree' or 'road' */
+/** Does something of the map stay at this point? what: 'house', 'tree', 'blade' or 'road' */
 export function kept(E, N, what) {
   const L = near(E, N);
   if (!L) return true;
   for (const q of L) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
-    for (const c of q.clear) if ((what !== 'road' || c.roads) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0) return false;
+    for (const c of q.clear)
+      if ((what !== 'road' || c.roads) && !(what === 'blade' && c.grass) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0)
+        return false;
   }
   return true;
 }

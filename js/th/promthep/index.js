@@ -12,7 +12,8 @@ import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
 import { square, indented } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
-export { place } from './place.js';
+import { place } from './place.js';
+export { place };
 const { PI, sin, cos, atan2, max, hypot } = Math;
 const SEA = -42.3; // the sea lies so far under the way up
 const LIGHT = [40, 48], LEVEL = 7.6, SHRINE = [-0.5, -25.6], TERRACE = 15.7; // prettier-ignore
@@ -32,6 +33,9 @@ const EDGE = [
   [29.6, 82],
 ]; // prettier-ignore the wall round the terrace
 
+const inside = (P, x, z) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if (b > z !== d > z && x < a + ((z - b) / (d - b)) * (c - a)) on = !on; } return on; }; // prettier-ignore
+const toLine = ([a, b], [c, d], x, z) => { const u = c - a, v = d - b, t = max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); return hypot(x - a - u * t, z - b - v * t); }; // prettier-ignore
+
 export function build(P) {
   const y = P.ground, sea = (x, z) => y(x, z) < SEA + 0.35; // prettier-ignore
   P.skin(SKIN);
@@ -46,7 +50,11 @@ export function build(P) {
   P.part('museum', { near: 40, close: 14, cast: false }, (g) => { if (g.fine) at(g, museum); }); // prettier-ignore
   P.moves('lens', { at: [LIGHT[0], LEVEL + LANTERN, LIGHT[1]], far: 2600, cast: false }, (g) => g.ink('lamp', 0xfff0c8, { p: 1 }).both((g) => g.ball(0.18, 0, 0, 0.3, 0.42, 0.1, 10)).ink('bronze').box(0, -0.62, 0, 0.3, 0.3, 0.3), (o, t) => { o.rotation.y = t * 0.7; }); // prettier-ignore
   P.lamp(LIGHT[0], LEVEL + LANTERN + 0.2, LIGHT[1], 1.4, 0xfff0d0);
-  for (const x of [-7, -2]) P.lamp(LIGHT[0] + x, LEVEL + FLOOR + HIGH - 0.6, LIGHT[1], 0.8, 0xffe0b0, { spark: false, r: 9 });
+  for (const x of [-7, -2])
+    P.lamp(LIGHT[0] + x, LEVEL + FLOOR + HIGH - 0.6, LIGHT[1], 0.8, 0xffe0b0, {
+      spark: false,
+      r: 9,
+    });
 
   // ---- Brahma among the elephants ----
   const [sx, sz] = SHRINE, sy = -4.4; // prettier-ignore
@@ -92,14 +100,30 @@ export function build(P) {
   P.copies('elephant', { near: 40, close: 9, far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
 
   // ---- the terrace over the sea, its wall to sit on ----
-  const L = [[-15.4, 66], [-12.6, 88], [8.6, 96.4], [24.8, 89.6], [4.8, 30], [0, 6], [-12, 24], [-13, 46], [27, 44], [-20, -30], [11, -18], [9, -34], [-10.6, -19]]; // prettier-ignore the lamps
+  const L = [
+    [-15.4, 66],
+    [-12.6, 88],
+    [8.6, 96.4],
+    [24.8, 89.6],
+    [4.8, 30],
+    [0, 6],
+    [-12, 24],
+    [-13, 46],
+    [27, 44],
+    [-20, -30],
+    [11, -18],
+    [9, -34],
+    [-10.6, -19],
+  ]; // prettier-ignore the lamps
   const up = TERRACE + 0.12;
   P.part('terrace', { near: 260, close: 26 }, (g) => {
     P.paving(g, [[-15.8, 62.4], [2, 66.4], [18.8, 72.4], [29.6, 80.2], [26.8, 89.8], [16, 96.8], [2, 97.8], [-10.6, 92], [-17.6, 78]], { mat: 'tiles', colour: 0xb98a6c, ink: { age: 0.55 }, y: TERRACE, lift: 0.12 }); // prettier-ignore
     g.ink('wash', 0xf4efe2, { age: 0.62, glow: 0.7 }).sweep([[-0.25, -1.4], [0.25, -1.4], [0.25, 0.42], [0.32, 0.44], [0.32, 0.55], [-0.32, 0.55], [-0.32, 0.44], [-0.25, 0.42], [-0.25, -1.4]].reverse(), EDGE.map(([x, z]) => [x, TERRACE + 0.05, z])); // prettier-ignore
     if (!g.fine) return;
     // a compass laid into the floor: eight points, the long one to the north
-    g.solid(false).push().move(5, up + 0.012, 83.5);
+    g.solid(false)
+      .push()
+      .move(5, up + 0.012, 83.5);
     const ring = (r) => Array.from({ length: 40 }, (_, i) => [r * cos((-i / 40) * 2 * PI), r * sin((-i / 40) * 2 * PI)]);
     g.ink('terrazzo', 0x8a5a48, { age: 0.4 }).flat(ring(3.4), 0).ink('terrazzo', 0xe0d4bc, { age: 0.4 }).flat(ring(3.15), 0.004);
     for (const [n, l, w, dark, pale] of [[4, 2.1, 0.5, 0x4a6a78, 0xa8c0c4], [4, 3, 0.62, 0x7a2f24, 0xd8a860]]) for (let i = 0; i < n; i++) { g.push().turn(i * 90 + (l < 3 ? 45 : 0)).move(0, l < 3 ? 0.008 : 0.012, 0); const q = l + (l === 3 && i === 2 ? 0.6 : 0); g.ink('terrazzo', dark).tri([0, 0, 0], [0, 0, q], [w, 0, w]).ink('terrazzo', pale).tri([0, 0, 0], [-w, 0, w], [0, 0, q]).pop(); } // prettier-ignore
@@ -107,7 +131,12 @@ export function build(P) {
     [['fruit', 21, 74.6, 215, 0xd8443a], ['food', 17.4, 72.4, 208, 0xe8a030], ['food', 13, 70.4, 205, 0x2a8a7a]].forEach(([goods, x, z, a, colour], i) => g.at(x, up, z, a - 180, 1, (g) => stall(g, 2.3, { goods, cover: 'parasol', colour, seed: i + 4 }))); // prettier-ignore
     for (const [x, z, a] of [[-12, 78, -100], [-7.4, 89, -140], [6, 94.4, 180], [18, 92.4, 160]]) g.at(x, up, z, a + 180, 1, (g) => bench(g, 2.2)); // prettier-ignore
     for (const [x, z] of [[-13.4, 64.6], [27.4, 80.8], [6.6, 68.6], [12.4, 71]]) g.at(x, up, z, 0, 1, (g) => pot(g, 0.8)); // prettier-ignore
-    for (const [x, z, a] of [[-15.6, 80, -100], [0, 96, 188], [20, 93.4, 150]]) g.at(x, up, z, a, 1, telescope);
+    for (const [x, z, a] of [
+      [-15.6, 80, -100],
+      [0, 96, 188],
+      [20, 93.4, 150],
+    ])
+      g.at(x, up, z, a, 1, telescope);
     // what people have put down beside them on the wall: bottles, a flask, a bag, slippers under it
     if (g.close) for (let i = 0; i < 26; i++) { const e = 1 + (i * 7) % 10, k = rough(i * 3.3, 2), [a, b] = [EDGE[e], EDGE[e + 1]], x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; i % 3 ? g.ink('glaze', [0xe8f0f0, 0xd8542a, 0x3a8a5a][i % 3 + (i % 2)] ?? 0x3a8a5a).at(x, TERRACE + 0.6, z, 0, 1, (g) => g.round([[0.035, 0], [0.035, 0.15], [0.014, 0.19], [0.014, 0.22], [0, 0.22]], 7)) : g.ink('cloth', [0x2a3a5a, 0xc87a3a, 0x5a5a4a][i % 4] ?? 0x4a3a3a).at(x, TERRACE + 0.6, z, i * 40, 1, (g) => g.box(0, 0, 0, 0.34, 0.24, 0.2, { top: 0.75 })); } // prettier-ignore
     for (const [x, z] of L.slice(0, 4)) g.at(x, up, z, 0, 1, (g) => lampPost(g, 3.4));
@@ -115,14 +144,26 @@ export function build(P) {
 
   // ---- the ways, the trail down the back of the cape, and what stands along them ----
   P.part('ways', { near: 420, solid: false, cast: false }, (g) => {
-    const o = { mat: 'slabs', colour: 0xa8957e, edge: g.fine ? 0.1 : 0, lift: 0.09, ink: { age: 0.5 } };
+    const o = {
+      mat: 'slabs',
+      colour: 0xa8957e,
+      edge: g.fine ? 0.1 : 0,
+      lift: 0.09,
+      ink: { age: 0.5 },
+    };
     P.path(g, [[1.7, -13.5], [1.6, -4], [1.4, 7.2], [3.4, 24], [6, 42], [9, 56], [9.6, 69]], 3, { ...o, smooth: 2 }); // prettier-ignore
     P.path(g, [[-15, 10], [-14.6, 30], [-14.8, 48], [-14.4, 62.5]], 3.4, o); // prettier-ignore
     P.path(g, [[-15, 10], [-18.6, -4.4], [-23.8, -14.8], [-23.8, -19.3], [-21.8, -52.4]], 3.4, o); // prettier-ignore
     P.path(g, [[-23.8, -19.3], [-12.4, -21.7]], 2.4, o); // prettier-ignore
     P.path(g, [[-2.4, -37], [-9.1, -38.6], [-13.1, -61.1], [-5.4, -72.5], [-2.9, -81.6], [6.9, -99.5], [24.6, -93.4], [61.7, -81.1], [75, -77.1]], 2.2, { ...o, edge: 0 }); // prettier-ignore
     P.path(g, [[8, 50], [20, 47.4], [28, 48]], 2.4, o); // prettier-ignore
-    P.path(g, TRAIL, 1.5, { mat: 'mud', colour: 0xa8845c, lift: 0.07, smooth: g.fine ? 2 : 0, step: g.fine ? 3 : 6 });
+    P.path(g, TRAIL, 1.5, {
+      mat: 'mud',
+      colour: 0xa8845c,
+      lift: 0.07,
+      smooth: g.fine ? 2 : 0,
+      step: g.fine ? 3 : 6,
+    });
   });
   // a rail along the way on the western edge
   const LINE = [[-24.4, -52], [-26.4, -20], [-21, -5], [-17.6, 10], [-17.2, 30], [-17.4, 48], [-17.4, 61]], posts = []; // prettier-ignore
@@ -141,6 +182,22 @@ export function build(P) {
   const palms = [], back = [[-50, 100], [-20, 104], [-14, 130], [-34, 180], [-50, 240], [-90, 300], [-140, 345], [-190, 400], [-250, 432], [-280, 420], [-180, 345], [-140, 300], [-128, 250], [-100, 200], [-92, 150]]; // prettier-ignore
   P.scatter(back, 8.5, (x, z, q, r) => palms.push([x, y(x, z), z, r() * 360, 0.62 + 0.6 * r()]), { seed: 5, keep: (x, z) => y(x, z) > SEA + 9 && rough(x * 0.035 + 3, z * 0.035) > 0.44 && TRAIL.every(([a, b]) => hypot(a - x, b - z) > 2.4) }); // prettier-ignore
   for (const [x, z, s] of [[-24, 86, 1.05], [-27, 70, 0.9], [34, 88, 1], [37, 79, 0.85], [31, 70, 1.1], [-30, 44, 0.9], [-28, 20, 1], [22, 60, 0.95], [-33, 92, 0.8], [-38, 110, 1.1], [-31, 121, 0.7], [-52, 128, 0.95], [-46, 98, 1.15]]) palms.push([x, y(x, z), z, x * 31, s]); // prettier-ignore
+  // tall grass, gold in the dry months, over the back and down the western side; the trail is trodden into it
+  const FIELD = place.ground[0].poly,
+    TOP = place.pads[3].poly;
+  P.part('meadow', { near: 420, close: 0, solid: false, cast: false }, (g) => {
+    const s = g.fine ? 3 : 11, lift = g.fine ? 0.13 : 0.5, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
+    const h = (i, j) => { const k = i * 4096 + j; if (!H.has(k)) H.set(k, y(X0 + i * s, Z0 + j * s)); return H.get(k); }; // prettier-ignore
+    g.ink('lawn', 0x8f8440, { p: 0.55, age: 0.8 });
+    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
+      if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;
+      const q = [h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)], low = Math.min(...q); // prettier-ignore
+      if (low < SEA + 4.5 || max(...q) - low > s * 1.05 || (g.fine && TRAIL.some(([a, b], k) => k && toLine(TRAIL[k - 1], [a, b], x, z) < 1.9))) continue; // prettier-ignore
+      g.face(v(i, j), v(i, j + 1), v(i + 1, j)), g.face(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
+    }
+  }); // prettier-ignore
   P.copies('sugar palm', { near: 130, close: 22, far: 1600, solid: false }, sugarPalm, palms);
   // bushes in the grass, thicker towards the wind's lee in the east
   const BUSH = [[-60, 100], [40, 104], [54, 150], [0, 180], [-60, 250], [-110, 310], [-190, 396], [-260, 424], [-190, 350], [-130, 250], [-110, 150]]; // prettier-ignore

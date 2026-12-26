@@ -231,7 +231,7 @@ export class Place {
     this.later(() =>
       this.run(build(this), () => {
         const { pads = [], clear = [] } = this.spec,
-          c = [...pads.flatMap((p) => p.poly || [[p.x - p.r, p.z - p.r], [p.x + p.r, p.z + p.r]]), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+          c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = Math.hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
           x = c.map((p) => p[0]),
           z = c.map((p) => p[1]);
         this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
@@ -520,7 +520,9 @@ export class Place {
     t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = [
       this.mesh(t, level, true, c.own, c.name),
-      ...(level < 2 && c.cast !== false ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
+      ...(level < 2 && c.cast !== false
+        ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)]
+        : []),
     ];
     if (level === 0 && c.cast !== false)
       m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && b[4] - b[1] > tx * 1.5 && !!t.instanceCount));

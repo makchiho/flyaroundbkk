@@ -104,7 +104,7 @@ export function draw({ camera, high, sees, px }) {
   for (const r of rings) {
     const s = r.side,
       list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
-        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'tree'))) return null;
+        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'blade'))) return null;
         const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
         span[0] = y - 2.5 - s * 0.3;
         span[1] = y + 3.5 + s * 0.3;
