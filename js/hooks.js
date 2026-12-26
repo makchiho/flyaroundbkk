@@ -59,6 +59,17 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
+let held = null;
+export const unseen = (f) => {
+  const j = { f, of: owner };
+  (held || jobs).push(j);
+  return j;
+};
+export const hold = (on) => {
+  if (on) held ??= [];
+  else if (held) (jobs.push(...held), (held = null));
+};
 export const from = (name, f) => {
   const was = owner;
   owner = name;

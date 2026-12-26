@@ -2,7 +2,7 @@
 // corners go to the graphics card (hooks.shape in js/engine.js) and is read by soup.js, a slice at a time.
 import { list } from '../th/list.js';
 import { site } from '../th/site.js';
-import { hooks, jobs, later } from '../hooks.js';
+import { hooks, jobs, unseen } from '../hooks.js';
 import { O, home } from '../land/frame.js';
 import * as solid from './solid.js';
 import arun from '../lm/arun/clear.js';
@@ -92,8 +92,7 @@ function shape(g, name = '', { flat = false, mesh = null } = {}) {
     if (mesh) seen.push({ id, mesh, put, box: s.box, on: true });
   };
   // it belongs to the place that is being built, so that far ones wait
-  later(work);
-  const { of } = jobs.at(-1);
+  const { of } = unseen(work);
 }
 hooks.shape.push(shape);
 // runs a generator a step a job
@@ -104,8 +103,7 @@ function soon(steps, then) {
     if (done) then(value);
     else jobs.unshift({ f: go, of });
   };
-  later(go);
-  ({ of } = jobs.at(-1));
+  ({ of } = unseen(go));
 }
 for (const foot of [arun, palace, pho].flat()) {
   const [X, Y] = [0, 1].map((k) => foot.map((p) => p[k]));

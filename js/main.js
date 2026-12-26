@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue } from './hooks.js';
+import { sheets, waiting, queue, hold } from './hooks.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
 import { home } from './land/frame.js';
@@ -162,7 +162,9 @@ async function boot() {
       }
   };
   Tr.init();
-  await initMods({ E, C, Tr, ll, still });
+  const about = { E, C, Tr, ll, still };
+  if (!still) hold(true);
+  await initMods(about, still ? undefined : false);
   json('river.json').then((P) => E.setRiver(P || []));
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
@@ -353,6 +355,8 @@ async function boot() {
         page.begin();
         $('#load').classList.add('done');
         gov.pause(2000);
+        hold(false);
+        initMods(about, true);
       }
     }
   };

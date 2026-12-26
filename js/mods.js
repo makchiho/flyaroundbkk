@@ -19,7 +19,25 @@ import { life as transit } from './th/transit/index.js';
 import * as missions from './play/missions/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, online, hud, missions };
+export const mods = {
+  weather,
+  rooftops,
+  signs,
+  rail: {},
+  streets,
+  people,
+  air,
+  lens,
+  bird,
+  sound,
+  hero: {},
+  places,
+  sites: {},
+  play,
+  online,
+  hud,
+  missions,
+};
 mods.transit = transit; // after play, which may be sitting in one of its trains
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */
 export const handmade = () =>
@@ -27,17 +45,26 @@ export const handmade = () =>
     Object.assign(mods, m.mods);
     return m.landmarks;
   });
-export async function initMods(ctx) {
-  for (const k in mods)
+// The game is set up once the city is on show: the first picture does without it
+const GAME = new Set(['play', 'online', 'hud', 'missions', 'transit']);
+const up = new Set();
+/** game: undefined: everything, false: all but the game, true: the game, a part a frame */
+export async function initMods(ctx, game) {
+  for (const k in mods) {
+    if (game !== undefined && GAME.has(k) !== game) continue;
+    if (game) await new Promise((r) => setTimeout(r, 30));
     try {
       await mods[k].init?.(ctx);
     } catch (e) {
       console.error('mod', k, e.stack || e);
     }
+    up.add(k);
+    if (game && k === 'hud') mods.play.notice();
+  }
 }
 const update1 = guard('mod', (k, dt, eye) => mods[k].update?.(dt, eye));
 const OURS = new Set(['rail', 'hero', 'sites']); // what was made by hand for Bangkok rests while the scene is measured from another frame
 export function updateMods(dt, eye) {
-  for (const k in mods) if (home() || !OURS.has(k)) update1(k, dt, eye);
+  for (const k in mods) if (up.has(k) && (home() || !OURS.has(k))) update1(k, dt, eye);
   updateProps(eye);
 }

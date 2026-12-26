@@ -1,6 +1,7 @@
-// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor] [--profile] [--after 30, seconds, one more look]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
-// card is not a real one: how long the shaders take says nothing, so the seconds of the line stand by themselves.
+// card is not a real one: the moment of being on show swings from 40 to 130 s with the same files. What can be compared is `spent` and `stood` (the
+// page's own count, js/main.js), when a file is asked for, and with --profile what the page's scripts work on until the city is on show.
 const S = process.env.THAI || process.env.HOME + '/thai',
   { chromium } = require('playwright'),
   { slot, free } = require(S + '/tools/queue.js');
@@ -66,6 +67,12 @@ const server = require('http').createServer((q, res) => {
     p = await ctx.newPage(),
     c = await ctx.newCDPSession(p);
   if (opt('slow', 0)) await c.send('Emulation.setCPUThrottlingRate', { rate: +opt('slow', 1) });
+  if (a.includes('--profile')) {
+    await c.send('Profiler.enable');
+    await c.send('Profiler.setSamplingInterval', { interval: 1000 });
+    await c.send('Profiler.start');
+  }
+  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 300)));
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   const began = Date.now(),
     shots = [];
@@ -81,8 +88,36 @@ const server = require('http').createServer((q, res) => {
   }
   const done = await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, { timeout: 400000 }).then(() => true, () => false); // prettier-ignore
   const shown = (Date.now() - began) / 1000;
+  if (a.includes('--profile')) {
+    const { profile } = await c.send('Profiler.stop'),
+      by = new Map(profile.nodes.map((n) => [n.id, n])),
+      self = new Map(),
+      whole = new Map(),
+      name = (n) =>
+        `${n.callFrame.functionName || '(nameless)'} ${n.callFrame.url.replace(home, '')}:${n.callFrame.lineNumber + 1}`,
+      add = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+    for (const n of profile.nodes) for (const k of n.children || []) by.get(k).up = n;
+    profile.samples.forEach((id, i) => {
+      const ms = profile.timeDeltas[i] / 1000,
+        seen = new Set();
+      add(self, name(by.get(id)), ms);
+      for (let n = by.get(id); n; n = n.up) if (!seen.has(name(n))) (seen.add(name(n)), add(whole, name(n), ms));
+    });
+    for (const [t, m] of [
+      ['by themselves', self],
+      ['with all they call', whole],
+    ]) {
+      console.log(`milliseconds, ${t}:`);
+      for (const [k, v] of [...m].sort((x, y) => y[1] - x[1]).slice(0, 45)) console.log(`${v.toFixed(0).padStart(8)}  ${k}`);
+    }
+  }
   await shot('shown');
   console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => window.B?.load))); // prettier-ignore
+  if (a.includes('--after')) {
+    await new Promise((r) => setTimeout(r, +opt('after', 30) * 1000));
+    await shot('after');
+    console.log('then:', JSON.stringify(await p.evaluate(() => ({ mode: B.mods.play.play.mode, play: !!B.mods.play.play.ctx, screen: !!B.mods.hud.hud?.S, stories: !!B.mods.play.play.missions, flying: B.mods.bird.flying(),  jobs: B.queue().left })))); // prettier-ignore
+  }
   const all = L.filter((q) => q.to && q.to < shown).sort((x, y) => x.to - y.to),
     load = await p.evaluate(() => window.B?.load),
     sum = (l) => l.reduce((n, q) => n + q.bytes, 0),
