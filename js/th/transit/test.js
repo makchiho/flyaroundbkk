@@ -120,6 +120,49 @@ export async function line(id, s, o = {}) {
   await look({ up: 1.7, pit: 0, far: 25, ...o, x: eye.x, z: eye.z, y: eye.y, yaw: eye.yaw });
   console.log(JSON.stringify(T.count()));
 }
+// beside a pier: await port('phiphi', 1, { off, along, up, turn, t }): so many metres out from the shore, turned from the way to the land
+export async function port(id, i, o = {}) {
+  if (!T.transit.ready) await T.init();
+  while (!T.transit.boats) await wait(30);
+  const v = T.transit.boats.find((q) => q.id === id),
+    q = v.stations[i],
+    c = Math.cos(q.out),
+    s = Math.sin(q.out),
+    off = o.off ?? 60,
+    al = o.along ?? 0,
+    e = q.E + c * off - s * al,
+    n = q.N + s * off + c * al,
+    [x, z] = frameOf(e, n);
+  O.x = x;
+  O.z = z;
+  lined = true;
+  row = [];
+  if (o.t !== undefined) now = o.t;
+  Object.assign(eye, {
+    x: e - x,
+    z: -n - z,
+    y: 0,
+    up: 2.5,
+    pit: 0,
+    far: 60,
+    yaw: 90 - (Math.atan2(-s, -c) + (o.turn ?? 0) * R) / R,
+  });
+  for (let i = 0; i < 700; i++) {
+    pose();
+    E.stream(E.camera.position, focus);
+    T.update(0, E.camera.position);
+    await wait(20);
+    if (i > 30 && land.ready(eye.x, eye.z) && E.idle() && T.settled()) break;
+  }
+  await look({ up: 2.5, ...o, x: eye.x, z: eye.z, y: 0, yaw: eye.yaw });
+  console.log(JSON.stringify(T.count()));
+}
+// the clock when a boat lies at that pier, `later` seconds after it came
+export function berth(id, i, later = 30, after = 3e7) {
+  const v = T.transit.boats.find((q) => q.id === id),
+    c = v.calls.find((c) => c.station === v.stations[i]);
+  return after + ((c.come + later - v.since(0, after) + v.round) % v.round);
+}
 export async function meet(id, s, kind = null, after = 3e7) {
   const l = await load(id);
   if (typeof s === 'string') s = l.stations.find((q) => q.en === s || q.th === s).s;
@@ -167,5 +210,26 @@ E.camera.fov = 50;
   await land.need?.(e, n, 400);
   base = land.at(eye.x, eye.z);
 }
-Object.assign(window, { line, meet, T, look, show, put, E, land, THREE, O, M, CARS, K, Shape, eye, X: eye.x, Z: eye.z, text });
+Object.assign(window, {
+  port,
+  berth,
+  line,
+  meet,
+  T,
+  look,
+  show,
+  put,
+  E,
+  land,
+  THREE,
+  O,
+  M,
+  CARS,
+  K,
+  Shape,
+  eye,
+  X: eye.x,
+  Z: eye.z,
+  text,
+});
 document.title = 'ready';
