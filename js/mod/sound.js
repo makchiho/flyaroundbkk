@@ -469,9 +469,21 @@ function others(ear) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
   }
+  lid = cabin(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
+}
+// how much of the street stays outside: windows that are down in the third class, glass and cold air in a sleeper, a taxi seen from its seat
+let lid = 0;
+const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 },
+  OPEN = /tuktuk|scooter|bike|moto|song|boat|tail|jet|kayak|cart|ferry/;
+function cabin(ear) {
+  const [id, no] = transit?.transit?.mine?.split(':') ?? [],
+    line = id && transit.transit.lines.find((l) => l.id === id);
+  if (line) return line.city ? 0.8 : (WINDOWS[line.kindOf?.(+no)] ?? 0.3);
+  const { me, ride, mode } = game ?? {};
+  return mode === 'drive' && ride && !OPEN.test(ride.id) && hypot(ear.x - me.x, ear.z - me.z) < 1.5 ? 0.7 : 0;
 }
 // and on the river the nearest boat that has one
 let boat = null;
@@ -607,7 +619,7 @@ export function update(dt, eye) {
   calls(ear);
   struck(ear, under);
   surf(ear);
-  desk.cover(max(closed, 0), under);
+  desk.cover(max(closed, lid), under);
   desk.mix();
   radio.update(passed);
   score.update(radio);

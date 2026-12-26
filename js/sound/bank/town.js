@@ -258,11 +258,11 @@ export const town = {
     return d;
   } },
   // the same from inside, windows open: the joints come up through the floor, everything that is loose answers them
-  'rail.aboard': { loop: true, level: -25, make(sr, r) {
-    const sec = 9.6, o = both(() => { const d = noiseLoop(sr, r, sec, brown, ['low', 300, 0.5], ['high', 45]); return add(gain(d, 0.55), noiseLoop(sr, r, sec, pink, ['band', 1100, 0.5]), 0, 0.3); });
+  'rail.aboard': { loop: true, level: -26, make(sr, r) {
+    const sec = 9.6, o = both(() => { const d = noiseLoop(sr, r, sec, brown, ['low', 300, 0.5], ['high', 45]); return add(gain(d, 0.38), noiseLoop(sr, r, sec, pink, ['band', 1100, 0.5]), 0, 0.17); });
     for (let i = 0; i < 8; i++) for (const [q, a, c] of [[0, 1, 0], [0.09, 0.85, 0], [0.62, 0.5, 1], [0.71, 0.42, 1]]) {
-      const t = (i + q) * 1.2, w = r.to(0.85, 1.12) * a;
-      const k = knock(sr, r, 0.4, [[78, 0.12, 0.6], [150, 0.11, 0.6], [390, 0.07, 0.5], [880, 0.05, 0.3], [2300, 0.04, 0.12]], 0.35, 2200);
+      const t = (i + q) * 1.2, w = r.to(0.6, 0.8) * a;
+      const k = knock(sr, r, 0.4, [[78, 0.13, 1], [165, 0.12, 1.1], [390, 0.08, 1], [880, 0.06, 0.7], [2300, 0.05, 0.3]], 0.35, 2200);
       addLoop(o[c], k, t * sr, w); addLoop(o[1 - c], k, (t + 0.0004) * sr, w * 0.72);
       // a shutter, a latch, a table
       for (let j = 0, n = r.int(1, 4); j < n; j++) addLoop(o[r.int(0, 1)], knock(sr, r, 0.12, [[r.to(700, 1500), 0.04, 0.5], [r.to(1900, 3600), 0.025, 0.35]], 0.5, 5200), (t + r.to(0.015, 0.16)) * sr, r.to(0.05, 0.24) * a);
