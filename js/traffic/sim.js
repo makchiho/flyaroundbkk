@@ -3,8 +3,14 @@ import { edges, light, redFor, at, wrap, link, addCell, dropCell, busyZebra } fr
 import { TYPES } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
+import { hooks } from '../hooks.js';
+import { home } from '../land/frame.js';
+import { clock as world } from '../play/online/clock.js';
 export const cars = new Set();
-export let clock = 0;
+export let clock = world.time(); // the lights are the same for all players
+hooks.shift.push((dx, dz) => {
+  for (const v of cars) ((v.x += dx), (v.rx += dx), (v.y -= dz), (v.ry -= dz));
+});
 const rnd = Math.random,
   pick = (a) => a[(rnd() * a.length) | 0];
 // share of the road's capacity in use through the day
@@ -365,6 +371,9 @@ const leave = (v) => {
 };
 export function step(dt) {
   clock += dt;
+  // follows the world's clock without a leap that anybody would see
+  const late = world.time() - clock;
+  clock += Math.abs(late) > 30 ? late : Math.max(-0.3 * dt, Math.min(0.3 * dt, late));
   for (const w of live) {
     const l = light(w, clock);
     for (const lane of w.lanes) {
@@ -539,7 +548,12 @@ export function step(dt) {
 }
 // streets fuller than others of their kind: f(east, north) gives how many times as full, for the middle of a street
 export const crawl = [];
-const thick = (w) => (w.thick ??= crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), 1));
+// out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
+const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
+const thick = (w) =>
+  (w.thick ??= home()
+    ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
+    : EMPTY(w.e));
 const want = (w, dens) => w.len * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * LOADM(w.c));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {

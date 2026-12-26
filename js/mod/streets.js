@@ -15,6 +15,7 @@ import * as lots from '../hero/lots.js';
 import * as skywalk from './skywalk.js';
 import * as cables from './cables.js';
 import * as city from './citystreets.js';
+import { home } from '../land/frame.js';
 export { ground, furniture, cables };
 // a part that lays its own ground says so, and the lots in general use clear out of it (kit.flat() in the hero blocks does this by itself)
 hooks.clearLot = (ring) => lots.clear(furniture.clear(ring));
@@ -29,10 +30,12 @@ export async function init(ctx) {
   ground.bakeLight();
 }
 export function update(dt, eye) {
-  ground.update(dt, eye);
-  furniture.update(dt);
-  lots.update(dt, eye);
-  skywalk.update(dt, eye);
+  if (home()) {
+    ground.update(dt, eye);
+    furniture.update(dt);
+    lots.update(dt, eye);
+    skywalk.update(dt, eye);
+  }
   cables.update(eye);
   city.update(eye);
 }

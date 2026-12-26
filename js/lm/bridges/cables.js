@@ -3,8 +3,9 @@
 // everything that leaves no depth; so the cables are drawn in the pass after the haze and bring their own share of it. Within 700 m the parts
 // that fill whole pixels are drawn in the scene as well, for their depth. The river mirrors them in a third draw.
 import * as THREE from 'three';
-import { mat, scene, shadowScene, camera, Q, dbg } from '../../engine.js';
+import { mat, here, scene, shadowScene, camera, Q, dbg } from '../../engine.js';
 import { hooks } from '../../hooks.js';
+import { home } from '../../land/frame.js';
 import { COMMON } from '../../shade/common.js';
 import { lamps } from './shade.js';
 const VS = `
@@ -121,14 +122,14 @@ export function draw(rows) {
     pxl.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight);
     eyes.value = cam === camera ? 1 : 0;
   };
-  scene.add(solid);
-  scene.add(mirrored);
-  shadowScene.add(shade);
+  scene.add(here(solid));
+  scene.add(here(mirrored));
+  shadowScene.add(here(shade));
   own.add(over);
   // ahead of the rain's mist and the points of light, which belong in front
   let seen = true;
   hooks.pass.fogged.unshift({
-    on: () => seen,
+    on: () => seen && home(),
     run({ T, D, nf, ty, renderer }, src) {
       const F = dbg.P.fog.uniforms;
       air.tD.value = D;

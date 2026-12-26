@@ -1,7 +1,7 @@
 // Many copies of one figure in one draw. Copies come and go with distance: near the end of their reach they shrink
 // back into the wall or the ground, and where a finer and a coarser version meet the two are dithered into each other.
 import * as THREE from 'three';
-import { add, mat, shadowsDirty } from '../../engine.js';
+import { stay as add, mat, shadowsDirty } from '../../engine.js';
 import { Clay } from './clay.js';
 import { SKIN_VS, SKIN_FS } from './skin.js';
 import { world, TURN } from './site.js';

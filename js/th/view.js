@@ -1,0 +1,155 @@
+// One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
+//   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
+// For S/tools/page.js: functions on the window, all may be awaited
+//   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
+//   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
+//   hour(h)   weather(kind)   level(0 | 1 | 2 | null)   everything at one level, or by distance as in the game      stats()
+import * as THREE from 'three';
+import * as E from '../engine.js';
+import { runJobs, jobs, hooks } from '../hooks.js';
+import { land } from '../land/index.js';
+import { updateProps } from '../props.js';
+import { updateTrees, growing } from '../trees.js';
+import { updateLights } from '../lights.js';
+import * as weather from '../mod/weather.js';
+import * as people from '../mod/people.js';
+import { O, frameOf } from '../land/frame.js';
+import { Place } from './kit/place.js';
+import { patterns } from './kit/shade.js';
+import { site } from './site.js';
+const q = new URLSearchParams(location.search),
+  name = q.get('place') || 'swatches',
+  cv = document.querySelector('#c'),
+  note = document.querySelector('#n'),
+  wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const target = new THREE.Vector3();
+let P,
+  far = 60,
+  moving = false;
+async function boot() {
+  const { place, build } = await import(`./${name}/index.js`);
+  const s = site(place),
+    [x, z] = frameOf(s.E, s.N);
+  Object.assign(O, { x, z });
+  Object.assign(E.Q, { mirror: false, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  await E.init(cv, true);
+  E.camera.near = 0.1;
+  E.resize(innerWidth, innerHeight);
+  E.setHour(+(q.get('h') || 16.2));
+  await weather.init({ still: true });
+  people.init?.({ E, still: true });
+  if (q.get('w')) weather.set(q.get('w'), 0);
+  P = new Place(place, { flat: !q.has('land') });
+  if (P.flat) lawn(P);
+  P.begin(build);
+  target.set(P.at[0], P.y0 + 4, P.at[1]);
+  Object.assign(window, { P, E, THREE, look, eye, walkTo, hour, weather: sky, level, stats, land, hooks, tick });
+  await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
+  await patterns();
+  await settle();
+  note.textContent = `${place.name}  ${place.local}`;
+  document.title = 'ready';
+  if (!q.has('live')) return;
+  controls();
+  let last = performance.now();
+  const loop = (t) => {
+    tick(Math.min(0.1, (t - last) / 1000));
+    last = t;
+    requestAnimationFrame(loop);
+  };
+  moving = true;
+  requestAnimationFrame(loop);
+}
+// a lawn to the horizon, a little below the zero of the place so that paving wins
+function lawn(P) {
+  const o = P.spec.lawn ?? 0x66743a;
+  P.part('lawn of the viewer', { near: 0, close: 0, solid: false }, (g) => {
+    g.ink('lawn', o, { age: 0.2, p: 0.25 });
+    for (const [a, b, n] of [[0, 400, 1], [400, 6000, 2]]) // prettier-ignore
+      if (n === 1) g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02); // prettier-ignore
+      else g.flat([[-b, -b], [b, -b], [b, b], [-b, b]], -0.02, { holes: [[[-a, -a], [a, -a], [a, a], [-a, a]]] }); // prettier-ignore
+  });
+}
+let clock = 0;
+function tick(dt) {
+  clock += dt;
+  const e = E.camera.position;
+  weather.update(dt, e);
+  people.update?.(dt, e);
+  updateProps(e);
+  updateLights(e);
+  runJobs(moving ? 4 : 200, e);
+  P.update(dt, e, clock);
+  E.frame(dt, target, far);
+}
+// until nothing is left to do for this view
+async function settle() {
+  for (let i = 0; i < 600; i++) {
+    const e = E.camera.position;
+    P.update(0.5, e, clock);
+    updateProps(e);
+    people.update?.(0.01, e);
+    runJobs(60, e);
+    if (!jobs.length && P.idle && !growing()) break;
+    await wait(2);
+  }
+  E.shadowsDirty();
+  for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
+}
+const put = async (a, b, field = 45) => {
+  const f = ([x, y, z]) => {
+    const [X, Z] = P.toScene(x, z);
+    return [X, y + P.y0, Z];
+  };
+  E.camera.fov = field;
+  E.camera.position.set(...f(a));
+  target.set(...f(b));
+  far = E.camera.position.distanceTo(target);
+  E.camera.lookAt(target);
+  E.camera.updateProjectionMatrix();
+  E.camera.updateMatrixWorld();
+  if (document.title === 'ready') await settle();
+};
+const look = (x, y, z, d, turn = 0, tilt = 12, field) => {
+  const a = (turn * Math.PI) / 180,
+    t = (tilt * Math.PI) / 180;
+  return put([x + Math.sin(a) * Math.cos(t) * d, y + Math.sin(t) * d, z + Math.cos(a) * Math.cos(t) * d], [x, y, z], field);
+};
+const eye = (x, y, z, tx, ty, tz, field) => put([x, y, z], [tx, ty, tz], field);
+const walkTo = (x, z, tx, tz, up = 1.6, field = 60) => put([x, P.ground(x, z) + up, z], [tx, P.ground(tx, tz) + up, tz], field);
+const hour = async (h) => (E.setHour(h), await settle());
+const sky = async (k) => (weather.set(k, 0), weather.update(5, E.camera.position), await settle());
+const level = async (l) => ((P.level = l), await settle());
+const stats = () => ({
+  ...P.tally,
+  copies: P.sets.map((c) => c.name + ' ' + (c.count || []).map((n, i) => n + 'x' + (c.lists[i]?.tris | 0)).join(' ')),
+  parts: P.parts.filter((p) => p.tris).map((p) => p.name + ' ' + p.tris),
+  drawn: E.renderer.info.render,
+});
+function controls() {
+  let a = 0.4, t = 0.2, d = far, down = null; // prettier-ignore
+  const go = () => {
+    E.camera.position.set(target.x + Math.sin(a) * Math.cos(t) * d, target.y + Math.sin(t) * d, target.z + Math.cos(a) * Math.cos(t) * d);
+    far = d;
+    E.camera.lookAt(target);
+  };
+  cv.onpointerdown = (e) => (down = [e.clientX, e.clientY, e.button || e.shiftKey]);
+  onpointerup = () => (down = null);
+  onpointermove = (e) => {
+    if (!down) return;
+    const [dx, dy] = [e.clientX - down[0], e.clientY - down[1]];
+    if (down[2]) {
+      target.x -= (Math.cos(a) * dx + Math.sin(a) * dy) * d * 0.0016;
+      target.z += (Math.sin(a) * dx - Math.cos(a) * dy) * d * 0.0016;
+    } else ((a -= dx * 0.005), (t = Math.max(-0.05, Math.min(1.5, t + dy * 0.005))));
+    down = [e.clientX, e.clientY, down[2]];
+    go();
+  };
+  cv.onwheel = (e) => ((d *= Math.exp(e.deltaY * 0.001)), go());
+  onresize = () => E.resize(innerWidth, innerHeight);
+  go();
+}
+boot().catch((e) => {
+  console.error(e.stack || e);
+  document.title = 'failed';
+});

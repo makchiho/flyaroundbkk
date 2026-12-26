@@ -1,6 +1,10 @@
 // Map-style camera: drag to move, right-drag / two fingers to turn and tilt, wheel to zoom at the pointer, WASD to move.
+// t is the point looked at. Its height is said above the ground (y in set() and go(), h here), and the ground under it, low, is added.
 // While `pilot` is set something else (the bird, js/mod/bird.js) moves the camera and all of this stands aside.
 import { Vector3, Quaternion } from 'three';
+import { hooks } from './hooks.js';
+import { O } from './land/frame.js';
+import { land } from './land/index.js';
 import { EDGE } from './place.js';
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
   ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -9,6 +13,8 @@ export class Controls {
     this.cam = cam;
     this.el = el;
     this.t = new Vector3(0, 0, 0);
+    this.h = 0;
+    this.low = 0;
     this.d = 1500;
     this.yaw = 0;
     this.pit = 0.5;
@@ -21,6 +27,13 @@ export class Controls {
     this.pilot = null;
     this.mix = null;
     this.fov = 0;
+    hooks.shift.push((dx, dz) => {
+      for (const p of [this.t, this.g, this.fly?.a, this.fly?.b, this.mix?.p])
+        if (p) {
+          p.x += dx;
+          p.z += dz;
+        }
+    });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       if (this.pilot) return;
@@ -130,11 +143,11 @@ export class Controls {
     }
   }
   now() {
-    return { x: this.t.x, y: this.t.y, z: this.t.z, d: this.d, yaw: this.yaw, pit: this.pit };
+    return { x: this.t.x, y: this.h, z: this.t.z, d: this.d, yaw: this.yaw, pit: this.pit };
   }
   clamp() {
-    this.g.x = cl(this.g.x, EDGE.west, EDGE.east);
-    this.g.z = cl(this.g.z, EDGE.north, EDGE.south);
+    this.g.x = cl(this.g.x + O.x, EDGE.west, EDGE.east) - O.x;
+    this.g.z = cl(this.g.z + O.z, EDGE.north, EDGE.south) - O.z;
   }
   pick(X, Y) {
     const r = this.el.getBoundingClientRect(),
@@ -143,12 +156,27 @@ export class Controls {
         .sub(this.cam.position)
         .normalize();
     if (v.y > -0.02) return null;
-    const t = -(this.cam.position.y - this.t.y) / v.y;
-    return t > 40000 ? null : this.cam.position.clone().addScaledVector(v, t);
+    let t = -(this.cam.position.y - this.t.y) / v.y,
+      q = t > 40000 ? null : this.cam.position.clone().addScaledVector(v, t);
+    // on a slope that is above or below the real spot: walk along the line of sight until it meets the ground
+    if (q && land.on)
+      for (let i = 0; i < 12; i++) {
+        t += (q.y - land.at(q.x, q.z)) / Math.max(-v.y, 0.12) / 1.5;
+        if (t < 1 || t > 40000) return null;
+        q = this.cam.position.clone().addScaledVector(v, t);
+      }
+    return q;
+  }
+  // the ground under the point looked at has changed, or its fine heights have arrived
+  ground() {
+    this.low = land.at(this.t.x, this.t.z);
+    if (!this.pilot) this.place();
   }
   set(o) {
     Object.assign(this.g, o);
-    this.t.set(this.g.x, this.g.y, this.g.z);
+    this.t.set(this.g.x, 0, this.g.z);
+    this.h = this.g.y;
+    if (!this.fly) this.low = land.at(this.g.x, this.g.z);
     this.d = this.g.d;
     this.yaw = this.g.yaw;
     this.pit = this.g.pit;
@@ -164,6 +192,8 @@ export class Controls {
     this.fly = {
       a,
       b,
+      low: this.low,
+      to: land.at(b.x, b.z),
       t: 0,
       T: sec || cl(1.6 + Math.log2(1 + L / 400) * 0.75, 1.8, 7),
       hop: Math.max(0, L * 0.55 - Math.max(a.d, b.d) * 0.35),
@@ -194,6 +224,7 @@ export class Controls {
       const h = 4 * e * (1 - e);
       g.d = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * e) + f.hop * h;
       g.pit = a.pit + (b.pit - a.pit) * e + h * Math.min(0.35, f.hop / 9000);
+      this.low = f.low + (f.to - f.low) * e;
       this.set(g);
       if (t >= 1) {
         this.fly = null;
@@ -222,8 +253,9 @@ export class Controls {
     }
     const k = 1 - Math.exp(-dt * 9);
     this.t.x += (g.x - this.t.x) * k;
-    this.t.y += (g.y - this.t.y) * k;
     this.t.z += (g.z - this.t.z) * k;
+    this.h += (g.y - this.h) * k;
+    this.low += (land.at(this.t.x, this.t.z) - this.low) * k;
     this.d += (g.d - this.d) * k;
     this.yaw += (g.yaw - this.yaw) * k;
     this.pit += (g.pit - this.pit) * k;
@@ -231,12 +263,11 @@ export class Controls {
   }
   place() {
     const p = cl(this.pit, 0.02, 1.555),
-      c = Math.cos(p);
-    this.cam.position.set(
-      this.t.x + Math.sin(this.yaw) * c * this.d,
-      Math.max(this.t.y + Math.sin(p) * this.d, 2.4),
-      this.t.z + Math.cos(this.yaw) * c * this.d,
-    );
+      c = Math.cos(p),
+      x = this.t.x + Math.sin(this.yaw) * c * this.d,
+      z = this.t.z + Math.cos(this.yaw) * c * this.d;
+    this.t.y = this.low + this.h;
+    this.cam.position.set(x, Math.max(this.t.y + Math.sin(p) * this.d, land.at(x, z) + 2.4), z);
     this.cam.up.set(0, 1, 0);
     this.cam.lookAt(this.t);
     if (this.fov) this.cam.fov = this.fov;
