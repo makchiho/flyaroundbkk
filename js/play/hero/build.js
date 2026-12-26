@@ -200,7 +200,7 @@ export function make(look, detail = 1, own = {}) {
       g.kind !== 'legs'
         ? weigh
         : ([x, y, z], part) => weigh([(x < 0 ? -1 : 1) * max(abs(x), 0.06 * ss(0.735, 0.655, y)), y, z], part);
-    hold(m, own_, null, detail > 0.7 ? 6 : 2);
+    hold(m, own_, null, detail > 0.7 ? 6 : 2, g.kind === 'legs' ? 0.7 : 0);
     for (const l of layers) if (g.over) follow(m, l.m);
     m.pin = Float32Array.from({ length: m.P.length / 3 }, (_, k) => g.pinned(abs(m.P[k * 3]), m.P[k * 3 + 1], m.P[k * 3 + 2]));
     let folds = [];
@@ -235,7 +235,11 @@ export function make(look, detail = 1, own = {}) {
       coat = top.cut?.hem ?? 1;
     // shorts that end near the edge of a long coat are cut a little shorter: they would only come through it
     const under = !legs.skirt && coat < 0.8 && hem > coat - 0.18 ? { ...legs.cut, hem: Math.max(hem, coat + 0.05) } : legs.cut;
-    wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, under), legs.stuff ?? 'denim', SLOT.legs);
+    wear(
+      legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, { ...under, coarse: s }),
+      legs.stuff ?? 'denim',
+      SLOT.legs,
+    );
     wear((own[top.kind] ?? cutting.top)(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
   for (const l of layers) if (!l.g.over) tuck(l, layers);
@@ -248,7 +252,7 @@ export function make(look, detail = 1, own = {}) {
   feet(C);
   for (const l of layers) sheet(C, l, layers);
   gear(Object.assign(C, { falls }), STUFF, SLOT, { rigid, ribbon, smooth });
-  const soft = hair(C, STUFF, SLOT);
+  const soft = (own.hair ?? hair)(C, STUFF, SLOT);
   return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
 
