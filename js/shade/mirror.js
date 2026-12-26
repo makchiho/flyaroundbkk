@@ -10,6 +10,7 @@ export const mirror = {
   uRefl: { value: 0 }, // 1 when it has been drawn
   uProj: { value: 1.3 },
   uLevel: { value: 0 }, // height of the water it belongs to
+  uTurned: { value: 0 }, // 1 while it is being drawn: then the front of a face counts as its back
 };
 export const MIRROR_GLSL = `
 uniform sampler2D tRefl;

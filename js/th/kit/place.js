@@ -89,7 +89,8 @@ export class Place {
   /** height of the ground there, pads included, over the zero of the place */
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
-  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into */
+  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
+   *  cast: false = throws no shadow (water, mist) */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
     if (this.parts.length >= CHUNKS)
@@ -467,7 +468,7 @@ export class Place {
       const q = geometry(o, o.box);
       p.m[level] = [
         this.mesh(q, level, false),
-        ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
+        ...(level === 1 && p.cast !== false ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
       ];
       p.tris = o.tris;
       this.tally.near += o.tris;

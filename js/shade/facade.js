@@ -1,5 +1,5 @@
 // The surface of every ordinary building: shared set-up, one branch per building kind, then the glass.
-import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, WAREHOUSE, HALL } from './low.js';
+import { LOW_FN, IN_TOWN, SHOPHOUSE, HOUSE, BLOCK, WAREHOUSE, HALL } from './low.js';
 import { HIGH_FN, CONDO, OFFICE, MALL, PLANT } from './high.js';
 import { ROOF_FN, ROOF } from './roof.js';
 import { WIN } from './common.js';
@@ -12,7 +12,8 @@ varying vec3 vN;
 flat varying vec4 vS;
 flat varying vec4 vI;
 flat varying vec3 vC;
-flat varying vec2 vT;  // towers: style 1 to 7 (see js/massing.js), and a number that differs from box to box
+flat varying vec4 vT;  // style, a number that differs from box to box, front, region: see BOX_VS in box.js
+flat varying float vFloor;
 vec3 pal(float s) {
   s *= 9.;
   return s < 1.   ? vec3(.80, .78, .73)
@@ -87,11 +88,16 @@ ${ROOF}
   alb = wall;
   float ta = smoothstep(0., 1., v / (H + .01));
   vec3 n2 = N;
-  bool yao = H < 34. && onYaowarat(P.xz - T.xz * u, N.xz);
-  if (yao || isShop(k, s, H, P.xz)) {  // shophouse rows and small blocks
+  bool yao = H < 34. && onYaowarat(P.xz - T.xz * u, N.xz), typed = vT.z > -.5;
+  float sty0 = k < 2.5 || k > 4.5 ? vT.x : 0.;
+  bool front = typed ? vT.z > .5 : isFront(!(L == 14. && vI.z < .5), vI.z, L, W);
+  bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && sty0 > 5.5) : isShop(k, s, H, P.xz);
+  if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}
-  } else if (k < 1.5) {  // houses
+  } else if (k < 1.5 || (k < 2.5 && sty0 > 3.5)) {  // houses
 ${HOUSE}
+  } else if (k < 2.5) {  // flats, offices, schools
+${BLOCK}
   } else if (k < 3.5) {  // condominiums: recessed balconies, slabs, fins
 ${CONDO}
   } else if (k < 4.5) {  // glass offices
@@ -153,7 +159,8 @@ varying vec3 vN;
 flat varying vec4 vS;
 flat varying vec4 vI;
 flat varying vec3 vC;
-flat varying vec2 vT;
+flat varying vec4 vT;
+flat varying float vFloor;
 vec3 pal(float s) {
   vec3 c = mix(vec3(.80, .78, .73), vec3(.66, .66, .65), step(.22, s));
   c = mix(c, vec3(.78, .70, .56), step(.36, s));
@@ -168,22 +175,25 @@ vec3 building() {
   vec3 N = normalize(vN), P = vP, V = uCam - P;
   float dist = length(V);
   V /= dist;
-  bool roof = vI.z > 3.5, box = vT.x > .5 || k > 9.5, flatR = vS.w <= 0.;
+  bool roof = vI.z > 3.5, box = (vT.x > .5 && k > 2.5 && k < 4.5) || k > 9.5, flatR = vS.w <= 0.;
   float s2 = h11(s * 91.7 + k), s3 = h11(s * 57.3 + 3.);
   vec3 rc = pow(vC, vec3(2.2));
   float u = vU.x, v = vU.y, wl = vI.z < 1.5 ? W : L;
   vec2 fw = vec2(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))) + 1e-4;
-  vec4 nB = ns(P.xz * .11), st = ns(vec2(u * .045 + s * 9., v * .011)), sg = ns(vec2(u * .23 + s, v * .19));
+  vec4 nB = ns(P.xz * .11), st_ = ns(vec2(u * .045 + s * 9., v * .011)), sg = ns(vec2(u * .23 + s, v * .19));
   vec3 photo = pow(texture2D(tPhoto, (P.xz - uPh.xy) * uPh.z).rgb, vec3(2.2)) * 1.12;
   vec3 wall = pal(s2);
   wall = box && k > 1.5 && k < 4.5 ? rc : mix(wall, wall * rc / max(dot(rc, vec3(.333)), .05), .22);
-  wall *= (1. - .40 * smoothstep(.48, .78, st.r * .6 + st.g * .5 + .12 * smoothstep(H - 5., H, v)) * (k > 2.5 && k < 4.5 ? .45 : 1.)) * (.9 + .2 * sg.r);
+  wall *= (1. - .40 * smoothstep(.48, .78, st_.r * .6 + st_.g * .5 + .12 * smoothstep(H - 5., H, v)) * (k > 2.5 && k < 4.5 ? .45 : 1.)) * (.9 + .2 * sg.r);
   vec3 alb = wall, lc = vec3(1., .80, .54), gc = vec3(.03, .045, .05), tint = vec3(1.), emis = vec3(0.);
   float rough = .9, f0 = .04, ao = 1., gl = 0., on = 0., refl = .06, wr = .5, bright = .38;
   bool town = inTown(P.xz);
-  bool shop = k < .5 || (k > 1.5 && k < 2.5 && (s < .5 || H < 19. || town)) || (k > .5 && k < 1.5 && town) || (k > 4.5 && k < 5.5 && H > 6. && (town || s < .5));
+  float st = k < 2.5 || k > 4.5 ? vT.x : 0.;
+  bool shop = vT.z > -.5 ? vT.z > .5 && ((k < .5 && abs(st - 3.) > .5 && st < 5.5) || (k > 1.5 && k < 2.5 && st < .5) || (k > 4.5 && k < 5.5 && st > 5.5))
+                         : k < .5 || (k > 1.5 && k < 2.5 && (s < .5 || H < 19. || town)) || (k > .5 && k < 1.5 && town) || (k > 4.5 && k < 5.5 && H > 6. && (town || s < .5));
+  bool stilt = k > .5 && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1.), wood = stilt || (k < .5 && abs(st - 1.) < .5) || (k > .5 && k < 1.5 && (abs(st - 6.) < .5 || abs(st - 8.) < .5 || (abs(st - 2.) < .5 && v > 3.)));
   if (roof) {
-    float tall = step(26., P.y), seam = pulse((abs(N.x) > abs(N.z) ? v : u) / .4, 0., .18, max(fw.x, fw.y) / .4);
+    float tall = step(26., P.y - vFloor), seam = pulse((abs(N.x) > abs(N.z) ? v : u) / .4, 0., .18, max(fw.x, fw.y) / .4);
     vec3 con = mix(vec3(.42, .40, .37), vec3(.58, .56, .52), s2) * (.62 + .5 * nB.r + .25 * nB.g);
     vec3 tile = s3 < .30 ? vec3(.44, .15, .08) : s3 < .42 ? vec3(.10, .17, .33) : s3 < .54 ? vec3(.10, .26, .17) : s3 < .72 ? vec3(.34, .30, .27) : vec3(.52, .51, .49);
     alb = flatR ? mix(con, rc, .40) : mix(rc, tile, k < 1.5 ? .55 : .35) * (.82 + .3 * nB.r) * (1. - .22 * seam);
@@ -195,7 +205,16 @@ vec3 building() {
       rough = .35;
       f0 = .08;
     }
-    ao = mix(.72, 1., smoothstep(0., 16., P.y));
+    ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
+    if (vI.z > 9.5) {  // the end of a pitched roof is a wall
+      alb = k > 6.5 ? vec3(.42, .20, .06) : wood ? mix(vec3(.24, .13, .07), vec3(.36, .27, .19), s3) : k > 4.5 ? mix(alb, rc, .5) : wall;
+      rough = .9;
+      f0 = .04;
+    } else if (!gl_FrontFacing) {  // seen from below: rafters and the back of the tiles
+      alb = vec3(.20, .165, .13);
+      N = -N;
+      ao = .45;
+    }
   } else {
     // the grid: size of a bay, and the window inside it as shares of the bay (left, bottom, right, top)
     vec2 bay = vec2(3.4, 3.2);
@@ -220,7 +239,7 @@ vec3 building() {
     win *= 1. - top;
     if (shop) {  // every house of a row has its own paint
       vec3 own_ = pal(own);
-      alb = mix(alb, own_ * (.72 + .3 * st.r), .6);
+      alb = mix(alb, own_ * (.72 + .3 * st_.r), .6);
       alb *= 1. - .30 * pulse(c.x + .03, 0., .06, w.x);
       float mull = pulse(c.x * 4., 0., .16, w.x * 4.);
       win *= 1. - mull;
@@ -253,10 +272,15 @@ vec3 building() {
       f0 = .1;
     } else if (k > 6.5 && k < 7.5) {  // halls: whitewash, windows framed in gold
       float fr = pulse(c.x, .28, .72, w.x) * pulse(c.y, .14, .76, w.y);
-      alb = mix(vec3(.80, .78, .72) * (.85 + .2 * st.r), vec3(.62, .40, .10), fr);
+      alb = mix(vec3(.80, .78, .72) * (.85 + .2 * st_.r), vec3(.62, .40, .10), fr);
       gc = vec3(.10, .03, .02);
     } else if (k > 9.5) {  // plant on the roofs: louvres
       alb = mix(alb, vec3(.12), win * .7);
+      win = 0.;
+    }
+    if (wood) alb = mix(mix(vec3(.24, .13, .07), vec3(.36, .27, .19), s3), vec3(.13, .09, .06), pulse(v / .19, 0., .14, fw.y / .19)) * (.8 + .4 * st_.r);
+    if (stilt && v < 1.9) {  // open under the floor, between the posts
+      alb = mix(vec3(.05, .042, .032), vec3(.20, .13, .08), pulse(c.x + .03, 0., .06, w.x));
       win = 0.;
     }
     if (!(k > 3.5 && k < 4.5)) on = step(r, uLitP * some) * (.35 + .9 * r2);

@@ -307,8 +307,8 @@ function plan(cell, D, roads) {
   c.fillStyle = '#f00';
   if (D.a)
     for (let i = 0; i < D.a.length; i += 4) {
-      const k = D.b[i + 3] % 256;
-      if (k === 8 || k === 10 || k === 9 || D.b[i + 3] > 2300) continue;
+      const k = D.b[i + 3] % 16;
+      if (k === 8 || k === 10 || k === 9 || ((k === 3 || k === 4) && D.b[i + 3] > 2300)) continue;
       const a = (D.b[i] / 65535) * PI,
         q = Math.cos(a),
         s = Math.sin(a);
@@ -393,7 +393,7 @@ function* along(L, ox, oy, off, step) {
   }
 }
 function* settle(cell, roads, used) {
-  const r = dice((cell.cx * 7919 + cell.cy * 104729 + 13 + O.x * 31 + O.z * 17) >>> 0),
+  const r = dice((cell.cx * 7919 + cell.cy * 104729 + 13) >>> 0), // not from O: others may have come from the next frame
     o = [],
     ox = GX + (cell.cx + 0.5) * S,
     oy = GY + (cell.cy + 0.5) * S,
