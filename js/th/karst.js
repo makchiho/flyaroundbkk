@@ -14,6 +14,7 @@
 //   hung          metres of the grid on which dripstone under roofs and creepers over edges are looked for (3.2; 0: none)
 //   keep(x, z, y) false where nothing may grow
 import { field, fielding, skin, ledges, edges } from './karst-field.js';
+import { thin } from './karst-thin.js';
 import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
 export { field };
 // only the page plants trees; the worker that makes the models need not look for places for them
@@ -22,7 +23,11 @@ const { max, min, ceil, floor, round } = Math;
 export const ROCK = 0x8f8a7e;
 /** one box of rock, drawn into the clay */
 export function draw(g, F, box, cell, o = {}) {
-  const m = skin(F, box, cell);
+  // worked out finer than asked for and then thinned, so that the triangles are where the shape needs them. The grain has to go into `unit`, which
+  // goes into the box: so parts side by side meet
+  const unit = o.unit ?? cell,
+    c = unit / round(unit / (cell * [0.5, 0.68, 0.8][g.level])),
+    m = thin(skin(F, box, c), cell * [0.13, 0.1, 0.07][g.level]);
   g.push().ink('rock', o.colour ?? ROCK, { q: o.green ?? 0.6, age: o.age ?? 0.7 });
   if (o.foot !== undefined) g.base(o.foot);
   const b = g.n;
@@ -41,7 +46,7 @@ export function* karst(P, name, rock) {
     [x0, y0, z0, x1, y1, z1] = F.box;
   const piece = (x, z, w, d, grain) =>
     P.part(`${name} ${round(x)} ${round(z)}`, { near, close, solid }, (g) =>
-      draw(g, F, [x, y0, z, x + w, y1, z + d], grain[g.level], { colour, green, age, foot: 0 }),
+      draw(g, F, [x, y0, z, x + w, y1, z + d], grain[g.level], { colour, green, age, foot: 0, unit: grain[0] }),
     );
   const squares = (x0, z0, x1, z1, t, grain, whole) => {
     for (let z = floor(z0 / t) * t; z < z1; z += t)
@@ -61,7 +66,7 @@ export function* karst(P, name, rock) {
     piece(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
   } else squares(x0, z0, x1, z1, tile, cells, true);
   if (trees && !smith) yield* grow(P, F, trees, tall, body.seed ?? 1, keep);
-  yield* hang(P, name, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep);
+  yield* hang(P, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep, cells[1] * 0.45);
   return F;
 }
 // ---- what hangs from it ----
@@ -88,7 +93,7 @@ const drop = (k) => (g) => {
 // a curtain of creepers over an edge, one metre long and wide: strings of leaves in front of each other; outwards is +z
 const vine = (k) => (g) => {
   const N = g.level > 1 ? 16 : g.level ? 9 : 4, M = g.level > 1 ? 15 : g.level ? 9 : 4, leaf = [0.42, 0.2, 0.125][g.level], h = (a, b) => ((Math.sin(a * 12.9898 + b * 78.233 + k * 3.7) * 43758.5453) % 1 + 1) % 1; // prettier-ignore
-  g.ink('leaf', 0x3a5520, { age: 0 }).base(-9);
+  g.ink('leaf', 0x2a4116, { age: 0 }).base(-9);
   for (let i = 0; i < N; i++) {
     const x = ((i + 0.5) / N - 0.5) * 1.05 + 0.05 * (h(i, 1) - 0.5), l = 0.3 + 0.7 * h(i, 2) * (1 - 1.6 * x * x), z = 0.16 * h(i, 3); // prettier-ignore
     for (let j = 0; j < M; j++) {
@@ -100,11 +105,12 @@ const vine = (k) => (g) => {
     }
   }
 };
-function* hang(P, name, F, seed, every, keep = () => true) {
+const HUNG = new WeakMap();
+function* hang(P, F, seed, every, keep = () => true, rock = 0.8) {
   const S = [[], [], []], V = [[], []]; // prettier-ignore
   // the worker makes only the models, it need not know where they hang
   if (every && !smith) {
-    const { roofs, lips } = yield* edges(F, every, seed);
+    const { roofs, lips } = yield* edges(F, every, seed, 2.5, rock);
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
     for (const [x, y, z, air] of roofs)
@@ -126,8 +132,20 @@ function* hang(P, name, F, seed, every, keep = () => true) {
         P.tree(dice() < 0.25 ? 'coconut' : 'mango', x, z, 1.6 + 2.8 * dice(), { y: y - 0.5, turn: dice() * 360, lamp: 0 });
     }
   }
-  S.forEach((rows, k) => P.copies(`${name} drip ${k}`, { near: 45, close: 12, far: 420 }, drop(k), rows));
-  V.forEach((rows, k) => P.copies(`${name} vines ${k}`, { near: 40, close: 12, far: 600 }, vine(k), rows));
+  // all rocks of a place share the same few sets, or each would cost a dozen draw calls
+  let sets = HUNG.get(P);
+  if (!sets) {
+    const drips = { near: 45, close: 12, far: 420 },
+      vines = { near: 40, close: 12, far: 600 };
+    sets = [
+      ...[0, 1, 2].map((k) => P.copies(`drip ${k}`, drips, drop(k), [])),
+      ...[0, 1].map((k) => P.copies(`vines ${k}`, vines, vine(k), [])),
+    ];
+    HUNG.set(P, sets);
+  }
+  [...S, ...V].forEach((rows, k) => {
+    for (const r of rows) sets[k].rows.push(r);
+  });
 }
 /** Many small rocks as one part of the place: [rock, ...]. -> their bodies */
 export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2, 0.6], colour, green, age } = {}) {
@@ -139,7 +157,7 @@ export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2,
   }
   P.part(name, { near, close }, (g) => {
     const c = cells[g.level], a = (x) => floor(x / c) * c; // prettier-ignore
-    for (const F of all) draw(g, F, [a(F.box[0]), F.box[1], a(F.box[2]), a(F.box[3]) + c, F.box[4], a(F.box[5]) + c], c, { colour, green, age, foot: 0 }); // prettier-ignore
+    for (const F of all) draw(g, F, [a(F.box[0]), F.box[1], a(F.box[2]), a(F.box[3]) + c, F.box[4], a(F.box[5]) + c], c, { colour, green, age, foot: 0, unit: cells[g.level] }); // prettier-ignore
   });
   return all;
 }

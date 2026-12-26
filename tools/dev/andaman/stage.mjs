@@ -61,7 +61,7 @@ if (what === 'serve') {
             if (E.resize && (window.was_ ?? '') !== innerWidth + 'x' + innerHeight) E.resize(innerWidth, innerHeight);
             window.was_ = innerWidth + 'x' + innerHeight;
             await (0, eval)(`(async()=>{${c}})()`);
-            if (/[?&]quick/.test(location.search)) snap(5);
+            if (/[?&]quick/.test(location.search)) snap(4);
           }, j);
           const f = out.replace(/\.png$/, '') + `.v${F.length}.png`;
           await p.screenshot({ path: f });

@@ -26,14 +26,24 @@ export function sand(P, name, poly, o = {}) {
       nx = ceil((x1 - x0) / c),
       nz = ceil((z1 - z0) / c),
       id = new Int32Array((nx + 1) * (nz + 1)).fill(-1),
-      low = (o.to ?? -2.6) + 0.02;
+      low = o.to ?? (P.flat ? -2.58 : -0.22); // further out the land lies as deep, and knows how it looks through water
     g.push()
       .ink('sand', o.colour ?? 0xe9dcc0, { age: 0 })
       .base(0);
     const v = (i, j) => {
       const k = j * (nx + 1) + i;
       if (id[k] < 0) {
-        const x = x0 + i * c, z = z0 + j * c, a = at(x + 0.5, z) - at(x - 0.5, z), b = at(x, z + 0.5) - at(x, z - 0.5); // prettier-ignore
+        let x = x0 + i * c, z = z0 + j * c, a, b; // prettier-ignore
+        // the outermost corners move in to the line where the sheet ends, so that its edge is no staircase
+        for (let t = 0; t < 3; t++) {
+          a = at(x + 0.5, z) - at(x - 0.5, z);
+          b = at(x, z + 0.5) - at(x, z - 0.5);
+          const lack = low - at(x, z), l = a * a + b * b; // prettier-ignore
+          if (lack <= 0 || l < 1e-6) break;
+          const m = min(lack / l, c / Math.sqrt(l));
+          x += a * m;
+          z += b * m;
+        }
         id[k] = g.v([x, at(x, z), z], [-a, 1, -b], x, -z);
       }
       return id[k];
@@ -50,7 +60,7 @@ export function sand(P, name, poly, o = {}) {
   return at;
 }
 /** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1] */
-export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 0.9, y = 0.04, near = 260 } = {}) {
+export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260 } = {}) {
   P.part(name, { near, close: 0, solid: false }, (g) => {
     if (!g.level) return;
     const nx = ceil((x1 - x0) / cell), nz = ceil((z1 - z0) / cell), V = new Float32Array((nx + 1) * (nz + 1)); // prettier-ignore
