@@ -611,6 +611,19 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
   return out;
 }
 const R = { ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, thin: 0 };
+// what stands in the way of a cylinder, the shapes themselves: for tests and for finding faults
+export function inside(x, z, r, y, h) {
+  const at = { x: x + O.x, z: z + O.z },
+    P = { ...at },
+    seen = new Set();
+  for (let i = Math.floor((P.x - r) / SIDE); i <= Math.floor((P.x + r) / SIDE); i++)
+    for (let j = Math.floor((P.z - r) / SIDE); j <= Math.floor((P.z + r) / SIDE); j++)
+      for (const s of squares.get(keyOf(i, j))?.solid ?? []) {
+        Object.assign(P, at);
+        if (s.out?.(P, r, y, h)) seen.add(s);
+      }
+  return [...seen];
+}
 export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
   R.ax = ax + O.x;
   R.ay = ay;
