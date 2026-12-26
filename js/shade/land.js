@@ -79,11 +79,21 @@ void main() {
   vec4 way_ = cutAt(vP.xz, 0.);
   if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
   float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
-  float fine_ = min(length(gx), length(gy)), k = d < uWoods ? groundKind(vP.xz) : 0.;
-  if (wooded(k)) {
+  float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
+  if (wooded(k) && d < uWoods) {
     // under the trees
     Soil S = soilOf(k, 0., tint);
     a = mix(mix(S.ca, S.cb, S.m) * .8, tint, smoothstep(uWoods * .7, uWoods, d));
+  }
+  if (d < 5000.) {
+    // what is smaller than a dot of the satellite's picture: patches in the grass and on the fields, and in a town gardens between yards
+    float lm = log2(max(px, 1e-3) * 512.);
+    vec4 m1 = textureLod(tNoise, vQ / 32., max(lm - 5., 0.)), m2 = textureLod(tNoise, vQ / 96. + .3, max(lm - 6.6, 0.));
+    float far = 1. - smoothstep(2500., 5000., d), patch_ = (m1.r - .5) * .6 + (m2.g - .5) * .5;
+    if (k == 6.) {
+      float garden = smoothstep(-.04, .10, patch_ + (m1.b - .5) * .35);
+      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
+    } else a *= 1. + patch_ * .55 * far;
   }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
@@ -176,7 +186,7 @@ void main() {
     rough = 1.;
     f0 = 0.;
     H *= .5;
-  } else if (k > 23.5 && k < 24.5 && near <= 0.) {
+  } else if ((k == 24. || k == 9.) && near <= 0. && level.y < -400.) {
     // a lake or river too far away for a skin of its own
     N = vec3(0., 1., 0.);
     a *= .8;
