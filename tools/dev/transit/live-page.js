@@ -107,8 +107,10 @@ T.lunch = async (id, s, o = {}) => {
         const d = (hit.q.x - m.hip[0]) * m.f,
           comes = hit.q.way * m.f * (p.turned ? -1 : 1) < 0;
         if (d > (o.from ?? 1.2) && d < (o.to ?? 2.8) && (o.comes === undefined || comes === o.comes)) {
+          // everybody needs a few seconds to be there
+          T.clock = t - 5;
           await T.settle(60);
-          await T.run(0.6, 0.05);
+          await T.run(t + (o.late ?? 0) - T.clock, 0.05);
           return { kind: l.kindOf(hit.trip.no), way: hit.trip.way, s: hit.x, v: hit.v, d, comes, seat: m };
         }
       }
