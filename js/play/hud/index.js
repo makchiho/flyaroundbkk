@@ -1,0 +1,285 @@
+// Everything between the player and the world. This file ties the parts together and decides what is said when; how it looks is in
+// screen.js, touch.js, play.css. js/mods.js calls init(ctx) and update(dt).
+import { play } from '../index.js';
+import * as input from '../input.js';
+import { hands, onHand, buzz } from '../input.js';
+import { toCountry, toScene, O } from '../../land/frame.js';
+import { screen } from './screen.js';
+import { thumbs } from './touch.js';
+import { Mini } from './mini.js';
+import { desk } from './desk.js';
+import { way, lead, stop, follow, onWay } from './way.js';
+import { kept, keep, once, onMoney } from './save.js';
+import { t, own, onTongue, metres, minutes, money, lang } from './say.js';
+import { panels } from './panels.js';
+import * as todo from './todo.js';
+import { Line } from './line3d.js';
+import { Over } from './over.js';
+import { talkBox } from './talk.js';
+import { storyBoard } from './story.js';
+import { folks } from './folks.js';
+const { hypot, round, abs, max, min } = Math,
+  body = document.body.classList;
+let ctx = null,
+  S = null,
+  mini = null,
+  line = null,
+  box = null,
+  board = null,
+  crowd = null, // people and players round you
+  pads = null;
+// the player in country metres: what every part of the interface goes by
+export const me = { E: 0, N: 0, y: 0, yaw: 0, look: 0, speed: 0, mode: 'map', out: false, by: 'foot' };
+export const hud = {
+  way,
+  place: { road: null, district: null, province: null },
+  marks: [], // { E, N, kind, label } others may add their own: shown on the small and the large map
+  goal: (E, N, name, o) => lead(E, N, name, me, me.by, o),
+  stop: () => stop(),
+  say: (words, sec) => S?.line(typeof words === 'string' ? words : own(words), sec),
+  caption: (name, under, sec) => S?.caption(name, under, sec),
+  task: null, // { title, words, clock, late }: what somebody else (a mission) wants done; comes before the small jobs
+  story: null, // a mission that is being played, see story.js
+  talk: null, // somebody in the street: { name, words, second, choices, more, pick(i) }, see talk.js
+  over: null, // words that stand in the world, see over.js
+  panel: null, // the name of the open panel
+};
+// how a vehicle finds its way
+const BY = { scooter: 'scooter', bike: 'scooter', motorbike: 'scooter', tuktuk: 'tuktuk', cycle: 'cycle', bicycle: 'cycle' };
+
+export async function init(c) {
+  if (c.still && !new URLSearchParams(location.search).has('hud')) return;
+  ctx = c;
+  ctx.mods ??= (await import('../../mods.js')).mods;
+  S = screen();
+  hud.S = S;
+  const canvas = (ctx.canvas = document.getElementById('c'));
+  input.init(canvas);
+  play.read = input.read;
+  pads = thumbs(canvas, S.root);
+  mini = new Mini(S.$('mini').querySelector('canvas'));
+  if (matchMedia('(pointer: coarse)').matches) hands.kind = 'touch';
+  S.root.dataset.hand = hands.kind;
+  onHand('kind', (k) => ((S.root.dataset.hand = k), hint()));
+  play.on('mode', (m, was) => mode(m, was));
+  play.on('hint', (w, sec) => S.line(own(w), sec));
+  play.on('bump', (p = 0.5) => buzz(p, 60 + 120 * p));
+  onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
+  onWay((w) => {
+    S.root.classList.toggle('led', !!way.goal);
+    if (w === 'none') S.line(t('no_way'), 6);
+    if (w === 'there' && !way.last?.why) (S.turn(null), S.caption(way.last.name || t('arrive'), t('arrive'), 4));
+  });
+  onTongue(() => (pads.words(), (told = ''), (S.root.lang = lang())));
+  hud.over = new Over(S.root, ctx.E.camera);
+  box = talkBox(S.root);
+  board = storyBoard(S.root, box);
+  hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  crowd = folks({ S, hud });
+  if (ctx.E.scene) line = new Line(ctx.E);
+  todo.begin({ me, S, ctx });
+  Object.assign(hud, panels({ me, S, ctx, hud }));
+  document.addEventListener('gesturestart', (e) => me.out && e.preventDefault()); // iPhones zoom whatever they are told
+}
+
+// ---- in and out of the world ----
+const OUT = new Set(['map', 'fly']);
+function mode(m, was) {
+  const out = !OUT.has(m);
+  if (out !== me.out) {
+    me.out = out;
+    body.toggle('play', out);
+    S.root.hidden = !out;
+    input.live(out);
+    if (out) {
+      S.root.classList.remove('quiet', 'air');
+      input.grab();
+    } else (S.keys(null), pads.free());
+  }
+  me.mode = m;
+  if (out) hint(m, was);
+}
+// how it is done, said once for each way of getting about and each kind of hand
+let hintDue = 0;
+function hint() {
+  if (!me.out) return;
+  const m = play.ride ? 'drive' : 'foot',
+    h = hands.kind;
+  if (kept.told[`how-${m}-${h}`]) return;
+  hintDue = performance.now() + 1400;
+}
+function giveHint() {
+  const m = play.ride ? 'drive' : 'foot',
+    h = hands.kind;
+  if (!once(`how-${m}-${h}`)) return;
+  if (h === 'touch') return S.line(t(m === 'drive' && hands.tilt !== null ? 't_tilt' : 't_' + m), 7);
+  if (h === 'pad') return S.line(t('p_' + m), 8);
+  const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
+  S.keys(
+    m === 'drive'
+      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['F'], t('h_lights')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
+      : [W, [[t('mouse')], t('h_look')], [['Shift'], t('h_run')], [[t('space')], t('h_jump')], [['E'], t('h_in')], [['M'], t('h_map')], [['Esc'], t('h_menu')]], // prettier-ignore
+    14,
+  );
+}
+
+// ---- where that is ----
+let whereDue = 0,
+  told = '',
+  toldRoad = '',
+  roadAt = 0;
+async function look(now) {
+  whereDue = now + 900;
+  let w;
+  try {
+    w = await desk.where(me.E, me.N);
+  } catch {
+    whereDue = now + 8000;
+    return;
+  }
+  const p = hud.place;
+  p.road = w.road;
+  p.district = w.district;
+  p.province = w.province;
+  const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
+    key = own(w.district) + '|' + own(w.province);
+  // come into another district: its name, large, as at the beginning of a chapter
+  if (w.district && key !== told && me.out) {
+    const first = !told;
+    told = key;
+    S.caption(w.district, own(w.province), first ? 4 : 5);
+    play.tell('district', p);
+  }
+  const r = own(w.road);
+  if (r !== toldRoad) ((toldRoad = r), (roadAt = now));
+  S.road(w.road || w.district, w.road ? area : own(w.province));
+}
+
+// a mission asks for the way to a place; when it is over, so is that
+let shownTo = '';
+function shown(r) {
+  const key = r ? [r.E, r.N].map(round).join() : '';
+  if (key === shownTo) return;
+  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
+  else if (way.goal?.hold) stop();
+  shownTo = key;
+}
+
+// ---- once a frame ----
+let side = null, // what a mission has written at the side
+  quiet = false,
+  slow = 0;
+export function update(dt) {
+  if (!S) return;
+  const now = performance.now(),
+    bird = ctx.mods?.bird,
+    air = !me.out && !!bird?.flying?.() && !bird.state.auto;
+  if (!input.wasRead()) (input.read(dt), input.wasRead());
+  if (!me.out && !air) {
+    line?.draw(way, me, dt, null, false);
+    if (!S.root.hidden) S.root.hidden = true;
+    return;
+  }
+  if (air) {
+    // the page's own flight: only the small map comes along
+    const p = bird.state.p,
+      v = bird.state.vel;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    me.y = p.y;
+    me.yaw = me.look = -bird.state.yaw;
+    me.speed = v ? hypot(v.x, v.z) : bird.state.v || 0;
+    me.by = 'foot';
+    if (S.root.hidden) ((S.root.hidden = false), S.root.classList.add('air'));
+  } else {
+    const p = play.me;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    me.y = p.y;
+    me.yaw = p.yaw;
+    me.speed = hypot(p.vx, p.vz);
+    me.look = play.view?.yaw ?? p.yaw; // where the camera looks
+    me.by = play.ride ? BY[play.ride.kind] || 'car' : 'foot';
+  }
+  if (hud.panel) return;
+  follow(me, me.by, dt, now);
+  if (me.out && !hud.story) todo.jobs.tick(dt);
+  const marks = hud.story ? board.marks(hud.story) : null;
+  line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
+  side = board.draw(hud.story);
+  shown(hud.story?.ui?.route);
+  if (!hud.story?.ui.line && !hud.story?.ui.ask) {
+    const q = hud.talk || crowd.talk();
+    box.show(q, q?.pick);
+  }
+  hud.over.draw(me);
+  if (kept.set.mini) mini.draw(sight(), dt);
+  if ((slow -= dt) > 0) return;
+  slow = 0.1;
+  // ten times a second is enough for words
+  if (now > whereDue) look(now);
+  if (hintDue && now > hintDue) ((hintDue = 0), giveHint());
+  S.tick(now);
+  words(now);
+}
+const view = { E: 0, N: 0, yaw: 0, me: 0, speed: 0, line: null, from: 0, on: null, marks: [], stamp: 0 };
+function sight() {
+  view.E = me.E;
+  view.N = me.N;
+  view.speed = me.speed;
+  view.yaw = play.ride ? me.yaw : me.look;
+  view.me = me.yaw;
+  view.line = way.route?.line || null;
+  view.from = way.now?.i || 0;
+  const M = (view.marks = []);
+  if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
+  for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
+  for (const m of hud.marks) M.push(m);
+  if (play.online) M.push(...crowd.marks());
+  if (hud.story) M.push(...board.marks(hud.story));
+  else if (me.out) M.push(...todo.marksOf());
+  return view;
+}
+const WEATHER = { clear: 'clear', haze: 'haze', rain: 'rain', storm: 'storm' };
+export const hourWords = (h) => {
+  const m = round(h * 60) % 1440;
+  return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+};
+function words(now) {
+  const R = play.ride,
+    driving = !!R;
+  S.root.classList.toggle('driving', driving);
+  S.dial(
+    driving ? round(R.kmh ?? me.speed * 3.6) : null,
+    t('kmh'),
+    driving ? (R.gear ?? null) : null,
+    driving ? (R.revs ?? null) : null,
+  );
+  S.now(hourWords(ctx.E?.hour ?? 12), t(WEATHER[ctx.mods?.weather?.current] || 'clear'));
+  // what the third button would do
+  const o = play.offer,
+    verb = !o ? '' : o.say ? own(o.say) : o.id === 'in' && own(o) ? t('in_name', { name: own(o) }) : t(o.id);
+  S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : '');
+  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb);
+  // the next corner
+  const n = way.now;
+  if (way.goal && n?.step) {
+    const s = n.step,
+      last = s.kind === 'arrive',
+      soon = n.to < 1200 || last,
+      name = own(s.name) || own(s.ref);
+    S.turn(
+      soon ? s.kind : 'straight',
+      metres(last ? n.left : n.to),
+      last
+        ? own(way.goal.name) || minutes(n.eta)
+        : [soon ? (name ? t('onto', { name }) : t(s.kind)) : '', `${metres(n.left)}, ${minutes(n.eta)}`].filter(Boolean)[0],
+    );
+  } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
+  else if (way.goal) S.turn('straight', '', t('finding'));
+  else S.turn(null);
+  const task = side || hud.task || todo.atHand();
+  S.task(task);
+  todo.visit(now, hud.place.province);
+  // standing about, nothing asked: the picture alone
+  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task;
+  if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
+}

@@ -1,0 +1,366 @@
+// What trains, stations, boats and planes look like: one shader for all of them, in two versions: for things of which many are drawn (`many`)
+// and for things that stand (`one`). Both are placed from the anchor of their mesh, which lies near the eye, and not from the origin of the
+// scene: 40 km out, whole metres of a 32-bit number have only 4 mm steps, and inside a carriage that would shake.
+import * as THREE from 'three';
+import { mat, G } from '../../engine.js';
+import { COMMON } from '../../shade/common.js';
+import { K, LIVERIES } from './kinds.js';
+import { rgb } from './shape.js';
+import { TIE } from './way.js';
+const v = (x) => ({ value: x });
+export const shared = {
+  // four colours to a livery, see kinds.js
+  uLiv: v(Object.values(LIVERIES).flatMap((l) => l.map((c) => new THREE.Vector3(...rgb(c).map((q) => (q / 255) ** 2))))),
+  tText: v(null), // names, numbers and boards (text.js)
+};
+const HEAD = `
+attribute vec4 aC, aK;
+attribute vec2 aS;
+varying vec3 vP, vN, vL;
+varying vec2 vS;
+varying vec4 vC;
+flat varying vec4 vK;
+`;
+// iA: place from the anchor, and the direction (radians to the left from east); iB: nose up, lean to the right, livery, lights and riding
+// (bits 1 lit inside, 2 headlamps, 4 the player sits in it, 8 tail lamps, 16 doors open); iC: seed, way travelled, throttle or fan, text row
+export const MANY_VS =
+  HEAD +
+  `
+attribute vec4 iA, iB, iC;
+uniform vec3 uLiv[48];
+uniform float uTime;
+flat varying vec4 vI;
+vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
+void main() {
+  vec3 p = position, n = normal;
+  int k = int(aK.x + .5), fl = int(iB.w + .5);
+  if (k == ${K.wheel}) {  // turns with the way travelled; s, t: the place on the wheel
+    float r = max(aK.w * .01, .1);
+    vec2 q = turn(aS, -iC.y / r);
+    p.xy += q - aS;
+    n.xy = turn(n.xy, -iC.y / r);
+  } else if (k == ${K.blade}) {  // blades of a fan, about the upright axis
+    vec2 q = turn(aS, uTime * (11. + 5. * fract(iC.x * 7.3 + aK.y * .137)) * step(.5, float(fl & 1)));
+    p.xz += q - aS;
+    n.xz = turn(n.xz, uTime * 11.);
+  } else if (k == ${K.prop}) {  // an airscrew, about the axis along x
+    vec2 q = turn(aS, iC.z);
+    p.zy += q - aS;
+    n.zy = turn(n.zy, iC.z);
+  } else if (k == ${K.rotor}) {  // of a helicopter
+    vec2 q = turn(aS, iC.z);
+    p.xz += q - aS;
+    n.xz = turn(n.xz, iC.z);
+  } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
+    p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+  }
+  vL = p;
+  p.xy = turn(p.xy, iB.x);
+  n.xy = turn(n.xy, iB.x);
+  p.yz = turn(p.yz, iB.y);
+  n.yz = turn(n.yz, iB.y);
+  float c = cos(iA.w), s = sin(iA.w);
+  p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iA.xyz;
+  vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+  vP = (modelMatrix * vec4(p, 1.)).xyz;
+  vS = aS;
+  int slot = int(aK.z + .5);
+  vC = vec4(aC.rgb * aC.rgb, aC.a);
+  if (slot > 0) vC.rgb = uLiv[int(iB.z + .5) * 4 + slot - 1];
+  vK = aK;
+  vI = vec4(iB.w, iC.x, iC.w, iC.z);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+}`;
+export const ONE_VS =
+  HEAD +
+  `
+flat varying vec4 vI;
+void main() {
+  vL = position;
+  vN = normal;
+  vP = (modelMatrix * vec4(position, 1.)).xyz;
+  vS = aS;
+  vC = vec4(aC.rgb * aC.rgb, aC.a);
+  vK = aK;
+  vI = vec4(1., aK.y / 255., 0., 0.);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+}`;
+const LIB = `
+varying vec3 vP, vN, vL;
+varying vec2 vS;
+varying vec4 vC;
+flat varying vec4 vK, vI;
+uniform sampler2D tText;
+// a bar of width w around x = 0, one pixel p wide
+float bar(float x, float w, float p) { return clamp((w * .5 - abs(x)) / p + .5, 0., 1.) * min(1., w / p); }
+`;
+export const SKIN_FS =
+  LIB +
+  `
+void main() {
+  vec3 N = normalize(vN), V = uCam - vP, a = vC.rgb, e = vec3(0.);
+  float d = length(V), s = vS.x, t = vS.y, li = vC.a, ro = .5, me = 0., f0 = .04, ao = 1.;
+  V /= d;
+  bool back = dot(N, V) < 0.;
+  if (back) N = -N;
+  int k = int(vK.x + .5), fl = int(vI.x + .5);
+  float sd = vK.y, night = uNight, on = float(fl & 1);
+  vec2 fw = vec2(length(vec2(dFdx(s), dFdy(s))), length(vec2(dFdx(t), dFdy(t)))) + 1e-5;
+  float px = max(fw.x, fw.y);
+  vec4 n = texture2D(tNoise, vec2(vL.x * .13 + sd * .21 + vI.y * 3.1, vL.y * .31 + vL.z * .17)),
+       g = texture2D(tNoise, vec2(vL.x * 1.7 + vI.y, vL.y * 1.7 + vL.z * 1.3)),
+       q = texture2D(tNoise, vS * .11 + sd * .37);
+  float fine = clamp(1.4 - px * 12., 0., 1.);
+  if (k == ${K.gone}) discard;
+  if (k == ${K.paint}) {
+    // enamel: a skin of dust that thickens downwards, runs of rain from the gutter, brake dust along the sill
+    float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y));
+    a *= .93 + .13 * n.r;
+    a = mix(a, vec3(.20, .15, .10), (.10 + .30 * low) * smoothstep(.3, .75, n.g + .25 * low));
+    a *= 1. - .35 * run * smoothstep(1., 3.4, vL.y);
+    a = mix(a, vec3(.11, .06, .035), smoothstep(.70, .82, g.r + .16 * low) * .5 * fine);  // chips and first rust
+    ro = mix(.24, .62, .3 + .5 * n.g);
+    f0 = .05;
+  } else if (k == ${K.ribs}) {
+    // corrugated stainless steel: ribs run along the car, 7 cm apart
+    float p = t / .07, w = fw.y / .07, c = cos(p * 6.2832) * clamp(1.1 - w * 1.6, 0., 1.);
+    N = normalize(N + vec3(0., c * .42, 0.));
+    a *= .86 + .22 * n.r;
+    a *= 1. - .16 * pulse(p + .25, 0., .22, w);
+    a = mix(a, vec3(.17, .13, .09), .35 * smoothstep(1.7, .7, vL.y) * n.g);
+    me = .75;
+    ro = .30 + .16 * n.g;
+  } else if (k == ${K.gear} || k == ${K.wheel}) {
+    a *= .7 + .6 * n.r;
+    a = mix(a, vec3(.13, .085, .05), .55 * smoothstep(.35, .7, n.g));
+    ro = .78;
+    if (k == ${K.wheel}) {
+      float r = length(vS), R = vK.w * .01;
+      a = mix(a, vec3(.42, .40, .38), smoothstep(R - .045, R - .03, r) * step(abs(N.y), .7));
+      me = .4 * smoothstep(R - .045, R - .03, r);
+      a *= .75 + .5 * step(.5, fract(atan(t, s) * .9549));  // so that one sees it turn
+    }
+  } else if (k == ${K.dark}) {
+    // tinted glass with a room behind it that is only guessed at
+    float bay = floor(s / 1.6), r = h11(bay * 7.3 + vI.y * 91. + sd);
+    vec3 warm = mix(vec3(1., .82, .58), vec3(.86, .95, 1.), step(.45, fract(vI.y * 13.7)));
+    float y = clamp(t, 0., 1.);
+    e = warm * on * (.05 + night * .85) * (.45 + .5 * y) * (.7 + .45 * r) * (1. - .55 * smoothstep(.56, .50, q.r + .12 * (1. - y)));
+    a = vec3(.010, .013, .014);
+    e *= .55;
+    ro = .05;
+    f0 = .07;
+  } else if (k == ${K.wood}) {
+    // varnished slats, 5.5 cm each across t, pale where people sit
+    float p = t / .055, w = fw.y / .055, gap = pulse(p, 0., .15, w);
+    vec4 r = texture2D(tNoise, vec2(s * .35 + floor(p) * .37, t * 7.));
+    a *= .62 + .72 * r.g;
+    a *= 1. - .8 * gap;
+    ro = .34 + .2 * r.r;
+    f0 = .05;
+  } else if (k == ${K.boards}) {
+    // painted boards, 14 cm across t, weathered towards the bottom
+    float p = t / .14, w = fw.y / .14;
+    vec4 r = texture2D(tNoise, vec2(s * .21 + floor(p) * .31, t * 2.3 + sd));
+    float worn = smoothstep(.60, .78, r.g + .10 * r.r);
+    a *= .84 + .26 * r.r;
+    a = mix(a, vec3(.23, .19, .15), worn * .55);
+    a *= 1. - .5 * pulse(p, 0., .09, w);
+    N = normalize(N + vec3(0., (pulse(p, .06, .2, w) - pulse(p, .85, 1., w)) * .25, 0.));
+    ro = .62;
+  } else if (k == ${K.seat}) {
+    // vinyl over foam: a seam every half metre, creases, a shine where it is worn
+    float p = s / .5, w = fw.x / .5;
+    a *= .8 + .3 * n.r;
+    a *= 1. - .5 * pulse(p + .02, 0., .035, w);
+    a = mix(a, a * 1.5 + .03, .35 * smoothstep(.5, .8, g.b) * fine);
+    ro = .42;
+    f0 = .045;
+  } else if (k == ${K.curtain}) {
+    float f = sin(s * 62. + 3. * sin(s * 9. + sd)) * clamp(1.3 - fw.x * 24., 0., 1.);
+    N = normalize(N + cross(vec3(0., 1., 0.), N) * f * .5);
+    a *= .82 + .18 * f;
+    a += a * uSunCol * max(uSun.y, 0.) * .015;
+    ro = .92;
+    f0 = .02;
+  } else if (k == ${K.lamp}) {
+    // the slot says when: 0 with the lights inside, 1 the headlamp, 2 the tail lamp, 3 always
+    float b = sd < .5 ? on * (.35 + .65 * night) : sd < 1.5 ? float((fl >> 1) & 1) : sd < 2.5 ? float((fl >> 3) & 1) : 1.;
+    e = a * a * b * li * 9.;
+    a *= .5;
+    li = 0.;
+    ro = .3;
+  } else if (k == ${K.floor}) {
+    // steel plate or lino with grit trodden into it
+    a *= .72 + .5 * n.g;
+    a *= 1. - .3 * smoothstep(.5, .75, g.g) * fine;
+    ro = .55 + .2 * n.r;
+  } else if (k == ${K.text}) {
+    vec4 c = texture2D(tText, vS);
+    a = mix(a, c.rgb * c.rgb, c.a);
+    if (vK.w > .5) e = a * (.04 + .85 * uNight);
+    ro = .42;
+  } else if (k == ${K.concrete}) {
+    vec4 b = texture2D(tNoise, vP.xz * .037 + vP.y * .05);
+    a *= .74 + .4 * b.r;
+    a *= 1. - .30 * smoothstep(.5, .75, texture2D(tNoise, vec2((vP.x + vP.z) * .45, vP.y * .06)).g) * (1. - abs(N.y));
+    a *= .92 + .16 * g.b * fine;
+    ro = .86;
+  } else if (k == ${K.paving}) {
+    // slabs of 40 cm, or bricks; the yellow line for the blind is a kind of its own in the colour
+    vec2 p = vS / .4, w = fw / .4;
+    float j = max(pulse(p.x + .5 * step(.5, sd) * mod(floor(p.y), 2.), 0., .035, w.x), pulse(p.y, 0., .035, w.y));
+    float r = h21(floor(p));
+    a *= mix(1., .84 + .3 * r, clamp(1.2 - w.x * 1.5, 0., 1.)) * (.78 + .36 * q.r);
+    a *= 1. - .5 * j;
+    a *= 1. - .25 * smoothstep(.55, .75, texture2D(tNoise, vS * .031).g);
+    ro = .8;
+  } else if (k == ${K.tiles}) {
+    // roof tiles in rows down the slope t, 26 cm wide and 30 cm deep
+    vec2 p = vec2(s / .26, t / .30), w = fw / vec2(.26, .30);
+    float near = clamp(1.3 - w.y * 2., 0., 1.), row = floor(p.y);
+    p.x += .5 * mod(row, 2.);
+    float r = h21(vec2(floor(p.x), row) + sd), c = sin(p.x * 6.2832) * near;
+    a *= mix(1., .72 + .5 * r, near) * (.75 + .4 * q.r);
+    a *= 1. - .5 * pulse(p.y, 0., .16, w.y);
+    a = mix(a, vec3(.045, .042, .03), .55 * smoothstep(.55, .8, texture2D(tNoise, vS * .05 + .3).g));
+    N = normalize(N + (dFdx(vP) * dFdx(s) + dFdy(vP) * dFdy(s)) / max(fw.x * fw.x, 1e-8) * c * .35);
+    ro = .7;
+  } else if (k == ${K.sheet}) {
+    // corrugated sheets, ribs down the slope, joined every 80 cm, rust creeping from the ends
+    float p = s / .076, w = fw.x / .076, c = sin(p * 6.2832) * clamp(1.15 - w * 1.7, 0., 1.);
+    vec3 T = dFdx(vP) * dFdx(s) + dFdy(vP) * dFdy(s);
+    N = normalize(N + T / max(length(T), 1e-6) * c * .40);
+    float rust = smoothstep(.52, .78, texture2D(tNoise, vS * vec2(.17, .06) + sd * .13).g + .10 * g.r);
+    a *= .85 + .2 * q.r;
+    a = mix(a, vec3(.19, .085, .04) * (.7 + .6 * g.r), rust * .75);
+    a *= 1. - .25 * pulse(s / .8, 0., .02, fw.x / .8);
+    me = .25 * (1. - rust);
+    ro = mix(.42, .85, rust);
+  } else if (k == ${K.plaster}) {
+    vec4 b = texture2D(tNoise, vec2((vP.x + vP.z) * .06, vP.y * .05) + sd * .1);
+    a *= .88 + .2 * b.r;
+    a = mix(a, vec3(.12, .115, .09), .45 * smoothstep(.55, .8, texture2D(tNoise, vec2((vP.x - vP.z) * .4, vP.y * .04)).g) * (1. - abs(N.y)));
+    ro = .85;
+  } else if (k == ${K.slats}) {
+    // louvres, 8 cm apart
+    float p = t / .08, w = fw.y / .08, f = fract(p);
+    float c = clamp(1.2 - w * 1.5, 0., 1.);
+    a *= mix(.55, mix(.22, 1.05, smoothstep(.1, .95, f)), c);
+    N = normalize(N + vec3(0., .6 * c, 0.));
+    ro = .55;
+  } else if (k == ${K.mesh}) {
+    // wire guard or rack: thin bars both ways, dissolved into a screen where they are finer than a pixel
+    vec2 p = vS / (vK.w * .01), w = fw / (vK.w * .01);
+    float c = max(pulse(p.x, 0., .16, w.x), pulse(p.y, 0., .16, w.y));
+    if (c < fract(ign() + .13)) discard;
+    ro = .4;
+    me = .5;
+  } else if (k == ${K.steel}) {
+    a *= .8 + .35 * n.r;
+    me = .85;
+    ro = .25 + .2 * n.g;
+  } else if (k == ${K.net}) {  // seen through from both sides: cloth of a sail, wing or balloon
+    a *= .9 + .15 * n.r;
+    ro = .7;
+    f0 = .025;
+    e = a * uSunCol * max(dot(-N, uSun), 0.) * .22;  // the sun shines through
+  } else if (k == ${K.blade} || k == ${K.rotor} || k == ${K.prop}) {
+    ro = .45;
+  } else if (k == ${K.ballast} || k == ${K.ties}) {
+    // broken stone: a warped grid of pebbles, each its own grey; brown with rust and oil between the rails. s along the line, t across
+    vec4 w = texture2D(tNoise, vP.xz * .43);
+    vec2 p = vP.xz / .062 + (w.rg - .5) * 7., c = fract(p) - .5;
+    float r = h21(floor(p)), in1 = clamp(1.25 - length(fwidth(vP.xz)) * 14., 0., 1.);
+    float gap = smoothstep(.30, .55, length(c) + .12 * r);
+    a *= mix(.80, (.55 + .75 * r) * (1. - .75 * gap), in1) * (.75 + .5 * texture2D(tNoise, vP.xz * .021).r);
+    N = normalize(N + vec3(c.x, 0., c.y) * 1.3 * in1);
+    float weed = smoothstep(.66, .78, texture2D(tNoise, vP.xz * .057 + .4).g + .1 * w.b);
+    a = mix(a, vec3(.10, .12, .035) * (.7 + .6 * r), weed * .7);
+    ro = .93;
+    if (k == ${K.ties}) {
+      // sleepers seen from further off; near ones are solid and lie over these
+      float q = s / ${TIE.toFixed(2)}, f = fw.x / ${TIE.toFixed(2)};
+      float on_ = pulse(q + .19, 0., .38, f) * bar(t, 2., fw.y);
+      a = mix(a, vec3(.36, .33, .28) * (.8 + .3 * h11(floor(q + .19))), on_);
+      a = mix(a, vec3(.13, .085, .055), .55 * bar(abs(t) - .535, .5, .12) + .25 * bar(t, .5, .2));
+    }
+  } else if (k == ${K.rail}) {
+    a *= .8 + .3 * n.r;
+    if (vK.w > .5) {
+      me = .9;
+      ro = .22;
+      a = mix(a, vec3(.12, .075, .045), max(bar(t, .22, .1), bar(t - 1., .22, .1)));
+    } else ro = .85;
+  } else if (k == ${K.earth}) {
+    // bank of laterite with grass on it, thinning out towards the ballast
+    vec4 w = texture2D(tNoise, vP.xz * .061), w2 = texture2D(tNoise, vP.xz * .41 + .2);
+    float grass = smoothstep(.36, .62, w.g + .22 * w2.r + .09 * (abs(t) - 3.4));
+    a = mix(vec3(.23, .135, .075) * (.75 + .5 * w2.g), mix(vec3(.085, .115, .030), vec3(.19, .19, .068), w.r) * (.6 + .8 * w2.b), grass);
+    ro = .95;
+    f0 = .025;
+  } else if (k == ${K.tarmac}) {
+    vec4 w = texture2D(tNoise, vP.xz * .031), w2 = texture2D(tNoise, vP.xz * 1.9);
+    a *= .75 + .4 * w.g + .25 * (w2.a - .5) * fine;
+    a = mix(a, a * .6, smoothstep(.62, .66, texture2D(tNoise, vP.xz * .0093).b));
+    ro = .88;
+  } else if (k == ${K.neon}) {
+    e = a * a * li * 5. * mix(.15, 1., uNight);
+  } else {
+    a *= .9 + .2 * n.r;
+  }
+  if (back && k != ${K.net}) ao *= .8;
+  // Inside: li says how much of the sky is kept out and the lamps light instead
+  float in_ = li;
+  gGlow = 1. - in_;
+  vec3 c = lit(a, N, vP, ro, me, f0, ao * mix(1., .30, in_));
+  vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
+  c += a * (1. - me * .7) * lamp * in_ * on * (.06 + .85 * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
+  // daylight thrown about between the walls
+  c += a * uSkyCol * in_ * .10;
+  gl_FragColor = vec4(c + e, 1.);
+  gl_FragColor.a = (fl & 4) > 0 ? .96 : .98;
+}`;
+export const STILL_FS = SKIN_FS.replace('gl_FragColor.a = (fl & 4) > 0 ? .96 : .98;', 'gl_FragColor.a = 1.;');
+// clear glass laid over the finished picture: its own reflection added, what lies behind let through
+export const PANE_FS =
+  LIB +
+  `
+void main() {
+  vec3 N = normalize(vN), V = uCam - vP;
+  float d = length(V);
+  V /= d;
+  if (dot(N, V) < 0.) N = -N;
+  float f = .05 + .95 * pow(1. - max(dot(N, V), 0.), 5.);
+  vec3 c = envMap(reflect(-V, N), .05) * f * mix(1., .25, vC.a);
+  vec3 H = normalize(V + uSun);
+  c += uSunCol * pow(max(dot(N, H), 0.), 900.) * 30. * f * (1. - vC.a);
+  float dirt = smoothstep(.5, .8, texture2D(tNoise, vS * .4 + vK.y * .2).g) * .10 + .02;
+  c += dirt * (uSkyCol * .5 + uSunCol * max(dot(N, uSun), 0.) * .2) * .5;
+  float tint = vK.w / 255.;
+  gl_FragColor = vec4(c * vC.rgb, 1. - (1. - f) * (1. - tint) * (1. - dirt));
+}`;
+export const CAST_FS = `
+precision highp float;
+flat varying vec4 vK;
+void main() {
+  if (int(vK.x + .5) == ${K.gone}) discard;
+  gl_FragColor = vec4(1.);
+}`;
+const CLEAR = {
+  side: THREE.DoubleSide,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
+};
+const made = new Map(),
+  one = (name, f) => made.get(name) || made.set(name, f()).get(name);
+export const material = (many) =>
+  one('skin' + many, () => mat(many ? MANY_VS : ONE_VS, COMMON + (many ? SKIN_FS : STILL_FS), shared, { side: 2 }));
+export const pane = (many) => one('pane' + many, () => mat(many ? MANY_VS : ONE_VS, COMMON + PANE_FS, shared, CLEAR));
+export const caster = (many) => one('cast' + many, () => mat(many ? MANY_VS : ONE_VS, CAST_FS, shared, { side: 2 }));
+export { G };

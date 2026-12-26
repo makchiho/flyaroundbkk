@@ -37,6 +37,18 @@ export function addLamps(rows) {
     buf.needsUpdate = true;
   };
 }
+// the scene is measured from another point
+const kept = new Set(); // rows of the distant stand-ins, which come back from there
+hooks.shift.push((dx, dz) => {
+  const move = (a, n) => {
+    for (let i = 0; i < n; i += 8) ((a[i] += dx), (a[i + 2] += dz));
+  };
+  move(buf.array, top * BLOCK * 8);
+  kept.forEach((a) => move(a, a.length));
+  buf.clearUpdateRanges();
+  buf.addUpdateRange(0, top * BLOCK * 8);
+  buf.needsUpdate = true;
+});
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0));
 geo.setAttribute('aP', new THREE.InterleavedBufferAttribute(buf, 4, 0));
@@ -87,7 +99,7 @@ export const colour = (r) => COLOURS[SHARE.findIndex((q) => r < q)] || COLOURS[1
 export function beacons(t, o) {
   if (t.H < 45) return;
   const put = (u, w, y, a, rhythm) =>
-      o.push(t.x + t.cs * u + t.sn * w, y, t.z - t.sn * u + t.cs * w, a, ...RED, rhythm + Math.min(t.seed, 0.999)),
+      o.push(t.x + t.cs * u + t.sn * w, t.y + y, t.z - t.sn * u + t.cs * w, a, ...RED, rhythm + Math.min(t.seed, 0.999)),
     main = t.H > 150 ? 0.6 : t.H > 90 ? 0.46 : 0.36;
   for (const [u, w, l, d, h] of t.parts) {
     if (l < 5 || d < 5) continue;
@@ -121,11 +133,12 @@ function scatter(D, x0, z0, size, o, n) {
       long = r(2) < 0.65,
       u = long ? (r(3) - 0.5) * L : side * (L / 2 + 0.7),
       w = long ? side * (W / 2 + 0.7) : (r(3) - 0.5) * W,
+      floor = D.ag ? D.ag[i / 2] : 0,
       y = roof ? H + 1.2 + 2 * r(4) : kind === 3 || kind === 4 ? 4 + r(4) * (H - 5) : Math.min(H, 2.5 + r(4) * r(4) * H * 1.1),
       c = colour(r(5));
     o.push(
       x0 + (D.a[i] / 65535) * size + cs * u + sn * w,
-      y,
+      floor + y,
       z0 - (D.a[i + 1] / 65535) * size - sn * u + cs * w,
       0.2 + 1.5 * r(6) ** 3,
       ...c,
@@ -145,7 +158,7 @@ hooks.drop.push((cell) => mine.get(cell)?.());
 // tall buildings drawn from their true outline have no box: read their roof corners from the mesh
 function* polyTowers(cell, D) {
   if (!D.poly) return;
-  const { p, n, a } = D.poly;
+  const { p, n, a, ag } = D.poly;
   for (let i = 0; i < p.length / 3; i++) {
     if (n[i * 3 + 1] < 0.5 || a[i * 5 + 4] < 45) continue;
     let e = i;
@@ -156,7 +169,7 @@ function* polyTowers(cell, D) {
     for (const q of [0, m >> 1])
       yield [
         cell.mid.x + p[(i + q) * 3],
-        H + 1.5,
+        H + 1.5 + (ag ? ag[i * 2] : 0),
         cell.mid.z + p[(i + q) * 3 + 2],
         main,
         ...RED,
@@ -172,6 +185,7 @@ hooks.data.push((D, x0, z0, size, file) => {
   for (const t of D.towers || []) beacons(t, o);
   if (D.a) scatter(D, x0, z0, size, o, Math.min(360, D.a.length));
   const rows = new Float32Array(o);
+  kept.add(rows);
   let off = addLamps(rows);
   farAdd(file, {
     a: {
@@ -182,6 +196,10 @@ hooks.data.push((D, x0, z0, size, file) => {
           off = null;
         }
       },
+    },
+    free() {
+      off?.();
+      kept.delete(rows);
     },
   });
 });

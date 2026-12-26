@@ -1,0 +1,259 @@
+// Thousands of copies of a hundred different small models in two draw calls (and two more for each shadow map).
+// All models lie in one texture as runs of 64 or 16 triangles; the graphics card is given a list of "this run, for that copy" and reads the
+// corners out of the texture itself. The list is made anew when the eye has moved a few metres: near copies in full, far ones plainer.
+//
+//   pile.set(key, { kinds: Uint16Array, rows: Float32Array })    copies of kind numbers (catalog.js), ROW numbers each:
+//        x, y, z, yaw,  sx, sy, sz, v,  r, g, b, seed,  gx, gz, 0, 0      scene metres; v picks a cell of the sheet;
+//        gx, gz: slope of the ground along the copy's own x and z; with sy negative: how far it leans instead (metres a metre)
+//   pile.drop(key)
+import * as THREE from 'three';
+import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
+import { COMMON } from '../../shade/common.js';
+import { hooks } from '../../hooks.js';
+import { ahead, stale, version } from '../../sector.js';
+import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
+import { KINDS } from './catalog.js';
+export const ROW = 16;
+const BIG = 192, // corners in a run
+  SMALL = 48,
+  HIGH = 896, // rows of the vertex texture
+  BLOCK = 160, // metres: copies are looked through by squares of this size
+  STEPS = [13, 40, 115]; // how far each level of detail reaches
+const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
+  cells = new Map();
+let verts = null,
+  row = 0, // rows of it in use
+  worker = null,
+  lists = [],
+  at = null,
+  ver = -1,
+  dirty = false;
+export const stats = { copies: 0, tris: 0, ms: 0, fills: 0, rows: 0 };
+
+function list(max, size, uniforms, shadow) {
+  const g = new THREE.InstancedBufferGeometry(),
+    buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: size }, (_, i) => i), 1));
+  ['iA', 'iB', 'iC', 'iD'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
+  g.setDrawRange(0, size);
+  g.instanceCount = 0;
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const m = new THREE.Mesh(g, mat(PILE_VS, shadow ? PILE_SHADOW : COMMON + PILE_FS, uniforms, { side: 2 }));
+  m.matrixAutoUpdate = false;
+  m.frustumCulled = false;
+  m.name = shadow ? 'roadside shadow' : 'roadside';
+  const L = { g, buf, m, max, size, n: 0, coarse: 0 };
+  if (shadow) {
+    m.cast = (texel) => (texel > 0.3 ? L.coarse : L.n) || false;
+    shadowScene.add(m);
+  } else scene.add(m);
+  return L;
+}
+export function init(uniforms) {
+  verts = new THREE.DataTexture(null, WIDE, HIGH, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+  verts.internalFormat = 'RGBA32UI';
+  verts.source.dataReady = false; // room only; models are written into it as they arrive
+  verts.needsUpdate = true;
+  const u = { ...uniforms, tVerts: { value: verts } },
+    less = Q.near < 2000 ? 0.5 : 1;
+  lists = [
+    list(7000 * less, BIG, u, false),
+    list(9000 * less, SMALL, u, false),
+    list(3500 * less, BIG, u, true),
+    list(6000 * less, SMALL, u, true),
+  ];
+  worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
+  worker.onerror = (e) => console.error('roadside', e.message);
+  worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  hooks.shift.push((dx, dz) => {
+    for (const c of cells.values()) {
+      for (let i = 0; i < c.rows.length; i += ROW) {
+        c.rows[i] += dx;
+        c.rows[i + 2] += dz;
+      }
+      for (const b of c.blocks) {
+        b.x += dx;
+        b.z += dz;
+      }
+    }
+    at = null;
+  });
+}
+// asks the worker for something other than a model
+const ears = new Map();
+let asks = 0;
+export const ask = (what, move = []) =>
+  new Promise((done) => {
+    const id = ++asks;
+    ears.set(id, (d) => (ears.delete(id), done(d)));
+    worker.postMessage({ ...what, id }, move);
+  });
+const todo = [];
+function arrived({ model, levels, lo, hi }) {
+  todo.push(() => {
+    const k = kinds[model],
+      made = new Map();
+    let n = 0;
+    // each level cut into runs, one after another
+    for (const l of levels) {
+      if (made.has(l.same)) continue;
+      const big = Math.floor(l.n / BIG) + (l.n % BIG > SMALL * 3 ? 1 : 0),
+        small = Math.max(0, Math.ceil((l.n - big * BIG) / SMALL));
+      made.set(l.same, { big, small, at: n, data: l.data });
+      n += big * BIG + small * SMALL;
+    }
+    const high = Math.ceil(n / WIDE);
+    if (row + high > HIGH) return console.error('roadside: no room for', k.name);
+    if (high) {
+      const o = new Uint32Array(high * WIDE * 4);
+      for (const m of made.values()) o.set(m.data, m.at * 4);
+      const t = new THREE.DataTexture(o, WIDE, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+      t.internalFormat = 'RGBA32UI';
+      t.needsUpdate = true;
+      renderer.copyTextureToTexture(t, verts, null, new THREE.Vector2(0, row));
+      t.dispose();
+    }
+    k.levels = levels.map((l) => {
+      const m = made.get(l.same);
+      return { at: row * WIDE + m.at, big: m.big, small: m.small };
+    });
+    k.big = Math.max(hi[1], Math.min(hi[0] - lo[0], hi[2] - lo[2])) > 2.6; // still seen in the coarse shadow maps
+    k.lo = lo;
+    k.hi = hi;
+    row += high;
+    stats.rows = row;
+    dirty = true;
+  });
+}
+const want = (k, i) => {
+  if (k.asked) return;
+  k.asked = true;
+  worker.postMessage({ model: i });
+};
+export function set(key, { kinds: K, rows }) {
+  // in order of the squares they stand in
+  const by = new Map();
+  for (let i = 0; i < K.length; i++) {
+    const q = Math.floor(rows[i * ROW] / BLOCK) + ',' + Math.floor(rows[i * ROW + 2] / BLOCK);
+    by.has(q) ? by.get(q).push(i) : by.set(q, [i]);
+  }
+  const R = new Float32Array(rows.length),
+    N = new Uint16Array(K.length),
+    blocks = [];
+  let n = 0;
+  for (const l of by.values()) {
+    let x0 = 1e9,
+      x1 = -1e9,
+      z0 = 1e9,
+      z1 = -1e9,
+      range = 0;
+    const from = n;
+    for (const i of l) {
+      R.set(rows.subarray(i * ROW, i * ROW + ROW), n * ROW);
+      N[n++] = K[i];
+      x0 = Math.min(x0, rows[i * ROW]);
+      x1 = Math.max(x1, rows[i * ROW]);
+      z0 = Math.min(z0, rows[i * ROW + 2]);
+      z1 = Math.max(z1, rows[i * ROW + 2]);
+      range = Math.max(range, kinds[K[i]].range);
+    }
+    blocks.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from, to: n, range });
+  }
+  cells.set(key, { rows: R, kinds: N, blocks });
+  dirty = true;
+}
+export function drop(key) {
+  if (cells.delete(key)) dirty = true;
+}
+export const has = (key) => cells.has(key);
+export const kind = (name) => kinds.findIndex((k) => k.name === name);
+
+function put(L, src, i, first, count, size, shrink) {
+  for (let j = 0; j < count && L.n < L.max; j++) {
+    const o = L.n++ * ROW,
+      a = L.buf.array;
+    for (let k = 0; k < 14; k++) a[o + k] = src[i + k];
+    a[o + 14] = first + j * size;
+    a[o + 15] = shrink;
+  }
+}
+const late = []; // small things' shadows, after those of the big ones
+function fill(eye) {
+  const t0 = performance.now(),
+    [A, B, SA, SB] = lists,
+    far = Q.near < 2000 ? 0.6 : 1;
+  for (const L of lists) L.n = 0;
+  late.length = 0;
+  stats.copies = 0;
+  const near = [];
+  for (const c of cells.values())
+    for (const b of c.blocks) {
+      const d = Math.hypot(b.x - eye.x, b.z - eye.z) - b.r;
+      if (d < b.range * far && eye.y < b.range + 900) near.push([d, c, b]);
+    }
+  near.sort((a, b) => a[0] - b[0]);
+  for (const [, c, b] of near) {
+    const R = c.rows;
+    for (let j = b.from; j < b.to; j++) {
+      const i = j * ROW,
+        k = kinds[c.kinds[j]],
+        x = R[i] - eye.x,
+        y = R[i + 1] - eye.y,
+        z = R[i + 2] - eye.z,
+        d = Math.sqrt(x * x + y * y + z * z),
+        range = k.range * far;
+      if (d > range) continue;
+      if (!k.levels) {
+        want(k, c.kinds[j]);
+        continue;
+      }
+      const s = far * (k.keen || 1),
+        q = d < STEPS[0] * s ? 0 : d < STEPS[1] * s ? 1 : d < STEPS[2] * s ? 2 : 3,
+        shrink = Math.min(1, ((range - d) / range) * 7 + 0.02);
+      if (d < k.shade) {
+        const l = k.levels[Math.min(3, q + 1)];
+        if (k.big) {
+          put(SA, R, i, l.at, l.big, BIG, shrink);
+          put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
+        } else late.push(R, i, l, shrink);
+      }
+      if (!ahead(x, z, k.wide || 0)) continue;
+      const l = k.levels[q];
+      stats.copies++;
+      put(A, R, i, l.at, l.big, BIG, shrink);
+      put(B, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
+    }
+  }
+  SA.coarse = SA.n;
+  SB.coarse = SB.n;
+  for (let j = 0; j < late.length; j += 4) {
+    const [R, i, l, s] = late.slice(j, j + 4);
+    put(SA, R, i, l.at, l.big, BIG, s);
+    put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, s);
+  }
+  for (const L of lists) {
+    L.g.instanceCount = L.n;
+    L.m.visible = L.n > 0;
+    L.buf.clearUpdateRanges();
+    L.buf.addUpdateRange(0, L.n * ROW);
+    L.buf.needsUpdate = true;
+  }
+  stats.tris = (A.n * BIG + B.n * SMALL) / 3;
+  stats.shade = (SA.n * BIG + SB.n * SMALL) / 3;
+  stats.fills++;
+  stats.ms = performance.now() - t0;
+}
+// is every model that has been asked for here?
+export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.levels);
+export function update(eye) {
+  if (!verts) return;
+  if (todo.length) todo.shift()(); // one model a frame is written into the texture
+  const step = 3 + Math.max(0, eye.y) * 0.05,
+    moved = !at || at.distanceTo(eye) > step;
+  if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
+  if (dirty) shadowsDirty();
+  dirty = false;
+  ver = version();
+  at = (at || new THREE.Vector3()).copy(eye);
+  fill(eye);
+}

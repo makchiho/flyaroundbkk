@@ -70,7 +70,7 @@ export function turf(small) {
   g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(C), 2));
   g.instanceCount = n * n;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(1190, 0, 1550), 700);
-  o = E.add(g, E.mat(VS, COMMON + FS, { ...maps, uReach: reach, uSide: { value: n } }, { side: 2 }), null, 0, 'lumphini turf').a;
+  o = E.stay(g, E.mat(VS, COMMON + FS, { ...maps, uReach: reach, uSide: { value: n } }, { side: 2 }), null, 0, 'lumphini turf').a;
   o.frustumCulled = false;
   o.visible = false;
 }
