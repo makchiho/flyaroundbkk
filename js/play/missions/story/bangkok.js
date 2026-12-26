@@ -452,7 +452,8 @@ export default [
     after: ['bkk/camera', 'bkk/wan'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 3,
+    minutes: 1,
+    short: true, // a breath between two parts
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 300, outfit: 'clerk-cap', opens: ['north', 'isan', 'east', 'south'] },
     steps: [

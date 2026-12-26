@@ -55,6 +55,16 @@ export default [
         ['boem', 'จบแล้ว ...เพลง', 'It’s finished. ...The song.'],
         ['boem', 'มีคนฟัง ...มันเลยจบ', 'Someone listened. ...So it could end.'],
       ),
+      ride('motorbike', 'mahasarakham-road', { as: 'boembike', with: 'boem' }),
+      go('boem-home', { by: 'motorbike', r: 12, stop: true, goal: ['ไปส่งเบิ้มที่บ้าน', 'Take Boem home'], music: 'khaen', talk: [
+        [['tonkhao', '(วิทยุ) เบิ้ม พูดอะไรหน่อยสิ', '(radio) Boem, say something.', { at: 0.1 }], ['boem', '...', '...', { wait: 2 }]],
+        [['boem', 'ลมตรงนี้ ...คีย์ลา', 'The wind just here. ...It’s in A.', { at: 0.4 }]],
+        [['boem', 'เลี้ยวซ้าย ...บ้านผมไฟเปิดอยู่ แม่รอ', 'The light’s on. ...My mother waited up.', { at: 0.75, mood: 'soft' }]],
+      ] }), // prettier-ignore
+      say(
+        ['boem', 'ผมมีอีกเพลง เริ่มไว้แล้ว ชื่อ "คนมาส่ง" วันหลังมาฟังนะครับ', 'I’ve begun another. “The One Who Drove Me Home”. Do come and hear it.'],
+        ['tonkhao', '(วิทยุ) ...นั่นสิบเจ็ดคำ!', '(radio) ...That was FOURTEEN WORDS!'],
+      ),
     ],
   }),
   side({

@@ -293,6 +293,16 @@ export default [
       say(
         ['klong', 'นั่นแหละ! ...ได้ยินไหม หมาทั้งหมู่บ้านดีใจ', 'THAT’S it! ...Hear that? Every dog in the village is pleased.'],
         ['klong', 'กลองทัดบ้านเราไปทั่วประเทศ แต่ใบนี้ไม่ขาย มันขี้เหงา', 'Our drums go all over the country. Not this one. It gets lonely.'],
+        ['klong', 'พามันไปดูโรงเรียนหน่อย เด็ก ๆ เคยได้ยินแต่ครึ่งเพลง', 'Let’s take it to the school. Those children only know half the tune.'],
+      ),
+      ride('pickup', 'drum-road', { as: 'drumcar', with: 'klong' }),
+      go('drum-school', { by: 'pickup', r: 13, carry: 'drum', stop: true, goal: ['พากลองไปโรงเรียน อย่าให้กลิ้ง', 'Take the drum to school. Don’t let it roll.'], music: 'drums', talk: [
+        [['klong', 'ขับนิ่ม ๆ มันตื่นเต้นแล้วจะดังเอง', 'Gently. When it’s excited it goes off by itself.', { at: 0.15 }]],
+        [['klong', 'หลานฉันเกิดมาก็ได้ยินแต่ ตุ้ม...', 'My grandson has only ever heard BOOM...', { at: 0.5 }], ['klong', '...เขาเดินทีละก้าวแล้วหยุด หมอก็หาสาเหตุไม่เจอ', '...He walks one step and waits. The doctors were baffled.']],
+      ] }), // prettier-ignore
+      say(
+        ['klong', 'ตุ้ม-ตุ้ม!', 'Boom-BOOM!', { act: 'drum', wait: 2 }],
+        ['crowd', '(เด็กทั้งโรงเรียนเต้น ครบสองจังหวะ เป็นครั้งแรก)', '(a whole school dances, on both beats, for the first time)', { wait: 3 }],
       ),
     ],
   }),
@@ -317,6 +327,13 @@ export default [
       choose(['euang', 'แล้วพัดเล่มนี้ จะคืนใครดี ว่ามา', 'So whose is this fan, then? Come on, who’s to say?'], ['ของคนที่โบกแล้ว ลมมันรู้จักหน้า', 'It’s hers whom the wind knows, and always obeys.', { set: { c: 1 } }], ['ของแม่ครับ ของแม่ค่ะ ของแม่เถอะนะ', 'It’s yours. It’s all yours. Please just take it away.', { set: { c: 1 } }]), // prettier-ignore
       say(
         ['euang', '...ใครสอน', '...Who taught you that?'],
+        ['euang', 'เดินไปท่าน้ำด้วยกัน แม่ฉันเคยร้องตรงนั้นทุกคืน', 'Walk me to the landing. My mother sang there every night.'],
+      ),
+      go('samchuk-landing', { by: 'foot', with: 'euang', r: 6, hour: 17.8, music: 'dusk', goal: ['เดินไปท่าน้ำกับแม่เอื้อง', 'Walk to the landing with Mae Uang'], talk: [
+        [['euang', 'ห้องแถวนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, these shops. The boards creak in time.', { at: 0.1 }]],
+        [['euang', 'คนขายขนมจ่ายแม่ด้วยขนม แม่เลยเสียงหวาน ฟันเลยผุ', 'They paid her in sweets. It did her voice good. Not her teeth.', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      say(
         ['euang', 'แม่ฉันว่ากลอนสู้กับพ่อฉันสามคืน แล้วก็แต่งงานกัน', 'My mother and father duelled for three nights. Then they got married.'],
         ['euang', 'ไม่มีใครรู้ว่าใครชนะ สองคนนั้นก็ไม่รู้', 'Nobody knows who won. Nor did they.'],
       ),

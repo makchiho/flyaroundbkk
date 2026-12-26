@@ -61,7 +61,7 @@ export class World {
   settled = () => true;
   done = () => {};
 }
-/** Plays it. o: { pick: which answer to give, legs: metres between places, skip: impatient, fail(run) called every frame, book } */
+/** Plays it. o: { pick: which answer to give, legs: metres between places, skip: impatient, lose: dawdles in races, fail(run) called every frame, book } */
 export function play(mission, o = {}) {
   const W = new World(o),
     start = W.at(mission.at);
@@ -126,7 +126,7 @@ export function play(mission, o = {}) {
       const M = run.m.M;
       if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined) {
         const want = s.do === 'follow' ? M.s - max(28, (s.shy ?? 0) + 8) : run.m.mine + 1e9,
-          q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : 1.12) * (s.pace ?? pace) * dt + 0.01));
+          q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : o.lose ? 0.4 : 1.12) * (s.pace ?? pace) * dt + 0.01));
         if (s.do !== 'follow' || want > run.m.mine)
           Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
       } else {

@@ -1,5 +1,5 @@
 // The north, off the main line: tea, candles under water, indigo, a town where nobody lies, a coconut, a flying supper, cabbages.
-import { go, ride, leap, photo, cook, say, meet, scene, choose, label, jump } from '../steps.js';
+import { go, ride, leap, photo, cook, say, meet, scene, choose, label, jump, find, off } from '../steps.js';
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -81,6 +81,16 @@ export default [
       say(
         ['mo', 'ขึ้นมาเขียว แล้วพอโดนลมก็น้ำเงิน เห็นกี่ทีก็ยังตกใจ', 'It comes out green, and then the air turns it blue. It still startles me.'],
         ['mo', 'ใส่ไปเลย มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ', 'Wear it. Your hands will be blue for three days. That makes you family.'],
+        ['mo', 'ญาติก็ต้องช่วยงาน เสื้อนักเรียนยี่สิบตัว ส่งก่อนระฆังนะ', 'Family helps out. Twenty school shirts, please, before the bell.', { act: 'give' }],
+      ),
+      ride('bicycle', 'thunghong-road', { as: 'shirtbike' }),
+      go('thunghong-school', { by: 'bicycle', r: 9, time: 400, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
+        [['mo', '(ตะโกนตามหลัง) อย่าจับแฮนด์ขาวของใคร!', '(shouting after you) Don’t touch anything white!', { at: 0.05 }]],
+        [['tonkhao', '(วิทยุ) มีคนโทรมาถามว่าใครปั่นจักรยานสีน้ำเงิน', '(radio) Someone’s rung to ask who’s on the blue bicycle.', { at: 0.5 }], ['tonkhao', '(วิทยุ) ...มันเคยเป็นสีขาวใช่ไหม', '(radio) ...It used to be white, didn’t it?']],
+      ] }), // prettier-ignore
+      say(
+        ['crowd', '(ระฆังดัง ยี่สิบคนยกมือไหว้ มือน้ำเงินทุกคน)', '(the bell; twenty children thank you with twenty pairs of blue hands)', { wait: 3 }],
+        ['mo', '(โทรศัพท์) เห็นไหม ใครก็รู้ว่ามาจากไหน', '(on the phone) See? Everyone knows where they’re from.', { mood: 'soft' }],
       ),
     ],
   }),
@@ -140,8 +150,13 @@ export default [
         ['yim', 'เก้าร้อยเก้าสิบเก้า ...นับกี่ทีก็เท่าเดิม', 'Nine hundred and ninety-nine. ...However I count it.'],
         ['you', '(ยื่นกะลา)', '(holds out half a coconut)', { act: 'give', wait: 1.8 }],
         ['yim', 'พัน!', 'A THOUSAND!', { act: 'raise', wait: 1.6 }],
-        ['yim', 'ต้องปล่อยทีละใบ ระยะห่างเท่ากัน ห้ามใจร้อน ห้ามใจลอย', 'One by one, evenly spaced. Don’t hurry. Don’t dream.'],
+        ['yim', '...อ้าว ลมเอาไปสามใบ', '...Oh. The wind’s had three of them.', { act: 'point' }],
       ], { scene: { hour: 19, sky: 'clear' } }), // prettier-ignore
+      find(['tak-shell-1', 'tak-shell-2', 'tak-shell-3'], { all: true, by: 'foot', r: 4, goal: ['เก็บกะลาที่กลิ้งไปตามตลิ่ง', 'Gather the shells that rolled along the bank'], lines: {
+        'tak-shell-1': [['yim', 'ใบนั้นหนีทุกปี ฉันจำหน้าได้', 'That one runs off every year. I know its face.']],
+        'tak-shell-2': [['yim', 'เคาะดู ถ้าเสียงใส แปลว่าลอย', 'Tap it. If it rings, it floats.']],
+      } }), // prettier-ignore
+      say(['yim', 'ครบพัน! ปล่อยทีละใบ เท่า ๆ กัน ห้ามใจร้อน ห้ามใจลอย', 'A thousand again! One by one, evenly. Don’t hurry. Don’t dream.']),
       go('tak-water', { by: 'foot', r: 5, goal: ['ลงไปที่ริมน้ำ', 'Down to the water’s edge'], carry: 'shells' }),
       cook('krathong', Array.from({ length: 14 }, (_, i) => (i === 13 ? [i * 1.5, 'use', 'ใบที่พัน', 'The last'] : [i * 1.5, ['left', 'right'][i % 2], 'ปล่อย', 'Let go'])), { bpm: 60, pass: 0.6, tune: 'krathong', goal: ['ปล่อยกะลาทีละใบ เท่า ๆ กัน', 'Let them go, one by one, evenly'], oops: { missed: ['ชนกันเป็นกระจุก ...เหมือนรถติด เอาใหม่', 'They’ve bunched up. ...Like traffic. Again.'] } }), // prettier-ignore
       say(
@@ -163,9 +178,16 @@ export default [
     steps: [
       meet('gob', 'phitlok-night', ['คืนกระทะให้พ่อครัวกบ', 'Return the pan to Chef Gob'], [
         ['gob', 'กระทะของฉัน! น้ำหนักพอดีมือ เหวี่ยงได้สิบสองเมตร', 'My good pan! Perfect balance. Throws twelve metres.', { act: 'take' }],
+        ['gob', 'กระทะมี ไฟมี ...ผักบุ้งหมด ไปตลาดให้หน่อย เร็ว ๆ', 'Got the pan. Got the fire. ...Out of greens. Run to the market, would you?', { act: 'point' }],
+      ], { scene: { hour: 19.6 } }), // prettier-ignore
+      ride('scooter', 'phitlok-kitchen', { as: 'greens' }),
+      go('phitlok-greens', { by: 'scooter', r: 11, stop: true, goal: ['ไปเอาผักบุ้งที่ตลาด', 'Fetch the morning glory'], music: 'errand', talk: [['tonkhao', '(วิทยุ) เอากำที่ก้านกลวง มันบินดีกว่า หนูคำนวณแล้ว', '(radio) Hollow stems. They fly better. I’ve done the sums.', { at: 0.3 }]] }), // prettier-ignore
+      go('phitlok-kitchen', { by: 'scooter', r: 11, time: 200, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
+      off(),
+      say(
         ['gob', 'คนโยนมี คนรับไม่มี ข้ามถนนไป ยืนตรงนั้น ถือจาน', 'I can throw. Nobody can catch. Go over there, stand still, hold a plate.', { act: 'point' }],
         ['gob', 'กฎข้อเดียว อย่าหลับตา', 'One rule. Don’t close your eyes.'],
-      ], { scene: { hour: 19.6 } }), // prettier-ignore
+      ),
       go('phitlok-catch', { by: 'foot', r: 4, goal: ['ข้ามไปยืนอีกฝั่ง', 'Cross over and take your place'] }),
       cook('catch', [
         [0, 'left', 'ซ้าย', 'Left'], [3, 'right', 'ขวา', 'Right'], [6, 'left', 'ซ้าย', 'Left'], [8, 'up', 'สูง!', 'High!'], [10, 'right', 'ขวา', 'Right'], [11, 'left', 'ซ้าย', 'Left'], [12, 'right', 'ขวา', 'Right'], [13, 'up', 'สูง!', 'High!'], [15, 'use', 'รับ!!', 'CATCH!!'],

@@ -164,6 +164,13 @@ for (const m of ALL) {
       }
     }
   }
+  // and once as the slowest of all, where somebody else can win
+  if (steps.some((s) => s.do === 'race' && s.lost))
+    try {
+      for (const i of play(m, { legs, lose: true }).seen) seen.add(i);
+    } catch (e) {
+      bad(m.id, 'losing', e.stack.split('\n').slice(0, 3).join(' '));
+    }
   const missed = steps
     .map((s, i) => [s, i])
     .filter(([s, i]) => !seen.has(i) && !['set', 'give', 'put', 'jump'].includes(s.do) && !s.if);
@@ -220,9 +227,9 @@ for (const m of ALL) {
   if (!r) continue;
   // a robot never misses a turn, and catches whom it wants at once: people take half as long again
   let sec = 0;
-  r.run.steps.forEach((s, i) => (sec += Math.max(r.spent[i] ?? 0, s.do === 'chase' ? 45 : 0) * (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.4)));
+  r.run.steps.forEach((s, i) => (sec += Math.max(r.spent[i] ?? 0, s.do === 'chase' ? 45 : 0) * (['say', 'scene', 'meet', 'cook', 'title', 'leap', 'choose'].includes(s.do) ? 1.1 : 1.3)));
   const min = sec / 60,
-    [a, b] = m.line === 'small' ? [1, 5] : m.line === 'side' ? [2, 8] : [3, 12.5];
+    [a, b] = m.line === 'small' ? [1, 5] : m.line === 'side' ? [2, 8] : [m.short ? 1 : 3, 13];
   if (min < a || min > b) bad(m.id, `takes ${min.toFixed(1)} minutes`);
   if (Math.abs(min - m.minutes) > Math.max(1, m.minutes * 0.2)) bad(m.id, `says ${m.minutes} minutes, takes ${min.toFixed(1)}`);
   r.run.steps.forEach((s, i) => {

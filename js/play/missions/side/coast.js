@@ -195,6 +195,16 @@ export default [
       say(
         ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
         ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],
+        ['nora', 'คืนนี้มีโรง ฉันไม่ได้รำเต็มสองมือมาสิบปี ไปส่งหน่อย ห้ามสาย', 'There’s a show tonight. Two whole hands! Drive me. We can’t be late.'],
+      ),
+      ride('tuktuk', 'nakhonsi-road', { as: 'norataxi', with: 'nora' }),
+      go('nora-stage', { by: ['tuktuk', 'flytuk'], r: 13, time: 200, stop: true, goal: ['ส่งครูโนราที่โรง', 'Take Kru Nora to her stage'], music: 'nora', talk: [
+        [['nora', 'ถนนนี้ตรงยาวเหมือนปี่โหมโรง ไม่มีพัก', 'This road’s like our overture: long, straight and no rests.', { at: 0.1 }]],
+        [['nora', 'เลี้ยวนิ่ม ๆ เล็บฉันยื่นออกนอกรถ', 'Gently round the bends. My nails stick out.', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      say(
+        ['nora', 'ได้ยินไหม ทับ กลอง โหม่ง ...เขารอฉันอยู่', 'Hear them? Drums, gongs. ...They’re waiting for me.'],
+        ['nora', 'นกมีปีกสองข้างแล้วคืนนี้', 'Tonight the bird has both her wings.', { act: 'dance', mood: 'soft' }],
       ),
     ],
   }),
