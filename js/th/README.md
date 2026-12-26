@@ -30,7 +30,8 @@ export function build(P) {
   P.part('court', { solid: false }, (g) => P.paving(g, [[-20, -40], [20, -40], [20, 30], [-20, 30]], { mat: 'slabs' }));
   P.tree('fig', 18, 10, 14);
   P.crowd(0, 18, 12, 6);
-  P.point({ id: 'altar', name: 'The old image', local: 'พระประธาน', x: 0, z: -8, r: 5, kind: 'shrine', about: '…' });
+  P.point({ id: 'altar', name: 'The old image', local: 'พระประธาน', x: 0, z: -8, r: 5, kind: 'shrine',
+    about: { en: '…', th: '…' } });
 }
 ```
 
@@ -62,7 +63,7 @@ Metres, x to the right, y up, **z towards you**: fronts look to +z. All angles a
 - `outline.js`: plans (`square octagon polygon indented cross`) and mouldings (`lotus lion step stack`) for `g.courses(plan, profile)`
 
 ## The rest of P
-`P.lamp(x, y, z, strength, colour)` pool of light and a point seen from afar · `P.flood(colour, strength, height)` · `P.tree(kind, x, z, height, { turn, wide, y })` (y: over the zero of the place, for a ledge or a roof; else on the land) · `P.crowd(x, z, n, radius, { y, turn })`, `P.seat([[x, y, z, turn]])`, `P.walk([[x, z], …], { width, perMetre })` · `P.sign(g, ['ไทย', 'THAI'], w, h, { back, ink, night })` (invented names; a place's own name) · `P.paving(g, plan, { mat, kerb })`, `P.path(g, line, width, { smooth, edge })`, `P.basin(g, plan, y, { rim })` (its water mirrors what stands round it; other still water, drawn with ink 'water', needs `P.still(x0, z0, x1, z1, y)` for that), `P.steps(g, { x, z, turn, w, y })` all follow the land · `P.scatter(plan, every, (x, z, r) => …)` · `P.sound(kind, x, y, z, { r, every })` · `P.point({ id, name, local, x, z, r, kind, about })` things to find or do · `P.bump({ boxes, walls, posts, floors })` solids by hand. Walls, floors and stairs are read off your level 1 models by themselves: what looks like a doorway is one.
+`P.lamp(x, y, z, strength, colour)` pool of light and a point seen from afar · `P.flood(colour, strength, height)` · `P.tree(kind, x, z, height, { turn, wide, y })` (y: over the zero of the place, for a ledge or a roof; else on the land) · `P.crowd(x, z, n, radius, { y, turn })`, `P.seat([[x, y, z, turn]])`, `P.walk([[x, z], …], { width, perMetre })` · `P.sign(g, ['ไทย', 'THAI'], w, h, { back, ink, night })` (invented names; a place's own name) · `P.paving(g, plan, { mat, kerb })`, `P.path(g, line, width, { smooth, edge })`, `P.basin(g, plan, y, { rim })` (its water mirrors what stands round it; other still water, drawn with ink 'water', needs `P.still(x0, z0, x1, z1, y)` for that), `P.steps(g, { x, z, turn, w, y })` all follow the land · `P.scatter(plan, every, (x, z, r) => …)` · `P.sound(kind, x, y, z, { r, every })` · `P.point({ id, name, local, x, z, r, kind, about: { en, th } })` things to find or do: a mark on the map, and a line for whoever stands within r. id and name are needed; `about` in both languages, under some 140 letters each, and true · `P.bump({ boxes, walls, posts, floors })` solids by hand. Walls, floors and stairs are read off your level 1 models by themselves: what looks like a doorway is one.
 
 **A look of one's own**, when no material will do (a reef under water, a wall of images made by a formula): `P.skin({ glsl: 'functions', main: 'code', uniforms: { name: { value } } })` as the first thing in `build`. `main` runs just before light meets the surface and may change `alb` (colour), `ro`, `me`, `ao`, `slope`; to read there: `id` (compare with `M.name` of kit/mats.js), `vL` (metres of the place), `N`, `px` (size of a pixel in metres), `dist`, `n1`..`n4` (noise). No textures inside `if` or loops, except `textureLod`.
 
