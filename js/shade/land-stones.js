@@ -35,7 +35,7 @@ void main() {
   else if (k == 7.) { dens = .3; size += .4 * big; }
   else if (k == 2.) { dens = .22; size += .5 * big; }
   else if (k == 1.) { dens = .30 * smoothstep(.45, .7, n); size = .10 + .25 * b.y + 1.4 * big; vMoss = 1.; }
-  else if (k == 0. || k == 3.) { dens = .06; }
+  else if (k == 0. || k == 3.) { dens = .010; }
   else if (k == 8.) { dens = .05 * smoothstep(.5, .7, n); size *= .6; }
   if (fract(b.x * 37. + a.y) > dens) return;
   if (trodden(k) && pathway(q) < .6) return;

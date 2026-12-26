@@ -18,7 +18,7 @@ float pathway(vec2 q) {
 float clumps(vec4 n1, vec4 n2) { return clamp(n1.r * 1.5 + n2.g * .6 - .55, 0., 1.); }
 // what a sward looks like from so far that blades run together: colour, and in w how much of the ground it hides
 vec4 sward(float k, float stage, float clump, vec3 tint) {
-  vec3 g = vec3(.135, .165, .048), straw = vec3(.36, .29, .14);
+  vec3 g = vec3(.125, .172, .030), straw = vec3(.36, .28, .105);
   float w = clamp(.45 + clump, 0., 1.), own = .35;
   if (k == 2.) g = mix(g, straw, .45);
   else if (k == 3.) g = mix(g, straw, clamp(clump * 1.6 - .35, 0., .7));

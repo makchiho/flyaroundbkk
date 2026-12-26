@@ -208,6 +208,9 @@ void main() {
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
   vec3 bump = normalize(abs(det) * N - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) + N * 1e-9);
+  // never so steep that single dots turn black
+  float tilt = max(dot(bump, N), .05);
+  bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));
   N = normalize(mix(N, bump, .85));
   if (wetness > 0.) {
     vec2 rip = textureLod(tNoise, vQ / 1.9 + uTime * vec2(.02, .013), max(log2(px * 270.), 0.)).rg + textureLod(tNoise, vQ.yx / .8 - uTime * vec2(.03, .01), max(log2(px * 640.), 0.)).rg - 1.;
