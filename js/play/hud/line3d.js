@@ -128,7 +128,8 @@ export class Line {
       z = -p[1] - O.z,
       g = ground(x, z, y + 0.6, FIXED),
       h = g ? g.y : land.at(x, z);
-    if (ready(x, z)) p[2] = h; // for good once the streets there have arrived
+    // for good once the streets there have arrived. To ask is dear, and they arrive from here outwards: after a no nobody asks further on
+    if (this.asks > 0) ready(x, z) ? ((p[2] = h), this.asks--) : (this.asks = 0);
     return h;
   }
   /** now: way of way.js; me; ring: { E, N, r } to stand the light on instead of the goal, or null */
@@ -149,6 +150,7 @@ export class Line {
         this.first = first;
         this.again = 0;
         this.wide = wide;
+        this.asks = 3;
         this.more(first + MOST);
         const n = min(MOST, this.pts.length - first);
         let y = me.y;

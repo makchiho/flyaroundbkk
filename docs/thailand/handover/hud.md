@@ -37,7 +37,7 @@ On the test page: wide, phone upright and sideways, foldable: every page of the 
 
 **Never seen by anyone**: photo mode, Clothes, Stories, Trains and boats with their real parts; the postcards in the passport; the ring at a goal from close by; the first bright seconds after a jump by day; a tablet in the real city. No radio was ever heard here. No real thumb, gamepad or tilting phone: two thumbs were only imitated by `thumb.mjs`. Never run on a real graphics card.
 
-Proved in Node only: jobs from start to finish, directions, search, finds. The cost was measured on the test page alone: 0.03 to 0.55 ms a frame.
+Proved in Node only: jobs from start to finish, directions, search, finds. Cost of the main thread in the real city, driving at 80 km/h with a route, 600 frames on a machine without a graphics card: 0.37 ms on average, half of the frames under 0.1, one in twenty over 2.2, the worst 7.7 (goal: 4). The line and the light: two draw calls, about 400 triangles.
 
 ## Known faults, worst first
 1. Nobody has played it with their hands.
@@ -53,7 +53,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
-- The line asks `ground()` for what does not move (`fixed`), else it climbs over cars. A point every 1.5 m, each the middle of its neighbours: hairpins need it.
+- The line asks `ground()` for what does not move (`fixed`), else it climbs over cars. `ready()` of solid.js is dear (it once cost 27 ms in every twentieth frame): three questions at a time, no more. A point every 1.5 m, each the middle of its neighbours: hairpins need it.
 - While `#go` is there and nobody has chosen, `#hud` shows only the story's words, above the four words.
 - `play.jump(E, N, { mode, yaw, ride })` is in panels.js; the missions use it. From the map it goes through `dive()`: the map runs down to the place and fades when the ground there is ready, after 14 s at the latest.
 - The first words stand beside `#dock`, not in it: the page fades its bar after six seconds, and they went with it.
@@ -88,7 +88,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. The c
 6. 844 x 390 and 884 x 1104 in the real city: safe areas, sun behind white letters.
 7. A mission from beginning to end; then Stories, Together, Clothes, Trains and boats with the real parts instead of `stubs.js`; photo mode.
 8. Ferries in the network, with "Take the boat" as a step.
-9. Cost in the real page (under 1 ms a frame, no spike over 4 ms at the start), keyboard alone through every panel, reduced motion, a screen reader's order.
+9. The rare frame of 5 to 8 ms (the line's heights, the small map), keyboard alone through every panel, reduced motion, a screen reader's order.
 10. Search by voice of the street: "ร้านก๋วยเตี๋ยวใกล้ฉัน", "beach near Krabi"; the kinds are in the data, the words are not.
 
 Postcards, `docs/thailand/shots/`: `hud-1.jpg` Yaowarat at dusk with the way on the road (`play.sh`, real city), `hud-2.jpg` the way from Bangkok to Mae Hong Son with visited provinces (`shots.sh OUT journey`), `hud-3.jpg` the bends up to Doi Suthep in the morning.
