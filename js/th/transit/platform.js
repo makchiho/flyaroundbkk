@@ -163,7 +163,7 @@ function pier(q, t) {
 }
 /** a few times a second */
 export function update(dt, eye, t) {
-  if (!folk || (due -= dt) > 0) return;
+  if (!folk?.minds || (due -= dt) > 0) return;
   due = 0.3;
   const t0 = performance.now(),
     E0 = eye.x + O.x,

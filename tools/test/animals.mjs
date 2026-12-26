@@ -1,0 +1,195 @@
+// Animals: the same for everybody, feet that stay where they are put, joints within their limits, nobody under a wheel. node tools/test/animals.mjs
+import { settle, plan, where, wash, KIND, SIDE, names } from '../../js/th/animals/habitat.js';
+import { Beast, feetOf } from '../../js/th/animals/life.js';
+import { rigOf, newPose } from '../../js/th/animals/rig.js';
+import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
+import { SITES } from '../../js/th/animals/sites.js';
+import { fly, stream, roost, school } from '../../js/th/animals/flocks.js';
+import { dive } from '../../js/th/animals/swimmers.js';
+import { grow } from '../../js/th/animals/flesh.js';
+let bad = 0,
+  sums = 0;
+const ok = (yes, what) => (sums++, yes || (bad++, bad < 25 && console.log('NOT', what)));
+const { hypot, abs, sin, cos, max, PI } = Math;
+// a made-up country: gentle hills, and land of one sort in stripes of 512 m, with a canal every 384 m
+const SORTS = ['town', 'paddy', 'grass', 'forest', 'orchard', 'sand', 'marsh', 'mangrove', 'crop', 'coconut', 'water', 'rock'];
+const mod = (a, n) => ((a % n) + n) % n;
+const height = (E, N) => 3 * sin(E / 90) * cos(N / 110);
+const wet = (E, N) => (SORTS[mod(Math.floor(E / 512), 12)] === 'water' ? 4 : mod(N, 384) < 20 ? height(E, N) + 1.1 : null);
+const w = {
+  kind: (E, N) => (wet(E, N) !== null ? 'water' : SORTS[mod(Math.floor(E / 512), 12)]),
+  at: (E, N) => (wet(E, N) !== null ? wet(E, N) - (wet(E, N) === 4 ? 9 : 1.1) : height(E, N)),
+  water: wet,
+  town: (E, N) => (w.kind(E, N) === 'town' ? 0.6 : 0),
+  region: () => 'south',
+  sea: (E) => [5, 9, 10, 11].includes(mod(Math.floor(E / 512), 12)),
+  ok: () => true,
+  free: (a, b, c, d) => abs(Math.floor(b / 384) - Math.floor(d / 384)) < 1,
+  shore: () => true,
+  wall: () => null,
+  month: 12,
+  sites: [{ kind: 'park', E: 1800, N: 400, r: 900, wild: true, big: true }, { kind: 'elephant', E: 1200, N: 300, r: 500 }, { kind: 'reef', E: 5400, N: 600, r: 900, rich: 1 }, ...['whaleshark', 'dolphin', 'turtle'].map((kind) => ({ kind, E: 5400, N: 600, r: 900 }))],
+}; // prettier-ignore
+// the same as life.js asks for it: scene metres are country metres with z the other way
+const W = {
+  scene: (E, N) => [E, -N],
+  ground: (x, z) => w.at(x, -z),
+  water: (x, z) => wet(x, -z),
+  way: () => 1,
+  dry: (x, z) => wet(x, -z) === null,
+  push() {},
+};
+// ---- 1. squares: the same twice, everybody lives somewhere ----
+const herds = [];
+for (let i = 0; i < 48; i++) for (let j = 0; j < 9; j++) herds.push(...settle(i, j, w));
+{
+  const again = settle(7, 3, w),
+    first = herds.filter((h) => h.i === 7 && h.j === 3);
+  ok(
+    JSON.stringify(again.map((h) => [h.key, h.n, h.E])) === JSON.stringify(first.map((h) => [h.key, h.n, h.E])),
+    'a square settled twice is the same',
+  );
+  const missing = names.filter((k) => !herds.some((h) => h.id === k));
+  ok(!missing.length, 'lives nowhere: ' + missing);
+  for (const h of herds) if (!KINDS[h.id] && !h.K.air && h.id !== 'school') ok(false, 'no body for ' + h.id);
+  for (const s of SITES) ok(Number.isFinite(s.E + s.N), 'site ' + s.kind);
+}
+console.log(
+  herds.length,
+  'herds,',
+  herds.reduce((a, h) => a + h.n, 0),
+  'animals in',
+  48 * 9,
+  'squares',
+);
+// ---- 2. where(): no leaps, for herds of every kind, asked for at any moment ----
+const x = { rain: 0, wet: 0, hot: 0 };
+for (const k of names) {
+  const h = herds.find((h) => h.id === k && h.K.day && plan(h, w) && h.way.length > 1);
+  if (!h) continue;
+  wash(h.host ?? h, 13);
+  let top = 0;
+  for (let m = 0; m < Math.min(2, h.n); m++) {
+    let last = null;
+    for (let t = 3e7; t < 3e7 + 1500; t += 0.25) {
+      const o = where(h, m, t, 13, x, {});
+      if (last) top = max(top, hypot(o.E - last.E, o.N - last.N) / 0.25);
+      last = o;
+    }
+  }
+  const most = max(h.K.v * 1.2, h.K.flies || 0) * 1.7;
+  ok(top <= most, `${k} leaps: ${top.toFixed(1)} m/s, may ${most.toFixed(1)}`);
+}
+// ---- 3. on their feet: soles that stand stay where they are; knees never past straight; bodies on the ground ----
+const models = new Map(),
+  model = async (k) => models.get(k) ?? (models.set(k, grow(KINDS[k], [2])), models.get(k));
+const c = { T: 3e7, dt: 1 / 60, hour: 9, x, me: { x: 1e6, y: 0, z: 0, v: 0, still: 0 }, cars: [], w: W, say() {}, calm: true };
+for (const k of ['dog', 'cat', 'buffalo', 'cow', 'goat', 'elephant', 'macaque', 'deer', 'monitor', 'egret', 'pigeon', 'hen']) {
+  const h = herds.find((h) => h.id === k && (h.way?.length > 1 || (plan(h, w) && h.way.length > 1)));
+  if (!h) { ok(false, 'nobody to test: ' + k); continue; } // prettier-ignore
+  wash(h, 9);
+  const b = new Beast(h, 0),
+    A = await model(b.kind),
+    rig = rigOf(b.B, A),
+    feet = feetOf(rig),
+    out = new Float32Array(A.bones.length * 12),
+    p = newPose(),
+    s = b.scale;
+  ok(COATS[b.kind], 'coat ' + b.kind);
+  c.T = 3e7;
+  c.me.x = 1e6;
+  b.body = { feet };
+  let slid = 0,
+    short = 0,
+    nan = 0,
+    walked = 0,
+    deep = 0,
+    at = '',
+    was = null,
+    n = 0;
+  const from = c.T;
+  for (; c.T < from + 420; c.T += c.dt) {
+    // after five minutes somebody runs at it
+    if (c.T > from + 300) ((c.me.x = b.x + 3 * cos(c.T)), (c.me.z = b.z + 3), (c.me.y = b.y), (c.me.v = 5));
+    const x0 = b.x, z0 = b.z; // prettier-ignore
+    b.step(c, false);
+    if (n++ === 0) feet?.put(b.x / s, b.y / s, b.z / s, b.yaw, (a, d) => b.floor(a, d, W));
+    const step = hypot(b.x - x0, b.z - z0);
+    walked += step;
+    if (!feet || b.act === 'fly' || b.swims || step > 1) { was = null; continue; } // prettier-ignore
+    p.set(b.q);
+    const ground = (a, d) => b.floor(a, d, W);
+    feet.step(c.dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, p);
+    rig.solve(p, b.yaw, b.slope, b.lean, feet.rel, out);
+    for (let i = 0; i < 4; i++)
+      if (rig.legs[i].b.length && was && feet.air[i] < 0 && was.air[i] < 0)
+        slid = max(slid, hypot(feet.at[i * 3] - was.at[i * 3], feet.at[i * 3 + 2] - was.at[i * 3 + 2]) * s);
+    was = { at: feet.at.slice(), air: feet.air.slice() };
+    if (b.mode === 'calm' && b.up < 0.05 && rig.short / b.B.height > short)
+      ((short = rig.short / b.B.height),
+        (at = `${b.act} v ${b.v.toFixed(2)} w ${b.w.toFixed(2)} slope ${b.slope.toFixed(2)} lean ${b.lean.toFixed(2)} ${feet.kind}`));
+    if (out.some((v) => !Number.isFinite(v))) nan++;
+    deep = max(deep, W.ground(b.x, b.z) - b.y);
+  }
+  ok(slid < 0.002, `${k}: a foot on the ground slides ${(slid * 1000).toFixed(1)} mm`);
+  ok(short < 0.3, `${k}: legs too short by ${(short * 100).toFixed(0)} % of its height: ${at}`);
+  ok(!nan, `${k}: ${nan} frames without numbers`);
+  ok(deep < 0.35, `${k}: ${deep.toFixed(2)} m under the ground`);
+  ok(walked > 1, `${k} never moves`);
+  console.log(
+    k.padEnd(9),
+    'walked',
+    walked.toFixed(0).padStart(4),
+    'm, slid',
+    (slid * 1000).toFixed(2),
+    'mm, reach',
+    (short * 100).toFixed(1),
+    '%, mode',
+    b.mode,
+  );
+}
+// ---- 4. a car at 14 m/s through a crowd: nobody under it ----
+for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
+  const h = herds.find((h) => h.id === k && h.way?.length);
+  if (!h) continue;
+  let worst = 9;
+  for (let r = 0; r < 24; r++) {
+    c.me.x = 1e6;
+    c.cars = [];
+    c.T = 3e7 + r * 977;
+    const b = new Beast(h, r % h.n);
+    for (let i = 0; i < 30; i++) ((c.T += c.dt), b.step(c, false));
+    // straight at it, from 60 m
+    const a = r, q = { x: b.x - cos(a) * 60, z: b.z + sin(a) * 60, y0: b.y, y1: b.y + 1.5, yaw: a, hl: 2.2, hw: 0.9, v: 14 }; // prettier-ignore
+    c.cars = [q];
+    for (let t = 0; t < 8; t += c.dt) {
+      ((c.T += c.dt), (q.x += cos(a) * 14 * c.dt), (q.z -= sin(a) * 14 * c.dt), (q.y0 = W.ground(q.x, q.z)));
+      b.step(c, false);
+      const X = b.x - q.x, Z = b.z - q.z, f = X * cos(a) - Z * sin(a), g = X * sin(a) + Z * cos(a); // prettier-ignore
+      worst = Math.min(worst, max(abs(f) - q.hl, abs(g) - q.hw));
+    }
+  }
+  c.cars = [];
+  ok(worst > 0.05, `${k} is run over: ${worst.toFixed(2)} m`);
+}
+// ---- 5. air and water: numbers, all of them, and quick enough ----
+{
+  let n = 0, nan = 0; // prettier-ignore
+  const put = (...a) => (n++, a.slice(1).some((v) => typeof v !== 'number' || !Number.isFinite(v)) && nan++, 0),
+    cc = { ...c, hour: 18.3, cool: true };
+  for (const h of herds) {
+    ((h.x = h.E), (h.z = -h.N), (h.y = w.at(h.E, h.N)), (h.show = 1));
+    if (h.K.air) fly(h, cc, put, (a, b, d, e) => put('', a, b, d, e));
+    else if (h.id === 'school') school(h, cc, put);
+    else if (h.K.dive) for (let m = 0; m < h.n; m++) { const o = dive(h, m, cc); o && put('', o.x, o.y, o.z, o.yaw, o.pitch, o.bend, o.beat, o.wave); } // prettier-ignore
+  }
+  const s = { x: 0, y: 5, z: 0, up: 50, toward: 1, wires: [[0, 10, 0, 30, 10, 0, 0.5, 30]] };
+  const t = performance.now();
+  stream(s, cc, put, 2600);
+  roost(s, cc, put, 2400);
+  console.log('air and water:', n, 'bodies, bats and swallows', (performance.now() - t).toFixed(1), 'ms');
+  ok(!nan, nan + ' without numbers');
+  ok(n > 1000, 'the air is empty');
+}
+console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
+process.exit(bad ? 1 : 0);

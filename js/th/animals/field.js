@@ -25,7 +25,9 @@ export class Body {
     }
     this.no = Object.fromEntries(this.names.map((n, i) => [n, i]));
     this.up = this.up.map((p) => (p ? this.no[p] : -1));
-    this.twin = this.names.map((n) => this.no[n.endsWith('R') ? n.slice(0, -1) + 'L' : n.endsWith('L') ? n.slice(0, -1) + 'R' : n]);
+    this.twin = this.names.map(
+      (n) => this.no[n.endsWith('R') ? n.slice(0, -1) + 'L' : n.endsWith('L') ? n.slice(0, -1) + 'R' : n],
+    );
     this.parts = [];
     this.k = 0.03; // how widely a new part melts into the rest, metres
     this.tag = 0;
@@ -62,14 +64,24 @@ export class Body {
     for (let i = 1; i < P.length; i++) {
       const a = P[i - 1],
         b = P[i];
-      this.rod(Array.isArray(bones) ? bones[Math.min(i - 1, bones.length - 1)] : bones, a, b, a[3], b[3], { ...o, k: i > 1 ? (o.join ?? a[3] * 0.4) : o.k });
+      this.rod(Array.isArray(bones) ? bones[Math.min(i - 1, bones.length - 1)] : bones, a, b, a[3], b[3], {
+        ...o,
+        k: i > 1 ? (o.join ?? a[3] * 0.4) : o.k,
+      });
     }
     return this;
   }
   // an egg with half axes r, turned by yaw (about y), then pitch (about z), then roll (about x)
   egg(bone, c, r, [yaw = 0, pitch = 0, roll = 0] = [], o = {}) {
     if (typeof r === 'number') r = [r, r, r];
-    const [cy, sy, cz, sz, cx, sx] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll)],
+    const [cy, sy, cz, sz, cx, sx] = [
+        Math.cos(yaw),
+        Math.sin(yaw),
+        Math.cos(pitch),
+        Math.sin(pitch),
+        Math.cos(roll),
+        Math.sin(roll),
+      ],
       // columns: the egg's own axes
       X = [cy * cz, sz, -sy * cz],
       Y = [-cy * sz * cx + sy * sx, cz * cx, sy * sz * cx + cy * sx],
@@ -194,7 +206,12 @@ export function net(B, h, fine = []) {
     Y = lines(lo[1] - m, hi[1] + m, h, fine.map((f) => [f[2], f[3], f[6]])), // prettier-ignore
     R = lines(0, zz + m, h, fine.map((f) => [f[4], f[5], f[6]])), // prettier-ignore
     half = R.length - 1,
-    Z = [...R.slice(1).reverse().map((z) => -z), ...R], // a layer of points lies on the middle of the animal
+    Z = [
+      ...R.slice(1)
+        .reverse()
+        .map((z) => -z),
+      ...R,
+    ], // a layer of points lies on the middle of the animal
     nx = X.length,
     ny = Y.length,
     nz = Z.length,

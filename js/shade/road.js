@@ -4,7 +4,7 @@ import { HERO_CUT } from './ground.js';
 const LAMP_POOL = `
 vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
   vec3 lc = mix(vec3(1., .56, .22), vec3(1., .80, .55),
-                step(.5, h11(floor(p.x / 900.) + floor(p.z / 900.) * 7.) + (c < 3.5 ? .15 : -.1)));
+                step(.5, h11(floor((p.x + uO.x) / 900.) + floor((p.z + uO.y) / 900.) * 7.) + (c < 3.5 ? .15 : -.1)));
   float sp = c < 3.5 ? 32. : 26.;
   float q = (fract(s / sp) - .5) * sp;
   float v = u - (mod(floor(s / sp), 2.) * 2. - 1.) * hw * .7;
@@ -68,7 +68,7 @@ vec3 lampGlint(vec3 p, float u, float s, float hw, float c) {
     float q = H.y * H.y * -.93 + 1., f = 1. - max(dot(H, W), 0.);
     sum += (.04 + .96 * f * f * f * f * f) * .07 / (3.14 * q * q) / r2;
   }
-  vec3 lc = mix(vec3(1., .56, .22), vec3(1., .80, .55), step(.5, h11(floor(p.x / 900.) + floor(p.z / 900.) * 7.) + (c < 3.5 ? .15 : -.1)));
+  vec3 lc = mix(vec3(1., .56, .22), vec3(1., .80, .55), step(.5, h11(floor((p.x + uO.x) / 900.) + floor((p.z + uO.y) / 900.) * 7.) + (c < 3.5 ? .15 : -.1)));
   return lc * k * sum * (c < 3.5 ? 300. : 130.) / (4. * W.y + .25);
 }
 `;
@@ -118,7 +118,7 @@ vec3 street(float c, float fl, out vec3 em) {
   a *= 1. - .13 * pulse(x * 2., .35, .65, fu / lw * 2.);
   a = mix(a, a * .5, smoothstep(.60, .72, n.b) * .5);
   // lanes far out are cast of concrete as often as not: pale slabs with a joint every ten metres
-  float slab = dark * step(4.5, c) * step(h11(floor(w * 7.) + floor(vP.x / 1700.) * 3. + floor(vP.z / 1700.) * 5.), .45);
+  float slab = dark * step(4.5, c) * step(h11(floor(w * 7.) + floor((vP.x + uO.x) / 1700.) * 3. + floor((vP.z + uO.y) / 1700.) * 5.), .45);
   if (slab > .5) {
     float id = h21(vec2(floor(s / 10.), w));
     a = vec3(.33, .315, .28) * (.72 + .3 * n.r + .2 * m.g) * (.9 + .2 * id);

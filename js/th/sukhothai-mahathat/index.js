@@ -1,10 +1,12 @@
 // Wat Mahathat in the old city of Sukhothai. Every foot of a wall or chedi stands where the open map has it (main chedi 20 x 22 m, viharn between
 // the paths east of it, ubosot between its pond and the west); 168 disciples, eight towers round the main one and the 9 m of the standing
 // images after Wikipedia. Height of the main tower (26 m) and of the columns worked out from the plan.
-import { base, dice, rubble, ruinWall } from '../kit/ruins.js';
+import { dice } from '../kit/ruins.js';
 import { lotus, octagon, square, step } from '../kit/outline.js';
 import { bench } from '../kit/parts.js';
 import * as S from './forms.js';
+import { base, rubble, ruinWall } from './forms.js';
+import { morning } from './mist.js';
 import { place } from './place.js';
 export { place };
 const { max, hypot, atan2, PI, round } = Math;
@@ -26,7 +28,7 @@ const GATES = [[108.7, -8.4], [0, 96.3], [-38.7, 97.8], [-90.3, -28.4], [-12.4, 
 const HALL = { z: 36.2, w: 24.6, l: 43.6, h: 0.95 }, // the great viharn, its front to the east
   EAST = { z: 81.5, w: 16.4, l: 19, h: 1.75 }, // the high one before it
   UBOSOT = { x: 51.4, z: -7.6, w: 9.6, l: 23, h: 1.05 };
-const FLOOR = ['bricks', 0x96705a, { age: 0.85 }];
+const FLOOR = ['bricks', 0x866a58, { age: 0.85 }];
 export function build(P) {
   P.flood(0xffb765, 1.15, 26);
   // ---- lawn, paths, water ----
@@ -48,6 +50,7 @@ export function build(P) {
     way([[-38.7, 99], [-38.1, 150]], 3.4); // prettier-ignore
     way([[0, 97], [-20, 100], [-21.5, 130], [-37.6, 137]], 2); // prettier-ignore
   });
+  P.skin(morning);
   // bridges over the moat
   P.part('bridges', { near: 90 }, (g) => {
     for (const [x, z, turn, l] of [
@@ -58,7 +61,7 @@ export function build(P) {
       // prettier-ignore
       g.at(x, 0, z, turn, 1, (g) => {
         g.ink('bricks', 0x9c6a50, { age: 0.6 }).box(0, -0.18, 0, 3, 0.26, l, { under: true });
-        g.ink('laterite', undefined, { age: 0.7 }).both((g) => g.box(1.62, -0.25, 0, 0.26, 0.75, l, { under: true }));
+        g.ink('laterite', 0x765a4b, { age: 0.7 }).both((g) => g.box(1.62, -0.25, 0, 0.26, 0.75, l, { under: true }));
         for (const k of [-0.3, 0, 0.3]) g.box(0, -1.9, k * l, 2.8, 1.75, 0.5);
       });
   });
@@ -96,7 +99,7 @@ export function build(P) {
     g.at(0, 2.1, 0, 0, 1, (g) => S.lotusTower(g, 24.4));
     yield;
     for (const [x, z, a] of [[0, 8.1, 0], [7.6, 0, 90], [0, -8.1, 180], [-7.6, 0, 270]]) (g.at(x, 2.1, z, a, 1, (g) => sideTower(g, 9.4)), yield); // prettier-ignore
-    for (const [x, z] of [[7.4, 8], [7.4, -8], [-7.4, -8], [-7.4, 8]]) (g.at(x, 2.1, z, 0, 1, (g) => S.nicheTower(g, 9.8, { p: 0.35, figure: g.close })), yield); // prettier-ignore
+    for (const [x, z] of [[7.4, 8], [7.4, -8], [-7.4, -8], [-7.4, 8]]) (g.at(x, 2.1, z, 0, 1, (g) => S.nicheTower(g, 9.8, { p: 0.35, figure: g.close && [z > 0 ? 0 : 2, x > 0 ? 1 : 3] })), yield); // prettier-ignore
   });
   const row = [];
   for (let s = 0; s < 4; s++)
@@ -116,8 +119,11 @@ export function build(P) {
       g.push().move(x, 0, z);
       base(g, 7.4, 7.6, 0.9, { steps: 2, plaster: 0.2, grass: 0.5, floor: FLOOR });
       g.move(0, 0.9, -0.2);
-      for (const k of [1, -1]) g.at(k * 2.35, 0, 0, k * 90, 1, (g) => ruinWall(g, 6, 8.6, 1.35, { seed: s * 9 + k, low: 0.72, plaster: 0.34, grass: 0.35, bite: 1.3 })); // prettier-ignore
-      g.at(0, 0, -2.4, 180, 1, (g) => ruinWall(g, 4.4, 9.2, 1.2, { seed: s * 9 + 5, low: 0.86, plaster: 0.3, grass: 0.35 }));
+      for (const k of [1, -1]) g.at(k * 2.35, 0, 0, k * 90, 1, (g) => ruinWall(g, 6, 8.6, 1.35, { seed: s * 9 + k, low: 0.6, plaster: 0.62, grass: 0.35, bite: 0.7 })); // prettier-ignore
+      chapelFront(g, s);
+      g.at(0, 0, -2.4, 180, 1, (g) =>
+        ruinWall(g, 4.4, 9.2, 1.2, { seed: s * 9 + 5, low: 0.8, plaster: 0.6, grass: 0.35, bite: 0.8 }),
+      );
       S.brick(g, 0.6, 0.2);
       g.push().move(0, 0, -0.3).courses(square(2.7, 2.1), lotus(1, 0.14)).pop(); // prettier-ignore
       yield;
@@ -159,7 +165,7 @@ export function build(P) {
   P.part('high viharn', { near: 200 }, (g) => {
     const { z, w, l, h } = EAST;
     g.at(0, 0, z, 0, 1, (g) => base(g, w, l, h, { steps: 4, plaster: 0.15, grass: 0.55, floor: FLOOR }));
-    for (const x of [-4.6, 4.6]) stairs(P, g, x, z + l / 2 - 1, 2.6, h);
+    for (const x of [-4.6, 0, 4.6]) stairs(P, g, x, z + l / 2 - 1, x ? 2.6 : 3, h); // the middle one lies on the way everybody walks
     stairs(P, g, 0, z - l / 2 + 1, 2.6, h, 180);
     g.at(0, h, z - 6.9, 0, 1, (g) => throne(g, 4.6, 3, 1.1));
   });
@@ -279,8 +285,19 @@ export function build(P) {
   P.point({ id: 'attharot', name: 'Phra Attharot', local: 'พระอัฏฐารศ', x: 19.9, z: 18, r: 4, kind: 'shrine', about: { en: 'The name means eighteen cubits, about nine metres. One such image stands on either side of the chedi, in a chapel hardly wider than its shoulders.', th: 'อัฏฐารศ แปลว่าสิบแปดศอก หรือราวเก้าเมตร พระพุทธรูปยืนเช่นนี้ประดิษฐานอยู่สองข้างเจดีย์ ในมณฑปที่กว้างกว่าพระอังสาเพียงเล็กน้อย' } }); // prettier-ignore
   P.point({ id: 'pond', name: 'The image over the lotus pond', local: 'พระอุโบสถริมสระบัว', x: 56, z: 31, r: 5, kind: 'view', about: { en: 'In the morning, before the wind gets up, the seated image and its columns stand once more in the water.', th: 'ยามเช้าก่อนลมพัด องค์พระและเสาศิลาแลงทอดเงาอยู่ในน้ำอีกครั้งหนึ่ง' } }); // prettier-ignore
 }
+/** the two piers at the mouth of a chapel, moulded at foot and breast, the plaster holding on here and there, each broken off at a height of its own */
+function chapelFront(g, seed) {
+  const r = dice(seed * 13);
+  for (const k of [1, -1])
+    g.at(k * 2.35, 0, 2.75, 0, 1, (g) => {
+      const h = 6.6 + 1.7 * r();
+      S.brick(g, 0.72, 0.15).courses(square(1.62, 1), [[0.24, 0], [0.24, 0.3], [0.1, 0.42], [0.1, 0.6], [0.2, 0.7], [0.2, 0.84], [0, 0.98], [0, 5.2], [0.1, 5.3], [0.1, 5.48], [0.2, 5.6], [0.2, 5.78], [0, 5.86], [0, h], [-0.12, h + 0.02]]); // prettier-ignore
+      // what is left above, brick by brick
+      if (g.fine) for (let i = 0; i < 5; i++) S.brick(g, 0.2, 0.5).box((r() - 0.5) * 1.1, h, (r() - 0.5) * 0.6, 0.35 + 0.3 * r(), 0.13 * (1 + ((r() * 4) | 0)), 0.4); // prettier-ignore
+    });
+}
 const floodlight = (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.34, 0.26, 0.16).ink('lamp', 0xffd090).box(0, 0.15, -0.09, 0.28, 0.2, 0.02); // prettier-ignore
-const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x9a6349, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
+const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
 // the moulded seat of brick under an image
 const throne = (g, w, d, h) => (S.brick(g, 0.55, 0.25), g.courses(square(w, d), lotus(h, h * 0.13, { band: 2 }).map(([a, b, c]) => [a - h * 0.13, b, c ?? 1]))); // prettier-ignore
 /** one of the four at the sides: a cell with a door and porch, a ribbed tower like an ear of corn, once all under stucco */
