@@ -16,6 +16,7 @@ import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
+import { mirror as RV } from './shade/mirror.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
@@ -1294,10 +1295,38 @@ let mirror,
   fresh = false, // it shows this place
   turned = [],
   mcam = new THREE.PerspectiveCamera();
-const RV = { tRefl: v(null), uRVP: v(new M4()), uRefl: v(0), uProj: v(1.3) },
-  shores = [], // the outline of all water, by square
+const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
+// Still water that wants a picture of what stands round it, as the river has: a place calls mirrorAt(id, { x, z, r, y }), metres of the
+// scene, while it stands and mirrorAt(id) when it goes. One at a time, the nearest within 400 m. js/shade/mirror.js is for its shader
+const ponds = new Map();
+export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
+hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+function pondNear(e) {
+  let best = null,
+    at = 400;
+  for (const p of ponds.values()) {
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r;
+    if (d < at && e.y > p.y + 0.05 && e.y < p.y + 300) [best, at] = [p, d];
+  }
+  return best;
+}
+const plane = new V4(),
+  corner = new V4();
+// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+function clipBelow(cam, y) {
+  const m = cam.projectionMatrix.elements,
+    w = cam.matrixWorldInverse;
+  // the camera is flipped, so that it looks up from below: what is above y is on the far side
+  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
+  plane.multiplyScalar(2 / plane.dot(corner));
+  m[2] = plane.x;
+  m[6] = plane.y;
+  m[10] = plane.z + 1;
+  m[14] = plane.w;
+}
 function drawMirror(focus, cut) {
   const e = camera.position,
     // metres over the map from the eye to the middle of a shape, less its radius
@@ -1317,7 +1346,8 @@ function drawMirror(focus, cut) {
   for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
-  if (!Q.mirror || e.y > 1500 || !waterNear(focus, e) || dry()) {
+  const pond = pondNear(e);
+  if (!Q.mirror || !(pond || (e.y < 1500 && waterNear(focus, e) && !dry()))) {
     RV.uRefl.value = 0;
     fresh = false;
     return;
@@ -1326,12 +1356,15 @@ function drawMirror(focus, cut) {
   if (fresh && !cut && Q.tier < 2 && round & 1) return;
   fresh = true;
   RV.uRefl.value = 1;
+  RV.uLevel.value = pond ? pond.y : WL;
+  FLIP.elements[13] = 2 * RV.uLevel.value;
   RV.uProj.value = camera.projectionMatrix.elements[5];
   mcam.projectionMatrix.copy(camera.projectionMatrix);
   mcam.matrixWorldAutoUpdate = false;
   mcam.matrixWorld.copy(camera.matrixWorld).premultiply(FLIP);
   mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();
   RV.uRVP.value.multiplyMatrices(mcam.projectionMatrix, mcam.matrixWorldInverse);
+  if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
     if (o.visible && o.renderOrder < 0) {
