@@ -273,7 +273,7 @@ export const SPECS = {
     centre: 0.55,
     quick: 0.7,
     wheels: auto(3.45, -2.55, 1.08, 0.95, 0.48, { both: { sag: 0.1, bump: 0.1, w: 0.28 }, rear: { drive: 1, brake: 0.27, w: 0.54 }, front: { brake: 0.23 } }), // prettier-ignore
-    engine: { kind: 'gears', idle: 550, max: 2400, pull: 1300, torque: [[0, 300], [700, 650], [1200, 920], [1700, 880], [2400, 620]], gears: [6.6, 3.9, 2.4, 1.55, 1], final: 5, back: 6, shift: 0.5, drag: 0.2, brisk: 6 }, // prettier-ignore
+    engine: { kind: 'gears', idle: 550, max: 2400, pull: 1300, torque: [[0, 300], [700, 650], [1200, 920], [1700, 880], [2400, 620]], gears: [6.6, 3.9, 2.4, 1.55, 1], final: 5, back: 6, shift: 0.5, drag: 0.32, brisk: 6 }, // prettier-ignore
     shell: { low: 0.34, belt: 1.3, tx: 0.97, tz: 0.95 },
     well: 0.45,
     view: { chase: [14.5, 4.6, 2.2, 54], bonnet: [5.9, 2.3, 0], eye: [4.88, 2.08, 0.72], look: 0.24 },
@@ -297,7 +297,7 @@ export const SPECS = {
     centre: 0.55,
     quick: 0.75,
     wheels: auto(2.62, -1.85, 0.92, 0.8, 0.42, { both: { sag: 0.11, bump: 0.11, climb: 0.42, w: 0.26 }, rear: { drive: 1, brake: 0.25, w: 0.5 }, front: { brake: 0.25 } }), // prettier-ignore
-    engine: { kind: 'gears', idle: 600, max: 2700, pull: 1400, torque: [[0, 220], [800, 460], [1400, 640], [2000, 610], [2700, 430]], gears: [6.7, 4, 2.5, 1.6, 1.15, 0.85], final: 5.1, back: 6.2, shift: 0.45, drag: 0.22, brisk: 7 }, // prettier-ignore
+    engine: { kind: 'gears', idle: 600, max: 2700, pull: 1400, torque: [[0, 220], [800, 460], [1400, 640], [2000, 610], [2700, 430]], gears: [6.7, 4, 2.5, 1.6, 1.15, 0.85], final: 5.1, back: 6.2, shift: 0.45, drag: 0.32, brisk: 7 }, // prettier-ignore
     shell: { low: 0.42, belt: 1.4, tx: 0.95, tz: 0.95 },
     well: 0.48,
     view: { chase: [11, 4.1, 2.1, 55], bonnet: [3.3, 2.35, 0], eye: [2.42, 2.12, 0.6], look: 0.2 },
