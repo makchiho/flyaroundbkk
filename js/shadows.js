@@ -7,6 +7,7 @@
 //   grain          the size in metres of the things it holds: left out of maps too coarse to show them
 import * as THREE from 'three';
 import { G, Q, camera, renderer, shadowScene } from './engine.js';
+import { land } from './land/index.js';
 const { Vector3: V3, Matrix4: M4 } = THREE;
 const SLICE = 260e3, // triangles a frame for a wide map in the making
   TURN = [0.0012, 0.004, 0.01]; // how far the sun may turn before a map is out of date, radians
@@ -61,8 +62,9 @@ function aim(i, focus, dist) {
   if (dir.lengthSq() > 1) dir.normalize();
   f.copy(focus).addScaledVector(dir, i === 0 ? r * 0.15 : r * 0.42);
   f.set(Math.round(f.x / st) * st, 0, Math.round(f.z / st) * st);
+  f.y = Math.round(land.at(f.x, f.z) / 20) * 20;
   want.r = r;
-  want.key = f.x + ',' + f.z + ',' + Math.round(Math.log2(r) * 6);
+  want.key = f.x + ',' + f.y + ',' + f.z + ',' + Math.round(Math.log2(r) * 6);
 }
 // points map m at f; it holds good for the shaders once show() has been called
 function place(m, i) {
