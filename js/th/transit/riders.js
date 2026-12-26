@@ -146,6 +146,8 @@ function stroll(T, t) {
     along = long / 2 - (x - c * bays) * STEP; // from the front of the carriage backwards
   return { part: i, x: p.turned ? -along : along, way: b > a ? -1 : 1, go: u < go ? sin(k * PI) : 0, rest: u - go, n };
 }
+/** where on that train the seller is at t */
+export const selling = (T, t) => stroll(T, t + dice(hash(T.key), 6) * 600);
 const CALLS = [
   { th: 'ไก่ย่างร้อนๆ จ้า ไก่ย่าง ข้าวเหนียว', en: 'Hot grilled chicken! Chicken and sticky rice!' },
   { th: 'ไก่ย่างไหมจ๊ะ ไม้ละสามสิบ', en: 'Grilled chicken? Thirty baht a stick.' },
@@ -188,7 +190,7 @@ function step(dt, eye) {
   sell(dt, t, w, eye, v);
 }
 function sell(dt, t, w, eye, v) {
-  const q = trip.kind === 'train' ? stroll(trip, t + dice(hash(trip.key), 6) * 600) : null;
+  const q = trip.kind === 'train' ? selling(trip, t) : null;
   if (!q) return;
   trip.place(q.part, w, at);
   const part = trip.parts[q.part],

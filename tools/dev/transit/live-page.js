@@ -76,8 +76,50 @@ T.board = async (id, st, o = {}) => {
   T.step();
   return h;
 };
+// on board a third class carriage where the line runs `s` metres from its beginning, at a moment when whoever sells things in the aisle comes
+// towards the seat and stands there; o: { kind, way, wide: how far from s, from, to: metres before the seat }
+T.lunch = async (id, s, o = {}) => {
+  const l = await T.line(id),
+    [e, n] = T.at(l, s, 6);
+  await T.goto(e, n, 0);
+  const url = (f) => new URL('js/th/transit/' + f, document.baseURI).href,
+    { train } = await import(url('ride.js')),
+    { selling } = await import(url('riders.js')),
+    wide = o.wide ?? 500,
+    seen = new Map();
+  for (let t = T.clock + 5, end = t + 4e5; t < end; t += 0.9) {
+    let hit = null;
+    l.each(t, s - wide, s + wide, (no, way, k, x, v) => {
+      if ((o.kind && l.kindOf(no) !== o.kind) || (o.way && way !== o.way)) return;
+      const key = no + ':' + way,
+        trip = seen.get(key) ?? seen.set(key, train(l, no, way)).get(key),
+        q = selling(trip, t);
+      if (!q || !/^third/.test(trip.parts[q.part].name) || q.rest < 0.7 || q.rest > 1.4) return;
+      hit = { trip, q, x, v, t };
+    });
+    if (hit) {
+      const p = hit.trip.parts[hit.q.part];
+      T.clock = t;
+      index.transit.aboard(hit.trip, { seat: true, part: hit.q.part });
+      T.step();
+      const m = index.transit.me.seat;
+      if (m) {
+        const d = (hit.q.x - m.hip[0]) * m.f,
+          comes = hit.q.way * m.f * (p.turned ? -1 : 1) < 0;
+        if (d > (o.from ?? 1.2) && d < (o.to ?? 2.8) && (o.comes === undefined || comes === o.comes)) {
+          await T.settle(60);
+          await T.run(0.6, 0.05);
+          return { kind: l.kindOf(hit.trip.no), way: hit.trip.way, s: hit.x, v: hit.v, d, comes, seat: m };
+        }
+      }
+      t += 4;
+    }
+  }
+  return 'nobody';
+};
 // on board: lets the clock run until whoever sells things in the aisle stands `from` .. `to` metres before the seat (the way it faces)
 T.vendor = async (from = 1.2, to = 2.6) => {
+  let was = 0; // coming towards the seat, not going away
   for (let i = 0; i < 500; i++) {
     const v = index.transit.crowd?.().seller,
       r = index.transit.riding();
@@ -86,7 +128,9 @@ T.vendor = async (from = 1.2, to = 2.6) => {
         x = v[0] - play.me.x,
         z = v[2] - play.me.z,
         d = (x * Math.cos(r.at.a) - z * Math.sin(r.at.a)) * f;
-      if (d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
+      const near = d < was - 0.01;
+      was = d;
+      if (near && d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
         await T.settle(40);
         await T.run(1, 0.05);
         return { i, d, seat: index.transit.me.seat, t: T.clock };

@@ -54,7 +54,7 @@ export function train(line, no, way) {
     // where it stands: at a station, and on which side that has a platform
     here(w) {
       if (!stands(w.v)) return null;
-      return line.stations.find((q) => abs(q.s - w.s) < 90) ?? null;
+      return line.stations.find((q) => abs(q.s - w.s) < 170) ?? null;
     },
     ahead: (t) => line.ahead(no, way, t),
     // the one that comes to that station next, of the same line and way
