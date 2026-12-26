@@ -1,0 +1,22 @@
+export const place = {
+  id: 'lampang-luang',
+  name: 'Wat Phra That Lampang Luang',
+  local: 'วัดพระธาตุลำปางหลวง',
+  lon: 99.388993,
+  lat: 18.217348,
+  yaw: 271.8,
+  reach: 2600,
+  pads: [
+    // the court on its hill, the slope under the naga stair, the open place at its foot
+    { poly: [[-38, -57.5], [33.5, -54], [35.2, 43.4], [-46, 40]], y: 0, soft: 8 },
+    { poly: [[-3.4, 43.6], [3.4, 43.6], [3.4, 49], [-3.4, 49]], y: -3.2, soft: 5 },
+    { poly: [[-3.4, 49], [3.4, 49], [3.4, 54], [-3.4, 54]], y: -5.6, soft: 5 },
+    { poly: [[-11, 57.5], [13, 57.5], [13, 69], [-1, 70], [-11, 62]], y: -7.65, soft: 6 },
+  ],
+  clear: [
+    { poly: [[-38.5, -58], [34, -54.6], [35.8, 45], [5, 44], [12, 57], [14, 70], [0, 72], [-1, 63], [-12, 62], [-5, 43], [-46.6, 40.8], [-42, -11]], roads: true },
+    [[-72, 2], [-46, 2], [-46, 34], [-72, 34]],
+  ],
+  about:
+    'A temple like a fort, on a low hill behind walls of brick. Its great hall of 1476 has no side walls at all and is one of the oldest wooden buildings of the country.',
+}; // prettier-ignore
