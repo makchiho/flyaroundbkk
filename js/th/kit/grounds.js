@@ -18,7 +18,12 @@ const cut = (P, f) => {
 };
 /** A floor that follows the land. plan: [[x, z], ...] (convex, or any shape if the land is level there). o: mat, colour, ink: options of ink();
  *  lift: metres over the land, kerb: height and width of a kerb round it, cell: metres between the points where it bends */
-export function paving(P, g, plan, { mat = 'slabs', colour, ink = {}, lift = 0.05, kerb = 0, kerbMat = 'granite', cell = 6, holes, y } = {}) {
+export function paving(
+  P,
+  g,
+  plan,
+  { mat = 'slabs', colour, ink = {}, lift = 0.05, kerb = 0, kerbMat = 'granite', cell = 6, holes, y } = {},
+) {
   const at = (x, z) => (y ?? P.ground(x, z)) + lift,
     xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), x0 = min(...xs), x1 = max(...xs), z0 = min(...zs), z1 = max(...zs); // prettier-ignore
   g.push().ink(mat, colour, ink);
@@ -29,7 +34,16 @@ export function paving(P, g, plan, { mat = 'slabs', colour, ink = {}, lift = 0.0
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {
         const a = x0 + i * s, b = a + s, c = z0 + j * s, d = c + s; // prettier-ignore
-        let Q = cut(cut(cut(cut(plan, (p) => p[0] - a), (p) => b - p[0]), (p) => p[1] - c), (p) => d - p[1]);
+        let Q = cut(
+          cut(
+            cut(
+              cut(plan, (p) => p[0] - a),
+              (p) => b - p[0],
+            ),
+            (p) => p[1] - c,
+          ),
+          (p) => d - p[1],
+        );
         if (Q.length < 3) continue;
         const { points, tris } = fill(Q),
           k = points.map((p) => g.v([p[0], at(...p), p[1]], up(...p), p[0], -p[1]));
@@ -83,15 +97,47 @@ export function basin(P, g, plan, y, { rim = 0.5, high = 0.35, deep = 1, mat = '
     g.push().ink(mat, ink);
     const L = ring.map(([x, z]) => [x, y, z]);
     // right of the way is outside when the ring runs so
-    g.sweep([[0, high], [0, -deep]].map(([a, b]) => [a, b]), L, { closed: true });
-    g.sweep([[rim, -deep], [rim, high], [0, high]], L, { closed: true });
+    g.sweep(
+      [
+        [0, high],
+        [0, -deep],
+      ].map(([a, b]) => [a, b]),
+      L,
+      { closed: true },
+    );
+    g.sweep(
+      [
+        [rim, -deep],
+        [rim, high],
+        [0, high],
+      ],
+      L,
+      { closed: true },
+    );
     g.pop();
   }
   return g;
 }
 /** A flight of steps down from y to the land: its top edge has its middle at 0, y, 0 of the frame in use and it comes down towards +z.
  *  o: x, z, turn, w: width, y: top, rise, tread, mat, cheeks: width of the low walls at its sides (0: none). -> the length it took */
-export function steps(P, g, { x = 0, z = 0, turn = 0, w = 3, y, rise = 0.17, tread = 0.3, mat = 'granite', colour, ink = {}, cheeks = 0.35, cheekMat = 'wash' } = {}) {
+export function steps(
+  P,
+  g,
+  {
+    x = 0,
+    z = 0,
+    turn = 0,
+    w = 3,
+    y,
+    rise = 0.17,
+    tread = 0.3,
+    mat = 'granite',
+    colour,
+    ink = {},
+    cheeks = 0.35,
+    cheekMat = 'wash',
+  } = {},
+) {
   const a = (turn * Math.PI) / 180, at = (d) => P.ground(x + Math.sin(a) * d, z + Math.cos(a) * d); // prettier-ignore
   let n = 1;
   while (n < 400 && y - n * rise > at(n * tread) + 0.02) n++;

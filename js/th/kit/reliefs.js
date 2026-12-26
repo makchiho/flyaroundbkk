@@ -137,10 +137,16 @@ const bond = (u, v, w, r, sh, wob = 0, s = 1) => {
   const j = floor(v * r), y = v * r - j, x0 = u * w + (j & 1 ? sh : 0), i = floor(x0), x = x0 - i, id = hash((((i % w) + w) % w) + 1, (((j % r) + r) % r) + 7, s); // prettier-ignore
   return [min(min(x, 1 - x) / w, min(y, 1 - y) / r), id, x, y, i, j];
 };
-const stones = (w, r, sh, joint, deep, rough, vary, wob, s, soft = 0.02) => (u, v) => {
-  const [d, id, x, y] = bond(u, v, w, r, sh, wob, s), n = fbm(u, v, 16, 16, 4, s + 40), c = ss(joint * 0.4, joint * 0.4 + soft, d - (n - 0.5) * wob * 0.6), t = hash((id * 9999) | 0, 5, s); // prettier-ignore
-  return [deep * c + (n - 0.5) * rough + c * ((t - 0.5) * x + (id - 0.5) * y) * deep * 0.5, 0.5 + (id - 0.5) * vary + (n - 0.5) * 0.3 * c, 1 - c];
-};
+const stones =
+  (w, r, sh, joint, deep, rough, vary, wob, s, soft = 0.02) =>
+  (u, v) => {
+    const [d, id, x, y] = bond(u, v, w, r, sh, wob, s), n = fbm(u, v, 16, 16, 4, s + 40), c = ss(joint * 0.4, joint * 0.4 + soft, d - (n - 0.5) * wob * 0.6), t = hash((id * 9999) | 0, 5, s); // prettier-ignore
+    return [
+      deep * c + (n - 0.5) * rough + c * ((t - 0.5) * x + (id - 0.5) * y) * deep * 0.5,
+      0.5 + (id - 0.5) * vary + (n - 0.5) * 0.3 * c,
+      1 - c,
+    ];
+  };
 const LIST = {
   flat: () => [0, 0.5, 1],
   // plaster as the float left it: soft waves, a few pits and hair cracks
@@ -162,7 +168,11 @@ const LIST = {
   // squared sandstone, courses of uneven height, joints as thin as a knife
   ashlar: (u, v) => {
     const R = [0, 0.14, 0.25, 0.4, 0.52, 0.69, 0.8, 1], j = R.findIndex((r, i) => v < R[i + 1]), y = (v - R[j]) / (R[j + 1] - R[j]), w = [3, 4, 3, 5, 3, 4, 4][j], x0 = u * w + hash(j, 3) * 0.9, i = floor(x0), x = x0 - i, id = hash(((i % w) + w) % w, j, 51), n = fbm(u, v, 14, 14, 5, 52), g = fbm(u, v, 5, 60, 2, 53), d = min(min(x, 1 - x) / w, min(y, 1 - y) * (R[j + 1] - R[j])), c = ss(0.0006, 0.005 + 0.008 * hash(id * 999, 1), d); // prettier-ignore
-    return [0.006 * c + n * 0.012 + c * (id - 0.5) * 0.004 * (x - 0.5), 0.5 + (id - 0.5) * 0.3 + (n - 0.5) * 0.45 + (g - 0.5) * 0.12, 1 - c];
+    return [
+      0.006 * c + n * 0.012 + c * (id - 0.5) * 0.004 * (x - 0.5),
+      0.5 + (id - 0.5) * 0.3 + (n - 0.5) * 0.45 + (g - 0.5) * 0.12,
+      1 - c,
+    ];
   },
   veins: (u, v) => {
     const w = fbm(u, v, 3, 3, 5, 61), x = fbm(u + w * 0.35, v + w * 0.5, 4, 4, 5, 62), a = 1 - ss(0, 0.045, abs(x - 0.5)), y = fbm(u - w * 0.4, v + 0.2 * w, 7, 7, 4, 64), b = 1 - ss(0, 0.02, abs(y - 0.5)); // prettier-ignore
@@ -170,7 +180,11 @@ const LIST = {
   },
   terrazzo: (u, v) => {
     const [d1, d2, id] = cells(u, v, 34, 71, 1), r = hash(id, 1, 72), s = 0.12 + 0.3 * hash(id, 2, 72), c = ss(0, 0.08, d2 - d1 - 0.12) * ss(s + 0.12, s, d1 * 0.8); // prettier-ignore
-    return [0, 0.5 + c * (r < 0.25 ? -0.3 : r < 0.5 ? 0.22 : r < 0.75 ? -0.1 : 0.08) + (fbm(u, v, 40, 40, 2, 73) - 0.5) * 0.12, c * r];
+    return [
+      0,
+      0.5 + c * (r < 0.25 ? -0.3 : r < 0.5 ? 0.22 : r < 0.75 ? -0.1 : 0.08) + (fbm(u, v, 40, 40, 2, 73) - 0.5) * 0.12,
+      c * r,
+    ];
   },
   // large paving stones, 6 rows of uneven slabs in 4.8 m
   slabs: stones(6, 8, 0.5, 0.0022, 0.0022, 0.002, 0.24, 0.002, 81, 0.0016),
@@ -188,7 +202,11 @@ const LIST = {
   square: (u, v) => stones(8, 8, 0, 0.0025, 0.0025, 0.0012, 0.22, 0, 111, 0.002)(u, v),
   gravel: (u, v) => {
     const [d1, d2, id] = cells(u, v, 30, 121, 1), [e1, , ie] = cells(u + 0.31, v + 0.17, 64, 122, 1), a = ss(0, 0.5, d2 - d1), n = fbm(u, v, 6, 6, 3, 123); // prettier-ignore
-    return [0.012 * sqrt(a) * (0.5 + 0.5 * hash(id, 4)) + 0.004 * (1 - e1), 0.36 + 0.4 * hash(id, 3) * a + 0.12 * hash(ie, 3) + (n - 0.5) * 0.2, 1 - a];
+    return [
+      0.012 * sqrt(a) * (0.5 + 0.5 * hash(id, 4)) + 0.004 * (1 - e1),
+      0.36 + 0.4 * hash(id, 3) * a + 0.12 * hash(ie, 3) + (n - 0.5) * 0.2,
+      1 - a,
+    ];
   },
   grass: (u, v) => {
     // short blades lying every way, seen from above
@@ -206,22 +224,35 @@ const LIST = {
   rock: (u, v) => {
     // limestone: beds and cracks, runnels cut by rain
     const w = fbm(u, v, 3, 3, 4, 141), n = fbm(u + w * 0.2, v + w * 0.1, 5, 9, 6, 142), [d1, d2, id] = cells(u + (n - 0.5) * 0.25, v + (w - 0.5) * 0.3, 5, 143, 1), k = ss(0.07, 0, d2 - d1), r = abs(fbm(u + w * 0.1, v, 22, 3, 3, 144) - 0.5) * 2, f = fbm(u, v, 40, 40, 3, 145); // prettier-ignore
-    return [0.05 * n + 0.018 * hash(id, 7) * (d2 - d1) - 0.016 * k + 0.014 * r + 0.004 * f, 0.28 + 0.5 * n + 0.12 * r - 0.25 * k + (f - 0.5) * 0.25, k];
+    return [
+      0.05 * n + 0.018 * hash(id, 7) * (d2 - d1) - 0.016 * k + 0.014 * r + 0.004 * f,
+      0.28 + 0.5 * n + 0.12 * r - 0.25 * k + (f - 0.5) * 0.25,
+      k,
+    ];
   },
   // ---- roofs: v runs up the slope ----
   'flat tile': (u, v) => {
     const w = 8, r = 8, y0 = v * r, j = floor(y0), y = y0 - j, x0 = u * w + (j & 1 ? 0.5 : 0), i = floor(x0), x = x0 - i, id = hash(((i % w) + w) % w, ((j % r) + r) % r, 151), n = fbm(u, v, 24, 24, 2, 152), e = min(x, 1 - x), lip = ss(0, 0.07, y), g = ss(0.015, 0.06, e); // prettier-ignore
-    return [(0.011 * (1 - y) + 0.004) * lip * g + (id - 0.5) * 0.007 * (x - 0.5) + 0.003 * n, 0.5 + (id - 0.5) * 0.42 - 0.2 * ss(0.8, 1, y) + (n - 0.5) * 0.16, 1 - lip * g];
+    return [
+      (0.011 * (1 - y) + 0.004) * lip * g + (id - 0.5) * 0.007 * (x - 0.5) + 0.003 * n,
+      0.5 + (id - 0.5) * 0.42 - 0.2 * ss(0.8, 1, y) + (n - 0.5) * 0.16,
+      1 - lip * g,
+    ];
   },
   scallop: (u, v) => {
     // tails cut round, each row over the gaps of the one below
     const w = 8, r = 10; // prettier-ignore
     let h = 0, t = 0.2, m = 1; // prettier-ignore
     for (let k = 0; k < 2; k++) {
-      const j = floor(v * r) + k, y = v * r - j + 1, x0 = u * w + (((j % 2) + 2) % 2 ? 0.5 : 0), i = floor(x0), x = x0 - i - 0.5, c = 0.52 - 0.5 * sqrt(max(0, 1 - 4 * x * x * 0.98)); // y from the lowest point of the tail
+      const j = floor(v * r) + k,
+        y = v * r - j + 1,
+        x0 = u * w + (((j % 2) + 2) % 2 ? 0.5 : 0),
+        i = floor(x0),
+        x = x0 - i - 0.5,
+        c = 0.52 - 0.5 * sqrt(max(0, 1 - 4 * x * x * 0.98)); // y from the lowest point of the tail
       if (y > c && y < 2) {
         const d = min(y - c, 0.5 - abs(x) + (y > 0.55 ? 0 : 0.5)), id = hash((((i % w) + w) % w) + 3, ((j % r) + r) % r, 161), e = ss(0, 0.1, d); // prettier-ignore
-        h = 0.010 * (2 - y) * 0.6 * e + 0.004 * e;
+        h = 0.01 * (2 - y) * 0.6 * e + 0.004 * e;
         t = 0.5 + (id - 0.5) * 0.4 - 0.25 * ss(0.75, 1.1, y);
         m = 1 - e;
       }
@@ -230,11 +261,19 @@ const LIST = {
   },
   barrel: (u, v) => {
     const w = 8, r = 7, x = fr(u * w), i = floor(u * w), y = fr(v * r), j = floor(v * r), id = hash(i, j, 171), s = x < 0.56 ? sin((x / 0.56) * PI) : -0.35 * sin(((x - 0.56) / 0.44) * PI), lip = ss(0, 0.08, y), n = fbm(u, v, 24, 24, 3, 172); // prettier-ignore
-    return [0.03 * s + 0.006 * (1 - y) * lip + n * 0.004, 0.46 + 0.16 * s + (id - 0.5) * 0.32 * (x < 0.56 ? 1 : 0.6) + (n - 0.5) * 0.25 - 0.14 * (1 - lip), s < -0.25 ? 0.8 : 1 - lip];
+    return [
+      0.03 * s + 0.006 * (1 - y) * lip + n * 0.004,
+      0.46 + 0.16 * s + (id - 0.5) * 0.32 * (x < 0.56 ? 1 : 0.6) + (n - 0.5) * 0.25 - 0.14 * (1 - lip),
+      s < -0.25 ? 0.8 : 1 - lip,
+    ];
   },
   shingle: (u, v) => {
     const r = 9, y0 = v * r, j = floor(y0), y = y0 - j, w = 11 + (j % 3) * 2, x0 = u * w + hash(j, 9), i = floor(x0), x = x0 - i, id = hash(((i % w) + w) % w, j, 181), g = fbm(u, v, 90, 6, 3, 182), low = 0.12 * hash(id * 9999, 2), lip = ss(low, low + 0.05, y), e = ss(0.02, 0.07, min(x, 1 - x)); // prettier-ignore
-    return [(0.013 * (1 - y) + 0.003) * lip * e + g * 0.004 + (id - 0.5) * 0.008 * x, 0.46 + (id - 0.5) * 0.5 + (g - 0.5) * 0.5 - 0.16 * ss(0.7, 1, y), 1 - lip * e];
+    return [
+      (0.013 * (1 - y) + 0.003) * lip * e + g * 0.004 + (id - 0.5) * 0.008 * x,
+      0.46 + (id - 0.5) * 0.5 + (g - 0.5) * 0.5 - 0.16 * ss(0.7, 1, y),
+      1 - lip * e,
+    ];
   },
   ripple: (u, v) => {
     // corrugated sheet, 16 waves to the tile, two sheets with their nails
@@ -243,7 +282,11 @@ const LIST = {
   },
   straw: (u, v) => {
     const w = fbm(u, v, 4, 4, 3, 201), a = value((u + w * 0.05) * 90, v * 7, 90, 7, 202), b = value((u - w * 0.07) * 60, v * 5, 60, 5, 203), r = fr(v * 5 + (value(u * 24, 0, 24, 1, 204) - 0.5) * 0.35); // prettier-ignore
-    return [0.012 * a + 0.012 * b + 0.02 * (1 - r) * ss(0, 0.06, r), 0.26 + 0.26 * a + 0.22 * b + 0.12 * (1 - r) + (w - 0.5) * 0.3, a];
+    return [
+      0.012 * a + 0.012 * b + 0.02 * (1 - r) * ss(0, 0.06, r),
+      0.26 + 0.26 * a + 0.22 * b + 0.12 * (1 - r) + (w - 0.5) * 0.3,
+      a,
+    ];
   },
   // ---- ornament ----
   // gold leaf: small rosettes pressed into lacquer, the squares of the leaf just to be seen
@@ -258,7 +301,12 @@ const LIST = {
       return w - abs(f);
     };
     const x = fr(u * 2) - 0.5, d = one(x, v / 0.96), b = one(fr(u * 2 + 0.5) - 0.5, (v + 0.02) / 0.98), rib = ss(0.02, 0, abs(x)) * ss(0.9, 0.3, v), in_ = ss(0.05, 0.075, d); // prettier-ignore
-    if (d > 0) return [0.1 * sqrt(clamp(d * 3)) * (0.5 + 0.5 * v) + 0.012 * in_ - 0.01 * rib, 0.42 + 0.22 * ss(0, 0.12, d) - 0.12 * ss(0.05, 0.03, abs(d - 0.06)) + 0.08 * v, 1];
+    if (d > 0)
+      return [
+        0.1 * sqrt(clamp(d * 3)) * (0.5 + 0.5 * v) + 0.012 * in_ - 0.01 * rib,
+        0.42 + 0.22 * ss(0, 0.12, d) - 0.12 * ss(0.05, 0.03, abs(d - 0.06)) + 0.08 * v,
+        1,
+      ];
     if (b > 0) return [0.02 + 0.03 * sqrt(clamp(b * 3)) - 0.03, 0.2 + 0.16 * ss(0, 0.1, b), 0.6];
     return [-0.04, 0.08, 0];
   },
@@ -307,7 +355,11 @@ const LIST = {
   },
   weave: (u, v) => {
     const n = 16, x = u * n, y = v * n, i = floor(x), j = floor(y), over = (i + j) & 1, fx = fr(x) - 0.5, fy = fr(y) - 0.5, id = over ? hash(i, 3) : hash(j, 4), a = over ? fx : fy, b = over ? fy : fx; // prettier-ignore
-    return [0.02 * (1 - 4 * a * a) * 0.5 + 0.016 * cos(b * PI), 0.4 + 0.16 * (1 - 4 * a * a) * cos(b * PI * 0.9) + (id - 0.5) * 0.3, abs(a) > 0.44 ? 1 : 0];
+    return [
+      0.02 * (1 - 4 * a * a) * 0.5 + 0.016 * cos(b * PI),
+      0.4 + 0.16 * (1 - 4 * a * a) * cos(b * PI * 0.9) + (id - 0.5) * 0.3,
+      abs(a) > 0.44 ? 1 : 0,
+    ];
   },
 };
 const id2 = (u, v) => fbm(u, v, 12, 12, 2, 139);

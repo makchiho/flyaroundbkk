@@ -26,7 +26,11 @@ export function solids(g, { reach = 1e9, least = 0.5 } = {}) {
       // an upright face is a line on the plan: the two corners furthest apart. Both halves of a rectangle give the same one
       const q = [a, b, c];
       let best = 0, e = a, f = b; // prettier-ignore
-      for (const [m, n] of [[0, 1], [1, 2], [0, 2]]) {
+      for (const [m, n] of [
+        [0, 1],
+        [1, 2],
+        [0, 2],
+      ]) {
         const d = Math.hypot(P[q[m]] - P[q[n]], P[q[m] + 2] - P[q[n] + 2]);
         if (d > best) [best, e, f] = [d, q[m], q[n]];
       }
@@ -39,7 +43,7 @@ export function solids(g, { reach = 1e9, least = 0.5 } = {}) {
       if (w) {
         // the same line at another height joins on if there is no gap one could walk through
         const s = w.find((s) => lo < s[1] + 0.6 && hi > s[0] - 0.6);
-        if (s) (s[0] = Math.min(s[0], lo)), (s[1] = Math.max(s[1], hi));
+        if (s) ((s[0] = Math.min(s[0], lo)), (s[1] = Math.max(s[1], hi)));
         else w.push([lo, hi]);
       } else W.set(key, [[lo, hi]]);
     } else continue;
@@ -55,5 +59,11 @@ export function solids(g, { reach = 1e9, least = 0.5 } = {}) {
     if (q[0] === q[2] && q[1] === q[3]) continue;
     for (const [lo, hi] of L) if (hi - lo > least) walls.push(...q, lo, hi);
   }
-  return { walls: new Float32Array(walls), posts: new Float32Array(0), floors: new Float32Array(F), kinds: new Uint8Array(K), box };
+  return {
+    walls: new Float32Array(walls),
+    posts: new Float32Array(0),
+    floors: new Float32Array(F),
+    kinds: new Uint8Array(K),
+    box,
+  };
 }

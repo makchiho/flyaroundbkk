@@ -11,7 +11,13 @@ export class Signs {
     this.y = 2;
   }
   // o: back, ink: colours; font: weight; night: shines after dark 0..1; frame: a line round it; thick: the board itself; z: how far in front
-  board(g, lines, w, h, { back = 0xf6f1e4, ink = 0x2a2018, night = 0, frame = true, thick = 0.05, weight = 600, round = false, upright = false } = {}) {
+  board(
+    g,
+    lines,
+    w,
+    h,
+    { back = 0xf6f1e4, ink = 0x2a2018, night = 0, frame = true, thick = 0.05, weight = 600, round = false, upright = false } = {},
+  ) {
     lines = [].concat(lines);
     const key = JSON.stringify([lines, +(w / h).toFixed(2), back, ink, frame, weight, upright]);
     let s = this.list.get(key);
