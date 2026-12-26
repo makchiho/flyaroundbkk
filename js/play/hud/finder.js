@@ -51,7 +51,7 @@ export function apart(a, b, most) {
 }
 // what people type for a place and what its sign says
 const ALSO = {
-  bkk: 'bangkok', 'krung thep': 'bangkok', korat: 'nakhon ratchasima', ubon: 'ubon ratchathani', chinatown: 'yaowarat', airport: 'suvarnabhumi',
+  bkk: 'bangkok', 'krung thep': 'bangkok', korat: 'nakhon ratchasima', ubon: 'ubon ratchathani', chinatown: 'yaowarat', airport: 'suvarnabhumi', sayam: 'siam', sathorn: 'sathon',
   ayuthaya: 'phra nakhon si ayutthaya', ayutthaya: 'phra nakhon si ayutthaya', nakon: 'nakhon', pataya: 'pattaya', samui: 'ko samui', 'phi phi': 'ko phi phi',
 }; // prettier-ignore
 const STOP = /^(the|of|and|wat|ko|koh|ban|baan|khao|thanon|road|rd|street|temple|island|beach|hat|haad)$/;
@@ -71,19 +71,42 @@ const keyOf = (p) => {
     s = sound(c),
     w = c.split(' ').map(sound),
     one = s.replace(/ /g, '');
-  return { c, s, w, one, m: w.map(mask), all: mask(one), t: bare(p[1] || '') };
+  return { c, s, w, one, m: w.map(mask), all: mask(one), t: bare(p[1] || ''), cs: ' ' + c, ws: ' ' + w.join(' ') };
 };
 export class Finder {
   /** places: [name, thai, E, N, size in metres or rank, kind, province or undefined] */
   constructor(places, { areas = null } = {}) {
     this.areas = areas;
     this.P = places;
-    this.key = places.map(keyOf);
+    this.key = new Array(places.length).fill(null); // worked out with the first search
     this.districts = places.map((p, i) => i).filter((i) => places[i][5] === 'd');
   }
   add(p) {
     this.P.push(p);
-    this.key.push(keyOf(p));
+    this.key.push(null);
+    this.grid?.add(p);
+  }
+  /** Only the first n again */
+  cut(n) {
+    this.P.length = this.key.length = n;
+    this.grid = null;
+  }
+  /** Is it there already, under this name or right on the spot? */
+  has(p) {
+    if (!this.grid) {
+      const G = new Map(),
+        of = (q, a = 0, b = 0) => Math.round(q[2] / 400 + a) + '_' + Math.round(q[3] / 400 + b);
+      this.grid = {
+        add: (q) => (G.get(of(q)) ?? G.set(of(q), []).get(of(q))).push(q),
+        at: (q, a, b) => G.get(of(q, a, b)) || [],
+      };
+      for (const q of this.P) this.grid.add(q);
+    }
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++)
+        for (const q of this.grid.at(p, a, b))
+          if (Math.hypot(q[2] - p[2], q[3] - p[3]) < 260 && ((p[0] && q[0] === p[0]) || (p[1] && q[1] === p[1]) || (q[5] === p[5] && p[5] === 't'))) return true; // prettier-ignore
+    return false;
   }
   tell(i, far = 0) {
     const p = this.P[i];
@@ -101,10 +124,13 @@ export class Finder {
       heavy = c.split(' ').map((w) => (STOP.test(w) ? 0.35 : 1)),
       M = W.map(mask),
       one = s.replace(/ /g, ''),
+      cs = ' ' + c,
+      ws = ' ' + W.join(' '),
+      whole = mask(one),
       hits = [];
     for (let i = 0; i < this.P.length; i++) {
-      const k = this.key[i],
-        p = this.P[i];
+      const p = this.P[i],
+        k = (this.key[i] ??= keyOf(p));
       let v = 0; // 1: exactly this
       if (isThai) {
         if (!k.t || T.length < 1) continue;
@@ -118,9 +144,9 @@ export class Finder {
         if (k.c === c) v = 1;
         else if (k.c.startsWith(c)) v = 0.92;
         else if (k.s === s) v = 0.9;
-        else if ((' ' + k.c).includes(' ' + c)) v = 0.84;
+        else if (k.cs.includes(cs)) v = 0.84;
         else if (s.length > 1 && k.s.startsWith(s)) v = 0.8;
-        else if (s.length > 2 && (' ' + k.w.join(' ')).includes(' ' + W.join(' '))) v = 0.74;
+        else if (s.length > 2 && k.ws.includes(ws)) v = 0.74;
         else if (s.length > 2) {
           // word by word: every word typed has to have something like it
           let sum = 0,
@@ -147,7 +173,7 @@ export class Finder {
           const a = one,
             b = k.one;
           if (b.startsWith(a) && a.length > 3) v = Math.max(v, 0.78);
-          else if (a.length > 4 && ones(mask(a) & ~k.all) <= 2) {
+          else if (a.length > 4 && ones(whole & ~k.all) <= 2) {
             const most = a.length > 8 ? 2 : 1,
               d = apart(a, b.length > a.length + most ? b.slice(0, a.length) : b, most);
             if (d <= most) v = Math.max(v, 0.7 - d * 0.08);
@@ -178,9 +204,14 @@ export class Finder {
     for (let i = 0; i < this.P.length; i++) {
       const p = this.P[i],
         d = Math.hypot(p[2] - E, p[3] - N);
-      if (d < r && p[5] !== 'd') L.push([d, i]);
+      if (d < r && p[5] !== 'd' && p[5] !== 'D') L.push([d, i]);
     }
-    return L.sort((a, b) => a[0] - b[0]).slice(0, n).map(([d, i]) => this.tell(i, d)); // prettier-ignore
+    L.sort((a, b) => a[0] - b[0]);
+    // who asks for many wants a choice from the whole round, not the middle of it
+    const by = n > 60 && L.length > n ? L.length / n : 1,
+      out = [];
+    for (let j = 0; j < Math.min(n, L.length); j++) out.push(this.tell(L[(j * by) | 0][1], L[(j * by) | 0][0]));
+    return out;
   }
   /** What is worth a name between two corners when a pixel is k metres: the larger, the sooner */
   inside(E0, N0, E1, N1, k, n = 80) {
@@ -188,7 +219,7 @@ export class Finder {
       least = k * (k > 12 ? 60 : 9);
     for (let i = 0; i < this.P.length; i++) {
       const p = this.P[i];
-      if (p[2] > E0 && p[2] < E1 && p[3] > N0 && p[3] < N1 && (p[4] || 0) > least) L.push([p[4], i]);
+      if (p[2] > E0 && p[2] < E1 && p[3] > N0 && p[3] < N1 && (p[4] || 0) > least && (p[5] !== 'D' || k < 90)) L.push([p[4], i]);
     }
     return L.sort((a, b) => b[0] - a[0]).slice(0, n).map(([, i]) => this.tell(i)); // prettier-ignore
   }

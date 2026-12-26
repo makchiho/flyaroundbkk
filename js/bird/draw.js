@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import * as E from '../engine.js';
 import { hooks, later } from '../hooks.js';
+import { land } from '../land/index.js';
 import { COMMON } from '../glsl.js';
 import { STEPS, start, WHEEL, BARS, JET, LAMP, TAIL } from './tuk.js';
 import { VS, FS, BEHIND, sheet } from './skin.js';
@@ -332,6 +333,9 @@ const LONG = 46,
     [[-0.95, 0.28, 0.86], -1, 1, 0.03],
   ];
 const trail = { n: 0, gap: 0, P: null, geo: null, last: new V3() };
+hooks.shift.push((dx, dz) => {
+  for (const p of [bird.centre, bird.foot, trail.last, ...(trail.P || []).flat()]) ((p.x += dx), (p.z += dz));
+});
 function trails() {
   const g = new THREE.BufferGeometry(),
     n = WAYS.length * LONG * 2,
@@ -556,7 +560,7 @@ export function setPose(p) {
   WHEEL.forEach(([x, y, z], i) => {
     const s = Math.sign(z);
     // the outside turns up; the front one goes down on its right side
-    EU.set(-(s || 1) * (Math.PI / 2) * f, i ? 0 : p.steer * (1 - f), -p.roll * (1 - f) , 'YXZ');
+    EU.set(-(s || 1) * (Math.PI / 2) * f, i ? 0 : p.steer * (1 - f), -p.roll * (1 - f), 'YXZ');
     U.uW.value[i + 1].compose(A.set(x + (i ? 0 : 0.04 * f), y + 0.01 * f, z + s * 0.19 * f), Q.setFromEuler(EU), B.set(1, 1, 1));
   });
   EU.set(0, p.steer, 0, 'YXZ');
@@ -640,7 +644,9 @@ function run(c, src) {
   U.uNF.value.copy(c.nf);
   // lamplight and shop light from the streets, strongest low down
   const nt = E.G.uNight.value;
-  U.uGlow.value.copy(col.set(0.34, 0.25, 0.17)).multiplyScalar(nt * (0.34 + 0.5 * Math.exp(-Math.max(bird.centre.y, 0) / 45)));
+  U.uGlow.value
+    .copy(col.set(0.34, 0.25, 0.17))
+    .multiplyScalar(nt * (0.34 + 0.5 * Math.exp(-Math.max(bird.centre.y - land.at(bird.centre.x, bird.centre.z), 0) / 45)));
   // comes on as the sun goes down, well before the lamps do
   const y = Math.max(0, Math.min(1, (0.16 - E.sky.uSun.value.y) / 0.17));
   U.uFill.value.set(0.17, 0.18, 0.21).multiplyScalar(y * y * (3 - 2 * y) * (1 - 0.45 * nt));

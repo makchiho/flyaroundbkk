@@ -61,6 +61,15 @@ export class Frame {
     for (let i = 0; i < BODY; i++) this.write(i, r[i], p[i]);
     return this;
   }
+  /** hair, straps and the like go where the bone goes that they hang from; soft.js then lets them swing */
+  hang(soft) {
+    for (const { bone, parent } of soft) {
+      const to = bone * 12,
+        from = parent * 12;
+      this.m.copyWithin(to, from, from + 12);
+    }
+    return this;
+  }
   helpers(s) {
     const { r, axis } = this,
       R = (n) => r[BONE[n + s]],

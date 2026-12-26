@@ -5,7 +5,14 @@ import { ARROWS } from './screen.js';
 const { min, max, PI } = Math,
   el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' }),
   // [Thai, English] or { th, en } or words
-  own = (n) => (!n ? '' : typeof n === 'string' ? n : Array.isArray(n) ? n[lang() === 'th' ? 0 : 1] || n[0] || n[1] : n[lang()] || n.en || n.th || ''),
+  own = (n) =>
+    !n
+      ? ''
+      : typeof n === 'string'
+        ? n
+        : Array.isArray(n)
+          ? n[lang() === 'th' ? 0 : 1] || n[0] || n[1]
+          : n[lang()] || n.en || n.th || '',
   other = (n) => {
     if (!n || typeof n === 'string') return '';
     const s = Array.isArray(n) ? n[lang() === 'th' ? 1 : 0] : n[lang() === 'th' ? 'en' : 'th'];
@@ -26,7 +33,8 @@ export function storyBoard(root, box) {
   again.append(el('b'), pass);
   again.setAttribute('role', 'status');
   lane.append(c, el('p'));
-  root.append(bars, title, again, meters, lane, card);
+  root.append(bars, title, again, lane, card);
+  root.querySelector('.h-task').append(meters);
   let shown = null,
     was = '',
     run = null;
@@ -108,7 +116,13 @@ export function storyBoard(root, box) {
     const b = el('button', 'main', t('on_with_it'));
     b.type = 'button';
     b.onclick = () => run?.done?.();
-    card.replaceChildren(el('small', '', t('done')), el('h3', '', own(k.name)), ...L, ...(k.baht ? [el('p', 'sum', money(k.baht))] : []), b);
+    card.replaceChildren(
+      el('small', '', t('done')),
+      el('h3', '', own(k.name)),
+      ...L,
+      ...(k.baht ? [el('p', 'sum', money(k.baht))] : []),
+      b,
+    );
   };
   return {
     /** Once a frame. -> what stands at the side ({ title, words, clock }) or null */
@@ -159,7 +173,6 @@ export function storyBoard(root, box) {
           },
           (i) => (i < 0 ? story.say() : story.choose(a.of[i].i ?? i)),
         );
-      else box.show(null);
       if (!u.mission || u.wide || u.card) return null;
       return {
         title: own(u.mission.name),

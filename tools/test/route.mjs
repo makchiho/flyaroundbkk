@@ -197,9 +197,11 @@ if (fs.existsSync(path.join(root, 'data/t5_5.png'))) {
     ],
   ]) {
     // prettier-ignore
-    t = performance.now();
-    const r = find({ main: net }, a, b);
-    const took = performance.now() - t;
+    // the processor's time, not the clock on the wall: the machine may have other things to do
+    const t0 = process.cpuUsage(),
+      r = find({ main: net }, a, b),
+      { user, system } = process.cpuUsage(t0),
+      took = (user + system) / 1000;
     console.log(`${(r.length / 1000).toFixed(0)} km in ${took.toFixed(0)} ms, ${r.steps.length} corners`);
     assert(took < 1500);
   }
