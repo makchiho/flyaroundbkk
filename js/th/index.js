@@ -3,6 +3,7 @@
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
 import { land } from '../land/index.js';
+import { clock } from '../play/online/clock.js';
 import { list } from './list.js';
 import { site } from './site.js';
 export const places = list;
@@ -12,8 +13,7 @@ const here = new Map(), // id -> Place, while it stands
   sites = new Map(list.map((p) => [p.id, site(p)])),
   phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches,
   MOST = phone ? 3 : 7; // places that stand at the same time: the nearest
-let since = 9,
-  time = 0;
+let since = 9;
 /** the places that stand now, by id: their points of interest are in rows.points, their sounds in rows.sounds */
 export const standing = here;
 export const away = (p, eye) => {
@@ -45,7 +45,6 @@ export function init() {
   hooks.shift.push(() => here.forEach((o) => o.moved()));
 }
 export function update(dt, eye) {
-  time += dt;
   if ((since += dt) > 0.3) {
     since = 0;
     const near = [];
@@ -61,6 +60,8 @@ export function update(dt, eye) {
     // the land under a place may come later, or finer, than the place
     for (const o of here.values()) if (Math.abs(o.zero() - o.y0) > 0.03) o.moved();
   }
+  // seconds of the clock that all players share, so that a bell swings alike for everybody
+  const time = clock.time();
   for (const o of here.values()) o.update(dt, eye, time);
 }
 const scene = (p) => {
