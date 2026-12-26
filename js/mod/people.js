@@ -7,6 +7,9 @@
 //   crowd(key, x, y, h, n, radius, facing)                adds a standing group;   remove(key) takes either away again
 //   seat(key, [[x, y, h, facing], ...])                   people on stools
 //   lead(...)                                             someone who is moved by another module, told anew every frame (stations)
+//
+// Who stands where follows from the place and the world's clock alone (js/play/online/clock.js), so that all players see the same people.
+// Those close to the player wake up: js/th/folk takes them over (`mind`) and hands them back to their round afterwards.
 import * as THREE from 'three';
 import * as engine from '../engine.js';
 import { mat, scene, camera, cells, hour, Q, S, GX, GY } from '../engine.js';
@@ -23,6 +26,8 @@ import { VS, FS, SHADE_VS, SHADE_FS } from '../traffic/gait.js';
 import { dress, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
+import { land } from '../land/index.js';
+import { O } from '../land/frame.js';
 
 // ---- the crowd ----
 // 24 numbers each, as gait.js reads them: a start x y z and place in the round; b end x y z and speed or facing; c seed, light, mode, extra;
@@ -68,7 +73,12 @@ const layer = (geo, max, u, vs, fs, order, o) => {
 };
 // a fast repeatable generator per cell
 const dice = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-let seedAt = 0;
+// ... and per group: from its name and place, whatever was built before it
+const seedOf = (key, x, y) => {
+  let h = 2166136261;
+  for (const c of `${key} ${Math.round(x + O.x)} ${Math.round(y - O.z)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
 // the shaders' own random numbers, for the few things that have to be known on both sides
 const F = Math.fround,
   fr = (x) => F(x - Math.floor(x));
@@ -78,6 +88,7 @@ const h1 = (p) => {
   p = F(p * F(p + p));
   return fr(p);
 };
+const TURN = 0.28; // walkers go round in a narrow loop at either end; as in gait.js
 const rank = (seed) => h1(F(F(seed) * 1931)); // who is out at quiet hours
 // a seed for someone who comes and goes together with another
 const mate = (r, seed) => {
@@ -149,8 +160,25 @@ const chat = (o, r, x, y, h, n) => {
 };
 const crosser = (o, r, x0, y0, h0, x1, y1, h1, when, cycle) =>
   o.push(x0, h0, -y0, when, x1, h1, -y1, 1.15 + r() * 0.35, r(), 0, 1, cycle, ...outfit(r, 'cross'));
+// Rounds are counted from the world's clock, which is too large a number for the card: `epoch` is taken off it, and here off each round.
+const epoch = Math.floor(sim.clock);
+const rebase = (o) => {
+  for (let i = 0; i < o.length; i += W) {
+    if (o[i + 10] < 0.5) {
+      const T = 2 * Math.max(Math.hypot(o[i + 4] - o[i], o[i + 6] - o[i + 2]), 0.01) + 2 * PI * TURN,
+        q = o[i + 3] + (epoch * o[i + 7]) / T;
+      o[i + 3] = q - Math.floor(q);
+    } else if (o[i + 10] < 1.5) {
+      // there and back again takes two turns of the lights
+      const T = 2 * o[i + 11],
+        q = o[i + 3] - epoch;
+      o[i + 3] = q - T * Math.floor(q / T);
+    }
+  }
+};
 // adds the rows of o to a key's people; the numbers live in a longer array, so that many small groups on one key cost no copying
 function put(key, o) {
+  rebase(o);
   if (!store.has(key)) store.set(key, { a: null, room: new Float32Array(0), x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
   const s = store.get(key),
     n = s.a?.length || 0;
@@ -160,8 +188,11 @@ function put(key, o) {
     s.room = wide;
   }
   s.room.set(o, n);
+  const up = s.a?.up;
   s.a = s.room.subarray(0, n + o.length);
   const [fx, fz] = frameFor(key);
+  s.a.key = key;
+  s.a.up = up ?? null; // the indices of those who are awake
   for (let i = n; i < s.a.length; i += W)
     for (const k of [0, 4]) {
       s.a[i + k] += fx - O.x;
@@ -189,7 +220,7 @@ hooks.shift.push((dx, dz) => {
 });
 
 export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
-  const r = dice(++seedAt * 7919),
+  const r = dice(seedOf(key, ...pts[0])),
     o = [];
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay, ah = 0] = pts[i - 1],
@@ -220,7 +251,7 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3 } = {}) {
   put(key, o);
 }
 export function crowd(key, x, y, h, n, radius, facing) {
-  const r = dice(++seedAt * 104729),
+  const r = dice(seedOf(key, x, y)),
     o = [];
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28,
@@ -238,7 +269,7 @@ export function crowd(key, x, y, h, n, radius, facing) {
 }
 // people on stools: rows of [x, y, height of the ground, facing]
 export function seat(key, rows) {
-  const r = dice(++seedAt * 7331),
+  const r = dice(seedOf(key, ...rows[0])),
     o = [];
   for (const [x, y, h, facing] of rows) stander(o, r, x, y, h, facing, 'stand', true);
   put(key, o);
@@ -347,12 +378,13 @@ function* along(L, ox, oy, off, step) {
   }
 }
 function* settle(cell, roads, used) {
-  const r = dice(cell.cx * 7919 + cell.cy * 104729 + 13),
+  const r = dice((cell.cx * 7919 + cell.cy * 104729 + 13 + O.x * 31 + O.z * 17) >>> 0),
     o = [],
     ox = GX + (cell.cx + 0.5) * S,
     oy = GY + (cell.cy + 0.5) * S,
     built = home() && hero?.inArea,
     height = (x, y) => (built && hero.inArea(x, y) ? hero.groundY(x, -y) : 0.04 + (cell.wild ? cutLand(x, -y) : 0));
+  const bulge = (A, B, M) => (land.on ? Math.abs(height(M[0], M[1]) - (height(A[0], A[1]) + height(B[0], B[1])) / 2) : 0);
   // one side of a street: runs of clear pavement, then people along them
   const line = (L, lx, ly, off, dens, open) => {
     let run = [];
@@ -361,9 +393,11 @@ function* settle(cell, roads, used) {
       if (m > 3) {
         const n = Math.floor(m * 3 * dens * (0.6 + r() * 0.8) + r());
         for (let k = 0; k < n; k++) {
-          const a = (r() * (m - 3)) | 0,
-            b = Math.min(m - 1, a + 3 + ((r() * 14) | 0)),
-            A = run[a],
+          const a = (r() * (m - 3)) | 0;
+          let b = Math.min(m - 1, a + 3 + ((r() * 14) | 0));
+          // a round is a straight line: on hilly ground a shorter one
+          while (b - a > 3 && bulge(run[a], run[b], run[(a + b) >> 1]) > 0.12) b = a + Math.max(3, (b - a) >> 1);
+          const A = run[a],
             B = run[b],
             M = run[(a + b) >> 1],
             j = (r() - 0.5) * (L.c > 3.5 ? 0.8 : 1.4);
@@ -513,8 +547,7 @@ function crossings() {
   const sig = junctions.length + '_' + (junctions[0]?.x | 0) + '_' + (junctions[junctions.length - 1]?.x | 0);
   if (sig === crossSig) return;
   crossSig = sig;
-  const o = [],
-    r = dice(77);
+  const o = [];
   for (const J of junctions) {
     if (J.hero >= 0) continue;
     for (const w of J.app) {
@@ -523,6 +556,7 @@ function crossings() {
       const p = sim.point(w, z.s, 0),
         a = p[3],
         hw = w.e.w / 2 + 1.2,
+        r = dice(seedOf('crossing', p[0], p[1])),
         n = (inHero(p[0], p[1]) || lively(p[0], p[1]) ? 10 : 3) + r() * 4;
       for (let i = 0; i < n; i++) {
         const t = (r() - 0.5) * 3,
@@ -570,6 +604,22 @@ export function init() {
     pending.delete(c.key);
     remove('@' + c.key);
   });
+  hooks.shift.push((dx, dz) => {
+    for (const s of store.values()) {
+      if (!s.a) continue;
+      for (let i = 0; i < s.a.length; i += W) {
+        s.a[i] += dx;
+        s.a[i + 4] += dx;
+        s.a[i + 2] += dz;
+        s.a[i + 6] += dz;
+      }
+      s.x0 += dx;
+      s.x1 += dx;
+      s.z0 += dz;
+      s.z1 += dz;
+    }
+    dirty();
+  });
   heroReady
     .then(() => plotsReady)
     .then(() => {
@@ -611,7 +661,6 @@ function kick() {
 }
 
 // ---- who is drawn, and how finely ----
-const TURN = 0.28; // as in gait.js
 const at = [0, 0, 0];
 // where someone is now; the same sums as in the shader
 function where(a, i, clock) {
@@ -726,9 +775,35 @@ function around(eye, R, f) {
     }
   }
 }
+// js/th/folk sets this: { update(dt, eye) }, called before anybody is drawn. It wakes people up and leads them itself.
+export const mind = { update: null };
+/** f(numbers, index, place now, distance) for all who are out within R (up to some 45 m) of the eye; numbers.key and index name somebody */
+export function nearby(eye, R, f) {
+  const clock = sim.clock - epoch;
+  for (let k = 0; k < near.length; k += 2) {
+    const a = near[k],
+      i = near[k + 1];
+    if (!out(a, i)) continue;
+    const p = where(a, i, clock),
+      d = dist(p, eye);
+    if (d < R) f(a, i, p, d);
+  }
+}
+/** the numbers of a group as they are now, or nothing when it has gone */
+export const rowsOf = (key) => store.get(key)?.a;
+/** where somebody would be, `later` seconds from now if they kept to their round: [x, y, z], used again by the next call */
+export const roundOf = (a, i, later = 0) => where(a, i, sim.clock - epoch + later);
+/** awake: no longer drawn with the crowd; whoever woke them has to lead them */
+export function wake(a, i, up) {
+  if (up) (a.up ??= new Set()).add(i);
+  else a.up?.delete(i);
+  midAt = null;
+}
 const out = (a, i) =>
-  a[i + 10] > 3.5 ||
-  rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;
+  a.up?.has(i)
+    ? false
+    : a[i + 10] > 3.5 ||
+      rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;
 const BINS = 96,
   bins = new Float32Array(BINS);
 // the radius up to which no more than `cap` are found, from `from` on; distances are counted in bins up to `span`
@@ -755,11 +830,12 @@ export function update(dt, eye) {
   const i = Math.floor(hour) % 24,
     f = hour - Math.floor(hour),
     G = engine.G,
-    clock = sim.clock;
+    clock = sim.clock - epoch;
   uni.uClock.value = clock;
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
+  if (mind.update && ready3) mind.update(dt, eye);
   const on = ready3 && engine.alt() < RANGE,
     guests = led.n;
   led.n = 0;
