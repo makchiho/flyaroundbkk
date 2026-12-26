@@ -78,7 +78,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
-6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null).
+6. Airports: all 30 have heights from the surveyed land now (`pipeline/country/transit_air.mjs`, the ends of the runway count twelvefold). In the middle of Phuket's runway and at Loei the land is up to 7 m off: a curve of three numbers cannot follow it.
 7. Single frames while loading: signals and index of a new line are now worked out one after the other (Kaeng Khoi from 12 to 3 ms in Node); the first frame of all, at the start, still takes 20 to 30 ms. The usual frame is .1 to .9 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.

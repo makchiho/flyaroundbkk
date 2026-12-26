@@ -30,11 +30,12 @@ async function heights(d) {
       N = r.a[1] + r.uy * s,
       u = ((E - f.E) * r.ux + (N - f.N) * r.uy) / 1000;
     sure &&= H.ready(E, N);
-    P.push([u, H.at(E, N)]);
+    // the ends count for more: there a runway that lies too deep or too high shows
+    P.push([u, H.at(E, N), i < 3 || i > 37 ? 12 : 1]);
   }
   // least squares through 1, u, u2
-  const A = [0, 1, 2].map((i) => [0, 1, 2].map((j) => P.reduce((t, [u]) => t + u ** (i + j), 0))),
-    b = [0, 1, 2].map((i) => P.reduce((t, [u, h]) => t + h * u ** i, 0));
+  const A = [0, 1, 2].map((i) => [0, 1, 2].map((j) => P.reduce((t, [u, , w]) => t + w * u ** (i + j), 0))),
+    b = [0, 1, 2].map((i) => P.reduce((t, [u, h, w]) => t + w * h * u ** i, 0));
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 3; j++)
       if (j !== i) {
