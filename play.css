@@ -1784,8 +1784,8 @@ body:not(.fly) #go ~ #bar #fly {
 
 /* ---- other people ---- */
 .h-say {
-  right: calc(var(--r) - 8px);
-  top: calc(var(--t) + 40px);
+  right: calc(var(--r) + 40px);
+  top: calc(var(--t) - 8px);
   width: 48px;
   height: 48px;
   opacity: 0;

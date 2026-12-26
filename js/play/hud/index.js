@@ -26,7 +26,7 @@ let ctx = null,
   line = null,
   box = null,
   board = null,
-  round = null, // people and players round you
+  crowd = null, // people and players round you
   pads = null;
 // the player in country metres: what every part of the interface goes by
 export const me = { E: 0, N: 0, y: 0, yaw: 0, look: 0, speed: 0, mode: 'map', out: false, by: 'foot' };
@@ -75,7 +75,7 @@ export async function init(c) {
   box = talkBox(S.root);
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
-  round = folks({ S, hud });
+  crowd = folks({ S, hud });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
   Object.assign(hud, panels({ me, S, ctx, hud }));
@@ -207,7 +207,7 @@ export function update(dt) {
   side = board.draw(hud.story);
   shown(hud.story?.ui?.route);
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {
-    const q = hud.talk || round.talk();
+    const q = hud.talk || crowd.talk();
     box.show(q, q?.pick);
   }
   hud.over.draw(me);
@@ -233,7 +233,7 @@ function sight() {
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
   for (const m of hud.marks) M.push(m);
-  if (play.online) M.push(...round.marks());
+  if (play.online) M.push(...crowd.marks());
   if (hud.story) M.push(...board.marks(hud.story));
   else if (me.out) M.push(...todo.marksOf());
   return view;
