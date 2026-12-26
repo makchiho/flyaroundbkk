@@ -2,18 +2,20 @@
 Sentinel-2, 2021) and the canopy of trees (Meta and WRI)."""
 
 import json
+from functools import lru_cache
 
 import numpy as np
 import rasterio
 import rasterio.windows
 
-from map_base import EPSG, ORIGIN, WORK, lonlat  # first: it knows the way to the city's pipeline
+from map_base import EPSG, LAND, ORIGIN, OUT, WORK, box_of, lonlat, square  # first: it knows the way to the city's pipeline
 
 import heights
 from common import get_json, remote
 from satellite import TONE
 
 ESA = "https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/"
+WORLD = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_"
 CANOPY = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/"
 
 
@@ -121,6 +123,45 @@ def tone(a):
     rgb = np.clip(TONE[0] + np.sqrt(np.clip(a / 4000, 0, 1.3)) @ TONE[1:], 0, 255)
     green = np.clip((a[:, 3] - a[:, 0]) / (a[:, 3] + a[:, 0] + 80), 0, 1) * 255
     return np.column_stack([rgb, green])
+
+
+# ---- towns ----
+def in_town(x, y):
+    """Whether points lie on ground that the land's cover (th/land, 10 m) calls town. Trees stand there only if the map has them; on all other
+    kinds of ground the engine plants by itself. Where that file is not made yet, from the map it is made of."""
+    out, (A, B) = np.zeros(len(x), bool), square(x, y, LAND)
+    for a, b in set(zip(A.tolist(), B.tolist())):
+        m = np.nonzero((A == a) & (B == b))[0]
+        f = OUT / "land" / "g" / f"{a}_{b}.png"
+        k = land_cover(f) if f.exists() else None
+        if k is not None:
+            w, s = box_of(a, b, LAND)[:2]
+            n = len(k)
+            out[m] = k[((y[m] - s) / LAND * n).astype(int).clip(0, n - 1), ((x[m] - w) / LAND * n).astype(int).clip(0, n - 1)] == 6
+            continue
+        lon, lat = lonlat(x[m], y[m])
+        i, j = np.floor(lon / 3).astype(int) * 3, np.floor(lat / 3).astype(int) * 3
+        for u, v in set(zip(i.tolist(), j.tolist())):
+            q = np.nonzero((i == u) & (j == v))[0]
+            r, c = ((v + 3 - lat[q]) * 12000).astype(int).clip(0, 35999), ((lon[q] - u) * 12000).astype(int).clip(0, 35999)
+            r0, c0 = int(r.min()), int(c.min())
+            t = part(f"{WORLD}N{v:02d}E{u:03d}_Map.tif", c0, r0, int(c.max()) + 1 - c0, int(r.max()) + 1 - r0)
+            if t is not None:
+                out[m[q]] = t[0][r - r0, c - c0] == 50
+    return out
+
+
+@lru_cache(6)
+def land_cover(f):
+    """The cover of a land tile, first row in the south, or None if the file cannot be read."""
+    try:
+        import land_files
+
+        k = land_files.read(f)["k"].reshape(2048, 2048)
+    except (ImportError, KeyError, ValueError, OSError):
+        return None
+    own = np.maximum.accumulate(np.where(k > 0, np.arange(2048)[:, None], 0), 0)
+    return np.take_along_axis(k, own, 0) - 1
 
 
 # ---- leaves ----

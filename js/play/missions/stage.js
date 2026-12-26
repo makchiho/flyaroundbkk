@@ -152,7 +152,7 @@ export class Stage {
     const id = this.cast.find((c) => this.w.who(c)),
       P = this.head(id) ?? A,
       w = P[3] + 0.5;
-    return { eye: [P[0] + sin(w) * 1.0, P[1] + cos(w) * 1.0, P[2] - 0.05], at: [P[0] + sin(P[3]) * 0.25, P[1] + cos(P[3]) * 0.25, P[2] - 0.5], fov: 30 - 0.6 * min(t, 5) }; // prettier-ignore
+    return { eye: [P[0] + sin(w) * 1.25, P[1] + cos(w) * 1.25, P[2] + 0.12], at: [P[0] + sin(P[3]) * 0.22, P[1] + cos(P[3]) * 0.22, P[2] - 0.36], fov: 36 - 0.6 * min(t, 5) }; // prettier-ignore
   }
   cutTo(A, B, t) {
     return { eye: [A[0], A[1], A[2] + 0.6 + 0.03 * t], at: [B[0], B[1], B[2] - 0.2], fov: 36 };

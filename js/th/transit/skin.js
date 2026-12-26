@@ -29,6 +29,7 @@ vec4 lamp(vec4 p, int fl) {
   float on = w == 0 ? float(fl & 1) : w == 1 ? float((fl >> 1) & 1) : w == 2 ? float((fl >> 3) & 1) : 1.;
   if (w == 4) on = float((fl >> 3) & 1) * step(fract(uTime * .85 + aC.a * 3.), .07);
   if (w == 5) on = step(.12, uNight);
+  if (w == 7) on = float((fl >> 3) & 1) * step(.5, fract(uTime * .75 + aC.a));
   if (w == 6) on = step(.12, uNight) * step(fract(uTime * 2. + aC.a * 8.), .12);
   float r = max(aK.w * .02, p.w * uDot) * on;
   return p + vec4(aS.x * r * projectionMatrix[0][0], aS.y * r * projectionMatrix[1][1], -.002 * p.w, 0.);
@@ -141,11 +142,12 @@ void main() {
   if (k == ${K.gone}) discard;
   if (k == ${K.paint}) {
     // enamel: a skin of dust that thickens downwards, runs of rain from the gutter, brake dust along the sill
-    float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y));
+    float low = smoothstep(1.9, .7, vL.y), run = smoothstep(.52, .8, texture2D(tNoise, vec2(vL.x * .9 + vI.y * 5., vL.y * .05)).g) * (1. - abs(N.y)) * (1. - li);
     a *= .93 + .13 * n.r;
     a = mix(a, vec3(.20, .15, .10), (.10 + .30 * low) * smoothstep(.3, .75, n.g + .25 * low));
     a *= 1. - .35 * run * smoothstep(1., 3.4, vL.y);
-    a = mix(a, vec3(.11, .06, .035), smoothstep(.70, .82, g.r + .16 * low) * .5 * fine);  // chips and first rust
+    a = mix(a, vec3(.13, .075, .045), smoothstep(.80, .90, g.r + .12 * low) * .4 * fine * (1. - li));  // chips and first rust, outside only
+    a = mix(a, a * vec3(.80, .74, .62), li * (.35 + .5 * smoothstep(1.9, 1.2, vL.y)) * smoothstep(.35, .7, n.g));  // inside, where hands and backs rub
     ro = mix(.24, .62, .3 + .5 * n.g);
     f0 = .05;
   } else if (k == ${K.ribs}) {
@@ -212,7 +214,7 @@ void main() {
     f0 = .02;
   } else if (k == ${K.lamp}) {
     // the slot says when: 0 with the lights inside, 1 the headlamp, 2 the tail lamp, 3 always
-    float b = sd < .5 ? on * (.35 + .65 * night) : sd < 1.5 ? float((fl >> 1) & 1) : sd < 2.5 ? float((fl >> 3) & 1) : 1.;
+    float b = sd < .5 ? on * (.35 + .65 * night) : sd < 1.5 ? float((fl >> 1) & 1) : sd < 2.5 ? float((fl >> 3) & 1) : sd < 6.5 ? 1. : 2. * float((fl >> 3) & 1) * step(.5, fract(uTime * .75 + vC.a)) / max(li, .05);
     e = a * a * b * li * 9.;
     a *= .5;
     li = 0.;
@@ -379,7 +381,10 @@ void main() {
   // Inside: li says how much of the sky is kept out and the lamps light instead
   float in_ = li;
   gGlow = 1. - in_;
-  vec3 c = lit(a, N, vP, ro, me, f0, ao * mix(1., .30, in_));
+  // and no clouds are mirrored in the walls
+  ro = mix(ro, max(ro, .85), in_);
+  f0 *= 1. - .8 * in_;
+  vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
   c += a * (1. - me * .7) * lamp * in_ * on * (.06 + .85 * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
   // daylight thrown about between the walls
