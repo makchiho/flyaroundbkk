@@ -99,6 +99,8 @@ export function level(E, N, h, raw, sure) {
   }
   return h;
 }
+/** Does a place change the height somewhere near this point? */
+export const touched = (E, N) => !!near(E, N)?.some((q) => q.pads.length);
 /** Has a place taken the map's water away here? */
 export function dry(E, N) {
   const L = near(E, N);
