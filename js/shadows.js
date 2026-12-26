@@ -17,6 +17,7 @@ const maps = [], // the three on show
   BIASM = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 let spare = null,
   making = null, // { m, i, list, at }
+  held = false, // the slice of the frame before has waited
   ver = 0,
   frames = 0;
 export const shadowsDirty = () => ver++;
@@ -202,8 +203,14 @@ export function shadows(focus, dist, dt, all) {
     }
   }
   if (all) making = null;
-  else if (making) slice(did ? SLICE / 3 : SLICE);
-  else if (next > 0 && !did) {
+  else if (making) {
+    // not in the frame that has drawn the small map, unless that is so in every frame
+    if (did && !held) held = true;
+    else {
+      slice(did ? SLICE / 3 : SLICE);
+      held = false;
+    }
+  } else if (next > 0 && !did) {
     aim(next, focus, dist);
     place(spare, next);
     renderer.setRenderTarget(spare.t);

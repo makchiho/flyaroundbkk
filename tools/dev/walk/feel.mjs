@@ -130,10 +130,10 @@ for (let k = 0; k < n; k++) {
     if (v.back < 1.4) (sum.close++, k % 30 === 0 && tightly.push([b.x - cx, b.z - cz].map((v) => v.toFixed(0)).join(' ')));
     if (solid.inside(v.x, v.z, 0.12, v.y - 0.12, 0.24).length) sum.tight++;
     if (solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) sum.blocked++;
-    // something big within 1.2 m before the lens, to the side of the player
+    // something big within 1.9 m before the lens, to the side of the player
     const near = [-0.55, 0.55, -0.35, 0.35].filter((a) => {
       const h = v.ry + a;
-      return solid.ray(v.x, v.y, v.z, v.x + Math.sin(h) * 1.2, v.y, v.z - Math.cos(h) * 1.2, 0) < 1;
+      return solid.ray(v.x, v.y, v.z, v.x + Math.sin(h) * 1.9, v.y, v.z - Math.cos(h) * 1.9, 0) < 1;
     });
     if (near.length) sum.before++;
   }

@@ -6,7 +6,7 @@ import { Net } from '../js/play/online/net.js';
 import { anyName, PHRASES } from '../js/play/online/words.js';
 import { MODE, EMPTY } from '../js/play/online/wire.js';
 import { mover } from '../tools/test/online-track.mjs';
-export const URL_ = process.env.WORLD || 'ws://127.0.0.1:8791';
+export const URL_ = process.env.WORLD || `ws://127.0.0.1:${process.env.PORT || 8791}`;
 // each has a clock of its own, wrong by some seconds, as devices have
 export function ownClock(wrong = 0) {
   let off = wrong;
