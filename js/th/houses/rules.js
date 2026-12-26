@@ -481,6 +481,8 @@ export const read = (w) => {
     base: low ? 0 : foot * 0.25,
   };
 };
+/** the walls of an outline that are no front but longer than this are the back of a row */
+export const REAR = 15;
 export const readPoly = (q) => {
   const w = Math.floor(q);
   return { k: w & 15, st: (w >> 4) & 15, typed: w > 4095, front: (w >> 8) & 1, region: (w >> 9) & 7, s: q - w };

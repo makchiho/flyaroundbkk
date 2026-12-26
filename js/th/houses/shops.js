@@ -349,18 +349,49 @@ export function side(m, b, w, detail) {
     n = Math.floor(w.l / 3.7);
   facing(m.push(), b, w);
   if (b.drop > 0.1) plinth(m, b, w, 0.02);
-  for (let i = 0; i < n; i++)
-    for (let j = 0; 1 + (j + 1) * fh < H - 0.6; j++) {
-      const cr = h21(i + s * 37, j + s * 37);
-      if (cr > 0.72) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
-    }
+  // the back of a row: every owner has a kitchen and a bathroom window on each floor
+  const R = lay(w.l, H),
+    rear = w.rear && fh > 2.2,
+    baths = [];
+  if (rear)
+    for (let i = 0; i < R.n; i++)
+      for (let j = 0, y = g - fh; y + 0.8 < H - 1.4; j++, y += fh) {
+        const cr = h21(i + s * 37, j + s * 37),
+          x = -w.l / 2 + i * R.bw;
+        if (cr > 0.12) holes.push([x + 0.5, x + R.bw * 0.56, y + 1, Math.min(y + 2.1, H - 0.4), cr]);
+        baths.push([x + R.bw - 1.15, x + R.bw - 0.55, y + 1.75, Math.min(y + 2.25, H - 0.3)]);
+      }
+  else
+    for (let i = 0; i < n; i++)
+      for (let j = 0; 1 + (j + 1) * fh < H - 0.6; j++) {
+        const cr = h21(i + s * 37, j + s * 37);
+        if (cr > 0.72) holes.push([-w.l / 2 + i * 3.7 + 1.4, -w.l / 2 + i * 3.7 + 2.25, 1 + j * fh + 0.5, 1 + j * fh + 1.5, cr]);
+      }
   // back doors where there is room to open them
   const doors = [];
-  if (fine && !b.tris && w.face > 1 && w.free > 1.5)
+  if (fine && (w.rear || (!b.tris && w.face > 1)) && w.free > 1.5)
     for (let i = 0, u = lay(w.l, H); i < u.n; i++)
       if (h21(i + 7, s * 53) < 0.6) doors.push([-w.l / 2 + i * u.bw + 0.5, -w.l / 2 + i * u.bw + 1.35, 0, 2.02, h21(i, s * 91)]);
   const open = [...doors, ...holes.filter((h) => !doors.some((d) => d[0] < h[1] && d[1] > h[0] && h[2] < 2.1))];
-  party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
+  if (rear) {
+    const same = h11(s * 19.3 + 4) < 0.45;
+    for (let i = 0; i < R.n; i++) {
+      const x = -w.l / 2 + i * R.bw,
+        mine = open.filter((h) => h[0] >= x - 0.01 && h[1] <= x + R.bw + 0.01),
+        key = unitKey(s, w.l, w.face, i),
+        c = mix(housePaint(same ? h11(s * 31.7 + 2) : rnd(key, 1)), [0.47, 0.45, 0.42], 0.42);
+      plaster(m, b, c, 1.09).pierced(x, x + R.bw, 0, H + b.f.par, 0, mine, fine ? 0.1 : 0);
+      // soot over the kitchen's fan, a clothes rail on two brackets
+      if (fine && rnd(key, 50) < 0.5)
+        m.ink([0.45, 0.46, 0.46], M.steel).pipe([[x + R.bw * 0.6, g - 0.9, 0], [x + R.bw * 0.6, g - 0.9, 0.22], [x + R.bw * 0.6, Math.min(g + 2, H), 0.22]], 0.09, 6); // prettier-ignore
+      if (fine && w.free > 1.2 && rnd(key, 51) < 0.45 && g + 2.2 < H) {
+        const k = g + fh * Math.floor(rnd(key, 52) * Math.max(1, Math.floor((H - g) / fh)));
+        m.ink([0.5, 0.5, 0.48], M.steel).rod([x + 0.5, k + 0.95, 0], [x + 0.5, k + 0.95, 0.5], 0.012, 4).rod([x + R.bw * 0.56, k + 0.95, 0], [x + R.bw * 0.56, k + 0.95, 0.5], 0.012, 4); // prettier-ignore
+        T.washing(m, x + 0.45, x + R.bw * 0.58, k + 0.97, 0.45, (q) => rnd(key, q + 53));
+      }
+    }
+    for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
+  } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
   for (const h of open) {
     if (doors.includes(h))
       door(m, h[0], h[1], h[3], -0.1, pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]), { r: h[4] }); // prettier-ignore

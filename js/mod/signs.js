@@ -8,7 +8,7 @@ import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
-import { read, readPoly, form, seedOf, shops, S0, S1, S2, S5 } from '../th/houses/rules.js';
+import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
 import * as solid from '../play/solid.js';
 
@@ -934,6 +934,7 @@ function* buildings(cell, D) {
           B = [p[v * 3 + 6] + mx, p[v * 3 + 8] + mz];
         H = a[v * 5 + 4];
         walls.push({ A, B, nx: n[v * 3], nz: n[v * 3 + 2], l: a[v * 5 + 1], front: !typed || readPoly(a[v * 5 + 3]).front });
+        walls.at(-1).rear = !walls.at(-1).front && a[v * 5 + 1] > REAR;
         sx += (A[0] + B[0]) / 2;
         sz += (A[1] + B[1]) / 2;
         v += 4;
@@ -951,7 +952,16 @@ const boxWalls = (b) =>
     [-b.c, b.n, b.L, b.W],
     [b.n, b.c, b.W, b.L],
     [-b.n, -b.c, b.W, b.L],
-  ].map(([nx, nz, d, l], face) => ({ x: b.x + (nx * d) / 2, z: b.z + (nz * d) / 2, nx, nz, l, face, front: b.front(face) }));
+  ].map(([nx, nz, d, l], face) => ({
+    x: b.x + (nx * d) / 2,
+    z: b.z + (nz * d) / 2,
+    nx,
+    nz,
+    l,
+    face,
+    front: b.front(face),
+    rear: !b.front(face) && b.front(face ^ 1),
+  }));
 const inside = (b, x, z) => {
   if (b.poly) {
     let c = false;
@@ -1066,13 +1076,35 @@ function dressWall(r, b, w, out) {
     // a party wall gets a condenser or two and nothing else
     if (H > 5 && !blocked(r, b, x + nx * 1.2, z + nz * 1.2)) {
       const key = unitKey(b.s, l, face, 77);
-      for (let i = 0; i < 2; i++)
-        if (rnd(key, i) < 0.45) {
-          const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
-            y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
-          put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
-          put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));
-        }
+      if (w.rear) {
+        // one below the bathroom window of whoever has one, side() in js/th/houses/shops.js
+        const { n, bw, g, fh } = lay(l, H);
+        for (let i = 0; i < n; i++)
+          for (let j = 0; g + j * fh < H - 2 && fh > 2.2; j++) {
+            const q = i * 7 + j;
+            if (rnd(key, q + 60) > 0.4) continue;
+            put('ac', -l / 2 + (i + 1) * bw - 0.85, g + j * fh + 0.95, 0, 1, 1, 1, 0, W1, rnd(key, q + 61));
+            put(
+              'stain',
+              -l / 2 + (i + 1) * bw - 0.85,
+              g + j * fh + 0.95,
+              0.012,
+              1,
+              1.4 + 2.4 * rnd(key, q + 62),
+              1,
+              0,
+              W1,
+              rnd(key, q + 63),
+            );
+          }
+      } else
+        for (let i = 0; i < 2; i++)
+          if (rnd(key, i) < 0.45) {
+            const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
+              y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
+            put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
+            put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));
+          }
       if (H > 7 && rnd(key, 40) < 0.2) {
         const u = (rnd(key, 41) - 0.5) * l * 0.7,
           y = 2.7 + rnd(key, 42) * 2;

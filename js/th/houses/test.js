@@ -7,6 +7,7 @@ import * as weather from '../../mod/weather.js';
 import * as signs from '../../mod/signs.js';
 import { COMMON } from '../../glsl.js';
 import { runJobs, jobs } from '../../hooks.js';
+import { updateProps } from '../../props.js';
 import { streets } from './streets.js';
 import * as near from './near.js';
 const P = new URLSearchParams(location.search);
@@ -66,6 +67,7 @@ window.view = async ({ street = 'row', x = 0, z = 0, h = 1.65, yaw = 0, pitch = 
   if (P.get('near') !== '0') await near.settle(eye);
   while (jobs.length) runJobs(100, eye);
   cell.lod(eye);
+  updateProps(eye);
   for (let i = 0; i < frames; i++) step(i ? 0 : 0.016);
   await new Promise((r) => setTimeout(r, 0));
 };
