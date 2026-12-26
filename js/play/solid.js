@@ -98,14 +98,14 @@ function build(source, i, j) {
 }
 // how far a block, or a whole source, is from a place
 const away = (x0, z0, side, x, z) => Math.hypot(Math.max(x0 - x, 0, x - x0 - side), Math.max(z0 - z, 0, z - z0 - side));
-// the nearest thing left to do within r metres: [source, i, j]
-function next(X, Z, r) {
+// the nearest thing left to do within r metres: [source, i, j]; all: also what still waits for its outlines
+function next(X, Z, r, all = false) {
   let best = null,
     far = r;
   for (const s of sources.values()) {
     const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
     if (whole >= far) continue;
-    if (s.sorted && s.blocks.size >= s.bins.size) continue; // all of it is there
+    if (s.sorted && (s.blocks.size >= s.bins.size || !(all || s.ready))) continue; // all of it is there, or cannot come yet
     if (!s.sorted) {
       far = whole;
       best = [s, 0, 0];
@@ -130,8 +130,7 @@ function work(X, Z, r) {
   if (!n) return false;
   const [s, i, j] = n;
   if (!s.sorted) s.sorted = s.sort();
-  else if (s.ready) build(s, i, j);
-  else return false; // its outlines are on the way
+  else build(s, i, j);
   return true;
 }
 let here = null,
@@ -175,7 +174,7 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r);
+  return any && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
