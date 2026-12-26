@@ -45,7 +45,7 @@ const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.
 /* prettier-ignore */
 export const town = {
   // ---- traffic from afar ----
-  'city.wash': { loop: true, level: -31, sr: 32000, make: (sr, r) => {
+  'city.wash': { loop: true, level: -37, sr: 32000, make: (sr, r) => {
     const sec = 19, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
     o.forEach((d) => gain(d, 0.55));
     // one after another somebody goes by, two streets away
@@ -59,7 +59,7 @@ export const town = {
     return o;
   } },
   // a big town behind the horizon
-  'city.far': { loop: true, level: -34, sr: 24000, make: (sr, r) => both(() => { const p = r() * 9; return slow(noiseLoop(sr, r, 14, brown, ['low', 210, 0.6], ['high', 38]), (t) => 1 + 0.2 * sin((TAU * 2 * t) / 14 + p) + 0.12 * sin((TAU * 5 * t) / 14 + p * 3), sr); }) },
+  'city.far': { loop: true, level: -38, sr: 24000, make: (sr, r) => both(() => { const p = r() * 9; return slow(noiseLoop(sr, r, 14, brown, ['low', 210, 0.6], ['high', 38]), (t) => 1 + 0.2 * sin((TAU * 2 * t) / 14 + p) + 0.12 * sin((TAU * 5 * t) / 14 + p * 3), sr); }) },
   // tyres on the road beside you, for whole streams of cars
   'road.tyres': { loop: true, level: -31, make: (sr, r) => both(() => noiseLoop(sr, r, 9, pink, ['band', 950, 0.42], ['high', 170])) },
   'road.wet': { loop: true, level: -33, make: (sr, r) => both(() => noiseLoop(sr, r, 7, white, ['band', 4200, 0.5], ['high', 1200])) },

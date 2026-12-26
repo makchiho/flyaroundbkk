@@ -10,13 +10,14 @@ export const mirror = {
   uRefl: { value: 0 }, // 1 when it has been drawn
   uProj: { value: 1.3 },
   uLevel: { value: 0 }, // height of the water it belongs to
+  uTurned: { value: 0 }, // 1 while it is being drawn: then the front of a face counts as its back
 };
 export const MIRROR_GLSL = `
 uniform sampler2D tRefl;
 uniform mat4 uRVP;
 uniform float uRefl, uProj, uLevel;
 vec4 mirrored(vec3 P, vec3 N, float d) {
-  if (uRefl < .5 || abs(P.y - uLevel) > .4) return vec4(0.);
+  if (uRefl < .5 || abs(P.y - uLevel) > .9) return vec4(0.);
   vec4 q = uRVP * vec4(P.x, uLevel, P.z, 1.);
   // a ripple moves the picture up and down more than sideways, and less the further away it is
   vec2 uv = q.xy / q.w * .5 + .5 + vec2(N.x, -abs(N.z)) * vec2(.35, .6) * uProj * 40. / (40. + d);

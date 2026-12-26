@@ -22,7 +22,7 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 - `play.online?.solids(x, z, r, out)`: the others' vehicles as `vehicles.solids` gives them, `yaw` as for `solid.moving()`, with `player` = id
 - ran into one: react to it yourself, then `play.online.bump(player, ix, iz)`, the push in m/s in the scene (at most 15). The other one hears
   `play.on('pushed', (ix, iz, id) => {})`, already limited: add it to the speed. Nobody is pushed by whoever makes a sport of it
-- read from `play.ride`: `id` (place in LIST), `matrix`, `speed`, `lit`, `look.colour` or `colour` (three numbers, linear)
+- read from `play.ride`: `id` (place in LIST), `matrix`, `speed`, `lit`, `colour` (three numbers, linear), and `variant`, `tone`, `seed` of `stand.look`
 - a guest on somebody's seat is in the mode 'ride', with `play.ride.guest` = true
 
 ## For the body (js/play/hero/)

@@ -19,6 +19,7 @@ import { lonLat, towns, townLight } from './climate.js';
 import { clock } from '../play/online/clock.js';
 import { initStars } from './stars.js';
 import { initMist, mist, stepMist } from './mist.js';
+import * as beams from './beam.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
   list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -142,6 +143,7 @@ const AIR = {
   uShim: v(0), // hot air over the ground
   uSteam: v(0), // steam over wet asphalt in the sun
   uGround: v(0),
+  ...beams.uniforms, // a sunbeam through a row of doorways: beam.js
   tMist: v(null), // mist.js
   uMisty: v(0),
   uPole: v(new V3(0, 0.2, -1)), // the pole of the sky
@@ -370,6 +372,7 @@ function blow(dt) {
 }
 export function skyStep(dt) {
   if (follow) keepTime();
+  beams.settle();
   const moved = whereabouts(dt);
   drift += dt;
   blow(dt);
@@ -385,7 +388,11 @@ export function skyStep(dt) {
     calm = 0;
   }
   calm += dt;
-  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(here.high / 1000 - front.high) * 4;
+  // The light and the picture of the sky are worked out for one height of the eye (uEye). Without following it the picture could never catch up
+  // with an eye that has climbed, and would be painted anew, and the antialiasing begun again, in every frame
+  const up = Math.max(0, here.high) / 1000;
+  if (Math.abs(up - sky.uEye.value) > (dt ? 0.05 : 0.01)) relight();
+  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(up - front.high) * 4;
   if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
   if (mixT < 1) {
     mixT = Math.min(1, mixT + dt / mixLen);
@@ -508,7 +515,7 @@ const mix3 = (a, b, k) => a.map((q, i) => q + (b[i] - q) * k);
 // Everything that depends on the hour and the weather: sun, sky light, haze, how much of each cloud, exposure.
 // where the sun, the moon and the stars stand
 function bodies(h) {
-  if (THAI) Object.assign(here, heavens(here.lat, here.lon, here.day, h));
+  if (THAI) Object.assign(here, heavens(here.lat, here.lon, oddDay ? oddDay(h) : here.day, h));
   else {
     // another city: the sun of a fixed day at its latitude (js/place.js)
     const dec = (SUN.declination * Math.PI) / 180,
@@ -798,6 +805,16 @@ function relight() {
     (1 - 0.22 * wx.smoke);
   sky.uEx.value = exposure;
 }
+// A place may have a date of its own, f(hour) -> day: a temple that is built for the sunrise of one day of the year has it every morning.
+// null: the date of everybody else again
+let oddDay = null;
+export function dateHere(f) {
+  if (f === oddDay) return;
+  oddDay = f;
+  setHour(hour, follow);
+}
+/** the sun through all doors of a house, asked for before every picture: see beam.js */
+export const sunbeam = (o, at, turn, eye) => beams.sunbeam(o, at, turn, eye, sky.uSun.value, exposure);
 export function setDay(day) {
   if (day === here.day) return;
   here.day = day;

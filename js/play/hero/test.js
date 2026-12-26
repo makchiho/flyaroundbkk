@@ -27,8 +27,11 @@ const slab = new THREE.Mesh(
 E.scene.add(slab);
 hooks.draw.push(ready);
 const focus = new THREE.Vector3();
-let worn = null;
-/** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look } */
+let worn = null,
+  seated = null,
+  hour = -1;
+/** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look };
+ * or { ride: 'tuktuk', ... } for a seat in a vehicle, see test-ride.js */
 window.shot = async (o = {}) => {
   const base = hero.OUTFITS.find((q) => q.id === (o.wear?.id ?? o.wear)) ?? hero.OUTFITS[0],
     outfit = typeof o.wear === 'number' ? hero.random(o.wear) : { ...base.look, ...(typeof o.wear === 'object' ? o.wear : {}) };
@@ -43,14 +46,25 @@ window.shot = async (o = {}) => {
     s = { vx: Math.sin(yaw) * v, vz: -Math.cos(yaw) * v, wet: o.wet ?? 0, look: o.look, ...o.state },
     steps = Math.round((o.t ?? 1) * 60),
     t0 = performance.now();
-  // walk up to where the picture is taken
-  for (let i = 0; i <= steps; i++) {
-    const u = (i - steps) / 60;
-    hero.place(s.vx * u, 0, s.vz * u, yaw);
-    hero.pose(s, 1 / 60);
+  E.ride.on = false;
+  const wheels = o.ride && (await import('./test-ride.js'));
+  if (!o.ride) seated?.away();
+  seated = wheels || null;
+  if (o.ride) {
+    const ride = wheels.stage(o),
+      n = Math.round((o.t ?? 2) * 60);
+    if (o.from) (hero.place(...o.from, yaw), hero.pose({}, 1 / 60), hero.pose({}, 1 / 60)); // getting in: t is then the time since
+    for (let i = 0; i < n; i++) hero.sit(ride, 1 / 60, o.seat ?? 0);
   }
-  if (steps) console.log('pose', ((performance.now() - t0) / steps).toFixed(2), 'ms');
-  E.setHour(o.h ?? 16);
+  // walk up to where the picture is taken
+  else
+    for (let i = 0; i <= steps; i++) {
+      const u = (i - steps) / 60;
+      hero.place(s.vx * u, 0, s.vz * u, yaw);
+      hero.pose(s, 1 / 60);
+    }
+  if (steps && !o.ride) console.log('pose', ((performance.now() - t0) / steps).toFixed(2), 'ms');
+  if (hour !== (o.h ?? 16)) E.setHour((hour = o.h ?? 16));
   const at = o.at ?? [0, 0.9, 0],
     size = o.size ?? 2,
     fov = o.fov ?? 28,
@@ -61,7 +75,8 @@ window.shot = async (o = {}) => {
   E.camera.closest = 0.05;
   E.camera.position.set(at[0] + Math.sin(a) * Math.cos(b) * d, at[1] + Math.sin(b) * d, at[2] + Math.cos(a) * Math.cos(b) * d);
   E.camera.lookAt(focus.set(...at));
-  for (let i = 0; i < (o.n ?? 9); i++) {
+  E.forget();
+  for (let i = 0; i < (o.n ?? 7); i++) {
     E.frame(i ? 0.001 : 0.016, focus, d);
     await wait(0);
   }

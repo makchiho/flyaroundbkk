@@ -1451,7 +1451,7 @@ function rails(mid, { fence, gate }) {
 }
 // only round the player: chunk i of a cell, d metres away
 function firm(r, i, d) {
-  const here = d < 60 || (d < 110 && r.firm?.has(i));
+  const here = d < 60 || (d < 110 && !!r.firm?.has(i));
   if (here === !!r.firm?.has(i) || !r.rails?.[i]) return;
   if (here) (r.firm ??= new Set()).add(i);
   else r.firm.delete(i);

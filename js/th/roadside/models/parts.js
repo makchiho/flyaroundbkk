@@ -150,9 +150,12 @@ export function umbrella(f, x, z, h, r, a, b, { n = 8, foot = true, seed = 1, le
         l = Math.hypot(1, e);
       return [(c * e) / l, 1 / l, (s * e) / l];
     };
+  const edge = h - drop(1) - 0.035 * r,
+    flap = (px, py, pz) => (py < edge - 0.07 ? 1 : Math.hypot(px, pz) > r * 0.86 ? 0.36 : 0);
   for (let i = 0; i < n; i++) {
     f.ink(i % 2 ? b : a, M.cloth);
     for (let j = 0; j < parts; j++) {
+      f.hang(flap, () => {
       const t0 = (i + j / parts) / n,
         t1 = (i + (j + 1) / parts) / n;
       for (let k = 0; k + 1 < Q.length; k++) {
@@ -167,6 +170,7 @@ export function umbrella(f, x, z, h, r, a, b, { n = 8, foot = true, seed = 1, le
           c = [Math.cos(m * TAU), 0, Math.sin(m * TAU)];
         f.quad(P(t0, 1), P(t1, 1), P(t1, 1, -0.1), P(t0, 1, -0.1), [c, c, c, c]).tri(P(t0, 1, -0.1), P(t1, 1, -0.1), P(m, 1, -0.145), [c, c, c]);
       }
+      });
     }
     // ribs and stretchers under the cloth
     if (f.q === 0) {
@@ -238,12 +242,47 @@ export function garland(f, x, y, z, w, h, { col = 0xf0a412, r = 0.022, axis = 'x
       v = -h / 2 + ((Math.sin(a) * h) / 2) * (1 + 0.12 * Math.cos(a * 2));
     pts.push(axis === 'x' ? [x + u, y + v, z] : [x, y + v, z + u]);
   }
-  f.ink(col, M.flower).tube(pts, r, 7);
+  if (f.q > 1) f.ink(col, M.flower).tube(pts, r, 7);
+  else
+    f.hang(
+      (px, py, pz) => ((y - py) / h) * 0.7,
+      () => f.ink(col, M.flower).tube(pts, r, 7),
+    );
   if (!tassel) return f;
-  f.ink(0xf4f1e4, M.flower).tube([[x, y - h, z], [x, y - h - 0.07, z]], [r * 0.8, r * 0.7], 6); // prettier-ignore
-  f.ink(0xb3203a, M.flower).ball(x, y - h - 0.1, z, r * 1.5, r * 1.4, r * 1.5, 7);
+  f.hang(
+    () => 0.7,
+    () => {
+      f.ink(0xf4f1e4, M.flower).tube([[x, y - h, z], [x, y - h - 0.07, z]], [r * 0.8, r * 0.7], 6); // prettier-ignore
+      f.ink(0xb3203a, M.flower).ball(x, y - h - 0.1, z, r * 1.5, r * 1.4, r * 1.5, 7);
+    },
+  );
   return f;
 }
+// what has been spilt or trodden in under a thing: an uneven dark patch l x w
+export const stain = (f, x, z, l, w, col = 0x1c1814, water = false) =>
+  f.q > 2 ? f : f.ink(col, water ? M.water : M.stain).flat(x, water ? 0.014 : 0.01, z, l, w, [-1, -1, 1, 1]);
+// weeds and grass in a crack: n blades round x, z
+export function tuft(f, x, z, r, n, h = 0.16, cols = [0x5f7a34, 0x7a8a40, 0x4a6428, 0x9a8f52], seed = 1) {
+  if (f.q > 1) return f;
+  const R = rnd(seed + x * 5.1 + z * 3.3);
+  return f.hang((_, y) => y / h, () => {
+    for (let i = 0; i < (f.q ? n >> 1 : n); i++) {
+      const a = R() * TAU,
+        d = R() * r,
+        X = x + Math.cos(a) * d,
+        Z = z + Math.sin(a) * d,
+        b = R() * TAU,
+        t = h * R.in(0.45, 1.15),
+        o = R.in(0.15, 0.6) * t,
+        w = R.in(0.005, 0.011) * (f.q ? 1.7 : 1),
+        c = Math.cos(b),
+        s = Math.sin(b);
+      f.ink(R.pick(cols), M.leaf);
+      const N = [-s * 0.4, 0.8, c * 0.4];
+      f.tri([X - s * w, 0, Z + c * w], [X + s * w, 0, Z - c * w], [X + c * o, t, Z + s * o], [N, N, N], [[0, 0], [1, 0], [0.5, 1]]);
+    }
+  });
+} // prettier-ignore
 // a board on two sides of something: block of the sheet picked by the copy
 export const sign = (f, x, y, z, w, h, to, block = 'stall') => f.ink(0xffffff, pick(block)).face(x, y, z, w, h, to);
 export const print = (f, x, y, z, w, h, to, block, i) => f.ink(0xffffff, M.print).face(x, y, z, w, h, to, rect(block, i));
@@ -255,8 +294,11 @@ export function awning(f, x0, x1, z0, y0, z1, y1, cols, { sag = 0.06, wave = 0.0
       b = x0 + ((x1 - x0) * (i + 1)) / k,
       dip = (u, v) => [0, -sag * 4 * v * (1 - v) - wave * Math.sin(((i + u) / k) * 20) * v, 0];
     f.ink(cols[i % cols.length], M.cloth);
-    f.sheet([a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1], cols.length > 1 ? 1 : 3, n, dip);
-    if (hem) f.sheet([a, y1 - hem, z1], [b, y1 - hem, z1], [b, y1, z1], [a, y1, z1], cols.length > 1 ? 1 : 3, 1, (u) => [0, -wave * Math.sin(((i + u) / k) * 20), 0]);
+    // the belly of the cloth breathes, its hem flaps
+    f.hang((_, py, pz) => (((pz - z0) / (z1 - z0)) % 1 > 0.2 && Math.abs((pz - z0) / (z1 - z0) - 0.5) < 0.3 ? 0.36 : 0), () =>
+      f.sheet([a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1], cols.length > 1 ? 1 : 3, n, dip),
+    );
+    if (hem) f.hang((_, py) => (py < y1 - hem * 0.75 ? 1 : 0), () => f.sheet([a, y1 - hem, z1], [b, y1 - hem, z1], [b, y1, z1], [a, y1, z1], cols.length > 1 ? 1 : 3, 1, (u) => [0, -wave * Math.sin(((i + u) / k) * 20), 0]));
   }
   return f;
 } // prettier-ignore

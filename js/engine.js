@@ -5,7 +5,7 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, exposure, followClock, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
+export { AIR, dateHere, exposure, followClock, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
@@ -1323,12 +1323,12 @@ function pondNear(e) {
 }
 const plane = new V4(),
   corner = new V4();
-// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+// what lies under the water must not show in it, nor the water itself: the near plane of the picture is laid just over its surface
 function clipBelow(cam, y) {
   const m = cam.projectionMatrix.elements,
     w = cam.matrixWorldInverse;
   // the camera is flipped, so that it looks up from below: what is above y is on the far side
-  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  plane.set(0, 1, 0, -y - 0.015).applyMatrix4(back.copy(cam.matrixWorld).transpose());
   corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
   plane.multiplyScalar(2 / plane.dot(corner));
   m[2] = plane.x;
@@ -1390,6 +1390,7 @@ function drawMirror(focus, cut) {
     }
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
   RV.uRefl.value = -1; // and the water itself stays out of it
+  RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
@@ -1400,6 +1401,7 @@ function drawMirror(focus, cut) {
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
+  RV.uTurned.value = 0;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
