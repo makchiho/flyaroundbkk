@@ -15,10 +15,10 @@ const { abs, atan2, cos, floor, hypot, max, min, round, sin, PI } = Math;
 const WHITE = ['wash', 0xf4efe4, { age: 0.28, glow: 0.7 }],
   CLAY = 0x8a4630;
 // the old brickwork: how much plaster is left on it, how much grows on it
-const brick = (g, p = 0.12, q = 0.3, o = {}) => g.ink('brick', 0xa8684a, { p, q, age: 0.7, glow: 0.9, ...o });
+const brick = (g, p = 0.12, q = 0.3, o = {}) => g.ink('brick', 0x9f7257, { p, q, age: 0.85, glow: 0.9, ...o });
 
 export function build(P) {
-  P.flood(0xffb466, 1.25, 40);
+  P.flood(0xffb060, 2.6, 60);
   ground(P);
   chedi(P);
   halls(P);
@@ -34,7 +34,7 @@ const TERRACE = 16.4, // where the four stairs end and the relic chamber begins
 function chedi(P) {
   P.part('chedi', { near: 620, close: 40 }, function* (g) {
     // three great steps and between them the wall out of which the elephants come
-    brick(g, 0.1, 0.25);
+    brick(g, 0.24, 0.4);
     g.courses(square(56), [[0.8, 0], [0.8, 0.5], [0.4, 0.62], [0.4, 1.05], [0, 1.2], [0, 3.9], [0.3, 4.05], [0.3, 4.5], [0.6, 4.7], [0.6, 5.2]], { lid: false }); // prettier-ignore
     g.push().move(0, 5.2, 0).courses(square(50.4), [[0.2, 0], [0.2, 0.4], [0, 0.5], [0, 1.4]], { lid: false }).pop(); // prettier-ignore
     g.push().move(0, 6.6, 0).courses(square(44.6), [[0.5, 0], [0.5, 0.45], [0.2, 0.6], [0.2, 0.9], [0, 1.0], [0, 4.4], [0.25, 4.55], [0.25, 4.9], [0.6, 5.2], [0.6, 5.8]], { lid: false }).pop(); // prettier-ignore
@@ -51,7 +51,10 @@ function chedi(P) {
     ring(g, 19.2, 17.75, 15);
     ring(g, 17.8, 10, TERRACE);
     yield;
+    // floodlights stand on the terrace too
+    g.push().base(TERRACE - 0.5);
     chamber(g);
+    g.pop();
   });
   P.part('elephants', { near: 200, close: 20 }, function* (g) {
     for (let side = 0; side < 4; side++) {
@@ -79,7 +82,7 @@ function chedi(P) {
     P.part('stair to the ' + side, { near: 220, close: 14 }, function* (g) {
       g.at(0, 0, 0, s * 90, 1, (g) => flight(g, s));
       yield;
-      g.at(0, 0, 0, s * 90, 1, (g) => portal(g, s));
+      g.at(0, 0, 0, s * 90, 1, (g) => portal(g.base(TERRACE - 0.5), s));
     });
   P.part('fallen bricks', { near: 90, solid: false }, (g) => {
     for (const [x, z, r, s] of [[31, 14, 2.2, 1], [-31.5, -17, 2.4, 2], [16, -31.5, 2.6, 3], [-14, -31, 1.8, 4], [31, -20, 1.8, 5]]) g.at(x, 0, z, 0, 1, (g) => rubble(g, r, 18, { seed: s })); // prettier-ignore

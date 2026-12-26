@@ -14,7 +14,7 @@ const WHITE = ['wash', 0xf6f2e8, { age: 0.22, glow: 0.7 }],
   CLAY = 0x8f4b34; // the roofs: small flat tiles of fired clay, gone brown
 
 export function build(P) {
-  P.flood(0xffc078, 1.15, 34);
+  P.flood(0xffc078, 2.1, 44);
   ground(P);
 
   // ---- the great hall of 1925, the first thing one sees from the street ----
