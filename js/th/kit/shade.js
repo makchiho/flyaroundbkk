@@ -175,7 +175,7 @@ void main() {
     float on = step(.01, bw) * step(float(c), 7.5);
     alb = mix(alb, b2, on * band(e, bw + .14, w));
     alb = mix(alb, b1, on * band(e, bw, w));
-    alb *= 1. + (n2.g - .5) * .5 * age;
+    alb *= 1.35 * (1. + (n2.g - .5) * .5 * age); // the shade in the joints takes a third away again
   }
   if (IS(${KIND.china}.)) {
     // odd pieces of other colours among the shards

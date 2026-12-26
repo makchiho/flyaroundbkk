@@ -42,8 +42,9 @@ Metres, x to the right, y up, **z towards you**: fronts look to +z. All angles a
 
 ## Parts and levels
 `P.part(name, { near: 240, close: 26, solid: true }, f)`: `f(g)` is called once for each level, `g.level` 0 (far; all parts in one mesh), 1 (within `near`), 2 (within `close`). The shapes thin themselves out: fewer sides, small mouldings dropped. Help them: `if (g.fine)` (level 1 and 2), `if (g.close)`, `if (g.shows(0.2))` (is something 20 cm large worth drawing now?). At most 64 parts to a place; one part is one building or one group within 40 m or so, up to about 40,000 triangles at level 1. `f` may be a generator: `yield` between big pieces.
-`P.copies(name, { near, close, far, solid }, (g) => …, [[x, y, z, turn, size, colour, age], …])` for everything there are more than four of: columns, trees of stone, images in a gallery, lamps. Ink with `COPY` (from kit/place.js) takes the colour of the copy.
+`P.copies(name, { near, close, far, solid }, (g) => …, [[x, y, z, turn, size, colour, age], …])` for everything there are more than four of: columns, trees of stone, images in a gallery, lamps. It gives back a set: `set(i, row)` changes one copy while the place stands (a hundred things that move cost two draw calls). Ink with `COPY` (from kit/mats.js) takes the colour of the copy.
 `P.moves(name, { at, far }, model, (o, t, dt) => { o.rotation.y = t; })` for what turns, floats or swings.
+`P.tick((dt, eye, time) => …)` runs before every picture while the place stands; `eye` in metres of the place.
 
 ## The clay (`g`)
 `box beam round ball tube plate sheet loft courses sweep flat quad tri`, `at each ring both push pop move turn tilt roll size`: see the comments in kit/mesh.js. `g.ink(material, colour, { p, q, age, glow })` sets what follows is made of; `kit/mats.js` lists the materials and what p and q do. `age` 0 new to 1 very old (black runs, moss, rust, silver teak); `g.lit(1)` or `glow`: how much of the floodlights it gets; `g.base(y)`: where its foot is, for damp and floodlight; `g.solid(false)`: nothing to bump into. A face gets its own borders and joints from its edges, so cut walls at real corners, not in between.
