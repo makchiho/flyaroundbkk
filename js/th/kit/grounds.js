@@ -90,9 +90,9 @@ export function path(P, g, line, width, { mat = 'slabs', colour, ink = {}, lift 
   return g.pop();
 }
 /** A pool: water at height y in a plan, with a rim. o: rim: width, high: height of the rim over the water, deep, mat, colour of the water */
-export function basin(P, g, plan, y, { rim = 0.5, high = 0.35, deep = 1, mat = 'granite', ink, colour = 0x24423a } = {}) {
+export function basin(P, g, plan, y, { rim = 0.5, high = 0.35, deep = 1, mat = 'granite', ink, colour = 0x24423a, calm = 0 } = {}) {
   const ring = area(plan) > 0 ? plan : [...plan].reverse();
-  g.push().solid(false).ink('water', colour).flat(ring, y).pop();
+  g.push().solid(false).ink('water', colour, { p: calm }).flat(ring, y).pop();
   if (rim) {
     g.push().ink(mat, ink);
     const L = ring.map(([x, z]) => [x, y, z]);

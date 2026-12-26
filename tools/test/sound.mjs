@@ -54,7 +54,10 @@ const noon = ambience({ ...base, hour: 12.5, trees: 0.8, town: 0.5 }),
 assert(noon.beds['cicada.noon'] > 0.3 && !noon.beds.cricket);
 assert(field.beds['frog.paddy'] > 0.6 && field.beds['frog.bull'] > 0.6 && field.beds['cicada.noon'] < 0.01);
 assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 20);
-for (const w of [noon, field, street])
+// a park in the middle of it all: birds and leaves, the streets behind them
+const park = ambience({ ...base, hour: 8, town: 1, road: 0, trees: 0.85, park: 1 });
+assert(park.beds['city.wash'] < 0.35 && park.calls['bird.koel'] > 10 && park.calls.tv < 3);
+for (const w of [noon, field, street, park])
   for (const k in w.beds) assert(BANK[k]?.loop && w.beds[k] >= 0 && w.beds[k] <= 1.01, k + ' ' + w.beds[k]);
 for (const k in noon.calls) assert(BANK[k] && (CALLS[k] || k === 'sea.wave'), 'nobody knows ' + k);
 // every call comes once and is the same for whoever asks, however the time is cut up

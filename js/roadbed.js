@@ -1,11 +1,12 @@
 // The heights of roads on hilly ground. A road is laid level across and smooth along: it is cut into the slope a little here and banked up
 // there, all roads that meet do so at one height, and a bridge runs from bank to bank. Plain arithmetic, for the tile workers and for Node.
 //
-//   beds(lines, { at, water, box })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
+//   beds(lines, { at, water, box, pins })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
 //
 // lines: [{ x, y, h, w, c, f, ox, oy }], points in metres from ox, oy, which is a place in country metres. Points are added where they stand
 // far apart. f: 4 the line has heights h above the ground, 16 a bridge (its h, if it has any, is what it rises above the straight line from
-// bank to bank), 64 a track. box: [west, south, east, north] of the tile.
+// bank to bank), 64 a track. box: [west, south, east, north] of the tile. pins: [[east, north, height, half], ...]: a road that passes there
+// lies at that height for so many metres to either side, as at a level crossing.
 const STEP = 12, // metres between points
   JOIN = 0.35, // ends this close are one junction
   CLEAR = 3; // how high a bridge stands above the water at least
@@ -14,8 +15,9 @@ export const BRIDGE = 16,
   TRACK = 64;
 
 // more points where they stand far apart
-function dense(L) {
+function dense(L, pins) {
   const { x, y, h } = L,
+    pin = [], // [number of the point, height]
     X = [x[0]],
     Y = [y[0]],
     H = h && [h[0]];
@@ -28,18 +30,56 @@ function dense(L) {
       if (h) H.push(h[i - 1] + (h[i] - h[i - 1]) * t);
     }
   }
+  if (!h) for (const p of pins) pinned(L, X, Y, p, pin);
   L.x = Float32Array.from(X);
   L.y = Float32Array.from(Y);
   if (h) L.h = Float32Array.from(H);
+  return pin;
 }
-export function beds(lines, { at, water = () => null, box }) {
+// two more points, before and behind the place that is held
+function pinned(L, X, Y, [e, n, height, half], pin) {
+  const px = e - L.ox,
+    py = n - L.oy;
+  let best = 5,
+    at = -1,
+    way = 0;
+  for (let i = 1, s = 0; i < X.length; i++) {
+    const dx = X[i] - X[i - 1],
+      dy = Y[i] - Y[i - 1],
+      l = Math.hypot(dx, dy) || 1e-6,
+      t = Math.max(0, Math.min(1, ((px - X[i - 1]) * dx + (py - Y[i - 1]) * dy) / (l * l))),
+      d = Math.hypot(X[i - 1] + dx * t - px, Y[i - 1] + dy * t - py);
+    if (d < best) ((best = d), (at = i), (way = s + t * l));
+    s += l;
+  }
+  if (at < 0) return;
+  for (const goal of [way - half, way + half]) {
+    for (let i = 1, s = 0; i < X.length; i++) {
+      const l = Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+      if (goal > s + 0.2 && goal < s + l - 0.2) {
+        const t = (goal - s) / l;
+        X.splice(i, 0, X[i - 1] + (X[i] - X[i - 1]) * t);
+        Y.splice(i, 0, Y[i - 1] + (Y[i] - Y[i - 1]) * t);
+        for (const q of pin) if (q[0] >= i) q[0]++;
+        break;
+      }
+      s += l;
+    }
+  }
+  for (let i = 0, s = 0; i < X.length; i++) {
+    if (i) s += Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+    if (Math.abs(s - way) < half + 0.3) pin.push([i, height]);
+  }
+}
+export function beds(lines, { at, water = () => null, box, pins = [] }) {
   const E = [],
     N = [],
     low = [], // the ground itself
     V = [], // the road
     turns = [], // how often a point is evened out with its neighbours: a track follows the ground, a highway does not
     links = [], // pairs of neighbours
-    ends = new Map();
+    ends = new Map(),
+    held = []; // [point, height it must have, ...]
   const node = (e, n, L, end) => {
     const t = L.f & TRACK ? 3 : L.c < 4 ? 14 : L.c < 6 ? 9 : 5,
       k = end ? Math.round(e / JOIN) + ',' + Math.round(n / JOIN) : '';
@@ -58,7 +98,7 @@ export function beds(lines, { at, water = () => null, box }) {
     return i;
   };
   for (const L of lines) {
-    dense(L);
+    const pin = dense(L, L.f & BRIDGE ? [] : pins);
     if (L.f & BRIDGE) [L.rise, L.h] = [L.h, null];
     const n = L.x.length;
     L.n = new Int32Array(n);
@@ -66,6 +106,7 @@ export function beds(lines, { at, water = () => null, box }) {
       L.n[i] = node(L.ox + L.x[i], L.oy + L.y[i], L, i === 0 || i === n - 1);
       if (i) links.push(L.n[i - 1], L.n[i]);
     }
+    for (const [i, height] of pin) held.push(L.n[i], height);
   }
   const count = E.length,
     grade = new Uint8Array(count), // how many ways lead on from here
@@ -81,6 +122,7 @@ export function beds(lines, { at, water = () => null, box }) {
       )
         fixed[i] = 1;
   span(lines, { E, N, V, low, grade, fixed, water });
+  for (let i = 0; i < held.length; i += 2) ((V[held[i]] = held[i + 1]), (fixed[held[i]] = 1));
   const dry = V.slice(), // what a road should keep to
     sum = new Float64Array(count);
   const even = (turn) => {

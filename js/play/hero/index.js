@@ -5,7 +5,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
-import { LEDGE } from './modes.js';
+import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
@@ -74,6 +74,7 @@ class Person {
     this.outfit = null;
     this.wanted = true;
     this.at = null; // { x, y, z, yaw }
+    this.lag = null; // the hem, see hem()
     this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
     this.wind = [0, 0, 0];
     this.dress(rest({ ...MAN }), { tall: MAN.tall, fem: 0 }, []);
@@ -218,12 +219,13 @@ class Person {
     this.lastAt = performance.now();
     frame.bend(mover.pose);
     const e = M.elements;
+    this.weather(dt, e, S);
     this.soft.step(
       dt,
       frame,
       { x: e[12], y: e[13], z: e[14], yaw: PI - Math.atan2(e[8], e[10]), k: this.k },
       this.wind,
-      S.wet ?? 0,
+      this.damp,
     );
     for (const [k, ...a] of mover.events) if (k === 'step' && this.first) tell('step', ...a);
     const to = (b, off = null) => {
@@ -253,17 +255,86 @@ class Person {
       l = BONE.eyeL * 4,
       r = BONE.eyeR * 4;
     u.uFold.value.set(...mover.fold);
+    u.uStride.value.set(...mover.stride);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
-    u.uSway.value.set(0, 0, 0, Math.min(1, 0.15 + mover.sp * 0.1));
-    u.uSoaked.value += ((S.wet ?? 0) - u.uSoaked.value) * Math.min(1, dt * 0.7);
+    this.hem(dt, M, u);
+    u.uSoaked.value += (this.damp - u.uSoaked.value) * Math.min(1, dt * 1.5);
     u.uSweat.value = S.hot ?? 0;
     if (!this.posed) {
       this.posed = true;
       this.shown();
     }
   }
+  /** rain soaks whoever stands in it within half a minute, the sun takes ten to dry them; under a roof neither rain nor wind arrives */
+  weather(dt, e, S) {
+    if ((this.nextLook = (this.nextLook ?? 0) - dt) <= 0) {
+      this.nextLook = 0.6;
+      const [x, y, z] = [e[12], e[13] + 1.9, e[14]],
+        car = this.seated?.seat.style === 'car';
+      this.open = car
+        ? 0
+        : solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1
+          ? 0.12
+          : this.seated?.seat.style === 'tuk'
+            ? 0.25
+            : 1;
+    }
+    const rain = (air?.rain ?? 0) * this.open,
+      water = S.mode === 'swim' || S.mode === 'dive';
+    this.rained = water ? 1 : Math.max(0, Math.min(1, (this.rained ?? 0) + dt * (rain > 0.02 ? rain * 0.045 : -0.0016)));
+    this.damp = Math.max(this.rained, S.wet ?? 0);
+    const w = this.wind,
+      k = (0.35 + 0.65 * this.open) * (this.seated?.seat.style === 'car' ? 0 : 1),
+      s = this.seated ? (this.seated.speed ?? 0) * 0.5 : 0; // the wind of one's own speed blows from ahead
+    w[0] = (air?.wind[0] ?? 0) * k - (s * e[8]) / this.k;
+    w[2] = -(air?.wind[1] ?? 0) * k - (s * e[10]) / this.k;
+  }
+  /** the hem of a shirt or skirt is a weight on a spring: it stays behind when the hips start, bob, turn or stop */
+  hem(dt, M, u) {
+    const { frame, mover } = this,
+      hips = BONE.hips,
+      at = P0.fromArray(frame.p[hips]).applyMatrix4(M).toArray(),
+      yaw = (q) => 2 * Math.atan2(q[1], q[3]),
+      low = yaw(frame.r[hips]),
+      high = yaw(frame.r[BONE.chest]),
+      e = M.elements,
+      turn_ = Math.atan2(e[8], e[10]) + low,
+      h = (this.lag ??= { x: [0, 0, 0], v: [0, 0, 0], a: 0, w: 0, at, was: [0, 0, 0], yaw: turn_, spin: 0 }),
+      far = !dt || Math.hypot(at[0] - h.at[0], at[1] - h.at[1], at[2] - h.at[2]) > 1.5;
+    if (far) Object.assign(h, { x: [0, 0, 0], v: [0, 0, 0], a: 0, w: 0, was: [0, 0, 0], spin: 0 });
+    else {
+      const d = Math.min(dt, 0.034),
+        wet = u.uSoaked.value,
+        k = 170 * (1 + wet),
+        c = 7 + 8 * wet;
+      for (let i = 0; i < 3; i++) {
+        const v = (at[i] - h.at[i]) / dt,
+          a = Math.max(-14, Math.min(14, (v - h.was[i]) / dt));
+        h.was[i] = v;
+        // the air holds it back as well, and the wind takes it along
+        h.v[i] += (-k * h.x[i] - c * h.v[i] - a + (this.wind[i] - v) * 0.55 * (i === 1 ? 0.4 : 1)) * d;
+        h.x[i] = Math.max(-0.035, Math.min(0.035, h.x[i] + h.v[i] * d));
+      }
+      const s = Math.atan2(Math.sin(turn_ - h.yaw), Math.cos(turn_ - h.yaw)) / dt;
+      h.w += (-k * h.a - c * h.w - Math.max(-60, Math.min(60, (s - h.spin) / dt))) * d;
+      h.a = Math.max(-0.3, Math.min(0.3, h.a + h.w * d));
+      h.spin = s;
+    }
+    h.at = at;
+    h.yaw = turn_;
+    // from the scene into the body's own directions
+    const l = 1 / (this.k * this.k),
+      q = (i) => (e[i] * h.x[0] + e[i + 1] * h.x[1] + e[i + 2] * h.x[2]) * l;
+    u.uSway.value.set(q(0), q(4), q(8), Math.min(1, 0.12 + mover.sp * 0.1 + Math.hypot(...this.wind) * 0.06));
+    u.uSwirl.value = h.a + 0.3 * (high - low);
+    u.uTwist.value = high - low;
+    u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
+  }
 }
+// the weather over the page and what is solid in it, known once init() has run
+let air = null,
+  solid_ = null;
 let floor_ = (x, z, y) => ({ y, nx: 0, ny: 1, nz: 0 });
 const people = new Set();
 let me = null;
@@ -272,7 +343,8 @@ export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
 /** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
 export async function init() {
-  const solid = await import('../solid.js');
+  const solid = (solid_ = await import('../solid.js'));
+  import('../../mod/weather.js').then((w) => (air = w.now));
   floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
   hooks.shift.push((dx, dz) => {
     for (const p of people) {
@@ -296,6 +368,7 @@ export const show = (yes) => you().show(yes);
 export const hide = () => you().hide();
 export const head = (yes) => you().head(yes);
 export const climb = LEDGE;
+export { climbTime };
 /** another person like you: a.look(outfit), a.place(), a.pose(), a.sit(), a.show(bool), a.head(), a.points, a.free(). Up to eleven */
 export function extra() {
   if (everyone.size > 11) return null;
