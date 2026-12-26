@@ -78,7 +78,9 @@ function place(g, ink, what, p, f, q, s) {
   g.m = [...at(X), ...at(Y), ...at(Z), ...at(p).map((c, i) => c + m[9 + i])];
   g.size(s, abs(s), abs(s));
   // a finger is 12 mm thick on a figure of a metre, and wants two cells across it
-  const c = foot ? [0.013, g.scale < 2.4 ? 0.0054 : 0.0044] : [0.0085, g.scale > 4 ? 0.0058 : 0.0072];
+  const c = foot
+    ? [0.013, g.scale > 6 ? 0.0044 : g.scale > 2.4 ? 0.0055 : 0.0066]
+    : [0.0085, g.scale > 6 ? 0.0058 : g.scale > 4 ? 0.0066 : 0.0085];
   lay(g, what, max(c[+g.close], (g.close ? 0.013 : 0.03) / g.scale), [[() => ink(g, 'skin')]]);
   g.pop();
 }
@@ -152,7 +154,9 @@ const lyingRobe = (p) => {
 /** cells for a figure h metres high, or 0 where tubes will do */
 export function cellOf(g, h) {
   if (!g.fine || (!g.close && h < 2)) return 0; // from a dozen metres nobody sees how a small one is made
-  const c = g.close ? max(h > 6 ? 0.0135 : h > 4 ? 0.0165 : 0.023, 0.042 / h) : max(0.024, 0.06 / h);
+  const c = g.close
+    ? max(h > 6 ? 0.0135 : h > 4 ? 0.021 : 0.028, h < 0.9 ? 0.042 / h : min(0.046, 0.05 / h))
+    : max(0.024, 0.06 / h);
   return c > 0.047 ? 0 : c;
 }
 // the body, its robe a little thicker than the skin, with a hem along every edge
@@ -181,7 +185,8 @@ function dress(g, ink, b, cell, where, robe) {
 function folds(g, ink, b, ys, z, r) {
   if (!g.close || !g.shows(r * 2)) return;
   ink(g, 'skin');
-  for (const y of ys) g.tube(Array.from({ length: 17 }, (_, i) => { const a = ((i - 8) / 8) * 1.9, k = Math.cos((a / 1.9) * (PI / 2)); return [...b.on(0.06 * sin(a), y - 0.008 * k, z + 0.06 * Math.cos(a), -r * 0.72), r * (0.25 + 0.75 * k)]; }), 6, { smooth: 1 }); // prettier-ignore
+  const n = g.scale > 4 ? 16 : 8;
+  for (const y of ys) g.tube(Array.from({ length: n + 1 }, (_, i) => { const a = ((i * 2) / n - 1) * 1.9, k = Math.cos((a / 1.9) * (PI / 2)); return [...b.on(0.06 * sin(a), y - 0.008 * k, z + 0.06 * Math.cos(a), -r * 0.72), r * (0.25 + 0.75 * k)]; }), 6, { smooth: 1 }); // prettier-ignore
 }
 // the folded cloth over the left shoulder: along points on the skin, w wide, ending in a fishtail
 function sash(g, b, cloth, line, w) {
@@ -191,7 +196,7 @@ function sash(g, b, cloth, line, w) {
     const t = v * m, i = min(m - 1, floor(t)), k = t - i, c = L[i].map((q, e) => q + (L[i + 1][e] - q) * k), tail = v > 0.93 ? (v - 0.93) * 0.35 * abs(u - 0.5) * 2 : 0; // prettier-ignore
     const fold = (u * 4) % 1, over = 1 + 0.12 * ease(0.8, 1, v); // each pleat lies on the edge of the next one, and they open a little towards the end
     return b.on(c[0] + (0.5 - u) * w * over, c[1] - tail - 0.006 * fold * ease(0.9, 1, v), c[2], 0.0065 + 0.0065 * min(fold * 1.15, (1 - fold) * 7.5));
-  }, g.sides(16, 8), g.sides(24, 16), { thick: 0.003 }); // prettier-ignore
+  }, ...(g.close ? (g.scale > 4 ? [17.5, 26] : g.scale > 2 ? [12.5, 22] : [10, 11]) : [8, 16]), { thick: g.close && g.scale > 4 ? 0.003 : 0 }); // prettier-ignore
 }
 /** the body of a pose in cells of size `cell`, in shares of the height; false if there is none for it */
 export function bodyOf(g, ink, pose, cell, { robe, hands, shoulder: k = 1 } = {}) {
