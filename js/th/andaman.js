@@ -345,12 +345,25 @@ export function lane(
     fill = 0.86,
     night = 0.3,
     piece = 45, // metres of the lane in one part
+    open = [], // other ways [[x, z], ...] whose mouths stay free
   } = {},
 ) {
   let s = seed * 6151 + 3, run = 0; // prettier-ignore
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
     groups = new Map(), all = []; // prettier-ignore
   const free = { [-1]: 0, 1: 0 };
+  // does another way run through a shack whose front stands at x, z and whose body goes d back along n?
+  const shut = (x, z, nx, nz, w) =>
+    open.some((L) =>
+      L.some((a, i) => {
+        const b = L[i + 1] ?? a, k = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.6) || 1; // prettier-ignore
+        for (let j = 0; j <= k; j++) {
+          const u = a[0] + ((b[0] - a[0]) * j) / k - x, v = a[1] + ((b[1] - a[1]) * j) / k - z, back = u * nx + v * nz; // prettier-ignore
+          if (back > -1 && back < d + 1 && abs(u * nz - v * nx) < w / 2 + 1.2) return true;
+        }
+        return false;
+      }),
+    );
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i], b = line[i + 1], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; // prettier-ignore
     for (const side of sides) {
@@ -362,6 +375,7 @@ export function lane(
         if (empty || skip.some(([p, q]) => run + m + w / 2 > p && run + m - w / 2 < q)) continue;
         // left of the way (side -1) is [uz, -ux]
         const nx = side < 0 ? uz : -uz, nz = side < 0 ? -ux : ux, x = a[0] + ux * m + nx * off, z = a[1] + uz * m + nz * off, kind = KINDS[k], names = NAMES[kind], turn = (atan2(-nx, -nz) * 180) / PI; // prettier-ignore
+        if (open.length && shut(x, z, nx, nz, w)) continue;
         const o = [x, z, turn, kind, w, names[floor(dice() * names.length)], floor(dice() * 1e4)],
           key = floor((run + m) / piece);
         (groups.get(key) || groups.set(key, []).get(key)).push(o);
