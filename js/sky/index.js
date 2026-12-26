@@ -35,6 +35,7 @@ export const here = {
   floor: 0,
   relief: 0, // how high the hills round about rise over it
   ground: 0,
+  high: 0, // the eye over the sea
   sun: [0, 1, 0],
   moon: [-0.62, 0.36, -0.62],
   full: 0.5,
@@ -295,7 +296,7 @@ const ambient = new V3();
 // how far the clouds have moved against the eye since a picture was painted, km
 const slid = (t) => [blown[0] + here.E / 1000 - t.at.x, blown[1] - here.N / 1000 - t.at.y];
 // Where the eye is now. A look at the land round about every so often tells how low the valley lies and how high the hills stand
-const last = { E: 1e9, N: 0, ground: -1, look: 0 };
+const last = { E: 1e9, N: 0, look: 0, town: 1, lat: 99, lon: 0 };
 const RING = list(28, (i) => [Math.sin(i * 2.4) * 900 * 1.105 ** i, Math.cos(i * 2.4) * 900 * 1.105 ** i]); // out to 13 km
 function whereabouts(dt) {
   const { x, y, z } = camera.position;
@@ -322,7 +323,7 @@ function whereabouts(dt) {
     }
   }
   const t = THAI ? last.town : 1;
-  if (Math.abs(t - here.town) > 0.03 || Math.abs(here.lat - (last.lat ?? 99)) + Math.abs(here.lon - last.lon) > 0.15) {
+  if (Math.abs(t - here.town) > 0.03 || Math.abs(here.lat - last.lat) + Math.abs(here.lon - last.lon) > 0.15) {
     here.town = t;
     last.lat = here.lat;
     last.lon = here.lon;
