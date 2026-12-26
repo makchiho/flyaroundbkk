@@ -80,7 +80,7 @@ export const STYLES = {
     lift: 0.1,
     width: 0.017,
     bun: true,
-    wisps: 12,
+    wisps: 5,
   },
   tail: {
     to: [0, 0.045, -0.1],
@@ -90,7 +90,7 @@ export const STYLES = {
     lift: 0.1,
     width: 0.017,
     tail: 0.27,
-    wisps: 8,
+    wisps: 4,
   },
   long: { part: 0.018, thick: (x, y) => mix(0.011, 0.0145, ss(0.04, 0.09, y - H)), locks: 250, long: (r) => 0.27 + 0.07 * r, lift: 0.18, width: 0.019, falls: true }, // prettier-ignore
   bob: { part: -0.02, thick: (x, y) => mix(0.013, 0.0165, ss(0.04, 0.09, y - H)), locks: 230, long: (r) => 0.165 + 0.025 * r, lift: 0.22, width: 0.019, falls: true }, // prettier-ignore
@@ -98,7 +98,7 @@ export const STYLES = {
 
 /** C: what build.js hands on. Hangs the parts on the rack and returns the soft bones: [{ bone, parent, at, tip }] */
 export function hair(C, STUFF, SLOT) {
-  const { look, detail, fc, R, s, rnd, b } = C,
+  const { look, detail, fc, R, sh: s, rnd, b } = C,
     kind = look.hair?.kind ?? 'short';
   if (kind === 'none' || look.covered) return [];
   const st = STYLES[kind],
