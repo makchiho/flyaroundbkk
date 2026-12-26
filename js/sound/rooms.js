@@ -1,4 +1,4 @@
-// The echo of places, made of dying noise and the first few reflections; and which of them surrounds the ear. Runs in Node as well.
+// The echo of places, made of dying noise and the first few reflections, and thunder. Runs in the worker and in Node.
 import { cl, mix, ss, dice, hash, white, filter, sweep, shape, add, secs, gain } from './dsp.js';
 const { exp, sqrt, pow, floor, max, min } = Math;
 // long: seconds until low, middle and high notes have died away; first: [seconds, loudness] of single reflections; rise: how slowly it
@@ -23,7 +23,11 @@ export function echo(name, sr, small = false) {
     const r = dice(hash(name, c)),
       o = secs(sec, sr);
     // three bands, each dying at its own pace
-    [['low', 320], ['band', 1300], ['high', 3600]].forEach(([type, f], i) => {
+    [
+      ['low', 320],
+      ['band', 1300],
+      ['high', 3600],
+    ].forEach(([type, f], i) => {
       const d = filter(white(o.length, r), sr, type, f, i === 1 ? 0.4 : 0.6),
         a = [0.8, 1, 0.3][i];
       shape(d, (t) => a * (1 - exp(-t / R.rise)) * exp((-6.9 * t) / T[i]), sr);
@@ -33,10 +37,20 @@ export function echo(name, sr, small = false) {
       const at = t * r.to(0.93, 1.07);
       if (R.smear) {
         const d = filter(white(R.smear * 4 * sr, r), sr, 'low', 1100);
-        add(o, shape(d, (q) => (q / R.smear) * exp(-q / R.smear), sr), at * sr, a * 0.5);
+        add(
+          o,
+          shape(d, (q) => (q / R.smear) * exp(-q / R.smear), sr),
+          at * sr,
+          a * 0.5,
+        );
       } else {
         const d = filter(white(0.004 * sr, r), sr, 'low', 5200);
-        add(o, shape(d, (q) => exp(-q * 900), sr), at * sr, a * 2.6);
+        add(
+          o,
+          shape(d, (q) => exp(-q * 900), sr),
+          at * sr,
+          a * 2.6,
+        );
       }
     }
     shape(o, (t) => ss(sec, sec * 0.8, t), sr);
@@ -45,27 +59,6 @@ export function echo(name, sr, small = false) {
     return gain(o, 1 / sqrt(e));
   });
 }
-// What is around: walls = how far the nearest wall is in some directions (metres; Infinity: none), roof = how high the ceiling is,
-// kind = 'forest' or other, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
-export function surroundings({ walls = [], roof = Infinity, forest = 0, relief = 0, above = 2, town = 0 }) {
-  if (above > 60) return null;
-  const n = walls.length || 1,
-    near = walls.filter((d) => d < 11).length / n,
-    some = walls.filter((d) => d < 45).length / n,
-    mean = walls.reduce((s, d) => s + min(d, 60), 0) / n;
-  if (roof < 16) {
-    if (some > 0.7) return mean < 4.5 ? 'room' : mean < 30 ? 'hall' : 'under';
-    return 'under';
-  }
-  if (near > 0.45) return 'soi';
-  if (some > 0.45) return 'street';
-  if (forest > 0.5) return relief > 260 ? 'valley' : 'forest';
-  if (relief > 160) return 'valley';
-  // nothing is known of the walls yet: the density of the houses has to do
-  if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
-  return null;
-}
-
 // ---- thunder ----
 // The channel is a crooked line, kilometres long. Every bend of it cracks at the same instant, and what we hear is only that some of them
 // are nearer than others: so it is computed, from a random walk between cloud and ground, dist metres away.
@@ -88,7 +81,16 @@ export function thunder(sr, r, dist, power = 0.7) {
     line = walk(dist + r.to(-1500, 1500), spread, top, ground, 520, 1, 34, []);
   for (let b = 0; b < 5; b++) {
     const p = line[floor(r.to(0.1, 0.7) * line.length)];
-    walk(p[0], p[1], p[2], [p[0] + r.to(-1800, 1800), p[1] + r.to(-1800, 1800), max(200, p[2] - r.to(500, 2200))], 130, 0.35, 30, line);
+    walk(
+      p[0],
+      p[1],
+      p[2],
+      [p[0] + r.to(-1800, 1800), p[1] + r.to(-1800, 1800), max(200, p[2] - r.to(500, 2200))],
+      130,
+      0.35,
+      30,
+      line,
+    );
   }
   const D = line.map(([x, y, z]) => Math.hypot(x, y, z)),
     first = min(...D),

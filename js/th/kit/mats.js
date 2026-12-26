@@ -39,7 +39,7 @@ export const TABLE = {
   tile: row(0xb5441c, { lay: 'flat tile', u: 1.36, v: 1.68, deep: 1.0, mask: 2, join: 0x2a1c14, ro: 0.36, f0: 0.05, patch: 0.3, streak: 0.35, top: 0.4, kind: 'tile' }), // p: border in units of 1.2 m; q: its colours, EDGE
   scale: row(0x2f6a45, { lay: 'scallop', u: 1.28, v: 1.2, deep: 1.0, mask: 2, join: 0x1e1a14, ro: 0.36, f0: 0.05, patch: 0.3, streak: 0.35, top: 0.4, kind: 'tile' }), // rounded tails
   pantile: row(0xa8553a, { lay: 'barrel', u: 1.8, v: 1.9, deep: 1.2, mask: 2, join: 0x2a1c14, ro: 0.6, patch: 0.45, streak: 0.4, top: 0.6, kind: 'tile' }), // half-round, as on shophouses
-  shingle: row(0x7a6a58, { lay: 'shingle', u: 1.6, v: 1.6, deep: 1.1, mask: 2, join: 0x241d16, ro: 0.9, patch: 0.4, streak: 0.4, top: 0.6, kind: 'wood' }),
+  shingle: row(0x7a6a58, { lay: 'shingle', u: 1.6, v: 1.6, deep: 1.1, mask: 2, join: 0x241d16, ro: 0.9, patch: 0.4, streak: 0.3, top: 0.35, kind: 'wood' }),
   iron: row(0xb9bcbc, { lay: 'ripple', u: 1.216, v: 2.4, deep: 1.0, ro: 0.4, me: 0.55, patch: 0.25, streak: 0.5, top: 0.1, kind: 'iron' }), // corrugated; age: rust; p = 1: painted in the colour
   thatch: row(0xa08a5c, { lay: 'straw', u: 1.4, v: 1.4, deep: 1.4, ro: 0.97, patch: 0.4, streak: 0.3, top: 0.4 }),
   // ---- ornament ----

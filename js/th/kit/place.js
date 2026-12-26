@@ -37,6 +37,7 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
   return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
 };
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
+let count = 0;
 export class Place {
   constructor(spec, { flat = false } = {}) {
     this.spec = spec;
@@ -48,6 +49,7 @@ export class Place {
     this.sets = [];
     this.movers = [];
     this.ticks = [];
+    this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
     this.waters = []; // [x0, z0, x1, z1, y] of each still water
     this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
@@ -63,10 +65,14 @@ export class Place {
     this.settle();
   }
   // ---- where ----
+  // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
+  zero() {
+    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+  }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
     this.at = [x, z];
-    this.y0 = this.flat ? 0 : land.at(x, z);
+    this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
     jobsOf.set(this.id, [[x, -z]]);
   }
@@ -235,8 +241,8 @@ export class Place {
   forge(build, [x0, z0, x1, z1], again = false) {
     const ask = async (grid) => {
       try {
-        await forge.open(this.id, this.spec, build, { grid, small: this.small, flat: this.flat });
-        const o = await forge.order(this.id, 'far');
+        await forge.open(this.tag, this.spec, build, { grid, small: this.small, flat: this.flat });
+        const o = await forge.order(this.tag, 'far');
         if (!o || this.state === 'gone') return;
         // it wanted to know the land further out than it was told: once more with all of that
         const q = o.asked;
@@ -262,7 +268,7 @@ export class Place {
   }
   // a model from the smith, handed on in a job of its own
   order(what, a, f) {
-    forge.order(this.id, what, ...a).then(
+    forge.order(this.tag, what, ...a).then(
       (o) =>
         o &&
         this.later(() => {
@@ -310,6 +316,14 @@ export class Place {
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
     for (const w of o.pools) this.still(...w);
     this.mirrors(true);
+    if (o.cover) {
+      // what lies under a roof: see cover.js
+      const { at, w, h, sky } = o.cover, t = new THREE.DataTexture(sky, w, h, THREE.RGFormat, THREE.HalfFloatType); // prettier-ignore
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      this.look.u.tCap.value = t;
+      this.look.u.uCap.value.set(...at);
+    }
     if (o.any) {
       const q = geometry(o, o.box);
       this.far = [
@@ -642,7 +656,7 @@ export class Place {
     this.look.dispose();
     this.letters.end();
     this.mirrors(false);
-    forge.close(this.id);
+    forge.close(this.tag);
     dropLamps(this.id);
     uproot(this.id);
     people.remove(this.id);

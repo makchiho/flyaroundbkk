@@ -2,6 +2,7 @@
 // Knows nothing of the page. It works in a worker (smith-worker.js); where that fails, in the page itself.
 import { Shape } from './mesh.js';
 import { Stands, solids, stands } from './solids.js';
+import { coverOf } from './cover.js';
 import { Paper, finish, gridded } from './paper.js';
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false } = {}) {
@@ -32,7 +33,8 @@ export class Smith {
     }
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    return this.out(g, { boxes, asked, pools: this.P.pools });
+    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground) : null;
+    return this.out(g, { boxes, asked, pools: this.P.pools, cover, sky: cover?.sky });
   }
   async part(k, level) {
     const p = this.P.parts[k],

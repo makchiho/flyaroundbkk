@@ -38,7 +38,7 @@ export function ruinWall(
   }
   out.push([l / 2, 0], ...line);
   g.push().ink(mat, undefined, { p: plaster, q: grass, age: 0.7, glow: 0.8 });
-  g.plate(out, -t / 2, t, { holes: holes.filter((q) => q.y >= 0.02).map(arch) });
+  g.plate(out, 0, t, { holes: holes.filter((q) => q.y >= 0.02).map(arch) });
   if (foot && g.fine) g.box(0, 0, 0, feet.length ? 0.01 : l, 0.35, t + 0.35, { top: [1, 0.86] });
   return g.pop();
 }
