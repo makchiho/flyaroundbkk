@@ -176,8 +176,8 @@ export function make(look, detail = 1, own = {}) {
     fc = face({ ...FACE, fem: b.fem, ...look.face }),
     weigh = weigher(at),
     R = new Rack(),
-    s = detail > 0.7 ? 1.2 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
-    sh = detail > 0.7 ? 1.03 : s, // the head less so
+    s = detail > 0.7 ? 1.4 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
+    sh = detail > 0.7 ? 1.14 : s, // the head less so
     C = { look, detail, b, at, F, fc, weigh, R, s, sh, rnd: dice(look.seed ?? 7) },
     layers = [];
   // ---- the body in one piece: clothes fall on it in a few poses, then only what shows of it is kept ----
@@ -375,7 +375,7 @@ function body({ R, F, s, at, detail }, skin, hidden) {
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
-    fine = detail > 0.7 ? 0.0043 : g,
+    fine = detail > 0.7 ? 0.0049 : g,
     h = net(
       F.limb,
       lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)),
@@ -527,7 +527,7 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     extra: (i) => [255, 200, 70][(i / lip.cols) | 0] ?? 0,
   });
   if (!look.covered) {
-    const ear = net(fc.ear, lines(-0.012, 0.02, 0.0035 * s), lines(-0.046, 0.034, 0.0037 * s), lines(-0.026, 0.024, 0.0036 * s), {
+    const ear = net(fc.ear, lines(-0.012, 0.02, 0.004 * s), lines(-0.046, 0.034, 0.0041 * s), lines(-0.026, 0.024, 0.004 * s), {
       frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
       polish: 3,
       keep: (x, y, z) => fc.skin(x, y, z) > -0.004,
@@ -632,7 +632,7 @@ function feet({ R, F, at, look, s, detail }) {
     return;
   }
   // the foot itself, standing on the sole
-  const m = bend(net(F.shank, ...grid(0.0058 * s, 0.075)), 1),
+  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075)), 1),
     lift = kind === 'bare' ? 0 : 0.0165,
     ao = Array.from({ length: m.P.length / 3 }, (_, i) => openness(F.shank, ...P3(m.P, i), P3(m.N, i), 0.02));
   for (let i = 1; i < m.P.length; i += 3) m.P[i] += lift * ss(0.13, 0.03, m.P[i]);

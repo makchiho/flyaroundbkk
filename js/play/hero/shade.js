@@ -158,7 +158,7 @@ uniform vec4 uFace;   // half the mouth, how full the lips are, length of the lo
 uniform vec4 uFace2;  // thickness of the brows, their height, half the opening of an eye, blush
 uniform vec4 uGaze;   // which way the left and the right eye have turned
 uniform vec3 uIris, uBrow, uLip;
-uniform float uSweat;
+uniform float uSweat, uSoaked;
 void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008, sunny = 0.;
@@ -167,7 +167,7 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 alb = vCol, h = vQ - ${V3(HEAD)};
   h.y = h.y < 0. ? h.y / uFace.z : h.y;
-  float X = abs(h.x), ao = clamp(vI.x, 0., 1.), rough = .46, wetSkin = max(uWet * .8, uSweat * .55), relief = 0., pink = 0.;
+  float X = abs(h.x), ao = clamp(vI.x, 0., 1.), rough = .46, wetSkin = max(uSoaked, uSweat * .55), relief = 0., pink = 0.;
   // flat coordinates that follow the skin, whichever way it faces
   vec3 w = abs(vNb);
   vec2 flat_ = w.z > max(w.x, w.y) ? vQ.xy : w.x > w.y ? vQ.zy : vQ.xz;

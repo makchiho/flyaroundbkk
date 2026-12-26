@@ -132,7 +132,7 @@ export function hair(C, STUFF, SLOT) {
     return [G[0], G[1], G[2]];
   };
   // ---- the cap ----
-  const g = 0.0085 * s,
+  const g = 0.0105 * s,
     lid = net(
       (x, y, z) => skull(x, y, z) - thick(x, y, z) * 0.82,
       lines(-0.105, 0.105, g),
