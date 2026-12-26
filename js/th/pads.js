@@ -1,0 +1,100 @@
+// The ground of the places made by hand (js/th/*/place.js): what they make level, and what of the map gives way to them. Pure sums: the page,
+// the workers of the land and of the streets, and Node all ask here, for every blade of grass, so it is quick where there is no place.
+//
+//   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
+//          over which the land comes up or down to it); cap: true only lowers the land, never fills]; where two overlap the later one counts
+//   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
+//   clear  [[[x, z], ...] | { poly, roads: true }]: outlines without the map's houses and trees, and without its roads if it says so
+import { list } from './list.js';
+import { site } from './site.js';
+const SIDE = 1000; // metres: squares by which places are found
+const RAD = Math.PI / 180;
+const key = (E, N) => Math.floor(E / SIDE) * 65536 + Math.floor(N / SIDE);
+let squares = null;
+/** Other places than those of the list, for tests */
+export const use = (places) => (squares = index(places));
+function index(places) {
+  const out = new Map();
+  for (const p of places) {
+    if (!p.pads?.length && !p.clear?.length) continue;
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads })), y: p.level ?? null }; // prettier-ignore
+    let R = 0;
+    for (const a of q.pads) R = Math.max(R, a.far);
+    for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
+    for (let E = Math.floor((q.at.E - R) / SIDE); E <= (q.at.E + R) / SIDE; E++)
+      for (let N = Math.floor((q.at.N - R) / SIDE); N <= (q.at.N + R) / SIDE; N++) {
+        const k = key(E * SIDE, N * SIDE);
+        (out.get(k) || out.set(k, []).get(k)).push(q);
+      }
+  }
+  return out;
+}
+// off(x, z): metres outside it, 0 or less within
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false }) {
+  const c = Math.cos(turn * RAD),
+    s = Math.sin(turn * RAD),
+    off = poly
+      ? (a, b) => outside(poly, a, b)
+      : r
+        ? (a, b) => Math.hypot(a - x, b - z) - r
+        : (a, b) => {
+            const u = Math.abs((a - x) * c - (b - z) * s) - w / 2,
+              v = Math.abs((a - x) * s + (b - z) * c) - d / 2;
+            return Math.hypot(Math.max(0, u), Math.max(0, v));
+          },
+    size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
+  return { off, y, cap, soft: Math.max(0.01, soft), far: size + soft };
+}
+function outside(poly, x, z) {
+  let near = 1e18,
+    within = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, az] = poly[j],
+      [bx, bz] = poly[i],
+      dx = bx - ax,
+      dz = bz - az,
+      t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))),
+      u = ax + dx * t - x,
+      v = az + dz * t - z;
+    near = Math.min(near, u * u + v * v);
+    if (az > z !== bz > z && x < ax + ((z - az) / dz) * dx) within = !within;
+  }
+  return within ? 0 : Math.sqrt(near);
+}
+const near = (E, N) => (squares ??= index(list)).get(key(E, N));
+/** Height of a place's own ground: its level, or that of the untouched land at its origin. sure: the land there is known by now and will not change */
+export function zero(q, raw, sure) {
+  if (q.y !== null) return q.y;
+  const y = raw(q.at.E, q.at.N);
+  if (sure?.(q.at.E, q.at.N)) q.y = y;
+  return y;
+}
+/** The height h of the land at a point of the country, with the places applied. raw(E, N): the land without them */
+export function level(E, N, h, raw, sure) {
+  const L = near(E, N);
+  if (!L) return h;
+  for (const q of L) {
+    if (!q.pads.length) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) {
+      const d = a.off(x, z);
+      if (d >= a.soft) continue;
+      const t = Math.max(0, d / a.soft),
+        k = 1 - t * t * (3 - 2 * t),
+        to = zero(q, raw, sure) + a.y;
+      if (!a.cap || to < h) h += (to - h) * k;
+    }
+  }
+  return h;
+}
+/** Does something of the map stay at this point? what: 'house', 'tree' or 'road' */
+export function kept(E, N, what) {
+  const L = near(E, N);
+  if (!L) return true;
+  for (const q of L) {
+    if (!q.clear.length) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const c of q.clear) if ((what !== 'road' || c.roads) && outside(c.poly, x, z) <= 0) return false;
+  }
+  return true;
+}

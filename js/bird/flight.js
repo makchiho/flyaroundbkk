@@ -7,6 +7,8 @@ import { Vector3, Quaternion, Matrix4 } from 'three';
 import * as solid from './solid.js';
 import { Route } from './route.js';
 import { EDGE } from '../place.js';
+import { hooks } from '../hooks.js';
+import { O, home } from '../land/frame.js';
 import { LEG } from './body.js';
 const { sin, cos, tan, abs, max, min, exp, PI, hypot, atan2, asin, sqrt } = Math,
   cl = (x, a, b) => max(a, min(b, x)),
@@ -54,6 +56,9 @@ let t = 0,
   planned = -9,
   peek = 0,
   peekTo = 0;
+hooks.shift.push((dx, dz) => {
+  for (const p of [S.p, spot, from?.p, from?.to]) if (p) ((p.x += dx), (p.z += dz));
+});
 const D = new Vector3(),
   N = new Vector3(),
   R = new Vector3(),
@@ -75,6 +80,7 @@ export function start(p, yaw, v = 16, gam = 0) {
 export function glide(fresh) {
   S.auto = true;
   if (S.mode === 'perch') takeOff();
+  if (!home()) return; // the way round is Bangkok's; elsewhere it follows the land, see roam()
   if (fresh) {
     const a = route.at((route.s = 0)),
       b = route.at(4);
@@ -116,8 +122,19 @@ export function land() {
   tries = 0;
   return true;
 }
-// what steers when nobody does
+// what steers when nobody does, away from Bangkok: in wide bends, some way above what lies ahead
+function roam(hand) {
+  let need = 0;
+  for (const d of [0, 60, 140, 260])
+    need = max(need, solid.top(S.p.x - sin(S.yaw) * d, S.p.z - cos(S.yaw) * d) + 70 - S.p.y - d * 0.1);
+  const climb = cl(need / 60, -0.12, 0.5);
+  hand.x = 0.28 * sin(t * 0.11) + 0.16 * sin(t * 0.047 + 1);
+  hand.y = climb / 0.62;
+  hand.flap = climb > 0.16 ? 0.6 : 0;
+  hand.dive = 0;
+}
 function pilot(dt, hand) {
+  if (!home()) return roam(hand);
   const near = S.v * 1.05 + 9,
     a = route.aim(S.p, near);
   if (t - planned > 2.2) {
@@ -151,8 +168,9 @@ function tick(dt, hand) {
   if (S.mode === 'perch') return perch(dt, hand);
   let { x, y, flap, dive } = hand;
   const p = S.p,
-    below = solid.top(p.x, p.z);
-  S.height = p.y - (p.y > below - 1 ? max(below, 0) : 0);
+    below = solid.top(p.x, p.z),
+    street = solid.ground(p.x, p.z);
+  S.height = p.y - (p.y > below - 1 ? max(below, street) : street);
 
   // ---- coming in to land ----
   let brake = 0;
@@ -220,7 +238,7 @@ function tick(dt, hand) {
   }
   // never into the street
   const floor = S.mode === 'land' ? -9 : 1.6 + S.v * 0.05,
-    fall = p.y - (p.y > below ? max(below, 0) : 0);
+    fall = p.y - (p.y > below ? max(below, street) : street);
   if (fall < floor + 7 && S.mode !== 'land') gamT = max(gamT, mix(0.1, -0.5, ss(floor, floor + 7, fall)));
 
   // ---- the air ----
@@ -230,7 +248,7 @@ function tick(dt, hand) {
   S.rough = g * (0.4 + 0.6 * abs(drift(t * 0.6 + 9)));
   if ((peek -= dt) < 0) {
     peek = 1.1;
-    peekTo = weather.sun > 0.02 && S.height > 6 && p.y < 420 ? solid.roofs(p.x, p.z) : 0;
+    peekTo = weather.sun > 0.02 && S.height > 6 && p.y < street + 420 ? solid.roofs(p.x, p.z) : 0;
   }
   // over a wide hot roof the air goes up, and it goes up in lumps
   const lump = 0.55 + 0.45 * sin(p.x * 0.021 + 1.7) * sin(p.z * 0.019 + 0.4);
@@ -275,14 +293,17 @@ function tick(dt, hand) {
   S.vel.x += drift(t * 0.7 + 3) * g * 1.3;
   S.vel.z += drift(t * 0.8 + 17) * g * 1.3;
   move(dt);
-  p.x = cl(p.x, EDGE.west, EDGE.east);
-  p.z = cl(p.z, EDGE.north, EDGE.south);
-  if (p.y > 850) {
-    p.y = 850;
+  p.x = cl(p.x, EDGE.west - O.x, EDGE.east - O.x);
+  p.z = cl(p.z, EDGE.north - O.z, EDGE.south - O.z);
+  // no higher than so much above the ground, but over a cliff it need not drop at once
+  const over = p.y - street - 850;
+  if (over > 0) {
+    p.y -= min(over, 12 * dt);
     S.gam = min(S.gam, 0);
   }
-  if (p.y < 1.1) {
-    p.y = 1.1;
+  const lowest = solid.ground(p.x, p.z) + 1.1;
+  if (p.y < lowest) {
+    p.y = lowest;
     S.gam = max(S.gam, 0.05);
   }
   S.ruffle *= exp(-dt * 2.2);

@@ -2,7 +2,7 @@
 // the halls, gates and pavilions round them, and the river front. One light mesh of the whole site is always there; the full
 // models and the figures take over near the eye, dithered into each other over some 90 metres so that nothing jumps.
 import * as THREE from 'three';
-import { add, mat, Q, shadowsDirty } from '../../engine.js';
+import { stay as add, mat, Q, shadowsDirty } from '../../engine.js';
 import { later } from '../../hooks.js';
 import { addLamps } from '../../lights.js';
 import { plant } from '../../trees.js';

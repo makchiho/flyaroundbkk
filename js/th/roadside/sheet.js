@@ -1,0 +1,162 @@
+// The two printed sheets of the roadside. The first holds what is the same everywhere: traffic signs, boards of the stalls, menus, adverts,
+// price tags. The second is painted as you go: direction signs, village names and kilometre stones with the real names of the places round you.
+import * as THREE from 'three';
+import { renderer } from '../../engine.js';
+import { word } from '../../words.js';
+import { spent } from '../../hooks.js';
+import { SIZE, BLOCKS, cellOf } from './blocks.js';
+import { BOARDS } from './goods.js';
+import { PLATES, MENUS, BILLS, POSTERS, TAGS } from './prints.js';
+const FONT = 'Kanit, "Noto Sans Thai", Loma, sans-serif';
+export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+// a pen with the few things all prints are made of
+export function pen(c) {
+  const o = {
+    c,
+    text(t, x, y, px, w = 1e4, { font = 600, align = 'center', fill = null } = {}) {
+      t = word(String(t));
+      c.font = `${font} ${px}px ${FONT}`;
+      c.textAlign = align;
+      c.textBaseline = 'middle';
+      if (fill) c.fillStyle = fill;
+      const k = Math.min(1, w / (c.measureText(t).width || 1));
+      c.save();
+      c.translate(x, y);
+      c.scale(k, 1);
+      c.fillText(t, 0, 0);
+      c.restore();
+      return o;
+    },
+    fill(f, x = 0, y = 0, w = 4096, h = 4096) {
+      c.fillStyle = f;
+      c.fillRect(x, y, w, h);
+      return o;
+    },
+    round(x, y, w, h, r, fill, line, wide = 3) {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      if (fill) ((c.fillStyle = fill), c.fill());
+      if (line) ((c.strokeStyle = line), (c.lineWidth = wide), c.stroke());
+      return o;
+    },
+    disc(x, y, r, fill, line, wide = 3) {
+      c.beginPath();
+      c.arc(x, y, r, 0, 7);
+      if (fill) ((c.fillStyle = fill), c.fill());
+      if (line) ((c.strokeStyle = line), (c.lineWidth = wide), c.stroke());
+      return o;
+    },
+    shape(pts, fill, line, wide = 3) {
+      c.beginPath();
+      pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y));
+      c.closePath();
+      if (fill) ((c.fillStyle = fill), c.fill());
+      if (line) ((c.strokeStyle = line), (c.lineWidth = wide), (c.lineJoin = 'round'), c.stroke());
+      return o;
+    },
+    path(d, line, wide, cap = 'butt') {
+      c.strokeStyle = line;
+      c.lineWidth = wide;
+      c.lineCap = cap;
+      c.lineJoin = 'round';
+      c.stroke(new Path2D(d));
+      return o;
+    },
+    blob: (d, fill) => ((c.fillStyle = fill), c.fill(new Path2D(d)), o),
+    fade(x0, y0, x1, y1, ...s) {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      s.forEach((q, i) => g.addColorStop(i / (s.length - 1), q));
+      return g;
+    },
+    ball(x, y, r, a, b) {
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, a);
+      g.addColorStop(1, b);
+      return o.disc(x, y, r, g);
+    },
+    // an arrow as on road signs: shaft and head, pointing up, turned by a
+    arrow(x, y, s, a = 0, col = '#fff') {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      o.fill(col, -s * 0.11, -s * 0.2, s * 0.22, s * 0.7);
+      o.shape([[0, -s * 0.58], [s * 0.38, -s * 0.05], [-s * 0.38, -s * 0.05]], col); // prettier-ignore
+      c.restore();
+      return o;
+    },
+    turned(x, y, a, f) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      f();
+      c.restore();
+      return o;
+    },
+  };
+  return o;
+}
+function into(c, block, i, f) {
+  const [x, y, w, h] = cellOf(block, i);
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.rect(0, 0, w, h);
+  c.clip();
+  f(pen(c), w, h);
+  c.restore();
+}
+function draw(c) {
+  c.fillStyle = '#777';
+  c.fillRect(0, 0, ...SIZE);
+  PLATES.forEach((f, i) => f && into(c, 'plate', i, f));
+  BOARDS.forEach(([t, bg, fg], i) =>
+    into(c, 'stall', i, (p, w, h) => {
+      p.fill(bg);
+      if (i % 3 === 0) p.fill(fg, 0, h - 8, w, 8);
+      if (i % 3 === 1) p.round(5, 5, w - 10, h - 10, 8, null, fg, 3);
+      p.text(t, w / 2, h / 2 + (i % 3 ? 2 : -2), 50, w - 24, { font: 700, fill: fg });
+    }),
+  );
+  MENUS.forEach((f, i) => into(c, 'menu', i, f));
+  BILLS.forEach((f, i) => into(c, 'bill', i, f));
+  POSTERS.forEach((f, i) => into(c, 'poster', i, f));
+  TAGS.forEach((f, i) => into(c, 'tag', i, f));
+}
+function sheet(paint) {
+  const cv = canvas(...SIZE),
+    c = cv.getContext('2d');
+  paint(c);
+  const t = new THREE.CanvasTexture(cv);
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return [t, c];
+}
+export const ink = { value: null },
+  names = { value: null };
+export const ready = () => (document.fonts?.load('600 40px Kanit', 'กA') ?? Promise.resolve([])).catch(() => []);
+export function init() {
+  const [t, c] = sheet(draw);
+  ink.value = t;
+  // drawn again once the web font is in, if it was not already
+  ready().then((f) => {
+    if (f.length) draw(c);
+    spent(t);
+  });
+  [names.value] = sheet((q) => ((q.fillStyle = '#1d6b45'), q.fillRect(0, 0, ...SIZE)));
+}
+// Paints one cell of the second sheet; f(pen, w, h)
+let pad = null;
+export function paint(block, i, f) {
+  const [x, y, w, h] = cellOf(block, i),
+    [, , W, H] = BLOCKS[block];
+  pad ??= {};
+  const c = (pad[block] ??= canvas(W, H)).getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  f(pen(c), W, H);
+  const t = new THREE.CanvasTexture(pad[block]);
+  t.flipY = true;
+  t.needsUpdate = true;
+  renderer.copyTextureToTexture(t, names.value, null, new THREE.Vector2(x, SIZE[1] - y - h));
+  t.dispose();
+}

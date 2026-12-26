@@ -1,0 +1,101 @@
+// Which squares of ground are drawn, and how fine: a square is cut in four for as long as the eye is nearer than K times its side. Every square is
+// the same mesh of 32 x 32; js/shade/land.js melts each into the next coarser one before the switch, so nothing pops and no cracks open.
+import { WEST, SOUTH, OLD } from './height.js';
+import { levels } from './index.js';
+import { O } from './frame.js';
+export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.22 m of the finest heights
+  TOP = 12, // largest: 160 km
+  FAR = 92000;
+const range = [0, 0];
+// lowest and highest ground in a square that starts at place i, j of the units and is 2^n units wide
+export function relief(i, j, n) {
+  // windows have squares of 16 x 16 posts: 19.5, 78, 312, 1250, 5000 m
+  const m = 2 ** n;
+  for (let l = n < 3 ? 1 : n < 5 ? 2 : n < 7 ? 3 : 4; l < 5; l++) {
+    const w = levels[l],
+      u = 2 * 4 ** (l - 1), // units in one of its squares
+      i0 = i * (UNIT / w.step),
+      j0 = j * (UNIT / w.step),
+      s = m * (UNIT / w.step);
+    if (l < 4 && (i0 < w.i0 || j0 < w.j0 || i0 + s > w.i1 || j0 + s > w.j1)) continue;
+    const a0 = Math.floor(i / u),
+      b0 = Math.floor(j / u),
+      a1 = Math.floor((i + m - 1) / u),
+      b1 = Math.floor((j + m - 1) / u);
+    if (a1 - a0 > 7) break;
+    let lo = 1e9,
+      hi = -1e9;
+    for (let b = b0; b <= b1; b++)
+      for (let a = a0; a <= a1; a++) {
+        const q = (b & 31) * 32 + (a & 31);
+        lo = Math.min(lo, w.low[q]);
+        hi = Math.max(hi, w.high[q]);
+      }
+    if (hi < lo) continue;
+    const room = l > 1 ? 4 + (hi - lo) * 0.2 : 1.5;
+    range[0] = lo - room;
+    range[1] = hi + room;
+    return range;
+  }
+  range[0] = -60;
+  range[1] = 2700;
+  return range;
+}
+/**
+ * eye: { x, z } in the scene, up: metres above the ground, K: how fine, sees(x0, y0, z0, x1, y1, z1): 0 out of sight, 1 partly, 2 wholly in sight,
+ * put(x, z, side, n, lo, hi): draws one; x is its west edge and z its south edge in the scene.
+ */
+export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = null } = {}) {
+  const eE = eye.x + O.x,
+    eN = -(eye.z + O.z),
+    size = UNIT * 2 ** TOP;
+  const cut = (i, j, n, inside) => {
+    const s = UNIT * 2 ** n,
+      E = WEST + i * UNIT,
+      N = SOUTH + j * UNIT,
+      dx = Math.max(E - eE, 0, eE - E - s),
+      dy = Math.max(N - eN, 0, eN - N - s),
+      d = Math.sqrt(dx * dx + dy * dy + up * up);
+    if (d > far) return;
+    if (E >= OLD.west && E + s <= OLD.east && N >= OLD.south && N + s <= OLD.north) return;
+    const r = relief(i, j, n),
+      lo = r[0],
+      hi = r[1];
+    if (inside < 2) {
+      inside = sees(E - O.x, lo, -N - s - O.z, E + s - O.x, hi, -N - O.z);
+      if (!inside) return;
+    }
+    if (n > least && d < K * s) {
+      const h = 2 ** (n - 1);
+      cut(i, j, n - 1, inside);
+      cut(i + h, j, n - 1, inside);
+      cut(i, j + h, n - 1, inside);
+      cut(i + h, j + h, n - 1, inside);
+    } else if (!want || want(lo, hi, s)) put(E - O.x, -N - O.z, s, n, lo, hi);
+  };
+  const w = 2 ** TOP;
+  for (let j = Math.floor((eN - far - SOUTH) / size); j <= Math.floor((eN + far - SOUTH) / size); j++)
+    for (let i = Math.floor((eE - far - WEST) / size); i <= Math.floor((eE + far - WEST) / size); i++) cut(i * w, j * w, TOP, 0);
+}
+/** The test for sees() out of a matrix that brings the scene into the picture */
+export function sight(m) {
+  const e = m.elements,
+    P = [];
+  for (const [r, s] of [
+    [0, 1],
+    [0, -1],
+    [1, 1],
+    [1, -1],
+    [2, 1],
+    [2, -1],
+  ])
+    P.push([e[3] + s * e[r], e[7] + s * e[4 + r], e[11] + s * e[8 + r], e[15] + s * e[12 + r]]);
+  return (x0, y0, z0, x1, y1, z1) => {
+    let all = 2;
+    for (const [a, b, c, d] of P) {
+      if ((a > 0 ? x1 : x0) * a + (b > 0 ? y1 : y0) * b + (c > 0 ? z1 : z0) * c + d < 0) return 0;
+      if ((a > 0 ? x0 : x1) * a + (b > 0 ? y0 : y1) * b + (c > 0 ? z0 : z1) * c + d < 0) all = 1;
+    }
+    return all;
+  };
+}

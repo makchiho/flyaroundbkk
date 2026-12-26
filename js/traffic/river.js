@@ -632,6 +632,17 @@ function along(s) {
   q[3] = Math.atan2(B[1] - A[1], B[0] - A[0]);
   return q;
 }
+// none of them while the scene is measured from another part of the country
+export function quiet() {
+  count = 0;
+  for (const k in kinds)
+    for (const o of kinds[k]) {
+      o.n = 0;
+      flush(o);
+      o.l.visible = false;
+    }
+  for (const w of G.uWake.value) w.set(0, 0, 0, 0);
+}
 export function update(dt, eye, lights) {
   if (!path) return;
   const T = G.uTime.value,

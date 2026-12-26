@@ -13,7 +13,7 @@ import { grab } from '../data.js';
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
-import { G, mat, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
+import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
 import { ashore } from '../traffic/moving.js';
 import { hooks, later, spent } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
@@ -25,6 +25,13 @@ Object.assign(G, {
   uHeroOn: v(0),
   uHeroBox: v(new THREE.Vector4()),
   uHeroP: v(Array.from({ length: 32 }, () => new THREE.Vector2())),
+});
+hooks.shift.push((dx, dz) => {
+  const b = G.uHeroBox.value,
+    l = lampUniforms.uLampAt.value;
+  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
+  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
+  l.set(l.x + dx, l.y + dz, l.z, l.w);
 });
 // phones and tablets get half the range; the quick test renders (?lite, which loads less) keep it all
 export const small = () => Q.near < 2000 && Q.load > 2000;
@@ -180,7 +187,7 @@ class Sheet {
     const m = new THREE.Mesh(g, mat(vs, COMMON + fs, u, o));
     m.matrixAutoUpdate = false;
     m.renderOrder = order;
-    scene.add(ashore(m)); // flat ground: the river shows the city from below
+    scene.add(ashore(here(m))); // flat ground: the river shows the city from below
     if (!changes) m.userData.thin = thin({ a: m, b: null, g: frugal(g) }, [1.2, 3.6]); // b: a mesh for its shadow, if someone adds one
     this.p = this.n = this.g = this.i = null;
     return m;
@@ -400,7 +407,7 @@ class Marks {
     );
     m.matrixAutoUpdate = false;
     m.renderOrder = -4.4;
-    scene.add(ashore(m));
+    scene.add(ashore(here(m)));
     frugal(g, true);
     this.p = this.n = this.r = this.i = null;
     return m;

@@ -133,7 +133,8 @@ vec3 neonSpill(vec3 P, vec3 N) {
   : `bool onYaowarat(vec2 p, vec2 n) { return false; }
 vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
 export const IN_TOWN = `bool inTown(vec2 p) { return length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }`;
-export const LOW_FN = `
+// what the painted walls share with the real ones of js/th/houses: colours, weather, rooms, shops, signs
+export const LOW_BASE = `
 uniform sampler2D tShop, tBoard;  // shop interiors and shop signs, drawn on canvases by js/mod/signs.js
 uint uh(uint x) {
   x ^= x >> 16;
@@ -316,7 +317,8 @@ vec3 weather(vec3 a, float u, float v, float H, float s, float ledge, float amou
   a = mix(a, vec3(.36, .34, .31) * (.8 + .4 * g.r), smoothstep(.69, .74, g.g * .5 + big.b * .5) * .8 * amount);  // paint gone, render showing
   return a * mix(.62, 1., smoothstep(0., 1.1, v + g.r * .5));
 }
-
+`;
+export const LOW_FN = `${LOW_BASE}
 vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float wl, float H, vec2 w, float dist, float s, float k,
               bool front, float face) {
   Wall o = bare(N);
