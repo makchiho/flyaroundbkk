@@ -2,6 +2,7 @@
 // further out as crowns the graphics card sets out by itself (js/shade/land-forest.js).
 import * as THREE from 'three';
 import { O } from './frame.js';
+import { hooks } from '../hooks.js';
 import { stand, fell, U } from '../trees.js';
 import { FOREST_VS } from '../shade/land-forest.js';
 import { TREE_FS } from '../shade/tree.js';
@@ -57,12 +58,14 @@ const take = (k, r) => {
     x = WEST + a * CELL - O.x,
     z = -(SOUTH + b * CELL) - O.z;
   cells.set(k, { n: r.n, o: stand('wild ' + k, x, z, CELL, r.t, r.bins, r.show, far, { t: r.yt, show: r.ys }) });
+  for (const f of hooks.wild) f('wild ' + k, { x: WEST + a * CELL, z: -(SOUTH + b * CELL), side: CELL, t: r.t, y: r.yt });
   E.shadowsDirty();
 };
 const drop = (k, c) => {
   if (c.o) {
     E.kill(c.o);
     fell('wild ' + k);
+    for (const f of hooks.wild) f('wild ' + k, null);
   }
   cells.delete(k);
 };

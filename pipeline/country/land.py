@@ -286,13 +286,13 @@ def rings(shapes, x0, y0):
     box = shapely.box(x0 - 230, y0 - 230, x0 + TILE + 230, y0 + TILE + 230)
     parts = cut(shapes, box)
     if not len(parts):
-        return [], []
+        return []
     try:
         whole = shapely.union_all(parts)
     except shapely.errors.GEOSException:
         whole = shapely.union_all(parts, grid_size=0.01)
     whole = shapely.intersection(shapely.make_valid(shapely.simplify(whole, 0.9)), box)
-    out, holes = [], []
+    out = []
     for p in shapely.get_parts(whole):
         if p.geom_type != "Polygon" or p.area < 130:
             continue
@@ -504,7 +504,7 @@ def index():
 # ---- running ----
 # where people go first: longitude, latitude
 FIRST = [
-    (98.985, 18.787), (98.922, 18.805), (98.389, 7.885), (98.295, 7.894), (98.305, 7.762), (98.298, 8.202), (100.55, 13.75), (100.565, 14.350), (100.488, 14.322),
+    (98.985, 18.787), (103.034, 17.211), (98.922, 18.805), (98.389, 7.885), (98.295, 7.894), (98.305, 7.762), (98.298, 8.202), (100.55, 13.75), (100.565, 14.350), (100.488, 14.322),
     (100.614, 14.803), (99.700, 17.020), (99.504, 14.041), (99.143, 14.367), (100.060, 13.820), (102.940, 14.532), (102.494, 15.221), (102.834, 16.408),
     (104.78, 17.40), (104.724, 16.943), (99.842, 19.923), (99.763, 19.824), (100.083, 20.353), (97.968, 19.299), (100.772, 18.775), (99.389, 18.217),
     (99.49, 18.29), (98.487, 18.588), (99.959, 13.519), (99.999, 13.407), (100.880, 12.935), (99.955, 12.567), (100.05, 9.53), (99.67, 9.62), (98.838, 8.01),
@@ -597,6 +597,7 @@ def tiles(names):
             index()
     turns.change(lambda busy: None)
     index()
+    say("through")
 
 
 def wide(names):

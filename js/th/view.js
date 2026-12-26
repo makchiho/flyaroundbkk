@@ -49,7 +49,7 @@ async function boot() {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
     const [X, Z] = [s.E - O.x, -s.N - O.z];
     E.camera.position.set(X, 400, Z);
-    await bring(new THREE.Vector3(X, 0, Z)); // the models ask for the heights as they are worked out
+    await bring(new THREE.Vector3(X, 0, Z), 20000); // the models ask for the heights as they are worked out
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
@@ -182,11 +182,11 @@ function tick(dt = 0.016) {
   E.frame(dt, target, far);
 }
 // fetches the land and what the map has on it, until nothing is missing round the eye
-async function bring(focus) {
+async function bring(focus, most = 45000) {
   let still = 0;
   const t = performance.now(),
     busy = () => land.busy?.() || E.stat.want || jobs.length || growing();
-  while (performance.now() - t < 45000 && still < 12) {
+  while (performance.now() - t < most && still < 12) {
     E.stream(E.camera.position, focus);
     await wait(4);
     still = busy() ? 0 : still + 1;
@@ -195,7 +195,7 @@ async function bring(focus) {
 }
 // until nothing is left to do for this view
 async function settle() {
-  if (q.has('land')) await bring(target);
+  if (q.has('land')) await bring(target, 10000); // more is only the far hills, tile by tile
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
       P.update(0.5, e, clock);
