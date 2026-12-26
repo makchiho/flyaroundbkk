@@ -369,7 +369,8 @@ export class Poser {
     this.rest = Float64Array.from(rest.flat()); // joints of the resting body
     this.q = Q(BODY * 4); // turn of each bone in the scene
     this.p = Q(BODY * 3); // where its joint is
-    this.k = tall / 1.7; // the pose is given for a body 1.70 m tall
+    this.k = 1.72 / 1.7; // poses are given for a body of 1.70 m, the skeleton is one of 1.72 m ...
+    this.scale = tall / 1.72; // ... and the whole of it is made larger or smaller
     this.detail = detail; // 2 fingers and face, 1 none
     const V = (b) => [this.rest[b * 3], this.rest[b * 3 + 1], this.rest[b * 3 + 2]],
       D = (a, b) => norm([0, 1, 2].map((i) => this.rest[b * 3 + i] - this.rest[a * 3 + i])),
@@ -422,6 +423,7 @@ export class Poser {
       k = this.k,
       kl = this.legs / 0.815; // legs: the pose knows lengths of .43 and .39
     // everything is worked out standing at 0, 0 looking along +z, and turned into the scene at the end
+    if (lift) lift = [lift[0] / this.scale, lift[1] / this.scale];
     this.x = x;
     this.y = y;
     this.z = z;
@@ -743,20 +745,21 @@ export class Poser {
     return this.toScene(out);
   }
   toScene(v) {
-    const c = cos(PI - this.yaw), // +z of the body looks along -z of the scene (north) at yaw 0
-      s = sin(PI - this.yaw),
+    const c = -cos(this.yaw) * this.scale, // +z of the body looks along -z of the scene (north) at yaw 0
+      s = sin(this.yaw) * this.scale,
       x = v[0],
       z = v[2];
     v[0] = this.x + x * c + z * s;
-    v[1] += this.y;
+    v[1] = this.y + v[1] * this.scale;
     v[2] = this.z - x * s + z * c;
     return v;
   }
   /** rows of 3 x 4 for each bone: out[at + b * 12 ...], from a point of the resting body to the scene less (ox, oy, oz) */
   write(out, o0, ox = 0, oy = 0, oz = 0, count = BODY) {
     const { q, p, rest } = this,
-      cy = cos(PI - this.yaw),
-      sy = sin(PI - this.yaw);
+      k = this.scale,
+      cy = -cos(this.yaw) * k,
+      sy = sin(this.yaw) * k;
     for (let b = 0; b < count; b++) {
       const x = q[b * 4],
         y = q[b * 4 + 1],
@@ -782,10 +785,10 @@ export class Poser {
       out[i + 1] = cy * m01 + sy * m21;
       out[i + 2] = cy * m02 + sy * m22;
       out[i + 3] = cy * tx + sy * tz + this.x - ox;
-      out[i + 4] = m10;
-      out[i + 5] = m11;
-      out[i + 6] = m12;
-      out[i + 7] = ty + this.y - oy;
+      out[i + 4] = m10 * k;
+      out[i + 5] = m11 * k;
+      out[i + 6] = m12 * k;
+      out[i + 7] = ty * k + this.y - oy;
       out[i + 8] = cy * m20 - sy * m00;
       out[i + 9] = cy * m21 - sy * m01;
       out[i + 10] = cy * m22 - sy * m02;
