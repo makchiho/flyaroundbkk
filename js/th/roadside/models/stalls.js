@@ -788,6 +788,7 @@ export const STALLS = {
   stool: (f) => stool(f, 0, 0, TINT),
   tables: (f) => {
     table(f, 0, 0);
+    f.lamp(0, 1.8, 0.1, 0.35); // of the stand it belongs to
     for (const [x, z, c] of [[-0.28, 0.58, 0xc8321e], [0.28, 0.6, 0xc8321e], [-0.26, -0.6, 0x3a6fb5], [0.3, -0.57, 0xc8321e]]) stool(f, x, z, c);
     bowl(f, -0.22, 0.73, 0.16, 0.09, 0xf0eee6, 0x9c5a24);
     f.ink(BAMBOO, M.wood).rod([-0.3, 0.8, 0.2], [-0.12, 0.81, 0.1], 0.0035, undefined, 3).rod([-0.3, 0.8, 0.19], [-0.12, 0.81, 0.085], 0.0035, undefined, 3);

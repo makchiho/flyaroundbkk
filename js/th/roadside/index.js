@@ -2,7 +2,7 @@
 //   collect.js   what is known about a cell        rules.js   what stands where (in worker.js)      catalog.js, models/   the things
 //   pile.js      draws them all                    signs.js   signs with words of their own         signals.js            traffic lights
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
-//   fumes.js     smoke and steam                   stead.js   for the furniture of Bangkok's hand-made districts
+//   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
 import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later } from '../../hooks.js';
 import { land } from '../../land/index.js';
@@ -17,6 +17,7 @@ import * as signs from './signs.js';
 import * as signals from './signals.js';
 import * as stalls from './stalls.js';
 import * as fumes from './fumes.js';
+import * as glow from './glow.js';
 import { collect } from './collect.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
@@ -44,6 +45,7 @@ export function init() {
     signals.init();
     stalls.init();
     fumes.init();
+    glow.init();
     ready = true;
   });
 }
@@ -54,6 +56,7 @@ function clear(key) {
   stalls.drop(key);
   cables.drop('@road ' + key);
   dropLamps('@road ' + key);
+  glow.drop(key);
   solid.remove('@road ' + key);
 }
 export function update(eye) {
@@ -63,6 +66,7 @@ export function update(eye) {
   signals.update(eye);
   stalls.update();
   fumes.update(eye);
+  glow.update(eye);
   if (busy) return;
   wanted = false;
   if (!waiting.size || alt() > 1200) return;
@@ -129,11 +133,13 @@ async function furnish(cell, D) {
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   pile.set(key, { kinds: K, rows, blocks });
   later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
+  const under = new Float32Array(lamps.length / 4); // the ground below each lamp
   if (lamps.length) {
     for (let i = 0; i < lamps.length; i += 4) {
       const x = lamps[i] + ox,
         z = oz - lamps[i + 1];
-      lamps.set([x, high(x, z) + lamps[i + 2], z], i);
+      under[i / 4] = high(x, z);
+      lamps.set([x, under[i / 4] + lamps[i + 2], z], i);
     }
   }
   signs.set(
@@ -143,9 +149,16 @@ async function furnish(cell, D) {
   // the lamps of those stands that are open
   const light = (list) => {
     if (!lamps.length) return;
-    const on = [];
-    lampOf.forEach((s, i) => (s < 0 || list[s].shown) && on.push(...lamps.subarray(i * 4, i * 4 + 4)));
+    const on = [],
+      pools = [];
+    lampOf.forEach((s, i) => {
+      if (s >= 0 && !list[s].shown) return;
+      const l = lamps.subarray(i * 4, i * 4 + 4);
+      on.push(...l);
+      pools.push(...l, under[i]);
+    });
     addLamps(name, Float32Array.from(on));
+    glow.light(key, Float32Array.from(pools));
   };
   stalls.set(key, stands, rows, light);
   light(stalls.at(key));

@@ -293,8 +293,8 @@ export const FRONT = {
   // two bamboo poles in tins of concrete and a string of bulbs between them, over the tables of an evening
   bulbs: (f) => {
     for (const s of [-1, 1]) {
-      f.ink(0xb9a02a, M.paint).lathe([[0.13, 0], [0.13, 0.3], [0.12, 0.3]], 12, s * 2.6, 0, 0).ink(0x9a958a, M.concrete).disc(s * 2.6, 0.29, 0, 0.12, 0, 10, 'y');
-      f.ink(0xb99a5a, M.wood).rod([s * 2.6, 0.2, 0], [s * 2.66, 2.75, 0], 0.028, 0.022, 7);
+      f.ink(0x5a6a72, M.paint).lathe([[0.13, 0], [0.13, 0.3], [0.12, 0.3]], 12, s * 2.6, 0, 0).ink(0x9a958a, M.concrete).disc(s * 2.6, 0.29, 0, 0.12, 0, 10, 'y');
+      f.ink(0x6a5636, M.wood).rod([s * 2.6, 0.2, 0], [s * 2.66, 2.75, 0], 0.028, 0.022, 7);
     }
     string(f, [-2.66, 2.7, 0], [2.66, 2.7, 0], 9, 0.34, 0.55);
   }, // prettier-ignore
