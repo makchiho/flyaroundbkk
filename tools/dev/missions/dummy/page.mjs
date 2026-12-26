@@ -47,6 +47,9 @@ function graphics(canvas) {
       getAttribLocation: () => -1,
       clientWaitSync: () => numbers.ALREADY_SIGNALED,
       getSyncParameter: () => numbers.SIGNALED,
+      // read back: nothing stands there (js/bird/solid.js takes heights from it: zeros would be a block of 460 m all over the city)
+      readPixels: (...a) => void a.at(-1)?.fill?.(255),
+      getBufferSubData: (t, from, out) => void out?.fill?.(255),
       shaderSource: (s, text) => (s.text = text),
       ...Object.fromEntries(['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'].map((k) => [k, () => void card.draws++])), // prettier-ignore
     };

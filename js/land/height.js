@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, soil } from '../th/pads.js';
+import { level, dry, soil, covers } from '../th/pads.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
   SOUTH = -30000,
@@ -40,13 +40,19 @@ export const tile = (A, B) => {
 export function load(A, B) {
   const k = name(A, B),
     was = tiles.get(k);
-  if (was) {
-    lru.splice(lru.indexOf(k), 1);
-    lru.push(k);
+  if (was !== undefined) {
+    // (one that is still on its way, or does not exist, is not in the list)
+    if (lru.includes(k)) {
+      lru.splice(lru.indexOf(k), 1);
+      lru.push(k);
+    }
     return Promise.resolve(was);
   }
   const p = files.land(A, B).then((raw) => {
-    if (!raw) return null;
+    if (!raw) {
+      tiles.set(k, null); // ready() must know that nothing will come
+      return null;
+    }
     const t = make(A, B, raw);
     tiles.set(k, t);
     for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
@@ -632,6 +638,6 @@ export function kind(E, N) {
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
   if (t.s && shore(t, E, N) > 0 && !dry(E, N)) return 9;
-  return soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
+  return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

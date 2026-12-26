@@ -331,7 +331,7 @@
   transition-duration: 1.4s;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card) {
+#hud.air > :not(.h-over, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card) {
   display: none;
 }
 
@@ -1307,6 +1307,16 @@
 .f-do {
   display: flex;
   gap: 24px;
+}
+
+/* ---- a story is being told in the air: the page's own knobs step back ---- */
+.telling:not(.play) #dock,
+.telling:not(.play) #find,
+.telling:not(.play) #names,
+.telling:not(.play) #credits {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s, visibility 0s 0.5s;
 }
 
 /* ---- the beginning: three words in the page's own dock ---- */
