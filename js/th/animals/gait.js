@@ -90,7 +90,7 @@ export class Feet {
       if (u < 0) {
         const lift = moving ? f >= duty && f < 0.97 : off > 0.1 * h && busy === 0;
         // dragged too far (a sharp turn): lifted early
-        if (lift || off > S * 0.5 + 0.42 * h) {
+        if (lift || off > S * duty * 0.5 + 0.2 * h) {
           u = moving && lift ? (f - duty) / (1 - duty) : 0;
           from[o] = at[o];
           from[o + 1] = at[o + 1];
@@ -135,7 +135,9 @@ export class Feet {
         const a = sin(PI * pow(u, 0.62)),
           b = ss(0, 0.25, u);
         p[q + F.toe] += (go * (1 - ss(0.1, 0.85, u)) * 0.8 + a * 0.35 * go) * min(1, S / h);
-        p[q + F.can] += (back * (hind ? 0.95 : 0.65) * (1 - b) + a * (hind ? 0.6 : 1.15) * (0.35 + 0.65 * go) - 0.12 * ss(0.7, 1, u)) * (rig.K.gait?.fold ?? 1);
+        p[q + F.can] +=
+          (back * (hind ? 0.95 : 0.65) * (1 - b) + a * (hind ? 0.6 : 1.15) * (0.35 + 0.65 * go) - 0.12 * ss(0.7, 1, u)) *
+          (rig.K.gait?.fold ?? 1);
       }
       this.rel[o] = at[o] - x;
       this.rel[o + 1] = at[o + 1] - y;

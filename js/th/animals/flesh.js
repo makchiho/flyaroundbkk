@@ -26,7 +26,7 @@ class Ties {
     this.far = Array.from({ length: n }, (_, a) => {
       const d = new Array(n).fill(99);
       d[a] = 0;
-      for (let go = true; go; ) {
+      for (let go = true; go;) {
         go = false;
         for (let i = 0; i < n; i++)
           if (B.up[i] >= 0) {
@@ -102,7 +102,8 @@ function tie(B, M) {
         deg[a]++;
         for (let q = 0; q < nb; q++) S[a * nb + q] += W[b * nb + q];
       }
-    for (let i = 0; i < n; i++) for (let q = 0; q < nb; q++) W[i * nb + q] = W[i * nb + q] * 0.4 + (S[i * nb + q] / (deg[i] || 1)) * 0.6;
+    for (let i = 0; i < n; i++)
+      for (let q = 0; q < nb; q++) W[i * nb + q] = W[i * nb + q] * 0.4 + (S[i * nb + q] / (deg[i] || 1)) * 0.6;
   }
   // squares of a grid, to find the nearest point again
   const h = B.size * 0.03,
@@ -272,7 +273,8 @@ export class Flesh {
   // a rod with a round or flattened section along points [x, y, z, radius]; up: which way the second radius points, sq: its share
   tube(P, seg = 7, { sq = 1, up = [0, 1, 0], ties = null, uv } = {}) {
     let L = [0];
-    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]));
+    for (let i = 1; i < P.length; i++)
+      L.push(L[i - 1] + hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]));
     const rows = P.map((p, i) => {
       const a = P[Math.max(i - 1, 0)],
         b = P[Math.min(i + 1, P.length - 1)],
@@ -314,7 +316,10 @@ export class Flesh {
           return [x, y + f(c) * (c > 0 ? up : dn), f(s) * w];
         }),
       );
-    this.coat([0, 0, 0], matter).sheet(P, { ties: (i) => tie(S[i][0]), uv: (i, j) => [i / (n - 1), 1 - Math.abs((j / seg) * 2 - 1)] });
+    this.coat([0, 0, 0], matter).sheet(P, {
+      ties: (i) => tie(S[i][0]),
+      uv: (i, j) => [i / (n - 1), 1 - Math.abs((j / seg) * 2 - 1)],
+    });
     const L = Math.abs(S[0][0] - S[n - 1][0]);
     for (let i = 0; i < n; i++)
       for (let j = 0; j <= seg; j++) {
@@ -378,7 +383,12 @@ export class Flesh {
   }
   // An ear: a leaf of two sides, the back in the colours of the coat, the hollow side bare. axis: points [x, y, z, half width] from root to
   // tip; face: which way the hollow side looks; cup: how deep, as a share of the width
-  ear(bone, axis, face, { cup = 0.5, thick = 0.12, inside = [0.42, 0.24, 0.19], over = [0, 0, 0], own = 1, curl = 0, ties = null } = {}) {
+  ear(
+    bone,
+    axis,
+    face,
+    { cup = 0.5, thick = 0.12, inside = [0.42, 0.24, 0.19], over = [0, 0, 0], own = 1, curl = 0, ties = null } = {},
+  ) {
     const n = [9, 5, 3][this.fine],
       C = [8, 4, 2][this.fine],
       at = (t) => {
@@ -429,7 +439,8 @@ export class Flesh {
   // turns the points a to b inside out
   flip(a, b, m = this.ind.length) {
     for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) this.nor[i * 4 + k] *= -1;
-    for (let i = 0; i < m; i += 3) if (this.ind[i] >= a && this.ind[i] < b) [this.ind[i + 1], this.ind[i + 2]] = [this.ind[i + 2], this.ind[i + 1]];
+    for (let i = 0; i < m; i += 3)
+      if (this.ind[i] >= a && this.ind[i] < b) [this.ind[i + 1], this.ind[i + 2]] = [this.ind[i + 2], this.ind[i + 1]];
   }
   // an eyeball that looks along `gaze`; aux tells how far from the middle of the pupil, across and up
   eye(bone, c, r, gaze, colour) {
@@ -548,7 +559,9 @@ function hairs(F, K, roots) {
   for (let f = 0; f < end; f += 3) {
     const [a, b, c] = [v(ind[f]), v(ind[f + 1]), v(ind[f + 2])],
       h = Math.max(0, ((roots[ind[f]].hair ?? 1) + (roots[ind[f + 1]].hair ?? 1) + (roots[ind[f + 2]].hair ?? 1)) / 3);
-    sum += (hyp(...cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])) / 2) * (h > 0.05 ? 1 / Math.max(h, 0.35) : 0);
+    sum +=
+      (hyp(...cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])) / 2) *
+      (h > 0.05 ? 1 / Math.max(h, 0.35) : 0);
     A.push(sum);
   }
   let f = 0;
@@ -574,7 +587,9 @@ function hairs(F, K, roots) {
       g = d[0] * N[0] + d[1] * N[1] + d[2] * N[2];
     d = unit([d[0] - N[0] * g, d[1] - N[1] * g, d[2] - N[2] * g]);
     const e = cross(d, N),
-      lump = Math.sin(p[0] * 190 / K.size + Math.sin(p[1] * 140 / K.size) * 2) * Math.sin(p[1] * 170 / K.size + Math.sin(p[2] * 150 / K.size + p[0] * 60) * 2),
+      lump =
+        Math.sin((p[0] * 190) / K.size + Math.sin((p[1] * 140) / K.size) * 2) *
+        Math.sin((p[1] * 170) / K.size + Math.sin((p[2] * 150) / K.size + p[0] * 60) * 2),
       sw = (r() - 0.5) * 0.35 + lump * 0.3;
     d = unit([d[0] + e[0] * sw, d[1] + e[1] * sw, d[2] + e[2] * sw]);
     const up = lift * (t.lift ?? 1) * (0.5 + r()),
@@ -588,7 +603,19 @@ function hairs(F, K, roots) {
       tint = clamp(0.5 + lump * 0.3 + (r() - 0.5) * 0.4),
       i0 = F.point(q(0, -a, -0.03), N, 0, tint, ao, t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0),
       i1 = F.point(q(0, a, -0.03), N, 0, tint, ao, t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0),
-      i2 = F.point(q(1, 0, up), lean, 1, tint, Math.min(1, ao * 1.15), t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0);
+      i2 = F.point(
+        q(1, 0, up),
+        lean,
+        1,
+        tint,
+        Math.min(1, ao * 1.15),
+        t.skin ?? null,
+        MATTER.hair,
+        b,
+        wg,
+        c,
+        t.skin ? (t.own ?? 1) : 0,
+      );
     F.ind.push(i0, i1, i2);
   }
 }

@@ -79,7 +79,7 @@ function look(x, z) {
   vehicles.others(x, z, 14, near);
   for (const f of play.crowds || []) f(x, z, 14, near); // whoever else has something in the way: js/play/index.js, movers
   for (const b of near) {
-    if (b.id === on.stand) continue;
+    if (b.id === on.stand || !Number.isFinite(b.x + b.z + b.yaw + b.v)) continue; // somebody else's slip must not become ours
     const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
     boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
   }
@@ -625,7 +625,7 @@ function camera() {
       p[2] -= cl(g[2] * 0.006, -0.06, 0.06);
     }
     const off = eye.yaw - heading;
-    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1 }; // prettier-ignore
+    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1, come: on.phase === 'in' ? 5 : 0 }; // prettier-ignore
   }
   // behind: where it goes rather than where it points, looking into the bend, a little lower and further off when it is quick
   const gone = hypot(b.v[0], b.v[2]) > 4 && v > 0 ? wrap(atan2(b.v[0], -b.v[2]) - heading) : 0,

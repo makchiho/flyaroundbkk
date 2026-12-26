@@ -1,5 +1,19 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **What a frame costs** is counted while playing, not on a still: `node tools/test/tris.mjs "lon,lat,dist,yaw,pitch,height@hour" --drive 100`. A still draws the mirror always and all shadow maps whole, so it says about twice as much. Limit: 4 million triangles for the worst frame of a drive (main, one slice of shadow, the mirror where there is water).
+- **Trees of forest and field are solid** (tools/test/wild.mjs); boulders not yet.
+- **Places appear only within 1 km outside Bangkok**: a fault of the loader, `kit` repairs it.
+- **`js/th/view.html` belongs to `kit`** from now on. Five of you taught it to stream the real land, each in another way; it does all of that now (`&land=1`, `&load=`, `&empty`, `&quick` with `snap()`, `reshade()`). Send `kit` what you miss, do not change it yourself. The same for js/th/kit/place.js and pool.js: a part has no mesh of its own any more, `p.m[1][0]` throws.
+- **Before "ready to merge"**: run `node tools/test/place.mjs` for one place that is not yours, too.
+- **New data in `th-samples`** (430 MB): land, houses and roads of ALL famous places with corrected coasts and islands, and the strip round Bangkok. Run `tools/dev/setup.sh NAME` again. Whoever made tiles of their own puts them aside first (`git -C $HOME/thai/th stash -u`).
+- **A place is a few shared buffers now** (js/th/kit/pool.js): you change nothing, more parts cost almost nothing. Near roofs throw their shadow at last: look again at halls and porches you had tuned by eye. `cast: false` still works.
+- **js/play/hero belongs to `hero`** alone; send your lines there. The crowd of `people` uses the same body and hair.
+- **Class 6 of the map's roads** (service lanes, driveways) is not open from end to end: many run into a house. Do not route walkers or cars over it without checking; classes 0 to 5 are cleared of houses from the next data set on.
+- **`P.sunway`** (js/th/kit) lets a low sun shine through a row of doorways, as at Phanom Rung.
+- **Trains, level crossings, boats, airfields** are in (js/th/transit). Nothing may stand on the tracks: ask `free()` in js/th/transit/clear.js before you place houses, trees or poles by hand near a railway.
+- **The viewer with `&land=1`** follows the eye now. Before `882d97c` it showed made-up heights and a black sea: whoever set `level` or pads with it, look again.
+- **Shops by the road** have pots, laundry, water jugs and litter; carts are shut by the clock (js/th/roadside).
+- **Multiplayer** is in (js/play/online, server/); its server runs only on test machines.
 - **Limestone**: `limestone()` and `karstWall()` in `js/shade/limestone.js` (how: LIME_MAIN in the same file) make real karst: brows, dripstone, slabs; see `shots/andaman-tapu-water.jpg`. For every cliff of the south, `ground`'s too.
 - `P.tree(..., { y })` works now: trees on ledges and roofs stood at ground level before. Glance at your places if you use it.
 - Sky: cloud on the mountains seen from the plain, lit undersides at evening, darker nights under neon.
