@@ -23,8 +23,22 @@ all players and in saved games. The key "use" already offers the wares of the ne
 import * as pile from '../roadside/pile.js';
 pile.set('my key', { kinds: Uint16Array.of(pile.kind('spirit')), rows: Float32Array.of(x, y, z, yaw, 1, 1, 1, 0, 1, 1, 1, 0.5, 0, 0, 0, 0) });
 ```
-Any of the hundred models of `catalog.js` anywhere, for nothing more than its triangles: carts, tables, spirit houses, lamps, flags, signs. Places by hand
+Any of the models of `catalog.js` anywhere, for nothing more than its triangles: carts, tables, spirit houses, lamps, flags, signs. Places by hand
 are welcome to them. Rows are scene metres and follow a change of frame by themselves. What a person bumps into: `solids.js`, or your own.
+
+`pile.turn('my key', i, 'cartShut')` makes the i-th thing of a set into another kind on the spot; that is how stands close for the night.
+
+## Lamplight on the ground (`glow.js`)
+```js
+import * as glow from '../roadside/glow.js';
+glow.light('my key', Float32Array.of(x, height, z, strength, ground));   // five numbers a lamp, scene metres
+glow.drop('my key');
+```
+A warm pool under each lamp, on slopes too, from dusk on; the 160 nearest within 170 m are drawn, all in one draw call.
+
+## Models (`form.js`)
+- `f.hang((x, y, z) => 0..1, () => { ... })`: how loose each corner is; it then moves by `windAt` of `js/shade/wind.js`. Cloth, leaves, wires, signs.
+- `M.bush` and `M.crown` make a plain ball or box into dense foliage, for bushes and for trees.
 
 ## Roads
 - `cables.run(key, points, seed, weight, how)`: `'town'`, `'open'`, `'low'` are the wires of the three sorts of pole here.

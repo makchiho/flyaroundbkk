@@ -10,7 +10,7 @@ export function away() {
   now?.car.done();
   now = null;
 }
-/** o: { ride, steer -1..1, speed, g, lean } -> { ride } as js/play/drive.js hands it to hero.sit() */
+/** o: { ride, steer -1..1, speed, g, lean, where } -> { ride } as js/play/drive.js hands it to hero.sit() */
 export function stage(o) {
   const S = SPECS[o.ride];
   if (now?.id !== o.ride) {
@@ -22,6 +22,7 @@ export function stage(o) {
     steer = (o.steer ?? 0) * (S.lock || 0.6) * 0.5,
     matrix = new THREE.Matrix4().makeRotationX(o.lean ?? 0);
   matrix.setPosition(0, S.water ? 0.35 : 0, 0);
+  if (o.where) matrix.premultiply(o.where); // somewhere in the country: tools/dev/hero/city.js
   const grips = [[0, 0, 0], [0, 0, 0]], gripDir = [[0, 1, 0], [0, 1, 0]]; // prettier-ignore
   let bars = steer;
   car.show(true);

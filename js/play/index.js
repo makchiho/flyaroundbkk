@@ -16,7 +16,7 @@ import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
-import { O, toCountry, toScene } from '../land/frame.js';
+import { O, toCountry, toScene, home } from '../land/frame.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -168,6 +168,7 @@ play.mode_('foot', {
       if (n === 'fall') play.tell('bump', 0.6);
     }
     stand();
+    if (i.view && !aloft) camera.swap();
     if (i.use) {
       if (play.offer?.go && !going) play.offer.go();
       else if (body.mode === 'sit') walk.stand();
@@ -200,7 +201,7 @@ play.mode_('foot', {
       side: body.mode === 'down' ? 0 : 0.42,
       fov: 54,
       view: 'over',
-      under: body.mode === 'dive',
+      under: body.mode === 'dive' ? body.water : null,
       eye: e
         ? [e[0], e[1], e[2]]
         : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
@@ -356,7 +357,7 @@ function offers(dt) {
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
     if (!best && body.speed < 0.4) {
-      const s = walk.bench();
+      const s = walk.bench() ?? walk.brink();
       if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
     }
     if (!best) {
@@ -423,6 +424,21 @@ export function update(dt) {
     keep(dt);
   } else pose(0);
 }
+// below the surface one sees a few metres and light from above; made only for who goes into the water
+let deep = null;
+function submerge(v) {
+  const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
+  if (wet && !deep) {
+    deep = {};
+    import('./deep.js').then(
+      (m) => (deep = m),
+      (e) => console.error('deep', e.stack || e),
+    );
+  }
+  if (!deep?.under) return;
+  const top = wet ? body.water : null;
+  deep.under(top !== null && v.y < top ? top : null, !home());
+}
 // the picture: called by js/controls.js in the place of its own movement
 function pilot(dt) {
   const { E, C } = ctx,
@@ -432,13 +448,14 @@ function pilot(dt) {
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
+  submerge(v);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
   C.d = Math.max(v.back, 2);
-  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.35 });
+  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.12 });
 }
 export async function init(c) {
   ctx = c;
@@ -474,6 +491,7 @@ export async function init(c) {
       around?.update('map');
       if (ctx.C.pilot === pilot) ctx.C.pilot = null;
       ctx.E.camera.closest = undefined;
+      deep?.under?.(null);
       mods.lens?.focusOn?.(null);
       mods.lens?.preset?.(mods.lens.current);
     };

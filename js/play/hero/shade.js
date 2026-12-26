@@ -107,7 +107,14 @@ export const CAST_FS = `
 precision highp float;
 varying vec2 vUv;
 flat varying int vStuff;
-void main() { gl_FragColor = vec4(1.); }
+void main() {
+  if (vStuff == 9) {
+    // the weave of a straw hat lets points of light through, here and there
+    vec2 g = vUv / .021, c = floor(g), f = fract(g) - .5;
+    if (fract(sin(dot(c, vec2(12.99, 78.23))) * 437.58) > .66 && dot(f, f) < .15) discard;
+  }
+  gl_FragColor = vec4(1.);
+}
 `;
 
 /** the person's own shadow: a small map that follows them; q is measured from the eye */
@@ -159,6 +166,29 @@ float ggx(vec3 N, vec3 V, vec3 L, float rough) {
   float a = max(rough * rough, .002), nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.), nv = max(dot(N, V), .02), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
   return min(a * a / (PI * d * d) * nl / (4. * (nv * (1. - k) + k) * (nl * (1. - k) + k)), 40.);
 }
+// After dark the light comes from somewhere: from the signs and lamps on each side, as the map of the town's lights has them, and where
+// there is no map from a street lamp now ahead, now behind. lit() knows such light only as an even glow, which leaves a body flat.
+// wrap: how far it creeps round; gleam: how much of the shine is wanted
+vec3 lamplight(vec3 alb, vec3 N, vec3 V, vec3 P, float rough, float f0, float ao, float wrap, float gleam) {
+  if (uNight < .02) return vec3(0.);
+  vec3 c = vec3(0.), col[4];
+  float most = 0.;
+  for (int i = 0; i < 4; i++) {
+    float a = float(i) * 1.5708 + .5;
+    vec4 t = lampMap(P.xz + vec2(cos(a), sin(a)) * 6.);
+    col[i] = t.rgb * exp(-max(P.y - t.a * 32., 0.) / 8.);
+    most = max(most, col[i].r + col[i].g + col[i].b);
+  }
+  float street = uHere.x * .10 * exp(-max(P.y - uHere.y, 0.) / 6.), turn = (P.x + P.z * .7) * .16;
+  for (int i = 0; i < 5; i++) {
+    float a = float(i) * 1.5708 + .5, l = i < 4 ? col[i].r + col[i].g + col[i].b : 0.;
+    vec3 L = i < 4 ? normalize(vec3(cos(a), .42, sin(a))) : normalize(vec3(cos(turn), 1.1, sin(turn))),
+      k = i < 4 ? col[i] * l / max(most, 1e-4) * .80 : vec3(1., .68, .40) * street * 1.7;
+    float n = clamp((dot(N, L) + wrap) / (1. + wrap), 0., 1.);
+    c += k * (alb * n * n * mix(ao, 1., .15) * .85 + gleam * ggx(N, V, L, max(rough, .2)) * (f0 + (1. - f0) * pow(1. - max(dot(normalize(V + L), V), 0.), 5.)) * ao * 2.);
+  }
+  return c * uNight;
+}
 `;
 const V3 = (a) => `vec3(${a.map((q) => q.toFixed(4)).join(', ')})`;
 
@@ -182,7 +212,10 @@ void main() {
   // flat coordinates that follow the skin, whichever way it faces
   vec3 w = abs(vNb);
   vec2 flat_ = w.z > max(w.x, w.y) ? vQ.xy : w.x > w.y ? vQ.zy : vQ.xz;
-  float mottle = noise(flat_ * 2.3, px * 2.3) * .6 + noise(flat_ * 9.1 + .3, px * 9.1) * .4;
+  if (vSlot == 1) flat_ = vUv;  // hands have a flat map of their own
+  // where the choice between the three ways flips, the pattern would jump and look like a facet: it fades out there
+  float most = max(w.x, max(w.y, w.z)), sure = vSlot == 1 ? 1. : smoothstep(0., .16, most - (w.x + w.y + w.z - most - min(w.x, min(w.y, w.z))));
+  float mottle = sure * noise(flat_ * 2.3, px * 2.3) * .6 + sure * noise(flat_ * 9.1 + .3, px * 9.1) * .4;
   bool head = vSlot == 2;
   float brow = 0., lip = 0., beard = 0.;
   if (head) {
@@ -223,21 +256,28 @@ void main() {
   }
   if ((vSlot == 1 || vSlot == 0) && vQ.y > .6 && palm < .5) {
     vein = ridge(vec2(flat_.x * 2.1 + flat_.y * .5, flat_.y * .8), px * 2.1) * smoothstep(.45, .1, palm);
-    vein = vein * vein * smoothstep(.0022, .0008, px) * (1. - knuckle);
+    vein = sure * vein * vein * smoothstep(.0022, .0008, px) * (1. - knuckle);
     alb = mix(alb, alb * vec3(.86, .97, 1.0), vein * .5);
   }
   vec2 mc = floor(flat_ * 26.), mo = h22(mc + float(vSlot) * 7.);
   float mole = step(.965, h21(mc + 3.7)) * smoothstep(.0011, .0005, length(fract(flat_ * 26.) - .25 - .5 * mo) / 26.) * (1. - lip) * (1. - nail);
   alb = mix(alb, alb * vec3(.35, .27, .24), mole * .8);
-  float dots = smoothstep(.12, .3, noise(flat_ * 38., px * 38.) + .12);
-  alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.38, .75 * dots, smoothstep(.0009, .0003, px)), 0., .8));
+  float dots = smoothstep(.12, .3, .75 * noise(flat_ * 38., px * 38.) + .75 * noise(mat2(.8, .6, -.6, .8) * flat_ * 53. + .37, px * 53.) + .12);  // two, turned: one alone shows its tiles
+  alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.36, .75 * dots, smoothstep(.0005, .00018, px)), 0., .8));
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
   alb = mix(alb, uBrow, brow * .86);
   if (head) alb = mix(alb, uBrow * .5, vI.z / 255.);  // the roots of the lashes, and the dark between the lips
   rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
-  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + noise(flat_ * 7.3, px * 7.3) * .0005;
+  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + sure * noise(flat_ * 7.3, px * 7.3) * .0005;
+  float drop = 0.;
+  if (!eye) {
+    vec2 g = flat_ * vec2(105., 82.), c0 = floor(g), o = h22(c0 + 4.);
+    float r = .10 + .17 * h21(c0 + 9.), l = length(fract(g) - mix(vec2(.38), vec2(.62), o)) / r;
+    drop = step(.66, h21(c0)) * sqrt(max(1. - l * l, 0.)) * wetSkin * smoothstep(.0016, .0005, px);
+  }
+  relief += drop * .00042;
   relief += brow * .0003 - beard * dots * .00004 * fine;
   rough += (noise(flat_ * 13., px * 13.)) * .22 + knuckle * .08;
   // ---- the eye: white, iris seen through the clear part, wet all over ----
@@ -261,18 +301,23 @@ void main() {
     // the lids throw their shade on the ball, most of all the upper one
     float y = e.y + g.y * 1.36;
     lid = mix(.28, 1., smoothstep(.52, .02, y)) * mix(.55, 1., smoothstep(-.62, -.3, y)) * mix(.55, 1., smoothstep(1.4, .9, abs(e.x + g.x * 1.36)));
-    if (eye) { alb = col; iris = ring; ao = lid; rough = .3; relief = 0.; pink = 0.; }
+    if (eye) { alb = col; iris = ring; ao = lid * vI.x; rough = .3; relief = 0.; pink = 0.; }
   }
   vec3 M = press(N, relief);
   if (eye) M = N;
   // ---- light ----
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0., self = own(vP - uCam, N, .0055);
-  rough = mix(rough, .24, wetSkin * (eye ? 0. : 1.));
+  if (vSlot == 3 && !eye) self *= .4;  // the hair behind an ear is finer than the shadow map
+  // water stands in drops and runs in tracks: no even varnish
+  if (!eye) rough = mix(rough, mix(.44, .25, smoothstep(-.12, .2, noise(vec2(flat_.x * 6., flat_.y * 1.3), px * 6.) + .6 * drop)), wetSkin);
   gVis = 0.;
   gWet = 0.;
+  gLoc = .16;
+  gGlow = .25;
   // light that has been under the skin comes out red, and most where the surface turns away
   vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
+  c += lamplight(alb, M, V, vP, eye ? .25 : rough, .028, eye ? lid : ao, eye ? .6 : .35, 1.);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.25, .12, .08);
   vec3 dif = clamp((mix(vec3(n1), vec3(n0), vec3(.75, .35, .2)) + wrap) / (1. + wrap), 0., 1.);
@@ -285,13 +330,14 @@ void main() {
     c += alb * a3 * (vec3(1.15, .66, .46) * dot(am, vec3(.3, .55, .15)) - am * .3);
   }
   // ears, fingers and the wings of the nose let the sun through
-  float thin = vSlot == 3 && !eye ? 1. : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
-  c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .20 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
+  float thin = vSlot == 3 && !eye ? clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
+  c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .24 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
+  if (!eye) f *= smoothstep(-.02, .16, n0) * (vSlot == 3 ? .3 : 1.);  // no glitter on edges that face away from the sun
   c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
   if (eye) {
     float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
-    c += envMap(reflect(-V, N), .12) * fr * lid * lid * .7;
+    c += envMap(reflect(-V, N), .12) * fr * lid * lid * vI.x * .8;
   }
   c += key(alb, eye ? N : M, V) * (eye ? lid : ao);
   gl_FragColor = vec4(c, 1.);
@@ -502,8 +548,8 @@ void main() {
       s += .5 * smoothstep(.17, .06, r) * smoothstep(.02, .08, r) * fold(vec2(atan(c.y, -c.x) * .26 + .1 * sign(vQ.z), r * .7));
     }
     s *= smoothstep(.0, .03, hem) * big * seam;
-    h += s * .0052;
-    ao *= .86 + .14 * min(s * 1.6, 1.);
+    h += s * .0066;
+    ao *= .84 + .16 * smoothstep(.0, .5, s);
     alb *= .95 + .07 * min(s, 1.);
   }
   if (sewn && !shoe && k != 12) {
@@ -529,15 +575,26 @@ void main() {
     alb = mix(alb, vAlt, smoothstep(.001, -.001, z + .035 - vUv.y * .55) * .9);
   }
   if (back) { alb *= .82; ao *= .55; }
+  float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
+  // soaked cloth is darker, and shines in patches where it lies on the body with water in it; it is heavier below, where the water runs to
+  float film = 0.;
+  if (wet > .01 && sewn && !shoe) {
+    float lies = smoothstep(-.02, .10, swell(vec2(u.x * .8, vQ.y * .45) + .7) - .42) + (vSlot == 4 ? .8 * smoothstep(1.26, 1.40, vQ.y) : 0.) + .5 * smoothstep(.12, .0, hem);
+    film = wet * clamp(lies, 0., 1.) * (.65 + .7 * noise(u * 9., px * 9.) + .5 * noise(u * 41., px * 41.));
+    h += wet * (noise(u * 23., px * 23.) * .0004 + noise(u * 3.1 + .2, px * 3.1) * .002);  // water draws it into small puckers
+  }
+  alb = mix(alb, alb * alb * .55 + alb * .24, wet * (.5 + .5 * film));
+  rough = mix(rough, mix(.62, .33, film), wet);
+  f0 = mix(f0, .065, film);
   vec3 M = press(N, back ? -h : h);
   M = normalize(M + V * max(.03 - dot(M, V), 0.));
-  float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
-  alb = mix(alb, alb * alb * .75 + alb * .28, wet * .8);
-  rough = mix(rough, k == 7 || k == 2 || k == 3 ? .42 : .34, wet * .8);
   float n0 = dot(N, uSun);
   gVis = own(vP - uCam, N, .005);
   gWet = 0.;
+  gLoc = .16;
+  gGlow = .25;
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
+  c += lamplight(alb, M, V, vP, rough, f0, ao, .25, .75);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
   c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
@@ -565,7 +622,8 @@ void main() {
     // a lock is a bundle of some twenty strands side by side; each ends where it likes, the outer ones sooner, and they close up to points
     float x = vUv.x + (noise(vec2(id * .137, v * .11), 0.) * .5) * v, s = (x * .5 + .5) * 21. + id * 7., c = floor(s), f = abs(fract(s) - .5) * 2.;
     float r = h11(c + id * 3.1), clump = noise(vec2(x * .035 + id * .21, v * .02), 0.) * 1.6;
-    float len = (.62 + .42 * r + .25 * clump) * (1. - .42 * x * x), end = smoothstep(len, len - .45, v), w = px * 21. / .012;
+    float hangs = smoothstep(1.57, 1.50, vQ.y);  // long hair is cut to one length, short hair is thinned out
+    float len = (mix(.62, .90, hangs) + mix(.42, .16, hangs) * r + mix(.25, .12, hangs) * clump) * (1. - mix(.42, .10, hangs) * x * x), end = smoothstep(len, len - mix(.45, .16, hangs), v), w = px * 21. / .012;
     float sharp = 1. - smoothstep(.35, 1.1, w);
     a = mix(clamp(end * (1.15 - .75 * x * x), 0., 1.), smoothstep(-.25, .25, end * 1.25 - f) * step(.001, end), sharp);
     a *= smoothstep(1.02, .80, abs(vUv.x));
@@ -590,7 +648,10 @@ void main() {
   float self = own(vP - uCam, N, .008);
   gVis = 0.;
   gWet = 0.;
+  gLoc = .16;
+  gGlow = .25;
   vec3 c = lit(alb, N, vP, 1., 0., .0, ao);
+  c += lamplight(alb * 1.5, normalize(N + T * strand), V, vP, mix(.42, .28, uSoaked), .05, ao * (.4 + .9 * one), .2, .55);
   // two gleams, one off the strands and one that has been through them, both square to the way they run
   vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .26 * strand)), T2 = normalize(T + N * (.15 + .26 * strand));
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);

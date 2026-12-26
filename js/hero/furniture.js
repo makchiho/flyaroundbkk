@@ -440,6 +440,7 @@ export async function init() {
           range: less ? range * 0.5 : range,
           max: less ? max >> 1 : max,
           shadow,
+          stands: !!shadow || ['cabinet', 'totem'].includes(name), // no shadow, and yet nobody walks through
           fs: FS,
           uniforms,
         });
@@ -499,9 +500,14 @@ export async function init() {
       order: 6,
       material: { transparent: true, depthWrite: false },
     });
+    // the stands of js/th/roadside/ steam by themselves, and only while they are open
+    const own = instead('cart');
     place(
       'steam',
-      carts.filter((p) => [0, 3, 4].includes(p.v % 8)).map((p) => [p.x, p.y, p.a, 0, null, r()]),
+      carts
+        .filter((p) => [0, 3, 4].includes(p.v % 8))
+        .map((p) => [p.x, p.y, p.a, 0, null, r()])
+        .filter(() => !own),
     );
   });
   later(() => (lamps(new Float32Array(at), new Float32Array(col)).userData.own = true));

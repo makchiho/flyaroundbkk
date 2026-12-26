@@ -6,6 +6,7 @@ import * as people from '../../mod/people.js';
 import { play } from '../../play/index.js';
 import { clock, dice } from '../../play/online/clock.js';
 import * as solid from '../../play/solid.js';
+import { hides, view } from '../../play/camera.js';
 import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
@@ -13,6 +14,7 @@ import { Minds, Person, REACH } from './mind.js';
 import { whoIs, dressFor } from './cast.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { lamps } from './lamps.js';
 import { Company } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
@@ -116,6 +118,11 @@ const world = {
   height,
   who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
   heard: (p, topic) => remark(p, topic),
+  // before the camera or behind it
+  seen: (x, z) => {
+    const e = E.camera.matrixWorld.elements;
+    return (x - e[12]) * -e[8] + (z - e[14]) * -e[10] > 0;
+  },
 };
 function sense(dt) {
   const m = play.mode,
@@ -188,6 +195,14 @@ const outdoors = {
     );
   },
   site,
+  // what stands about and is not walked through: [{ x, z, yaw, size: [half length, half width, height], y }]
+  block: (key, list) => {
+    if (!list) return void solid.remove('folk ' + key);
+    const { x, z } = list[0],
+      boxes = list.flatMap((q) => [q.x - x, q.z - z, PI - q.yaw, q.size[0], q.size[1], q.y, q.y + q.size[2]]);
+    solid.add('folk ' + key, { x, z, boxes });
+  },
+  lamp: (x, y, z, low) => lamps.at(x, y, z, (a, b) => height(a, b, low)),
   // where the traffic has to wait: { x, z, y, r }
   hold: (list) => {
     const { guests } = traffic.sim;
@@ -244,10 +259,16 @@ function step(dt) {
     p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : p.dry ? 0.35 : 0.7) : 0;
     p.stir.step(dt, t, how);
   }
+  // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
+  const shoulder = me.on === 'foot' && !view.eyes;
+  for (const p of list) {
+    const gone = shoulder && p.far < 6 && hides(p.x, p.z, eye.x, eye.z, me.x, me.z);
+    p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+  }
   close?.show(list, eye, dt);
   // ---- what they hold and what stands about ----
   things.begin();
-  const bodies = list.filter((p) => p.fit && p.shown > 0.5);
+  const bodies = list.filter((p) => p.fit && p.shown > 0.5 && !(p.thin > 0.5));
   for (const p of bodies) {
     if (company.held.has(p.id)) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
@@ -255,7 +276,9 @@ function step(dt) {
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
   }
   outdoors.eye = eye;
+  lamps.begin();
   company.things(things, bodies);
+  lamps.end();
   things.end();
   for (const p of minds) {
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
@@ -297,6 +320,7 @@ function carry() {
 // a body for somebody who has just woken up
 function ready(p) {
   p.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+  if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;
   p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7);
@@ -322,6 +346,7 @@ function say(p, line, you = false) {
     secs,
     mood: line.mood || 'plain',
     you: !!you,
+    whose: p?.who, // for the voice
   });
   return secs;
 }

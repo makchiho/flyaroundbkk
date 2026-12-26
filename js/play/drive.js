@@ -124,6 +124,8 @@ function sit(seated) {
   on.lamp = null;
   on.motor = horn.motor(S, s);
   play.ride = ride();
+  // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
+  on.rig.matrix(play.ride.matrix.elements);
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);
@@ -171,7 +173,9 @@ function out() {
       if (bad < best) ((best = bad), (at = [px + o[0], g.y, pz + o[1]]));
     }
   }
-  const yaw = atan2(at[0] - x, -(at[2] - z));
+  // beside a car you look along it and a little across it: turned away from it, the camera behind you would stand on its roof
+  const side = (at[0] - x) * n + (at[2] - z) * c,
+    yaw = S.water || abs(side) < 0.5 ? atan2(at[0] - x, -(at[2] - z)) : PI / 2 - s.a - Math.sign(side) * 0.4;
   play.enter('foot', { x: at[0], y: at[1], z: at[2], yaw, from: 'drive' });
 }
 // the stand gets what has become of the vehicle
@@ -291,6 +295,13 @@ function arrive(dt) {
     return void play.enter('foot', { x, z });
   }
   on.stand = vehicles.leave({ id, ...p, ...(how.look && { look: how.look }) });
+  if (!S.water) {
+    // as the road lies there, uphill or across
+    const g = solid.ground(p.x, p.z, p.y),
+      [c, n] = [cos(p.a), sin(p.a)];
+    on.stand.pitch = -asin(cl(g.nx * c - g.nz * n, -0.5, 0.5));
+    on.stand.roll = cl(g.nx * n + g.nz * c, -0.4, 0.4);
+  }
   on.car = fetch(on.stand, true);
   sit(true);
   where(0);
@@ -331,7 +342,7 @@ function safety(dt, i, v, fast) {
   if (on.sunk > 2.2) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
-  } else if (under > 6 || y < -400 || !Number.isFinite(x)) back();
+  } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
 }
 function back() {
   const { rig, id } = on;
@@ -591,7 +602,7 @@ function body(dt, r) {
     hero.show?.();
     hero.head?.(!inside);
     r.way = on.phase === 'in' ? min(1, on.t / on.took) : on.phase === 'out' ? 1 - min(1, on.t / on.took) : 1; // 0 at the door, 1 seated
-    hero.sit(r, dt);
+    hero.sit(r, dt, 0, play.online?.doing);
   } else if (P?.lead && !inside && on.phase !== 'in' && on.phase !== 'out') {
     stand_in.who ??= P.outfitOf(0.37, 'walk');
     const { hip } = on.S.seats[0],

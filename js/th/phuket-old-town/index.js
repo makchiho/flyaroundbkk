@@ -259,6 +259,8 @@ function furnish(P, H, out) {
     for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12).solid(false).ink('leaf', 0x4a7a34, { q: 0.95 }).ball(0, 1.5, 0, 0.6, 0.85, 0.5, 9).ball(0.35, 2.5, 0.1, 0.7, 0.6, 0.5, 9).ball(-0.4, 3.1, 0, 0.6, 0.45, 0.42, 8); }); // prettier-ignore
   });
   // ---- people ----
+  // two or three who talk in the covered way, out of the sun and the rain
+  for (const h of H) if (h.seed % 6 === 1) { const [x, z] = out(h, -h.w * 0.12, -1.5); P.crowd(x, z, 2 + (h.seed % 2), 0.55, { y: h.y + 0.2 }); } // prettier-ignore
   // guests at the tables in the covered way
   for (const h of H) {
     if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
@@ -268,7 +270,7 @@ function furnish(P, H, out) {
       const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
       rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
     }
-    if (rows.length) sit(P, rows);
+    if (rows.length) P.seat(rows);
   }
   P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.24 }); // prettier-ignore
   P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.2 }); // prettier-ignore
@@ -301,7 +303,3 @@ function furnish(P, H, out) {
   P.point({ id: 'lane-stall', name: 'Sweets in the lane', local: 'ขนมในซอย', x: 1.0, z: -68, r: 3, kind: 'food', about: 'O-aew, a jelly of banana and seeds on shaved ice with red beans: you find it nowhere else in Thailand.' }); // prettier-ignore
 }
 void [round, cos, swag];
-/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
-function sit(P, rows) {
-  P.seat(rows);
-}

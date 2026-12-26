@@ -69,6 +69,7 @@ export class Person {
     this.eyesFor = secs;
   }
 }
+const calm = (p) => p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act && !p.ring;
 export class Minds {
   constructor(world, most = 30) {
     this.world = world;
@@ -113,11 +114,23 @@ export class Minds {
     // who has come near: the nearest first
     const found = [];
     w.nearby(me, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
+    // whoever is behind the camera can wait a little
+    const last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0);
+    for (const q of found) q[0] = last(q[0], q[3], q[5]);
     found.sort((x, y) => x[0] - y[0]);
-    for (const [, a, i, x, y, z] of found) {
-      if (this.all.size >= this.most) break;
+    let crowded = null; // those awake who can go back to sleep, the last first
+    for (const [d, a, i, x, y, z] of found) {
+      if (this.all.size >= this.most) {
+        // in a dense crowd somebody far off makes room for whoever is much nearer: fades back into the crowd first
+        crowded ??= [...this.all.values()].filter((p) => !p.leaving && calm(p)).map((p) => [last(p.d, p.x, p.z), p]).sort((p, q) => q[0] - p[0]); // prettier-ignore
+        const far = crowded.shift();
+        if (!far || far[0] < d + 2.5) break;
+        far[1].leaving = true;
+        continue;
+      }
       const p = new Person(a.key + '#' + i / 24, a, i, w.who(a, i), [x, y, z]);
       p.steps = w.steps?.(a, i) ?? p.seed;
+      p.d = hypot(x - me.x, z - me.z);
       w.wake(a, i, true);
       this.all.set(p.id, p);
     }
@@ -133,8 +146,11 @@ export class Minds {
         continue;
       }
       this.one(p, dt, now, me);
-      const settled = p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act;
-      if (p.d > LEAVE * 1.9 || (p.d > LEAVE && settled)) this.sleep(p);
+      const settled = calm(p);
+      // something has come up after all
+      if (p.leaving && (p.with || p.ring || p.act)) p.leaving = false;
+      if (p.leaving && !p.shown && settled) this.sleep(p);
+      else if (p.d > LEAVE * 1.9 || (p.d > LEAVE && settled)) this.sleep(p);
     }
     for (const p of this.guests.values()) this.one(p, dt, now, me);
   }
