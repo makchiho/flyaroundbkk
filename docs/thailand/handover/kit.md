@@ -44,7 +44,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 2. Images of the Buddha at level 2 cost about 19 thousand triangles at 1 m, 34 at 2 m, 45 at 3 m, 60 at 5 m and more (the tubes: about 22). All places are under the 500k of level 1 (`forms` 482k, chedi-luang 400k; the rest 330k or less of those counted). Earlier numbers here and in reports added level 1 and level 2; `place.mjs` now says them apart. Below 2 m the tubes stand in at level 1. Big-buddha still has its own body (js/th/big-buddha/body.js); kit/image.js can replace it. The left foot of a seated image is half hidden and rough.
 3. Interiors took the full sky (columns turned violet, floors blue). cover.js is the answer; check that nothing outdoors turned dark by mistake, for instance under wide eaves, and that metals inside still shine.
 4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
-5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.
+5. Reliefs: carvings, plaster and laterite are turned over tile by tile, courses of brick and rows of murals are moved (`flip`, `at` in shade.js). `sandstone`, `stencil` and roof tiles still repeat plainly.
 6. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
 7. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
 8. `rows.sounds` is filled, and nobody reads it yet.
@@ -76,8 +76,8 @@ The 45 places of the eight builders (as their branches were that evening) were s
 
 ## Next steps, in order
 0. `pool.js` has been seen in the viewer only, on a software renderer: try it in the real game, on Windows and on a phone.
-1. Rain at 300 m, and reliefs that repeat on long walls.
-2. Bodies: three folds at the neck, a face of the same net as the neck, robes of the other schools (`manner` changes only the head so far).
+1. Rain at 300 m.
+2. Bodies: a face of the same net as the neck, robes of the other schools (`manner` changes only the head so far).
 3. Golden hour: light through the carved gable and doors, dust in it; a rim of light on the chofa.
 4. Rain: runs of water from eaves, puddles on slabs that mirror, dark wet laterite.
 5. Break the repetition of reliefs: two scales blended by noise, or tiles turned by a hash.

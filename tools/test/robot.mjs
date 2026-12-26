@@ -52,7 +52,11 @@ export class World {
   });
   mover = (k, o) => (o ? (this.moverAt[k] = {}) : delete this.moverAt[k]);
   pose = (k, E, N) => (this.moverAt[k] = { E, N });
-  scene = (s) => (this.staged = s);
+  scene = (s) => {
+    this.staged = s;
+    // the page puts the player where the scene wants them
+    if (s?.at && s.you && P[s.at]?.[2] !== 'water') this.move(s.at, {});
+  };
   spoken = (l) => this.o.heard?.(l);
   sees = (p) => (hypot(p.E - this.me.E, p.N - this.me.N) < 1e6 ? 0.1 : 1);
   give = (g) => this.given.push(g);
@@ -96,6 +100,7 @@ export function play(mission, o = {}) {
         const p = W.at(s.to),
           far = hypot(p.E - from.E, p.N - from.N);
         stretch = max(1, (o.legs?.(from, s) ?? far * 1.3) / max(far, 1));
+        if (far < 120) stretch = min(stretch, 1.6); // so near one sees it, and walks there
       }
     }
     if (!run.down && s) {
@@ -111,7 +116,7 @@ export function play(mission, o = {}) {
         if (n && run.m.notes.indexOf(n) % 11 !== 6) W[n.key] = true; // one in eleven slips by
       }
       const red = max(0, ...ui.meters.filter((m) => m.bad && ['wake', 'hush', 'seen'].includes(m.id)).map((m) => m.v));
-      const pace = (me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) * 0.92;
+      const pace = (s.do === 'fly' ? 22 : me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) * 0.92;
       let v = s.keep
         ? (s.keep[0] + s.keep[1]) / 7.2
         : s.hush

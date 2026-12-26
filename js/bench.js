@@ -1,0 +1,163 @@
+// The speed test, on the address ?bench: six places, ten seconds of flight over each, then one screen to take a picture of: frames a second (the middle
+// one and the slowest hundredth), the graphics card, triangles and draw calls. Loading is waited for and not counted. The page chooses its sharpness as
+// it does for every visitor (js/govern.js); ?bench=fixed holds the setting it begins with, to compare two versions on one machine.
+// Nothing is sent anywhere.
+import { ll } from './place.js';
+import { O } from './land/frame.js';
+const R = Math.PI / 180;
+// name, longitude, latitude, metres away, turn, tilt, height looked at, hour, metres a second onwards, degrees a second round
+export const FLIGHT = [
+  ['Bangkok, Yaowarat street', 100.5095, 13.7405, 45, -115, 3, 5, 18.6, 3, 0],
+  ['Bangkok, skyline', 100.529, 13.727, 1800, -20, 14, 60, 17.4, 60, 0],
+  ['Phang Nga, Ko Tapu', 98.5013, 8.2746, 260, 60, 8, 20, 16.5, 0, 4],
+  ['Patong at night', 98.295, 7.894, 500, -90, 12, 10, 20, 15, 0],
+  ['Chiang Mai, old town', 98.993, 18.788, 300, 120, 12, 10, 9, 25, 0],
+  ['Doi Suthep', 98.92157, 18.804954, 400, 147, 20, 10, 8, 0, 4],
+];
+export const SECONDS = 10; // of each place that count
+const SETTLE = 3, // seconds after loading for the page to find its sharpness
+  LONGEST = 60; // seconds that are given to loading
+/** Frames in milliseconds: { n, mid, low }, frames a second of the middle one and of the slowest hundredth on average */
+export function sums(ms) {
+  if (!ms.length) return { n: 0, mid: 0, low: 0 };
+  const s = [...ms].sort((a, b) => a - b),
+    h = s.length >> 1,
+    mid = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2,
+    worst = s.slice(-Math.max(1, Math.round(s.length / 100)));
+  return { n: s.length, mid: 1000 / mid, low: (1000 * worst.length) / worst.reduce((a, b) => a + b, 0) };
+}
+export function card(gl) {
+  const x = gl.getExtension('WEBGL_debug_renderer_info');
+  return String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || 'unknown');
+}
+/** B: what js/main.js puts together. gov: the governor of sharpness. Resolves with what the screen shows */
+export async function bench({ E, C, mods, gov }, fixed) {
+  const stands = await import('./th/index.js').then(
+      (m) => m.stands,
+      () => null,
+    ),
+    box = document.createElement('div'),
+    line = (tag, text, to = box) => to.appendChild(Object.assign(document.createElement(tag), { textContent: text }));
+  Object.assign(box.style, {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 99,
+    color: '#fff',
+    font: '16px/1.5 system-ui, sans-serif',
+    padding: 'max(16px, env(safe-area-inset-top)) 20px 16px',
+    overflow: 'auto',
+    textShadow: '0 1px 3px #000',
+  });
+  document.body.classList.add('clean');
+  document.body.append(box); // lies over everything, so that no finger or mouse steers
+  const hush = (e) => e.stopImmediatePropagation();
+  for (const k of ['keydown', 'keyup', 'wheel']) addEventListener(k, hush, { capture: true });
+  document.querySelector('#sky [data-k=clear]')?.click(); // the same weather for all
+  if (mods.bird?.flying?.()) mods.bird.leave();
+  if (fixed) gov.frame = () => {};
+  const rows = [],
+    wait = () => new Promise((r) => requestAnimationFrame(r));
+  for (const [i, [name, lon, lat, d, yaw, pit, y, hour, on, round]] of FLIGHT.entries()) {
+    const say = line('p', `${i + 1} of ${FLIGHT.length}: ${name}`);
+    say.style.margin = 0;
+    const [x, z] = ll(lon, lat),
+      g = { d, y, yaw: yaw * R, pit: pit * R };
+    let going = 0;
+    C.stop();
+    C.tour = (dt) => {
+      const { g: now } = C;
+      if (going) {
+        now.yaw += round * R * dt;
+        now.x -= Math.sin(now.yaw) * on * dt;
+        now.z -= Math.cos(now.yaw) * on * dt;
+      } else Object.assign(now, g, { x: x - O.x, z: z - O.z });
+      C.set(now);
+    };
+    E.setHour(hour);
+    const t0 = performance.now();
+    let there = false;
+    for (let calm = 0; !there && performance.now() - t0 < LONGEST * 1000;) {
+      await wait();
+      const t = performance.now(),
+        done = t - t0 > 1500 && E.stat.want === 0 && E.idle() && (!stands || stands(x - O.x, z - O.z));
+      calm = done ? calm || t : 0;
+      there = done && t - calm > 700; // for a moment, not just between two files
+    }
+    const load = (performance.now() - t0) / 1000;
+    going = 1;
+    let ms = [],
+      tris = 0,
+      calls = 0,
+      begun = 0,
+      last = await wait();
+    // a tab that was hidden has to begin this place again
+    while (!begun || last - begun < SECONDS * 1000) {
+      const t = await wait();
+      begun ||= t + SETTLE * 1000;
+      if (document.hidden) ((ms = []), (begun = 0), (tris = calls = 0));
+      else if (last >= begun) {
+        ms.push(t - last);
+        tris = Math.max(tris, E.stat.tris);
+        calls = Math.max(calls, E.stat.calls);
+      }
+      last = t;
+    }
+    rows.push({ name, ...sums(ms), ms, tris, calls, load, there, scale: E.Q.scale });
+    say.remove();
+  }
+  C.stop();
+  const all = sums(rows.flatMap((r) => r.ms)),
+    gl = E.renderer.getContext(),
+    out = {
+      card: card(gl),
+      all,
+      rows,
+      size: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+      ratio: devicePixelRatio,
+      agent: navigator.userAgent,
+    };
+  box.style.background = 'rgba(8, 12, 18, .92)';
+  line('h2', `${all.mid.toFixed(0)} frames a second, slowest hundredth ${all.low.toFixed(0)}`).style.margin = '0 0 4px';
+  line('p', out.card).style.margin = 0;
+  const table = line('table', '');
+  Object.assign(table.style, {
+    borderCollapse: 'collapse',
+    margin: '12px 0',
+    width: '100%',
+    maxWidth: '760px',
+    fontSize: '14px',
+  });
+  const row = (cells, tag) => {
+    const tr = line('tr', '', table);
+    cells.forEach((c, i) =>
+      Object.assign(line(tag, c, tr).style, {
+        textAlign: i ? 'right' : 'left',
+        padding: '3px 6px 3px 0',
+        borderBottom: '1px solid #ffffff33',
+      }),
+    );
+  };
+  row(['Place', 'Middle', 'Slowest 1 %', 'Triangles', 'Calls', 'Sharpness', 'Loading'], 'th');
+  for (const r of rows)
+    row(
+      [
+        r.name,
+        r.mid.toFixed(0),
+        r.low.toFixed(0),
+        (r.tris / 1e6).toFixed(2) + ' M',
+        String(r.calls),
+        r.scale.toFixed(2),
+        r.load.toFixed(0) + (r.there ? ' s' : ' s, not all'),
+      ],
+      'td',
+    );
+  line(
+    'p',
+    `Page ${innerWidth} x ${innerHeight}, pixel ratio ${devicePixelRatio}, drawn at ${out.size.join(' x ')}${fixed ? ', fixed sharpness' : ''}`,
+  ).style.margin = 0;
+  line('p', 'Frames a second cannot be higher than what the screen shows (often 60). ' + out.agent).style.cssText =
+    'margin:0;font-size:12px;opacity:.8';
+  removeEventListener('keydown', hush, { capture: true });
+  removeEventListener('keyup', hush, { capture: true });
+  return out;
+}

@@ -117,6 +117,7 @@ export function make(id, look = {}) {
     uniforms: u,
     tris,
     doors: !!model.hinge,
+    hinge: model.hinge, // where the doors turn, for whoever gets in
     show: (on) => (group.visible = on),
     pose(s) {
       const W = s.wheels || [];

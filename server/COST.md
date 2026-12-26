@@ -43,22 +43,26 @@ So: **up to 60 at once, 30 to 40 on average over the day, for nothing**, with 35
 Included each month: 1 million units, 400,000 GB-s, 10 million Worker requests, 50 million rows. Then $0.15 a million units, $12.50 a million GB-s,
 $0.30 a million requests. Nothing is cut off at the end of an allowance; a spending limit can be set on the dashboard.
 
-| players at once, all day, all month | 100 | 1,000 |
-|---|---|---|
-| hours of play (× 730) | 73,000 | 730,000 |
-| units (× 79) | 5.8 million | 58 million |
-| for units | $0.75 | $8.55 |
-| halls of 45 to 60 players, and the gate | 3 + 1 | 23 + 1 |
-| time, if charged for all of the month (336,000 GB-s each) | 1.3 million GB-s: $12.50 | 8.1 million GB-s: $100 |
-| connections, two an hour | 0.15 million: in the $5 | 1.5 million: in the $5 |
-| **a month, with the $5** | **$6 to $18** | **$14 to $114** |
+| players at once, all day, all month | 100 | 1,000 | 10,000 |
+|---|---|---|---|
+| hours of play (× 730) | 73,000 | 730,000 | 7.3 million |
+| units (× 79) | 5.8 million | 58 million | 577 million |
+| for units | $0.75 | $8.55 | $86 |
+| halls of 45 to 60 players, and the gate | 3 + 1 | 23 + 1 | 223 + 1 |
+| time, as Cloudflare describes it: only while they compute | 0.02 million GB-s: in the $5 | 0.2 million: in the $5 | 2.2 million: $22 |
+| time, if charged for all of the month (336,000 GB-s each) | 1.3 million GB-s: $12.50 | 8.1 million GB-s: $100 | 75 million GB-s: $936 |
+| connections, two an hour | 0.15 million: in the $5 | 1.5 million: in the $5 | 14.6 million: $1.40 |
+| **a month, with the $5** | **$6 to $18** | **$14 to $114** | **$115 to $1,030** |
+| the same number only at the peak, a third of it on average | $5 to $9 | $8 to $41 | $42 to $347 |
 
-The low figure holds if time is charged as Cloudflare describes it, the high one if objects were charged for every second in memory. With 100 or
-1,000 players at the peak and a third of that on average, it is a third of what is above the $5. If everybody stood in one place (191 units an
-hour) the row for units would be 2.5 times as much.
+The low figure is what the price list says: objects that may hibernate are charged only while they compute. The high one is the worst that could
+be meant, every second in memory. Which of the two is right is seen after one busy day on the dashboard. Computing: 200 players took 7.7 s of
+processor in a minute here, joining included, so 0.6 ms for each player and second. If everybody stood in one place (191 units an hour) the row
+for units would be 2.5 times as much. Prices read again on 26 December 2026.
 
 To go there: `players`, `halls` (players ÷ 45, rounded up), `SHARE` with the allowances of the month ÷ 30 in `limits.js`, then deploy. The
-halls share the country and pages near a border listen to two of them; tried here with several halls side by side, not with 1,000 players.
+halls share the country and pages near a border listen to two of them. **Tried here: 200 players in four halls. Not tried: 1,000 or 10,000.** At 10,000
+the one gate answers about six connections and five reports a second, which one object can do on paper; it has to be tried before anybody counts on it.
 
 ## What the limits do not cover
 - **The address of the server is public.** Whoever wants to do harm can call it without the game. Refused calls never reach an object, but each is

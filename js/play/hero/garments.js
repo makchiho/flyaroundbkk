@@ -122,7 +122,18 @@ export function top(F, at, o = {}) {
 const H_ = (a, b) => hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 /** Trousers and shorts. hem: height above the ground; the leg is given by its radius at the top, the knee and the hem */
 export function legs(F, at, o = {}) {
-  const { hem = 0.5, ease = 0.01, high = 0.985, radius = [0.098, 0.086, 0.082], gather = 0, seat = 0.012, thick = 0.0025 } = o;
+  const {
+      hem = 0.5,
+      ease = 0.01,
+      high = 0.985,
+      radius = [0.098, 0.086, 0.082],
+      gather = 0,
+      seat = 0.012,
+      thick = 0.0025,
+      coarse = 1,
+    } = o,
+    step = 0.0153,
+    gap = max(0.012, step * coarse * 0.56); // each side of the middle: together wider than a cell of the net, or it joins the two legs
   const T = at[BONE.thighL],
     K = at[BONE.shinL],
     A = at[BONE.footL];
@@ -150,7 +161,7 @@ export function legs(F, at, o = {}) {
       s = melt(s, both(l, y - 0.9, 0.05), 0.045);
       s = melt(s, F.leg(x, y, z) - 0.005, 0.01);
       // wide legs stay two: else a web of cloth would be stretched between them
-      if (y < 0.75) s = both(s, 0.012 * ss(0.75, 0.7, y) - x, 0.012);
+      if (y < 0.75) s = both(s, gap * ss(0.75, 0.7, y) - x, 0.012);
     }
     return s;
   };
@@ -160,7 +171,7 @@ export function legs(F, at, o = {}) {
     part: null,
     thick,
     kind: 'legs',
-    step: 0.015, // any coarser, and the two legs of wide trousers grow together (folkclose.mjs)
+    step,
     // long legs hang from the waist, and the cloth does not grow longer by its weight
     pinned: (x, y) => max(ss(high - 0.045, high - 0.02, y), 0.03 * ss(0.8, 0.7, y)),
   };

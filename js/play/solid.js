@@ -20,7 +20,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
-import { CellSource, WildSource } from './cells.js';
+import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
   RANGE = 300, // metres round the player where everything is there
@@ -295,8 +295,8 @@ export function homes(c, name, what) {
 const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);
 hooks.drop.push(uncell);
-// trunks of the trees outside the city
-export const wild = (id, w) => (w ? source(id, new WildSource(w)) : drop(id));
+// trunks of the trees outside the city, and the boulders
+export const wild = (id, w) => (w ? source(id, new (w.stones ? StoneSource : WildSource)(w)) : drop(id));
 hooks.wild.push(wild);
 hooks.water.push((w) => water(w));
 // Long arrays of triangles, walls and the like, sorted into blocks. todo: [{ list, each: how many numbers make one,
@@ -690,7 +690,8 @@ export function inside(x, z, r, y, h) {
       }
   return [...seen];
 }
-export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
+// still: only what stands for good; a passing car or train is no wall to the ear
+export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   R.ax = ax + O.x;
   R.ay = ay;
   R.az = az + O.z;
@@ -728,7 +729,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
       j += sz;
     }
   }
-  for (const s of movers) best = Math.min(best, s.cut(R));
+  if (!still) for (const s of movers) best = Math.min(best, s.cut(R));
   // and the land itself: looked at every two metres
   const l = Math.hypot(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;

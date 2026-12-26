@@ -18,7 +18,7 @@ const T = 0.5; // thickness of the walls
 // two lanes of stairs, one behind the other: flight i leads from floor i to floor i + 1
 const LANE = [-4.0, -2.55], RUN = (i) => { const r = max(5.4, H[i] * 1.32), e = 2.9; return i & 1 ? [r - e, -e] : [e - r, e]; }; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe2b0, 1.5, 60);
+  P.flood(0xffe2b0, 1.6, 95);
   P.part('terrace', { near: 300, close: 16 }, terrace);
   for (let i = 0; i < 9; i++) {
     P.part('storey ' + (i + 1), { near: i < 3 ? 260 : 320, close: i < 2 ? 16 : 14 }, (g) => storey(g, i));
@@ -40,11 +40,15 @@ function* terrace(g) {
   balustrade(g, 23.9, 3.4, h);
   yield;
   // stairs between nagas on all four sides, the widest to the lake
-  for (const [t, d] of [[0, 23.8], [90, 24.3], [180, 23.8], [-90, 24.3]]) g.at(0, 0, d, t, 1, (g) => { // prettier-ignore
-    const n = 13; // prettier-ignore
-    g.move(0, 0, n * 0.32);
+  for (const [t, d] of [[0, 23.8], [90, 24.3], [180, 23.8], [-90, 24.3]]) {
+    // they begin before the moulding of the terrace, which swells out over them; a landing leads across it
+    g.push().turn(t).move(0, 0, d);
+    const n = 13, out = 0.75, w = t ? 4 : 6; // prettier-ignore
+    g.ink('marble', 0xd8cfc0, { age: 0.2 }).box(0, h - 0.3, out / 2 - 0.1, w, 0.305, out + 0.2, { under: true });
+    g.move(0, 0, n * 0.32 + out);
     nagaStair(g, n, t ? 4 : 6, { rise: h / n, tread: 0.32, heads: t ? 5 : 7 });
-  }, t); // prettier-ignore
+    g.pop();
+  }
 }
 /** a balustrade round a square, its middle line at b from the middle, gaps of half width q in the middle of each side: white, with gilt leaves like boundary stones */
 function balustrade(g, b, q, y, h = 0.95) {
