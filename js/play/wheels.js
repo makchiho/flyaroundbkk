@@ -376,8 +376,8 @@ export class Rig extends Thing {
       ask = Td / w.r - g.s.drag * w.N * cl(vl * 2, -1, 1);
     if (helped && !hand) {
       brake = min(brake, top * 0.96); // wheels that never lock
-      // and hardly spin, least of all while they have to hold a bend
-      const may = min(S.spins ?? 1.02, sqrt(max(0.06, 1.05 - ((w.fy || 0) / top) ** 2)));
+      // and hardly spin, least of all while they have to hold a bend: on a dry street an ordinary car just grips, in the wet it spins
+      const may = min(S.spins ?? (g.grip < 0.85 ? 1.02 : 0.98), sqrt(max(0.06, 1.05 - ((w.fy || 0) / top) ** 2)));
       if (!this.hand) ask = cl(ask, -top * may, top * may);
     }
     if (brake > 0)
