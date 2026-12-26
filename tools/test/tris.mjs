@@ -103,4 +103,12 @@ for (const [l, only] of [
     }
 const L = Object.entries(by).sort((a, b) => b[1][0] - a[1][0]);
 for (const [k, [n, d]] of a.includes('--all') ? L : L.slice(0, 40)) console.log(say(n), d.toFixed(1).padStart(6), k);
+// the frame with the most shadow: a hitch, if it is much more than the slice of js/shadows.js
+const top = run.reduce((a, T) => (sum(T, 'shadow')[0] > sum(a, 'shadow')[0] ? T : a));
+console.log('the frame with the most shadow:');
+for (const [k, [n, d]] of Object.entries(top)
+  .filter(([k]) => k.startsWith('shadow'))
+  .sort((a, b) => b[1][0] - a[1][0])
+  .slice(0, 12))
+  console.log(say(n), String(d).padStart(6), k);
 process.exit(0);
