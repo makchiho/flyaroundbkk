@@ -11,11 +11,14 @@ import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { BOATS } from './boats.js';
 import * as afloat from './afloat.js';
+import { AIRCRAFT } from './planes.js';
+import * as aloft from './aloft.js';
 import { carried } from './way.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
-const MODELS = { ...CARS, ...BOATS };
+import { shared } from './skin.js';
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT };
 const files = new URL('./data/', import.meta.url);
 export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
 const small = () => E.Q.near < 2000;
@@ -138,7 +141,7 @@ function heights(line, a, b) {
   return { from, step, top, land: L };
 }
 let flying = 0;
-function lay(E0, N0) {
+function lay(E0, N0, high = 0) {
   const r = small() ? WAY / 2 : WAY,
     list = [],
     keep = new Set(),
@@ -169,6 +172,12 @@ function lay(E0, N0) {
         list.push([d - 100, key, () => put(key, l, q)]);
     }
   }
+  // airfields are wide and flat, and seen from the air
+  const wide = (small() ? 2500 : 4200) + Math.min(4000, high * 5);
+  for (const [d, key, make] of aloft.things(E0, N0, wide)) {
+    keep.add(key);
+    if (!wanted.has(key)) list.push([d, key, make]);
+  }
   for (const [d, key, make] of afloat.piers(E0, N0, r * 1.1)) {
     keep.add(key);
     if (d < r && !wanted.has(key)) list.push([d - 100, key, make]);
@@ -178,6 +187,7 @@ function lay(E0, N0) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      aloft.remove(k);
       tieList.delete(k);
     }
   list.sort((a, b) => a[0] - b[0]);
@@ -370,10 +380,13 @@ export async function init() {
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
   afloat.init({ ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
+  const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
+  aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
   hooks.shift.push((dx, dz) => {
     way.shift(dx, dz);
     houses.shift(dx, dz);
+    aloft.shift(dx, dz);
   });
   transit.ready = true;
 }
@@ -384,10 +397,12 @@ export function update(dt, eye) {
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
-  if (turnOf++ % 6 === 0) lay(E0, N0);
+  if (turnOf++ % 6 === 0) lay(E0, N0, eye.y);
   begin(eye);
   trains(eye, t);
   transit.stat.boats = afloat.update(eye, t);
+  transit.stat.planes = aloft.update(eye, t);
+  shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);
   sleepers(eye);
   flush();
 }

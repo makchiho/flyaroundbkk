@@ -21,8 +21,8 @@ UTM = Transformer.from_crs(4326, 32647, always_xy=True)
 # id, longitude, latitude, name, direction of landing (degrees, clockwise from north), minutes between landings, who comes: j jets with one aisle,
 # w wide ones, p with airscrews
 PLACES = [
-    ("bkk", 100.750, 13.690, "สุวรรณภูมิ", "Suvarnabhumi", 194, 3, "jwjjw"),
-    ("dmk", 100.607, 13.912, "ดอนเมือง", "Don Mueang", 210, 4, "jjj"),
+    ("bkk", 100.750, 13.690, "สุวรรณภูมิ", "Suvarnabhumi", 14, 3, "jwjjw"),
+    ("dmk", 100.607, 13.912, "ดอนเมือง", "Don Mueang", 30, 4, "jjj"),
     ("cnx", 98.963, 18.767, "เชียงใหม่", "Chiang Mai", 0, 6, "jjpj"),
     ("hkt", 98.310, 8.113, "ภูเก็ต", "Phuket", 90, 5, "jwjj"),
     ("kbv", 98.986, 8.099, "กระบี่", "Krabi", 320, 12, "jjp"),

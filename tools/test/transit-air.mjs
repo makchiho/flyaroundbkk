@@ -25,7 +25,7 @@ for (const f of F) {
     let was = null,
       bad = 0;
     const [, kind, beats] = f.slots[k];
-    for (let x = -210; x < (beats + 0.5) * f.beat + 280; x += 0.1) {
+    for (let x = -340; x < (beats + 0.5) * f.beat + 280; x += 0.1) {
       const w = f.where(no, no * f.beat + x);
       if (w) {
         seen[w.stage] = (seen[w.stage] || 0) + 1;

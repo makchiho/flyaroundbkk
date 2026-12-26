@@ -3,6 +3,9 @@ import { readLines } from './lines.js';
 import { CARS } from './cars.js';
 import { BOATS, pier, slip } from './boats.js';
 import { Voyage } from './water.js';
+import { AIRCRAFT } from './planes.js';
+import { readAir } from './air.js';
+import { pieces } from './field.js';
 import { stretch, tie } from './way.js';
 import { STATIC } from './places.js';
 const files = new URL('./data/', import.meta.url);
@@ -11,10 +14,15 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { ...CARS, ...BOATS },
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT },
   PLACES = { ...STATIC, pier, slip };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
+let fields = null;
+const field = (id) =>
+  (fields ??= read('air.json').then((b) => readAir(JSON.parse(new TextDecoder().decode(b))))).then((F) =>
+    F.find((f) => f.id === id),
+  );
 const pack = (S) => {
   const a = S.arrays();
   return [
@@ -44,6 +52,16 @@ const does = {
   async water() {
     const { routes } = JSON.parse(new TextDecoder().decode(await read('water.json')));
     return [routes.map((d) => [d, new Voyage(d).pack()]), []];
+  },
+  async airways({ field: id }) {
+    return [(await field(id)).pack(), []];
+  },
+  // piece number n of what lies on the ground there; h: heights of the field, if the page had to find them
+  async ground({ field: id, n, h }) {
+    const f = await field(id);
+    f.h = h;
+    f.pieces ??= pieces(f);
+    return pack(f.pieces[n].make());
   },
   async car({ name, lod, table }) {
     return pack(MODELS[name].make(lod, letters(table)));

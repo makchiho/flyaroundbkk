@@ -27,7 +27,7 @@ export const PLANES = {
   w: { model: 'wide', touch: 70, off: 80, pull: 1.95, up: 7, base: 25, half: 31, round: 24, push: true, th: 'เครื่องบินลำตัวกว้าง', en: 'Wide-body airliner' }, // prettier-ignore
   p: { model: 'prop', touch: 54, off: 58, pull: 1.9, up: 6, base: 10.8, half: 14, round: 13, push: false, th: 'เครื่องบินใบพัด', en: 'Turboprop' }, // prettier-ignore
 };
-export const FINAL = 200, // seconds before touching down at which it comes in sight
+export const FINAL = 330, // seconds before touching down at which it comes in sight
   GONE = 230, // seconds after leaving the ground until it is out of sight
   DOWN = 300; // metres behind the threshold where the wheels touch
 const ease = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
@@ -158,7 +158,23 @@ export class Field {
   // everything about one kind of plane at one stand: the way in, the way back, the way out
   ways(i, kind) {
     const S = this.stands[i];
-    return (S.ways[kind] ??= this.make(S, PLANES[kind]));
+    return S.ways[kind] || (this.lazy ? null : (S.ways[kind] = this.make(S, PLANES[kind])));
+  }
+  // To work them out takes a third of a second for a large airport: done in the worker, and taken over by the page
+  pack() {
+    const c = (q) => q && { E: q.E, N: q.N, s: q.s };
+    return this.slots.map((s) => {
+      if (!s) return null;
+      const w = this.ways(s[0], s[1]);
+      return { ...w, come: c(w.come), back: c(w.back), gone: c(w.gone) };
+    });
+  }
+  take(packed) {
+    const c = (q) => q && new Course(q.E, q.N, q.s);
+    packed.forEach((w, i) => {
+      if (w) this.stands[this.slots[i][0]].ways[this.slots[i][1]] = { ...w, come: c(w.come), back: c(w.back), gone: c(w.gone) };
+    });
+    this.ready = true;
   }
   make(S, P) {
     const L = this.land,
@@ -262,11 +278,17 @@ export class Field {
     const n = this.slots.length;
     return n ? this.slots[((no % n) + n) % n] : null;
   }
-  each(t, f) {
-    if (!this.slots.length) return;
-    const last = Math.floor((t + FINAL) / this.beat);
+  // the flights that can be about at time t: from first(t) down to last(t)
+  first(t) {
+    return this.slots.length ? Math.floor((t + FINAL) / this.beat) : -1;
+  }
+  last(t) {
+    if (!this.slots.length) return 0;
     this.most ??= Math.max(0, ...this.slots.map((s) => (s ? s[2] : 0))) + 1;
-    for (let no = last; no >= last - this.most - Math.ceil((GONE + 60 + FINAL) / this.beat); no--) {
+    return this.first(t) - this.most - Math.ceil((GONE + 60 + FINAL) / this.beat);
+  }
+  each(t, f) {
+    for (let no = this.first(t); no >= this.last(t); no--) {
       const w = this.where(no, t);
       if (w) f(no, w);
     }
@@ -279,8 +301,9 @@ export class Field {
       x = t - no * this.beat,
       P = PLANES[kind];
     if (x < -FINAL) return null;
-    const W = this.ways(stand, kind),
-      off = (beats + 0.5) * this.beat; // it begins to run half way between two landings
+    const W = this.ways(stand, kind);
+    if (!W) return null;
+    const off = (beats + 0.5) * this.beat; // it begins to run half way between two landings
     if (x > off + P.off / P.pull + GONE) return null;
     Object.assign(w, { kind, stand, pitch: 0, roll: 0, gear: 1, h: 0, run: 1 });
     const L = this.land;
