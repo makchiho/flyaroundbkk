@@ -1,0 +1,351 @@
+// Limestone as a solid body: a number for every point in space, positive inside the rock and about as many metres as it is deep. Walls that lean
+// and hang over, the notch the sea has eaten at the foot, ledges, flutes of the rain, curtains of dripstone, caves: all of it is in this one
+// sum, so that the shape for the distance, the one near by and the one at arm's length agree, and so do the places where trees can stand.
+// Pure sums, no page needed: works in Node and in workers. js/th/karst.js makes parts of a place out of it.
+//
+//   field(rock) -> { f(x, y, z), top(x, z), inside(x, z), box }
+//   rock: { plan: [[x, z], ...]   outline at the foot, metres of the place
+//           h                     height of the crown over the zero of the place
+//           foot = -4             where the body ends below
+//           seed = 1
+//           lean = 0.10           metres the wall stands back for each metre it rises, on average (0: upright, below 0: it hangs over)
+//           notch = 3, tide = 1.1 how deep the sea has undercut it, and at what height most (notch 0: a rock on dry land)
+//           rough = 1             how wild the walls are
+//           ledges = 1            how much they step
+//           drip = 1              dripstone under what hangs over
+//           shoulder = 0.6        height at which the wall ends and the round crown begins, as a share of h
+//           round = 0.5           how far in the crown goes on rising, as a share of the half width
+//           peaks: [[x, z, h, r]] summits of their own: h over the zero, r metres wide; the crown rises to the highest of them
+//           relief: { x, z, step, w, rows: [...] }  heights of the crown, known from a survey, instead of the dome
+//           cuts: [{ pts: [[x, y, z, r], ...], rough }]           tunnels and caves: tubes taken out of the rock
+//           adds: [{ pts: [[x, y, z, r], ...], rough }]           and put on it
+//           gashes: [{ a: [x, z], b: [x, z], w, h, y = 0 }]       a cleft from a to b, w wide at its floor y and closed h above it: one side
+//                                                                 upright (left of the way from a to b), the other leaning against it
+//           profile: [[y, back], ...]                             how far the wall stands back at each height, besides all else
+//           planes: [{ at: [x, y, z], n: [x, y, z], r }]          what lies in front of the plane within r metres of `at` is split off
+//         }
+const { min, max, abs, sqrt, floor, hypot, sign } = Math;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
+  smooth = (a, b, x) => {
+    const t = clamp((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  },
+  smin = (a, b, k) => {
+    const h = max(k - abs(a - b), 0) / k;
+    return min(a, b) - h * h * k * 0.25;
+  };
+// ---- noise in space: -1 to 1, a hill and a hollow about every two units ----
+const T = new Uint8Array(512);
+{
+  let s = 20011;
+  const p = Array.from({ length: 256 }, (_, i) => i);
+  for (let i = 255; i > 0; i--) {
+    s = (Math.imul(s, 48271) >>> 0) % 2147483647;
+    const j = s % (i + 1);
+    [p[i], p[j]] = [p[j], p[i]];
+  }
+  for (let i = 0; i < 512; i++) T[i] = p[i & 255];
+}
+const GX = [1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0, 1, -1, 0, 0],
+  GY = [1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, 1, -1, -1],
+  GZ = [0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1, 0, 0, 1, -1];
+export function noise3(x, y, z) {
+  const i = floor(x), j = floor(y), k = floor(z), a = x - i, b = y - j, c = z - k, X = i & 255, Y = j & 255, Z = k & 255,
+    u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), w = c * c * c * (c * (c * 6 - 15) + 10),
+    A = T[X] + Y, B = T[X + 1] + Y, p = T[A] + Z, q = T[A + 1] + Z, r = T[B] + Z, s = T[B + 1] + Z; // prettier-ignore
+  const g = (h, x, y, z) => ((h &= 15), GX[h] * x + GY[h] * y + GZ[h] * z);
+  const l0 = g(T[p], a, b, c), l1 = g(T[r], a - 1, b, c), l2 = g(T[q], a, b - 1, c), l3 = g(T[s], a - 1, b - 1, c),
+    m0 = g(T[p + 1], a, b, c - 1), m1 = g(T[r + 1], a - 1, b, c - 1), m2 = g(T[q + 1], a, b - 1, c - 1), m3 = g(T[s + 1], a - 1, b - 1, c - 1); // prettier-ignore
+  const e0 = l0 + (l1 - l0) * u, e1 = l2 + (l3 - l2) * u, e2 = m0 + (m1 - m0) * u, e3 = m2 + (m3 - m2) * u, f0 = e0 + (e1 - e0) * v, f1 = e2 + (e3 - e2) * v; // prettier-ignore
+  return f0 + (f1 - f0) * w;
+}
+// metres to the outline, positive inside
+export function within(P, x, z) {
+  let near = 1e18,
+    on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const ax = P[j][0], az = P[j][1], dx = P[i][0] - ax, dz = P[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)), u = ax + dx * t - x, v = az + dz * t - z; // prettier-ignore
+    near = min(near, u * u + v * v);
+    if (az > z !== P[i][1] > z && x < ax + ((z - az) / dz) * dx) on = !on;
+  }
+  return on ? sqrt(near) : -sqrt(near);
+}
+// a map of numbers seen from above, read with straight lines in between
+class Sheet {
+  constructor(x0, z0, x1, z1, step, f) {
+    this.x = x0;
+    this.z = z0;
+    this.k = 1 / step;
+    this.step = step;
+    this.w = floor((x1 - x0) / step) + 2;
+    this.h = floor((z1 - z0) / step) + 2;
+    this.a = new Float32Array(this.w * this.h);
+    for (let j = 0, q = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) this.a[q++] = f(x0 + i * step, z0 + j * step);
+  }
+  blur(times) {
+    const { w, h } = this;
+    for (; times > 0; times--)
+      for (const [s, n, o, m] of [
+        [1, w, w, h],
+        [w, h, 1, w],
+      ])
+        for (let j = 0; j < m; j++) {
+          let a = this.a[j * o];
+          for (let i = 1; i + 1 < n; i++) {
+            const q = j * o + i * s,
+              b = this.a[q];
+            this.a[q] = a * 0.25 + b * 0.5 + this.a[q + s] * 0.25;
+            a = b;
+          }
+        }
+    return this;
+  }
+  at(x, z) {
+    const { a, w } = this,
+      u = clamp((x - this.x) * this.k, 0, w - 1.001),
+      v = clamp((z - this.z) * this.k, 0, this.h - 1.001),
+      i = u | 0,
+      j = v | 0,
+      s = u - i,
+      t = v - j,
+      q = j * w + i;
+    return (a[q] * (1 - s) + a[q + 1] * s) * (1 - t) + (a[q + w] * (1 - s) + a[q + w + 1] * s) * t;
+  }
+}
+// metres from a tube along points with radii, negative inside
+const tube = (pts) => {
+  const n = pts.length,
+    lo = [0, 1, 2].map((k) => min(...pts.map((p) => p[k] - p[3]))),
+    hi = [0, 1, 2].map((k) => max(...pts.map((p) => p[k] + p[3])));
+  const far = (x, y, z) => hypot(max(lo[0] - x, 0, x - hi[0]), max(lo[1] - y, 0, y - hi[1]), max(lo[2] - z, 0, z - hi[2]));
+  return (x, y, z) => {
+    const e = far(x, y, z);
+    if (e > 12) return e;
+    let d = 1e9;
+    for (let i = 0; i < max(1, n - 1); i++) {
+      const a = pts[i], b = pts[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2],
+        t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)); // prettier-ignore
+      d = min(d, hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - a[3] - (b[3] - a[3]) * t);
+    }
+    return d;
+  };
+};
+// a value from a table [[at, value], ...] with smooth steps in between
+const along = (T, x) => {
+  let i = 0;
+  while (i < T.length - 2 && x > T[i + 1][0]) i++;
+  return T[i][1] + (T[i + 1][1] - T[i][1]) * smooth(T[i][0], T[i + 1][0], x);
+};
+// metres from a cleft with one upright and one leaning side, negative in it
+const gash = ({ a, b, w, h, y = 0 }) => {
+  const L = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, l = hypot(1, w / h); // prettier-ignore
+  return (X, Y, Z) => {
+    const s = (X - a[0]) * ux + (Z - a[1]) * uz,
+      t = (Z - a[1]) * ux - (X - a[0]) * uz; // to the right of the way
+    return max(-t, (t - w * (1 - (Y - y) / h)) / l, -s, s - L, y - Y);
+  };
+};
+const KEEP = new Map();
+/** The body of a rock. The same rock is worked out once and kept */
+export function field(rock) {
+  const key = JSON.stringify(rock),
+    was = KEEP.get(key);
+  if (was) return was;
+  if (KEEP.size > 24) KEEP.delete(KEEP.keys().next().value);
+  const o = make(rock);
+  KEEP.set(key, o);
+  return o;
+}
+function make(rock) {
+  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, ledges = 1, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
+  const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), M = 10, x0 = min(...xs) - M, x1 = max(...xs) + M, z0 = min(...zs) - M, z1 = max(...zs) + M, size = max(x1 - x0, z1 - z0); // prettier-ignore
+  const S = clamp(h / 62, 0.22, 1.15), // small rocks have small forms
+    o = seed * 17.137;
+  const D = new Sheet(x0, z0, x1, z1, clamp(size / 150, 0.6, 4), (x, z) => within(plan, x, z)).blur(size > 60 ? 2 : 1);
+  let deep = 0;
+  for (const d of D.a) deep = max(deep, d);
+  const R = max(3, deep * round),
+    crown = (x, z) => {
+      const d = D.at(x, z);
+      let t;
+      if (relief) {
+        const u = clamp((x - relief.x) / relief.step, 0, relief.w - 1.001), v = clamp((z - relief.z) / relief.step, 0, relief.rows.length / relief.w - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * relief.w + i, r = relief.rows; // prettier-ignore
+        t = (r[q] * (1 - a) + r[q + 1] * a) * (1 - b) + (r[q + relief.w] * (1 - a) + r[q + relief.w + 1] * a) * b;
+      } else {
+        let H = h;
+        if (peaks.length) {
+          H = h * shoulder;
+          for (const [px, pz, ph, pr] of peaks) H = max(H, h * shoulder + (ph - h * shoulder) * (1 - smooth(0, 1, hypot(x - px, z - pz) / pr)));
+        }
+        const e = clamp(d / R),
+          k = sqrt(max(0, 1 - (1 - e) * (1 - e)));
+        t = h * shoulder + (H - h * shoulder) * k;
+        if (peaks.length) t = min(t, h * shoulder * (0.72 + 0.28 * k) + (H - h * shoulder) * k);
+      }
+      // a field of humps, blades and pits
+      t += S * rough * (9 * noise3(x / 34 + o, 3.3, z / 34) + 5 * noise3(x / 13, 7.7 + o, z / 13) + 2.2 * (1 - 3 * abs(noise3(x / 6, 1.1, z / 6 + o))));
+      return t;
+    },
+    C = new Sheet(x0, z0, x1, z1, clamp(size / 170, 0.7, 3), crown);
+  let high = 0;
+  for (const t of C.a) high = max(high, t);
+  // how far the wall stands back from the outline at this height
+  const wall = (x, y, z, t) => {
+    const low = noise3(x / 52 + o, y / 150, z / 52), bay = noise3(x / 21, y / 95 + o, z / 21), hollow = noise3(x / 19 + o, y / 13, z / 19 - o),
+      r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1); // prettier-ignore
+    let w = (profile ? along(profile, y) : 0) + y * (lean + 0.13 * low * rough) + S * rough * (4.2 * bay + 6.5 * smooth(0.1, 0.62, hollow) - 2.2 * smooth(0.15, 0.6, -hollow) - 1.25 * r1 * abs(r1) + 0.55 * r2);
+    if (ledges > 0)
+      for (let k = 1; k < 4; k++) {
+        const s = 5.2 * S * ledges * max(0, noise3(x / 33 + k * 9.1, k * 5.3 + o, z / 33) + 0.28);
+        if (s < 0.2) continue;
+        const l = t * (0.23 * k + 0.04) + 9 * S * noise3(x / 41, k * 3.7 - o, z / 41);
+        // flat on top, a lip that hangs over what is below it
+        w += s * smooth(l - 0.5, l + 0.9, y) - 0.4 * s * smooth(l - 11 * S, l - 1, y) * (1 - smooth(l - 0.6, l + 0.6, y));
+      }
+    if (notch > 0 && y < tide + 5) w += notch * max(0.15, 0.8 + 1.5 * bay + 0.8 * low + 0.25 * r2) * smooth(tide - 4.6, tide - 1.3, y) * (1 - smooth(tide + 0.7, tide + 2.5 + hollow, y));
+    return w;
+  };
+  const C_ = cuts.map((c) => [tube(c.pts), c.rough ?? 1]),
+    A_ = adds.map((c) => [tube(c.pts), c.rough ?? 1]),
+    G_ = gashes.map(gash),
+    P_ = planes.map((p) => ({ ...p, l: hypot(...p.n) }));
+  const f = (x, y, z) => {
+    const d = D.at(x, z),
+      t = C.at(x, z);
+    let v;
+    if (d < -M + 1) v = d;
+    else if (d > 26 + y * 0.35 && t - y > 14) v = min(d - 12, t - y);
+    else if (y - t > 14) v = t - y;
+    else {
+      // what hangs over drips: the underside is drawn down into teeth and curtains
+      let q = y;
+      if (drip > 0) {
+        const c = noise3(x / 3.4 + o, 0.5, z / 3.4), e = noise3(x / 1.35, 4.5 + o, z / 1.35), m = smooth(-0.15, 0.4, noise3(x / 27, y / 30, z / 27 + o)); // prettier-ignore
+        q += drip * m * (5.2 * max(0, c - 0.08) * (0.5 + S * 0.5) + 2.6 * max(0, e - 0.12) * smooth(-0.1, 0.3, c));
+      }
+      v = smin(d - wall(x, q, z, t), (t - q) * 0.75, 3.5 * S);
+    }
+    for (const [g, k] of A_) {
+      const e = g(x, y, z);
+      if (e < 8) v = -smin(-v, e + k * 1.3 * noise3(x / 5 + o, y / 9, z / 5), 1.2);
+    }
+    for (const p of P_) {
+      const X = x - p.at[0], Y = y - p.at[1], Z = z - p.at[2]; // prettier-ignore
+      if (hypot(X, Y, Z) < p.r) v = min(v, -(X * p.n[0] + Y * p.n[1] + Z * p.n[2]) / p.l + 0.12 * noise3(x / 3, y / 3, z / 3));
+    }
+    for (const g of G_) {
+      const e = g(x, y, z);
+      if (e < 6) v = min(v, e + 0.22 * noise3(x / 4, y / 6, z / 4));
+    }
+    for (const [g, k] of C_) {
+      const e = g(x, y, z);
+      if (e < 8) {
+        const teeth = k * 1.6 * max(0, noise3(x / 1.7, 9.5, z / 1.7) - 0.05);
+        v = smin(v, (teeth ? min(e, g(x, y + teeth * 1.8, z) + 9) : e) + k * (0.9 * noise3(x / 4.2, y / 5, z / 4.2) + 0.35 * noise3(x / 1.6, y / 2.4, z / 1.6)), 0.8);
+      }
+    }
+    return min(v, y - foot);
+  };
+  return { f, top: (x, z) => C.at(x, z), inside: (x, z) => D.at(x, z), box: [x0, foot, z0, x1, high + 3, z1], S, foot };
+}
+
+// ---- its skin ----
+const SLACK = 6; // the number grows at most so many times as fast as the way
+/**
+ * The skin of the body within a box, in cells of c metres that are counted from the zero of the place, so that boxes side by side meet.
+ * -> { n, P: places, N: normals, S: how open to the sky, D: how sheltered from the rain, I: corners of triangles }
+ */
+export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
+  const { f } = F,
+    i0 = Math.round(x0 / c) - 1, j0 = floor(y0 / c) - 1, k0 = Math.round(z0 / c) - 1, nx = Math.round(x1 / c) - i0 + 1, ny = Math.ceil(y1 / c) - j0 + 2, nz = Math.round(z1 / c) - k0 + 1; // prettier-ignore
+  const V = new Float32Array(nx * ny * nz),
+    at = (i, j, k) => (k * ny + j) * nx + i,
+    B = 6;
+  // blocks far from the skin are only asked once
+  for (let k = 0; k < nz; k += B)
+    for (let j = 0; j < ny; j += B)
+      for (let i = 0; i < nx; i += B) {
+        const I = min(nx, i + B), J = min(ny, j + B), K = min(nz, k + B), m = f((i0 + (i + I - 1) / 2) * c, (j0 + (j + J - 1) / 2) * c, (k0 + (k + K - 1) / 2) * c), // prettier-ignore
+          r = ((B - 1) / 2) * 1.733 * c,
+          all = abs(m) > r * SLACK + 5 * F.S ? sign(m) * 1e3 : 0;
+        for (let q = k; q < K; q++)
+          for (let p = j; p < J; p++) for (let e = i; e < I; e++) V[at(e, p, q)] = all || f((i0 + e) * c, (j0 + p) * c, (k0 + q) * c);
+      }
+  const P = [], N = [], O = [], H = [], I = [], cell = new Int32Array(nx * ny * nz).fill(-1); // prettier-ignore
+  const e = Math.min(0.5, c * 0.35);
+  let n = 0;
+  for (let k = 0; k + 1 < nz; k++)
+    for (let j = 0; j + 1 < ny; j++)
+      for (let i = 0; i + 1 < nx; i++) {
+        let sx = 0, sy = 0, sz = 0, m = 0, mask = 0; // prettier-ignore
+        const q = at(i, j, k);
+        const v = [V[q], V[q + 1], V[q + nx], V[q + nx + 1], V[q + nx * ny], V[q + nx * ny + 1], V[q + nx * ny + nx], V[q + nx * ny + nx + 1]];
+        for (let b = 0; b < 8; b++) if (v[b] > 0) mask |= 1 << b;
+        if (!mask || mask === 255) continue;
+        for (let a = 0; a < 8; a++)
+          for (let b = 1; b < 8; b <<= 1) {
+            if (a & b) continue;
+            const d = a | b;
+            if (v[a] > 0 === v[d] > 0) continue;
+            const t = clamp(v[a] / (v[a] - v[d]), 0.04, 0.96);
+            sx += (a & 1) + (b === 1 ? t : 0);
+            sy += ((a >> 1) & 1) + (b === 2 ? t : 0);
+            sz += (a >> 2) + (b === 4 ? t : 0);
+            m++;
+          }
+        const x = (i0 + i + sx / m) * c, y = (j0 + j + sy / m) * c, z = (k0 + k + sz / m) * c, // prettier-ignore
+          w = f(x, y, z);
+        let a = w - f(x + e, y, z), b = w - f(x, y + e, z), d = w - f(x, y, z + e); // prettier-ignore
+        const l = hypot(a, b, d) || 1;
+        ((a /= l), (b /= l), (d /= l));
+        // light that gets in: how far the rock stays away along the normal, and what hangs overhead
+        const g1 = -f(x + a * 1.6, y + b * 1.6, z + d * 1.6) / 1.6, g2 = -f(x + a * 5, y + b * 5 + 1, z + d * 5) / 5, // prettier-ignore
+          u1 = f(x + a * 0.7, y + 3, z + d * 0.7), u2 = f(x + a, y + 7.5, z + d), u3 = f(x + a * 1.4, y + 15, z + d * 1.4), // prettier-ignore
+          roof = max(smooth(-0.6, 0.7, u1), 0.85 * smooth(-0.8, 1.5, u2), 0.6 * smooth(-1, 2.5, u3));
+        cell[q] = n++;
+        P.push(x, y, z);
+        N.push(a, b, d);
+        O.push(clamp(0.16 + 0.42 * clamp(g1) + 0.5 * clamp(g2)) * (1 - 0.35 * roof));
+        H.push(roof);
+      }
+  // a quad across every edge that goes through the skin
+  const nxy = nx * ny;
+  for (let k = 1; k + 1 < nz; k++)
+    for (let j = 1; j + 1 < ny; j++)
+      for (let i = 1; i + 1 < nx; i++) {
+        const q = at(i, j, k), a = V[q] > 0; // prettier-ignore
+        for (const [s, u, w] of [
+          [1, nx, nxy],
+          [nx, nxy, 1],
+          [nxy, 1, nx],
+        ]) {
+          if (V[q + s] > 0 === a) continue;
+          const A = cell[q - u - w], B = cell[q - w], C = cell[q], E = cell[q - u]; // prettier-ignore
+          if (A < 0 || B < 0 || C < 0 || E < 0) continue;
+          a ? I.push(A, B, C, A, C, E) : I.push(A, C, B, A, E, C);
+        }
+      }
+  return { n, P, N, O, H, I };
+}
+
+// ---- where something can grow ----
+/** Places to stand on the rock: [[x, y, z, how level 0..1, how far from the edge of the crown], ...], about one every `every` metres */
+export function ledges(F, every, seed = 1) {
+  const { f, box } = F,
+    out = [];
+  let s = seed * 7919 + 13;
+  const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
+  for (let z = box[2]; z < box[5]; z += every)
+    for (let x = box[0]; x < box[3]; x += every) {
+      const X = x + dice() * every, Z = z + dice() * every, d = F.inside(X, Z); // prettier-ignore
+      if (d < -2) continue;
+      // down from the sky to the first rock
+      let y = F.top(X, Z) + 4, step = 1.1; // prettier-ignore
+      while (y > 3 && f(X, y, Z) < 0) y -= max(step, -f(X, y, Z) * 0.45);
+      if (y <= 3) continue;
+      for (let i = 0, a = y, b = y + step; i < 5; i++) f(X, (a + b) / 2, Z) > 0 ? (y = a = (a + b) / 2) : (b = (a + b) / 2);
+      const e = 0.8, gx = f(X + e, y, Z) - f(X - e, y, Z), gy = f(X, y + e, Z) - f(X, y - e, Z), gz = f(X, y, Z + e) - f(X, y, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
+      out.push([X, y, Z, -gy / l, d]);
+    }
+  return out;
+}
