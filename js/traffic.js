@@ -258,7 +258,9 @@ export function update(dt, eye) {
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
+        gone = v.fade ? Math.round(v.fade * 15) : 0, // where another player is, see js/play/online/apart.js
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
+      if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside
       if (!v.own)
         fleet.put(
@@ -273,9 +275,9 @@ export function update(dt, eye) {
           Math.atan(slope),
           -v.roll,
           -(v.run / MODELS[k].trim[0][2]) % 6.2832,
-          fl,
+          fl + 32 * gone,
         );
-      if (n < lights.MAX) {
+      if (n < lights.MAX && gone < 8) {
         const i = n++ * 8;
         list[i] = cx;
         list[i + 1] = y;

@@ -437,7 +437,7 @@ function traffic(e, dt) {
   if (sim && e.y < 160)
     for (const v of sim.cars) {
       const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
-      if (d > 90) continue;
+      if (d > 90 || v.fade > 0.5) continue;
       L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
