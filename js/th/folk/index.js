@@ -13,6 +13,7 @@ import { Minds, Person, REACH } from './mind.js';
 import { whoIs, dressFor } from './cast.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { lamps } from './lamps.js';
 import { Company } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
@@ -192,6 +193,14 @@ const outdoors = {
     );
   },
   site,
+  // what stands about and is not walked through: [{ x, z, yaw, size: [half length, half width, height], y }]
+  block: (key, list) => {
+    if (!list) return void solid.remove('folk ' + key);
+    const { x, z } = list[0],
+      boxes = list.flatMap((q) => [q.x - x, q.z - z, PI - q.yaw, q.size[0], q.size[1], q.y, q.y + q.size[2]]);
+    solid.add('folk ' + key, { x, z, boxes });
+  },
+  lamp: (x, y, z, low) => lamps.at(x, y, z, (a, b) => height(a, b, low)),
   // where the traffic has to wait: { x, z, y, r }
   hold: (list) => {
     const { guests } = traffic.sim;
@@ -259,7 +268,9 @@ function step(dt) {
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
   }
   outdoors.eye = eye;
+  lamps.begin();
   company.things(things, bodies);
+  lamps.end();
   things.end();
   for (const p of minds) {
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
@@ -301,6 +312,7 @@ function carry() {
 // a body for somebody who has just woken up
 function ready(p) {
   p.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+  if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;
   p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7);

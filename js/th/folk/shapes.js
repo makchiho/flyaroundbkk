@@ -1,7 +1,7 @@
 // The shapes of the things people hold, sit on and work with: plain numbers, no drawing, so it runs in Node too.
 // Metres. What is held has its grip at 0, 0, 0: y the way the thumb points along a handle, z out of the palm, x the way the fingers point.
 // What stands has the ground at y 0 and its front towards +z.
-//   SHAPES[name]() -> { pos, nrm, col, index }   col: r g b (linear 0..255), a: 255 takes the colour given to the single thing
+//   SHAPES[name]() -> { pos, nrm, col, index }   col: r g b (linear 0..255), a: 255 takes the colour given to the single thing, 128 shines at night
 const { sin, cos, hypot, floor, PI } = Math,
   TAU = 2 * PI;
 const STEEL = [150, 152, 156],
@@ -12,7 +12,8 @@ const STEEL = [150, 152, 156],
   STRAW = [168, 128, 66],
   GREEN = [40, 84, 18],
   TINT = [255, 255, 255, 255],
-  RED = [150, 14, 10];
+  RED = [150, 14, 10],
+  SHINE = [255, 196, 120, 128]; // a bulb: gives light after dark (lamps.js)
 class Shape {
   constructor() {
     this.pos = [];
@@ -274,9 +275,38 @@ function bricks() {
   return s;
 }
 // a small steel cart with a pot on the fire, a glass case, bowls and a parasol
+// a parked step-through motorbike, the kind that carries the whole country
+function moped() {
+  const s = S(),
+    DARK = [22, 22, 24],
+    CHROME = [170, 172, 176];
+  for (const z of [0.64, -0.6]) {
+    s.to(0, 0.28, z, [2, PI / 2]).lathe([[0.215, -0.028], [0.262, -0.036], [0.283, 0], [0.262, 0.036], [0.215, 0.028]], 22, BLACK); // prettier-ignore
+    s.lathe([[0.2, -0.022], [0.222, -0.026], [0.222, 0.026], [0.2, 0.022], [0.2, -0.022]], 22, CHROME).lathe([[0, -0.05], [0.05, -0.05], [0.055, 0], [0.05, 0.05], [0, 0.05]], 10, CHROME); // prettier-ignore
+    s.to();
+    for (let i = 0; i < 6; i++) s.tube([[0, 0.28, z], [0, 0.28 + 0.21 * cos(i * 1.047), z + 0.21 * sin(i * 1.047)]], 0.009, 4, CHROME); // prettier-ignore
+  }
+  const arc = (z, r, a, b, w) => Array.from({ length: 7 }, (_, i) => { const t = a + ((b - a) * i) / 6; return [0, 0.28 + r * cos(t), z + r * sin(t), i % 6 ? w : w * 0.5]; }); // prettier-ignore
+  s.tube(arc(0.64, 0.31, -1.5, 0.9, 0.055), 0.05, 8, TINT);
+  for (const x of [-0.085, 0.085]) s.tube([[x, 0.84, 0.47], [x, 0.27, 0.65]], 0.019, 6, CHROME).tube([[x, 0.3, 0.02], [x, 0.28, -0.6]], 0.018, 5, DARK).tube([[x * 1.15, 0.62, -0.42], [x * 1.15, 0.3, -0.58]], 0.028, 6, CHROME); // prettier-ignore
+  // engine, exhaust, what one stands on
+  s.to(0, 0.34, 0.06).box(0.2, 0.17, 0.3, DARK).to(0, 0.37, 0.25, [0, PI / 2]).lathe([[0, -0.08], [0.065, -0.08], [0.07, 0.08], [0, 0.09]], 10, CHROME); // prettier-ignore
+  s.to().tube([[0.1, 0.3, 0.24, 0.016], [0.13, 0.22, 0.05, 0.018], [0.15, 0.25, -0.25, 0.024], [0.155, 0.32, -0.42, 0.046], [0.155, 0.38, -0.84, 0.042], [0.155, 0.382, -0.85, 0.01]], 0.03, 8, CHROME); // prettier-ignore
+  s.tube([[-0.24, 0.27, 0.1], [0.24, 0.27, 0.1]], 0.014, 5, BLACK).tube([[-0.1, 0.27, -0.02], [-0.17, 0.005, -0.06]], 0.011, 5, DARK).tube([[0.1, 0.27, -0.02], [0.17, 0.005, -0.06]], 0.011, 5, DARK); // prettier-ignore
+  // the painted parts: spine, shields for the legs, tail, nose
+  s.tube([[0, 0.9, 0.46, 0.05], [0, 0.66, 0.4, 0.062], [0, 0.5, 0.22, 0.07], [0, 0.52, 0.02, 0.085], [0, 0.62, -0.14, 0.1], [0, 0.68, -0.5, 0.1], [0, 0.75, -0.8, 0.05], [0, 0.76, -0.86, 0.012]], 0.07, 10, TINT); // prettier-ignore
+  for (const x of [-1, 1]) s.to(x * 0.13, 0.62, 0.42, [0, -0.32]).box(0.13, 0.44, 0.022, TINT).to(x * 0.2, 0.58, 0.39, [0, -0.32]).box(0.02, 0.36, 0.07, TINT); // prettier-ignore
+  s.to(0, 0.95, 0.47).ball(0.105, 8, TINT, 0.95).to(0, 0.95, 0.572, [0, PI / 2]).lathe([[0, 0.012], [0.05, 0.01], [0.066, 0], [0.066, -0.02]].reverse(), 12, [215, 220, 224]); // prettier-ignore
+  // seat, bars, mirrors, light and plate
+  s.to().tube([[0, 0.72, 0.1, 0.03], [0, 0.745, 0.02, 0.085], [0, 0.765, -0.2, 0.105], [0, 0.79, -0.5, 0.1], [0, 0.82, -0.7, 0.05], [0, 0.825, -0.72, 0.01]], 0.1, 10, DARK); // prettier-ignore
+  s.tube([[-0.35, 1.0, 0.33], [-0.22, 1.02, 0.4], [0, 1.0, 0.46], [0.22, 1.02, 0.4], [0.35, 1.0, 0.33]], 0.016, 6, BLACK); // prettier-ignore
+  for (const x of [-1, 1]) s.to().tube([[x * 0.35, 1.0, 0.33], [x * 0.25, 1.015, 0.385]], 0.021, 6, BLACK).tube([[x * 0.2, 1.02, 0.41], [x * 0.27, 1.17, 0.42]], 0.007, 4, BLACK).to(x * 0.29, 1.22, 0.42, [0, PI / 2]).lathe([[0, -0.012], [0.052, -0.01], [0.055, 0.008], [0, 0.014]], 12, BLACK); // prettier-ignore
+  s.to(0, 0.7, -0.865).box(0.13, 0.05, 0.02, RED).to(0, 0.55, -0.86, [0, 0.25]).box(0.21, 0.15, 0.006, WHITE);
+  return s;
+}
 function cart() {
   const s = S().to(0, 0.62, 0).box(1.25, 0.5, 0.62, STEEL).to(0, 0.885, 0).box(1.32, 0.03, 0.68, [175, 177, 180]);
-  for (const x of [-0.45, 0.45]) s.to(x, 0.24, 0.33, [2, PI / 2]).lathe([[0, -0.02], [0.22, -0.02], [0.24, 0], [0.22, 0.02], [0, 0.02]], 16, BLACK); // prettier-ignore
+  for (const x of [-0.45, 0.45]) s.to(x, 0.24, 0.33, [0, PI / 2]).lathe([[0, -0.02], [0.22, -0.02], [0.24, 0], [0.22, 0.02], [0, 0.02]], 16, BLACK); // prettier-ignore
   s.to(-0.06, 0.9, 0.12).lathe([[0.14, 0], [0.15, 0.02], [0.15, 0.18], [0.16, 0.19], [0.138, 0.19], [0.134, 0.15, [96, 48, 16]], [0, 0.15, [96, 48, 16]]], 18, STEEL); // prettier-ignore
   for (const [x, z] of FOUR) s.to(-0.43 + x * 0.2, 1.09, z * 0.24).box(0.018, 0.38, 0.018, STEEL);
   s.to(-0.43, 1.285, 0).box(0.44, 0.014, 0.52, [190, 200, 205]).to(-0.43, 1.08, 0).box(0.38, 0.008, 0.44, STEEL);
@@ -285,6 +315,7 @@ function cart() {
   s.to(0.31, 0.9, 0.08).lathe([[0.1, 0], [0.125, 0], [0.13, 0.02], [0.105, 0.025], [0.1, 0]], 16, BLACK).lathe([[0, 0.004], [0.06, 0.004], [0.05, 0.02], [0, 0.022]], 12, [40, 90, 190]); // prettier-ignore
   for (let i = 0; i < 4; i++) s.to(0.31 + 0.115 * cos(i * 1.57 + 0.8), 0.92, 0.08 + 0.115 * sin(i * 1.57 + 0.8)).box(0.02, 0.05, 0.02, BLACK);
   s.to(0.62, 0, -0.3).tube([[0, 0.3, 0], [0, 2.3, 0]], 0.018, 6, STEEL); // prettier-ignore
+  s.to(0.02, 1.69, 0.05).ball(0.045, 4, SHINE, 1.15).to().tube([[0.02, 1.75, 0.05], [0.02, 2.2, 0.02]], 0.004, 4, BLACK).to(0.02, 1.76, 0.05).lathe([[0.022, -0.02], [0.022, 0.02], [0, 0.03]], 8, BLACK); // prettier-ignore
   s.to(0.1, 0, -0.05).lathe([[1.05, 1.98], [0.7, 2.14], [0.35, 2.25], [0, 2.3]], 12, TINT).lathe([[0, 2.285], [0.35, 2.235], [0.7, 2.125], [1.045, 1.965]], 12, TINT); // prettier-ignore
   return s;
 }
@@ -331,6 +362,7 @@ export const SHAPES = {
   // ---- standing about ----
   cart,
   stool: () => stool(0.45),
+  moped,
   low: () => stool(0.28),
   table,
   bowlOn: () => bowl(S(), 0.088, 0.07, WHITE, [120, 62, 16]),
