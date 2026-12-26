@@ -361,6 +361,7 @@ function offers(dt) {
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
     best = { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
+  else best = modes.get(play.mode)?.offer?.() ?? null;
   play.offer = best;
 }
 

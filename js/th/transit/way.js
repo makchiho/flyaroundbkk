@@ -17,6 +17,11 @@ export function carried(line, s) {
   for (const [a, b, l] of line.bridge) if (l > 0 && s > a && s < b && b - a > 9) return b - a > 700 ? 'deck' : 'bridge';
   return 'bank';
 }
+// where others have built what carries the rails
+const theirs = (line, s) => {
+  const { bare = 1e9, rails: r } = line.hand || {};
+  return s >= bare - 0.1 || (!!r && s > r[0] - 0.1 && s < r[1] + 0.1);
+};
 const spanOf = (line, s) => line.bridge.find(([a, b, l]) => l > 0 && s > a && s < b);
 
 export function stretch(line, a, b, top, ground) {
@@ -36,14 +41,14 @@ export function stretch(line, a, b, top, ground) {
     };
   // stops: finer where the line bends or the tracks part
   const cuts = [a],
-    bare = line.hand?.bare ?? 1e9;
+    borders = [line.hand?.bare ?? 1e9, ...(line.hand?.rails || [])];
   while (cuts[cuts.length - 1] < b - 0.01) {
     const s = cuts[cuts.length - 1],
       R = Math.abs(c.bend(s + 5)),
       parting = Math.abs(line.apart(s + 10) - line.apart(s)) > 0.01;
     let e = Math.min(b, s + (R < 600 ? 7 : R < 2500 || parting ? 10 : 20));
     for (const [p, q, l] of line.bridge) if (l > 0) for (const x of [p, q]) if (x > s + 0.3 && x < e) e = x;
-    if (bare > s + 0.3 && bare < e) e = bare;
+    for (const x of borders) if (x > s + 0.3 && x < e) e = x;
     cuts.push(e);
   }
   for (let i = 0; i + 1 < cuts.length; i++) {
@@ -61,8 +66,8 @@ export function stretch(line, a, b, top, ground) {
         R1 = at(s1, B[2] ?? B[0], B[1]);
       S.face([R, R1, L1, L], [[s0, w ? w : B[0]], [s1, w ? w : B[2] ?? B[0]], [s1, w ? -w : A[2] ?? A[0]], [s0, w ? -w : A[0]]]); // prettier-ignore
     };
-    if (s0 >= bare - 0.1) {
-      // the ground is laid flush with the rails by somebody else
+    if (theirs(line, (s0 + s1) / 2)) {
+      // somebody else has laid the ground flush with the rails, or built the bridge
     } else if (how === 'bank' || how === 'tunnel') {
       const p = (o, up) => [
         [d0 + o, up, d1 + o],
@@ -124,13 +129,14 @@ export function stretch(line, a, b, top, ground) {
       strip(web[1], web[0]);
     }
     for (const k of tracks) rails(S, at, s0, s1, k * d0, k * d1);
-    if (how === 'bridge' && spanOf(line, (s0 + s1) / 2)) {
+    if (how === 'bridge' && !theirs(line, (s0 + s1) / 2) && spanOf(line, (s0 + s1) / 2)) {
       // timber walk between and beside the rails
       S.ink(K.mesh, 0x5d5a55, { more: 7 });
       for (const k of tracks) strip([k * d0 + 1.75, -0.15, k * d1 + 1.75], [k * d0 + 0.75, -0.15, k * d1 + 0.75]);
     }
   }
-  for (let s = Math.ceil(a / TIE) * TIE; s < Math.min(b, bare); s += TIE) {
+  for (let s = Math.ceil(a / TIE) * TIE; s < b; s += TIE) {
+    if (theirs(line, s)) continue;
     const d = line.apart(s);
     c.at(s, Q);
     for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {
@@ -172,7 +178,7 @@ function columns(line, a, b, top, ground, S, at) {
     };
   for (const [p, q, l] of line.bridge) {
     if (!(l > 0) || q - p <= 9 || q < a || p > b) continue;
-    if (carried(line, (p + q) / 2) !== 'bridge') continue;
+    if (carried(line, (p + q) / 2) !== 'bridge' || theirs(line, (p + q) / 2)) continue;
     const L = q - p,
       arched = line.arched && p < line.arched[1] && q > line.arched[0],
       n = Math.max(1, Math.round(L / (arched ? 24 : L > 60 ? 42 : 22))),
@@ -210,7 +216,7 @@ function columns(line, a, b, top, ground, S, at) {
   }
   // columns of a concrete viaduct every 30 m
   for (let s = Math.ceil(a / 30) * 30; s < b; s += 30) {
-    if (carried(line, s) !== 'deck') continue;
+    if (carried(line, s) !== 'deck' || theirs(line, s)) continue;
     const g = Math.min(-3, low(s) - 1);
     here(s, () => {
       S.ink(K.concrete, 0xa39f94);
