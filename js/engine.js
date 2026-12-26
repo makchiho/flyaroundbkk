@@ -1368,7 +1368,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && o.renderOrder < 0) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea')) {
       o.visible = false;
       hid.push(o);
     }

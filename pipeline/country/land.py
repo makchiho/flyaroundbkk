@@ -15,7 +15,7 @@ import os
 import pickle
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -28,8 +28,9 @@ import land_cover as cover
 import land_height
 import land_light
 import land_water as water
-from land_files import ROUGH, finer, metres, pack8, pack16, upward, write
-from land_sources import COVER, DEM, S2, SEASONS, TILE, Grid, Trees, corner
+import land_wide
+from land_files import ROUGH, finer, metres, pack8, pack16, read, unpack16, upward, write
+from land_sources import COVER, DEM, S2, TILE, Grid, Trees, corner
 
 REPO = Path(__file__).resolve().parent.parent.parent
 WORK = Path(os.environ.get("LAND_WORK", REPO / ".work" / "land"))
@@ -37,7 +38,7 @@ OUT = Path(os.environ.get("LAND_OUT", REPO / "th" / "land"))
 FINE = 2048  # points of cover and picture along a tile
 F = TILE / FINE  # 9.77 m
 H = TILE / 1024  # 19.5 m, the grid of the heights
-MARGIN = 512  # points of 9.77 m round a square: as far as the filters look
+MARGIN = 384  # points of 9.77 m round a square: as far as the filters look
 CITY = (-25500, -30000, 44500, 30000)  # Bangkok, flat at height 0 as it always was
 RAMP = 7000  # metres over which the land rises from it
 LEVEL_REACH = 400  # metres from the shore within which the height of the water is told
@@ -65,23 +66,29 @@ def wanted():
 
 
 # ---- what is the same for all tiles ----
-class Shared:
+class Light:
+    """What `painted` needs to know of the region."""
+
     def __init__(self):
+        z = np.load(WORK / "light.npz")
+        self.haze, self.woods, self.waters = z["haze"], z["woods"], z["waters"]
+        tone = WORK / "tone.json"
+        self.tone = json.loads(tone.read_text()) if tone.exists() else None
+
+
+class Shared(Light):
+    def __init__(self):
+        super().__init__()
         w = water.read(WORK / "water.pickle")
         self.__dict__.update(w)
-        self.ribbons = shapely.buffer(self.lines, self.width / 2, cap_style="round", quad_segs=2)
-        self.shape_tree, self.line_tree = shapely.STRtree(self.shapes), shapely.STRtree(self.ribbons)
+        self.shape_tree, self.line_tree = shapely.STRtree(self.shapes), shapely.STRtree(self.lines)
         self.along_tree = cKDTree(self.xy)
-        z = np.load(WORK / "light.npz")
-        self.haze = z["haze"]
         self.drawn = cover.Drawn(WORK / "src")
         src = WORK / "src"
         self.crops = {}
         for name, file, test in (("palm", "palm.zip", lambda a: (a == 1) | (a == 2)), ("coconut", "coconut.zip", lambda a: a > 0), ("rice", "rice20.tif", lambda a: a > 0), ("rubber", "rubber.zip", lambda a: a == 1)):
             if (src / file).exists():
-                self.crops[name] = cover.Sheets(src / file, test)
-        tone = WORK / "tone.json"
-        self.tone = json.loads(tone.read_text()) if tone.exists() else None
+                self.crops[name] = cover.Sheets(src / file, test, blocks=200 if name == "rubber" else 0)
 
 
 # ---- water of a square ----
@@ -125,7 +132,8 @@ class Wet:
         box = shapely.box(*grid.box)
         i, j = S.shape_tree.query(box), S.line_tree.query(box)
         i = i[shapely.intersects(S.shapes[i], box)]
-        self.shapes = np.concatenate([S.shapes[i], S.ribbons[j]])
+        ribbons = shapely.buffer(S.lines[j], S.width[j] / 2, cap_style="round", quad_segs=2)
+        self.shapes = np.concatenate([S.shapes[i], ribbons])
         self.kind = np.concatenate([S.kind[i], S.line_kind[j]])
         self.level = np.concatenate([S.level[i], np.full(len(j), np.nan, "f4")])
         # rivers and canals drawn as areas take their height from the line within, where there is one
@@ -161,14 +169,27 @@ class Wet:
             wet = dry == 0
             look[label[wet]] = name[wet]
             self.name = look[label]
-            place = np.zeros(label.max() + 1, "i8")
-            place[label[wet]] = np.flatnonzero(wet)
+            place = np.zeros(label.max() + 1, "i4")
+            place[label[wet]] = np.flatnonzero(wet).astype("i4")
             self.near = place[label]
         else:
             inn = np.full(grid.shape, 1e4, "f4")
             self.name, self.near = np.zeros(grid.shape, "i4"), None
         self.dist = np.where(dry > 0, -(inn - 0.5), out - 0.5) * grid.step
         self.flows, self.grid = flows, grid
+
+    def settle(self, G, high):
+        """Small standing water lies no higher than the lowest bare ground on its shore."""
+        box = shapely.bounds(self.shapes)
+        small = np.nonzero(~self.flows & (self.kind != water.SEA) & (np.maximum(box[:, 2] - box[:, 0], box[:, 3] - box[:, 1]) < 3000))[0]
+        if not len(small):
+            return
+        ring = np.repeat(shapely.get_exterior_ring(shapely.get_geometry(self.shapes[small], 0)), 16)
+        c = shapely.get_coordinates(shapely.line_interpolate_point(ring, np.tile(np.arange(16) / 16, len(small)), normalized=True))
+        if len(c) != len(ring):
+            return
+        i = np.clip(((c - [high.west, high.south]) / high.step).round().astype(int), 0, high.rows - 1)
+        self.level[small] = np.minimum(self.level[small], np.partition(G[i[:, 1], i[:, 0]].reshape(-1, 16), 2, 1)[:, 2] - 0.4)
 
     def surface(self, S, rows, cols):
         """Kind and height of the nearest water at some points of the fine grid."""
@@ -193,6 +214,14 @@ class Wet:
         return kind.astype("u1"), level.astype("f4")
 
 
+def lowered(G, kind, level, dist, flows):
+    """Rivers whose height was read between trees stand too high: brought down to the bare ground beside them, evenly along their course."""
+    floor = cv2.erode(np.where(np.abs(dist) < 120, G, 1e4).astype("f4"), np.ones((5, 5), "u1")) - 0.6
+    over = np.where(flows & (np.abs(dist) < 60) & np.isfinite(level) & (floor < 9000), level - floor, 0).clip(0, 12).astype("f4")
+    over = cv2.GaussianBlur(cv2.dilate(over, np.ones((13, 13), "u1")), (0, 0), 5)
+    return np.where(flows, np.maximum(level - over, 0), level)
+
+
 # ---- the flat city ----
 def ramp(grid):
     """0 in Bangkok's old area, 1 where the land is as high as it is."""
@@ -204,13 +233,17 @@ def ramp(grid):
 
 
 # ---- picture ----
+def blur(a, s):
+    return cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REFLECT)
+
+
 def tone(a):
     from_space = np.array([[-33.4, -21.9, -2.4], [264.8, 26.8, 11.8], [-116.9, 59.4, -29.0], [102.8, 146.4, 228.2], [15.8, 7.9, -4.6]], "f4")
     r = np.sqrt(np.clip(a / 4000, 0, 1.3))
     return from_space[0] + r @ from_space[1:]
 
 
-def painted(S, bands, grid, dist):
+def painted(S, bands, grid, dist, sharpen=0.55, wood=None):
     """Reflectance to the colours of the page: haze off, light as in Bangkok's picture, edges a little sharper, water even."""
     a = bands.astype("f4")
     # haze lies on a grid of 2.5 km
@@ -221,18 +254,36 @@ def painted(S, bands, grid, dist):
     for b in range(3):
         a[..., b] -= cv2.remap(cv2.GaussianBlur(S.haze[..., b], (0, 0), 0.7), X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     a = np.clip(a, 30, 16000)
+    # open water: near the shore the mean of what is there, further out the even colour of the region, which has no gaps
+    if dist.max() > 15:
+        w = ((dist > 25) & (bands[..., 0] > 0)).astype("f4")
+        out = np.maximum(land_height.step(dist, 250, 900), 1 - land_height.step(land_height.blur(w, 24), 0.02, 0.2))
+        around = [land_height.mean(a[..., b], w, 24)[0] for b in range(4)]
+        lies = land_light.glare(around[0], around[2], around[3])
+        for b in range(3):
+            even = cv2.remap(S.waters[..., b].astype("f4"), 4 * X + 1.5, 4 * Y + 1.5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            near = np.maximum(around[b] - lies, 0.4 * even)
+            a[..., b] += (near + (even - near) * out - a[..., b]) * land_height.step(dist, 15, 60)
+    # Mountains gather clouds, and what is left of them lies on the woods as grey veils and dark patches. Woods are one colour over miles: what
+    # is wider than a few crowns goes most of the way to it, the grain stays.
+    if wood is not None and wood.any():
+        m = (wood & (a[..., 0] > 30)).astype("f4")
+        there = blur(m, 7)
+        share = np.clip(there * 1.6 - 0.35, 0, 1) * m
+        for b in range(4):
+            usual = cv2.remap(S.woods[..., b], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            here = blur(a[..., b] * m, 7) / np.maximum(there, 1e-3)
+            off = here / usual
+            pull = 0.62 + 0.3 * land_height.step(np.abs(off - 1), 0.2, 0.6)
+            even = np.clip(a[..., b] / np.maximum(here, 30), 0.78, 1.45) * (usual * pull + here * (1 - pull))
+            a[..., b] += (even - a[..., b]) * share
     # a little sharper: the satellite's own blur, no halos on what is bright
-    soft = cv2.GaussianBlur(a, (0, 0), 1.1)
-    a = np.clip(a + 0.55 * (a - soft), a * 0.72, a * 1.35)
+    if sharpen:
+        soft = cv2.GaussianBlur(a, (0, 0), 1.1)
+        a = np.clip(a + sharpen * (a - soft), a * 0.72, a * 1.35)
     p = tone(a)
     if S.tone:
         p = np.stack([np.interp(p[..., i], S.tone["x"], S.tone["y"][i]) for i in range(3)], -1).astype("f4")
-    # open water: only its wide colours, the engine draws the rest
-    wide = land_height.step(dist, 15, 60)[..., None].astype("f4")
-    if wide.max() > 0:
-        w = (dist > 25).astype("f4")
-        q = np.stack([land_height.mean(p[..., i], w, 24)[0] for i in range(3)], -1)
-        p = p + (q - p) * wide
     return np.clip(p, 0, 255).astype("u1")
 
 
@@ -259,7 +310,7 @@ def rings(shapes, x0, y0):
     return out
 
 
-def square(S, A0, B0, size, only=None):
+def square(S, A0, B0, size):
     """All tiles of a square of size x size tiles, computed together."""
     west, south = corner(A0, B0)
     n = FINE * size + 2 * MARGIN
@@ -274,8 +325,7 @@ def square(S, A0, B0, size, only=None):
         trees = ex.submit(Trees.on, high)
         world = ex.submit(COVER.on, fine, cv2.INTER_NEAREST, 4)
         bands = ex.submit(S2.on, view, cv2.INTER_LINEAR, 6)
-        seasons = ex.submit(SEASONS.on, view, cv2.INTER_LINEAR, 4)
-        dem, trees, world, bands, seasons = (q.result() for q in (dem, trees, world, bands, seasons))
+        dem, trees, world, bands = (q.result() for q in (dem, trees, world, bands))
     dem = np.zeros(high.shape, "f4") if dem is None else dem.astype("f4")
     world = np.full(fine.shape, 80, "u1") if world is None else world
     bands = np.zeros((*view.shape, 4), "u2") if bands is None else bands
@@ -293,7 +343,9 @@ def square(S, A0, B0, size, only=None):
     dist = share(wet.dist)
     land = (dist < -10).astype("f4")
     G = land_height.bare(dem, share(np.isin(world, (10, 95))), share(world == 50), trees, land)
+    wet.settle(G, high)
     kind, level = wet.surface(S, at, at)
+    level = lowered(G, kind, level, dist, np.isin(kind, (water.RIVER, water.CANAL)))
     G = land_height.shore(G, dist, np.where(np.abs(dist) < 1000, level, np.nan), kind)
     up = ramp(high)
     # far out on the water the bank tells nothing
@@ -306,16 +358,44 @@ def square(S, A0, B0, size, only=None):
     sea10 = cv2.resize((kind == water.SEA).astype("u1"), (n, n), interpolation=cv2.INTER_NEAREST)[inner, inner] > 0
     dist10 = wet.dist[inner, inner]
     crops = {k: S.crops[k].on(view) if k in S.crops else np.zeros(view.shape, "u1") for k in ("rubber", "palm", "coconut", "rice")}
-    K = cover.classify(world[inner, inner], bands, seasons, crops, S.drawn.on(view), dist10, sea10, slope, high10, level10)
-    P = painted(S, bands, view, dist10)
+    K = cover.classify(world[inner, inner], bands, crops, S.drawn.on(view), dist10, sea10, slope, high10, level10)
+    P = painted(S, bands, view, dist10, wood=np.isin(world[inner, inner], (10, 95)))
     sizes = {}
     for a in range(size):
         for b in range(size):
             A, B = A0 + a, B0 + b
-            if only and (A, B) not in only:
-                continue
             sizes[A, B] = tile(A, B, G, level, kind, dist, wet, K, P, (MARGIN // 2 + 1024 * b, MARGIN // 2 + 1024 * a), (edge + FINE * b, edge + FINE * a))
     return sizes
+
+
+def heights_of(A, B):
+    """The heights of a finished tile, every 39 m; None if it is not there."""
+    path = OUT / "g" / f"{A}_{B}.png"
+    if not path.exists():
+        return None
+    return unpack16(read(path)["h"], 513)
+
+
+def meet(A, B, c):
+    """Takes over the edges of the neighbours that are there already, and lets the difference (a few centimetres) run out inwards."""
+    c = c.astype("f8")
+    fade = (1 - np.arange(12) / 12)
+    for dA, dB in ((-1, -1), (1, -1), (-1, 1), (1, 1), (-1, 0), (1, 0), (0, -1), (0, 1)):
+        n = heights_of(A + dA, B + dB)
+        if n is None:
+            continue
+        mine = (slice(None) if not dB else -1 if dB > 0 else 0, slice(None) if not dA else -1 if dA > 0 else 0)
+        theirs = (slice(None) if not dB else 0 if dB > 0 else -1, slice(None) if not dA else 0 if dA > 0 else -1)
+        d = n[theirs] - c[mine]
+        if dA and dB:
+            c[mine] += d
+        elif dA:
+            c[:, -12:] += (d[:, None] * fade[::-1]) if dA > 0 else 0
+            c[:, :12] += (d[:, None] * fade) if dA < 0 else 0
+        else:
+            c[-12:] += (d * fade[::-1, None]) if dB > 0 else 0
+            c[:12] += (d * fade[:, None]) if dB < 0 else 0
+    return np.round(c).astype("i4")
 
 
 def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
@@ -327,12 +407,13 @@ def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
     gy, gx = np.gradient(h, H)
     c = q[::2, ::2]
     c = np.where(np.hypot(gx, gy)[::2, ::2] > 0.12, (c + 2) // 4 * 4, c)
+    c = meet(A, B, c)
     more = np.round((q - finer(c)) / ROUGH).astype("i4")
     more[::2, ::2] = 0
     more[0], more[-1], more[:, 0], more[:, -1] = 0, 0, 0, 0
     steep = np.percentile(np.abs(more), 99) > 1.5
     t = (slice(s[0].start, s[0].stop, 2), slice(s[1].start, s[1].stop, 2))
-    near = np.abs(dist[t]) < LEVEL_REACH
+    near = dist[t] > -LEVEL_REACH  # all water, and the land beside it
     far = (slice(s[0].start, s[0].stop, 8), slice(s[1].start, s[1].stop, 8))
     w = metres(level[t])
     r = rings(wet.shapes, x0, y0)
@@ -383,36 +464,71 @@ def index():
 
 
 # ---- running ----
-SHARED = None
+# where people go first: longitude, latitude
+FIRST = [
+    (98.985, 18.79), (98.39, 7.89), (100.52, 13.75), (98.5, 8.27), (98.84, 8.03), (98.77, 7.74), (98.92, 18.80), (98.49, 18.59), (100.88, 12.93),
+    (100.57, 14.36), (100.05, 9.53), (99.95, 12.57), (99.53, 14.02), (101.37, 14.44), (102.10, 14.97), (99.83, 19.91), (98.44, 19.36), (99.70, 17.02),
+    (102.83, 16.43), (102.79, 17.41), (100.47, 7.01), (101.45, 12.57), (102.33, 12.08), (99.49, 18.29), (102.74, 17.88), (104.86, 15.23), (100.26, 16.82),
+    (99.33, 9.14), (99.96, 8.43), (104.72, 16.54), (97.97, 19.30), (98.53, 8.92), (99.82, 10.10), (99.18, 10.49), (98.63, 9.96), (99.04, 7.55),
+    (101.75, 16.88), (100.77, 18.78), (103.10, 14.99), (100.61, 14.80), (100.12, 15.70), (98.45, 14.98), (102.10, 12.61), (101.07, 13.36), (99.08, 6.62),
+]  # fmt: skip
 
 
-def work(job):
-    global SHARED
-    cv2.setNumThreads(1)
-    if SHARED is None:
-        SHARED = Shared()
-    t = time.time()
-    return job, square(SHARED, *job), time.time() - t
-
-
-def tiles(names, processes=int(os.environ.get("LAND_PROCESSES", 1))):
-    todo = {tuple(map(int, n.split(","))) for n in names} if names else {t for t in wanted() if not (OUT / "c" / f"{t[0]}_{t[1]}.webp").exists()}
-    jobs = {}
+def in_order(todo):
+    """Towns and famous places first, each with 30 km round it, then the rest by distance from them."""
+    p = land_sources.to_country(np.array(FIRST))
+    rank = {}
     for A, B in todo:
-        jobs.setdefault((A // 2 * 2, B // 2 * 2, 2), set()).add((A, B))
-    say(f"{len(todo)} tiles in {len(jobs)} squares")
-    done, size = 0, [0, 0]
-    with ProcessPoolExecutor(processes, max_tasks_per_child=40) as ex:
-        waiting = [ex.submit(work, (*j, only)) for j, only in sorted(jobs.items(), key=lambda q: (q[0][1], q[0][0]))]
-        for f in as_completed(waiting):
-            job, sizes, took = f.result()
-            done += 1
-            for a, b in sizes.values():
-                size[0] += a
-                size[1] += b
-            say(f"{done}/{len(jobs)} square {job[0]},{job[1]}: {took:.0f} s;", " ".join(f"{a // 1000}+{b // 1000}" for a, b in sizes.values()), f"kB; {sum(size) / 1e6:.0f} MB so far")
-            if done % 10 == 0:
-                index()
+        x, y = corner(A, B)
+        d = np.hypot(*(p - [x + TILE / 2, y + TILE / 2]).T)
+        near = np.nonzero(d < 30000)[0]
+        rank[A, B] = (0, near[0], d[near[0]]) if len(near) else (1, d.min() // 40000, d.min())
+    return sorted(todo, key=rank.get)
+
+
+def tiles(names):
+    """Each tile is a file of its own and written last: what is there is done, so this can be stopped and started again at any time."""
+    if names:
+        todo = [tuple(map(int, n.split(","))) for n in names]
+    else:
+        todo = in_order(t for t in wanted() if not (OUT / "c" / f"{t[0]}_{t[1]}.webp").exists())
+    say(f"{len(todo)} tiles")
+    size, S = [0, 0], None
+    cv2.setNumThreads(1)
+    for i, (A, B) in enumerate(todo):
+        if (OUT / "stop").exists():
+            say("stopped")
+            break
+        S = S or Shared()
+        t = time.time()
+        try:
+            sizes = square(S, A, B, 1)[A, B]
+        except Exception as e:  # one bad tile must not hold up the country; it is tried again on the next run
+            say(f"{A},{B} FAILED: {type(e).__name__} {str(e)[:200]}")
+            continue
+        size = [a + b for a, b in zip(size, sizes)]
+        say(f"{i + 1}/{len(todo)} {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
+        if i % 10 == 9:
+            index()
+    index()
+
+
+def wide(names):
+    """The whole region, and squares of 80 km near the country. Can be repeated while tiles are still to come."""
+    R = land_wide.Region(Light(), WORK, painted, say)
+    base = R.bare()
+    say("whole region:", land_wide.far(R, base, OUT))
+    there = set(index()["tiles"])
+    near = country().buffer(45000)
+    shapely.prepare(near)
+    side = land_wide.SIDE
+    box = lambda a, b: shapely.box(land_wide.WEST + side * a, land_wide.SOUTH + side * b, land_wide.WEST + side * (a + 1), land_wide.SOUTH + side * (b + 1))
+    todo = [tuple(map(int, n.split(","))) for n in names] or [(a, b) for a in range(-5, 8) for b in range(-12, 11) if near.intersects(box(a, b))]
+    size = 0
+    for i, (a, b) in enumerate(todo):
+        size += sum(land_wide.square(R, base, OUT, a, b, there))
+        if i % 10 == 9 or i == len(todo) - 1:
+            say(f"{i + 1}/{len(todo)} wide squares, {size / 1e6:.0f} MB")
     index()
 
 
@@ -424,5 +540,7 @@ if __name__ == "__main__":
         land_light.run(WORK / "light.npz", say)
     elif what == "tiles":
         tiles(names)
+    elif what == "wide":
+        wide(names)
     else:
         print(__doc__)
