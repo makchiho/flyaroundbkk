@@ -73,7 +73,7 @@ Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (no
   Windows machine, a real graphics card. `folkglsl` checks nothing where glslangValidator is missing.
 
 ## Known faults, worst first
-1. The whole frame on Yaowarat is over the budget of 4 million triangles: 4.5 million in `lite`, 7.2 to 7.6 in full. Ours are 0.17 and 0.35.
+1. The whole frame on Yaowarat in full quality is over the budget of 4 million triangles: 5.6 to 7.6 million (`lite`: 3.8 to 4.7). Ours are 0.35 and 0.17.
 2. The far crowd (beyond 17 m, drawn on the card) still walks through stalls; only the woken go round them.
 3. Faces of women are somewhat plain; hair of the small bodies is broad locks when looked at from half a metre.
 4. Small pokes of cloth at the hem of vests and shirts when somebody walks or sits.
