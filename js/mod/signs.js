@@ -900,7 +900,7 @@ function* buildings(cell, D) {
         W = D.a[i + 3] / 50,
         an = (ab / 65535) * 3.14159265,
         f = form(k, st, s, L, W, D.b[i + 1] / 20);
-      yield { x: x0 + (ax / 65535) * S, z: z0 - (ay / 65535) * S, y: D.ag ? D.ag[i / 2] : 0, L, W, H: f.wt, k, st, typed, s, hr: f.hr, c: Math.cos(an), n: Math.sin(an), front: (face) => (typed ? (fronts >> face) & 1 : isFront(true, face, L, W)) }; // prettier-ignore
+      yield { x: x0 + (ax / 65535) * S, z: z0 - (ay / 65535) * S, y: D.ag ? D.ag[i / 2] : 0, L, W, H: f.wt, foot: f.foot, k, st, typed, s, hr: f.hr, c: Math.cos(an), n: Math.sin(an), front: (face) => (typed ? (fronts >> face) & 1 : isFront(true, face, L, W)) }; // prettier-ignore
     }
   if (D.poly) {
     const { p, n, a, ag } = D.poly,
@@ -1368,7 +1368,11 @@ function dressHouse(r, b, out) {
       yaw = Math.atan2(w.nx, w.nz),
       x = w.x + w.nz * u,
       z = w.z - w.nx * u;
-    out.ac.push(x, b.H > 5 && R(i + 9) < 0.6 ? 3.3 : 0.5, z, yaw, 1, 1, 1, 0, 1, 1, 1, R(i + 13));
+    const foot = b.foot > 1.2 ? b.foot : 0, // a house on posts has no wall below
+      up = b.H - foot > 5 && R(i + 9) < 0.6;
+    if (w.front && !up) return; // there are the door and the porch
+    out.ac.push(x, foot + (up ? 3.3 : 0.3), z, yaw, 1, 1, 1, 0, 1, 1, 1, R(i + 13));
+    if (w.front || foot) return;
     if (R(i + 17) < 0.5) {
       const s = 0.9 + R(i + 21);
       out.plant.push(
