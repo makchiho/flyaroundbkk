@@ -4,7 +4,7 @@
 //   node tools/dev/sound/live.mjs NAME '{...}' [port]           records one scene to $W/live-NAME.wav and prints what was heard
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
 // A scene: { at: [lon, lat, yaw] or en: [E, N, yaw], mode: 'foot', how: {}, hour: 21, sec: 25, warm: 8, js: 'code before the tape runs',
-//   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
+//   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,13 +36,40 @@ async function prepare() {
     i.gas = hand.gas ?? Math.max(0, hand.move[1]);
     i.back = hand.back ?? Math.max(0, -hand.move[1]);
     i.kind = 'keys';
+    if (hand.auto) pilot(i, hand.auto);
+  };
+  // keeps to the left half of the street and to so many metres a second
+  const pilot = (i, want) => {
+    const { x, z, yaw, vx, vz } = play.me,
+      v = Math.hypot(vx, vz),
+      f = [Math.sin(yaw), -Math.cos(yaw)],
+      s = solid.street(x + f[0] * (6 + v * 0.7), z + f[1] * (6 + v * 0.7), 20);
+    if (!s) return;
+    const k = Math.sign(s.dx * f[0] + s.dz * f[1]) || 1,
+      off = Math.min(s.half * 0.5, 4),
+      tx = s.x + s.dz * k * off + s.dx * k * 3,
+      tz = s.z - s.dx * k * off + s.dz * k * 3,
+      e = Math.atan2(tx - x, -(tz - z)) - yaw;
+    i.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 1.6));
+    i.move = [i.steer, 0];
+    i.gas = v < want ? 1 : 0;
+    i.brake = v > want + 4;
   };
   const L = (window.L = { hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
   const say = console.error;
   console.error = (...a) => (L.bad.push(a.join(' ').slice(0, 300)), say(...a));
   // the sound's own share of the time: its update is one of the parts
   L.hands = (words) => {
-    Object.assign(hand, { move: [0, 0], run: false, brake: false, horn: false, steer: undefined, gas: undefined, back: undefined });
+    Object.assign(hand, {
+      move: [0, 0],
+      run: false,
+      brake: false,
+      horn: false,
+      steer: undefined,
+      gas: undefined,
+      back: undefined,
+      auto: 0,
+    });
     for (const w of words.split(/\s+/).filter(Boolean)) {
       const [k, v] = w.split('='),
         n = v === undefined ? 1 : +v;
@@ -51,7 +78,7 @@ async function prepare() {
       else if (k === 'a') hand.move[0] = -1;
       else if (k === 'd') hand.move[0] = 1;
       else if (k === 'yaw') camera.view.yaw = (n * Math.PI) / 180;
-      else if (/^(steer|gas|back)$/.test(k)) hand[k] = n;
+      else if (/^(steer|gas|back|auto)$/.test(k)) hand[k] = n;
       else if (/^(run|brake|horn)$/.test(k)) hand[k] = true;
       else once.add(k);
     }
@@ -108,13 +135,21 @@ async function prepare() {
       if (play.mode !== 'map') play.enter('map');
       const [x, z] = frame.toScene(ee, nn);
       C.t.set(x, 0, z);
-      if (play.jump) await play.jump(ee, nn, { mode: s.mode || 'foot', ...(p[2] !== undefined && { yaw: (p[2] * Math.PI) / 180 }), ...how });
+      if (play.jump)
+        await play.jump(ee, nn, { mode: s.mode || 'foot', ...(p[2] !== undefined && { yaw: (p[2] * Math.PI) / 180 }), ...how });
       else play.enter(s.mode || 'foot', { x, z, ...how });
     } else if (s.mode) play.enter(s.mode, how);
     // until it has all come and the player stands
     for (let k = 0; k < 160; k++) {
       await wait(150);
       if (k > 8 && !E.stat.want && E.idle() && (play.mode !== 'foot' || walk.body.time > 0)) break;
+    }
+    if (s.mode === 'drive') {
+      // onto the left lane, along the street
+      const q = solid.street(play.me.x, play.me.z, 80),
+        k = s.turn ? -1 : 1;
+      if (q) play.enter('drive', { ...how, again: true, x: q.x + q.dz * k * q.half * 0.5, z: q.z - q.dx * k * q.half * 0.5, yaw: Math.atan2(q.dx * k, -q.dz * k) }); // prettier-ignore
+      await wait(1500);
     }
     if (s.js) s.out = await (0, eval)(`(async()=>{${s.js}})()`);
     await wait((s.warm ?? 8) * 1000);
@@ -142,7 +177,12 @@ async function prepare() {
     let str = '';
     for (let i = 0; i < b.length; i += 32768) str += String.fromCharCode(...b.subarray(i, i + 32768));
     const w = sound.probe.world || {},
-      f = (o) => Object.fromEntries(Object.entries(o || {}).filter((e) => e[1] > 0.01).map(([k, v]) => [k, +v.toFixed(2)]));
+      f = (o) =>
+        Object.fromEntries(
+          Object.entries(o || {})
+            .filter((e) => e[1] > 0.01)
+            .map(([k, v]) => [k, +v.toFixed(2)]),
+        );
     return {
       pcm: btoa(str),
       rate: desk.ctx.sampleRate,
@@ -154,7 +194,17 @@ async function prepare() {
         gone: Math.round(Math.hypot(play.me.x - from.x, play.me.z - from.z)),
         speeds: seen.map((q) => q.v).join(' '),
         clock: +((desk.ctx.currentTime - c0) / ((performance.now() - p0) / 1000)).toFixed(3),
-        world: { room: w.room, region: w.region, hour: w.hour, town: +(w.town ?? 0).toFixed(2), road: +(w.road ?? 0).toFixed(2), trees: +(w.trees ?? 0).toFixed(2), wind: +(w.wind ?? 0).toFixed(2), sea: Math.round(w.sea), near: f(w.near) },
+        world: {
+          room: w.room,
+          region: w.region,
+          hour: w.hour,
+          town: +(w.town ?? 0).toFixed(2),
+          road: +(w.road ?? 0).toFixed(2),
+          trees: +(w.trees ?? 0).toFixed(2),
+          wind: +(w.wind ?? 0).toFixed(2),
+          sea: Math.round(w.sea),
+          near: f(w.near),
+        },
         beds: f(sound.probe.level),
         most: Object.fromEntries(['shots', 'loops', 'engines', 'beds'].map((k) => [k, Math.max(...seen.map((q) => q[k]))])),
         dropped: desk.count.dropped,
@@ -173,13 +223,28 @@ if (what === 'open') {
     more = rest.find((a) => a.startsWith('&')) || '',
     at = rest.find((a) => /^[\d.]+,[\d.]+$/.test(a)) || '100.5095,13.7408';
   const b = await chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+        '--autoplay-policy=no-user-gesture-required',
+      ],
     }),
     p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.setDefaultTimeout(400000);
   let n = 0;
-  p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ')));
-  p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && n++ < 40 && console.log('CONSOLE', m.text().slice(0, 300)));
+  p.on('pageerror', (e) =>
+    console.log('PAGEERROR', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ')),
+  );
+  p.on(
+    'console',
+    (m) =>
+      ['error', 'warning'].includes(m.type()) &&
+      !/GPU stall/.test(m.text()) &&
+      n++ < 40 &&
+      console.log('CONSOLE', m.text().slice(0, 300)),
+  );
   const load = async () => {
     const t = Date.now();
     await p.goto(`http://localhost:8800/sound/index.html?still&n=1&lite${more}&at=${at},160,0,25`);

@@ -468,7 +468,7 @@ function others(ear) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
   }
-  if (transit?.passing) passers.look(ear, clock.time(), transit.passing);
+  if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
 }
