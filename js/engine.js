@@ -5,11 +5,12 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, exposure, hour, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
+export { AIR, exposure, followClock, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
+import { wind } from './shade/wind.js';
 import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
@@ -47,6 +48,7 @@ export const G = {
   uStrike: v(new V3(0, 0.2, -1)), // towards the last stroke of lightning
   tCover: v(null), // what hangs overhead near the eye (rain.js)
   uCover: v(new V4(0, 0, 1 / 200, 0)),
+  uCoverY: v(0),
   tSky: v(null),
   tNoise: v(null),
   tS0: v(null),
@@ -59,13 +61,16 @@ export const G = {
   uBias: v(new V3()),
   uPx3: v(new V3()),
   uCloud: v(new V4(0.6, 0, 0, 0)), // cloud shade: cover threshold, drift east and south (km), strength
-  uGrade: v(0), // height of the ground round about, above which the glow of a town fades
   tLoc: v(null), // the light of signs, shops and avenues on their surroundings: four maps on one sheet (js/lightmap.js)
   uLocA: v(Array.from({ length: 4 }, () => new V4(1e6, 0, 1, 1))),
   uLocB: v(Array.from({ length: 4 }, () => new V4())),
   uLoc: v(new V4(1e6, 0, 1, 1)), // the whole sheet, laid over the town so that the map round the eye lies true (sheetFrom)
   uEye: v(new V3()),
   uFace: v(new V3()),
+  uWind: wind.uWind, // js/shade/wind.js
+  uGust: wind.uGust,
+  uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
 };
 const ZERO = v(new V3());
@@ -1517,6 +1522,7 @@ export async function init(canvas, small) {
     uCam: G.uCam,
     uSun: G.uSun,
     uSunCol: G.uSunCol,
+    uRain: G.uRain,
     uPx: v(new V2()),
     uNF: v(new V2()),
     uNight: G.uNight,
@@ -1980,7 +1986,6 @@ export function frame(dt, focus, dist) {
   renderer.info.reset();
   stats?.tick();
   high = e.y - land.at(e.x, e.z);
-  if (land.on) U.uGrade.value = land.at(focus.x, focus.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
       { x: west, y: south, nx, ny } = CITY.grid,
