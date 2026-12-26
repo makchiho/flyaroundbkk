@@ -5,6 +5,9 @@
 //   await T.pier(route, i, { off, along, up, turn, later })    the camera off a pier when a boat has come there `later` seconds ago
 //   await T.board(id, station, { kind, seat, no })             gets on the next train there;  T.inside(yaw from ahead, pitch)
 //   await T.field(id, { s, left, up, turn, after })            beside the runway, `after` seconds after a landing
+//   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
+//   await T.street(kind)                 sits down in a songthaew ('pickup') or tuk-tuk ('tuk') of the street near by
+//   await T.run(seconds)                 lets time pass
 const L = () => index.transit.lines;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 T.line = async (id) => {
@@ -120,4 +123,35 @@ T.cross = async (id, o = {}) => {
     o.fov,
   );
   return { i, ...q };
+};
+
+T.run = async (sec, dt = 0.1) => {
+  for (let t = 0; t < sec; t += dt) {
+    T.step(dt);
+    await nap(12);
+  }
+};
+T.people = async (id, st, before = 20, o = {}) => {
+  const l = await T.line(id),
+    q = l.stations.find((q) => q.en === st),
+    { coming } = await import(new URL('js/th/transit/waiting.js', document.baseURI).href);
+  const a = coming(q, T.clock + 60);
+  T.clock += 60 + a.in - before;
+  await T.beside(id, st, o);
+  await T.run(4);
+  await T.beside(id, st, o);
+  return { train: l.kindOf(a.no), way: a.way, crowd: index.transit.crowd?.() };
+};
+T.street = async (kind = 'pickup', o = {}) => {
+  const s = index.transit.street;
+  for (let i = 0; i < 40; i++) {
+    const v = s.about(900).find((v) => v.k === kind && v.v > 3);
+    if (v) {
+      s.take(v);
+      await T.run(o.sec ?? 2, 0.05);
+      return { v: v.v, on: play.mode, seat: index.transit.me.seat };
+    }
+    await T.run(2);
+  }
+  return 'none about';
 };

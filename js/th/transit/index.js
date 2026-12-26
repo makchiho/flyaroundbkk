@@ -465,7 +465,10 @@ export async function init() {
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
       parts.push(r.update);
-      return Promise.all([import('./riders.js'), import('./platform.js')]).then(([q, w]) => {
+      return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js')]).then(([q, w, v]) => {
+        v.init().catch(tell);
+        parts.push(v.update);
+        transit.street = v;
         q.init();
         w.init();
         actors.push(q.draw);

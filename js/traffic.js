@@ -169,7 +169,7 @@ function stream(eye, dens) {
   return sim.focus(eye.x, -eye.z, reach, dens);
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
-const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
+export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   ball = new THREE.Sphere(new THREE.Vector3(), 8);
@@ -179,6 +179,17 @@ const fwd = new THREE.Vector3();
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
 export const strays = [];
 export let lag = 0; // how far the simulation is behind the picture, seconds
+let rolled = false;
+/** thirty steps a second will do; in between everyone rolls straight on. Whoever rides along in the traffic asks for it earlier in the frame */
+export function roll(dt) {
+  rolled = true;
+  lag += Math.min(dt, 1.2);
+  while (lag >= 0.03) {
+    const t = Math.min(lag, 0.12);
+    sim.step(t);
+    lag -= t;
+  }
+}
 export function update(dt, eye) {
   const night = G.uNight.value,
     ss = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
@@ -194,13 +205,8 @@ export function update(dt, eye) {
     if (!fresh) sim.regulate(dens, null, true);
     seen = dens;
   }
-  // thirty steps a second will do; in between everyone rolls straight on
-  lag += Math.min(dt, 1.2);
-  while (lag >= 0.03) {
-    const t = Math.min(lag, 0.12);
-    sim.step(t);
-    lag -= t;
-  }
+  if (!rolled) roll(dt);
+  rolled = false;
   const far2 = (reach * 0.8) ** 2,
     hidden = (w) => {
       const x = w.e.X[0] - eye.x,
@@ -313,11 +319,15 @@ export function update(dt, eye) {
         }
     if (!b0)
       for (const f of strays)
-        f((k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
-          if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
-          if (n < lights.MAX && !MODELS[k].afloat)
-            list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
-        }, eye, dt);
+        f(
+          (k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
+            if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
+            if (n < lights.MAX && !MODELS[k].afloat)
+              list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
+          },
+          eye,
+          dt,
+        );
     marks.push(n);
   }
   close = marks[0];
