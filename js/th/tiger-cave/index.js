@@ -37,13 +37,14 @@ const W = 2;
 /** one flight with its landings and rails */
 function flight(g, f, ends = true) {
   const { a, b, u, v, n, start, end } = f, p = (t, s, y) => [a[0] + (b[0] - a[0]) * t - v * s, y, a[2] + (b[2] - a[2]) * t + u * s], h = W / 2, rise = (b[1] - a[1]) / n; // prettier-ignore
-  g.ink('concrete', 0xb8b2a4, { age: 0.65 });
+  g.ink('concrete', 0xb8b2a4, { age: 0.65 }).solid(false); // one walks on the slope of ramps(): so steep a stair would stop the feet at every step
   if (!g.fine) g.quad(p(0, h, a[1]), p(1, h, b[1]), p(1, -h, b[1]), p(0, -h, a[1]));
   else
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n, y0 = a[1] + k * rise, y1 = y0 + rise; // prettier-ignore
       g.quad(p(t0, -h, y0), p(t0, h, y0), p(t0, h, y1), p(t0, -h, y1)).quad(p(t0, h, y1), p(t1, h, y1), p(t1, -h, y1), p(t0, -h, y1)); // prettier-ignore
     }
+  g.solid(true);
   if (g.fine) {
     // cheeks, a hand's breadth higher than the steps
     for (const s of [-1, 1]) {
@@ -52,8 +53,11 @@ function flight(g, f, ends = true) {
     }
   }
   const flat = (q, y) => { const m = REST + h; g.push().move(q[0], y, q[2]).turn(turnTo(u, v)).box(0, -0.5, 0, W, 0.5, m * 1.4, { under: false }).pop(); }; // prettier-ignore
+  g.solid(false);
   if (ends) flat(end, end[1]);
-  void start;
+  // where the stair turns the landing reaches along this flight too, or there is a gap at the corner
+  flat(start, start[1] - 0.012);
+  g.solid(true);
   if (!g.shows(0.06)) return;
   g.ink('metal', 0xc8cac6, { age: 0.5 });
   const m = max(1, round(f.l / 1.9)); // prettier-ignore
@@ -62,6 +66,18 @@ function flight(g, f, ends = true) {
     for (const y of [1, 0.55]) g.tube([[...p(0, s, a[1] + y), 0.026], [...p(1, s, b[1] + y), 0.026]], 4); // prettier-ignore
   }
 }
+/** what one walks on: the slope through the middle of the treads, and landings without edges that would catch a foot */
+const ramps = (P, list) =>
+  P.bump({
+    floors: list.flatMap(({ a, b, u, v, n, start, end }) => {
+      const at = (q, s, t, y = 0) => [q[0] - (v * s * W) / 2 + u * t, q[1] + y, q[2] + (u * s * W) / 2 + v * t],
+        half = (b[1] - a[1]) / n / 2, r = (REST + W / 2) * 0.7, two = (A, B, C, D) => [[A, B, C], [A, C, D]]; // prettier-ignore
+      return [
+        ...two(at(a, 1, 0, half), at(a, -1, 0, half), at(b, -1, 0, half), at(b, 1, 0, half)),
+        ...[start, end].flatMap((q) => two(at(q, 1, -r), at(q, -1, -r), at(q, -1, r), at(q, 1, r))),
+      ];
+    }),
+  });
 /** a tiger of painted cement, sitting up, h to its ears, looking to +z */
 function tiger(g, h) {
   const O = 0xd88a2c, B = 0x241c18, C = 0xf0e4cc, ink = (c) => g.ink('plain', c, { age: 0.35 }); // prettier-ignore
@@ -122,6 +138,7 @@ export function* build(P) {
     ways: [{ pts: under(flights.slice(split)).map(([x, y, z]) => [x, y - 0.06, z]), w: 4.6, up: 24, down: 60 }, { pts: [[-189, TOP - 1.5, -2], [-189, TOP - 1.5, 58]], w: 10, up: 14, down: 70 }],
   }); // prettier-ignore
   // ---- the stair in six pieces ----
+  ramps(P, flights);
   for (let i = 0; i < flights.length; i += 3)
     P.part('stair ' + i, { near: 170, close: 30 }, (g) => {
       for (const f of flights.slice(i, i + 3)) flight(g, f, f !== flights[flights.length - 1]);
@@ -359,12 +376,12 @@ export function* build(P) {
     // the valley behind the wall, where the monks live under old trees
     P.path(g, [[-26, -47], [-48, -55], [-107, -77], [-145, -94], [-151, -110], [-143, -152], [-143, -176], [-147, -196], [-74, -198], [-36, -218], [-18, -215], [12, -182], [-4, -134], [-34, -98], [-48, -55]], 1.6, { mat: 'concrete', smooth: 2 }); // prettier-ignore
   });
-  P.part('valley stair', { near: 140 }, (g) => {
-    for (let i = 0; i + 1 < VALLEY.length; i++) {
-      const a = VALLEY[i], b = VALLEY[i + 1], l = hypot(b[0] - a[0], b[2] - a[2]), u = (b[0] - a[0]) / l, v = (b[2] - a[2]) / l; // prettier-ignore
-      flight(g, { a, b, u, v, l, n: max(2, round((b[1] - a[1]) / 0.2)), start: a, end: b }, true);
-    }
+  const down = VALLEY.slice(1).map((b, i) => {
+    const a = VALLEY[i], l = hypot(b[0] - a[0], b[2] - a[2]), u = (b[0] - a[0]) / l, v = (b[2] - a[2]) / l; // prettier-ignore
+    return { a, b, u, v, l, n: max(2, round(Math.abs(b[1] - a[1]) / 0.2)), start: a, end: b };
   });
+  ramps(P, down);
+  P.part('valley stair', { near: 140 }, (g) => down.forEach((f) => flight(g, f)));
   P.part('huts', { near: 160 }, (g) => {
     if (P.flat) return;
     [[-60, -90, 30], [-90, -120, 80], [-20, -120, 200], [-110, -170, 120], [-50, -180, 10], [-10, -160, 250]].forEach(([x, z, t], i) => g.at(x, P.ground(x, z), z, t, 1, (g) => stilt(g, { w: 3.4, l: 4.4, h: 1.2, seed: 60 + i }))); // prettier-ignore

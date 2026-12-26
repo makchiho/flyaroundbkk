@@ -4,6 +4,7 @@ import { CITY } from './city.js';
 import { EDGE } from './place.js';
 import { own } from './border.js';
 import { list } from './horizon.js';
+import { hooks } from './hooks.js';
 const { x: WEST, y: SOUTH } = CITY.grid, // country metres of the corner of square 0, 0
   SIDE = 5000;
 let map = null;
@@ -31,6 +32,12 @@ export const wanted = (d, R) => d < R + HALF;
 export const past = (d, R) => d - HALF > R * 1.12 + 1000;
 export { own }; // a square of Bangkok's own, whose tiles are the files data/t*.png
 export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);
+/** open sea and the like: no map tile will ever come for that place in country metres */
+hooks.bare = (E, N) => {
+  const a = Math.floor((E - WEST) / SIDE),
+    b = Math.floor((N - SOUTH) / SIDE);
+  return !!map && !own(a, b) && !map.has(a, b);
+};
 /** the squares of the country whose middle is within reach of a place in country metres: calls f(key, metres to the middle) */
 export function around(E, N, reach, f) {
   if (!map) return;
