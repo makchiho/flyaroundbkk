@@ -167,6 +167,7 @@ async function prepare() {
   desk.count.tell = (name, loud) => {
     const q = (L.heard[name] ??= [0, 0]);
     q[0]++;
+    L.when?.push(`${((performance.now() - L.from) / 1000).toFixed(1)} ${name} ${(20 * Math.log10(loud || 1e-9)).toFixed(0)}`);
     q[1] = Math.max(q[1], loud);
   };
   L.scene = async (s) => {
@@ -205,7 +206,7 @@ async function prepare() {
     }
     if (s.js) s.out = await (0, eval)(`(async()=>{${s.js}})()`);
     await wait((s.warm ?? 8) * 1000);
-    Object.assign(L, { ms: 0, n: 0, worst: 0, late: 0, reel: [], heard: {} });
+    Object.assign(L, { ms: 0, n: 0, worst: 0, late: 0, reel: [], heard: {}, when: [], from: performance.now() });
     const from = { x: play.me.x, z: play.me.z },
       c0 = desk.ctx.currentTime,
       p0 = performance.now(),
@@ -262,6 +263,7 @@ async function prepare() {
         dropped: desk.count.dropped,
         MB: Math.round(desk.count.bytes / 1e6),
         heard: Object.fromEntries(Object.entries(L.heard).sort((a, b) => b[1][1] - a[1][1]).map(([k, q]) => [k, `${q[0]}x ${(20 * Math.log10(q[1] || 1e-9)).toFixed(0)}`])), // prettier-ignore
+        when: L.when.filter((w) => !/bird|talk|indicator/.test(w)).join(', '),
         frame: { ms: +(L.ms / L.n).toFixed(2), worst: Math.round(L.worst), late: L.late, fps: Math.round(L.n / secs) },
         bad: L.bad,
       },
@@ -336,7 +338,20 @@ if (what === 'open') {
   await p.addInitScript(() => {
     window.NODES = {};
     const book = (k, n) => ((NODES[k] ??= new Set()).add(new WeakRef(n)), n);
-    for (const k of ['Gain', 'BiquadFilter', 'Panner', 'StereoPanner', 'Convolver', 'BufferSource', 'Analyser', 'Delay', 'ConstantSource', 'ChannelSplitter', 'ChannelMerger']) { // prettier-ignore
+    for (const k of [
+      'Gain',
+      'BiquadFilter',
+      'Panner',
+      'StereoPanner',
+      'Convolver',
+      'BufferSource',
+      'Analyser',
+      'Delay',
+      'ConstantSource',
+      'ChannelSplitter',
+      'ChannelMerger',
+    ]) {
+      // prettier-ignore
       const was = BaseAudioContext.prototype['create' + k];
       BaseAudioContext.prototype['create' + k] = function (...a) {
         return book(k, was.apply(this, a));

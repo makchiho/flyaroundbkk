@@ -247,7 +247,17 @@ export function volume(x) {
 
 // ---- for the other parts ----
 const nothing = { set: () => nothing, stop() {}, start: () => nothing };
-export const play = (name, how) => (playing && desk.shot(name, how)) || nothing;
+export const play = (name, how) => (playing && !(name === 'bump' && again(how)) && desk.shot(name, how)) || nothing;
+// Who leans on a wall or on another car touches it twenty times a second. Only a harder knock than the last is news; the rest is worn down.
+let knock = { t: -9, gain: 0 };
+function again(how) {
+  const t = desk.ctx?.currentTime ?? 0,
+    gain = how?.gain ?? 1,
+    left = knock.gain * exp((knock.t - t) / 1.1);
+  if (gain < left * 1.25) return true;
+  knock = { t, gain: max(gain, left) };
+  return false;
+}
 export const loop = (name, how) => new desk.Loop(name, how);
 export const engine = (kind, how) => new desk.Motor(kind, how);
 export const place = (node, how = {}) => (desk.ctx ? new desk.Place(node, how) : nothing);
@@ -427,7 +437,8 @@ function traffic(e, dt) {
   if (sim && e.y < 160)
     for (const v of sim.cars) {
       const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
-      if (d < 90) L.push([d * (live.has(v) ? 0.75 : 1), v]);
+      if (d > 90) continue;
+      L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
   const keep = new Set(L.slice(0, 4).map((q) => q[1]));
@@ -445,16 +456,27 @@ function traffic(e, dt) {
           x: v.x,
           y: v.h + 0.7,
           z: -v.y,
-          gain: 0.95,
+          gain: 0,
           own: false,
           seed: 1 + floor((v.sd ?? random()) * 900),
         })),
       );
     const a = m.was === undefined ? 0 : (v.v - m.was) / dt;
     m.was = v.v;
+    // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
+    m.here = min(1, (m.here ?? 0) + dt / 1.6);
     m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
     const lag = land.on ? land.at(v.x, -v.y) : 0;
-    m.set({ x: v.x, y: v.h + lag + 0.7, z: -v.y, rpm: revs(m.kind, v.v), load: m.pull, speed: v.v, surface: 'asphalt' });
+    m.set({
+      gain: 0.95 * m.here * m.here,
+      x: v.x,
+      y: v.h + lag + 0.7,
+      z: -v.y,
+      rpm: revs(m.kind, v.v),
+      load: m.pull,
+      speed: v.v,
+      surface: 'asphalt',
+    });
   }
   if (river) sail(e);
 }
@@ -469,21 +491,18 @@ function others(ear) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
   }
-  lid = cabin(ear);
+  lid = carriage();
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
 }
-// how much of the street stays outside: windows that are down in the third class, glass and cold air in a sleeper, a taxi seen from its seat
+// how much of the street stays outside a train: windows that are down in the third class, glass and cold air in a sleeper
 let lid = 0;
-const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 },
-  OPEN = /tuktuk|scooter|bike|moto|song|boat|tail|jet|kayak|cart|ferry/;
-function cabin(ear) {
+const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 };
+function carriage() {
   const [id, no] = transit?.transit?.mine?.split(':') ?? [],
     line = id && transit.transit.lines.find((l) => l.id === id);
-  if (line) return line.city ? 0.8 : (WINDOWS[line.kindOf?.(+no)] ?? 0.3);
-  const { me, ride, mode } = game ?? {};
-  return mode === 'drive' && ride && !OPEN.test(ride.id) && hypot(ear.x - me.x, ear.z - me.z) < 1.5 ? 0.7 : 0;
+  return !line ? 0 : line.city ? 0.8 : (WINDOWS[line.kindOf?.(+no)] ?? 0.3);
 }
 // and on the river the nearest boat that has one
 let boat = null;

@@ -493,6 +493,7 @@ export class Motor {
       });
     node.connect(line.g);
     this.real = { line, node, surface: '' };
+    count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
     line.g.gain.goal = undefined;

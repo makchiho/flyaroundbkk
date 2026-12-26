@@ -4,7 +4,7 @@
 . "$(dirname "$0")/env.sh"; cd "$R"
 declare -A S
 S[ridge-at-six]='{"en":[-184128,550591,60],"hour":6.6,"sec":32,"js":"for(const [s,f] of [[3,260],[12,420],[19,180]])setTimeout(()=>sound.play(\"gibbon\",{x:play.me.x+f*0.8,y:play.me.y+40,z:play.me.z-f*0.6}),(s+8)*1000)"}'
-S[storm-over-a-soi]='{"at":[100.5480,13.7265],"hour":18.3,"sec":40,"warm":0,"js":"const w=await get(\"js/mod/weather.js\");w.set(\"clear\");setTimeout(()=>w.set(\"rain\"),2000);setTimeout(()=>w.set(\"storm\"),14000)"}'
+S[storm-over-a-soi]='{"at":[100.5480,13.7265],"hour":18.3,"sec":40,"warm":0,"js":"const w=await get(\"js/mod/weather.js\");w.set(\"clear\");setTimeout(()=>w.set(\"rain\"),2000);setTimeout(()=>w.set(\"storm\"),14000);for(const [t,d] of [[4,5200],[13,3300],[20,2100],[27,1300],[33,520]])setTimeout(()=>w.strike({dist:d}),t*1000)"}'
 S[night-drive]='{"at":[100.5035,13.7566],"mode":"drive","how":{"ride":"taxi"},"hour":22.5,"sec":35,"warm":1,"js":"sound.radio.on(\"car\");sound.radio.tune(1)","do":[[1,""],[30,"auto=13"]]}'
 S[yaowarat-night]='{"en":[-2292,-458,60],"hour":20.5,"sec":30}'
 S[beach-evening]='{"at":[98.2950,7.8960],"hour":17.3,"sec":30}'

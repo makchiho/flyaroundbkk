@@ -12,14 +12,14 @@ The job: everything one hears, made in code with Web Audio. Nothing downloaded, 
 - `js/sound/bank/*.js`: how each of the 173 sounds is made (air, wild, town, hand, tools). Names and what they are: `js/sound/names.md`, written by `node tools/sound/names.mjs`.
 - `js/sound/rooms.js` (echoes), `voice.js` (wordless voices), `standing.js` (what famous places sound like, by hour, and the `rows.sounds` of `kit`), `passers.js` (trains, boats, planes from `passing()` of js/th/transit; stalls of js/th/roadside).
 - `js/sound/crowd.js`: the people one sees are the people one hears: a murmur as thick as the crowd (`people.nearby`), single voices from where they stand, and a voice for whoever talks to the player (`game.on('say')`). `js/sound/marks.js`: what stands at Bangkok's hand-made places, by hour.
-- A train that carries the player (`transit.mine`) is heard from inside: `rail.aboard`, fans, windows (`cabin()` in sound.js also closes a car seen from its seat). js/th/transit/noise.js blows the horns, `passers.js` does all the rest of a train.
+- A train that carries the player (`transit.mine`) is heard from inside: `rail.aboard`, fans, windows (`carriage()` in sound.js). js/th/transit/noise.js blows the horns, `passers.js` does all the rest of a train.
 - `js/play/radio/`: `list.js` the dial, `station.js` programme by the shared clock (all players hear the same bar), `song.js`, `theory.js`, `hands.js` how songs are written, `inst.js`, `drums.js` the band, `air.js` sounds of the bank inside a song, `mix.js` the desk of the record, `host.js` announcers without words, `score.js`, `under.js` music under stories, `cues.js` the small signs, `stations/*.js` one file each.
 - Eight fixed stations; seven more that stories give (`77.7`, `77.7-live`, `forest`, `morlam`, `baba`, `i-saew`, `khaen`): a mission writes the id into `gives.radio`, sound.js reads `play.story.book.s.radio` and the station appears on the dial. Never change the order in `list.js`: the number decides what is played.
 - Lines in other people's files: `tools/build.mjs` packs `sound/worker.js` and `sound/worklet.js`.
 
 ## How to look at it, and how to listen
 Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web Audio engine for Node, so that the very code of the page plays into a wav without a browser). Then:
-- **The running city in a browser, with a tape on the desk**: `node tools/dev/sound/live.mjs open 8811 &` (a minute or more, then it stays), the same on 8812, then `tools/dev/sound/scenes.sh [names]`: eleven scenes, from Yaowarat at night to a paddy, half on each page. Prints what was heard and how loud, writes tapes and one picture. `live.mjs NAME '{json}' PORT` records a scene of your own (at, hour, mode, a script for the hands, `auto=13` drives by itself along the lanes). `live.mjs cost PORT`: what the sound costs. `live.mjs stack PORT`: where a page is busy that does not answer. After a change of the game `reload`; after a change of live.mjs itself `quit` and `open`. The first look at anything belongs here.
+- **The running city in a browser, with a tape on the desk**: `node tools/dev/sound/live.mjs open 8811 &` (a minute or more, then it stays), the same on 8812, then `tools/dev/sound/scenes.sh [names]`: eleven scenes, from Yaowarat at night to a paddy, half on each page. Prints what was heard and how loud, writes tapes and one picture. `live.mjs NAME '{json}' PORT` records a scene of your own (at, hour, mode, a script for the hands, `auto=13` drives by itself along the lanes). `live.mjs cost PORT`: what the sound costs. `live.mjs stack PORT`: where a page is busy that does not answer. After a change of the game `reload`; the page is `?still`, so no lightning comes by itself (`weather.strike({ dist })`); after a change of live.mjs itself `quit` and `open`. The first look at anything belongs here.
 - `tools/dev/sound/report.py [-o out.png] [--max hz] a.wav ...`: LUFS, peak, octaves, spectrograms one above the other.
 - `tools/dev/sound/postcards.sh`: the mp3 files for a person in `docs/thailand/sounds/`.
 - `node tools/test/sound.mjs`: the test, 20 s. All sounds of the bank, ambience, dial, stations, seams. Run it after every change. `node tools/test/page.mjs`: the whole page in Node.
@@ -42,8 +42,9 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 2. Yaowarat is a wall of voices, as it is; perhaps 2 dB too loud beside everything else.
 3. Places without land samples (`none` in `hear()`) count as open country: only birds and wind.
 4. Once, after a script of a test had thrown, the player's place was not a number; sound.js now stays silent for that frame instead of dying. The cause was not found and it did not come back.
-5. Half steps against the harmony: 77.7 flute 14 % of its time, khim 9 %, forest flute 7 %; others under 4 %.
-6. The first bed of a place takes up to a second of the worker. Nothing stutters, but the sound comes late after a jump.
+5. The traffic sometimes makes a car on the lane where the player stands, four metres behind the back (Patong, 98.2950,7.8960). Its engine now comes up slowly; the car itself is a matter for `drive`.
+6. Half steps against the harmony: 77.7 flute 14 % of its time, khim 9 %, forest flute 7 %; others under 4 %.
+7. The first bed of a place takes up to a second of the worker. Nothing stutters, but the sound comes late after a jump.
 
 ## Decisions, and dead ends not to walk again
 - Measure stations **with** the announcer between the songs: for a day all of them were 6 to 9 dB too loud with three seconds of silence before, because only songs had been measured. The owner's tour was made from songs alone and does not have this fault.
