@@ -27,7 +27,7 @@ float rags(vec3 q) {
     if (run > .05) {
       float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 16.), vec2(.06711056, .00583715)))), sum = 0.;
       for (int i = 0; i < 9; i++) sum += rags(A + D * mix(a, b, (float(i) + j) / 9.));
-      float t = 1. - exp(-sum / 9. * run * .14 * dawn), mu = max(dot(D / far, uSun), 0.);
+      float t = 1. - exp(-sum / 9. * run * .075 * dawn), mu = max(dot(D / far, uSun), 0.);
       vec3 c = uSkyCol * 1.9 + uSunCol * max(uSun.y + .05, 0.) * (.35 + 1.2 * pow(mu, 6.));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, c, t * .9);
     }

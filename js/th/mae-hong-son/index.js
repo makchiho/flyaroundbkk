@@ -12,10 +12,10 @@ import { lotus, polygon, square, step } from '../kit/outline.js';
 import { lilies } from '../white-temple/lilies.js';
 import { breath } from './breath.js';
 import { reeds } from './reeds.js';
-import { place } from './place.js';
+import { LAKE as SHORE, place } from './place.js';
 export { place };
 const { sin, cos, max, min, round, hypot, PI } = Math;
-const LAKE = place.pads[3].poly, WATER = -1.45, PARK = -0.8; // prettier-ignore
+const LAKE = SHORE, WATER = -1.45, PARK = -0.8; // prettier-ignore
 // the way round the lake, from the road in the north-west to the road in the south-east
 const WAY = [[-50.3, -139.5], [-34.4, -136.3], [-6.7, -138.8], [11.7, -141.3], [25.1, -140.3], [37, -137], [48.9, -134.5], [63.4, -127], [72.2, -118], [80.6, -111.6], [106.4, -98.7], [112.9, -92.9], [117.3, -85.9], [123.1, -65.2], [124, -50.2], [121.4, -33], [115, -24.6], [101.8, -18.7], [87.5, -15.4], [80.7, -12.4], [73.5, -4.5]]; // prettier-ignore
 const WALLS = [
@@ -141,8 +141,8 @@ function quay(P, g) {
     g.ink('laterite', 0x9a8a78, { age: 0.6 });
     face(p(j, 0, -2.6), p(i, 0, -2.6), p(i, 0, y), p(j, 0, w));
     g.ink('granite', 0xb0a898, { age: 0.4 });
-    face(p(j, 0, w), p(i, 0, y), p(i, 1.1, y), p(j, 1.1, w));
-    if (g.fine) face(p(j, 1.1, w), p(i, 1.1, y), p(i, 1.1, y - 0.5), p(j, 1.1, w - 0.5));
+    face(p(j, 0, w), p(i, 0, y), p(i, 3.6, y), p(j, 3.6, w));
+    if (g.fine) face(p(j, 3.6, w), p(i, 3.6, y), p(i, 3.6, y - 0.5), p(j, 3.6, w - 0.5));
   }
 }
 const SIGN = (Q) => (Q.reduce((s, p, i) => { const q = Q[(i + 1) % Q.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? -1 : 1); // prettier-ignore
