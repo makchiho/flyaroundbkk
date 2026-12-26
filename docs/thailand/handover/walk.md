@@ -65,8 +65,9 @@ With pictures:
 ## Numbers
 - Jog reached in .48 s, sprint in another .48 s; from sprint to rest .53 s and 1.5 m; turning round .53 s jogging, .8 s sprinting. Gaps of 4 m from
   bare roof to bare roof, 3.5 m between parapets.
-- A whole step on the processor in Node, shared machine: Yaowarat 12 to 16 ms (traffic 4 to 6, streaming 3, play 2 to 2.5), Chiang Mai 5 ms. Body
-  4 us, camera 20 us. No measurement on a real graphics card exists.
+- A whole step on the processor in Node, shared machine, Yaowarat: 7.3 ms at 30 pictures a second, 6.3 at 60 (one in twenty over 10); it was 10 at
+  30. Of that traffic about 2.5, people 1.3, animals 1, streaming 1, play .6. No measurement on a real graphics card exists.
+- Profile: `FPS=60 node --cpu-prof tools/dev/walk/ingame.mjs ...`; the lines it blames are wrong after inlining, so check with a stopwatch.
 - Triangles on foot at a jog, worst frame of 4 s (`tools/test/tris.mjs ... --drive 20`, one slice of shadow, the simple picture): Yaowarat 3.7
   million, skywalk at Siam 3.4, river wall 2.3 and up to 3.5 with the mirror; 250 to 480 calls. Stills at full quality draw 5 to 6.7 million.
 - Small streets cost 100 to 200 ms of the 1.4 to 1.7 s a tile of an old town takes in the worker.

@@ -141,6 +141,10 @@ export class Minds {
         continue;
       }
       p.a = a;
+      if (w.away?.(a, p.i) && !p.with && !p.ridden) {
+        this.sleep(p); // a story takes its picture here
+        continue;
+      }
       this.one(p, dt, now, me);
       const settled = calm(p);
       // something has come up after all

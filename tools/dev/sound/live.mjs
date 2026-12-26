@@ -5,7 +5,7 @@
 //   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 15 s      ... stack [port]   where the page is busy
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
 // A scene: { at: [lon, lat, yaw] or en: [E, N, yaw], mode: 'foot', how: {}, hour: 21, sec: 25, warm: 8, js: 'code before the tape runs',
-//   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
+//   free: true for a boat, which wants no lane;   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -193,7 +193,7 @@ async function prepare() {
       await wait(150);
       if (k > 8 && !E.stat.want && E.idle() && (play.mode !== 'foot' || walk.body.time > 0)) break;
     }
-    if (s.mode === 'drive') {
+    if (s.mode === 'drive' && !s.free) {
       // onto the nearest lane of the traffic
       let q = null;
       for (let k = 0; k < 40 && !(q = lane(1)); k++) await wait(300);

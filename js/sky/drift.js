@@ -143,7 +143,7 @@ function share(x, z) {
     Math.min(1, trees * (south ? 0.15 : LEAVES[m]) * windy * dry * 0.55),
     Math.min(1, Math.min(trees, 0.6) * PETALS[m] * windy * dry * 0.4),
     ss(0.3, 0.9, now.smoke) * dry * 0.6,
-    evening * dry * warm * (damp ? 1 : 0.25) * Math.min(1, trees + 0.3) * (1 - ss(0.05, 0.3, here.town)) * 0.5,
+    evening * dry * warm * (damp ? 1 : 0.25) * Math.min(1, trees + 0.3) * (1 - ss(0.35, 0.7, here.town)) * 0.5,
   ];
 }
 export function step(dt, eye) {

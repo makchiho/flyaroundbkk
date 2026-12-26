@@ -235,8 +235,7 @@ export function build(P) {
 
   // ---- ground: lawns, ways, the pond ----
   P.part('ground', { solid: false, near: 260 }, (g) => {
-    for (const plan of [NORTH, SOUTH]) P.paving(g, plan, { mat: 'lawn', colour: 0x5a7f34, lift: 0.04, holes: plan === NORTH ? [POND] : undefined }); // prettier-ignore
-    P.paving(g, [[15.6, 51.7], [51.2, 43.5], [53.3, 36.5], [43.9, 19], [14, 1], [6, 11], [-1, 16], [4, 34], [9, 49]], { mat: 'lawn', colour: 0x5a7f34, lift: 0.05, cell: 4 }); // prettier-ignore
+    // the lawns are the grass of the land itself (ground in place.js)
     P.paving(g, SQUARE, { mat: 'setts', colour: 0xb0a698, lift: 0.07 });
     P.paving(g, [[-9, 55.6], [3.4, 53], [15.6, 51.7], [22, 79.3], [8, 77], [-6, 76.4]], { mat: 'slabs', colour: 0xb8aea0, lift: 0.06 }); // prettier-ignore
     const way = (line, w, o) => P.path(g, line, w, { mat: 'slabs', colour: 0xb4aa9c, lift: 0.08, ...o });
@@ -254,7 +253,7 @@ export function build(P) {
     way([[-8, 56], [-17, 54]], 2.6); // prettier-ignore
   });
   P.part('pond', { near: 200 }, (g) => {
-    P.basin(g, POND, -1.35, { rim: 0.5, high: 0.2, deep: 0.5, mat: 'rock', colour: 0x31504a });
+    P.basin(g, POND, -1.35, { calm: 0.9, rim: 0.5, high: 0.2, deep: 0.5, mat: 'rock', colour: 0x31504a });
     // a small bridge over its waist
     for (let i = 0; i < 8; i++) {
       const y = (k) => -1.12 + 0.7 * sin((PI * k) / 8), at = (k) => [-91.8 + (7.2 * k) / 8, y(k), -33.6 - (3.1 * k) / 8]; // prettier-ignore
@@ -289,9 +288,9 @@ export function build(P) {
   along(LOOP_S, -1.5, 5);
   along([[-3.4, 5.4], [-1, 7], [2.6, 6.2], [6.6, 1.2], [6, -1.4], [1, -2.6], [-1.6, -3.4], [-4, 3], [-3.4, 5.4]], 0.3, 4); // prettier-ignore
   beds.forEach((rows, k) =>
-    P.copies('flowers ' + k, { near: 26, close: 0, far: 190 }, (g) => {
+    P.copies('flowers ' + k, { near: 38, close: 0, far: 240 }, (g) => {
       g.solid(false);
-      if (!g.fine) return g.ink('petal', COPY, { p: 1 }).round([[0.36, 0.05], [0, 0.38]], 5); // prettier-ignore
+      if (!g.fine) return g.ink('leaf', 0x4f7a34).round([[0.34, 0], [0.33, 0.2]], 5).ink('petal', COPY, { p: 1 }).round([[0.33, 0.2], [0.24, 0.36], [0, 0.42]], 5); // prettier-ignore
       g.ink('leaf', 0x4f7a34).round([[0.24, 0], [0.33, 0.16], [0.2, 0.3], [0, 0.34]], 7); // prettier-ignore
       g.ink('petal', COPY, { p: 1, glow: 0.5 });
       for (let i = 0; i < 8; i++) g.ball(sin(i * 2.4 + k) * 0.06 * (i % 5), 0.32 + ((i * 3) % 4) * 0.035 + k * 0.03, cos(i * 2.4 + k) * 0.06 * (i % 5), 0.085, 0.07, 0.085, 5); // prettier-ignore
@@ -308,8 +307,9 @@ export function build(P) {
   for (const [k, x, z, h] of [
     ['shrub', -58, -36, 1.8], ['shrub', -73, -42, 2], ['shrub', -101, -46, 1.8], ['shrub', -84, -24, 1.6], ['frangipani', -88, -53, 4], ['shrub', -40, 98, 2], ['shrub', -46, 104, 1.8], ['shrub', -30, 104, 2],
     ['mast', -56, -52, 7], ['mast', -68, -53, 8], ['mast', -110, -52, 7], ['mast', -78, 116, 8], ['mast', -68, 86, 7], ['mast', -20, 131, 7],
-    ['rain2', -26, 72, 12], ['rain', -38, 70, 13], ['rain2', -44, 40, 12], ['rain', -40, 26, 12], ['rain2', 20, 100, 12], ['rain', 32, 100, 13], ['rain2', 28, -8, 12], ['rain', 44, 4, 12], ['rain2', 58, 20, 11], ['rain', -4, -24, 12], ['rain2', 12, -18, 12],
-    ['rain', -70, -72, 12], ['rain2', -104, -66, 11], ['rain', -122, -34, 12], ['rain2', -110, -14, 12], ['rain', -70, -2, 12], ['rain2', -64, 12, 12], ['rain', -84, 92, 12], ['rain2', -84, 112, 12], ['rain', -58, 136, 12], ['rain2', -30, 144, 12], ['rain', 46, 144, 13], ['rain2', 48, 120, 12],
+    // a few old trees of the cloud forest at the northern edge; the south stays open to the valleys
+    ['rain2', -44, 40, 9], ['rain', -52, 28, 10], ['rain2', 34, -14, 9], ['rain', 62, 8, 10], ['rain', -4, -30, 10], ['rain2', 14, -26, 9], ['rain', -70, -78, 10],  ['rain', -112, 30, 9],
+    ['shrub', -28, 72, 1.9], ['shrub', -34, 69, 1.6], ['shrub', 22, 98, 1.8], ['shrub', 34, 104, 1.6], ['shrub', 46, 118, 1.7], ['shrub', 47, 144, 1.8], ['shrub', 34, 160, 1.6], ['shrub', -84, 92, 1.8], ['shrub', -86, 112, 1.6], ['shrub', -60, 138, 1.8], ['shrub', -30, 142, 1.6], ['shrub', 84, 60, 1.7], ['shrub', 82, 82, 1.6],
   ]) P.tree(k, x, z, h); // prettier-ignore
   P.crowd(36, 60, 9, 4);
   P.crowd(46, 74, 6, 3);

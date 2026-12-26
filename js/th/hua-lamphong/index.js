@@ -318,8 +318,8 @@ function wing(P) {
     g.at(0, 3.42, 0.45, 0, 1, (g) => P.sign(g, ['ของหาย ได้คืน', 'LOST PROPERTY'], 3.6, 0.85, { back: 0x2f4a40, ink: 0xf3e4bc, night: 0.7 })); // prettier-ignore
     g.pop();
   });
-  P.lamp(HATCH, y + 3.2, LOW - 2.8, 0.9, 0xffd9a0);
-  P.lamp(HATCH, y + 2.6, LOW + 1.1, 0.9, 0xffc98a);
+  P.lamp(HATCH, y + 3.2, LOW - 2.8, 0.42, 0xffcf92);
+  P.lamp(HATCH, y + 2.6, LOW + 1.1, 0.4, 0xffc07a);
   P.copies('waiting', { near: 60 }, (g) => bench(g, 1.9, 'teak', 0x7a4e2c), [[HATCH - 4.6, y, LOW + 0.6, 0, 1], [HATCH + 2.9, y, LOW + 0.6, 0, 1]]); // prettier-ignore
 }
 // ---- floors, tracks ----

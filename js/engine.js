@@ -194,15 +194,18 @@ const warmed = new WeakSet(),
 // Until then whatever needs them stays out of the picture, for drawing with an unfinished one brings everything to a halt.
 const wanting = new Map(); // material -> what waits for it, and the layers it belongs to
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
-const twin = new WeakMap();
+const twin = new WeakMap(),
+  crowd = []; // everything in a scene, used again every frame
 function warm(most = 1) {
   let n = 0;
   for (const S of [scene, shadowScene, ...stages]) {
-    const all = S.children.slice();
-    for (let i = 0; i < all.length; i++) {
-      const o = all[i],
-        m = o.material;
-      if (o.children.length) all.push(...o.children);
+    let size = 0;
+    for (const o of S.children) crowd[size++] = o;
+    for (let i = 0; i < size; i++) {
+      const o = crowd[i],
+        m = o.material,
+        own = o.children;
+      for (let k = 0; k < own.length; k++) crowd[size++] = own[k];
       if (!m || !m.isShaderMaterial) continue;
       if (warmed.has(m)) {
         const w = wanting.get(twin.get(m) || m);
@@ -230,6 +233,7 @@ function warm(most = 1) {
       wanting.set(m, [[o, o.layers.mask]]);
       o.layers.mask = 0;
     }
+    crowd.length = size; // keeps nothing that has left
   }
   for (const [m, w] of wanting) {
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
