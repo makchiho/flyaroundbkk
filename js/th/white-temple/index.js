@@ -8,6 +8,7 @@ import { naga } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { cross, indented, lotus, polygon, square, step } from '../kit/outline.js';
 import { rings } from '../kit/chedi.js';
+import { glitter } from './glitter.js';
 export { place } from './place.js';
 const { sin, cos, PI, round, max, hypot } = Math;
 const FLOOR = 2; // height of the floor of the hall
@@ -347,6 +348,7 @@ function* set(g, x, z, turn, size, f) {
   g.pop();
 }
 export function build(P) {
+  P.skin(glitter());
   P.flood(0xe6efff, 1.25, 20);
   P.part('hall', { near: 340, close: 34 }, ubosot);
   P.part('bridge', { near: 220, close: 30 }, (g) => {
@@ -461,9 +463,9 @@ export function build(P) {
     P.paving(g, [[-74, 18], [-62, 16.5], [-59.4, 41], [-71, 43]], { mat: 'slabs', colour: 0xdcd0b0, lift: 0.065 }); // prettier-ignore
   });
   P.part('water', { near: 200 }, (g) => {
-    P.basin(g, POND, 0.12, { rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', colour: 0x3a5a52 });
-    P.basin(g, CANAL, 0.12, { rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
-    P.basin(g, MOAT, 0.12, { rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
+    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', colour: 0x3a5a52 });
+    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
+    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
   });
   // the white fence towards the road, with a flame on every post; the way in is left open
   const rail = [[-29.5, 69.6], [-3.4, 68.8], null, [3.8, 68.6], [8.6, 68.4], [11.6, 65.4], [19.6, 27], [27.5, -20], [35.4, -104]], fence = []; // prettier-ignore
