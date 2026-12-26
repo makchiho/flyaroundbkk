@@ -1,6 +1,8 @@
 // On foot: walking, running, jumping, climbing, swimming, falling over and getting up. Pure logic on js/play/solid.js, no three.js:
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
+import { O } from '../land/frame.js';
+import { kept } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -80,7 +82,9 @@ export function pavement(x, z, reach = 60) {
       if (top > y + 0.1) return free(px, pz, top, false);
       return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 ? [X, Z, q.y] : null;
     },
-    s = solid.street(x, z, reach);
+    // where a place made by hand has taken the map's streets away it has its own: right there then
+    own = !kept(x + O.x, -(z + O.z), 'road'),
+    s = own ? null : solid.street(x, z, reach);
   if (s) {
     const side = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1;
     // beside the carriageway, the near side first, a little up and down the street if something stands there
@@ -93,7 +97,7 @@ export function pavement(x, z, reach = 60) {
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
   }
-  // no street: the nearest free spot, in widening rings
+  // no street, or not the map's: the nearest free spot, in widening rings
   for (let r = 0; r < reach; r += 1.5)
     for (let a = 0; a < 12; a++) {
       const q = free(x + Math.sin((a * TURN) / 12) * r, z + Math.cos((a * TURN) / 12) * r);
