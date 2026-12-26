@@ -20,6 +20,7 @@ import {
   moveLength,
 } from '../js/play/online/wire.js';
 import { newCode } from '../js/play/online/words.js';
+import { Together, fare } from '../js/play/online/together.js';
 const only = process.argv[2] || '';
 let server;
 async function start(limits) {
@@ -72,6 +73,39 @@ const until = async (f, what, ms = 8000) => {
 const part = (b, why) => (b.net.leave(), (running = running.filter((x) => x !== b)), why);
 const all = () => running.forEach((b) => part(b));
 const other = (b, c) => b.net.others.get(c.net.tag);
+// a bot that takes part in things: what it was told is in b.told; b.at = where it is put, with b.v the speed there
+const partner = (o) => {
+  const b = bot(o);
+  b.told = [];
+  b.v = 0;
+  b.together = new Together({ net: b.net, clock: b.net.clock, tell: (what, g, ...more) => (b.told.push([what, g, ...more]), what === 'offer' && b.yes?.(g)) }); // prettier-ignore
+  b.me = { ...EMPTY, E: o.E, N: o.N, mode: o.mode ?? MODE.drive };
+  b.step = () => {
+    const dt = 1 / 30;
+    if (b.to) {
+      const d = Math.hypot(b.to[0] - b.me.E, b.to[1] - b.me.N),
+        v = Math.min(b.v, d * 1.5),
+        yaw = Math.atan2(b.to[0] - b.me.E, b.to[1] - b.me.N);
+      Object.assign(b.me, { yaw, vE: Math.sin(yaw) * v, vN: Math.cos(yaw) * v });
+      b.me.E += b.me.vE * dt;
+      b.me.N += b.me.vN * dt;
+    }
+    b.net.step(b.me, dt);
+    b.together.step(b.net.riding?.on.s ? { ...b.me, E: b.net.riding.on.s.E, N: b.net.riding.on.s.N } : b.me, b.net.riding?.on);
+  };
+  return b;
+};
+// a seat in a car that drives on meanwhile: asked again until it is within reach
+const board = async (b, a, seat) => {
+  let next = 0;
+  const again = () => {
+    if (Date.now() < next || b.net.riding) return;
+    next = Date.now() + 700;
+    b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true };
+    setTimeout(() => ((b.me.jump = false), b.net.riding || b.net.ask(other(b, a), seat)), 100);
+  };
+  await until(() => (again(), b.net.riding), 'the seat', 12000);
+};
 const stand = (b) => (b.step = () => b.net.step({ ...b.me, vE: 0, vN: 0, vy: 0, turn: 0 }, 1 / 30));
 // a line without any manners
 function raw(q = `v=${VERSION}&a=0,0`) {
@@ -122,27 +156,68 @@ const PARTS = {
         await until(() => other(b, a)?.s, 'the one who stands');
         assert(Math.hypot(other(b, a).s.E - 5000, other(b, a).s.N - 100) < 0.1);
       },
+      async 'a race: the same start and the same result for all'() {
+        const a = partner({ seed: 31, E: 0, N: 20000 }),
+          b = partner({ seed: 32, E: 5, N: 20000 }),
+          c = partner({ seed: 33, E: 10, N: 20000 });
+        await until(() => a.net.others.size === 2 && b.net.others.size === 2 && c.net.others.size === 2, 'the others');
+        await sleep(500);
+        b.yes = (g) => b.together.join(g);
+        c.yes = (g) => c.together.join(g);
+        const g = a.together.offer('race', { E: 0, N: 20300 }, a.me);
+        await until(() => g.with.size === 2 && b.together.mine()?.with.size === 2, 'the two others to join');
+        a.together.start(g);
+        await until(() => [b, c].every((x) => x.told.some((t) => t[0] === 'count' && t[2] === 0)), 'the start');
+        assert(Math.abs(b.together.mine().t0 - g.t0) < 50, 'not the same start');
+        for (const [x, v] of [[a, 40], [b, 55], [c, 30]]) ((x.to = [x.me.E, 20300]), (x.v = v)); // prettier-ignore
+        await until(() => [a, b, c].every((x) => x.told.some((t) => t[0] === 'over' && t[2] === 'done')), 'the finish', 25000);
+        const order = (x) => x.told.filter((t) => t[0] === 'over')[0][1].results.map((r) => (r.who === 'me' ? x.net.tag : r.who.tag)).join(); // prettier-ignore
+        assert.equal(order(a), [b, a, c].map((x) => x.net.tag).join());
+        assert.equal(order(b), order(a));
+        assert.equal(order(c), order(a));
+      },
+      async 'a taxi for a real guest'() {
+        const guest = partner({ seed: 41, E: 0, N: 28000, mode: MODE.foot }),
+          a = partner({ seed: 42, E: 40, N: 28000 }),
+          b = partner({ seed: 43, E: 60, N: 28000 });
+        await until(() => [guest, a, b].every((x) => x.net.others.size === 2), 'the others');
+        await sleep(500);
+        for (const x of [a, b]) x.yes = (g) => x.together.join(g);
+        const g = guest.together.offer('taxi', { E: 0, N: 28700 }, guest.me);
+        await until(() => g.driver, 'a driver');
+        const taxi = g.driver.tag === a.net.tag ? a : b,
+          late = taxi === a ? b : a;
+        await until(() => taxi.together.mine()?.driver === 'me' && !late.together.mine(), 'to be told who drives');
+        Object.assign(taxi, { to: [3, 28000], v: 15 });
+        await until(() => Math.abs(taxi.me.E - 3) < 0.5 && Math.hypot(taxi.me.vE) < 0.5, 'the taxi', 12000);
+        guest.net.ask(g.driver, 1);
+        await until(() => guest.net.riding, 'the seat');
+        Object.assign(taxi, { to: [3, 28700], v: 60 });
+        await until(() => taxi.told.some((t) => t[0] === 'over' && t[2] === 'there'), 'to get there', 30000);
+        assert.equal(fare(700), 50);
+        guest.net.off();
+        await until(() => !guest.net.riding, 'to be out again');
+      },
       async 'a seat in a friend’s tuk-tuk'() {
         const a = bot({ kind: 'car', seed: 5, E: 0, N: 9000 }),
           b = bot({ seed: 6, E: 3, N: 9003 }),
           c = bot({ seed: 7, E: 6, N: 9003 });
         for (const x of [b, c]) stand(x);
         await until(() => other(b, a)?.s && other(c, b)?.s && other(a, c)?.s && a.me.mode === MODE.drive, 'the others');
-        b.net.ask(other(b, a), 1);
-        await until(() => b.net.riding, 'the seat');
+        await board(b, a, 1);
         await until(() => other(c, b).host === other(c, a) && other(a, b).host === 'me', 'that all know');
-        const n = b.net.msgsOut;
+        // asking for the time, a few times after coming in, does not count
+        const spoken = () => b.net.msgsOut + b.net.pings.length,
+          n = spoken();
         c.net.ask(other(c, a), 1);
         await until(() => c.heard.some((h) => h[0] === 'answer' && h[1] === 3), 'that it is taken');
         await sleep(2500);
-        assert(b.net.msgsOut - n < 4, 'a passenger talks: ' + (b.net.msgsOut - n));
+        assert(spoken() - n < 4, 'a passenger talks: ' + (spoken() - n));
         const d = bot({ seed: 8, E: 20, N: 9003 }); // comes later and has to know as well
         await until(() => other(d, b)?.host && other(d, b).host === other(d, a), 'the seat for a newcomer');
         a.net.off(other(a, b));
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out');
-        b.me = { ...b.me, E: a.me.E, N: a.me.N, jump: true };
-        b.net.ask(other(b, a), 2);
-        await until(() => b.net.riding, 'the seat again', 9000);
+        await board(b, a, 2);
         part(a);
         await until(() => !b.net.riding && other(c, b).host === null, 'the way out when the driver goes');
       },
@@ -165,12 +240,14 @@ const PARTS = {
         const a = bot({ seed: 1, E: 100, N: 20000 }),
           b = bot({ seed: 2, E: 105, N: 20000 });
         await until(() => other(a, b)?.s && other(b, a)?.s, 'each other');
-        a.net.block(other(a, b), true);
+        a.net.block(other(a, b));
         await until(() => !a.net.others.size && !b.net.others.size, 'peace');
         await sleep(2500);
         b.net.say(1);
         await sleep(500);
         assert(!a.net.others.size && !b.net.others.size && !a.heard.some((h) => h[0] === 'say'));
+        a.net.forgive();
+        await until(() => a.net.others.size && b.net.others.size, 'to be forgiven');
       },
       async 'after a sleep of the hall everybody is still there'() {
         const a = bot({ seed: 1, E: 100, N: 30000 }),
