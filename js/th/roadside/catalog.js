@@ -149,4 +149,7 @@ export const KINDS = [
   K('cartShut', 340, 75, STALL),
   K('tableShut', 260, 60),
   K('shedShut', 480, 110, STALL),
+  // the shop of a village (models/village.js)
+  K('grocer', 620, 150, { wide: 4 }),
+  K('grocerShut', 620, 150, { wide: 4 }),
 ];
