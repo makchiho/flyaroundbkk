@@ -179,6 +179,7 @@ function step(dt, eye) {
     p.yaw = p.home = PI / 2 - at.a + (seat.side ? (seat.side * PI) / 2 : seat.f < 0 ? PI : 0);
     p.place = [p.x, p.y, p.z];
     p.along = !!v; // see js/th/folk/close.js
+    p.lit = 1;
     // now and then out of the window, at the seller, or at whoever has just sat down opposite
     const g = floor(t / 7 + dice(seed, 8) * 7),
       r = dice(seed, 9, g);
