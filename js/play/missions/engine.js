@@ -6,7 +6,11 @@
 //   W.at(place) -> { E, N, h, yaw }     W.path([places], ride, f)  f gets [[E, N], ...] along roads or water
 //   W.clock(hour, sec)  W.weather(kind, sec)  W.cue(name)  W.fade(dark, sec)  W.move(place or pose, { ride, yaw, hour })
 //   W.actor(who, place | null, o)  W.company(who, on)  W.vehicle(name, ride, place)  W.mover(key, { kind, who } | null)  W.pose(key, E, N, yaw, v)
-//   W.scene(spec | null, run)  W.sees(place) -> how far off the middle of the picture, radians   W.give(gifts, mission)  W.train(from, to) -> { aboard, there } | null
+//   W.scene(spec | null, run)  W.spoken(line, side, n) when a line begins   W.sees(place) -> how far off the middle of the picture, radians
+//   W.give(gifts, mission)  W.train(from, to) -> { p: 0..1, there } | null   W.done(id, step) a step is finished: worth saving
+//
+// A scene with `at` and `you` puts the player there, on foot on land, still in the boat on water. Steps only ever lead forward (a retry stays on
+// the same step), so in company whoever is furthest is right: see share() and adopt().
 import { flatten, readTime } from './steps.js';
 import { holds } from './cond.js';
 import { RIDES, fits } from './rides.js';
@@ -15,6 +19,9 @@ const { max, min, hypot, abs, exp } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   gap = (a, b) => hypot(a.E - b.E, a.N - b.N),
   arr = (a) => (Array.isArray(a) ? a : a === undefined ? [] : [a]);
+
+// these steps lead their own conversation; in all others people talk while something else goes on
+const TALKERS = ['say', 'meet', 'scene', 'choose', 'title', 'cook', 'leap'];
 
 // what is said when something goes wrong and the step has no words of its own
 export const OOPS = {
@@ -49,9 +56,11 @@ export const blank = () => ({
 class Talk {
   constructor(lines, run, side = 'talk') {
     this.lines = lines.filter((l) => holds(l[3]?.if, run));
+    this.run = run;
     this.n = 0;
     this.t = 0;
     this.side = side;
+    this.said = -1;
   }
   get on() {
     return this.lines[this.n];
@@ -66,6 +75,14 @@ class Talk {
   }
   step(dt) {
     if (!this.on) return true;
+    if (this.said !== this.n) {
+      const { W } = this.run,
+        o = this.on[3] ?? {};
+      this.said = this.n;
+      if (o.sky) W.weather(o.sky, 5);
+      if (o.cue) W.cue(o.cue);
+      W.spoken?.(this.on, this.side, this.n);
+    }
     this.t += dt;
     if (this.t > this.long + 0.18) this.next();
     return !this.on;
@@ -95,7 +112,6 @@ export class Run {
 
   // ---- from step to step ----
   enter(i, again = false) {
-    if (this.m.end) this.m.end();
     for (; i < this.steps.length; i++) {
       const s = this.steps[i];
       if (s.do === 'jump') {
@@ -123,9 +139,11 @@ export class Run {
     this.t = 0;
     this.ready = false;
     this.m = {};
+    // people stay where the scene put them while the player answers and while the same scene goes on
+    if (this.staged && s.do !== 'choose' && !(s.do === 'scene' && s.spec.keep)) this.unstage();
     Object.assign(ui, { goal: s.goal ?? null, more: null, marks: [], route: null, clock: null, meters: [], line: null, ask: null, beat: null, again: null, wide: false }); // prettier-ignore
     if (!again) {
-      if (s.hour !== undefined && s.do !== 'until') W.clock(s.hour, s.quick ?? 5);
+      if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
       if (s.sky) W.weather(s.sky, s.slow ?? 8);
       if (s.music) W.cue(s.music);
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
@@ -144,12 +162,20 @@ export class Run {
     if (s?.after) Object.assign(this.vars, s.after);
     this.enter(to === undefined ? this.i + 1 : this.where(to));
   }
+  stage(spec) {
+    this.staged = true;
+    this.W.scene(spec, this);
+  }
+  unstage() {
+    if (this.staged) this.W.scene(null, this);
+    this.staged = false;
+  }
   finish() {
     if (this.over) return;
     this.over = 'done';
     for (const w of this.along) this.W.company(w, false);
     for (const k in this.movers) this.W.mover(k, null);
-    this.W.scene(null, this);
+    this.unstage();
     Object.assign(this.ui, blank(), { mission: this.ui.mission });
     const { gives = {}, name, items } = this.mission;
     this.ui.card = { name, ...gives, items: items ?? [], time: this.time };
@@ -158,10 +184,9 @@ export class Run {
   quit() {
     if (this.over) return;
     this.over = 'left';
-    this.m.end?.();
     for (const w of this.along) this.W.company(w, false);
     for (const k in this.movers) this.W.mover(k, null);
-    this.W.scene(null, this);
+    this.unstage();
     Object.assign(this.ui, blank());
   }
 
@@ -182,9 +207,10 @@ export class Run {
   /** After several tries one may go on regardless */
   pass() {
     if (this.ui.again?.pass) {
-      const s = this.step_;
+      const s = this.step_,
+        end = s.to ?? s.path?.at(-1);
       this.down = 0;
-      if (s.to && RIDES[arr(s.by)[0]]?.water !== true) this.W.move(s.to, { ride: this.back.ride });
+      if (end) this.W.move(end, { ride: this.back.ride, leap: true });
       this.next(s.lost);
     }
   }
@@ -194,12 +220,12 @@ export class Run {
     this.tries++;
     this.down = 0.001;
     this.why = why;
-    this.m.end?.();
     this.W.cue('oops');
     this.ui.again = { th: w[0], en: w[1], t: 0, of: 2.6, pass: this.tries >= 3 };
   }
   retry() {
     this.down = 0;
+    this.unstage();
     this.W.move(this.back, { ride: this.back.ride, again: true });
     this.enter(this.i, true);
   }
@@ -262,25 +288,7 @@ export class Run {
     }
   }
   chatter(s, m, dt) {
-    if (
-      this.talk &&
-      [
-        'go',
-        'fly',
-        'ride',
-        'race',
-        'chase',
-        'follow',
-        'find',
-        'photo',
-        'sneak',
-        'tune',
-        'until',
-        'hold',
-        'train',
-        'off',
-      ].includes(s.do)
-    ) {
+    if (this.talk && !TALKERS.includes(s.do)) {
       if (this.talk.step(dt)) this.talk = null;
     } else if (!this.talk && this.groups?.length) {
       const g = this.groups.find((q) => !q.done);
@@ -342,7 +350,7 @@ const reach = (s, me) => s.r ?? (me.ride ? (RIDES[me.ride.name]?.r ?? 14) : 4);
 const farther = (m, d) => (m.d0 = max(m.d0 ?? 0, d));
 export const DO = {
   go: {
-    step(run, s, m) {
+    step(run, s, m, dt) {
       const { W, ui } = run,
         p = W.at(s.to),
         d = gap(W.me, p),
@@ -353,7 +361,7 @@ export const DO = {
       ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
-        m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * (1 / 60));
+        m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
         ui.meters.push({ id: 'hush', th: 'เบา ๆ', en: 'Quietly', v: m.wake, bad: true });
         if (m.wake >= 1) return { fail: 'woke' };
       }
@@ -482,7 +490,7 @@ export const DO = {
       ui.more = [`ห่าง ${d | 0} ม.`, `${d | 0} m away`];
       m.p = m.mine / M.path.long;
       if (m.held >= 1) return true;
-      if (d > (s.lose ?? 420) || (m.end_ && d > near * 3)) return s.lost ? { to: s.lost } : { fail: 'lost' };
+      if (d > (s.lose ?? 420) || (m.end_ && !s.open && d > near * 3)) return s.lost ? { to: s.lost } : { fail: 'lost' };
       if (m.end_ && !s.open) return true; // the way ends, and they with it
     },
   },
@@ -640,6 +648,13 @@ export const DO = {
     },
     step: (run, s, m) => ((m.p = cl(run.t / (m.sec || 1))), run.t > m.sec + 0.3),
   },
+  wait: {
+    // something outside the mission has to come true: the player takes the handlebars, the rain stops
+    step(run, s, m) {
+      m.p = cl(run.t / 12);
+      return holds(s.cond, run) || run.t > (s.most ?? 1e9);
+    },
+  },
   hold: {
     step(run, s, m, dt) {
       const { W, ui } = run,
@@ -678,8 +693,9 @@ export const DO = {
         run.ui.goal = null;
         run.groups = [];
         run.talk = new Talk(s.lines, run, 'scene');
-        W.scene({ who: s.who, at: null, cast: { [s.who]: null }, ...s.scene }, run);
-        m.end = () => W.scene(null, run);
+        if (s.scene?.hour !== undefined) W.clock(s.scene.hour, 4);
+        if (s.scene?.sky) W.weather(s.scene.sky, 6);
+        run.stage({ who: s.who, at: null, cast: { [s.who]: null }, ...s.scene });
       }
       run.ui.goal = null;
       run.ui.marks.length = 0;
@@ -691,8 +707,7 @@ export const DO = {
   scene: {
     start(run, s, m) {
       run.talk = new Talk(s.lines, run, 'scene');
-      run.W.scene(s.spec, run);
-      m.end = () => run.W.scene(null, run);
+      run.stage(s.spec);
       run.ui.wide = true;
     },
     step(run, s, m, dt) {
@@ -703,7 +718,6 @@ export const DO = {
   choose: {
     start(run, s, m) {
       m.of = s.of.map(([th, en, o = {}], i) => ({ th, en, o, i })).filter((c) => holds(c.o.if, run));
-      m.held = run.W.scene.on;
     },
     step(run, s, m) {
       const [who, th, en, on = {}] = s.ask;
@@ -715,6 +729,7 @@ export const DO = {
       run.ui.ask = null;
       if (c.o.set) Object.assign(run.vars, c.o.set);
       if (c.o.keep) Object.assign((run.book ?? { flags: {} }).flags, c.o.keep);
+      if (c.o.give) run.W.give(c.o.give, run.mission);
       return { to: c.o.to };
     },
   },

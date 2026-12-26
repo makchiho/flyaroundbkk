@@ -1,0 +1,239 @@
+// The plateau, off the main line: a bone, a shy boy, a mask, a star, a boat of fire, a candle that melts, an elephant, a hat, a stair.
+import { go, ride, chase, follow, find, photo, cook, hold, say, meet } from '../steps.js';
+const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
+export default [
+  side({
+    id: 'side/khonkaen',
+    name: ['กระดูกชิ้นที่ 207', 'Bone 207'],
+    about: ['กล่องรองเท้าใส่กระดูกหนึ่งชิ้น เด็กเขียนว่า "ของไดโนเสาร์แน่นอน"', 'A shoebox with a bone. In a child’s hand: “definitely dinosaur”.'],
+    at: 'phuwiang-gate',
+    who: 'dino',
+    minutes: 4,
+    items: ['khonkaen'],
+    gives: { baht: 500, stamp: 'phu-wiang' },
+    steps: [
+      meet('dino', 'phuwiang-gate', ['เอากล่องไปคืนน้องได', 'Take the box to Dai'], [
+        ['dino', 'กระดูกผม! ไม่มีใครเชื่อเลย เขาว่าเป็นกระดูกควาย', 'My bone! Nobody believed me. They said it was a buffalo.', { act: 'take' }],
+        ['dino', 'ไดโนเสาร์ตัวแรกของไทยเจอที่นี่ ผมก็อยู่ที่นี่ เพราะงั้น', 'The first dinosaur in Thailand was found here. I also live here. So.'],
+        ['dino', 'ต้องเทียบกับหลุมจริง มีสามหลุม พี่ขับ ผมเป็นหัวหน้า', 'We’ll try it against the real pits. There are three. You drive. I’m the boss.'],
+      ]), // prettier-ignore
+      ride('pickup', 'phuwiang-gate', { as: 'dig', with: 'dino' }),
+      find(['phuwiang-pit-1', 'phuwiang-pit-2', 'phuwiang-pit-3'], { by: 'pickup', r: 16, is: 'phuwiang-pit-3', goal: ['ไปดูหลุมขุดทีละหลุม', 'Try the pits, one by one'], music: 'wonder', lines: {
+        'phuwiang-pit-1': [['dino', 'อันนี้คอยาว สิบห้าเมตร กระดูกเราเล็กไป ลูกมันมั้ง', 'Long neck, fifteen metres. Ours is too small. Maybe its baby.']],
+        'phuwiang-pit-2': [['dino', 'อันนี้กินเนื้อ ...พี่อย่าดับเครื่องนะ', 'This one ate meat. ...Don’t switch the engine off.']],
+      } }), // prettier-ignore
+      say(
+        ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
+        ['local3', '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '(a digger) ...The boy’s right. Bone two hundred and seven. Four years we’ve looked.'],
+        ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/mahasarakham',
+    name: ['เบิ้มไม่ขึ้นเวที', 'Boem Won’t Go On'],
+    about: ['โน้ตเพลงหนึ่งแผ่น คนเขียนซ่อนอยู่หลังเวที', 'A sheet of music. Its composer is hiding behind the stage.'],
+    at: 'mahasarakham-hall',
+    who: 'boem',
+    minutes: 3,
+    items: ['mahasarakham'],
+    gives: { baht: 500, stamp: 'khaen', radio: 'khaen' },
+    steps: [
+      meet('boem', 'mahasarakham-hall', ['หาเบิ้มหลังหอประชุม', 'Find Boem behind the hall'], [
+        ['boem', '...ครับ', '...Yes?'],
+        ['you', 'เพลงนี้ของเธอเหรอ "ลมพัดทุ่ง ยังไม่จบ"', 'Is this yours? “Wind on the Field, unfinished”.', { act: 'give' }],
+        ['boem', '...ครับ', '...Yes.', { mood: 'soft' }],
+        ['boem', 'คนเยอะ', 'Many people.', { act: 'point', wait: 1.8 }],
+        ['tonkhao', '(วิทยุ) เป่าจากหลังม่านสิ ไม่มีกฎว่าต้องเห็น', '(radio) Play from behind the curtain. No rule says they must see you.'],
+      ], { scene: { hour: 18.8 } }), // prettier-ignore
+      hold(5, { at: 'mahasarakham-hall', r: 8, goal: ['หรี่ไฟเวทีทีละดวง', 'Turn the stage lights down, one by one'], bar: ['หรี่ไฟ', 'Dimming'] }),
+      cook('khaen', [
+        [0, 'left', 'หายใจเข้า', 'In'], [2, 'right', 'ออก', 'Out'], [4, 'left', 'เข้า', 'In'], [5, 'right', 'ออก', 'Out'], [6, 'left', 'เข้า', 'In'], [7, 'right', 'ออก', 'Out'], [8, 'up', 'สูง', 'High'], [9, 'up', 'ค้าง', 'Hold'], [11, 'left', 'เข้า', 'In'], [12, 'right', 'ออก', 'Out'], [14, 'use', 'จบ', 'And end'],
+      ], { bpm: 90, pass: 0.5, tune: 'khaen', goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
+      say(
+        ['crowd', '(เงียบ นานมาก แล้วก็ปรบมือไม่หยุด)', '(silence, for a long time; then applause that won’t stop)'],
+        ['boem', 'จบแล้ว ...เพลง', 'It’s finished. ...The song.'],
+        ['boem', 'มีคนฟัง ...มันเลยจบ', 'Someone listened. ...So it could end.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/loei',
+    name: ['หน้ากากยิ้มครึ่งปาก', 'The Mask With Half a Smile'],
+    about: ['หน้ากากผีตาโขน ทาสีไปครึ่งเดียว ยิ้มครึ่งปาก', 'A Phi Ta Khon ghost mask, painted halfway. It smiles on one side.'],
+    at: 'dansai-square',
+    who: 'khon',
+    minutes: 4,
+    items: ['loei'],
+    gives: { baht: 600, stamp: 'phi-ta-khon', outfit: 'ghost-mask' },
+    steps: [
+      meet('khon', 'dansai-square', ['หาคนทำหน้ากากที่ด่านซ้าย', 'Find the mask maker in Dan Sai'], [
+        ['khon', 'อันนี้เริ่มไว้กับพ่อ ปีนั้นพ่อไม่ได้อยู่ทาอีกครึ่ง', 'I started this with my dad. He didn’t get to paint the other half.', { act: 'take', mood: 'soft' }],
+        ['khon', 'วันนี้ขบวนออก มันควรได้เดิน แต่ในขบวนทุกคนหน้าเป็นผีหมด', 'The parade’s out. It should walk today. But everyone in it has a ghost’s face.'],
+        ['khon', 'หาพี่สาวฉันให้ที เธอมีสีแดง หน้ากากเขางอ', 'Find my sister. She’s got the red paint. Crooked horns.', { act: 'point' }],
+      ], { scene: { hour: 10.5, sky: 'clear' } }), // prettier-ignore
+      find(['dansai-ghost-1', 'dansai-ghost-2', 'dansai-ghost-3', 'dansai-ghost-4'], { is: 'dansai-ghost-4', by: 'foot', r: 4, goal: ['หาผีที่เขางอ', 'Find the ghost with crooked horns'], music: 'ghosts', lines: {
+        'dansai-ghost-1': [['crowd', 'แบร่!! ...ไม่ใช่ครับ ผมเป็นครูพละ', 'BOO!! ...No, sorry. I’m the PE teacher.']],
+        'dansai-ghost-2': [['crowd', '(ผีสามตัวถ่ายรูปกับคุณ แล้วเดินจากไป)', '(three ghosts take a selfie with you and leave)']],
+        'dansai-ghost-3': [['crowd', 'เขางอเหรอ ทุกปีก็มีสักคนเดินชนเสา', 'Crooked horns? Every year somebody walks into a post.']],
+      } }), // prettier-ignore
+      say(
+        ['local3', '(ถอดหน้ากาก) เอามา ฉันจำได้ว่าพ่อจะยิ้มยังไง', '(lifts the mask) Give it here. I remember how Dad would have smiled it.'],
+        ['khon', '...ใช่เลย', '...That’s it. That’s the one.'],
+        ['khon', 'ใส่สิ วันนี้พ่อเดินกับเธอ', 'Put it on. Dad walks with you today.'],
+      ),
+      go('dansai-temple', { by: 'foot', r: 6, goal: ['เดินกับขบวนไปวัดโพนชัย', 'Walk with the parade to the temple'], music: 'ghosts', talk: [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the street)']] }), // prettier-ignore
+    ],
+  }),
+  side({
+    id: 'side/sakon',
+    name: ['ดาวหาย', 'The Missing Star'],
+    about: ['ดาวกระดาษดวงใหญ่ ก่อนวันแห่ดาวที่ท่าแร่', 'A great paper star, on the eve of the Star Parade in Tha Rae.'],
+    at: 'tharae-church',
+    who: 'star',
+    minutes: 4,
+    items: ['sakonnakhon'],
+    gives: { baht: 600, stamp: 'tha-rae' },
+    steps: [
+      meet('star', 'tharae-church', ['เอาดาวไปคืนที่ท่าแร่', 'Take the star back to Tha Rae'], [
+        ['star', 'ดาวของตา! ท่านทำจากไม้ไผ่กับกระดาษว่าว', 'Grandpa’s star! He made it from bamboo and kite paper.', { act: 'take' }],
+        ['star', 'หมู่บ้านเรามาจากเวียดนามร้อยกว่าปีแล้ว ล่องแพข้ามหนองหารมา', 'Our people came from Vietnam long ago. They crossed the lake on a raft.'],
+        ['star', 'กลางคืน ไม่มีแผนที่ ดูดาวดวงเดียว', 'At night, no map. They followed one star.', { mood: 'soft' }],
+        ['star', 'คืนนี้ต้องนำขบวน ช่วยขับที เบา ๆ มันบอบบางกว่าเค้ก', 'It should lead the parade tonight. Drive it, please. It’s frailer than a cake.'],
+      ], { scene: { hour: 18.4, sky: 'clear' } }), // prettier-ignore
+      ride('pickup', 'tharae-road', { as: 'starcar', with: 'star' }),
+      go('tharae-lake', { by: 'pickup', carry: 'star', r: 14, goal: ['นำขบวนดาวไปริมหนองหาร', 'Lead the star parade down to the lake'], music: 'stars', keep: [6, 32], talk: [
+        [['star', 'ช้า ๆ ข้างหลังมีดาวอีกสองร้อยดวง', 'Slowly. There are two hundred stars behind us.', { at: 0.1 }]],
+        [['tonkhao', '(วิทยุ) หนูเห็นจากแผนที่เลย เหมือนฟ้ากลับหัว', '(radio) I can see it on the map. The sky’s upside down.', { at: 0.6 }]],
+      ] }), // prettier-ignore
+      say(['star', 'ตาบอกว่าทำใหญ่ ๆ ไว้ เผื่อมีใครยังอยู่กลางน้ำ', 'Grandpa said, make it big. In case someone’s still out on the water.']),
+    ],
+  }),
+  side({
+    id: 'side/nakhonphanom',
+    name: ['เรือไฟ', 'The Boat of Lights'],
+    about: ['ตะเกียงน้ำมันดวงเล็ก หนึ่งในหนึ่งหมื่นดวงของเรือไฟ', 'One small oil lamp, of the ten thousand on a fire boat.'],
+    at: 'nkp-bank',
+    who: 'fai',
+    minutes: 4,
+    items: ['nakhonphanom'],
+    gives: { baht: 600, stamp: 'fire-boats' },
+    steps: [
+      meet('fai', 'nkp-bank', ['คืนตะเกียงให้แม่ใหญ่ไฟ', 'Return the lamp to Mae Yai Fai'], [
+        ['fai', 'ดวงนี้ตรงตาพญานาค! ปีนั้นพญานาคเลยขยิบตา', 'This was the Naga’s eye! That year it went by winking.', { act: 'take' }],
+        ['fai', 'หมื่นดวง จุดด้วยมือ ต้องเสร็จก่อนน้ำพาไป', 'Ten thousand, each lit by hand, before the river takes her.'],
+        ['fai', 'ลงเรือไปจุดดวงสุดท้ายให้แหน่ เข่าแม่ใหญ่บ่ลอยแล้ว', 'Go and light the last one for me. My knees don’t float any more.', { act: 'give' }],
+      ], { scene: { hour: 18.9, sky: 'clear' } }), // prettier-ignore
+      ride('longtail', 'nkp-water', { as: 'lamp' }),
+      go('nkp-fireboat', { by: 'longtail', r: 26, carry: 'lamp', hush: 6, goal: ['พาตะเกียงไปที่เรือไฟ', 'Take the lamp out to the fire boat'], music: 'river', stop: true }), // prettier-ignore
+      hold(3, { at: 'nkp-fireboat', r: 32, still: true, goal: ['จุดตาพญานาค', 'Light the Naga’s eye'], bar: ['จุดไฟ', 'Lighting'] }),
+      say(
+        ['crowd', '(เรือทั้งลำสว่างขึ้น แล้วแม่น้ำก็พาไป)', '(the whole ship blazes up, and the river takes it)', { wait: 4, cue: 'fireboat' }],
+        ['fai', '(วิทยุ) สองตาแล้ว! ...เบิ่งดี ๆ เขามองกลับมา', '(radio) Two eyes! ...Look properly. It’s looking back.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/ubon',
+    name: ['เทียนกลัวแดด', 'A Candle Afraid of the Sun'],
+    about: ['ชิ้นส่วนต้นเทียนพรรษา แกะเป็นหน้านางฟ้า แดดสี่สิบองศา', 'A piece of a great wax carving: an angel’s face. It’s forty degrees out.'],
+    at: 'ubon-workshop',
+    who: 'thian',
+    minutes: 4,
+    items: ['ubonratchathani'],
+    gives: { baht: 600, stamp: 'candle-parade' },
+    steps: [
+      meet('thian', 'ubon-workshop', ['เอาหน้านางฟ้าไปหาช่างเทียน', 'Take the angel’s face to Chang Thian'], [
+        ['thian', 'หน้านาง! ...อย่ายืนกลางแดด! เข้ามา! เข้ามา!', 'Her face! ...Not in the SUN! Come in! Come in!', { act: 'beckon' }],
+        ['thian', 'ขบวนออกบ่ายสาม ตัวเธออยู่ทุ่งศรีเมืองแล้ว ขาดแต่หน้า', 'The parade’s at three. The rest of her is at Thung Si Mueang already.'],
+        ['thian', 'ไปทีละร่ม ร่มไม้ถึงร่มไม้ อย่าอยู่กลางแดดนาน', 'Go from shade to shade. Don’t linger in the open.'],
+      ], { scene: { hour: 13.6, sky: 'clear' } }), // prettier-ignore
+      ride('tuktuk', 'ubon-road', { as: 'waxtuk' }),
+      go('ubon-shade-1', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ไปร่มแรก', 'To the first shade'], music: 'race', oops: { time: ['จมูกเริ่มย้อย! กลับไปแช่เย็นก่อน', 'Her nose is going! Back to the fridge.'] } }), // prettier-ignore
+      go('ubon-shade-2', { by: ['tuktuk', 'flytuk'], r: 13, time: 100, goal: ['ร่มที่สอง', 'The second shade'], talk: [['thian', '(วิทยุ) พูดกับเธอด้วยนะ ใจเย็น ๆ อะไรแบบนั้น', '(radio) Talk to her. Tell her to stay cool. That kind of thing.']], oops: { time: ['คิ้วไปแล้ว! เริ่มใหม่!', 'There go the eyebrows! Again!'] } }), // prettier-ignore
+      go('ubon-parade', { by: ['tuktuk', 'flytuk'], r: 14, time: 110, goal: ['ไปทุ่งศรีเมือง', 'To Thung Si Mueang'] }),
+      say(
+        ['crowd', 'ติดหน้าแล้ว! ...ยิ้มด้วย!', 'Her face is on! ...She’s smiling!'],
+        ['thian', '(วิทยุ) ฉันแกะให้เธอหน้าเฉย ...แดดมันแก้ให้', '(radio) I carved her solemn. ...The sun corrected me.', { mood: 'soft' }],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/surin',
+    name: ['เดินกับพังบุญมี', 'A Walk with Bun Mi'],
+    about: ['กระดิ่งช้างหนึ่งใบ เจ้าของสูงสองเมตรครึ่ง ใจดี เดินช้า', 'An elephant’s bell. The owner is eight feet tall, kind, and slow.'],
+    at: 'surin-village',
+    who: 'bunlai',
+    minutes: 5,
+    items: ['surin'],
+    gives: { baht: 600, stamp: 'surin' },
+    steps: [
+      meet('bunlai', 'surin-village', ['พบลุงบุญที่หมู่บ้านช้าง', 'Meet Uncle Bun in the elephant village'], [
+        ['bunlai', 'กระดิ่งของพังบุญมี หายไป เขาไม่ยอมเดินนำอีกเลย', 'Bun Mi’s bell. Since it went she hasn’t cared to walk in front.'],
+        ['bunlai', 'บ้านเราไม่ขี่แล้ว เราเดินข้าง ๆ เขาเลือกทางเอง', 'We don’t ride any more. We walk beside. She picks the way.', { mood: 'soft' }],
+        ['bunlai', 'ไปอาบน้ำที่แม่น้ำด้วยกัน อย่าเดินหน้า อย่าชิด อย่ารีบ', 'Come down to the river for her bath. Not in front, not too close, no hurry.'],
+      ], { scene: { hour: 15.8 } }), // prettier-ignore
+      follow('elephant', ['surin-village', 'surin-path-1', 'surin-river'], { kind: 'elephant', driver: 'elephant', by: 'foot', pace: 1.6, start: 9, shy: 3.5, lose: 60, goal: ['เดินไปกับพังบุญมี', 'Walk along with Bun Mi'], music: 'quiet', talk: [
+        [['bunlai', 'หยุดดมต้นนั้นทุกวัน เพื่อนเขาเคยอยู่ตรงนั้น', 'She stops at that tree every day. A friend of hers used to stand there.', { at: 0.15 }]],
+        [['bunlai', 'หูโบกแปลว่าสบายใจ หูกางแปลว่าเราควรสบายใจน้อยลง', 'Ears flapping: she’s content. Ears wide: we should be less so.', { at: 0.45 }]],
+        [['bunlai', 'เห็นไหม นำแล้ว ...ได้ยินกระดิ่งไหม', 'There. She’s leading. ...Do you hear the bell?', { at: 0.8 }]],
+      ], oops: { seen: ['ชิดไป เขาขอที่หายใจหน่อย', 'Too close. She’d like some room.'] } }), // prettier-ignore
+      say(
+        ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 2.6, cue: 'splash' }],
+        ['bunlai', '...เธอเปียกแล้ว แปลว่าเขาชอบ', '...You’re soaked. That means she likes you.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/chaiyaphum',
+    name: ['หมวกปลิว', 'The Hat Has Left'],
+    about: ['หมวกฟางหนึ่งใบ คืนเจ้าของแล้ว แล้วลมก็มา', 'One straw hat, safely returned. Then came the wind.'],
+    at: 'wind-gate',
+    who: 'krajiao',
+    minutes: 4,
+    items: ['chaiyaphum'],
+    gives: { baht: 550, stamp: 'siam-tulips' },
+    steps: [
+      meet('krajiao', 'wind-gate', ['คืนหมวกให้ป้าเจียว', 'Return the hat to Pa Jiao'], [
+        ['krajiao', 'หมวกฉัน! ลมพัดไปเมื่อสามปีก่อน คราวนี้จะใส่ให้แน่น', 'My hat! The wind took it three years ago. I’ll hold on this time.', { act: 'take' }],
+        ['krajiao', '...', '...', { wait: 1.6, cue: 'gust' }],
+        ['krajiao', 'ไปอีกแล้ว', 'There it goes.', { act: 'point' }],
+      ], { scene: { hour: 9.4, sky: 'clear' } }), // prettier-ignore
+      ride('motorbike', 'wind-gate', { as: 'hatbike' }),
+      chase('hat', ['wind-gate', 'wind-1', 'wind-2', 'wind-3'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 12, start: 40, near: 9, hold: 1.8, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
+        [['krajiao', '(วิทยุ) ลมที่นี่ปั่นไฟฟ้าได้ทั้งจังหวัด หมวกใบเดียวสบายมาก', '(radio) This wind lights half the province. One hat is nothing.', { at: 0.05 }]],
+        [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      go('wind-gate', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
+      say(
+        ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.'],
+        ['krajiao', 'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ', 'The tulips bloom two months a year. The wind, twelve. Pick your month.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/buengkan',
+    name: ['บันไดเจ็ดชั้น', 'Seven Storeys of Stairs'],
+    about: ['ร่มของพระคันหนึ่ง เจ้าของอยู่บนภูเขาที่มีแต่บันไดไม้', 'A monk’s umbrella. Its owner lives up a rock with wooden stairs all round.'],
+    at: 'phuthok-gate',
+    who: 'phuthok',
+    minutes: 4,
+    items: ['buengkan'],
+    gives: { baht: 500, stamp: 'phu-thok' },
+    steps: [
+      say(
+        ['tonkhao', 'ภูทอก เจ็ดชั้น ชาวบ้านกับพระช่วยกันทำบันไดอยู่ห้าปี', 'Phu Thok. Seven levels. Monks and villagers took five years over the stairs.'],
+        ['tonkhao', 'ที่นี่เขาขอความเงียบ หนูจะเงียบ ...เริ่มเลย', 'They ask for quiet here. I’ll be quiet. ...Starting now.'],
+      ),
+      go('phuthok-3', { by: 'foot', r: 6, hour: 15.8, goal: ['เดินขึ้นบันไดไม้ เงียบ ๆ', 'Up the wooden stairs, quietly'], music: 'none', hush: 3.4, oops: { woke: ['เสียงฝีเท้าดังไปทั้งภู เดินช้า ๆ นะ', 'The whole rock heard your feet. Walk slowly.'] } }), // prettier-ignore
+      meet('phuthok', 'phuthok-5', ['พบหลวงตา', 'Find the old monk'], [
+        ['phuthok', 'ร่มอาตมา ...ให้คนยืมไปวันฝนตก', 'My umbrella. ...I lent it to someone in the rain.'],
+        ['you', '(วางร่มลงบนผ้าตรงหน้าท่าน)', '(lays it down on the cloth in front of him)', { act: 'kneel', wait: 2.4 }],
+        ['phuthok', 'เขาไม่ได้เอามาคืน แปลว่าเขาไม่เปียก ดีแล้ว', 'It never came back. So they stayed dry. That was good.', { mood: 'soft' }],
+        ['phuthok', 'ขึ้นมาถึงนี่ เหนื่อยไหม', 'Was it hard, coming up?', { look: 'you' }],
+        ['phuthok', 'ขาลงง่ายกว่า แต่คนลืมดูวิว', 'Going down is easier. People forget to look.'],
+      ]), // prettier-ignore
+      photo('phuthok-view', { from: 'phuthok-5', r: 14, hour: 17.4, goal: ['มองออกไปจากหน้าผา', 'Look out from the cliff'], music: 'quiet' }),
+    ],
+  }),
+];
