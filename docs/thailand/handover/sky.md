@@ -44,7 +44,7 @@ The mist was measured before its march was rewritten (two looks at the hem of a 
 
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
-2. Compile time of SKY_FS on Windows is WINTIME of the 3 s allowed. Measure after every change to the clouds (`windows.sh SKY_FS`, quiet machine); the next thing to slim is the Milky Way.
+2. Compile time of SKY_FS on Windows is 2.4 to 2.7 s of the 3 s allowed (FOG_FS 1.3, mist .3); a busy machine shows up to 4, so time two versions in turns. Cumulus takes about .7 of it, the wet deck .5, the Milky Way .1 to .2. Measure after every change to the clouds (`windows.sh SKY_FS`, quiet machine).
 3. Cloud on hills is quarter size and a little soft close by; driving up into it and out above it has only been seen in the simulator.
 4. Kerb streams are not built. Puddles fill and dry. Wind does not yet move grass, cloth, flags, smoke and water: their owners have to use `windAt`.
 5. From July to September the high veil of the monsoon lies over the anvils and flattens storms seen with the sun behind you; in April and May they stand clear.
