@@ -11,6 +11,7 @@ import { plant, uproot } from '../../trees.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
+import { lift } from '../pads.js';
 import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
@@ -78,13 +79,15 @@ export class Place {
     this.settle();
   }
   // ---- where ----
-  // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
+  // height of the zero of the place: said by the place itself (over the sea, say), or else the untouched land at its origin
   zero() {
     if (this.flat) return 0;
-    const said = this.spec.level,
-      there = land.at(...this.at);
+    const said = this.spec.level;
+    // pads count from the untouched land too: what they add at the origin does not lift the place
+    this.lift ??= lift(this.spec);
     // the coarse land knows nothing of the pads and often lies some metres too high: what is rough stands on what is seen, not under it.
     // At the sea it is the water that counts
+    const there = land.at(...this.at) - (this.rough ? 0 : this.lift);
     return said === undefined ? there : this.rough && said > 2 ? max(said, there) : said;
   }
   settle() {
@@ -237,7 +240,7 @@ export class Place {
     return g;
   }
   /** a look of its own for some material of this place: glsl: functions, main: code just before the relief is lit (see shade.js for what is at
-   *  hand there), uniforms: { name: { value } } or a function that gives them. Call it first of all */
+   *  hand there), after: code when all is lit, for what lies in the air before it, uniforms: { name: { value } } or a function that gives them. Call it first of all */
   skin(o) {
     this.look.skin(o);
   }
@@ -706,6 +709,7 @@ export class Place {
       this.later(() => {
         this.furnish();
         this.solids();
+        this.solid = true;
       });
     }
     const show = this.look.u.uShow.value;
@@ -731,7 +735,7 @@ export class Place {
     }
     if (!this.rough && !this.hidden) {
       this.files();
-      for (const f of this.ticks) f(dt, { x, y, z }, time);
+      for (const f of this.ticks) f(dt, { x, y, z }, time, E.hour);
     }
     for (const c of this.sets) {
       if (!c.r) continue;
@@ -762,6 +766,12 @@ export class Place {
         q.matrixWorld.copy(q.matrix);
       }
     }
+  }
+  /** have the walls and floors round a place of the scene come, so that somebody can be put down there? */
+  firm(X, Z) {
+    if (this.state !== 'on' || !this.solid) return false;
+    const [x, z] = this.toLocal(X, Z);
+    return this.parts.every((p) => !p.solid || p.near < 40 || gap(p.box, x, p.box[1], z) > 8 || p.state[1] === 2);
   }
   /** is everything there that the eye can see from here? */
   get idle() {

@@ -288,7 +288,8 @@ function fly(o, t) {
     wide = min(70, h * 0.24);
   at.x = X + w * c + sin(u * 0.021 + q) * wide + sin(u * 0.31 + q * 3) * min(0.5, h * 0.1);
   at.z = Z + w * d + cos(u * 0.017 + q * 2) * wide + cos(u * 0.27 + q) * min(0.5, h * 0.1);
-  at.y = (ring ? ring[1] : p.y) + 0.95 + h + 0.04 * sin(a * 1.3 + q);
+  // held by the hoop at the height of the chest, then over their heads
+  at.y = (ring ? ring[1] : p.y) + mix(0.95, 1.5, ss(HELD * 0.6, HELD, a)) + h + 0.04 * sin(a * 1.3 + q);
   at.full = ss(0, HELD * 0.8, a);
   const flicker = 1 + 0.07 * sin(a * 7.3 + q * 9) + 0.05 * sin(a * 13.1 + q * 4);
   at.glow = mix(0.35, 1, at.full) * flicker * (1 - ss(LIFE * 0.8, LIFE, a)) * mix(0.8, 1.15, o.warm);

@@ -19,7 +19,7 @@ The job: everything one hears, made in code with Web Audio. Nothing downloaded, 
 
 ## How to look at it, and how to listen
 Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web Audio engine for Node, so that the very code of the page plays into a wav without a browser). Then:
-- **The running city in a browser, with a tape on the desk**: `node tools/dev/sound/live.mjs open 8811 &` (a minute or more, then it stays), the same on 8812, then `tools/dev/sound/scenes.sh [names]`: eleven scenes, from Yaowarat at night to a paddy, half on each page. Prints what was heard and how loud, writes tapes and one picture. `live.mjs NAME '{json}' PORT` records a scene of your own (at, hour, mode, a script for the hands, `auto=13` drives by itself along the lanes). `live.mjs cost PORT`: what the sound costs. `live.mjs stack PORT`: where a page is busy that does not answer. After a change of the game `reload`; the page is `?still`, so no lightning comes by itself (`weather.strike({ dist })`); after a change of live.mjs itself `quit` and `open`. The first look at anything belongs here.
+- **The running city in a browser, with a tape on the desk**: `node tools/dev/sound/live.mjs open 8811 &` (a minute or more, then it stays), the same on 8812, then `tools/dev/sound/scenes.sh [names]`: more than a dozen scenes, from Yaowarat at night to a paddy, half on each page. Prints what was heard and how loud, writes tapes and one picture. `live.mjs NAME '{json}' PORT` records a scene of your own (at, hour, mode, a script for the hands, `auto=13` drives by itself along the lanes). `live.mjs cost PORT`: what the sound costs. `live.mjs stack PORT`: where a page is busy that does not answer. After a change of the game `reload`; the page is `?still`, so no lightning comes by itself (`weather.strike({ dist })`); after a change of live.mjs itself `quit` and `open`. The first look at anything belongs here.
 - `tools/dev/sound/report.py [-o out.png] [--max hz] a.wav ...`: LUFS, peak, octaves, spectrograms one above the other.
 - `tools/dev/sound/postcards.sh`: the mp3 files for a person in `docs/thailand/sounds/`.
 - `node tools/test/sound.mjs`: the test, 20 s. All sounds of the bank, ambience, dial, stations, seams. Run it after every change. `node tools/test/page.mjs`: the whole page in Node.
@@ -32,9 +32,12 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 
 ## What has really been checked, and what never
 - **The game with sound in a real browser** (headless, no loudspeaker): city, park, beach, forest by day and by night, paddy, village, a tuk-tuk and a taxi in traffic, a train from inside, the dial with the real radio (stations, off, titles, captions, needle). No errors. Pictures: `docs/thailand/shots/sound-scenes.jpg`.
-- Loudness: Yaowarat at night -23, tuk-tuk in traffic -28, train aboard -26 to -30, beach -34, forest at dawn -36, village at dawn -35, forest at night -38, park and paddy -40 LUFS; nothing above -4 dB peak.
-- Processor on a quiet machine, in the middle of the city: audio thread 3.8 to 4.1 % of a core (0.8 of it is the bare context), main thread 0.5 to 0.8 %, worker 0.2 to 3 % while it makes something new. Together at the edge of the budget of 5 %. Half of the audio thread are the buffers and their resampling, not the echo, not the direction, not the engines: taking those away changed nothing.
+- Loudness: Yaowarat at night -23, tuk-tuk in traffic -27, bus -25, scooter -31, longtail -24 (-21 at full speed), a train passing at nine metres -25, train aboard -26 to -30, beach -34, forest at dawn -36, village at dawn -35, forest at night -38, park and paddy -40 LUFS; nothing above -4 dB peak.
+- Processor on a quiet machine, in the middle of the city: audio thread 3.8 to 5.3 % of a core (0.8 of it is the bare context), main thread 0.5 to 0.8 %, worker 0.2 to 3 % while it makes something new. Together at the edge of the budget of 5 %. Half of the audio thread are the buffers and their resampling, not the echo, not the direction, not the engines: taking those away changed nothing.
 - Voices were fitted to the long-term spectrum of real speech (they had 15 to 20 dB too little above 2 kHz: people behind a curtain). i-saew, 77.7 and luk thung came nearer to the spectrum of records with it.
+- Later: a train that passes nine metres away, longtail, bus, scooter at the wheel; all seven gift stations (given into the book of the story: they come on the dial, play, and 77.7 gives way to its live version); traffic in Chiang Mai.
+- **Heights**: the ground lies up to 2500 m above the sea. `v.h` of a car and the `y` of whatever is on land count from the sea, the heights of roads (`ways`) and `up` from the ground. Whoever asks "is the ear high up" asks `up`, never `ear.y`: the whole north was without traffic because of that.
+- **What hides a sound** is what stands for good: `ray(..., true)` leaves out vehicles (they muffled themselves when near), and nothing hides what is on the bus `own` (the river in Bangkok lies lower than the land the map knows there).
 - Never: **a human ear**, loudspeakers, headphones, a phone, Safari (its AudioWorklet and its rule about a first touch), Bluetooth delay in the game of rhythm.
 
 ## Known faults, worst first
@@ -56,17 +59,16 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 
 ## Who waits for whom
 - `missions`: all moods and noises it names exist (`node tools/test/missions.mjs --cues`). Gift ids as above.
-- `hud`: draws `radio.list` and `radio.now()` as an old tuner (js/play/hud/dial.js); tried with the real radio (`live.mjs open 8811 "&hud"`), all well. A gift that appears after a story was not tried.
+- `hud`: draws `radio.list` and `radio.now()` as an old tuner (js/play/hud/dial.js); tried with the real radio (`live.mjs open 8811 "&hud"`), all well. The gift stations were tried by writing them into the book, not by playing a story to its end.
 - `drive`: js/play/horn.js is the only file that calls engines. `inside(0..1)` closes the cabin.
-- `transit`: `passing(E, N, r, t, f)` gives trains (with `long`), boats and planes; the horn is theirs, everything else of a train is `passers.js`. Trains seen from inside were tried, planes and boats passing by were not looked at one by one.
+- `transit`: `passing(E, N, r, t, f)` gives trains (with `long`), boats and planes; the horn is theirs, everything else of a train is `passers.js`. Trains were tried from inside and passing by, planes and boats passing by not one by one.
 - `kit`: `rows.sounds` is read; the kinds are in names.md. `animals`: calls exist, `play(name, { x, y, z })` for single beasts. `sky`: rain, wind and thunder follow the weather and the lightning.
 
 ## The next steps
 1. Let somebody listen to `docs/thailand/sounds/*.mp3`, and write down here what they said. Everything else waits for that.
-2. A longtail, a bus and a scooter by script, as the tuk-tuk; a plane over the head at Don Mueang; a ship on the river.
-3. The gift stations on the dial after a story (`gives.radio`).
-4. A phone: caps, 32 kHz, memory; Safari's first touch; hidden page and coming back.
-5. Less work for the audio thread: beds that are nearly silent could stop, sounds at the rate of the desk need no resampling.
-6. New ideas once that is safe: rain on tin roofs when one stands under one, a night market one can find by ear, a temple bell that all players hear at the same moment.
+2. A plane over the head at Don Mueang; a ship on the river.
+3. A phone: caps, 32 kHz, memory; Safari's first touch; hidden page and coming back.
+4. Less work for the audio thread: beds that are nearly silent could stop, sounds at the rate of the desk need no resampling.
+5. New ideas once that is safe: rain on tin roofs when one stands under one, a night market one can find by ear, a temple bell that all players hear at the same moment.
 
 Postcards of this part are sounds, thirty seconds each, for the owner to hear: (1) six in the morning on a forest ridge, gibbons across the valley; (2) a storm coming over a soi at dusk, first drops on tin, thunder, frogs afterwards; (3) a night drive with the window down, luk thung on the radio, a train far off. First versions are in `docs/thailand/sounds/`.

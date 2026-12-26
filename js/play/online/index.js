@@ -417,6 +417,8 @@ export function update(dt) {
     done = false;
     return;
   }
+  // this page is older than the server: asking again would not help, and every picture would ask
+  if (net.state === 'old') return void (near.length = 0);
   if (!net.want || (net.code || '') !== (room?.code ?? '') || net.open !== !!room?.open) {
     forget();
     const [E, N] = toCountry(play.me.x, play.me.z);
@@ -426,6 +428,7 @@ export function update(dt) {
   }
   people(dt);
   done = false;
+  others.traffic(dt);
   others.draw(net.others, dt, { riding: net.riding?.on, mine: own, people: ctx.mods?.people });
   games.step(me, net.riding?.on);
   if ((slow -= dt) < 0) {

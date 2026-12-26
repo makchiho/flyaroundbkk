@@ -9,7 +9,7 @@ import { START } from './place.js';
 import { surveyed, outside, inStation, replaced, arch, decked } from './extras/ground.js';
 const { x: GX, y: GY } = CITY.grid,
   // beyond Bangkok the country's own files know the water
-  beyond = (E, N) => STRIP && (E < GRID.west || N > GRID.north);
+  beyond = (E, N, by = 0) => STRIP && (E < GRID.west - by || N > GRID.north + by);
 // a city without a country round it keeps the odd thing beyond its own squares
 const kept = STRIP;
 const soup = () => ({ p: [], n: [], a: [], i: [] });
@@ -117,7 +117,8 @@ async function water() {
     }
     const t = cut ? cut() : earcut(flat, holes);
     for (let j = 0; j < t.length; j += 3) {
-      if ([0, 1, 2].every((k) => beyond(flat[t[j + k] * 2], flat[t[j + k] * 2 + 1]))) continue;
+      // the surface goes on for a while under the country's: the map of js/river.js would see a bank where it ends
+      if ([0, 1, 2].every((k) => beyond(flat[t[j + k] * 2], flat[t[j + k] * 2 + 1], 1500))) continue;
       const x = (flat[t[j] * 2] + flat[t[j + 1] * 2] + flat[t[j + 2] * 2]) / 3,
         y = (flat[t[j] * 2 + 1] + flat[t[j + 1] * 2 + 1] + flat[t[j + 2] * 2 + 1]) / 3,
         c = cell(tops, Math.floor(x / 6000) + ',' + Math.floor(y / 6000));
