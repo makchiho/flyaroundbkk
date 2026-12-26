@@ -32,7 +32,6 @@ export const WORDS = {
   look: ['Look', 'มอง'],
   menu: ['Menu', 'เมนู'],
   use: ['Use', 'ใช้'],
-  handbrake: ['Hand brake', 'เบรกมือ'],
   // hints
   mouse: ['Mouse', 'เมาส์'],
   space: ['Space', 'Space'],
@@ -53,7 +52,6 @@ export const WORDS = {
   t_tilt: ['Tilt the phone to steer.', 'เอียงเครื่องเพื่อเลี้ยว'],
   p_foot: ['Left stick walks, right stick looks. X gets in, Start opens the menu.', 'แท่งซ้ายเดิน แท่งขวามอง X ขึ้นรถ Start เปิดเมนู'],
   p_drive: ['Right trigger goes, left trigger brakes, B is the horn.', 'ไกขวาเร่ง ไกซ้ายเบรก B บีบแตร'],
-  click_look: ['Click to look round', 'คลิกเพื่อหันมอง'],
   // panels
   map: ['Map', 'แผนที่'],
   jobs: ['Things to do', 'มีอะไรให้ทำ'],
@@ -92,7 +90,6 @@ export const WORDS = {
   famous: ['Known everywhere', 'ใคร ๆ ก็รู้จัก'],
   provinces_n: ['{n} of 77 provinces', '{n} จาก 77 จังหวัด'],
   been: ['You have been here', 'เคยมาแล้ว'],
-  new_place: ['Not yet visited', 'ยังไม่เคยมา'],
   // the way
   left: ['Turn left', 'เลี้ยวซ้าย'],
   right: ['Turn right', 'เลี้ยวขวา'],
@@ -100,7 +97,6 @@ export const WORDS = {
   keepright: ['Keep right', 'ชิดขวา'],
   uturn: ['Turn back', 'กลับรถ'],
   arrive: ['You are there', 'ถึงแล้ว'],
-  arrive_at: ['Straight on to {name}', 'ตรงไปถึง{name}'],
   onto: ['onto {name}', 'เข้า{name}'],
   set_off: ['Set off', 'ออกเดินทาง'],
   finding: ['Finding the way', 'กำลังหาเส้นทาง'],
@@ -128,8 +124,6 @@ export const WORDS = {
   share: ['Share', 'แชร์'],
   retake: ['Another one', 'ถ่ายใหม่'],
   zoom: ['Zoom', 'ซูม'],
-  tilt_h: ['Level', 'เอียง'],
-  no_me: ['Without me', 'ไม่มีฉัน'],
   // settings
   graphics: ['Picture', 'ภาพ'],
   auto: ['As fast as it runs', 'อัตโนมัติ'],
@@ -153,7 +147,6 @@ export const WORDS = {
   // things to do
   accept: ['Take it', 'รับงาน'],
   give_up: ['Leave it', 'เลิกทำ'],
-  time_left: ['Time left', 'เหลือเวลา'],
   paid: ['Paid', 'ได้รับ'],
   tip: ['Tip', 'ทิป'],
   best: ['Best', 'ดีที่สุด'],
@@ -232,7 +225,6 @@ export const WORDS = {
   bad_code: ['There is no such room.', 'ไม่มีห้องนี้'],
   near_you: ['Near you', 'ใกล้คุณ'],
   hide_them: ['Hide', 'ซ่อน'],
-  picture_sound: ['Picture and sound', 'ภาพและเสียง'],
   steering: ['Steering', 'การบังคับ'],
 };
 const guess = () => ((globalThis.navigator?.languages?.[0] || 'en').startsWith('th') ? 'th' : 'en');
