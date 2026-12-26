@@ -1,8 +1,22 @@
 // node tools/test/folk.mjs : what people say, who is where, how they move. No browser needed.
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { lines, say, ask, fill, directions, far, compass } from '../../js/th/folk/talk.js';
 import { nameOf } from '../../js/th/folk/names.js';
+import { dice as roller } from '../../js/play/hero/maths.js';
 import { regionOf, crowdOf, roleOf, sceneOf, scenes, tide } from '../../js/th/folk/who.js';
+// js/traffic/figure.js wants three.js for the table it puts on the card; nothing of that is needed here
+registerHooks({
+  resolve: (name, ctx, next) =>
+    name === 'three'
+      ? {
+          url: 'data:text/javascript,export class DataTexture{};export const RGBAFormat=0,FloatType=0,NearestFilter=0;',
+          shortCircuit: true,
+        }
+      : next(name, ctx),
+});
+const { dressFor, whoIs, read } = await import('../../js/th/folk/cast.js'),
+  { dress } = await import('../../js/traffic/wardrobe.js');
 let n = 0;
 const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
 
@@ -104,5 +118,31 @@ test('every scene happens somewhere, sometime, and rice is planted in the rains'
     [...seen.get('harvest')].sort((a, b) => a - b),
     [1, 11, 12],
   );
+});
+test('children and pupils never get the detailed body', () => {
+  let kids = 0,
+    grown = 0;
+  for (let i = 0; i < 6000; i++) {
+    for (const row of [dress(roller(i + 1), 'child'), dressFor(roller(i + 1), 'school')]) {
+      const w = whoIs(row, 0, i / 6000);
+      assert.ok(!w.close && w.age === 'child', 'a child of number ' + i);
+      kids++;
+    }
+    for (const kind of ['walk', 'stand', 'chat', 'bench', 'sport', 'cart']) {
+      const row = dress(roller(i + 1), kind),
+        q = read(row),
+        w = whoIs(row, 0, i / 6000);
+      // a uniform, a child's head or a child's size: any one of them is enough
+      if (q.head === 'child' || q.years < 8 || q.size < 0.86) assert.ok(!w.close, kind + ' ' + i);
+      if (w.close) grown++;
+    }
+  }
+  assert.ok(kids && grown > 30000, 'most of the others do: ' + grown);
+});
+test('those who look alike from afar are who they say they are', () => {
+  for (let i = 0; i < 300; i++) {
+    assert.equal(whoIs(dressFor(roller(i + 1), 'monk'), 0, 0.2, 'monk').role, 'monk');
+    assert.equal(whoIs(dressFor(roller(i + 1), 'win'), 0, 0.2, null).role, 'win');
+  }
 });
 console.log(n, 'groups of checks passed');
