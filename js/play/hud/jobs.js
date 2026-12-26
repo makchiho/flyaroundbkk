@@ -159,21 +159,26 @@ export class Jobs {
 // ---- somebody wants to go somewhere ----
 const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
 /** A place on a road near where the player is, not in sight, and one to go to */
-async function endsOf(w, { from, to, kinds, goals }) {
-  const near = await w.near(w.me.E, w.me.N, from[1], 200),
-    A = near.filter((p) => (!kinds || kinds.includes(p.kind)) && hypot(p.E - w.me.E, p.N - w.me.N) > from[0]);
+async function endsOf(w, { from, to }) {
+  const A = known((await w.near(w.me.E, w.me.N, from[1], 200)).filter((p) => hypot(p.E - w.me.E, p.N - w.me.N) > from[0]));
   if (!A.length) return null;
   const a = A[(w.random() * A.length) | 0],
-    B = (await w.near(a.E, a.N, to[1], 300)).filter(
-      (p) => (!goals || goals.includes(p.kind)) && hypot(p.E - a.E, p.N - a.N) > to[0],
-    );
+    B = known((await w.near(a.E, a.N, to[1], 300)).filter((p) => hypot(p.E - a.E, p.N - a.N) > to[0]));
   if (!B.length) return null;
   const b = B[(w.random() ** 1.6 * B.length) | 0],
     [p, q] = await Promise.all([w.snap(a.E, a.N), w.snap(b.E, b.N)]);
   if (!p || !q) return null;
-  const r = await w.route([p.E, p.N], [q.E, q.N], w.me.by);
-  if (!r || r.length < to[0] * 0.8) return null;
+  const r = await w.route([p.E, p.N], [q.E, q.N], w.me.by),
+    straight = hypot(p.E - q.E, p.N - q.N);
+  // not round the whole town to the other bank of the river
+  if (!r || r.length < to[0] * 0.8 || r.length > straight * 2.4 + 1200) return null;
   return { from: { ...a, E: p.E, N: p.N }, to: { ...b, E: q.E, N: q.N }, length: r.length, seconds: r.seconds };
+}
+/** Of these places the ones people ask for: temples, markets, stations before offices, and with a name in both languages */
+function known(L) {
+  const both = L.filter((p) => p.name && p.th && p.th !== p.name && /[a-z]/i.test(p.name) && !/^(ubosot|vihara|viharn?|gate|car ?park|toilets?|bldg|building)\b/i.test(p.name)), // prettier-ignore
+    good = both.filter((p) => p.kind !== 'h');
+  return good.length > 5 ? good : both.length > 5 ? both : L;
 }
 export const rides = {
   id: 'ride',

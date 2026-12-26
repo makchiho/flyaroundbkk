@@ -1,0 +1,22 @@
+export const place = {
+  id: 'chalong',
+  name: 'Wat Chalong',
+  local: 'วัดไชยธาราราม (วัดฉลอง)',
+  lon: 98.337,
+  lat: 7.8465,
+  yaw: 0,
+  reach: 2600,
+  // prettier-ignore
+  pads: [
+    { x: 0, z: 0, r: 3, y: 0, soft: 5 },
+    { poly: [[-32, -46], [-46, -66], [-39, -84], [2, -70], [40, -62], [70, -42], [120, -4], [104, 38], [66, 24], [18, 4], [4, -10], [-16, -14]], y: 0, soft: 8 },
+    { poly: [[-54, -14], [-22, -3], [-31, 18], [-62, 6]], y: 0, soft: 5 },
+  ],
+  // prettier-ignore
+  clear: [
+    [[-29, -48], [-48, -64], [-40, -84], [2, -71], [6, -93], [30, -88], [32, -66], [40, -60], [70, -42], [120, -4], [104, 38], [66, 24], [30, 14], [18, 2], [6, -12], [-18, -14]],
+    [[-54, -14], [-22, -3], [-31, 18], [-62, 6]],
+  ],
+  about:
+    'The largest and best loved temple of Phuket. In 1876, when miners rose in revolt, the people sheltered here with its abbot Luang Pho Chaem, who was known for his herbs and his calm. They still come to press gold leaf on his image.',
+};

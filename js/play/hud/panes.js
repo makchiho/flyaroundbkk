@@ -255,6 +255,10 @@ export function passport(box) {
           ),
         ),
       );
+    const G = Object.values(kept.finds);
+    if (G.length)
+      book.append(el('section', {}, el('h3', { textContent: t('finds') }, el('small', { textContent: ` ${G.length}` })),
+        el('ul', { className: 'sights' }, ...G.map(([date, en, th]) => el('li', { className: 'got' }, own([en, th]), el('small', { textContent: day(date) })))))); // prettier-ignore
     const D = DISHES.filter((d) => kept.food[d[0]]);
     const menu = el('ul', { className: 'sights' });
     for (const d of [...DISHES].sort((a, b) => !!kept.food[b[0]] - !!kept.food[a[0]]))

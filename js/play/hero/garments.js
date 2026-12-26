@@ -93,7 +93,7 @@ export function top(F, at, o = {}) {
     ring = (x, y, z) => {
       const v = z + 0.034 - (y - 1.47) * 0.4, // the neck leans forward
         rz = v > 0 ? 0.093 + neck * 0.022 + deep * 0.1 * ss(0.09, 0.0, abs(x)) : 0.046 + neck * 0.01;
-      return y < 1.36 - deep * 0.2 ? 0.1 : (hypot(x / nx, v / rz) - 1) * 0.062;
+      return y < (v > 0 ? 1.36 - deep * 0.2 : 1.39) ? 0.1 : (hypot(x / nx, v / rz) - 1) * 0.062;
     },
     hems = [(x, y) => y - hem - (o.tail ? o.tail * (abs(x) / 0.17) ** 2 : 0), ring];
   // the flank below the armpit is no part of the sleeve
@@ -101,7 +101,23 @@ export function top(F, at, o = {}) {
   if (sleeve > L) hems.push((x, y, z) => ((x = abs(x)), sleeve - L - t2(x, y, z) + flank(x, y, 0.2) + max(0, E[0] - x) * 5));
   else if (sleeve > 0) hems.push((x, y, z) => ((x = abs(x)), sleeve - t(x, y, z) + flank(x, y, 0.085)));
   else hems.push((x, y) => ((x = abs(x)), y < 1.24 ? 1 : S[0] - 0.02 + (o.strap ?? 0) + 0.35 * max(0, 1.33 - y) - x)); // a hole for the arm
-  return { solid, hems, part: null, thick, kind: 'top', step: 0.015, pinned: (x, y) => ss(1.44, 1.47, y) * 0.6, over: true };
+  // sleeves ride up when the arms are raised: the skin goes on further below them
+  return {
+    solid,
+    hems,
+    drape: o.drape ?? { full: 1.045, stiff: 0.06 }, // a little too much cloth, so that it falls in folds
+    slips: [0.03, 0.022, sleeve ? min(0.085, sleeve * 0.45) : 0.022],
+    part: null,
+    thick,
+    kind: 'top',
+    step: 0.015,
+    pinned: (x, y) =>
+      max(
+        ss(1.44, 1.47, y) * 0.6,
+        0.035 * ss(0.03, 0.09, (x - S[0]) * 0.66 - (y - S[1]) * 0.75) * ss(-0.1, -0.06, (x - S[0]) * 0.75 + (y - S[1]) * 0.66),
+      ),
+    over: true,
+  };
 }
 const H_ = (a, b) => hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 /** Trousers and shorts. hem: height above the ground; the leg is given by its radius at the top, the knee and the hem */
@@ -131,7 +147,7 @@ export function legs(F, at, o = {}) {
       const [cx, cz] = at_(y),
         r = R(y),
         l = hypot(x - cx, (z - cz + 0.004) * 0.97) - r;
-      s = melt(s, both(l, y - 0.9, 0.05), 0.03);
+      s = melt(s, both(l, y - 0.9, 0.05), 0.045);
       s = melt(s, F.leg(x, y, z) - 0.005, 0.01);
     }
     return s;
@@ -143,14 +159,13 @@ export function legs(F, at, o = {}) {
     thick,
     kind: 'legs',
     step: 0.015,
-    pinned: (x, y) => ss(high - 0.045, high - 0.02, y),
+    // long legs hang from the waist, and the cloth does not grow longer by its weight
+    pinned: (x, y) => max(ss(high - 0.045, high - 0.02, y), 0.03 * ss(0.8, 0.7, y)),
   };
 }
 /** A skirt, or a dress if a bodice is asked for */
 export function skirt(F, at, o = {}) {
   const { hem = 0.47, high = 1.04, ease = 0.006, flare = 0.3, bodice = false, cling = 0.4, thick = 0.0016, straps = 0.02 } = o;
-  const base = curve([[hem - 0.05, 0], [high - 0.05, 0.0], [high + 0.1, 0]]); // prettier-ignore
-  void base;
   const solid = (x, y, z) => {
     x = abs(x);
     const top_ = min(y, 1.0),
@@ -181,11 +196,12 @@ export function skirt(F, at, o = {}) {
   return {
     solid,
     hems,
+    drape: o.drape,
     part: 'skirt',
     thick,
     kind: 'skirt',
     step: 0.016,
-    pinned: bodice ? (x, y) => 0.7 * ss(1.02, 1.1, y) : (x, y) => ss(high - 0.045, high - 0.015, y),
+    pinned: bodice ? (x, y) => max(0.7 * ss(1.02, 1.1, y), 0.015) : (x, y) => max(ss(high - 0.045, high - 0.015, y), 0.02),
     cling,
   };
 }

@@ -672,6 +672,13 @@ export class Street {
     this.class = width; // of road, see js/shade/road.js
     this.mark = 0;
     this.lies = true;
+    this.ya = this.yb = null; // height of the bed at both ends, where the ground is not level
+  }
+  level(x, z) {
+    const dx = this.bx - this.ax,
+      dz = this.bz - this.az,
+      t = Math.max(0, Math.min(1, ((x - this.ax) * dx + (z - this.az) * dz) / (dx * dx + dz * dz || 1)));
+    return this.ya + (this.yb - this.ya) * t;
   }
   box() {
     return span([this.ax, this.bx], [this.az, this.bz], this.half + this.verge);

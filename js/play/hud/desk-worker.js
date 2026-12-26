@@ -118,7 +118,7 @@ const finder = recall(1, async () => {
       big = mine.filter((p) => p[4] > 60000);
     // what is told of by hand comes first, and once
     const more = all.filter((p) => spared(p, p[5]) && !big.some((q) => Math.hypot(q[2] - p[2], q[3] - p[3]) < 2500 && (q[1] === p[1] || q[0] === p[0] || (p[5] === 'c' && q[5] === 'P')))); // prettier-ignore
-    const districts = A ? A.districts.map((d) => [d.en, d.th, d.E, d.N, 3000, 'D', d.of.id]) : [];
+    const districts = A ? A.districts.filter((d) => d.en).map((d) => [d.en, d.th, d.E, d.N, 3000, 'D', d.of.id]) : [];
     return new Finder([...mine, ...list, ...more, ...districts], { areas: A });
   }),
   // everything with a name in 20 km, read when somebody looks closely; the squares looked at long ago are let go of all together

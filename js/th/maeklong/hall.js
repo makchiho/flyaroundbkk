@@ -1,0 +1,67 @@
+// The municipal market south of the rail: five long roofs side by side, rows of tiled counters, buyers in between.
+import { dice } from '../kit/ruins.js';
+import { shed } from '../kit/houses.js';
+import { COLOUR } from '../market/goods.js';
+import { bulb, crates, hanging, scales } from '../market/stalls.js';
+import { BOARDS } from './stock.js';
+const FRONT = 7,
+  W = 13.6,
+  X0 = -16.6,
+  LENGTH = [40, 44, 48, 46, 38],
+  EACH = 2.75; // metres // prettier-ignore
+// what each of the long rows sells: numbers of boards
+const by = (...n) => BOARDS.map((b, i) => (n.includes(b[0]) ? i : -1)).filter((i) => i >= 0);
+const SELLS = [by('veg', 'herbs'), by('veg', 'herbs', 'eggs'), by('sea', 'mackerel'), by('sea', 'mackerel'), by('fruit', 'local'), by('fruit'), by('dried', 'paste'), by('paste', 'snacks', 'eggs'), by('sweets', 'food'), by('flowers', 'sweets', 'food')]; // prettier-ignore
+const COUNTERS = LENGTH.flatMap((l, k) =>
+  [-1, 1].flatMap((e, j) => {
+    const r = dice(k * 9 + j + 3), n = Math.floor((l - 4) / EACH); // prettier-ignore
+    return Array.from({ length: n }, (_, i) => ({ k, x: X0 + k * W + e * 3.35, z: FRONT + 2.6 + i * EACH + (i > n / 2 ? 1.6 : 0), boards: [0, 1].map(() => SELLS[k * 2 + j][Math.floor(r() * SELLS[k * 2 + j].length)]), seed: k * 40 + j * 20 + i })); // prettier-ignore
+  }),
+);
+/** boards of goods in the hall: [number of the board, row for P.copies] */
+export const HALL = COUNTERS.flatMap((c) => c.boards.map((b, i) => [b, [c.x + (i ? 0.62 : -0.62), 0.86, c.z, i ? 90 : -90]]));
+export function hall(P) {
+  P.part('hall floor', { solid: false }, (g) =>
+    P.paving(g, [[-24.5, 5.9], [46, 5.9], [45, 47], [31, 57], [-10, 57], [-24, 49]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.05 })); // prettier-ignore
+  LENGTH.forEach((l, k) =>
+    P.part('hall ' + k, { near: 110, close: 9 }, function* (g) {
+      const x = X0 + k * W;
+      g.at(x, 0, FRONT + l / 2 - 0.4, 0, 1, (g) => shed(g, W - 0.5, l, { h: 4.3, posts: 6, age: 0.55 + 0.1 * (k % 3) }));
+      yield;
+      for (const c of COUNTERS) {
+        if (c.k !== k) continue;
+        g.at(c.x, 0.05, c.z, 0, 1, (g) => {
+          g.ink('tiles', [0xe8ece8, 0xbcd4dc, 0xd8e0c8][k % 3], { age: 0.5 }).box(0, 0, 0, 2.3, 0.8, EACH - 0.5);
+          if (!g.close) c.boards.forEach((b, i) => g.ink('plain', tint(b)).box(i ? 0.6 : -0.6, 0.8, 0, 0.8, 0.08, 1.9));
+          if (!g.fine) return;
+          const r = dice(c.seed);
+          g.at(0.0, 0.8, 1.02, 20, 0.85, (g) => scales(g, [0xd8641a, 0x2f7a5a, 0x3a6a9a][c.seed % 3]));
+          if (c.seed % 3 === 0) g.at(-0.2, 0, EACH / 2, 90, 1, (g) => crates(g, 1 + Math.floor(r() * 3), c.seed));
+          g.push().move(0, 3.1, 0).solid(false);
+          g.ink('bamboo', 0x9a8a68).box(0, -0.72, 0, 0.03, 0.03, EACH, { under: true });
+          for (const e of [-1, 1]) g.at(e * 0.62, 0.3, e * 0.5, 0, 1, (g) => bulb(g, 1.05, SELLS[2].includes(c.boards[0]) ? 0xc8281c : [0x2f7a4a, 0xc8281c, 0xe8e2d4][c.seed % 3])); // prettier-ignore
+          if (c.seed % 4 === 1)
+            g.at(0, -0.72, 0, 90, 1, (g) => hanging(g, EACH * 0.8, c.seed % 8 > 4 ? 'bags' : 'garlic', c.seed));
+          g.pop();
+        });
+      }
+      yield;
+      g.solid(false);
+      for (let z = FRONT + 4; z < FRONT + l - 3; z += 8) g.ink('lamp', 0xf0f4ff).box(x, 4.02, z, 0.06, 0.05, 1.5, { under: true }); // prettier-ignore
+    }),
+  );
+  P.part('hall name', { near: 120 }, (g) => {
+    g.at(X0 + 2 * W, 4.55, FRONT - 0.75, 180, 1, (g) => P.sign(g, ['ตลาดสดเทศบาลเมืองสมุทรสงคราม'], 9, 0.95, { back: 0x1f5a4a, ink: 0xf8f0d8, night: 0.4 })); // prettier-ignore
+  });
+  LENGTH.forEach((l, k) => {
+    const x = X0 + k * W;
+    for (let z = FRONT + 6; z < FRONT + l; z += 13) P.lamp(x, 4, z, 0.3, 0xe8eeff, { spark: false, r: 9 });
+    P.walk([[x, FRONT + 1.5], [x, FRONT + l - 2]], { width: 2, perMetre: 0.12 }); // prettier-ignore
+    if (k) P.walk([[x - W / 2, FRONT + 1.5], [x - W / 2, FRONT + l * 0.9]], { width: 1.8, perMetre: 0.1 }); // prettier-ignore
+  });
+  for (const c of COUNTERS) if (c.seed % 3 === 0) P.crowd(c.x, c.z + EACH / 2, 1, 0.2, { turn: c.seed % 2 ? 90 : -90 });
+  P.sound('market', 11, 2, 28, { r: 45 });
+}
+const TINT = { veg: 'kale', herbs: 'lime', fruit: 'orange', mackerel: 'mackerel', sea: 'bass', eggs: 'eggs', sweets: 'custard', food: 'fried', local: 'pomelo', dried: 'driedShrimp', paste: 'redPaste', flowers: 'marigold', snacks: 'packets' }; // prettier-ignore
+/** the colour of a board of goods seen from afar */
+export const tint = (b) => COLOUR(TINT[BOARDS[b][0]]);
