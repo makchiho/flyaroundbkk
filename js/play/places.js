@@ -1,6 +1,6 @@
 // The places modelled by hand, the elevated railway and the walkways as something to stand on: every drawn shape passes by here before its
 // corners go to the graphics card (hooks.shape in js/engine.js) and is read by soup.js, a slice at a time.
-import { hooks, jobs } from '../hooks.js';
+import { hooks, jobs, later } from '../hooks.js';
 import { O } from '../land/frame.js';
 import * as solid from './solid.js';
 import { Soup, blocks } from './soup.js';
@@ -51,7 +51,7 @@ function shape(g, name = '', { flat = false } = {}) {
   stat.waiting++;
   const work = () => {
     if (gone) return void stat.waiting--;
-    if (!soup.run(3000)) return void jobs.unshift({ f: work, of: null });
+    if (!soup.run(3000)) return void jobs.unshift({ f: work, of });
     const s = soup.done();
     stat.waiting--;
     stat.shapes++;
@@ -62,7 +62,9 @@ function shape(g, name = '', { flat = false } = {}) {
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
     solid.add(id, { ...s, x: x - O.x, z: z - O.z });
   };
-  jobs.push({ f: work, of: null });
+  // it belongs to the place that is being built, so that far ones wait
+  later(work);
+  const { of } = jobs.at(-1);
 }
 hooks.shape.push(shape);
 // street furniture and what stands on roofs

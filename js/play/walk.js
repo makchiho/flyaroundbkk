@@ -123,6 +123,34 @@ export function ledge(reach = 0.95, most = 2.25) {
   }
   return null;
 }
+// Something of a height to sit on ahead, a bench, a step, a low wall -> { x, z, y: of the ground before it, yaw: which way one looks, high }
+export function bench(reach = 0.9) {
+  const b = body,
+    fx = Math.sin(b.yaw),
+    fz = -Math.cos(b.yaw),
+    top = (x, z) => {
+      const q = solid.ground(x, z, b.y - 0.3, {});
+      return q.water === null && q.ny > 0.95 && !q.on ? q.y - b.y : 0;
+    };
+  for (let d = 0.15; d <= reach; d += 0.1) {
+    const x = b.x + fx * d,
+      z = b.z + fz * d,
+      high = top(x, z);
+    if (high < 0.3 || high > 0.62) continue;
+    // square to its edge, as far as that can be told
+    const o = solid.push(x, z, 0.3, b.y + 0.12, 0.12),
+      l = Math.hypot(o[0], o[1]),
+      [nx, nz] = l > 0.02 ? [o[0] / l, o[1] / l] : [-fx, -fz],
+      [u, v] = [x - nx * 0.2, z - nz * 0.2];
+    if (nx * fx + nz * fz > -0.3) return null; // it is the wrong side of it
+    // wide enough, and nothing where the back and the head go
+    for (const k of [-0.24, 0, 0.24]) if (Math.abs(top(u - nz * k, v + nx * k) - high) > 0.06) return null;
+    const p = solid.push(u, v, 0.2, b.y + high + 0.15, 0.75);
+    if (Math.hypot(p[0], p[1]) > 0.12) return null;
+    return { x: u, z: v, y: b.y, yaw: Math.atan2(nx, -nz), high };
+  }
+  return null;
+}
 export function sit(seat) {
   const b = body;
   b.seat = seat;
@@ -132,7 +160,7 @@ export function sit(seat) {
 export const stand = () => {
   const s = body.seat;
   body.seat = null;
-  if (s) put(s.x + Math.sin(s.yaw) * 0.45, s.z - Math.cos(s.yaw) * 0.45, s.yaw, body.y);
+  if (s) put(s.x + Math.sin(s.yaw) * 0.55, s.z - Math.cos(s.yaw) * 0.55, s.yaw, body.y);
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.

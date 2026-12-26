@@ -29,6 +29,7 @@ solid.add('stage', {
     ...block(3, 20, 1, 1, 2),
     ...block(3, 30, 1, 1, 3),
     ...block(3, 40, 3, 3, 9),
+    ...block(2.3, 50, 0.3, 1, 0.45),
   ],
 });
 solid.load(X, Z, 90);
@@ -82,6 +83,19 @@ walk.put(X, Z + 60, 0);
 walk.knock(9, 0);
 news = go(4);
 assert(news.includes('up') && b.x > X + 1.5 && b.x < X + 9, 'knocked over by a car ' + (b.x - X));
+// a bench of 45 cm, walked up to at an angle: sits square to it, and gets up when asked to walk
+at(1.75, 50);
+b.yaw = Math.PI / 2 + 0.4;
+const seat = walk.bench();
+assert(seat && Math.abs(seat.high - 0.45) < 0.01 && Math.abs(Math.abs(seat.yaw) - Math.PI / 2) < 0.05, 'a seat ' + JSON.stringify(seat));
+assert(seat.yaw < 0 && seat.x > X + 2.1 && seat.x < X + 2.5, 'looks away from it');
+walk.sit(seat);
+go(1);
+assert(b.mode === 'sit', 'sits');
+go(1, forward);
+assert(b.mode === 'foot', 'and gets up');
+at(1.75, 10);
+assert(!walk.bench(), 'a table of a metre is no seat');
 // ---- Yaowarat ----
 const [x, y] = geo(100.5095, 13.7408),
   z = -y;
@@ -144,10 +158,4 @@ for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
 console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
 assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
 assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
-// a bench
-walk.sit({ x: b.x, y: b.y + 0.45, z: b.z, yaw: 1 });
-go(1);
-assert(b.mode === 'sit', 'sits');
-go(1, forward);
-assert(b.mode === 'foot', 'and gets up when asked to walk');
 console.log('walk ok');

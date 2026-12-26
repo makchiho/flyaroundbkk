@@ -102,6 +102,7 @@ export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
 play.mode_('foot', {
   start(how, was) {
+    if (was === 'fly' && how.x === undefined) how = { ...how, ...fromAir() };
     const { x = play.me.x, z = play.me.z } = how;
     going = null;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
@@ -152,8 +153,8 @@ play.mode_('foot', {
     }
     stand();
     if (i.use) {
-      if (body.mode === 'sit') walk.stand();
-      else if (play.offer?.go && !going) play.offer.go();
+      if (play.offer?.go && !going) play.offer.go();
+      else if (body.mode === 'sit') walk.stand();
     }
     pose(dt);
   },
@@ -178,6 +179,20 @@ play.mode_('foot', {
     };
   },
 });
+// stepping out of the flying tuk-tuk: beside it where it stands, on a roof too, else on the pavement below
+function fromAir() {
+  const { mode, p, yaw } = mods.bird.state;
+  if (mode !== 'perch') return { x: p.x, z: p.z };
+  const y = p.y - 0.92; // its feet, see LEG in js/bird/body.js
+  for (const side of [1, -1])
+    for (const far of [1.6, 2.2]) {
+      const x = p.x + Math.cos(yaw) * side * far,
+        z = p.z - Math.sin(yaw) * side * far,
+        g = solid.ground(x, z, y);
+      if (Math.abs(g.y - y) < 0.6 && !solid.push(x, z, 0.3, g.y + 0.5, 1.2)[2]) return { x, z, y: g.y, yaw: -yaw };
+    }
+  return { x: p.x, z: p.z, y, yaw: -yaw };
+}
 // a moving box that touches the player at speed
 function hit(m) {
   const c = Math.cos(m.yaw),
@@ -213,6 +228,7 @@ function pose(dt) {
       s.high = b.ledge.high;
     }
     if (b.knock) s.knock = b.knock;
+    if (b.seat) s.seat = b.seat.high;
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
     const P = mods.people;
@@ -273,11 +289,16 @@ function offers(dt) {
       const d = Math.hypot(s.E - E, s.N - N);
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
+    if (!best && body.speed < 0.4) {
+      const s = walk.bench();
+      if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
+    }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7) best = { id: 'climb', d: 1, go: () => (play.input.jump = true) };
+      if (l && l.high > 0.7) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
     }
-  } else if (body.mode === 'sit' && play.mode === 'foot') best = { id: 'stand', d: 0, go: walk.stand };
+  } else if (body.mode === 'sit' && play.mode === 'foot')
+    best = { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
   play.offer = best;
 }
 
@@ -371,7 +392,15 @@ export async function init(c) {
     stop: () => bird.flying?.() && bird.leave(),
   });
   let nested = false;
-  const enter = play.enter;
+  const enter = play.enter,
+    // the picture goes back to those who moved it before
+    hand = () => {
+      around?.update('map');
+      if (ctx.C.pilot === pilot) ctx.C.pilot = null;
+      ctx.E.camera.closest = undefined;
+      mods.lens?.focusOn?.(null);
+      mods.lens?.preset?.(mods.lens.current);
+    };
   play.enter = function (name, how) {
     nested = true;
     const { C } = ctx,
@@ -379,13 +408,7 @@ export async function init(c) {
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
-      if (!mine(name)) {
-        around?.update(name);
-        C.pilot = null;
-        ctx.E.camera.closest = undefined;
-        mods.lens?.focusOn?.(null);
-        mods.lens?.preset?.(mods.lens.current);
-      }
+      if (!mine(name)) hand();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
       return ok;
@@ -397,7 +420,10 @@ export async function init(c) {
   bird.onChange?.push((w) => {
     if (nested) return;
     if (w === 'enter' && play.mode !== 'fly') {
-      if (mine(play.mode)) modes.get(play.mode).stop?.('fly');
+      if (mine(play.mode)) {
+        modes.get(play.mode).stop?.('fly');
+        hand();
+      }
       const was = play.mode;
       play.mode = 'fly';
       play.tell('mode', 'fly', was);
