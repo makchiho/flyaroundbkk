@@ -30,6 +30,8 @@ Without a picture, from the root of the checkout, in seconds on a free machine:
   more of js/lm/*, skywalk, mbk, paragon, square, central ...: `node tools/test/places.mjs pho -4090 -170 175 2.2`.
 - `node tools/dev/walk/solids.mjs sites=pho at=-4090,-170,1,12,0.5` a close map; `line=` tells why a walker is stopped.
 - `S/tools/links.sh walk` imports without an export.
+- `node tools/test/page.mjs 100.5095,13.7408,120,60,22,8` the whole page on a card that draws nothing. It came with the last merge and has not
+  been run on this branch: the machine had no room for it. **Run it first.**
 
 With pictures:
 - stage: `node S/tools/page.js walk S/shots/walk-s1.png js/play/stage/index.html --n 3 --w 560 --h 360 --max 240 "await put(0,3,90);await go(.5)"
@@ -78,7 +80,7 @@ With pictures:
   checked with a plan before anybody asks for a picture.
 
 ## The next ten steps
-1. Run the stage page, look, repair. It takes a minute and shows body, bench, ledge and whistle.
+1. Run page.mjs, then the stage page, look, repair. The stage takes a minute and shows body, bench, ledge and whistle.
 2. One run in Yaowarat with everything merged, then one in Chiang Mai's old town (98.9931,18.787), small pictures. Read the log for errors.
 3. Lanes in walls: list the 453 places, group them by cause, repair the two or three causes in cells.js.
 4. The `houses` merge, a stroll through a door and up the stairs.

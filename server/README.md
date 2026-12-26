@@ -20,6 +20,7 @@ npm i wrangler ws                      # somewhere outside the repository, then 
 server/dev.sh                          # port 8791
 node server/test.mjs                   # starts and stops a server of its own on 8791
 node server/pages.mjs                  # two real clients meet (with dev.sh running)
+node tools/test/online-same.mjs        # two pages: the same trains, weather, lightning, people and lights at the same moment; needs no server
 node tools/test/online-words.mjs       # nothing but ready phrases and names from the lists reaches a screen; needs no server
 node server/bots.mjs 30 60             # 30 players for a minute
 http://localhost:8800/?online=8791     # the game with them in it (the page has to come from port 8800, or change ORIGINS in dev.sh)

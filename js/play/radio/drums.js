@@ -87,6 +87,8 @@ export const DRUMS = {
     return noise(sr, r, 0.05, 0.012, 'band', 1500, 0.8);
   },
   rammana: (sr, r, { tone = 0 }) => add(skin(sr, tone ? 236 : 112, tone ? 0.12 : 0.34, { drop: 1.14, over: [[1.6, 0.08, 0.3]] }), noise(sr, r, 0.03, 0.01, 'band', tone ? 2300 : 1100), 0, tone ? 0.7 : 0.3), // prettier-ignore
+  // a spoon against a thick cup
+  cup: (sr, r, { m = 60 }) => { const f = 2350 * pow(2, (m - 60) / 12); return add(modes(0.22, sr, [[f, 0.12, 0.6], [f * 1.51, 0.09, 0.4], [f * 2.36, 0.06, 0.22]]), noise(sr, r, 0.006, 0.002, 'high', 3500), 0, 0.3); }, // prettier-ignore
   // of the station, not of the band
   pip: (sr, r, { d = 0.1, m = 60 }) =>
     fade(

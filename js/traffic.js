@@ -188,8 +188,7 @@ export function update(dt, eye) {
   const dens = density(),
     fresh = stream(eye, dens) > sim.alive() * 0.15;
   if (fresh) {
-    // settle the newcomers: a short run lets queues form and gaps even out
-    for (let i = 0; i < 14; i++) sim.step(0.35);
+    sim.settle();
   }
   if (seen === null || Math.abs(dens - seen) > 0.08) {
     if (!fresh) sim.regulate(dens, null, true);
