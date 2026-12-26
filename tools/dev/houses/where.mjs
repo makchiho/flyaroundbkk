@@ -1,10 +1,11 @@
-// node tools/dev/houses/where.mjs LON,LAT [kind] [style]: the best streets to look at houses within a kilometre or so: roads with many fronts of a kind (0 shop
+// node tools/dev/houses/where.mjs LON,LAT [kind] [style or -] [yaw]: the best streets to look at houses within a kilometre or so: roads with many fronts of a kind (0 shop
 // houses, 1 homes, 2 flats, 5 sheds, 8 roofs on posts; see js/th/houses/rules.js) on both sides. Prints east,north,yaw for --en of tools/dev/play.js
 import { country, tile } from '../../test/city.mjs';
 import { Survey } from '../../../js/th/houses/plot.js';
 const [lon, lat] = process.argv[2].split(',').map(Number),
   kind = +(process.argv[3] ?? 0),
-  style = process.argv[4],
+  style = process.argv[4] === '-' ? undefined : process.argv[4],
+  want = process.argv[5] && +process.argv[5],
   S = 1250,
   { geo } = await import('../../../js/land/frame.js'),
   [E, N] = geo(lon, lat),
@@ -46,7 +47,8 @@ for (const [{ cx, cy }, D] of cells) {
             off > 0 ? (b += f[4]) : (a += f[4]);
           }
           const s = Math.min(a, b, 45) * 2 + Math.min(Math.max(a, b), 45);
-          if (s > 20) found.push({ s, x: x + mx, y: y + my, yaw: Math.round((Math.atan2(ux, uy) * 180) / Math.PI), c: l.c, w: l.w });
+          const yaw = Math.round((Math.atan2(ux, uy) * 180) / Math.PI);
+          if (s > 20 && (want === undefined || Math.abs(((yaw - want + 540) % 360) - 180) < 9)) found.push({ s, x: x + mx, y: y + my, yaw, c: l.c, w: l.w });
         }
     }
 }

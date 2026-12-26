@@ -33,7 +33,7 @@ export const M = {
   mesh: 22, //    chain link and mosquito net: size in mm
   flame: 23,
 };
-const lin = (c) =>
+export const lin = (c) =>
   typeof c === 'number' ? [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2] : c;
 const byte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
@@ -303,19 +303,30 @@ export class Mason {
   }
   // turned on a lathe: prof = [[radius, height], ...] from below; round normals, sharp: true keeps the edges
   lathe(prof, seg = 10, x = 0, y = 0, z = 0, sharp = false) {
+    // which way the outline faces between two of its points; at a gentle bend both sides share the middle, so that it looks round
+    const way = [];
+    for (let k = 1; k < prof.length; k++) {
+      const e = prof[k][1] - prof[k - 1][1],
+        f = prof[k - 1][0] - prof[k][0],
+        l = Math.hypot(e, f) || 1;
+      way.push([e / l, f / l]);
+    }
+    const soft = (a, b) => (!sharp && b && a[0] * b[0] + a[1] * b[1] > 0.55 ? [a[0] + b[0], a[1] + b[1]] : a);
     for (let k = 1; k < prof.length; k++) {
       const [r0, h0] = prof[k - 1],
         [r1, h1] = prof[k],
         e = h1 - h0,
         f = r0 - r1,
+        [e0, f0] = soft(way[k - 1], way[k - 2]),
+        [e1, f1] = soft(way[k - 1], way[k]),
         s = this.n;
       if (Math.abs(e) + Math.abs(f) < 1e-5) continue;
       for (let i = 0; i <= seg; i++) {
         const t = ((i + (sharp ? 0.5 : 0)) / seg) * Math.PI * 2,
           c = Math.cos(t),
           q = -Math.sin(t);
-        this.v(x + c * r0, y + h0, z + q * r0, c * e, f, q * e, t * Math.max(r0, r1), h0);
-        this.v(x + c * r1, y + h1, z + q * r1, c * e, f, q * e, t * Math.max(r0, r1), h1);
+        this.v(x + c * r0, y + h0, z + q * r0, c * e0, f0, q * e0, t * Math.max(r0, r1), h0);
+        this.v(x + c * r1, y + h1, z + q * r1, c * e1, f1, q * e1, t * Math.max(r0, r1), h1);
         if (i) {
           const o = s + i * 2;
           this.tri(o - 2, o, o + 1);

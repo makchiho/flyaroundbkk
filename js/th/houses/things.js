@@ -1,7 +1,8 @@
 // What people keep in and around a house, each a function of the mason (js/th/houses/mason.js) that builds it round 0, 0 of the frame,
 // standing on y = 0, its back to -z. r(n) gives the numbers it varies by, always the same ones for the same place.
-import { M } from './mason.js';
+import { M, lin } from './mason.js';
 const { plain, wood, steel, goods, cloth, leaf, bars, lamp, sheet, pane, poster, tile } = M;
+const shade = (c, k, to = [0, 0, 0]) => lin(c).map((v, i) => v * (1 - k) + to[i] * k);
 export const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 const STOOL = [0xc23327, 0x2c5fa8, 0x2f8a5a, 0xd9d6cc, 0xd98a2a, 0x4a4a4c],
   POT = [0x9a5236, 0xb8b2a4, 0x30486e, 0x4a4640, 0x7b3f2c];
@@ -431,8 +432,22 @@ export const bowls = (m) => {
 export const shoes = (m, r, n = 3) => {
   for (let i = 0; i < n; i++)
     m.put(i * 0.3 - n * 0.15, 0, r(i + 7) * 0.12, (r(i + 8) - 0.5) * 0.8, (m) => {
-      m.ink(pick([0x2a2a2c, 0x7a4a2a, 0x2f5f9e, 0xb9b5ab, 0xa8323a], r(i + 9)), plain, 0, 60);
-      for (const x of [-0.055, 0.055]) m.block(x, 0, 0, 0.085, 0.035, 0.24);
+      // sandals: a sole wider at the toes, two straps that meet between them
+      const c = pick([0x2a2a2c, 0x7a4a2a, 0x2f5f9e, 0xb9b5ab, 0xa8323a], r(i + 9));
+      for (const s of [-1, 1])
+        m.put(s * (0.06 + 0.02 * r(i + 20)), 0, s * 0.03 * r(i + 21), s * (0.25 * r(i + 22) - 0.1), (m) => {
+          const P = [[-0.03, -0.12], [-0.034, -0.05], [-0.044, 0.05], [-0.034, 0.11], [0, 0.13], [0.034, 0.11], [0.044, 0.05], [0.034, -0.05], [0.03, -0.12]], // prettier-ignore
+            y = 0.024;
+          m.ink(shade(c, 0.45), plain, 0, 40);
+          P.forEach((p, k) => {
+            const q = P[(k + 1) % P.length];
+            m.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], y, q[1]], [p[0], y, p[1]]);
+          });
+          m.ink(shade(c, 0.35, [0.5, 0.45, 0.38]), plain, 0, 40);
+          for (let k = 1; k < P.length - 1; k++) m.face([P[0][0], y, P[0][1]], [P[k][0], y, P[k][1]], [P[k + 1][0], y, P[k + 1][1]]);
+          m.ink(c, plain, 0, 120);
+          for (const e of [-1, 1]) m.rod([e * 0.036, y, -0.01], [e * 0.02, y + 0.03, 0.035], 0.007, 3).rod([e * 0.02, y + 0.03, 0.035], [0, y, 0.08], 0.006, 3);
+        });
     });
   return m;
 };
