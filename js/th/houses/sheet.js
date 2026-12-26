@@ -17,6 +17,11 @@ const shade = (c, x, y, w, h, a = 0.35) => {
   box(c, g, x, y, w, h);
 };
 const BRIGHT = ['#c4201c', '#e8b21e', '#1d5fae', '#1e8a4c', '#e06a1c', '#7a2a86', '#e9e4d6', '#2b2d30', '#d64a7c', '#29a3b8'];
+// ink that can be read on a colour of BRIGHT
+const on = (col, dark = '#8c1510') => {
+  const v = parseInt(col.slice(1), 16);
+  return (v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11 > 165 ? dark : '#fff';
+};
 const back = (c, f = '#15110d') => box(c, f, 0, 0, N, N);
 const label = (c, t, x, y, w, h, ink = '#fff', font = TH, o = {}) => ((c.fillStyle = ink), fit(c, t, font, x, y, w, h, o));
 // a row of n things, each drawn by f(x, w, i) in its own width
@@ -139,12 +144,12 @@ const GOODS = [
       box(c, a, x, y, w, h);
       box(c, b, x, y + h * 0.6, w, h * 0.12);
       disc(c, '#f0dca0', x + w / 2, y + h * 0.78, w * 0.32, h * 0.12);
-      label(c, ['ต้มยำ', 'หมูสับ', 'เส้นใหญ่'][Math.floor(q * 3)], x + 3, y + 8, w - 6, h * 0.3, '#fff', FAT, { weight: 400 });
+      label(c, ['ต้มยำ', 'หมูสับ', 'เส้นใหญ่'][Math.floor(q * 3)], x + 3, y + 8, w - 6, h * 0.3, on(a), FAT, { weight: 400 });
     }), // prettier-ignore
   (c, r) => packets(c, r, 6, 0.6, 0.95, (x, y, w, h, a, b, q) => {
       box(c, a, x, y, w, h);
       disc(c, b, x + w / 2, y + h * 0.4, w * 0.4, h * 0.22);
-      label(c, ['ขาว', 'หอม', 'สะอาด'][Math.floor(q * 3)], x + 5, y + h * 0.3, w - 10, h * 0.2, '#fff', SOFT, { weight: 600 });
+      label(c, ['ขาว', 'หอม', 'สะอาด'][Math.floor(q * 3)], x + 5, y + h * 0.3, w - 10, h * 0.2, on(b), SOFT, { weight: 600 });
       box(c, 'rgba(255,255,255,.7)', x + 5, y + h * 0.75, w - 10, h * 0.1);
     }), // prettier-ignore
   (c, r) => {
@@ -170,7 +175,7 @@ const GOODS = [
     for (const y of [2, 130])
       row(2, (x, w) => {
         box(c, '#e5dcc3', x + 3, y, w - 6, 124);
-        const k = pick(BRIGHT, r);
+        const k = pick(BRIGHT.slice(0, 6), r);
         box(c, k, x + 3, y + 14, w - 6, 18);
         box(c, k, x + 3, y + 96, w - 6, 12);
         label(c, 'ข้าวหอม', x + 16, y + 40, w - 32, 32, k, FAT, { weight: 400 });
@@ -318,7 +323,7 @@ const GOODS = [
           x = i * w;
         box(c, '#d7dadb', x + 2, y, w - 4, 124);
         box(c, a, x + 2, y + 22, w - 4, 78);
-        label(c, 'สี', x + 12, y + 34, w - 24, 34, '#fff', FAT, { weight: 400 });
+        label(c, 'สี', x + 12, y + 34, w - 24, 34, on(a, '#1d5fae'), FAT, { weight: 400 });
         box(c, b, x + 2, y + 82, w - 4, 12);
         shade(c, x + 2, y, w - 4, 124);
       });
@@ -480,7 +485,11 @@ const GOODS = [
       const x = 40 + (i % 3) * 84,
         y = 40 + Math.floor(i / 3) * 82;
       disc(c, ['#8d9aa3', '#b86a5a', '#a8b4b8'][i % 3], x, y, 34, 13);
-      box(c, '#6f7c85', x + 28, y - 11, 12, 22);
+      c.fillStyle = '#6f7c85'; // a forked tail, a fin, the pale belly
+      c.beginPath();
+      for (const [u, v] of [[26, 0], [44, -13], [38, 0], [44, 13], [26, 0], [4, -12], [-10, -19], [-14, -11]]) c.lineTo(x + u, y + v); // prettier-ignore
+      c.fill();
+      disc(c, 'rgba(255,255,255,.3)', x - 2, y + 6, 24, 5);
       disc(c, '#1a1c1e', x - 24, y - 3, 3);
     }
   },
@@ -581,7 +590,7 @@ const PRINTS = [
   (c) => {
     back(c, '#fff36a');
     label(c, 'ให้เช่า', 24, 24, 208, 100, '#c4161c', FAT, { weight: 400 });
-    label(c, 'โทร. 08 5550 1937', 18, 150, 220, 56, '#111');
+    label(c, 'โทร. 01 555 1937', 18, 150, 220, 56, '#111');
   },
   (c, r) => {
     // a board of lottery tickets
