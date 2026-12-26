@@ -76,7 +76,8 @@ Ko Lipe | เกาะหลีเป๊ะ | 99.3040 | 6.4880 | b
 const SQUARE = 2000,
   squares = new Map(),
   // names that are not for chatting about in the street
-  leave = /king|queen|royal|prince|palace|rama\b|พระราช|วัง/i;
+  leave =
+    /king\b|queen|royal|princ|palace|rama\b|bhumi[bpr]|sirikit|sirindhorn|chulabhorn|vajira|wachira|h\.?r\.?h|พระราช|พระบรม|สมเด็จ|เฉลิมพระเกียรติ|ภูมิพล|ภูมิราช|สิริกิติ์|สิรินธร|จุฬาภรณ์|วชิร|วัง/i;
 const have = new Set();
 export function add(list) {
   for (const p of list) {
