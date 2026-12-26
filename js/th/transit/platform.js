@@ -23,10 +23,12 @@ import {
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
   here = new Map(); // id -> { api, q, going }
 let folk = null,
+  sound = null,
   due = 0,
   cost = 0;
 export async function init() {
   folk = (await import('../folk/index.js')).folk;
+  sound = await import('../../mod/sound.js');
 }
 function gone(id) {
   here.get(id)?.api.remove();
@@ -41,6 +43,28 @@ function put(q, m, p, x, z, more) {
   return h;
 }
 const flat = (q, m, L) => L.map(([x, z]) => spot(q, m, x, z).slice(0, 2));
+// before a train comes in the chime, and three strokes of the brass bell before it leaves
+const rung = new Map(); // station -> { came, left, n }
+function ring(q, t, now, next) {
+  if (q.rank > 4 || !sound?.context()) return;
+  if (rung.size > 20 && !rung.has(q)) rung.clear();
+  const b = rung.get(q) ?? rung.set(q, { came: '', left: '', n: 0 }).get(q),
+    at = (x, up) => {
+      const [e, n] = spot(q, -q.side > 0 ? 1 : -1, x, WIDE(q.rank) - 1);
+      return { x: e - O.x, y: railTop(q.line, q.s) + rise(q) + up, z: -n - O.z };
+    };
+  if (next && next.in < 26 && next.in > 18) {
+    const k = `${next.no}:${next.way}`;
+    if (b.came !== k) ((b.came = k), sound.play('station.chime', at(0, 3)));
+  }
+  if (!now.length) return;
+  const d = q.line.departures(q, t, 3).find((d) => now.some((a) => a.no === d.no && a.way === d.way));
+  if (!d || d.in > 9 || d.in < 5) return;
+  const k = `${d.no}:${d.way}`;
+  if (b.left !== k) ((b.left = k), (b.n = 0));
+  if (b.n < Math.min(3, 1 + Math.floor((9 - d.in) / 0.9)))
+    (b.n++, sound.play('hand.bell', { ...at(4.1, 2.6), gain: 1.4, pitch: 0.8 }));
+}
 function station(q, t) {
   const now = standing(q, t),
     next = coming(q, t),
@@ -52,6 +76,7 @@ function station(q, t) {
     const i = keys.findIndex((k) => id.startsWith(k));
     if (i < 0 || (h.going && i >= now.length)) gone(id);
   }
+  ring(q, t, now, next);
   for (const a of now) stands(q, a, begins(q, a.no, a.way, t));
   if (next && !now.some((a) => a.no === next.no && a.way === next.way)) wait(q, next);
 }
