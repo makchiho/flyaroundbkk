@@ -74,7 +74,16 @@ export async function page(Socket) {
     Object.assign(S, o);
     if (play.mode !== S.mode) enter.call(play, S.mode, {});
   };
-  // a body that wants what js/play/hero/index.js wants: a ride has its seats, and its matrix is a Matrix4
+  // the bodies of js/play/hero/index.js, moved for real but without clothes and never drawn
+  const Body = await get('js/play/hero/index.js'),
+    sane = (a, x, z, far) => {
+      const h = a.points.hips;
+      assert(h?.every(Number.isFinite), 'a body in no place');
+      assert(
+        P.loose || Math.hypot(h[0] - x, h[2] - z) < far,
+        `a body ${Math.hypot(h[0] - x, h[2] - z).toFixed(1)} m from where it should be`,
+      );
+    };
   const seated = (ride, dt, seat) => {
     assert(ride.matrix?.isMatrix4, 'ride.matrix is no Matrix4');
     assert(ride.matrix.elements.every(Number.isFinite));
@@ -85,18 +94,29 @@ export async function page(Socket) {
     outfit: () => null,
     random: () => ({}),
     unpack: () => ({}),
-    extra: () => ({
-      look() {},
-      show() {},
-      place: (...a) => assert(a.every(Number.isFinite), 'a body without a place'),
-      pose: (s) => assert(Number.isFinite(s.vx + s.vz)),
-      sit(ride, dt, seat, doing) {
-        seated(ride, dt, seat);
-        if (doing?.act) P.act = doing.act;
-        P.sat++;
-        P.seat = seat;
-      },
-    }),
+    extra: () =>
+      ((a) => ({
+        look() {},
+        show: (yes) => a.show(yes),
+        place(x, y, z, yaw) {
+          assert([x, y, z, yaw].every(Number.isFinite), 'a body without a place');
+          a.place(x, y, z, yaw);
+        },
+        pose(s, dt) {
+          assert(Number.isFinite(s.vx + s.vz));
+          a.pose(s, dt);
+          P.walked = (P.walked ?? 0) + 1;
+          sane(a, a.at.x, a.at.z, 6); // it may still be getting out of something
+        },
+        sit(ride, dt, seat, doing) {
+          seated(ride, dt, seat);
+          a.sit(ride, dt, seat, doing);
+          sane(a, ride.matrix.elements[12], ride.matrix.elements[14], 5);
+          if (doing?.act) P.act = doing.act;
+          P.sat++;
+          P.seat = seat;
+        },
+      }))(Body.extra()),
   };
   P.online = await index.init({
     E: { ...E, camera },
