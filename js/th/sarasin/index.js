@@ -104,7 +104,16 @@ export function build(P) {
   }
 
   // ---- what stands and lies on it ----
-  rods.forEach(([x, h, z], i) => { if (i % 2 === 0) P.crowd(x * 0.86, z + 0.6, 1 + (i % 3 === 0), 0.6, { y: h, turn: x > 0 ? 90 : -90 }); }); // prettier-ignore
+  // who holds them: one sits on a folding stool, friends stand by
+  {
+    const rows = [];
+    rods.forEach(([x, h, z, a], i) => {
+      const s = Math.sign(x);
+      if (i % 4 !== 3) rows.push([x - s * 0.95, h + 0.42, z, s * 90 + 10 * ((i % 3) - 1)]);
+      if (i % 3 === 0) P.crowd(x - s * 1.5, z + 1.1, 3, 0.9, { y: h, turn: s * 90 });
+    });
+    sit(P, rows);
+  }
 
   // ---- the end on the island: a small place with stalls and trees; the end on the mainland ----
   P.part('name', { near: 200 }, (g) => g.at(-10.6, y(-10.6, 327), 327, 25, 1, (g) => {
@@ -156,29 +165,21 @@ export function build(P) {
   T.forEach(([k, x, z, h], i) => { if (y(x, z) > 0.4) P.tree(k, x, z, h, { turn: i * 61 }); }); // prettier-ignore
 
   // ---- people ----
+  const D = DECK + 0.03;
+  P.walk([[0, y(0, 336) + 0.05, 336], [0, y(0, 312) + 0.06, 312], [0, D, 304], [1.5, D, 200], [-1.5, D, 120], [0, D, 66]], { width: 5, perMetre: 0.16 }); // prettier-ignore
+  P.walk([[0, D, -66], [1.5, D, -140], [-1, D, -220], [0, D, -272], [0, y(0, -284) + 0.06, -284], [0, y(0, -298) + 0.06, -298]], { width: 5, perMetre: 0.13 }); // prettier-ignore
   P.walk(
     [
-      [0, 340],
-      [0, 300],
-      [1.5, 200],
-      [-1.5, 120],
-      [0, 66],
+      [0, HIGH + 0.02, 40],
+      [0.5, HIGH + 0.02, 0],
+      [0, HIGH + 0.02, -40],
     ],
-    { width: 5, perMetre: 0.07 },
-  );
-  P.walk(
-    [
-      [0, -66],
-      [1.5, -140],
-      [-1, -220],
-      [0, -300],
-    ],
-    { width: 5, perMetre: 0.05 },
+    { width: 2.6, perMetre: 0.16 },
   );
   for (const [z, c, a] of [[2.6, 3, -90], [-2.4, 3, -90], [24, 2, -90], [-20, 2, 90], [36, 2, -90]]) P.crowd(-1.4, z, c, 0.9, { y: HIGH, turn: a }); // prettier-ignore
   for (const s of [-1, 1]) (P.crowd(0, s * AT, 3, 2, { y: HIGH, turn: -90 }), P.crowd(0, s * AT, 4, 2.4, { y: DECK, turn: 30 }));
   P.crowd(-26, 334, 9, 6, { y: 2.26 });
-  P.seat([-36, -30, -24].map((x) => [x, y(x, 321) + 0.47, 321, 180])); // prettier-ignore
+  sit(P, [-36, -30, -24].map((x) => [x, y(x, 321) + 0.47, 321, 180])); // prettier-ignore
 
   // ---- boats, sounds ----
   [[-46, 250, 0.4], [-64, 262, 0.9], [-38, 232, 0.1], [-48, -118, 2.6]].forEach(([x, z, a], i) => P.moves('long-tail ' + i, { at: [x, 0, z], far: 700, cast: false }, (g) => boat(g, 10, { colour: [0xe0a030, 0x2a7ab0, 0x3a9a5a, 0xc8402c][i] }), (o, t) => { o.position.y = 0.07 * sin(t * 0.9 + i * 2); o.rotation.set(0.02 * sin(t * 0.7 + i), a + 0.2 * sin(t * 0.06 + i), 0.035 * sin(t * 1.1 + i * 2)); })); // prettier-ignore
@@ -189,4 +190,8 @@ export function build(P) {
   P.sound('market', -27, 2, 336, { r: 24, gain: 0.35 });
   P.point({ id: 'sarasin-middle', name: 'Over the passage', local: 'กลางสะพานสารสิน', x: 0, z: 0, r: 5, kind: 'view', about: 'The middle was lifted so that boats with masts can pass between the Andaman Sea and the bay of Phang Nga. Look west in the evening, east to the mangroves in the morning.' }); // prettier-ignore
   P.point({ id: 'sarasin-south', name: 'The pavilion on the island side', local: 'ศาลาฝั่งภูเก็ต', x: 0, z: 62, r: 5, kind: 'view', about: 'Stairs on both sides lead up to the roofed way. Below, under the arches, anglers sort their lines out of the sun.' }); // prettier-ignore
+}
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
 }

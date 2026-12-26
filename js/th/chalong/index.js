@@ -197,11 +197,23 @@ export function build(P) {
     for (let i = 0; i < 8; i++) { const [x, z] = [[0, 13.4], [10.6, 13], [10.6, 0], [10.6, -13], [0, -13.4], [-10.6, -13], [-10.6, 0], [-10.6, 13]][i], [X, Z] = u(x + (i % 4 ? 0 : 3.2), z); g.at(X, y(X, Z), Z, TURN, 1, (g) => sema(g, 1.5)); } // prettier-ignore
   });
 
-  // ---- the gate to the road in the west, a wall to each side ----
+  // ---- the gate to the road in the south, a wall to each side ----
   P.part('gate', { near: 260, close: 26 }, (g) => {
-    const [x, z] = [-14, 14.5]; // prettier-ignore
-    g.at(x, y(x, z), z, TURN + 6, 1, (g) => {
-      gate(g, 5, 9.5, { kind: 'central', doors: false });
+    const [x, z] = [4.9, 23.4]; // on the way that comes up from the road
+    g.at(x, y(x, z), z, -17, 1, (g) => {
+      // two piers with niches, a lintel with the name, a roof in two laps with a smaller one riding on it, a low door to each side
+      g.both((g) => {
+        g.ink('wash', 0xf6efe2, { age: 0.45 }).box(3.5, -0.6, 0, 2.1, 1.3, 2.6).box(3.5, 0.7, 0, 1.6, 5.1, 2.1).box(3.5, 4.9, 0, 2, 0.3, 2.5, { under: true }); // prettier-ignore
+        g.ink('lacquer', 0x7a1f18).box(3.5, 1.4, 0, 0.9, 2.6, 2.16, { no: 'xX' }).ink('gold').at(3.5, 1.5, 1.09, 0, 1, (g) => g.plate([[-0.36, 0], [0.36, 0], [0.36, 1.5], [0, 2.3], [-0.36, 1.5]], 0, 0.03)); // prettier-ignore
+      });
+      g.ink('wash', 0xf6efe2, { age: 0.4 }).box(0, 5.2, 0, 8.6, 1.0, 1.9, { under: true });
+      g.ink('gold').box(0, 5.12, 0, 8.7, 0.1, 2.0, { under: true });
+      for (const a of [0, 180]) g.at(0, 5.72, 0, a, 1, (g) => g.at(0, 0, 0.97, 0, 1, (g) => P.sign(g, ['วัดไชยธาราราม', 'WAT CHALONG'], 4.6, 0.82, { back: 0x7a1f18, ink: 0xf6e2a8, thick: 0.05 }))); // prettier-ignore
+      const tiles = { laps: 2, front: 1, back: 1, field: 0xc0501c, border: 'green' };
+      g.push().turn(90);
+      roof(g, { w: 4.4, l: 10.6, y: 6.1, ...tiles });
+      g.pop();
+      roof(g, { w: 3.6, l: 5, y: 6.7, laps: 2, front: 0, back: 0, field: 0xc0501c, border: 'green' });
       g.both((g) => {
         g.ink('wash', 0xf0e6d2, { age: 0.75 }).box(9.8, -0.6, 0, 11, 2.1, 0.3).ink('tiles', 0xa8481c, { age: 0.5 }).box(9.8, 1.5, 0, 11.2, 0.16, 0.55, { under: true, top: [1, 0.4] }); // prettier-ignore
         for (let i = 0; i < 4; i++) g.ink('wash', 0xf6efe2, { age: 0.6 }).box(4.7 + i * 3.4, -0.6, 0, 0.5, 2.5, 0.5).at(4.7 + i * 3.4, 1.9, 0, 0, 1, (g) => g.ink('gold').round([[0.2, 0], [0.24, 0.1], [0.12, 0.3], [0.16, 0.42], [0, 0.75]], 8)); // prettier-ignore
@@ -264,7 +276,7 @@ export function build(P) {
     // the whole yard between the halls is paved, worn and patched; the trees stand in beds
     P.paving(g, [[-30, -46], [-44, -66], [-38, -82], [2, -69], [39, -60.5], [70, -40.5], [118, -4], [103, 36], [66, 23], [30, 12], [18, 3], [4, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.03 }); // prettier-ignore
     // from the long sala by the western gate across to the hall of the abbots
-    P.paving(g, [[-21, -5], [-33, -9], [-55, -17], [-66, 6], [-34, 19], [-28, 14], [-24, 18], [-4, 14], [3, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.028 }); // prettier-ignore
+    P.paving(g, [[-21, -5], [-33, -9], [-55, -17], [-66, 6], [-34, 19], [-27, 12], [-10, 17], [0, 24], [10, 27], [20, 23], [18, 6], [3, -10], [-16, -14.5]], { mat: 'slabs', colour: 0xa69a88, ink: { age: 0.7 }, lift: 0.028 }); // prettier-ignore
     const o = { mat: 'slabs', colour: 0xc4b8a4, ink: { age: 0.3 }, lift: 0.05 };
     P.paving(g, [[-14.5, -12.4], [14.5, -12.4], [14.5, 17.5], [-14.5, 17.5]].map((p) => c(...p)), o); // prettier-ignore
     P.paving(g, [[-17, -14.5], [17, -14.5], [17, 23.5], [-17, 23.5]].map((p) => v(...p)), o); // prettier-ignore
@@ -336,16 +348,20 @@ export function build(P) {
   for (const [x, z, h, s] of inside) P.lamp(x, y(x, z) + h, z, s, 0xffc070, { spark: false, r: 10 });
 
   // ---- trees, people, sounds ----
-  const T = [['fig', 28, -32, 14], ['rain', 26, 12, 13], ['mango', -24, -20, 9], ['frangipani', 0, -48, 5], ['frangipani', 14, -36, 4.6], ['royal', ...c(-17, 18.5), 10], ['royal', ...c(17, 18.5), 10], ['royal', ...c(17.4, -9), 10], ['royal', ...c(-17, -13), 10], ['frangipani', ...q(-12.6, 12), 4.4], ['frangipani', ...q(12.6, 12), 4.4], ['frangipani', ...q(12.6, -12), 4.4], ['fig', 74, -24, 13], ['shower', 82, -18, 8], ['mango', 36, 22, 9], ['trumpet', 52, 14, 8], ['flame', -14, -4, 9], ['coconut', 40, -52, 11], ['coconut', 46, -48, 10], ['mango', -52, -28, 10]]; // prettier-ignore
+  const T = [['rain', -8, 30, 13], ['frangipani', 16, 32, 4.6], ['mango', 34, 40, 9], ['flame', 46, 34, 8], ['frangipani', 26, 36, 4.4], ['rain', -30, 28, 12], ['royal', -2, 33, 10], ['royal', 8, 36, 10], ['shower', 62, 48, 8], ['frangipani', -18, 24, 4.6], ['fig', 28, -32, 14], ['rain', 26, 12, 13], ['mango', -24, -20, 9], ['frangipani', 0, -48, 5], ['frangipani', 14, -36, 4.6], ['royal', ...c(-17, 18.5), 10], ['royal', ...c(17, 18.5), 10], ['royal', ...c(17.4, -9), 10], ['royal', ...c(-17, -13), 10], ['frangipani', ...q(-12.6, 12), 4.4], ['frangipani', ...q(12.6, 12), 4.4], ['frangipani', ...q(12.6, -12), 4.4], ['fig', 74, -24, 13], ['shower', 82, -18, 8], ['mango', 36, 22, 9], ['trumpet', 52, 14, 8], ['flame', -14, -4, 9], ['coconut', 40, -52, 11], ['coconut', 46, -48, 10], ['mango', -52, -28, 10]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => P.tree(k, x, z, h, { turn: i * 53 }));
   P.walk([[10, -10], [13, -24], c(-13, 0), c(-12.6, 14), c(0, 15.6), c(12.6, 14), c(12.8, 0)], { width: 2.4, perMetre: 0.11 });
   P.walk([v(-15, 19), v(0, 16.5), v(14, 18), [16, -14], [40, 12], [68, 6]], { width: 2.4, perMetre: 0.1 });
   for (const [[x, z], n, a] of [[v(0, 18), 6, TURN + 180], [c(0, 18.6), 5, TURN + 180], [v(10, 22), 4, 120], [[20, -1], 4], [q(0, 14), 3]]) P.crowd(x, z, n, 2, { turn: a }); // prettier-ignore
-  P.seat([[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; })); // prettier-ignore
+  sit(P, [[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; })); // prettier-ignore
   P.sound('chant', ...[VIHARN[0], 2, VIHARN[1]], { r: 30, gain: 0.45 });
   P.sound('bell', c(-14.4, 5)[0], 1.5, c(-14.4, 5)[1], { r: 40, gain: 0.35 });
   P.sound('birds', 30, 8, -30, { r: 60, gain: 0.4 });
   P.point({ id: 'great-chedi', name: 'The great chedi', local: 'พระมหาธาตุเจดีย์', x: c(0, 15)[0], z: c(0, 15)[1], r: 6, kind: 'shrine', about: 'Finished in 2001, about sixty metres high. Climb the three floors: images given by families of the island, the life of the Buddha on the walls, and on top, under glass, a splinter of bone held to be his.' }); // prettier-ignore
   P.point({ id: 'abbots', name: 'The hall of the abbots', local: 'วิหารหลวงพ่อแช่ม', x: v(0, 13.6)[0], z: v(0, 13.6)[1], r: 5, kind: 'shrine', about: 'Images of three abbots, Chaem, Chuang and Gluam, so thick with gold leaf that their features have grown soft. The first two were healers who set broken bones.' }); // prettier-ignore
   P.point({ id: 'firecrackers', name: 'The oven for firecrackers', local: 'เตาจุดประทัด', x: v(9.6, 20)[0], z: v(9.6, 20)[1], r: 4, kind: 'view', about: 'Whoever sees a wish fulfilled comes back with a string of firecrackers. They are let off in this oven, so that the noise goes up and the paper stays down.' }); // prettier-ignore
+}
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
 }

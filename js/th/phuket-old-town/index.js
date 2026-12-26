@@ -1,6 +1,7 @@
 // Phuket's old town: Thalang Road from Yaowarat Road to Thep Krasattri Road, Soi Romanee, and the crossing of Phang Nga and Phuket Road.
 // Relied on: plan of the open map (plan.js); Wikipedia "Old Phuket Town"; phuket101.net and thethaiger.com on the bank and the police station.
 // Fronts are made up from the vocabulary of the street, not copied from single houses; shops are invented.
+import { scooter } from '../patong/grime.js';
 import { ROWS } from './plan.js';
 import { house, swag, WAY } from './house.js';
 import { SHOPS, FRONT, plant, table } from './shops.js';
@@ -110,7 +111,7 @@ export function build(P) {
       n = rows.length > 1 ? 7 : 4;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
-      P.part(`${name} ${i / n + 1}`, { near: 70, close: 12 }, function* (g) {
+      P.part(`${name} ${i / n + 1}`, { near: 62, close: 11 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             house(g, h);
@@ -165,6 +166,11 @@ function before(P, g, h, out) {
   }
   g.solid(true);
   const s = h.seed, T = h.shop.trade; // prettier-ignore
+  // scooters nose to the kerb before every third house
+  if (g.fine && (h.row === 'north' || h.row === 'south') && s % 5 === 0) {
+    const n = 2 + (s % 2);
+    for (let i = 0; i < n; i++) { const x = (i - n / 2) * 0.72 + 0.4 * (s % 2), z = max(0.45, toRoad(...out(h, x, 0)) - 3.1) + 0.95; g.at(x, at(x, z) - 0.06, z, 188 + 5 * ((s + i * 3) % 4), 1, (g) => scooter(g, [0x8a2a22, 0xd8d4c8, 0x24384e, 0x1e1e20, 0x5a7a72, 0xb8892e][(s + i * 5) % 6])); } // prettier-ignore
+  }
   const side = s % 2 ? 1 : -1;
   if (s % 3 !== 1) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
   if (s % 4 === 0) g.at(-side * (a - 0.75), 0.2, -0.75, s * 70, 1, (g) => plant(g, 0.95, [0x8a4a2c, 0x2f5a6a][s % 2]));
@@ -253,8 +259,19 @@ function furnish(P, H, out) {
     for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12).solid(false).ink('leaf', 0x4a7a34, { q: 0.95 }).ball(0, 1.5, 0, 0.6, 0.85, 0.5, 9).ball(0.35, 2.5, 0.1, 0.7, 0.6, 0.5, 9).ball(-0.4, 3.1, 0, 0.6, 0.45, 0.42, 8); }); // prettier-ignore
   });
   // ---- people ----
-  P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.1 }); // prettier-ignore
-  P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.08 }); // prettier-ignore
+  // guests at the tables in the covered way
+  for (const h of H) {
+    if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
+    const m = h.seed % 2 ? 1 : -1, rows = []; // prettier-ignore
+    for (const a of [80, 260]) {
+      if ((h.seed * 7 + a) % 10 < 3) continue;
+      const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
+      rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
+    }
+    if (rows.length) sit(P, rows);
+  }
+  P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.24 }); // prettier-ignore
+  P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.2 }); // prettier-ignore
   P.walk(
     [
       [-6.6, 20],
@@ -263,7 +280,7 @@ function furnish(P, H, out) {
       [-1.4, -70],
       [-0.2, -104],
     ],
-    { width: 2.6, perMetre: 0.16 },
+    { width: 2.6, perMetre: 0.3 },
   );
   P.walk(
     [
@@ -284,3 +301,7 @@ function furnish(P, H, out) {
   P.point({ id: 'lane-stall', name: 'Sweets in the lane', local: 'ขนมในซอย', x: 1.0, z: -68, r: 3, kind: 'food', about: 'O-aew, a jelly of banana and seeds on shaved ice with red beans: you find it nowhere else in Thailand.' }); // prettier-ignore
 }
 void [round, cos, swag];
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
+}

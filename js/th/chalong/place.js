@@ -17,6 +17,9 @@ export const place = {
     [[-29, -48], [-48, -64], [-40, -84], [2, -71], [6, -93], [30, -88], [32, -66], [40, -60], [70, -42], [120, -4], [104, 38], [66, 24], [30, 14], [18, 2], [6, -12], [-18, -14]],
     [[-54, -14], [-22, -3], [-31, 18], [-62, 6]],
   ],
+  // kept lawns before the halls
+  // prettier-ignore
+  ground: [{ kind: 3, poly: [[-70, -20], [-62, 22], [-34, 40], [-3, 49], [17, 55], [53, 66], [66, 44], [104, 38], [120, -4], [70, -42], [-20, -48]] }],
   about:
     'The largest and best loved temple of Phuket. In 1876, when miners rose in revolt, the people sheltered here with its abbot Luang Pho Chaem, who was known for his herbs and his calm. They still come to press gold leaf on his image.',
 };

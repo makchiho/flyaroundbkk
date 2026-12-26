@@ -257,7 +257,7 @@ export function build(P) {
   // Everybody waits for the sun, a hundred of them: in a row on the wall, two and three deep behind it, and out on the grass. It goes down
   // between 246 and 294 degrees from north, by the season
   const day = (Date.now() / 864e5 + 10) % 365.25, set = 270 - 23.6 * cos((day / 365.25) * 2 * PI), west = 180 - set; // prettier-ignore
-  P.seat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean))); // prettier-ignore
+  sit(P, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean))); // prettier-ignore
   for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8]]) P.crowd(x, z, n, r, { y: up, turn: west }); // prettier-ignore
   for (const [x, z, n, r] of [[-28, 100, 4, 2], [-36, 124, 5, 2.5], [-45, 146, 4, 2], [-60, 190, 4, 2], [-80, 222, 3, 2], [-108, 278, 3, 2], [-250, 416, 5, 3]]) P.crowd(x, z, n, r, { turn: west }); // prettier-ignore
   P.crowd(sx, sz + 9, 5, 2, { y: sy + 0.05, turn: 180 });
@@ -273,4 +273,8 @@ export function build(P) {
   P.point({ id: 'lighthouse', name: 'The lighthouse', local: 'ประภาคารแหลมพรหมเทพ', x: LIGHT[0] - LONG - 2.4, z: LIGHT[1], r: 5, kind: 'door', about: 'Built in 1996, some fifteen metres high, with a small museum of the sea in the hall at its foot. A stair behind leads up to the terrace round the tower.' }); // prettier-ignore
   P.point({ id: 'last-rock', name: 'The last rocks', local: 'ปลายแหลม', x: -258, z: 421, r: 10, kind: 'view', about: 'The end of the path and of the island. The old name on sailors’ charts was Jungceylon, and this was the corner they steered by.' }); // prettier-ignore
   void ROOF;
+}
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
 }
