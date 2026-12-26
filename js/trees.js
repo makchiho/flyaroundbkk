@@ -5,6 +5,7 @@
 //   plant('my avenue', [[x, z, height, 'angsana', yaw?], ...]);   world metres, z = -north; kinds are listed in species.js; height 0.5 to 36 m
 //   uproot('my avenue');
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
+//   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
 import { SPECIES, WILD, slotOf, byBins } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
@@ -356,8 +357,20 @@ export function plant(key, rows, { ground, far } = {}) {
     a[i * 4 + 2] = top + 256 * (typeof kind === 'number' ? kind : (slotOf[kind] ?? 5)) + 4096 * lamp;
     a[i * 4 + 3] = Math.min(8191, Math.floor(s * 8192)) * 8 + wide;
   });
-  const { t, bins, show } = byBins(a),
-    o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground);
+  const { t, bins, show } = byBins(a);
+  // trees that bring their height (a ledge, a roof): the lists are sorted anew and their places rounded, so it is found again by the rounded place
+  if (rows.some((r) => r[7] !== undefined)) {
+    const own = new Map(),
+      at = ground;
+    rows.forEach((r, i) => r[7] !== undefined && own.set(a[i * 4] * 65536 + a[i * 4 + 1], r[7]));
+    const rise = (l) =>
+      new Float32Array(rows.length).map(
+        (_, i) =>
+          own.get(l[i * 4] * 65536 + l[i * 4 + 1]) ?? at?.(x0 + (l[i * 4] / 65535) * S, z1 - (l[i * 4 + 1] / 65535) * S) ?? 0,
+      );
+    ground = { t: rise(t), show: rise(show) };
+  }
+  const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground);
   planted.set(key, o);
   E.shadowsDirty();
 }
