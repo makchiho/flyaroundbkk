@@ -2,7 +2,11 @@
 import * as THREE from 'three';
 import { grab } from '../data.js';
 import { noise, smooth, mix } from './noise.js';
-export const soil = { tSoil: { value: null }, uEarth: { value: new THREE.Vector3(0.2, 0.13, 0.075) } };
+export const soil = {
+  tSoil: { value: null },
+  uEarth: { value: new THREE.Vector3(0.2, 0.13, 0.075) },
+  uSand: { value: new THREE.Vector3(0.52, 0.44, 0.32) },
+};
 const LAYERS = 16;
 export async function loadSoil(renderer, phone) {
   const r = await grab(phone ? 'th/soils.webp' : 'th/soil.webp');
@@ -46,4 +50,10 @@ export function earthAt(E, N) {
     sandy = isan * smooth(-0.3, 0.5, noise(E / 21000, N / 21000, 91)),
     c = [0, 1, 2].map((i) => mix(mix(mix(CLAY[i], BROWN[i], north), mix(RED[i], PALE[i], sandy), isan), SOUTH[i], south));
   soil.uEarth.value.set(...c);
+  // white coral sand on the islands of the south, yellow round the head of the Gulf, brown on the banks of rivers inland
+  const inland = smooth(-20000, 90000, N),
+    white = smooth(-240000, -420000, N);
+  soil.uSand.value.set(
+    ...[0, 1, 2].map((i) => mix(mix([0.5, 0.4, 0.27][i], [0.43, 0.33, 0.22][i], inland), [0.62, 0.55, 0.44][i], white)),
+  );
 }
