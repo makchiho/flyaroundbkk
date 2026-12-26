@@ -42,12 +42,8 @@ export function folks({ S, hud }) {
     if (mine) L.push({ x: me.x, y: me.y + 2.1, z: me.z, words: mine, kind: 'say', you: true, far: 80 });
     return L;
   });
-  // the bubbles are for the eyes; whoever listens instead is told here
-  const heard = document.createElement('p');
-  heard.className = 'h-heard';
-  heard.setAttribute('role', 'log');
-  S.root.append(heard);
-  play.on('player', (name, words) => (heard.textContent = `${own(name)}: ${own(words)}`));
+  // the bubbles are for the eyes only
+  play.on('player', (name, words) => S.tell(`${own(name)}: ${own(words)}`));
   // ---- to say something: first what kind of thing, then the thing. The same box as any other answer ----
   const say = document.createElement('button');
   say.type = 'button';
