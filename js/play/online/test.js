@@ -11,7 +11,10 @@ if (!P.has('half')) {
     document.body.append(f);
     return f;
   });
-  window.both = (f) => Promise.all(halves.map((h, i) => f(h.contentWindow, i)));
+  // others wait for the machine that draws this: no picture after four minutes, and the end after five at the latest
+  const over = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 285e3 - performance.now()));
+  over.catch(() => {});
+  window.both = (f) => Promise.race([over, Promise.all(halves.map((h, i) => f(h.contentWindow, i)))]);
   while (halves.some((h) => h.contentDocument?.title !== 'ready')) await wait(200);
   document.title = 'ready';
 } else {
@@ -136,12 +139,13 @@ if (!P.has('half')) {
     N0,
     garage: async () => (garage = await import('../garage/index.js')),
     async see(n = 5) {
-      for (let i = 0, q = 0; i < 300 && q < 3; i++) {
+      const late = () => parent.performance.now() > 240e3;
+      for (let i = 0, q = 0; i < 300 && q < 3 && !late(); i++) {
         step(0.02);
         await wait(15);
         q = E.idle() ? q + 1 : 0;
       }
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < (late() ? 1 : n); i++) {
         step(i ? 0.001 : 0.016);
         await wait(0);
       }
