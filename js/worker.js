@@ -401,9 +401,10 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
 // What only they need is fetched with the first of them
 let wilds = null;
 const wild = () =>
-  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js')]).then(async (m) => {
+  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js'), import('./th/transit/clear.js')]).then(async (m) => {
     await m[0].mapIndex(new URL('../' + CITY.country + 'map/', import.meta.url).href);
-    return Object.assign({}, ...m);
+    const [rails] = m.splice(3); // it too has a need(): what tracks, stations and airfields keep free
+    return Object.assign({}, ...m, { rails });
   }));
 // the far view of a frame, see js/distance.js and js/horizon.js
 async function beyond({ id, beyond: [X, Z] }) {
@@ -459,8 +460,8 @@ function lanes(T, tx, ty, W) {
   );
 }
 // where a place made by hand brings its own roads the map's stop
-function gaps(L, { kept }) {
-  const ok = Array.from(L.x, (x, i) => !kept || kept(L.ox + x, L.oy + L.y[i], 'road'));
+function gaps(L, { kept, rails }) {
+  const ok = Array.from(L.x, (x, i) => (!kept || kept(L.ox + x, L.oy + L.y[i], 'road')) && rails.free(L.ox + x, L.oy + L.y[i], 'road'));
   if (ok.every((q) => q)) return [L];
   const out = [];
   for (let a = 0; a < ok.length; a++) {
@@ -548,11 +549,16 @@ if (self.name !== 'static')
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       let hero, roads;
       if (W) {
-        await W.need(west - 80, south - 80, west + 5080, south + 5080);
-        const gone = (x, y, what) => !!W.kept && !W.kept(x, y, what); // where a place made by hand stands
+        const span = [west - 80, south - 80, west + 5080, south + 5080];
+        await Promise.all([W.need(...span), W.rails.need(...span).catch((e) => console.warn('tracks', e))]);
+        const gone = (x, y, what) => (!!W.kept && !W.kept(x, y, what)) || !W.rails.free(x, y, what); // where a place made by hand or a railway is
         hero = {
           at: (x, y, tree) => gone(x, y, tree === 0 ? 'tree' : 'house'),
-          ring: (p) => gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house'),
+          ring: (p) =>
+            gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house') ||
+            p.some((q) => !W.rails.free(q[0], q[1], 'wall')),
+          // no corner of a house may stand on the rails either
+          box: (x, y, l, w, a) => !W.rails.room(x, y, l, w, a),
         };
         roads = lanes(T, tx, ty, W);
       } else {
@@ -574,7 +580,16 @@ if (self.name !== 'static')
           oy = GY + (ty * 4 + (k >> 2)) * S,
           keep = [[], [], []];
         for (let i = 0; i < a0 + a1 + a2; i++)
-          if (!hero.at(ox + (T.bx[b + i] * S) / 65535, oy + (T.by[b + i] * S) / 65535))
+          if (
+            !hero.at(ox + (T.bx[b + i] * S) / 65535, oy + (T.by[b + i] * S) / 65535) &&
+            !hero.box?.(
+              ox + (T.bx[b + i] * S) / 65535,
+              oy + (T.by[b + i] * S) / 65535,
+              T.bl[b + i] / 50,
+              T.bw[b + i] / 50,
+              (T.ba[b + i] / 65535) * Math.PI,
+            )
+          )
             keep[i < a0 ? 0 : i < a0 + a1 ? 1 : 2].push(b + i);
         const [n0, n1, n2] = keep.map((q) => q.length),
           J = keep.flat(),

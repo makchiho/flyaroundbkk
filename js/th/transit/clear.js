@@ -111,12 +111,19 @@ export async function need(E0, N0, E1, N1) {
       .map((l) => line(l, E, M, r + 60)),
   );
 }
-const STOPS = { house: TRACK | VERGE | HOUSE, tree: TRACK | VERGE | HOUSE, road: PAVED };
+const STOPS = { house: TRACK | VERGE | HOUSE, tree: TRACK | VERGE | HOUSE, road: PAVED, wall: TRACK };
 export function free(E, M, what) {
   const i = Math.floor(E / SIDE),
     j = Math.floor(M / SIDE),
     q = squares.get(key(i, j));
   return !q || !(q[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] & STOPS[what]);
+}
+// a house l by w metres, its long side in direction a (radians, east to north): does it stand clear of the tracks with all its corners?
+const RIM = [-1, -0.33, 0.33, 1].flatMap((u) => [-1, 0, 1].map((v) => [u, v]));
+export function room(E, M, l, w, a) {
+  const c = Math.cos(a) / 2,
+    s = Math.sin(a) / 2;
+  return free(E, M, 'house') && RIM.every(([u, v]) => free(E + u * l * c - v * w * s, M + u * l * s + v * w * c, 'wall'));
 }
 // the names agreed in docs/thailand/transit-asks.md: true = leave this out, with everything r metres round it
 export const clearNear = need;

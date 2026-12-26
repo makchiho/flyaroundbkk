@@ -14,7 +14,8 @@ import { BOATS } from './boats.js';
 import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
-import { carried } from './way.js';
+import { carried, theirs } from './way.js';
+import * as bed from './bed.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
@@ -191,6 +192,7 @@ function lay(E0, N0, high = 0) {
       solid.remove('transit ' + k);
       aloft.remove(k);
       tieList.delete(k);
+      bed.remove(k);
     }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, key, make] of list) {
@@ -202,6 +204,48 @@ function lay(E0, N0, high = 0) {
       .finally(() => flying--);
   }
 }
+// what the ground gives way to, and what one walks on: every ten metres of the stretch from a to b
+function ground(key, l, a, b) {
+  const P = [],
+    K = [],
+    Q = [0, 0, 0, 0, 0];
+  for (let s = a; s < b - 0.5; s += 10) {
+    const e = Math.min(b, s + 10),
+      how = theirs(l, (s + e) / 2) ? 'theirs' : carried(l, (s + e) / 2);
+    if (how === 'theirs' || how === 'tunnel') continue;
+    const bank = how === 'bank',
+      down = bank ? bed.BELOW : 0.15,
+      d = Math.max(l.apart(s), l.apart(e));
+    l.course.at(s, Q);
+    P.push(Q[0], Q[1], railTop(l, s) - down);
+    l.course.at(e, Q);
+    P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : 1.8));
+    K.push(bank ? bed.BANK : bed.DECK);
+  }
+  if (K.length) bed.put(key, P, K);
+}
+// level ground beside the platforms, for the house and what stands round it
+function yard(key, l, q, how) {
+  const P = [],
+    K = [],
+    Q = [0, 0, 0, 0, 0],
+    m = how.side > 0 ? 1 : -1, // 1: the house stands to the right
+    long = how.rank <= 1 ? 135 : how.rank <= 2 ? 120 : how.rank <= 4 ? 85 : 34,
+    side = (k, wide) => {
+      for (let x = -long; x < long; x += 10) {
+        for (const s of [q.s + x, q.s + x + 10]) {
+          l.course.at(s, Q);
+          const off = k * (l.apart(s) + 1.5 + wide / 2);
+          P.push(Q[0] + Q[3] * off, Q[1] - Q[2] * off, railTop(l, s) - bed.BELOW);
+        }
+        P.push(wide / 2);
+        K.push(bed.YARD);
+      }
+    };
+  side(m, how.rank <= 2 ? 24 : how.rank <= 4 ? 17 : 6);
+  if (how.apart > 1 && how.rank <= 4) side(-m, 7);
+  bed.put(key, P, K);
+}
 async function lay1(key, l, i) {
   const a = i * PIECE,
     b = Math.min(l.len, a + PIECE),
@@ -212,6 +256,7 @@ async function lay1(key, l, i) {
     if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
     wanted.set(key, 'there');
     tieList.set(key, d.ties);
+    ground(key, l, a, b);
     E.shadowsDirty();
   });
 }
@@ -425,7 +470,10 @@ export function update(dt, eye) {
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
-  if (turnOf++ % 6 === 0) lay(E0, N0, eye.y);
+  if (turnOf++ % 6 === 0) {
+    lay(E0, N0, eye.y);
+    bed.update(!flying);
+  }
   held = null;
   for (const f of parts) f(dt, eye, t);
   begin(eye);
@@ -436,6 +484,17 @@ export function update(dt, eye) {
   shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);
   sleepers(eye);
   flush();
+}
+/** for whoever works on the models: shapes made anew from the files as they are now, without loading the page again */
+export function renew() {
+  worker?.terminate();
+  worker = null;
+  waiting.clear();
+  flying = 0;
+  for (const p of pools.values()) p?.drop();
+  pools.clear();
+  for (const k of wanted.keys()) (way.remove(k), houses.remove(k), aloft.remove(k), solid.remove('transit ' + k), tieList.delete(k), bed.remove(k));
+  wanted.clear();
 }
 /** everything asked for has arrived: for pictures */
 export const settled = () => transit.ready && !waiting.size && !flying;
