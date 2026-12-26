@@ -4,11 +4,10 @@ stopped: python pipeline/country/map.py [--blocks=I_J,I_J] [--jobs 2] [--again]"
 
 import argparse
 import json
-import os
 import sys
 import time
 import traceback
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +25,7 @@ CREDITS = [
     "Trees in towns: canopy height by Meta and the World Resources Institute (CC BY 4.0)",
 ]
 DONE = WORK / "blocks"
+TOGETHER, ENOUGH = 4, 450000  # blocks at once in a process, and houses in them
 
 
 def blocks():
@@ -55,6 +55,8 @@ FIRST = [
 
 
 def ordered(todo):
+    """Bundles of blocks in the order of their importance. A process does a bundle at once, one thread for each block, because small blocks
+    mostly wait for the network; a big block is a bundle of its own, so the memory needed stays that of one big block."""
     x, y = metres(np.array(FIRST)).T
     first = {q: k for k, q in reversed(list(enumerate(zip(*(v.tolist() for v in square(x, y, BLOCK))))))}
     many = {}
@@ -64,7 +66,14 @@ def ordered(todo):
 
         write_json(f, {f"{i}_{j}": counted("buildings", "building", degrees(box_of(i, j, BLOCK))) for i, j in blocks()})
     many = json.loads(f.read_text())
-    return sorted(todo, key=lambda q: (first.get(q, len(FIRST)), -many.get(f"{q[0]}_{q[1]}", 0)))
+    size = lambda q: many.get(f"{q[0]}_{q[1]}", 0)
+    out = []
+    for q in sorted(todo, key=lambda q: (first.get(q, len(FIRST)), -size(q))):
+        if out and len(out[-1]) < TOGETHER and sum(map(size, out[-1])) + size(q) < ENOUGH:
+            out[-1].append(q)
+        else:
+            out.append([q])
+    return out
 
 
 def done(q):
@@ -171,12 +180,19 @@ def index():
 
 
 def one(q):
-    os.nice(5)
     try:
         block(*q)
         return q, None
     except Exception:
         return q, traceback.format_exc()
+
+
+def bundle(qq):
+    import map_ways
+
+    map_ways.ways()  # once for all threads
+    with ThreadPoolExecutor(len(qq)) as ex:
+        return list(ex.map(one, qq))
 
 
 def main():
@@ -191,14 +207,13 @@ def main():
         todo = [tuple(map(int, k.split("_"))) for k in a.blocks.split(",")] if a.blocks else blocks()
         if not a.again:
             todo = [q for q in todo if not done(q)]
-        if not a.blocks:
-            todo = ordered(todo)
         say(f"{len(todo)} blocks to do")
-        with ProcessPoolExecutor(a.jobs, max_tasks_per_child=12) as ex:
-            for k, (q, err) in enumerate(ex.map(one, todo)):
-                if err:
-                    say(f"block {q[0]}_{q[1]} failed:\n{err}")
-                if k % 10 == 9 or k < 12:
+        with ProcessPoolExecutor(a.jobs, max_tasks_per_child=6) as ex:
+            for k, found in enumerate(ex.map(bundle, [[q] for q in todo] if a.blocks else ordered(todo))):
+                for q, err in found:
+                    if err:
+                        say(f"block {q[0]}_{q[1]} failed:\n{err}")
+                if k % 5 == 4 or k < 12:
                     index()
     index()
 

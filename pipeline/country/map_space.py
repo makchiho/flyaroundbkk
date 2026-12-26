@@ -151,7 +151,7 @@ def in_town(x, y):
     return out
 
 
-@lru_cache(2)
+@lru_cache(6)
 def land_cover(f):
     """The cover of a land tile, first row in the south, or None if the file cannot be read."""
     try:
