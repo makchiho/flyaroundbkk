@@ -540,6 +540,42 @@ const MORE = {
         }
       });
   },
+  // ---- what visitors take home ----
+  hats(g, R, r) {
+    // ngob: hats of palm leaf on a frame of bamboo, one in the other
+    const o = { E: false };
+    for (const [x, z, n] of [[-0.45, -0.3, 5], [0.45, -0.25, 3], [0, 0.45, 4]]) // prettier-ignore
+      for (let i = 0; i < n; i++)
+        g.ink('bamboo', vary(0xd8b878, r, 0.2), { age: 0.1 }).at(x * R, i * 0.022, z * R, r() * 60, 1, (g) => g.round([[R * 0.62, 0], [R * 0.44, R * 0.1], [R * 0.2, R * 0.3], [R * 0.17, R * 0.42], [0, R * 0.43]], 12, o)); // prettier-ignore
+  },
+  bowls(g, R, r) {
+    // of coconut shell and of celadon
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6) * 2 * PI, d = i === 6 ? 0 : R * 0.64, n = 1 + floor(r() * 3), s = R * 0.29, c = pick(r, [0x4a2a18, 0x5a3420, 0x7fa890, 0x2a5a8a, 0xe0dccb]); // prettier-ignore
+      for (let k = 0; k < n; k++) g.ink('glaze', c, { age: 0 }).at(cos(a) * d, k * s * 0.26, sin(a) * d, 0, 1, (g) => g.round([[s * 0.36, 0], [s * 0.8, s * 0.24], [s, s * 0.62], [s * 0.94, s * 0.62], [s * 0.7, s * 0.24], [0, s * 0.1]], 12)); // prettier-ignore
+    }
+  },
+  soaps(g, R, r) {
+    // soap cut into flowers, each in its round box
+    for (let i = 0; i < 9; i++)
+      g.at(((i % 3) - 1) * R * 0.6, 0, (floor(i / 3) - 1) * R * 0.58, r() * 60, 1, (g) => {
+        const c = pick(r, [0xe87aa0, 0xf0c848, 0xb88ad0, 0xf0ece4, 0xe8604a, 0x7ab8d0]), s = R * 0.26; // prettier-ignore
+        g.ink('bamboo', 0xc8a468).round([[s, 0], [s, s * 0.5], [s * 0.9, s * 0.5], [s * 0.88, s * 0.1], [0, s * 0.1]], 10); // prettier-ignore
+        for (const [n, u, l] of [[6, -18, 0.8], [5, -48, 0.6]]) for (let k = 0; k < (g.close ? n : 3); k++) g.ink('plain', vary(c, r, 0.12)).at(0, s * 0.35, 0, (k * 360) / (g.close ? n : 3), 1, (g) => leaf(g.tilt(u), s * l, s * 0.5, { droop: -0.3 })); // prettier-ignore
+      });
+  },
+  fans(g, R, r) {
+    // folding fans, half open, stuck into a rack
+    for (let i = 0; i < 5; i++)
+      g.at(0, 0, (i - 2) * R * 0.36, 0, 1, (g) => {
+        const c = pick(r, [0xd83a4a, 0x2a7a9a, 0xe8b830, 0x8a4aa0, 0xf0e8d8, 0x3a8a5a]), n = 7; // prettier-ignore
+        g.tilt(-20);
+        for (let k = 0; k < n; k++) {
+          const a = 0.35 + (k / n) * 2.44, b = 0.35 + ((k + 1) / n) * 2.44, q = (a, d) => [cos(a) * d, sin(a) * d, (k % 2 ? 1 : -1) * R * 0.03 * (a === b ? 1 : 0)]; // prettier-ignore
+          g.ink('cloth', shade(c, k % 2 ? 1 : 0.86)).quad(q(b, R * 0.35), q(a, R * 0.35), q(a, R * 0.92), q(b, R * 0.92), { E: false }).ink('bamboo').tri([0, 0, 0], q(a, R * 0.36), q(b, R * 0.36), { E: false }); // prettier-ignore
+        }
+      });
+  },
   folded(g, R, r) {
     for (let i = 0; i < 4; i++)
       for (let k = 0, h = 3 + floor(r() * 4); k < h; k++)
@@ -593,8 +629,8 @@ const VESSEL = {
 // what is usual for each; anything else comes in baskets, crates, trays and plates
 const IN = {
   basket: 'mackerel chilli whiteEgg dumpling fried', crate: 'bottles packets cabbage', bucket: 'lotus orchids', foam: 'bass redFish squid prawns ice', leaf: 'custard skewers pancake',
-  none: 'eggs coconut greenCoconut melon pumpkin durian cantaloupe pomelo pineapple jars folded whiteCabbage kale glory choi basil coriander springOnion lemongrass', plate: 'jasmine',
-  tray: 'garlands driedFish stickyRice parcels noodles', sack: 'rice brownRice beans peanuts driedChilli driedShrimp pepper', basin: 'redPaste yellowPaste greenPaste brownPaste shrimpPaste crabs tilapia ball sweets mussels cockles',
+  none: 'hats bowls fans eggs coconut greenCoconut melon pumpkin durian cantaloupe pomelo pineapple jars folded whiteCabbage kale glory choi basil coriander springOnion lemongrass', plate: 'jasmine',
+  tray: 'soaps garlands driedFish stickyRice parcels noodles', sack: 'rice brownRice beans peanuts driedChilli driedShrimp pepper', basin: 'redPaste yellowPaste greenPaste brownPaste shrimpPaste crabs tilapia ball sweets mussels cockles',
 }; // prettier-ignore
 const HOLDS = Object.fromEntries(Object.entries(IN).flatMap(([v, l]) => l.split(' ').map((n) => [n, v]))),
   ICED = new Set(['bass', 'redFish', 'squid', 'prawns']);
@@ -620,7 +656,7 @@ export function lot(g, name, R = 0.22, seed = 0) {
   }
   return g.add(m);
 }
-const DAB = { mackerel: 0x9aa4a4, bass: 0xb8c0c0, tilapia: 0x5a5850, redFish: 0xc86a5a, driedFish: 0xb0803e, squid: 0xd8c0ba, prawns: 0xb09080, crabs: 0x4a5a52, mussels: 0x2a3a2c, ice: 0xe0e8ec, kale: 0x2f5a24, glory: 0x3f7a2a, basil: 0x3a5a2a, coriander: 0x4a8a2c, choi: 0x8aaa64, springOnion: 0x7aa060, banana: 0xd8b428, mango: 0xe0a420, papaya: 0xc8882a, pomelo: 0xa8b050, coconut: 0xe0d8c0, greenCoconut: 0x5a8a34, melon: 0x2f5a2c, cantaloupe: 0xc8b070, pumpkin: 0x4a6234, durian: 0x8a8a3a, pineapple: 0xa87a30, dragon: 0xc02a68, cabbage: 0xb0c680, whiteCabbage: 0xc0d090, garlands: 0xe8c880, lotus: 0xd87a98, orchids: 0x9a3a8a, folded: 0xb85a6a, packets: 0xd8803a, bottles: 0x5a3014, jars: 0xb8702a, eggs: 0xcf9e72, custard: 0xd8a848, stickyRice: 0xe8d080, parcels: 0x4a7030, skewers: 0x9a5a28, noodles: 0xe8d8a0, fried: 0xc08038, chilli: 0xb01c10, greenChilli: 0x3f7a22, mixedChilli: 0xa85a20, bean: 0x4a7a30, cucumber: 0x5a8438, carrot: 0xd86a1c, radish: 0xe4e2d6, aubergine: 0x4a2038, corn: 0xe0bc48, redPaste: 0x9a2412, yellowPaste: 0xb87a18, greenPaste: 0x5a7024, brownPaste: 0x6a3a1c, shrimpPaste: 0x5a3040, rice: 0xe8e2d0, brownRice: 0xa87a50, beans: 0x7a8a3a, peanuts: 0xc89a70, driedShrimp: 0xc86a34, driedChilli: 0x7a1410, mushroom: 0xd8cdb8 }; // prettier-ignore
+const DAB = { hats: 0xd8b878, bowls: 0x6a5a48, soaps: 0xd890a8, fans: 0xc86a5a, mackerel: 0x9aa4a4, bass: 0xb8c0c0, tilapia: 0x5a5850, redFish: 0xc86a5a, driedFish: 0xb0803e, squid: 0xd8c0ba, prawns: 0xb09080, crabs: 0x4a5a52, mussels: 0x2a3a2c, ice: 0xe0e8ec, kale: 0x2f5a24, glory: 0x3f7a2a, basil: 0x3a5a2a, coriander: 0x4a8a2c, choi: 0x8aaa64, springOnion: 0x7aa060, banana: 0xd8b428, mango: 0xe0a420, papaya: 0xc8882a, pomelo: 0xa8b050, coconut: 0xe0d8c0, greenCoconut: 0x5a8a34, melon: 0x2f5a2c, cantaloupe: 0xc8b070, pumpkin: 0x4a6234, durian: 0x8a8a3a, pineapple: 0xa87a30, dragon: 0xc02a68, cabbage: 0xb0c680, whiteCabbage: 0xc0d090, garlands: 0xe8c880, lotus: 0xd87a98, orchids: 0x9a3a8a, folded: 0xb85a6a, packets: 0xd8803a, bottles: 0x5a3014, jars: 0xb8702a, eggs: 0xcf9e72, custard: 0xd8a848, stickyRice: 0xe8d080, parcels: 0x4a7030, skewers: 0x9a5a28, noodles: 0xe8d8a0, fried: 0xc08038, chilli: 0xb01c10, greenChilli: 0x3f7a22, mixedChilli: 0xa85a20, bean: 0x4a7a30, cucumber: 0x5a8438, carrot: 0xd86a1c, radish: 0xe4e2d6, aubergine: 0x4a2038, corn: 0xe0bc48, redPaste: 0x9a2412, yellowPaste: 0xb87a18, greenPaste: 0x5a7024, brownPaste: 0x6a3a1c, shrimpPaste: 0x5a3040, rice: 0xe8e2d0, brownRice: 0xa87a50, beans: 0x7a8a3a, peanuts: 0xc89a70, driedShrimp: 0xc86a34, driedChilli: 0x7a1410, mushroom: 0xd8cdb8 }; // prettier-ignore
 export const COLOUR = (n) => ROUND[n]?.c[0] ?? DAB[n] ?? 0xa88a5a;
 // ---- what one seller has ----
 export const THEMES = {
@@ -638,4 +674,5 @@ export const THEMES = {
   flowers: ['garlands', 'marigold', 'lotus', 'orchids', 'jasmine', 'garlands', 'marigold'],
   snacks: ['packets', 'bottles', 'jars', 'packets', 'sweets', 'packets'],
   cloth: ['folded', 'folded'],
+  gifts: ['hats', 'bowls', 'soaps', 'fans', 'jars', 'hats', 'folded', 'bowls'],
 }; // prettier-ignore

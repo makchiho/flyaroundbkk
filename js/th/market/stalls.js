@@ -148,11 +148,11 @@ export function stove(g, what = 'wok') {
   return g;
 }
 /** an awning drawn open over 1 metre each way: its hinge along x at 0, 0, the front edge at z = 1. Folded by the size of its copy: z small, y large */
-export function awning(g, stripes = false) {
+export function awning(g, stripes = false, colour = COPY) {
   const n = g.close ? 20 : g.fine ? 10 : 2, m = stripes ? 6 : 1, Y = (u, x) => -0.38 * u - 0.05 * sin(PI * u) * (1 - (x * 2) ** 2 * 0.6) + 0.028 * sin(u * 5.5 * 2 * PI + sin(x * 9) * 0.5) * min(1, u * 5) * min(1, (1 - u) * 6); // prettier-ignore
   for (let k = 0; k < m; k++) {
     const a = k / m - 0.5, b = (k + 1) / m - 0.5; // prettier-ignore
-    g.ink('cloth', stripes && k & 1 ? 0xe8e2d2 : COPY, { age: 0.25 });
+    g.ink('cloth', stripes && k & 1 ? 0xe8e2d2 : colour, { age: 0.25 });
     const nx = m > 1 ? 1 : g.fine ? 4 : 1;
     for (let e = 0; e < nx; e++)
       for (let i = 0; i < n; i++) {
@@ -161,7 +161,7 @@ export function awning(g, stripes = false) {
       }
   }
   // the bar along its front edge, and the hem that hangs from it
-  if (g.fine) for (let i = 0; i < 8; i++) { const a = i / 8 - 0.5, b = (i + 1) / 8 - 0.5; g.ink('cloth', stripes && i & 1 ? 0xe8e2d2 : COPY, { age: 0.3 }).tri([a, -0.38, 1], [(a + b) / 2, -0.38 - 0.13 * (1 + (i % 2) * 0.3), 1.002], [b, -0.38, 1], { E: false, p: [0, 0.1, 0] }); } // prettier-ignore
+  if (g.fine) for (let i = 0; i < 8; i++) { const a = i / 8 - 0.5, b = (i + 1) / 8 - 0.5; g.ink('cloth', stripes && i & 1 ? 0xe8e2d2 : colour, { age: 0.3 }).tri([a, -0.38, 1], [(a + b) / 2, -0.38 - 0.13 * (1 + (i % 2) * 0.3), 1.002], [b, -0.38, 1], { E: false, p: [0, 0.1, 0] }); } // prettier-ignore
   return g;
 }
 /** a strut from 0, 0, 0 to 0, 1, 1; the size of its copy gives where it really ends */
