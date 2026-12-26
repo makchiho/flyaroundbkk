@@ -85,13 +85,13 @@ function life(P) {
   P.sound('market', 290, 0, 781, { r: 34 });
   P.sound('birds', 735, 4, -725, { r: 40 });
   P.sound('birds', -876, 4, 742, { r: 40 });
-  const about = (id, name, local, x, z, about) => P.point({ id, name, local, x, z, r: 6, kind: 'view', about }); // prettier-ignore
-  about('si-phum', 'Chaeng Si Phum', 'แจ่งศรีภูมิ', 740, -730, 'The north-eastern corner, “glory of the land”. The chronicles say that the building of the wall began here in 1296.'); // prettier-ignore
-  about('katam', 'Chaeng Katam', 'แจ่งก๊ะต๊ำ', 644, 784, 'The south-eastern corner, the lowest of the town. The water gathered here in a pond with many fish, and katam is a trap to catch them.'); // prettier-ignore
-  about('ku-hueang', 'Chaeng Ku Hueang', 'แจ่งกู่เฮือง', -884, 742, 'The south-western corner, called after the ku, the grave tower, of a man named Hueang. Its round fort is the best kept of the four.'); // prettier-ignore
-  about('hua-lin', 'Chaeng Hua Lin', 'แจ่งหัวลิน', -826, -774, 'The north-western corner, the highest of the town. Water from Doi Suthep came in here through channels of wood, the lin.'); // prettier-ignore
-  about('chang-phueak', 'Chang Phueak Gate', 'ประตูช้างเผือก', 14, -756, 'The northern gate, first called Hua Wiang, the head of the town. Its later name comes from the monument of two white elephants on the road beyond.'); // prettier-ignore
-  about('suan-dok', 'Suan Dok Gate', 'ประตูสวนดอก', -864, -36, 'The western gate, on the way to what was once a garden of flowers and is now Wat Suan Dok.'); // prettier-ignore
-  about('chiang-mai-gate', 'Chiang Mai Gate', 'ประตูเชียงใหม่', 262, 780, 'The southern gate, where the road from Lamphun came in. In the evening people come here to eat.'); // prettier-ignore
-  about('suan-prung', 'Suan Prung Gate', 'ประตูสวนปรุง', -516, 762, 'The second gate in the south wall. The dead were carried out through it, for none was to be burnt inside the walls.'); // prettier-ignore
+  const about = (id, name, local, x, z, en, th) => P.point({ id, name, local, x, z, r: 6, kind: 'view', about: { en, th } }); // prettier-ignore
+  about('si-phum', 'Chaeng Si Phum', 'แจ่งศรีภูมิ', 740, -730, 'The north-eastern corner, “glory of the land”. The chronicles say that the building of the wall began here in 1296.', 'มุมตะวันออกเฉียงเหนือ “ศรีแห่งแผ่นดิน” ตำนานเล่าว่าการก่อกำแพงเมืองเริ่มจากที่นี่ใน พ.ศ. 1839'); // prettier-ignore
+  about('katam', 'Chaeng Katam', 'แจ่งก๊ะต๊ำ', 644, 784, 'The south-eastern corner, the lowest of the town. The water gathered here in a pond with many fish, and katam is a trap to catch them.', 'มุมตะวันออกเฉียงใต้ เป็นที่ต่ำที่สุดของเมือง น้ำไหลมารวมเป็นหนองมีปลาชุม ก๊ะต๊ำคือเครื่องมือดักปลา'); // prettier-ignore
+  about('ku-hueang', 'Chaeng Ku Hueang', 'แจ่งกู่เฮือง', -884, 742, 'The south-western corner, called after the ku, the grave tower, of a man named Hueang. Its round fort is the best kept of the four.', 'มุมตะวันตกเฉียงใต้ เรียกตามกู่บรรจุกระดูกของชายชื่อเฮือง ป้อมกลมที่นี่เหลือสมบูรณ์ที่สุดในสี่แจ่ง'); // prettier-ignore
+  about('hua-lin', 'Chaeng Hua Lin', 'แจ่งหัวลิน', -826, -774, 'The north-western corner, the highest of the town. Water from Doi Suthep came in here through channels of wood, the lin.', 'มุมตะวันตกเฉียงเหนือ เป็นที่สูงที่สุดของเมือง น้ำจากดอยสุเทพไหลเข้าเมืองตรงนี้ตามรางไม้ที่เรียกว่าลิน'); // prettier-ignore
+  about('chang-phueak', 'Chang Phueak Gate', 'ประตูช้างเผือก', 14, -756, 'The northern gate, first called Hua Wiang, the head of the town. Its later name comes from the monument of two white elephants on the road beyond.', 'ประตูด้านเหนือ เดิมชื่อประตูหัวเวียง ชื่อปัจจุบันมาจากอนุสาวรีย์ช้างเผือกสองเชือกริมถนนนอกประตู'); // prettier-ignore
+  about('suan-dok', 'Suan Dok Gate', 'ประตูสวนดอก', -864, -36, 'The western gate, on the way to what was once a garden of flowers and is now Wat Suan Dok.', 'ประตูด้านตะวันตก ทางไปสวนดอกไม้เดิมซึ่งปัจจุบันคือวัดสวนดอก'); // prettier-ignore
+  about('chiang-mai-gate', 'Chiang Mai Gate', 'ประตูเชียงใหม่', 262, 780, 'The southern gate, where the road from Lamphun came in. In the evening people come here to eat.', 'ประตูด้านใต้ เป็นทางเข้าของถนนจากลำพูน ตกเย็นผู้คนมาหาของกินกันที่นี่'); // prettier-ignore
+  about('suan-prung', 'Suan Prung Gate', 'ประตูสวนปรุง', -516, 762, 'The second gate in the south wall. The dead were carried out through it, for none was to be burnt inside the walls.', 'ประตูที่สองของกำแพงด้านใต้ ใช้นำศพออกไปนอกเมือง เพราะห้ามเผาศพภายในกำแพง'); // prettier-ignore
 }
