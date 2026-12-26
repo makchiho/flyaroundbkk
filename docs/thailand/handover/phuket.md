@@ -69,11 +69,12 @@ which `view.html` does not find a place. Do not commit that file.
 - Chedi of Chalong: the first one was 27 m wide and stood in the hall behind it. Do not widen it again.
 - Sarasin: the ends come down to the roads on banks of earth (two pads each); one large pad raised the main road beside it. `clear` with
   `roads: true` takes away the map's own footway, which lies 13 m beside the bridge in the middle. The two road bridges at x = 21 and 41 belong to the roads.
+- `P.seat` counts from the feet: the seat lies 0.47 m above the height given. `sit()` at the end of each `index.js` takes the height of the seat.
 - `P.path(g, line, width, …)` takes no `P` first, though the functions in `kit/grounds.js` do. `g.each` wants a list, not a number.
 - An ink of `COPY` lasts only until the next ink: set it again after a pole or a trunk.
 
-- What leans over open ground counts as a roof for the kit (`cover.js`): the breast of the Big Buddha was dark as a room. `P.skin` in his
-  `index.js` takes `deep` back above nine metres. Do the same for every large figure.
+- What leans over open ground counts as a roof for the kit (`cover.js`): the breast of the Big Buddha was dark in jagged patches, in the
+  shade only. Every figure larger than two metres has to go into `g.bare` (see the statue in his `index.js`).
 - Flat bands on sheets of ground: a sheet a few centimetres over the land is pierced by it from afar. The meadow at Promthep lies 0.8 to 1.6 m
   high and dissolves within forty metres of the eye, where the land's own blades stand.
 - Under the great stair of the Big Buddha five small pads keep the hill below the steps; they must come after the round pad in the list.
