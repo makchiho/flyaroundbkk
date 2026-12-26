@@ -30,7 +30,8 @@ export function shore(y, sea, [x0, z0, x1, z1], every = EVERY) {
   let best = [];
   for (const h of heads) {
     const line = [];
-    for (let k = h, q; (q = next.get(k)) && line.length < 4000; k = key(q[1])) line.push(line.length ? q[1] : (line.push(q[0]), q[1]));
+    for (let k = h, q; (q = next.get(k)) && line.length < 4000; k = key(q[1]))
+      line.push(line.length ? q[1] : (line.push(q[0]), q[1]));
     if (line.length > best.length) best = line;
   }
   for (let r = 0; r < 3; r++) best = best.map((p, i) => (i && i < best.length - 1 ? [0, 1].map((k) => best[i - 1][k] / 4 + p[k] / 2 + best[i + 1][k] / 4) : p)); // prettier-ignore
@@ -72,7 +73,14 @@ export function cliff(g, y, sea, line, a, b) {
     const lean = h + s * 0.09 + 5 * rough(s * 0.02, 3), bed = lean / 3.1, f = bed - floor(bed), hard = rough(floor(bed) * 3.7, s * 0.045); // prettier-ignore
     const ridge = (q) => 1 - abs(2 * q - 1), big = ridge(rough(s * 0.045, 11 + h * 0.02)), block = rough(s * 0.23 + floor(bed) * 5.1, floor(bed) * 1.9), fine = rough(s * 0.7, h * 0.8); // prettier-ignore
     const crack = ridge(rough(s * 0.13 + h * 0.03, 40)) ** 7; // clefts from top to bottom
-    let push = mix(0.8, 1, steep) * (0.6 + 5 * big ** 1.6 + 2.6 * hard * ss(0, 0.3, f) * ss(1, 0.86, f) + 2.2 * (block > 0.5 ? 1 : 0.25) * ss(0.02, 0.2, f) + 0.9 * fine - 3.4 * crack);
+    let push =
+      mix(0.8, 1, steep) *
+      (0.6 +
+        5 * big ** 1.6 +
+        2.6 * hard * ss(0, 0.3, f) * ss(1, 0.86, f) +
+        2.2 * (block > 0.5 ? 1 : 0.25) * ss(0.02, 0.2, f) +
+        0.9 * fine -
+        3.4 * crack);
     push *= edge * mix(1, 0.72, ss(0, 1, h / max(4, top)));
     const sink = 0.9 * ss(0.8, 1, V), up = edge * 1.1 * (fine - 0.35) + edge * ss(0.45, 0.62, V) * 0.9 * block; // prettier-ignore
     return [x + u * (d - push), sea + h + up - sink, z + v * (d - push)];
@@ -83,7 +91,19 @@ export function cliff(g, y, sea, line, a, b) {
   if (g.level)
     g.solid(false)
       .ink('plain', 0xf4f8f8, { q: 1, seed })
-      .sheet((U, V) => { const i = round(U * n), { u, v } = side(i), [x, z] = L[i], r = skin(U, 0.06); const o = 6.5 * V - 1.4; return [r[0] - u * o, sea + 0.14, r[2] - v * o]; }, n * 0.4, 2, { U: (U, V) => [U * n * EVERY, V], E: false }) // prettier-ignore
+      .sheet(
+        (U, V) => {
+          const i = round(U * n),
+            { u, v } = side(i),
+            [x, z] = L[i],
+            r = skin(U, 0.06);
+          const o = 6.5 * V - 1.4;
+          return [r[0] - u * o, sea + 0.14, r[2] - v * o];
+        },
+        n * 0.4,
+        2,
+        { U: (U, V) => [U * n * EVERY, V], E: false },
+      ) // prettier-ignore
       .solid(true);
 }
 /** Where stones have fallen from it: [x, y, z, size, seed], for boulder() */
@@ -122,9 +142,11 @@ export const SKIN = {
     // foam: each wave runs up to the rock, breaks, and slides back in a lace that thins out
     float s = vW.x, far = vW.y, beat = uTime * .42 + n1.r * 5., run = .5 + .5 * sin(beat), back = .5 + .5 * cos(beat);
     float lace = ns(vec2(s * .11, far * .9 - run * .35) + seed).g * .55 + ns(vL.xz * .31 + run * .06).b * .45;
-    float reach = .30 + .45 * run * n2.r * 1.6, w = smoothstep(reach + .22, reach - .25, far) * (.62 + .5 * back);
-    float foam = smoothstep(.62 - .42 * w, .70 - .30 * w, lace) * smoothstep(1., .7, far);
+    // the sea does not break alike everywhere: strong on the corners, asleep in between
+    float rough = smoothstep(.34, .66, ns(vec2(s * .013, .37) + seed).r * .7 + n1.g * .3);
+    float reach = mix(.02, .30, rough) + .45 * run * n2.r * 1.6 * (.35 + .65 * rough), w = smoothstep(reach + .22, reach - .25, far) * (.62 + .5 * back);
+    float foam = smoothstep(.62 - .42 * w, .70 - .30 * w, lace) * smoothstep(1., .7, far) * (.35 + .65 * rough);
     if (foam <= g0 * .9 + .06) discard;
-    alb = vec3(.80, .85, .86); ro = .7; ao = 1.;
+    alb = mix(vec3(.46, .60, .61), vec3(.78, .83, .84), foam); ro = .7; ao = 1.;
   }`,
 };

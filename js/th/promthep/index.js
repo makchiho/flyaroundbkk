@@ -248,7 +248,21 @@ export function build(P) {
   for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2]]) P.crowd(x, z, n, r, { y: up, turn: west }); // prettier-ignore
   // friends who sit on the warm tiles
   sit(P, [[-9, 74], [-8.1, 74.7], [-7.4, 75.6], [4.2, 90], [5.1, 90.4], [6.1, 90.5], [13.2, 88.6], [14.1, 88.4]].map(([x, z], i) => [x, up + 0.12, z, west + 26 * (rough(i, 2) - 0.5)])); // prettier-ignore
-  for (const [x, z, n, r] of [[-28, 100, 4, 2], [-36, 124, 5, 2.5], [-45, 146, 4, 2], [-60, 190, 4, 2], [-80, 222, 3, 2], [-108, 278, 3, 2], [-250, 416, 5, 3]]) P.crowd(x, z, n, r, { turn: west }); // prettier-ignore
+  for (const [x, z, n, r] of [
+    [-28, 100, 4, 2],
+    [-36, 124, 5, 2.5],
+    [-45, 146, 4, 2],
+    [-60, 190, 4, 2],
+    [-80, 222, 3, 2],
+    [-108, 278, 3, 2],
+    [-250, 416, 5, 3],
+  ])
+    // each on the ground under the own feet
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.4 + x,
+        d = r * Math.sqrt((k + 0.4) / n);
+      P.crowd(x + d * cos(a), z + d * sin(a), 1, 0.05, { turn: west + 30 * (rough(k * 3 + x, 7) - 0.5) });
+    }
   P.crowd(sx, sz + 9, 5, 2, { y: sy + 0.05, turn: 180 });
   [[-215, 130, 0.4], [-238, 168, 0.9], [-205, 205, 0.1]].forEach(([x, z, a], i) => P.moves('long-tail ' + i, { at: [x, SEA, z], far: 900, cast: false }, (g) => boat(g, 10.5, { colour: [0xe0a030, 0x2a7ab0, 0x3a9a5a][i] }), (o, t) => { o.position.y = SEA + 0.07 * sin(t * 0.9 + i * 2); o.rotation.set(0.02 * sin(t * 0.7 + i), a + 0.15 * sin(t * 0.07 + i), 0.035 * sin(t * 1.1 + i * 2)); })); // prettier-ignore
   // two yachts on a slow round before the cape: where they are depends on the clock alone
