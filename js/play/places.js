@@ -43,7 +43,6 @@ function shape(g, name = '', { flat = false } = {}) {
   // the shape hands its corners over when it is uploaded, which can be before its turn comes
   const soup = new Soup(P.array.slice(), g.index?.array?.slice() ?? null, kinds, names, flat);
   let gone = false;
-  const { x, z } = O; // the scene may be measured from elsewhere when its turn comes
   g.addEventListener('dispose', () => {
     gone = true;
     solid.remove(id);
@@ -60,13 +59,29 @@ function shape(g, name = '', { flat = false } = {}) {
     stat.walls += s.walls.length / 6;
     stat.floors += s.floors.length / 9;
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
-    solid.add(id, { ...s, x: x - O.x, z: z - O.z });
+    solid.add(id, { ...s, x: -O.x, z: -O.z }); // in Bangkok's metres, wherever the scene is measured from
   };
   // it belongs to the place that is being built, so that far ones wait
   later(work);
   const { of } = jobs.at(-1);
 }
 hooks.shape.push(shape);
+// Copies of one model in a place made by hand: columns, statues, stalls, small chedis
+let sets = 0;
+hooks.copies.push((g, rows) => {
+  const { position: p, aM } = g.attributes;
+  if (!(p?.array instanceof Float32Array) || p.itemSize !== 3 || p.count > 40000) return;
+  const id = 'copies ' + ++sets,
+    // the corners may be gone when the turn comes
+    P = p.array.slice(),
+    I = g.index?.array?.slice(),
+    m = aM?.itemSize === 1 ? aM.array.slice() : null;
+  later(() => {
+    const b = blocks(P, I, m, READ.aM.soft);
+    stat.list.push(['copies', p.count, b.length, rows.length / 12]);
+    solid.many(id, rows, b, [0, 0]);
+  });
+});
 // street furniture and what stands on roofs
 const numbers = new WeakMap();
 let kinds = 0;
