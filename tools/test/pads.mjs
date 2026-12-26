@@ -1,0 +1,55 @@
+// node tools/test/pads.mjs : level ground and cleared outlines of the places made by hand
+import assert from 'node:assert/strict';
+import { geo } from '../../js/land/frame.js';
+import { site } from '../../js/th/site.js';
+import { kept, level, use } from '../../js/th/pads.js';
+const raw = (E, N) => 50 + E * 0.1 - N * 0.02 + 5 * Math.sin(E / 30),
+  place = {
+    id: 'test',
+    lon: 98.95,
+    lat: 18.79,
+    yaw: 30,
+    pads: [
+      { x: 0, z: 0, r: 30 },
+      { x: 100, z: 0, w: 20, d: 60, turn: 90, y: 2, soft: 4 },
+    ],
+    clear: [[[-40, -40], [40, -40], [40, 40], [-40, 40]], { poly: [[90, -5], [110, -5], [110, 5], [90, 5]], roads: true }], // prettier-ignore
+  },
+  s = site(place),
+  y0 = raw(s.E, s.N),
+  h = (x, z) => {
+    const [E, N] = s.toCountry(x, z);
+    return level(E, N, raw(E, N), raw, () => true);
+  },
+  k = (x, z, what) => kept(...s.toCountry(x, z), what);
+use([place]);
+assert.deepEqual([s.E, s.N], geo(98.95, 18.79));
+const near = (a, b, e = 1e-6) => assert(Math.abs(a - b) < e, `${a} is not ${b}`);
+near(h(0, 0), y0);
+near(h(-20, 20), y0);
+near(h(39, 0), raw(...s.toCountry(39, 0))); // beyond the slope beside the pad the land is as it was
+near(h(100, 0), y0 + 2);
+near(h(125, 8), y0 + 2); // turned by a quarter its long side runs along x
+near(h(100, 25), raw(...s.toCountry(100, 25)));
+for (let x = 25; x < 45; x += 0.25) assert(Math.abs(h(x, 0) - h(x + 0.25, 0)) < 1.2, 'no step at the edge');
+assert(!k(0, 0, 'house') && !k(39, 39, 'tree') && k(41, 0, 'house') && k(0, 0, 'road') && !k(100, 0, 'road'));
+assert(kept(0, 0, 'house') && level(0, 0, 7, raw) === 7);
+// a place on a shore says how high it is, and a cap digs but does not fill
+const hill = (E, N) => (site(place).toPlace(E, N)[0] > 0 ? 20 : 1);
+use([{ ...place, level: 2.4, pads: [{ x: 0, z: 0, r: 30, cap: true }], clear: [] }]);
+near(
+  level(...s.toCountry(10, 0), 20, hill, () => true),
+  2.4,
+);
+near(
+  level(...s.toCountry(-10, 0), 1, hill, () => true),
+  1,
+);
+use([]);
+assert(k(0, 0, 'house'));
+// how long a million questions take where there are no places
+const t = performance.now();
+let n = 0;
+for (let i = 0; i < 1e6; i++) n += level(i, i * 3, 1, raw);
+assert(n === 1e6);
+console.log('pads ok,', Math.round(performance.now() - t), 'ns a question');

@@ -1,0 +1,28 @@
+// The picture that lies in still water: the scene drawn once more, upside down, below the water nearest to the eye. In Bangkok that is the
+// river (js/shade/water.js); elsewhere a pond or lake that a place has asked for with mirrorAt() of js/engine.js.
+//
+//   vec4 mirrored(vec3 P, vec3 N, float d)   what is seen at a point of the water, d metres from the eye, N its rippled normal.
+//                                            a: how much of it there is; the rest is sky (envMap)
+import { Matrix4 } from 'three';
+export const mirror = {
+  tRefl: { value: null },
+  uRVP: { value: new Matrix4() },
+  uRefl: { value: 0 }, // 1 when it has been drawn
+  uProj: { value: 1.3 },
+  uLevel: { value: 0 }, // height of the water it belongs to
+};
+export const MIRROR_GLSL = `
+uniform sampler2D tRefl;
+uniform mat4 uRVP;
+uniform float uRefl, uProj, uLevel;
+vec4 mirrored(vec3 P, vec3 N, float d) {
+  if (uRefl < .5 || abs(P.y - uLevel) > .4) return vec4(0.);
+  vec4 q = uRVP * vec4(P.x, uLevel, P.z, 1.);
+  // a ripple moves the picture up and down more than sideways, and less the further away it is
+  vec2 uv = q.xy / q.w * .5 + .5 + vec2(N.x, -abs(N.z)) * vec2(.35, .6) * uProj * 40. / (40. + d);
+  float ok = step(.002, uv.y) * step(abs(uv.x - .5), .498) * step(uv.y, .998);
+  vec4 m = textureLod(tRefl, clamp(uv, .002, .998), 0.);
+  m.rgb *= 5. / max(5., max(m.r, max(m.g, m.b)));  // a lamp is a streak here, not a spark
+  return vec4(m.rgb, m.a * ok);
+}
+`;
