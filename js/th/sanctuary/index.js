@@ -31,7 +31,7 @@ export function build(P) {
   });
   // the stairs between their nagas; elephants of wood beside the long axis
   ARMS.forEach(([t, L, W], i) =>
-    P.part('stair ' + (i + 1), { near: 200, close: 10 }, (g) => {
+    P.part('stair ' + (i + 1), { near: 200, close: 8 }, (g) => {
       g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // prettier-ignore
       if (t % 180) for (const s of [-1, 1]) g.push().turn(t).at(s * 7.6, 0, 50, 0, 1, (g) => { carved(g, DARK).box(0, 0, 0, 2.6, 0.9, 4.4); if (!g.fine) return carved(g, PALE).box(0, 1.6, 0, 1.6, 2.0, 3); g.at(0, 0.9, 0, 0, 1, (g) => elephant(g, 2.7, { skin: 'carving', colour: PALE, trunk: 'up', o: { age: 0.35 } })); }).pop(); // prettier-ignore
     }),
@@ -82,7 +82,7 @@ export function build(P) {
       g.pop();
     });
     // a lower spire over each arm
-    P.part('spire ' + (i + 1), { near: 260, close: 10 }, function* (g) {
+    P.part('spire ' + (i + 1), { near: 260, close: 8 }, function* (g) {
       const w = W * 0.52, z = C + l * 0.42; // prettier-ignore
       g.push().turn(t).move(0, F, z);
       carved(g).courses(
@@ -113,7 +113,7 @@ export function build(P) {
   }
 
   // ---- the middle: four walls of trunks, open high up into the great spire ----
-  P.part('middle', { near: 260, close: 12 }, function* (g) {
+  P.part('middle', { near: 260, close: 10 }, function* (g) {
     g.push().move(0, F, 0);
     // the corners between the arms
     for (let i = 0; i < 4; i++) {
@@ -184,7 +184,7 @@ export function build(P) {
     [0, 3],
     [3, 8],
   ].forEach(([a, b], i) =>
-    P.part('great spire ' + (i + 1), { near: 320, close: 10 }, function* (g) {
+    P.part('great spire ' + (i + 1), { near: 320, close: 8 }, function* (g) {
       for (const [y, w, h] of TIERS.slice(a, b)) {
         g.push().move(0, y, 0), y === TIERS[7][0] ? tip(g, w * 0.55, h) : storey(g, w, h), g.pop(); // prettier-ignore
         yield;
@@ -192,7 +192,7 @@ export function build(P) {
     }),
   );
   // the arms' roofs run against high gables on the four sides of the middle
-  P.part('high gables', { near: 260, close: 10 }, function* (g) {
+  P.part('high gables', { near: 260, close: 8 }, function* (g) {
     for (let i = 0; i < 4; i++) {
       g.push()
         .turn(i * 90)
@@ -217,7 +217,7 @@ export function build(P) {
   TIERS.slice(0, 4).forEach(([y, w, h], k) => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put((i + k + (s > 0 ? 1 : 0)) % 3, i * 90, s * w * 0.4, y + h * 0.05, w * 0.6, 0, h * 0.4); }); // prettier-ignore
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(0, 45 + i * 90, s * 2.9, F + 16, C * 1.24 + 0.5, 0, 3.4); // prettier-ignore
 
-  P.copies('trunk', { near: 70, close: 16, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
+  P.copies('trunk', { near: 70, close: 11, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
   figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 55, close: 8, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
   grounds(P);
 }
@@ -237,7 +237,7 @@ function grounds(P) {
     P.paving(g, [[-58, -20], [-20, -44], [20, -44], [58, -22], [58, 20], [30, 48], [14, 54], [-28, 54], [-58, 50]], { mat: 'slabs', colour: 0xa89a86, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
   });
   // where the carvers work: a long roof, trunks, beams, figures half done
-  P.part('workshop', { near: 120, close: 16 }, (g) => {
+  P.part('workshop', { near: 120, close: 11 }, (g) => {
     g.at(-42, 0, 42, 66, 1, (g) => {
       shed(g, 7, 34, { h: 3.6, posts: 4.8, age: 0.6 });
       const r = dice(4);
@@ -269,7 +269,7 @@ function grounds(P) {
   scaffold(P);
   workshops(P);
   lagoon(P);
-  P.part('benches', { near: 60, close: 16 }, (g) => {
+  P.part('benches', { near: 60, close: 11 }, (g) => {
     for (const [x, z, t] of [[-16, 50, 180], [16, 50, 180], [46, 30, 225], [52, -16, 270], [-50, -16, 90], [18, -42, 0], [-18, -42, 0]]) g.at(x, 0.05, z, t, 1, (g) => bench(g, 2)); // prettier-ignore
   });
   for (const [k, x, z, h] of [['fig', -60, 24, 13], ['frangipani', -22, 29, 5], ['frangipani', 24, 30, 5], ['tamarind', 38, 44, 11], ['coconut', -50, -30, 12], ['coconut', -46, -36, 10], ['coconut', 48, -34, 12], ['mango', 46, 44, 9], ['frangipani', -25, -28, 5], ['frangipani', 26, -28, 5], ['coconut', 56, 34, 13], ['rain', 26, 66, 14], ['fig', 10, 90, 12], ['coconut', -8, 88, 12], ['coconut', -100, 100, 11], ['coconut', -112, 90, 13], ['coconut', -122, 50, 12], ['frangipani', -70, 100, 5], ['frangipani', -20, 94, 5], ['tamarind', -122, 30, 10], ['rain', -104, 4, 13]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
