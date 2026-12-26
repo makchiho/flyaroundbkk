@@ -67,6 +67,8 @@ export class Paper {
   bump() {}
   skin() {}
   tick() {}
+  sunway() {}
+  sundays() {}
 }
 /** runs what build() or a model gave back to its end: a generator may yield to take a breath, or a promise to wait for */
 export async function finish(o) {

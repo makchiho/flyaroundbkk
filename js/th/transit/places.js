@@ -353,7 +353,11 @@ export function station(o, text) {
       const [X, Z, a, Y] = line(x);
       S.put(X, Y, Z, a, () => (q > 0 ? S.put(0, 0, e, 0, f) : S.put(0, 0, -e, Math.PI, f)));
     };
+  const gap = rank <= 4 ? 25 : 28,
+    // where the lamps stand, for the light they throw on the floor (skin.js): seed: how far across, more: how far along in their row
+    lit = { seed: Math.round((wide - 0.6 + y) * 20), more: 1 + (((-half + 6) % gap) + gap) + (gap > 25 ? 100 : 0) };
   const platform = (q, L, w, h) => {
+    const by = q === m ? lit : { seed: 1 };
     const n = Math.ceil((2 * L) / 12),
       l = (2 * L) / n;
     for (let i = 0; i < n; i++) {
@@ -370,11 +374,11 @@ export function station(o, text) {
             T = [[x0, z0 + y0], [x1, z0 + y0], [x1, z1 + y1], [x0, z1 + y1]]; // prettier-ignore
           q > 0 ? S.face(A.reverse(), T.reverse()) : S.face(A, T);
         };
-      S.ink(K.concrete, 0xb0a99c);
+      S.ink(K.concrete, 0xb0a99c, by);
       (strip(0.12, -1.0, 0.12, h - 0.14), strip(0.12, h - 0.14, 0, h - 0.14), strip(0, h - 0.14, 0, h), strip(0, h, 0.35, h));
-      S.ink(K.concrete, 0xd8b13a);
+      S.ink(K.concrete, 0xd8b13a, by);
       strip(0.35, h + 0.001, 0.62, h + 0.001);
-      S.ink(K.paving, rank <= 2 ? 0xa39c90 : 0x9b6350, { seed: 1 });
+      S.ink(K.paving, rank <= 2 ? 0xa39c90 : 0x9b6350, by);
       strip(0.62, h, w, h);
       S.ink(K.concrete, 0x9f988b);
       strip(w, h, w, -1.6);
@@ -422,7 +426,11 @@ export function station(o, text) {
   const two = d > 1 && rank <= 4;
   if (two) platform(-m, half, rank <= 2 ? 5 : 3, y);
   S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
-  if (o.plain) return S;
+  if (o.plain) {
+    // only lamps, and none before the house, which brings its own
+    for (let x = -half + 6; x <= half - 5; x += gap) if (Math.abs(x) > 56) here(x, m, () => lamp(S, 0, wide - 0.6, y));
+    return S;
+  }
   const old = o.style === 'seaside' ? pavilion : rank <= 2 ? town : timber,
     set = o.seed ?? 0,
     colours =
@@ -446,7 +454,6 @@ export function station(o, text) {
   for (const x of rank <= 4 ? [-half + 9, half - 9] : [-half + 5]) here(x, m, () => board(S, uv, 0, back - 0.7, y, false));
   if (rank <= 4) here(half * 0.42, m, () => board(S, uv, 0, back - 0.4, y, false));
   if (two) here(-half * 0.3, -m, () => board(S, uv, 0, (rank <= 2 ? 5 : 3) - 0.5, y, false));
-  const gap = rank <= 4 ? 25 : 28;
   for (let x = -half + 6; x <= half - 5; x += gap)
     if (rank > 4 || Math.abs(x) > 24 || rank > 2) here(x, m, () => lamp(S, 0, back - 0.1, y));
   if (rank <= 4 && rank > 2)

@@ -5,6 +5,10 @@
 //   await T.pier(route, i, { off, along, up, turn, later })    the camera off a pier when a boat has come there `later` seconds ago
 //   await T.board(id, station, { kind, seat, no })             gets on the next train there;  T.inside(yaw from ahead, pitch)
 //   await T.field(id, { s, left, up, turn, after })            beside the runway, `after` seconds after a landing
+//   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
+//   await T.street(kind)                 sits down in a songthaew ('pickup') or tuk-tuk ('tuk') of the street near by
+//   await T.run(seconds)                 lets time pass
+//   await T.cost()                       draw calls and triangles of the whole picture, and without ours
 const L = () => index.transit.lines;
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 T.line = async (id) => {
@@ -72,6 +76,28 @@ T.board = async (id, st, o = {}) => {
   T.step();
   return h;
 };
+// on board: lets the clock run until whoever sells things in the aisle stands `from` .. `to` metres before the seat (the way it faces)
+T.vendor = async (from = 1.2, to = 2.6) => {
+  for (let i = 0; i < 500; i++) {
+    const v = index.transit.crowd?.().seller,
+      r = index.transit.riding();
+    if (v && r) {
+      const f = index.transit.me.seat.f * (r.trip.parts[index.transit.me.part].turned ? -1 : 1),
+        x = v[0] - play.me.x,
+        z = v[2] - play.me.z,
+        d = (x * Math.cos(r.at.a) - z * Math.sin(r.at.a)) * f;
+      if (d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
+        await T.settle(40);
+        await T.run(1, 0.05);
+        return { i, d, seat: index.transit.me.seat, t: T.clock };
+      }
+    }
+    T.clock += 1.5;
+    T.step(0.05);
+    await nap(5);
+  }
+  return 'nobody';
+};
 // where to look while riding: degrees to the right of the way it goes
 T.inside = (right = 0, pit = 0) => {
   const r = index.transit.riding(),
@@ -120,4 +146,51 @@ T.cross = async (id, o = {}) => {
     o.fov,
   );
   return { i, ...q };
+};
+
+T.run = async (sec, dt = 0.1) => {
+  for (let t = 0; t < sec; t += dt) {
+    T.step(dt);
+    await nap(12);
+  }
+};
+T.people = async (id, st, before = 20, o = {}) => {
+  const l = await T.line(id),
+    q = l.stations.find((q) => q.en === st),
+    { coming } = await import(new URL('js/th/transit/waiting.js', document.baseURI).href);
+  const a = coming(q, T.clock + 60);
+  T.clock += 60 + a.in - before;
+  await T.beside(id, st, o);
+  await T.run(4);
+  await T.beside(id, st, o);
+  return { train: l.kindOf(a.no), way: a.way, crowd: index.transit.crowd?.() };
+};
+T.street = async (kind = 'pickup', o = {}) => {
+  const s = index.transit.street;
+  for (let i = 0; i < 40; i++) {
+    const v = s.about(900).find((v) => v.k === kind && v.v > 3);
+    if (v) {
+      s.take(v);
+      await T.run(o.sec ?? 2, 0.05);
+      return { v: v.v, on: play.mode, seat: index.transit.me.seat };
+    }
+    await T.run(2);
+  }
+  return 'none about';
+};
+
+// what our own things cost in this picture: the whole frame, and without everything of ours
+T.cost = async () => {
+  const S = E().scene,
+    draw = async () => {
+      await T.draw(2);
+      return [E().stat.calls, E().stat.tris];
+    },
+    all = await draw(),
+    mine = [];
+  S.traverse((o) => /^transit/.test(o.name) && mine.push([o, o.layers.mask]));
+  for (const [o] of mine) o.layers.mask = 0;
+  const rest = await draw();
+  for (const [o, m] of mine) o.layers.mask = m;
+  return { all, rest, ours: [all[0] - rest[0], all[1] - rest[1]], meshes: mine.length };
 };

@@ -5,6 +5,7 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
+import { housings, skin, stone } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
   Z = 0.25; // the line they stand on
@@ -86,7 +87,10 @@ function* corridor(g, l, seed) {
   old(g, ...LIME);
   if (g.level) for (let i = 0; i < l / 0.7; i++) if (noise(i * 1.7, 3, 1, seed) > 0.5) g.box(0, 4.95, -l / 2 + 0.35 + i * 0.7, 0.16, 0.55, 0.3); // prettier-ignore
 }
+// floodlights: each tower from in front and behind, the brick hall, both ends: [x, y, z, turn, strength, metres they carry, tilt]
+const LIGHTS = [[-13.2, 0, 13.9, 0, 1.25, 12, 46], [12.6, 0, 13.9, 0, 1.25, 12, 46], [-13.2, 0, -14.8, 180, 1.25, 12, 46], [12.6, 0, -14.8, 180, 1.25, 12, 46], [-0.3, 0, -14.8, 180, 1.25, 12, 46], [0, 0, 27, 0, 1.25, 12, 46], [25.4, 0, 0, 90, 1.25, 12, 46], [-25.8, 0, 0, -90, 1.25, 12, 46]]; // prettier-ignore
 export function* build(P) {
+  P.skin(skin(LIGHTS));
   P.flood(0xffb060, 1.25, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {
@@ -146,8 +150,8 @@ export function* build(P) {
       g.push().move(x, F, Z - 0.3); // prettier-ignore
       old(g, ...STONE).courses(square(1.5, 1.3), lotus(0.8, 0.12)); // prettier-ignore
       g.move(0, 0.8, 0);
-      if (x === -0.35) buddha(g, h, { pose: 'meditation', skin: 'stone', manner: 'khmer', base: false });
-      else yield* image(g, h, { seed: Math.round(h * 10), left: x < 0 ? 0.68 : 0.42, arms: x < 0 ? 2 : 0, mat: 'sandstone', colour: 0x9c8b78, plaster: 0, age: 0.7, cell: 0.8 }); // prettier-ignore
+      if (x === -0.35) buddha(g, h, { pose: 'meditation', skin: stone(), manner: 'khmer', base: false });
+      else yield* image(g, h, { seed: Math.round(h * 10), left: x < 0 ? 0.68 : 0.42, arms: x < 0 ? 2 : 0, mat: 'concrete', colour: 0x9c8b78, plaster: 0, age: 0.7, cell: 0.8 }); // prettier-ignore
       g.pop();
     }
   });
@@ -190,7 +194,7 @@ export function* build(P) {
     old(g, 0.5, 0.2);
     g.push().move(0, 0, -2.4);
     yield* worn(g, square(2.7, 1.9), lotus(1, 0.14), { seed: 105, wear: 0.05 });
-    buddha(g.move(0, 0.97, 0), 2.3, { pose: 'meditation', skin: 'stone', manner: 'khmer', base: false, robe: 0xe0941a });
+    buddha(g.move(0, 0.97, 0), 2.3, { pose: 'meditation', skin: stone(), manner: 'khmer', base: false, robe: 0xe0941a });
     g.pop();
     g.pop();
     g.pop();
@@ -238,7 +242,7 @@ export function* build(P) {
     heaps(g, [[6, -8.6, 1.4], [-7, 8.4, 1.5], [6.4, 17, 1.3]], 140); // prettier-ignore
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([[[-19.4, 8], [-9, 8], [-9, 5.6], [-4.8, 5.6], [-4.8, 19.8], [4.1, 19.8], [4.1, 5.6], [8.4, 5.6], [8.4, 8], [19, 8]], [[-19.4, -7.4], [-9, -7.4], [-9, -5], [8.4, -5], [8.4, -7.4], [19, -7.4]], lawn], 1.2)); // prettier-ignore
-  P.copies('floodlight', { near: 30, far: 90 }, floodlight, [[-13.2, 0, 13.9, 0], [12.6, 0, 13.9, 0], [-13.2, 0, -14.8, 180], [12.6, 0, -14.8, 180], [-0.3, 0, -14.8, 180], [0, 0, 27, 0], [25.4, 0, 0, 90], [-25.8, 0, 0, -90]]); // prettier-ignore
+  P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS));
   const posts = [[-37, -6], [-37, 1], [-26, 15], [26, 15], [26, -15], [-26, -15], [-10.6, 27], [9.6, 27]]; // prettier-ignore
   P.copies(
     'lamp',

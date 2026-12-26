@@ -134,7 +134,7 @@ void main() {
     vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
     vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
     // trodden ways through grass, woods and groves
-    float way = !trodden(k) ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
+    float way = !trodden(k) || abs(I.z - .502) < .0015 ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
