@@ -430,7 +430,7 @@ if (self.name !== 'static')
           const X = [];
           for (let i = 0; i < n0; i++) {
             const j = J[i],
-              k = T.bk[j],
+              k = T.bk[j] & 15, // above it: what the building is used for, see js/th/houses/rules.js
               H = T.bh[j] / 20,
               L = T.bl[j] / 50,
               W = T.bw[j] / 50;

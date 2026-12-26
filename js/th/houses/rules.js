@@ -22,6 +22,7 @@
 //     north, elsewhere a shack. Over water, mudflat or mangrove: POLES. The rest is drawn by lot, with odds for each part of the country (ODDS).
 //   * Blocks more than 2.6 times as long as deep, over 24 m, in the country: every third is a SCHOOL. Without a street: FLATS or HOUSE.
 //   * Sheds: four times as long as wide in open land: BARN; big ones in rice country: MILL by lot; square and big: DOME by lot.
+//   * Where the map knows what a building is used for (USE, in the four bits above the kind), that settles it.
 // What is written: lo gets style * 16 (and 128 for the second eight). The byte of the foot, which these kinds do not need, gets the fronts
 // (bit 0..3: walls 0..3 of js/shade/box.js), the region << 4 and 128 as the sign that all this has been done. Outlines carry
 // kind + 16 * style (0..15) + 256 * front + 512 * region + 4096 in the number that was only the kind.
@@ -30,6 +31,8 @@ export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6,
 export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4 };
 export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
+// What the map knows about the use of a building of these kinds; 0: nothing
+export const USE = {SCHOOL: 1, CLINIC: 2, OFFICE: 3, RESORT: 4, WORKS: 5, FARM: 6, GLASS: 7, SHOP: 8, HOME: 9, FUEL: 10, SHRINE: 11, MONKS: 12, SPORT: 13}; // prettier-ignore
 const LOW_KINDS = new Set([0, 1, 2, 5, 6, 7, 8]);
 
 // Country metres east and north (js/land/frame.js) to a part of the country
@@ -169,7 +172,7 @@ export function roofLook(k, st, s, rc) {
 // ---- the streets round a house ----
 export class Streets {
   // lines: [{ x, y, w, c, h }] in metres from the middle of the cell, y to the north; reach: how far off a street still counts
-  constructor(lines, reach = 60) {
+  constructor(lines, reach = 46) {
     this.m = new Map();
     for (const o of lines) {
       if (o.c > 7 || o.h) continue;
@@ -183,20 +186,31 @@ export class Streets {
       }
     }
   }
-  // from a wall looking along nx, nz: metres to the nearest kerb in front of it, and the class of the street
+  // from a wall looking along nx, nz: metres to the nearest kerb in front of it, and the class of the street (also in this.d, this.c)
   from(x, z, nx, nz) {
     let best = 99,
       cls = 9;
-    for (const [ax, az, bx, bz, hw, c] of this.m.get(Math.floor(x / 32) * 4099 + Math.floor(z / 32)) || []) {
-      const ex = bx - ax,
-        ez = bz - az,
-        t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))),
-        dx = ax + ex * t - x,
-        dz = az + ez * t - z,
-        d = Math.hypot(dx, dz);
-      if (d > 0.5 && (dx * nx + dz * nz) / d < 0.55) continue;
-      if (d - hw < best) ((best = d - hw), (cls = c));
-    }
+    const list = this.m.get(Math.floor(x / 32) * 4099 + Math.floor(z / 32));
+    if (list)
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i],
+          ax = q[0] - x,
+          az = q[1] - z,
+          ex = q[2] - q[0],
+          ez = q[3] - q[1],
+          t = Math.max(0, Math.min(1, -(ax * ex + az * ez) / (ex * ex + ez * ez || 1))),
+          dx = ax + ex * t,
+          dz = az + ez * t,
+          d2 = dx * dx + dz * dz,
+          far = best + q[4];
+        if (d2 >= far * far) continue;
+        const d = Math.sqrt(d2);
+        if (d > 0.5 && dx * nx + dz * nz < 0.55 * d) continue;
+        best = d - q[4];
+        cls = q[5];
+      }
+    this.d = best;
+    this.c = cls;
     return [best, cls];
   }
 }
@@ -233,9 +247,10 @@ class Plan {
 
 // the types of the kinds: r(n) draws numbers for this house; o: what is known about it
 function style(k, o, r) {
-  const { L, W, H, reg, sells, near, twins, wet, E, N, cls } = o,
+  const { L, W, H, reg, near, twins, wet, E, N, cls, use } = o,
     A = L * W,
-    city = reg === REGION.BANGKOK;
+    city = reg === REGION.BANGKOK,
+    sells = o.sells && use !== USE.HOME && use !== USE.MONKS;
   if (k === 0) {
     if (!sells) return H < 4.4 ? S0.STALL : r(1) < 0.55 ? S0.TOWN : S0.PLAIN;
     if (H < 4.4) return S0.STALL;
@@ -246,6 +261,8 @@ function style(k, o, r) {
   }
   if (k === 1) {
     if (wet) return S1.POLES;
+    if (use === USE.RESORT && A < 130) return S1.BUNGALOW;
+    if (use === USE.MONKS && A > 24) return r(7) < 0.4 ? S1.STILT : r(7) < 0.7 ? S1.HALF : S1.TWO;
     if (A < 24) return (reg === REGION.ISAN || reg === REGION.NORTH) && r(6) < 0.6 ? S1.GRANARY : S1.SHACK;
     if (twins > 3 && H > 4) return S1.VILLA;
     if (reg === REGION.SOUTH && A < 62 && H < 6 && twins > 2 && r(8) < 0.7) return S1.BUNGALOW;
@@ -258,13 +275,22 @@ function style(k, o, r) {
     return lot(r(7), odds);
   }
   if (k === 2) {
-    if (L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
+    if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.RESORT) return S2.FLATS;
+    if (use === USE.SHOP && o.sells) return S2.SHOPS;
+    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
     if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
+    if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
+    if (use === USE.SPORT) return S5.DOME;
+    if (use === USE.SCHOOL) return r(14) < 0.6 ? S5.DOME : S5.MARKET;
+    if (use === USE.SHOP) return sells && H > 6 ? S5.SHOPS : S5.MARKET;
+    if (use === USE.WORKS) return A > 700 && !city && r(13) < 0.12 ? S5.MILL : S5.STORE;
     if (L > W * 3.6 && L > 34 && !city) return S5.BARN;
     if (A > 700 && !city && (reg === REGION.CENTRAL || reg === REGION.ISAN || reg === REGION.NORTH) && r(13) < 0.16)
       return S5.MILL;
@@ -295,7 +321,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
     for (let i = 0; i < a.length; i += 4) {
       const lo = b[i + 3] & 255,
         an = (b[i] / 65535) * 3.14159265,
-        o = { i, k: lo & 15, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
+        o = { i, k: lo & 15, use: lo >> 4, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
       if (o.k === 9 || o.k === 10) continue;
       o.s = seedOf(a[i], a[i + 1], b[i]);
       if (o.k !== 8) plan.box(o.x, o.z, o.c, o.n, o.L / 2, o.W / 2, 1 + ((all.length + 1) % 255));
@@ -335,7 +361,8 @@ export function typify(cell, E0, N0, S, landKind = null) {
       cls = 9;
     const far = o.walls.map(([x, z, nx, nz, l]) => {
       if (l < 2.2) return 99;
-      const [d, c] = roads.from(x, z, nx, nz);
+      roads.from(x, z, nx, nz);
+      const { d, c } = roads;
       if (d > 45 || (d > 2 && plan.free(x, z, nx, nz, Math.min(d, 14)) < Math.min(d, 14))) return 99;
       if (d < best) ((best = d), (cls = c));
       return d;
@@ -362,10 +389,11 @@ export function typify(cell, E0, N0, S, landKind = null) {
       twins = 0;
     const I = Math.floor(o.x / 45),
       J = Math.floor(o.z / 45);
-    for (let i = I - 1; i <= I + 1; i++)
+    look: for (let i = I - 1; i <= I + 1; i++)
       for (let j = J - 1; j <= J + 1; j++)
         for (const q of byPlace.get(i * 4099 + j) || []) {
-          if (q === o || Math.hypot(q.x - o.x, q.z - o.z) > 45) continue;
+          if (near > 14 && (twins > 3 || o.k !== 1)) break look; // enough to know
+          if (q === o || (q.x - o.x) ** 2 + (q.z - o.z) ** 2 > 2025) continue;
           near++;
           if (!o.ring && !q.ring && q.k === o.k && Math.abs(q.L - o.L) < o.L * 0.09 && Math.abs(q.W - o.W) < o.W * 0.09) twins++;
         }
@@ -418,7 +446,7 @@ export function* rings(poly) {
     const q = a[from * 5 + 3],
       L = Math.max(...walls.map((w) => w[4])),
       per = sum / 2;
-    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
+    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, use: (Math.floor(q) >> 4) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
   }
 }
 // what the two bytes of a house say
