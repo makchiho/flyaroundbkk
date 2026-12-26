@@ -113,7 +113,7 @@ export const stands = (x, z) =>
     const [px, pz] = scene(p),
       d = Math.hypot(px - x, pz - z);
     const o = here.get(p.id);
-    return d > Math.min(p.reach, 260) || failed.has(p.id) || (!!o && !o.rough && o.firm(x, z));
+    return d > Math.min(p.reach, 260) || failed.has(p.id) || (o?.firm(x, z) && !o.rough);
   });
 const scene = (p) => {
   const s = sites.get(p.id);

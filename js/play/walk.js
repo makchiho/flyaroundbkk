@@ -70,12 +70,15 @@ function firm(x, z) {
 }
 // A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
 export function pavement(x, z, reach = 60) {
-  const free = (px, pz, y = firm(px, pz)) => {
+  const free = (px, pz, y = firm(px, pz), deck = true) => {
       const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
-        q = solid.ground(px + o[0], pz + o[1], y);
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6
-        ? [px + o[0], pz + o[1], q.y]
-        : null;
+        X = px + o[0],
+        Z = pz + o[1],
+        q = solid.ground(X, Z, y);
+      // a raised way or a low bridge: nobody has room under it, so one stands on it
+      const top = deck ? solid.ground(X, Z, q.y + 0.5).y : y;
+      if (top > y + 0.1) return free(px, pz, top, false);
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 ? [X, Z, q.y] : null;
     },
     s = solid.street(x, z, reach);
   if (s) {

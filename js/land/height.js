@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, soil, covers } from '../th/pads.js';
+import { level, dry, touched, soil, covers } from '../th/pads.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -681,10 +681,19 @@ export function even(E, N) {
   const t = find(E, N);
   return t ? level(E, N, lifted(t, E, N), raw, ready) : distant(E, N);
 }
+// the water where places have changed the ground: by the rule of sample(), so that a boat floats where one sees the sea
+function cutWater(E, N) {
+  const was = { ...S };
+  sample(E, N, 0);
+  const w = S.water;
+  Object.assign(S, was);
+  return w;
+}
 export function water(E, N) {
   if (old(E, N)) return null;
   const t = find(E, N);
   if (!t) return whole && distant(E, N) < -0.5 ? 0 : null;
+  if (touched(E, N)) return cutWater(E, N); // a place may have cut an island down below the sea, or taken a pond away
   return shore(t, E, N) > 0 ? mix(RIVER, surface(t, E, N), rise(E, N)) : null;
 }
 /** metres to the shore, positive on water; far from any less than -250 */
@@ -705,15 +714,17 @@ export function slope(E, N) {
 export function waterKind(E, N) {
   const t = find(E, N);
   if (!t) return 1;
+  if (shore(t, E, N) <= 0 && touched(E, N) && water(E, N) !== null) return 1;
   return t.t ? t.t[Math.round((N - t.n) / STEP) * 513 + Math.round((E - t.e) / STEP)] : surface(t, E, N) > 0.3 ? 2 : 1;
 }
 export function kind(E, N) {
   const t = find(E, N);
-  if (t?.k && old(E, N)) return !within(E, N, 0, BLEND) && t.s && shore(t, E, N) > 0 ? 9 : 6; // Bangkok's rivers go on through the blend
+  if (t?.k && within(E, N, 0, BLEND)) return 6; // where the two grounds mix the country's has its own rivers and fields
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
-  if (t.s && shore(t, E, N) > 0 && !dry(E, N)) return 9;
+  const cut = touched(E, N);
+  if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
   return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

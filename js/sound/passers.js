@@ -3,7 +3,7 @@
 //   new Passers(desk, toCountry, toScene)   .look(ear, t, passing)  twice a second: who is near     .move(dt)  in between: they go on
 //   new Stands(desk)                        .look(ear, stalls)      .call(t0, t1)
 import { strikes } from './standing.js';
-const { min, max, hypot, floor } = Math,
+const { min, max, hypot, floor, abs } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x));
 // how far each is heard, how many at a time
 const RANGE = { train: 1300, boat: 520, plane: 6000 },
@@ -131,7 +131,7 @@ export class Stands {
     Object.assign(this, { desk, on: new Map(), busy: [] });
   }
   look(ear, stalls) {
-    const all = ear.y < 200 && stalls ? stalls.near(ear.x, ear.z, 42).filter((s) => TRADE[s.sells] && stalls.isOpen(s)) : [];
+    const all = (stalls?.near(ear.x, ear.z, 42) ?? []).filter((s) => TRADE[s.sells] && abs(ear.y - s.y) < 60 && stalls.isOpen(s));
     this.busy = all.filter((s) => TRADE[s.sells].do).slice(0, 6);
     // two pans at a time are plenty
     const steady = all.filter((s) => TRADE[s.sells].on).slice(0, 2);

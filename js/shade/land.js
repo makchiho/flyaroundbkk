@@ -74,6 +74,11 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
 }
 void main() {
   if (oldSide(vP.xz)) discard;
+  if (vP.y < -1.7 && uCam.y > -1.5) {
+    // the bed of the Gulf or a river, seen at a flat angle through the water of Bangkok before it (1.6 m below the streets): that hides it
+    vec2 thru = mix(uCam.xz, vP.xz, (uCam.y + 1.6) / (uCam.y - vP.y)), in_ = min(thru - uOld.xy, uOld.zw - thru);
+    if (min(in_.x, in_.y) > 0.) discard;
+  }
   vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
   if (min(rim.x, rim.y) > 0.) {
     float wet = groundKind(vP.xz);

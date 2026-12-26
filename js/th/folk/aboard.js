@@ -64,14 +64,14 @@ export class Aboard {
   // which vehicles have people on them just now
   look(eye) {
     for (const [v, list] of this.on)
-      if (!this.cars.has(v) || hypot(v.x - eye.x, v.y + eye.z) > GO) {
+      if (!this.cars.has(v) || v.fade > 0.3 || hypot(v.x - eye.x, v.y + eye.z) > GO) {
         for (const p of list) ((p.gone = true), this.w.forget?.(p), this.w.minds.guests.delete(p.id));
         this.on.delete(v);
       }
     if (this.on.size >= this.most) return;
     for (const v of this.cars) {
       const L = v.k === 'pickup' && LOAD[v.vr];
-      if (!L || v.an === undefined || this.on.has(v) || hypot(v.x - eye.x, v.y + eye.z) > COME) continue;
+      if (!L || v.an === undefined || v.fade || this.on.has(v) || hypot(v.x - eye.x, v.y + eye.z) > COME) continue;
       const seed = floor(v.sd * 1e9);
       if (dice(seed, 1) > L.share) continue;
       this.on.set(v, this.fill(v, L, seed));

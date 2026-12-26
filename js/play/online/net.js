@@ -116,7 +116,13 @@ export class Net {
     this.set('alone');
   }
   call(area = areaOf(this.me.E, this.me.N)) {
-    this.lines.add(new Line(this, area));
+    try {
+      this.lines.add(new Line(this, area));
+    } catch {
+      // a browser or a network that allows no such connection at all: alone, and asked again only now and then
+      this.retry = steady() + 300e3;
+      this.set('down');
+    }
   }
   drop(l, hang) {
     clearTimeout(l.late);
