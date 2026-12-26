@@ -264,7 +264,7 @@ function* make(rock) {
   const wall = (x_, y, z_, t) => {
     const x = x_ * K, z = z_ * K; // prettier-ignore
     const low = noise3(x / 52 + o, y / 150, z / 52), bay = noise3(x / 21, (y * K) / 95 + o, z / 21), hollow = noise3(x / 19 + o, (y * K) / 13, z / 19 - o),
-      r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1); // prettier-ignore
+      r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1), chip = noise3(x / 2.7, (y * K) / 2.9 + o, z / 2.7); // prettier-ignore
     let w =
       (profile ? along(profile, y) : 0) +
       y * (lean + 0.13 * low * rough) +
@@ -274,7 +274,8 @@ function* make(rock) {
           4.2 * caved * smooth(0.1, 0.62, hollow) -
           1.5 * min(1, caved) * smooth(0.15, 0.6, -hollow) -
           1.7 * r1 * abs(r1) +
-          3.4 * slab(x / 15 + 0.12 * r2 + o, y / (27 * S + 3), z / 15) +
+          // (the joints are ragged: chips have come off along them)
+          3.4 * slab(x / 15 + 0.12 * r2 + o, y / (27 * S + 3) + 0.1 * chip, z / 15 + 0.11 * chip) +
           1.1 * slab(x / 4.6 + 0.1 * r2, y / (8 * S + 2) + o, z / 4.6) +
           0.5 * r2);
     // brows: below a line across the wall the rock has fallen away, deepest right under the line, where it leaves a flat roof

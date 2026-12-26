@@ -10,6 +10,7 @@ let seed = 11;
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
 for (const [name, lon, lat] of [
   ['Doi Suthep', 98.9216, 18.8049],
+  ['Doi Inthanon', 98.4867, 18.5885],
   ['Chiang Mai', 98.9931, 18.787],
 ]) {
   const { x, z, cells } = await country(lon, lat);

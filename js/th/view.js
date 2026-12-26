@@ -60,7 +60,6 @@ async function boot() {
     E.shift(x, z); // not before: Bangkok's own files are set out in its frame
     const [X, Z] = [s.E - O.x, -s.N - O.z];
     E.camera.position.set(X, 400, Z);
-    await bring(new THREE.Vector3(X, 0, Z), 20000); // the models ask for the heights as they are worked out
   }
   await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
@@ -99,26 +98,20 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 let first = null; // where the lawn lies
+// the land under a place that is yet to stand: trees, people and pads are put on its heights
 async function under(place) {
   const s = site(place),
     [x, z] = toScene(s.E, s.N),
-    e = E.camera.position;
-  target.set(x, 0, z);
-  for (const t = performance.now(); performance.now() - t < 60000;) {
-    target.y = land.at(x, z);
-    e.set(x + 1, target.y + 40, z + 60);
-    E.camera.lookAt(target);
-    E.camera.updateMatrixWorld();
-    land.stream(e, target);
-    runJobs(200, e);
-    if (performance.now() - t > 1500 && !land.busy() && land.ready(x, z)) break;
-    await wait(20);
-  }
+    y = land.at(x, z);
+  target.set(x, y, z);
+  E.camera.position.set(x + 1, y + 40, z + 60);
+  E.camera.lookAt(target);
+  E.camera.updateMatrixWorld();
+  await whole(() => !land.ready(x, z), 0);
 }
 async function stand(place, build) {
   first ??= place;
   if (!q.has('land')) bare();
-  // the land first: trees, people and pads are put on its heights
   if (q.has('land')) await under(place);
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) ((yipeng.floorOf.at = () => 0), lawn(P));
@@ -134,6 +127,7 @@ function bare() {
 async function show(name, from) {
   const { place, build } = await import(`${from || '.'}/${name}/index.js`);
   P.end();
+  P = null;
   await stand(from ? { ...place, id: `../../..${from}/${name}` } : place, build);
   if (from) return;
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
@@ -211,34 +205,44 @@ function tick(dt = 0.016) {
   if (empty) P.people = () => {};
   E.frame(dt, target, far);
 }
-// fetches the land and what the map has on it, until nothing is missing round the eye
-async function bring(focus, most = 45000) {
-  let still = 0;
+// The one wait of this page: goes on with all work until nothing is missing. near(): is something still wanted that must not be missing in
+// the picture? what is far off (tiles of hills, houses at the edge) gets `grace` ms more after that, not without end
+async function whole(near, grace) {
   const t = performance.now(),
-    busy = () => land.busy?.() || E.stat.want || jobs.length || growing();
-  while (performance.now() - t < most && still < 12) {
-    E.stream(E.camera.position, focus);
-    await wait(4);
-    still = busy() ? 0 : still + 1;
+    most = window.patience ?? 90000,
+    real = q.has('land'),
+    distant = () => real && (E.stat.want || land.busy?.());
+  let calm = 0,
+    since = 0;
+  while (performance.now() - t < most) {
+    const e = E.camera.position;
+    if (real) E.stream(e, target);
+    updateProps(e);
+    if (P) (P.update(0.5, e, clock), people.update?.(0.01, e));
+    ground(e);
+    runJobs(60, e);
+    const now = performance.now();
+    if (near()) calm = since = 0;
+    else {
+      since ||= now;
+      // a finished piece may ask for the next one a moment later
+      calm = distant() && now - since < grace ? 0 : calm + 1;
+      if (calm > 6) return;
+    }
+    await wait(2);
   }
-  if (still < 12) console.log('land not complete', JSON.stringify(E.stat));
+  console.log(
+    'not complete after',
+    most,
+    'ms',
+    JSON.stringify({ jobs: jobs.length, place: P?.idle, trees: growing(), ...E.stat }),
+  );
 }
 // until nothing is left to do for this view
 async function settle() {
-  if (q.has('land')) await bring(target, window.patience ?? 10000); // more is only the far hills, tile by tile
-  for (const t = performance.now(); performance.now() - t < (window.patience ?? 90000);) {
-    const e = E.camera.position;
-    P.update(0.5, e, clock);
-    updateProps(e);
-    people.update?.(0.01, e);
-    ground(e);
-    runJobs(60, e);
-    if (!jobs.length && P.idle && !growing() && !(q.has('land') && land.busy?.())) break;
-    await wait(2);
-  }
+  await whole(() => jobs.length || !P.idle || growing(), 10000);
   for (let i = 0; i < 4; i++) P.update(1, E.camera.position, clock); // the finer models have come: let them fade in to the end
   E.shadowsDirty();
-  if (q.has('quick')) console.log('still', performance.now() | 0, jobs.length, P.idle, growing(), land.busy?.());
   if (!q.has('quick')) snap(empty ? 3 : 6);
 }
 // with &quick nothing is drawn but by this, which saves minutes on a machine without a graphics card

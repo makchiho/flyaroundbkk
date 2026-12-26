@@ -36,6 +36,7 @@ const own = async () => {
         const r = sum();
         R.push([r.all, i * 22, j * 22, r.by]);
       }
+    if (process.env.LEVELS) console.log(Object.entries(cost).filter((c) => c[1] > 15000).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => { const [i, l] = k.split(" "); return P.parts.find((p) => p.k == i)?.name + " " + l + " " + ((v / 1000) | 0) + "k"; }).join("; ")); // prettier-ignore
     R.sort((a, b) => b[0] - a[0]);
     const k = (n) => (n / 1000).toFixed(0) + 'k';
     console.log(`${name}: most ${k(R[0][0])} at ${R[0][1]}, ${R[0][2]} (east, south); middle ${k(R[12][0])}; ` + R[0][3].slice(0, 9).map((b) => b[1] + ' ' + k(b[0])).join(', ')); // prettier-ignore

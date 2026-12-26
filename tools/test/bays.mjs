@@ -1,0 +1,37 @@
+// node tools/test/bays.mjs : where a place has cut an island of the map down below the sea there is water for boats and swimmers, too
+import assert from 'node:assert/strict';
+import * as H from '../../js/land/height.js';
+import { use, touched } from '../../js/th/pads.js';
+import { geo } from '../../js/land/frame.js';
+import { list } from '../../js/th/list.js';
+import './city.mjs'; // files from the disk
+use(list);
+for (const [name, lon, lat, R] of [
+  ['Ko Tapu', 98.5013, 8.2746, 260],
+  ['Maya Bay', 98.766, 7.6785, 900],
+]) {
+  const [E, N] = geo(lon, lat);
+  await H.need(E - R, N - R, E + R, N + R);
+  let sea = 0,
+    cut = 0,
+    land = 0;
+  for (let n = N - R; n <= N + R; n += 13)
+    for (let e = E - R; e <= E + R; e += 13) {
+      const h = H.sample(e, n, 0),
+        w = H.S.water,
+        at = `${name} ${Math.round(e - E)}, ${Math.round(n - N)}`;
+      assert.equal(H.water(e, n), w, 'water() and sample() differ: ' + at);
+      assert(h > -0.01 || w !== null, 'a dry hole below the sea: ' + at);
+      if (w === null) {
+        land++;
+        assert(H.kind(e, n) !== 9, 'water on dry land: ' + at);
+        continue;
+      }
+      sea++;
+      assert.equal(H.kind(e, n), 9, 'no water in the cover: ' + at);
+      if (touched(e, n) && H.shoreAt(e, n) <= 0) (cut++, assert.equal(H.waterKind(e, n), 1, 'not the sea: ' + at));
+    }
+  console.log(`${name}: ${sea} points of sea, ${cut} of them land on the map, ${land} on land`);
+  assert(sea > 100 && cut > 20 && land > 20);
+}
+console.log('bays ok');

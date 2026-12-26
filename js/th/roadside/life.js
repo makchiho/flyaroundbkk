@@ -112,6 +112,38 @@ const WIDTH = {
     whips: 0.9,
   }, // half as long as they are, with room to pass
   DEEP = { washing: 0.55, corner: 0.42, laundry: 0.4, puddle: 0.5 };
+// What the people of a house set out before their fence, on the metre that is left beside the lane. Every nine metres somebody else lives, with
+// habits of their own: one gardens, one hangs out washing, one has scooters, one sits outside in the evening
+const HOMES = [
+  ['pots', 'bougain', 'potsHerbs', 'planter', 'pots'],
+  ['laundry', 'jars', 'pots', 'jugs'],
+  ['scooter', 'scooter', 'pots', 'scooter', 'bin', 'potsHerbs'],
+  ['corner', 'pots', 'scooter', 'potsLotus'],
+  ['bougain', 'planter', 'bougain', 'trash'],
+  ['jars', 'potsHerbs', 'crates', 'laundry'],
+  [], // nobody at home
+];
+// returns how far along the lane it is taken now
+function household(C, l, at, side) {
+  const { ground: g, put } = C,
+    [x, y] = l.at(at, side * (l.half + 3)),
+    home = C.dice(x, y, 9, 77),
+    D = dice(C.ME + x, C.MN + y, 78),
+    habit = HOMES[Math.floor(home() * HOMES.length)],
+    kind = habit[Math.floor(D() * habit.length)];
+  if (!kind || !D.is(0.85)) return at;
+  const size = { bougain: 0.62, jars: 0.72, corner: 0.85, planter: 0.75, laundry: 0.9 }[kind] || 0.85,
+    half = (WIDTH[kind] || { scooter: 0.95, bougain: 1.1 }[kind] || 0.45) * size,
+    [px, py, a] = l.beside(at + half, side, l.half + 0.52);
+  // the metre is narrower than the squares of the plan, so only its middle is asked, from end to end
+  if (at + half * 2 > l.len - 4 || g.trunk(px, py) || g.shut?.(px, py)) return at;
+  if (![-half, 0, half].every((u) => !(g.look(...from(px, py, a, u, 0)) & 3) && g.alone(...from(px, py, a, u, 0), 0.32)))
+    return at;
+  for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), Math.max(0.35, half * 0.5));
+  const col = kind === 'scooter' ? D.pick(PAINT) : kind === 'bin' ? D.pick([0x2f8f5c, 0xf2c21c, 0x2f6ea8]) : D.pick(BLOOM);
+  put(kind, px, py, a + (kind === 'scooter' && D.is(0.5) ? Math.PI : D.in(-0.05, 0.05)), { size: size * D.in(0.92, 1.05), col });
+  return at + half * 2 + D.in(0.3, 1.6);
+}
 function fronts(C, l) {
   const { ground: g, put, town } = C;
   for (const side of [1, -1])
@@ -138,12 +170,11 @@ function fronts(C, l) {
           size: D.in(0.7, 1.15),
         });
       if (!wall) {
-        if (!yard || !D.is(0.35)) continue;
-        const [nx, ny, b] = l.beside(at, side, l.half + 0.5);
-        if (g.claim(nx, ny, 0.35, 0.8)) put(D.pick(['pots', 'potsHerbs', 'pots', 'jugs']), nx, ny, b, { size: 0.8 });
+        const back = l.beside(at, side, l.half + 0.55);
+        if (yard || g.home(back[0], back[1], back[2], 12)) s = Math.max(s, household(C, l, at, side));
         continue;
       }
-      if (wall < 1.3) continue;
+      if (wall < 0.95) continue;
       // one trade for some eight metres of wall: the same shop
       const [bx, by] = l.at(at, side * (l.half + wall)),
         trade = TRADES[Math.floor(C.dice(bx, by, 9, 73)() * TRADES.length)],
@@ -166,7 +197,13 @@ function fronts(C, l) {
       }
       // long and thin: it wants its ends free, but not a circle
       const thin = Math.min(0.35, deep);
-      if (![0, -half * 0.8, half * 0.8].every((u) => g.free(...from(px, py, a, u, 0), thin))) continue;
+      if (g.trunk(px, py) || g.shut?.(px, py)) continue;
+      // the plan knows walls to the metre only: a hand's breadth nearer to the road is asked, along the whole length
+      const open = (u) => {
+        const [ex, ey] = from(px, py, a, u, 0);
+        return g.alone(ex, ey, thin) && !(g.look(ex, ey) & 5) && !(g.look(...from(px, py, a, u, -0.55)) & 6);
+      };
+      if (![0, -half * 0.9, half * 0.9].every(open)) continue;
       for (const u of [-half * 0.6, half * 0.6]) g.take(...from(px, py, a, u, 0), half * 0.5);
       put(kind, px, py, a + D.in(-0.06, 0.06), { col: D.pick(CLOTH), size: D.in(0.9, 1.06), v: Math.floor(D() * 14) });
       if (D.is(0.3)) s = Math.max(s, at + half + 1.4);

@@ -34,7 +34,7 @@ function form(t) {
 // the lines of the face at the distance a from its middle: the edge of the lowered lid, the brow, which runs into the nose, and the closed mouth
 const lid = (a) => { const e = min(1, max(0, (a - 0.26) / 0.82)); return 1.94 - 0.075 * sin(PI * e) + 0.06 * e; }, // prettier-ignore
   slit = (a) => 0.055 * sin(PI * min(1, max(0, (a - 0.26) / 0.82))) ** 0.7,
-  brow = (a) => 2.66 - (a < 0.66 ? 0.5 * ((0.66 - a) / 0.53) ** 2.4 : 0.3 * ((a - 0.66) / 0.6) ** 2),
+  brow = (a) => 2.66 - (a < 0.66 ? 0.34 * ((0.66 - a) / 0.53) ** 2 : 0.3 * ((a - 0.66) / 0.6) ** 2),
   mouth = (x) => 1.03 + 0.1 * (x / 0.52) ** 2;
 // what stands out from the plain oval at x (to the side) and t (up): nose, brows, eyes under heavy lids, cheeks, a faint smile, chin
 function relief(x, t) {
@@ -46,8 +46,12 @@ function relief(x, t) {
     lips = ease(0.56, 0.16, a);
   let h = (0.1 + 0.36 * ease(2.5, 1.5, t)) * bell(x, w) * ease(1.28, 1.44, t) * ease(2.8, 2.35, t);
   h += 0.11 * bell(a - 0.22, 0.1) * bell(t - 1.5, 0.11) - 0.12 * bell(a - 0.6, 0.38) * bell(t - 2.33, 0.15);
-  h += 0.07 * bell(t - brow(a), 0.05) * ease(1.35, 1.1, a) * ease(0.04, 0.16, a);
-  h += 0.13 * ease(1.05, 0.15, q) + 0.035 * ease(L - 0.035, L, t) * ease(1.1, 0.75, q) - 0.03 * bell(t - L - 0.27, 0.035) * ease(1.15, 0.95, a) * ease(0.24, 0.42, a); // prettier-ignore
+  h +=
+    0.07 *
+    bell(t - brow(a), 0.05 + 0.07 * ease(0.5, 0.15, a) + 0.06 * ease(0.8, 1.2, a)) *
+    ease(1.34, 0.9, a) *
+    ease(0.04, 0.34, a);
+  h += 0.13 * ease(1.05, 0.15, q) + 0.018 * ease(L - 0.035, L, t) * ease(1.1, 0.75, q) - 0.03 * bell(t - L - 0.27, 0.035) * ease(1.15, 0.95, a) * ease(0.24, 0.42, a); // prettier-ignore
   h += 0.1 * bell(a - 0.72, 0.4) * bell(t - 1.35, 0.4) + 0.09 * bell(x, 0.5) * bell(t - 1.0, 0.24) - 0.05 * bell(x, 0.4) * bell(t - 0.7, 0.1); // prettier-ignore
   h += lips * (0.08 * bell(t - M - 0.085 + 0.025 * bell(x, 0.08), 0.065) + 0.095 * ease(0.5, 0.1, a) * bell(t - M + 0.11, 0.085)) - 0.065 * bell(t - M, 0.028) * ease(0.6, 0.5, a) - 0.05 * bell(a - 0.58, 0.07) * bell(t - 1.14, 0.08); // prettier-ignore
   return h + 0.1 * bell(x, 0.34) * bell(t - 0.42, 0.24);
@@ -138,7 +142,7 @@ export function head(g, h, { ink, manner = 'sukhothai', flame, eyes = true } = {
     if (!eyes || !g.shows(0.13)) continue;
     // the edge of the lid, lowered to three quarters, and in its shadow a sliver of the eye: the gaze rests on the floor in front
     const m = g.close ? 14 : 8, E = Array.from({ length: m + 1 }, (_, i) => 0.27 + (0.8 * i) / m); // prettier-ignore
-    g.tube(E.map((a, i) => [...at(s * a, lid(a) + 0.012, 0.008), 0.006 + 0.02 * sin((PI * i) / m)]), 5); // prettier-ignore
+    g.tube(E.map((a, i) => [...at(s * a, lid(a) + 0.012, 0.008), 0.004 + 0.009 * sin((PI * i) / m)]), 5); // prettier-ignore
     ink(g, 'eye');
     for (let i = 0; i < m; i++) {
       const [a, b] = s > 0 ? [E[i], E[i + 1]] : [E[i + 1], E[i]];
@@ -187,11 +191,12 @@ const inks = (skin, robe, o = {}) => {
 };
 /** An image of the Buddha, h metres high to the crown of the head (the flame comes on top).
  *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
- *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder */
+ *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder.
+ *  shoulder: 0.85 to 1.25, how much wider than usual the shoulders of a seated image are */
 export const buddha = solid(function (
   g,
   h,
-  { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, o } = {},
+  { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, shoulder, o } = {},
 ) {
   const ink = inks(skin, undefined, o);
   g.push();
@@ -203,7 +208,7 @@ export const buddha = solid(function (
   }
   g.size(h);
   const cell = cellOf(g, h),
-    whole = cell && bodyOf(g, ink, pose, cell, { robe, hands });
+    whole = cell && bodyOf(g, ink, pose, cell, { robe, hands, shoulder });
   if (whole) crown(g, ink, pose, { manner, flame, eyes });
   else if (pose === 'earth' || pose === 'meditation') seated(g, ink, pose, { robe, manner, flame, eyes });
   else if (pose === 'reclining') reclining(g, ink, { manner, flame, eyes });
