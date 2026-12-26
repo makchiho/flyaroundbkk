@@ -3,6 +3,7 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { PLACE_GLSL } from './land-soil.js';
+import { CUT_GLSL } from './cut.js';
 export const PLANT_VS = `
 #define COVERED(q) texture(tCover, q)
 precision highp float;
@@ -12,6 +13,7 @@ uniform float uTime, uWet;
 uniform vec3 uCam;
 ${LAND_GLSL}
 ${COVER_GLSL}
+${CUT_GLSL}
 ${PLACE_GLSL}
 attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
 attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
@@ -31,7 +33,7 @@ float hash(vec2 p) {
 // the hills that are there; lo, hi: colour at foot and tip; sat: how much of the colour comes from the satellite's picture; row: metres between rows
 struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; float sat; };
 Form formOf(float k, float stage, float r, float clump, float far) {
-  Form f = Form(0., .26, .0045, 1.32, .9, .35 + clump, 1., 0., vec3(.035, .045, .012), vec3(.16, .20, .055), .35);
+  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.055, .07, .02), vec3(.16, .20, .055), .35);
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) f = Form(.05, .50, .034, .95, 1.5, clump * .5 - .06, 1.5, 0., vec3(.018, .032, .008), vec3(.055, .11, .022), .1);
   else if (k == 2.) {
@@ -78,10 +80,10 @@ void main() {
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
-  if (k < 0. || k == 9.) return;
+  if (k < 0. || k == 9. || k > 16.5) return;
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
-  float clump = clamp(n1.r * 1.5 + n2.g * .9 - .75, 0., 1.);
+  float clump = clumps(n1, n2);
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
   if (trodden(k)) f.dens *= smoothstep(.35, 1.1, pathway(q));
@@ -95,6 +97,10 @@ void main() {
   }
   vec2 w = landW(p);
   if (w.y > w.x + (k == 10. ? .5 : .02)) return;
+  // not on roads, nor under houses
+  vec4 cut = cutAt(p, w.x);
+  if (cut.y > .3 || cut.w > .1) return;
+  w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
   // the blade
   float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
@@ -129,7 +135,7 @@ void main() {
   hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.32, 1., smoothstep(0., .8, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vB = vec4(t, mix(1., mix(.5, 1., smoothstep(0., .8, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
@@ -144,6 +150,8 @@ void main() {
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * pow(max(dot(-V, uSun), 0.), 3.) * .8;
+  // and the sky does, from above and behind
+  c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
   gl_FragColor = vec4(c, 1.);
 }
 `;

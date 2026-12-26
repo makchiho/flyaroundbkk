@@ -1,0 +1,42 @@
+# Other players and the rest of the game
+
+`js/mods.js` calls `init(ctx)` and `update(dt)`. Everything else goes through `play.online`, which is only there when there is a server
+(`SERVER` in index.js; on this machine `?online=8791` with `server/dev.sh` running, `?online=no` switches it off). Always ask `play.online?.`.
+Nothing in here ever throws at the player: no server, a full world or a day that is used up means playing alone.
+
+## For the interface (js/play/hud/)
+- `on`, `state` 'alone' | 'joining' | 'on' | 'full' | 'closed' (for today) | 'down' | 'old' (the page must be loaded again), event `play.on('online', f)`
+- `alone`, `setAlone(yes)`, `many`; `name` { en, th }, `rename()`; `riders` 'all' | 'friends' | 'none', `setRiders(k)`; `mute`, `setMute(yes)`
+- `near` = [{ id, name: { en, th }, E, N, y, yaw, d, friend, colour, vehicle, away, seen, say }]: `away` looks at the map just now (do not
+  draw a name), `seen` false: a wall stands between, better no name. The list is kept in place and filled anew every picture
+- `hide(id)`: neither sees the other again; `forgive()` lets all of them back
+- `visit(id)`: off to somebody, a few steps behind. `sit(id)`: on a free seat of theirs
+- `room` null | { code, link, open }, `makeRoom({ open })`, `joinRoom(code, { open })` -> false, `leaveRoom()`. A room is a world of its own;
+  with `open` its friends meet among all the others and see each other from any distance. Links: `#room=CODE`, `#meet=CODE`
+- `groups`, `say(one of them)`: phrases, gestures and things to do together in one. `said`: what I said myself, while its bubble stands
+- `asks` null | { name, words, answer(yes) }; `game` the game I am in or null, `start()` (a race before all have come), `quit()`
+- `play.on('player', (name, words) => {})`: somebody said something, for a line that is read aloud. `play.on('photo', ({ by, inn }) => {})`: now
+- it asks for `hud.goal(E, N, name)`, `hud.way.goal`, `purse.add(baht, why)`, `play.jump(E, N, { mode, yaw })`
+
+## For driving (js/play/drive.js)
+- `play.online?.solids(x, z, r, out)`: the others' vehicles as `vehicles.solids` gives them, `yaw` as for `solid.moving()`, with `player` = id
+- ran into one: react to it yourself, then `play.online.bump(player, ix, iz)`, the push in m/s in the scene (at most 15). The other one hears
+  `play.on('pushed', (ix, iz, id) => {})`, already limited: add it to the speed. Nobody is pushed by whoever makes a sport of it
+- read from `play.ride`: `id` (place in LIST), `matrix`, `speed`, `lit`, `look.colour` or `colour` (three numbers, linear)
+- a guest on somebody's seat is in the mode 'ride', with `play.ride.guest` = true
+
+## For the body (js/play/hero/)
+- `extra()` for up to four others within 32 m: `look`, `place`, `pose`, `sit(ride, dt, seat)`, `show(yes)`. They are used again and again
+- `pack(outfit())`: what I wear, at most 23 bytes, each below 64 (the server lets nothing pass that could be a letter). `unpack(bytes)` of nonsense gives something that makes sense. `random(number)` when there is nothing
+- acts: `dance` and `cheer` beside the ones there are. New ones go at the end of ACTS in words.js
+
+## For trains, ferries and planes (js/th/transit/)
+What everybody has at the same place at the same time needs no messages, only the place inside:
+- `play.online.carrier = (id) => Matrix4 to scene metres, or null`; id: a whole number below 2^32 that means the same car for all
+- `play.online.aboard = () => null | { id, x, y, z, yaw }`: where I am in there, in its own axes; yaw against its forward axis x
+
+## For walking
+`play.movers` gets the others' vehicles that stand still as boxes; moving ones go through whoever walks, so nobody is run over by a stranger.
+
+## Sound
+`play.on('honk', (x, y, z, vehicle) => {})` in scene metres, once for each time somebody presses the horn.

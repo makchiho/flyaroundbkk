@@ -9,8 +9,9 @@ const inker = (skin, o) =>
     : (g, where) => {
         const c = { glow: 0.9, age: 0.3, ...o };
         if (skin === 'gold') return g.ink(where === 'petal' ? 'petal' : 'gold', undefined, { ...c, age: min(c.age, 0.35) });
-        if (skin === 'brick') return where === 'petal' || where === 'spire' ? g.ink('brick', undefined, { p: 0.55, q: 0.25, ...c, age: 0.7 }) : g.ink('brick', undefined, { p: 0.35, q: where === 'base' ? 0.75 : 0.45, ...c, age: 0.8 }); // prettier-ignore
+        if (skin === 'brick') return where === 'petal' || where === 'spire' ? g.ink('brick', undefined, { p: 0.22, q: 0.25, ...c, age: 0.7 }) : g.ink('brick', undefined, { p: 0.35, q: where === 'base' ? 0.75 : 0.45, ...c, age: 0.8 }); // prettier-ignore
         if (where === 'tip') return g.ink('gold', undefined, c);
+        if (where === 'petal' && ['carved', 'sandstone', 'laterite', 'teak'].includes(skin)) return g.ink('carved', o?.colour, c);
         if (where === 'petal') return g.ink('petal', o?.colour ?? 0xf1ece0, { ...c, p: 1 });
         return g.ink(skin, o?.colour, c);
       };
