@@ -63,8 +63,9 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
   ranks of the old city were better and stay (`stead.js`); my carts are better; plain streets have gained most.
 - The hill road to Doi Suthep, a sala, a village shop by day, at dusk, at night and shut, rain at night with the food carts.
 - At full quality, 1600 x 900: a street, a spirit house and a wrapped tree of Chiang Mai, a noodle cart in the rain. Whole frame 3.0 to 3.3 million
-  triangles and 249 to 351 calls; of these 155,000 to 209,000 triangles are mine, shadows included.
-- The shaders went through the compiler of Windows (`windows.sh`): 2.7 s for the big one (limit 3 s, so add nothing to it), 21 ms for smoke.
+  triangles and 249 to 358 calls; of these 155,000 to 314,000 triangles are mine, shadows included (limit 350,000). A dense market at night in the
+  rain: 309,000 mine, 4.9 million the whole frame, above the limit of 4. From 320,000 on `pile.js` draws the levels of detail nearer (`ease`).
+- The shaders went through the compiler of Windows (`windows.sh`): 2.0 to 2.7 s for the big one (limit 3 s, so add nothing to it), 20 and 41 ms for smoke and lamplight.
 - Only on the test page: bus shelter, coffee stand, station shop, hedges and clipped trees.
 - Direction boards, names of lanes and villages, kilometre stones, traffic lights with their count-down, by day and at night, in Chiang Mai.
 - Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
