@@ -219,3 +219,4 @@ export function draw({ camera }) {
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
+export const left = () => stream.left();

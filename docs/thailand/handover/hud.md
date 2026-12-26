@@ -53,6 +53,10 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, the things within 60 m and the pieces of ground (`land.left()`) are there; a minute at most, standstills not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
+- On a flight the map orders only the squares of the goal and of the top of the way. It used to order everything it passed, hundreds, and the finished ones were thrown out to make room for orders: that was every empty map, large and small. What nobody looks at any more is cancelled, and hills have a queue of their own in ink-worker.js.
+- Fine ground fades into the coarse where its neighbour is missing (`soften()` in atlas.js).
+- Open: arriving in Chiang Mai froze the page once for 90 to 100 s here (no graphics card), between `jump` and the first streets. Not looked into; belongs to the engine.
 - squares.js fills a gap from coarser squares, else from finer ones, else asks for one large square first. Only the coarser were used once: the small map went blank whenever one drove off.
 - Beside the speed stands only R, never a gear.
 - The line asks `ground()` for what does not move (`fixed`), else it climbs over cars. `ready()` of solid.js is dear (it once cost 27 ms in every twentieth frame): three questions at a time, no more. A point every 1.5 m, each the middle of its neighbours: hairpins need it.
