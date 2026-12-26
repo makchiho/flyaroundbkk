@@ -47,11 +47,11 @@ export function build(P) {
       const a = 8.4, z0 = AT - 5.4, z1 = FOOT; // prettier-ignore
       g.ink('concrete', 0xa8a294, { age: 0.6 }).box(0, DECK - 1.3, (z0 + z1) / 2, a * 2, 1.28, z1 - z0, { under: true });
       g.ink('slabs', 0xb08a70, { age: 0.35 }).flat([[-a, z1], [a, z1], [a, z0], [-a, z0]], DECK); // prettier-ignore
-      for (const x of [-1, 1]) g.at(x * 6.9, DECK, FOOT - 1.4, 0, 1, (g) => flight(g, UP, 2, 4.6));
+      for (const x of [-1, 1]) g.at(x * 6.9, DECK, FOOT - 2, 0, 1, (g) => flight(g, UP, 2, 4.6));
       // landings lead into the pavilion
-      g.ink('granite', 0xb8a898, { age: 0.3 }).both((g) => g.box(5.52, HIGH - 0.3, AT, 0.8, 0.3, 3, { under: true }));
+      g.ink('granite', 0xb8a898, { age: 0.3 }).both((g) => g.box(5.52, HIGH - 0.3, AT - 0.6, 0.8, 0.3, 3, { under: true }));
       g.ink('wash', 0xf8f4ea, { age: 0.35, glow: 0.8 });
-      const zl = FOOT - 1.4 - round(UP / 0.174) * 0.3; // where the steps end
+      const zl = FOOT - 2 - round(UP / 0.174) * 0.3; // where the steps end
       g.both((g) => g.box(7.95, HIGH - 0.3, zl - 2.3, 0.2, 1.3, 4.6, { under: true }).box(6.9, HIGH - 0.3, zl - 4.5, 2.2, 1.3, 0.2, { under: true }).box(6.9, DECK, zl - 4.2, 2, UP - 0.3, 0.4, { no: 'yY' })); // prettier-ignore
       // the parapet round the platform
       g.box(0, DECK, z0 + 0.1, a * 2, 0.95, 0.2).both((g) => g.box(a - 0.1, DECK, (z0 + z1) / 2, 0.2, 0.95, z1 - z0).box((a + 6) / 2, DECK, z1 - 0.1, a - 6, 0.95, 0.2)); // prettier-ignore

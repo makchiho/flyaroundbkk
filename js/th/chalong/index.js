@@ -111,7 +111,7 @@ export function build(P) {
       const MARBLE = ['marble', 0xe0d8c8, {}], Y = STOREYS.map((q) => q[1]); // prettier-ignore
       g.ink('marble', 0xd8ccb8).flat([[-8.2, -8.2], [8.2, -8.2], [8.2, 8.2], [-8.2, 8.2]], Y[0] + 0.02); // prettier-ignore
       const A = [-4.4, 4.8, -6.35, -4.95],
-        B = [-4.1, 3.6, -4.65, -3.3]; // prettier-ignore the openings over the two stairs
+        B = [-3.2, 3.6, -4.65, -3.3]; // prettier-ignore the openings over the two stairs
       slab(Y[1] + 0.02, 8.1, A, MARBLE);
       slab(Y[2] + 0.02, 6.5, B, MARBLE);
       g.ink('paint', 0xf4ead4).flat([[-5, -5], [5, -5], [5, 5], [-5, 5]], Y[2] + 4.6, { down: true, ao: 0.6 }); // prettier-ignore
@@ -124,7 +124,7 @@ export function build(P) {
         for (let i = 0; i <= n; i += 4) g.box(x0 + d * i, y0 + (i * (y1 - y0)) / n, z + w / 2 + 0.05, 0.06, 1, 0.06);
       };
       flight(-6.2, 4.8, -5.65, 1.3, Y[0] + 0.02, Y[1] + 0.02);
-      flight(5.2, -4.1, -4, 1.2, Y[1] + 0.02, Y[2] + 0.02);
+      flight(5.2, -3.2, -4, 1.2, Y[1] + 0.02, Y[2] + 0.02);
       // rails round the openings above
       for (const [[x0, x1, , z1], Y1] of [[A, Y[1]], [B, Y[2]]]) { g.ink('teak', 0x6a3a22).box((x0 + x1) / 2, Y1 + 0.95, z1 + 0.06, x1 - x0, 0.08, 0.08, { under: true }); for (let i = 0; i <= 8; i++) g.box(x0 + ((x1 - x0) * i) / 8, Y1, z1 + 0.06, 0.06, 0.95, 0.06); } // prettier-ignore
       // pillars of red and gold on the first floor

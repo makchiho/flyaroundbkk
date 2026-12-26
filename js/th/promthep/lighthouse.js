@@ -59,7 +59,7 @@ export function hall(g) {
   g.ink('terrazzo', 0xc0a890, { age: 0.3 }).flat(P, ROOF).ink('paint', 0xf0ede4).flat(plan(g, R - 0.3, LONG - 0.3), y, { down: true, ao: 0.7 }); // prettier-ignore
   g.solid(true);
   // the parapet, open where the stair arrives
-  const Q = plan(g, R + 0.25, LONG + 0.25), k = Q.length, rail = [[-4.4, R - 2 * R - 0.25], ...[Q[k - 2]], Q[k - 1], ...Q.slice(0, k - 2), [-2.7, -R - 0.25]].map(([x, z]) => [x, ROOF, z]); // prettier-ignore
+  const Q = plan(g, R + 0.25, LONG + 0.25), k = Q.length, rail = [[-3.15, -R - 0.25], ...[Q[k - 2]], Q[k - 1], ...Q.slice(0, k - 2), [-1.65, -R - 0.25]].map(([x, z]) => [x, ROOF, z]); // prettier-ignore
   white(g).sweep([[-0.12, 0], [0.12, 0], [0.12, 0.25], [0.07, 0.3], [0.07, 0.62], [0.13, 0.7], [0.13, 0.82], [-0.13, 0.82], [-0.13, 0.7], [-0.07, 0.62], [-0.07, 0.3], [-0.12, 0.25], [-0.12, 0]].reverse(), rail); // prettier-ignore
   if (g.fine) rail.forEach(([x, , z], i) => { if (i > 3 && i < rail.length - 2 && i % 3) return; white(g).box(x, ROOF, z, 0.36, 1, 0.36, { under: false }); gold(g).round([[0.13, 0], [0.17, 0.12], [0.1, 0.28], [0, 0.42]].map(([r, h]) => [r, h]), 8); }); // prettier-ignore
 }
