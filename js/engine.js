@@ -21,7 +21,7 @@ import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
-import { around, begin, country, own } from './country.js';
+import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -895,15 +895,15 @@ export function stream(eye, focus) {
     pz = focus.z * 0.6 + eye.z * 0.4,
     R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
   const want = [],
-    call = (k, d) => d < R + 3200 && !files.has(k) && want.push([Math.max(0, d - 3200), k]);
+    call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
   for (const k of index.files) {
     const [x, z] = fileXY(k);
     call(k, Math.hypot(x - px, z - pz));
   }
-  around(px + O.x, -(pz + O.z), R + 3200, call);
+  around(px + O.x, -(pz + O.z), R + HALF, call);
   for (const [k, f] of files) {
     const [x, z] = fileXY(k);
-    if (f.cells && Math.hypot(x - px, z - pz) - 3200 > R * 1.12 + 1000) drop(k, f);
+    if (f.cells && past(Math.hypot(x - px, z - pz), R)) drop(k, f);
   }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
