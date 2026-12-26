@@ -89,6 +89,7 @@ class Shared(Light):
         w = water.read(WORK / "water.pickle")
         self.__dict__.update(w)
         self.shape_tree, self.line_tree = shapely.STRtree(self.shapes), shapely.STRtree(self.lines)
+        self.xy, self.along = self.xy[::2].copy(), self.along[::2].copy()  # still every 40 m or so
         self.along_tree = cKDTree(self.xy)
         Trees.fetch(WORK / "src" / "woods.tif")
         self.drawn = cover.Drawn(WORK / "src")
@@ -253,10 +254,6 @@ def ramp(grid):
 
 
 # ---- picture ----
-def blur(a, s):
-    return cv2.GaussianBlur(a, (0, 0), s, borderType=cv2.BORDER_REFLECT)
-
-
 def tone(a):
     from_space = np.array([[-33.4, -21.9, -2.4], [264.8, 26.8, 11.8], [-116.9, 59.4, -29.0], [102.8, 146.4, 228.2], [15.8, 7.9, -4.6]], "f4")
     r = np.sqrt(np.clip(a / 4000, 0, 1.3))
@@ -288,11 +285,11 @@ def painted(S, bands, grid, dist, sharpen=0.55, wood=None):
     # is wider than a few crowns goes most of the way to it, the grain stays.
     if wood is not None and wood.any():
         m = (wood & (a[..., 0] > 30)).astype("f4")
-        there = blur(m, 7)
+        there = land_height.blur(m, 7)
         share = np.clip(there * 1.6 - 0.35, 0, 1) * m
         for b in range(4):
             usual = cv2.remap(S.woods[..., b], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            here = blur(a[..., b] * m, 7) / np.maximum(there, 1e-3)
+            here = land_height.blur(a[..., b] * m, 7) / np.maximum(there, 1e-3)
             off = here / usual
             pull = 0.62 + 0.3 * land_height.step(np.abs(off - 1), 0.2, 0.6)
             even = np.clip(a[..., b] / np.maximum(here, 30), 0.78, 1.45) * (usual * pull + here * (1 - pull))
@@ -532,7 +529,10 @@ def tiles(names):
     if names:
         todo = [tuple(map(int, n.split(","))) for n in names]
     else:
-        todo = in_order(t for t in wanted() if not (OUT / "c" / f"{t[0]}_{t[1]}.webp").exists())
+        since = WORK / "since"  # a file whose date says: what is older gets made again
+        since = since.stat().st_mtime if since.exists() else 0
+        fresh = lambda p: p.exists() and p.stat().st_mtime > since
+        todo = in_order(t for t in wanted() if not fresh(OUT / "c" / f"{t[0]}_{t[1]}.webp"))
     say(f"{len(todo)} tiles")
     size, S = [0, 0], None
     cv2.setNumThreads(1)
