@@ -7,7 +7,9 @@ const word = (w, f, cls = 'word') => el('button', { type: 'button', className: c
   row = (a, ...b) => el('div', { className: 'row' }, el('span', { textContent: a }), ...b),
   text = (s, cls = '') => el('p', { className: cls, textContent: s });
 
-export function together(box) {
+const STATES = new Set(['joining', 'full', 'closed', 'old']);
+const flip = (name, on, f) => el('button', { type: 'button', className: 'switch', role: 'switch', 'aria-checked': String(!!on), 'aria-label': name, onclick: () => f(!on) }); // prettier-ignore
+export function together(box, api) {
   const O = play.online;
   const room = () => {
     // a room of one's own: whoever has the link is in it
@@ -26,7 +28,7 @@ export function together(box) {
         'main',
       );
       const leave = word(t('leave_room'), () => (O.leaveRoom(), draw()));
-      return [head, text(O.room.code, 'large code'), text(t('room_how')), el('div', { className: 'pick' }, copy, leave)];
+      return [head, text(O.room.code, 'large code'), text(t(O.room.open ? 'meet_here' : 'room_how'), 'note'), el('div', { className: 'pick' }, copy, leave)]; // prettier-ignore
     }
     const code = el('input', {
         type: 'text',
@@ -40,24 +42,20 @@ export function together(box) {
       note = el('p', { className: 'note', hidden: true, textContent: t('bad_code') }),
       go = async () => ((await O.joinRoom(code.value)) === false ? (note.hidden = false) : draw());
     code.onkeydown = (e) => e.key === 'Enter' && go();
-    const make = word(t('make_room'), async () => (await O.makeRoom(), draw()), 'main');
-    return [head, text(t('room_what')), make, row(code, word(t('join'), go)), note];
+    const make = word(t('make_room'), async () => (await O.makeRoom(), draw()), 'main'),
+      meet = word(t('meet_here'), async () => (await O.makeRoom({ open: true }), draw()));
+    return [head, text(t('room_what')), el('div', { className: 'pick' }, make, meet), row(code, word(t('join'), go)), note];
   };
   const others = () => {
     if (!O.near.length) return [];
     const L = el('ul', { className: 'cards' });
     for (const p of [...O.near].sort((a, b) => a.d - b.d).slice(0, 20)) {
       const who = el('div', {}, el('b', { textContent: own(p.name) }), el('small', { textContent: metres(p.d) }));
-      L.append(
-        el(
-          'li',
-          {},
-          who,
-          word(t('hide_them'), () => (O.hide(p.id), draw())),
-        ),
-      );
+      const go = O.visit && word(t('visit'), () => (api.close(), O.visit(p.id)));
+      const away = word(t('hide_them'), () => (O.hide(p.id), draw()));
+      L.append(el('li', {}, who, el('span', { className: 'pick' }, ...(go ? [go] : []), away)));
     }
-    return [el('h3', { textContent: t('near_you') }), L];
+    return [el('h3', { textContent: t('near_you') }), L, ...(O.forgive ? [word(t('forgive'), () => (O.forgive(), draw()))] : [])];
   };
   const riders = () => {
     if (!O.riders) return [];
@@ -70,9 +68,7 @@ export function together(box) {
     return [row(t('riders'), g)];
   };
   const draw = () => {
-    const flip = el('button', { type: 'button', className: 'switch', role: 'switch', 'aria-checked': String(!!O.alone), 'aria-label': t('alone') }); // prettier-ignore
-    flip.onclick = () => (O.setAlone(!O.alone), draw());
-    const lead = O.alone ? t('alone_now') : !O.on ? t('not_there') : t('people_out', { n: O.many ?? O.near.length }),
+    const lead = O.alone ? t('alone_now') : O.on ? t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) }) : STATES.has(O.state) ? t('on_' + O.state) : t('not_there'), // prettier-ignore
       name = el(
         'span',
         { className: 'pick' },
@@ -81,8 +77,11 @@ export function together(box) {
       );
     box.replaceChildren(
       text(lead, 'lead'),
-      row(t('alone'), flip),
-      ...(O.alone ? [] : [row(t('your_name'), name), ...riders(), ...room(), ...others()]),
+      row(
+        t('alone'),
+        flip(t('alone'), O.alone, (v) => (O.setAlone(v), draw())),
+      ),
+      ...(O.alone ? [] : [row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
     );
   };
   draw();

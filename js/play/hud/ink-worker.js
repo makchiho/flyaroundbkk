@@ -1,11 +1,17 @@
 // Worker: draws the squares of the map (ink.js) from the files (atlas.js) and hands them over as pictures.
 import { paint } from './ink.js';
 import { gather } from './atlas.js';
-export async function square({ E, N, k, size, s }, canvas) {
+/** done(canvas, more) is called once with what is there at once, and again if hills and borders come later */
+export async function square({ E, N, k, size, s }, canvas, done) {
   const D = await gather(E, N - size * k, E + size * k, N, k),
-    c = canvas(size * s);
-  paint(c.getContext('2d', { alpha: false }), { E, N, k, size, s }, D);
-  return c;
+    draw = () => {
+      const c = canvas(size * s);
+      paint(c.getContext('2d', { alpha: false }), { E, N, k, size, s }, D);
+      done(c, !!D.late);
+    },
+    late = D.late;
+  draw();
+  if (late) late.then(draw).catch(() => done(null, false));
 }
 const wait = []; // newest first: what is on the screen now matters more than what was
 let busy = 0;
@@ -14,9 +20,14 @@ async function next() {
   const m = wait.pop();
   busy++;
   try {
-    const c = await square(m, (n) => new OffscreenCanvas(n, n)),
-      b = c.transferToImageBitmap();
-    self.postMessage({ id: m.id, b }, [b]);
+    await square(
+      m,
+      (n) => new OffscreenCanvas(n, n),
+      (c, more) => {
+        const b = c?.transferToImageBitmap();
+        self.postMessage({ id: m.id, b, more }, b ? [b] : []);
+      },
+    );
   } catch (e) {
     self.postMessage({ id: m.id, err: String(e?.stack || e) });
   }

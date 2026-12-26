@@ -38,7 +38,7 @@ export const hud = {
   stop: () => stop(),
   say: (words, sec) => S?.line(typeof words === 'string' ? words : own(words), sec),
   caption: (name, under, sec) => S?.caption(name, under, sec),
-  task: null, // { title, words, clock, late }: what somebody else (a mission) wants done; comes before the small jobs
+  task: null, // { title, words, clock, late, quit: words or false, leave() }: what somebody else (a mission) wants done; comes before the small jobs
   story: null, // a mission that is being played, see story.js
   talk: null, // somebody in the street: { name, words, second, choices, more, pick(i) }, see talk.js
   over: null, // words that stand in the world, see over.js
@@ -276,7 +276,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || todo.atHand();
+  const task = side || hud.task || todo.atHand() || crowd.game();
   S.task(task);
   todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

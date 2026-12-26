@@ -1197,6 +1197,10 @@
     padding: 18px var(--l) calc(var(--b) - 6px);
     border-radius: 14px 14px 0 0;
   }
+  .a-card:not([hidden]) ~ .a-side,
+  .a-card:not([hidden]) ~ .a-been {
+    display: none;
+  }
   .a-side button:nth-child(n + 3) {
     font-size: 14px;
   }
@@ -1899,4 +1903,13 @@ body:not(.fly) #go ~ #bar #fly {
 }
 #dock #go button[hidden] {
   display: none;
+}
+
+/* said aloud, not shown */
+.h-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

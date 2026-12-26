@@ -3,6 +3,7 @@
 import { play } from '../index.js';
 import { onHand } from '../input.js';
 import { t, own, other } from './say.js';
+const GAMES = new Set(['convoy', 'goal', 'race', 'taxi']);
 export function folks({ S, hud }) {
   const said = []; // what is in the air: { l, till }
   let last = null, // what was said last in the talk one is having
@@ -27,14 +28,26 @@ export function folks({ S, hud }) {
     return L;
   });
   const near = () => play.online?.near || [];
-  hud.over.add('players', () =>
-    near().map((p) => {
+  hud.over.add('players', () => {
+    const L = [];
+    for (const p of near()) {
       const o = { E: p.E, N: p.N, y: p.y + 2.1 };
-      return p.say
-        ? { ...o, words: p.say, note: own(p.name), kind: 'say', you: p.friend, far: 80 }
-        : { ...o, words: own(p.name), kind: p.friend ? 'name friend' : 'name', far: p.friend ? 400 : 45 };
-    }),
-  );
+      if (p.say) L.push({ ...o, words: p.say, note: own(p.name), kind: 'say', you: p.friend, far: 80 });
+      // who looks at the map just now, or stands behind a wall, has no name in the air
+      else if (!p.away && p.seen !== false)
+        L.push({ ...o, words: own(p.name), kind: p.friend ? 'name friend' : 'name', far: p.friend ? 400 : 45 });
+    }
+    const mine = play.online?.said,
+      { me } = play;
+    if (mine) L.push({ x: me.x, y: me.y + 2.1, z: me.z, words: mine, kind: 'say', you: true, far: 80 });
+    return L;
+  });
+  // the bubbles are for the eyes; whoever listens instead is told here
+  const heard = document.createElement('p');
+  heard.className = 'h-heard';
+  heard.setAttribute('role', 'log');
+  S.root.append(heard);
+  play.on('player', (name, words) => (heard.textContent = `${own(name)}: ${own(words)}`));
   // ---- to say something: first what kind of thing, then the thing. The same box as any other answer ----
   const say = document.createElement('button');
   say.type = 'button';
@@ -84,6 +97,19 @@ export function folks({ S, hud }) {
       const q = play.online?.asks;
       if (q) return { name: own(q.name), words: own(q.words), choices: [t('yes'), t('no')], pick: (i) => q.answer(i === 0) };
       return asking ? phrases() : null;
+    },
+    /** What is being done together with others, for the side of the picture; null when nothing is */
+    game() {
+      const G = play.online?.game;
+      if (!G || !GAMES.has(G.game)) return null;
+      const n = G.with?.size || 0;
+      return {
+        title: t('g_' + G.game),
+        words: n ? t('g_with', { n }) : t('g_offer'),
+        clock: '',
+        quit: t('leave_it'),
+        leave: () => play.online.quit(),
+      };
     },
     marks: () => near().map((p) => ({ E: p.E, N: p.N, kind: p.friend ? 'friend' : 'other', colour: p.colour })),
   };

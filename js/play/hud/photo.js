@@ -161,6 +161,7 @@ export function photo({ E, C }, { where, done, taken }) {
   return {
     words,
     hide,
+    snap,
     get open() {
       return open;
     },

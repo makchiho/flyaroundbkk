@@ -119,6 +119,8 @@ export function panels({ me, S, ctx, hud }) {
   onHand('menu', () => showMenu());
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
+  // a picture taken together (js/play/online/): the count has reached nought, everybody's camera goes off by itself
+  play.on('photo', (o) => o?.inn && me.out && !open && (showPhoto(), cam?.snap()));
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {
@@ -131,7 +133,7 @@ export function panels({ me, S, ctx, hud }) {
   });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
-  S.root.querySelector('.h-quit').onclick = () => todo.jobs.quit();
+  S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());
   onTongue(() => (map?.words(), cam?.words()));
   // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
   function setPicture(v) {
