@@ -10,6 +10,7 @@ import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
 import { ACTS } from './words.js';
 import * as craft from './craft.js';
+import { part } from './apart.js';
 import { kinds, FLYING, NONE, WET } from './me.js';
 const { PI, sin, cos, abs, min, max, hypot, atan, exp } = Math,
   FAR = 1200, // metres up to which a vehicle is drawn; people as far as the crowd is
@@ -365,6 +366,33 @@ function stray(show, eye) {
     show(modelOf(id), (v.x - eye.x) ** 2 + (v.y - eye.y) ** 2 + (v.z - eye.z) ** 2, v.x, v.y, v.z, PI / 2 - v.yaw, v.col, (as(id)[1] === 5 ? 5 : o.look.variant) + 8 * o.look.tone, s.pitch, s.roll, -v.turn % (2 * PI), flags + min(0.998, o.look.seed), 40, own); // prettier-ignore
   }
 }
+// The cars of js/traffic.js, which only I see, and the others: drivers stop for whoever walks, and what is in the way all the same fades
+const walkers = [], // in the list of those the drivers stop for
+  boxes = [],
+  half = (v) => {
+    const s = MODELS[v.m ?? v.k]?.size;
+    return s ? [s[0] / 2, s[1] / 2] : [2.2, 0.9];
+  };
+export function traffic(dt) {
+  const sim = ctx?.Tr?.sim;
+  if (!sim?.cars || !sim.guests) return;
+  const e = E.camera.position;
+  for (const w of walkers.splice(0)) {
+    const i = sim.guests.indexOf(w);
+    if (i >= 0) sim.guests.splice(i, 1);
+  }
+  boxes.length = 0;
+  for (const o of LIST) {
+    const v = o.view;
+    // in a vehicle of somebody else, a train or the air there is nothing to part
+    if (!v?.on || o.host || o.s.on || v.craft || hypot(v.x - e.x, v.z - e.z) > 150) continue;
+    const [hl, hw] = v.id ? halfOf(v.id) : [0.3, 0.3];
+    boxes.push({ x: v.x, y: -v.z, h: v.y, an: PI / 2 - v.yaw, hl, hw, vx: o.s.vE, vy: o.s.vN });
+    if (!v.id && walkers.length < 16) walkers.push({ x: v.x, y: -v.z, h: v.y, r: 0.45 });
+  }
+  sim.guests.push(...walkers);
+  for (const v of part(sim.cars, boxes, { x: e.x, y: -e.z }, half, dt)) sim.leave?.(v);
+}
 /** What moves about, as boxes for those who drive or walk: { x, z, y0, y1, yaw, hl, hw, v, id }. yaw as solid.moving() has it: x along the box */
 export function solids(x, z, r, out = [], walking = false) {
   for (const o of LIST) {
@@ -399,6 +427,7 @@ export function shift(dx, dz) {
 }
 export function clear() {
   LIST.length = 0;
+  traffic(9); // whatever had faded is there again
   for (const c of cars) if (c.who) ((c.who = null), c.it.show(false));
   for (const b of bodies) if (b.who) strip(b);
   list.length = 0;
