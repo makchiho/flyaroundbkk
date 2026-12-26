@@ -1,5 +1,6 @@
 // node tools/dev/houses/where.mjs LON,LAT [kind] [style or -] [yaw]: the best streets to look at houses within a kilometre or so: roads with many fronts of a kind (0 shop
-// houses, 1 homes, 2 flats, 5 sheds, 8 roofs on posts; see js/th/houses/rules.js) on both sides. Prints east,north,yaw for --en of tools/dev/play.js
+// houses, 1 homes, 2 flats, 5 sheds, 8 roofs on posts; see js/th/houses/rules.js) on both sides. Prints east,north,yaw for --en of tools/dev/play.js;
+// a view for render.js turns the other way: east,north,5,-yaw,2,1.8
 import { country, tile } from '../../test/city.mjs';
 import { Survey } from '../../../js/th/houses/plot.js';
 const [lon, lat] = process.argv[2].split(',').map(Number),
