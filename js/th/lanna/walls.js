@@ -1,7 +1,7 @@
 // The brick walls of the old town of Chiang Mai: stretches and gate towers built up again, corner forts that are half ruins, fountains in the moat.
 import { dice, rubble } from '../kit/ruins.js';
 const { atan2, cos, hypot, max, min, round, sin, PI } = Math;
-const brick = (g, o = {}) => g.ink('brick', 0xb0694a, { p: 0.02, q: 0.12, age: 0.45, glow: 1, ...o });
+const brick = (g, o = {}) => g.ink('brick', 0xa86a50, { p: 0.05, q: 0.22, age: 0.62, glow: 1, ...o });
 
 /** A row of merlons l metres long, their feet at y = 0, middle at z = 0: broad teeth with shoulders cut off, a gap between two of them */
 export function merlons(g, l, { h = 1, t = 0.5, w = 1.15, gap = 0.5, o } = {}) {
