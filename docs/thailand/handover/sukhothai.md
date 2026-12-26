@@ -52,10 +52,10 @@ hill shows a white void, not a fault.
 - `place.mjs` all well for all six; `pads`, `kit`, `solid`, `worker`, `places` pass; `tools/dev/transit/kwai.mjs`: the track lies at x = -.30 over the whole bridge.
 - Seen on the real land: Erawan levels 1 to 7, the bridge with a train beside the bay, Nakhon Pathom by day and in evening rain, Sa Si at dawn,
   Mahathat at dawn and in the afternoon, Si Chum in the morning.
-- Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat to the foot of the high viharn (its middle flight was added
-  after that walk), Si Chum up on its viharn, Erawan level 3, Nakhon Pathom up the great stair, Sa Si over the long footbridge to the island.
+- Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat up the middle flight onto the high viharn,
+  Si Chum up on its viharn, Erawan level 3 and the end of the stair down to level 7, Nakhon Pathom up the great stair, Sa Si over the long footbridge to the island.
 - `tools/dev/links.sh` was not run: its esbuild was not at hand.
-- Never: frame rate on a real graphics card; the footbridges of Erawan and the stair to level 7 on foot; clear nights at Sukhothai; the plaster of
+- Never: frame rate on a real graphics card; the rest of the trail of Erawan on foot; clear nights at Sukhothai; the plaster of
   Si Chum since it was made browner; the longtail on the Kwai from near by.
 
 ## Known faults, worst first
