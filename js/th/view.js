@@ -74,11 +74,20 @@ async function show(name) {
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
+const within = (P, [x, z]) => {
+  let on = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, az] = P[j], [bx, bz] = P[i]; // prettier-ignore
+    if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) on = !on;
+  }
+  return on;
+};
 // a lawn to the horizon, a little below the zero of the place so that paving wins, with holes where pads lie lower
 function lawn(P) {
   const g = new Shape(0),
     square = (b) => [[-b, -b], [b, -b], [b, b], [-b, b]], // prettier-ignore
-    holes = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly);
+    low = (P.spec.pads || []).filter((p) => p.poly && p.y < -0.1).map((p) => p.poly),
+    holes = low.filter((a) => !low.some((b) => b !== a && within(b, a[0]))); // a pond on an island in a lake is no second hole
   g.part = CHUNKS - 1;
   g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
@@ -87,6 +96,8 @@ function lawn(P) {
 let clock = 0;
 function tick(dt) {
   clock += dt;
+  // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
+  if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
   const e = E.camera.position;
   weather.update(dt, e);
   people.update?.(dt, e);

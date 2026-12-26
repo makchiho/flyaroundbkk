@@ -1322,12 +1322,12 @@ function pondNear(e) {
 }
 const plane = new V4(),
   corner = new V4();
-// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+// what lies under the water must not show in it, nor the water itself: the near plane of the picture is laid a finger over its surface
 function clipBelow(cam, y) {
   const m = cam.projectionMatrix.elements,
     w = cam.matrixWorldInverse;
   // the camera is flipped, so that it looks up from below: what is above y is on the far side
-  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  plane.set(0, 1, 0, -y - 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
   corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
   plane.multiplyScalar(2 / plane.dot(corner));
   m[2] = plane.x;
@@ -1387,6 +1387,9 @@ function drawMirror(focus, cut) {
       m.side = 1;
       turned.push(m);
     }
+  // still water of the places is drawn with everything else, so the picture must not be read while it is written: the card would leave them out
+  RV.tRefl.value = null;
+  RV.uRefl.value = 0;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
@@ -1396,6 +1399,7 @@ function drawMirror(focus, cut) {
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
+  RV.uRefl.value = 1;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
