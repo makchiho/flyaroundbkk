@@ -116,7 +116,8 @@ for (const p of people) {
 // every corner of every garment is somewhere and hangs on some bone, whatever is worn
 {
   const { make } = await import('../../js/play/hero/build.js'),
-    { CUTS } = await import('../../js/th/folk/robes.js');
+    { CUTS } = await import('../../js/th/folk/robes.js'),
+    { BONE } = await import('../../js/play/hero/rig.js');
   for (const cut of [
     { hem: 0.1, radius: [0.115, 0.11, 0.09], gather: 0.05, ease: 0.02 },
     { hem: 0.46, radius: [0.1, 0.092, 0.092] },
@@ -126,8 +127,16 @@ for (const p of people) {
     for (let i = 0; i < M.shares.length; i += 4)
       assert.ok(M.shares[i] + M.shares[i + 1] + M.shares[i + 2] + M.shares[i + 3] > 250, 'a corner that hangs on no bone');
     let sides = 0;
-    // cloth of the left leg does not follow the right one
-    for (let i = 0; i < M.info.length; i += 4) if (M.info[i + 1] === 5 && M.pos[(i / 4) * 3 + 1] < 0.6) sides++;
+    // below the crotch the cloth of a leg follows its own leg and never the other one
+    for (let i = 0; i < M.info.length / 4; i++) {
+      const [x, y] = [M.pos[i * 3], M.pos[i * 3 + 1]];
+      if (M.info[i * 4 + 1] !== 5 || y > 0.6) continue;
+      sides++;
+      let own = 0;
+      for (let k = 0; k < 4; k++)
+        if (['thigh', 'shin', 'foot'].some((b) => BONE[b + (x > 0 ? 'L' : 'R')] === M.bones[i * 4 + k])) own += M.shares[i * 4 + k];
+      assert.ok(own > 240, `cloth at ${x.toFixed(2)} ${y.toFixed(2)} hangs on something else than its leg: ${own}`);
+    }
     assert.ok(sides > 100, 'trousers: ' + sides);
   }
 }
