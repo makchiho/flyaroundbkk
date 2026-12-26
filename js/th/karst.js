@@ -115,7 +115,10 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8) {
     const { roofs, lips } = yield* seek(P.spec.id, 'edges', body, F, every, seed, 2.5, rock);
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
-    for (const [x, y, z, air] of roofs)
+    let n = 0;
+    for (const [x, y, z, air] of roofs) {
+      // the page has a few milliseconds a picture for this
+      if (++n % 6 === 0) yield;
       for (let i = 0, n = 2 + 3 * dice(); i < n; i++) {
         const l = Math.min(air * 0.5, 0.5 + 3.4 * dice() ** 2.2), w = l ** 0.72 * (0.8 + 0.5 * dice()), X = x + (dice() - 0.5) * every * 0.9, Z = z + (dice() - 0.5) * every * 0.9, r = dice(); // prettier-ignore
         // where the roof is a little higher or lower there
@@ -125,7 +128,9 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8) {
         if (F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y)) continue;
         S[floor(r * 3)].push([X, Y + 0.3, Z, r * 3600, [w, l, w]]);
       }
+    }
     for (const [x, y, z, turn, air] of lips) {
+      if (++n % 60 === 0) yield;
       if (!keep(x, z, y)) continue;
       const r = dice();
       if (r < 0.72) V[r < 0.36 ? 0 : 1].push([x, y + 0.1, z, turn + (dice() - 0.5) * 30, [2.2 + 2.2 * dice(), Math.min(air * 0.7, 1.6 + 5 * dice() ** 2), 2.4]]); // prettier-ignore
@@ -169,8 +174,10 @@ const CROWN = ['fig', 'tamarind', 'angsana', 'fig', 'mango', 'tamarind', 'bamboo
 export function* grow(P, body, F, every, [low, high], seed = 1, keep = () => true) {
   let s = seed * 104729 + 7;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
+  let n = 0;
   for (const [x, y, z, level, d] of yield* seek(P.spec.id, 'ledges', body, F, P.small ? every * 1.4 : every, seed)) {
     const r = dice(), h = dice(); // prettier-ignore
+    if (++n % 60 === 0) yield;
     if (level < 0.22 || !keep(x, z, y)) continue;
     // where the land rises through the back of a cliff the wood goes on upon it
     const land = P.flat ? -9 : P.ground(x, z);
