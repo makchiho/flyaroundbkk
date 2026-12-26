@@ -66,7 +66,7 @@ function end() {
   hud.story = panel = null;
   world.clear();
   lanterns?.clear();
-  document.body.classList.remove('telling');
+  document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
   play.tell('story', 'end', id);
 }
@@ -181,6 +181,7 @@ function shown(dt) {
     lanterns.draw(ui.wide ? [] : ui.marks, { E: me.E, N: me.N, y: world.bare(me.E, me.N) + me.up }, dt, world.roof);
   } else lanterns?.draw([], me, dt, world.roof);
   // the page's own knobs make room for words spoken in the air
+  document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
 }
 function step(dt) {

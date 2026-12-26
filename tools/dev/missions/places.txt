@@ -18,8 +18,8 @@ krungkasem-3 road bangkok -1590,600
 bamrungmueang road bangkok -2000,1000 rx=บำรุงเมือง
 gm-road road bangkok -2520,960
 gm-foot side bangkok -2560,940
-gm-top roof bangkok -2594.9,1014.7
-gm-rail roof bangkok -2594.5,1016.7
+gm-top roof bangkok -2604.8,1006.6
+gm-rail roof bangkok -2602.5,1006.5
 wan-garage side bangkok -2010,-1050
 wan-kerb road bangkok -1990,-1060
 talatnoi-pier shore bangkok -2105,-1065

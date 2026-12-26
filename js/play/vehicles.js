@@ -467,6 +467,21 @@ function open(x, z) {
   for (let i = 1; i < 24; i++) if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
   return best;
 }
+/** Where a boat lies so that somebody at x, z can step aboard: the nearest water with room for it, and enough ahead to get away. Or null */
+export function berth(id, x, z, far = 40) {
+  const S = SPECS[id];
+  for (let r = 1; r < far; r += 1.25)
+    for (let i = 0, n = Math.ceil(r * 2.5); i < n; i++) {
+      const px = x + cos((i / n) * TAU) * r,
+        pz = z + sin((i / n) * TAU) * r;
+      if (solid.wet(px, pz) === null) continue;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU;
+        if (floats(S, px, pz, a) && run(px, pz, a) > 30 && clear(S, px, pz, a)) return { x: px, z: pz, y: solid.wet(px, pz), a };
+      }
+    }
+  return null;
+}
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
 export function room(id, x, z, yaw = null, me = null) {
   const S = SPECS[id];

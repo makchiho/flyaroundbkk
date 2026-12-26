@@ -1402,7 +1402,7 @@
   font-size: 17px;
   font-weight: 400;
 }
-:is(.play, .fly, .reading, .bare, .clean) #go {
+:is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
   /* they go where they stand */

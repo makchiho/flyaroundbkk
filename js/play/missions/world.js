@@ -24,7 +24,7 @@ import { Stage } from './stage.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
-  G = {};
+  G = { fixed: true };
 let mods = null,
   ctx = null,
   folk = null,
@@ -335,7 +335,11 @@ function park() {
     if (hypot(c.E - me.E, c.N - me.N) > 180) continue;
     const [x, z] = toScene(c.E, c.N);
     if (!solid.ready(x, z, 20)) continue;
-    const q = (c.road || SPECS[c.id].water) && veh.room(c.id, x, z, c.yaw ?? null);
+    // a boat comes to whoever waits on the pier for it
+    const [mx, mz] = toScene(me.E, me.N),
+      q =
+        (SPECS[c.id].water && play.mode === 'foot' && hypot(c.E - me.E, c.N - me.N) < 60 && veh.berth(c.id, mx, mz)) ||
+        ((c.road || SPECS[c.id].water) && veh.room(c.id, x, z, c.yaw ?? null));
     c.stand = veh.leave({ id: c.id, x, z, a: PI / 2 - (c.yaw ?? 0), mine: true, look: PAINT[c.ride], ...(q || {}) });
   }
 }
@@ -443,7 +447,7 @@ function scene(spec, run) {
     return;
   }
   const at = spec.at ? W.at(spec.at) : null,
-    yaw = at ? at.yaw : me.yaw,
+    yaw = at ? at.yaw + (at.kind === 'side' ? aside(at, spec) : 0) : me.yaw,
     put = ([right = 0, ahead = 0, to = 0] = []) => {
       const [e, n] = side(yaw, right, ahead);
       return { E: at.E + e, N: at.N + n, yaw: yaw + to * RAD, kind: at.kind, y: at.kind === 'roof' ? at.y : undefined };
@@ -464,6 +468,7 @@ function scene(spec, run) {
       if (a) a.extra = true;
     }
   }
+  if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
@@ -474,7 +479,47 @@ function scene(spec, run) {
     ctx.C.pilot = shoot;
   }
 }
+/** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
+function aside(at, spec) {
+  const all = [spec.you ?? [0, 0], ...Object.values(spec.cast ?? {})].filter(Boolean),
+    cost = (turn) => {
+      let road = 0,
+        shut = 0;
+      for (const [right = 0, ahead = 0] of all) {
+        const [e, n] = side(at.yaw + turn, right, ahead),
+          [x, z] = toScene(at.E + e, at.N + n),
+          y = solid.ground(x, z, bare(at.E + e, at.N + n) + 0.6, G).y,
+          s = solid.street(x, z, 12),
+          p = solid.push(x, z, 0.3, y + 0.35, 1.2);
+        if (s && s.off < s.half - 0.1) road++;
+        if (hypot(p[0], p[1]) > 0.05 || eyeOf.clear([at.E, at.N, y + 1.2], [at.E + e, at.N + n, y + 1.2]) < 0.98) shut++;
+      }
+      return [road, road + 2 * shut];
+    };
+  if (!cost(0)[0]) return 0;
+  const turns = [0, 90, -90, 60, -60, 120, -120, 180, 150, -150].map((d) => d * RAD),
+    C = turns.map((t) => cost(t)[1]);
+  return turns[C.indexOf(min(...C))];
+}
 const leaving = []; // [who, seconds]
+/** Whoever ran up to somebody stands a step in front of them when the talk begins, not inside them */
+function apart(cast) {
+  const them = cast.map((id) => id !== 'you' && eyeOf.who(id)).filter((p) => p && hypot(p.E - me.E, p.N - me.N) < 6),
+    p = them.sort((a, b) => hypot(a.E - me.E, a.N - me.N) - hypot(b.E - me.E, b.N - me.N))[0],
+    d = p ? hypot(p.E - me.E, p.N - me.N) : 9;
+  if (d > 1.15) return;
+  const from = d > 0.3 ? atan2(me.E - p.E, me.N - p.N) : (p.yaw ?? 0),
+    free = (o) => {
+      const w = from + o,
+        [E, N] = [p.E + Math.sin(w) * 1.4, p.N + Math.cos(w) * 1.4],
+        y = high(E, N, p.y + 0.6);
+      return them.every((q) => q === p || hypot(q.E - E, q.N - N) > 0.9) && Math.abs(y - p.y) < 0.5 && eyeOf.clear([p.E, p.N, p.y + 1.1], [p.E + Math.sin(w) * 1.7, p.N + Math.cos(w) * 1.7, p.y + 1.1]) > 0.98 && { E, N, y, yaw: w + Math.PI }; // prettier-ignore
+    };
+  for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) {
+    const q = free(o);
+    if (q) return move(q, { ride: null, yaw: q.yaw });
+  }
+}
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;

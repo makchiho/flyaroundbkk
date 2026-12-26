@@ -377,7 +377,7 @@ export const DO = {
       if (!run.aboard(s)) return;
       if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
       run.mark(p, s.mark ?? 'go', r, s.to);
-      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
         m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
@@ -488,7 +488,7 @@ export const DO = {
       if (!M || !run.aboard(s)) return;
       const end = W.at(s.path.at(-1));
       run.mark(end, 'go', reach(s, W.me), s.path.at(-1));
-      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot' };
+      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       const ahead = m.mine - M.s;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
@@ -602,7 +602,7 @@ export const DO = {
       m.p = 1 - d / (farther(m, d) || 1);
       if (d > r) {
         run.mark(from, 'photo', r, s.from ?? s.of);
-        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot' };
+        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
         return;
       }
       const off = W.sees(o);
@@ -646,7 +646,8 @@ export const DO = {
       const to = Math.atan2(p.E - W.me.E, p.N - W.me.N) - W.me.yaw,
         face = (1 + Math.cos(to)) / 2;
       ui.meters.push({ id: 'signal', th: 'สัญญาณ', en: 'Signal', v: cl((0.25 + 0.75 * m.p) * (0.35 + 0.65 * face)) });
-      if (run.t > (s.patience ?? 150)) ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      if (run.t > (s.patience ?? 150))
+        ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       return d < reach(s, W.me);
     },
   },
@@ -726,7 +727,7 @@ export const DO = {
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
         run.mark(p, 'who', 2.4, s.at, undefined, s.who);
-        run.ui.route = { E: p.E, N: p.N, by: W.me.ride ? W.me.ride.name : 'foot' };
+        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;
