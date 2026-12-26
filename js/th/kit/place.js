@@ -48,7 +48,7 @@ export class Place {
     this.sets = [];
     this.movers = [];
     this.ticks = [];
-    this.pools = [];
+    this.waters = []; // [x0, z0, x1, z1, y] of each still water
     this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -183,19 +183,17 @@ export class Place {
   bump(o) {
     this.extra.push(o);
   }
-  /** says that still water lies there at height y, so that the world is seen in it: P.basin() does it by itself */
+  /** says that still water lies there at height y, so that the world is seen in it: P.basin() does it by itself. The engine draws one such
+   *  picture at a time, for the water nearest to the eye */
   still(x0, z0, x1, z1, y) {
-    this.pools.push([x0, z0, x1, z1, y]);
+    const w = [x0, z0, x1, z1, y];
+    if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
   }
-  /** the still water nearest to the eye: [metres, its height in the scene], or null when none is near enough to see oneself in it */
-  mirror() {
-    const [x, y, z] = this.eye;
-    let best = null;
-    for (const [x0, z0, x1, z1, h] of this.pools) {
-      const d = hypot(max(x0 - x, 0, x - x1), max(z0 - z, 0, z - z1));
-      if (y > h + 0.05 && d < 40 + 3 * min(x1 - x0, z1 - z0) && d < 220 && (!best || d < best[0])) best = [d, h + this.y0];
-    }
-    return best;
+  mirrors(on) {
+    this.waters.forEach(([x0, z0, x1, z1, y], i) => {
+      const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
+      E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
+    });
   }
   // plants strewn about: see grounds.js, which also has paving, path, basin and steps for the models
   scatter = (plan, every, f, o) => grounds.scatter(this, plan, every, f, o);
@@ -310,7 +308,8 @@ export class Place {
   stand(o) {
     this.letter(o.boards);
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
-    this.pools.push(...o.pools);
+    for (const w of o.pools) this.still(...w);
+    this.mirrors(true);
     if (o.any) {
       const q = geometry(o, o.box);
       this.far = [
@@ -437,7 +436,7 @@ export class Place {
     for (const m of this.meshes) this.pose(m);
     if (this.state !== 'on') return;
     this.furnish();
-    if (this.y0 !== was) this.solids(); // else what is solid stays where it is in the country
+    if (this.y0 !== was) (this.solids(), this.mirrors(true)); // else what is solid stays where it is in the country
     this.people();
   }
   // models of a part for near by (1) and very near (2)
@@ -642,6 +641,7 @@ export class Place {
     }
     this.look.dispose();
     this.letters.end();
+    this.mirrors(false);
     forge.close(this.id);
     dropLamps(this.id);
     uproot(this.id);

@@ -81,7 +81,6 @@ function tick(dt) {
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
-  E.still.y = P.mirror()?.[1] ?? null;
   E.frame(dt, target, far);
 }
 // until nothing is left to do for this view
