@@ -53,7 +53,7 @@ globalThis.document = {
   }),
 };
 const { Place } = await import(root + 'js/th/kit/place.js'),
-  { runJobs, jobs } = await import(root + 'js/hooks.js');
+  { runJobs, jobs, hooks } = await import(root + 'js/hooks.js');
 const dir = new URL('../../js/th/', import.meta.url),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
   names = process.argv.slice(2).filter((n) => !n.startsWith('-')),
@@ -84,6 +84,40 @@ for (const name of names.length ? names : all) {
   if (far > 40000) console.log('  much for the distance: 25k is the aim');
   P.end();
   assert.equal(P.meshes.size, 0);
+}
+// the loader: comes, survives a shift of the frame, goes, and comes back at once
+if (!names.length) {
+  const L = await import(root + 'js/th/index.js'),
+    { O } = await import(root + 'js/land/frame.js'),
+    p = L.places[0],
+    turn = async (eye, n) => {
+      for (let i = 0; i < n; i++) {
+        L.update(0.1, eye);
+        runJobs(3, eye);
+        await new Promise((r) => setTimeout(r, 1));
+      }
+    },
+    until = async (eye, f) => {
+      for (let i = 0; i < 400 && !f(); i++) await turn(eye, 10);
+      assert.ok(f());
+    };
+  L.init();
+  assert.ok(p, 'no places in list.js: run node tools/places.mjs');
+  const [x, z] = (await import(root + 'js/land/frame.js')).toScene(...(({ E, N }) => [E, N])((await import(root + 'js/th/site.js')).site(p))),
+    eye = { x: x + 20, y: 9, z }; // prettier-ignore
+  await until(eye, () => L.standing.get(p.id)?.idle);
+  const at = [...L.standing.get(p.id).at];
+  // as js/land/frame.js does it: all of the scene jumps, and the eye with it
+  O.x += 80000;
+  eye.x -= 80000;
+  for (const f of hooks.shift) f(-80000, 0);
+  await turn(eye, 20);
+  assert.ok(Math.abs(L.standing.get(p.id).at[0] - (at[0] - 80000)) < 1e-6 && L.standing.get(p.id).idle, 'lost by a shift');
+  await turn({ ...eye, x: eye.x + 30000 }, 5);
+  await until(eye, () => L.standing.get(p.id)?.idle);
+  await turn({ ...eye, x: eye.x + 30000 }, 30);
+  assert.equal(L.standing.size, 0);
+  console.log('loader: comes, shifts, goes, comes back');
 }
 console.log(faults.length ? 'BROKEN' : 'all well');
 process.exit(faults.length ? 1 : 0);
