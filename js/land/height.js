@@ -40,13 +40,19 @@ export const tile = (A, B) => {
 export function load(A, B) {
   const k = name(A, B),
     was = tiles.get(k);
-  if (was) {
-    lru.splice(lru.indexOf(k), 1);
-    lru.push(k);
+  if (was !== undefined) {
+    // (one that is still on its way, or does not exist, is not in the list)
+    if (lru.includes(k)) {
+      lru.splice(lru.indexOf(k), 1);
+      lru.push(k);
+    }
     return Promise.resolve(was);
   }
   const p = files.land(A, B).then((raw) => {
-    if (!raw) return null;
+    if (!raw) {
+      tiles.set(k, null); // ready() must know that nothing will come
+      return null;
+    }
     const t = make(A, B, raw);
     tiles.set(k, t);
     for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
