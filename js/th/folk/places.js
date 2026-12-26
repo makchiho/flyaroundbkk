@@ -5,10 +5,11 @@
 //   near(E, N, r, ok)              -> places within r metres, nearest first, each with d
 //   toAsk(E, N, chance)            -> a place worth asking the way to from here, or null
 //   rumour(E, N, chance)           -> a sight not too near and not too far, or null
+//   heard(list)                    places as js/play/hud/desk.js tells them: [{ name, th, E, N, kind, size }]
 //   lonlat(E, N)                   -> [lon, lat], good to a metre
 import { geo } from '../../land/frame.js';
 
-// kind: s station or pier, t temple, m market, b beach, p park, n nature, r old ruins, v view, d quarter
+// kind: s station, q pier, t temple, m market, b beach, p park, e school, n nature, r old ruins, v view, d quarter, c town, h other building
 const read = (s) =>
   s
     .trim()
@@ -76,9 +77,13 @@ const SQUARE = 2000,
   squares = new Map(),
   // names that are not for chatting about in the street
   leave = /king|queen|royal|prince|palace|rama\b|พระราช|วัง/i;
+const have = new Set();
 export function add(list) {
   for (const p of list) {
     if (!p.th || !p.en || leave.test(p.en) || leave.test(p.th)) continue;
+    const same = p.th + Math.round(p.E / 700) + ',' + Math.round(p.N / 700);
+    if (have.has(same)) continue;
+    have.add(same);
     const k = Math.floor(p.E / SQUARE) + ',' + Math.floor(p.N / SQUARE);
     (squares.get(k) ?? squares.set(k, []).get(k)).push(p);
   }
@@ -87,8 +92,23 @@ add(SIGHTS);
 export async function load(file) {
   const rows = await file('places');
   // rows of Bangkok: [en, th, E, N, how far off it is worth a label, kind]
-  if (rows) add(rows.map(([en, th, E, N, big, k]) => ({ en, th, E, N, big, kind: k === 'b' ? 'h' : k })));
+  if (rows) add(rows.map(([en, th, E, N, big, k]) => ({ en: plain(en), th, E, N, big, kind: sort(en, th, k) })));
 }
+const plain = (en) => en.replace(/ Pier station$/, ' Pier');
+// the lists know plots and buildings; who is to be met there the name says
+function sort(en, th = '', k = 'h') {
+  if (k === 'd' || /^(แขวง|ตำบล|อำเภอ|เขต)/.test(th)) return 'd';
+  if (/^ท่า(?!อากาศ)/.test(th)) return 'q';
+  if (k === 's') return 's';
+  if (/^วัด/.test(th) || /^wat /i.test(en)) return 't';
+  if (/^โรงเรียน/.test(th)) return 'e';
+  if (/^ตลาด/.test(th)) return 'm';
+  if (/^(สวน(?!อาหาร|สยาม)|อุทยาน)/.test(th)) return 'p';
+  return k === 'b' || k === 'p' || k === 't' ? 'h' : k;
+}
+const DESK = { k: 'm', l: 'v', w: 'n', i: 'n', m: 'v', a: 's', v: 'c', g: 'v', P: 'c' };
+export const heard = (list) =>
+  add(list.map((p) => ({ en: plain(p.name || ''), th: p.th, E: p.E, N: p.N, big: p.size, kind: 'hs'.includes(p.kind) ? sort(p.name, p.th, p.kind) : (DESK[p.kind] ?? p.kind) }))); // prettier-ignore
 export function near(E, N, r, ok = null) {
   const o = [],
     a = Math.floor((E - r) / SQUARE),
@@ -103,11 +123,13 @@ export function near(E, N, r, ok = null) {
       }
   return o.sort((p, q) => p.d - q.d);
 }
-/** somewhere one would really ask for: not in sight, not a day's walk, stations and piers first */
+/** somewhere one would really ask for (no firms and no houses of flats): not in sight, not a day's walk, stations and piers first */
 export function toAsk(E, N, chance) {
-  const all = near(E, N, 1800, (p) => p.kind !== 'h' || p.big > 900).filter((p) => p.d > 90);
+  const all = near(E, N, 1800, (p) => p.kind !== 'h' || (p.big > 300 && /มหาวิทยาลัย|^โรงพยาบาล/.test(p.th))).filter(
+    (p) => p.d > 90,
+  );
   if (!all.length) return rumour(E, N, chance);
-  const worth = all.map((p) => (p.kind === 's' ? 3 : p.sight ? 3 : p.kind === 't' ? 1.6 : 1) / (250 + p.d));
+  const worth = all.map((p) => ('sq'.includes(p.kind) ? 3 : p.sight ? 3 : p.kind === 't' ? 1.6 : 1) / (250 + p.d));
   let sum = worth.reduce((s, w) => s + w, 0) * chance;
   return all[worth.findIndex((w) => (sum -= w) <= 0)] ?? all[0];
 }

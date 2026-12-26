@@ -17,6 +17,7 @@ import { Company } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
+import { junctions } from '../../traffic/net.js';
 import { PROP } from './acts.js';
 import { regionOf, speech } from './who.js';
 import { townAt } from './local.js';
@@ -91,6 +92,17 @@ function wall(x, y, z) {
     s = solid.street(q[0], q[1], 9);
   return s && hypot(s.x - q[0], s.z - q[1]) < s.half + 0.2 ? null : q; // not in the road
 }
+// the names of the country round here, from the worker that also searches the map (js/play/hud/desk.js)
+let learnt = [1e9, 0];
+function learn() {
+  const [e, n] = toCountry(me.x, me.z);
+  if (hypot(e, n) < 20000 || hypot(e - learnt[0], n - learnt[1]) < 2500) return;
+  learnt = [e, n];
+  import('../../play/hud/desk.js')
+    .then(({ desk }) => desk.near(e, n, 6000, 200))
+    .then(places.heard)
+    .catch(() => {}); // then only the sights are known
+}
 const world = {
   me,
   wall,
@@ -126,6 +138,8 @@ function sense(dt) {
 }
 
 // ---- places for the small scenes of company.js ----
+// by the kerb of a large crossing
+const corner = (q) => junctions.some((J) => hypot(J.x - q.x, -J.y - q.z) < 32);
 // undefined: the ground there has not arrived; null: nothing goes there; else where, which way to look at it, and what kind of place it is
 function site(x, z, roll) {
   if (!solid.ready(x, z, 6)) return undefined;
@@ -143,7 +157,7 @@ function site(x, z, roll) {
       nx = (-q.dz / l) * side,
       nz = (q.dx / l) * side,
       off = q.half + 1.7;
-    return { x: q.x + nx * off, z: q.z + nz * off, yaw: Math.atan2(nx, -nz), spot: { ...base, at: has('t') ? 'temple' : has('m') ? 'market' : has('s') ? 'station' : base.town < 0.25 ? 'village' : 'street' } }; // prettier-ignore
+    return { x: q.x + nx * off, z: q.z + nz * off, yaw: Math.atan2(nx, -nz), spot: { ...base, at: corner(q) ? 'junction' : has('t') ? 'temple' : has('m') ? 'market' : has('e') ? 'school' : has('q') ? 'pier' : has('s') ? 'station' : (roll * 13) % 1 < 0.05 ? 'site' : base.town < 0.25 ? 'village' : 'street' } }; // prettier-ignore
   }
   if (solid.wet(x, z) !== null) return null;
   const yaw = roll * 2 * PI;
@@ -196,6 +210,7 @@ function step(dt) {
   const near = sense(dt);
   minds.wx = weather();
   if (near && !me.on) solid.near(me.x, me.z); // on foot and at the wheel the game does it
+  if (near) learn();
   if (near) company.step(dt, now());
   if (near || minds.all.size) minds.step(dt, clock.time());
   const eye = E.camera.position,
@@ -342,7 +357,7 @@ function wish(p) {
   p.wish = null;
   if (!p.who.close || !RIDES.has(p.who.role) || p.lines || p.goods || p.mode > 2.5 || dice(p.dice, 71) > 0.15) return null;
   const [e, n] = toCountry(p.x, p.z),
-    all = places.near(e, n, 6000, (q) => q.sight || q.kind === 's' || q.kind === 't' || q.kind === 'm').filter((q) => q.d > 900);
+    all = places.near(e, n, 6000, (q) => q.sight || 'sqtmbc'.includes(q.kind)).filter((q) => q.d > 900);
   if (!all.length) return null;
   const g = all[floor(dice(p.dice, 72) * all.length)];
   return (p.wish = { E: g.E, N: g.N, th: g.th, en: g.en, baht: 5 * Math.round((40 + g.d * 0.016) / 5) });
