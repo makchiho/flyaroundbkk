@@ -1,5 +1,5 @@
 // Wat Phra That Lampang Luang. Outlines of walls, halls, stair and chedi and the chedi's height of 45 m from the open map; dates and the tale of the shot
-// from Wikipedia. Worked out: the hill's height (7.6 m) from coarse open height data, the heights of the halls from their width.
+// from Wikipedia. Worked out: the hill's height (7.6 m) from coarse open height data (the finer ones have no hill, so place.js raises it), the heights of the halls from their width.
 import { altar, cloister, hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha, singha } from '../kit/figures.js';
@@ -7,8 +7,10 @@ import { bell, bench, drum, gate, lampPost, nagaStair, precinct, props, tung } f
 import { lotus, square } from '../kit/outline.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
+import { dice } from '../kit/ruins.js';
 import { hedge, incense, lanternStrings, parasol, relic, vihara } from '../lanna/index.js';
 export { place } from './place.js';
+const { abs, cos, hypot, sin, PI } = Math;
 const FOOT = -7.6; // the foot of the naga stair under the court at 0
 const OLD = ['wash', 0xe6dcc6, { age: 0.6, glow: 0.7 }], // lime wash that has seen many rains
   CLAY = 0x6c4a3a, // small tiles of clay, dark with age
@@ -224,6 +226,14 @@ function around(P) {
     });
   });
   for (const [x, z, k, h] of [[-32, 24, 'frangipani', 5], [-36, -2, 'mango', 9], [-32, -20, 'frangipani', 5], [27.6, 4.6, 'frangipani', 5.4], [14, -40, 'mast', 12], [24, -42, 'rain', 14], [-10, -48, 'fig', 13], [28.6, 30, 'trumpet', 8], [-34, 32, 'angsana', 11], [-16, 48, 'rain', 15], [18, 52, 'angsana', 13], [-26, 50, 'mast', 14], [32, 56, 'rain', 14]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
+  // the slope of the hill: old trees below the walls, bamboo and bushes between them, open where people come and where one sees the chedi
+  const r = dice(1476);
+  for (let i = 0; i < 74; i++) {
+    const a = r() * 2 * PI, k = 1.02 + r() * 0.42, x = -5 + sin(a) * 41 * k + sin(a) * 6, z = -7 + cos(a) * 53 * k + cos(a) * 5; // prettier-ignore
+    if ((abs(x) < 17 && z > 0) || hypot(x + 58, z - 18) < 11 || (x > -44 && x < 35 && z > -58 && z < 45)) continue;
+    const kind = ['shrub', 'rain', 'shrub', 'mango', 'bamboo', 'shrub', 'tamarind', 'banana', 'angsana'][(r() * 9) | 0];
+    P.tree(kind, x, z, { shrub: 1.2, bamboo: 7, banana: 3 }[kind] ?? 9 + r() * 6, { wide: 2 + r() * 4 });
+  }
   P.part('beds', { near: 80 }, (g) => {
     for (const [x0, x1, z] of [[-9.6, -2.6, 36.2], [2.8, 9.8, 36.2]]) hedge(g, [[x0, z, 0.28], [x1, z, 0.28]], 0.5, 0.5, 0x4a6a2c, 0.4); // prettier-ignore
     for (const [x, z, a] of [[-15.4, 20, 90], [15, 24, -90], [15, 2, -90], [-15.6, -8, 90], [28, -34, -90]]) g.at(x, 0.04, z, a, 1, (g) => bench(g, 1.8, 'teak', 0x6a4430)); // prettier-ignore

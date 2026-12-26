@@ -2,6 +2,7 @@
 // trees left standing among the paddies. Runs in the worker; js/land/forest.js puts them up with the city's own trees (js/trees.js).
 import * as H from './height.js';
 import { kept } from '../th/pads.js';
+import { clear as tracks, clearNear } from '../th/transit/clear.js';
 import { slotOf, byBins } from '../species.js';
 import { field } from './fields.js';
 import { hash, noise, clamp, smooth } from './noise.js';
@@ -52,7 +53,10 @@ const home = (q, r, h, close) => {
 export async function woods({ a, b, thin = 1 }) {
   const E0 = H.WEST + a * CELL,
     N0 = H.SOUTH + b * CELL;
-  await H.need(E0, N0, E0 + CELL, N0 + CELL);
+  await Promise.all([
+    H.need(E0, N0, E0 + CELL, N0 + CELL),
+    clearNear(E0 - 10, N0 - 10, E0 + CELL + 10, N0 + CELL + 10).catch(console.warn),
+  ]);
   const on = await built(E0 - 5, N0 - 5, E0 + CELL + 5, N0 + CELL + 5),
     out = [],
     south = smooth(-160000, -280000, N0),
@@ -63,7 +67,7 @@ export async function woods({ a, b, thin = 1 }) {
       y = N - N0;
     if (x < 0 || y < 0 || x >= CELL || y >= CELL) return;
     if (H.old(E, N) || (on && on(E, N) >= VERGE)) return;
-    if (H.shoreAt(E, N) > -2.5 || !kept(E, N, 'tree')) return;
+    if (H.shoreAt(E, N) > -2.5 || !kept(E, N, 'tree') || tracks(E, N, h > 16 ? 7 : 3.5, 'tree')) return;
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,

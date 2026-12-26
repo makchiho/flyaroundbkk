@@ -79,7 +79,7 @@ export function bench(S, x, z, y, face, long = 1.8) {
   for (const e of [-1, 1]) S.box(x + e * (long / 2 - 0.2) - 0.03, y, z - 0.2, x + e * (long / 2 - 0.2) + 0.03, y + 0.4, z + 0.2, 'yY').box(x + e * (long / 2 - 0.2) - 0.03, y, z - face * 0.27 - 0.02, x + e * (long / 2 - 0.2) + 0.03, y + 0.9, z - face * 0.27 + 0.02, 'y'); // prettier-ignore
 }
 export function lamp(S, x, z, y, arms = [1, -1]) {
-  S.pole(x, z, 0.09, y, y + 3.8);
+  S.pole(x, z, 0.09, y, y + 3.8).shine(x, y + 3.55, z);
   S.ink(K.gear, 0x35433d)
     .rod([x, y, z], [x, y + 0.6, z], 0.09, { n: 8 })
     .rod([x, y + 0.6, z], [x, y + 3.9, z], 0.05, { n: 8 });
@@ -219,7 +219,9 @@ function timber(S, uv, text, y, o) {
   bench(S, -1.2, 1.2, y + 0.03, -1, 2.4);
   bench(S, 1.4, 3.1, y + 0.03, -1, 2.4);
   bench(S, -1.4, 5.1, y + 0.03, 1, 2.4);
-  S.ink(K.lamp, 0xf6f8ff, { light: 0.7, seed: 3 }).box(-0.7, y + H - 0.32, 2.9, 0.7, y + H - 0.26, 3.0);
+  S.shine(0, y + H - 0.36, 2.95, 1)
+    .ink(K.lamp, 0xf6f8ff, { light: 0.7, seed: 3 })
+    .box(-0.7, y + H - 0.32, 2.9, 0.7, y + H - 0.26, 3.0);
   // verandah: posts with curved brackets
   const n = Math.round((2 * L) / 3.1);
   for (let i = 0; i <= n; i++) {
@@ -353,11 +355,8 @@ export function station(o, text) {
       const [X, Z, a, Y] = line(x);
       S.put(X, Y, Z, a, () => (q > 0 ? S.put(0, 0, e, 0, f) : S.put(0, 0, -e, Math.PI, f)));
     };
-  const gap = rank <= 4 ? 25 : 28,
-    // where the lamps stand, for the light they throw on the floor (skin.js): seed: how far across, more: how far along in their row
-    lit = { seed: Math.round((wide - 0.6 + y) * 20), more: 1 + (((-half + 6) % gap) + gap) + (gap > 25 ? 100 : 0) };
+  const gap = rank <= 4 ? 25 : 28;
   const platform = (q, L, w, h) => {
-    const by = q === m ? lit : { seed: 1 };
     const n = Math.ceil((2 * L) / 12),
       l = (2 * L) / n;
     for (let i = 0; i < n; i++) {
@@ -374,11 +373,11 @@ export function station(o, text) {
             T = [[x0, z0 + y0], [x1, z0 + y0], [x1, z1 + y1], [x0, z1 + y1]]; // prettier-ignore
           q > 0 ? S.face(A.reverse(), T.reverse()) : S.face(A, T);
         };
-      S.ink(K.concrete, 0xb0a99c, by);
+      S.ink(K.concrete, 0xb0a99c);
       (strip(0.12, -1.0, 0.12, h - 0.14), strip(0.12, h - 0.14, 0, h - 0.14), strip(0, h - 0.14, 0, h), strip(0, h, 0.35, h));
-      S.ink(K.concrete, 0xd8b13a, by);
+      S.ink(K.concrete, 0xd8b13a);
       strip(0.35, h + 0.001, 0.62, h + 0.001);
-      S.ink(K.paving, rank <= 2 ? 0xa39c90 : 0x9b6350, by);
+      S.ink(K.paving, rank <= 2 ? 0xa39c90 : 0x9b6350, { seed: 1 });
       strip(0.62, h, w, h);
       S.ink(K.concrete, 0x9f988b);
       strip(w, h, w, -1.6);
@@ -418,7 +417,10 @@ export function station(o, text) {
             (k > 0 ? a.slice().reverse() : a).map((p) => [p[0], p[2]]),
           );
         }
-        if (i % 2 === 0) S.ink(K.lamp, 0xf4f8ff, { light: 0.6, seed: 3 }).box(-0.7, h + 3.45, zp + 0.5, 0.7, h + 3.52, zp + 0.62);
+        if (i % 2 === 0)
+          S.shine(0, h + 3.4, zp + 0.56, 1)
+            .ink(K.lamp, 0xf4f8ff, { light: 0.6, seed: 3 })
+            .box(-0.7, h + 3.45, zp + 0.5, 0.7, h + 3.52, zp + 0.62);
         if (i % 3 === 1) bench(S, 1.9, zp, h, -1, 2.2);
       });
   };

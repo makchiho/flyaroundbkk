@@ -1,6 +1,7 @@
 // Which squares of ground are drawn, and how fine: a square is cut in four for as long as the eye is nearer than K times its side. Every square is
 // the same mesh of 32 x 32; js/shade/land.js melts each into the next coarser one before the switch, so nothing pops and no cracks open.
-import { WEST, SOUTH, OLD } from './height.js';
+import { WEST, SOUTH } from './height.js';
+import { within, BLEND } from '../border.js';
 import { levels } from './index.js';
 import { O } from './frame.js';
 export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.22 m of the finest heights
@@ -63,7 +64,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       dy = Math.max(N - eN, 0, eN - N - s),
       d = Math.sqrt(dx * dx + dy * dy + up * up);
     if (d > far) return;
-    if (E >= OLD.west && E + s <= OLD.east && N >= OLD.south && N + s <= OLD.north) return;
+    if (within(E, N, s, BLEND)) return;
     const r = relief(i, j, n),
       lo = r[0],
       hi = r[1],
