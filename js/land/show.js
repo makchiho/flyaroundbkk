@@ -23,7 +23,7 @@ let E,
   main, // the ground,
   plain, // and where it is so level that every other corner will do
   phone = false,
-  K = 2.9;
+  K = 2.6;
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
   corner = v(new THREE.Vector2());
@@ -75,7 +75,7 @@ export async function init(ctx) {
   ({ E, G } = ctx);
   phone = E.Q.near < 2000;
   if (phone) {
-    K = 2.7;
+    K = 2.4;
     own.uHills.value = 0;
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
