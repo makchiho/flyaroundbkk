@@ -889,7 +889,7 @@ function apart(ax, az, bx, bz, cx, cz, dx, dz) {
   );
 }
 const out = (a, i) =>
-  a.up?.has(i) || (spared.length && away(a, i))
+  a.up?.has(i) || (spared.length && a !== led.a && away(a, i))
     ? false
     : a[i + 10] > 3.5 ||
       rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;
