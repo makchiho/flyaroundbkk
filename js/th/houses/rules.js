@@ -386,6 +386,11 @@ export function typify(cell, E0, N0, S, landKind = null) {
     let fronts = o.walls.map((w, i) =>
       sells ? far[i] < Math.max(best * 1.25, best + 1.5) && far[i] < 14 : far[i] === best && best < 99,
     );
+    // an outline steps back from its street here and there: what looks the same way as its front sells too
+    if (o.ring && sells) {
+      const w = o.walls[far.indexOf(best)];
+      fronts = fronts.map((f, i) => f || (far[i] < 14 && o.walls[i][4] > 3 && o.walls[i][2] * w[2] + o.walls[i][3] * w[3] > 0.8));
+    }
     // the ends of a long row are party walls, a street or not; a single deep house has its front at the end
     if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
       if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
