@@ -74,7 +74,7 @@ function house(g, w, l, { r, door, shop }) {
   // gable ends
   g.ink(plank ? 'teak' : 'wash', wall, { age: 0.5 });
   if (g.shows(0.6)) for (const s of [1, -1]) { const z = (s * l) / 2, q = s * w * 0.5; g.tri([-q, y + h, z], [q, y + h, z], [0, y + h + rise, z]); } // prettier-ignore
-  g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.35 + 0.5 * r() });
+  g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.05 + 0.6 * r() * r() });
   gable(g, w, l, y + h, rise);
   if (!g.fine) return;
   const side = (k, f) => g.at(0, 0, 0, k * 90, 1, (g) => f(g, k & 1 ? l : w, k & 1 ? w / 2 : l / 2));
@@ -96,7 +96,7 @@ function house(g, w, l, { r, door, shop }) {
   side(door, (g, a, b) => {
     if (!shop && r() < 0.4) return;
     // an awning over the lane, and under it what the house sells
-    g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.5 }).quad([-a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.62, b], [-a / 2, y + 2.62, b]); // prettier-ignore
+    g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.25 }).quad([-a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.62, b], [-a / 2, y + 2.62, b]); // prettier-ignore
     g.ink('metal', 0x8a8c88, { age: 0.6 }).both((g) => g.box(a / 2 - 0.1, DECK - 0.1, b + 1.6, 0.06, 2.3, 0.06));
     if (!shop) return;
     g.solid(false);
