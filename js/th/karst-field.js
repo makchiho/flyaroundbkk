@@ -168,7 +168,17 @@ const ledge = ({ pts, w, up = 5, down = 16 }) => {
       const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1)), d = hypot(x - a[0] - dx * t, z - a[2] - dz * t) - w / 2; // prettier-ignore
       if (d > 12) continue;
       const e = a[1] + (b[1] - a[1]) * t - y; // how far below the floor
-      v = max(v, min(0.5 - d + max(0, e) * 0.28, e * 0.8, down - e));
+      v = max(
+        v,
+        min(
+          0.5 -
+            d +
+            max(0, e) * 0.3 +
+            min(1, max(0, e) / 5) * (3 * noise3(x / 7, y / 26, z / 7) + 1.1 * noise3(x / 2.6, y / 8, z / 2.6)),
+          e * 0.8,
+          (down - e) * 0.5,
+        ),
+      );
       air = max(air, min(0.6 - d - e * 0.12, -e * 0.8, up + e));
     }
     return min(v, -air);
