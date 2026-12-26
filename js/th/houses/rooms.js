@@ -413,14 +413,14 @@ export function room(m, { ty, w, d, h, r, sign = 0, fine = true }) {
     m.sky = was;
     return m;
   }
-  const k = dado ? 1.15 : 0,
+  const k = dado ? 1.15 : 0.1, // tiles, or a skirting board
     faces = (c, y0, y1, mat) => (
       m.ink(c, ...mat).wall(-x, x, y0, y1, -d),
       m.side(-x, -d, 0, y0, y1, 1).side(x, -d, 0, y0, y1, -1)
     );
   faces(wall, k, h, [M.plain, 9, 30]);
   if (dado) faces(dado, 0, k, [M.tile, 60, 20, 25, 60]);
-  else faces(dim(mix(wall, [0.2, 0.18, 0.15], 0.5), 0.7), 0, 0.1, [M.plain, 9, 60]);
+  else faces(dim(mix(wall, [0.2, 0.18, 0.15], 0.5), 0.7), 0, k, [M.plain, 9, 60]);
   const n = d > 5 ? 2 : 1;
   for (let i = 0; i < n; i++)
     if (warm > 0) for (const q of [-1, 1]) T.bulb(m, (q * w) / 5, h - 0.12, -((i + 0.5) / n) * d, 130, 0xffd9a0);
