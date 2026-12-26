@@ -34,7 +34,7 @@ const TERRACE = 16.4, // where the four stairs end and the relic chamber begins
 function chedi(P) {
   P.part('chedi', { near: 620, close: 40 }, function* (g) {
     // three great steps and between them the wall out of which the elephants come
-    brick(g, 0.24, 0.4);
+    brick(g, 0.38, 0.4);
     g.courses(square(56), [[0.8, 0], [0.8, 0.5], [0.4, 0.62], [0.4, 1.05], [0, 1.2], [0, 3.9], [0.3, 4.05], [0.3, 4.5], [0.6, 4.7], [0.6, 5.2]], { lid: false }); // prettier-ignore
     g.push().move(0, 5.2, 0).courses(square(50.4), [[0.2, 0], [0.2, 0.4], [0, 0.5], [0, 1.4]], { lid: false }).pop(); // prettier-ignore
     g.push().move(0, 6.6, 0).courses(square(44.6), [[0.5, 0], [0.5, 0.45], [0.2, 0.6], [0.2, 0.9], [0, 1.0], [0, 4.4], [0.25, 4.55], [0.25, 4.9], [0.6, 5.2], [0.6, 5.8]], { lid: false }).pop(); // prettier-ignore
@@ -56,6 +56,29 @@ function chedi(P) {
     chamber(g);
     g.pop();
   });
+  // what one sees from three metres: bricks that have worked loose, joints washed out, ferns and grass that live in them
+  for (let side = 0; side < 4; side++)
+    P.part('wear ' + side, { near: 34, solid: false }, (g) => {
+      if (g.level === 0) return;
+      const r = dice(1391 + side);
+      g.push().turn(side * 90);
+      for (let i = 0; i < 260; i++) {
+        const x = (r() * 2 - 1) * 27.6, y = 1.27 + ((r() * 40) | 0) * 0.065, w = 0.16 + r() * 0.16, out = r() < 0.6; // prettier-ignore
+        if (abs(x) < 7) continue; // the stair
+        if (out) brick(g, 0, 0.2).box(x, y, 28 + 0.01 + r() * 0.02, w, 0.055, 0.05 + r() * 0.05);
+        else g.ink('brick', 0x3a2a22, { age: 1 }).box(x, y, 28.003, w, 0.055, 0.008);
+      }
+      for (let i = 0; i < 90; i++) {
+        const k = (r() * 4) | 0, x = (r() * 2 - 1) * 28, [y, z] = [[0.5, 28.45], [1.05, 28.06], [1.3 + r() * 2.4, 28.01], [5.2, 28.5]][k], h = (k === 2 ? 0.1 : 0.16) + r() * 0.2; // prettier-ignore
+        if (abs(x) < 7) continue;
+        g.ink('plain', [0x4c6a2c, 0x5f7a34, 0x7d7a3c, 0x3f5c2a][(r() * 4) | 0]);
+        for (let j = 0; j < 7; j++) {
+          const a = r() * 2 * PI, l = h * (0.6 + r() * 0.6), b = 0.012 + r() * 0.01, X = x + sin(a) * l * 0.7, Z = z + abs(cos(a)) * l * 0.6, Y = y + l * (0.5 + r() * 0.5); // prettier-ignore
+          g.tri([x - b, y, z], [x + b, y, z], [X, Y, Z]).tri([x + b, y, z], [x - b, y, z], [X, Y, Z]);
+        }
+      }
+      g.pop();
+    });
   P.part('elephants', { near: 200, close: 20 }, function* (g) {
     for (let side = 0; side < 4; side++) {
       const r = dice(side * 17 + 5);
@@ -251,10 +274,14 @@ function halls(P) {
     g.pop();
   });
   // small images of many sizes on steps before it
-  P.part('small images', { near: 24, close: 3 }, (g) =>
-    g.at(0.6, 1.4, 57.6, 0, 1, (g) => {
-      for (let i = 0; i < 7; i++) g.at((i - 3) * 0.95, 1.1, 1.35 - abs(i - 3) * 0.05, 0, 1, (g) => buddha(g, i === 3 ? 1.1 : 0.7 + ((i * 5) % 3) * 0.1, { manner: 'lanna', skin: i % 2 ? 'gold' : 'bronze', base: 0.2 })); // prettier-ignore
-    }),
+  P.part(
+    'small images',
+    { near: 24, close: 3 },
+    (g) =>
+      g.level > 0 &&
+      g.at(0.6, 1.4, 57.6, 0, 1, (g) => {
+        for (let i = 0; i < 7; i++) g.at((i - 3) * 0.95, 1.1, 1.35 - abs(i - 3) * 0.05, 0, 1, (g) => buddha(g, i === 3 ? 1.1 : 0.7 + ((i * 5) % 3) * 0.1, { manner: 'lanna', skin: i % 2 ? 'gold' : 'bronze', base: 0.2 })); // prettier-ignore
+      }),
   );
   for (let i = 0; i < 5; i++) P.lamp(0.6, 7.2, 66.6 + i * 7.6, 0.55, 0xffcb8c, { spark: false });
   P.lamp(0.6, 6, 57, 1, 0xffbe70, { spark: false });
