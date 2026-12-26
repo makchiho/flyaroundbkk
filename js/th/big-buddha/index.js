@@ -304,7 +304,7 @@ export function build(P) {
 
   // ---- the round court between terrace, halls and golden image, and beds along the great stair ----
   P.part('court', { near: 260, solid: false, cast: false }, (g) => {
-    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.045, cell: 2.5 };
+    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.06, cell: 1 };
     P.paving(g, [[-20, -36], [6, -40], [26, -34], [22, -20], [15, -12], [15, 6], [18, 16], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]], o); // prettier-ignore
   });
   P.part('beds', { near: 110, close: 18, solid: false }, (g) => {
