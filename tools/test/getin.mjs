@@ -18,14 +18,23 @@ const q = solid.street(X, Z, 60),
       go(0.5, hands);
     }
   };
+// where the vehicle says it is at the moment it becomes yours: the camera reads this before the first step
+let born = 1e9;
+const tell = play.tell;
+play.tell = (what, ride, ...more) => {
+  if (what === 'ride' && ride) born = Math.hypot(ride.matrix.elements[12] - q.x, ride.matrix.elements[14] - q.z);
+  return tell(what, ride, ...more);
+};
 for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
+  born = 1e9;
   try {
     play.enter('drive', { ride, x: q.x, z: q.z, y: solid.ground(q.x, q.z, 0).y, yaw, again: true });
     tick(1);
+    check(ride, 'is here from the first picture on', born < 25, `${born.toFixed(0)} m off`);
     check(ride, 'is at the wheel', play.mode === 'drive' && play.ride);
     tick(1.5, { gas: 1 });
-    const far = Math.hypot(play.me.x - q.x, play.me.z - q.z);
-    check(ride, 'drives off', far > 1, `${far.toFixed(1)} m`);
+    const gone = Math.hypot(play.me.x - q.x, play.me.z - q.z);
+    check(ride, 'drives off', gone > 1, `${gone.toFixed(1)} m`);
     tick(2.5, { brake: true });
     go(0.05, { use: true });
     tick(4);

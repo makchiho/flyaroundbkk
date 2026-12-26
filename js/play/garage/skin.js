@@ -48,8 +48,8 @@ void main() {
       vec4 D = uDent[i];
       if (D.w > .001) {
         vec3 q = p - D.xyz;
-        float k = exp(-dot(q, q) * 7.) * D.w, wave = sin(q.x * 23. + q.y * 31.) * sin(q.z * 27. - q.y * 17.);
-        p += uDentTo[i] * k * (1. + .35 * wave);
+        float k = exp(-dot(q, q) * 5.) * D.w, wave = sin(q.x * 23. + q.y * 31.) * sin(q.z * 27. - q.y * 17.);
+        p += uDentTo[i] * k * (1.5 + .6 * wave);
         n = normalize(n + q * k * 9. * abs(dot(n, uDentTo[i])) + vec3(wave, -wave, wave) * k * .8);
       }
     }
@@ -85,6 +85,29 @@ const own = (s) =>
     .replace(/vec3 local\(vec3 d\)[^\n]*/, 'vec3 local(vec3 d) { return d * uAx; }')
     .replace('float worn = .25 + .75 * fract(sd * 43.),', 'float worn = .15 + .35 * fract(sd * 43.) + uDirt * 2.4,')
     .replace('film = clamp(film * worn', 'film = clamp((film + uDirt * .22 * smoothstep(1.3, .5, y)) * worn');
+// Where it has been hit the sheet lies in folds, the lacquer is off along the ridges and the primer shows
+const CRUMPLE = `
+uniform vec4 uDent[4];
+float crumple(vec3 L, inout vec3 N) {
+  float k = 0.;
+  for (int i = 0; i < 4; i++) {
+    vec4 D = uDent[i];
+    if (D.w > .001) k = max(k, exp(-dot(L - D.xyz, L - D.xyz) * 6.) * min(D.w * 9., 1.3));
+  }
+  if (k < .02) return 0.;
+  vec3 a = ns(L.zy * 1.1 + L.x * .3).rgb - .5, b = ns(L.zy * vec2(3.7, 2.3) + L.x).gbr - .5;
+  N = normalize(N + (a * 2.4 + b * 1.1) * min(k, 1.));
+  vec4 q = ns(vec2(L.z + L.x, L.y * 6.) * 2.1);
+  return smoothstep(.55, .75, k * .75 + (q.g - .5) * .9 + (b.x * a.y) * 2.);
+}
+`,
+  SCAR = `if (scar > .01 && (m == 0 || m == 19)) {
+    vec3 bare = mix(vec3(.16, .155, .15), vec3(.42, .41, .39), ns(vL.zy * 5.).r);
+    s.a = mix(s.a, bare, scar * .85);
+    s.coat *= 1. - scar;
+    s.ro = mix(s.ro, .6, scar);
+  }
+  `;
 const BODY = (o) =>
   defs(o) +
   COMMON +
@@ -92,10 +115,13 @@ const BODY = (o) =>
   (o.cars ? CAR_HEAD + INSIDE + LAMPS + own(CAR) : '') +
   (o.bigs ? BIG_HEAD + INSIDE + LAMPS + BIG : '') +
   (o.bikes ? INSIDE + BIKE : '') +
-  MAIN.replace('else if (m == 1) pane(s, N, vl, d, fw, glass, shine);', '').replace(
-    'vec3 paint = vC.b',
-    'gVis = roofed(L, uSun * uAx);\n  s.ao *= uRoof.w > .1 && L.y < uRoof.w - .03 ? mix(.55, 1., smoothstep(1.1, .3, L.y)) : 1.;\n  vec3 paint = vC.b',
-  );
+  CRUMPLE +
+  MAIN.replace('else if (m == 1) pane(s, N, vl, d, fw, glass, shine);', '')
+    .replace(
+      'vec3 paint = vC.b',
+      'gVis = roofed(L, uSun * uAx);\n  s.ao *= uRoof.w > .1 && L.y < uRoof.w - .03 ? mix(.55, 1., smoothstep(1.1, .3, L.y)) : 1.;\n  float scar = crumple(L, N);\n  vec3 paint = vC.b',
+    )
+    .replace(/(vec3 refl = s\.ro)/, SCAR + '$1');
 // ---- inside: seats, dashboard, doors from within ----
 const TRIM_FS = `
 varying vec3 vP, vN, vL, vO;

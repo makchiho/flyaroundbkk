@@ -24,9 +24,12 @@ seconds. The server decides who hears what, how often, and that costs nothing.
 | 2 players side by side | 0.43 | 30 | 78 | 830 |
 | 30 within 300 m, everybody in everybody's sight | 1.06 | 31 | 191 | 340 |
 | 30 within 3 km, 40 % of them alone in the country | 0.25 | 31 | 46 | 1,420 |
+| 21 within 50 m, everybody walks or drives about | 1.12 | 26 | 202 | 320 |
+| 61 within 50 m, the same (a full hall in one square) | 1.00 | 25 | 180 | 360 |
 | 200 within 2.5 km, 20 % alone; each sees 40 others | 0.42 | 37 | 75 | 860 |
 
-An hour with two connections of 30 minutes adds 4 units. From the server: 10 messages and 0.4 kB a second for each player in the last row.
+An hour with two connections of 30 minutes adds 4 units. From the server: 10 messages and 0.4 kB a second for each player in the last
+row; 0.6 kB a second with 20 others within 50 m, 1.6 kB with 60 (57 messages): 5.6 MB for an hour in the thickest crowd there can be.
 
 ## The free plan
 - **By messages**: 340 to 1,400 hours of play a day, 860 in a normal mixture: 36 players round the clock, or 60 for 14 hours.

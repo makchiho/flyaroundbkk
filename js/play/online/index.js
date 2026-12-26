@@ -6,9 +6,9 @@ import { hooks } from '../../hooks.js';
 import { O, toCountry, toScene } from '../../land/frame.js';
 import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
-import { MODE, BIT, RIDERS, WHY } from './wire.js';
+import { MODE, BIT, RIDERS, WHY, wrap } from './wire.js';
 import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
-import { mine, forget, gesture, vehicle, kinds, onSome, me } from './me.js';
+import { mine, forget, gesture, doing, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
@@ -208,7 +208,7 @@ export const online = {
     if (Number.isInteger(i) && PHRASES[i]) {
       net.say(i);
       said = { words: words(PHRASES[i][1], PHRASES[i][2]), till: performance.now() + 4500 };
-      if (/wave|hello/.test(PHRASES[i][0]) && play.mode === 'foot') online.act('wave');
+      if (/wave|hello/.test(PHRASES[i][0])) online.act('wave');
     } else if (typeof i === 'string') {
       const [what, k] = i.split(' ');
       if (what === 'act') online.act(k);
@@ -217,7 +217,7 @@ export const online = {
   },
   act(name) {
     gesture(name);
-    play.act?.(name, GESTURES.find((g) => g[0] === name)?.[3] ?? 3);
+    if (play.mode === 'foot') play.act?.(name, GESTURES.find((g) => g[0] === name)?.[3] ?? 3);
   },
   get name() {
     return words(nameOf(S.name, 'en'), nameOf(S.name, 'th'));
@@ -307,8 +307,15 @@ export const online = {
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
+  // js/th/transit/together.js fills both in
   carrier: null,
   aboard: null,
+  /** what my hands do just now, for whoever moves my body while I sit: null or { act, t } */
+  get doing() {
+    return doing();
+  },
+  /** does another player sit there (x, y, z: the hips, in the scene)? first: only who has the older right to it than I, when both have sat down at once */
+  taken: (x, y, z, first) => others.taken(x, y, z, first ? net.tag : Infinity),
   clock,
   levels: others.levels,
   get traffic() {
@@ -330,7 +337,7 @@ function fromLink() {
 }
 const freeSeat = (o) => {
   const v = o.view;
-  if (!v?.on || !v.id || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
+  if (!v?.on || !v.id || v.craft || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
   const taken = new Set([...net.others.values()].filter((q) => q.host === o).map((q) => q.seat));
   for (let i = 1; i < others.seatsOf(v.id).length && i < 8; i++) if (!taken.has(i)) return i;
   return 0;
@@ -360,6 +367,7 @@ function people(dt) {
   others.settle(net.others, dt, ctx.E.camera.position, { carrier: online.carrier, hidden: (o) => no.has(o.tag), mine: own });
 }
 let slow = 0;
+const names = [];
 function now_and_then(dt) {
   const now = clock.now(),
     c = ctx.E.camera.position;
@@ -376,10 +384,19 @@ function now_and_then(dt) {
     g.seated = true;
     hud?.goal?.(g.E, g.N, nameOfOther(g.by));
   }
-  for (const o of net.others.values()) {
-    const v = o.view;
-    if (!v?.on || o.d > 60) continue;
-    v.seen = o.friend || solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97;
+  // whose name can be read: nobody behind a wall, and in every direction only the nearest, or the names of a crowd lie on top of each other
+  names.length = 0;
+  const says = (o) => o.sayTill > performance.now();
+  for (const o of [...net.others.values()]
+    .filter((q) => q.view?.on && q.d < 60)
+    .sort((p, q) => says(q) - says(p) || q.friend - p.friend || p.d - q.d)) {
+    const v = o.view,
+      far = Math.max(1, Math.hypot(v.x - c.x, v.z - c.z)),
+      side = Math.atan2(v.x - c.x, c.z - v.z),
+      up = (v.y + 2.1 - c.y) / far,
+      room = v.seen ? 0.2 : 0.24; // who has a name keeps it a little longer
+    v.seen = o.friend || (solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97 && !names.some(([a, u, high]) => up > u - 0.05 && up < u + high && Math.abs(wrap(a - side)) < room)); // prettier-ignore
+    if (v.seen || says(o)) names.push([side, up, says(o) ? 0.16 : 0.05]); // a bubble reaches higher than a name
   }
   if (!hud) import('../hud/index.js').then((h) => (hud = h.hud), () => (hud ??= {})); // prettier-ignore
   if (!purse) import('../hud/save.js').then((h) => (purse = h.purse), () => (purse ??= {})); // prettier-ignore
@@ -428,7 +445,7 @@ export function update(dt) {
     if (v?.on) ((p.E = v.x + O.x), (p.N = -v.z - O.z), (p.y = v.y - (o.host ? 0.8 : 0)));
     else ((p.E = o.s.E), (p.N = o.s.N), (p.y = o.s.y));
     p.d = o.d;
-    p.yaw = o.s.yaw;
+    p.yaw = v?.on ? v.yaw : o.s.yaw;
     p.friend = o.friend;
     p.colour = o.look.colour;
     p.away = o.s.mode === MODE.away; // looks at the map just now
@@ -445,7 +462,7 @@ export function update(dt) {
 export async function init(c) {
   // the clock is for everybody, with or without company
   if (!here) askTime();
-  if (!url || net || c.still) return null;
+  if (!url || net || (c.still && !query)) return null; // pictures have nobody else in them unless they ask for it
   ctx = c;
   ctx.mods ??= (await import('../../mods.js')).mods;
   net = new Net({ url, clock, secret, look: look() });

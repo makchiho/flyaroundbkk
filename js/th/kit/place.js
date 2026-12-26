@@ -66,7 +66,7 @@ export class Place {
     this.eye = [0, 1e6, 0];
     this.clock = 0;
     this.state = 'new';
-    this.tally = { far: 0, near: 0, parts: 0 };
+    this.tally = { far: 0, near: 0, close: 0, parts: 0 }; // triangles at levels 0, 1 and 2
     this.node = new THREE.Matrix4();
     this.pool = new Pool(
       this.look,
@@ -579,7 +579,7 @@ export class Place {
       p.m[level] = this.pool.part(p.k, level, o);
       this.unsorted = true;
       p.tris = o.tris;
-      this.tally.near += o.tris;
+      this.tally[level === 1 ? 'near' : 'close'] += o.tris;
     });
   }
   coarsen(p, level) {

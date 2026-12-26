@@ -176,6 +176,8 @@ export class Rig extends Thing {
       let N = w.k * w.comp + w.c * (vn > 0 ? 0.8 : 1.25) * vn;
       if (w.comp > full) N += w.k * 7 * (w.comp - full) + w.c * 1.5 * max(vn, 0); // on the rubber
       if (w.mate >= 0) N += w.k * (S.bar ?? 0.14) * (w.comp - this.wheels[w.mate].comp);
+      // pressed far into the ground (set down across a steep bank, a road that came late): it is lifted out, not shot out
+      if (w.comp > full && vn < -1) N = min(N, w.load * cl(3 + 2 * vn, 0, 1));
       w.N = N = cl(N, 0, w.load * 7);
       sum += N;
       on++;
