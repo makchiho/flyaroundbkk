@@ -36,8 +36,8 @@ Everything below ran on the last evening with the messages as they are now, and 
   too fast, wrong origin and old pages; `full`: the world is full, the day's share is used up; `halls`: several halls and their borders
 - `server/pages.mjs`: the real client twice, one device 47 s slow: walk, drive side by side at 60 km/h (0.3 to 0.4 m off), bump, phrase, the right seat on
   both sides, taxi with pay, photo, convoy, race, hide, play alone, room by link
-- `online-words`, `online-track`, `online-bodies` (225,000 frames, 20 kinds of vehicles in every make), `online-same`; `online-same map` last passed an
-  hour earlier, before the last two merges
+- `online-words`, `online-track`, `online-bodies` (225,000 frames, 20 kinds of vehicles in every make), `online-same` with and
+  without `map`, all after the last merge of `thailand`
 - 200 players were last measured before the look grew by 4 bytes (it is sent only when somebody changes clothes or vehicle)
 
 ## State of the picture
