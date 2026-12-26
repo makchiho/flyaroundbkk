@@ -1,5 +1,5 @@
 // Halls: ubosots, viharas, salas, cloisters, and what they are put together from. The front looks towards +z; 0 is the ground.
-import { roof, bracket, STYLE } from './roof.js';
+import { roof, bracket, STYLE, section, under } from './roof.js';
 import { indented, lotus, polygon, square, step } from './outline.js';
 import { buddha, throne } from './figures.js';
 const { max, min, round, abs, sin, cos, PI } = Math;
@@ -166,7 +166,8 @@ export function hall(g, o) {
     S.porch[0] ? (S.l / 2 + out - in1 - 0.25) / max(1, nf) : 0.06 * S.l,
     S.porch[1] ? (S.l / 2 + out + in0 - 0.25) / max(1, nb) : 0.06 * S.l,
   ];
-  const RO = roof(g, {
+  const RO = roof(R.mute ? new g.constructor(0) : g, {
+    // mute: only reckoned with; it is drawn in a part of its own
     style: S.style,
     w: half * 2,
     l: S.l + 2 * out,
@@ -318,19 +319,23 @@ export function cloister(
   const n = max(1, round(l / bay));
   platform(g.push().move(0, 0, d / 2), l, d, F, { moulded: false });
   g.pop();
-  g.push()
-    .move(0, F, 0)
-    .ink(...walls);
-  if (close) g.box(0, 0, -0.2, l, h + d * 0.55, 0.4, { no: 'Y' });
-  g.pop();
+  const y = F + h - 0.25,
+    O = { style, w: d + 1.6, l, y, h: d * 0.62, laps: 1, front: 0, back: 0, comb: 0, chofa: null, board: null, ...R };
+  if (close) {
+    // the wall at the back goes up to the underside of the roof, which falls away behind it, and no further
+    const T = O.section || section(O.w / 2, O.y, O.h, O.laps), a = under(T, d / 2), b = under(T, d / 2 + 0.4), x = l / 2; // prettier-ignore
+    g.push().ink(...walls);
+    g.quad([-x, F, 0], [x, F, 0], [x, a, 0], [-x, a, 0], { w: F }).quad([x, 0, -0.4], [-x, 0, -0.4], [-x, b, -0.4], [x, b, -0.4]); // prettier-ignore
+    g.quad([x, 0, 0], [x, 0, -0.4], [x, b, -0.4], [x, a, 0]).quad([-x, 0, -0.4], [-x, 0, 0], [-x, a, 0], [-x, b, -0.4]);
+    g.pop();
+  }
   for (let i = 0; i <= n; i++)
     g.at(-l / 2 + 0.25 + ((l - 0.5) * i) / n, F, d - 0.4, 0, 1, (g) => column(g, 0.2, h, { kind: 'square' }));
   if (image) for (let i = 0; i < n; i++) g.at(-l / 2 + ((i + 0.5) * l) / n, F, 0.75, 0, 1, (g) => image(g, i));
   g.push()
     .move(0, 0, d / 2)
     .turn(90);
-  const y = F + h - 0.25;
-  roof(g, { style, w: d + 1.6, l, y, h: d * 0.62, laps: 1, front: 0, back: 0, comb: 0, chofa: null, board: null, ...R });
+  roof(g, O);
   return g.pop();
 }
 /** a row of images' thrones and the like uses throne() of figures.js */

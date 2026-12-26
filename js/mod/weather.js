@@ -80,6 +80,7 @@ export function set(kind, seconds = 6) {
     current = kind;
     now.live = true;
     look = 0;
+    spot = null;
     cut = !seconds;
     return;
   }
@@ -102,24 +103,29 @@ const ease = (x, a, b) => {
 // ---- the weather of the place ----
 let look = 0,
   cut = false,
+  spot = null, // where the eye was, country metres
   air = null;
 function breathe(dt) {
   const [E, N] = toCountry(camera.position.x, camera.position.z);
   now.sec = clock.time();
-  if ((look -= dt) <= 0 || cut) {
+  // somewhere else altogether: that place has its own sky and streets
+  const come = !spot || Math.hypot(E - spot[0], N - spot[1]) > 3000;
+  if (come && spot) cut = true;
+  spot = [E, N];
+  if ((look -= dt) <= 0 || come || cut) {
     look = 0.5;
     air = climate(E, N, here.day, hour, now.sec);
+    if (cut || come) {
+      // whoever arrives finds the streets as wet as the last half hour has left them
+      now.wet = force.wet ?? 0;
+      if (force.wet === undefined)
+        for (let k = 0; k < 6; k++)
+          now.wet = Math.max(now.wet, Math.min(1, 2.2 * climate(E, N, here.day, hour, now.sec - k * 240).rain) * (1 - k / 7));
+    }
     // after a shower the wet ground steams and rags of cloud rise out of the forest, until the sun has dried it
     air.steam =
       0.9 * ease(now.wet, 0.3, 0.8) * (1 - ease(air.rain, 0.02, 0.12)) * ease(hour, 5.5, 8) * (1 - ease(hour, 18, 19.5));
     Object.assign(air, force);
-  }
-  if (cut) {
-    // whoever arrives finds the streets as wet as the last half hour has left them
-    now.wet = air.wet ?? 0;
-    if (air.wet === undefined)
-      for (let k = 0; k < 6; k++)
-        now.wet = Math.max(now.wet, Math.min(1, 2.2 * climate(E, N, here.day, hour, now.sec - k * 240).rain) * (1 - k / 7));
   }
   const slow = cut ? 1 : 1 - Math.exp(-dt / 4),
     quick = cut ? 1 : 1 - Math.exp(-dt / 1.2);

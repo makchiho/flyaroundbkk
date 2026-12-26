@@ -90,7 +90,11 @@ export class Place {
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
   /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
+<<<<<<< HEAD
    *  cast: false = no shadow of its own near by, which saves a mesh: for what lies flat on the ground or stands far out. The same for copies and moves */
+=======
+   *  cast: false = throws no shadow (water, mist) */
+>>>>>>> origin/thailand
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
     if (this.parts.length >= CHUNKS)

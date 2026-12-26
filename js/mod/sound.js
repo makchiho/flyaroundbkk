@@ -19,7 +19,8 @@
 //                              a story: hit, miss, gate, found, nothing, shutter, lock, bell, train, rocket, gibbon ... (NOISES below)
 //   cue(mood, 'music')         music under the story until the next mood or cue('none', 'music'); the moods are in js/play/radio/score.js
 //   cue(tune, { bpm, beats: [[beat, key]], rounds })   what is to be pressed in time, played: four beats of counting, then the bars
-//   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i), volume(v), now() -> { station, th, title, by }, list
+//   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i | id), volume(v), now() -> { station, th, title, by }, list
+//                              the stations that stories give are read from play.story.book.s.radio, once a second or so
 //
 // This file listens to the world: where the ear is, what is around, what the weather does. The desk itself is js/sound/mixer.js, what a
 // place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
@@ -592,6 +593,7 @@ export function update(dt, eye) {
     survey(now, up, under);
     famous(ear, now);
     others(ear);
+    radio.given(game.story?.book?.s?.radio);
   }
   calls(ear);
   struck(ear, under);
