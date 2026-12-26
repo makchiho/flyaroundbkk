@@ -185,7 +185,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
     // never under the ground, and a hand above the water
     const g = solid.ground(v.x, v.z, v.y - 0.9),
-      floor = Math.max(g.y + 0.22, g.water !== null && !w.under ? g.water + 0.2 : -1e9);
+      dives = w.under ?? null,
+      floor = Math.max(g.y + 0.22, g.water !== null && dives === null ? g.water + 0.2 : -1e9);
+    if (dives !== null && v.y > dives - 0.3) v.y = dives - 0.3; // it goes under with the diver
     if (v.y < floor) v.y = floor;
   }
   v.rx = pitch + (inside ? w.tip || 0 : 0); // tip: how far what one sits in points up

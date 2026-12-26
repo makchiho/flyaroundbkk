@@ -1302,6 +1302,7 @@ function probe(tops) {
 const dry = () => probes.length > 0 && round - wetAt > 12;
 let mirror,
   fresh = false, // it shows this place
+  afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
 const shores = [], // the outline of all water, by square
@@ -1345,6 +1346,16 @@ function drawMirror(focus, cut) {
       return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
     };
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
+  // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
+  // itself, and the walls that rise from it are drawn whole.
+  if (e.y < 0.02 !== afloat) {
+    afloat = !afloat;
+    for (const b of [...shores, ...probes]) {
+      b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
+      b.matrixWorldNeedsUpdate = true;
+    }
+    for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
+  }
   if (e.y < 30 !== low) {
     low = !low;
     lanes.forEach((f) => f());
