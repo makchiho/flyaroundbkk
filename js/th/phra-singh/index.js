@@ -9,6 +9,7 @@ import { roof } from '../kit/roof.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { balustrade, circle, deva, eyebrow, fence, hedge, incense, lanternStrings, monk, parasol, rect, relic, stairs, vihara, waist } from '../lanna/index.js'; // prettier-ignore
+import { leaves, relaid, trodden } from '../lanna/wear.js';
 export { place } from './place.js';
 const WHITE = ['wash', 0xf6f2e8, { age: 0.22, glow: 0.7 }],
   CLAY = 0x8f4b34; // the roofs: small flat tiles of fired clay, gone brown
@@ -18,7 +19,7 @@ export function build(P) {
   ground(P);
 
   // ---- the great hall of 1925, the first thing one sees from the street ----
-  P.part('great hall', { near: 240, close: 10 }, function* (g) {
+  P.part('great hall', { near: 240, close: 5 }, function* (g) {
     const o = { w: 14.7, l: 44, floor: 1.5, wall: 6.4, bays: 11, porch: [2, 1], front: 3, back: 1, steps: 0, altar: false, walls: WHITE, inner: ['wash', 0xf2ead8, { age: 0.15 }], columns: { r: 0.36, mat: 'stencil', colour: 0x7a1a12 }, windows: { w: 1.5, h: 2.7, y: 1.3 }, doors: { w: 2.1, h: 3.9 }, brow: 1.25, frame: { crown: 'flame', skin: 'gold' }, floorMat: ['tiles', 0xb9a58c, { age: 0.2 }] }; // prettier-ignore
     const H = vihara(g, { ...o, roof: { h: 8.9, front: 2, back: 1, field: CLAY, board: 'gold', comb: 0.6, gable: 'gable', ground: 0x6e1712, head: 5.6, bands: 3, age: 0.4, chofaHeight: 2.6, capColour: 0xefe8da } }); // prettier-ignore
     yield;
@@ -209,6 +210,14 @@ export function build(P) {
 
 // ---- the ground: light slabs before and round the halls, lawns under the trees, brick round the chedi ----
 function ground(P) {
+  relaid(P, 'slabs laid anew', [-14, 15, 21, 60], 40, {
+    colour: 0xc2b8a6,
+    y: 0.072,
+    keep: (x, z) => Math.hypot(x - 0.4, z - 38.6) > 8,
+  });
+  relaid(P, 'slabs laid anew behind', [-33, -55, 24, -32], 34, { colour: 0xb9ab98, y: 0.072, seed: 5 });
+  trodden(P, 'ways in the forecourt', [[[-34.2, 40], [-25, 44], [-14.9, 50.5]], [[21.8, 45], [27, 50], [33, 57]]], { y: 0.128 }); // prettier-ignore
+  trodden(P, 'ways in the grass', [[[31, 13.4], [31.6, 1.7]], [[31.4, -1.7], [32, -10], [30, -34], [31.6, -60]]], { y: 0.038 }); // prettier-ignore
   P.part('court', { solid: false, near: 200 }, (g) => {
     P.paving(g, rect(-37, -106, 38.5, 61), { mat: 'lawn', ink: { p: 0.2 }, lift: 0.03 });
     P.paving(g, rect(-37, 14, 38.5, 60.2), { mat: 'slabs', colour: 0xc2b8a6, ink: { age: 0.35 }, lift: 0.06 });
@@ -331,7 +340,9 @@ const SAY = [['สติมา ปัญญาเกิด', 'WITH MINDFULNESS C
 const GROVE = [['tamarind', 29, -54, 13], ['mango', 33, -63, 11], ['angsana', 28.5, -72, 15], ['tamarind', 34, -81, 13], ['mango', 28, -88, 10], ['rain', 18, -90, 15]]; // prettier-ignore
 function trees(P) {
   for (const [k, x, z, h] of GROVE) P.tree(k, x, z, h, { wide: 5 });
-  for (const [k, x, z, h, wide = 4] of [['rain', 30, 6, 16, 6], ['angsana', 29, -9, 14, 5], ['angsana', 30, -24, 13], ['mango', 32, -38, 10], ['frangipani', 24, 47, 5], ['frangipani', 31, 55, 5.4], ['shower', 28, 51, 7.5], ['angsana', -30, 52, 12, 5], ['mango', -20, 53, 9], ['shower', -31, 37, 9], ['frangipani', -18, 36, 5], ['tamarind', -32, 8, 12], ['tamarind', -32, -4, 13], ['mango', -32, -17, 11], ['frangipani', -15, -52, 5], ['frangipani', -14.6, -66, 5], ['frangipani', -14.8, -80, 4.8], ['mango', -29, -92, 10], ['tamarind', -12, -103, 12], ['bamboo', 10, -103, 9], ['angsana', 30, -100, 14]]) P.tree(k, x, z, h, { wide }); // prettier-ignore
+  const TREES = [['rain', 30, 6, 16, 6], ['angsana', 29, -9, 14, 5], ['angsana', 30, -24, 13], ['mango', 32, -38, 10], ['frangipani', 24, 47, 5], ['frangipani', 31, 55, 5.4], ['shower', 28, 51, 7.5], ['angsana', -30, 52, 12, 5], ['mango', -20, 53, 9], ['shower', -31, 37, 9], ['frangipani', -18, 36, 5], ['tamarind', -32, 8, 12], ['tamarind', -32, -4, 13], ['mango', -32, -17, 11], ['frangipani', -15, -52, 5], ['frangipani', -14.6, -66, 5], ['frangipani', -14.8, -80, 4.8], ['mango', -29, -92, 10], ['tamarind', -12, -103, 12], ['bamboo', 10, -103, 9], ['angsana', 30, -100, 14]]; // prettier-ignore
+  for (const [k, x, z, h, wide = 4] of TREES) P.tree(k, x, z, h, { wide });
+  leaves(P, [...GROVE, ...TREES], (x, z) => (z > 32 && z < 57.5 && ((x > 21.4 && x < 33.4 && z > 44) || (x > -34.6 && x < -14.5)) ? 0.125 : z > 14 || Math.abs(x) < 20 ? 0.065 : 0.035)); // prettier-ignore
   P.part('proverbs', { near: 70, solid: false }, (g) =>
     GROVE.forEach(([, x, z, h], i) =>
       g.at(x, 1.55, z, [-100, -80, -95, -110, -60, 20][i], 1, (g) =>
