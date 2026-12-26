@@ -241,7 +241,7 @@ const LIST = {
     const w = 8, r = 8, y0 = v * r, j = floor(y0), y = y0 - j, x0 = u * w + (j & 1 ? 0.5 : 0), i = floor(x0), x = x0 - i, id = hash(((i % w) + w) % w, ((j % r) + r) % r, 151), n = fbm(u, v, 24, 24, 2, 152), e = min(x, 1 - x), lip = ss(0, 0.07, y), g = ss(0.015, 0.06, e); // prettier-ignore
     return [
       (0.011 * (1 - y) + 0.004) * lip * g + (id - 0.5) * 0.007 * (x - 0.5) + 0.003 * n,
-      0.5 + (id - 0.5) * 0.42 - 0.2 * ss(0.8, 1, y) + (n - 0.5) * 0.16,
+      0.52 + (id - 0.5) * 0.3 - 0.42 * ss(0.74, 1, y) + 0.1 * ss(0.16, 0.05, y) + (n - 0.5) * 0.16, // in the shade of the course above; thin glaze on the lip
       1 - lip * g,
     ];
   },
@@ -356,8 +356,16 @@ const LIST = {
   },
   // ---- wood ----
   planks: (u, v) => {
-    const w = 10, i = floor(u * w), x = fr(u * w), o = hash(i, 1, 251), y = fr(v + o), j = y < 0.5 ? 0 : 1, id = hash(i, j, 252), g = fbm(u, v + id, 70, 3, 4, 253), k = fbm(u, v, 20, 2, 3, 254), e = min(min(x, 1 - x) / w, min(y % 0.5, 0.5 - (y % 0.5)) * 1.4), c = ss(0.0008, 0.004, e); // prettier-ignore
-    return [0.005 * c + 0.004 * g + 0.004 * (id - 0.5) * x, 0.48 + (id - 0.5) * 0.36 + (g - 0.5) * 0.5 + (k - 0.5) * 0.3, 1 - c];
+    const w = 10, i = floor(u * w), x = fr(u * w), o = hash(i, 1, 251), y = fr(v + o), j = y < 0.5 ? 0 : 1, id = hash(i, j, 252), y1 = y - j * 0.5; // prettier-ignore
+    // in metres on the board: a knot in every third one, with the grain parting round it, and two nails at each end
+    const kx = (x - 0.3 - 0.4 * hash(i, j, 255)) * 0.16, ky = (y1 - 0.1 - 0.3 * hash(i, j, 256)) * 3.2, has = hash(i, j, 257) < 0.36 ? 1 : 0, d = hypot(kx, ky * 0.55), part = has * exp(-((d / 0.035) ** 2)); // prettier-ignore
+    const nail = min(hypot((abs(x - 0.5) - 0.26) * 0.16, (y1 - 0.011) * 3.2), hypot((abs(x - 0.5) - 0.26) * 0.16, (y1 - 0.489) * 3.2)), n = ss(0.0075, 0.004, nail); // prettier-ignore
+    const g = fbm(u + (kx > 0 ? -1 : 1) * part * 0.011, v + id, 70, 3, 4, 253), k = fbm(u, v, 20, 2, 3, 254), e = min(min(x, 1 - x) / w, min(y1, 0.5 - y1) * 1.4), c = ss(0.0008, 0.004, e), heart = has * ss(0.016, 0.007, d + (g - 0.5) * 0.006); // prettier-ignore
+    return [
+      0.005 * c + 0.004 * g + 0.004 * (id - 0.5) * x - 0.0025 * n + 0.0015 * heart,
+      0.48 + (id - 0.5) * 0.36 + (g - 0.5) * 0.5 + (k - 0.5) * 0.3 - 0.34 * heart - 0.1 * part - 0.4 * n,
+      1 - c,
+    ];
   },
   weave: (u, v) => {
     const n = 16, x = u * n, y = v * n, i = floor(x), j = floor(y), over = (i + j) & 1, fx = fr(x) - 0.5, fy = fr(y) - 0.5, id = over ? hash(i, 3) : hash(j, 4), a = over ? fx : fy, b = over ? fy : fx; // prettier-ignore

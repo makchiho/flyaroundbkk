@@ -65,10 +65,10 @@ export const SKIN = {
     float heavy = smoothstep(.12, .7, uRain), x = vW.x * 5.2, c = floor(x), r = fract(sin(c * 12.99 + seed * 91.7) * 43758.5), y = vL.y;
     float beat = uTime * (1.1 + .5 * r) + r * 9., fall = fract(y * (.42 + .2 * r) + beat);
     float whole = smoothstep(.35, .9, heavy * (.55 + .6 * r)), dash = mix(smoothstep(.78, .92, fall) * smoothstep(1., .95, fall), .55 + .45 * ns(vec2(x * .02, y * .10 + beat * .5)).r, whole);
-    float wide = max(px * 2.2, .012 + .02 * whole * r), d = abs(fract(x) - .5 - .12 * sin(y * 2. + r * 6.)) / 5.2;
-    float a = heavy * step(.25, r) * dash * smoothstep(wide, wide * .3, d) * min(1., .03 / max(px * 2.2, .001));
+    float bead = .35 + .65 * smoothstep(.35, .75, ns(vec2(x * .02 + r, y * .22 + beat * 1.4)).g), wide = max(px * 1.6, (.0035 + .006 * whole * r) * bead), d = abs(fract(x) - .5 - .10 * sin(y * 1.3 + beat * .7 + r * 6.) * r) / 5.2;
+    float a = heavy * step(.25, r) * dash * smoothstep(wide, wide * .3, d) * min(1., .012 / max(px * 1.6, .001)) * mix(.55, 1., bead);
     if (a < g0 * .9 + .05) discard;
-    alb = vec3(.55, .60, .62); ro = .08; ao = 1.;
+    alb = vec3(.36, .40, .42) * (.5 + bead); ro = .05; ao = 1.;
   }`,
 };
 void [max, min];
