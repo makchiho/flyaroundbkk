@@ -279,6 +279,7 @@ void main() {
   gWet = (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
+    if (uRefl < -.5) discard; // not in its own mirror
     vec2 w = vL.xz;
     vec2 s = (ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10;
     s += uRain > .001 ? ripple(w) * .12 * (1. - smoothstep(8., 30., dist)) : vec2(0.);

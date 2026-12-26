@@ -462,10 +462,10 @@ function* traced(D) {
     }
     const H = a[r0 * 5 + 4],
       q = a[r0 * 5 + 3],
-      kind = Math.floor(q);
+      kind = Math.floor(q) % 16; // the style of low houses lies above it
     // shophouses and the lowest blocks are dressed with the rest of the low city
     if (area > 130 && ((kind === 2 && H > 13) || ((kind === 3 || kind === 4 || kind === 6) && H > 9)))
-      yield { w0, r0, t0, t1: t, area, H, kind, seed: q - kind, y: D.poly.ag ? D.poly.ag[r0 * 2] : 0 };
+      yield { w0, r0, t0, t1: t, area, H, kind, seed: q - Math.floor(q), y: D.poly.ag ? D.poly.ag[r0 * 2] : 0 };
   }
 }
 // a roof of any outline: things stand square to its longest wall, all four corners on solid roof

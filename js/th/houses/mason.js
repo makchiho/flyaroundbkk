@@ -33,7 +33,8 @@ export const M = {
   mesh: 22, //    chain link and mosquito net: size in mm
   flame: 23,
 };
-const lin = (c) => (typeof c === 'number' ? [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2] : c);
+const lin = (c) =>
+  typeof c === 'number' ? [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2] : c;
 const byte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
 export class Mason {
