@@ -3,13 +3,15 @@
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
 import { MIRROR_GLSL } from './mirror.js';
-// uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] sea, [1] rivers and lakes
+// uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
-uniform vec3 uMurk[2], uBody[2];
+uniform vec3 uMurk[3], uBody[3];
+uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
+float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
 float fresh(float level) { return smoothstep(.25, .8, abs(level)); }
 // what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
-vec3 bedLight(float depth, float level) {
-  vec3 k = mix(uMurk[0], uMurk[1], fresh(level));
+vec3 bedLight(vec2 xz, float depth, float level) {
+  vec3 k = mix(mix(uMurk[0], uMurk[2], andaman(xz)), uMurk[1], fresh(level));
   return exp(-(k - min(k.r, min(k.g, k.b))) * depth * 2.1);
 }
 `;
@@ -98,11 +100,11 @@ void main() {
   if (uHills > .5 && F > .04 && d < 12000.) {
     vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
     float a = 4. + 14. * ign(), hit = 0., y = 0.;
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 6; i++) {
       vec3 P = vP + q * a;
-      float gr = landH(P.xz), up = gr + min(8., max(gr - vP.y, 0.));
+      float gr = landR(P.xz), up = gr + min(8., max(gr - vP.y, 0.));
       if (hit < .5 && up > P.y && gr > vP.y + .3) { hit = a; y = gr; }
-      a *= 1.75;
+      a *= 2.4;
     }
     if (hit > .5) {
       vec3 c = groundTint(vP.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
@@ -114,9 +116,15 @@ void main() {
   r = mix(r, near_.rgb, near_.a);
   r *= 1. + 1.3 * uNight;
   // its own colour; the picture from space knows where rivers bring mud and where the bay is green
-  vec3 murk = mix(uMurk[0], uMurk[1], still), body = mix(uBody[0], uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
+  float west = andaman(vP.xz);
+  vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
+  // silt of the great rivers in front of Bangkok, whose own water goes on from here
+  float silt = 1. - smoothstep(2000., 45000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.)));
+  silt *= silt * (1. - still);
+  murk = mix(murk, vec3(1.1, .9, 1.2), silt);
+  body = mix(body, vec3(.106, .087, .048), silt);
   float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
   float sh = shadow(vP, vec3(0., 1., 0.)) * cloudSh(vP.xz);
   vec2 sd = uSun.xz / max(length(uSun.xz), .1);

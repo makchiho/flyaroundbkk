@@ -30,6 +30,7 @@ void main() {
   vec3 z = abs(iB.xyz) * iD.w;
   p *= z;
   n = normalize(n / max(z, vec3(1e-4)));
+  if (iB.x < 0.) p.x = -p.x, n.x = -n.x;     // the other way round, as in a mirror
   float q = cos(iA.w), r = sin(iA.w);
   if (iB.y < 0.) p.xz += p.y * iD.xy;        // what stands leans
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright
@@ -300,7 +301,7 @@ void main() {
     // printed: vinyl, reflecting foil, paper behind plastic
     a = pow(at.z > .5 ? named : ink, vec3(2.2));
     int b = m - 33;
-    if (back) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
+    if (back && b != 4) a = vec3(.30, .31, .32) * (.8 + .3 * n.r);
     else e = a * uNight * (b == 0 || b > 5 ? .55 * smoothstep(160., 30., d) + .10 : b == 3 ? 1.5 : .22 + own * .5);
     a *= .92 + .12 * n.r;
     a = mix(a, a * vec3(.72, .68, .60), smoothstep(.55, .85, n.g) * .45);

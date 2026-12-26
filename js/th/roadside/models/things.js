@@ -1,0 +1,204 @@
+// Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
+import { M, TINT, rnd, pick, print, wheel, heap, basket, crate, bottle, STEEL, WHITE, BLACK, umbrella } from './parts.js';
+const CONC = 0xb3aea2,
+  LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
+// body of a car from its side outline: stations along x with [bottom, top, half width]
+const loft = (f, col, rows, mat = M.sheen, pw = 5) => f.ink(col, mat).hull(rows.map(([x, lo, hi, w]) => [x, (lo + hi) / 2, w, (hi - lo) / 2]), 14, true, pw); // prettier-ignore
+// a pick-up as half the country drives it; nose to +x; gives the height of the bed
+function pickup(f, col) {
+  loft(f, col, [[-2.55, 0.5, 0.98, 0.84], [-2.5, 0.45, 1.02, 0.88], [-1.0, 0.42, 1.02, 0.9], [0.2, 0.4, 1.02, 0.9], [1.6, 0.42, 1.02, 0.9], [2.3, 0.45, 0.94, 0.86], [2.52, 0.5, 0.8, 0.78]]); // prettier-ignore
+  loft(f, col, [[-0.92, 0.98, 1.06, 0.84], [-0.78, 0.98, 1.68, 0.7], [0.3, 0.98, 1.72, 0.7], [0.55, 0.98, 1.66, 0.7], [1.2, 0.98, 1.06, 0.8]], M.sheen, 4); // prettier-ignore
+  f.ink(0x1a2226, M.glass);
+  for (const s of [-1, 1]) f.quad([-0.68, 1.06, s * 0.835], [0.98, 1.06, s * 0.82], [0.5, 1.58, s * 0.745], [-0.62, 1.58, s * 0.735]);
+  f.quad([1.17, 1.08, -0.68], [1.17, 1.08, 0.68], [0.62, 1.63, 0.6], [0.62, 1.63, -0.6]).quad([-0.94, 1.08, 0.66], [-0.94, 1.08, -0.66], [-0.82, 1.6, -0.58], [-0.82, 1.6, 0.58]);
+  // open bed: a floor and dark inner walls above the painted flank
+  f.ink(0x23262a, M.paint).box(-1.72, 1.0, 0, 1.52, 0.03, 1.56);
+  f.ink(col, M.sheen);
+  for (const s of [-1, 1]) f.box(-1.72, 1.0, s * 0.82, 1.6, 0.26, 0.07, { r: 0.015 });
+  f.box(-2.5, 1.0, 0, 0.06, 0.26, 1.66, { r: 0.015 }).box(-0.96, 1.0, 0, 0.06, 0.26, 1.66);
+  for (const x of [-1.72, 1.56]) for (const s of [-1, 1]) {
+    f.ink(0x0c0d0e, M.dark).disc(x, 0.42, s * 0.905, 0.43, 0, 18);
+    wheel(f, x, 0.36, s * 0.83, 0.36, 0.22, 6);
+  }
+  f.ink(0x17191b, M.plastic).box(2.45, 0.42, 0, 0.18, 0.16, 1.6, { r: 0.03 }).box(-2.6, 0.42, 0, 0.12, 0.14, 1.6, { r: 0.03 });
+  for (const s of [-1, 1]) {
+    f.ink(0xe9f0f2, M.glass).box(2.42, 0.72, s * 0.62, 0.14, 0.15, 0.34, { r: 0.03 }).ink(0xb01c14, M.reflex).box(-2.55, 0.72, s * 0.76, 0.05, 0.28, 0.12);
+    f.ink(0x17191b, M.plastic).box(0.98, 1.05, s * 0.98, 0.1, 0.13, 0.16, { r: 0.02 }).box(0.0, 0.9, s * 0.905, 0.14, 0.03, 0.02);
+  }
+  print(f, 2.545, 0.52, 0, 0.36, 0.14, 0, 'tag', 12);
+  print(f, -2.665, 0.52, 0, 0.36, 0.14, 1, 'tag', 13);
+  return 1.03;
+} // prettier-ignore
+export const THINGS = {
+  // ---- planting ----
+  // bougainvillea on the strip in the middle: a loose bush, more blossom than leaf
+  bougain: (f) => {
+    const R = rnd(5);
+    f.ink(0x6a5c4a, M.bark);
+    for (let i = 0; i < 5; i++) f.rod([R.in(-0.15, 0.15), 0, R.in(-0.1, 0.1)], [R.in(-0.7, 0.7), 1.0, R.in(-0.35, 0.35)], 0.03, 0.012, 5);
+    f.ink(0, M.leaf);
+    f.leaves(0, 0.62, 0, 0.82, 0.5, 0.5, 130, 0.17, LEAF, 3, 0.4).leaves(-0.4, 0.95, 0.05, 0.5, 0.36, 0.4, 100, 0.15, [TINT, TINT, TINT, 0x4f8238], 4, 0.3);
+    f.leaves(0.42, 0.9, -0.03, 0.55, 0.4, 0.42, 110, 0.15, [TINT, TINT, TINT, 0x4f8238], 9, 0.3).leaves(0, 1.15, 0, 0.42, 0.3, 0.34, 80, 0.15, [TINT, TINT, 0x4f8238], 12, 0.3);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05;
+      f.leaves(Math.cos(a) * 0.95, 1.25 + (i % 3) * 0.12, Math.sin(a) * 0.45, 0.12, 0.2, 0.12, 12, 0.13, [TINT], i + 20, 0.4);
+    }
+  }, // prettier-ignore
+  // a tree clipped into balls, one above the other
+  topiary: (f) => {
+    f.ink(0x6a5c4a, M.bark).tube([[0, 0, 0], [0.06, 0.6, 0.02], [-0.04, 1.2, 0], [0.03, 1.9, -0.02], [0, 2.4, 0]], [0.07, 0.06, 0.05, 0.04, 0.03], 7);
+    for (const [x, y, z, r] of [[0, 2.55, 0, 0.36], [0.5, 1.85, 0.06, 0.29], [-0.52, 1.62, -0.05, 0.31], [0.46, 1.12, -0.12, 0.3], [-0.4, 0.95, 0.14, 0.27]]) {
+      if (x) f.ink(0x6a5c4a, M.bark).rod([0, y - 0.3, 0], [x, y, z], 0.03, 0.02, 5);
+      f.ink(0x2f5426, M.leaf).ball(x, y, z, r * 0.92, r * 0.8, r * 0.92, 9).leaves(x, y, z, r, r * 0.88, r, 85, 0.1, LEAF, x * 9 + 7, 0.12);
+    }
+  }, // prettier-ignore
+  // two metres of clipped hedge
+  hedge: (f) => {
+    f.ink(0x2f5426, M.leaf).box(0, 0, 0, 2.02, 0.62, 0.5, { top: 0.98 });
+    const R = rnd(8);
+    f.ink(0, M.leaf);
+    for (let i = 0; i < 6; i++) f.leaves(-0.85 + i * 0.34, 0.36, 0, 0.27, 0.33, 0.31, 46, 0.1, R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c], i + 2, 0.1);
+  },
+  // concrete bowl with a plant
+  planter: (f) => {
+    f.ink(CONC, M.concrete).lathe([[0.3, 0], [0.34, 0.04], [0.42, 0.4], [0.46, 0.44], [0.46, 0.5], [0.4, 0.5], [0.38, 0.42]], 16);
+    f.ink(0x4a3524, M.earth).disc(0, 0.43, 0, 0.39, 0, 12, 'y').ink(0, M.leaf).leaves(0, 0.78, 0, 0.42, 0.36, 0.42, 110, 0.17, [TINT, ...LEAF], 6, 0.5);
+  }, // prettier-ignore
+  // ---- parked ----
+  // the family scooter; nose to +x, on its side stand
+  scooter: (f) => {
+    f.push().tilt(0.13);
+    for (const [x, r] of [[0.62, 0.28], [-0.62, 0.28]]) wheel(f, x, r, 0, r, 0.085, 5);
+    f.ink(TINT, M.sheen);
+    // apron, footboard, tail
+    f.hull([[0.16, 0.34, 0.12, 0.05], [0.3, 0.42, 0.17, 0.1], [0.44, 0.66, 0.17, 0.18], [0.5, 0.86, 0.13, 0.12], [0.53, 0.96, 0.07, 0.04]], 10, true, 3);
+    f.hull([[-0.86, 0.72, 0.05, 0.03], [-0.76, 0.7, 0.11, 0.07], [-0.4, 0.6, 0.15, 0.13], [-0.1, 0.5, 0.14, 0.15], [0.0, 0.42, 0.11, 0.1]], 10, true, 3);
+    f.hull([[0.36, 0.56, 0.07, 0.03], [0.56, 0.6, 0.075, 0.035], [0.82, 0.55, 0.06, 0.03], [0.93, 0.44, 0.05, 0.02]], 8, true, 3);
+    f.ink(0x17191b, M.plastic).box(0.12, 0.27, 0, 0.46, 0.05, 0.27, { r: 0.015 }).hull([[-0.72, 0.8, 0.09, 0.03], [-0.5, 0.8, 0.13, 0.055], [-0.15, 0.76, 0.13, 0.06], [0.03, 0.74, 0.08, 0.04]], 10, true, 3);
+    f.box(-0.35, 0.24, 0.0, 0.42, 0.22, 0.18, { r: 0.03 }).hull([[-0.95, 0.4, 0.04, 0.012], [-0.7, 0.62, 0.05, 0.015], [-0.4, 0.62, 0.04, 0.01]], 7);
+    f.ink(0x55595b, M.steel).rod([0.62, 0.28, 0.07], [0.47, 0.72, 0.06], 0.018, undefined, 6).rod([0.62, 0.28, -0.07], [0.47, 0.72, -0.06], 0.018, undefined, 6).rod([0.47, 0.72, 0], [0.4, 1.0, 0], 0.022, undefined, 6);
+    f.ink(TINT, M.sheen).hull([[0.3, 1.0, 0.06, 0.03], [0.4, 1.03, 0.13, 0.065], [0.5, 0.99, 0.11, 0.05]], 9, true, 3).ink(0xe9f0f2, M.glass).ball(0.5, 0.99, 0, 0.03, 0.045, 0.075, 8).ink(0xb01c14, M.reflex).box(-0.87, 0.68, 0, 0.03, 0.06, 0.13);
+    f.ink(0x17191b, M.rubber).rod([0.38, 1.03, 0.12], [0.3, 1.05, 0.34], 0.017, undefined, 6).rod([0.38, 1.03, -0.12], [0.3, 1.05, -0.34], 0.017, undefined, 6);
+    for (const s of [-1, 1]) f.ink(0x55595b, M.steel).rod([0.38, 1.05, s * 0.2], [0.42, 1.24, s * 0.27], 0.005, undefined, 4).ink(0x17191b, M.glass).ball(0.42, 1.28, s * 0.28, 0.012, 0.045, 0.062, 7);
+    f.ink(0xb9bfc1, M.chrome).rod([-0.2, 0.26, -0.13], [-0.78, 0.36, -0.15], 0.032, 0.042, 9, true).rod([0.0, 0.26, 0.1], [0.08, -0.02, 0.24], 0.01, undefined, 5);
+    print(f, -0.92, 0.55, 0, 0.19, 0.13, 1, 'tag', 12);
+    f.pop();
+  }, // prettier-ignore
+  // a pick-up that sells fruit from its bed
+  fruitTruck: (f) => {
+    const y = pickup(f, TINT);
+    heap(f, -2.05, y, 0, 0.72, 1.4, 0.05, [0xf08a1c, 0xe87a14, 0xf59a2c], { rows: 5 });
+    heap(f, -1.35, y, 0, 0.66, 1.4, 0.045, [0x7ab04a, 0xe2bb2a, 0x9ac45a], { rows: 5, sx: 1.4 });
+    f.ink(STEEL, M.steel);
+    for (const x of [-2.45, -1.0]) for (const s of [-1, 1]) f.rod([x, 1.2, s * 0.8], [x, 2.15, s * 0.8], 0.016, undefined, 5);
+    f.ink(0x2f6ea8, M.cloth).sheet([-2.75, 2.12, 1.15], [-0.85, 2.12, 1.15], [-0.85, 2.16, -0.95], [-2.75, 2.16, -0.95], 4, 7, (u, v) => [0, 0.16 * Math.sin(v * 3.14) - 0.04 * Math.sin(u * 9), 0]);
+    print(f, -1.72, 1.28, 0.95, 1.4, 0.44, 2, 'stall', 10);
+    f.ink(0xd8d4c8, M.card).box(-1.72, 1.05, 0.935, 1.44, 0.47, 0.012);
+    print(f, -2.2, 1.62, 0.72, 0.34, 0.13, 2, 'tag', 3);
+    umbrella(f, -3.2, 0.5, 2.3, 1.1, 0xc8321e, 0xf2c21c);
+    basket(f, -2.0, 0, 1.25, 0.24, 0.24);
+    heap(f, -2.0, 0.14, 1.25, 0.34, 0.34, 0.045, [0xf08a1c, 0xe87a14], { rows: 3 });
+  }, // prettier-ignore
+  pickup: (f) => void pickup(f, TINT),
+  // ten wheels and twelve tonnes of cane, in the cold season; nose to +x
+  caneTruck: (f) => {
+    const R = rnd(4);
+    loft(f, TINT, [[2.35, 0.72, 2.5, 1.16], [2.5, 0.7, 2.68, 1.18], [3.6, 0.7, 2.7, 1.18], [4.0, 0.7, 2.0, 1.16], [4.12, 0.72, 1.4, 1.12]], M.sheen, 6);
+    f.ink(0x1a2226, M.glass).quad([4.02, 1.78, -1.0], [4.02, 1.78, 1.0], [3.68, 2.52, 0.94], [3.68, 2.52, -0.94]);
+    for (const s of [-1, 1]) f.quad([2.75, 1.72, s * 1.19], [3.75, 1.72, s * 1.19], [3.52, 2.42, s * 1.19], [2.75, 2.42, s * 1.19]);
+    f.ink(0x23262a, M.paint).box(-0.9, 0.82, 0, 6.6, 0.24, 1.0).ink(0x9a6b3c, M.wood).box(-1.0, 1.06, 0, 6.6, 0.1, 2.4);
+    f.ink(0xd8a01c, M.paint);
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) f.box(-4.2 + i * 0.92, 1.0, s * 1.22, 0.09, 2.3, 0.07);
+    for (const y of [1.4, 2.2]) for (const s of [-1, 1]) f.box(-1.0, y, s * 1.24, 6.6, 0.12, 0.05);
+    for (const x of [3.0, -2.2, -3.5]) for (const s of [-1, 1]) wheel(f, x, 0.5, s * 0.98, 0.5, 0.34, 6);
+    // the load: stalks lengthwise, their ends and dry leaves sticking out
+    f.ink(0x6a6a34, M.dark).box(-1.0, 1.16, 0, 6.5, 2.35, 2.24, { top: 0.98, topZ: 0.9 });
+    const n = f.q < 1 ? 240 : f.q < 2 ? 110 : 40;
+    for (let i = 0; i < n; i++) {
+      const side = i % 5,
+        l = R.in(1.2, 2.4),
+        x = R.in(-4.0, 2.0) - l * 0.2,
+        y = side < 2 ? 3.45 + R.in(0, 0.2) : R.in(1.25, 3.5),
+        z = side < 2 ? R.in(-1.05, 1.05) : (side === 2 ? -1 : 1) * R.in(1.06, 1.14);
+      f.ink(R.pick([0x8a7a4a, 0x7a6a5a, 0x9a8a4c, 0x6a5a4a, 0xa89a5a]), M.wood).rod([x, y, z], [x + l, y + R.in(-0.12, 0.12), z + R.in(-0.05, 0.05)], 0.022, 0.018, f.q ? 3 : 5);
+    }
+    for (let i = 0; i < n; i++) f.ink(R.pick([0xb5a562, 0xa8985a, 0x7a8a3c]), M.leaf).push().move(R.in(-4.4, 2.2), R.in(1.4, 3.6), (R.is(0.5) ? -1 : 1) * R.in(1.1, 1.2)).turn(R() * 6).tilt(R.in(-0.9, 0.2)).flat(0.25, 0, 0, 0.7, 0.05).pop();
+    for (let i = 0; i < 26; i++) f.ink(0xc9b87a, M.wood).disc(-4.28, 1.3 + R() * 2.1, R.in(-1, 1), 0.022, 0, 6, 'x');
+    f.ink(0xc8321e, M.cloth).sheet([-4.7, 2.0, 0.6], [-4.7, 2.0, 0.95], [-4.6, 2.5, 0.95], [-4.6, 2.5, 0.6], 2, 2, (u) => [0, 0, 0.03 * Math.sin(u * 6)]);
+    f.ink(0xb01c14, M.reflex).box(-4.3, 0.85, 0.9, 0.03, 0.14, 0.3).box(-4.3, 0.85, -0.9, 0.03, 0.14, 0.3).ink(WHITE, M.glass).box(4.13, 0.95, 0.8, 0.05, 0.2, 0.3).box(4.13, 0.95, -0.8, 0.05, 0.2, 0.3);
+    print(f, 4.135, 0.84, 0, 0.44, 0.17, 0, 'tag', 13);
+  }, // prettier-ignore
+  // ---- drying, stacked ----
+  // rice spread to dry on blue netting along the edge of the road, drawn into furrows; 6 m
+  riceDry: (f) => {
+    f.ink(0x2f5f9a, M.weave).box(0, 0.004, 0, 6.3, 0.004, 2.2, { sides: 16 });
+    const n = f.q < 1 ? 34 : f.q < 2 ? 14 : 1;
+    const bump = (u, v) => {
+      const e = Math.min(u, 1 - u) * 6,
+        g = Math.min(v, 1 - v) * 2.2,
+        k = Math.min(1, e * 2.5) * Math.min(1, g * 3.5);
+      return [0.03 * Math.sin(v * 17), k * (0.045 + (f.q < 2 ? 0.018 * Math.sin(v * 2 * Math.PI * 9 + 0.6 * Math.sin(u * 14)) : 0)), 0.05 * Math.sin(u * 13)];
+    };
+    f.ink(0xd2a552, M.grain).sheet([-3, 0.006, 0.97], [3, 0.006, 0.97], [3, 0.006, -0.97], [-3, 0.006, -0.97], f.q < 2 ? 16 : 2, n * 1.4, bump);
+    // the rake lies where the work stopped
+    f.ink(0xb9924e, M.wood).rod([1.2, 0.09, 0.6], [2.9, 0.07, 1.25], 0.016, undefined, 6).push().move(1.2, 0.06, 0.6).turn(-0.36).box(0, 0, 0, 0.05, 0.05, 0.7);
+    for (let i = 0; i < 7; i++) f.box(0, -0.04, -0.3 + i * 0.1, 0.02, 0.06, 0.02);
+    f.pop();
+    for (const [x, z] of [[-3.05, 1], [3.05, 1], [-3.05, -1], [3.05, -1]]) f.ink(0x8a7f72, M.concrete).ball(x, 0.05, z, 0.12, 0.08, 0.09, 6);
+  }, // prettier-ignore
+  sacks: (f) => {
+    const R = rnd(3);
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 4 - k; i++) f.push().move(-0.9 + i * 0.6 + k * 0.3, k * 0.24, R.in(-0.05, 0.05)).turn(Math.PI / 2 + R.in(-0.12, 0.12)).ink(R.pick([0xe4dcc4, 0xd8ccb0, 0xe9e6da]), M.weave).hull([[-0.45, 0.13, 0.2, 0.07], [-0.36, 0.13, 0.27, 0.125], [0, 0.13, 0.29, 0.135], [0.36, 0.13, 0.27, 0.125], [0.45, 0.13, 0.2, 0.06]], 9, true, 3).pop();
+  }, // prettier-ignore
+  bin: (f) => {
+    f.ink(TINT, M.plastic).box(0, 0.08, 0, 0.5, 0.86, 0.54, { top: 1.16, r: 0.03 }).box(0, 0.94, 0.0, 0.62, 0.07, 0.68, { r: 0.03, top: 0.94 });
+    wheel(f, -0.2, 0.1, -0.28, 0.1, 0.05, 0, false);
+    wheel(f, 0.2, 0.1, -0.28, 0.1, 0.05, 0, false);
+    print(f, 0, 0.56, 0.31, 0.3, 0.3, 2, 'plate', 62);
+  }, // prettier-ignore
+  trash: (f) => {
+    const R = rnd(6);
+    for (let i = 0; i < 7; i++) {
+      const x = R.in(-0.55, 0.55),
+        z = R.in(-0.25, 0.25),
+        r = R.in(0.18, 0.28);
+      f.ink(R.pick([0x17191b, 0x17191b, 0x2a2c30, 0xe9e6da]), M.plastic).lathe([[r * 0.8, 0], [r, r * 0.5], [r * 0.85, r * 1.1], [r * 0.3, r * 1.5], [r * 0.12, r * 1.6], [r * 0.3, r * 1.85]], 9, x, 0, z, { ry: R.in(0.8, 1.1) });
+    }
+    f.ink(0xc9a46a, M.card).push().move(0.75, 0, 0.1).turn(0.4).box(0, 0, 0, 0.42, 0.3, 0.32).pop();
+  }, // prettier-ignore
+  // drinking water by the bottle for a coin
+  waterBox: (f) => {
+    f.ink(0xe9f2f4, M.sheen).box(0, 0.08, 0, 0.72, 1.72, 0.62, { r: 0.03 }).ink(0x2f6ea8, M.sheen).box(0, 1.55, 0.01, 0.74, 0.26, 0.64, { r: 0.02 });
+    f.ink(0x101a20, M.dark).box(0, 0.62, 0.312, 0.46, 0.55, 0.01, { sides: 1 }).ink(0xc6cbcd, M.chrome).rod([0, 1.12, 0.33], [0, 1.02, 0.33], 0.02, undefined, 7).box(0, 0.62, 0.33, 0.46, 0.02, 0.1);
+    print(f, 0, 1.68, 0.335, 0.62, 0.2, 2, 'tag', 20);
+    f.ink(0x9aa0a2, M.steel).box(0.26, 1.28, 0.315, 0.1, 0.14, 0.012).ink(0x5aff7a, M.led).box(0.26, 1.46, 0.315, 0.09, 0.035, 0.006, { sides: 1 }).ink(0x9aa0a2, M.steel).box(0, 0, 0, 0.62, 0.08, 0.52);
+    f.lamp(0, 1.4, 0.5, 0.35);
+  }, // prettier-ignore
+  // money for the telephone, an orange machine as outside every village shop
+  topUp: (f) => {
+    f.ink(0xe8641c, M.sheen).box(0, 0.1, 0, 0.5, 1.4, 0.4, { r: 0.03 }).ink(0x17191b, M.plastic).box(0, 0, 0, 0.42, 0.1, 0.34).ink(0x2fa8d8, M.led).box(0, 1.02, 0.202, 0.36, 0.3, 0.006, { sides: 1 });
+    f.ink(0xf4f4f0, M.led).box(0, 1.1, 0.205, 0.24, 0.05, 0.005, { sides: 1 }).box(0, 1.2, 0.205, 0.3, 0.05, 0.005, { sides: 1 }).ink(0x9aa0a2, M.steel).box(0.0, 0.84, 0.205, 0.22, 0.05, 0.012);
+    print(f, 0, 0.55, 0.206, 0.38, 0.38, 2, 'tag', 18);
+  }, // prettier-ignore
+  // jars that catch the rain, with the dragon of the kilns as a mere band of lighter glaze
+  jars: (f) => {
+    for (const [x, z, s, c] of [[-0.5, 0, 1.5, 0x5a2c14], [0.55, 0.05, 1.4, 0x6a3418]]) {
+      f.ink(c, M.sheen).lathe([[0.16, 0], [0.3, 0.16], [0.36, 0.36], [0.33, 0.55], [0.22, 0.68], [0.23, 0.74], [0.2, 0.74]].map(([a, b]) => [a * s, b * s]), 20, x, 0, z);
+      f.ink(0xb9883c, M.sheen).lathe([[0.352 * s, 0.4 * s], [0.352 * s, 0.46 * s]], 20, x, 0, z).ink(0x9aa0a2, M.steel).lathe([[0.25 * s, 0.75 * s], [0.03, 0.8 * s], [0, 0.81 * s]], 16, x, 0, z);
+    }
+  }, // prettier-ignore
+  bench: (f) => {
+    f.ink(0xc9c2b2, M.sheen).box(0, 0.4, 0, 1.4, 0.07, 0.42, { r: 0.02 }).box(-0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 }).box(0.48, 0, 0, 0.12, 0.4, 0.36, { r: 0.02 });
+    f.push().move(0, 0.46, -0.2).tilt(-0.16).box(0, 0, 0, 1.4, 0.42, 0.06, { r: 0.02 }).pop();
+  },
+  hydrant: (f) => {
+    f.ink(0xc01c14, M.paint).lathe([[0.15, 0], [0.15, 0.05], [0.09, 0.06], [0.09, 0.55], [0.12, 0.57], [0.11, 0.66], [0.04, 0.72], [0.03, 0.77], [0, 0.78]], 14);
+    f.rod([-0.18, 0.44, 0], [0.18, 0.44, 0], 0.045, undefined, 9, true).rod([0, 0.4, 0], [0, 0.4, 0.17], 0.055, undefined, 9, true);
+  }, // prettier-ignore
+  // wooden trestle with a gas bottle ring and sacks of charcoal: what stands behind a stall
+  charcoal: (f) => {
+    f.ink(0x2a2826, M.weave);
+    for (const [x, z] of [[-0.35, 0], [0.3, 0.05]]) f.lathe([[0.24, 0], [0.27, 0.3], [0.22, 0.62], [0.08, 0.72], [0.14, 0.8]], 11, x, 0, z);
+    f.ink(0x17181b, M.earth).ball(0.0, 0.04, 0.35, 0.1, 0.05, 0.07, 6).ball(0.2, 0.03, 0.4, 0.06, 0.04, 0.05, 6);
+  }, // prettier-ignore
+};

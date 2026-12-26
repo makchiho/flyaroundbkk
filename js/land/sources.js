@@ -56,7 +56,19 @@ export async function far() {
   const T = await farSheet();
   if (!T) return null;
   const { e, n, step, cols, pe, pn, pstep, pcols } = T.c;
-  return { e, n, step, w: cols, h: metres(files.heights(T)), k: T.k ? files.cover(T) : null, pe, pn, pstep, nk: pcols };
+  return {
+    ...files.farShore(T),
+    e,
+    n,
+    step,
+    w: cols,
+    h: metres(files.heights(T)),
+    k: T.k ? files.cover(T) : null,
+    pe,
+    pn,
+    pstep,
+    nk: pcols,
+  };
 }
 export async function mid(a, b) {
   const i = await index();

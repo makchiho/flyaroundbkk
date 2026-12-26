@@ -471,6 +471,9 @@
 #hud[data-hand='touch'] .h-quit {
   display: block;
 }
+#hud[data-hand='touch'] .h-quit {
+  margin-left: auto;
+}
 #hud[data-hand='touch'] .h-quit[hidden] {
   display: none;
 }
@@ -652,7 +655,6 @@
 .sheet .word,
 .a-do button:not(.main),
 .a-how button,
-.sheet-close,
 .a-side button,
 .pick button {
   position: relative;
@@ -872,6 +874,13 @@
 }
 .m-words button:hover,
 .m-words button[aria-current='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+/* moving through them with the arrows: the same line, no frame round a word */
+.m-words button:focus-visible {
+  outline: 0;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 7px;
@@ -1629,10 +1638,13 @@
   text-wrap: balance;
 }
 .h-meters {
-  right: var(--r);
-  top: calc(var(--t) + 216px);
+  display: none;
   width: 170px;
-  opacity: 0;
+  margin: 10px 0 0 auto;
+  opacity: 1;
+}
+.h-meters.on {
+  display: block;
 }
 .h-meters div {
   margin-bottom: 10px;
@@ -1720,5 +1732,171 @@
 }
 /* three words for the beginning stand for the one in the bar, until somebody steers */
 body:not(.fly) #go ~ #bar #fly {
+  display: none;
+}
+
+/* on a phone what is said stands above the buttons, and between the thumbs when it lies on its side */
+#hud[data-hand='touch'] .h-talk {
+  bottom: calc(var(--b) + 250px);
+}
+#hud[data-hand='touch'] .h-beat {
+  bottom: calc(var(--b) + 262px);
+}
+#hud[data-hand='touch'] .h-talk.on ~ .h-stamp {
+  opacity: 0;
+}
+#hud[data-hand='touch'] .h-task.on ~ .h-caption,
+#hud[data-hand='touch']:has(.h-task.on) .h-caption {
+  max-width: 48vw;
+}
+@media (max-width: 760px) {
+  #hud[data-hand='touch'] .h-stamp {
+    top: 42%;
+  }
+}
+@media (max-height: 480px) {
+  #hud[data-hand='touch'] .h-talk {
+    bottom: calc(var(--b) + 4px);
+    width: min(420px, calc(100vw - 460px));
+  }
+  #hud[data-hand='touch'] .h-talk .said {
+    font-size: 17px;
+  }
+  #hud[data-hand='touch'] .h-beat {
+    bottom: 96px;
+    width: calc(100vw - 460px);
+  }
+  .h-title {
+    top: 18%;
+  }
+  .h-card {
+    padding: 14px 22px 12px;
+    max-height: 92vh;
+    overflow: auto;
+  }
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  #hud[data-hand='touch'] .h-talk {
+    bottom: calc(var(--b) + 40px);
+    width: min(520px, calc(100vw - 520px));
+  }
+}
+
+/* ---- other people ---- */
+.h-say {
+  right: calc(var(--r) + 40px);
+  top: calc(var(--t) - 8px);
+  width: 48px;
+  height: 48px;
+  opacity: 0;
+  visibility: hidden;
+}
+#hud[data-hand='touch'] .h-say.on {
+  visibility: visible;
+}
+.h-say path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.h-say svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 7px;
+  filter: drop-shadow(0 1px 5px rgba(5, 8, 12, 0.7));
+}
+.h-over .friend b {
+  font-weight: 500;
+}
+.h-over .say small {
+  color: #6b2247;
+}
+.m-in h3 {
+  margin: 26px 0 4px;
+  font-weight: 500;
+  font-size: 17px;
+}
+.m-in > p {
+  margin: 0 0 10px;
+}
+.m-in .code {
+  letter-spacing: 0.06em;
+  margin: 8px 0 10px;
+}
+.m-in .pick b {
+  align-self: center;
+  font-weight: 500;
+}
+.code-in {
+  width: 160px;
+  height: 44px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0;
+  background: none;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.code-in::placeholder {
+  color: #d5dae0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.outfits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px 10px;
+}
+.outfits button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 8px;
+  text-align: center;
+}
+.outfits .doll {
+  height: 200px;
+  display: grid;
+  place-items: end center;
+}
+.outfits canvas {
+  max-width: 100%;
+  max-height: 200px;
+}
+.outfits button[aria-pressed='true'] > span:last-child {
+  text-decoration: underline;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.prints {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+.prints figure {
+  margin: 0;
+  padding: 7px 7px 8px;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(60, 45, 20, 0.35);
+}
+.prints img {
+  display: block;
+  width: 100%;
+}
+.prints figcaption {
+  padding-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.prints small {
+  display: block;
+  color: #6a6555;
+}
+#dock #go button[hidden] {
   display: none;
 }

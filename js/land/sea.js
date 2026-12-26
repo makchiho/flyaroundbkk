@@ -4,12 +4,16 @@ import { WAVE_FS } from '../shade/water.js';
 import { SEA_VS, SEA_FS } from '../shade/land-water.js';
 import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
-import { geo } from './frame.js';
-import { smooth, mix } from './noise.js';
+import { geo, O } from './frame.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 let E, waves, sheet, mesh;
-export const water = { uMurk: v([new V3(), new V3()]), uBody: v([new V3(), new V3()]) };
+// Gulf, rivers and lakes, Andaman Sea
+export const water = {
+  uMurk: v([new V3(), new V3(), new V3()]),
+  uBody: v([new V3(), new V3(), new V3()]),
+  uRidge: v(new THREE.Vector4()),
+};
 export function init(ctx, geometry) {
   E = ctx.E;
   // small waves, every one at the speed its length gives it, as on the river (js/river.js); here they come from one side
@@ -57,19 +61,18 @@ export function init(ctx, geometry) {
   mesh.matrixAutoUpdate = false;
   E.scene.add(mesh);
 }
-// The Andaman Sea is clear and blue, the Gulf shallow and green, and brown where the great rivers come in
+// The Andaman Sea, west of a line along the peninsula, is clear and blue, the Gulf shallow and green
 const [w0, s0] = geo(98.75, 10.6),
   [w1, s1] = geo(100.35, 6.3),
-  [bx, by] = geo(100.55, 13.35);
-export function colours(E_, N) {
-  const west = N < s0 + 60000 ? smooth(25000, -25000, E_ - mix(w0, w1, Math.min(1, Math.max(0, (N - s0) / (s1 - s0))))) : 0,
-    mud = smooth(75000, 15000, Math.hypot(E_ - bx, N - by)),
-    set = (u, i, a, b, c) => u.value[i].set(...a.map((x, j) => mix(mix(x, b[j], west), c[j], mud)));
-  set(water.uMurk, 0, [0.5, 0.17, 0.2], [0.42, 0.075, 0.062], [1.1, 0.9, 1.2]);
-  set(water.uBody, 0, [0.012, 0.062, 0.058], [0.006, 0.058, 0.082], [0.085, 0.085, 0.05]);
-  water.uMurk.value[1].set(0.75, 0.55, 0.8);
-  water.uBody.value[1].set(0.055, 0.06, 0.032);
-}
+  long = Math.hypot(w1 - w0, s1 - s0);
+/** once a frame: where that line is in the scene */
+export const place = () => water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
+water.uMurk.value[0].set(0.5, 0.17, 0.2);
+water.uMurk.value[1].set(0.75, 0.55, 0.8);
+water.uMurk.value[2].set(0.42, 0.075, 0.062);
+water.uBody.value[0].set(0.012, 0.062, 0.058);
+water.uBody.value[1].set(0.055, 0.06, 0.032);
+water.uBody.value[2].set(0.006, 0.058, 0.082);
 /** n: squares with water in the picture */
 export function draw(n) {
   mesh.visible = n > 0;

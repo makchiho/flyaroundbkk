@@ -180,6 +180,12 @@ vec2 landW(vec2 xz) {
   return h;
 }
 float landH(vec2 xz) { return landW(xz).x; }
+// the same without the blend between the tables: half the work, for searches along a ray
+float landR(vec2 xz) {
+  vec2 q = abs(xz - uLandC);
+  float d = max(q.x, q.y);
+  return landL(d < uLand[0].w ? 0 : d < uLand[1].w ? 1 : d < uLand[2].w ? 2 : d < uLand[3].w ? 3 : 4, xz).x;
+}
 `;
 // The part that draws needs the page and three.js, so it is only fetched when the engine asks for it
 let show = null;

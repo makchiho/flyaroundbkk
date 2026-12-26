@@ -123,7 +123,7 @@ export function rest(b) {
   });
   return at;
 }
-export const EYE = [0.0318, 1.612, 0.0715];
+export const EYE = [0.0318, 1.612, 0.0696];
 export const FINGER = FINGERS;
 
 // ---- which bones hold a point of the resting body ----

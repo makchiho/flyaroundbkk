@@ -44,6 +44,8 @@ function seat(P, k, h, { apart = 0.13, ahead = 0.36, lean = 0.08, knee = 0.1 } =
   to(P, 'footR', k, -apart, 0.08, ahead - 0.03, 0, 0.15);
   to(P, 'knee', k, knee, knee);
 }
+// w.seat: how high the thing is they sit on (units of a body 1.70 m tall); h: the hips when nobody says
+const on = (w, h) => (w.seat ? w.seat + 0.085 : h);
 // on the heels, the way people rest and work all over the country
 function squat(P, k, lean = 0.55) {
   to(P, 'hip', k, 0, 0.27, -0.16);
@@ -205,13 +207,13 @@ export const ACTS = {
     face(P, k, 0.4);
   },
   sit(P, k, t, w) {
-    seat(P, k, 0.45);
+    seat(P, k, on(w, 0.45), w.seat && w.seat < 0.2 ? { ahead: 0.44, apart: 0.16, lean: -0.12, knee: 0.18 } : {});
     for (const s of ['L', 'R']) hand(P, s, k * 0.9, [0.15, -0.44, 0.24], [-0.25, -0.35, 0.9], [-0.1, -0.95, -0.2], 'easy', 0.35);
     (void t, w);
   },
   eat(P, k, t, w) {
     // on a low stool with a bowl of noodles: down for some, up to the mouth, chew, look at the others
-    seat(P, k, 0.36, { ahead: 0.33, apart: 0.17, knee: 0.22, lean: 0.24 });
+    seat(P, k, on(w, 0.36), { ahead: 0.33, apart: 0.17, knee: 0.22, lean: 0.24 });
     const f = (t * 0.17 + w.seed * 7) % 1,
       up = ss(0.05, 0.16, f) * (1 - ss(0.3, 0.42, f)) + ss(0.52, 0.6, f) * (1 - ss(0.7, 0.78, f));
     hand(P, 'L', k, [0.13, -0.32, 0.33], [-0.5, 0, 0.85], [-0.3, 0.9, 0], 'cup', 0.3);
@@ -326,7 +328,7 @@ export const ACTS = {
     to(P, 'head', k, 0.75 - 0.3 * lay, 0, 0.2 * lay);
   },
   chess(P, k, t, w) {
-    seat(P, k, 0.4, { lean: 0.34, ahead: 0.3, apart: 0.18, knee: 0.3 });
+    seat(P, k, on(w, 0.4), { lean: 0.34, ahead: 0.3, apart: 0.18, knee: 0.3 });
     const f = (t * 0.045 + w.seed * 11) % 1,
       go = ss(0.8, 0.85, f) * (1 - ss(0.93, 0.98, f));
     hand(P, 'L', k, [0.1, -0.38, 0.27], [-0.6, 0, 0.6], [0, -0.9, 0], 'easy', 0.45);

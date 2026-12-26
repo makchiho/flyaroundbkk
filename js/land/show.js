@@ -166,7 +166,7 @@ export function draw({ camera }) {
   });
   send(g, n);
   send(skin, m);
-  sea.colours(e.x + O.x, -e.z - O.z);
+  sea.place();
   sea.draw(m);
   main.visible = n > 0;
   // one dot of the picture, in metres at a distance of one metre
