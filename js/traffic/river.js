@@ -1,4 +1,5 @@
 // The river: long-tail boats, express boats, cross-river ferries, tugs with their strings of rice barges, dinner cruise boats under lights.
+import { grab } from '../data.js';
 import * as THREE from 'three';
 import { CITY } from '../city.js';
 import { G, mat, scene, camera } from '../engine.js';
@@ -553,7 +554,7 @@ export function init(inst, emit_, flush_) {
       return o;
     });
   }
-  fetch('data/river.json')
+  grab('data/river.json')
     .then((r) => (r.ok ? r.json() : []))
     .then((P) => P.length > 1 && launch(P))
     .catch(() => {}); // a city without a river

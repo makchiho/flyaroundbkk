@@ -1,5 +1,6 @@
 // The hero district's measured ground, when that part is present: real carriageways, crossings, signals and street furniture.
 // Everything here works without it; `hero` then stays null.
+import { grab } from '../data.js';
 import { CITY } from '../city.js';
 export let hero = null,
   settled = false; // whether we know if it is there
@@ -15,7 +16,7 @@ export const heroReady = Promise.race([
 
 // footprints of the modelled buildings, [[x, y], ...] rings in metres
 export const plots = [];
-export const plotsReady = (CITY.siam ? fetch('data/hero.json').then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
+export const plotsReady = (CITY.siam ? grab('data/hero.json').then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
   .then((D) => {
     if (!D?.blocks) return;
     for (const b of Object.values(D.blocks).flat()) {

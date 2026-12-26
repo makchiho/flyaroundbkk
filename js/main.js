@@ -1,3 +1,4 @@
+import { grab } from './data.js';
 import * as THREE from 'three';
 import * as E from './engine.js';
 import { Controls } from './controls.js';
@@ -137,7 +138,7 @@ async function boot() {
   };
   // a file that not every city has
   const json = (f) =>
-    fetch('data/' + f)
+    grab('data/' + f)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   if (CITY.temples) json('temples.json').then((D) => D && E.temples(D));

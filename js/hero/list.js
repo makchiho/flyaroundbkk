@@ -1,4 +1,5 @@
 // The buildings of the hero district as data/hero.json holds them, and the test for what they replace in the generated city.
+import { grab } from '../data.js';
 import { cleared } from '../lm/clear.js';
 export const KINDS = [
   'shophouse',
@@ -17,7 +18,7 @@ export const dataUrl = (f) =>
   new URL('data/' + f, globalThis.document ? document.baseURI : new URL('..', self.location.href)).href;
 // -> { BLOCK: [{ id, name, kind, h, floors, foot, holes, edges, listed, towers, c, area, block }] }, all in plan metres (east, north)
 export const heroData = () =>
-  (data ??= fetch(dataUrl('hero.json'))
+  (data ??= grab(dataUrl('hero.json'))
     .then((r) => r.json())
     .then((D) => {
       const out = {};

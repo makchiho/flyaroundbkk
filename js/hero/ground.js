@@ -9,6 +9,7 @@
 //   sides                     the side streets: { w, pts }
 //   signalPhase(i, t)         { state: 0 red 1 amber 2 green, left: seconds } for approach group i (junction * 2 + axis)
 //   lampUniforms              { tLamp, uLampAt } for the LAMPLIGHT snippet of shade/ground.js
+import { grab } from '../data.js';
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
@@ -45,7 +46,7 @@ const open = (a, k = 1 / 20) => {
 };
 export const ready = (
   CITY.siam
-    ? fetch(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
+    ? grab(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
     : Promise.resolve(null)
 )
   .then((D) => {
@@ -953,7 +954,7 @@ export async function init({ still }) {
 export async function bakeLight() {
   if (!data) return;
   const foot = [];
-  await fetch(new URL('data/hero.json', document.baseURI))
+  await grab(new URL('data/hero.json', document.baseURI))
     .then((r) => r.json())
     .then((B) => {
       for (const b of Object.values(B.blocks).flat()) if (Array.isArray(b[5]?.[0])) foot.push(open(b[5][0], 0.1));

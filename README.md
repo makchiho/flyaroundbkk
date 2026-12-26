@@ -90,6 +90,16 @@ npm run build
 `dist/` is then a complete website for any static host. A visit to Bangkok loads some 60 MB, so mind the traffic allowance of a free plan if it
 gets around.
 
+The heavy part is `data/`, and it can live elsewhere: Cloudflare Workers serves static files without counting the traffic. `wrangler.jsonc` is
+ready for it, `data/_headers` lets another website read the files:
+
+```bash
+npx wrangler deploy
+```
+
+Then put your page's host name and the address wrangler prints into `HOME` and `FAR` at the top of `js/data.js`. Upload `data/` with the page all
+the same: whenever the second host is slow or down, the page takes the files from its own.
+
 Two checks are worth it before you share a link:
 
 ```bash

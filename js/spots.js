@@ -1,5 +1,6 @@
 // The landmarks the page knows by name: those in js/city.js, or else a handful chosen from data/places.json.
 // SPOTS: id, name, local name, east, north, look-at height, distance, turn, tilt, best hour, fact, height of the label, weather
+import { grab } from './data.js';
 import { CITY } from './city.js';
 import { START, SUNSET } from './place.js';
 export const SPOTS = CITY.spots || [];
@@ -7,7 +8,7 @@ export const MORE = CITY.more || []; // the same, found by search and by link on
 export const PASSING = CITY.passing || []; // named on the way past: name, local name, east, north, how near
 export const TOUR = CITY.tour ? [...CITY.tour] : [];
 // every place there is for the search: name, local name, east, north, distance to see it from, kind (b t s p d)
-export const places = fetch('data/places.json')
+export const places = grab('data/places.json')
   .then((r) => (r.ok ? r.json() : []))
   .catch(() => []);
 const BEST = { b: [14, 7], p: [8, 2], d: [6, 2], s: [3, 1], t: [6, 2] }; // which kinds make a good stop: how much sooner, how many

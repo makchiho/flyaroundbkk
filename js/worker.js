@@ -1,7 +1,7 @@
 // Turns one 5 km data tile into render-ready buffers for its sixteen 1250 m cells.
 import { CITY } from './city.js';
 import { surveyed, arch, pieces, cleared, outside, clearStations, paved, replaced } from './extras/ground.js';
-import { table } from './data.js';
+import { table, grab } from './data.js';
 import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
@@ -365,7 +365,7 @@ async function photo({ id, url, crop, size, format }) {
     clearTimeout(open?.timer);
     if (open?.url !== url) {
       shut();
-      const b = await (await fetch(url)).blob();
+      const b = await (await grab(url)).blob();
       open = { url, img: await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) };
       bytes = b.size;
     }

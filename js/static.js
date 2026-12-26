@@ -1,5 +1,5 @@
 // Worker: builds the always-loaded layers (river surface and banks, main roads and rail, skyline).
-import { table, bytes } from './data.js';
+import { table, bytes, grab } from './data.js';
 import { ribbons } from './worker.js';
 import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
@@ -9,7 +9,7 @@ const { x: GX, y: GY } = CITY.grid;
 const soup = () => ({ p: [], n: [], a: [], i: [] });
 const base = new URL('../data/', import.meta.url).href;
 // a file that not every city has
-const optional = (f) => fetch(base + f).then((r) => (r.ok ? r : null));
+const optional = (f) => grab(base + f).then((r) => (r.ok ? r : null));
 // The triangles of the water, worked out beforehand because a big river with thousands of islands takes a quarter of a minute to cut up
 // (without the file it is done here). Four runs of bytes, each number in as many as it needs: triangles in a shape, then for every triangle its first corner, counted
 // on from the one before, and how far the other two are from the first.

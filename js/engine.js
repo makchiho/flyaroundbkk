@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
 import { LATITUDE, SUN } from './place.js';
@@ -925,7 +926,7 @@ function sendAhead(most = 2e6) {
   }
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(van.t);
-  for (let bytes = 0; unsent.length && bytes < most;) {
+  for (let bytes = 0; unsent.length && bytes < most; ) {
     const g = unsent.shift();
     if (g.gone || sent(g)) continue;
     for (const k in g.attributes)
@@ -1185,7 +1186,7 @@ class Runs {
     const { ends, list } = this,
       n = want.length;
     let k = 0;
-    for (let r = 0; r < n;) {
+    for (let r = 0; r < n; ) {
       if (want[r] !== 1) {
         r++;
         continue;
@@ -1514,7 +1515,7 @@ export const loadPhoto = (u, crop, size, w = hand()) =>
         w.postMessage({ photo: true, id: u, url: new URL(u, document.baseURI).href, crop, size, format: packs });
       });
 const loadTex = async (u, crop, size) => {
-  const r = await fetch(u);
+  const r = await grab(u);
   if (!r.ok) throw new Error(u + ' ' + r.status);
   const b = await r.blob();
   stat.bytes += b.size;
@@ -1899,7 +1900,7 @@ export async function init(canvas, small) {
   for (const k in P) P[k].name = k;
   P.plain.last = true;
   initLights();
-  index = await (await fetch('data/index.json')).json();
+  index = await (await grab('data/index.json')).json();
   for (const k of index.photo || []) photos.add(k);
   for (const k of index.syn || []) {
     photos.add(k);
