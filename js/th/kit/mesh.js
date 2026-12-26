@@ -33,6 +33,7 @@ export class Shape {
     this.room(cap);
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; // images of the three axes, then the origin
     this.st = [];
+    this.bare = []; // stretches of the index that give no shelter: see figure()
     this.foot = null; // height above which damp and floodlight count; null: the zero of the part
     this.age = 0.35;
     this.glow = 0;
@@ -76,6 +77,13 @@ export class Shape {
       this[k] = a;
     }
     this.cap = cap;
+  }
+  /** f draws a figure or another solid thing: what lies beneath its shoulders is not indoors, as it would be under a roof (cover.js) */
+  figure(f) {
+    const from = this.i;
+    f(this);
+    this.bare.push([from, this.i]);
+    return this;
   }
   // ---- where ----
   push() {
@@ -229,6 +237,15 @@ export class Shape {
     this.I[this.i++] = a;
     this.I[this.i++] = b;
     this.I[this.i++] = c;
+    const N = this.N;
+    for (let k = a, i = 0; i < 3; i++, k = i === 1 ? b : c)
+      if (!N[k * 4] && !N[k * 4 + 1] && !N[k * 4 + 2]) this.lean(k, a, b, c);
+  }
+  // a corner that came without a normal would be black in every light: it takes that of the first face it belongs to
+  lean(k, a, b, c) {
+    const P = this.P, [x, y, z] = [0, 1, 2].map((i) => P[a * 3 + i]), u = [P[b * 3] - x, P[b * 3 + 1] - y, P[b * 3 + 2] - z], v = [P[c * 3] - x, P[c * 3 + 1] - y, P[c * 3 + 2] - z],
+      n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = 127 / (sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1); // prettier-ignore
+    for (let i = 0; i < 3; i++) this.N[k * 4 + i] = round(n[i] * l);
   }
   // ---- faces ----
   // corners as seen from outside: lower left, lower right, upper right, upper left. o: N four normals, U four [along, up], E four edge

@@ -4,7 +4,7 @@
 # Safe to run again: it brings the tools and the samples up to date and starts the server if it is not there.
 set -e
 name=${1:?which part? e.g. tools/dev/setup.sh ground}
-R=$(cd "$(dirname "$0")/../.." && pwd)
+R=$(cd "$(dirname "$0")/../.." && pwd -P) # the checkout itself, also when called through a link of the workshop
 S=${THAI:-$HOME/thai}
 mkdir -p "$S/tools/slots/q" "$S/shots" "$S/work/wr" "$S/work/map" "$S/fmt"
 find "$R/tools/dev" -maxdepth 1 -type f -exec cp {} "$S/tools/" \;
