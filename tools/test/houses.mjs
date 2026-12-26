@@ -31,6 +31,25 @@ console.log((performance.now() - t0).toFixed(0), 'ms for the tile;', boxes, 'box
 console.log(tally);
 assert.equal(bare, 0);
 for (const [w, E, N] of [['BANGKOK', 0, 0], ['NORTH', -160000, 560000], ['ISAN', 230000, 300000], ['SOUTH', -230000, -650000], ['EAST', 60000, -100000], ['CENTRAL', -20000, 100000]]) assert.equal(region(E, N), REGION[w], w); // prettier-ignore
+// in the country plain houses wall to wall along a street are rows with shops; with gardens between them, or in Bangkok, they stay houses
+const row = (step, land) => {
+  const n = 40,
+    S = 1250,
+    a = new Uint16Array(n * 4),
+    b = new Uint16Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    a.set([Math.round((((i - n / 2) * step) / S + 0.5) * 65535), Math.round((0.5 - -9 / S) * 65535), 9 * 50, 5 * 50], i * 4);
+    b.set([32768, 6.5 * 20, 0, 1], i * 4);
+  }
+  typify({ a, b, lanes: [{ c: 5, w: 6, x: [-300, 300], y: [0, 0] }] }, -230000, -650000, S, land);
+  return Array.from({ length: n }, (_, i) => read(b[i * 4 + 3])).filter((h) => h.k === 0).length;
+};
+{
+  const land = () => 1,
+    [tight, loose, city] = [row(5, land), row(11, land), row(5, null)];
+  console.log('rows of 40:', tight, 'wall to wall,', loose, 'with gardens,', city, 'where the map tells rows itself');
+  assert(tight > 20 && loose === 0 && city === 0);
+}
 // what one bumps into stands on the ground, whatever the bytes of the type say
 let low = 0;
 for (const [cell, D] of cells)

@@ -29,6 +29,7 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
       a.xz = vec2(min(W * .22, 1.6), .25);
     else
       a.w = s > .35 ? .7 : 0.;
+    if (a.x > 0. && W < 7.5 && L > 1.3 * W) a.y = max(.5 - W / L * .45, .02);
   } else if (k < 1.5) {
     vec4 q = HA[int(min(st, 11.))];
     vec2 z = HB[int(min(st, 11.))];

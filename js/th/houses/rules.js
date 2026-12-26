@@ -18,6 +18,8 @@
 //     walls nearly as near count too (corner houses). Without a street the wall with the most room before it is the front, and nothing is sold.
 //   * Rows (kind 0) with a street sell; away from it, or on a lane in the outskirts, some are dwellings (TOWN). Timber rows stand in the old
 //     middle of country towns, SINO rows in the old ports of the south.
+//   * In the country the map takes most of what stands in a town for plain houses. Where they stand wall to wall along a street, less than
+//     5 m from its kerb and among many others, they are rows with shops all the same.
 //   * Houses: three neighbours of the same size and direction within 45 m make an estate (VILLA). Under 24 m2: a granary in Isan and the
 //     north, elsewhere a shack. Over water, mudflat or mangrove: POLES. The rest is drawn by lot, with odds for each part of the country (ODDS).
 //   * Blocks more than 2.6 times as long as deep, over 24 m, in the country: every third is a SCHOOL. Without a street: FLATS or HOUSE.
@@ -116,6 +118,8 @@ export function form(k, st, s, L, W, H) {
     } else if (st === S0.GLASS) f.par = 0.9;
     else if (s < 0.22) ((f.hr = Math.min(W * 0.22, 1.6)), (f.ov = 0.25));
     else f.par = s > 0.35 ? 0.7 : 0;
+    // a single one, deeper than it is wide, slopes down to its street
+    if (f.hr > 0 && W < 7.5 && L > 1.3 * W) f.rl = Math.max(0.5 - (W / L) * 0.45, 0.02);
   } else if (k === 1) {
     const [a, b, most, ov, hip, foot] = HOUSES[st];
     if (st === S1.STILT || st === S1.TEAK) f.H = H = Math.max(H, 5.4);
@@ -254,7 +258,7 @@ function style(k, o, r) {
   if (k === 0) {
     if (!sells) return H < 4.4 ? S0.STALL : r(1) < 0.55 ? S0.TOWN : S0.PLAIN;
     if (H < 4.4) return S0.STALL;
-    if (H < 9.5 && reg === REGION.SOUTH && r(2) < (oldPort(E, N) ? 0.6 : 0.08)) return S0.SINO;
+    if (H < 9.5 && reg === REGION.SOUTH && r(2) < (oldPort(E, N) ? 0.72 : 0.08)) return S0.SINO;
     if (H < 8.2 && r(3) < (city ? 0.07 : near > 9 ? 0.3 : 0.14)) return S0.WOODROW;
     if (cls > 5 && r(4) < 0.4) return S0.TOWN;
     return r(5) < 0.06 ? S0.GLASS : S0.ROW;
@@ -302,6 +306,15 @@ function style(k, o, r) {
   return 0;
 }
 
+// does a neighbour stand against one of the walls beside the front?
+function joined(o, fronts, plan) {
+  const f = o.walls[fronts.indexOf(true)];
+  return o.walls.some(([x, z, nx, nz, l]) => {
+    if (l < 3 || Math.abs(nx * f[2] + nz * f[3]) > 0.35) return false;
+    const at = plan.at(x + nx * 1.4, z + nz * 1.4);
+    return at && at !== o.id;
+  });
+}
 // what a building is used for travels to typify() in the bits of the style
 export const purpose = (k, use) => (use && LOW_KINDS.has(k) ? 16 * use : 0);
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
@@ -401,6 +414,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
         }
     const g = landKind ? landKind(E, N) : -1,
       r = (n) => hash(o.s, n);
+    if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
     // neighbours of the same size share the lot for a type: an estate is built in one go
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r;
     const st = style(o.k, { ...o, reg, sells, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls }, q);
