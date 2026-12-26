@@ -235,10 +235,13 @@ void main() {
     rough = 1.;
     f0 = 0.;
     H *= .5;
-  } else if ((k == 24. || k == 9.) && near <= 0. && level.y < -400.) {
-    // a lake or river too far away for a skin of its own
+  } else if (near <= 0. && (k == 24. || (k == 9. && level.y < -400.))) {
+    // a lake or river too far away for a skin of its own, or the last metres before its skin ends: in the skin's colour, by the picture from space
     N = vec3(0., 1., 0.);
-    a *= .8;
+    if (k == 24.) {
+      float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
+      a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
+    } else a *= .8;
     rough = .22;
     f0 = .02;
   }
