@@ -194,7 +194,8 @@ export function build(P) {
       const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
       if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;
       const q = [h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)], low = Math.min(...q); // prettier-ignore
-      if (low < SEA + 2.6 || max(...q) - low > s * 1.9) continue;
+      // where it is steep, and down by the shore, the shader wears it away to bare rock
+      if (low < SEA + 1.2 || max(...q) - low > s * 5) continue;
       g.face(v(i, j), v(i, j + 1), v(i + 1, j)), g.face(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
     }
   }); // prettier-ignore

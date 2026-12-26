@@ -124,6 +124,9 @@ export const SKIN = {
   if (id == LAWN) {
     // the field from afar; from forty metres on it gives way to the blades of the land itself, and beside the trail it is trodden away
     if (vX.y * 6. < .95 + (n1.g - .5) * 1.6 || smoothstep(26., 62., dist + (n1.r - .5) * 24.) < g0 * .98 + .01) discard;
+    // grass holds on ledges, not on walls; it ends in tufts
+    float tuft = (n1.g - .5) * .42 + (n2.b - .5) * .34 + (n3.g - .5) * .2;
+    if (up < .60 + tuft || vL.y < -39.4 + tuft * 9.) discard;
     float dry = n1.b * .6 + n2.g * .4;
     alb *= mix(vec3(.72, .84, .62), vec3(1.16, 1.06, .92), smoothstep(.34, .64, dry));
   }
