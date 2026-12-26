@@ -10,24 +10,25 @@ import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
 import { sheetJobs } from './sheet.js';
 import { openAt } from './build.js';
+import * as solid from '../../play/solid.js';
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
 let reach = 110,
   fine = 42,
-  worker = null,
+  send = null, // to the worker, js/th/houses/work.js
   asks = 0,
   still = false,
   shared = null, // the material of all squares that are fully there
   shade = null,
   thought = 1e9; // seconds since the list of squares was last gone through
-const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), t: Uint8Array, tex }
+const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), firm: squares one bumps into, t: Uint8Array, tex }
   waiting = new Map(), // number of a question -> what to do with the answer
-  going = new Set(); // what is fading in or out: { mesh, from, to, age, then }
+  going = new Set(); // what is fading in or out: { o: its meshes, v: its cell, out, age, then }
 export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
-/** What one bumps into in the built squares: listeners get (key, solids or null), numbers as in js/th/houses/mason.js, from the cell's middle */
-export const ears = [];
-const goods = { value: null },
+const SOLID = nearFS(false),
+  FADING = nearFS(true),
+  goods = { value: null },
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
@@ -45,22 +46,51 @@ function paint() {
   const list = sheetJobs(c);
   list.forEach((f, i) => later(() => (f(), i === list.length - 1 && spent(t))));
 }
+function got(data) {
+  if (!data) return;
+  const f = waiting.get(data.id);
+  waiting.delete(data.id);
+  if (data.err) console.error('houses', data.err);
+  f?.(data.g);
+}
 export async function init(ctx = {}) {
   still = !!ctx.still;
   if (Q.near < 2000) ((reach = 60), (fine = 24));
   paint();
-  shared = mat(NEAR_VS, nearFS(false), look(1));
+  shared = mat(NEAR_VS, SOLID, look(1));
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
-  worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
-  worker.onerror = (e) => console.error('houses', e.message);
-  worker.onmessage = ({ data }) => {
-    const f = waiting.get(data.id);
-    waiting.delete(data.id);
-    if (data.err) console.error('houses', data.err);
-    f?.(data.g);
-  };
+  if (still) {
+    // everything at once, so that the next picture has it
+    const { answer } = await import('./work.js');
+    send = (m) => got(answer(m));
+  } else {
+    const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
+    worker.onerror = (e) => console.error('houses', e.message);
+    worker.onmessage = ({ data }) => got(data);
+    send = (m) => worker.postMessage(m);
+  }
+  // never seen: with these in the scene the engine has the programs made before the first house needs them
+  for (const [where, m] of [
+    [scene, shared],
+    [scene, mat(NEAR_VS, FADING, look(1))],
+    [shadowScene, shade],
+  ]) {
+    const o = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), m); // prettier-ignore
+    o.name = 'near houses';
+    o.visible = false;
+    where.add(o);
+  }
   hooks.cell.push((cell, D) => {
-    if (D.a || D.poly) surveys.set(cell.cx + '_' + cell.cy, { cell, D, told: false, squares: new Map(), t: null, tex: null });
+    const key = cell.cx + '_' + cell.cy;
+    forget(key); // a cell can come anew
+    if (!D.a && !D.poly) return;
+    // the lowest and the highest floor: seen from far above all that nothing is built
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const ag of [D.ag, D.poly?.ag])
+      for (let i = 0; i < (ag?.length || 0); i += 2) ((lo = Math.min(lo, ag[i])), (hi = Math.max(hi, ag[i])));
+    if (lo > hi) lo = hi = 0;
+    surveys.set(key, { key, cell, D, lo, hi, told: false, squares: new Map(), firm: new Set(), t: null, tex: null });
   });
   hooks.drop.push((cell) => forget(cell.cx + '_' + cell.cy));
   hooks.shift.push((dx, dz) => {
@@ -89,18 +119,24 @@ const place = (m) => {
 function forget(key) {
   const v = surveys.get(key);
   if (!v) return;
-  for (const [q, s] of v.squares) {
-    drop(s.o);
-    drop(s.old);
-    tell(key, q, null);
-  }
+  for (const s of v.squares.values()) (drop(s.o), drop(s.old));
   for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
   surveys.delete(key);
-  if (v.told) worker.postMessage({ forget: key });
+  if (v.told) send({ forget: key });
 }
-const tell = (key, q, solids) => ears.forEach((f) => f(key + ':' + q, solids));
+// What one bumps into. Only where every step and door is modelled, so close that one can get there; further out the plain boxes do
+const firm = []; // one square a frame
+function tell(v, q, r) {
+  if (!r && !v.firm.delete(q)) return;
+  if (r) v.firm.add(q);
+  firm.push({ v, q, what: r && { boxes: r.boxes, rings: r.rings, solids: r.solids } });
+}
+function firmUp() {
+  const f = firm.shift();
+  if (f && surveys.get(f.v.key) === f.v) solid.homes?.(f.v.cell, f.q, f.what);
+}
 function drop(o) {
   if (!o) return;
   scene.remove(o.a);
@@ -124,7 +160,7 @@ function mesh(v, r) {
   const lo = new THREE.Vector3(...r.lo),
     hi = new THREE.Vector3(...r.hi);
   g.boundingSphere = new THREE.Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2);
-  const m = mat(NEAR_VS, nearFS(true), look(0), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }),
+  const m = mat(NEAR_VS, FADING, look(0), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }),
     a = new THREE.Mesh(g, m),
     b = new THREE.Mesh(g, shade),
     { mid } = v.cell;
@@ -158,7 +194,7 @@ function hide(v, q, on) {
 }
 function fade(o, v, out, then) {
   if (out && o.a.material === shared) {
-    o.a.material = mat(NEAR_VS, nearFS(true), look(1));
+    o.a.material = mat(NEAR_VS, FADING, look(1));
   }
   halt(o);
   going.add({ o, v, out, age: 0, then });
@@ -177,8 +213,7 @@ function arrived(v, key, q, s, r, env) {
   if (s.o) halt(s.o);
   s.old = s.o;
   s.o = mesh(v, r);
-  s.solids = r.solids;
-  tell(key, q, r.solids);
+  tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
     s.o.a.material = shared;
@@ -188,8 +223,8 @@ function arrived(v, key, q, s, r, env) {
   });
 }
 function leave(v, key, q, s) {
+  tell(v, q, null);
   v.squares.delete(q);
-  tell(key, q, null);
   if (!s.o) return;
   drop(s.old);
   hide(v, q, false);
@@ -209,10 +244,10 @@ function choose(eye) {
     const { cell } = v,
       x0 = cell.mid.x - S / 2,
       z0 = cell.mid.z + S / 2,
-      lift = Math.max(0, Math.abs(eye.y - (v.floor ?? eye.y)) - 12);
+      lift = Math.max(0, eye.y - v.hi - 12, v.lo - eye.y - 12);
     if (eye.x < x0 - reach * 1.3 || eye.x > x0 + S + reach * 1.3 || eye.z > z0 + reach * 1.3 || eye.z < z0 - S - reach * 1.3) {
       for (const [q, s] of v.squares) leave(v, key, q, s);
-      if (v.told) (worker.postMessage({ forget: key }), (v.told = false));
+      if (v.told) (send({ forget: key }), (v.told = false));
       continue;
     }
     const far = (q) => {
@@ -241,34 +276,38 @@ function choose(eye) {
       }
   }
   want.sort((a, b) => a.d - b.d);
+  let sent = 0;
   for (const { v, key, q, s } of want) {
-    if (waiting.size > (still ? 8 : 1)) break;
+    if (waiting.size > 1) break;
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
       const { a, b, ag, poly, cars, lanes } = v.D,
         lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
-      worker.postMessage({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
+      send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
-      v.floor = ag?.length ? ag[0] : 0;
     }
     const id = ++asks;
     s.asked = id;
     waiting.set(id, (g) => arrived(v, key, q, s, g, env));
-    worker.postMessage({ build: key, q, detail: s.want, env, id });
+    send({ build: key, q, detail: s.want, env, id });
+    sent++;
   }
-  return want.length;
+  return still ? sent : want.length;
 }
 let left = 0;
 export function update(dt, eye) {
-  if (!worker) return;
+  if (!send) return;
   const t = performance.now();
+  firmUp();
   thought += dt;
-  if (thought > 0.12) {
+  if (still) for (let i = 0; i < 400 && (left = choose(eye)); i++);
+  else if (thought > 0.12) {
     thought = 0;
     left = choose(eye);
   }
   for (const g of [...going]) {
+    if (!still && !g.o.a.layers.mask) continue; // its program is not ready
     g.age += dt;
     const k = still ? 1 : Math.min(1, g.age / FADE);
     g.o.a.material.uniforms.uFade.value = g.out ? -k : k;
@@ -282,16 +321,17 @@ export function update(dt, eye) {
 export const busy = () => left > 0 || waiting.size > 0 || going.size > 0;
 export function tally() {
   stats.squares = stats.tris = stats.solids = 0;
-  for (const v of surveys.values())
-    for (const s of v.squares.values()) if (s.o) (stats.squares++, (stats.tris += s.o.tris), (stats.solids += s.solids.length / 8)); // prettier-ignore
+  for (const v of surveys.values()) {
+    stats.solids += v.firm.size;
+    for (const s of v.squares.values()) if (s.o) (stats.squares++, (stats.tris += s.o.tris));
+  }
   return stats;
 }
-/** For still pictures: everything round the eye at once */
+/** For checks: everything round the eye at once */
 export async function settle(eye) {
-  thought = 1e9;
   for (let i = 0; i < 600; i++) {
     update(0.2, eye);
-    if (i > 2 && !busy()) break;
+    if (!busy() && !firm.length) break;
     await new Promise((r) => setTimeout(r, 20));
   }
   return tally();

@@ -28,5 +28,6 @@ export function build(survey, q, env, detail) {
     m.sky = 1;
     house(m, b, env, detail);
   }
-  return Object.assign(m.done(), { count: list.length });
+  const [boxes, outlines] = survey.at.get(q);
+  return Object.assign(m.done(), { count: list.length, boxes, rings: outlines.map((o) => o.ring[0]) });
 }
