@@ -16,6 +16,7 @@ import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
+import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250,
@@ -86,6 +87,14 @@ export function moving(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.98;}');
   return m;
 }
+// The same for what travels with the camera, the player's own body and vehicle (alpha .96): the antialiasing and the shutter look for
+// it where ride.matrix says it stood in the last picture, so that it stays as sharp as a wall. Set ride.on, and once a frame ride.matrix.
+export function riding(m) {
+  m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
+  return m;
+}
+export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
+hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
 // ---- tiling noise: three independent fractal channels plus fine grain ----
 function noiseTex() {
@@ -926,7 +935,7 @@ function sendAhead(most = 2e6) {
   }
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(van.t);
-  for (let bytes = 0; unsent.length && bytes < most; ) {
+  for (let bytes = 0; unsent.length && bytes < most;) {
     const g = unsent.shift();
     if (g.gone || sent(g)) continue;
     for (const k in g.attributes)
@@ -1186,7 +1195,7 @@ class Runs {
     const { ends, list } = this,
       n = want.length;
     let k = 0;
-    for (let r = 0; r < n; ) {
+    for (let r = 0; r < n;) {
       if (want[r] !== 1) {
         r++;
         continue;
@@ -1373,6 +1382,7 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
+  land.stream?.(eye, focus);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1405,7 +1415,7 @@ function plans() {
     });
 }
 export const idle = () =>
-  !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
+  !land.busy?.() && !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
@@ -1801,13 +1811,15 @@ const pvp = new M4(),
   ivp = new M4(),
   re = new M4(),
   spare = new M4(),
+  rideRe = new M4(),
+  back = new M4(),
   pm = new M4(),
   look = new V3(),
   px = new V2(),
   opx = new V2(),
   nf = new V2(),
   FLIP = new M4().set(1, 0, 0, 0, 0, -1, 0, 2 * WL, 0, 0, 1, 0, 0, 0, 0, 1),
-  ctx = { vp, pvp, ivp, re, px, opx, nf, pass };
+  ctx = { vp, pvp, ivp, re, rideRe, px, opx, nf, pass };
 const run = (stage, src) => {
   for (const p of hooks.pass[stage]) if (!p.on || p.on()) src = p.run(ctx, src) || src;
   return src;
@@ -1844,6 +1856,7 @@ export async function init(canvas, small) {
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
+  await land.init?.({ E: await import('./engine.js'), G });
   initShadows();
   initShafts();
   // the sky is painted as soon as the light is set, and its program is a big one: wait for it without holding up the graphics card
@@ -1889,6 +1902,7 @@ export async function init(canvas, small) {
     tD: v(0),
     tM: v(0),
     uRe: v(new M4()),
+    uRide: v(new M4()),
     uPx: v(new V2()),
     uJ: v(new V2()),
     uHx: v(new V2()),
@@ -2212,7 +2226,7 @@ export function frame(dt, focus, dist) {
   sheetFrom(e);
   renderer.info.reset();
   stats?.tick();
-  camera.near = Math.max(0.5, Math.min(30, Math.min(e.y, dist) * 0.06));
+  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(e.y - land.at(e.x, e.z), dist) * 0.06));
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -2240,6 +2254,7 @@ export function frame(dt, focus, dist) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   ivp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
   posed(camera, false);
+  land.draw?.({ renderer, camera, focus, dist });
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
   renderer.clear();
@@ -2267,6 +2282,11 @@ export function frame(dt, focus, dist) {
   // re: from this frame's picture to where the same point stood in the last one. Built here in double precision.
   spare.copy(vp).invert();
   re.copy(cut ? vp : pvp).multiply(spare);
+  rideRe.copy(re);
+  if (ride.on && ride.known && !cut)
+    rideRe.copy(pvp).multiply(ride.was).multiply(back.copy(ride.matrix).invert()).multiply(spare);
+  ride.was.copy(ride.matrix);
+  ride.known = ride.on;
   Object.assign(ctx, { T, D, ty, dt, dist, cut, camera, renderer, first, exposure, moved: mv, over: undefined });
   u = P.fog.uniforms;
   u.tC.value = run('lit', T.main).texture;
@@ -2292,6 +2312,7 @@ export function frame(dt, focus, dist) {
     u.tD.value = D;
     u.tM.value = T.main.texture;
     u.uRe.value.copy(re);
+    u.uRide.value.copy(rideRe);
     u.uPx.value.copy(px);
     u.uJ.value.copy(jit);
     u.uHx.value.copy(opx);

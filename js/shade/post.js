@@ -108,7 +108,7 @@ export const TAA_FS =
   OK +
   `
 uniform sampler2D tC, tH, tD, tM;
-uniform mat4 uRe;
+uniform mat4 uRe, uRide;
 uniform vec2 uPx, uJ, uHx;  // a pixel of the scene, where in it this frame looks, a pixel of the result
 uniform float uN, uStill, uUp;
 vec3 Y(vec3 c) {
@@ -160,16 +160,17 @@ void main() {
   c /= ws;
   m /= 9.;
   s = sqrt(max(s / 9. - m * m, 0.));
-  vec4 p = uRe * vec4(vec3(vUv + zo, zn) * 2. - 1., 1.);
-  vec2 u = uStill > .5 ? vUv : p.xy / p.w * .5 + .5 - zo;
+  float mark = textureLod(tM, vUv + zo, 0.).a;
+  bool mine = mark < .97, mv = mark < .99 && !mine;  // travels with the player; moves by itself
+  vec4 p = (mine ? uRide : uRe) * vec4(vec3(vUv + zo, zn) * 2. - 1., 1.);
+  vec2 u = uStill > .5 && !mine ? vUv : p.xy / p.w * .5 + .5 - zo;
   vec4 h = past(u);
   float n = h.a;
   if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) || p.w < 0. || uN < 1.) n = 0.;
-  bool mv = textureLod(tM, vUv + zo, 0.).a < .99;
   vec3 H = Y(h.rgb), d = H - m, e = abs(d) / max(s * mix(uUp > 1. ? 1.35 : 1.15, 1.6, uStill), vec3(.0015));
   float k = max(e.x, max(e.y, e.z));
   vec3 K = k > 1. ? m + d / k : H;
-  H = mix(K, H, mv ? 0. : uStill * .5);
+  H = mix(K, H, mv || mine ? 0. : uStill * .5);
   n = min(n, mv ? 2.5 : uN);
   // Where more pixels are shown than drawn, only a sample that fell close by has much to say about this one
   float k1 = uUp > 1. ? clamp(wm, .04, 1.) : 1.;
@@ -219,12 +220,12 @@ export const MOTION_FS =
   OK +
   IGN +
   `
-uniform sampler2D tC, tD;
-uniform mat4 uRe;
+uniform sampler2D tC, tD, tM;
+uniform mat4 uRe, uRide;
 uniform float uS, uFrame, uAsp;
 const float N = 8.;
 vec2 vel(vec2 u, float z) {
-  vec4 p = uRe * vec4(vec3(u, z) * 2. - 1., 1.);
+  vec4 p = (textureLod(tM, u, 0.).a < .97 ? uRide : uRe) * vec4(vec3(u, z) * 2. - 1., 1.);
   vec2 v = (u - (p.xy / p.w * .5 + .5)) * uS * vec2(uAsp, 1.);
   return v * min(1., .045 / max(length(v), 1e-6)) / vec2(uAsp, 1.);
 }
