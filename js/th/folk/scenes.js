@@ -51,7 +51,9 @@ export const SCENES = {
         prop: ['almsbowl', 'L'],
       }));
     const m = 2 + floor(r() * 3);
-    row(m, (i) => people.push({ x: (i - (m - 1) / 2) * 0.72, z: -0.45, yaw: 0, role: 'giver', act: 'give', prop: ['rice', 'L'] }));
+    row(m, (i) =>
+      people.push({ x: (i - (m - 1) / 2) * 0.72, z: -0.45, yaw: 0, role: 'giver', act: 'give', prop: ['rice', 'L'] }),
+    );
     return { people, things: [{ name: 'mat', x: 0, z: -0.5, colour: [0.32, 0.05, 0.04] }], wide: 2.6, deep: 1 };
   },
   chess(r) {

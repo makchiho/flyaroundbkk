@@ -15,10 +15,11 @@ registerHooks({
 }); // prettier-ignore
 const { make } = await import('../js/play/hero/build.js'),
   { wear, BRIM } = await import('../js/th/folk/worn.js'),
+  { CUTS } = await import('../js/th/folk/robes.js'),
   { fit } = await import('../js/th/folk/fit.js'),
   { Person } = await import('../js/th/folk/mind.js'),
   { Stir } = await import('../js/th/folk/stir.js'),
-  { dressFor, whoIs } = await import('../js/th/folk/cast.js'),
+  { dressFor, whoIs, read, redress } = await import('../js/th/folk/cast.js'),
   { SCENES } = await import('../js/th/folk/scenes.js'),
   { SHAPES } = await import('../js/th/folk/shapes.js'),
   { PROP } = await import('../js/th/folk/acts.js'),
@@ -44,7 +45,7 @@ const roller = (...n) => {
 const store = (process.env.FOLK_CACHE ?? tmpdir()) + '/folk-bodies';
 mkdirSync(store, { recursive: true });
 const recipe = createHash('md5');
-for (const f of ['build', 'form', 'face', 'cloth', 'garments', 'hair', 'shoes', 'rig']) recipe.update(readFileSync(new URL(`../js/play/hero/${f}.js`, import.meta.url))); // prettier-ignore
+for (const f of ['build', 'form', 'face', 'cloth', 'garments', 'hair', 'shoes', 'rig', '../../th/folk/robes']) recipe.update(readFileSync(new URL(`../js/play/hero/${f}.js`, import.meta.url))); // prettier-ignore
 const version = recipe.digest('hex').slice(0, 8);
 function body(look) {
   const { on, ...bare } = look,
@@ -52,7 +53,7 @@ function body(look) {
       .update(JSON.stringify([bare, o.detail]))
       .digest('hex')}`;
   let A = existsSync(file) ? deserialize(readFileSync(file)) : null;
-  if (!A) writeFileSync(file, serialize((A = make(bare, o.detail))));
+  if (!A) writeFileSync(file, serialize((A = make(bare, o.detail, CUTS))));
   return wear(A, on, o.detail);
 }
 // ---- the stage: triangles as [positions, normals, colours] ----
@@ -75,7 +76,14 @@ function person(q, i) {
   const seed = q.seed ?? dice(i, 5),
     row = new Float32Array(24),
     role = q.role ?? 'walker';
-  row.set(q.row ?? dressFor(roller((seed * 1e6) | 0, 1), role, role === 'win' ? 'win' : 'stand'), 12);
+  for (let k = 0; k < 400; k++) {
+    // sex: 'f' or 'm', hair: 'scarf' ...: the first one like that
+    row.set(q.row ?? dressFor(roller((seed * 1e6) | 0, 1 + k), role, role === 'win' ? 'win' : 'stand'), 12);
+    const r = read(row, 12);
+    if ((!q.sex || q.sex === (r.fem > 0.5 ? 'f' : 'm')) && (!q.hair || q.hair === r.hair) && (!q.arm || r.trunk !== 'robe'))
+      break;
+  }
+  if (q.wear) row.set(redress(row.slice(12), q.wear), 12);
   row[8] = seed;
   row[10] = q.sit ? 3 : 2;
   const who = whoIs(row, 12, seed, role, o.region);

@@ -1,6 +1,6 @@
 // What people wear over their clothes: hats, collars, buttons, belts, aprons, vests, bags and their straps. Laid on a body that
 // js/play/hero/build.js has made and dressed, so that everything lies on the cloth, moves with it and is drawn with it.
-//   const A = wear(make(look, detail), look.on, detail);    on: { hat, collar, buttons, belt, vest, face, gear }, all optional
+//   const A = wear(make(look, detail), look.on, detail);    on: { hat, collar, buttons, belt, vest, border, sash, face, gear }, all optional
 // Body space: x to the person's left, y up, z the way they face, metres. Runs in the tailor's worker and in Node.
 import { STUFF, SLOT, ribbon, smooth } from '../../play/hero/build.js';
 import { BONE } from '../../play/hero/rig.js';
@@ -460,6 +460,26 @@ function vest(D) {
   D.layer(SLOT.top, shape, 0.0075, STUFF.sport, SLOT.gear);
   for (const y0 of [1.03, 1.17]) D.layer(SLOT.top, [...shape, (x, y) => 0.02 - (y - y0), (x, y) => 0.02 + (y - y0)], 0.0088, STUFF.plastic, SLOT.trim); // prettier-ignore
 }
+// woven bands: down the front, round the hem and the sleeves, and round the skirt
+function border(D) {
+  const band = (keep, slot = SLOT.top) => D.layer(slot, keep, D.detail > 0.25 ? 0.0022 : 0.0045, STUFF.linen, SLOT.trim),
+    arm = (x, y) => (abs(x) - 0.2) * 0.66 - (y - 1.4) * 0.75; // metres down the sleeve, near enough
+  band([(x, y, z) => z, (x) => 0.021 - x, (x) => 0.021 + x, (x, y) => 1.455 - y]);
+  band([(x) => 0.24 - abs(x), (x, y) => 0.955 - y, (x, y) => y - 0.905]);
+  band([(x) => abs(x) - 0.2, (x, y) => arm(x, y) - 0.13, (x, y) => 0.165 - arm(x, y)]);
+  for (const [a, b] of [[0.19, 0.235], [0.26, 0.275], [0.3, 0.345]]) band([(x, y) => y - a, (x, y) => b - y], SLOT.legs); // prettier-ignore
+}
+// a pleated silk cloth over the left shoulder, as dancers wear it
+function sash(D) {
+  D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
+  const cols = D.detail > 0.25 ? 40 : 24,
+    m = sheet(3, cols, (v, u) => {
+      const a = u * TAU,
+        r = D.over(0.965, a) + 0.003 + 0.002 * sin(v * PI);
+      return [sin(a) * r, mix(0.99, 0.935, v), cos(a) * r - 0.02];
+    }); // prettier-ignore
+  D.add(m, STUFF.metal, SLOT.trim, { ao: () => 0.9 });
+}
 function apron(D) {
   const rows = D.detail > 0.25 ? 16 : 9,
     cols = D.detail > 0.25 ? 18 : 10,
@@ -639,6 +659,8 @@ export function wear(A, on, detail = 1) {
   if (!on) return A;
   const D = new Dresser(A, detail);
   if (on.vest) vest(D);
+  if (on.border) border(D);
+  if (on.sash) sash(D);
   if (on.buttons) buttons(D, 1.39, on.belt ? 1.0 : 0.93);
   if (on.belt) belt(D); // after the buttons: they look at the whole shirt
   if (on.collar) collar(D, on.collar === 'polo');

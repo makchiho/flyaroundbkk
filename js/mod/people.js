@@ -628,6 +628,8 @@ export function init() {
       ready = true;
       let n = 0;
       const t = setInterval(() => (kick(), (!hero || hero.built !== false || ++n > 200) && clearInterval(t)), 60);
+      // those who come near the player get a mind, a face and a voice
+      later(() => import('../th/folk/index.js').then((m) => m.start()).catch((e) => console.error('folk', e.stack || e)));
     });
 }
 let pending = new Map(),
