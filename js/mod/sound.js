@@ -462,6 +462,7 @@ function traffic(e, dt) {
 const passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk);
+probe.passers = passers;
 let transit = null;
 function others(ear) {
   if (mods?.transit && !transit) {

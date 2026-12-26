@@ -383,7 +383,15 @@ export function passing(E0, N0, r, t, f) {
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);
-        if (Math.hypot(A[0] - E0, A[1] - N0) < r) f('train', l, no, way_, { s, v, E: A[0], N: A[1], h: railTop(l, s) });
+        if (Math.hypot(A[0] - E0, A[1] - N0) < r)
+          f('train', l, no, way_, {
+            s,
+            v,
+            E: A[0],
+            N: A[1],
+            h: railTop(l, s),
+            long: consist(l, l.kindOf(no), no, way_).len,
+          });
       });
   }
   afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));

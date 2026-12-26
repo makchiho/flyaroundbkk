@@ -8,7 +8,6 @@ const { min, max, hypot, floor } = Math,
 // how far each is heard, how many at a time
 const RANGE = { train: 1300, boat: 520, plane: 6000 },
   MOST = { train: 2, boat: 2, plane: 2 };
-const LONG = 150; // metres of a train
 const VOICE = {
   train: (at) => ({
     motor: ['loco', { ...at, ref: 9, reach: 1300, own: false }],
@@ -70,7 +69,7 @@ export class Passers {
         t,
         v,
         own: q.key.endsWith(':mine'),
-        long: q.what === 'train' ? LONG : 0,
+        long: w.long ?? 0,
         motor: motor && new desk.Motor(...motor),
         loops: loops.map((l) => new desk.Loop(...l)),
       };
@@ -87,11 +86,6 @@ export class Passers {
       h.motor.set({ rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8), load: cl(0.15 + a * 1.6 + v / 60), speed: 0 }); // its wheels are the loops
       h.loops[0].set({ gain: cl(v / 16) ** 0.7, pitch: cl(v / 17, 0.35, 1.7) });
       h.loops[1].set({ gain: (a < -0.15 && v > 0.4 && v < 7 ? 0.7 : 0) * (h.own ? 0.25 : 1) });
-      // a word to whoever crosses the line, now and then, and when it sets off
-      const n = floor(t / 41 + q.no * 0.37);
-      if ((v > 8 && h.n !== undefined && n !== h.n) || (h.v < 0.3 && v >= 0.3))
-        desk.shot('horn.train', { ...at, last: 1.5, patience: 2, gain: h.own ? 0.4 : 0.7 });
-      h.n = n;
     } else if (q.what === 'boat') {
       const top = q.line.trade?.top ?? 10,
         run = cl(v / top);

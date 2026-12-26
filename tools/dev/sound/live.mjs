@@ -38,22 +38,69 @@ async function prepare() {
     i.kind = 'keys';
     if (hand.auto) pilot(i, hand.auto);
   };
-  // keeps to the left half of the street and to so many metres a second
+  // somebody who drives: along the lanes of the traffic, slower in bends, not into whoever is in front (as in tools/dev/drive/stage.js)
+  const net = await get('js/traffic/net.js'),
+    { hypot, atan2, min, max, abs, sin, cos, PI } = Math,
+    wrap = (q) => q - 2 * PI * Math.round(q / 2 / PI),
+    fits = (w) => w.lanes.some((l) => !l.moto) && w.e.c < 3.5,
+    on = (w, p) => {
+      const l = w.lanes.filter((l) => !l.moto);
+      return net.at(w, max(0.1, min(w.len - 0.1, p)), l[l.length >> 1].o, [0, 0, 0, 0]);
+    },
+    after = (w) => (w.to.out || []).filter((q) => q.e !== w.e && fits(q)).sort((a, b) => abs(turn(w, a)) - abs(turn(w, b)))[0],
+    dir = (w, p) => ((a, b) => atan2(b[0] - a[0], b[1] - a[1]))(on(w, p), on(w, p + 2)),
+    turn = (a, b) => wrap(dir(b, 1) - dir(a, a.len - 4));
+  // the nearest lane: [way, metres along it]
+  const lane = (free = 0) => {
+    let best = 1e9,
+      out = null;
+    for (const l of net.edges.values())
+      for (const e of l)
+        for (const w of e.ways)
+          if (fits(w) && w.len > 25)
+            for (let s = 4; s < w.len - 10; s += 4) {
+              const q = on(w, s),
+                d = hypot(q[0] - play.me.x, q[1] + play.me.z) + (free ? 0 : 6 * abs(wrap(dir(w, s) - play.me.yaw)));
+              if (d < best) ((best = d), (out = [w, s]));
+            }
+    return out;
+  };
+  let way = null;
   const pilot = (i, want) => {
-    const { x, z, yaw, vx, vz } = play.me,
-      v = Math.hypot(vx, vz),
-      f = [Math.sin(yaw), -Math.cos(yaw)],
-      s = solid.street(x + f[0] * (6 + v * 0.7), z + f[1] * (6 + v * 0.7), 20);
-    if (!s) return;
-    const k = Math.sign(s.dx * f[0] + s.dz * f[1]) || 1,
-      off = Math.min(s.half * 0.5, 4),
-      tx = s.x + s.dz * k * off + s.dx * k * 3,
-      tz = s.z - s.dx * k * off + s.dz * k * 3,
-      e = Math.atan2(tx - x, -(tz - z)) - yaw;
-    i.steer = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 1.6));
-    i.move = [i.steer, 0];
-    i.gas = v < want ? 1 : 0;
-    i.brake = v > want + 4;
+    const { me } = play,
+      v = hypot(me.vx, me.vz);
+    way ??= lane();
+    if (!way) return;
+    let [w, p] = way,
+      best = 1e9;
+    for (let s = p - 3, p0 = p; s < p0 + 10; s += 0.5) {
+      const a = on(w, s),
+        d = hypot(a[0] - me.x, a[1] + me.z);
+      if (d < best) ((best = d), (p = s));
+    }
+    const next = after(w);
+    if (p > w.len - 6) {
+      if (!next) return void (way = lane());
+      [w, p] = [next, 0];
+    }
+    way = [w, p];
+    const see = (d) => (p + d < w.len || !next || next === w ? on(w, p + d) : on(next, p + d - w.len)),
+      to = (a) => wrap(atan2(a[0] - me.x, a[1] + me.z) - me.yaw),
+      a = see(5 + v * 0.55),
+      bend = abs(to(see((5 + v * 0.55) * 2.2)));
+    let vt = want / (1 + bend * 3.2);
+    const c = sin(me.yaw),
+      s = -cos(me.yaw);
+    for (const b of play.vehicles.solids(me.x, me.z, 40)) {
+      const x = b.x - me.x,
+        z = b.z - me.z,
+        u = x * c + z * s;
+      if (u > 1 && abs(z * c - x * s) < b.hw + 0.8) vt = min(vt, max(0, (u - b.hl - 4) * 0.6));
+    }
+    i.steer = max(-1, min(1, to(a) * 2.2));
+    i.move = [0, 0];
+    i.gas = v < vt ? min(1, (vt - v) * 0.6 + 0.15) : 0;
+    i.back = v > vt + 1 ? min(1, (v - vt) * 0.25) : 0;
   };
   const L = (window.L = { hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
   const say = console.error;
@@ -145,10 +192,14 @@ async function prepare() {
       if (k > 8 && !E.stat.want && E.idle() && (play.mode !== 'foot' || walk.body.time > 0)) break;
     }
     if (s.mode === 'drive') {
-      // onto the left lane, along the street
-      const q = solid.street(play.me.x, play.me.z, 80),
-        k = s.turn ? -1 : 1;
-      if (q) play.enter('drive', { ...how, again: true, x: q.x + q.dz * k * q.half * 0.5, z: q.z - q.dx * k * q.half * 0.5, yaw: Math.atan2(q.dx * k, -q.dz * k) }); // prettier-ignore
+      // onto the nearest lane of the traffic
+      let q = null;
+      for (let k = 0; k < 40 && !(q = lane(1)); k++) await wait(300);
+      if (q) {
+        const a = on(...q);
+        way = q;
+        play.enter('drive', { ...how, again: true, x: a[0], z: -a[1], y: a[2] + 0.05, yaw: dir(...q) });
+      }
       await wait(1500);
     }
     if (s.js) s.out = await (0, eval)(`(async()=>{${s.js}})()`);
@@ -259,6 +310,16 @@ if (what === 'open') {
       try {
         await ready;
         if (q.url === '/quit') return (r.end('bye'), await b.close(), process.exit(0));
+        if (q.url === '/stack') {
+          const c = await p.context().newCDPSession(p);
+          const hit = new Promise((f) => c.once('Debugger.paused', f));
+          await c.send('Debugger.enable');
+          await c.send('Debugger.pause');
+          const s = (await hit).callFrames
+            .map((k) => k.functionName + ' ' + k.url.split('/').slice(-3).join('/') + ':' + (k.location.lineNumber + 1))
+            .join('\n');
+          return (await c.send('Debugger.resume'), await c.detach(), r.end(s));
+        }
         if (q.url === '/reload') return (await (ready = load()), r.end('fresh'));
         const { pcm, rate, info } = await p.evaluate((s) => L.scene(s), JSON.parse(s)),
           raw = Buffer.from(pcm, 'base64'),
