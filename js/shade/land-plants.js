@@ -45,7 +45,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
     if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);
   }
-  else if (k == 3.) { f.len = .22 + .45 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
+  else if (k == 3.) { f.dens = .62 + clump; f.len = .24 + .50 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
   else if (k == 4.) {
     float crop = fract(stage * 97.3);
     if (stage < .3) f.dens = .02;
@@ -61,7 +61,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
     else if (stage < .88) f = Form(0., .88, .0085, 1.36, 1.5, 1., .9, 0., vec3(.10, .09, .025), vec3(.52, .36, .085), .35);
     else f = Form(0., .20, .006, 1.42, .1, .85, .6, 0., vec3(.20, .15, .07), straw * 1.05, .35);
   }
-  else if (k == 6.) f.dens = clump * .5 - .12;
+  else if (k == 6.) { f.dens = clump * .95 + .04; f.len = .12 + .22 * clump; }
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
   else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
@@ -101,7 +101,6 @@ void main() {
   if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
-  if (trodden(k)) f.dens *= smoothstep(.35, 1.1, pathway(q));
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field
@@ -149,10 +148,10 @@ void main() {
   float lum = dot(tint, vec3(.3, .55, .15)) + .003, own = dot(f.hi, vec3(.3, .55, .15));
   vec3 hi = mix(f.hi, tint * mix(1.25, own / lum, .6), f.sat), lo = mix(f.lo, tint * .45, f.sat * .5);
   // dry and yellowed blades among the green
-  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * (k == 11. ? 0. : k == 1. ? .3 : .7)) * mix(.78, 1.2, fract(aB.z * 5. + r2));
+  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * (k == 11. ? 0. : k == 1. ? .3 : .7)) * mix(.70, 1.28, fract(aB.z * 5. + r2)) * mix(.82, 1.12, n2.b);
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .70 : k == 5. ? .58 : .66);
+  vB = vec4(t, mix(1., mix(.42, 1., smoothstep(0., .7, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .70 : k == 5. ? .58 : .66);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
