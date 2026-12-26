@@ -117,7 +117,7 @@ for (const m of ALL) {
 }
 for (const k in CAST) for (const h of [0.5, 6, 9.5, 13, 17, 20, 23]) {
     const w = whereabouts(k, h);
-    if (w && !P[w.at ?? w]) bad(k, 'is nowhere at', h, JSON.stringify(w));
+    if (w && !P[w.place]) bad(k, 'is nowhere at', h, JSON.stringify(w));
   } // prettier-ignore
 
 // ---- played ----
