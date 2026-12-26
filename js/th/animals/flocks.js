@@ -175,15 +175,29 @@ export function fly(h, c, put, glow) {
       );
   }
 }
-// one bird on a wire: `u` runs along all wires of the list; wires: [ax, ay, az, bx, by, bz, sag, length], places from ox, oz
+// the point of wire w a share k along it, with the same bends that the shader of js/mod/cables.js gives the strand
+export function along(w, k, o) {
+  const [ax, ay, az, bx, by, bz, sag, , strand = 0] = w,
+    bow = 4 * k * (1 - k),
+    m = min(1, sag * 2),
+    l = hypot(bx - ax, bz - az) || 1,
+    off = sin(k * 9 + strand * 40) * 0.05 * m;
+  o[0] = ax + (bx - ax) * k + ((bz - az) / l) * off;
+  o[1] = ay + (by - ay) * k - sag * bow + sin(k * 13 + strand * 70) * 0.035 * m;
+  o[2] = az + (bz - az) * k - ((bx - ax) / l) * off;
+  return o;
+}
+const seat = [0, 0, 0];
+// one bird on a wire: `u` runs along all wires of the list; wires: as world.js gives them, places from ox, oz
 function perch(W, s, u, ox, oz, t, put, size) {
   const w = W[floor(u * W.length * 0.9999)],
     // they keep the distance of a beak from one another
     n = max(3, floor((w[7] - 1.5) / 0.13)),
     k = (0.75 + floor(dice(s, 21) * n) * 0.13 + 0.03 * dice(s, 22)) / w[7],
-    x = ox + w[0] + (w[3] - w[0]) * k,
-    z = oz + w[2] + (w[5] - w[2]) * k,
-    y = w[1] + (w[4] - w[1]) * k - w[6] * 4 * k * (1 - k) + 0.035,
+    p = along(w, k, seat),
+    x = ox + p[0],
+    z = oz + p[2],
+    y = p[1] + 0.035,
     side = atan2(-(w[5] - w[2]), w[3] - w[0]) + PI / 2 + (dice(s, 23) < 0.7 ? 0 : PI) + 0.5 * (dice(s, 24) - 0.5),
     fuss = dice(s, floor(t / 3), 25) > 0.965 ? sin(t * 40) * 0.5 : 0;
   put('swallow', x, y, z, side, 0.62, 0, fuss, abs(fuss) > 0 ? 0.5 : 0, dice(s, 17), size, 0);

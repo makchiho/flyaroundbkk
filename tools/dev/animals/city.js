@@ -67,7 +67,7 @@ window.find_ = async (kind, o = {}) => {
     await new Promise((r) => setTimeout(r, 20));
   }
   aim();
-  draw_(o.frames || 3);
+  draw_(o.frames || 2);
   A.hold.t = null;
   return `${b.id} ${b.doing} y ${b.y.toFixed(2)} ${JSON.stringify(A.stat)}`;
 };

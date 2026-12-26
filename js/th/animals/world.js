@@ -137,7 +137,7 @@ export const w = {
 // habitat.js asks for water by country metres, life.js by scene metres
 export const country = { ...w, water: w.waterAt };
 Object.defineProperty(country, 'month', { get: () => clock.date().month });
-// the topmost wires round x, z: [ax, ay, az, bx, by, bz, sag, length], places from x, z
+// the topmost wires round x, z: [ax, ay, az, bx, by, bz, sag, length, strand], places from x, z; flocks.js along() tells where a point of one hangs
 export function wires(x, z, r) {
   const out = [];
   for (const o of cables.values()) {
@@ -151,25 +151,25 @@ export function wires(x, z, r) {
         bz = -o[i + 4] + dz,
         l = Math.hypot(bx - ax, bz - az);
       if (l < 6 || l > 70 || Math.hypot((ax + bx) / 2, (az + bz) / 2) > r) continue;
+      // as js/mod/cables.js strings them for poles of each kind: four wires on the crossarm, in villages only the spools; its dice, in its order
       const nx = -(bz - az) / l,
         nz = (bx - ax) / l,
-        sag = 0.45 * (l / 30) ** 2 + 0.1;
-      // as js/mod/cables.js strings them, on both sides of the poles
-      for (const q of [-0.4, 1.05])
-        out.push([
-          ax + nx * q * -1,
-          o[i + 2] + 10.55,
-          az + nz * q * -1,
-          bx + nx * q * -1,
-          o[i + 5] + 10.55,
-          bz + nz * q * -1,
-          sag,
-          l,
-        ]);
+        how = o[i + 12],
+        k2 = (l / 30) ** 2,
+        [lx0, lz0, lx1, lz1] = [o[i + 8], -o[i + 9], o[i + 10], -o[i + 11]];
+      let q = o[i + 6] * 233280;
+      const r = () => (q = (q * 9301 + 49297) % 233280) / 233280,
+        hang = (h, w, sag) => {
+          const a = w + (r() - 0.5) * 0.04;
+          (r(), r());
+          out.push([ax + nx * a + lx0 * h, o[i + 2] + h, az + nz * a + lz0 * h, bx + nx * a + lx1 * h, o[i + 5] + h, bz + nz * a + lz1 * h, sag, l, r()]); // prettier-ignore
+        };
+      if (how < 3) for (const w of [-1.05, -0.4, 0.4, 1.05]) hang(how ? 10.8 : 10.55, w, 0.45 * k2 + 0.1);
+      else for (let j = 0; j < 4; j++) hang(7.2 + j * 0.2, 0.17, 0.35 * k2 + 0.12 + r() * 0.08);
     }
   }
   // the same order for everybody, whichever cell came first
-  return out.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+  return out.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1]);
 }
 export function lamps(x, z, r, most) {
   const out = [];

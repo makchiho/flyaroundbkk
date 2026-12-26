@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { land } from '../../land/index.js';
 import { O, geo, frameOf } from '../../land/frame.js';
 import * as show from './show.js';
+import * as swarm from './swarm.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { Feet } from './gait.js';
 import { posture, newPose, blend } from './rig.js';
@@ -135,6 +136,37 @@ export async function again(id, file = id, body) {
   Object.assign(KINDS, { [id]: K });
   show.renew(K, body && (await import(`./flesh.js?${Date.now()}`)).grow(K), (await import(`./shade.js?${Date.now()}`)).body);
 }
+// the small and many: await swarmed((T) => fly('swallow', ...), T) draws what the function puts, see swarm.js for fly, swim, glow
+export async function swarmed(f, o = {}) {
+  swarm.init();
+  const a = (o.yaw || 0) * R,
+    b = (o.pit ?? 5) * R,
+    D = o.dist || 3,
+    c = [o.x || 0, o.y ?? 1, o.z || 0];
+  if (o.h) E.setHour(o.h);
+  herd = [];
+  E.camera.position.set(c[0] - Math.sin(a) * Math.cos(b) * D, c[1] + Math.sin(b) * D, c[2] + Math.cos(a) * Math.cos(b) * D);
+  E.camera.fov = o.fov || 30;
+  E.camera.lookAt(focus.set(...c));
+  E.camera.updateMatrixWorld();
+  swarm.begin(E.camera);
+  f(swarm);
+  swarm.end();
+  await shot({ fov: 30, n: 3, ...o, y: c[1], dist: D, h: 0 });
+  swarm.begin(E.camera);
+  swarm.end();
+}
+// a row of each look in the air, or sitting (open: 0)
+export const birds = (L, o = {}) =>
+  swarmed(({ fly }) => {
+    let x = 0;
+    const W = L.map((k) => swarm.span(k) * (o.open === 0 ? 0.8 : 1.15) * (o.size || 1)),
+      all = W.reduce((a, b) => a + b, 0);
+    L.forEach((k, i) => {
+      fly(k, x + W[i] / 2 - all / 2, o.y ?? 1, 0, (o.turn ?? 60) * R, o.open === 0 ? 0.5 : 0.05, 0, o.flap ?? 0.35, o.open ?? 1, 0.3 + i * 0.17, o.size || 1); // prettier-ignore
+      x += W[i];
+    });
+  }, o);
 E.setHour(16);
-Object.assign(window, { look, put, again, shot, show, E, KINDS, THREE });
+Object.assign(window, { look, put, again, swarmed, birds, swarm, shot, show, E, KINDS, THREE });
 document.title = 'ready';

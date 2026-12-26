@@ -383,6 +383,7 @@ function climbers(h, dt) {
   });
 }
 
+const seat = [0, 0, 0];
 function runners(h, dt) {
   c.dt = min(0.1, dt);
   h.beasts ??= Array.from({ length: h.n }, (_, m) => new Beast(h, m));
@@ -398,9 +399,10 @@ function runners(h, dt) {
       f = ((q - n) * L) / go,
       u = u0 + (u1 - u0) * min(1, f),
       way = u1 > u0 ? 1 : -1;
-    b.x = h.x + line[0] + (line[3] - line[0]) * u;
-    b.z = h.z + line[2] + (line[5] - line[2]) * u;
-    b.y = line[1] + (line[4] - line[1]) * u - line[6] * 4 * u * (1 - u) + 0.01;
+    const p = flocks.along(line, u, seat);
+    b.x = h.x + p[0];
+    b.z = h.z + p[2];
+    b.y = p[1] + 0.01;
     b.yaw = atan2(-(line[5] - line[2]) * way, (line[3] - line[0]) * way);
     b.v = f < 1 ? (abs(u1 - u0) * long) / go : 0;
     b.w = 0;
@@ -426,7 +428,7 @@ function herd(h, eye, dt) {
   const seen = K.seen ? K.seen(c.hour, c.x) : true;
   if (K.air) {
     if (!seen) return;
-    if (h.id === 'swallow' && h.wires === undefined && h.d < 200) h.wires = land.on ? [] : wires(h.x, h.z, 60);
+    if (h.id === 'swallow' && h.d < 200) strung(h, 60);
     h.show = 1;
     return flocks.fly(h, c, swarm.fly, swarm.glow);
   }
@@ -434,8 +436,8 @@ function herd(h, eye, dt) {
   if (K.dive) return sea(h);
   if (!seen && !h.beasts) return;
   if (K.wall) return h.d < 60 && seen ? climbers(h, dt) : null;
-  if (K.wire && !land.on) {
-    h.wires ??= wires(h.x, h.z, 45);
+  if (K.wire && h.d < 90) {
+    strung(h, 45);
     if (h.wires.length) return c.hour > 5.8 && c.hour < 18.6 ? runners(h, dt) : null;
   }
   if (!h.way) {
@@ -468,6 +470,12 @@ function herd(h, eye, dt) {
   }
 }
 let plans = 0;
+// the wires near a herd; poles are planted a while after the ground is there, so ask again until some are found
+function strung(h, r) {
+  if (h.wires?.length || tick < (h.asks ?? 0)) return;
+  h.asks = tick + 90;
+  h.wires = wires(h.x, h.z, r);
+}
 export function init(ctx) {
   ({ Tr } = ctx);
   show.init();
