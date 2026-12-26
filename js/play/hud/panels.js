@@ -7,6 +7,8 @@ import { menu } from './menu.js';
 import { photo } from './photo.js';
 import { start } from './start.js';
 import { way, stop } from './way.js';
+import { ready } from '../solid.js';
+import { waiting } from '../../hooks.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
@@ -35,18 +37,38 @@ export function panels({ me, S, ctx, hud }) {
       if (me.out) grab();
       ctx.canvas.focus({ preventScroll: true });
     };
-  const showMap = (p) => {
+  const showMap = (p, o) => {
       if (open) return;
-      map ||= atlas({ me, way, jump, shut: shutMap, marks: () => [...hud.marks, ...todo.marksOf()] });
+      map ||= atlas({
+        me,
+        way,
+        jump: dive,
+        shut: shutMap,
+        marks: () => [...hud.marks, ...todo.marksOf()],
+        can: { drive: () => !!play.vehicles },
+      });
       over('map');
-      map.show(p);
+      map.show(p, o);
     },
     shutMap = () => {
       map.hide();
       back();
     };
+  // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it
+  function dive(E1, N1, how) {
+    let there = false;
+    back();
+    map.dive(E1, N1, () => there && standing());
+    if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
+    jump(E1, N1, how)
+      .catch((e) => console.error('jump', e.stack || e))
+      .then(() => (there = true));
+  }
+  const standing = () => {
+    const { x, z } = play.me;
+    return play.mode === 'fly' || play.mode === 'map' || (ready(x, z, 30) && !waiting({ x, z }, 60) && E.idle?.() !== false);
+  };
   // ---- anywhere in the country ----
-  // the frames have their own way of doing this once they are there (play.jump); until then only what lies in the frame that is set
   async function jump(E1, N1, how = {}) {
     const mode = how.mode || 'foot';
     if (mode !== 'fly') {
@@ -56,7 +78,6 @@ export function panels({ me, S, ctx, hud }) {
       if (q && q.d < 400) [E1, N1, how.yaw] = [q.E, q.N, how.yaw ?? q.dir];
     }
     stop();
-    if (play.jump) return play.jump(E1, N1, { ...how, mode, ride: how.ride || (play.ride ? play.ride.id : kept.garage.at(-1)) });
     const [x, z] = toScene(E1, N1);
     if (mode === 'fly') {
       play.enter('map');
@@ -65,13 +86,14 @@ export function panels({ me, S, ctx, hud }) {
     }
     if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
+  play.jump = jump; // the missions go by it too
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board })[w]?.() ?? true, // prettier-ignore
-    pages: { together, wardrobe, stories, departures }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
+    pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},
     map: () => showMap(),
@@ -156,6 +178,7 @@ export function panels({ me, S, ctx, hud }) {
   start({
     can: { drive: () => !!play.vehicles },
     walk: away('foot'),
+    anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
     drive: away('drive'),
     fly: () => page('fly')?.click(),
     goOn: () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(kept.last[0], kept.last[1], { mode: kept.last[3], yaw: kept.last[2], ride: kept.last[4] })), // prettier-ignore
