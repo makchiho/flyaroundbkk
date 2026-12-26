@@ -13,7 +13,7 @@ import { crawl } from '../../traffic/sim.js';
 import { along, LENGTH } from './road.js';
 import { load, paint } from './glyphs.js';
 import { ALL } from './words.js';
-import { shelf } from './goods.js';
+import { firmly, shelf } from './goods.js';
 import { furnish, marketLights, planStalls, street } from './street.js';
 import { fill, laneLights } from './lanes.js';
 import { farTemple, nearTemple, templeLights } from './temple.js';
@@ -46,6 +46,7 @@ export default function* fine(k) {
       street(k, put),
       fill(k, put),
       furnish,
+      firmly(),
     ];
   for (const [i, p] of parts.entries()) {
     let n = 0;
