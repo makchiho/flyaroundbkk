@@ -43,18 +43,34 @@ export class Line {
     this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s, side, th, en: en || th, rank, i, line: this }));
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;
+    // timber viaducts along the cliff above the Khwae Noi
+    if (meta.id === 'namtok') this.trestles = [[173180, 173470], [173540, 173730]]; // prettier-ignore
     this.course = null;
     this.plan = null;
     this.asked = null;
   }
+  // takes over what a worker has read and worked out: { E, N, s, h, plan }, stations by their number
+  take(d) {
+    this.course = new Course(d.E, d.N, d.s, d.h);
+    const st = (i) => (i === null ? null : this.stations[i]);
+    this.plan = d.plan;
+    for (const m of d.plan.meets) m.station = st(m.station);
+    for (const t of d.plan.tables) for (const q of t.stops) q.station = st(q.station);
+    this.places();
+    this.lay();
+    return this;
+  }
+  places() {
+    const p = [0, 0, 0, 0, 0];
+    for (const q of this.stations) {
+      this.course.at(q.s, p);
+      [q.E, q.N] = p;
+    }
+  }
   async load(read) {
     return (this.asked ??= read(`rail-${this.id}.bin`).then((b) => {
       this.course = Course.fromFile(this.at, this.n, b);
-      const p = [0, 0, 0, 0, 0];
-      for (const q of this.stations) {
-        this.course.at(q.s, p);
-        [q.E, q.N] = p;
-      }
+      this.places();
       const R = RULES[this.id] || {
         H: CITY[this.kind],
         order: [this.kind === 'arl' ? 'airport' : 'metro'],

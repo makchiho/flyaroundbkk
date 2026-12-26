@@ -1,0 +1,292 @@
+// The permanent way: ballast, sleepers, rails, bank, bridges and viaducts of one stretch of a line, as a Shape around the middle of the
+// stretch. Pure sums, runs in Node.
+//   stretch(line, a, b, top, ground) -> { shape, E, N, h, ties: [E, N, h, heading, ...] }
+//     top(s): height of the rails above the sea; ground(s, left): of the land so many metres to the left of the line
+import { Shape } from './shape.js';
+import { K } from './kinds.js';
+export const TIE = 0.62; // metres from sleeper to sleeper
+const RAIL = 0.535; // from the middle of a track to that of a rail, metre gauge
+const DECK = 3.4; // from this height above the ground a line runs on a viaduct and not on a bank
+const P = [0, 0, 0, 0, 0];
+
+// what carries the line there: 'bank', 'bridge' (steel, over water or a road), 'trestle' (timber), 'deck' (concrete), 'tunnel'
+export function carried(line, s) {
+  for (const [a, b] of line.tunnel || []) if (s > a && s < b) return 'tunnel';
+  for (const [a, b] of line.trestles || []) if (s > a && s < b) return 'trestle';
+  if (line.raised(s) > DECK) return 'deck';
+  for (const [a, b, l] of line.bridge) if (l > 0 && s > a && s < b && b - a > 9) return b - a > 700 ? 'deck' : 'bridge';
+  return 'bank';
+}
+const spanOf = (line, s) => line.bridge.find(([a, b, l]) => l > 0 && s > a && s < b);
+
+export function stretch(line, a, b, top, ground) {
+  const c = line.course,
+    mid = (a + b) / 2;
+  c.at(mid, P);
+  const E0 = P[0],
+    N0 = P[1],
+    h0 = top(mid),
+    S = new Shape(),
+    ties = [];
+  // where s, metres to the left of the line and metres above the rails come to lie
+  const Q = [0, 0, 0, 0, 0],
+    at = (s, left, up) => {
+      c.at(s, Q);
+      return [Q[0] - Q[3] * left - E0, top(s) + up - h0, -(Q[1] + Q[2] * left - N0)];
+    };
+  // stops: finer where the line bends or the tracks part
+  const cuts = [a];
+  while (cuts[cuts.length - 1] < b - 0.01) {
+    const s = cuts[cuts.length - 1],
+      R = Math.abs(c.bend(s + 5)),
+      parting = Math.abs(line.apart(s + 10) - line.apart(s)) > 0.01;
+    let e = Math.min(b, s + (R < 600 ? 7 : R < 2500 || parting ? 10 : 20));
+    for (const [p, q, l] of line.bridge) if (l > 0) for (const x of [p, q]) if (x > s + 0.3 && x < e) e = x;
+    cuts.push(e);
+  }
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const s0 = cuts[i],
+      s1 = cuts[i + 1],
+      how = carried(line, (s0 + s1) / 2),
+      d0 = line.apart(s0),
+      d1 = line.apart(s1),
+      tracks = d0 > 0 || d1 > 0 ? [1, -1] : [0];
+    // a strip between two profiles of points [left, up], one at either end
+    const strip = (A, B, w = 0) => {
+      const L = at(s0, A[0], A[1]),
+        R = at(s0, B[0], B[1]),
+        L1 = at(s1, A[2] ?? A[0], A[1]),
+        R1 = at(s1, B[2] ?? B[0], B[1]);
+      S.face([R, R1, L1, L], [[s0, w ? w : B[0]], [s1, w ? w : B[2] ?? B[0]], [s1, w ? -w : A[2] ?? A[0]], [s0, w ? -w : A[0]]]); // prettier-ignore
+    };
+    if (how === 'bank' || how === 'tunnel') {
+      const p = (o, up) => [
+        [d0 + o, up, d1 + o],
+        [-d0 - o, up, -d1 - o],
+      ];
+      const T = p(1.45, -0.19),
+        F = p(2.15, -0.62),
+        G = p(2.95, -0.68);
+      S.ink(K.ballast, 0x837a6e);
+      strip(T[0], T[1]);
+      strip(F[0], T[0]);
+      strip(T[1], F[1]);
+      S.ink(K.earth, 0x8a7a55);
+      strip(G[0], F[0]);
+      strip(F[1], G[1]);
+      // the bank goes down to the land on each side, wherever that is
+      const foot = (side) => {
+        const o = (d) => side * (d + 2.95),
+          low = [s0, s1].map((s, k) => {
+            const drop = top(s) - 0.68 - ground(s, o(k ? d1 : d0));
+            return Math.max(0.5, Math.min(12, drop + 0.5));
+          }),
+          A = at(s0, o(d0), -0.68),
+          A1 = at(s1, o(d1), -0.68),
+          B = at(s0, o(d0) + side * low[0] * 1.6, -0.68 - low[0]),
+          B1 = at(s1, o(d1) + side * low[1] * 1.6, -0.68 - low[1]),
+          q = side > 0 ? [B, A, A1, B1] : [A, B, B1, A1],
+          uv = (s, v) => [s, side * (3 + v)];
+        S.face(q, side > 0 ? [uv(s0, low[0] * 1.9), uv(s0, 0), uv(s1, 0), uv(s1, low[1] * 1.9)] : [uv(s0, 0), uv(s0, low[0] * 1.9), uv(s1, low[1] * 1.9), uv(s1, 0)]); // prettier-ignore
+      };
+      foot(1);
+      foot(-1);
+      for (const k of tracks) {
+        S.ink(K.ties, 0x837a6e, { seed: k + 1 });
+        strip([k * d0 + 1.12, -0.178, k * d1 + 1.12], [k * d0 - 1.12, -0.178, k * d1 - 1.12], 1.12);
+      }
+    } else if (how === 'deck') {
+      // concrete box on single columns, ballast in a trough between low walls
+      const o = 2.35,
+        p = (x, up) => [
+          [d0 + x, up, d1 + x],
+          [-d0 - x, up, -d1 - x],
+        ];
+      S.ink(K.ballast, 0x837a6e);
+      const T = p(o, -0.19);
+      strip(T[0], T[1]);
+      for (const k of tracks) {
+        S.ink(K.ties, 0x837a6e, { seed: k + 1 });
+        strip([k * d0 + 1.12, -0.178, k * d1 + 1.12], [k * d0 - 1.12, -0.178, k * d1 - 1.12], 1.12);
+      }
+      S.ink(K.concrete, 0xa9a59b);
+      const wall = p(o, 0.55),
+        out = p(o + 0.18, 0.55),
+        low = p(o + 0.18, -0.75),
+        soff = p(1.5, -1.0),
+        web = p(1.2, -2.3);
+      (strip(wall[0], T[0]), strip(out[0], wall[0]), strip(low[0], out[0]), strip(soff[0], low[0]), strip(web[0], soff[0]));
+      (strip(T[1], wall[1]), strip(wall[1], out[1]), strip(out[1], low[1]), strip(low[1], soff[1]), strip(soff[1], web[1]));
+      strip(web[1], web[0]);
+    }
+    for (const k of tracks) rails(S, at, s0, s1, k * d0, k * d1);
+    if (how === 'bridge' && spanOf(line, (s0 + s1) / 2)) {
+      // timber walk between and beside the rails
+      S.ink(K.mesh, 0x5d5a55, { more: 7 });
+      for (const k of tracks) strip([k * d0 + 1.75, -0.15, k * d1 + 1.75], [k * d0 + 0.75, -0.15, k * d1 + 0.75]);
+    }
+  }
+  for (let s = Math.ceil(a / TIE) * TIE; s < b; s += TIE) {
+    const d = line.apart(s);
+    c.at(s, Q);
+    for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {
+      const left = k * d,
+        long = d > 0 && d < 1.05 ? 1 + d : 1; // under points the sleepers reach beneath both tracks
+      ties.push(Q[0] - Q[3] * left, Q[1] + Q[2] * left, top(s), Math.atan2(Q[3], Q[2]), long);
+    }
+  }
+  columns(line, a, b, top, ground, S, at);
+  return { shape: S, E: E0, N: N0, h: h0, ties };
+}
+function rails(S, at, s0, s1, d0, d1) {
+  for (const r of [RAIL, -RAIL]) {
+    const q = (o, up) => [at(s0, d0 + r + o, up), at(s1, d1 + r + o, up)],
+      [a, a1] = q(0.035, 0),
+      [b, b1] = q(-0.035, 0),
+      [c, c1] = q(0.035, -0.045),
+      [d, d1_] = q(-0.035, -0.045),
+      [e, e1] = q(0.012, -0.05),
+      [f, f1] = q(-0.012, -0.05),
+      [g, g1] = q(0.065, -0.165),
+      [h, h1] = q(-0.065, -0.165);
+    S.ink(K.rail, 0xa8a49c, { more: 1 }).face([b, b1, a1, a], [[s0, 0], [s1, 0], [s1, 1], [s0, 1]]); // prettier-ignore
+    S.ink(K.rail, 0x4d3527);
+    S.face([a, a1, c1, c]).face([d, d1_, b1, b]);
+    S.face([e, e1, g1, g]).face([h, h1, f1, f]);
+  }
+}
+// what stands under bridges and viaducts, and the steel above
+function columns(line, a, b, top, ground, S, at) {
+  const c = line.course,
+    Q = [0, 0, 0, 0, 0],
+    low = (s, left = 0) => ground(s, left) - top(s),
+    // built in the direction of the line at s, x along it, y from the rails, z to the right
+    here = (s, f) => {
+      const p = at(s, 0, 0);
+      c.at(s, Q);
+      S.put(p[0], p[1], p[2], Math.atan2(Q[3], Q[2]), f);
+    };
+  for (const [p, q, l] of line.bridge) {
+    if (!(l > 0) || q - p <= 9 || q < a || p > b) continue;
+    if (carried(line, (p + q) / 2) !== 'bridge') continue;
+    const L = q - p,
+      n = Math.max(1, Math.round(L / (L > 60 ? 42 : 22))),
+      w = L / n,
+      truss = w > 26;
+    for (let i = 0; i <= n; i++) {
+      const s = p + i * w;
+      if (s < a || s >= b) continue;
+      const d = line.apart(s),
+        g = Math.min(-2.4, low(s) - 1.5),
+        end = i === 0 || i === n;
+      here(s, () => {
+        const h = d + (truss ? 2.6 : 1.7),
+          t = truss ? -1.25 : -1.35;
+        S.ink(K.concrete, 0x9b968a);
+        S.loft([[g, 0.95], [t - 0.7, 0.7], [t - 0.7, 0.95], [t, 0.95]].map(([y, x]) => [[x, y, h], [x, y, -h], [-x, y, -h], [-x, y, h]]), { sharp: 0.99, flip: false }); // prettier-ignore
+        S.face([[-0.95, t, h], [0.95, t, h], [0.95, t, -h], [-0.95, t, -h]]); // prettier-ignore
+        if (end) S.box(-0.9, g, -h - 0.8, 0.9, -0.7, h + 0.8, 'y');
+      });
+    }
+    for (let i = 0; i < n; i++) {
+      const s = p + (i + 0.5) * w;
+      if (s < a || s >= b) continue;
+      const d = line.apart(s);
+      here(s, () => (truss ? trussSpan(S, w - 0.5, d + 2.45) : girders(S, w - 0.3, d)));
+    }
+  }
+  for (const [p, q] of line.trestles || []) {
+    for (let s = Math.ceil(Math.max(a, p) / 4.5) * 4.5; s < Math.min(b, q); s += 4.5)
+      here(s, () => bent(S, low(s, 3), low(s, -3)));
+  }
+  // columns of a concrete viaduct every 30 m
+  for (let s = Math.ceil(a / 30) * 30; s < b; s += 30) {
+    if (carried(line, s) !== 'deck') continue;
+    const g = Math.min(-3, low(s) - 1);
+    here(s, () => {
+      S.ink(K.concrete, 0xa39f94);
+      const ring = (y, x, z) =>
+        Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * 6.2832) * x, y, -Math.sin((i / 12) * 6.2832) * z]);
+      S.loft([ring(g, 0.9, 1.1), ring(-4.2, 0.9, 1.1), ring(-2.3, 1.0, 1.9)]);
+    });
+  }
+}
+function girders(S, w, d) {
+  for (const k of d > 0.5 ? [1, -1] : [0])
+    for (const z of [0.62, -0.62]) {
+      const c = k * d + z;
+      S.ink(K.gear, 0x3f464a).box(-w / 2, -1.2, c - 0.02, w / 2, -0.38, c + 0.02);
+      S.box(-w / 2, -1.24, c - 0.16, w / 2, -1.2, c + 0.16).box(-w / 2, -0.4, c - 0.16, w / 2, -0.36, c + 0.16);
+      for (let x = -w / 2 + 1; x < w / 2; x += 2) S.box(x - 0.03, -1.2, c - 0.14, x + 0.03, -0.4, c + 0.14, 'yY');
+    }
+}
+// a through truss: chords, posts, diagonals, portal frames above the train
+export function trussSpan(S, w, half, { high = 5.6, curved = 0, colour = 0x4a5458 } = {}) {
+  const n = Math.max(4, Math.round(w / 5.5)),
+    p = w / n,
+    top = (i) => (i <= 0 || i >= n ? null : high + curved * (1 - ((2 * i) / n - 1) ** 2)),
+    bar = (a, b, t) => {
+      // a flat-sided bar: two crossed plates read as rolled steel and cost eight triangles
+      const d = [b[0] - a[0], b[1] - a[1]],
+        l = Math.hypot(...d) || 1,
+        u = [(-d[1] / l) * t, (d[0] / l) * t],
+        z = a[2];
+      for (const o of [t * 0.8, -t * 0.8]) {
+        const q = [[a[0] + u[0], a[1] + u[1], z + o], [a[0] - u[0], a[1] - u[1], z + o], [b[0] - u[0], b[1] - u[1], z + o], [b[0] + u[0], b[1] + u[1], z + o]]; // prettier-ignore
+        S.face(o > 0 ? q : q.reverse());
+      }
+      for (const m of [1, -1]) {
+        const q = [[a[0] + u[0] * m, a[1] + u[1] * m, z - t * 0.8], [a[0] + u[0] * m, a[1] + u[1] * m, z + t * 0.8], [b[0] + u[0] * m, b[1] + u[1] * m, z + t * 0.8], [b[0] + u[0] * m, b[1] + u[1] * m, z - t * 0.8]]; // prettier-ignore
+        S.face(m > 0 ? q : q.reverse());
+      }
+    };
+  S.ink(K.gear, colour);
+  for (const z of [half, -half]) {
+    bar([-w / 2, -0.75, z], [w / 2, -0.75, z], 0.24);
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + i * p,
+        a = top(i),
+        b = top(i + 1);
+      if (a === null) bar([x, -0.75, z], [x + p, b, z], 0.2);
+      else if (b === null) bar([x, a, z], [x + p, -0.75, z], 0.2);
+      else {
+        bar([x, a, z], [x + p, b, z], 0.2);
+        i < n / 2 ? bar([x, a, z], [x + p, -0.75, z], 0.12) : bar([x, -0.75, z], [x + p, b, z], 0.12);
+      }
+      if (a !== null) bar([x, -0.75, z], [x, a, z], 0.11);
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const x = -w / 2 + i * p,
+      a = top(i);
+    S.box(x - 0.15, -1.1, -half, x + 0.15, -0.45, half);
+    if (a !== null) S.box(x - 0.1, a - 0.35, -half, x + 0.1, a + 0.08, half);
+  }
+  for (const z of [0.62, -0.62]) S.box(-w / 2, -0.75, z - 0.12, w / 2, -0.36, z + 0.12);
+}
+// one bent of a timber trestle
+function bent(S, left, right) {
+  S.ink(K.boards, 0x6b5138);
+  S.box(-0.17, -0.75, -2.3, 0.17, -0.4, 2.3);
+  for (const z of [0.55, -0.55]) S.box(-2.3, -0.4, z - 0.17, 2.3, -0.17, z + 0.17);
+  const g = Math.min(-1.2, Math.min(left, right) - 0.6);
+  for (const [z, lean] of [[-1.9, -0.16], [-0.65, -0.04], [0.65, 0.04], [1.9, 0.16]]) S.rod([0, g, z - lean * g], [0, -0.7, z], 0.15, { n: 7 }); // prettier-ignore
+  for (let y = -0.9; y > g + 2; y -= 3.2) {
+    const e = Math.max(g, y - 3.2),
+      z = (v) => 2 - 0.16 * v;
+    S.box(0.13, e, -z(e), 0.2, e + 0.24, z(e));
+    S.rod([0.17, y, -z(y)], [0.17, e, z(e)], 0.07, { n: 5 }).rod([-0.17, y, z(y)], [-0.17, e, -z(e)], 0.07, { n: 5 });
+  }
+}
+// one sleeper, concrete with clips; stretched along z by the third number of its place
+export function tie(timber = false) {
+  const S = new Shape();
+  S.ink(timber ? K.boards : K.concrete, timber ? 0x5b4a39 : 0xaba599);
+  S.loft([[-0.34, 0.14], [-0.17, 0.105]].map(([y, x]) => [[x, y, 1], [x, y, -1], [-x, y, -1], [-x, y, 1]]), { sharp: 0.99, flip: false }); // prettier-ignore
+  S.face([[-0.105, -0.17, 1], [0.105, -0.17, 1], [0.105, -0.17, -1], [-0.105, -0.17, -1]]); // prettier-ignore
+  for (const z of [1, -1]) S.face([[-0.14, -0.34, z], [0.14, -0.34, z], [0.105, -0.17, z], [-0.105, -0.17, z]].slice()[z > 0 ? 'slice' : 'reverse']()); // prettier-ignore
+  S.ink(K.gear, 0x4a3a2e);
+  for (const r of [RAIL, -RAIL])
+    for (const o of [0.095, -0.095]) S.box(-0.05, -0.17, r + o - 0.03, 0.05, -0.135, r + o + 0.03, 'y');
+  return S;
+}
