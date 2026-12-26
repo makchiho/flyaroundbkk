@@ -1,6 +1,5 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
-import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
@@ -10,10 +9,13 @@ import { hooks, later } from '../../hooks.js';
 import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
+import { BOATS } from './boats.js';
+import * as afloat from './afloat.js';
 import { carried } from './way.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
-import { text, board, table } from './text.js';
+import { board, table } from './text.js';
+const MODELS = { ...CARS, ...BOATS };
 const files = new URL('./data/', import.meta.url);
 export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
 const small = () => E.Q.near < 2000;
@@ -149,7 +151,7 @@ function lay(E0, N0) {
         if (d > r || wanted.has(key) || !owns(l, s)) continue;
         // the viaducts of Bangkok are part of the city already
         if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
-        list.push([d, key, l, i]);
+        list.push([d, key, () => lay1(key, l, i)]);
       }
     for (const q of l.stations) {
       if (q.E === undefined) continue;
@@ -158,8 +160,12 @@ function lay(E0, N0) {
       if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
       keep.add(key);
       if (d < r * 0.95 && !wanted.has(key) && owns(l, q.s) && !(old(q.E, q.N) && carried(l, q.s) === 'deck'))
-        list.push([d - 100, key, l, null, q]);
+        list.push([d - 100, key, () => put(key, l, q)]);
     }
+  }
+  for (const [d, key, make] of afloat.piers(E0, N0, r * 1.1)) {
+    keep.add(key);
+    if (d < r && !wanted.has(key)) list.push([d - 100, key, make]);
   }
   for (const k of [...wanted.keys()])
     if (!keep.has(k)) {
@@ -169,11 +175,13 @@ function lay(E0, N0) {
       tieList.delete(k);
     }
   list.sort((a, b) => a[0] - b[0]);
-  for (const [, key, l, i, q] of list) {
+  for (const [, key, make] of list) {
     if (flying >= 3) break;
     flying++;
     wanted.set(key, 'asked');
-    (q ? put(key, l, q) : lay1(key, l, i)).catch(tell).finally(() => flying--);
+    make()
+      .catch(tell)
+      .finally(() => flying--);
   }
 }
 async function lay1(key, l, i) {
@@ -218,13 +226,18 @@ async function put(key, l, q) {
       seed: q.i + l.id.length,
       bends,
     },
-    d = await ask('place', { name: 'station', how, table: table() });
+    d = await stand(key, 'station', how, e0, n0, h0, Math.atan2(uy, ux));
+  return d;
+}
+/** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
+export async function stand(key, name, how, e, n, h, a) {
+  const d = await ask('place', { name, how, table: table() });
   if (wanted.get(key) !== 'asked') return;
-  // built with x along the line: turned here once, for the mesh they all share knows no turns
-  turn(d, Math.atan2(uy, ux));
+  // turned here once, for the mesh they all share knows no turns
+  turn(d, a);
   later(() => {
     if (wanted.get(key) !== 'asked') return;
-    if (!houses.add(key, d, e0 - O.x, h0, -n0 - O.z)) console.warn('transit: no room for more stations');
+    if (!houses.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
     wanted.set(key, 'there');
     E.shadowsDirty();
   });
@@ -247,13 +260,12 @@ function turn(d, a) {
 // ---- what runs ----
 const pools = new Map();
 const MOST = [6, 26, 90]; // copies by level of detail
-function pool(name, lod) {
+export function pool(name, lod) {
   const k = name + lod;
   let p = pools.get(k);
   if (p === undefined) {
     pools.set(k, null);
     p = null;
-    CARS[name].words ??= true;
     ask('car', { name, lod, table: table() })
       .then((d) =>
         later(() => pools.set(k, Object.assign(many(d, MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }))),
@@ -262,6 +274,8 @@ function pool(name, lod) {
   }
   return p;
 }
+/** the pool for a model at that level of detail, or a coarser one while it is being built */
+export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],
   B = [0, 0, 0, 0, 0];
 // where a car stands: middle on the rails, heading, pitch. ahead: metres in front of the middle of the train
@@ -289,7 +303,6 @@ export function placeCar(line, way_, s, ahead, half, out) {
   return out;
 }
 const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0 };
-let night = 0;
 function trains(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z),
@@ -305,15 +318,14 @@ function trains(eye, t) {
         transit.stat.trains++;
         for (let i = 0; i < con.cars.length; i++) {
           const c = con.cars[i],
-            M = CARS[c.name],
+            M = MODELS[c.name],
             x = s + way_ * c.at;
           l.course.at(x, A);
           const d = Math.hypot(A[0] - E0, A[1] - N0);
           if (d > far) continue;
           placeCar(l, way_, s, c.at, M.bogies, at);
           const lod = d < d0 ? 0 : d < d1 ? 1 : 2;
-          let p = pool(c.name, lod);
-          if (!p) p = pools.get(c.name + 2) || pools.get(c.name + 1);
+          const p = poolFor(c.name, lod);
           if (!p) continue;
           const first = i === 0,
             last = i === con.cars.length - 1,
@@ -327,8 +339,7 @@ function trains(eye, t) {
       });
   }
 }
-let tiePool = null,
-  tieAt = new THREE.Vector3(1e9, 0, 0);
+let tiePool = null;
 function sleepers(eye) {
   if (!tiePool) return;
   const E0 = eye.x + O.x,
@@ -352,6 +363,7 @@ export async function init() {
   transit.stations = transit.lines.flatMap((l) => l.stations);
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
+  afloat.init({ ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
   hooks.shift.push((dx, dz) => {
     way.shift(dx, dz);
@@ -365,11 +377,11 @@ export function update(dt, eye) {
   const t = transit.time(),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
-  night = E.G.uNight.value;
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
   if (turnOf++ % 6 === 0) lay(E0, N0);
   begin(eye);
   trains(eye, t);
+  transit.stat.boats = afloat.update(eye, t);
   sleepers(eye);
   flush();
 }
@@ -382,6 +394,3 @@ export const count = () => ({
   ...transit.stat,
   room: way.free[0].reduce((a, f) => a + f[1], 0),
 });
-void night;
-void text;
-void tieAt;

@@ -53,12 +53,18 @@ void main() {
     n.xz = turn(n.xz, iC.z);
   } else if (k == ${K.leaf}) {  // a door that slides open; w: how far, 1/50 m, to the front or the back
     p.x += float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+  } else if (k == ${K.flap}) {  // a ramp let down while the doors are open; s, t: the place seen from its hinge, w: how far, 1/50 radian
+    float f = float((fl >> 4) & 1) * (aK.w - 128.) * .02;
+    p.xy += turn(aS, f) - aS;
+    n.xy = turn(n.xy, f);
   }
   vL = p;
-  p.xy = turn(p.xy, iB.x);
-  n.xy = turn(n.xy, iB.x);
-  p.yz = turn(p.yz, iB.y);
-  n.yz = turn(n.yz, iB.y);
+  if (k != ${K.wake}) {  // the water stays level when the boat rolls
+    p.xy = turn(p.xy, iB.x);
+    n.xy = turn(n.xy, iB.x);
+    p.yz = turn(p.yz, iB.y);
+    n.yz = turn(n.yz, iB.y);
+  }
   float c = cos(iA.w), s = sin(iA.w);
   p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iA.xyz;
   vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
@@ -326,7 +332,28 @@ export const STILL_FS = SKIN_FS.replace('gl_FragColor.a = (fl & 4) > 0 ? .96 : .
 export const PANE_FS =
   LIB +
   `
+// Foam on the water. s: metres behind the bow, t: across; the boat is vK.w / 10 half wide and vC.a * 70 long; vI.w: its speed, 0 to 1
+vec4 wake() {
+  float s = vS.x, t = abs(vS.y), b = vK.w * .1, l = vC.a * 70., v = vI.w, m = max(length(fwidth(vS)), .02);
+  vec2 q = vP.xz;
+  vec4 n = texture2D(tNoise, q * .09 + uTime * .006), g = texture2D(tNoise, q * .43 - uTime * .011);
+  // the bow wave spreads to both sides; further out it is a swell without foam
+  float arm = b * .8 + s * .24, far = exp(-s / (l * 1.5 + 6.));
+  float w = .35 + s * .03 + m, bow = clamp(1. - abs(t - arm) / w, 0., 1.) * far;
+  // what the screw stirs up behind the stern, and froth along the sides
+  float a = s - l, wash = step(0., a) * smoothstep(b * (.8 + a * .015) + 1., b * .35, t) * exp(-a / (12. + l * 1.6));
+  float side = smoothstep(0., 2., s) * step(a, 0.) * smoothstep(1. + m, .1, t - b) * .55;
+  float f = max(max(bow, wash * 1.1), side) * smoothstep(.02, .5, v) * (.5 + .5 * v);
+  f *= smoothstep(.42 - .5 * f, .62, n.g * .55 + g.r * .5);
+  f = clamp(f * 1.25, 0., .9);
+  vec3 c = vec3(.62, .64, .60) * (uSunCol * max(uSun.y, 0.) * .32 + uSkyCol * .62) + vec3(.02, .018, .012) * uNight;
+  return vec4(c * f, f);
+}
 void main() {
+  if (int(vK.x + .5) == ${K.wake}) {
+    gl_FragColor = wake();
+    return;
+  }
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V);
   V /= d;

@@ -151,6 +151,8 @@ const WORDS = [
   ['SIAM NUEA', 'box'],
   ['KHONG', 'box'],
   ['CHAO TALE', 'box'],
+  ['KHLUEN KHAO', 'box'],
+  ['เรือด่วน', 'box'],
   ['น้ำมันไฮดีเซล', 'box'],
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
 ];

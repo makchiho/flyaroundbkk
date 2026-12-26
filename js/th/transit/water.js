@@ -98,7 +98,8 @@ export function steer(a, b, r, land = () => false) {
 }
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export class Voyage {
-  constructor(d) {
+  // made: what pack() gave in the worker, so that the page need not work it out again
+  constructor(d, made = null) {
     Object.assign(this, { id: d.id, th: d.th, en: d.en, kind: d.kind });
     this.trade = TRADES[d.kind];
     if (d.stay) this.trade = { ...this.trade, stay: d.stay };
@@ -152,9 +153,17 @@ export class Voyage {
       q.E = q.E0 + Math.cos(q.out) * o - Math.sin(q.out) * q.berth * BERTH;
       q.N = q.N0 + Math.sin(q.out) * o + Math.cos(q.out) * q.berth * BERTH;
     });
-    this.up = this.way(1);
-    this.down = this.way(-1);
-    for (const w of [this.up, this.down]) {
+    if (made) {
+      for (const k of ['up', 'down']) {
+        const { E, N, s, at, table } = made[k],
+          Q = k === 'up' ? S : [...S].reverse();
+        this[k] = { course: new Course(E, N, s), at, table, stops: Q };
+      }
+    } else {
+      this.up = this.way(1);
+      this.down = this.way(-1);
+    }
+    for (const w of made ? [] : [this.up, this.down]) {
       const Q = w === this.up ? S : [...S].reverse();
       w.table = voyage(w.course, Q.map((q, i) => ({ s: w.at[i], station: q, dwell: i && i < last ? this.trade.dwell + (w === this.up ? q.hold : 0) : this.trade.stay })), { top: this.trade.top, side: 0.3, step: this.base.len > 25000 ? 40 : 12 }); // prettier-ignore
       w.stops = Q;
@@ -168,6 +177,10 @@ export class Voyage {
     const X = [...this.up.course.E, ...S.map((q) => q.E0)],
       Y = [...this.up.course.N, ...S.map((q) => q.N0)];
     this.box = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+  }
+  pack() {
+    const one = ({ course: c, at, table: { S, V, T, total } }) => ({ E: c.E, N: c.N, s: c.s, at, table: { S, V, T, total } });
+    return { up: one(this.up), down: one(this.down) };
   }
   // direction it comes in with, and direction it leaves with, at a stop
   lie(q, way) {

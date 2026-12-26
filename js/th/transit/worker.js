@@ -1,6 +1,8 @@
 // Off the page: reads the lines, works out their timetables and builds the shapes. Asked by index.js: { id, what, ... } -> { id, ... }
 import { readLines } from './lines.js';
 import { CARS } from './cars.js';
+import { BOATS, pier, slip } from './boats.js';
+import { Voyage } from './water.js';
 import { stretch, tie } from './way.js';
 import { STATIC } from './places.js';
 const files = new URL('./data/', import.meta.url);
@@ -9,6 +11,8 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
+const MODELS = { ...CARS, ...BOATS },
+  PLACES = { ...STATIC, pier, slip };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
 const pack = (S) => {
@@ -37,8 +41,12 @@ const does = {
     }));
     return [{ E, N, s, h, plan }, []];
   },
+  async water() {
+    const { routes } = JSON.parse(new TextDecoder().decode(await read('water.json')));
+    return [routes.map((d) => [d, new Voyage(d).pack()]), []];
+  },
   async car({ name, lod, table }) {
-    return pack(CARS[name].make(lod, letters(table)));
+    return pack(MODELS[name].make(lod, letters(table)));
   },
   async tie() {
     return pack(tie());
@@ -54,7 +62,7 @@ const does = {
     return [{ ...m, E: w.E, N: w.N, h: w.h, ties }, [...t, ties.buffer]];
   },
   async place({ name, how, table }) {
-    return pack(STATIC[name](how, letters(table)));
+    return pack(PLACES[name](how, letters(table)));
   },
 };
 onmessage = async ({ data }) => {
