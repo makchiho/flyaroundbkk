@@ -1,6 +1,7 @@
 // Detached houses (kind 1, and the big dwellings among the blocks): the walls divided as houseWall() in js/shade/low.js paints them, and what
 // makes each style: posts and stairs of the stilt houses, crossed gables of the north, porches, terraces, walls of patched tin.
-import { M, S1, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, boards, iron, concrete, glass, window, door, bars, steps, stairs, railing, roof, gables, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, S1, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, boards, iron, concrete, glass, window, door, bars, steps, risers,
+  stairs, railing, roof, gables, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { HOUSES } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
@@ -259,11 +260,11 @@ function climb(m, b, w, A, x) {
   m.move(0, y0, 0);
   const reach = Math.min(w.free, w.front ? w.kerb + 1 : 9),
     low = -y0 - b.drop,
-    run = (y0 / 0.21) * 0.24;
+    run = risers(y0 + b.drop) * 0.24;
   if (reach > run + 1.4 && w.l < 9) {
     // straight out from a small landing
     boards(m, b, c, 14, 130).box(x - 0.75, x + 0.75, -0.08, 0, 0, 1, 'b');
-    m.solid(x - 0.75, x + 0.75, 0, 1, -0.2, 0, 1);
+    m.solid(x - 0.75, x + 0.75, 0, 1.02, -0.2, 0, 1);
     for (const e of [-0.7, 0.7]) m.rod([x + e, low - 0.3, 0.93], [x + e, 0.95, 0.93], 0.05, 5);
     railing(m, x - 0.75, x - 0.7, 0, 0.5, c, 0.9, true);
     stairs(m, x, 1 + run, 1, low, 0, c);
@@ -272,7 +273,7 @@ function climb(m, b, w, A, x) {
     const s = x > 0 ? -1 : 1,
       z = 0.62;
     boards(m, b, c, 14, 130).box(x - 0.7, x + 0.7, -0.08, 0, 0, 1.15, 'b');
-    m.solid(x - 0.7, x + 0.7, 0, 1.15, -0.2, 0, 1);
+    m.solid(x - 0.72, x + 0.72, 0, 1.15, -0.2, 0, 1);
     for (const e of [-0.65, 0.65]) m.rod([x + e, low - 0.3, 1.08], [x + e, 0.95, 1.08], 0.05, 5);
     railing(m, x - 0.68, x + 0.68, 0, 1.1, c, 0.9, true);
     m.put(x + s * 0.7, 0, z, (s * Math.PI) / 2, (m) => stairs(m, 0, run, 0.95, low, 0, c));

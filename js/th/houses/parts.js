@@ -134,13 +134,14 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37]) {
   for (let i = 0; i < n; i++) {
     const y = -i * 0.17 - 0.01;
     m.box(x - w / 2, x + w / 2, y - 0.17 - (i === n - 1 ? 0.5 : 0), y, z0, z0 + (i + 1) * 0.29, 'db');
-    m.solid(x - w / 2, x + w / 2, z0 + i * 0.29, z0 + (i + 1) * 0.29, y - 0.17, y, 1);
+    m.solid(x - w / 2, x + w / 2, z0 + i * 0.29 - 0.02, z0 + (i + 1) * 0.29, y - 0.17, y, 1); // no seam to fall through
   }
   return m;
 }
+export const risers = (h) => Math.max(2, Math.ceil(h / 0.21 - 0.01));
 // open stairs of timber or concrete from the ground at y0 up to y1, climbing towards -z; foot at z0; rails on both sides. Returns where they end
 export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid = false } = {}) {
-  const n = Math.max(2, Math.round((y1 - y0) / 0.21)),
+  const n = risers(y1 - y0), // two at once must stay below the highest step one takes (STEP in js/play/walk.js)
     h = (y1 - y0) / n,
     end = z0 - n * run;
   m.ink(c, solid ? M.yard : M.wood, solid ? 0 : 40, 24, 110);
@@ -148,7 +149,7 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
     const y = y0 + (i + 1) * h,
       z = z0 - i * run;
     m.box(x - w / 2, x + w / 2, y - (solid ? h : 0.045), y, z - run - 0.02, z, solid ? 'db' : '');
-    m.solid(x - w / 2, x + w / 2, z - run, z, y0, y, 1);
+    m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, y0, y, 1);
   }
   for (const s of [-1, 1]) {
     const X = x + (s * w) / 2;

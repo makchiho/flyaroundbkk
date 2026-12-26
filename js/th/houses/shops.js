@@ -190,10 +190,11 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
       .wall(0, a, 0, skirt, 0)
       .wall(c, bw, 0, skirt, 0);
   if (skirt) m.side(a, -rec, 0, 0, skirt, 1).side(c, -rec, 0, 0, skirt, -1);
-  m.solid(0, a, -rec, 0, 0, top).solid(c, bw, -rec, 0, 0, top);
   m.ink([0.42, 0.4, 0.37], M.tile, jt * 255, 30, 20, 60).top(a, c, -rec, 0, FLOOR);
   concrete(m, [0.4, 0.38, 0.35]).wall(a, c, 0, FLOOR, 0);
   const edge = opn > 0.98 ? top - 0.26 : opn * (top - 0.26),
+    // what one bumps into: the piers, as deep as the room between them, and the wall at its end
+    piers = (d) => m.solid(0, a, -d, 0, 0, top).solid(c, bw, -d, 0, 0, top),
     q = -rec,
     y0 = Math.max(edge, FLOOR), // the lower end of the shutter
     upright = home || row === S0.WOODROW || u(30) < 0.25,
@@ -221,11 +222,12 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     }
   }
   if (edge < top - 0.02) m.solid(a, c, q - 0.05, q, edge < 0.4 ? 0 : edge, top);
-  if (edge < FLOOR + 0.02) return;
+  if (edge < FLOOR + 0.02) return void piers(rec);
   const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
   if (deep > 2.6 && fine && edge > 0.7) {
     m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
-    m.solid(a, c, q - d, 0, -0.3, FLOOR, 2);
+    piers(rec + d);
+    m.solid(a, c, q - d, 0, -0.3, FLOOR, 2).solid(a, c, q - d - 0.1, q - d, 0, top);
   } else {
     const warm = m.sky;
     m.sky = -0.95;
@@ -237,6 +239,7 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
       m.ink([0.75, 0.75, 0.75], M.shop, ty).quad([-x, 0, 0], [-x, 0, -d], [-x, h, -d], [-x, h, 0], [0.1, 0, 0.6, 1]).quad([x, 0, -d], [x, 0, 0], [x, h, 0], [x, h, -d], [0.4, 0, 0.9, 1]); // prettier-ignore
       m.ink([0.42, 0.4, 0.36], M.tile, 9, 40, 20, 60).top(-x, x, -d, 0, 0).ink([0.6, 0.6, 0.57], M.plain).under(-x, x, -d, 0, h);
     });
+    piers(rec + d);
     m.solid(a, c, q - d - 0.1, q - d, 0, top);
     m.sky = warm;
   }
