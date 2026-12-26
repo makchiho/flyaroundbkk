@@ -6,6 +6,7 @@
 //     roads: [{ x, y, w, c, f, g, h, name, left, right }]   g: height of the road at each point, or null; h: how high it stands above that,
 //        or null; name: [English, Thai, number] or null; left, right: height of the land 7 m beside it
 //     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
+//     trees: x, y of each trunk
 //     walls: four numbers for each wall of a building with a shape of its own: from x, y to x, y
 //     shut(x, y): true where somebody else has furnished the ground
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
@@ -30,7 +31,7 @@ const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
 
 const STOOLS = [0xc8321e, 0x2f6ea8, 0xe0a81c, 0x2f8f5c, 0xd8437a, 0xc8321e];
 
-export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], cover, points = [], shut }) {
+export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], trees = [], cover, points = [], shut }) {
   const [ME, MN] = mid,
     K = [],
     R = [],
@@ -62,6 +63,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     if (boxes[b + 6] === 7) C.temples.push([boxes[b], boxes[b + 1]]);
   }
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
+  for (let k = 0; k < trees.length; k += 2) g.tree(trees[k], trees[k + 1]);
   C.houses = boxes.length / 7;
   C.town = old || C.houses > 620; // or a village
   C.seat = hash(Math.floor(ME / 9000), Math.floor(MN / 9000)); // one number for a whole town

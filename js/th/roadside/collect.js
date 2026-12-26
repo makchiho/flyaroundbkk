@@ -42,6 +42,12 @@ export function collect(cell, D) {
     }
     return o;
   });
+  // where the trees of the map stand: four numbers a tree, the first two are x and y from the south-west corner
+  const trees = new Float32Array(D.t ? D.t.length / 2 : 0);
+  for (let i = 0; i < trees.length; i += 2) {
+    trees[i] = (D.t[i * 2] / 65535 - 0.5) * S;
+    trees[i + 1] = (D.t[i * 2 + 1] / 65535 - 0.5) * S;
+  }
   let cover = null;
   if (cell.wild) {
     cover = keep(new Uint8Array(COVER * COVER));
@@ -59,6 +65,7 @@ export function collect(cell, D) {
       boxes: keep(Float32Array.from(B)),
       walls: keep(Float32Array.from(W)),
       cover,
+      trees: keep(trees),
       points: D.points || [],
     },
     move,

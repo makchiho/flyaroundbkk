@@ -49,6 +49,15 @@ export class Ground {
       this.each(x - 0.5, y - 0.5, x + 0.2, y + 0.2, (k) => (this.plan[k] |= 2));
     }
   }
+  // the trunk of a tree and what it wants round it
+  tree(x, y) {
+    this.each(x - 1.1, y - 1.1, x + 0.1, y + 0.1, (k) => (this.plan[k] |= 16));
+  }
+  trunk(x, y) {
+    const i = Math.floor(x + this.half),
+      j = Math.floor(y + this.half);
+    return i >= 0 && j >= 0 && i < this.N && j < this.N && (this.plan[j * this.N + i] & 16) > 0;
+  }
   // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell
   look(x, y) {
     const i = Math.floor(x + this.half),
@@ -94,7 +103,8 @@ export class Ground {
   }
   // room for something of radius r: no road, no house, nothing else
   free(x, y, r = 0.4) {
-    if (this.look(x, y) !== 0) return false;
+    if (this.look(x, y) !== 0 || this.trunk(x, y)) return false;
+    if (r > 0.6) for (const s of [-1, 1]) if (this.trunk(x + s * r * 0.8, y) || this.trunk(x, y + s * r * 0.8)) return false;
     for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
     return this.alone(x, y, r) && !this.shut?.(x, y);
   }
@@ -112,7 +122,7 @@ export class Ground {
       for (let v = -w / 2; v <= w / 2 + 0.01; v += Math.min(2, w / 2)) {
         const px = x + u * c - v * s,
           py = y + u * s + v * c;
-        if (this.look(px, py) !== 0 || this.wet(px, py) || this.shut?.(px, py)) return false;
+        if (this.look(px, py) !== 0 || this.trunk(px, py) || this.wet(px, py) || this.shut?.(px, py)) return false;
       }
     return this.alone(x, y, Math.min(l, w) / 2);
   }

@@ -18,6 +18,7 @@ async function serve(co) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: o.w, height: o.h } });
   p.setDefaultTimeout(240000);
+  await (await p.context().newCDPSession(p)).send('Network.setCacheDisabled', { cacheDisabled: true }); // files change while it is open
   let said = [], weather = '', at = '98.9893,18.7990,32,60,6,1.5', up = null;
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|no pixels/.test(m.text()) && said.push(m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 400)));
