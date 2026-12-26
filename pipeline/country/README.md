@@ -57,7 +57,8 @@ node tools/test/landfiles.mjs               # known heights and waters, through 
 ```
 
 One process, up to 2.5 GB, some 10 s a tile on a free machine. Every tile is a file of its own, so `tiles` can be stopped at any time (or by a file
-`stop` in the output folder) and goes on where it was. Heights, cover and pictures are read over the net by the parts a tile needs.
+`stop` in the output folder) and goes on where it was. After a change to the programs `touch $LAND_WORK/since`: what is older gets made again.
+Heights, cover and pictures are read over the net by the parts a tile needs.
 
 - `land_sources.py` the layers and where they lie; `land_fetch.py` downloads
 - `land_height.py` bare earth: the height of the woods is taken off, what stands above its open surroundings counts for little, and every place is
