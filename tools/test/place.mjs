@@ -55,7 +55,7 @@ globalThis.document = {
 const { Place } = await import(root + 'js/th/kit/place.js'),
   { runJobs, jobs } = await import(root + 'js/hooks.js');
 const dir = new URL('../../js/th/', import.meta.url),
-  all = readdirSync(dir).filter((n) => existsSync(new URL(n + '/place.js', dir))),
+  all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
   names = process.argv.slice(2).filter((n) => !n.startsWith('-')),
   faults = [],
   error = console.error;
