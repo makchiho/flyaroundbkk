@@ -1,22 +1,26 @@
 // The hand that makes the sounds and composes for the radio, away from the picture.
-//   { rate }                             first of all
+//   { rate }                             first of all -> { names, rooms }: what there is
 //   { id, name, k }                      -> { id, ch, sr, gain, loop }          a sound of the bank
-//   { id, room }                         -> { id, ch, sr }                      the echo of a kind of place
+//   { id, room, sr }                     -> { id, ch, sr }                      the echo of a kind of place
 //   { id, cue, region }                  -> { id, ch, sr, gain }                a small musical sign
 //   { radio: { station, time } }         begin to play; then { more: seconds } -> { radio, n, time, ch, title ... } piece by piece
 import { BANK, render } from './bank/index.js';
-import { echo } from './rooms.js';
+import { ROOMS, echo } from './rooms.js';
 import { cue } from '../play/radio/cues.js';
 import { Station } from '../play/radio/station.js';
 let rate = 48000,
   radio = null,
   owed = 0; // seconds of radio the page still wants
 const jobs = [];
-const reply = (m, ch) => postMessage(m, ch.map((d) => d.buffer));
+const reply = (m, ch) =>
+  postMessage(
+    m,
+    ch.map((d) => d.buffer),
+  );
 function make(j) {
   if (j.room) {
-    const ch = echo(j.room, rate);
-    reply({ id: j.id, ch, sr: rate }, ch);
+    const ch = echo(j.room, j.sr, j.small); // an echo has to have the rate of the page, the rest need not
+    reply({ id: j.id, ch, sr: j.sr }, ch);
   } else if (j.cue) {
     const { ch, gain } = cue(j.cue, j.region, rate);
     reply({ id: j.id, ch, sr: rate, gain }, ch);
@@ -50,8 +54,16 @@ channel.port1.onmessage = () => {
   if (jobs.length || (radio && owed > 0)) wake();
 };
 onmessage = ({ data: m }) => {
-  if (m.rate) rate = m.rate;
-  else if (m.radio) {
+  if (m.rate) {
+    rate = m.rate;
+    // what there is, for the desk
+    const names = {},
+      rooms = {};
+    for (const [k, { n, loop, level, ref, reach, short }] of Object.entries(BANK))
+      names[k] = { n, loop, level, ref, reach, short };
+    for (const k in ROOMS) rooms[k] = ROOMS[k].wet;
+    postMessage({ names, rooms });
+  } else if (m.radio) {
     radio = m.radio.station < 0 ? null : new Station(m.radio.station, rate, m.radio.time, m.radio.run);
     owed = m.radio.ahead || 0;
   } else if (m.more) owed += m.more;
