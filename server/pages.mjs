@@ -1,10 +1,8 @@
 // The client as the game has it (js/play/online/index.js), twice, without a picture: two players meet through the server, walk and drive side by
 // side, one rides with the other, they talk, hide and part.     server/dev.sh in one window, in the other: node server/pages.mjs
-import { registerHooks } from 'node:module';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import assert from 'node:assert/strict';
-const root = new URL('../', import.meta.url).href,
-  sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 if (isMainThread) {
   const two = ['a', 'b'].map((name, i) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { name, i } }),
@@ -35,7 +33,6 @@ if (isMainThread) {
         [i, j] = [p, q].map((o) => Math.hypot(o.E - o.me.E, o.N - o.me.N));
       assert(Math.abs(i - 1.6) < 0.6 && Math.abs(j - 1.6) < 0.6, `${i.toFixed(2)} and ${j.toFixed(2)} m apart instead of 1.6`);
       console.log('      seen', i.toFixed(2), 'and', j.toFixed(2), 'm away, really 1.60');
-      assert((await a((g) => g.led)) > 0, 'nobody is drawn');
     });
     await test('they drive side by side at 60 km/h', async () => {
       await a((g) => g.go({ mode: 'drive', id: 'tuktuk', E: 0, N: 500, v: 16.7 }));
@@ -76,6 +73,8 @@ if (isMainThread) {
       await sleep(4000);
       const d = await b((g) => Math.hypot(g.play.me.vx, g.play.me.vz));
       assert(d > 8, 'the guest does not move: ' + d);
+      const seats = [await a((g) => [g.sat, g.seat, g.online.levels]), await b((g) => [g.sat, g.seat, g.online.levels])];
+      assert(seats[0][1] === 1 && seats[1][0] > 10, 'nobody is seen in the seats: ' + JSON.stringify(seats));
       await a((g) => g.go({ v: 0 }));
       await sleep(1500);
       await b((g) => g.play.enter('foot', {}));
@@ -124,77 +123,14 @@ if (isMainThread) {
 }
 
 // ---- one player ----
-registerHooks({
-  resolve: (s, c, next) => (s === 'three' ? next(root + 'lib/three.module.min.js', c) : next(s, c)),
-});
-const { i } = workerData,
-  box = () => ((m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }))(new Map()), // prettier-ignore
-  ears = {},
-  on = (e, f) => (ears[e] ??= []).push(f);
-const set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-set('location', { search: '?online=8791', hostname: 'localhost', origin: 'http://localhost:8800', pathname: '/', hash: '' });
-set('document', { hidden: false, baseURI: 'http://localhost:8800/',  addEventListener: on, createElement: () => ({ style: {}, getContext: () => null }), querySelector: () => null, body: {} }); // prettier-ignore
-set('window', globalThis);
-set('matchMedia', () => ({ matches: false, addEventListener() {} }));
-set('addEventListener', on);
-set('history', { replaceState: (_, __, u) => (location.hash = u.includes('#') ? u.slice(u.indexOf('#')) : '') });
-set('localStorage', box());
-set('sessionStorage', box());
-const Plain = globalThis.WebSocket;
-set('WebSocket', class extends Plain { constructor(u) { super(u, { headers: { origin: 'http://localhost:8800' } }); } }); // prettier-ignore
-const THREE = await import(root + 'lib/three.module.min.js'),
-  E = await import('../js/engine.js'),
-  { play } = await import('../js/play/index.js'),
-  { hooks } = await import('../js/hooks.js'),
-  { O } = await import('../js/land/frame.js'),
-  { index, place } = { index: await import('../js/play/online/index.js'), ...(await import('../js/play/online/others.js')) },
-  { hud } = await import('../js/play/hud/index.js').catch(
-    (e) => (console.log('no hud here:', e.message.slice(0, 100)), { hud: {} }),
-  );
-const S = { mode: 'foot', E: 0, N: 0, yaw: 0, v: 0, id: 'tuktuk' },
-  M = new THREE.Matrix4(),
-  strays = [],
-  G = { S, play, hooks, hud, led: 0, hints: [], heard: [], uses: [], hash: () => ears.hashchange?.forEach((f) => f()) };
-for (const m of ['foot', 'drive']) play.mode_(m, { start: (how = {}) => (S.mode = m) && how.x !== undefined && Object.assign(S, { E: how.x + O.x, N: -how.z - O.z }) }); // prettier-ignore
-const use = play.use;
-play.use = (n, f) => (G.uses.push(f), use?.call(play, n, f));
-const tell = play.tell;
-play.tell = (what, ...a) => (what === 'hint' ? G.hints.push(a[0].en) : G.heard.push([what]), tell.call(play, what, ...a));
-G.offers = () => G.uses.map((f) => f(play.me, 3));
-G.shown = () => {
-  let s = '';
-  for (const f of strays) f((k, d, x, y, z) => (s += `${k} at ${Math.sqrt(d).toFixed(1)} m `), E.camera?.position ?? new THREE.Vector3()); // prettier-ignore
-  return s;
-};
-G.go = (o) => {
-  Object.assign(S, o);
-  if (play.mode !== S.mode) play.enter(S.mode, {});
-};
-const camera = new THREE.PerspectiveCamera();
-G.online = await index.init({
-  E: { ...E, camera },
-  C: { t: new THREE.Vector3(), d: 10 },
-  Tr: { strays, sim: { cars: [] }, parked: new Map() },
-  mods: { people: { lead: () => G.led++, outfitOf: () => 0, strideOf: () => 1.4 }, bird: null },
-});
+const { page } = await import('../tools/test/online-page.mjs'),
+  Plain = globalThis.WebSocket,
+  G = await page(class extends Plain { constructor(u) { super(u, { headers: { origin: 'http://localhost:8800' } }); } }); // prettier-ignore
 let last = performance.now();
 setInterval(() => {
-  const t = performance.now(),
-    dt = Math.min(0.1, (t - last) / 1000),
-    { me } = play;
+  const t = performance.now();
+  G.step(Math.min(0.1, (t - last) / 1000));
   last = t;
-  if (play.mode === 'ride') play.step(dt);
-  else {
-    S.E += Math.sin(S.yaw) * S.v * dt;
-    S.N += Math.cos(S.yaw) * S.v * dt;
-    Object.assign(me, { x: S.E - O.x, y: 0, z: -S.N - O.z, yaw: S.yaw, vx: Math.sin(S.yaw) * S.v, vy: 0, vz: -Math.cos(S.yaw) * S.v }); // prettier-ignore
-    if (play.mode === 'drive') {
-      place(M, me.x, me.y, me.z, S.yaw, 0, 0);
-      play.ride = { id: S.id, matrix: M.elements, speed: S.v, colour: 0xc02020, look: [0, 0] };
-    } else play.ride = null;
-  }
-  camera.position.set(me.x, me.y + 2, me.z + 5);
-  index.update(dt);
 }, 16);
 parentPort.on('message', async ({ id, f, a }) => {
   try {

@@ -7,7 +7,7 @@ import { O, toCountry, toScene } from '../../land/frame.js';
 import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
 import { MODE, BIT, RIDERS, WHY } from './wire.js';
-import { GROUPS, PHRASES, GESTURES, nameOf, anyName, newCode, cleanCode, showCode } from './words.js';
+import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
 import { mine, forget, gesture, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
 import * as others from './others.js';
@@ -41,13 +41,12 @@ const STORE = 'flyaround.online',
   tab = () => sessionStorage;
 const S = {
   name: anyName(),
-  seed: (Math.random() * 65536) | 0,
   alone: false,
   riders: 'all',
   quiet: false,
   ...read(local, STORE),
 };
-if (!Array.isArray(S.name) || S.name.length !== 3) S.name = anyName();
+if (!goodName(S.name)) S.name = anyName();
 const keep = () => write(local, STORE, S);
 // who I am for as long as this tab is open: made up here, says nothing about me
 const secret = Uint8Array.from(read(tab, 'flyaround.tab') ?? crypto.getRandomValues(new Uint8Array(16)));
@@ -86,7 +85,7 @@ function look() {
     // not dressed yet
   }
   const [kind, colour] = vehicle();
-  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 24 ? [1, ...wear] : [0, S.seed >> 8, S.seed & 255] }; // prettier-ignore
+  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 24 ? [1, ...wear] : [0] }; // prettier-ignore
 }
 const dress = () => {
   const w = look(),
@@ -121,15 +120,24 @@ const ASKS = {
   race: (d) => [`A race? The finish is ${d[0]} away.`, `แข่งกันไหม เส้นชัยอีก ${d[1]}`],
   taxi: (d, m) => [`Can you take me there? ${d[0]}, ฿${fare(m)}.`, `ไปส่งหน่อยได้ไหม ${d[1]} ให้ ${fare(m)} บาท`],
 };
+// no, or no answer: this one may ask again in some minutes, and after the next no much later. Nobody is pestered
+function refuse() {
+  const o = question?.game.by;
+  question = null;
+  if (!o || o.friend) return;
+  o.refused = (o.refused ?? 0) + 1;
+  o.hush = clock.now() + 60e3 * 4 ** Math.min(4, o.refused);
+}
 function told(what, g, who, place) {
   const name = who?.look ? nameOfOther(who) : null;
   if (what === 'offer') {
     const o = g.by,
       m = Math.hypot(g.E - me.E, g.N - me.N);
-    if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look) return;
+    if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || clock.now() < (o.hush ?? 0))
+      return;
     if (g.game === 'taxi' && !(onSome() && others.seatsOf(play.ride?.id).length > 1)) return;
     const w = ASKS[g.game](km(m), Math.hypot(g.E - g.from.E, g.N - g.from.N));
-    question = { game: g, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => ((question = null), yes && games.join(g)) }; // prettier-ignore
+    question = { game: g, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), games.join(g)) : refuse()) }; // prettier-ignore
   } else if (what === 'joined' && who !== 'me' && name) {
     hint(`${name.en} joins you`, `${name.th} มาด้วย`);
     if (g.game === 'race' && g.by === 'me' && g.state === 'offer') g.soon = clock.now() + 9000; // a moment for others to say yes
@@ -140,6 +148,7 @@ function told(what, g, who, place) {
       hint('Your guest is waiting for you', 'ผู้โดยสารรออยู่');
     } else if (g.game === 'taxi' && g.by === 'me') hint(`${nameOfOther(g.driver).en} is coming for you`, `${nameOfOther(g.driver).th} กำลังมารับ`); // prettier-ignore
   } else if (what === 'count') {
+    if (!g.inn) return;
     if (who > 0) hint(String(who), String(who), 0.9);
     else if (g.game === 'race') hint('Go!', 'ไป!', 1.5);
     if (g.game === 'photo' && who === 2 && g.by !== 'me') gesture('cheer', 3);
@@ -352,7 +361,7 @@ function now_and_then(dt) {
   const now = clock.now(),
     c = ctx.E.camera.position;
   dress();
-  if (question && now > question.till) question = null;
+  if (question && now > question.till) refuse();
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));
   // somebody who leads: the way there is asked for again when it has got far enough
@@ -425,7 +434,7 @@ export function update(dt) {
     p.say = o.say && now < o.sayTill ? o.say : null;
     // somebody honks
     const horn = !!(o.s.bits & BIT.horn);
-    if (horn && !o.horn && o.d < 200 && !S.quiet && v?.on) play.tell('honk', v.x, v.y, v.z, v.id);
+    if (horn && !o.horn && o.d < 200 && !S.quiet && v?.on && now > (o.honked ?? 0) + 1200) ((o.honked = now), play.tell('honk', v.x, v.y, v.z, v.id)); // prettier-ignore
     o.horn = horn;
   }
   near.length = n;
