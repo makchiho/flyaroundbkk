@@ -43,7 +43,7 @@ function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
-//      swing: how strongly it comes round behind by itself, 0 to 1 }
+//      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
   const v = view,
@@ -72,6 +72,12 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
   }
   if (w.view === 'inside' || w.view === 'bonnet') v.yaw = turn(v.yaw + (w.turned || 0)); // sits in what turns
+  if (w.come && quiet > 0.3) {
+    // getting in: the eyes go to where the nose points, unless the player looks elsewhere
+    const k = ease(w.come, dt);
+    v.yaw = turn(v.yaw + turn(w.yaw - v.yaw) * k);
+    v.pitch += (-0.1 - v.pitch) * k;
+  }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
   const off = y - level;
   level = Math.abs(off) > 1.5 ? y - Math.sign(off) * 1.5 : level + off * ease(fresh ? 1e9 : chase ? 14 : 11, dt);

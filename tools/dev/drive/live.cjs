@@ -17,6 +17,9 @@ while (a.length) o[a.shift().slice(2)] = +a.shift();
     p = await b.newPage({ viewport: { width: o.w, height: o.h } });
   let said = [];
   p.setDefaultTimeout(600000);
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send('Network.enable'); // without it the next line does nothing
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true }); // reload means the code of now
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 600)));
   p.on('console', (m) => {
     if (!/GPU stall/.test(m.text()) && said.length < 30) said.push(m.type() + ' ' + m.text().slice(0, 700));

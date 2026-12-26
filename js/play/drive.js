@@ -625,7 +625,7 @@ function camera() {
       p[2] -= cl(g[2] * 0.006, -0.06, 0.06);
     }
     const off = eye.yaw - heading;
-    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1 }; // prettier-ignore
+    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1, come: on.phase === 'in' ? 5 : 0 }; // prettier-ignore
   }
   // behind: where it goes rather than where it points, looking into the bend, a little lower and further off when it is quick
   const gone = hypot(b.v[0], b.v[2]) > 4 && v > 0 ? wrap(atan2(b.v[0], -b.v[2]) - heading) : 0,
