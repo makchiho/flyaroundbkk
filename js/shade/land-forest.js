@@ -47,6 +47,13 @@ void main() {
   else if (kind == 13.) { dens = .55; tall = 4. + 3. * r1.y; }
   else if (kind == 3. || kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
   else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? 0. : 3.; }
+  if (kind == 1. || kind == 13.) {
+    // what clings to a wall is small
+    float e = 9., rise = length(vec2(landH(spot + vec2(e, 0.)), landH(spot + vec2(0., e))) - ground.x) / e;
+    float wall = smoothstep(1., 1.7, rise);
+    tall = mix(tall, 4., wall);
+    dens *= 1. - .6 * wall;
+  }
   if (fract(r2.x * 53. + r1.x) > dens) return;
   float aY = ground.x - .3;`,
 );

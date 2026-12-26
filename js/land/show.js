@@ -71,7 +71,10 @@ const send = (g, n) => {
 export async function init(ctx) {
   ({ E, G } = ctx);
   phone = E.Q.near < 2000;
-  if (phone) K = 2.7;
+  if (phone) {
+    K = 2.7;
+    own.uHills.value = 0;
+  }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
   await loadSoil(E.renderer, phone);
   const m = E.mat(LAND_VS, COMMON + LAND_FS, own, {
@@ -86,11 +89,42 @@ export async function init(ctx) {
   main.frustumCulled = false;
   main.matrixAutoUpdate = false;
   E.scene.add(main);
+  for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   skin = list();
   sea.init({ E, G, own, phone }, skin);
   forest.init({ E, own, phone, ask: stream.spare });
   land.on = true;
+}
+// Hills in the three shadow maps: one mesh for each, with squares chosen anew whenever the map is drawn (js/shadows.js)
+function caster(i) {
+  const g = list(900),
+    from = v(new THREE.Vector4()),
+    fine = [K, 2.4, 1.8][i],
+    m = E.mat(LAND_VS.replace('landH(p)', '(landH(p) - .08 - cell * .06)'), LAND_DEPTH, { ...own, uLook: from }, { side: 2 }),
+    o = new THREE.Mesh(g, m),
+    eyes = new THREE.Matrix4();
+  o.name = 'land';
+  o.frustumCulled = false;
+  o.matrixAutoUpdate = false;
+  o.cast = (tx, j, map) => {
+    if (j !== i) return false;
+    const e = E.camera.position,
+      a = g.attributes.iP.array;
+    let n = 0;
+    from.value.set(e.x, e.z, up, fine);
+    eyes.multiplyMatrices(map.cam.projectionMatrix, map.cam.matrixWorldInverse);
+    // flat land throws no shadow
+    const want = (lo, hi) => hi - lo > [5, 13, 28][i];
+    select(e, up, fine, sight(eyes), (x, z, s, l) => n < 900 && a.set([x, z, s, l], n++ * 4), {
+      least: i,
+      far: map.r * 3 + 2000,
+      want,
+    });
+    send(g, n);
+    return n || false;
+  };
+  E.shadowScene.add(o);
 }
 let last = 0,
   up = 100;

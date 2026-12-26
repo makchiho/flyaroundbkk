@@ -96,6 +96,7 @@ function make(A, B, raw) {
     sUnit: raw.sUnit ?? 0.1,
   };
   t.mix = shares(t);
+  walls(t);
   t.rock = cliffs(t);
   return t;
 }
@@ -160,6 +161,28 @@ function shares(t) {
     }
   }
   return o;
+}
+// whatever the cover says: ground that rises more than a metre in a metre is a wall of rock, and so is what lies right beside it
+function walls(t) {
+  const n = 513,
+    a = new Uint8Array(n * n);
+  let any = false;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const q = (2 * j + 1) * P + 2 * i + 1,
+        s = Math.hypot(t.h[q + 1] - t.h[q - 1], t.h[q + P] - t.h[q - P]) / (2 * D);
+      if (s < 1) continue;
+      a[j * n + i] = 255 * smooth(1, 1.35, s);
+      any = true;
+    }
+  if (!any) return;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      let m = t.mix[(j * n + i) * 4 + ROCK];
+      for (let y = Math.max(0, j - 1); y <= Math.min(n - 1, j + 1); y++)
+        for (let x = Math.max(0, i - 1); x <= Math.min(n - 1, i + 1); x++) m = Math.max(m, a[y * n + x]);
+      t.mix[(j * n + i) * 4 + ROCK] = m;
+    }
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
 function cliffs(t) {

@@ -38,7 +38,7 @@ export function init(ctx, geometry) {
   const m = E.mat(
     SEA_VS,
     COMMON + SEA_FS,
-    { ...ctx.own, tSea: v(sheet.texture), uHills: v(ctx.phone ? 0 : 1) },
+    { ...ctx.own, tSea: v(sheet.texture) },
     {
       transparent: true,
       blending: THREE.CustomBlending,

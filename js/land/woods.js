@@ -67,7 +67,9 @@ export async function woods({ a, b, thin = 1 }) {
         q = hash(i, j, 104),
         r2 = hash(i, j, 105),
         k = H.kind(E, N);
-      if (k === 1) {
+      if (k === 1 && H.slope(E, N) > 1.1) {
+        if (r < 0.3) put(E, N, 2.5 + 3 * q, pick(JUNGLE, r2), 1, r2); // what clings to a wall
+      } else if (k === 1) {
         // clumps of bamboo, more of them in the drier hills
         if (noise(E / 85, N / 85, 108) > 0.5 + south * 0.35) {
           if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
