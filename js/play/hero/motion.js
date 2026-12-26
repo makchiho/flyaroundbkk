@@ -183,12 +183,18 @@ export class Mover {
       let t = feet.ankle(f, B);
       if (!f.air) {
         // a heel comes up by itself when the hips have gone past
-        const h = hip(s);
-        for (let i = 0, more = 0; i < 7 && f.pitch + more < 1.12; i++) {
+        const h = hip(s),
+          low_ = clamp((h[2] - t.p[2] - 0.3) * 2, 0, 0.6) * ss(0.86, 0.72, h[1] - t.p[1]); // and when they are low on a stair
+        let more = max(0, min(low_, 0.95 - f.pitch));
+        if (more) t = feet.ankle(f, B, more);
+        for (let i = 0; i < 8; i++) {
           const d = hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) - low,
-            behind = feet.go && f.p > feet.duty * 0.35;
-          if (d <= 0 || !behind) break;
-          more += clamp(d * 4.5, 0.03, 0.25);
+            late = feet.go && f.p > feet.duty * 0.35;
+          if (d <= 0 || !late) break;
+          // going backwards the toes come up instead
+          const next = clamp(f.pitch + more + clamp(d * 3.5, 0.02, 0.2) * (t.p[2] < h[2] + 0.05 ? 1 : -1), min(f.pitch, -0.45), max(f.pitch, 0.95)); // prettier-ignore
+          if (next === f.pitch + more) break;
+          more = next - f.pitch;
           t = feet.ankle(f, B, more);
         }
       }
@@ -206,7 +212,10 @@ export class Mover {
     for (const s of SIDES) {
       const t = T[s],
         f = feet[s],
-        d = clamp(t.d, -0.9, 0.9);
+        d = clamp(t.d, -0.9, 0.9),
+        h = hip(s);
+      // still out of reach: then it leaves the ground now rather than being dragged along
+      if (!f.air && feet.go && f.p > feet.duty * 0.1 && hypot(t.p[0] - h[0], t.p[1] - h[1], t.p[2] - h[2]) > c.leg + 0.004) feet.lift(f); // prettier-ignore
       this.c.step(p, s, t.p, { pole: [sin(d) * f.m + 0.06, 0, cos(d)], foot: t.q });
       // toes stay on the ground while the heel is up, and hang a little in the air
       const bend = f.air ? max(0, t.pitch) * 0.35 * (1 - ss(0, 0.5, f.u)) : max(0, t.pitch);

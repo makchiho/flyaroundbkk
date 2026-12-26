@@ -55,7 +55,7 @@ export const STYLES = {
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
     locks: 300,
-    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.35 * ss(0.0, 0.07, z)),
+    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
     lift: 0.55,
     width: 0.0125,
     // over the forehead it falls to one side
@@ -98,7 +98,7 @@ export const STYLES = {
 
 /** C: what build.js hands on. Hangs the parts on the rack and returns the soft bones: [{ bone, parent, at, tip }] */
 export function hair(C, STUFF, SLOT) {
-  const { look, detail, fc, R, sh: s, rnd, b } = C,
+  const { look, detail, fc, R, sh: s, rnd, b, falls } = C,
     kind = look.hair?.kind ?? 'short';
   if (kind === 'none' || look.covered) return [];
   const st = STYLES[kind],
@@ -109,7 +109,7 @@ export function hair(C, STUFF, SLOT) {
     thick = (x, y, z) => {
       const e = above(x, y, z, fem),
         t = st.thick(x, y, z) * ss(-0.004, 0.022, e);
-      return y - H > hat ? min(t, 0.004) : t;
+      return min(t, mix(0.03, 0.0035, ss(hat - 0.034, hat - 0.006, y - H)));
     },
     soft = [],
     skull = (x, y, z) => fc.skull(x, y, z);
@@ -240,7 +240,7 @@ export function hair(C, STUFF, SLOT) {
     return [[BONE.head, 1 - t], [D[0][0][0].bone, main * (1 - e)], [D[0][0][1].bone, main * e], [D[1][0][e > 0.5 ? 1 : 0].bone, (1 - u) * t]]; // prettier-ignore
   };
   if (few && st.locks)
-    for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.002)) {
+    for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
         L = st.long(r, r0[1] - H, r0[2]),
         m = max(3, Math.round((st.falls ? 10 : st.to ? 7 : 4) * steps)),
@@ -276,6 +276,9 @@ export function hair(C, STUFF, SLOT) {
           if (q < least) ((p[0] = cx + ((p[0] - cx) / q) * least), (p[2] = cz + ((p[2] - cz) / q) * least));
           // it frames the face, it does not hang over it
           if (p[2] > 0.02) p[0] = Math.sign(p[0] || 1) * max(abs(p[0]), 0.064 + 0.1 * (p[2] - 0.02));
+          // and lies on the shoulders and on what is worn there
+          const deep = p[1] < H - 0.1 && falls[0].shell ? falls[0].shell.at(...p, G) - 0.007 - 0.006 * r : 0;
+          if (deep < 0) p = mad(p, [G[0], G[1] * 0.3, G[2]], min(0.03, -deep));
         }
       }
       lock(pts);
@@ -331,11 +334,13 @@ export function hair(C, STUFF, SLOT) {
         } // prettier-ignore
     }
     if (st.tail) {
+      // out of the band a little up and back, then down
       const L = st.tail,
+        O = mad(MID, k, 0.106),
         path = (t) => [
           0,
-          K[1] + 0.012 * sin(t * 3) - L * t ** 1.35,
-          K[2] - 0.034 * ss(0, 0.16, t) - 0.004 + 0.045 * ss(0.25, 1, t),
+          O[1] + 0.02 * sin(min(1, t / 0.2) * PI * 0.62) - L * max(0, t - 0.03) ** 1.3,
+          O[2] - 0.03 * ss(0, 0.2, t) + 0.04 * ss(0.25, 1, t),
         ],
         c4 = chain([0, 0.27, 0.52, 0.76, 1].map(path), BONE.head),
         N_ = Math.round(70 * max(few, 0.35));
@@ -347,8 +352,11 @@ export function hair(C, STUFF, SLOT) {
         for (let j = 0; j <= 9; j++) {
           const t = (j / 9) * end,
             q = path(t),
-            fat = 0.004 + 0.02 * ss(0, 0.2, t) * (1 - 0.72 * ss(0.45, 1.05, t)),
-            nn = unit([cos(f), 0.15, sin(f)]),
+            to = path(t + 0.02),
+            run = unit([0, to[1] - q[1], to[2] - q[2]]),
+            up = [0, run[2], -run[1]],
+            fat = 0.0075 + 0.0155 * ss(0, 0.17, t) * (1 - 0.75 * ss(0.4, 1.05, t)),
+            nn = [cos(f), up[1] * sin(f), up[2] * sin(f)],
             x = [];
           c4.forEach((e, z) => {
             const s0 = z * 0.25,
@@ -357,16 +365,16 @@ export function hair(C, STUFF, SLOT) {
           });
           if (t < 0.13) x.push([BONE.head, 1 - t / 0.13]);
           const sum = x.reduce((u, e) => u + e[1], 0);
-          pts.push({ p: [q[0] + nn[0] * fat * r0 * 1.15, q[1], q[2] + nn[2] * fat * r0], n: nn, w: 0.008 * (0.5 + 0.5 * ss(0, 0.25, t)) * mix(1, 0.6, t), b: x.map((e) => [e[0], e[1] / sum]).slice(0, 4), ao: 0.45 + 0.55 * r0 }); // prettier-ignore
+          pts.push({ p: [q[0] + nn[0] * fat * r0 * 1.15, q[1] + nn[1] * fat * r0, q[2] + nn[2] * fat * r0], n: nn, w: 0.008 * (0.5 + 0.5 * ss(0, 0.25, t)) * mix(1, 0.6, t), b: x.map((e) => [e[0], e[1] / sum]).slice(0, 4), ao: 0.45 + 0.55 * r0 }); // prettier-ignore
         }
         lock(pts);
       }
       // the band
       const ring = net(
-        (x, y, z) => melt(ball(x, y, z, K[0], K[1] + 0.001, K[2] - 0.006, 0.0125, 0.0125, 0.007), 9, 0.001),
+        (x, y, z) => melt(ball(x, y, z, O[0], O[1] + 0.003, O[2] - 0.004, 0.0125, 0.0125, 0.0085), 9, 0.001),
         lines(-0.02, 0.02, 0.005 * s),
-        lines(K[1] - 0.02, K[1] + 0.02, 0.005 * s),
-        lines(K[2] - 0.02, K[2] + 0.012, 0.005 * s),
+        lines(O[1] - 0.02, O[1] + 0.024, 0.005 * s),
+        lines(O[2] - 0.022, O[2] + 0.014, 0.005 * s),
       );
       ring.bones = new Uint8Array((ring.P.length / 3) * 4).fill(BONE.head);
       ring.shares = Float32Array.from({ length: (ring.P.length / 3) * 4 }, (_, i) => (i % 4 ? 0 : 1));
@@ -378,14 +386,14 @@ export function hair(C, STUFF, SLOT) {
           m = i % 4 < 2 ? 1 : -1,
           a0 = back ? 2.75 + rnd() * 0.3 : 0.98 + rnd() * 0.2,
           y0 = H + LINE(a0) + 0.006,
-          L = back ? 0.045 : 0.07 + 0.03 * rnd(),
+          L = back ? 0.028 : 0.05 + 0.03 * rnd(),
           pts = [];
         let q = [Math.sin(a0) * 0.07 * m, y0, Math.cos(a0) * 0.085 - 0.012];
         for (let j = 0; j < 12; j++) q = mad(q, out(q), -skull(...q));
         for (let j = 0; j <= 5; j++) {
           const t = j / 5,
             nn = out(q);
-          pts.push({ p: mad(q, nn, 0.0035 + 0.004 * t + 0.004 * sin(t * 4 + i)), n: nn, w: 0.0032 * (1 - 0.6 * t), ao: 0.9 });
+          pts.push({ p: mad(q, nn, 0.0035 + 0.004 * t + 0.004 * sin(t * 4 + i)), n: nn, w: 0.0021 * (1 - 0.6 * t), ao: 0.9 });
           q = mad(q, [0.02 * m * (back ? 0.2 : 0.15), -1, back ? -0.1 : -0.18 + 0.3 * t], L / 5);
           q = mad(q, out(q), -min(0, skull(...q)));
         }

@@ -160,8 +160,8 @@ void main() {
     brow = smoothstep(half_ * 1.25, half_ * .35, abs(h.y - mid)) * step(.03, h.z) * smoothstep(.12, .62, hairs + .32 * smoothstep(half_, 0., abs(h.y - mid)));
     brow *= smoothstep(-.06, .10, t) * smoothstep(1.08, .85, t);
     // lips
-    float m = min(X / uFace.x, 1.), k = pow(max(1. - m * m, 0.), .6), y0 = -.0718 - .0014 * exp(-pow(X / .0055, 2.)) + .0029 * m * m, dy = h.y - y0;
-    float up = .0071 * uFace.y * k * (1. - .16 * exp(-pow(X / .0034, 2.)) + .12 * exp(-pow((X - .0068) / .0042, 2.))), lo = .0092 * uFace.y * k;
+    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0011 * exp(-pow(X / .0052, 2.)) + .0005 * exp(-pow((X - .0095) / .006, 2.)) - .0004 * smoothstep(.7, 1., m), dy = h.y - y0;
+    float up = .0082 * uFace.y * k * (1. - .17 * exp(-pow(X / .0034, 2.)) + .1 * exp(-pow((X - .0066) / .0045, 2.))) * (1. - .18 * m), lo = .0101 * uFace.y * k * (1. - .12 * m);
     lip = h.z > .055 && X < uFace.x ? smoothstep(up * 1.12 + .0004, up * .8, dy) * smoothstep(-lo * 1.1 - .0006, -lo * .8, dy) : 0.;
     pink = .55 * exp(-pow((X - .040) / .019, 2.) - pow((h.y + .030) / .017, 2.)) * smoothstep(.02, .05, h.z) + .5 * exp(-pow(X / .014, 2.) - pow((h.y + .036) / .014, 2.)) * smoothstep(.06, .085, h.z);
     pink = pink * (.5 + uFace2.w) - .35 * exp(-pow((X - .030) / .017, 2.) - pow((h.y + .014) / .006, 2.)) * smoothstep(.05, .06, h.z);
@@ -465,7 +465,7 @@ void main() {
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
   vec3 T = normalize(vT + N * strand * .12 + 1e-5);
-  vec3 alb = vCol * (1. + 1.1 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
+  vec3 alb = vCol * (1. + .7 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
   alb = mix(alb, alb * .45, uSoaked);
   float ao = clamp(vI.x, 0., 1.) * mix(1., .72 + .6 * strand, .8), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   float self = own(vP - uCam, N, .008);
@@ -477,10 +477,10 @@ void main() {
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);
   float g1 = pow(max(1. - t1 * t1, 0.), mix(45., 90., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 12.);
   float front = clamp(nl * 1.3 + .25, 0., 1.);
-  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.030 + .05 * uSoaked) + g2 * .30 * sqrt(alb) * .35));
+  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.018 + .05 * uSoaked) + g2 * .07 * sqrt(alb)));
   // the sky leaves a band of light as well
   vec3 R = normalize(reflect(-V, normalize(N + T * (.25 * strand))));
-  c += envMap(R, .55) * (.012 + .10 * pow(1. - max(dot(N, V), 0.), 4.)) * ao * (1. + strand) * 1.6;
+  c += envMap(R, .55) * (.008 + .06 * pow(1. - max(dot(N, V), 0.), 4.)) * ao * (1. + strand);
   c += alb * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 6.) * .8 * mix(.2, 1., self);
   gl_FragColor = vec4(c, 1.);
 }

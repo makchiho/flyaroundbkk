@@ -12,7 +12,7 @@ import * as cutting from './garments.js';
 import { sandals, surface, trainers } from './shoes.js';
 import { FALLS } from './falls.js';
 import { P3, chart, pick } from './chart.js';
-import { hair } from './hair.js';
+import { above, hair } from './hair.js';
 import { gear } from './gear.js';
 
 // What a corner is made of; the shader knows how each takes light
@@ -200,16 +200,22 @@ export function make(look, detail = 1) {
     m.pin = Float32Array.from({ length: m.P.length / 3 }, (_, k) => g.pinned(abs(m.P[k * 3]), m.P[k * 3 + 1], m.P[k * 3 + 2]));
     let folds = [];
     if (detail > 0.2) {
-      const [stand, reach, lap] = falls.map(({ name, frame, shell }) => {
+      const X = falls.map(({ name, frame, shell }) => {
         if ((name === 'reach' && g.kind !== 'top') || (name !== 'stand' && detail < 0.3)) return null;
-        const X = drape(m, frame, shell, {
+        const places = drape(m, frame, shell, {
           rounds: detail > 0.7 ? 90 : 45,
           off: layers.length ? 0.003 + 0.0025 * (s - 1) : 0.003,
           ...g.drape,
         });
-        shell.add(X, normals(X, m.I)); // the next garment lies on this one
-        return takeBack(m, frame, X);
+        shell.add(places, normals(places, m.I)); // the next garment lies on this one
+        return places;
       });
+      if (g.over && layers.length) {
+        // now that it lies, once more: held by what is really below
+        const lain = { ...m, P: takeBack(m, falls[0].frame, X[0]).P };
+        for (const l of layers) follow(lain, l.m);
+      }
+      const [stand, reach, lap] = X.map((x, i) => x && takeBack(m, falls[i].frame, x));
       folds = [reach, lap].map((f) => f && { P: f.P.map((q, i) => q - stand.P[i]), N: f.N.map((q, i) => q - stand.N[i]) });
       m.P = stand.P;
       m.N = stand.N;
@@ -222,6 +228,7 @@ export function make(look, detail = 1) {
     wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, legs.cut), legs.stuff ?? 'denim', SLOT.legs);
     wear(cutting.top(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
+  for (const l of layers) if (!l.g.over) tuck(l, layers);
   body(C, skin, (x, y, z) =>
     layers.some(
       ({ g }) => g.hems.every((h, i) => h(x, y, z) > (g.slips?.[i] ?? 0.022)) && g.solid(x, y, z) < (y < 1.02 ? 0.014 : 0.004),
@@ -235,6 +242,17 @@ export function make(look, detail = 1) {
   return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
 
+/** The waistband under a shirt lies a little closer to the body, so that it does not come through while both move */
+function tuck({ m }, layers) {
+  for (const { g } of layers) {
+    if (!g.over) continue;
+    for (let i = 0; i < m.P.length; i += 3) {
+      const depth = min(...g.hems.map((h) => h(m.P[i], m.P[i + 1], m.P[i + 2]))),
+        by = 0.008 * ss(0, 0.018, depth);
+      for (let q = 0; q < 3; q++) m.P[i + q] -= m.N[i + q] * by;
+    }
+  }
+}
 /** a garment: its flat pattern, its hems, and what lies under others left out */
 function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   const S = at[BONE.armL],
@@ -313,6 +331,11 @@ function body({ R, F, s, at }, skin, hidden) {
   const m = cut(skin, (x, y, z) => !hidden(x, y, z) && past(x, y, z) < 0.002 && y > 0.062);
   m.bones = pick(skin.bones, 4, m.from);
   m.shares = pick(skin.shares, 4, m.from);
+  // at the top it dips under the neck, which goes on with the head
+  for (let i = 0; i < m.P.length; i += 3) {
+    const by = abs(m.P[i]) < 0.12 ? 0.004 * ss(1.455, 1.47, m.P[i + 1]) : 0;
+    for (let q = 0; q < 3; q++) m.P[i + q] -= m.N[i + q] * by;
+  }
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
@@ -394,16 +417,22 @@ function fingers(m, F) {
   }
 }
 
-function head({ R, F, fc, sh: s, detail, look }) {
+function head({ R, F, fc, sh: s, detail, look, b }) {
   const H = HEAD[1],
-    solid = (x, y, z) => (y < 1.58 ? melt(fc.skin(x, y, z), F.neck(abs(x), y, z), 0.02) : fc.skin(x, y, z)),
+    solid = (x, y, z) =>
+      y < 1.61 ? melt(fc.skin(x, y, z), F.neck(abs(x), y, z) + 0.05 * clamp((y - 1.56) / 0.05) ** 2, 0.02) : fc.skin(x, y, z),
     whole = (x, y, z) => (y < 1.5 ? melt(solid(x, y, z), F.body(x, y, z), 0.012) : solid(x, y, z)),
     under = covered(fc),
     round = (x, z) => hypot(x, z + 0.02),
-    X = lines(-0.1, 0.1, (q) => (abs(q) < 0.024 ? 0.0042 : 0.0072) * s),
-    Y = lines(1.448, 1.74, (q) => (q > 1.555 && q < 1.585 ? 0.0042 : q > 1.5 && q < 1.66 ? 0.006 : 0.011) * s),
-    Z = lines(-0.13, 0.13, (q) => (q > 0.06 ? 0.005 : 0.009) * s),
-    m = net(whole, X, Y, Z, { keep: (x, y, z) => !under(x, y, z) && y > 1.455 && round(x, z) < (y > 1.475 ? 0.125 : 0.078) });
+    // finest at the nose
+    X = lines(-0.1, 0.1, (q) => (abs(q) < 0.0225 ? 0.0024 : 0.0068) * s),
+    Y = lines(1.448, 1.74, (q) => (q > 1.556 && q < 1.582 ? 0.0024 : q > 1.5 && q < 1.66 ? 0.0062 : 0.0115) * s),
+    Z = lines(-0.13, 0.13, (q) => (q > 0.076 ? 0.0027 : q > 0.055 ? 0.005 : 0.0105) * s),
+    scalp = look.covered || (look.hair?.kind ?? 'short') === 'none' ? 9 : 0.02, // what lies deep under the hair is left out
+    m = net(whole, X, Y, Z, {
+      keep: (x, y, z) =>
+        !under(x, y, z) && above(x, y, z, b.fem) < scalp && y > 1.455 && round(x, z) < (y > 1.475 ? 0.125 : 0.078),
+    });
   // the lower jaw: from the ear forward and down
   const jaw = (x, y, z) => ss(1.585, 1.52, y + 0.35 * max(0, 0.03 - z)) * ss(-0.01, 0.045, z) * ss(1.478, 1.5, y),
     near = (x, y, z, cx, cy, w, h) => Math.exp(-(((abs(x) - cx) / w) ** 2) - ((y - H - cy) / h) ** 2) * ss(0.04, 0.06, z);
