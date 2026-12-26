@@ -327,9 +327,7 @@ export function plant(key, rows, { ground, far } = {}) {
     const rise = (l) =>
       new Float32Array(rows.length).map(
         (_, i) =>
-          own.get(l[i * 4] * 65536 + l[i * 4 + 1]) ??
-          at?.(x0 + (l[i * 4] / 65535) * S, z1 - (l[i * 4 + 1] / 65535) * S) ??
-          0,
+          own.get(l[i * 4] * 65536 + l[i * 4 + 1]) ?? at?.(x0 + (l[i * 4] / 65535) * S, z1 - (l[i * 4 + 1] / 65535) * S) ?? 0,
       );
     ground = { t: rise(t), show: rise(show) };
   }

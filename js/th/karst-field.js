@@ -74,7 +74,8 @@ export function slab(x, y, z) {
     for (let b = 0; b < 2; b++)
       for (let a = 0; a < 2; a++) {
         const n = T[T[T[(i + a) & 255] + ((j + b) & 255)] + ((k + c) & 255)], u = x - i - a - 0.2 - 0.6 * DX[n], v = y - j - b - 0.2 - 0.6 * DY[n], w = z - k - c - 0.2 - 0.6 * DZ[n], d = u * u + v * v + w * w; // prettier-ignore
-        if (d < best) ((best = d), (h = DY[n] * 1.2 - 0.6 + (DX[n] - 0.5) * 1.5 * u + (DZ[n] - 0.5) * 1.5 * w + (DX[n] - 0.4) * 0.9 * v));
+        if (d < best)
+          ((best = d), (h = DY[n] * 1.2 - 0.6 + (DX[n] - 0.5) * 1.5 * u + (DZ[n] - 0.5) * 1.5 * w + (DX[n] - 0.4) * 0.9 * v));
       }
   return h;
 }
@@ -281,7 +282,8 @@ function* make(rock) {
       for (let k = 0; k < 5; k++) {
         const a = 8.5 * S * min(1.3, caved) * (noise3(x / 38 + k * 7.7, k * 3.1 + o, z / 38) + 0.06);
         if (a < 0.3) continue;
-        const u = t * (0.17 * k + 0.13) + 11 * S * noise3(x / 47 + o, k * 5.7, z / 47) + 1.6 * S * noise3(x / 7.5, k + o, z / 7.5) - y;
+        const u =
+          t * (0.17 * k + 0.13) + 11 * S * noise3(x / 47 + o, k * 5.7, z / 47) + 1.6 * S * noise3(x / 7.5, k + o, z / 7.5) - y;
         if (u < -0.4 || u > 26 * S) continue;
         w += min(a, 6.5 * S) * smooth(-0.35, 0.35, u) * (1 - smooth(2 * S, (12 + 9 * low) * S, u));
       }
@@ -501,4 +503,49 @@ export function* ledges(F, every, seed = 1) {
       if (f(X, y - 2.6, Z) > 0 && f(X, y - 5, Z) > -1) out.push([X, y, Z, -gy / l, d]);
     }
   return out;
+}
+/**
+ * Down every column of a grid of `every` metres: the roofs that hang free [x, y, z, metres of air below them], where dripstone grows, and the
+ * lips, where the rock breaks off under a place one could stand on: [x, y, z, turn outwards in degrees, metres of air below]
+ */
+export function* edges(F, every, seed = 1, from = 2.5) {
+  const { f, box } = F, roofs = [], lips = []; // prettier-ignore
+  let s = seed * 6007 + 29;
+  const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
+    air = (x, y, z, far) => {
+      let a = 0.5;
+      while (a < far && y - a > 0 && f(x, y - a, z) < 0) a += 0.8;
+      return a;
+    };
+  for (let z = box[2]; z < box[5]; z += every, yield)
+    for (let x = box[0]; x < box[3]; x += every) {
+      const X = x + dice() * every, Z = z + dice() * every, d = F.inside(X, Z); // prettier-ignore
+      if (d < -8 || d > 16) continue;
+      let y = max(from, box[1]), last = f(X, y, Z); // prettier-ignore
+      const top = F.top(X, Z) + 3;
+      for (; y < top;) {
+        const step = min(2.4, max(0.7, abs(last) * 0.4)),
+          v = f(X, y + step, Z);
+        if (v > 0 !== last > 0) {
+          let a = y, b = y + step; // prettier-ignore
+          for (let i = 0; i < 5; i++) f(X, (a + b) / 2, Z) > 0 === last > 0 ? (a = (a + b) / 2) : (b = (a + b) / 2);
+          const e = 0.6, gx = f(X + e, a, Z) - f(X - e, a, Z), gy = f(X, a + e, Z) - f(X, a - e, Z), gz = f(X, a, Z + e) - f(X, a, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
+          if (v > 0) {
+            if (gy / l > 0.55) roofs.push([X, a, Z, air(X, a, Z, 14)]);
+          } else if (-gy / l > 0.35) {
+            // outwards until the rock is gone
+            const w = hypot(gx, gz) || 1, ux = -gx / w, uz = -gz / w; // prettier-ignore
+            for (let o = 0.4; o < 3.6; o += 0.4)
+              if (f(X + ux * o, a - 0.6 - o * 0.5, Z + uz * o) < 0) {
+                const below = air(X + ux * (o + 0.3), a - 0.5 - o * 0.5, Z + uz * (o + 0.3), 12);
+                if (below > 3.5) lips.push([X + ux * (o - 0.2), a - o * 0.35, Z + uz * (o - 0.2), (Math.atan2(ux, uz) * 180) / Math.PI, below]); // prettier-ignore
+                break;
+              }
+          }
+        }
+        last = v;
+        y += step;
+      }
+    }
+  return { roofs, lips };
 }

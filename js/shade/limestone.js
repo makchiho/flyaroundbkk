@@ -22,15 +22,15 @@ vec3 limestone(vec3 q, vec3 N, float px, float h, float dry, out float leaf) {
   vec4 big = limeN(a, b, k, vec2(1. / 96., 1. / 80.), px, 0.), run = limeN(a, b, k, vec2(1. / 40., 1. / 420.), px, .13), thin = limeN(a, b, k, vec2(1. / 9.6, 1. / 130.), px, .41), mid = limeN(a, b, k, vec2(1. / 24., 1. / 30.), px, .7);
   float grain = mid.g * .6 + h * .4;
   // under the rain
-  vec3 wet = mix(vec3(.21, .205, .19), vec3(.40, .385, .345), smoothstep(.3, .7, big.r * .55 + grain * .45));
-  float black = smoothstep(.47, .66, run.r * .6 + thin.g * .28 + big.b * .16 - (h - .5) * .10);
+  vec3 wet = mix(vec3(.20, .198, .19), vec3(.47, .455, .42), smoothstep(.28, .68, big.r * .55 + grain * .45));
+  float black = smoothstep(.45, .60, run.r * (.36 + .4 * big.b) + thin.g * .34 + mid.a * .10 + big.b * .06 - (h - .5) * .10);
   wet = mix(wet, vec3(.040, .041, .038), black * mix(.55, .86, wall) );
   // in the dry
   vec3 dust = mix(vec3(.50, .44, .35), vec3(.42, .23, .095), smoothstep(.40, .62, run.g * .55 + thin.r * .25 + big.g * .25));
   dust = mix(dust, vec3(.27, .105, .045), smoothstep(.58, .74, thin.b * .5 + mid.r * .5) * .7);
   dust = mix(dust, vec3(.62, .57, .48), smoothstep(.56, .70, thin.r * .6 + run.b * .4) * .75);
   dust = mix(dust, vec3(.09, .085, .075), smoothstep(.55, .72, run.b * .5 + thin.g * .5) * .6);
-  float under = clamp(dry * 1.15 + (big.a - .5) * .5 - .08, 0., 1.) ;
+  float under = clamp(dry * 1.1 + (big.a - .5) * .5 - .16, 0., 1.);
   vec3 c = mix(wet, dust, smoothstep(.15, .75, under));
   // here and there a fresh scar high on an open wall
   c = mix(c, dust, wall * (1. - black) * smoothstep(.60, .70, big.g) * .8);
@@ -52,7 +52,7 @@ vec3 karstWall(vec3 q, vec3 N, vec3 gx, vec3 gy, out vec4 rock) {
   float k = smoothstep(.38, .62, w.x / (w.x + w.y + 1e-4)), wall = 1. - smoothstep(.55, .92, abs(N.y));
   // pushed about a little, so that nobody finds the same ledge twice
   vec4 far = textureLod(tNoise, q.xz / 310. + q.y / 420., 3.);
-  vec3 p = q + (far.rgb - .5) * vec3(22., 26., 22.);
+  vec3 p = q + (far.rgb - .5) * vec3(7., 26., 7.);
   vec4 a = karstAt(p.xy, p.zy, gx.xy, gy.xy, gx.zy, gy.zy, k, 40., 0.), b = karstAt(p.xy, p.zy, gx.xy, gy.xy, gx.zy, gy.zy, k, 143., .19);
   vec2 s = ((a.rg - .502) * 4.2 + (b.rg - .502) * 4.6) * wall;
   rock = vec4(0., 0., a.b * .55 + b.b * .45, mix(1., a.a * mix(1., b.a, .85), wall));
@@ -91,11 +91,11 @@ export const LIME_MAIN = `
     vec2 s = (fine_.rg - .502) * 2.4;
     vec3 grain = vec3(s.x * bw.z, s.y * (bw.x + bw.z), s.x * bw.x) + vec3(s.x, 0., s.y) * bw.y;
     Nr = normalize(Nr - (grain - N * dot(grain, N)));
-    float hh = clamp(rock_.b * .75 + fine_.b * .25, 0., 1.), leaf, sky = rock_.a, dry = max(vX.x, smoothstep(.75, .2, sky) * .9);
+    float hh = clamp(rock_.b * .75 + fine_.b * .25, 0., 1.), leaf, sky = rock_.a, dry = max(vX.x * .8, smoothstep(.50, .12, sky) * .75);
     alb = limestone(vL, Nr, px, hh, dry, leaf) * vC.rgb * 3.6;
     // shrubs, ferns and grass, in clumps that catch the light
     float l3 = max(log2(px * 512. / 3.4), 0.);
-    vec2 qg = vL.xz + vL.y * vec2(.53, -.47);
+    vec2 qg = mix(bw.x > bw.z ? vL.zy : vL.xy, vL.xz, step(.72, N.y));
     vec4 c0 = textureLod(tNoise, qg / 3.4, l3), c1 = textureLod(tNoise, (qg + vec2(.12, 0.)) / 3.4, l3), c2 = textureLod(tNoise, (qg + vec2(0., .12)) / 3.4, l3);
     float tuft = c0.r * .55 + c0.g * .45;
     leaf = leaf * smoothstep(1.5, 5., h + (n2.r - .5) * 3.) * vX.y * 1.6;
