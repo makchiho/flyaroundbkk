@@ -4,7 +4,7 @@
 //   const s = new Stir(person, look, tall);   s.step(dt, t, { wx, lit, height });   s.poser is the posed skeleton
 import { MAN, WOMAN, rest } from '../../play/hero/rig.js';
 import { AT, Poser, clamp, fresh, gait, mix, slow, ss, strideOf } from './pose.js';
-import { ACTS, FIXED } from './acts.js';
+import { ACTS, FIXED, LAST } from './acts.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -69,7 +69,11 @@ export class Stir {
     p.stride = stride;
     const w = { t: t + beat * 100, seed: beat, go: p.go, run, phase: p.steps, stride: stride / size, own: p.seed, fem: this.fem, old: this.old, aim: p.point, seat: p.seat ? p.seat / size : 0 }; // prettier-ignore
     gait(P, w);
-    for (const [a, s] of this.on) ACTS[a](P, s.k * s.k * (3 - 2 * s.k), s.t, w);
+    for (const [a, s] of this.on) {
+      // what is soon over comes again and again where it is all they are there for: taking pictures, pointing
+      const often = a === p.base && LAST[a] ? LAST[a] + 2 + 6 * beat : 1e9;
+      ACTS[a](P, s.k * s.k * (3 - 2 * s.k), s.t % often, w);
+    }
     this.look(dt, t);
     // ---- feet on the ground ----
     if (this.high === null) this.high = p.y;
