@@ -1,7 +1,7 @@
 // node --expose-gc tools/test/hitch.mjs [lon,lat lon,lat] [--kmh 900] [--up 300] [--seconds 60] [--h 12] [--phone] : does the picture stand still on the way?
 // It travels in real time, 30 frames a second, by default from Bangkok to Ayutthaya, over the edge of a frame. What is measured is the page's own
 // work, for there is no graphics card here: what a frame takes, and what comes between two frames (tiles that arrive, jobs). A frame has
-// 33 ms with everything in it. The slow ones are listed with the place and what was going on.
+// 33 ms with everything in it. (With ?still some landmarks are built in one go that come in steps in play: js/lm/bridges.) The slow ones are listed with the place and what was going on.
 import './dummy/files.mjs';
 import { open, said } from './dummy/page.mjs';
 const a = process.argv.slice(2),
