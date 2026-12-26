@@ -186,15 +186,15 @@ export function build(P) {
   const FIELD = place.ground[0].poly,
     TOP = place.pads[3].poly;
   P.part('meadow', { near: 420, close: 0, solid: false, cast: false }, (g) => {
-    const s = g.fine ? 3 : 11, lift = g.fine ? 0.13 : 0.5, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
+    const s = g.fine ? 3 : 11, lift = g.fine ? 0.8 : 1.6, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
     const h = (i, j) => { const k = i * 4096 + j; if (!H.has(k)) H.set(k, y(X0 + i * s, Z0 + j * s)); return H.get(k); }; // prettier-ignore
-    g.ink('lawn', 0x8f8440, { p: 0.55, age: 0.8 });
-    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
+    // q: how far from the trail, for the shader, which opens the grass there and near the eye, where the blades of the land take over
+    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; let d = 6; for (let t = 1; t < TRAIL.length; t++) d = Math.min(d, toLine(TRAIL[t - 1], TRAIL[t], x, z)); g.ink('lawn', 0x8f8440, { p: 0.55, q: d / 6, age: 0.8 }); id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
       if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;
       const q = [h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)], low = Math.min(...q); // prettier-ignore
-      if (low < SEA + 4.5 || max(...q) - low > s * 1.05 || (g.fine && TRAIL.some(([a, b], k) => k && toLine(TRAIL[k - 1], [a, b], x, z) < 1.9))) continue; // prettier-ignore
+      if (low < SEA + 2.6 || max(...q) - low > s * 1.9) continue;
       g.face(v(i, j), v(i, j + 1), v(i + 1, j)), g.face(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
     }
   }); // prettier-ignore

@@ -212,7 +212,7 @@ vec3 cabin(vec3 o, vec3 d, float film) {
     // out on the far side: the street again, through a second pane
     col = street(R, vP + world(d * t), max(q.y, .1), .12) * film;
   } else {
-    float up_ = .45 + .55 * e.n.y, side = abs(e.n.z) * .35 + abs(e.n.x) * .25;
+    float up_ = max(.45 + .55 * e.n.y, .14), side = abs(e.n.z) * .35 + abs(e.n.x) * .25;
     float deep = smoothstep(S.z - .25, belt + .25, o.y + d.y * e.t);
     col = e.a * amb * (up_ + side) * (.25 + .9 * deep);
     // sun through the glass on whatever faces it

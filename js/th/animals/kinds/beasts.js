@@ -6,9 +6,9 @@ const lying = (y) => ({
   roll: 0.08,
   tail: -0.1,
   side: 0.4,
-  fore: { y: 0.05, x: -0.12, can: -1.45, toe: -0.1 },
-  rh: { x: 0.34, y: 0.05, z: 0.08, can: -1.25, out: 0.4 },
-  lh: { x: 0.42, y: 0.03, z: 0.14, can: -1.3, out: 0.7 },
+  fore: { y: -0.005, x: -0.12, can: -1.45, toe: -0.1 },
+  rh: { x: 0.34, y: 0.005, z: 0.08, can: -1.25, out: 0.4 },
+  lh: { x: 0.42, y: -0.01, z: 0.14, can: -1.3, out: 0.7 },
 });
 export const cow = {
   id: 'cow',
@@ -67,7 +67,7 @@ export const cow = {
       fur: { n: 3200, len: 0.04, wide: 0.035, lift: 0.15 },
       shag: 0.55,
       gait: { top: [1.5, 3.4], walk: { duty: 0.66, lift: 0.07 }, long: 1.0 },
-      poses: { stand: {}, graze: { neck: -1.25, nod: -0.35 }, look: { neck: 0.15 }, lie: lying(-0.44) },
+      poses: { stand: {}, graze: { neck: -1.5, nod: 0.75, pitch: -0.13, y: -0.02 }, look: { neck: 0.15 }, lie: lying(-0.465) },
       skin: `vec4 q = nz(b, .6); h = .003 * sin((b.x * 1.2 + b.y * .35 + q.r * .06) * 60.) * smoothstep(.45, .6, b.x) * smoothstep(1.1, .9, b.y) * smoothstep(.6, .75, b.y) + .003 * q.g + .003 * sin((b.x + b.y * .2) * 52.) * smoothstep(-.3, -.1, b.x) * smoothstep(.3, .1, b.x) * smoothstep(.7, .8, b.y) * smoothstep(1.15, 1.05, b.y); gloss = .2; rough = .66;`,
       horn: `a *= .8 + .5 * vX.y;`,
     },
@@ -106,7 +106,11 @@ export const goat = {
       b.rod('jaw', at(0.62, -0.26), at(0.6, -0.72), 0.012, 0.003, { k: 0.01, tag: 5 }); // beard
     },
     paint(part, { x, y, n, u, v }) {
-      const over = [ss(0.86, 0.96, y) * ss(0.6, 0.95, n[1]) * (part === 'body' ? 1 : 0), ss(0.55, 0.45, y) * ss(0, -0.8, n[1]) * (part === 'body' ? 1 : 0), 0];
+      const over = [
+        ss(0.86, 0.96, y) * ss(0.6, 0.95, n[1]) * (part === 'body' ? 1 : 0),
+        ss(0.55, 0.45, y) * ss(0, -0.8, n[1]) * (part === 'body' ? 1 : 0),
+        0,
+      ];
       let hair = part === 'body' || part === 'neck' ? 0.9 : 0.45;
       if (part === 'fore' || part === 'hind') over[2] = ss(0.35, 0.2, y) * 0.9;
       if (part === 'foot') return y < 0.055 ? { skin: [0.04, 0.032, 0.026], hair: 0, over } : { over: [0, 0, 0.8], hair: 0.4 };
@@ -120,7 +124,7 @@ export const goat = {
       gait: { top: [1.3, 2.8] },
       pupil: 'max(abs(vX.x) * .8, abs(vX.y) * 2.2) / .5',
       horn: `h += .0; a *= .7 + .5 * smoothstep(.3, .7, fract(vX.y * 14.));`,
-      poses: { stand: {}, graze: { neck: -1.5, nod: -0.4 }, look: { neck: 0.15 }, lie: lying(-0.42), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
+      poses: { stand: {}, graze: { neck: -1.75, nod: 0.6, pitch: -0.27, y: -0.08 }, look: { neck: 0.15 }, lie: lying(-0.475), reach: { pitch: 0.7, y: 0.2, neck: 0.3, fore: { y: 0.75, x: 0.05, can: 0.3 }, tail: 0.3 } }, // prettier-ignore
     },
   }),
 };
@@ -155,7 +159,8 @@ export const deer = {
     paint(part, { x, y, n, u, v }) {
       const over = [0, 0, 0];
       let hair = 0.7;
-      if (part === 'body') ((over[0] = ss(0.85, 0.98, y) * 0.6), (over[1] = ss(0.65, 0.55, y) * ss(0, -0.8, n[1]) + ss(0.08, 0, x) * 0.5));
+      if (part === 'body')
+        ((over[0] = ss(0.85, 0.98, y) * 0.6), (over[1] = ss(0.65, 0.55, y) * ss(0, -0.8, n[1]) + ss(0.08, 0, x) * 0.5));
       if (part === 'neck') ((hair = 1.5), (over[0] = 0.7));
       if (part === 'fore' || part === 'hind') over[1] = ss(0.35, 0.2, y) * 0.55;
       if (part === 'foot') return y < 0.045 ? { skin: [0.025, 0.02, 0.018], hair: 0, over } : { over: [0, 0.4, 0.3], hair: 0.4 };
@@ -168,7 +173,7 @@ export const deer = {
     also: {
       fur: { n: 5200, len: 0.045, wide: 0.04, lift: 0.16 },
       gait: { top: [1.6, 3.2], gallop: { lift: 0.24, bob: 0.1 }, long: 1.05 },
-      poses: { stand: {}, graze: { neck: -1.75, nod: -0.4 }, look: { neck: 0.2 }, lie: lying(-0.48) },
+      poses: { stand: {}, graze: { neck: -2.0, nod: 0.6, pitch: -0.27, y: -0.08 }, look: { neck: 0.2 }, lie: lying(-0.548) },
       horn: `a *= .7 + .5 * smoothstep(.3, .7, fract(vX.x * 5. + .3 * sin(vX.y * 20.)));`,
     },
   }),
@@ -183,7 +188,14 @@ export const stag = {
     F.pair(() => {
       F.tied('head').ink([0.2, 0.145, 0.095], 2);
       const T = (...P) => F.tube(P, [8, 5, 3][F.fine], { up: [1, 0, 0.01] });
-      T([0.765, 1.565, 0.045, 0.024], [0.71, 1.64, 0.08, 0.019], [0.64, 1.78, 0.155, 0.0175], [0.62, 1.95, 0.19, 0.016], [0.66, 2.1, 0.17, 0.014], [0.71, 2.24, 0.14, 0.002]);
+      T(
+        [0.765, 1.565, 0.045, 0.024],
+        [0.71, 1.64, 0.08, 0.019],
+        [0.64, 1.78, 0.155, 0.0175],
+        [0.62, 1.95, 0.19, 0.016],
+        [0.66, 2.1, 0.17, 0.014],
+        [0.71, 2.24, 0.14, 0.002],
+      );
       T([0.745, 1.6, 0.058, 0.017], [0.82, 1.68, 0.09, 0.013], [0.88, 1.79, 0.11, 0.002]);
       T([0.635, 2.02, 0.185, 0.013], [0.58, 2.12, 0.21, 0.01], [0.55, 2.22, 0.215, 0.002]);
     });
@@ -205,10 +217,10 @@ export const cat = {
     wide: 0.052,
     rump: -0.2,
     chest: 0.145,
-    neck: [[0.125, 0.24, 0.04], [0.16, 0.275, 0.033]], // prettier-ignore
+    neck: [[0.122, 0.236, 0.042], [0.153, 0.262, 0.036]], // prettier-ignore
     neckFlat: 0.9,
-    head: [0.19, 0.306],
-    muzzle: [0.249, 0.292],
+    head: [0.181, 0.289],
+    muzzle: [0.24, 0.275],
     skull: [0.037, 0.034, 0.0365],
     muzzleR: [0.022, 0.0125],
     muzzleFlat: 1.25,
@@ -233,7 +245,8 @@ export const cat = {
       let hair = 0.75;
       if (part === 'nose') return { skin: [0.34, 0.14, 0.11], wet: 0.3, hair: 0, over };
       if (part === 'muzzle' || part === 'jaw') ((over[1] = u > 0.72 ? 0.9 : 0.35), (hair = 0.4));
-      if (part === 'foot') return { over: [0, 0.8, 0], hair: 0.35, ...(n[1] < -0.7 && y < 0.025 ? { skin: [0.25, 0.12, 0.1], hair: 0 } : {}) };
+      if (part === 'foot')
+        return { over: [0, 0.8, 0], hair: 0.35, ...(n[1] < -0.7 && y < 0.025 ? { skin: [0.25, 0.12, 0.1], hair: 0 } : {}) };
       if (part === 'tail') hair = 0.95;
       if (part === 'head' && v < -0.12) ((over[1] = 0.5), (hair = 0.9));
       return { over, hair };
@@ -250,15 +263,36 @@ export const cat = {
       poses: {
         stand: { tail: 0.0 },
         sit: { pitch: 0.62, y: -0.2, x: -0.06, neck: 0.05, nod: -0.25, arch: 0.25, tail: -0.75, side: 0.5, curl: 0.1, fore: { x: -0.1, can: 0.05 }, hind: { x: 0.22, can: -0.75, out: 0.2 } }, // prettier-ignore
-        loaf: { y: -0.36, tail: -0.55, side: 0.75, neck: -0.1, fore: { x: -0.06, y: 0.02, can: -1.2 }, hind: { x: 0.25, can: -1.1, out: 0.2 }, own: 0 },
-        sleep: { y: -0.42, roll: 0.9, bend: 1.0, neck: -0.5, nod: -0.3, look: 0.6, tail: -0.3, side: 1.0, own: 1, fore: { x: 0.0, y: 0.3 }, hind: { x: 0.25, y: 0.3, can: -0.6 } }, // prettier-ignore
+        loaf: {
+          y: -0.5,
+          tail: -0.75,
+          side: 0.9,
+          neck: 0.05,
+          fore: { x: -0.05, y: 0.03, can: -1.4 },
+          hind: { x: 0.2, can: -1.2, out: 0.6, y: 0.03 },
+        },
+        sleep: {
+          y: -0.625,
+          roll: 1.4,
+          bend: 0.4,
+          neck: -0.4,
+          nod: -0.1,
+          tail: -0.4,
+          own: 1,
+          fore: { x: 0.15, y: 0.24, can: 0.1, toe: 0.7 },
+          hind: { x: 0.2, y: 0.26, can: -0.3, toe: 0.7 },
+        },
         arch: { arch: 0.9, y: 0.1, tail: 1.6, curl: 0.1, ear: 1, neck: -0.2 },
       },
       // mackerel stripes on back, flanks, legs and tail; marks 0: none, 1: strong
       skin: `
-        float t1 = sin((b.x + b.y * .3 + nz(b, .3).r * .03) * 330.) * smoothstep(.15, .19, b.y) + sin(b.y * 330. + b.x * 60.) * smoothstep(.15, .1, b.y) * 1.2;
-        a = mix(a, c3, smoothstep(.0, .7, t1 + .2) * marks * (1. - vK) * (1. - own));
+        vec4 m0 = nz(b, .3), m1 = nz(b + seed, .11);
+        float t1 = sin((b.x + b.y * .3 + m0.r * .035) * 390. + m1.r * 2.) * smoothstep(.15, .19, b.y) + sin(b.y * 390. + b.x * 60. + m1.r * 2.) * smoothstep(.15, .1, b.y);
+        // stripes are ticked hairs, not paint: soft, broken on the flanks, darkest along the spine
+        float str = smoothstep(.05, .95, t1 + m1.g * .9 + m0.g * .8) * (.42 + .5 * smoothstep(.2, .26, b.y) * smoothstep(.0, .7, n.y)) * smoothstep(.09, .16, b.y + .05);
+        a = mix(a, mix(c3, a * .3, .4), str * marks * step(marks, 1.5) * (1. - vK) * (1. - own));
         // the coat of three colours: patches
+        if (marks > 1.5) a = mix(vec3(.74, .70, .63), a, max(own, vK));
         float p1 = nz(b, .55).r + nz(b + .3, .9).g * .5;
         a = mix(a, c1, smoothstep(.0, .03, p1) * step(1.5, marks) * (1. - own)); a = mix(a, c3, smoothstep(.10, .13, p1) * step(1.5, marks) * (1. - own));`,
     },
@@ -291,7 +325,11 @@ export const squirrel = {
     hind: [[-0.07, 0.066, 0.015, 0.0145], [-0.035, 0.04, 0.0225, 0.01], [-0.078, 0.018, 0.0195, 0.0048], [-0.066, 0.005, 0.0195, 0.0042]], // prettier-ignore
     paw(b, bone, x, z) {
       b.egg(bone, [x + 0.003, 0.0042, z], [0.008, 0.0038, 0.0046], [0, 0], { k: 0.002, tag: 10 });
-      for (const q of [-1, -0.33, 0.33, 1]) b.rod(bone, [x + 0.008, 0.0036, z + q * 0.0032], [x + 0.0165, 0.0018, z + q * 0.0048], 0.0014, 0.0008, { k: 0.0012, tag: 10 });
+      for (const q of [-1, -0.33, 0.33, 1])
+        b.rod(bone, [x + 0.008, 0.0036, z + q * 0.0032], [x + 0.0165, 0.0018, z + q * 0.0048], 0.0014, 0.0008, {
+          k: 0.0012,
+          tag: 10,
+        });
     },
     sole: 0.022,
     tuck: 0.05,

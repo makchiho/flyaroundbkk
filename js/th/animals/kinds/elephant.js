@@ -1,5 +1,6 @@
 // Asian elephant: rounded back, two domes on the forehead, ears no higher than the crown, one finger at the end of the trunk.
 import { ss } from '../field.js';
+import { smooth } from './buffalo.js';
 const T = [[1.52, 2.0, 0, 0.215], [1.66, 1.72, 0, 0.17], [1.735, 1.42, 0, 0.135], [1.76, 1.12, 0, 0.112], [1.765, 0.82, 0, 0.094], [1.775, 0.56, 0, 0.08], [1.815, 0.33, 0, 0.066]]; // prettier-ignore
 export const elephant = {
   id: 'elephant',
@@ -83,13 +84,13 @@ export const elephant = {
     b.rod('elbowR', [0.46, 1.14, 0.36], [0.52, 0.6, 0.35], 0.19, 0.145, { k: 0.1, tag: 8 });
     b.rod('wristR', [0.525, 0.58, 0.35], [0.515, 0.2, 0.35], 0.145, 0.14, { k: 0.07, tag: 8 });
     b.rod('handR', [0.515, 0.16, 0.35], [0.525, 0.07, 0.35], 0.155, 0.168, { k: 0.05, tag: 10 });
-    b.egg('handR', [0.52, -0.14, 0.35], [0.4, 0.16, 0.4], [0, 0], { cut: true, k: 0.05 }); // flat sole
+    b.egg('handR', [0.52, -0.177, 0.35], [0.4, 0.16, 0.4], [0, 0], { cut: true, k: 0.05 }); // flat sole
     b.egg('thighR', [-1.06, 1.38, 0.27], [0.36, 0.52, 0.21], [0, 0.12], { k: 0.2, tag: 9 });
     b.rod('thighR', [-1.04, 1.35, 0.3], [-0.92, 0.98, 0.36], 0.28, 0.19, { k: 0.16, flat: [[0, 0, 1], 0.78], tag: 9 });
     b.rod('kneeR', [-0.92, 0.99, 0.36], [-1.03, 0.5, 0.35], 0.18, 0.13, { k: 0.1, tag: 9 });
     b.rod('hockR', [-1.035, 0.46, 0.35], [-1.01, 0.18, 0.35], 0.13, 0.13, { k: 0.07, tag: 9 });
     b.rod('footR', [-1.0, 0.15, 0.35], [-0.985, 0.07, 0.35], 0.14, 0.152, { k: 0.05, tag: 10 });
-    b.egg('footR', [-0.99, -0.14, 0.35], [0.4, 0.16, 0.4], [0, 0], { cut: true, k: 0.05 });
+    b.egg('footR', [-0.99, -0.179, 0.35], [0.4, 0.16, 0.4], [0, 0], { cut: true, k: 0.05 });
   },
   detail: (x, y) => (x > 1.15 && y > 1.8 ? 5 : x > 1.45 ? 5 : y < 0.2 ? 3 : 1),
   shag: 0.1,
@@ -101,7 +102,8 @@ export const elephant = {
     if (tag === 3) {
       hair = y > 2.3 ? 1.1 : 0.15;
       over[1] = ss(1.3, 1.5, x) * 0.5;
-      if (Math.hypot(x - 1.375, (y - 2.02) * 1.3) < 0.045 && z > 0.18) return { over: [0, 0, 0.8], hair: 0, wet: 0.3, skin: [0.06, 0.045, 0.038], own: 0.8 };
+      if (Math.hypot(x - 1.375, (y - 2.02) * 1.3) < 0.045 && z > 0.18)
+        return { over: [0, 0, 0.8], hair: 0, wet: 0.3, skin: [0.06, 0.045, 0.038], own: 0.8 };
     }
     if (tag === 5) {
       hair = 0.25;
@@ -115,26 +117,32 @@ export const elephant = {
   },
   skin: `
     // rings round the trunk, folds at the joints, and everywhere the net of fine cracks of dry hide
-    vec4 q = nz(b, 1.1), w = nz(b, .34);
-    float trunk = smoothstep(1.4, 1.56, b.x) * smoothstep(2.1, 1.9, b.y);
-    float ring = sin((b.y - b.x * .35 * step(1.5, b.y) + q.r * .05) * 105.) * trunk;
-    float leg = smoothstep(1.25, .8, b.y) * (1. - trunk) * step(b.x, 1.3);
-    float fold = sin((b.y + q.r * .11 + q.g * .05) * 62.) * leg;
-    float hang = sin((b.x * 1.2 + b.y * .5 + q.r * .5) * 34.) * (1. - leg) * (1. - trunk);
-    float crack = abs(w.r + w.g * .6);
-    h = .0055 * ring + .006 * fold + .006 * hang + .010 * smoothstep(0., .1, crack) + .005 * q.g;
-    a *= 1. + q.r * .45 + .12 * smoothstep(0., .1, crack);
-    // freckles where the pigment is lost: ears, trunk, face
-    a = mix(a, vec3(.46, .25, .20), smoothstep(.02, .16, w.a * .5 + w.g * .7 + (marks - .5) * .3) * smoothstep(.25, .7, vK) * .75);
-    rough = .72;
-    gloss = .2;`,
+    vec4 q = nz(b, 2.6), w = nz(b, .55), e = nz(b, .21);
+    float trunk = smoothstep(1.4, 1.56, b.x) * smoothstep(2.1, 1.9, b.y), leg = smoothstep(1.25, .8, b.y) * (1. - trunk) * step(b.x, 1.3);
+    // creases are narrow with broad skin between them: a wave drawn to its tip
+#define crease(t) pow(.5 + .5 * sin(t), 9.)
+    float ring = crease((b.y - b.x * .35 * step(1.5, b.y) + q.r * .03) * 118. + w.r * 1.6) * trunk;
+    float fold = crease((b.y + q.r * .07) * 74. + w.r * 2.2) * leg * smoothstep(-.12, .1, q.g + w.r * .3);
+    float hang = crease((b.x * 1.1 + b.y * .35 + q.r * .22) * 46. + w.r * 2.) * (1. - leg) * (1. - trunk) * smoothstep(-.05, .16, q.r);
+    // two nets of cracks, one inside the other: where the noise passes through nothing
+    float wn = w.r + w.g * .25, en = e.r + e.g * .25, fn = fwidth(wn), fe = fwidth(en);
+    float net = (1. - smoothstep(0., .045 + fn, abs(wn))) * .045 / (.045 + fn), fine = (1. - smoothstep(0., .07 + fe, abs(en))) * .07 / (.07 + fe);
+    h = -.0024 * ring - .0020 * fold - .0018 * hang - .0011 * net - .0005 * fine + .0012 * w.r;
+    float dark = clamp(ring * .5 + fold * .4 + hang * .35 + net * .30 + fine * .16, 0., .75);
+    a *= (1. + q.r * .6 + w.r * .22) * (1. - dark * .6);
+    ao *= 1. - dark * .35;
+    // freckles where the pigment is lost: ears, trunk, face; small, and in clouds
+    float freck = smoothstep(.10, .20, e.a * .8 + e.g * .35 + q.g * .35 + (marks - .5) * .12) * smoothstep(.2, .7, vK);
+    a = mix(a, vec3(.36, .235, .20), freck * .6);
+    rough = .84;
+    gloss = .05;`,
   extras(F) {
     F.pair(() => {
-      F.eye('head', [1.366, 2.02, 0.238], 0.03, [0.45, -0.05, 0.9], [0.09, 0.04, 0.012]);
+      F.eye('head', [1.366, 2.018, 0.259], 0.029, [0.45, -0.05, 0.9], [0.045, 0.024, 0.01]);
       // ear: a sail with a folded upper edge, hanging to a point
       const N = [12, 7, 4][F.fine],
         C = [10, 6, 3][F.fine],
-        rim = [[1.07, 2.36, 0.33], [0.88, 2.4, 0.5], [0.64, 2.29, 0.63], [0.52, 2.04, 0.67], [0.56, 1.77, 0.63], [0.71, 1.52, 0.55], [0.88, 1.37, 0.47], [0.98, 1.42, 0.41], [1.04, 1.64, 0.35], [1.07, 1.84, 0.32]], // prettier-ignore
+        rim = smooth([[1.07, 2.31, 0.33], [0.97, 2.36, 0.42], [0.82, 2.33, 0.54], [0.66, 2.2, 0.63], [0.57, 2.0, 0.66], [0.57, 1.78, 0.63], [0.67, 1.56, 0.56], [0.82, 1.4, 0.48], [0.95, 1.4, 0.42], [1.03, 1.58, 0.36], [1.07, 1.82, 0.32]], 4), // prettier-ignore
         root = [[1.07, 2.32, 0.315], [1.08, 2.27, 0.32], [1.08, 2.22, 0.32], [1.08, 2.17, 0.32], [1.08, 2.12, 0.32], [1.08, 2.07, 0.32], [1.08, 2.02, 0.32], [1.08, 1.97, 0.315], [1.08, 1.92, 0.31], [1.075, 1.87, 0.305]], // prettier-ignore
         on = (P, t) => {
           const s = t * (P.length - 1),
@@ -149,8 +157,13 @@ export const elephant = {
               const u = j / C,
                 a = on(root, i / N),
                 e = on(rim, i / N),
-                w = Math.sin(u * 7 + i * 0.9) * 0.018 * u + 0.05 * Math.sin(u * Math.PI);
-              return [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, a[2] + (e[2] - a[2]) * u + w + side * (0.014 - 0.01 * u)];
+                top = Math.max(0, 1 - i / N / 0.3), // the upper edge rolls forward and out
+                w = Math.sin(u * 7 + i * 0.9) * 0.018 * u + 0.05 * Math.sin(u * Math.PI) + 0.07 * top * u ** 4;
+              return [
+                a[0] + (e[0] - a[0]) * u,
+                a[1] + (e[1] - a[1]) * u,
+                a[2] + (e[2] - a[2]) * u + w + side * (0.014 - 0.01 * u),
+              ];
             }),
           ),
           { out: side > 0 ? [0.5, 2, -9] : [0.5, 2, 9], flat: true, ties: (i, j) => [['earR', 1 - Math.min(1, (j / C) * 1.1)], ['ear2R', Math.min(1, (j / C) * 1.1)]] }, // prettier-ignore
@@ -162,7 +175,13 @@ export const elephant = {
           ['handR', 0.525, 0.166, [-1.15, -0.6, 0, 0.6, 1.15]],
           ['footR', -0.985, 0.15, [-0.9, -0.3, 0.3, 0.9]],
         ])
-          for (const a of A) F.tied(bone).ball([x + Math.cos(a) * (r - 0.012), 0.05, 0.35 + Math.sin(a) * (r - 0.012)], [0.026, 0.036, 0.034], 7, 5);
+          for (const a of A)
+            F.tied(bone).ball(
+              [x + Math.cos(a) * (r - 0.012), 0.05, 0.35 + Math.sin(a) * (r - 0.012)],
+              [0.026, 0.036, 0.034],
+              7,
+              5,
+            );
       }
     });
   },

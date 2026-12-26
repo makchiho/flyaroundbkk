@@ -1,7 +1,7 @@
 // Soi dog: the lean, short-haired, long-legged dog of every Thai lane, half a metre at the shoulder.
 import { ss } from '../field.js';
 // The head was drawn on its own; this sets it on the neck, a little larger
-const J = [0.292, 0.61],
+const J = [0.27, 0.578],
   S = 1.17,
   SHORT = 0.8, // of the muzzle
   h = (x, y, z = 0) => [J[0] + (x > 0.39 ? 0.08 + (x - 0.39) * SHORT : x - 0.31) * S, J[1] + (y - 0.635) * S, z * S],
@@ -14,7 +14,7 @@ export const dog = {
   height: 0.55,
   cell: 0.0115,
   close: [
-    [0.33, 0.525, 0.56, 0.7, 0, 0.055, 0.0055],
+    [0.308, 0.503, 0.528, 0.668, 0, 0.055, 0.0055],
     [-0.255, -0.205, 0, 0.035, 0.045, 0.08, 0.006],
     [0.135, 0.185, 0, 0.035, 0.045, 0.085, 0.006],
   ],
@@ -25,15 +25,15 @@ export const dog = {
     loin: ['hips', -0.1, 0.47, 0],
     chest: ['loin', 0.04, 0.465, 0],
     neck1: ['chest', 0.18, 0.485, 0],
-    neck2: ['neck1', 0.245, 0.55, 0],
+    neck2: ['neck1', 0.232, 0.535, 0],
     head: ['neck2', ...h(0.31, 0.635)],
     jaw: ['head', ...h(0.352, 0.6)],
     earR: ['head', ...h(0.33, 0.682, 0.038)],
     tipR: ['earR', ...h(0.333, 0.716, 0.051)],
     tail1: ['hips', -0.3, 0.478, 0],
-    tail2: ['tail1', -0.365, 0.492, 0],
-    tail3: ['tail2', -0.425, 0.53, 0],
-    tail4: ['tail3', -0.462, 0.59, 0],
+    tail2: ['tail1', -0.36, 0.505, 0],
+    tail3: ['tail2', -0.398, 0.56, 0],
+    tail4: ['tail3', -0.4, 0.625, 0],
     armR: ['chest', 0.175, 0.385, 0.062],
     elbowR: ['armR', 0.105, 0.285, 0.068],
     wristR: ['elbowR', 0.125, 0.098, 0.066],
@@ -52,8 +52,8 @@ export const dog = {
     b.rod('hips', [-0.16, 0.462, 0], [-0.27, 0.452, 0], 0.058, 0.05, { k: 0.05, tag: 1 });
     b.egg('chest', [0.165, 0.395, 0], [0.055, 0.075, 0.055], [0, 0.3], { k: 0.06, tag: 1 }); // breastbone
     // neck
-    b.rod('neck1', [0.12, 0.452, 0], [0.24, 0.54, 0], 0.08, 0.062, { k: 0.07, flat: [[0, 0, 1], 0.84], tag: 2 });
-    b.rod('neck2', [0.225, 0.53, 0], [0.297, 0.612, 0], 0.063, 0.055, { k: 0.04, flat: [[0, 0, 1], 0.88], tag: 2 });
+    b.rod('neck1', [0.12, 0.448, 0], [0.228, 0.522, 0], 0.086, 0.069, { k: 0.07, flat: [[0, 0, 1], 0.84], tag: 2 });
+    b.rod('neck2', [0.212, 0.514, 0], [0.275, 0.58, 0], 0.069, 0.06, { k: 0.04, flat: [[0, 0, 1], 0.88], tag: 2 });
     // skull, cheeks, brow, muzzle
     b.egg('head', h(0.338, 0.652), r(0.055, 0.045, 0.051), [0, -0.1], { k: 0.03, tag: 3 });
     b.egg('head', h(0.354, 0.628, 0.031), r(0.042, 0.033, 0.025), [0, -0.2], { k: 0.022, tag: 3 }); // jaw muscle
@@ -69,7 +69,7 @@ export const dog = {
     b.egg('head', h(0.5045, 0.6225, 0.0068), r(0.004, 0.0032, 0.0026), [0.6], { cut: true, k: 0.003 });
     b.egg('head', h(0.33, 0.681, 0.0385), r(0.02, 0.014, 0.014), [0, 0], { k: 0.02, tag: 7 }); // root of the ear
     // tail
-    b.chain(['tail1', 'tail2', 'tail3', 'tail4'], [[-0.285, 0.472, 0, 0.026], [-0.365, 0.492, 0, 0.0205], [-0.425, 0.53, 0, 0.0185], [-0.462, 0.59, 0, 0.016], [-0.462, 0.655, 0, 0.006]], { k: 0.03, join: 0.008, tag: 8 }); // prettier-ignore
+    b.chain(['tail1', 'tail2', 'tail3', 'tail4'], [[-0.285, 0.472, 0, 0.026], [-0.36, 0.505, 0, 0.021], [-0.398, 0.56, 0, 0.0195], [-0.4, 0.625, 0, 0.0165], [-0.366, 0.678, 0, 0.006]], { k: 0.03, join: 0.008, tag: 8 }); // prettier-ignore
     // foreleg: shoulder blade, upper arm, forearm, pastern, paw
     b.egg('armR', [0.135, 0.435, 0.052], [0.045, 0.085, 0.024], [0, -0.42], { k: 0.035, tag: 9 });
     b.rod('armR', [0.172, 0.385, 0.056], [0.108, 0.292, 0.066], 0.041, 0.031, { k: 0.04, flat: [[0, 0, 1], 0.72], tag: 9 });
@@ -86,7 +86,7 @@ export const dog = {
     b.rod('hockR', [-0.276, 0.145, 0.062], [-0.253, 0.04, 0.062], 0.0165, 0.0142, { k: 0.012, tag: 10 });
     paw(b, 'footR', -0.248, 0.062, 0.93);
   },
-  detail: (x, y) => (x > 0.29 && y > 0.55 ? (x > 0.36 ? 16 : 8) : y < 0.045 ? 5 : x < -0.33 ? 2.5 : 1),
+  detail: (x, y) => (x > 0.268 && y > 0.518 ? (x > 0.338 ? 16 : 8) : y < 0.045 ? 5 : x < -0.33 ? 3 : 1),
   fur: { n: 6500, len: 0.017, wide: 0.075, lift: 0.12 },
   paint(x, y, z, { n, tag }) {
     const over = [0, 0, 0]; // saddle, belly, points
@@ -108,7 +108,10 @@ export const dog = {
       hair = y < 0.2 ? 0.35 : 0.55;
       if (tag === 10 && y > 0.2 && n[0] < -0.4) hair = 1.4; // the backs of the thighs
       // elbows and hocks are worn bare by years of lying on concrete
-      const worn = Math.max(1 - Math.hypot(x - 0.088, y - 0.292, z - 0.08) / 0.03, 1 - Math.hypot(x + 0.285, y - 0.145, z - 0.066) / 0.026);
+      const worn = Math.max(
+        1 - Math.hypot(x - 0.088, y - 0.292, z - 0.08) / 0.03,
+        1 - Math.hypot(x + 0.285, y - 0.145, z - 0.066) / 0.026,
+      );
       if (worn > 0) ((skin = [0.16, 0.13, 0.115]), (own = ss(0, 0.6, worn) * 0.75), (hair *= 1 - own));
       over[1] = Math.max(over[1], ss(0.02, 0.05, 0.075 - z) * 0.6);
     }
@@ -123,9 +126,9 @@ export const dog = {
       hair = 1.2;
     }
     if (tag === 8) {
-      flow = x > -0.42 ? [-1, 0.25, 0] : [-0.3, 1, 0];
+      flow = y < 0.52 ? [-1, 0.35, 0] : y < 0.62 ? [-0.2, 1, 0] : [0.5, 1, 0];
       hair = 1.9;
-      over[2] = ss(-0.4, -0.47, x) * 0.5;
+      over[2] = ss(0.57, 0.66, y) * 0.5;
       over[1] = ss(0, -1, n[1] - n[0]) * 0.5;
     }
     if (tag === 3) {
@@ -152,10 +155,23 @@ export const dog = {
   // the shadow of the ribs under thin skin, and creases where neck meets shoulder: how far the skin is raised, metres
   skin: `
     float rib = smoothstep(.0, .06, b.x + .06) * smoothstep(.16, .08, b.x) * smoothstep(.33, .37, b.y) * smoothstep(.47, .43, b.y);
-    h = .00035 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0002 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);`,
+    h = .00035 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0002 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);
+    // marks 1: white with patches, 2: brindle; and on everyone the bald lines of old bites
+    if (marks > .5) {
+      vec4 q = nz(b + seed * .37, .9), w = nz(b, .12);
+      if (marks < 1.5) a = mix(a, c1, smoothstep(.015, .045, q.r + w.r * .12 + .05 * smoothstep(.36, .44, b.x) * step(.6, b.y)) * (1. - own));
+      else a = mix(a, c3, smoothstep(.1, .6, sin((b.x + abs(b.z) * .3 + b.y * .25 + w.r * .05) * 210.) + q.r * 2.) * .62 * (1. - own) * (1. - vK));
+    }
+    for (float i = 0.; i < 3.; i++) {
+      vec4 q = vec4(h11(seed * 71. + i), h11(seed * 37. + i * 3.1), h11(seed * 91. + i * 1.7), h11(seed * 13. + i * 2.3));
+      vec2 d = b.xy - vec2(mix(-.25, .38, q.x), mix(.3, .52, q.y)), e = vec2(cos(q.z * 3.), sin(q.z * 3.));
+      float l = abs(dot(d, vec2(-e.y, e.x))) + .0012 * nz(b, .05).a, t = abs(dot(d, e)), side = step(0., (b.z) * (q.w - .5)) * step(q.w, .35 + step(.65, q.w));
+      float k = smoothstep(.0032, .0012, l) * smoothstep(.022, .014, t) * side;
+      a = mix(a, vec3(.24, .15, .125), k * .8);
+    }`,
   extras(F) {
     F.pair(() => {
-      F.eye('head', h(0.401, 0.6432, 0.0325), 0.0094, [0.72, 0.04, 0.62], [0.12, 0.042, 0.01]);
+      F.eye('head', h(0.401, 0.6432, 0.0325), 0.0088, [0.72, 0.04, 0.62], [0.075, 0.03, 0.009]);
       F.ear(null, [[...h(0.329, 0.67, 0.036), 0.021], [...h(0.329, 0.698, 0.047), 0.0235], [...h(0.334, 0.72, 0.055), 0.017], [...h(0.346, 0.737, 0.06), 0.003]], [0.82, -0.1, 0.5], { over: [0.35, 0, 0.35], inside: [0.3, 0.17, 0.13], ties: (i) => [[i / [9, 5, 3][F.fine] > 0.52 ? 'tipR' : 'earR', 1]] }); // prettier-ignore
       if (F.fine > 1) return;
       F.ink([0.035, 0.03, 0.027], 2);
@@ -170,11 +186,71 @@ export const dog = {
         });
     });
   },
+  poses: {
+    stand: {},
+    sit: {
+      pitch: 0.72,
+      y: -0.2,
+      x: -0.1,
+      arch: 0.15,
+      neck: 0.0,
+      nod: -0.32,
+      tail: -0.9,
+      side: 0.3,
+      fore: { x: 0.02, can: 0.1 },
+      hind: { x: 0.28, can: -1.05, out: 0.25 },
+    },
+    // on the chest like a lion
+    lie: {
+      y: -0.548,
+      neck: 0.15,
+      nod: -0.05,
+      tail: -0.9,
+      side: 0.5,
+      fore: { x: 0.2, can: -1.3, y: 0.02 },
+      hind: { x: 0.42, can: -1.35, out: 1.4, y: 0.02, z: 0.18 },
+    },
+    // flat on its side in the shade
+    sleep: {
+      y: -0.64,
+      roll: 1.42,
+      neck: -0.45,
+      nod: 0.05,
+      tail: -0.5,
+      own: 1,
+      fore: { x: 0.12, y: 0.22, can: 0.1, toe: 0.7 },
+      rf: { y: 0.34 },
+      lf: { y: 0.16 },
+      hind: { x: 0.12, y: 0.2, can: -0.2, toe: 0.7 },
+      rh: { y: 0.32 },
+      lh: { y: 0.14 },
+    },
+    sniff: { neck: -1.15, nod: -0.35, tail: 0.25 },
+    scratch: {
+      pitch: 0.55,
+      y: -0.2,
+      x: -0.05,
+      bend: 0.55,
+      look: 0.5,
+      neck: -0.1,
+      nod: -0.4,
+      tilt: 0.5,
+      tail: -0.8,
+      fore: { can: 0.1 },
+      rh: { x: 0.28, can: -1.05, out: 0.2 },
+      lh: { x: 0.55, y: 0.42, z: -0.05, can: -0.5, out: 0.5 },
+    },
+    bark: { neck: 0.25, nod: 0.2, jaw: 0.35, ear: 0.3, tail: 0.5 },
+    beg: { neck: 0.35, nod: 0.05, tail: 0.3, pitch: 0.03 },
+  },
 };
 function paw(b, bone, x, z, s) {
   b.egg(bone, [x + 0.006 * s, 0.022 * s, z], [0.026 * s, 0.019 * s, 0.0215 * s], [0, 0.12], { k: 0.012, tag: 11 });
   [-1.5, -0.5, 0.5, 1.5].forEach((q, i) => {
     const f = (i === 1 || i === 2 ? 0.0305 : 0.021) * s;
-    b.egg(bone, [x + f, 0.0135 * s, z + q * 0.0098 * s], [0.0145 * s, 0.0125 * s, 0.0074 * s], [-q * 0.1, -0.12], { k: 0.0045, tag: 11 });
+    b.egg(bone, [x + f, 0.0135 * s, z + q * 0.0098 * s], [0.0145 * s, 0.0125 * s, 0.0074 * s], [-q * 0.1, -0.12], {
+      k: 0.0045,
+      tag: 11,
+    });
   });
 }

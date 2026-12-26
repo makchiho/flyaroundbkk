@@ -24,7 +24,7 @@ for (const m of real.matchAll(/^export let ([^=;]+);/gm)) m[1].split(',').forEac
 for (const m of real.matchAll(/^export \{([^}]+)\}/gm)) m[1].split(',').forEach((n) => names.add(n.trim().split(' as ').at(-1)));
 const rest =
   [...names]
-    .filter((n) => n && !have.has(n) && n !== 'ride')
+    .filter((n) => n && !have.has(n) && n !== 'ride' && n !== 'aboard')
     .map((n) => `export const ${n} = () => ({});`)
     .join('\n') + '\nexport const ride = { on: false, matrix: new THREE.Matrix4() };';
 registerHooks({
