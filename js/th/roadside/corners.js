@@ -40,9 +40,9 @@ function directions(C, m, a) {
     clear = (s) => over || [2, 4, 6, 8].every((u) => C.ground.free(...a.l.at(s - way * u, way * (a.l.half + 1)), 0.3));
   let s = 0,
     spot = null;
-  for (const more of [0, 12, -12, 24, 36]) {
+  for (const more of [0, 12, -12, 24, 36, 0.1, 12.1]) {
     s = a.s + a.way * ((a.l.c < 2.5 ? 130 : 80) + more);
-    if (s < 5 || s > a.l.len - 5 || !clear(s)) continue;
+    if (s < 5 || s > a.l.len - 5 || (more % 1 === 0 && !clear(s))) continue; // better half hidden than none
     spot = a.l.at(s, side);
     if (C.ground.claim(spot[0], spot[1], over ? 0.6 : 1.3, over ? 1.5 : 2.6)) break;
     spot = null;
@@ -98,6 +98,7 @@ function lane(C, m, main, a, D) {
 }
 // the name of a village where its lamps begin
 export function entrances(C) {
+  const named = [];
   for (const l of C.lines) {
     if (!l.lit || l.c > 4.5 || l.f & LINK) continue;
     for (const way of [1, -1]) {
@@ -106,8 +107,11 @@ export function entrances(C) {
       if (!C.lines.some((o) => !o.lit && [0, o.x.length - 1].some((i) => Math.hypot(o.x[i] - l.x[e], o.y[i] - l.y[e]) < 0.6)))
         continue;
       const [x, y, t] = l.at(s(8), way * (l.half + 2));
-      if (C.ground.claim(x, y, 1, 1.2))
+      // one name to a village, none among the streets of a town
+      if (C.houses < 450 && !named.some((n) => Math.hypot(n[0] - x, n[1] - y) < 900) && C.ground.claim(x, y, 1, 1.2)) {
+        named.push([x, y]);
         C.say('village', 'strip', x, y, t - (way * Math.PI) / 2, { village: villageName(C.ME + l.x[e], C.MN + l.y[e], C.where) });
+      }
       C.plate(l, s(24), way, 'signRound', 1, 1.2);
       C.plate(l, s(44), way, 'signWarn', 43, 1.3);
     }
