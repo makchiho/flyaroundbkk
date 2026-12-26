@@ -1,4 +1,4 @@
-// node tools/dev/frames/load.js CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone]: the first visit on a line of so many megabits.
+// node tools/dev/frames/load.cjs CHECKOUT OUT.png [--mbit 20] [--ms 40] [--at query] [--phone] [--slow 4, so many times slower a processor]: the first visit on a line of so many megabits.
 // Lists what comes down before the city is on show and takes a picture after 2, 5 and 15 s and when it is. The line is slowed down, the graphics
 // card is not a real one: how long the shaders take says nothing, so the seconds of the line stand by themselves.
 const S = process.env.THAI || process.env.HOME + '/thai',
@@ -16,22 +16,40 @@ const fs = require('fs'),
   root = fs.realpathSync(path.join(S, co)),
   TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', wasm: 'application/wasm' }, // prettier-ignore
   packed = new Map(),
-  server = require('http').createServer((q, res) => {
-    const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
-      file = path.join(root, name === '/' ? 'index.html' : name),
-      kind = file.split('.').pop();
-    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
-      return res.writeHead(404).end();
-    const text = ['html', 'js', 'css', 'json', 'svg'].includes(kind);
-    let body = packed.get(file) || fs.readFileSync(file);
-    if (text && !packed.has(file)) packed.set(file, (body = zlib.gzipSync(body)));
-    res.writeHead(200, {
-      'content-type': TYPE[kind] || 'application/octet-stream',
-      'content-length': body.length,
-      ...(text && { 'content-encoding': 'gzip' }),
-    });
-    res.end(body);
-  });
+  L = [], // everything asked for, by workers too, which the browser would neither count nor slow down
+  line = []; // what is on its way: all share the megabits
+let t0 = 0,
+  last = 0;
+const now = () => (performance.now() - (t0 ||= performance.now())) / 1000;
+setInterval(() => {
+  const t = performance.now();
+  let left = (Math.min(t - last, 100) / 1000) * mbit * 125000;
+  last = t;
+  while (left > 0 && line.length) {
+    const q = line.shift(),
+      n = Math.min(left, 16384, q.body.length - q.at) | 0 || 1;
+    q.res.write(q.body.subarray(q.at, q.at + n));
+    left -= n;
+    if ((q.at += n) < q.body.length) line.push(q);
+    else (q.res.end(), (q.l.to = now()));
+  }
+}, 4);
+const server = require('http').createServer((q, res) => {
+  const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
+    file = path.join(root, name === '/' ? 'index.html' : name),
+    kind = file.split('.').pop();
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
+    return res.writeHead(404).end();
+  const text = ['html', 'js', 'css', 'json', 'svg'].includes(kind);
+  let body = packed.get(file) || fs.readFileSync(file);
+  if (text && !packed.has(file)) packed.set(file, (body = zlib.gzipSync(body)));
+  const l = { url: name.slice(1), from: now(), bytes: body.length };
+  L.push(l);
+  setTimeout(() => {
+    res.writeHead(200, { 'content-type': TYPE[kind] || 'application/octet-stream', 'content-length': body.length, 'cache-control': 'max-age=600', ...(text && { 'content-encoding': 'gzip' }) }); // prettier-ignore
+    line.push({ res, body, at: 0, l });
+  }, +opt('ms', 40));
+});
 (async () => {
   await slot(co);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -46,24 +64,8 @@ const fs = require('fs'),
       hasTouch: phone,
     }),
     p = await ctx.newPage(),
-    c = await ctx.newCDPSession(p),
-    L = new Map();
-  await c.send('Network.enable');
-  await c.send('Network.emulateNetworkConditions', {
-    offline: false,
-    latency: +opt('ms', 40),
-    downloadThroughput: (mbit * 1e6) / 8,
-    uploadThroughput: (mbit * 1e6) / 8,
-  });
-  let t0 = 0;
-  c.on('Network.requestWillBeSent', (e) => {
-    t0 ||= e.timestamp;
-    L.set(e.requestId, { url: e.request.url.replace(home, ''), from: e.timestamp - t0, bytes: 0 });
-  });
-  c.on('Network.loadingFinished', (e) => {
-    const q = L.get(e.requestId);
-    if (q) Object.assign(q, { to: e.timestamp - t0, bytes: e.encodedDataLength });
-  });
+    c = await ctx.newCDPSession(p);
+  if (opt('slow', 0)) await c.send('Emulation.setCPUThrottlingRate', { rate: +opt('slow', 1) });
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   const began = Date.now(),
     shots = [];
@@ -81,7 +83,8 @@ const fs = require('fs'),
   const shown = (Date.now() - began) / 1000;
   await shot('shown');
   console.log(done ? `on show after ${shown.toFixed(1)} s on this machine` : 'NOT on show after 400 s', JSON.stringify(await p.evaluate(() => window.B?.load))); // prettier-ignore
-  const all = [...L.values()].filter((q) => q.to && q.to < shown && !/^(data|blob):/.test(q.url)).sort((x, y) => x.to - y.to),
+  const all = L.filter((q) => q.to && q.to < shown).sort((x, y) => x.to - y.to),
+    load = await p.evaluate(() => window.B?.load),
     sum = (l) => l.reduce((n, q) => n + q.bytes, 0),
     kinds = {};
   for (const q of all) {
@@ -89,7 +92,7 @@ const fs = require('fs'),
     (kinds[k] ??= []).push(q);
   }
   console.log(
-    `${all.length} files, ${(sum(all) / 1e6).toFixed(1)} MB before that: ${((sum(all) * 8) / mbit / 1e6).toFixed(1)} s of a line of ${mbit} Mbit`,
+    `${all.length} files, ${(sum(all) / 1e6).toFixed(1)} MB before that (letters from other hosts not counted): ${((sum(all) * 8) / mbit / 1e6).toFixed(1)} s of a line of ${mbit} Mbit`,
   );
   for (const s of [2, 5, 10, 15, 20, 30])
     console.log(`  after ${s} s: ${(sum(all.filter((q) => q.to < s)) / 1e6).toFixed(1)} MB`);
