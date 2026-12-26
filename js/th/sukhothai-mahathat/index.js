@@ -63,7 +63,7 @@ export function build(P) {
       });
   });
   // the wall of the precinct: some stretches to the breast, most to the knee
-  P.part('wall', { near: 110 }, (g) => {
+  P.part('wall', { near: 60 }, (g) => {
     WALL.forEach((a, k) => {
       const b = WALL[(k + 1) % WALL.length], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / 11)), turn = (atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / PI, r = dice(k + 40); // prettier-ignore
       for (let i = 0; i < n; i++) {
@@ -175,7 +175,7 @@ export function build(P) {
   });
 
   // ---- the five spires in the south, on one broad base ----
-  P.part('five spires', { near: 260 }, function* (g) {
+  P.part('five spires', { near: 70 }, function* (g) {
     g.push().move(-72.2, 0, -2.1);
     base(g, 17.8, 16.8, 1.3, { steps: 3, mat: 'laterite', plaster: 0, grass: 0.6 });
     S.brick(g, 0.4, 0.4);
@@ -191,7 +191,7 @@ export function build(P) {
     g.pop();
   });
   // ---- the three broad bases in the south-east ----
-  P.part('south-east', { near: 240 }, function* (g) {
+  P.part('south-east', { near: 60 }, function* (g) {
     g.push().move(-30.9, 0, 54.2);
     S.brick(g, 0.25, 0.7);
     g.courses(octagon(13.4), step(0.8, 0)).move(0, 0.8, 0).courses(octagon(11.4), step(0.8, 0)).move(0, 0.8, 0);
