@@ -115,6 +115,11 @@ const world = {
   height,
   who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
   heard: (p, topic) => remark(p, topic),
+  // before the camera or behind it
+  seen: (x, z) => {
+    const e = E.camera.matrixWorld.elements;
+    return (x - e[12]) * -e[8] + (z - e[14]) * -e[10] > 0;
+  },
 };
 function sense(dt) {
   const m = play.mode,

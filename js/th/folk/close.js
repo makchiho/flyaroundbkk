@@ -238,7 +238,7 @@ export class Close {
     let waiting = 0;
     for (const p of persons) {
       p.shown = 0;
-      if (!p.fit || here.size >= this.most) continue;
+      if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
       here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
     }
