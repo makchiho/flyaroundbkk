@@ -85,7 +85,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 10. Phones get the same models; only distances shrink.
 
 ## Cost
-Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million, over the limit without us.
+Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured. In the whole game, riding a full bus at Si Phraya (`T.cost()`, passengers not counted): ours 24 calls and 56,000 triangles; the rest of Bangkok there 843 calls and 6.5 million. That was a still, which draws the mirror and all shadow maps whole: about twice what it costs in play (tools/test/tris.mjs --drive).
 
 ## Decisions and dead ends
 - All positions follow from `clock.time()` and `dice`; "Do not wait" and sleeping move the player to another train and never the clock.
