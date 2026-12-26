@@ -10,8 +10,8 @@ export const TILE = 20000, // metres: a land tile A, B
   BASE = -100, // heights are whole numbers: metres = BASE + UNIT * number
   UNIT = 0.05;
 export const WATER = { none: 0, sea: 1, river: 2, lake: 3, canal: 4, pond: 5 };
-let root = 'th/land/';
-export const setRoot = (where) => (root = where); // for tests, and workers that stand in another folder
+let root = new URL('../../th/land/', import.meta.url).href; // from here, not from the page: workers stand in other folders
+export const setRoot = (where) => (root = where); // for tests
 
 const whole = (A, B) => `${Math.round(A)}_${Math.round(B)}`;
 export async function index() {
