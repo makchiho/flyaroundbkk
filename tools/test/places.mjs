@@ -5,9 +5,13 @@ import { made } from './made.mjs';
 import { flood, plan } from './flood.mjs';
 const [, , site, ...a] = process.argv,
   [X, Z, reach = 80, step = 2] = a.map(Number),
-  { solid, places } = await made(site ? site.split(',').filter((n) => n !== 'skywalk') : ['pho', 'yaowarat'], {
-    walk: !site || site.includes('skywalk'),
-  }),
+  names = site ? site.split(',') : ['skywalk', 'pho', 'yaowarat'],
+  SIAM = ['mbk', 'paragon', 'square', 'pathum', 'central', 'gaysorn', 'erawan', 'chidlom', 'ploenchit'],
+  blocks = names.filter((n) => SIAM.includes(n)),
+  { solid, places } = await made(
+    names.filter((n) => n !== 'skywalk' && !SIAM.includes(n)),
+    { walk: names.includes('skywalk'), hero: !!blocks.length, blocks: blocks.length ? blocks : null },
+  ),
   { tile, water } = await import('./city.mjs'),
   { CITY } = await import('../../js/city.js');
 async function around(x, z, r) {
