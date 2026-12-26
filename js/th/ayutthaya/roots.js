@@ -14,6 +14,7 @@ const near = (x, y) => hypot((x - FACE[0]) / FACE[2], (y - FACE[1]) / FACE[3]);
 function strand(r, a, y0, w, l) {
   const P = [], n = 15, wave = r() * 6, drift = (r() - 0.5) * 1.1, f = 1.1 + r(); // prettier-ignore
   let side = 0;
+  const out = 0.3 + 0.1 * r();
   const at = (s) => {
     const y = y0 * (1 - s) ** 1.12, b = a + drift * s + 0.1 * sin(wave + s * 8 * f), R = girth(b, y) + w * 0.15 - 0.06 * (1 - bump(0, 0.2, s)); // prettier-ignore
     return [C[0] + sin(b) * R, y, C[1] + cos(b) * R, w * lerp(0.7, 1.12, s) * (1 + 0.16 * sin(wave * 3 + s * 17)) * bump(-0.1, 0.16, s)]; // it grows out of the trunk
@@ -29,7 +30,7 @@ function strand(r, a, y0, w, l) {
       const e = 1.04 + (d / 1.7) * 0.66 + (w / FACE[2]) * 1.15, x = max(0.12, (side * (p[0] - FACE[0])) / FACE[2]), y = (p[1] - FACE[1]) / FACE[3], k = e / hypot(x, y); // prettier-ignore
       p[0] = FACE[0] + side * x * k * FACE[2];
       p[1] = max(0.02, FACE[1] + y * k * FACE[3]);
-      p[2] = lerp(max(p[2], 0.3 + 0.1 * r()), p[2], bump(1.25, 1.7, d));
+      p[2] = lerp(max(p[2], out), p[2], bump(1.25, 1.7, d));
     }
     P.push(p);
   }
@@ -42,6 +43,8 @@ function strand(r, a, y0, w, l) {
     z += (sin(b) * l) / m;
     P.push([x, 0.035 * (1 - i / m) - 0.1 * (i / m) ** 3 + 0.02 * sin(wave + i * 2), z, w * lerp(1.05, 0.3, i / m)]);
   }
+  // no corners: wood grows round things
+  for (let k = 0; k < 2; k++) for (let i = 1, b = P[0]; i < P.length - 1; i++) { const a = b; b = P[i]; P[i] = b.map((v, j) => v * 0.5 + (a[j] + P[i + 1][j]) * 0.25); } // prettier-ignore
   return P;
 }
 /** the trunk with its roots; the limbs at its top reach into the crown of the tree of the world planted on the same spot */
@@ -56,7 +59,7 @@ export function* bodhiRoots(g, seed = 4) {
   for (let i = 0; i < n; i++) {
     const thick = i % 5 === 0, t = (i * 0.618034 + r() * 0.03) % 1, q = t * 2 - 1, a = q * PI * (0.55 + 0.45 * abs(q)); // prettier-ignore
     const w = thick ? 0.09 + 0.06 * r() : 0.022 + 0.045 * r() ** 1.5, y0 = thick ? 2.6 + 1.7 * r() : 0.9 + 3 * r();
-    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? 7 : 4, { smooth: g.level > 1 && thick ? 2 : 0, caps: false }); // prettier-ignore
+    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (g.level > 1 ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
     if (i % 8 === 7) yield;
   }
   // those that hold the face itself: a thick one down one side, thin ones down the other, some crossing under the chin
