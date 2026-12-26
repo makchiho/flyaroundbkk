@@ -73,7 +73,7 @@ void main() {
   float roof = max(uFog.x > 0. ? uFog.z : -9e3, uHill.x > 0. ? uHill.w : -9e3), t = 0.;
   if (uCam.y > roof) t = D.y < -1e-4 ? (uCam.y - roof) / -D.y : 1e9;
   else if (D.y > 1e-4) end = min(end, (roof - uCam.y) / D.y);
-  float T = 1., far = 0., W = 0., mu = max(dot(D, uSun), 0.);
+  float T = 1., far = 0., W = 0., leap = 0., mu = max(dot(D, uSun), 0.);
   vec3 L = vec3(0.);
   // the sun shines through the fog more than it is thrown back by it
   float ahead = .30 + .55 * pow(mu, 4.) + 1.5 * pow(mu, 24.);
@@ -82,6 +82,19 @@ void main() {
     if (t >= end || T < .02) break;
     vec3 P = uCam + D * t;
     vec4 m = low(P.xz);
+    if (leap > 100. && near(P, m.g) > 0.) {
+      // leapt into the cloud: look back for its edge, or every ray begins at another depth and the cloud shows a weave
+      float a = t - leap, b = t;
+      for (int n = 0; n < 5; n++) {
+        float h = (a + b) * .5;
+        vec3 q = uCam + D * h;
+        if (near(q, low(q.xz).g) > 0.) b = h; else a = h;
+      }
+      t = b + j * leap / 32.;
+      P = uCam + D * t;
+      m = low(P.xz);
+    }
+    leap = 0.;
     vec3 s = thick(P, m);
     float dt = clamp(t * .10, 9., 60. + t * .012) * COARSE;
     if (s.x < 1e-5) {
@@ -92,6 +105,7 @@ void main() {
         b = foot > 0. ? (D.y > 1e-3 ? foot / D.y + 1. : 9e3) : near(P, m.g) > 0. ? 0. : 750.;
       }
       dt = max(dt, min(a, b)) * (.75 + .5 * fract(j + float(i) * .618));
+      if (uHill.x > 0.) leap = dt;
     } else {
       dt = min(max(dt, min(.2 / s.x, 260.)), end - t + 1.);  // thin mist needs no small steps
       // how much fog the sunlight has come through, and whether a mountain stands before the sun
