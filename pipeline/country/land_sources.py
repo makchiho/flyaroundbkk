@@ -21,8 +21,8 @@ os.environ.setdefault("GDAL_HTTP_MULTIRANGE", "YES")
 os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "2")
-os.environ.setdefault("GDAL_CACHEMAX", "256")
-os.environ.setdefault("CPL_VSIL_CURL_CACHE_SIZE", "33554432")
+os.environ.setdefault("GDAL_CACHEMAX", "64")
+os.environ.setdefault("CPL_VSIL_CURL_CACHE_SIZE", "16777216")
 
 ORIGIN = (665500, 1520000)  # UTM 47N of the point 0, 0 of the country
 TILE = 20000  # metres, one land tile
@@ -134,18 +134,27 @@ class Raster:
         if full is None:
             return None
         # position of every point in pixels of that window; -0.5 because a pixel's value stands for its middle
-        every = float(r[1] - r[0])
         X = ((lon + self.shift) * self.per - px0 - 0.5).astype("f4")
         Y = ((-lat + self.shift) * self.per - py0 - 0.5).astype("f4")
-        rows, cols = grid.shape
-        R, C = np.meshgrid(np.arange(rows, dtype="f4") / every, np.arange(cols, dtype="f4") / every, indexing="ij")
+        return resample(full, X, Y, float(r[1] - r[0]), grid.shape, how)
+
+
+def resample(full, X, Y, every, shape, how, strip=256):
+    """Layers (bands, rows, columns) at positions given for every so many points; strip by strip, to keep memory small."""
+    rows, cols = shape
+    full = [band if band.dtype in (np.uint8, np.uint16, np.float32) else band.astype("f4") for band in full]
+    out = np.empty((rows, cols, len(full)) if len(full) > 1 else (rows, cols), full[0].dtype)
+    for a in range(0, rows, strip):
+        n = min(strip, rows - a)
+        R, C = np.meshgrid(np.arange(a, a + n, dtype="f4") / every, np.arange(cols, dtype="f4") / every, indexing="ij")
         mx, my = (cv2.remap(q, C, R, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for q in (X, Y))
-        del R, C
-        layers = []
-        for band in full:
-            src = band if band.dtype in (np.uint8, np.uint16, np.float32) else band.astype("f4")
-            layers.append(cv2.remap(src, mx, my, how, borderMode=cv2.BORDER_REPLICATE))
-        return layers[0] if len(layers) == 1 else np.stack(layers, -1)
+        for i, band in enumerate(full):
+            v = cv2.remap(band, mx, my, how, borderMode=cv2.BORDER_REPLICATE)
+            if len(full) > 1:
+                out[a : a + n, :, i] = v
+            else:
+                out[a : a + n] = v
+    return out
 
 
 def ns(lat):
@@ -202,9 +211,7 @@ class Trees:
             w = Window(math.floor(x0) - 2, math.floor(y0) - 2, math.ceil(x1 - x0) + 5, math.ceil(y1 - y0) + 5)
             a = d.read(1, window=w)
         a = np.where(a > 60, 0, a).astype("f4")
-        r, c, lon, lat = grid.nodes()
+        r, _, lon, lat = grid.nodes()
         X = ((lon - d.transform.c) / d.transform.a - w.col_off - 0.5).astype("f4")
         Y = ((lat - d.transform.f) / d.transform.e - w.row_off - 0.5).astype("f4")
-        every = float(r[1] - r[0])
-        R, C = np.meshgrid(np.arange(grid.rows, dtype="f4") / every, np.arange(grid.cols, dtype="f4") / every, indexing="ij")
-        return cv2.remap(a, cv2.remap(X, C, R, cv2.INTER_LINEAR), cv2.remap(Y, C, R, cv2.INTER_LINEAR), cv2.INTER_LINEAR)
+        return resample([a], X, Y, float(r[1] - r[0]), grid.shape, cv2.INTER_LINEAR)

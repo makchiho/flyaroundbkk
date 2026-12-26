@@ -102,5 +102,5 @@ def shore(G, dist, level, kind):
     G = np.where(near & (kind == 1) & (inland < 160), capped, G)
     # banks: at least a hand above the water, more the further inland
     floor = L + np.where(kind == 1, 0.1, 0.35) + np.minimum(inland, 60) * 0.004
-    k = 1 - step(inland, 120, 300)
+    k = 1 - step(inland, 25, 85)
     return np.where(near, np.maximum(G, G + (np.maximum(G, floor) - G) * k), G)
