@@ -106,7 +106,14 @@ export const CAST_FS = `
 precision highp float;
 varying vec2 vUv;
 flat varying int vStuff;
-void main() { gl_FragColor = vec4(1.); }
+void main() {
+  if (vStuff == 9) {
+    // the weave of a straw hat lets points of light through, here and there
+    vec2 g = vUv / .021, c = floor(g), f = fract(g) - .5;
+    if (fract(sin(dot(c, vec2(12.99, 78.23))) * 437.58) > .66 && dot(f, f) < .15) discard;
+  }
+  gl_FragColor = vec4(1.);
+}
 `;
 
 /** the person's own shadow: a small map that follows them; q is measured from the eye */
@@ -513,7 +520,7 @@ void main() {
     }
     s *= smoothstep(.0, .03, hem) * big * seam;
     h += s * .0066;
-    ao *= .72 + .28 * smoothstep(.0, .5, s);
+    ao *= .84 + .16 * smoothstep(.0, .5, s);
     alb *= .95 + .07 * min(s, 1.);
   }
   if (sewn && !shoe && k != 12) {

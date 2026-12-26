@@ -41,7 +41,13 @@ const port = +(process.argv[2] ?? 8811);
             for (const [i, c] of js.entries()) {
               await p.setViewportSize({ width: w, height: h });
               const t1 = Date.now(),
-                v = await p.evaluate(async (c) => ((window.E ??= window.B.E).resize(innerWidth, innerHeight), await (0, eval)(`(async()=>{${c}})()`)), c);
+                v = await p.evaluate(
+                  async (c) => (
+                    (window.E ??= window.B.E).resize(innerWidth, innerHeight),
+                    await (0, eval)(`(async()=>{${c}})()`)
+                  ),
+                  c,
+                );
               if (v !== undefined) log.push(JSON.stringify(v));
               const f = `${S}${out}.v${i}.png`;
               await p.screenshot({ path: f });

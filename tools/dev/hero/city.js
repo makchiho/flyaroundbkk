@@ -62,11 +62,17 @@ export async function take(o) {
   E.camera.updateMatrixWorld();
   await settle(o.go || o.far ? 300 : 12);
   Tr.update(0.05, E.camera.position);
+  window.B.mods.lens?.set?.({ focus: c.focus ?? c.d * 1.2, dof: c.dof ?? 0.35 }); // as js/play/index.js does, but on the person
   E.forget?.();
   for (let k = 0; k < (o.n ?? 6); k++) {
     updateMods(k ? 0.001 : 0.016, E.camera.position);
     E.frame(k ? 0.001 : 0.016, focus, c.d);
     await wait(0);
   }
-  return { at: [x, y, z].map((q) => +q.toFixed(2)), on: solid.ground(x, z, y + 1).kind, calls: E.stat.calls, tris: E.stat.tris | 0 };
+  return {
+    at: [x, y, z].map((q) => +q.toFixed(2)),
+    on: solid.ground(x, z, y + 1).kind,
+    calls: E.stat.calls,
+    tris: E.stat.tris | 0,
+  };
 }
