@@ -1,0 +1,32 @@
+export const place = {
+  id: 'brick-ruin',
+  name: 'Wat Ton Tan',
+  local: 'วัดต้นตาล (ร้าง)',
+  lon: 100.4875,
+  lat: 14.3215,
+  yaw: 270,
+  reach: 1300,
+  pads: [
+    { x: 0, z: 0, r: 22, y: 0, soft: 6 },
+    {
+      poly: [
+        [-30, -34],
+        [30, -34],
+        [30, 50],
+        [-30, 50],
+      ],
+      y: 0,
+      soft: 18,
+    },
+  ],
+  clear: [
+    [
+      [-44, -50],
+      [44, -50],
+      [44, 66],
+      [-44, 66],
+    ],
+  ],
+  about:
+    'A temple of the old capital, left four hundred years ago: a prang of brick, two chedis that lean, a hall without a roof. Made up from many like it in the fields round Ayutthaya.',
+};

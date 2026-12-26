@@ -1,0 +1,120 @@
+// What stands and lies between the towers: halls without roofs, walls round a temple, grass at their feet.
+import { lotus, square } from '../kit/outline.js';
+import { rubble } from '../kit/ruins.js';
+import { image } from './images.js';
+import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
+const { max, min, round, hypot, abs } = Math;
+/** What is left of a hall w wide (x) and l long (z), its front towards +z: a plinth with steps, a floor of brick and turf, broken walls, stumps of two rows of columns, the altar.
+ *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, front: share of its height left of the front wall, image: height of
+ *  a seated image left on the altar; ink: [plaster, grass, age, mat, colour] of the walls */
+export function* hallRuin(
+  g,
+  w,
+  l,
+  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, front = 1, ink = [0.35, 0.45] } = {}, // prettier-ignore
+) {
+  const r = dice(seed * 7 + 3), iw = w - 1.4 - thick, il = l - 1.6 - thick; // prettier-ignore
+  old(g, 0.08, 0.6);
+  yield* worn(g, square(w - 0.4, l - 0.4), [[0.2, 0], [0.2, floor * 0.34], [0, floor * 0.42], [0, floor * 0.8], [0.14, floor * 0.86], [0.14, floor]], { seed, lid: false, wear: 0.14, cell: 1 }); // prettier-ignore
+  // turf has grown over half of the floor
+  const turf = r() < 0.5;
+  turf ? g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }) : g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 });
+  g.flat(square(w - 0.4, l - 0.4), floor - 0.05);
+  old(g, 0.05, 0.45);
+  const door = w > 9 ? w * 0.27 : 0, gaps = door ? [[-door - 1, -door + 1, 0.1], [door - 1, door + 1, 0.1]] : [[-1, 1, 0.1]]; // prettier-ignore
+  for (const a of [0, 180]) {
+    if (a && !back) continue;
+    for (const x of door ? [-door, door] : [0]) g.at(0, 0, 0, a, 1, (g) => g.at(x, 0, l / 2 - 0.05, 0, 1, (g) => wornStair(g, 2, floor - 0.04, floor * 1.5, { seed: seed + a + x, cheeks: 0.32, rise: 0.22 }))); // prettier-ignore
+  }
+  old(g, ...ink);
+  g.push().move(0, floor - 0.08, 0);
+  const X = iw / 2, Z = il / 2, o = { low, wear: 0.08, cell: g.level ? 0.9 : 1.5 }; // prettier-ignore
+  // slits between the piers let in light instead of windows
+  const slits = (n) => (windows ? Array.from({ length: n }, (_, i) => [-n * 1.4 + i * 2.8 + 1.2, -n * 1.4 + i * 2.8 + 1.6, 0.9]) : []); // prettier-ignore
+  yield* wallLine(g, [[-X, Z], [X, Z]], front * wall * lerp(0.7, 1.3, r()), thick, { seed: seed + 1, ...o, gaps }); // prettier-ignore
+  yield* wallLine(g, [[X, Z], [X, -Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 2, ...o, gaps: slits(4) }); // prettier-ignore
+  yield* wallLine(g, [[X, -Z], [-X, -Z]], wall * lerp(0.7, 1.6, r()), thick, { seed: seed + 3, ...o, gaps: back ? gaps : [] }); // prettier-ignore
+  yield* wallLine(g, [[-X, -Z], [-X, Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 4, ...o, gaps: slits(4) }); // prettier-ignore
+  if (columns && w > 7) {
+    const n = max(1, round((il - 7) / every)), x = w * 0.2, R = min(0.55, w * 0.035); // prettier-ignore
+    for (let i = 0; i < n; i++)
+      for (const s of [-1, 1]) {
+        if (r() < 0.2) continue;
+        const share = 0.1 + 0.5 * r(), lean = (r() - 0.5) * 5, h = 0.3 + columns * r() ** fallen; // prettier-ignore
+        if (!g.level && h < 2) continue; // from afar stumps are lost in the grass
+        old(g, share, 0.35);
+        g.push()
+          .move(s * x, 0, Z - 2.6 - i * every)
+          .roll(lean);
+        yield* wornColumn(g, R, h, { seed: seed + i * 2 + s, sides });
+        g.pop();
+      }
+  }
+  if (altar && (g.level || img > 2)) {
+    const aw = w * 0.36, ad = min(4.4, l * 0.12), ah = 0.7 + 0.5 * r(); // prettier-ignore
+    old(g, 0.28, 0.35);
+    g.push().move(0, 0, -Z + ad * 0.5 + 1.6);
+    yield* worn(g, square(aw, ad), lotus(ah, 0.16), { seed: seed + 6, wear: 0.09 });
+    if (img) {
+      g.push().move(0, ah - 0.05, 0);
+      yield* image(g, img, { seed: seed % 5, ...imageOf });
+      g.pop();
+    }
+    g.pop();
+  }
+  g.pop();
+}
+/** What is left of a small chapel, w by l, open towards +z: a plinth and three walls or fewer */
+export function* chapelRuin(g, w, l, { seed = 1, wall = 2.4, floor = 0.7, ink = [0.3, 0.5] } = {}) {
+  const r = dice(seed * 5 + 1), X = w / 2 - 1, Z = l / 2 - 1, h = () => wall * lerp(0.25, 1.2, r()), o = { low: 0.15, cell: g.level ? 1.1 : 1.9, wear: 0.09 }; // prettier-ignore
+  old(g, 0.08, 0.6);
+  yield* worn(g, square(w - 0.3, l - 0.3), [[0.15, 0], [0.15, floor * 0.4], [0, floor * 0.5], [0, floor]], { seed, wear: 0.14, cell: 1.3, lid: false }); // prettier-ignore
+  g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }).flat(square(w - 0.3, l - 0.3), floor - 0.05);
+  old(g, 0.04, 0.5);
+  if (g.level)
+    g.at(0, 0, l / 2 - 0.1, 0, 1, (g) => wornStair(g, 1.8, floor - 0.03, floor * 1.5, { seed, cheeks: 0.3, rise: 0.23 }));
+  old(g, ...ink);
+  g.push().move(0, floor - 0.08, 0);
+  yield* wallLine(g, [[-X, Z], [X, Z]], h(), 0.8, { seed: seed + 1, ...o, gaps: [[-1.1, 1.1, 0.1]] }); // prettier-ignore
+  for (const [i, L] of [[[X, Z], [X, -Z]], [[X, -Z], [-X, -Z]], [[-X, -Z], [-X, Z]]].entries()) if (r() > 0.12) yield* wallLine(g, L, h() * (i === 1 ? 1.3 : 1), 0.8, { seed: seed + 2 + i, ...o }); // prettier-ignore
+  g.pop();
+}
+/** A broken wall along a line of points, as a part of its own; open: [[x, z], ...] where a way goes through it, wide: how wide */
+export const enclosure = (
+  P,
+  name,
+  line,
+  h,
+  { low = 0.25, seed = 1, open = [], wide = 3.4, thick = 0.85, ink = [0.22, 0.6], ...o } = {},
+) =>
+  P.part(name, { near: 190, close: 16, ...o }, function* (g) {
+    old(g, ...ink);
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i], len = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], w = wide / 2; // prettier-ignore
+      let from = 0;
+      const cut = open.map(([x, z]) => [(x - a[0]) * u[0] + (z - a[1]) * u[1], abs((z - a[1]) * u[0] - (x - a[0]) * u[1])]).filter(([t, d]) => d < 1 && t > 0.1 - w && t < len + w - 0.1).sort((p, q) => p[0] - q[0]); // prettier-ignore
+      for (const [t] of [...cut, [len + w]]) {
+        const e = min(len, t - w);
+        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 2, piece: g.level ? 12 : 40 }); // prettier-ignore
+        from = max(0, t + w);
+      }
+    }
+  });
+/** rows for P.copies(…, tuft, rows): long grass where the mower does not reach, along lines of points */
+export function tufts(lines, every = 1.1, seed = 810) {
+  const q = dice(seed), rows = []; // prettier-ignore
+  for (const L of lines)
+    for (let i = 1; i < L.length; i++) {
+      const [a, b] = [L[i - 1], L[i]], l = hypot(b[0] - a[0], b[1] - a[1]); // prettier-ignore
+      for (let d = 0; d < l; d += every * (0.4 + 1.2 * q())) rows.push([a[0] + ((b[0] - a[0]) * d) / l + (q() - 0.5) * 0.5, 0.02, a[1] + ((b[1] - a[1]) * d) / l + (q() - 0.5) * 0.5, q() * 360, 0.6 + q() * 0.9]); // prettier-ignore
+    }
+  return rows;
+}
+/** heaps of fallen bricks: [[x, z, how wide], ...] */
+export const heaps = (g, list, seed = 800) => {
+  for (const [x, z, q] of list) g.at(x, 0, z, 360 * noise(x, z, seed), 1, (g) => rubble(g, q, 18, { seed: round(x * 3 + z + seed) })); // prettier-ignore
+};
+/** a square of points round 0, 0 for lines */
+export const around = (a, b = a, x = 0, z = 0) => [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b], [x - a, z - b]]; // prettier-ignore
+/** a small lamp on the ground that throws light on a ruin: model for P.copies; it shines towards -z */
+export const floodlight = (g) => g.ink('metal', 0x2a2c2e).box(0, 0, 0, 0.3, 0.12, 0.2).box(0, 0.12, 0, 0.36, 0.28, 0.16).ink('lamp', 0xffc070).box(0, 0.15, -0.09, 0.3, 0.2, 0.02); // prettier-ignore
