@@ -2,6 +2,7 @@
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
+import { O } from '../land/frame.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
 const S = 1250,
   SIDE = S / 8,
@@ -126,15 +127,18 @@ export class CellSource {
       kind = 'metal';
     } else if (k === 9) base = Math.max(H - base * 4 - 0.3, 0);
     else base = Math.max(H - base - 0.3, 0);
-    const y = this.foot(x, z);
-    put(new Box(x, z, yaw, L / 2 || 0.1, half, y + (base ? base : -2), y + top, kind, rise, rail, lean));
+    const ag = this.D.ag,
+      y = ag ? ag[i / 2] : this.foot(x, z),
+      down = ag ? ag[i / 2 + 1] + 2 : 2; // on a slope the plinth reaches down to the lowest ground
+    put(new Box(x, z, yaw, L / 2 || 0.1, half, y + (base ? base : -down), y + top, kind, rise, rail, lean));
   }
-  // height of the ground a thing stands on
+  // Height of the ground a thing stands on, where the worker has not said it (D.ag, D.ty, L.g: what is drawn stands on those). Places here
+  // are country metres, the land wants them measured from the frame.
   foot(x, z) {
-    return land.on ? this.land(x, z) : 0;
+    return land.on ? land.at(x - O.x, z - O.z) : 0;
   }
   outline(from, to, put) {
-    const { p, a } = this.D.poly || {},
+    const { p, a, ag } = this.D.poly || {},
       cx = this.west + S / 2,
       cz = this.north + S / 2;
     if (!p) return;
@@ -165,8 +169,8 @@ export class CellSource {
     }
     close();
     const H = a[from * 5 + 4],
-      y = this.foot(E[0], E[1]);
-    put(new Outline(Float64Array.from(E), y - 2, y + H));
+      y = ag ? ag[from * 2] : this.foot(E[0], E[1]);
+    put(new Outline(Float64Array.from(E), y - 2 - (ag ? ag[from * 2 + 1] : 0), y + H));
   }
   // the edge of a road at point i: how far to go sideways for one metre of width, as ribbon() in js/worker.js does it
   edge(L, i) {
@@ -228,8 +232,8 @@ export class CellSource {
       w = rail ? Math.max(L.w / 2, 2.35) : L.w / 2,
       [ux, uy] = this.edge(L, i),
       [vx, vy] = this.edge(L, i + 1),
-      ya = this.foot(ax, az) + ha,
-      yb = this.foot(bx, bz) + hb,
+      ya = (L.g ? L.g[i] : this.foot(ax, az)) + ha,
+      yb = (L.g ? L.g[i + 1] : this.foot(bx, bz)) + hb,
       q = [ax - ux * w, az + uy * w, bx - vx * w, bz + vy * w, bx + vx * w, bz - vy * w, ax + ux * w, az - uy * w],
       deck = new Deck(L, ax, ya, az, bx, yb, bz, q, Math.min(ha, hb) > 0.3 ? deep : 0, kind);
     put(deck);
@@ -260,13 +264,13 @@ export class CellSource {
     }
   }
   tree(i, put) {
-    const { t } = this.D,
+    const { t, ty } = this.D,
       h = (t[i + 2] & 255) / 7,
       r = TRUNK[(t[i + 2] >> 8) & 15] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,
       z = this.north + S - (t[i + 1] / 65535) * S,
-      y = this.foot(x, z);
+      y = ty ? ty.t[i / 4] : this.foot(x, z);
     put(new Post(x, z, r, y - 1, y + h * 0.75, 'wood'));
   }
 }
