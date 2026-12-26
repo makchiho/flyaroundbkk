@@ -342,7 +342,7 @@ export function init() {
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
-  glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(500 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
+  glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(1400 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
   glows.o.renderOrder = 2;
 }
 export function begin(camera) {

@@ -86,7 +86,7 @@ export const KIND = {
   hornbill: { p: (s, x) => (x.wild ? 0.14 * s.forest * s.forest : 0), n: [2, 2], air: 'cross', up: [22, 34], sight: 700, seen: (h) => from(h, 6, 18) > 0.3 },
   butterfly: { p: (s) => 0.35 * s.forest + 0.6 * s.lawn + 0.6 * (s.shrub + s.orchard + s.grass) + 0.2 * s.town, n: [3, 9], air: 'flutter', up: [0.3, 1.8], sight: 45, looks: ['butterfly', 'white', 'blue', 'white'], seen: (h, x) => from(h, 7.5, 17.3) > 0.2 && x.rain < 0.1 },
   dragonfly: { p: (s) => 0.7 * (s.paddy + s.marsh) + ss(0.02, 0.2, s.fresh) * 0.6, n: [4, 10], air: 'dart', up: [0.5, 2.2], sight: 40, seen: (h, x) => from(h, 7, 18) > 0.2 && x.rain < 0.1 },
-  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [24, 60], air: 'glow', up: [1.2, 6.5], sight: 140, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
+  firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [60, 130], air: 'glow', up: [1.2, 6.5], sight: 260, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
   bat: { p: (s) => 0.3 * (s.crop + s.paddy + s.orchard + s.fresh) + 0.2 * s.town, n: [2, 6], air: 'hawk', up: [5, 16], sight: 110, seen: (h, x) => from(h, 18.3, 5.6) > 0.2 && x.rain < 0.3 },
   // ---- in the water ----
   school: { p: (s, x) => (x.site('catfish') ? 1 : ss(0.03, 0.4, s.water) * 0.95), n: [14, 40], swim: true, sight: 55 },

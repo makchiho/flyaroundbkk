@@ -1,7 +1,7 @@
 // What stays in the air or in the water: paths that are a function of the common clock and nothing else, so everybody sees the same swallow in
 // the same place. Swallows on their wires at dusk, kites, hornbills, butterflies, dragonflies, fireflies, bats out of a cave, schools of fish.
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
-//   stream(site, c, put)     the bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
+//   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, put)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
@@ -96,23 +96,23 @@ export function fly(h, c, put, glow) {
     t = c.T,
     way = WAY[K.air];
   if (K.air === 'glow') {
-    // each tree of fireflies keeps its own time, and all in it flash together
-    for (let m = 0; m < h.n; m++) {
+    // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, height, z, how tall]
+    const L = h.trees;
+    if (!L?.length) return;
+    for (let m = 0; m < min(h.n, L.length * 24); m++) {
       const s = seed + m * 31,
-        tree = floor(m / 14),
-        a = dice(seed, tree, 1) * TAU,
-        d = 5 + 26 * dice(seed, tree, 2),
-        // index.js has looked for the trees on the bank: [x, height, z] from the middle
-        at = h.trees ? h.trees[tree % Math.max(1, h.trees.length)] : [cos(a) * d, 0, sin(a) * d],
+        tree = m % L.length,
+        at = L[tree],
         b = dice(s, 3) * TAU,
-        r = 2.6 * Math.sqrt(dice(s, 4)),
+        up = 0.22 + 0.62 * dice(s, 8), // from the lowest leaves to near the top
+        r = at[3] * (0.12 + 0.24 * sin(PI * up)) * (0.55 + 0.45 * dice(s, 4)), // on the outside of the crown, where one sees them
         lost = dice(s, 5) < 0.12, // a few wander about by themselves
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
-      if (on < 0.02 || !at) continue;
+      if (on < 0.02) continue;
       glow(
         h.x + at[0] + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),
-        h.y + at[1] + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8),
+        h.y + at[1] + (lost ? 1.2 + 2 * dice(s, 8) : at[3] * up),
         h.z + at[2] + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0),
         on * (0.5 + 0.7 * dice(s, 9)) * h.show,
       );
@@ -261,16 +261,19 @@ export function roost(site, c, put, most) {
     }
   }
 }
-// Bats leave the cave in one long ribbon that winds over the hills; every bat is a number that runs along it
+// Bats leave the cave in one long ribbon that winds over the hills (smoke.js); these are the ones with bodies, on its first metres
+export const leaving = (hour) => from(hour, 17.95, 18.75, 0.12);
 export function stream(site, c, put, most) {
   const { hour, T: t } = c,
-    on = from(hour, 17.95, 18.75, 0.12);
+    on = leaving(hour);
   if (on <= 0) return;
   const V = 11,
-    LONG = 1900,
+    LONG = 1250,
+    FIRST = 260,
     n = floor(most * on),
-    dx = cos(site.toward),
-    dz = -sin(site.toward);
+    toward = site.out ?? site.toward, // out of the hill, not through it
+    dx = cos(toward),
+    dz = -sin(toward);
   const line = (d, o) => {
     const k = d / LONG;
     o[0] = dx * d + dz * (90 * sin(d / 170 - t * 0.05) * k ** 0.6 + 26 * sin(d / 61 + t * 0.11) * k);
@@ -279,7 +282,7 @@ export function stream(site, c, put, most) {
   };
   for (let m = 0; m < n; m++) {
     const s = m * 7919 + 17,
-      d = (dice(s, 1) * LONG + t * V) % LONG,
+      d = (dice(s, 1) * FIRST + t * V) % FIRST,
       r = 2 + 5 * ss(0, 900, d);
     line(d, A);
     line(d + 3, B);
