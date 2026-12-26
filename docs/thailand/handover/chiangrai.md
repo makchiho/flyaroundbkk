@@ -2,18 +2,20 @@
 
 Branch `th/chiangrai`. Folders `js/th/ID/`, each with `place.js` (where, level ground, what is cleared, text) and `index.js` (`build(P)`).
 All six places of the list are built, plus one more: the summit of Doi Inthanon, 5 km from its chedis, is a place of its own.
-All seven have now been seen with materials, light and the real land on the test page. In the game itself only the road beside the White Temple was walked.
+All seven have now been seen with materials, light and the real land on the test page. Each was also walked in the game itself, half a minute at most.
 
 ## What stands
-| folder | what | triangles far / with the eye in it (tools/test/place.mjs) |
+| folder | what | triangles far / near (level 1) / more round the eye (level 2), from tools/test/place.mjs |
 | --- | --- | --- |
-| `white-temple/` | Wat Rong Khun: white hall with its layers of roofs, bridge over the pond, golden buildings, wishing well, way of wishes with hanging leaves, plain white houses | 20k / 330k |
-| `blue-temple/` | Wat Rong Suea Ten: blue and gold hall, white image inside, two nagas at the stair, standing image behind, chedi, fountain, stalls | 10k / 306k |
-| `inthanon/` | the twin chedis on their terraces, stairs, gardens with flowers, pavilions, mountain houses (`cabin.js`, also used by the summit) | 7k / 77k at the test's spot, 425k when all is counted at level 1 |
-| `inthanon-summit/` | Ang Ka boardwalk on its real line, bog, mossy trees, ferns, rhododendrons, height sign, small old chedi, thermometer board | 4k / 10k at the test's spot, 360k when all is counted at level 1 |
-| `mae-hong-son/` | lake Nong Chong Kham with quay, park path and two jetties, Wat Chong Klang and Wat Chong Kham; `shan.js` = tiers of zinc, metal lace, towers, a whole Shan hall `chong`, white chedi | 16k / 498k |
-| `phumin/` | Wat Phumin in Nan: cross-shaped hall on two nagas, four doors, four images back to back, library, long boat, house of the hells | 10k / 456k |
-| `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 11k / 238k |
+| `white-temple/` | Wat Rong Khun: white hall with its layers of roofs, bridge over the pond, golden buildings, wishing well, way of wishes with hanging leaves, plain white houses | 20k / 305k / 160k |
+| `blue-temple/` | Wat Rong Suea Ten: blue and gold hall, white image inside, two nagas at the stair, standing image behind, chedi, fountain, stalls | 10k / 173k / 346k |
+| `inthanon/` | the twin chedis on their terraces, stairs, gardens with flowers, pavilions, mountain houses (`cabin.js`, also used by the summit) | 6k / 50k / 75k |
+| `inthanon-summit/` | Ang Ka boardwalk on its real line, bog, mossy trees, ferns, rhododendrons, height sign, small old chedi, thermometer board | 4k / 7k / 3k at the test's spot |
+| `mae-hong-son/` | lake Nong Chong Kham with quay, park path and two jetties, Wat Chong Klang and Wat Chong Kham; `shan.js` = tiers of zinc, metal lace, towers, a whole Shan hall `chong`, white chedi | 16k / 308k / 160k |
+| `phumin/` | Wat Phumin in Nan: cross-shaped hall on two nagas, four doors, four images back to back, library, long boat, house of the hells | 10k / 221k / 586k |
+| `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 12k / 126k / 292k |
+
+The limit of 500k is meant for level 1. Whole frames while walking in the game: 0.8 to 2.5 million triangles, 44 to 238 calls (play.js).
 
 The first comment in every `index.js` says what is known and what is guessed. Keep it true when you change something.
 
@@ -36,19 +38,20 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 ## What has been seen, what never
 - Test page with real land: Mae Hong Son at first light, both chedis of Inthanon in morning mist, the summit's boardwalk, Golden Triangle from the river, from the ship and from the hill, Phumin from the gate and from above.
 - Test page on flat land only: White Temple, and Blue Temple by day, at dusk and inside.
-- Game: one walk of a few seconds along the road at the White Temple, by day. Nothing else.
+- Game (play.js, on foot, clear weather): White Temple over the bridge into the hall; Blue Temple up the stair to the image, at dusk; Phumin along the wall, not inside; Mae Hong Son's north park at first light, not the temples; Golden Triangle's terrace, not the hill; Inthanon's square and the lawn up to the garden, not the stairs; the wood on the summit, not the boardwalk.
 - Never seen: rain anywhere; the inside of the White Temple's golden buildings (closed); arriving by car or by air; the steps between levels while moving; frame rate on a real graphics card.
 
 ## Known faults and doubts, worst first
-1. Hardly played (above).
-2. Mae Hong Son: 498k with the eye in it, just under the limit of 500k. The images in the hall of Chong Kham are the dearest.
+1. Played only on foot and briefly (above).
+2. Dearest at level 2: the hall of Phumin (450k), the images in the hall of Chong Kham (336k), the hall of the Blue Temple (293k). Shorten `close` there first if a phone stutters.
 3. Real land beside pads: houses of the town stand on dark or white plinths on slopes (Golden Triangle, Mae Hong Son). That is the city's own building code, not these folders.
 4. Mae Hong Son: a dark strip of land shows between the far quay and the temples.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
 6. Inthanon: path slabs break on the steep bit west of the northern chedi; some shrubs stand on stems like lollipops.
 7. Phumin: outlines are found by a machine only; heights, colours and the places of library, boat house and house of the hells are guessed.
 8. Mae Hong Son: number of tiers, heights and door colours are guessed. Its `level` was set by eye so that the lake lies in the town.
-9. Test page: `error tile -39_112 ... reading 'buffer'` with real land at Inthanon. Not looked into.
+9. Pads: `land-*.json` hold raw radar heights with the trees in them. The land of the game has the wood taken off and is smoother, by 20 to 30 m on wooded hills. Set pads by asking `land.at` in the page, never from those files: pads taken from them made a shaft on the summit and a tower of rock at the Golden Triangle.
+10. Stairs steeper than about 40 degrees stop the player (White Temple, repaired with a slope by `P.bump`). The others here are between 24 and 36 degrees.
 
 ## Decisions and dead ends
 - Works by living artists (white and blue temple): our own model of the building as seen from outside. No copies of murals or of single sculptures; murals inside are the kit's patterns. Keep it so.
