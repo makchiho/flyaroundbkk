@@ -103,14 +103,16 @@ console.log(
 for (const q of [...strange.map((q) => 'there: ' + q), ...after.map((q) => 'back: ' + q)].slice(0, +process.env.LINES || 30)) console.log('  ' + q); // prettier-ignore
 // shaders and their uniforms
 const seen = new Set();
+let broken = 0; // shaders that no card would take
 for (const S of [E.scene, E.shadowScene]) S?.traverse((o) => [o.material].flat().forEach((m) => {
   const L = lacking(m).filter((n) => n !== 'uB'); // (only the big vehicles call what reads it)
+  if (L.some((n) => n.includes('('))) broken++;
   if (L.length && !seen.has(o.name + L)) (seen.add(o.name + L), console.log('  uniforms not set:', o.name || o.type, L.join(' ')));
 })); // prettier-ignore
 if (lost.size) console.log('  files not there:', [...lost].slice(0, 12).join(' '));
 const bad = new Map();
 for (const [kind, text] of said) bad.set(kind + ' ' + text.slice(0, 700), 1 + (bad.get(kind + ' ' + text.slice(0, 700)) || 0));
 for (const [text, n] of bad) console.log(`${n} x ${text}`);
-const fault = said.some((q) => q[0] === 'error') || strange.length || after.length;
+const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken;
 console.log(fault ? 'page: FAULTS' : 'page ok');
 process.exit(fault ? 1 : 0);

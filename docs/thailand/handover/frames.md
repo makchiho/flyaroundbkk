@@ -12,7 +12,7 @@ All of it is written and most of it passes tests in Node, which draw nothing. Ex
 3. **Memory of the whole page.** `tools/test/memory.mjs` was written and has never run to its end (no free slot). The streaming alone is tested.
 4. **The far view** of the country (dots, boxes and roads beyond the streamed cells): `js/distance.js`, `js/horizon.js`.
 5. **The mirror** in ponds and lakes at any height (`E.mirrorAt`): only its clipping plane was checked, with numbers.
-6. **The light of country towns at night** and the glow counted from the ground (`js/townlight.js`, `uGrade`).
+6. **The light of country towns at night** and the glow counted from the ground (`js/townlight.js`, `uHere.y`).
 7. **Pads** (`js/th/pads.js`): what is kept clear of generated houses and trees round a place made by hand.
 8. Cars' reflections, wet glow and lamps on roofs counted from the ground instead of from the sea: the shaders were changed last of all.
 9. Any place but Chiang Mai: Patong and the roads of Doi Suthep were never looked at, nor rain, night or full quality (without `--lite`).
@@ -29,7 +29,7 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `js/distance.js` (pure) builds the far view of one frame, `js/horizon.js` holds the frames in sight (at most 6).
 - `js/shade/mirror.js` + `mirrorAt`, `clipBelow` in the engine. One mirror a frame, for the pond that is nearest.
 - `js/avenuelight.js` (shared sum), `js/static.js` (Bangkok), `js/townlight.js` (elsewhere), `js/lightmap.js`: the lamp map. Its alpha is
-  height above the **sea** / 32; subtract `uGrade`.
+  height above the **sea** / 32; subtract `uHere.y` (height of the ground round the eye).
 - `js/th/pads.js` `level(E, N, h, raw, sure)`, `kept(E, N, 'house'|'tree'|'road')`, `use(places)`; flags `cap`, `dry`.
 - `js/hooks.js` `under` (before the land is drawn), `atWork()` (is there work that does not rest). Work for Bangkok rests while away.
 - Flags of roads: 1 link, 2 one way, 4 heights, 8 unpaved, 16 bridge, 32 tunnel, 64 track, 128 unlit (set here, not in the files).
@@ -44,8 +44,8 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 - `node tools/dev/frames/plinth.mjs lon,lat` how high houses stand on their bare foot round a place.
 
 ## Known faults, worst first
-1. Solids fail on hilly ground: `this.land is not a function`, `js/play/cells.js:134` (`foot`). The branch of `walk` has it repaired
-   (643cfd5: `land.at(x - O.x, z - O.z)`); merge that instead of repairing it twice. Until then `page.mjs` ends with "page: FAULTS" on Bangkok's rim.
+1. The compile of the newest shader lines (`uHere.y` in `js/traffic/shade*.js`, `gait-win.js`, `js/shade/plant.js`) was only checked by reading:
+   if cars or things on roofs are missing in a picture, look there first.
 2. A tile full of houses takes long in the worker: Chiang Mai's middle (36 500 boxes) 12 s at load 40, 22 s at load 60, where 2 s would be right. It has not been
    timed on a quiet machine. The heights under houses and roads are the first suspects.
 3. Where a land tile is missing the ground jumps to the coarse sheet, and houses on the seam stood on feet of up to 307 m (east of Chiang Mai,
@@ -55,7 +55,7 @@ temple roofs, trees, cars, cables on ground 310 m above the sea; no error in the
 5. The parts of one building find their floors each for itself: on a slope a tower may stand a little off its podium.
 6. Wide buildings are now cut into the uphill side (`floor` in the worker). How that looks at a door on the uphill side: unknown.
 7. Heights still taken from 0: the wash of light on walls in `js/shade/low.js` (`P.y - 8.`), the foot of signs in `js/mod/signs.js` (`houses` owns both).
-8. `uGrade` is one height for the whole picture (the ground at the focus): wrong by the slope for things far off.
+8. `uHere.y` is one height for the whole picture (the ground round the eye): wrong by the slope for things far off.
 
 ## Decisions, and ways that led nowhere
 - The scene is shifted in place; cells are not dropped. Only a jump of more than 12 km starts afresh. No veil of cloud was needed so far.

@@ -96,7 +96,7 @@ void main() {
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? share * shade1(vP, G) * cloudSh(vP.xz) : 0.;
   vec3 sun = uSunCol * sh, H = normalize(V + uSun), T = cross(N, cross(vec3(0., 1., 0.) + V * .15, N));
   vec3 col = c * (sun * max(nl, 0.) + mix(uGndCol, uSkyCol, up) * Ao + localLight(vP, N));
-  col += c * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uGrade, 0.) / 6.) + .018) * (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+  col += c * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   float gl = 1. - nv, g2 = gl * gl, hh = max(dot(N, H), 0.), a2 = ro * ro, qq = hh * hh * (a2 * a2 - 1.) + 1., xx = dot(T, H) / max(length(T), .35);
   col += mix(uGndCol * .7, uSkyCol, smoothstep(-.7, .7, reflect(-V, N).y)) * (f0 + (1. - ro) * .35 * g2 * g2) * ao * (1. - .5 * li);
   col += sun * max(nl, 0.) * a2 * a2 / (PI * qq * qq) * .25 * f0 / max(ro, .3);

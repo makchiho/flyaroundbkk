@@ -114,7 +114,7 @@ float ink(vec4 c, vec2 p, vec2 dx, vec2 dy) {
 vec3 street(vec3 R, vec3 P, float h, float r) {
   vec3 q = local(R), c = envMap(vec3(R.x, max(R.y, .015), R.z), r);
   float s = dot(P.xz, vec2(vF.x, -vF.y)), side = q.z > 0. ? 1. : -1., az = max(abs(q.z), .06), el = R.y;
-  float t = 13. / az, u = s + q.x * t, here = P.y - uGrade, y = here + el * t, soft = .5 + r * 14. + t * .06;
+  float t = 13. / az, u = s + q.x * t, here = P.y - uHere.y, y = here + el * t, soft = .5 + r * 14. + t * .06;
   float day = 1. - uNight, sunUp = max(uSun.y, 0.);
   vec3 grey = uSkyCol * .15 + uGndCol * .17 + uSunCol * sunUp * .035;
   if (el > -.35) {
@@ -137,7 +137,7 @@ vec3 street(vec3 R, vec3 P, float h, float r) {
       vec2 g = (P.xz + R.xz / max(length(R.xz), .1) * clamp(t, 9., 34.) - uLoc.xy) * uLoc.zw;
       if (min(g.x, g.y) > 0. && max(g.x, g.y) < 1.) {
         vec4 l = textureLod(tLoc, g, r * 2.);
-        float up = l.a * 32. - uGrade, on_ = smoothstep(.40, .60, texture2D(tNoise, vec2(u * .021, y * .035) + side * .3).g);
+        float up = l.a * 32. - uHere.y, on_ = smoothstep(.40, .60, texture2D(tNoise, vec2(u * .021, y * .035) + side * .3).g);
         wall += l.rgb * uNight * (1.1 * on_ + .12) * exp(-abs(y - up - 1.) * .11);
       }
     }
@@ -183,7 +183,7 @@ vec3 glow(Skin s, vec3 N, vec3 G, vec3 V, float h, vec3 refl) {
   nl = max(dot(N, uSun), 0.);
   vec3 F0 = mix(vec3(s.f0), s.a, s.me), dif = s.a * (1. - s.me), sun = uSunCol * nl * sh;
   vec3 c = dif * (sun + mix(uGndCol, uSkyCol, N.y * .5 + .5) * s.ao);
-  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uGrade, 0.) / 6.) + .018) * s.ao *
+  c += dif * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * s.ao *
        (.35 + 1.5 * smoothstep(.42, .72, texture2D(tNoise, vP.xz * .0061).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   if (uNight > .02) {
     vec3 l = localLight(vP, N) * s.ao;
