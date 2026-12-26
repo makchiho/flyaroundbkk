@@ -11,8 +11,9 @@ const bad = (o, p = '', d = 0) => {
 play.on('hint', (h) => console.log('hint', h.en));
 play.on('bump', (p) => p > 0.2 && console.log('bump', p.toFixed(2)));
 solid.load(X, Z, 90);
-for (const id of LIST) {
+for (const id of process.argv[2]?.split(',') || LIST) {
   play.enter('foot', { x: X, z: Z });
+  V.stands.length = 0; // or each runs into the one before it
   go(0.3);
   play.me.x = X;
   play.me.z = Z;

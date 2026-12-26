@@ -30,7 +30,7 @@ From the checkout; the Node scripts need `data/` linked and take 10 to 60 s on a
 - `node --import ./tools/dev/drive/hook.mjs tools/dev/drive/glsl.mjs [win]` and `glsl-fx.mjs`: all shaders through glslangValidator (apt: glslang-tools)
 - `sh tools/dev/drive/road.sh drive` the yard without the city: get in, drive, look out, get out (`js/play/garage/road.html`)
 - `js/play/garage/test.html` with page.js: `await car('taxi', { yaw, dist, pit, view, open, steer, rain, seed })`
-- The city: `node S/tools/play.js drive /abs/out.png --at 100.5290,13.7275 --hour 16 --js "$(cat tools/dev/drive/help.js)" "0.5; js=return goCar(['sedan','taxi']); 1; use; 4; shot=in; 4 gas; shot=off; js=return tell()"`
+- The city (a line like this one timed out here, so the script in it has never run): `node S/tools/play.js drive /abs/out.png --at 100.5290,13.7275 --hour 16 --js "$(cat tools/dev/drive/help.js)" "0.5; js=return goCar(['sedan','taxi']); 1; use; 4; shot=in; 4 gas; shot=off; js=return tell()"`
 
 ## What has been seen, and what never
 Seen: taxi and saloon on the garage page, outside and from the seat (`docs/thailand/shots/drive-garage.jpg`), before two repairs: the glass did not
@@ -38,7 +38,10 @@ compile, the doors swung inwards. All 20 as sketches (`drive-sketch-outside.jpg`
 The yard page once, one frame only: yard, taxi and tuk-tuk are there, the camera hung high above, because `at()` put the player down wrongly.
 `at()` is changed since, and the page was made cheaper; neither has been seen working.
 
-Tried in Node only: getting in and out, 17 land vehicles, three boats at one single pier, traffic, dents, headlamp and dust code (shaders compile).
+Tried in Node only: getting in and out, traffic, dents, three boats at one single pier. `all.mjs`: 17 land vehicles start, gather speed for three seconds and
+let you out; 15 of them also take the bend after it, the motorbike and the sports car are in the wall by then, so their steering at speed is known from
+`tools/test/drive.mjs` alone. (Until the last day the script left each vehicle standing in the way of the next, so older results of it say little.)
+Headlamp, dust and glass: the shaders compile, no more.
 Against other parts: pushes between players only with stand-ins on both sides.
 
 Never seen or tried: glass, rain on it, dust, spray, tracks, wake, headlamps, any vehicle but taxi and saloon with its real paint, the driver who gets out and waves,
@@ -52,7 +55,8 @@ the player's body in a seat, any sound of ours by ear, the frame time in a brows
    100 of 13,700. Not looked into: houses, roadside things or the lanes may be off
 4. `follow.mjs` got stuck in two of three runs; at one place its own steering cut the corner, the others are open
 5. Pier in `boats.mjs` is the only one tried. A long-tail used to lie there boxed in by the bank; repaired by looking ahead over its whole width
-6. `play.vehicles.light(id)` (a cheap model for others) does not exist. The other players do not need it any more
+6. The saloon is still in first gear at 40 km/h after three seconds of full gas, at 0.92 of its revs: probably right, but listen to it
+7. `play.vehicles.light(id)` (a cheap model for others) does not exist. The other players do not need it any more
 
 ## Decisions and dead ends
 - A rig stands on `solid.ground` with `out.fixed`, and meets what moves as boxes. Otherwise it climbs on its own box and on scooters
