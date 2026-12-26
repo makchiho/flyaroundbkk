@@ -55,11 +55,11 @@ function squat(P, k, lean = 0.55) {
 }
 // on the knees, sitting on the heels
 function kneel(P, k, lean = 0.05) {
-  to(P, 'hip', k, 0, 0.25, -0.12);
+  to(P, 'hip', k, 0, 0.285, -0.2); // shins flat on the ground, knees just above it
   to(P, 'pel', k, 0.02, 0, 0);
   to(P, 'chest', k, lean, 0, null);
-  to(P, 'footL', k, 0.07, 0.1, -0.27, -1.35, -0.1);
-  to(P, 'footR', k, -0.07, 0.1, -0.27, -1.35, -0.1);
+  to(P, 'footL', k, 0.07, 0.07, -0.225, -1.35, -0.1);
+  to(P, 'footR', k, -0.07, 0.07, -0.225, -1.35, -0.1);
   to(P, 'knee', k, 0.12, 0.12);
 }
 // cross-legged on a mat
@@ -155,10 +155,10 @@ export const ACTS = {
     face(P, k * (1 - up), 0.1, 0, 0, 0.2, 0, 0.45);
   },
   call(P, k, t, w) {
-    hand(P, 'R', k, [0.13, 0.13, 0.09], [-0.18, 0.96, -0.12], [-0.9, 0, -0.2], 'phone', 0.45);
+    hand(P, 'R', k, [0.125, 0.075, 0.045], [-0.2, 0.97, -0.1], [-0.9, 0, -0.2], 'phone', 0.45);
     to(P, 'head', k, 0.03, -0.09, null);
     speak(P, k * 0.6 * ss(-0.3, 0.3, slow(t * 0.3 + w.seed * 20)), t, w.seed);
-    hand(P, 'R', k, [0.13, 0.13, 0.09], [-0.18, 0.96, -0.12], [-0.9, 0, -0.2], 'phone', 0.45);
+    hand(P, 'R', k, [0.125, 0.075, 0.045], [-0.2, 0.97, -0.1], [-0.9, 0, -0.2], 'phone', 0.45);
   },
   sweat(P, k, t) {
     const u = k * ss(0, 0.4, t) * (1 - ss(1.7, 2.2, t)),

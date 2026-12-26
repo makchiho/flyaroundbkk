@@ -1,6 +1,7 @@
 // node tools/test/folkpose.mjs : do the bodies of the people close by move as they should?
 import assert from 'node:assert/strict';
 import { rest, MAN, WOMAN, BONE, PARENT, BODY } from '../../js/play/hero/rig.js';
+import { ACTS, FIXED } from '../../js/th/folk/acts.js';
 import { Poser, gait, fresh, set, strideOf } from '../../js/th/folk/pose.js';
 let n = 0;
 const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
@@ -80,5 +81,21 @@ test('the steps are as long as those of the crowd further off', () => {
     assert.ok(l > 1.2 && l < 1.5, 'a double step of ' + l);
     assert.ok(strideOf(1.3, 0.7, seed) < l, 'children take shorter ones');
   }
+});
+test('whatever people do, nothing goes through the floor and nothing breaks', () => {
+  for (const b of [MAN, WOMAN]) {
+    const p = new Poser(rest(b), b.tall);
+    for (const act in ACTS)
+      for (let t = 0; t < 6; t += 0.37) {
+        const w = { t, seed: 0.37, go: 0, phase: 0, stride: 1.3, fem: b.fem },
+          P = gait(fresh(), w);
+        ACTS[act](P, 1, t, w);
+        p.set(P, 0, 0, 0, 0);
+        assert.ok(p.q.every(Number.isFinite) && p.p.every(Number.isFinite), act);
+        for (const j of ['shinL', 'shinR', 'footL', 'footR', 'hips', 'handL', 'handR', 'foreL', 'foreR'])
+          assert.ok(P3(p, j)[1] > 0.02, `${act} at ${t.toFixed(1)}: ${j} at ${P3(p, j)[1].toFixed(3)}`);
+      }
+  }
+  for (const a of FIXED) assert.ok(ACTS[a], a);
 });
 console.log(n, 'groups of checks passed');

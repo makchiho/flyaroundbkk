@@ -1,8 +1,8 @@
 // Who comes down the street, and what they put on. Every person is drawn once from a repeatable generator: a build, a face, and clothes that
 // go together. The result is twelve numbers for the shaders in gait.js (iD, iE, iF there).
 import { number as N } from './figure.js';
-// what the body is busy with; the angles are in gait.js
-export const ACT = { free: 0, phone: 1, call: 2, strap: 3, carry: 4, brolly: 5, clasp: 6, cross: 7, hip: 8, chat: 9, eat: 10, cup: 11, bowl: 12, lead: 13, led: 14, pocket: 15 }; // prettier-ignore
+import { ACT } from './wardrobe-acts.js';
+export { ACT };
 const NO = 7,
   hex = (s) => s.split(' ').map((c) => parseInt(c, 16));
 // colours as the eye sees them; the shader squares them, which is near enough to linear
