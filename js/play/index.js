@@ -11,10 +11,11 @@
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
-import { stat as shapes } from './places.js';
+import { stat as shapes, update as shown } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
-import { hooks } from '../hooks.js';
+import * as whistle from './whistle.js';
+import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene } from '../land/frame.js';
 const modes = new Map(),
   ears = new Map(),
@@ -71,7 +72,9 @@ const { body } = walk,
 
 // ---- on foot ----
 let waiting = null, // { x, z, how, since }: until the ground there has arrived
-  going = null; // on the way to a door: { x, z, yaw, then, t }
+  going = null, // on the way to a door: { x, z, yaw, then, t }
+  wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
+  aloft = false; // it takes the player up
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
@@ -102,13 +105,20 @@ export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
 play.mode_('foot', {
   start(how, was) {
+    if (was === 'fly') {
+      const { mode, p, yaw } = mods.bird.state;
+      if (how.x === undefined) how = { ...how, ...fromAir() };
+      if (mode === 'perch') whistle.stay(p, yaw); // it waits
+    }
     const { x = play.me.x, z = play.me.z } = how;
     going = null;
+    wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else {
       waiting = { x, z, how, since: 0 };
       play.me.x = x;
+      play.me.y = solid.bare(x, z);
       play.me.z = z;
     }
   },
@@ -120,8 +130,16 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      if (solid.ready(waiting.x, waiting.z, 30) || waiting.since > 20) arrive(waiting);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (!busy(waiting, 60) || waiting.since > 8)) || waiting.since > 20)
+        arrive(waiting);
       else return;
+    }
+    if (aloft) return hero?.hide?.();
+    const tuk = whistle.at();
+    if (wanted && tuk?.state === 'stands') {
+      wanted = false;
+      // whoever has walked off meanwhile finds it waiting
+      if (Math.hypot(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
     }
     let input = i,
       yaw = camera.view.yaw;
@@ -131,7 +149,7 @@ play.mode_('foot', {
         d = Math.hypot(dx, dz);
       going.t += dt;
       if (Math.hypot(...i.move) > 0.5 && going.t > 0.4) going = null;
-      else if (d < 0.18 || (going.t > 5 && d < 2)) {
+      else if (d < 0.18 || (going.t > 4 && d < 3.2)) {
         const g = going;
         going = null;
         if (g.yaw !== undefined) body.yaw = g.yaw;
@@ -151,8 +169,8 @@ play.mode_('foot', {
     }
     stand();
     if (i.use) {
-      if (body.mode === 'sit') walk.stand();
-      else if (play.offer?.go && !going) play.offer.go();
+      if (play.offer?.go && !going) play.offer.go();
+      else if (body.mode === 'sit') walk.stand();
     }
     pose(dt);
   },
@@ -160,7 +178,19 @@ play.mode_('foot', {
     const low =
         body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
       e = hero?.points?.eyes;
-    if (waiting) return { at: [waiting.x, 18, waiting.z], yaw: camera.view.yaw, back: 26, up: 6, view: 'over', pitch: -0.6 };
+    if (waiting)
+      return {
+        at: [waiting.x, solid.bare(waiting.x, waiting.z) + 18, waiting.z],
+        yaw: camera.view.yaw,
+        back: 26,
+        up: 6,
+        view: 'over',
+        pitch: -0.6,
+      };
+    if (aloft) {
+      const p = whistle.seat();
+      return { at: [p.x, p.y + 0.9, p.z], yaw: body.yaw, back: 7.2, up: 1.1, fov: 54, view: 'over' };
+    }
     return {
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
@@ -177,6 +207,49 @@ play.mode_('foot', {
     };
   },
 });
+// ---- the flying tuk-tuk, from the ground ----
+function board() {
+  const [x, , z, yaw] = whistle.door();
+  walkTo(x, z, yaw, () => {
+    aloft = true;
+    play.offer = null;
+    play.tell('board', play.me);
+    whistle.board((p, yaw, v) => play.enter('fly', { from: { p, yaw, v } }));
+  });
+}
+// true when it is on its way, or the player on the way to it
+play.whistle = () => {
+  if (play.mode !== 'foot' || waiting || aloft) return false;
+  const { me } = play,
+    tuk = whistle.at();
+  if (tuk?.state === 'stands' && Math.hypot(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
+  if (body.mode !== 'foot' && body.mode !== 'sit') return false;
+  if (!whistle.come(me.x, me.z, me.y)) return false;
+  if (body.mode === 'foot') walk.act('whistle', 0.9);
+  play.tell('whistle', me.x, me.y + 1.6, me.z);
+  return (wanted = true);
+};
+play.use('flying', (me, reach) => {
+  const t = whistle.at(),
+    d = t ? Math.hypot(t.x - me.x, t.z - me.z) - 0.9 : 99;
+  return t?.state !== 'stands' || d > reach || Math.abs(t.y - me.y) > 1.5
+    ? null
+    : { id: 'in', en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบิน', d, go: board };
+});
+// stepping out of the flying tuk-tuk: beside it where it stands, on a roof too, else on the pavement below
+function fromAir() {
+  const { mode, p, yaw } = mods.bird.state;
+  if (mode !== 'perch') return { x: p.x, z: p.z };
+  const y = p.y - 0.92; // its feet, see LEG in js/bird/body.js
+  for (const side of [1, -1])
+    for (const far of [1.6, 2.2]) {
+      const x = p.x + Math.cos(yaw) * side * far,
+        z = p.z - Math.sin(yaw) * side * far,
+        g = solid.ground(x, z, y);
+      if (Math.abs(g.y - y) < 0.6 && !solid.push(x, z, 0.3, g.y + 0.5, 1.2)[2]) return { x, z, y: g.y, yaw: -yaw };
+    }
+  return { x: p.x, z: p.z, y, yaw: -yaw };
+}
 // a moving box that touches the player at speed
 function hit(m) {
   const c = Math.cos(m.yaw),
@@ -212,6 +285,7 @@ function pose(dt) {
       s.high = b.ledge.high;
     }
     if (b.knock) s.knock = b.knock;
+    if (b.seat) s.seat = b.seat.high;
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
     const P = mods.people;
@@ -246,10 +320,15 @@ play.use('vehicle', (me, reach) => {
     d: Math.hypot(x - me.x, z - me.z),
     go() {
       play.vehicles.hail?.(v.ride);
-      walkTo(x, z, v.yaw, () => {
-        walk.act('open', 0.6);
-        play.enter('drive', { ride: v.ride });
-      });
+      const way = [...(v.way || [])], // round its corners
+        next = () =>
+          way.length
+            ? walkTo(...way.shift(), undefined, next)
+            : walkTo(x, z, v.yaw, () => {
+                walk.act('open', 0.6);
+                play.enter('drive', { ride: v.ride });
+              });
+      next();
     },
   };
 });
@@ -272,11 +351,17 @@ function offers(dt) {
       const d = Math.hypot(s.E - E, s.N - N);
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
+    if (!best && body.speed < 0.4) {
+      const s = walk.bench();
+      if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
+    }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7) best = { id: 'climb', d: 1, go: () => (play.input.jump = true) };
+      if (l && l.high > 0.7) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
     }
-  } else if (body.mode === 'sit' && play.mode === 'foot') best = { id: 'stand', d: 0, go: walk.stand };
+  } else if (body.mode === 'sit' && play.mode === 'foot')
+    best = { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
+  else best = modes.get(play.mode)?.offer?.() ?? null;
   play.offer = best;
 }
 
@@ -317,11 +402,16 @@ export function update(dt) {
     return;
   }
   play.read?.(dt);
+  play.hands?.(play.input); // js/play/missions/ holds them still while a scene is on
   around?.update();
   const { me } = play;
+  shown(me.x, me.z);
   solid.near(me.x, me.z);
   near = [];
+  whistle.update(play.paused ? 0 : Math.min(dt, 0.1), me);
+  if (!mine(play.mode)) return; // it has taken off with the player
   for (const f of movers) f(me.x, me.z, 30, near);
+  whistle.box(near);
   solid.moving(near);
   if (!play.paused) {
     play.step(Math.min(dt, 0.1));
@@ -362,29 +452,38 @@ export async function init(c) {
       if (was === 'fly') return bird.flying?.() && bird.leave();
       if (how.quiet) return;
       const { me } = play;
-      C.set({ x: me.x, z: me.z, y: 0, d: 260, yaw: -camera.view.yaw, pit: 0.6 });
+      C.set({ x: me.x, z: me.z, y: me.y, d: 260, yaw: -camera.view.yaw, pit: 0.6 });
     },
   });
   play.mode_('fly', {
-    start: (how) => !how.quiet && bird.enter?.(how),
+    start(how) {
+      whistle.drop(true);
+      if (!how.quiet) bird.enter?.(how);
+      if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
+    },
     stop: () => bird.flying?.() && bird.leave(),
   });
   let nested = false;
-  const enter = play.enter;
+  const enter = play.enter,
+    // the picture goes back to those who moved it before
+    hand = () => {
+      around?.update('map');
+      if (ctx.C.pilot === pilot) ctx.C.pilot = null;
+      ctx.E.camera.closest = undefined;
+      mods.lens?.focusOn?.(null);
+      mods.lens?.preset?.(mods.lens.current);
+    };
   play.enter = function (name, how) {
-    nested = true;
     const { C } = ctx,
       was = play.mode;
+    // on foot it is whistled for first; whoever asks twice does not want to wait
+    if (name === 'fly' && was === 'foot' && !how?.sudden && !how?.from && !wanted && !ctx.still && play.whistle()) return true;
+    nested = true;
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
-      if (!mine(name)) {
-        around?.update(name);
-        C.pilot = null;
-        ctx.E.camera.closest = undefined;
-        mods.lens?.focusOn?.(null);
-        mods.lens?.preset?.(mods.lens.current);
-      }
+      if (!mine(name)) hand();
+      if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
       return ok;
@@ -396,7 +495,11 @@ export async function init(c) {
   bird.onChange?.push((w) => {
     if (nested) return;
     if (w === 'enter' && play.mode !== 'fly') {
-      if (mine(play.mode)) modes.get(play.mode).stop?.('fly');
+      if (mine(play.mode)) {
+        modes.get(play.mode).stop?.('fly');
+        hand();
+        whistle.drop(true);
+      }
       const was = play.mode;
       play.mode = 'fly';
       play.tell('mode', 'fly', was);
@@ -405,6 +508,7 @@ export async function init(c) {
       play.tell('mode', 'map', 'fly');
     }
   });
+  import('./drive.js').then((d) => d.init(c));
   import('./hero/index.js').then(
     async (h) => {
       await h.init?.(c);

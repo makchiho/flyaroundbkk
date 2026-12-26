@@ -321,6 +321,12 @@ export function farKind(E, N) {
   }
   return distant(E, N) < -0.5 ? 9 : 0;
 }
+// the nearest post of the sheet of the whole region, -1 outside it
+const spot = (E, N) => {
+  const x = Math.round((E - whole.e) / whole.step),
+    y = Math.round((N - whole.n) / whole.step);
+  return x < 0 || y < 0 || x >= whole.w || (y + 1) * whole.w > whole.h.length ? -1 : y * whole.w + x;
+};
 /** for the distance: whether low ground there is sea */
 export function isSea(E, N) {
   if (old(E, N)) return false;
@@ -328,11 +334,8 @@ export function isSea(E, N) {
   if (t) return shore(t, E, N) > 0 && surface(t, E, N) < 0.3;
   const m = mids.get(name(...midOf(E, N)));
   if (whole?.sea) {
-    const x = Math.round((E - whole.e) / whole.step),
-      y = Math.round((N - whole.n) / whole.step),
-      q = y * whole.w + x;
-    if (x < 0 || y < 0 || x >= whole.w || q >= whole.sea.length) return true;
-    return !!whole.sea[q] && (m?.k ? farKind(E, N) === 9 : whole.d[q] > 0);
+    const q = spot(E, N);
+    return q < 0 || (!!whole.sea[q] && (m?.k ? farKind(E, N) === 9 : whole.d[q] > 0));
   }
   return (m || whole)?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
 }
@@ -427,7 +430,13 @@ export function sample(E, N, step = 0, padded = true) {
   S.field = null;
   if (old(E, N)) return 0;
   const t = find(E, N);
-  if (!t) return distant(E, N);
+  if (!t) {
+    // no tile at all: open sea, or land far beyond the border
+    if (!isSea(E, N)) return distant(E, N);
+    S.water = S.near = 0;
+    S.shore = 300;
+    return Math.min(-4, -0.03 * (whole?.d?.[spot(E, N)] ?? 1000));
+  }
   const x = (E - t.e) / STEP,
     y = (N - t.n) / STEP,
     m = t.mix;
@@ -579,7 +588,7 @@ export function waterKind(E, N) {
 export function kind(E, N) {
   const t = find(E, N);
   if (t?.k && old(E, N)) return 6;
-  if (!t?.k) return 0;
+  if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
   return t.s ? (shore(t, E, N) > 0 ? (dry(E, N) ? 3 : 9) : k === 9 ? 3 : k) : k;

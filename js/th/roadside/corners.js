@@ -64,10 +64,17 @@ function lane(C, m, main, a, D) {
     if (at > 0 && at < a.l.len && g.free(...p, 0.6) && g.free(...q, 0.6)) {
       g.take(...p, 1);
       g.take(...q, 1);
-      C.say('gate', 'strip', ...beside(at, 0), out - Math.PI / 2, { village: villageName(C.ME + m.x, C.MN + m.y, C.where) });
+      C.say('gate', 'strip', ...beside(at, 0), out - Math.PI / 2, {
+        village: villageName(C.ME + m.x, C.MN + m.y, C.where),
+        gate: true,
+      });
     }
   } else if (C.town && a.l.lit && D.is(C.old ? 0.2 : 0.3)) {
-    const [x, y, b] = main.l.beside(main.s + (D.is(0.5) ? 1 : -1) * (a.l.half + 4.5), D.is(0.5) || main.l.gap ? 1 : -1, main.l.half + 1.55);
+    const [x, y, b] = main.l.beside(
+      main.s + (D.is(0.5) ? 1 : -1) * (a.l.half + 4.5),
+      D.is(0.5) || main.l.gap ? 1 : -1,
+      main.l.half + 1.55,
+    );
     if (g.claim(x, y, 1.2, 2)) {
       C.stand('winStand', x, y, b, D);
       for (let i = 0; i < 4; i++) {
@@ -76,7 +83,8 @@ function lane(C, m, main, a, D) {
       }
     }
   }
-  if (a.l.c < 5.5) C.plate(a.l, a.s + a.way * (main.l.half + 2.4), -a.way, C.town ? 'townRound' : 'signStop', C.town ? 9 : 6, 0.9);
+  if (a.l.c < 5.5)
+    C.plate(a.l, a.s + a.way * (main.l.half + 2.4), -a.way, C.town ? 'townRound' : 'signStop', C.town ? 9 : 6, 0.9);
 }
 // the name of a village where its lamps begin
 export function entrances(C) {
@@ -85,9 +93,11 @@ export function entrances(C) {
     for (const way of [1, -1]) {
       const e = way > 0 ? 0 : l.x.length - 1,
         s = (d) => (way > 0 ? d : l.len - d);
-      if (!C.lines.some((o) => !o.lit && [0, o.x.length - 1].some((i) => Math.hypot(o.x[i] - l.x[e], o.y[i] - l.y[e]) < 0.6))) continue;
+      if (!C.lines.some((o) => !o.lit && [0, o.x.length - 1].some((i) => Math.hypot(o.x[i] - l.x[e], o.y[i] - l.y[e]) < 0.6)))
+        continue;
       const [x, y, t] = l.at(s(8), way * (l.half + 2));
-      if (C.ground.claim(x, y, 1, 1.2)) C.say('village', 'strip', x, y, t - (way * Math.PI) / 2, { village: villageName(C.ME + l.x[e], C.MN + l.y[e], C.where) });
+      if (C.ground.claim(x, y, 1, 1.2))
+        C.say('village', 'strip', x, y, t - (way * Math.PI) / 2, { village: villageName(C.ME + l.x[e], C.MN + l.y[e], C.where) });
       C.plate(l, s(24), way, 'signRound', 1, 1.2);
       C.plate(l, s(44), way, 'signWarn', 43, 1.3);
     }

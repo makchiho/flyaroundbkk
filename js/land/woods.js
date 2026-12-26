@@ -33,6 +33,21 @@ const JUNGLE = [
     ['mango', 0.25],
     ['fig', 0.15],
   ];
+// What people plant round a house: bananas and flowering shrubs beside the wall, fruit trees and coconuts for shade a little further off.
+// -> height, kind
+const home = (q, r, h, close) => {
+  if (close && q < 0.3) return [3 + 1.5 * r, s.banana];
+  if (close && q < 0.42) return [1.6 + 1.2 * r, s.shrub];
+  if (q < 0.58) return [8 + 7 * h, s.coconut];
+  if (q < 0.82) return [5 + 4 * h, s.mango];
+  return q < 0.9
+    ? [7 + 5 * h, s.tamarind]
+    : q < 0.94
+      ? [4 + h, s.frangipani]
+      : q < 0.97
+        ? [6 + 3 * h, s.flame]
+        : [10 + 5 * h, s.rain2];
+};
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 export async function woods({ a, b, thin = 1 }) {
   const E0 = H.WEST + a * CELL,
@@ -68,8 +83,12 @@ export async function woods({ a, b, thin = 1 }) {
         q = hash(i, j, 104),
         r2 = hash(i, j, 105),
         k = H.kind(E, N),
-        inland = -H.shoreAt(E, N);
-      if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
+        inland = -H.shoreAt(E, N),
+        yard = !!on && on(E, N) === YARD;
+      if (yard && !(on.trees(E, N) && k === 6)) {
+        // round a house people plant for themselves, whatever grows beyond the fence
+        if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+      } else if (inland < 75 && k !== 11 && k !== 6 && q < 0.75 && H.waterKind(E, N) === 1 && H.slope(E, N) < 0.3) {
         // behind the beach: coconuts, thickest where the sand ends
         if (inland > 7 && r < 0.16 * smooth(75, 14, inland) * smooth(-0.5, 0.3, noise(E / 130, N / 130, 114))) {
           const palm = q < 0.6,
@@ -113,10 +132,9 @@ export async function woods({ a, b, thin = 1 }) {
             put(E, N, q < 0.3 ? 3 + 1.5 * r2 : 9 + 8 * r2, q < 0.3 ? s.banana : q < 0.85 ? s.coconut : s.tamarind, 0.9, r2);
         }
       } else if (k === 6) {
-        // towns bring their own trees with the map (th/map), villages hardly any
-        if (r < 0.012 && on && on(E, N) === YARD) put(E, N, 3 + 7 * q, q < 0.4 ? s.banana : pick(FIELD, r2), 0.9, r2);
-      } else if (on && on(E, N) === YARD) {
-        if (r < 0.03) put(E, N, 3 + 7 * q, q < 0.3 ? s.banana : q < 0.5 ? s.coconut : pick(FIELD, r2), 0.9, r2);
+        // towns bring their own trees with the map (th/map); in a village they are ours, round the houses and between them
+        if (yard || r >= (on && !on.trees(E, N) ? 0.05 : 0)) continue;
+        put(E, N, ...home(q, r2, hash(i, j, 111), false), 0.95, r2);
       } else if (k === 3 || k === 7 || k === 10 || k === 0) {
         if (r < (k === 3 ? 0.03 : 0.012)) put(E, N, 4 + 8 * q, pick(DRY, r2), 1, r2);
       }
@@ -127,7 +145,7 @@ export async function woods({ a, b, thin = 1 }) {
       P = 2.6 * thin;
     for (let N = N0; N < N0 + CELL; N += P)
       for (let E = E0; E < E0 + CELL; E += P) {
-        const k = H.kind(E, N);
+        const k = on && on(E, N) === YARD ? 0 : H.kind(E, N);
         if (k !== 14 && k !== 15 && k !== 16 && k !== 12) continue;
         const f = field(E, N);
         if (f.lane < 2.5) continue;

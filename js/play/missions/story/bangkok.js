@@ -10,7 +10,7 @@ export default [
     self: true, // begins by itself, in the opening flight
     at: 'siam-air',
     who: 'mek',
-    minutes: 4,
+    minutes: 7,
     online: { n: [1, 1] },
     gives: { baht: 100, radio: '77.7' },
     then: 'bkk/stool',
@@ -127,7 +127,7 @@ export default [
     after: ['bkk/sit'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 6,
+    minutes: 4,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 400, outfit: 'apron-red', stamp: 'yaowarat' },
     steps: [
@@ -264,7 +264,7 @@ export default [
     after: ['bkk/stool'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 7,
+    minutes: 12,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 600, car: 'scooter', stamp: 'golden-mount' },
     steps: [
@@ -452,7 +452,8 @@ export default [
     after: ['bkk/camera', 'bkk/wan'],
     at: 'hlp-counter',
     who: 'jaem',
-    minutes: 3,
+    minutes: 1,
+    short: true, // a breath between two parts
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 300, outfit: 'clerk-cap', opens: ['north', 'isan', 'east', 'south'] },
     steps: [

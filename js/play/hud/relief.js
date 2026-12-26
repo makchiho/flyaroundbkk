@@ -21,6 +21,8 @@ const TINT = [
   [38, 59, 50],
   [44, 59, 50],
 ];
+const SEA = TINT[9],
+  fade = (t) => (t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** T: a file of the land; -> { w, h, data } RGBA, north up. n: how many pixels wide */
 export function relief(T, n = 1024) {
   const all = !!T.c.cols,
@@ -79,10 +81,12 @@ export function relief(T, n = 1024) {
         dy = ((up[x + 1] - down[x + 1]) * lift) / side,
         // light from the north-west, half as high as it is far
         l = (1 + (dy - dx) * 0.9) / Math.sqrt(1 + dx * dx + dy * dy),
-        f = (wet * 2 > m ? 1 : Math.min(1.75, Math.max(0.45, l))) / m;
-      data[i] = r * f;
-      data[i + 1] = g * f;
-      data[i + 2] = b * f;
+        f = (wet * 2 > m ? 1 : Math.min(1.75, Math.max(0.45, l))) / m,
+        // the picture of the whole country ends somewhere in the neighbours' land: it fades into the colour round it
+        e = all ? fade(Math.min(x, n - 1 - x, y, h - 1 - y) / (n * 0.045)) : 1;
+      data[i] = r * f * e + SEA[0] * (1 - e);
+      data[i + 1] = g * f * e + SEA[1] * (1 - e);
+      data[i + 2] = b * f * e + SEA[2] * (1 - e);
       data[i + 3] = 255;
     }
     up = here;

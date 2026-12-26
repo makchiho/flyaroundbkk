@@ -5,7 +5,7 @@ export class Ground {
   constructor(half, cover, shut) {
     this.half = half;
     this.N = Math.round(half * 2);
-    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide
     this.cover = cover;
     this.n = cover ? Math.sqrt(cover.length) : 0;
     this.shut = shut;
@@ -14,32 +14,46 @@ export class Ground {
   each(x0, y0, x1, y1, f) {
     const { half, N } = this;
     for (let j = Math.max(0, Math.floor(y0 + half)); j <= Math.min(N - 1, Math.ceil(y1 + half)); j++)
-      for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++) f(j * N + i, i + 0.5 - half, j + 0.5 - half);
+      for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++)
+        f(j * N + i, i + 0.5 - half, j + 0.5 - half);
   }
-  road(ax, ay, bx, by, r) {
-    const l = Math.hypot(bx - ax, by - ay) || 1,
+  road(ax, ay, bx, by, half) {
+    const r = half + 1,
+      l = Math.hypot(bx - ax, by - ay) || 1,
       ux = (bx - ax) / l,
       uy = (by - ay) / l;
     this.each(Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r, (k, x, y) => {
       const t = Math.max(0, Math.min(l, (x - ax) * ux + (y - ay) * uy));
-      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= 1;
+      const q = (x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2;
+      if (q < r * r) this.plan[k] |= q < half * half ? 1 : 8;
     });
   }
-  house(x, y, L, W, a) {
+  // yard: as far out from its walls the ground is the house's own, up to the edge of a road
+  house(x, y, L, W, a, yard = 0) {
     const c = Math.cos(a),
       s = Math.sin(a),
-      r = Math.hypot(L, W) / 2 + 1;
+      r = Math.hypot(L, W) / 2 + 1 + yard;
     this.each(x - r, y - r, x + r, y + r, (k, px, py) => {
       const u = px - x,
         v = py - y;
-      if (Math.abs(u * c + v * s) < L / 2 + 0.4 && Math.abs(v * c - u * s) < W / 2 + 0.4) this.plan[k] |= 2;
+      const out = Math.max(Math.abs(u * c + v * s) - L / 2, Math.abs(v * c - u * s) - W / 2);
+      if (out < 0.4) this.plan[k] |= 2;
+      else if (out < yard && !(this.plan[k] & 9)) this.plan[k] |= 4;
     });
   }
-  // 0 nothing, 1 road, 2 house, -1 outside the cell
+  wall(ax, ay, bx, by) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay));
+    for (let i = 0; i <= n; i++) {
+      const x = ax + ((bx - ax) * i) / (n || 1),
+        y = ay + ((by - ay) * i) / (n || 1);
+      this.each(x - 0.5, y - 0.5, x + 0.2, y + 0.2, (k) => (this.plan[k] |= 2));
+    }
+  }
+  // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell
   look(x, y) {
     const i = Math.floor(x + this.half),
       j = Math.floor(y + this.half);
-    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i];
+    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i] & 7;
   }
   land(x, y) {
     if (!this.n) return 6;
@@ -56,7 +70,8 @@ export class Ground {
       p = Math.floor(y / G);
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++)
-        for (const [a, b, c] of this.taken.get((q + i) * 4096 + p + j) || []) if ((a - x) ** 2 + (b - y) ** 2 < (r + c) ** 2) return false;
+        for (const [a, b, c] of this.taken.get((q + i) * 4096 + p + j) || [])
+          if ((a - x) ** 2 + (b - y) ** 2 < (r + c) ** 2) return false;
     return true;
   }
   take(x, y, r) {
@@ -68,6 +83,14 @@ export class Ground {
         const k = (q + i) * 4096 + p + j;
         this.taken.has(k) ? this.taken.get(k).push([x, y, r]) : this.taken.set(k, [[x, y, r]]);
       }
+  }
+  // does a house stand within d metres behind a thing whose front looks away from it? a: the plan angle of the thing's own x axis
+  home(x, y, a, d) {
+    const u = -Math.sin(a),
+      v = Math.cos(a); // its back
+    for (let t = 1.5; t <= d; t += 2.5)
+      for (const w of [0, -4, 4]) if (this.look(x + u * t + v * w, y + v * t - u * w) & 2) return true;
+    return false;
   }
   // room for something of radius r: no road, no house, nothing else
   free(x, y, r = 0.4) {

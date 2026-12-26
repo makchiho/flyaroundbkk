@@ -12,7 +12,7 @@ export default [
     after: ['bkk/board'],
     at: 'korat-warehouse',
     who: 'khrop',
-    minutes: 7,
+    minutes: 4,
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 900, stamp: 'korat' },
     steps: [
@@ -101,7 +101,7 @@ export default [
     after: ['isan/complete'],
     at: 'nangrong-market',
     who: 'tonkhao',
-    minutes: 6,
+    minutes: 9,
     online: { n: [1, 4], how: 'together' },
     items: ['buriram'],
     gives: { baht: 900, stamp: 'phanom-rung' },
@@ -116,6 +116,7 @@ export default [
         ['tonkhao', 'นาฬิกาบอกว่าเรามีเวลาเหลือเฟือ', 'By this watch we’ve got plenty of time.'],
       ),
       ride('pickup', 'nangrong-market', { as: 'dawn', hour: 5.35, sky: 'clear', with: 'tonkhao' }),
+      leap('rung-low', { by: 'pickup', hour: 5.6, title: ['ตีนเขา', 'At the foot of the volcano', 'พนมรุ้ง / Phanom Rung'] }),
       go('rung-gate', {
         by: 'pickup',
         r: 18,
@@ -139,7 +140,7 @@ export default [
         ],
       }),
       off(),
-      go('rung-stairs', { by: 'foot', r: 5, time: 90, goal: ['วิ่งขึ้นทางเดินหิน', 'Run up the stone avenue'] }),
+      go('rung-stairs', { by: 'foot', r: 5, time: 190, goal: ['วิ่งขึ้นทางเดินหิน', 'Run up the stone avenue'] }),
       scene(
         {
           at: 'rung-stairs',
@@ -167,7 +168,7 @@ export default [
         from: 'rung-axis',
         r: 8,
         hour: 6.13,
-        time: 60,
+        time: 80,
         goal: ['ถ่ายแสงที่ทะลุประตูสิบห้าบาน', 'Catch the light through fifteen doors'],
         music: 'wonder',
       }),
@@ -197,7 +198,7 @@ export default [
     after: ['isan/doors'],
     at: 'yaso-yard',
     who: 'phlu',
-    minutes: 8,
+    minutes: 11,
     online: { n: [1, 4], how: 'versus' },
     items: ['yasothon'],
     gives: { baht: 1200, car: 'etan', stamp: 'yasothon', clue: 'isan' },
@@ -258,7 +259,11 @@ export default [
         'They got it first. With bare hands. ...Medically, we won.',
       ]),
       label('mud'),
-      go('yaso-yard', { by: 'etan', r: 18, goal: ['ขนบั้งไฟกลับไปให้ตาพลุ', 'Take the rocket back to Ta Phlu'] }),
+      leap('yaso-yard', {
+        by: 'foot',
+        hour: 17.2,
+        title: ['บั้งไฟกลับบ้าน', 'The rocket comes home', 'พร้อมโคลนทั้งทุ่ง / with most of the field'],
+      }),
       scene(
         {
           at: 'yaso-yard',

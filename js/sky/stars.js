@@ -34,7 +34,7 @@ void main() {
   float a = mix(textureLod(tSkyP, s, 0.).a, textureLod(tSky, s, 0.).a, uMix), low = .22 / max(d.y, .04);
   if (uMisty > .5) a *= textureLod(tMist, u * .5 + .5, 0.).a;
   // the eye sees by ratios: the scale is pressed together a little, or only a dozen stars would show
-  float m = aS.w + low * .8, I = pow(10., -.30 * m) * smoothstep(uLimit + .4, uLimit - 1.2, m) * a * a * uClear;
+  float m = aS.w + low * .8, I = pow(10., -.28 * m) * smoothstep(uLimit + .4, uLimit - 1.2, m) * a * a * uClear;
   if (I < .0004) return;
   // the air makes them flicker, most of all low down
   float t = uTime * (5. + 3. * fract(aS.x * 91.7)) + aS.y * 700.;
@@ -43,7 +43,7 @@ void main() {
   col *= exp(-low * vec3(.05, .22, .50));
   vR = uSize * (1. + .9 * smoothstep(2.2, -1.2, m));
   gl_PointSize = vR * 2.;
-  vC = col * I * 1.9;
+  vC = col * I * 2.1;
   gl_Position = vec4(u, 0., 1.);
 }
 `;

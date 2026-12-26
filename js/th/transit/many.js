@@ -10,7 +10,11 @@ export function cut(a) {
   const solid = [],
     clear = [];
   for (let i = 0; i < a.index.length; i += 3)
-    (a.aK[a.index[i] * 4] === K.pane ? clear : solid).push(a.index[i], a.index[i + 1], a.index[i + 2]);
+    (a.aK[a.index[i] * 4] >= K.pane && a.aK[a.index[i] * 4] < K.gone ? clear : solid).push(
+      a.index[i],
+      a.index[i + 1],
+      a.index[i + 2],
+    );
   const geo = (index) => {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', attr(a.position, 3));

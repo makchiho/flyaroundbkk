@@ -37,7 +37,8 @@ export const photo = (of, o = {}) => ({ do: 'photo', of, ...o });
 export const sneak = (to, o = {}) => ({ do: 'sneak', to, ...o });
 /** Follow the strength of the radio to where it comes from: no marker on the map, only the needle */
 export const tune = (at, o = {}) => ({ do: 'tune', at, ...o });
-/** Cook along: beats = [[beat, key, 'ไทย', 'English'], ...], key left | up | right | use */
+/** Cook along: beats = [[beat, key, 'ไทย', 'English'], ...], key left | up | right | use;
+ *  rounds: that often, faster every time */
 export const cook = (dish, beats, o = {}) => ({ do: 'cook', dish, beats, ...o });
 /** Wait for an hour of the day; it passes quickly */
 export const until = (hour, o = {}) => ({ do: 'until', hour, ...o });

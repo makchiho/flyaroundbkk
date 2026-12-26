@@ -17,7 +17,7 @@ while (a.length) {
   else views.push(k);
 }
 const { place, build } = await import(`../js/th/${name}/index.js`),
-  P = new Paper({ lon: 100, lat: 14, ...place });
+  P = new Paper({ lon: 100, lat: 14, ...place }, { flat: true });
 await finish(build(P));
 const G = new Shape(o.level),
   want = o.only ? String(o.only).split(',') : null,

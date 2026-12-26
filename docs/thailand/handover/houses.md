@@ -33,8 +33,7 @@ node tools/dev/houses/sheet.mjs calls.json && python3 tools/dev/houses/sheet.py 
 node S/tools/render.js houses out.png --lite --w 800 --h 450 "-5515.6,-1982.7,28,-35,6,3 @10 thonburi"
 node S/tools/render.js houses out.png --lite --w 800 --h 450 "98.9867,18.7883,60,20,10,4 @10 cm-near"
 ```
-Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cost), `doors.mjs` (walks into shops and up stairs; needs `solid.homes`, else it
-only says so), `worker.mjs`, `solid.mjs`, `walk.mjs`. Good places: sois of Thonburi `-5515.6,-1982.7 yaw -35`, `-5859.1,-2021.7 yaw 74`,
+Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cost), `doors.mjs` (walks into shops and up stairs), `worker.mjs`, `solid.mjs`, `walk.mjs`, `page.mjs` (the whole page without a card; all pass). Good places: sois of Thonburi `-5515.6,-1982.7 yaw -35`, `-5859.1,-2021.7 yaw 74`,
 `-6212.6,-2570.7 yaw 180`; Lat Phrao `9294.4,7557.1 yaw 90`, `8714.5,7242.2 yaw 82`; Phuket old town `-232907,-648366`; Chiang Mai old town 98.9867,18.7883.
 
 ## What has been seen, and what never
@@ -45,7 +44,7 @@ only says so), `worker.mjs`, `solid.mjs`, `walk.mjs`. Good places: sois of Thonb
   whole-city view of this branch, dimensions and speed on a real graphics card, a village in Isan (the samples have no tile there now).
 - Measured in Node: near houses 2,500 to 4,900 triangles each in full, 450 to 1,200 plain; 18,600 to 184,000 triangles for all that stands within 110 m; 2 to 55 ms
   a square in the worker on a crowded machine; solids 0.2 ms a square.
-- `doors.mjs` against walk's solid.js: 11,690 walks up to fronts, none through a wall, 24 of 24 stairs climbed.
+- `doors.mjs` with js/play/solid.js: 11,690 walks up to fronts, none through a wall, 24 of 24 stairs climbed.
 
 ## Known faults, worst first
 1. Near houses are not in js/mods.js. Switching on: `import * as houses from './th/houses/near.js';` after signs, and the key `houses` after `signs` in `mods`.
@@ -76,9 +75,8 @@ only says so), `worker.mjs`, `solid.mjs`, `walk.mjs`. Good places: sois of Thonb
 - Reading a country tile in Node takes 2 GB; beside a whole-city picture that got browsers killed. sketch.mjs refuses below 5 GB of free memory.
 
 ## Between the parts
-- `walk`: near.js and signs.js call `solid.homes?.(cell, name, { boxes, rings, solids })`, which came with branch th/walk. Until it is in `thailand`, links.sh warns
-  that `homes` is missing; harmless. When both meet, js/play/cells.js clashes in `house()`: keep the shapes by type (`form`) from here, floor and drop from
-  `ag` as walk does, and for outlines `ag[...+1] % 64`. Then run doors.mjs.
+- `walk`: near.js and signs.js give solids with `solid.homes(cell, name, { boxes, rings, solids })`. It is in `thailand` and merged here; the shapes of plain
+  boxes in js/play/cells.js come from `form()`, their floor and drop from `ag` (for outlines `ag[...+1] % 64`). doors.mjs passes against it.
 - `roadside`: proposed, not answered: before shops the first 2.3 m from the kerb are its verge, before houses everything behind the fence is ours; pumps and
   forecourts of petrol stations are its work, we draw only the roof (use FUEL).
 - `mapdata`: a tile of Isan villages in the samples (there was one near Khon Kaen, map tile 48_63). Uses of buildings come as `T.bu`, `T.pu`.
@@ -93,7 +91,7 @@ only says so), `worker.mjs`, `solid.mjs`, `walk.mjs`. Good places: sois of Thonb
 2. `shot.sh` over all eight streets at 10:00; repair what the near shader does wrong.
 3. Switch near.js on in js/mods.js; the same Thonburi view; walk from 130 m to the door and look for jumps in shape, colour and light.
 4. Measure while walking 1 km (`play.js` prints what each picture cost; `mods.houses.stats`, `tally()` of near.js, `renderer.info`): triangles, calls, ms a frame, memory given back; phones (`Q.near < 2000`: 60 and 24 m).
-5. Merge with `walk`, run doors.mjs, walk into a shop and up to a stilt house in the page.
+5. In the page with play.js: walk into a shop, up the stairs of a stilt house, against a fence, through a gate.
 6. Dusk and night: open shops, lamps, curtains, somebody behind them; rain on roofs and wet floors before the shops.
 7. Faults 3 to 5: grain, bare side walls, barge boards; then stains below sills, moss at the foot of walls, faded posters on shutters.
 8. Something that moves in every soi: ceiling fans, washing in the wind, a television's flicker, steam above the noodle pots, a cat on a wall.

@@ -23,7 +23,7 @@ async function around(x, z, r = 700) {
       for (const [cell, D] of await tile(id)) {
         towers(D, GX + cell.cx * S, -(GY + cell.cy * S), S); // as js/massing.js does on the page
         for (const f of hooks.cell) f(cell, D);
-        lines.push({ D, x: GX + (cell.cx + 0.5) * S, z: -(GY + (cell.cy + 0.5) * S) });
+        lines.push({ cell, D, x: GX + (cell.cx + 0.5) * S, z: -(GY + (cell.cy + 0.5) * S) });
       }
     }
 }
@@ -152,6 +152,29 @@ for (const [name, p] of Object.entries(PLACES)) {
   for (let u = 0; u < 400 && !bank; u++) if (solid.wet(x + u, z) === null) bank = u;
   const p = solid.push(x + bank - 0.2, z, 0.5, -2.5, 1.5);
   assert(p[2] && Math.hypot(p[0], p[1]) > 0.1, 'who swims comes to the bank');
+  // a house and one with an outline are there with their rooms, and plain again
+  const { cell, D } = lines.find((l) => l.D.a?.length && l.D.poly?.n?.length && Math.hypot(l.x - x, l.z - z) < 2500),
+    mid = [GX + (cell.cx + 0.5) * S, -(GY + (cell.cy + 0.5) * S)],
+    i = [...Array(D.a.length / 4).keys()].map((k) => k * 4).find((k) => D.b[k + 1] > 80 && D.a[k + 2] > 300 && D.a[k + 3] > 300 && !(D.b[k + 3] >> 8)), // prettier-ignore
+    hx = (D.a[i] / 65535 - 0.5) * S,
+    hz = (0.5 - D.a[i + 1] / 65535) * S,
+    [ox, oz] = [D.poly.p[0], D.poly.p[2]],
+    inside = () => solid.push(mid[0] + hx, mid[1] + hz, 0.3, 1, 1.5)[2] > 0,
+    edge = () => solid.push(mid[0] + ox, mid[1] + oz, 0.3, 1, 1.5)[2] > 0;
+  const solids = [1, hx, hz, 1, 1, 0.3, -0.2, 0.2, 0, hx + 1, hz, 0.1, 1, 0, 0, 3];
+  solid.load(mid[0] + hx, mid[1] + hz, 30);
+  solid.load(mid[0] + ox, mid[1] + oz, 30);
+  const full = solid.stat.shapes;
+  assert(inside() && edge(), 'plain houses are solid');
+  assert(solid.homes(cell, 'a', { boxes: [i], rings: [0], solids }));
+  assert.equal(solid.stat.shapes, full, 'two out, two in');
+  assert(!inside(), 'one can stand in the room');
+  assert.equal(solid.ground(mid[0] + hx, mid[1] + hz, 0.3).kind, 'wood');
+  assert(solid.ray(mid[0] + hx, 1.5, mid[1] + hz, mid[0] + hx + 2, 1.5, mid[1] + hz) < 0.5, 'thin walls stop the view');
+  solid.homes(cell, 'a', { boxes: [i], solids: [] });
+  assert(!inside() && edge(), 'the other one is back');
+  solid.homes(cell, 'a', null);
+  assert(inside() && solid.stat.shapes === full, 'and both');
   // a hut turned by 30 degrees with a door, a stair and a post
   const X = x + 5000,
     Z = z;

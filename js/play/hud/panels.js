@@ -11,7 +11,7 @@ import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
 import * as todo from './todo.js';
-import { together, wardrobe } from './rooms.js';
+import { together, wardrobe, stories, departures } from './rooms.js';
 const body = document.body.classList;
 export let open = null; // 'map' | 'menu' | 'photo'
 /** h = { me, S, ctx, hud } from index.js */
@@ -70,10 +70,8 @@ export function panels({ me, S, ctx, hud }) {
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online })[
-        w
-      ]?.() ?? true,
-    pages: { together, wardrobe }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board })[w]?.() ?? true, // prettier-ignore
+    pages: { together, wardrobe, stories, departures }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},
     map: () => showMap(),
@@ -119,6 +117,8 @@ export function panels({ me, S, ctx, hud }) {
   onHand('menu', () => showMenu());
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
+  // a picture taken together (js/play/online/): the count has reached nought, everybody's camera goes off by itself
+  play.on('photo', (o) => o?.inn && me.out && !open && (showPhoto(), cam?.snap()));
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {
@@ -131,7 +131,7 @@ export function panels({ me, S, ctx, hud }) {
   });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
-  S.root.querySelector('.h-quit').onclick = () => todo.jobs.quit();
+  S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());
   onTongue(() => (map?.words(), cam?.words()));
   // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
   function setPicture(v) {

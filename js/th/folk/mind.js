@@ -7,6 +7,7 @@
 //   world: nearby(eye, R, f(a, i, place, distance)), round(a, i, later) -> [x, y, z], rows(key) -> a, wake(a, i, up),
 //          who(a, i) -> see cast.js, me -> { x, y, z, vx, vz, yaw, on: 'foot' | 'ride' | '', size: [half width, half length] },
 //          push(x, z, r, y, h, out), height(x, z, y), heard(person, topic)   somebody has a reason to say something
+//          wall(x, y, z) -> [x, z, yaw] a dry place by a wall and the way to look from there, or null
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
@@ -101,6 +102,7 @@ export class Minds {
       p.z += dz;
       if (p.eyes) ((p.eyes[0] += dx), (p.eyes[2] += dz));
       if (p.ring) ((p.ring[0] += dx), (p.ring[1] += dz));
+      if (p.roof) ((p.roof[0] += dx), (p.roof[1] += dz));
     }
   }
   step(dt, now = clock.time()) {
@@ -145,11 +147,20 @@ export class Minds {
     p.calm = max(0, p.calm - dt);
     p.held = max(0, p.held - dt);
     if (p.act && LAST[p.act] && p.t > LAST[p.act]) p.act = null;
+    if (p.ridden) {
+      // on the back of a pick-up (aboard.js), which takes them along
+      if (this.sign === 'wave' && !p.answered && p.d < 18 && !p.act)
+        ((p.answered = true), p.do('wave'), p.see(me.x, me.y + 1.5, me.z, 3));
+      if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
+      p.fresh = false;
+      return;
+    }
     this.answer(p, dt, me);
 
     // ---- how fast, and how far behind ----
+    this.shelter(p, dt);
     const rounds = p.a && p.mode < 1.5,
-      stop = p.with || p.held > 0 || p.ring || (p.act && FIXED.has(p.act)),
+      stop = p.with || p.held > 0 || p.ring || p.roof || (p.act && FIXED.has(p.act)),
       want = stop ? 0 : p.lag > 0.02 ? HURRY : 1;
     p.tempo += (want - p.tempo) * ease(4, dt);
     if (rounds) p.lag = max(0, p.lag + dt * (1 - p.tempo));
@@ -169,7 +180,12 @@ export class Minds {
     let gx = goal[0],
       gz = goal[1];
     if (p.ring) ((gx = p.ring[0] - bx), (gz = p.ring[1] - bz));
-    const quick = goal[2] || (p.ring ? 1.3 : 0.9); // metres a second
+    else if (p.roof && !goal[2]) {
+      ((gx = p.roof[0] - bx), (gz = p.roof[1] - bz));
+      p.dry = hypot(p.x - p.roof[0], p.z - p.roof[1]) < 0.5;
+      if (p.dry) watch = p.roof[2];
+    }
+    const quick = goal[2] || (p.ring ? 1.3 : p.roof ? 2.6 : 0.9); // metres a second
     let dx = gx - p.off[0],
       dz = gz - p.off[1];
     const l = hypot(dx, dz) || 1e-9,
@@ -197,12 +213,12 @@ export class Minds {
       const moving = p.speed > 0.22;
       p.go += ((moving ? 1 : 0) - p.go) * ease(7, dt);
       let to = watch ?? p.home;
-      if (rounds) {
+      if (rounds && !p.roof) {
         const [ax, , az] = w.round(p.a, p.i, 0.25 - p.lag);
         to = hypot(ax - bx, az - bz) > 0.02 ? atan2(ax - bx, -(az - bz)) : p.yaw;
       }
       if ((p.with || p.facing) && p.go < 0.6) to = atan2(me.x - p.x, -(me.z - p.z));
-      else if (p.speed > 0.5 && (p.ring || !rounds) && s > 0.3) to = atan2(mx, -mz);
+      else if (p.speed > 0.5 && (p.ring || p.roof || !rounds) && s > 0.3) to = atan2(mx, -mz);
       if (p.fresh) p.yaw = to;
       p.yaw = turnTo(p.yaw + clamp(turnTo(to - p.yaw) * ease(6, dt), -5 * dt, 5 * dt));
       p.steps += (p.speed * dt) / max(0.5, p.stride || 1.35);
@@ -210,6 +226,18 @@ export class Minds {
     }
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     this.idle(p, now);
+  }
+  // caught by the rain without an umbrella: more than half of them run to the nearest wall with a roof's edge over it and wait there
+  shelter(p, dt) {
+    const wet = this.wx === 'rain' || this.wx === 'storm';
+    if (p.roof) {
+      if (!wet && (p.wait -= dt) < 0) ((p.roof = null), (p.dry = false));
+    } else if (!wet) p.tried = false;
+    else if (!p.tried && !p.ridden && p.a && p.mode < 1.5 && !p.brolly && !p.with) {
+      p.tried = true;
+      if (dice(p.dice, 61) < 0.6) p.roof = this.world.wall?.(p.x, p.y, p.z) ?? null; // [x, z, the way to look]
+      p.wait = 2 + 9 * dice(p.dice, 62);
+    }
   }
   // ---- what they do when nothing happens: the same for every player who looks ----
   idle(p, now) {

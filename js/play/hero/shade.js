@@ -36,7 +36,7 @@ precision highp float;
 ${SKINNING}
 uniform mat4 uRoot;  // turns, scales, and moves to the person's place as seen from the eye
 uniform vec3 uCam, uCol[16], uAlt[16];
-uniform float uPat[16];
+uniform float uPat[16], uBare;  // uBare 1: without the head, for the view through its eyes
 varying vec3 vP, vN, vQ, vNb, vT;
 varying vec2 vUv;
 varying vec4 vI;  // openness, metres to the hem, extra, looseness
@@ -64,6 +64,7 @@ void main() {
   vec3 v = -normalize(p) * R * transpose(mat3(m));
   vT = vStuff == 13 ? R * (aTurnA.xyz * mat3(m)) : v;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
+  if (uBare > .5 && (vSlot == 2 || vSlot == 3 || vSlot == 10 || vSlot == 11 || (vSlot >= 14 && position.y > 1.46))) gl_Position = vec4(0., 0., 2., 1.);
 }
 `;
 export const CAST_VS = `
@@ -155,12 +156,12 @@ void main() {
     // brows: a band that rises, bends and thins out, made of short strokes
     float t = (X - .0115) / .038, mid = .0205 + uFace2.y + .0068 * sin(clamp(t, 0., 1.) * 2.35) - .0035 * t * t, half_ = .0044 * uFace2.x * smoothstep(-.03, .12, t) * smoothstep(1.06, .45, t);
     float slant = X * 1.6 + (h.y - mid) * mix(.35, -1.5, smoothstep(.0, .5, t));
-    float hairs = noise(vec2(slant * 5.2, (h.y - mid) * .8 + X * .4), px * 5.) + .5;
+    float hairs = noise(vec2(slant * 5.2, (h.y - mid) * .8 + X * .4), px * 5.) * .6 + noise(vec2(slant * 14., (h.y - mid) * 2.1 + X), px * 14.) * .75 + .5;
     brow = smoothstep(half_ * 1.25, half_ * .35, abs(h.y - mid)) * step(.03, h.z) * smoothstep(.12, .62, hairs + .32 * smoothstep(half_, 0., abs(h.y - mid)));
     brow *= smoothstep(-.06, .10, t) * smoothstep(1.08, .85, t);
     // lips
-    float m = min(X / uFace.x, 1.), k = pow(max(1. - m * m, 0.), .6), y0 = -.0718 - .0014 * exp(-pow(X / .0055, 2.)) + .0029 * m * m, dy = h.y - y0;
-    float up = .0071 * uFace.y * k * (1. - .16 * exp(-pow(X / .0034, 2.)) + .12 * exp(-pow((X - .0068) / .0042, 2.))), lo = .0092 * uFace.y * k;
+    float m = min(X / uFace.x, 1.), k = pow(max(1. - pow(m, 2.4), 0.), .72), y0 = -.0722 - .0011 * exp(-pow(X / .0052, 2.)) + .0005 * exp(-pow((X - .0095) / .006, 2.)) + .0011 * smoothstep(.45, 1., m), dy = h.y - y0;
+    float up = .0082 * uFace.y * k * (1. - .17 * exp(-pow(X / .0034, 2.)) + .1 * exp(-pow((X - .0066) / .0045, 2.))) * (1. - .18 * m), lo = .0101 * uFace.y * k * (1. - .12 * m);
     lip = h.z > .055 && X < uFace.x ? smoothstep(up * 1.12 + .0004, up * .8, dy) * smoothstep(-lo * 1.1 - .0006, -lo * .8, dy) : 0.;
     pink = .55 * exp(-pow((X - .040) / .019, 2.) - pow((h.y + .030) / .017, 2.)) * smoothstep(.02, .05, h.z) + .5 * exp(-pow(X / .014, 2.) - pow((h.y + .036) / .014, 2.)) * smoothstep(.06, .085, h.z);
     pink = pink * (.5 + uFace2.w) - .35 * exp(-pow((X - .030) / .017, 2.) - pow((h.y + .014) / .006, 2.)) * smoothstep(.05, .06, h.z);
@@ -178,6 +179,7 @@ void main() {
   alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.38, .75 * dots, smoothstep(.0009, .0003, px)), 0., .8));
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
   alb = mix(alb, uBrow, brow * .86);
+  if (head) alb = mix(alb, uBrow * .5, vI.z / 255.);  // the roots of the lashes, and the dark between the lips
   rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
@@ -214,13 +216,13 @@ void main() {
   gVis = 0.;
   gWet = 0.;
   // light that has been under the skin comes out red, and most where the surface turns away
-  vec3 a3 = pow(vec3(ao), vec3(.62, .95, 1.1));
+  vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.34, .13, .075);
   vec3 dif = clamp((mix(vec3(n1), vec3(n0), vec3(.75, .35, .2)) + wrap) / (1. + wrap), 0., 1.);
   dif *= mix(dif, vec3(1.), .55);
-  vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.62, .92, 1.));
+  vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.76, .95, 1.));
   c += alb * uSunCol * dif * vis * sh;
   // ears, fingers and the wings of the nose let the sun through
   float thin = vSlot == 3 && !eye ? 1. : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
@@ -350,7 +352,9 @@ void main() {
   float fine = smoothstep(.0009, .0002, px), mid = smoothstep(.004, .0010, px);
   vec2 u = vUv;
   float n1 = noise(u * 3.1, px * 3.1), n2 = noise(u * vec2(23., 9.) + .2, px * 23.);
-  if (k == 2) {          // jersey: fine ribs, soft
+  if (k == 2) {          // jersey: fine ribs, soft; it pulls slantwise from the armpits and lies in shallow folds over the waist
+    float sag = smoothstep(1.16, .98, vQ.y), pull_ = smoothstep(.16, .0, distance(vec2(abs(vQ.x), vQ.y), vec2(.165, 1.27)));
+    h += (noise(vec2(u.x * 2.1 + u.y * 1.3, u.y * 4.6), px * 4.6) * (.0010 + .0030 * sag) + noise(vec2(abs(vQ.x) * 5.5 + vQ.y * 6.5, abs(vQ.x) * 1.3 - vQ.y * 1.1), px * 6.) * .0042 * pull_) * (shoe ? 0. : 1.);
     h += (sin(u.x * 5200.) * .00006 + sin(u.y * 5200. + 3. * sin(u.x * 2600.)) * .00003) * smoothstep(.0004, .0001, px);
     alb *= 1. + .06 * n1 + .05 * n2 * mid;
     through = .10;
@@ -453,18 +457,18 @@ void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008;
   V /= d;
-  float kind = vI.z, v = vUv.y, id = vI.y * 4000.;
+  float kind = vI.z, v = vUv.y, id = kind < .5 ? 0. : vI.y * 4000.;
   if (!gl_FrontFacing) N = -N;
   vec2 u = kind < .5 ? vUv * vec2(1., 1.) : vec2(vUv.x * .0075 + id * .0131, v * .2);
   float s1 = noise(vec2(u.x * 7., v * .35 + id * .11), px * 7.), s2 = noise(vec2(u.x * 27., v * .9 + .3), px * 27.);
   float strand = s1 * 1.1 + s2 * .9, a = 1.;
-  if (kind > 1.5) a = smoothstep(.0, .12, .55 - abs(fract(u.x * 900.) - .5 + (v - .5) * .3) * 1.15 - v * .42);
-  else if (kind > .5) a = smoothstep(-.05, .25, strand + .62 - .75 * smoothstep(.55, 1., v) - .85 * smoothstep(.35, 1., abs(vUv.x)));
-  else a = smoothstep(.0, .3, strand + .25 + (vI.w - .22) * 3.4);
+  if (kind > 1.5) a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u.x * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
+  else if (kind > .5) a = smoothstep(-.05, .25, strand + .66 - .95 * smoothstep(.35, 1., v) - .85 * smoothstep(.3, 1., abs(vUv.x)));
+  else a = smoothstep(.0, .3, strand + .25 + (vI.y - .006) * 90.);
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
   vec3 T = normalize(vT + N * strand * .12 + 1e-5);
-  vec3 alb = vCol * (1. + 1.1 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
+  vec3 alb = vCol * (1. + .7 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
   alb = mix(alb, alb * .45, uSoaked);
   float ao = clamp(vI.x, 0., 1.) * mix(1., .72 + .6 * strand, .8), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   float self = own(vP - uCam, N, .008);
@@ -476,10 +480,10 @@ void main() {
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);
   float g1 = pow(max(1. - t1 * t1, 0.), mix(45., 90., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 12.);
   float front = clamp(nl * 1.3 + .25, 0., 1.);
-  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.030 + .05 * uSoaked) + g2 * .30 * sqrt(alb) * .35));
+  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.018 + .05 * uSoaked) + g2 * .07 * sqrt(alb)));
   // the sky leaves a band of light as well
   vec3 R = normalize(reflect(-V, normalize(N + T * (.25 * strand))));
-  c += envMap(R, .55) * (.012 + .10 * pow(1. - max(dot(N, V), 0.), 4.)) * ao * (1. + strand) * 1.6;
+  c += envMap(R, .55) * (.008 + .06 * pow(1. - max(dot(N, V), 0.), 4.)) * ao * (1. + strand);
   c += alb * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 6.) * .8 * mix(.2, 1., self);
   gl_FragColor = vec4(c, 1.);
 }

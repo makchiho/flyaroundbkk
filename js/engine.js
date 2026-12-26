@@ -461,7 +461,6 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
-  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -480,8 +479,10 @@ export const PULL = 0.0045; // roads on hilly ground are drawn this share of the
 // Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
 const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
   stay = (...a) => {
-    const o = add(...a);
+    const [g, , sm, ro = 0, name] = a,
+      o = add(...a);
     here(o.a, o.b);
+    if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
     return o;
   };
 export { here, stay, slide, settled };
@@ -529,6 +530,7 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
       else {
         o.steps[0][1] = o.g = o.a.geometry = q;
         if (o.b) o.b.geometry = q;
+        g.heir = q; // the same shape, packed
         g.dispose();
       }
     });
@@ -1695,7 +1697,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away };
+    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
@@ -2019,6 +2021,7 @@ export function frame(dt, focus, dist) {
   const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
+  for (const f of hooks.draw) f(dt);
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;
   drawMirror(focus, cut || Q.keen);

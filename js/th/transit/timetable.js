@@ -13,25 +13,27 @@ const PULL = 0.32; // m/s2, the same for braking, or time would not mirror
 export const LOOP = 460; // metres of second track where trains meet
 
 // how fast the line allows: curves, and the ends of the line
-export function limits(course, top, side = 0.62, slow = null) {
-  const n = Math.ceil(course.len / STEP) + 1,
+export function limits(course, top, side = 0.62, slow = null, least = 5, step = STEP) {
+  const n = Math.ceil(course.len / step) + 1,
     v = new Float32Array(n);
-  for (let i = 0; i < n; i++) v[i] = Math.min(top, Math.max(5, Math.sqrt(side * Math.abs(course.bend(i * STEP, 25)))));
+  for (let i = 0; i < n; i++) v[i] = Math.min(top, Math.max(least, Math.sqrt(side * Math.abs(course.bend(i * step, step / 2)))));
   if (slow)
-    for (const [a, b, m] of slow) for (let i = Math.floor(a / STEP); i <= b / STEP && i < n; i++) v[i] = Math.min(v[i], m);
+    for (const [a, b, m] of slow) for (let i = Math.floor(a / step); i <= b / step && i < n; i++) v[i] = Math.min(v[i], m);
+  v.step = step;
   return v;
 }
 // one run from a standstill at a to a standstill at b, no faster than lim * f and top: entries [s, v, seconds since a]
 function run(lim, a, b, f, top) {
-  const s = [a],
-    i0 = Math.floor(a / STEP) + 1;
-  for (let i = i0; i * STEP < b - 1; i++) if (i * STEP > a + 1) s.push(i * STEP);
+  const step = lim.step,
+    s = [a],
+    i0 = Math.floor(a / step) + 1;
+  for (let i = i0; i * step < b - 1; i++) if (i * step > a + 1) s.push(i * step);
   s.push(b);
   const n = s.length,
     v = new Float64Array(n),
     t = new Float64Array(n);
   for (let i = 1; i < n - 1; i++) {
-    const cap = Math.min(top, lim[Math.min(lim.length - 1, Math.round(s[i] / STEP))]) * f;
+    const cap = Math.min(top, lim[Math.min(lim.length - 1, Math.round(s[i] / step))]) * f;
     v[i] = Math.min(cap, Math.sqrt(v[i - 1] ** 2 + 2 * PULL * (s[i] - s[i - 1])));
   }
   for (let i = n - 2; i > 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * PULL * (s[i + 1] - s[i])));
@@ -194,6 +196,18 @@ export function plan(course, stations, rules) {
     back: rules.single ? n : 0, // turns from setting out to setting out again
   };
 }
+// A voyage from the first of these stops to the last: [{ s, dwell, station }], ends included -> a table that starts at 0 and lasts `total`
+export function voyage(course, stops, rules) {
+  const lim = limits(course, rules.top, rules.side, null, 1.6, rules.step),
+    last = stops.length - 1;
+  let total = 0;
+  for (let i = 0; i < last; i++)
+    total += stops[i].dwell / 2 + run(lim, stops[i].s, stops[i + 1].s, 1, rules.top).t.at(-1) + stops[i + 1].dwell / 2;
+  const T = table(lim, stops.map((q, i) => ({ ...q, meet: i === 0 ? 0 : i === last ? 1 : null })), total, rules.top); // prettier-ignore
+  T.T[0] = 0;
+  T.T[T.T.length - 1] = total;
+  return { ...T, total };
+}
 const mod = (a, n) => ((a % n) + n) % n;
 // where in a table is time t: [s, v, metres a second a second]
 export function lookup(T, t, out = [0, 0, 0]) {
@@ -266,7 +280,10 @@ export function where(P, no, way, t, out = [0, 0, 0]) {
   return out;
 }
 // the next departures at a stop: [{ no, way, kind, at: when it leaves, in: seconds until then }]
-export function departures(P, s, t, count = 6) {
+export const departures = (P, s, t, count = 6) => calls(P, s, t, count, false);
+/** the same for those that come in: in = seconds until it stands there */
+export const arrivals = (P, s, t, count = 6) => calls(P, s, t, count, true);
+function calls(P, s, t, count, come) {
   const out = [];
   P.tables.forEach((T, kind) => {
     const i = T.stops.findIndex((q) => (q.station ? q.station.s === s : Math.abs(q.s - s) < 60));
@@ -281,10 +298,10 @@ export function departures(P, s, t, count = 6) {
       const turn = P.H * m,
         phase = P.phase + q * P.H;
       for (const [way, go, last] of [
-        [1, T.T[b], i === T.stops.length - 1],
-        [-1, -T.T[a], i === 0],
+        [1, T.T[come ? a : b], i === (come ? 0 : T.stops.length - 1)],
+        [-1, -T.T[come ? b : a], i === (come ? T.stops.length - 1 : 0)],
       ]) {
-        if (last) continue;
+        if (last) continue; // nothing leaves from the end of the line, nothing comes to its beginning
         const k = Math.ceil((t - phase - go) / turn);
         for (let c = 0; c < 2; c++) {
           const at = phase + (k + c) * turn + go;
