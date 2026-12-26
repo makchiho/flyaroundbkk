@@ -76,6 +76,28 @@ T.board = async (id, st, o = {}) => {
   T.step();
   return h;
 };
+// on board: lets the clock run until whoever sells things in the aisle stands `from` .. `to` metres before the seat (the way it faces)
+T.vendor = async (from = 1.2, to = 2.6) => {
+  for (let i = 0; i < 500; i++) {
+    const v = index.transit.crowd?.().seller,
+      r = index.transit.riding();
+    if (v && r) {
+      const f = index.transit.me.seat.f * (r.trip.parts[index.transit.me.part].turned ? -1 : 1),
+        x = v[0] - play.me.x,
+        z = v[2] - play.me.z,
+        d = (x * Math.cos(r.at.a) - z * Math.sin(r.at.a)) * f;
+      if (d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
+        await T.settle(40);
+        await T.run(1, 0.05);
+        return { i, d, seat: index.transit.me.seat, t: T.clock };
+      }
+    }
+    T.clock += 1.5;
+    T.step(0.05);
+    await nap(5);
+  }
+  return 'nobody';
+};
 // where to look while riding: degrees to the right of the way it goes
 T.inside = (right = 0, pit = 0) => {
   const r = index.transit.riding(),

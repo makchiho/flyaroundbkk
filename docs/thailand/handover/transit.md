@@ -15,8 +15,8 @@ believe pictures, not this text.
   with dips at the streets of old Bangkok; `crosses.js` lets country roads come up to the rails (js/roadbed.js, option `pins`).
 - Level crossings: `barrier.js` when they shut (pure), `gates.js` shapes, `crossing.js` on the page: booms one cannot walk through, bell, cars wait (an entry in the
   `zebra` list of js/traffic/net.js with `shut()`). Places in `data/cross.json`, from `pipeline/country/transit_cross.py`.
-- Signals: `lights.js` where and what they show (pure), `signal.js` draws them.
-- People: `riders.js` in the seats, and the seller with `snacks.js`; `waiting.js` who waits and who gets off (pure), `platform.js` puts them there (`folk.put`).
+- Signals: `lights.js` where and what they show (pure), `signal.js` draws them, and the buffer stops at the ends of the lines (list `ENDS`).
+- People: `riders.js` in the seats, and the seller with `snacks.js`; `waiting.js` who waits and who gets off, at stations and piers (pure), `platform.js` puts them there (`folk.put`).
 - `street.js` songthaews and tuk-tuks of the traffic: wave one down, ride along, ask to stop. `together.js` other players in the same carriage (js/play/online).
 - `noise.js` engine, joints and horn. The mode of whoever rides is called **`aboard`**: `ride` belongs to js/play/online/ride.js.
 - `data/` made by `pipeline/country/transit_*`: fetch, rail, water, air (Python), then piers, air, clear (`.mjs`). Each head says how and in which order.
@@ -64,7 +64,7 @@ js/th/roadside/worker.js (nothing on tracks), js/th/folk/index.js (`carried`: fu
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds.
-2. Not built: points, buffer stops, tunnel portals; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
+2. Not built: points, tunnel portals; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
    helicopters and balloons that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
    (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
    as before; decide first whether ours replace them or keep away from them.
