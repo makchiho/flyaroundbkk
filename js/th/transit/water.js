@@ -310,6 +310,15 @@ export class Voyage {
     }
     return out.sort((a, b) => a.in - b.in).slice(0, count);
   }
+  // those that come in there next: in = seconds until it lies at the pier
+  arrivals(station, t, count = 6) {
+    const out = [];
+    for (const c of this.calls) {
+      if (c.station !== station || c.first) continue;
+      for (let no = 0; no < this.boats; no++) out.push({ no, way: c.way, in: (c.come - this.since(no, t) + this.round) % this.round, line: this }); // prettier-ignore
+    }
+    return out.sort((a, b) => a.in - b.in).slice(0, count);
+  }
   // the stops still ahead of a boat, to the end of its way: [{ station, in }]
   ahead(no, way, t) {
     const x = this.since(no, t);

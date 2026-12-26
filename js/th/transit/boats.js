@@ -422,6 +422,8 @@ export function pier(o) {
   const S = new Shape(),
     L = o.long ?? 11,
     D = 6;
+  S.stop(-L, -0.6, 0.1, L, 0.62, D);
+  for (const x of [-L - 0.35, L + 0.35]) for (const z of [0.6, D - 0.6]) S.pole(x, z, 0.24, -2, 3);
   S.ink(K.gear, 0x4a4f4c).box(-L, -0.5, 0.15, L, 0.62, D, 'Y');
   S.ink(K.wood, 0x8a6a48).face([[-L, 0.62, D], [L, 0.62, D], [L, 0.62, 0.15], [-L, 0.62, 0.15]], [[D, -L], [D, L], [0, L], [0, -L]]); // prettier-ignore
   S.ink(K.concrete, 0xd8b13a).box(-L, 0.4, 0.1, L, 0.64, 0.18);
@@ -434,6 +436,7 @@ export function pier(o) {
     }),
   );
   for (const x of [-L + 3.2, 0.4, L - 4.4]) {
+    S.stop(x, 0.62, D - 1.6, x + 2.2, 1.09, D - 1.1);
     S.ink(K.wood, 0xa87a48).box(x, 1.04, D - 1.6, x + 2.2, 1.09, D - 1.1);
     S.ink(K.gear, 0x3a3a38)
       .box(x + 0.1, 0.62, D - 1.55, x + 0.16, 1.04, D - 1.15, 'yY')
@@ -449,6 +452,7 @@ export function pier(o) {
     g = long_ ? 9 : o.jetty,
     up = long_ ? Math.max(2, o.up) : o.up;
   if (long_) jetty(S, D + g, D + o.jetty, up, o.up, 2.2);
+  S.deck([[-1.3, 0.66, D - 0.4], [1.3, 0.66, D - 0.4], [1.3, up, D + g], [-1.3, up, D + g]], 2); // prettier-ignore
   S.ink(K.floor, 0x7f837d).face([[-1.3, 0.66, D - 0.2], [1.3, 0.66, D - 0.2], [1.3, up, D + g], [-1.3, up, D + g]].reverse()); // prettier-ignore
   S.ink(K.gear, 0x5a615c);
   for (const s of [1, -1]) {
@@ -474,6 +478,7 @@ function jetty(S, z0, z1, up, ground, w) {
   for (let i = 0; i < n; i++) {
     const a = z0 + ((z1 - z0) * i) / n,
       b = z0 + ((z1 - z0) * (i + 1)) / n;
+    S.deck([[-w, y(a), a], [w, y(a), a], [w, y(b), b], [-w, y(b), b]]); // prettier-ignore
     S.ink(K.concrete, 0xb4ada0, { seed: i });
     S.face([[-w, y(b), b], [w, y(b), b], [w, y(a), a], [-w, y(a), a]], [[-w, b], [w, b], [w, a], [-w, a]]); // prettier-ignore
     for (const k of [1, -1]) {
@@ -500,6 +505,7 @@ export function slip(o) {
   for (let i = 0; i < n; i++) {
     const a = (o.jetty * i) / n,
       b = (o.jetty * (i + 1)) / n;
+    S.deck([[-w, y(a), a], [w, y(a), a], [w, y(b), b], [-w, y(b), b]]); // prettier-ignore
     S.ink(K.concrete, 0xa59f93, { seed: i });
     S.face([[-w, y(b), b], [w, y(b), b], [w, y(a), a], [-w, y(a), a]], [[-w, b], [w, b], [w, a], [-w, a]]); // prettier-ignore
     for (const k of [1, -1]) {
@@ -531,6 +537,7 @@ export function slip(o) {
   // a roof for those on foot, and the name over the way ashore
   S.put(0, y(o.jetty) - 0.62, o.jetty + 4, 0, () => {
     awning(S, w + 0.6, w + 13, 2.6, 3.6, 0.5, [K.paint, 0x2f6a78], { posts: 4, floor: 0.6, post: [K.gear, 0x44584f], hem: 0.2 });
+    S.stop(w + 0.6, 0, -2.6, w + 13, 0.68, 2.6);
     S.ink(K.floor, 0x8b8d86).box(w + 0.6, 0, -2.6, w + 13, 0.68, 2.6, 'Y');
     for (const x of [w + 2, w + 6, w + 10])
       S.ink(K.wood, 0xa87a48)

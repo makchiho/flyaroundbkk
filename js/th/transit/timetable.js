@@ -280,7 +280,10 @@ export function where(P, no, way, t, out = [0, 0, 0]) {
   return out;
 }
 // the next departures at a stop: [{ no, way, kind, at: when it leaves, in: seconds until then }]
-export function departures(P, s, t, count = 6) {
+export const departures = (P, s, t, count = 6) => calls(P, s, t, count, false);
+/** the same for those that come in: in = seconds until it stands there */
+export const arrivals = (P, s, t, count = 6) => calls(P, s, t, count, true);
+function calls(P, s, t, count, come) {
   const out = [];
   P.tables.forEach((T, kind) => {
     const i = T.stops.findIndex((q) => (q.station ? q.station.s === s : Math.abs(q.s - s) < 60));
@@ -295,10 +298,10 @@ export function departures(P, s, t, count = 6) {
       const turn = P.H * m,
         phase = P.phase + q * P.H;
       for (const [way, go, last] of [
-        [1, T.T[b], i === T.stops.length - 1],
-        [-1, -T.T[a], i === 0],
+        [1, T.T[come ? a : b], i === (come ? 0 : T.stops.length - 1)],
+        [-1, -T.T[come ? b : a], i === (come ? T.stops.length - 1 : 0)],
       ]) {
-        if (last) continue;
+        if (last) continue; // nothing leaves from the end of the line, nothing comes to its beginning
         const k = Math.ceil((t - phase - go) / turn);
         for (let c = 0; c < 2; c++) {
           const at = phase + (k + c) * turn + go;

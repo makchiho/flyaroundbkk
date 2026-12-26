@@ -277,6 +277,7 @@ function offers(dt) {
       if (l && l.high > 0.7) best = { id: 'climb', d: 1, go: () => (play.input.jump = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot') best = { id: 'stand', d: 0, go: walk.stand };
+  else best = modes.get(play.mode)?.offer?.() ?? null;
   play.offer = best;
 }
 

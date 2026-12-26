@@ -1,7 +1,7 @@
 // The lines of the country: their curves, stations and timetables. js/th/transit/data is written by pipeline/country/transit_rail.py.
 // No drawing here, runs in Node: read(name) -> ArrayBuffer brings a file.
 import { Course } from './course.js';
-import { plan, each, departures, where, ahead, LOOP } from './timetable.js';
+import { plan, each, departures, arrivals, where, ahead, LOOP } from './timetable.js';
 
 // what runs, how fast, and where it stops
 const upTo = (r) => (q) => q.rank <= r;
@@ -165,6 +165,9 @@ export class Line {
   }
   departures(station, t, n) {
     return departures(this.plan, station.s, t, n).map((d) => ({ ...d, line: this, train: this.train(d.no, d.way) }));
+  }
+  arrivals(station, t, n) {
+    return arrivals(this.plan, station.s, t, n).map((d) => ({ ...d, line: this }));
   }
   where(no, way, t, out) {
     return where(this.plan, no, way, t, out);

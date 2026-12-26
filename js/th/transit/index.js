@@ -3,6 +3,7 @@
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
+import * as solid from '../../play/solid.js';
 import { old } from '../../land/height.js';
 import { clock } from '../../play/online/clock.js';
 import { hooks, later } from '../../hooks.js';
@@ -187,6 +188,7 @@ function lay(E0, N0, high = 0) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      solid.remove('transit ' + k);
       aloft.remove(k);
       tieList.delete(k);
     }
@@ -249,6 +251,7 @@ async function put(key, l, q) {
 export async function stand(key, name, how, e, n, h, a) {
   const d = await ask('place', { name, how, table: table() });
   if (wanted.get(key) !== 'asked') return;
+  if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
   // turned here once, for the mesh they all share knows no turns
   turn(d, a);
   later(() => {
@@ -316,9 +319,23 @@ export function placeCar(line, way_, s, ahead, half, out) {
   out.h = (ha + hb) / 2;
   out.a = Math.atan2(ny - ny2, ex - ex2);
   out.pitch = Math.atan2(ha - hb, 2 * half);
+  // no track is quite even: a little to this side and that
+  out.roll = way_ * (0.0055 * Math.sin(x / 13.1) + 0.0035 * Math.sin(x / 5.3 + 1) + 0.002 * Math.sin(x / 2.1));
   return out;
 }
-const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0 };
+const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
+/** what is about within r metres of a point of the country: f('train' | 'boat', line, no, way, { s, v } or what placeBoat gives) */
+export function passing(E0, N0, r, t, f) {
+  for (const [l, S] of near.lines) {
+    if (l.city) continue;
+    for (let q = 0; q < S.length; q += 2)
+      l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
+        l.course.at(s, A);
+        if (Math.hypot(A[0] - E0, A[1] - N0) < r) f('train', l, no, way_, { s, v });
+      });
+  }
+  afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));
+}
 function trains(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z),
@@ -346,11 +363,11 @@ function trains(eye, t) {
           const first = i === 0,
             last = i === con.cars.length - 1,
             a = c.turned ? at.a + Math.PI : at.a;
-          let flags = 1;
+          let flags = transit.mine === `${l.id}:${no}:${way_}` ? 5 : 1; // 4: it carries the player
           // lamps are on by day as well, the red ones at the end
           if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
           if (stop) flags |= 16;
-          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, 0, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
+          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, c.turned ? -at.roll : at.roll, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
         }
       });
   }
@@ -373,13 +390,15 @@ function sleepers(eye) {
 }
 
 // ---- life cycle ----
+/** more to do once a frame: f(dt, eye, t) */
+export const parts = [];
 export async function init() {
   const read = (n) => fetch(new URL(n, files)).then((r) => r.arrayBuffer());
   transit.lines = await readLines(read);
   transit.stations = transit.lines.flatMap((l) => l.stations);
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
-  afloat.init({ ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
+  afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
@@ -390,14 +409,19 @@ export async function init() {
   });
   transit.ready = true;
 }
-let turnOf = 0;
+let turnOf = 0,
+  held = null;
+/** the time of this frame, for who moves before the picture does */
+export const hold = () => (held = transit.time());
 export function update(dt, eye) {
   if (!transit.ready) return;
-  const t = transit.time(),
+  const t = held ?? transit.time(),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
   if (turnOf++ % 6 === 0) lay(E0, N0, eye.y);
+  held = null;
+  for (const f of parts) f(dt, eye, t);
   begin(eye);
   trains(eye, t);
   transit.stat.boats = afloat.update(eye, t);

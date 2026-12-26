@@ -38,6 +38,16 @@ export function placeBoat(v, no, t, out = {}) {
   out.roll = 0.03 * rough * Math.sin(t * 0.91 + k * 3);
   return out;
 }
+/** the boats within r metres of a point: f(route, number, place) */
+export function passing(E0, N0, r, t, f) {
+  for (const v of routes)
+    if (inReach(v, E0, N0, r))
+      for (let no = 0; no < v.boats; no++) {
+        placeBoat(v, no, t, here);
+        if (Math.hypot(here.E - E0, here.N - N0) < r) f(v, no, here);
+      }
+}
+const here = {};
 export function update(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z),
@@ -55,7 +65,7 @@ export function update(eye, t) {
       const { livery, seed } = v.look(no),
         x = at.E - O.x,
         z = -at.N - O.z;
-      emit(p, x, at.h, z, at.a, at.pitch, at.roll, livery, at.v < 0.05 ? 17 : 1, seed, at.s % 500, at.astern ? 0.1 : Math.min(1, at.v / v.trade.top)); // prettier-ignore
+      emit(p, x, at.h, z, at.a, at.pitch, at.roll, livery, (at.v < 0.05 ? 17 : 1) + (kit.mine() === `${v.id}:${no}` ? 4 : 0), seed, at.s % 500, at.astern ? 0.1 : Math.min(1, at.v / v.trade.top)); // prettier-ignore
       if (at.v > 0.5 && d < 1500) ripple(eye, x, z, at.a, at.v);
       count++;
     }
