@@ -353,11 +353,15 @@ export function build(P) {
   P.walk([[10, -10], [13, -24], c(-13, 0), c(-12.6, 14), c(0, 15.6), c(12.6, 14), c(12.8, 0)], { width: 2.4, perMetre: 0.11 });
   P.walk([v(-15, 19), v(0, 16.5), v(14, 18), [16, -14], [40, 12], [68, 6]], { width: 2.4, perMetre: 0.1 });
   for (const [[x, z], n, a] of [[v(0, 18), 6, TURN + 180], [c(0, 18.6), 5, TURN + 180], [v(10, 22), 4, 120], [[20, -1], 4], [q(0, 14), 3]]) P.crowd(x, z, n, 2, { turn: a }); // prettier-ignore
-  P.seat([[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; })); // prettier-ignore
+  sit(P, [[-1.2, 1.5], [0.4, 1.9], [1.4, 1.1], [-0.4, 3]].map(([a, b]) => { const [x, z] = v(a, b); return [x, y(...VIHARN) + 1.12, z, TURN + 180]; })); // prettier-ignore
   P.sound('chant', ...[VIHARN[0], 2, VIHARN[1]], { r: 30, gain: 0.45 });
   P.sound('bell', c(-14.4, 5)[0], 1.5, c(-14.4, 5)[1], { r: 40, gain: 0.35 });
   P.sound('birds', 30, 8, -30, { r: 60, gain: 0.4 });
   P.point({ id: 'great-chedi', name: 'The great chedi', local: 'พระมหาธาตุเจดีย์', x: c(0, 15)[0], z: c(0, 15)[1], r: 6, kind: 'shrine', about: 'Finished in 2001, about sixty metres high. Climb the three floors: images given by families of the island, the life of the Buddha on the walls, and on top, under glass, a splinter of bone held to be his.' }); // prettier-ignore
   P.point({ id: 'abbots', name: 'The hall of the abbots', local: 'วิหารหลวงพ่อแช่ม', x: v(0, 13.6)[0], z: v(0, 13.6)[1], r: 5, kind: 'shrine', about: 'Images of three abbots, Chaem, Chuang and Gluam, so thick with gold leaf that their features have grown soft. The first two were healers who set broken bones.' }); // prettier-ignore
   P.point({ id: 'firecrackers', name: 'The oven for firecrackers', local: 'เตาจุดประทัด', x: v(9.6, 20)[0], z: v(9.6, 20)[1], r: 4, kind: 'view', about: 'Whoever sees a wish fulfilled comes back with a string of firecrackers. They are let off in this oven, so that the noise goes up and the paper stays down.' }); // prettier-ignore
+}
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
 }

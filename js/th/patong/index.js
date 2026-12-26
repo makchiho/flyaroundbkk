@@ -122,7 +122,7 @@ export function build(P) {
         const x = -w * 0.1 - c / 2 + 0.4 + i * 0.75, z = -d * 0.52 + 0.75; // prettier-ignore
         rows.push([h.x + x * cos(a) + z * sin(a), y(h.x, h.z) + 0.05 + 0.12 + 0.8, h.z - x * sin(a) + z * cos(a), h.turn + 180 + 30 * (any(h.k, i) - 0.5)]); // prettier-ignore
       }
-      if (rows.length) P.seat(rows);
+      if (rows.length) sit(P, rows);
     }
   // the street from wall to wall
   const LINE = [[22, -18.9, -2.6], [58.7, -15.8, -1.3], [63, -12.6, -1.1], [83.4, -11.6, -0.2], [95.3, -11, 0.4], [111.9, -9.9, 1.2], [112, -19.3, 1.2], [128.5, -18.8, 2], [128.6, -11.8, 2], [147.7, -11.2, 2.9], [155.4, -9.1, 3.4], [162.9, -9.2, 3.8], [163, -15.1, 3.8], [177, -14.3, 5.1], [195, -14, 6.2], [195.4, -14, 16], [208, -14, 16.2], [208.7, -14, 18.4], [224.4, -14, 18], [224.5, -14.2, 8.3], [259, -15.3, 8.3], [277, -16.1, 7], [280.5, -10.1, 7.1], [288, -10.4, 9.6], [312.5, -11.4, 9.6], [330, -11.6, 9.8]]; // prettier-ignore
@@ -366,7 +366,7 @@ export function build(P) {
       const z = -150 + i * 20 + 9 * any(i, 1), x = beach(z, 0.2 + 0.24 * any(i, 2)), n = 2 + floor(any(i, 3) * 4); // prettier-ignore
       for (let k = 0; k < n; k++) { const q = z + (k - (n - 1) / 2) * 0.85, w = x + 0.35 * any(i, k); rows.push([w, y(w, q) + 0.1, q, -(90 + slant) + 24 * (any(k, i) - 0.5)]); } // prettier-ignore
     }
-    P.seat(rows);
+    sit(P, rows);
   }
   P.sound('water', beach(0, 0), -2.5, 0, { r: 70, gain: 0.7 });
   P.sound('water', beach(100, 0), -2.5, 100, { r: 70, gain: 0.7 });
@@ -384,4 +384,8 @@ export function build(P) {
   spot('ring', 'The boxing ring', 'เวทีมวย', W(216.5, 7.6), 5, 'view', 'Muay Thai uses fists, elbows, knees and shins. Before each bout the fighters dance the wai khru to thank their teachers, to pipe and drums.'); // prettier-ignore
   spot('street-food', 'Street food', 'ของกินริมทาง', W(120, -13.4), 4, 'food', 'Roti with banana from the hot plate, grilled squid, mango with sticky rice: supper on foot, while the music comes from every side.'); // prettier-ignore
   spot('long-tails', 'Long-tail boats', 'เรือหางยาว', [beach(41, 0.16), 41], 6, 'view', 'Named for the long shaft that carries the propeller behind the stern, so that it can be lifted over sand and coral. The ribbons at the bow honour the spirit of the boat.'); // prettier-ignore
+}
+/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
+function sit(P, rows) {
+  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
 }
