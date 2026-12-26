@@ -87,6 +87,12 @@ export class Shape {
     this.hard.posts.push(c[0], c[2], r, c[1] + y0, c[1] + y1);
     return this;
   }
+  // a lamp that lights what is round it at night; kind 0: warm globes, 1: a white tube (lamps.js)
+  shine(x, y, z, kind = 0) {
+    const c = (this.m?.T ?? ((q) => q))([x, y, z]);
+    (this.lamps ??= []).push(c[0], c[1], c[2], kind);
+    return this;
+  }
   v(q, n, s = 0, t = 0) {
     if (this.m) {
       q = this.m.T(q);

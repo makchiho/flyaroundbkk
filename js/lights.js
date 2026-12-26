@@ -170,3 +170,4 @@ export function initLights() {
     pool.drop(cell.key);
   });
 }
+export { sets as lampSets }; // for whoever is drawn to them (js/th/animals/)

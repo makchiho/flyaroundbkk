@@ -123,14 +123,15 @@ void main() {
     gl_FragColor = vec4(vec3(0.), a);
     return;
   }
-  // foam: thick at first, then in shreds
-  float t = vT.x / 13.;
-  a *= (1. - smoothstep(.55, 1., e)) * (1. - smoothstep(.1, 1., t)) * smoothstep(0., .25, vT.x);
-  vec2 q = vP.xz * .35;
-  float n = ns(q * .5).r * .6 + ns(q * 1.7 + 3.).g * .4;
-  a *= smoothstep(.30 + .35 * t, .62 + .3 * t, n + .2 * (1. - e));
+  // foam: boiling white at first, then lace that tears, wider and thinner until the sea has closed over it
+  float t = vT.x / 13., r = ns(vP.xz * .55 + 7.).g;
+  vec2 q = vP.xz + (vec2(r, ns(vP.zx * .5).r) - .5) * 1.4;
+  float lace = 1. - abs(ns(q * .45).r * 2. - 1.), fine = 1. - abs(ns(q * 1.9 + 3.).g * 2. - 1.), edge = e + (r - .5) * .9;
+  float n = lace * .55 + fine * .45, thick = (1. - smoothstep(0., .07, t)) * (1. - smoothstep(0., .8, edge));
+  a *= smoothstep(0., .12, vT.x) * (1. - smoothstep(.2, 1., t)) * (1. - smoothstep(.45, 1., edge));
+  a *= max(thick * (.35 + .65 * fine), smoothstep(.56 + .3 * t, .84 + .16 * t, n + .12 * (1. - e)));
   if (a < .004) discard;
-  vec3 c = vec3(.78, .80, .78) * (uSkyCol * .42 + uSunCol * max(uSun.y, 0.) * .3 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
+  vec3 c = vec3(.84, .92, .98) * (uSkyCol * .8 + uSunCol * max(uSun.y, .1) * .5 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
   gl_FragColor = vec4(c * a, a);
 }`;
 let tracks = null,
@@ -352,10 +353,10 @@ function boat(dt, rig, S, m) {
     much = cl((fast - 1) / 7);
   // the churned water behind the stern, two arms from the bow
   const c = on(-L * 0.52, 0);
-  lay('mid', c[0], c[1], c[2], ax, az, W * 0.3, 0.25 + 0.65 * much * min(1, abs(rig.gas) + 0.4), 2, 0, 0.22, 0.8);
+  lay('mid', c[0], c[1], c[2], ax, az, W * 0.42, 0.3 + 0.7 * much * min(1, abs(rig.gas) + 0.4), 2, 0, 0.26, 0.8);
   for (const [key, side] of ARMS) {
     const p = on(-L * 0.1, side * W * 0.5);
-    lay(key, p[0], p[1], p[2], ax * side, az * side, 0.28, 0.75 * much, 2, min(3.4, fast * 0.3), 0.12, 0.8);
+    lay(key, p[0], p[1], p[2], ax * side, az * side, 0.2, 0.8 * much, 2, min(3.4, fast * 0.3), 0.3, 0.8);
   }
   // spray off the bow and from the screw
   for (let k = due('bow', few * much * (4 + fast * 1.4), dt); k-- > 0;) {

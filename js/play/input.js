@@ -10,7 +10,7 @@ export const hands = {
   held: false, // a panel is open: the hands do nothing in the world
   at: 0, // seconds since anything was asked for
   // written by js/play/hud/touch.js
-  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, brake: false, horn: false },
+  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, dash: false, brake: false, horn: false },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
   choose: null, // while somebody waits for an answer: f(1..9 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
@@ -255,7 +255,7 @@ export function read(dt) {
     I.gas = max(I.gas, cl((T.y - 0.12) / 0.75, 0, 1));
     I.back = max(I.back, cl((-T.y - 0.2) / 0.7, 0, 1));
   }
-  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || (P && (P.v(5) > 0.4 || P.v(10) > 0.4 || P.v(7) > 0.4)));
+  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || T.dash || (P && (P.v(5) > 0.4 || P.v(10) > 0.4 || P.v(7) > 0.4)));
   I.brake = !!(K('Space') || T.brake || (P && P.v(0) > 0.4));
   I.horn = !!(K('KeyH') || T.horn || (P && P.v(1) > 0.4));
   I.ind = K('KeyC') - K('KeyZ') || (K('KeyX') ? 2 : 0);

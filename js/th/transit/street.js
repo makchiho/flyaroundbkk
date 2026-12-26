@@ -1,10 +1,12 @@
-// Songthaews and tuk-tuks of the street, to wave down and ride along in: they drive where the traffic takes them (js/traffic/sim.js), and stop
+// Songthaews, tuk-tuks and the old open buses of the street, to wave down and ride along in: they drive where the traffic takes them (js/traffic/sim.js), and stop
 // when one asks. While the player sits in one, the traffic moves on before the camera is set, not after it, so that
 // nothing trembles.
 import { play } from '../../play/index.js';
 import { SPECS } from '../../play/vehicles-specs.js';
 import { O } from '../../land/frame.js';
-import { transit } from './index.js';
+import { transit, poolFor } from './index.js';
+import { emit } from './many.js';
+import { SEATS, WALK, FLOOR, DOOR } from './bus.js';
 import { aboard, off } from './ride.js';
 const { cos, sin, hypot, abs, min, max, PI } = Math,
   SOFT = 1.9; // how hard it brakes for somebody at the roadside, m/s2
@@ -23,7 +25,13 @@ const KIND = {
     model: { half: 1.5, side: 0.7, floor: 0.36, open: true, seats: bench('tuktuk'), walk: [[-0.5, -0.45, -0.3, 0.45]], doors: null, door: [-0.4, 0.45] }, // prettier-ignore
   },
 };
-const kindOf = (v) => (v.k === 'tuk' ? KIND.tuk : v.k === 'pickup' && v.vr === 2 ? KIND.pickup : null);
+KIND.bus = {
+  label: { th: 'รถเมล์', en: 'Bus' },
+  name: 'bus', // its passengers are those of js/th/transit/riders.js
+  model: { half: 5.9, side: 1.2, floor: FLOOR, open: true, seats: SEATS, walk: WALK, doors: null, door: DOOR },
+};
+const kindOf = (v) =>
+  v.k === 'bus' ? (v.vr === 1 ? KIND.bus : null) : v.k === 'tuk' ? KIND.tuk : v.k === 'pickup' && v.vr === 2 ? KIND.pickup : null;
 let Tr = null, // js/traffic.js
   folk = null,
   mine = null, // the vehicle one sits in
@@ -43,18 +51,19 @@ function free(v, seats) {
 }
 function trip(v) {
   const k = kindOf(v),
-    model = { ...k.model, seats: free(v, k.model.seats) },
+    model = k.name ? k.model : { ...k.model, seats: free(v, k.model.seats) },
     W = { v: 0, E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
   return {
     kind: 'road',
-    key: `road ${++count}`,
+    // the same people sit in a bus when one gets on again
+    key: k.name ? `road bus ${Math.floor(v.sd * 1e6)}` : `road ${++count}`,
     car: v,
     line: { id: 'road', stations: [], en: k.label.en, th: k.label.th },
     no: count,
     way: 1,
     label: k.label,
     to: NOWHERE,
-    parts: [{ name: 'road', model, at: 0, turned: false }],
+    parts: [{ name: k.name ?? 'road', model, at: 0, turned: false }],
     roll: (dt) => Tr.roll(dt),
     when: () => (alive(v) ? body(v, W) : null),
     place: (i, w, out) => Object.assign(out, w),
@@ -100,7 +109,7 @@ function beside(v = mine ?? wants?.v) {
   const c = cos(v.an),
     s = sin(v.an),
     d = v.W / 2 + 0.75,
-    back = v.k === 'tuk' ? -0.2 : -v.wb / 2 - 0.6;
+    back = v.k === 'bus' ? DOOR[0] : v.k === 'tuk' ? -0.2 : -v.wb / 2 - 0.6;
   return { x: (v.x + v.rx) / 2 + c * back - s * d, z: -((v.y + v.ry) / 2 + s * back + c * d), y: v.h, yaw: PI / 2 - v.an };
 }
 const ask = () => (off_ = true);
@@ -122,11 +131,34 @@ export function take(v) {
   if (!aboard(trip(v), { part: 0, seat: true })) mine = null;
   go(v);
 }
+const W0 = { v: 0, E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
+/** the bus one sits in, with an inside; that of the traffic stays away meanwhile */
+export function draw() {
+  if (mine?.k !== 'bus') return;
+  const p = poolFor('bus', 0);
+  mine.own = !!p;
+  if (!p) return;
+  const w = body(mine, W0);
+  emit(
+    p,
+    w.E - O.x,
+    w.h,
+    -w.N - O.z,
+    w.a,
+    w.pitch,
+    w.roll,
+    0,
+    5 | (mine.br > 0.5 ? 8 : 0),
+    mine.sd * 255,
+    (mine.run ?? 0) % 500,
+    0,
+  );
+}
 /** once a frame */
 export function update(dt) {
   if (!Tr) return;
   const T = play.mode === 'aboard' ? transit.riding()?.trip : null;
-  if (mine && T?.car !== mine) (go(mine), (mine = null), (off_ = false));
+  if (mine && T?.car !== mine) (go(mine), (mine.own = false), (mine = null), (off_ = false));
   if (mine && off_) stop(mine);
   if (!wants) return;
   const { v } = wants;
@@ -158,6 +190,7 @@ export async function init() {
     if (play.mode !== 'foot') return null;
     const q = near(m, 38);
     if (!q) return null;
+    if (q.v.k === 'bus') poolFor('bus', 0); // so that it is there when one gets on
     const { v } = q,
       k = kindOf(v),
       b = beside(v),

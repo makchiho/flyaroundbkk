@@ -4,6 +4,7 @@
 //     top(s): height of the rails above the sea; ground(s, left): of the land so many metres to the left of the line
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
+import { bored } from './grade.js';
 export const TIE = 0.62; // metres from sleeper to sleeper
 const RAIL = 0.535; // from the middle of a track to that of a rail, metre gauge
 const DECK = 3.4; // from this height above the ground a line runs on a viaduct and not on a bank
@@ -66,6 +67,14 @@ export function stretch(line, a, b, top, ground) {
         R1 = at(s1, B[2] ?? B[0], B[1]);
       S.face([R, R1, L1, L], [[s0, w ? w : B[0]], [s1, w ? w : B[2] ?? B[0]], [s1, w ? -w : A[2] ?? A[0]], [s0, w ? -w : A[0]]]); // prettier-ignore
     };
+    if (how === 'tunnel' && bored(line).some(([p, q]) => s1 > p && s0 < q)) {
+      // the lining, from the right foot over the crown to the left
+      const ring = [[-2.35, -0.7], [-2.5, 0.6], [-2.5, 2.6]]; // prettier-ignore
+      for (let k = 1; k < 8; k++) ring.push([-2.5 * Math.cos((k / 8) * Math.PI), 2.6 + 2.6 * Math.sin((k / 8) * Math.PI)]);
+      ring.push([2.5, 2.6], [2.5, 0.6], [2.35, -0.7]);
+      S.ink(K.concrete, 0x3b3733, { light: 1 });
+      for (let k = 0; k + 1 < ring.length; k++) strip(ring[k], ring[k + 1]);
+    }
     if (theirs(line, (s0 + s1) / 2)) {
       // somebody else has laid the ground flush with the rails, or built the bridge
     } else if (how === 'bank' || how === 'tunnel') {
@@ -210,6 +219,10 @@ function columns(line, a, b, top, ground, S, at) {
       );
     }
   }
+  for (const [p, q] of bored(line)) {
+    if (p >= a && p < b) here(p, () => mouth(S));
+    if (q >= a && q < b) here(q, () => S.put(0, 0, 0, Math.PI, () => mouth(S)));
+  }
   for (const [p, q] of line.trestles || []) {
     for (let s = Math.ceil(Math.max(a, p) / 4.5) * 4.5; s < Math.min(b, q); s += 4.5)
       here(s, () => bent(S, low(s, 3), low(s, -3)));
@@ -225,6 +238,60 @@ function columns(line, a, b, top, ground, S, at) {
       S.loft([ring(g, 0.9, 1.1), ring(-4.2, 0.9, 1.1), ring(-2.3, 1.0, 1.9)]);
     });
   }
+}
+// the mouth of a tunnel, seen by who comes along +x: a wall of dressed stone with a horseshoe in it, a ledge on top and wings into the slope
+function mouth(S) {
+  const W = 7.5,
+    H = 7.6,
+    n = 12,
+    arch = [[-2.35, -0.7], [-2.5, 0.6], [-2.5, 2.6]]; // prettier-ignore
+  for (let k = 1; k < n; k++) arch.push([-2.5 * Math.cos((k / n) * Math.PI), 2.6 + 2.6 * Math.sin((k / n) * Math.PI)]);
+  arch.push([2.5, 2.6], [2.5, 0.6], [2.35, -0.7]);
+  // straight out from the middle of the arch to the edge of the wall
+  const out = arch.map(([z, y]) => {
+    const dz = z,
+      dy = y - 2.2,
+      t = Math.min(W / Math.max(Math.abs(dz), 1e-3), dy > 0 ? (H - 2.2) / Math.max(dy, 1e-3) : 1e3);
+    return dy <= 0 ? [Math.sign(z) * W, y] : [dz * t, 2.2 + dy * t];
+  });
+  const wall = (inner, outer) => {
+    for (let k = 0; k + 1 < inner.length; k++) {
+      const q = [inner[k], inner[k + 1], outer[k + 1], outer[k]];
+      S.face(
+        q.map(([z, y]) => [-0.6, y, z]),
+        q,
+      );
+    }
+  };
+  // the corners between the two edges
+  const lap = [[-W, 2.2], ...out.filter(([, y]) => y > 2.2), [W, 2.2]]; // prettier-ignore
+  S.ink(K.concrete, 0x9a9184);
+  wall(arch, out);
+  for (let k = 0; k + 1 < lap.length; k++)
+    if (Math.abs(lap[k][0]) === W && lap[k + 1][1] === H) S.face([[-0.6, H, lap[k + 1][0]], [-0.6, H, -W], [-0.6, lap[k][1], -W]]); // prettier-ignore
+    else if (Math.abs(lap[k + 1][0]) === W && lap[k][1] === H) S.face([[-0.6, lap[k + 1][1], W], [-0.6, H, W], [-0.6, H, lap[k][0]]]); // prettier-ignore
+  // the thickness of the arch, a ring of long stones round it, the ledge
+  S.ink(K.concrete, 0x6f685e);
+  for (let k = 0; k + 1 < arch.length; k++) S.face([[-0.6, arch[k][1], arch[k][0]], [0.4, arch[k][1], arch[k][0]], [0.4, arch[k + 1][1], arch[k + 1][0]], [-0.6, arch[k + 1][1], arch[k + 1][0]]]); // prettier-ignore
+  S.ink(K.concrete, 0xb0a797);
+  for (let k = 0; k < n; k++) {
+    const a = ((k + 0.06) / n) * Math.PI,
+      b = ((k + 0.94) / n) * Math.PI,
+      p = (r, w) => [-r * Math.cos(w), 2.6 + (r + 0.1) * Math.sin(w)],
+      q = [p(2.52, a), p(2.52, b), p(3.15, b), p(3.15, a)];
+    S.face(q.map(([z, y]) => [-0.68, y, z]));
+  }
+  S.box(-0.95, H - 0.1, -W - 0.2, 0.3, H + 0.35, W + 0.2);
+  S.ink(K.concrete, 0x8f8779);
+  for (const m of [1, -1]) {
+    S.box(-0.9, -0.9, m > 0 ? W - 1 : -W, 0.2, H - 0.1, m > 0 ? W : -W + 1);
+    // the wings hold back the sides of the cutting
+    const z = m * W,
+      e = m * (W + 5),
+      q = [[-0.6, -0.9, z], [-9, -0.9, e], [-9, 1.6, e], [-0.6, H - 0.4, z]]; // prettier-ignore
+    S.face(m > 0 ? q : q.slice().reverse()).face(m > 0 ? q.slice().reverse() : q);
+  }
+  S.stop(-0.6, -0.7, 2.5, 0.4, H, W).stop(-0.6, -0.7, -W, 0.4, H, -2.5);
 }
 function girders(S, w, d) {
   for (const k of d > 0.5 ? [1, -1] : [0])

@@ -1,6 +1,7 @@
 // Off the page: reads the lines, works out their timetables and builds the shapes. Asked by index.js: { id, what, ... } -> { id, ... }
 import { readLines } from './lines.js';
 import { CARS } from './cars.js';
+import { bus } from './bus.js';
 import { BOATS, pier, slip } from './boats.js';
 import { Voyage } from './water.js';
 import { AIRCRAFT } from './planes.js';
@@ -17,7 +18,7 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS },
+const MODELS = { bus: { make: bus }, ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS },
   PLACES = { ...STATIC, pier, slip, crossing };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
@@ -29,7 +30,7 @@ const field = (id) =>
 const pack = (S) => {
   const a = S.arrays();
   return [
-    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra, solid: S.solid },
+    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra, solid: S.solid, lamps: S.lamps },
     [a.position, a.normal, a.aC, a.aK, a.aS, a.index].map((q) => q.buffer),
   ];
 };
