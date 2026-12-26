@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { geo } from '../../js/land/frame.js';
-import { mapIndex, has, mapTile, fileOf } from '../../js/land/mapfiles.js';
+import { mapIndex, has, mapTile, fileOf, unpack } from '../../js/land/mapfiles.js';
+import { bytes } from '../../js/data.js';
 
 const base = (process.argv[2] || new URL('../../th', import.meta.url).pathname) + '/map/';
 globalThis.fetch = async (url) => new Response(await readFile(url)); // files instead of a server
@@ -28,7 +29,10 @@ async function look(lon, lat) {
   assert(t.bu.every((v) => v < 14) && t.pu.every((v) => v < 14), 'a use nobody knows');
   const spots = t.c.reduce((s, c) => s + (c[8] || 0), 0);
   for (const k of ['sx', 'sy', 'sk', 'sq']) assert.equal(t[k].length, spots, k);
-  assert(t.sk.every((v) => v > 0 && v < 12), 'a point of no known kind');
+  assert(
+    t.sk.every((v) => v > 0 && v < 12),
+    'a point of no known kind',
+  );
   assert(t.sq.every((v) => v <= t.names.length) && t.rq.every((v) => v <= t.names.length), 'names');
   assert.equal(
     t.rn.reduce((s, n) => s + n, 0),
@@ -83,6 +87,44 @@ for (const [what, lon, lat, least, road] of places) {
   console.log(`  ${what}: tile ${q.a}_${q.b} in ${fileOf(q.a, q.b)}.png, ${q.sum}, highest ${h.at(-1)} m, ${q.t.bytes} bytes`);
 }
 assert(!has(4, 6), 'Bangkok has its own tiles');
+// Bangkok's own tiles and the country's: every square along the seam has one of the two, and no road stands in both
+const own = (a, b) => a > 0 && a < 14 && b >= 0 && b < 11 && !(b === 0 && a >= 12);
+for (let a = 0; a < 14; a++) for (let b = 0; b < 12; b++) assert.equal(has(a, b), !own(a, b), `tile ${a}_${b}`);
+const middles = (t, a, b) => {
+  const out = [];
+  for (let k = 0, i = 0, p = 0; k < 16; k++)
+    for (let n = t.c[k][5]; n--; i++) {
+      const x = [],
+        y = [];
+      for (let m = t.rn[i]; m--; p++) {
+        x.push((a * 4 + (k % 4)) * 1250 + 625 + t.rx[p] / 10);
+        y.push((b * 4 + (k >> 2)) * 1250 + 625 + t.ry[p] / 10);
+      }
+      for (let j = 1; j < x.length; j++)
+        for (let u = 0.25; u < 1; u += 0.5) out.push([x[j - 1] + (x[j] - x[j - 1]) * u, y[j - 1] + (y[j] - y[j - 1]) * u]);
+    }
+  return out;
+};
+let same = 0,
+  all = 0;
+for (const [a, b, c, d] of [
+  [0, 5, 1, 5],
+  [6, 11, 6, 10],
+  [11, 11, 11, 10],
+]) {
+  const here = middles(await mapTile(a, b), a, b),
+    there = new Set(
+      middles(unpack(await bytes(new URL(`../../data/t${c}_${d}.png`, import.meta.url).pathname)), c, d).map(
+        (q) => q.map(Math.round) + '',
+      ),
+    );
+  for (const [x, y] of here) {
+    all++;
+    if (there.has([Math.round(x), Math.round(y)] + '')) same++;
+  }
+}
+assert(same < all / 1000, `${same} of ${all} points of roads along the seam are drawn twice`);
+console.log(`  the seam to Bangkok: ${same} of ${all} points of roads twice`);
 assert(!has(-60, 0), 'nothing in the Andaman sea');
 assert.equal(await mapTile(-60, 0), null);
 // neighbours in the same file cost nothing

@@ -22,6 +22,7 @@ Nothing large is kept on disk: every source is read by the parts a block needs.
 - `map_base.py` places, borders, writing files; `map_fetch.py` Overture by its groups of rows; `map_ways.py` numbers and lanes of the roads
 - `map_buildings.py` height, kind, use, colour of every building: height from the map, else its floors, else measured from space in towns, else what is
   usual for such a building; kinds from use, size, shape, neighbours and the street it stands on
+- `map_rim.py` the seam to Bangkok's own tiles (`city()` in `map_base.py` says which those are): roads that cross it are drawn once
 - `map_roads.py` centre lines, widths, bridges in one piece; `map_trees.py` trees in towns; `map_signs.py` points beside the road
 - `map_places.py` names; `map_famous.py` the hundred sights everybody knows, their importance written down by hand
 - `map_tiles.py` packs all that; `map_far.py` what is seen from far away; `map_space.py` reads the satellite pictures
