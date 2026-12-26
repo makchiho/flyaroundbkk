@@ -5,6 +5,8 @@ import { PROVINCES, FAMOUS, REGION } from './thailand.js';
 import { hands, tilt } from '../input.js';
 import { play } from '../index.js';
 import { desk } from './desk.js';
+import { cards } from './jobs.js';
+import { DISHES } from './jobs-data.js';
 const el = (tag, o = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const k in o)
@@ -235,6 +237,29 @@ export function passport(box) {
       );
     sights.append(list);
     book.append(sights);
+    // the postcards whose picture was taken, as small prints
+    const C = cards.filter((c) => kept.cards[c.id]);
+    if (C.length)
+      book.append(
+        el(
+          'section',
+          {},
+          el('h3', { textContent: t('cards') }, el('small', { textContent: ` ${C.length} / ${cards.length}` })),
+          el(
+            'div',
+            { className: 'prints' },
+            ...C.map((c) => {
+              const [date, src] = kept.cards[c.id];
+              return el('figure', {}, el('img', { src, alt: '' }), el('figcaption', { textContent: own(c.name) }, el('small', { textContent: day(date) }))); // prettier-ignore
+            }),
+          ),
+        ),
+      );
+    const D = DISHES.filter((d) => kept.food[d[0]]);
+    const menu = el('ul', { className: 'sights' });
+    for (const d of [...DISHES].sort((a, b) => !!kept.food[b[0]] - !!kept.food[a[0]]))
+      menu.append(el('li', { className: kept.food[d[0]] ? 'got' : '', textContent: own([d[1], d[2]]) }));
+    book.append(el('section', {}, el('h3', { textContent: t('food') }, el('small', { textContent: ` ${D.length} / ${DISHES.length}` })), menu)); // prettier-ignore
   };
   draw();
   if (!shapes) desk.areas().then((a) => a && ((shapes = a.provinces), box.isConnected && draw())).catch(() => {}); // prettier-ignore
@@ -274,6 +299,7 @@ export function todo(box, api) {
     box.append(
       el('div', { className: 'at-hand' }, el('b', { textContent: now.title }), el('p', { textContent: now.words }), el('button', { type: 'button', className: 'word', textContent: t('give_up'), onclick: () => (api.quit(), api.close()) })), // prettier-ignore
     );
+  if (!now && !offers.some((o) => o.near)) box.append(el('p', { className: 'lead', textContent: t('no_jobs') }));
   const list = el('ul', { className: 'cards' });
   for (const o of offers) {
     const b = el('button', { type: 'button', className: 'main', textContent: o.button || t('accept') });

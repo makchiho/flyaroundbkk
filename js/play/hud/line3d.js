@@ -148,7 +148,10 @@ export class Line {
             dy = b[1] - a[1],
             l = hypot(dx, dy) || 1;
           y = this.height(first + k, y);
-          for (const [q, side] of [[0, -1], [1, 1]]) {
+          for (const [q, side] of [
+            [0, -1],
+            [1, 1],
+          ]) {
             const o = (k * 2 + q) * 3;
             this.p[o] = p[0] - O.x + (dy / l) * side * 0.55;
             this.p[o + 1] = y + 0.09;
@@ -173,7 +176,11 @@ export class Line {
       const x = g.E - O.x,
         z = -g.N - O.z,
         d = hypot(g.E - me.E, g.N - me.N);
-      this.at.uAt.value.set(x, d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1) ?? { y: land.at(x, z) }).y : land.at(x, z), z);
+      this.at.uAt.value.set(
+        x,
+        d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1) ?? { y: land.at(x, z) }).y : land.at(x, z),
+        z,
+      );
       this.at.uR.value = g.r ? min(9, g.r * 0.5) : 4;
     }
     this.at.uA.value += (1 - this.at.uA.value) * (1 - exp(-dt * 3));

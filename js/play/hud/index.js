@@ -17,6 +17,7 @@ import { Line } from './line3d.js';
 import { Over } from './over.js';
 import { talkBox } from './talk.js';
 import { storyBoard } from './story.js';
+import { folks } from './folks.js';
 const { hypot, round, abs, max, min } = Math,
   body = document.body.classList;
 let ctx = null,
@@ -25,6 +26,7 @@ let ctx = null,
   line = null,
   box = null,
   board = null,
+  crowd = null, // people and players round you
   pads = null;
 // the player in country metres: what every part of the interface goes by
 export const me = { E: 0, N: 0, y: 0, yaw: 0, look: 0, speed: 0, mode: 'map', out: false, by: 'foot' };
@@ -73,6 +75,7 @@ export async function init(c) {
   box = talkBox(S.root);
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  crowd = folks({ S, hud });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
   Object.assign(hud, panels({ me, S, ctx, hud }));
@@ -145,15 +148,25 @@ async function look(now) {
     const first = !told;
     told = key;
     S.caption(w.district, own(w.province), first ? 4 : 5);
-    play.tell('place', p);
+    play.tell('district', p);
   }
   const r = own(w.road);
   if (r !== toldRoad) ((toldRoad = r), (roadAt = now));
   S.road(w.road || w.district, w.road ? area : own(w.province));
 }
 
+// a mission asks for the way to a place; when it is over, so is that
+let shownTo = '';
+function shown(r) {
+  const key = r ? [r.E, r.N].map(round).join() : '';
+  if (key === shownTo) return;
+  if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
+  else if (way.goal?.hold) stop();
+  shownTo = key;
+}
+
 // ---- once a frame ----
-let side = null,
+let side = null, // what a mission has written at the side
   quiet = false,
   slow = 0;
 export function update(dt) {
@@ -192,7 +205,11 @@ export function update(dt) {
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
   side = board.draw(hud.story);
-  if (!hud.story) box.show(hud.talk, hud.talk?.pick);
+  shown(hud.story?.ui?.route);
+  if (!hud.story?.ui.line && !hud.story?.ui.ask) {
+    const q = hud.talk || crowd.talk();
+    box.show(q, q?.pick);
+  }
   hud.over.draw(me);
   if (kept.set.mini) mini.draw(sight(), dt);
   if ((slow -= dt) > 0) return;
@@ -216,6 +233,7 @@ function sight() {
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
   for (const m of hud.marks) M.push(m);
+  if (play.online) M.push(...crowd.marks());
   if (hud.story) M.push(...board.marks(hud.story));
   else if (me.out) M.push(...todo.marksOf());
   return view;
@@ -239,7 +257,7 @@ function words(now) {
   const o = play.offer,
     verb = !o ? '' : o.say ? own(o.say) : o.id === 'in' && own(o) ? t('in_name', { name: own(o) }) : t(o.id);
   S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : '');
-  pads.show(play.mode, verb);
+  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb);
   // the next corner
   const n = way.now;
   if (way.goal && n?.step) {
