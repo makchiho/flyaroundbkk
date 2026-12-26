@@ -98,7 +98,7 @@ export function face(f) {
     n = melt(n, bar(x, y, z, 0, -0.0425, 0.0955, 0, -0.0478, 0.0835, 0.0034, 0.0036), 0.006);
     s = melt(s, n, 0.0095);
     s += 0.0008 * N2((x - 0.0204 * ns) / 0.003, (y + 0.0425) / 0.008) * ss(0.068, 0.076, z); // groove round the wing
-    s = carve(s, bar(x, y, z, 0.0068 * ns, -0.0425, 0.0905, 0.0082 * ns, -0.0482, 0.0862, 0.0022, 0.0034), 0.002); // nostrils
+    if (!f.plain) s = carve(s, bar(x, y, z, 0.0068 * ns, -0.0425, 0.0905, 0.0082 * ns, -0.0482, 0.0862, 0.0022, 0.0034), 0.002); // nostrils
     // the lid over the ball, with its fold, deep or hardly there
     if (hypot(x - E[0], y - E[1], z - E[2]) < 0.035) {
       const [up, down, q] = lids(x),

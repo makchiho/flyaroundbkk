@@ -234,6 +234,13 @@ void main() {
   float nail = vSlot == 1 ? smoothstep(150., 200., vI.z) : 0.;
   alb = mix(alb, sqrt(alb) * vec3(.74, .55, .46), palm * .45);
   alb *= 1. + (mottle * vec3(.16, .25, .28) + noise(flat_ * 27., px * 27.) * vec3(.10, .17, .19));
+  if (head) {
+    // the nostrils, too small for the corners of a face further off
+    vec2 q = (vec2(X, h.y) - vec2(.0078, -.0462)) / vec2(.0040, .0021);
+    float hole = smoothstep(1.25, .55, length(q)) * step(.076, h.z);
+    alb *= 1. - .78 * hole;
+    ao *= 1. - .85 * hole;
+  }
   alb = mix(alb, alb * vec3(1.10, .80, .76), clamp(pink, -1., 1.));
   alb = mix(alb, mix(alb, vec3(.62, .36, .30), .45) * 1.12, nail);
   // the backs of finger joints, veins on hands and forearms, a mole here and there
@@ -298,19 +305,24 @@ void main() {
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
   c += lamplight(alb, M, V, vP, eye ? .25 : rough, .028, eye ? lid : ao, eye ? .6 : .35, 1.);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
-  vec3 wrap = eye ? vec3(.1) : vec3(.34, .13, .075);
+  vec3 wrap = eye ? vec3(.1) : vec3(.25, .12, .08);
   vec3 dif = clamp((mix(vec3(n1), vec3(n0), vec3(.75, .35, .2)) + wrap) / (1. + wrap), 0., 1.);
   dif *= mix(dif, vec3(1.), .55);
   vec3 vis = eye ? vec3(self * lid) : pow(vec3(self), vec3(.76, .95, 1.));
   c += alb * uSunCol * dif * vis * sh;
+  // skylight goes under the skin too and comes back warm: a face in the shade is dim, but never grey
+  if (!eye) {
+    vec3 am = mix(uGndCol, uSkyCol, N.y * .5 + .5);
+    c += alb * a3 * (vec3(1.15, .66, .46) * dot(am, vec3(.3, .55, .15)) - am * .3);
+  }
   // ears, fingers and the wings of the nose let the sun through
   float thin = vSlot == 3 && !eye ? clamp(.6 + 1.1 * mottle, .25, 1.) : vSlot == 1 ? .42 * smoothstep(.6, .5, abs(vNb.y)) : head ? .18 * smoothstep(.085, .092, h.z) : 0.;
-  c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .30 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
+  c += sqrt(alb) * vec3(1., .16, .07) * uSunCol * sh * thin * .24 * clamp(-n0 * .8 + .25, 0., 1.) * mix(.4, 1., self);
   float f = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
   c += uSunCol * sh * self * f * (eye ? ggx(N, V, uSun, .09) * lid : .62 * ggx(M, V, uSun, rough) + .38 * ggx(M, V, uSun, rough * .62)) * mix(.4, 1., ao);
   if (eye) {
     float fr = .025 + .6 * pow(1. - max(dot(N, V), 0.), 5.);
-    c += envMap(reflect(-V, N), .12) * fr * lid * vI.x * 1.2;
+    c += envMap(reflect(-V, N), .12) * fr * lid * lid * vI.x * .8;
   }
   gl_FragColor = vec4(c, 1.);
 }
@@ -443,7 +455,7 @@ void main() {
   } else if (k == 3) {   // linen: thicker threads here and there, crumpled
     float a = noise(vec2(u.x * .7, u.y * 31.), px * 31.), b = noise(vec2(u.x * 31., u.y * .7) + .4, px * 31.);
     alb *= 1. + (.16 * a + .13 * b) * mid + .05 * n1;
-    h += (a + b) * .00012 * mid + noise(u * 5.3, px * 5.3) * .0022 + noise(u * 11. + .5, px * 11.) * .0009;
+    h += (a + b) * .00012 * mid + noise(vec2(u.x * 5.3, u.y * 2.1), px * 5.3) * .0011 + noise(u * 11. + .5, px * 11.) * .00035;
     through = .22;
     rough = .80;
   } else if (k == 4) {   // denim: a slant of white and blue, worn where it rubs
@@ -486,8 +498,9 @@ void main() {
   } else if (k == 10) { metal = 1.; rough = .32; fuzz = 0.; }
   else if (k == 11) { rough = .06; f0 = .08; fuzz = 0.; }
   else if (k == 12) {    // webbing
-    h += sin(u.y * 3100.) * .0002 * mid;
-    alb *= 1. - .12 * mid * (sin(u.y * 3100.) * .5 + .5);
+    float web = sin(u.y * 3100.) * smoothstep(.0008, .0003, px);
+    h += web * .0002;
+    alb *= .94 - .06 * web;
     rough = .7;
     fuzz = .1;
   }

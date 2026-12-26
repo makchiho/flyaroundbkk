@@ -140,7 +140,7 @@ class Dresser {
         n,
       ).map((p, i, all) => {
         const free = pts[round((i / (all.length - 1)) * (pts.length - 1))][3],
-          c = this.cling(p, off);
+          c = this.cling(p, off + (this.deep ?? 0));
         return free ? { p, n: c.n } : c;
       }),
       // evened out, so that it does not follow every fold below
@@ -332,7 +332,7 @@ function sheet(rows, cols, f, { flip = false, round: closed = false } = {}) {
 const HOLD = [['head', 1]];
 // rows of [size (1 = round the skull), height over the eyes, brim: metres outward]; a: 0 in front
 const HATS = {
-  cap: { rows: [[0.02, 0.137], [0.34, 0.133], [0.64, 0.119], [0.86, 0.094], [0.98, 0.064], [1.03, 0.036], [1.03, 0.029], [0.97, 0.034]], peak: 0.074, stuff: 'linen' },
+  cap: { rows: [[0.02, 0.1245], [0.4, 0.122], [0.7, 0.112], [0.89, 0.092], [0.985, 0.065], [1.015, 0.038], [1.015, 0.03], [0.96, 0.035]], peak: 0.074, stuff: 'linen' },
   bucket: { rows: [[0.02, 0.136], [0.6, 0.134], [0.84, 0.122], [0.95, 0.085], [1.0, 0.045], [1.0, 0.04, 0.012], [1.0, 0.012, 0.042], [1.0, 0.008, 0.041], [0.97, 0.036]], stuff: 'linen' },
   sun: { rows: [[0.02, 0.142], [0.5, 0.139], [0.82, 0.121], [0.97, 0.08], [1.02, 0.045], [1.02, 0.036, 0.03], [1.02, 0.02, 0.085], [1.02, 0.013, 0.108], [1.02, 0.01, 0.107], [0.98, 0.036]], stuff: 'straw', band: true },
   ngob: { rows: [[0.02, 0.178], [0.62, 0.174], [0.8, 0.166], [0.86, 0.15], [1.08, 0.118], [1.2, 0.098, 0.03], [1.2, 0.068, 0.085], [1.2, 0.046, 0.12], [1.2, 0.04, 0.119], [1.18, 0.09, 0.02]], stuff: 'straw' },
@@ -346,7 +346,7 @@ function hat(D, kind) {
     n = h.rows.length - 1,
     tilt = (y, z) => y + 0.13 * z, // lower at the back
     ring = (a, [r, y, out = 0]) => {
-      const x = sin(a) * (r * 0.0885 + out),
+      const x = sin(a) * (r * 0.084 + out),
         z = cos(a) * (r * 0.1105 + out);
       return [x, H + tilt(y, z) - (out ? 0.12 * out * (1 - abs(cos(a))) : 0), z - 0.016];
     },
@@ -373,18 +373,19 @@ function hat(D, kind) {
     D.add(b, STUFF.linen, SLOT.trim, { hold: HOLD, uv: (i) => b.uv[i] });
   }
 }
-// a shirt's collar: up the neck, over, and down to its points
+// a shirt's collar: up the neck, a sharp fold, and down to its two points
 function collar(D, soft) {
-  const cols = D.detail > 0.25 ? 26 : 16,
-    gap = soft ? 0.2 : 0.13,
-    rows = 5;
+  const cols = D.detail > 0.25 ? 28 : 16,
+    gap = soft ? 0.24 : 0.17,
+    rows = 6,
+    long = soft ? 0.8 : 1;
   const base = Array.from({ length: cols + 1 }, (_, j) => {
     const a = mix(gap, TAU - gap, j / cols),
       c = cos(a),
       f = ss(-0.2, 1, c),
-      y = mix(1.492, 1.425, f),
-      q = [sin(a) * 0.073, y, (c > 0 ? 0.088 : 0.05) * c - 0.034 + (y - 1.47) * 0.4],
-      k = D.cling(q, 0.003);
+      y = mix(1.488, 1.424, f),
+      q = [sin(a) * 0.071, y, (c > 0 ? 0.086 : 0.05) * c - 0.034 + (y - 1.47) * 0.4],
+      k = D.cling(q, 0.002);
     return { a, f, p: k.p, i: k.i };
   });
   const like = [],
@@ -393,21 +394,24 @@ function collar(D, soft) {
         { a, f, p, i } = base[j],
         o = [sin(a), 0, cos(a)],
         k = round(v * rows),
-        up = mix(0.03, 0.02, f),
-        point = ss(0.5, 0.95, f), // the tips at the front
+        up = mix(0.03, 0.023, f),
+        point = ss(0.55, 0.98, f), // the tips at the front
         move = (r, y) => [p[0] + o[0] * r, p[1] + y, p[2] + o[2] * r];
       like.push(i);
-      if (k === 0) return move(0, -0.002);
-      if (k === 1) return move(-0.005, up);
-      if (k === 2) return move(0.001, up + 0.003);
-      // over, and down on to the shirt
-      const s = Math.sign(sin(a)) * 0.012 * point,
-        tip = D.cling([p[0] + o[0] * mix(0.024, 0.02, f) + s, p[1] + mix(-0.004, 0.004, abs(cos(a))) - 0.036 * point, p[2] + o[2] * 0.022], 0.0045).p, // prettier-ignore
-        top = move(0.008, up - 0.002);
-      if (k === 3) return top.map((q, e) => mix(q, tip[e], 0.45) + (e === 1 ? 0.003 : o[e] * 0.004));
-      return k === 4 ? tip : tip.map((q, e) => q - o[e] * 0.003 - (e === 1 ? 0.001 : 0));
+      if (k === 0) return move(0, -0.003);
+      if (k === 1) return move(-0.004, up * 0.6);
+      if (k === 2) return move(-0.0035, up);
+      const top = move(0.0005, up + 0.0008);
+      if (k === 3) return top;
+      // down on to the shirt, the points drawn a little outwards
+      const s = Math.sign(sin(a)) * 0.016 * point,
+        far = [p[0] + o[0] * 0.014 + s, p[1] - mix(0.014, 0.026, f) - 0.026 * point * long, p[2] + o[2] * 0.012],
+        tip = D.cling(far, 0.0035).p;
+      if (k === 4) return top.map((q, e) => mix(q, tip[e], 0.5) + o[e] * 0.0035);
+      return k === 5 ? tip : tip.map((q, e) => q - o[e] * 0.0025 - (e === 1 ? 0.0008 : 0));
     });
-  D.add(m, STUFF.linen, SLOT.top, { like, uv: (i) => m.uv[i], ao: (i) => [0.45, 0.8, 1, 1, 0.95, 0.4][(i / (cols + 1)) | 0], hem: (i) => [1, 1, 0.03, 0.012, 0.0005, 0][(i / (cols + 1)) | 0] }); // prettier-ignore
+  const row = (i) => (i / (cols + 1)) | 0;
+  D.add(m, STUFF.linen, SLOT.top, { like, uv: (i) => m.uv[i], ao: (i) => [0.4, 0.6, 0.85, 1, 1, 0.95, 0.35][row(i)], hem: (i) => [1, 1, 1, 0.045, 0.024, 0.0005, 0][row(i)] }); // prettier-ignore
 }
 function buttons(D, from = 1.39, to = 0.93, step = 0.082) {
   D.layer(
@@ -458,6 +462,7 @@ function vest(D) {
     (x, y) => y - 0.93,
   ];
   D.layer(SLOT.top, shape, 0.0075, STUFF.sport, SLOT.gear);
+  D.deep = 0.009; // a strap goes over it
   for (const y0 of [1.03, 1.17]) D.layer(SLOT.top, [...shape, (x, y) => 0.02 - (y - y0), (x, y) => 0.02 + (y - y0)], 0.0088, STUFF.plastic, SLOT.trim); // prettier-ignore
 }
 // woven bands: down the front, round the hem and the sleeves, and round the skirt
@@ -490,14 +495,14 @@ function apron(D) {
         w = mix(0.6, 1.3, ss(1.14, 1.0, y)),
         a = (u * 2 - 1) * w,
         // it hangs from what sticks out most
-        r = max(D.over(max(y, 0.88), a), y < 1.05 ? D.over(1.0, a) : 0, y < 0.9 ? D.over(0.9, a) + (0.9 - y) * 0.05 : 0) + 0.006 + 0.004 * sin(a * 11 + y * 3) * ss(1.0, 0.7, y); // prettier-ignore
+        r = max(D.over(max(y, 0.88), a), y < 1.05 ? D.over(1.0, a) : 0, y < 0.9 ? D.over(0.9, a) + (0.9 - y) * 0.05 : 0) + 0.006 + 0.007 * ss(1.06, 0.96, y) + 0.004 * sin(a * 11 + y * 3) * ss(1.0, 0.7, y); // prettier-ignore
       return [sin(a) * r, y, cos(a) * r - 0.02];
     },
     m = sheet(rows, cols, place),
     near = (i) => {
       const y = m.P[i * 3 + 1],
         x = m.P[i * 3],
-        t = ss(0.97, 0.66, y) * 0.92,
+        t = ss(0.88, 0.6, y) * 0.92,
         up = ss(0.98, 1.24, y),
         l = ss(-0.07, 0.07, x);
       return y > 0.97 ? [['chest', up], ['spine2', (1 - up) * 0.5], ['spine1', (1 - up) * 0.5]] : [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; // prettier-ignore
@@ -512,7 +517,7 @@ function apron(D) {
     }), // prettier-ignore
     hold = (i) => {
       const x = p.P[i * 3],
-        t = ss(0.97, 0.66, p.P[i * 3 + 1]) * 0.92,
+        t = ss(0.88, 0.6, p.P[i * 3 + 1]) * 0.92,
         l = ss(-0.07, 0.07, x);
       return [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; // prettier-ignore
     };
@@ -524,7 +529,7 @@ function apron(D) {
   });
   const z = place(0, 0.02),
     w = place((1.3 - 1.03) / 0.74, 0);
-  D.strap([[-z[0], z[1], z[2]], [-0.085, 1.44, 0.02], [0, 1.5, -0.085], [0.085, 1.44, 0.02], [z[0], z[1], z[2]]].map((q) => [-q[0], q[1], q[2]]), 0.016, SLOT.gear, { stuff: STUFF.linen }); // prettier-ignore
+  D.strap([[z[0], z[1] - 0.012, z[2]], [-0.088, 1.4, 0.075], [-0.082, 1.465, 0.0], [0, 1.5, -0.085], [0.082, 1.465, 0.0], [0.088, 1.4, 0.075], [-z[0], z[1] - 0.012, z[2]]], 0.02, SLOT.gear, { stuff: STUFF.linen }); // prettier-ignore
   D.strap([[w[0], w[1], w[2]], [w[0] * 0.8, 1.035, -0.1], [0, 1.045, -0.16], [-w[0] * 0.8, 1.035, -0.1], [-w[0], w[1], w[2]]], 0.015, SLOT.gear, { stuff: STUFF.linen }); // prettier-ignore
 }
 // ---- before the eyes, over the mouth ----
@@ -556,7 +561,7 @@ function mask(D) {
         y = mix(H - 0.026 - 0.006 * k + 0.004 * ss(0.3, 0, k), H - 0.128 + 0.03 * k * k, v),
         // stretched over nose and chin, so smooth between them
         near = [-0.02, 0, 0.02].map((d) => D.brow(clamp(y + d, H - 0.12, H - 0.026), a)),
-        r = max((near[0] + near[1] + near[2]) / 3, near[1] - 0.001) + 0.0055;
+        r = max((near[0] + near[1] + near[2]) / 3, near[1] - 0.001) + 0.0055 + 0.0035 * ss(0.3, 0, abs(a)) * ss(0.5, 0.2, v);
       return [sin(a) * r, y, cos(a) * r];
     },
     m = sheet(rows, cols, place);

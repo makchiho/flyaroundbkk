@@ -74,8 +74,15 @@ function clean(P) {
     }
   return [E, N];
 }
+// where it points with its main wheels at s and its nose wheel ahead on the same line
+function heading(c, s, nose) {
+  c.at(s, Q);
+  const [e, n] = Q;
+  c.at(Math.min(c.len, s + nose), Q);
+  return Math.atan2(Q[1] - n, Q[0] - e);
+}
 // how fast it goes along a course. v0, v1: at its ends; free(s): the limit there -> { S, V, T, total }
-function pace(c, v0, v1, free, { side = 0.75, up = 0.7, coast = 0 } = {}) {
+function pace(c, v0, v1, free, { side = 0.75, up = 0.7, coast = 0, nose = 0 } = {}) {
   const n = Math.max(2, Math.ceil(c.len / 4)),
     S = new Float64Array(n + 1),
     V = new Float64Array(n + 1),
@@ -84,6 +91,12 @@ function pace(c, v0, v1, free, { side = 0.75, up = 0.7, coast = 0 } = {}) {
   for (let i = 0; i <= n; i++) {
     S[i] = (i / n) * c.len;
     V[i] = Math.min(free(S[i]), Math.max(1.6, Math.sqrt(side * Math.abs(c.bend(S[i], 5)))));
+    // in a tight turn the tail swings round fast: no more than .42 radians a second
+    if (nose && S[i] + nose < c.len - 2) {
+      const d = heading(c, S[i] + 1, nose) - heading(c, Math.max(0, S[i] - 1), nose),
+        turn = Math.abs(d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) / 2;
+      V[i] = Math.min(V[i], Math.max(0.8, 0.42 / Math.max(turn, 1e-3)));
+    }
   }
   const d = S[1];
   V[0] = v0;
@@ -195,7 +208,7 @@ export class Field {
     } else quick = x - DOWN;
     A.push(...S.in);
     const come = smooth(A, 3, round * 0.65),
-      comes = pace(come, P.touch, 0, (s) => (s < quick ? 80 : 9), { coast: 1.1 });
+      comes = pace(come, P.touch, 0, (s) => (s < quick ? 80 : 9), { coast: 1.1, nose: P.base });
     // ---- out ----
     come.at(come.len, Q);
     const nose = Math.atan2(Q[3], Q[2]),
@@ -229,7 +242,7 @@ export class Field {
       B.push(on(G, up - 25), on(G, up));
     }
     const gone = smooth(B, 3, round * 0.65),
-      goes = pace(gone, 0, 0, () => 10),
+      goes = pace(gone, 0, 0, () => 10, { nose: P.base }),
       backs = back && pace(back, 0, 0, () => 1.7, { side: 0.4, up: 0.2 });
     return {
       come,

@@ -5,7 +5,7 @@ import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
-import { LEDGE } from './modes.js';
+import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
@@ -374,6 +374,7 @@ export const show = (yes) => you().show(yes);
 export const hide = () => you().hide();
 export const head = (yes) => you().head(yes);
 export const climb = LEDGE;
+export { climbTime };
 /** another person like you: a.look(outfit), a.place(), a.pose(), a.sit(), a.show(bool), a.head(), a.points, a.free(). Up to eleven */
 export function extra() {
   if (everyone.size > 11) return null;

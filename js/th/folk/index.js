@@ -157,7 +157,7 @@ function site(x, z, roll) {
       nx = (-q.dz / l) * side,
       nz = (q.dx / l) * side,
       off = q.half + 1.7;
-    return { x: q.x + nx * off, z: q.z + nz * off, yaw: Math.atan2(nx, -nz), spot: { ...base, at: corner(q) ? 'junction' : has('t') ? 'temple' : has('m') ? 'market' : has('e') ? 'school' : has('q') ? 'pier' : has('s') ? 'station' : (roll * 13) % 1 < 0.05 ? 'site' : base.town < 0.25 ? 'village' : 'street' } }; // prettier-ignore
+    return { x: q.x + nx * off, z: q.z + nz * off, yaw: Math.atan2(nx, -nz), spot: { ...base, at: corner(q) ? 'junction' : has('t') ? 'temple' : has('m') ? 'market' : has('e') ? 'school' : has('q') ? 'pier' : has('s') ? 'station' : (roll * 13) % 1 < 0.05 ? 'site' : base.town < 0.25 ? 'village' : 'street', half: q.half } }; // prettier-ignore
   }
   if (solid.wet(x, z) !== null) return null;
   const yaw = roll * 2 * PI;
@@ -187,6 +187,12 @@ const outdoors = {
     );
   },
   site,
+  // where the traffic has to wait: { x, z, y, r }
+  hold: (list) => {
+    const { guests } = traffic.sim;
+    for (let i = guests.length - 1; i >= 0; i--) if (guests[i].folk) guests.splice(i, 1);
+    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, folk: true });
+  },
   forget: (p) => close?.forget(p),
   say: (p, line) => say(p, line),
   // somebody on the back of a pick-up shouts hello
@@ -220,6 +226,7 @@ function step(dt) {
   const eye = E.camera.position,
     t = when % 5000;
   if (near) aboard.step(dt, eye, traffic.lag);
+  for (const f of folk.carried) f(dt, eye); // who sits in trains and boats: js/th/transit/riders.js
   carry();
   speech_(dt);
   list.length = 0;
@@ -324,8 +331,8 @@ let quiet = 0;
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
-  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 0.8, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
-  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai') || roll(p, 3) > often) return;
+  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
+  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
   if (l) lines.push({ at: 0.35, p, l });
@@ -408,9 +415,10 @@ function openings(p) {
   }
   w.ask = [...o.slice(0, 3), { key: 'bye', th: 'ไปก่อนนะครับ', en: 'Goodbye.' }];
 }
-const WHAT = { walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
+const WHAT = { walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], warden: ['อาสาจราจร', 'crossing volunteer'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
 
 export const folk = {
+  carried: [], // f(dt, eye): moves guests of the Minds who are taken along by something
   with: null,
   /** the nearest one the player could speak to: in front rather than behind */
   near(reach = 2.6) {

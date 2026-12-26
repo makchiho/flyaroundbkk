@@ -133,7 +133,7 @@ export function ribbon(pts, width, thick) {
     if (!i) return;
     for (let k = 0; k < 4; k++) {
       const q = (i - 1) * 5 + k;
-      I.push(q, q + 5, q + 1, q + 1, q + 5, q + 6);
+      I.push(q, q + 1, q + 5, q + 1, q + 6, q + 5);
     }
   });
   return { P: Float32Array.from(P), N: Float32Array.from(N), I, uvs };
@@ -173,7 +173,7 @@ export function make(look, detail = 1, own = {}) {
   look = dressed(look);
   const { b, at } = measures(look),
     F = form(b, at),
-    fc = face({ ...FACE, fem: b.fem, ...look.face }),
+    fc = face({ ...FACE, fem: b.fem, plain: detail < 0.7, ...look.face }),
     weigh = weigher(at),
     R = new Rack(),
     s = detail > 0.7 ? 1.4 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
@@ -182,7 +182,7 @@ export function make(look, detail = 1, own = {}) {
     layers = [];
   // ---- the body in one piece: clothes fall on it in a few poses, then only what shows of it is kept ----
   const skin = hold(
-      net(F.body, lines(-0.62, 0.62, 0.0145 * s), lines(0.05, 1.47, 0.0165 * s), lines(-0.2, 0.2, 0.0135 * s)),
+      net(F.body, lines(-0.62, 0.62, 0.0145 * s), lines(0.05, 1.5, 0.0165 * s), lines(-0.2, 0.2, 0.0135 * s)),
       weigh,
       null,
       1,
@@ -190,7 +190,7 @@ export function make(look, detail = 1, own = {}) {
     falls = Object.entries(FALLS).map(([name, pose]) => {
       const frame = new Frame(at).bend(pose()),
         S = skinned(skin, frame.m);
-      return { name, frame, shell: detail > 0.2 ? new Shell().add(S.P, S.N) : null };
+      return { name, frame, shell: detail > 0.3 || (detail > 0.2 && name === 'stand') ? new Shell().add(S.P, S.N) : null };
     });
   const wear = (g, stuff, slot) => {
     const st = g.step * s,
@@ -207,7 +207,7 @@ export function make(look, detail = 1, own = {}) {
           off: layers.length ? 0.003 + 0.0025 * (s - 1) : 0.003,
           ...g.drape,
         });
-        shell.add(places, normals(places, m.I)); // the next garment lies on this one
+        if (name === 'stand' || !g.over) shell.add(places, normals(places, m.I)); // the next garment lies on this one, and long hair
         return places;
       });
       if (g.over && layers.length) {
@@ -357,7 +357,8 @@ function sheet({ R, at }, { g, m, folds, stuff, slot }, layers) {
   });
 }
 
-function body({ R, F, s, at, detail }, skin, hidden) {
+function body({ R, F, s, at, detail, look }, skin, hidden) {
+  const top = look.top?.cut ?? {};
   const hand = at[BONE.handL],
     H = handFrame(),
     past = (x, y, z) => (abs(x) < 0.3 ? -1 : (abs(x) - hand[0]) * H.a[0] + (y - hand[1]) * H.a[1] + (z - hand[2]) * H.a[2]),
@@ -367,13 +368,14 @@ function body({ R, F, s, at, detail }, skin, hidden) {
   m.shares = pick(skin.shares, 4, m.from);
   // at the top it dips under the neck, which goes on with the head
   for (let i = 0; i < m.P.length; i += 3) {
-    const by = abs(m.P[i]) < 0.12 ? 0.004 * ss(1.455, 1.47, m.P[i + 1]) : 0;
+    const y = m.P[i + 1],
+      by = 0.004 * ss(1.45, 1.466, y) * (y > 1.48 ? 1 : ss(0.098, 0.084, hypot(m.P[i], m.P[i + 2] + 0.02)));
     for (let q = 0; q < 3; q++) m.P[i + q] -= m.N[i + q] * by;
   }
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
-    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < 0.17 - 0.06 * ss(1.18, 1.23, y));
+    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < Math.min(top.sleeve === 0 ? 0.128 : 0.17, 0.17 - 0.06 * ss(1.18, 1.23, y)));
   };
   if (m.I.length)
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
@@ -479,7 +481,11 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     scalp = look.covered || (look.hair?.kind ?? 'short') === 'none' ? 9 : 0.02, // what lies deep under the hair is left out
     m = net(whole, X, Y, Z, {
       keep: (x, y, z) =>
-        !under(x, y, z) && above(x, y, z, b.fem) < scalp && y > 1.455 && round(x, z) < (y > 1.475 ? 0.125 : 0.078),
+        !under(x, y, z) &&
+        !(look.covered && y > 1.53 && abs(x) > 0.05 && z < 0.058) &&
+        above(x, y, z, b.fem) < scalp &&
+        y > 1.455 &&
+        round(x, z) < (y > 1.475 ? 0.125 : 0.088),
     });
   // the lower jaw: from the ear forward and down
   const jaw = (x, y, z) => ss(1.585, 1.52, y + 0.35 * max(0, 0.03 - z)) * ss(-0.01, 0.045, z) * ss(1.478, 1.5, y),

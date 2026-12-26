@@ -282,7 +282,7 @@ void main() {
   bool screen = id == 0 || id == 3;
   float u = screen ? (1. - abs(vW.x)) * w * .5 : min(vW.x, 1. - vW.x) * w, v = vW.y * hh;
   // black band round the glass, rubber, painted metal over it: as on the cars of the traffic
-  float rub = screen ? .035 : .014, headr = screen ? .97 : .935, fu = fwidth(u) + 1e-4, fv = fwidth(v) + 1e-4;
+  float rub = screen ? mix(.035, .006, uBack) : .014, headr = screen ? .97 : .935, fu = fwidth(u) + 1e-4, fv = fwidth(v) + 1e-4;
   float g = min(min(u, v - .012) - rub, headr * hh - v - rub), k = cov(-g, max(fu, fv) * .7 + fwidth(g) * .3);
   vec3 amb = uSkyCol * .30 + uGndCol * .12 + uSunCol * max(uSun.y, 0.) * .10 + uNight * vec3(.03, .025, .018);
   if (uNight > .02) amb += localLight(vP, N) * .3;

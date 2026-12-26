@@ -64,6 +64,13 @@ export function update(dt, eye) {
   const time = clock.time();
   for (const o of here.values()) o.update(dt, eye, time);
 }
+/** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it */
+export const stands = (x, z) =>
+  list.every((p) => {
+    const [px, pz] = scene(p),
+      d = Math.hypot(px - x, pz - z);
+    return d > Math.min(p.reach, 260) || failed.has(p.id) || here.get(p.id)?.state === 'on';
+  });
 const scene = (p) => {
   const s = sites.get(p.id);
   return [s.E - O.x, -s.N - O.z];

@@ -81,6 +81,12 @@ const coupler = (b, x, s, lod) => {
   if (!lod) b.pipe([[x, 0.62, 0.42], [x + s * 0.2, 0.36, 0.4], [x + s * 0.42, 0.42, 0.34]], 0.026, 5); // prettier-ignore
 };
 
+// has whoever sits at x, facing f, a window beside them that is open? 0 no .. 1 in the middle of it
+const sees = (win, x, f, open = () => true) =>
+  win.reduce((n, h, i) => {
+    const d = Math.abs((h[0] + h[2]) / 2 - x - f * 0.25) / ((h[2] - h[0]) / 2);
+    return open(i) ? Math.max(n, 1.25 - d) : n;
+  }, 0);
 // ---- the body of a carriage ----
 // o: { half, windows, doors: [[x0, x1]], rows, inner, ribs, gang: a gangway at both ends }
 function shell(b, o, lod) {
@@ -263,7 +269,12 @@ function third(lod, text, vinyl = false) {
         b.box(a, y - (vinyl ? 0.1 : 0.035), z0, c, y, z1, 'yY');
         b.ink(K.paint, 0x77736a, { light: 0.6 });
         for (const z of [z0 + 0.04, z1 - 0.08]) b.box(x - f * (BAY / 2 - 0.1) - 0.02, FLOOR, z, x - f * (BAY / 2 - 0.1) + 0.02, y - 0.03, z + 0.04, 'yY'), b.box(front - f * 0.05 - 0.02, FLOOR, z, front - f * 0.05 + 0.02, y - 0.03, z + 0.04, 'yY'); // prettier-ignore
-        for (const z of [s * 0.58, s * 1.07]) seats.push({ hip: [x - f * 0.42, y + 0.09, z], f });
+        for (const z of [s * 0.58, s * 1.07])
+          seats.push({
+            hip: [x - f * 0.42, y + 0.09, z],
+            f,
+            view: sees(win, x - f * 0.42, f, (i) => ![2, 6].includes((i * 7 + (s > 0 ? 3 : 0)) % 9)),
+          });
       }
       // one back serves two bays; it leans a little to neither side
       for (const e of x < bays()[BAYS - 1] - 0.1 ? [-1] : [-1, 1]) {
@@ -589,7 +600,7 @@ function railcar(lod, text, cab) {
         for (const z of [z0 - 0.02, (z0 + z1) / 2 - 0.02])
           b.ink(K.gear, 0x2f3134, { light: 0.8 }).box(x - 0.2, FLOOR + 0.6, z, x + 0.2, FLOOR + 0.64, z + 0.04);
       }
-      for (const z of [s * 0.56, s * 1.04]) seats.push({ hip: [x, FLOOR + 0.54, z], f: 1 });
+      for (const z of [s * 0.56, s * 1.04]) seats.push({ hip: [x, FLOOR + 0.54, z], f: 1, view: sees(win, x, 1) });
     }
   }
   for (const s of [1, -1]) {
