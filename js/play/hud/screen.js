@@ -140,7 +140,8 @@ export function screen() {
     write(task.children[1], o.words);
     write(task.children[2], o.clock || '');
     task.children[2].classList.toggle('late', !!o.late);
-    write(task.children[3], o.quit === false ? '' : t('give_up'));
+    write(task.children[3], o.quit === false ? '' : o.quit || t('give_up'));
+    S.leave = o.leave || null;
   };
   const slip = $('slip');
   let slipEnd = 0;

@@ -581,7 +581,8 @@ export function atlas({ me, way, jump, shut, marks }) {
     g.fillStyle = '#fff';
     g.fill();
     g.restore();
-    // how far a thumb's breadth is
+    // how far a thumb's breadth is; on a phone the card lies there
+    if (W <= 760 && !card.hidden) return;
     const px = 90 * cam.k,
       q = 10 ** floor(Math.log10(px)),
       len = [5, 2, 1].map((n) => n * q).find((n) => n <= px),

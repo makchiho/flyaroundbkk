@@ -61,14 +61,18 @@ Set `hud.story = { ui, who, say, skip, choose, pass, quit, done }` while one is 
 
 `folk.with` { name, what, ask: [{ key, th, en }] }, `folk.answer(key)`, `folk.head(who)`, and the events 'say' and 'folk' as in their SEAMS.
 
+The menu has a page "Stories" as soon as there is `play.missions = { list() }` -> [{ name, line, part, far, done, locked: false or the reason,
+start() }], texts as { th, en }, in the order in which they should be told.
+
 ## Other players: js/play/online/, as `play.online`
 
-- `on` connected, `alone`, `setAlone(yes)`, `many` how many are out there in all
-- `near` = [{ id, name: { en, th }, E, N, y, d, friend, colour, say: { en, th } | null }]: `say` for as long as the bubble should stand
-- `name` { en, th }, `rename()`: another one. `riders` 'all' | 'friends' | 'none', `setRiders(k)`. `hide(id)`: not to be seen again
-- `room` null | { code: 'ABCD-EFGH', link }, `makeRoom()`, `joinRoom(code)` -> false if there is none, `leaveRoom()`
-- `groups` = [{ name: { en, th }, say: [{ i, en, th }] }], phrases and gestures alike; `say(one of them)`
-- `asks` null | { name, words: { en, th }, answer(yes) }: somebody wants to ride along, or to race
+What it has is in js/play/online/SEAMS.md. The interface reads on, state, alone, many, name, riders, mute, near, groups, said, asks, game and room,
+and calls the setters, hide, forgive, visit, say, makeRoom, joinRoom, leaveRoom and quit. Hearing `play.on('photo', { inn: true })` it takes a picture.
+
+## Trains, boats, buses: js/th/transit/, as `play.transit`
+
+`board(id or name)` -> [{ line, name: { th, en }, to: { th, en }, in: seconds }], `around(x, z, metres)` -> stations near by, [{ id, th, en }], nearest
+first; `menu()` -> [{ label: { th, en }, use() }] while one is on board. They make the page "Trains and boats".
 
 ## Clothes: js/play/hero/, as `play.hero`
 
