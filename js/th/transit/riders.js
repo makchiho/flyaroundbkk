@@ -93,6 +93,7 @@ const seatsOf = (p) => p.model.seats || poolFor(p.name, 0)?.seats || [];
 // who should be there: the nearest seats round the eye, but never the player's own
 function fill(eye, w) {
   const T = trip,
+    mine = play.mode === 'aboard' && transit.riding()?.trip.key === T.key ? transit.me.seat : null,
     want = [];
   T.parts.forEach((p, i) => {
     if (!p.model.walk) return;
@@ -100,10 +101,10 @@ function fill(eye, w) {
     if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + FAR) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
-      if (!taken(T.key, i, n, p.name)) return;
+      if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
-      if (d < 0.75 || d > (seated.has(id) ? FAR : NEAR)) return;
+      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
       want.push([d, id, i, n, s]);
     });
   });

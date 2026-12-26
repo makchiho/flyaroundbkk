@@ -110,7 +110,9 @@ T.lunch = async (id, s, o = {}) => {
           // everybody needs a few seconds to be there
           T.clock = t - 5;
           await T.settle(60);
-          await T.run(t + (o.late ?? 0) - T.clock, 0.05);
+          await T.run(t + (o.late ?? 0) - T.clock - 1, 0.05);
+          await T.settle(40); // finer bodies are made in the background, and then fade in
+          await T.run(1, 0.05);
           return { kind: l.kindOf(hit.trip.no), way: hit.trip.way, s: hit.x, v: hit.v, d, comes, seat: m };
         }
       }
