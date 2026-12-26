@@ -28,6 +28,9 @@ const screen = (g, w, h) =>
 // three seated images on a stepped throne; small ones before them
 function threeImages(g, h, o = {}) {
   for (const [w, d, y, k] of [[h * 3.6, h * 1.7, 0, 0.5], [h * 3.3, h * 1.3, 0.5, 0.45]]) (g.ink(y ? 'kanok' : 'stencil', y ? undefined : 0x7a1a12, { age: 0.1, glow: 0.7 }).push().move(0, y, 0).courses(square(w, d), lotus(k, 0.08)), g.pop()); // prettier-ignore
+  screen(g.push().move(0, 0.5, -h * 0.5), h * 3.4, h * 1.75);
+  g.pop();
+  if (!g.fine) return; // from afar nobody sees them under their roof
   const img = (x, y, z, q, skin) => g.at(x, y, z, 0, 1, (g) => buddha(g, q, { skin, manner: 'lanna', pose: 'earth', base: 0.12, robe: 0xc8741a, o: { glow: 0.8, age: 0.08 }, ...o })); // prettier-ignore
   img(0, 0.95, 0, h, 'gold');
   g.both((g) =>
@@ -35,9 +38,6 @@ function threeImages(g, h, o = {}) {
       buddha(g, h * 0.74, { skin: 'bronze', manner: 'lanna', pose: 'earth', base: 0.12, o: { glow: 0.8, age: 0.08 } }),
     ),
   );
-  screen(g.push().move(0, 0.5, -h * 0.5), h * 3.4, h * 1.75);
-  g.pop();
-  if (!g.fine) return;
   g.ink('lacquer', 0x7a1a12).box(0, 0.35, h * 1.25, h * 2.6, 0.4, 0.7, { under: true }).both((g) => g.box(h * 1.2, 0, h * 1.25, 0.12, 0.35, 0.6)); // prettier-ignore
   offerings(g.push().move(0, 0.75, h * 1.25), h * 2.3);
   g.pop();
@@ -69,10 +69,10 @@ function figures(g, l) {
 function greatImage(g) {
   g.ink('stencil', 0x7a1a12, { age: 0.1, glow: 0.7 }).courses(square(6.6, 4.6), lotus(0.7, 0.16));
   g.ink('petal', undefined, { age: 0.1, glow: 0.9 }).push().move(0, 0.7, 0).courses(square(6, 4.1), lotus(0.5, 0.14)).pop();
+  if (!g.fine) return;
   g.at(0, 1.2, -0.1, 0, 1, (g) =>
     buddha(g, 5.6, { skin: 'gold', manner: 'sukhothai', pose: 'earth', o: { glow: 0.9, age: 0.06 } }),
   );
-  if (!g.fine) return;
   g.ink('lacquer', 0x7a1a12).box(0, 0.35, 3.2, 3.6, 0.42, 0.7, { under: true }).both((g) => g.box(1.6, 0, 3.2, 0.12, 0.35, 0.6)); // prettier-ignore
   offerings(g.push().move(0, 0.77, 3.2), 3.3);
   g.pop();
@@ -153,7 +153,7 @@ export function build(P) {
   });
 
   // ---- Wat Chong Klang, the western temple ----
-  P.part('white chedi', { near: 320, close: 30 }, (g) => {
+  P.part('white chedi', { near: 320, close: 14 }, (g) => {
     g.push().move(-12.2, 0, 16);
     white(g, { age: 0.3 }).courses(
       square(21.4, 20.4),
@@ -179,7 +179,7 @@ export function build(P) {
     g.at(-24.8, 0, 13.6, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
     g.at(-24.8, 0, 18, -90, 1, (g) => singha(g, 1.9, { skin: 'wash', colour: 0xf4f1e8 }));
   });
-  P.part('chapel by the chedi', { near: 220, close: 24 }, (g) => {
+  P.part('chapel by the chedi', { near: 220, close: 7 }, (g) => {
     g.push().move(3.9, 0, 16.4).turn(180);
     white(g, { age: 0.3 }).courses(square(9.8, 7), step(1.2, 0.1));
     g.ink('tiles', 0x9a5a40, { age: 0.2 }).flat(square(9.8, 7), 1.21);
@@ -199,21 +199,30 @@ export function build(P) {
   P.part('small chedi', { near: 200, close: 20 }, (g) => {
     g.at(-34.5, 0, 10.8, 0, 1, (g) => shanChedi(g, 3.7, { niches: false }));
   });
+  // a hall in three parts: what one touches, what stands in it, and the roofs, which nobody sees from very near
+  const shanHall = (name, [x, y, z, turn], spec) => {
+    for (const [title, only, o] of [
+      [name, 'house', { near: 240, close: 7 }],
+      ['images in the ' + name, 'inside', { near: 60, close: 6 }],
+      ['roofs of the ' + name, 'roof', { near: 320, close: 0 }],
+    ])
+      P.part(title, o, function* (g) {
+        g.push().move(x, y, z).turn(turn);
+        yield* chong(g, { ...spec, only });
+        g.pop();
+      });
+  };
   const PORCH = { w: 9, d: 3.5, n: 4 };
-  P.part('hall of Chong Klang', { near: 320, close: 36 }, function* (g) {
-    g.push().move(-8, 0, 49.5).turn(175.2);
-    yield* chong(g, {
-      w: 23.4, l: 30.2, T: [[4.2, 0.42, 0.9, 0.8], [3.2, 0.5, 0.8, 0.7], [3.4, 0.62, 0.35, 0.1]], spire: [4, 5, 0, 0.35],
-      porches: [{ ...PORCH, x: 6.4 }], cols: ['stencil', 0x7a1a12],
-      inside: (g, r) => {
-        g.at(0, 0, -r.z + 1, 0, 1, (g) => threeImages(g, 2.4));
-        // pictures on glass along the eastern wall, wooden figures before the western one
-        for (const z of [-7.4, 0, 7.4]) g.at(-r.w / 2, 0, z, 90, 1, (g) => panes(g, 1.75));
-        for (const z of [-4.6, 2]) g.at(r.w / 2, 0, z, -90, 1, (g) => figures(g, 4.4));
-      },
-    }); // prettier-ignore
-    g.pop();
-  });
+  shanHall('hall of Chong Klang', [-8, 0, 49.5, 175.2], {
+    w: 23.4, l: 30.2, T: [[4.2, 0.42, 0.9, 0.8], [3.2, 0.5, 0.8, 0.7], [3.4, 0.62, 0.35, 0.1]], spire: [4, 5, 0, 0.35],
+    porches: [{ ...PORCH, x: 6.4 }], cols: ['stencil', 0x7a1a12],
+    inside: (g, r) => {
+      g.at(0, 0, -r.z + 1, 0, 1, (g) => threeImages(g, 2.4));
+      // pictures on glass along the eastern wall, wooden figures before the western one
+      for (const z of [-7.4, 0, 7.4]) g.at(-r.w / 2, 0, z, 90, 1, (g) => panes(g, 1.75));
+      for (const z of [-4.6, 2]) g.at(r.w / 2, 0, z, -90, 1, (g) => figures(g, 4.4));
+    },
+  }); // prettier-ignore
   P.part('west wing', { near: 240, close: 24 }, (g) => {
     g.push().move(-23.3, 0, 48.3).turn(175.2);
     kuti(g, 8.4, 30.4, { h: 4.2, raise: 1.4 });
@@ -221,34 +230,22 @@ export function build(P) {
   });
 
   // ---- Wat Chong Kham, the eastern temple ----
-  P.part('hall of Chong Kham', { near: 320, close: 36 }, function* (g) {
-    g.push().move(48.4, 0, 62).turn(167.4);
-    yield* chong(g, {
-      w: 28.4, l: 29.4, T: [[4.8, 0.4, 0.9, 0.8], [4, 0.46, 0.8, 0.7], [4, 0.56, 0.35, 0.1]], spire: [5, 6, -1.5, 0.35], trim: 0xc89a34, pane: 0x7a3a22,
-      porches: [{ x: 7.4, w: 8.5, d: 4.9, n: 5 }, { x: -6.4, w: 8.5, d: 4.9, n: 5 }],
-      inside: (g, r) => {
-        g.at(0, 0, -r.z + 1.2, 0, 1, (g) => threeImages(g, 2.8));
-        g.both((g) => g.at(r.w * 0.36, 0, -r.z + 0.6, 0, 1, (g) => threeImages(g, 1.2)));
-      },
-    }); // prettier-ignore
-    g.pop();
-  });
-  P.part('hall of the great image', { near: 300, close: 32 }, function* (g) {
-    g.push().move(15.6, 0, 41.7).turn(166.5);
-    yield* chong(g, {
-      w: 11.8, l: 19.6, floor: 0.7, high: 5.2, over: 1.1, T: [[2.3, 0.55, 1.1, 0.7], [2.4, 0.66, 0.4, 0.2]], spire: [2.7, 5, 0, 0.3], cols: ['gold'], trim: 0xe0d4b8, pane: 0x7a3a22,
-      porches: [{ x: 0, w: 5.6, d: 2.2, n: 3 }], inside: (g, r) => g.at(0, 0, -r.z + 1.5, 0, 1, greatImage),
-    }); // prettier-ignore
-    g.pop();
-  });
-  P.part('ordination hall', { near: 260, close: 26 }, function* (g) {
-    g.push().move(43.5, 0, 25.9).turn(167.4);
-    yield* chong(g, {
-      w: 7.2, l: 15.6, floor: 0.9, high: 3.4, over: 0.8, T: [[1.4, 0.6, 0.6, 0.5], [1.4, 0.7, 0.4, 0.2]], spire: [2.5, 6, 0, 0.3], cols: ['wash', 0xf4f1e8],
-      porches: [{ x: 0, w: 5, d: 1.6, n: 3 }], inside: (g, r) => g.at(0, 0, -r.z + 1, 0, 1, (g) => threeImages(g, 1.25)),
-    }); // prettier-ignore
-    g.pop();
-  });
+  shanHall('hall of Chong Kham', [48.4, 0, 62, 167.4], {
+    w: 28.4, l: 29.4, T: [[4.8, 0.4, 0.9, 0.8], [4, 0.46, 0.8, 0.7], [4, 0.56, 0.35, 0.1]], spire: [5, 6, -1.5, 0.35], trim: 0xc89a34, pane: 0x7a3a22,
+    porches: [{ x: 7.4, w: 8.5, d: 4.9, n: 5 }, { x: -6.4, w: 8.5, d: 4.9, n: 5 }],
+    inside: (g, r) => {
+      g.at(0, 0, -r.z + 1.2, 0, 1, (g) => threeImages(g, 2.8));
+      g.both((g) => g.at(r.w * 0.36, 0, -r.z + 0.6, 0, 1, (g) => threeImages(g, 1.2)));
+    },
+  }); // prettier-ignore
+  shanHall('hall of the great image', [15.6, 0, 41.7, 166.5], {
+    w: 11.8, l: 19.6, floor: 0.7, high: 5.2, over: 1.1, T: [[2.3, 0.55, 1.1, 0.7], [2.4, 0.66, 0.4, 0.2]], spire: [2.7, 5, 0, 0.3], cols: ['gold'], trim: 0xe0d4b8, pane: 0x7a3a22,
+    porches: [{ x: 0, w: 5.6, d: 2.2, n: 3 }], inside: (g, r) => g.at(0, 0, -r.z + 1.5, 0, 1, greatImage),
+  }); // prettier-ignore
+  shanHall('ordination hall', [43.5, 0, 25.9, 167.4], {
+    w: 7.2, l: 15.6, floor: 0.9, high: 3.4, over: 0.8, T: [[1.4, 0.6, 0.6, 0.5], [1.4, 0.7, 0.4, 0.2]], spire: [2.5, 6, 0, 0.3], cols: ['wash', 0xf4f1e8],
+    porches: [{ x: 0, w: 5, d: 1.6, n: 3 }], inside: (g, r) => g.at(0, 0, -r.z + 1, 0, 1, (g) => threeImages(g, 1.25)),
+  }); // prettier-ignore
   // ---- the other houses within the wall ----
   P.part('houses of the monks', { near: 200, close: 20 }, function* (g) {
     for (const [x, z, a, w, l, o] of [

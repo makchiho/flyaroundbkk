@@ -78,7 +78,8 @@ export function tower(g, w, y, n, { light = true } = {}) {
 }
 const PANES = 0x2f6a5c;
 /** A hall w x l over its eaves on a white plinth. o: floor, high: of the walls to the eave; over: from eave to wall; T: tiers; porches: [{ x, w, d, n }] in front (z +), each with its own stair and tower;
- *  spire: [w, n, z]; cols: ink of the columns; inside(g, room): what stands in it; ceil: height of the ceiling over the floor */
+ *  spire: [w, n, z]; cols: ink of the columns; inside(g, room): what stands in it; ceil: height of the ceiling over the floor.
+ *  only: 'house', 'roof' or 'inside' draws one of these three, so that each can be as fine as one is near to it */
 export function* chong(
   g,
   {
@@ -96,118 +97,129 @@ export function* chong(
     back = false,
     pane = PANES,
     every = 3.1,
+    only,
   },
 ) {
   // prettier-ignore
   const W = w - 2 * over, L = l - 2 * over, t = 0.3, H = high + over * T[0][1] - 0.12; // prettier-ignore
-  white(g, { age: 0.35 }).courses(square(W + 0.5, L + 0.5), [
-    [0.18, 0],
-    [0.18, 0.25],
-    [0, 0.4],
-    [0, F - 0.3],
-    [0.16, F - 0.18],
-    [0.16, F],
-  ]);
-  g.ink('teak', 0x8a5530, { age: 0.05 }).flat(square(W - 0.2, L - 0.2), F + 0.01);
-  // walls with windows all round, and a door behind every porch
-  for (const [a, d, s] of SIDES(W, L)) {
-    const D =
-      a === 0
-        ? porches.map((p) => ({ x: p.x, y: 0, w: 2.6, h: 2.7 }))
-        : a === 180 && back
-          ? [{ x: back === true ? 0 : back, y: 0, w: 1.8, h: 2.5 }]
-          : [];
-    const n = max(1, round(s / every)), N = Array.from({ length: n }, (_, i) => ((i + 0.5) / n - 0.5) * s).filter((x) => D.every((q) => Math.abs(q.x - x) > 2.6)).map((x) => ({ x, y: 0.85, w: 1.25, h: 1.75, arch: 0.35 })); // prettier-ignore
-    g.push().turn(a).move(0, F, d);
-    wall(g, s, H, t, [...D, ...N], {
-      mat: 'wash',
-      colour: 0xf4f1e8,
-      o: { age: 0.2, glow: 0.7 },
-      inside: ['wash', 0xeae0c4, { age: 0.1 }],
-    });
-    if (g.fine) {
-      for (const q of N)
-        g.at(q.x, q.y, 0, 0, 1, (g) =>
-          frame(g, q.w, q.h, {
-            crown: 'plain',
-            leaves: 'open',
-            skin: 'teak',
-            colour: trim,
-            door: 'teak',
-            doorColour: pane,
-            t,
-            age: 0.15,
-          }),
-        );
-      for (const q of D)
-        g.at(q.x, q.y, 0, 0, 1, (g) =>
-          frame(g, q.w, q.h, {
-            crown: 'flame',
-            leaves: 'open',
-            skin: 'gold',
-            door: 'door',
-            doorColour: 0x6a1a12,
-            sill: false,
-            t,
-          }),
-        );
-      g.ink('stencil', 0x7a1e14, { age: 0.1 }).box(0, H - 0.34, 0.03, s, 0.22, 0.08, { under: true, no: 'xX' });
-    }
-    g.pop();
-  }
-  yield;
-  // columns under the edge of the upper roof, a painted ceiling over the middle
-  const [run, slope, up] = T[0], X = w / 2 - run - 0.1, Z = l / 2 - run - 0.1, C = high + run * slope; // prettier-ignore
-  if (g.fine) {
-    const nx = max(2, round((2 * X) / 4.4)), nz = max(2, round((2 * Z) / 4.4)); // prettier-ignore
-    for (let i = 0; i <= nx; i++)
-      for (let k = 0; k <= nz; k++) {
-        const x = X - (2 * X * i) / nx, edge = i === 0 || i === nx; // prettier-ignore
-        // a way stays open from each door, and from the altar down the middle
-        if (!edge && (k === 0 || Math.abs(x) < 2.8 || X < 5)) continue;
-        if (k >= nz - 1 && porches.some((p) => Math.abs(p.x - x) < 1.9)) continue;
-        g.push().move(x, F, -Z + (2 * Z * k) / nz);
-        column(g, 0.2, C, { mat: cols[0], colour: cols[1], o: { age: 0.1, glow: 0.7, ...cols[2] } });
-        g.pop();
+  const [run, slope, up] = T[0], X = w / 2 - run - 0.1, Z = l / 2 - run - 0.1, C = high + run * slope, draws = (what) => !only || only === what; // prettier-ignore
+  if (draws('inside') && inside) g.at(0, F, 0, 0, 1, (g) => inside(g, { w: W - 2 * t, l: L - 2 * t, x: X, z: Z, h: C }));
+  if (only === 'inside') return;
+  if (draws('house')) yield* house();
+  if (draws('roof')) yield* roofs();
+  function* house() {
+    white(g, { age: 0.35 }).courses(square(W + 0.5, L + 0.5), [
+      [0.18, 0],
+      [0.18, 0.25],
+      [0, 0.4],
+      [0, F - 0.3],
+      [0.16, F - 0.18],
+      [0.16, F],
+    ]);
+    g.ink('teak', 0x8a5530, { age: 0.05 }).flat(square(W - 0.2, L - 0.2), F + 0.01);
+    // walls with windows all round, and a door behind every porch
+    for (const [a, d, s] of SIDES(W, L)) {
+      const D =
+        a === 0
+          ? porches.map((p) => ({ x: p.x, y: 0, w: 2.6, h: 2.7 }))
+          : a === 180 && back
+            ? [{ x: back === true ? 0 : back, y: 0, w: 1.8, h: 2.5 }]
+            : [];
+      const n = max(1, round(s / every)), N = Array.from({ length: n }, (_, i) => ((i + 0.5) / n - 0.5) * s).filter((x) => D.every((q) => Math.abs(q.x - x) > 2.6)).map((x) => ({ x, y: 0.85, w: 1.25, h: 1.75, arch: 0.35 })); // prettier-ignore
+      g.push().turn(a).move(0, F, d);
+      wall(g, s, H, t, [...D, ...N], {
+        mat: 'wash',
+        colour: 0xf4f1e8,
+        o: { age: 0.2, glow: 0.7 },
+        inside: ['wash', 0xeae0c4, { age: 0.1 }],
+      });
+      if (g.fine) {
+        for (const q of N)
+          g.at(q.x, q.y, 0, 0, 1, (g) =>
+            frame(g, q.w, q.h, {
+              crown: 'plain',
+              leaves: 'open',
+              skin: 'teak',
+              colour: trim,
+              door: 'teak',
+              doorColour: pane,
+              t,
+              age: 0.15,
+            }),
+          );
+        for (const q of D)
+          g.at(q.x, q.y, 0, 0, 1, (g) =>
+            frame(g, q.w, q.h, {
+              crown: 'flame',
+              leaves: 'open',
+              skin: 'gold',
+              door: 'door',
+              doorColour: 0x6a1a12,
+              sill: false,
+              t,
+            }),
+          );
+        g.ink('stencil', 0x7a1e14, { age: 0.1 }).box(0, H - 0.34, 0.03, s, 0.22, 0.08, { under: true, no: 'xX' });
       }
-    g.ink('stencil', 0x7a1a12, { age: 0.05, glow: 0.6 }).push().move(0, F + C + (up || 0) * 0.75, 0).quad([-X, 0, -Z], [X, 0, -Z], [X, 0, Z], [-X, 0, Z], { E: false }); // prettier-ignore
-    // gilded beams under it, a lamp between them
-    g.ink('kanok', undefined, { age: 0.1, glow: 0.6 });
-    for (let i = 0; i <= nx; i++) g.box(X - (2 * X * i) / nx, -0.14, 0, 0.26, 0.14, 2 * Z, { under: true, no: 'YzZ' });
-    for (let k = 0; k <= nz; k++) g.box(0, -0.12, -Z + (2 * Z * k) / nz, 2 * X, 0.12, 0.26, { under: true, no: 'YxX' });
-    for (let k = 1; k < nz; k += 2) g.ink('lamp', 0xffe0a8, { p: 0.3 }).ball(0, -0.5, -Z + (2 * Z * k) / nz, 0.2, 0.28, 0.2, 10).ink('bronze').box(0, -0.25, -Z + (2 * Z * k) / nz, 0.03, 0.25, 0.03); // prettier-ignore
-    g.pop();
-    white(g)
-      .push()
-      .move(0, F + C - 0.1, 0); // the inner face of the wall between the roofs
-    for (const [a, d, s] of SIDES(2 * X, 2 * Z)) g.push().turn(a).quad([s / 2, 0, d], [-s / 2, 0, d], [-s / 2, (up || 0) * 0.75 + 0.1, d], [s / 2, (up || 0) * 0.75 + 0.1, d], { E: false }).pop(); // prettier-ignore
-    g.pop();
-    if (inside) g.at(0, F, 0, 0, 1, (g) => inside(g, { w: W - 2 * t, l: L - 2 * t, x: X, z: Z, h: C }));
-  }
-  yield;
-  const [y] = tiers(g, w, l, F + high, T);
-  if (spire) g.at(0, 0, spire[2] || 0, 0, 1, (g) => tower(g, spire[0], y - (spire[3] || 0), spire[1]));
-  for (const p of porches) {
+      g.pop();
+    }
     yield;
-    // a stair of white masonry under a roof with a tower of its own
-    const z0 = L / 2, z1 = l / 2 + p.d - 0.3, n = round(F / 0.175), stair = n * 0.32, zf = l / 2 + p.d - stair, a = p.w / 2 - 0.4; // prettier-ignore
-    g.push().move(p.x, 0, 0);
-    white(g, { age: 0.3 }).box(0, 0, (z0 + zf) / 2, p.w - 0.8, F, zf - z0, { no: 'YZ' });
-    g.ink('tiles', 0x9a5a40, { age: 0.2 }).quad([-a, F + 0.01, zf], [a, F + 0.01, zf], [a, F + 0.01, z0], [-a, F + 0.01, z0]);
-    g.ink('terrazzo', 0xb8b0a0, { age: 0.3 });
-    if (g.fine)
-      for (let i = 0; i < n; i++) g.box(0, 0, zf + (i + 0.5) * 0.32, 2 * a - 1.4, F - i * 0.175, 0.32, { no: 'yxXz' }); // prettier-ignore
-    else g.quad([-a, 0, zf + stair], [a, 0, zf + stair], [a, F, zf], [-a, F, zf]);
-    g.both((g) => {
-      white(g, { age: 0.3 }).push().move(a - 0.35, 0, 0).turn(-90).plate([[zf, 0], [zf + stair + 0.3, 0], [zf + stair + 0.3, 0.75], [zf, F + 0.75]], -0.35, 0.7).pop(); // prettier-ignore
-      for (const z of [z1, (z1 + zf) / 2, zf - 0.1]) column(g.push().move(a - 0.35, z > zf ? max(0, F * (1 - (z - zf) / stair)) + 0.6 : F, z), 0.16, (z > zf ? F - max(0, F * (1 - (z - zf) / stair)) - 0.6 : 0) + high + 0.35, { mat: 'wash', colour: 0xf4f1e8, lotus: true }), g.pop(); // prettier-ignore
-      if (g.fine) g.push().move(a - 0.35, 0.75, zf + stair + 0.15), singha(g, 1.15, { skin: 'wash', colour: 0xf4f1e8 }), g.pop(); // prettier-ignore
-    });
-    const pl = z1 + 0.7 - (z0 - 0.6), pc = (z1 + 0.7 + z0 - 0.6) / 2; // prettier-ignore
-    g.move(0, 0, pc);
-    const m = min(p.w, pl), [q] = tiers(g, p.w + 0.5, pl, F + high + 0.25, [[m * 0.17, 0.62, 0.5, 0.5], [m * 0.17, 0.75, 0.4, 0.4]]); // prettier-ignore
-    tower(g, p.s ?? m * 0.52, q - 0.1, p.n ?? 4);
-    g.pop();
+    // columns under the edge of the upper roof, a painted ceiling over the middle
+    if (g.fine) {
+      const nx = max(2, round((2 * X) / 4.4)), nz = max(2, round((2 * Z) / 4.4)); // prettier-ignore
+      for (let i = 0; i <= nx; i++)
+        for (let k = 0; k <= nz; k++) {
+          const x = X - (2 * X * i) / nx, edge = i === 0 || i === nx; // prettier-ignore
+          // a way stays open from each door, and from the altar down the middle
+          if (!edge && (k === 0 || Math.abs(x) < 2.8 || X < 5)) continue;
+          if (k >= nz - 1 && porches.some((p) => Math.abs(p.x - x) < 1.9)) continue;
+          g.push().move(x, F, -Z + (2 * Z * k) / nz);
+          column(g, 0.2, C, { mat: cols[0], colour: cols[1], o: { age: 0.1, glow: 0.7, ...cols[2] } });
+          g.pop();
+        }
+      g.ink('stencil', 0x7a1a12, { age: 0.05, glow: 0.6 }).push().move(0, F + C + (up || 0) * 0.75, 0).quad([-X, 0, -Z], [X, 0, -Z], [X, 0, Z], [-X, 0, Z], { E: false }); // prettier-ignore
+      // gilded beams under it, a lamp between them
+      g.ink('kanok', undefined, { age: 0.1, glow: 0.6 });
+      for (let i = 0; i <= nx; i++) g.box(X - (2 * X * i) / nx, -0.14, 0, 0.26, 0.14, 2 * Z, { under: true, no: 'YzZ' });
+      for (let k = 0; k <= nz; k++) g.box(0, -0.12, -Z + (2 * Z * k) / nz, 2 * X, 0.12, 0.26, { under: true, no: 'YxX' });
+      for (let k = 1; k < nz; k += 2) g.ink('lamp', 0xffe0a8, { p: 0.3 }).ball(0, -0.5, -Z + (2 * Z * k) / nz, 0.2, 0.28, 0.2, 10).ink('bronze').box(0, -0.25, -Z + (2 * Z * k) / nz, 0.03, 0.25, 0.03); // prettier-ignore
+      g.pop();
+      white(g)
+        .push()
+        .move(0, F + C - 0.1, 0); // the inner face of the wall between the roofs
+      for (const [a, d, s] of SIDES(2 * X, 2 * Z)) g.push().turn(a).quad([s / 2, 0, d], [-s / 2, 0, d], [-s / 2, (up || 0) * 0.75 + 0.1, d], [s / 2, (up || 0) * 0.75 + 0.1, d], { E: false }).pop(); // prettier-ignore
+      g.pop();
+    }
+    for (const p of porches) {
+      yield;
+      // a stair of white masonry under a roof with a tower of its own
+      const z0 = L / 2, z1 = l / 2 + p.d - 0.3, n = round(F / 0.175), stair = n * 0.32, zf = l / 2 + p.d - stair, a = p.w / 2 - 0.4; // prettier-ignore
+      g.push().move(p.x, 0, 0);
+      white(g, { age: 0.3 }).box(0, 0, (z0 + zf) / 2, p.w - 0.8, F, zf - z0, { no: 'YZ' });
+      g.ink('tiles', 0x9a5a40, { age: 0.2 }).quad([-a, F + 0.01, zf], [a, F + 0.01, zf], [a, F + 0.01, z0], [-a, F + 0.01, z0]);
+      g.ink('terrazzo', 0xb8b0a0, { age: 0.3 });
+      if (g.fine)
+        for (let i = 0; i < n; i++) g.box(0, 0, zf + (i + 0.5) * 0.32, 2 * a - 1.4, F - i * 0.175, 0.32, { no: 'yxXz' }); // prettier-ignore
+      else g.quad([-a, 0, zf + stair], [a, 0, zf + stair], [a, F, zf], [-a, F, zf]);
+      g.both((g) => {
+        white(g, { age: 0.3 }).push().move(a - 0.35, 0, 0).turn(-90).plate([[zf, 0], [zf + stair + 0.3, 0], [zf + stair + 0.3, 0.75], [zf, F + 0.75]], -0.35, 0.7).pop(); // prettier-ignore
+        for (const z of [z1, (z1 + zf) / 2, zf - 0.1]) column(g.push().move(a - 0.35, z > zf ? max(0, F * (1 - (z - zf) / stair)) + 0.6 : F, z), 0.16, (z > zf ? F - max(0, F * (1 - (z - zf) / stair)) - 0.6 : 0) + high + 0.35, { mat: 'wash', colour: 0xf4f1e8, lotus: true }), g.pop(); // prettier-ignore
+        if (g.fine) g.push().move(a - 0.35, 0.75, zf + stair + 0.15), singha(g, 1.15, { skin: 'wash', colour: 0xf4f1e8 }), g.pop(); // prettier-ignore
+      });
+      g.pop();
+    }
+  }
+  function* roofs() {
+    const [y] = tiers(g, w, l, F + high, T);
+    if (spire) g.at(0, 0, spire[2] || 0, 0, 1, (g) => tower(g, spire[0], y - (spire[3] || 0), spire[1]));
+    for (const p of porches) {
+      yield;
+      const z0 = L / 2, z1 = l / 2 + p.d - 0.3, pl = z1 + 0.7 - (z0 - 0.6), pc = (z1 + 0.7 + z0 - 0.6) / 2; // prettier-ignore
+      g.push().move(p.x, 0, pc);
+      const m = min(p.w, pl), [q] = tiers(g, p.w + 0.5, pl, F + high + 0.25, [[m * 0.17, 0.62, 0.5, 0.5], [m * 0.17, 0.75, 0.4, 0.4]]); // prettier-ignore
+      tower(g, p.s ?? m * 0.52, q - 0.1, p.n ?? 4);
+      g.pop();
+    }
   }
 }
 /** A white chedi with a golden top, r: radius of its lowest terrace; 2.6 r high */
