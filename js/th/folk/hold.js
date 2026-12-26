@@ -1,6 +1,8 @@
 // Where a thing is that somebody holds: its three axes and its place in the scene. No three.js, so it runs in Node.
 import { BONE } from '../../play/hero/rig.js';
 const { cos, sin } = Math,
+  clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
+  LEVEL = new Set(['wok', 'rice', 'almsbowl', 'noodles', 'tray']),
   X = [0, 0, 0],
   Y = [0, 0, 0],
   Z = [0, 0, 0];
@@ -15,7 +17,19 @@ export function held(name, poser, where) {
   if (where === 'head') return fixed(poser, BONE.head, [0, 1.742, -0.012], [[1, 0, 0], [0, 1, 0], [0, 0, 1]]); // prettier-ignore
   const S = poser.side[where === 'L' ? 0 : 1],
     b = BONE['hand' + where];
-  return fixed(poser, b, [0, 1, 2].map((i) => poser.rest[b * 3 + i] + S.ha[i] * 0.083 + S.hc[i] * 0.026), [S.ha, S.hb, S.hc]); // prettier-ignore
+  const o = fixed(poser, b, [0, 1, 2].map((i) => poser.rest[b * 3 + i] + S.ha[i] * 0.083 + S.hc[i] * 0.026), [S.ha, S.hb, S.hc]); // prettier-ignore
+  if (!LEVEL.has(name)) return o;
+  // what is full stays level, however the wrist is turned. The handle of a wok lies slanting through the fist, and the pan tips with the hand
+  if (name === 'wok') for (let i = 0; i < 3; i++) X[i] += Y[i];
+  const p = name === 'wok' ? clamp(X[1] / (Math.hypot(...X) || 1), -0.5, 0.5) : 0,
+    h = Math.hypot(X[0], X[2]) || 1,
+    c = Math.sqrt(1 - p * p),
+    u = X[0] / h,
+    v = X[2] / h;
+  X.splice(0, 3, u * c, p, v * c);
+  Z.splice(0, 3, u * p, -c, v * p); // what is carried has its top at -z
+  Y.splice(0, 3, Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]);
+  return o;
 }
 // axes and place given for the resting body, carried along by bone b
 function fixed(poser, b, o, axes) {

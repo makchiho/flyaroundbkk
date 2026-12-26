@@ -17,7 +17,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'stand'], khrop: [1.5, 1, 235, 'sit'], tonkhao: [-1.5, 0.8, 130, 'stand'] },
+          cast: { jaem: [0, 1.5, 180, 'stand'], khrop: [2.9, 0.1, 200, 'sit'], tonkhao: [-1.4, 0.05, 110, 'stand'] },
           you: [0, 0, 0],
           hour: 21,
           sky: 'rain',
@@ -600,7 +600,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'write'], mek: [0.4, -0.6, 0, 'stand'], tok: [-1.3, 0.4, 100, 'sit'] },
+          cast: { jaem: [0, 1.5, 180, 'write'], mek: [0.4, -0.6, 0, 'stand'], tok: [-1.2, 0, 100, 'sit'] },
           you: [-1, -0.9, 20],
           shots: {
             0: ['wide', 'jaem'],

@@ -94,7 +94,7 @@ export function update(dt, eye) {
       ...took,
       ...k.stat,
       slow,
-      far: landmarks.map((l) => (l.o.a.geometry.index || l.o.a.geometry.attributes.position).count / 3),
+      far: landmarks.map((l) => (l.o ? (l.o.a.geometry.index || l.o.a.geometry.attributes.position).count / 3 : 0)),
     };
   close = now;
   const show = (o, on) => {
