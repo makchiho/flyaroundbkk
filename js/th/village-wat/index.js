@@ -169,7 +169,10 @@ export function build(P) {
     z: -2,
     r: 5,
     kind: 'shrine',
-    about: 'Take off your shoes at the stair. The image looks east, towards the morning.',
+    about: {
+      en: 'Take off your shoes at the stair. The image looks east, towards the morning.',
+      th: 'ถอดรองเท้าก่อนขึ้นวิหาร องค์พระหันพระพักตร์ไปทางทิศตะวันออก รับแสงยามเช้า',
+    },
   });
   P.point({
     id: 'chedi',
@@ -179,7 +182,10 @@ export function build(P) {
     z: -13,
     r: 4,
     kind: 'shrine',
-    about: 'Walk round it three times, always with your right side to it.',
+    about: {
+      en: 'Walk round it three times, always with your right side to it.',
+      th: 'เดินเวียนประทักษิณสามรอบ โดยให้พระธาตุอยู่ทางขวามือเสมอ',
+    },
   });
   P.point({
     id: 'drum',
@@ -189,6 +195,9 @@ export function build(P) {
     z: 12,
     r: 3,
     kind: 'bell',
-    about: 'Beaten on the evening before each holy day.',
+    about: {
+      en: 'Beaten on the evening before each holy day.',
+      th: 'ตีในเย็นวันโกน ก่อนวันพระทุกครั้ง',
+    },
   });
 }
