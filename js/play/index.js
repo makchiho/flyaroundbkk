@@ -453,7 +453,7 @@ function pilot(dt) {
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
   C.d = Math.max(v.back, 2);
-  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.35 });
+  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.12 });
 }
 export async function init(c) {
   ctx = c;
