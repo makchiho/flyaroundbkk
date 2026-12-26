@@ -191,8 +191,12 @@ void main() {
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
     c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .7);
     // shrubs in every crack and on every ledge
-    float leaf = smoothstep(.50, .60, textureLod(tNoise, q.xz / 26. + q.y / 31., max(lp - 4.7, 0.)).b + (N.y - .35) * .35 + (1. - w2.a) * .08) * (rock ? 1. : .8);
-    c = mix(c, vec3(.045, .075, .02) * (.5 + w1.a), leaf);
+    vec2 side_ = abs(N.xz);
+    float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
+    vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
+    vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
+    float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - w2.a) * .10 - .03) * (rock ? 1. : .8);
+    c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
     ao = mix(ao, .55 + .5 * w2.a, steep);

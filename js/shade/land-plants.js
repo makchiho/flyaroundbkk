@@ -35,7 +35,12 @@ struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; flo
 Form formOf(float k, float stage, float r, float clump, float far) {
   Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.085, .112, .026), vec3(.185, .245, .052), .35);
   vec3 straw = vec3(.42, .33, .16);
-  if (k == 1.) f = Form(.05, .50, .034, .95, 1.5, clump * .5 - .06, 1.5, 0., vec3(.018, .032, .008), vec3(.055, .11, .022), .1);
+  if (k == 1.) {
+    // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
+    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .08, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .25 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+    else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
+  }
   else if (k == 2.) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
     if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);

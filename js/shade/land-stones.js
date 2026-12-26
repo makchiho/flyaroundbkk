@@ -34,7 +34,7 @@ void main() {
   if (k == 13.) { dens = .85; size = .10 + .4 * b.y + 1.5 * big; }
   else if (k == 7.) { dens = .3; size += .4 * big; }
   else if (k == 2.) { dens = .22; size += .5 * big; }
-  else if (k == 1.) { dens = .30 * smoothstep(.45, .7, n); size = .10 + .25 * b.y + 1.4 * big; vMoss = 1.; }
+  else if (k == 1.) { dens = .26 * smoothstep(.45, .7, n); size = .08 + .22 * b.y + .8 * big; vMoss = 1.; }
   else if (k == 0. || k == 3.) { dens = .010; }
   else if (k == 8.) { dens = .05 * smoothstep(.5, .7, n); size *= .6; }
   if (fract(b.x * 37. + a.y) > dens) return;
@@ -71,7 +71,11 @@ void main() {
   vec4 t = mix(soilTex(STONE, q.xy, 1., gx.xy, gy.xy), soilTex(STONE, q.zy, 1., gx.zy, gy.zy), smoothstep(.4, .6, w.x / (w.x + w.y + 1e-3)));
   t = mix(t, soilTex(KARST, q.xz, 1., gx.xz, gy.xz), smoothstep(.55, .8, vN.y));
   vec3 a = vC * t.rgb;
-  a = mix(a, vec3(.05, .075, .02) * (.6 + t.a), vMoss * smoothstep(.2, .75, vN.y + (t.a - .5) * .7));
+  // moss in cushions on top, lichen in pale spots; the stone shows between them
+  vec4 n = texture2D(tNoise, vO.xz * .21 + vO.y * .13), m = texture2D(tNoise, vO.xz * .9 + vO.y * .5);
+  float moss = vMoss * smoothstep(.48, .62, n.r * .5 + n.g * .2 + m.b * .2 + (vN.y - .45) * .28 + (t.a - .5) * .25 + .06);
+  a *= mix(vec3(1.), vec3(1.5, 1.55, 1.35), smoothstep(.62, .70, m.g * .6 + n.b * .4) * .6);
+  a = mix(a, mix(vec3(.028, .040, .010), vec3(.075, .095, .022), m.r) * (.35 + 1.1 * t.a), moss);
   gl_FragColor = vec4(lit(a, N, vP, .9, 0., .03, .45 + .55 * smoothstep(-.6, .5, vN.y)), 1.);
 }
 `;
