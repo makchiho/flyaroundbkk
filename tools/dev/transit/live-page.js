@@ -6,7 +6,7 @@
 //   await T.board(id, station, { kind, seat, no })             gets on the next train there;  T.inside(yaw from ahead, pitch)
 //   await T.field(id, { s, left, up, turn, after })            beside the runway, `after` seconds after a landing
 //   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
-//   await T.street(kind)                 sits down in a songthaew ('pickup') or tuk-tuk ('tuk') of the street near by
+//   await T.street(kind)                 sits down in a songthaew ('pickup'), tuk-tuk ('tuk') or old bus ('bus') of the street near by
 //   await T.run(seconds)                 lets time pass
 //   await T.cost()                       draw calls and triangles of the whole picture, and without ours
 const L = () => index.transit.lines;
@@ -272,8 +272,11 @@ T.street = async (kind = 'pickup', o = {}) => {
   for (let i = 0; i < 40; i++) {
     const v = s.about(900).find((v) => v.k === kind && v.v > 3);
     if (v) {
+      if (kind === 'bus') while (!index.poolFor('bus', 0)) await nap(50);
       s.take(v);
       await T.run(o.sec ?? 2, 0.05);
+      await T.settle(40);
+      await T.run(1, 0.05);
       return { v: v.v, on: play.mode, seat: index.transit.me.seat };
     }
     await T.run(2);
