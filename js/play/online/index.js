@@ -79,12 +79,14 @@ const words = (en, th) => ({ en, th }),
 function look() {
   let wear = null;
   try {
-    wear = play.hero?.pack?.();
+    const h = play.hero,
+      o = h?.outfit?.();
+    if (o) wear = h.pack(o);
   } catch {
     // not dressed yet
   }
   const [kind, colour] = vehicle();
-  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 16 ? [1, ...wear] : [0, S.seed >> 8, S.seed & 255] }; // prettier-ignore
+  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 24 ? [1, ...wear] : [0, S.seed >> 8, S.seed & 255] }; // prettier-ignore
 }
 const dress = () => {
   const w = look(),

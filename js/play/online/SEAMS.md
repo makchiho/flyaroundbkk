@@ -27,7 +27,7 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 
 ## For the body (js/play/hero/)
 - `extra()` for up to four others within 32 m: `look`, `place`, `pose`, `sit(ride, dt, seat)`, `show(yes)`. They are used again and again
-- `pack()` without anything: what I wear, at most 15 bytes. `unpack(bytes)` of nonsense may throw. `random(0..1)` when there is nothing
+- `pack(outfit())`: what I wear, at most 23 bytes. `unpack(bytes)` of nonsense gives something that makes sense. `random(number)` when there is nothing
 - acts: `dance` and `cheer` beside the ones there are. New ones go at the end of ACTS in words.js
 
 ## For trains, ferries and planes (js/th/transit/)

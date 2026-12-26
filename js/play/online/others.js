@@ -84,7 +84,7 @@ function dressed(b, o) {
   } catch {
     // from another version
   }
-  b.a.look(w ?? H.random((o.tag % 9973) / 9973));
+  b.a.look(w ?? H.random(o.tag % 9973));
 }
 function body(o) {
   let b = bodies.find((q) => q.who === o);
@@ -286,7 +286,12 @@ export function draw(others, dt, { riding, mine, people }) {
       bod--;
       a.show?.(true);
       if (drives) a.sit(ride(o, v.id, v.matrix), dt, 0);
-      else if (o.host) a.sit(o.host === 'me' ? ctx.play.ride : ride(host, host.view.id, host.view.matrix), dt, o.seat);
+      else if (o.host)
+        a.sit(
+          o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : ride(host, host.view.id, host.view.matrix),
+          dt,
+          o.seat,
+        );
       else {
         a.place(v.x, v.y, v.z, v.yaw);
         const act = ACTS[s.act] || undefined,
