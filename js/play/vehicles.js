@@ -1,7 +1,8 @@
 // Everything that stands about and can be taken: cars parked in the streets, cars in the traffic that have stopped, what players left behind,
 // boats at the piers. What you drive yourself is js/play/drive.js; the numbers of each are in vehicles-specs.js.
 //
-//   play.vehicles.near(x, y, z, r)     null or { ride, door: [x, y, z], yaw, side, label, busy }: the nearest one that would let you in
+//   play.vehicles.near(x, y, z, r)     null or { ride, door: [x, y, z], yaw, side, way: corners to go round, label, busy }: the nearest one that
+//                                      would let you in
 //   play.vehicles.hail(ride)           somebody comes to take it: a car of the traffic stops, its driver gets out and waits at the kerb
 //   play.vehicles.solids(x, z, r, out) all of them as boxes { x, z, y0, y1, yaw, hl, hw, v, id, ride }, for walking and bumping into
 //   play.vehicles.list, bring(id)      the garage: puts one beside you, or under you when you drive
@@ -118,6 +119,34 @@ export function doorOf(b, S, x, z) {
     [px, pz] = place(side);
   return { door: [px, b.y0, pz], side, yaw: atan2(-s * side, -c * side) };
 }
+// the way there on foot, round its corners: [[x, z], ...] without the door itself
+function roundTo(b, x, z, px, pz) {
+  const c = cos(b.yaw),
+    s = sin(b.yaw),
+    L = b.hl + 0.55,
+    W = b.hw + 0.5,
+    inn = (X, Z) => [(X - b.x) * c - (Z - b.z) * s, (X - b.x) * s + (Z - b.z) * c],
+    from = inn(x, z),
+    to = inn(px, pz),
+    // does the straight line meet the vehicle?
+    meets = ([u0, w0], [u1, w1]) => {
+      for (let k = 0.05; k < 1; k += 0.1)
+        if (abs(u0 + (u1 - u0) * k) < b.hl + 0.25 && abs(w0 + (w1 - w0) * k) < b.hw + 0.22) return true;
+      return false;
+    },
+    corner = (i) => [i & 1 ? L : -L, i & 2 ? W : -W],
+    ways = [[], [0], [1], [2], [3], [0, 2], [2, 0], [1, 3], [3, 1]].map((w) => w.map(corner));
+  let best = [],
+    short = 1e9;
+  for (const w of ways) {
+    const all = [from, ...w, to];
+    let d = 0;
+    for (let i = 1; i < all.length && d < 1e9; i++)
+      d += meets(all[i - 1], all[i]) ? 1e9 : hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1]);
+    if (d < short) ((short = d), (best = w));
+  }
+  return best.map(([u, w]) => [b.x + c * u + s * w, b.z - s * u + c * w]);
+}
 export function near(x, y, z, r = 4) {
   let best = null,
     far = r;
@@ -134,7 +163,8 @@ export function near(x, y, z, r = 4) {
   if (!best) return null;
   const { ride } = best,
     S = SPECS[ride.id];
-  return { ride, ...doorOf(best, S, x, z), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), busy: false }; // prettier-ignore
+  const d = doorOf(best, S, x, z);
+  return { ride, ...d, way: roundTo(best, x, z, d.door[0], d.door[2]), label: labelOf(ride.id, ride.from === 'stand' ? ride.v.look : { variant: ride.v.vr }), busy: false }; // prettier-ignore
 }
 
 // ---- taking one ----
@@ -397,7 +427,7 @@ function moor(dt) {
         if (!floats(S, bx, bz, bank) || stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)) continue;
         // looks where there is more water, and there must be enough to get away
         const a = run(bx, bz, bank) > run(bx, bz, bank + PI) ? bank : bank + PI;
-        if (run(bx, bz, a) < 25 && k < 11) continue;
+        if (run(bx, bz, a) < 25) continue;
         leave({ id, x: bx, z: bz, a, look: { seed: dice(...p, i, 5) } });
         break;
       }

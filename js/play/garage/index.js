@@ -139,7 +139,7 @@ export function make(id, look = {}) {
         const { at, tilt } = spec.bars;
         about(P[PART.rim], at, [-Math.cos(tilt), Math.sin(tilt), 0], -(s.bars || 0));
       }
-      model.hinge?.forEach((h, i) => about(P[PART.doorR + i], h.at, UP, -h.swing * 1.12 * (s.doors?.[i] || 0)));
+      model.hinge?.forEach((h, i) => about(P[PART.doorR + i], h.at, UP, h.swing * 1.12 * (s.doors?.[i] || 0)));
       if (model.dials) {
         const top = it.scale;
         for (const [part, k] of [
