@@ -205,16 +205,18 @@ function shop(P, g, s) {
 
 // ---- wooden houses at the water, east of the canal, with gardens behind ----
 function houses(P) {
-  const H = [[14, -10, -90, 6, 8, 1.1, 1], [14.5, 2, -90, 5.4, 8, 1.1, 2], [14, 14.5, -90, 6.2, 8.4, 1.3, 3], [14, 40, -90, 6, 8, 1.2, 4], [14, 53, -86, 5.6, 8, 1.2, 5], [14.5, 66.5, -90, 6.4, 8.6, 1.4, 6], [15, 80, -90, 5.6, 7.4, 1.2, 7], [32, -4, -90, 6, 7, 1.6, 8], [32, 14, 180, 6, 8, 1.4, 9], [33, 58, -90, 6, 8, 1.6, 10]]; // prettier-ignore
+  const H = [[14, -10, -90, 6, 8, 1.1, 1], [14.5, 2, -90, 5.4, 8, 1.1, 2], [14, 14.5, -90, 6.2, 8.4, 1.3, 3], [14, 40, -90, 6, 8, 1.2, 4], [14, 53, -86, 5.6, 8, 1.2, 5], [14.5, 66.5, -90, 6.4, 8.6, 1.4, 6], [15, 80, -90, 5.6, 7.4, 1.2, 7], [32, -4, -90, 6, 7, 1.6, 8], [32, 14, 180, 6, 8, 1.4, 9], [33, 58, -90, 6, 8, 1.6, 10], [13, -89, -90, 6, 8, 1.6, 11], [13.5, -103, -90, 5.6, 8, 1.7, 12], [13, -117, -86, 6.2, 8.4, 1.6, 13], [-19, -91, 90, 6, 8, 1.6, 14], [-19.5, -106, 90, 6.4, 8, 1.7, 15], [-19, -120, 94, 5.6, 8, 1.6, 16]]; // the last six stand beyond the road // prettier-ignore
   // in three groups: at the water north and south of the second bridge, and behind
   [
     [1, 2, 3],
     [4, 5, 6, 7],
     [8, 9, 10],
+    [11, 12, 13],
+    [14, 15, 16],
   ].forEach((group, k) =>
     P.part('houses ' + k, { near: 130, close: 9 }, (g) => {
       for (const [x, z, turn, w, l, h, seed] of H.filter((q) => group.includes(q[6])))
-        g.at(x, 0, z, turn, 1, (g) => {
+        g.at(x, seed > 10 ? P.ground(x, z) : 0, z, turn, 1, (g) => {
           stilt(g, { style: 'central', w, l, h, veranda: 2.4, seed, colour: [0x7a4a2a, 0x6a4630, 0x86583a][seed % 3], roofMat: seed % 3 ? 'iron' : undefined, roofColour: seed % 3 ? undefined : 0x9a4e30, age: 0.6 }); // prettier-ignore
           if (g.fine)
             for (const [a, b] of [
@@ -263,6 +265,13 @@ function houses(P) {
     if (H.some((h) => hypot(h[0] - x, h[1] - z) < 6.4)) continue;
     const kind = r() < 0.55 ? 'coconut' : r() < 0.5 ? 'banana' : 'mango', q = r(); // prettier-ignore
     P.tree(kind, x, z, kind === 'coconut' ? 9 + q * 6 : kind === 'banana' ? 3 + q * 1.4 : 5 + q * 3, { turn: r() * 360 });
+  }
+  // the groves west of the halls and along the canal beyond the road
+  for (let i = 0; i < 64; i++) {
+    const west = i < 26, x = west ? -58 + r() * 19 : (i % 2 ? 1 : -1) * (9 + r() * 32) - 3, z = west ? -54 + r() * 84 : -84 - r() * 42, q = r(); // prettier-ignore
+    if (H.some((h) => hypot(h[0] - x, h[1] - z) < 6.4)) continue;
+    const kind = q < 0.5 ? 'coconut' : q < 0.75 ? 'banana' : 'mango', k = r(); // prettier-ignore
+    P.tree(kind, x, z, kind === 'coconut' ? 9 + k * 6 : kind === 'banana' ? 3 + k * 1.4 : 5 + k * 3, { turn: r() * 360 });
   }
   for (const [x, z, h] of [[10.5, -15.6, 12], [9.6, 8, 11], [10, 27, 13], [9.4, 33.5, 10], [10.4, 47, 14], [9.7, 73.6, 12], [10, 90, 13], [-9, 98, 12], [-22, 101, 13], [-40, 106, 11], [-62, 108, 14], [24, 93, 12], [44, 89, 13], [24, 107, 11], [-17, 24, 12], [-38, 125, 12], [-60, 128, 13]]) P.tree('coconut', x, z, h, { turn: (x * 37 + z) % 360 }); // prettier-ignore
 }

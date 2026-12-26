@@ -73,13 +73,13 @@ export function light(key, rows) {
 export function drop(key) {
   if (sets.delete(key)) at = null;
 }
-export function update(eye) {
+export function update(eye, up) {
   if (!mesh) return;
   if (at && at.distanceTo(eye) < 12) return;
   at = (at || new THREE.Vector3()).copy(eye);
   const near = [],
     reach = Q.near < 2000 ? REACH * 0.6 : REACH;
-  if (eye.y < 500)
+  if (up < 500)
     for (const c of sets.values())
       for (let i = 0; i < c.a.length; i += 5) {
         const d = Math.hypot(c.a[i] - eye.x, c.a[i + 2] - eye.z);
