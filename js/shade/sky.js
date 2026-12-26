@@ -912,13 +912,14 @@ vec3 between(vec3 c, vec3 D, float d, vec3 H, float vis) {
   }
   if (uMisty > .5) {
     // the quarter-size picture of the mist, laid on so that it stops at edges
-    vec2 u = vUv / uSPx - .5, f = fract(u);
+    // (three by three, or the grain of its steps shows as a weave)
+    vec2 u = vUv / uSPx, f = fract(u) - .5, a = .5 * (.5 - f) * (.5 - f), b = .75 - f * f;
     vec4 s = vec4(0.);
-    float w = 1e-5, z = min(d, 60000.);
-    for (int i = 0; i < 4; i++) {
-      vec2 o = vec2(i & 1, i >> 1), g = (floor(u) + .5 + o) * uSPx;
-      float k = (o.x > .5 ? f.x : 1. - f.x) * (o.y > .5 ? f.y : 1. - f.y);
-      k = (k + .02) * exp(-abs(textureLod(tShaft, g, 0.).z - min(Z(vUv), 60000.)) / (z * .06 + 1.));
+    float w = 1e-5, z = min(d, 60000.), zv = min(Z(vUv), 60000.);
+    for (int i = 0; i < 9; i++) {
+      vec2 o = vec2(i % 3, i / 3) - 1., g = (floor(u) + .5 + o) * uSPx;
+      float k = (o.x < -.5 ? a.x : o.x < .5 ? b.x : 1. - a.x - b.x) * (o.y < -.5 ? a.y : o.y < .5 ? b.y : 1. - a.y - b.y);
+      k = (k + .01) * exp(-abs(textureLod(tShaft, g, 0.).z - zv) / (z * .06 + 1.));
       s += textureLod(tMist, g, 0.) * k;
       w += k;
     }
