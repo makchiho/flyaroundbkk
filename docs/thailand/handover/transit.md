@@ -45,7 +45,8 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
-- Pictures are taken with the clock held: figures that have just come are half faded in (dots), and the map of roofs needs one frame. Both are the tool, not the game.
+- Pictures are taken with the clock held, and the map of roofs needs one frame: that was the tool, not the game (cured in `live.cjs`).
+- Dark and bright dots on passengers in the player's own carriage ARE the game. Neither invalid numbers nor back faces (both were painted in loud colours, the dots stayed as they were). Most likely noise: what "moves by itself" keeps only 2.5 frames of history in the antialiasing. Whoever sits in the player's train now travels with it (`p.along`, js/th/folk/close.js); the seller only while standing still.
 
 ## The bridge over the Kwai (for sukhothai)
 - `HANDS.namtok = { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] }`. Between those metres of line `namtok` only rails are drawn: no sleepers,
