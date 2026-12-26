@@ -160,10 +160,11 @@ export function paint(block, i, f) {
     [, , W, H] = BLOCKS[block];
   pad ??= {};
   const c = (pad[block] ??= canvas(W, H)).getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  // painted head down: the copy asks the sheet, not the canvas, whether to turn the picture over, and the sheet says no
+  c.setTransform(1, 0, 0, -1, 0, H);
   f(pen(c), W, H);
   const t = new THREE.CanvasTexture(pad[block]);
-  t.flipY = true;
+  t.flipY = false;
   t.needsUpdate = true;
   renderer.copyTextureToTexture(t, names.value, null, new THREE.Vector2(x, SIZE[1] - y - h));
   t.dispose();

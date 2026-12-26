@@ -79,7 +79,12 @@ export default T.map(([province, name, about, who, key, by, hand, last]) => ({
   gives: { baht: 300, stamp: province },
   steps: [
     ride(by, key + '-start', { as: 'errand' }),
-    go(key + '-road', { by, goal: ['เอาไปคืนถึงบ้าน', 'Take it home to its owner'], music: 'errand' }),
+    go(key + '-road', {
+      by,
+      ...(province === 'nakhonpathom' && { until: 0.75 }),
+      goal: ['เอาไปคืนถึงบ้าน', 'Take it home to its owner'],
+      music: 'errand',
+    }),
     meet(
       who,
       key + '-door',

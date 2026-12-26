@@ -12,6 +12,8 @@ Once a frame, after you have moved: `hero.place(x, y, z, yaw)` (scene metres; y 
   roll land knock up sitfloor stretch. It starts when it first appears, or give `t` in seconds. `roll` covers 2.4 m in 0.75 s.
 - `mode: 'climb'` with `ledge: [x, y, z]` and `t`: move `place` by `hero.climb(t, height)` -> `[forward, up]` metres; 1.1 s for up to 2.2 m
 - `look`: `[x, y, z]`, a scene point to look at; without it the body looks where it goes and glances about
+- `umbrella`: without it an umbrella comes out by itself after a second and a half in the rain and goes away for running, a gesture, a
+  helmet, a roof or a vehicle; `true` or `false` decides it. What the hands hold (phone, bowl, chopsticks, bottle, umbrella) is in `goods.js`
 - `knock`: `[vx, vz]`, the push when something hits you, together with `act: 'knock'`; afterwards `act: 'up'`
 - `ground`: `(x, z, y) -> { y, nx, ny, nz }`, by default the one of js/play/solid.js. 4 to 6 calls a frame. Do not smooth y on stairs: the hips
   are eased here.
@@ -40,4 +42,4 @@ otherwise), the first `pose()` after a `sit()` glides back (0.8 s). A seat with 
 
 ## Bodies for others (js/th/folk)
 `make(look, detail, own)` of build.js, `cut` and `paint` of wardrobe.js, SKINNING and the three fragment shaders of shade.js. The names of the
-uniforms stay as they are. `own`: more cuts, found by `look.top.kind`.
+uniforms stay as they are. `own`: more cuts, found by `look.top.kind`, and `own.hair(C, STUFF, SLOT)` in place of `hair()` of hair.js.

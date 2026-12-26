@@ -112,6 +112,7 @@ const world = {
   round: people.roundOf,
   rows: people.rowsOf,
   wake: people.wake,
+  away: people.away,
   steps: people.stepsOf,
   push: solid.push,
   height,

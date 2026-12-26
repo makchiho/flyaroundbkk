@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { geo } from '../../js/land/frame.js';
 import { site } from '../../js/th/site.js';
-import { kept, level, use } from '../../js/th/pads.js';
+import { kept, level, lift, use } from '../../js/th/pads.js';
 const raw = (E, N) => 50 + E * 0.1 - N * 0.02 + 5 * Math.sin(E / 30),
   place = {
     id: 'test',
@@ -47,6 +47,13 @@ near(
 );
 use([]);
 assert(k(0, 0, 'house'));
+// what the pads of a place add at its own origin: the later wins, a soft edge counts in part, a cap only takes away
+const box = (y, o) => ({ x: 0, z: 0, r: 10, y, ...o });
+near(lift({}), 0);
+near(lift({ pads: [box(4)] }), 4);
+near(lift({ pads: [box(4), box(-2)] }), -2);
+near(lift({ pads: [box(4, { x: 14, soft: 8 })] }), 2);
+near(lift({ pads: [box(4, { cap: true })] }), 0);
 // how long a million questions take where there are no places
 const t = performance.now();
 let n = 0;

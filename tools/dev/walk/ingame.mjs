@@ -1,7 +1,7 @@
 // The whole game, played on foot in Node on a card that draws nothing: half a minute until the city stands, then a minute of play takes seconds.
 //   node tools/dev/walk/ingame.mjs lon,lat[,yaw] "js" "js" ...      each piece of js may await; what it returns is printed
 // In reach: B (the page), E, C, play, walk, solid, camera, land, O and
-//   await go(seconds, { move: [0, 1], run, jump, use, look: [degrees right, up] })   plays in steps of 1/30 s     state()   where one is
+//   await go(seconds, { move: [0, 1], run, jump, use, look: [degrees right, up] })   plays in steps of 1/30 s (FPS=60 before the command: 1/60)     state()   where one is
 //   await settle()   until everything near has come      map(r, d)   a plan of what is solid, as in play.js      cost()   what a step takes, ms
 import '../../test/dummy/files.mjs';
 import { open } from '../../test/dummy/page.mjs';
@@ -15,6 +15,7 @@ const [at, ...todo] = process.argv.slice(2),
   { updateMods } = await import('../../../js/mods.js'),
   wait = (ms) => new Promise((r) => setTimeout(r, ms)),
   hand = { move: [0, 0], look: [0, 0] },
+  RATE = +process.env.FPS || 30,
   took = [];
 console.log(`the page stands after ${(performance.now() / 1000).toFixed(0)} s`);
 play.read = () => Object.assign(play.input, { run: false, jump: false, use: false, brake: false, horn: false, kind: 'keys', gas: 0, back: 0, steer: 0 }, hand); // prettier-ignore
@@ -38,7 +39,7 @@ const settle = async (most = 20000) => {
   return false;
 };
 const go = async (seconds, i = {}) => {
-  const n = Math.max(1, Math.round(seconds * 30)),
+  const n = Math.max(1, Math.round(seconds * RATE)),
     { look = [0, 0], jump, use, ...held } = i;
   for (let k = 0; k < n; k++) {
     for (const q in hand) delete hand[q];
@@ -49,7 +50,7 @@ const go = async (seconds, i = {}) => {
       use: !!use && !k,
       look: look.map((v) => (v * Math.PI) / 180 / n),
     });
-    step(1 / 30);
+    step(1 / RATE);
     if (k % 5 === 4) await wait(0);
   }
   return state();

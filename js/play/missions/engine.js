@@ -15,7 +15,7 @@ import { flatten, readTime } from './steps.js';
 import { holds } from './cond.js';
 import { RIDES, fits } from './rides.js';
 import { Path, Mover } from './mover.js';
-const { max, min, hypot, abs, exp } = Math,
+const { max, min, hypot, abs, exp, sin, cos } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   gap = (a, b) => hypot(a.E - b.E, a.N - b.N),
   arr = (a) => (Array.isArray(a) ? a : a === undefined ? [] : [a]);
@@ -266,6 +266,8 @@ export class Run {
     ui.goal = s.goal ?? null;
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
+    // the last steps on foot need no signpost: the mark stands there
+    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;
     this.chatter(s, m, dt);
     if (this.steps[this.i] !== s || this.over) return;
     if (r) {
@@ -370,10 +372,12 @@ export const DO = {
         p = W.at(s.to),
         d = gap(W.me, p),
         r = reach(s, W.me);
-      m.p = 1 - d / (farther(m, d) || 1);
+      // until: the picture is cut on the way, when that share of it is behind and everything has been said
+      m.p = (1 - d / (farther(m, d) || 1)) / (s.until ?? 1);
       if (!run.aboard(s)) return;
+      if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
       run.mark(p, s.mark ?? 'go', r, s.to);
-      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       if (s.hush) {
         // so slowly that nothing stirs, m/s
         m.wake = cl((m.wake ?? 0) + ((W.me.v - s.hush) / s.hush) * 0.25 * dt);
@@ -484,15 +488,27 @@ export const DO = {
       if (!M || !run.aboard(s)) return;
       const end = W.at(s.path.at(-1));
       run.mark(end, 'go', reach(s, W.me), s.path.at(-1));
-      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot' };
+      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       const ahead = m.mine - M.s;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
       m.p = m.mine / M.path.long;
-      if (gap(W.me, end) < reach(s, W.me)) return ((run.vars.won = true), true);
+      // a round course ends where it begins
+      if (gap(W.me, end) < reach(s, W.me) && m.mine > M.path.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
-        if (m.late > 1.5) return s.lost ? ((run.vars.won = false), { to: s.lost }) : { fail: 'beaten' };
+        if (m.late <= 1.5) return;
+        if (!s.lost) return { fail: 'beaten' };
+        // the story goes on at the finish: whoever is far behind is not made to drive there alone
+        if (!m.tow && gap(W.me, end) > 150) ((m.tow = run.t), W.fade(1, 0.6));
+        if (m.tow) {
+          if (!m.gone && run.t > m.tow + 0.8)
+            ((m.gone = run.t), W.move(s.path.at(-1), { ride: W.me.ride?.name ?? null, leap: true }));
+          if (!m.gone || run.t < m.gone + 0.6 || !(W.settled?.() ?? true)) return;
+          W.fade(0, 0.9);
+        }
+        run.vars.won = false;
+        return { to: s.lost };
       }
     },
   },
@@ -586,7 +602,7 @@ export const DO = {
       m.p = 1 - d / (farther(m, d) || 1);
       if (d > r) {
         run.mark(from, 'photo', r, s.from ?? s.of);
-        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot' };
+        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
         return;
       }
       const off = W.sees(o);
@@ -630,7 +646,8 @@ export const DO = {
       const to = Math.atan2(p.E - W.me.E, p.N - W.me.N) - W.me.yaw,
         face = (1 + Math.cos(to)) / 2;
       ui.meters.push({ id: 'signal', th: 'สัญญาณ', en: 'Signal', v: cl((0.25 + 0.75 * m.p) * (0.35 + 0.65 * face)) });
-      if (run.t > (s.patience ?? 150)) ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot' };
+      if (run.t > (s.patience ?? 150))
+        ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       return d < reach(s, W.me);
     },
   },
@@ -710,7 +727,7 @@ export const DO = {
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
         run.mark(p, 'who', 2.4, s.at, undefined, s.who);
-        run.ui.route = { E: p.E, N: p.N, by: W.me.ride ? W.me.ride.name : 'foot' };
+        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;
@@ -793,6 +810,10 @@ function moved(run, s, m, dt) {
   m.mine = M.path.along(W.me.E, W.me.N, m.mine).s;
   if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine, 1 - 0.06 * min(run.tries, 4));
   else M.path.pose(M.s, M.out);
+  // the line lies in the middle of the road: they keep to their side of it
+  const l = s.left ?? 0;
+  M.out[0] -= cos(M.out[2]) * l;
+  M.out[1] += sin(M.out[2]) * l;
   W.pose(m.key, M.out[0], M.out[1], M.out[2], M.v);
   return M;
 }

@@ -6,12 +6,13 @@ export const place = {
   lat: 18.588148,
   yaw: 0,
   reach: 900,
+  // the land of the game has the wood taken off its heights: a gentle back, not the 30 m down to the bog that a radar sees over the trees
   pads: [
     { x: 1, z: 4, r: 12, y: 0, soft: 7 },
-    { x: -20, z: 9, r: 9, y: -3, soft: 5 },
-    { x: -51.6, z: -27.2, r: 7, y: -11, soft: 5 },
-    { x: 80, z: -52, r: 9, y: 9.6, soft: 7 },
-    { x: -141, z: -90, r: 8, y: -29.6, soft: 12 }, // the bog
+    { x: -20, z: 9, r: 9, y: -0.6, soft: 7 },
+    { x: -51.6, z: -27.2, r: 7, y: -1.2, soft: 7 },
+    { x: 80, z: -52, r: 9, y: 1.8, soft: 9 },
+    { x: -141, z: -90, r: 8, y: -3.3, soft: 9 }, // the bog
   ],
   clear: [
     [[-11, -8], [12, -8], [14, 14], [-14, 20], [-28, 17], [-28, 0]], // prettier-ignore
