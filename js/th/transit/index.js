@@ -20,6 +20,10 @@ import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
 import * as signal from './signal.js';
+import { posts } from './lights.js';
+import * as dawn from './dawn.js';
+import * as lamps from './lamps.js';
+import { roofsDirty } from '../../shade/rain.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -63,11 +67,25 @@ const table_ = (line) => {
 const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
+  const q = line.same(s);
+  if (q && q[0].course) return railTop(q[0], q[1]);
+  let y = top_(line, s);
+  // where it leaves the rails of another it starts at their height
+  if (line.on)
+    for (const [a, b, of, d] of line.on) {
+      if (!of.course) continue;
+      const near = s >= b ? 1 - (s - b) / 200 : 1 - (a - s) / 200,
+        x = s >= b ? b : a;
+      if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
+    }
+  return y;
+}
+const top_ = (line, s) => {
   const g = table_(line),
     h = (i) => (g[i] === g[i] ? g[i] : landAt(line, Math.min(line.len, i * grade.KNOT)));
   h.land = landAt;
   return grade.railTop(line, s, h);
-}
+};
 const graded = (line, a, b) => {
   const g = table_(line);
   for (let i = Math.max(0, Math.floor(a / grade.KNOT)); i <= Math.min(g.length - 1, Math.ceil(b / grade.KNOT)); i++)
@@ -99,7 +117,12 @@ function survey(E0, N0) {
       r = 9000;
     if (E0 < a - r || E0 > c + r || N0 < b - r || N0 > d + r) continue;
     if (!l.course) {
-      l.asked ??= ask('line', { line: l.id }).then((d) => (l.take(d), (near.E = 1e9)), tell); // prettier-ignore
+      l.asked ??= ask('line', { line: l.id }).then((d) => {
+        l.take(d);
+        // what takes some milliseconds once for each line, one after the other
+        later(() => l.course.near(E0, N0, 10));
+        later(() => (posts(l), (near.E = 1e9)));
+      }, tell);
       continue;
     }
     const s = l.course.near(E0, N0, SEEN + 400);
@@ -110,11 +133,8 @@ function survey(E0, N0) {
 const SEEN = 3000, // trains
   WAY = 1500, // track
   PIECE = 100; // metres of track in one go
-const owns = (line, s) => {
-  // a stretch that two lines have in common is drawn for the one it belongs to
-  if (line.shares && s < line.shares[1] - 5) return false;
-  return true;
-};
+// a stretch that two lines have in common is drawn for the one it belongs to
+const owns = (line, s) => !line.same(s);
 
 // ---- what stands ----
 let way, houses, ties;
@@ -192,6 +212,7 @@ function lay(E0, N0, high = 0) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      lamps.remove(k);
       solid.remove('transit ' + k);
       aloft.remove(k);
       crossing.remove(k);
@@ -216,8 +237,10 @@ function ground(key, l, a, b) {
   for (let s = a; s < b - 0.5; s += 10) {
     const e = Math.min(b, s + 10),
       how = theirs(l, (s + e) / 2) ? 'theirs' : carried(l, (s + e) / 2);
-    if (how === 'theirs' || how === 'tunnel') continue;
-    const bank = how === 'bank',
+    if (how === 'theirs') continue;
+    // the first metres of a tunnel lie open behind its mouth, or the hill would hang into it
+    if (how === 'tunnel' && !grade.bored(l).some(([p, q]) => (s + e) / 2 - p < 10 || q - (s + e) / 2 < 10)) continue;
+    const bank = how === 'bank' || how === 'tunnel',
       down = bank ? bed.BELOW : 0.15,
       d = Math.max(l.apart(s), l.apart(e));
     l.course.at(s, Q);
@@ -306,8 +329,10 @@ export async function stand(key, name, how, e, n, h, a) {
   later(() => {
     if (wanted.get(key) !== 'asked') return;
     if (!houses.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
+    if (d.lamps) lamps.add(key, d.lamps, e, n, h);
     wanted.set(key, 'there');
     E.shadowsDirty();
+    roofsDirty();
   });
 }
 function turn(d, a) {
@@ -316,8 +341,9 @@ function turn(d, a) {
   for (const [k, n] of [
     ['position', 3],
     ['normal', 4],
+    ['lamps', 4],
   ])
-    for (let i = 0, A = d[k]; i < A.length; i += n) {
+    for (let i = 0, A = d[k] || []; i < A.length; i += n) {
       const x = A[i],
         z = A[i + 2];
       A[i] = x * c + z * s;
@@ -375,17 +401,27 @@ export function placeCar(line, way_, s, ahead, half, out) {
   return out;
 }
 const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
-/** what is about within r metres of a point of the country: f('train' | 'boat', line, no, way, { s, v } or what placeBoat gives) */
+/** what is about within r metres of a point of the country: f('train' | 'boat' | 'plane', line, no, way, { s, v, E, N, h }, or what placeBoat
+    gives, or where the aeroplane is) */
 export function passing(E0, N0, r, t, f) {
   for (const [l, S] of near.lines) {
     if (l.city) continue;
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);
-        if (Math.hypot(A[0] - E0, A[1] - N0) < r) f('train', l, no, way_, { s, v });
+        if (Math.hypot(A[0] - E0, A[1] - N0) < r)
+          f('train', l, no, way_, {
+            s,
+            v,
+            E: A[0],
+            N: A[1],
+            h: railTop(l, s),
+            long: consist(l, l.kindOf(no), no, way_).len,
+          });
       });
   }
   afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));
+  aloft.passing(E0, N0, r, t, (a, no, w) => f('plane', a, no, 1, w));
 }
 function trains(eye, t) {
   const E0 = eye.x + O.x,
@@ -473,6 +509,7 @@ export async function init() {
           o.init();
           v.init().catch(tell);
           parts.push(v.update);
+          actors.push(v.draw);
           transit.street = v;
           q.init();
           w.init();
@@ -490,8 +527,8 @@ export const life = {
 };
 let turnOf = 0,
   held = null;
-/** the time of this frame, for who moves before the picture does */
-export const hold = () => (held ??= transit.time());
+/** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
+export const hold = (anew) => (held = (anew ? null : held) ?? transit.time());
 export function update(dt, eye) {
   if (!transit.ready) return;
   const t = held ?? transit.time(),
@@ -509,6 +546,8 @@ export function update(dt, eye) {
   trains(eye, t);
   crossing.draw(eye, t);
   signal.draw(eye, t);
+  dawn.draw(eye, t, poolFor);
+  lamps.update(eye);
   noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
@@ -529,6 +568,7 @@ export function renew() {
   for (const k of wanted.keys())
     (way.remove(k),
       houses.remove(k),
+      lamps.remove(k),
       aloft.remove(k),
       crossing.remove(k),
       solid.remove('transit ' + k),

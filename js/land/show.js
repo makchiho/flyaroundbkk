@@ -8,7 +8,7 @@ import * as plants from './plants.js';
 import * as forest from './forest.js';
 import * as sea from './sea.js';
 import * as stones from './stones.js';
-import { OLD } from './height.js';
+import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH } from '../shade/land.js';
@@ -23,10 +23,10 @@ let E,
   main, // the ground,
   plain, // and where it is so level that every other corner will do
   phone = false,
-  K = 2.9;
+  K = 2.6;
+let half = null; // the mesh with every other corner
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
-  oldBox = v(new THREE.Vector4()),
   corner = v(new THREE.Vector2());
 export const stat = { squares: 0, tris: 0, ms: 0 };
 export const own = {
@@ -35,7 +35,6 @@ export const own = {
   ...soil,
   ...sea.water,
   uLook: look,
-  uOld: oldBox,
   uCorner: corner,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
@@ -77,7 +76,7 @@ export async function init(ctx) {
   ({ E, G } = ctx);
   phone = E.Q.near < 2000;
   if (phone) {
-    K = 2.7;
+    K = 2.4;
     own.uHills.value = 0;
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
@@ -100,7 +99,7 @@ export async function init(ctx) {
   main.matrixAutoUpdate = false;
   E.scene.add(main);
   plain = main.clone();
-  plain.geometry = list(MOST, mesh(2));
+  plain.geometry = list(MOST, (half ??= mesh(2)));
   E.scene.add(plain);
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
@@ -113,7 +112,7 @@ export async function init(ctx) {
 }
 // Hills in the three shadow maps: one mesh for each, with squares chosen anew whenever the map is drawn (js/shadows.js)
 function caster(i) {
-  const g = list(900),
+  const g = list(900, (half ??= mesh(2))), // a hill's shadow does not need every corner
     from = v(new THREE.Vector4()),
     fine = [K, 2.4, 1.8][i],
     m = E.mat(LAND_VS.replace('landH(p)', '(landH(p) - .08 - cell * .06)'), LAND_DEPTH, { ...own, uLook: from }, { side: 2 }),
@@ -129,8 +128,10 @@ function caster(i) {
     let n = 0;
     from.value.set(e.x, e.z, up, fine);
     eyes.multiplyMatrices(map.cam.projectionMatrix, map.cam.matrixWorldInverse);
-    // flat land throws no shadow
-    const want = (lo, hi) => hi - lo > [5, 13, 28][i];
+    // Flat land throws no shadow, nor does a slope that is much gentler than the light, and what has not arrived yet is no mountain:
+    // unknown ground once stood in all three maps, some four million triangles in the first frames of Bangkok
+    const tan = Math.max(G.uSun.value.y, 0.03) / Math.hypot(G.uSun.value.x, G.uSun.value.z, 1e-3),
+      want = (rise, s) => rise > [5, 13, 28][i] && rise > s * tan * 0.22;
     select(e, up, fine, sight(eyes), (x, z, s, l) => n < 900 && a.set([x, z, s, l], n++ * 4), {
       least: i,
       far: map.r * 3 + 2000,
@@ -181,7 +182,7 @@ export function draw({ camera }) {
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   look.value.set(e.x, e.z, up, K);
-  oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
+  G.uOld.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
   corner.value.set(Math.floor((e.x + O.x) / 9600) * 9600 - O.x, Math.floor((e.z + O.z) / 9600) * 9600 - O.z);
   earthAt(e.x + O.x, -e.z - O.z);

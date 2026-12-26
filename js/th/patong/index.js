@@ -6,7 +6,7 @@ import { neon, tuktuk, umbrella, mat, guard, letters } from './things.js';
 import { boat } from '../kit/town.js';
 import { stall } from '../kit/houses.js';
 import { bench, lampPost } from '../kit/parts.js';
-import { hotel, shack, frame4 } from './hotel.js';
+import { hotel, shack, guests, frame4 } from './hotel.js';
 import { flank, scooter, pole, cables, crates } from './grime.js';
 export { place } from './place.js';
 const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
@@ -101,11 +101,11 @@ export function build(P) {
     [[[36.1, -34], [6, -49.6], [-3.2, -31.9], [25.6, -17.9]], [40, -45], 0],
     [[[60.1, -72.1], [23.3, -89.7], [19.4, -81.6], [56.1, -64]], [70, -75], 0],
     [[[53, -60.5], [18.4, -76.4], [12.8, -64.4], [47.3, -48.4]], [62, -58], 0],
-  ].map(([c, to, floors, wall, trim, name], i) => ({ ...frame4(c, to), floors, wall, trim, name, seed: i * 3 + 1 })); // prettier-ignore
+  ].map(([c, to, floors, wall, trim, name], i) => ({ ...frame4(c, to), floors, wall, trim, name, seed: i * 3 + 1, y: max(...c.map((q) => y(...q)), y(c.reduce((s, q) => s + q[0], 0) / 4, c.reduce((s, q) => s + q[1], 0) / 4)) })); // prettier-ignore
   for (const [i, some] of [BESIDE.slice(0, 3), BESIDE.slice(3, 5), BESIDE.slice(5)].entries())
     P.part(`beside the road ${i + 1}`, { near: 170, close: 16 }, function* (g) {
       for (const h of some) {
-        g.at(h.x, y(h.x, h.z), h.z, h.turn, 1, (g) =>
+        g.at(h.x, h.floors ? y(h.x, h.z) : h.y, h.z, h.turn, 1, (g) =>
           h.floors ? hotel(g, { ...h, sign: (g, w, t) => P.sign(g, h.name, w, t, { back: 0x1c2a34, ink: 0xffe8b8, night: 1, thick: 0.12 }) }) : shack(g, h),
         );
         yield;
@@ -113,6 +113,12 @@ export function build(P) {
     }); // prettier-ignore
   for (const h of BESIDE) { const a = (h.turn * PI) / 180, d = h.floors ? h.d * 0.5 - 1.6 : 0; for (const k of [-0.28, 0.28]) P.lamp(h.x + sin(a) * d + cos(a) * h.w * k, y(h.x, h.z) + 3, h.z + cos(a) * d - sin(a) * h.w * k, 0.8, 0xffc888, { spark: false, r: 10 }); } // prettier-ignore
 
+  // guests at the tables of the thatched restaurants
+  for (const h of BESIDE)
+    if (!h.floors) {
+      const a = (h.turn * PI) / 180;
+      P.seat(guests(h).map(([x, v, z, t]) => [h.x + x * cos(a) + z * sin(a), h.y + v, h.z - x * sin(a) + z * cos(a), h.turn + t])); // prettier-ignore
+    }
   // guests on the stools of the bars
   for (const h of H)
     if (h.kind === 'bar') {
@@ -134,6 +140,10 @@ export function build(P) {
     }
     // the forecourt between the beach road and the first houses
     P.paving(g, [W(9, -34), W(22.2, -34), W(22.2, 9), W(12, 9)], { mat: 'slabs', colour: 0xa89a8a, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
+    for (const h of BESIDE) {
+      const a = (h.turn * PI) / 180, at = (u, v) => [h.x + u * cos(a) + v * sin(a), h.z - u * sin(a) + v * cos(a)], q = h.w / 2, f = h.d / 2; // prettier-ignore
+      P.paving(g, [at(-q, f - 0.5), at(q, f - 0.5), at(q, f + (h.floors ? 6.5 : 2.4)), at(-q, f + (h.floors ? 6.5 : 2.4))], { mat: 'slabs', colour: 0xb0a290, ink: { age: 0.6 }, lift: 0.05 }); // prettier-ignore
+    }
     // a gutter of darker stone down each side
     for (const t of [-1, 1]) P.path(g, [[26, -9.6], [60, -7.2], [100, -4.8], [150, -3.4], [200, -3], [270, -3.6], [328, -1.2]].map(([s, m]) => W(s, m + t * 3)), 0.5, { mat: 'granite', lift: 0.07 }); // prettier-ignore
   });

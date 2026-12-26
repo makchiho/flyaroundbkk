@@ -46,9 +46,19 @@ function lizard(S) {
       const [, w, tall] = S.head,
         y = y0 * 1.12;
       b.egg('head', [hx + hl * 0.2, y, 0], [hl * 0.36, tall * L, w * L], [0, -0.05], { k: r * 0.4, tag: 2 });
-      b.rod('head', [hx + hl * 0.25, y, 0], [hx + hl * (S.snout ?? 0.88), y - tall * L * 0.3, 0], w * L * 0.8, w * L * (S.nose ?? 0.4), { k: r * 0.3, flat: [f, (tall / w) * 0.95], tag: 2 });
+      b.rod(
+        'head',
+        [hx + hl * 0.25, y, 0],
+        [hx + hl * (S.snout ?? 0.88), y - tall * L * 0.3, 0],
+        w * L * 0.8,
+        w * L * (S.nose ?? 0.4),
+        { k: r * 0.3, flat: [f, (tall / w) * 0.95], tag: 2 },
+      );
       b.rod('jaw', [hx + hl * 0.1, y - tall * L * 0.55, 0], [hx + hl * (S.snout ?? 0.88) * 0.97, y - tall * L * 0.75, 0], w * L * 0.72, w * L * (S.nose ?? 0.4) * 0.8, { k: r * 0.08, flat: [f, 0.42], tag: 3 }); // prettier-ignore
-      b.egg('head', [hx + hl * 0.42, y + tall * L * 0.5, w * L * 0.62], [hl * 0.1, tall * L * 0.32, w * L * 0.3], [0, 0], { k: r * 0.15, tag: 2 }); // brow
+      b.egg('head', [hx + hl * 0.42, y + tall * L * 0.5, w * L * 0.62], [hl * 0.1, tall * L * 0.32, w * L * 0.3], [0, 0], {
+        k: r * 0.15,
+        tag: 2,
+      }); // brow
       S.shape?.(b, { hx, hl, y, w: w * L, tall: tall * L });
       b.chain(S.tail.slice(0, -1).map((_, i) => 'tail' + (i + 1)), S.tail.map(([x, yy, q]) => [x * L, yy, 0, q * r]), { k: r * 0.4, join: r * 0.1, flat: S.tailFlat ? [[0, 0, 1], S.tailFlat] : undefined, tag: 4 }); // prettier-ignore
       const B = bones,
@@ -58,19 +68,41 @@ function lizard(S) {
       b.rod('elbowR', p('elbowR'), p('wristR'), t, t * 0.7, { k: t * 0.6, tag: 5 });
       b.rod('thighR', [-0.4 * L, y0 * 0.95, r * 0.3], p('kneeR'), t * 1.6, t * 1.15, { k: r * 0.3, tag: 5 });
       b.rod('kneeR', p('kneeR'), p('hockR'), t * 1.15, t * 0.75, { k: t * 0.6, tag: 5 });
-      for (const [a, c, back] of [['wristR', 'handR', 0], ['hockR', 'footR', -0.15]]) {
+      for (const [a, c, back] of [
+        ['wristR', 'handR', 0],
+        ['hockR', 'footR', -0.15],
+      ]) {
         const h = p(c);
         b.rod(a, p(a), h, t * 0.72, t * 0.62, { k: t * 0.4, tag: 5 });
         for (const q of [-1, -0.5, 0, 0.5, 1]) {
           const g = q * 0.75 + 0.35 + back,
             l = toe * (1 - 0.22 * Math.abs(q));
-          b.rod(c, h, [h[0] + cos(g) * l, S.pad ? h[1] * 0.4 : h[1] * 0.55, h[2] + sin(g) * l], t * 0.42, t * (S.pad ? 0.5 : 0.24), { k: t * 0.25, tag: 6 });
+          b.rod(
+            c,
+            h,
+            [h[0] + cos(g) * l, S.pad ? h[1] * 0.4 : h[1] * 0.55, h[2] + sin(g) * l],
+            t * 0.42,
+            t * (S.pad ? 0.5 : 0.24),
+            { k: t * 0.25, tag: 6 },
+          );
         }
       }
     },
     paint(x, y, z, { n, tag }) {
       const over = [ss(-0.2, 0.6, n[1]) * 0.6, ss(-0.15, -0.7, n[1]), 0];
-      return { over, hair: 0, own: 0, flow: [-1, 0, 0], ...S.paint?.(['', 'body', 'head', 'jaw', 'tail', 'leg', 'toe'][tag], { x: x / L, u: (x - hx) / hl, y: (y - y0) / r, z: z / r, n }) };
+      return {
+        over,
+        hair: 0,
+        own: 0,
+        flow: [-1, 0, 0],
+        ...S.paint?.(['', 'body', 'head', 'jaw', 'tail', 'leg', 'toe'][tag], {
+          x: x / L,
+          u: (x - hx) / hl,
+          y: (y - y0) / r,
+          z: z / r,
+          n,
+        }),
+      };
     },
     extras(F) {
       F.pair(() => {
@@ -81,7 +113,10 @@ function lizard(S) {
         while (q > 0 && F.B.f(X, Y, q) > 0) q -= S.head[1] * L * 0.02;
         F.eye('head', [X, Y, q - er * L * 0.4], er * L, [0.3, 0.1, 1], S.eye.colour);
         if (S.claw && !F.fine)
-          for (const [c, back] of [['handR', 0], ['footR', -0.15]]) {
+          for (const [c, back] of [
+            ['handR', 0],
+            ['footR', -0.15],
+          ]) {
             const h = bones[c].slice(1);
             F.tied(c).ink([0.03, 0.028, 0.025], 2);
             for (const k of [-1, -0.5, 0, 0.5, 1]) {
@@ -136,7 +171,12 @@ export const monitor = {
       bask: { y: -0.35, neck: 0.15, fore: { z: 0.12 }, hind: { x: -0.35, z: 0.18 } },
       look: { neck: 0.35, pitch: 0.06 },
       // legs laid back, the tail does the work
-      swim: { own: 1, neck: 0.12, fore: { x: -0.9, y: 0.5, z: -0.35, can: 0.8, toe: 0.8 }, hind: { x: -0.9, y: 0.5, z: -0.35, can: 0.8, toe: 0.8 } },
+      swim: {
+        own: 1,
+        neck: 0.12,
+        fore: { x: -0.9, y: 0.5, z: -0.35, can: 0.8, toe: 0.8 },
+        hind: { x: -0.9, y: 0.5, z: -0.35, can: 0.8, toe: 0.8 },
+      },
     },
     also: {
       gait: { top: [1.6, 99], walk: { down: [0.5, 0, 0, 0.5], duty: 0.64, lift: 0.4, bob: 0, roll: 0.03, bend: 0.5, nod: 0 }, trot: { duty: 0.5, lift: 0.5, bend: 0.5, bob: 0.03 }, long: 1.75, fold: 0.6 }, // prettier-ignore
@@ -193,7 +233,9 @@ export const snake = {
   size: 1.5,
   height: 0.04,
   trunk: [0.55, 0.12],
-  bones: Object.fromEntries(Array.from({ length: SN }, (_, i) => ['s' + i, [i ? 's' + (i - 1) : null, 0.72 - i * 0.1, 0.018, 0]])),
+  bones: Object.fromEntries(
+    Array.from({ length: SN }, (_, i) => ['s' + i, [i ? 's' + (i - 1) : null, 0.72 - i * 0.1, 0.018, 0]]),
+  ),
   swing: Object.fromEntries(Array.from({ length: SN }, (_, i) => ['s' + i, { yaw: [i ? 0.62 : 0.55, i * 0.88 + (i ? 0 : 2.6), 0, i ? 0.12 : 0], pitch: [0, 0, 0, 0, i === 0 ? 0.0 : i < 5 ? [0, -0.05, -0.2, -0.3, -0.2][i] : 0] }])), // prettier-ignore
   build(F) {
     const B = Array.from({ length: SN }, (_, i) => ['s' + i, 0.72 - i * 0.1]),
@@ -252,14 +294,26 @@ export const frog = {
     b.rod('head', [0.022, 0.0355, 0.0275], [0.0615, 0.0365, 0.007], 0.0006, 0.0006, { cut: true, k: 0.0015 });
     b.rod('armR', [0.025, 0.026, 0.018], [0.02, 0.0135, 0.034], 0.0068, 0.0052, { k: 0.006, tag: 4 });
     b.rod('handR', [0.02, 0.0135, 0.034], [0.031, 0.004, 0.031], 0.0052, 0.0034, { k: 0.003, tag: 4 });
-    for (const q of [-0.7, -0.1, 0.5, 1.1]) b.rod('handR', [0.031, 0.0036, 0.031], [0.031 + cos(q) * 0.0135, 0.0016, 0.031 + sin(q) * 0.0135], 0.0021, 0.0013, { k: 0.002, tag: 4 });
+    for (const q of [-0.7, -0.1, 0.5, 1.1])
+      b.rod('handR', [0.031, 0.0036, 0.031], [0.031 + cos(q) * 0.0135, 0.0016, 0.031 + sin(q) * 0.0135], 0.0021, 0.0013, {
+        k: 0.002,
+        tag: 4,
+      });
     b.rod('thighR', [-0.034, 0.022, 0.012], [0.0, 0.0205, 0.0345], 0.0125, 0.0085, { k: 0.008, tag: 5 });
     b.rod('shankR', [0.002, 0.0185, 0.0355], [-0.036, 0.0085, 0.031], 0.0088, 0.0048, { k: 0.004, tag: 5 });
     b.rod('footR', [-0.037, 0.0068, 0.03], [-0.013, 0.0038, 0.0375], 0.0045, 0.0032, { k: 0.003, tag: 5 });
-    for (const q of [0.0, 0.35, 0.7, 1.05]) b.rod('footR', [-0.013, 0.0034, 0.0375], [-0.013 + cos(q) * 0.026, 0.0014, 0.0375 + sin(q) * 0.024], 0.0022, 0.0012, { k: 0.0025, tag: 5 });
+    for (const q of [0.0, 0.35, 0.7, 1.05])
+      b.rod('footR', [-0.013, 0.0034, 0.0375], [-0.013 + cos(q) * 0.026, 0.0014, 0.0375 + sin(q) * 0.024], 0.0022, 0.0012, {
+        k: 0.0025,
+        tag: 5,
+      });
   },
   detail: (x, y) => (x > 0.02 ? 4 : y < 0.008 ? 3 : 1),
-  paint: (x, y, z, { n, tag }) => ({ over: [ss(-0.1, 0.6, n[1]) * 0.5, tag === 3 ? 1 : ss(0.0, -0.6, n[1]) * (tag < 4 ? 1 : 0.6), 0], hair: 0, wet: 1 }),
+  paint: (x, y, z, { n, tag }) => ({
+    over: [ss(-0.1, 0.6, n[1]) * 0.5, tag === 3 ? 1 : ss(0.0, -0.6, n[1]) * (tag < 4 ? 1 : 0.6), 0],
+    hair: 0,
+    wet: 1,
+  }),
   extras(F) {
     F.pair(() => F.eye('head', [0.0425, 0.0535, 0.0165], 0.0062, [0.35, 0.35, 0.85], [0.42, 0.28, 0.04]));
   },
@@ -317,7 +371,9 @@ export const crab = {
       F.coat([0, 0.7, 0], 0).tube([[0.033, 0.021, 0.021, 0.003], [0.04, 0.0215, 0.0185, 0.0062], [0.046, 0.0225, 0.0155, 0.0052], [0.056, 0.0245, 0.0105, 0.0006]], [8, 5, 4][F.fine], { sq: 1.35 }); // prettier-ignore
       F.tube([[0.046, 0.0185, 0.0155, 0.0026], [0.055, 0.0195, 0.01, 0.0005]], [6, 4, 3][F.fine]); // prettier-ignore
       if (F.fine < 2) F.tied('eyeR').coat([0, 0.4, 0], 0).tube([[0.017, 0.026, 0.009, 0.0014], [0.0175, 0.036, 0.0095, 0.0013]], 5); // prettier-ignore
-      F.tied('eyeR').ink([0.012, 0.01, 0.01], 2).ball([0.0175, 0.0372, 0.0095], [0.0021, 0.0034, 0.0021], F.fine ? 5 : 8, F.fine ? 3 : 6);
+      F.tied('eyeR')
+        .ink([0.012, 0.01, 0.01], 2)
+        .ball([0.0175, 0.0372, 0.0095], [0.0021, 0.0034, 0.0021], F.fine ? 5 : 8, F.fine ? 3 : 6);
     });
   },
   skin: `h = .0006 * nz(b, .02).g; a *= 1. + nz(b, .03).r * .7 + nz(b, .008).a * .5; rough = .45; gloss = .6;`,

@@ -25,6 +25,9 @@ uniform vec4 uGr, uPh;
 varying vec3 vP;
 void main() {
   if (heroGround(vP.xz)) discard;
+  if (uPh.w > .5) {
+    if (!oldSide(vP.xz)) discard;
+  } else if (besideOld(vP.xz)) discard;
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;
@@ -34,16 +37,23 @@ void main() {
     a = pow(texture2D(tPhoto, (vP.xz - uPh.xy) * uPh.z).rgb, vec3(2.2)) * 1.12;
   else {
     vec2 j = (m.rg - .5) * 9. * uGr.zw * nr;
-    a = pow(texture2D(tGround, clamp(u + j, .0002, .9998)).rgb, vec3(2.2)) * 1.25;
+    // the picture ends up to 5 km short of the old city's edge: there it goes on as its own mirror image, not as its last row drawn out
+    vec2 e = u + j, o = min(max(-e, e - 1.), .1);
+    a = pow(texture2D(tGround, clamp(mix(e, mix(o, 1. - o, step(.5, e)), step(0., o)), .0002, .9998)).rgb, vec3(2.2)) * 1.25;
     float g = smoothstep(.0, .05, a.g - max(a.r, a.b) * .98);
     a *= mix(1., .62 + .45 * n.r + .32 * m.g, nr);
     a = mix(a, a * vec3(.8, 1.05, .62), g * .5);
   }
+  // Shadows are dark spots among bright roofs. Where all is dark for a hundred metres around it is a wet field or a pond, and stays so
+  vec3 wide = uPh.w > .5 ? textureLod(tPhoto, (vP.xz - uPh.xy) * uPh.z, log2(110. * uPh.z * float(textureSize(tPhoto, 0).x))).rgb
+                         : textureLod(tGround, clamp(u, .0002, .9998), log2(110. * uGr.z * float(textureSize(tGround, 0).x))).rgb;
+  float inTown = smoothstep(.05, .12, dot(pow(wide, vec3(2.2)), vec3(.3, .55, .15)));
   // the photos carry their own shadows: lift dark blue patches to plain concrete, keep the greens
   float lu = dot(a, vec3(.3, .55, .15)), gn = smoothstep(.0, .25, (a.g - max(a.r, a.b)) / (lu + .01));
   a = mix(a, lu * vec3(1.06, 1., .90), smoothstep(-.05, .30, (a.b - a.r) / (lu + .01)) * .85);
-  a = mix(a, vec3(.17, .162, .148) * (.72 + .5 * m.g),
-          smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85));
+  float dark = smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85);
+  a = mix(a, mix(vec3(.062, .074, .040), vec3(.17, .162, .148), inTown) * (.72 + .5 * m.g), dark);
+  gn = max(gn, 1. - inTown);  // and nobody has paved the fields
   if (d < 320.) {
     // near the eye the photograph is only a stain on real paving: each patch of town has its own
     float px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))) * .8 + 1e-3, near = 1. - smoothstep(90., 300., d);

@@ -1,0 +1,86 @@
+// The large ones of the sea, one by one: dolphins, whale sharks, turtles, rays and jellyfish. Where each is follows from the common clock.
+//   dive(h, m, c, o)   -> o = { x, y, z, yaw, pitch, bend, beat, wave, level } or null where there is no room for it
+import { dice } from '../../play/online/clock.js';
+const { sin, cos, atan2, hypot, max, min, floor, PI } = Math,
+  TAU = 2 * PI,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  angle = (a) => a - TAU * Math.round(a / TAU);
+// strokes a second at cruising speed
+const STROKE = { dolphin: 1.1, whaleshark: 0.24, turtle: 0.38, ray: 0.55, jelly: 0.42 };
+const line = (h, m, t, o) => {
+  const { K, seed } = h,
+    herd = h.id === 'dolphin', // they keep together, side by side
+    s = herd ? seed : seed + m * 7919,
+    R = K.R * (0.75 + 0.5 * dice(s, 1)),
+    a = (K.v / R) * t * (dice(s, 2) < 0.5 ? 1 : -1) + dice(s, 3) * TAU,
+    p = dice(s, 4) * TAU,
+    r = R * (1 + 0.28 * sin(a * 2 + p) + 0.15 * sin(a * 3.7 + 2 * p)) + (herd ? (m % 3) * 1.7 : 0);
+  o[0] = cos(a) * r + (herd ? 0 : (dice(s, 5) - 0.5) * 30);
+  o[1] = sin(a) * r + (herd ? 0 : (dice(s, 6) - 0.5) * 30);
+  return o;
+};
+// metres above the surface of an animal that comes up to breathe: a low arc, and now and then a leap clear of the water
+const arc = (s, t) => {
+  const L = 9 + 5 * dice(s, 11),
+    q = t / L + dice(s, 12),
+    n = floor(q),
+    f = (q - n) * L,
+    leap = dice(s, n, 13) < 0.16,
+    len = leap ? 1.5 : 1.9,
+    u = f / len;
+  return u < 1 ? (leap ? 2.6 : 0.62) * 4 * u * (1 - u) : 0;
+};
+const A = [0, 0],
+  B = [0, 0],
+  C = [0, 0];
+export function dive(h, m, c, o = {}) {
+  const { K, id } = h,
+    s = h.seed + m * 7919,
+    t = c.T - (id === 'dolphin' ? m * 0.55 : 0);
+  line(h, m, t, A);
+  line(h, m, t + 0.5, B);
+  line(h, m, t + 1.5, C);
+  o.x = h.x + A[0];
+  o.z = h.z + A[1];
+  const level = c.w.water(o.x, o.z);
+  if (level === null) return null;
+  const bed = c.w.ground(o.x, o.z),
+    room = level - bed,
+    H = K.need ?? { dolphin: 1.5, whaleshark: 3, turtle: 0.7, ray: 0.5, jelly: 0.6 }[id];
+  if (room < H) return null;
+  const yaw = atan2(-(B[1] - A[1]), B[0] - A[0]),
+    next = atan2(-(C[1] - B[1]), C[0] - B[0]),
+    [lo, hi] = K.deep,
+    k = 0.5 + 0.5 * sin(t * 0.045 + dice(s, 7) * TAU);
+  o.yaw = yaw;
+  o.bend = cl(angle(next - yaw) * 0.9, -0.7, 0.7);
+  o.level = level;
+  let y = lo < 0 ? bed - lo + (lo - hi) * k : level - min(room - H * 0.45, lo + (hi - lo) * k),
+    pitch = 0;
+  if (id === 'dolphin') {
+    const e = 0.08,
+      up = arc(s, t),
+      v = (arc(s, t + e) - up) / e;
+    y = level - 0.62 + up + (up ? 0 : -0.35 * k);
+    pitch = cl(atan2(v, 4.2), -1, 1) * (up ? 1 : 0);
+    o.out = up > 0.55;
+  } else if (id === 'turtle') {
+    // up for air every few minutes
+    const u = ((t / 150 + dice(s, 8)) % 1) * 150;
+    if (u < 24) ((y += (level - 0.07 - y) * sin((PI * u) / 24)), (pitch = 0.45 * cos((PI * u) / 24)));
+  } else if (id === 'jelly') pitch = 0.35 * sin(t * 0.05 + s);
+  o.y = max(y, bed + 0.08);
+  o.pitch = pitch;
+  o.beat = (t * STROKE[id] * (0.9 + 0.2 * dice(s, 9)) + dice(s, 10)) * TAU;
+  // rays and turtles glide between strokes
+  o.wave = id === 'turtle' || id === 'ray' ? 0.35 + 0.65 * cl(0.5 + 0.9 * sin(t * 0.31 + s)) : 1;
+  // wide berth round a diver
+  const { me } = c,
+    ex = o.x - me.x,
+    ez = o.z - me.z,
+    d = hypot(ex, ez, o.y - me.y),
+    wide = K.R > 20 ? 3.5 : 1.8;
+  if (d < wide) ((o.x += (ex / (d + 0.1)) * (wide - d)), (o.z += (ez / (d + 0.1)) * (wide - d)));
+  o.d = d;
+  return o;
+}

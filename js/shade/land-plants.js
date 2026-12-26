@@ -37,15 +37,15 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) {
     // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
-    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .08, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
-    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .25 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .16, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .45 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
     else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
   }
   else if (k == 2.) {
     f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
     if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);
   }
-  else if (k == 3.) { f.len = .22 + .45 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
+  else if (k == 3.) { f.dens = .62 + clump; f.len = .24 + .50 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
   else if (k == 4.) {
     float crop = fract(stage * 97.3);
     if (stage < .3) f.dens = .02;
@@ -61,11 +61,15 @@ Form formOf(float k, float stage, float r, float clump, float far) {
     else if (stage < .88) f = Form(0., .88, .0085, 1.36, 1.5, 1., .9, 0., vec3(.10, .09, .025), vec3(.52, .36, .085), .35);
     else f = Form(0., .20, .006, 1.42, .1, .85, .6, 0., vec3(.20, .15, .07), straw * 1.05, .35);
   }
-  else if (k == 6.) f.dens = clump * .5 - .12;
+  else if (k == 6.) { f.dens = clump * .95 + .04; f.len = .12 + .22 * clump; }
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
   else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
-  else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
+  else if (k == 11.) {
+    f = Form(0., .17, .012, 1.56, .02, .5 + clump * .4, 2.5, 0., vec3(.05, .042, .032), vec3(.12, .10, .075), 0.);  // breathing roots
+    // stilt roots: they leave the trunk at a man's height and bend down into the mud
+    if (r > .80) f = Form(1.25, 1.55, .026, .62, 2.05, clump * .75 - .22, 1., 0., vec3(.13, .098, .068), vec3(.115, .088, .062), 0.);
+  }
   else if (k == 12.) f.dens = .25 + clump * .8;
   else if (k == 13.) f = Form(0., .34, .02, 1.1, 1.3, clump * .45 - .1, 1.2, 0., vec3(.03, .045, .012), vec3(.09, .15, .035), .1);
   else if (k == 14.) {
@@ -88,13 +92,15 @@ void main() {
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
+  if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);
+  // light falls on the bank beside a road through the woods: grass and weeds take it
+  if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
-  if (trodden(k) && !keptCourt(I)) f.dens *= smoothstep(.35, 1.1, pathway(q));
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field
@@ -105,11 +111,13 @@ void main() {
   }
   vec2 w = landW(p);
   if (w.y > w.x + (k == 10. ? .5 : .02) || (k == 8. && w.x - w.y < .9)) return;
-  // not on roads, nor under houses
+  // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
-  if (cut.y > .3 || cut.w > .1) return;
+  if (cut.y > .97 || cut.w > .1) return;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
+  if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
+  f.sat *= I.x == 25. ? .1 : vivid(tint);
   // the blade
   float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
   vec2 dir = vec2(cos(a), sin(a));
@@ -140,10 +148,10 @@ void main() {
   float lum = dot(tint, vec3(.3, .55, .15)) + .003, own = dot(f.hi, vec3(.3, .55, .15));
   vec3 hi = mix(f.hi, tint * mix(1.25, own / lum, .6), f.sat), lo = mix(f.lo, tint * .45, f.sat * .5);
   // dry and yellowed blades among the green
-  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
+  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * (k == 11. ? 0. : k == 1. ? .3 : .7)) * mix(.70, 1.28, fract(aB.z * 5. + r2)) * mix(.82, 1.12, n2.b);
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vB = vec4(t, mix(1., mix(.42, 1., smoothstep(0., .7, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .70 : k == 5. ? .58 : .66);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
@@ -154,7 +162,7 @@ varying vec4 vB;
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   gWet = .35;
-  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .035, vB.y);
+  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .02, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));

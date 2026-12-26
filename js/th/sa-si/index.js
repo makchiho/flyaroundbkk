@@ -17,11 +17,11 @@ import {
   rubble,
   ruinWall,
 } from '../sukhothai-mahathat/forms.js';
-import { mist, morning } from '../sukhothai-mahathat/mist.js';
+import { morning } from '../sukhothai-mahathat/mist.js';
 import { place } from './place.js';
 export { place };
 const { sin, cos, PI, hypot } = Math;
-const [LAKE, ISLAND, ISLET, POOL] = place.pads.map((p) => p.poly);
+const [, , LAKE, ISLAND, ISLET, POOL] = place.pads.map((p) => p.poly);
 const WATER = -0.7;
 const FLOOR = ['bricks', 0x866a58, { age: 0.85 }];
 const COURT = { z: 0, w: 34.4, l: 34.8, h: 0.55 },
@@ -49,7 +49,6 @@ export function build(P) {
     way([[-84.8, 2.8], [-91.2, 2.9]], 3); // prettier-ignore
   });
   P.skin(morning);
-  P.part('mist', { solid: false, near: 260, cast: false }, (g) => g.fine && mist(g, LAKE, WATER));
   // the footbridge from the south bank, and the short one to the islet
   P.part('bridges', { near: 140 }, (g) => {
     jetty(g, [[-86, 2.8], [-64.5, 2.8], [-43, 2.8]], 0.3, 2.5, { down: 2.4, rail: 0.95, every: 2.7, colour: 0x8f7a60 }); // prettier-ignore

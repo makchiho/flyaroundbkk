@@ -12,9 +12,9 @@ const v = (value) => ({ value });
 // side of a square, metres; hills along it; blades in a hill; pieces of a blade; how much broader; distances [0 there, all there, still there, gone]
 const RINGS = [
   { side: 2.5, hills: 11, blades: 12, bits: 3, broad: 1, d: [-2, -1, 5, 8] },
-  { side: 5, hills: 13, blades: 10, bits: 2, broad: 1.55, d: [5, 8, 16, 24] },
+  { side: 5, hills: 12, blades: 8, bits: 2, broad: 1.85, d: [5, 8, 16, 24] },
   { side: 12, hills: 15, blades: 9, bits: 1, broad: 2.5, d: [16, 24, 60, 85] },
-  { side: 30, hills: 14, blades: 8, bits: 1, broad: 4.4, d: [60, 85, 170, 260] },
+  { side: 30, hills: 14, blades: 7, bits: 1, broad: 4.9, d: [60, 85, 170, 260] },
 ];
 const bare = new Uint8Array(32);
 bare[KIND.water] = bare[25] = bare[26] = 1;

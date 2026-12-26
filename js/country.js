@@ -2,8 +2,10 @@
 // js/engine.js asks here every frame; the tiles themselves are unpacked by js/worker.js.
 import { CITY } from './city.js';
 import { EDGE } from './place.js';
+import { own } from './border.js';
 import { list } from './horizon.js';
-const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner of square 0, 0, and how many squares are Bangkok's
+import { hooks } from './hooks.js';
+const { x: WEST, y: SOUTH } = CITY.grid, // country metres of the corner of square 0, 0
   SIDE = 5000;
 let map = null;
 export const country = { on: false };
@@ -28,11 +30,10 @@ export async function begin() {
 export const HALF = 3200;
 export const wanted = (d, R) => d < R + HALF;
 export const past = (d, R) => d - HALF > R * 1.12 + 1000;
-/** a square of Bangkok's own, whose tiles are the files data/t*.png */
-export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
+export { own }; // a square of Bangkok's own, whose tiles are the files data/t*.png
 export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);
-/** a place in country metres where the map has no tile at all, a lake or deep forest: nobody need wait for one there */
-export const blank = (E, N) => {
+/** open sea and the like: no map tile will ever come for that place in country metres */
+hooks.bare = (E, N) => {
   const a = Math.floor((E - WEST) / SIDE),
     b = Math.floor((N - SOUTH) / SIDE);
   return !!map && !own(a, b) && !map.has(a, b);

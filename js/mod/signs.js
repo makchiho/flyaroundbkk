@@ -8,7 +8,7 @@ import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
-import { read, readPoly, form, seedOf, shops, S0, S1, S2, S5 } from '../th/houses/rules.js';
+import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
 import * as solid from '../play/solid.js';
 
@@ -190,6 +190,16 @@ const WARES_VS = PROP_VS.replace('uniform vec3 uEye;', 'uniform vec3 uEye;\nunif
 );
 
 // ---- light falling out of open shops on to the pavement, and the shop itself mirrored in it when the ground is wet ----
+const STAIN_FS = `
+varying vec3 vP;
+varying vec2 vW;
+flat varying vec2 vK;
+void main() {
+  float x = (vW.x - .5) * 2., n = textureLod(tNoise, vec2(vW.x * .31 + vK.y * 7., vP.y * .021 + vK.y), 0.).r, m = textureLod(tNoise, vec2(vW.x * .9 + vK.y * 3., vP.y * .05), 0.).g;
+  float k = smoothstep(1., .25, abs(x) + (n - .5) * 1.3) * smoothstep(0., .5, vW.y + (m - .5) * .5) * (.35 + 1.1 * m) * smoothstep(110., 60., length(uCam - vP));
+  gl_FragColor = vec4(mix(vec3(1.), mix(vec3(.50, .40, .27), vec3(.30, .36, .22), smoothstep(.45, .6, n)), clamp(k, 0., .85)), 1.);
+}
+`;
 const SPILL_VS = `
 attribute vec4 iA, iB, iC;
 uniform float uRange, uNight, uLitP;
@@ -247,6 +257,9 @@ const LEAF = 2.45, // how far a gate has been pushed open, and how far behind th
   LEAF_Z = -0.17;
 const MODELS = {
   // condenser 0.85 x 0.6 x 0.32 m on two brackets, with its insulated pipe going up and in
+  // what a condenser has dripped down the wall in ten years
+  stain: (b) =>
+    uvq(b.ink(0xffffff, KIT.plain), [-0.36, -1, 0], [0.36, -1, 0], [0.36, 0, 0], [-0.36, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]), // prettier-ignore
   ac: (b) => {
     b.ink(0xd8d6cc, KIT.plain).box(0, 0, 0.2, 0.84, 0.58, 0.3);
     uvq(
@@ -602,26 +615,39 @@ const MODELS = {
   },
   // drinks cabinet, lit after dark
   fridge: (b) => {
-    b.ink(0xd4d8da, KIT.plain).box(0, 0.06, 0.32, 0.72, 1.92, 0.6);
-    b.ink(0x1c1e20, KIT.plain).box(0, 0, 0.32, 0.66, 0.06, 0.54);
-    const f = (y0, y1, x, z, U) => uvq(b, [-x, y0, z], [x, y0, z], [x, y1, z], [-x, y1, z], U);
-    f(0.2, 1.62, 0.33, 0.624);
-    f(0.25, 1.58, 0.295, 0.628, null);
+    const f = (x0, x1, y0, y1, z, U) => uvq(b, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], U);
+    b.ink(0xe6e9ea, KIT.plain).box(0, 0.1, 0.32, 0.72, 1.88, 0.6);
+    b.ink(0x1c1e20, KIT.plain).box(0, 0, 0.32, 0.66, 0.1, 0.54);
+    // the motor behind its grille, below the door
+    b.ink(0x3a3d40, KIT.plain);
+    for (let i = 0; i < 4; i++) b.box(0, 0.13 + i * 0.03, 0.625, 0.62, 0.014, 0.012);
+    b.ink(0x17191b, KIT.plain);
+    f(-0.33, 0.33, 0.26, 1.66, 0.624);
     b.ink(0x808080, KIT.goods);
-    f(0.25, 1.58, 0.295, 0.632, [
+    f(-0.29, 0.29, 0.3, 1.62, 0.628, [
       [0, 0],
       [7, 0],
       [7, 5],
       [0, 5],
     ]);
-    f(1.68, 1.94, 0.34, 0.626, [
-      [0, 0.3],
-      [1, 0.3],
-      [1, 0.6],
-      [0, 0.6],
-    ]);
+    // boards of the shelves, frame of the door, its handle
+    b.ink(0xc9cdd0, KIT.plain);
+    for (let i = 1; i < 5; i++) b.box(0, 0.294 + i * 0.264, 0.632, 0.58, 0.014, 0.008);
+    b.ink(0x2a2d30, KIT.plain);
+    for (const x of [-0.31, 0.31]) b.box(x, 0.26, 0.632, 0.04, 1.4, 0.024);
+    for (const y of [0.26, 1.62]) b.box(0, y, 0.632, 0.66, 0.04, 0.024);
+    b.ink(0xd5d8da, KIT.plain).box(0.3, 0.78, 0.665, 0.022, 0.42, 0.03);
+    // the lit head: a glass, a wave and drops
     b.ink(W1, KIT.lamp);
-    f(1.68, 1.94, 0.34, 0.63);
+    f(-0.345, 0.345, 1.7, 1.95, 0.63);
+    b.ink(0xf4f6f6, KIT.plain);
+    for (let i = 0; i < 9; i++) {
+      const y = (k) => 1.765 + 0.022 * Math.sin(k * 1.4),
+        x = (k) => -0.345 + k * 0.0767;
+      uvq(b, [x(i), 1.7, 0.634], [x(i + 1), 1.7, 0.634], [x(i + 1), y(i + 1), 0.634], [x(i), y(i), 0.634]);
+    }
+    uvq(b, [-0.04, 1.8, 0.636], [0.04, 1.8, 0.636], [0.062, 1.925, 0.636], [-0.062, 1.925, 0.636]);
+    for (const [x, y, q] of [[-0.2, 1.86, 0.028], [-0.13, 1.82, 0.018], [0.2, 1.85, 0.028], [0.14, 1.89, 0.018]]) uvq(b, [x, y - q, 0.636], [x + q * 0.8, y, 0.636], [x, y + q * 1.6, 0.636], [x - q * 0.8, y, 0.636]); // prettier-ignore
   },
   // folding table with four plastic stools and a caddy of sauces
   table: (b) => {
@@ -806,23 +832,24 @@ const COLORS = {
 };
 const pick = (a, r) => a[Math.floor(r * a.length) % a.length];
 const PAINT = [
-  [0.78, 0.74, 0.64],
-  [0.78, 0.74, 0.64],
-  [0.7, 0.7, 0.67],
+  [0.74, 0.69, 0.56],
+  [0.72, 0.58, 0.38],
+  [0.64, 0.64, 0.61],
   [0.8, 0.64, 0.36],
   [0.5, 0.7, 0.55],
   [0.78, 0.54, 0.47],
   [0.44, 0.63, 0.74],
-  [0.84, 0.83, 0.8],
+  [0.79, 0.78, 0.73],
   [0.74, 0.7, 0.46],
   [0.48, 0.47, 0.45],
   [0.68, 0.44, 0.28],
-  [0.8, 0.76, 0.72],
+  [0.71, 0.62, 0.55],
   [0.33, 0.58, 0.55],
 ]; // house_paint() in low.js
 
 // range in metres, room for copies, whether it throws a shadow
 const SPEC = {
+  stain: [110, 1500, false],
   ac: [150, 4000, false],
   awning: [420, 2600, true],
   leanto: [420, 1600, true],
@@ -920,6 +947,7 @@ function* buildings(cell, D) {
           B = [p[v * 3 + 6] + mx, p[v * 3 + 8] + mz];
         H = a[v * 5 + 4];
         walls.push({ A, B, nx: n[v * 3], nz: n[v * 3 + 2], l: a[v * 5 + 1], front: !typed || readPoly(a[v * 5 + 3]).front });
+        walls.at(-1).rear = !walls.at(-1).front && a[v * 5 + 1] > REAR;
         sx += (A[0] + B[0]) / 2;
         sz += (A[1] + B[1]) / 2;
         v += 4;
@@ -937,7 +965,16 @@ const boxWalls = (b) =>
     [-b.c, b.n, b.L, b.W],
     [b.n, b.c, b.W, b.L],
     [-b.n, -b.c, b.W, b.L],
-  ].map(([nx, nz, d, l], face) => ({ x: b.x + (nx * d) / 2, z: b.z + (nz * d) / 2, nx, nz, l, face, front: b.front(face) }));
+  ].map(([nx, nz, d, l], face) => ({
+    x: b.x + (nx * d) / 2,
+    z: b.z + (nz * d) / 2,
+    nx,
+    nz,
+    l,
+    face,
+    front: b.front(face),
+    rear: !b.front(face) && b.front(face ^ 1),
+  }));
 const inside = (b, x, z) => {
   if (b.poly) {
     let c = false;
@@ -1052,20 +1089,35 @@ function dressWall(r, b, w, out) {
     // a party wall gets a condenser or two and nothing else
     if (H > 5 && !blocked(r, b, x + nx * 1.2, z + nz * 1.2)) {
       const key = unitKey(b.s, l, face, 77);
-      for (let i = 0; i < 2; i++)
-        if (rnd(key, i) < 0.45)
-          put(
-            'ac',
-            (rnd(key, i + 5) - 0.5) * l * 0.8,
-            2.6 + Math.floor(rnd(key, i + 9) * (H - 3)),
-            0,
-            1,
-            1,
-            1,
-            0,
-            W1,
-            rnd(key, i + 3),
-          );
+      if (w.rear) {
+        // one below the bathroom window of whoever has one, side() in js/th/houses/shops.js
+        const { n, bw, g, fh } = lay(l, H);
+        for (let i = 0; i < n; i++)
+          for (let j = 0; g + j * fh < H - 2 && fh > 2.2; j++) {
+            const q = i * 7 + j;
+            if (rnd(key, q + 60) > 0.4) continue;
+            put('ac', -l / 2 + (i + 1) * bw - 0.85, g + j * fh + 0.95, 0, 1, 1, 1, 0, W1, rnd(key, q + 61));
+            put(
+              'stain',
+              -l / 2 + (i + 1) * bw - 0.85,
+              g + j * fh + 0.95,
+              0.012,
+              1,
+              1.4 + 2.4 * rnd(key, q + 62),
+              1,
+              0,
+              W1,
+              rnd(key, q + 63),
+            );
+          }
+      } else
+        for (let i = 0; i < 2; i++)
+          if (rnd(key, i) < 0.45) {
+            const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
+              y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
+            put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
+            put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));
+          }
       if (H > 7 && rnd(key, 40) < 0.2) {
         const u = (rnd(key, 41) - 0.5) * l * 0.7,
           y = 2.7 + rnd(key, 42) * 2;
@@ -1125,7 +1177,7 @@ function dressWall(r, b, w, out) {
         for (let q = 0; q < (two ? 2 : 1); q++) {
           const what = wares[(Math.floor(rnd(K0, 90) * 6) + i + q + (R(92) < 0.3 ? 1 : 0)) % wares.length],
             at_ = R(94) < 0.5 === (q === 0) ? -1 : 1;
-          put(what, u + at_ * (bw / 2 - 1.02), 0, 0.12, 1, 1, 1, R(95 + q), pick(COLORS[TINT[what]] || [W1], R(97 + q)), R(21));
+          put(what, u + at_ * (bw / 2 - (what === 'fridge' ? 0.42 : 1.02)), 0, 0.12, 1, 1, 1, R(95 + q), pick(COLORS[TINT[what]] || [W1], R(97 + q)), R(21));
           taken |= at_ < 0 ? 1 : 2;
         }
       }
@@ -1360,9 +1412,17 @@ function dressHouse(r, b, out) {
   if (b.poly) return;
   const key = unitKey(b.s, b.L, 5, 3),
     R = (q) => rnd(key, q);
-  let gate = R(60) < 0.9;
+  let gate = R(60) < 0.9,
+    lamp = R(70) < 0.72; // by the door, or under the floor of a house on posts: as in js/th/houses/homes.js
   boxWalls(b).forEach((w, i) => {
     fence(r, b, w, out, (q) => R(100 + i * 20 + q), gate) && (gate = false);
+    const bays = Math.max(1, Math.floor(w.l / 3.5 + 0.5));
+    if (w.front && lamp && w.l / bays > 1.5) {
+      const q = ((Math.floor(bays / 2) + 0.5) / bays - 0.5) * w.l,
+        on = b.foot > 1.2 ? -1 : 1; // 10: warm, as before a café
+      lamp = false;
+      out.spill.push(w.x + w.nz * q, 0.2, w.z - w.nx * q, Math.atan2(w.nx * on, w.nz * on), on < 0 ? 4 : 1.8, 1, 4.5, 10, 1, 1, 1, 0.1);
+    }
     if (R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
     const u = (R(i + 5) - 0.5) * w.l * 0.6,
       yaw = Math.atan2(w.nx, w.nz),
@@ -1372,6 +1432,21 @@ function dressHouse(r, b, out) {
       up = b.H - foot > 5 && R(i + 9) < 0.6;
     if (w.front && !up) return; // there are the door and the porch
     out.ac.push(x, foot + (up ? 3.3 : 0.3), z, yaw, 1, 1, 1, 0, 1, 1, 1, R(i + 13));
+    if (up)
+      out.stain.push(
+        x + Math.sin(yaw) * 0.012,
+        foot + 3.3,
+        z + Math.cos(yaw) * 0.012,
+        yaw,
+        1,
+        1.6 + 1.5 * R(i + 15),
+        1,
+        0,
+        1,
+        1,
+        1,
+        R(i + 13),
+      );
     if (w.front || foot) return;
     if (R(i + 17) < 0.5) {
       const s = 0.9 + R(i + 21);
@@ -1432,6 +1507,24 @@ function dress(r, i) {
   }
   for (const k in prop) if (out[k].length) prop[k].set(key, new Float32Array(out[k]));
   (r.rails ??= [])[i] = rails(r.cell.mid, out);
+  // where goods stand on the pavement, x and z of their middles from the middle of the cell
+  const goods = ((r.goods ??= [])[i] = []);
+  for (const k of WARES)
+    for (let q = 0, l = out[k]; q < l.length; q += 12)
+      goods.push(l[q] + Math.sin(l[q + 3]) * 0.6 - r.cell.mid.x, l[q + 2] + Math.cos(l[q + 3]) * 0.6 - r.cell.mid.z);
+}
+// do goods stand within d metres of a place? Nobody stops at them, but no animal should lie in a heap of cartons
+export function wares(x, z, d) {
+  for (const { cell, goods } of known.values()) {
+    const X = x - cell.mid?.x,
+      Z = z - cell.mid?.z;
+    if (!goods || !(Math.abs(X) < S / 2 + 2 && Math.abs(Z) < S / 2 + 2)) continue;
+    const i = Math.min(NCH - 1, Math.max(0, Math.floor((X + S / 2) / CH))),
+      j = Math.min(NCH - 1, Math.max(0, Math.floor((S / 2 - Z) / CH))),
+      l = goods[j * NCH + i];
+    for (let q = 0; q < l?.length; q += 2) if (Math.hypot(l[q] - X, l[q + 1] - Z) < d) return true;
+  }
+  return false;
 }
 // what stops one of a fence: rows as in js/play/solid.js, from the middle of the cell
 function rails(mid, { fence, gate }) {
@@ -1479,7 +1572,7 @@ hooks.shift.push(() => {
 const strip = (r) => {
   for (let i = 0; i < NCH * NCH; i++) if (r.done?.[i]) for (const k in prop) prop[k].drop(r.cell.key + '_' + i);
   for (const i of r.firm || []) solid.homes?.(r.cell, 'fences ' + i, null);
-  r.done = r.rails = r.firm = null;
+  r.done = r.rails = r.firm = r.goods = null;
 };
 // how much of each thing is drawn just now, and its triangles
 export const tally = () =>
@@ -1504,13 +1597,15 @@ export async function init(ctx) {
   });
   if (still) await ready;
   for (const k in SPEC) {
-    const [range, max, shadow] = SPEC[k];
+    const [range, max, shadow] = SPEC[k],
+      stain = k === 'stain';
     prop[k] = new Props({
       geo: model(MODELS[k]),
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,
       shadow: shadow && !small,
-      fs: KIT_FS,
+      fs: stain ? STAIN_FS : KIT_FS,
+      ...(stain && { order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
       vs: WARES.has(k) ? WARES_VS : PROP_VS,
       uniforms: { uGlow: { value: WARES.has(k) ? 1 : 0 } },
     });

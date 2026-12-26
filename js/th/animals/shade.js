@@ -1,10 +1,11 @@
 // How animals look: one skinned body for every kind, with coats drawn along the lie of the hair, wrinkled hide, scales, feathers, wet eyes
 // that shine back at night, light through thin ears, mud and rain. A kind may add a piece of GLSL of its own (K.skin), see below.
 import { COMMON } from '../../glsl.js';
+import { THROUGH, DEEP } from './water.js';
 const f = (x) => (Number.isInteger(x) ? x + '.' : String(x));
 export const WIDE = 48, // bones at most, three texels each
   TILES = 8; // shadows: so many side by side
-// iA: place from uAt (metres), scale; iB: row of its bones, tile of its shadow, eyelids 0..1, seed 0..1; iC: four colours; iD: wet, mud, marks
+// iA: place from uAt (metres), scale; iB: row of its bones, tile of its shadow, eyelids 0..1, seed 0..1; iC: four colours; iD: wet, mud, marks, girth
 const SKIN = `
 precision highp float;
 precision highp sampler2D;
@@ -41,14 +42,21 @@ flat varying vec4 vS; // eyelids, seed, marks, scale
 flat varying vec3 vC; // second colour, for the marks of a kind
 flat varying vec3 vL; // third
 `;
-export const BODY_VS = `${SKIN}
+// K.afloat: iD.w is the height of the water's surface from uAt instead, iD.y how clear it is
+export const bodyVS = (K) => `${K.afloat ? '#define AFLOAT\n' : ''}${SKIN}
 attribute vec4 col, ski, flo;
 attribute vec2 aux;
 uniform vec3 uAt;
 ${VARY}
+varying float vWay;
+${THROUGH}
 void main() {
   mat4 m = skin();
+#ifdef AFLOAT
   vec3 p = iA.xyz + (m * vec4(position, 1.)).xyz * iA.w;
+#else
+  vec3 p = iA.xyz + (m * vec4(position.xy, position.z * (1. + iD.w), 1.)).xyz * iA.w; // some are stouter than others
+#endif
   vP = vec4(p, nor.w);
   vB = vec4(position, col.w * 255.);
   mat3 r = mat3(m);
@@ -64,19 +72,31 @@ void main() {
   vX = vec4(aux, iD.xy);
   vS = vec4(iB.zw, iD.z, iA.w);
   // measured from the eye, so that nothing trembles far from the middle of the scene
-  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (p + (uAt - cameraPosition)), 1.);
+  vec3 e = p + (uAt - cameraPosition);
+  vWay = 0.;
+#ifdef AFLOAT
+  e = through(e, iD.w + uAt.y - cameraPosition.y, vWay);
+#endif
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * e, 1.);
 }`;
 // K.skin: may change  a (colour), rough, h (metres the skin is raised), gloss (0..1), thin (light let through); knows b (place at rest), n (outwards
 // at rest), own, seed, marks, px (metres to a pixel), c1, c3 (second and last colour of the coat), nz(p, metres) noise about 0
 export const bodyFS = (K) => `
 uniform vec3 uAt;
-uniform float uTube;
 ${VARY}
+varying float vWay;
+${K.afloat ? DEEP : ''}
 // noise on a body, taken on the side it faces; s: metres to a repeat, which holds 64 (g) or 128 (a) grains and 8 to 128 lumps (r)
 vec4 nz3(vec3 q, vec3 n, float s, float px) {
-  vec3 e = abs(n);
-  vec2 u = e.z > max(e.x, e.y) ? q.xy : e.y > e.x ? q.xz + .37 : q.zy + .71;
-  return textureLod(tNoise, u / s, max(log2(px * 512. / s), 0.));
+  // from the sides it faces, one running into the next: most places need only one look
+  vec3 e = pow(abs(n), vec3(8.));
+  e /= e.x + e.y + e.z;
+  float l = max(log2(px * 512. / s), 0.);
+  vec4 c = vec4(0.);
+  if (e.z > .04) c += textureLod(tNoise, q.xy / s, l) * e.z;
+  if (e.y > .04) c += textureLod(tNoise, (q.xz + .37) / s, l) * e.y;
+  if (e.x > .04) c += textureLod(tNoise, (q.zy + .71) / s, l) * e.x;
+  return c / dot(e, step(vec3(.04), e));
 }
 void main() {
   vec3 P = vP.xyz + uAt, V = uAt + vP.xyz - uCam, b = vB.xyz, n = normalize(vM), N = normalize(vN);
@@ -86,8 +106,11 @@ void main() {
   vec3 a = vA.rgb, c1 = vC, c3 = vL;
   gWet = 0.;
 #define nz(p, s) (nz3(p, n, s, px) - .5)
-  if (m < .5) {
+  // the hairs that stand off carry the same marks as the coat under them
+  if (m < .5 || (m > 2.5 && m < 5.)) {
     ${K.skin || ''}
+  }
+  if (m < .5) {
     // hair: noise drawn out along the way it lies
     float hair = clamp(vF.w * 2., 0., 1.) * (1. - own) * ${f(K.shag ?? 1)};
     if (hair > .01) {
@@ -102,14 +125,14 @@ void main() {
       vec4 w = nz3(b, n, s * 9., px) - .5;
       a *= 1. + hair * (q * .55 + w.r * .5 + w.g * .25);
       N = normalize(N + normalize(vF.xyz + 1e-5) * q * .35 * hair);
-      rough = .74;
-      gloss += .10 * hair;
+      rough = .92; // a coat has no surface that could mirror the sky: its sheen is the light along the hairs, below
+      gloss = 0.;
     }
     // wet hide shines
     rough = mix(rough, .28, clamp(vX.x, 0., 1.) * own);
   } else if (m < 1.5) {
     // the eye: pupil, iris with its rays, dark rim, lids
-    float r = length(vX.xy), pu = ${K.pupil || 'r / .42'};
+    float r = length(vX.xy), pu = ${K.pupil || 'r / .56'};
     a *= .75 + .5 * smoothstep(.35, .95, r) + (nz3(b, n, ${f(K.size * 0.05)}, px).g - .5) * .7;
     a = mix(vec3(.004), a, smoothstep(.92, 1.06, pu));
     a = mix(a, ${K.white || 'vec3(.012, .009, .008)'}, smoothstep(${K.white ? '.62, .70' : '.90, 1.02'}, r));
@@ -126,7 +149,8 @@ void main() {
   } else if (m < 5.) {
     // a single hair, dark at the root
     a *= (.80 + .28 * vX.x) * (.82 + .36 * vX.y);
-    rough = .7;
+    h = gloss = 0.;
+    rough = .92;
     thin = .25;
   } else {
     // a feather: barbs run out from the shaft at an angle
@@ -142,10 +166,13 @@ void main() {
     vec3 X = dFdx(vP.xyz), Y = dFdy(vP.xyz), R1 = cross(Y, N), R2 = cross(N, X);
     float det = dot(X, R1), hs = h * vS.w * smoothstep(${f(0.02 * K.size)}, ${f(0.004 * K.size)}, px);
     vec3 g = sign(det) * (dFdx(hs) * R1 + dFdy(hs) * R2);
-    N = normalize(abs(det) * N - g * step(m, .5));
+    // folds are never steeper than half a right angle, and those too fine to see make the surface duller instead of sparkling
+    float steep = length(g) / max(abs(det), 1e-12), k = step(m, .5) / max(1., steep / .55);
+    N = normalize(abs(det) * N - g * k);
+    rough = min(1., rough + .25 * min(steep, 1.) * step(m, .5));
   }
   // mud: dries pale, clings to legs and belly, cracks
-  float mud = vX.w;
+  float mud = ${K.afloat ? '0.' : 'vX.w'};
   if (mud > .001 && m < 5. && (m < .5 || m > 1.5)) {
     vec4 q = nz3(b, n, ${f(0.9 * K.size ** 0.7)}, px);
     float w = smoothstep(.12, -.05, (q.r - .5) * .9 + (q.g - .5) * .5 + b.y * ${f(1.4 / K.height)} - mud * 1.9 + .25);
@@ -166,9 +193,10 @@ void main() {
   c += a * rim * ao * (uSkyCol * .5 + uSunCol * .12 * max(dot(-V, uSun) + .3, 0.));
   // light through ears, wings and single hairs
   if (thin > 0.) c += a * (m < .5 ? vec3(1.3, .55, .4) : vec3(1.)) * uSunCol * thin * max(dot(-N, uSun), 0.) * .5;
+  ${K.afloat ? 'if (sunk(vWay, vX.w, c)) discard;' : ''}
   gl_FragColor = vec4(c, 1.);
 }`;
-export const body = (K) => [BODY_VS, COMMON + bodyFS(K)];
+export const body = (K) => [bodyVS(K), COMMON + bodyFS(K)];
 
 // ---- shadows: every animal near by is drawn, seen from the sun, into a small square of its own; that square is laid on the ground ----
 // iE: middle of the body from uAt, reach (half the side of its square, metres)

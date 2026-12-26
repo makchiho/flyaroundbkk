@@ -517,10 +517,32 @@ function ours(L, ox, oy, rails) {
 }
 // where a place made by hand brings its own roads the map's stop
 function gaps(L, { kept, rails }) {
-  const ok = Array.from(
-    L.x,
-    (x, i) => (!kept || kept(L.ox + x, L.oy + L.y[i], 'road')) && rails.free(L.ox + x, L.oy + L.y[i], 'road'),
-  );
+  const may = (x, y) => (!kept || kept(L.ox + x, L.oy + y, 'road')) && rails.free(L.ox + x, L.oy + y, 'road');
+  // a long straight piece may cross such a place with none of its corners in it: there it gets corners of its own
+  let cut = null;
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1],
+      dy = L.y[i] - L.y[i - 1],
+      n = Math.ceil(Math.hypot(dx, dy) / 3);
+    let all = true;
+    for (let k = 1; k < n && all; k++) all = may(L.x[i - 1] + (dx * k) / n, L.y[i - 1] + (dy * k) / n);
+    if (!all) (cut ??= new Map()).set(i, n);
+  }
+  if (cut) {
+    const x = [],
+      y = [],
+      h = L.h && [];
+    for (let i = 0; i < L.x.length; i++) {
+      const n = cut.get(i) ?? 1;
+      for (let k = 1; k <= n; k++) {
+        const t = i ? k / n : 1,
+          mix = (A) => (i ? A[i - 1] + (A[i] - A[i - 1]) * t : A[0]);
+        (x.push(mix(L.x)), y.push(mix(L.y)), h?.push(mix(L.h)));
+      }
+    }
+    L = { ...L, x: Float32Array.from(x), y: Float32Array.from(y), h: h && Float32Array.from(h) };
+  }
+  const ok = Array.from(L.x, (x, i) => may(x, L.y[i]));
   if (ok.every((q) => q)) return [L];
   const out = [];
   for (let a = 0; a < ok.length; a++) {
@@ -836,8 +858,8 @@ if (self.name !== 'static')
               for (let j = made; j < q.p.length / 3; j++) ag.push(...g);
             }
           }
-          // nothing may be left of them where a place made by hand stands
-          if (q.i.length) {
+          // (every outline of the cell may have given way to a place made by hand)
+          if (q.p.length) {
             const f = fin(q);
             if (W) tr.push((f.ag = Float32Array.from(ag)).buffer);
             cell.poly = f;

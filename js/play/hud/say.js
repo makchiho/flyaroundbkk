@@ -38,6 +38,7 @@ export const WORDS = {
   mouse: ['Mouse', 'เมาส์'],
   space: ['Space', 'Space'],
   h_look: ['look round', 'หันมอง'],
+  h_out: ['get out', 'ลงรถ'],
   h_walk: ['walk', 'เดิน'],
   h_run: ['run', 'วิ่ง'],
   h_jump: ['jump', 'กระโดด'],
@@ -87,7 +88,7 @@ export const WORDS = {
   wider: ['Wider', 'ย่อ'],
   nothing: ['Nothing by that name. Try a town, a temple, an island or a province.', 'ไม่พบชื่อนี้ ลองหาชื่อเมือง วัด เกาะ หรือจังหวัด'],
   famous: ['Known everywhere', 'ใคร ๆ ก็รู้จัก'],
-  provinces_n: ['{n} of 77 provinces', '{n} จาก 77 จังหวัด'],
+  provinces_n: ['{n} of 77 provinces visited', 'ไปมาแล้ว {n} จาก 77 จังหวัด'],
   been: ['You have been here', 'เคยมาแล้ว'],
   // the way
   left: ['Turn left', 'เลี้ยวซ้าย'],

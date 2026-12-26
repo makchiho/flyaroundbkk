@@ -19,7 +19,6 @@ import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
-import { blank } from '../country.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource, WildSource } from './cells.js';
 const SIDE = 8, // of a square
@@ -113,16 +112,22 @@ function next(X, Z, r, all = false) {
       if (!far) return best;
       continue;
     }
-    for (const k of s.bins.keys()) {
-      if (s.blocks.has(k)) continue;
-      const i = k % s.n,
-        j = Math.floor(k / s.n),
-        d = away(s.x0 + i * s.side, s.z0 + j * s.side, s.side, X, Z);
-      if (d >= far) continue;
-      far = d;
-      best = [s, i, j];
-      if (!d) return best;
-    }
+    // only the squares that can be nearer than the best so far
+    const { side, n } = s,
+      last = (v) => Math.min(n - 1, Math.floor((v + far) / side)),
+      i0 = Math.max(0, Math.floor((X - s.x0 - far) / side)),
+      i1 = last(X - s.x0),
+      j1 = last(Z - s.z0);
+    for (let j = Math.max(0, Math.floor((Z - s.z0 - far) / side)); j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i;
+        if (!s.bins.has(k) || s.blocks.has(k)) continue;
+        const d = away(s.x0 + i * side, s.z0 + j * side, side, X, Z);
+        if (d >= far) continue;
+        far = d;
+        best = [s, i, j];
+        if (!d) return best;
+      }
   }
   return best;
 }
@@ -173,9 +178,10 @@ export function ready(x, z, r = 12) {
   const X = x + O.x,
     Z = z + O.z;
   if (!land.ready(x, z)) return false;
-  let any = blank(X, -Z);
+  let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r, true);
+  // at sea no cell ever comes
+  return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
@@ -285,6 +291,8 @@ class Sorted {
     for (const [make, L] of this.bins.get(j * this.n + i) || []) for (const k of L) make(k, put);
   }
 }
+// has the water of the flat old area come? It is on its way beside the houses, and may be later than they are
+export const watered = () => sources.has('water:0');
 // The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
 export function water({ top, bank }) {
   const sheet = (id, p, n, todo) => {
@@ -448,8 +456,17 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
 // ---- what moves ----
 let movers = [];
 const pool = [];
+const sound = (m) => {
+  if (Number.isFinite(m.x + m.z + m.y0 + m.y1 + m.yaw + m.hl + m.hw)) return true;
+  if (!stat.lost)
+    console.warn(
+      'solid: something that moves is nowhere',
+      (stat.lost = JSON.stringify({ ...m, id: m.id?.id ?? m.id?.k ?? String(m.id) })),
+    );
+  return false; // else whoever touches it is nowhere too
+};
 export function moving(list) {
-  movers = list.map((m, i) => {
+  movers = list.filter(sound).map((m, i) => {
     const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
     b.x = m.x + O.x;
     b.z = m.z + O.z;
