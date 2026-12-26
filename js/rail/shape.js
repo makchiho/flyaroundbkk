@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { mat, scene, shadowScene, frugal, thin } from '../engine.js';
+import { hooks } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { K, RAIL_VS, RAIL_FS, SHADOW_FS, PANE_FS } from './shade.js';
 export const rgb = (c) => (typeof c === 'number' ? [16, 8, 0].map((s) => ((c >> s) & 255) / 255) : c);
@@ -326,6 +327,7 @@ export function show(shape, { shadow = true, order = 0 } = {}) {
   }
   const g = frugal(shape.geometry()),
     m = new THREE.Mesh(g, material());
+  for (const f of hooks.shape) f(g, 'railway');
   m.matrixAutoUpdate = false;
   m.renderOrder = order;
   scene.add(m);

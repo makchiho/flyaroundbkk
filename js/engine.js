@@ -926,7 +926,7 @@ function sendAhead(most = 2e6) {
   }
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(van.t);
-  for (let bytes = 0; unsent.length && bytes < most; ) {
+  for (let bytes = 0; unsent.length && bytes < most;) {
     const g = unsent.shift();
     if (g.gone || sent(g)) continue;
     for (const k in g.attributes)
@@ -940,6 +940,7 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
+  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -1186,7 +1187,7 @@ class Runs {
     const { ends, list } = this,
       n = want.length;
     let k = 0;
-    for (let r = 0; r < n; ) {
+    for (let r = 0; r < n;) {
       if (want[r] !== 1) {
         r++;
         continue;
@@ -2107,6 +2108,7 @@ export function ground(list) {
   }
 }
 export function water({ top, bank, quay }) {
+  for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
   const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,
@@ -2212,7 +2214,7 @@ export function frame(dt, focus, dist) {
   sheetFrom(e);
   renderer.info.reset();
   stats?.tick();
-  camera.near = Math.max(0.5, Math.min(30, Math.min(e.y, dist) * 0.06));
+  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(e.y, dist) * 0.06));
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
