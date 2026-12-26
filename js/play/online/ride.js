@@ -77,9 +77,9 @@ export function init({ net, step }) {
         m = R.matrix,
         [hl] = halfOf(R.id),
         [x, y, z] = R.seat.hip,
-        e = at.set(x + 0.08, y + 0.68, z).applyMatrix4(m);
+        bike = R.seat.style === 'bike', // there one looks over the driver's helmet, from a little further back, or through the inside of it
+        e = at.set(x + (bike ? -0.2 : 0.02), y + (bike ? 0.88 : 0.7), z).applyMatrix4(m);
       if (eyes) {
-        // on two wheels one looks over the driver's shoulder
         const off = play.view.yaw - me.yaw,
           pitch = Math.asin(Math.max(-1, Math.min(1, m.elements[1]))),
           roll = Math.atan2(-m.elements[9], m.elements[5]);

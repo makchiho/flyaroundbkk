@@ -73,7 +73,7 @@ const paint = ({ colour, variant, tone, seed }) => ({ colour: linear(colour), va
 // ---- bodies and vehicles in full ----
 let ctx = null,
   garage = null;
-const bodies = [], // { a: from hero.extra(), who: Other or null, look }
+const bodies = [], // { a: from hero.extra(), who: Other or null, look, of: who wears it, ready }
   cars = []; // { it: from garage.make(), id, who }
 export const levels = { bodies: 0, cars: 0, crowd: 0, traffic: 0 }; // for the tests: how many are drawn in which way
 const hero = () => ctx?.play.hero;
@@ -82,6 +82,9 @@ function dressed(b, o) {
     key = look.join();
   if (b.look === key) return;
   b.look = key;
+  // the clothes are cut in a worker: until then the simple figure stays, or nobody would be there; whoever only changes keeps the old ones on
+  if (b.of !== o) ((b.ready = false), b.a.show?.(false));
+  b.of = o;
   const H = hero();
   let w = null;
   try {
@@ -89,7 +92,7 @@ function dressed(b, o) {
   } catch {
     // from another version
   }
-  b.a.look(w ?? H.random(o.tag % 9973));
+  Promise.resolve(b.a.look(w ?? H.random(o.tag % 9973))).then(() => b.look === key && (b.ready = b.a.figure !== null));
 }
 function body(o) {
   let b = bodies.find((q) => q.who === o);
@@ -103,7 +106,7 @@ function body(o) {
     b.who = o;
   }
   dressed(b, o);
-  return b.a;
+  return b;
 }
 const strip = (b) => ((b.who = null), b.a.show?.(false));
 function car(o, id) {
@@ -260,11 +263,17 @@ export function draw(others, dt, { riding, mine, people }) {
       if (v.craft !== 'balloon') continue;
     }
     const wants = v.d < BODY || (o === riding && v.d < 90);
-    let fine = null;
+    let fine = null,
+      soon = null; // a body that is being made
     if (v.id && !v.craft && v.d < FAR) {
       const id = v.id,
         full = id !== 'flying' && left > 0 && (v.d < FINE || o === riding);
-      if (full && (fine = car(o, id))) left--;
+      if (full && (fine = car(o, id))) {
+        left--;
+        // built, but its driver is not yet: the simple one with its simple driver a moment longer
+        const b = !as(id)[3] && wants && bod > 0 && hero()?.extra ? body(o) : null;
+        if (b && !b.ready) ((fine = null), (soon = b));
+      }
       const f =
         (s.bits & BIT.brake ? 1 : 0) + (s.bits & BIT.left ? 2 : 0) + (s.bits & BIT.right ? 4 : 0) + (s.bits & BIT.lights ? 8 : 0);
       if (fine) {
@@ -294,13 +303,15 @@ export function draw(others, dt, { riding, mine, people }) {
       there = drives && !fine && !as(v.id)[3];
     if (there) {
       const b = bodies.find((q) => q.who === o);
-      if (b) strip(b);
+      if (soon) bod--;
+      else if (b) strip(b);
       continue;
     }
     const host = o.host === 'me' ? mine : o.host,
-      a = wants && bod > 0 && hero()?.extra ? body(o) : null;
-    if (a) {
-      bod--;
+      b = wants && bod > 0 && hero()?.extra ? body(o) : null;
+    if (b) bod--;
+    if (b?.ready) {
+      const a = b.a;
       a.show?.(true);
       const act = ACTS[s.act] || undefined,
         doing = { act, t: act ? s.age : undefined },
@@ -322,8 +333,8 @@ export function draw(others, dt, { riding, mine, people }) {
       levels.bodies++;
       continue;
     }
-    const b = bodies.find((q) => q.who === o);
-    if (b) strip(b);
+    const old = !b && bodies.find((q) => q.who === o);
+    if (old) strip(old);
     if (!P || v.d > 400) continue;
     if (drives || o.host) {
       const hip = drives ? (seatsOf(v.id)[0] ?? [0, 0.8, 0]) : v.seat,

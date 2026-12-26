@@ -394,7 +394,7 @@ function now_and_then(dt) {
       far = Math.max(1, Math.hypot(v.x - c.x, v.z - c.z)),
       side = Math.atan2(v.x - c.x, c.z - v.z),
       up = (v.y + 2.1 - c.y) / far,
-      room = v.seen ? 0.17 : 0.21; // who has a name keeps it a little longer
+      room = v.seen ? 0.2 : 0.24; // who has a name keeps it a little longer
     v.seen = o.friend || (solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97 && !names.some(([a, u]) => Math.abs(u - up) < 0.05 && Math.abs(wrap(a - side)) < room)); // prettier-ignore
     if (v.seen || says(o)) names.push([side, up]);
   }

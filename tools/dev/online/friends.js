@@ -8,6 +8,7 @@ const at0 = (f) => import(new URL('js/play/online/' + f, document.baseURI).href)
   [{ Net }, W, words, craft] = await Promise.all([at0('net.js'), at0('wire.js'), at0('words.js'), at0('craft.js')]),
   specs = await import(new URL('js/play/vehicles-specs.js', document.baseURI).href),
   { toCountry } = await import(new URL('js/land/frame.js', document.baseURI).href),
+  cars = await import(new URL('js/play/vehicles.js', document.baseURI).href),
   friends = (window.friends = []),
   look0 = [1, 2, 3, 4, 5, 6];
 window.friend = (o = {}) => {
@@ -137,7 +138,7 @@ window.ridewith = async (i) => {
 };
 // to the nearest road, looking along it (back: the other way), so many metres from its middle
 window.road = (back = false, off = 0) => {
-  const r = play.vehicles.room('scooter', play.me.x, play.me.z, null),
+  const r = cars.room('scooter', play.me.x, play.me.z, null),
     yaw = Math.PI / 2 - r.a + (back ? Math.PI : 0);
   play.enter('foot', { x: r.x + Math.cos(yaw) * off, z: r.z + Math.sin(yaw) * off, y: r.y, yaw });
   return [r.x, r.y, r.z, (yaw * 57.3) % 360].map((v) => +v.toFixed(1));
