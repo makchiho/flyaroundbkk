@@ -17,6 +17,7 @@ import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
+import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { land } from './land/index.js';
