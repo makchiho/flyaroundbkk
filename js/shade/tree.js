@@ -249,14 +249,18 @@ void main() {
     float u = vU.x, v = vW.x, fd = 1. - smoothstep(30., 90., far);
     vec4 n = ns(vec2(u * .5, v * .06)), m = ns(vec2(u * 1.5, v * .22) + .37);
     // broad-leaved trees: long cracks between plates of bark, pale where lichen grows
-    float crack = ty > 1.5 ? 0. : smoothstep(1.1, .15, abs(ns(vec2(u * 2., v * .11)).g - .5) / .155) * fd;
-    float b = ty > 1.5 ? .78 + .3 * n.g : (.60 + .60 * n.r + .7 * (m.g - .5) * fd) * (1. - .58 * crack);
+    // the cracks wander, join and end; they are drawn out along the stem, but no more than three times as long as wide
+    vec2 bq = vec2(u * 1., v * .16) + (ns(vec2(u, v * .13)).rg - .5) * .16;
+    float w1 = ns(bq).g, w2 = ns(bq * vec2(2., 2.4) + .31).b, crack = ty > 1.5 ? 0. : (.8 * smoothstep(.085, .0, abs(w1 - .5)) + .5 * smoothstep(.07, .0, abs(w2 - .5))) * fd;
+    float b = ty > 1.5 ? .78 + .3 * n.g : (.66 + .45 * n.r + .8 * (m.g - .5) * fd) * (1. - .55 * min(crack, 1.));
+    if (uSlot == 7.) b = .82 + .3 * n.r + .35 * (m.g - .5) * fd - .1 * crack;  // smooth: rubber
     if (ty > 1.5 && ty < 2.5) b *= 1. - .34 * fd * pulse(v / .17, 0., .22, fwidth(v / .17));
-    if (ty > 4.5) b *= 1. - .5 * fd * pulse(v / .36, 0., .12, fwidth(v / .36));
+    if (ty > 4.5 && ty < 5.5) b *= 1. - .5 * fd * pulse(v / .36, 0., .12, fwidth(v / .36));
     vec3 a = vec3(b);
     if (ty < 1.5) a *= mix(vec3(.92, .96, 1.), vec3(1.7, 1.85, 1.75), smoothstep(.60, .78, m.b) * smoothstep(.35, .6, n.g) * fd);
     if (ty > 2.5 && ty < 3.5) a *= vec3(.62, .95, .30);
     if (ty > 3.5 && ty < 4.5) a *= vec3(1.15, .95, .28);
+    if (ty > 5.5) a = ty < 6.5 ? vec3(2.4, 1.9, 1.3) : vec3(.10);  // the cut in a rubber tree, and its cup
     a = mix(a, a * vec3(.55, .85, .45), smoothstep(.55, .75, n.b) * (1. - smoothstep(1., 5., vP.y - vRoot)) * .6);
     N = normalize(N + (dFdx(b) * px / max(dot(px, px), 1e-6) + dFdy(b) * py / max(dot(py, py), 1e-6)) * -.05 * fd);
     c = foliage(vP, N, vL, .1, .5, 0., int(uSlot), vI.x, vI.y, 1., 1. - uLod, 0.) * a;

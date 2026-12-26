@@ -121,8 +121,9 @@ function edge(x, y, h, w, c, f, cell, g) {
       d = one ? 1 : l < k * 0.5 ? -KEEP : KEEP;
     if (k === 1 && !one) {
       // a soi: both directions squeeze past each other
-      W[1].lanes.push(new Lane(W[1], KEEP * w * 0.2, false));
-      W[-1].lanes.push(new Lane(W[-1], -KEEP * w * 0.2, false));
+      const aside = KEEP * Math.min(w * 0.2, Math.max(0, w / 2 - 1.2)); // between close houses everybody keeps to the middle
+      W[1].lanes.push(new Lane(W[1], aside, false));
+      W[-1].lanes.push(new Lane(W[-1], -aside, false));
     } else W[d].lanes.push(new Lane(W[d], o, false));
   }
   // motorbikes thread the gaps: between the lanes and along the kerb
@@ -329,7 +330,7 @@ export function link() {
   return true;
 }
 // where a point lies on a street: metres along it and to its left, or null when it is off either end
-function on(e, x, y) {
+export function on(e, x, y) {
   let best = 1e9,
     r = null;
   for (let i = 1; i < e.X.length; i++) {
@@ -375,8 +376,8 @@ function painted(all) {
     }
   }
 }
-// are people on this crossing
-export const busyZebra = (z, t) => (((t - z.when) % z.cycle) + z.cycle) % z.cycle < (z.of || z).secs;
+// are people on this crossing, or is it one of a railway and shut
+export const busyZebra = (z, t) => z.shut?.() ?? (((t - z.when) % z.cycle) + z.cycle) % z.cycle < (z.of || z).secs;
 // 0 red, 1 amber, 2 green
 export function light(w, t) {
   const J = w.sig;

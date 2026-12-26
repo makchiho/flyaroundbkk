@@ -54,6 +54,6 @@ export function earthAt(E, N) {
   const inland = smooth(-20000, 90000, N),
     white = smooth(-240000, -420000, N);
   soil.uSand.value.set(
-    ...[0, 1, 2].map((i) => mix(mix([0.5, 0.4, 0.27][i], [0.43, 0.33, 0.22][i], inland), [0.62, 0.55, 0.44][i], white)),
+    ...[0, 1, 2].map((i) => mix(mix([0.5, 0.4, 0.27][i], [0.43, 0.33, 0.22][i], inland), [0.55, 0.455, 0.335][i], white)),
   );
 }

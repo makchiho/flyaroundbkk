@@ -25,19 +25,11 @@ The job: light and weather that make people stop and take a picture, anywhere in
 - Dates worth a look: Milky Way 14 July 22:30 facing south; mist 26 December 7:00 from Doi Pui (98.895, 18.83); smoke 20 March; Andaman monsoon September; Samui's rain November; storms in Isan May, afternoon; full moon 2 March 2026.
 
 ## What has really been seen
-In the browser (test page, before the last tuning): golden hour, Milky Way, a storm far off, a wall of rain, sunrise over misty hills. In the simulator: noon at five places, full moon, storms by day and at sunset, sea of mist, sun in valley mist, afterglow, smoke, Phuket at noon and sunset, Bangkok at 18.7 dry and in rain.
-Never seen: the city with the new sky against the pictures of before (docs/thailand/shots/sky-before-dry.jpg and sky-before-rain.jpg; the first of each is `100.5300,13.7460,540,-62,13,26` at 12.5, 17.7, 19.2 dry and 18.7 in rain; street: `100.5300,13.7460,540,-62,8,60`); country.html; drips, leaves, blossom, fireflies, steam and shimmer at eye level; the adapting eye; lightning over the sea; Bangkok's house style after `uDark` and `uBlue` changed; phones. No frame time has been measured.
+In the browser, whole city (`--lite`): noon, 17.7, 18.45, 19.2 dry, rain at 18.7 and at 14; Yaowarat on foot at 18.7 in rain. Against `main`: noon alike, dusk, night and rain better. Compile time of SKY_FS on Windows, quiet machine: 2.0 s, three runs (limit 3 s); FOG_FS .75, drift .9, rain-sheen .64, all others under .3.
+In the simulator: noon at five places, full moon, storms by day, at sunset and lit from the side, cloud deck lit from below, live rainbow, sea of mist, sun in valley mist, afterglow, smoke, Phuket, cloud on Doi Suthep from the plain.
 
 ## Known faults, worst first
-1. Compile time of SKY_FS on Windows. It compiles, but one run of this state took 3.8 s on a very busy machine; an earlier state took 12.9 s there against 7.8 s for the shader of before, so about 1.7 times as long. The limit is 3 s on a quiet machine. Measure alone; if it is over, slim the WIN variant (tower turrets, Milky Way, `deckAt` is called five times).
-2. Cost is unmeasured: mist pass (30 steps at quarter size), towers now march in even steps near by and reach the zenith. Budget: no dearer than before on average, half on phones.
-3. Cloud on hills (`hill` in climate.js, `uHill` in mist.js) is too weak: standing on Doi Pui in August the sky closes, but from the plain the range still stands clear at `hill: .9`, where it should wear a belt of cloud. The density depends on `near` and on the alpha of the noise volume in `thick()`; it was tuned once and needs another round. Mountains one drives up into are half of the job.
-4. A black disc stood in the sky at Phuket near the horizon in two pictures. Cause as far as it can be told: the direction to a far flash was longer than 1 and was raised to a power of thousands. Repaired, and not seen again in one picture of the same view; the same flash has not been tried again.
-5. Haze over 80 km: `uEdge` is set in js/engine.js by `frames`; whether blue ridges stand behind one another there has only been seen in the simulator.
-6. Kerb streams are not built. Puddles fill and dry. Wind does not yet move grass, cloth, flags, smoke and water: their owners have to use `windAt`.
-7. The live weather is relit whenever any field moves by .02; with quick wind near storms that may repaint the sky more often than needed.
-8. A full-moon night in the hills is still rather dark on slopes that face away from the moon.
-
+@@FAULTS@@
 ## Decisions and dead ends
 - three.js drops the filters given to WebGL3DRenderTarget: set them on `t.texture` (done in `volume()`), or the clouds are read in blocks.
 - The light must never lean on something the first frame has not set. `setHour` runs before the eye has a place: a missing height made the first picture black. `firstlight.mjs` guards it.

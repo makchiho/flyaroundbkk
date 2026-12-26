@@ -90,7 +90,7 @@ export async function page(Socket) {
     assert((ride.seats?.[seat] ?? ride.seat)?.hip.every(Number.isFinite), 'no such seat');
   };
   play.hero = {
-    sit: (ride, dt, seat) => (seated(ride, dt, seat), P.sat++),
+    sit: (ride, dt, seat = 0) => (seated(ride, dt, seat), (P.mine = seat), P.sat++),
     outfit: () => null,
     random: () => ({}),
     unpack: () => ({}),
@@ -141,6 +141,7 @@ export async function page(Socket) {
           look: [0, 0],
           seats: SPECS[S.id].seats,
           seat: SPECS[S.id].seats[0],
+          stand: { look: { colour: [0.52, 0.014, 0.014], variant: 1, tone: 5, seed: 0.7391 } },
         };
       } else play.ride = null;
     }

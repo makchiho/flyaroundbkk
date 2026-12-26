@@ -56,7 +56,8 @@ export async function woods({ a, b, thin = 1 }) {
   const on = await built(E0 - 5, N0 - 5, E0 + CELL + 5, N0 + CELL + 5),
     out = [],
     south = smooth(-160000, -280000, N0),
-    isan = smooth(110000, 190000, E0 - 0.15 * N0);
+    isan = smooth(110000, 190000, E0 - 0.15 * N0),
+    dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0));
   const put = (E, N, h, kind, wide, seed, mark = 0) => {
     const x = E - E0,
       y = N - N0;
@@ -124,8 +125,11 @@ export async function woods({ a, b, thin = 1 }) {
       } else if (k === 14 || k === 15 || k === 16 || k === 12) planted = true;
       else if (k === 5 || k === 4) {
         // trees left standing in the fields, and palms on the bunds along the lanes
-        if (r < 0.0035 + 0.011 * isan * smooth(-0.4, 0.4, noise(E / 500, N / 500, 113)))
-          put(E, N, 7 + 7 * q, pick(FIELD, r2), 1.05, r2);
+        const few = 0.0035 + 0.011 * isan * smooth(-0.4, 0.4, noise(E / 500, N / 500, 113));
+        if (r < few) put(E, N, 7 + 7 * q, pick(FIELD, r2), 1.05, r2);
+        // sugar palms, in loose companies: on every plain between Phetchaburi and the Mekong, hardly any in the far south and the north
+        else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry)
+          put(E, N, 11 + 8 * q, s.sugar, 0.9 + 0.3 * r2, hash(i, j, 111));
         else if (r > 0.72 && noise(E / 1300, N / 1300, 112) > 0.05) {
           const f = field(E, N);
           if (f.lane < 3.2)
@@ -167,7 +171,7 @@ export async function woods({ a, b, thin = 1 }) {
           y = u * n + v * c;
         if (r > 0.94) continue; // one has died here and there
         const age = noise(f.e / 900, f.n / 900, 123);
-        if (k === 14) put(x, y, 13 + 4 * age + 1.5 * q, s.angsana, 0.6, q);
+        if (k === 14) put(x, y, 13 + 4 * age + 1.5 * q, s.rubber, 0.95 + 0.25 * q, q);
         else if (k === 15) put(x, y, 7.5 + 3 * age + q, s.coconut, 1.3, q);
         else if (k === 16) put(x, y, 11 + 8 * r, s.coconut, 0.9 + 0.2 * q, q);
         else put(x, y, 4.5 + 1.5 * age + q, age > 0.35 ? s.banana : s.mango, 1.1, q);

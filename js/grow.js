@@ -1,6 +1,6 @@
 // Worker: grows one model of every kind of tree. Limbs reach for pads of foliage, twigs carry sprays of leaves (data/trees2.webp), and every spray
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
-import { SPECIES } from './species.js';
+import { SPECIES, WILD } from './species.js';
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -653,6 +653,96 @@ const GROW = {
       nuts: 7,
       dead: 3,
     }),
+  // tall and slim in its row, a light crown on a bare stem; the slanting cut the milk runs down, and the cup under it
+  rubber(T) {
+    broadleaf(T, {
+      wide: 0.27,
+      fork: 0.42,
+      trunk: 0.115,
+      mid: 0.68,
+      cap: 126,
+      flatTop: 0.95,
+      pads: 22,
+      pad: 0.36,
+      squash: 0.8,
+      cards: 1250,
+      under: 0.24,
+      leaf: 0.62,
+      tile: 3,
+      rise: 0.75,
+      knot: 0.04,
+      lean: 0.03,
+      flare: 0.45,
+    });
+    const P = [],
+      R = [];
+    for (let i = 0; i <= 5; i++) {
+      const a = 0.4 + i * 0.52;
+      P.push([Math.cos(a) * 0.128, 1.5 - i * 0.055, Math.sin(a) * 0.128]);
+      R.push(0.017);
+    }
+    T.tube(P, R, { sides: 4, near: true, bark: 6 });
+    const a = 3.05,
+      c = [Math.cos(a) * 0.19, 1.08, Math.sin(a) * 0.19];
+    T.tube([c, add(c, UP, 0.03), add(c, UP, 0.1)], [0.02, 0.055, 0.068], { sides: 7, near: true, bark: 7 });
+  },
+  // a ball of stiff fans on a black pole, last year's leaves hanging below
+  sugar(T) {
+    const h = T.H - 1.5,
+      P = [],
+      R = [];
+    for (let i = 0; i <= 10; i++) {
+      const q = i / 10;
+      P.push([0.25 * Math.sin(q * 2.2), q * h - (i ? 0 : 0.2), 0.12 * Math.sin(q * 3.4)]);
+      R.push(0.2 * (1 + 0.9 * Math.exp(-q * 14) + 0.18 * Math.exp(-(((q - 0.6) * 5) ** 2)) - 0.18 * q));
+    }
+    T.tube(P, R, { sides: 9, bark: 2 });
+    const top = P[10],
+      n = 34;
+    for (let i = 0; i < n + 9; i++) {
+      const dead = i >= n,
+        q = (i + 0.5) / n,
+        az = i * 2.39996 + T.u(-0.2, 0.2),
+        el = dead ? T.u(-1.35, -1.05) : lerp(1.45, -0.62, Math.pow(q, 0.8)),
+        d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)],
+        side = [-Math.sin(az), 0, Math.cos(az)],
+        up = cross(side, d)[1] < 0 ? mul(cross(side, d), -1) : cross(side, d),
+        stalk = dead ? 0.7 : T.u(0.95, 1.25),
+        c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
+        L = T.u(0.88, 1.08) * (dead ? 0.8 : 1),
+        tone = T.u(0.3, 0.75);
+      T.tube([top, add(mix(top, c, 0.5), UP, 0.05), c], [0.035, 0.022, 0.016], { sides: 3, near: true, flex: 0.3, bark: 3 });
+      const blades = 11,
+        [u0, v0, u1, v1] = tile(11);
+      for (let j = 0; j < blades; j++) {
+        const a = lerp(-2.15, 2.15, j / (blades - 1)),
+          b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.22 + 0.16 * (j & 1))),
+          w = unit(cross(b, up)),
+          l = L * (1 - 0.13 * Math.abs(a) * 0.6),
+          W = 0.3,
+          m = add(c, b, l * 0.55),
+          e = add(add(c, b, l), UP, -0.12 * l);
+        for (const [p, r, w0, w1, k0, k1] of [
+          [c, m, 0.45, 1, 0.12, 0.55],
+          [m, e, 1, 0.75, 0.55, 1],
+        ])
+          T.quads.push({
+            p: [add(p, w, -W * w0), add(r, w, -W * w1), add(r, w, W * w1), add(p, w, W * w0)],
+            uv: [
+              [u0, lerp(v1, v0, k0)],
+              [u0, lerp(v1, v0, k1)],
+              [u1, lerp(v1, v0, k1)],
+              [u1, lerp(v1, v0, k0)],
+            ],
+            N: unit(add(add(up, UP, 0.3), d, 0.5)),
+            tone,
+            flex: 0.5,
+            dry: dead ? 1 : 0,
+            near: dead && i & 1,
+          });
+      }
+    }
+  },
   royal: (T) =>
     palm(T, {
       top: 3,
@@ -841,9 +931,8 @@ function pack(T, light, near, B) {
     wood,
   };
 }
-export function grow(slot) {
-  const s = SPECIES[slot],
-    T = new Tree(slot * 31 + 5, s.H);
+export function grow(slot, s = SPECIES[slot]) {
+  const T = new Tree(slot * 31 + 5, s.H);
   GROW[s.id](T);
   const B = { r: 0, y: 0 };
   const see = (q) => {
@@ -863,10 +952,11 @@ export function grow(slot) {
   return { slot, r: B.r, y: B.y, near: pack(T, L, true, B), mid: pack(T, L, false, B) };
 }
 if (typeof self !== 'undefined' && self.name === 'grow')
-  self.onmessage = () => {
-    for (let i = 0; i < SPECIES.length; i++)
+  self.onmessage = (e) => {
+    // all of them, or only the places named, as they are at home or out in the country
+    for (const i of e.data?.slots ?? SPECIES.keys())
       try {
-        const g = grow(i),
+        const g = grow(i, e.data?.wild ? WILD[i] : SPECIES[i]),
           tr = [];
         for (const m of [g.near, g.mid]) for (const k in m) if (m[k].buffer) tr.push(m[k].buffer);
         self.postMessage(g, tr);

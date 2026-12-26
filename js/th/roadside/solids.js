@@ -99,6 +99,16 @@ const SHAPES = {
   jars: B(0.9, 0.4, 0.8),
   bench: B(0.75, 0.25, 0.45),
   hydrant: P(0.12, 0.8),
+  pots: B(0.85, 0.2, 0.4),
+  potsHerbs: B(0.7, 0.3, 0.45),
+  potsLotus: { posts: [-0.35, 0, 0.32, 0, 0.55, 0.38, 0.05, 0.27, 0, 0.5] },
+  washing: B(0.55, 0.16, 1.1, -0.2, -0.3),
+  stools: B(0.75, 0.2, 0.85),
+  laundry: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
+  sundries: B(0.65, 0.22, 1.7),
+  jugs: B(0.75, 0.32, 0.9),
+  corner: { boxes: [-0.55, -0.1, 0.22, 0.22, 0, 0.45, 0.55, -0.1, 0.22, 0.22, 0, 0.45, 0, 0.1, 0.25, 0.2, 0, 0.47] },
+  sand: { posts: [0, 0, 0.55, 0, 0.4] },
 }; // prettier-ignore
 // The shapes of many things in one, for add() of js/play/solid.js, but with heights above the foot of each thing: postOf and boxOf say
 // which thing it is (lift() below puts them on the ground). Runs in the worker.

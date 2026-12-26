@@ -1,6 +1,5 @@
 // The Erawan falls in the national park of the same name, Kanchanaburi. Places of the seven steps, the brook, the trail and its bridges after the open map;
 // heights after Copernicus; names, the lime in the water and the legend after Wikipedia. The shapes of the single falls are worked out, not surveyed.
-import { M } from '../kit/mats.js';
 import { shed, stall } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
 import { bench } from '../kit/parts.js';
@@ -8,7 +7,8 @@ import { jetty } from '../kit/town.js';
 import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
-import { GREY, LIME, boulder, brook, falling, feeder, fern, ferny, pool, rock } from './rock.js';
+import { SHOAL, skin } from './water.js';
+import { GREY, LIME, air, boulder, brook, falling, feeder, fern, ferny, pool, rock } from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
@@ -21,34 +21,15 @@ const NAMES = [
   ['Phu Pha Erawan', 'ภูผาเอราวัณ', { en: 'The highest wall. In the rock people saw the three heads of Erawan, the white elephant that carries Indra, and named the falls after it.', th: 'ผาที่สูงที่สุด ผู้คนมองเห็นเศียรทั้งสามของช้างเอราวัณ พาหนะของพระอินทร์ ในหน้าผา จึงตั้งชื่อน้ำตกตามนั้น' }],
 ]; // prettier-ignore
 export function build(P) {
-  // Falling water and foam, drawn in the ink 'marble': skeins that run down, thinner towards the sides. p: how much water; q = 1: foam that lies on a pool
-  P.skin({
-    glsl: `
-float skein(vec2 p, float lod) { vec4 a = textureLod(tNoise, p * .11, lod), b = textureLod(tNoise, p * vec2(.31, .27) + .37, lod); return a.r * .45 + b.g * .35 + b.a * .2; }`,
-    main: `
-  if (id == ${M.marble}) {
-    float lod = clamp(log2(px * 60.), 0., 6.), t = uTime, a;
-    if (vX.y < .5) {
-      a = skein(vec2(vW.x * 2.3 + .25 * sin(vW.y * .8 + seed * 9.), vW.y * .34 + t * 1.15), lod) * .6 + skein(vec2(vW.x * .8 + seed * 5., vW.y * .16 + t * .62), lod) * .4;
-    } else {
-      vec2 w = vL.xz;
-      a = skein(w * 1.3 + vec2(sin(t * .5 + w.y), cos(t * .4 + w.x)) * .10, lod) * .5 + skein(w * 3.1 - t * vec2(.11, .07), lod) * .5;
-    }
-    float room = smoothstep(.28, .72, a), open = vX.x - room;
-    if (open < mix(0., (ign() - .5) * .3, smoothstep(.01, .06, px))) discard;
-    float thick = smoothstep(0., .45, open);
-    alb = mix(vec3(.42, .62, .60), vec3(.90, .95, .94), thick);
-    ro = .38;
-    slope = (vec2(a) - .5) * .5;
-    ao = 1.;
-  }`,
-  });
+  // its water, the lime and the fish are drawn by a shader of their own: water.js
+  const swarm = new Float32Array(SHOAL * 4);
+  P.skin(skin(swarm));
   // ---- the seven steps ----
   for (let level = 1; level <= 7; level++) {
     const own = STEPS.filter((q) => q.level === level),
       each = (f) => (g) => own.forEach((q) => g.at(q.at[0], q.y, q.at[1], q.turn, 1, (g) => f(g, q)));
     P.part('rock ' + level, { near: 170, close: 22 }, each(rock));
-    P.part('water ' + level, { near: 170, close: 22 }, each((g, q) => { pool(g, q); falling(g, q); brook(g, q); feeder(g, q); })); // prettier-ignore
+    P.part('water ' + level, { near: 170, close: 22, cast: false }, each((g, q) => { pool(g, q); falling(g, q); brook(g, q); feeder(g, q); air(g, q); })); // prettier-ignore
     for (const q of own) {
       const L = Array.from({ length: 12 }, (_, i) => out(q, ...shore(q, i / 12))), xs = L.map((p) => p[0]), zs = L.map((p) => p[1]); // prettier-ignore
       P.still(Math.min(...xs), Math.min(...zs), max(...xs), max(...zs), q.y);
@@ -99,21 +80,20 @@ float skein(vec2 p, float lod) { vec4 a = textureLod(tNoise, p * .11, lod), b = 
       });
     }
   });
-  // ---- carp in the clear pools: they circle slowly, the same for everyone ----
-  const shoals = STEPS.filter((q) => [1, 2, 3, 4].includes(q.level)).flatMap((q, s) => Array.from({ length: q.level === 2 ? 16 : 7 }, (_, i) => ({ q, s, i }))); // prettier-ignore
-  const swim = ({ q, s, i }, t) => {
-    const a = i * 2.4 + s, w = (i & 1 ? 1 : -1) * (0.05 + 0.02 * (i % 4)), k = a + w * t + 0.5 * sin(t * 0.11 + i), R = 0.35 + 0.42 * ((i * 0.618) % 1); // prettier-ignore
-    const at = (k) => out(q, sin(k) * q.pool[0] * R, q.pool[2] + 1 + cos(k) * (q.pool[1] - 1.5) * R);
-    const [x, z] = at(k), [u, v] = at(k + 0.05 * Math.sign(w)); // prettier-ignore
-    return [x, q.y + 0.006, z, (atan2(u - x, v - z) * 180) / PI + 9 * sin(t * 3 + i * 2), 0.8 + 0.5 * ((i * 0.37) % 1)];
-  };
-  const fish = P.copies('carp', { near: 22, far: 70 }, carp, shoals.map((f) => swim(f, 0))); // prettier-ignore
-  let turn = 0;
+  // ---- carp in the clear pools: they circle slowly, the same for everyone. The water draws them, for they swim in it ----
+  const homes = STEPS.filter((q) => q.level < 5);
   P.tick((dt, eye, time) => {
-    // only those of the pool one stands at are moved
-    for (let n = 0; n < shoals.length; n++) {
-      const f = shoals[(turn = (turn + 1) % shoals.length)];
-      if (hypot(eye.x - f.q.at[0], eye.z - f.q.at[1]) < 45) fish.set(turn, swim(f, time));
+    let q = null, best = 60; // prettier-ignore
+    for (const o of homes) {
+      const [x, z] = out(o, 0, o.pool[2]), d = hypot(eye.x - x, eye.z - z, (eye.y - o.y) * 2); // prettier-ignore
+      if (d < best) [q, best] = [o, d];
+    }
+    if (!q) return;
+    const many = q.level === 2 ? SHOAL : 10;
+    for (let i = 0; i < SHOAL; i++) {
+      const w = (i & 1 ? 1 : -1) * (0.05 + 0.02 * (i % 4)), k = i * 2.4 + ((w * time) % (2 * PI)) + 0.5 * sin((time % 6283) * 0.11 + i), R = 0.3 + 0.42 * ((i * 0.618) % 1); // prettier-ignore
+      const at = (k) => out(q, sin(k) * q.pool[0] * R, q.pool[2] + 1 + cos(k) * (q.pool[1] - 1.5) * R), [x, z] = at(k), [u, v] = at(k + 0.05 * Math.sign(w)); // prettier-ignore
+      swarm.set(i < many ? [x, z, atan2(u - x, v - z), 0.12 + 0.3 * ((i * 0.37) % 1)] : [1e4, 1e4, 0, 0], i * 4);
     }
   });
   // ---- the forest at the water: figs, bamboo, and tall trees that shade the pools; the rest of it is the land's own ----
@@ -189,10 +169,3 @@ const inside = (q, x, z) => {
   const c = cos((q.turn * PI) / 180), s = sin((q.turn * PI) / 180), u = x - q.at[0], v = z - q.at[1], X = u * c - v * s, Z = u * s + v * c; // prettier-ignore
   return Math.abs(X) < q.w * 0.5 + 3 && Z > -6 && Z < outlet(q) + 2;
 };
-/** a carp seen from above, half a metre long: only its back shows, so it lies on the water like a shadow */
-function carp(g) {
-  g.solid(false).ink('plain', 0x2c3a30);
-  const L = [[0, 0.27], [0.045, 0.2], [0.06, 0.08], [0.042, -0.08], [0.014, -0.2], [0.05, -0.29], [0, -0.25], [-0.05, -0.29], [-0.014, -0.2], [-0.042, -0.08], [-0.06, 0.08], [-0.045, 0.2]]; // prettier-ignore
-  g.flat(L, 0, { E: false });
-  if (g.fine) for (const s of [1, -1]) g.tri([s * 0.05, 0, 0.1], [s * 0.11, 0, 0.03], [s * 0.05, 0, 0.05], { E: false });
-}
