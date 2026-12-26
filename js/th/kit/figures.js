@@ -34,7 +34,7 @@ function form(t) {
 // the lines of the face at the distance a from its middle: the edge of the lowered lid, the brow, which runs into the nose, and the closed mouth
 const lid = (a) => { const e = min(1, max(0, (a - 0.26) / 0.82)); return 1.94 - 0.075 * sin(PI * e) + 0.06 * e; }, // prettier-ignore
   slit = (a) => 0.055 * sin(PI * min(1, max(0, (a - 0.26) / 0.82))) ** 0.7,
-  brow = (a) => 2.66 - (a < 0.66 ? 0.5 * ((0.66 - a) / 0.53) ** 2.4 : 0.3 * ((a - 0.66) / 0.6) ** 2),
+  brow = (a) => 2.66 - (a < 0.66 ? 0.34 * ((0.66 - a) / 0.53) ** 2 : 0.3 * ((a - 0.66) / 0.6) ** 2),
   mouth = (x) => 1.03 + 0.1 * (x / 0.52) ** 2;
 // what stands out from the plain oval at x (to the side) and t (up): nose, brows, eyes under heavy lids, cheeks, a faint smile, chin
 function relief(x, t) {
@@ -46,7 +46,7 @@ function relief(x, t) {
     lips = ease(0.56, 0.16, a);
   let h = (0.1 + 0.36 * ease(2.5, 1.5, t)) * bell(x, w) * ease(1.28, 1.44, t) * ease(2.8, 2.35, t);
   h += 0.11 * bell(a - 0.22, 0.1) * bell(t - 1.5, 0.11) - 0.12 * bell(a - 0.6, 0.38) * bell(t - 2.33, 0.15);
-  h += 0.07 * bell(t - brow(a), 0.05) * ease(1.35, 1.1, a) * ease(0.04, 0.16, a);
+  h += 0.07 * bell(t - brow(a), 0.05 + 0.07 * ease(0.5, 0.15, a)) * ease(1.35, 1.1, a) * ease(0.04, 0.34, a);
   h += 0.13 * ease(1.05, 0.15, q) + 0.035 * ease(L - 0.035, L, t) * ease(1.1, 0.75, q) - 0.03 * bell(t - L - 0.27, 0.035) * ease(1.15, 0.95, a) * ease(0.24, 0.42, a); // prettier-ignore
   h += 0.1 * bell(a - 0.72, 0.4) * bell(t - 1.35, 0.4) + 0.09 * bell(x, 0.5) * bell(t - 1.0, 0.24) - 0.05 * bell(x, 0.4) * bell(t - 0.7, 0.1); // prettier-ignore
   h += lips * (0.08 * bell(t - M - 0.085 + 0.025 * bell(x, 0.08), 0.065) + 0.095 * ease(0.5, 0.1, a) * bell(t - M + 0.11, 0.085)) - 0.065 * bell(t - M, 0.028) * ease(0.6, 0.5, a) - 0.05 * bell(a - 0.58, 0.07) * bell(t - 1.14, 0.08); // prettier-ignore
