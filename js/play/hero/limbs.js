@@ -131,7 +131,7 @@ export function grip(pose, s, c, { spread = 0, oppose = 0.3, w = 1 } = {}) {
     const k = typeof c === 'number' ? c : c[i];
     for (let j = 0; j < 3; j++) {
       let q = spin(i ? across : thumbAxis, CURL[i][j] * k);
-      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * -0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
+      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
       q = sided(s, q);
       const n = f + j + s;
       set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));

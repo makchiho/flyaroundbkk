@@ -1,10 +1,7 @@
 # Handover: `sukhothai`
 
-Six places made by hand, all written, all committed, **none of them ever seen in the real renderer**. The picture job for the first four was
-still in the queue when this machine was given up. Everything said below about looks comes from `tools/sketch.mjs` (flat colours, one sun).
-
-`docs/thailand/shots/sukhothai-sketches.jpg` shows those sketches: Mahathat over its pond, Si Chum, Sa Si, the Kwai
-bridge from a restaurant raft, Erawan level 3 on the coarse relief, Nakhon Pathom.
+Six places made by hand. All six have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
+`docs/thailand/shots/sukhothai-1..3.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -12,15 +9,14 @@ Sources, and what is worked out instead of known, are named in the head of every
 
 | place | files | triangles far / with the eye in it |
 | --- | --- | --- |
-| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.0k / 543k |
+| `sukhothai-mahathat` | `index.js`; `forms.js`: lotus-bud tower, bell chedi, niche towers, columns, walking disciples, ponds with lotus (used by the other two as well) | 14.2k / 381k |
 | `si-chum` | `index.js`: the chamber with its slit, the seated image, the two viharns, the trees | 4.8k / 60k |
 | `sa-si` | `index.js`: two islands, lake, footbridges, bell chedi, viharn, walking Buddha | 5.7k / 196k |
 | `kwai-bridge` | `index.js`: eight curved spans, two straight ones, plank way with bays, piers, square, four restaurant rafts, boats | 4.1k / 27k |
-| `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `index.js` (the rest, and the look of the water) | 18.8k / 112k |
-| `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls | 23.3k / 404k |
+| `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 17.8k / 147k |
+| `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
 
-The counts are those of `tools/test/place.mjs`. Its second number adds up every near part at once; in Mahathat, whose small chedis only turn
-fine at 34 to 70 m, the real one must be lower. The budget is 25k far and 500k near. Nakhon Pathom is close to the first limit.
+The counts are those of `tools/test/place.mjs`; a place takes 3 to 14 draw calls. The budget is 25k far and 500k near, 40 calls.
 
 Beside them: `tools/dev/sukhothai/` with `landsketch.mjs` (a sketch on sloping land), three `relief-*.json` for it, and `erawan-place.mjs`.
 `js/th/erawan-falls/place.js` is **written by** `erawan-place.mjs`: change `steps.js` or `ways.js`, run it, then prettier. Never edit it by hand.
@@ -41,32 +37,40 @@ node S/tools/page.js sukhothai /abs/out.png "js/th/view.html?place=sukhothai-mah
 ```
 `&land=1` puts a place on the real land; that needs the tiles below.
 
+### The stage: a page that stays open
+Opening the page takes most of a minute, so `tools/dev/sukhothai/stage.mjs` keeps it open and answers on a port:
+```
+node tools/dev/sukhothai/stage.mjs open "js/th/view.html?place=sa-si&land=1&h=6.7&quick&load=400" --port 8811 &
+node tools/dev/sukhothai/stage.mjs shot /abs/out.png --port 8811 --w 900 --h 520 "await eye(-60,1.7,44,0,6,-5,60);snap(5)" "= return P.y0"
+```
+`= ...` prints a value; `reload` and `goto ADDRESS` load anew; with `&quick` nothing is drawn but by `snap(n)`, and that is what makes it bearable
+without a graphics card. Run **`node tools/places.mjs` before every load**: the land reads the copy of `place.js` in `js/th/list.js`, and with an
+old one the ground is that of yesterday. (`list.js` is not committed by us.) `P.ground(x, z)` is the height to stand on; a camera inside the
+hill shows a white void, not a fault.
+
 ## What has really been checked
-- `place.mjs` says "all well" for all six after the last merge; `links.sh`, `tools/test/pads.mjs` and `kit.mjs` pass. `worker.mjs` and
-  `solid.mjs` were each cut off after 60 s on a crowded machine without a word: not passed, not failed.
-- All six in sketches, from above and from the height of a walker. Erawan level by level on the coarse relief: pools, trail, bridges, hut and
-  brook sit on the slope. Kwai and Nakhon Pathom once each on theirs.
-- Never: any real picture; night, rain, golden hour; walking through a place (steps, thresholds, whether one falls into a pond); the real land.
+- `place.mjs` all well for all six; `pads`, `kit`, `solid`, `worker`, `places` pass; `tools/dev/transit/kwai.mjs`: the track lies at x = -.30 over the whole bridge.
+- Seen on the real land: Erawan levels 1 to 7, the bridge with a train beside the bay, Nakhon Pathom by day and in evening rain, Sa Si at dawn,
+  Mahathat in the afternoon, Si Chum in the morning.
+- Walked in the whole game with `play.js`: the bridge from the square, Mahathat to the high viharn, Si Chum up to its viharn.
+- Never: frame rate on a real graphics card; the footbridges and the stair to level 7 on foot; clear nights at Sukhothai.
 
 ## Known faults, worst first
-1. The falling water and foam of Erawan are a look of their own (`P.skin` in `index.js`: holes cut by noise, moving with `uTime`). That GLSL has
-   never been compiled, not even once. Look at it first, and mind the Windows rules of the brief.
-2. The land is untested. Heights at Erawan are read off Copernicus with the treetops still in it; the bare land will lie lower and not equally
-   everywhere. Only the relation between the steps is ours: `place.js` has no `level`, so the whole hangs on the land at level 3.
-3. The river under the bridge: `WATER = -8.5` in `kwai-bridge/index.js` (rafts, boats, stairs hang on it) and `level: 32` are read off the same
-   coarse heights. If the river of the land tile lies elsewhere, change both together with the pad of the river bed (-11.5).
-4. The bridge has no rails until the commit `427c467` of the part `transit` is in `thailand`. Agreed with them: top of the rails at y = .25 of
-   the place, line `namtok`, slow trains only.
-5. The ponds of Mahathat (water at y = -.5) need pads with `dry: true`, or the map's own water lies in them a second time. `js/th/pads.js` and
-   `js/land/height.js` know it already; whether it holds there has not been seen.
-6. Brook at Erawan: on steep places the lime bed shows through the water in patches (`P.path` twice, .12 and .22 above the ground), and
-   between outlet and brook there is a visible joint.
-7. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
+1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
+2. The brook between the levels is a ribbon laid on the ground (`P.path`); on steep pieces the lime bed shows through it in patches.
+3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
+4. The trail follows the open map, whose points do not always lie where the ground is walkable; steep pieces have log steps.
+5. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
    collar and spire; at Mahathat the height of the main tower (26 m); at Sa Si that of the bell chedi (21 m).
-8. By the bar of the brief all six are first versions: walls too evenly weathered, few people with something to do, and nothing
-   moves of its own but water, the carp at Erawan and the krathongs at Sa Si (the boats at the bridge lie still).
+6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
 
 ## Decisions, and ways that led nowhere
+- **Erawan has a `level` (116.5) and must keep it.** Without one the zero of the place is the ground at its origin *with* the pads, and the terrace over
+  level 3 reaches there: everything stood 14.6 m over its ground.
+- The land keeps the level of a river for 60 m on both sides and shows water wherever the ground lies lower. Pads that dig below it are flooded. Hence the
+  one great pad at Erawan with `dry` and `cap` at 900 m: it moves nothing and keeps the map's brook out.
+- Rock at Erawan: patterns are laid on from the side (two projections), never along the mesh and never bent by a product with the height: that made wood grain.
+- The mirror of the pools falls back on dark leaves, not on the sky, where it has no picture.
 - The kit is not ours: what is missing goes to `kit` in a line. The walking and standing images come from its `buddha()`.
 - `g.size(x, y, z)` takes three numbers; a list gives NaN and a hole in the picture. `place.mjs` and the sketch both report numbers that are not finite.
 - `P.copies` measures its distance from the origin of each copy, not from the middle of the model.
@@ -79,26 +83,13 @@ node S/tools/page.js sukhothai /abs/out.png "js/th/view.html?place=sukhothai-mah
 - One line outside our files: `tools/sketch.mjs` draws on level ground (`{ flat: true }`), or places without land tiles came out as NaN or on made-up hills.
 
 ## Needed from others
-- Land tiles (20 km): `-4_19` (three places of Sukhothai), `-5_3` and `-5_2` (bridge; it stands 2.3 km from the edge), `-7_4` and `-7_5`
-  (Erawan, 1.6 km from the edge), `-2_1` and `-2_2` (Nakhon Pathom, 2 km from the edge).
-- Map tiles: the same names. `-2_1` is there; `-4_19`, `-5_3` and `-7_4` are not. By 5 km tile: `-14_78`, `-18_12`, `-25_19`, `-6_7`.
-- `transit`: `427c467`, see above. Nobody is known to wait for us.
+- Land tiles (20 km) `-7_4 -7_5 -5_3 -5_2 -4_19 -2_1 -2_2`: made with `pipeline/country`, not in any repository; whoever keeps the data has to make them too.
+- Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,
+  and earlier `js/th/transit/lines.js`).
 
-## Next ten steps
-1. Run the picture job above, then one with Kwai at 9 h, Erawan `eye(-14,2.4,24,-3,6,2)` and `eye(20,18.8,-97,26,19,-118)`, Nakhon Pathom at 19.6 h
-   `eye(3,1.7,122,0,30,0)`. Repair what is plainly broken in all six before polishing one.
-2. Get the water of Erawan right: veils, foam, mist at the foot, turquoise that is lighter at the rims.
-3. Fetch the tiles, open all six with `&land=1`, put heights right (faults 2 and 3).
-4. Walk through each with `play.js`: stairs, thresholds, ponds, plank way.
-5. Mahathat: still water with the whole tower in it, wear and moss, lawn worn to earth along the paths.
-6. Si Chum: skin of the image (stucco patched and darkened by rain), the gilded hand, light falling in from above.
-7. Kwai with rails and a slow train; people stepping into the bays when it comes.
-8. Nakhon Pathom: glaze of the tiles in low sun and floodlight, evening visitors, stalls lit up.
-9. Night and rain for all; then level 0 from a kilometre away.
-10. Frame rate in the middle of Mahathat and Nakhon Pathom, and how long the worker takes to build them (12 to 15 s here, on a crowded machine).
-
-## Three postcards to aim for
-1. **Mahathat at 17.8 h** across the lotus pond: leaves large in front, the lotus-bud tower and its row of columns doubled in the water, sun from the side.
-   The spot is still to be found: from `eye(56,1.7,32,...)` one sees the seated image and a side tower, not the main one.
-2. **Nakhon Pathom at 19.6 h after rain**: the wet forecourt leads to the great stair, stalls glow left and right, the chedi floodlit above it all.
-3. **Si Chum at 9.5 h, close**: through the slit, the masonry of the wall within reach on both sides, and in the light beyond it the hand and the face.
+## Next steps
+1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
+2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
+3. Walk the whole trail from level 1 to 7 with `play.js`.
+4. Loy Krathong at Sa Si: the krathongs are there, the night has not been seen.
+5. People who step into the bays when the train whistles (`transit` knows when it comes).

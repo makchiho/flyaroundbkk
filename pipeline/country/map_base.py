@@ -4,6 +4,7 @@ Country metres are UTM zone 47N minus (665500, 1520000), E east and N north, for
 
 import json
 import os
+import pickle
 import struct
 import sys
 import time
@@ -31,7 +32,7 @@ CELL = 1250
 TILE = 5000  # a map tile, 4 x 4 cells
 LAND = 20000  # a land tile, 4 x 4 map tiles: what is packed together at most
 BLOCK = 40000  # what is worked on in one go, 2 x 2 land tiles
-CITY = (14, 12)  # map tiles of Bangkok, 0_0 to 13_11, which are finished
+CITY = (14, 12)  # map tiles of Bangkok, 0_0 to 13_11, which are finished but for those along the edge: see city()
 
 _to = Transformer.from_crs(4326, EPSG, always_xy=True)
 _from = Transformer.from_crs(EPSG, 4326, always_xy=True)
@@ -72,22 +73,36 @@ def square(x, y, side):
     return np.floor((np.asarray(x) - WEST) / side).astype(int), np.floor((np.asarray(y) - SOUTH) / side).astype(int)
 
 
+def city(a, b):
+    """Which map tiles are Bangkok's own. Its houses begin at E -22917 and end at N 25265, and south of N -29034 there are none: the column in the
+    west, the row in the north and two tiles in the south-east are the country's."""
+    return (a > 0) & (a < CITY[0]) & (b >= 0) & (b < CITY[1] - 1) & ~((b == 0) & (a >= 12))
+
+
 def finished(x, y):
     """Which points lie in Bangkok's own tiles."""
-    a, b = square(x, y, TILE)
-    return (a >= 0) & (a < CITY[0]) & (b >= 0) & (b < CITY[1])
+    return city(*square(x, y, TILE))
 
 
-_country = None
+_country = {}
 
 
-def country():
-    """Outline in degrees."""
-    global _country
-    if _country is None:
-        _country = shapely.from_wkb((WORK / "thailand.wkb").read_bytes())
-        shapely.prepare(_country)
-    return _country
+def country(sea=False):
+    """Outline in degrees: of the land, or with the waters that belong to it, for bridges to islands and houses on stilts."""
+    if not _country:
+        store = WORK / "country.pkl"
+        if not store.exists():
+            from map_fetch import EDGE, batches
+
+            for t in batches("divisions", "division_area", EDGE, ["subtype", "country", "class", "geometry"]):
+                for r in t.to_pylist():
+                    if r["country"] == "TH" and r["subtype"] == "country":
+                        _country[r["class"]] = r["geometry"]
+            store.write_bytes(pickle.dumps(dict(_country)))
+        for k, g in pickle.loads(store.read_bytes()).items():
+            _country[k] = shapely.from_wkb(g)
+            shapely.prepare(_country[k])
+    return _country["maritime" if sea else "land"]
 
 
 def names(n):

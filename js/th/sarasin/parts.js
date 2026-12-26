@@ -266,3 +266,20 @@ export function rod(g) {
     .ink('paint', 0xd84a3a)
     .box(-0.45, 0, 0.5, 0.45, 0.28, 0.3);
 }
+/** what the tide leaves on a row of piles whose head is DECK - 1.36 over the sea: black weed, over it a belt of oysters, rust that has run from the iron */
+export function tide(g, w = 11) {
+  const n = g.fine ? 5 : 3, sea = -3.24; // prettier-ignore
+  if (!g.fine) return;
+  for (let i = 0; i < n; i++)
+    g.at(((i + 0.5) / n - 0.5) * (w - 0.6), sea, 0, i * 31, 1, (g) => {
+      g.ink('rock', 0x2e3426, { q: 0.35, age: 0.5 }).round([[0.41, -1], [0.45, -0.1], [0.42, 0.35], [0.45, 0.5], [0.385, 0.72]], 11); // prettier-ignore
+      g.ink('rock', 0xa8a08c, { age: 0.2 }).round([[0.4, 0.55], [0.46, 0.66], [0.42, 0.78], [0.455, 0.9], [0.385, 1.0]], 11); // prettier-ignore
+    });
+}
+/** beside a rod: a bucket, a box for the catch, a mat, a bottle; k: which */
+export function tackle(g, k) {
+  const s = k % 2 ? 1 : -1;
+  g.at(-0.9, 0, 0.55 * s, 0, 1, (g) => g.ink('plain', [0xe8e6dc, 0x2a5a9a, 0xc83a2a][k % 3]).round([[0.13, 0], [0.17, 0.3], [0.155, 0.3], [0.12, 0.03]], 12).ink('water', 0x4a5a58).flat(Array.from({ length: 10 }, (_, i) => [0.14 * cos(-i * 0.628), 0.14 * sin(-i * 0.628)]), 0.22)); // prettier-ignore
+  if (k % 3 !== 1) g.at(-1.15, 0, -0.5 * s, 12 * k, 1, (g) => g.ink('plain', [0xd8402c, 0x2a7a8a][k % 2]).box(0, 0, 0, 0.58, 0.3, 0.36).ink('plain', 0xf0eee4).box(0, 0.3, 0, 0.6, 0.07, 0.38, { under: true })); // prettier-ignore
+  if (k % 4 === 0) g.ink('cloth', [0x2f6a8a, 0xb04a3a][(k >> 2) % 2], { age: 0.5 }).box(-1.9, 0, 0.1, 0.9, 0.012, 1.8);
+}

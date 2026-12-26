@@ -38,7 +38,7 @@ async function run(sec, dt = 0.05, each) {
     }
     const t0 = performance.now();
     P.update(dt);
-    const w = play.mode === 'ride' ? 1 : 0;
+    const w = play.mode === 'aboard' ? 1 : 0;
     eye = { x: play.me.x, y: play.me.y + 1.6, z: play.me.z };
     M.update(dt, eye);
     R.update(dt);

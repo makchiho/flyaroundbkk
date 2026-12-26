@@ -95,8 +95,9 @@ float carp(vec2 q, float way, float beat, float soft) {
     float white = clamp(smoothstep(.62 - .42 * hit * hit, .80 - .30 * hit, froth) * smoothstep(.45, .95, hit) + smoothstep(.86, 1.0, hit) * .55, 0., 1.);
     white = max(white, smoothstep(.62, .74, nz(along * vec2(.9, .22), lod).g) * .55 * smoothstep(.5, .9, run));
     c = mix(c, vec3(.80, .86, .84) * day, white * .9);
+    // where the mirror has no picture there is the roof of leaves, not the open sky
     vec4 round = mirrored(vP, Nw, dist);
-    vec3 seen = mix(envMap(reflect(-V, Nw), .02), round.rgb, round.a), H = normalize(V + uSun);
+    vec3 seen = mix(envMap(reflect(-V, Nw), .02) * vec3(.24, .30, .20), round.rgb, round.a), H = normalize(V + uSun);
     c = mix(c, seen, fr * (1. - white));
     c += uSunCol * sh * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
     gl_FragColor = vec4(c, .98);
@@ -142,13 +143,17 @@ float carp(vec2 q, float way, float beat, float soft) {
   if (id == ${M.rock}) {
     // rock that the water builds: folds that hang like cloth, cream where it is young, grey and black where rain has had it, green at the wet edge
     float lod = clamp(log2(px * 512. * .3), 0., 7.), steep = 1. - smoothstep(.35, .85, up), wet = vX.x;
-    vec2 u = vec2(vW.x * .9 + .5 * vL.y * n1.g, vL.y);
-    vec4 hang = nz(vec2(u.x * .20, u.y * .022 + .3), lod), fine = nz(vec2(u.x * .83, u.y * .075), lod), grain = nz(mix(vL.xz, vW, steep) * .55, lod);
+    // seen from the side it faces, so that the runs hang straight over every fold
+    float side = smoothstep(.35, .65, abs(N.x) / (abs(N.x) + abs(N.z) + 1e-4)), bent = (n1.g - .5) * 1.5 + (n2.r - .5) * .5;
+    vec2 ua = vec2(vL.x + bent, vL.y), ub = vec2(vL.z + bent + 31., vL.y);
+    vec4 hang = mix(nz(vec2(ua.x * .20, ua.y * .030 + .3), lod), nz(vec2(ub.x * .20, ub.y * .030 + .3), lod), side),
+         fine = mix(nz(vec2(ua.x * .83, ua.y * .16), lod), nz(vec2(ub.x * .83, ub.y * .16), lod), side),
+         grain = nz(mix(vL.xz, mix(ua, ub, side), steep) * .55, lod), pit = nz(mix(vL.xz, mix(ua, ub, side), steep) * 1.7, lod + 1.);
     float drape = hang.r * .6 + fine.g * .4;
-    slope = slope * .10 + vec2((fine.r - .5) * 1.5 + (hang.g - .5) * 1.2, (grain.g - .5) * .5) * mix(.35, 1., steep);
+    slope = slope * .10 + vec2((fine.r - .5) * 1.1 + (hang.g - .5) * .8, (grain.g - .5) * .9) * mix(.35, 1., steep) + (pit.rg - .5) * .9;
     vec3 young = mix(vec3(.52, .42, .26), vec3(.70, .62, .46), drape), aged = mix(vec3(.13, .125, .11), vec3(.34, .31, .25), drape);
     float years = smoothstep(.38, .62, n1.r * .5 + n2.g * .3 + hang.b * .3 - wet * .22);
-    vec3 r = mix(young, aged, years) * (.55 + .75 * fine.g) * (.8 + .4 * grain.r);
+    vec3 r = mix(young, aged, years) * (.62 + .60 * fine.g) * (.72 + .56 * grain.r) * mix(.45, 1., smoothstep(.30, .44, pit.b)); // full of holes, as tufa is
     r = mix(r, r * vec3(1.12, .82, .55), smoothstep(.5, .7, hang.a) * .5);
     alb = mix(alb, r * mix(vec3(1.), vC.rgb / max(max(vC.r, vC.g), .1), .6), .88);
     // moss: a fur on every shoulder, and in hanging tufts beside the water

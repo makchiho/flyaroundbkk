@@ -1,5 +1,5 @@
 // the whole game in Node on a card that draws nothing, and the robot of auto.js plays missions in it:
-// S/tools/heavy.sh node tools/dev/missions/run.mjs bkk/sit [bkk/stool ...] [--pick 1] [--most 45] [--secs 900] [--full]
+// S/tools/heavy.sh node tools/dev/missions/run.mjs bkk/sit [bkk/stool ...] [--pick 1] [--most 45] [--secs 900] [--full] [--from 4: begin at that step]
 import './dummy/files.mjs';
 import { ROOT } from './dummy/files.mjs';
 import { open, said, lost } from './dummy/page.mjs';
@@ -46,7 +46,9 @@ await imp('tools/dev/missions/auto.js');
 const { story } = B.mods.missions;
 if (ids[0] === 'bkk/sit') play.enter('fly', { auto: true, fresh: true });
 const saidBefore = said.length;
-let shown = 0,
+let nan = false,
+  good = '',
+  shown = 0,
   texts = new Set();
 const tell = () => {
   for (; shown < AUTO.log.length; shown++) console.log('  ', AUTO.log[shown]);
@@ -62,6 +64,7 @@ const tell = () => {
 for (const id of ids) {
   console.log('==', id, sec());
   auto(id, o);
+  if (o.from) story.adopt({ id, i: o.from });
   const from = T.t;
   let n = 0,
     ms = 0,
@@ -76,6 +79,11 @@ for (const id of ids) {
       process.exit(1);
     }
     const d = performance.now() - t;
+    if (!nan && [play.me.x, play.me.y, play.me.z, play.me.yaw].some(Number.isNaN)) {
+      nan = true;
+      console.log('NOT A NUMBER', T.t.toFixed(2), 'before:', good, 'now:', JSON.stringify([play.mode, play.me, play.input, walk.body, camera.view]));
+    }
+    if (!nan) good = JSON.stringify([play.mode, play.me, play.input, walk.body, camera.view]);
     ms += d;
     worst = Math.max(worst, d);
     if (++n % 3 === 0) await wait(E.stat.want > 3 ? 12 : 1); // the workers get their turn

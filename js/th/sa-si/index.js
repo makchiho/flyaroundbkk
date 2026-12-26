@@ -1,16 +1,29 @@
 // Wat Sa Si on its islands in the lake Traphang Trakuan, Sukhothai. Islands, pond, bridges, terrace, viharn, side chedi and ubosot on their
 // outlines in the open map; that the main chedi is a bell of the kind of Ceylon after Wikipedia. Its height (21 m) is worked out from its terrace.
-import { base, dice, rubble, ruinWall } from '../kit/ruins.js';
+import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
 import { bench, sema } from '../kit/parts.js';
 import { jetty } from '../kit/town.js';
-import { bellChedi, bicycle, brick, image, lotusPatch, lotusRows, nicheTower, pillar } from '../sukhothai-mahathat/forms.js';
+import {
+  base,
+  bellChedi,
+  bicycle,
+  brick,
+  image,
+  lotusPatch,
+  lotusRows,
+  nicheTower,
+  pillar,
+  rubble,
+  ruinWall,
+} from '../sukhothai-mahathat/forms.js';
+import { mist, morning } from '../sukhothai-mahathat/mist.js';
 import { place } from './place.js';
 export { place };
 const { sin, cos, PI, hypot } = Math;
 const [LAKE, ISLAND, ISLET, POOL] = place.pads.map((p) => p.poly);
 const WATER = -0.7;
-const FLOOR = ['bricks', 0x96705a, { age: 0.85 }];
+const FLOOR = ['bricks', 0x866a58, { age: 0.85 }];
 const COURT = { z: 0, w: 34.4, l: 34.8, h: 0.55 },
   HALL = { x: 0.5, z: 29.6, w: 19.6, l: 25.4, h: 0.95 },
   UBOSOT = { x: 1.4, z: 87.1, w: 13.7, l: 13.2, h: 0.9 };
@@ -18,7 +31,7 @@ export function build(P) {
   P.flood(0xffbd74, 1.1, 22);
   // ---- lake, islands, paths ----
   P.part('water', { solid: false, near: 260 }, (g) => {
-    P.basin(g, LAKE, WATER, { rim: 0, colour: 0x24352a });
+    P.basin(g, LAKE, WATER, { rim: 0, colour: 0x24352a, calm: 0.88 });
     edge(g, LAKE, -1);
     edge(g, ISLAND, 1);
     edge(g, ISLET, 1);
@@ -35,6 +48,8 @@ export function build(P) {
     way([[2.1, 70.4], [2.1, 76.4], [11.6, 76.4], [11.6, 96.3], [-8.5, 96.2], [-8.5, 76.3], [2.1, 76.4]], 1.8); // prettier-ignore
     way([[-84.8, 2.8], [-91.2, 2.9]], 3); // prettier-ignore
   });
+  P.skin(morning);
+  P.part('mist', { solid: false, near: 260, cast: false }, (g) => g.fine && mist(g, LAKE, WATER));
   // the footbridge from the south bank, and the short one to the islet
   P.part('bridges', { near: 140 }, (g) => {
     jetty(g, [[-86, 2.8], [-64.5, 2.8], [-43, 2.8]], 0.3, 2.5, { down: 2.4, rail: 0.95, every: 2.7, colour: 0x8f7a60 }); // prettier-ignore
@@ -184,7 +199,7 @@ const edge = (g, plan, out) => {
   g.ink('laterite', 0x84604c, { age: 0.8, glow: 0.8 });
   g.sweep(out > 0 ? [[0.45, -1.4], [0.24, -0.3], [0.24, -0.06], [0.2, 0.03], [0, 0.03]] : [[0.25, 0.03], [0, 0.03], [-0.04, -0.06], [-0.04, -0.3], [-0.25, -1.4]], plan.map(([x, z]) => [x, 0, z]), { closed: true, E: false }); // prettier-ignore
 };
-const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x9a6349, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
+const stairs = (P, g, x, z, w, y, turn = 0) => P.steps(g, { x, z, turn, w, y, mat: 'brick', colour: 0x835f4d, cheekMat: 'brick', cheeks: 0.4, ink: { p: 0.1, q: 0.4, age: 0.75 } }); // prettier-ignore
 const throne = (g, w, d, h) => (brick(g, 0.6, 0.25), g.courses(square(w, d), lotus(h, h * 0.13, { band: 2 }).map(([a, b, c]) => [a - h * 0.13, b, c ?? 1]))); // prettier-ignore
 /** a krathong: a slice of banana stem in folded leaves, flowers, three sticks of incense and a candle; 24 cm across */
 function krathong(g) {
