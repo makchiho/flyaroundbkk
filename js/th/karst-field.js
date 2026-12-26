@@ -11,6 +11,7 @@
 //           lean = 0.10           metres the wall stands back for each metre it rises, on average (0: upright, below 0: it hangs over)
 //           notch = 3, tide = 1.1 how deep the sea has undercut it, and at what height most (notch 0: a rock on dry land)
 //           rough = 1             how wild the walls are
+//           hollow = 1            how deep the hollows in the walls are
 //           ledges = 1            how much they step
 //           drip = 1              dripstone under what hangs over
 //           shoulder = 0.6        height at which the wall ends and the round crown begins, as a share of h
@@ -72,7 +73,7 @@ export function within(P, x, z) {
 }
 // a map of numbers seen from above, read with straight lines in between
 class Sheet {
-  constructor(x0, z0, x1, z1, step, f) {
+  constructor(x0, z0, x1, z1, step) {
     this.x = x0;
     this.z = z0;
     this.k = 1 / step;
@@ -80,7 +81,14 @@ class Sheet {
     this.w = floor((x1 - x0) / step) + 2;
     this.h = floor((z1 - z0) / step) + 2;
     this.a = new Float32Array(this.w * this.h);
-    for (let j = 0, q = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) this.a[q++] = f(x0 + i * step, z0 + j * step);
+  }
+  // filled row by row, with a breath in between
+  *fill(f) {
+    for (let j = 0, q = 0; j < this.h; j++) {
+      for (let i = 0; i < this.w; i++) this.a[q++] = f(this.x + i * this.step, this.z + j * this.step);
+      if (j % 3 === 2) yield;
+    }
+    return this;
   }
   blur(times) {
     const { w, h } = this;
@@ -146,22 +154,31 @@ const gash = ({ a, b, w, h, y = 0 }) => {
   };
 };
 const KEEP = new Map();
-/** The body of a rock. The same rock is worked out once and kept */
-export function field(rock) {
-  const key = JSON.stringify(rock),
-    was = KEEP.get(key);
-  if (was) return was;
-  if (KEEP.size > 24) KEEP.delete(KEEP.keys().next().value);
-  const o = make(rock);
-  KEEP.set(key, o);
-  return o;
+/** The body of a rock. The same rock is worked out once and kept. As a generator: with breaths in between, for the page */
+export function* fielding(rock) {
+  const key = JSON.stringify(rock);
+  if (!KEEP.has(key)) {
+    if (KEEP.size > 40) KEEP.delete(KEEP.keys().next().value);
+    KEEP.set(key, yield* make(rock));
+  }
+  return KEEP.get(key);
 }
-function make(rock) {
-  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, ledges = 1, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
+const end = (o) => {
+  for (;;) {
+    const r = o.next();
+    if (r.done) return r.value;
+  }
+};
+export const field = (rock) => end(fielding(rock));
+function* make(rock) {
+  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
   const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), M = 10, x0 = min(...xs) - M, x1 = max(...xs) + M, z0 = min(...zs) - M, z1 = max(...zs) + M, size = max(x1 - x0, z1 - z0); // prettier-ignore
   const S = clamp(h / 62, 0.22, 1.15), // small rocks have small forms
+    K = 1 / clamp(h / 45, 0.45, 1),
     o = seed * 17.137;
-  const D = new Sheet(x0, z0, x1, z1, clamp(size / 150, 0.6, 4), (x, z) => within(plan, x, z)).blur(size > 60 ? 2 : 1);
+  const D = (yield* new Sheet(x0, z0, x1, z1, clamp(size / 150, 0.6, 4)).fill((x, z) => within(plan, x, z))).blur(
+    size > 60 ? 2 : 1,
+  );
   let deep = 0;
   for (const d of D.a) deep = max(deep, d);
   const R = max(3, deep * round),
@@ -175,7 +192,8 @@ function make(rock) {
         let H = h;
         if (peaks.length) {
           H = h * shoulder;
-          for (const [px, pz, ph, pr] of peaks) H = max(H, h * shoulder + (ph - h * shoulder) * (1 - smooth(0, 1, hypot(x - px, z - pz) / pr)));
+          for (const [px, pz, ph, pr] of peaks)
+            H = max(H, h * shoulder + (ph - h * shoulder) * (1 - smooth(0, 1, hypot(x - px, z - pz) / pr)));
         }
         const e = clamp(d / R),
           k = sqrt(max(0, 1 - (1 - e) * (1 - e)));
@@ -183,17 +201,32 @@ function make(rock) {
         if (peaks.length) t = min(t, h * shoulder * (0.72 + 0.28 * k) + (H - h * shoulder) * k);
       }
       // a field of humps, blades and pits
-      t += S * rough * (9 * noise3(x / 34 + o, 3.3, z / 34) + 5 * noise3(x / 13, 7.7 + o, z / 13) + 2.2 * (1 - 3 * abs(noise3(x / 6, 1.1, z / 6 + o))));
+      t +=
+        S *
+        rough *
+        (9 * noise3(x / 34 + o, 3.3, z / 34) +
+          5 * noise3(x / 13, 7.7 + o, z / 13) +
+          2.2 * (1 - 3 * abs(noise3(x / 6, 1.1, z / 6 + o))));
       return t;
     },
-    C = new Sheet(x0, z0, x1, z1, clamp(size / 170, 0.7, 3), crown);
+    C = yield* new Sheet(x0, z0, x1, z1, clamp(size / 170, 0.7, 3)).fill(crown);
   let high = 0;
   for (const t of C.a) high = max(high, t);
   // how far the wall stands back from the outline at this height
-  const wall = (x, y, z, t) => {
-    const low = noise3(x / 52 + o, y / 150, z / 52), bay = noise3(x / 21, y / 95 + o, z / 21), hollow = noise3(x / 19 + o, y / 13, z / 19 - o),
+  const wall = (x_, y, z_, t) => {
+    const x = x_ * K, z = z_ * K; // prettier-ignore
+    const low = noise3(x / 52 + o, y / 150, z / 52), bay = noise3(x / 21, (y * K) / 95 + o, z / 21), hollow = noise3(x / 19 + o, (y * K) / 13, z / 19 - o),
       r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1); // prettier-ignore
-    let w = (profile ? along(profile, y) : 0) + y * (lean + 0.13 * low * rough) + S * rough * (4.2 * bay + 6.5 * smooth(0.1, 0.62, hollow) - 2.2 * smooth(0.15, 0.6, -hollow) - 1.25 * r1 * abs(r1) + 0.55 * r2);
+    let w =
+      (profile ? along(profile, y) : 0) +
+      y * (lean + 0.13 * low * rough) +
+      S *
+        rough *
+        (4.2 * bay +
+          6.5 * caved * smooth(0.1, 0.62, hollow) -
+          2.2 * min(1, caved) * smooth(0.15, 0.6, -hollow) -
+          1.25 * r1 * abs(r1) +
+          0.55 * r2);
     if (ledges > 0)
       for (let k = 1; k < 4; k++) {
         const s = 5.2 * S * ledges * max(0, noise3(x / 33 + k * 9.1, k * 5.3 + o, z / 33) + 0.28);
@@ -202,7 +235,12 @@ function make(rock) {
         // flat on top, a lip that hangs over what is below it
         w += s * smooth(l - 0.5, l + 0.9, y) - 0.4 * s * smooth(l - 11 * S, l - 1, y) * (1 - smooth(l - 0.6, l + 0.6, y));
       }
-    if (notch > 0 && y < tide + 5) w += notch * max(0.15, 0.8 + 1.5 * bay + 0.8 * low + 0.25 * r2) * smooth(tide - 4.6, tide - 1.3, y) * (1 - smooth(tide + 0.7, tide + 2.5 + hollow, y));
+    if (notch > 0 && y < tide + 5)
+      w +=
+        notch *
+        max(0.15, 0.8 + 1.5 * bay + 0.8 * low + 0.25 * r2) *
+        smooth(tide - 4.6, tide - 1.3, y) *
+        (1 - smooth(tide + 0.7, tide + 2.5 + hollow, y));
     return w;
   };
   const C_ = cuts.map((c) => [tube(c.pts), c.rough ?? 1]),
@@ -241,7 +279,12 @@ function make(rock) {
       const e = g(x, y, z);
       if (e < 8) {
         const teeth = k * 1.6 * max(0, noise3(x / 1.7, 9.5, z / 1.7) - 0.05);
-        v = smin(v, (teeth ? min(e, g(x, y + teeth * 1.8, z) + 9) : e) + k * (0.9 * noise3(x / 4.2, y / 5, z / 4.2) + 0.35 * noise3(x / 1.6, y / 2.4, z / 1.6)), 0.8);
+        v = smin(
+          v,
+          (teeth ? min(e, g(x, y + teeth * 1.8, z) + 9) : e) +
+            k * (0.9 * noise3(x / 4.2, y / 5, z / 4.2) + 0.35 * noise3(x / 1.6, y / 2.4, z / 1.6)),
+          0.8,
+        );
       }
     }
     return min(v, y - foot);
@@ -265,11 +308,15 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
   for (let k = 0; k < nz; k += B)
     for (let j = 0; j < ny; j += B)
       for (let i = 0; i < nx; i += B) {
-        const I = min(nx, i + B), J = min(ny, j + B), K = min(nz, k + B), m = f((i0 + (i + I - 1) / 2) * c, (j0 + (j + J - 1) / 2) * c, (k0 + (k + K - 1) / 2) * c), // prettier-ignore
+        const I = min(nx, i + B),
+          J = min(ny, j + B),
+          K = min(nz, k + B),
+          m = f((i0 + (i + I - 1) / 2) * c, (j0 + (j + J - 1) / 2) * c, (k0 + (k + K - 1) / 2) * c), // prettier-ignore
           r = ((B - 1) / 2) * 1.733 * c,
           all = abs(m) > r * SLACK + 5 * F.S ? sign(m) * 1e3 : 0;
         for (let q = k; q < K; q++)
-          for (let p = j; p < J; p++) for (let e = i; e < I; e++) V[at(e, p, q)] = all || f((i0 + e) * c, (j0 + p) * c, (k0 + q) * c);
+          for (let p = j; p < J; p++)
+            for (let e = i; e < I; e++) V[at(e, p, q)] = all || f((i0 + e) * c, (j0 + p) * c, (k0 + q) * c);
       }
   const P = [], N = [], O = [], H = [], I = [], cell = new Int32Array(nx * ny * nz).fill(-1); // prettier-ignore
   const e = Math.min(0.5, c * 0.35);
@@ -279,7 +326,16 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
       for (let i = 0; i + 1 < nx; i++) {
         let sx = 0, sy = 0, sz = 0, m = 0, mask = 0; // prettier-ignore
         const q = at(i, j, k);
-        const v = [V[q], V[q + 1], V[q + nx], V[q + nx + 1], V[q + nx * ny], V[q + nx * ny + 1], V[q + nx * ny + nx], V[q + nx * ny + nx + 1]];
+        const v = [
+          V[q],
+          V[q + 1],
+          V[q + nx],
+          V[q + nx + 1],
+          V[q + nx * ny],
+          V[q + nx * ny + 1],
+          V[q + nx * ny + nx],
+          V[q + nx * ny + nx + 1],
+        ];
         for (let b = 0; b < 8; b++) if (v[b] > 0) mask |= 1 << b;
         if (!mask || mask === 255) continue;
         for (let a = 0; a < 8; a++)
@@ -293,14 +349,19 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
             sz += (a >> 2) + (b === 4 ? t : 0);
             m++;
           }
-        const x = (i0 + i + sx / m) * c, y = (j0 + j + sy / m) * c, z = (k0 + k + sz / m) * c, // prettier-ignore
+        const x = (i0 + i + sx / m) * c,
+          y = (j0 + j + sy / m) * c,
+          z = (k0 + k + sz / m) * c, // prettier-ignore
           w = f(x, y, z);
         let a = w - f(x + e, y, z), b = w - f(x, y + e, z), d = w - f(x, y, z + e); // prettier-ignore
         const l = hypot(a, b, d) || 1;
         ((a /= l), (b /= l), (d /= l));
         // light that gets in: how far the rock stays away along the normal, and what hangs overhead
-        const g1 = -f(x + a * 1.6, y + b * 1.6, z + d * 1.6) / 1.6, g2 = -f(x + a * 5, y + b * 5 + 1, z + d * 5) / 5, // prettier-ignore
-          u1 = f(x + a * 0.7, y + 3, z + d * 0.7), u2 = f(x + a, y + 7.5, z + d), u3 = f(x + a * 1.4, y + 15, z + d * 1.4), // prettier-ignore
+        const g1 = -f(x + a * 1.6, y + b * 1.6, z + d * 1.6) / 1.6,
+          g2 = -f(x + a * 5, y + b * 5 + 1, z + d * 5) / 5, // prettier-ignore
+          u1 = f(x + a * 0.7, y + 3, z + d * 0.7),
+          u2 = f(x + a, y + 7.5, z + d),
+          u3 = f(x + a * 1.4, y + 15, z + d * 1.4), // prettier-ignore
           roof = max(smooth(-0.6, 0.7, u1), 0.85 * smooth(-0.8, 1.5, u2), 0.6 * smooth(-1, 2.5, u3));
         cell[q] = n++;
         P.push(x, y, z);
@@ -308,7 +369,7 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
         O.push(clamp(0.16 + 0.42 * clamp(g1) + 0.5 * clamp(g2)) * (1 - 0.35 * roof));
         H.push(roof);
       }
-  // a quad across every edge that goes through the skin
+  // a quad across every edge that goes through the skin; crumbs that hang in the air are left out
   const nxy = nx * ny;
   for (let k = 1; k + 1 < nz; k++)
     for (let j = 1; j + 1 < ny; j++)
@@ -325,17 +386,43 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
           a ? I.push(A, B, C, A, C, E) : I.push(A, C, B, A, E, C);
         }
       }
-  return { n, P, N, O, H, I };
+  return { n, P, N, O, H, I: whole(I, n, P, [x0, y0, z0, x1, y1, z1], c) };
+}
+// the triangles without those of small pieces that touch neither the edge of the box nor its floor
+function whole(I, n, P, [x0, y0, z0, x1, , z1], c) {
+  const up = new Int32Array(n).map((_, i) => i),
+    root = (i) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    },
+    size = new Int32Array(n),
+    held = new Uint8Array(n);
+  for (let i = 0; i < I.length; i += 3) {
+    const a = root(I[i]);
+    up[root(I[i + 1])] = a;
+    up[root(I[i + 2])] = a;
+  }
+  for (let i = 0; i < n; i++) {
+    const r = root(i), x = P[i * 3], z = P[i * 3 + 2]; // prettier-ignore
+    size[r]++;
+    if (x < x0 + c || x > x1 - c || z < z0 + c || z > z1 - c || P[i * 3 + 1] < y0 + 2 * c) held[r] = 1;
+  }
+  const o = [];
+  for (let i = 0; i < I.length; i += 3) {
+    const r = root(I[i]);
+    if (size[r] > 400 || (held[r] && size[r] > 6)) o.push(I[i], I[i + 1], I[i + 2]);
+  }
+  return o;
 }
 
 // ---- where something can grow ----
 /** Places to stand on the rock: [[x, y, z, how level 0..1, how far from the edge of the crown], ...], about one every `every` metres */
-export function ledges(F, every, seed = 1) {
+export function* ledges(F, every, seed = 1) {
   const { f, box } = F,
     out = [];
   let s = seed * 7919 + 13;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
-  for (let z = box[2]; z < box[5]; z += every)
+  for (let z = box[2]; z < box[5]; z += every, yield)
     for (let x = box[0]; x < box[3]; x += every) {
       const X = x + dice() * every, Z = z + dice() * every, d = F.inside(X, Z); // prettier-ignore
       if (d < -2) continue;
@@ -345,7 +432,7 @@ export function ledges(F, every, seed = 1) {
       if (y <= 3) continue;
       for (let i = 0, a = y, b = y + step; i < 5; i++) f(X, (a + b) / 2, Z) > 0 ? (y = a = (a + b) / 2) : (b = (a + b) / 2);
       const e = 0.8, gx = f(X + e, y, Z) - f(X - e, y, Z), gy = f(X, y + e, Z) - f(X, y - e, Z), gz = f(X, y, Z + e) - f(X, y, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
-      out.push([X, y, Z, -gy / l, d]);
+      if (f(X, y - 2.6, Z) > 0 && f(X, y - 5, Z) > -1) out.push([X, y, Z, -gy / l, d]);
     }
   return out;
 }
