@@ -23,19 +23,32 @@ async function look(lon, lat) {
   assert.equal(t.rn.length, sum[5], 'roads');
   assert.equal(t.rx.length, sum[6], 'points of roads');
   assert.equal(t.tx.length, sum[7], 'trees');
-  assert.equal(t.rn.reduce((s, n) => s + n, 0), t.rx.length);
-  assert.equal(t.rn.reduce((s, n, i) => s + (t.rf[i] & 4 ? n : 0), 0), t.rh.length, 'heights');
+  assert.equal(
+    t.rn.reduce((s, n) => s + n, 0),
+    t.rx.length,
+  );
+  assert.equal(
+    t.rn.reduce((s, n, i) => s + (t.rf[i] & 4 ? n : 0), 0),
+    t.rh.length,
+    'heights',
+  );
   const roads = [];
   for (let k = 0, i = 0, p = 0; k < 16; k++)
     for (let n = t.c[k][5]; n--; i++) {
       const line = [];
       for (let m = t.rn[i]; m--; p++)
-        line.push([-25500 + 5000 * a + (k % 4) * 1250 + 625 + t.rx[p] / 10, -30000 + 5000 * b + (k >> 2) * 1250 + 625 + t.ry[p] / 10]);
+        line.push([
+          -25500 + 5000 * a + (k % 4) * 1250 + 625 + t.rx[p] / 10,
+          -30000 + 5000 * b + (k >> 2) * 1250 + 625 + t.ry[p] / 10,
+        ]);
       roads.push({ line, c: t.rc[i], f: t.rf[i], w: t.rw[i] / 10, name: t.rq[i] ? t.names[t.rq[i] - 1] : null });
     }
   for (const r of roads)
     for (const [x, y] of r.line)
-      assert(Math.abs(x + 25500 - 5000 * a - 2500) < 6000 && Math.abs(y + 30000 - 5000 * b - 2500) < 6000, 'a road far out of its tile');
+      assert(
+        Math.abs(x + 25500 - 5000 * a - 2500) < 6000 && Math.abs(y + 30000 - 5000 * b - 2500) < 6000,
+        'a road far out of its tile',
+      );
   return { a, b, t, sum, roads };
 }
 const named = (q, text) => q.roads.some((r) => r.name?.some((s) => s.includes(text)));

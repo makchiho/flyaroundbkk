@@ -7,7 +7,7 @@ import numpy as np
 import pyarrow as pa
 import shapely
 
-from map_base import BLOCK, box_of, degrees, metres, names
+from map_base import BLOCK, box_of, degrees, finished, metres, names
 from map_fetch import batches
 
 import roads as city
@@ -280,7 +280,7 @@ def lines(I, J, table=None):
     for r in [*rest, *bridges]:
         c, w, f, p, h, _, name = r
         lo, hi = p.min(0), p.max(0)
-        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1]:
+        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1] or finished(*lo) and finished(*hi):
             continue
         if h is not None and np.max(h) < 0.4:
             h = None

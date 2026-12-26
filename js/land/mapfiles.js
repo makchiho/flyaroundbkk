@@ -67,6 +67,23 @@ export async function mapTile(a, b) {
   return t;
 }
 
+// The far view of a frame of 80 km (js/land/frame.js: X = O.x / 80000, Z = O.z / 80000): { major, sky }, the tables of data/major.png (classes
+// 0 to 3 and rail) and data/sky.png (buildings higher than 25 m or larger than 3000 m2), or null. x is east and y north of the frame's middle.
+export async function farView(X, Z) {
+  if (!index) await mapIndex();
+  if (!index.far.includes(`${X}_${Z}`)) return null;
+  const b = await bytes(`${base}far/${X}_${Z}.png`),
+    n = new DataView(b.buffer).getUint32(0, true),
+    head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
+    out = { bytes: b.packed };
+  for (const k in head) {
+    const [at, size] = head[k],
+      t = (out[k] = unpack(b.subarray(4 + n + at, 4 + n + at + size)));
+    for (const q of ['x', 'y']) t[q] = Float32Array.from(t[q], (v) => v * t.unit);
+  }
+  return out;
+}
+
 const ALL = {
   H: ['bx', 'by', 'bl', 'bw', 'ba', 'bh', 'bc', 'pn', 'ph', 'pc', 'rn', 'rq', 'tx', 'ty'],
   h: ['px', 'py', 'rx', 'ry'],
@@ -76,9 +93,10 @@ const ALL = {
 export function unpack(b) {
   const n = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24),
     H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))),
-    o = { c: H.c, names: (H.names || []).map((s) => s.split('|')) };
-  for (const k in H.n) {
-    const [t, off, len] = H.n[k],
+    { n: heads, names, ...rest } = H,
+    o = { ...rest, names: (names || []).map((s) => s.split('|')) }; // c, and whatever else a head says
+  for (const k in heads) {
+    const [t, off, len] = heads[k],
       q = 4 + n + off;
     if (t === 'B') o[k] = b.slice(q, q + len);
     else if (t === 'f') o[k] = new Float32Array(b.slice(q, q + len * 4).buffer);
@@ -95,6 +113,7 @@ export function unpack(b) {
     sums(o.rx, o.rn);
     sums(o.ry, o.rn);
   }
+  if (!H.c) return o;
   for (const k of ALL.H) o[k] ??= new Uint16Array(0);
   for (const k of ALL.h) o[k] ??= new Int16Array(0);
   for (const k of ALL.B) o[k] ??= new Uint8Array(0);

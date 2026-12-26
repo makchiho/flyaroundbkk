@@ -2,7 +2,6 @@
 
 import cv2
 import numpy as np
-from scipy import ndimage
 from scipy.spatial import cKDTree
 
 import map_space as space
@@ -41,23 +40,25 @@ def tile(box, D, L):
     taken = np.zeros(shape, "u1")
     px = lambda p: np.round((p - [w, n]) * [1 / RES, -1 / RES]).astype("i4").reshape(-1, 1, 2)
     m = (D["x"] > w - 60) & (D["x"] < e + 60) & (D["y"] > s - 60) & (D["y"] < n + 60)
-    cos, sin = np.cos(D["a"][m]), np.sin(D["a"][m])
-    for x, y, l, b, u, v in zip(D["x"][m], D["y"][m], D["l"][m] / 2, D["w"][m] / 2, cos, sin):
-        q = np.array([[x + a * l * u - c * b * v, y + a * l * v + c * b * u] for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-        cv2.fillConvexPoly(taken, px(q), 1)
+    cos, sin, l, b = np.cos(D["a"][m]), np.sin(D["a"][m]), D["l"][m] / 2, D["w"][m] / 2
+    corners = [np.column_stack([D["x"][m] + u * l * cos - v * b * sin, D["y"][m] + u * l * sin + v * b * cos]) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for q in np.round((np.stack(corners, 1) - [w, n]) * [1 / RES, -1 / RES]).astype("i4")[:, :, None]:
+        cv2.fillConvexPoly(taken, q, 1)
     for r in L:
         p = r[3]
         if p[:, 0].max() > w and p[:, 0].min() < e and p[:, 1].max() > s and p[:, 1].min() < n and not r[2] & 32:
             cv2.polylines(taken, [px(p)], False, 1, max(1, round(r[1] / RES)))
-    tall = np.where(taken > 0, 0, tall)
-    v = ndimage.gaussian_filter(tall, 0.6) + rng.random(shape, dtype="f4") * 0.05
-    top = (v == ndimage.maximum_filter(v, 3)) & (v > 3.2) & (v < 7.5) | (v == ndimage.maximum_filter(v, 5)) & (v >= 7.5)
+    # what lies further than some 70 m from any building or street is forest or plantation, which the engine plants by itself
+    away = cv2.distanceTransform(1 - taken, cv2.DIST_L2, 3) * RES
+    tall = np.where((taken > 0) | (away > 45 + 45 * cv2.resize(rng.random((shape[0] // 8 + 1, shape[1] // 8 + 1), dtype="f4"), shape[::-1])), 0, tall).astype("f4")
+    v = cv2.GaussianBlur(tall, (5, 5), 0.6) + rng.random(shape, dtype="f4") * 0.05
+    top = (v == cv2.dilate(v, np.ones((3, 3)))) & (v > 3.2) & (v < 7.5) | (v == cv2.dilate(v, np.ones((5, 5)))) & (v >= 7.5)
     r, c = np.nonzero(top)
     T = np.column_stack([w + (c + rng.random(len(c))) * RES, n - (r + rng.random(len(r))) * RES, v[r, c] * 1.15 + 0.8])
     # between them the rest of the canopy, on a loose grid
     gx, gy = np.meshgrid(np.arange(w + 3, e - 3, 5.2), np.arange(s + 3, n - 3, 5.2))
     x, y = (gx + rng.uniform(-2.1, 2.1, gx.shape)).ravel(), (gy + rng.uniform(-2.1, 2.1, gy.shape)).ravel()
-    h = space.sample(ndimage.gaussian_filter(tall, 1), box, RES, x, y)
+    h = space.sample(cv2.GaussianBlur(tall, (7, 7), 1), box, RES, x, y)
     ok = (h > 3) & (space.sample(taken, box, RES, x, y) == 0)
     x, y, h = x[ok], y[ok], h[ok]
     if len(T) and len(x):
