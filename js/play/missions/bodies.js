@@ -66,11 +66,12 @@ export function body(id, look = {}) {
 }
 // ---- what they do ----
 const DOES = {
-  umbrella: 'brolly', lean: 'lean', map: 'phone', sit: 'sit', write: 'write', eat: 'eat', mend: 'tinker', kneel: 'squat', mud: 'squat', sing: 'talk', khaen: 'strum', listen: 'listen', loupe: 'peruse', watch: 'watch', radio: 'phone', carry: 'tray', puppets: 'strum',
+  umbrella: 'brolly', lean: 'lean', map: 'phone', sit: 'sit', floor: 'sit', write: 'write', eat: 'eat', mend: 'tinker', kneel: 'squat', mud: 'squat', sing: 'talk', khaen: 'strum', listen: 'listen', loupe: 'peruse', watch: 'watch', radio: 'phone', carry: 'tray', puppets: 'strum',
   pose: 'photo', cup: 'drink', doze: 'sit', cook: 'cook', weave: 'mend', 'dry coffee': 'sweep', teach: 'point', nets: 'mend', boat: 'squat', pour: 'offer', football: 'kick', paint: 'tinker', count: 'point', give: 'offer', pick: 'offer', point: 'point',
   search: 'tinker', open: 'offer', read: 'peruse', beckon: 'wave', salute: 'shield', phone: 'call', whistle: 'call', wink: 'laugh', smile: 'laugh', take: 'offer', hug: 'laugh', shout: 'call', press: 'offer', rope: 'tinker', fan: 'sweat', awning: 'point',
   ring: 'call', key: 'offer', catch: 'offer', laugh: 'laugh', bow: 'wai', wai: 'wai', wave: 'wave', close: 'offer', touch: 'offer', stamp: 'fist', drum: 'drum', raise: 'clap', dance: 'dance',
 }; // prettier-ignore
 /** a word of the story -> an act of js/th/folk, or null: just standing there */
 export const does = (word) => DOES[word] ?? null;
-export const sits = (word) => word === 'sit' || word === 'doze';
+/** how high they sit, metres: on a stool of their own, on the floor ('floor': temples, rafts, sand), or 0: not at all */
+export const sits = (word) => (word === 'floor' ? 0.1 : word === 'sit' || word === 'doze' || word === 'eat' ? 0.45 : 0);

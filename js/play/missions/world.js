@@ -214,15 +214,17 @@ function actor(id, place, o = {}) {
     a = was ?? { id, tall: 1.62 };
   Object.assign(a, { E: p.E, N: p.N, y: p.y ?? null, yaw: o.yaw ?? p.yaw ?? atan2(me.E - p.E, me.N - p.N), pose: o.pose ?? null, with: false, stays: o.stays ?? true }); // prettier-ignore
   a.sits = sits(a.pose);
+  a.kind = p.kind ?? o.kind;
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
+    if (a.api?.person) a.api.person.seat = a.sits;
   } else {
     actors.set(id, a);
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits ? 0.45 : undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) a.tall = 0.5;
   }
   return a;
@@ -263,6 +265,13 @@ function walkers(dt) {
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [me.E + e, me.N + n]], v)); // prettier-ignore
     }
   }
+}
+
+// whoever sits has a stool to sit on, unless on the floor or in a boat
+function stools() {
+  const L = [];
+  for (const a of actors.values()) if (a.sits > 0.2 && !a.with && a.api?.person && !a.api.person.fresh && a.kind !== 'water') L.push({ E: a.E, N: a.N, y: a.y ?? high(a.E, a.N), yaw: a.yaw }); // prettier-ignore
+  things.stools(L);
 }
 
 // ---- vehicles that wait, and those that drive ahead ----
@@ -356,7 +365,8 @@ const eyeOf = {
 };
 function scene(spec, run) {
   if (!spec) {
-    W.stage = null;
+    W.stage = framed = null;
+    crowd?.spare([]);
     things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;
@@ -391,7 +401,7 @@ function scene(spec, run) {
     if (!c || id === 'you') continue;
     if (at) {
       const q = put(c),
-        a = actor(id, q, { yaw: q.yaw, pose: c[3] });
+        a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
       if (a) a.extra = true;
     }
   }
@@ -416,6 +426,10 @@ function spoken(line, how, n) {
     p.mood = o.mood ?? 'plain';
     const act = o.act && does(o.act);
     if (act) p.do(act);
+    const seat = o.act && o.act !== 'eat' ? sits(o.act) : 0,
+      a = actors.get(who);
+    // who sits down in the middle of a talk stays down
+    if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
   }
   // who is looked at: the one named, else whoever spoke before, else the player
   const to = o.look ?? (heard && heard !== who ? heard : 'you'),
@@ -432,6 +446,18 @@ function spoken(line, how, n) {
   W.said?.(line, how);
 }
 let heard = null;
+// Nobody of the crowd stands among those who talk, or between them and the camera: seen to at every cut
+let cooking = false,
+  framed = null,
+  crowd = null;
+import('../../mod/people.js').then((m) => (crowd = m), () => {}); // prettier-ignore
+function clear_(s, f) {
+  const line = (a, b, r) => [...toScene(a[0], a[1]), ...toScene(b[0], b[1]), r],
+    all = [...new Set(['you', ...s.cast])].map((id) => eyeOf.who(id)).filter(Boolean),
+    L = [line(f.eye, f.at, 0.9)];
+  for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.5));
+  crowd?.spare(L);
+}
 // moves the picture while a scene is on; the city goes on behind it
 function shoot(dt) {
   const s = W.stage,
@@ -439,6 +465,7 @@ function shoot(dt) {
     f = s?.frame(dt);
   if (!f) return;
   things.show(s.thing?.id, s.thing);
+  if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
   // the bird flies on
   const [x, z] = toScene(f.eye[0], f.eye[1]),
     [ax, az] = toScene(f.at[0], f.at[1]),
@@ -482,6 +509,7 @@ export function read(dt) {
   }
   park();
   walkers(dt);
+  stools();
   for (let i = leaving.length - 1; i >= 0; i--) {
     const l = leaving[i],
       a = actors.get(l[0]);
@@ -521,6 +549,13 @@ export function clear() {
 export function ease(run, dt) {
   const s = run.step_;
   if (!s || run.over) return;
+  // nobody leans over the pan while something is cooked
+  if ((s.do === 'cook') !== cooking && !W.stage) {
+    cooking = s.do === 'cook';
+    const [x, z] = toScene(me.E, me.N),
+      c = E.camera.position;
+    crowd?.spare(cooking ? [[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]] : []); // prettier-ignore
+  }
   const fly = play.mode === 'fly',
     ground = s.do === 'off' || s.by === 'foot' || (s.do === 'meet' && !s.sit) || s.do === 'cook' || s.do === 'sneak';
   if (fly && !me.auto && ground && !run.down) {

@@ -52,7 +52,7 @@ export class Stage {
   // the head of somebody, or a place as if somebody stood there
   head(id, up = 0.93) {
     const p = this.w.who(id);
-    if (p) return [p.E, p.N, p.y + (p.tall ?? 1.65) * (p.sits ? 0.7 : 1) * up, p.yaw ?? 0];
+    if (p) return [p.E, p.N, p.y + (p.tall ?? 1.65) * (p.sits ? (p.sits < 0.2 ? 0.52 : 0.76) : 1) * up, p.yaw ?? 0];
     const q = this.w.place(id);
     return q ? [q.E, q.N, (q.y ?? 0) + 1.5, q.yaw ?? 0] : null;
   }

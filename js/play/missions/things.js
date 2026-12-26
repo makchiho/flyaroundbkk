@@ -37,7 +37,7 @@ function lampOf() {
 }
 const made = new Map(); // name -> { group, m }
 const board = (...a) => sheet.board(...a);
-function make(id) {
+function make(id, plain) {
   const m = MODELS[id];
   if (!look) {
     look = materials();
@@ -51,7 +51,7 @@ function make(id) {
   g.push();
   m.draw(g, board);
   while (g.st.length) g.pop();
-  if (m.item) {
+  if (m.item && !plain) {
     const no = Object.keys(I).indexOf(m.item) + 1;
     g.push()
       .move(m.r * 0.42, 0, m.r * 0.62)
@@ -100,6 +100,24 @@ export function show(id, at) {
   o.group.visible = true;
   glassy.uniforms.uEx.value = E.exposure;
   glassy.uniforms.uDay.value = Math.min(1, Math.max(0.12, E.sky.uSun.value.y * 4 + 0.4));
+}
+// red stools for whoever sits down: the same clay without its tag
+const rest = [];
+export function stools(L) {
+  for (let i = 0; i < Math.max(L.length, rest.length); i++) {
+    if (!L[i]) {
+      rest[i].visible = false;
+      continue;
+    }
+    if (!rest[i]) {
+      rest[i] = rest[0]?.clone() ?? make('stool', true).group;
+      E.scene.add(rest[i]);
+    }
+    const [x, z] = toScene(L[i].E, L[i].N);
+    rest[i].position.set(x, L[i].y, z);
+    rest[i].rotation.y = Math.PI - L[i].yaw;
+    rest[i].visible = true;
+  }
 }
 /** made before it is wanted, in a quiet moment */
 export const ready = (id) => MODELS[id] && !made.has(id) && made.set(id, make(id));

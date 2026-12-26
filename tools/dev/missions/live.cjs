@@ -173,13 +173,11 @@ async function open() {
           let v;
           try {
             v = await DO[what](rest, o);
+            if (typeof v !== 'string') v = JSON.stringify(v) ?? '';
           } catch (e) {
             v = 'FAIL ' + e.message.slice(0, 900);
           }
-          r.end(
-            (typeof v === 'string' ? v : (JSON.stringify(v) ?? '')) +
-              (said.length ? '\n!! ' + [...new Set(said.splice(0))].slice(0, 12).join('\n!! ') : ''),
-          );
+          r.end(v + (said.length ? '\n!! ' + [...new Set(said.splice(0))].slice(0, 12).join('\n!! ') : ''));
         });
       });
     })
