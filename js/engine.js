@@ -1907,6 +1907,7 @@ export function frame(dt, focus, dist) {
   const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
+  for (const f of hooks.draw) f(dt);
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;
   drawMirror(focus, cut || Q.keen);

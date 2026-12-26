@@ -98,7 +98,7 @@ export class Mover {
       if (from === 'air' && mode === 'foot') {
         // the ground stops the fall, the knees take it
         this.squashV = clamp(this.fall ?? 3, 1, 9) * 0.52;
-        this.feet.stand(W, ground);
+        this.feet.touch(W, vx, vz, ground);
         this.events.push(
           ['step', this.feet.L.x, this.feet.L.y, this.feet.L.z, true, 1],
           ['step', this.feet.R.x, this.feet.R.y, this.feet.R.z, false, 1],
@@ -306,8 +306,8 @@ export class Mover {
       const a = qmul(get(p, 'clav' + s), get(p, 'arm' + s)),
         d = turn(a, [(i ? -1 : 1) * 0.66, -0.75, 0]),
         t = turn(get(p, 'thigh' + s), [0, -1, 0]);
-      this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.35 + d[2]);
-      this.fold[2 + i] = clamp((t[2] - 0.12) / 0.86) * ss(1.1, 0.2, abs(t[0]));
+      this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.15 + 1.1 * d[2]);
+      this.fold[2 + i] = clamp((t[2] - 0.26) / 0.72) * ss(1.1, 0.2, abs(t[0]));
     });
   }
 }

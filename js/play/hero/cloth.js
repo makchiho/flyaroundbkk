@@ -230,7 +230,7 @@ export function drape(
   m,
   frame,
   shell,
-  { rounds = 90, stiff = 0.12, weight = 1, off = 0.003, bars = [], full = 1.02, slack = 0.35 } = {},
+  { rounds = 90, stiff = 0.12, weight = 1, off = 0.003, bars = [], full = 1.02, slack = 0.35, floor = true } = {},
 ) {
   const n = m.P.length / 3,
     X = skinned(m, frame.m).P,
@@ -301,6 +301,7 @@ export function drape(
         X[j + q] += clamp(v, -0.012, 0.012) * f - (q === 1 ? g * f : 0);
         if (held[i]) X[j + q] += (goal[j + q] - X[j + q]) * held[i];
       }
+      if (floor && X[j + 1] < 0.02) X[j + 1] = 0.02;
     }
     for (let k = 0; k < 3; k++) {
       pull(edges, 0.92, slack, full);

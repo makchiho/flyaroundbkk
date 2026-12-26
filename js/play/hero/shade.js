@@ -36,7 +36,7 @@ precision highp float;
 ${SKINNING}
 uniform mat4 uRoot;  // turns, scales, and moves to the person's place as seen from the eye
 uniform vec3 uCam, uCol[16], uAlt[16];
-uniform float uPat[16];
+uniform float uPat[16], uBare;  // uBare 1: without the head, for the view through its eyes
 varying vec3 vP, vN, vQ, vNb, vT;
 varying vec2 vUv;
 varying vec4 vI;  // openness, metres to the hem, extra, looseness
@@ -64,6 +64,7 @@ void main() {
   vec3 v = -normalize(p) * R * transpose(mat3(m));
   vT = vStuff == 13 ? R * (aTurnA.xyz * mat3(m)) : v;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
+  if (uBare > .5 && (vSlot == 2 || vSlot == 3 || vSlot == 10 || vSlot == 11 || (vSlot >= 14 && position.y > 1.46))) gl_Position = vec4(0., 0., 2., 1.);
 }
 `;
 export const CAST_VS = `

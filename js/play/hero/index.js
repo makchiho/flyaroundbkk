@@ -1,0 +1,254 @@
+// The person you play, and the few others who are drawn as finely (friends online, whoever a mission brings close). What others need to
+// know stands in SEAMS.md. Bodies are made in a worker; until the first one is there nothing shows and nothing fails.
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { hooks } from '../../hooks.js';
+import { Figure, everyone, linear, ready } from './draw.js';
+import { ACTS } from './acts.js';
+import { LEDGE } from './modes.js';
+import { Mover } from './motion.js';
+import { Frame } from './pose.js';
+import { Soft } from './soft.js';
+import { BONE, rest, MAN } from './rig.js';
+import { CHOICES, OUTFITS, cut, pack, paint, random, shape, unpack, whole } from './wardrobe.js';
+
+export { ACTS, CHOICES, OUTFITS, pack, random, unpack };
+export { packPose, unpackPose } from './wire.js';
+const PI = Math.PI,
+  ears = new Map(),
+  tell = (event, ...a) => (ears.get(event) ?? []).forEach((f) => f(...a));
+export const on = (event, f) => (ears.get(event) ?? ears.set(event, []).get(event)).push(f);
+
+// ---- bodies are made away from the page, one after the other, and the last few are kept ----
+let worker = null,
+  busy = null;
+const queue = [],
+  kept = new Map(),
+  KEEP = 8;
+function start() {
+  worker = new Worker(new URL('./work.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    const job = busy;
+    busy = null;
+    if (data.error) console.error('hero', data.error);
+    else {
+      kept.set(job.key, data.A);
+      if (kept.size > KEEP) kept.delete(kept.keys().next().value);
+    }
+    for (const f of job.then) f(data.A ?? null);
+    next();
+  };
+}
+function next() {
+  if (busy || !queue.length) return;
+  busy = queue.sort((a, b) => b.first - a.first).shift();
+  worker.postMessage({ id: 0, look: JSON.parse(busy.look), detail: busy.detail });
+}
+/** a promise of a body in these clothes */
+function made(outfit, detail, first = false) {
+  const look = shape(outfit),
+    key = detail + look;
+  if (kept.has(key)) return Promise.resolve(kept.get(key));
+  if (!worker) start();
+  return new Promise((ok) => {
+    const same = busy?.key === key ? busy : queue.find((j) => j.key === key);
+    if (same) return same.then.push(ok);
+    queue.push({ key, look, detail, first, then: [ok] });
+    next();
+  });
+}
+
+const WORLD = { p: [0, 0, 0] },
+  m4 = new THREE.Matrix4(),
+  spare = new THREE.Matrix4(),
+  one = new THREE.Vector3(1, 1, 1);
+/** One person. The player is the first; extra() gives more */
+class Person {
+  constructor(first) {
+    this.first = first;
+    this.figure = null;
+    this.outfit = null;
+    this.wanted = true;
+    this.at = null; // { x, y, z, yaw }
+    this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
+    this.wind = [0, 0, 0];
+    this.dress(rest({ ...MAN }), { tall: MAN.tall, fem: 0 }, []);
+  }
+  /** what the movements need to know of a body */
+  dress(at, body, soft) {
+    const was = this.mover;
+    this.rest = at;
+    this.k = body.tall / 1.72;
+    this.mover = new Mover(at, { tall: body.tall, fem: body.fem, seed: this.first ? 5 : (Math.random() * 1e6) | 0 });
+    if (was) Object.assign(this.mover, { time: was.time });
+    this.frame = new Frame(at);
+    this.soft = new Soft(soft, at);
+  }
+  /** puts these clothes on: at once if only colours change, else as soon as they are made. -> promise */
+  async look(outfit) {
+    const o = whole(outfit),
+      was = this.outfit;
+    this.outfit = o;
+    if (was && this.A && shape(was) === shape(o)) return this.colour(o);
+    const A = await made(o, this.first ? 1 : 0.5, this.first);
+    if (!A || this.outfit !== o || this.gone) return;
+    this.A = A;
+    this.figure ??= new Figure(this.first);
+    this.figure.wear(A);
+    this.dress(A.rest, A.body, A.soft);
+    this.colour(o);
+    this.shown();
+  }
+  colour(o) {
+    const u = this.figure.u,
+      p = paint(o);
+    for (const k in p.col) u.uCol.value[k].copy(linear(p.col[k]));
+    for (const k in p.alt) u.uAlt.value[k].copy(linear(p.alt[k]));
+    u.uPat.value.fill(0);
+    for (const k in p.pat) u.uPat.value[k] = p.pat[k];
+    u.uFace.value.set(...p.face);
+    u.uFace2.value.set(...p.face2);
+    u.uIris.value.copy(linear(p.iris));
+    u.uBrow.value.copy(linear(p.brow));
+    u.uLip.value.copy(linear(p.lip));
+  }
+  shown() {
+    this.figure?.show(this.wanted && !!this.posed);
+  }
+  show(yes = true) {
+    if (this.wanted === yes) return;
+    this.wanted = yes;
+    if (!yes) this.posed = false;
+    this.shown();
+  }
+  hide() {
+    this.show(false);
+    if (this.first) E.ride.on = false;
+  }
+  free() {
+    this.gone = true;
+    this.figure?.free();
+    this.figure = null;
+    people.delete(this);
+  }
+  /** for the view through the eyes; the shadow keeps its head */
+  head(yes = true) {
+    if (this.figure) this.figure.u.uBare.value = yes ? 0 : 1;
+  }
+  place(x, y, z, yaw) {
+    this.at = { x, y, z, yaw };
+  }
+  pose(S = {}, dt = 0) {
+    if (!this.at) return;
+    const { x, y, z, yaw } = this.at;
+    this.mover.step(dt, this.at, S, S.ground ?? floor_);
+    m4.makeRotationY(PI - yaw)
+      .scale(one.setScalar(this.k))
+      .setPosition(x, y, z);
+    this.after(dt, m4, S);
+    if (this.first) {
+      E.ride.on = true;
+      E.ride.matrix.copy(m4);
+    }
+  }
+  /** in or on a vehicle; place: which seat, 0 the driver's */
+  sit(ride, dt = 0, place = 0) {
+    const s = ride.seats?.[place] ?? ride.seat; // the driver's is the first
+    // the vehicle looks along x with z to the right, the body along z with x to the left
+    this.at = { x: 0, y: 0, z: 0, yaw: 0 };
+    this.mover.step(dt, this.at, { mode: 'ride', ride, seat: s, driver: !place, k: this.k }, floor_);
+    const h = s.hip;
+    m4.set(0, 0, 1, h[0], 0, 1, 0, h[1] - this.rest[0][1] * this.k, -1, 0, 0, h[2], 0, 0, 0, 1);
+    spare.multiplyMatrices(ride.matrix, m4).scale(one.setScalar(this.k));
+    this.after(dt, spare, {});
+  }
+  after(dt, M, S) {
+    const { frame, mover } = this;
+    frame.bend(mover.pose);
+    const e = M.elements;
+    this.soft.step(
+      dt,
+      frame,
+      { x: e[12], y: e[13], z: e[14], yaw: PI - Math.atan2(e[8], e[10]), k: this.k },
+      this.wind,
+      S.wet ?? 0,
+    );
+    for (const [k, ...a] of mover.events) if (k === 'step' && this.first) tell('step', ...a);
+    const to = (b, off = null) => {
+      const r = this.rest[BONE[b]],
+        q = frame.carry(BONE[b], off ? [r[0] + off[0], r[1] + off[1], r[2] + off[2]] : r);
+      return [
+        e[0] * q[0] + e[4] * q[1] + e[8] * q[2] + e[12],
+        e[1] * q[0] + e[5] * q[1] + e[9] * q[2] + e[13],
+        e[2] * q[0] + e[6] * q[1] + e[10] * q[2] + e[14],
+      ];
+    };
+    const p = this.points;
+    p.head = to('head', [0, 0.08, 0]);
+    p.eyes = to('head', [0, 0.062, 0.085]);
+    p.chest = to('chest');
+    p.hips = to('hips');
+    p.handL = to('middle0L');
+    p.handR = to('middle0R');
+    p.footL = to('toeL');
+    p.footR = to('toeR');
+    const f = this.figure;
+    if (!f) return;
+    f.root.copy(M);
+    f.bones.set(frame.m);
+    const u = f.u,
+      q = mover.pose.q,
+      l = BONE.eyeL * 4,
+      r = BONE.eyeR * 4;
+    u.uFold.value.set(...mover.fold);
+    u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
+    u.uBeat.value = mover.time;
+    u.uSway.value.set(0, 0, 0, Math.min(1, 0.15 + mover.sp * 0.1));
+    u.uSoaked.value += ((S.wet ?? 0) - u.uSoaked.value) * Math.min(1, dt * 0.7);
+    u.uSweat.value = S.hot ?? 0;
+    if (!this.posed) {
+      this.posed = true;
+      this.shown();
+    }
+  }
+}
+let floor_ = (x, z, y) => ({ y, nx: 0, ny: 1, nz: 0 });
+const people = new Set();
+let me = null;
+const you = () => (me ??= (people.add((me = new Person(true))), me));
+export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
+
+/** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
+export async function init() {
+  const solid = await import('../solid.js');
+  floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
+  hooks.shift.push((dx, dz) => {
+    for (const p of people) {
+      p.mover.shift(dx, dz);
+      p.soft.shift(dx, dz);
+      if (p.at) ((p.at.x += dx), (p.at.z += dz));
+      for (const f of [p.figure]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
+    }
+  });
+  hooks.draw.push(() => ready());
+  if (!you().outfit) look(OUTFITS[0].look);
+}
+export const look = (outfit) => you().look(outfit);
+export const outfit = () => you().outfit;
+export const place = (x, y, z, yaw) => you().place(x, y, z, yaw);
+export const pose = (state, dt) => you().pose(state, dt);
+export const sit = (ride, dt, seat) => you().sit(ride, dt, seat);
+export const stand = () => {};
+export const show = (yes) => you().show(yes);
+export const hide = () => you().hide();
+export const head = (yes) => you().head(yes);
+export const climb = LEDGE;
+/** another person like you: a.look(outfit), a.place(), a.pose(), a.sit(), a.show(bool), a.head(), a.points, a.free(). Up to eleven */
+export function extra() {
+  if (everyone.size > 11) return null;
+  const p = new Person(false);
+  people.add(p);
+  return p;
+}
+export { picture } from './picture.js';
+export { made, everyone };
