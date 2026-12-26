@@ -132,6 +132,8 @@ void main() {
     u = mix(u, SHEET(c_ / 7.3, I_, (1. / 7.3)).ba + SHEET(M2 * c_ / 4.1 + .11, M2, (1. / 4.1)).ba * M2, home);
   }
   vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
+  vec3 wash = uLotus.w > 0. && still > .5 && d < 400. ? lotusWake(vP.xz - uLotus.xy, foot) : vec3(0.);
+  g += wash.xy;
   float kA = clamp(log(mix(20., 16., home) / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(mix(2.4, 1.8, home) / (2.2 * foot)) / 2.7, 0., 1.);
   float lost = sA * sA * (1. - kA) + sB * sB * (1. - kB) + .0002 + uRain * .004;
   vec3 N = normalize(vec3(-g.x, 1., -g.y));
