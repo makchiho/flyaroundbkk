@@ -44,6 +44,11 @@ async function boot() {
   people.init?.({ E, still: true });
   empty = q.has('empty');
   if (q.get('w')) weather.set(q.get('w'), 0);
+  if (q.has('land')) {
+    // as in the game: a place stands up once the heights round it are known
+    const at = new THREE.Vector3(s.E - O.x, 60, -s.N - O.z);
+    for (let i = 0; i < 1500 && !(land.ready(at.x, at.z) && !land.busy()); i++) (land.stream(at, at), await wait(20));
+  }
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
   Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, reshade });

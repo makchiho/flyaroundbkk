@@ -29,7 +29,7 @@ export const HOUSES = ROWS.flatMap(([sea, a, b, off, d], row) => {
     const name = NAMES[(row * 9 + i * 3 + sea * 5) % NAMES.length], N = name[0] + name[1], up = UPS[(k * 3) % 7], floors = 1 + floor(any(k, 5) * (sea ? 2.2 : 2.9)); // prettier-ignore
     const dx = q[0] - p[0], dz = q[1] - p[1]; // prettier-ignore
     return {
-      row, sea, k, s: (s0 + s1) / 2, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, turn: atan2(sea ? dz : -dz, sea ? -dx : dx) * (180 / PI) + 0, w: hypot(dx, dz) + 0.05, d: d - 3 * any(k, 8), floors, name, neon: name[2] || null,
+      i, n, row, sea, k, s: (s0 + s1) / 2, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, turn: atan2(sea ? dz : -dz, sea ? -dx : dx) * (180 / PI) + 0, w: hypot(dx, dz) + 0.05, d: d - 3 * any(k, 8), floors, name, neon: name[2] || null,
       kind: FOOD.test(N) ? 'food' : SHOP.test(N) ? 'shop' : STAGE.test(N) ? 'stage' : 'bar', up, top: floors < 3 && up === 'terrace' ? (k % 2 ? 'thatch' : 'plain') : k % 4 === 1 ? 'frame' : 'plain',
       wall: WALLS[(k * 3 + row) % WALLS.length], glow: GLOWS[NAMES.indexOf(name) % GLOWS.length], colour: COATS[(k * 5 + 1) % COATS.length], seed: k + 3, h1: 3.9 + 0.5 * any(k, 3), nx: (k % 2 ? 1 : -1) * 2.7,
     }; // prettier-ignore
@@ -48,6 +48,8 @@ export function walkingStreet(P) {
       });
   });
   P.part('walking street paving', { near: 300, solid: false }, (g) => {
+    // the square before the way in from Beach Road
+    P.path(g, [street(-24), street(-12), street(1)], 30, { mat: 'slabs', colour: 0x9a948c, ink: { age: 0.4 }, lift: P.flat ? Y + 0.03 : 0.03, step: 6 }); // prettier-ignore
     P.path(g, walking.points, 12.6, {
       mat: 'slabs',
       colour: 0x8a8682,
@@ -105,6 +107,7 @@ function house(P, g, h) {
     });
     g.solid(true);
   }
+  if (h.i === 0 || h.i === h.n - 1) for (const end of h.n > 1 ? [h.i === 0] : [true, false]) flank(P, g, h, end === !!h.sea ? 1 : -1); // prettier-ignore
   if (!h.sea) return;
   // behind, over the water: piles, a terrace with tables and lamps
   const D = h.d, B = min(D, 26); // prettier-ignore
@@ -130,6 +133,50 @@ function house(P, g, h) {
     for (let i = 0; i < h.w / 0.8; i++)
       g.ball((i + 0.5) * 0.8 - h.w / 2, 2.5 - 0.2 * sin((i / 3.5) * PI) ** 2, 3.4, 0.06, 0.07, 0.06, 5);
     g.solid(true);
+  });
+}
+
+// a side wall that shows where a row ends: paint, windows with machines under them, pipes; by the two ways in a great picture in lamps
+function flank(P, g, h, side) {
+  const B = min(h.d, 26), H = h.h1 + h.floors * 3.3, big = (h.row === 0 || h.row === 6) && h.i === 0; // prettier-ignore
+  g.at((side * h.w) / 2, 0, -B / 2, side * 90, 1, (g) => {
+    const L = B / 2 - 0.05; // x runs along the wall
+    g.ink('paint', h.wall, { age: 0.45, glow: 0.12 }).quad([-L, 0, 0.03], [L, 0, 0.03], [L, H, 0.03], [-L, H, 0.03]);
+    g.ink('paint', h.colour, { age: 0.5, glow: 0.12 }).quad([-L, 0, 0.05], [L, 0, 0.05], [L, 1.3, 0.05], [-L, 1.3, 0.05]);
+    g.ink('neon', h.glow, { q: 0.35 }).box(0, H - 0.25, 0.08, 2 * L, 0.09, 0.09, { no: 'yY' });
+    if (big) {
+      // the great picture: evening over the bay, a palm, the sun in rings of light
+      const w = min(L - 1.2, 8.5), y0 = 2.1, y1 = H - 0.9, m = (y0 + y1) / 2, r = (y1 - y0) * 0.36, bands = [0x2a1a5a, 0x5a2478, 0xa03080, 0xe0486a, 0xff8a50, 0xffc060]; // prettier-ignore
+      g.ink('plain', 0x14131f).box(0, y0 - 0.15, 0.12, 2 * w + 0.4, y1 - y0 + 0.3, 0.14, { under: true });
+      if (!h.sea) {
+        // on the side of the town: signs of light in a row over stripes that run
+        const T = ['crab', 'guitar', 'palm', 'fish', 'lotus'], n = floor((2 * w) / 3.2), C = [0xff3f8f, 0xffb52e, 0x4dff8a, 0x35c8ff, 0xb060ff]; // prettier-ignore
+        for (let i = 0; i < n; i++) g.at(((i + 0.5) / n - 0.5) * 2 * w, y0 + (y1 - y0) * 0.6, 0.18, 0, 1, (g) => neon(g, T[i % 5], min(2.7, (y1 - y0) * 0.6), i * 0.2)); // prettier-ignore
+        for (let k = 0; k < 3; k++) g.ink('neon', C[k + 1], { q: 0.3 * k }).box(0, y0 + 0.15 + k * 0.22, 0.2, 2 * w - 0.6, 0.07, 0.05, { no: 'yY' }); // prettier-ignore
+        g.ink('neon', C[0], { q: 0.5 }).both((g) => g.box(w, y0, 0.2, 0.08, y1 - y0, 0.08)).box(0, y1, 0.2, 2 * w, 0.08, 0.08, { under: true }); // prettier-ignore
+        return;
+      }
+      bands.forEach((c, i) => { const a = y1 - ((y1 - y0) * 0.72 * i) / 6, b = y1 - ((y1 - y0) * 0.72 * (i + 1)) / 6; g.ink('lamp', c, { glow: 0.22 }).quad([-w, b, 0.2], [w, b, 0.2], [w, a, 0.2], [-w, a, 0.2]); }); // prettier-ignore
+      const sea = y1 - (y1 - y0) * 0.72;
+      g.ink('lamp', 0x123a6a, { glow: 0.2 }).quad([-w, y0, 0.2], [w, y0, 0.2], [w, sea, 0.2], [-w, sea, 0.2]);
+      g.ink('lamp', 0xffe08a, { glow: 0.4 });
+      const N = g.fine ? 24 : 10, arc = (a) => [Math.cos(a) * r, sea + sin(a) * r, 0.22]; // prettier-ignore
+      for (let i = 0; i < N; i++) g.tri([0, sea, 0.22], arc((PI * i) / N), arc((PI * (i + 1)) / N));
+      for (let i = 0; i < 4; i++) { const y = sea - 0.2 - i * 0.3, u = r * (0.85 - i * 0.17); if (y > y0 + 0.1) g.quad([-u, y - 0.05, 0.22], [u, y - 0.05, 0.22], [u, y + 0.05, 0.22], [-u, y + 0.05, 0.22]); } // prettier-ignore
+      for (const s of [-1, 1]) g.at(s * (w - 1.7), m, 0.16, 0, 1, (g) => neon(g, 'palm', min(3.4, y1 - y0 - 0.8), 0));
+      if (g.fine) g.at(0, y1 + 0.25, 0.3, 0, 1, (g) => P.sign(g, [h.sea ? 'PATTAYA NIGHTS' : 'พัทยาราตรี'], 6, 0.8, { back: 0x14131f, ink: 0xffd27a, night: 1, thick: 0.08 })); // prettier-ignore
+      return;
+    }
+    if (!g.fine) return;
+    for (let f = 0; f <= h.floors; f++)
+      for (let x = -L + 2.2; x < L - 1.4; x += 3.7) {
+        const y = f ? h.h1 + (f - 1) * 3.3 + 0.9 : 1.7, k = any(h.k + f * 3, x); // prettier-ignore
+        if (k < 0.18) continue;
+        g.ink('paint', 0xe6e0d2, { age: 0.4 }).box(x, y - 0.12, 0.1, 1.6, 0.1, 0.24, { under: true });
+        g.ink('glass', 0x4a5a60, { p: 0.7, seed: k }).box(x, y, 0.06, 1.35, 1.35, 0.06, { no: 'z' });
+        if (k > 0.62) g.ink('metal', 0xc8c6bc, { age: 0.5 }).box(x + 1.2, y - 0.5, 0.36, 0.8, 0.6, 0.42, { under: true });
+      }
+    g.ink('plain', 0x8a9298, { age: 0.5 }).box(L - 0.6, 0, 0.12, 0.11, H, 0.11, { no: 'yY' });
   });
 }
 
