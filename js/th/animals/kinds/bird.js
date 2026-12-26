@@ -96,8 +96,18 @@ export function bird(S) {
         B.rod('head', [hx + hr * 0.4, hy - hr * 0.08, 0], [bill.at[0], bill.at[1], 0], hr * 0.62, bill.r * 0.95, { tag: 3, k: hr * 0.35, flat: [[0, 0, 1], 0.9] }); // prettier-ignore
         S.shape?.(B, { hx, hy, hr, T });
         // thigh and feathered shank
-        B.egg('thighR', leg.hip.map((q, i) => mix(q, leg.knee[i], 0.4)), [a * 0.27, b * 0.36, c * 0.22], [0, 0.6], { tag: 4, k: b * 0.45 });
-        B.rod('thighR', leg.hip, leg.knee, b * 0.3, (leg.thigh ?? b * 0.24) * 0.9, { tag: 4, k: b * 0.4, flat: [[0, 0, 1], 0.75] });
+        B.egg(
+          'thighR',
+          leg.hip.map((q, i) => mix(q, leg.knee[i], 0.4)),
+          [a * 0.27, b * 0.36, c * 0.22],
+          [0, 0.6],
+          { tag: 4, k: b * 0.45 },
+        );
+        B.rod('thighR', leg.hip, leg.knee, b * 0.3, (leg.thigh ?? b * 0.24) * 0.9, {
+          tag: 4,
+          k: b * 0.4,
+          flat: [[0, 0, 1], 0.75],
+        });
         const E = leg.knee.map((q, i) => mix(q, leg.hock[i], bare));
         B.rod('kneeR', leg.knee, E, leg.thigh ?? b * 0.24, leg.r * 1.25, { tag: 4, k: b * 0.2 });
       },
@@ -138,13 +148,21 @@ function quill(F, tie, p, d, l, w, up, over, { rows = 5, bend = 0.06, round = 0.
     P = Array.from({ length: rows }, (_, i) => {
       const t = i / (rows - 1),
         s = t * l,
-        wide = (w / 2) * (t < 0.12 ? 0.55 + t * 3.75 : t < round ? 1 : Math.sqrt(Math.max(0.02, 1 - ((t - round) / (1 - round)) ** 2)));
-      return cols.map((j) => [0, 1, 2].map((k) => p[k] + d[k] * s + e[k] * wide * j - up[k] * (bend * l * t * t + (j ? 0.1 * w : 0))));
+        wide =
+          (w / 2) *
+          (t < 0.12 ? 0.55 + t * 3.75 : t < round ? 1 : Math.sqrt(Math.max(0.02, 1 - ((t - round) / (1 - round)) ** 2)));
+      return cols.map((j) =>
+        [0, 1, 2].map((k) => p[k] + d[k] * s + e[k] * wide * j - up[k] * (bend * l * t * t + (j ? 0.1 * w : 0))),
+      );
     });
   F.tied(tie);
   // one colour a row
   const k0 = F.pos.length / 3;
-  F.coat([0, 0, 0], 6).sheet(P, { out: [p[0] - up[0] * 99, p[1] - up[1] * 99, p[2] - up[2] * 99], flat: true, uv: (i, j) => [cols[j], i / (rows - 1)] });
+  F.coat([0, 0, 0], 6).sheet(P, {
+    out: [p[0] - up[0] * 99, p[1] - up[1] * 99, p[2] - up[2] * 99],
+    flat: true,
+    uv: (i, j) => [cols[j], i / (rows - 1)],
+  });
   const C = cols.length;
   for (let i = 0; i < rows; i++) {
     const o = over(i / (rows - 1));
@@ -158,7 +176,11 @@ function open(F, S, T, { sh, el, wr, tip }) {
     up = vec([0, 1, 0]),
     share = [1, 0.62, 0.4][F.fine],
     ink = (part, i, t) => S.feathers?.(part, i, t) || [1, 0, 0],
-    N = { tert: Math.max(1, Math.round(4 * share)), sec: Math.round((W.sec ?? 9) * share), prim: Math.round((W.prim ?? 10) * share) },
+    N = {
+      tert: Math.max(1, Math.round(4 * share)),
+      sec: Math.round((W.sec ?? 9) * share),
+      prim: Math.round((W.prim ?? 10) * share),
+    },
     chord = W.chord;
   const row = (kind, a, b, n, bone, ang, len) => {
     for (let i = 0; i < n; i++) {
@@ -172,15 +194,39 @@ function open(F, S, T, { sh, el, wr, tip }) {
       quill(F, bone, T(q), d, l, (kind === 'prim' ? Math.max(gap, l * 0.055) * (W.slim ?? 2.7) : gap * 2.3), up, (s) => ink(kind, t, s), { rows: [5, 4, 3][F.fine], round: kind === 'prim' ? (W.taper ?? 0.6) : 0.75 }); // prettier-ignore
     }
   };
-  row('tert', [sh[0] - chord * 0.12, sh[1], sh[2] * 0.7], [el[0], el[1], el[2]], N.tert, 'wing1R', () => 0.02, (t) => chord * mix(0.8, 0.95, t));
-  row('sec', el, wr, N.sec, 'wing2R', (t) => mix(0.02, 0.18, t), (t) => chord * mix(0.95, W.waist ?? 0.9, t));
+  row(
+    'tert',
+    [sh[0] - chord * 0.12, sh[1], sh[2] * 0.7],
+    [el[0], el[1], el[2]],
+    N.tert,
+    'wing1R',
+    () => 0.02,
+    (t) => chord * mix(0.8, 0.95, t),
+  );
+  row(
+    'sec',
+    el,
+    wr,
+    N.sec,
+    'wing2R',
+    (t) => mix(0.02, 0.18, t),
+    (t) => chord * mix(0.95, W.waist ?? 0.9, t),
+  );
   const pr = W.long,
     P = W.shape || [0.62, 0.8, 0.93, 1, 0.97]; // lengths of the primaries from the inside out
-  row('prim', wr, tip, N.prim, 'wing3R', (t) => mix(0.22, W.fan ?? 1.25, t ** 0.9), (t) => {
-    const s = t * (P.length - 1),
-      i = Math.min(Math.floor(s), P.length - 2);
-    return pr * mix(P[i], P[i + 1], s - i);
-  });
+  row(
+    'prim',
+    wr,
+    tip,
+    N.prim,
+    'wing3R',
+    (t) => mix(0.22, W.fan ?? 1.25, t ** 0.9),
+    (t) => {
+      const s = t * (P.length - 1),
+        i = Math.min(Math.floor(s), P.length - 2);
+      return pr * mix(P[i], P[i + 1], s - i);
+    },
+  );
   // the arm itself with its coverts, a thin aerofoil over the roots of the quills
   const st = [[sh, 0.75, 1, 'wing1R'], [[0, 1, 2].map((k) => mix(sh[k], el[k], 0.55)), 0.72, 1, 'wing1R'], [el, 0.62, 0.9, 'wing2R'], [[0, 1, 2].map((k) => mix(el[k], wr[k], 0.5)), 0.56, 0.8, 'wing2R'], [wr, 0.46, 0.75, 'wing3R'], [[0, 1, 2].map((k) => mix(wr[k], tip[k], 0.5)), 0.34, 0.5, 'wing3R'], [tip, 0.12, 0.2, 'wing3R']], // prettier-ignore
     sec = [[0.12, -0.02], [0.08, 0.07], [-0.1, 0.1], [-0.45, 0.06], [-1, 0.012], [-0.45, -0.035], [-0.05, -0.05], [0.12, -0.02]], // prettier-ignore
@@ -267,11 +313,22 @@ function legs(F, S) {
     E = L.knee.map((q, i) => mix(q, L.hock[i], (L.bare ?? 0.5) - 0.12)),
     col = L.colour;
   F.ink(col, 2);
-  F.tied('kneeR').tube([[...E, r], [...L.hock, r * 1.15]], seg);
+  F.tied('kneeR').tube(
+    [
+      [...E, r],
+      [...L.hock, r * 1.15],
+    ],
+    seg,
+  );
   F.tied('hockR').tube([[...L.hock, r * 1.2], [mix(L.hock[0], L.foot[0], 0.5), mix(L.hock[1], L.foot[1], 0.5), mix(L.hock[2], L.foot[2], 0.5), r * 0.9], [...L.foot, r * 1.05]], seg); // prettier-ignore
   F.tied('footR');
   const [x, y, z] = L.foot;
-  for (const [g, l] of [[0.5, 0.85], [0, 1], [-0.45, 0.9], [PI + (L.zygo ?? 0), 0.55]]) {
+  for (const [g, l] of [
+    [0.5, 0.85],
+    [0, 1],
+    [-0.45, 0.9],
+    [PI + (L.zygo ?? 0), 0.55],
+  ]) {
     const d = [cos(g), sin(g)],
       q = L.toe * l,
       k = r * (L.stout ?? 0.72);
@@ -292,7 +349,9 @@ function billOf(F, S) {
           k = r * (up ? 0.8 * high : 0.62) * (1 - t ** (S.bill.blunt ?? 1.4) * 0.97);
         return [x + (hook ? -hook * long * 0.12 * ss(0.8, 1, t) : 0), y * 1 - (up ? 0 : hook * long * 0.02), 0, k];
       });
-  F.tied('head').ink(colour, 2).tube(line(true), seg, { sq: flat / high, up: [0, 0, 1] });
+  F.tied('head')
+    .ink(colour, 2)
+    .tube(line(true), seg, { sq: flat / high, up: [0, 0, 1] });
   F.tied('jaw').ink(lower, 2).tube(line(false).map((p, i) => (i === n ? [p[0] - long * 0.06 * (1 + 2 * hook), p[1], 0, p[3]] : p)), seg, { sq: flat, up: [0, 0, 1] }); // prettier-ignore
 }
 export { smooth };

@@ -52,7 +52,6 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
-uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
@@ -74,14 +73,20 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
   return mix(soilTex(l, P.xy, s, gx.xy, gy.xy), soilTex(l, P.zy, s, gx.zy, gy.zy), k);
 }
 void main() {
-  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  if (oldSide(vP.xz)) discard;
+  vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  if (min(rim.x, rim.y) > 0.) {
+    float wet = groundKind(vP.xz);
+    if (vP.y < -.2 || wet == 9. || wet == 24.) discard;  // a river of Bangkok's, which this would cover
+  }
   vec2 gx = dFdx(vQ), gy = dFdy(vQ);
   vec3 sx = dFdx(vP), sy = dFdy(vP);
   float d = length(uCam - vP), px = max(length(gx), length(gy));
   vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
   vec4 way_ = cutAt(vP.xz, 0.);
   if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
-  float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
+  // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
+  float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
   if (wooded(k) && d < uWoods) {
     // under the trees
@@ -170,6 +175,15 @@ void main() {
       ao = mix(ao, 1., flood);
       H *= 1. - flood;
     }
+    if (k == 11.) {
+      // the last tide has left puddles between the roots, and the mud shines
+      flood = smoothstep(.50, .56, n1.b * .6 + n2.g * .25 + (1. - A.a) * .22);
+      a = mix(a * 1.15, a * .5 + vec3(.010, .011, .007), flood);
+      ao = mix(ao, 1., flood);
+      H *= 1. - flood;
+      rough = .86;
+      f0 = .012;
+    }
     // sand and earth by the water's edge
     vec2 w = landW(vP.xz);
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
@@ -189,6 +203,7 @@ void main() {
     // where the last wave has just run off the sand shines like glass
     float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
     rough = mix(mix(rough, .42, shore), .09, sheen);
+    f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
     wetness = mix(afar, flood, near);
     a = mix(base, a, near);
@@ -222,7 +237,18 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  if (depth > 0.) {
+  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  if (river) {
+    // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
+    // shine green through the last metres of a skin: in the skin's colour, by the picture from space
+    N = vec3(0., 1., 0.);
+    if (k == 24.) {
+      float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
+      a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
+    } else a *= .8;
+    rough = .22;
+    f0 = .02;
+  } else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
     if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
@@ -231,12 +257,6 @@ void main() {
     rough = 1.;
     f0 = 0.;
     H *= .5;
-  } else if ((k == 24. || k == 9.) && near <= 0. && level.y < -400.) {
-    // a lake or river too far away for a skin of its own
-    N = vec3(0., 1., 0.);
-    a *= .8;
-    rough = .22;
-    f0 = .02;
   }
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
@@ -254,6 +274,11 @@ void main() {
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
+  // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
+  float leafy = wooded(k) ? 1. : 0.;
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
+    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
     float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
@@ -268,6 +293,7 @@ void main() {
     if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
+    if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky
     vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
     c = mix(c, mud * (1. - F) + r * F, wetness);
   }

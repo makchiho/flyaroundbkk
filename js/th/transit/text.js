@@ -158,6 +158,7 @@ const WORDS = [
   ['น้ำมันไฮดีเซล', 'box'],
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
   ['หยุด', 'stop'],
+  ['47  คลองเตย', 'sign'],
   ['LOM TAI AIR', 'livery'],
   ['MEKHALA', 'livery'],
   ['KAEW ISLANDS', 'livery'],

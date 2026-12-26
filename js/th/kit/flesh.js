@@ -1,10 +1,10 @@
 // Bodies of one piece. A trunk and its limbs are given as fields (how far is a point from the skin?), which flow into one another where they
 // meet, and a net of triangles is laid over the whole: shoulders without a seam, fingers that grow out of a palm. Pure sums, for the smith.
-// STARTED, not yet in use: figures.js still builds its bodies from tubes. docs/thailand/handover/kit.md says what it is meant for.
+// image.js holds the bodies of the images of the Buddha that are made with it.
 import { curve } from './mesh.js';
 const { min, max, abs, hypot, ceil, sqrt, round, log } = Math;
 /** a limb along points [x, y, z, radius], bent smoothly: a list of straight pieces that narrow */
-export const limb = (pts, fine = 3) => {
+export const limb = (pts, fine = 5) => {
   const C = pts.length > 2 ? curve(pts, fine) : pts;
   return C.slice(1).map((b, i) => [...C[i], ...b]);
 };
@@ -58,13 +58,16 @@ function pieces(L, k) {
   return f;
 }
 /** A body of groups, each joined to those before it. A group: { of: a trunk, or pieces as limb() gives them, k: how softly the pieces flow into
- *  one another (0.004 along one bent limb, or it swells at every joint; 0.03 where limbs cross), join: how softly the group flows into the rest: one width, or [from height, to height, width below, width above], so that an arm
+ *  one another (as good as nothing along one bent limb, or it swells at every joint; 0.03 where limbs cross), join: how softly the group flows into the rest: one width, or [from height, to height, width below, width above], so that an arm
  *  grows into the shoulder and not into the ribs }. floor: it sits on level ground there. Keep a body for good: its nets are used again */
 export class Flesh {
   constructor(groups, { floor = null } = {}) {
     this.floor = floor;
-    this.G = groups.map(({ of, k = 0.004, join = 0.03 }) => ({ f: typeof of === 'function' ? of : pieces(of, k), join }));
+    this.G = groups.map(({ of, k = 0.0008, join = 0.03 }) => ({ f: typeof of === 'function' ? of : pieces(of, k), join }));
     this.box = [0, 1, 2, 3, 4, 5].map((e) => (e < 3 ? min : max)(...this.G.map((g) => g.f.box[e])));
+    // where groups flow together the skin lies a little outside of both
+    const out = 0.3 * max(0, ...groups.map(({ join = 0.03, k = 0 }) => max(k, ...[join].flat().slice(-2))));
+    this.box = this.box.map((q, e) => q + (e < 3 ? -out : out));
     if (floor !== null) this.box[1] = max(this.box[1], floor);
     this.nets = new Map();
   }
@@ -157,10 +160,31 @@ export class Flesh {
     return { P: Float32Array.from(P), N: Float32Array.from(N), A: Float32Array.from(A), I: Uint32Array.from(I) };
   }
 }
-/** Lays the net of a body over the frame in use. paint: [[dip, where], ...]: dip() sets the ink, where(p) is more than 0 in the region meant for
- *  it; what no region wants goes to the last one, which has no `where`. The seams between regions are cut clean */
-export function lay(g, body, cell, paint) {
-  const { P, N, A, I } = body.net(cell), n = A.length, m = g.m, size = hypot(m[0], m[1], m[2]), lists = paint.map(() => []); // prettier-ignore
+// the borders of a region, handed over as many short pieces, as lines from end to end
+function chains(cuts) {
+  const at = new Map(), name = (c) => (typeof c === 'number' ? c : `(${[name(c[0]), name(c[1])].sort()})`); // prettier-ignore
+  for (const [a, b] of cuts)
+    for (const [p, q] of [[a, b], [b, a]]) at.set(name(p), [...(at.get(name(p)) || []), q]); // prettier-ignore
+  const seen = new Set(), out = []; // prettier-ignore
+  const walk = (from) => {
+    const line = [from];
+    seen.add(name(from));
+    for (let c = from; ;) {
+      c = at.get(name(c)).find((q) => !seen.has(name(q)));
+      if (!c) return line;
+      seen.add(name(c));
+      line.push(c);
+    }
+  };
+  const ends = cuts.flat().sort((a, b) => at.get(name(a)).length - at.get(name(b)).length);
+  for (const c of ends) if (!seen.has(name(c))) out.push({ line: walk(c), closed: at.get(name(c)).length > 1 });
+  return out;
+}
+/** Lays the net of a body over the frame in use. paint: [[dip, where, up = 0], ...]: dip() sets the ink, where(p) is more than 0 in the region
+ *  meant for it, up lifts it off the skin; what no region wants goes to the last one, which has no `where`. The seams between regions are cut
+ *  clean, and edge(line, closed, r) is told of each: points on the skin at the border of region r, for a hem */
+export function lay(g, body, cell, paint, edge) {
+  const { P, N, A, I } = body.net(cell), n = A.length, m = g.m, size = hypot(m[0], m[1], m[2]), lists = paint.map(() => []), cuts = paint.map(() => []); // prettier-ignore
   const S = paint.slice(0, -1).map(([, where]) => {
     const s = new Float32Array(n);
     for (let i = 0; i < n; i++) s[i] = where([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
@@ -183,6 +207,8 @@ export function lay(g, body, cell, paint) {
           (a.push(cut), b.push(cut));
         });
         (lists[r].push(a), (rest = b));
+        const c = a.filter((q) => typeof q !== 'number' && b.includes(q));
+        if (c.length === 2) cuts[r].push(c);
       }
     }
     if (rest.length) lists[S.length].push(rest);
@@ -192,18 +218,19 @@ export function lay(g, body, cell, paint) {
     const a = read(T, w, c[0]), b = read(T, w, c[1]); // prettier-ignore
     return a.map((q, k) => q + (b[k] - q) * c[2]);
   };
-  const put = (c) => {
-    const p = read(P, 3, c);
-    return g.v(p, read(N, 3, c), (p[0] + 0.55 * p[2]) * size, (p[1] - 0.6 * p[2]) * size, undefined, read(A, 1, c)[0]);
+  const put = (c, up) => {
+    const q = read(N, 3, c), p = read(P, 3, c).map((v, k) => v + q[k] * up); // prettier-ignore
+    return g.v(p, q, (p[0] + 0.55 * p[2]) * size, (p[1] - 0.6 * p[2]) * size, undefined, read(A, 1, c)[0]);
   };
-  paint.forEach(([dip], r) => {
+  paint.forEach(([dip, , up = 0], r) => {
     if (!lists[r].length) return;
     dip();
     const seen = new Int32Array(n).fill(-1);
     for (const L of lists[r]) {
-      const k = L.map((c) => (typeof c !== 'number' ? put(c) : seen[c] < 0 ? (seen[c] = put(c)) : seen[c]));
+      const k = L.map((c) => (typeof c !== 'number' ? put(c, up) : seen[c] < 0 ? (seen[c] = put(c, up)) : seen[c]));
       for (let i = 2; i < k.length; i++) g.face(k[0], k[i - 1], k[i]);
     }
   });
+  if (edge) cuts.forEach((c, r) => c.length && chains(c).forEach((l) => edge(l.line.map((q) => read(P, 3, q)), l.closed, r))); // prettier-ignore
   return g;
 }

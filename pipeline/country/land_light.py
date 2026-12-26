@@ -103,13 +103,17 @@ def waters(rgbn, cover, veil):
     lies = glare(rgbn[..., 0].astype("f4"), rgbn[..., 2].astype("f4"), nir.astype("f4"))
     for b in range(3):
         v = small((rgbn[..., b] - lies) * seen) - off[..., b] * n
-        near, mid = (blur(v, s) / np.maximum(blur(n, s), 1e-4) for s in (1.2, 6))
+        near, mid, wide = (blur(v, s) / np.maximum(blur(n, s), 1e-4) for s in (1.2, 6, 16))
         t = np.clip(blur(n, 1.2) / 0.25, 0, 1) * (1 - gap)
         c = near * t + mid * (1 - t)
         sure = np.clip(blur(n, 6) / 0.12, 0, 1) * (1 - gap)
-        c = np.maximum(c * sure + deep[b] * (1 - sure), 0.55 * deep[b])
+        # where nothing was seen, the sea has the colour it has some way off, if that is known
+        some = np.clip(blur(n, 16) / 0.02, 0, 1)
+        c = np.maximum(c * sure + (deep[b] + (wide - deep[b]) * some) * (1 - sure), 0.55 * deep[b])
         out[..., b] = c + (deep[b] - c) * far
-    return out, deep
+    # how far it is to the edge of the pictures, in steps of 25 m
+    edge = cv2.distanceTransform(((rgbn[..., 0] > 0) | (wet == 0)).astype("u1"), cv2.DIST_L2, 5) * STEP
+    return out, deep, np.clip(small(edge) / 25, 0, 255).astype("u1")
 
 
 def run(path, say):
@@ -120,8 +124,8 @@ def run(path, say):
         rgbn, cover = picture()
     say("small picture of the country:", rgbn.shape)
     h = haze(rgbn, cover)
-    sea, deep = waters(rgbn, cover, h)
-    np.savez(path, rgbn=rgbn, cover=cover, haze=h.astype("f4"), woods=woods(rgbn, cover, h), waters=sea.round().astype("u2"))
+    sea, deep, edge = waters(rgbn, cover, h)
+    np.savez(path, rgbn=rgbn, cover=cover, haze=h.astype("f4"), woods=woods(rgbn, cover, h), waters=sea.round().astype("u2"), edge=edge)
     say("deep water:", deep.round().tolist())
     say("haze, red green blue:", np.percentile(h[h[..., 2] > 1], [5, 50, 95], axis=0).round().tolist())
 

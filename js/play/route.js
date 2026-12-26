@@ -672,18 +672,24 @@ function corners(line, legs, length) {
     const net = g.net,
       node = g.o & 1 ? net.b[g.e] : net.a[g.e],
       others = [];
+    let shut = 0; // arms one may not enter: a one-way street that comes in here
     const into = bearing(line, g.i0, -1, 18),
       out = bearing(line, g.i0, 1, 18),
       angle = wrap(out - into); // right is plus
     for (let j = net.head[node]; j < net.head[node + 1]; j++) {
       const o = net.out[j],
         e = o >> 1;
-      if (e === g.e || e === p.e || (net.f[e] & ONEWAY && o & 1)) continue;
+      if (e === g.e || e === p.e) continue;
+      if (net.f[e] & ONEWAY && o & 1) {
+        shut++;
+        continue;
+      }
       const P = pointsOf(net, o, o & 1 ? net.len[e] - 20 : 0, o & 1 ? 1e9 : 20),
         n = P.length;
       if (n > 3) others.push([wrap(atan2(P[n - 2] - P[0], P[n - 1] - P[1]) - into), net.c[e], net.f[e]]);
     }
-    if (!others.length) continue;
+    // nothing else to take: no words, unless it is round a corner into another street
+    if (!others.length && !(shut && abs(angle) > 0.62 && !same(p, g))) continue;
     const big = others.filter((q) => q[1] <= max(g.c, 5) || q[1] <= g.c),
       ahead = big.some((q) => abs(q[0]) < 0.6),
       ramp = g.f & LINK && !(p.f & LINK);
@@ -717,6 +723,7 @@ function corners(line, legs, length) {
   const out = [];
   for (const s of S) {
     const p = out[out.length - 1];
+    if (p?.kind === 'uturn' && s.at - p.at < 28 && abs(s.angle) > 0.62) continue; // the far half of the same turn
     if (p && s.at - p.at < 28 && /^(left|right)$/.test(s.kind) && p.kind === s.kind && abs(p.angle + s.angle) > 2.5)
       Object.assign(p, { kind: 'uturn', angle: p.angle + s.angle, name: s.name, ref: s.ref });
     else if (p && s.at - p.at < 14) {

@@ -151,6 +151,11 @@ export class Close {
         _multiDrawInstances: null, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null,
         frustumCulled: false, matrixAutoUpdate: false, visible: false, name: 'close ' + kind,
       }); // prettier-ignore
+      // who sits in the player's own train is as still as its walls for the antialiasing (alpha .96, see riding() in js/engine.js)
+      m.material.fragmentShader = m.material.fragmentShader.replace(
+        'gl_FragColor.a=.98;',
+        `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : .98;`,
+      );
       E.scene.add(ashore(m));
       return m;
     });
@@ -303,6 +308,7 @@ export class Close {
       // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
       data[w + T.part * 4] = 1 - (q === big ? fine : p.shown);
       data[w + T.part * 4 + 1] = q === big || !fine ? 2 : 1 - fine;
+      data[w + T.part * 4 + 2] = p.along ? 1 : 0;
       const g = p.body.gaze;
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;

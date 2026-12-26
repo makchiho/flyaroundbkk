@@ -1,5 +1,6 @@
 // The shops of the old town: names (all invented), what they sell and how they look inside. An inside is a room behind an open front, seen from the street and the covered way.
 const { sin, cos, min, max, round, floor } = Math;
+const WARE = [0x7a3426, 0x2f4f5a, 0xb09a6c, 0x3f5638, 0x6a4a62, 0xcfc4a8, 0x2c2c38, 0x9a6a30, 0x8a8478]; // prettier-ignore
 // [Thai, Chinese, English, trade]
 export const SHOPS = [
   ['ผ้าปาเต๊ะลายคราม', '藍花布', 'BLUE VINE BATIK', 'cloth'], ['กาแฟระเบียงไม้', '', 'WOODEN VERANDA COFFEE', 'cafe'], ['ยาจีนฮกเล้งตึ๋ง', '福龍堂', 'HERBS & ROOTS', 'jars'],
@@ -8,7 +9,7 @@ export const SHOPS = [
   ['โรตีมะตะบะบังหมาด', '', 'ROTI & CURRY', 'food'], ['ไข่มุกอันดา', '珍珠', 'SEA PEARLS', 'goods'], ['ร้านหนังสือชั้นสอง', '書店', 'UPSTAIRS BOOKS', 'books'], ['ไอศกรีมกะทิถัง', '', 'COCONUT ICE CREAM', 'cafe'],
   ['เครื่องเทศท่าเรือ', '香料', 'HARBOUR SPICES', 'jars'], ['ร่มกระดาษบ้านทุ่ง', '', 'PAPER PARASOLS', 'goods'], ['ติ่มซำเช้าตรู่', '點心', 'EARLY DIM SUM', 'food'], ['ช่างทองแดงเฮง', '銅匠', 'COPPERSMITH', 'goods'],
   ['ปาเต๊ะบ้านย่า', '', 'GRANDMA’S BATIK', 'cloth'], ['คาเฟ่ช่องลม', '', 'AIR WELL CAFÉ', 'cafe'], ['เกสต์เฮาส์กระเบื้องลาย', '', 'PATTERNED TILE GUESTHOUSE', 'hotel'], ['เปลือกหอยและลมทะเล', '', 'SHELLS & SEA WIND', 'goods'],
-  ['โอวต้าวหน้าตลาด', '蠔煎', 'OYSTER OMELETTE', 'food'], ['นาฬิกาเก่าโกหลี', '鐘錶', 'OLD CLOCKS', 'goods'], ['ผ้าลูกไม้คุณหญิงจันทน์', '', 'LACE & KEBAYA', 'cloth'], ['แกลเลอรีสีน้ำ', '', 'WATERCOLOUR ROOM', 'gallery'],
+  ['โอวต้าวหน้าตลาด', '蠔煎', 'OYSTER OMELETTE', 'food'], ['นาฬิกาเก่าโกหลี', '鐘錶', 'OLD CLOCKS', 'goods'], ['ผ้าลูกไม้ป้าจันทน์', '', 'LACE & KEBAYA', 'cloth'], ['แกลเลอรีสีน้ำ', '', 'WATERCOLOUR ROOM', 'gallery'],
   ['ขนมปังเตาถ่าน', '', 'CHARCOAL BAKERY', 'cafe'], ['เครื่องเขียนหมึกจีน', '文具', 'INK & PAPER', 'books'], ['น้ำแข็งไสอ่าวมะพร้าว', '刨冰', 'SHAVED ICE', 'cafe'], ['สมุนไพรนวดบ้านเย็น', '', 'COOL HOUSE MASSAGE', 'hotel'],
   ['รองเท้าสานอาฉ่าย', '鞋店', 'WOVEN SHOES', 'goods'], ['ข้าวต้มโต้รุ่ง', '粥', 'LATE NIGHT RICE SOUP', 'food'], ['เซรามิกดินดำ', '', 'BLACK CLAY CERAMICS', 'goods'], ['โกปี๊เตาหลอม', '咖啡店', 'SMELTER KOPI', 'cafe'],
   ['เหรียญและแสตมป์', '', 'COINS & STAMPS', 'books'], ['มะม่วงหิมพานต์สวนตา', '', 'CASHEW NUTS', 'jars'], ['ผ้าบาติกปลาการ์ตูน', '', 'CLOWNFISH BATIK', 'cloth'], ['กล้องฟิล์มตึกเหลือง', '', 'FILM CAMERAS', 'goods'],
@@ -109,13 +110,19 @@ export function inside(g, H, { w, d, h, pick }) {
   } else {
     // shelves on both sides with jars, boxes, books
     g.both((g, m) => {
-      const jars = T === 'jars', n = g.close ? 12 : 5; // prettier-ignore
+      const jars = T === 'jars', n = g.close ? 9 : 4; // prettier-ignore
       for (const y of [0.35, 0.85, 1.35, 1.85]) {
         g.ink('teak', [0x6a4426, 0x3a2a20, 0x8a6a4a][pick(15, 3)], { q: 1 }).box(a - 0.2, y, -d * 0.48, 0.38, 0.035, d * 0.78, { under: true }); // prettier-ignore
         for (let i = 0; i < n; i++) {
           const k = i + round(y * 9) + (m > 0 ? 4 : 0), z = -d * 0.1 - ((i + 0.5) * d * 0.76) / n, q = (d * 0.76) / n, t = 0.2 + 0.05 * (k % 4); // prettier-ignore
           if (jars && g.close) g.ink('glass', [0xb87a3a, 0x8a5a2a, 0xc8a860, 0x6a7a3a][k % 4], { p: 0.4, seed: 0.1 }).at(a - 0.2, y + 0.035, z, 0, 1, (g) => g.round([[0.1, 0], [0.12, 0.04], [0.12, t], [0.07, t + 0.05]], 8).ink('metal', 0xa83a2a).round([[0.08, t + 0.04], [0.08, t + 0.08], [0, t + 0.08]], 8)); // prettier-ignore
-          else g.ink('plain', C(k), { age: 0.2, glow: 0.5 }).box(a - 0.2, y + 0.035, z, 0.26, t, q * (T === 'books' ? 0.92 : 0.7), { no: 'x' }); // prettier-ignore
+          else if (!g.close || T === 'books') {
+            // books by the spine, or from the street a dull stack
+            const e = T === 'books' && g.close ? 5 : 1;
+            for (let b = 0; b < e; b++) g.ink('cloth', WARE[(k * 5 + b * 3) % WARE.length], { age: 0.4, glow: 0.4 }).box(a - 0.2, y + 0.035, z + ((b + 0.5) / e - 0.5) * q * 0.9, 0.24, t * (0.82 + 0.05 * ((k + b * 2) % 4)), (q * 0.8) / e, { no: 'x' }); // prettier-ignore
+          } else if (k % 3 === 0) for (let b = 0; b < 2 + (k % 4); b++) g.ink('cloth', WARE[(k + b * 5) % WARE.length], { age: 0.2, glow: 0.4 }).box(a - 0.2 + 0.01 * (b % 3), y + 0.035 + b * 0.055, z, 0.27, 0.048, q * 0.72, { no: 'x' }); // prettier-ignore
+          else if (k % 3 === 1) g.ink('glaze', WARE[(k * 3) % WARE.length], { glow: 0.3 }).at(a - 0.2, y + 0.035, z, 0, 1, (g) => g.round([[0.06, 0], [0.11, 0.07], [0.1, t * 0.7], [0.045, t * 0.95], [0.06, t * 1.15]], 9)); // prettier-ignore
+          else if (k % 5) g.ink(k % 2 ? 'bamboo' : 'metal', 0xb09a6a).box(a - 0.2, y + 0.035, z, 0.26, t * 0.75, q * 0.66, { no: 'x' }); // prettier-ignore
         }
       }
       g.ink('teak', 0x5a3a24)
@@ -133,11 +140,13 @@ export function plant(g, h = 1, colour = 0x2f5a6a, flowers = 0) {
   g.ink('glaze', colour, { age: 0.25 }).round([[r * 0.7, 0], [r * 0.95, r * 0.5], [r, r * 1.3], [r * 1.12, r * 1.4], [r * 1.05, r * 1.55], [r * 0.9, r * 1.45]], 11); // prettier-ignore
   g.solid(false).ink('leaf', flowers ? 0x4a6a30 : 0x35602c, { q: flowers });
   if (!g.close) return g.ball(0, h * 0.68, 0, h * 0.3, h * 0.36, h * 0.3, 7).solid(true);
-  const n = 11;
+  const n = 17, w0 = 0.028 + h * 0.034, T = [0, 0.35, 0.65, 0.88, 1], W = [0.25, 0.8, 1, 0.6, 0.04]; // prettier-ignore
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4, out = h * (0.2 + 0.22 * ((i * 5) % 7) / 7), y = h * (0.75 + 0.3 * ((i * 3) % 5) / 5), k = 0.045 + h * 0.03, P = (t, w) => [cos(a) * out * t - sin(a) * w, r * 1.45 + (y - r * 1.45) * (t < 0.6 ? t / 0.6 : 1 - (t - 0.6) * 0.5), sin(a) * out * t + cos(a) * w]; // prettier-ignore
-    g.quad(P(0, k * 0.4), P(0, -k * 0.4), P(0.6, -k), P(0.6, k), { E: false }).quad(P(0.6, k), P(0.6, -k), P(1.25, -0.01), P(1.25, 0.01), { E: false }); // prettier-ignore
-    g.quad(P(0, -k * 0.4), P(0, k * 0.4), P(0.6, k), P(0.6, -k), { E: false }).quad(P(0.6, -k), P(0.6, k), P(1.25, 0.01), P(1.25, -0.01), { E: false }); // prettier-ignore
+    const a = i * 2.4 + h, u = ((i * 7) % 11) / 11, out = h * (0.16 + 0.3 * u), top = h * (1.12 - 0.42 * u), y0 = r * 1.45; // prettier-ignore
+    if (!flowers) g.ink('leaf', [0x35602c, 0x47763a, 0x2c5230][i % 3], { q: 0 });
+    // a leaf rises, bends over and hangs; its two halves are folded along the middle
+    const P = T.map((t, k) => { const x = out * (t + 0.35 * t * t), y = y0 + (top - y0) * sin(t * (1.75 + 0.5 * u)), b = w0 * W[k]; return [-1, 0, 1].map((m) => [cos(a) * x - sin(a) * b * m, y + (m ? 0.35 * b : 0), sin(a) * x + cos(a) * b * m]); }); // prettier-ignore
+    for (let k = 0; k < 4; k++) for (const m of [0, 1]) { const Q = [P[k][m], P[k][m + 1], P[k + 1][m + 1], P[k + 1][m]]; g.quad(...Q, { E: false }).quad(...Q.reverse(), { E: false }); } // prettier-ignore
   }
   return g.solid(true);
 }

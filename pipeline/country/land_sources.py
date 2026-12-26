@@ -200,6 +200,10 @@ def _dem(kind):
     return where
 
 
+def _spare(lon, lat):
+    return f"https://opentopography.s3.sdsc.edu/raster/NASADEM/NASADEM_be/NASADEM_HGT_{ns(lat).lower()}{ew(lon).lower()}.tif"
+
+
 def _cover(name, year="v200/2021", what=None):
     def where(lon, lat):
         if name == "map":
@@ -212,6 +216,7 @@ def _cover(name, year="v200/2021", what=None):
 
 HALF = 0.5 / 3600  # Copernicus counts its pixels from the middle of the first one
 DEM = Raster(_dem("DEM"), 1, 3600, 1, shift=HALF, empty=0)
+SPARE = Raster(_spare, 1, 3600, 1, shift=HALF, empty=0)  # NASADEM, for islands the first model shows in pieces
 WATERMASK = Raster(_dem("WBM"), 1, 3600, 1, shift=HALF, empty=1)
 COVER = Raster(_cover("map"), 3, 36000, 1)
 S2 = Raster(_cover("rgbnir"), 1, 12000)

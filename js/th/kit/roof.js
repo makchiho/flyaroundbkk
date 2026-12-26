@@ -134,7 +134,7 @@ export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age
     ink(g, frame, { glow, age });
     const at = (y) => { for (let i = 0; i + 1 < P.length; i++) if (y <= P[i][1] && y >= P[i + 1][1]) return mix(P[i], P[i + 1], (P[i][1] - y) / (P[i][1] - P[i + 1][1] || 1))[0]; return half; }; // prettier-ignore
     const s = max(0.07, tall * 0.022);
-    g.box(0, foot - s * 0.6, 0.03, half * 2, s * 1.5, s, { under: true });
+    g.box(0, foot - s * 0.6, 0.03, max(0.1, at(foot + s * 0.9) - 0.05) * 2, s * 1.5, s, { under: true }); // no wider than the slope is at its upper edge
     for (let k = 1; k <= bands; k++) {
       const y = foot + ((tall * 0.86) / (bands + 1)) * k, a = at(y + s) - 0.05; // prettier-ignore
       g.box(0, y, 0.02, a * 2, s, s * 0.8, { under: true });

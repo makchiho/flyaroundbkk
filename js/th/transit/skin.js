@@ -12,6 +12,8 @@ export const shared = {
   // four colours to a livery, see kinds.js
   uLiv: v(Object.values(LIVERIES).flatMap((l) => l.map((c) => new THREE.Vector3(...rgb(c).map((q) => (q / 255) ** 2))))),
   uDot: v(0.0015), // how large, seen from the eye, a lamp far away is drawn at least
+  uLamp: v(Array.from({ length: 12 }, () => new THREE.Vector4())), // see lamps.js
+  uLamps: v(0),
   tText: v(null), // names, numbers and boards (text.js)
 };
 const HEAD = `
@@ -114,12 +116,26 @@ void main() {
   if (int(aK.x + .5) == ${K.glow}) gl_Position = lamp(gl_Position, 1);
 }`;
 const LIB = `
+#define LAMPS 12
 varying vec3 vP, vN, vL;
 varying vec2 vS;
 varying vec4 vC;
 flat varying vec4 vK, vI;
 uniform sampler2D tText;
 // a bar of width w around x = 0, one pixel p wide
+// the light of the nearest lamps of stations and piers (lamps.js): xyz where, w how strong, white ones negative
+uniform vec4 uLamp[LAMPS];
+uniform int uLamps;
+vec3 lamplight(vec3 p, vec3 n) {
+  vec3 s = vec3(0.);
+  for (int i = 0; i < LAMPS; i++) {
+    if (i >= uLamps) break;
+    vec3 d = uLamp[i].xyz - p;
+    float r = dot(d, d), l = max(dot(n, d) / sqrt(r + .01) * .85 + .15, 0.) * abs(uLamp[i].w) / (r + 1.2);
+    s += l * (uLamp[i].w < 0. ? vec3(.86, .95, 1.) : vec3(1., .72, .42));
+  }
+  return s;
+}
 float bar(float x, float w, float p) { return clamp((w * .5 - abs(x)) / p + .5, 0., 1.) * min(1., w / p); }
 `;
 export const SKIN_FS =
@@ -386,7 +402,8 @@ void main() {
   f0 *= 1. - .8 * in_;
   vec3 c = lit(a, N, vP + N * .07 * in_, ro, me, f0, ao * mix(1., .30, in_));  // thin walls close together: the shadow is looked up a little off them
   vec3 lamp = mix(vec3(1., .86, .66), vec3(.88, .97, 1.), step(.5, fract(vI.y * 5.7)));
-  c += a * (1. - me * .7) * lamp * in_ * on * (.06 + .85 * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
+  c += a * (1. - me * .7) * lamp * in_ * on * (.06 + 1.7 * night * night) * (.62 + .38 * N.y * -1. + .25 * abs(N.x));
+  if (uLamps > 0) c += a * (1. - me * .6) * (1. - in_) * lamplight(vP, N);
   // daylight thrown about between the walls
   c += a * uSkyCol * in_ * .10;
   gl_FragColor = vec4(c + e, 1.);

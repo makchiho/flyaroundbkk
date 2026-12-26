@@ -6,6 +6,7 @@
 //   walkway(key, [[x, y, h], ...], { width, perMetre })   adds a stream of walkers along any line, plan metres and height
 //   crowd(key, x, y, h, n, radius, facing)                adds a standing group;   remove(key) takes either away again
 //   seat(key, [[x, y, h, facing], ...])                   people on stools
+//   file(key, [x, y, h], [x, y, h], n, { who, gap, pace })  monks and the like, one behind the other
 //   lead(...)                                             someone who is moved by another module, told anew every frame (stations)
 //
 // Who stands where follows from the place and the world's clock alone (js/play/online/clock.js), so that all players see the same people.
@@ -279,6 +280,19 @@ export function crowd(key, x, y, h, n, radius, facing) {
       continue;
     }
     stander(o, r, x + Math.cos(a) * d, y + Math.sin(a) * d, h, facing === undefined ? r() * 6.28 : facing + (r() - 0.5));
+  }
+  put(key, o);
+}
+// n people of one kind (js/th/folk/cast.js: 'monk') in single file from one point to the other and back, gap metres apart, all at one pace
+export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {}) {
+  const r = dice(seedOf(key, ...a)),
+    o = Object.assign([], { roles: [] }),
+    T = 2 * Math.hypot(b[0] - a[0], b[1] - a[1]) + 2 * PI * TURN;
+  for (let i = 0; i < n; i++) {
+    let seed = r();
+    while (rank(seed) > 0.04) seed = r(); // they are out at any hour
+    o.roles[i] = who;
+    o.push(a[0], a[2], -a[1], (((at - i * gap) / T) % 1) + 1, b[0], b[2], -b[1], pace, seed, 0, 0, 0, ...dressFor(r, who, 'walk'));
   }
   put(key, o);
 }
