@@ -384,14 +384,13 @@ void main() {
   float hem = vI.y, girth = vI.z / 1000., angle = girth > .01 ? vUv.x / girth : 0., ao = clamp(vI.x, 0., 1.);
   bool sewn = k == 2 || k == 3 || k == 4 || k == 7;
   bool shoe = vSlot >= 6 && vSlot <= 9;
+  if (back && sewn && !shoe && girth < .01) discard;  // the hem is folded inwards: seen from outside it has no back
   vec3 alb = print_(int(vPat + .5), vUv, vQ, vCol, vAlt, girth, px);
   float rough = .86, f0 = .035, metal = 0., h = 0., through = 0., fuzz = .5;
   float fine = smoothstep(.0009, .0002, px), mid = smoothstep(.004, .0010, px);
   vec2 u = vUv;
   float n1 = noise(u * 3.1, px * 3.1), n2 = noise(u * vec2(23., 9.) + .2, px * 23.);
   if (k == 2) {          // jersey: fine ribs, soft; it pulls slantwise from the armpits and lies in shallow folds over the waist
-    float sag = smoothstep(1.16, .98, vQ.y), pull_ = smoothstep(.16, .0, distance(vec2(abs(vQ.x), vQ.y), vec2(.165, 1.27)));
-    h += noise(vec2(abs(vQ.x) * 5.5 + vQ.y * 6.5, abs(vQ.x) * 1.3 - vQ.y * 1.1), px * 6.) * .0042 * pull_ * (shoe ? 0. : 1.);
     h += (sin(u.x * 5200.) * .00006 + sin(u.y * 5200. + 3. * sin(u.x * 2600.)) * .00003) * smoothstep(.0004, .0001, px);
     alb *= 1. + .06 * n1 + .05 * n2 * mid;
     through = .10;
@@ -452,6 +451,8 @@ void main() {
     float big = k == 4 ? .55 : k == 7 ? .7 : 1., s = 0.;
     vec2 v = vec2(u.x, vQ.y);
     v += .05 * vec2(swell(v * .9), swell(v.yx * .9 + .4));
+    // away from the seam between sleeve and trunk, where the flat pattern is torn
+    float seam = vSlot == 4 ? smoothstep(.0, .045, abs((abs(vQ.x) - .175) * .66 - (vQ.y - 1.39) * .75 - .012)) : 1.;
     if (vSlot == 4 && girth > .1) {
       float t = clamp(uTwist * 5., -1., 1.), low = smoothstep(1.20, 1.03, vQ.y) * smoothstep(.86, .97, vQ.y), mid_ = smoothstep(.93, 1.05, vQ.y) * smoothstep(1.40, 1.24, vQ.y);
       s += low * (.55 + 1.2 * abs(uBow)) * fold(vec2(v.x * .55 + v.y * .25, v.y * 2.1));
@@ -465,7 +466,13 @@ void main() {
       float r = length(c), an = atan(c.y, c.x), fan = smoothstep(.26, .05, r) * smoothstep(.0, .04, r);
       s += fan * fold(vec2(an * .38, r * 1.1 + .15 * vQ.z)) + (.55 * smoothstep(.10, .0, abs(vQ.y - .50)) + .8 * smoothstep(.30, .10, vQ.y) + .18) * fold(vec2(vUv.x * .9 + vUv.y * .3, vUv.y * 2.1));
     }
-    s *= smoothstep(.0, .03, hem) * big;
+    // and a few that shoot from the armpit towards the breast and the shoulder blade
+    if (vSlot == 4) {
+      vec2 c = vec2(abs(vQ.x) - .165, vQ.y - 1.285);
+      float r = length(c);
+      s += .9 * smoothstep(.15, .05, r) * smoothstep(.005, .04, r) * fold(vec2(atan(c.y, -c.x) * .42 + .1 * sign(vQ.z), r * .9));
+    }
+    s *= smoothstep(.0, .03, hem) * big * seam;
     h += s * .0052;
     ao *= .86 + .14 * min(s * 1.6, 1.);
     alb *= .95 + .07 * min(s, 1.);
