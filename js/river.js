@@ -6,8 +6,9 @@ import { COMMON } from './shade/common.js';
 import { Props, model } from './props.js';
 import { M } from './build.js';
 import { CITY } from './city.js';
-import { cleared } from './extras/ground.js';
-import { later } from './hooks.js';
+import { clearedHome as cleared } from './extras/ground.js';
+import { hooks, later } from './hooks.js';
+import { O } from './land/frame.js';
 import { addLamps } from './lights.js';
 import { U as LEAVES } from './trees.js';
 // read late: the weather itself leans on the engine
@@ -62,6 +63,7 @@ function chart(e) {
   c.lookAt(x, 0, z);
   c.scale.set(-1, 1, 1);
   c.updateMatrixWorld();
+  mapS.position.set(-O.x, 0, -O.z);
   r.setRenderTarget(map);
   r.setClearColor(0, 1);
   r.clear();
@@ -69,6 +71,11 @@ function chart(e) {
   RIVER.uMask.value.set(x - 2560, z - 2560, 1 / 5120, 1);
 }
 
+// Everything here is Bangkok's river, in Bangkok's metres
+hooks.shift.push((dx, dz) => {
+  for (const o of flood) (E.slide(o.a, dx, dz), E.slide(o.b, dx, dz));
+  mapAt = null;
+});
 export function initRiver(tops, quay) {
   waves();
   map = new THREE.WebGLRenderTarget(1024, 1024, {
@@ -90,7 +97,7 @@ export function updateRiver(eye, near) {
   E.LHAZE.value = air.haze || 0;
   for (const o of flood) {
     const s = o.a.geometry.boundingSphere;
-    o.a.visible = o.b.visible = Math.hypot(s.center.x - eye.x, eye.y, s.center.z - eye.z) < s.radius + 2600;
+    o.a.visible = o.b.visible = Math.hypot(s.center.x - O.x - eye.x, eye.y, s.center.z - O.z - eye.z) < s.radius + 2600;
   }
   if (!sheet) return;
   const auto = E.renderer.autoClear;
@@ -148,7 +155,10 @@ function walls(Q) {
     );
     G.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(g.u), 1));
     G.computeBoundingSphere();
-    flood.push(E.add(G, m, d));
+    const o = E.add(G, m, d);
+    E.settled(o.a);
+    E.settled(o.b);
+    flood.push(o);
   }
   E.shadowsDirty();
 }
@@ -157,12 +167,13 @@ function walls(Q) {
 const STOPS = CITY.piers || [];
 const rowsByCell = (L) => {
   const by = {};
-  for (const r of L) (by[Math.floor((r[0] - E.GX) / E.S) + '_' + Math.floor((-r[2] - E.GY) / E.S)] ??= []).push(...r);
+  for (const r of L)
+    (by[Math.floor((r[0] - CITY.grid.x) / E.S) + '_' + Math.floor((-r[2] - CITY.grid.y) / E.S)] ??= []).push(...r);
   return by;
 };
 const fill = (P, L) => {
   const by = rowsByCell(L);
-  for (const k in by) P.set(k, Float32Array.from(by[k]));
+  for (const k in by) P.set(k, Float32Array.from(by[k]), [0, 0]);
 };
 function piers(Q) {
   // local frame: x along the bank, z out over the water, y = 0 at the street

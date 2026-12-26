@@ -18,15 +18,17 @@ vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
 export const ROAD_VS = `
 attribute vec4 aR;
 uniform vec3 uCell;
+uniform float uPull;  // how much nearer to the eye it is drawn, as a share of the way: lifts it off uneven ground without moving it in the picture
 varying vec3 vP;
 varying vec3 vR;
 flat varying vec2 vK;
 void main() {
-  vP = vec3(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5);
+  vP = (modelMatrix * vec4(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5, 1.)).xyz;
   vR = aR.xyz;
   vK = vec2(mod(aR.w, 16.), floor(aR.w / 16.));
-  vec4 p = vec4(vP + vec3(0., .04, 0.), 1.);
-  gl_Position = projectionMatrix * viewMatrix * p;
+  vec4 p = viewMatrix * vec4(vP + vec3(0., .04, 0.), 1.);
+  p.xyz *= 1. - uPull;
+  gl_Position = projectionMatrix * p;
 }
 `;
 export const DECK_VS = `
@@ -37,7 +39,7 @@ varying vec3 vR;
 varying vec3 vN;
 flat varying vec2 vK;
 void main() {
-  vP = vec3(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5);
+  vP = (modelMatrix * vec4(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5, 1.)).xyz;
   vN = normal;
   vR = aR.xyz;
   float side = mod(floor(aR.w / 32.), 2.);

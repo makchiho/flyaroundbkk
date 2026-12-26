@@ -3,6 +3,7 @@
 export const BOX_VS = `
 attribute vec4 aA, aB;
 attribute float aF;
+attribute vec2 aG;  // height of the floor, and how far the ground falls away below it: the plinth reaches down there
 uniform vec3 uCell;
 uniform vec4 uLod;
 uniform vec3 uCnt;
@@ -19,7 +20,7 @@ void main() {
         base = floor(aB.w / 256.) * .25;
   vec2 c = vec2(uCell.x + aA.x / 65535. * uCell.z, uCell.y - aA.y / 65535. * uCell.z);
   float id = float(gl_InstanceID);
-  float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, 0., c.y) - uEye);
+  float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, aG.x, c.y) - uEye);
   float g = 1. - smoothstep(far * .82, far, ds);
   vec2 ax = vec2(cos(ang), -sin(ang)), az = vec2(sin(ang), cos(ang));  // length axis, width axis on the map
   // The template has one long and one short wall: the two of the four that can be seen. They turn to the eye, or to the sun in the shadow maps.
@@ -79,7 +80,7 @@ void main() {
   vec3 p = at, n;
   vec2 uv;
   if (aF < 3.5) {
-    float y = mix(base, wt + par, p.y);
+    float y = mix(base > .01 ? base : -aG.y, wt + par, p.y);
     n = nm;
     uv = vec2(abs(nm.x) > .5 ? p.z * W * nm.x * -1. : p.x * L * nm.z, y);
     p = vec3(p.x * L, y, p.z * W);
@@ -109,7 +110,7 @@ void main() {
       uv.y = p.y;
   }
   p.y = mix(-2., p.y, g);
-  vec3 w = vec3(c.x + ax.x * p.x + az.x * p.z, p.y, c.y + ax.y * p.x + az.y * p.z);
+  vec3 w = vec3(c.x + ax.x * p.x + az.x * p.z, p.y + aG.x, c.y + ax.y * p.x + az.y * p.z);
   vP = w;
   vN = vec3(ax.x * n.x + az.x * n.z, n.y, ax.y * n.x + az.y * n.z);
   vU = uv;
@@ -125,6 +126,7 @@ void main() {
 export const POLY_VS = `
 attribute vec3 aQ0;
 attribute vec2 aQ1;
+attribute vec2 aG;  // height of the floor, and how far the ground falls away below it
 uniform vec3 uCell;
 varying vec3 vP;
 varying vec2 vU;
@@ -134,11 +136,12 @@ flat varying vec4 vI;
 flat varying vec3 vC;
 flat varying vec2 vT;  // towers: style 1 to 7 (see massing.js), and a number that differs from box to box
 void main() {
-  vec3 w = vec3(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5);
+  float y = position.y > .01 ? position.y : -aG.y;
+  vec3 w = vec3(position.x + uCell.x + uCell.z * .5, y + aG.x, position.z + uCell.y - uCell.z * .5);
   bool r = normal.y > .5;
   vP = w;
   vN = normal;
-  vU = r ? w.xz : vec2(aQ0.x, position.y);
+  vU = r ? w.xz : vec2(aQ0.x, y);
   float k = floor(aQ1.x);
   vS = vec4(r ? 40. : 14., r ? 40. : aQ0.y, aQ1.y, 0.);
   vI = vec4(k, fract(aQ1.x), r ? 4. : 0., 0.);

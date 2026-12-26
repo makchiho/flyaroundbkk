@@ -1,6 +1,6 @@
 // Floodlights on walls: soft beams that climb from a row of lamps. One additive mesh per block, after dark only.
 import * as THREE from 'three';
-import { add, mat } from '../engine.js';
+import { stay as add, mat } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { lin } from './style.js';
 const VS = `

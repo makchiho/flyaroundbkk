@@ -1,7 +1,7 @@
 // The Grand Palace and the temple in its north-east corner. Two versions of everything come out of the same functions: a light one
 // that always stands, and a detailed one, made part by part when the eye comes near. They cross over point by point, so nothing pops.
 import * as THREE from 'three';
-import { add, mat, kill, shadowsDirty, Q } from '../../engine.js';
+import { stay as add, mat, kill, shadowsDirty, Q } from '../../engine.js';
 import { later } from '../../hooks.js';
 import { plant } from '../../trees.js';
 import { walkway, crowd } from '../../mod/people.js';
