@@ -362,88 +362,118 @@ function* make(rock) {
 }
 
 // ---- its skin ----
-const SLACK = 6; // the number grows at most so many times as fast as the way
 /**
  * The skin of the body within a box, in cells of c metres that are counted from the zero of the place, so that boxes side by side meet.
- * -> { n, P: places, N: normals, S: how open to the sky, D: how sheltered from the rain, I: corners of triangles }
+ * The body is asked only right at its skin: a coarse net finds where that goes through, then it is followed from cell to cell.
+ * -> { n, P: places, N: normals, I: corners of triangles }; light() adds how open to the sky and how sheltered each corner is
  */
 export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
   const { f } = F,
     i0 = Math.round(x0 / c) - 1, j0 = floor(y0 / c) - 1, k0 = Math.round(z0 / c) - 1, nx = Math.round(x1 / c) - i0 + 1, ny = Math.ceil(y1 / c) - j0 + 2, nz = Math.round(z1 / c) - k0 + 1; // prettier-ignore
-  const V = new Float32Array(nx * ny * nz),
-    at = (i, j, k) => (k * ny + j) * nx + i,
-    B = 6;
-  // blocks far from the skin are only asked once
-  for (let k = 0; k < nz; k += B)
-    for (let j = 0; j < ny; j += B)
-      for (let i = 0; i < nx; i += B) {
-        const I = min(nx, i + B),
-          J = min(ny, j + B),
-          K = min(nz, k + B),
-          m = f((i0 + (i + I - 1) / 2) * c, (j0 + (j + J - 1) / 2) * c, (k0 + (k + K - 1) / 2) * c), // prettier-ignore
-          r = ((B - 1) / 2) * 1.733 * c,
-          all = abs(m) > r * SLACK + 9 * F.S ? sign(m) * 1e3 : 0;
-        for (let q = k; q < K; q++)
-          for (let p = j; p < J; p++)
-            for (let e = i; e < I; e++) V[at(e, p, q)] = all || f((i0 + e) * c, (j0 + p) * c, (k0 + q) * c);
+  const nxy = nx * ny, V = new Float32Array(nxy * nz).fill(NaN), cell = new Int32Array(nxy * nz).fill(-1); // prettier-ignore
+  const at = (i, j, k) => (k * ny + j) * nx + i,
+    val = (i, j, k) => {
+      const q = at(i, j, k),
+        v = V[q];
+      return v === v ? v : (V[q] = f((i0 + i) * c, (j0 + j) * c, (k0 + k) * c));
+    };
+  const todo = [];
+  const seed = (i, j, k) => {
+    if (i >= 0 && j >= 0 && k >= 0 && i + 1 < nx && j + 1 < ny && k + 1 < nz && cell[at(i, j, k)] === -1) (cell[at(i, j, k)] = -2), todo.push(i, j, k); // prettier-ignore
+  };
+  // from one knot of the net to the next: is the skin in between, and where?
+  const B = max(2, min(6, Math.round(4 / c)));
+  const along_ = (i, j, k, a, n) => {
+    const e = val(i, j, k) > 0, p = [i, j, k]; // prettier-ignore
+    p[a] += n;
+    if (val(p[0], p[1], p[2]) > 0 === e) return;
+    let lo = 0, hi = n; // prettier-ignore
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      p[a] = (a ? (a > 1 ? k : j) : i) + m;
+      if (val(p[0], p[1], p[2]) > 0 === e) lo = m;
+      else hi = m;
+    }
+    p[a] = (a ? (a > 1 ? k : j) : i) + lo;
+    // the cells round that edge
+    for (let u = -1; u < 1; u++)
+      for (let w = -1; w < 1; w++)
+        a === 0 ? seed(p[0], j + u, k + w) : a === 1 ? seed(i + u, p[1], k + w) : seed(i + u, j + w, p[2]);
+  };
+  const net = (n, b) => {
+    const o = [];
+    for (let i = 0; i < n - 1; i += b) o.push(i);
+    o.push(n - 1);
+    return o;
+  };
+  const X = net(nx, B), Y = net(ny, B), Z = net(nz, B); // prettier-ignore
+  for (let c_ = 0; c_ < Z.length; c_++)
+    for (let b = 0; b < Y.length; b++)
+      for (let a = 0; a < X.length; a++) {
+        if (a + 1 < X.length) along_(X[a], Y[b], Z[c_], 0, X[a + 1] - X[a]);
+        if (b + 1 < Y.length) along_(X[a], Y[b], Z[c_], 1, Y[b + 1] - Y[b]);
+        if (c_ + 1 < Z.length) along_(X[a], Y[b], Z[c_], 2, Z[c_ + 1] - Z[c_]);
       }
-  const P = [], N = [], O = [], H = [], I = [], cell = new Int32Array(nx * ny * nz).fill(-1); // prettier-ignore
-  const e = Math.min(0.5, c * 0.35);
+  // a sliver that only just comes in through a side would be missed, and leave a gap between two boxes: the sides are searched closely
+  const near = 2.5 * B * c;
+  for (const [a, n, U] of [
+    [0, nx, Z],
+    [2, nz, X],
+  ])
+    // prettier-ignore
+    for (const s of [1, n - 2])
+      for (let u = 0; u + 1 < U.length; u++)
+        for (let v = 0; v + 1 < Y.length; v++) {
+          const get = (g, h) => (a ? val(g, h, s) : val(s, h, g));
+          if (min(abs(get(U[u], Y[v])), abs(get(U[u + 1], Y[v])), abs(get(U[u], Y[v + 1])), abs(get(U[u + 1], Y[v + 1]))) > near) continue; // prettier-ignore
+          for (let g = U[u]; g < U[u + 1]; g++)
+            for (let h = Y[v]; h < Y[v + 1]; h++) {
+              const e = get(g, h) > 0;
+              if (get(g + 1, h) > 0 !== e || get(g, h + 1) > 0 !== e) for (const t of [s - 1, s]) for (const r of [0, -1]) a ? (seed(g, h + r, t), seed(g + r, h, t)) : (seed(t, h + r, g), seed(t, h, g + r)); // prettier-ignore
+            }
+        }
+  const P = [], N = [], I = [], v = new Float64Array(8); // prettier-ignore
   let n = 0;
-  for (let k = 0; k + 1 < nz; k++)
-    for (let j = 0; j + 1 < ny; j++)
-      for (let i = 0; i + 1 < nx; i++) {
-        let sx = 0, sy = 0, sz = 0, m = 0, mask = 0; // prettier-ignore
-        const q = at(i, j, k);
-        const v = [
-          V[q],
-          V[q + 1],
-          V[q + nx],
-          V[q + nx + 1],
-          V[q + nx * ny],
-          V[q + nx * ny + 1],
-          V[q + nx * ny + nx],
-          V[q + nx * ny + nx + 1],
-        ];
-        for (let b = 0; b < 8; b++) if (v[b] > 0) mask |= 1 << b;
-        if (!mask || mask === 255) continue;
-        for (let a = 0; a < 8; a++)
-          for (let b = 1; b < 8; b <<= 1) {
-            if (a & b) continue;
-            const d = a | b;
-            if (v[a] > 0 === v[d] > 0) continue;
-            const t = clamp(v[a] / (v[a] - v[d]), 0.04, 0.96);
-            sx += (a & 1) + (b === 1 ? t : 0);
-            sy += ((a >> 1) & 1) + (b === 2 ? t : 0);
-            sz += (a >> 2) + (b === 4 ? t : 0);
-            m++;
-          }
-        const x = (i0 + i + sx / m) * c,
-          y = (j0 + j + sy / m) * c,
-          z = (k0 + k + sz / m) * c, // prettier-ignore
-          w = f(x, y, z);
-        let a = w - f(x + e, y, z), b = w - f(x, y + e, z), d = w - f(x, y, z + e); // prettier-ignore
-        const l = hypot(a, b, d) || 1;
-        ((a /= l), (b /= l), (d /= l));
-        // light that gets in: how far the rock stays away along the normal, and what hangs overhead
-        const g1 = -f(x + a * 1.6, y + b * 1.6, z + d * 1.6) / 1.6,
-          g2 = -f(x + a * 5, y + b * 5 + 1, z + d * 5) / 5, // prettier-ignore
-          u1 = f(x + a * 0.7, y + 3, z + d * 0.7),
-          u2 = f(x + a, y + 7.5, z + d),
-          u3 = f(x + a * 1.4, y + 15, z + d * 1.4), // prettier-ignore
-          roof = max(smooth(-0.6, 0.7, u1), 0.85 * smooth(-0.8, 1.5, u2), 0.6 * smooth(-1, 2.5, u3));
-        cell[q] = n++;
-        P.push(x, y, z);
-        N.push(a, b, d);
-        O.push(clamp(0.16 + 0.42 * clamp(g1) + 0.5 * clamp(g2)) * (1 - 0.35 * roof));
-        H.push(roof);
+  while (todo.length) {
+    const k = todo.pop(), j = todo.pop(), i = todo.pop(); // prettier-ignore
+    let sx = 0, sy = 0, sz = 0, m = 0, mask = 0; // prettier-ignore
+    for (let b = 0; b < 8; b++) if ((v[b] = val(i + (b & 1), j + ((b >> 1) & 1), k + (b >> 2))) > 0) mask |= 1 << b;
+    if (!mask || mask === 255) continue;
+    for (let a = 0; a < 8; a++)
+      for (let b = 1; b < 8; b <<= 1) {
+        if (a & b) continue;
+        const d = a | b;
+        if (v[a] > 0 === v[d] > 0) continue;
+        const t = clamp(v[a] / (v[a] - v[d]), 0.04, 0.96);
+        sx += (a & 1) + (b === 1 ? t : 0);
+        sy += ((a >> 1) & 1) + (b === 2 ? t : 0);
+        sz += (a >> 2) + (b === 4 ? t : 0);
+        m++;
       }
+    const x = sx / m, y = sy / m, z = sz / m, X = 1 - x, Y = 1 - y, Z = 1 - z; // prettier-ignore
+    // how the number falls there, out of the eight corners
+    let a = ((v[0] - v[1]) * Y + (v[2] - v[3]) * y) * Z + ((v[4] - v[5]) * Y + (v[6] - v[7]) * y) * z,
+      b = ((v[0] - v[2]) * X + (v[1] - v[3]) * x) * Z + ((v[4] - v[6]) * X + (v[5] - v[7]) * x) * z,
+      d = ((v[0] - v[4]) * X + (v[1] - v[5]) * x) * Y + ((v[2] - v[6]) * X + (v[3] - v[7]) * x) * y;
+    const l = hypot(a, b, d) || 1;
+    cell[at(i, j, k)] = n++;
+    P.push((i0 + i + x) * c, (j0 + j + y) * c, (k0 + k + z) * c);
+    N.push(a / l, b / l, d / l);
+    // on through every side whose four corners do not agree
+    const side = (q) => (mask & q) !== 0 && (mask & q) !== q;
+    if (side(0x55)) seed(i - 1, j, k);
+    if (side(0xaa)) seed(i + 1, j, k);
+    if (side(0x33)) seed(i, j - 1, k);
+    if (side(0xcc)) seed(i, j + 1, k);
+    if (side(0x0f)) seed(i, j, k - 1);
+    if (side(0xf0)) seed(i, j, k + 1);
+  }
   // a quad across every edge that goes through the skin; crumbs that hang in the air are left out
-  const nxy = nx * ny;
   for (let k = 1; k + 1 < nz; k++)
     for (let j = 1; j + 1 < ny; j++)
       for (let i = 1; i + 1 < nx; i++) {
         const q = at(i, j, k), a = V[q] > 0; // prettier-ignore
+        if (cell[q] < 0) continue;
         for (const [s, u, w] of [
           [1, nx, nxy],
           [nx, nxy, 1],
@@ -455,7 +485,25 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
           a ? I.push(A, B, C, A, C, E) : I.push(A, C, B, A, E, C);
         }
       }
-  return { n, P, N, O, H, I: whole(I, n, P, [x0, y0, z0, x1, y1, z1], c) };
+  return { n, P, N, I: whole(I, n, P, [x0, y0, z0, x1, y1, z1], c) };
+}
+/** O: how open to the sky, H: how sheltered from the rain each corner of a skin is */
+export function light({ f }, m) {
+  m.O = [];
+  m.H = [];
+  for (let i = 0; i < m.n; i++) {
+    const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2], a = m.N[i * 3], b = m.N[i * 3 + 1], d = m.N[i * 3 + 2]; // prettier-ignore
+    // how far the rock stays away along the normal, and what hangs overhead
+    const g1 = -f(x + a * 1.6, y + b * 1.6, z + d * 1.6) / 1.6,
+      g2 = -f(x + a * 5, y + b * 5 + 1, z + d * 5) / 5,
+      u1 = f(x + a * 0.7, y + 3, z + d * 0.7),
+      u2 = f(x + a, y + 7.5, z + d),
+      u3 = f(x + a * 1.4, y + 15, z + d * 1.4),
+      roof = max(smooth(-0.6, 0.7, u1), 0.85 * smooth(-0.8, 1.5, u2), 0.6 * smooth(-1, 2.5, u3));
+    m.O.push(clamp(0.16 + 0.42 * clamp(g1) + 0.5 * clamp(g2)) * (1 - 0.35 * roof));
+    m.H.push(roof);
+  }
+  return m;
 }
 // the triangles without those of small pieces that touch neither the edge of the box nor its floor
 function whole(I, n, P, [x0, y0, z0, x1, , z1], c) {
@@ -525,7 +573,7 @@ export function* edges(F, every, seed = 1, from = 2.5, stout = 0.8) {
       let y = max(from, box[1]), last = f(X, y, Z); // prettier-ignore
       const top = F.top(X, Z) + 3;
       for (; y < top;) {
-        const step = min(2.4, max(0.7, abs(last) * 0.4)),
+        const step = min(3.6, max(0.8, abs(last) * 0.45)),
           v = f(X, y + step, Z);
         if (v > 0 !== last > 0) {
           let a = y, b = y + step; // prettier-ignore

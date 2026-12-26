@@ -13,7 +13,8 @@
 //   trees         metres between two trees on the crown (0: none), tall: [low, high] metres
 //   hung          metres of the grid on which dripstone under roofs and creepers over edges are looked for (3.2; 0: none)
 //   keep(x, z, y) false where nothing may grow
-import { field, fielding, skin, ledges, edges } from './karst-field.js';
+import { field, fielding, skin, light } from './karst-field.js';
+import { seek, book } from './karst-seek.js';
 import { thin } from './karst-thin.js';
 import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
 export { field };
@@ -27,7 +28,7 @@ export function draw(g, F, box, cell, o = {}) {
   // goes into the box: so parts side by side meet
   const unit = o.unit ?? cell,
     c = unit / round(unit / (cell * [0.5, 0.68, 0.8][g.level])),
-    m = thin(skin(F, box, c), cell * [0.13, 0.1, 0.07][g.level]);
+    m = light(F, thin(skin(F, box, c), cell * [0.13, 0.1, 0.07][g.level]));
   g.push().ink('rock', o.colour ?? ROCK, { q: o.green ?? 0.6, age: o.age ?? 0.7 });
   if (o.foot !== undefined) g.base(o.foot);
   const b = g.n;
@@ -41,6 +42,7 @@ export function draw(g, F, box, cell, o = {}) {
 }
 /** A rock as parts of the place P. -> its body: f(x, y, z), top(x, z) ... Say `yield* karst(P, ...)` in `function* build(P)` */
 export function* karst(P, name, rock) {
+  if (!smith) yield book(P.spec.id);
   const { near = 320, close = 34, tile = 48, cells = [tile / 8, tile / 26, tile / 64], trees = 6.5, tall = [5, 11], keep, colour, green, age, solid = true, fine = [], ...body } = rock, // prettier-ignore
     F = yield* fielding(body),
     [x0, y0, z0, x1, y1, z1] = F.box;
@@ -65,8 +67,8 @@ export function* karst(P, name, rock) {
     const c = cells[0], x = floor(x0 / c) * c, z = floor(z0 / c) * c; // prettier-ignore
     piece(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
   } else squares(x0, z0, x1, z1, tile, cells, true);
-  if (trees && !smith) yield* grow(P, F, trees, tall, body.seed ?? 1, keep);
-  yield* hang(P, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep, cells[1] * 0.45);
+  if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep);
+  yield* hang(P, body, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep, cells[1] * 0.45);
   return F;
 }
 // ---- what hangs from it ----
@@ -106,11 +108,11 @@ const vine = (k) => (g) => {
   }
 };
 const HUNG = new WeakMap();
-function* hang(P, F, seed, every, keep = () => true, rock = 0.8) {
+function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8) {
   const S = [[], [], []], V = [[], []]; // prettier-ignore
   // the worker makes only the models, it need not know where they hang
   if (every && !smith) {
-    const { roofs, lips } = yield* edges(F, every, seed, 2.5, rock);
+    const { roofs, lips } = yield* seek(P.spec.id, 'edges', body, F, every, seed, 2.5, rock);
     let s = seed * 3571 + 5;
     const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
     for (const [x, y, z, air] of roofs)
@@ -149,11 +151,12 @@ function* hang(P, F, seed, every, keep = () => true, rock = 0.8) {
 }
 /** Many small rocks as one part of the place: [rock, ...]. -> their bodies */
 export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2, 0.6], colour, green, age } = {}) {
+  if (!smith) yield book(P.spec.id);
   const all = [];
   for (const { trees = 0, tall = [2, 4], keep, ...body } of list) {
     const F = yield* fielding(body);
     all.push(F);
-    if (trees && !smith) yield* grow(P, F, trees, tall, body.seed ?? 1, keep);
+    if (trees && !smith) yield* grow(P, body, F, trees, tall, body.seed ?? 1, keep);
   }
   P.part(name, { near, close }, (g) => {
     const c = cells[g.level], a = (x) => floor(x / c) * c; // prettier-ignore
@@ -163,10 +166,10 @@ export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2,
 }
 const CROWN = ['fig', 'tamarind', 'angsana', 'fig', 'mango', 'tamarind', 'bamboo'];
 /** trees on the crown and shrubs on every ledge of a body */
-export function* grow(P, F, every, [low, high], seed = 1, keep = () => true) {
+export function* grow(P, body, F, every, [low, high], seed = 1, keep = () => true) {
   let s = seed * 104729 + 7;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
-  for (const [x, y, z, level, d] of yield* ledges(F, P.small ? every * 1.4 : every, seed)) {
+  for (const [x, y, z, level, d] of yield* seek(P.spec.id, 'ledges', body, F, P.small ? every * 1.4 : every, seed)) {
     const r = dice(), h = dice(); // prettier-ignore
     if (level < 0.22 || !keep(x, z, y)) continue;
     // where the land rises through the back of a cliff the wood goes on upon it

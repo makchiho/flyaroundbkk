@@ -72,7 +72,7 @@ export const LIME_MAIN = `
       ro = .8;
     } else {
       float wet = 1. - smoothstep(.25, .75, t);
-      alb = mix(vec3(.60, .52, .40), vec3(.52, .44, .33), smoothstep(.4, .7, n2.r)) * (.86 + .28 * R.b) * (vC.rgb * .55 + .45);
+      alb = mix(vec3(.80, .66, .46), vec3(.70, .57, .39), smoothstep(.4, .7, n2.r)) * (.86 + .28 * R.b) * (vC.rgb * .55 + .45);
       alb *= mix(1., .50, wet);
       ro = mix(.95, .34, wet * smoothstep(-.3, .1, t));
       f0 = mix(f0, .03, wet);
