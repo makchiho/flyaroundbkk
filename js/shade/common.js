@@ -238,7 +238,7 @@ float shadow(vec3 P, vec3 N) {
 }
 vec3 envMap(vec3 d, float r) {
   vec3 u = d;
-  float g = smoothstep(.02, -.10, d.y);
+  float w = r * r * .55, g = 1. - smoothstep(-.10 - w, .02 + w, d.y);  // a rough surface sees no sharp horizon
   u.y = max(d.y, .012);
   vec3 s = textureLod(tSky, skyUv(normalize(u)), r * 7.).rgb;
   return mix(s, uGndCol * .75, g);

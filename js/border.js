@@ -3,7 +3,7 @@
 import { CITY } from './city.js';
 // STRIP: the country's map has its tiles for the column in the west, the row in the north and two squares in the south-east, where Bangkok's
 // own files are thin or empty (data/t0_*, t*_11, t12_0, t13_0). They are then the country's. Until they are there Bangkok's are shown.
-export const STRIP = false;
+export const STRIP = true;
 const { x, y, nx, ny } = CITY.grid,
   cut = STRIP && !!CITY.country,
   a0 = cut ? 1 : 0,
