@@ -8,6 +8,7 @@
 //   dry   0..1 how well what hangs over it keeps the rain off
 //   leaf  0..1 where shrubs cling (out)
 import { M } from '../th/kit/mats.js';
+export { WALL } from './karst-map.js';
 export const LIME_GLSL = `
 vec4 limeN(vec2 a, vec2 b, float k, vec2 s, float px, float o) {
   float l = max(log2(px * 512. * s.x), 0.);
@@ -40,6 +41,24 @@ vec3 limestone(vec3 q, vec3 N, float px, float h, float dry, out float leaf) {
   return c;
 }
 `;
+/** The relief of the wall (karst-map.js) at two sizes: how the rock leans at q, in metres to a metre; rock: b height, a sky seen from there */
+export const KARST_GLSL = `
+uniform sampler2D tKarst;
+vec4 karstAt(vec2 a, vec2 b, vec2 ax, vec2 ay, vec2 bx, vec2 by, float k, float s, float o) {
+  return mix(textureGrad(tKarst, a / s + o, ax / s, ay / s), textureGrad(tKarst, b / s + o + .37, bx / s, by / s), k);
+}
+vec3 karstWall(vec3 q, vec3 N, vec3 gx, vec3 gy, out vec4 rock) {
+  vec2 w = abs(N.xz);
+  float k = smoothstep(.38, .62, w.x / (w.x + w.y + 1e-4)), wall = 1. - smoothstep(.55, .92, abs(N.y));
+  // pushed about a little, so that nobody finds the same ledge twice
+  vec4 far = textureLod(tNoise, q.xz / 310. + q.y / 420., 3.);
+  vec3 p = q + (far.rgb - .5) * vec3(22., 26., 22.);
+  vec4 a = karstAt(p.xy, p.zy, gx.xy, gy.xy, gx.zy, gy.zy, k, 40., 0.), b = karstAt(p.xy, p.zy, gx.xy, gy.xy, gx.zy, gy.zy, k, 143., .19);
+  vec2 s = ((a.rg - .502) * 4.2 + (b.rg - .502) * 4.6) * wall;
+  rock = vec4(0., 0., a.b * .55 + b.b * .45, mix(1., a.a * mix(1., b.a, .85), wall));
+  return vec3(s.x * (1. - k), s.y, s.x * k);
+}
+`;
 /** For P.skin() of a place: what `rock` looks like there, and `sand` by the sea: wet where the waves have just been; p = 1: foam */
 export const LIME_MAIN = `
   if (id == ${M.sand}) {
@@ -61,28 +80,38 @@ export const LIME_MAIN = `
     age = 0.;
   }
   if (abs(kind - 12.) < .5) {
-    vec3 gx = dFdx(vL), gy = dFdy(vL), bw = pow(abs(N), vec3(4.));
+    vec3 gx = dFdx(vL), gy = dFdy(vL);
+    vec4 rock_;
+    // the brows and flutes of the wall, and under them how much sky is left
+    vec3 lean = karstWall(vL, N, gx, gy, rock_), Nr = normalize(N - lean + N * dot(lean, N));
+    // the grain at arm's length
+    vec3 bw = pow(abs(N), vec3(4.));
     bw /= bw.x + bw.y + bw.z;
-    // two sizes of the same relief, laid on from three sides
-    vec4 fine_ = textureGrad(tRelief, vec3(vL.xy / 7.3, A.x), gx.xy / 7.3, gy.xy / 7.3) * bw.z + textureGrad(tRelief, vec3(vL.zy / 7.3 + .3, A.x), gx.zy / 7.3, gy.zy / 7.3) * bw.x + textureGrad(tRelief, vec3(vL.xz / 7.3 + .6, A.x), gx.xz / 7.3, gy.xz / 7.3) * bw.y;
-    vec4 wide_ = textureGrad(tRelief, vec3(vL.xy / 31., A.x), gx.xy / 31., gy.xy / 31.) * bw.z + textureGrad(tRelief, vec3(vL.zy / 31. + .3, A.x), gx.zy / 31., gy.zy / 31.) * bw.x + textureGrad(tRelief, vec3(vL.xz / 31. + .6, A.x), gx.xz / 31., gy.xz / 31.) * bw.y;
-    float hh = clamp(fine_.b * .55 + wide_.b * .6 - .08, 0., 1.), leaf, dry = vX.x;
-    alb = limestone(vL, N, px, hh, dry, leaf) * vC.rgb * 3.6;
-    // shrubs and moss
-    leaf *= smoothstep(1.5, 5., h + (n2.r - .5) * 3.) * vX.y * 1.6;
-    vec3 green = mix(vec3(.030, .055, .012), vec3(.085, .115, .028), n2.r) * (.45 + 1.1 * n4.g);
-    alb = mix(alb, green, clamp(leaf, 0., 1.));
+    vec4 fine_ = textureGrad(tRelief, vec3(vL.xy / 5.3, A.x), gx.xy / 5.3, gy.xy / 5.3) * bw.z + textureGrad(tRelief, vec3(vL.zy / 5.3 + .3, A.x), gx.zy / 5.3, gy.zy / 5.3) * bw.x + textureGrad(tRelief, vec3(vL.xz / 5.3 + .6, A.x), gx.xz / 5.3, gy.xz / 5.3) * bw.y;
+    vec2 s = (fine_.rg - .502) * 2.4;
+    vec3 grain = vec3(s.x * bw.z, s.y * (bw.x + bw.z), s.x * bw.x) + vec3(s.x, 0., s.y) * bw.y;
+    Nr = normalize(Nr - (grain - N * dot(grain, N)));
+    float hh = clamp(rock_.b * .75 + fine_.b * .25, 0., 1.), leaf, sky = rock_.a, dry = max(vX.x, smoothstep(.75, .2, sky) * .9);
+    alb = limestone(vL, Nr, px, hh, dry, leaf) * vC.rgb * 3.6;
+    // shrubs, ferns and grass, in clumps that catch the light
+    float l3 = max(log2(px * 512. / 3.4), 0.);
+    vec2 qg = vL.xz + vL.y * vec2(.53, -.47);
+    vec4 c0 = textureLod(tNoise, qg / 3.4, l3), c1 = textureLod(tNoise, (qg + vec2(.12, 0.)) / 3.4, l3), c2 = textureLod(tNoise, (qg + vec2(0., .12)) / 3.4, l3);
+    float tuft = c0.r * .55 + c0.g * .45;
+    leaf = leaf * smoothstep(1.5, 5., h + (n2.r - .5) * 3.) * vX.y * 1.6;
+    leaf = smoothstep(.42, .58, leaf + (tuft - .5) * 1.1);
+    vec3 green = mix(vec3(.026, .050, .010), vec3(.085, .120, .024), n2.r * .6 + c0.b * .4) * mix(.22, 1.55, smoothstep(.25, .75, tuft));
+    alb = mix(alb, green, leaf);
+    vec3 lump = vec3(c1.r + c1.g - c0.r - c0.g, 0., c2.r + c2.g - c0.r - c0.g) * 5.;
+    Nr = normalize(mix(Nr, normalize(N * .6 + vec3(0., .5, 0.) - lump), leaf * .85));
     // the tide: black with algae, a pale crust of oysters above it, wet below
     float t = h + (n2.g - .5) * .9;
     alb = mix(alb, mix(vec3(.30, .285, .25), vec3(.16, .15, .125), n4.r), smoothstep(2.1, 1.3, t) * .75);
     alb = mix(alb, vec3(.030, .032, .024) + n4.g * .02, smoothstep(.95, .45, t));
     ro = mix(.93, .5, smoothstep(.8, .2, t));
-    ao *= .55 + .6 * hh;
+    ao *= mix(mix(.25, 1.08, sky), .55 + .6 * tuft, leaf);
     age = 0.;
     slope = vec2(0.);
-    // the relief as bumps: slopes of the three sides
-    vec2 s = (fine_.rg - .502) * 3.6 + (wide_.rg - .502) * 3.2;
-    vec3 side = normalize(cross(vec3(0., 1., 0.), N) + vec3(1e-4, 0., 0.)), rise = cross(N, side);
-    N = normalize(N - (side * s.x + rise * s.y) * (1. - .5 * leaf));
+    N = Nr;
   }
 `;

@@ -63,6 +63,21 @@ export function noise3(x, y, z) {
   const e0 = l0 + (l1 - l0) * u, e1 = l2 + (l3 - l2) * u, e2 = m0 + (m1 - m0) * u, e3 = m2 + (m3 - m2) * u, f0 = e0 + (e1 - e0) * v, f1 = e2 + (e3 - e2) * v; // prettier-ignore
   return f0 + (f1 - f0) * w;
 }
+// Slabs: the rock breaks along joints into tall blocks, each a little further back than its neighbour and with a face of its own. -> about -1 to 1
+const DX = Float32Array.from({ length: 256 }, (_, i) => ((T[i] * 7 + 3) % 256) / 255),
+  DY = Float32Array.from({ length: 256 }, (_, i) => ((T[i] * 31 + 90) % 256) / 255),
+  DZ = Float32Array.from({ length: 256 }, (_, i) => ((T[i] * 57 + 11) % 256) / 255);
+export function slab(x, y, z) {
+  const i = floor(x - 0.5), j = floor(y - 0.5), k = floor(z - 0.5); // prettier-ignore
+  let best = 1e9, h = 0; // prettier-ignore
+  for (let c = 0; c < 2; c++)
+    for (let b = 0; b < 2; b++)
+      for (let a = 0; a < 2; a++) {
+        const n = T[T[T[(i + a) & 255] + ((j + b) & 255)] + ((k + c) & 255)], u = x - i - a - 0.2 - 0.6 * DX[n], v = y - j - b - 0.2 - 0.6 * DY[n], w = z - k - c - 0.2 - 0.6 * DZ[n], d = u * u + v * v + w * w; // prettier-ignore
+        if (d < best) ((best = d), (h = DY[n] * 1.2 - 0.6 + (DX[n] - 0.5) * 1.5 * u + (DZ[n] - 0.5) * 1.5 * w + (DX[n] - 0.4) * 0.9 * v));
+      }
+  return h;
+}
 // metres to the outline, positive inside
 export function within(P, x, z) {
   let near = 1e18,
@@ -254,11 +269,22 @@ function* make(rock) {
       y * (lean + 0.13 * low * rough) +
       S *
         rough *
-        (4.2 * bay +
-          6.5 * caved * smooth(0.1, 0.62, hollow) -
-          2.2 * min(1, caved) * smooth(0.15, 0.6, -hollow) -
-          1.25 * r1 * abs(r1) +
-          0.55 * r2);
+        (3.6 * bay +
+          4.2 * caved * smooth(0.1, 0.62, hollow) -
+          1.5 * min(1, caved) * smooth(0.15, 0.6, -hollow) -
+          1.7 * r1 * abs(r1) +
+          3.4 * slab(x / 15 + 0.12 * r2 + o, y / (27 * S + 3), z / 15) +
+          1.1 * slab(x / 4.6 + 0.1 * r2, y / (8 * S + 2) + o, z / 4.6) +
+          0.5 * r2);
+    // brows: below a line across the wall the rock has fallen away, deepest right under the line, where it leaves a flat roof
+    if (caved > 0)
+      for (let k = 0; k < 5; k++) {
+        const a = 8.5 * S * min(1.3, caved) * (noise3(x / 38 + k * 7.7, k * 3.1 + o, z / 38) + 0.06);
+        if (a < 0.3) continue;
+        const u = t * (0.17 * k + 0.13) + 11 * S * noise3(x / 47 + o, k * 5.7, z / 47) + 1.6 * S * noise3(x / 7.5, k + o, z / 7.5) - y;
+        if (u < -0.4 || u > 26 * S) continue;
+        w += min(a, 6.5 * S) * smooth(-0.35, 0.35, u) * (1 - smooth(2 * S, (12 + 9 * low) * S, u));
+      }
     if (ledges > 0)
       for (let k = 1; k < 4; k++) {
         const s = 5.2 * S * ledges * max(0, noise3(x / 33 + k * 9.1, k * 5.3 + o, z / 33) + 0.28);
@@ -353,7 +379,7 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
           K = min(nz, k + B),
           m = f((i0 + (i + I - 1) / 2) * c, (j0 + (j + J - 1) / 2) * c, (k0 + (k + K - 1) / 2) * c), // prettier-ignore
           r = ((B - 1) / 2) * 1.733 * c,
-          all = abs(m) > r * SLACK + 5 * F.S ? sign(m) * 1e3 : 0;
+          all = abs(m) > r * SLACK + 9 * F.S ? sign(m) * 1e3 : 0;
         for (let q = k; q < K; q++)
           for (let p = j; p < J; p++)
             for (let e = i; e < I; e++) V[at(e, p, q)] = all || f((i0 + e) * c, (j0 + p) * c, (k0 + q) * c);

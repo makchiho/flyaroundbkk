@@ -13,7 +13,7 @@
 //   trees         metres between two trees on the crown (0: none), tall: [low, high] metres
 //   keep(x, z, y) false where nothing may grow
 import { field, fielding, skin, ledges } from './karst-field.js';
-import { LIME_GLSL, LIME_MAIN } from '../shade/limestone.js';
+import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
 export { field };
 // only the page plants trees; the worker that makes the models need not look for places for them
 const smith = typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope;
@@ -98,5 +98,5 @@ export function* grow(P, F, every, [low, high], seed = 1, keep = () => true) {
 }
 /** Real limestone for the material `rock` of this place. Call it before anything else in build(P) */
 export function stone(P) {
-  P.skin?.({ glsl: LIME_GLSL, main: LIME_MAIN });
+  P.skin?.({ glsl: LIME_GLSL + KARST_GLSL, main: LIME_MAIN, uniforms: ({ karst }) => ({ tKarst: karst(P.small) }) });
 }
