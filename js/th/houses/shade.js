@@ -132,7 +132,7 @@ void main() {
   if (m == ${M.wall}) {
     float s16 = (vD.x * 256. + vD.y) / 65535., H = vD.z * .25, dirt = vD.w > 140. ? 1.15 : vD.w / 127.;
     if (vD.w > 140.) {  // the bare side of a row, as in shopWall()
-      float br = smoothstep(.60, .67, textureLod(tNoise, vec2(q.x * .035 + s16 * 5., q.y * .05), WLOD(px, .05)).b * .8 + textureLod(tNoise, vec2(q.x * .21, q.y * .23), WLOD(px, .23)).g * .2);
+      float gone = .60 + .17 * abs(sin(s16 * 40.)), br = smoothstep(gone, gone + .07, textureLod(tNoise, vec2(q.x * .035 + s16 * 5., q.y * .05), WLOD(px, .05)).b * .8 + textureLod(tNoise, vec2(q.x * .21, q.y * .23), WLOD(px, .23)).g * .2);
       float row = floor(q.y / .085), jt = max(pulse(q.y / .085, 0., .16, fw.y / .085), pulse(q.x / .23 + .5 * mod(row, 2.), 0., .07, fw.x / .23));
       vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(q.x / .23 + .5 * mod(row, 2.)), row)));
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
@@ -174,17 +174,17 @@ void main() {
     ro = mix(.42, .85, ru);
     f0 = .10;
   } else if (m == ${M.sheet}) {
-    float c = max(vD.z, 4.) * .01, x = q.x / c, f = fract(x), k = 1. - smoothstep(.15, .6, fw.x / c), sh = floor(q.x / .76), r = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .9)) + s * 57.);
+    float c = max(vD.z, 4.) * .01, x = q.x / c, f = fract(x), k = 1. - smoothstep(.15, .6, fw.x / c), sh = floor(q.x / .76), r = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .05)) + s * 57.);
     a *= .80 + .34 * r;
     // sheets that were replaced, each time with what the shop had
-    float nw = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .9)) * 1.7 + s * 31.), pt = step(nw, .20 * smoothstep(60., 200., vD.y)) * (1. - smoothstep(60., 105., d));
+    float nw = h21(vec2(sh, floor(q.y / 2.4 + h11(sh + s) * .05)) * 1.7 + s * 31.), pt = step(nw, .20 * smoothstep(60., 200., vD.y)) * (1. - smoothstep(60., 105., d));
     a = mix(a, r < .4 ? vec3(.50, .51, .51) : r < .62 ? vec3(.12, .24, .37) : r < .8 ? vec3(.15, .29, .21) : vec3(.33, .12, .08), pt * .88);
     a = mix(a, vec3(.56, .57, .57), step(.96, r) * .7);
     float run = textureLod(tNoise, vec2(q.x * .33 + s, q.y * .045), 0.).g, ru = smoothstep(.46, .74, run * .5 + n1.g * .18 + n1.b * .16 + r * .2) * vD.y / 255. * (1. - .75 * pt);
     a = mix(a, vec3(.235, .105, .05) * (.55 + .9 * n1.b), ru);
     a *= 1. - .30 * smoothstep(.55, .75, textureLod(tNoise, pq * .043, 0.).g);
     a *= 1. - .30 * k * pulse(x, .1, .4, fw.x / c);
-    a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .9, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
+    a *= 1. - .45 * pulse(q.y / 2.4 + h11(sh + s) * .05, 0., .008, fw.y / 2.4) * (1. - smoothstep(.02, .08, fw.y));
     vec3 S = normalize(gx.x * gy.y == gy.x * gx.y ? T : dPx * gy.y - dPy * gx.y);
     N = normalize(N + S * sign(gx.x * gy.y - gy.x * gx.y) * cos(f * 6.2832) * .42 * k);
     ro = mix(.38, .85, ru);

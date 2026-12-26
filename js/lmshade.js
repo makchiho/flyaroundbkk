@@ -117,7 +117,7 @@ void main() {
       vec3 T = normalize(vec3(N.z, 0., -N.x)), n2 = normalize(N + (T * j.x + vec3(0., j.y, 0.)) * .02);
       float F = mix(gl ? .24 : .06, 1., pow(1. - max(dot(n2, V), .02), 4.));
       vec3 R = reflect(-V, n2);
-      vec3 G = (gl ? a * .28 : vec3(.03, .04, .05)) * uSkyCol * (1. - F) + (gl ? mirrorCity(vP, R, envMap(R, .05), d) : envMap(R, .05)) * F +
+      vec3 G = (gl ? a * .28 : vec3(.03, .04, .05)) * uSkyCol * (1. - F) + (gl ? mirrorCity(vP, R, envMap(R, .05), d, 400.) : envMap(R, .05)) * F +
                uSunCol * pow(max(dot(n2, normalize(V + uSun)), 0.), 900.) * 14. * F * shadow(vP, N);
       float r = h21(i + floor(N.xz * 3.) * 7.);
       float on = mix(step(r, uLitP * .4) * (.12 + .8 * pow(h11(r * 91.), 2.)) * .6, uLitP * .09, smoothstep(.6, 1.6, w.y));  // the mean of the windows once they are finer than a pixel

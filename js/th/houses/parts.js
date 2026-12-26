@@ -94,6 +94,8 @@ export function window(
 // a door of n leaves with panels, y1 high, at z, looking out
 export function door(m, x0, x1, y1, z, c, { n = 1, r = 0.4, fine = true, open = 0 } = {}) {
   const st = (x1 - x0) / n;
+  // the dark behind the joints: through the bare gap one saw the daylight on the far side of the house
+  if (fine && !open) m.ink([0.03, 0.028, 0.025], M.plain).wall(x0, x1, 0, y1 + 0.02, z - 0.012);
   for (let i = 0; i < n; i++) {
     const a = x0 + i * st,
       left = i < n / 2;

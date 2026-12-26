@@ -430,7 +430,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     // ---- blank party wall: render, brick showing through, drain pipes, the odd window, a faded painted advert ----
     // Behind a row (rear) every owner has a kitchen and a bathroom window on each floor and paint of his own. As in side(), js/th/houses/shops.js
     vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .42 : .62);
-    float br = smoothstep(.60, .67, ns(vec2(u * .035 + s * 5., v * .05)).b * .8 + ns(vec2(u * .21, v * .23)).g * .2);
+    float gone = .60 + .17 * abs(sin(s * 40.)), br = smoothstep(gone, gone + .07, ns(vec2(u * .035 + s * 5., v * .05)).b * .8 + ns(vec2(u * .21, v * .23)).g * .2);
     float row = floor(v / .085), jt = max(pulse(v / .085, 0., .16, w.y / .085), pulse(u / .23 + .5 * mod(row, 2.), 0., .07, w.x / .23));
     vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(u / .23 + .5 * mod(row, 2.)), row)));
     brick = mix(brick, vec3(.40, .37, .33), jt * .8);

@@ -393,9 +393,13 @@ export function side(m, b, w, detail) {
     for (const [x0, x1, y0, y1] of baths) m.ink([0.2, 0.22, 0.22], M.shutter, 9, 0, 0).wall(x0, x1, y0, y1, 0.014);
   } else party(m, b).pierced(-w.l / 2, w.l / 2, 0, H + b.f.par, 0, open, fine ? 0.1 : 0);
   for (const h of open) {
-    if (doors.includes(h))
-      door(m, h[0], h[1], h[3], -0.1, pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]), { r: h[4] }); // prettier-ignore
-    else {
+    if (doors.includes(h)) {
+      const c = pick([[0.35, 0.36, 0.36], [0.2, 0.28, 0.24], [0.3, 0.2, 0.13]], h[4]);
+      door(m, h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, -0.085, c, { r: h[4] });
+      m.ink(dim(c, 0.8), M.wood, 9, 12, 40, 255);
+      m.box(h[0], h[0] + 0.045, 0, h[3], -0.1, -0.045, 'b').box(h[1] - 0.045, h[1], 0, h[3], -0.1, -0.045, 'b');
+      m.box(h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, h[3], -0.1, -0.045, 'bu');
+    } else {
       const z = fine ? -0.1 : 0.014;
       m.ink([0.42, 0.42, 0.4], M.plain).wall(h[0], h[1], h[2], h[3], z);
       glass(m, h[4], 0, 2).wall(h[0] + 0.06, h[1] - 0.06, h[2] + 0.06, h[3] - 0.06, z + 0.012, true);

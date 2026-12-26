@@ -128,7 +128,7 @@ ${PLANT}
     float nv = max(dot(n2, V), .02), sn = max(dot(N, uSun), 0.), sh = sn > 0. ? shadow(P, N) * cloudSh(P.xz) : 0.;
     float F = mix(refl, 1., pow(1. - nv, 5.));
     vec3 R = reflect(-V, n2);
-    vec3 rf = mirrorCity(P, R, envMap(R, .04), dist) * reflTint;
+    vec3 rf = mirrorCity(P, R, envMap(R, .04), dist, H) * reflTint;
     vec3 inside = gc * (uSkyCol * .5 + .1 * uSunCol * sn);
     if (k < 3.5 || (k > 5.5 && k < 9.5)) {
       float cu = h11(wr * 173.), hb = h11(wr * 61.);  // curtains, blinds and pale rooms behind some panes

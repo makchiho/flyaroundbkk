@@ -14,15 +14,15 @@ const [lon, lat, yaw] = (process.argv[2] || '100.476424,13.726575,74').split(','
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const said = (when) => {
   const { me } = play;
-  for (const k of ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz']) assert(Number.isFinite(me[k]), `${k} is no number ${when}: ${JSON.stringify(me)}`);
   // nor may what drives or walks past be anywhere but somewhere: it would push the player there
   const out = [];
   play.movers.forEach((f, i) => {
     f(me.x, me.z, 30, out);
     for (const m of out)
-      for (const k in m)
-        if (Number.isNaN(m[k])) assert.fail(`${k} of something that moves (list ${i}) is no number ${when}: ${Object.entries(m).filter(([, v]) => typeof v !== 'object').join(' ')}`); // prettier-ignore
+      for (const k of ['x', 'z', 'y0', 'y1', 'yaw', 'hl', 'hw'])
+        if (!Number.isFinite(m[k])) assert.fail(`${k} of something that moves (list ${i}) is ${m[k]} ${when}: ${Object.entries({ ...m, ...m.ride, ...m.ride?.v }).filter(([, v]) => typeof v !== 'object').join(' ')}`); // prettier-ignore
   });
+  for (const k of ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz']) assert(Number.isFinite(me[k]), `${k} is no number ${when}: ${JSON.stringify(me)}`);
 };
 play.read = () => {
   const i = play.input;
