@@ -106,31 +106,44 @@ def ponds(world, grid, wet):
     n, label, stats, _ = cv2.connectedComponentsWithStats(seen.astype("u1"), connectivity=4)
     keep = np.zeros(n, bool)
     keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 45
-    a = cv2.GaussianBlur(keep[label].astype("f4"), (0, 0), 0.9)
-    # contours at half: four times finer, so that they run smoothly between the points
-    big = cv2.resize(a, None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
-    rings, tree = cv2.findContours((big > 0.5).astype("u1"), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-    del big
     out = []
-    at = lambda r: (r[:, 0].astype("f8") + 0.5) / 4 * grid.step - grid.step / 2 + [grid.west, grid.south]
-    for i, r in enumerate(rings):
-        if tree[0][i][3] >= 0 or len(r) < 24:
-            continue
-        holes, j = [], tree[0][i][2]
-        while j >= 0:
-            if len(rings[j]) > 40:
-                holes.append(at(rings[j]))
-            j = tree[0][j][0]
-        out.append(shapely.Polygon(at(r), holes))
+    # one by one: contours at half, four times finer, so that they run smoothly between the points
+    for q in np.flatnonzero(keep):
+        x, y, w, h = stats[q, :4]
+        x0, y0 = max(0, x - 4), max(0, y - 4)
+        part = (label[y0 : y + h + 4, x0 : x + w + 4] == q).astype("f4")
+        big = cv2.resize(cv2.GaussianBlur(part, (0, 0), 0.9), None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
+        rings, tree = cv2.findContours((big > 0.5).astype("u1"), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+        at = lambda r: ((r[:, 0].astype("f8") + 0.5) / 4 - 0.5 + [x0, y0]) * grid.step + [grid.west, grid.south]
+        for i, r in enumerate(rings):
+            if tree[0][i][3] >= 0 or len(r) < 24:
+                continue
+            holes, j = [], tree[0][i][2]
+            while j >= 0:
+                if len(rings[j]) > 40:
+                    holes.append(at(rings[j]))
+                j = tree[0][j][0]
+            out.append(shapely.Polygon(at(r), holes))
     if not out:
         return np.array([], object)
-    p = shapely.make_valid(shapely.simplify(np.array(out, object), 1.8))
-    return p[shapely.area(p) > 3000]
+    p = shapely.get_parts(shapely.make_valid(shapely.simplify(np.array(out, object), 1.8)))
+    return p[(shapely.get_type_id(p) == 3) & (shapely.area(p) > 3000)]
 
 
 def cut(shapes, box):
     parts = shapely.get_parts(shapely.intersection(shapes, box))
     return parts[(shapely.get_type_id(parts) == 3) & (shapely.area(parts) > 60)]
+
+
+class OpenSea:
+    """Stands for the water of a square where there is nothing else."""
+
+    def __init__(self, S, grid):
+        box = shapely.box(*grid.box)
+        i = S.shape_tree.query(box)
+        i = i[S.kind[i] == water.SEA]
+        self.shapes = shapely.intersection(S.shapes[i], box.buffer(300)) if len(i) else np.array([], object)
+        self.all = len(i) > 0 and shapely.area(shapely.difference(box, shapely.union_all(self.shapes))) < 1
 
 
 class Wet:
@@ -159,7 +172,7 @@ class Wet:
             for n, p in enumerate(extra):
                 cover.fill(name, p, base + n + 1, grid)
             # their surface: a little below the lowest ground at the shore
-            c = shapely.get_coordinates(shapely.line_interpolate_point(np.repeat(shapely.boundary(extra), 24), np.tile(np.arange(24) / 24, len(extra)), normalized=True))
+            c = shapely.get_coordinates(shapely.line_interpolate_point(np.repeat(shapely.get_exterior_ring(extra), 24), np.tile(np.arange(24) / 24, len(extra)), normalized=True))
             r = np.clip(((c - [grid.west, grid.south]) / grid.step).round().astype(int), 0, grid.rows - 1)
             low = np.percentile(dsm[r[:, 1], r[:, 0]].reshape(-1, 24), 20, axis=1) - 0.7
             self.shapes = np.concatenate([self.shapes, extra])
@@ -192,10 +205,9 @@ class Wet:
         small = np.nonzero(~self.flows & (self.kind != water.SEA) & (np.maximum(box[:, 2] - box[:, 0], box[:, 3] - box[:, 1]) < 3000))[0]
         if not len(small):
             return
-        ring = np.repeat(shapely.get_exterior_ring(shapely.get_geometry(self.shapes[small], 0)), 16)
+        ring = shapely.get_exterior_ring(shapely.get_geometry(self.shapes[small], 0))
+        small, ring = small[~shapely.is_missing(ring)], np.repeat(ring[~shapely.is_missing(ring)], 16)
         c = shapely.get_coordinates(shapely.line_interpolate_point(ring, np.tile(np.arange(16) / 16, len(small)), normalized=True))
-        if len(c) != len(ring):
-            return
         i = np.clip(((c - [high.west, high.south]) / high.step).round().astype(int), 0, high.rows - 1)
         self.level[small] = np.minimum(self.level[small], np.partition(G[i[:, 1], i[:, 0]].reshape(-1, 16), 2, 1)[:, 2] - 0.4)
 
@@ -302,7 +314,10 @@ def rings(shapes, x0, y0):
     parts = cut(shapes, box)
     if not len(parts):
         return [], []
-    whole = shapely.union_all(parts, grid_size=0.01)
+    try:
+        whole = shapely.union_all(parts)
+    except shapely.errors.GEOSException:
+        whole = shapely.union_all(parts, grid_size=0.01)
     whole = shapely.intersection(shapely.make_valid(shapely.simplify(whole, 0.9)), box)
     out, holes = [], []
     for p in shapely.get_parts(whole):
@@ -328,6 +343,12 @@ def square(S, A0, B0, size):
     edge = 64  # margin of the picture
     inner = slice(MARGIN - edge, MARGIN + FINE * size + edge)
     view = Grid(fine.west + inner.start * F, fine.south + inner.start * F, F, inner.stop - inner.start, inner.stop - inner.start)
+    sea = OpenSea(S, fine)
+    if sea.all and size == 1:  # nothing to fetch
+        G, all_sea, dist = np.zeros(high.shape, "f4"), np.full(high.shape, water.SEA, "u1"), np.full(high.shape, 5000, "f4")
+        far = np.full(view.shape, 5000, "f4")
+        P = painted(S, np.zeros((*view.shape, 4), "u2"), view, far)
+        return {(A0, B0): tile(A0, B0, G, all_sea, G, dist, sea, np.full(view.shape, cover.WATER, "u1"), P, (MARGIN // 2,) * 2, (edge,) * 2)}
     with ThreadPoolExecutor(3) as ex:
         dem = ex.submit(DEM.on, high, cv2.INTER_CUBIC, 4)
         trees = ex.submit(Trees.on, high)
@@ -372,7 +393,7 @@ def square(S, A0, B0, size):
     for a in range(size):
         for b in range(size):
             A, B = A0 + a, B0 + b
-            sizes[A, B] = tile(A, B, G, level, kind, dist, wet, K, P, (MARGIN // 2 + 1024 * b, MARGIN // 2 + 1024 * a), (edge + FINE * b, edge + FINE * a))
+            sizes[A, B] = tile(A, B, G, kind, level, dist, wet, K, P, (MARGIN // 2 + 1024 * b, MARGIN // 2 + 1024 * a), (edge + FINE * b, edge + FINE * a))
     return sizes
 
 
@@ -417,7 +438,7 @@ def meet(A, B, c):
     return np.round(c).astype("i4")
 
 
-def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
+def tile(A, B, G, kind, level, dist, wet, K, P, h0, f0):
     x0, y0 = corner(A, B)
     s = (slice(h0[0], h0[0] + 1025), slice(h0[1], h0[1] + 1025))
     h = G[s]
