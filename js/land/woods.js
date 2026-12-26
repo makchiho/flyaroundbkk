@@ -33,6 +33,21 @@ const JUNGLE = [
     ['mango', 0.25],
     ['fig', 0.15],
   ];
+// What people plant round a house: bananas and flowering shrubs beside the wall, fruit trees and coconuts for shade a little further off.
+// -> height, kind
+const home = (q, r, h, close) => {
+  if (close && q < 0.3) return [3 + 1.5 * r, s.banana];
+  if (close && q < 0.42) return [1.6 + 1.2 * r, s.shrub];
+  if (q < 0.58) return [8 + 7 * h, s.coconut];
+  if (q < 0.82) return [5 + 4 * h, s.mango];
+  return q < 0.9
+    ? [7 + 5 * h, s.tamarind]
+    : q < 0.94
+      ? [4 + h, s.frangipani]
+      : q < 0.97
+        ? [6 + 3 * h, s.flame]
+        : [10 + 5 * h, s.rain2];
+};
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 export async function woods({ a, b, thin = 1 }) {
   const E0 = H.WEST + a * CELL,
@@ -113,10 +128,13 @@ export async function woods({ a, b, thin = 1 }) {
             put(E, N, q < 0.3 ? 3 + 1.5 * r2 : 9 + 8 * r2, q < 0.3 ? s.banana : q < 0.85 ? s.coconut : s.tamarind, 0.9, r2);
         }
       } else if (k === 6) {
-        // towns bring their own trees with the map (th/map), villages hardly any
-        if (r < 0.012 && on && on(E, N) === YARD) put(E, N, 3 + 7 * q, q < 0.4 ? s.banana : pick(FIELD, r2), 0.9, r2);
+        // towns bring their own trees with the map (th/map); in a village they are ours, round the houses and between them
+        if (on && !on.trees(E, N)) {
+          const yard = on(E, N) === YARD;
+          if (r < (yard ? 0.1 : 0.05)) put(E, N, ...home(q, r2, hash(i, j, 111), yard), 0.95, r2);
+        } else if (r < 0.012 && on && on(E, N) === YARD) put(E, N, 3 + 7 * q, q < 0.4 ? s.banana : pick(FIELD, r2), 0.9, r2);
       } else if (on && on(E, N) === YARD) {
-        if (r < 0.03) put(E, N, 3 + 7 * q, q < 0.3 ? s.banana : q < 0.5 ? s.coconut : pick(FIELD, r2), 0.9, r2);
+        if (r < 0.09) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
       } else if (k === 3 || k === 7 || k === 10 || k === 0) {
         if (r < (k === 3 ? 0.03 : 0.012)) put(E, N, 4 + 8 * q, pick(DRY, r2), 1, r2);
       }
