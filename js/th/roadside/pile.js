@@ -70,20 +70,20 @@ export function init(uniforms) {
   worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
-  hooks.shift.push((dx, dz) => {
-    for (const c of cells.values()) {
-      for (let i = 0; i < c.rows.length; i += ROW) {
-        c.rows[i] += dx;
-        c.rows[i + 2] += dz;
-      }
-      for (const b of c.blocks) {
-        b.x += dx;
-        b.z += dz;
-      }
-    }
-    at = null;
-  });
 }
+hooks.shift.push((dx, dz) => {
+  for (const c of cells.values()) {
+    for (let i = 0; i < c.rows.length; i += ROW) {
+      c.rows[i] += dx;
+      c.rows[i + 2] += dz;
+    }
+    for (const b of c.blocks) {
+      b.x += dx;
+      b.z += dz;
+    }
+  }
+  at = null;
+});
 // asks the worker for something other than a model
 const ears = new Map();
 let asks = 0;

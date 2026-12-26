@@ -133,7 +133,12 @@ export function shapes(names, kinds, rows, ROW) {
         boxOf.push(i);
       }
   }
-  return { posts: Float32Array.from(posts), boxes: Float32Array.from(boxes), postOf: Uint32Array.from(postOf), boxOf: Uint32Array.from(boxOf) };
+  return {
+    posts: Float32Array.from(posts),
+    boxes: Float32Array.from(boxes),
+    postOf: Uint32Array.from(postOf),
+    boxOf: Uint32Array.from(boxOf),
+  };
 }
 /** Moves them by x, z and on to the heights H of their things */
 export function lift({ posts, boxes, postOf, boxOf }, x, z, H) {
