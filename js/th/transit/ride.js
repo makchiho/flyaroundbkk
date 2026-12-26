@@ -13,6 +13,7 @@ import { consist } from './consist.js';
 import { KINDS } from './lines.js';
 import { HEAD } from './water.js';
 import { placeBoat, level } from './afloat.js';
+import { world as placeIn, matrix, lean } from './axes.js';
 import { LOW, HIGH } from './places.js';
 import { transit, placeCar, poolFor, passing, hold, railTop } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
@@ -120,23 +121,7 @@ const floorAt = (p, x, z) => {
   return null;
 };
 // from the carriage's own metres to the scene
-const world = (x, y, z, out = [0, 0, 0]) => {
-  const cr = cos(at.roll),
-    sr = sin(at.roll),
-    cp = cos(at.pitch),
-    sp = sin(at.pitch),
-    // as the shader turns it: first the way it points up or down, then to the side
-    x1 = x * cp - y * sp,
-    y1 = x * sp + y * cp,
-    y2 = y1 * cr - z * sr,
-    z2 = y1 * sr + z * cr,
-    c = cos(at.a),
-    s = sin(at.a);
-  out[0] = at.E - O.x + x1 * c + z2 * s;
-  out[1] = at.h + y2;
-  out[2] = -at.N - O.z - x1 * s + z2 * c;
-  return out;
-};
+const world = (x, y, z, out) => placeIn(at, x, y, z, out);
 // the way through to the next carriage, if there is one that can be walked through
 function through(x, z) {
   const T = me.trip,
@@ -424,7 +409,9 @@ play.mode_('ride', {
     m.vy = 0;
     if (play.ride) play.ride.speed = abs(at.v);
     body(dt, p, s);
-    steady();
+    // tells the antialiasing what travels with the camera
+    matrix(at, E.ride.matrix.elements);
+    E.ride.on = true;
     const h = T.here(now);
     if (h !== said) {
       said = h;
@@ -455,22 +442,10 @@ play.mode_('ride', {
     eye[1] +=
       calm *
       ((me.speed && !s ? 0.018 * sin(me.step * 8.4) : 0) + (me.trip.kind === 'train' ? 0.0035 * go * sin(at.v * me.t * 1.1) : 0));
-    return { at: world(eye[0], eye[1], eye[2]), eye: world(eye[0], eye[1], eye[2]), yaw: heading, speed: 0, back: 1, up: 0, fov: 62, view: 'inside', turned, swing: 0, roll: at.roll * cos(off) }; // prettier-ignore
+    return { at: world(eye[0], eye[1], eye[2]), eye: world(eye[0], eye[1], eye[2]), yaw: heading, speed: 0, back: 1, up: 0, fov: 62, view: 'inside', turned, swing: 0, roll: lean(at, off) }; // prettier-ignore
   },
 });
 const turn = (a) => a - 2 * PI * Math.round(a / (2 * PI));
-// tells the antialiasing what travels with the camera
-const O0 = [0, 0, 0],
-  O1 = [0, 0, 0];
-function steady() {
-  const e = E.ride.matrix.elements;
-  world(0, 0, 0, O0);
-  [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((q, i) => { world(...q, O1); for (let k = 0; k < 3; k++) e[i * 4 + k] = O1[k] - O0[k]; }); // prettier-ignore
-  for (let k = 0; k < 3; k++) e[12 + k] = O0[k];
-  e[3] = e[7] = e[11] = 0;
-  e[15] = 1;
-  E.ride.on = true;
-}
 const flat = { y: 0, nx: 0, ny: 1, nz: 0 };
 function body(dt, p, s) {
   me.t += dt;

@@ -40,7 +40,8 @@ const RULES = {
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
-  south: { plain: ['Hua Hin'] },
+  // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
+  south: { plain: ['Hua Hin'], moved: { 'Hua Hin': 221250 }, level: [219710] },
   // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
   namtok: { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] },
 };
@@ -50,7 +51,10 @@ const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export class Line {
   constructor(meta) {
     Object.assign(this, meta); // id, th, en, kind, len, box, two, bridge, tunnel, shares
-    this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s, side, th, en: en || th, rank, i, line: this }));
+    this.hand = HANDS[meta.id] || {};
+    const { moved, level } = this.hand;
+    this.stations = meta.stations.map(([s, side, th, en, rank], i) => ({ s: moved?.[en] ?? s, side, th, en: en || th, rank, i, line: this })); // prettier-ignore
+    if (level) this.bridge = meta.bridge.filter(([a]) => !level.includes(a));
     this.city = !['srt', 'local'].includes(meta.kind);
     this.gauge = this.city && meta.kind !== 'mono' ? 1.435 : 1;
     // timber viaducts along the cliff above the Khwae Noi
@@ -58,7 +62,6 @@ export class Line {
       this.trestles = [[173180, 173470], [173540, 173730]]; // prettier-ignore
       this.arched = [119200, 119500]; // the bridge at Kanchanaburi with its curved trusses
     }
-    this.hand = HANDS[meta.id] || {};
     this.course = null;
     this.plan = null;
     this.asked = null;

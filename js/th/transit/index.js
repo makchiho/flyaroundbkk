@@ -392,6 +392,8 @@ function sleepers(eye) {
 // ---- life cycle ----
 /** more to do once a frame: f(dt, eye, t) */
 export const parts = [];
+/** and what they draw with emit(): f(eye, t) */
+export const actors = [];
 export async function init() {
   const read = (n) => fetch(new URL(n, files)).then((r) => r.arrayBuffer());
   transit.lines = await readLines(read);
@@ -408,6 +410,8 @@ export async function init() {
     aloft.shift(dx, dz);
   });
   transit.ready = true;
+  // for whoever plays: getting on, and flying oneself
+  if (transit.play !== false) Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => parts.push(r.update), tell);
 }
 let turnOf = 0,
   held = null;
@@ -424,6 +428,7 @@ export function update(dt, eye) {
   for (const f of parts) f(dt, eye, t);
   begin(eye);
   trains(eye, t);
+  for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
   transit.stat.planes = aloft.update(eye, t);
   shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);

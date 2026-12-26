@@ -70,6 +70,11 @@ void main() {
     p.xy += turn(aS, f) - aS;
     n.xy = turn(n.xy, f);
   } else if (k == ${K.leg}) p *= 1. - float((fl >> 5) & 1);  // wheels and legs that are drawn in
+  int slot = int(aK.z + .5);
+  if (slot == 7) {  // whoever sits in it
+    p *= float((fl >> 6) & 1);
+    slot = 0;
+  }
   vL = p;
   if (k != ${K.wake}) {  // the water stays level when the boat rolls
     p.xy = turn(p.xy, iB.x);
@@ -82,7 +87,6 @@ void main() {
   vN = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   vS = aS;
-  int slot = int(aK.z + .5);
   vC = vec4(aC.rgb * aC.rgb, aC.a);
   if (slot > 0) vC.rgb = uLiv[int(iB.z + .5) * 4 + slot - 1];
   vK = aK;
@@ -291,6 +295,7 @@ void main() {
     ro = .7;
     f0 = .025;
     e = a * uSunCol * max(dot(-N, uSun), 0.) * .22;  // the sun shines through
+    e += a * float((fl >> 1) & 1) * vec3(1., .55, .22) * .5 * exp(-pow((vL.y - 9.) * .16, 2.));  // and the burner, from below
   } else if (k == ${K.blade} || k == ${K.rotor} || k == ${K.prop}) {
     ro = .45;
   } else if (k == ${K.ballast} || k == ${K.ties}) {

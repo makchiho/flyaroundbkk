@@ -290,7 +290,8 @@ function screw(S, x, y, r, n, colour, w = 0.07) {
 }
 // a person sitting, seen from outside only: dark trousers, a bright shirt, a helmet
 export function pilot(S, x, y, z, shirt = 0xd9a62b, { helmet = 0xe9e7e0, arms = 0.35, lod = 0 } = {}) {
-  const n = lod ? 5 : 8;
+  const n = lod ? 5 : 8,
+    from = S.at;
   S.ink(K.curtain, shirt);
   S.put(x, y, z, 0, () => {
     S.loft([[0.05, 0.17], [0.3, 0.2], [0.48, 0.21], [0.56, 0.08]].map(([h, r]) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * TAU) * r * 0.62 - 0.02, h, -Math.sin((i / n) * TAU) * r]))); // prettier-ignore
@@ -315,6 +316,8 @@ export function pilot(S, x, y, z, shirt = 0xd9a62b, { helmet = 0xe9e7e0, arms = 
     );
     S.ink(K.dark, DARK).box(0.075, 0.66, -0.07, 0.125, 0.75, 0.07);
   });
+  // slot 7: only there while somebody flies it, see skin.js
+  for (let i = from; i < S.at; i++) S.k[i * 4 + 2] = 7;
 }
 // a high-winged two-seater of tube and cloth; the main wheels at x = 0
 function light(lod) {
