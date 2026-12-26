@@ -1,6 +1,6 @@
 // Flats, offices and schools (kind 2), sheds, mills, markets and workshops (kind 5), plain temple halls (7) and roofs on posts (8): walls
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
-import { M, S2, S5, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS } from './rules.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
@@ -34,7 +34,8 @@ export function block(m, b, env, detail) {
           top = fh - 0.32,
           holes = [],
           rooms = [],
-          ground = j === 0;
+          ground = j === 0,
+          yf = ground ? FLOOR : y + 0.01;
         for (let i = 0; i < n; i++) {
           const x = -w.l / 2 + i * bw,
             key = unitKey(s, w.l, w.face, i + 16 * j);
@@ -45,11 +46,15 @@ export function block(m, b, env, detail) {
         if (school) m.ink(trim, M.plain, 9, 20).wall(-w.l / 2, w.l / 2, y + fh - 0.3, y + fh - 0.06, 0.012);
         const sky = m.sky;
         m.sky = sky * 0.6;
-        m.ink([0.4, 0.37, 0.33], M.tile, s * 255, 30, 20, 60).top(-w.l / 2, w.l / 2, -dp, -0.0, y + 0.01);
+        m.ink([0.4, 0.37, 0.33], M.tile, s * 255, 30, 20, 60).top(-w.l / 2, w.l / 2, -dp, -0.0, yf);
+        if (ground)
+          concrete(m, [0.42, 0.4, 0.37])
+            .wall(-w.l / 2, w.l / 2, 0, FLOOR, 0.005)
+            .solid(-w.l / 2, w.l / 2, -dp, 0, -0.3, FLOOR, 2);
         m.ink([0.62, 0.61, 0.57], M.plain, 9, 10).under(-w.l / 2, w.l / 2, -dp, -0.2, y + top + 0.02);
         const back = rooms.flatMap(({ x }) => [[x + 0.35, x + 1.2, y, y + 2.05], [x + 1.5, x + bw - 0.35, y + 0.95, y + 2.1]]); // prettier-ignore
         render(m).pierced(-w.l / 2, w.l / 2, y, y + top + 0.02, -dp, back, fine ? 0.08 : 0);
-        if (school) m.ink(dim(trim, 0.75), M.plain, 9, 30).wall(-w.l / 2, w.l / 2, y + 0.01, y + 0.12, -dp + 0.01);
+        if (school) m.ink(dim(trim, 0.75), M.plain, 9, 30).wall(-w.l / 2, w.l / 2, yf, yf + 0.11, -dp + 0.01);
         rooms.forEach(({ x, key }, i) => {
           const z = -dp - (fine ? 0.08 : -0.004);
           m.put(x + 0.35, y, 0, 0, (m) =>
@@ -77,12 +82,12 @@ export function block(m, b, env, detail) {
           if (!near || j > 2) return;
           const r = (q) => rnd(key, q + 30);
           if (school) {
-            if (i % 2) m.put(x + bw / 2 + 0.4, y, -dp + 0.35, 0, (m) => T.bench(m, 1.6));
+            if (i % 2) m.put(x + bw / 2 + 0.4, yf, -dp + 0.35, 0, (m) => T.bench(m, 1.6));
             if (r(1) < 0.4) m.put(x + 1.35, y, -dp + 0.02, 0, (m) => m.ink(0xffffff, M.poster, 56, 0).wall(-0.45, 0.45, 1.2, 1.8, 0.01, true)); // prettier-ignore
           } else {
             if (r(2) < 0.5) T.washing(m, x + 1.4, x + bw - 0.4, y + 1.95, -dp + 0.6, (q) => r(q + 9));
-            if (r(3) < 0.5) m.put(x + 0.75, y, -dp + 0.3, 0, (m) => T.shoes(m, r, 3));
-            if (r(4) < 0.3) m.put(x + bw - 0.6, y, -dp + 0.35, 0, (m) => T.plant(m, r, 0.7));
+            if (r(3) < 0.5) m.put(x + 0.75, yf, -dp + 0.3, 0, (m) => T.shoes(m, r, 3));
+            if (r(4) < 0.3) m.put(x + bw - 0.6, yf, -dp + 0.35, 0, (m) => T.plant(m, r, 0.7));
           }
         });
         m.sky = sky;
@@ -93,7 +98,7 @@ export function block(m, b, env, detail) {
         } else {
           for (const [x0] of holes) m.solid(x0 - 0.26, x0, -0.2, 0, y, y + fh);
           m.solid(-w.l / 2, w.l / 2, -dp - 0.1, -dp, 0, H);
-          if (fine) steps(m, 0, 0, Math.min(w.l, 6), 0.16 + b.drop);
+          if (fine && b.drop > 0.12) m.put(0, FLOOR, 0, 0, (m) => steps(m, 0, 0, Math.min(w.l, 6), b.drop));
         }
       } else {
         const band = !flats && !school,
@@ -258,19 +263,20 @@ export function shed(m, b, env, detail) {
       m.put((h[0] + h[1]) / 2, 0, z, 0, (m) => {
         m.sky = w === b.main && fine ? -0.75 : -0.6;
         m.ink([0.3, 0.29, 0.27], M.yard, 0)
-          .top(-x, x, -d, 0, 0.0)
+          .top(-x, x, -d, 0.25, FLOOR)
+          .wall(-x, x, 0, FLOOR, 0.25)
           .ink([0.3, 0.31, 0.31], M.sheet, 9, 60, 20)
           .under(-x, x, -d, 0, h[3]);
         m.ink([0.75, 0.75, 0.75], M.shop, rnd(key, 4) < 0.6 ? 11 : 9).wall(-x, x, 0, h[3], -d, true);
         m.ink([0.33, 0.34, 0.34], M.sheet, 9, 80, 20).side(-x, -d, 0, 0, h[3], 1).side(x, -d, 0, 0, h[3], -1);
-        m.solid(-x, x, -d - 0.1, -d, 0, 4);
+        m.solid(-x, x, -d - 0.1, -d, 0, 4).solid(-x, x, -d, 0.25, -0.3, FLOOR, 2);
         if (!fine || w !== b.main) return;
         if (st === S5.GARAGE) {
-          m.put(-0.5, 0, -1.6, 0.3, (m) => T.scooter(m, r));
-          m.put(x - 0.5, 0, -1, 0, (m) => T.tyre(m));
-          m.put(-x + 0.35, 0, -3, Math.PI / 2, (m) => T.woodTable(m, 2.2, 0.6, 0.86));
+          m.put(-0.5, FLOOR, -1.6, 0.3, (m) => T.scooter(m, r));
+          m.put(x - 0.5, FLOOR, -1, 0, (m) => T.tyre(m));
+          m.put(-x + 0.35, FLOOR, -3, Math.PI / 2, (m) => T.woodTable(m, 2.2, 0.6, 0.86));
         } else
-          for (let i = 0; i < 3; i++) m.put(-x + 0.6 + i * 1.2, 0, -2.2 - r(i) * 2, r(i + 4), (m) => (st === S5.MILL ? [0, 1, 2, 3].forEach((k) => m.put(0, k * 0.24, 0, k * 0.4, (m) => T.sack(m, 0xe5dcc3))) : T.cartonPile(m, (q) => r(q + i * 9)))); // prettier-ignore
+          for (let i = 0; i < 3; i++) m.put(-x + 0.6 + i * 1.2, FLOOR, -2.2 - r(i) * 2, r(i + 4), (m) => (st === S5.MILL ? [0, 1, 2, 3].forEach((k) => m.put(0, k * 0.24, 0, k * 0.4, (m) => T.sack(m, 0xe5dcc3))) : T.cartonPile(m, (q) => r(q + i * 9)))); // prettier-ignore
         T.tube(m, 0, h[3] - 0.05, -2.5, 1.5);
       });
       m.sky = sky;
@@ -306,7 +312,9 @@ function inside(m, b, fine) {
   m.push().at(b.x, b.y, b.z, b.yaw);
   m.sky = sky * 0.55;
   const court = st === S5.DOME;
-  concrete(m, court ? [0.2, 0.33, 0.27] : [0.38, 0.36, 0.33]).top(-L / 2, L / 2, -W / 2, W / 2, 0.03);
+  concrete(m, court ? [0.2, 0.33, 0.27] : [0.38, 0.36, 0.33])
+    .box(-L / 2, L / 2, -b.drop - 0.4, FLOOR, -W / 2, W / 2)
+    .solid(-L / 2, L / 2, -W / 2, W / 2, -b.drop - 0.4, FLOOR, 2);
   if (fine || st === S5.DOME) {
     m.ink([0.36, 0.37, 0.37], M.steel);
     for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i <= n; i++) {
@@ -325,10 +333,10 @@ function inside(m, b, fine) {
     m.ink([0.85, 0.85, 0.82], M.plain, 9, 20);
     const l = Math.min(L / 2 - 1.2, 13),
       w = Math.min(W / 2 - 1, 7);
-    for (const q of [-1, 0, 1]) m.top(q * l - 0.03, q * l + 0.03, -w, w, 0.036);
-    for (const q of [-1, 1]) m.top(-l, l, q * w - 0.03, q * w + 0.03, 0.036);
+    for (const q of [-1, 0, 1]) m.top(q * l - 0.03, q * l + 0.03, -w, w, FLOOR + 0.006);
+    for (const q of [-1, 1]) m.top(-l, l, q * w - 0.03, q * w + 0.03, FLOOR + 0.006);
     for (const q of [-1, 1])
-      m.put(q * (l + 0.6), 0.03, 0, (-q * Math.PI) / 2, (m) => {
+      m.put(q * (l + 0.6), FLOOR, 0, (-q * Math.PI) / 2, (m) => {
         // hoop and board
         m.ink([0.2, 0.3, 0.5], M.steel).block(0, 0, 0, 0.16, 3.1, 0.16).solid(-0.1, 0.1, -0.1, 0.1, 0, 3);
         m.ink([0.86, 0.86, 0.84], M.plain).box(-0.9, 0.9, 2.8, 3.9, 0.35, 0.4, '').ink([0.75, 0.25, 0.08], M.plain, 0, 90);
@@ -341,7 +349,7 @@ function inside(m, b, fine) {
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < nz; j++) {
         const q = r(i * 9 + j);
-        m.put((-(nx - 1) / 2 + i) * 3, 0.03, (-(nz - 1) / 2 + j) * 3.4, j % 2 ? Math.PI : 0, (m) => {
+        m.put((-(nx - 1) / 2 + i) * 3, FLOOR, (-(nz - 1) / 2 + j) * 3.4, j % 2 ? Math.PI : 0, (m) => {
           m.ink([0.66, 0.7, 0.68], M.tile, 9, 15, 20, 80)
             .box(-1.1, 1.1, 0, 0.8, -0.55, 0.55, 'd')
             .solid(-1.1, 1.1, -0.55, 0.55, 0, 0.8);

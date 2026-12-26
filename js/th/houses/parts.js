@@ -126,6 +126,8 @@ export const SHUTTER = [[0.4, 0.41, 0.42], [0.14, 0.25, 0.4], [0.15, 0.3, 0.24],
 export const shutterInk = (hs, jt) => SHUTTER[hs < 0.34 || jt < 0.35 ? 0 : jt < 0.55 ? 1 : jt < 0.72 ? 2 : jt < 0.86 ? 3 : 4];
 
 // steps from a floor at y = 0 down to where the ground must be, going out from z0; w wide about x
+/** Floors lie one low step above the ground, so that it never shows through them */
+export const FLOOR = 0.13;
 export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37]) {
   const n = Math.max(1, Math.ceil(Math.min(down, 2.4) / 0.17));
   concrete(m, c);

@@ -1,6 +1,6 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
-import { M, S0, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import * as T from './things.js';
 import { room } from './rooms.js';
 const frac = (v) => v - Math.floor(v);
@@ -191,9 +191,11 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
       .wall(c, bw, 0, skirt, 0);
   if (skirt) m.side(a, -rec, 0, 0, skirt, 1).side(c, -rec, 0, 0, skirt, -1);
   m.solid(0, a, -rec, 0, 0, top).solid(c, bw, -rec, 0, 0, top);
-  m.ink([0.42, 0.4, 0.37], M.tile, jt * 255, 30, 20, 60).top(a, c, -rec, 0, 0.004);
+  m.ink([0.42, 0.4, 0.37], M.tile, jt * 255, 30, 20, 60).top(a, c, -rec, 0, FLOOR);
+  concrete(m, [0.4, 0.38, 0.35]).wall(a, c, 0, FLOOR, 0);
   const edge = opn > 0.98 ? top - 0.26 : opn * (top - 0.26),
     q = -rec,
+    y0 = Math.max(edge, FLOOR), // the lower end of the shutter
     upright = home || row === S0.WOODROW || u(30) < 0.25,
     rust = 120 + 135 * u(29);
   if (edge < top - 0.02) {
@@ -201,53 +203,52 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
       // boards that are lifted out one by one
       wall(m);
       m.d3 = 120;
-      m.wall(a, c, edge, top, q);
-    } else m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust, upright ? 1 : 0).wall(a, c, edge, top, q);
+      m.wall(a, c, y0, top, q);
+    } else m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust, upright ? 1 : 0).wall(a, c, y0, top, q);
     if (fine) {
       const s = m.sky;
-      if (edge > 0.05)
+      if (edge > FLOOR)
         m.back(a, c, edge, top, q - 0.01)
           .ink([0.3, 0.3, 0.3], M.steel)
           .box(a, c, edge - 0.04, edge + 0.02, q - 0.03, q + 0.03, 'lr');
       else if (upright && row !== S0.WOODROW) {
         m.ink([0.3, 0.3, 0.3], M.steel)
-          .box(a, c, 0, 0.05, q, q + 0.05, 'dlr')
+          .box(a, c, FLOOR, FLOOR + 0.05, q, q + 0.05, 'dlr')
           .box(a, c, top - 0.07, top, q, q + 0.06, 'ulr');
         m.ink([0.55, 0.52, 0.4], M.steel).block((a + c) / 2, 0.95, q + 0.05, 0.05, 0.16, 0.05, 'b');
       }
       m.sky = s;
     }
   }
-  if (edge < 1.2) m.solid(a, c, q - 0.05, q, edge, top);
-  else {
-    if (deep > 2.6 && fine)
-      m.put(bw / 2, 0, q, 0, (m) => room(m, { ty, w: c - a, d: Math.min(deep, 3.6 + 3.9 * h11(jt * 7)), h: top, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
-    else {
-      const warm = m.sky;
-      m.sky = -0.95;
-      const d = deep > 2.6 ? 2.6 : 0.3;
-      m.put(bw / 2, 0, q, 0, (m) => {
-        const x = (c - a) / 2;
-        m.ink(0xffffff, M.shop, ty).wall(-x, x, 0, top, -d, true);
-        m.ink([0.75, 0.75, 0.75], M.shop, ty).quad([-x, 0, 0], [-x, 0, -d], [-x, top, -d], [-x, top, 0], [0.1, 0, 0.6, 1]).quad([x, 0, -d], [x, 0, 0], [x, top, 0], [x, top, -d], [0.4, 0, 0.9, 1]); // prettier-ignore
-        m.ink([0.42, 0.4, 0.36], M.tile, 9, 40, 20, 60)
-          .top(-x, x, -d, 0, 0)
-          .ink([0.6, 0.6, 0.57], M.plain)
-          .under(-x, x, -d, 0, top);
-      });
-      m.solid(a, c, q - d - 0.1, q - d, 0, top);
-      m.sky = warm;
-    }
-    if (GLAZED.has(ty) || (ty === 2 && jt < 0.5)) {
-      // clean glass is not seen, its frames are; the door in the middle stands open
-      const f = (x0, x1, y0, y1) => m.box(x0, x1, y0, y1, q + 0.02, q + 0.07, 'du');
-      m.ink([0.4, 0.41, 0.41], M.steel);
-      const n = 4,
-        e = (c - a) / n;
-      for (const i of [0, 1, 2, 3, 4]) f(a + i * e - (i ? 0.025 : 0), a + i * e + (i < n ? 0.025 : 0), 0, edge);
-      for (const [x0, x1] of [[a, a + e], [c - e, c]]) m.box(x0, x1, 0, 0.12, q + 0.02, q + 0.07, 'dlr').box(x0, x1, 0.95, 0.99, q + 0.03, q + 0.06, 'lr').solid(x0, x1, q + 0.02, q + 0.07, 0, 2.15); // prettier-ignore
-      m.box(a, c, 2.12, 2.18, q + 0.02, q + 0.07, 'lr');
-    }
+  if (edge < top - 0.02) m.solid(a, c, q - 0.05, q, edge < 0.4 ? 0 : edge, top);
+  if (edge < FLOOR + 0.02) return;
+  const d = Math.min(deep, 3.6 + 3.9 * h11(jt * 7));
+  if (deep > 2.6 && fine && edge > 0.7) {
+    m.put(bw / 2, FLOOR, q, 0, (m) => room(m, { ty, w: c - a, d, h: top - FLOOR, r, sign: Math.floor(u(25) * 3), fine })); // prettier-ignore
+    m.solid(a, c, q - d, 0, -0.3, FLOOR, 2);
+  } else {
+    const warm = m.sky;
+    m.sky = -0.95;
+    const d = deep > 2.6 ? 2.6 : 0.3;
+    m.put(bw / 2, FLOOR, q, 0, (m) => {
+      const x = (c - a) / 2,
+        h = top - FLOOR;
+      m.ink(0xffffff, M.shop, ty).wall(-x, x, 0, h, -d, true);
+      m.ink([0.75, 0.75, 0.75], M.shop, ty).quad([-x, 0, 0], [-x, 0, -d], [-x, h, -d], [-x, h, 0], [0.1, 0, 0.6, 1]).quad([x, 0, -d], [x, 0, 0], [x, h, 0], [x, h, -d], [0.4, 0, 0.9, 1]); // prettier-ignore
+      m.ink([0.42, 0.4, 0.36], M.tile, 9, 40, 20, 60).top(-x, x, -d, 0, 0).ink([0.6, 0.6, 0.57], M.plain).under(-x, x, -d, 0, h);
+    });
+    m.solid(a, c, q - d - 0.1, q - d, 0, top);
+    m.sky = warm;
+  }
+  if (edge > 1.2 && (GLAZED.has(ty) || (ty === 2 && jt < 0.5))) {
+    // clean glass is not seen, its frames are; the door in the middle stands open
+    const f = (x0, x1, y0, y1) => m.box(x0, x1, y0, y1, q + 0.02, q + 0.07, 'du');
+    m.ink([0.4, 0.41, 0.41], M.steel);
+    const n = 4,
+      e = (c - a) / n;
+    for (const i of [0, 1, 2, 3, 4]) f(a + i * e - (i ? 0.025 : 0), a + i * e + (i < n ? 0.025 : 0), FLOOR, edge);
+    for (const [x0, x1] of [[a, a + e], [c - e, c]]) m.box(x0, x1, FLOOR, 0.25, q + 0.02, q + 0.07, 'dlr').box(x0, x1, 0.95, 0.99, q + 0.03, q + 0.06, 'lr').solid(x0, x1, q + 0.02, q + 0.07, 0, 2.15); // prettier-ignore
+    m.box(a, c, 2.12, 2.18, q + 0.02, q + 0.07, 'lr');
   }
 }
 
@@ -285,7 +286,7 @@ export function front(m, b, w, env, detail) {
     }
     sign(m, b, B, L, H, env);
     if (fine) {
-      steps(m, L.bw / 2, 0, L.bw - 0.3, Math.max(b.drop, 0.0) + 0.14, [0.4, 0.38, 0.35]);
+      if (b.drop > 0.12) m.put(0, FLOOR, 0, 0, (m) => steps(m, L.bw / 2, 0, L.bw - 0.3, b.drop, [0.4, 0.38, 0.35]));
       clutter(m, b, B, L, w, r);
     }
     m.pop();
@@ -333,6 +334,7 @@ function clutter(m, b, B, L, w, r) {
     room = Math.min(w.free, w.front ? w.kerb : 9);
   m.put(0.085, 0, 0, 0, (m) => T.meter(m, 1.75));
   if (r(1) < 0.3) m.ink([0.5, 0.51, 0.52], M.steel).rod([0.07, 1.95, 0.05], [0.07, L.g + 0.2, 0.05], 0.014, 4);
+  if (b.drop > 0.5) return; // nobody knows how deep the ground lies here
   if (home || opn < 0.5) {
     if (room > 1.4 && r(2) < 0.5) m.put(bw - 0.5, 0, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
     if (room > 1.6 && r(3) < 0.35) m.put(0.75, 0, 0.45, 0, (m) => T.bench(m, 1.1));
