@@ -266,7 +266,7 @@ export class Beast {
       this.y / this.scale,
       z / this.scale,
       this.yaw,
-      (a, b) => w.ground(a * this.scale, b * this.scale) / this.scale,
+      (a, b) => this.floor(a, b, w),
     );
   }
   // a vehicle that would reach it within two seconds: the place to leap to, away from its path
@@ -550,14 +550,14 @@ export class Beast {
     let x = x0,
       z = z0,
       y = w.ground(x, z, this.y) + (I.h || 0);
+    const wet = w.water(x, z);
+    if (wet !== null) y = max(y, wet - (K.wade ? 0.16 * this.scale : 0));
     // it flies until it has really come down
     const fly = I.air >= 0 || u < 1 || (this.act === 'fly' && hypot(x - this.x, y - this.y, z - this.z) > 0.12);
     if (u < 1)
       ((y += sin(PI * u) * (4 + 4 * this.seed)),
         (x += sin(TAU * u) * 3 * (this.seed - 0.5)),
         (z += sin(TAU * u) * 3 * (this.seed - 0.3)));
-    const wet = w.water(x, z);
-    if (wet !== null && !fly) y = K.wade ? max(y, wet - 0.16 * this.scale) : max(y, wet);
     if (fly) {
       const vx = (x - this.x) / max(dt, 1e-3),
         vz = (z - this.z) / max(dt, 1e-3),
@@ -588,11 +588,11 @@ export class Beast {
             this.y / this.scale,
             this.z / this.scale,
             this.yaw,
-            (a, b) => w.ground(a * this.scale, b * this.scale, y) / this.scale,
+            (a, b) => this.floor(a, b, w),
           ));
       const to = v ? atan2(-dz, dx) : I.yaw,
         e = turnTo(to - this.yaw);
-      this.w = cl(e * 5, -5, 5);
+      this.w = cl(e * 5, -t.turn * 0.6, t.turn * 0.6);
       this.yaw = turnTo(this.yaw + this.w * dt);
       this.v = v * cl(1.2 - abs(e));
       ((this.x += cos(this.yaw) * this.v * dt), (this.z -= sin(this.yaw) * this.v * dt));
