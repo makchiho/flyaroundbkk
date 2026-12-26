@@ -20,11 +20,29 @@ const set = (...a) => new Set(a),
     aK: { soft: set(K.lamp, K.sheet), metal: set(K.steel, K.step, K.comb, K.roof) },
   },
   // names of shapes that are only light, water or air
-  AIR = /\b(sunbeams?|ripples?|fountains?|names|glow|water|crowds?|sky|rain|dust|smoke|turf|far)\b/;
+  AIR = /\b(sunbeams?|ripples?|fountains?|names|glow|water|crowds?|sky|rain|dust|smoke|turf)\b/;
+// what stands in for a place seen from afar only gives its ground: its gates are often closed. The near one follows in time
+const FAR = /\bfar\b/;
 export const stat = { shapes: 0, tris: 0, walls: 0, floors: 0, waiting: 0, list: [] };
 let number = 0;
+// Many places are there twice, a plain one for the distance and a fine one, and only show one of them: that is the one that counts
+const seen = []; // { id, mesh, put, box, on }
+let since = 0;
+export function update(x, z) {
+  if (++since < 12) return;
+  since = 0;
+  const X = x + O.x,
+    Z = z + O.z;
+  for (const s of seen) {
+    const [x0, , z0, x1, , z1] = s.box;
+    if (Math.max(x0 - X, X - x1, z0 - Z, Z - z1) > 120 || s.mesh.visible === s.on) continue;
+    s.on = !s.on;
+    if (s.on) s.put();
+    else solid.remove(s.id);
+  }
+}
 // g: the geometry; flat: ground, only its level faces count
-function shape(g, name = '', { flat = false } = {}) {
+function shape(g, name = '', { flat = false, mesh = null } = {}) {
   const P = g.attributes.position;
   if (g.isInstancedBufferGeometry || !P?.array?.length || P.isInterleavedBufferAttribute || P.itemSize !== 3 || AIR.test(name))
     return;
@@ -41,13 +59,15 @@ function shape(g, name = '', { flat = false } = {}) {
     names = READ.aK;
   }
   // the shape hands its corners over when it is uploaded, which can be before its turn comes
-  const soup = new Soup(P.array.slice(), g.index?.array?.slice() ?? null, kinds, names, flat);
+  const soup = new Soup(P.array.slice(), g.index?.array?.slice() ?? null, kinds, names, flat || FAR.test(name));
   let gone = false;
   const watch = (g) =>
     g.addEventListener('dispose', () => {
       if (g.heir) return watch(g.heir); // only packed better, see thin() in js/engine.js
       gone = true;
       solid.remove(id);
+      const i = seen.findIndex((s) => s.id === id);
+      if (i >= 0) seen.splice(i, 1);
     });
   watch(g);
   stat.waiting++;
@@ -62,7 +82,9 @@ function shape(g, name = '', { flat = false } = {}) {
     stat.walls += s.walls.length / 6;
     stat.floors += s.floors.length / 9;
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
-    solid.add(id, { ...s, x: -O.x, z: -O.z }); // in Bangkok's metres, wherever the scene is measured from
+    const put = () => solid.add(id, { ...s, x: -O.x, z: -O.z }); // in Bangkok's metres, wherever the scene is measured from
+    put();
+    if (mesh) seen.push({ id, mesh, put, box: s.box, on: true });
   };
   // it belongs to the place that is being built, so that far ones wait
   later(work);

@@ -11,7 +11,7 @@
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
-import { stat as shapes } from './places.js';
+import { stat as shapes, update as shown } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as whistle from './whistle.js';
@@ -398,6 +398,7 @@ export function update(dt) {
   play.read?.(dt);
   around?.update();
   const { me } = play;
+  shown(me.x, me.z);
   solid.near(me.x, me.z);
   near = [];
   whistle.update(play.paused ? 0 : Math.min(dt, 0.1), me);

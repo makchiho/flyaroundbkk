@@ -134,7 +134,10 @@ export async function made(names = [], { hero = false, walk = false, blocks = nu
       for (let i = 0; jobs.length && i < 1e5; i++) runJobs(50, null, false);
     };
   const { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR } = E;
-  (await import('../../js/trees.js')).initTrees({ mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR }, false);
+  (await import('../../js/trees.js')).initTrees(
+    { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
+    false,
+  );
   if (!hero) globalThis.location = new URL(root + 'index.html?still&lite&blocks=none');
   await H.init(ctx);
   if (walk) await (await import('../../js/mod/skywalk.js')).init(ctx);
@@ -149,8 +152,9 @@ export async function made(names = [], { hero = false, walk = false, blocks = nu
     // some begin their fine parts when the eye is near
     const eye = new Vector3(s.at[0], 2, -s.at[1]);
     for (let i = 0; i < 40; i++) {
-      from(n, () => s.update?.(0.03, eye));
+      from(n, () => s.update?.(0.1, eye));
       work();
+      places.update(eye.x, eye.z);
     }
   }
   return { E, solid, places, H, sites };

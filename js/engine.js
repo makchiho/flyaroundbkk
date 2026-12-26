@@ -472,10 +472,10 @@ export const PULL = 0.0045; // roads on hilly ground are drawn this share of the
 // Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
 const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
   stay = (...a) => {
-    const [g, , sm, ro = 0, name] = a;
-    if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
-    const o = add(...a);
+    const [g, , sm, ro = 0, name] = a,
+      o = add(...a);
     here(o.a, o.b);
+    if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
     return o;
   };
 export { here, stay, slide, settled };
