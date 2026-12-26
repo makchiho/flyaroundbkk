@@ -6,6 +6,10 @@ import { hooks } from './hooks.js';
 import { O } from './land/frame.js';
 import { land } from './land/index.js';
 import { EDGE } from './place.js';
+import { veil } from './veil.js';
+const FAR = 60000, // from here on a journey goes through the clouds
+  UP = 13000, // how high they are above what is looked at
+  OUT = 7000; // and how far the way leads before and after
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
   ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export class Controls {
@@ -27,6 +31,7 @@ export class Controls {
     this.pilot = null;
     this.mix = null;
     this.fov = 0;
+    this.there = () => true; // whether the picture of a new place is complete enough to be seen, see js/main.js
     hooks.shift.push((dx, dz) => {
       for (const p of [this.t, this.g, this.fly?.a, this.fly?.b, this.mix?.p])
         if (p) {
@@ -133,6 +138,11 @@ export class Controls {
     this.idle = 0;
     if (this.fly) {
       const f = this.fly;
+      if (f.far) {
+        // not to be left hanging in the clouds
+        if (f.t < 1) f.jump = true;
+        return;
+      }
       this.fly = null;
       this.g = { ...this.now() };
       f.end?.(false);
@@ -189,6 +199,11 @@ export class Controls {
     dy = ((((dy + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
     b.yaw = a.yaw + dy;
     const L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (this.fly?.far) veil(0);
+    if (L > FAR) {
+      this.tour = null;
+      return (this.fly = { a, b, far: [(b.x - a.x) / L, (b.z - a.z) / L], low: this.low, t: 0, wait: 0 });
+    }
     this.fly = {
       a,
       b,
@@ -200,6 +215,52 @@ export class Controls {
     };
     this.tour = null;
     return this.fly;
+  }
+  /** A long journey: t 0..1 the climb, 1..2 the descent, and between them the time it takes until the other place is there */
+  journey(dt) {
+    const g = this.g,
+      f = this.fly,
+      { a, b } = f,
+      mix = (p, q, k) => p + (q - p) * k;
+    if (f.t < 1) {
+      f.t = f.jump ? 1 : Math.min(1, f.t + dt / 2.6);
+      const e = f.t * f.t * (3 - 2 * f.t),
+        way = OUT * f.t * f.t;
+      Object.assign(g, { x: a.x + f.far[0] * way, z: a.z + f.far[1] * way, y: a.y * (1 - e), yaw: mix(a.yaw, b.yaw, e * 0.5) });
+      g.d = Math.exp(mix(Math.log(a.d), Math.log(Math.max(UP, a.d)), e));
+      g.pit = mix(a.pit, Math.max(0.6, Math.min(a.pit, 1.2)), e);
+      veil((f.t - 0.45) / 0.5);
+      this.low = f.low;
+      if (f.t === 1) {
+        Object.assign(g, { x: b.x - f.far[0] * OUT, z: b.z - f.far[1] * OUT, d: UP });
+        this.low = 0;
+      }
+      return this.set(g);
+    }
+    // inside the cloud, over the other place: the files come for where the journey ends
+    if (f.t === 1) {
+      f.wait += dt;
+      Object.assign(g, { x: b.x, z: b.z, y: b.y, d: b.d, yaw: b.yaw, pit: b.pit });
+      this.low = land.at(b.x, b.z);
+      this.set(g);
+      veil(1);
+      if (f.wait < 0.4 || (f.wait < 5 && !this.there())) return;
+      f.to = land.at(b.x, b.z);
+    }
+    f.t = Math.min(2, f.t + Math.min(dt, 0.05) / 2.8);
+    const k = f.t - 1,
+      e = 1 - (1 - k) ** 3,
+      way = OUT * (1 - e);
+    Object.assign(g, { x: b.x - f.far[0] * way, z: b.z - f.far[1] * way, y: b.y, yaw: mix(mix(a.yaw, b.yaw, 0.5), b.yaw, e) });
+    g.d = Math.exp(mix(Math.log(Math.max(UP, b.d)), Math.log(b.d), e));
+    g.pit = mix(Math.max(0.6, b.pit), b.pit, e);
+    this.low = f.to;
+    this.set(g);
+    veil(1 - k / 0.4);
+    if (f.t < 2) return;
+    veil(0);
+    this.fly = null;
+    f.end?.(true);
   }
   update(dt) {
     const g = this.g;
@@ -213,6 +274,7 @@ export class Controls {
     this.settle(dt);
   }
   move(dt) {
+    if (this.fly?.far) return this.journey(dt);
     const g = this.g;
     if (this.fly) {
       const f = this.fly;

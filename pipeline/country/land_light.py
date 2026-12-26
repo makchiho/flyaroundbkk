@@ -58,6 +58,60 @@ def haze(rgbn, cover):
     return blue[..., None] * SHARE
 
 
+def woods(rgbn, cover, veil):
+    """The usual colour of woods round every place (some 8 km), haze taken off: red, green, blue, near infrared, on the same 2.5 km grid."""
+    k = 16
+    rows, cols = (n // k for n in cover.shape)
+    m = (np.isin(cover, (10, 95)) & (rgbn[..., 0] > 0))[: rows * k, : cols * k].astype("f4")
+    n = cv2.resize(m, (cols, rows), interpolation=cv2.INTER_AREA)
+    out = np.zeros((rows, cols, 4), "f4")
+    for b in range(4):
+        v = cv2.resize(rgbn[: rows * k, : cols * k, b].astype("f4") * m, (cols, rows), interpolation=cv2.INTER_AREA)
+        near, far = ((cv2.GaussianBlur(v, (0, 0), s) + 1e-7 * v.sum() / n.sum()) / (cv2.GaussianBlur(n, (0, 0), s) + 1e-7) for s in (3, 25))
+        t = np.clip(cv2.GaussianBlur(n, (0, 0), 3) / 0.04, 0, 1)
+        out[..., b] = near * t + far * (1 - t) - (veil[..., b] if b < 3 else 0)
+    return out
+
+
+def glare(red, blue, nir):
+    """Water swallows near infrared: what comes back all the same is cloud, haze or glitter, and lies on the other colours too. Muddy water
+    gives some back itself; it is redder than blue."""
+    return 0.8 * np.clip(nir - 160, 0, 1100) * np.clip((blue / np.maximum(red, 1) - 0.8) / 0.25, 0, 1)
+
+
+def waters(rgbn, cover, veil):
+    """The colour of open water on a grid of 625 m, haze taken off. Where the satellites took no pictures of the sea, and far out, where only
+    leftovers of clouds would show, it is the usual colour of deep water; the shallows keep theirs."""
+    k = 4
+    rows, cols = (n // k for n in cover.shape)
+    small = lambda a: cv2.resize(a[: rows * k, : cols * k].astype("f4"), (cols, rows), interpolation=cv2.INTER_AREA)
+    blur = lambda a, s: cv2.GaussianBlur(a, (0, 0), s)
+    wet = np.isin(cover, (0, 80)).astype("u1")
+    shore = cv2.distanceTransform(wet, cv2.DIST_L2, 5) * STEP
+    nir = rgbn[..., 3]
+    seen = (cv2.erode(wet, np.ones((3, 3), "u1")) & (rgbn[..., 0] > 0) & (nir < 1500)).astype("f4")
+    best = (seen > 0) & (shore > 9000) & (nir < 160)
+    deep = np.array([np.median(rgbn[..., b][best][::7]) for b in range(3)], "f4") + np.array([40, 60, 60], "f4")
+    seen /= 1 + (np.clip(nir.astype("f4") - 160, 0, None) / 300) ** 2
+    n = small(seen)
+    off = cv2.resize(veil, (cols, rows), interpolation=cv2.INTER_LINEAR)
+    shore = small(shore)
+    far = np.clip((shore - 2000) / 9000, 0, 1)
+    far = blur(far * far * (3 - 2 * far), 2)
+    gap = np.clip(blur(small((rgbn[..., 0] == 0) & (wet > 0)), 6) / 0.25, 0, 1)
+    out = np.zeros((rows, cols, 3), "f4")
+    lies = glare(rgbn[..., 0].astype("f4"), rgbn[..., 2].astype("f4"), nir.astype("f4"))
+    for b in range(3):
+        v = small((rgbn[..., b] - lies) * seen) - off[..., b] * n
+        near, mid = (blur(v, s) / np.maximum(blur(n, s), 1e-4) for s in (1.2, 6))
+        t = np.clip(blur(n, 1.2) / 0.25, 0, 1) * (1 - gap)
+        c = near * t + mid * (1 - t)
+        sure = np.clip(blur(n, 6) / 0.12, 0, 1) * (1 - gap)
+        c = np.maximum(c * sure + deep[b] * (1 - sure), 0.55 * deep[b])
+        out[..., b] = c + (deep[b] - c) * far
+    return out, deep
+
+
 def run(path, say):
     if path.exists():
         z = np.load(path)
@@ -66,7 +120,9 @@ def run(path, say):
         rgbn, cover = picture()
     say("small picture of the country:", rgbn.shape)
     h = haze(rgbn, cover)
-    np.savez(path, rgbn=rgbn, cover=cover, haze=h.astype("f4"))
+    sea, deep = waters(rgbn, cover, h)
+    np.savez(path, rgbn=rgbn, cover=cover, haze=h.astype("f4"), woods=woods(rgbn, cover, h), waters=sea.round().astype("u2"))
+    say("deep water:", deep.round().tolist())
     say("haze, red green blue:", np.percentile(h[h[..., 2] > 1], [5, 50, 95], axis=0).round().tolist())
 
 

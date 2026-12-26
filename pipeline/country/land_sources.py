@@ -21,8 +21,8 @@ os.environ.setdefault("GDAL_HTTP_MULTIRANGE", "YES")
 os.environ.setdefault("GDAL_HTTP_MERGE_CONSECUTIVE_RANGES", "YES")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
 os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "2")
-os.environ.setdefault("GDAL_CACHEMAX", "256")
-os.environ.setdefault("CPL_VSIL_CURL_CACHE_SIZE", "33554432")
+os.environ.setdefault("GDAL_CACHEMAX", "64")
+os.environ.setdefault("CPL_VSIL_CURL_CACHE_SIZE", "16777216")
 
 ORIGIN = (665500, 1520000)  # UTM 47N of the point 0, 0 of the country
 TILE = 20000  # metres, one land tile
@@ -63,6 +63,32 @@ class Grid:
         return r, c, lon, lat
 
 
+class Opened:
+    """Files stay open from tile to tile: opening one over the net costs as much as reading a piece of it."""
+
+    def __init__(self, most=24):
+        self.idle, self.most, self.lock = [], most, threading.Lock()
+
+    def read(self, address, bands, window, **how):
+        key, d = (address, *how.items()), None
+        with self.lock:
+            for i in range(len(self.idle) - 1, -1, -1):
+                if self.idle[i][0] == key:
+                    d = self.idle.pop(i)[1]
+                    break
+        d = d or rasterio.open(address, **how)
+        a = d.read(bands, window=window)
+        with self.lock:
+            self.idle.append((key, d))
+            old = self.idle.pop(0)[1] if len(self.idle) > self.most else None
+        if old:
+            old.close()
+        return a
+
+
+OPENED = Opened()
+
+
 class Raster:
     """A layer cut into squares of whole degrees. where: function (lon, lat of the south-west corner) -> address."""
 
@@ -79,8 +105,7 @@ class Raster:
         for left in (3, 2, 1, 0):
             try:
                 more = {"overview_level": int(math.log2(self.overview)) - 1} if self.overview > 1 else {}
-                with rasterio.open("/vsicurl/" + url, **more) as d:
-                    return d.read(self.bands, window=window)
+                return OPENED.read("/vsicurl/" + url, self.bands, window, **more)
             except rasterio.errors.RasterioIOError as e:
                 text = str(e)
                 if "404" in text or "does not exist" in text or "403" in text:
@@ -134,18 +159,27 @@ class Raster:
         if full is None:
             return None
         # position of every point in pixels of that window; -0.5 because a pixel's value stands for its middle
-        every = float(r[1] - r[0])
         X = ((lon + self.shift) * self.per - px0 - 0.5).astype("f4")
         Y = ((-lat + self.shift) * self.per - py0 - 0.5).astype("f4")
-        rows, cols = grid.shape
-        R, C = np.meshgrid(np.arange(rows, dtype="f4") / every, np.arange(cols, dtype="f4") / every, indexing="ij")
+        return resample(full, X, Y, float(r[1] - r[0]), grid.shape, how)
+
+
+def resample(full, X, Y, every, shape, how, strip=256):
+    """Layers (bands, rows, columns) at positions given for every so many points; strip by strip, to keep memory small."""
+    rows, cols = shape
+    full = [band if band.dtype in (np.uint8, np.uint16, np.float32) else band.astype("f4") for band in full]
+    out = np.empty((rows, cols, len(full)) if len(full) > 1 else (rows, cols), full[0].dtype)
+    for a in range(0, rows, strip):
+        n = min(strip, rows - a)
+        R, C = np.meshgrid(np.arange(a, a + n, dtype="f4") / every, np.arange(cols, dtype="f4") / every, indexing="ij")
         mx, my = (cv2.remap(q, C, R, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for q in (X, Y))
-        del R, C
-        layers = []
-        for band in full:
-            src = band if band.dtype in (np.uint8, np.uint16, np.float32) else band.astype("f4")
-            layers.append(cv2.remap(src, mx, my, how, borderMode=cv2.BORDER_REPLICATE))
-        return layers[0] if len(layers) == 1 else np.stack(layers, -1)
+        for i, band in enumerate(full):
+            v = cv2.remap(band, mx, my, how, borderMode=cv2.BORDER_REPLICATE)
+            if len(full) > 1:
+                out[a : a + n, :, i] = v
+            else:
+                out[a : a + n] = v
+    return out
 
 
 def ns(lat):
@@ -186,25 +220,35 @@ SWIR = Raster(_cover("swir"), 1, 6000, empty=255)
 
 
 class Trees:
-    """Height of the woods, 30 m: one file for all of southern Asia, stored line by line."""
+    """Height of the woods, 30 m. The source is one file for all of southern Asia stored line by line, so the part for the country is copied into
+    tiles first."""
 
     URL = "https://glad.geog.umd.edu/Potapov/Forest_height_2019/Forest_height_2019_SASIA.tif"
-    lock = threading.Lock()
-    file = None
+    BOX = (96.4, 4.6, 106.4, 21.4)
+    path = None
+
+    @classmethod
+    def fetch(cls, path):
+        cls.path = path
+        if path.exists():
+            return
+        part = path.with_suffix(".part")
+        with rasterio.open("/vsicurl/" + cls.URL) as d:
+            w = d.window(*cls.BOX).round_offsets().round_lengths()
+            how = {"driver": "GTiff", "width": w.width, "height": w.height, "count": 1, "dtype": "uint8", "crs": d.crs, "transform": d.window_transform(w)}
+            with rasterio.open(part, "w", **how, tiled=True, blockxsize=512, blockysize=512, compress="deflate", zlevel=3) as o:
+                for r in range(0, w.height, 1024):
+                    n = min(1024, w.height - r)
+                    a = d.read(1, window=Window(w.col_off, w.row_off + r, w.width, n))
+                    o.write(np.where(a > 60, 0, a).astype("u1"), 1, window=Window(0, r, w.width, n))
+        part.rename(path)
 
     @classmethod
     def on(cls, grid):
-        _, _, lon, lat = grid.nodes()
-        with cls.lock, rasterio.open("/vsicurl/" + cls.URL) as d:
-            inv = ~d.transform
-            x0, y0 = inv * (lon.min(), lat.max())
-            x1, y1 = inv * (lon.max(), lat.min())
-            w = Window(math.floor(x0) - 2, math.floor(y0) - 2, math.ceil(x1 - x0) + 5, math.ceil(y1 - y0) + 5)
-            a = d.read(1, window=w)
-        a = np.where(a > 60, 0, a).astype("f4")
-        r, c, lon, lat = grid.nodes()
-        X = ((lon - d.transform.c) / d.transform.a - w.col_off - 0.5).astype("f4")
-        Y = ((lat - d.transform.f) / d.transform.e - w.row_off - 0.5).astype("f4")
-        every = float(r[1] - r[0])
-        R, C = np.meshgrid(np.arange(grid.rows, dtype="f4") / every, np.arange(grid.cols, dtype="f4") / every, indexing="ij")
-        return cv2.remap(a, cv2.remap(X, C, R, cv2.INTER_LINEAR), cv2.remap(Y, C, R, cv2.INTER_LINEAR), cv2.INTER_LINEAR)
+        r, _, lon, lat = grid.nodes()
+        with rasterio.open(cls.path) as d:
+            t = d.transform
+            x, y = (lon - t.c) / t.a - 0.5, (lat - t.f) / t.e - 0.5
+            w = Window(max(0, math.floor(x.min()) - 2), max(0, math.floor(y.min()) - 2), math.ceil(np.ptp(x)) + 5, math.ceil(np.ptp(y)) + 5)
+            a = d.read(1, window=w).astype("f4")
+        return resample([a], (x - w.col_off).astype("f4"), (y - w.row_off).astype("f4"), float(r[1] - r[0]), grid.shape, cv2.INTER_LINEAR)

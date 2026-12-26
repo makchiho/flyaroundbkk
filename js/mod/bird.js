@@ -13,6 +13,7 @@ import * as solid from '../bird/solid.js';
 import * as F from '../bird/flight.js';
 import { hold, LEG } from '../bird/body.js';
 import * as draw from '../bird/draw.js';
+import { hooks } from '../hooks.js';
 const { sin, cos, max, min, abs, exp, PI, hypot, atan2, asin } = Math,
   V3 = THREE.Vector3,
   cl = (x, a, b) => max(a, min(b, x)),
@@ -46,6 +47,7 @@ const cam = {
   look: new V3(),
   far: 40,
 };
+hooks.shift.push((dx, dz) => ((cam.look.x += dx), (cam.look.z += dz)));
 const v = new V3(),
   w = new V3(),
   P = new V3();
@@ -89,7 +91,7 @@ function follow(dt, snap) {
     c.position.x += s * (sin(cam.t * 7.3) + sin(cam.t * 11.9 + 2)) * 0.5;
     c.position.y += s * (sin(cam.t * 8.7 + 1) + sin(cam.t * 13.1)) * 0.5;
   }
-  c.position.y = max(c.position.y, 0.9);
+  c.position.y = max(c.position.y, solid.ground(c.position.x, c.position.z) + 0.9);
   // look past it, further ahead the faster it goes
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
   w.copy(P).addScaledVector(v, -ahead);
@@ -107,13 +109,13 @@ function follow(dt, snap) {
 function focus(C) {
   const c = E.camera.position,
     S = F.S;
-  let near = max(c.y - 1, 2);
+  let near = max(c.y - solid.ground(c.x, c.z) - 1, 2);
   for (let i = 0; i < 8; i++) near = min(near, solid.free(c.x, c.y, c.z, cos((i * PI) / 4), 0, sin((i * PI) / 4), 60, 0.3) + 0.6);
   const d = cl(near * 6, 9, 420);
   if (d > cam.far * 1.7 || d < cam.far * 0.6) cam.far = d;
   E.camera.getWorldDirection(w);
   C.t.copy(c).addScaledVector(w, cl(cam.far, 30, 160));
-  C.t.y = max(C.t.y, 0);
+  C.t.y = max(C.t.y, solid.ground(C.t.x, C.t.z));
   C.d = cam.far;
   // The lens focuses on the city around, not on the tuk-tuk, which is drawn sharp anyway: closer in when the street is close, and
   // with half the blur, because everything here is meant to be looked at.
@@ -134,11 +136,16 @@ export function enter({ auto = false, fresh = false } = {}) {
     C.hold?.(fresh ? 0 : 1.5); // ease over from wherever the camera is now
     c.getWorldDirection(w);
     const yaw = atan2(-w.x, -w.z),
-      lowest = max(solid.top(c.position.x, c.position.z), 0) + 26;
+      floor = solid.ground(c.position.x, c.position.z);
+    let lowest = solid.top(c.position.x, c.position.z) + 26;
     P.copy(c.position).addScaledVector(w, 9);
     // from far out over the map, start at what was being looked at
-    if (c.position.y > 620) P.set(C.t.x + sin(yaw) * 420, 240, C.t.z + cos(yaw) * 420);
-    P.y = cl(P.y, lowest, 620);
+    if (c.position.y > floor + 620) {
+      P.set(C.t.x + sin(yaw) * 420, 0, C.t.z + cos(yaw) * 420);
+      P.y = solid.ground(P.x, P.z) + 240;
+      lowest = P.y;
+    }
+    P.y = cl(P.y, lowest, max(lowest, floor + 620));
     F.start(P, yaw, 16, cl(asin(w.y), -0.4, 0.1));
     on = draw.bird.on = true;
     C.pilot = pilot;
@@ -173,7 +180,7 @@ export function leave() {
   c.getWorldDirection(w);
   // carry on looking the same way, from higher up and further back, clear of the roofs
   const pit = cl(-asin(cl(w.y, -1, 1)), 0.5, 1.2),
-    d = cl(c.position.y * 3.4, 340, 1400),
+    d = cl((c.position.y - solid.ground(c.position.x, c.position.z)) * 3.4, 340, 1400),
     yaw = atan2(-w.x, -w.z);
   C.set({ x: c.position.x - sin(yaw) * d * 0.6, z: c.position.z - cos(yaw) * d * 0.6, y: 0, d, yaw, pit });
   refocus();

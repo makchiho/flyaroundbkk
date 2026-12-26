@@ -16,7 +16,8 @@ registerHooks({
       : next(name, ctx),
 });
 const { dressFor, whoIs, read } = await import('../../js/th/folk/cast.js'),
-  { dress } = await import('../../js/traffic/wardrobe.js');
+  { dress } = await import('../../js/traffic/wardrobe.js'),
+  { fit, light } = await import('../../js/th/folk/fit.js');
 let n = 0;
 const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
 
@@ -144,5 +145,26 @@ test('those who look alike from afar are who they say they are', () => {
     assert.equal(whoIs(dressFor(roller(i + 1), 'monk'), 0, 0.2, 'monk').role, 'monk');
     assert.equal(whoIs(dressFor(roller(i + 1), 'win'), 0, 0.2, null).role, 'win');
   }
+});
+test('close up they wear what they wore from afar, and a child is never fitted', () => {
+  let some = 0,
+    all = 0;
+  for (let i = 0; i < 3000; i++) {
+    for (const row of [dress(roller(i + 1), 'child'), dressFor(roller(i + 1), 'school')])
+      assert.equal(fit(row, 0, whoIs(row, 0, i / 3000)), null);
+    const row = dress(roller(i + 1), ['walk', 'stand', 'win', 'cart'][i % 4]),
+      who = whoIs(row, 0, (i + 0.5) / 3000);
+    if (!who.close) continue;
+    all++;
+    const f = fit(row, 0, who);
+    if (!f) continue;
+    some++;
+    assert.ok(f.look.top && f.look.legs && f.sheet.every(Number.isFinite));
+    const c = light(row[4]);
+    for (let e = 0; e < 3; e++) assert.ok(Math.abs(f.sheet[4 * 4 + e] - c[e]) < 1e-6, 'colour of the shirt');
+    assert.ok(f.tall > 1.4 && f.tall < 2, 'height ' + f.tall);
+    assert.equal(fit(row, 0, who).key, f.key);
+  }
+  assert.ok(some / all > 0.85, `dressed ${some} of ${all}`);
 });
 console.log(n, 'groups of checks passed');
