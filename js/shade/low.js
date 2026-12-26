@@ -377,6 +377,8 @@ vec3 soffit(vec2 q, float k, float st, float s, vec4 dim, float dist) {
   // the board along the edge gives the roof its thickness
   return mix(c * raft, sheets ? ink * .85 : vec3(.52, .47, .40), smoothstep(.13 + w * .5, .13 - w * .5, e));
 }
+// what forty years of sun leave of the colour of timber: boards() in js/th/houses/shade.js in the middle
+vec3 greyed(vec3 a) { return mix(a, vec3(dot(a, vec3(.4, .45, .15))) * vec3(1.05, 1., .95) + .035, .30); }
 vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, vec3 rc, float dist) {
   vec2 w = vec2(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))) + 1e-4;
   float hs = h11(s * 57.), y = v - dim.z, top = dim.w * (1. - abs(u) * 2. / dim.y) - y, fine = 1. - smoothstep(120., 320., dist);
@@ -385,7 +387,7 @@ vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, ve
   vec3 a;
   if (plank) {
     float b = (k > .5 && h11(s * 77.) >= .3 ? v : u) / .19, id = floor(b);
-    a = timber(h11(k < .5 ? s * 23. : s * 5.1)) * (.72 + .5 * h11(id + s * 17.)) * (.8 + .4 * ns(vec2(u * .3, v * .4)).r);
+    a = greyed(timber(h11(k < .5 ? s * 23. : s * 5.1)) * (.72 + .5 * h11(id + s * 17.))) * (.8 + .4 * ns(vec2(u * .3, v * .4)).r);
     a *= 1. - .5 * pulse(b, 0., .12, max(w.x, w.y) / .19) * mix(.3, 1., fine);
   } else if (shack || (k > 4.5 && k < 5.5)) {
     vec3 col = shack ? vec3(.40, .38, .35) : hs < .45 ? vec3(.56, .57, .56) : hs < .60 ? vec3(.24, .36, .46) : hs < .74 ? vec3(.30, .44, .34) : hs < .88 ? vec3(.62, .58, .48) : vec3(.50, .27, .19);
@@ -802,7 +804,8 @@ vec3 below(vec2 p, vec2 d, float bw, float h, float dp, vec2 w, float s, out flo
   vec2 g = p + d * min(t, dp);
   float n = ns(vec2(g.x * .31 + s * 7., min(t, dp) * .31)).r, open_ = exp(-min(t, dp) * .28) + exp(-max(dp - t, 0.) * .4);
   vec3 c = d.y < 0. ? vec3(.30, .23, .16) * (.7 + .6 * n) * (uSkyCol * .34 * open_) : vec3(.12, .085, .06) * uSkyCol * .30 * open_;
-  vec3 out_ = mix(vec3(.16, .20, .10), vec3(.55, .60, .55), smoothstep(-.05, .25, d.y)) * (uSkyCol * .5 + uSunCol * .05);
+  // behind the house the sun is on the yard again, and what stands on it
+  vec3 out_ = mix(vec3(.21, .21, .12) * (uSkyCol * .7 + uSunCol * max(uSun.y, 0.) * .7), vec3(.55, .60, .55) * uSkyCol * .7, smoothstep(-.01, .10, d.y));
   c = t < dp ? c : out_;
   float x2 = p.x + d.x * dp, x1 = p.x + d.x * dp * .5;
   c = mix(c, vec3(.05, .04, .03) * uSkyCol, pulse(x2 / bw + .04, 0., .07, w.x * 2. / bw) * step(dp, t));
@@ -851,6 +854,7 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
     float b = (upright ? u : v) / .19, id = floor(b);
     vec3 tm = timber(h11(s * 5.1));
     a = tm * (.72 + .5 * h11(id + s * 17.)) * (.76 + .48 * ns(upright ? vec2(u * 1.9, v * .12 + id * .37) : vec2(u * .12 + id * .37, v * 1.9)).r);
+    a = greyed(a);
     a *= 1. - .5 * pulse(b, 0., .12, (upright ? w.x : w.y) / .19) * mix(.3, 1., fine);
     if (shack) {
       float sh = floor(u / .76), r2 = h21(vec2(sh, floor(v / 1.9) + s * 31.));
