@@ -6,7 +6,8 @@ import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { START } from './place.js';
 import { surveyed, outside, inStation, replaced, arch, decked } from './extras/ground.js';
-const { x: GX, y: GY } = CITY.grid;
+const { x: GX, y: GY, ny } = CITY.grid,
+  NORTH = GY + ny * 5000; // beyond it the country's own files know the roads and the water
 const soup = () => ({ p: [], n: [], a: [], i: [] });
 const base = new URL('../data/', import.meta.url).href;
 // a file that not every city has
@@ -81,7 +82,7 @@ async function water() {
           bx = T.x[b],
           by = T.y[b],
           l = Math.hypot(bx - ax, by - ay);
-        if (l < 0.01) continue;
+        if (l < 0.01 || (ay > NORTH && by > NORTH)) continue;
         const w = cell(walls, Math.floor((ax + bx) / 5000) + ',' + Math.floor((ay + by) / 5000)),
           q = w.p.length / 3;
         w.p.push(ax, 0, -ay, bx, 0, -by, ax, -3, -ay, bx, -3, -by);
@@ -112,6 +113,7 @@ async function water() {
     }
     const t = cut ? cut() : earcut(flat, holes);
     for (let j = 0; j < t.length; j += 3) {
+      if ([0, 1, 2].every((k) => flat[t[j + k] * 2 + 1] > NORTH)) continue;
       const x = (flat[t[j] * 2] + flat[t[j + 1] * 2] + flat[t[j + 2] * 2]) / 3,
         y = (flat[t[j] * 2 + 1] + flat[t[j + 1] * 2 + 1] + flat[t[j + 2] * 2 + 1]) / 3,
         c = cell(tops, Math.floor(x / 6000) + ',' + Math.floor(y / 6000));
@@ -158,6 +160,7 @@ async function major() {
       y = T.y.slice(v, v + n),
       q = T.h.slice(v, v + n);
     v += n;
+    if (y[n >> 1] > NORTH) continue;
     const m = n >> 1,
       k = Math.floor((x[m] - GX) / 5000) + '_' + Math.floor((y[m] - GY) / 5000);
     const h = q.some((a) => a > 0) ? Float32Array.from(q, (a) => a / 4) : null;
@@ -231,7 +234,7 @@ async function sky() {
     G = {};
   for (let i = 0; i < T.x.length; i++) {
     if (inStation(T.x[i], T.y[i])) continue;
-    if (hero.at(T.x[i], T.y[i], 4)) continue;
+    if (T.y[i] > NORTH || hero.at(T.x[i], T.y[i], 4)) continue;
     const fx = Math.floor((T.x[i] - GX) / 5000),
       fy = Math.floor((T.y[i] - GY) / 5000);
     (G[fx + '_' + fy] ??= []).push(i);

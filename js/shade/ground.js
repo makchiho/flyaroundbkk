@@ -25,6 +25,9 @@ uniform vec4 uGr, uPh;
 varying vec3 vP;
 void main() {
   if (heroGround(vP.xz)) discard;
+  if (uPh.w > .5) {
+    if (!oldSide(vP.xz)) discard;
+  } else if (!oldSide(vP.xz) && besideOld(vP.xz)) discard;
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;
@@ -39,11 +42,15 @@ void main() {
     a *= mix(1., .62 + .45 * n.r + .32 * m.g, nr);
     a = mix(a, a * vec3(.8, 1.05, .62), g * .5);
   }
+  // Shadows are dark spots among bright roofs. Where all is dark for a hundred metres around it is a wet field or a pond, and stays so
+  vec3 wide = uPh.w > .5 ? textureLod(tPhoto, (vP.xz - uPh.xy) * uPh.z, log2(110. * uPh.z * float(textureSize(tPhoto, 0).x))).rgb
+                         : textureLod(tGround, clamp(u, .0002, .9998), log2(110. * uGr.z * float(textureSize(tGround, 0).x))).rgb;
+  float inTown = smoothstep(.05, .12, dot(pow(wide, vec3(2.2)), vec3(.3, .55, .15)));
   // the photos carry their own shadows: lift dark blue patches to plain concrete, keep the greens
   float lu = dot(a, vec3(.3, .55, .15)), gn = smoothstep(.0, .25, (a.g - max(a.r, a.b)) / (lu + .01));
   a = mix(a, lu * vec3(1.06, 1., .90), smoothstep(-.05, .30, (a.b - a.r) / (lu + .01)) * .85);
-  a = mix(a, vec3(.17, .162, .148) * (.72 + .5 * m.g),
-          smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85));
+  float dark = smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85);
+  a = mix(a, mix(vec3(.062, .074, .040), vec3(.17, .162, .148), inTown) * (.72 + .5 * m.g), dark);
   if (d < 320.) {
     // near the eye the photograph is only a stain on real paving: each patch of town has its own
     float px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))) * .8 + 1e-3, near = 1. - smoothstep(90., 300., d);

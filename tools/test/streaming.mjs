@@ -5,7 +5,7 @@ const { around, own, pretend, past, wanted } = await import('../../js/country.js
   { O, SIDE, geo, leaving, toCountry, toScene } = await import('../../js/land/frame.js');
 pretend({ has: () => true }); // the worst case: something everywhere
 const mid = (k) => k.split('_').map((v, i) => +v * 5000 + [-25500, -30000][i] + 2500);
-assert(own(0, 0) && own(13, 11) && !own(-1, 0) && !own(14, 0) && !own(0, 12));
+assert(own(0, 0) && own(13, 10) && !own(-1, 0) && !own(14, 0) && !own(0, 11));
 // keys of squares on both sides of nought
 const keys = new Set();
 around(-25500, -30000, 4000, (k) => keys.add(k));

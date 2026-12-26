@@ -70,6 +70,7 @@ export const G = {
   uFace: v(new V3()),
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
+  uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
@@ -1557,6 +1558,17 @@ export async function init(canvas, small) {
   P.plain.last = true;
   initLights();
   index = await (await grab('data/index.json')).json();
+  if (country.on) {
+    // what lies beyond the border is the country's now (js/border.js)
+    const inside = (n) => (k) =>
+      own(
+        ...k
+          .replace('o', '')
+          .split('_')
+          .map((q) => Math.floor(q / (k[0] === 'o' ? 1 : n))),
+      );
+    for (const [k, n] of Object.entries({ files: 1, photo: 4, syn: 4, quad: 4 })) index[k] = index[k]?.filter(inside(n));
+  }
   for (const k of index.photo || []) photos.add(k);
   for (const k of index.syn || []) {
     photos.add(k);
@@ -1702,7 +1714,16 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
+    this.u = {
+      uCell: v(new V3(x, z, n * 5000)),
+      tPhoto: noTex,
+      uPh: noPh,
+      uCnt: v(new V3()),
+      uLod: LOD,
+      uAway: away,
+      tNear: noTex,
+      uNear: v(0),
+    };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),

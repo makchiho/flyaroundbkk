@@ -164,6 +164,7 @@ uniform sampler2DShadow tS0, tS1, tS2;
 uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uTx, uBias, uPx3;
 uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is lamplight, height of the ground, of the low ground, heat
+uniform highp vec4 uOld;  // Bangkok's own ground in the scene: west, north, east, south
 uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
@@ -295,5 +296,20 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   if (uFlash > .001)
     c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - rough * .5));
   return c;
+}
+// Bangkok's own ground gives way to the country's over the last 400 m (BLEND of js/border.js), field by field: true where it is Bangkok's.
+// Both grounds ask here, so that one begins exactly where the other ends
+bool oldSide(vec2 p) {
+  vec2 a = min(p - uOld.xy, uOld.zw - p);
+  float e = min(a.x, a.y);
+  if (e <= 0. || e >= 400.) return e > 0.;
+  p += uO;
+  float n = textureLod(tNoise, p * .0021, 0.).r * .6 + textureLod(tNoise, p * .013, 0.).g * .4;
+  return e / 400. > .09 + .82 * smoothstep(.3, .7, n) + (ign() - .5) * .16;
+}
+// near its edge, where the country's ground is as flat as Bangkok's and must have the place to itself
+bool besideOld(vec2 p) {
+  vec2 a = min(p - uOld.xy, uOld.zw - p);
+  return min(a.x, a.y) > -3600.;
 }
 `;

@@ -67,7 +67,6 @@ ${COVER_GLSL}
 ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
-uniform vec4 uOld;
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying vec3 vP, vW;

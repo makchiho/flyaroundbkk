@@ -49,7 +49,6 @@ ${PLACE_GLSL}
 ${SOIL_GLSL}
 ${DEPTH_GLSL}
 ${CUT_GLSL}
-uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
@@ -71,7 +70,7 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
   return mix(soilTex(l, P.xy, s, gx.xy, gy.xy), soilTex(l, P.zy, s, gx.zy, gy.zy), k);
 }
 void main() {
-  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  if (oldSide(vP.xz)) discard;
   vec2 gx = dFdx(vQ), gy = dFdy(vQ);
   vec3 sx = dFdx(vP), sy = dFdy(vP);
   float d = length(uCam - vP), px = max(length(gx), length(gy));

@@ -1,10 +1,11 @@
 // A made-up country, for tests and for as long as a place has no files: hills in the west, a coast in the south, towers of rock in the sea,
 // rivers, paddies on the plain. Same shapes as what js/land/sources.js answers for real places.
 import { noise, clamp, smooth } from './noise.js';
+import { GRID } from '../border.js';
 const ridge = (x, y, k) => 1 - Math.abs(noise(x, y, k));
 // height without water, and what grows there
 function lay(E, N) {
-  const far = Math.max(-25500 - E, E - 44500, -30000 - N, N - 30000, 0) / 1000, // km from Bangkok's old ground
+  const far = Math.max(GRID.west - E, E - GRID.east, GRID.south - N, N - GRID.north, 0) / 1000, // km from Bangkok's old ground
     a = smooth(6, 22, far) * smooth(-0.35, 0.45, noise(E / 26000, N / 26000, 1) + (N > 20000 ? 0.25 : -0.05)),
     big =
       a *

@@ -11,7 +11,7 @@ export const CITY = {
   utm: 47, // zone of the map projection
   south: false, // south of the equator
   origin: [665500, 1520000], // UTM metres, east and north, of the point 0, 0
-  grid: { x: -25500, y: -30000, nx: 14, ny: 12 }, // west and south edge, and how many data files of 5 km there are across and up
+  grid: { x: -25500, y: -30000, nx: 14, ny: 11 }, // west and south edge, and how many data files of 5 km there are across and up
 
   // The opening view: `at` in metres, or `lat` and `lon`. That is all it needs: the tuk-tuk then flies a loop round the place (radius: 450,
   // height: 70 unless given) at nightfall, and who asks for less motion sees it from `d` metres away, `yaw` and `pit` in radians.

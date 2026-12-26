@@ -2,6 +2,7 @@
 // worker that draws (ink-worker.js) and the one that finds ways (desk-worker.js); each keeps what it has read for a while.
 import { table, grab } from '../../data.js';
 import { CITY } from '../../city.js';
+import { own } from '../../border.js';
 import { INK, shown } from './ink.js';
 import { linesOf, mainLines, TILE, WEST, SOUTH } from './roads.js';
 import { mapIndex, mapTile, has, farView } from '../../land/mapfiles.js';
@@ -13,7 +14,7 @@ export const base =
   typeof document === 'undefined' ? new URL('../../../', import.meta.url).href : new URL('./', document.baseURI).href;
 land.setRoot(base + 'th/land/');
 const { grid } = CITY,
-  inTown = (a, b) => a >= 0 && b >= 0 && a < grid.nx && b < grid.ny;
+  inTown = own;
 /** Remembers the last n answers; one that failed may be asked for again */
 export const recall = (n, f) => {
   const M = new Map();
