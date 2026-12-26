@@ -1,9 +1,10 @@
 // Soi dog: the lean, short-haired, long-legged dog of every Thai lane, half a metre at the shoulder.
 import { ss } from '../field.js';
 // The head was drawn on its own; this sets it on the neck, a little larger
-const J = [0.296, 0.612],
-  S = 1.13,
-  h = (x, y, z = 0) => [J[0] + (x - 0.31) * S, J[1] + (y - 0.635) * S, z * S],
+const J = [0.292, 0.61],
+  S = 1.17,
+  SHORT = 0.8, // of the muzzle
+  h = (x, y, z = 0) => [J[0] + (x > 0.39 ? 0.08 + (x - 0.39) * SHORT : x - 0.31) * S, J[1] + (y - 0.635) * S, z * S],
   r = (...a) => a.map((q) => q * S);
 export const dog = {
   id: 'dog',
@@ -27,7 +28,8 @@ export const dog = {
     neck2: ['neck1', 0.245, 0.55, 0],
     head: ['neck2', ...h(0.31, 0.635)],
     jaw: ['head', ...h(0.352, 0.6)],
-    earR: ['head', ...h(0.33, 0.688, 0.033)],
+    earR: ['head', ...h(0.33, 0.682, 0.038)],
+    tipR: ['earR', ...h(0.333, 0.716, 0.051)],
     tail1: ['hips', -0.3, 0.478, 0],
     tail2: ['tail1', -0.365, 0.492, 0],
     tail3: ['tail2', -0.425, 0.53, 0],
@@ -53,19 +55,19 @@ export const dog = {
     b.rod('neck1', [0.12, 0.452, 0], [0.24, 0.54, 0], 0.08, 0.062, { k: 0.07, flat: [[0, 0, 1], 0.84], tag: 2 });
     b.rod('neck2', [0.225, 0.53, 0], [0.297, 0.612, 0], 0.063, 0.055, { k: 0.04, flat: [[0, 0, 1], 0.88], tag: 2 });
     // skull, cheeks, brow, muzzle
-    b.egg('head', h(0.338, 0.652), r(0.056, 0.046, 0.046), [0, -0.1], { k: 0.03, tag: 3 });
-    b.egg('head', h(0.354, 0.63, 0.027), r(0.042, 0.032, 0.025), [0, -0.2], { k: 0.022, tag: 3 }); // jaw muscle
-    b.egg('head', h(0.383, 0.654, 0.02), r(0.024, 0.0155, 0.017), [0.2, -0.3], { k: 0.02, tag: 3 }); // brow
-    b.rod('head', h(0.385, 0.629), h(0.474, 0.612), ...r(0.032, 0.0225), { k: 0.028, flat: [[0, 0, 1], 0.88], tag: 4 }); // upper jaw
+    b.egg('head', h(0.338, 0.652), r(0.055, 0.045, 0.051), [0, -0.1], { k: 0.03, tag: 3 });
+    b.egg('head', h(0.354, 0.628, 0.031), r(0.042, 0.033, 0.025), [0, -0.2], { k: 0.022, tag: 3 }); // jaw muscle
+    b.egg('head', h(0.383, 0.653, 0.024), r(0.024, 0.0155, 0.018), [0.2, -0.3], { k: 0.02, tag: 3 }); // brow
+    b.rod('head', h(0.385, 0.629), h(0.474, 0.612), ...r(0.0345, 0.0245), { k: 0.028, flat: [[0, 0, 1], 0.95], tag: 4 }); // upper jaw
     b.rod('head', h(0.39, 0.642), h(0.477, 0.624), ...r(0.017, 0.013), { k: 0.02, tag: 4 }); // bridge of the nose
-    b.egg('head', h(0.46, 0.608, 0.0095), r(0.026, 0.0175, 0.0135), [0, -0.15], { k: 0.012, tag: 4 }); // lips
-    b.egg('head', h(0.4955, 0.623), r(0.0108, 0.0108, 0.0135), [0, -0.2], { k: 0.005, tag: 5 }); // nose
-    b.rod('jaw', h(0.36, 0.602), h(0.46, 0.592), ...r(0.022, 0.0135), { k: 0.01, flat: [[0, 1, 0], 0.8], tag: 6 });
+    b.egg('head', h(0.457, 0.609, 0.0125), r(0.027, 0.0185, 0.0145), [0, -0.15], { k: 0.012, tag: 4 }); // lips
+    b.egg('head', h(0.495, 0.623), r(0.0105, 0.0112, 0.0145), [0, -0.2], { k: 0.005, tag: 5 }); // nose
+    b.rod('jaw', h(0.36, 0.602), h(0.46, 0.592), ...r(0.025, 0.0155), { k: 0.01, flat: [[0, 1, 0], 0.8], tag: 6 });
     // the slit of the mouth, eye sockets, nostrils
-    b.rod('head', h(0.41, 0.5985, 0.032), h(0.485, 0.602, 0.014), 0.0018, 0.0018, { cut: true, k: 0.004 });
-    b.egg('head', h(0.401, 0.6435, 0.0345), r(0.0115, 0.008, 0.008), [0.5, -0.1], { cut: true, k: 0.008 });
+    b.rod('head', h(0.408, 0.598, 0.036), h(0.485, 0.602, 0.017), 0.0018, 0.0018, { cut: true, k: 0.004 });
+    b.egg('head', h(0.4015, 0.6435, 0.0385), r(0.0115, 0.008, 0.008), [0.5, -0.1], { cut: true, k: 0.008 });
     b.egg('head', h(0.5045, 0.6225, 0.0068), r(0.004, 0.0032, 0.0026), [0.6], { cut: true, k: 0.003 });
-    b.egg('head', h(0.328, 0.686, 0.032), r(0.02, 0.016, 0.014), [0, 0], { k: 0.02, tag: 7 }); // root of the ear
+    b.egg('head', h(0.33, 0.681, 0.0385), r(0.02, 0.014, 0.014), [0, 0], { k: 0.02, tag: 7 }); // root of the ear
     // tail
     b.chain(['tail1', 'tail2', 'tail3', 'tail4'], [[-0.285, 0.472, 0, 0.026], [-0.365, 0.492, 0, 0.0205], [-0.425, 0.53, 0, 0.0185], [-0.462, 0.59, 0, 0.016], [-0.462, 0.655, 0, 0.006]], { k: 0.03, join: 0.008, tag: 8 }); // prettier-ignore
     // foreleg: shoulder blade, upper arm, forearm, pastern, paw
@@ -85,12 +87,17 @@ export const dog = {
     paw(b, 'footR', -0.248, 0.062, 0.93);
   },
   detail: (x, y) => (x > 0.29 && y > 0.55 ? (x > 0.36 ? 16 : 8) : y < 0.045 ? 5 : x < -0.33 ? 2.5 : 1),
-  fur: { n: 5200, len: 0.021, wide: 0.15, lift: 0.1 },
+  fur: { n: 6500, len: 0.017, wide: 0.075, lift: 0.12 },
   paint(x, y, z, { n, tag }) {
     const over = [0, 0, 0]; // saddle, belly, points
-    if (tag > 2 && tag < 8) [x, y, z] = [0.31 + (x - J[0]) / S, 0.635 + (y - J[1]) / S, z / S];
-    let hair = 1,
-      flow = [-1, -0.35, 0.1];
+    if (tag > 2 && tag < 8) {
+      const q = (x - J[0]) / S;
+      [x, y, z] = [q > 0.08 ? 0.39 + (q - 0.08) / SHORT : 0.31 + q, 0.635 + (y - J[1]) / S, z / S];
+    }
+    let hair = 0.55,
+      flow = [-1, -0.35, 0.1],
+      skin,
+      own = 0;
     over[0] = ss(0.4, 0.5, y) * (x < 0.3 ? 1 : 0.4) * ss(-0.1, 0.5, n[1]);
     over[1] = Math.max(
       ss(0.4, 0.33, y) * ss(0.02, -0.75, n[1]) * (y > 0.25 ? 1 : 0),
@@ -98,7 +105,11 @@ export const dog = {
     );
     if (tag === 9 || tag === 10) {
       flow = [-0.1, -1, 0];
-      hair = y < 0.2 ? 0.5 : 0.8;
+      hair = y < 0.2 ? 0.35 : 0.55;
+      if (tag === 10 && y > 0.2 && n[0] < -0.4) hair = 1.4; // the backs of the thighs
+      // elbows and hocks are worn bare by years of lying on concrete
+      const worn = Math.max(1 - Math.hypot(x - 0.088, y - 0.292, z - 0.08) / 0.03, 1 - Math.hypot(x + 0.285, y - 0.145, z - 0.066) / 0.026);
+      if (worn > 0) ((skin = [0.16, 0.13, 0.115]), (own = ss(0, 0.6, worn) * 0.75), (hair *= 1 - own));
       over[1] = Math.max(over[1], ss(0.02, 0.05, 0.075 - z) * 0.6);
     }
     if (tag === 11) {
@@ -109,7 +120,7 @@ export const dog = {
     }
     if (tag === 2) {
       flow = [-0.72, -0.72, 0.1];
-      hair = 1.35;
+      hair = 1.2;
     }
     if (tag === 8) {
       flow = x > -0.42 ? [-1, 0.25, 0] : [-0.3, 1, 0];
@@ -126,22 +137,26 @@ export const dog = {
       hair = 0.22;
       over[2] = tag === 6 ? ss(0.4, 0.45, x) : ss(0.385, 0.455, x);
     }
-    if (tag === 5 || (x > 0.4885 && y > 0.6095)) return { skin: [0.014, 0.012, 0.012], wet: 1, hair: 0 };
+    if (tag === 5 || (x > 0.4885 && y > 0.6095)) return { skin: [0.014, 0.012, 0.012], wet: 1, hair: 0, over: [0, 0, 1] };
     // the dark line of the lips and the rims of the eyes
     const lip = Math.abs(y - (0.597 + (x - 0.408) * 0.06));
-    if (x > 0.402 && x < 0.488 && lip < 0.0042 && tag !== 3) return { skin: [0.02, 0.014, 0.013], hair: 0 };
+    if (x > 0.402 && x < 0.488 && lip < 0.0042 && tag !== 3) return { skin: [0.02, 0.014, 0.013], hair: 0, over: [0, 0, 0.9] };
     if (Math.hypot(x - 0.4015, (y - 0.6435) * 1.25) < 0.0135 && z > 0.02) return { skin: [0.022, 0.016, 0.013], hair: 0 };
     if (tag === 7) {
       flow = [0, 1, 0.2];
-      hair = 0.6;
-      over[2] = 0.25;
+      hair = 0.5;
+      over[2] = 0.2;
     }
-    return { over, hair, flow };
+    return { over, hair, flow, skin, own };
   },
+  // the shadow of the ribs under thin skin, and creases where neck meets shoulder: how far the skin is raised, metres
+  relief: `
+    float rib = smoothstep(.0, .06, b.x + .06) * smoothstep(.16, .08, b.x) * smoothstep(.33, .37, b.y) * smoothstep(.47, .43, b.y);
+    h = .0007 * rib * sin((b.x + (b.y - .4) * .35) * 251.) + .0005 * smoothstep(.05, .0, abs(b.x - .15 - (.5 - b.y) * .3)) * sin((b.x - b.y * .5) * 330.);`,
   extras(F) {
     F.pair(() => {
-      F.eye('head', h(0.4005, 0.6432, 0.0285), 0.0096, [0.72, 0.04, 0.62], [0.12, 0.042, 0.01]);
-      F.ear('earR', [[...h(0.325, 0.678, 0.034), 0.031], [...h(0.329, 0.712, 0.0445), 0.031], [...h(0.336, 0.742, 0.052), 0.0215], [...h(0.35, 0.766, 0.0565), 0.002]], [0.8, -0.1, 0.55], { over: [0.3, 0, 0.45], inside: [0.36, 0.2, 0.15] }); // prettier-ignore
+      F.eye('head', h(0.401, 0.6432, 0.0325), 0.0094, [0.72, 0.04, 0.62], [0.12, 0.042, 0.01]);
+      F.ear(null, [[...h(0.329, 0.67, 0.036), 0.021], [...h(0.329, 0.698, 0.047), 0.0235], [...h(0.334, 0.72, 0.055), 0.017], [...h(0.346, 0.737, 0.06), 0.003]], [0.82, -0.1, 0.5], { over: [0.35, 0, 0.35], inside: [0.3, 0.17, 0.13], ties: (i) => [[i / [9, 5, 3][F.fine] > 0.52 ? 'tipR' : 'earR', 1]] }); // prettier-ignore
       if (F.fine > 1) return;
       F.ink([0.035, 0.03, 0.027], 2);
       for (const [bone, x, z, s] of [

@@ -3,7 +3,8 @@
 //
 // A point: pos 3 floats; nor 4 bytes (normal, share of open sky); col 4 bytes: how much of the saddle, belly and point colours goes over the
 // base colour (four colours that each animal brings along), and the matter; ski 4 bytes: a colour of its own (as square roots) and how much
-// of it covers the coat; bon, wei 4 bytes each; aux 2 floats
+// of it covers the coat; bon, wei 4 bytes each; aux 2 floats;
+// flo 4 bytes: which way the hair lies
 // Matter: 0 skin with its coat: aux.x is how wet it shines   1 eye: aux is where on the ball, seen along the gaze   2 horn, beak, claw
 //         4 a hair of the coat: aux.x runs from 0 at the root to 1 at the tip   6 feather: aux across (-1 to 1) and along
 import { Body, net, tighten, thin, clamp, ss, mix } from './field.js';
@@ -168,6 +169,7 @@ export class Flesh {
     this.bon = [];
     this.wei = [];
     this.aux = [];
+    this.flo = [];
     this.ind = [];
     this.ink([1, 1, 1], 2);
   }
@@ -207,6 +209,7 @@ export class Flesh {
     this.bon.push(...b);
     this.wei.push(...w);
     this.aux.push(u, v);
+    this.flo.push(0, 0, 0, 0);
     return this.pos.length / 3 - 1;
   }
   // rows of points, P[i][j]; f(i, j) -> [u, v]; loop: the last column is the first
@@ -315,6 +318,7 @@ export class Flesh {
         this.wei.push(this.wei[i * 4 + k]);
       }
       this.aux.push(this.aux[i * 2], this.aux[i * 2 + 1]);
+      this.flo.push(this.flo[i * 4], this.flo[i * 4 + 1], -this.flo[i * 4 + 2], 0);
     }
     for (let i = i0; i < i1; i += 3) this.ind.push(this.ind[i] + n, this.ind[i + 2] + n, this.ind[i + 1] + n);
     return this;
@@ -403,6 +407,7 @@ export class Flesh {
       bon: Uint8Array.from(this.bon),
       wei: Uint8Array.from(this.wei),
       aux: Float32Array.from(this.aux),
+      flo: Int8Array.from(this.flo),
       ind: nv < 65536 ? Uint16Array.from(this.ind) : Uint32Array.from(this.ind),
     };
   }
@@ -450,6 +455,10 @@ export function grow(K, levels = [0, 1, 2]) {
       const b = F.bon.splice(-4),
         w = F.wei.splice(-4);
       F.point(p, g, t.wet ?? 0, t.v ?? 0, clamp(ao, 0.08, 1), t.skin ?? null, 0, b, w, t.over ?? null, t.skin ? (t.own ?? 1) : 0);
+      const fl = t.flow || [-1, -0.3, 0],
+        lean = fl[0] * g[0] + fl[1] * g[1] + (fl[2] ?? 0) * (p[2] < 0 ? -1 : 1) * g[2],
+        d = unit([fl[0] - g[0] * lean, fl[1] - g[1] * lean, (fl[2] ?? 0) * (p[2] < 0 ? -1 : 1) - g[2] * lean]);
+      F.flo.splice(-4, 4, ...d.map((q) => Math.round(q * 127)), Math.round(Math.min(1, t.hair ?? 1) * 127));
       roots.push(t);
     }
     F.ind.push(...mesh.I);
@@ -498,7 +507,8 @@ function hairs(F, K, roots) {
       g = d[0] * N[0] + d[1] * N[1] + d[2] * N[2];
     d = unit([d[0] - N[0] * g, d[1] - N[1] * g, d[2] - N[2] * g]);
     const e = cross(d, N),
-      sw = (r() - 0.5) * 0.7;
+      lump = Math.sin(p[0] * 190 / K.size + Math.sin(p[1] * 140 / K.size) * 2) * Math.sin(p[1] * 170 / K.size + Math.sin(p[2] * 150 / K.size + p[0] * 60) * 2),
+      sw = (r() - 0.5) * 0.35 + lump * 0.3;
     d = unit([d[0] + e[0] * sw, d[1] + e[1] * sw, d[2] + e[2] * sw]);
     const up = lift * (t.lift ?? 1) * (0.5 + r()),
       a = (h * wide) / 2,
@@ -508,7 +518,7 @@ function hairs(F, K, roots) {
       b = F.bon.slice(own * 4, own * 4 + 4),
       wg = F.wei.slice(own * 4, own * 4 + 4),
       lean = unit([N[0] * 0.8 + d[0] * 0.35, N[1] * 0.8 + d[1] * 0.35, N[2] * 0.8 + d[2] * 0.35]),
-      tint = r(),
+      tint = clamp(0.5 + lump * 0.3 + (r() - 0.5) * 0.4),
       i0 = F.point(q(0, -a, -0.03), N, 0, tint, ao, t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0),
       i1 = F.point(q(0, a, -0.03), N, 0, tint, ao, t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0),
       i2 = F.point(q(1, 0, up), lean, 1, tint, Math.min(1, ao * 1.15), t.skin ?? null, MATTER.hair, b, wg, c, t.skin ? (t.own ?? 1) : 0);

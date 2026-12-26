@@ -108,7 +108,7 @@ export class View {
   }
 }
 // draws one animal: M a level of the model, X its bones as rows of 12 numbers (or null), coat: four colours
-export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0 } = {}) {
+export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0, relief = null } = {}) {
   const n = M.pos.length / 3,
     P = new Float64Array(n * 3),
     N = new Float64Array(n * 3);
@@ -193,7 +193,7 @@ export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0 }
       V.tri(G[T[0]], G[T[1]], G[T[2]], (k) => {
         const p = [0, 1, 2].map((q) => G[T[0]][q] * k[0] + G[T[1]][q] * k[1] + G[T[2]][q] * k[2]),
           s = lit(p, 0.004),
-          t = 0.85 + 0.3 * noise(p[0] * 9, 0, p[2] * 9);
+          t = 0.85 + 0.3 * noise(p[0] * 9, 0, p[2] * 9) + 0.3 * (noise(p[0] * 220, 0, p[2] * 220) - 0.5);
         return [0.42, 0.38, 0.32].map((q) => q * t * (0.35 + 0.65 * s));
       });
   }
@@ -218,8 +218,17 @@ export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0 }
         sharp = 12;
       for (let j = 0; j < 3; j++) a = a.map((q, i) => q + (coat[j + 1][i] - q) * c[j]);
       if (pattern) a = pattern(b, a, c, coat, noise);
-      if (m === 4) a = a.map((q) => q * (0.6 + 0.55 * aux[0]) * (0.8 + 0.4 * aux[1]));
-      else if (m === 0) a = a.map((q) => q * (0.82 + 0.36 * noise(b[0] * 60, b[1] * 160, b[2] * 160)));
+      if (m === 4) a = a.map((q) => q * (0.86 + 0.2 * aux[0]) * (0.8 + 0.4 * aux[1]));
+      else if (m === 0) {
+        // streaks: noise drawn out along the way the hair lies
+        const f = three(M.flo, 4).map((q) => q / 127),
+          hs = mixv(M.flo, 4, 3) / 127,
+          w = hs > 0.01 ? 0.0025 : 0;
+        let q = 0;
+        for (let i = -3; i <= 3; i++) q += noise((b[0] + f[0] * i * w) * 520, (b[1] + f[1] * i * w) * 520, (b[2] + f[2] * i * w) * 520) / 7;
+        const soft = noise(b[0] * 45, b[1] * 60, b[2] * 60);
+        a = a.map((x) => x * (1 + (q - 0.5) * 1.1 * Math.min(1, hs * 2) + (soft - 0.5) * 0.3));
+      }
       else if (m === 6) a = a.map((q) => q * (0.75 + 0.35 * noise(aux[0] * 30, aux[1] * 6, 1)) * (0.8 + 0.3 * aux[1]));
       a = a.map((q, i) => q + (k0[i] - q) * own);
       if (m === 0) gloss += 0.35 * aux[0] * own;
@@ -234,6 +243,12 @@ export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0 }
         gloss = 0.15;
         sharp = 40;
       }
+      if (relief && m === 0) {
+        const e = 0.002,
+          h0 = relief(b[0], b[1], Math.abs(b[2])),
+          g = [relief(b[0] + e, b[1], b[2]) - h0, relief(b[0], b[1] + e, b[2]) - h0, relief(b[0], b[1], b[2] + e) - h0].map((q) => q / e);
+        nn = unit(nn.map((q, i) => q - g[i]));
+      }
       const nl = Math.max(0, dot(nn, SUN)),
         s = nl > 0 ? lit(p, 0.012) : 0,
         h = unit([SUN[0] + v[0], SUN[1] + v[1], SUN[2] + v[2]]),
@@ -245,6 +260,14 @@ export function draw(V, M, X, coat, { pattern = null, ground = true, blink = 0 }
     });
   }
 }
+// the relief of a kind is written for the graphics card; close enough to javascript to be read as such
+export const plain = (K) => {
+  if (!K.relief) return null;
+  const js = K.relief.replace(/float /g, 'let ').replace(/([^\w])\.(\d)/g, '$10.$2').replace(/(\d)\.(?!\d)/g, '$1.0');
+  const f = new Function('b', 'smoothstep', 'abs', 'sin', 'cos', 'max', 'min', 'fract', 'floor', 'length', `let h = 0; ${js}; return h;`),
+    ss = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+  return (x, y, z) => f({ x, y, z }, ss, Math.abs, Math.sin, Math.cos, Math.max, Math.min, (q) => q - Math.floor(q), Math.floor, Math.hypot);
+};
 export const save = (file, views, across) => {
   const { w, h } = views[0],
     n = Math.min(across, views.length),
@@ -286,7 +309,7 @@ if (process.argv[1].endsWith('look.mjs')) {
     out,
     views.map(([yaw, pitch, dist, x = 0, y = K.height * 0.55, z = 0]) => {
       const V = new View(+o.w, +o.h).look(yaw, pitch, dist, [x, y, z]);
-      draw(V, M, X, coat, { pattern: K.pattern, ground: !K.afloat, blink: +o.blink || 0 });
+      draw(V, M, X, coat, { pattern: K.pattern, ground: !K.afloat, blink: +o.blink || 0, relief: plain(K) });
       return V;
     }),
     +o.n,
