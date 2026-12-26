@@ -29,7 +29,13 @@ In the browser, whole city (`--lite`): noon, 17.7, 18.45, 19.2 dry, rain at 18.7
 In the simulator: noon at five places, full moon, storms by day, at sunset and lit from the side, cloud deck lit from below, live rainbow, sea of mist, sun in valley mist, afterglow, smoke, Phuket, cloud on Doi Suthep from the plain.
 
 ## Known faults, worst first
-@@FAULTS@@
+1. Frame time: see the table under Cost; nobody has run it on a real phone or a real graphics card.
+2. Compile time of SKY_FS on Windows is 2.4 s of the 3 s allowed. Measure after every change to the clouds (`windows.sh SKY_FS`, quiet machine); the next thing to slim is the Milky Way.
+3. Cloud on hills is quarter size and a little soft close by; driving up into it and out above it has only been seen in the simulator.
+4. Kerb streams are not built. Puddles fill and dry. Wind does not yet move grass, cloth, flags, smoke and water: their owners have to use `windAt`.
+5. The live weather is relit whenever any field moves by .02; with quick wind near storms that may repaint the sky more often than needed.
+6. A full-moon night in the hills is still rather dark on slopes that face away from the moon.
+7. Far storm towers at dusk (18.6) are dark shapes whose feet dissolve in the haze and can look torn off.
 ## Decisions and dead ends
 - three.js drops the filters given to WebGL3DRenderTarget: set them on `t.texture` (done in `volume()`), or the clouds are read in blocks.
 - The light must never lean on something the first frame has not set. `setHour` runs before the eye has a place: a missing height made the first picture black. `firstlight.mjs` guards it.

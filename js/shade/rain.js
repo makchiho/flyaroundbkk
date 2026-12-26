@@ -497,7 +497,13 @@ void main() {
   if (fract(iR.w * 41.3) > uDrip * 1.4) return;
   const float B = 22.;
   vec2 lo = uCam.xz + mod(iR.xy * B - uCam.xz, B) - .5 * B, d = vec2(cos(iR.z * 6.2832), sin(iR.z * 6.2832)) * 1.1, hi = lo + d;
-  if (free(lo, 2.1) > .5 || free(hi, 2.1) < .5) return;
+  bool a0 = free(lo, 2.1) > .5, b0 = free(hi, 2.1) > .5;
+  if (a0 == b0) return;
+  if (a0) {
+    vec2 m = lo;
+    lo = hi;
+    hi = m;
+  }
   for (int i = 0; i < 4; i++) {
     vec2 m = (lo + hi) * .5;
     if (free(m, 2.1) > .5) hi = m;
