@@ -138,7 +138,9 @@ ${OWN}
 vec3 press(vec3 N, float h) {
   vec3 a = dFdx(vP), b = dFdy(vP), r = cross(b, N), s = cross(N, a);
   float d = dot(a, r);
-  return normalize(abs(d) * N - sign(d) * (dFdx(h) * r + dFdy(h) * s) + 1e-12);
+  // seen edge on, a slope measured from one point of the picture to the next knows no bounds: it gets some
+  vec3 g = (dFdx(h) * r + dFdy(h) * s) / max(abs(d), .1 * length(a) * length(b) + 1e-14);
+  return normalize(N - sign(d) * g * min(1., .9 / max(length(g), 1e-6)));
 }
 float noise(vec2 p, float px) { return textureLod(tNoise, p, max(log2(max(px, 1e-6) * 512.), 0.)).r - .5; }
 // folds: soft ridges that follow the zero lines of the noise, 0..1
