@@ -94,7 +94,7 @@ T.lunch = async (id, s, o = {}) => {
       const key = no + ':' + way,
         trip = seen.get(key) ?? seen.set(key, train(l, no, way)).get(key),
         q = selling(trip, t);
-      if (!q || !/^third/.test(trip.parts[q.part].name) || q.rest < 0.7 || q.rest > 1.4) return;
+      if (!q || !/^third/.test(trip.parts[q.part].name) || q.rest < 0.5 || q.rest > 2) return;
       hit = { trip, q, x, v, t };
     });
     if (hit) {
@@ -118,6 +118,38 @@ T.lunch = async (id, s, o = {}) => {
     }
   }
   return 'nobody';
+};
+// leaning out of a door while the train runs where the line is `s` metres long: o: { kind, way, left: which side, back: share of the train
+// that is ahead, out: metres from the middle, up: over the rails, turn: degrees outwards from the way it goes, pit, fov }
+T.lean = async (id, s, o = {}) => {
+  const l = await T.line(id),
+    [e, n] = T.at(l, s, 6);
+  await T.goto(e, n, 0);
+  const { train } = await import(new URL('js/th/transit/ride.js', document.baseURI).href);
+  let hit = null;
+  for (let t = T.clock + 10, end = t + 4e5; t < end && !hit; t += 0.5)
+    l.each(t, s - 12, s + 12, (no, way, k, x, v) => {
+      if (Math.abs(v) > 0.5 && (!o.kind || l.kindOf(no) === o.kind) && (!o.way || way === o.way)) hit = { no, way, t, v };
+    });
+  if (!hit) return 'none';
+  const trip = train(l, hit.no, hit.way),
+    P = trip.parts,
+    far = Math.floor(P.length * (o.back ?? 0.7)),
+    part = P.findIndex((p, i) => i >= far && p.model.walk);
+  T.clock = hit.t - 5;
+  index.transit.aboard(trip, { seat: true, part: part < 0 ? undefined : part });
+  T.step();
+  await T.settle(60);
+  await T.run(5, 0.05);
+  const { at } = index.transit.riding(),
+    p = P[index.transit.me.part],
+    a = at.a + (p.turned ? Math.PI : 0),
+    m = o.left === false ? -1 : 1,
+    x = o.along ?? p.model.half * 0.86,
+    z = o.out ?? 1.75;
+  T.eye(at.E + Math.cos(a) * x - Math.sin(a) * z * m, at.N + Math.sin(a) * x + Math.cos(a) * z * m, 0, 90 - (a * 180) / Math.PI - m * (o.turn ?? 8), o.pit ?? -4, o.fov ?? 62); // prettier-ignore
+  T.free.h = at.h + (o.up ?? 2.5);
+  return { kind: l.kindOf(hit.no), way: hit.way, v: hit.v, parts: P.length, part: index.transit.me.part, at: { ...at } };
 };
 // on board: lets the clock run until whoever sells things in the aisle stands `from` .. `to` metres before the seat (the way it faces)
 T.vendor = async (from = 1.2, to = 2.6) => {

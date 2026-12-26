@@ -13,7 +13,7 @@ export const FIELDS = [
   { E: -223000, N: 621250, n: 3, way: 1.2 }, // Pai
   { E: 91435, N: 95990, n: 4, way: 5.6 }, // Pak Chong
 ];
-export const DAWN = [5.9, 9.1];
+export const DAWN = [6.2, 9.4];
 const start = (f, i) => (i / f.n) * 260 + dice(f.n, i, 1) * 90;
 /** balloon i of a field at t: writes { E, N, up: metres over the field, k: 0..1 of its way, a, burn: 0..1, livery } or gives false while it lies packed up */
 export function where(f, i, t, out) {

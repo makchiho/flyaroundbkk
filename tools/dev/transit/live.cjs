@@ -122,6 +122,7 @@ const setup = async () => {
       for (let k = 0; k < 200; k++) {
         aim();
         B.mods.transit.update(0, c.position);
+        B.mods.weather.update(0, c.position);
         E.stream(c.position, C.t);
         await wait(20);
         if (k > 8 && !E.stat.want && E.idle() && index.settled()) break;
