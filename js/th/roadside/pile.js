@@ -192,7 +192,7 @@ function put(L, src, i, first, count, size, shrink) {
   }
 }
 const late = []; // small things' shadows, after those of the big ones
-function fill(eye) {
+function fill(eye, up) {
   const t0 = performance.now(),
     [A, B, SA, SB] = lists,
     far = Q.near < 2000 ? 0.6 : 1;
@@ -203,7 +203,7 @@ function fill(eye) {
   for (const c of cells.values())
     for (const b of c.blocks) {
       const d = Math.hypot(b.x - eye.x, b.z - eye.z) - b.r;
-      if (d < b.range * far && eye.y < b.range + 900) near.push([d, c, b]);
+      if (d < b.range * far && up < b.range + 900) near.push([d, c, b]);
     }
   near.sort((a, b) => a[0] - b[0]);
   for (const [, c, b] of near) {
@@ -241,7 +241,10 @@ function fill(eye) {
   SA.coarse = SA.n;
   SB.coarse = SB.n;
   for (let j = 0; j < late.length; j += 4) {
-    const [R, i, l, s] = late.slice(j, j + 4);
+    const R = late[j],
+      i = late[j + 1],
+      l = late[j + 2],
+      s = late[j + 3];
     put(SA, R, i, l.at, l.big, BIG, s);
     put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, s);
   }
@@ -259,15 +262,16 @@ function fill(eye) {
 }
 // is every model that has been asked for here?
 export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.levels);
-export function update(eye) {
+/** eye: the camera; up: how far it is above the ground, not above the sea */
+export function update(eye, up = eye.y) {
   if (!verts) return;
   if (todo.length) todo.shift()(); // one model a frame is written into the texture
-  const step = 3 + Math.max(0, eye.y) * 0.05,
+  const step = 3 + Math.max(0, up) * 0.05,
     moved = !at || at.distanceTo(eye) > step;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
   if (dirty) shadowsDirty();
   dirty = false;
   ver = version();
   at = (at || new THREE.Vector3()).copy(eye);
-  fill(eye);
+  fill(eye, up);
 }

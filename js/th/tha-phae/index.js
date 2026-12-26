@@ -1,7 +1,7 @@
 // Tha Phae Gate, Chiang Mai, with its square between the two ends of the moat. Outlines of the wall, square, moat, trees and the fountain from the open
 // map; the years from Wikipedia. Guessed: the heights of wall (4.4 m) and towers (6.4 m), and the pattern of the paving.
 import { bench, flag, lampPost, tung } from '../kit/parts.js';
-import { stall } from '../kit/houses.js';
+import { shophouse, stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { dice } from '../kit/ruins.js';
 import { circle, hedge, lanternStrings, rect } from '../lanna/index.js';
@@ -85,6 +85,16 @@ export function build(P) {
       for (let i = 0; i <= n; i++) g.box(a[0] + ((b[0] - a[0]) * i) / n, 0, a[1] + ((b[1] - a[1]) * i) / n, 0.1, 1.05, 0.1);
     }
   });
+  // the row of shops within the wall, whose upper floors look over it: old wooden ones between houses of concrete
+  const ROW = [['wood', 0x7a5638, 2], ['wood', 0x6c4a30, 2], ['modern', 0xe2dccb, 3], ['sino', 0xe6cf9c, 2], ['wood', 0x84603e, 2], ['modern', 0xcfd6d0, 3], ['modern', 0xe8d8c4, 2], ['wood', 0x6f5034, 2], ['sino', 0xd9b79a, 2], ['modern', 0xdad6cc, 3]]; // prettier-ignore
+  for (const half of [0, 1])
+    P.part('shops within the wall ' + half, { near: 110, close: 14 }, function* (g) {
+      for (let i = half * 5; i < half * 5 + 5; i++) {
+        const [style, colour, floors] = ROW[i];
+        g.at(13 + i * 5, 0.05, -24 - (i % 3) * 0.3, 0, 1, (g) => shophouse(g, { w: 5, d: 12, style, colour, floors, seed: i + 2, age: 0.5, roofColour: 0x8a5a44, goods: i % 2 === 0 })); // prettier-ignore
+        yield;
+      }
+    });
   // the evening's stalls at the south end
   P.part('stalls', { near: 90 }, (g) => {
     const goods = ['fruit', 'food', 'cloth', 'food', 'flowers', 'fruit'];
@@ -104,7 +114,7 @@ export function build(P) {
   });
   P.copies('banners', { near: 80, far: 500 }, (g) => tung(g, 7.6, 0.5, COPY), [-1, 1].flatMap((s) => [0, 1].map((i) => [s * (9.4 + i * 1.8), 0, 5.4, s * 10, 1 - i * 0.08, [0xe8b84a, 0xf0ece0][i]]))); // prettier-ignore
   P.copies('flags', { near: 60, far: 400 }, (g) => flag(g, 6, 1.5, [[0xc02a2a, 1], [0xf4f0e8, 1], [0x2a3a7a, 2], [0xf4f0e8, 1], [0xc02a2a, 1]]), [34, 44, 54, 64].map((x) => [x, 0, 28.6, -20])); // prettier-ignore
-  const posts = [[14, 16.4], [-14, 16.4], [29.6, 16], [46, 16], [66, 16], [-30, 26], [-46, 28], [-62, 16], [-78, 24], [-95, 12], [-18, 42], [8, 36.5], [66, 27], [-8, -5.2], [8, -5.2]]; // prettier-ignore
+  const posts = [[14, 16.4], [-14, 16.4], [36, 17.2], [48, 17.2], [66, 16], [-30, 26], [-46, 28], [-62, 16], [-78, 24], [-95, 12], [-18, 42], [8, 36.5], [66, 27], [-8, -5.2], [8, -5.2]]; // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, 3.8, z, 0.6, 0xffcf96);
   P.copies('lamp posts', { near: 60, far: 500 }, (g) => lampPost(g, 3.8, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([x, z]) => [x, 0, z])); // prettier-ignore
   // lamps in the grass that light the wall
@@ -131,14 +141,16 @@ function pigeons(P, X, Z, R) {
   // with wings held up in a V: squashing the bird makes them beat
   const fly = P.copies('pigeons in the air', { near: 40, far: 260 }, (g) => { body(g); g.ink('plain', COPY).both((g) => { const W = [[0.03, 0.16, 0.07], [0.03, 0.16, -0.06], [0.33, 0.33, -0.1], [0.24, 0.29, 0.05]]; g.quad(...W).quad(...[...W].reverse()); }); }, birds.map((b) => [b.x, 0, b.z, 0, 0, b.colour])); // prettier-ignore
   let was = -1;
-  P.tick((dt, eye, time) => {
+  P.tick((dt, eye, time, hour = 12) => {
     if (hypot(eye.x - X, eye.z - Z) > 200) return;
-    const t = time % EVERY, up = t < ALOFT + 2; // prettier-ignore
-    if (!up && was === 0) return;
-    was = up ? 1 : 0;
+    // after dark they sleep under the eaves of the town
+    const day = hour > 5.8 && hour < 18.6;
+    const t = time % EVERY, up = day && t < ALOFT + 2, now = up ? 1 : day ? 0 : -2; // prettier-ignore
+    if (!up && was === now) return;
+    was = now;
     birds.forEach((b, i) => {
-      const u = (t - b.late) / (ALOFT - 1.2), on = u > 0 && u < 1; // prettier-ignore
-      stand.set(i, [b.x, 0.12, b.z, b.turn, on ? 0 : 1, b.colour]);
+      const u = (t - b.late) / (ALOFT - 1.2), on = up && u > 0 && u < 1; // prettier-ignore
+      stand.set(i, [b.x, 0.12, b.z, b.turn, on || !day ? 0 : 1, b.colour]);
       if (!on) return fly.set(i, [b.x, -2, b.z, 0, 0, b.colour]);
       // one round over the square, further out and higher in the middle of the flight
       const lift = sin(u * PI), a = u * 2 * PI + 0.4, q = 17 * b.wide * lift, x = b.x + (1 - cos(a)) * q * 0.9, z = b.z + sin(a) * q * 0.7, y = 0.1 + lift * (8 + b.wide * 4) + sin(time * 2 + b.seed) * 0.3 * lift; // prettier-ignore
@@ -151,7 +163,12 @@ function pigeons(P, X, Z, R) {
 function life(P) {
   // rings of people on the square: on the evenings of Yi Peng they have a lantern between them (js/th/lanna/yipeng.js)
   const rings = [[-6, 30, 4], [9, 28, 3], [-19, 22, 4], [17, 20, 3], [-28, 31, 4], [24, 12, 3], [-34, 12, 4], [0, 36, 3], [-44, 24, 4], [38, 19, 4], [-9, 37, 4], [4, 24, 4]]; // prettier-ignore
-  for (const [x, z, n] of rings) P.crowd(x, z, n, 1.1);
+  // each stands at arm's length from the lantern and looks at it
+  for (const [x, z, n] of rings)
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (x * 0.37) % 1) / n) * 2 * PI; // prettier-ignore
+      P.crowd(x + sin(a) * 0.78, z + cos(a) * 0.78, 1, 0.04, { turn: (a * 180) / PI + 180 });
+    }
   // little oil lamps along the foot of the wall and on its teeth, round the star, on the seats
   const lamps = [];
   for (const s of [-1, 1]) {
