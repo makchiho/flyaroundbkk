@@ -1052,6 +1052,8 @@ export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
 /** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
 export const needRoofs = (on) => (roof.wanted = on);
+/** something with a roof has come or gone near the eye */
+export const roofsDirty = () => (roof.files = -1);
 
 // ---- the shape of a stroke ----
 const strokes = { n: 0 };
