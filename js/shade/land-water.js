@@ -143,12 +143,18 @@ void main() {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
     vec3 b = surge(p, depth);
-    float lf = log2(max(foot, 1e-4) * 512.), n = textureLod(tNoise, p / 4.8 + g * .3, max(lf - 2.3, 0.)).a * .55 + textureLod(tNoise, p / 1.5 - t * .01, max(lf - .6, 0.)).g * .45, n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
-    float lace = 1. - smoothstep(.0, .16 + .22 * n2, abs(depth - .05 - .12 * n2)), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
-    float wash = b.z * (smoothstep(.78, .98, b.y) * smoothstep(1.6, .7, depth) + exp(-b.y * 3.4) * smoothstep(1.5, .5, depth));
-    float a = max(max(wash * 1.15, lace * .72 * smoothstep(1.2, .3, steep)), rock);
-    foam = smoothstep(1. - a, 1.12 - a * .7, mix(n + .16, .55, smoothstep(.4, 2., foot))) * step(.01, a);
-    foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * n * (.15 + uRain) * open);
+    float lf = log2(max(foot, 1e-4) * 512.), n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
+    // the web that bubbles draw: thin threads between round holes, in two sizes, carried along by the water
+    vec2 fq = p + g * .5 + vec2(sin(t * .31 + p.y * .2), cos(t * .27 + p.x * .2)) * .12;
+    vec4 w1 = textureLod(tNoise, fq / 7.5, max(lf - 2.9, 0.)), w2 = textureLod(tNoise, fq.yx / 2.6 + .4, max(lf - 1.4, 0.));
+    float web = min(min(abs(w1.r - .5), abs(w1.g - .5)) * 1.1, min(abs(w2.r - .5), abs(w2.b - .5)) * .8 + .012);
+    // the front of the water as it runs up the sand, the breakers, what they leave behind, and rocks
+    float edge = 1. - smoothstep(.0, .022 + .035 * n2, depth), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
+    float crest = b.z * smoothstep(.74, .97, b.y) * smoothstep(1.7, .6, depth), wake = b.z * exp(-b.y * 2.6) * smoothstep(1.7, .5, depth) + .32 * smoothstep(.75, .1, depth) * n2;
+    float a = max(max(crest * 1.25, edge * .8 * smoothstep(1.2, .3, steep)), rock);
+    float full = smoothstep(.30, .95, a + (w2.g - .5) * .9 + (w1.b - .5) * .5), thin = smoothstep(.012 + .075 * wake, .0, web - .035 * wake) * smoothstep(.04, .5, wake);
+    foam = mix(max(full, thin * .8), clamp(a * .55 + wake * .3, 0., 1.), smoothstep(.25, 1.6, foot)) * step(.01, max(a, wake));
+    foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * w2.a * (.15 + uRain) * open);
   }
   vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol, c = body * E * (1. - Tr) * (1. - F) + r * F;
   vec3 H = normalize(V + uSun);

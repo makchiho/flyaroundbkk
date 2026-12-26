@@ -33,7 +33,7 @@ float hash(vec2 p) {
 // the hills that are there; lo, hi: colour at foot and tip; sat: how much of the colour comes from the satellite's picture; row: metres between rows
 struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; float sat; };
 Form formOf(float k, float stage, float r, float clump, float far) {
-  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.055, .07, .02), vec3(.16, .20, .055), .35);
+  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.085, .112, .026), vec3(.185, .245, .052), .35);
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) f = Form(.05, .50, .034, .95, 1.5, clump * .5 - .06, 1.5, 0., vec3(.018, .032, .008), vec3(.055, .11, .022), .1);
   else if (k == 2.) {
@@ -58,7 +58,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   }
   else if (k == 6.) f.dens = clump * .5 - .12;
   else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
-  else if (k == 8.) f = Form(0., .30, .022, .40, .7, clump * .4 - .14, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
+  else if (k == 8.) f = Form(0., .24, .020, .40, .7, clump * 1.6 - .95, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
   else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
   else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
   else if (k == 12.) f.dens = .25 + clump * .8;
@@ -99,7 +99,7 @@ void main() {
     if (uHill.x < f.row * .6) { float w = dot(q, e); p += e * ((floor(w / f.row) + .5) * f.row + (r2 - .5) * .1 - w) * step(.9, f.row) * step(k, 4.5) * step(f.y0, 1.25); }
   }
   vec2 w = landW(p);
-  if (w.y > w.x + (k == 10. ? .5 : .02)) return;
+  if (w.y > w.x + (k == 10. ? .5 : .02) || (k == 8. && w.x - w.y < .9)) return;
   // not on roads, nor under houses
   vec4 cut = cutAt(p, w.x);
   if (cut.y > .3 || cut.w > .1) return;
@@ -138,7 +138,7 @@ void main() {
   hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.5, 1., smoothstep(0., .8, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
@@ -152,7 +152,7 @@ void main() {
   vec3 c = lit(vC, N, vP, vB.w + .2, 0., .035, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
-  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * pow(max(dot(-V, uSun), 0.), 3.) * .8;
+  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
   // and the sky does, from above and behind
   c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
   gl_FragColor = vec4(c, 1.);

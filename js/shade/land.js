@@ -105,6 +105,10 @@ void main() {
     vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
     k = I.x;
+    // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
+    vec2 sea = landW(vP.xz);
+    float under = k == 9. && abs(sea.y) < .3 ? 1. : 0.;
+    if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
     if (ridge > .5) k = 0.;
@@ -129,7 +133,7 @@ void main() {
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
     lawn.w *= smoothstep(3., 18., d) * (1. - way);
-    a = mix(a, lawn.rgb * (.55 + .45 * A.a + .15 * n2.b), lawn.w * .85);
+    a = mix(a, lawn.rgb * (.42 + .5 * A.a + .3 * n2.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
@@ -162,8 +166,12 @@ void main() {
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
       a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
     }
-    a *= mix(1., k == 8. ? .52 : .6, shore);
-    rough = mix(rough, .38, shore);
+    a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
+    if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8);
+    // where the last wave has just run off the sand shines like glass
+    float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
+    rough = mix(mix(rough, .42, shore), .09, sheen);
+    H *= 1. - .92 * sheen;
     wetness = flood;
     a = mix(base, a, near);
     H *= near;

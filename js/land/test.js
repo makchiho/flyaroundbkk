@@ -51,7 +51,10 @@ export async function look(o) {
   if (o.fov) E.camera.fov = o.fov;
   if (o.day) E.setDay(o.day);
   if (o.h) E.setHour(o.h);
-  if (camera) camera.weather.set(o.w || 'clear', 0);
+  if (camera) {
+    camera.weather.set(o.w || 'clear', 0);
+    camera.lens.focusOn(o.focus || 200);
+  }
   let still = 0;
   for (let i = 0; i < 1500 && still < 4; i++) {
     dist = pose();
