@@ -1,6 +1,6 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; `samui` also in the whole game.
+Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; `samui` also in the whole game, where the player walked round the hall, over the court, up the stair and round the image.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
@@ -32,23 +32,24 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 - Everything that moves is a function of `clock.time()`; no random numbers.
 - Maeklong asks js/th/transit for the timetable; the train, track and timetable are theirs.
 - `roof()` closes both gables. A wing one looks through from inside needs `wing()` in `sanctuary/wood.js`.
+- The survey from space takes roofs and trees for ground: a wide `cap: true` pad first in the list takes such a false hill away (Samui, Pattaya).
 - `P.path` lies on the ground, 0 in the flat sketch: hence `P.flat ? ... : ...` in Pattaya.
 - Images in the Sanctuary and at Plai Laem are generic figures of our own; never copy a real sculpture. Hua Hin: plain names, no mention of royalty.
 - Plai Laem: heights (about 15 m with the seat) are worked out from the width of the bases in the open map; no source gave a figure. Samui: sources say 12 m or 15 m; it is 12 m on a seat of 4.4 m.
 - `js/shade/mirror.js`: a ripple that points just past the rim of the picture takes the colour at the rim; before, bright rags of sky stood along it.
 
 ## Known faults, worst first
-1. People within about 3 m of the eye have dark specks, in the viewer at least (js/people or js/th/folk, not ours; `transit` met something alike).
+1. People within about 3 m of the eye have dark specks, in the viewer (js/people or js/th/folk, not ours); in the game at Samui there were none.
 2. Some houses of the map near Plai Laem and Pattaya have flat black or white openings on the ground floor.
 3. Sanctuary 503k with the eye in it.
 4. In one picture of the whole game a tree top hung in the sky east of Samui.
 5. Pattaya: a long shed of the map stands left of the arch; Walking Street ends hard where the modelled houses stop.
 6. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly; the train at the platform and the raised stones have not been looked at again.
 7. Maeklong: traffic does not stop for the train at the crossing.
-8. Nothing was walked through by the player, and nothing seen on a phone.
+8. Only Samui was walked through by the player; nothing was seen on a phone.
 
 ## Next
-1. Walk all seven in the game (`play.js`): stairs of Samui, bridges of Plai Laem, planks of the floating market.
+1. Walk the other six in the game (`play.js`; a start is moved to the nearest way of the map, so read `play.me` first): bridges of Plai Laem, planks of the floating market.
 2. Hua Hin and the Sanctuary at night. 3. Fish that crowd round the bridges of Plai Laem.
 
 Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, `gulf-3.jpg` Guanyin at dusk.

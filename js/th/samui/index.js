@@ -46,7 +46,7 @@ export function build(P) {
   // the seat: a drum with lotus petals, and he on it, looking to the rising sun
   P.part('great image', { near: 420, close: 40 }, function* (g) {
     g.push().move(-1.5, T, 0);
-    g.ink('wash', undefined, { age: 0.3, glow: 1 }).round([[7.2, 0], [7.2, 0.35], [6.8, 0.35], [6.8, 0.7], [6.3, 0.8], [6.0, BASE - 1.1]], g.sides(48, 18)); // prettier-ignore
+    g.ink('wash', undefined, { age: 0.3, glow: 1 }).round([[7.2, 0], [7.2, 0.35], [6.8, 0.35], [6.8, 0.7], [6.02, 0.8], [6.0, BASE - 1.1]], g.sides(48, 18)); // prettier-ignore
     g.ink('petal', 0xe8b83c, { glow: 1, age: 0.15 }).round([[6.0, BASE - 1.15], [6.95, BASE - 0.45], [6.6, BASE]], g.sides(48, 18));
     g.ink('gold', undefined, { glow: 1, age: 0.12 }).round([[6.6, BASE], [6.4, BASE + 0.08], [0, BASE + 0.08]], g.sides(48, 18)); // prettier-ignore
     if (g.fine) g.ring(20, (g) => { g.ink('gold', undefined, { age: 0.2 }).box(0, 0.8, 6.1, 0.22, BASE - 1.95, 0.24); g.ink('paint', 0x8e2a20, { age: 0.2 }).turn(9).box(0, 1.15, 5.96, 1.25, BASE - 2.6, 0.2); }); // prettier-ignore
