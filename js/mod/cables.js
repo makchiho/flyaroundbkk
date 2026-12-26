@@ -52,7 +52,7 @@ void main() {
   gl_FragColor = vec4(lit(a, N, vP, .55, 0., .04, .8) + a * lamplight(vP.xz).rgb * uNight * .7, 1.);
 }
 `;
-const sets = new Map(), // key -> Float32Array of spans, STEP numbers each: ax, ay, ah, bx, by, bh, seed, weight, lean of a and of b, how
+export const sets = new Map(), // key -> spans, STEP numbers each: ax, ay, ah, bx, by, bh, seed, weight, lean of a and of b, how
   STEP = 13,
   HOW = ['thick', 'town', 'open', 'low'];
 hooks.shift.push(() => (at = null));

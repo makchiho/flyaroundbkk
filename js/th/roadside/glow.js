@@ -33,7 +33,7 @@ void main() {
   vec4 n = ns(vP.xz * .7), m = ns(vP.xz * 2.9);
   float a = pow(1. + l * l, -1.5) * smoothstep(1., .55, r) * (.55 + .5 * n.r + .5 * (m.g - .5) * smoothstep(40., 8., d));
   a *= vK.x * uNight * smoothstep(${REACH}., 110., d) * smoothstep(.2, .8, m.b + .45);
-  gl_FragColor = vec4(vec3(1., .66, .34) * vec3(.62, .55, .42) * a, 0.);
+  gl_FragColor = vec4(vec3(1., .66, .34) * vec3(.50, .47, .40) * a, 0.);
 }`;
 let mesh = null,
   buf = null,

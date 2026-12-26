@@ -1,10 +1,9 @@
-// Life of the lakes: fountains, swan boats on their rounds, monitor lizards, and the mist that lies on the water at dawn.
+// Life of the lakes: fountains, swan boats on their rounds, and the mist that lies on the water at dawn. The monitor lizards are those of js/th/animals/.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { S, PI, cos, sin, hypot, max, min, sqrt } from './make.js';
 import { limb } from '../bridges/figures.js';
-import { lizard } from './pavilions.js';
 import { LANDING } from './works.js';
 import { Copies, K } from './skin.js';
 import { model, wet, shore } from './furniture.js';
@@ -185,8 +184,7 @@ const swanFar = (b) => {
 };
 const TINTS = [[0.82, 0.82, 0.79], [0.80, 0.80, 0.78], [0.82, 0.60, 0.10], [0.74, 0.32, 0.40], [0.80, 0.81, 0.80], [0.25, 0.50, 0.66]]; // prettier-ignore
 export let riders = []; // [x, y, h, yaw] of each boat under way, for the people in it (life.js)
-let boats, lizards, ripples, jets, fog;
-const R0 = [];
+let boats, ripples, jets, fog;
 const rounds = (n, box, clearOf, size, seed) => {
   // closed rounds in open water
   const r = dice(seed),
@@ -237,33 +235,17 @@ export function* lakes(small) {
   new Copies(model(swanFar), rows, { reach: 1500, from: 330, shade: false, live: true, name: 'swan boats far off' }).rows =
     boats.rows;
   yield;
-  const swim = rounds(small ? 5 : 11, [860, 1540, -1940, -1180], 2.6, [2.5, 9], 77);
-  lizards = new Copies(model((b) => b.put(lizard(true), 0, 0, 0)), swim.flatMap(() => [0, 0, LEVEL, 0, 1, 1, 1, 1]), { reach: 130, shade: false, live: true, name: 'lizards' }); // prettier-ignore
-  lizards.out = swim;
   const g = instanced(
     [-1, 0, -0.5, 0.08, 0, -0.5, 0.08, 0, 0.5, -1, 0, 0.5],
     [0, 1, 2, 0, 2, 3],
-    new Float32Array((out.length + swim.length) * 4),
+    new Float32Array(out.length * 4),
   );
   ripples = E.stay(g, E.mat(RIP_VS, COMMON + RIP_FS, {}, { side: 2, ...clear }), null, 3, 'lumphini ripples');
   ripples.a.frustumCulled = false;
-  yield;
-  // a few lizards lie on the banks
-  const r = dice(9);
-  for (let i = 0; i < 1500 && R0.length < 9 * 8; i++) {
-    const x = 860 + r() * 660,
-      y = -1900 + r() * 700;
-    if (!wet(x, y) && shore(x, y) > 0.8 && shore(x, y) < 2) R0.push(x, y, 0, r() * 6.28, 0.75 + r() * 0.35, 1, 1, 1);
-  }
-  new Copies(
-    model((b) => b.put(lizard(false), 0, 0, 0)),
-    R0,
-    { reach: 90, name: 'lizards ashore' },
-  );
 }
 let clock = 0;
 export function lakesUpdate(dt, eye, near) {
-  if (!lizards || !ripples) return; // built in steps, these last
+  if (!ripples) return; // built in steps, these last
   const h = E.hour;
   jets.visible = near && h > 6 && h < 21.5;
   // mist from before sunrise until the sun is up
@@ -299,7 +281,6 @@ export function lakesUpdate(dt, eye, near) {
     boats.rows[i * 8 + 2] = open ? LEVEL + 0.02 + 0.02 * sin(clock * 1.3 + i) : -30;
     if (open) riders.push(p);
   });
-  lizards.out.forEach((o, i) => place(o, lizards.rows, i, 4));
   ripples.g.instanceCount = n;
   ripples.g.attributes.iJ.needsUpdate = true;
 }

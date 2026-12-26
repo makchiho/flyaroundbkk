@@ -55,7 +55,7 @@ const pack = (files, more) =>
     ...more,
   });
 await pack(['main.js'], { external: ['three'] });
-await pack(['worker.js', 'static.js', 'grow.js', 'play/hud/desk-worker.js', 'play/hud/ink-worker.js', 'sound/worker.js', 'sound/worklet.js']);
+await pack(['worker.js', 'static.js', 'grow.js', 'play/hud/desk-worker.js', 'play/hud/ink-worker.js', 'sound/worker.js', 'sound/worklet.js', 'th/animals/worker.js']);
 fs.writeFileSync(path.join(out, 'index.html'), dress(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), city));
 for (const f of ['style.css', 'play.css']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.copyFileSync(path.join(root, 'lib/three.module.min.js'), path.join(out, 'lib/three.module.min.js'));

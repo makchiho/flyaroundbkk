@@ -25,7 +25,8 @@ const set = (...a) => new Set(a),
     aK: { soft: set(K.lamp, K.sheet), metal: set(K.steel, K.step, K.comb, K.roof) },
   },
   // names of shapes that are only light, water or air
-  AIR = /\b(sunbeams?|ripples?|fountains?|names|glow|water|crowds?|sky|rain|dust|smoke|turf)\b/;
+  // (the lawn and the lane of Lumphini run on over its lakes, which are cut out only where it is drawn: one would walk on the water)
+  AIR = /\b(sunbeams?|ripples?|fountains?|names|glow|water|crowds?|sky|rain|dust|smoke|turf|lumphini ground|lumphini lane)\b/;
 // what stands in for a place seen from afar only gives its ground: its gates are often closed. The near one follows in time
 const FAR = /\bfar\b/;
 export const stat = { shapes: 0, tris: 0, walls: 0, floors: 0, waiting: 0, list: [] };

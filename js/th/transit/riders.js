@@ -9,7 +9,7 @@ import { held } from '../folk/hold.js';
 import { O } from '../../land/frame.js';
 import { emit } from './many.js';
 import { transit, hold, passing, poolFor } from './index.js';
-import { train } from './ride.js';
+import { train, boat } from './ride.js';
 const { PI, floor, hypot, sin, min, max } = Math,
   NEAR = 26,
   FAR = 34;
@@ -20,14 +20,14 @@ const seated = new Map(), // id -> { p, part, seat, trip }
 let trip = null,
   due = 0,
   seller = null;
-export const share = (kind) => ({ sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
+export const share = (kind) => ({ road: 0, bus: 0.5, sleeper: 0.5, express: 0.6, railcar: 0.55, local: 0.62 })[kind] ?? 0.6;
 const hash = (s) => {
   let h = 7;
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   return h;
 };
 /** is that seat of a train somebody else's? */
-export const taken = (key, part, i, kind) => dice(hash(key), part, i, 11) < share(kind);
+export const taken = (key, part, i, kind) => (kind === 'bus' && i === 0) || dice(hash(key), part, i, 11) < share(kind);
 const small = () => E.Q.near < 2000;
 export async function init() {
   const [a, b, c] = await Promise.all([import('../folk/index.js'), import('../folk/mind.js'), import('../folk/cast.js')]);
@@ -62,12 +62,13 @@ function gone(p) {
 }
 // the train the player sits in, or one that is so near that one looks in at its windows
 function nearest(eye, t) {
-  if (play.mode === 'ride') return transit.riding().trip;
+  if (play.mode === 'aboard') return transit.riding().trip;
   let best = 45,
     is = null;
   passing(eye.x + O.x, -(eye.z + O.z), 190, t, (kind, l, no, way, w) => {
-    if (kind !== 'train' || Math.abs(w.v) > 14) return;
-    const T = known(l, no, way);
+    if (Math.abs(w.v) > 14) return;
+    const T = known(kind, l, no, kind === 'train' ? way : w.way);
+    if (kind !== 'train') T.when(t);
     T.parts.forEach((p, i) => {
       if (!p.model.walk) return;
       T.place(i, w, at);
@@ -78,20 +79,21 @@ function nearest(eye, t) {
   return is;
 }
 const trips = new Map();
-function known(l, no, way) {
+function known(kind, l, no, way) {
   const key = `${l.id}:${no}:${way}`;
   if (trips.size > 30) trips.clear();
-  return trips.get(key) ?? trips.set(key, train(l, no, way)).get(key);
+  return trips.get(key) ?? trips.set(key, (kind === 'train' ? train : boat)(l, no, way)).get(key);
 }
 function empty() {
   for (const id of [...seated.keys()]) out(id);
   if (seller) (gone(seller.p), (seller = null));
 }
 const aisled = (T) => T.parts.map((p, i) => [p, i]).filter(([p]) => /^third|^railcar|^trailer/.test(p.name));
-const seatsOf = (p) => poolFor(p.name, 0)?.seats || [];
+const seatsOf = (p) => p.model.seats || poolFor(p.name, 0)?.seats || [];
 // who should be there: the nearest seats round the eye, but never the player's own
 function fill(eye, w) {
   const T = trip,
+    mine = play.mode === 'aboard' && transit.riding()?.trip.key === T.key ? transit.me.seat : null,
     want = [];
   T.parts.forEach((p, i) => {
     if (!p.model.walk) return;
@@ -99,11 +101,11 @@ function fill(eye, w) {
     if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + FAR) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
-      if (!taken(T.key, i, n, p.name)) return;
+      if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
-      if (d < 0.75 || d > (seated.has(id) ? FAR : NEAR)) return;
-      want.push([d, id, i, n, s]);
+      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
+      want.push([s.crew ? 0 : d, id, i, n, s]);
     });
   });
   want.sort((a, b) => a[0] - b[0]);
@@ -145,6 +147,8 @@ function stroll(T, t) {
     along = long / 2 - (x - c * bays) * STEP; // from the front of the carriage backwards
   return { part: i, x: p.turned ? -along : along, way: b > a ? -1 : 1, go: u < go ? sin(k * PI) : 0, rest: u - go, n };
 }
+/** where on that train the seller is at t */
+export const selling = (T, t) => stroll(T, t + dice(hash(T.key), 6) * 600);
 const CALLS = [
   { th: 'ไก่ย่างร้อนๆ จ้า ไก่ย่าง ข้าวเหนียว', en: 'Hot grilled chicken! Chicken and sticky rice!' },
   { th: 'ไก่ย่างไหมจ๊ะ ไม้ละสามสิบ', en: 'Grilled chicken? Thirty baht a stick.' },
@@ -163,7 +167,7 @@ function step(dt, eye) {
     fill(eye, w);
   }
   let on = -1;
-  const v = play.mode === 'ride' ? play.me : null;
+  const v = play.mode === 'aboard' ? play.me : null;
   for (const { p, part, seat, seed } of seated.values()) {
     if (part !== on) (trip.place(part, w, at), (on = part));
     const [x, , z] = placeIn(at, seat.hip[0], seat.hip[1], seat.hip[2]),
@@ -173,6 +177,7 @@ function step(dt, eye) {
     p.y = fl[1];
     p.yaw = p.home = PI / 2 - at.a + (seat.side ? (seat.side * PI) / 2 : seat.f < 0 ? PI : 0);
     p.place = [p.x, p.y, p.z];
+    p.along = !!v; // see js/th/folk/close.js
     // now and then out of the window, at the seller, or at whoever has just sat down opposite
     const g = floor(t / 7 + dice(seed, 8) * 7),
       r = dice(seed, 9, g);
@@ -187,7 +192,7 @@ function step(dt, eye) {
   sell(dt, t, w, eye, v);
 }
 function sell(dt, t, w, eye, v) {
-  const q = trip.kind === 'train' ? stroll(trip, t + dice(hash(trip.key), 6) * 600) : null;
+  const q = trip.kind === 'train' ? selling(trip, t) : null;
   if (!q) return;
   trip.place(q.part, w, at);
   const part = trip.parts[q.part],
@@ -207,7 +212,7 @@ function sell(dt, t, w, eye, v) {
     ahead = PI / 2 - at.a + (part.turned ? PI : 0) + (q.way < 0 ? PI : 0),
     // in the pause towards the benches, to one side and the other
     aside = q.rest > 0 ? (q.n & 1 ? 1 : -1) * 1.15 * max(0, min(1, q.rest / 0.6, (TURN - 2.1 - q.rest) / 0.5)) : 0;
-  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z] });
+  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z], along: !!v && !q.go });
   p.yaw = p.home = ahead + aside;
   p.steps += (p.speed * dt) / 1.1;
   if (v && p.d < 3.2 && q.rest > 0) p.see(v.x, v.y + 1.2, v.z, 1);

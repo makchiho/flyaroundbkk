@@ -1,4 +1,5 @@
 // Lime rock and water of the falls: the face of a step with its sills and ledges, the water that runs down it, and the pool below with its rim.
+import { curve } from '../kit/mesh.js';
 import { outlet, shore } from './steps.js';
 const { sin, cos, PI, max, min, abs, floor, sqrt, hypot } = Math;
 export const LIME = 0xb9a582, // rock the water has built, and builds still
@@ -18,22 +19,38 @@ const ease = (a, b, x) => {
   const t = max(0, min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+// The lime grows like wax down a candle: round lips that stand out, and under each a drape that thins out downwards, one row hanging over the next.
+// row, col: how far apart they are up and along; hang: how many rows a drape reaches down. -> how far the rock stands out there
+function wax(x, y, row, col, hang = 1.5) {
+  let m = 0;
+  for (let j = floor(y / row) - 1; j <= floor(y / row) + 2; j++)
+    for (let i = floor(x / col) - 1; i <= floor(x / col) + 1; i++) {
+      const a = hash(i + 0.5, j), b = hash(j + 9, i), r = col * (0.5 + 0.38 * a), d = (x - (i + 0.5 + (b - 0.5) * 0.8 + (j & 1) * 0.5) * col) / r; // prettier-ignore
+      if (d <= -1 || d >= 1) continue;
+      const u = ((j + 0.7 * hash(i, j + 3)) * row - y) / (row * hang * (0.75 + 0.5 * b));
+      if (u > 0 && u < 1) m = max(m, r * (0.62 + 0.3 * b) * sqrt(1 - d * d) * min(1, sqrt(u * 7)) * (1 - u) ** 0.65);
+    }
+  return m;
+}
 // how far the rock stands out before its lip, t 0 at the pool .. 1 at the lip, x along it
 const FORM = {
-  step: (q, x, t) => 0.95 * (1 - t ** 1.8) + 0.3 * (noise(x * 0.9, t * 2) - 0.5),
+  step: (q, x, t) => 0.7 * (1 - t ** 1.8) + 0.3 * (noise(x * 0.9, t * 2) - 0.5) + 0.62 * wax(x, t * q.drop - 0.12, 0.9, 1.5, 1.7),
   // the lime has grown out over the edge and hangs down in folds; behind it the rock is hollow
   curtain: (q, x, t) =>
-    0.35 - 1.5 * sin(PI * min(1, t / 0.88)) ** 0.7 * (t < 0.88) + 0.55 * noise(x * 1.1, t * 0.8) * ease(0.3, 0.9, t),
+    0.35 - 1.5 * sin(PI * min(1, t / 0.88)) ** 0.7 * (t < 0.88) + (0.4 * noise(x * 1.1, t * 0.8) + 0.8 * wax(x, t * q.drop - 0.3, 1.5, 1.9, 1.6)) * ease(0.25, 0.9, t), // prettier-ignore
   // round boulders side by side, polished by water and by those who slide down them
   domes: (q, x, t) => {
     const k = abs(sin(x * 0.52 + 0.6)) ** 0.6;
-    return 3.9 * sqrt(max(0, 1 - t ** 2.3)) * (0.5 + 0.5 * k) + 0.35 * noise(x * 0.4, t * 3);
+    return 3.7 * sqrt(max(0, 1 - t ** 2.3)) * (0.45 + 0.55 * k) + 0.35 * noise(x * 0.4, t * 3) + 0.4 * wax(x, t * q.drop - 0.3, 2.6, 3.1, 1.4); // prettier-ignore
   },
-  // ledge over ledge, each a small sill of its own
+  // a wall hung all over with it
   cliff: (q, x, t) => {
-    const n = q.drop / 3.6, s = t * n + 1.1 * noise(x * 0.12, 3) + 0.25 * noise(x * 0.5, 11), f = s - floor(s); // prettier-ignore
-    const sill = 1.25 * (1 - f ** 3) * ease(0, 0.12, f) * (0.35 + 0.65 * noise(x * 0.2, 5)), ribs = 2.6 * (noise(x * 0.19, t * n * 0.22) - 0.5) + 0.7 * (noise(x * 0.7, t * n * 0.9) - 0.5); // prettier-ignore
-    return (1 - t) * q.drop * 0.15 + sill + ribs;
+    const y = t * q.drop, ribs = 2.4 * (noise(x * 0.17, y * 0.09) - 0.5) + 0.5 * (noise(x * 0.8, y * 0.4) - 0.5); // prettier-ignore
+    return (
+      (1 - t) * q.drop * 0.1 +
+      ribs +
+      max(wax(x + 1.3 * noise(y * 0.3, 4), y - 0.3, 3.1, 3.3), 0.75 * wax(x + 40, y - 0.2, 1.7, 1.8, 1.8))
+    );
   },
 };
 /** the shape of a step: lip(x) its height over the pool, wet(x) 0..1 is there water, face(x, y) how far out the rock stands */
@@ -57,25 +74,27 @@ export function rock(g, q) {
   const DOWN = -1.8,
     BACK = 3.9,
     F = 0.78; // the share of the sheet that is the face; the rest runs back over the top
+  // at both ends the wall turns back into the hill
+  const END = 1.5 + 5 * tall, turn = (u) => { const s = (u * 2 - 1) * (W + END), o = max(0, abs(s) - W); return [Math.sign(s) * (min(abs(s), W) + 0.35 * o), o * (o / END) ** 0.6 * 1.1]; }; // prettier-ignore
   g.ink('rock', q.drop > 12 ? 0xa2957a : LIME, { q: 0.32, age: 0.5 });
   g.sheet(
     (u, v) => {
-      const x = (u * 2 - 1) * W, h = lip(x); // prettier-ignore
+      const [x, bend] = turn(u), h = lip(x); // prettier-ignore
       if (v <= F) {
         const y = DOWN + (h - DOWN) * (v / F);
-        return [x, y, face(x, y)];
+        return [x, y, face(x, y) - bend];
       }
       const d = ((v - F) / (1 - F)) ** 1.4 * BACK, lower = q.fed === 'pool' ? q.drop - 0.5 : q.drop - 0.1; // prettier-ignore
       const dry = (1 - wet(x)) * (1 - ease(0.5, 2.4, d));
-      return [x, wet(x) > 0.5 && d < 3 ? h - 0.02 * d : h * dry + (1 - dry) * min(h, lower), face(x, h) - d];
+      return [x, wet(x) > 0.5 && d < 3 ? h - 0.02 * d : h * dry + (1 - dry) * min(h, lower), face(x, h) - d - bend];
     },
-    Math.round(q.w * (g.fine ? 1.6 + tall * 1.4 : 1.1)),
-    Math.round(9 + min(40, q.drop * (g.fine ? 2.4 : 1.4))),
+    Math.round(q.w * (g.fine ? 2.2 + tall * 1.9 : 1.1)),
+    Math.round(9 + min(56, q.drop * (g.fine ? 3.2 : 1.4))),
     {
       ao: (u, v) => (v < F ? 0.55 + 0.45 * (v / F) ** 0.7 : 1),
       // wet beside the falling water, and a hand's breadth over the pool
       p: (u, v) => {
-        const x = (u * 2 - 1) * W, y = DOWN + (lip(x) - DOWN) * min(1, v / F); // prettier-ignore
+        const [x] = turn(u), y = DOWN + (lip(x) - DOWN) * min(1, v / F); // prettier-ignore
         return max(damp(x), 0.9 * ease(0.9, 0.1, y));
       },
     },
@@ -210,10 +229,45 @@ export function brook(g, q) {
   const z0 = outlet(q) - 1.2, n = 6; // prettier-ignore
   g.solid(false).ink('water', MIDDLE, { q: 1 });
   grid(g, 2, n, (k, j) => {
-    const z = z0 + (1 - j / n) * 9, w = 1.7 + 0.6 * noise(z * 0.4, 2) + 1.2 * ease(z0 + 2.4, z0, z); // prettier-ignore
-    return [[(k - 1) * w, -0.01 - 0.012 * (z - z0), z], [0, 1, 0], k, z, 0, [0.3 - 0.22 * abs(k - 1), 0.3, 0.8, 1]];
+    const z = z0 + (1 - j / n) * 7.4, w = 1.7 + 0.6 * noise(z * 0.4, 2) + 1.2 * ease(z0 + 2.4, z0, z); // prettier-ignore
+    return [
+      [
+        (k - 1) * w,
+        -0.01 - 0.012 * (z - z0) - 0.45 * ease(5.6, 7.4, z - z0),
+        z,
+      ] /* it bows down into the bed that goes on from here */,
+      [0, 1, 0],
+      k,
+      z,
+      0,
+      [0.3 - 0.22 * abs(k - 1), 0.3, 0.8, 1],
+    ];
   });
   g.solid(true);
+}
+/** the brook between two levels, `line` from above to below: nowhere under its ground, nowhere uphill, and its edges dip into the banks */
+export function stream(P, g, line, wide, lift, dip = 0.5) {
+  const L = curve(line, 4), Q = [L[0]], step = g.fine ? 1 : 3; // prettier-ignore
+  for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]], n = max(1, Math.round(hypot(b[0] - a[0], b[1] - a[1]) / step)); // prettier-ignore
+    for (let k = 1; k <= n; k++) Q.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  const N = Q.map((_, i) => {
+    const a = Q[max(0, i - 1)], b = Q[min(Q.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; // prettier-ignore
+    return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+  });
+  const at = (i, s) => [Q[i][0] + N[i][0] * s, Q[i][1] + N[i][1] * s];
+  const bed = Q.map((_, i) => max(...[-0.6, 0, 0.6].map((s) => P.ground(...at(i, s * wide)))));
+  const Y = bed.map((y, i) => max(y, bed[i - 1] ?? y, bed[i + 1] ?? y) + lift);
+  for (let i = Y.length - 2; i >= 0; i--) Y[i] = max(Y[i], Y[i + 1]);
+  const S = [[-wide - dip, -dip], [-wide, 0], [wide, 0], [wide + dip, -dip]]; // prettier-ignore
+  const p = (i, k) => { const [x, z] = at(i, S[k][0]); return [x, Y[i] + S[k][1], z]; }; // prettier-ignore
+  let run = 0;
+  for (let i = 0; i + 1 < Q.length; i++) {
+    const l = hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1]);
+    for (let k = 0; k < 3; k++) g.quad(p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k), { U: [[S[k][0], run], [S[k + 1][0], run], [S[k + 1][0], run + l], [S[k][0], run + l]] }); // prettier-ignore
+    run += l;
+  }
 }
 /** and the one that brings the water, on the terrace over the fall */
 export function feeder(g, q) {
@@ -236,16 +290,41 @@ export function feeder(g, q) {
 export const span = (q) => hypot(q.w, outlet(q));
 /** a tuft of ferns, half a metre high: fronds that bend over */
 export function fern(g) {
-  g.solid(false).ink('leaf', 0x4c7a30);
-  const n = g.close ? 11 : g.fine ? 7 : 4; // prettier-ignore
+  g.solid(false).ink('plain', 0x3f6a26, { glow: 0.3 });
+  const n = g.close ? 17 : g.fine ? 9 : 4, thin = g.fine ? 0.5 : 1; // prettier-ignore
   for (let i = 0; i < n; i++)
     g.at(0, 0, 0, i * 137.5, 0.8 + 0.4 * hash(i, 3), (g) => {
       const L = [[0, 0, 0.03], [0.3, 0.2, 0.1], [0.42, 0.46, 0.09], [0.36, 0.72, 0.01]]; // prettier-ignore
       for (let j = g.fine ? 0 : 1; j < 3; j++) {
-        const [y, z, w] = L[j], [Y, Z, W] = L[j + 1]; // prettier-ignore
+        const [y, z, w0] = L[j], [Y, Z, W0] = L[j + 1], w = w0 * thin, W = W0 * thin; // prettier-ignore
         g.quad([-w, y, z], [w, y, z], [W, Y, Z], [-W, Y, Z], { E: false });
       }
     });
+}
+/** roots and creepers that hang from the edge of the rock, 1 m long */
+export function creeper(g) {
+  g.solid(false);
+  const n = g.close ? 9 : g.fine ? 6 : 2;
+  for (let i = 0; i < n; i++) {
+    const x = (i / n - 0.45) * 0.5, l = 0.5 + 0.5 * hash(i, 21), z = 0.03 + 0.06 * hash(i, 22), w = 0.03 + 0.03 * hash(i, 23); // prettier-ignore
+    g.ink('plain', i % 3 ? 0x3a5e22 : 0x55622c);
+    // a string of leaves, in short crossed pieces
+    const m = g.fine ? 6 : 2;
+    for (let k = 0; k < m; k++) {
+      const a = -(k / m) * l, b = a - (l / m) * 0.92, u = x + 0.025 * sin(k * 2.1 + i), v = i + k * 1.3; // prettier-ignore
+      g.quad([u - w * cos(v), b, z - w * sin(v)], [u + w * cos(v), b, z + w * sin(v)], [u + w * 1.3 * cos(v), a, z + w * sin(v)], [u - w * 1.3 * cos(v), a, z - w * sin(v)], { E: false }); // prettier-ignore
+    }
+  }
+  return g.solid(true);
+}
+/** where they hang: over the dry parts of the lip. -> rows [x, y, z, length] in the metres of the step */
+export function hanging(q) {
+  const { lip, wet, face } = shape(q), s0 = seed0(q), L = [], n = Math.round(q.w * (q.drop > 3 ? 1.3 : 0.5)); // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const x = (((i + hash(i, s0 + 31)) / n) * 2 - 1) * q.w * 0.8, h = lip(x), l = min(h * 0.7, 0.7 + 3.4 * hash(i, s0 + 32) ** 2); // prettier-ignore
+    if (wet(x) < 0.02) L.push([x, h + 0.05, max(face(x, h * 0.97), face(x, h - l * 0.5)) + 0.08, l]);
+  }
+  return L;
 }
 /** where ferns hold on: along the top of the rock beside the water, at its foot and on the banks. -> rows [x, y, z] in the metres of the step */
 export function ferny(q) {

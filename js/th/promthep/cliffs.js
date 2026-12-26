@@ -78,7 +78,7 @@ export function cliff(g, y, sea, line, a, b) {
     return [x + u * (d - push), sea + h + up - sink, z + v * (d - push)];
   };
   const seed = floor(a * 97) / 97;
-  g.ink('rock', 0x84705a, { q: 0.12, age: 0.42, seed }).sheet(skin, n * [0.24, 1, 0.62][g.level], [10, 26, 16][g.level], { E: false, ao: (_, v) => 0.45 + 0.55 * ss(0, 0.4, v) }); // prettier-ignore
+  g.ink('rock', 0x84705a, { q: 0, age: 0.16, seed }).sheet(skin, n * [0.24, 1, 0.62][g.level], [10, 26, 16][g.level], { E: false, ao: (_, v) => 0.45 + 0.55 * ss(0, 0.4, v) }); // prettier-ignore
   // foam: a ribbon round the foot; see SKIN
   if (g.level)
     g.solid(false)
@@ -99,8 +99,14 @@ export function fallen(y, sea, line) {
 }
 /** What the shader does for them (kit: P.skin). q = 1 on plain ink: foam; q = 1 and p = 1: the flash */
 export const SKIN = {
-  glsl: `#define PLAIN ${M.plain}`,
+  glsl: `#define PLAIN ${M.plain}\n#define LAWN ${M.lawn}`,
   main: `
+  if (id == LAWN) {
+    // the field from afar; from forty metres on it gives way to the blades of the land itself, and beside the trail it is trodden away
+    if (vX.y * 6. < .95 + (n1.g - .5) * 1.6 || smoothstep(26., 62., dist + (n1.r - .5) * 24.) < g0 * .98 + .01) discard;
+    float dry = n1.b * .6 + n2.g * .4;
+    alb *= mix(vec3(.72, .84, .62), vec3(1.16, 1.06, .92), smoothstep(.34, .64, dry));
+  }
   if (id == PLAIN && vX.y > .9) {
     if (vX.x > .9) {
       // the green flash: for some seconds the last sliver of the sun, and only in clear air

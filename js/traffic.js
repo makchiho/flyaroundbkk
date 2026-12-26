@@ -46,7 +46,10 @@ function park(cell, small) {
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
     const n = L.x.length,
-      p = L.c < 5.5 ? 0.5 : 0.3;
+      p = L.c < 5.5 ? 0.5 : 0.3,
+      half = L.w / 2,
+      by = Math.max(half - 0.55, 3.4 - half); // a car leaves 2.5 m to drive through: in a small soi it stands half on the pavement
+    let taken = 0; // the side where cars stand: on both only where a third one fits between them
     for (const side of [1, -1]) {
       if (r() > (L.c < 5.5 ? 0.75 : 0.5)) continue;
       let next = 9 + r() * 12;
@@ -62,10 +65,14 @@ function park(cell, small) {
             f = sim.outfit(5, moto, true),
             x = ox + L.x[i - 1] + (dx / l) * t,
             y = oy + L.y[i - 1] + (dy / l) * t,
-            o = kerb(x, y, -dy / l, dx / l, side, side * (L.w / 2 - (moto ? 0.2 : 0.55)), moto ? 0.7 : 1.15);
+            o = kerb(x, y, -dy / l, dx / l, side, side * (moto ? half - 0.2 : by), moto ? 0.7 : 1.15);
           if (o === null || cleared(x - (dy / l) * o, y + (dx / l) * o)) continue;
           // now and then a street kitchen on its side-car, drawn up along the kerb
           const stall = moto && r() < 0.12;
+          if (!moto) {
+            if (by > half + 0.2 || (taken === -side && L.w < 6.2)) continue;
+            taken ||= side;
+          }
           out.push({
             ...f,
             ...(stall && { m: 'cart' }),
@@ -169,7 +176,7 @@ function stream(eye, dens) {
   return sim.focus(eye.x, -eye.z, reach, dens);
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
-const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
+export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   ball = new THREE.Sphere(new THREE.Vector3(), 8);
@@ -179,6 +186,17 @@ const fwd = new THREE.Vector3();
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
 export const strays = [];
 export let lag = 0; // how far the simulation is behind the picture, seconds
+let rolled = false;
+/** thirty steps a second will do; in between everyone rolls straight on. Whoever rides along in the traffic asks for it earlier in the frame */
+export function roll(dt) {
+  rolled = true;
+  lag += Math.min(dt, 1.2);
+  while (lag >= 0.03) {
+    const t = Math.min(lag, 0.12);
+    sim.step(t);
+    lag -= t;
+  }
+}
 export function update(dt, eye) {
   const night = G.uNight.value,
     ss = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
@@ -194,13 +212,8 @@ export function update(dt, eye) {
     if (!fresh) sim.regulate(dens, null, true);
     seen = dens;
   }
-  // thirty steps a second will do; in between everyone rolls straight on
-  lag += Math.min(dt, 1.2);
-  while (lag >= 0.03) {
-    const t = Math.min(lag, 0.12);
-    sim.step(t);
-    lag -= t;
-  }
+  if (!rolled) roll(dt);
+  rolled = false;
   const far2 = (reach * 0.8) ** 2,
     hidden = (w) => {
       const x = w.e.X[0] - eye.x,
@@ -245,20 +258,22 @@ export function update(dt, eye) {
         dy = y - eye.y,
         moto = v.k === 'moto',
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
-      fleet.put(
-        k,
-        d2 + dy * dy,
-        cx,
-        y,
-        -cy,
-        v.an,
-        v.col,
-        v.vr + 8 * v.tone,
-        Math.atan(slope),
-        -v.roll,
-        -(v.run / MODELS[k].trim[0][2]) % 6.2832,
-        fl,
-      );
+      // js/th/transit/street.js draws the one that the player sits in, with an inside
+      if (!v.own)
+        fleet.put(
+          k,
+          d2 + dy * dy,
+          cx,
+          y,
+          -cy,
+          v.an,
+          v.col,
+          v.vr + 8 * v.tone,
+          Math.atan(slope),
+          -v.roll,
+          -(v.run / MODELS[k].trim[0][2]) % 6.2832,
+          fl,
+        );
       if (n < lights.MAX) {
         const i = n++ * 8;
         list[i] = cx;
@@ -313,11 +328,15 @@ export function update(dt, eye) {
         }
     if (!b0)
       for (const f of strays)
-        f((k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
-          if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
-          if (n < lights.MAX && !MODELS[k].afloat)
-            list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
-        }, eye, dt);
+        f(
+          (k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
+            if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
+            if (n < lights.MAX && !MODELS[k].afloat)
+              list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
+          },
+          eye,
+          dt,
+        );
     marks.push(n);
   }
   close = marks[0];

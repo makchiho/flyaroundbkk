@@ -135,6 +135,7 @@ ${MIRROR_GLSL}
 #define IS(k) (abs(kind - k) < .5)
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
+vec4 veil = vec4(0.);   // colour and thickness of the mist on water
 void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
@@ -176,7 +177,7 @@ void main() {
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
-  const vec3 GOLD = vec3(1., .66, .20);
+  const vec3 GOLD = vec3(1., .62, .165);
   vec3 gilt = mix(GOLD, vec3(.70, .38, .10), age * (.25 + .6 * n1.g));
   // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
   vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
@@ -195,6 +196,17 @@ void main() {
     ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
   }
   if (IS(${KIND.tile}.)) {
+    if (id == ${M.tile}) {
+      // no two came out of the kiln alike, and none lies quite level: that is what makes a glazed roof glitter and not shine like a sheet
+      float row = floor(uv.y * 8.), near = 1. - smoothstep(.02, .09, px);
+      vec2 c = vec2(floor(uv.x * 8. + .5 * mod(row, 2.)), row), k = h22(mod(c, 509.)) - .5, k2 = h22(mod(c.yx, 503.) + 3.) - .5;
+      slope += k * vec2(.10, .13) * near;
+      alb *= 1. + near * (k2.x * vec3(.34, .42, .40) - step(.46, k2.y) * vec3(.34, .30, .24));
+      ro += near * (k.y * .16 + step(.46, k2.y) * .22);
+      // the glaze is crazed, which only shows from a step away
+      float craze = abs(ns(q * 5.3 + k).r - .5) + abs(ns(q.yx * 3.1).g - .5) * .35;
+      alb *= 1. - .22 * smoothstep(.030, .008, craze) * (1. - smoothstep(.0012, .004, px));
+    }
     // borders of other colours along the edges of a roof
     float e = min(min(vE.x, vE.y), vE.w), bw = vX.x * 1.2, w = fwidth(e) + 1e-4;
     int c = int(vX.y * 255. + .5);
@@ -254,6 +266,8 @@ void main() {
   }
 #endif
   if (IS(${KIND.wood}.)) {
+    // heartwood red, sapwood honey
+    alb *= mix(vec3(.90, .84, .80), vec3(1.12, 1.13, 1.06), smoothstep(.3, .7, ns(vX.y > .5 ? vec2(vW.x * .11, vW.y * 1.3) : vec2(vW.x * 1.3, vW.y * .11)).b));
     float grey = age * smoothstep(-.2, .5, up + .55 + n1.r * .4) * (id == ${M.shingle} ? .45 : 1.) * (1. - deep);
     alb = mix(alb, vec3(dot(alb, vec3(.3, .5, .2))) * vec3(1.22, 1.16, 1.08) + .012, grey * .85);
     ro = mix(ro, .92, grey);
@@ -340,7 +354,8 @@ void main() {
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
-    gl_FragColor = vec4(c, .98);
+    c = mix(c, veil.rgb, veil.a); // mist that lies on it, if the place has a skin that says so
+    gl_FragColor = vec4(c, vX.x > .5 ? 1. : .98); // what lies still may gather over many frames
     return;
   }
   if (holes < 1. && holes <= g0) discard;
@@ -367,6 +382,11 @@ void main() {
     ao *= .25;
     glow = vec3(1., .62, .30) * vC.rgb * dusk * .5 * smoothstep(3.5, .3, vE.z) * step(fract(seed * 5.7), uLitP);
   }
+  // the engine's rain squares a colour to darken it, which would make pale stone brighter than when it was dry: marble shall lose a quarter
+  if (uWet * gWet > .001 && Nw.y > .7) {
+    vec3 t = min(alb * (1.6 * alb + .28), alb * .74);
+    alb = mix(alb, (sqrt(.0784 + 6.4 * t) - .28) / 3.2, min(uWet * gWet * 2., 1.) * smoothstep(.7, .9, Nw.y));
+  }
   // ---- light ----
   // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
   vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao * (1. - .8 * deep));
@@ -378,6 +398,15 @@ void main() {
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
   vec3 V = normalize(uCam - vP), Rv = reflect(-V, Nw);
+  if (me > .5) {
+    // the engine's mirror of the sky ends in a hard line at the horizon, fit for glass and chrome. On leaf beaten by hand sky and land melt
+    // into each other, and clouds are no more than a brighter side
+    float blur = clamp(ro * 1.6, .2, 1.), dry = 1. - clamp(uWet * gWet * 1.5, 0., 1.);
+    vec3 F0 = mix(vec3(f0), alb, me), Fe = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - max(dot(V, Nw), 1e-3), 5.), up = normalize(vec3(Rv.x, max(Rv.y, .06), Rv.z));
+    vec3 soft = mix(textureLod(tSky, skyUv(up), 4.5 + 3. * blur).rgb, uGndCol * .75, smoothstep(.55 * blur, -.75 * blur, Rv.y));
+    soft = mix(soft, vec3(dot(soft, vec3(.3, .5, .2))) * vec3(1.06, 1., .9), .75); // the eye forgives gold no blue
+    c += (soft - envMap(Rv, clamp(ro, .05, 1.))) * Fe * ao * (1. - .8 * deep) * (1. - ro * .5) * dry;
+  }
   // gold sees more gold: what it mirrors from below is itself and the bright terrace, not a dark lawn
   c += me * (1. - deep) * ao * alb * alb * (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .13) * smoothstep(.30, -.45, Rv.y);
 #ifndef WIN
