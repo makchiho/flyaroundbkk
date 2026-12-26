@@ -57,6 +57,7 @@ async function boot() {
   E.Q.keen = still && !P.has('live');
   await E.init(cv, still && !P.has('hq'));
   C = new Controls(E.camera, cv);
+  C.there = () => E.stat.want === 0 && E.idle();
   if (P.has('q')) E.Q.scale = +P.get('q');
   if (P.has('out')) E.Q.out = +P.get('out');
   // ?at=x,z or longitude,latitude, then distance, turn and tilt in degrees, height of what is looked at

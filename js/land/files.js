@@ -10,7 +10,7 @@ export const TILE = 20000, // metres: a land tile A, B
   BASE = -100, // heights are whole numbers: metres = BASE + UNIT * number
   UNIT = 0.05;
 export const WATER = { none: 0, sea: 1, river: 2, lake: 3, canal: 4, pond: 5 };
-let root = 'th/land/';
+let root = new URL('../../th/land/', import.meta.url).href; // from here, not from the page: workers stand in other folders
 export const setRoot = (where) => (root = where); // for tests, and workers that stand in another folder
 
 const whole = (A, B) => `${Math.round(A)}_${Math.round(B)}`;
@@ -53,7 +53,9 @@ export const far = () => sheet('far'); // the whole country
 // Heights of the ground as it would be without water (see bank() below): Uint16Array n x n, edges shared with the neighbours.
 // n = 513 (39.0625 m apart) or 1025 (19.53 m: walls of rock come out better). Wide squares: 513, 156.25 m apart.
 // The file holds every other point and what the finer ground adds to an even curve through them.
+// The whole region has another shape: T.c.cols x T.c.rows points, T.c.step metres apart, the first at T.c.e, T.c.n (country metres).
 export function heights(T, n = 513) {
+  if (T.c.cols) return unfold(T.h, T.c.cols, new Uint16Array(T.h.length));
   const m = Math.sqrt(T.h.length),
     h = unfold(T.h, m, new Uint16Array(m * m));
   if (n === m) return h;
@@ -96,10 +98,17 @@ export function water(T) {
 // What covers the ground, KIND of js/land/index.js and three more: 14 rubber, 15 oil palm, 16 coconut. n x n, points at (i + 0.5) / n.
 export function cover(T) {
   const k = T.k,
-    n = T.c.k || Math.sqrt(k.length),
+    n = T.c.pcols || Math.sqrt(k.length),
     o = new Uint8Array(k.length);
   for (let i = 0; i < k.length; i++) o[i] = k[i] ? k[i] - 1 : o[i - n];
   return o;
+}
+
+// Shores of the whole region at the points of its heights: metres to the shore in steps of 80, positive on water, no more than 10 km;
+// and 1 where the water is the sea.
+export function farShore(T) {
+  const d = unfold(T.d, T.c.cols, new Uint8Array(T.d.length));
+  return { d: Int16Array.from(d, (v) => (v - 128) * 80), sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
 }
 
 // Metres to the shore in decimetres, positive on water, worked out from the outlines themselves: exact within 120 m of the shore whatever the

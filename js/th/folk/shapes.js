@@ -1,0 +1,341 @@
+// The shapes of the things people hold, sit on and work with: plain numbers, no drawing, so it runs in Node too.
+// Metres. What is held has its grip at 0, 0, 0: y the way the thumb points along a handle, z out of the palm, x the way the fingers point.
+// What stands has the ground at y 0 and its front towards +z.
+//   SHAPES[name]() -> { pos, nrm, col, index }   col: r g b (linear 0..255), a: 255 takes the colour given to the single thing
+const { sin, cos, hypot, floor, PI } = Math,
+  TAU = 2 * PI;
+const STEEL = [150, 152, 156],
+  WOOD = [96, 62, 34],
+  PALE = [186, 142, 88],
+  BLACK = [9, 9, 10],
+  WHITE = [205, 203, 196],
+  STRAW = [168, 128, 66],
+  GREEN = [40, 84, 18],
+  TINT = [255, 255, 255, 255],
+  RED = [150, 14, 10];
+class Shape {
+  constructor() {
+    this.pos = [];
+    this.nrm = [];
+    this.col = [];
+    this.index = [];
+    this.at = [0, 0, 0];
+    this.turn = null; // [axis 0 x 1 y 2 z, angle] applied before `at`
+  }
+  /** what follows is moved, and turned before that */
+  to(x = 0, y = 0, z = 0, turn = null) {
+    this.at = [x, y, z];
+    this.turn = turn;
+    return this;
+  }
+  spin(v) {
+    if (!this.turn) return v;
+    const [k, a] = this.turn,
+      c = cos(a),
+      s = sin(a),
+      i = (k + 1) % 3,
+      j = (k + 2) % 3,
+      o = [...v];
+    o[i] = v[i] * c - v[j] * s;
+    o[j] = v[i] * s + v[j] * c;
+    return o;
+  }
+  dot(p, n, c) {
+    const q = this.spin(p),
+      m = this.spin(n),
+      l = hypot(...m) || 1;
+    this.pos.push(q[0] + this.at[0], q[1] + this.at[1], q[2] + this.at[2]);
+    this.nrm.push(m[0] / l, m[1] / l, m[2] / l);
+    this.col.push(c[0], c[1], c[2], c[3] ?? 0);
+    return this.pos.length / 3 - 1;
+  }
+  box(w, h, d, c) {
+    for (let k = 0; k < 3; k++)
+      for (const s of [1, -1]) {
+        const e = [w / 2, h / 2, d / 2],
+          i = (k + 1) % 3,
+          j = (k + 2) % 3,
+          n = [0, 0, 0];
+        n[k] = s;
+        const v = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+          const p = [0, 0, 0];
+          p[k] = s * e[k];
+          p[i] = a * e[i];
+          p[j] = b * e[j];
+          return this.dot(p, n, c);
+        }); // prettier-ignore
+        if (s > 0) this.index.push(v[0], v[1], v[2], v[0], v[2], v[3]);
+        else this.index.push(v[0], v[2], v[1], v[0], v[3], v[2]);
+      }
+    return this;
+  }
+  /** a turned shape: rows [radius, height, colour?], from below on the outside; a row given twice makes a sharp edge */
+  lathe(rows, n, c, { from = 0, all = TAU } = {}) {
+    let was = null;
+    for (let i = 0; i < rows.length; i++) {
+      const [r, y, own] = rows[i],
+        a = rows[i - 1] && hypot(rows[i - 1][0] - r, rows[i - 1][1] - y) > 1e-6 ? rows[i - 1] : rows[i],
+        b = rows[i + 1] && hypot(rows[i + 1][0] - r, rows[i + 1][1] - y) > 1e-6 ? rows[i + 1] : rows[i],
+        nr = b[1] - a[1],
+        ny = -(b[0] - a[0]),
+        ring = [];
+      for (let k = 0; k <= n; k++) {
+        const t = from + (all * k) / n;
+        ring.push(this.dot([sin(t) * r, y, cos(t) * r], [sin(t) * nr, ny, cos(t) * nr], own ?? c));
+      }
+      if (was && hypot(rows[i][0] - rows[i - 1][0], rows[i][1] - rows[i - 1][1]) > 1e-6)
+        for (let k = 0; k < n; k++) this.index.push(was[k], was[k + 1], ring[k + 1], was[k], ring[k + 1], ring[k]);
+      was = ring;
+    }
+    return this;
+  }
+  /** a rod along points, each [x, y, z] or [x, y, z, radius] */
+  tube(pts, r, n, c) {
+    let was = null,
+      side = null;
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)],
+        b = pts[Math.min(pts.length - 1, i + 1)],
+        d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+        l = hypot(...d) || 1;
+      d.forEach((v, k) => (d[k] = v / l));
+      const s0 = side ?? (Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]),
+        q = s0[0] * d[0] + s0[1] * d[1] + s0[2] * d[2],
+        s = s0.map((v, k) => v - d[k] * q),
+        sl = hypot(...s) || 1;
+      s.forEach((v, k) => (s[k] = v / sl));
+      side = s;
+      const u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]],
+        rad = p[3] ?? r,
+        ring = [];
+      for (let k = 0; k <= n; k++) {
+        const t = (TAU * k) / n,
+          v = [0, 1, 2].map((e) => s[e] * cos(t) + u[e] * sin(t));
+        ring.push(this.dot([p[0] + v[0] * rad, p[1] + v[1] * rad, p[2] + v[2] * rad], v, c));
+      }
+      if (was) for (let k = 0; k < n; k++) this.index.push(was[k], was[k + 1], ring[k + 1], was[k], ring[k + 1], ring[k]);
+      was = ring;
+    });
+    return this;
+  }
+  ball(r, n, c, sy = 1) {
+    const rows = [];
+    for (let i = 0; i <= n; i++) rows.push([sin((PI * i) / n) * r, -cos((PI * i) / n) * r * sy]);
+    return this.lathe(rows, n * 2, c);
+  }
+}
+const S = () => new Shape();
+const FOUR = [[1, 1], [1, -1], [-1, 1], [-1, -1]]; // prettier-ignore
+const stool = (h) => {
+  const s = S();
+  s.lathe([[0, h - 0.014], [0.13, h - 0.014], [0.142, h - 0.032], [0.152, h - 0.03], [0.15, h - 0.008], [0.135, h], [0, h]], 14, TINT); // prettier-ignore
+  for (const [x, z] of FOUR) s.tube([[x * 0.09, h - 0.02, z * 0.09, 0.022], [x * 0.125, 0, z * 0.125, 0.017]], 0.02, 5, TINT); // prettier-ignore
+  return s;
+};
+const bowl = (s, r, h, c, food = null) => {
+  s.lathe([[r * 0.45, 0], [r * 0.5, 0.004], [r * 0.85, h * 0.5], [r, h], [r * 0.95, h], [r * 0.8, h * 0.5], [r * 0.4, h * 0.2], [0, h * 0.18]], 14, c); // prettier-ignore
+  if (food) s.lathe([[r * 0.9, h * 0.78], [r * 0.5, h * 0.92], [0, h * 0.95]], 10, food); // prettier-ignore
+  return s;
+};
+const leaves = (s, n, long, r, c) => {
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4,
+      q = r * Math.sqrt((i + 0.5) / n);
+    s.tube([[sin(a) * q * 0.4, 0, cos(a) * q * 0.4, 0.004], [sin(a) * q * 0.7, long * 0.6, cos(a) * q * 0.7, 0.0045], [sin(a) * q * 1.6, long, cos(a) * q * 1.6, 0.0012]], 0.004, 3, c); // prettier-ignore
+  }
+  return s;
+};
+// eight panels of cloth, a little hollow between the ribs, seen from above and from below
+function brolly() {
+  const s = S(),
+    n = 8,
+    rows = 5;
+  s.tube([[0, -0.1, 0], [0, 0.86, 0]], 0.0055, 6, STEEL).tube([[0, -0.13, 0], [0, -0.02, 0]], 0.013, 7, BLACK); // prettier-ignore
+  for (let k = 0; k < n; k++) {
+    for (const side of [1, -1]) {
+      const g = [];
+      for (let i = 0; i <= rows; i++)
+        for (let j = 0; j <= 3; j++) {
+          const u = i / rows,
+            t = (TAU * (k + j / 3)) / n,
+            hollow = sin((PI * j) / 3) * u,
+            r = ((0.56 * sin(u * 1.35)) / sin(1.35)) * (1 - 0.055 * hollow),
+            y = 0.86 - (0.24 * (1 - cos(u * 1.35))) / (1 - cos(1.35)) - 0.012 * hollow;
+          g.push(s.dot([sin(t) * r, y, cos(t) * r], [sin(t) * u * 0.8 * side, side, cos(t) * u * 0.8 * side], TINT));
+        }
+      for (let i = 0; i < rows; i++)
+        for (let j = 0; j < 3; j++) {
+          const q = g[i * 4 + j],
+            w = g[i * 4 + 4 + j];
+          if (side > 0) s.index.push(q, w, w + 1, q, w + 1, q + 1);
+          else s.index.push(q, w + 1, w, q, q + 1, w + 1);
+        }
+    }
+    const t = (TAU * k) / n;
+    s.tube([[sin(t) * 0.03, 0.62, cos(t) * 0.03], [sin(t) * 0.3, 0.77, cos(t) * 0.3]], 0.002, 3, STEEL); // prettier-ignore
+  }
+  return s;
+}
+function surfboard() {
+  const s = S(),
+    n = 12;
+  for (const f of [1, -1]) {
+    const g = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n,
+        w = 0.27 * sin(PI * Math.min(0.985, Math.max(0.015, u))) ** 0.55,
+        b = 0.09 * (Math.max(0, u - 0.6) / 0.4) ** 2;
+      for (const k of [-1, -0.5, 0, 0.5, 1]) g.push(s.dot([k * w, u * 2.05, b + f * 0.03 * (1 - k * k * 0.9)], [k * 0.5, 0, f], k === 0 && f > 0 ? [200, 60, 20] : TINT)); // prettier-ignore
+    }
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < 4; j++) {
+        const a = i * 5 + j;
+        if (f > 0) s.index.push(g[a], g[a + 1], g[a + 6], g[a], g[a + 6], g[a + 5]);
+        else s.index.push(g[a], g[a + 6], g[a + 1], g[a], g[a + 5], g[a + 6]);
+      }
+  }
+  return s;
+}
+// a board in the middle of a game, on a yellow crate
+function board() {
+  const s = S().to(0, 0.215, 0).box(0.36, 0.42, 0.36, [150, 100, 20]).to(0, 0.44, 0).box(0.42, 0.03, 0.42, WOOD),
+    at = (i, j) => [-0.175 + 0.05 * i, -0.175 + 0.05 * j],
+    men = [[0, 2, 0], [1, 2, 0], [3, 3, 0], [4, 1, 0], [6, 2, 0], [7, 0, 0], [2, 5, 1], [3, 5, 1], [5, 4, 1], [6, 5, 1], [4, 7, 1], [1, 6, 1]]; // prettier-ignore
+  for (let i = 0; i < 64; i++)
+    if ((i + (i >> 3)) & 1) s.to(at(i % 8, 0)[0], 0.4555, at(0, i >> 3)[1]).box(0.05, 0.002, 0.05, PALE);
+  for (const [i, j, c] of men) s.to(at(i, j)[0], 0.457, at(i, j)[1]).lathe([[0.016, 0], [0.015, 0.012], [0.007, 0.022], [0.009, 0.032], [0, 0.038]], 8, c ? WHITE : [30, 14, 8]); // prettier-ignore
+  return s;
+}
+function loom() {
+  const s = S();
+  for (const x of [-0.6, 0.6]) {
+    for (const z of [-0.7, 0.7]) s.to(x, 0.75, z).box(0.07, 1.5, 0.07, WOOD);
+    for (const y of [0.62, 1.45]) s.to(x, y, 0).box(0.06, 0.06, 1.45, WOOD);
+  }
+  for (const z of [-0.62, 0.62]) s.to(0, 0.72, z).box(1.2, 0.07, 0.07, WOOD);
+  return s.to(0, 0.76, -0.35).box(0.95, 0.012, 0.5, TINT).to(0, 0.77, 0.25).box(0.95, 0.006, 0.7, WHITE).to(0, 1, -0.05).box(1.1, 0.22, 0.03, PALE); // prettier-ignore
+}
+function birdcage() {
+  const s = S().lathe([[0.02, 0], [0.14, 0.01], [0.15, 0.03]], 14, WOOD); // prettier-ignore
+  for (let i = 0; i < 14; i++) {
+    const t = (TAU * i) / 14;
+    s.tube([[sin(t) * 0.145, 0.02, cos(t) * 0.145], [sin(t) * 0.15, 0.2, cos(t) * 0.15], [sin(t) * 0.09, 0.32, cos(t) * 0.09], [0, 0.37, 0]], 0.003, 3, WOOD); // prettier-ignore
+  }
+  s.to(0.01, 0.12, 0).ball(0.032, 5, [110, 92, 78], 1.2).to(0.02, 0.17, 0.012).ball(0.018, 4, [140, 120, 100]);
+  return s.to().tube([[0, 0.37, 0], [0, 0.45, 0]], 0.004, 4, STEEL); // prettier-ignore
+}
+function table() {
+  const s = S().to(0, 0.72, 0).box(0.76, 0.022, 0.76, STEEL).to();
+  for (const [x, z] of FOUR) s.tube([[x * 0.33, 0.71, z * 0.33], [-x * 0.33, 0, z * 0.33]], 0.012, 5, STEEL); // prettier-ignore
+  s.to(-0.12, 0.733, 0.02).lathe([[0.03, 0], [0.03, 0.12], [0.022, 0.13], [0, 0.13]], 8, RED); // prettier-ignore
+  s.to(-0.05, 0.733, -0.03).lathe([[0.034, 0], [0.036, 0.1], [0.03, 0.1], [0.028, 0.03]], 8, STEEL).to(); // prettier-ignore
+  for (let i = 0; i < 7; i++) s.tube([[-0.05 + 0.01 * sin(i * 2), 0.75, -0.03 + 0.01 * cos(i * 2)], [-0.05 + 0.03 * sin(i * 2), 0.92, -0.03 + 0.03 * cos(i * 2)]], 0.0025, 3, PALE); // prettier-ignore
+  return s;
+}
+function takrawnet() {
+  const s = S();
+  for (const x of [-3, 3]) s.tube([[x, 0, 0], [x, 1.55, 0]], 0.03, 7, STEEL); // prettier-ignore
+  s.tube([[-3, 1.52, 0], [3, 1.52, 0]], 0.012, 4, WHITE); // prettier-ignore
+  for (let i = 0; i <= 30; i++) s.tube([[-3 + i * 0.2, 0.82, 0], [-3 + i * 0.2, 1.52, 0]], 0.0025, 3, BLACK); // prettier-ignore
+  for (let i = 0; i < 5; i++) s.tube([[-3, 0.82 + i * 0.15, 0], [3, 0.82 + i * 0.15, 0]], 0.0025, 3, BLACK); // prettier-ignore
+  return s;
+}
+function guitar() {
+  const flat = [0, PI / 2]; // lying shapes stand up, their upper side to the front
+  return S()
+    .to(0, 0, 0, flat)
+    .lathe([[0, -0.045], [0.18, -0.045], [0.18, -0.045], [0.18, 0.045], [0.18, 0.045, PALE], [0.045, 0.046, PALE], [0.045, 0.046, BLACK], [0, 0.044, BLACK]], 20, WOOD)
+    .to(0, 0.23, 0, flat)
+    .lathe([[0, -0.045], [0.135, -0.045], [0.135, -0.045], [0.135, 0.045], [0.135, 0.045, PALE], [0, 0.0455, PALE]], 18, WOOD)
+    .to(0, 0.58, 0.035).box(0.05, 0.5, 0.022, WOOD)
+    .to(0, 0.9, 0.03).box(0.07, 0.16, 0.016, WOOD); // prettier-ignore
+}
+function net() {
+  const s = S();
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    s.tube([[0.02 + 0.01 * i, 0, 0.02], [0.05 + 0.05 * sin(a), -0.16, 0.06 + 0.05 * cos(a)], [0.1 * sin(a), -0.42, 0.12 + 0.12 * cos(a)]], 0.003, 3, [36, 110, 96]); // prettier-ignore
+  }
+  return s;
+}
+function football() {
+  const s = S().ball(0.11, 8, WHITE);
+  for (const [a, b] of [[0, 0.5], [1.3, 0.2], [2.5, -0.4], [3.8, 0.4], [5, -0.2], [0.8, -0.8], [4.4, 1.1]]) s.to(sin(a) * cos(b) * 0.097, sin(b) * 0.097, cos(a) * cos(b) * 0.097).ball(0.024, 4, BLACK); // prettier-ignore
+  return s;
+}
+function guitarcase() {
+  const s = S().to(0, 0.05, 0).box(0.42, 0.09, 1, BLACK).to(0, 0.098, 0).box(0.36, 0.006, 0.92, [90, 8, 14]);
+  for (let i = 0; i < 9; i++) s.to(0.13 * sin(i * 2.1), 0.102, 0.36 * cos(i * 1.3)).lathe([[0.012, 0], [0.012, 0.003], [0, 0.003]], 7, [150, 120, 50]); // prettier-ignore
+  return s;
+}
+function bricks() {
+  const s = S();
+  for (let i = 0; i < 30; i++) s.to(-0.24 + 0.12 * (i % 5) + 0.004 * sin(i * 7), 0.035 + 0.07 * floor(i / 10), floor((i % 10) / 5) * 0.24 - 0.12).box(0.105, 0.065, 0.22, [130, 48 + 6 * sin(i * 3), 24]); // prettier-ignore
+  return s;
+}
+// a small steel cart with a pot on the fire, a glass case, bowls and a parasol
+function cart() {
+  const s = S().to(0, 0.62, 0).box(1.25, 0.5, 0.62, STEEL).to(0, 0.885, 0).box(1.32, 0.03, 0.68, [175, 177, 180]);
+  for (const x of [-0.45, 0.45]) s.to(x, 0.24, 0.33, [2, PI / 2]).lathe([[0, -0.02], [0.22, -0.02], [0.24, 0], [0.22, 0.02], [0, 0.02]], 16, BLACK); // prettier-ignore
+  s.to(-0.36, 0.9, 0).lathe([[0.17, 0], [0.18, 0.02], [0.18, 0.24], [0.19, 0.25], [0.165, 0.25], [0.16, 0.2, [96, 48, 16]], [0, 0.2, [96, 48, 16]]], 18, STEEL); // prettier-ignore
+  for (const [x, z] of FOUR) s.to(0.26 + x * 0.26, 1.09, z * 0.24).box(0.018, 0.38, 0.018, STEEL);
+  s.to(0.26, 1.285, 0).box(0.56, 0.014, 0.52, [190, 200, 205]).to(0.26, 1.08, 0).box(0.5, 0.008, 0.44, STEEL);
+  for (let i = 0; i < 6; i++) bowl(s.to(0.1 + 0.16 * (i % 3), i < 3 ? 0.9 : 1.086, i % 2 ? 0.1 : -0.1), 0.07, 0.05, [[196, 160, 60], [170, 40, 20], [70, 120, 30]][i % 3], [[210, 180, 90], [140, 30, 14], [50, 100, 24]][i % 3]); // prettier-ignore
+  s.to(0.62, 0, -0.3).tube([[0, 0.3, 0], [0, 2.3, 0]], 0.018, 6, STEEL); // prettier-ignore
+  s.to(0.1, 0, -0.05).lathe([[1.05, 1.98], [0.7, 2.14], [0.35, 2.25], [0, 2.3]], 12, TINT).lathe([[0, 2.285], [0.35, 2.235], [0.7, 2.125], [1.045, 1.965]], 12, TINT); // prettier-ignore
+  return s;
+}
+const UP = [0, -PI / 2]; // what is carried level in the hand: its top looks out of the palm
+/* prettier-ignore */
+export const SHAPES = {
+  // ---- in the hand ----
+  phone: () => S().to(0, 0.03, 0.012).box(0.074, 0.152, 0.008, BLACK).to(0, 0.03, 0.0168).box(0.068, 0.144, 0.0012, [60, 90, 130]),
+  brolly,
+  bag: () => S().tube([[0, 0, -0.012], [0, -0.06, -0.05], [0, -0.16, -0.09]], 0.004, 4, TINT).tube([[0, 0, 0.012], [0, -0.06, 0.05], [0, -0.16, 0.09]], 0.004, 4, TINT).lathe([[0, -0.42], [0.06, -0.42], [0.1, -0.41], [0.12, -0.33], [0.115, -0.22], [0.095, -0.15], [0.02, -0.12]], 9, TINT),
+  tray: () => S().to(0.05, 0.02, 0.03, UP).lathe([[0, 0], [0.17, 0], [0.185, 0.02], [0.18, 0.02], [0.165, 0.006], [0, 0.006]], 20, STEEL),
+  cup: () => S().lathe([[0, -0.06], [0.026, -0.06], [0.036, 0.07], [0.034, 0.07], [0.03, 0.05, [70, 34, 12]], [0, 0.05, [70, 34, 12]]], 10, [190, 200, 205]).tube([[0.005, 0.04, 0.005], [0.018, 0.14, 0.012]], 0.003, 4, RED),
+  noodles: () => bowl(S().to(0.045, 0, 0.06, UP), 0.088, 0.07, WHITE, [120, 62, 16]),
+  sticks: () => S().tube([[0.02, -0.03, 0.01], [0.14, 0.09, 0.015]], 0.0022, 4, WOOD).tube([[0.02, -0.03, 0.018], [0.14, 0.085, 0.022]], 0.0022, 4, WOOD),
+  almsbowl: () => S().to(0.05, 0, 0.13, UP).lathe([[0.03, -0.11], [0.1, -0.08], [0.128, 0], [0.11, 0.075], [0.088, 0.095], [0.08, 0.09], [0, 0.085]], 18, [16, 15, 16]),
+  rice: () => bowl(S().to(0.045, 0, 0.06, UP), 0.095, 0.085, [150, 142, 120], WHITE),
+  wok: () => S().to(0.32, 0, 0.04, UP).lathe([[0, -0.07], [0.09, -0.055], [0.17, 0], [0.165, 0], [0.085, -0.045], [0, -0.058]], 18, [26, 26, 28]).to().tube([[-0.05, 0, 0], [0.16, 0, 0.03]], 0.012, 6, WOOD),
+  ladle: () => S().tube([[0, -0.08, 0], [0, 0.27, 0]], 0.005, 5, STEEL).to(0, 0.28, 0.02, [0, 1.1]).lathe([[0, -0.02], [0.03, -0.012], [0.042, 0.006], [0.04, 0.006], [0, -0.012]], 9, STEEL),
+  cleaver: () => S().tube([[0, -0.06, 0], [0, 0.05, 0]], 0.013, 6, WOOD).to(0.012, 0.15, 0).box(0.09, 0.19, 0.003, STEEL),
+  broom: () => leaves(S().tube([[0, 0.55, 0], [0, -0.55, 0]], 0.011, 6, PALE).to(0, -0.5, 0, [0, PI]), 34, 0.44, 0.09, STRAW),
+  net,
+  needle: () => S().box(0.012, 0.16, 0.004, [150, 60, 20]),
+  seedlings: () => leaves(S().to(0, -0.05, 0), 26, 0.34, 0.035, [52, 120, 16]),
+  bunch: () => leaves(S().to(0, -0.1, 0), 30, 0.7, 0.05, [186, 134, 40]),
+  sickle: () => S().tube([[0, -0.06, 0], [0, 0.06, 0]], 0.013, 6, WOOD).tube([[0, 0.06, 0], [0.03, 0.16, 0], [0.1, 0.21, 0], [0.18, 0.2, 0, 0.002]], 0.006, 4, STEEL),
+  longdrum: () => S().lathe([[0, -0.42], [0.1, -0.42], [0.105, -0.4], [0.045, -0.18], [0.06, -0.05], [0.12, 0.12], [0.118, 0.2], [0.11, 0.215, WHITE], [0, 0.22, WHITE]], 16, TINT),
+  guitar,
+  hammer: () => S().tube([[0, -0.1, 0], [0, 0.2, 0]], 0.012, 6, PALE).to(0.01, 0.21, 0).box(0.11, 0.03, 0.03, STEEL),
+  shovel: () => S().tube([[0, 0.35, 0], [0, -0.75, 0]], 0.015, 6, PALE).to(0, -0.88, 0.01).box(0.2, 0.28, 0.006, STEEL),
+  // ---- on the head: 0, 0, 0 is the crown, z the way the face looks ----
+  ngob: () => S().lathe([[0.215, -0.11], [0.2, -0.085], [0.13, -0.035], [0.085, 0.005], [0.075, 0.045], [0, 0.06]], 22, STRAW).lathe([[0, 0.05], [0.07, 0.035], [0.08, 0], [0.125, -0.04], [0.212, -0.112]], 22, [96, 70, 34]),
+  hardhat: () => S().lathe([[0.135, -0.075], [0.118, -0.07], [0.112, -0.03], [0.09, 0.02], [0.05, 0.043], [0, 0.05]], 18, TINT),
+  // ---- standing about ----
+  cart,
+  stool: () => stool(0.45),
+  low: () => stool(0.28),
+  table,
+  bowlOn: () => bowl(S(), 0.088, 0.07, WHITE, [120, 62, 16]),
+  board,
+  basket: () => S().lathe([[0, 0], [0.15, 0], [0.24, 0.22], [0.245, 0.25], [0.23, 0.25], [0.2, 0.17, GREEN], [0.1, 0.24, [60, 100, 24]], [0, 0.26, [80, 120, 30]]], 16, STRAW),
+  mat: () => S().to(0, 0.012, 0).box(1.7, 0.014, 0.9, TINT),
+  towel: () => S().to(0, 0.014, 0).box(0.85, 0.016, 1.85, TINT),
+  sunshade: () => S().tube([[0, 0, 0], [0, 2.25, 0]], 0.02, 7, PALE).lathe([[1.15, 1.8], [0.8, 2.02], [0.4, 2.17], [0, 2.25]], 16, TINT).lathe([[0, 2.23], [0.4, 2.15], [0.8, 2], [1.145, 1.785]], 16, TINT),
+  surfboard,
+  tank: () => S().lathe([[0, 0.02], [0.08, 0.02], [0.092, 0.05], [0.092, 0.5], [0.07, 0.57], [0.025, 0.6], [0.025, 0.66], [0, 0.665]], 14, TINT),
+  football,
+  takraw: () => S().ball(0.068, 6, [170, 110, 40]),
+  goal: () => S().tube([[-1.5, 0, 0], [-1.5, 1.8, 0], [1.5, 1.8, 0], [1.5, 0, 0]], 0.035, 7, PALE),
+  takrawnet,
+  loom,
+  birdcage,
+  pole: () => S().tube([[0, 0, 0], [0, 3.6, 0]], 0.03, 7, PALE),
+  guitarcase,
+  heap: () => S().lathe([[0.62, 0], [0.48, 0.16], [0.25, 0.34], [0, 0.42]], 14, [120, 92, 60]),
+  bricks,
+};
+export const names = Object.keys(SHAPES);

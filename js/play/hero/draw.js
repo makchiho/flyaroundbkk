@@ -1,0 +1,355 @@
+// Puts bodies on the screen: geometry and materials, a small shadow map of their own (the city's is kept from frame to frame and too coarse
+// for a face), and the pass that lays their shadows on whatever stands round them.
+import * as THREE from 'three';
+import * as E from '../../engine.js';
+import { hooks } from '../../hooks.js';
+import { COMMON } from '../../shade/common.js';
+import { COUNT, BONE } from './rig.js';
+import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
+
+const v = (x) => ({ value: x }),
+  { Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
+const ROWS = 12, // people at most
+  SHEET = 2048, // the shadows of all: a big square for the first, small ones for the others
+  sheet = {
+    bones: new Float32Array(COUNT * 3 * ROWS * 4),
+    tex: null,
+    map: null,
+    rows: new Array(ROWS).fill(null),
+  };
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 12),
+  stage = new THREE.Scene(),
+  SPOTS = [[0, 0, 0.5], [0.5, 0, 0.25], [0.75, 0, 0.25], [0.5, 0.25, 0.25], [0.75, 0.25, 0.25], [0, 0.5, 0.25], [0.25, 0.5, 0.25], [0.5, 0.5, 0.25], [0.75, 0.5, 0.25], [0, 0.75, 0.25], [0.25, 0.75, 0.25], [0.5, 0.75, 0.25]]; // prettier-ignore
+export const everyone = new Set();
+
+function start() {
+  if (sheet.tex) return;
+  sheet.tex = new THREE.DataTexture(sheet.bones, COUNT * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
+  sheet.tex.needsUpdate = true;
+  const d = new THREE.DepthTexture(SHEET, SHEET, THREE.UnsignedIntType);
+  d.compareFunction = THREE.LessEqualCompare;
+  d.minFilter = d.magFilter = THREE.LinearFilter;
+  sheet.map = new THREE.WebGLRenderTarget(SHEET, SHEET, { depthTexture: d, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); // prettier-ignore
+  hooks.pass.fogged.push({ on: () => [...everyone].some((f) => f.shown), run: ground });
+}
+const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
+/** colours come as sRGB numbers 0xrrggbb and are kept linear */
+export const linear = (hex) => {
+  const f = (c) => ((c /= 255), c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return new V3(f(hex >> 16), f((hex >> 8) & 255), f(hex & 255));
+};
+/** One person on the screen. A: from make(); paint: see wardrobe.js */
+export class Figure {
+  constructor(first = false) {
+    start();
+    this.row = first ? 0 : sheet.rows.findIndex((r, i) => i && !r);
+    if (this.row < 0) throw new Error('too many people');
+    sheet.rows[this.row] = this;
+    this.bones = sheet.bones.subarray(this.row * COUNT * 12, (this.row + 1) * COUNT * 12);
+    this.root = new M4();
+    this.shown = false;
+    this.mine = first; // travels with the camera
+    this.meshes = [];
+    const spot = SPOTS[this.row];
+    this.u = {
+      tBones: v(sheet.tex),
+      uRow: v(this.row),
+      uRoot: v(new M4()),
+      uFold: v(new V4()),
+      uSway: v(new V4()),
+      uBeat: v(0),
+      uCol: v(Array.from({ length: 16 }, () => new V3(0.5, 0.5, 0.5))),
+      uAlt: v(Array.from({ length: 16 }, () => new V3(0.8, 0.8, 0.8))),
+      uPat: v(new Float32Array(16)),
+      tOwn: v(sheet.map.depthTexture),
+      uOwn: v(new M4()),
+      uOwnAt: v(new V4(spot[0], spot[1], spot[2], 0.002)),
+      uFace: v(new V4(0.025, 1, 1, 0)),
+      uFace2: v(new V4(1, 0, 0.0146, 0.3)),
+      uGaze: v(new V4()),
+      uIris: v(new V3(0.06, 0.028, 0.012)),
+      uBrow: v(new V3(0.012, 0.009, 0.008)),
+      uLip: v(new V3(0.42, 0.17, 0.14)),
+      uSweat: v(0),
+      uSoaked: v(0),
+      uFrom: v(new M4()),
+    };
+    const kind = first ? E.riding : E.moving,
+      two = { side: THREE.DoubleSide };
+    this.mats = [SKIN_FS, CLOTH_FS, HAIR_FS].map((f, i) => {
+      const m = kind(E.mat(VS, f, this.u, i ? two : {}));
+      // a mark of their own, so that the pass below knows whom it need not darken twice
+      m.fragmentShader = m.fragmentShader.replace(/gl_FragColor\.a=\.9[68];}$/, `gl_FragColor.a=${first ? '.95' : '.975'};}`);
+      return m;
+    });
+    this.dark = new THREE.ShaderMaterial({
+      vertexShader: CAST_VS,
+      fragmentShader: CAST_FS,
+      uniforms: this.u,
+      side: THREE.DoubleSide,
+    });
+    everyone.add(this);
+  }
+  /** a new body or new clothes */
+  wear(A) {
+    this.strip();
+    const at = {
+      position: attr(A.pos, 3),
+      uv: attr(A.uv, 2),
+      aN: attr(A.nrm, 4, true),
+      aBones: attr(A.bones, 4),
+      aShares: attr(A.shares, 4, true),
+      aInfo: attr(A.info, 4),
+      aFoldA: attr(A.foldA, 4),
+      aFoldB: attr(A.foldB, 4),
+      aTurnA: attr(A.turnA, 4, true),
+      aTurnB: attr(A.turnB, 4, true),
+    };
+    const index = attr(A.index, 1),
+      geo = (start, count) => {
+        const g = new THREE.BufferGeometry();
+        for (const k in at) g.setAttribute(k, at[k]);
+        g.setIndex(index);
+        g.setDrawRange(start, count);
+        return g;
+      },
+      put = (g, m, to) => {
+        const o = new THREE.Mesh(g, m);
+        o.frustumCulled = false;
+        o.matrixAutoUpdate = false;
+        o.visible = false;
+        o.name = 'person';
+        to.add(o);
+        this.meshes.push(o);
+        return o;
+      };
+    for (const g of A.groups) put(geo(g.start, g.count), this.mats[g.kind], E.scene);
+    this.cast = put(geo(0, A.index.length), this.dark, stage);
+    this.A = A;
+  }
+  strip() {
+    const used = new Set();
+    for (const o of this.meshes) {
+      o.removeFromParent();
+      used.add(o.geometry);
+    }
+    for (const g of used) g.dispose();
+    this.meshes = [];
+  }
+  show(on) {
+    this.shown = on && this.meshes.length > 0;
+    for (const o of this.meshes) if (o !== this.cast) o.visible = this.shown;
+  }
+  free() {
+    this.show(false);
+    this.strip();
+    for (const m of this.mats) m.dispose();
+    sheet.rows[this.row] = null;
+    everyone.delete(this);
+  }
+}
+const at = new V3(),
+  dir = new V3(),
+  T = new M4(),
+  bias = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+/** Once a frame, when all are posed and the camera stands: matrices from the eye, bones to the card, shadows from the sun */
+export function ready() {
+  const list = [...everyone].filter((f) => f.shown);
+  if (!list.length) return;
+  const eye = E.camera.position,
+    sun = E.G.uSun.value,
+    r = E.renderer;
+  sheet.tex.needsUpdate = true;
+  const was = r.getRenderTarget(),
+    auto = r.autoClear;
+  r.autoClear = false;
+  r.setRenderTarget(sheet.map);
+  r.clear();
+  cam.up.set(0, Math.abs(sun.y) > 0.98 ? 0 : 1, Math.abs(sun.y) > 0.98 ? 1 : 0);
+  for (const f of list) {
+    const e = f.u.uRoot.value.copy(f.root).elements;
+    e[12] -= eye.x;
+    e[13] -= eye.y;
+    e[14] -= eye.z;
+    // the light looks at the middle of the body
+    const h = BONE.spine2 * 12,
+      b = f.bones;
+    at.set(b[h + 3], b[h + 7] + b[h + 5], b[h + 11]).applyMatrix4(f.u.uRoot.value);
+    if (f.A) {
+      const q = f.A.rest[BONE.spine2];
+      at.set(
+        b[h] * q[0] + b[h + 1] * q[1] + b[h + 2] * q[2] + b[h + 3],
+        b[h + 4] * q[0] + b[h + 5] * q[1] + b[h + 6] * q[2] + b[h + 7],
+        b[h + 8] * q[0] + b[h + 9] * q[1] + b[h + 10] * q[2] + b[h + 11],
+      ).applyMatrix4(f.u.uRoot.value); // prettier-ignore
+    }
+    const R = 1.32,
+      spot = SPOTS[f.row];
+    cam.left = cam.bottom = -R;
+    cam.right = cam.top = R;
+    cam.near = 0;
+    cam.far = 6;
+    cam.position.copy(at).addScaledVector(dir.copy(sun), 3);
+    cam.lookAt(at);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    T.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    f.u.uFrom.value.multiplyMatrices(T, f.u.uRoot.value);
+    f.u.uOwn.value.multiplyMatrices(bias, T);
+    f.u.uOwnAt.value.w = (2 * R) / (SHEET * spot[2]);
+
+    sheet.map.viewport.set(spot[0] * SHEET, spot[1] * SHEET, spot[2] * SHEET, spot[2] * SHEET);
+    r.setRenderTarget(sheet.map);
+    for (const o of stage.children) o.visible = o === f.cast;
+    r.render(stage, cam);
+  }
+  sheet.map.viewport.set(0, 0, SHEET, SHEET);
+  r.autoClear = auto;
+  r.setRenderTarget(was);
+}
+
+// ---- shadows on the ground and on everything near ----
+const GROUND_FS = `
+${COMMON}
+uniform sampler2D tD, tMark;
+uniform sampler2DShadow tOwn;
+uniform mat4 uOwn;
+uniform vec4 uOwnAt;
+uniform vec3 uR, uU, uF, uFeet[2], uMid;
+uniform vec2 uNF;
+varying vec2 vUv;
+vec3 stood(vec2 u) {
+  float z = textureLod(tD, u, 0.).r;
+  z = uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x));
+  return (uF + (u.x * 2. - 1.) * uR + (u.y * 2. - 1.) * uU) * z;
+}
+void main() {
+  vec2 h = 1. / vec2(textureSize(tD, 0)), at = (floor(vUv / h) + .5) * h;
+  float mark = textureLod(tMark, vUv, 0.).a;
+  vec3 q = stood(at), a = stood(at + vec2(h.x, 0.)) - q, b = stood(at + vec2(0., h.y)) - q, a2 = q - stood(at - vec2(h.x, 0.)), b2 = q - stood(at - vec2(0., h.y));
+  // the smaller step on either side, so that an edge does not tilt the surface
+  a = dot(a, a) < dot(a2, a2) ? a : a2;
+  b = dot(b, b) < dot(b2, b2) ? b : b2;
+  vec3 N = normalize(cross(a, b) + 1e-12);
+  if (dot(N, q) > 0.) N = -N;
+  bool own_ = (mark > .945 && mark < .955) || (mark > .97 && mark < .978);
+  vec3 u = (uOwn * vec4(q + N * .006, 1.)).xyz;
+  float nl = dot(N, uSun), lit_ = 1., low = max(-dot(q - uMid, uSun), 0.);
+  if (u.x > .005 && u.y > .005 && u.x < .995 && u.y < .995 && nl > 0.) {
+    float an = ign() * 6.2832, s = 0., soft = (.0025 + .0047 * low) / 1.32 * .5;
+    for (int i = 0; i < 12; i++) {
+      float f = float(i);
+      vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / 12.) * soft;
+      s += textureLod(tOwn, vec3(uOwnAt.xy + clamp(u.xy + o, .003, .997) * uOwnAt.z, min(u.z, .9999) - .001), 0.);
+    }
+    lit_ = s / 12.;
+  }
+  vec3 w = vec3(.3, .6, .1), P = q + uCam;
+  float sun = 0.;
+  if (lit_ < .995 && uSunCol.r + uSunCol.b > 1e-4) sun = dot(uSunCol, w) * max(nl, 0.) * shadow(P, N) * cloudSh(P.xz);
+  float sky = dot(mix(uGndCol, uSkyCol, N.y * .5 + .5), w) + uNight * .05;
+  float k = (1. - lit_) * sun / (sun + sky + 1e-4);
+  // the sky, too, is hidden close to the feet and under the body
+  float near = 0.;
+  for (int i = 0; i < 2; i++) {
+    vec3 e = q - uFeet[i];
+    float up = max(abs(e.y) - .03, 0.);
+    near = max(near, exp(-dot(e.xz, e.xz) / (.017 + up * .35)) * exp(-up * 9.));
+  }
+  vec3 m = q - uMid;
+  near = near * .62 + .16 * exp(-dot(m.xz, m.xz) * 4.5) * exp(-max(abs(m.y) - 1.1, 0.) * 3.) * max(N.y, 0.);
+  k = 1. - (1. - k) * (1. - near * sky / (sun * lit_ + sky + 1e-4));
+  gl_FragColor = vec4(0., 0., 0., own_ ? 0. : clamp(k, 0., 1.));
+}
+`;
+let pass = null,
+  quad = null;
+const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+function ground(c, src) {
+  if (!pass) {
+    const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
+    pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.ZeroFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    });
+    quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass);
+    quad.frustumCulled = false;
+  }
+  const u = pass.uniforms,
+    e = E.camera.matrixWorld.elements,
+    r = E.renderer,
+    auto = r.autoClear;
+  u.tD.value = c.D;
+  u.tMark.value = c.T.main.texture;
+  u.uNF.value.copy(c.nf);
+  u.uR.value.set(e[0], e[1], e[2]).multiplyScalar(c.ty * E.camera.aspect);
+  u.uU.value.set(e[4], e[5], e[6]).multiplyScalar(c.ty);
+  u.uF.value.set(-e[8], -e[9], -e[10]);
+  r.autoClear = false;
+  for (const f of everyone) {
+    if (!f.shown || !scissor(f, src)) continue;
+    u.uOwn.value.copy(f.u.uOwn.value);
+    u.uOwnAt.value.copy(f.u.uOwnAt.value);
+    u.uMid.value.copy(at);
+    'LR'.split('').forEach((s, i) => joint(f, 'foot' + s, u.uFeet.value[i], [0, -0.075, 0.06]));
+    r.setRenderTarget(src);
+    r.render(quad, flat);
+  }
+  src.scissorTest = false;
+  r.setRenderTarget(null);
+  r.autoClear = auto;
+  return src;
+}
+/** where a joint stands, from the eye */
+function joint(f, name, out, off = [0, 0, 0]) {
+  const i = BONE[name],
+    q = f.A.rest[i],
+    b = f.bones,
+    j = i * 12,
+    [x, y, z] = [q[0] + off[0], q[1] + off[1], q[2] + off[2]];
+  return out
+    .set(b[j] * x + b[j + 1] * y + b[j + 2] * z + b[j + 3], b[j + 4] * x + b[j + 5] * y + b[j + 6] * z + b[j + 7], b[j + 8] * x + b[j + 9] * y + b[j + 10] * z + b[j + 11])
+    .applyMatrix4(f.u.uRoot.value); // prettier-ignore
+}
+const p = new V3();
+/** only the part of the picture that the shadow can reach is worked on */
+function scissor(f, t) {
+  joint(f, 'spine2', at);
+  const sun = E.G.uSun.value,
+    long = Math.min(2.2 / Math.max(sun.y, 0.12), 14);
+  let x0 = 1, y0 = 1, x1 = -1, y1 = -1, behind = false; // prettier-ignore
+  for (let i = 0; i < 16; i++) {
+    const far = i & 8 ? long : 0;
+    p.set(
+      at.x + (i & 1 ? 1.35 : -1.35) - sun.x * far,
+      at.y + (i & 2 ? 1.2 : -1.35) - sun.y * far,
+      at.z + (i & 4 ? 1.35 : -1.35) - sun.z * far,
+    );
+    p.add(E.camera.position).applyMatrix4(E.camera.matrixWorldInverse);
+    if (p.z > -E.camera.near) {
+      behind = true;
+      continue;
+    }
+    p.applyMatrix4(E.camera.projectionMatrix);
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    y0 = Math.min(y0, p.y);
+    y1 = Math.max(y1, p.y);
+  }
+  if (behind) ((x0 = y0 = -1), (x1 = y1 = 1));
+  const c = (q) => Math.min(1, Math.max(0, q * 0.5 + 0.5)),
+    a = Math.floor(c(x0) * t.width),
+    b = Math.floor(c(y0) * t.height),
+    w = Math.ceil(c(x1) * t.width) - a,
+    h = Math.ceil(c(y1) * t.height) - b;
+  if (w < 1 || h < 1) return false;
+  t.scissorTest = true;
+  t.scissor.set(a, b, w, h);
+  return true;
+}
