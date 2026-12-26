@@ -75,5 +75,5 @@ export function names() {
   q.computeBoundingSphere();
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 4;
-  sign = E.add(q, E.mat(VS, COMMON + FS, { tName: { value: t } }, { side: 2 }), null, 0, 'shrewsbury names').a;
+  sign = E.stay(q, E.mat(VS, COMMON + FS, { tName: { value: t } }, { side: 2 }), null, 0, 'shrewsbury names').a;
 }

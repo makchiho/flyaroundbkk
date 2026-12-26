@@ -4,7 +4,8 @@
 // the haze reads the same sheet (SHAFT_FS in js/shade/sky.js), so the wet air over a bright street glows in its colours.
 import * as THREE from 'three';
 import { G } from './engine.js';
-import { later } from './hooks.js';
+import { hooks, later } from './hooks.js';
+import { O } from './land/frame.js';
 const SHEET = { w: 1024, h: 888 },
   data = new Uint16Array(SHEET.w * SHEET.h * 4),
   half = THREE.DataUtils.toHalfFloat,
@@ -36,10 +37,14 @@ function* lay({ slot, x, y, cell, w, h, at }, map) {
     if (j % 100 === 99) yield;
   }
   // from the middle of the first dot to the middle of the last, so that the next map on the sheet never shines in
-  G.uLocA.value[slot].set(x + cell / 2, -y + cell / 2, 1 / ((w - 1) * cell), 1 / ((h - 1) * cell));
+  G.uLocA.value[slot].set(x + cell / 2 - O.x, -y + cell / 2 - O.z, 1 / ((w - 1) * cell), 1 / ((h - 1) * cell));
   G.uLocB.value[slot].set((at[0] + 0.5) / SHEET.w, (at[1] + 0.5) / SHEET.h, (w - 1) / SHEET.w, (h - 1) / SHEET.h);
   show();
 }
+
+hooks.shift.push((dx, dz) => {
+  for (const a of G.uLocA.value) ((a.x += dx), (a.y += dz));
+});
 
 const REACH = 13; // dots
 const WIDE = 0.2;
@@ -181,13 +186,13 @@ export function setAvenues({ x, y, cell, w, h, map }) {
   for (const f of asked) f(city);
   asked = [];
 }
-// how bright a place is, for parts that glow with it: [r, g, b, height / 32]
+// how bright a place is (in plan metres), for parts that glow with it: [r, g, b, height / 32]
 export function lightAt(px, py) {
   for (const s of [0, 1, 2, 3]) {
     const A = G.uLocA.value[s],
       B = G.uLocB.value[s],
-      u = (px - A.x) * A.z,
-      v = (-py - A.y) * A.w;
+      u = (px - O.x - A.x) * A.z,
+      v = (-py - O.z - A.y) * A.w;
     if (!(u > 0 && v > 0 && u < 1 && v < 1)) continue;
     const k = (Math.floor((B.y + v * B.w) * SHEET.h) * SHEET.w + Math.floor((B.x + u * B.z) * SHEET.w)) * 4;
     return [0, 1, 2, 3].map((c) => whole(data[k + c]));

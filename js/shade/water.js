@@ -193,9 +193,9 @@ attribute float aU;
 varying vec3 vP;
 varying float vU;
 void main() {
-  vP = position;
+  vP = (modelMatrix * vec4(position, 1.)).xyz;
   vU = aU;
-  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
 export const BANK_FS = `

@@ -1,7 +1,7 @@
 // Streets outside the hero district: pavements beside the asphalt, street lamps, power poles with their cables, and a sprinkling of
 // stalls, scooters and pots, all worked out from the road ribbons of each cell as the eye comes near.
 import * as THREE from 'three';
-import { cells, mat, scene, S, GX, GY } from '../engine.js';
+import { alt, cells, mat, scene, slide, PULL, S, GX, GY } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { boxes } from '../props.js';
 import { COMMON } from '../shade/common.js';
@@ -10,6 +10,8 @@ import { inArea, built, small, rng, canvas, along, lengthOf } from '../hero/grou
 import { kinds, COLOURS, cartOf } from '../hero/furniture.js';
 import { cleared, paved } from '../extras/ground.js';
 import * as cables from './cables.js';
+import { O, home } from '../land/frame.js';
+import { cutLand } from '../cut.js';
 
 const PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // pavement width by class of road
 // centre lines of the flat roads of a cell, back out of its ribbons: { w, c, f, pts (plan metres), s0 (where its running length starts) }
@@ -52,7 +54,8 @@ function pavement(cell, D) {
     ok = new Uint8Array(n);
   for (let v = 0; v + 1 < n; v += 2) {
     const e = PAVE[a[v * 4 + 3] % 16] || 0;
-    if (!e || p[v * 3 + 1] > 0.4) continue;
+    // in the country a road beyond the last houses has none
+    if (!e || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128) : p[v * 3 + 1] > 0.4)) continue;
     ok[v] = ok[v + 1] = 1;
     const k = e / a[v * 4 + 2],
       dx = (p[v * 3 + 3] - p[v * 3]) * k,
@@ -72,7 +75,15 @@ function pavement(cell, D) {
   g.setAttribute('aR', new THREE.BufferAttribute(A, 4));
   g.setIndex(new THREE.BufferAttribute(I, 1));
   g.boundingSphere = cell.ball;
-  const m = new THREE.Mesh(g, mat(ROAD_VS, COMMON + WALK_FS, { uCell: cell.u.uCell }, ROADO));
+  const m = new THREE.Mesh(
+    g,
+    mat(
+      ROAD_VS,
+      COMMON + WALK_FS,
+      { uCell: cell.u.uCell, uPull: { value: cell.wild ? PULL : 0 } },
+      { ...ROADO, depthTest: cell.wild },
+    ),
+  );
   m.matrixAutoUpdate = false;
   m.renderOrder = -5.5;
   scene.add(m);
@@ -129,19 +140,20 @@ function furnish(cell, D, L) {
     put = (k, x, y, a, v = 0, z = 1) => {
       if (k === 'cart') k = cartOf(v);
       const c = COLOURS[k]?.[Math.floor(r() * COLOURS[k].length)] || [0.5, 0.5, 0.5],
-        row = [x, 0, -y, a, z, z, z, v, ...c, r()];
+        row = [x, cell.wild ? cutLand(x, -y) : 0, -y, a, z, z, z, v, ...c, r()];
       (rows[k] ??= []).push(...row);
       if (kinds[k + 'Kit']) (rows[k + 'Kit'] ??= []).push(...row);
     },
-    clear = (x, y) => at(x, y) === 0 && !inArea(x, y) && !cleared(x, y) && !paved(x, y);
+    clear = (x, y) => at(x, y) === 0 && !(!cell.wild && inArea(x, y)) && !cleared(x, y) && !paved(x, y);
   const taken = new Set(),
     alone = (x, y, q) => {
       const k = Math.floor(x / q) + ',' + Math.floor(y / q);
       return !taken.has(k) && taken.add(k);
     };
   for (const l of L) {
+    if (cell.wild && l.f & (8 | 64 | 128)) continue; // nothing of a town there
     const len = lengthOf(l.pts),
-      side = Math.sin(l.pts[0][0] * 0.71 + l.w) > 0 ? 1 : -1,
+      side = Math.sin((l.pts[0][0] + O.x) * 0.71 + l.w) > 0 ? 1 : -1,
       big = l.c < 3.5,
       step = big ? 32 : 26;
     let last = null,
@@ -172,7 +184,7 @@ function furnish(cell, D, L) {
         if (lit === side) put('tubeLight', x, y, a);
         else if (r() < 0.16) put('trafo', x, y, a);
         if (last && Math.hypot(last[0] - x, last[1] - y) > 42) close();
-        chain.push((last = [x, y, 0]));
+        chain.push((last = [x, y, cell.wild ? cutLand(x, -y) : 0]));
       }
     close();
     if (l.c > 5.5) continue;
@@ -190,6 +202,7 @@ function furnish(cell, D, L) {
   return Object.keys(rows);
 }
 export function init() {
+  hooks.shift.push((dx, dz) => walks.forEach((m) => slide(m, dx, dz)));
   hooks.cell.push((cell, D) => {
     if (!D.g) return;
     waiting.set(cell.key, { cell, D });
@@ -230,10 +243,10 @@ function hushLamps() {
   }
 }
 export function update(eye) {
-  if (built) hushLamps();
+  if (built && home()) hushLamps();
   let best = null,
     bd = small() ? 350 : 650;
-  if (eye.y < 900 && kinds.steam)
+  if (alt() < 900 && kinds.steam)
     // the last kind to be made
     for (const [k, { cell }] of waiting) {
       if (!cell.full) continue;
@@ -248,7 +261,8 @@ export function update(eye) {
       L = lines(cell, D);
     waiting.delete(best);
     later(() => cells.get(best) === cell && pavement(cell, D));
-    later(() => cells.get(best) === cell && furnished.set(best, furnish(cell, D, L)));
+    // out in the country js/th/roadside sees to what stands along the roads, once it is there
+    if (!cell.wild || !hooks.roadside) later(() => cells.get(best) === cell && furnished.set(best, furnish(cell, D, L)));
   }
-  for (const [k, m] of walks) m.visible = eye.y < 620 && (cells.get(k)?.d ?? 0) < 620;
+  for (const [k, m] of walks) m.visible = alt() < 620 && (cells.get(k)?.d ?? 0) < 620;
 }

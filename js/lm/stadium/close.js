@@ -1,7 +1,7 @@
 // The seats and the people within some eleven metres of the eye, modelled one by one. Who sits where, and in which shirt, comes from the same
 // sums as on the ribbons of the stand (skin.js), so that nobody changes when the eye comes nearer.
 import * as THREE from 'three';
-import { add, mat, moving } from '../../engine.js';
+import { stay as add, mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { Mk } from '../oldtown/mk.js';
 import { U, LIGHT, FACE, CLOSE, MELT } from './light.js';

@@ -33,6 +33,8 @@ export const CITY = {
       [250, 10, 51], [150, 50, 50], [50, 96, 51],
     ],
   },
+  // the country round the city: a folder with land and map tiles (th/FORMAT.md), or null for the city alone
+  country: 'th/',
   extras: 'bangkok', // hand-made parts, a folder in js/extras/, or null
   siam: true, // data/hero.json and hero-ground.json: the district modelled house by house
   temples: true, // data/temples.json: where the ordinary temples stand

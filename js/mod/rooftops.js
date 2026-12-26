@@ -1,11 +1,12 @@
 // What stands on the roofs of the nearest few hundred towers: cooling towers, tanks, ducts, masts, dishes, helipads, window-cleaning
 // cranes, pools and gardens. And what stands proud of their walls: balconies, fins, ledges. The lamps are in lights.js.
 import './lights.js';
-import { G, Q, cells } from '../engine.js';
+import { G, Q, cells, alt } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { Props, model, boxes } from '../props.js';
 import { rgb } from '../massing.js';
 import { ROOFTOP_FS, FRAME_VS, FRAME_FS } from '../shade/plant.js';
+import { O } from '../land/frame.js';
 
 // surfaces of the models, see shade/plant.js
 const PAINT = 0,
@@ -439,7 +440,7 @@ function modest(R, area, H, kind, r, stairs) {
 function boxed(q, out) {
   const [x, z, ang, L, W, H, kind, seed] = q,
     t = { x, z, ang, cs: Math.cos(ang), sn: Math.sin(ang), seed },
-    r = dice(Math.round(x * 31 + z * 17));
+    r = dice(Math.round((x + O.x) * 31 + (z + O.z) * 17));
   modest(new Roof(t, [0, 0, L, W, H], [[0, 0, Math.min(L * 0.3, 9), Math.min(W * 0.42, 7)]], out, r), L * W, H, kind, r);
 }
 // Buildings drawn from their true outline come as a run of walls, four points each, then the roof: its points, its triangles.
@@ -464,7 +465,7 @@ function* traced(D) {
       kind = Math.floor(q);
     // shophouses and the lowest blocks are dressed with the rest of the low city
     if (area > 130 && ((kind === 2 && H > 13) || ((kind === 3 || kind === 4 || kind === 6) && H > 9)))
-      yield { w0, r0, t0, t1: t, area, H, kind, seed: q - kind };
+      yield { w0, r0, t0, t1: t, area, H, kind, seed: q - kind, y: D.poly.ag ? D.poly.ag[r0 * 2] : 0 };
   }
 }
 // a roof of any outline: things stand square to its longest wall, all four corners on solid roof
@@ -607,12 +608,30 @@ hooks.cell.push((cell, D) => {
       q.W > 9 &&
       q.L * q.W > 150
     )
-      mid.push([q.x, q.z, q.ang, q.L, q.W, q.H, q.kind, q.seed]);
+      mid.push([q.x, q.z, q.ang, q.L, q.W, q.H, q.kind, q.seed, q.y]);
   cell.towers = D.towers || []; // see shape() in massing.js; other parts may read it
   wait = 0; // look again at the next frame
   info.set(cell, { towers: cell.towers, mid, traced: [...traced(D)], D });
 });
 hooks.drop.push((cell) => clear(cell.key));
+hooks.shift.push((dx, dz) => {
+  for (const cell of cells.values()) {
+    const q = info.get(cell);
+    if (!q) continue;
+    for (const t of q.towers) ((t.x += dx), (t.z += dz));
+    for (const m of q.mid) ((m[0] += dx), (m[1] += dz));
+  }
+});
+// everything on a building is worked out as if it stood at height 0; this brings the rows added by f up to its floor
+function raise(rows, y, f) {
+  if (!y) return f();
+  const had = rows.map((q) => q()?.length || 0);
+  f();
+  rows.forEach((q, k) => {
+    const a = q();
+    if (a) for (let i = had[k] + 1; i < a.length; i += 12) a[i] += y;
+  });
+}
 function clear(key) {
   if (!done.delete(key)) return;
   for (const n in kit) kit[n].drop(key);
@@ -625,14 +644,17 @@ function build(cell, lv) {
     w = [],
     jobs = [];
   if (!q) return;
+  const all = Object.keys(kit).map((n) => () => out[n]),
+    up = (y, f) => raise(all, y, f);
   for (let i = 0; i < q.towers.length; i += 12) {
     const part = q.towers.slice(i, i + 12);
-    jobs.push(() => part.forEach((t) => furnish(t, out)));
-    if (lv >= 2) jobs.push(() => part.forEach((t) => walls(t, w)));
+    jobs.push(() => part.forEach((t) => up(t.y, () => furnish(t, out))));
+    if (lv >= 2) jobs.push(() => part.forEach((t) => raise([() => w], t.y, () => walls(t, w))));
   }
-  for (let i = 0; i < q.mid.length; i += 40) jobs.push(() => q.mid.slice(i, i + 40).forEach((m) => boxed(m, out)));
+  for (let i = 0; i < q.mid.length; i += 40)
+    jobs.push(() => q.mid.slice(i, i + 40).forEach((m) => up(m[8], () => boxed(m, out))));
   for (let i = 0; i < q.traced.length; i += 15)
-    jobs.push(() => q.traced.slice(i, i + 15).forEach((m) => outlined(m, q.D.poly, cell.mid, out)));
+    jobs.push(() => q.traced.slice(i, i + 15).forEach((m) => up(m.y, () => outlined(m, q.D.poly, cell.mid, out))));
   jobs.push(() => {
     if (!cells.has(cell.key) || !done.has(cell.key)) return;
     for (const n in out) kit[n]?.set(cell.key, new Float32Array(out[n]));
@@ -645,7 +667,7 @@ export function update(dt, eye) {
   if ((wait -= 1) > 0) return;
   wait = 12; // frames
   for (const c of cells.values()) {
-    const d = Math.hypot(Math.max(0, Math.abs(c.mid.x - eye.x) - 625), eye.y * 0.5, Math.max(0, Math.abs(c.mid.z - eye.z) - 625)),
+    const d = Math.hypot(Math.max(0, Math.abs(c.mid.x - eye.x) - 625), alt() * 0.5, Math.max(0, Math.abs(c.mid.z - eye.z) - 625)),
       lv = d < WALLS + 250 ? 2 : d < REACH + 300 ? 1 : 0,
       has = done.get(c.key) || 0;
     if (lv > has && c.full) {

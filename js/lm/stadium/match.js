@@ -1,7 +1,7 @@
 // What moves on the field: two sides, the referees and a ball in the evening, runners on the track early and late, a mower in the forenoon.
 // Every player throws four faint shadows, one from each mast. Also the glare of the floodlights and the bright air over the bowl.
 import * as THREE from 'three';
-import { mat, moving, add } from '../../engine.js';
+import { mat, moving, stay as add } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { Mk } from '../oldtown/mk.js';
 import { U, LIGHT, FACE, HEADS } from './light.js';
