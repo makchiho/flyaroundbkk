@@ -216,9 +216,7 @@ void main() {
   if (c.r + c.g + c.b < 4e-4) discard;
   gl_FragColor = vec4(c, 0.);
 }`;
-let lamp = null,
-  copy = null,
-  full = null;
+let lamp = null;
 const own = { on: false, matrix: new THREE.Matrix4(), S: null },
   inv = new THREE.Matrix4(),
   a3 = new THREE.Vector3();
@@ -227,8 +225,7 @@ function initLamp() {
     V = () => v(new THREE.Vector3());
   lamp = E.post('precision highp float;precision highp int;precision highp sampler2D;' + LAMP_FS, { tD: v(null), tC: v(null), uR: V(), uU: V(), uF: V(), uAt: V(), uLampA: V(), uLampC: V(), uInv: v(new THREE.Matrix3()), uNF: v(new THREE.Vector2()) }); // prettier-ignore
   Object.assign(lamp, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // prettier-ignore
-  copy = E.post('uniform sampler2D tC;varying vec2 vUv;void main(){gl_FragColor=textureLod(tC,vUv,0.);}', { tC: v(null) });
-  // the picture itself is read for how light a surface is, so the light goes on to a copy
+  // how light a surface is, is read from the picture before the haze, so that the light can go straight on to the one with it
   hooks.pass.fogged.unshift({
     on: () => own.on && E.G.uNight.value > 0.12,
     run(c, src) {
@@ -236,11 +233,7 @@ function initLamp() {
         k = c.camera,
         e = k.matrixWorld.elements,
         [x, y, z] = MODELS[modelFor(own.S.id)].lamps;
-      if (!full || full.width !== src.width || full.height !== src.height) {
-        full?.dispose();
-        full = E.rt(src.width, src.height);
-      }
-      copy.uniforms.tC.value = u.tC.value = src.texture;
+      u.tC.value = c.T.main.texture;
       u.tD.value = c.D;
       u.uNF.value.copy(c.nf);
       u.uR.value.set(e[0], e[1], e[2]).multiplyScalar(c.ty * k.aspect);
@@ -250,9 +243,8 @@ function initLamp() {
       u.uInv.value.setFromMatrix4(inv.copy(own.matrix).invert());
       u.uLampA.value.set(x, y, z);
       u.uLampC.value.set(1, 0.86, 0.66).multiplyScalar(E.G.uNight.value * (own.S.two ? 1.5 : 1.15));
-      c.pass(copy, full);
-      c.pass(lamp, full);
-      return full;
+      c.pass(lamp, src);
+      return src;
     },
   });
 }

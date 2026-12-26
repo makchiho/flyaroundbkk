@@ -503,6 +503,7 @@ const ride = () => {
     can: { horn: true, lights: S.kind !== 'cycle' && id !== 'jetski', brake: !S.water },
     matrix: new THREE.Matrix4(),
     g: [0, 0, 0],
+    size: [S.size[1], S.size[2], S.size[0]], // width, height, length
     seat: S.seats[0],
     seats: S.seats,
     grips: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
