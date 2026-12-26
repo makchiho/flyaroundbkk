@@ -113,7 +113,7 @@ void main() {
   if (m == 0) {
     // paint on metal: dull patches, chips down to rust, runs below them
     a *= .82 + .30 * n.r;
-    float chip = smoothstep(.70, .76, g.g * .62 + n.b * .30 + grime * .16);
+    float chip = smoothstep(.73, .78, g.g * .62 + n.b * .30 + grime * .10) * smoothstep(.50, .62, n.g);  // in clusters
     float run = smoothstep(.62, .8, NX(vec2(u.x, u.y * .06), 2.1).g) * smoothstep(.5, .75, n.b);
     a = mix(a, vec3(.13, .055, .025) * (.6 + .9 * k.r), max(chip, run * .35));
     a *= 1. - .35 * grime * dirt;
@@ -130,12 +130,12 @@ void main() {
     G = (g.rg - .5) * .08;
   } else if (m == 2) {
     // concrete: cloudy, pitted, streaked by rain
-    float pit = smoothstep(.70, .80, k.g) * near, run = NX(vec2(u.x, u.y * .05), 1.7).g;
-    a *= (.66 + .40 * n.r + .22 * (g.r - .5)) * (1. - .45 * pit) * (1. - .42 * smoothstep(.5, .8, run));
+    float pit = smoothstep(.70, .80, k.g) * near, run = NX(vec2(u.x, u.y * .05), 1.7).g * step(abs(N.y), .6);  // it runs down walls, not over floors
+    a *= (.66 + .40 * n.r + .22 * (g.r - .5)) * (1. - .20 * pit) * (1. - .42 * smoothstep(.5, .8, run));
     a = mix(a, a * vec3(.62, .70, .52), smoothstep(.55, .85, n.g + grime * .3) * .5);  // green film
     a *= .86 + .28 * k.a;
     ro = .92;
-    G = (g.rg - .5) * .22 + (k.rg - .5) * .5 * near;
+    G = (g.rg - .5) * .22 + (k.rg - .5) * .22 * near;
   } else if (m == 3) {
     // moulded plastic, bleached and scuffed
     a = mix(a, vec3(dot(a, vec3(.35, .5, .15))) * 1.15, .10 + .16 * n.g);
