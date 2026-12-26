@@ -22,6 +22,7 @@ import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
+import { away } from './shade/low.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -70,6 +71,7 @@ export const G = {
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
 };
@@ -576,7 +578,7 @@ class Cell {
       sp = new THREE.Sphere(new V3(x + S / 2, 60 + (foot + crest) / 2, z - S / 2), S * 0.72 + 90 + (crest - foot) / 2);
     this.foot = foot;
     this.crest = crest;
-    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)) };
+    this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)), tNear: v(null), uNear: v(0), uAway: away }; // the last three: js/th/houses
     this.n = D.n;
     this.o = [];
     this.space = new THREE.Box3(
@@ -589,7 +591,7 @@ class Cell {
         u = { ...this.u, uCnt, uLod: LOD };
       this.box = add(
         frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
-        mat(BOX_VS, FS, u),
+        mat(BOX_VS, FS, u, { side: 2 }), // eaves are seen from below
         mat(BOX_VS, DEPTH, u),
         0,
         'cell box',
@@ -876,6 +878,17 @@ const fileXY = (k) => {
   const [a, b] = k.split('_').map(Number);
   return [GX + a * 5000 + 2500, -(GY + b * 5000 + 2500)];
 };
+// a cell takes its place in the scene (test pages bring cells of their own)
+export function arrive(cx, cy, D) {
+  for (const q of [D.lamps, D.paths]) settle(q);
+  for (const f of hooks.data) f(D, GX + cx * S, -(GY + cy * S), S);
+  const c = new Cell(cx, cy, D);
+  c.key = cx + '_' + cy;
+  cells.set(c.key, c);
+  bindCell(c);
+  for (const f of hooks.cell) f(c, D);
+  return c;
+}
 const drop = (k, f) => {
   for (const c of f.cells) {
     c.free();
@@ -931,14 +944,7 @@ export function stream(eye, focus) {
   while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
-    for (const q of [j.a[2].lamps, j.a[2].paths]) settle(q);
-    for (const f of hooks.data) f(j.a[2], GX + j.a[0] * S, -(GY + j.a[1] * S), S);
-    const c = new Cell(...j.a);
-    c.key = c.cx + '_' + c.cy;
-    cells.set(c.key, c);
-    bindCell(c);
-    j.f.cells.push(c);
-    for (const f of hooks.cell) f(c, j.a[2]);
+    j.f.cells.push(arrive(...j.a));
     if (j.last) {
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
@@ -1317,12 +1323,12 @@ function pondNear(e) {
 }
 const plane = new V4(),
   corner = new V4();
-// what lies under the water must not show in it: the near plane of the picture is laid into its surface
+// what lies under the water must not show in it, nor the water itself: the near plane of the picture is laid just over its surface
 function clipBelow(cam, y) {
   const m = cam.projectionMatrix.elements,
     w = cam.matrixWorldInverse;
   // the camera is flipped, so that it looks up from below: what is above y is on the far side
-  plane.set(0, 1, 0, -y + 0.02).applyMatrix4(back.copy(cam.matrixWorld).transpose());
+  plane.set(0, 1, 0, -y - 0.015).applyMatrix4(back.copy(cam.matrixWorld).transpose());
   corner.set((Math.sign(plane.x) + m[8]) / m[0], (Math.sign(plane.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
   plane.multiplyScalar(2 / plane.dot(corner));
   m[2] = plane.x;
@@ -1382,6 +1388,9 @@ function drawMirror(focus, cut) {
       m.side = 1;
       turned.push(m);
     }
+  RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
+  RV.uRefl.value = -1; // and the water itself stays out of it
+  RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
@@ -1391,6 +1400,8 @@ function drawMirror(focus, cut) {
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
+  RV.uRefl.value = 1;
+  RV.uTurned.value = 0;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -1692,7 +1703,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD };
+    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),

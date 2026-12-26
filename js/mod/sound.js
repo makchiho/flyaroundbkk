@@ -19,7 +19,8 @@
 //                              a story: hit, miss, gate, found, nothing, shutter, lock, bell, train, rocket, gibbon ... (NOISES below)
 //   cue(mood, 'music')         music under the story until the next mood or cue('none', 'music'); the moods are in js/play/radio/score.js
 //   cue(tune, { bpm, beats: [[beat, key]], rounds })   what is to be pressed in time, played: four beats of counting, then the bars
-//   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i), volume(v), now() -> { station, th, title, by }, list
+//   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i | id), volume(v), now() -> { station, th, title, by }, list
+//                              the stations that stories give are read from play.story.book.s.radio, once a second or so
 //
 // This file listens to the world: where the ear is, what is around, what the weather does. The desk itself is js/sound/mixer.js, what a
 // place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
@@ -28,11 +29,12 @@ import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
 import { toCountry, toScene } from '../land/frame.js';
+import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
-import { ambience, due, region, surroundings } from '../sound/place.js';
+import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { standing } from '../th/index.js';
@@ -592,6 +594,7 @@ export function update(dt, eye) {
     survey(now, up, under);
     famous(ear, now);
     others(ear);
+    radio.given(game.story?.book?.s?.radio);
   }
   calls(ear);
   struck(ear, under);
@@ -611,11 +614,14 @@ function survey(now, up, under) {
       ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
       : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
     town = max(near.town || 0, ss(8, 90, R.n)),
+    // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
+    park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
   world = {
     near,
     town,
-    trees: ss(3, 60, W),
+    park,
+    trees: max(ss(3, 60, W), 0.85 * park),
     road: cl(0.24 * pow(R.sum, 0.62), 0, 1),
     region: region(CE, CN),
     hour: E.hour,
@@ -667,9 +673,9 @@ function calls(ear) {
         at = { x, y: land.at(x, z) + c.up, z, k: c.k };
       if (desk.meta[name]?.loop) {
         all.add(c.key);
-        if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, rise: 1.2 }));
+        if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, gain: CALLS[name]?.g, rise: 1.2 }));
       } else {
-        desk.shot(name, { ...at, gain: 0.55 + (0.45 * ((c.k * 7) % 10)) / 9 });
+        desk.shot(name, { ...at, gain: (CALLS[name]?.g ?? 1) * (0.55 + (0.45 * ((c.k * 7) % 10)) / 9) });
         probe.calls++;
       }
     }

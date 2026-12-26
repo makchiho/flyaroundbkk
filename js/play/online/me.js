@@ -80,7 +80,9 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     vx = S.vel.x;
     vy = S.vel.y;
     vz = S.vel.z;
-  } else if (m !== 'map' && m !== 'ride') mode = aboard ? MODE.aboard : MODE.foot;
+  } else if (m === 'ride')
+    mode = MODE.sit; // as somebody's guest: ride.js moves me along
+  else if (m !== 'map') mode = aboard ? MODE.aboard : MODE.foot;
   if (mode === MODE.away) {
     // looking at the map: for the others I stand where I was
     vx = vy = vz = 0;
