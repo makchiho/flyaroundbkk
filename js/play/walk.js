@@ -153,6 +153,40 @@ export function bench(reach = 0.9) {
   }
   return null;
 }
+// An edge ahead with nothing beyond it, a river wall, a pier, a roof -> a seat on it, legs over the side and looking out
+export function brink(reach = 0.9) {
+  const b = body;
+  if (b.water !== null || solid.isHoly(b.x, b.z)) return null;
+  const fx = Math.sin(b.yaw),
+    fz = -Math.cos(b.yaw),
+    down = (x, z) => b.y - solid.ground(x, z, b.y - 0.3, {}).y; // so far below the feet
+  let d = 0.1;
+  while (d <= reach && down(b.x + fx * d, b.z + fz * d) < 0.6) d += 0.05;
+  if (d > reach) return null;
+  // square to the edge: where does it run half a metre to the left and to the right?
+  const edge = (k) => {
+    for (let q = d - 0.6; q <= d + 0.6; q += 0.05) if (down(b.x + fx * q - fz * k, b.z + fz * q + fx * k) >= 0.6) return q;
+    return null;
+  };
+  const l = edge(-0.3),
+    r = edge(0.3);
+  if (l === null || r === null) return null;
+  const a = Math.atan2(l - r, 0.6),
+    yaw = b.yaw + a,
+    nx = Math.sin(yaw),
+    nz = -Math.cos(yaw),
+    ex = b.x + fx * d,
+    ez = b.z + fz * d;
+  // the legs hang free, and there is room for the back
+  for (const k of [-0.2, 0.2]) if (down(ex + nx * 0.4 - nz * k, ez + nz * 0.4 + nx * k) < 0.6) return null;
+  const x = ex - nx * 0.18,
+    z = ez - nz * 0.18;
+  if (Math.abs(down(x, z)) > 0.1) return null;
+  const p = solid.push(x, z, 0.2, b.y + 0.15, 0.75),
+    q = solid.push(ex + nx * 0.3, ez + nz * 0.3, 0.14, b.y - 0.45, 0.9);
+  if (Math.hypot(p[0], p[1]) > 0.12 || Math.hypot(q[0], q[1]) > 0.12) return null;
+  return { x, z, y: b.y - 0.45, yaw, high: 0.45, brink: true };
+}
 export function sit(seat) {
   const b = body;
   b.seat = seat;
@@ -162,7 +196,9 @@ export function sit(seat) {
 export const stand = () => {
   const s = body.seat;
   body.seat = null;
-  if (s) put(s.x + Math.sin(s.yaw) * 0.55, s.z - Math.cos(s.yaw) * 0.55, s.yaw, body.y);
+  // from an edge one gets up backwards
+  const far = s?.brink ? -0.25 : 0.55;
+  if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
