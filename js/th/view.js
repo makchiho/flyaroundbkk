@@ -1,4 +1,5 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
+//   &empty nobody in the picture
 //   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
@@ -26,6 +27,7 @@ const q = new URLSearchParams(location.search),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const target = new THREE.Vector3();
 let P,
+  empty = false,
   far = 60,
   moving = false;
 async function boot() {
@@ -40,6 +42,7 @@ async function boot() {
   E.setHour(+(q.get('h') || 16.2));
   await weather.init({ still: true });
   people.init?.({ E, still: true });
+  empty = q.has('empty');
   if (q.get('w')) weather.set(q.get('w'), 0);
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
@@ -65,6 +68,7 @@ function stand(place, build) {
   first ??= place;
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) lawn(P);
+  if (empty) P.people = () => {};
   P.begin(build);
 }
 async function show(name) {
@@ -94,6 +98,8 @@ function tick(dt) {
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
+  // the flat land of the engine lies in the lawn
+  if (P.flat) for (const o of E.scene.children) if (o.name === 'land') o.visible = false;
   E.frame(dt, target, far);
 }
 // until nothing is left to do for this view
@@ -108,7 +114,7 @@ async function settle() {
     await wait(2);
   }
   E.shadowsDirty();
-  for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
+  for (let i = 0; i < (empty ? 3 : 6); i++) tick(i ? 0.0001 : 0.05);
 }
 const put = async (a, b, field = 45) => {
   const f = ([x, y, z]) => {

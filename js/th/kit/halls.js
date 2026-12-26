@@ -166,7 +166,8 @@ export function hall(g, o) {
     S.porch[0] ? (S.l / 2 + out - in1 - 0.25) / max(1, nf) : 0.06 * S.l,
     S.porch[1] ? (S.l / 2 + out + in0 - 0.25) / max(1, nb) : 0.06 * S.l,
   ];
-  const RO = roof(g, {
+  const RO = roof(R.mute ? new g.constructor(0) : g, {
+    // mute: only reckoned with; it is drawn in a part of its own
     style: S.style,
     w: half * 2,
     l: S.l + 2 * out,
