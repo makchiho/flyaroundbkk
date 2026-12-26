@@ -32,7 +32,7 @@ CELL = 1250
 TILE = 5000  # a map tile, 4 x 4 cells
 LAND = 20000  # a land tile, 4 x 4 map tiles: what is packed together at most
 BLOCK = 40000  # what is worked on in one go, 2 x 2 land tiles
-CITY = (14, 12)  # map tiles of Bangkok, 0_0 to 13_11, which are finished
+CITY = (14, 12)  # map tiles of Bangkok, 0_0 to 13_11, which are finished but for those along the edge: see city()
 
 _to = Transformer.from_crs(4326, EPSG, always_xy=True)
 _from = Transformer.from_crs(EPSG, 4326, always_xy=True)
@@ -73,10 +73,15 @@ def square(x, y, side):
     return np.floor((np.asarray(x) - WEST) / side).astype(int), np.floor((np.asarray(y) - SOUTH) / side).astype(int)
 
 
+def city(a, b):
+    """Which map tiles are Bangkok's own. Its houses begin at E -22917 and end at N 25265, and south of N -29034 there are none: the column in the
+    west, the row in the north and two tiles in the south-east are the country's."""
+    return (a > 0) & (a < CITY[0]) & (b >= 0) & (b < CITY[1] - 1) & ~((b == 0) & (a >= 12))
+
+
 def finished(x, y):
     """Which points lie in Bangkok's own tiles."""
-    a, b = square(x, y, TILE)
-    return (a >= 0) & (a < CITY[0]) & (b >= 0) & (b < CITY[1])
+    return city(*square(x, y, TILE))
 
 
 _country = {}

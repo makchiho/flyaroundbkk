@@ -6,7 +6,7 @@ import struct
 import numpy as np
 import shapely
 
-from map_base import CELL, CITY, LAND, OUT, TILE, box_of, raw_table, square, write_png
+from map_base import CELL, LAND, OUT, TILE, box_of, city, finished, raw_table, square, write_png
 
 from common import u1, u2
 from export import rgb565, zorder
@@ -105,7 +105,10 @@ def tiles(I, J, D, L, T, S):
     a, b = square(D["x"], D["y"], TILE)
     for r in L:
         s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(r[3], axis=0).T))])
-        r.insert(5, (np.interp(s[-1] / 2, s, r[3][:, 0]), np.interp(s[-1] / 2, s, r[3][:, 1])))
+        mid = np.interp(s[-1] / 2, s, r[3][:, 0]), np.interp(s[-1] / 2, s, r[3][:, 1])
+        if finished(*mid):  # a road that reaches into Bangkok's own tiles goes with its end outside
+            mid = next((tuple(q) for q in r[3][[0, -1]].tolist() if not finished(*q)), mid)
+        r.insert(5, mid)
     mid = np.array([r[5] for r in L]).reshape(-1, 2)
     ra, rb = square(mid[:, 0], mid[:, 1], TILE)
     ta, tb = square(T[:, 0], T[:, 1], TILE)
@@ -114,7 +117,7 @@ def tiles(I, J, D, L, T, S):
         at.setdefault(tuple(int(v) for v in square(q[0], q[1], TILE)), []).append(q)
     for i in range(I * 8, I * 8 + 8):
         for j in range(J * 8, J * 8 + 8):
-            if 0 <= i < CITY[0] and 0 <= j < CITY[1]:
+            if city(i, j):
                 continue
             m = (a == i) & (b == j)
             d = {k: v[m] for k, v in D.items()}

@@ -10,6 +10,7 @@ import shapely
 import map_ways as ways
 from map_base import BLOCK, box_of, degrees, finished, metres, names
 from map_fetch import batches
+from map_rim import trim
 
 import roads as city
 
@@ -288,7 +289,7 @@ def lines(I, J, table=None):
     for r in [*rest, *bridges]:
         c, w, f, p, h, _, name = r
         lo, hi = p.min(0), p.max(0)
-        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1] or finished(*lo) and finished(*hi):
+        if lo[0] > box[2] or hi[0] < box[0] or lo[1] > box[3] or hi[1] < box[1] or finished(*lo) and finished(*hi) and finished(*p[len(p) // 2]):
             continue
         if h is not None and np.max(h) < 0.4:
             h = None
@@ -306,4 +307,4 @@ def lines(I, J, table=None):
                 u = np.concatenate([[a], s[(s > a + 0.05) & (s < b - 0.05)], [b]])
                 g = np.interp(u, s, h)
             out.append([c, w, f | (HIGH if g is not None else 0), q, g, name])
-    return out
+    return trim(out)
