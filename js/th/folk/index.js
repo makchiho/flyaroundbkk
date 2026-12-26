@@ -235,7 +235,10 @@ function step(dt) {
     p.far = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z);
     if (p.far < 30) list.push(p);
   }
-  list.sort((a, b) => a.far - b.far);
+  // whoever has the finer body keeps it until somebody is clearly nearer: in a full carriage they would change places with every sway, each
+  // time fading through dots (close.js has four of them)
+  const rank = (p) => p.far - (p.places?.big ? 0.5 : 0);
+  list.sort((a, b) => rank(a) - rank(b));
   const how = { wx: minds.wx, height, ground: false };
   for (const p of list) {
     how.ground = p.far < 10;

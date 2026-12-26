@@ -45,8 +45,10 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
 - Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
   it leaves); that they start at the right second is checked in sums.
-- Pictures are taken with the clock held, and the map of roofs needs one frame: that was the tool, not the game (cured in `live.cjs`).
-- Dark and bright dots on passengers in the player's own carriage ARE the game. Neither invalid numbers nor back faces (both were painted in loud colours, the dots stayed as they were). Most likely noise: what "moves by itself" keeps only 2.5 frames of history in the antialiasing. Whoever sits in the player's train now travels with it (`p.along`, js/th/folk/close.js); the seller only while standing still.
+- Pictures are taken with the clock held. Two faults came from that, both cured in `live.cjs`: rain under roofs (the map of roofs needs one frame), and dark or bright dots
+  on people (the dither of a body that fades, frozen half way). In play the dots could come too, in a full carriage: only four people have the fine body, and with every
+  sway others were the nearest four. js/th/folk/index.js now lets them keep it until somebody is .5 m nearer.
+- `p.along` (js/th/folk/close.js) has nothing to do with the dots: it tells the antialiasing that a passenger moves with the player's own train.
 
 ## The bridge over the Kwai (for sukhothai)
 - `HANDS.namtok = { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] }`. Between those metres of line `namtok` only rails are drawn: no sleepers,
@@ -64,7 +66,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
-then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: who sits in the player's train is kept as sharp as its walls), js/worker.js (nothing of the map on
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/th/folk/close.js (`p.along`: the antialiasing takes passengers along with the player's train), js/th/folk/index.js (who keeps the finer body), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
