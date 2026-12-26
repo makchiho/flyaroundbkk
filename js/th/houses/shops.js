@@ -20,7 +20,9 @@ function bay(b, w, i, L, env) {
     style = upperStyle(same && u(4) < 0.7 ? rnd(unitKey(s, w.l, w.face, 0), 3) : u(3), b.town, b.f.wt, b.k === 0 ? st : 0),
     hs = u(21),
     jt = u(23),
-    opn = home ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
+    ty = b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    // the first of the three boards of a home says that the house is to let: that one is shut
+    opn = home || (ty === 8 && u(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -43,7 +45,7 @@ function bay(b, w, i, L, env) {
     style,
     hs,
     jt,
-    ty: b.town && Math.floor(u(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(u(22) * 16),
+    ty,
     opn,
     wall,
     same,

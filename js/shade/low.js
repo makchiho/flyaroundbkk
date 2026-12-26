@@ -230,7 +230,7 @@ vec3 roomLight(float r) {
 }
 // what is seen through an upstairs window: curtains by day, a lamp and a bright ceiling after dark. q runs 0..1 over the window
 vec3 upstairs(vec2 q, vec3 d, float r, float sunny) {
-  float a = h11(r * 173. + .1), b = h11(r * 61. + .2), c = h11(r * 29. + .3), on = step(h11(r * 347. + .4), uLitP * .62) * uNight;
+  float a = h11(r * 173. + .1), b = h11(r * 61. + .2), c = h11(r * 29. + .3), on = step(h11(r * 347. + .4), uLitP * .74) * uNight;
   vec2 h = q + d.xy * vec2(.35, .45);
   float cur = smoothstep(.46, .50, abs(h.x - .5) + a * .42) * step(.25, b);
   float fold = .8 + .2 * sin(h.x * 70. + a * 9.);
@@ -337,7 +337,10 @@ vec3 mirror_(vec3 inner, vec3 n, vec3 V, vec3 P, float f0, float dark) {
   return inner * (1. - F) + rf * F + uSunCol * pow(max(dot(n, normalize(V + uSun)), 0.), 600.) * 9. * F * (1. - dark);
 }
 // soot, black mould and rust. returns the wall colour after sixty monsoons
+// one house was painted last year, the next one forty years ago: how much of the weather a wall shows, 1 on average
+float aged(float s) { return .22 + 1.2 * abs(sin(s * 53.)); }
 vec3 weather(vec3 a, float u, float v, float H, float s, float ledge, float amount) {
+  amount *= aged(s);
   vec4 run = ns(vec2(u * .31 + s * 7., v * .018)), big = ns(vec2(u * .021 + s * 3., v * .031 + s)), g = ns(vec2(u * .37, v * .41 + s));
   float mould = smoothstep(.40, .74, run.r * .55 + big.g * .35 + .30 * smoothstep(H - 3.2, H + .4, v) + .14 * ledge);
   a *= 1. - .56 * amount * mould;
@@ -583,7 +586,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
           pg = wn * (1. - clamp(fr, 0., 1.));
           pn = mirror_(inn, N, V, P, .06, 1.);
           ao *= .60 + .25 * smoothstep(0., .6, min(z.x - B.x, B.z - z.x));
-          float on = step(h11(r1 * 347. + .4), uLitP * .62) * uNight;
+          float on = step(h11(r1 * 347. + .4), uLitP * .74) * uNight;
           emis = bk * roomLight(h11(r1 * 61. + .2)) * on * (.25 + 1.3 * exp(-3. * length(z - vec2(bw * .5, 2.3))));
         }
         vec3 ra = solid_ > .5 ? wall : mix(vec3(.10, .10, .10), vec3(.50, .50, .48), step(.5, uf(key, 11U)));
@@ -700,7 +703,8 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     float hs = uf(key, 21U), ty = floor(uf(key, 22U) * 16.), jt = uf(key, 23U);
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
     float share = mix(.70, .22 + .60 * uLitP, uNight);
-    float opn = home ? 0. : clamp((share - hs) * 9., 0., 1.);  // 1 open, 0 shut, a few caught half-way
+    // 1 open, 0 shut, a few caught half-way; the board says that it is to let: shut
+    float opn = home || (abs(ty - 8.) < .5 && uf(key, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
     float top = min(2.95, g0 - .45);
     vec4 O = vec4(.17, 0., bw - .17, top);
     float in_ = rect(p, O, w);

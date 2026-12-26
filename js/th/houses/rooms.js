@@ -374,6 +374,47 @@ const TRADES = [
     right(m, R, -d * 0.35, 0, (m) => (poster(m, 45, 0, 1.2, 0.7, 0.7, 0), poster(m, 61, 0.8, 1.9, 0.3, 0.3, 0)));
   },
 ];
+// what gathers in every room in twenty years: cartons on top of the shelves, a clock, a calendar, notices, the fuse box and its wires, and by the door
+// whatever has just been put down
+const RACKS = { 1: 2.05, 3: 2.1, 4: 2.3, 6: 2.1, 9: 2.1, 11: 1.8, 12: 2.4, 13: 2 }; // trades with shelves along the left wall, how high
+const BARE = new Set([2, 14]); // gold and karaoke keep up appearances
+function lived(m, { ty, w, d, h, r }) {
+  if (BARE.has(ty)) return;
+  const R = { w, d, h, r },
+    y = RACKS[ty],
+    pin = (side, z, up, n, a, b) => side(m, R, z, 0, (m) => poster(m, n, 0, up, a, b, 0.004));
+  if (y && y + 0.5 < h)
+    left(m, R, -d * 0.52, 0.18, (m) => {
+      for (let i = 0, x = -d * 0.32; i < 12 && x < d * 0.32; i++) {
+        const l = 0.3 + 0.28 * r(i + 200),
+          t = Math.min(0.2 + 0.24 * r(i + 215), h - y - 0.12);
+        if (r(i + 230) < 0.75) m.put(x + l / 2, y, 0, (r(i + 245) - 0.5) * 0.25, (m) => T.carton(m, l, t, 0.32, r(i + 260)));
+        x += l + 0.04 + 0.2 * r(i + 275) ** 2;
+      }
+    });
+  else {
+    // a wall without shelves: pictures at the height of the eyes and above
+    pin(left, -d * 0.3, 1.75, r(280) < 0.5 ? 62 : 63, 0.62, 0.46);
+    if (d > 4) pin(left, -d * 0.72, 1.9, r(281) < 0.5 ? 44 : 62, 0.42, 0.52);
+  }
+  pin(right, -d * (0.2 + 0.1 * r(282)), 1.62, 44, 0.34, 0.46);
+  if (h > 2.9) (pin(right, -d * 0.62, h - 0.78, 62, 0.6, 0.42), back(m, R, w * (r(283) - 0.5) * 0.4, 0, (m) => poster(m, 61, 0, h - 0.62, 0.34, 0.34, 0.004))); // prettier-ignore
+  // fuse box, from it a tube up to the ceiling and along it to the lamp
+  left(m, R, -0.42, 0, (m) => {
+    m.ink(0xd9d6cb, M.plain, 0, 90).box(-0.17, 0.17, 1.62, 1.98, 0, 0.07, 'b');
+    m.ink(0xffffff, M.poster, 60, 0).wall(-0.15, 0.15, 1.64, 1.96, 0.074, true);
+    m.ink(0xc9c7bd, M.plain, 0, 60).box(0.02, 0.05, 1.98, h, 0, 0.022, 'bud').box(-0.12, -0.095, 0.9, 1.62, 0, 0.02, 'bud');
+    m.box(-0.15, -0.065, 0.82, 0.9, 0, 0.03, 'b');
+  });
+  m.ink(0xc9c7bd, M.plain, 0, 60).box(-w / 2, 0, h - 0.025, h - 0.003, -0.48, -0.455, 'ul');
+  // just inside the door, on the side that the trade leaves free
+  const x = (r(284) < 0.5 ? -1 : 1) * (w / 2 - 0.3),
+    what = r(285);
+  m.put(x, 0, -d * 0.86, (r(286) - 0.5) * 0.6, (m) => T.cartonPile(m, (n) => r(n + 290)));
+  if (what < 0.25) m.put(-x, 0, -d * 0.84, 0, (m) => T.broom(m));
+  else if (what < 0.5) m.put(-x * 0.9, 0, -d * 0.8, 0, (m) => T.fan(m));
+  else if (what < 0.75) m.put(-x, 0, -d * 0.85, 0, (m) => (T.bucket(m), T.broom(m.push().move(0.05, 0, -0.05)).pop()));
+}
 // floor, walls and ceilings: colour of the walls, dado, floor, light (below 0: cool)
 const LOOK = [
   [[0.72, 0.74, 0.68], [0.5, 0.66, 0.6], 0.5, -0.9], // noodles
@@ -436,7 +477,10 @@ export function room(m, { ty, w, d, h, r, sign = 0, fine = true }) {
           );
       });
     });
-  if (w > 2.4 && d > 2.8) TRADES[ty](m, { w, d, h, r, sign });
+  if (w > 2.4 && d > 2.8) {
+    TRADES[ty](m, { w, d, h, r, sign });
+    lived(m, { ty, w, d, h, r });
+  }
   m.sky = was;
   return m;
 }

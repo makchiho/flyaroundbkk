@@ -101,6 +101,7 @@ vec3 boards(vec3 c, vec2 q, float w, float old, float s, vec2 fw, out float gap)
 // houses take over
 const WEAR = `
 vec3 wear(vec3 a, vec2 q, float s, vec4 n1, vec4 n2, float v) {
+  v *= min(aged(s), 1.);
   float up = smoothstep(1.05, 0., q.y + (n1.r - .5) * 1.1 + (n2.g - .5) * .6), low = smoothstep(.34, 0., q.y + (n1.g - .5) * .35);
   // squares painted over in what was left of another tin, or filled with cement and never painted
   vec2 c = vec2(q.x / 3.1 + s * 17., q.y / 2.1 + s * 5.), i = floor(c), f = fract(c), o = h22(i + s * 41.);

@@ -48,6 +48,7 @@ function planks(m, x0, x1, y0, y1, holes, deep, upright, ink) {
     for (const h of holes) m.side(h[0], -deep, 0, h[2], h[3], 1).side(h[1], -deep, 0, h[2], h[3], -1).under(h[0], h[1], -deep, 0, h[3]).top(h[0], h[1], -deep, 0, h[2]); // prettier-ignore
 }
 
+const lamp = (b) => rnd(unitKey(b.s, b.L, 5, 3), 70) < 0.72;
 function wall(m, b, w, A, detail) {
   const fine = detail > 1,
     { st, s, y0, hs } = A,
@@ -153,6 +154,8 @@ function wall(m, b, w, A, detail) {
     }
   }
   m.sky = sky;
+  // the lamp that burns by the door; its light on the ground is a `spill` of js/mod/signs.js, by the same lot
+  if (doorAt !== null && w.face === b.main.face && lamp(b)) m.ink([0.3, 0.3, 0.29], M.steel).box(doorAt - 0.05, doorAt + 0.05, 2.36, 2.46, 0, 0.1, 'b') && T.bulb(m, doorAt, 2.32, 0.09, 200); // prettier-ignore
   if (fine) {
     if (y0 === 0 && w.face === b.main.face) m.put(-w.l / 2 + 0.35, 0, 0, 0, (m) => T.meter(m, 1.7));
     // corner posts of timber houses, corner beads of the others
@@ -226,6 +229,7 @@ function under(m, b, A, detail) {
   for (const z of [-W / 2, W / 2]) m.box(-L / 2, L / 2, y0 - 0.16, y0 + 0.02, z - 0.06, z + 0.06, 'u');
   for (const x of [-L / 2, L / 2]) m.box(x - 0.06, x + 0.06, y0 - 0.16, y0 + 0.02, -W / 2, W / 2, 'u');
   if (fine) for (let i = 1; i < nx; i++) m.block(-L / 2 + (i * L) / nx, y0 - 0.3, 0, 0.09, 0.17, W, 'u');
+  if (y0 > 1.7 && !wet && lamp(b)) T.tube(m, 0, y0 - 0.16, 0, 1.2, h11(s * 7.1) < 0.6);
   if (fine && y0 > 1.7 && !wet && st !== S1.GRANARY) {
     const cell = (n, f) => {
       const i = Math.floor(r(n) * nx),
