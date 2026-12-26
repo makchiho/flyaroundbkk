@@ -140,7 +140,7 @@ export function fit(row, at, who) {
   };
   // what goes over it all (worn.js)
   const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider'),
-    on = { vest: rider, border: who.role === 'hill', sash: who.role === 'dancer' && she, collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: ['open', 'tucked', 'blouse'].includes(q.trunk) || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt, gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: q.hair === 'scarf' ? 0 : (who.hat ?? q.hat), face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
+    on = { vest: rider, border: who.role === 'hill', sash: who.role === 'dancer' && (she ? 'shoulder' : 'waist'), collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: (['open', 'tucked', 'blouse'].includes(q.trunk) && who.role !== 'dancer') || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt && who.role !== 'dancer', gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: q.hair === 'scarf' ? 0 : (who.hat ?? q.hat), face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
   if (on.border) on.buttons = 0;
   for (const k in on) if (!on[k]) delete on[k];
   if (on.hat && look.hair.kind === 'bun') look.hair.kind = 'tail'; // it would come through the crown

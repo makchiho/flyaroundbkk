@@ -470,12 +470,14 @@ function border(D) {
   for (const [a, b] of [[0.19, 0.235], [0.26, 0.275], [0.3, 0.345]]) band([(x, y) => y - a, (x, y) => b - y], SLOT.legs); // prettier-ignore
 }
 // a pleated silk cloth over the left shoulder, as dancers wear it
-function sash(D) {
-  D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
+// a gold belt, and for her a cloth over the left shoulder
+function sash(D, how) {
+  if (how !== 'waist') D.strap([[-0.13, 1.0, 0.09], [-0.06, 1.14, 0.13], [0.03, 1.28, 0.13], [0.09, 1.4, 0.08], [0.1, 1.465, -0.02], [0.09, 1.38, -0.11], [0.085, 1.2, -0.14], [0.085, 1.0, -0.13], [0.09, 0.8, -0.15, 1], [0.09, 0.62, -0.16, 1]], (t) => mix(0.1, 0.13, ss(0.5, 0.9, t)), SLOT.trim, { off: 0.007, thick: 0.004, n: 40, stuff: STUFF.linen }); // prettier-ignore
+  D.tuck(0.96);
   const cols = D.detail > 0.25 ? 40 : 24,
     m = sheet(3, cols, (v, u) => {
       const a = u * TAU,
-        r = D.over(0.965, a) + 0.003 + 0.002 * sin(v * PI);
+        r = max(D.over(0.945, a), D.over(0.985, a)) + 0.003 + 0.002 * sin(v * PI);
       return [sin(a) * r, mix(0.99, 0.935, v), cos(a) * r - 0.02];
     }); // prettier-ignore
   D.add(m, STUFF.metal, SLOT.trim, { ao: () => 0.9 });
@@ -660,7 +662,7 @@ export function wear(A, on, detail = 1) {
   const D = new Dresser(A, detail);
   if (on.vest) vest(D);
   if (on.border) border(D);
-  if (on.sash) sash(D);
+  if (on.sash) sash(D, on.sash);
   if (on.buttons) buttons(D, 1.39, on.belt ? 1.0 : 0.93);
   if (on.belt) belt(D); // after the buttons: they look at the whole shirt
   if (on.collar) collar(D, on.collar === 'polo');

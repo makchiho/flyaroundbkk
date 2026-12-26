@@ -60,15 +60,15 @@ const COSTUME = {
   // everyday dress in the hills: a dark jacket with a bright border, a woven tube skirt for her, wide dark trousers for him
   hill: (r, she) => ({ trunk: she ? 'blouse' : 'loose', arm: 'rolled', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'thong', gear: 0, hat: 0, top: cloth(r, '23252e 2a2438 1f2f3a'), low: she ? cloth(r, '7a2436 2a3a66 5a2a52') : 0x22242c, trim: cloth(r, 'd9853a c94f78 e0c060 5fae9a'), patTop: 1, patLow: she ? 8 : 0 }),
   // on the stage of a temple fair: a silk blouse and a long tube skirt with a gold hem; he in wide silk trousers
-  dancer: (r, she) => ({ hair: she ? 'bun' : null, trunk: she ? 'bodice' : 'loose', arm: 'cap', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, 'd9a02a c8305a 2f8a6a'), low: cloth(r, '7a1f4a 23407a 1f5f4a'), trim: 0xe0b850, patTop: 0, patLow: she ? 11 : 0 }),
+  dancer: (r, she) => ({ hair: she ? 'bun' : null, trunk: she ? 'bodice' : 'tucked', arm: 'tee', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, 'd9a02a c8305a 2f8a6a'), low: cloth(r, '7a1f4a 23407a 1f5f4a'), trim: 0xe0b850, patTop: 0, patLow: she ? 11 : 0 }),
   // silk or cotton of the house: a blouse and a tube skirt with a patterned hem
   weaver: (r, she) => ({ trunk: she ? 'blouse' : 'loose', arm: 'rolled', collar: 0, leg: she ? 'bare' : 'wide', skirt: she ? 'sarong' : 'seat', foot: 'thong', gear: 0, hat: 0, top: cloth(r, 'e8e0d0 d8b8a0 b8c4d4 c9a9b8'), low: cloth(r, '2a2f52 5a2438 24463c'), trim: 0xd9b050, patTop: 0, patLow: she ? 11 : 0 }),
   drummer: (r) => ({ trunk: 'loose', arm: 'tee', collar: 0, leg: 'wide', skirt: 'seat', foot: 'bare', gear: 0, top: cloth(r, '27365a c9a23a'), low: 0x23252e, patTop: 0, patLow: 0 }),
   // two teams, whoever they are
   football: (r) => ({ trunk: 'tee', arm: 'tee', collar: 0, leg: 'brief', skirt: 'seat', foot: r() < 0.4 ? 'bare' : 'trainer', gear: 0, hat: 0, top: r() < 0.5 ? 0xc93a2c : 0x2f68c0, low: 0x23262e, trim: 0xf0ede4, patTop: 9, patLow: 0 }),
   builder: (r) => ({ trunk: 'loose', arm: 'long', collar: 0, leg: 'straight', skirt: 'seat', foot: 'leather', gear: 0, shoe: cloth(r, '3a2a1e 1f1d1c 5a4632'), top: cloth(r, '7a8088 a08a5a 4a5a70 8a4a3a'), cap: cloth(r, 'dda21c e8e4da 2f68b0 d8602a'), patLow: 4, patTop: 0 }),
-  surfer: (r, she) => ({ trunk: 'slipped', arm: 'long', collar: 0, leg: she ? 'slim' : 'brief', skirt: 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, '1f5a7a 23262e d8593a'), patTop: 9, patLow: 0 }),
-  beach: (r) => ({ foot: r() < 0.6 ? 'bare' : 'thong' }),
+  surfer: (r, she) => ({ trunk: 'slipped', arm: 'long', collar: 0, leg: she ? 'slim' : 'brief', skirt: 'seat', foot: 'bare', gear: 0, hat: 0, top: cloth(r, '1f5a7a 23262e d8593a'), low: 0x181b22, patTop: 9, patLow: 0 }),
+  beach: (r, she) => ({ trunk: r() < 0.5 ? 'tee' : 'singlet', arm: 'cap', collar: 0, leg: 'brief', skirt: 'seat', foot: r() < 0.6 ? 'bare' : 'thong', gear: 0, low: cloth(r, she ? 'd8c8a8 2a3a5a e8e4da c86a5a' : '1f5a7a 2a3a5a c8502a 3a6a4a'), patLow: 0 }),
   monk: () => ({ arm: 'robe', foot: 'bare' }),
 }; // prettier-ignore
 COSTUME.diver = COSTUME.surfer;
