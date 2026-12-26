@@ -89,6 +89,17 @@ export function build(P) {
       });
     }
   }
+  // guests on the stools of the bars
+  for (const h of H)
+    if (h.kind === 'bar') {
+      const d = min(h.d - 1, 9.5) - 0.2, w = h.w - 0.7, c = min(w * 0.62, 6), a = (h.turn * PI) / 180, rows = []; // prettier-ignore
+      for (let i = 0; i < c / 0.75; i++) {
+        if (any(h.k * 3 + i, 8) < 0.45) continue;
+        const x = -w * 0.1 - c / 2 + 0.4 + i * 0.75, z = -d * 0.52 + 0.75; // prettier-ignore
+        rows.push([h.x + x * cos(a) + z * sin(a), y(h.x, h.z) + 0.05 + 0.12 + 0.8, h.z - x * sin(a) + z * cos(a), h.turn + 180 + 30 * (any(h.k, i) - 0.5)]); // prettier-ignore
+      }
+      if (rows.length) P.seat(rows);
+    }
   // the street from wall to wall
   const LINE = [[22, -18.9, -2.6], [58.7, -15.8, -1.3], [63, -12.6, -1.1], [83.4, -11.6, -0.2], [95.3, -11, 0.4], [111.9, -9.9, 1.2], [112, -19.3, 1.2], [128.5, -18.8, 2], [128.6, -11.8, 2], [147.7, -11.2, 2.9], [155.4, -9.1, 3.4], [162.9, -9.2, 3.8], [163, -15.1, 3.8], [177, -14.3, 5.1], [195, -14, 6.2], [195.4, -14, 16], [208, -14, 16.2], [208.7, -14, 18.4], [224.4, -14, 18], [224.5, -14.2, 8.3], [259, -15.3, 8.3], [277, -16.1, 7], [280.5, -10.1, 7.1], [288, -10.4, 9.6], [312.5, -11.4, 9.6], [330, -11.6, 9.8]]; // prettier-ignore
   P.part('street', { near: 260, solid: false, cast: false }, (g) => {
@@ -97,6 +108,8 @@ export function build(P) {
       if (b[0] - a[0] < 0.2) continue;
       P.paving(g, [W(a[0] - 0.12, a[1] - 0.8), W(b[0], b[1] - 0.8), W(b[0], b[2] + 0.8), W(a[0] - 0.12, a[2] + 0.8)], { mat: 'slabs', colour: 0x8f8a84, ink: { age: 0.4 }, lift: 0.05 }); // prettier-ignore
     }
+    // the forecourt between the beach road and the first houses
+    P.paving(g, [W(9, -34), W(22.2, -34), W(22.2, 9), W(12, 9)], { mat: 'slabs', colour: 0xa89a8a, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
     // a gutter of darker stone down each side
     for (const t of [-1, 1]) P.path(g, [[26, -9.6], [60, -7.2], [100, -4.8], [150, -3.4], [200, -3], [270, -3.6], [328, -1.2]].map(([s, m]) => W(s, m + t * 3)), 0.5, { mat: 'granite', lift: 0.07 }); // prettier-ignore
   });

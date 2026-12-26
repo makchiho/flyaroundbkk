@@ -12,25 +12,45 @@ function high(g, colour) {
   g.ink('steel', 0x3a3a3e).round([[0.24, 0], [0.24, 0.03], [0.035, 0.06], [0.035, 1.02]], g.sides(9, 5)).ink('teak', 0x6a4028).round([[0.34, 1.02], [0.36, 1.05], [0, 1.06]], g.sides(12, 6)); // prettier-ignore
   for (const [x, z] of [[0.6, 0.1], [-0.55, 0.25], [0, -0.62]]) g.at(x, 0, z, 0, 1, (g) => stool(g, colour)); // prettier-ignore
 }
-// a wall of bottles, lit from behind
+// a wall of bottles, a warm light behind them
 function bottles(g, w, seed) {
   g.ink('teak', 0x3a241a).box(0, 0, -0.18, w, 2.9, 0.12);
   for (let r = 0; r < 4; r++) {
+    g.ink('lamp', 0x9a5420, { glow: 0.1 }).quad([-w / 2 + 0.05, 1.0 + r * 0.45, -0.115], [w / 2 - 0.05, 1.0 + r * 0.45, -0.115], [w / 2 - 0.05, 1.36 + r * 0.45, -0.115], [-w / 2 + 0.05, 1.36 + r * 0.45, -0.115]); // prettier-ignore
     g.ink('teak', 0x5a3a26).box(0, 0.95 + r * 0.45, 0, w, 0.04, 0.26, { under: true });
-    const n = round(w / (g.close ? 0.14 : 0.3));
-    for (let i = 0; i < n; i++) g.ink('lamp', LIQUID[floor(any(seed + i, r) * 6)], { glow: 0.4 }).box((i + 0.5) * (w / n) - w / 2, 0.99 + r * 0.45, 0, 0.075, 0.2 + 0.1 * any(i, seed), 0.075, { no: 'yz' }); // prettier-ignore
+    const n = round(w / (g.close ? 0.16 : 0.3));
+    for (let i = 0; i < n; i++) {
+      const q = any(seed + i, r), h = 0.17 + 0.05 * any(i, seed), e = 0.034 + 0.01 * any(r, i); // prettier-ignore
+      if (q > 0.88) continue; // a gap
+      g.at((i + 0.5 + 0.3 * (any(i, r) - 0.5)) * (w / n) - w / 2, 0.99 + r * 0.45, 0.03 * (any(r + 3, i) - 0.5), 0, 1, (g) => {
+        g.ink('glaze', [0x7a3412, 0x1e4a2a, 0xa8741c, 0x2a4a6a, 0xc8c4b0, 0x40180e, 0x5a2a4a][floor(q * 7.9)], { glow: 0.35 });
+        g.close ? g.round([[e, 0], [e, h * 0.95], [0.013, h * 1.28], [0.013, h * 1.6], [0, h * 1.6]], 7).ink('plain', 0xe8dcc0).box(0, h * 0.3, e - 0.012, e * 1.3, h * 0.45, 0.014) : g.box(0, 0, 0, e * 1.8, h * 1.35, e * 1.8, { no: 'yz' }); // prettier-ignore
+      });
+    }
   }
+}
+// lamps on cables, posters, a fan: what hangs in every room
+function hung(g, w, d, h, s) {
+  const n = max(2, round(w / 2.6)), warm = [0xffc070, 0xffa850, 0xffd8a0][s % 3]; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const x = ((i + 0.5) / n - 0.5) * w * 0.86, y = h - 0.95; // prettier-ignore
+    g.ink('metal', 0x1c1c1e).box(x, y + 0.2, -d * 0.45, 0.012, 0.7, 0.012, { no: 'yY' }); // prettier-ignore
+    g.at(x, y, -d * 0.45, 0, 1, (g) => g.ink('metal', [0x7a2a22, 0x24404a, 0x3a3a30][s % 3]).round([[0.21, 0], [0.16, 0.14], [0.03, 0.22]], g.sides(12, 6)).ink('lamp', warm, { glow: 0.6 }).ball(0, 0.03, 0, 0.07, 0.07, 0.07, 7)); // prettier-ignore
+  }
+  // posters and framed pictures on the side walls, a little crooked
+  g.both((g, k) => { for (let i = 0; i < 4; i++) { const q = any(s + k * 9, i); if (q < 0.2) continue; g.push().move(w / 2 - 0.02, h * 0.42 + 0.25 * q, (-(i + 0.7) * d) / 4.6).turn(-90).roll(5 * (q - 0.6)); g.ink('teak', 0x2a1a12).box(0, 0, 0, 0.66, 0.9, 0.03, { under: true, no: 'z' }).ink('paint', [0xb8402c, 0x2a6a78, 0xc8922c, 0x4a3a6a, 0x3a6a40][floor(q * 4.99)], { glow: 0.7, age: 0.4 }).box(0, 0.05, 0.02, 0.56, 0.8, 0.02, { no: 'z' }).ink('paint', 0xe8d8b0, { glow: 0.7 }).plate([[-0.16, 0.42], [0, 0.26], [0.16, 0.42], [0, 0.62]], 0.045, 0); g.pop(); } }); // prettier-ignore
 }
 // the room behind an open front w wide, d deep and h high
 function room(g, U, w, d, h) {
   const { seed: s, colour, glow } = U;
   g.ink('tiles', [0x4a4440, 0x8a5a40, 0x6a6e70][s % 3], { age: 0.3 }).flat([[-w / 2, -d], [w / 2, -d], [w / 2, 0], [-w / 2, 0]], 0.02); // prettier-ignore
-  g.ink('paint', [0x3a2c34, 0x24343c, 0x54382a, 0x2c2a3a][s % 4], { glow: 0.5 }).quad([-w / 2, 0, -d], [w / 2, 0, -d], [w / 2, h, -d], [-w / 2, h, -d], { ao: 0.7 }); // prettier-ignore
+  g.ink('paint', [0x6a4438, 0x3a5a5c, 0x8a5a3a, 0x5a4866][s % 4], { glow: 0.8, age: 0.4 }).quad([-w / 2, 0, -d], [w / 2, 0, -d], [w / 2, h, -d], [-w / 2, h, -d], { ao: 0.7 }); // prettier-ignore
   g.quad([-w / 2, 0, 0], [-w / 2, 0, -d], [-w / 2, h, -d], [-w / 2, h, 0], { ao: 0.7 }).quad([w / 2, 0, -d], [w / 2, 0, 0], [w / 2, h, 0], [w / 2, h, -d], { ao: 0.7 }); // prettier-ignore
   g.ink('teak', 0x2c2220).quad([-w / 2, h, 0], [-w / 2, h, -d], [w / 2, h, -d], [w / 2, h, 0], { ao: 0.6 });
   g.solid(false);
   for (let i = 1; i < 4; i++) g.ink('teak', 0x4a3024).box(0, h - 0.24, (-i * d) / 4, w, 0.2, 0.14, { no: 'xXY', under: true });
   g.solid(true);
+  g.solid(false), hung(g, w, d, h, s), g.solid(true); // prettier-ignore
   if (U.kind === 'bar') {
     // a long counter with stools round it, bottles behind, a pool table
     g.at(0, 0, -d + 0.35, 0, 1, (g) => bottles(g, w * 0.8, s));
