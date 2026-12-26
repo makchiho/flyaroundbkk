@@ -327,6 +327,28 @@ float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not
     a *= .6 + .7 * g.r;
     ro = mix(.85, .38, smoothstep(.55, .8, n.b + t * .2));
     sky = 1.;
+  } else if (m == 46 || m == 47) {
+    // three layers of leaves, each turned its own way, the lower ones in the dark
+    float top = 0., tone = .5, size = m == 47 ? 5.2 : 11.;
+    for (int i = 0; i < 3; i++) {
+      float s = size * (1. - float(i) * .18);
+      vec2 q = u * s + float(i) * 3.7, c = floor(q), f = fract(q) - .5;
+      float r = h21(c + float(i) * 17.) * 6.28;
+      f = mat2(cos(r), sin(r), -sin(r), cos(r)) * f;
+      float l = 1. - abs(f.x) * 3.1 - f.y * f.y * 3.6, h = smoothstep(0., .25, l) * (1. - .28 * float(i));
+      if (h > top) {
+        top = h;
+        tone = h21(c + 5.);
+        G = vec2(f.x * 1.6, (tone - .5) * .9) + (g.rg - .5) * .5;
+      }
+    }
+    float far = smoothstep(.05, .16, px * size);  // too small to be told apart
+    top = mix(top, .62, far);
+    if (top + (n.r - .5) * .4 < (m == 47 ? .86 : .62) * smoothstep(.75, .1, abs(dot(N, V)))) discard;
+    a *= (.10 + 1.15 * top * top) * (.62 + .76 * mix(tone, .5, far)) * (.75 + .5 * n.g);
+    e = a * uSunCol * max(dot(-N, uSun), 0.) * .10;
+    ro = .62;
+    gWet = .4;
   } else if (m == 45) {
     float r = length(vW), t = smoothstep(1., .86, r + (n.g - .5) * .8);
     if (t < ign() * .98 + .01) discard;

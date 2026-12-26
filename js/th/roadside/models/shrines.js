@@ -155,9 +155,21 @@ export const SHRINES = {
           z = s * 0.6 + R.in(-0.4, 0.4);
         f.rod([x, h - 1.1, z], [x + 0.05, R.in(1.8, 3.2), z], 0.018, 0.006, 4);
       }
-      f.ink(0, M.leaf).leaves(c, h, s, 1.7, 1.15, 1.7, 230, 0.3, [0x35602a, 0x42732f, 0x2c5226, 0x55853a], i + 3, 0.6);
+      for (let k = 0; k < (f.q > 2 ? 1 : 6); k++) {
+        const w = k * 1.05 + i,
+          o = k ? R.in(0.55, 1.0) : 0,
+          r = f.q > 2 ? 1.4 : R.in(0.55, 0.85);
+        f.ink([0x3f7030, 0x4a8038, 0x35602a][k % 3], M.crown).ball(c + Math.cos(w) * o, h + 0.05 + R.in(-0.3, 0.35), s + Math.sin(w) * o, r, r * 0.68, r, 9);
+      }
+      f.ink(0, M.leaf).leaves(c, h, s, 1.75, 1.15, 1.75, 420, 0.23, [0x35602a, 0x42732f, 0x2c5226, 0x55853a], i + 3, 0.6);
     }
-    f.ink(0, M.leaf).leaves(0, 6.6, 0, 2.3, 1.3, 2.3, 330, 0.3, [0x35602a, 0x42732f, 0x4c7d36], 31, 0.6);
+    for (let k = 0; k < (f.q > 2 ? 1 : 9); k++) {
+      const w = k * 2.4,
+        o = k ? R.in(0.7, 1.6) : 0,
+        r = f.q > 2 ? 1.8 : R.in(0.65, 1.0);
+      f.ink([0x3f7030, 0x4a8038, 0x427236][k % 3], M.crown).ball(Math.cos(w) * o, 6.6 + R.in(-0.4, 0.55), Math.sin(w) * o, r, r * 0.7, r, 9);
+    }
+    f.ink(0, M.leaf).leaves(0, 6.6, 0, 2.3, 1.3, 2.3, 620, 0.23, [0x35602a, 0x42732f, 0x4c7d36], 31, 0.6);
     [0xe9437a, 0xf2c21c, 0x38a852, 0xf4f1e4, 0xe8741c, 0x2f9fd6, 0xe9437a].forEach((c, i) => {
       const y = 0.95 + i * 0.12,
         x = i * 0.05,

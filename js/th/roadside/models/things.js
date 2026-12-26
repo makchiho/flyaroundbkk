@@ -65,28 +65,54 @@ export const THINGS = {
     f.ink(0x6a5c4a, M.bark).tube([[0, 0, 0], [0.06, 0.6, 0.02], [-0.04, 1.2, 0], [0.03, 1.9, -0.02], [0, 2.4, 0]], [0.07, 0.06, 0.05, 0.04, 0.03], 7);
     for (const [x, y, z, r] of [[0, 2.55, 0, 0.36], [0.5, 1.85, 0.06, 0.29], [-0.52, 1.62, -0.05, 0.31], [0.46, 1.12, -0.12, 0.3], [-0.4, 0.95, 0.14, 0.27]]) {
       if (x) f.ink(0x6a5c4a, M.bark).rod([0, y - 0.3, 0], [x, y, z], 0.03, 0.02, 5);
-      f.ink(0x2f5426, M.leaf).ball(x, y, z, r * 0.92, r * 0.8, r * 0.92, 9).leaves(x, y, z, r, r * 0.88, r, 85, 0.1, LEAF, x * 9 + 7, 0.12);
+      f.ink(0x3f7030, M.bush).ball(x, y, z, r * 0.95, r * 0.84, r * 0.95, 11).leaves(x, y, z, r, r * 0.88, r, 85, 0.1, LEAF, x * 9 + 7, 0.12);
     }
   }, // prettier-ignore
   // two metres of clipped hedge
   hedge: (f) => {
-    f.ink(0x2f5426, M.leaf).box(0, 0, 0, 2.02, 0.62, 0.5, { top: 0.98 });
-    const R = rnd(8);
-    f.ink(0, M.leaf);
-    for (let i = 0; i < 6; i++)
-      f.leaves(
-        -0.85 + i * 0.34,
-        0.36,
-        0,
-        0.27,
-        0.33,
-        0.31,
-        46,
-        0.1,
-        R.is(0.5) ? LEAF : [0x5f8f34, 0x4f8238, 0x6f9a3c],
-        i + 2,
-        0.1,
+    // dark inside, a skin of small leaves over it, a few shoots that have grown since it was clipped
+    f.ink(0x47762f, M.bush).box(0, 0, 0, 2.02, 0.58, 0.47, { top: 0.97, r: 0.05 });
+    f.ink(0x5a4a38, M.bark);
+    const R = rnd(8),
+      less = [1, 0.45, 0.2, 0.08][f.q],
+      n = Math.round(420 * less),
+      big = 0.09 * Math.min(2.6, Math.sqrt(1 / less));
+    for (let i = 0; i < n; i++) {
+      const top = R() < 0.42,
+        s = i % 2 ? 1 : -1,
+        end = !top && R() < 0.16,
+        x = end ? s * 1.0 : R.in(-1.02, 1.02),
+        y = top ? R.in(0.55, 0.62) : 0.04 + 0.56 * Math.sqrt(R()),
+        z = top || end ? R.in(-0.24, 0.24) : s * R.in(0.2, 0.26),
+        N = top
+          ? [R.in(-0.4, 0.4), 0.9, R.in(-0.4, 0.4)]
+          : end
+            ? [s * 0.9, 0.4, R.in(-0.3, 0.3)]
+            : [R.in(-0.3, 0.3), 0.45, s * 0.9],
+        L = big * R.in(0.7, 1.3) * (top && R() < 0.07 ? 1.9 : 1),
+        a = R() * 6.283,
+        u = [Math.cos(a), R.in(-0.1, 0.8), Math.sin(a)],
+        v = [-Math.sin(a) * 0.32, 0.1, Math.cos(a) * 0.32],
+        P = (k, w) => [x + (u[0] * k + v[0] * w) * L, y + (u[1] * k + v[1] * w) * L, z + (u[2] * k + v[2] * w) * L];
+      f.ink(R.pick([...LEAF, 0x5f8f34, 0x7aa040, 0x3a6528]), M.leaf);
+      f.hang(
+        (_, py) => (py > y + L * 0.2 ? 0.5 : 0.1),
+        () =>
+          f.quad(
+            P(0, 0),
+            P(0.45, 1),
+            P(1, 0),
+            P(0.45, -1),
+            [N, N, N, N],
+            [
+              [0.5, 0],
+              [1, 0.45],
+              [0.5, 1],
+              [0, 0.45],
+            ],
+          ),
       );
+    }
   },
   // concrete bowl with a plant
   planter: (f) => {
