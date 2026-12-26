@@ -5,7 +5,8 @@ import { passage } from './barrier.js';
 import { HALF } from './waiting.js';
 const HOME = 430, // metres before the station
   SOON = 95, // seconds before the train that the first one opens
-  GO = 34; // and the one at the platform
+  GO = 34, // and the one at the platform
+  WIDEST = 190; // more than half of the longest platform and 60 m
 export function posts(line) {
   if (line.signals) return line.signals;
   const out = [],
@@ -18,10 +19,36 @@ export function posts(line) {
       if (home > 60 && home < end - 60) out.push({ s: home, way, home: true, q });
       if (out_ > 60 && out_ < end - 60) out.push({ s: out_, way, home: false, q });
     }
-  // where stations lie close together those too near to another would only confuse
-  const kept = [];
-  for (const p of out.sort((a, b) => b.home - a.home || a.s - b.s))
-    if (!line.stations.some((q) => q !== p.q && Math.abs(q.s - p.s) < HALF(q.rank) + 60) && !kept.some((k) => k.way === p.way && Math.abs(k.s - p.s) < 160) && !line.cross.some((c) => Math.abs(c[0] - p.s) < 14)) kept.push(p); // prettier-ignore
+  // where stations lie close together those too near to another would only confuse. All of them in one frame: only what is near is compared
+  const kept = [],
+    S = [...line.stations].sort((a, b) => a.s - b.s),
+    C = line.cross.map((c) => c[0]).sort((a, b) => a - b),
+    taken = new Map(), // way and stretch of 160 m -> places
+    first = (n, f) => {
+      let a = 0;
+      while (a < n) {
+        const m = (a + n) >> 1;
+        f(m) ? (n = m) : (a = m + 1);
+      }
+      return a;
+    },
+    crossed = (x) => {
+      const i = first(C.length, (k) => C[k] > x - 14);
+      return i < C.length && C[i] < x + 14;
+    },
+    crowded = (p) => {
+      for (let i = first(S.length, (k) => S[k].s > p.s - WIDEST); i < S.length && S[i].s < p.s + WIDEST; i++)
+        if (S[i] !== p.q && Math.abs(S[i].s - p.s) < HALF(S[i].rank) + 60) return true;
+      return false;
+    };
+  for (const p of out.sort((a, b) => b.home - a.home || a.s - b.s)) {
+    const k = Math.floor(p.s / 160),
+      by = [k - 1, k, k + 1].flatMap((i) => taken.get(p.way * (i + 1)) || []);
+    if (by.some((s) => Math.abs(s - p.s) < 160) || crossed(p.s) || crowded(p)) continue;
+    const id = p.way * (k + 1);
+    taken.has(id) ? taken.get(id).push(p.s) : taken.set(id, [p.s]);
+    kept.push(p);
+  }
   return (line.signals = kept.sort((a, b) => a.s - b.s));
 }
 export function aspect(line, p, t) {

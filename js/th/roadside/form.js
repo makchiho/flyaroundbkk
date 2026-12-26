@@ -38,7 +38,9 @@ export const M = {
   print: 32, // on the printed sheet: u, v are places on it
   cell: 33, // from here on a block of the printed sheet, its cell picked by the copy (sheet.js); u, v 0..1
   stain: 44, // what has dripped, been spilt or been trodden in: u, v -1..1 across the patch
-  water: 45, // a puddle, the same way
+  water: 45,
+  bush: 46, // the inside of a clipped bush or a crown: leaf upon leaf, holes along its outline
+  crown: 47, // the same with larger leaves, for trees // a puddle, the same way
 };
 // What can hang loose: a corner of one of these that has been given some play (hang()) is packed as material FREE + its place in this list
 export const FREE = 48,

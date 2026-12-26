@@ -858,10 +858,13 @@ if (self.name !== 'static')
               for (let j = made; j < q.p.length / 3; j++) ag.push(...g);
             }
           }
-          const f = fin(q);
-          if (W) tr.push((f.ag = Float32Array.from(ag)).buffer);
-          cell.poly = f;
-          tr.push(f.p.buffer, f.n.buffer, f.a.buffer, f.i.buffer);
+          // (every outline of the cell may have given way to a place made by hand)
+          if (q.p.length) {
+            const f = fin(q);
+            if (W) tr.push((f.ag = Float32Array.from(ag)).buffer);
+            cell.poly = f;
+            tr.push(f.p.buffer, f.n.buffer, f.a.buffer, f.i.buffer);
+          }
         }
         if (nr) {
           const o = { g: soup(), d: soup(), e: soup() };

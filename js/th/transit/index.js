@@ -20,6 +20,7 @@ import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
 import * as signal from './signal.js';
+import { posts } from './lights.js';
 import * as dawn from './dawn.js';
 import * as lamps from './lamps.js';
 import { roofsDirty } from '../../shade/rain.js';
@@ -102,7 +103,12 @@ function survey(E0, N0) {
       r = 9000;
     if (E0 < a - r || E0 > c + r || N0 < b - r || N0 > d + r) continue;
     if (!l.course) {
-      l.asked ??= ask('line', { line: l.id }).then((d) => (l.take(d), (near.E = 1e9)), tell); // prettier-ignore
+      l.asked ??= ask('line', { line: l.id }).then((d) => {
+        l.take(d);
+        // what takes some milliseconds once for each line, one after the other
+        later(() => l.course.near(E0, N0, 10));
+        later(() => (posts(l), (near.E = 1e9)));
+      }, tell);
       continue;
     }
     const s = l.course.near(E0, N0, SEEN + 400);

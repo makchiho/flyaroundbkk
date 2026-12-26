@@ -23,17 +23,17 @@ vec3 limestone(vec3 q, vec3 N, float px, float h, float dry, out float leaf) {
   float grain = mid.g * .6 + h * .4;
   // under the rain
   vec3 wet = mix(vec3(.20, .198, .19), vec3(.47, .455, .42), smoothstep(.28, .68, big.r * .55 + grain * .45));
-  float black = smoothstep(.45, .60, run.r * (.36 + .4 * big.b) + thin.g * .34 + mid.a * .10 + big.b * .06 - (h - .5) * .10);
+  float black = smoothstep(.41, .56, run.r * (.36 + .4 * big.b) + thin.g * .34 + mid.a * .10 + big.b * .06 - (h - .5) * .10);
   wet = mix(wet, vec3(.040, .041, .038), black * mix(.55, .86, wall) );
   // in the dry
   vec3 dust = mix(vec3(.50, .44, .35), vec3(.42, .23, .095), smoothstep(.40, .62, run.g * .55 + thin.r * .25 + big.g * .25));
   dust = mix(dust, vec3(.27, .105, .045), smoothstep(.58, .74, thin.b * .5 + mid.r * .5) * .7);
   dust = mix(dust, vec3(.62, .57, .48), smoothstep(.56, .70, thin.r * .6 + run.b * .4) * .75);
   dust = mix(dust, vec3(.09, .085, .075), smoothstep(.55, .72, run.b * .5 + thin.g * .5) * .6);
-  float under = clamp(dry * 1.1 + (big.a - .5) * .5 - .16, 0., 1.);
+  float under = clamp(dry * 1.1 + (big.a - .5) * .5 - .24, 0., 1.);
   vec3 c = mix(wet, dust, smoothstep(.15, .75, under));
   // here and there a fresh scar high on an open wall
-  c = mix(c, dust, wall * (1. - black) * smoothstep(.60, .70, big.g) * .8);
+  c = mix(c, dust, wall * (1. - black) * smoothstep(.60, .70, big.g) * .5);
   c *= .55 + .75 * h;
   // green film where it stays damp
   c = mix(c, c * vec3(.62, .78, .42), smoothstep(.5, .75, mid.b) * (1. - dry) * .5);
@@ -76,6 +76,7 @@ export const LIME_MAIN = `
       alb *= mix(1., .50, wet);
       ro = mix(.95, .34, wet * smoothstep(-.3, .1, t));
       f0 = mix(f0, .03, wet);
+      slope *= .3;
     }
     age = 0.;
   }
