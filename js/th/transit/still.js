@@ -68,7 +68,11 @@ export class Still {
       clear = [];
     if (!n) return true;
     for (let i = 0; i < a.index.length; i += 3)
-      (a.aK[a.index[i] * 4] === K.pane ? clear : solid).push(a.index[i], a.index[i + 1], a.index[i + 2]);
+      (a.aK[a.index[i] * 4] >= K.pane && a.aK[a.index[i] * 4] < K.gone ? clear : solid).push(
+        a.index[i],
+        a.index[i + 1],
+        a.index[i + 2],
+      );
     const v = this.take(0, n),
       i = v < 0 ? -1 : this.take(1, solid.length);
     if (i < 0) {

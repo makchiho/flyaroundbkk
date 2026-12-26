@@ -12,7 +12,7 @@ ${LAND_GLSL}
 ${CUT_GLSL}
 attribute vec4 iP;
 uniform vec4 uLook;  // eye x and z, its height above the ground, how fine (K of js/land/quadtree.js)
-uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 960: patterns are counted from there
+uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 9600: patterns are counted from there
 varying vec3 vP;
 varying vec2 vQ;
 void main() {
@@ -79,11 +79,21 @@ void main() {
   vec4 way_ = cutAt(vP.xz, 0.);
   if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
   float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
-  float fine_ = min(length(gx), length(gy)), k = d < uWoods ? groundKind(vP.xz) : 0.;
-  if (wooded(k)) {
+  float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
+  if (wooded(k) && d < uWoods) {
     // under the trees
     Soil S = soilOf(k, 0., tint);
     a = mix(mix(S.ca, S.cb, S.m) * .8, tint, smoothstep(uWoods * .7, uWoods, d));
+  }
+  if (d < 5000.) {
+    // what is smaller than a dot of the satellite's picture: patches in the grass and on the fields, and in a town gardens between yards
+    float lm = log2(max(px, 1e-3) * 512.);
+    vec4 m1 = textureLod(tNoise, vQ / 32., max(lm - 5., 0.)), m2 = textureLod(tNoise, vQ / 96. + .3, max(lm - 6.6, 0.));
+    float far = 1. - smoothstep(2500., 5000., d), patch_ = (m1.r - .5) * .6 + (m2.g - .5) * .5;
+    if (k == 6.) {
+      float garden = smoothstep(-.04, .10, patch_ + (m1.b - .5) * .35);
+      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
+    } else a *= 1. + patch_ * .55 * far;
   }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
@@ -138,6 +148,17 @@ void main() {
     // sand and earth by the water's edge
     vec2 w = landW(vP.xz);
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
+    if (k == 8. && w.y > -400.) {
+      // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
+      // twigs, leaves, bits of coral
+      float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
+      vec4 g1 = textureLod(tNoise, vQ / 24., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, vQ.yx / 6., max(lp - 2.6, 0.));
+      H += (g1.a - .5) * .10 * dry * (1. - smoothstep(.05, .2, px));
+      H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
+      a *= mix(1., .90 + .22 * g1.a, dry);
+      float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
+      a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
+    }
     a *= mix(1., k == 8. ? .52 : .6, shore);
     rough = mix(rough, .38, shore);
     wetness = flood;
@@ -176,7 +197,7 @@ void main() {
     rough = 1.;
     f0 = 0.;
     H *= .5;
-  } else if (k > 23.5 && k < 24.5 && near <= 0.) {
+  } else if ((k == 24. || k == 9.) && near <= 0. && level.y < -400.) {
     // a lake or river too far away for a skin of its own
     N = vec3(0., 1., 0.);
     a *= .8;

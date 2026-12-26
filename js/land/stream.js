@@ -110,7 +110,7 @@ function takeHeights(w, q, o) {
             if (h > hi) hi = h;
             if (s > hi) hi = s;
             if (s > h - 0.3) wet |= 1;
-            if (s < h + 26) wet |= 2;
+            if (s < h + 25.1) wet |= 2; // nothing shows from 25 m down (js/shade/land-water.js)
           }
         w.low[v * 32 + u] = lo;
         w.high[v * 32 + u] = hi;

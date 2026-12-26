@@ -1,19 +1,25 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
-import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
+import * as solid from '../../play/solid.js';
 import { old } from '../../land/height.js';
 import { clock } from '../../play/online/clock.js';
 import { hooks, later } from '../../hooks.js';
 import { readLines } from './lines.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
+import { BOATS } from './boats.js';
+import * as afloat from './afloat.js';
+import { AIRCRAFT } from './planes.js';
+import * as aloft from './aloft.js';
 import { carried } from './way.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
-import { text, board, table } from './text.js';
+import { board, table } from './text.js';
+import { shared } from './skin.js';
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT };
 const files = new URL('./data/', import.meta.url);
 export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
 const small = () => E.Q.near < 2000;
@@ -69,6 +75,12 @@ export function railTop(line, s) {
     const low = land.at(P[0] - O.x, -P[1] - O.z) + line.hand.low,
       t = Math.min(1, (s - bare + 100) / 100);
     return t < 1 ? low * t + (1 - t) * usual(line, s) : low;
+  }
+  if (line.hand.high) {
+    const [a, b] = line.hand.rails,
+      t = Math.max(0, 1 - Math.max(a - s, s - b, 0) / 100),
+      k = t * t * (3 - 2 * t);
+    return k ? line.hand.high * k + usual(line, s) * (1 - k) : usual(line, s);
   }
   return usual(line, s);
 }
@@ -130,7 +142,7 @@ function heights(line, a, b) {
   return { from, step, top, land: L };
 }
 let flying = 0;
-function lay(E0, N0) {
+function lay(E0, N0, high = 0) {
   const r = small() ? WAY / 2 : WAY,
     list = [],
     keep = new Set(),
@@ -149,7 +161,7 @@ function lay(E0, N0) {
         if (d > r || wanted.has(key) || !owns(l, s)) continue;
         // the viaducts of Bangkok are part of the city already
         if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
-        list.push([d, key, l, i]);
+        list.push([d, key, () => lay1(key, l, i)]);
       }
     for (const q of l.stations) {
       if (q.E === undefined) continue;
@@ -158,22 +170,36 @@ function lay(E0, N0) {
       if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
       keep.add(key);
       if (d < r * 0.95 && !wanted.has(key) && owns(l, q.s) && !(old(q.E, q.N) && carried(l, q.s) === 'deck'))
-        list.push([d - 100, key, l, null, q]);
+        list.push([d - 100, key, () => put(key, l, q)]);
     }
+  }
+  // airfields are wide and flat, and seen from the air
+  const wide = (small() ? 2500 : 4200) + Math.min(4000, high * 5);
+  for (const [d, key, make] of aloft.things(E0, N0, wide)) {
+    keep.add(key);
+    if (!wanted.has(key)) list.push([d, key, make]);
+  }
+  for (const [d, key, make] of afloat.piers(E0, N0, r * 1.1)) {
+    keep.add(key);
+    if (d < r && !wanted.has(key)) list.push([d - 100, key, make]);
   }
   for (const k of [...wanted.keys()])
     if (!keep.has(k)) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      solid.remove('transit ' + k);
+      aloft.remove(k);
       tieList.delete(k);
     }
   list.sort((a, b) => a[0] - b[0]);
-  for (const [, key, l, i, q] of list) {
+  for (const [, key, make] of list) {
     if (flying >= 3) break;
     flying++;
     wanted.set(key, 'asked');
-    (q ? put(key, l, q) : lay1(key, l, i)).catch(tell).finally(() => flying--);
+    make()
+      .catch(tell)
+      .finally(() => flying--);
   }
 }
 async function lay1(key, l, i) {
@@ -218,13 +244,19 @@ async function put(key, l, q) {
       seed: q.i + l.id.length,
       bends,
     },
-    d = await ask('place', { name: 'station', how, table: table() });
+    d = await stand(key, 'station', how, e0, n0, h0, Math.atan2(uy, ux));
+  return d;
+}
+/** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
+export async function stand(key, name, how, e, n, h, a) {
+  const d = await ask('place', { name, how, table: table() });
   if (wanted.get(key) !== 'asked') return;
-  // built with x along the line: turned here once, for the mesh they all share knows no turns
-  turn(d, Math.atan2(uy, ux));
+  if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
+  // turned here once, for the mesh they all share knows no turns
+  turn(d, a);
   later(() => {
     if (wanted.get(key) !== 'asked') return;
-    if (!houses.add(key, d, e0 - O.x, h0, -n0 - O.z)) console.warn('transit: no room for more stations');
+    if (!houses.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
     wanted.set(key, 'there');
     E.shadowsDirty();
   });
@@ -247,13 +279,12 @@ function turn(d, a) {
 // ---- what runs ----
 const pools = new Map();
 const MOST = [6, 26, 90]; // copies by level of detail
-function pool(name, lod) {
+export function pool(name, lod) {
   const k = name + lod;
   let p = pools.get(k);
   if (p === undefined) {
     pools.set(k, null);
     p = null;
-    CARS[name].words ??= true;
     ask('car', { name, lod, table: table() })
       .then((d) =>
         later(() => pools.set(k, Object.assign(many(d, MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }))),
@@ -262,6 +293,8 @@ function pool(name, lod) {
   }
   return p;
 }
+/** the pool for a model at that level of detail, or a coarser one while it is being built */
+export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],
   B = [0, 0, 0, 0, 0];
 // where a car stands: middle on the rails, heading, pitch. ahead: metres in front of the middle of the train
@@ -286,10 +319,23 @@ export function placeCar(line, way_, s, ahead, half, out) {
   out.h = (ha + hb) / 2;
   out.a = Math.atan2(ny - ny2, ex - ex2);
   out.pitch = Math.atan2(ha - hb, 2 * half);
+  // no track is quite even: a little to this side and that
+  out.roll = way_ * (0.0055 * Math.sin(x / 13.1) + 0.0035 * Math.sin(x / 5.3 + 1) + 0.002 * Math.sin(x / 2.1));
   return out;
 }
-const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0 };
-let night = 0;
+const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
+/** what is about within r metres of a point of the country: f('train' | 'boat', line, no, way, { s, v } or what placeBoat gives) */
+export function passing(E0, N0, r, t, f) {
+  for (const [l, S] of near.lines) {
+    if (l.city) continue;
+    for (let q = 0; q < S.length; q += 2)
+      l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
+        l.course.at(s, A);
+        if (Math.hypot(A[0] - E0, A[1] - N0) < r) f('train', l, no, way_, { s, v });
+      });
+  }
+  afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));
+}
 function trains(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z),
@@ -305,30 +351,28 @@ function trains(eye, t) {
         transit.stat.trains++;
         for (let i = 0; i < con.cars.length; i++) {
           const c = con.cars[i],
-            M = CARS[c.name],
+            M = MODELS[c.name],
             x = s + way_ * c.at;
           l.course.at(x, A);
           const d = Math.hypot(A[0] - E0, A[1] - N0);
           if (d > far) continue;
           placeCar(l, way_, s, c.at, M.bogies, at);
           const lod = d < d0 ? 0 : d < d1 ? 1 : 2;
-          let p = pool(c.name, lod);
-          if (!p) p = pools.get(c.name + 2) || pools.get(c.name + 1);
+          const p = poolFor(c.name, lod);
           if (!p) continue;
           const first = i === 0,
             last = i === con.cars.length - 1,
             a = c.turned ? at.a + Math.PI : at.a;
-          let flags = 1;
+          let flags = transit.mine === `${l.id}:${no}:${way_}` ? 5 : 1; // 4: it carries the player
           // lamps are on by day as well, the red ones at the end
           if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
           if (stop) flags |= 16;
-          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, 0, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
+          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, c.turned ? -at.roll : at.roll, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
         }
       });
   }
 }
-let tiePool = null,
-  tieAt = new THREE.Vector3(1e9, 0, 0);
+let tiePool = null;
 function sleepers(eye) {
   if (!tiePool) return;
   const E0 = eye.x + O.x,
@@ -346,30 +390,50 @@ function sleepers(eye) {
 }
 
 // ---- life cycle ----
+/** more to do once a frame: f(dt, eye, t) */
+export const parts = [];
+/** and what they draw with emit(): f(eye, t) */
+export const actors = [];
 export async function init() {
   const read = (n) => fetch(new URL(n, files)).then((r) => r.arrayBuffer());
   transit.lines = await readLines(read);
   transit.stations = transit.lines.flatMap((l) => l.stations);
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
+  afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
+  const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
+  aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
   hooks.shift.push((dx, dz) => {
     way.shift(dx, dz);
     houses.shift(dx, dz);
+    aloft.shift(dx, dz);
   });
   transit.ready = true;
+  // for whoever plays: getting on, and flying oneself
+  if (transit.play !== false) Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => parts.push(r.update), tell);
 }
-let turnOf = 0;
+/** the part of the page, see js/mods.js: the page need not wait for it */
+export const life = { init: (c) => void setTimeout(() => init().catch(tell), c?.still ? 0 : 1500), update: (dt, eye) => update(dt, eye) };
+let turnOf = 0,
+  held = null;
+/** the time of this frame, for who moves before the picture does */
+export const hold = () => (held = transit.time());
 export function update(dt, eye) {
   if (!transit.ready) return;
-  const t = transit.time(),
+  const t = held ?? transit.time(),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
-  night = E.G.uNight.value;
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
-  if (turnOf++ % 6 === 0) lay(E0, N0);
+  if (turnOf++ % 6 === 0) lay(E0, N0, eye.y);
+  held = null;
+  for (const f of parts) f(dt, eye, t);
   begin(eye);
   trains(eye, t);
+  for (const f of actors) f(eye, t);
+  transit.stat.boats = afloat.update(eye, t);
+  transit.stat.planes = aloft.update(eye, t);
+  shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);
   sleepers(eye);
   flush();
 }
@@ -382,6 +446,3 @@ export const count = () => ({
   ...transit.stat,
   room: way.free[0].reduce((a, f) => a + f[1], 0),
 });
-void night;
-void text;
-void tieAt;

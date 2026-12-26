@@ -41,6 +41,7 @@ export const SOIL_GLSL = `
 precision highp sampler2DArray;
 uniform sampler2DArray tSoil;
 uniform vec3 uEarth;  // colour of the bare earth in this part of the country: red laterite, grey clay, pale sand
+uniform vec3 uSand;  // of its beaches: white coral in the south, yellow at the head of the Gulf
 #define GRASS 0.
 #define STRAW 1.
 #define LEAVES 2.
@@ -77,7 +78,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   }
   else if (k == 6.) s = Soil(DIRT, SPROUTS, .42, .3, mix(uEarth, vec3(.23, .20, .165), .72), mix(uEarth, vec3(.13, .125, .06), .7));
   else if (k == 7.) s = Soil(LATERITE, DIRT, .5, .45, uEarth * .9, uEarth * 1.25);
-  else if (k == 8.) s = Soil(SAND, SHELLS, .22, .35, vec3(.52, .44, .32), vec3(.55, .48, .38));
+  else if (k == 8.) s = Soil(SAND, SHELLS, .22, .35, uSand, uSand * vec3(1.05, 1.08, 1.15));
   else if (k == 9.) s = Soil(MUD, SAND, .2, .1, vec3(.13, .105, .07), vec3(.22, .18, .12));
   else if (k == 10.) s = Soil(GRASS, MUD, .45, .45, vec3(.10, .13, .035), vec3(.075, .062, .04));
   else if (k == 11.) s = Soil(MUD, LEAVES, .3, .1, vec3(.085, .072, .052), vec3(.11, .07, .038));
