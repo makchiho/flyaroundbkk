@@ -11,10 +11,20 @@ for (let i = 0; i < 400 && (i < 9 || E.stat.want || !E.idle()); i++) {
   await new Promise((r) => setTimeout(r, 5));
 }
 R.renderBufferDirect = (c, s, g, m, o, k) => {
-  const was = R.info.render.triangles;
+  // each call by itself: one shape without a number would spoil the sum of all that follow
+  R.info.render.triangles = 0;
   draw(c, s, g, m, o, k);
+  const own = R.info.render.triangles,
+    many = g.isInstancedBufferGeometry
+      ? Math.min(
+          g.instanceCount,
+          ...Object.values(g.attributes).map((q) => (q.isInstancedBufferAttribute ? q.count * q.meshPerAttribute : 1e9)),
+        )
+      : (o.count ?? 1),
+    all = g.index ? g.index.count : (g.attributes.position?.count ?? 0),
+    each = Math.min(k?.count ?? 1e9, g.drawRange.count, all);
   const q = (T[(c.name || 'shadow') + ' ' + (o.name || o.parent?.name || m.name || o.type)] ??= [0, 0]);
-  q[0] += R.info.render.triangles - was;
+  q[0] += Number.isFinite(own) ? own : o.isMesh ? (each / 3) * (Number.isFinite(many) ? many : 1) : 0;
   q[1]++;
 };
 E.frame(0, C.t, C.d);
