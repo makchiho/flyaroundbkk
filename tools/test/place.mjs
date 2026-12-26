@@ -20,7 +20,8 @@ registerHooks({
     if (n === 'three') return { url: root + 'lib/three.module.min.js', shortCircuit: true };
     if (own && n.endsWith('/engine.js')) return { url: 'data:text/javascript,' + encodeURIComponent(engine), shortCircuit: true };
     if (own && n.endsWith('/trees.js')) return { url: stub(['plant', 'uproot', 'growing', 'updateTrees']), shortCircuit: true };
-    if (own && n.endsWith('/people.js')) return { url: stub(['seat', 'crowd', 'walkway', 'remove']), shortCircuit: true };
+    if (own && n.endsWith('/people.js'))
+      return { url: stub(['seat', 'crowd', 'walkway', 'remove', 'lead', 'outfitOf', 'strideOf']), shortCircuit: true };
     if (own && n.endsWith('/lights.js')) return { url: stub(['addLamps', 'dropLamps', 'updateLights']), shortCircuit: true };
     if (own && n.endsWith('/solid.js')) return { url: stub(['add', 'remove']), shortCircuit: true };
     if (own && n.endsWith('/land/index.js'))
@@ -86,9 +87,10 @@ for (const name of names.length ? names : all) {
   assert.equal(P.meshes.size, 0);
 }
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
-if (!names.length) {
-  const L = await import(root + 'js/th/index.js'),
-    { O } = await import(root + 'js/land/frame.js'),
+const L = names.length ? null : await import(root + 'js/th/index.js');
+if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
+else if (L) {
+  const { O } = await import(root + 'js/land/frame.js'),
     p = L.places[0],
     turn = async (eye, n) => {
       for (let i = 0; i < n; i++) {
@@ -102,7 +104,6 @@ if (!names.length) {
       assert.ok(f());
     };
   L.init();
-  assert.ok(p, 'no places in list.js: run node tools/places.mjs');
   const [x, z] = (await import(root + 'js/land/frame.js')).toScene(...(({ E, N }) => [E, N])((await import(root + 'js/th/site.js')).site(p))),
     eye = { x: x + 20, y: 9, z }; // prettier-ignore
   await until(eye, () => L.standing.get(p.id)?.idle);

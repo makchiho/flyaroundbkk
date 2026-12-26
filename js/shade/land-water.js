@@ -1,0 +1,157 @@
+// The sea, the lakes and the rivers of the country: a skin on the same squares as the ground (js/land/quadtree.js), clear where it is shallow.
+// The ground below it colours itself as seen through water (bedLight), the skin adds what the water throws back, the sky, hills and foam.
+import { LAND_GLSL } from '../land/index.js';
+import { COVER_GLSL } from '../land/cover.js';
+import { MIRROR_GLSL } from './mirror.js';
+// uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
+export const DEPTH_GLSL = `
+uniform vec3 uMurk[3], uBody[3];
+uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
+float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
+float fresh(float level) { return smoothstep(.25, .8, abs(level)); }
+// what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
+vec3 bedLight(vec2 xz, float depth, float level) {
+  vec3 k = mix(mix(uMurk[0], uMurk[2], andaman(xz)), uMurk[1], fresh(level));
+  return exp(-(k - min(k.r, min(k.g, k.b))) * depth * 2.1);
+}
+`;
+const SWELL = `
+// metres from the shore, as the depth over a sandy bed tells it
+float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
+// height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks
+vec3 surge(vec2 q, float depth) {
+  float t = uTime, n = textureLod(tNoise, q / 240., 2.).r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
+  float open = smoothstep(.4, 5., depth), k = smoothstep(.0, .3, depth) * (1. - smoothstep(1.2, 3.4, depth)) * (.35 + 1.1 * textureLod(tNoise, q / 96. + floor(run) * .37, 2.).g);
+  float h = open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
+  h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
+  // the last of it runs up the sand and back
+  h += .085 * sin(t * 1.21 + n * 16.) * (1. - smoothstep(.0, .7, depth));
+  return vec3(h, f, k);
+}
+`;
+export const SEA_VS = `
+precision highp float;
+precision highp int;
+${LAND_GLSL}
+attribute vec4 iP;
+uniform vec4 uLook;
+uniform vec2 uCorner;
+uniform float uTime;
+uniform sampler2D tNoise;
+varying vec3 vP, vW;  // vW: slope of the swell east and south, height of the swell
+varying vec2 vQ;
+${SWELL}
+void main() {
+  float cell = iP.z / 32.;
+  vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
+  float d = length(vec3(p - uLook.xy, uLook.z)), m = clamp((d / iP.z - uLook.w - 1.45) / (uLook.w - 1.55), 0., 1.);
+  vec2 odd = mod(g, 2.) * m;
+  p -= vec2(odd.x, -odd.y) * cell;
+  vQ = (iP.xy - uCorner) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
+  vec2 h = landW(p);
+  float y = h.y > -400. ? h.y : h.x - 2.;
+  vW = vec3(0.);
+  if (d < 420. && abs(h.y) < .3) {
+    float k = 1. - smoothstep(260., 420., d), e = .7, a = surge(vQ, h.y - h.x).x;
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - landH(p + vec2(e, 0.))).x - a, surge(vQ + vec2(0., e), h.y - landH(p + vec2(0., e))).x - a, a * e) * k / e;
+    y += a * k;
+  }
+  vP = vec3(p.x, y, p.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
+}
+`;
+export const SEA_FS = `
+${LAND_GLSL}
+${COVER_GLSL}
+${DEPTH_GLSL}
+${MIRROR_GLSL}
+uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
+uniform vec4 uOld;
+uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
+varying vec3 vP, vW;
+varying vec2 vQ;
+${SWELL}
+void main() {
+  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  vec3 Vd = uCam - vP;
+  float d = length(Vd), foot = max(length(dFdx(vQ)), length(dFdy(vQ))), t = uTime;
+  vec3 V = Vd / d;
+  vec2 p = vQ, w = landW(vP.xz);
+  float depth = vP.y - w.x, still = fresh(w.y);
+  if (depth < 0.) discard;
+  // gusts, and lee under the shore
+  vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
+  float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
+  float open = mix(1., .30, still) * smoothstep(-.1, 2.5, depth);
+  float sA = .062 * open * (.45 + .8 * gust) * (1. + uRain), sB = .095 * mix(.35, 1., open) * (.35 + 1.05 * gust) * (1. + .5 * uRain);
+  const mat2 M1 = mat2(.8192, .5736, -.5736, .8192), M2 = mat2(.2588, -.9659, .9659, .2588);
+  vec2 s = texture2D(tSea, p / 60.).rg + texture2D(tSea, M1 * p / 37.3 + .37).rg * M1, u = texture2D(tSea, p / 9.6).ba + texture2D(tSea, M2 * p / 5.3 + .11).ba * M2;
+  vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
+  float kA = clamp(log(20. / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(2.4 / (2.2 * foot)) / 2.7, 0., 1.);
+  float lost = sA * sA * (1. - kA) + sB * sB * (1. - kB) + .0002 + uRain * .004;
+  vec3 N = normalize(vec3(-g.x, 1., -g.y));
+  float st = sqrt(sA * sA + sB * sB + lost), sg = sqrt(lost), ny = max(V.y, .001), nv = max(dot(N, V), .015);
+  float F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * st)) / (1. + 22.7 * pow(st, 1.5));
+  vec2 vh = normalize(-V.xz + 1e-5);
+  vec3 Nl = normalize(vec3(N.xz - vh * sg * .8 * (1. - ny), N.y).xzy), R = reflect(-V, Nl);
+  R.y = abs(R.y);
+  vec3 r = envMap(normalize(R), clamp(sg * 2.2, .03, .5));
+  // hills in the mirror: along the ray, in steps that grow, until the ground stands higher
+  if (uHills > .5 && F > .04 && d < 12000.) {
+    vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
+    float a = 4. + 14. * ign(), hit = 0., y = 0.;
+    for (int i = 0; i < 6; i++) {
+      vec3 P = vP + q * a;
+      float gr = landR(P.xz), up = gr + min(8., max(gr - vP.y, 0.));
+      if (hit < .5 && up > P.y && gr > vP.y + .3) { hit = a; y = gr; }
+      a *= 2.4;
+    }
+    if (hit > .5) {
+      vec3 c = groundTint(vP.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
+      float far = exp(-hit * .00016);
+      r = mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
+    }
+  }
+  vec4 near_ = mirrored(vP, N, d);
+  r = mix(r, near_.rgb, near_.a);
+  r *= 1. + 1.3 * uNight;
+  // its own colour; the picture from space knows where rivers bring mud and where the bay is green
+  float west = andaman(vP.xz);
+  vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
+  float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
+  body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
+  // silt of the great rivers in front of Bangkok, whose own water goes on from here
+  float silt = 1. - smoothstep(2000., 45000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.)));
+  silt *= silt * (1. - still);
+  murk = mix(murk, vec3(1.1, .9, 1.2), silt);
+  body = mix(body, vec3(.106, .087, .048), silt);
+  float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
+  float sh = shadow(vP, vec3(0., 1., 0.)) * cloudSh(vP.xz);
+  vec2 sd = uSun.xz / max(length(uSun.xz), .1);
+  body *= clamp(1. - dot(g, sd) * 3. * (1.12 - uSun.y) - dot(g, vh) * 1.1, .4, 1.9);
+  // light coming through a steep wave towards the eye
+  body += vec3(.01, .07, .055) * (1. - still) * smoothstep(.12, .5, vW.z) * smoothstep(.2, 1., dot(vh, sd) + .4);
+  // foam: on the breakers, what they leave behind, a lace along the water's edge, and round rocks
+  float foam = 0.;
+  if (d < 2600. && still < .5) {
+    vec2 e = vec2(max(1.5, foot), 0.);
+    float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
+    vec3 b = surge(p, depth);
+    float n = ns(p / 4.8 + g * .3).a * .55 + ns(p / 1.5 - t * .01).g * .45, n2 = ns(p / 15.).b;
+    float lace = 1. - smoothstep(.0, .16 + .22 * n2, abs(depth - .05 - .12 * n2)), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
+    float wash = b.z * (smoothstep(.78, .98, b.y) * smoothstep(1.6, .7, depth) + exp(-b.y * 3.4) * smoothstep(1.5, .5, depth));
+    float a = max(max(wash * 1.15, lace * .72 * smoothstep(1.2, .3, steep)), rock);
+    foam = smoothstep(1. - a, 1.12 - a * .7, mix(n + .16, .55, smoothstep(.4, 2., foot))) * step(.01, a);
+    foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * n * (.15 + uRain) * open);
+  }
+  vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol, c = body * E * (1. - Tr) * (1. - F) + r * F;
+  vec3 H = normalize(V + uSun);
+  vec2 ds = H.xz / max(H.y, .02) - N.xz / N.y;
+  float v2 = lost * .5 + .00012, D = exp(-min(dot(ds, ds) / (2. * v2), 40.)) / (6.2832 * v2), hv = max(dot(H, V), 0.);
+  c += uSunCol * min(D * (.02 + .98 * pow(1. - hv, 5.)) / (4. * max(ny, st * .6) * pow(max(H.y, .2), 4.)), 26.) * sh * smoothstep(-.01, .07, uSun.y) * (1. - foam);
+  // the very edge is a film without colour
+  float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
+  c = mix(c * film, vec3(.82, .84, .84) * E * .62, foam);
+  gl_FragColor = vec4(c, mix(cover, 1., foam));
+}
+`;

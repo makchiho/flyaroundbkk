@@ -10,7 +10,7 @@ import shapely
 from rasterio.windows import Window
 
 from land_height import step
-from land_sources import to_country
+from land_sources import resample, to_country
 
 # the numbers of KIND in js/land/index.js, and three kinds of plantation beyond it
 NONE, FOREST, SHRUB, GRASS, CROP, PADDY, TOWN, BARE, SAND, WATER, MARSH, MANGROVE, ORCHARD, ROCK, RUBBER, PALM, COCONUT = range(17)
@@ -19,11 +19,18 @@ FROM_WORLDCOVER = {10: FOREST, 20: SHRUB, 30: GRASS, 40: CROP, 50: TOWN, 60: BAR
 TREES = (FOREST, ORCHARD, RUBBER, PALM, COCONUT, MANGROVE)
 
 
+def among(a, kinds):
+    """np.isin for small numbers, ten times faster."""
+    look = np.zeros(256, bool)
+    look[list(kinds)] = True
+    return look[a]
+
+
 class Sheets:
     """A crop map: files in degrees, whole or inside a zip, read from disk."""
 
-    def __init__(self, path, is_crop=lambda a: a > 0, band=1):
-        self.files, self.is_crop, self.band = [], is_crop, band
+    def __init__(self, path, is_crop=lambda a: a > 0, band=1, blocks=0):
+        self.files, self.is_crop, self.band, self.blocks = [], is_crop, band, blocks
         names = [str(path)] if str(path).endswith(".tif") else [f"zip://{path}!{n}" for n in zipfile.ZipFile(path).namelist() if n.endswith(".tif")]
         for n in names:
             with rasterio.open(n) as d:
@@ -31,10 +38,8 @@ class Sheets:
 
     def on(self, grid):
         """1 where the crop stands."""
-        r, c, lon, lat = grid.nodes()
+        r, _, lon, lat = grid.nodes()
         out = np.zeros(grid.shape, "u1")
-        every = float(r[1] - r[0])
-        R, C = np.meshgrid(np.arange(grid.rows, dtype="f4") / every, np.arange(grid.cols, dtype="f4") / every, indexing="ij")
         for name, b, t, w, h in self.files:
             if b.left > lon.max() or b.right < lon.min() or b.bottom > lat.max() or b.top < lat.min():
                 continue
@@ -47,20 +52,52 @@ class Sheets:
                 a = self.is_crop(d.read(self.band, window=Window(x0, y0, x1 - x0, y1 - y0))).astype("u1")
             if not a.any():
                 continue
-            mx = cv2.remap((x - x0 - 0.5).astype("f4"), C, R, cv2.INTER_LINEAR)
-            my = cv2.remap((y - y0 - 0.5).astype("f4"), C, R, cv2.INTER_LINEAR)
-            out |= cv2.remap(a, mx, my, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            if self.blocks:
+                a = filled(a, x0 + round(t.c / t.a), y0 + round(t.f / t.e), self.blocks)
+            # a rim of nothing, so that the edge of a sheet does not run on
+            a = np.pad(a, 1)
+            out |= resample([a], (x - x0 + 0.5).astype("f4"), (y - y0 + 0.5).astype("f4"), float(r[1] - r[0]), grid.shape, cv2.INTER_NEAREST)
         return out
+
+
+def filled(a, x0, y0, size):
+    """The rubber map was made in blocks of 200 points, and some are missing: empty, with straight edges against dense rubber. There the share of
+    rubber round about decides, with a ragged edge; only trees become rubber later, so clearings stay."""
+    rows, cols = a.shape
+    top, left = -y0 % size, -x0 % size
+    m, n = (rows - top) // size, (cols - left) // size
+    if m < 1 or n < 1:
+        return a
+    b = a[top : top + m * size, left : left + n * size].reshape(m, size, n, size)
+    count = b.sum((1, 3))
+    lost = np.zeros((m, n), bool)
+    # share of rubber along the edges of every block
+    up, down, west, east = b[:, :6].mean((1, 3)), b[:, -6:].mean((1, 3)), b[..., :6].mean((1, 3)), b[..., -6:].mean((1, 3))
+    lost[1:] |= down[:-1] > 0.22
+    lost[:-1] |= up[1:] > 0.22
+    lost[:, 1:] |= east[:, :-1] > 0.22
+    lost[:, :-1] |= west[:, 1:] > 0.22
+    lost &= count == 0
+    if not lost.any():
+        return a
+    gone = np.zeros(a.shape, "u1")
+    gone[top : top + m * size, left : left + n * size] = np.kron(lost, np.ones((size, size), "u1"))
+    known = cv2.GaussianBlur(1 - gone.astype("f4"), (0, 0), 50)
+    share = cv2.GaussianBlur(a.astype("f4"), (0, 0), 50) / np.maximum(known, 1e-3)
+    x, y = np.arange(x0, x0 + cols, dtype="f4")[None], np.arange(y0, y0 + rows, dtype="f4")[:, None]
+    rough = np.sin(x / 13 + 2.6 * np.sin(y / 31)) * np.sin(y / 11 + 2.3 * np.sin(x / 27)) + np.sin((x + y) / 43) * np.sin((x - 2 * y) / 71)
+    return a | ((gone > 0) & (share * np.minimum(1, known * 4) > 0.3 + 0.09 * rough)).astype("u1")
 
 
 class Drawn:
     """Areas the map gives a use: beaches, bare rock, orchards, quarries, golf courses."""
 
     WANTED = {"beach": SAND, "sand": SAND, "shingle": SAND, "bare_rock": ROCK, "orchard": ORCHARD, "quarry": BARE, "golf_course": GRASS, "scrub": SHRUB}
+    WANTED |= {k: GRASS for k in ("airport", "airstrip", "international_airport", "regional_airport", "municipal_airport", "private_airport", "military_airport")}
 
     def __init__(self, folder):
         geo, kind, crop = [], [], []
-        for name in ("land", "land_use"):
+        for name in ("land", "land_use", "infrastructure"):
             t = pq.read_table(folder / f"{name}.parquet", columns=["geometry", "class", "source_tags"])
             cls = np.array(t["class"].to_pylist(), object)
             at = np.nonzero(np.isin(cls, list(self.WANTED)))[0]
@@ -122,9 +159,8 @@ def smooth(kind, sigma=0.9):
     return out
 
 
-def classify(world, bands, seasons, crops, drawn, dist, sea, slope, height, level):
-    """world: WorldCover; bands: reflectance r g b nir; seasons: how green in the greenest, middle and barest month (0..250); crops: dict of
-    crop maps; dist: metres to the shore, positive on water; sea: nearest water is the sea; slope: tangent; height, level: metres."""
+def classify(world, bands, crops, drawn, dist, sea, slope, height, level):
+    """world: WorldCover; bands: reflectance r g b nir; crops: dict of crop maps; dist: metres to the shore, positive on water; sea: nearest water is the sea; slope: tangent; height, level: metres."""
     look = np.zeros(256, "u1")
     for a, b in FROM_WORLDCOVER.items():
         look[a] = b
@@ -139,19 +175,20 @@ def classify(world, bands, seasons, crops, drawn, dist, sea, slope, height, leve
     k[tree & (crops["rubber"] > 0)] = RUBBER
     k[tree & (crops["palm"] > 0)] = PALM
     k[(tree | (k == PALM)) & (crops["coconut"] > 0)] = COCONUT
-    low = slope < 0.12
-    k[np.isin(k, (CROP, GRASS, MARSH)) & (crops["rice"] > 0) & (slope < 0.25)] = PADDY
+    # the grass of airfields and parks grows as evenly as rice: no paddies right in town
+    town = cv2.GaussianBlur((world == 50).astype("f4"), (0, 0), 25) > 0.22
+    k[(among(k, (CROP, MARSH)) | ((k == GRASS) & ~town)) & (crops["rice"] > 0) & (slope < 0.25)] = PADDY
     # what the map says
     for q in (SAND, ROCK, BARE, GRASS):
-        k[(drawn == q) & ~((q == ROCK) & (slope < 0.35) & (green > 0.6)) & ~((q == GRASS) & tree)] = q
+        k[(drawn == q) & ~((q == ROCK) & (slope < 0.35) & (green > 0.6)) & ~((q == GRASS) & among(k, (FOREST, TOWN, BARE)))] = q
     for q in (ORCHARD, RUBBER, PALM, COCONUT):
-        k[(drawn == q) & np.isin(k, (FOREST, CROP, SHRUB, GRASS, ORCHARD, RUBBER, PALM))] = q
+        k[(drawn == q) & among(k, (FOREST, CROP, SHRUB, GRASS, ORCHARD, RUBBER, PALM))] = q
     # sand between the sea and the land: bright and bare, or bare ground there at all
     light = (r + g + b) / 3
     strip = sea & (inland > -8) & (inland < 90) & (height < level + 9) & (slope < 0.35)
     k[strip & (((light > 1150) & (green < 0.42)) | ((k == BARE) & (inland < 70)))] = SAND
     # walls of rock: where the land falls away steeply, most of all where little grows
-    k[np.isin(k, (*TREES, SHRUB, GRASS, BARE)) & (k != MANGROVE) & (slope > 1.35 - 0.5 * step(0.75 - green, 0, 0.3)) & (inland > 0)] = ROCK
+    k[among(k, (*TREES, SHRUB, GRASS, BARE)) & (k != MANGROVE) & (slope > 1.35 - 0.5 * step(0.75 - green, 0, 0.3)) & (inland > 0)] = ROCK
     k[(k == BARE) & (slope > 0.7)] = ROCK
     k = smooth(k)
     k[dist > 3] = WATER
