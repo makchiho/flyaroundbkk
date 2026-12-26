@@ -27,9 +27,12 @@ def trees(box, D, L):
     at = lambda x, y: cv2.remap(share, *(((v - o) / FINE - 0.5).astype("f4")[:, None] for v, o in ((x, box[0]), (y, box[1]))), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
     k = round(TILE / FINE)
     todo = [(box[0] + i * FINE, box[1] + j * FINE) for j in range(0, n, k) for i in range(0, n, k) if share[j : j + k, i : i + k].mean() > 0.05]
+    L = [r for r in L if not r[2] & 32]
+    edge = np.array([[*r[3].min(0), *r[3].max(0)] for r in L]) if L else np.zeros((0, 4))
+    near = lambda b: [L[i] for i in np.nonzero((edge[:, 0] < b[2]) & (edge[:, 2] > b[0]) & (edge[:, 1] < b[3]) & (edge[:, 3] > b[1]))[0]]
     # only tiles with a square kilometre of town or more; most of the time goes into waiting for the pictures: several at once
     with ThreadPoolExecutor(6) as ex:
-        out = [t for t in ex.map(lambda q: tile((q[0], q[1], q[0] + TILE, q[1] + TILE), D, L, at), todo) if t is not None]
+        out = [t for t in ex.map(lambda b: tile(b, D, near(b), at), [(x, y, x + TILE, y + TILE) for x, y in todo]) if t is not None]
     return np.concatenate(out) if out else np.zeros((0, 3))
 
 
@@ -48,9 +51,7 @@ def tile(box, D, L, share):
     for q in np.round((np.stack(corners, 1) - [w, n]) * [1 / RES, -1 / RES]).astype("i4")[:, :, None]:
         cv2.fillConvexPoly(taken, q, 1)
     for r in L:
-        p = r[3]
-        if p[:, 0].max() > w and p[:, 0].min() < e and p[:, 1].max() > s and p[:, 1].min() < n and not r[2] & 32:
-            cv2.polylines(taken, [px(p)], False, 1, max(1, round(r[1] / RES)))
+        cv2.polylines(taken, [px(r[3])], False, 1, max(1, round(r[1] / RES)))
     tall = np.where(taken > 0, 0, tall).astype("f4")
     v = cv2.GaussianBlur(tall, (5, 5), 0.6) + rng.random(shape, dtype="f4") * 0.05
     top = (v == cv2.dilate(v, np.ones((3, 3)))) & (v > 3.2) & (v < 7.5) | (v == cv2.dilate(v, np.ones((5, 5)))) & (v >= 7.5)
