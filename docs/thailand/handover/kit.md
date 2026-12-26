@@ -10,6 +10,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 | `js/th/list.js` | made by `node tools/places.mjs` from every `js/th/*/place.js`; empty in the repo so far, **not to be committed from here** (the lead makes it at a merge) |
 | `js/th/view.html`, `view.js` | the viewer: `look`, `eye`, `walkTo`, `show(NAME)`, `hour`, `weather`, `level`, `stats`; `?land` puts the place on the real ground |
 | `js/th/kit/place.js` | `P`, what `build(P)` gets, on the main thread: parts by three levels, copies, movers, lamps, trees, people, still waters, solids, points |
+| `js/th/kit/pool.js` | the shared buffers of a place: pages of 65 thousand corners, one draw call each for the picture and one for each shadow map; chooses what each camera sees |
 | `js/th/kit/paper.js` | the same `P` without three.js, for the worker, the sketch and the tests |
 | `js/th/kit/forge.js`, `smith.js`, `smith-worker.js` | the worker pipeline: `build(P)` runs again in a worker, every part is made there; without a worker it runs on the page, in slices |
 | `js/th/kit/mesh.js` | `Shape`, the one mesh class: box, round, loft, courses, sweep, tube, sheet, plate with holes, at/ring/both |
@@ -28,6 +29,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 - `node S/tools/page.js kit out.png "js/th/view.html?place=forms" --w 800 --h 450 --n 3 "await look(...)" "await hour(19.6);await eye(...)"`: the real shader. `&win=1` in the address gives the Windows version.
 - `node tools/test/kit.mjs` (vocabulary at all levels), `node tools/test/place.mjs [NAME]` (a place stands, moves, goes, and what it costs; without a name also the loader, after `node tools/places.mjs`; then `git checkout js/th/list.js`).
 - `node tools/dev/kit/glsl.mjs [--win] [--skin]`: compiles the shaders with glslangValidator. Run it after every change to shade.js.
+- `tools/dev/kit/bench.mjs` keeps a viewer page open, so that a picture takes seconds; `light.mjs` lays out the materials of `js/th/stuff` by distance and light.
 - `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
 
 ## What has really been seen, and what never
@@ -43,14 +45,16 @@ The 45 places of the eight builders (as their branches were that evening) were s
 4. Lanna roofs looked like slate. Now `field: 0x94694a` in roof.js and less moss; check it.
 5. Reliefs repeat: on a wall of 30 m you can count the tiles of `wash` and `brick` from 40 m. The large patches of noise hide it only partly.
 6. `srivijaya` (32k triangles at level 1) and the elephants round a chedi (86k for 24) are heavy: use `P.copies` for what repeats.
-7. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, maeklong 257 and floating-market 199 meshes. They have been told.
+7. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
 8. `rows.sounds` is filled, and nobody reads it yet.
 
 ## Decisions and dead ends
 - One shader for everything, with the material as a number at each corner; the reliefs are layers of one texture array. Splitting it would cost draw calls. Triangles must not span two materials.
-- Levels are 0 far, 1 near, 2 very near. Which part shows what is one uniform per part (`uShow`, at most 128 parts); far geometry is one mesh for the whole place.
+- Levels are 0 far, 1 near, 2 very near. Which part shows what is one uniform per part (`uShow`, at most 128 parts); far geometry is one mesh for the whole place, in which each part is a stretch of its own.
+- Draw calls: every model lies in a `Page` of pool.js and is drawn by `multiDrawElementsInstancedWEBGL`, reached by calling a mesh a BatchedMesh (three r170; `_multiDraw*` are its private fields: look at them again when three is changed). The corner says to which part or row it belongs (`aX.w`, 128 and up: rows of copies) and at which level (top bits of `aC.a` and `aG.y`, set in smith.js; so at most 128 materials). Copies lie in textures (`tHead`, `tList`, `tCopy`). Without the extension three draws the stretches one by one. The index buffer must be bound as such first, or WebGL refuses it.
+- Since then near parts and near copies throw their shadow in every shadow map. Before, the sun shone through the roof you stood under.
 - Mirrors: use `E.mirrorAt` of the engine through `P.still(...)`. A second mirror of the kit's own was thrown away.
-- `uLevel` belongs to the engine's mirror; the kit's own is called `uDetail`. The covers are `tCap`/`uCap`, because `tCover`/`uCover` are the engine's.
+- `uLevel` belongs to the engine's mirror. The covers are `tCap`/`uCap`, because `tCover`/`uCover` are the engine's.
 - Moves and ticks get `clock.time()`, never time since the page opened. No Math.random() anywhere in the kit.
 - Windows: no `texture2D` with derivatives inside branches or loops; `textureLod` there. No huge functions.
 - Every hall roof is stacked from tiers with `drop` limited so that people pass under the eaves; do not lower `drop` for looks.
@@ -62,6 +66,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 - From `ground`: wet ground and grass that meet the edge of a pad without a line.
 
 ## Next steps, in order
+0. `pool.js` has been seen in the viewer only, on a software renderer: try it in the real game, on Windows and on a phone.
 1. Take the pictures that have never been taken: village-wat and brick-ruin at 15:30, 18:05, 19:40 and in rain, swatches at the same hours. Then gold, whitewash with stains, laterite, brick, teak, glazed tiles, mirror glass and wet stone, each at 1 m, 15 m and 300 m. About 45 places wait for exactly these materials: this counts most.
 2. Bodies of one piece: `flesh.js` lays a net over fields that flow into each other; `tools/dev/kit/flesh.mjs` holds a first seated body (closed, 22k triangles at a cell of 0.0165, 5k at 0.034). Wanted: palm and fingers as a Flesh of their own (four metacarpals and a thumb, k about 0.01) laid with `aim()`, a foot with five equal toes, standing, walking and reclining bodies from the tables in figures.js, the robe as a region (`lay` cuts it clean) with a hem tube along `on()`. Cell by size: about 12 mm at least at level 2, never under 0.0165 of the height for small images. Then offer it to big-buddha.
 3. Golden hour: light through the carved gable and doors, dust in it; a rim of light on the chofa.

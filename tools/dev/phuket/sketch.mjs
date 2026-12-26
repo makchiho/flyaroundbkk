@@ -32,6 +32,7 @@ export const P = {
   part(n, q, f) { if (typeof q === 'function') f = q; parts.push([n, f]); return {}; },
   copies(n, q, f, rows) { if (typeof q === 'function') [rows, f] = [f, q]; sets.push([n, f, [...rows]]); return {}; },
   moves(n, q, f) { sets.push([n, f, [[...(q.at || [0, 0, 0])]]]); return {}; },
+  skin: () => {}, tick: () => {}, still: () => {}, waters: [], rows: { people: [] },
   sign: (g, l, w, h, { back = 0xf6f1e4 } = {}) => g.push().ink('plain', back).box(0, 0, 0, w, h, 0.1).pop(),
   lamp: nothing, flood: nothing, tree: (k, x, z, h) => trees.push([x, z, h]), crowd: nothing, seat: nothing, walk: nothing, sound: nothing, point: nothing, bump: nothing,
   toScene: (x, z) => [x, z],

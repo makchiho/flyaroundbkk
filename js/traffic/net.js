@@ -121,8 +121,9 @@ function edge(x, y, h, w, c, f, cell, g) {
       d = one ? 1 : l < k * 0.5 ? -KEEP : KEEP;
     if (k === 1 && !one) {
       // a soi: both directions squeeze past each other
-      W[1].lanes.push(new Lane(W[1], KEEP * w * 0.2, false));
-      W[-1].lanes.push(new Lane(W[-1], -KEEP * w * 0.2, false));
+      const aside = KEEP * Math.min(w * 0.2, Math.max(0, w / 2 - 1.2)); // between close houses everybody keeps to the middle
+      W[1].lanes.push(new Lane(W[1], aside, false));
+      W[-1].lanes.push(new Lane(W[-1], -aside, false));
     } else W[d].lanes.push(new Lane(W[d], o, false));
   }
   // motorbikes thread the gaps: between the lanes and along the kerb

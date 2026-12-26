@@ -13,7 +13,7 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   COME = { startle: 0.12, laugh: 0.3, wave: 0.35 },
   // these know by themselves how to sit
   SEATED = new Set(['sit', 'eat', 'chess', 'give', 'mend', 'weave', 'squat']),
-  SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.08, cross: -0.35, shout: 0.2 };
+  SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.3, cross: -0.35, shout: 0.2 };
 
 export class Stir {
   constructor(p, look, tall) {
@@ -37,7 +37,7 @@ export class Stir {
     const o = [],
       act = p.act;
     if (p.seat && !SEATED.has(p.base) && !SEATED.has(act)) o.push('sit');
-    if (p.base && !(act && FIXED.has(act)) && act !== 'startle') o.push(p.base);
+    if (p.base && !(act && FIXED.has(act)) && act !== 'startle' && act !== 'bumped') o.push(p.base);
     const wet = wx === 'rain' || wx === 'storm';
     if (wet && !p.dry) {
       if (p.brolly) o.push('brolly');
@@ -140,7 +140,7 @@ export class Stir {
     P[f + 4] = clamp(P[f + 4] + this.eye[0], -1, 1);
     P[f + 5] = clamp(P[f + 5] + this.eye[1], -0.5, 0.5);
     // the mood shows
-    const m = p.speak > 0 || p.act || p.with || p.eyes ? (SMILE[p.mood] ?? 0.1) : 0.06 + 0.1 * p.seed;
+    const m = p.speak > 0 || p.act || p.with || p.eyes ? (SMILE[p.mood] ?? 0.3) : 0.12 + 0.4 * ((p.seed * 7.3) % 1) ** 2; // most people here look friendly, some lost in thought
     this.smile += (m - this.smile) * ease(5, this.first ? 9 : dt);
     P[f] = max(P[f], this.smile);
     if (p.mood === 'cross') P[f + 2] = min(P[f + 2], -0.6 * ss(0, 0.3, -this.smile));
