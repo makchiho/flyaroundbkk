@@ -112,16 +112,22 @@ function next(X, Z, r, all = false) {
       if (!far) return best;
       continue;
     }
-    for (const k of s.bins.keys()) {
-      if (s.blocks.has(k)) continue;
-      const i = k % s.n,
-        j = Math.floor(k / s.n),
-        d = away(s.x0 + i * s.side, s.z0 + j * s.side, s.side, X, Z);
-      if (d >= far) continue;
-      far = d;
-      best = [s, i, j];
-      if (!d) return best;
-    }
+    // only the squares that can be nearer than the best so far
+    const { side, n } = s,
+      last = (v) => Math.min(n - 1, Math.floor((v + far) / side)),
+      i0 = Math.max(0, Math.floor((X - s.x0 - far) / side)),
+      i1 = last(X - s.x0),
+      j1 = last(Z - s.z0);
+    for (let j = Math.max(0, Math.floor((Z - s.z0 - far) / side)); j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const k = j * n + i;
+        if (!s.bins.has(k) || s.blocks.has(k)) continue;
+        const d = away(s.x0 + i * side, s.z0 + j * side, side, X, Z);
+        if (d >= far) continue;
+        far = d;
+        best = [s, i, j];
+        if (!d) return best;
+      }
   }
   return best;
 }
@@ -450,8 +456,17 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
 // ---- what moves ----
 let movers = [];
 const pool = [];
+const sound = (m) => {
+  if (Number.isFinite(m.x + m.z + m.y0 + m.y1 + m.yaw + m.hl + m.hw)) return true;
+  if (!stat.lost)
+    console.warn(
+      'solid: something that moves is nowhere',
+      (stat.lost = JSON.stringify({ ...m, id: m.id?.id ?? m.id?.k ?? String(m.id) })),
+    );
+  return false; // else whoever touches it is nowhere too
+};
 export function moving(list) {
-  movers = list.map((m, i) => {
+  movers = list.filter(sound).map((m, i) => {
     const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
     b.x = m.x + O.x;
     b.z = m.z + O.z;

@@ -149,6 +149,23 @@ test('people make room for somebody on foot, and go on afterwards', () => {
   }
   assert.ok(close === 0, `${close} of ${all} walked into us`);
 });
+test('in a dense crowd those next to the player are awake, whoever was awake before them', () => {
+  const w = town(260, 5, 0.5),
+    M = new Minds(w, 16);
+  let far = 0,
+    all = 0;
+  run(M, w, 40, (t, dt) => {
+    w.me.vz = -1.2;
+    w.me.z -= 1.2 * dt;
+    if (t < 5) return;
+    let n = 0;
+    w.nearby(w.me, 2, () => n++); // still asleep at arm's length
+    far += n;
+    for (const p of M) if (p.d < 2) all++;
+  });
+  assert.ok(M.all.size <= 16);
+  assert.ok(far < all * 0.1, `${far} asleep, ${all} awake`);
+});
 test('a wai is answered, but not by a monk; music gathers a circle, and it breaks up again', () => {
   const w = town(60, 9, 0.5),
     M = new Minds(w, 40);
