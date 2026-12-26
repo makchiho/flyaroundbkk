@@ -233,7 +233,8 @@ export const POSTS = {
   },
   // kilometre stone: how far on its two flanks, the number to the road
   stone: (f) => {
-    const S = (k) => [[-0.27 * k, 0], [0.27 * k, 0], [0.26 * k, 0.72], [0.235 * k, 0.85], [0.17 * k, 0.94], [0.09 * k, 0.985], [0, 1.0], [-0.09 * k, 0.985], [-0.17 * k, 0.94], [-0.235 * k, 0.85], [-0.26 * k, 0.72]];
+    // upright flanks under a round arch
+    const S = (k) => [[-0.27 * k, 0], [0.27 * k, 0], ...Array.from({ length: 15 }, (_, i) => [0.265 * k * Math.cos((i / 14) * Math.PI), 0.72 + 0.28 * Math.sin((i / 14) * Math.PI)])];
     f.ink(WHITE, M.concrete).plate(S(1), 0, 0.34);
     f.ink(CONC, M.concrete).box(0, 0, 0, 0.78, 0.1, 0.6, { r: 0.02 });
     const uv = (x, y) => [0.5 + x / 0.56, 0.5 + 0.5 * ((y - 0.42) / 0.56)];

@@ -38,7 +38,7 @@ function directions(C, m, a) {
   if (s < 5 || s > a.l.len - 5) return;
   const over = a.l.c < 2.5 && a.l.gap,
     [x, y, t] = a.l.at(s, way * (a.l.half + (over ? 1.4 : 2.6)));
-  if (!C.ground.claim(x, y, over ? 0.6 : 1.3, 1.5)) return;
+  if (!C.ground.claim(x, y, over ? 0.6 : 2, over ? 1.5 : 2.6)) return;
   const order = ['up', 'left', 'right'];
   rows.sort((p, q) => order.indexOf(p.dir) - order.indexOf(q.dir));
   const say = { rows, blue: !a.l.ref || a.l.ref.length > 3 };
@@ -48,7 +48,7 @@ function directions(C, m, a) {
 // the mouth of a smaller road
 function lane(C, m, main, a, D) {
   const { ground: g } = C,
-    away = main.l.half + 3.2,
+    away = main.l.half + 4.8, // behind the round sign at the mouth
     s = a.s + a.way * away,
     out = head(a);
   if (s < 1 || s > a.l.len - 1) return;
