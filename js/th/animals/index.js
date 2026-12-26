@@ -19,6 +19,7 @@ import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
+import * as deep from './deep.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -557,6 +558,7 @@ export function update(dt, eye) {
   c.cool = m >= 10 || m <= 3;
   plans = 2;
   if (over > 1300) {
+    deep.own.on = false;
     if (squares.size) (squares.forEach((q) => q.herds.forEach(release)), squares.clear());
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
@@ -578,6 +580,7 @@ export function update(dt, eye) {
     flocks.moths(bulbs, c, swarm.fly);
   }
   if (land.on) reef.update(eye, c.T, w.sites, w, swarm.swim);
+  deep.look(eye, c.T, w);
   show.end();
   swarm.end();
   // whom the traffic has to wait for
