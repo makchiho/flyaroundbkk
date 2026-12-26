@@ -8,6 +8,7 @@
 export const NONE = -1e9;
 const FLAT = (n) => ((n[0] = 0), (n[1] = 1), (n[2] = 0));
 const PARAPET = 0.22; // its thickness
+const TOUCH = 1e-6; // touching is not being inside: pushed out once is enough, whatever the rounding
 // does the segment a-b, made `wide` to both sides, come into the square? (a little generous)
 const reaches = (ax, az, bx, bz, wide, x0, z0, x1, z1) => {
   const cx = (x0 + x1) / 2,
@@ -87,7 +88,7 @@ export class Box {
       w = dx * this.s + dz * this.c;
     const a = this.hl - Math.abs(u),
       b = this.hw - Math.abs(w);
-    if (a < -r || b < -r) return false;
+    if (a < TOUCH - r || b < TOUCH - r) return false;
     if (this.lean && this.y1 - this.lean * (0.5 - u / (2 * this.hl)) <= y) return false;
     if (this.rise && a > 0 && b > 0 && y >= this.y1 - 0.05) return false; // on the pitched roof
     if (this.rail && y >= this.y1 - 0.05 && a > PARAPET && b > PARAPET) {
@@ -95,11 +96,11 @@ export class Box {
       const l = this.hl - PARAPET - r,
         m = this.hw - PARAPET - r;
       let hit = false;
-      if (Math.abs(u) > l && l > 0) {
+      if (Math.abs(u) > l + TOUCH && l > 0) {
         u = Math.sign(u) * l;
         hit = true;
       }
-      if (Math.abs(w) > m && m > 0) {
+      if (Math.abs(w) > m + TOUCH && m > 0) {
         w = Math.sign(w) * m;
         hit = true;
       }
@@ -110,7 +111,7 @@ export class Box {
     } else if (a <= 0 && b <= 0) {
       // round a corner
       const d = Math.hypot(a, b);
-      if (d >= r) return false;
+      if (d >= r - TOUCH) return false;
       const k = d > 1e-6 ? r / d : 1;
       u = Math.sign(u) * (this.hl - a * k);
       w = Math.sign(w) * (this.hw - b * k);
@@ -235,7 +236,7 @@ export class Outline {
       }
     }
     best = Math.sqrt(best);
-    if (!q && best >= r) return false;
+    if (!q && best >= r - TOUCH) return false;
     if (best < 1e-6) {
       // exactly on the wall: to the side that is outside
       const l = Math.hypot(ex, ez) || 1,
@@ -328,7 +329,7 @@ export class Wall {
       w = P.z - this.az - dz * t,
       d = Math.hypot(u, w);
     r += this.half;
-    if (d >= r) return false;
+    if (d >= r - TOUCH) return false;
     if (this.of && this.of.joined(this.ax + dx * t, this.az + dz * t, top - 1)) return false;
     if (d < 1e-6) {
       d = Math.hypot(dx, dz) || 1;
@@ -377,7 +378,7 @@ export class Post {
       w = P.z - this.z,
       d = Math.hypot(u, w);
     r += this.r;
-    if (d >= r) return false;
+    if (d >= r - TOUCH) return false;
     if (d < 1e-6) P.x += r;
     else {
       P.x = this.x + (u / d) * r;
@@ -582,7 +583,7 @@ export class Tri {
       }
     }
     best = Math.sqrt(best);
-    if (best >= r && !within(n, P.x, P.z)) return false;
+    if (best >= r - TOUCH && !within(n, P.x, P.z)) return false;
     const l = Math.hypot(this.nx, this.nz);
     if (best < 1e-6 || within(n, P.x, P.z)) {
       if (l < 1e-6) return false;
