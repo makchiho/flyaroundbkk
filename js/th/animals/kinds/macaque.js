@@ -158,7 +158,7 @@ export const macaque = {
     stand: { tail: 0, wave: 0 },
     // on its haunches, back rounded, hands in the lap or on the ground
     sit: {
-      y: -0.42,
+      y: -0.305,
       x: -0.12,
       pitch: 0.95,
       arch: 0.55,
@@ -170,7 +170,7 @@ export const macaque = {
       hind: { x: 0.34, z: 0.08, can: -0.5, out: 0.45 },
     },
     eat: {
-      y: -0.42,
+      y: -0.305,
       x: -0.12,
       pitch: 0.95,
       arch: 0.55,

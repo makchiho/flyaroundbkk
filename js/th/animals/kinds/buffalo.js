@@ -166,7 +166,7 @@ export const buffalo = {
     look: { neck: 0.18, nod: 0.05 },
     // lies with the legs folded under and to one side
     lie: {
-      y: -0.42,
+      y: -0.33,
       roll: 0.1,
       neck: -0.05,
       own: 0,

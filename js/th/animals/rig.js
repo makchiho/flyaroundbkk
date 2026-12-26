@@ -203,7 +203,22 @@ export class Rig {
     for (let i = 0; i < this.tail.length; i++) {
       const k = i ? p[P.curl] : p[P.tail];
       const w = p[P.wave] ? p[P.wave] * sin(p[P.beat] - i * 0.8) * (0.6 + 0.25 * i) : 0;
-      this.hang(this.tail[i], -p[P.side] * (i ? 0.45 : 1) * S + w, -k, 0);
+      const side = -p[P.side] * (i ? 0.45 : 1) * S + w;
+      this.hang(this.tail[i], side, -k, 0);
+      // it comes to lie on the ground instead of going into it, unless the animal sits on a wall or a branch
+      const b = this.tail[i],
+        c = this.tail[i + 1] ?? this.up[b],
+        l = hypot(at[c * 3] - at[b * 3], at[c * 3 + 1] - at[b * 3 + 1], at[c * 3 + 2] - at[b * 3 + 2]),
+        q = b * 9;
+      if (this.over || X[b * 3 + 1] > l * 1.5) continue;
+      // the way this piece points: at rest from its joint to the next one, turned
+      const e = i + 1 < this.tail.length ? 1 : -1,
+        dx = (e * (at[c * 3] - at[b * 3])) / l,
+        dy = (e * (at[c * 3 + 1] - at[b * 3 + 1])) / l,
+        now = R[q + 3] * dx + R[q + 4] * dy,
+        most = (X[b * 3 + 1] - this.K.height * 0.03) / l,
+        floor = X[hips * 3 + 1] > 0 ? -max(most, -1) : -1;
+      if (now < floor) this.hang(b, side, -k - (Math.asin(min(1, floor)) - Math.asin(max(-1, now))), 0);
     }
     for (let i = 0; i < this.nose.length; i++) {
       const u = i / (this.nose.length - 1);

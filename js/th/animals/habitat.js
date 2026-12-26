@@ -242,6 +242,14 @@ export function plan(h, w) {
     }
   return true;
 }
+// whether its places are still free, and the ways between them
+export const holds = (h, w) =>
+  h.way.every(
+    (a, i) =>
+      a[3] ||
+      (w.ok(a[0], a[1], 0.3, h.K) &&
+        (!i || h.way[i - 1][3] || h.K.flies || w.free(h.way[i - 1][0], h.way[i - 1][1], a[0], a[1]))),
+  );
 function perches(h) {
   const L = h.site.perch;
   for (let k = 0; k < min(14, L.length); k++) h.way.push([...L[floor(dice(h.seed, 23, k) * L.length)]]);

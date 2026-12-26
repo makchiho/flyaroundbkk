@@ -81,7 +81,7 @@ export const pigeon = {
     also: {
       // green and purple on the neck, changing with the direction it is seen from
       last: `{ float k = vK2 * smoothstep(.16, .185, b.y) * smoothstep(.215, .20, b.y) * step(m, .5), w = dot(N, V);
-        a = mix(a, mix(vec3(.05, .22, .12), vec3(.22, .05, .24), smoothstep(.35, .8, w + (nz(b, .05).r) * .3)) * .9, k * .75); gloss = max(gloss, k); rough = mix(rough, .42, k); }`,
+        a = mix(a, mix(vec3(.05, .22, .12), vec3(.22, .05, .24), smoothstep(.35, .8, w + (nz(b, .05).r) * .3)) * .62, k * .7); gloss = max(gloss, k); rough = mix(rough, .42, k); }`,
       gait: {
         top: [9, 9],
         walk: { duty: 0.6, lift: 0.09, roll: 0.06, bend: 0.05, nod: 0, bob: 0.012 },

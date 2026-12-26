@@ -21,7 +21,7 @@ import * as swarm from './swarm.js';
 import * as reef from './reef.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
-import { SIDE, KIND, settle, plan, wash } from './habitat.js';
+import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
@@ -209,6 +209,7 @@ function body(b, px, dt) {
           sound.step(w.under(b.x, b.z, b.y), { x: b.x, y: b.y, z: b.z, gain: 0.5, heavy: true });
   }
   if (b.body) b.body.flew = air;
+  rig.over = b.I.h > 0.15;
   rig.solve(pose, b.yaw, b.act === 'fly' ? 0 : b.slope, b.act === 'fly' ? 0 : b.lean, feet && !air ? feet.rel : null, r[0], r[1]);
   for (let i = 0; i < 12; i++) F[i] = rig.legs[floor(i / 3)]?.D?.[i % 3] ?? 9;
   A.x = b.x;
@@ -447,6 +448,15 @@ function herd(h, eye, dt) {
     if (!plan(h, country)) return (h.way = null);
   }
   if (!h.way.length) return;
+  // garden walls stand only near the player, later than the houses: whose way they cut finds another, as long as nobody sees it
+  if (!K.big && !h.site && h.d < 58 && tick >= (h.proof ?? 0)) {
+    h.proof = tick + 90 + (h.seed % 60);
+    if ((h.d > 34 || !h.beasts?.some((b) => b.near > 25)) && !holds(h, country)) {
+      h.way = null;
+      h.tried = 0;
+      return release(h);
+    }
+  }
   wash(h.host ?? h, c.hour);
   if (h.host) h.wash = 0;
   h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.6) : h.n }, (_, m) => new Beast(h, m));
@@ -461,6 +471,7 @@ function herd(h, eye, dt) {
     stat.live++;
     if (b.gone && b.d > 6) continue;
     const px = show.size(b.B, b.x, b.y, b.z, b.scale);
+    b.near = px;
     if (!px || abs(px) < 5) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;

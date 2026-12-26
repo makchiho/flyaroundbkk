@@ -14,7 +14,7 @@ const phone = () => Q.near < 2000,
 // legs: how far they trail behind, share of the length; bill, neck: shares of the length; fat; sort: 0 bird 1 butterfly 2 dragonfly 3 bat;
 // mark: 0 plain 1 white bar on the wing 2 dark fingers 3 spots 4 dark band on the breast 5 bright patch; colours: back, belly, wing, bill and legs
 const LOOK = {
-  pigeon: { span: 0.66, long: 0.32, wing: 0.35, chord: 0.36, tail: 0.32, fork: 0.1, bill: 0.05, neck: 0.1, fat: 0.17, mark: 2, c: [0x6e747c, 0x8a8f98, 0x8d939a, 0x8a4a3c] },
+  pigeon: { span: 0.66, long: 0.32, wing: 0.35, chord: 0.36, tail: 0.32, fork: 0.1, bill: 0.05, neck: 0.1, fat: 0.17, mark: 2, c: [0x565b63, 0x6c717a, 0x6e737c, 0x7a4236] },
   sparrow: { span: 0.21, long: 0.14, wing: 0.6, chord: 0.42, tail: 0.34, bill: 0.07, neck: 0.04, fat: 0.2, mark: 1, c: [0x7d5a3a, 0xc9bfb0, 0x8a6a48, 0x2a2420] },
   myna: { span: 0.42, long: 0.25, wing: 0.6, chord: 0.4, tail: 0.28, fork: 0.2, bill: 0.08, neck: 0.07, fat: 0.18, mark: 5, c: [0x4a3324, 0x5a4230, 0x2e2622, 0xd8a020] },
   swallow: { span: 0.32, long: 0.17, wing: 0, chord: 0.26, tail: 0.42, fork: -1.2, bill: 0.03, neck: 0.03, fat: 0.14, mark: 4, c: [0x232c44, 0xd8c8b4, 0x232a38, 0x1a1a1c] },
