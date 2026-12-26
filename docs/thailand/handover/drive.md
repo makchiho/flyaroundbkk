@@ -73,16 +73,17 @@ the player's body in a seat, any sound of ours by ear, the frame time in a brows
 `js/play/solid.js` (`push` with `me === false`, `ground` with `out.fixed`). The owner of walking has agreed to all three.
 
 ## Who waits for whom
-- From `hero`: `js/play/hero/index.js` is on its own branch, not in this one. `drive.js` calls `hero.sit(ride, dt)`, `show`, `head`; until then a passer-by sits there
-- From `walk`: `play.whistle()` brings the flying tuk-tuk, a box with id `flying` in `solid.moving`; modelled places are solid now, so gates and columns stop vehicles
-- From `people`: they jump aside by themselves, from `play.ride.size`. That branch changes the line below `strays` in js/traffic.js: keep both
+- From `hero`: the body is in since the last merge. `drive.js` calls `hero.sit(ride, dt)`, `show`, `head`; nobody has looked at it in a vehicle or tried it with a real ride
+- From `walk`: `play.whistle()` brings the flying tuk-tuk, a box with id `flying` in `solid.moving`; modelled places are solid now, so gates and columns stop
+  vehicles. `js/play/stage/index.html` is their small stage without the city, good for getting in and for seats
+- From `people`: they jump aside by themselves, from `play.ride.size`; merged, never tried together
 - For `online`: done. Their boxes carry `player` and `hit(h)`; we take the `player` way first, so a push is sent once
 - For `hud`: the garage pane reads `play.vehicles.list` and calls `bring(id)`
 
 ## The next ten steps
 1. A car driving on a real street in Yaowarat, whatever it looks like: `road.sh` first, then play.js
 2. Repair what these two show; then get in and out of a parked taxi and of a hailed car, watching door, driver and body
-3. Merge the body when it is in, and look at hands, feet and head in all kinds of seats
+3. The body in the seat: hands, feet and head in all kinds of vehicles, getting in and out
 4. Glass, rain and wipers, headlamps on road and walls: Yaowarat at night in rain
 5. Every vehicle with its real paint from three metres behind and from the seat; wheel houses, mirrors, cabin colours
 6. Dust, spray, tracks and wake, one picture each; the long-tail on the river
