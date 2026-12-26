@@ -1,6 +1,6 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
 //   &empty nobody in the picture
-//   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
+//   &land=1 the real land instead of a level lawn, &quick draw only when told by snap(), &h=17.2 the hour, &w=clear|haze|rain|storm
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
@@ -46,7 +46,7 @@ async function boot() {
   if (q.get('w')) weather.set(q.get('w'), 0);
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, snap, reshade });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -97,6 +97,42 @@ function lawn(P) {
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
   P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
 }
+// the shader and the table of materials once more from the disk, into the place that stands: for the bench (tools/dev/kit/bench.mjs).
+// The page server sends every file afresh when its address is new, so the module is asked for under a new name each time
+let fresh = 0;
+async function reshade(reliefs = false) {
+  const n = ++fresh,
+    get = async (f) => (await fetch(`js/th/kit/${f}?${n}`)).text(),
+    here = new URL('js/th/kit/', document.baseURI).href,
+    blob = (s) => URL.createObjectURL(new Blob([s], { type: 'text/javascript' })),
+    whole = (s) => s.replace(/(from |new URL\()'(\.[^']*)'/g, (_, a, f) => `${a}'${new URL(f, here).href}'`),
+    mats = blob(whole(await get('mats.js'))),
+    pattern = blob(await get('reliefs.js')),
+    work = blob(whole(await get('reliefs-worker.js')).replace(/'[^']*reliefs\.js'/, `'${pattern}'`)),
+    m = await import(
+      blob(
+        whole(await get('shade.js'))
+          .replace(/'[^']*kit\/mats\.js'/, `'${mats}'`)
+          .replace(/'[^']*reliefs-worker\.js'/, `'${work}'`),
+      )
+    ),
+    { VS, FS, common } = m.sources(),
+    c = common(),
+    u = P.look.u;
+  if (reliefs) (await m.patterns(), (u.tRelief.value = c.tRelief.value));
+  u.tMat.value = c.tMat.value;
+  for (const o of E.scene.children)
+    if (o.name === P.id && o.material.fragmentShader) {
+      Object.assign(o.material, { vertexShader: VS, fragmentShader: FS });
+      o.material.needsUpdate = true;
+    }
+  await settle();
+}
+// the real land and the sea round the place, and which of its trees stand as models
+function ground(e) {
+  if (q.has('land')) land.stream?.(e, target);
+  updateTrees(e, E.camera, E.Q);
+}
 let clock = 0;
 function tick(dt) {
   clock += dt;
@@ -107,6 +143,7 @@ function tick(dt) {
   people.update?.(dt, e);
   updateProps(e);
   updateLights(e);
+  ground(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
   // the flat land of the engine lies in the lawn
@@ -120,12 +157,18 @@ async function settle() {
     P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
+    ground(e);
     runJobs(60, e);
-    if (!jobs.length && P.idle && !growing()) break;
+    if (!jobs.length && P.idle && !growing() && !(q.has('land') && land.busy?.())) break;
     await wait(2);
   }
   E.shadowsDirty();
-  for (let i = 0; i < (empty ? 3 : 6); i++) tick(i ? 0.0001 : 0.05);
+  if (q.has('quick')) console.log('still', performance.now() | 0, jobs.length, P.idle, growing(), land.busy?.());
+  if (!q.has('quick')) snap(empty ? 3 : 6);
+}
+// with &quick nothing is drawn but by this, which saves minutes on a machine without a graphics card
+function snap(n = 6) {
+  for (let i = 0; i < n; i++) tick(i ? 0.0001 : 0.05);
 }
 const put = async (a, b, field = 45) => {
   const f = ([x, y, z]) => {
