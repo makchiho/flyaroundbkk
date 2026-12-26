@@ -75,9 +75,9 @@ export function dash(f, S, o) {
   o[2] = mix(-1.35, 0.12, ss(0.15, 0.95, u));
   return o;
 }
-/** length of a double step, metres; narrow: the short steps of a tight skirt */
-export const strideOf = (v, tall, seed, narrow = 1) =>
-  (0.6 + (0.58 * v) / sqrt(tall)) * tall * (0.95 + 0.1 * h1(F(F(seed) * 7))) * narrow;
+/** length of a double step in metres, as in js/mod/people.js; size: 1 = a body 1.70 m tall; narrow: the short steps of a tight skirt */
+export const strideOf = (v, size, seed, narrow = 1) =>
+  (0.6 + (0.58 * v) / sqrt(size)) * size * (0.95 + 0.1 * h1(F(F(seed) * 7))) * narrow;
 
 // ---- what a pose is made of: one list of numbers, so that any two can be blended ----
 const NAMES = [];

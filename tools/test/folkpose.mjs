@@ -74,5 +74,11 @@ test('stairs: each foot finds its own step', () => {
   p.set(walk({ go: 0 }), 0, 0, 0, 0, [0.17, 0]);
   near(P3(p, 'footL')[1] - P3(p, 'footR')[1], 0.17, 0.02, 'left foot higher');
 });
-assert.ok(strideOf(1.3, 1.7, 0.4) > 1.1 && strideOf(1.3, 1.7, 0.4) < 1.6);
+test('the steps are as long as those of the crowd further off', () => {
+  for (const seed of [0.1, 0.4, 0.9]) {
+    const l = strideOf(1.3, 1, seed);
+    assert.ok(l > 1.2 && l < 1.5, 'a double step of ' + l);
+    assert.ok(strideOf(1.3, 0.7, seed) < l, 'children take shorter ones');
+  }
+});
 console.log(n, 'groups of checks passed');
