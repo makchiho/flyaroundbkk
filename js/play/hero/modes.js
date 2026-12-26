@@ -112,7 +112,7 @@ const foot = (m, p, S, ground) => {
     }); // prettier-ignore
     set(p, 'clav' + s, euler(0, (s === 'L' ? 1 : -1) * 0.1 * amp * b, (s === 'L' ? 1 : -1) * shrug));
     grip(p, s, [0.3 + 0.28 * run, 0.17 + 0.47 * run, 0.22 + 0.46 * run, 0.27 + 0.44 * run, 0.32 + 0.4 * run], {
-      oppose: 0.62,
+      oppose: 1.1,
       spread: -0.75,
     });
   }

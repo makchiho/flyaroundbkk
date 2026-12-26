@@ -35,7 +35,7 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
   if (aInfo.y > 3.5 && aInfo.y < 4.5) {
     // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
     float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));
-    p.z += (ahead * max(a, 0.) * (1. - max(f.x, f.y)) + (1. - ahead) * min(a, 0.)) * clamp(.97 - position.y, 0., .2) * step(abs(position.x), .22) * .75;
+    p.z += (ahead * max(a, 0.) * (1. - max(f.x, f.y)) + (1. - ahead) * min(a, 0.)) * clamp(.97 - position.y, 0., .2) * smoothstep(.36, .29, abs(position.x)) * .75;
   }
   m = bones();
   float loose = aFoldA.w / 1000.;
@@ -44,7 +44,7 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
   n = n * mat3(m);
   if (loose > .001) {
     vec3 o = uSway.xyz + vec3(p.z, 0., -p.x) * uSwirl + wave * uSway.w * .011;
-    p += o * loose * loose * (dot(o, n) < 0. ? .4 : 1.);  // the body is in the way inwards
+    p += o * loose * loose * mix(.4, 1., smoothstep(-.3, .3, dot(normalize(o + 1e-6), normalize(vec3(position.x, .001, position.z)))));  // the body is in the way inwards
   }
 }
 `;
@@ -82,7 +82,7 @@ void main() {
   vT = vStuff == 13 ? R * (aTurnA.xyz * mat3(m)) : v;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
   // skin and waistbands stand back a little behind what is worn over them, in depth only, so that they do not come through while both move
-  float back_ = vSlot == 5 ? .034 * smoothstep(.68, .80, position.y) : vSlot == 0 ? .006 * smoothstep(.50, .44, abs(position.x)) : 0.;
+  float back_ = vSlot == 5 ? .034 * smoothstep(.68, .80, position.y) : vSlot == 0 ? .006 * smoothstep(.50, .44, abs(position.x)) + .02 * smoothstep(.075, .045, length(vec2(abs(position.x) - .165, position.y - 1.265))) : 0.;  // more in the armpit
   if (back_ > 0.) { vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * p * (1. + back_ / max(length(p), .1)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }
   if (uBare > .5 && (vSlot == 2 || vSlot == 3 || vSlot == 10 || vSlot == 11 || (vSlot >= 14 && position.y > 1.46))) gl_Position = vec4(0., 0., 2., 1.);
 }
@@ -383,10 +383,14 @@ ${PRINTS}
 uniform float uSoaked, uTwist, uBow;  // uTwist: shoulders against hips, radians; uBow: how far the back is bent
 void main() {
   bool back = !gl_FrontFacing;
-  vec3 N = normalize(vN), V = uCam - vP;
+  vec3 N = vN, V = uCam - vP, flat_ = cross(dFdx(vP), dFdy(vP));
   float d = length(V), px = d * .0008;
   V /= d;
   if (back) N = -N;
+  // where cloth is stretched between two legs its corners look different ways: there the way the surface itself faces counts
+  flat_ *= sign(dot(flat_, V)) / max(length(flat_), 1e-12);
+  float torn = max(smoothstep(.55, .15, length(N)), smoothstep(.16, -.02, dot(N, V)));
+  N = normalize(mix(N, flat_ + V * .15, torn));
   int k = vStuff;
   float hem = vI.y, girth = vI.z / 1000., angle = girth > .01 ? vUv.x / girth : 0., ao = clamp(vI.x, 0., 1.);
   bool sewn = k == 2 || k == 3 || k == 4 || k == 7;
@@ -508,6 +512,7 @@ void main() {
   }
   if (back) { alb *= .82; ao *= .55; }
   vec3 M = press(N, back ? -h : h);
+  M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
   alb = mix(alb, alb * alb * .75 + alb * .28, wet * .8);
   rough = mix(rough, k == 7 || k == 2 || k == 3 ? .42 : .34, wet * .8);
@@ -517,7 +522,7 @@ void main() {
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
-  c += fuzz * (1. - wet) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
+  c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vP - uCam + uSun * .05, uSun, .02));
   gl_FragColor = vec4(c, 1.);
 }

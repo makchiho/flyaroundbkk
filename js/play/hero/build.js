@@ -226,7 +226,11 @@ export function make(look, detail = 1, own = {}) {
   const { top, legs, dress } = look;
   if (dress) wear(cutting.skirt(F, at, { bodice: true, ...dress.cut }), dress.stuff ?? 'linen', SLOT.top);
   else {
-    wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, legs.cut), legs.stuff ?? 'denim', SLOT.legs);
+    const { hem = 0.5 } = legs.cut ?? {},
+      coat = top.cut?.hem ?? 1;
+    // shorts that end near the edge of a long coat are cut a little shorter: they would only come through it
+    const under = !legs.skirt && coat < 0.8 && hem > coat - 0.18 ? { ...legs.cut, hem: Math.max(hem, coat + 0.05) } : legs.cut;
+    wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, under), legs.stuff ?? 'denim', SLOT.legs);
     wear((own[top.kind] ?? cutting.top)(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
   for (const l of layers) if (!l.g.over) tuck(l, layers);
@@ -267,7 +271,7 @@ function loosen(m) {
 }
 /** how freely a point of a garment swings */
 const loose = (g, p) => {
-  if (g.kind === 'top') return abs(p[0]) > 0.2 ? 0 : 0.95 * ss(1.1, 0.88, p[1]);
+  if (g.kind === 'top') return 0.95 * ss(1.1, 0.88, p[1]) * ss(0.36, 0.29, abs(p[0])); // not the cuffs
   return g.kind === 'skirt' ? ss(0.95, 0.4, p[1]) : 0;
 };
 /** The waistband under a shirt lies a little closer to the body, so that it does not come through while both move */
@@ -369,7 +373,7 @@ function body({ R, F, s, at, detail }, skin, hidden) {
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
-    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.36 && abs(x) < 0.17);
+    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < 0.17 - 0.06 * ss(1.18, 1.23, y));
   };
   if (m.I.length)
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
