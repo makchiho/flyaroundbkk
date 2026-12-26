@@ -270,7 +270,7 @@ function furnish(P, H, out) {
       const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
       rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
     }
-    if (rows.length) sit(P, rows);
+    if (rows.length) P.seat(rows);
   }
   P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.24 }); // prettier-ignore
   P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.2 }); // prettier-ignore
@@ -303,7 +303,3 @@ function furnish(P, H, out) {
   P.point({ id: 'lane-stall', name: 'Sweets in the lane', local: 'ขนมในซอย', x: 1.0, z: -68, r: 3, kind: 'food', about: 'O-aew, a jelly of banana and seeds on shaved ice with red beans: you find it nowhere else in Thailand.' }); // prettier-ignore
 }
 void [round, cos, swag];
-/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
-function sit(P, rows) {
-  P.seat(rows);
-}
