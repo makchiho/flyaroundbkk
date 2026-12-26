@@ -223,6 +223,20 @@ T.street = async (kind = 'pickup', o = {}) => {
   return 'none about';
 };
 
+// milliseconds of the main thread for ours alone, over n frames of 1/60 s: middle, slowest twentieth, slowest
+T.ms = async (n = 240) => {
+  const all = [],
+    c = E().camera.position;
+  for (let i = 0; i < n; i++) {
+    T.clock += 1 / 60;
+    const a = performance.now();
+    B.mods.transit.update(1 / 60, c);
+    all.push(performance.now() - a);
+    if (i % 20 === 0) await nap(5);
+  }
+  all.sort((a, b) => a - b);
+  return [all[n >> 1], all[Math.floor(n * 0.95)], all[n - 1]].map((v) => +v.toFixed(2));
+};
 // what our own things cost in this picture: the whole frame, and without everything of ours
 T.cost = async () => {
   const S = E().scene,

@@ -20,6 +20,7 @@ import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
 import * as signal from './signal.js';
+import * as dawn from './dawn.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -509,6 +510,7 @@ export function update(dt, eye) {
   trains(eye, t);
   crossing.draw(eye, t);
   signal.draw(eye, t);
+  dawn.draw(eye, t, poolFor);
   noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
