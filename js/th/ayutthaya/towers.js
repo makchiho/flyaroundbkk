@@ -92,12 +92,13 @@ export function redentTower(g, h, w, { n = 3, deep = 0.085, ink = {} } = {}) {
 }
 /** The prang of the old capital: tiers of base with a stair as steep as a ladder on each side, a cell with four porches, a tower like an ear of corn.
  *  h: height, w: width of the foot; base: heights of the tiers under the cell as shares of h; stairs: widths on the sides +z, +x, -z, -x (0: none); porch: how far the porches stand out
- *  n, deep: corners of the plan */
+ *  n, deep: corners of the plan; base: [], porches: false: only the cell and the tower, to be set on walls of your own;
+ *  jut: how far the cornice of each tier stands out, tall: height of the leaves, fine: metres between corners */
 export function* prangTower(
   g,
   h,
   w,
-  { seed = 1, base = [0.12, 0.105, 0.09], cell = 0.16, tiers = 7, n = 4, deep = 0.13, stairs = [1, 1, 1, 1], stairWide = 0.13, porch = 0.18, draw = 0.83, cut, ink = {}, top = true, wear = 0.16, leaves = 0.75 } = {}, // prettier-ignore
+  { seed = 1, base = [0.12, 0.105, 0.09], cell = 0.16, tiers = 7, n = 4, deep = 0.13, stairs = [1, 1, 1, 1], stairWide = 0.13, porch = 0.18, draw = 0.83, cut, ink = {}, top = true, wear = 0.16, leaves = 0.75, porches = true, leafInk = [0.5, 0.2], tall = 1, jut = 0, fine: mesh }  = {}, // prettier-ignore
 ) {
   const c = { low: [0.08, 0.5], mid: [0.28, 0.4], high: [0.34, 0.3], ...ink }, P = (q) => many(g, q, n, deep); // prettier-ignore
   let q = w, y = 0; // prettier-ignore
@@ -115,19 +116,19 @@ export function* prangTower(
   const left = h - y, cap = left * 0.1, body = left - cap, r0 = b * 0.5 * 1.02, shape = (t) => (1 - t ** 2.6) ** 0.56 * 0.92 + 0.08 * (1 - t), prof = [], at = []; // prettier-ignore
   for (let i = 0; i < tiers; i++) {
     const k = (i / tiers) ** 0.94, e = ((i + 1) / tiers) ** 0.94, y0 = body * k, th = body * (e - k), r = r0 * max(0.3, shape(k * 0.97)), s = r0 * max(0.28, shape(e * 0.985)); // prettier-ignore
-    prof.push([r * 0.95, y0], [r * 0.95, y0 + th * 0.1], [lerp(r, s, 0.4) * 0.95, y0 + th * 0.62], [s * 1.02, y0 + th * 0.74], [s * 1.03, y0 + th * 0.9], [s * 0.97, y0 + th]); // prettier-ignore
+    prof.push([r * 0.95, y0], [r * 0.95, y0 + th * 0.1], [lerp(r, s, 0.4) * 0.95, y0 + th * 0.62], [s * (1.02 + jut), y0 + th * 0.74], [s * (1.03 + jut * 1.2), y0 + th * 0.9], [s * 0.97, y0 + th]); // prettier-ignore
     at.push([y + y0, th, r * 0.95]);
   }
   L.push({ h: body, plan: P(2), size: true, prof, ink: c.high, wear: wear * 0.8, holes: 0.14, bite: 0.2 });
   const e = r0 * 0.3;
   if (top) L.push({ h: cap, plan: polygon(1, 12), size: true, prof: [[e, 0], [e * 1.06, cap * 0.22], [e * 0.94, cap * 0.45], [e * 0.6, cap * 0.62], [e * 0.2, cap * 0.7], [e * 0.16, cap * 0.85], [0.04, cap]], ink: c.high, wear: 0.05 }); // prettier-ignore
-  const reached = yield* tower(g, L, { seed, cut, ragged: h * 0.07 });
+  const reached = yield* tower(g, L, { seed, cut, ragged: h * 0.07, ...(mesh && { cell: mesh }) });
   // porches with what is left of their gables, and the stairs
   const dice_ = (i) => noise(i * 3.7, seed * 1.3, 0.5, 77);
   for (let i = 0; i < 4; i++) {
     g.push().turn(i * 90);
     const pw = b * 0.42, d = b * porch * (i ? 0.8 : 1.25), z = b * 0.5 + d, ph = ch * 0.92; // prettier-ignore
-    if (reached > foot + ch) {
+    if (porches && reached > foot + ch) {
       old(g, ...c.mid);
       g.push().move(0, foot, 0);
       yield* worn(g, [[pw / 2, z], [pw / 2, b * 0.3], [-pw / 2, b * 0.3], [-pw / 2, z]], [[0.08, 0], [0.08, ph * 0.08], [0, ph * 0.12], [0, ph * 0.6], [0.1, ph * 0.66], [0.1, ph * 0.72], [0, ph * 0.74]], { seed: seed * 7 + i, wear: wear * 0.7, cell: 0.7 }); // prettier-ignore
@@ -150,8 +151,8 @@ export function* prangTower(
   if (leaves && g.level)
     for (const [k, [yy, th, r]] of at.entries()) {
       if (yy + th > reached || !g.shows(th * 0.2)) break;
-      old(g, 0.5, 0.2);
-      for (let i = 0; i < 4; i++) for (const [x, z, s] of [[0, 1, 1.15], [0.3, 1, 0.8], [-0.3, 1, 0.8], [0.62, 0.8, 0.8], [-0.62, 0.8, 0.8]]) if (noise(k * 2.3 + x * 5, i * 3.1, 1, seed) < leaves * 0.8) g.push().turn(i * 90).move(r * x, yy - th * 0.05, r * z * 0.95).tilt(-7), leaf(g, r * 0.27 * s, th * 0.62 * s, r * 0.08), g.pop(); // prettier-ignore
+      old(g, ...leafInk);
+      for (let i = 0; i < 4; i++) for (const [x, z, s] of [[0, 1, 1.15], [0.3, 1, 0.8], [-0.3, 1, 0.8], [0.62, 0.8, 0.8], [-0.62, 0.8, 0.8]]) if (noise(k * 2.3 + x * 5, i * 3.1, 1, seed) < leaves * 0.8) g.push().turn(i * 90).move(r * x * (1 + jut), yy - th * 0.05, r * z * (0.95 + jut * 1.25)).tilt(-7), leaf(g, r * 0.27 * s, th * 0.62 * s * tall, r * 0.08), g.pop(); // prettier-ignore
       yield;
     }
   return { foot, cell: b, reached };
