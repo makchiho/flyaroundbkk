@@ -64,8 +64,7 @@ export function pads() {
     const end = outlet(q), W = q.w * 0.8; // prettier-ignore
     add(box(q, -W, W, 0.5, q.front ? end - 0.4 : end + 1.5), q.y + 0.18, q.front ? 1.6 : 2.5);
     // the way out for the brook, between banks
-    if (!q.front)
-      (add(box(q, -6.5, 6.5, end, end + 7.5), q.y + 0.22, 4.5), add(box(q, -1.9, 1.9, end - 2, end + 8), q.y - 0.35, 1.8));
+    if (!q.front) (add(box(q, -5, 5, end, end + 4), q.y + 0.22, 2.2), add(box(q, -1.9, 1.9, end - 2, end + 8), q.y - 0.35, 1.8));
     add(
       to(
         q,
@@ -75,6 +74,15 @@ export function pads() {
       1,
     );
     add(box(q, -W - 2, W + 2, -15, q.drop > 3 ? -5.5 : -3.2), q.y + q.drop + 0.1, 2);
+  }
+  // from the seventh to the lip of the sixth it is only a few steps, and the shoulder of the lower fall would lie across the brook
+  {
+    const hi = STEPS.find((q) => q.level === 7), lo = STEPS.findLast((q) => q.level === 6), a = out(hi, 0, outlet(hi) + 5), b = out(lo, 0, -12), l = hypot(b[0] - a[0], b[1] - a[1]), n = 4; // prettier-ignore
+    const u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, y0 = hi.y - 0.4, y1 = lo.y + lo.drop + 0.05; // prettier-ignore
+    for (let i = 0; i < n; i++) {
+      const [s, t] = [(l * i) / n, (l * (i + 1)) / n], c = (d, w) => [a[0] + u * d - v * w, a[1] + v * d + u * w].map((v) => +v.toFixed(1)); // prettier-ignore
+      add([c(s, -2.4), c(t, -2.4), c(t, 2.4), c(s, 2.4)], y0 + ((y1 - y0) * (i + 0.5)) / n, 4);
+    }
   }
   // seats for the hut of the park and for the benches and stalls below it
   P.push({ x: -176, z: 197, r: 8, y: -28.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -29.5, soft: 6 });

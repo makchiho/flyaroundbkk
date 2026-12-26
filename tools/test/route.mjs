@@ -108,6 +108,33 @@ const root = path.resolve(import.meta.dirname, '../..'),
     r = find({ fine: [net] }, [50, 0], [60, 14]);
   assert.equal(words(r), 'uturn@350 arrive@704');
 }
+// ---- out of a lane into a one-way street: one can only go right, and still wants to be told ----
+{
+  const one = (pts) => line(pts, 2, { f: ONEWAY, name: 2 }),
+    net = Net.fromLines(
+      [
+        line(
+          [
+            [0, -300],
+            [0, 0],
+          ],
+          4,
+          { name: 1 },
+        ),
+        one([
+          [-400, 0],
+          [0, 0],
+        ]),
+        one([
+          [0, 0],
+          [400, 0],
+        ]),
+      ],
+      [null, ['Lane', 'ซอย'], ['Street', 'ถนน']],
+    ),
+    r = find({ fine: [net] }, [0, -250], [300, 0]);
+  assert.equal(words(r), 'right@250 arrive@550');
+}
 // ---- Bangkok, from the map tiles of the live site ----
 const file = (f) => ({ ok: true, url: f, arrayBuffer: () => new Uint8Array(fs.readFileSync(path.join(root, f))).buffer });
 if (fs.existsSync(path.join(root, 'data/t5_5.png'))) {

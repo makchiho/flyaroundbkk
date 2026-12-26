@@ -26,14 +26,24 @@ export function sand(P, name, poly, o = {}) {
       nx = ceil((x1 - x0) / c),
       nz = ceil((z1 - z0) / c),
       id = new Int32Array((nx + 1) * (nz + 1)).fill(-1),
-      low = (o.to ?? -2.6) + 0.02;
+      low = o.to ?? (P.flat ? -2.58 : -0.22); // further out the land lies as deep, and knows how it looks through water
     g.push()
       .ink('sand', o.colour ?? 0xe9dcc0, { age: 0 })
       .base(0);
     const v = (i, j) => {
       const k = j * (nx + 1) + i;
       if (id[k] < 0) {
-        const x = x0 + i * c, z = z0 + j * c, a = at(x + 0.5, z) - at(x - 0.5, z), b = at(x, z + 0.5) - at(x, z - 0.5); // prettier-ignore
+        let x = x0 + i * c, z = z0 + j * c, a, b; // prettier-ignore
+        // the outermost corners move in to the line where the sheet ends, so that its edge is no staircase
+        for (let t = 0; t < 3; t++) {
+          a = at(x + 0.5, z) - at(x - 0.5, z);
+          b = at(x, z + 0.5) - at(x, z - 0.5);
+          const lack = low - at(x, z), l = a * a + b * b; // prettier-ignore
+          if (lack <= 0 || l < 1e-6) break;
+          const m = min(lack / l, c / Math.sqrt(l));
+          x += a * m;
+          z += b * m;
+        }
         id[k] = g.v([x, at(x, z), z], [-a, 1, -b], x, -z);
       }
       return id[k];
@@ -50,7 +60,7 @@ export function sand(P, name, poly, o = {}) {
   return at;
 }
 /** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1] */
-export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 0.9, y = 0.04, near = 260 } = {}) {
+export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260 } = {}) {
   P.part(name, { near, close: 0, solid: false }, (g) => {
     if (!g.level) return;
     const nx = ceil((x1 - x0) / cell), nz = ceil((z1 - z0) / cell), V = new Float32Array((nx + 1) * (nz + 1)); // prettier-ignore
@@ -335,12 +345,25 @@ export function lane(
     fill = 0.86,
     night = 0.3,
     piece = 45, // metres of the lane in one part
+    open = [], // other ways [[x, z], ...] whose mouths stay free
   } = {},
 ) {
   let s = seed * 6151 + 3, run = 0; // prettier-ignore
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
     groups = new Map(), all = []; // prettier-ignore
   const free = { [-1]: 0, 1: 0 };
+  // does another way run through a shack whose front stands at x, z and whose body goes d back along n?
+  const shut = (x, z, nx, nz, w) =>
+    open.some((L) =>
+      L.some((a, i) => {
+        const b = L[i + 1] ?? a, k = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.6) || 1; // prettier-ignore
+        for (let j = 0; j <= k; j++) {
+          const u = a[0] + ((b[0] - a[0]) * j) / k - x, v = a[1] + ((b[1] - a[1]) * j) / k - z, back = u * nx + v * nz; // prettier-ignore
+          if (back > -1 && back < d + 1 && abs(u * nz - v * nx) < w / 2 + 1.2) return true;
+        }
+        return false;
+      }),
+    );
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i], b = line[i + 1], l = hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; // prettier-ignore
     for (const side of sides) {
@@ -352,6 +375,7 @@ export function lane(
         if (empty || skip.some(([p, q]) => run + m + w / 2 > p && run + m - w / 2 < q)) continue;
         // left of the way (side -1) is [uz, -ux]
         const nx = side < 0 ? uz : -uz, nz = side < 0 ? -ux : ux, x = a[0] + ux * m + nx * off, z = a[1] + uz * m + nz * off, kind = KINDS[k], names = NAMES[kind], turn = (atan2(-nx, -nz) * 180) / PI; // prettier-ignore
+        if (open.length && shut(x, z, nx, nz, w)) continue;
         const o = [x, z, turn, kind, w, names[floor(dice() * names.length)], floor(dice() * 1e4)],
           key = floor((run + m) / piece);
         (groups.get(key) || groups.set(key, []).get(key)).push(o);
