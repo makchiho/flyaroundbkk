@@ -41,7 +41,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 
 ## Known faults, worst first
 1. Nobody has played it with their hands.
-2. After a jump the picture may still be bare when the map gives way (14 s at the latest). On the software renderer it was dark and empty for half a minute; on a real machine nobody knows. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
+2. After a jump: see the veil below. On a real machine nobody has timed it. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
 3. The small map may be empty for a second or two after a far jump, until the first large square is drawn.
 4. `play.jump` cannot be judged with `play.sh`: it steps the game without fetching land while it waits. Start there with `--en` instead, or use `live.mjs`.
 5. While the sound is off the radio still says what would be on; turning the knob switches the sound on.
@@ -87,7 +87,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 
 ## Next ten steps
 1. A real machine with a graphics card: the first minute, by hand. Walk, Drive, Anywhere, Walk. Count the seconds.
-2. What one sees between the map giving way and the ground being there: hold the map longer, or mist, but never a bare plain.
+2. The standstill on arriving in a large town (see below), together with the engine.
 3. The ring and the light at a goal from close by; a taxi ride and a delivery from the first look to the slip in the real page.
 4. `shots.sh` with all names again after every change of play.css.
 5. Listen to the radio: does the needle arrive when the hiss ends, is the loudness right.
