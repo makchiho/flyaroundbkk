@@ -65,14 +65,14 @@ export function window(
   { trim = TRIM[0], n = 2, r = 0.5, tint = 0, kind = 0, light = 0, fine = true, w = 0.05 } = {},
 ) {
   const yl = light ? y1 - light : y1,
-    st = (x1 - x0) / n;
-  if (!fine) m.ink(trim, M.plain, 0, 90).wall(x0, x1, y0, y1, z);
+    st = (x1 - x0) / n,
+    Z = z + 0.012;
   const pane = (a, b, c, d, q) => {
     const u0 = (a - x0) / (x1 - x0),
       u1 = (b - x0) / (x1 - x0),
       v0 = (c - y0) / (y1 - y0),
       v1 = (d - y0) / (y1 - y0);
-    glass(m, q, tint, kind).quad([a, c, z + 0.012], [b, c, z + 0.012], [b, d, z + 0.012], [a, d, z + 0.012], [u0, v0, u1, v1]);
+    glass(m, q, tint, kind).quad([a, c, Z], [b, c, Z], [b, d, Z], [a, d, Z], [u0, v0, u1, v1]);
   };
   for (let i = 0; i < n; i++) {
     const a = x0 + i * st + w * 0.7,
@@ -80,8 +80,18 @@ export function window(
     pane(a, b, y0 + w, yl - w, r);
     if (light) pane(a, b, yl + w * 0.6, y1 - w, r);
   }
-  if (!fine) return m;
   m.ink(trim, M.plain, 0, 90);
+  if (!fine) {
+    // from afar the frame lies beside the glass, not behind it: at a hundred metres nobody can tell which of two layers is in front
+    for (let i = 0; i <= n; i++) m.wall(i ? x0 + i * st - w * 0.7 : x0, i < n ? x0 + i * st + w * 0.7 : x1, y0, y1, Z);
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * st + w * 0.7,
+        b = x0 + (i + 1) * st - w * 0.7;
+      m.wall(a, b, y0, y0 + w, Z).wall(a, b, y1 - w, y1, Z);
+      if (light) m.wall(a, b, yl - w, yl + w * 0.6, Z);
+    }
+    return m;
+  }
   const t = 0.035;
   for (let i = 0; i <= n; i++) {
     const x = x0 + i * st;

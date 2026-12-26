@@ -416,8 +416,9 @@ export function side(m, b, w, detail) {
       m.box(h[0] + 0.045, h[1] - 0.045, h[3] - 0.045, h[3], -0.1, -0.045, 'bu');
     } else {
       const z = fine ? -0.1 : 0.014;
-      m.ink([0.42, 0.42, 0.4], M.plain).wall(h[0], h[1], h[2], h[3], z);
-      glass(m, h[4], 0, 2).wall(h[0] + 0.06, h[1] - 0.06, h[2] + 0.06, h[3] - 0.06, z + 0.012, true);
+      const [p, q, y, t] = [h[0] + 0.06, h[1] - 0.06, h[2] + 0.06, h[3] - 0.06];
+      m.ink([0.42, 0.42, 0.4], M.plain).wall(h[0], p, h[2], h[3], z).wall(q, h[1], h[2], h[3], z).wall(p, q, h[2], y, z).wall(p, q, t, h[3], z);
+      glass(m, h[4], 0, 2).wall(p, q, y, t, z, true);
       if (fine && h[4] > 0.86) bars(m, h[0], h[1], h[2], h[3], -0.01, Math.floor(h[4] * 9999), false);
     }
   }

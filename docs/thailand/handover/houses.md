@@ -46,10 +46,12 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - Seen in the browser: all eight test streets near and painted, by day, dusk, night and rain; in the game at eye level Thonburi, Chiang Mai (shops and homes),
   Phuket old town and Lat Phrao by day and night; Thonburi beside the same pictures of `main`: as good or better at three places. One difference: the painted
   shop rooms of `main` show a shopkeeper, the real rooms have nobody in them (a job for `people`).
-- Never seen: the moment of the change at 110 m in motion, phones, a real graphics card, a village in Isan (the samples have no tile there).
-- Measured (housecost.mjs): 77,000 triangles round the eye in the middle, 256,000 at the 95th, 401,000 at most, 26 calls at most; a square 0.4 ms in the middle
+- The change at 110 m: real and painted houses side by side from 75 to 110 m (row, village, homes) are nearly the same picture: colours, windows, daylight
+  under the posts. Creepers and crossed gables only the real ones have. To repeat it: look.mjs with and without `--q '?near=0'`, `fov:16`.
+- Never seen: that change in motion, phones, a real graphics card, a village in Isan (the samples have no tile there).
+- Measured (housecost.mjs): 91,000 triangles round the eye in the middle, 306,000 at the 95th, 442,000 at most, 26 calls at most; a square 0.4 ms in the middle
   and 17 ms at the 95th in the worker. On the page (stroll.mjs) 0.03 ms a frame, 7 to 8 ms at worst when many squares arrive at once.
-- Microsoft's compiler: near shader 2.5 to 2.8 s, its fading twin up to 2.98 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
+- Microsoft's compiler: near shader and its fading twin 2.5 to 2.98 s, the painted one 1.0 to 1.5 s, limit 3 s. One run says little, the same shader took from 3.0 to 5.0 s in one sitting: compare the best of five.
 
 ## Known faults, worst first
 1. The near shader has half a second left below the limit. Before adding a material run win.sh. The materials are `if`s one after the other on purpose: as
@@ -61,7 +63,9 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 6. Barge boards of gables look heavy near the eye (parts.js `gables`). Painted shutters and boards sparkle a little at 20 to 60 m.
 
 ## Decisions and dead ends
-- Nothing flat may lie less than 12 mm before something else: the nearest plane is 0.5 m, so 4 mm fought from 10 m on. Boards have an open box (`board()`).
+- From afar nothing flat may lie before something else at all: at 100 m even 35 mm fought, windows went pale. Without `fine` frames lie beside the glass.
+- The looking browser kept old files in its cache; `--new` in look.mjs now switches the cache off. A page that shows no change: suspect this first.
+- Near the eye nothing flat may lie less than 12 mm before something else: the nearest plane is 0.5 m, so 4 mm fought from 10 m on. Boards have an open box (`board()`).
 - The sheet of goods has `flipY = false`: `goodsAt()` counts rows from the top. Upside down it still looks like goods, only of another shop.
 - The wall of a house must reach a door's height below the eaves: `form()` in rules.js and `roofForm()` in box.js have the same sum.
 - In shade.js `ns()` is a macro with a told level: derivatives inside branches make Direct3D work out every branch.
@@ -98,7 +102,7 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
   js/mods.js (`houses`), tools/test/city.mjs.
 
 ## Next steps
-1. The change at 110 m while walking and driving.
+1. The change at 110 m while walking and driving; people in the shops.
 2. A real graphics card and a phone: ms a frame, compile time, memory given back after 1 km.
 3. Regions: Chiang Mai (teak, galae), Phuket (arcades one can walk through), Isan (granaries, loom under the house), a fishing village on poles.
 4. Temple halls with the vocabulary of `kit`; a few houses one can go into, upstairs with a balcony.
