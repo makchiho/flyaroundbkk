@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything that can be tried without a picture, side by side, about two minutes: tools/dev/online/test.sh [node|server|pages [a word of one part]]
+# Everything that can be tried without a picture, side by side, about two minutes: tools/dev/online/test.sh [node|server|pages [a word of one part that needs no other: train]]
 # Each part that needs a server has its own, on a port and with a store of its own, so they do not hear each other.
 S=${THAI:-$HOME/thai}
 H=$(cd "$(dirname "$0")" && pwd)

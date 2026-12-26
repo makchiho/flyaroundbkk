@@ -135,3 +135,10 @@ window.ridewith = async (i) => {
   }
   return [ok, play.mode, play.ride?.id];
 };
+// to the nearest road, looking along it (back: the other way), so many metres from its middle
+window.road = (back = false, off = 0) => {
+  const r = play.vehicles.room('scooter', play.me.x, play.me.z, null),
+    yaw = Math.PI / 2 - r.a + (back ? Math.PI : 0);
+  play.enter('foot', { x: r.x + Math.cos(yaw) * off, z: r.z + Math.sin(yaw) * off, y: r.y, yaw });
+  return [r.x, r.y, r.z, (yaw * 57.3) % 360].map((v) => +v.toFixed(1));
+};

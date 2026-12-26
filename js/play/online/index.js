@@ -6,7 +6,7 @@ import { hooks } from '../../hooks.js';
 import { O, toCountry, toScene } from '../../land/frame.js';
 import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
-import { MODE, BIT, RIDERS, WHY } from './wire.js';
+import { MODE, BIT, RIDERS, WHY, wrap } from './wire.js';
 import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
 import { mine, forget, gesture, doing, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
@@ -367,6 +367,7 @@ function people(dt) {
   others.settle(net.others, dt, ctx.E.camera.position, { carrier: online.carrier, hidden: (o) => no.has(o.tag), mine: own });
 }
 let slow = 0;
+const names = [];
 function now_and_then(dt) {
   const now = clock.now(),
     c = ctx.E.camera.position;
@@ -383,10 +384,19 @@ function now_and_then(dt) {
     g.seated = true;
     hud?.goal?.(g.E, g.N, nameOfOther(g.by));
   }
-  for (const o of net.others.values()) {
-    const v = o.view;
-    if (!v?.on || o.d > 60) continue;
-    v.seen = o.friend || solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97;
+  // whose name can be read: nobody behind a wall, and in every direction only the nearest, or the names of a crowd lie on top of each other
+  names.length = 0;
+  const says = (o) => o.sayTill > performance.now();
+  for (const o of [...net.others.values()]
+    .filter((q) => q.view?.on && q.d < 60)
+    .sort((p, q) => says(q) - says(p) || q.friend - p.friend || p.d - q.d)) {
+    const v = o.view,
+      far = Math.max(1, Math.hypot(v.x - c.x, v.z - c.z)),
+      side = Math.atan2(v.x - c.x, c.z - v.z),
+      up = (v.y + 2.1 - c.y) / far,
+      room = v.seen ? 0.17 : 0.21; // who has a name keeps it a little longer
+    v.seen = o.friend || (solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97 && !names.some(([a, u]) => Math.abs(u - up) < 0.05 && Math.abs(wrap(a - side)) < room)); // prettier-ignore
+    if (v.seen || says(o)) names.push([side, up]);
   }
   if (!hud) import('../hud/index.js').then((h) => (hud = h.hud), () => (hud ??= {})); // prettier-ignore
   if (!purse) import('../hud/save.js').then((h) => (purse = h.purse), () => (purse ??= {})); // prettier-ignore
