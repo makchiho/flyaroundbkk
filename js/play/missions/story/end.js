@@ -286,7 +286,7 @@ export default [
         [
           'tonkhao',
           'คืนพรุ่งนี้เขาปิดห้อง ประมูลหมด ป้าแจ่มด้วย ...หนูหมายถึง ป้าจะไม่มีที่โทร',
-          'They close it tomorrow night. All of it. ...There’ll be nowhere for her to ring from.',
+          'They close it all tomorrow night. ...There’ll be nowhere for her to ring.',
         ],
         ['mek', '...', '...', { wait: 3.4 }],
         [
@@ -521,7 +521,7 @@ export default [
             [
               'mek',
               'กระเทียมเจียว เยาวราช ...มีคนนั่งทำบะหมี่อยู่ คนเมื่อก่อนเขายืน',
-              'Fried garlic. Yaowarat. ...Someone’s cooking noodles sitting down. He used to stand.',
+              'Fried garlic. Yaowarat. ...Someone’s cooking sitting down. He used to stand.',
               { at: 0.5 },
             ],
           ],
@@ -579,7 +579,7 @@ export default [
         [
           'khrop',
           'ผมบอกครูว่าลืมไว้บนรถไฟ ครูให้ยืนหน้าห้อง ทั้งห้องหัวเราะ',
-          'I told the teacher I’d left it on the train. I had to stand up. They all laughed.',
+          'I told the teacher I’d left it on the train. They all laughed.',
         ],
         ['khrop', 'ผมไม่ได้โกหก', 'I wasn’t lying.', { wait: 3, mood: 'soft' }],
         [
@@ -657,12 +657,12 @@ export default [
         ['jaem', 'เหลือกุญแจห้องหนึ่งดอก เธอจะเอายังไงกับมัน', 'That leaves the key to this room. What will you do with it?'],
         [
           'เปิดห้องต่อ ของหายยังไม่หมดประเทศ',
-          'Keep it open. The country isn’t finished losing things.',
+          'Keep it open. People still lose things.',
           { keep: { room: 'open' }, to: 'open' },
         ],
         [
           'ปิดห้อง แล้วเอาห้องขึ้นรถไปด้วย',
-          'Close the room. Put it on wheels and take it along.',
+          'Close the room. Put it on wheels.',
           { keep: { room: 'wheels' }, to: 'wheels' },
         ],
       ),
@@ -670,7 +670,7 @@ export default [
       say([
         'jaem',
         'ดี เปิดแปดโมง อย่าสาย ...ฉันไม่อยู่นะ ฉันจะไปเที่ยว',
-        'Good. We open at eight. Don’t be late. ...I shan’t be here. I’m going travelling.',
+        'Good. We open at eight. ...I shan’t be here. I’m going travelling.',
       ]),
       jump('last'),
       label('wheels'),

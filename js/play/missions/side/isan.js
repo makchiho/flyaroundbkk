@@ -24,7 +24,7 @@ export default [
       } }), // prettier-ignore
       say(
         ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
-        ['local3', '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '(a digger) ...The boy’s right. Bone two hundred and seven. Four years we’ve looked.'],
+        ['local3', '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.'],
         ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
       ),
     ],

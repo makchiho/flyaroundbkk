@@ -104,7 +104,7 @@ export function play(mission, o = {}) {
         if (me.ride) for (const c in W.cars) if (W.cars[c].ride === me.ride.name) Object.assign(W.cars[c], { E: me.E, N: me.N });
         me.ride = null;
       }
-      if (ui.ask) run.choose(ui.ask.of[(o.pick ?? 0) % ui.ask.of.length].i);
+      if (ui.ask && run.t > 3) run.choose(ui.ask.of[(o.pick ?? 0) % ui.ask.of.length].i);
       else if (o.skip && ui.line && ['say', 'meet', 'scene'].includes(s.do) && ++asked % 12 === 0) run.say();
       if (s.do === 'cook') {
         const n = run.m.notes.find((q) => q.hit === null && q.at - run.t < dt * 0.6);

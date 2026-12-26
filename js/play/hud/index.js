@@ -173,7 +173,7 @@ export function update(dt) {
   if (!S) return;
   const now = performance.now(),
     bird = ctx.mods?.bird,
-    air = !me.out && !!bird?.flying?.() && !bird.state.auto;
+    air = !me.out && !!bird?.flying?.() && (!bird.state.auto || !!hud.story);
   if (!input.wasRead()) (input.read(dt), input.wasRead());
   if (!me.out && !air) {
     line?.draw(way, me, dt, null, false);

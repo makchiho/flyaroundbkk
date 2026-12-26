@@ -102,7 +102,7 @@ for (const m of ALL) {
       if (th !== '...') lineOk(where, [w, th, en]);
       if (s.of.length < 2 || s.of.length > 4) bad(where, 'answers', s.of.length);
       for (const [a, b, o = {}] of s.of) {
-        two(where, [a, b], 'answer', 44, 48);
+        two(where, [a, b], 'answer', 48, 56);
         if (o.to && names[o.to] === undefined) bad(where, 'no label', o.to);
       }
     }

@@ -426,7 +426,7 @@ export default [
         ['nasrin', 'เกมนั้นค้างอยู่ นาทีที่แปดสิบเก้า ลูกออกข้าง ไม่มีใครเจอ', 'The match never ended. Eighty-ninth minute, ball went out. Nobody found it.'],
         ['nasrin', 'ทีมเยือนบอกว่าถ้าเจอลูก จะกลับมาเล่นต่อ', 'The visitors said: find the ball and we’ll come back and finish.'],
         ['nasrin', 'หนูโทรแล้ว เขามากันครบ อายุห้าสิบกว่าทุกคน', 'I’ve rung them. They’re all here. They’re all over fifty.'],
-        ['nasrin', 'เริ่มสี่โมงครึ่ง แข่งกันไปสนามไหม ผ่านถ้ำนะ ทางผู้ใหญ่ไกลกว่า', 'Kick-off at half four. Race you to the pitch? Through the caves. The adults’ way’s longer.', { act: 'wink' }],
+        ['nasrin', 'เริ่มสี่โมงครึ่ง แข่งกันไปสนามไหม ผ่านถ้ำนะ ทางผู้ใหญ่ไกลกว่า', 'Kick-off’s at half four. Race you there, through the caves?', { act: 'wink' }],
       ], { scene: { hour: 15.7, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'surakul-water', { as: 'ballboat' }),
       leap('phangnga-start', { by: 'longtail', title: ['อ่าวพังงา', 'Phang Nga Bay', 'น้ำกำลังลง / the tide is going out'] }),

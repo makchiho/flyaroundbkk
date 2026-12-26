@@ -104,7 +104,8 @@ export const W = {
   done: () => W.saved?.(),
 };
 const spots = {};
-let sun = null,
+let pin = null,
+  sun = null,
   since = 0;
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
@@ -166,6 +167,9 @@ function move(to, o = {}) {
   const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
   named = id ? o.ride : null;
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
+  // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
+  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0 };
+  if (pin && solid.ready(x, z)) ((how.y = high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
   if (far > 2500 && play.jump) play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id });
   else play.enter(id ? 'drive' : 'foot', how);
@@ -429,6 +433,15 @@ export function read(dt) {
       h = (sun.from + sun.d * k * k * (3 - 2 * k) + 24) % 24;
     if (k >= 1 || (sun.due = (sun.due ?? 0) - dt) < 0) ((sun.due = 0.1), E.setHour(h));
     if (k >= 1) sun = null;
+  }
+  if (pin) {
+    const [x, z] = toScene(pin.E, pin.N);
+    if (play.mode !== 'foot' || (pin.t += dt) > 25) pin = null;
+    else if (solid.ready(x, z)) {
+      const { E, N, yaw } = pin;
+      pin = null;
+      if (hypot(E - me.E, N - me.N) < 60) play.enter('foot', { x, z, y: high(E, N), yaw });
+    }
   }
   park();
   walkers(dt);

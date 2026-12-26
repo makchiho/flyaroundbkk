@@ -116,7 +116,7 @@ export default [
     steps: [
       meet('malai', 'pakkhlong-market', ['พบป้ามาลัยที่ปากคลองตลาด', 'Meet Pa Malai at the flower market'], [
         ['malai', 'ร้อยพวงมาลัยมาห้าสิบปี ไม่เคยรู้ว่าปลายทางเป็นใคร', 'Fifty years I’ve strung these. I never learn where they go.'],
-        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'This one I know. A boy ordered it. He’s marrying this morning. He’s short of money.'],
+        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'I know this one. A boy ordered it. He marries this morning. He’s broke.'],
         ['malai', 'ฉันบอกว่าลดราคา ...ร้อยเปอร์เซ็นต์', 'I told him there’s a discount. ...A hundred per cent.', { act: 'give' }],
       ], { scene: { hour: 4.4 } }), // prettier-ignore
       ride('scooter', 'pakkhlong-road', { as: 'jasmine' }),
@@ -313,7 +313,7 @@ export default [
         ['euang', 'เอ้า เริ่ม', 'Ready? Go.', { wait: 1.4 }],
       ], { scene: { cast: { euang: null, tonkhao: [1.4, 0.8, 230, 'stand'] } } }), // prettier-ignore
       choose(['euang', 'มาจากกรุงเทพฯ แดนไกล เอาอะไรมาอวด', 'You’ve come from the city, so what have you got?'], ['มีแต่พัดเก่าหนึ่งเล่ม กับรถที่ปวดเข่า', 'One fan and a tuk-tuk that’s falling to bits.', { set: { a: 0 } }], ['มีตุ๊กตุ๊กบินได้หนึ่งคัน กับกาแฟหมดหนึ่งขวด', 'A tuk-tuk that flies and an empty coffee pot.', { set: { a: 1 } }]), // prettier-ignore
-      choose(['euang', 'คนหนุ่มสาวสมัยนี้ ไม่มีเวลาฟัง', 'You young ones today have no time for a song.'], ['ฟังอยู่นี่ไง ถึงได้นั่งจนขาชา', 'I’ve sat here and listened till both my legs hurt.', { set: { b: 0 } }], ['ก็เพลงมันยาว แต่ฟังแล้วยังอยากฟังต่ออีกครั้ง', 'We’d stay to the end if it weren’t quite so long.', { set: { b: 1 } }]), // prettier-ignore
+      choose(['euang', 'คนหนุ่มสาวสมัยนี้ ไม่มีเวลาฟัง', 'You young ones today have no time for a song.'], ['ฟังอยู่นี่ไง ถึงได้นั่งจนขาชา', 'I’ve sat and I’ve listened till both my legs hurt.', { set: { b: 0 } }], ['ก็เพลงมันยาว แต่ฟังแล้วยังอยากฟังต่ออีกครั้ง', 'We’d stay to the end if it weren’t quite so long.', { set: { b: 1 } }]), // prettier-ignore
       choose(['euang', 'แล้วพัดเล่มนี้ จะคืนใครดี ว่ามา', 'So whose is this fan, then? Come on, who’s to say?'], ['ของคนที่โบกแล้ว ลมมันรู้จักหน้า', 'It’s hers whom the wind knows, and always obeys.', { set: { c: 1 } }], ['ของแม่ครับ ของแม่ค่ะ ของแม่เถอะนะ', 'It’s yours. It’s all yours. Please just take it away.', { set: { c: 1 } }]), // prettier-ignore
       say(
         ['euang', '...ใครสอน', '...Who taught you that?'],
