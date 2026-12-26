@@ -2,6 +2,7 @@
 //   collect.js   what is known about a cell        rules.js   what stands where (in worker.js)      catalog.js, models/   the things
 //   pile.js      draws them all                    signs.js   signs with words of their own         signals.js            traffic lights
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
+//   fumes.js     smoke and steam                   stead.js   for the furniture of Bangkok's hand-made districts
 import { cells, S, Q, alt } from '../../engine.js';
 import { hooks, later } from '../../hooks.js';
 import { land } from '../../land/index.js';
@@ -15,6 +16,7 @@ import * as sheet from './sheet.js';
 import * as signs from './signs.js';
 import * as signals from './signals.js';
 import * as stalls from './stalls.js';
+import * as fumes from './fumes.js';
 import { collect } from './collect.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
@@ -40,6 +42,7 @@ export function init() {
     pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
     signals.init();
     stalls.init();
+    fumes.init();
     ready = true;
   });
 }
@@ -58,6 +61,7 @@ export function update(eye) {
   signs.update(eye);
   signals.update(eye);
   stalls.update();
+  fumes.update(eye);
   if (busy || !waiting.size || alt() > 1200) return;
   let best = null,
     near = REACH();
