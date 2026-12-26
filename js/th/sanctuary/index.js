@@ -6,6 +6,7 @@ import { elephant, naga } from '../kit/figures.js';
 import { bench } from '../kit/parts.js';
 import { shed } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
+import { lagoon, scaffold, weather, workshops } from './shore.js';
 import { being, carved, coffers, gabled, plain, storey, tip, trunk, wing, DARK, PALE, TEAK } from './wood.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, round } = Math;
@@ -16,21 +17,25 @@ const ARMS = [[0, 36, 17], [90, 44, 20], [180, 36, 17], [270, 44, 20]]; // prett
 const spin = (t, x, z) => { const a = (t * PI) / 180; return [x * cos(a) + z * sin(a), -x * sin(a) + z * cos(a)]; }; // prettier-ignore
 
 export function build(P) {
+  P.skin(weather(P));
   P.flood(0xffd9a0, 1, 70);
   const figures = [[], [], [], []], columns = [], // prettier-ignore
     put = (pose, t, x, y, z, turn = 0, size = 2) => { const [a, b] = spin(t, x, z); figures[pose].push([a, y, b, t + turn, size]); }; // prettier-ignore
 
   // ---- the plinth and the way up on all four sides ----
-  P.part('plinth', { near: 260, close: 12 }, (g) => {
+  P.part('plinth', { near: 260, close: 8 }, (g) => {
     const plan = []; // the outline of the cross
     for (const [t, L, W] of ARMS) { const w = W / 2 + 1.6; plan.push(spin(t, -w, L + 1), spin(t, w, L + 1)); const n = ARMS[(ARMS.findIndex((a) => a[0] === t) + 1) % 4]; plan.push(spin(t, w, n[2] / 2 + 1.6)); } // prettier-ignore
     carved(g, DARK, { age: 0.5 }).courses(plan, [[0.5, 0], [0.5, 0.35], [0.25, 0.5], [0.25, 0.9], [0.05, 1.1], [0.05, 1.7], [0.35, 1.95], [0.45, 2.15], [0.45, F]], { lid: false }); // prettier-ignore
     g.ink('teak', 0x8a6242, { age: 0.3, q: 1 }).flat(plan, F);
-    for (const [t, L, W] of ARMS)
-g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // prettier-ignore
-    // elephants of wood beside the long axis
-    for (const t of [90, 270]) for (const s of [-1, 1]) g.push().turn(t).at(s * 7.6, 0, 50, 0, 1, (g) => { carved(g, DARK).box(0, 0, 0, 2.6, 0.9, 4.4); if (!g.fine) return carved(g, PALE).box(0, 1.6, 0, 1.6, 2.0, 3); g.at(0, 0.9, 0, 0, 1, (g) => elephant(g, 2.7, { skin: 'carving', colour: PALE, trunk: 'up', o: { age: 0.35 } })); }).pop(); // prettier-ignore
   });
+  // the stairs between their nagas; elephants of wood beside the long axis
+  ARMS.forEach(([t, L, W], i) =>
+    P.part('stair ' + (i + 1), { near: 200, close: 10 }, (g) => {
+      g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // prettier-ignore
+      if (t % 180) for (const s of [-1, 1]) g.push().turn(t).at(s * 7.6, 0, 50, 0, 1, (g) => { carved(g, DARK).box(0, 0, 0, 2.6, 0.9, 4.4); if (!g.fine) return carved(g, PALE).box(0, 1.6, 0, 1.6, 2.0, 3); g.at(0, 0.9, 0, 0, 1, (g) => elephant(g, 2.7, { skin: 'carving', colour: PALE, trunk: 'up', o: { age: 0.35 } })); }).pop(); // prettier-ignore
+    }),
+  );
 
   // ---- the arms: a high nave between two rows of trunks, lower sides, walls of carved boards with tall windows ----
   for (const [i, [t, L, W]] of ARMS.entries()) {
@@ -213,7 +218,7 @@ g.push().turn(t).at(0, 0, L + 1.4, 0, 1, (g) => stair(g, W * 0.42)).pop(); // pr
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(0, 45 + i * 90, s * 2.9, F + 16, C * 1.24 + 0.5, 0, 3.4); // prettier-ignore
 
   P.copies('trunk', { near: 70, close: 16, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
-  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 60, close: 14, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
+  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 55, close: 9, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
   grounds(P);
 }
 
@@ -229,7 +234,7 @@ function stair(g, w) {
 }
 function grounds(P) {
   P.part('court', { near: 200, close: 0, solid: false }, (g) => {
-    P.paving(g, [[-56, -22], [-20, -44], [20, -44], [58, -22], [58, 22], [28, 52], [-28, 52], [-56, 22]], { mat: 'slabs', colour: 0xa89a86, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
+    P.paving(g, [[-58, -20], [-20, -44], [20, -44], [58, -22], [58, 20], [30, 48], [14, 54], [-28, 54], [-58, 50]], { mat: 'slabs', colour: 0xa89a86, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
   });
   // where the carvers work: a long roof, trunks, beams, figures half done
   P.part('workshop', { near: 120, close: 16 }, (g) => {
@@ -261,10 +266,13 @@ function grounds(P) {
       g.ink('lamp', 0xfff0d8).box(0, 3.4, 0, 0.12, 0.06, 28, { under: true });
     });
   });
+  scaffold(P);
+  workshops(P);
+  lagoon(P);
   P.part('benches', { near: 60, close: 16 }, (g) => {
     for (const [x, z, t] of [[-16, 50, 180], [16, 50, 180], [46, 30, 225], [52, -16, 270], [-50, -16, 90], [18, -42, 0], [-18, -42, 0]]) g.at(x, 0.05, z, t, 1, (g) => bench(g, 2)); // prettier-ignore
   });
-  for (const [k, x, z, h] of [['fig', -60, 24, 13], ['frangipani', -22, 29, 5], ['frangipani', 24, 30, 5], ['tamarind', 38, 44, 11], ['coconut', -50, -30, 12], ['coconut', -46, -36, 10], ['coconut', 48, -34, 12], ['mango', 46, 44, 9], ['frangipani', -25, -28, 5], ['frangipani', 26, -28, 5], ['coconut', 56, 34, 13], ['rain', -30, 62, 14]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
+  for (const [k, x, z, h] of [['fig', -60, 24, 13], ['frangipani', -22, 29, 5], ['frangipani', 24, 30, 5], ['tamarind', 38, 44, 11], ['coconut', -50, -30, 12], ['coconut', -46, -36, 10], ['coconut', 48, -34, 12], ['mango', 46, 44, 9], ['frangipani', -25, -28, 5], ['frangipani', 26, -28, 5], ['coconut', 56, 34, 13], ['rain', 26, 66, 14], ['fig', 10, 90, 12], ['coconut', -8, 88, 12], ['coconut', -100, 100, 11], ['coconut', -112, 90, 13], ['coconut', -122, 50, 12], ['frangipani', -70, 100, 5], ['frangipani', -20, 94, 5], ['tamarind', -122, 30, 10], ['rain', -104, 4, 13]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
   for (const [t, L] of ARMS) {
     const [x, z] = spin(t, 0, L + 8);
     P.lamp(x, 3.4, z, 0.7, 0xffd8a0);

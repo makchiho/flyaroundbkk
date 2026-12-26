@@ -231,7 +231,7 @@ export class Place {
     this.later(() =>
       this.run(build(this), () => {
         const { pads = [], clear = [] } = this.spec,
-          c = [...pads.flatMap((p) => p.poly || [[p.x - p.r, p.z - p.r], [p.x + p.r, p.z + p.r]]), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+          c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
           x = c.map((p) => p[0]),
           z = c.map((p) => p[1]);
         this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
