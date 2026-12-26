@@ -10,6 +10,8 @@ import { hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
+import POINTS from './points.js';
+import { standing } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
 import { who as cast, whereabouts } from './cast.js';
@@ -48,7 +50,9 @@ export const W = {
     if (typeof name !== 'string') return name;
     const p = P[name];
     if (!p) return { ...me, h: 0 };
-    return (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2] });
+    const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
+    if (s.point) point(s, p);
+    return s;
   },
   path(names, ride, f) {
     const out = [];
@@ -104,6 +108,17 @@ export const W = {
   done: () => W.saved?.(),
 };
 const spots = {};
+/** where the builder of a famous place has put it, as soon as that place stands */
+function point(s, p) {
+  const [place, id] = s.point.split('/'),
+    o = standing.get(place),
+    q = o?.rows.points.find((q) => q.id === id);
+  if (!q) return;
+  const [E, N] = toCountry(...o.toScene(q.x, q.z));
+  if (hypot(E - p[0], N - p[1]) < 700) ((s.E = E), (s.N = N));
+  else console.warn('mission place far from its point', s.point, E | 0, N | 0);
+  s.point = null;
+}
 let pin = null,
   sun = null,
   since = 0;
@@ -199,7 +214,7 @@ function actor(id, place, o = {}) {
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits ? 0.45 : undefined, mute: true }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits ? 0.45 : undefined, mute: !o.own, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) a.tall = 0.5;
   }
   return a;
@@ -497,15 +512,21 @@ export function ease(run, dt) {
   } else if (s.do === 'fly' && play.mode === 'drive' && play.ride?.id === 'tuktuk' && (run.m.up = (run.m.up ?? 0) + dt) > 1.4)
     play.enter('fly', {});
 }
-export const crowd = { actors, cars, movers };
-/** Where the people of the story are just now, when no mission is on: they can be met */
-export function daily(hour, range = 60) {
-  return (id) => {
-    const w = whereabouts(id, hour);
-    if (!w || !P[w.place]) return null;
-    const p = W.at(w.place);
-    return hypot(p.E - me.E, p.N - me.N) < range ? { ...w, E: p.E, N: p.N, yaw: p.yaw } : null;
-  };
+/** The people of the story go about their day when no mission is on: whoever has been met can be met again, at the same place and hour in
+ *  every player's town. ids: whom one knows; once a second is enough */
+export function life(ids, hour) {
+  for (const id of ids) {
+    const w = whereabouts(id, hour),
+      p = w && P[w.place] ? W.at(w.place) : null,
+      far = p ? hypot(p.E - me.E, p.N - me.N) : 1e9,
+      was = actors.get(id);
+    if (was && was.place === w?.place && far < 180) continue;
+    if (was && hypot(was.E - me.E, was.N - me.N) > 25) actor(id, null);
+    const [x, z] = far < 140 ? toScene(p.E, p.N) : [0, 0];
+    if (far > 140 || actors.has(id) || !solid.ready(x, z)) continue;
+    const a = actor(id, w.place, { yaw: p.yaw, pose: w.doing, own: true });
+    a.place = w.place;
+  }
 }
 export async function init(c) {
   ctx = c;

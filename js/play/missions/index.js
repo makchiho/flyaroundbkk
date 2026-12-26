@@ -10,7 +10,8 @@ import { W, me } from './world.js';
 import { Run } from './engine.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
-import { who } from './cast.js';
+import { who, CAST } from './cast.js';
+import { clock } from '../online/clock.js';
 import ITEMS, { thing, from } from './items.js';
 const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
 let ctx = null,
@@ -30,6 +31,7 @@ export const story = {
     const m = mission[id];
     if (!m || (!again && !book.open(m))) return false;
     if (run) end();
+    else world.clear(); // whoever stood about here is wanted on the stage
     const left = !again && book.s.at?.id === id ? book.s.at : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
@@ -118,12 +120,25 @@ export async function init(c) {
     world.hands(input, !!run && !run.over && (run.ui.wide || s?.do === 'cook' || !!run.ui.card));
   };
 }
+// whom one has met: they and their places are in the stories that are done
+let met = [],
+  metAt = -1;
+function known() {
+  const n = Object.keys(book.done).length;
+  if (n !== metAt) {
+    metAt = n;
+    const seen = new Set(MISSIONS.filter((m) => book.done[m.id]).flatMap((m) => [m.who, ...m.steps.flatMap((s) => Object.keys((s.spec ?? s.scene)?.cast ?? {}))])); // prettier-ignore
+    met = Object.keys(CAST).filter((id) => seen.has(id));
+  }
+  return met;
+}
 // whoever stands at the beginning of a story: walk up to them and it begins
 let next = [],
   asked = 0;
 function board(dt) {
   if ((asked -= dt) > 0) return;
   asked = 1;
+  if (play.mode !== 'fly') world.life(known(), clock.hour());
   const old = next;
   next = play.mode === 'map' ? [] : book.next().filter((m) => !m.self && far(m) < 4000).slice(0, 6); // prettier-ignore
   for (const m of old) if (!next.includes(m)) (play.spot('story/' + m.id), drop(m));

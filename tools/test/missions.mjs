@@ -1,6 +1,6 @@
 // Plays every mission of js/play/missions/ from start to end without a picture, every answer once, with everything that can go wrong going
 // wrong, and checks what is said and where: node tools/test/missions.mjs [part of an id] [--times]
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { MISSIONS, mission, Book, LINES } from '../../js/play/missions/book.js';
 import { NEW } from '../../js/play/missions/save.js';
 import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
@@ -10,6 +10,7 @@ import { flatten, width } from '../../js/play/missions/steps.js';
 import { Run } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
+import POINTS from '../../js/play/missions/points.js';
 import WAYS from '../../js/play/missions/ways.js';
 import { play, World } from './robot.mjs';
 const LEGS = JSON.parse(readFileSync(new URL('./missions-legs.json', import.meta.url))),
@@ -132,6 +133,14 @@ if (process.argv.includes('--cues')) {
     }
   for (const k of Object.keys(of).sort()) console.log(k.padEnd(16), [...of[k]].join(' '));
   process.exit(0);
+}
+
+// points of the famous places: those that are here must have them
+for (const [name, point] of Object.entries(POINTS)) {
+  const [place, id] = point.split('/');
+  if (!P[name]) bad('points.js', 'no place', name);
+  const f = new URL(`../../js/th/${place}/index.js`, import.meta.url);
+  if (existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
 }
 
 // ---- played ----
