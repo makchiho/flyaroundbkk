@@ -16,6 +16,9 @@ import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { carried, theirs } from './way.js';
 import * as bed from './bed.js';
+import * as grade from './grade.js';
+import * as crossing from './crossing.js';
+import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
@@ -47,53 +50,40 @@ export function ask(what, m = {}) {
 const tell = (e) => console.error('transit', e.stack || e);
 
 // ---- heights of the rails ----
-// The files hold them where the land is surveyed. Otherwise the land is levelled out over some hundred metres on the spot.
-const KNOT = 100,
-  OVER = 0.62; // rails above the ground
+// The worker reads them from the land (grade.js), a stretch at a time; until they are there the land seen on the page stands in.
 const grades = new WeakMap(),
   P = [0, 0, 0, 0, 0];
-function knot(line, i) {
+const table_ = (line) => {
   let g = grades.get(line);
-  if (!g) grades.set(line, (g = new Float32Array(Math.ceil(line.len / KNOT) + 2).fill(NaN)));
-  if (g[i] === g[i]) return g[i];
-  let h = 0,
-    w = 0;
-  for (let k = -4; k <= 4; k++) {
-    const s = Math.max(0, Math.min(line.len, (i + k * 0.75) * KNOT));
-    line.course.at(s, P);
-    const q = 5 - Math.abs(k);
-    h += q * land.at(P[0] - O.x, -P[1] - O.z);
-    w += q;
-  }
-  return (g[i] = h / w);
-}
+  if (!g) grades.set(line, (g = new Float32Array(Math.ceil(line.len / grade.KNOT) + 2).fill(NaN)));
+  return g;
+};
+const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
-  const bare = line.hand.bare;
-  if (bare && s > bare - 100) {
-    // flush with the ground that others have laid there
-    line.course.at(s, P);
-    const low = land.at(P[0] - O.x, -P[1] - O.z) + line.hand.low,
-      t = Math.min(1, (s - bare + 100) / 100);
-    return t < 1 ? low * t + (1 - t) * usual(line, s) : low;
-  }
-  if (line.hand.high) {
-    const [a, b] = line.hand.rails,
-      t = Math.max(0, 1 - Math.max(a - s, s - b, 0) / 100),
-      k = t * t * (3 - 2 * t);
-    return k ? line.hand.high * k + usual(line, s) * (1 - k) : usual(line, s);
-  }
-  return usual(line, s);
+  const g = table_(line),
+    h = (i) => (g[i] === g[i] ? g[i] : landAt(line, Math.min(line.len, i * grade.KNOT)));
+  h.land = landAt;
+  return grade.railTop(line, s, h);
 }
-function usual(line, s) {
-  const c = line.course;
-  if (c.h) return c.at(s, P)[4];
-  const x = Math.max(0, Math.min(line.len, s)) / KNOT,
-    i = Math.floor(x),
-    t = x - i,
-    a = knot(line, i),
-    b = knot(line, i + 1);
-  return a + (b - a) * t * t * (3 - 2 * t) + line.raised(s) + OVER;
+const graded = (line, a, b) => {
+  const g = table_(line);
+  for (let i = Math.max(0, Math.floor(a / grade.KNOT)); i <= Math.min(g.length - 1, Math.ceil(b / grade.KNOT)); i++)
+    if (g[i] !== g[i]) return false;
+  return true;
+};
+const asking = new Set();
+function level(line, a, b) {
+  const g = table_(line),
+    BIT = 20; // knots in one go
+  for (let k = Math.floor(Math.max(0, a) / grade.KNOT / BIT); k * BIT * grade.KNOT <= Math.min(b, line.len); k++) {
+    const key = line.id + ' ' + k;
+    if (g[k * BIT] === g[k * BIT] || asking.has(key)) continue;
+    asking.add(key);
+    ask('grade', { line: line.id, from: k * BIT, to: Math.min(g.length, (k + 1) * BIT) })
+      .then((d) => g.set(d, k * BIT), tell)
+      .finally(() => asking.delete(key));
+  }
 }
 
 // ---- lines and what lies near ----
@@ -112,6 +102,7 @@ function survey(E0, N0) {
     }
     const s = l.course.near(E0, N0, SEEN + 400);
     if (s.length) near.lines.push([l, s]);
+    if (!l.city) for (let i = 0; i < s.length; i += 2) level(l, s[i] - 500, s[i + 1] + 500);
   }
 }
 const SEEN = 3000, // trains
@@ -159,7 +150,7 @@ function lay(E0, N0, high = 0) {
         if (d > r * 1.2) continue;
         const key = l.id + ' ' + i;
         keep.add(key);
-        if (d > r || wanted.has(key) || !owns(l, s)) continue;
+        if (d > r || wanted.has(key) || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
         // the viaducts of Bangkok are part of the city already
         if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
         list.push([d, key, () => lay1(key, l, i)]);
@@ -170,9 +161,19 @@ function lay(E0, N0, high = 0) {
         key = `${l.id} st ${q.i}`;
       if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
       keep.add(key);
-      if (d < r * 0.95 && !wanted.has(key) && owns(l, q.s) && !(old(q.E, q.N) && carried(l, q.s) === 'deck'))
+      if (
+        d < r * 0.95 &&
+        !wanted.has(key) &&
+        owns(l, q.s) &&
+        graded(l, q.s - 150, q.s + 150) &&
+        !(old(q.E, q.N) && carried(l, q.s) === 'deck')
+      )
         list.push([d - 100, key, () => put(key, l, q)]);
     }
+  }
+  for (const [d, key, make] of crossing.things(E0, N0, r)) {
+    keep.add(key);
+    if (make && d < r * 0.95 && !wanted.has(key)) list.push([d, key, make]);
   }
   // airfields are wide and flat, and seen from the air
   const wide = (small() ? 2500 : 4200) + Math.min(4000, high * 5);
@@ -191,6 +192,7 @@ function lay(E0, N0, high = 0) {
       houses.remove(k);
       solid.remove('transit ' + k);
       aloft.remove(k);
+      crossing.remove(k);
       tieList.delete(k);
       bed.remove(k);
     }
@@ -445,6 +447,8 @@ export async function init() {
   transit.stations = transit.lines.flatMap((l) => l.stations);
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
+  noise.init({ near, railTop });
+  crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
   afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
@@ -456,14 +460,21 @@ export async function init() {
   });
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
-  if (transit.play !== false) Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => parts.push(r.update), tell);
+  if (transit.play !== false)
+    Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
+      parts.push(r.update);
+      return import('./riders.js').then((q) => (q.init(), actors.push(q.draw), (transit.crowd = q.crowd)));
+    }, tell);
 }
 /** the part of the page, see js/mods.js: the page need not wait for it */
-export const life = { init: (c) => void setTimeout(() => init().catch(tell), c?.still ? 0 : 1500), update: (dt, eye) => update(dt, eye) };
+export const life = {
+  init: (c) => void setTimeout(() => init().catch(tell), c?.still ? 0 : 1500),
+  update: (dt, eye) => update(dt, eye),
+};
 let turnOf = 0,
   held = null;
 /** the time of this frame, for who moves before the picture does */
-export const hold = () => (held = transit.time());
+export const hold = () => (held ??= transit.time());
 export function update(dt, eye) {
   if (!transit.ready) return;
   const t = held ?? transit.time(),
@@ -473,11 +484,14 @@ export function update(dt, eye) {
   if (turnOf++ % 6 === 0) {
     lay(E0, N0, eye.y);
     bed.update(!flying);
+    crossing.mind(eye);
   }
   held = null;
   for (const f of parts) f(dt, eye, t);
   begin(eye);
   trains(eye, t);
+  crossing.draw(eye, t);
+  noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
   transit.stat.planes = aloft.update(eye, t);
@@ -490,14 +504,22 @@ export function renew() {
   worker?.terminate();
   worker = null;
   waiting.clear();
+  asking.clear();
   flying = 0;
   for (const p of pools.values()) p?.drop();
   pools.clear();
-  for (const k of wanted.keys()) (way.remove(k), houses.remove(k), aloft.remove(k), solid.remove('transit ' + k), tieList.delete(k), bed.remove(k));
+  for (const k of wanted.keys())
+    (way.remove(k),
+      houses.remove(k),
+      aloft.remove(k),
+      crossing.remove(k),
+      solid.remove('transit ' + k),
+      tieList.delete(k),
+      bed.remove(k));
   wanted.clear();
 }
 /** everything asked for has arrived: for pictures */
-export const settled = () => transit.ready && !waiting.size && !flying;
+export const settled = () => transit.ready && !waiting.size && !flying && !asking.size;
 export const count = () => ({
   many: tally(),
   way: way.tris,

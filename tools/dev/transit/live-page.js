@@ -94,3 +94,30 @@ T.field = async (id, o = {}) => {
   await T.stand(e, n, o.up ?? 2, 90 - (r.dir * 180) / Math.PI - (o.turn || 0), o.pit, o.fov);
   T.free.h = f.top(e, n) + (o.up ?? 2);
 };
+// a level crossing: number i of a line, or the first with at least that rank; `before` seconds before the nose of a train comes there. The eye
+// stands `back` metres down the road and `left` of its middle, looking at the track, turned to the left
+T.cross = async (id, o = {}) => {
+  const l = await T.line(id),
+    { shut, what } = await import(new URL('js/th/transit/barrier.js', document.baseURI).href);
+  let i = o.i ?? l.cross.findIndex((q) => q[3] >= (o.rank ?? 3) && q[0] > (o.after ?? 0));
+  const q = what(l, i);
+  for (;;) {
+    const s = shut([l], q.s, T.clock);
+    if (s.next < 2) break;
+    T.clock += s.next === Infinity ? 20 : Math.max(0.5, s.next - 1);
+  }
+  T.clock += shut([l], q.s, T.clock).next - (o.before ?? 0);
+  const [e, n, a] = T.at(l, q.s, 0),
+    r = ((90 - a) * Math.PI) / 180 + q.turn,
+    b = o.back ?? 22,
+    v = o.left ?? 5;
+  await T.stand(
+    e - Math.cos(r) * b - Math.sin(r) * v,
+    n - Math.sin(r) * b + Math.cos(r) * v,
+    o.up ?? 1.7,
+    90 - (r * 180) / Math.PI - (o.turn || 0),
+    o.pit,
+    o.fov,
+  );
+  return { i, ...q };
+};

@@ -44,8 +44,12 @@ const HANDS = {
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
   south: { plain: ['Hua Hin'], moved: { 'Hua Hin': 221250 }, level: [219710] },
   // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
-  namtok: { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]],
-    straight: [119222, 119545, [-111067.701, 32395.958], [-111211.007, 32107.27], 60] },
+  namtok: {
+    rails: [119222, 119545],
+    high: 32.25,
+    slow: [[119200, 119560, 3]],
+    straight: [119222, 119545, [-111067.701, 32395.958], [-111211.007, 32107.27], 60],
+  },
 };
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
 
@@ -86,10 +90,15 @@ export class Line {
       [q.E, q.N] = p;
     }
   }
-  async load(read) {
-    return (this.asked ??= read(`rail-${this.id}.bin`).then((b) => {
+  // only where it runs, without its timetable
+  curve(read) {
+    return (this.drawn ??= read(`rail-${this.id}.bin`).then((b) => {
       this.course = Course.fromFile(this.at, this.n, b);
       if (this.hand.straight) this.course = this.course.straightened(...this.hand.straight);
+    }));
+  }
+  async load(read) {
+    return (this.asked ??= this.curve(read).then(() => {
       this.places();
       const R = RULES[this.id] || {
         H: CITY[this.kind],
@@ -195,7 +204,12 @@ export class Line {
 export async function readLines(read) {
   const { lines } = JSON.parse(new TextDecoder().decode(await read('rail.json')));
   const L = lines.map((m) => new Line(m));
+  // [metres along the line, angle to it in degrees, width, rank 0 path .. 5 main road], see pipeline/country/transit_cross.py
+  const cross = JSON.parse(new TextDecoder().decode(await read('cross.json')));
+  for (const l of L) l.cross = cross[l.id] || [];
   const by = Object.fromEntries(L.map((l) => [l.id, l]));
+  // what two lines have in common they cross in common; the owner comes first in the list
+  for (const l of L) if (l.shares) l.cross = [...by[l.shares[0]].cross.filter(([s]) => s < l.shares[1]), ...l.cross];
   // this one is walked from Saraburi, but its trains begin where it leaves the line to Ubon
   if (by.buayai) by.buayai.from = by.buayai.stations.find((q) => /แก่งคอย/.test(q.th))?.s ?? 0;
   return L;

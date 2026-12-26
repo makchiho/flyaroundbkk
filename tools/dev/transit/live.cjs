@@ -30,7 +30,17 @@ const setup = async () => {
     wait = (ms) => new Promise((r) => setTimeout(r, ms)),
     hand = { move: [0, 0], look: [0, 0] },
     T = { clock: tr.time(), hand };
-  Object.assign(window, { index, play, walk, solid, camera, tr, T, land: (await import(new URL('js/land/index.js', document.baseURI).href)).land, frame: await import(new URL('js/land/frame.js', document.baseURI).href) });
+  Object.assign(window, {
+    index,
+    play,
+    walk,
+    solid,
+    camera,
+    tr,
+    T,
+    land: (await import(new URL('js/land/index.js', document.baseURI).href)).land,
+    frame: await import(new URL('js/land/frame.js', document.baseURI).href),
+  });
   tr.time = () => T.clock;
   play.read = () => {
     const i = play.input;
@@ -96,7 +106,9 @@ const setup = async () => {
   };
   T.draw = async (n) => {
     if (T.free) {
-      const f = T.free, R = Math.PI / 180, c = E.camera;
+      const f = T.free,
+        R = Math.PI / 180,
+        c = E.camera;
       const aim = () => {
         const [x, z] = frame.toScene(f.e, f.n);
         c.position.set(x, f.h, z);
@@ -126,7 +138,13 @@ const setup = async () => {
         E.frame(k ? 0 : 0.016, C.t, C.d);
       }
     }
-    return { calls: E.stat.calls, tris: E.stat.tris, eye: E.camera.position.toArray().map((v) => +v.toFixed(1)), mode: play.mode, me: [play.me.x, play.me.y, play.me.z].map((v) => +v.toFixed(1)) };
+    return {
+      calls: E.stat.calls,
+      tris: E.stat.tris,
+      eye: E.camera.position.toArray().map((v) => +v.toFixed(1)),
+      mode: play.mode,
+      me: [play.me.x, play.me.y, play.me.z].map((v) => +v.toFixed(1)),
+    };
   };
 };
 const post = (path, body) =>
@@ -140,14 +158,27 @@ const post = (path, body) =>
     q.end(JSON.stringify(body));
   });
 // the files as they are now: the usual server lets the browser keep old ones
-const TYPE = { js: 'text/javascript', mjs: 'text/javascript', html: 'text/html', json: 'application/json', css: 'text/css', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', svg: 'image/svg+xml' },
+const TYPE = {
+    js: 'text/javascript',
+    mjs: 'text/javascript',
+    html: 'text/html',
+    json: 'application/json',
+    css: 'text/css',
+    png: 'image/png',
+    webp: 'image/webp',
+    jpg: 'image/jpeg',
+    svg: 'image/svg+xml',
+  },
   root = require('path').join(__dirname, '../../..');
 const files = () =>
   http
     .createServer((q, r) => {
       const f = root + decodeURIComponent(q.url.split('?')[0]).replace(/\.\./g, '');
       fs.readFile(f, (e, b) => {
-        r.writeHead(e ? 404 : 200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream', 'cache-control': /\.m?js$|html$|transit/.test(f) ? 'no-store' : 'max-age=9999' });
+        r.writeHead(e ? 404 : 200, {
+          'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream',
+          'cache-control': /\.m?js$|html$|transit/.test(f) ? 'no-store' : 'max-age=9999',
+        });
         r.end(q.method === 'HEAD' ? undefined : b);
       });
     })
@@ -160,20 +191,40 @@ const files = () =>
   if (what === 'profile') return console.log(await post('/profile', { js: rest }));
   if (what === 'reload') return console.log(await post('/reload', { at: o.at }));
   files();
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=6000'] }),
+  const b = await chromium.launch({
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+        '--js-flags=--max-old-space-size=6000',
+      ],
+    }),
     p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
   p.setDefaultTimeout(400000);
   let said = [];
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => {
     if (/GPU stall/.test(m.text())) return;
-    if (['error', 'warning'].includes(m.type()) || o.page) said.push(m.type() + ' ' + m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 500));
+    if (['error', 'warning'].includes(m.type()) || o.page)
+      said.push(
+        m.type() +
+          ' ' +
+          m
+            .text()
+            .replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1')
+            .slice(0, 500),
+      );
   });
   // read anew before every job, so that a change to them needs no new page
   const helpers = () => p.evaluate((c) => (0, eval)(`(()=>{${c}})()`), fs.readFileSync(__dirname + '/live-page.js', 'utf8'));
   const open = async (at = o.at) => {
     const t = Date.now();
-    await p.goto(o.page ? `http://localhost:${+o.port + 100}/${o.page}` : `http://localhost:${+o.port + 100}/index.html?still&n=1${o.full ? '' : '&lite'}&at=${at},160,0,25`);
+    await p.goto(
+      o.page
+        ? `http://localhost:${+o.port + 100}/${o.page}`
+        : `http://localhost:${+o.port + 100}/index.html?still&n=1${o.full ? '' : '&lite'}&at=${at},160,0,25`,
+    );
     await p.waitForFunction(() => document.title === 'ready');
     if (!o.page) {
       await p.evaluate(setup);
@@ -181,7 +232,10 @@ const files = () =>
     }
     return 'up after ' + ((Date.now() - t) / 1000).toFixed(0) + 's';
   };
-  let line = open().then((s) => fs.writeSync(1, s + "\n"), (e) => said.push('FAIL ' + e.message));
+  let line = open().then(
+    (s) => fs.writeSync(1, s + '\n'),
+    (e) => said.push('FAIL ' + e.message),
+  );
   http
     .createServer((q, r) => {
       let s = '';
@@ -198,7 +252,16 @@ const files = () =>
               await c.send('Profiler.enable');
               await c.send('Profiler.setSamplingInterval', { interval: 500 });
               await c.send('Profiler.start');
-              const e = await p.evaluate((js) => Promise.race([(0, eval)(`(async()=>{${js}})()`), new Promise((g) => setTimeout(() => g('25 s are over'), 25000))]), m.js[0]).catch((e) => e.message.slice(0, 300));
+              const e = await p
+                .evaluate(
+                  (js) =>
+                    Promise.race([
+                      (0, eval)(`(async()=>{${js}})()`),
+                      new Promise((g) => setTimeout(() => g('25 s are over'), 25000)),
+                    ]),
+                  m.js[0],
+                )
+                .catch((e) => e.message.slice(0, 300));
               const { profile: f } = await c.send('Profiler.stop'),
                 own = new Map(),
                 by = new Map(f.nodes.map((n) => [n.id, n]));
@@ -207,7 +270,13 @@ const files = () =>
                   k = `${n.functionName || '?'} ${n.url.split('/').slice(-3).join('/')}:${n.lineNumber + 1}`;
                 own.set(k, (own.get(k) || 0) + f.timeDeltas[i] / 1000);
               });
-              out.push(JSON.stringify(e), ...[...own].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => v.toFixed(0).padStart(7) + ' ms ' + k));
+              out.push(
+                JSON.stringify(e),
+                ...[...own]
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 30)
+                  .map(([k, v]) => v.toFixed(0).padStart(7) + ' ms ' + k),
+              );
             } else {
               const F = [];
               if (!o.page) await helpers();
@@ -225,12 +294,17 @@ const files = () =>
                 }
               }
               if (F.length)
-                execFileSync('python3', ['-c', `
+                execFileSync('python3', [
+                  '-c',
+                  `
 import sys,os
 from PIL import Image
 F=sys.argv[2:];I=[Image.open(f).convert('RGB') for f in F];w,h=I[0].size;k=min(2,len(I));c=Image.new('RGB',(w*k,h*((len(I)+k-1)//k)))
 for i,q in enumerate(I):c.paste(q,(i%k*w,i//k*h))
-c.save(sys.argv[1]);[os.remove(f) for f in F]`, m.out, ...F]);
+c.save(sys.argv[1]);[os.remove(f) for f in F]`,
+                  m.out,
+                  ...F,
+                ]);
             }
           } catch (e) {
             out.push('FAIL ' + e.message.slice(0, 700));

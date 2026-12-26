@@ -27,7 +27,11 @@ const each = (q, f) => {
       P = q.P,
       r = P[i + 6] + (q.K[k] === DECK ? 0 : REACH);
     for (let a = Math.floor((Math.min(P[i], P[i + 3]) - r) / G); a <= Math.floor((Math.max(P[i], P[i + 3]) + r) / G); a++)
-      for (let b = Math.floor((Math.min(P[i + 1], P[i + 4]) - r) / G); b <= Math.floor((Math.max(P[i + 1], P[i + 4]) + r) / G); b++)
+      for (
+        let b = Math.floor((Math.min(P[i + 1], P[i + 4]) - r) / G);
+        b <= Math.floor((Math.max(P[i + 1], P[i + 4]) + r) / G);
+        b++
+      )
         f(square(a, b), k);
   }
 };
