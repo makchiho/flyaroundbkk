@@ -5,13 +5,13 @@ import { image } from './images.js';
 import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
 const { max, min, round, hypot, abs } = Math;
 /** What is left of a hall w wide (x) and l long (z), its front towards +z: a plinth with steps, a floor of brick and turf, broken walls, stumps of two rows of columns, the altar.
- *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, stairs: how many in front, image: height of
+ *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, front: share of its height left of the front wall, image: height of
  *  a seated image left on the altar; ink: [plaster, grass, age, mat, colour] of the walls */
 export function* hallRuin(
   g,
   w,
   l,
-  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, ink = [0.35, 0.45] } = {}, // prettier-ignore
+  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, front = 1, ink = [0.35, 0.45] } = {}, // prettier-ignore
 ) {
   const r = dice(seed * 7 + 3), iw = w - 1.4 - thick, il = l - 1.6 - thick; // prettier-ignore
   old(g, 0.08, 0.6);
@@ -31,7 +31,7 @@ export function* hallRuin(
   const X = iw / 2, Z = il / 2, o = { low, wear: 0.08, cell: g.level ? 0.9 : 1.5 }; // prettier-ignore
   // slits between the piers let in light instead of windows
   const slits = (n) => (windows ? Array.from({ length: n }, (_, i) => [-n * 1.4 + i * 2.8 + 1.2, -n * 1.4 + i * 2.8 + 1.6, 0.9]) : []); // prettier-ignore
-  yield* wallLine(g, [[-X, Z], [X, Z]], wall * lerp(0.7, 1.3, r()), thick, { seed: seed + 1, ...o, gaps }); // prettier-ignore
+  yield* wallLine(g, [[-X, Z], [X, Z]], front * wall * lerp(0.7, 1.3, r()), thick, { seed: seed + 1, ...o, gaps }); // prettier-ignore
   yield* wallLine(g, [[X, Z], [X, -Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 2, ...o, gaps: slits(4) }); // prettier-ignore
   yield* wallLine(g, [[X, -Z], [-X, -Z]], wall * lerp(0.7, 1.6, r()), thick, { seed: seed + 3, ...o, gaps: back ? gaps : [] }); // prettier-ignore
   yield* wallLine(g, [[-X, -Z], [-X, Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 4, ...o, gaps: slits(4) }); // prettier-ignore
