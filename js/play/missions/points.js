@@ -1,0 +1,21 @@
+// Places of the stories that lie in a famous place which somebody has built: while that place stands, its own point of interest is the
+// goal, so a mission stays right when the builder moves something. name in places.js: 'place/point', the two ids
+// of js/th/PLACE/index.js, written as the interface writes them
+export default {
+  'ayu-chai': 'chaiwatthanaram/prang',
+  'ayu-chai-wall': 'chaiwatthanaram/gallery',
+  'ayu-wall-mahathat': 'mahathat-ayutthaya/head',
+  'cnx-thaphae': 'tha-phae/gate',
+  'doi-naga': 'doi-suthep/stair',
+  'doi-terrace': 'doi-suthep/chedi',
+  'maeklong-stall': 'maeklong/mackerel',
+  'panyee-pitch': 'ko-panyee/pitch',
+  'phuket-clock': 'phuket-old-town/clock-tower',
+  'phuket-romanee': 'phuket-old-town/romanee',
+  'phuket-thalang': 'phuket-old-town/five-foot-way',
+  'railay-beach': 'railay/west',
+  'rung-doors': 'phanom-rung/doorways',
+  'rung-stairs': 'phanom-rung/bridge',
+  'sukho-chedi': 'sa-si/bell',
+  'sukho-pond': 'sa-si/islet',
+};

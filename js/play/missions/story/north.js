@@ -9,7 +9,7 @@ export default [
     after: ['bkk/board'],
     at: 'ayu-mahathat-gate',
     who: 'nid',
-    minutes: 8,
+    minutes: 15,
     online: { n: [1, 4], how: 'together' },
     items: ['ayutthaya'],
     gives: { baht: 700, car: 'bicycle', stamp: 'ayutthaya' },
@@ -47,8 +47,11 @@ export default [
         ['nid', 'ไม่ใช่สักกำแพง ...เดี๋ยว พลิกดูข้างหลัง มีตะไคร่น้ำ', 'None of them. ...Wait, turn it over. River moss.'],
         ['nid', 'ริมน้ำ วัดไชยวัฒนาราม ฝั่งโน้น', 'By the water. Wat Chaiwatthanaram, on the far bank.'],
       ),
-      go('ayu-pier', { by: ['bicycle', 'foot'], goal: ['ไปท่าเรือ', 'Ride to the landing'], r: 14 }),
-      ride('longtail', 'ayu-pier-water', { as: 'ayuboat' }),
+      leap('ayu-pier-water', {
+        by: 'longtail',
+        hour: 18,
+        title: ['ฝากจักรยานไว้ที่ท่า', 'Bicycles stay ashore', 'แม่น้ำเจ้าพระยา อยุธยา / the river at Ayutthaya'],
+      }),
       go('ayu-chai-water', { by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],
@@ -82,7 +85,7 @@ export default [
     after: ['north/brick'],
     at: 'lop-prang',
     who: 'yao',
-    minutes: 6,
+    minutes: 2,
     online: { n: [1, 4], how: 'together' },
     items: ['lopburi'],
     gives: { baht: 800, stamp: 'lopburi', outfit: 'monkey-shades' },
@@ -169,7 +172,7 @@ export default [
     after: ['north/spectacles'],
     at: 'lampang-platform',
     who: 'prasit',
-    minutes: 9,
+    minutes: 7,
     online: { n: [1, 4], how: 'together' },
     items: ['lampang'],
     gives: { baht: 1000, car: 'motorbike', stamp: 'khun-tan' },
@@ -239,7 +242,7 @@ export default [
         ],
       ),
       ride('motorbike', 'khuntan-yard', { as: 'trail' }),
-      go('khuntan-north', {
+      go('khuntan-far', {
         by: 'motorbike',
         r: 14,
         time: 330,
@@ -262,18 +265,18 @@ export default [
         ],
       }),
       hold(5, {
-        at: 'khuntan-north',
+        at: 'khuntan-far',
         r: 14,
         goal: ['กิ่งไม้ขวางราง ลากออก', 'A branch on the line. Drag it clear.'],
         bar: ['ลากกิ่งไม้', 'Dragging'],
       }),
       scene(
         {
-          at: 'khuntan-north',
+          at: 'khuntan-far',
           you: [0, 0, 180, 'lamp'],
           cast: {},
           shots: {
-            0: ['crane', 'you', 'khuntan-north', 1.6, 9],
+            0: ['crane', 'you', 'khuntan-far', 1.6, 9],
             1: ['cut', 'khuntan-platform', 'prasit'],
             3: ['close', 'prasit'],
           },
@@ -309,7 +312,7 @@ export default [
     after: ['north/whistle'],
     at: 'cnx-thaphae',
     who: 'dao',
-    minutes: 9,
+    minutes: 15,
     online: { n: [1, 4], how: 'together' },
     items: ['chiangmai'],
     gives: { baht: 1000, car: 'songthaew', stamp: 'doi-suthep' },
@@ -327,7 +330,7 @@ export default [
         all: true,
         by: 'songthaew',
         r: 15,
-        time: 260,
+        time: 520,
         goal: ['รับเพื่อนสามคน', 'Pick up three classmates'],
         music: 'city',
         talk: [['dao', 'รถแดงไม่มีป้าย ไม่มีเวลา มีแต่ความเข้าใจ', 'Red trucks have no stops and no timetable. Only understandings.']],
@@ -337,13 +340,13 @@ export default [
           'cnx-suandok': [['crowd', 'เข่าไม่ให้ขึ้น แต่ใจลากมา', 'My knees said no. I brought them anyway.']],
         },
       }),
-      go('doi-kruba', {
+      leap('doi-bend', { by: 'songthaew', hour: 5.2, title: ['ถนนขึ้นดอย', 'The road up the mountain', 'ตีห้าสิบสอง / 5.12 a.m.'] }),
+      go('doi-top', {
         by: 'songthaew',
         r: 18,
         goal: ['ขึ้นดอยสุเทพ อย่าให้ข้าวซอยหก', 'Up Doi Suthep. Mind the khao soi.'],
         carry: 'khaosoi',
-        time: 420,
-        hour: 5.2,
+        time: 250,
         talk: [
           [['crowd', 'โค้งหนึ่ง! ...สอง! ...เบา ๆ น้ำข้าวซอย!', 'Bend one! ...Two! ...Gently! The soup!', { at: 0.15 }]],
           [
@@ -408,6 +411,7 @@ export default [
         ['nawpaw', 'ถ้าเมฆลงมาถึงถนน อย่าแข่งกับมัน เปิดไฟแล้วไปช้า ๆ', 'If the cloud comes down to the road, don’t race it. Lights on, go slow.'],
       ], { scene: { hour: 5.6, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'pai-bridge', { as: 'mailtruck' }),
+      leap('pai-road-low', { by: 'pickup', hour: 6.1, title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'] }),
       go('pai-road-end', {
         by: 'pickup',
         r: 18,
@@ -512,7 +516,7 @@ export default [
     after: ['north/shoe', 'north/mailbag'],
     at: 'nan-loom',
     who: 'kham',
-    minutes: 8,
+    minutes: 19,
     online: { n: [1, 4], how: 'versus' },
     items: ['nan'],
     gives: { baht: 1500, car: 'saleng', outfit: 'scarf-clouds', stamp: 'nan', clue: 'north' },

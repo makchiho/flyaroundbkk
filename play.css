@@ -331,7 +331,7 @@
   transition-duration: 1.4s;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-mini, .h-turn, .h-line) {
+#hud.air > :not(.h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card) {
   display: none;
 }
 
