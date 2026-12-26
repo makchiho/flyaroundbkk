@@ -213,7 +213,7 @@ function loom() {
     for (const y of [0.62, 1.45]) s.to(x, y, 0).box(0.06, 0.06, 1.45, WOOD);
   }
   for (const z of [-0.62, 0.62]) s.to(0, 0.72, z).box(1.2, 0.07, 0.07, WOOD);
-  return s.to(0, 0.76, -0.35).box(0.95, 0.012, 0.5, TINT).to(0, 0.77, 0.25).box(0.95, 0.006, 0.7, WHITE).to(0, 1, -0.05).box(1.1, 0.22, 0.03, PALE); // prettier-ignore
+  return s.to(0, 0.76, -0.35).box(0.95, 0.012, 0.5, TINT).to(0, 0.77, 0.25).box(0.95, 0.006, 0.7, WHITE).to(0, 0.93, -0.2).box(1.1, 0.2, 0.03, PALE); // prettier-ignore
 }
 function birdcage() {
   const s = S().lathe([[0.02, 0], [0.14, 0.01], [0.15, 0.03]], 14, WOOD); // prettier-ignore

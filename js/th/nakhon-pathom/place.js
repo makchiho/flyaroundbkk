@@ -1,0 +1,19 @@
+export const place = {
+  id: 'nakhon-pathom',
+  name: 'Phra Pathom Chedi',
+  local: 'พระปฐมเจดีย์',
+  lon: 100.060113,
+  lat: 13.819672,
+  yaw: 171.6, // the great stair looks north, to the railway station
+  level: 6.6, // the streets round it: the radar took the chedi itself for a hill
+  reach: 6000,
+  pads: [{ x: 0, z: 0, r: 114, y: 0, soft: 16 }],
+  // prettier-ignore
+  clear: [
+    [[0, 90], [27, 86], [52, 73], [73, 53], [86, 28], [90, 0], [86, -28], [73, -53], [52, -73], [27, -86], [0, -90], [-27, -86], [-52, -73], [-73, -53], [-86, -28], [-90, 0], [-86, 28], [-73, 53], [-52, 73], [-27, 86]],
+    [[-24, 80], [24, 80], [24, 114], [-24, 114]],
+  ],
+  replaces: ['Phra Pathom Chedi', 'พระปฐมเจดีย์', 'องค์พระปฐมเจดีย์'],
+  about:
+    'With 120 metres one of the tallest chedis in the world, a bell of brick under glazed tiles the colour of honey. Much older towers are hidden inside it. A round cloister with four halls runs about its foot.',
+};

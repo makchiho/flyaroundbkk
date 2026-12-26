@@ -17,7 +17,7 @@ export function menu(api) {
   root.setAttribute('data-t-label', 'menu');
   let open = false,
     now = '';
-  const WORDS = ['resume', 'map', 'jobs', 'passport', 'garage', 'wardrobe', 'together', 'photo', 'sky', 'settings', 'overview'];
+  const WORDS = ['resume', 'map', 'stories', 'jobs', 'passport', 'garage', 'wardrobe', 'departures', 'together', 'photo', 'sky', 'settings', 'overview']; // prettier-ignore
   const build = () => {
     nav.replaceChildren(
       ...WORDS.filter((w) => api.has(w)).map((w) => {
