@@ -39,7 +39,7 @@ export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
   more: null, // a smaller line below it
-  marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, name }]
+  marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, at: a place's id, name: words, or whose it is }]
   route: null, // { E, N, by }: draw the way there
   clock: null, // { left, of }: seconds
   meters: [], // [{ id, th, en, v: 0..1, bad }]
@@ -287,7 +287,7 @@ export class Run {
     if (s.carry) {
       const load = (m.load ??= { v: 0 }),
         limit = 3.1 + 0.4 * this.tries,
-        felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 2.7 ? 5.4 : 0; // walking is safe, running is not
+        felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 4.4 ? 5.4 : 0; // walking is safe, running is not (js/play/walk.js: 3.4 with a key held, 6.4 at a run)
       load.v = cl(load.v + max(0, felt - limit) * 0.085 * dt + (W.me.bump ?? 0) * 0.35);
       ui.meters.push({ id: 'spill', th: 'หก', en: 'Spilled', v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');
@@ -315,8 +315,9 @@ export class Run {
   }
 
   // ---- small helpers for the steps ----
-  mark(p, kind, r, name, h) {
-    this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, r, kind, name });
+  // name: words in both languages, or somebody's id when kind is 'who' or 'rival'. at: the place's id, for whoever wants to know
+  mark(p, kind, r, at, h, name = null) {
+    this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, r, kind, at, name });
   }
   /** Is everybody (or anybody) of the party there? */
   there(p, r, s) {
@@ -332,7 +333,7 @@ export class Run {
     else {
       const R = RIDES[want];
       this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
-      if (at) this.mark(at, 'ride', 3, null);
+      if (at) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
       else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
     }
     return false;
@@ -392,7 +393,7 @@ export const DO = {
         d = gap(W.me, p);
       m.p = 1 - d / (farther(m, d) || 1);
       if (W.me.ride && fits(s.kind, W.me.ride)) return true;
-      run.mark(p, 'ride', 3, s.at);
+      run.mark(p, 'ride', 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       run.ui.route = { E: p.E, N: p.N, by: 'foot' };
       run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get into the ${RIDES[s.kind].en}`];
     },
@@ -413,20 +414,25 @@ export const DO = {
       if (!run.aboard(s)) return;
       const p = W.at(s.to),
         g = G[m.n];
-      m.p = G.length ? (m.n + 0.01) / (G.length + 1) : 1 - gap(W.me, p) / (farther(m, gap(W.me, p)) || 1);
+      // how far along the whole way, gate after gate
+      if (G.length && (m.on !== m.n || m.near === undefined)) ((m.on = m.n), (m.near = gap(W.me, g ? W.at(g[0]) : p)));
+      m.p = G.length
+        ? (m.n + cl(1 - gap(W.me, g ? W.at(g[0]) : p) / (m.near || 1), 0, 0.99)) / (G.length + 1)
+        : 1 - gap(W.me, p) / (farther(m, gap(W.me, p)) || 1);
       if (g) {
         const q = W.at(g[0]),
           h = g[1] ?? 40,
           r = (g[2] ?? 45) + 10 * run.tries;
         run.mark(q, 'gate', r, g[0], h);
         if (G[m.n + 1]) run.mark(W.at(G[m.n + 1][0]), 'gate', G[m.n + 1][2] ?? 45, G[m.n + 1][0], G[m.n + 1][1] ?? 40);
+        if (W.me.auto) ui.goal = ['จับแฮนด์ไว้', 'Take the handlebars']; // nobody is holding it
         ui.more = [`อีก ${G.length - m.n}`, `${G.length - m.n} to go`];
         // a gate one has flown past counts as missed only when it was far off; being kind keeps the flow
         if (gap(W.me, q) < r && (s.free || abs(W.me.up - h) < r)) (m.n++, W.cue('gate'));
       }
       if (!s.strict || !g) {
         run.mark(p, 'go', s.r ?? 45, s.to, s.h);
-        ui.route = g ? null : { E: p.E, N: p.N, by: 'fly' };
+        ui.route = null; // no streets up here: the lanterns show the way
         const low = s.h === undefined || W.me.up < s.h + 15;
         return !g && run.there(p, s.r ?? 45, s) && low && (!s.stop || W.me.v < 2);
       }
@@ -498,7 +504,7 @@ export const DO = {
       if (!M || !run.aboard(s)) return;
       const d = hypot(M.out[0] - W.me.E, M.out[1] - W.me.N),
         near = s.near ?? 14;
-      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'rival', near, null);
+      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'rival', near, null, 2, s.whom);
       m.held = cl((m.held ?? 0) + (d < near ? dt / (s.hold ?? 2.5) : -dt / 4));
       ui.meters.push({ id: 'gap', th: 'ทันแล้ว', en: 'Alongside', v: m.held });
       ui.more = [`ห่าง ${d | 0} ม.`, `${d | 0} m away`];
@@ -515,7 +521,7 @@ export const DO = {
         M = moved(run, s, m, dt);
       if (!M || !run.aboard(s)) return;
       const d = hypot(M.out[0] - W.me.E, M.out[1] - W.me.N);
-      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'who', 6, null);
+      run.mark({ E: M.out[0], N: M.out[1], h: 2 }, 'who', 6, null, 2, s.whom);
       if (s.shy) {
         m.seen = cl((m.seen ?? 0) + (d < s.shy ? dt / 3 : -dt / 5));
         ui.meters.push({ id: 'seen', th: 'ใกล้ไป', en: 'Too close', v: m.seen, bad: true });
@@ -703,7 +709,7 @@ export const DO = {
         const p = W.where?.(s.who) ?? W.at(s.at),
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
-        run.mark(p, 'who', 2.4, s.at);
+        run.mark(p, 'who', 2.4, s.at, undefined, s.who);
         run.ui.route = { E: p.E, N: p.N, by: W.me.ride ? W.me.ride.name : 'foot' };
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;

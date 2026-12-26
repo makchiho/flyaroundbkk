@@ -175,7 +175,7 @@ void main() {
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
-  const vec3 GOLD = vec3(1., .66, .20);
+  const vec3 GOLD = vec3(1., .62, .165);
   vec3 gilt = mix(GOLD, vec3(.70, .38, .10), age * (.25 + .6 * n1.g));
   // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
   vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
@@ -377,6 +377,15 @@ void main() {
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
   vec3 V = normalize(uCam - vP), Rv = reflect(-V, Nw);
+  if (me > .5) {
+    // the engine's mirror of the sky ends in a hard line at the horizon, fit for glass and chrome. On leaf beaten by hand sky and land melt
+    // into each other, and clouds are no more than a brighter side
+    float blur = clamp(ro * 1.6, .2, 1.), dry = 1. - clamp(uWet * gWet * 1.5, 0., 1.);
+    vec3 F0 = mix(vec3(f0), alb, me), Fe = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - max(dot(V, Nw), 1e-3), 5.), up = normalize(vec3(Rv.x, max(Rv.y, .06), Rv.z));
+    vec3 soft = mix(textureLod(tSky, skyUv(up), 4.5 + 3. * blur).rgb, uGndCol * .75, smoothstep(.55 * blur, -.75 * blur, Rv.y));
+    soft = mix(soft, vec3(dot(soft, vec3(.3, .5, .2))) * vec3(1.06, 1., .9), .75); // the eye forgives gold no blue
+    c += (soft - envMap(Rv, clamp(ro, .05, 1.))) * Fe * ao * (1. - .8 * deep) * (1. - ro * .5) * dry;
+  }
   // gold sees more gold: what it mirrors from below is itself and the bright terrace, not a dark lawn
   c += me * (1. - deep) * ao * alb * alb * (uSkyCol * .30 + uSunCol * max(uSun.y, 0.) * .13) * smoothstep(.30, -.45, Rv.y);
 #ifndef WIN

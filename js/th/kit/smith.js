@@ -38,7 +38,7 @@ export class Smith {
     }
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground) : null;
+    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
     return this.out(g, { boxes, starts, asked, pools: this.P.pools, cover, sky: cover?.sky });
   }
   async part(k, level) {

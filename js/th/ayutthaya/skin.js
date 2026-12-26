@@ -1,0 +1,151 @@
+// How old brick, stucco and mown grass look in the plain of the old capital. The kit's own ruin is one red all over; here every brick was
+// fired a little differently, rain has blackened what lies open to it, the sun has bleached the rest, and salt creeps up from the ground.
+// Runs in the shader of the places just before the light: P.skin(SKIN) as the first thing in build(). What is at hand there: kit/shade.js.
+import { KIND, M } from '../kit/mats.js';
+const BEAMS = 32;
+const glsl = /* glsl */ `
+uniform vec4 uBeam[${BEAMS}]; // floodlights: where they stand, strength
+uniform vec4 uAim[${BEAMS}];  // where they point, square of the metres at which half of the light is left
+uniform float uBeams;
+vec3 ramp3(vec3 a, vec3 b, vec3 c, float t) { return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
+`;
+const main = /* glsl */ `
+  // chance laid out along the masonry itself (its courses, its floors), not on the slant as the kit has it
+  vec2 lay = id == ${M.lawn} || id == ${M.bricks} ? vL.xz : vW + seed * vec2(37., 53.);
+  n1 = textureLod(tNoise, lay * .043, WLOD(px, .043));
+  n2 = textureLod(tNoise, lay.yx * .27 + .31, WLOD(px, .27));
+  n4 = textureLod(tNoise, lay * 2.1, WLOD(px, 2.1));
+  vec4 n5 = textureLod(tNoise, lay.yx * 9.7, WLOD(px, 9.7));
+  if (abs(kind - ${KIND.ruin}.) < .5) {
+    float share = vX.x, green = vX.y, flat_ = smoothstep(.45, .85, up);
+    float far = smoothstep(.02, .12, px); // a brick is 32 by 6 cm: from there on only the mean of them
+    // ---- the brick itself: burnt, red, orange, buff. What tells one from the next is in the relief's own light and dark
+    float fire = clamp(.47 + tone * .95 + (n1.g - .5) * .75 + (n2.b - .5) * .45, 0., 1.);
+    vec3 b = ramp3(vec3(.135, .058, .036), vec3(.335, .132, .062), vec3(.52, .285, .155), fire);
+    b *= mix(vec3(1.), clamp(vC.rgb / vec3(.366, .111, .047), .55, 1.7), .55); // the ink still says which way a wall leans
+    float grain = 1. + tone * .38;
+    b *= grain;
+    // lime mortar, eaten back and full of dust
+    vec3 lime = mix(vec3(.33, .255, .175), vec3(.17, .125, .085), n2.g);
+    b = mix(b, lime, gap * (.80 - .35 * far));
+    // ---- sun: open faces fade towards a dry pink grey, in clouds a few metres wide
+    float bleach = smoothstep(.40, .78, n1.b * .55 + n2.r * .35 + (n4.g - .5) * .25 + .06) * (.35 + .4 * age);
+    b = mix(b, vec3(dot(b, vec3(.4, .4, .2))) * vec3(1.55, 1.22, .98) + vec3(.045, .036, .026), bleach * .62);
+    // ---- stucco that still holds: cream under grey, thick enough to throw a shadow at its edge
+    float t = n1.r * .62 + n2.g * .30 + (n4.r - .5) * .12 + .04, k = share * 1.15 - .08, w = max(fwidth(t), .005);
+    float pl = clamp((k - t) / w + .5, 0., 1.), rim = clamp((k + .022 - t) / w + .5, 0., 1.) - pl, lip = pl - clamp((k - .014 - t) / w + .5, 0., 1.);
+    vec3 cream = ramp3(vec3(.30, .262, .205), vec3(.50, .435, .335), vec3(.64, .575, .455), clamp(.30 + (n2.b - .4) * 1.3 + (n4.b - .5) * .35, 0., 1.));
+    float crack = smoothstep(.030, .0, abs(n4.g - .5 + (n2.r - .5) * .4)) * (1. - far);
+    cream *= 1. - .42 * crack * smoothstep(.45, .6, n1.g);
+    cream *= .80 + .40 * n5.r;
+    cream = mix(cream, vec3(.33, .20, .125), smoothstep(.60, .74, n4.r * .5 + n5.b * .3 + n2.r * .25) * .45); // the brick shows through where it is thin
+    b = mix(b, cream, pl);
+    b *= 1. - .55 * rim * (1. - .5 * far);
+    b = mix(b, vec3(.66, .59, .47), lip * .5);
+    // ---- rain: black crusts on all that lies flat, tongues of it running down from every ledge
+    float sky = smoothstep(.25, .85, ao), led = exp(-max(vE.w, 0.) * 1.15);
+    float tongue = smoothstep(.50, .74, n3.g * .80 + n1.r * .22 + led * .22 - .05) * wall * sky * D.y * 2.2 * age;
+    b = mix(b, b * .22 + vec3(.020, .019, .016), clamp(tongue * (.52 + .30 * pl), 0., .86));
+    float crust = smoothstep(.40, .68, n2.r * .55 + n1.g * .45 + n4.r * .18 - .10) * flat_ * age;
+    b = mix(b, b * .30 + vec3(.030, .029, .024), clamp(crust * .9, 0., .82));
+    // lichen: pale round spots, on stucco and brick alike, only where one stands close
+    float dot_ = smoothstep(.66, .71, n4.b * .6 + n5.g * .4 + (n2.g - .5) * .30) * (1. - far) * sky;
+    b = mix(b, vec3(.42, .42, .33), dot_ * .32);
+    // ---- damp from below: dark, then a line of salt, moss in the lowest courses
+    float hh = h + (n2.g - .5) * 1.1, damp = smoothstep(1.0, .05, hh) * wall * step(-1., h), salt = smoothstep(.55, .95, hh) * smoothstep(1.55, 1.0, hh) * wall * step(0., h);
+    b *= 1. - .50 * damp;
+    b = mix(b, vec3(.46, .40, .32), salt * smoothstep(.50, .72, n2.r * .7 + n4.g * .3) * .42);
+    float moss = green * (damp * smoothstep(.42, .62, n2.b * .7 + n4.r * .3) + .85 * flat_ * smoothstep(.50, .66, n2.b * .5 + n1.b * .3 + n4.g * .22)) + green * wall * .8 * smoothstep(.68, .76, n2.b * .5 + n4.g * .40 + gap * .12 + led * .06);
+    vec3 plant = ramp3(vec3(.045, .062, .016), vec3(.105, .125, .030), vec3(.23, .205, .075), clamp(n4.r * 1.1 + (n1.g - .5) * .8, 0., 1.));
+    b = mix(b, plant * (.75 + .5 * R.b), clamp(moss, 0., .92));
+    // earth and dead grass lie in every hollow of a floor
+    b = mix(b, vec3(.235, .165, .095) * (.7 + .6 * n4.b), flat_ * smoothstep(.46, .62, n1.b * .5 + n2.g * .5) * .55 * (1. - pl));
+    alb = b;
+    ro = mix(.93, .86, pl);
+    slope = mix((R.rg - .502) * 4. * A.w, (n4.rg - .5) * .22 + (n5.rg - .5) * .30 * (1. - far), pl) * (1. - .6 * clamp(moss, 0., 1.)) + (n2.rg - .5) * .10;
+    ao *= 1. - .30 * rim;
+  }
+  if (id == ${M.lawn}) {
+    // grass that is mown by hand once a month: tufts of three kinds, straw in it, earth where feet go
+    float far = smoothstep(.01, .10, px);
+    float dry = clamp(vX.x * 1.1 + (n1.g - .5) * 1.5 + (n2.r - .5) * .9, 0., 1.);
+    vec3 g = ramp3(vec3(.060, .088, .020), vec3(.118, .142, .036), vec3(.265, .225, .100), clamp(dry * .9 + (n4.g - .5) * .5 + tone * .35 * (1. - far), 0., 1.));
+    g = mix(g, vec3(.050, .092, .026), smoothstep(.60, .74, n2.b * .7 + n4.r * .3) * .6); // clover and other weeds
+    float bare = smoothstep(.66, .80, n1.b * .60 + n2.g * .40 + (n4.b - .5) * .30 + vX.x * .06);
+    g = mix(g, vec3(.250, .170, .098) * (.75 + .5 * n4.r), bare * .8);
+    g *= .74 + .52 * n1.r;
+    alb = g * (1. + tone * .55 * (1. - far));
+    slope *= mix(1.25, .5, bare);
+    ro = .97;
+  }
+  if (id == ${M.bricks}) {
+    // walks of old brick: every stone another red, dust and sand in the joints and along the middle
+    alb = ramp3(vec3(.17, .082, .055), vec3(.30, .142, .085), vec3(.42, .262, .165), clamp(.45 + tone * .9 + (n2.b - .5) * .5, 0., 1.)) * (1. + tone * .25);
+    alb = mix(alb, vec3(.29, .215, .140), gap * .75);
+    alb = mix(alb, vec3(.34, .255, .165) * (.8 + .4 * n4.r), smoothstep(.45, .68, n1.g * .5 + n2.r * .5) * .55);
+    alb = mix(alb, vec3(.055, .062, .026), smoothstep(.60, .72, n2.g * .6 + n1.b * .4 + gap * .1) * .55);
+    ro = .92;
+  }
+  if (id == ${M.concrete}) {
+    // one piece of stone, worn by hands and rain: grain, pits, lichen, dark where water runs
+    float far = smoothstep(.004, .05, px);
+    vec3 c = vC.rgb * (.78 + .44 * n4.g) * (.88 + .24 * n5.r);
+    c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.12, 1., .84), .35 * n2.r);
+    c *= 1. - .30 * smoothstep(.62, .78, n5.g * .6 + n4.b * .4) * (1. - far); // pits
+    c = mix(c, vec3(.40, .39, .31), smoothstep(.60, .68, n4.r * .55 + n5.b * .35 + (n2.g - .5) * .4) * .40);
+    c = mix(c, c * .34 + vec3(.012, .012, .010), smoothstep(.52, .74, n2.b * .6 + n1.g * .3 + n4.r * .2) * age * .75);
+    c = mix(c, vec3(.075, .090, .028), smoothstep(.62, .74, n2.g * .6 + n4.g * .35 + up * .06) * .5 * age);
+    alb = c;
+    ro = .90;
+    slope = (n4.rg - .5) * .20 + (n5.rg - .5) * .28 * (1. - far);
+  }
+  if (id == ${M.bark}) {
+    // roots of a fig: smooth pale grey skin in long folds, scraped to buff where they are thick, damp and green below
+    vec2 q = vW * vec2(2.3, .30) + seed * vec2(7., 3.);
+    vec4 a1 = textureLod(tNoise, q, WLOD(px, 2.3)), a2 = textureLod(tNoise, q * vec2(4.3, 3.1), WLOD(px, 9.9)), a3 = textureLod(tNoise, vW * vec2(1.1, 6.5) + .3, WLOD(px, 6.5));
+    float fold = a1.g * .55 + a2.r * .45;
+    vec3 c = ramp3(vec3(.120, .096, .068), vec3(.340, .285, .215), vec3(.560, .490, .390), clamp(fold * 1.5 - .28 + (n2.b - .5) * .35, 0., 1.));
+    c *= .93 + .14 * a3.g;
+    c = mix(c, vec3(.42, .43, .36), smoothstep(.60, .70, n2.r * .55 + n4.g * .45) * .35);
+    c = mix(c, vec3(.085, .105, .032), smoothstep(.56, .74, n2.g * .55 + n4.b * .3 + .28 * exp(-max(h, 0.) * 1.6)) * .55);
+    c = mix(c, vec3(.20, .135, .078), smoothstep(.16, .0, h + (n4.r - .5) * .12) * .7);
+    alb = c;
+    ro = .86;
+    slope = (a1.rg - .5) * vec2(.75, .10) + (a2.rg - .5) * vec2(.55, .10);
+  }
+  if (id == ${M.sand}) {
+    // foam behind a boat, which lies at 0, 0 with its bow to +z: two arms that open, and the churned streak of the screw; rags that stay where they are on the river
+    float b = -vL.z - 4., s = abs(vL.x), arm = s - .7 - .29 * b;
+    vec4 f1 = textureLod(tNoise, vP.xz * .16, WLOD(px, .16)), f2 = textureLod(tNoise, vP.zx * .55 + .2, WLOD(px, .55));
+    float rag = f1.g * .5 + f2.r * .5, d = .92 * exp(-arm * arm * 3.2 / (1. + b * .10)) * smoothstep(52., 4., b) * (.6 + .4 * sin(b * 1.3 - s * 2.)) + 1.25 * exp(-s * s * 4. / (1. + b * .16)) * exp(-max(b, 0.) / 24.);
+    if (d < .16 + .85 * rag) discard;
+    alb = vec3(.60, .60, .56);
+    ro = .6;
+    slope = (f2.rg - .5) * .8;
+  }
+  if (dusk > .001) {
+    // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
+    vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);
+    for (int i = 0; i < ${BEAMS}; i++) {
+      if (float(i) >= uBeams) break;
+      vec3 l = uBeam[i].xyz - vL;
+      float d2 = dot(l, l);
+      l *= inversesqrt(d2 + 1e-4);
+      e += uBeam[i].w * smoothstep(.10, .85, dot(-l, uAim[i].xyz)) * max(dot(nn, l) * .9 + .1, 0.) / (1. + d2 / uAim[i].w);
+    }
+    glow += alb * e * uFlood.rgb * dusk * mix(1., ao, .75);
+  }
+`;
+/** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up] */
+export function skin(rows = []) {
+  if (rows.length > BEAMS) throw new Error('more than ' + BEAMS + ' floodlights');
+  const beam = new Float32Array(BEAMS * 4), aim = new Float32Array(BEAMS * 4); // prettier-ignore
+  rows.forEach(([x, y, z, turn = 0, s = 1, r = 9, up = 38], i) => {
+    const a = (turn * Math.PI) / 180, u = (up * Math.PI) / 180; // prettier-ignore
+    beam.set([x, y + 0.3, z, s * 1.35], i * 4);
+    aim.set([-Math.sin(a) * Math.cos(u), Math.sin(u), -Math.cos(a) * Math.cos(u), r * r], i * 4);
+  });
+  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length } } };
+}
+/** their housings, for P.copies */
+export const housings = (rows) => rows.map((r) => r.slice(0, 4));
