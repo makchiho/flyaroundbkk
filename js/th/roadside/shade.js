@@ -322,7 +322,8 @@ void main() {
   } else if (m == 44) {
     // grease, slops, soot: thickest in the middle, eaten away at the rim
     float r = length(vW), t = smoothstep(1., .25, r + (n.g - .5) * .9 + (g.g - .5) * .35);
-    if (t * .56 * smoothstep(70., 30., d) < ign() * .98 + .01) discard;
+float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not a screen of dots
+    if (t * smoothstep(70., 30., d) < c * 1.35 + .02 + (ign() - .5) * .2) discard;
     a *= .6 + .7 * g.r;
     ro = mix(.85, .38, smoothstep(.55, .8, n.b + t * .2));
     sky = 1.;

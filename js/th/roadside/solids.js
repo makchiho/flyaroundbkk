@@ -89,6 +89,8 @@ const SHAPES = {
   hedge: B(1.0, 0.4, 0.8),
   planter: P(0.3, 0.5),
   scooter: B(0.85, 0.24, 1.0),
+  scooterBox: B(0.85, 0.24, 1.25),
+  scooterBasket: B(0.85, 0.24, 1.0),
   pickup: B(2.5, 0.88, 1.6),
   fruitTruck: B(2.6, 0.95, 1.9),
   caneTruck: B(4.2, 1.2, 3.4),

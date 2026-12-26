@@ -228,7 +228,10 @@ export function street(C, l) {
           const p = (n > 1 || D.is(0.4)) && back(u, w, 0.75);
           if (p) (set++, put('tables', p[0], p[1], p[2] + D.in(-0.3, 0.3)));
         }
-        if (set > 1) {
+        if (set === 1 || (set > 1 && D.is(0.35))) {
+          const [ux, uy, ua] = l.beside(mid + 0.1, side, off + 3.7);
+          if (g.look(ux, uy) === 0) put('umbrella', ux, uy, ua, { col: D.pick(CLOTH) });
+        } else if (set > 1) {
           const [bx, by, b] = l.beside(mid, side, off + 3.6);
           put('bulbs', bx, by, b);
           for (const u of [-1.3, 1.3]) C.lamps.push(...from(bx, by, b, u, 0), 2.3, 0.35);

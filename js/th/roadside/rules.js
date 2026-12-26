@@ -28,6 +28,8 @@ const NAMES = KINDS.map((k) => k.name),
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
 
+const STOOLS = [0xc8321e, 0x2f6ea8, 0xe0a81c, 0x2f8f5c, 0xd8437a, 0xc8321e];
+
 export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls = [], cover, points = [], shut }) {
   const [ME, MN] = mid,
     K = [],
@@ -66,7 +68,11 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
   // chance for a place: the same for all who look, whatever cell it is reckoned from
   C.dice = (x, y, size, what) => dice(Math.floor((ME + x) / size), Math.floor((MN + y) / size), what);
   C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false } = {}) => {
-    const s = Array.isArray(size) ? size : [size, size, size];
+    const s = Array.isArray(size) ? size : [size, size, size],
+      h = hash(x * 10, y * 10, 9);
+    // every third scooter carries something, every second table has stools of its own colour
+    if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
+    if (name === 'tables' && col === 0xffffff) col = STOOLS[Math.floor(h * STOOLS.length)];
     K.push(NO[name]);
     R.push(
       x,
