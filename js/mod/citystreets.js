@@ -10,7 +10,7 @@ import { inArea, built, small, rng, canvas, along, lengthOf } from '../hero/grou
 import { kinds, COLOURS, cartOf } from '../hero/furniture.js';
 import { cleared, paved } from '../extras/ground.js';
 import * as cables from './cables.js';
-import { home } from '../land/frame.js';
+import { O, home } from '../land/frame.js';
 import { cutLand } from '../cut.js';
 
 const PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // pavement width by class of road
@@ -144,7 +144,7 @@ function furnish(cell, D, L) {
       (rows[k] ??= []).push(...row);
       if (kinds[k + 'Kit']) (rows[k + 'Kit'] ??= []).push(...row);
     },
-    clear = (x, y) => at(x, y) === 0 && !inArea(x, y) && !cleared(x, y) && !paved(x, y);
+    clear = (x, y) => at(x, y) === 0 && !(!cell.wild && inArea(x, y)) && !cleared(x, y) && !paved(x, y);
   const taken = new Set(),
     alone = (x, y, q) => {
       const k = Math.floor(x / q) + ',' + Math.floor(y / q);
@@ -153,7 +153,7 @@ function furnish(cell, D, L) {
   for (const l of L) {
     if (cell.wild && l.f & (8 | 64 | 128)) continue; // nothing of a town there
     const len = lengthOf(l.pts),
-      side = Math.sin(l.pts[0][0] * 0.71 + l.w) > 0 ? 1 : -1,
+      side = Math.sin((l.pts[0][0] + O.x) * 0.71 + l.w) > 0 ? 1 : -1,
       big = l.c < 3.5,
       step = big ? 32 : 26;
     let last = null,
@@ -261,7 +261,8 @@ export function update(eye) {
       L = lines(cell, D);
     waiting.delete(best);
     later(() => cells.get(best) === cell && pavement(cell, D));
-    later(() => cells.get(best) === cell && furnished.set(best, furnish(cell, D, L)));
+    // out in the country js/th/roadside sees to what stands along the roads, once it is there
+    if (!cell.wild || !hooks.roadside) later(() => cells.get(best) === cell && furnished.set(best, furnish(cell, D, L)));
   }
   for (const [k, m] of walks) m.visible = alt() < 620 && (cells.get(k)?.d ?? 0) < 620;
 }

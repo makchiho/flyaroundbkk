@@ -6,6 +6,7 @@ import { Stick } from './controls.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
+import { O } from './land/frame.js';
 const $ = (i) => document.getElementById(i),
   R = Math.PI / 180,
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -14,8 +15,8 @@ const $ = (i) => document.getElementById(i),
 export function ui(C) {
   const { bird, weather, lens, sound } = mods;
   const view = (s) => ({
-    x: s[3],
-    z: -s[4],
+    x: s[3] - O.x,
+    z: -s[4] - O.z,
     y: s[5],
     d: s[6] * (innerWidth < innerHeight ? 1.35 : 1),
     yaw: s[7] * R,
@@ -330,12 +331,12 @@ export function ui(C) {
     let best = 1e9,
       q = null;
     for (const p of PASSING) {
-      const d = Math.hypot(p[2] - x, -p[3] - z) / p[4];
+      const d = Math.hypot(p[2] - O.x - x, -p[3] - O.z - z) / p[4];
       if (d < 1 && d < best) [best, q] = [d, p];
     }
     if (!q)
       for (const s of [...SPOTS, ...MORE]) {
-        const d = Math.hypot(s[3] - x, -s[4] - z) / (s[0] === CITY.start.spot ? 1 : Math.min(s[6] * 0.7, 420));
+        const d = Math.hypot(s[3] - O.x - x, -s[4] - O.z - z) / (s[0] === CITY.start.spot ? 1 : Math.min(s[6] * 0.7, 420));
         if (d < 1 && d < best) [best, q] = [d, [s[1], s[2]]];
       }
     if (!q || q[0] === lastPlace) return;
@@ -470,7 +471,7 @@ export function ui(C) {
     ground();
     mark(null);
     say(p[0] || p[1], p[0] ? p[1] : '', '');
-    const v = { x: p[2], z: -p[3], y: 0, d: p[4] * 1.5, yaw: C.yaw, pit: (p[5] === 'd' ? 34 : 26) * R };
+    const v = { x: p[2] - O.x, z: -p[3] - O.z, y: 0, d: p[4] * 1.5, yaw: C.yaw, pit: (p[5] === 'd' ? 34 : 26) * R };
     calm ? C.set(v) : C.go(v);
     keep = p;
   };
@@ -520,7 +521,10 @@ export function ui(C) {
     const W = innerWidth,
       H = innerHeight,
       boxes = [];
-    for (const l of lab) l.d = l.p.distanceTo(E.camera.position);
+    for (const l of lab) {
+      l.p.set(l.s[3] - O.x, l.s[11], -l.s[4] - O.z);
+      l.d = l.p.distanceTo(E.camera.position);
+    }
     lab.sort((a, b) => a.d - b.d);
     let n = 0;
     for (const l of lab) {
@@ -629,7 +633,7 @@ export function ui(C) {
     }
     if (body.contains('cap') && now - capped > 4200) body.remove('cap');
     const at = keep ? [keep[2], keep[3], keep[4] * 1.5] : cur && [cur[3], cur[4], cur[6]];
-    if (at && !up && !C.fly && Math.hypot(C.t.x - at[0], C.t.z + at[1]) > at[2] * 0.9 + 200) {
+    if (at && !up && !C.fly && Math.hypot(C.t.x + O.x - at[0], C.t.z + O.z + at[1]) > at[2] * 0.9 + 200) {
       mark(null);
       keep = null;
       say(CITY.name, CITY.local, '');

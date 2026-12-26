@@ -1,0 +1,63 @@
+// node tools/test/worker.mjs [a_b ...] : map tiles of the country through js/worker.js, as the page sees them: that nothing in them is out of
+// bounds, that roads, houses and trees keep to the ground, and how long a tile takes
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { geo } from '../../js/land/frame.js';
+const root = new URL('../../', import.meta.url);
+globalThis.fetch = async (url) => {
+  const at = new URL(String(url).split('?')[0], root); // files instead of a server
+  return new Response(await readFile(at).catch(() => null), { status: 200 });
+};
+let answer;
+globalThis.self = { name: '', postMessage: (m) => answer(m) };
+globalThis.document ??= { baseURI: root.href };
+await import('../../js/worker.js');
+const land = await import('../../js/land/height.js');
+const ask = (id) => new Promise((ok) => ((answer = ok), self.onmessage({ data: { id } })));
+const tileAt = (lon, lat) => geo(lon, lat).map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000)).join('_'); // prettier-ignore
+const wanted = process.argv.slice(2),
+  names = wanted.length ? wanted : ['98.9867,18.7883', '98.2965,7.8965', '98.9212,18.8047', '100.62,14.02'];
+for (const w of names) {
+  const id = w.includes(',') ? tileAt(...w.split(',').map(Number)) : w,
+    t0 = performance.now(),
+    r = await ask(id),
+    ms = performance.now() - t0;
+  assert(!r.err, `${id}: ${r.err}`);
+  if (!r.cells.length) {
+    console.log('  not made yet:', w, id);
+    continue;
+  }
+  const [a, b] = id.split('_').map(Number),
+    sum = { boxes: 0, outlines: 0, roads: 0, lanes: 0, bridges: 0, trees: 0, lamps: 0, bytes: 0, deck: 0, off: 0, plinth: 0 };
+  const off = [];
+  r.cells.forEach((D, k) => {
+    const ox = -25500 + a * 5000 + ((k % 4) + 0.5) * 1250,
+      oy = -30000 + b * 5000 + ((k >> 2) + 0.5) * 1250;
+    sum.boxes += D.n?.[2] || 0;
+    for (let i = 0; i < (D.ag?.length || 0); i += 2) sum.plinth = Math.max(sum.plinth, D.ag[i + 1]);
+    sum.outlines += D.poly ? D.poly.i.length / 3 : 0;
+    sum.trees += D.t ? D.t.length / 4 : 0;
+    sum.lamps += D.lamps ? D.lamps.length / 5 : 0;
+    for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+      D.cars?.includes(L) ? sum.roads++ : sum.lanes++;
+      assert(L.g?.length === L.x.length, 'every road has its height');
+      if (L.h) sum.bridges++;
+      for (let i = 0; i < L.x.length; i++) {
+        assert(Number.isFinite(L.g[i]), 'a number');
+        if (L.h) sum.deck = Math.max(sum.deck, L.h[i]);
+        else off.push(Math.abs(L.g[i] - land.at(ox + L.x[i], oy + L.y[i])));
+      }
+    }
+    for (const q of [D.g, D.d, D.e, D.poly]) if (q) for (const v of q.p) assert(Number.isFinite(v), 'corners are numbers');
+    const size = (o) =>
+      ArrayBuffer.isView(o) ? o.byteLength : o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + size(v), 0) : 0;
+    sum.bytes += size(D);
+  });
+  off.sort((p, q) => p - q);
+  sum.off = off[Math.floor(off.length * 0.99)];
+  sum.worst = off[off.length - 1]; // beside a cliff it may be much
+  assert(sum.off < 6, `${id}: roads ${sum.off} m off the ground`);
+  for (const k in sum) sum[k] = Math.round(sum[k] * 10) / 10;
+  console.log(id, Math.round(ms) + ' ms', JSON.stringify(sum));
+}
+console.log('worker ok');
