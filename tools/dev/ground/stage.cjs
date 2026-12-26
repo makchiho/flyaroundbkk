@@ -32,7 +32,8 @@ async function open() {
   p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 600)));
   p.on('console', (m) => {
     if (/GPU stall/.test(m.text())) return;
-    if (['error', 'warning', 'log'].includes(m.type())) log.push((m.type() === 'log' ? '' : m.type() + ' ') + m.text().slice(0, 700));
+    if (['error', 'warning', 'log'].includes(m.type()))
+      log.push((m.type() === 'log' ? '' : m.type() + ' ') + m.text().slice(0, 700));
   });
   await p.route('**/js/shade/*.js?v=*', edition);
   await p.goto(page);

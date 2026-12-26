@@ -82,12 +82,17 @@ export async function init(ctx) {
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
   await loadSoil(E.renderer, phone);
-  const m = E.mat(LAND_VS, COMMON + LAND_FS, { ...own, ...mirror }, {
-    stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
-    stencilRef: 0,
-    stencilFunc: THREE.AlwaysStencilFunc,
-    stencilZPass: THREE.ReplaceStencilOp,
-  });
+  const m = E.mat(
+    LAND_VS,
+    COMMON + LAND_FS,
+    { ...own, ...mirror },
+    {
+      stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
+      stencilRef: 0,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilZPass: THREE.ReplaceStencilOp,
+    },
+  );
   main = new THREE.Mesh(list(), m);
   main.name = 'land';
   main.renderOrder = -9;
@@ -165,7 +170,7 @@ export function follow(eye) {
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
   forest.follow(eye, up);
-  if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--; ) pool(eye);
+  if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {

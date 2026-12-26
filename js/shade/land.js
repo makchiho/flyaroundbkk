@@ -98,6 +98,24 @@ void main() {
       a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
     } else a *= 1. + patch_ * .55 * far;
   }
+  // fields keep what stands on them as far as anyone knows it: water, young green, gold, stubble, with the rows of the plough
+  float afar = 0.;
+  if (k == 5. || k == 4.) {
+    vec4 I = groundInfo(vP.xz);
+    float in_ = smoothstep(.5, 1.2, I.z + px * .25) * (1. - smoothstep(.85, .98, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+    if (I.x == k && in_ > 0.) {
+      float s = I.y, lum = dot(a, vec3(.3, .55, .15)) / .13;
+      vec3 c = uEarth * .95;
+      if (k == 5.) c = s < .16 ? c : s < .30 ? vec3(.085, .072, .045) : s < .46 ? vec3(.105, .165, .040) : s < .72 ? vec3(.085, .150, .026) : s < .88 ? vec3(.40, .28, .075) : vec3(.33, .25, .125);
+      else c = s < .3 ? c : s > .87 ? vec3(.33, .25, .125) : vec3(.095, .155, .035);
+      vec2 e = vec2(-sin(I.w), cos(I.w));
+      float row = dot(vec2(vQ.x, -vQ.y), e), w = k == 4. ? 1.2 : 3.6;
+      c *= 1. + (k == 4. || s > .7 || s < .16 ? .22 : .08) * cos(row * 6.2831853 / w) * (1. - smoothstep(.15, .5, px / w));
+      c *= .86 + .28 * textureLod(tNoise, vQ / 27., max(log2(max(px, 1e-3) * 19.), 0.)).g;
+      a = mix(a, c * mix(1., clamp(lum, .5, 1.6), .5), in_ * .72);
+      if (k == 5.) afar = in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
+    }
+  }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
   if (near > 0.) {
@@ -172,11 +190,12 @@ void main() {
     float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
     rough = mix(mix(rough, .42, shore), .09, sheen);
     H *= 1. - .92 * sheen;
-    wetness = flood;
+    wetness = mix(afar, flood, near);
     a = mix(base, a, near);
     H *= near;
     ao = mix(1., ao, near);
   }
+  if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = smoothstep(.80, .58, N.y);
   if (steep > 0.) {
@@ -246,7 +265,7 @@ void main() {
     R.y = abs(R.y);
     float F = .02 + .98 * pow(1. - max(dot(N, V), .0), 5.);
     vec3 r = envMap(R, .05);
-    if (uHills > .5 && F > .05 && d < 1500.) r = hillsIn(vP, R, r, .02);
+    if (uHills > .5 && F > .05 && d < 2500.) r = hillsIn(vP, R, r, .02);
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
     vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
