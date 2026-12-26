@@ -1,4 +1,5 @@
 // Where the separate parts of the city plug into the renderer.
+import { O, home } from './land/frame.js';
 export const hooks = {
   data: [], //   (D, x0, z0, size, file) => {}   box data about to be uploaded, may be rewritten: a cell (file undefined) or a distant 5 km stand-in
   cell: [], //   (cell, D) => {}   a 1250 m cell has arrived; D is the worker's raw data (see data notes in props.js)
@@ -47,7 +48,7 @@ export const guard = (kind, f) => {
 // Work spread over frames: queue small jobs instead of doing a whole cell at once.
 // Work queued inside from(place, f) belongs to that place, and so does whatever its jobs queue in turn.
 export const jobs = [];
-export const places = new Map(); // name -> [[x east, y north], ...], where the work of a place shows
+export const places = new Map(); // name -> [[E, N], ...], where the work of a place shows, country metres
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
@@ -62,8 +63,10 @@ export const from = (name, f) => {
 };
 const away = (name, eye) => {
   const p = places.get(name);
-  return p && eye ? Math.min(...p.map(([x, y]) => Math.hypot(x - eye.x, y + eye.z))) : 0;
+  return p && eye ? Math.min(...p.map(([x, y]) => Math.hypot(x - eye.x - O.x, y + eye.z + O.z))) : 0;
 };
+// Work for a place made by hand in Bangkok rests while the scene is measured from another frame. Those of the country begin with 'th:'
+const rests = (of) => of && !home() && !of.startsWith('th:');
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
@@ -71,13 +74,24 @@ export const queue = () => ({
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
 // is anything left to do for the streets, or for a place within so many metres?
-export const waiting = (eye, reach) => jobs.some((j) => !j.of || away(j.of, eye) < reach);
+export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
+// everything that belongs to no place, to the end (see recentre() in js/engine.js)
+export function runPlain() {
+  for (let i = 0; (i = jobs.findIndex((j) => !j.of)) >= 0;) {
+    const [j] = jobs.splice(i, 1);
+    try {
+      j.f();
+    } catch (e) {
+      console.error('job', e.stack || e);
+    }
+  }
+}
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
 export function runJobs(ms = 3, eye = null, streets = false) {
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
-  while (jobs.length && performance.now() - t < ms) {
+  while (jobs.some((j) => !rests(j.of)) && performance.now() - t < ms) {
     let plain = -1,
       near = -1,
       best = Infinity;
@@ -85,7 +99,7 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       const { of } = jobs[i];
       if (!of) {
         if (plain < 0) plain = i;
-      } else if ((far.get(of) ?? 0) < best) [near, best] = [i, far.get(of) ?? 0];
+      } else if (!rests(of) && (far.get(of) ?? 0) < best) [near, best] = [i, far.get(of) ?? 0];
     }
     const first = streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
