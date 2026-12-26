@@ -110,7 +110,7 @@ export function top(F, at, o = {}) {
     part: null,
     thick,
     kind: 'top',
-    step: 0.015,
+    step: 0.0153,
     pinned: (x, y) =>
       max(
         ss(1.44, 1.47, y) * 0.6,
@@ -160,7 +160,7 @@ export function legs(F, at, o = {}) {
     part: null,
     thick,
     kind: 'legs',
-    step: 0.015,
+    step: 0.015, // any coarser, and the two legs of wide trousers grow together (folkclose.mjs)
     // long legs hang from the waist, and the cloth does not grow longer by its weight
     pinned: (x, y) => max(ss(high - 0.045, high - 0.02, y), 0.03 * ss(0.8, 0.7, y)),
   };
@@ -202,7 +202,7 @@ export function skirt(F, at, o = {}) {
     part: 'skirt',
     thick,
     kind: 'skirt',
-    step: 0.016,
+    step: 0.0165,
     pinned: bodice ? (x, y) => max(0.7 * ss(1.02, 1.1, y), 0.015) : (x, y) => max(ss(high - 0.045, high - 0.015, y), 0.02),
     cling,
   };

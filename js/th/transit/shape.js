@@ -123,6 +123,10 @@ export class Shape {
   }
   // from corner to corner; `open` lists the sides left out: any of 'x X y Y z Z' (small: the low side)
   box(x0, y0, z0, x1, y1, z1, open = '') {
+    // the wrong way round it would be inside out
+    if (x0 > x1) [x0, x1] = [x1, x0];
+    if (y0 > y1) [y0, y1] = [y1, y0];
+    if (z0 > z1) [z0, z1] = [z1, z0];
     const has = (k) => !open.includes(k);
     if (has('Z')) this.face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); // prettier-ignore
     if (has('z')) this.face([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [[x1, y0], [x0, y0], [x0, y1], [x1, y1]]); // prettier-ignore

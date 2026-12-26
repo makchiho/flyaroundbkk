@@ -114,6 +114,27 @@ go(1, forward);
 assert(b.mode === 'foot', 'and gets up');
 at(1.75, 10);
 assert(!walk.bench(), 'a table of a metre is no seat');
+// something that moves and has no direction yet must not take the player along into nowhere
+at(0, 60);
+solid.moving([{ x: X + 40, z: Z, y0: 0, y1: 1, yaw: undefined, hl: 1, hw: 0.4, id: 'bad' }]);
+go(0.2, forward);
+assert(Number.isFinite(b.x + b.y + b.z), 'still somewhere');
+solid.moving([]);
+// on the edge of the tower, legs over the side; gets up on the roof and not in the air
+at(3, 40, 9);
+{
+  const from = [b.x, b.z];
+  let edge = null;
+  for (let k = 0; k < 60 && !(edge = walk.brink()); k++) b.x += 0.1;
+  assert(edge && Math.abs(edge.high - 0.45) < 0.01 && Math.abs(edge.yaw - Math.PI / 2) < 0.06, 'an edge ' + JSON.stringify(edge));
+  walk.sit(edge);
+  go(1);
+  assert(b.mode === 'sit' && Math.abs(b.y - 8.55) < 0.01, 'sits on the edge');
+  go(0.1, forward);
+  assert(b.mode === 'foot' && Math.abs(b.y - 9) < 0.01, 'and gets up on the roof ' + b.mode + b.y);
+  b.yaw = -Math.PI / 2;
+  [b.x, b.z] = from;
+}
 // ---- Yaowarat ----
 const [x, y] = geo(100.5095, 13.7408),
   z = -y;
@@ -159,6 +180,29 @@ for (let k = 0; k < 30 * 180; k++) {
   // from the head to the camera nothing may stand in between, and the camera is in no house
   if (b.mode !== 'climb' && solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) walls++;
 }
+// behind the eyes and back again
+{
+  const w = {
+      at: [b.x, b.y + 1.5, b.z],
+      yaw: b.yaw,
+      speed: 0,
+      back: 3,
+      up: 0.25,
+      side: 0.45,
+      view: 'over',
+      eye: [b.x, b.y + 1.6, b.z],
+    },
+    see = () => {
+      for (let k = 0; k < 60; k++) camera.follow(dt, w);
+      return camera.view.eyes;
+    },
+    was = [see()];
+  camera.swap();
+  was.push(see());
+  camera.swap();
+  was.push(see());
+  if (was.join() !== 'false,true,false') throw new Error('the view through the eyes: ' + was);
+}
 console.log(
   `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
   seen,
@@ -187,4 +231,9 @@ for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
 console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
 assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
 assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
+// whoever arrives where a raised way lies too low to stand under stands on it, elsewhere on the ground
+solid.add('way', { x: X, y: 0, z: Z + 300, yaw: 0, floors: [-6, 0.7, -6, -6, 0.7, 6, 6, 0.7, 6, -6, 0.7, -6, 6, 0.7, 6, 6, 0.7, -6] });
+solid.load(X, Z + 300);
+near(walk.pavement(X, Z + 300).y, 0.7, 0.01, 'arriving on a raised way');
+near(walk.pavement(X, Z + 340).y, 0, 0.01, 'arriving on open ground');
 console.log('walk ok');

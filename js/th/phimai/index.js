@@ -310,8 +310,8 @@ function* way(g) {
     ],
     y + 0.02,
   );
-  g.at(0, 0, 108.3, 0, 1, (g) => K.stoneSteps(g, R, 4, y, 3, 0.35));
-  g.at(0, 0, 62.1, 180, 1, (g) => K.stoneSteps(g, R, 4, y, 3, 0.35));
+  g.at(0, 0, 108.18, 0, 1, (g) => K.stoneSteps(g, R, 4, y, 3, 0.35));
+  g.at(0, 0, 62.22, 180, 1, (g) => K.stoneSteps(g, R, 4, y, 3, 0.35));
   // stumps of the pillars that bore a roof of wood over the lanes
   K.skin(g, R, 'low');
   if (g.fine)

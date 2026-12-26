@@ -1,5 +1,6 @@
 // Models that stand many times along the road and on the roofs. Local frame: x along the wall, y up, z out towards the street.
 import { Vector3 } from 'three';
+import { hooks } from '../../hooks.js';
 import { model } from '../../props.js';
 import { H } from '../../hero/solid.js';
 import { clutter } from '../../th/animals/clutter.js';
@@ -495,6 +496,22 @@ export function shelf(k) {
   }
   return (n, x, y, h, o) => {
     if (h < 0.3 && STANDS.has(n)) clutter(x, y);
+    (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, 1, 1, 1, 0, 1, 1, 1, 0.5);
     return P[n](x, y, h, o);
   };
+}
+// what one walks round and not through: the player, and passers-by near them. A table without its stools, so that guests stay seated
+const firm = {},
+  FIRM = {
+    cart: GOODS.cart[0],
+    ice: GOODS.ice[0],
+    barrow: GOODS.barrow[0],
+    heap: (b) => b.ink(0xffffff).box(0, 0, 0, 2, 0.95, 0.9),
+    table: (b) => b.ink(0xffffff).box(0, 0, 0, 0.7, 0.74, 0.7),
+  };
+export function* firmly() {
+  for (const n in FIRM) {
+    if (firm[n]) for (const f of hooks.copies) f(model(FIRM[n]), Float32Array.from(firm[n]), 'yw-' + n);
+    yield;
+  }
 }

@@ -4,9 +4,10 @@ import { WAVE_FS } from '../shade/water.js';
 import { SEA_VS, SEA_FS } from '../shade/land-water.js';
 import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
-import { PIER } from '../shade/lotus.js';
+import { BOATS, PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
 import { C } from './index.js';
+import { RIVER } from '../river.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3;
 const meshes = [];
@@ -17,6 +18,7 @@ export const water = {
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
   uLotus: v(new THREE.Vector4()),
+  uLotusBoat: v(BOATS),
 };
 /** skins: two lists of squares with one material */
 export function init(ctx, skins) {
@@ -48,7 +50,7 @@ export function init(ctx, skins) {
   const m = E.mat(
     SEA_VS,
     COMMON + SEA_FS,
-    { ...ctx.own, ...mirror, tSea: v(sheet.texture) },
+    { ...ctx.own, ...mirror, tSea: v(sheet.texture), tWave: RIVER.tWave },
     {
       transparent: true,
       blending: THREE.CustomBlending,

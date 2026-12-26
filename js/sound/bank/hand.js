@@ -51,7 +51,17 @@ export const hand = {
   'bump.big': { n: 4, level: -17, ref: 5, reach: 300, make: (sr, r) => crash(sr, r, 1) },
   land: { n: 3, level: -22, ref: 3, reach: 90, make: (sr, r) => { const d = secs(0.6, sr); add(d, thud(sr, 58, 0.3), 0, 1.3); add(d, puff(sr, r, 0.25, 'low', 900, 0.7, 22), 0, 0.8); return add(d, modes(0.4, sr, [[230, 0.2, 0.15], [540, 0.14, 0.1], [1420, 0.1, 0.05]]), 0.02 * sr); } },
   scrape: { loop: true, level: -26, ref: 3, reach: 100, make: (sr, r) => { const s = seam(white(4.5 * sr, r), 0.5 * sr); filterLoop(s, sr, 'band', 2100, 0.6); const o = gain(s, 0.7); for (const f of [880, 1730, 2950]) add(o, filterLoop(seam(white(4.5 * sr, r), 0.5 * sr), sr, 'band', f, 18), 0, 1.6); const n = 14; return shape(o, (t) => 0.65 + 0.35 * sin((TAU * n * t) / 4) * sin((TAU * 23 * t) / 4), sr); } },
-  skid: { loop: true, level: -25, ref: 4, reach: 200, make: (sr, r) => { const sec = 3, n = seam(white((sec + 0.5) * sr, r), 0.5 * sr); filterLoop(n, sr, 'band', 1250, 1.1); const f = (t) => 940 + 38 * sin((TAU * 5 * t) / sec) + 20 * sin((TAU * 13 * t) / sec); return add(gain(n, 0.8), harmonics(sec, sr, f, [1, 0.55, 0.35, 0.12], (t) => 0.6 + 0.3 * sin((TAU * 8 * t) / sec)).subarray(0, n.length), 0, 0.16); } },
+  // rubber that sticks and slips: a howl of a few tyres, each a little off and never steady, over the hiss of the road
+  skid: { loop: true, level: -25, ref: 4, reach: 200, make: (sr, r) => {
+    const sec = 4, n = seam(white((sec + 0.5) * sr, r), 0.5 * sr);
+    filterLoop(n, sr, 'band', 1350, 0.8);
+    gain(n, 0.4);
+    for (const [hz, a] of [[905, 1], [968, 0.8], [1190, 0.45]]) {
+      const p = [r() * 7, r() * 7, r() * 7], w = (t, k) => sin((TAU * k * t) / sec + p[k % 3]);
+      add(n, harmonics(sec, sr, (t) => hz * (1 + 0.035 * w(t, 7) + 0.022 * w(t, 19) + 0.014 * w(t, 53)), [1, 0.7, 0.45, 0.3, 0.16, 0.08], (t) => (0.55 + 0.25 * w(t, 11) + 0.2 * w(t, 29)) * ss(0, 0.05, t) * ss(sec, sec - 0.05, t)).subarray(0, n.length), 0, 0.2 * a);
+    }
+    return n;
+  } },
   'skid.loose': { loop: true, level: -28, ref: 3, reach: 90, make: (sr, r) => { const d = secs(3, sr), n = seam(pink(3.5 * sr, r), 0.5 * sr); filterLoop(n, sr, 'band', 700, 0.5); add(d, n, 0, 0.5); for (let i = 0; i < 700; i++) addLoop(d, puff(sr, r, 0.012, 'band', r.to(1200, 4500), 2, 480, 0.0006), r() * 3 * sr, 0.7 * r() ** 2); return d; } },
   glass: { n: 3, level: -24, ref: 3, reach: 120, make: (sr, r) => { const d = secs(1.4, sr); add(d, puff(sr, r, 0.12, 'high', 2600, 0.7, 50, 0.0008)); for (let i = 0; i < 34; i++) { const f = r.to(2200, 6800); add(d, modes(0.2, sr, [[f, 0.14, 0.5], [f * 1.63, 0.08, 0.25]]), (r() ** 2 * 1.1) * sr, 0.3 * r()); } return d; } },
   fuel: { loop: true, level: -36, ref: 1.5, reach: 20, make: (sr, r) => { const n = seam(pink(4.5 * sr, r), 0.5 * sr); filterLoop(n, sr, 'band', 1100, 0.8); return add(n, harmonics(4, sr, () => 100, [0.3, 1, 0.2, 0.6, 0.1, 0.2]).subarray(0, n.length), 0, 0.05); } },

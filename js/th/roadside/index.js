@@ -62,15 +62,16 @@ function clear(key) {
 }
 export function update(eye) {
   if (!ready) return;
-  pile.update(eye);
-  signs.update(eye);
+  const up = alt();
+  pile.update(eye, up);
+  signs.update(eye, up);
   signals.update(eye);
   stalls.update();
-  fumes.update(eye);
-  glow.update(eye);
+  fumes.update(eye, up);
+  glow.update(eye, up);
   if (busy) return;
   wanted = false;
-  if (!waiting.size || alt() > 1200) return;
+  if (!waiting.size || up > 1200) return;
   let best = null,
     near = REACH();
   const town = near * 0.7; // Bangkok is dense, and has a haze of roofs between

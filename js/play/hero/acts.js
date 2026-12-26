@@ -117,7 +117,7 @@ export const ACTS = {
       });
       grip(p, 'L', [0.25, 0.3, 0.34, 0.38, 0.42], { spread: 0.4, oppose: 0, w });
       const low = c.at(-0.075, 1.41, 0.245),
-        mouth = h.at(-0.088, 1.515, 0.2);
+        mouth = h.at(-0.125, 1.455, 0.225);
       m.c.reach(
         p,
         'R',
@@ -130,7 +130,12 @@ export const ACTS = {
         },
       );
       grip(p, 'R', [0.55, 0.55, 0.55, 0.72, 0.8], { oppose: 0.75, w });
-      m.held = { bowl: w > 0.5 ? 1 : 0, sticks: w > 0.5 ? 1 : 0 };
+      // the sticks go from the bowl to the lips, with something on them until it is eaten
+      m.held = {
+        bowl: w > 0.5 ? 1 : 0,
+        sticks: w > 0.5 ? { up, lips: h.at(0, 1.537, 0.112) } : 0,
+        noodles: w > 0.5 && u > 0.16 && u < 0.5 ? 1 : 0,
+      };
     },
   },
   drink: {
@@ -144,13 +149,15 @@ export const ACTS = {
       bow(p, -0.08 * up);
       const h = on(m, p, 'head'),
         low = c.at(-0.12, 1.3, 0.24),
-        mouth = h.at(-0.075, 1.545, 0.215);
-      m.c.reach(
-        p,
-        'R',
-        low.map((q, i) => mix(q, mouth[i] + (i === 1 ? 0.05 * up : 0), up)),
-        { pole: c.way(-1, -0.5, 0.1), palm: c.way(0.85, 0, -0.45), along: c.way(0.42, mix(0.3, 0.45, up), 0.7), w },
-      );
+        mouth = h.at(-0.045, 1.5, 0.262),
+        between = (a, b) => a.map((q, i) => mix(q, b[i], up));
+      // the hand turns over as it comes up, so that the neck of the bottle meets the lips and its bottom points at the sky
+      m.c.reach(p, 'R', between(low, mouth), {
+        pole: c.way(-1, -0.5, 0.1),
+        palm: between(c.way(0.85, 0, -0.45), h.way(0.92, 0.28, 0.1)),
+        along: between(c.way(0.42, 0.3, 0.7), h.way(-0.2, 0.9, -0.3)),
+        w,
+      });
       grip(p, 'R', [0.5, 0.55, 0.55, 0.55, 0.55], { oppose: 0.8, w });
       m.held = { bottle: w > 0.4 ? 1 + up : 0 };
     },
@@ -367,6 +374,28 @@ export const ACTS = {
   in: { time: 1.1, do() {} },
   out: { time: 1.1, do() {} },
 };
+/** An umbrella in the right hand. m.brolly.want: 0 or 1; first the arm comes up, then it opens, and the other way round */
+export function umbrella(m, p, dt) {
+  const b = m.brolly;
+  b.open = clamp(b.open + (b.want && b.up > 0.92 ? dt / 0.32 : b.want ? 0 : -dt / 0.22));
+  b.up = clamp(b.up + (b.want ? dt / 0.65 : b.open > 0.15 ? 0 : -dt / 0.45));
+  if (b.up <= 0) return;
+  const w = ss(0, 1, b.up),
+    c = chest(m, p),
+    t = m.time;
+  // it nods with the steps and gives way to the wind
+  for (let i = 0; i < 2; i++) {
+    const gust = b.wind[i] * (0.8 + 0.5 * sin(t * 1.7 + i) * sin(t * 0.61 + 2 * i));
+    b.lean[i] += (clamp(gust * 0.03, -0.2, 0.2) - b.lean[i]) * (1 - Math.exp(-4 * dt));
+  }
+  m.c.reach(p, 'R', c.at(-0.15, 1.2 + 0.012 * sin(2 * TAU * m.feet.phase) * (m.swing ?? 0), 0.235), {
+    pole: c.way(-0.55, -1, -0.45),
+    palm: c.way(0.8, 0.05, -0.55),
+    along: c.way(0.5, 0.2, 0.8),
+    w,
+  });
+  grip(p, 'R', [0.62, 0.74, 0.76, 0.78, 0.8], { oppose: 0.8, w });
+}
 export const act = (m, p, name, t) => ACTS[name].do(m, p, t, ACTS[name].time);
 
 function hold(m, p, w, c, tap) {
