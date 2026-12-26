@@ -441,6 +441,7 @@ export async function init(c) {
       play.tell('mode', 'map', 'fly');
     }
   });
+  import('./drive.js').then((d) => d.init(c));
   import('./hero/index.js').then(
     async (h) => {
       await h.init?.(c);

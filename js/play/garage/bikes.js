@@ -1,7 +1,7 @@
 // Everything one rides in the open: the tuk-tuk, scooters and bicycles. The street's own models without the people on them, with the
 // handlebar and all that turns with it, wheels, cranks and pedals as parts, and for the tuk-tuk a real windscreen and a dial.
 import { K } from '../../traffic/kinds.js';
-import { scoot, tuk } from '../../traffic/bikes.js';
+import { scoot, moto, tuk } from '../../traffic/bikes.js';
 import { Parts, PART } from './parts.js';
 import { roadster, bicycle, samlor } from './shapes.js';
 import { dials, M } from './cars.js';
@@ -10,6 +10,7 @@ const N = 12;
 const MAKE = {
   tuktuk: { f: tuk, head: [1.12, 0.6, 0], rake: 0.3 },
   scooter: { f: scoot, head: [0.48, 0.62, 0], rake: 0.33 },
+  moped: { f: moto, head: [0.47, 0.72, 0], rake: 0.31 },
   motorbike: { f: roadster, head: [0.49, 0.8, 0], rake: 0.4 },
   bicycle: { f: bicycle, head: [0.4, 0.74, 0], rake: 0.22, real: true },
   samlor: { f: samlor, head: [0.86, 0.74, 0], rake: 0.2, real: true },

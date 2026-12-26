@@ -8,7 +8,7 @@
 //                                 the place is under water, else null (y is then the bed). on: what moves under you, or null
 //   push(x, z, r, y, h, out, me)  moves an upright cylinder of radius r from y to y + h out of everything solid: out = [dx, dz, how many].
 //                                 What ends at or below y is not in the way: lift y by the height you can step up. Move by less than r + 0.3
-//                                 at a time, or thin walls are jumped. me: the moving thing that must not bump into itself
+//                                 at a time, or thin walls are jumped. me: the moving thing that must not bump into itself, false: nothing that moves counts
 //   ray(ax, ay, az, bx, by, bz)   free share of the way from a to b, 1 when nothing is met. Things thinner than 0.35 m do not count;
 //                                 give another width as the last number
 //   add(id, {...}), remove(id)    a modelled place, see below
@@ -528,7 +528,7 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
           }
         }
       }
-    for (const s of movers)
+    for (const s of me === false ? [] : movers)
       if (s.who !== me && s.out(P, r, y, h)) {
         any = true;
         hits++;
