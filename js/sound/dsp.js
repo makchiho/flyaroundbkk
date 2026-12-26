@@ -172,6 +172,18 @@ export function shape(d, f, sr) {
   for (let i = 0; i < d.length; i++) d[i] *= f(i / sr);
   return d;
 }
+// the same for a loudness that changes slowly: asked every 64 samples
+export function slow(d, f, sr) {
+  let a = f(0);
+  for (let i = 0; i < d.length; i += 64) {
+    const b = f((i + 64) / sr),
+      s = (b - a) / 64,
+      n = min(64, d.length - i);
+    for (let j = 0; j < n; j++) d[i + j] *= a + s * j;
+    a = b;
+  }
+  return d;
+}
 export function add(d, s, at = 0, g = 1) {
   at = at | 0;
   for (let i = max(0, -at), n = min(s.length, d.length - at); i < n; i++) d[at + i] += s[i] * g;
