@@ -153,7 +153,7 @@ export function near(x, y, z, r = 4) {
     far = r;
   for (const b of solids(x, z, r + 2)) {
     const { ride } = b;
-    if (!ride.id || abs(b.v) > 1.3 || y < b.y0 - 2 || y > b.y1 + 1) continue;
+    if (!ride.id || ride.v?.led || abs(b.v) > 1.3 || y < b.y0 - 2 || y > b.y1 + 1) continue;
     const dx = x - b.x,
       dz = z - b.z,
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
@@ -339,6 +339,7 @@ function settle(s, dt) {
       s.roll = Math.atan((h(0, -b) - h(0, b)) / (2 * b));
     }
   }
+  if (s.led) return; // somebody of the story steers it: js/play/missions/world.js
   const v = hypot(s.vx, s.vz);
   if (v < 0.02 && abs(s.va) < 0.02) {
     s.vx = s.vz = s.va = 0;
@@ -466,6 +467,21 @@ function open(x, z) {
   for (let i = 1; i < 24; i++) if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
   return best;
 }
+/** Where a boat lies so that somebody at x, z can step aboard: the nearest water with room for it, and enough ahead to get away. Or null */
+export function berth(id, x, z, far = 40) {
+  const S = SPECS[id];
+  for (let r = 1; r < far; r += 1.25)
+    for (let i = 0, n = Math.ceil(r * 2.5); i < n; i++) {
+      const px = x + cos((i / n) * TAU) * r,
+        pz = z + sin((i / n) * TAU) * r;
+      if (solid.wet(px, pz) === null) continue;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * TAU;
+        if (floats(S, px, pz, a) && run(px, pz, a) > 30 && clear(S, px, pz, a)) return { x: px, z: pz, y: solid.wet(px, pz), a };
+      }
+    }
+  return null;
+}
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
 export function room(id, x, z, yaw = null, me = null) {
   const S = SPECS[id];
@@ -543,7 +559,7 @@ function draw(show, eye, dt) {
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;
-    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y, s.z, s.a, colour, (s.S.two ? 5 : variant) + 8 * tone, s.pitch, s.S.two ? s.roll || 0.12 : s.roll, seed * 6, 16 + seed + (s.car ? 8 : 0)); // prettier-ignore
+    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y, s.z, s.a, colour, (s.S.two ? 5 : variant) + 8 * tone, s.pitch, s.S.two && !s.led ? s.roll || 0.12 : s.roll, s.led ? (s.spin = ((s.spin || 0) + s.v * dt * 3) % 6283) : seed * 6, s.led ? 8 + seed : 16 + seed + (s.car ? 8 : 0)); // prettier-ignore
   }
   if (own) {
     const { colour, variant, tone, seed } = own.look;
@@ -574,7 +590,7 @@ function tellTraffic() {
   const put = (x, z, h, an, hl, hw, v) => foreign.push({ x, y: -z, h, an, hl, hw, v });
   if (own && !own.S.water) put(own.x, own.z, own.y, own.a, own.S.size[0] / 2, own.S.size[1] / 2, own.v);
   for (const s of stands)
-    if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, 0); // prettier-ignore
+    if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : 0); // prettier-ignore
   seen.length = 0;
   others(play.me.x, play.me.z, 150, seen);
   for (const b of seen) put(b.x, b.z, b.y0, b.yaw, b.hl, b.hw, b.v);

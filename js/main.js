@@ -357,6 +357,11 @@ async function boot() {
         gov.pause(2000);
         hold(false);
         initMods(about, true);
+        if (P.has('bench'))
+          import('./bench.js')
+            .then((m) => m.bench(window.B, P.get('bench') === 'fixed'))
+            .then((r) => (window.B.bench = r))
+            .catch((e) => console.error('bench', e.stack || e));
       }
     }
   };
