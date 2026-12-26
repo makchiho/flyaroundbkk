@@ -27,6 +27,7 @@ export const view = {
 let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
+  over = 0, // how far it has risen over the head for want of room
   crowded = 0, // seconds since the other shoulder would be the better one
   level = 0, // the height it follows, without the jolts of steps and kerbs
   quiet = 9, // seconds since the player turned it
@@ -178,6 +179,10 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.x = px - fx * arm;
     v.y = top - fy * arm;
     v.z = pz - fz * arm;
+    // squeezed up against the head it looks over it, not through the hair
+    const tight = chase || !plain ? 0 : cl((1.15 - arm) / 0.6, 0, 1) * 0.34;
+    over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
+    if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
     // never under the ground, and a hand above the water
     const g = solid.ground(v.x, v.z, v.y - 0.9),
       floor = Math.max(g.y + 0.22, g.water !== null && !w.under ? g.water + 0.2 : -1e9);
