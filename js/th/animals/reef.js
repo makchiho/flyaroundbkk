@@ -116,6 +116,15 @@ void main() {
   }
 #endif
   a *= (.62 + .75 * q.r) * (.75 + .5 * polyp);
+#ifndef BUSH
+  // polyps: small cups close together, each with a dark mouth; seen from two metres and nearer
+  if (k < .5 || k > 1.5 && k < 2.5 || k > 3.5 && k < 4.5) {
+    vec2 c2 = (abs(N.y) > .6 ? vL.xz : abs(N.x) > abs(N.z) ? vL.zy : vL.xy) * vK.z * 55.;
+    c2.x += .5 * mod(floor(c2.y), 2.);
+    float cup = length(fract(c2) - .5);
+    a *= mix(1., mix(.45, 1.22, smoothstep(.10, .34, cup)) * (1. - .45 * smoothstep(.42, .62, cup)), smoothstep(.009, .003, px * vK.z));
+  }
+#endif
   // sand and algae towards the foot
   a = mix(vec3(.17, .16, .10), a, smoothstep(-.02, .2, vL.y + q.b * .1));
   float ao = smoothstep(-.1, .55, vL.y) * .6 + .4;
@@ -271,7 +280,7 @@ export const forget = () => (at = null); // the scene is measured from another p
 let homes = []; // the corals near by that have fish, the nearest first
 // who lives over a coral: [look, size, at least, more, how high above it, how far they go]
 const OVER = [
-  ['damsel', 0.09, 5, 7, 0.25, 0.7],
+  ['damsel', 0.09, 8, 9, 0.25, 0.7],
   ['sergeant', 0.15, 3, 5, 0.7, 1.5],
   ['butterflyfish', 0.16, 2, 0, 0.3, 1.2],
   ['banner', 0.2, 2, 1, 0.6, 1.4],
@@ -360,7 +369,7 @@ export function update(eye, T, sites, w, swim) {
     }
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
     seen.sort((a, b) => a[0] - b[0]);
-    homes = seen.filter(([d, c]) => d < 30 && c[7] < 0.34 && c[5] > 0.4).map(([, c]) => c);
+    homes = seen.filter(([d, c]) => d < 30 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
     for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
       const L = herds[kind === 6 ? 1 : 0],
         h = d < 11 + 6 * size && L[0].n < L[0].most ? L[0] : L[1];

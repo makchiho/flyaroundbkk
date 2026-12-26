@@ -42,15 +42,15 @@ void main() {
   if (far > up * .985 - .05) {
     // the surface from below
     vec2 at = uCam.xz + d.xz * up, n = wave(at) * exp(-up * .03);
-    float cosine = d.y - dot(d.xz, n), open = smoothstep(.635, .70, cosine);
+    float cosine = d.y - dot(d.xz, n), open = smoothstep(.65, .675, cosine);
     vec2 bent = clamp(vUv + n * .22, .002, .998);
     vec3 sky = textureLod(tC, bent, 0.).rgb;
     // around the window the surface mirrors the water below it, with glints where a wave stands steeper
     vec3 mirror = veil * (1.05 + 1.6 * net(at + n * 4.) * exp(-up * .06));
     c = mix(mirror, min(sky, day * 6.) * .92, open);
-    c += day * .35 * smoothstep(.05, 0., abs(cosine - .668)) * exp(-up * .08); // the bright rim
+    c += day * .35 * smoothstep(.022, 0., abs(cosine - .66)) * exp(-up * .08); // the bright rim
   }
-  c = c * exp(-way * eats) + veil * (1. - exp(-way * (eats * .6 + mix(.045, .75, uMurk))));
+  c = c * exp(-way * eats) + veil * (1. - exp(-way * (eats * .6 + mix(.06, .75, uMurk))));
   // shafts: the net of light on the surface, carried down along the sun
   if (uSun.y > .08) {
     float reach = min(way, 18.), t = 0., q = (ign(gl_FragCoord.xy) + fract(uFrame * .61803)) ;
@@ -62,7 +62,7 @@ void main() {
       float down = uDeep - p.y;
       t += net((uCam.xz + p.xz + lean * down) * .8) * exp(-a * (.10 + uMurk) - down * .10);
     }
-    c += uSunCol * uSun.y * mix(vec3(.05, .13, .14), vec3(.06, .06, .02), uMurk) * t / float(STEPS) * (1. - exp(-reach * .22)) * (.35 + 1.5 * pow(sun, 3.));
+    c += uSunCol * uSun.y * mix(vec3(.09, .24, .25), vec3(.09, .09, .03), uMurk) * t / float(STEPS) * (1. - exp(-reach * .22)) * (.35 + 1.5 * pow(sun, 3.));
   }
   gl_FragColor = vec4(c, s.a);
 }`;
