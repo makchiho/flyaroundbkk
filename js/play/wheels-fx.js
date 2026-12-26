@@ -23,6 +23,7 @@ varying vec2 vQ;
 varying vec3 vP;
 flat varying vec4 vC;
 flat varying vec3 vK;
+varying float vH;   // height over the place where it came from
 void main() {
   float t = uNow - iA.w, k = t / iB.w;
   if (t < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -42,6 +43,9 @@ void main() {
     float a = iD.w * 6.28 + t * (iD.w - .5) * 1.4;
     v.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * q * r;
   }
+  // which way is up on the picture gives the height of each corner
+  vec2 up = v.xy - (viewMatrix * vec4(p, 1.)).xy;
+  vH = p.y - iA.y + viewMatrix[1][0] * up.x + viewMatrix[1][1] * up.y;
   vQ = q;
   vP = p;
   vC = vec4(iD.rgb, iC.w * smoothstep(0., .08, k) * (iC.z > .5 && iC.z < 1.5 ? 1. - k * k : 1. - k) * smoothstep(.25, .9, length(c)));
@@ -53,6 +57,7 @@ varying vec2 vQ;
 varying vec3 vP;
 flat varying vec4 vC;
 flat varying vec3 vK;
+varying float vH;
 void main() {
   float d = dot(vQ, vQ), a = 1. - smoothstep(vK.x > 2.5 ? .2 : 0., 1., d);
   if (vK.x > .5 && vK.x < 1.5) {
@@ -64,6 +69,7 @@ void main() {
     veil *= mix(.75, smoothstep(.30, .70, ns(vQ * vec2(.9, .35) + vK.y * 13. - vK.z * .12).g), smoothstep(.12, .03, px));
     a = max(veil * a * .85, fleck * sqrt(a));
   } else if (vK.x < 2.5) a *= smoothstep(.12, .75, ns(vQ * .11 + vK.y * 7. + vK.z * .02).r + .35 * a);
+  if (vK.x < 2.5) a *= smoothstep(-.18, vK.x > .5 && vK.x < 1.5 ? .05 : .45, vH);   // thins out towards the ground, instead of being cut by it
   a *= vC.a;
   if (a < .003) discard;
   vec3 c = vC.rgb;
@@ -139,10 +145,10 @@ void main() {
   vec2 q = vP.xz + (vec2(r, ns(vP.zx * .5).r) - .5) * 1.4;
   float lace = 1. - abs(ns(q * .45).r * 2. - 1.), fine = 1. - abs(ns(q * 1.9 + 3.).g * 2. - 1.), edge = e + (r - .5) * .9;
   float n = lace * .55 + fine * .45, thick = (1. - smoothstep(0., .07, t)) * (1. - smoothstep(0., .8, edge));
-  a *= smoothstep(0., .12, vT.x) * (1. - smoothstep(.2, 1., t)) * (1. - smoothstep(.45, 1., edge));
-  a *= max(thick * (.35 + .65 * fine), smoothstep(.56 + .3 * t, .84 + .16 * t, n + .12 * (1. - e)));
+  a *= smoothstep(.02, .3, vT.x + (fine - .5) * .25) * (1. - smoothstep(.2, 1., t)) * (1. - smoothstep(.45, 1., edge));
+  a *= max(thick * (.12 + .88 * smoothstep(.3, .8, n)), smoothstep(.56 + .3 * t, .84 + .16 * t, n + .12 * (1. - e)));
   if (a < .004) discard;
-  vec3 c = vec3(.84, .92, .98) * (uSkyCol * .8 + uSunCol * max(uSun.y, .1) * .5 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
+  vec3 c = vec3(.84, .92, .98) * (uSkyCol * .66 + uSunCol * max(uSun.y, .1) * .5 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
   gl_FragColor = vec4(c * a, a);
 }`;
 let tracks = null,
@@ -296,24 +302,24 @@ function wheels(dt, rig, S, m, world) {
     if (!w.on) return void lift(key);
     const p = at(m, w.x, w.up || 0, w.z),
       soft = SURFACE[w.kind]?.dust || 0,
-      hard = w.kind === 'asphalt' || w.kind === 'concrete' || w.kind === 'metal',
+      hard = w.kind === 'asphalt' || w.kind === 'concrete' || w.kind === 'paving' || w.kind === 'metal',
       slid = w.slide ? cl((w.slip - 0.8) / 5) : 0;
     // rubber where it slides, a trace in soft ground wherever it goes
-    if (hard && slid > 0.05 && world.wet < 0.4) lay(key, p[0], p[1] + 0.012, p[2], m[8], m[10], w.w * 0.42, 0.6 * slid, 0);
+    if (hard && slid > 0.05 && world.wet < 0.4) lay(key, p[0], p[1] + 0.012, p[2], m[8], m[10], w.w * 0.48, 0.35 + 0.6 * slid, 0);
     else if (soft > 0.1 && fast > 0.5)
       lay(key, p[0], p[1] + 0.015, p[2], m[8], m[10], w.w * 0.5, 0.22 + 0.2 * slid, 1, 0, 0, 0.6);
     else lift(key);
     // dust, or the water that the tyres throw up
     if (soft > 0.05 && world.wet < 0.3) {
-      for (let k = due(key + 'd', soft * few * (min(fast, 25) * 0.55 + slid * 14), dt); k-- > 0;)
-        puff(p[0], p[1] + 0.15, p[2], v[0] * 0.25 + wide(1.6), 0.5 + random() * 0.9, v[2] * 0.25 + wide(1.6), 1.4 + random() * 1.6, 0.4, 1.6 * big + random(), 0, 0.34 * soft, EARTH[w.kind] || EARTH.earth); // prettier-ignore
+      for (let k = due(key + 'd', soft * few * (min(fast, 25) * 0.9 + slid * 16), dt); k-- > 0;)
+        puff(p[0], p[1] + 0.15, p[2], v[0] * 0.25 + wide(1.6), 0.5 + random() * 0.9, v[2] * 0.25 + wide(1.6), 1.6 + random() * 2.2, 0.5, 2.2 * big + 1.5 * random(), 0, 0.5 * soft, EARTH[w.kind] || EARTH.earth); // prettier-ignore
     } else if (world.wet > 0.35 && fast > 5 && (hard || w.kind === 'water')) {
       for (let k = due(key + 's', world.wet * few * (fast - 4) * 0.75, dt); k-- > 0;)
         puff(p[0] - m[0] * w.r, p[1] + 0.12, p[2] - m[2] * w.r, v[0] * 0.45 + wide(1.2), 0.5 + random() * fast * 0.045, v[2] * 0.45 + wide(1.2), 0.5 + random() * 0.6, 0.3, 0.9 * big + fast * 0.04, 1, 0.34, WHITE); // prettier-ignore
     }
     if (hard && slid > 0.2 && world.wet < 0.4)
-      for (let k = due(key + 'r', slid * few * 16, dt); k-- > 0;)
-        puff(p[0], p[1] + 0.1, p[2], v[0] * 0.3 + wide(1), 0.4 + random() * 0.5, v[2] * 0.3 + wide(1), 1 + random() * 1.4, 0.3, 1.6 + random(), 2, 0.2 * slid, RUBBER); // prettier-ignore
+      for (let k = due(key + 'r', slid * few * 34, dt); k-- > 0;)
+        puff(p[0], p[1] + 0.1, p[2], v[0] * 0.3 + wide(1), 0.4 + random() * 0.5, v[2] * 0.3 + wide(1), 1.2 + random() * 1.6, 0.35, 2.2 + 1.4 * random(), 2, 0.2 + 0.3 * slid, RUBBER); // prettier-ignore
   });
   if (rig.wading > 0.12 && fast > 1.2)
     for (let k = due('wade', fast * 3 * few, dt); k-- > 0;) {

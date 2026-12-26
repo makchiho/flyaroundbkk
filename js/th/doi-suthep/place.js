@@ -42,6 +42,9 @@ export const place = {
     [[27.9, -48.0], [8.1, -61.5], [-0.9, -48.3], [18.9, -34.8]],
     [[60, -124], [45, -131], [38, -137], [38, -177], [51, -177], [52, -158], [80, -160], [93.5, -151], [84, -136], [77, -124]],
     [[-23, -180], [3, -174], [-3, -160], [-27, -66], [-43, -66]],
+    // the hall below the terrace, and the great trees of the slope that hid the chedi from the south-east
+    [[40, -50], [58, -50], [58, -13], [40, -13]],
+    [[31, 14], [40, 20], [34, 42], [18, 52], [4, 50], [4, 40], [15, 37], [25, 29]],
   ],
   about:
     'The gilded chedi on the mountain, about 1,050 metres above the sea, has watched over Chiang Mai since the end of the 14th century. Some three hundred steps lead up to it between two nagas.',

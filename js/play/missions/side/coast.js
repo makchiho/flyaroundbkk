@@ -46,7 +46,7 @@ export default [
     ],
     at: 'dinso-foot',
     who: 'yiao',
-    minutes: 6,
+    minutes: 4,
     items: ['chumphon'],
     gives: { baht: 700, stamp: 'khao-dinso' },
     steps: [

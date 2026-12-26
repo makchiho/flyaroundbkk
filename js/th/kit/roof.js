@@ -3,6 +3,7 @@
 //   chofa, hanghong, bargeboard, pediment, pyramid, gableEnd   its parts, for roofs of your own
 import { EDGE } from './mats.js';
 import { mix } from './mesh.js';
+import { tendrils } from './scroll.js';
 const { hypot, max, min, round, sin, cos, PI, abs } = Math;
 // the four manners. cross-section as shares of the half width and of the rise, from the ridge down: [out, up, out, up] for each lap
 const LAPS = {
@@ -108,8 +109,16 @@ export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads 
   if (end) g.at(t[2], t[3], d * 0.3, 0, 1, (g) => hanghong(g, w * 1.35, heads, mat, o));
   return g;
 }
-/** the wall in a gable: from the ridge down along the laps to the height foot, at the frame's z = 0, facing +z */
-export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age = 0.2, frame = 'gold', bands = 0 } = {}) {
+// the lacquer that shows between the carving
+const GROUND = { gable: 0x6a1812, kanok: 0x5a1c12 };
+/** the wall in a gable: from the ridge down along the laps to the height foot, at the frame's z = 0, facing +z.
+ *  art: tendrils that grow out of a wheel instead of the repeated pattern (as a rule for the materials of GROUND); bands: rails of a panelled gable, where there is no art */
+export function pediment(
+  g,
+  T,
+  foot,
+  { mat = 'gable', colour, glow = 0.8, p, age = 0.2, frame = 'gold', bands = 0, art = mat in GROUND } = {},
+) {
   const P = [];
   // along the underside of the slopes, which hang a little
   const m = g.sides(3, 1);
@@ -120,7 +129,13 @@ export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age
   const [u, v] = P.slice(-2);
   if (v[1] < foot && u[1] > v[1]) P[P.length - 1] = mix(u, v, (u[1] - foot) / (u[1] - v[1]));
   const tall = P[0][1] - foot, half = P[P.length - 1][0]; // prettier-ignore
-  g.push().ink(mat, colour, { glow, age, p: p ?? max(0, min(1, tall / 9 - 0.25)) });
+  const grown = art && g.fine && tall > (g.close ? 1 : 1.8) && half > 1; // near by the carving is one composition over small foliage, from afar the pattern will do
+  g.push().ink(grown ? 'gable' : mat, colour ?? (grown ? GROUND[mat] : undefined), {
+    glow: grown ? glow * 0.4 : glow,
+    age,
+    p: grown ? 0 : (p ?? max(0, min(1, tall / 9 - 0.25))),
+    q: grown ? 0.72 : 0,
+  });
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = P[i], [c, d] = P[i + 1]; // prettier-ignore
     if (b - d < 0.02) continue;
@@ -129,13 +144,14 @@ export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age
       g.tri([-c, d, 0], [c, d, 0], [0, b, 0], { E: false, U: [[-c, d - foot], [c, d - foot], [0, b - foot]] }); // prettier-ignore
     else g.quad([-c, d, 0], [c, d, 0], [a, b, 0], [-a, b, 0], o);
   }
+  if (grown) (g.ink('gilt', undefined, { glow, age }), tendrils(g, P, foot + tall * 0.03, tall * 0.97));
   if (frame && g.fine) {
     // posts and rails, as in the panelled gables of the north
     ink(g, frame, { glow, age });
     const at = (y) => { for (let i = 0; i + 1 < P.length; i++) if (y <= P[i][1] && y >= P[i + 1][1]) return mix(P[i], P[i + 1], (P[i][1] - y) / (P[i][1] - P[i + 1][1] || 1))[0]; return half; }; // prettier-ignore
     const s = max(0.07, tall * 0.022);
     g.box(0, foot - s * 0.6, 0.03, max(0.1, at(foot + s * 0.9) - 0.05) * 2, s * 1.5, s, { under: true }); // no wider than the slope is at its upper edge
-    for (let k = 1; k <= bands; k++) {
+    for (let k = 1; k <= (grown ? 0 : bands); k++) {
       const y = foot + ((tall * 0.86) / (bands + 1)) * k, a = at(y + s) - 0.05; // prettier-ignore
       g.box(0, y, 0.02, a * 2, s, s * 0.8, { under: true });
       const m = max(1, round((a * 2) / (tall / (bands + 1)) / 0.9));

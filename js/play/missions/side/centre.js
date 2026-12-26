@@ -311,7 +311,7 @@ export default [
       scene(
         {
           at: 'sakae-raft-3',
-          cast: { phae: [0.6, 2.4, 200, 'sit'] },
+          cast: { phae: [0.6, 2.4, 200, 'floor'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['two', 'phae', 'you'], 2: ['close', 'phae'] },
         },

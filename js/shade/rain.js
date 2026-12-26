@@ -501,9 +501,15 @@ void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vA = 0.;
   if (fract(iR.w * 41.3) > uDrip * 1.4) return;
-  const float B = 30.;
+  const float B = 22.;
   vec2 lo = uCam.xz + mod(iR.xy * B - uCam.xz, B) - .5 * B, d = vec2(cos(iR.z * 6.2832), sin(iR.z * 6.2832)) * 1.1, hi = lo + d;
-  if (free(lo, 2.1) > .5 || free(hi, 2.1) < .5) return;
+  bool a0 = free(lo, 2.1) > .5, b0 = free(hi, 2.1) > .5;
+  if (a0 == b0) return;
+  if (a0) {
+    vec2 m = lo;
+    lo = hi;
+    hi = m;
+  }
   for (int i = 0; i < 4; i++) {
     vec2 m = (lo + hi) * .5;
     if (free(m, 2.1) > .5) hi = m;
@@ -517,8 +523,8 @@ void main() {
     else a = m;
   }
   // a thread of drops one after the other, quick in the rain and slower and slower after it
-  float pace = mix(.5, 4., uDrip) * (.6 + .8 * iR.w), t = fract(uTime * pace + iR.w * 19.) / pace;
-  float y = b - 4.9 * t * t, l = 9.8 * t * .035 + .03;
+  float every = max(sqrt(b / 4.9) * 1.04, 1. / (mix(.3, 4., uDrip) * (.6 + .8 * iR.w))), t = fract(uTime / every + iR.w * 19.) * every;  // it falls all the way before the next lets go
+  float y = b - 4.9 * t * t, l = 9.8 * t * .045 + .04;
   if (y < 0.) return;
   vec3 P = vec3(hi.x, uHere.y + y, hi.y) + vec3(uWind.x, 0., uWind.y) * t * .12;
   vec4 p = uVP * vec4(P, 1.), q = uVP * vec4(P + vec3(0., l, 0.), 1.);
@@ -531,7 +537,7 @@ void main() {
   gl_Position = c;
   vQ = position.xy;
   vZ = c.w;
-  vA = min(px / w, 1.) * 1.25 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
+  vA = min(px / w, 1.) * 1.6 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
 }
 `;
 // Crowns thrown up where drops land. A splash looks up the depth buffer to find the surface under it.
@@ -723,7 +729,7 @@ function make() {
     veil: full(VEIL_FS),
     glass: full(GLASS_FS),
     drips: stage(
-      quad([rnd(small ? 700 : 2400)], ['iR'], small ? 700 : 2400),
+      quad([rnd(small ? 1800 : 6500)], ['iR'], small ? 1800 : 6500),
       over(DRIP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat,
     ),
     drops: stage(quad([rnd(drops)], ['iR'], drops), over(DROP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat),

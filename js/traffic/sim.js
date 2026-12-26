@@ -202,6 +202,7 @@ function add(lane, p, i) {
   v.rx = v.x - Math.cos(pose[3]) * v.wb;
   v.ry = v.y - Math.sin(pose[3]) * v.wb;
   v.rh = v.h;
+  v.an = pose[3]; // others look at it before its first step
   cars.add(v);
   return v;
 }
@@ -285,7 +286,9 @@ function zebra(v, rest, gap, lv) {
   return 1e3;
 }
 // Inside junctions lanes cross, so there drivers look at what is really in front of them
-const grid = new Map(),
+// (squares of 12 m, 4096 lists: two far apart may share one, which only makes for a look too many)
+const grid = new Array(4096).fill(null),
+  slot = (i, j) => (Math.imul(i, 40009) + Math.imul(j, 9973)) & 4095,
   hot = [];
 // metres to the nearest part of u in front of v, or a lot
 function sees(v, u, spare = 0.25) {
@@ -305,24 +308,26 @@ function sees(v, u, spare = 0.25) {
   return best - 1;
 }
 function mind() {
-  grid.clear();
+  grid.fill(null);
   due.clear();
   hot.length = 0;
+  const rest = beat & 2; // far off they look half as often
   for (const v of cars) {
-    v.block = v.ahead = 1e3;
-    const w = v.lane.way;
+    const w = v.lane.way,
+      idle = w.far && rest;
+    if (!idle) v.block = v.ahead = 1e3;
     const inside = w.inner || (w.sig && w.len - v.p < w.stop);
     if (inside) {
       const n = beyond(v);
       if (n) due.set(n, (due.get(n) || 0) + v.L + 2);
     }
     if (v.ed > v.el + 5 && !inside) continue;
-    hot.push(v);
+    if (!idle) hot.push(v);
     v.fx = Math.cos(v.an);
     v.fy = Math.sin(v.an);
-    const k = Math.floor(v.x / 12) * 40009 + Math.floor(v.y / 12);
-    v.more = grid.get(k); // vehicles of one square hang together in a chain
-    grid.set(k, v);
+    const k = slot(Math.floor(v.x / 12), Math.floor(v.y / 12));
+    v.more = grid[k]; // vehicles of one square hang together in a chain
+    grid[k] = v;
   }
   for (const v of hot) {
     const x = v.x + v.fx * 3,
@@ -332,8 +337,13 @@ function mind() {
     // a bus is filed under its front axle, and its tail can be a square away
     for (let i = i0; i < i0 + 3; i++)
       for (let j = j0; j < j0 + 3; j++)
-        for (let u = grid.get(i * 40009 + j); u; u = u.more) {
+        for (let u = grid[slot(i, j)]; u; u = u.more) {
           if (u === v || u.lane === v.lane) continue;
+          // no part of it within the nine metres that sees() looks at
+          const dx = u.x - v.x,
+            dy = u.y - v.y,
+            most = 11 + u.L;
+          if (dx * dx + dy * dy > most * most || dx * v.fx + dy * v.fy < -u.L) continue;
           const along = v.fx * u.fx + v.fy * u.fy > 0.6;
           // settled in their own lanes they pass side by side, and bikes squeeze by with a hand's breadth to spare
           if (along && u.lane.way === v.lane.way && u.ed >= u.el && v.ed >= v.el) continue;
@@ -493,7 +503,13 @@ export function step(dt) {
   const late = world.time() - clock;
   clock += Math.abs(late) > 30 ? late : Math.max(-0.3 * dt, Math.min(0.3 * dt, late));
   if (foreign.length || walls.size) obstruct();
+  const whole = dt;
   for (const w of live) {
+    // far streets take every second step, twice as long: the picture carries their cars on in between (js/traffic.js)
+    w.owe = (w.owe || 0) + whole;
+    if (w.far && whole < 0.13 && (beat ^ w.far) & 1) continue; // half of them now, the others next time
+    dt = w.had = w.owe;
+    w.owe = 0;
     const l = light(w, clock);
     for (const lane of w.lanes) {
       const q = lane.q;
@@ -658,6 +674,9 @@ export function step(dt) {
   impatient.length = 0;
   // bodies: the front axle follows the lane, the rear axle is towed behind it
   for (const v of cars) {
+    const { way } = v.lane;
+    if (way.owe) continue; // not its turn
+    dt = way.had || whole;
     if (v.past || v.off)
       v.off = (v.off || 0) + ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * 0.22 + (v.past ? dt * 0.5 : 0));
     if (Math.abs(v.off) < 0.01) v.off = 0;
@@ -669,8 +688,8 @@ export function step(dt) {
         k = 1 - t * t * (3 - 2 * t);
       x += v.ex * k;
       y += v.ey * k;
-      v.ed += v.go || 0;
     }
+    v.ed += v.go || 0; // goes on counting: who has long been in its lane need not look about for others
     v.x = x;
     v.y = y;
     v.h = pose[2];
@@ -756,11 +775,14 @@ export function focus(x, y, R, dens) {
         e.on = on;
         for (const w of e.ways) {
           w.on = on;
+          w.owe = 0;
           on ? fill(w, dens) : clearWay(w);
         }
         if (on) woke++;
       }
-      if (on) live.push(...e.ways);
+      if (!on) continue;
+      live.push(...e.ways);
+      for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
   gates = live.filter((w) => w.len > 8 && !w.from.in.some((q) => q.on && q.e !== w.e));

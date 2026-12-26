@@ -1,0 +1,85 @@
+// Boulders: the stones one cannot step over. Set out here once, for the picture (stones.js) and for those who walk (js/play/solid.js), so
+// that what is seen is what one bumps into. Smaller stones are left to the graphics card. No three.js: tools/test/boulders.mjs runs it in Node.
+import { land, cover } from './index.js';
+import { WEST, SOUTH } from './height.js';
+import { old } from '../border.js';
+import { kept } from '../th/pads.js';
+import { O } from './frame.js';
+import { hash, noise, smooth } from './noise.js';
+import { hooks } from '../hooks.js';
+export const SIDE = 48, // of a block
+  LEAST = 0.3; // metres from the middle to the outside: below that it is a stone (js/shade/land-stones.js)
+const CELL = 3,
+  n = SIDE / CELL,
+  blocks = new Map(); // 'i_j' -> [{ E, N, y, size, tall, deep, turn, seed, moss }]
+export const all = blocks;
+// size of the boulder in one of the cells, 0: none
+function size(k, a, b, E, N) {
+  const big = a ** 9;
+  if (k === 13) return hash(E * 8, N * 8, 153) < 0.07 ? 0.1 + 0.4 * b + 1.5 * big : 0; // bare rock would fill the list (MANY in stones.js)
+  if (k === 1) return hash(E * 8, N * 8, 153) < 0.5 * smooth(-0.1, 0.4, noise(E / 30, N / 30, 154)) ? 0.08 + 0.22 * b + 0.8 * big : 0;
+  if (k === 7 || k === 2) return hash(E * 8, N * 8, 153) < 0.28 ? 0.05 + 0.1 * b + 0.45 * big : 0;
+  return 0;
+}
+const near = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [6 * Math.cos(i * 0.7854), 6 * Math.sin(i * 0.7854)]);
+/** the boulders of a block; finished(x, z): the height with the roads cut into it, scene */
+export function make(i, j, finished = (x, z) => land.at(x, z)) {
+  const list = [];
+  for (let v = 0; v < n; v++)
+    for (let u = 0; u < n; u++) {
+      const p = i * n + u,
+        q = j * n + v,
+        E = WEST + (p + hash(p, q, 145)) * CELL,
+        N = SOUTH + (q + hash(p, q, 146)) * CELL,
+        x = E - O.x,
+        z = -N - O.z,
+        s = size(land.kind(x, z), hash(p, q, 147), hash(p, q, 148), E, N);
+      if (s < LEAST || old(E, N) || !kept(E, N, 'tree') || land.water(x, z) !== null) continue;
+      const y = land.at(x, z);
+      // not on a road, nor on the bank beside it, nor against a wall
+      if (Math.abs(finished(x, z) - y) > 0.05 || near.some(([a, b]) => land.kind(x + a, z + b) >= 25)) continue;
+      list.push({ E, N, y, size: s, tall: 0.55 + 0.35 * hash(p, q, 149), deep: 0.85 + 0.3 * hash(p, q, 150), turn: hash(p, q, 151) * 6.283, seed: hash(p, q, 152), moss: land.kind(x, z) === 1 ? 1 : 0 }); // prettier-ignore
+    }
+  return list;
+}
+const known = (E, N) => {
+  const i = Math.floor((E - WEST) / cover.step),
+    j = Math.floor((N - SOUTH) / cover.step);
+  return cover.a && i >= cover.i0 && i < cover.i1 && j >= cover.j0 && j < cover.j1;
+};
+/** Once a frame: makes the nearest block that is missing within reach, and lets go of those left behind. true: something has changed */
+export function follow(eye, reach, finished) {
+  const eE = eye.x + O.x,
+    eN = -(eye.z + O.z),
+    away = (i, j) => Math.hypot(WEST + (i + 0.5) * SIDE - eE, SOUTH + (j + 0.5) * SIDE - eN);
+  let changed = false,
+    best = null,
+    far = reach;
+  for (const k of blocks.keys()) {
+    const [i, j] = k.split('_').map(Number);
+    if (away(i, j) < reach + 80) continue;
+    if (blocks.get(k).length) for (const f of hooks.wild) f('stones ' + k, null);
+    blocks.delete(k);
+    changed = true;
+  }
+  const r = Math.ceil(reach / SIDE),
+    I = Math.floor((eE - WEST) / SIDE),
+    J = Math.floor((eN - SOUTH) / SIDE);
+  for (let j = J - r; j <= J + r; j++)
+    for (let i = I - r; i <= I + r; i++) {
+      const d = away(i, j);
+      if (d < far && !blocks.has(i + '_' + j)) [far, best] = [d, [i, j]];
+    }
+  if (!best) return changed;
+  const [i, j] = best,
+    E = WEST + i * SIDE,
+    N = SOUTH + j * SIDE;
+  if (!known(E - 6, N - 6) || !known(E + SIDE + 6, N + SIDE + 6) || !land.ready(E + SIDE / 2 - O.x, -(N + SIDE / 2) - O.z)) return changed;
+  const list = make(i, j, finished);
+  blocks.set(i + '_' + j, list);
+  if (list.length) for (const f of hooks.wild) f('stones ' + i + '_' + j, { x: E, z: -N, side: SIDE, stones: list });
+  return true;
+}
+/** how far a boulder reaches out, and how high: a little less than it looks, for it is no cylinder */
+export const girth = (s) => s.size * (0.5 + 0.5 * s.deep) * 0.88;
+export const crown = (s) => s.size * (0.18 + 0.9 * s.tall);

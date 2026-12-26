@@ -13,6 +13,8 @@ wardrobe, moved by code alone. The game already uses it: `js/play/index.js` impo
   arms raised, sitting). The differences are kept per corner as foldA and foldB, so folds change with the pose at no cost.
 - `shoes.js`, `gear.js` (hats, bags, helmet, glasses, life jacket), `hair.js` (a close cap, locks over it, chains of soft bones, lashes).
 - `wardrobe.js` OUTFITS, CHOICES, random(), cut() (shape), paint() (colours), pack/unpack in 16 bytes; `wire.js` a pose in 9 bytes.
+- `goods.js` what the hands hold (phone, bowl, chopsticks, noodles, bottle, umbrella): the gestures write `mover.held`, `Person.shelter()` in index.js
+  decides about the umbrella. `getin.js` the way through a car's door, both directions; `ajar(w)` there also moves the door in js/play/drive.js.
 - `motion.js` `Mover.step()`: legs, balance, blending; `gait.js` the stride; `acts.js` gestures; `modes.js` air, swim, climb, sit, ride, down;
   `limbs.js` chains and grips; `soft.js` hair, straps and hems that lag behind.
 - `shade.js` GLSL for skin with eyes, cloth, hair; `draw.js` materials, bones in a texture, a shadow map of its own, shadow on the ground and walls;
@@ -39,21 +41,28 @@ Browser, a page that stays open, so that a picture takes seconds (pictures in `~
 All in software rendering, no real graphics card. Seen in the browser: walk and jog from all sides; all 13 outfits walking, front and back, and seven
 random ones; all gestures; swim, tread water, dive, fall, lie, sit; scooter, tuk-tuk as passenger, jet ski, car; getting into and out of car, scooter and
 tuk-tuk; stairs and slopes up and down (the steps themselves not drawn); standing at the longtail's tiller, the speedboat's wheel; night, rain, golden hour; face, ears, hats, laugh and teeth near; the whole game on Phi Phi and in Yaowarat at night in rain.
-**Never seen:** climbing at a real wall; real stairs in the country; the scooter in the whole game; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
-never been measured.** `tools/test/folkglsl.mjs` checks nothing here, its compiler is not installed.
+Climbing a ledge of 1.5 m; waving and a wai from the back seat of a tuk-tuk (`sit(ride, dt, seat, { act, look })`); the scooter in Yaowarat;
+getting into all seven cars by the right door, one by the left (test page, single phases); eating, drinking, phone and photo with the things in the hands;
+an umbrella coming out by itself in the rain in Yaowarat; old man and old woman (`look({ ..., old: 1 })`).
+**Never seen:** the car doors in the whole game and at full speed; the umbrella through one's own eyes; climbing and stairs in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
+never been measured.** `tools/test/heroglsl.mjs` compiles all six
+programs, also in the variant for Windows, and forbids derivatives in branches (`apt-get install glslang-tools`). That proves the language, not Direct3D.
 
-Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,400 triangles for five outfits
-(day 41,048, beach 41,057, holiday 43,073, fields 43,236, market 43,371), wanted 40,000.
+Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,900 triangles for five outfits
+(counted again after the last merge: day 41,196, market 43,891), wanted 40,000. An umbrella adds about 1,500.
+
+Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in Yaowarat, full quality).
 
 ## Known faults, worst first
-1. **Cost** on a graphics card is unknown; 2 ms is a goal. 1,000 to 3,400 triangles too many: hair up to 8,000, hands up to 8,500 with bare arms.
+1. **Cost** on a graphics card is unknown; 2 ms is a goal. 1,000 to 3,900 triangles too many: hair up to 8,000, hands up to 8,500 with bare arms.
 2. **Hair**: sideburns and the hair behind the ears end in blunt flat blades; tips of long hair are ragged from behind and it parts at the nape; no
-   flyaway hair; black hair against the light is one dark shape.
+   flyaway hair. A bob shows a step along its parting.
 3. **Points of light through straw** are in the shadow map (CAST_FS) but could not be made out in any picture: the holes are about as small as its grain.
-4. Face: calm and alive (a faint smile that moves, blinking, glances), but brows are bands, not single hairs, and the face is perfectly even.
+4. Face: calm and alive (a faint smile that moves, blinking, glances), but the face is perfectly even.
 5. Wet cloth was too much like latex and is rougher now; look at it at every lamp. Long hair wet is only darker, it does not cling.
 6. A finger goes through the sling bag, its strap is twisted; straps of the life jacket are stiff.
-7. Getting in and out goes through closed doors. No children, no `old` build (promised to js/th/folk as `b.old`, 0..1), no umbrella, no grey hair, one kind of trainers.
+7. Doors: van, bus and lorry have none that open, there one still glides through; from the left the hand does not reach the door it shuts. The hand of a
+   woman in a tube skirt can stand in the cloth. No children, one kind of trainers. `old` is not on the menu and is not sent to other players.
 8. The first body takes a second or two at the start; it could be kept in IndexedDB.
 
 ## Decisions, and dead ends nobody need walk again
@@ -74,16 +83,17 @@ Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in th
 
 ## Who waits for what
 - walk (js/play/index.js): nothing to change there. Needs to know that `play.act(name, seconds)` takes the names of ACTS.
-- drive: `hero.sit(ride, dt)` with their seats, grips and pedals; agreed in js/play/garage/SEAMS.md. Real vehicles have never been tried.
+- drive: `hero.sit(ride, dt)` with their seats, grips and pedals; agreed in js/play/garage/SEAMS.md. For the doors: `ride.hinge` (from the garage), `ride.way`, `ride.side`; getting
+  into a car takes 1.7 s instead of 1.1 and one stands half a metre behind the seat (`door` in vehicles-specs.js), clear of the swinging door.
 - people (js/th/folk): uses build, rig, shade, hair. Their two changes (own cuts, broader hair far off) are in this branch, word for word, so
-  merging their branch may need a hand but no thought. Keep the names of uniforms. They wait for `b.old`.
+  merging their branch may need a hand but no thought. Keep the names of uniforms. `body.old` 0..1 changes the shape; for lines and
+  spots on the skin they have to give `-old` as the fourth number of `uFace2` (below 0 it is age, above 0 blush). One word in their shapes.js: `Shape` is exported.
 - online: `extra()`, `pack` 16 bytes, `packPose` 9 bytes. hud: CHOICES, `picture()`.
 - Lines in files of others: `lawn()` in js/shade/rain.js counts only colours at the height of the ground (a green shirt was taken for a lawn and
   left a dry patch round its wearer); `draw: []` in js/hooks.js; in js/engine.js the call of `hooks.draw` after the camera is fixed, and `camera.closest`.
 
 ## The next steps
-1. Read the milliseconds on a real graphics card and on a phone. 2. A wall to climb, real stairs; doors that open (one walks
-through a closed car door).
+1. Read the milliseconds on a real graphics card and on a phone. 2. Car doors in the whole game; climbing and stairs in the country.
 3. Hair at temples, nape and tips. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Triangles to 40,000 without a coarser neckline or ear: both were tried (steps of 16.5 mm and 4.6 mm) and show at once.
-6. Menu pictures, `old`, umbrella.
+6. Menu pictures.

@@ -63,11 +63,11 @@ const SITES = [
   [98.968, 18.77, 700, 0.06],
   [99.02, 18.772, 700, 0.07],
 ];
-const COUNT = 3000,
+const COUNT = 3800,
   ROUND = 720, // seconds: after so long each lantern is let go again
   HELD = 16, // seconds in the hands of people, until the air in it is hot
   LIFE = 560, // ... and until the flame dies
-  WAVES = 5; // so many times a round everybody at a place lets go at once
+  WAVES = 9; // so many times a round everybody at a place lets go at once
 const phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
 const ALL = (() => {
   const r = dice(1212),
@@ -75,7 +75,7 @@ const ALL = (() => {
     out = [];
   SITES.forEach(([lon, lat, R, share], s) => {
     for (let i = 0; i < n * share; i++) {
-      const a = r() * 2 * PI, d = R * Math.sqrt(r()), wave = r() < 0.6; // prettier-ignore
+      const a = r() * 2 * PI, d = R * Math.sqrt(r()), wave = r() < 0.7; // prettier-ignore
       out.push({
         s, x: sin(a) * d, z: cos(a) * d,
         at: wave ? ((((r() * WAVES) | 0) + s * 0.37) / WAVES) * ROUND + r() ** 2 * 26 : r() * ROUND, // when in the round
@@ -251,7 +251,7 @@ function gather(k) {
   part();
   share = want;
   if (!want) return;
-  const few = E.Q.near < 2000 ? 0.4 : 1;
+  const few = E.Q.near < 2000 ? 0.6 : 1;
   for (const p of stand.all())
     if (p.rows.festival?.crowd && p.state === 'on')
       p.rows.festival.crowd.forEach(([x, z, n, r], i) => {
@@ -280,11 +280,16 @@ function fly(o, t) {
     // slowly off the hands, then a steady climb that tires with the flame
     h = 1.75 * (u - 6 * (1 - exp(-u / 6))) * (1 - 0.32 * (u / LIFE)),
     // a night breeze from the mountain, stronger higher up; each finds its own way in it
-    w = u * 0.35 + (h * h) / 900,
-    q = o.seed;
-  at.x = X + w * 0.92 + sin(u * 0.021 + q) * min(26, h * 0.22) + sin(u * 0.31 + q * 3) * min(0.5, h * 0.1);
-  at.z = Z + w * 0.36 + cos(u * 0.017 + q * 2) * min(26, h * 0.22) + cos(u * 0.27 + q) * min(0.5, h * 0.1);
-  at.y = (ring ? ring[1] : p.y) + 0.95 + h + 0.04 * sin(a * 1.3 + q);
+    w = (u * 0.35 + (h * h) / 900) * (0.45 + 1.1 * o.warm),
+    q = o.seed,
+    // and so they fan out over the whole sky instead of going up as one pillar
+    c = cos(0.37 + (o.rank * 7.3 - floor(o.rank * 7.3) - 0.5) * 1.9),
+    d = sin(0.37 + (o.rank * 7.3 - floor(o.rank * 7.3) - 0.5) * 1.9),
+    wide = min(70, h * 0.24);
+  at.x = X + w * c + sin(u * 0.021 + q) * wide + sin(u * 0.31 + q * 3) * min(0.5, h * 0.1);
+  at.z = Z + w * d + cos(u * 0.017 + q * 2) * wide + cos(u * 0.27 + q) * min(0.5, h * 0.1);
+  // held by the hoop at the height of the chest, then over their heads
+  at.y = (ring ? ring[1] : p.y) + mix(0.95, 1.5, ss(HELD * 0.6, HELD, a)) + h + 0.04 * sin(a * 1.3 + q);
   at.full = ss(0, HELD * 0.8, a);
   const flicker = 1 + 0.07 * sin(a * 7.3 + q * 9) + 0.05 * sin(a * 13.1 + q * 4);
   at.glow = mix(0.35, 1, at.full) * flicker * (1 - ss(LIFE * 0.8, LIFE, a)) * mix(0.8, 1.15, o.warm);

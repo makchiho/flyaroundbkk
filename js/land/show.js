@@ -171,6 +171,7 @@ export function follow(eye) {
   up = Math.max(1, eye.y - land.at(eye.x, eye.z));
   stream.stream(eye, up, dt, E.Q.keen);
   forest.follow(eye, up);
+  stones.follow(eye, up);
   if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
 const pv = new THREE.Matrix4();

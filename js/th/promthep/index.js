@@ -194,7 +194,8 @@ export function build(P) {
       const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
       if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;
       const q = [h(i, j), h(i + 1, j), h(i, j + 1), h(i + 1, j + 1)], low = Math.min(...q); // prettier-ignore
-      if (low < SEA + 2.6 || max(...q) - low > s * 1.9) continue;
+      // where it is steep, and down by the shore, the shader wears it away to bare rock
+      if (low < SEA + 1.2 || max(...q) - low > s * 5) continue;
       g.face(v(i, j), v(i, j + 1), v(i + 1, j)), g.face(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
     }
   }); // prettier-ignore
@@ -225,20 +226,7 @@ export function build(P) {
   // ---- trees, people, boats, sounds ----
   const T = [['frangipani', 13, -22, 5], ['frangipani', -13, -32, 4.6], ['coconut', 20, -10, 11], ['coconut', 26, -4, 10], ['tamarind', 16, 14, 8], ['shrub', -8, 20, 2], ['shrub', 9, 16, 2.2], ['shrub', 12, 58, 2], ['flame', 30, 26, 8], ['frangipani', 24, 38, 4.5], ['coconut', 52, 42, 9], ['shrub', 26, 57, 1.8], ['royal', -4, -84, 9], ['mango', 34, -72, 9]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => P.tree(k, x, z, h, { turn: i * 47 }));
-  P.walk(
-    [
-      [1.6, -12],
-      [2, 8],
-      [6, 42],
-      [9, 60],
-      [4, 78],
-      [-9, 84],
-      [-14, 70],
-      [-15, 40],
-      [-15, 12],
-    ],
-    { width: 2.4, perMetre: 0.12 },
-  );
+  P.walk([[1.6, -12], [2, 8], [6, 42], [9.4, 60], [9.2, 66.5, 1], [5, 78, 1], [-8, 84, 1], [-13, 72, 1], [-14.4, 64.5, 1], [-15, 56], [-15, 40], [-15, 12]].map(([x, z, on]) => [x, on ? up : y(x, z) + 0.03, z]), { width: 2.2, perMetre: 0.14 }); // prettier-ignore
   P.walk(
     TRAIL.filter((_, i) => i % 2 === 0),
     { width: 0.8, perMetre: 0.035 },
@@ -257,9 +245,25 @@ export function build(P) {
   // Everybody waits for the sun, a hundred of them: in a row on the wall, two and three deep behind it, and out on the grass. It goes down
   // between 246 and 294 degrees from north, by the season
   const day = (Date.now() / 864e5 + 10) % 365.25, set = 270 - 23.6 * cos((day / 365.25) * 2 * PI), west = 180 - set; // prettier-ignore
-  sit(P, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean))); // prettier-ignore
-  for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8]]) P.crowd(x, z, n, r, { y: up, turn: west }); // prettier-ignore
-  for (const [x, z, n, r] of [[-28, 100, 4, 2], [-36, 124, 5, 2.5], [-45, 146, 4, 2], [-60, 190, 4, 2], [-80, 222, 3, 2], [-108, 278, 3, 2], [-250, 416, 5, 3]]) P.crowd(x, z, n, r, { turn: west }); // prettier-ignore
+  P.seat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean))); // prettier-ignore
+  for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2]]) P.crowd(x, z, n, r, { y: up, turn: west }); // prettier-ignore
+  // friends who sit on the warm tiles
+  P.seat([[-9, 74], [-8.1, 74.7], [-7.4, 75.6], [4.2, 90], [5.1, 90.4], [6.1, 90.5], [13.2, 88.6], [14.1, 88.4]].map(([x, z], i) => [x, up + 0.12, z, west + 26 * (rough(i, 2) - 0.5)])); // prettier-ignore
+  for (const [x, z, n, r] of [
+    [-28, 100, 4, 2],
+    [-36, 124, 5, 2.5],
+    [-45, 146, 4, 2],
+    [-60, 190, 4, 2],
+    [-80, 222, 3, 2],
+    [-108, 278, 3, 2],
+    [-250, 416, 5, 3],
+  ])
+    // each on the ground under the own feet
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.4 + x,
+        d = r * Math.sqrt((k + 0.4) / n);
+      P.crowd(x + d * cos(a), z + d * sin(a), 1, 0.05, { turn: west + 30 * (rough(k * 3 + x, 7) - 0.5) });
+    }
   P.crowd(sx, sz + 9, 5, 2, { y: sy + 0.05, turn: 180 });
   [[-215, 130, 0.4], [-238, 168, 0.9], [-205, 205, 0.1]].forEach(([x, z, a], i) => P.moves('long-tail ' + i, { at: [x, SEA, z], far: 900, cast: false }, (g) => boat(g, 10.5, { colour: [0xe0a030, 0x2a7ab0, 0x3a9a5a][i] }), (o, t) => { o.position.y = SEA + 0.07 * sin(t * 0.9 + i * 2); o.rotation.set(0.02 * sin(t * 0.7 + i), a + 0.15 * sin(t * 0.07 + i), 0.035 * sin(t * 1.1 + i * 2)); })); // prettier-ignore
   // two yachts on a slow round before the cape: where they are depends on the clock alone
@@ -273,8 +277,4 @@ export function build(P) {
   P.point({ id: 'lighthouse', name: 'The lighthouse', local: 'ประภาคารแหลมพรหมเทพ', x: LIGHT[0] - LONG - 2.4, z: LIGHT[1], r: 5, kind: 'door', about: 'Built in 1996, some fifteen metres high, with a small museum of the sea in the hall at its foot. A stair behind leads up to the terrace round the tower.' }); // prettier-ignore
   P.point({ id: 'last-rock', name: 'The last rocks', local: 'ปลายแหลม', x: -258, z: 421, r: 10, kind: 'view', about: 'The end of the path and of the island. The old name on sailors’ charts was Jungceylon, and this was the corner they steered by.' }); // prettier-ignore
   void ROOF;
-}
-/** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
-function sit(P, rows) {
-  P.seat(rows);
 }
