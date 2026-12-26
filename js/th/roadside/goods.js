@@ -74,6 +74,6 @@ export const BOARDS = [
   ['ร้านสะดวกซื้อ 24 ชม.', '#0f8a5f', '#fff'],
   ['ตลาดนัด ทุกวันศุกร์', '#c22a7a', '#fff36a'],
   ['ลานจอดรถ 20.-', '#12439b', '#fff'],
-  ['ซาลาเปา ติ่มซำ', '#fff', '#c81e1e'],
+  ['นกแก้ว  NOK KAEO', '#0f8a5f', '#ffe14d'],
 ];
 export const board = (text) => Math.max(0, BOARDS.findIndex((b) => b[0].startsWith(text)));

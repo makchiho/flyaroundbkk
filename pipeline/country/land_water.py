@@ -32,6 +32,7 @@ def load(folder, box):
     geo = shapely.transform(geo, to_country)
     kind = np.array([KINDS.get(s, 0) for s in sub], "u1")
     kind[np.isin(cls, ["tidal_channel"])] = RIVER
+    kind[np.isin(cls, ["moat"])] = POND  # stands still, whatever canal is near
     kind[(sub == "reservoir") & (cls == "basin")] = POND
     type_, area = shapely.get_type_id(geo), shapely.area(geo)
     ok = (kind > 0) & ~np.isin(cls, list(LEFT_OUT)) & shapely.intersects(geo, shapely.box(*box))

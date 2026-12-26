@@ -367,6 +367,7 @@ const HF = handFrame(),
 export class Poser {
   constructor(rest, tall = 1.72, detail = 2) {
     this.rest = Float64Array.from(rest.flat()); // joints of the resting body
+    this.gaze = [0, 0]; // how far the eyes are turned: to the left, up
     this.q = Q(BODY * 4); // turn of each bone in the scene
     this.p = Q(BODY * 3); // where its joint is
     this.k = 1.72 / 1.7; // poses are given for a body of 1.70 m, the skeleton is one of 1.72 m ...
@@ -705,7 +706,8 @@ export class Poser {
     const q = this.q,
       i = at.face,
       [smile, open, brow, shut, aside, down] = [P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4], P[i + 5]];
-    this.look = P;
+    this.gaze[0] = clamp(aside, -1, 1) * 0.45;
+    this.gaze[1] = -clamp(down, -0.5, 0.5) * 0.8;
     axisTurn(A, 0, X1, 0.02 + open * 0.3);
     qm(q, jaw * 4, q, head * 4, A, 0);
     this.joint(jaw);
@@ -753,6 +755,25 @@ export class Poser {
     v[1] = this.y + v[1] * this.scale;
     v[2] = this.z - x * s + z * c;
     return v;
+  }
+  /** how far the arms and the thighs are raised, left and right, 0..1: clothes fold with them */
+  folds(out = [0, 0, 0, 0]) {
+    const { p, q } = this;
+    for (let s = 0; s < 2; s++) {
+      const S = this.side[s],
+        up = (a, b, l, x, y, z) => {
+          qv(T, q, a * 4, x, y, z);
+          return (
+            ((p[b[0] * 3] - p[b[1] * 3]) * T[0] +
+              (p[b[0] * 3 + 1] - p[b[1] * 3 + 1]) * T[1] +
+              (p[b[0] * 3 + 2] - p[b[1] * 3 + 2]) * T[2]) /
+            l
+          );
+        };
+      out[s] = clamp((up(chest, [FORE[s], ARM[s]], S.lu, 0, 1, 0) + 0.95) / 1.05);
+      out[2 + s] = clamp(up(hips, [SHIN[s], THIGH[s]], S.lt, 0, 0, 1));
+    }
+    return out;
   }
   /** rows of 3 x 4 for each bone: out[at + b * 12 ...], from a point of the resting body to the scene less (ox, oy, oz) */
   write(out, o0, ox = 0, oy = 0, oz = 0, count = BODY) {
