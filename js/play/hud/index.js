@@ -38,7 +38,7 @@ export const hud = {
   stop: () => stop(),
   say: (words, sec) => S?.line(typeof words === 'string' ? words : own(words), sec),
   caption: (name, under, sec) => S?.caption(name, under, sec),
-  task: null, // { title, words, clock, late }: what somebody else (a mission) wants done; comes before the small jobs
+  task: null, // { title, words, clock, late, quit: words or false, leave() }: what somebody else (a mission) wants done; comes before the small jobs
   story: null, // a mission that is being played, see story.js
   talk: null, // somebody in the street: { name, words, second, choices, more, pick(i) }, see talk.js
   over: null, // words that stand in the world, see over.js
@@ -144,10 +144,10 @@ async function look(now) {
   const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
-  if (w.district && key !== told && me.out) {
+  if ((w.district || w.province) && key !== told && me.out) {
     const first = !told;
     told = key;
-    S.caption(w.district, own(w.province), first ? 4 : 5);
+    S.caption(w.district || w.province, w.district ? own(w.province) : '', first ? 4 : 5);
     play.tell('district', p);
   }
   const r = own(w.road);
@@ -173,7 +173,7 @@ export function update(dt) {
   if (!S) return;
   const now = performance.now(),
     bird = ctx.mods?.bird,
-    air = !me.out && !!bird?.flying?.() && !bird.state.auto;
+    air = !me.out && !!bird?.flying?.() && (!bird.state.auto || !!hud.story);
   if (!input.wasRead()) (input.read(dt), input.wasRead());
   if (!me.out && !air) {
     line?.draw(way, me, dt, null, false);
@@ -202,6 +202,7 @@ export function update(dt) {
   if (hud.panel) return;
   follow(me, me.by, dt, now);
   if (me.out && !hud.story) todo.jobs.tick(dt);
+  if (me.out && !hud.story) todo.finds.tick(me, dt);
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
   side = board.draw(hud.story);
@@ -275,7 +276,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || todo.atHand();
+  const task = side || hud.task || todo.atHand() || crowd.game();
   S.task(task);
   todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

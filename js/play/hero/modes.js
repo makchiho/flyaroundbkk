@@ -335,9 +335,11 @@ const ride = (m, p, S) => {
     b = 0.008 * sin(t * 1.5),
     side = q[1] * (two ? 0.25 : 1);
   p.at = [0, 0, 0];
+  // while getting on or in: a leg swung over the saddle, or a bow under the roof
+  const up = S.enter ? sin(PI * clamp(S.enter)) : 0;
   const tilt = st === 'stand' ? 0 : two ? -lean * 0.65 - 0.1 : -lean * 0.8 - 0.12;
   set(p, 'hips', euler(tilt, 0.05 * over, side * 0.4));
-  back(p, (two ? 0.2 - lean * 0.35 : 0.2) + b, 0.42 * over, side * 0.6);
+  back(p, (two ? 0.2 - lean * 0.35 : 0.2) + b + up * (two ? 0.3 : 0.75), 0.42 * over, side * 0.6);
   m.free = true;
   m.level = open ? 0.95 : 0.8;
   const look = V.look ?? [0, 0];
@@ -370,6 +372,11 @@ const ride = (m, p, S) => {
         z = two ? 0.14 : clamp(0.44 + (0.42 - low) * 0.7, 0.36, 0.62);
       turn = spin(X, st === 'car' ? -0.25 : 0);
       foot = [out * e, H[1] - low + m.feet.high, z + 0.03 * e];
+    }
+    if (up && (two ? s === 'R' : true)) {
+      foot[1] += up * (two ? 0.42 : 0.12);
+      foot[2] -= up * (two ? 0.62 : 0.05);
+      foot[0] -= up * (two ? 0.22 : 0);
     }
     m.c.step(p, s, foot, { pole: [two ? 0.3 : 0.16, 0.6, 1], foot: turn });
   }

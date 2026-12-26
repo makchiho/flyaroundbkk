@@ -103,8 +103,7 @@ export const CITY = {
     [470, 190, 38, 34], [700, -430, 40, 62], [1160, -1060, 42, 55], [90, -40, 34, 26], [1032, 70, 46, 24],
     [-2230, -420, 34, 30], [-4420, -60, 60, 48], [-3960, 460, 46, 60], [-3080, 1300, 50, 40], [-1230, -690, 40, 36],
   ],
-  runway: { at: [8250, 17500], heading: 60 }, // airliners come in over the city to this point, flying this way (degrees from east towards north)
-  // ferry stops on the river, and what is afloat: [kind, how many, metres a second, how far from the middle, from and to in metres along it]
+  // ferry stops on the river, and what is afloat besides the boats that run to a timetable (js/th/transit/): [kind, how many, metres a second, how far from the middle, from and to in metres along it]
   piers: [
     [-1907, -2861], [-1836, -2334], [-2064, -1980], [-1898, -1643], [-2757, -700], [-3417, -558], [-4381, 164], [-4447, -68],
     [-4577, 838], [-4766, 1166], [-3981, 2078], [-3802, 2698], [-3322, 2999], [-3062, -4370], [-4091, -211],
@@ -112,9 +111,7 @@ export const CITY = {
   boats: [
     ['long', 14, 9.5, 0.6],
     ['long', 56, 9.5, 0.62, 11500, 25500],
-    ['express', 18, 6.6, 0.47, 11500, 25500],
     ['dinner', 16, 2.6, 0.32, 12800, 23500],
-    ['ferry', 12, 2.4, 0, 11500, 25500],
     ['tug', 10],
   ],
 

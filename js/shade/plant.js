@@ -92,8 +92,8 @@ void main() {
   }
   ro = mix(ro, ro * .55, uWet);
   a *= 1. - .25 * uWet;
-  e += a * vec3(1., .04, .02) * beat(vK.y) * max(uNight, uRain * .3) * .028 * step(45., vP.y);
-  if (vP.y > 30.) e += a * roofLamps(vP, vK.y) * 1.4;
+  e += a * vec3(1., .04, .02) * beat(vK.y) * max(uNight, uRain * .3) * .028 * smoothstep(43., 47., vP.y - uHere.y);
+  if (vP.y - uHere.y > 30.) e += a * roofLamps(vP, vK.y) * 1.4;
   gl_FragColor = vec4(lit(a, N, vP, ro, me, f0, ao) + e, 1.);
 }
 `;

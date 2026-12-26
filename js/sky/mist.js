@@ -46,7 +46,7 @@ vec2 thick(vec3 P, vec4 m) {
     // only where there are hills for it to hang on
     float near = smoothstep(uHill.y - 150., uHill.y + 250., m.g) * smoothstep(uHill.y - 120., uHill.y + 160., P.y) * smoothstep(m.g + 420., m.g + 60., P.y);
     vec4 a = textureLod(tVol, vec3(q * (18. / 48000.), P.y * .00055).xzy + vec3(uTime * .0007, 0., 0.), 0.), f = textureLod(tVol, vec3(q * (110. / 48000.), P.y * .0030 - uTime * .002).xzy, 0.);
-    float w = smoothstep(uHill.z, uHill.z + .30, a.a * .72 + f.r * .28 + (near - 1.) * .35) * near;
+    float w = smoothstep(uHill.z, uHill.z + .30, a.a * .72 + f.r * .28 + (near - 1.) * .22) * near;
     r = vec2(r.x + uHill.x * w, max(r.y, w * 45.));
   }
   return r;
@@ -271,7 +271,7 @@ export function stepMist(c, u) {
   own.uFog.value.set(fog > 0.02 ? 0.0016 + 0.0135 * fog ** 1.4 : 0, soft, map.roof, fog);
   const both = Math.max(hill, 0.6 * steam),
     foot = here.floor + (steam > hill ? 90 : 820 - 380 * hill);
-  own.uHill.value.set(both > 0.05 ? 0.004 + 0.012 * both : 0, foot, 0.66 - 0.3 * both, map.crest);
+  own.uHill.value.set(both > 0.05 ? 0.004 + 0.012 * both : 0, foot, 0.64 - 0.42 * both, map.crest);
   own.uGrid.value.set(O.x % TILE, O.z % TILE);
   // whoever stands in it sees no sun
   const h =

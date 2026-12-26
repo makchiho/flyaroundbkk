@@ -1,0 +1,3464 @@
+{
+"siam-air": {
+"E": 300.0,
+"N": 150.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"hlp-north": {
+"E": -1480.0,
+"N": -330.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"rail-yotse": {
+"E": -1330.0,
+"N": 300.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"rail-mid": {
+"E": -1405.0,
+"N": -60.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"hlp-roof": {
+"E": -1505.0,
+"N": -630.0,
+"kind": "roof",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"hlp-front": {
+"E": -1518.0,
+"N": -667.0,
+"kind": "field",
+"area": "bangkok",
+"off": 0,
+"info": "",
+"yaw": 0.0
+},
+"hlp-counter": {
+"E": -1545.0,
+"N": -661.0,
+"kind": "field",
+"area": "bangkok",
+"off": 0,
+"info": "",
+"yaw": 0.0
+},
+"hlp-plaza": {
+"E": -1512.0,
+"N": -681.8,
+"kind": "road",
+"area": "bangkok",
+"off": 0,
+"info": "tertiary ซอยเลียบคลองผดุงกรุงเกษม",
+"yaw": 288
+},
+"hlp-kerb": {
+"E": -1552.0,
+"N": -676.0,
+"kind": "road",
+"area": "bangkok",
+"off": 0,
+"info": "tertiary ซอยเลียบคลองผดุงกรุงเกษม",
+"yaw": 278
+},
+"hlp-hall": {
+"E": -1490.0,
+"N": -664.0,
+"kind": "field",
+"area": "bangkok",
+"off": 0,
+"info": "",
+"yaw": 0.0
+},
+"seng-corner": {
+"E": -2299.6,
+"N": -449.2,
+"kind": "road",
+"area": "bangkok",
+"off": 1,
+"info": "primary ถนนเยาวราช",
+"yaw": 296
+},
+"seng-stall": {
+"E": -2322.9,
+"N": -491.3,
+"kind": "side",
+"area": "bangkok",
+"off": 2,
+"info": "footway ซอย เยาวราช 9",
+"yaw": 34
+},
+"krungkasem-1": {
+"E": -1592.0,
+"N": -301.6,
+"kind": "road",
+"area": "bangkok",
+"off": 13,
+"info": "tertiary ซอยเลียบคลองผดุงกรุงเกษม",
+"yaw": 7
+},
+"krungkasem-2": {
+"E": -1548.3,
+"N": 291.8,
+"kind": "road",
+"area": "bangkok",
+"off": 52,
+"info": "secondary ถนนกรุงเกษม",
+"yaw": 189
+},
+"krungkasem-3": {
+"E": -1584.3,
+"N": 612.6,
+"kind": "road",
+"area": "bangkok",
+"off": 14,
+"info": "residential ซอยพระยามหาอำมาตย์",
+"yaw": 294
+},
+"bamrungmueang": {
+"E": -2106.2,
+"N": 702.8,
+"kind": "road",
+"area": "bangkok",
+"off": 316,
+"info": "primary ถนนบำรุงเมือง",
+"yaw": 110
+},
+"gm-road": {
+"E": -2532.1,
+"N": 1050.6,
+"kind": "road",
+"area": "bangkok",
+"off": 91,
+"info": "residential ซอยบรมบรรพต",
+"yaw": 82
+},
+"gm-foot": {
+"E": -2559.9,
+"N": 947.1,
+"kind": "side",
+"area": "bangkok",
+"off": 7,
+"info": "footway ",
+"yaw": 88
+},
+"gm-top": {
+"E": -2602.0,
+"N": 1013.0,
+"kind": "roof",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"gm-rail": {
+"E": -2612.0,
+"N": 1013.0,
+"kind": "roof",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"wan-garage": {
+"E": -2008.3,
+"N": -1048.6,
+"kind": "side",
+"area": "bangkok",
+"off": 2,
+"info": "residential ซอยวาณิช 2",
+"yaw": 50
+},
+"wan-kerb": {
+"E": -1991.9,
+"N": -1061.7,
+"kind": "road",
+"area": "bangkok",
+"off": 3,
+"info": "residential ซอยวาณิช 2",
+"yaw": 140
+},
+"talatnoi-pier": {
+"E": -2130.5,
+"N": -1071.2,
+"kind": "shore",
+"area": "bangkok",
+"off": 26,
+"info": "",
+"yaw": 255
+},
+"talatnoi-water": {
+"E": -2153.0,
+"N": -1066.7,
+"kind": "water",
+"area": "bangkok",
+"off": 13,
+"info": ""
+},
+"river-memorial": {
+"E": -3527.9,
+"N": -585.9,
+"kind": "water",
+"area": "bangkok",
+"off": 549,
+"info": ""
+},
+"river-talatnoi": {
+"E": -2202.3,
+"N": -1177.8,
+"kind": "water",
+"area": "bangkok",
+"off": 36,
+"info": ""
+},
+"river-rivercity": {
+"E": -2016.4,
+"N": -1636.7,
+"kind": "water",
+"area": "bangkok",
+"off": 44,
+"info": ""
+},
+"river-sathon": {
+"E": -2054.1,
+"N": -2786.0,
+"kind": "water",
+"area": "bangkok",
+"off": 27,
+"info": ""
+},
+"river-sathon-s": {
+"E": -2295.4,
+"N": -3535.5,
+"kind": "water",
+"area": "bangkok",
+"off": 115,
+"info": ""
+},
+"river-krungthep": {
+"E": -3400.0,
+"N": -4300.0,
+"kind": "water",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"river-rama3": {
+"E": -4412.0,
+"N": -5220.0,
+"kind": "water",
+"area": "bangkok",
+"off": 71,
+"info": ""
+},
+"air-odeon": {
+"E": -1945.0,
+"N": -900.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"air-traimit": {
+"E": -1700.0,
+"N": -880.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"air-yaowarat": {
+"E": -2300.0,
+"N": -460.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"air-pakkhlong": {
+"E": -3500.0,
+"N": 250.0,
+"kind": "air",
+"area": "bangkok",
+"off": 0,
+"info": ""
+},
+"sathon-pier": {
+"E": -1894.7,
+"N": -2818.1,
+"kind": "shore",
+"area": "bangkok",
+"off": 36,
+"info": "",
+"yaw": 283
+},
+"wongwian-lane": {
+"E": -4327.0,
+"N": -2165.6,
+"kind": "road",
+"area": "bangkok",
+"off": 31,
+"info": "residential ",
+"yaw": 328
+},
+"yaowarat-mid": {
+"E": -2077.4,
+"N": -591.7,
+"kind": "side",
+"area": "bangkok",
+"off": 3,
+"info": "tertiary ถนนทรงสวัสดิ์",
+"yaw": 303
+},
+"likay-soi": {
+"E": -4429.2,
+"N": -923.8,
+"kind": "road",
+"area": "bangkok",
+"off": 32,
+"info": "residential ซอยอรุณอมรินทร์ 3",
+"yaw": 229
+},
+"likay-fair": {
+"E": -2700.4,
+"N": 932.9,
+"kind": "road",
+"area": "bangkok",
+"off": 3,
+"info": "service ",
+"yaw": 81
+},
+"saensaep-win": {
+"E": 1300.6,
+"N": 899.9,
+"kind": "road",
+"area": "bangkok",
+"off": 1,
+"info": "residential ซอยวัฒนศิลป์-วัฒนวงศ์",
+"yaw": 193
+},
+"saensaep-mid": {
+"E": 2598.2,
+"N": 842.2,
+"kind": "road",
+"area": "bangkok",
+"off": 8,
+"info": "residential ",
+"yaw": 103
+},
+"saensaep-end": {
+"E": 3981.4,
+"N": 565.8,
+"kind": "road",
+"area": "bangkok",
+"off": 86,
+"info": "tertiary ถนนกำแพงเพชร 7",
+"yaw": 102
+},
+"pakkhlong-market": {
+"E": -3560.0,
+"N": 330.0,
+"kind": "side",
+"area": "bangkok",
+"off": 0,
+"info": "footway ถนนตีทอง",
+"yaw": 276
+},
+"pakkhlong-road": {
+"E": -3570.8,
+"N": 323.6,
+"kind": "road",
+"area": "bangkok",
+"off": 31,
+"info": "tertiary ถนนเฟื่องนคร",
+"yaw": 7
+},
+"wedding-lane": {
+"E": -1554.5,
+"N": -2093.1,
+"kind": "road",
+"area": "bangkok",
+"off": 1,
+"info": "secondary ถนนเจริญกรุง",
+"yaw": 354
+},
+"kachao-gate": {
+"E": 4133.3,
+"N": -5081.9,
+"kind": "road",
+"area": "kachao",
+"off": 36,
+"info": "residential ซอยเพชรหึงษ์ 57",
+"yaw": 118
+},
+"kachao-mid": {
+"E": 3682.2,
+"N": -5640.8,
+"kind": "path",
+"area": "kachao",
+"off": 44,
+"info": "track ",
+"yaw": 114
+},
+"kachao-end": {
+"E": 3507.4,
+"N": -6169.7,
+"kind": "path",
+"area": "kachao",
+"off": 0,
+"info": "tertiary ถนนราษฎ์รังสรรค์",
+"yaw": 327
+},
+"bangpu-gate": {
+"E": 13670.5,
+"N": -24750.7,
+"kind": "road",
+"area": "bangpu",
+"off": 116,
+"info": "residential ",
+"yaw": 103
+},
+"bangpu-pier": {
+"E": 13542.6,
+"N": -25302.7,
+"kind": "path",
+"area": "bangpu",
+"off": 19,
+"info": "service ",
+"yaw": 193
+},
+"bangpu-gulls": {
+"E": 13456.1,
+"N": -25750.2,
+"kind": "roof",
+"area": "bangpu",
+"off": 0,
+"info": ""
+},
+"kret-pier": {
+"E": -4451.7,
+"N": 18530.8,
+"kind": "path",
+"area": "kret",
+"off": 1,
+"info": "cycleway ทางรอบเกาะ",
+"yaw": 175
+},
+"kret-kiln": {
+"E": -5250.2,
+"N": 17936.1,
+"kind": "path",
+"area": "kret",
+"off": 0,
+"info": "cycleway ทางรอบเกาะ",
+"yaw": 289
+},
+"salt-hut": {
+"E": -45561.8,
+"N": -27318.0,
+"kind": "side",
+"area": "samutsakhon",
+"off": 30,
+"info": "service ",
+"yaw": 128
+},
+"salt-road": {
+"E": -45456.3,
+"N": -27583.0,
+"kind": "road",
+"area": "samutsakhon",
+"off": 294,
+"info": "secondary ถนนเอกชัย",
+"yaw": 75
+},
+"salt-heap-1": {
+"E": -46091.7,
+"N": -27680.1,
+"kind": "road",
+"area": "samutsakhon",
+"off": 12,
+"info": "service ",
+"yaw": 0
+},
+"salt-heap-2": {
+"E": -45446.6,
+"N": -27748.5,
+"kind": "road",
+"area": "samutsakhon",
+"off": 33,
+"info": "service ",
+"yaw": 357
+},
+"salt-heap-3": {
+"E": -45140.8,
+"N": -27305.3,
+"kind": "road",
+"area": "samutsakhon",
+"off": 11,
+"info": "residential ",
+"yaw": 30
+},
+"salt-barn": {
+"E": -45292.3,
+"N": -27090.1,
+"kind": "road",
+"area": "samutsakhon",
+"off": 39,
+"info": "unclassified ",
+"yaw": 160
+},
+"paknam-pier": {
+"E": -43320.0,
+"N": 216235.7,
+"kind": "shore",
+"area": "nakhonsawan",
+"off": 255,
+"info": "",
+"yaw": 134
+},
+"paknam-water": {
+"E": -43258.0,
+"N": 216259.1,
+"kind": "water",
+"area": "nakhonsawan",
+"off": 130,
+"info": ""
+},
+"paknam-green": {
+"E": -42778.3,
+"N": 217363.0,
+"kind": "water",
+"area": "nakhonsawan",
+"off": 183,
+"info": ""
+},
+"paknam-red": {
+"E": -42272.3,
+"N": 216370.8,
+"kind": "water",
+"area": "nakhonsawan",
+"off": 151,
+"info": ""
+},
+"paknam-meet": {
+"E": -43350.0,
+"N": 216000.0,
+"kind": "water",
+"area": "nakhonsawan",
+"off": 0,
+"info": ""
+},
+"sakae-market": {
+"E": -54970.1,
+"N": 180903.9,
+"kind": "shore",
+"area": "uthaithani",
+"off": 407,
+"info": "",
+"yaw": 15
+},
+"sakae-water": {
+"E": -54994.7,
+"N": 180943.0,
+"kind": "water",
+"area": "uthaithani",
+"off": 14,
+"info": ""
+},
+"sakae-raft-1": {
+"E": -55063.2,
+"N": 181106.2,
+"kind": "water",
+"area": "uthaithani",
+"off": 18,
+"info": ""
+},
+"sakae-raft-2": {
+"E": -54881.3,
+"N": 180890.9,
+"kind": "water",
+"area": "uthaithani",
+"off": 73,
+"info": ""
+},
+"sakae-raft-3": {
+"E": -54609.7,
+"N": 180707.9,
+"kind": "water",
+"area": "uthaithani",
+"off": 126,
+"info": ""
+},
+"drum-yard": {
+"E": -11570.8,
+"N": 83616.9,
+"kind": "side",
+"area": "angthong",
+"off": 99,
+"info": "residential ",
+"yaw": 68
+},
+"samchuk-market": {
+"E": -47137.8,
+"N": 111553.5,
+"kind": "side",
+"area": "samchuk",
+"off": 58,
+"info": "residential ",
+"yaw": 264
+},
+"sangkhla-town": {
+"E": -224442.8,
+"N": 154513.5,
+"kind": "path",
+"area": "sangkhlaburi",
+"off": 54,
+"info": "footway สะพานศรีสุวรรณคีรี",
+"yaw": 60
+},
+"sangkhla-bridge": {
+"E": -224507.2,
+"N": 154386.0,
+"kind": "path",
+"area": "sangkhlaburi",
+"off": 9,
+"info": "path ",
+"yaw": 230
+},
+"sangkhla-mon": {
+"E": -224594.3,
+"N": 154110.3,
+"kind": "path",
+"area": "sangkhlaburi",
+"off": 12,
+"info": "track ",
+"yaw": 299
+},
+"jar-works": {
+"E": -78281.2,
+"N": -24435.6,
+"kind": "side",
+"area": "ratchaburi",
+"off": 5,
+"info": "residential ",
+"yaw": 6
+},
+"jar-road": {
+"E": -78263.7,
+"N": -24432.3,
+"kind": "road",
+"area": "ratchaburi",
+"off": 31,
+"info": "residential ",
+"yaw": 83
+},
+"jar-pier": {
+"E": -76910.3,
+"N": -22868.7,
+"kind": "road",
+"area": "ratchaburi",
+"off": 21,
+"info": "unclassified ",
+"yaw": 119
+},
+"tan-grove": {
+"E": -65883.0,
+"N": -72984.0,
+"kind": "field",
+"area": "phetchaburi",
+"off": 0,
+"info": ""
+},
+"tan-road": {
+"E": -65867.5,
+"N": -72984.5,
+"kind": "road",
+"area": "phetchaburi",
+"off": 16,
+"info": "tertiary ",
+"yaw": 2
+},
+"tan-pan": {
+"E": -64567.9,
+"N": -71456.3,
+"kind": "road",
+"area": "phetchaburi",
+"off": 0,
+"info": "secondary ถนนบันไดอิฐ",
+"yaw": 255
+},
+"prachuap-pier": {
+"E": -78434.0,
+"N": -214542.7,
+"kind": "path",
+"area": "prachuap",
+"off": 0,
+"info": "footway ",
+"yaw": 268
+},
+"prachuap-water": {
+"E": -78124.4,
+"N": -214599.1,
+"kind": "water",
+"area": "prachuap",
+"off": 62,
+"info": ""
+},
+"squid-1": {
+"E": -76800.0,
+"N": -214000.0,
+"kind": "water",
+"area": "prachuap",
+"off": 0,
+"info": ""
+},
+"squid-2": {
+"E": -75900.0,
+"N": -215100.0,
+"kind": "water",
+"area": "prachuap",
+"off": 0,
+"info": ""
+},
+"squid-3": {
+"E": -75300.0,
+"N": -213600.0,
+"kind": "water",
+"area": "prachuap",
+"off": 0,
+"info": ""
+},
+"bat-gate": {
+"E": 72699.5,
+"N": -1950.4,
+"kind": "side",
+"area": "bangkhla",
+"off": 1,
+"info": "service ",
+"yaw": 52
+},
+"bat-tree-1": {
+"E": 72690.0,
+"N": -1895.0,
+"kind": "field",
+"area": "bangkhla",
+"off": 0,
+"info": ""
+},
+"bat-tree-2": {
+"E": 72672.0,
+"N": -1862.0,
+"kind": "field",
+"area": "bangkhla",
+"off": 0,
+"info": ""
+},
+"bat-river": {
+"E": 72631.2,
+"N": -1806.9,
+"kind": "shore",
+"area": "bangkhla",
+"off": 16,
+"info": "",
+"yaw": 326
+},
+"bat-sky": {
+"E": 72500.0,
+"N": -1700.0,
+"kind": "roof",
+"area": "bangkhla",
+"off": 0,
+"info": ""
+},
+"ayu-mahathat-gate": {
+"E": 3440.1,
+"N": 67869.1,
+"kind": "road",
+"area": "ayutthaya",
+"off": 121,
+"info": "tertiary ถนนนเรศวร",
+"yaw": 83
+},
+"ayu-wall-mahathat": {
+"E": 3583.8,
+"N": 67801.5,
+"kind": "path",
+"area": "ayutthaya",
+"off": 4,
+"info": "footway ",
+"yaw": 84
+},
+"ayu-wall-rat": {
+"E": 3463.9,
+"N": 67985.1,
+"kind": "path",
+"area": "ayutthaya",
+"off": 18,
+"info": "footway ",
+"yaw": 83
+},
+"ayu-wall-thammikarat": {
+"E": 2914.7,
+"N": 68026.8,
+"kind": "path",
+"area": "ayutthaya",
+"off": 34,
+"info": "footway ",
+"yaw": 352
+},
+"ayu-pier-water": {
+"E": 1633.9,
+"N": 66262.7,
+"kind": "water",
+"area": "ayutthaya",
+"off": 161,
+"info": ""
+},
+"ayu-chai-water": {
+"E": 953.4,
+"N": 66162.2,
+"kind": "water",
+"area": "ayutthaya",
+"off": 2,
+"info": ""
+},
+"ayu-chai-wall": {
+"E": 690.3,
+"N": 66265.1,
+"kind": "path",
+"area": "ayutthaya",
+"off": 30,
+"info": "steps ",
+"yaw": 340
+},
+"ayu-dog-1": {
+"E": 832.9,
+"N": 66193.5,
+"kind": "field",
+"area": "ayutthaya",
+"off": 0,
+"info": ""
+},
+"ayu-dog-2": {
+"E": 789.3,
+"N": 66259.6,
+"kind": "field",
+"area": "ayutthaya",
+"off": 0,
+"info": ""
+},
+"ayu-dog-3": {
+"E": 735.7,
+"N": 66203.9,
+"kind": "field",
+"area": "ayutthaya",
+"off": 0,
+"info": ""
+},
+"ayu-chai": {
+"E": 757.2,
+"N": 66215.2,
+"kind": "roof",
+"area": "ayutthaya",
+"off": 0,
+"info": ""
+},
+"lop-prang": {
+"E": 8197.4,
+"N": 117121.7,
+"kind": "path",
+"area": "lopburi",
+"off": 15,
+"info": "steps ",
+"yaw": 1
+},
+"lop-rail": {
+"E": 8228.1,
+"N": 116952.3,
+"kind": "road",
+"area": "lopburi",
+"off": 11,
+"info": "unclassified ถนนราชดำเนิน",
+"yaw": 266
+},
+"lop-shop": {
+"E": 8037.2,
+"N": 116936.2,
+"kind": "road",
+"area": "lopburi",
+"off": 26,
+"info": "unclassified ถนนราชดำเนิน",
+"yaw": 265
+},
+"lop-market": {
+"E": 7866.5,
+"N": 117108.4,
+"kind": "road",
+"area": "lopburi",
+"off": 59,
+"info": "service ",
+"yaw": 183
+},
+"lop-sanphrakan": {
+"E": 8283.8,
+"N": 117066.2,
+"kind": "road",
+"area": "lopburi",
+"off": 21,
+"info": "primary วงเวียนศรีสุนทร",
+"yaw": 336
+},
+"lampang-platform": {
+"E": -115198.0,
+"N": 501050.7,
+"kind": "rail",
+"area": "lampang",
+"off": 80,
+"info": "standard_gauge ",
+"yaw": 125
+},
+"khuntan-platform": {
+"E": -137476.3,
+"N": 525461.0,
+"kind": "rail",
+"area": "khuntan",
+"off": 375,
+"info": "standard_gauge ",
+"yaw": 348
+},
+"khuntan-yard": {
+"E": -137115.8,
+"N": 525354.9,
+"kind": "path",
+"area": "khuntan",
+"off": 13,
+"info": "tertiary ",
+"yaw": 155
+},
+"cnx-thaphae": {
+"E": -166166.5,
+"N": 557344.9,
+"kind": "road",
+"area": "chiangmai",
+"off": 20,
+"info": "secondary ถนนชัยภูมิ",
+"yaw": 157
+},
+"cnx-warorot": {
+"E": -165392.0,
+"N": 557592.4,
+"kind": "road",
+"area": "chiangmai",
+"off": 3,
+"info": "residential ถนนวิชยานนท์",
+"yaw": 165
+},
+"cnx-changphueak": {
+"E": -166877.1,
+"N": 558254.9,
+"kind": "road",
+"area": "chiangmai",
+"off": 7,
+"info": "residential มณีนพรัตน์ ซอย 1",
+"yaw": 174
+},
+"cnx-suandok": {
+"E": -168838.2,
+"N": 557381.9,
+"kind": "road",
+"area": "chiangmai",
+"off": 56,
+"info": "residential ",
+"yaw": 97
+},
+"doi-naga": {
+"E": -173947.5,
+"N": 559189.2,
+"kind": "path",
+"area": "suthep",
+"off": 9,
+"info": "secondary ",
+"yaw": 310
+},
+"doi-terrace": {
+"E": -173747.5,
+"N": 559242.3,
+"kind": "path",
+"area": "suthep",
+"off": 7,
+"info": "footway ",
+"yaw": 193
+},
+"pai-bridge": {
+"E": -223730.0,
+"N": 620701.7,
+"kind": "road",
+"area": "pai",
+"off": 74,
+"info": "residential ",
+"yaw": 127
+},
+"pai-road-end": {
+"E": -234906.8,
+"N": 629532.4,
+"kind": "road",
+"area": "kiulom",
+"off": 251,
+"info": "secondary ",
+"yaw": 65
+},
+"pai-meadow": {
+"E": -234730.2,
+"N": 629347.5,
+"kind": "field",
+"area": "kiulom",
+"off": 0,
+"info": ""
+},
+"ridge-school": {
+"E": -231218.6,
+"N": 630937.7,
+"kind": "road",
+"area": "kiulom",
+"off": 463,
+"info": "unclassified ",
+"yaw": 35
+},
+"ridge-field": {
+"E": -231188.6,
+"N": 630957.7,
+"kind": "field",
+"area": "kiulom",
+"off": 0,
+"info": ""
+},
+"ridge-gate-1": {
+"E": -234300.0,
+"N": 629700.0,
+"kind": "air",
+"area": "kiulom",
+"off": 0,
+"info": ""
+},
+"ridge-gate-2": {
+"E": -233300.0,
+"N": 630300.0,
+"kind": "air",
+"area": "kiulom",
+"off": 0,
+"info": ""
+},
+"ridge-gate-3": {
+"E": -232400.0,
+"N": 630900.0,
+"kind": "air",
+"area": "kiulom",
+"off": 0,
+"info": ""
+},
+"nan-loom": {
+"E": 21544.5,
+"N": 558033.0,
+"kind": "side",
+"area": "nan",
+"off": 6,
+"info": "primary ถนนมหายศ",
+"yaw": 119
+},
+"nan-loom-road": {
+"E": 21564.3,
+"N": 558044.8,
+"kind": "road",
+"area": "nan",
+"off": 0,
+"info": "primary ถนนมหายศ",
+"yaw": 39
+},
+"nan-bridge": {
+"E": 22117.7,
+"N": 557967.3,
+"kind": "road",
+"area": "nan",
+"off": 14,
+"info": "secondary ถนนสุมนเทวราช",
+"yaw": 46
+},
+"nan-corner": {
+"E": 21568.4,
+"N": 557389.2,
+"kind": "road",
+"area": "nan",
+"off": 34,
+"info": "tertiary ถนนอนันตวรฤทธิเดช",
+"yaw": 302
+},
+"nan-phumin-road": {
+"E": 21263.0,
+"N": 556862.0,
+"kind": "road",
+"area": "nan",
+"off": 8,
+"info": "secondary ถนนผากอง",
+"yaw": 357
+},
+"nan-phumin": {
+"E": 21215.8,
+"N": 556815.8,
+"kind": "path",
+"area": "nan",
+"off": 18,
+"info": "footway ",
+"yaw": 176
+},
+"salong-low": {
+"E": -97726.1,
+"N": 708235.6,
+"kind": "road",
+"area": "chiangrai",
+"off": 158,
+"info": "unclassified ",
+"yaw": 188
+},
+"salong-top": {
+"E": -99903.9,
+"N": 709850.3,
+"kind": "road",
+"area": "chiangrai",
+"off": 32,
+"info": "residential ",
+"yaw": 154
+},
+"kwan-pier": {
+"E": -71285.3,
+"N": 599437.0,
+"kind": "shore",
+"area": "phayao",
+"off": 2,
+"info": "",
+"yaw": 270
+},
+"kwan-water": {
+"E": -71900.0,
+"N": 599850.0,
+"kind": "water",
+"area": "phayao",
+"off": 0,
+"info": ""
+},
+"kwan-1": {
+"E": -72000.0,
+"N": 599950.0,
+"kind": "water",
+"area": "phayao",
+"off": 0,
+"info": ""
+},
+"kwan-2": {
+"E": -72150.0,
+"N": 600120.0,
+"kind": "water",
+"area": "phayao",
+"off": 0,
+"info": ""
+},
+"kwan-3": {
+"E": -71980.0,
+"N": 600100.0,
+"kind": "water",
+"area": "phayao",
+"off": 0,
+"info": ""
+},
+"thunghong-yard": {
+"E": -41225.5,
+"N": 489834.9,
+"kind": "side",
+"area": "thunghong",
+"off": 43,
+"info": "residential ",
+"yaw": 319
+},
+"thunghong-line": {
+"E": -41210.9,
+"N": 489853.1,
+"kind": "path",
+"area": "thunghong",
+"off": 8,
+"info": "residential ",
+"yaw": 229
+},
+"laplae-gate": {
+"E": -54989.7,
+"N": 432605.8,
+"kind": "road",
+"area": "laplae",
+"off": 109,
+"info": "unclassified ",
+"yaw": 284
+},
+"laplae-house": {
+"E": -55018.5,
+"N": 433038.2,
+"kind": "side",
+"area": "laplae",
+"off": 13,
+"info": "tertiary ",
+"yaw": 191
+},
+"tak-bank": {
+"E": -152683.0,
+"N": 346105.3,
+"kind": "shore",
+"area": "tak",
+"off": 18,
+"info": "",
+"yaw": 253
+},
+"tak-water": {
+"E": -152684.1,
+"N": 346108.8,
+"kind": "shore",
+"area": "tak",
+"off": 5,
+"info": "",
+"yaw": 253
+},
+"phitlok-night": {
+"E": -31187.9,
+"N": 340045.2,
+"kind": "side",
+"area": "phitsanulok",
+"off": 25,
+"info": "service ",
+"yaw": 171
+},
+"phitlok-catch": {
+"E": -31178.6,
+"N": 340043.1,
+"kind": "path",
+"area": "phitsanulok",
+"off": 2,
+"info": "service ",
+"yaw": 81
+},
+"sukho-gate": {
+"E": -90255.5,
+"N": 361626.2,
+"kind": "road",
+"area": "sukhothai",
+"off": 5,
+"info": "unclassified ",
+"yaw": 173
+},
+"sukho-pond": {
+"E": -90894.1,
+"N": 361668.5,
+"kind": "path",
+"area": "sukhothai",
+"off": 13,
+"info": "pedestrian ",
+"yaw": 115
+},
+"sukho-chedi": {
+"E": -90995.7,
+"N": 361790.1,
+"kind": "roof",
+"area": "sukhothai",
+"off": 0,
+"info": ""
+},
+"sukho-kiln": {
+"E": -90639.8,
+"N": 362594.1,
+"kind": "path",
+"area": "sukhothai",
+"off": 0,
+"info": "primary ",
+"yaw": 344
+},
+"thapboek-field": {
+"E": 58050.0,
+"N": 348011.6,
+"kind": "road",
+"area": "phetchabun",
+"off": 259,
+"info": "secondary ",
+"yaw": 303
+},
+"thapboek-down": {
+"E": 56295.1,
+"N": 349738.3,
+"kind": "road",
+"area": "phetchabun",
+"off": 39,
+"info": "secondary ",
+"yaw": 263
+},
+"korat-warehouse": {
+"E": 167951.7,
+"N": 137981.0,
+"kind": "side",
+"area": "korat",
+"off": 23,
+"info": "residential ",
+"yaw": 181
+},
+"korat-crate": {
+"E": 167973.7,
+"N": 137999.0,
+"kind": "field",
+"area": "korat",
+"off": 0,
+"info": ""
+},
+"korat-dog-1": {
+"E": 167959.7,
+"N": 137987.0,
+"kind": "field",
+"area": "korat",
+"off": 0,
+"info": ""
+},
+"korat-dog-2": {
+"E": 167965.7,
+"N": 137995.0,
+"kind": "field",
+"area": "korat",
+"off": 0,
+"info": ""
+},
+"korat-dog-3": {
+"E": 167973.7,
+"N": 138009.0,
+"kind": "field",
+"area": "korat",
+"off": 0,
+"info": ""
+},
+"korat-gate": {
+"E": 167975.7,
+"N": 138019.0,
+"kind": "field",
+"area": "korat",
+"off": 0,
+"info": ""
+},
+"korat-road": {
+"E": 167991.9,
+"N": 138036.3,
+"kind": "road",
+"area": "korat",
+"off": 5,
+"info": "secondary ถนนอัษฎางค์",
+"yaw": 268
+},
+"nangrong-market": {
+"E": 243127.6,
+"N": 100566.2,
+"kind": "road",
+"area": "nangrong",
+"off": 34,
+"info": "residential ",
+"yaw": 268
+},
+"rung-gate": {
+"E": 259926.9,
+"N": 90232.4,
+"kind": "road",
+"area": "phanomrung",
+"off": 145,
+"info": "service ",
+"yaw": 154
+},
+"rung-stairs": {
+"E": 259546.3,
+"N": 90249.7,
+"kind": "path",
+"area": "phanomrung",
+"off": 45,
+"info": "footway ",
+"yaw": 263
+},
+"rung-axis": {
+"E": 259366.2,
+"N": 90228.2,
+"kind": "path",
+"area": "phanomrung",
+"off": 16,
+"info": "steps ",
+"yaw": 263
+},
+"rung-doors": {
+"E": 259227.9,
+"N": 90199.0,
+"kind": "roof",
+"area": "phanomrung",
+"off": 0,
+"info": ""
+},
+"yaso-yard": {
+"E": 385098.6,
+"N": 233558.5,
+"kind": "side",
+"area": "yasothon",
+"off": 2,
+"info": "service ",
+"yaw": 42
+},
+"yaso-field-road": {
+"E": 384559.0,
+"N": 233246.0,
+"kind": "road",
+"area": "yasothon",
+"off": 0,
+"info": "unclassified ",
+"yaw": 248
+},
+"yaso-dike-1": {
+"E": 383999.2,
+"N": 233187.6,
+"kind": "road",
+"area": "yasothon",
+"off": 88,
+"info": "unclassified ",
+"yaw": 269
+},
+"yaso-dike-2": {
+"E": 383280.9,
+"N": 232831.6,
+"kind": "road",
+"area": "yasothon",
+"off": 37,
+"info": "unclassified ",
+"yaw": 239
+},
+"yaso-pond": {
+"E": 383222.6,
+"N": 232287.9,
+"kind": "road",
+"area": "yasothon",
+"off": 108,
+"info": "unclassified ",
+"yaw": 174
+},
+"yaso-fall": {
+"E": 383300.5,
+"N": 231594.4,
+"kind": "road",
+"area": "yasothon",
+"off": 50,
+"info": "unclassified ",
+"yaw": 174
+},
+"yaso-launch": {
+"E": 385084.6,
+"N": 233582.5,
+"kind": "field",
+"area": "yasothon",
+"off": 0,
+"info": ""
+},
+"roiet-lake": {
+"E": 332625.7,
+"N": 260769.0,
+"kind": "side",
+"area": "roiet",
+"off": 1,
+"info": "footway ",
+"yaw": 324
+},
+"roiet-lake-road": {
+"E": 332591.7,
+"N": 260771.6,
+"kind": "road",
+"area": "roiet",
+"off": 56,
+"info": "service ",
+"yaw": 335
+},
+"roiet-n": {
+"E": 332351.5,
+"N": 261238.7,
+"kind": "road",
+"area": "roiet",
+"off": 11,
+"info": "primary ถนนผดุงพานิช",
+"yaw": 262
+},
+"roiet-e": {
+"E": 333001.8,
+"N": 260844.5,
+"kind": "road",
+"area": "roiet",
+"off": 36,
+"info": "tertiary ถนนสันติสุข",
+"yaw": 267
+},
+"roiet-stage": {
+"E": 332320.0,
+"N": 260650.8,
+"kind": "road",
+"area": "roiet",
+"off": 20,
+"info": "residential ",
+"yaw": 178
+},
+"lotus-pier": {
+"E": 262658.5,
+"N": 385403.4,
+"kind": "shore",
+"area": "lotus",
+"off": 111,
+"info": "",
+"yaw": 338
+},
+"lotus-pier-water": {
+"E": 262855.0,
+"N": 385197.6,
+"kind": "water",
+"area": "lotus",
+"off": 121,
+"info": ""
+},
+"lotus-lek": {
+"E": 262990.0,
+"N": 385180.0,
+"kind": "water",
+"area": "lotus",
+"off": 0,
+"info": ""
+},
+"lotus-bua": {
+"E": 263010.0,
+"N": 385430.0,
+"kind": "water",
+"area": "lotus",
+"off": 0,
+"info": ""
+},
+"lotus-middle": {
+"E": 263060.0,
+"N": 385310.0,
+"kind": "water",
+"area": "lotus",
+"off": 0,
+"info": ""
+},
+"phonphisai-pier": {
+"E": 266449.4,
+"N": 478149.3,
+"kind": "shore",
+"area": "phonphisai",
+"off": 17,
+"info": "",
+"yaw": 297
+},
+"phonphisai-water": {
+"E": 266373.6,
+"N": 478488.6,
+"kind": "water",
+"area": "phonphisai",
+"off": 0,
+"info": ""
+},
+"mekong-1": {
+"E": 266500.0,
+"N": 479300.0,
+"kind": "water",
+"area": "phonphisai",
+"off": 0,
+"info": ""
+},
+"mekong-2": {
+"E": 266450.0,
+"N": 480200.0,
+"kind": "water",
+"area": "phonphisai",
+"off": 0,
+"info": ""
+},
+"mekong-3": {
+"E": 266316.9,
+"N": 480903.5,
+"kind": "water",
+"area": "phonphisai",
+"off": 17,
+"info": ""
+},
+"mekong-deep": {
+"E": 266150.0,
+"N": 481500.0,
+"kind": "water",
+"area": "phonphisai",
+"off": 0,
+"info": ""
+},
+"khonkaen-road": {
+"E": 242319.7,
+"N": 298162.1,
+"kind": "road",
+"area": "khonkaen",
+"off": 0,
+"info": "secondary ถนนมิตรภาพ",
+"yaw": 13
+},
+"khonkaen-south": {
+"E": 241978.3,
+"N": 296743.1,
+"kind": "road",
+"area": "khonkaen",
+"off": 29,
+"info": "primary ถนนมิตรภาพ",
+"yaw": 14
+},
+"phuwiang-gate": {
+"E": 191997.4,
+"N": 327221.4,
+"kind": "road",
+"area": "khonkaen2",
+"off": 29,
+"info": "secondary ",
+"yaw": 275
+},
+"phuwiang-pit-1": {
+"E": 190213.0,
+"N": 326843.6,
+"kind": "road",
+"area": "khonkaen2",
+"off": 58,
+"info": "secondary ",
+"yaw": 257
+},
+"phuwiang-pit-2": {
+"E": 189344.7,
+"N": 326448.7,
+"kind": "road",
+"area": "khonkaen2",
+"off": 55,
+"info": "service ",
+"yaw": 212
+},
+"phuwiang-pit-3": {
+"E": 189285.6,
+"N": 327734.9,
+"kind": "road",
+"area": "khonkaen2",
+"off": 374,
+"info": "tertiary ",
+"yaw": 26
+},
+"mahasarakham-hall": {
+"E": 294021.5,
+"N": 273994.2,
+"kind": "side",
+"area": "mahasarakham",
+"off": 5,
+"info": "service ",
+"yaw": 7
+},
+"dansai-square": {
+"E": 63393.8,
+"N": 391560.8,
+"kind": "road",
+"area": "loei",
+"off": 31,
+"info": "residential ",
+"yaw": 56
+},
+"dansai-ghost-1": {
+"E": 63278.2,
+"N": 391671.3,
+"kind": "path",
+"area": "loei",
+"off": 27,
+"info": "residential ",
+"yaw": 236
+},
+"dansai-ghost-2": {
+"E": 63503.4,
+"N": 391617.9,
+"kind": "path",
+"area": "loei",
+"off": 33,
+"info": "residential ",
+"yaw": 50
+},
+"dansai-ghost-3": {
+"E": 63424.3,
+"N": 391486.2,
+"kind": "path",
+"area": "loei",
+"off": 11,
+"info": "service ",
+"yaw": 236
+},
+"dansai-ghost-4": {
+"E": 63219.7,
+"N": 391525.3,
+"kind": "path",
+"area": "loei",
+"off": 5,
+"info": "residential ",
+"yaw": 242
+},
+"dansai-temple": {
+"E": 63187.2,
+"N": 391863.9,
+"kind": "path",
+"area": "loei",
+"off": 64,
+"info": "residential ",
+"yaw": 104
+},
+"tharae-church": {
+"E": 386029.8,
+"N": 395142.6,
+"kind": "road",
+"area": "tharae",
+"off": 31,
+"info": "residential ",
+"yaw": 193
+},
+"tharae-road": {
+"E": 385999.6,
+"N": 395320.5,
+"kind": "road",
+"area": "tharae",
+"off": 29,
+"info": "trunk ถนนนิตโย",
+"yaw": 91
+},
+"tharae-lake": {
+"E": 384940.4,
+"N": 394747.3,
+"kind": "road",
+"area": "tharae",
+"off": 211,
+"info": "residential ",
+"yaw": 106
+},
+"nkp-bank": {
+"E": 450019.4,
+"N": 413824.5,
+"kind": "shore",
+"area": "nakhonphanom",
+"off": 71,
+"info": "",
+"yaw": 60
+},
+"nkp-water": {
+"E": 450170.6,
+"N": 413795.7,
+"kind": "water",
+"area": "nakhonphanom",
+"off": 0,
+"info": ""
+},
+"nkp-fireboat": {
+"E": 450250.0,
+"N": 414000.0,
+"kind": "water",
+"area": "nakhonphanom",
+"off": 0,
+"info": ""
+},
+"ubon-workshop": {
+"E": 464731.3,
+"N": 173233.1,
+"kind": "side",
+"area": "ubon",
+"off": 23,
+"info": "residential ",
+"yaw": 187
+},
+"ubon-road": {
+"E": 464770.0,
+"N": 173202.8,
+"kind": "road",
+"area": "ubon",
+"off": 27,
+"info": "residential ซอยอุปลีสาน 3",
+"yaw": 4
+},
+"ubon-shade-1": {
+"E": 464937.2,
+"N": 172705.6,
+"kind": "road",
+"area": "ubon",
+"off": 36,
+"info": "residential ซอยพิชิตรังสรรค์ 6/4",
+"yaw": 183
+},
+"ubon-shade-2": {
+"E": 465184.9,
+"N": 172228.0,
+"kind": "road",
+"area": "ubon",
+"off": 41,
+"info": "residential ",
+"yaw": 258
+},
+"ubon-parade": {
+"E": 464558.9,
+"N": 172095.6,
+"kind": "road",
+"area": "ubon",
+"off": 41,
+"info": "tertiary ถนนศรีณรงค์",
+"yaw": 87
+},
+"surin-village": {
+"E": 317472.1,
+"N": 174602.6,
+"kind": "path",
+"area": "taklang",
+"off": 22,
+"info": "track ",
+"yaw": 353
+},
+"surin-path-1": {
+"E": 317215.7,
+"N": 174898.7,
+"kind": "path",
+"area": "taklang",
+"off": 16,
+"info": "track ",
+"yaw": 185
+},
+"surin-river": {
+"E": 317119.0,
+"N": 174882.2,
+"kind": "path",
+"area": "taklang",
+"off": 206,
+"info": "track ",
+"yaw": 303
+},
+"wind-gate": {
+"E": 91022.2,
+"N": 210059.7,
+"kind": "road",
+"area": "chaiyaphum",
+"off": 64,
+"info": "tertiary ",
+"yaw": 295
+},
+"wind-1": {
+"E": 90662.7,
+"N": 210676.6,
+"kind": "road",
+"area": "chaiyaphum",
+"off": 44,
+"info": "tertiary ",
+"yaw": 327
+},
+"wind-2": {
+"E": 90259.8,
+"N": 211191.4,
+"kind": "road",
+"area": "chaiyaphum",
+"off": 13,
+"info": "track ",
+"yaw": 41
+},
+"wind-3": {
+"E": 90600.0,
+"N": 211798.3,
+"kind": "road",
+"area": "chaiyaphum",
+"off": 50,
+"info": "track ",
+"yaw": 178
+},
+"phuthok-gate": {
+"E": 351045.9,
+"N": 491606.5,
+"kind": "road",
+"area": "buengkan",
+"off": 46,
+"info": "track ",
+"yaw": 352
+},
+"phuthok-3": {
+"E": 350965.2,
+"N": 491797.5,
+"kind": "path",
+"area": "buengkan",
+"off": 220,
+"info": "track ",
+"yaw": 293
+},
+"phuthok-5": {
+"E": 350774.8,
+"N": 492202.8,
+"kind": "path",
+"area": "buengkan",
+"off": 358,
+"info": "track ",
+"yaw": 353
+},
+"phuthok-view": {
+"E": 350900.0,
+"N": 492420.0,
+"kind": "roof",
+"area": "buengkan",
+"off": 0,
+"info": ""
+},
+"khaoyai-gate": {
+"E": 90732.3,
+"N": 81235.4,
+"kind": "road",
+"area": "khaoyai",
+"off": 211,
+"info": "secondary ถนนธนะรัชต์",
+"yaw": 51
+},
+"khaoyai-elephants": {
+"E": 89824.1,
+"N": 79041.0,
+"kind": "road",
+"area": "khaoyai",
+"off": 64,
+"info": "secondary ถนนธนะรัชต์",
+"yaw": 68
+},
+"khaoyai-camp": {
+"E": 90245.9,
+"N": 77063.8,
+"kind": "road",
+"area": "khaoyai",
+"off": 58,
+"info": "secondary ",
+"yaw": 38
+},
+"khaoyai-listen": {
+"E": 90541.6,
+"N": 77081.2,
+"kind": "path",
+"area": "khaoyai",
+"off": 167,
+"info": "unclassified ",
+"yaw": 89
+},
+"khaoyai-roost": {
+"E": 90445.9,
+"N": 77003.8,
+"kind": "roof",
+"area": "khaoyai",
+"off": 0,
+"info": ""
+},
+"khaoyai-roost-2": {
+"E": 90505.9,
+"N": 76903.8,
+"kind": "roof",
+"area": "khaoyai",
+"off": 0,
+"info": ""
+},
+"pattaya-pier": {
+"E": 28537.5,
+"N": -90745.3,
+"kind": "shore",
+"area": "larn",
+"off": 58,
+"info": "",
+"yaw": 85
+},
+"pattaya-water": {
+"E": 28650.0,
+"N": -90750.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"larn-ne": {
+"E": 29100.0,
+"N": -89600.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"larn-n": {
+"E": 29600.0,
+"N": -88400.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"larn-w": {
+"E": 28700.0,
+"N": -87900.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"larn-s": {
+"E": 28050.0,
+"N": -88700.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"larn-se": {
+"E": 28778.6,
+"N": -89202.9,
+"kind": "water",
+"area": "larn",
+"off": 29,
+"info": ""
+},
+"pattaya-water-in": {
+"E": 28640.0,
+"N": -90700.0,
+"kind": "water",
+"area": "larn",
+"off": 0,
+"info": ""
+},
+"chan-gems": {
+"E": 171878.5,
+"N": -124121.9,
+"kind": "side",
+"area": "chanthaburi",
+"off": 16,
+"info": "service ",
+"yaw": 186
+},
+"chan-table-1": {
+"E": 171936.0,
+"N": -124148.5,
+"kind": "side",
+"area": "chanthaburi",
+"off": 10,
+"info": "service ",
+"yaw": 275
+},
+"chan-table-2": {
+"E": 171847.1,
+"N": -124064.0,
+"kind": "side",
+"area": "chanthaburi",
+"off": 22,
+"info": "service ",
+"yaw": 95
+},
+"chan-table-3": {
+"E": 172017.9,
+"N": -124038.5,
+"kind": "side",
+"area": "chanthaburi",
+"off": 8,
+"info": "service ",
+"yaw": 95
+},
+"chan-orchard": {
+"E": 170224.9,
+"N": -120243.0,
+"kind": "road",
+"area": "chanthaburi",
+"off": 23,
+"info": "residential ",
+"yaw": 342
+},
+"chan-cathedral": {
+"E": 173350.9,
+"N": -124040.8,
+"kind": "road",
+"area": "chanthaburi",
+"off": 8,
+"info": "residential ",
+"yaw": 68
+},
+"chan-river": {
+"E": 173130.9,
+"N": -124091.0,
+"kind": "water",
+"area": "chanthaburi",
+"off": 0,
+"info": ""
+},
+"laemngop-pier": {
+"E": 203744.8,
+"N": -172359.2,
+"kind": "shore",
+"area": "laemngop",
+"off": 315,
+"info": "",
+"yaw": 212
+},
+"laemngop-water": {
+"E": 203500.0,
+"N": -173000.0,
+"kind": "water",
+"area": "laemngop",
+"off": 0,
+"info": ""
+},
+"chang-east": {
+"E": 200500.0,
+"N": -175500.0,
+"kind": "water",
+"area": "laemngop",
+"off": 0,
+"info": ""
+},
+"chang-south-water": {
+"E": 198700.0,
+"N": -197200.0,
+"kind": "water",
+"area": "bangbao",
+"off": 0,
+"info": ""
+},
+"bangbao-water": {
+"E": 195770.0,
+"N": -194902.0,
+"kind": "water",
+"area": "bangbao",
+"off": 0,
+"info": ""
+},
+"lighthouse": {
+"E": 195839.6,
+"N": -194862.5,
+"kind": "path",
+"area": "bangbao",
+"off": 39,
+"info": "footway Bang Bao Pier",
+"yaw": 75
+},
+"banphe-pier": {
+"E": 98111.9,
+"N": -123788.8,
+"kind": "shore",
+"area": "banphe",
+"off": 1,
+"info": "",
+"yaw": 159
+},
+"banphe-water": {
+"E": 98300.0,
+"N": -124100.0,
+"kind": "water",
+"area": "banphe",
+"off": 0,
+"info": ""
+},
+"samet-water": {
+"E": 102377.2,
+"N": -129492.2,
+"kind": "water",
+"area": "samet",
+"off": 10,
+"info": ""
+},
+"samet-beach": {
+"E": 102492.6,
+"N": -129423.1,
+"kind": "beach",
+"area": "samet",
+"off": 28,
+"info": "",
+"yaw": 165
+},
+"maeklong-market": {
+"E": -57060.4,
+"N": -37499.9,
+"kind": "rail",
+"area": "maeklong",
+"off": 42,
+"info": "standard_gauge ทางรถไฟสายแม่กลอง",
+"yaw": 225
+},
+"maeklong-stall": {
+"E": -57160.6,
+"N": -37562.9,
+"kind": "rail",
+"area": "maeklong",
+"off": 25,
+"info": "standard_gauge ทางรถไฟสายแม่กลอง",
+"yaw": 248
+},
+"amphawa-water": {
+"E": -62078.9,
+"N": -35543.8,
+"kind": "water",
+"area": "amphawa",
+"off": 22,
+"info": ""
+},
+"amphawa-trees": {
+"E": -62684.1,
+"N": -36116.1,
+"kind": "water",
+"area": "amphawa",
+"off": 436,
+"info": ""
+},
+"cheowlan-pier": {
+"E": -185465.1,
+"N": -527782.2,
+"kind": "shore",
+"area": "cheowlan",
+"off": 157,
+"info": "",
+"yaw": 206
+},
+"cheowlan-water": {
+"E": -185725.5,
+"N": -527685.6,
+"kind": "water",
+"area": "cheowlan",
+"off": 0,
+"info": ""
+},
+"cheowlan-karst": {
+"E": -188595.7,
+"N": -526204.0,
+"kind": "water",
+"area": "cheowlan",
+"off": 45,
+"info": ""
+},
+"cheowlan-school": {
+"E": -190230.4,
+"N": -524587.4,
+"kind": "water",
+"area": "cheowlan",
+"off": 0,
+"info": ""
+},
+"khanom-beach": {
+"E": -69242.6,
+"N": -502613.8,
+"kind": "beach",
+"area": "khanom",
+"off": 108,
+"info": "",
+"yaw": 97
+},
+"khanom-road": {
+"E": -69300.2,
+"N": -502609.6,
+"kind": "road",
+"area": "khanom",
+"off": 57,
+"info": "unclassified ",
+"yaw": 4
+},
+"khanom-junction": {
+"E": -70300.1,
+"N": -504700.8,
+"kind": "road",
+"area": "khanom",
+"off": 1,
+"info": "tertiary ",
+"yaw": 276
+},
+"khaophanom-road": {
+"E": -180993.0,
+"N": -630927.3,
+"kind": "road",
+"area": "railay",
+"off": 28,
+"info": "unclassified ถนนอ่าวน้ำเมาพัฒนา 1",
+"yaw": 256
+},
+"krabi-pier-road": {
+"E": -180691.2,
+"N": -632663.3,
+"kind": "road",
+"area": "railay",
+"off": 49,
+"info": "service ",
+"yaw": 346
+},
+"krabi-water": {
+"E": -180738.8,
+"N": -632675.0,
+"kind": "water",
+"area": "railay",
+"off": 46,
+"info": ""
+},
+"railay-water": {
+"E": -182900.0,
+"N": -634550.0,
+"kind": "water",
+"area": "railay",
+"off": 0,
+"info": ""
+},
+"railay-beach": {
+"E": -183393.6,
+"N": -634377.2,
+"kind": "beach",
+"area": "railay",
+"off": 7,
+"info": "",
+"yaw": 247
+},
+"phuket-kopi": {
+"E": -233067.3,
+"N": -648378.9,
+"kind": "side",
+"area": "phuket",
+"off": 32,
+"info": "tertiary ถนนกระบี่",
+"yaw": 9
+},
+"phuket-thalang": {
+"E": -232906.4,
+"N": -648391.7,
+"kind": "side",
+"area": "phuket",
+"off": 8,
+"info": "footway ",
+"yaw": 4
+},
+"phuket-romanee": {
+"E": -232837.3,
+"N": -648300.5,
+"kind": "side",
+"area": "phuket",
+"off": 14,
+"info": "residential ซอยรมณีย์",
+"yaw": 92
+},
+"phuket-dibuk": {
+"E": -232988.0,
+"N": -648174.2,
+"kind": "side",
+"area": "phuket",
+"off": 27,
+"info": "footway ",
+"yaw": 279
+},
+"phuket-krabi": {
+"E": -233181.7,
+"N": -648300.9,
+"kind": "side",
+"area": "phuket",
+"off": 10,
+"info": "residential ",
+"yaw": 4
+},
+"phuket-scooter": {
+"E": -232850.5,
+"N": -648390.1,
+"kind": "road",
+"area": "phuket",
+"off": 20,
+"info": "residential ถนนถลาง",
+"yaw": 273
+},
+"phuket-clock": {
+"E": -232413.2,
+"N": -648492.4,
+"kind": "road",
+"area": "phuket",
+"off": 15,
+"info": "residential ",
+"yaw": 99
+},
+"phuket-bypass": {
+"E": -233045.9,
+"N": -646292.1,
+"kind": "road",
+"area": "phuket",
+"off": 9,
+"info": "tertiary ถนนกาญจนาอุทิศ",
+"yaw": 119
+},
+"phuket-heroines": {
+"E": -232713.1,
+"N": -645297.9,
+"kind": "road",
+"area": "phuket",
+"off": 13,
+"info": "residential ",
+"yaw": 9
+},
+"phuket-thalangtown": {
+"E": -232436.4,
+"N": -644809.2,
+"kind": "road",
+"area": "phuket",
+"off": 115,
+"info": "tertiary ถนนประชาสามัคคี",
+"yaw": 288
+},
+"surakul-pier": {
+"E": -218871.1,
+"N": -591437.3,
+"kind": "shore",
+"area": "surakul",
+"off": 32,
+"info": "",
+"yaw": 246
+},
+"surakul-water": {
+"E": -218850.0,
+"N": -591600.0,
+"kind": "water",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"phangnga-mouth": {
+"E": -220344.9,
+"N": -597611.2,
+"kind": "water",
+"area": "surakul",
+"off": 46,
+"info": ""
+},
+"phangnga-karst-1": {
+"E": -221300.0,
+"N": -598200.0,
+"kind": "water",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"phangnga-lod": {
+"E": -222300.0,
+"N": -598600.0,
+"kind": "water",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"phangnga-karst-2": {
+"E": -221300.0,
+"N": -598900.0,
+"kind": "water",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"panyee-water": {
+"E": -219981.0,
+"N": -598671.0,
+"kind": "water",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"panyee-pitch": {
+"E": -220025.8,
+"N": -598610.8,
+"kind": "roof",
+"area": "surakul",
+"off": 0,
+"info": ""
+},
+"thalenoi-pier": {
+"E": -41606.2,
+"N": -659423.4,
+"kind": "shore",
+"area": "thalenoi",
+"off": 603,
+"info": "",
+"yaw": 100
+},
+"thalenoi-water": {
+"E": -41597.7,
+"N": -659450.4,
+"kind": "water",
+"area": "thalenoi",
+"off": 2,
+"info": ""
+},
+"thalenoi-buffalo": {
+"E": -40700.0,
+"N": -659900.0,
+"kind": "water",
+"area": "thalenoi",
+"off": 0,
+"info": ""
+},
+"thalenoi-lotus": {
+"E": -40000.0,
+"N": -659300.0,
+"kind": "water",
+"area": "thalenoi",
+"off": 0,
+"info": ""
+},
+"phatthalung-stage": {
+"E": -46279.4,
+"N": -677754.3,
+"kind": "side",
+"area": "phatthalung",
+"off": 30,
+"info": "residential ",
+"yaw": 262
+},
+"saiburi-yard": {
+"E": 125357.2,
+"N": -777356.5,
+"kind": "shore",
+"area": "saiburi",
+"off": 10,
+"info": "",
+"yaw": 132
+},
+"saiburi-water": {
+"E": 125451.0,
+"N": -777284.2,
+"kind": "water",
+"area": "saiburi",
+"off": 61,
+"info": ""
+},
+"saiburi-mouth": {
+"E": 126300.0,
+"N": -776550.0,
+"kind": "water",
+"area": "saiburi",
+"off": 0,
+"info": ""
+},
+"saiburi-sea-1": {
+"E": 126650.0,
+"N": -776050.0,
+"kind": "water",
+"area": "saiburi",
+"off": 0,
+"info": ""
+},
+"saiburi-sea-2": {
+"E": 126950.0,
+"N": -776500.0,
+"kind": "water",
+"area": "saiburi",
+"off": 0,
+"info": ""
+},
+"yala-road": {
+"E": 66471.9,
+"N": -881486.6,
+"kind": "road",
+"area": "betong",
+"off": 0,
+"info": "service ",
+"yaw": 262
+},
+"betong-tunnel": {
+"E": 64259.5,
+"N": -880856.5,
+"kind": "road",
+"area": "betong",
+"off": 54,
+"info": "residential ",
+"yaw": 108
+},
+"betong-postbox": {
+"E": 63892.0,
+"N": -881607.1,
+"kind": "road",
+"area": "betong",
+"off": 0,
+"info": "secondary วงเวียนหอนาฬิกา",
+"yaw": 311
+},
+"betong-hut": {
+"E": 63615.4,
+"N": -881693.7,
+"kind": "path",
+"area": "betong",
+"off": 3,
+"info": "residential ",
+"yaw": 173
+},
+"betong-down": {
+"E": 64175.1,
+"N": -880141.8,
+"kind": "road",
+"area": "betong",
+"off": 0,
+"info": "residential ",
+"yaw": 113
+},
+"hatyai-road": {
+"E": -3103.8,
+"N": -743397.0,
+"kind": "road",
+"area": "hatyai",
+"off": 0,
+"info": "secondary ถนนนิพันธ์สงเคราะห์",
+"yaw": 173
+},
+"hatyai-north": {
+"E": -3138.1,
+"N": -741787.9,
+"kind": "road",
+"area": "hatyai",
+"off": 9,
+"info": "residential ",
+"yaw": 54
+},
+"chumphon-sea": {
+"E": -135379.0,
+"N": -365625.0,
+"kind": "water",
+"area": "chumphon",
+"off": 0,
+"info": ""
+},
+"chumphon-north": {
+"E": -134500.0,
+"N": -363500.0,
+"kind": "water",
+"area": "chumphon",
+"off": 0,
+"info": ""
+},
+"huahin-road": {
+"E": -61078.3,
+"N": -131751.1,
+"kind": "road",
+"area": "huahin",
+"off": 0,
+"info": "trunk ถนนเพชรเกษม",
+"yaw": 349
+},
+"huahin-north": {
+"E": -61790.1,
+"N": -129694.7,
+"kind": "road",
+"area": "huahin",
+"off": 11,
+"info": "trunk ถนนเพชรเกษม",
+"yaw": 332
+},
+"dinso-foot": {
+"E": -134177.0,
+"N": -344505.9,
+"kind": "side",
+"area": "dinso",
+"off": 13,
+"info": "footway ",
+"yaw": 281
+},
+"dinso-road": {
+"E": -134154.5,
+"N": -344534.3,
+"kind": "road",
+"area": "dinso",
+"off": 36,
+"info": "service ",
+"yaw": 241
+},
+"dinso-air-1": {
+"E": -133877.0,
+"N": -345205.9,
+"kind": "air",
+"area": "dinso",
+"off": 0,
+"info": ""
+},
+"dinso-air-2": {
+"E": -134077.0,
+"N": -346005.9,
+"kind": "air",
+"area": "dinso",
+"off": 0,
+"info": ""
+},
+"dinso-air-3": {
+"E": -134477.0,
+"N": -346805.9,
+"kind": "air",
+"area": "dinso",
+"off": 0,
+"info": ""
+},
+"dinso-south": {
+"E": -134677.0,
+"N": -347405.9,
+"kind": "field",
+"area": "dinso",
+"off": 0,
+"info": ""
+},
+"lipe-pier": {
+"E": -132221.5,
+"N": -802918.6,
+"kind": "beach",
+"area": "lipe",
+"off": 32,
+"info": "",
+"yaw": 176
+},
+"lipe-beach": {
+"E": -132107.3,
+"N": -802920.8,
+"kind": "beach",
+"area": "lipe",
+"off": 52,
+"info": "",
+"yaw": 181
+},
+"lipe-water": {
+"E": -132108.4,
+"N": -803172.1,
+"kind": "water",
+"area": "lipe",
+"off": 0,
+"info": ""
+},
+"hinngam-water": {
+"E": -136330.0,
+"N": -800080.0,
+"kind": "water",
+"area": "hinngam",
+"off": 0,
+"info": ""
+},
+"hinngam-beach": {
+"E": -136475.3,
+"N": -799981.5,
+"kind": "beach",
+"area": "hinngam",
+"off": 19,
+"info": "",
+"yaw": 164
+},
+"dimsum-shop": {
+"E": 9595.7,
+"N": -722833.0,
+"kind": "side",
+"area": "songkhla",
+"off": 5,
+"info": "tertiary ",
+"yaw": 68
+},
+"dimsum-road": {
+"E": 9601.2,
+"N": -722830.7,
+"kind": "road",
+"area": "songkhla",
+"off": 6,
+"info": "tertiary ",
+"yaw": 338
+},
+"samila-beach": {
+"E": 10390.0,
+"N": -722321.1,
+"kind": "road",
+"area": "songkhla",
+"off": 31,
+"info": "tertiary ถนนราชดำเนิน",
+"yaw": 71
+},
+"trang-station": {
+"E": -98884.9,
+"N": -684802.0,
+"kind": "side",
+"area": "trang",
+"off": 15,
+"info": "tertiary ถนนท่ากลาง 1",
+"yaw": 262
+},
+"trang-station-road": {
+"E": -98870.8,
+"N": -684862.1,
+"kind": "road",
+"area": "trang",
+"off": 33,
+"info": "tertiary ถนนท่ากลาง 1",
+"yaw": 159
+},
+"trang-market": {
+"E": -97511.1,
+"N": -684251.5,
+"kind": "road",
+"area": "trang",
+"off": 11,
+"info": "secondary ถนนเจิมปัญญา",
+"yaw": 352
+},
+"narathat-beach": {
+"E": 146983.6,
+"N": -806351.1,
+"kind": "beach",
+"area": "narathiwat",
+"off": 102,
+"info": "",
+"yaw": 8
+},
+"narathat-end": {
+"E": 147229.1,
+"N": -806571.8,
+"kind": "path",
+"area": "narathiwat",
+"off": 0,
+"info": "unclassified ",
+"yaw": 99
+},
+"narathat-sky": {
+"E": 147209.1,
+"N": -806511.8,
+"kind": "roof",
+"area": "narathiwat",
+"off": 0,
+"info": ""
+},
+"nakhonsi-square": {
+"E": -59151.3,
+"N": -589691.0,
+"kind": "side",
+"area": "nakhonsi",
+"off": 2,
+"info": "secondary ถนนราขดำเนิน",
+"yaw": 72
+},
+"lamphun-start": {
+"E": -164674.6,
+"N": 533964.7,
+"kind": "road",
+"area": "lamphun",
+"off": 63,
+"info": "tertiary ถนนชัยมงคล",
+"yaw": 107
+},
+"lamphun-road": {
+"E": -164099.2,
+"N": 534388.7,
+"kind": "road",
+"area": "lamphun",
+"off": 45,
+"info": "residential ",
+"yaw": 58
+},
+"lamphun-door": {
+"E": -164097.1,
+"N": 534385.3,
+"kind": "side",
+"area": "lamphun",
+"off": 4,
+"info": "residential ",
+"yaw": 328
+},
+"phichit-start": {
+"E": -19949.6,
+"N": 298035.3,
+"kind": "road",
+"area": "phichit",
+"off": 0,
+"info": "tertiary ",
+"yaw": 327
+},
+"phichit-road": {
+"E": -19446.8,
+"N": 298906.3,
+"kind": "road",
+"area": "phichit",
+"off": 466,
+"info": "tertiary ",
+"yaw": 75
+},
+"phichit-door": {
+"E": -19448.3,
+"N": 298912.1,
+"kind": "side",
+"area": "phichit",
+"off": 6,
+"info": "tertiary ",
+"yaw": 165
+},
+"kamphaeng-start": {
+"E": -110209.2,
+"N": 302651.8,
+"kind": "road",
+"area": "kamphaeng",
+"off": 6,
+"info": "residential ",
+"yaw": 222
+},
+"kamphaeng-road": {
+"E": -109570.3,
+"N": 303054.6,
+"kind": "road",
+"area": "kamphaeng",
+"off": 26,
+"info": "residential ",
+"yaw": 222
+},
+"kamphaeng-door": {
+"E": -109567.4,
+"N": 303051.9,
+"kind": "side",
+"area": "kamphaeng",
+"off": 4,
+"info": "residential ",
+"yaw": 312
+},
+"chainat-start": {
+"E": -44632.1,
+"N": 159112.4,
+"kind": "road",
+"area": "chainat",
+"off": 24,
+"info": "unclassified ถนนพรหมประเสริฐ",
+"yaw": 146
+},
+"chainat-road": {
+"E": -44076.6,
+"N": 159545.8,
+"kind": "road",
+"area": "chainat",
+"off": 66,
+"info": "tertiary ถนนวงษ์โต",
+"yaw": 234
+},
+"chainat-door": {
+"E": -44086.4,
+"N": 159538.9,
+"kind": "side",
+"area": "chainat",
+"off": 12,
+"info": "trunk ถนนพหลโยธิน",
+"yaw": 55
+},
+"singburi-start": {
+"E": -14505.1,
+"N": 127545.6,
+"kind": "road",
+"area": "singburi",
+"off": 0,
+"info": "primary ถนนลพบุรี-ชัยนาท",
+"yaw": 281
+},
+"singburi-road": {
+"E": -13902.5,
+"N": 127983.5,
+"kind": "road",
+"area": "singburi",
+"off": 25,
+"info": "residential ",
+"yaw": 53
+},
+"singburi-door": {
+"E": -13900.1,
+"N": 127980.3,
+"kind": "side",
+"area": "singburi",
+"off": 4,
+"info": "residential ",
+"yaw": 323
+},
+"saraburi-start": {
+"E": 40316.2,
+"N": 87014.5,
+"kind": "road",
+"area": "saraburi",
+"off": 32,
+"info": "residential ",
+"yaw": 270
+},
+"saraburi-road": {
+"E": 40961.3,
+"N": 87273.9,
+"kind": "road",
+"area": "saraburi",
+"off": 163,
+"info": "residential ",
+"yaw": 83
+},
+"saraburi-door": {
+"E": 40961.8,
+"N": 87269.9,
+"kind": "side",
+"area": "saraburi",
+"off": 4,
+"info": "residential ",
+"yaw": 353
+},
+"nakhonpathom-start": {
+"E": -50963.4,
+"N": 8275.2,
+"kind": "road",
+"area": "nakhonpathom",
+"off": 205,
+"info": "tertiary ถนนซ้ายพระ",
+"yaw": 82
+},
+"nakhonpathom-road": {
+"E": -50341.6,
+"N": 8692.8,
+"kind": "road",
+"area": "nakhonpathom",
+"off": 3,
+"info": "residential ",
+"yaw": 53
+},
+"nakhonpathom-door": {
+"E": -50339.2,
+"N": 8689.6,
+"kind": "side",
+"area": "nakhonpathom",
+"off": 4,
+"info": "residential ",
+"yaw": 323
+},
+"pathumthani-start": {
+"E": -831.5,
+"N": 30479.4,
+"kind": "road",
+"area": "pathumthani",
+"off": 23,
+"info": "residential ",
+"yaw": 33
+},
+"pathumthani-road": {
+"E": -267.4,
+"N": 30915.5,
+"kind": "road",
+"area": "pathumthani",
+"off": 58,
+"info": "residential ",
+"yaw": 196
+},
+"pathumthani-door": {
+"E": -271.3,
+"N": 30916.6,
+"kind": "side",
+"area": "pathumthani",
+"off": 4,
+"info": "residential ",
+"yaw": 106
+},
+"sakaeo-start": {
+"E": 165900.3,
+"N": 9363.7,
+"kind": "road",
+"area": "sakaeo",
+"off": 21,
+"info": "residential ",
+"yaw": 78
+},
+"sakaeo-road": {
+"E": 166493.9,
+"N": 9734.2,
+"kind": "road",
+"area": "sakaeo",
+"off": 56,
+"info": "residential ",
+"yaw": 118
+},
+"sakaeo-door": {
+"E": 166492.0,
+"N": 9730.7,
+"kind": "side",
+"area": "sakaeo",
+"off": 4,
+"info": "residential ",
+"yaw": 28
+},
+"prachin-start": {
+"E": 90449.7,
+"N": 34521.2,
+"kind": "road",
+"area": "prachinburi",
+"off": 21,
+"info": "residential ",
+"yaw": 264
+},
+"prachin-road": {
+"E": 91070.8,
+"N": 34998.4,
+"kind": "road",
+"area": "prachinburi",
+"off": 57,
+"info": "tertiary ถนนเทศบาลดำริ",
+"yaw": 91
+},
+"prachin-door": {
+"E": 91070.7,
+"N": 34992.4,
+"kind": "side",
+"area": "prachinburi",
+"off": 6,
+"info": "tertiary ถนนเทศบาลดำริ",
+"yaw": 1
+},
+"kalasin-start": {
+"E": 315971.5,
+"N": 302194.2,
+"kind": "road",
+"area": "kalasin",
+"off": 2,
+"info": "residential ",
+"yaw": 279
+},
+"kalasin-road": {
+"E": 316589.1,
+"N": 302615.1,
+"kind": "road",
+"area": "kalasin",
+"off": 3,
+"info": "residential ",
+"yaw": 21
+},
+"kalasin-door": {
+"E": 316585.4,
+"N": 302616.6,
+"kind": "side",
+"area": "kalasin",
+"off": 4,
+"info": "residential ",
+"yaw": 111
+},
+"nongbua-start": {
+"E": 200443.2,
+"N": 385333.3,
+"kind": "road",
+"area": "nongbua",
+"off": 42,
+"info": "unclassified ถนนโพธิ์ชัย",
+"yaw": 98
+},
+"nongbua-road": {
+"E": 201068.6,
+"N": 385841.2,
+"kind": "road",
+"area": "nongbua",
+"off": 88,
+"info": "unclassified ถนนเทพพิทักษ์",
+"yaw": 194
+},
+"nongbua-door": {
+"E": 201061.3,
+"N": 385844.3,
+"kind": "side",
+"area": "nongbua",
+"off": 8,
+"info": "secondary ",
+"yaw": 113
+},
+"mukdahan-start": {
+"E": 446508.6,
+"N": 317729.2,
+"kind": "road",
+"area": "mukdahan",
+"off": 17,
+"info": "secondary ถนนวิวิธสุรการ",
+"yaw": 170
+},
+"mukdahan-road": {
+"E": 446828.1,
+"N": 318205.9,
+"kind": "road",
+"area": "mukdahan",
+"off": 306,
+"info": "tertiary ถนนสำราญชายโขงเหนือ",
+"yaw": 8
+},
+"mukdahan-door": {
+"E": 446834.0,
+"N": 318205.1,
+"kind": "side",
+"area": "mukdahan",
+"off": 6,
+"info": "tertiary ถนนสำราญชายโขงเหนือ",
+"yaw": 278
+},
+"amnat-start": {
+"E": 437697.6,
+"N": 241528.9,
+"kind": "road",
+"area": "amnat",
+"off": 36,
+"info": "tertiary ",
+"yaw": 245
+},
+"amnat-road": {
+"E": 438345.1,
+"N": 241960.0,
+"kind": "road",
+"area": "amnat",
+"off": 30,
+"info": "tertiary ",
+"yaw": 338
+},
+"amnat-door": {
+"E": 438350.6,
+"N": 241962.2,
+"kind": "side",
+"area": "amnat",
+"off": 6,
+"info": "tertiary ",
+"yaw": 248
+},
+"sisaket-start": {
+"E": 407804.8,
+"N": 158012.6,
+"kind": "road",
+"area": "sisaket",
+"off": 14,
+"info": "unclassified ถนนกวงเฮง",
+"yaw": 1
+},
+"sisaket-road": {
+"E": 408426.1,
+"N": 158410.2,
+"kind": "road",
+"area": "sisaket",
+"off": 22,
+"info": "residential ซอยราษฏร์บำรุง 1",
+"yaw": 263
+},
+"sisaket-door": {
+"E": 408426.6,
+"N": 158406.3,
+"kind": "side",
+"area": "sisaket",
+"off": 4,
+"info": "residential ซอยราษฏร์บำรุง 1",
+"yaw": 353
+},
+"ranong-start": {
+"E": -205621.6,
+"N": -418420.7,
+"kind": "road",
+"area": "ranong",
+"off": 15,
+"info": "unclassified ",
+"yaw": 251
+},
+"ranong-road": {
+"E": -204978.3,
+"N": -418038.6,
+"kind": "road",
+"area": "ranong",
+"off": 44,
+"info": "unclassified ",
+"yaw": 238
+},
+"ranong-door": {
+"E": -204976.0,
+"N": -418042.4,
+"kind": "side",
+"area": "ranong",
+"off": 4,
+"info": "unclassified ",
+"yaw": 328
+},
+"pai-road-low": {
+"E": -233189.9,
+"N": 629491.9,
+"kind": "road",
+"area": "kiulom",
+"off": 0,
+"info": "secondary ",
+"yaw": 208
+},
+"phangnga-start": {
+"E": -220032.1,
+"N": -595775.9,
+"kind": "water",
+"area": "surakul",
+"off": 86,
+"info": ""
+},
+"hinngam-out": {
+"E": -134500.0,
+"N": -801500.0,
+"kind": "water",
+"area": "lipe",
+"off": 0,
+"info": ""
+},
+"doi-bend": {
+"E": -173598.4,
+"N": 557502.3,
+"kind": "road",
+"area": "suthep",
+"off": 3,
+"info": "secondary ถนนห้วยแก้ว",
+"yaw": 124
+},
+"doi-top": {
+"E": -173715.8,
+"N": 558952.8,
+"kind": "road",
+"area": "suthep",
+"off": 104,
+"info": "secondary ถนนห้วยแก้ว",
+"yaw": 73
+},
+"khuntan-far": {
+"E": -137543.0,
+"N": 523965.0,
+"kind": "field",
+"area": "khuntan",
+"off": 0,
+"info": "",
+"yaw": 0.0
+},
+"samet-out": {
+"E": 100642.0,
+"N": -126995.0,
+"kind": "water",
+"area": "samet",
+"off": 0,
+"info": ""
+},
+"rung-low": {
+"E": 259158.9,
+"N": 92465.1,
+"kind": "road",
+"area": "phanomrung",
+"off": 0,
+"info": "service ",
+"yaw": 60
+},
+"drum-school": {
+"E": -11539.7,
+"N": 84665.1,
+"kind": "road",
+"area": "angthong",
+"off": 1,
+"info": "residential ",
+"yaw": 191
+},
+"samchuk-landing": {
+"E": -47126.0,
+"N": 111805.0,
+"kind": "side",
+"area": "samchuk",
+"off": 3,
+"info": "residential ",
+"yaw": 286
+},
+"thunghong-school": {
+"E": -41330.0,
+"N": 488905.0,
+"kind": "road",
+"area": "thunghong",
+"off": 0,
+"info": "secondary ",
+"yaw": 145
+},
+"phitlok-greens": {
+"E": -30938.7,
+"N": 339356.6,
+"kind": "road",
+"area": "phitsanulok",
+"off": 1,
+"info": "tertiary ถนนพญาลิไท",
+"yaw": 112
+},
+"phitlok-kitchen": {
+"E": -31187.4,
+"N": 340041.7,
+"kind": "road",
+"area": "phitsanulok",
+"off": 4,
+"info": "service ",
+"yaw": 81
+},
+"boem-home": {
+"E": 294169.1,
+"N": 275052.9,
+"kind": "road",
+"area": "mahasarakham",
+"off": 0,
+"info": "residential ",
+"yaw": 49
+},
+"mahasarakham-road": {
+"E": 294021.9,
+"N": 273997.6,
+"kind": "road",
+"area": "mahasarakham",
+"off": 3,
+"info": "service ",
+"yaw": 277
+},
+"nora-stage": {
+"E": -59404.4,
+"N": -588528.1,
+"kind": "road",
+"area": "nakhonsi",
+"off": 0,
+"info": "secondary ถนนราขดำเนิน",
+"yaw": 350
+},
+"nakhonsi-road": {
+"E": -59143.7,
+"N": -589688.5,
+"kind": "road",
+"area": "nakhonsi",
+"off": 8,
+"info": "secondary ถนนราขดำเนิน",
+"yaw": 162
+},
+"thunghong-road": {
+"E": -41228.1,
+"N": 489837.9,
+"kind": "road",
+"area": "thunghong",
+"off": 4,
+"info": "residential ",
+"yaw": 229
+},
+"drum-road": {
+"E": -11567.1,
+"N": 83618.4,
+"kind": "road",
+"area": "angthong",
+"off": 4,
+"info": "residential ",
+"yaw": 338
+},
+"tak-shell-1": {
+"E": -152689.9,
+"N": 346127.1,
+"kind": "shore",
+"area": "tak",
+"off": 7,
+"info": "",
+"yaw": 253
+},
+"tak-shell-2": {
+"E": -152696.9,
+"N": 346147.7,
+"kind": "shore",
+"area": "tak",
+"off": 15,
+"info": "",
+"yaw": 248
+},
+"tak-shell-3": {
+"E": -152705.2,
+"N": 346168.4,
+"kind": "shore",
+"area": "tak",
+"off": 24,
+"info": "",
+"yaw": 248
+}
+}

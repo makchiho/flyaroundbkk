@@ -421,16 +421,17 @@ const trace = (net, got, v, backwards) => {
 };
 
 // Where to begin or end: the nearest few edges, and what it costs to reach the ends of each. heading: which way the wheels point.
-function ends(net, p, way, leaving, heading, reach) {
+function ends(net, p, way, leaving, heading, reach, wide) {
   const ok = (c) => way.pace[c] > 0;
   let L = net.near(p[0], p[1], 40, ok);
   for (let r = 160; !L.length && r <= reach; r *= 4) L = net.near(p[0], p[1], r, ok);
   if (!L.length) return null;
+  if (wide) L = net.near(p[0], p[1], L[0].d + wide, ok);
   const first = L[0].d,
     list = [],
     at = new Map();
-  for (const q of L.slice(0, 8)) {
-    if (q.d > first + 14) break;
+  for (const q of L.slice(0, wide ? 120 : 8)) {
+    if (q.d > first + (wide || 14)) break;
     const e = q.e,
       full = cost(net, e, way),
       off = (q.d - first) * 1.5,
@@ -485,13 +486,17 @@ const pointsOf = (net, o, from = 0, to = 1e9) => {
  * how: { by: a key of WAYS, heading: radians, 0 north, clockwise }
  * -> null or { line: [E, N, ...], length, seconds, steps: [{ kind, at, E, N, name, ref, angle }], parts }
  */
-export function find({ main, fine = [] }, from, to, { by = 'car', heading = null } = {}) {
+export function find(nets, from, to, o = {}) {
+  // some roads of the map hang together with nothing else: if one of them was the nearest, begin and end on others near by
+  return seek(nets, from, to, o, 0) ?? seek(nets, from, to, o, 450);
+}
+function seek({ main, fine = [] }, from, to, { by = 'car', heading = null }, wide) {
   const way = WAYS[by] || WAYS.car,
     all = [...fine, main].filter(Boolean),
     pick = (p, leaving) => {
       let best = null;
       for (const net of all) {
-        const s = ends(net, p, way, leaving, leaving ? heading : null, 12000);
+        const s = ends(net, p, way, leaving, leaving ? heading : null, 12000, wide);
         // the fine net knows the little streets; the main one only counts where that has nothing near
         if (s && (!best || s.near.d + 30 < best.near.d)) best = { ...s, net };
       }
@@ -696,6 +701,8 @@ function corners(line, legs, length) {
     }
     // a bend of the same road with nothing but lanes beside it needs no words
     if (kind && same(p, g) && !big.some((q) => q[1] <= g.c) && abs(angle) < 1.2) kind = null;
+    // nor a road that bends where nothing goes straighter on
+    if (kind && same(p, g) && abs(angle) < 1.9 && !big.some((q) => abs(q[0]) < abs(angle) + 0.15)) kind = null;
     if (!kind) continue;
     // the name of what comes after: a ramp says where it leads
     let to = null;

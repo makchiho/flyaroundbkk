@@ -494,7 +494,8 @@ export function atlas({ me, way, jump, shut, marks }) {
     }
     // names, none over another
     drawn = [];
-    const boxes = [],
+    const written = [],
+      boxes = [],
       free = (x0, y0, x1, y1) => !boxes.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]);
     if (!card.hidden) {
       const r = card.getBoundingClientRect();
@@ -526,6 +527,8 @@ export function atlas({ me, way, jump, shut, marks }) {
         name = own({ en: p.name, th: p.th }),
         font = D ? `300 14px ${FONT}` : P ? `500 ${cam.k > 900 ? 12 : 15}px ${FONT}` : `400 ${p.famous ? 14 : 13}px ${FONT}`;
       g.font = font;
+      // a town and the district it gave its name to lie side by side: one name is enough
+      if (p !== picked && written.some((q) => q[0] === name && Math.hypot(q[1] - x, q[2] - y) < 240)) continue;
       const w = g.measureText(name).width,
         x0 = P ? x - w / 2 : x + 9,
         mine = p === picked;
@@ -540,6 +543,7 @@ export function atlas({ me, way, jump, shut, marks }) {
       const b = [x0 - (P ? 2 : 18), y - 10, x0 + w + 4, y + 10];
       boxes.push(b);
       drawn.push([...b, p]);
+      written.push([name, x, y]);
     }
     const dot = (E, N, r, fill, edge = '#fff', w = 3) => {
       g.beginPath();
@@ -551,7 +555,7 @@ export function atlas({ me, way, jump, shut, marks }) {
       g.fill();
     };
     for (const m of marks())
-      dot(m.E, m.N, 5, m.kind === 'job' ? INK.way : m.colour || '#fff', m.kind === 'job' ? '#fff' : INK.edge);
+      dot(m.E, m.N, m.kind === 'find' || m.kind === 'place' ? 3.5 : 5, m.kind === 'job' ? INK.way : m.kind === 'find' ? '#ffd36b' : m.colour || '#fff', m.kind === 'job' ? '#fff' : INK.edge); // prettier-ignore
     for (const p of kept.pins) {
       const x = X(p[0]),
         y = Y(p[1]);
@@ -581,7 +585,8 @@ export function atlas({ me, way, jump, shut, marks }) {
     g.fillStyle = '#fff';
     g.fill();
     g.restore();
-    // how far a thumb's breadth is
+    // how far a thumb's breadth is; on a phone the card lies there
+    if (W <= 760 && !card.hidden) return;
     const px = 90 * cam.k,
       q = 10 ** floor(Math.log10(px)),
       len = [5, 2, 1].map((n) => n * q).find((n) => n <= px),

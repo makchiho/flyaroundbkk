@@ -64,6 +64,29 @@ export class Shape {
     this.m = was;
     return this;
   }
+  // what one bumps into or stands on, kept beside the picture for js/play/solid.js: an upright block, a slope of four corners, a pole
+  get hard() {
+    return (this.solid ??= { boxes: [], floors: [], kinds: [], posts: [] });
+  }
+  stop(x0, y0, z0, x1, y1, z1) {
+    const T = this.m?.T ?? ((q) => q),
+      D = this.m?.D ?? ((q) => q),
+      c = T([(x0 + x1) / 2, 0, (z0 + z1) / 2]),
+      d = D([1, 0, 0]);
+    this.hard.boxes.push(c[0], c[2], Math.atan2(-d[2], d[0]), Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, c[1] + y0, c[1] + y1);
+    return this;
+  }
+  deck(q, kind = 0) {
+    const [a, b, c, d] = q.map(this.m?.T ?? ((p) => p));
+    this.hard.floors.push(...a, ...b, ...c, ...a, ...c, ...d);
+    this.hard.kinds.push(kind, kind);
+    return this;
+  }
+  pole(x, z, r, y0, y1) {
+    const c = (this.m?.T ?? ((q) => q))([x, 0, z]);
+    this.hard.posts.push(c[0], c[2], r, c[1] + y0, c[1] + y1);
+    return this;
+  }
   v(q, n, s = 0, t = 0) {
     if (this.m) {
       q = this.m.T(q);

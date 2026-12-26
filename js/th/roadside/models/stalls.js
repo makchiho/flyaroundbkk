@@ -1,5 +1,5 @@
 // Everything that is sold along the road. The customer stands at +z, the keeper at -z. Table tops are about 0.8 m high.
-import { M, TINT, rnd, rect, pick, print, sign, wheel, stool, table, jar, bottle, bowl, pot, tray, basket, heap, umbrella, bulbs, gas, crate, icebox, garland, awning, tube, STEEL, WHITE, BLACK } from './parts.js'; // prettier-ignore
+import { M, TINT, rnd, rect, pick, print, sign, wheel, stool, table, jar, bottle, bowl, pot, tray, basket, heap, umbrella, bulbs, gas, crate, icebox, garland, awning, tube, STEEL } from './parts.js'; // prettier-ignore
 const WOOD = 0x9a6b3c,
   DARKWOOD = 0x5f3f22,
   BAMBOO = 0xb9924e,
@@ -95,7 +95,12 @@ const bags = (f, x, y, z, n, col = 0xe9e6da) => {
 const leafmat = (f, x, y, z, l, w, seed = 1) => {
   const R = rnd(seed);
   f.ink(0x3f7a2c, M.leaf);
-  for (let i = 0; i < 3; i++) f.push().move(x + R.in(-0.05, 0.05), y + i * 0.002, z + (i - 1) * w * 0.28).turn(R.in(-0.1, 0.1)).flat(0, 0, 0, l * R.in(0.92, 1.08), w * 0.42).pop();
+  for (let i = 0; i < 3; i++)
+    f.push()
+      .move(x + R.in(-0.05, 0.05), y + i * 0.002, z + (i - 1) * w * 0.28)
+      .turn(R.in(-0.1, 0.1))
+      .flat(0, 0, 0, l * R.in(0.92, 1.08), w * 0.42)
+      .pop();
 };
 // ---- shelters ----
 // lean-to on rough posts: roof of leaf thatch, blue sheet, or rusty corrugated iron

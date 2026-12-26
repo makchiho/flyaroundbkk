@@ -23,7 +23,7 @@ import {
   unit,
 } from './maths.js';
 import { BODY, BONE } from './rig.js';
-import { HEAD } from './face.js';
+import { BALL, HEAD, rim } from './face.js';
 import { lines, net, slope } from './mesh.js';
 import { chart } from './chart.js';
 import { ball, melt } from './shapes.js';
@@ -54,10 +54,10 @@ export const STYLES = {
     from: unit([0.16, 0.86, -0.42]),
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
-    locks: 300,
-    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.35 * ss(0.0, 0.07, z)),
+    locks: 520,
+    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
     lift: 0.55,
-    width: 0.0125,
+    width: 0.0088,
     // over the forehead it falls to one side
     way: (d, p) => mad(d, [0.55, 0.15, 0.25], ss(0.02, 0.08, p[2]) * ss(0.03, 0.07, p[1] - H)),
   },
@@ -65,11 +65,11 @@ export const STYLES = {
     // brushed up in front, short at the sides
     from: unit([0.1, 0.8, -0.55]),
     thick: (x, y, z) => mix(0.0028, 0.02, ss(0.035, 0.08, y - H)) + 0.008 * ss(0.0, 0.07, z) * ss(0.05, 0.08, y - H),
-    locks: 230,
+    locks: 400,
     only: 0.04,
     long: (r, y, z) => 0.034 * (0.7 + 0.6 * r) * (1 + 0.3 * ss(0, 0.06, z)),
     lift: 1.1,
-    width: 0.012,
+    width: 0.0085,
     way: (d, p) => mad(d, [0.25, 0.75, -0.2], ss(0.03, 0.08, p[2])),
   },
   bun: {
@@ -98,7 +98,7 @@ export const STYLES = {
 
 /** C: what build.js hands on. Hangs the parts on the rack and returns the soft bones: [{ bone, parent, at, tip }] */
 export function hair(C, STUFF, SLOT) {
-  const { look, detail, fc, R, sh: s, rnd, b } = C,
+  const { look, detail, fc, R, sh: s, rnd, b, falls } = C,
     kind = look.hair?.kind ?? 'short';
   if (kind === 'none' || look.covered) return [];
   const st = STYLES[kind],
@@ -109,7 +109,7 @@ export function hair(C, STUFF, SLOT) {
     thick = (x, y, z) => {
       const e = above(x, y, z, fem),
         t = st.thick(x, y, z) * ss(-0.004, 0.022, e);
-      return y - H > hat ? min(t, 0.004) : t;
+      return min(t, mix(0.03, 0.0035, ss(hat - 0.034, hat - 0.006, y - H)));
     },
     soft = [],
     skull = (x, y, z) => fc.skull(x, y, z);
@@ -169,6 +169,7 @@ export function hair(C, STUFF, SLOT) {
   const lock = (pts, sort = 1) => {
     const m = pts.length,
       id = (rnd() * 255) | 0,
+      lean = (rnd() - 0.5) * 0.35, // no two catch the light alike
       first = W.P.length / 3;
     pts.forEach((q, i) => {
       const t = unit(sub(pts[min(m - 1, i + 1)].p, pts[max(0, i - 1)].p)),
@@ -176,7 +177,7 @@ export function hair(C, STUFF, SLOT) {
         B = q.b ?? [[BONE.head, 1]];
       for (const e of [-1, 0, 1]) {
         W.P.push(...q.p.map((a, j) => a + side[j] * e * q.w + q.n[j] * (e ? -0.12 : 0.1) * q.w));
-        W.N.push(...unit(q.n.map((a, j) => a + side[j] * e * 0.55)));
+        W.N.push(...unit(q.n.map((a, j) => a + side[j] * (e * 0.38 + lean))));
         W.uv.push([e, i / (m - 1)]);
         W.way.push(t);
         W.id.push(id);
@@ -206,7 +207,9 @@ export function hair(C, STUFF, SLOT) {
     }
     return out_;
   };
-  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : 0,
+  // far off only hair that hangs needs its locks: fewer, and broader for it
+  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : st.falls ? 0.2 : 0,
+    broad = few < 0.3 ? 2 : 1,
     steps = detail > 0.7 ? 1 : 0.6;
   // chains for hair that falls free of the head
   const chains = [];
@@ -240,7 +243,7 @@ export function hair(C, STUFF, SLOT) {
     return [[BONE.head, 1 - t], [D[0][0][0].bone, main * (1 - e)], [D[0][0][1].bone, main * e], [D[1][0][e > 0.5 ? 1 : 0].bone, (1 - u) * t]]; // prettier-ignore
   };
   if (few && st.locks)
-    for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.002)) {
+    for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
         L = st.long(r, r0[1] - H, r0[2]),
         m = max(3, Math.round((st.falls ? 10 : st.to ? 7 : 4) * steps)),
@@ -253,11 +256,14 @@ export function hair(C, STUFF, SLOT) {
       const under = rnd(); // some lie deeper than others
       for (let i = 0; i <= m; i++) {
         const t = i / m,
-          high = thick(...p) * mix(0.55, 1.08, under) + 0.0015 + L * st.lift * 0.3 * t * t * (0.5 + r);
+          high =
+            thick(...p) * mix(0.55, 1.08, under) +
+            0.0015 +
+            L * st.lift * 0.3 * t * t * (0.5 + r) * mix(0.3, 1, ss(0.01, 0.07, p[1] - H));
         const place = p;
         nn = out(p);
         const free = st.falls ? ss(H - 0.02, H - 0.07, p[1]) : 0;
-        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
+        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
         if (i === m) break;
         const l = L / m;
         let w = flow(p, nn);
@@ -276,6 +282,9 @@ export function hair(C, STUFF, SLOT) {
           if (q < least) ((p[0] = cx + ((p[0] - cx) / q) * least), (p[2] = cz + ((p[2] - cz) / q) * least));
           // it frames the face, it does not hang over it
           if (p[2] > 0.02) p[0] = Math.sign(p[0] || 1) * max(abs(p[0]), 0.064 + 0.1 * (p[2] - 0.02));
+          // and lies on the shoulders and on what is worn there
+          const deep = p[1] < H - 0.1 && falls[0].shell ? falls[0].shell.at(...p, G) - 0.007 - 0.006 * r : 0;
+          if (deep < 0) p = mad(p, [G[0], G[1] * 0.3, G[2]], min(0.03, -deep));
         }
       }
       lock(pts);
@@ -331,11 +340,13 @@ export function hair(C, STUFF, SLOT) {
         } // prettier-ignore
     }
     if (st.tail) {
+      // out of the band a little up and back, then down
       const L = st.tail,
+        O = mad(MID, k, 0.106),
         path = (t) => [
           0,
-          K[1] + 0.012 * sin(t * 3) - L * t ** 1.35,
-          K[2] - 0.034 * ss(0, 0.16, t) - 0.004 + 0.045 * ss(0.25, 1, t),
+          O[1] + 0.02 * sin(min(1, t / 0.2) * PI * 0.62) - L * max(0, t - 0.03) ** 1.3,
+          O[2] - 0.03 * ss(0, 0.2, t) + 0.04 * ss(0.25, 1, t),
         ],
         c4 = chain([0, 0.27, 0.52, 0.76, 1].map(path), BONE.head),
         N_ = Math.round(70 * max(few, 0.35));
@@ -347,8 +358,11 @@ export function hair(C, STUFF, SLOT) {
         for (let j = 0; j <= 9; j++) {
           const t = (j / 9) * end,
             q = path(t),
-            fat = 0.004 + 0.02 * ss(0, 0.2, t) * (1 - 0.72 * ss(0.45, 1.05, t)),
-            nn = unit([cos(f), 0.15, sin(f)]),
+            to = path(t + 0.02),
+            run = unit([0, to[1] - q[1], to[2] - q[2]]),
+            up = [0, run[2], -run[1]],
+            fat = 0.0075 + 0.0155 * ss(0, 0.17, t) * (1 - 0.75 * ss(0.4, 1.05, t)),
+            nn = [cos(f), up[1] * sin(f), up[2] * sin(f)],
             x = [];
           c4.forEach((e, z) => {
             const s0 = z * 0.25,
@@ -357,16 +371,16 @@ export function hair(C, STUFF, SLOT) {
           });
           if (t < 0.13) x.push([BONE.head, 1 - t / 0.13]);
           const sum = x.reduce((u, e) => u + e[1], 0);
-          pts.push({ p: [q[0] + nn[0] * fat * r0 * 1.15, q[1], q[2] + nn[2] * fat * r0], n: nn, w: 0.008 * (0.5 + 0.5 * ss(0, 0.25, t)) * mix(1, 0.6, t), b: x.map((e) => [e[0], e[1] / sum]).slice(0, 4), ao: 0.45 + 0.55 * r0 }); // prettier-ignore
+          pts.push({ p: [q[0] + nn[0] * fat * r0 * 1.15, q[1] + nn[1] * fat * r0, q[2] + nn[2] * fat * r0], n: nn, w: 0.008 * (0.5 + 0.5 * ss(0, 0.25, t)) * mix(1, 0.6, t), b: x.map((e) => [e[0], e[1] / sum]).slice(0, 4), ao: 0.45 + 0.55 * r0 }); // prettier-ignore
         }
         lock(pts);
       }
       // the band
       const ring = net(
-        (x, y, z) => melt(ball(x, y, z, K[0], K[1] + 0.001, K[2] - 0.006, 0.0125, 0.0125, 0.007), 9, 0.001),
+        (x, y, z) => melt(ball(x, y, z, O[0], O[1] + 0.003, O[2] - 0.004, 0.0125, 0.0125, 0.0085), 9, 0.001),
         lines(-0.02, 0.02, 0.005 * s),
-        lines(K[1] - 0.02, K[1] + 0.02, 0.005 * s),
-        lines(K[2] - 0.02, K[2] + 0.012, 0.005 * s),
+        lines(O[1] - 0.02, O[1] + 0.024, 0.005 * s),
+        lines(O[2] - 0.022, O[2] + 0.014, 0.005 * s),
       );
       ring.bones = new Uint8Array((ring.P.length / 3) * 4).fill(BONE.head);
       ring.shares = Float32Array.from({ length: (ring.P.length / 3) * 4 }, (_, i) => (i % 4 ? 0 : 1));
@@ -378,14 +392,14 @@ export function hair(C, STUFF, SLOT) {
           m = i % 4 < 2 ? 1 : -1,
           a0 = back ? 2.75 + rnd() * 0.3 : 0.98 + rnd() * 0.2,
           y0 = H + LINE(a0) + 0.006,
-          L = back ? 0.045 : 0.07 + 0.03 * rnd(),
+          L = back ? 0.028 : 0.05 + 0.03 * rnd(),
           pts = [];
         let q = [Math.sin(a0) * 0.07 * m, y0, Math.cos(a0) * 0.085 - 0.012];
         for (let j = 0; j < 12; j++) q = mad(q, out(q), -skull(...q));
         for (let j = 0; j <= 5; j++) {
           const t = j / 5,
             nn = out(q);
-          pts.push({ p: mad(q, nn, 0.0035 + 0.004 * t + 0.004 * sin(t * 4 + i)), n: nn, w: 0.0032 * (1 - 0.6 * t), ao: 0.9 });
+          pts.push({ p: mad(q, nn, 0.0035 + 0.004 * t + 0.004 * sin(t * 4 + i)), n: nn, w: 0.0021 * (1 - 0.6 * t), ao: 0.9 });
           q = mad(q, [0.02 * m * (back ? 0.2 : 0.15), -1, back ? -0.1 : -0.18 + 0.3 * t], L / 5);
           q = mad(q, out(q), -min(0, skull(...q)));
         }
@@ -403,22 +417,24 @@ export function hair(C, STUFF, SLOT) {
             x = 0.0318 + fc.wide * u,
             [hi, lo] = fc.lids(x),
             y = up > 0 ? hi : lo,
-            z = Math.sqrt(max(1e-5, 0.0149 ** 2 - (x - 0.0318) ** 2 - y ** 2)) + 0.0696,
+            z = rim(fc.skin, x, y, BALL + 0.0012, 0.0012),
             L = (up > 0 ? mix(0.0052, 0.0082, fem) * (0.65 + 0.35 * ss(-0.6, 0.7, u)) : 0.0028 * mix(0.5, 1, fem)) * ss(-1, -0.6, u),
-            root = [x * m, y + H, z],
-            dirr = unit([(u * 0.55 + 0.1) * m, up > 0 ? 0.42 : -0.55, 0.95]),
-            bone = [[BONE[(up > 0 ? 'lid' : 'sag') + (m > 0 ? 'L' : 'R')], 1]];
-          for (const e of [0, 1]) {
-            W.P.push(...mad(mad(root, dirr, L * e), [0, up > 0 ? 1 : -0.6, 0], L * 0.32 * e));
+            root = [x * m, y + H, z + 0.0002],
+            out = u * 0.5 + 0.1,
+            bone = [[BONE[(up > 0 ? 'lid' : 'sag') + (m > 0 ? 'L' : 'R')], 1]],
+            // forward from the edge of the lid first, then in a curve upwards
+            curl = up > 0 ? [[0, 0, 0], [0.16 * out, -0.03, 0.34], [0.55 * out, 0.12, 0.72], [out, 0.5, 0.92]] : [[0, 0, 0], [0.16 * out, -0.05, 0.3], [0.5 * out, -0.25, 0.65], [0.8 * out, -0.55, 0.85]]; // prettier-ignore
+          curl.forEach((c, e) => {
+            W.P.push(root[0] + c[0] * m * L, root[1] + c[1] * L, root[2] + c[2] * L);
             W.N.push(0, 0.3 * up, 0.95);
-            W.uv.push([i / pts * 4, e]);
-            W.way.push(dirr);
+            W.uv.push([(i / pts) * 4, e / 3]);
+            W.way.push(unit([c[0] * m + 0.01, c[1], c[2] + 0.1]));
             W.id.push(0);
             W.kind.push(2);
             W.ao.push(0.6);
             for (let j = 0; j < 4; j++) (W.bones.push(bone[j]?.[0] ?? 0), W.shares.push(bone[j]?.[1] ?? 0));
-          }
-          if (i) { const a = first + i * 2 - 2; W.I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+          });
+          if (i) for (let e = 0; e < 3; e++) { const a = first + i * 4 - 4 + e; W.I.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
         }
       } // prettier-ignore
   if (W.P.length)

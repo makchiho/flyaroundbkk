@@ -1,0 +1,95 @@
+// plays a mission in the page for S/tools/play.js: globalThis.auto(id) starts it, T.step is wrapped so that the hands go where the marks are
+export function auto(id, o = {}) {
+  const { story } = B.mods.missions,
+    H = T.hand,
+    step = (T.plain ??= T.step),
+    log = [];
+  let was = -1,
+    still = 0,
+    last = null,
+    stuck = 0;
+  if (id) story.start(id, { again: true });
+  const turn = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+  globalThis.AUTO = { log, shots: [] };
+  T.step = (dt) => {
+    const r = story.run;
+    H.move = [0, 0];
+    H.use = H.run = H.brake = false;
+    H.steer = H.gas = H.back = undefined;
+    if (r && !r.over) {
+      const s = r.step_,
+        W = r.W,
+        me = W.me;
+      if (r.i !== was) {
+        log.push(
+          `${T.t.toFixed(1)} #${r.i} ${s.do} ${s.to ?? s.at ?? s.kind ?? ''} mode=${play.mode} at ${me.E.toFixed(0)},${me.N.toFixed(0)} ride=${me.ride?.name ?? '-'}`,
+        );
+        was = r.i;
+        still = 0;
+      }
+      still += dt;
+      if (r.ui.ask) {
+        if (still > 1.5) r.choose(r.ui.ask.of[(o.pick ?? 0) % r.ui.ask.of.length].i);
+      } else if (s.do === 'cook' && r.ui.beat) {
+        const n = r.ui.beat.notes.find((q) => q.hit === null && q.at - r.ui.beat.t < dt);
+        if (n) {
+          if (n.key === 'use') H.use = true;
+          else H.move = n.key === 'left' ? [-1, 0] : n.key === 'right' ? [1, 0] : [0, 1];
+        }
+      } else if (s.do === 'wait' && play.mode === 'fly' && still > 3) B.mods.bird.steer();
+      else if (!r.ui.wide && !r.down) {
+        const m = r.ui.marks[0],
+          K = r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? m;
+        if (K) {
+          const dE = K.E - me.E,
+            dN = K.N - me.N,
+            d = Math.hypot(dE, dN),
+            yaw = Math.atan2(dE, dN);
+          if (play.mode === 'fly') {
+            const S = B.mods.bird.state;
+            if (S.mode === 'air' && !S.auto) {
+              S.yaw = -yaw;
+              const g = solid.bare(S.p.x, S.p.z),
+                h = Math.max(K.h || 45, 30) + g;
+              S.p.y += Math.max(-9 * dt, Math.min(9 * dt, h - S.p.y));
+              S.gam = 0;
+            }
+          } else if (play.mode === 'foot') {
+            if (K.kind === 'ride' && d < 3 && play.offer?.id === 'in') H.use = true;
+            else if (d > (K.kind === 'who' ? 1.5 : 1)) {
+              camera.view.yaw = yaw;
+              H.move = [0, 1];
+              H.run = d > 6;
+            }
+            if (s.do === 'photo') H.use = true;
+          } else if (play.mode === 'drive') {
+            const off = turn(yaw - me.yaw);
+            H.steer = Math.max(-1, Math.min(1, off * 1.6));
+            const v = me.v;
+            H.gas = v < (Math.abs(off) > 0.6 ? 4 : 11) ? 0.8 : 0;
+            H.brake = d < 14 && v > 3;
+          }
+          // walls: the robot is not clever; after a while it is lifted on
+          const q = [me.E, me.N];
+          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
+          else stuck = Math.max(0, stuck - dt);
+          last = q;
+          if (stuck > 4 || still > (play.mode === 'fly' ? 160 : (o.most ?? 45))) {
+            stuck = 0;
+            still = 5;
+            const p = play.mode === 'fly' ? { E: K.E, N: K.N } : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+            log.push(
+              `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
+            );
+            r.W.move({ E: p.E, N: p.N, up: K.h || 40, yaw }, { ride: me.ride?.name ?? null });
+          }
+        } else if (s.do === 'off') H.use = true;
+      }
+    } else if (r?.over === 'done' && !AUTO.over) {
+      AUTO.over = JSON.stringify(r.ui.card);
+      log.push('CARD ' + AUTO.over);
+    }
+    step(dt);
+  };
+}
+globalThis.auto = auto;

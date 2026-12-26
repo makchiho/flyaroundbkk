@@ -105,6 +105,7 @@ export function top(F, at, o = {}) {
   return {
     solid,
     hems,
+    drape: o.drape ?? { full: 1.045, stiff: 0.06 }, // a little too much cloth, so that it falls in folds
     slips: [0.03, 0.022, sleeve ? min(0.085, sleeve * 0.45) : 0.022],
     part: null,
     thick,
@@ -195,6 +196,7 @@ export function skirt(F, at, o = {}) {
   return {
     solid,
     hems,
+    drape: o.drape,
     part: 'skirt',
     thick,
     kind: 'skirt',
