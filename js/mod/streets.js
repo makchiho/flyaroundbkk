@@ -4,8 +4,8 @@
 //   hero/lots.js        walls, fences and gates round the lots
 //   skywalk.js          the elevated walkway with its stairs and canopies
 //   cables.js           the tangle of wires, here and in the ordinary streets
-//   citystreets.js      pavements, lamps, poles and stalls everywhere else, near the eye
-//   ../th/roadside/     the same for the rest of the country
+//   citystreets.js      pavements everywhere else, near the eye
+//   ../th/roadside/     and what stands on them, in Bangkok as in the rest of the country
 // Others can use:  ground.groundY(x, z), ground.isRaised(x, z), ground.inArea(x, -z), ground.lanes, ground.signalPhase(i, t), ground.addPool(x, y, r, colour)
 // before init is through, cables.run(key, points), furniture.setClock(() => seconds), hooks.groundY,
 // hooks.clearLot(ring) for ground that is furnished by somebody else, and hooks.park(...) for cars that somebody else parks.

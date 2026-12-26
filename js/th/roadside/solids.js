@@ -99,40 +99,55 @@ const SHAPES = {
   bench: B(0.75, 0.25, 0.45),
   hydrant: P(0.12, 0.8),
 }; // prettier-ignore
-// the shapes of many things in one: rows of pile.js, standing where they stand -> for add() of js/play/solid.js
+// The shapes of many things in one, for add() of js/play/solid.js, but with heights above the foot of each thing: postOf and boxOf say
+// which thing it is (lift() below puts them on the ground). Runs in the worker.
 export function shapes(names, kinds, rows, ROW) {
   const posts = [],
-    boxes = [];
+    boxes = [],
+    postOf = [],
+    boxOf = [];
   for (let i = 0; i < kinds.length; i++) {
     const s = SHAPES[names[kinds[i]]];
     if (!s) continue;
     const o = i * ROW,
-      [x, y, z, a, sx, sy, sz] = rows.subarray(o, o + 7),
+      x = rows[o],
+      z = rows[o + 2],
+      a = rows[o + 3],
+      sx = rows[o + 4],
+      h = Math.abs(rows[o + 5]),
+      sz = rows[o + 6],
       c = Math.cos(a),
       q = Math.sin(a),
-      h = Math.abs(sy),
       px = (u, w) => x + u * sx * c + w * sz * q,
       pz = (u, w) => z - u * sx * q + w * sz * c;
     if (s.posts)
-      for (let k = 0; k < s.posts.length; k += 5)
-        posts.push(
-          px(s.posts[k], s.posts[k + 1]),
-          pz(s.posts[k], s.posts[k + 1]),
-          s.posts[k + 2],
-          y - 0.3,
-          y + s.posts[k + 4] * h,
-        );
+      for (let k = 0; k < s.posts.length; k += 5) {
+        const [u, w, r, , top] = s.posts.slice(k, k + 5);
+        posts.push(px(u, w), pz(u, w), r, -0.3, top * h);
+        postOf.push(i);
+      }
     if (s.boxes)
-      for (let k = 0; k < s.boxes.length; k += 6)
-        boxes.push(
-          px(s.boxes[k], s.boxes[k + 1]),
-          pz(s.boxes[k], s.boxes[k + 1]),
-          a,
-          s.boxes[k + 2] * Math.abs(sx),
-          s.boxes[k + 3] * sz,
-          y - 0.3 + s.boxes[k + 4],
-          y + s.boxes[k + 5] * h,
-        );
+      for (let k = 0; k < s.boxes.length; k += 6) {
+        const [u, w, hl, hw, low, top] = s.boxes.slice(k, k + 6);
+        boxes.push(px(u, w), pz(u, w), a, hl * Math.abs(sx), hw * sz, low - 0.3, top * h);
+        boxOf.push(i);
+      }
   }
-  return { posts: Float32Array.from(posts), boxes: Float32Array.from(boxes) };
+  return { posts: Float32Array.from(posts), boxes: Float32Array.from(boxes), postOf: Uint32Array.from(postOf), boxOf: Uint32Array.from(boxOf) };
+}
+/** Moves them by x, z and on to the heights H of their things */
+export function lift({ posts, boxes, postOf, boxOf }, x, z, H) {
+  for (let i = 0, o = 0; i < postOf.length; i++, o += 5) {
+    posts[o] += x;
+    posts[o + 1] += z;
+    posts[o + 3] += H[postOf[i]];
+    posts[o + 4] += H[postOf[i]];
+  }
+  for (let i = 0, o = 0; i < boxOf.length; i++, o += 7) {
+    boxes[o] += x;
+    boxes[o + 1] += z;
+    boxes[o + 5] += H[boxOf[i]];
+    boxes[o + 6] += H[boxOf[i]];
+  }
+  return { posts, boxes };
 }

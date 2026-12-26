@@ -17,7 +17,6 @@ export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
   HIGH = 896, // rows of the vertex texture
-  BLOCK = 160, // metres: copies are looked through by squares of this size
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();
@@ -136,45 +135,28 @@ const want = (k, i) => {
   k.asked = true;
   worker.postMessage({ model: i });
 };
-export function set(key, { kinds: K, rows }) {
-  // in order of the squares they stand in
-  const by = new Map();
-  for (let i = 0; i < K.length; i++) {
-    const q = Math.floor(rows[i * ROW] / BLOCK) + ',' + Math.floor(rows[i * ROW + 2] / BLOCK);
-    by.has(q) ? by.get(q).push(i) : by.set(q, [i]);
-  }
-  const R = new Float32Array(rows.length),
-    N = new Uint16Array(K.length),
-    place = new Uint32Array(K.length), // where each has gone
-    blocks = [];
-  let n = 0;
-  for (const l of by.values()) {
-    let x0 = 1e9,
-      x1 = -1e9,
-      z0 = 1e9,
-      z1 = -1e9,
-      range = 0;
-    const from = n;
-    for (const i of l) {
-      R.set(rows.subarray(i * ROW, i * ROW + ROW), n * ROW);
-      place[i] = n;
-      N[n++] = K[i];
+/** blocks: when the copies come in the order of the squares they stand in, [{ x, z, r: their middle and reach, from, to, range }, ...] */
+export function set(key, { kinds: K, rows, blocks = null }) {
+  if (!blocks) {
+    // few enough to be one square
+    let [x0, x1, z0, z1, range] = [1e9, -1e9, 1e9, -1e9, 0];
+    for (let i = 0; i < K.length; i++) {
       x0 = Math.min(x0, rows[i * ROW]);
       x1 = Math.max(x1, rows[i * ROW]);
       z0 = Math.min(z0, rows[i * ROW + 2]);
       z1 = Math.max(z1, rows[i * ROW + 2]);
       range = Math.max(range, kinds[K[i]].range);
     }
-    blocks.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from, to: n, range });
+    blocks = [{ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from: 0, to: K.length, range }];
   }
-  cells.set(key, { rows: R, kinds: N, blocks, place });
+  cells.set(key, { rows, kinds: K, blocks });
   dirty = true;
 }
 /** Gives copy i of a set another cell of the printed sheet */
 export function print(key, i, v) {
   const c = cells.get(key);
   if (!c) return;
-  c.rows[c.place[i] * ROW + 7] = v;
+  c.rows[i * ROW + 7] = v;
   at = null;
 }
 export function drop(key) {

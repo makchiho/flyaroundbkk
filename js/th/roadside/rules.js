@@ -21,7 +21,9 @@ import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
 import { highway, street } from './life.js';
 import { corners, entrances } from './corners.js';
-const NO = Object.fromEntries(KINDS.map((k, i) => [k.name, i]));
+import { shapes } from './solids.js';
+const NAMES = KINDS.map((k) => k.name),
+  NO = Object.fromEntries(NAMES.map((k, i) => [k, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
 
@@ -137,11 +139,12 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     lamps: Float32Array.from(C.lamps),
   };
 }
-/** For worker.js. kept(E, N, what): js/th/pads.js, false where a place made by hand has cleared the ground */
-export function answer({ cell }, kept) {
+/** For worker.js. shut(E, N): true where a place made by hand has furnished the ground */
+export function answer({ cell }, shut) {
   const [E, N] = cell.mid,
-    reply = furnish({ ...cell, shut: kept && ((x, y) => !kept(E + x, N + y, 'house')) });
-  return { reply, move: [reply.K.buffer, reply.rows.buffer, reply.lamps.buffer] };
+    reply = inSquares(furnish({ ...cell, shut: shut && ((x, y) => shut(E + x, N + y)) }));
+  reply.solid = shapes(NAMES, reply.K, reply.rows, 16);
+  return { reply, move: [reply.K, reply.rows, reply.lamps, ...Object.values(reply.solid)].map((a) => a.buffer) };
 }
 
 // where roads meet: C.junctions = [{ x, y, best: class of the widest, arms: [{ l, s, way: 1 along the line, -1 back, end }] }]
@@ -347,4 +350,41 @@ function temples(C) {
       put('fairArch', x, y, t - Math.PI / 2);
     }
   }
+}
+
+// All things in the order of the squares they stand in, as pile.js wants to look through them
+const SQUARE = 160; // metres
+function inSquares(o) {
+  const n = o.K.length,
+    by = new Map();
+  for (let i = 0; i < n; i++) {
+    const q = Math.floor(o.rows[i * 16] / SQUARE) * 1000 + Math.floor(o.rows[i * 16 + 2] / SQUARE);
+    by.has(q) ? by.get(q).push(i) : by.set(q, [i]);
+  }
+  const K = new Uint16Array(n),
+    rows = new Float32Array(n * 16),
+    place = new Uint32Array(n),
+    blocks = [];
+  let k = 0;
+  for (const l of by.values()) {
+    let [x0, x1, z0, z1, range] = [1e9, -1e9, 1e9, -1e9, 0];
+    const from = k;
+    for (const i of l) {
+      const x = o.rows[i * 16],
+        z = o.rows[i * 16 + 2];
+      rows.set(o.rows.subarray(i * 16, i * 16 + 16), k * 16);
+      K[k] = o.K[i];
+      place[i] = k++;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      z0 = Math.min(z0, z);
+      z1 = Math.max(z1, z);
+      range = Math.max(range, KINDS[o.K[i]].range);
+    }
+    blocks.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from, to: k, range });
+  }
+  // what stands on another thing, and the lists that name a row, follow
+  for (let i = 0; i < n; i++) if (rows[i * 16 + 14]) rows[i * 16 + 14] = place[rows[i * 16 + 14] - 1] + 1;
+  for (const l of [o.stalls, o.signs]) for (const s of l) s.row = place[s.row];
+  return { ...o, K, rows, blocks };
 }
