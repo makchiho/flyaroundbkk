@@ -59,7 +59,7 @@ function thin(P, e) {
 export function* worn(g, plan, prof, o = {}) {
   const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72, even = false, small = false } = o; // prettier-ignore
   if (area(plan) > 0) plan = [...plan].reverse(); // from left to right as seen from outside
-  const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.62][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
+  const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.8][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
   // ---- columns of corners round the plan ----
   const wide = size ? plan.map(([x, z]) => [x * big, z * big]) : plan;
   let cols = [],
@@ -157,7 +157,7 @@ export function* worn(g, plan, prof, o = {}) {
       }
       if (cut && h > cut[c] - 1e-6) {
         const over = h - cut[c];
-        y = cut[c] + (noise(x * 1.7, 1, z * 1.7, seed + 3) - 0.6) * min(0.3, wear * 3);
+        y = cut[c] + (noise(x * 1.7, 1, z * 1.7, seed + 3) - 0.6) * (even ? 0.07 : min(0.3, wear * 3));
         e += min(over * 0.4, 0.8) * (0.4 + noise(x, h, z, seed + 1));
         shade = 1;
       }
@@ -204,7 +204,7 @@ export function* worn(g, plan, prof, o = {}) {
     N = [0, 0, 0];
   let below = new Array(C),
     above = new Array(C); // corners already made for the lower and the upper row: [x, y, z of the normal, index, ...]
-  const corner = (made, q, c, fx, fy, fz, flat) => {
+  const corner = (made, q, c, fx, fy, fz, flat, end) => {
     let x = 0, y = 0, z = 0; // prettier-ignore
     for (let i = q - 1; i <= q; i++) {
       const E = F[i];
@@ -214,14 +214,14 @@ export function* worn(g, plan, prof, o = {}) {
         if (m && m[0] * fx + m[1] * fy + m[2] * fz > crease) ((x += m[0]), (y += m[1]), (z += m[2]));
       }
     }
-    // the upright side of a step in the broken edge lies between twins and has no neighbour that bends with it: its own way out
-    if (x * x + y * y + z * z < 1e-9) ((x = fx), (y = fy), (z = fz));
-    const l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), S = (made[c] ??= []); // prettier-ignore
+    // the upright end of a step in the broken top has no neighbour that looks its way: it keeps its own
+    if (x * x + y * y + z * z < 1e-6) ((x = fx), (y = fy), (z = fz));
+    const l = 1 / Math.sqrt(x * x + y * y + z * z), S = (made[c] ??= []); // prettier-ignore
     ((x *= l), (y *= l), (z *= l));
     for (let i = 0; i < S.length; i += 4) if (S[i] * x + S[i + 1] * y + S[i + 2] * z > 0.998) return S[i + 3];
     const p = G[q][c];
     ((N[0] = x), (N[1] = y), (N[2] = z));
-    const k = g.v(p, N, flat ? p[0] : cols[c].u, flat ? p[2] : L[min(q, K)], undefined, A[q][c], own ? clamp(own(p[0], p[1], p[2])) : undefined); // prettier-ignore
+    const k = g.v(p, N, end ? p[0] * fz - p[2] * fx : flat ? p[0] : cols[c].u, end ? p[1] : flat ? p[2] : L[min(q, K)], undefined, A[q][c], own ? clamp(own(p[0], p[1], p[2])) : undefined); // prettier-ignore
     S.push(x, y, z, k);
     return k;
   };
@@ -232,7 +232,7 @@ export function* worn(g, plan, prof, o = {}) {
     for (let c = 0; c < W; c++) {
       const f = F[r][c];
       if (!f) continue;
-      const [x, y, z] = f, i = corner(below, r, c, x, y, z, flat), j = corner(below, r, c + 1, x, y, z, flat), k = corner(above, r + 1, c + 1, x, y, z, flat), l = corner(above, r + 1, c, x, y, z, flat); // prettier-ignore
+      const end = !!cols[c + 1].twin && Math.abs(f[1]) < 0.5, [x, y, z] = f, i = corner(below, r, c, x, y, z, flat, end), j = corner(below, r, c + 1, x, y, z, flat, end), k = corner(above, r + 1, c + 1, x, y, z, flat, end), l = corner(above, r + 1, c, x, y, z, flat, end); // prettier-ignore
       if (apart(G[r][c], G[r][c + 1])) g.face(i, j, k);
       if (apart(G[r + 1][c], G[r + 1][c + 1])) g.face(i, k, l);
     }
@@ -250,7 +250,7 @@ export const whole = (it) => {
   return r.value;
 };
 /** what the brick of a ruin is made of: plaster and grass 0..1 */
-export const old = (g, plaster = 0.2, grass = 0.4, age = 0.75, mat = 'brick', colour) => g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.85 }); // prettier-ignore
+export const old = (g, plaster = 0.2, grass = 0.4, age = 0.75, mat = 'brick', colour) => g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.07 }); // prettier-ignore
 /** A wall l long along x, t thick, h high, its top broken: low 0..1 how far down. holes in it: gaps: [[from, to, height left standing], ...] along x */
 export function* wornWall(
   g,

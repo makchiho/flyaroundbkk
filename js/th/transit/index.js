@@ -15,9 +15,11 @@ import * as afloat from './afloat.js';
 import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { carried, theirs } from './way.js';
+import { LOW, HIGH } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
+import * as signal from './signal.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -340,6 +342,8 @@ export function pool(name, lod) {
   }
   return p;
 }
+/** how high the platforms of a station are above the rails */
+export const rise = (q) => (q.rank <= 1 || carried(q.line, q.s) === 'deck' ? HIGH : LOW);
 /** the pool for a model at that level of detail, or a coarser one while it is being built */
 export const poolFor = (name, lod) => pool(name, lod) || pools.get(name + 2) || pools.get(name + 1);
 const A = [0, 0, 0, 0, 0],
@@ -449,6 +453,7 @@ export async function init() {
   houses = new Still(110000, 60000, { name: 'transit places' });
   noise.init({ near, railTop });
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
+  signal.init({ near, owns, graded, railTop, poolFor, small });
   afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
@@ -463,7 +468,19 @@ export async function init() {
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js')]).then(([r]) => {
       parts.push(r.update);
-      return import('./riders.js').then((q) => (q.init(), actors.push(q.draw), (transit.crowd = q.crowd)));
+      return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
+        ([q, w, v, o]) => {
+          o.init();
+          v.init().catch(tell);
+          parts.push(v.update);
+          transit.street = v;
+          q.init();
+          w.init();
+          actors.push(q.draw);
+          parts.push(w.update);
+          transit.crowd = () => ({ ...q.crowd(), platform: w.count() });
+        },
+      );
     }, tell);
 }
 /** the part of the page, see js/mods.js: the page need not wait for it */
@@ -491,6 +508,7 @@ export function update(dt, eye) {
   begin(eye);
   trains(eye, t);
   crossing.draw(eye, t);
+  signal.draw(eye, t);
   noise.update(eye, t);
   for (const f of actors) f(eye, t);
   transit.stat.boats = afloat.update(eye, t);
