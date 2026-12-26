@@ -71,6 +71,7 @@ const post = (S, x, z, y0, y1, r = 0.09) => S.box(x - r, y0, z - r, x + r, y1, z
 
 // ---- furniture ----
 export function bench(S, x, z, y, face, long = 1.8) {
+  S.stop(x - long / 2, y, z - 0.22, x + long / 2, y + 0.45, z + 0.22);
   S.ink(K.wood, 0x9c6a3a);
   S.box(x - long / 2, y + 0.4, z - 0.22, x + long / 2, y + 0.45, z + 0.22);
   S.box(x - long / 2, y + 0.55, z - face * 0.24 - 0.02, x + long / 2, y + 0.88, z - face * 0.24 + 0.02);
@@ -78,6 +79,7 @@ export function bench(S, x, z, y, face, long = 1.8) {
   for (const e of [-1, 1]) S.box(x + e * (long / 2 - 0.2) - 0.03, y, z - 0.2, x + e * (long / 2 - 0.2) + 0.03, y + 0.4, z + 0.2, 'yY').box(x + e * (long / 2 - 0.2) - 0.03, y, z - face * 0.27 - 0.02, x + e * (long / 2 - 0.2) + 0.03, y + 0.9, z - face * 0.27 + 0.02, 'y'); // prettier-ignore
 }
 export function lamp(S, x, z, y, arms = [1, -1]) {
+  S.pole(x, z, 0.09, y, y + 3.8);
   S.ink(K.gear, 0x35433d)
     .rod([x, y, z], [x, y + 0.6, z], 0.09, { n: 8 })
     .rod([x, y + 0.6, z], [x, y + 3.9, z], 0.05, { n: 8 });
@@ -93,6 +95,7 @@ export function board(S, uv, x, z, y, across, { w = 2.6, up = 1.5, post: p = 0xe
   const h = w / uv[4];
   S.put(x, y, z, across ? Math.PI / 2 : 0, () => {
     S.ink(K.concrete, p);
+    S.stop(-w / 2 - 0.12, 0, -0.06, w / 2 + 0.12, up + h, 0.06);
     for (const e of [-1, 1]) S.box(e * (w / 2 + 0.06) - 0.07, 0, -0.07, e * (w / 2 + 0.06) + 0.07, up + h + 0.15, 0.07, 'y');
     S.box(-w / 2, up - 0.04, -0.035, w / 2, up + h + 0.04, 0.035);
     S.ink(K.text, 0xffffff, { more: 1 });
@@ -192,6 +195,7 @@ function timber(S, uv, text, y, o) {
     L = o.long ?? 11,
     D = 6.4,
     H = 3.5;
+  S.stop(-L - 0.6, y - 1.2, -2.4, L + 0.6, y + 0.03, D + 0.6);
   S.ink(K.concrete, 0xa8a196).box(-L - 0.6, y - 1.2, -2.4, L + 0.6, y + 0.02, D + 0.6, 'y');
   S.ink(K.paving, 0x9d5a44, { seed: 1 }).face([[-L - 0.5, y + 0.03, D + 0.5], [L + 0.5, y + 0.03, D + 0.5], [L + 0.5, y + 0.03, -2.3], [-L - 0.5, y + 0.03, -2.3]]); // prettier-ignore
   const win = (x) => [x - 0.55, y + 1.0, x + 0.55, y + 2.4, 0x6f8a74],
@@ -201,6 +205,7 @@ function timber(S, uv, text, y, o) {
     const a = m > 0 ? 3.4 : -L,
       b = m > 0 ? L : -3.4,
       w = b - a;
+    S.stop(a, y, 0, b, y + H, D);
     front(S, a, b, y, y + H, 0, -1, m > 0 ? [glass(a + 1.3), door(a + 3.2), win(a + 5), win(a + 6.6)].filter((q) => q[2] < b - 0.2) : [win(a + 1.1), win(a + 2.8), door(a + 4.6), glass(a + 6.4)].filter((q) => q[2] < b - 0.1), wall, trim); // prettier-ignore
     front(S, a, b, y, y + H, D, 1, [win(a + 1.4), door(a + w / 2), win(b - 1.4)], wall, trim);
     ends(S, a, 0, D, y, y + H, -1, wall);
@@ -219,6 +224,7 @@ function timber(S, uv, text, y, o) {
   const n = Math.round((2 * L) / 3.1);
   for (let i = 0; i <= n; i++) {
     const x = -L + (i * 2 * L) / n;
+    S.pole(x, -2.1, 0.12, y, y + 3.1);
     S.ink(K.boards, trim);
     post(S, x, -2.1, y, y + 3.15, 0.085);
     for (const e of [-1, 1]) S.pipe([[x, y + 2.3, -2.1], [x + e * 0.24, y + 2.78, -2.1], [x + e * 0.62, y + 3.02, -2.1]], 0.04, 4); // prettier-ignore
@@ -281,6 +287,9 @@ function town(S, uv, text, y, o) {
     trim = o.colours[1],
     L = 22,
     D = 9;
+  S.stop(-L - 0.6, y - 1.2, -0.5, L + 0.6, y + 0.03, D + 1.6)
+    .stop(-L, y, 0, L, y + 4.2, D)
+    .stop(-7, y, -0.6, 7, y + 8.2, D + 0.6);
   S.ink(K.concrete, 0xa8a196).box(-L - 0.6, y - 1.2, -0.5, L + 0.6, y + 0.03, D + 1.6, 'y');
   const dark = (x, w = 0.8, h = 2.5) => [x - w, y + 0.95, x + w, y + h, 'dark'],
     gate = (x, w = 1.2) => [x - w, y + 0.03, x + w, y + 2.8, 'dark'];
@@ -353,6 +362,7 @@ export function station(o, text) {
         const [X, Z, a, Y] = line(x);
         p.push((z, up) => [X + Math.sin(a) * (q * (e + z)), Y + up, Z + Math.cos(a) * (q * (e + z))]);
       }
+      here(-L + (i + 0.5) * l, q, () => S.stop(-l / 2 - 0.05, -1.4, 0.02, l / 2 + 0.05, h, w));
       const x0 = -L + i * l,
         x1 = x0 + l,
         strip = (z0, y0, z1, y1) => {
@@ -375,6 +385,7 @@ export function station(o, text) {
         S.ink(K.concrete, 0xa39c90);
         const x = k * 5.5,
           a = [[0, h, 0], [x, -0.7, 0], [x, -0.7, w], [0, h, w]]; // prettier-ignore
+        S.deck(a);
         S.face(k > 0 ? a : a.reverse());
         S.face([[0, h, w], [x, -0.7, w], [x, -1.4, w], [0, -1.4, w]][k > 0 ? 'reverse' : 'slice']()); // prettier-ignore
         S.face([[0, h, 0], [0, -1.4, 0], [x, -1.4, 0], [x, -0.7, 0]][k > 0 ? 'reverse' : 'slice']()); // prettier-ignore
@@ -388,6 +399,7 @@ export function station(o, text) {
       here((-L + (i + 0.5) * ((2 * L) / n)) * q, q, () => {
         const b = L / n + 0.02,
           zp = z0 + w * 0.5;
+        S.pole(0, zp, 0.12, h, h + 3.7);
         S.ink(K.gear, 0x55656b);
         post(S, 0, zp, h, h + 3.7, 0.1);
         for (const k of [1, -1]) S.rod([0, h + 2.9, zp], [0, h + 3.95, zp + k * w * 0.36], 0.05, { n: 5 });
@@ -446,6 +458,7 @@ export function station(o, text) {
 function shelter(S, y, colour, z = 2.6) {
   S.ink(K.gear, 0x6b6f6a);
   for (const x of [-3, 0, 3]) (post(S, x, z, y, y + 3.0, 0.07), post(S, x, z - 1.9, y, y + 2.55, 0.07));
+  for (const x of [-3, 0, 3]) S.pole(x, z, 0.09, y, y + 3).pole(x, z - 1.9, 0.09, y, y + 2.5);
   S.ink(K.sheet, colour, { seed: 40 });
   const q = [[-3.7, y + 2.5, z - 2.4], [3.7, y + 2.5, z - 2.4], [3.7, y + 3.15, z + 0.6], [-3.7, y + 3.15, z + 0.6]]; // prettier-ignore
   S.face(q.slice().reverse(), q.slice().reverse().map((p) => [p[0], p[2]])); // prettier-ignore
@@ -454,6 +467,7 @@ function shelter(S, y, colour, z = 2.6) {
 }
 // the old water tank for steam engines, still standing in many yards
 function tank(S, x, z) {
+  for (const a of [-1.3, 1.3]) for (const b of [-1.3, 1.3]) S.pole(x + a, z + b, 0.15, -1.5, 4.6);
   S.ink(K.boards, 0x5e4a38);
   for (const a of [-1.3, 1.3])
     for (const b of [-1.3, 1.3]) S.box(x + a - 0.12, -1.5, z + b - 0.12, x + a + 0.12, 4.6, z + b + 0.12, 'yY');

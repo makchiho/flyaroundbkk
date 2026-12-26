@@ -71,7 +71,7 @@ Form formOf(float k, float stage, float r, float clump, float far) {
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vP = uCam; vN = vec3(0., 1., 0.); vC = vec3(0.); vB = vec4(0.);
-  vec2 q0 = iP.xy - uCorner, s = floor(q0 / iP.z + .5);
+  vec2 q0 = iP.xy - uCorner, s = mod(floor(q0 / iP.z + .5), 9600. / iP.z);  // the same number again when uCorner jumps
   float r1 = hash(s * 7.31 + aH.xy * 91.7), r2 = hash(s * 3.17 + aH.yx * 57.3 + 9.), r3 = fract(r1 * 57. + aH.z), r4 = fract(r2 * 43. + aH.w);
   vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
   float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));

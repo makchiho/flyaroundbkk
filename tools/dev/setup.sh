@@ -24,7 +24,8 @@ ln -sfn "$S/th" "$R/th"
 ([ -x "$S/work/wr/node_modules/@esbuild/linux-x64/bin/esbuild" ] || (cd "$S/work/wr" && npm init -y >/dev/null && npm i --silent esbuild ws)) &
 ([ -x "$S/fmt/node_modules/.bin/prettier" ] || (cd "$S/fmt" && npm init -y >/dev/null && npm i --silent prettier)) &
 wait
-curl -s -o /dev/null "http://localhost:8800/$name/index.html" ||
-  (cd "$S" && nohup python3 -m http.server 8800 --bind 127.0.0.1 >"$S/server.log" 2>&1 &)
+if ! curl -s -o /dev/null "http://localhost:8800/$name/index.html"; then
+  setsid nohup python3 -m http.server 8800 --bind 127.0.0.1 --directory "$S" </dev/null >"$S/server.log" 2>&1 &
+fi
 sleep 1
 echo "workshop: $S   page: http://localhost:8800/$name/index.html   $(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8800/$name/index.html")"

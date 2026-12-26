@@ -1,0 +1,98 @@
+# transit: trains, boats, airliners, riding in them, and flying oneself
+
+State: works in Node from end to end, joined to the page (js/mods.js), but **hardly seen**. Only one round of browser pictures was ever taken,
+of trains on the light page. Boats, piers, airports, airliners, riding and flying have never been seen in a browser, and the whole page has
+never been opened since transit joined it. Looking is the first job, not one of the last.
+
+## What stands and where (all in `js/th/transit/`, 8,700 lines; every file says at its head what it does)
+- `index.js` the middle: `init()`, `update(dt, eye)`, `life` (what js/mods.js calls), `railTop(line, s)`, `passing()` (who is near), `parts`, `actors`.
+- `lines.js` lines, stations, `HANDS` (exceptions made by hand per line, see below); `timetable.js` trains by the clock; `consist.js` what a train is made of.
+- `course.js` smooth curves; `way.js` ballast, sleepers, rails, banks, bridges, viaducts; `places.js` stations and platforms; `cars.js` engines and carriages.
+- `water.js` / `afloat.js` / `boats.js` 28 boat routes: sums / drawing and piers / models. `air.js` / `aloft.js` / `field.js` / `planes.js` the same for 32 airports.
+- `ride.js` mode `ride`: get on, walk through, sit, look out, get off, sleep on to a station, "Do not wait". `play.transit` = `board, around, menu` for the hud.
+- `flight.js` how things fly (pure sums), `wings.js` mode `wing`: aeroplane, helicopter, paramotor, balloon, parachute. `axes.js` small matrix helpers.
+- `shape.js` modelling kit, `skin.js` + `kinds.js` the one shader, `many.js` moving things, `still.js` standing things in one buffer, `text.js` lettering, `worker.js`.
+- `clear.js` where the map must make room (`need`, `free`; also under the agreed names `clearNear`, `clear`).
+- `data/` made by `pipeline/country/transit_*`: fetch, rail, water, air (Python), then piers, air, clear (`.mjs`). Each head says how and in which order.
+
+## How to look at it
+- `tools/dev/transit/look.sh 1|2|3`: pictures on `js/th/transit/test.html` (checkout must be called `transit`). Helpers of that page, see `test.js`:
+  `show(cars)`, `line(id, station, {left, up, turn, on, t, h})`, `port(id, stop, ..)`, `field(id, ..)`, `look(..)`; `meet`, `berth`, `landing` give the
+  second of the clock at which something is there. A negative `turn` looks towards the track. The page sets `transit.play = false`.
+- `node tools/dev/transit/draw.mjs out.png 400 300 "{make:CARS.third.make(0,text),eye:[14,4,9],at:[0,2,0]}"`: a model in seconds, no browser. Magenta = a face
+  wound the wrong way (or seen from inside). `docs/thailand/shots/transit-craft.jpg` was made so.
+- Tests: `tools/test/transit.mjs`, `transit-flight.mjs` (all well); `transit-boats.mjs` (21 faults) and `transit-air.mjs` (4 faults), all known, see below.
+- `node tools/dev/transit/page.mjs`: compiles the shaders (needs glslangValidator) and runs 13 places with a stand-in engine. Takes up to two minutes.
+- `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
+- In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
+
+## What has really been seen
+- In a browser: engine and carriages at 16:12 (good) and the third-class interior (very good; chipped paint too blotchy on inner walls). Nothing else.
+- With draw.mjs: carriages, stations, boats, piers, aircraft, as bare shapes without the real shader.
+- Never: anything in the whole city, night, rain, stations on real ground, wakes, runways, the view while riding or flying.
+
+## The bridge over the Kwai (for sukhothai)
+- `HANDS.namtok = { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] }`. Between those metres of line `namtok` only rails are drawn: no sleepers,
+  planks, girders, trusses, piers or bank. Top of rails 32.25 m above the sea, level; within 100 m on either side it blends to the usual height. Trains do 3 m/s and
+  one is on the steel for about 100 s. The station Saphan Khwae Yai (119040) is ours.
+- `js/th/kwai-bridge` has `level: 32`, rails at its y = .25: the heights agree. Steel z 123.7 .. -123.7 is s 119222 .. 119470, the viaduct ends at s 119545, z -198.5.
+- **It does not quite fit sideways.** The bridge is built round x = -0.3; our line runs at x = .25 (town end), -.35 (z 46), -.38 (z 0), -.23 (z -53), .16 (far end),
+  .82 (end of the viaduct). The widest car is 3.03 m between trusses 4.2 m apart: 58 cm to spare, 55 of them used up at the town end. Cure: lay the course dead straight
+  at x = -0.3 from s 119222 to 119545 and blend over 60 m on both sides (in `lines.js`, after the course is read, both in `take()` and in `load()`).
+  `node tools/dev/transit/kwai.mjs` prints these numbers.
+- The part is in branch `transit` since 427c467 and **not yet in `thailand`** when this was written.
+
+## Other agreements
+- Mae Klong market (`gulf`): the train stops at s 33897; from 33560 on they lay ground and we draw rails flush with it (`low: .1`); their platform and buffer stop.
+- Hua Hin (`gulf`): trains stop at s 221250, on the ground, not on the new viaduct (`moved`, `level`). We lay track, ballast and platforms: 8.5 m to the left, 5 m to the
+  right, 125 m each way, 1.08 m above the foot of the rails. They build the house, the siding and the pad from 12.2 to 28 m left.
+- `frames`: will call `clear.js` from the map worker (`need` per tile, `free` per house, tree, road); not done on either side of the seam yet, so houses and trees may
+  stand on our lines. They offer `lay('transit:..', P)` in js/cut.js (E0, N0, h0, E1, N1, h1, half) so that the ground gives way under tracks; **we do not call it yet**.
+- `docs/thailand/transit-asks.md` is the older wish list. Of it `bed()`, `transit.near`, `transit.place`, `transit.on` and `transit.stations` with E, N were never made;
+  getting on goes through `play.use('transit', ..)` instead.
+
+## Lines changed in files of others
+js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near).
+
+## Known faults, worst first
+1. Nothing of the above has been looked at (see there).
+2. Not built at all: level crossings (barriers, bells, stopping js/traffic and the player), signals, points, buffer stops, tunnel portals; buses, coaches, songthaews;
+   riding in airliners; helicopters and balloons that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them,
+   but index.js skips them (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail
+   and js/lm/aphiwat run as before; decide first whether ours replace them or keep away from them.
+3. No sound: nothing is handed to js/sound yet (horn, bells, wheels on joints, engines).
+4. The ground is not cut under tracks (`lay`), and rail heights come from a running mean of `land.at`: expect rails in the air or buried on slopes.
+5. Boats: 21 faults of the test, places where a hull touches the bank (express near 10450, thewet) and kinks in sea routes (phayam, sichang). Many island piers are
+   guessed until the land there is surveyed (`piers guessed` in the test).
+6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null). 4 faults are aircraft that turn too fast (uth, phs, bfv).
+7. Single frames of 7 to 30 ms while loading (Suvarnabhumi, Kaeng Khoi, Tha Tien, Aphiwat), measured in Node on a busy machine; the usual frame is .1 to .9 ms.
+8. `online` treats mode `ride` as away and `wing` as on foot: `play.online.aboard` and `carrier` are not filled in.
+9. The diver of planes.js does not carry livery slot 7, so his figure is not hidden in the view from inside. Kerb and shelter of the slip in boats.js are wound wrongly.
+10. Phones get the same models; only distances shrink.
+
+## Cost
+Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi, with 30,000 standing. Aim: 300,000 and 30 draws. On a graphics card: never measured.
+
+## Decisions and dead ends
+- All positions follow from `clock.time()` and `dice`; "Do not wait" and sleeping move the player to another train and never the clock.
+- Single track: trains only meet in stations; `timetable.js` finds the meeting places. Do not give trains their own speeds afterwards, it breaks that.
+- Things are placed from an anchor near the eye, not from the origin: 32-bit numbers shake 40 km out.
+- Rolling to the right is a negative camera roll: use `lean()` of axes.js. W and S ask for a path up or down; steering the pitch itself stalled the plane at once.
+- A riding player lives in the metres of the carriage; `E.ride` carries the picture. Alpha .98 = moves by itself, .96 = travels with the camera (flag 4).
+- More than five views in one picture job never came through.
+
+## The next ten steps
+1. `tools/dev/setup.sh transit`; the tests above; then the whole page in Bangkok once: does it start, do trains, boats and planes appear, is anything double?
+2. `look.sh 1`, `2`, `3`; repair the worst three things of each, again and again. Paint chips on inner walls first (`K.paint` in skin.js).
+3. Straighten the course on the Kwai bridge (above), look at it together with a train on it (the bridge itself is in the branch now).
+4. Call `lay()` for tracks and stations; see that the map worker calls `clear.js`; look at Hua Hin, Chiang Mai and Tham Krasae on real ground.
+5. Ride: a picture from a third-class seat by the open window, from the door, the sleeper at night; then a flight in each craft, seen from behind and inside.
+6. Level crossings with bells and barriers, then signals, points and buffer stops.
+7. Buses and songthaews to wave down; riding in an airliner with a window seat.
+8. Sound parameters for js/sound; `aboard` and `carrier` for online.
+9. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes; halve things for phones.
+10. Measure on the budget: triangles, draws, milliseconds, spikes while loading.
+
+Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
+sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.

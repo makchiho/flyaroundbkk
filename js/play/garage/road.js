@@ -15,7 +15,7 @@ import * as drive from '../drive.js';
 const { play, camera } = game,
   R = Math.PI / 180,
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
-Object.assign(E.Q, { near: 2500, load: 100, trees: 200, shadow: 1024, tier: 1, mirror: true, keen: true });
+Object.assign(E.Q, { near: 1500, load: 60, trees: 100, shadow: 1024, tier: 1, mirror: false });
 await E.init(document.getElementById('c'), true);
 const open = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
 open.depthTexture.compareFunction = THREE.LessEqualCompare;
@@ -68,6 +68,7 @@ const step = (dt) => {
   Tr.update(dt, E.camera.position);
   E.camera.updateMatrixWorld();
 };
+let warm = false; // after the first picture the land is there
 export async function run(seconds, i = {}) {
   Object.assign(hand, i);
   for (let k = 0; k < Math.round(seconds * 30); k++) {
@@ -77,13 +78,16 @@ export async function run(seconds, i = {}) {
   }
   for (const o in hand) delete hand[o];
   let still = 0;
-  for (let k = 0; k < 400 && still < 3; k++) {
+  const t0 = performance.now();
+  for (let k = 0; k < (warm ? 20 : 200) && still < 3; k++) {
     E.stream(E.camera.position, C.t);
     await wait(10);
     still = E.idle() ? still + 1 : 0;
   }
-  for (let k = 0; k < 6; k++) (E.frame(k > 2 ? 0 : 0.016, C.t, C.d), await wait(0));
-  return state();
+  const t1 = performance.now();
+  for (let k = 0; k < (warm ? 3 : 5); k++) (E.frame(k > 1 ? 0 : 0.016, C.t, C.d), await wait(0));
+  warm = true;
+  return state() + ` land ${((t1 - t0) / 1000).toFixed(1)} s, picture ${((performance.now() - t1) / 1000).toFixed(1)} s`;
 }
 const state = () => {
   const { me, ride } = play,

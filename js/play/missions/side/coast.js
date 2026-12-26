@@ -1,0 +1,258 @@
+// Both seas and the deep south, off the main line: a flute, hawks, a pebble, a hundred dumplings, a frog, a kite, golden fingernails.
+import { go, ride, off, fly, leap, photo, cook, hold, say, meet } from '../steps.js';
+const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
+export default [
+  side({
+    id: 'side/rayong',
+    name: ['ปี่ที่ทำให้หลับ', 'The Flute That Puts You to Sleep'],
+    about: [
+      'ในวรรณคดี ปี่เลานี้เป่าแล้วยักษ์หลับ ในชีวิตจริง ข้างบ้านร้องเรียน',
+      'In the old poem this flute sends giants to sleep. In life, the neighbours complain.',
+    ],
+    at: 'banphe-pier',
+    who: 'pi',
+    minutes: 9,
+    items: ['rayong'],
+    gives: { baht: 550, stamp: 'koh-samet' },
+    steps: [
+      say(
+        ['tonkhao', 'ปี่หนึ่งเลา ป้ายเขียนว่า "ฝากคืนน้าปี่ เกาะเสม็ด ขอโทษด้วย"', 'One flute. Label: “For Na Pi, Koh Samet. So sorry.”'],
+        ['tonkhao', 'ขอโทษเรื่องอะไรไม่บอก น่าสงสัย', 'It doesn’t say what for. Suspicious.'],
+      ),
+      ride('speedboat', 'banphe-water', { as: 'sametboat' }),
+      leap('samet-out', { by: 'speedboat', hour: 16.4, title: ['กลางทาง', 'Halfway across', 'อ่าวระยอง / the bay of Rayong'] }),
+      go('samet-water', { by: 'speedboat', r: 40, goal: ['ข้ามไปเกาะเสม็ด', 'Across to Koh Samet'], music: 'sea', hour: 16.6, talk: [['radio', 'ถึงเรือที่กำลังข้ามไปเสม็ด คลื่นลูกที่เจ็ดใหญ่กว่าเพื่อน', 'To the boat crossing to Samet: every seventh wave is the big one.', { at: 0.3 }]] }), // prettier-ignore
+      off(),
+      meet('pi', 'samet-beach', ['พบน้าปี่บนหาด', 'Find Na Pi on the beach'], [
+        ['pi', 'เพื่อนบ้านเอาไปซ่อน! ฉันรู้! สามปีที่เงียบ!', 'The neighbours hid it! I knew it! Three years of silence!', { act: 'take' }],
+        ['pi', 'ในเรื่องเขาเป่าแล้วยักษ์หลับทั้งกองทัพ', 'In the poem he plays and a whole army of giants falls asleep.'],
+        ['pi', 'ฉันเป่า หมาหอน', 'I play and the dogs howl.', { mood: 'soft' }],
+      ]), // prettier-ignore
+      cook('flute', [
+        [0, 'left', 'ต่ำ', 'Low'], [2, 'up', 'สูง', 'High'], [3, 'left', 'ต่ำ', 'Low'], [4, 'right', 'กลาง', 'Mid'], [6, 'left', 'ต่ำ', 'Low'], [7, 'right', 'กลาง', 'Mid'], [8, 'up', 'สูง', 'High'], [10, 'right', 'กลาง', 'Mid'], [12, 'use', 'ค้างไว้', 'And hold'],
+      ], { rounds: 2, bpm: 76, pass: 0.5, tune: 'flute', goal: ['ช่วยน้าปี่กดรูปี่', 'Work the finger-holes for him'] }), // prettier-ignore
+      say(
+        ['pi', '...ฟังสิ หมาเงียบ ...แล้วเพื่อนบ้านล่ะ', '...Listen. No dogs. ...And the neighbours?'],
+        ['tonkhao', '(วิทยุ) หลับค่ะ ทั้งหาด หนูก็เกือบ', '(radio) Asleep. The whole beach. Me too, nearly.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/chumphon',
+    name: ['บินกับเหยี่ยว', 'In Company of Hawks'],
+    about: [
+      'ห่วงขานกหนึ่งวง เบอร์ 0077 กับเหยี่ยวแสนตัวที่ผ่านมาทุกตุลา',
+      'Bird ring 0077, and the hundred thousand hawks that pass each October.',
+    ],
+    at: 'dinso-foot',
+    who: 'yiao',
+    minutes: 6,
+    items: ['chumphon'],
+    gives: { baht: 700, stamp: 'khao-dinso' },
+    steps: [
+      meet('yiao', 'dinso-foot', ['พบพี่เหยี่ยวที่เขาดินสอ', 'Meet Yiao at Khao Dinso'], [
+        ['yiao', 'ศูนย์ศูนย์เจ็ดเจ็ด! ฉันใส่ห่วงนี้ให้เขาเอง หกปีก่อน', 'Double-oh seven seven! I ringed that one myself, six years ago.', { act: 'take' }],
+        ['yiao', 'ห่วงหลุด ไม่ได้แปลว่านกหาย แปลว่านกไม่ต้องใช้แล้ว', 'A lost ring isn’t a lost bird. It means the bird’s done with it.', { mood: 'soft' }],
+        ['yiao', 'ลมดี เขากำลังไต่ลมร้อนขึ้นไป เธอมีของที่บินได้ใช่ไหม', 'Good air. They’re climbing the thermals now. You’ve something that flies?'],
+      ], { scene: { hour: 9.6, sky: 'clear' } }), // prettier-ignore
+      ride('flytuk', 'dinso-road', { goal: ['ขึ้นหมายเลขหนึ่ง', 'Into Number One'] }),
+      fly('dinso-south', { by: ['flytuk', 'paramotor'], r: 90, goal: ['บินไปกับฝูงเหยี่ยว อย่าตัดหน้า', 'Fly with the hawks. Don’t cut in.'], gates: [['dinso-air-1', 150, 90], ['dinso-air-2', 210, 90], ['dinso-air-3', 180, 90]], music: 'fly', talk: [
+        [['yiao', '(วิทยุ) วนขวา ไต่ขึ้น แบบนั้น เขาไม่กระพือปีกเลย', '(radio) Turn right and rise. Like that. See, they don’t even flap.', { at: 0.1 }]],
+        [['yiao', '(วิทยุ) จากไซบีเรียไปอินโดนีเซีย ไม่มีพาสปอร์ต', '(radio) From Siberia to Indonesia. No passports.', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      say(
+        ['yiao', '(วิทยุ) นับได้ไหม', '(radio) Did you count them?'],
+        ['tonkhao', '(วิทยุ) สี่พันสามร้อยสิบสอง ตัวหนึ่งมองหนู', '(radio) Four thousand three hundred and twelve. One looked at me.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/satun',
+    name: ['หินดำก้อนเดียว', 'The Black Pebble'],
+    about: ['หินจากเกาะหินงาม กับจดหมายขอโทษ ลายมือคุ้น ๆ', 'A stone from Koh Hin Ngam, and an apology in a hand we’ve seen before.'],
+    at: 'lipe-pier',
+    who: 'han',
+    minutes: 8,
+    items: ['satun'],
+    gives: { baht: 700, stamp: 'hin-ngam' },
+    steps: [
+      say(
+        [
+          'tonkhao',
+          '"ขอโทษค่ะ หนูหยิบหินมา แล้วเรือก็เสีย มือถือก็ตกน้ำ"',
+          '“Sorry. I took a stone. Then the boat broke down and my phone fell in.”',
+        ],
+        ['tonkhao', '...ลายมือเดียวกับอิฐอยุธยา คนนี้ไปเที่ยวมาทั่วประเทศ', '...It’s the same writing as the brick. She’s been EVERYWHERE.'],
+      ),
+      meet('han', 'lipe-pier', ['หาคนเรือที่เกาะหลีเป๊ะ', 'Find a boat on Koh Lipe'], [
+        ['han', 'เกาะหินงาม ใครเอาหินไปจะโชคร้าย ปู่ผมว่าอย่างนั้น', 'Take a stone from Hin Ngam and your luck goes. So my grandfather said.'],
+        ['han', 'ผมว่าจริง ๆ ท่านแค่ไม่อยากให้เกาะหายไป', 'I think he just didn’t want the island to run out.', { mood: 'soft' }],
+        ['han', 'เรือหัวโทงผม ขับดี ๆ มันอายุเท่าผม', 'Take my boat. Be nice to her. We’re the same age.', { act: 'point' }],
+      ], { scene: { hour: 8.4, sky: 'clear' } }), // prettier-ignore
+      ride('longtail', 'lipe-water', { as: 'hanboat', with: 'han' }),
+      leap('hinngam-out', { by: 'longtail', title: ['ครึ่งชั่วโมงต่อมา', 'Half an hour later', 'ทะเลอาดัง / the Adang sea'] }),
+      go('hinngam-water', { by: 'longtail', r: 30, goal: ['ไปเกาะหินงาม', 'Out to Koh Hin Ngam'], stop: true, music: 'sea', talk: [
+        [['han', 'คนอูรักลาโว้ยดูกระแสน้ำจากสี ตรงเขียวอ่อนอย่าไป', 'We Urak Lawoi read the current by its colour. Keep off the pale green.', { at: 0.15 }]],
+        [['han', 'ปู่ไม่มีคำว่าเป็นเจ้าของทะเล มีแต่คำว่ารู้จัก', 'Grandfather had no word for owning a sea. Only for knowing one.', { at: 0.6 }]],
+      ] }), // prettier-ignore
+      off({ goal: ['ลงหาดหิน', 'Onto the stones'] }),
+      hold(3, {
+        at: 'hinngam-beach',
+        r: 25,
+        still: true,
+        goal: ['วางหินคืนที่เดิม', 'Put the stone back'],
+        bar: ['วางลง', 'Setting down'],
+      }),
+      say(
+        [
+          'han',
+          '(คลื่นถอยลงไป หินทั้งหาดส่งเสียงกริ๊ง)',
+          '(a wave draws back and the whole beach rings like glass)',
+          { wait: 3.4, cue: 'stones' },
+        ],
+        ['tonkhao', '(วิทยุ) เมื่อกี้มีคนโทรมา บอกว่ามือถือเปิดติดแล้ว', '(radio) A woman just rang. Her phone’s come back on.'],
+        ['han', '...บังเอิญครับ', '...Coincidence.', { wait: 2 }],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/songkhla',
+    name: ['ติ่มซำร้อยเข่ง', 'A Hundred Baskets'],
+    about: ['เข่งติ่มซำหนึ่งใบ เจ้าของกำลังจะส่งอีกเก้าสิบเก้า', 'One bamboo steamer. The owner is about to send out the other ninety-nine.'],
+    at: 'dimsum-shop',
+    who: 'timsam',
+    minutes: 2,
+    items: ['songkhla'],
+    gives: { baht: 600, stamp: 'songkhla-old-town' },
+    steps: [
+      meet('timsam', 'dimsum-shop', ['คืนเข่งให้เฮียติ่ม', 'Return the steamer to Hia Tim'], [
+        ['timsam', 'เข่งที่ร้อย! ครบชุดแล้ว! วันนี้งานเลี้ยงรุ่นสั่งร้อยเข่งพอดี', 'Number one hundred! The set’s complete! And there’s an order for a hundred.', { act: 'take' }],
+        ['timsam', 'หกโมงครึ่งต้องถึงแหลมสมิหลา ร้อน ๆ ไม่ใช่อุ่น ๆ', 'It must be at Samila Beach by half past six. Hot. Not warm. Hot.'],
+        ['timsam', 'แปดสิบคน เรียนจบพร้อมกันหกสิบปีก่อน ฟันรวมกันสามร้อยซี่', 'Eighty old classmates, sixty years on. About three hundred teeth between them.'],
+      ], { scene: { hour: 6, sky: 'clear' } }), // prettier-ignore
+      ride('pickup', 'dimsum-road', { as: 'steam' }),
+      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 110, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
+        [['timsam', '(วิทยุ) เลี้ยวขวาแล้วขนมจีบไหลซ้าย จำไว้', '(radio) Turn right and the dumplings slide left. Remember that.', { at: 0.1 }]],
+        [['timsam', '(วิทยุ) เมืองเก่าถนนแคบ ลุงฝั่งขวาไม่เคยหลบใคร', '(radio) Old town, narrow streets. The gentleman on the right yields to nobody.', { at: 0.45 }]],
+      ], oops: { spill: ['ซาลาเปากลิ้งลงทะเลสาบ มันลอยนะ', 'The buns are in the lake. They float, though.'] } }), // prettier-ignore
+      say(
+        ['crowd', 'มาแล้ว! ...เธอ ฉันจำเธอได้! เธอลอกการบ้านฉัน!', 'It’s here! ...YOU! I remember you! You copied my homework!'],
+        [
+          'timsam',
+          '(วิทยุ) หกสิบปียังจำได้ ...ติ่มซำต้องร้อน เรื่องอื่นเย็นได้',
+          '(radio) Sixty years. ...Dumplings must be hot. Other things may cool.',
+        ],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/trang',
+    name: ['หัวกบ', 'Frog-Headed'],
+    about: [
+      'ไฟหน้าของตุ๊กตุ๊กหัวกบเมืองตรัง และผู้หญิงที่เคยยืมเก้าอี้',
+      'A headlamp off a frog-nosed tuk-tuk. And a woman who once borrowed a stool.',
+    ],
+    at: 'trang-station',
+    who: 'hua',
+    minutes: 8,
+    items: ['trang'],
+    gives: { baht: 600, car: 'tuktuk', stamp: 'trang', outfit: 'frog-cap' },
+    steps: [
+      meet('hua', 'trang-station', ['คืนไฟหน้าให้น้าหัวกบ', 'Return the headlamp to Na Hua Kob'], [
+        ['hua', 'ตากบ! ขับตาเดียวมาเจ็ดปี คนนึกว่ามันขยิบ', 'The frog’s eye! Seven years on one lamp. People thought it was winking.', { act: 'take' }],
+        ['hua', 'ลองขับดู ต้องไปรับป้าคนหนึ่งที่ตลาด ลูกค้าประจำ', 'Have a go. I’ve a regular to pick up at the market.'],
+      ], { scene: { hour: 6.4 } }), // prettier-ignore
+      ride('tuktuk', 'trang-station-road', { as: 'frog' }),
+      go('trang-market', { by: 'tuktuk', r: 12, goal: ['ไปรับลูกค้าที่ตลาด', 'To the market for the regular'], music: 'city' }),
+      say(
+        [
+          'local3',
+          'ไปสถานีค่ะ วันนี้ลูกสาวกลับบ้าน ยี่สิบหกแล้ว',
+          'The station, please. My daughter’s coming home today. Twenty-six, she is.',
+        ],
+        [
+          'local3',
+          'เกือบคลอดบนรถไฟเที่ยวนั้นแหละ ตั๋วยืน แต่มีคนให้ยืมเก้าอี้',
+          'Nearly had her on that very train. Standing ticket. But a man lent me a stool.',
+        ],
+        ['you', '...เก้าอี้พลาสติก สีแดงเหรอ', '...A plastic stool? A red one?'],
+        ['local3', 'หนูรู้ได้ยังไง', 'How would you know that?', { mood: 'soft' }],
+      ),
+      go('trang-station-road', { by: 'tuktuk', r: 12, time: 260, goal: ['พาคุณแม่ไปให้ทันรถไฟเข้า', 'Get her to the station before the train is in'], talk: [
+        [['local3', 'ฉันฝากเก้าอี้ไปกับรถไฟขาขึ้น ติดป้ายไว้ด้วย คงหลุด', 'I sent the stool back up on the train. With a label. It must’ve come off.', { at: 0.1 }]],
+        [['local3', 'ฝากบอกเขานะ เด็กคนนั้นเป็นหมอแล้ว ...หมอเข่า', 'Do tell him the baby’s a doctor now. ...Knees.', { at: 0.6 }]],
+      ] }), // prettier-ignore
+      say([
+        'tonkhao',
+        '(วิทยุ) ...ก๋งนั่งลงแล้ว บอกว่าฝุ่นเข้าตา ทั้งสองข้าง',
+        '(radio) ...Grandpa’s sitting down. He says there’s dust in his eye. Both eyes.',
+      ]),
+    ],
+  }),
+  side({
+    id: 'side/narathiwat',
+    name: ['ว่าววงเดือน', 'The Moon Kite'],
+    about: [
+      'ว่าววงเดือนตัวใหญ่ สายขาดเมื่อสองปีก่อน เจ้าของยังมองฟ้าอยู่',
+      'A great moon kite whose string broke two years ago. Its maker still looks up.',
+    ],
+    at: 'narathat-beach',
+    who: 'wau',
+    minutes: 3,
+    items: ['narathiwat'],
+    gives: { baht: 600, stamp: 'moon-kite' },
+    steps: [
+      meet('wau', 'narathat-beach', ['คืนว่าวให้แบวาวที่หาดนราทัศน์', 'Return the kite to Bae Wau on the beach'], [
+        ['wau', 'วันที่สายขาด ผมบอกหลานว่าไม่เป็นไร มันไปเที่ยว', 'The day it broke I told my grandson: it’s all right, it’s gone travelling.'],
+        ['wau', 'เขาถามทุกเย็นว่ากลับหรือยัง', 'Every evening he asks if it’s back.', { mood: 'soft' }],
+        ['wau', 'ว่าววงเดือนมันร้องได้นะ มีคันธนูอยู่บนหลัง', 'A moon kite sings, you know. There’s a bow on its back.', { act: 'open' }],
+        ['wau', 'ลมมาแล้ว ช่วยวิ่งที เข่าผมส่งเข้าอู่', 'Here’s the wind. Run for me. My knees are in the shop.', { act: 'give' }],
+      ], { scene: { hour: 17.1, sky: 'clear' } }), // prettier-ignore
+      go('narathat-end', { by: 'foot', r: 6, time: 160, goal: ['วิ่ง! ให้ว่าวขึ้น!', 'Run! Get it up!'], music: 'kite', talk: [['wau', 'อย่ามองข้างหลัง! ฟังเอา!', 'Don’t look round! Listen!', { at: 0.2 }]] }), // prettier-ignore
+      photo('narathat-sky', { from: 'narathat-end', r: 30, hour: 17.9, goal: ['มองขึ้นไป', 'Look up'], music: 'wonder' }),
+      say(
+        ['wau', '(เสียงคันธนูครางอยู่บนฟ้า)', '(high up, the bow begins to hum)', { wait: 3, cue: 'kite' }],
+        ['wau', 'หลานวิ่งมาแล้ว ...บอกเขานะว่ามันกลับมาเอง', 'Here he comes. ...Tell him it found its own way home.'],
+      ),
+    ],
+  }),
+  side({
+    id: 'side/nakhonsi',
+    name: ['เล็บโนรา', 'Golden Fingernails'],
+    about: ['เล็บยาวสีทองห้านิ้ว ของครูโนราที่เมืองคอน', 'Five long golden fingernails that belong to a Nora dancer.'],
+    at: 'nakhonsi-square',
+    who: 'nora',
+    minutes: 3,
+    items: ['nakhonsithammarat'],
+    gives: { baht: 550, stamp: 'nora', outfit: 'nora-nails' },
+    steps: [
+      meet('nora', 'nakhonsi-square', ['คืนเล็บให้ครูโนรา', 'Return the nails to Kru Nora'], [
+        ['nora', 'มือขวา! สิบปีมานี้ฉันรำด้วยมือซ้าย', 'The right hand! For ten years I’ve danced with the left.', { act: 'take' }],
+        ['nora', 'โนราคือครึ่งคนครึ่งนก เล็บนี่แหละปีก', 'A Nora is half person, half bird. These are the wings.', { act: 'dance' }],
+        ['nora', 'มา สอนท่าแรก เข่างอ หลังแอ่น อกตั้ง แล้วลืมว่าเจ็บ', 'Come, first lesson. Bend the knees, arch the back, and forget it hurts.'],
+      ], { scene: { hour: 17.4 } }), // prettier-ignore
+      cook('nora', [
+        [0, 'left', 'ซ้าย', 'Left'], [1, 'right', 'ขวา', 'Right'], [2, 'up', 'ปีกขึ้น', 'Wings'], [4, 'left', 'ซ้าย', 'Left'], [5, 'right', 'ขวา', 'Right'], [6, 'up', 'ปีกขึ้น', 'Wings'],
+        [8, 'right', 'หมุน', 'Turn'], [9, 'right', 'หมุน', 'Turn'], [10, 'left', 'ซ้าย', 'Left'], [11, 'right', 'ขวา', 'Right'], [12, 'left', 'ซ้าย', 'Left'], [13, 'use', 'นิ่ง', 'Freeze'],
+      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
+      say(
+        ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
+        ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],
+        [
+          'nora',
+          'คืนนี้มีโรง ฉันไม่ได้รำเต็มสองมือมาสิบปี ไปส่งหน่อย ห้ามสาย',
+          'There’s a show tonight. Two whole hands! Drive me. We can’t be late.',
+        ],
+      ),
+      ride('tuktuk', 'nakhonsi-road', { as: 'norataxi', with: 'nora' }),
+      go('nora-stage', { by: ['tuktuk', 'flytuk'], r: 13, time: 200, stop: true, goal: ['ส่งครูโนราที่โรง', 'Take Kru Nora to her stage'], music: 'nora', talk: [
+        [['nora', 'ถนนนี้ตรงยาวเหมือนปี่โหมโรง ไม่มีพัก', 'This road’s like our overture: long, straight and no rests.', { at: 0.1 }]],
+        [['nora', 'เลี้ยวนิ่ม ๆ เล็บฉันยื่นออกนอกรถ', 'Gently round the bends. My nails stick out.', { at: 0.5 }]],
+      ] }), // prettier-ignore
+      say(
+        ['nora', 'ได้ยินไหม ทับ กลอง โหม่ง ...เขารอฉันอยู่', 'Hear them? Drums, gongs. ...They’re waiting for me.'],
+        ['nora', 'นกมีปีกสองข้างแล้วคืนนี้', 'Tonight the bird has both her wings.', { act: 'dance', mood: 'soft' }],
+      ),
+    ],
+  }),
+];

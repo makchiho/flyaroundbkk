@@ -15,6 +15,7 @@ const KEYS = {
   },
   with: (c, v) => list(v).every((w) => c.along?.has(w)),
   crew: (c, [a, b]) => (c.W.crew?.length ?? 0) + 1 >= a && (c.W.crew?.length ?? 0) + 1 <= b,
+  auto: (c, v) => !!c.W.me.auto === v, // the tuk-tuk flies by itself
   // something the player said or did, in this mission or for good
   flag: (c, v) =>
     typeof v === 'string'

@@ -120,7 +120,7 @@ const DO = {
       s.speed = v;
       s.climb = 0;
       // it lifts off by itself a little later than when asked
-      if (most * cl(0.42 + Math.max(0, i.pitch) * 0.6, 0, 1) > 1.02 && v > 20) {
+      if (most * cl(0.42 + Math.max(0, i.pitch) * 0.6, 0, 1) > 1.02 && v > 20 && (i.pitch > 0.05 || s.power > 0.7)) {
         s.on = null;
         s.event = 'liftoff';
         s.y += 0.05;
@@ -145,7 +145,7 @@ const DO = {
     s.stall = to(s.stall, need > most * cushion ? cl((need / (most * cushion) - 1) * 4, 0, 1) : 0, 5, dt);
     s.load = load;
     const cL = (load * C.mass * g) / Math.max(q, 1),
-      drag = q * (C.cd0 + C.k * cL * cL * (high < 8 ? 0.6 + 0.05 * high : 1) + 0.12 * s.stall);
+      drag = q * (C.cd0 + C.k * cL * cL * (high < 8 ? 0.6 + 0.05 * high : 1) + 0.12 * s.stall + 0.07 * i.brake); // the last: flaps, if one brakes in the air
     v = Math.max(4, v + ((pull - drag) / C.mass - g * Math.sin(s.path)) * dt);
     s.path = cl(s.path + (g / v) * (load * Math.cos(s.roll) - Math.cos(s.path)) * dt, -1.35, 1.2);
     s.yaw = turn(s.yaw + (((g / v) * load * Math.sin(s.roll)) / Math.max(0.3, Math.cos(s.path))) * dt + i.yaw * 0.16 * dt);
@@ -312,6 +312,9 @@ const DO = {
       s.vy += (lift - (s.vy - wy) * Math.abs(s.vy - wy) * 0.052 - (s.vy - wy) * 0.05) * 0.42 * dt;
       s.vx = to(s.vx, wx, 0.14, dt);
       s.vz = to(s.vz, wz, 0.14, dt);
+      // whoever helps the pilot burns a little before the ground comes too fast
+      const most = -(1.7 + Math.max(0, s.y - h) * 0.075);
+      if (s.vy < most) s.vy = to(s.vy, most, 2.5, dt);
     }
     // it turns slowly by itself and leans when the wind changes
     s.yaw = turn(s.yaw + (0.012 * Math.sin(s.t * 0.05) + i.roll * 0.12) * dt);
@@ -324,7 +327,7 @@ const DO = {
     s.climb = s.vy;
     const [h2, what2] = surface(s, air);
     if (!s.on && s.y <= h2 && s.vy <= 0) {
-      s.event = s.vy < -5 ? 'crash' : s.vy < -2.2 ? 'hard' : 'touch';
+      s.event = s.vy < -2.2 ? 'hard' : 'touch';
       s.y = h2;
       s.on = what2;
       s.vy = 0;
