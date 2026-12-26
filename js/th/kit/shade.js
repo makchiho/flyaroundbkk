@@ -108,7 +108,9 @@ const FS =
   `
 precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
-uniform sampler2D tMat, tSign, tPool;
+uniform sampler2D tMat, tSign, tPool, tRefl;
+uniform mat4 uRVP;     // the engine's mirror, and the still water it is drawn for: 1 when there is one, its height
+uniform vec2 uStill;
 uniform mat4 modelMatrix;
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
@@ -121,6 +123,8 @@ flat varying vec3 vG;
 // 1 within d of an edge that lies e away, smooth over a pixel
 float band(float e, float d, float w) { return clamp((d - e) / w + .5, 0., 1.); }
 void main() {
+  // in the mirror of a pool: nothing from below its water
+  if (uStill.x > .5 && vP.y < uStill.y - .01 && dot(cross(viewMatrix[0].xyz, viewMatrix[1].xyz), viewMatrix[2].xyz) < 0.) discard;
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
@@ -175,7 +179,7 @@ void main() {
     float on = step(.01, bw) * step(float(c), 7.5);
     alb = mix(alb, b2, on * band(e, bw + .14, w));
     alb = mix(alb, b1, on * band(e, bw, w));
-    alb *= 1. + (n2.g - .5) * .5 * age;
+    alb *= 1.35 * (1. + (n2.g - .5) * .5 * age); // the shade in the joints takes a third away again
   }
   if (IS(${KIND.china}.)) {
     // odd pieces of other colours among the shards
@@ -279,7 +283,14 @@ void main() {
     vec3 V = normalize(uCam - vP);
     float fr = .02 + .98 * pow(1. - max(dot(V, Nw), 0.), 5.);
     vec3 c = vC.rgb * (uSkyCol * .5 + uSunCol * max(uSun.y, 0.) * .32 * shadow(vP, vec3(0., 1., 0.))) + localLight(vP, vec3(0., 1., 0.)) * vC.rgb;
-    c = mix(c, envMap(reflect(-V, Nw), .02), fr);
+    vec3 seen = envMap(reflect(-V, Nw), .02);
+    if (uStill.x > .5 && abs(vP.y - uStill.y) < .2) {
+      // what stands round it, from the engine's mirror; the ripples pull it about, up and down more than sideways
+      vec4 at = uRVP * vec4(vP, 1.);
+      vec4 a = textureLod(tRefl, clamp(at.xy / at.w * .5 + .5 + s * vec2(.10, .28) / (1. + dist * .02), .003, .997), 0.);
+      seen = mix(seen, a.rgb / max(a.a, 1e-3), a.a);
+    }
+    c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, Nw), 0.), 900.) * 6. * fr;
     gl_FragColor = vec4(c, .98);
@@ -342,6 +353,13 @@ const black = () => {
   return t;
 };
 let blank = null;
+// Our shader with something of a place's own in it. At hand there: alb, ro, me, ao, slope (to be changed), N, vL (metres of the place), vG, vX,
+// vE, px, dist, kind, id, h, up, n1 .. n4
+const skinned = ({ glsl, main }) =>
+  FS.replace('void main() {', () => glsl + '\nvoid main() {').replace(
+    '  // ---- relief to light ----',
+    () => `  {\n${main}\n  }\n  // ---- relief to light ----`,
+  );
 /** The uniforms of one place, and its materials: mat(level, copies) and its shadow */
 export function materials() {
   const { tMat, tRelief } = common();
@@ -355,13 +373,20 @@ export function materials() {
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
+    ...E.reflection,
   };
+  let skin = null;
   const have = new Map(),
     get = (level, inst, shade, own = {}, key = '') => {
       const k = [level, inst, shade, key].join();
       if (!have.has(k)) {
         const defines = { ...(inst && { INST: 1 }), ...(shade && { SHADE: 1 }) },
-          m = E.mat(VS, shade ? SHADOW : FS, { ...u, ...own, uLevel: v(level) }, { side: 2 });
+          m = E.mat(
+            VS,
+            shade ? SHADOW : skin ? skinned(skin) : FS,
+            { ...u, ...own, ...(!shade && skin?.u), uLevel: v(level) },
+            { side: 2 },
+          );
         m.defines = defines;
         have.set(k, m);
       }
@@ -370,6 +395,10 @@ export function materials() {
   return {
     u,
     mat: get,
+    /** see Place.skin() */
+    skin({ glsl = '', main = '', uniforms = {} }) {
+      skin = { glsl, main, u: typeof uniforms === 'function' ? uniforms() : uniforms };
+    },
     dispose() {
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
