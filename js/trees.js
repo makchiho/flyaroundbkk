@@ -7,10 +7,11 @@
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
-import { SPECIES, slotOf, byBins } from './species.js';
+import { SPECIES, WILD, slotOf, byBins } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { hooks, later } from './hooks.js';
+import { O } from './land/frame.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
@@ -58,8 +59,15 @@ export function initTrees(engine, small) {
   };
   U.tShotA.value = shots.a.texture;
   U.tShotB.value = shots.b.texture;
+  raise(
+    {},
+    E.loadTex('data/trees2.webp').then((t) => (U.tLeaf.value = t)),
+  );
+  changing = false;
+}
+function raise(what, leaves) {
   const w = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' }),
-    ready = Promise.all([E.loadTex('data/trees2.webp').then((t) => (U.tLeaf.value = t)), studio()]);
+    ready = Promise.all([leaves, studio()]);
   w.onmessage = async (e) => {
     const g = e.data;
     if (g.err) {
@@ -69,18 +77,48 @@ export function initTrees(engine, small) {
     }
     await ready;
     later(() => {
+      if (what.slots) dress(g.slot, what.wild ? WILD[g.slot] : SPECIES[g.slot]);
       settle(g);
       shoot(g.slot);
       if (--todo) return;
       finish();
       w.terminate();
+      abroad();
     });
   };
   w.onerror = (e) => {
     console.error('grow', e.message);
     todo = 0;
   };
-  w.postMessage(0);
+  w.postMessage(what);
+}
+// Outside Bangkok's frame rubber and sugar palm take the places of two kinds of the city (WILD in species.js)
+let wild = false,
+  changing = true;
+export function abroad() {
+  const out = !!(O.x || O.z);
+  if (out === wild || todo || changing) return;
+  wild = out;
+  const slots = Object.keys(WILD).map(Number);
+  todo = slots.length;
+  raise({ slots, wild });
+}
+function dress(slot, s) {
+  for (const [u, k] of [
+    ['uLa', 'a'],
+    ['uLb', 'b'],
+    ['uFa', 'f'],
+    ['uFb', 'g'],
+    ['uBk', 'w'],
+  ])
+    U[u].value[slot].set(...(s[k] || [0, 0, 0]));
+  U.uBloom.value[slot] = s.bloom;
+  for (const { G, mesh, shade } of Object.values(slots[slot] ?? {})) {
+    E.scene.remove(mesh);
+    if (shade) E.shadowScene.remove(shade);
+    for (const m of [mesh, shade]) m?.material.dispose();
+    G.dispose();
+  }
 }
 
 // ---- one kind of tree has been grown ----
@@ -207,7 +245,7 @@ function shoot(slot) {
   scn.add(tri);
   q.tA.value = big.textures[0];
   q.tB.value = big.textures[1];
-  const last = ++shots.done >= N || todo === 1;
+  const last = ++shots.done >= N;
   for (const [t, k, which] of [
     [shots.a, 1, 0],
     [shots.b, 2, 1],
@@ -292,6 +330,7 @@ hooks.shift.push((dx, dz) => {
     c.z += dz;
   }
   at = null;
+  setTimeout(abroad); // the new frame is set by then
 });
 export function plant(key, rows, { ground, far } = {}) {
   uproot(key);
