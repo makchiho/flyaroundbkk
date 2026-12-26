@@ -19,6 +19,13 @@ FROM_WORLDCOVER = {10: FOREST, 20: SHRUB, 30: GRASS, 40: CROP, 50: TOWN, 60: BAR
 TREES = (FOREST, ORCHARD, RUBBER, PALM, COCONUT, MANGROVE)
 
 
+def among(a, kinds):
+    """np.isin for small numbers, ten times faster."""
+    look = np.zeros(256, bool)
+    look[list(kinds)] = True
+    return look[a]
+
+
 class Sheets:
     """A crop map: files in degrees, whole or inside a zip, read from disk."""
 
@@ -170,18 +177,18 @@ def classify(world, bands, crops, drawn, dist, sea, slope, height, level):
     k[(tree | (k == PALM)) & (crops["coconut"] > 0)] = COCONUT
     # the grass of airfields and parks grows as evenly as rice: no paddies right in town
     town = cv2.GaussianBlur((world == 50).astype("f4"), (0, 0), 25) > 0.22
-    k[(np.isin(k, (CROP, MARSH)) | ((k == GRASS) & ~town)) & (crops["rice"] > 0) & (slope < 0.25)] = PADDY
+    k[(among(k, (CROP, MARSH)) | ((k == GRASS) & ~town)) & (crops["rice"] > 0) & (slope < 0.25)] = PADDY
     # what the map says
     for q in (SAND, ROCK, BARE, GRASS):
-        k[(drawn == q) & ~((q == ROCK) & (slope < 0.35) & (green > 0.6)) & ~((q == GRASS) & np.isin(k, (FOREST, TOWN, BARE)))] = q
+        k[(drawn == q) & ~((q == ROCK) & (slope < 0.35) & (green > 0.6)) & ~((q == GRASS) & among(k, (FOREST, TOWN, BARE)))] = q
     for q in (ORCHARD, RUBBER, PALM, COCONUT):
-        k[(drawn == q) & np.isin(k, (FOREST, CROP, SHRUB, GRASS, ORCHARD, RUBBER, PALM))] = q
+        k[(drawn == q) & among(k, (FOREST, CROP, SHRUB, GRASS, ORCHARD, RUBBER, PALM))] = q
     # sand between the sea and the land: bright and bare, or bare ground there at all
     light = (r + g + b) / 3
     strip = sea & (inland > -8) & (inland < 90) & (height < level + 9) & (slope < 0.35)
     k[strip & (((light > 1150) & (green < 0.42)) | ((k == BARE) & (inland < 70)))] = SAND
     # walls of rock: where the land falls away steeply, most of all where little grows
-    k[np.isin(k, (*TREES, SHRUB, GRASS, BARE)) & (k != MANGROVE) & (slope > 1.35 - 0.5 * step(0.75 - green, 0, 0.3)) & (inland > 0)] = ROCK
+    k[among(k, (*TREES, SHRUB, GRASS, BARE)) & (k != MANGROVE) & (slope > 1.35 - 0.5 * step(0.75 - green, 0, 0.3)) & (inland > 0)] = ROCK
     k[(k == BARE) & (slope > 0.7)] = ROCK
     k = smooth(k)
     k[dist > 3] = WATER
