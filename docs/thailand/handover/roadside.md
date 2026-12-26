@@ -26,7 +26,7 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   `index.js` to put its lamps out.
 - `models/village.js` the shop of a village, open and boarded up; `street()` in `life.js` puts one to every few hundred metres outside towns.
 - `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
-- `glow.js` pools of lamplight on open ground, one draw call. `addLamps` alone only draws the points of light seen from afar.
+- `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `test.html`, `test.js` a stage with the engine's own light and nothing of the city.
 
@@ -67,7 +67,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - The shaders went through the compiler of Windows (`windows.sh`): 2.7 s for the big one (limit 3 s, so add nothing to it), 21 ms for smoke.
 - Only on the test page: bus shelter, coffee stand, station shop, hedges and clipped trees.
 - Direction boards, names of lanes and villages, kilometre stones, traffic lights with their count-down, by day and at night, in Chiang Mai.
-- **Never seen**: a phone, a real graphics card, the movement of cloths and leaves as movement (single pictures only).
+- Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
+- **Never seen**: a phone, a real graphics card, a market aisle from its middle since it was filled, the fuller lanes at full quality.
 
 ## Known faults and doubts, worst first
 1. `js/worker.js` knows the trees of the map, and `ground.js` keeps clear of them (`trunk`); trees that `js/land/woods.js` plants in villages are
@@ -114,7 +115,8 @@ stay behind when the scene moves to another frame. By their attributes they belo
 1. Rain: umbrellas dripping, plastic sheets over the goods. Wet surfaces and reflections are there already.
 2. Round signs that stand before the name of a lane; the lower half of the kilometre stones is bare concrete with a hard edge.
 3. The bare yards behind the lanes, together with `houses`.
-4. A morning market and a night market worth a detour: denser rows, a roof of tarpaulins, people between them, steam against the light.
+4. A market worth a detour: a roof of tarpaulins, a crowd between the rows, steam against the light. `market()` in `rules.js` has the rows,
+   bulbs across the aisle, tables and boxes.
 5. Chatuchak and the rest of Bangkok next to `main`; poles, planters, crates and bins of `stead.js` one by one.
 6. Cost on a phone and at full quality on a real card.
 
