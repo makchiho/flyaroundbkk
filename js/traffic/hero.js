@@ -2,6 +2,7 @@
 // Everything here works without it; `hero` then stays null.
 import { grab } from '../data.js';
 import { CITY } from '../city.js';
+import { home } from '../land/frame.js';
 export let hero = null,
   settled = false; // whether we know if it is there
 export const heroReady = Promise.race([
@@ -13,6 +14,9 @@ export const heroReady = Promise.race([
 ])
   .catch(() => {})
   .then(() => (settled = true));
+
+/** a place of the scene (east, north) that lies in the district; it is there only while the scene is measured from Bangkok's frame */
+export const inDistrict = (x, y) => home() && !!hero?.isRaised && hero.inArea(x, y);
 
 // footprints of the modelled buildings, [[x, y], ...] rings in metres
 export const plots = [];
@@ -36,6 +40,7 @@ export const axisOf = (a) => (Math.abs(Math.cos(a)) > 0.7 ? 0 : 1);
 export function junctionAt(x, y, r = 75) {
   let best = r,
     j = -1;
+  if (!home()) return j;
   (hero?.data?.junction || []).forEach((q, i) => {
     const d = Math.hypot(q[0] - x, q[1] - y);
     if (d < best) [best, j] = [d, i];
@@ -132,7 +137,7 @@ function nearest(L, px, py, ux, uy) {
   return r && { d: best, p: r };
 }
 export function measured(X, Y, flags) {
-  if (!hero?.lanes?.length) return null;
+  if (!hero?.lanes?.length || !home()) return null;
   // the whole street has to lie along one carriageway; the map calls some two-way that are in truth half of a divided road
   const find = (X, Y) => {
     const n = X.length,

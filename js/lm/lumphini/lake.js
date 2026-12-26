@@ -80,7 +80,7 @@ function fountains(small) {
     n = 8;
   for (let j = 0; j <= n; j++) p.push(-1, j / n, 0, 1, j / n, 0);
   for (let j = 0; j < n; j++) I.push(j * 2, j * 2 + 1, j * 2 + 3, j * 2, j * 2 + 3, j * 2 + 2);
-  const o = E.add(instanced(p, I, J), E.mat(JET_VS, COMMON + JET_FS, {}, { side: 2, ...clear }), null, 4, 'lumphini fountains');
+  const o = E.stay(instanced(p, I, J), E.mat(JET_VS, COMMON + JET_FS, {}, { side: 2, ...clear }), null, 4, 'lumphini fountains');
   o.a.frustumCulled = false;
   return o.a;
 }
@@ -117,7 +117,7 @@ const uMist = { value: 0 };
 function mist() {
   const [x, z, s] = BOX,
     g = instanced([x, 0, z, x + s, 0, z, x + s, 0, z + s, x, 0, z + s], [0, 1, 2, 0, 2, 3], [-1.25, 0, 0, 0, -0.7, 0.2, 0, 0, -0.2, 0.45, 0, 0, 0.35, 0.8, 0, 0]); // prettier-ignore
-  const o = E.add(
+  const o = E.stay(
     g,
     E.mat(MIST_VS, COMMON + MIST_FS, { tShade: maps.tShade, uMist }, { side: 2, ...clear }),
     null,
@@ -245,7 +245,7 @@ export function* lakes(small) {
     [0, 1, 2, 0, 2, 3],
     new Float32Array((out.length + swim.length) * 4),
   );
-  ripples = E.add(g, E.mat(RIP_VS, COMMON + RIP_FS, {}, { side: 2, ...clear }), null, 3, 'lumphini ripples');
+  ripples = E.stay(g, E.mat(RIP_VS, COMMON + RIP_FS, {}, { side: 2, ...clear }), null, 3, 'lumphini ripples');
   ripples.a.frustumCulled = false;
   yield;
   // a few lizards lie on the banks

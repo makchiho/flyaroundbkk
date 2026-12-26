@@ -1,0 +1,196 @@
+// The heights of roads on hilly ground. A road is laid level across and smooth along: it is cut into the slope a little here and banked up
+// there, all roads that meet do so at one height, and a bridge runs from bank to bank. Plain arithmetic, for the tile workers and for Node.
+//
+//   beds(lines, { at, water, box })   gives every line its `g`, metres above the sea at each point, and bridges their `h` above that
+//
+// lines: [{ x, y, h, w, c, f, ox, oy }], points in metres from ox, oy, which is a place in country metres. Points are added where they stand
+// far apart. f: 4 the line has heights h above the ground, 16 a bridge (its h, if it has any, is what it rises above the straight line from
+// bank to bank), 64 a track. box: [west, south, east, north] of the tile.
+const STEP = 12, // metres between points
+  JOIN = 0.35, // ends this close are one junction
+  CLEAR = 3; // how high a bridge stands above the water at least
+export const BRIDGE = 16,
+  TUNNEL = 32,
+  TRACK = 64;
+
+// more points where they stand far apart
+function dense(L) {
+  const { x, y, h } = L,
+    X = [x[0]],
+    Y = [y[0]],
+    H = h && [h[0]];
+  for (let i = 1; i < x.length; i++) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]) / STEP));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      X.push(x[i - 1] + (x[i] - x[i - 1]) * t);
+      Y.push(y[i - 1] + (y[i] - y[i - 1]) * t);
+      if (h) H.push(h[i - 1] + (h[i] - h[i - 1]) * t);
+    }
+  }
+  L.x = Float32Array.from(X);
+  L.y = Float32Array.from(Y);
+  if (h) L.h = Float32Array.from(H);
+}
+export function beds(lines, { at, water = () => null, box }) {
+  const E = [],
+    N = [],
+    low = [], // the ground itself
+    V = [], // the road
+    turns = [], // how often a point is evened out with its neighbours: a track follows the ground, a highway does not
+    links = [], // pairs of neighbours
+    ends = new Map();
+  const node = (e, n, L, end) => {
+    const t = L.f & TRACK ? 3 : L.c < 4 ? 14 : L.c < 6 ? 9 : 5,
+      k = end ? Math.round(e / JOIN) + ',' + Math.round(n / JOIN) : '';
+    if (end && ends.has(k)) {
+      const was = ends.get(k);
+      turns[was] = Math.max(turns[was], t);
+      return was;
+    }
+    const i = E.length;
+    E.push(e);
+    N.push(n);
+    low.push(at(e, n));
+    V.push(low[i]);
+    turns.push(t);
+    if (end) ends.set(k, i);
+    return i;
+  };
+  for (const L of lines) {
+    dense(L);
+    if (L.f & BRIDGE) [L.rise, L.h] = [L.h, null];
+    const n = L.x.length;
+    L.n = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      L.n[i] = node(L.ox + L.x[i], L.oy + L.y[i], L, i === 0 || i === n - 1);
+      if (i) links.push(L.n[i - 1], L.n[i]);
+    }
+  }
+  const count = E.length,
+    grade = new Uint8Array(count), // how many ways lead on from here
+    fixed = new Uint8Array(count);
+  for (const i of links) grade[i]++;
+  const ties = tied(lines, { E, N, ends, grade });
+  // where a road leaves the tile its neighbour goes on from the same height, which both can only know from the ground
+  if (box)
+    for (const i of ends.values())
+      if (
+        grade[i] === 1 &&
+        Math.min(Math.abs(E[i] - box[0]), Math.abs(E[i] - box[2]), Math.abs(N[i] - box[1]), Math.abs(N[i] - box[3])) < 1
+      )
+        fixed[i] = 1;
+  span(lines, { E, N, V, low, grade, fixed, water });
+  const dry = V.slice(), // what a road should keep to
+    sum = new Float64Array(count);
+  const even = (turn) => {
+    sum.fill(0);
+    for (let k = 0; k < links.length; k += 2) {
+      sum[links[k]] += V[links[k + 1]];
+      sum[links[k + 1]] += V[links[k]];
+    }
+    for (let i = 0; i < count; i++) if (grade[i] > 1 && !fixed[i] && turns[i] > turn) V[i] += (sum[i] / grade[i] - V[i]) * 0.5;
+    for (const [i, p, q, t] of ties) V[i] = V[p] + (V[q] - V[p]) * t;
+  };
+  for (let k = 0; k < 14; k++) even(k);
+  // no cutting or bank higher than so much
+  for (let i = 0; i < count; i++) {
+    const most = 1 + turns[i] * 0.22;
+    if (!fixed[i]) V[i] = dry[i] + most * Math.tanh((V[i] - dry[i]) / most);
+  }
+  for (let k = 0; k < 3; k++) even(k);
+  for (const L of lines) {
+    const n = L.n.length,
+      g = (L.g = new Float32Array(n));
+    if (L.f & BRIDGE) {
+      L.h = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        g[i] = Math.min(low[L.n[i]], V[L.n[i]]);
+        L.h[i] = V[L.n[i]] - g[i];
+      }
+    } else for (let i = 0; i < n; i++) g[i] = V[L.n[i]];
+    delete L.n;
+    delete L.rise;
+  }
+  return lines;
+}
+// Side streets that end somewhere along another road, not at one of its points, are tied to it: [end, one point, the next, share]
+function tied(lines, { E, N, ends, grade }) {
+  const Q = 40,
+    ties = [],
+    grid = new Map(),
+    cell = (e, n) => Math.floor(e / Q) * 65537 + Math.floor(n / Q);
+  for (const { n } of lines)
+    for (let i = 1; i < n.length; i++) {
+      const k = cell((E[n[i]] + E[n[i - 1]]) / 2, (N[n[i]] + N[n[i - 1]]) / 2);
+      (grid.get(k) || grid.set(k, []).get(k)).push(n[i - 1], n[i]);
+    }
+  for (const i of ends.values()) {
+    if (grade[i] !== 1) continue;
+    let best = 3,
+      tie = null;
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++) {
+        const S = grid.get(cell(E[i] + a * Q, N[i] + b * Q)) || [];
+        for (let s = 0; s < S.length; s += 2) {
+          const p = S[s],
+            q = S[s + 1];
+          if (p === i || q === i) continue;
+          const dx = E[q] - E[p],
+            dy = N[q] - N[p],
+            t = Math.max(0, Math.min(1, ((E[i] - E[p]) * dx + (N[i] - N[p]) * dy) / (dx * dx + dy * dy || 1))),
+            d = Math.hypot(E[p] + dx * t - E[i], N[p] + dy * t - N[i]);
+          if (d < best) {
+            best = d;
+            tie = [i, p, q, t];
+          }
+        }
+      }
+    if (tie) ties.push(tie);
+  }
+  return ties;
+}
+// Bridges: a straight line from bank to bank and what they rise above it, high enough over the water. One bridge may come in pieces
+function span(lines, { E, N, V, low, grade, fixed, water }) {
+  const parts = lines.filter((L) => L.f & BRIDGE),
+    next = new Map(), // point -> the pieces that begin or end there
+    put = (i, L) => (next.get(i) || next.set(i, []).get(i)).push(L),
+    done = new Set();
+  for (const L of parts) if (!L.rise) (put(L.n[0], L), put(L.n[L.n.length - 1], L));
+  const through = (i) => next.get(i)?.length === 2 && grade[i] === 2; // only the bridge goes on here
+  for (const L of parts) {
+    if (done.has(L)) continue;
+    done.add(L);
+    const way = [...L.n];
+    for (let turn = 0; turn < 2; turn++) {
+      for (;;) {
+        const e = way[way.length - 1],
+          M = through(e) && next.get(e).find((q) => !done.has(q));
+        if (!M) break;
+        done.add(M);
+        const m = [...M.n];
+        if (m[0] !== e) m.reverse();
+        way.push(...m.slice(1));
+      }
+      way.reverse();
+    }
+    const D = [0];
+    for (let i = 1; i < way.length; i++) D.push(D[i - 1] + Math.hypot(E[way[i]] - E[way[i - 1]], N[way[i]] - N[way[i - 1]]));
+    const all = D[D.length - 1] || 1,
+      least = (i) => (water(E[i], N[i]) ?? -1e9) + CLEAR,
+      a = Math.max(low[way[0]], least(way[0])),
+      b = Math.max(low[way[way.length - 1]], least(way[way.length - 1]));
+    // an arch that clears the water in the middle, where boats pass
+    let lift = 0;
+    way.forEach((i, k) => {
+      const t = D[k] / all;
+      V[i] = a + (b - a) * t + (L.rise?.[k] || 0);
+      lift = Math.max(lift, (least(i) - V[i]) / Math.max(0.35, 4 * t * (1 - t)));
+    });
+    lift = Math.min(lift, all * 0.05);
+    way.forEach((i, k) => {
+      V[i] += lift * 4 * (D[k] / all) * (1 - D[k] / all);
+      fixed[i] = 1; // the approach roads come up to it, not the bridge down to them
+    });
+  }
+}

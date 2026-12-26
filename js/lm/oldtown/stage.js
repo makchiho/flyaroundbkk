@@ -2,7 +2,7 @@
 //   far: one mesh for all the sites, always drawn. lod: stand-ins for the fine parts, drawn beyond FADE.
 //   near, one per site, and the many copies of small models, one mesh a kind: drawn close by. Everything cross-fades grain by grain (mat.js).
 import * as THREE from 'three';
-import { add, shadowsDirty, Q } from '../../engine.js';
+import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { paint } from './mat.js';
 import { MODELS, make } from './models.js';
 const FADE = [330, 460],

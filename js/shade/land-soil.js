@@ -1,0 +1,74 @@
+// The ground at one's feet: sixteen photographed grounds (th/soil.webp, made by tools/soil.py), mixed by what covers the place.
+// Every photograph has the same mean, so a ground is a pattern times a colour, and the colour can be that of the satellite's picture.
+//
+//   Soil soilOf(vec4 info, float red)    which two grounds lie there and how they share the place
+//   vec4 soilTex(layer, q, s, gx, gy)    one of them: pattern (mean 1) and height; q metres, s 1 / size of the picture in metres
+// Shared by the ground and what grows on it, so that both see the same borders and footpaths. q: metres from uCorner (js/shade/land.js)
+export const PLACE_GLSL = `
+bool wooded(float k) { return k == 1. || k == 11. || k == 12. || (k > 13.5 && k < 16.5); }
+// borders between woods, fields and sand fray by a hand's breadth to a step
+vec2 fray(vec4 n1, vec4 n2) { return (n2.rg - .5) * 2.2 + (n1.gb - .5) * 1.5; }
+// how far it is to a winding footpath, metres
+float pathway(vec2 q) {
+  float n = textureLod(tNoise, q / 120., 3.).r, e = 1.5;
+  vec2 g = vec2(textureLod(tNoise, (q + vec2(e, 0.)) / 120., 3.).r, textureLod(tNoise, (q + vec2(0., e)) / 120., 3.).r) - n;
+  return abs(n - .52) / (length(g) / e + .004);
+}
+bool trodden(float k) { return k != 4. && k != 5. && k != 8. && k != 9. && k != 11. && k != 13.; }
+`;
+export const SOIL_GLSL = `
+precision highp sampler2DArray;
+uniform sampler2DArray tSoil;
+uniform vec3 uEarth;  // colour of the bare earth in this part of the country: red laterite, grey clay, pale sand
+#define GRASS 0.
+#define STRAW 1.
+#define LEAVES 2.
+#define FOREST 3.
+#define DIRT 4.
+#define LATERITE 5.
+#define TILLED 6.
+#define CRACKED 7.
+#define MUD 8.
+#define SAND 9.
+#define SHELLS 10.
+#define CLIFF 11.
+#define KARST 12.
+#define STONE 13.
+#define SPROUTS 14.
+#define GRAVEL 15.
+vec4 soilTex(float l, vec2 q, float s, vec2 gx, vec2 gy) {
+  vec4 t = textureGrad(tSoil, vec3(q * s, l), gx * s, gy * s);
+  return vec4(pow(t.rgb, vec3(2.2)) * 5., t.a);
+}
+// a, b: the two grounds; ca, cb: their colours; m: share of b; sat: how much of the colour comes from the satellite; rough: their shine
+struct Soil { float a, b, m, sat; vec3 ca, cb; };
+Soil soilOf(float k, float stage, vec3 tint) {
+  // on its own: grass with bare spots
+  Soil s = Soil(GRASS, DIRT, .32, .55, vec3(.13, .125, .045), uEarth);
+  if (k == 1.) s = Soil(LEAVES, FOREST, .42, .1, vec3(.17, .095, .045), uEarth * .3);
+  else if (k == 2.) s = Soil(SPROUTS, STRAW, .4, .4, mix(uEarth, vec3(.12, .11, .04), .6), vec3(.30, .23, .12));
+  else if (k == 3.) s = Soil(GRASS, STRAW, .35, .55, vec3(.13, .13, .045), vec3(.30, .23, .12));
+  else if (k == 4.) s = Soil(TILLED, DIRT, .3, .25, uEarth * .85, uEarth * 1.1);
+  else if (k == 5.) {
+    s = Soil(MUD, TILLED, .3, .2, vec3(.095, .075, .05), vec3(.12, .085, .05));
+    if (stage > .7) s = Soil(STRAW, CRACKED, .4, .4, vec3(.34, .25, .12), vec3(.20, .155, .10));
+    else if (stage > .45) s = Soil(GRASS, MUD, .4, .5, vec3(.09, .12, .03), vec3(.09, .075, .045));
+  }
+  else if (k == 6.) s = Soil(DIRT, SPROUTS, .42, .3, mix(uEarth, vec3(.23, .20, .165), .72), mix(uEarth, vec3(.13, .125, .06), .7));
+  else if (k == 7.) s = Soil(LATERITE, DIRT, .5, .45, uEarth * .9, uEarth * 1.25);
+  else if (k == 8.) s = Soil(SAND, SHELLS, .22, .35, vec3(.52, .44, .32), vec3(.55, .48, .38));
+  else if (k == 9.) s = Soil(MUD, SAND, .2, .1, vec3(.13, .105, .07), vec3(.22, .18, .12));
+  else if (k == 10.) s = Soil(GRASS, MUD, .45, .45, vec3(.10, .13, .035), vec3(.075, .062, .04));
+  else if (k == 11.) s = Soil(MUD, LEAVES, .3, .1, vec3(.085, .072, .052), vec3(.11, .07, .038));
+  else if (k == 12.) s = Soil(GRASS, LEAVES, .45, .3, vec3(.12, .13, .04), vec3(.17, .10, .05));
+  else if (k == 13.) s = Soil(STONE, KARST, .5, .3, vec3(.26, .25, .22), vec3(.23, .22, .20));
+  else if (k == 14.) s = Soil(LEAVES, LATERITE, .4, .1, vec3(.20, .115, .055), uEarth * .8);
+  else if (k == 15.) s = Soil(GRASS, LEAVES, .4, .2, vec3(.10, .115, .035), vec3(.13, .085, .045));
+  else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
+  // the picture's colour, as bright as the ground's own, so that what is dark from above only because trees stand there stays light below
+  float l = dot(tint, vec3(.3, .55, .15)) + .004;
+  s.ca = mix(s.ca, tint * mix(1., dot(s.ca, vec3(.3, .55, .15)) / l, .5), s.sat);
+  s.cb = mix(s.cb, tint * mix(1., dot(s.cb, vec3(.3, .55, .15)) / l, .7), s.sat * .6);
+  return s;
+}
+`;

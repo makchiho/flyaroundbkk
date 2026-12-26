@@ -85,7 +85,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }
 `;
-const HEAD = `
+export const HEAD = `
 varying vec3 vP, vN, vL, vO;
 varying vec2 vW;
 flat varying vec4 vS, vK, vB;
@@ -260,7 +260,7 @@ void rim(inout Skin s, inout vec3 N, vec2 p, vec3 v, float r, float side) {
   N = normalize(world(normalize(nn.x * vec3(1., 0., 0.) + nn.y * vec3(0., 1., 0.) + nn.z * vec3(0., 0., side))) + N * .3);
 }
 `;
-const MAIN = `
+export const MAIN = `
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP), L = vL, G;
   float d = length(uCam - vP), nv = dot(N, V);
@@ -444,7 +444,7 @@ void main() {
 // options: which family of vehicle; riders and passengers dressed by the vertex stage
 const defs = (o) => (o.people ? '#define PEOPLE\n' : '') + (o.cars ? '#define CARS\n' : '') + (o.bigs ? '#define BIGS\n' : '') + (o.bikes ? '#define BIKES\n' : ''); // prettier-ignore
 export const vehVS = (o) => defs(o) + VS;
-const CAR_HEAD = '#define LAMP_STYLE uT[15].x\n#define LAMP_R .062\n';
+export const CAR_HEAD = '#define LAMP_STYLE uT[15].x\n#define LAMP_R .062\n';
 const FULL = (o) =>
   defs(o) +
   COMMON +
