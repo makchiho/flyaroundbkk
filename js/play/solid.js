@@ -19,6 +19,7 @@ import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { hooks, later } from '../hooks.js';
+import { blank } from '../country.js';
 import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
 import { CellSource, WildSource } from './cells.js';
 const SIDE = 8, // of a square
@@ -172,7 +173,7 @@ export function ready(x, z, r = 12) {
   const X = x + O.x,
     Z = z + O.z;
   if (!land.ready(x, z)) return false;
-  let any = false;
+  let any = blank(X, -Z);
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
   return any && !next(X, Z, r, true);
 }

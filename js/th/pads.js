@@ -81,6 +81,15 @@ export function zero(q, raw, sure) {
   if (sure?.(q.at.E, q.at.N)) q.y = y;
   return y;
 }
+/** What the pads of a place add to the land at its own origin: the place itself stands on the untouched land there */
+export function lift(p) {
+  let h = 0;
+  for (const a of (p.pads || []).map(pad)) {
+    const t = Math.max(0, a.off(0, 0) / a.soft);
+    if (t < 1 && (!a.cap || a.y < h)) h += (a.y - h) * (1 - t * t * (3 - 2 * t));
+  }
+  return h;
+}
 /** The height h of the land at a point of the country, with the places applied. raw(E, N): the land without them */
 export function level(E, N, h, raw, sure) {
   const L = near(E, N);

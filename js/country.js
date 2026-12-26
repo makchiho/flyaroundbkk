@@ -31,6 +31,12 @@ export const past = (d, R) => d - HALF > R * 1.12 + 1000;
 /** a square of Bangkok's own, whose tiles are the files data/t*.png */
 export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
 export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);
+/** a place in country metres where the map has no tile at all, a lake or deep forest: nobody need wait for one there */
+export const blank = (E, N) => {
+  const a = Math.floor((E - WEST) / SIDE),
+    b = Math.floor((N - SOUTH) / SIDE);
+  return !!map && !own(a, b) && !map.has(a, b);
+};
 /** the squares of the country whose middle is within reach of a place in country metres: calls f(key, metres to the middle) */
 export function around(E, N, reach, f) {
   if (!map) return;

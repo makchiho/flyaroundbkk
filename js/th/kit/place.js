@@ -11,6 +11,7 @@ import { plant, uproot } from '../../trees.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
+import { lift } from '../pads.js';
 import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
@@ -74,9 +75,13 @@ export class Place {
     this.settle();
   }
   // ---- where ----
-  // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
+  // height of the zero of the place: said by the place itself (over the sea, say), or else the untouched land at its origin
   zero() {
-    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+    if (this.flat) return 0;
+    if (this.spec.level !== undefined) return this.spec.level;
+    // pads count from the untouched land too: what they add at the origin does not lift the place
+    this.lift ??= lift(this.spec);
+    return land.at(...this.at) - this.lift;
   }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
