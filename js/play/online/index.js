@@ -85,8 +85,7 @@ function look() {
   } catch {
     // not dressed yet
   }
-  const [kind, colour] = vehicle();
-  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 24 ? [1, ...wear] : [0] }; // prettier-ignore
+  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), ...vehicle(), look: wear?.length && wear.length < 24 ? [1, ...wear] : [0] }; // prettier-ignore
 }
 const dress = () => {
   const w = look(),

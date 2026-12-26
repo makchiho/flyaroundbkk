@@ -26,7 +26,7 @@ export class Bot {
       url,
       clock: ownClock((seed % 7) * 900 - 2700),
       secret: crypto.getRandomValues(new Uint8Array(16)),
-      look: { name: anyName(), lang: seed & 1 ? 'th' : 'en', riders: 0, kind: kind === 'walk' ? 255 : seed % 5, colour: (seed * 7919 * 65537) & 0xffffff, look: [1, 2, 3, 4, 5, 6] }, // prettier-ignore
+      look: { name: anyName(), lang: seed & 1 ? 'th' : 'en', riders: 0, kind: kind === 'walk' ? 255 : seed % 5, colour: (seed * 7919 * 65537) & 0xffffff, variant: seed % 3, tone: seed % 6, seed: (seed % 97) / 97, look: [1, 2, 3, 4, 5, 6] }, // prettier-ignore
       socket,
     });
     this.where = { code, open };

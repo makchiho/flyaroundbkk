@@ -98,13 +98,14 @@ function build(source, i, j) {
 }
 // how far a block, or a whole source, is from a place
 const away = (x0, z0, side, x, z) => Math.hypot(Math.max(x0 - x, 0, x - x0 - side), Math.max(z0 - z, 0, z - z0 - side));
-// the nearest thing left to do within r metres: [source, i, j]
-function next(X, Z, r) {
+// the nearest thing left to do within r metres: [source, i, j]; all: also what still waits for its outlines
+function next(X, Z, r, all = false) {
   let best = null,
     far = r;
   for (const s of sources.values()) {
     const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
     if (whole >= far) continue;
+    if (s.sorted && (s.blocks.size >= s.bins.size || !(all || s.ready))) continue; // all of it is there, or cannot come yet
     if (!s.sorted) {
       far = whole;
       best = [s, 0, 0];
@@ -129,11 +130,11 @@ function work(X, Z, r) {
   if (!n) return false;
   const [s, i, j] = n;
   if (!s.sorted) s.sorted = s.sort();
-  else if (s.ready) build(s, i, j);
-  else return false; // its outlines are on the way
+  else build(s, i, j);
   return true;
 }
 let here = null,
+  idle = 0, // calls of near() for which nothing was left to do: then it looks only now and then
   busy = false,
   fresh = true;
 export function near(x, z) {
@@ -142,6 +143,7 @@ export function near(x, z) {
     r = RANGE * tune.range;
   if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
+    idle = 0;
     fresh = false;
     for (const s of sources.values())
       for (const [k, b] of s.blocks)
@@ -150,7 +152,10 @@ export function near(x, z) {
           s.blocks.delete(k);
         }
   }
-  if (busy || !next(X, Z, r)) return;
+  // (what waits for its outlines tells nobody when they come)
+  if (busy || (idle && idle++ % 20)) return;
+  if (!next(X, Z, r)) return void (idle ||= 1);
+  idle = 0;
   busy = true;
   later(() => {
     busy = false;
@@ -169,7 +174,7 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r);
+  return any && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
@@ -611,6 +616,19 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
   return out;
 }
 const R = { ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, thin: 0 };
+// what stands in the way of a cylinder, the shapes themselves: for tests and for finding faults
+export function inside(x, z, r, y, h) {
+  const at = { x: x + O.x, z: z + O.z },
+    P = { ...at },
+    seen = new Set();
+  for (let i = Math.floor((P.x - r) / SIDE); i <= Math.floor((P.x + r) / SIDE); i++)
+    for (let j = Math.floor((P.z - r) / SIDE); j <= Math.floor((P.z + r) / SIDE); j++)
+      for (const s of squares.get(keyOf(i, j))?.solid ?? []) {
+        Object.assign(P, at);
+        if (s.out?.(P, r, y, h)) seen.add(s);
+      }
+  return [...seen];
+}
 export function ray(ax, ay, az, bx, by, bz, thin = 0.35) {
   R.ax = ax + O.x;
   R.ay = ay;

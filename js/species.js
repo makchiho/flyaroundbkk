@@ -70,7 +70,14 @@ export const SPECIES = [
   { id: 'royal', H: 14, wide: 0.27, bloom: 0, a: [0.022, 0.052, 0.012], b: [0.086, 0.132, 0.028], w: [0.25, 0.238, 0.21] },
   { id: 'banana', H: 4.5, wide: 0.52, bloom: 0, a: [0.038, 0.085, 0.013], b: [0.142, 0.21, 0.04], w: [0.12, 0.13, 0.05] },
 ];
+// All sixteen places are taken in Bangkok. Out in the country two kinds that hardly grow there make room for two that make a landscape:
+// rubber in its rows, and the sugar palm of the dry fields (js/trees.js, abroad())
+export const WILD = {
+  7: { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
+  14: { id: 'sugar', H: 17, wide: 0.15, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
+};
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
+for (const i in WILD) slotOf[WILD[i].id] = +i;
 
 // how likely each kind is for a given height and room to spread
 const W = (h, room) => {
