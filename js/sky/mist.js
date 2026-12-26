@@ -53,6 +53,7 @@ vec3 thick(vec3 P, vec4 m) {
     if (k > 0.) {
       vec4 a = textureLod(tVol, vec3(q * (18. / 48000.), P.y * .00055).xzy + vec3(uTime * .0007, 0., 0.), 0.), f = textureLod(tVol, vec3(q * (110. / 48000.), P.y * .0030 - uTime * .002).xzy, 0.);
       float g = textureLod(tVol, vec3(q * (310. / 48000.), P.y * .0075 - uTime * .004).xzy, 0.).g;  // rags at its hem
+      k = min(k, near(P + vec3(0., (.62 - a.a) * 620., 0.), m.g));  // heaped here, sunk to the slope there
       r.z = uHill.x * smoothstep(uHill.z, uHill.z + .20, a.a * .48 + f.r * .46 + g * .12 - (1. - k) * (1. - k) * .42) * smoothstep(0., .25, k);
       r.x += r.z;
     }
@@ -72,17 +73,54 @@ void main() {
   float roof = max(uFog.x > 0. ? uFog.z : -9e3, uHill.x > 0. ? uHill.w : -9e3), t = 0.;
   if (uCam.y > roof) t = D.y < -1e-4 ? (uCam.y - roof) / -D.y : 1e9;
   else if (D.y > 1e-4) end = min(end, (roof - uCam.y) / D.y);
-  float T = 1., far = 0., W = 0., mu = max(dot(D, uSun), 0.);
+  float T = 1., far = 0., W = 0., leap = 0., was = 0., from = 0., mu = max(dot(D, uSun), 0.);
   vec3 L = vec3(0.);
   // the sun shines through the fog more than it is thrown back by it
   float ahead = .30 + .55 * pow(mu, 4.) + 1.5 * pow(mu, 24.);
   t += j * 14.;
+  from = t;
   for (int i = 0; i < STEPS; i++) {
-    if (t >= end || T < .02) break;
+    if (T < .02) break;
+    bool last = t >= end;  // the last look is at the very ground
+    t = min(t, end);
     vec3 P = uCam + D * t;
     vec4 m = low(P.xz);
+    if (leap > 100. && near(P, m.g) > 0.) {
+      // leapt into the cloud: look back for its edge, or every ray begins at another depth and the cloud shows a weave
+      float a = t - leap, b = t;
+      for (int n = 0; n < 5; n++) {
+        float h = (a + b) * .5;
+        vec3 q = uCam + D * h;
+        if (near(q, low(q.xz).g) > 0.) b = h; else a = h;
+      }
+      from = b;
+      t = min(b + j * 90., end);
+      was = 0.;
+      P = uCam + D * t;
+      m = low(P.xz);
+    }
+    leap = 0.;
     vec3 s = thick(P, m);
     float dt = clamp(t * .10, 9., 60. + t * .012) * COARSE;
+    // what lies between the last look and this one is taken as the mean of the two: counted from one end only, thin cloud on a slope shows bands
+    float a = 1. - exp(-.5 * (was + s.x) * min(t - from, 260.));
+    from = t;
+    was = s.x;
+    if (a > 1e-5) {
+      // how much fog the sunlight has come through, and whether a mountain stands before the sun
+      vec3 q = P + uSun * 90., s1 = thick(q, low(q.xz));
+      float open = smoothstep(m.b - 60., m.b + 60., P.y), o = uFog.x * (s.y * .35 + s1.y * .65) * .55 / max(uSun.y, .16);
+      // cloud on a hill is a heap with a bright side and a dark one
+      float od = s.z * 55. + s1.z * 150., c1 = s.z / max(s.x, 1e-6);
+      float lit = mix(exp(-o), (exp(-od) + .30 * exp(-od * .22)) * (.5 + .5 * smoothstep(uHill.y - 100., m.g + 200., P.y)), c1) * open;
+      float sky = mix(.46 + .50 * exp(-s.y * .009), .52 + .42 * exp(-od * .5) * smoothstep(uHill.y - 150., m.g + 250., P.y), c1);
+      vec3 c = uSunCol * lit * (ahead + .45 * max(uSun.y, 0.)) + uSkyCol * sky + uTown * 3.;
+      L += c * a * T;
+      far += t * a * T;
+      W += a * T;
+      T *= 1. - a;
+    }
+    if (last) break;
     if (s.x < 1e-5) {
       // clear air: leap towards the top of the fog, not quite reaching it, and from hill to hill, by less than the map can hide
       float gap = P.y - m.r - uFog.y * 2.2, a = uFog.x <= 0. ? 9e3 : gap > 0. ? min(gap / max(-D.y, .03) * .75, 5000.) : t * .05, b = 9e3;
@@ -91,20 +129,10 @@ void main() {
         b = foot > 0. ? (D.y > 1e-3 ? foot / D.y + 1. : 9e3) : near(P, m.g) > 0. ? 0. : 750.;
       }
       dt = max(dt, min(a, b)) * (.75 + .5 * fract(j + float(i) * .618));
+      if (uHill.x > 0.) leap = dt;
+      from = max(from, t + dt - 120.);  // nothing stood in what is leapt over
     } else {
-      dt = min(max(dt, min(.2 / s.x, 260.)), end - t + 1.);  // thin mist needs no small steps
-      // how much fog the sunlight has come through, and whether a mountain stands before the sun
-      vec3 q = P + uSun * 90., s1 = thick(q, low(q.xz));
-      float open = smoothstep(m.b - 60., m.b + 60., P.y), o = uFog.x * (s.y * .35 + s1.y * .65) * .55 / max(uSun.y, .16);
-      // cloud on a hill is a heap with a bright side and a dark one
-      float od = s.z * 55. + s1.z * 150., c1 = s.z / s.x;
-      float lit = mix(exp(-o), (exp(-od) + .30 * exp(-od * .22)) * (.5 + .5 * smoothstep(uHill.y - 100., m.g + 200., P.y)), c1) * open, a = 1. - exp(-s.x * dt);
-      float sky = mix(.46 + .50 * exp(-s.y * .009), .52 + .42 * exp(-od * .5) * smoothstep(uHill.y - 150., m.g + 250., P.y), c1);
-      vec3 c = uSunCol * lit * (ahead + .45 * max(uSun.y, 0.)) + uSkyCol * sky + uTown * 3.;
-      L += c * a * T;
-      far += t * a * T;
-      W += a * T;
-      T *= 1. - a;
+      dt = max(dt, min(.2 / s.x, s.z > 0. ? 130. : 260.));  // thin mist needs no small steps
     }
     t += dt;
   }
