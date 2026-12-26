@@ -83,11 +83,11 @@ function arrive({ x, z, how }) {
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   if (how.yaw === undefined) {
     let best = -9;
-    for (const turn of [0, 0.5, -0.5, 1, -1, 1.35, -1.35]) {
+    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57, 1.9, -1.9]) {
       const a = s.yaw + turn,
-        free = 4 * solid.ray(s.x, body.y + 1.6, s.z, s.x - Math.sin(a) * 4, body.y + 1.9, s.z + Math.cos(a) * 4),
+        free = camera.room(s.x, body.y + 1.5, s.z, a, 3.4),
         ahead = 9 * solid.ray(s.x, body.y + 1.5, s.z, s.x + Math.sin(a) * 9, body.y + 1.5, s.z - Math.cos(a) * 9),
-        worth = Math.min(free, 3.4) + ahead * 0.1 - Math.abs(turn) * 0.5;
+        worth = free + ahead * 0.1 - Math.abs(turn) * 0.5;
       if (worth > best) ((best = worth), (body.yaw = a));
     }
   }
@@ -130,8 +130,8 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      if ((solid.ready(waiting.x, waiting.z, 30) && (!busy(waiting, 60) || waiting.since > 8)) || waiting.since > 20)
-        arrive(waiting);
+      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? true);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) arrive(waiting);
       else return;
     }
     if (aloft) return hero?.hide?.();
@@ -280,7 +280,7 @@ function pose(dt) {
     if (b.water !== null) s.water = b.water;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     if (b.mode === 'climb') {
-      s.t = b.time;
+      s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
       s.high = b.ledge.high;
     }
@@ -338,7 +338,10 @@ function offers(dt) {
   const { me } = play;
   let best = null;
   if (play.mode === 'foot' && !waiting && !going && (body.mode === 'foot' || body.mode === 'swim')) {
-    const take = (o) => o && (!best || o.d < best.d) && (best = o);
+    // whoever walks by does not take the key away from the door one stands at, and an offer is not lost for a hand's breadth
+    const rank = (o) =>
+        o.d + (o.id === 'talk' && o.who !== undefined ? 1.4 : 0) - (play.offer?.id === o.id && play.offer.en === o.en ? 0.4 : 0),
+      take = (o) => o && (!best || rank(o) < rank(best)) && (best = o);
     for (const [name, f] of uses)
       try {
         take(f(me, 2.4));

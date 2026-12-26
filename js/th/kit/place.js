@@ -11,6 +11,7 @@ import { plant, uproot } from '../../trees.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
+import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, materials } from './shade.js';
 import { Lettering } from './lettering.js';
@@ -89,7 +90,8 @@ export class Place {
   /** height of the ground there, pads included, over the zero of the place */
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
-  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into */
+  /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
+   *  cast: false = throws no shadow (water, mist, what lies flat or stands far out), which saves a mesh. The same for copies and moves */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
     if (this.parts.length >= CHUNKS)
@@ -128,6 +130,26 @@ export class Place {
   /** f(dt, eye, time) before every picture while the place stands; eye: { x, y, z } in metres of the place */
   tick(f) {
     this.ticks.push(f);
+  }
+  /** light of the low sun through a row of doorways: o: x, w, y, h of the opening, z0, z1 its ends, stops: [[z, top]] what stands in the way, r: metres round it */
+  sunway(o) {
+    const { c, s } = this.site,
+      turn = Math.atan2(s, c);
+    this.tick((dt, e) => {
+      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60)) E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
+    });
+  }
+  /** the sun and the moon of one day of the year for whoever is within r metres: morning and evening, each [month, day] */
+  sundays(morning, evening, r) {
+    const [a, b] = [morning, evening].map(([m, d]) => dayOf(2026, m, d)),
+      f = (h) => (h < 3 ? b : Math.round(a + (b - a) * min(1, max(0, (h - 9) / 6)))); // from one to the other through the middle of the day
+    this.date = f;
+    this.tick((dt, e) => {
+      const near = hypot(e.x, e.z) < r * (this.dated ? 1.2 : 1);
+      if (near === !!this.dated) return;
+      this.dated = near;
+      E.dateHere(near ? f : null);
+    });
   }
   /** something that moves by itself: move(o, t, dt) sets o.position and o.rotation (a THREE.Object3D). o: at: [x, y, z], far: metres at which it is left out */
   moves(name, o, model, move) {
@@ -230,7 +252,7 @@ export class Place {
     this.later(() =>
       this.run(build(this), () => {
         const { pads = [], clear = [] } = this.spec,
-          c = [...pads.flatMap((p) => p.poly || [[p.x - p.r, p.z - p.r], [p.x + p.r, p.z + p.r]]), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+          c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = Math.hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
           x = c.map((p) => p[0]),
           z = c.map((p) => p[1]);
         this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
@@ -392,16 +414,14 @@ export class Place {
       addLamps(id, L.map((l) => ((p) => [p[0], l.y + this.y0, p[1], l.s])(this.toScene(l.x, l.z)))); // prettier-ignore
     uproot(id);
     if (trees.length) {
-      const y0 = this.y0,
-        own = new Map();
+      const y0 = this.y0;
       plant(
         id,
         trees.map(([kind, x, z, h, turn, lamp, wide, y]) => {
           const [X, Z] = this.toScene(x, z);
-          if (y !== undefined) own.set(X + ',' + Z, y0 + y);
-          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide];
+          return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide, y === undefined ? undefined : y0 + y];
         }),
-        { ground: (X, Z) => own.get(X + ',' + Z) ?? (this.flat ? y0 : land.at(X, Z)) },
+        { ground: (X, Z) => (this.flat ? y0 : land.at(X, Z)) },
       );
     }
   }
@@ -467,7 +487,7 @@ export class Place {
       const q = geometry(o, o.box);
       p.m[level] = [
         this.mesh(q, level, false),
-        ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
+        ...(level === 1 && p.cast !== false ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
       ];
       p.tris = o.tris;
       this.tally.near += o.tris;
@@ -519,9 +539,11 @@ export class Place {
     t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = [
       this.mesh(t, level, true, c.own, c.name),
-      ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
+      ...(level < 2 && c.cast !== false
+        ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)]
+        : []),
     ];
-    if (level === 0)
+    if (level === 0 && c.cast !== false)
       m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && b[4] - b[1] > tx * 1.5 && !!t.instanceCount));
     c.lists[level] = { t, data, m, r, tris: o.tris };
   }
@@ -574,7 +596,8 @@ export class Place {
     this.order('mover', [k], (o) => {
       const q = geometry(o, o.box),
         own = { uShow: { value: new Float32Array(CHUNKS).fill(1) } };
-      m.mesh = [this.mesh(q, 1, false, own, 'moves'), this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5)];
+      m.mesh = [this.mesh(q, 1, false, own, 'moves')];
+      if (m.cast !== false) m.mesh.push(this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5));
     });
   }
   // ---- every picture ----
@@ -649,6 +672,7 @@ export class Place {
   }
   end() {
     this.state = 'gone';
+    if (this.dated) E.dateHere(null);
     for (const m of [...this.meshes]) {
       m.geometry.dispose();
       this.gone(m);

@@ -25,28 +25,25 @@ const ROWS = [
 export function town(P) {
   let k = 0;
   const one = (g, i, w, d, wood) => shophouse(g, { w: w - 0.02, d, floors: wood ? 2 : 2 + ((i * 7) % 5 === 0 ? 1 : 0) + ((i * 3) % 4 === 0 ? 1 : 0), style: wood ? 'wood' : 'modern', colour: wood ? WOOD[i % 4] : PAINT[(i * 3) % 7], shutter: SHUT[i % 4], seed: i, age: 0.5 + 0.1 * (i % 4), sign: i % 2 ? (g, w) => P.sign(g, [NAMES[i % NAMES.length]], w * 0.72, 0.62, { back: [0xf4ecd8, 0x2a5a4a, 0xb8281c, 0x2a4a7a][i % 4], ink: i % 4 ? 0xfff4dc : 0x7a1c14 }) : undefined }); // prettier-ignore
-  for (const [x, z, turn, n, w, d, wooden] of ROWS) {
-    const first = k, a = (turn * Math.PI) / 180; // prettier-ignore
-    k += n;
-    // no row longer than half a dozen houses in one piece
-    for (let from = 0; from < n; from += 6)
-      P.part(`houses ${first + from}`, { near: 130, close: 14 }, function* (g) {
-        for (let i = from; i < Math.min(n, from + 6); i++) {
-          g.at(x + Math.cos(a) * w * i, 0, z - Math.sin(a) * w * i, turn, 1, (g) => one(g, first + i, w, d, (i * 5) % n < wooden)); // prettier-ignore
+  const first = ROWS.map((q) => ((k += q[3]), k - q[3]));
+  // along the rail, along the street to the north, along the street to the south: a piece each
+  for (const [name, mine] of [['rail', [0, 1, 2, 3, 4]], ['north', [5, 6, 7]], ['south', [8, 9, 10]]]) // prettier-ignore
+    P.part('houses ' + name, { near: 130, close: 4 }, function* (g) {
+      for (const j of mine) {
+        const [x, z, turn, n, w, d, wooden] = ROWS[j], a = (turn * Math.PI) / 180; // prettier-ignore
+        for (let i = 0; i < n; i++) {
+          g.at(x + Math.cos(a) * w * i, 0, z - Math.sin(a) * w * i, turn, 1, (g) => one(g, first[j] + i, w, d, (i * 5) % n < wooden)); // prettier-ignore
           yield;
         }
-      });
-  }
+      }
+    });
   // where the line bends away, houses follow it on both sides
-  for (const [side, from, to, back] of [
-    [-1, 67, 113, 8.2],
-    [1, 88, 118, 8.4],
-  ])
-    // prettier-ignore
-    P.part('bend ' + side, { near: 130, close: 14 }, function* (g) {
-      for (let u = from, i = k; u < to; u += 4.75, i++, k++) {
+  P.part('bend', { near: 130, close: 4 }, function* (g) {
+    let i = k;
+    for (const [side, from, to, back] of [[-1, 67, 113, 8.2], [1, 88, 118, 8.4]]) // prettier-ignore
+      for (let u = from; u < to; u += 4.75, i++) {
         byRail(g, u, side, (g) => one(g.move(0, 0, -back), i, 4.7, 5.5, i % 3 !== 0));
         yield;
       }
-    });
+  });
 }

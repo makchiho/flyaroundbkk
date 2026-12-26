@@ -5,8 +5,9 @@ import { BANK, render } from '../../js/sound/bank/index.js';
 import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
 import { ROOMS, echo } from '../../js/sound/rooms.js';
 import { KINDS, Engine } from '../../js/sound/engine.js';
-import { list } from '../../js/play/radio/list.js';
-import { Station, programme, slotOf } from '../../js/play/radio/station.js';
+import { list, dial } from '../../js/play/radio/list.js';
+import { Radio } from '../../js/play/radio/index.js';
+import { Station, makers, programme, slotOf } from '../../js/play/radio/station.js';
 import { BAND } from '../../js/play/radio/inst.js';
 import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
@@ -53,7 +54,10 @@ const noon = ambience({ ...base, hour: 12.5, trees: 0.8, town: 0.5 }),
 assert(noon.beds['cicada.noon'] > 0.3 && !noon.beds.cricket);
 assert(field.beds['frog.paddy'] > 0.6 && field.beds['frog.bull'] > 0.6 && field.beds['cicada.noon'] < 0.01);
 assert(street.beds['city.wash'] > 0.7 && street.calls['horn.far'] > 20);
-for (const w of [noon, field, street])
+// a park in the middle of it all: birds and leaves, the streets behind them
+const park = ambience({ ...base, hour: 8, town: 1, road: 0, trees: 0.85, park: 1 });
+assert(park.beds['city.wash'] < 0.35 && park.calls['bird.koel'] > 10 && park.calls.tv < 3);
+for (const w of [noon, field, street, park])
   for (const k in w.beds) assert(BANK[k]?.loop && w.beds[k] >= 0 && w.beds[k] <= 1.01, k + ' ' + w.beds[k]);
 for (const k in noon.calls) assert(BANK[k] && (CALLS[k] || k === 'sea.wave'), 'nobody knows ' + k);
 // every call comes once and is the same for whoever asks, however the time is cut up
@@ -100,15 +104,57 @@ assert(whole.length > 18 && whole.length < 26);
 // ---- the radio ----
 // a song fits its slot and leaves room for a word; whoever tunes in later hears what the others hear
 list.forEach((q, i) => {
-  for (const k of [0, 1, 901]) {
+  for (const k of q.gift ? [0, 1, 2, 903] : [0, 1, 901]) {
     const { song, info } = programme(i, k),
       left = slotOf(i) - song.sec;
-    assert(q.id === 'news' || (left > 8 && left < 30), `${q.id} ${k} leaves ${left}`);
+    // a station that talks by itself uses all of its time
+    if (makers[q.id].talk) assert(left >= -0.01 && left < 40, `${q.id} ${k} leaves ${left}`);
+    else assert(left > 8 && left < 30, `${q.id} ${k} leaves ${left}`);
+    for (const e of song.events) if (e.inst === 'air') assert(BANK[e.name] && e.k < 9, `${q.id}: ${e.name}`);
+    (song.lines || []).forEach(([t, th, en], i, a) =>
+      assert(t < slotOf(list.indexOf(q)) && th && en && (!i || t > a[i - 1][0]), q.id),
+    );
     assert(song.events.length > 100 && song.events.every((e) => e.t >= 0 && e.d > 0 && (BAND[e.inst] || DRUMS[e.inst])), q.id);
     assert(info.th && info.title && info.by);
   }
   assert.deepEqual(programme(i, 5).song.events.length, programme(i, 5).song.events.length);
 });
+// what a story gives stands on the dial from then on, and nothing else moves
+assert.deepEqual(dial(), list.slice(0, 8));
+assert.deepEqual(
+  dial(['forest', '77.7']).map((s) => s.id),
+  [...list.slice(0, 8).map((s) => s.id), '77.7', 'forest'],
+);
+assert(!dial(['77.7', '77.7-live']).some((s) => s.id === '77.7'));
+const set = new Radio({}, () => false);
+assert.equal(set.given(['forest']), true);
+assert.equal(set.list[set.station].id, 'lukthung', 'what is in the book from last time does not turn the knob');
+assert.equal(set.given(['forest']), false);
+set.given(['forest', '77.7']);
+assert.equal(set.list[set.station].id, '77.7');
+set.tune('nobody');
+assert.equal(set.list[set.station].id, '77.7');
+set.given(['forest', '77.7', '77.7-live']);
+assert.equal(set.list[set.station].id, '77.7-live');
+assert.equal(list[set.wish(0).station].id, '77.7-live');
+set.tune('forest');
+set.next();
+assert.equal(set.list[set.station].id, '77.7-live');
+set.next();
+assert.equal(set.list[set.station].id, 'molam');
+// the truck never stops: its last bar ends where the next slot begins, and there is a drum in every second
+{
+  const { song } = programme(
+    list.findIndex((s) => s.id === 'morlam'),
+    7,
+  );
+  assert(Math.abs(song.sec - 224) < 1e-9);
+  for (let t = 0; t < 223; t++)
+    assert(
+      song.events.some((e) => e.inst === 'kick' && e.t >= t && e.t < t + 1),
+      'a hole at ' + t,
+    );
+}
 const early = new Station(3, sr, 48000 + 100, 1),
   late = new Station(3, sr, 48000 + 103, 1);
 for (let i = 0; i < 6; i++) early.next();

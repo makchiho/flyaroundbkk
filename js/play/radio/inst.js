@@ -2,6 +2,8 @@
 // the end (LEVEL, measured by tools/sound/band.mjs), so that a mix is a matter of taste and not of arithmetic.
 import { TAU, cl, mix, hz, secs, white, filter, Biquad, sweep, add, drive, modes, fade } from '../../sound/dsp.js';
 import { sing, talk } from '../../sound/voice.js';
+import { whistle } from '../../sound/bank/tools.js';
+import { air } from './air.js';
 const { sin, cos, exp, pow, min, max, floor, PI, abs, tanh } = Math;
 
 // ---- waves in tables: one table for every three semitones, with the resonances of the body in it and nothing above the sample rate ----
@@ -330,15 +332,18 @@ export const BAND = {
     body(filter(o, sr, 'low', 1500 + 1800 * v, 0.8), sr, [[650, 1.4, 5], [1500, 1.8, 5], [2500, 2, 3]]); // prettier-ignore
     return o;
   },
+  // a: how long they take to come, and to go if that is long
   strings(sr, r, { f, d, v, a = 0.12 }) {
-    const o = secs(d + 0.3, sr),
-      e = env(d, min(a, d / 2), 1, 1, 0.29);
+    const rel = max(0.29, a * 0.8),
+      o = secs(d + rel + 0.01, sr),
+      e = env(d, min(a, d / 2), 1, 1, rel);
     for (const c of [-11, -4, 5, 12]) osc(o, sr, 'saw', bend(f * cents(c), { vib: 0.1, rate: 5 + r(), ph: r() * 6 }), e, r());
     return filter(o, sr, 'low', 1900 + 1500 * v, 0.6);
   },
-  pad(sr, r, { f, d, v }) {
-    const o = secs(d + 0.6, sr),
-      e = env(d, min(0.5, d / 2), 1, 1, 0.58);
+  pad(sr, r, { f, d, v, a = 0.5 }) {
+    const rel = max(0.58, a),
+      o = secs(d + rel + 0.02, sr),
+      e = env(d, min(a, d / 2), 1, 1, rel);
     for (const c of [-8, 0, 7]) osc(o, sr, 'mellow', f * cents(c), e, r());
     osc(o, sr, 'saw', f * cents(3), (t) => e(t) * 0.25, r());
     return filter(o, sr, 'low', 900 + 900 * v, 0.6);
@@ -354,12 +359,23 @@ export const BAND = {
   woman: (sr, r, e) => throat(sr, r, e, 'woman', { soft: 0.45, vibrato: 0.32 }),
   man: (sr, r, e) => throat(sr, r, e, 'man', { soft: 0.42, vibrato: 0.28 }),
   // somebody at the microphone of the station: near, even, a little too loud. phone: calls in from the road
-  talk(sr, r, { d, who = 'woman', mood = 0.6, pace = 1, phone = 0 }) {
-    const o = talk(sr, r, { sec: d, who, mood, pace, soft: 0.25 });
+  talk(sr, r, { d, who = 'woman', mood = 0.6, pace = 1, phone = 0, base, soft = 0.25 }) {
+    const o = talk(sr, r, { sec: d, who, mood, pace, base, soft });
     filter(o, sr, 'high', phone ? 420 : 130, 0.8);
     if (phone) filter(filter(o, sr, 'low', 2900, 0.9), sr, 'peak', 1500, 1, 6);
     else filter(o, sr, 'highshelf', 3800, 0.7, 6);
     return drive(o, phone ? 5 : 2.2);
+  },
+  // ---- of the forest ----
+  air: (sr, r, e) => air(sr, e),
+  // one note of a gibbon: 'oo' a hoot, 'wa' long and rising, 'whoop' leaps and stays, 'sigh' falls, 'he' the quick turns of the male
+  gibbon(sr, r, { f, d, kind = 'oo' }) {
+    const w = (pts, env, bright = 0.13) => whistle(sr, pts.map(([t, q]) => [t * d, f * q]), { env, bright }); // prettier-ignore
+    if (kind === 'wa') return w([[0, 0.94], [0.45, 1.06], [1, 1.27]], [0.12, 0.2]); // prettier-ignore
+    if (kind === 'whoop') return w([[0, 1], [0.55, 1.55], [1, 1.68]], [0.09, 0.16], 0.16); // prettier-ignore
+    if (kind === 'sigh') return w([[0, 1.62], [0.2, 1.6], [1, 1.05]], [0.06, 0.4], 0.1); // prettier-ignore
+    if (kind === 'he') return w([[0, 1], [0.18, 1.5], [0.3, 1.12], [0.48, 1.56], [0.62, 1.15], [1, 0.98]], [0.05, 0.22], 0.2); // prettier-ignore
+    return w([[0, 0.96], [0.5, 1.03], [1, 0.97]], [0.05, 0.1]); // prettier-ignore
   },
   // people behind: softer, twice, a little apart
   choir(sr, r, e) {
@@ -382,5 +398,5 @@ function throat(sr, r, e, who, o) {
   return filter(d, sr, 'highshelf', 4500, 0.7, 3);
 }
 /* prettier-ignore */
-export const LEVEL = { phin: 0.24, khaen: 0.39, ranat: 0.21, thum: 0.27, khong: 0.18, khim: 0.28, pi: 0.33, saw: 0.29, violin: 0.31, khlui: 0.28, guitar: 0.31, cut: 0.45, lead: 0.23, bass: 0.32, slap: 0.31, sub: 0.29, epiano: 0.26, bell: 0.21, organ: 0.29, accordion: 0.13, melodica: 0.32, brass: 0.21, sax: 0.25, strings: 0.16, pad: 0.1, synth: 0.23, woman: 0.11, man: 0.098, choir: 0.077,
-  kick: 0.38, boom: 0.34, thud: 0.44, snare: 0.31, gated: 0.34, dusty: 0.6, rim: 0.7, clap: 0.9, hat: 0.55, open: 0.31, ride: 0.23, crash: 0.21, tom: 0.43, shaker: 0.6, tambourine: 0.5, cowbell: 0.44, conga: 0.5, timbale: 0.45, ching: 0.29, chap: 0.8, chab: 0.29, krap: 0.7, mong: 0.18, long: 0.43, taphon: 0.39, thap: 0.48, rammana: 0.48, pip: 0.21, whoosh: 0.39, crackle: 3 };
+export const LEVEL = { phin: 0.24, khaen: 0.39, ranat: 0.21, thum: 0.27, khong: 0.18, khim: 0.28, pi: 0.33, saw: 0.29, violin: 0.31, khlui: 0.28, guitar: 0.31, cut: 0.45, lead: 0.23, bass: 0.32, slap: 0.31, sub: 0.29, epiano: 0.26, bell: 0.21, organ: 0.29, accordion: 0.13, melodica: 0.32, brass: 0.21, sax: 0.25, strings: 0.16, pad: 0.1, synth: 0.23, woman: 0.11, man: 0.098, choir: 0.077, gibbon: 0.2, air: 1,
+  kick: 0.38, boom: 0.34, thud: 0.44, snare: 0.31, gated: 0.34, dusty: 0.6, rim: 0.7, clap: 0.9, hat: 0.55, open: 0.31, ride: 0.23, crash: 0.21, tom: 0.43, shaker: 0.6, tambourine: 0.5, cowbell: 0.44, conga: 0.5, timbale: 0.45, ching: 0.29, chap: 0.8, chab: 0.29, krap: 0.7, mong: 0.18, long: 0.43, taphon: 0.39, thap: 0.48, rammana: 0.48, pip: 0.21, cup: 0.5, whoosh: 0.39, crackle: 3 };

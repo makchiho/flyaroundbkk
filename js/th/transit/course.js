@@ -72,6 +72,29 @@ export class Course {
     }
     return new Course(E, N, s, h);
   }
+  // The same line, but dead straight from s = a to b, on the line through the points A and B; it swings over there and back within `blend` metres
+  straightened(a, b, [E0, N0], [E1, N1], blend) {
+    const l = Math.hypot(E1 - E0, N1 - N0),
+      u = (E1 - E0) / l,
+      v = (N1 - N0) / l,
+      E = [],
+      N = [],
+      S = [],
+      H = this.h && [],
+      p = [0, 0, 0, 0, 0],
+      put = (e, n, s, h) => (E.push(e), N.push(n), S.push(s), H?.push(h)),
+      from = a - blend - 10,
+      to = b + blend + 10;
+    for (let i = 0; i < this.n && this.s[i] < from - 2; i++) put(this.E[i], this.N[i], this.s[i], this.h?.[i]);
+    for (let k = 0, n = Math.ceil((to - from) / 10); k <= n; k++) {
+      const s = from + ((to - from) * k) / n;
+      this.at(s, p);
+      const off = ((p[0] - E0) * v - (p[1] - N0) * u) * ease(1 - Math.max(a - s, s - b, 0) / blend);
+      put(p[0] - v * off, p[1] + u * off, s, p[4]);
+    }
+    for (let i = 0; i < this.n; i++) if (this.s[i] > to + 2) put(this.E[i], this.N[i], this.s[i], this.h?.[i]);
+    return new Course(Float64Array.from(E), Float64Array.from(N), Float64Array.from(S), H && Float32Array.from(H));
+  }
   seg(s) {
     const S = this.s;
     let i = this.last;

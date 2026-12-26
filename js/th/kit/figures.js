@@ -141,7 +141,7 @@ function hand(g, k, bend = 0.2, side = 1, thumb = 1) {
   g.pop();
 }
 const INK = {
-  gold: { skin: ['gold', undefined, {}], robe: ['gold', undefined, {}], hair: ['gold', undefined, {}] },
+  gold: { skin: ['gilt', undefined, {}], robe: ['gilt', undefined, { age: 0.3 }], hair: ['gilt', undefined, { age: 0.35 }] },
   bronze: { skin: ['bronze', 0x7a5a30, {}], robe: ['bronze', 0x6a4c28, {}], hair: ['bronze', 0x54401f, {}] },
   stone: { skin: ['sandstone', 0xa8977f, { age: 0.8 }], robe: ['sandstone', 0x9c8a73, { age: 0.8 }], hair: ['sandstone', 0x8d7c66, { age: 0.9 }] },
   white: { skin: ['wash', 0xf5f2ea, { age: 0.12 }], robe: ['wash', 0xf2eee4, { age: 0.15 }], hair: ['wash', 0xefeade, { age: 0.15 }] },

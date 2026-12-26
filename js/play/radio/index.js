@@ -3,12 +3,13 @@
 // turning knob, and behind the mountains they come in worse.
 //
 //   on(where, { x, y, z })   where: 'car' (default), 'phone', 'stall' (a place in the world); off()
-//   next(1 | -1), tune(i)    turn the knob;   volume(0..1);   playing;   where
+//   next(1 | -1), tune(i)    turn the knob; i: number in `list`, or an id;   volume(0..1);   playing;   where
 //   now()                    { station, th, at, title, titleTh, by, byTh, talk } or null
-//   list                     [{ id, th, name, kind, at, home }]
+//   list, station            [{ id, th, name, kind, at, home, gift }] what the dial has now, and which of them is chosen
+//   given(ids)               the stations that stories have given (book.s.radio): only then they stand on the dial. true if one is new
 //   strong                   0..1 how well it comes in here
 import { clock } from '../online/clock.js';
-import { list } from './list.js';
+import { list, dial } from './list.js';
 const { max, min, random } = Math;
 const AHEAD = 4; // seconds that lie ready
 const all = new Set(); // every receiver there is; a piece knows by its number for whom it is
@@ -18,10 +19,10 @@ export class Radio {
     Object.assign(this, {
       desk,
       alive,
-      list,
+      list: dial(),
+      station: 1, // in this.list
       playing: false,
       where: 'car',
-      station: 1,
       loud: 0.7,
       strong: 1,
       run: 0,
@@ -49,11 +50,29 @@ export class Radio {
     this.desk.worker?.postMessage({ radio: { station: -1, run: this.run } });
     this.song = null;
   }
+  given(ids = []) {
+    const now = dial(ids),
+      first = !this.book; // what is written in the book from last time is no news
+    this.book = true;
+    if (now.length === this.list.length && now.every((s, i) => s === this.list[i])) return false;
+    const was = this.list[this.station],
+      fresh = now.filter((s) => !this.list.includes(s));
+    this.list = now;
+    // one goes on hearing what one heard; a set that is off opens on the gift, if it has just been given
+    const heir = now.find((s) => s.instead === was.id),
+      to = !this.playing && !first && fresh.length ? fresh[fresh.length - 1] : now.includes(was) ? was : heir;
+    this.station = Math.max(0, now.indexOf(to));
+    if (heir && this.playing && !now.includes(was)) this.wake();
+    return fresh.length > 0;
+  }
   next(d = 1) {
     this.tune(this.station + (d < 0 ? -1 : 1));
   }
   tune(i) {
-    const n = list.length;
+    const asked = typeof i === 'string';
+    if (asked) i = this.list.findIndex((s) => s.id === i);
+    if (i < 0 && asked) return;
+    const n = this.list.length;
     this.station = ((i % n) + n) % n;
     if (!this.playing || this.held || !this.ready()) return;
     this.hiss(0.9);
@@ -65,7 +84,7 @@ export class Radio {
   }
   now() {
     if (!this.playing) return null;
-    const s = list[this.station];
+    const s = this.list[this.station];
     return {
       station: s.name,
       th: s.th,
@@ -169,7 +188,7 @@ export class Radio {
     this.desk.listeners.radio = (m) => all.forEach((r) => r.take(m));
     worker.postMessage({ radio: { ...this.wish(at), run: this.run, ahead: AHEAD } });
   }
-  wish = (time) => ({ station: this.station, time });
+  wish = (time) => ({ station: list.indexOf(this.list[this.station]), time });
   take({ radio, n, time, ch, song }) {
     if (radio !== this.run || !this.playing || !this.chain) return;
     const { ctx } = this.desk,
@@ -232,7 +251,7 @@ export class Radio {
     if (this.end && Math.abs(clock.time() - this.from - (ctx.currentTime - this.t0)) > 1.5) return this.begin(0.9);
     if ((this.next1 -= dt) > 0) return;
     this.next1 = 0.5;
-    const s = list[this.station],
+    const s = this.list[this.station],
       home = s.home === this.region || s.home === 'central' ? 1 : 0.8,
       hills = max(0, min(1, (this.relief - 90) / 420)),
       t = clock.time(),
