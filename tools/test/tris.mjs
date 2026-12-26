@@ -56,14 +56,15 @@ R.renderBufferDirect = (c, s, g, m, o, k) => {
   q[0] += count(g, o, k);
   q[1]++;
 };
+// no card answers here whether water is in sight: for the first 30 frames it is, wherever its outline is in the picture
+let water = !still;
+R.getContext().getQueryParameter = () => water;
 const frames = [],
   say = (n) => Math.round(n).toLocaleString('en').padStart(11),
   dir = new THREE.Vector3().subVectors(C.t, E.camera.position).setY(0).normalize();
 for (let i = 0; i < (still ? 1 : 120); i++) {
   T = {};
-  // no card answers here, so the first frames are told that there is water
-  if (!still)
-    E.mirrorAt('tris', i < 5 && E.Q.mirror ? { x: E.camera.position.x, z: E.camera.position.z, r: 1, y: E.WL } : undefined);
+  water = !still && i < 30;
   if (still) E.frame(0, C.t, C.d);
   else {
     C.t.addScaledVector(dir, speed / 30);
@@ -72,13 +73,15 @@ for (let i = 0; i < (still ? 1 : 120); i++) {
   }
   frames.push(T);
 }
-// the mirror is in the first frames only; the figures of the rest begin after that
-const run = still ? frames : frames.slice(30),
+// the figures of the rest begin when the mirror has gone (it stays for a dozen frames after the last water)
+const run = still ? frames : frames.slice(50),
   sum = (T, w) => Object.entries(T).reduce((s, [k, q]) => (kind(k.split(' ')[0]) === w ? [s[0] + q[0], s[1] + q[1]] : s), [0, 0]);
 console.log('            triangles  calls   (worst frame)');
+const some = frames.filter((T) => sum(T, 'mirror')[1]),
+  drawn = some.length ? some : [{}]; // slower settings draw it every other frame only
 let total = [0, 0];
 for (const w of ['main', 'shadow', 'mirror']) {
-  const l = (w === 'mirror' ? frames.slice(0, 5) : run).map((T) => sum(T, w)),
+  const l = (w === 'mirror' ? drawn : run).map((T) => sum(T, w)),
     mean = [0, 1].map((j) => l.reduce((n, q) => n + q[j], 0) / l.length);
   console.log(w.padEnd(9), say(mean[0]), String(Math.round(mean[1])).padStart(6), `  (${say(Math.max(...l.map((q) => q[0]))).trim()} in ${Math.max(...l.map((q) => q[1]))} calls)`); // prettier-ignore
   total = total.map((n, j) => n + mean[j]);
@@ -88,7 +91,7 @@ for (const w of ['main', 'shadow', 'mirror']) {
 const by = {};
 for (const [l, only] of [
   [run, (w) => w !== 'mirror'],
-  [still ? [] : frames.slice(0, 5), (w) => w === 'mirror'],
+  [still ? [] : drawn, (w) => w === 'mirror'],
 ])
   // prettier-ignore
   for (const T of l)
@@ -100,4 +103,12 @@ for (const [l, only] of [
     }
 const L = Object.entries(by).sort((a, b) => b[1][0] - a[1][0]);
 for (const [k, [n, d]] of a.includes('--all') ? L : L.slice(0, 40)) console.log(say(n), d.toFixed(1).padStart(6), k);
+// the frame with the most shadow: a hitch, if it is much more than the slice of js/shadows.js
+const top = run.reduce((a, T) => (sum(T, 'shadow')[0] > sum(a, 'shadow')[0] ? T : a));
+console.log('the frame with the most shadow:');
+for (const [k, [n, d]] of Object.entries(top)
+  .filter(([k]) => k.startsWith('shadow'))
+  .sort((a, b) => b[1][0] - a[1][0])
+  .slice(0, 12))
+  console.log(say(n), String(d).padStart(6), k);
 process.exit(0);
