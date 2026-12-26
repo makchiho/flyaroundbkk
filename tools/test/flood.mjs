@@ -1,10 +1,11 @@
-// Where can one get to on foot from a place, step by step like walk.js but without climbing? flood(x, z, reach) -> { cells: [[x, z, y], ...], edges }
+// Where can one get to on foot from a place, step by step like walk.js but without climbing? flood(x, z, reach) -> { cells: [[x, z, y], ...], edges, where: they are }
 import * as solid from '../../js/play/solid.js';
 export function flood(x0, z0, reach, { d = 0.4, y = solid.ground(x0, z0, 0.5).y, most = 3e6 } = {}) {
   const seen = new Set(),
     key = (i, j, y) => i + ',' + j + ',' + Math.round(y / 0.5),
     todo = [[0, 0, y]];
   let edges = 0; // drops of more than a metre
+  const where = [];
   seen.add(key(0, 0, y));
   for (let n = 0; n < todo.length && n < most; n++) {
     const [i, j, y] = todo[n];
@@ -32,6 +33,7 @@ export function flood(x0, z0, reach, { d = 0.4, y = solid.ground(x0, z0, 0.5).y,
       if (h === null) continue;
       if (y - h > 1.2) {
         edges++;
+        where.push([x, z, y]);
         continue;
       }
       const k = key(i + a, j + b, h);
@@ -40,7 +42,7 @@ export function flood(x0, z0, reach, { d = 0.4, y = solid.ground(x0, z0, 0.5).y,
       todo.push([i + a, j + b, h]);
     }
   }
-  return { cells: todo.map(([i, j, y]) => [x0 + i * d, z0 + j * d, y]), edges };
+  return { cells: todo.map(([i, j, y]) => [x0 + i * d, z0 + j * d, y]), edges, where };
 }
 /** a plan of it in letters, north up: . ground, 1-9 tenths of a metre, A 1 m, B 2 m ...; blank: not reached */
 export function plan(cells, x0, z0, r, step) {

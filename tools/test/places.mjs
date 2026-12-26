@@ -33,9 +33,14 @@ if (site) {
   const { pavement } = await import('../../js/play/walk.js'),
     from = solid.push(X, Z, 0.3, solid.ground(X, Z, 0.5).y + 0.5, 1.2)[2] ? pavement(X, Z) : { x: X, z: Z }; // else in a wall
   console.log('from', Math.round(from.x), Math.round(from.z));
-  const { cells, edges } = flood(from.x, from.z, reach);
+  const { cells, edges, where } = flood(from.x, from.z, reach),
+    drops = new Map();
+  for (const [x, z, y] of where) {
+    const k = [x, z].map((v) => Math.round(v / 6) * 6).join(' ') + ' at ' + y.toFixed(1);
+    drops.set(k, (drops.get(k) || 0) + 1);
+  }
   console.log(plan(cells, X, Z, reach, step));
-  console.log(cells.length * 0.16, 'm2', edges, 'edges');
+  console.log(cells.length * 0.16, 'm2', edges, 'edges', [...drops].map(([k, n]) => k + ' x' + n).join(', '));
 } else {
   const area = (cells, f) => cells.filter(f).length * 0.16;
   await around(1115, 18, 140);
