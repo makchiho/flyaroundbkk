@@ -53,7 +53,8 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
   C.lines = C.lines.filter((l) => !l.h);
   for (const l of C.lines) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
   for (let b = 0; b < boxes.length; b += 7) {
-    g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4]);
+    // a house that stands alone has its fence 1.1 m from the road, at most 5.5 m from its walls (js/mod/signs.js)
+    g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 6] === 1 ? 5 : 0);
     if (boxes[b + 6] === 7) C.temples.push([boxes[b], boxes[b + 1]]);
   }
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);

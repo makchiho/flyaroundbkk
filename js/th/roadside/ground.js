@@ -5,7 +5,7 @@ export class Ground {
   constructor(half, cover, shut) {
     this.half = half;
     this.N = Math.round(half * 2);
-    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide
     this.cover = cover;
     this.n = cover ? Math.sqrt(cover.length) : 0;
     this.shut = shut;
@@ -17,23 +17,28 @@ export class Ground {
       for (let i = Math.max(0, Math.floor(x0 + half)); i <= Math.min(N - 1, Math.ceil(x1 + half)); i++)
         f(j * N + i, i + 0.5 - half, j + 0.5 - half);
   }
-  road(ax, ay, bx, by, r) {
-    const l = Math.hypot(bx - ax, by - ay) || 1,
+  road(ax, ay, bx, by, half) {
+    const r = half + 1,
+      l = Math.hypot(bx - ax, by - ay) || 1,
       ux = (bx - ax) / l,
       uy = (by - ay) / l;
     this.each(Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r, (k, x, y) => {
       const t = Math.max(0, Math.min(l, (x - ax) * ux + (y - ay) * uy));
-      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= 1;
+      const q = (x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2;
+      if (q < r * r) this.plan[k] |= q < half * half ? 1 : 8;
     });
   }
-  house(x, y, L, W, a) {
+  // yard: as far out from its walls the ground is the house's own, up to the edge of a road
+  house(x, y, L, W, a, yard = 0) {
     const c = Math.cos(a),
       s = Math.sin(a),
-      r = Math.hypot(L, W) / 2 + 1;
+      r = Math.hypot(L, W) / 2 + 1 + yard;
     this.each(x - r, y - r, x + r, y + r, (k, px, py) => {
       const u = px - x,
         v = py - y;
-      if (Math.abs(u * c + v * s) < L / 2 + 0.4 && Math.abs(v * c - u * s) < W / 2 + 0.4) this.plan[k] |= 2;
+      const out = Math.max(Math.abs(u * c + v * s) - L / 2, Math.abs(v * c - u * s) - W / 2);
+      if (out < 0.4) this.plan[k] |= 2;
+      else if (out < yard && !(this.plan[k] & 9)) this.plan[k] |= 4;
     });
   }
   wall(ax, ay, bx, by) {
@@ -44,11 +49,11 @@ export class Ground {
       this.each(x - 0.5, y - 0.5, x + 0.2, y + 0.2, (k) => (this.plan[k] |= 2));
     }
   }
-  // 0 nothing, 1 road, 2 house, -1 outside the cell
+  // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell
   look(x, y) {
     const i = Math.floor(x + this.half),
       j = Math.floor(y + this.half);
-    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i];
+    return i < 0 || j < 0 || i >= this.N || j >= this.N ? -1 : this.plan[j * this.N + i] & 7;
   }
   land(x, y) {
     if (!this.n) return 6;

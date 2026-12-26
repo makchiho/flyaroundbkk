@@ -142,7 +142,8 @@ export function shapes(names, kinds, rows, ROW) {
   };
 }
 /** Moves them by x, z and on to the heights H of their things */
-export function lift({ posts, boxes, postOf, boxOf }, x, z, H) {
+// x, z: the middle of the cell; half: how far its things reach from there
+export function lift({ posts, boxes, postOf, boxOf }, x, z, H, half) {
   for (let i = 0, o = 0; i < postOf.length; i++, o += 5) {
     posts[o] += x;
     posts[o + 1] += z;
@@ -155,5 +156,5 @@ export function lift({ posts, boxes, postOf, boxOf }, x, z, H) {
     boxes[o + 5] += H[boxOf[i]];
     boxes[o + 6] += H[boxOf[i]];
   }
-  return { posts, boxes };
+  return { posts, boxes, box: [x - half, 0, z - half, x + half, 0, z + half] };
 }

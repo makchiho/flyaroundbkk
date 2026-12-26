@@ -24,6 +24,7 @@ const { ROW } = pile,
   waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
   done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
 let ready = false,
+  wanted = true, // a cell near the eye still waits
   busy = 0;
 export const stats = { cells: 0, ms: 0, worker: 0 };
 
@@ -62,7 +63,9 @@ export function update(eye) {
   signals.update(eye);
   stalls.update();
   fumes.update(eye);
-  if (busy || !waiting.size || alt() > 1200) return;
+  if (busy) return;
+  wanted = false;
+  if (!waiting.size || alt() > 1200) return;
   let best = null,
     near = REACH();
   const town = near * 0.7; // Bangkok is dense, and has a haze of roofs between
@@ -72,6 +75,7 @@ export function update(eye) {
       [near, best] = [d, k];
   }
   if (!best) return;
+  wanted = true;
   const [cell, D] = waiting.get(best);
   waiting.delete(best);
   busy++;
@@ -88,7 +92,7 @@ async function furnish(cell, D) {
   if (!there(cell)) return;
   // from the middle of the cell to the scene, and down on to the ground: a slice at a time
   const n = K.length,
-    SLICE = 220,
+    SLICE = 16, // few, as each may ask for the height of the ground three times
     H = new Float32Array(n);
   const high = cell.wild ? cutLand : () => 0; // Bangkok is level
   await slices(n, SLICE, (i) => {
@@ -124,7 +128,7 @@ async function furnish(cell, D) {
     name = '@road ' + key;
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   pile.set(key, { kinds: K, rows, blocks });
-  later(() => there(cell) && solid.add(name, lift(hard, ox, oz, H)));
+  later(() => there(cell) && solid.add(name, lift(hard, ox, oz, H, S / 2 + 30)));
   if (lamps.length) {
     for (let i = 0; i < lamps.length; i += 4) {
       const x = lamps[i] + ox,
@@ -205,3 +209,7 @@ function string(cell, wires) {
   }
 }
 export { stalls };
+
+// for tests and pictures: set up, and nothing under way or wanted near the eye
+export const isReady = () => ready,
+  idle = () => ready && !busy && !wanted;

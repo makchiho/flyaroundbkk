@@ -105,6 +105,17 @@ export function street(C, l) {
         [px, py, a] = l.beside(s, side, off);
       // what belongs to a house or a shop needs one behind it
       if (!g.home(px, py, a, 17) && !D.is(q < food ? 0.4 : 0.06)) continue;
+      if ([1.4, 2.2].some((d) => g.look(...l.at(s, side * (l.half + d))) & 4)) {
+        // the fence of a house: a narrow strip is left before it
+        const [nx, ny, b] = l.beside(s, side, l.half + 0.55);
+        if (q > 0.62) continue;
+        if (q < 0.3) g.claim(nx, ny, 0.4, 0.8) && put('scooter', nx, ny, b + (D.is(0.5) ? Math.PI : 0), { col: D.pick(PAINT) });
+        else if (!g.claim(nx, ny, 0.4)) continue;
+        else if (q < 0.42) put('bin', nx, ny, b, { col: D.pick([0x2f8f5c, 0x2f8f5c, 0xf2c21c, 0x2f6ea8]) });
+        else if (q < 0.5) put('trash', nx, ny, b);
+        else put('planter', nx, ny, D() * 6, { col: D.pick(BLOOM), size: D.in(0.6, 0.85) });
+        continue;
+      }
       if (q < food) {
         // carts come in twos and threes, a table beside them
         const n = 1 + Math.floor(D() * 3.2);
