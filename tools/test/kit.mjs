@@ -1,0 +1,110 @@
+// The building kit of the places without a browser: every form at every level is whole, faces outwards and closes its frames; doors are open, walls are not.
+//   node tools/test/kit.mjs
+import { Shape } from '../../js/th/kit/mesh.js';
+import { solids } from '../../js/th/kit/solids.js';
+import { site } from '../../js/th/site.js';
+import * as H from '../../js/th/kit/halls.js';
+import * as C from '../../js/th/kit/chedi.js';
+import * as K from '../../js/th/kit/parts.js';
+import * as R from '../../js/th/kit/ruins.js';
+import * as F from '../../js/th/kit/figures.js';
+import * as U from '../../js/th/kit/houses.js';
+import * as T from '../../js/th/kit/town.js';
+import { roof } from '../../js/th/kit/roof.js';
+let bad = 0;
+const check = (ok, ...what) => {
+  if (!ok) bad++;
+  if (!ok || process.argv.includes('-v')) console.log(ok ? 'ok  ' : 'BAD ', ...what);
+};
+const each = (list, f) => Object.fromEntries(list.map((k) => [k, (g) => f(g, k)]));
+const forms = {
+  ...each(['chedi', 'lanna', 'lotusBud', 'prang', 'that', 'srivijaya'], (g, k) => C[k](g, 20)),
+  ...each(['central', 'lanna', 'isan', 'south', 'plain'], (g, style) => roof(g, { style, w: 12, l: 22, y: 4 })),
+  ...each(['earth', 'meditation', 'standing', 'walking', 'reclining'], (g, pose) => F.buddha(g, 3, { pose })),
+  ...each(['singha', 'elephant', 'yaksha'], (g, k) => F[k](g, 3)),
+  ...each(['sema', 'bells', 'drum', 'belfry', 'lantern', 'tung', 'flag', 'lampPost', 'jar', 'pot', 'bench', 'spiritHouse', 'library', 'props', 'well'], (g, k) => K[k](g)),
+  ...each(['shed', 'stall', 'barn', 'kalae', 'stilt', 'shophouse'], (g, k) => U[k](g)),
+  ...each(['clockTower', 'boat', 'pedestal'], (g, k) => T[k](g, k === 'pedestal' ? 3 : 9)),
+  truss: (g) => T.truss(g, 24),
+  jetty: (g) => T.jetty(g, [[0, 0], [0, 12]], 1, 2, { rail: 1 }),
+  ruin: (g) => (R.ruinWall(g, 12, 4), R.stump(g, 0.5, 2), R.rubble(g, 3), R.base(g, 6, 6, 1)),
+}; // prettier-ignore
+for (const name in forms)
+  for (const level of [0, 1, 2]) {
+    const g = new Shape(level);
+    forms[name](g);
+    let whole = g.i > 0, inside = 0; // prettier-ignore
+    for (let i = 0; i < g.n * 3; i++) if (!Number.isFinite(g.P[i])) whole = false;
+    for (let i = 0; i < g.i; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => g.P.subarray(g.I[i + k] * 3, g.I[i + k] * 3 + 3)),
+        u = [0, 1, 2].map((k) => b[k] - a[k]), v = [0, 1, 2].map((k) => c[k] - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; // prettier-ignore
+      let s = 0;
+      for (let k = 0; k < 3; k++) for (let e = 0; e < 3; e++) s += (n[e] * g.N[g.I[i + k] * 4 + e]) / 127;
+      if (s < -1e-3) inside++;
+    }
+    check(whole, name, level, 'is empty or not finite');
+    check(!g.st.length, name, level, 'push without pop');
+    check(inside < g.tris * 0.01 + 1, name, level, inside, 'of', g.tris, 'faces look inwards');
+  }
+// ---- what is in the way ----
+const hits = (s, x0, z0, x1, z1, y0, y1) => {
+  let n = 0;
+  for (let i = 0; i < s.walls.length; i += 6) {
+    const [ax, az, bx, bz, lo, hi] = s.walls.subarray(i, i + 6);
+    if (hi <= y0 || lo >= y1) continue;
+    const d = (x1 - x0) * (bz - az) - (z1 - z0) * (bx - ax);
+    if (Math.abs(d) < 1e-9) continue;
+    const t = ((ax - x0) * (bz - az) - (az - z0) * (bx - ax)) / d, u = ((ax - x0) * (z1 - z0) - (az - z0) * (x1 - x0)) / d; // prettier-ignore
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) n++;
+  }
+  return n;
+};
+const of = (name, f) => {
+  const g = new Shape(1);
+  f(g);
+  const t = performance.now(), s = solids(g); // prettier-ignore
+  check(
+    true,
+    name,
+    g.tris,
+    'triangles',
+    s.walls.length / 6,
+    'walls',
+    s.floors.length / 9,
+    'floors',
+    (performance.now() - t).toFixed(0),
+    'ms',
+  );
+  return s;
+};
+for (const [style, w, l] of [
+  ['lanna', 11, 24],
+  ['central', 10, 22],
+  ['south', 10, 22],
+]) {
+  // prettier-ignore
+  const s = of('hall ' + style, (g) => H.hall(g, { style, w, l, floor: 1.2 }));
+  check(!hits(s, 0, 11, 0, 4, 1.65, 2.9), style, 'its door is open');
+  check(!hits(s, -0.6, 11, -0.6, 4, 1.65, 2.9), style, 'its door is wide');
+  check(hits(s, 3.2, 11, 3.2, 4, 1.65, 2.9), style, 'its front wall holds');
+  check(hits(s, 2.5, 0, 9, 0, 1.65, 2.9), style, 'its side wall holds');
+}
+let s = of('gate', (g) => K.gate(g, 3, 9, { kind: 'lanna' }));
+check(!hits(s, 0, 5, 0, -5, 0.45, 1.7), 'one can walk through a gate');
+check(hits(s, 2.2, 5, 2.2, -5, 0.45, 1.7), 'but not through its side');
+s = of('ruin', (g) => R.ruinWall(g, 12, 4, 0.9, { holes: [{ x: 0, y: 0, w: 1.9, h: 3.4, arch: 1 }] }));
+check(!hits(s, 0, 2, 0, -2, 0.45, 1.7), 'the doorway of a ruin');
+check(hits(s, 3, 2, 3, -2, 0.45, 1.7), 'the wall of a ruin');
+s = of('chedi', (g) => C.chedi(g, 20));
+check(hits(s, 0, 14, 0, 0, 0.45, 1.7), 'a chedi is solid');
+s = of('naga stair', (g) => K.nagaStair(g, 40, 4));
+check(hits(s, 0, -4, 5, -4, 2.45, 3.2), 'the rail of a stair holds');
+for (const k of ['prang', 'lanna', 'srivijaya']) of(k, (g) => C[k](g, 22));
+// ---- where it stands ----
+for (const yaw of [0, 33, 90, 270]) {
+  const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore
+  check(Math.hypot(x - 12, z + 30) < 1e-6, 'there and back', yaw);
+  check(Math.hypot(E1 - q.E - 10 * Math.sin(a), N1 - q.N - 10 * Math.cos(a)) < 1e-6, 'yaw is a compass bearing', yaw);
+}
+console.log(bad ? bad + ' faults' : 'all well');
+process.exit(bad ? 1 : 0);

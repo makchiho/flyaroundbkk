@@ -8,6 +8,9 @@ import * as lens from '../mod/lens.js';
 import { COMMON } from '../glsl.js';
 import { later, runJobs, hooks } from '../hooks.js';
 import { land, KIND } from '../land/index.js';
+import { O, geo } from '../land/frame.js';
+import { dayOf } from './almanac.js';
+import { HOUSE_DAY } from './index.js';
 const P = new URLSearchParams(location.search),
   keen = !P.has('live');
 Object.assign(E.Q, { shadow: 1024, tier: 1, keen, mirror: false });
@@ -280,8 +283,34 @@ window.view = async ({
   ahead.set(Math.sin(yaw * R) * Math.cos(pitch * R), Math.sin(pitch * R), -Math.cos(yaw * R) * Math.cos(pitch * R));
   c.lookAt(eye.clone().add(ahead));
   if (w) weather.set(w, 0);
-  weather.test?.(o);
+  // the rest: a real place and day, and what the weather is to be whatever the climate says
+  const { lon, lat, day, storms, ...f } = o;
+  const [Ex, Nx] = lon ? geo(lon, lat) : [0, 0];
+  O.x = Ex;
+  O.z = -Nx;
+  E.setDay(day ? dayOf(...day) : HOUSE_DAY);
   if (hour !== undefined) E.setHour(hour);
+  for (const k in weather.force) delete weather.force[k];
+  if (storms)
+    f.storms = storms.map((q, i) => {
+      const s = {
+        east: 0,
+        north: 20000,
+        r: 5000,
+        top: 12000,
+        grown: 1,
+        rain: 1,
+        anvil: 1,
+        bolts: 0,
+        lean: [0.3, 0.1],
+        id: 0.37 * (i + 1),
+        k: [i, 1, 1],
+        ...q,
+      };
+      return { ...s, E: Ex + x + s.east, N: Nx - z + s.north, dist: Math.hypot(s.east, s.north) };
+    });
+  Object.assign(weather.force, f);
+  if (w === 'live') weather.set(w, 0);
   for (let i = 0; i < 4; i++) runJobs(50, c.position);
   for (let i = 0; i < frames; i++) step(i ? 0 : 0.016);
   await new Promise((r) => setTimeout(r, 0));

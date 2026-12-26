@@ -235,7 +235,7 @@ function louvre(g, s, w, h, colour) {
 }
 // behind an open front: floor, lit back wall, shelves with goods
 function shopInside(g, w, d, h, seed, goods) {
-  g.push();
+  g.push().lit(1); // the lamps are on in the evening
   g.ink('tiles', [0xc8b89a, 0x9a4a3a, 0xb8c4c0][seed % 3], { age: 0.3 }).quad(
     [-w / 2, 0.01, 0],
     [w / 2, 0.01, 0],

@@ -119,7 +119,15 @@ const skinOf = (S, sq = 2.3) => {
     return [c * e * a, y, z + s * e * b];
   };
 };
-// a hand of four fingers and a thumb: from the wrist at 0, 0, 0 along -y, its palm towards -z
+// turns the frame so that a hand's fingers point along f and its palm faces p
+function aim(g, f, p) {
+  const u = (v) => { const l = hypot(...v); return v.map((q) => q / l); }, F = u(f), k = F[0] * p[0] + F[1] * p[1] + F[2] * p[2], P = u(p.map((q, i) => q - k * F[i])), X = [F[1] * P[2] - F[2] * P[1], F[2] * P[0] - F[0] * P[2], F[0] * P[1] - F[1] * P[0]], m = g.m; // prettier-ignore
+  g.m = [X, F.map((q) => -q), P.map((q) => -q)].flatMap((v) => [0, 1, 2].map((i) => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2])).concat(m.slice(9)); // prettier-ignore
+  return g;
+}
+// five toes of one length, as the canon has it: across x, along z, from z0
+const toes = (g, z0, y, r = 0.0058) => { if (g.shows(r * 1.5)) for (let i = -2; i < 3; i++) g.tube([[i * r * 1.9, y, z0 - r * 2, r], [i * r * 1.9, y, z0 + r * 2, r], [i * r * 1.9, y, z0 + r * 3.4, r * 0.8], [i * r * 1.9, y, z0 + r * 4, r * 0.2]], 6); }; // prettier-ignore
+// a left hand (side -1: a right one) of four fingers and a thumb: from the wrist at 0, 0, 0 along -y, its palm towards -z
 function hand(g, k, bend = 0.2, side = 1, thumb = 1) {
   g.push().size(side * k, k, k);
   g.tube([[0, 0, 0, 0.028], [0, -0.05, 0.006, 0.04], [0, -0.1, 0.006, 0.043], [0, -0.13, 0, 0.036]], 7, { flat: 0.5 }); // prettier-ignore
@@ -152,9 +160,13 @@ const inks = (skin, robe, o = {}) => {
   };
 };
 /** An image of the Buddha, h metres high to the crown of the head (the flame comes on top).
- *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (both hands raised? o.hands), 'walking' (as at Sukhothai),
+ *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
  *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder */
-export function buddha(g, h, { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, o } = {}) {
+export function buddha(
+  g,
+  h,
+  { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, o } = {},
+) {
   const ink = inks(skin, undefined, o);
   g.push();
   if (base) {
@@ -166,7 +178,7 @@ export function buddha(g, h, { pose = 'earth', skin = 'gold', robe, manner = 'su
   g.size(h);
   if (pose === 'earth' || pose === 'meditation') seated(g, ink, pose, { robe, manner, flame, eyes });
   else if (pose === 'reclining') reclining(g, ink, { manner, flame, eyes });
-  else upright(g, ink, pose, { robe, manner, flame, eyes });
+  else upright(g, ink, pose, { robe, manner, flame, eyes, hands });
   return g.pop();
 }
 /** a throne of lotus petals w wide, d deep, h high */
@@ -179,14 +191,13 @@ export function throne(g, w, d, h, { o, mat = 'gold' } = {}) {
 const TORSO = [[0.06, 0.21, 0.15, -0.05], [0.12, 0.185, 0.14, -0.045], [0.2, 0.152, 0.112, -0.04], [0.28, 0.146, 0.104, -0.035], [0.37, 0.168, 0.114, -0.03], [0.46, 0.202, 0.124, -0.026], [0.54, 0.222, 0.122, -0.028], [0.6, 0.216, 0.104, -0.034], [0.64, 0.17, 0.082, -0.036], [0.664, 0.1, 0.068, -0.034], [0.69, 0.064, 0.06, -0.028], [0.74, 0.058, 0.057, -0.02]]; // prettier-ignore
 // the robe: its edge from the left shoulder under the right arm, and the folded cloth over the left shoulder
 function robeOver(g, ink, S, robe, y0, dy = 0) {
-  const f = skinOf(S, 2.3), up = (y) => (y - S[0][0]) / (S[S.length - 1][0] - S[0][0]); // prettier-ignore
+  const f = skinOf(S, 2.3);
   // turning u so that it starts at the front: u = .5 is the back
-  const p = (a, y, o) => { const u = ((a % 1) + 1) % 1, v0 = 0.02; let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; f(u, m)[1] < y ? (lo = m) : (hi = m); } const q = f(u, max(v0, lo)), r = hypot(q[0], q[2] + 0.03) || 1; return [q[0] * (1 + o / r), q[1] + dy, (q[2] + 0.03) * (1 + o / r) - 0.03]; }; // prettier-ignore
-  void up;
+  const p = (a, y, o) => { const u = ((-a % 1) + 1) % 1, v0 = 0.02; let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; f(u, m)[1] < y ? (lo = m) : (hi = m); } const q = f(u, max(v0, lo)), r = hypot(q[0], q[2] + 0.03) || 1; return [q[0] * (1 + o / r), q[1] + dy, (q[2] + 0.03) * (1 + o / r) - 0.03]; }; // prettier-ignore
   ink(g, 'robe');
   if (robe) g.ink('cloth', robe, { glow: 0.6 });
-  // the band that hangs over the left shoulder down to the navel. In front u = 0, the figure's left is at +x: u = -.25
-  g.sheet((u, v) => p(-0.115 - 0.028 + (0.5 - u) * 0.075 + 0.02 * v, y0 + (0.632 - y0) * v, 0.011), 3, 9, { thick: 0.004 });
+  // the band that hangs over the left shoulder down to the navel. In front a = 0, the figure's left, at +x, is a = -.25
+  g.sheet((u, v) => p(-0.115 - 0.028 + (u - 0.5) * 0.075 + 0.02 * v, y0 + (0.632 - y0) * v, 0.011), 3, 9, { thick: 0.004 });
   if (!g.shows(0.02)) return;
   const L = [];
   for (let i = 0; i <= 14; i++) {
@@ -199,7 +210,7 @@ function seated(g, ink, pose, o) {
   ink(g, 'skin');
   g.sheet(skinOf(TORSO), 22, 16, { wrap: true });
   // the legs lie one on the other, soles up
-  g.both((g) => g.tube([[0.08, 0.1, -0.06, 0.115], [0.24, 0.098, 0.05, 0.108], [0.36, 0.088, 0.14, 0.088], [0.425, 0.078, 0.2, 0.07]], 10, { smooth: 3 })); // prettier-ignore
+  g.both((g) => g.tube([[0.0, 0.1, -0.05, 0.07], [0.09, 0.1, -0.045, 0.113], [0.24, 0.098, 0.05, 0.108], [0.36, 0.088, 0.14, 0.088], [0.425, 0.078, 0.2, 0.07]], 10, { smooth: 3 })); // prettier-ignore
   g.tube([[0.43, 0.072, 0.19, 0.068], [0.33, 0.052, 0.27, 0.062], [0.14, 0.046, 0.33, 0.052], [-0.05, 0.05, 0.33, 0.044], [-0.17, 0.052, 0.3, 0.04]], 9, { smooth: 3 }); // prettier-ignore
   g.tube([[-0.43, 0.08, 0.19, 0.068], [-0.34, 0.098, 0.265, 0.064], [-0.16, 0.122, 0.305, 0.056], [0.04, 0.142, 0.285, 0.046], [0.16, 0.152, 0.245, 0.04]], 9, { smooth: 3 }); // prettier-ignore
   g.tube(
@@ -216,23 +227,21 @@ function seated(g, ink, pose, o) {
   ink(g, 'robe');
   g.sheet((u, v) => [(u - 0.5) * (0.2 + 0.14 * (1 - v)), 0.004 + 0.075 * v, 0.355 + 0.05 * (1 - v) * sin(PI * u) + 0.005 * sin(u * 20)], 8, 3); // prettier-ignore
   ink(g, 'skin');
-  const arm = [[0.19, 0.61, -0.036, 0.058], [0.248, 0.575, -0.036, 0.058], [0.287, 0.49, -0.044, 0.051], [0.302, 0.4, -0.03, 0.045]]; // prettier-ignore
+  const arm = [[0.1, 0.598, -0.036, 0.03], [0.168, 0.598, -0.036, 0.052], [0.234, 0.572, -0.037, 0.0575], [0.281, 0.49, -0.044, 0.051], [0.3, 0.4, -0.03, 0.045]]; // prettier-ignore
   if (pose === 'earth') {
-    g.push().size(-1, 1, 1).tube([...arm, [0.318, 0.33, 0.03, 0.042], [0.334, 0.26, 0.12, 0.034], [0.34, 0.215, 0.185, 0.026]], 9, { smooth: 3 }); // prettier-ignore
-    g.move(0.34, 0.22, 0.186).tilt(-14).turn(180);
-    hand(g, 0.92, -0.2, -1);
-    g.pop();
-  } else g.push().size(-1, 1, 1).tube([...arm, [0.262, 0.29, 0.05, 0.041], [0.16, 0.226, 0.15, 0.033], [0.08, 0.212, 0.2, 0.026]], 9, { smooth: 3 }).pop(); // prettier-ignore
-  g.tube([...arm, [0.262, 0.29, 0.05, 0.041], [0.16, 0.22, 0.15, 0.033], [0.075, 0.202, 0.19, 0.026]], 9, { smooth: 3 }); // prettier-ignore
-  // the left hand lies open in the lap
-  g.push().move(0.09, 0.204, 0.195).turn(0).roll(-90).turn(90);
-  hand(g, 0.95, 0.25, 1);
-  g.pop();
-  if (pose !== 'earth') {
-    g.push().move(-0.09, 0.224, 0.2).roll(90).turn(-90);
-    hand(g, 0.95, 0.25, -1);
+    // over the shin, the fingers down to the earth
+    g.push().size(-1, 1, 1).tube([...arm, [0.32, 0.33, 0.04, 0.042], [0.342, 0.265, 0.155, 0.034], [0.345, 0.222, 0.258, 0.027], [0.345, 0.21, 0.275, 0.025]], 9, { smooth: 3 }); // prettier-ignore
+    hand(aim(g.move(0.345, 0.218, 0.268), [0, -0.82, 0.57], [0, -0.57, -0.82]), 0.92, 0.1);
     g.pop();
   }
+  // a hand that lies open in the lap, the right one on the left
+  const lap = (dy) => {
+    g.tube([...arm, [0.262, 0.29, 0.05, 0.041], [0.16, 0.22 + dy, 0.15, 0.033], [0.075, 0.202 + dy, 0.19, 0.026]], 9, { smooth: 3 }); // prettier-ignore
+    hand(aim(g.push().move(0.09, 0.204 + dy, 0.192), [-1, 0, 0.14], [0, 1, 0]), 0.95, 0.25);
+    g.pop();
+  };
+  lap(0);
+  if (pose !== 'earth') (g.push().size(-1, 1, 1), lap(0.022), g.pop());
   robeOver(g, ink, TORSO, o.robe, 0.3);
   g.at(0, 0.722, 0.012, 0, 1, (g) => head(g, 0.278, { ink, ...o }));
 }
@@ -247,22 +256,18 @@ function upright(g, ink, pose, o) {
   // wings of the robe at both sides
   if (g.shows(0.02)) g.both((g, s) => g.sheet((u, v) => { const y = 0.075 + 0.46 * v, w = 0.1 + 0.075 * (1 - v) ** 0.7 * (0.35 + 0.65 * u); return [w + s * sway(y), y - 0.02 * u * (1 - v), -0.006 - 0.02 * u * (1 - v)]; }, 2, 8, { thick: 0.006 })); // prettier-ignore
   ink(g, 'skin');
-  const foot = (x, z, lift, t) => g.at(x, 0, z, t, 1, (g) => (g.tube([[0, 0.05 + lift * 1.6, -0.03, 0.024], [0, 0.022 + lift, -0.022, 0.027], [0, 0.016 + lift * 0.4, 0.03, 0.026], [0, 0.011, 0.075, 0.024], [0, 0.008, 0.1, 0.012]], 7, { smooth: 2, up: [1, 0, 0], flat: 1.25 }))); // prettier-ignore
+  const foot = (x, z, lift, t) => g.at(x, 0, z, t, 1, (g) => (g.tube([[0, 0.05 + lift * 1.6, -0.03, 0.024], [0, 0.022 + lift, -0.022, 0.027], [0, 0.016 + lift * 0.4, 0.03, 0.026], [0, 0.011, 0.075, 0.024], [0, 0.009, 0.092, 0.016], [0, 0.008, 0.1, 0.003]], 7, { smooth: 2, up: [1, 0, 0], flat: 1.25 }), toes(g, 0.093, 0.008))); // prettier-ignore
   if (walk) (foot(-0.045, 0.05, 0, 4), foot(0.06, -0.075, 0.035, 0));
   else (foot(-0.042, 0.012, 0, -6), foot(0.042, 0.012, 0, 6));
   // arms: hanging, the left one raised with the palm forward, or both raised as when calming the sea
-  const raised = (s, k = 1) => {
-    g.push().size(s, 1, 1).tube([[0.104, 0.812, -0.004, 0.033], [0.138, 0.79, -0.006, 0.032], [0.16, 0.73, -0.012, 0.028], [0.168, 0.672, -0.004, 0.026], [0.166, 0.66, 0.045, 0.022], [0.155, 0.7 * k, 0.1, 0.0165]], 8, { smooth: 3 }); // prettier-ignore
-    g.move(0.155, 0.7 * k, 0.1)
-      .tilt(180)
-      .turn(180);
-    hand(g, 0.58, -0.1, s);
+  const raised = (s) => {
+    g.push().size(s, 1, 1).tube([[0.055, 0.812, -0.004, 0.02], [0.1, 0.813, -0.004, 0.0315], [0.137, 0.793, -0.006, 0.0325], [0.16, 0.73, -0.012, 0.028], [0.168, 0.674, -0.006, 0.026], [0.166, 0.654, 0.03, 0.0235], [0.16, 0.672, 0.074, 0.0195], [0.155, 0.704, 0.099, 0.0165], [0.154, 0.722, 0.104, 0.016]], 8, { smooth: 3 }); // prettier-ignore
+    hand(aim(g.move(0.154, 0.72, 0.104), [0, 1, 0.06], [0, -0.06, 1]), 0.58, 0.1);
     g.pop();
   };
   const hanging = (s) => {
-    g.push().size(s, 1, 1).tube([[0.104, 0.812, -0.004, 0.033], [0.138, 0.79, -0.006, 0.032], [0.168, 0.71, -0.012, 0.028], [0.182, 0.62, -0.01, 0.025], [0.188, 0.54, 0.004, 0.021], [0.186, 0.47, 0.018, 0.0155]], 8, { smooth: 3 }); // prettier-ignore
-    g.move(0.186, 0.475, 0.018).turn(s > 0 ? -80 : -80);
-    hand(g, 0.6, 0.25, s);
+    g.push().size(s, 1, 1).tube([[0.055, 0.812, -0.004, 0.02], [0.1, 0.813, -0.004, 0.0315], [0.137, 0.793, -0.006, 0.0325], [0.168, 0.71, -0.012, 0.028], [0.182, 0.62, -0.01, 0.025], [0.188, 0.54, 0.004, 0.021], [0.186, 0.47, 0.018, 0.0155]], 8, { smooth: 3 }); // prettier-ignore
+    hand(aim(g.move(0.186, 0.475, 0.018), [0, -1, 0.12], [-1, 0, 0]), 0.6, 0.25);
     g.pop();
   };
   if (walk) (raised(1), hanging(-1));
@@ -280,15 +285,20 @@ function reclining(g, ink, o) {
   g.sheet((u, v) => { const p = v * m, i = min(m - 1, p | 0), q = p - i, [x, y, a, b] = C[i].map((c, k) => c + (C[i + 1][k] - c) * q), t = u * 2 * PI, c = cos(t), s = sin(t), e = (abs(c) ** 2.4 + abs(s) ** 2.4) ** (-1 / 2.4); return [x, y + s * e * a, -c * e * b]; }, 20, 40, { wrap: true }); // prettier-ignore
   ink(g, 'skin');
   // the feet, one on the other, soles upright
-  for (const y of [0.034, 0.092]) g.at(0.475, y, 0, 0, 1, (g) => (g.tube([[-0.03, 0, -0.03, 0.026], [0.006, 0, -0.026, 0.029], [0.018, 0, 0.03, 0.028], [0.02, 0, 0.066, 0.025]], 7, { smooth: 2, up: [1, 0, 0] }), g.shows(0.012) && [0, 1, 2, 3, 4].forEach((i) => g.tube([[0.022, -0.02 + i * 0.01, 0.07, 0.0062], [0.022, -0.02 + i * 0.01, 0.094, 0.0045]], 5)))); // prettier-ignore
+  for (const y of [0.034, 0.092]) {
+    g.push().move(0.482, y, 0).roll(90);
+    g.tube([[0, 0.006, -0.05, 0.008], [0, 0.004, -0.044, 0.02], [0, 0, -0.03, 0.0265], [0, -0.004, 0.01, 0.026], [0, -0.01, 0.05, 0.027], [0, -0.014, 0.066, 0.022], [0, -0.016, 0.072, 0.006]], 8, { smooth: 2, up: [1, 0, 0] }); // prettier-ignore
+    toes(g, 0.072, -0.016);
+    g.pop();
+  }
   // the left arm lies along the side
-  g.tube([[-0.262, 0.226, 0.01, 0.034], [-0.215, 0.248, 0.02, 0.031], [-0.12, 0.215, 0.034, 0.025], [-0.02, 0.19, 0.04, 0.021], [0.06, 0.197, 0.036, 0.015]], 9, { smooth: 3 }); // prettier-ignore
-  g.push().move(0.055, 0.2, 0.036).roll(90).turn(0);
-  hand(g, 0.62, 0.15, 1);
+  g.tube([[-0.262, 0.16, 0.004, 0.02], [-0.262, 0.212, 0.008, 0.034], [-0.215, 0.24, 0.02, 0.0315], [-0.12, 0.213, 0.034, 0.025], [-0.02, 0.19, 0.04, 0.021], [0.06, 0.197, 0.036, 0.0155]], 9, { smooth: 3 }); // prettier-ignore
+  hand(aim(g.push().move(0.055, 0.199, 0.036), [1, -0.04, 0], [0, -1, 0]), 0.62, 0.15);
   g.pop();
-  // the right arm bends up under the head
-  g.tube([[-0.262, 0.04, 0.03, 0.03], [-0.3, 0.026, 0.05, 0.027], [-0.352, 0.022, 0.056, 0.024], [-0.385, 0.04, 0.045, 0.02], [-0.372, 0.075, 0.03, 0.016]], 9, { smooth: 3 }); // prettier-ignore
-  g.at(-0.358, 0.07, 0.03, 0, 1, (g) => (g.roll(28), g.tube([[0, 0, 0, 0.02], [0.004, 0.035, 0.002, 0.026], [0.0, 0.07, 0.0, 0.02]], 7, { flat: 0.6 }))); // prettier-ignore
+  // the right arm rests on its elbow, and the head on its palm
+  g.tube([[-0.24, 0.06, 0.01, 0.02], [-0.27, 0.042, 0.03, 0.031], [-0.305, 0.028, 0.048, 0.028], [-0.345, 0.025, 0.05, 0.0255], [-0.368, 0.045, 0.038, 0.022], [-0.376, 0.085, 0.02, 0.018], [-0.376, 0.112, 0.01, 0.0165]], 9, { smooth: 3 }); // prettier-ignore
+  hand(aim(g.push().move(-0.376, 0.11, 0.01), [-0.883, 0.469, 0], [0.469, 0.883, 0]), 0.62, 0.05, -1);
+  g.pop();
   g.tube(
     [
       [-0.27, 0.125, 0, 0.044],
@@ -391,6 +401,12 @@ function nagaHead(g, r, h, body, gilt) {
     }
   });
 }
+// four round toes with claws
+function paw(g, x, z) {
+  g.ball(x, 0.035, z, 0.056, 0.042, 0.062, 9);
+  if (g.shows(0.03))
+    for (let i = 0; i < 4; i++) g.ball(x - 0.039 + i * 0.026, 0.024, z + 0.052 - abs(i - 1.5) * 0.008, 0.0165, 0.026, 0.028, 7);
+}
 /** A singha, the lion before the temples of the north: seated on its haunches, mouth open, chest out. h: height */
 export function singha(g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = {}) {
   const c = { glow: 0.7, age: 0.35, ...o }, body = () => g.ink(skin, colour, c), gilt = () => g.ink(trim, trim === 'gold' ? undefined : colour, c); // prettier-ignore
@@ -399,8 +415,9 @@ export function singha(g, h, { skin = 'wash', colour, trim = 'gold', o = {} } = 
   g.tube([[0, 0.16, -0.24, 0.13], [0, 0.26, -0.16, 0.165], [0, 0.4, -0.02, 0.165], [0, 0.54, 0.08, 0.17], [0, 0.66, 0.1, 0.14], [0, 0.76, 0.12, 0.12]], 12, { smooth: 3 }); // prettier-ignore
   g.both((g) => {
     // haunch and hind foot, straight foreleg
-    g.ball(0.13, 0.16, -0.16, 0.09, 0.16, 0.17, 10).tube([[0.15, 0.06, -0.12, 0.06], [0.16, 0.035, 0.0, 0.045], [0.16, 0.03, 0.07, 0.04]], 7); // prettier-ignore
-    g.tube([[0.1, 0.5, 0.12, 0.085], [0.125, 0.33, 0.17, 0.062], [0.125, 0.14, 0.175, 0.05], [0.125, 0.04, 0.18, 0.052]], 8, { smooth: 2 }).tube([[0.125, 0.032, 0.17, 0.05], [0.125, 0.026, 0.27, 0.035]], 7); // prettier-ignore
+    g.ball(0.13, 0.16, -0.16, 0.09, 0.16, 0.17, 10).tube([[0.15, 0.06, -0.12, 0.06], [0.16, 0.038, 0.0, 0.045], [0.16, 0.035, 0.04, 0.04]], 7); // prettier-ignore
+    g.tube([[0.06, 0.56, 0.08, 0.05], [0.1, 0.49, 0.12, 0.085], [0.125, 0.33, 0.17, 0.062], [0.125, 0.14, 0.175, 0.05], [0.125, 0.04, 0.18, 0.052]], 8, { smooth: 2 }); // prettier-ignore
+    for (const [x, z] of [[0.125, 0.2], [0.16, 0.05]]) paw(g, x, z); // prettier-ignore
   });
   // the head: a broad muzzle, jaws apart
   g.ball(0, 0.82, 0.12, 0.13, 0.13, 0.13, 12);
@@ -438,8 +455,8 @@ export function elephant(g, h, { skin = 'wash', colour, half = false, trunk = 'd
   if (half) g.tube([[0, 0.68, -0.2, 0.3], [0, 0.69, 0.1, 0.3], [0, 0.7, 0.26, 0.26]], 12, { smooth: 2 }); // prettier-ignore
   else g.tube([[0, 0.66, -0.62, 0.12], [0, 0.68, -0.55, 0.24], [0, 0.69, -0.3, 0.31], [0, 0.67, 0, 0.325], [0, 0.7, 0.2, 0.3], [0, 0.74, 0.34, 0.24]], 12, { smooth: 2 }); // prettier-ignore
   g.both((g) => {
-    g.tube([[0.15, 0.62, 0.2, 0.15], [0.17, 0.35, 0.22, 0.105], [0.17, 0.08, 0.22, 0.1], [0.17, 0, 0.23, 0.12]], 9, { smooth: 2 }); // prettier-ignore
-    if (!half) g.tube([[0.15, 0.62, -0.42, 0.17], [0.17, 0.36, -0.45, 0.115], [0.17, 0.1, -0.47, 0.1], [0.17, 0, -0.46, 0.12]], 9, { smooth: 2 }); // prettier-ignore
+    g.tube([[0.08, 0.74, 0.18, 0.1], [0.15, 0.6, 0.2, 0.145], [0.17, 0.35, 0.22, 0.105], [0.17, 0.08, 0.22, 0.1], [0.17, 0, 0.23, 0.12]], 9, { smooth: 2 }); // prettier-ignore
+    if (!half) g.tube([[0.08, 0.76, -0.36, 0.11], [0.15, 0.6, -0.41, 0.165], [0.17, 0.36, -0.45, 0.115], [0.17, 0.1, -0.47, 0.1], [0.17, 0, -0.46, 0.12]], 9, { smooth: 2 }); // prettier-ignore
   });
   // head with its two domes, ears, trunk, tusks
   g.tube([[0, 0.8, 0.3, 0.22], [0, 0.86, 0.45, 0.215], [0, 0.8, 0.6, 0.17], [0, 0.66, 0.68, 0.11]], 11, { smooth: 2 }); // prettier-ignore
@@ -463,7 +480,7 @@ export function yaksha(g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold
   // legs apart, knees out, in greaves of mosaic
   g.both((g) => {
     cloth(colour);
-    g.tube([[0.1, 0.4, 0, 0.1], [0.15, 0.27, 0.05, 0.085], [0.15, 0.16, 0.03, 0.062], [0.14, 0.05, 0, 0.05]], 9, { smooth: 2 }); // prettier-ignore
+    g.tube([[0.05, 0.47, 0, 0.05], [0.09, 0.41, 0, 0.092], [0.16, 0.29, 0.06, 0.085], [0.155, 0.17, 0.02, 0.062], [0.14, 0.05, 0, 0.046]], 9, { smooth: 2 }); // prettier-ignore
     gilt();
     g.tube(
       [
@@ -496,10 +513,30 @@ export function yaksha(g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold
       0.02,
     ); // the panel that hangs in front
   }
+  // bands of gold: round the limbs, and crossed over the chest
+  const band = (g, [x, y, z], to, r, t = 0.012) => {
+    aim(g.push().move(x, y, z), to, [0, 0, 1]);
+    g.round([[r, -t], [r + t * 0.55, -t * 0.5], [r + t * 0.3, 0], [r + t * 0.55, t * 0.5], [r, t]], 12); // prettier-ignore
+    g.pop();
+  };
+  if (g.shows(0.02)) {
+    g.both((g) => {
+      band(g, [0.158, 0.205, 0.032], [0.1, 1, 0.4], 0.073);
+      band(g, [0.146, 0.09, 0.006], [0.1, 1, 0.2], 0.056);
+      band(g, [0.236, 0.585, 0.026], [-0.3, 1, -0.45], 0.05);
+      band(g, [0.092, 0.488, 0.185], [1, 0.12, -0.42], 0.0345);
+      g.tube([[-0.13, 0.69, 0.075, 0.008], [-0.07, 0.64, 0.113, 0.0085], [0.02, 0.55, 0.106, 0.0085], [0.1, 0.49, 0.07, 0.008]], 5, { smooth: 2 }); // prettier-ignore
+      // flaps of the coat at the hips
+      g.tube([[0.12, 0.46, 0.02, 0.03], [0.2, 0.41, 0.0, 0.03], [0.25, 0.42, -0.02, 0.016], [0.275, 0.46, -0.03, 0]], 6, { smooth: 2, flat: 0.4 }); // prettier-ignore
+    });
+    g.ball(0, 0.59, 0.108, 0.026, 0.03, 0.016, 10);
+    // rows of scales on the panel in front
+    for (let i = 0; i < 4; i++) g.at(0, 0.42 - i * 0.055, 0.139, 0, 1, (g) => g.ball(0, 0, 0, 0.03, 0.02, 0.008, 8));
+  }
   // arms, hands on the club
   g.both((g) => {
     cloth();
-    g.tube([[0.15, 0.69, 0, 0.055], [0.22, 0.63, 0.0, 0.05], [0.245, 0.55, 0.05, 0.043]], 8, { smooth: 2 }); // prettier-ignore
+    g.tube([[0.07, 0.68, 0, 0.03], [0.14, 0.69, 0, 0.052], [0.215, 0.64, 0, 0.052], [0.245, 0.55, 0.05, 0.043]], 8, { smooth: 2 }); // prettier-ignore
     g.tube([[0.245, 0.55, 0.05, 0.043], [0.16, 0.5, 0.15, 0.036], [0.05, 0.485, 0.2, 0.03]], 8, { smooth: 2 }); // prettier-ignore
     gilt();
     g.tube(
@@ -543,4 +580,3 @@ export function yaksha(g, h, { colour = 0x1f7a4e, coat = 0x8a2a5a, crown = 'gold
   g.pop();
   return g.pop();
 }
-void round;

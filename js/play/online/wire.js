@@ -20,7 +20,7 @@ export const M = {
   SEAT: 9, //                                          -> SEAT: who sits where
   BUMP: 10, // I bumped into somebody                  -> BUMP: somebody bumped into you
   PLAY: 11, // a race, a taxi ride, a photo, a goal    -> PLAY
-  BLOCK: 12, // I want nothing more to do with somebody
+  BLOCK: 12, // I want nothing more to do with somebody; number 0: let bygones be bygones, with everybody
   GONE: 13, //                                         -> GONE: somebody left or is out of sight
   NEWS: 14, //                                         -> NEWS: how many we are, how fast to send
   WELCOME: 16, //
@@ -32,7 +32,7 @@ export const WHY = ['yes', 'no', 'far', 'taken', 'gone', 'closed']; // of an ANS
 export const GAMES = ['goal', 'race', 'taxi', 'photo', 'convoy'];
 export const OPS = ['offer', 'join', 'leave', 'start', 'mark', 'done', 'stop'];
 export const RIDERS = ['all', 'friends', 'none']; // whom I let sit with me
-export const LOOK_MAX = 16;
+export const LOOK_MAX = 24;
 export const MOST = 160; // the longest message a page may send, bytes
 export const EMPTY = { t: 0, E: 0, N: 0, y: 0, yaw: 0, vE: 0, vN: 0, vy: 0, turn: 0, mode: 0, bits: 0, pitch: 0, roll: 0, act: 0, age: 0, rest: false, jump: false, path: [], seat: null, on: null }; // prettier-ignore
 
@@ -218,7 +218,10 @@ export function readLook(r) {
     colour = r.u24(),
     n = r.u8();
   if (n > LOOK_MAX) throw new RangeError('look');
-  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, look: r.bytes(n) };
+  const look = r.bytes(n);
+  // numbers of clothes and colours, all below 64: letters do not fit through here
+  if (look.some((x) => x > 63)) throw new RangeError('look');
+  return { name, lang: f & 1 ? 'th' : 'en', riders: Math.min(2, (f >> 1) & 3), kind, colour, look };
 }
 
 // ---- something done together ----
