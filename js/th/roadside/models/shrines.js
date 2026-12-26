@@ -33,7 +33,24 @@ export function thaiRoof(f, l, w, y, h, { tiers = 2, tile = 0xb5442a, edge = 0x1
       f.ink(0x8a1f1c, M.paint);
       for (let i = 1; i + 1 < g.length; i++) f.tri(...(e > 0 ? [g[0], g[i + 1], g[i]] : [g[0], g[i], g[i + 1]]));
       const X = (e * L) / 2;
-      f.ink(rim, M.gold).tube([[X, h + up, 0], [X + e * h * 0.07, h * 1.2 + up, 0], [X - e * h * 0.02, h * 1.42 + up, 0], [X + e * h * 0.06, h * 1.62 + up, 0]], [h * 0.04, h * 0.035, h * 0.02, h * 0.004], 5);
+      // the finial: a slender neck that sways out, back and up to a point
+      const K = [[0, 1], [0.045, 1.1], [0.07, 1.2], [0.06, 1.3], [0.015, 1.4], [-0.02, 1.47], [-0.01, 1.55], [0.035, 1.62], [0.075, 1.68]];
+      f.ink(rim, M.gold).tube(K.map(([a, b]) => [X + e * h * a, h * b + up, 0]), [0.036, 0.04, 0.043, 0.036, 0.028, 0.024, 0.02, 0.013, 0.003].map((v) => v * h), 7);
+      // gilded scrolls on the gable, a lotus bud in their middle
+      if (t === 0 && f.q < 2 && W > 0.3) {
+        const G = X - e * 0.02 + e * h * 0.012,
+          P = (a, b) => [G, up + h * b, W * a];
+        f.tube([P(-0.4, 0.05), P(0.4, 0.05)], h * 0.012, 5);
+        f.push().move(...P(0, 0.12)).size(0.35, 1, 1).lathe([[0, 0], [0.05, 0.05], [0.06, 0.11], [0.035, 0.2], [0, 0.32]].map(([a, b]) => [a * h, b * h]), 9).pop();
+        for (const s of [-1, 1]) {
+          const curl = (z, y, r, w, n0) => f.tube(Array.from({ length: 12 }, (_, i) => { const a = n0 + i * 0.52, q = r * (1 - i / 14); return P(s * (z + (Math.cos(a) * q * h) / W), y + Math.sin(a) * q); }), Array.from({ length: 12 }, (_, i) => w * h * (1 - i / 16)), 5);
+          curl(0.13, 0.2, 0.085, 0.013, -1.6);
+          curl(0.24, 0.15, 0.062, 0.011, -1.6);
+          curl(0.325, 0.12, 0.04, 0.009, -1.6);
+          curl(0.08, 0.42, 0.06, 0.01, -1.2);
+        }
+        f.push().move(...P(0, 0.6)).size(0.35, 1, 1).ball(0, 0, 0, h * 0.03, h * 0.05, h * 0.03, 8).pop();
+      }
     }
   }
   return f.pop();
@@ -58,16 +75,16 @@ function offerings(f, y, z, l, seed = 1) {
   f.ink(0xc9bda4, M.grain).lathe([[0.047, 0.062], [0.03, 0.069], [0, 0.072]], 14, 0, y, z);
   for (let i = 0; i < 14; i++) {
     const a = R() * TAU,
-      r = R() * 0.034,
+      r = 0.006 + R() * 0.032,
       x = Math.cos(a) * r,
       q = Math.sin(a) * r,
-      h = R.in(0.1, 0.18),
+      h = R.in(0.11, 0.2),
       P = (t) => [x * (1 + 0.6 * t), y + 0.062 + (h - 0.062) * t, z + q * (1 + 0.6 * t)],
       m = R.in(0.3, 0.95);
     f.ink(0xa8281c, M.wood).rod(P(0), P(0.35), 0.0014, undefined, 3);
-    f.ink(0x7a5a3a, M.earth).rod(P(0.35), P(0.35 + 0.65 * m), 0.0024, undefined, 4);
+    f.ink([0x8a6a42, 0x7a5a3a, 0x9a4a2a][i % 3], M.earth).rod(P(0.35), P(0.35 + 0.65 * m), 0.0017, undefined, 4);
     if (i % 3 === 0) f.ink(0xffffff, M.ember).ball(...P(0.36 + 0.65 * m), 0.0034, 0.0045, 0.0034, 5);
-    else if (i % 3 === 1) f.ink(0xb9b4aa, M.earth).tube([P(0.35 + 0.65 * m), P(0.35 + 0.65 * m + 0.12).map((v, k) => v + (k ? 0 : 0.006)), P(0.35 + 0.65 * m + 0.16).map((v, k) => v + (k ? 0 : 0.016))], 0.002, 4);
+    else if (i % 3 === 1) f.ink(0xb9b4aa, M.earth).tube([P(0.35 + 0.65 * m), P(0.35 + 0.65 * m + 0.12).map((v, k) => v + (k ? 0 : 0.006)), P(0.35 + 0.65 * m + 0.16).map((v, k) => v + (k ? 0 : 0.016))], 0.0014, 4);
   }
   for (let i = 0; i < 3; i++) soda(f, -l * 0.36 + i * 0.07, y, z + R.in(-0.02, 0.03), 0.92);
   // a tray on a foot: oranges, a hand of bananas, a dragon fruit
@@ -250,7 +267,9 @@ export const SHRINES = {
     f.at(0, 0, 1.15, 0, () => {
       f.ink(0xb3201a, M.cloth).box(0, 0, 0, 0.95, 0.46, 0.46, { r: 0.01 }).ink(GOLD, M.gold).box(0, 0.46, 0, 0.99, 0.02, 0.5);
       offerings(f, 0.48, 0.08, 0.9, 5);
-      garland(f, 0, 0.44, 0.24, 0.5, 0.26, { r: 0.018 });
+      for (const [x0, x1, c] of [[-0.46, 0, 0xf0a412], [0, 0.46, 0xf7c51e]])
+        f.hang((_, y) => (0.45 - y) * 2, () => f.ink(c, M.flower).tube(Array.from({ length: 9 }, (_, i) => [x0 + ((x1 - x0) * i) / 8, 0.45 - 0.13 * Math.sin((i / 8) * Math.PI), 0.245]), 0.016, 7));
+      garland(f, 0, 0.45, 0.26, 0.09, 0.24, { r: 0.013, col: 0xf4f1e4 });
     });
     elephant(f, -0.95, 0, 1.3, -1.3, 0.75);
     elephant(f, 0.95, 0, 1.3, -1.8, 0.75);
