@@ -51,6 +51,7 @@ export function atlas({ me, way, jump, shut, marks }) {
     input = $('input'),
     hits = $('#a-hits'),
     card = $('.a-card'),
+    quiet = root.querySelectorAll('.a-find, .a-been, .a-side button, .sheet-close'),
     cam = { E: 0, N: 0, k: 40 }, // what is shown
     to = { E: 0, N: 0, k: 40 }, // where it is going
     fingers = new Map();
@@ -513,7 +514,12 @@ export function atlas({ me, way, jump, shut, marks }) {
       const r = card.getBoundingClientRect();
       boxes.push([r.left, r.top, r.right, r.bottom]);
     }
-    boxes.push([W - 110, 0, W, 64], [0, 0, min(W, 290), 66]);
+    // what the page itself has written on the map
+    for (const q of quiet) {
+      const r = q.getBoundingClientRect();
+      if (r.width) boxes.push([r.left - 8, r.top - 4, r.right + 8, r.bottom + 4]);
+    }
+    boxes.push([W - 130, H - 44, W, H]);
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     const text = (str, x, y, font, fill = '#fff') => {

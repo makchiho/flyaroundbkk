@@ -52,10 +52,12 @@ export function paint(g, at, D) {
     g.arc(X(x), Y(y), r * f, 0, 7);
     g.fill();
   }
-  if (D.water?.length) {
+  // the outlines of one file belong together, those of its neighbour overlap them: one after the other
+  for (const W of [D.water || [], ...(D.wet || []).map((w) => [w])]) {
+    if (!W.length) continue;
     g.fillStyle = INK.water;
     g.beginPath();
-    for (const w of D.water)
+    for (const w of W)
       for (let i = 0; i + 1 < w.rings.length; i++) {
         trace(g, w.x, w.y, w.rings[i], w.rings[i + 1], X, Y, 0.8);
         g.closePath();

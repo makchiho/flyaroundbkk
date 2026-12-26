@@ -159,7 +159,8 @@ export class Mini {
       g.roundRect ? g.roundRect(x - 5, y - 5, 10, 10, 3) : g.rect(x - 5, y - 5, 10, 10);
       g.stroke();
       g.fill();
-    } else if (m.kind === 'other') dot(4, m.colour || '#9fd6ff', '#14181d');
+    } else if (m.kind === 'friend') dot(5, '#ffd9e9', '#14181d');
+    else if (m.kind === 'other') dot(4, m.colour || '#9fd6ff', '#14181d');
     else dot(2.2, 'rgba(255,255,255,.85)', 'rgba(20,24,29,.7)', 1.5);
   }
 }
