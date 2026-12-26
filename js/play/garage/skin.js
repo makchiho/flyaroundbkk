@@ -103,13 +103,11 @@ varying vec2 vW;
 flat varying vec4 vS, vK, vB;
 flat varying vec3 vC, vE;
 flat varying vec2 vF;
-uniform mat3 uAx;
 uniform vec4 uCabA, uCabB;  // front foot, front head, rear head, rear foot of the glass; half width at belt and roof, height of belt and roof
 uniform float uLit, uBack;  // instruments lit; seen from the seat
 uniform vec4 uRead;         // what the instruments say: km/h, gear, fuel, clock
 uniform sampler2D tInk;
-float cov(float d, float w) { return clamp(.5 - d / max(w, 1e-4), 0., 1.); }
-float bx(vec2 p, vec2 c, vec2 h, float r) { vec2 q = abs(p - c) - h + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+STREET
 float digit(float n, vec2 p) {
   if (min(p.x, p.y) < 0. || max(p.x, p.y) > 1.) return 0.;
   return textureLod(tInk, vec2((n + p.x) / 16., 1. - (1. - p.y) / 16.), 0.).r;
@@ -203,7 +201,7 @@ void main() {
     f0 = .045;
   } else if (m == 9) {  // mirror
     vec3 r = reflect(-V, N);
-    e = envMap(r, .1) * .8;
+    e = street(r, vP, max(L.y, .1), .4) * .7;   // the houses and the road behind, as in the glass
     a = vec3(0.);
     ro = .1;
   } else if (m == 10) { // the red lamp that says the cab is free, seen from behind it is a box
@@ -221,11 +219,14 @@ void main() {
     a = mix(a, vec3(.012), cov(y + 1.02, w) * .8);
     a *= 1. + .25 * (n1.b - .5) * near_;
     ro = .6;
+  } else if (m == 13) { // needles, lit from within after dark
+    e = vC * mix(.25 * (uSkyCol.g * .3 + .02), 1.9, uLit);
+    a = vC * .6;
   }
   // light: what the windows let in, less the deeper you look
   float belt = uCabB.z, deep = smoothstep(.30, belt + .25, L.y), side = abs(n.z) * .35 + abs(n.x) * .25;
   vec3 amb = (uSkyCol * .30 + uGndCol * .10 + uSunCol * max(uSun.y, 0.) * .028) * .8 + uNight * vec3(.020, .017, .014);
-  if (uNight > .02) amb += localLight(vP, vec3(0., 1., 0.)) * .13;
+  if (uNight > .02) amb += localLight(vP, vec3(0., 1., 0.)) * .32;
   vec3 c = a * (1. - me) * amb * (.45 + .55 * n.y + side) * (.18 + .9 * deep);
   float nl = dot(N, uSun);
   if (nl > 0. && uSunCol.r + uSunCol.b > 1e-3) {
@@ -236,7 +237,7 @@ void main() {
   F += (max(vec3(1. - ro), F) - F) * pow(1. - max(dot(N, V), 0.), 5.) * .5;
   c += envMap(vec3(R.x, abs(R.y) * .6 + .1, R.z), ro) * F * (.12 + .5 * deep) * .5;
   // the instruments light the hands and the wheel a little
-  c += a * vec3(.25, .42, .75) * uLit * .05 * exp(-6. * length(L - vec3(uCabA.x - .55, belt, .37)));
+  c += (a + .012) * vec3(.34, .46, .75) * uLit * .22 * exp(-3.4 * length(L - vec3(uCabA.x - .55, belt, .37)));
   gl_FragColor = vec4(max(c + e, 0.), 1.);
 }
 `;
@@ -258,9 +259,9 @@ vec3 drops(vec2 p, vec2 flow, float much) {
   vec3 s = vec3(0.);
   for (int i = 0; i < 2; i++) {   // small ones that stand
     vec2 q = p * (i == 0 ? 55. : 110.) + float(i) * 7.7, c = floor(q), o = h22(c);
-    float life = fract(uTime * (.10 + .15 * o.x) + o.y), r = (.15 + .28 * h21(c + 3.1)) * smoothstep(0., .15, life) * smoothstep(1., .8, life);
+    float life = fract(uTime * (.10 + .15 * o.x) + o.y), r = (.07 + .36 * pow(h21(c + 3.1), 2.2)) * smoothstep(0., .15, life) * smoothstep(1., .8, life);
     vec2 e = fract(q) - mix(vec2(.35), vec2(.65), o);
-    float l = length(e), on_ = step(h21(c + 9.7), much * .8) * smoothstep(r, r * .7, l);
+    float l = length(e), on_ = step(h21(c + 9.7), much * .72) * smoothstep(r, r * .7, l);
     s += vec3(e / max(r, .02), 1.) * on_;
   }
   // big ones that run, each in its own lane, with a wake of beads
@@ -303,12 +304,12 @@ void main() {
         float r = length(q), an = clamp(atan(q.y, -q.x) / 2.0 , 0., 1.);
         float up_ = acos(1. - 2. * an) / 6.2832, t0 = fract(uWipe.x - up_), t1 = fract(uWipe.x - 1. + up_), since = min(t0, t1) * uWipe.y;
         float reach_ = smoothstep(w * .40, w * .385, r) * step(.05, q.y + .06) * step(atan(q.y, -q.x), 2.0);
-        clear_ = max(clear_, reach_ * (1. - .55 * smoothstep(.05, 1.6, since)));
+        clear_ = max(clear_, reach_ * (1. - .6 * smoothstep(.12, 1.9, since)));
       }
     }
     float fast = clamp(uWipe.z / 22., 0., 1.);
     vec2 flow = id == 0 ? mix(vec2(0., -1.), vec2(.2 * vW.x, 1.), smoothstep(.35, .8, fast)) : id == 3 ? vec2(0., -1.) : mix(vec2(0., -1.), vec2(vL.z > 0. ? -1. : 1., -.15), smoothstep(.15, .7, fast));
-    vec3 b = drops(p, normalize(flow), (.35 + .65 * uRain) * wet) * (1. - clear_);
+    vec3 b = drops(p, normalize(flow), (.35 + .65 * uRain) * wet * (1. - clear_)) * smoothstep(.98, .8, clear_);  // behind the blade they come back one by one
     if (b.z > .01) {
       vec3 t1 = normalize(cross(N, vec3(vF.x, .01, -vF.y))), t2 = cross(t1, N);
       vec3 tilt = t1 * b.x + t2 * b.y;
@@ -379,23 +380,19 @@ export function skins(T, cab) {
   const body = riding(mat(d + VS, WIN ? own(vehFS({ ...T.shader, people: false })) : BODY(T.shader), u, { side: 2 })),
     o = { u, body };
   if (cab) {
-    o.inside = riding(mat(VS, COMMON + TRIM_FS, u, { side: 2 }));
+    const STREET = own(HEAD.slice(HEAD.indexOf('float bx('), HEAD.indexOf('// ---- wheels: spokes')));
+    o.inside = riding(mat(VS, COMMON + TRIM_FS.replace('STREET', STREET), u, { side: 2 }));
     // over whatever lies behind it; how the pixel travels stays as the thing behind has it
-    o.glass = mat(
-      VS,
-      COMMON + GLASS_FS.replace('STREET', own(HEAD.slice(HEAD.indexOf('float bx('), HEAD.indexOf('// ---- wheels: spokes')))),
-      u,
-      {
-        side: 2,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
-        blendDstAlpha: THREE.OneFactor,
-      },
-    );
+    o.glass = mat(VS, COMMON + GLASS_FS.replace('STREET', STREET), u, {
+      side: 2,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+    });
   }
   return o;
 }

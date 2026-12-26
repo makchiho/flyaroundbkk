@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { COMMON } from '../shade/common.js';
 import { MODELS } from '../traffic/models.js';
 import { SURFACE } from './wheels.js';
@@ -13,7 +14,7 @@ const { abs, hypot, min, max, sin, cos, random, sqrt } = Math,
   over = { transparent: true, depthWrite: false, side: 2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // prettier-ignore
 
 // ---- puffs: squares that face the eye, moved on the graphics card from where and how fast they began ----
-const PUFFS = 260,
+const PUFFS = 420,
   GLOW = 4, // kinds: 0 dust, 1 spray, 2 smoke, 3 drops, 4 sparks
   PUFF_VS = `
 attribute vec4 iA, iB, iC, iD;  // place and time of birth; speed and life; size at first and last, kind, density; colour, seed
@@ -27,7 +28,7 @@ void main() {
   if (t < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   float drag = iC.z > 2.5 ? .6 : 2.4, s = (1. - exp(-drag * t)) / drag;
   vec3 p = iA.xyz + iB.xyz * s;
-  p.y += iC.z > 2.5 ? -4.9 * t * t : iC.z > 1.5 ? .5 * t : .12 * t;
+  p.y += iC.z > 2.5 ? -4.9 * t * t : iC.z > 1.5 ? .5 * t : iC.z > .5 ? -1.9 * t * t : .12 * t;
   float r = mix(iC.x, iC.y, sqrt(k)) * .5;
   vec2 q = position.xy;
   vec3 c = p - cameraPosition;
@@ -43,7 +44,7 @@ void main() {
   }
   vQ = q;
   vP = p;
-  vC = vec4(iD.rgb, iC.w * smoothstep(0., .08, k) * (1. - k) * smoothstep(.25, .9, length(c)));
+  vC = vec4(iD.rgb, iC.w * smoothstep(0., .08, k) * (iC.z > .5 && iC.z < 1.5 ? 1. - k * k : 1. - k) * smoothstep(.25, .9, length(c)));
   vK = vec3(iC.z, iD.w, k);
   gl_Position = projectionMatrix * v;
 }`,
@@ -54,12 +55,20 @@ flat varying vec4 vC;
 flat varying vec3 vK;
 void main() {
   float d = dot(vQ, vQ), a = 1. - smoothstep(vK.x > 2.5 ? .2 : 0., 1., d);
-  if (vK.x < 2.5) a *= smoothstep(.12, .75, ns(vQ * .11 + vK.y * 7. + vK.z * .02).r + .35 * a);
+  if (vK.x > .5 && vK.x < 1.5) {
+    // water in the air: a ragged veil, and flecks in it that fly apart
+    float veil = smoothstep(.38, .74, ns(vQ * .13 + vK.y * 7. + vK.z * .03).r * .75 + .42 * a), px = fwidth(vQ.x);
+    vec2 q = vQ * (3.6 - 1.2 * vK.z) + vK.y * 31., i = floor(q), h = h22(i);
+    float fleck = smoothstep(.30, .12, length(fract(q) - .3 - .4 * h)) * step(.45, h11(h.x * 57.)) * smoothstep(.16, .04, px);
+    a = max(veil * a * .8, fleck * sqrt(a));
+  } else if (vK.x < 2.5) a *= smoothstep(.12, .75, ns(vQ * .11 + vK.y * 7. + vK.z * .02).r + .35 * a);
   a *= vC.a;
   if (a < .003) discard;
   vec3 c = vC.rgb;
   if (vK.x > 3.5) c *= 6. * (1. - vK.z);
-  else c *= uSkyCol * .5 + uGndCol * .3 + uSunCol * max(uSun.y, .12) * .30 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .55 + uNight * .012;
+  else if (vK.x > .5 && vK.x < 1.5 || vK.x > 2.5)   // water is white all through, and lights up against the sun
+    c *= uSkyCol * 1.05 + uGndCol * .25 + uSunCol * (.10 + .30 * max(uSun.y, 0.) + .32 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 4.)) * step(0., uSun.y) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .7 + uNight * .014;
+  else c *= uSkyCol * .5 + uGndCol * .3 + uSunCol * (max(uSun.y, .2) * .32 + .16 * pow(max(dot(normalize(vP - uCam), uSun), 0.), 5.)) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .55 + uNight * .012;
   gl_FragColor = vec4(c * a, vK.x > 3.5 ? 0. : a);
 }`;
 let puffs = null,
@@ -128,9 +137,9 @@ void main() {
   a *= (1. - smoothstep(.55, 1., e)) * (1. - smoothstep(.1, 1., t)) * smoothstep(0., .25, vT.x);
   vec2 q = vP.xz * .35;
   float n = ns(q * .5).r * .6 + ns(q * 1.7 + 3.).g * .4;
-  a *= smoothstep(.30 + .35 * t, .62 + .3 * t, n + .2 * (1. - e));
+  a *= smoothstep(.40 + .25 * t, .54 + .25 * t, n + .22 * (1. - e) + .25 * (ns(q * 6.).b - .5));
   if (a < .004) discard;
-  vec3 c = vec3(.78, .80, .78) * (uSkyCol * .42 + uSunCol * max(uSun.y, 0.) * .3 * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
+  vec3 c = vec3(.78, .80, .78) * (uSkyCol * .95 + uSunCol * (max(uSun.y, 0.) * .45 + .05 * step(0., uSun.y)) * cloudSh(vP.xz) + localLight(vP, vec3(0., 1., 0.)) * .5 + uNight * .01);
   gl_FragColor = vec4(c * a, a);
 }`;
 let tracks = null,
@@ -196,7 +205,9 @@ float cone(vec3 L, vec3 M, vec3 at) {
   float line = .012 + .16 * clamp(-u.z - .02, 0., .35), low = 1. - smoothstep(line - .035, line, u.y);
   float a = u.z / u.x, h = u.y + .035;
   float I = 1.5 * exp(-a * a * 14. - h * h * 160.) + .55 * exp(-a * a * 3.2 - h * h * 30.);
-  return I * (.06 + .94 * low) * max(dot(M, -u), 0.) / (d * d * .02 + 1.) * (1. - smoothstep(35., 75., d));
+  // on what stands up; and on the road only further off, close by it has its pools already
+  float wall = max(dot(M, -u), 0.) / (d * d * .02 + 1.), road = .15 * smoothstep(6., 20., d) * min(1., 24. / d);
+  return I * (.06 + .94 * low) * mix(wall, road, smoothstep(.75, .95, M.y)) * (1. - smoothstep(38., 78., d));
 }
 void main() {
   if (textureLod(tD, vUv, 0.).r >= 1.) discard;
@@ -209,7 +220,6 @@ void main() {
   vec3 L = uInv * q, M = uInv * N;
   if (L.x < uLampA.x + .05) discard;
   float k = cone(L, M, uLampA) + (uLampA.z > .1 ? cone(L, M, vec3(uLampA.xy, -uLampA.z)) : 0.);
-  k *= 1. - .9 * smoothstep(.75, .95, N.y);  // the road has its pools already
   vec3 s = textureLod(tC, vUv, 0.).rgb;
   float al = .13 + .5 * min(dot(s, vec3(.3, .6, .1)), .5);
   vec3 c = uLampC * (k * al);
@@ -296,7 +306,7 @@ function wheels(dt, rig, S, m, world) {
         puff(p[0], p[1] + 0.15, p[2], v[0] * 0.25 + wide(1.6), 0.5 + random() * 0.9, v[2] * 0.25 + wide(1.6), 1.4 + random() * 1.6, 0.4, 1.6 * big + random(), 0, 0.34 * soft, EARTH[w.kind] || EARTH.earth); // prettier-ignore
     } else if (world.wet > 0.35 && fast > 5 && (hard || w.kind === 'water')) {
       for (let k = due(key + 's', world.wet * few * (fast - 4) * 0.75, dt); k-- > 0;)
-        puff(p[0] - m[0] * w.r, p[1] + 0.12, p[2] - m[2] * w.r, v[0] * 0.45 + wide(1.2), 0.5 + random() * fast * 0.045, v[2] * 0.45 + wide(1.2), 0.5 + random() * 0.6, 0.25, 0.7 * big + fast * 0.03, 1, 0.13, WHITE); // prettier-ignore
+        puff(p[0] - m[0] * w.r, p[1] + 0.12, p[2] - m[2] * w.r, v[0] * 0.45 + wide(1.2), 0.5 + random() * fast * 0.045, v[2] * 0.45 + wide(1.2), 0.5 + random() * 0.6, 0.3, 0.9 * big + fast * 0.04, 1, 0.34, WHITE); // prettier-ignore
     }
     if (hard && slid > 0.2 && world.wet < 0.4)
       for (let k = due(key + 'r', slid * few * 16, dt); k-- > 0;)
@@ -305,7 +315,7 @@ function wheels(dt, rig, S, m, world) {
   if (rig.wading > 0.12 && fast > 1.2)
     for (let k = due('wade', fast * 3 * few, dt); k-- > 0;) {
       const p = at(m, S.size[0] * 0.42, rig.wading * 0.5, wide(S.size[1]));
-      puff(p[0], p[1], p[2], v[0] * 0.6 + wide(3), 1.5 + random() * 2, v[2] * 0.6 + wide(3), 0.7, 0.12, 0.5, 3, 0.5, WHITE);
+      puff(p[0], p[1], p[2], v[0] * 0.6 + wide(3), 1.5 + random() * 2, v[2] * 0.6 + wide(3), 0.7, 0.4, 1.4, 1, 0.8, WHITE);
     }
   if (rig.scraping > 0.2 && fast > 4)
     for (let k = due('spark', 26 * rig.scraping * few, dt); k-- > 0;) {
@@ -341,6 +351,7 @@ function boat(dt, rig, S, m) {
     fast = hypot(v[0], v[2]),
     [L, W] = S.size,
     few = E.Q.near < 2000 ? 0.5 : 1;
+  wake.on = false;
   if (rig.afloat < 0.15 || fast < 1.2) return void ['bow', 'boe', 'mid'].forEach(lift);
   const flat = 1 / (hypot(m[8], m[10]) || 1),
     ax = m[8] * flat,
@@ -350,37 +361,61 @@ function boat(dt, rig, S, m) {
       return [p[0], (solid.wet(p[0], p[2]) ?? p[1]) + 0.03, p[2]];
     },
     much = cl((fast - 1) / 7);
-  // the churned water behind the stern, two arms from the bow
+  wake.on = true;
+  wake.v.set(m[12], m[14], rig.body.heading, fast);
+  // the churned water behind the stern; the two arms from the bow are waves of the river itself where it is Bangkok's (js/shade/water.js)
   const c = on(-L * 0.52, 0);
-  lay('mid', c[0], c[1], c[2], ax, az, W * 0.3, 0.25 + 0.65 * much * min(1, abs(rig.gas) + 0.4), 2, 0, 0.22, 0.8);
-  for (const [key, side] of ARMS) {
-    const p = on(-L * 0.1, side * W * 0.5);
-    lay(key, p[0], p[1], p[2], ax * side, az * side, 0.28, 0.75 * much, 2, min(3.4, fast * 0.3), 0.12, 0.8);
-  }
-  // spray off the bow and from the screw
-  for (let k = due('bow', few * much * (4 + fast * 1.4), dt); k-- > 0;) {
+  lay('mid', c[0], c[1], c[2], ax, az, W * 0.35, 0.35 + 0.6 * much * min(1, abs(rig.gas) + 0.4), 2, 0, 0.26, 0.8);
+  if (home()) ARMS.forEach(([key]) => lift(key));
+  else
+    for (const [key, side] of ARMS) {
+      const p = on(-L * 0.1, side * W * 0.5);
+      lay(key, p[0], p[1], p[2], ax * side, az * side, 0.2, 0.6 * much, 2, min(3.4, fast * 0.3), 0.07, 0.8);
+    }
+  // sheets of spray to both sides where the hull meets the water: mist, and drops flying out of it
+  const first = 0.05 - 0.25 * (rig.plane || 0);
+  for (let k = due('bow', few * much * (8 + fast * 4), dt); k-- > 0;) {
     const side = random() < 0.5 ? -1 : 1,
-      out = side * (1 + random() * fast * 0.16),
-      p = on(L * (0.05 + 0.2 * random() - 0.25 * (rig.plane || 0)), side * W * 0.45);
-    puff(p[0], p[1], p[2], v[0] * 0.5 + ax * out, 0.6 + random() * fast * 0.12, v[2] * 0.5 + az * out, 0.7 + random() * 0.4, 0.1, 0.9, k & 1 ? 1 : 3, k & 1 ? 0.2 : 0.4, WHITE); // prettier-ignore
+      drop = random() < 0.4,
+      out = side * (1.2 + random() * fast * 0.2),
+      up = 0.5 + random() * fast * (drop ? 0.17 : 0.1),
+      p = on(L * (first + 0.22 * random()), side * W * 0.45);
+    puff(p[0], p[1], p[2], v[0] * 0.72 + ax * out, up, v[2] * 0.72 + az * out, 0.5 + random() * 0.5, drop ? 0.06 : 0.35, drop ? 0.05 : 1.7, drop ? 3 : 1, drop ? 0.9 : 0.8, WHITE); // prettier-ignore
   }
-  if (abs(rig.gas) > 0.3) {
-    // the long shaft swings with the tiller, the screw at its end
+  if (abs(rig.gas) > 0.15) {
+    // the long shaft swings with the tiller, the screw at its end just under the water: it throws up a plume behind
     const a = S.shaft ? rig.steer * 0.45 : 0,
       x = S.shaft ? -4.7 - 4.2 * cos(a) : -L * 0.54,
-      z = S.shaft ? 4.2 * sin(a) : 0;
-    for (let k = due('screw', few * abs(rig.gas) * 14, dt); k-- > 0;) {
-      const p = on(x, z),
-        u = 2 + random() * 3;
-      puff(p[0], p[1], p[2], -m[0] * u * 0.5 + wide(1), u * (S.shaft ? 0.9 : 0.6) * sqrt(abs(rig.gas)), -m[2] * u * 0.5 + wide(1), 0.8, 0.15, 1.1, k & 1 ? 1 : 3, 0.32, WHITE); // prettier-ignore
+      z = S.shaft ? 4.2 * sin(a) : 0,
+      g = sqrt(abs(rig.gas)) * (0.45 + 0.55 * much);
+    for (let k = due('screw', few * abs(rig.gas) * (S.shaft ? 80 : 50), dt); k-- > 0;) {
+      const p = on(x + wide(0.4), z + wide(0.3)),
+        drop = random() < 0.45,
+        u = (S.shaft ? 2.4 + random() * 3.2 : 1.2 + random() * 1.8) * g * (drop ? 1.15 : 0.85),
+        go = 1.5 + random() * 3; // thrown backwards, while the boat runs away from it
+      puff(p[0], p[1], p[2], v[0] * 0.45 - m[0] * go + ax * wide(1.6), u, v[2] * 0.45 - m[2] * go + az * wide(1.6), 0.7 + random() * 0.5, drop ? 0.07 : 0.4, drop ? 0.06 : 2.3, drop ? 3 : 1, drop ? 0.9 : 0.9, WHITE); // prettier-ignore
     }
   }
 }
+// The river draws the waves of eight boats (E.G.uWake): this one takes the place of the furthest, after the traffic has written its own
+const wake = { on: false, v: new THREE.Vector4() };
+hooks.draw.push(() => {
+  const all = E.G.uWake?.value;
+  if (!wake.on || !all) return;
+  const eye = E.camera.position,
+    far = (q) => (q.w ? hypot(q.x - eye.x, q.y - eye.z) : 1e9);
+  let worst = all[0];
+  for (const q of all) {
+    if (q.w && hypot(q.x - wake.v.x, q.y - wake.v.y) < 2) return void q.copy(wake.v); // written before, and nobody has cleared it since
+    if (far(q) > far(worst)) worst = q;
+  }
+  worst.copy(wake.v);
+});
 export function splash(p, power) {
   for (let k = min(26, 5 + power * 5); k-- > 0;) {
     const a = random() * 6.283,
       u = random() * (1 + power * 0.7);
-    puff(p[0] + cos(a) * 0.8, p[1] - 0.2, p[2] + sin(a) * 0.8, cos(a) * u, 1 + random() * (1.4 + power), sin(a) * u, 0.6 + random() * 0.5, 0.12, 0.7, k & 1 ? 1 : 3, 0.45, WHITE); // prettier-ignore
+    puff(p[0] + cos(a) * 0.8, p[1] - 0.2, p[2] + sin(a) * 0.8, cos(a) * u, 1 + random() * (1.4 + power), sin(a) * u, 0.6 + random() * 0.5, 0.3, 1.5, 1, 0.8, WHITE); // prettier-ignore
   }
 }
 export function glint(p, power) {
@@ -388,7 +423,7 @@ export function glint(p, power) {
     puff(p[0], p[1], p[2], wide(6), random() * 3, wide(6), 0.25 + random() * 0.3, 0.03, 0.02, GLOW, 0.9, [1, 0.6, 0.22]);
 }
 export function stop() {
-  own.on = false;
+  own.on = wake.on = false;
   strips.clear();
 }
 export function shift(dx, dz) {

@@ -320,11 +320,15 @@ export function update(dt, eye) {
         }
     if (!b0)
       for (const f of strays)
-        f((k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
-          if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
-          if (n < lights.MAX && !MODELS[k].afloat)
-            list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
-        }, eye, dt);
+        f(
+          (k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
+            if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
+            if (n < lights.MAX && !MODELS[k].afloat)
+              list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
+          },
+          eye,
+          dt,
+        );
     marks.push(n);
   }
   close = marks[0];

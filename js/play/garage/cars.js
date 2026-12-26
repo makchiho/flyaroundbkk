@@ -6,7 +6,7 @@ import { mix, ss, curve } from '../../traffic/mesh.js';
 import { shape, car } from '../../traffic/cars.js';
 import { Parts, PART } from './parts.js';
 // what things inside are made of, see TRIM_FS in skin.js
-export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12 }; // prettier-ignore
+export const M = { plastic: 0, cloth: 1, liner: 2, carpet: 3, dial: 4, map: 5, metal: 6, keys: 7, leather: 8, mirror: 9, free: 10, flowers: 11, card: 12, needle: 13 }; // prettier-ignore
 const s2 = [1, -1],
   BLACK = [0.016, 0.016, 0.017],
   DARK = [0.03, 0.03, 0.032],
@@ -74,7 +74,7 @@ export function dials(b, x, y, z, tilt, r = 0.054, gap = 0.068) {
     b.ink([kind, 0, 0], M.dial).quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => at(u0 + u * r, v * r, 0)), [[-1, -1], [1, -1], [1, 1], [-1, 1]], n); // prettier-ignore
     b.of(part, () => {
       const q = [[-0.0022, -0.012], [0.0022, -0.012], [0.0009, r * 0.86], [-0.0009, r * 0.86]]; // prettier-ignore
-      b.ink([1, 0.1, 0.02], M.plastic).quad(...q.map(([u, v]) => at(u0 + u, v, 0.004)), null, n);
+      b.ink([1, 0.1, 0.02], M.needle).quad(...q.map(([u, v]) => at(u0 + u, v, 0.004)), null, n);
     });
     out[part] = { at: at(u0, 0, 0), axis: n };
   });
