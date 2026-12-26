@@ -464,6 +464,7 @@ const add = (g, m, sm, ro = 0, name = '') => {
   }
   return { a, b, g };
 };
+export const PULL = 0.0045; // roads on hilly ground are drawn this share of their distance nearer, so that the ground does not break through
 // Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
 const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
   stay = (...a) => {
@@ -553,6 +554,7 @@ class Cell {
     const x = GX + cx * S,
       z = -(GY + cy * S);
     this.mid = new V3(x + S / 2, 0, z - S / 2);
+    this.wild = D.wild = !own(Math.floor(cx / 4), Math.floor(cy / 4)); // outside Bangkok's old area, where the ground need not be level
     this.cars = D.cars || [];
     const uCell = v(new V3(x, z, S)),
       // the space it takes up: [west, east, top, north, south], metres from the middle, and the lowest and highest ground in it
@@ -805,8 +807,7 @@ class Slabs extends Runs {
 // Their streets: over plain ground, and over photographs. In the country they lie on ground that rises and falls and may hide them, so
 // they are tested against its depth, drawn a little towards the eye (uPull); in Bangkok only for as long as the eye is outside of it
 let streetM, trackM, laneM; // near ones, those of the country, far ones
-const PULL = 0.004,
-  flatly = { uPull: v(0) }; // what Bangkok's flat streets have
+const flatly = { uPull: v(0) }; // what Bangkok's flat streets have
 class Streets {
   constructor(cells, hilly) {
     const all = joined(cells.map((c) => c.g));

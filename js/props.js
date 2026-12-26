@@ -102,9 +102,10 @@ export class Props {
     this.number = all.size;
     all.add(this);
   }
-  set(key, rows) {
+  // frame: what the rows are measured from, if it is not the frame in use
+  set(key, rows, frame = frameFor(key)) {
     this.cells.set(key, rows);
-    this.frame.set(key, frameFor(key));
+    this.frame.set(key, frame);
     if (this.shade)
       for (let i = 0; i < rows.length; i += 120)
         this.shade.grain = Math.max(
@@ -191,6 +192,7 @@ export function* boxes(cell, D) {
       i: i / 4,
       x: x0 + (D.a[i] / 65535) * S,
       z: z0 - (D.a[i + 1] / 65535) * S,
+      y: D.ag ? D.ag[i / 2] : 0, // its floor, in the country
       L: D.a[i + 2] / 50,
       W: D.a[i + 3] / 50,
       ang: (aB / 65535) * 3.14159265,
@@ -206,7 +208,9 @@ export function* boxes(cell, D) {
     };
   }
 }
-// The streets, elevated decks and rail of a cell: { x[], y[], h[]|null, w, c, f }, x and y in metres from the cell's centre, y pointing north.
-// roadPoint gives world x,z of point i. c is the class (see shade/road.js), f & 4 means elevated.
+// The streets, elevated decks and rail of a cell: { x[], y[], h[]|null, w, c, f, g[] }, x and y in metres from the cell's centre, y pointing
+// north. roadPoint gives world x,z of point i. c is the class (see shade/road.js), f & 4 means elevated: h metres above the ground. In the
+// country the ground is not level: g, if there is one, is the height of the road bed over the sea, and h comes on top (roadHeight).
 export const roads = (D) => D.cars || [];
 export const roadPoint = (cell, r, i) => [GX + (cell.cx + 0.5) * S + r.x[i], -(GY + (cell.cy + 0.5) * S + r.y[i])];
+export const roadHeight = (r, i) => (r.g ? r.g[i] : 0) + (r.h ? r.h[i] : 0);

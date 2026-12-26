@@ -1,7 +1,7 @@
 // Wat Pho: the four great chedis in their court, the ordination hall in its double cloister, the hall of the Reclining Buddha, and the
 // riverside at Tha Tien. One light model of everything is always there (one draw call); each part changes to its fine model as the eye comes near.
 import * as THREE from 'three';
-import { add, Q as QUALITY, shadowsDirty } from '../../engine.js';
+import { stay as add, Q as QUALITY, shadowsDirty } from '../../engine.js';
 import { later } from '../../hooks.js';
 import { plant } from '../../trees.js';
 import { addLamps } from '../../lights.js';

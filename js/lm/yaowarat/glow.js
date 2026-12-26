@@ -2,7 +2,7 @@
 // (two metres to a dot, see js/lightmap.js). lit() and shade() read it for walls, roofs, asphalt, cars and people alike, so the generated
 // houses in the second row glow as well.
 import * as THREE from 'three';
-import { mat, scene } from '../../engine.js';
+import { mat, here, scene } from '../../engine.js';
 import { at, LENGTH } from './road.js';
 import { LightMap } from '../../lightmap.js';
 const X0 = -2790,
@@ -67,6 +67,6 @@ export function mist() {
   const m = new THREE.Mesh(g, mat(MIST_VS, MIST_FS, {}, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); // prettier-ignore
   m.renderOrder = 6;
   m.matrixAutoUpdate = false;
-  scene.add(m);
+  scene.add(here(m));
   return m;
 }

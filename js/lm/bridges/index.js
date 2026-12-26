@@ -218,7 +218,7 @@ function plainModels() {
       new THREE.Sphere(new THREE.Vector3(), 1e6),
     );
     g.setAttribute('aR', new THREE.BufferAttribute(Float32Array.from(R.a), 4));
-    E.add(g, E.mat(DECK_VS, COMMON + DECK_FS, { uCell: { value: new THREE.Vector3() } }, { side: 2 }), null);
+    E.stay(g, E.mat(DECK_VS, COMMON + DECK_FS, { uCell: { value: new THREE.Vector3() } }, { side: 2 }), null);
     addLamps('bridges', lamps);
     E.shadowsDirty();
   };
