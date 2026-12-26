@@ -17,6 +17,14 @@ for (const [f, s] of all.filter((q) => q[0] !== 'hud/say.js'))
   for (const [, k] of s.matchAll(/(?:\bt\(\s*|data-t(?:-label)?=\\?"|dataset\.t(?:Label)? = )'?([a-z_]+)(?=['"\\])/g))
     if (!WORDS[k] && !k.endsWith('_')) missing.push(`${k} (${f})`);
 assert.deepEqual(missing, [], 'words that are asked for and not there');
+// a key that is written twice keeps only its last words, and nobody is told
+const keys = [
+  ...all
+    .find(([f]) => f === 'hud/say.js')[1]
+    .split('};')[0]
+    .matchAll(/^  (\w+): \[/gm),
+].map((m) => m[1]);
+assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], 'words that are there twice'); // prettier-ignore
 const thai = /[\u0e01-\u0e3a\u0e40-\u0e7f]/;
 for (const [k, w] of Object.entries(WORDS)) {
   assert.ok(Array.isArray(w) && w.length === 2 && w[0] && w[1], `${k}: in both languages`);

@@ -63,7 +63,7 @@ export const WORDS = {
   again_story: ['Once more', 'เล่นอีกครั้ง'],
   departures: ['Trains and boats', 'รถไฟและเรือ'],
   no_trains: ['Nothing leaves from here. Stations and piers are on the map.', 'แถวนี้ไม่มีเที่ยวออก ดูสถานีและท่าเรือได้บนแผนที่'],
-  now: ['now', 'ตอนนี้'],
+  leaving: ['now', 'ตอนนี้'],
   photo: ['Photo', 'ถ่ายรูป'],
   settings: ['Settings', 'ตั้งค่า'],
   sky: ['Time and weather', 'เวลาและอากาศ'],

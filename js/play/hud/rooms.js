@@ -142,7 +142,7 @@ export function departures(box, api) {
     for (const d of next) {
       const line = el('td', { textContent: own(d.name) || d.line }),
         to = el('td', {}, el('b', { textContent: own(d.to) }), ' ', el('small', { textContent: other(d.to) }));
-      rows.append(el('tr', {}, to, line, el('td', { textContent: d.in < 45 ? t('now') : minutes(d.in) })));
+      rows.append(el('tr', {}, to, line, el('td', { textContent: d.in < 45 ? t('leaving') : minutes(d.in) })));
     }
     if (next.length) box.append(el('h3', { textContent: own(s) }), rows);
   }
