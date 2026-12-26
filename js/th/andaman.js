@@ -130,7 +130,8 @@ export function fleet(P, name, kind, rows, { near = 90, far = 1600, draught = 0 
     });
   });
   // one cannot walk or steer through them
-  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, a, (kind === 'tourboat' ? 2 : kind === 'speedboat' ? 1.3 : 0.75) * s, ({ longtail: 5, speedboat: 4.8, tourboat: 8 })[kind] * s, -1, 1]) }); // prettier-ignore
+  const [w, l] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8], ferry: [3.4, 15] }[kind];
+  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, 1]) });
   return set;
 }
 /** floats on a rope round something one must not come near: line of [x, z] */
@@ -390,4 +391,51 @@ export const kayak = (g) => {
     (v - 0.5) * 3.6,
   ];
   g.ink('glaze', COPY).sheet((u, v) => R(1 - v)(u), 5, n).sheet((u, v) => { const p = R(v)(u); return [p[0], 0.3 + 0.12 * (2 * v - 1) ** 2 - (abs(v - 0.5) < 0.22 && abs(u - 0.5) < 0.35 ? 0.12 : 0), p[2]]; }, 5, n); // prettier-ignore
+};
+/** the ferry to the mainland, two decks, bow to +z; ink COPY: its stripe */
+export function ferry(g, l = 30) {
+  const w = 7, n = g.sides(16, 7), half = (t) => (w / 2) * (t < 0.6 ? 1 : 1 - ((t - 0.6) / 0.4) ** 2.4), sheer = (t) => 2.1 + 1.1 * t ** 3, foot = (t) => -0.8 + 1.8 * max(0, (t - 0.85) / 0.15) ** 2; // prettier-ignore
+  const side =
+    (s, a, b, k = 1) =>
+    (u, v) => {
+      const t = s > 0 ? 1 - u : u, lo = foot(t), hi = sheer(t), y = lo + (hi - lo) * (a + (b - a) * v); // prettier-ignore
+      return [s * half(t) * (0.55 + 0.45 * min(1, (a + (b - a) * v) * 1.6)) * k, y, (t - 0.5) * l];
+    };
+  g.push().ink('glaze', 0xf2f2ee, { age: 0.3 });
+  g.sheet(side(1, 0, 1), n, 3).sheet(side(-1, 0, 1), n, 3);
+  g.ink('glaze', COPY)
+    .sheet(side(1, 0.62, 0.8, 1.012), n, 1)
+    .sheet(side(-1, 0.62, 0.8, 1.012), n, 1);
+  g.ink('glaze', 0xf2f2ee).quad(
+    [-w / 2, sheer(0), -l / 2],
+    [w / 2, sheer(0), -l / 2],
+    [w * 0.28, foot(0), -l / 2],
+    [-w * 0.28, foot(0), -l / 2],
+  );
+  g.ink('plain', 0x9aa8a4).flat([...Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 0.98, (i / n - 0.5) * l]), ...Array.from({ length: n + 1 }, (_, i) => [-half(1 - i / n) * 0.98, (0.5 - i / n) * l])], 1.95); // prettier-ignore
+  // cabin with its row of windows, and an open deck under an awning
+  const c = l * 0.6;
+  g.ink('glaze', 0xf4f4f0, { age: 0.25 }).box(0, 1.95, -l * 0.1, w * 0.86, 2.5, c, { no: 'y' });
+  g.box(0, 4.45, -l * 0.1, w * 0.94, 0.14, c + 1.6, { under: true });
+  if (g.shows(0.6)) g.ink('glass', 0x24343c, { p: 0.6 }).both((g) => { for (let i = 0, k = floor(c / 1.7); i < k; i++) g.box(w * 0.43 + 0.01, 3, -l * 0.1 - c / 2 + 1 + i * 1.7, 0.04, 0.85, 1.25); }); // prettier-ignore
+  g.ink('glaze', 0xf4f4f0).box(0, 4.6, l * 0.12, w * 0.6, 2.1, 3.6, { top: 1 });
+  g.ink('glass', 0x24343c)
+    .box(0, 5.4, l * 0.12 + 1.8, w * 0.54, 0.9, 0.05)
+    .both((g) => g.box(w * 0.3, 5.4, l * 0.12 + 0.3, 0.05, 0.9, 2.4));
+  g.ink('steel').both((g) => {
+    if (g.fine) for (let i = 0; i <= 7; i++) g.box(w * 0.44, 4.5, -l * 0.1 - c / 2 + (i * (c - 5.5)) / 7, 0.06, 2.3, 0.06);
+    if (g.fine) g.box(w * 0.44, 5.5, -l * 0.1 - 2.6, 0.05, 0.05, c - 5);
+  });
+  g.ink('cloth', COPY).box(0, 6.8, -l * 0.1 - 2.6, w * 0.96, 0.08, c - 4.6, { under: true });
+  if (g.fine)
+    for (let i = 0; i < 6; i++)
+      g.ink('plain', 0x2f6f9c).both((g) => g.box(w * 0.2, 4.6, -l * 0.1 - c / 2 + 1.4 + i * 1.7, 2, 0.8, 0.5));
+  return g.pop();
+}
+MODEL.ferry = ferry;
+/** parasol of the beach with two chairs under it; ink COPY: its cloth */
+export const parasol = (g) => {
+  g.ink('teak', 0x8a6a48).tube([[0, 0, 0, 0.03], [0, 2.3, 0, 0.025]], 5); // prettier-ignore
+  for (let i = 0; i < 8; i++) g.ink('cloth', COPY).at(0, 2.35, 0, i * 45, 1, (g) => g.tri([-0.56, -0.4, 1.35], [0.56, -0.4, 1.35], [0, 0, 0], { p: [0.03, 0.03, 0] })); // prettier-ignore
+  if (g.fine) g.ink('teak', 0xa88a60, { q: 1 }).both((g) => g.box(0.75, 0.22, 0.3, 0.6, 0.06, 1.3, { under: true }).beam([0.75, 0.26, -0.3], [0.75, 0.85, -0.85], 0.6, 0.05).box(0.75, 0, 0.75, 0.5, 0.22, 0.06).box(0.75, 0, -0.25, 0.5, 0.22, 0.06)); // prettier-ignore
 };

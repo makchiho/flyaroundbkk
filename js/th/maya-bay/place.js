@@ -19,7 +19,6 @@ export const place = {
     { poly: [[-135, 210], [-33, 185], [60, 90], [66, -30], [70, -100], [10, -95], [-60, -200], [-190, -160], [-170, 40], [-160, 140]], y: -1.9, soft: 60 },
     { poly: FLOOR, y: 3.2, soft: 9 },
     { poly: BEACH, y: 1.7, soft: 26 },
-    { x: 0, z: 0, r: 0.6, y: 0, soft: 0.6 }, // the zero of the place is taken here
   ], // prettier-ignore
   clear: [ALL],
   about:
