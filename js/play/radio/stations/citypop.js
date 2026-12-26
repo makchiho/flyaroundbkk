@@ -61,6 +61,8 @@ export function compose(seed) {
     pre = tune(r, pT),
     hook = tune(r, { ...cT, lo: 67, hi: 86, form: 'kl', cells: [...vc, ...cc] });
   s.echo = { sec: (60 / bpm) * 0.75, back: 0.32, wet: 0.4, dark: 0.45 };
+  s.along = { woman: 'khlui', man: 'melodica' };
+  s.part('khlui', { g: 0.2, room: 0.4, echo: 0.1 }).part('melodica', { g: 0.18, room: 0.4, echo: 0.1 });
   s.part(who, { g: 0.54, room: 0.34, echo: 0.2, bus: 'voice' }).part('choir', { g: 0.26, room: 0.5, echo: 0.15, bus: 'voice' });
   for (const [k, g, pan, room, echo] of [['epiano', 0.33, -0.15, 0.2, 0.05], ['strings', 0.16, 0.1, 0.4, 0], ['brass', 0.24, 0.3, 0.3, 0], ['cut', 0.21, 0.55, 0.12, 0.12], [lead, 0.33, 0, 0.35, 0.3], ['pad', 0.13, 0, 0.4, 0], ['bell', 0.13, -0.5, 0.4, 0.2]]) s.part(k, { g, pan, room, echo }); // prettier-ignore
   for (const [k, g, pan, room] of [['slap', 0.7, 0, 0], ['kick', 0.8, 0, 0.03], ['gated', 0.36, 0, 0.15], ['clap', 0.13, 0.1, 0.25], ['hat', 0.17, 0.3, 0.03], ['open', 0.14, 0.3, 0.05], ['crash', 0.2, -0.35, 0.2], ['tom', 0.42, 0.1, 0.3], ['shaker', 0.1, -0.5, 0.05], ['tambourine', 0.12, -0.5, 0.1]]) s.part(k, { g, pan, room, bus: 'beat' }); // prettier-ignore

@@ -12,12 +12,14 @@ const { max, min, hypot, exp, pow, sqrt, abs } = Math,
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   loud = (level) => pow(10, level / 20);
 export let ctx = null,
-  bus = {},
+  bus = {}, // world, vehicles, voices, own (the player's vehicle and feet), music, interface
   main = null,
   meta = {}, // what the worker says about each sound: { n, loop, level, ref, reach, short }
   worker = null,
   rate = 48000, // of what the worker makes
   an = null;
+// how loud each bus stands when nothing else is said
+const SHARE = { world: 1.45, vehicles: 1.5, voices: 1.45, own: 1.1, music: 1, interface: 1 };
 let small = false,
   CAP = { all: 32, loops: 9, engines: 5, hrtf: 4, bytes: 90e6 },
   wets = {},
@@ -73,14 +75,7 @@ export async function open(phone) {
   last.connect(an);
   lid = lowpass(20000, main);
   outside = G(1, lid);
-  bus = {
-    world: G(1, outside),
-    vehicles: G(1, outside),
-    voices: G(1, outside),
-    own: G(1, main),
-    music: G(1, main),
-    interface: G(1, main),
-  };
+  for (const k in SHARE) bus[k] = G(SHARE[k], /world|vehicles|voices/.test(k) ? outside : main);
   wet = G(1);
   worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
   worker.onmessage = heard;
@@ -458,7 +453,7 @@ export class Motor {
   }
   weigh() {
     const v = (this.v ??= {
-      ...describe('', this.how, { level: -4, ref: 3.2, reach: 420 }),
+      ...describe('', this.how, { level: this.mine() ? -9.5 : -2, ref: 3.2, reach: 420 }),
       bus: this.how.bus || (this.mine() ? 'own' : 'vehicles'),
     });
     v.x = this.x;
@@ -564,7 +559,7 @@ export function room(name) {
     to(g.gain, wets[name] * 0.5, 0.35);
     rooms[now] = { c, g };
   };
-  if (name) need('room ' + name, { room: name, small }, enter);
+  if (name) need('room ' + name, { room: name, small, sr: ctx.sampleRate }, enter);
   else enter(null);
 }
 
@@ -576,13 +571,13 @@ export function duck(k = 0.5, sec = 1, which = ['world', 'vehicles', 'music']) {
     const until = ctx.currentTime + sec;
     if (ducked[b]?.until > until && ducked[b].k <= k) continue;
     ducked[b] = { until, k };
-    to(bus[b].gain, 1 - k, 0.06);
+    to(bus[b].gain, SHARE[b] * (1 - k), 0.06);
   }
 }
 const unduck = () => {
   for (const b in ducked)
     if (ducked[b].until < ctx.currentTime) {
-      to(bus[b].gain, 1, 0.35);
+      to(bus[b].gain, SHARE[b], 0.35);
       delete ducked[b];
     }
 };

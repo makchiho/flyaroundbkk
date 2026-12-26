@@ -79,6 +79,7 @@ export function ambience(w) {
     'rain.splash': (0.95 * rain ** 0.6 + 0.2 * max(wet - rain, 0)) * exp(-up / 14) * (1 - 0.7 * forest) * (1 - 0.8 * roof),
     'rain.leaves': rain ** 0.7 * leafy * exp(-up / 40) * (1 - 0.7 * roof),
     'rain.roof': rain ** 0.6 * roof,
+    'water.under': 0,
   };
   const calls = {
     // birds

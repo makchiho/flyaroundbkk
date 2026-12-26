@@ -47,6 +47,8 @@ export function compose(seed) {
     tail = [[[0, 0.5], [0.5, 0.5], [1, 2.4]], [[0, 1], [1, 2.4]], [[0, 0.5], [0.5, 0.5], [1, 0.5], [1.5, 1.9]]], // prettier-ignore
     a = tune(r, { chords: A, form: 'abac', scale, key, lo, hi: lo + 17, cells, tail }),
     b = tune(r, { chords: B, form: 'dede', scale, key, lo: lo + 2, hi: lo + 20, cells, tail, wide: 1.1 });
+  s.along = { woman: 'violin', man: 'strings' };
+  s.part('violin', { g: 0.24, pan: 0.1, room: 0.5 });
   s.part(who, { g: 0.6, room: 0.42, echo: 0.24, bus: 'voice' }).part('choir', { g: 0.22, room: 0.6, bus: 'voice' });
   for (const [k, g, pan, room] of [['brass', 0.34, 0.25, 0.4], ['accordion', 0.28, -0.35, 0.3], ['strings', 0.17, 0, 0.5], ['guitar', 0.26, 0.4, 0.2], ['saw', 0.34, -0.2, 0.45]]) s.part(k, { g, pan, room, echo: 0.08 }); // prettier-ignore
   for (const [k, g, pan] of [['bass', 0.62, 0], ['kick', 0.62, 0], ['snare', 0.3, 0], ['rim', 0.24, 0.1], ['hat', 0.14, 0.3], ['crash', 0.2, -0.4], ['tom', 0.4, 0], ['conga', 0.3, -0.45], ['shaker', 0.13, 0.55], ['tambourine', 0.13, 0.5], ['ching', 0.1, -0.6]]) s.part(k, { g, pan, room: 0.14, bus: 'beat' }); // prettier-ignore

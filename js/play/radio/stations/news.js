@@ -23,7 +23,7 @@ export function compose(seed) {
     { r } = s,
     key = 57 + r.int(-2, 2),
     c = chart('Im | bVI | bVII | Im', key);
-  for (const [k, g, pan, room, echo] of [['pip', 0.24, 0, 0, 0], ['talk', 0.8, 0, 0.03, 0], ['brass', 0.34, 0.15, 0.35, 0.1], ['strings', 0.2, -0.1, 0.4, 0], ['bell', 0.2, 0.3, 0.4, 0.3], ['epiano', 0.18, -0.3, 0.2, 0.1], ['synth', 0.08, 0.35, 0.2, 0.3], ['whoosh', 0.14, 0, 0.3, 0]]) s.part(k, { g, pan, room, echo, bus: k === 'talk' ? 'voice' : 'music' }); // prettier-ignore
+  for (const [k, g, pan, room, echo] of [['pip', 0.24, 0, 0, 0], ['talk', 0.58, 0, 0.03, 0], ['brass', 0.34, 0.15, 0.35, 0.1], ['strings', 0.2, -0.1, 0.4, 0], ['bell', 0.2, 0.3, 0.4, 0.3], ['epiano', 0.18, -0.3, 0.2, 0.1], ['synth', 0.08, 0.35, 0.2, 0.3], ['whoosh', 0.14, 0, 0.3, 0]]) s.part(k, { g, pan, room, echo, bus: k === 'talk' ? 'voice' : 'music' }); // prettier-ignore
   for (const [k, g, pan] of [['sub', 0.55, 0], ['kick', 0.4, 0], ['boom', 0.5, 0], ['hat', 0.08, 0.3], ['rim', 0.1, -0.3], ['crash', 0.2, -0.3], ['snare', 0.28, 0]]) s.part(k, { g, pan, room: 0.15, bus: 'beat' }); // prettier-ignore
   const at = (inst, t, d, m = 60, v = 0.8, more) => s.events.push({ inst, t, d, m, v, ...more }),
     bar = (t) => t / 2; // two seconds each

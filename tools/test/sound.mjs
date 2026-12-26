@@ -1,4 +1,5 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
+import fs from 'node:fs';
 import assert from 'node:assert';
 import { BANK, render } from '../../js/sound/bank/index.js';
 import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
@@ -9,6 +10,7 @@ import { Station, programme, slotOf } from '../../js/play/radio/station.js';
 import { BAND } from '../../js/play/radio/inst.js';
 import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
+import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
 for (const name in BANK) {
@@ -71,6 +73,29 @@ assert.equal(region(0, 0), 'central');
 assert.equal(region(-168000, 559000), 'north');
 assert.equal(region(-237000, -649000), 'south');
 assert.equal(region(250000, 200000), 'isan');
+// ---- the famous places ----
+// every kind means sounds that exist, at some hour; and whatever the places ask for is known
+for (const [kind, f] of Object.entries(PLACES))
+  for (const r of [30, 90])
+    for (const q of f(r)) {
+      assert(BANK[q.name], `${kind}: ${q.name}`);
+      assert.equal(!!BANK[q.name].loop, !q.every, `${kind}: ${q.name} goes on or comes back`);
+      assert(
+        Array.from({ length: 48 }, (_, i) => q.when(i / 2, 0.5)).some((v) => v > 0.3),
+        `${kind}: ${q.name} is never heard`,
+      );
+    }
+const th = new URL('../../js/th/', import.meta.url);
+for (const f of fs.readdirSync(th, { recursive: true }))
+  if (/\.js$/.test(f) && !/^kit/.test(f))
+    for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
+      assert(sounds(kind, 40, 0, BANK).length, `${f} asks for an unknown sound: ${kind}`);
+// the strokes are the same however the time is cut up
+const whole = strikes(77, 9, 1000, 1200),
+  parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();
+assert.deepEqual(whole, parts);
+assert(whole.length > 18 && whole.length < 26);
+
 // ---- the radio ----
 // a song fits its slot and leaves room for a word; whoever tunes in later hears what the others hear
 list.forEach((q, i) => {

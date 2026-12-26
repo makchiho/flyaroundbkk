@@ -4,6 +4,47 @@ Names for `sound.play(name, …)` and `sound.loop(name, …)` of js/mod/sound.js
 `n`: so many different ones, chosen by chance (or `k`). `goes on`: made for `loop`; `play` cuts out a piece (`last` seconds).
 The loudness is in LUFS at so many metres; beyond the last number it is not heard at all.
 
+## for the famous places
+
+`P.sound(kind, x, y, z, { r, gain, every })` of js/th/kit/place.js knows these kinds. Each is several sounds that come and go with the hour
+(js/sound/standing.js). `r`: clearly heard within so many metres, gone at two and a half times as many. `every`: seconds between two strokes or
+calls, on the common clock; leave it out for what suits the kind. Any name of the lists below may be a kind as well.
+Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.
+
+- `bell`: temple.bell every 45 s
+- `bells`: temple.chimes
+- `gong`: temple.gong every 90 s
+- `drum`: temple.drum every 70 s
+- `chant`: temple.chant
+- `market`: crowd.market, crowd.night, vendor.call every 19 s, talk.woman every 8 s, mortar every 16 s, knife every 11 s
+- `night market`: crowd.night, fry, wok.clank every 9 s, vendor.call every 23 s, laugh.woman every 26 s
+- `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
+- `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
+- `school`: crowd.school
+- `station`: station.speaker every 50 s, station.chime every 100 s
+- `water`: water.stream
+- `waterfall`: water.fall
+- `stream`: water.stream
+- `canal`: water.lap
+- `fountain`: water.stream
+- `surf`: sea.wave every 7 s, water.lap
+- `drip`: drip every 3 s
+- `birds`: bird.bulbul every 13 s, bird.dove every 21 s, bird.myna every 24 s, bird.koel every 47 s, bird.owl every 70 s
+- `pigeons`: bird.dove every 9 s, bird.flap every 21 s
+- `forest`: bird.forest every 11 s, bird.barbet every 28 s, bird.hill every 31 s, gecko.tokay every 60 s, cicada.forest
+- `cicadas`: cicada.noon
+- `crickets`: cricket
+- `frogs`: frog.paddy, frog.tree every 13 s
+- `monkeys`: monkey.chatter every 17 s
+- `elephants`: elephant.rumble every 34 s, elephant.trumpet every 210 s
+- `dogs`: dog.bark every 55 s
+- `rooster`: bird.rooster every 40 s, bird.hen every 23 s
+- `wind`: wind.high
+- `leaves`: wind.leaves
+- `bamboo`: bamboo every 12 s, wind.leaves
+- `boats`: water.stroke every 9 s, water.lap
+- `tv`: tv
+
 
 ## bird
 - `bird.koel` n 4, -28 at 25 m, to 500 m
