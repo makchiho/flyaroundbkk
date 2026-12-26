@@ -80,6 +80,7 @@ const E = await import('../../js/engine.js'),
   { hooks, jobs, runJobs } = await import('../../js/hooks.js'),
   { geo, home, O } = await import('../../js/land/frame.js'),
   { play } = await import('../../js/play/index.js'),
+  { clock } = await import('../../js/play/online/clock.js'),
   roadside = await import('../../js/th/roadside/index.js'),
   pile = await import('../../js/th/roadside/pile.js'),
   { lookRound } = await import('../../js/sector.js');
@@ -100,6 +101,13 @@ async function until(done, what) {
   }
   throw new Error('waited in vain for ' + what);
 }
+clock.hour = () => 11; // when most of them are open
+const uses = new Map(),
+  told = [];
+play.use = (name, f) => uses.set(name, f);
+play.walkTo = (x, z, yaw, then) => then();
+play.on('stall', (what, s) => told.push(what + ' ' + s.kind));
+play.folk = { stall: (o) => (told.push('keeper'), { remove: () => told.push('off') }) };
 roadside.init();
 await until(() => pile.kind('pole') >= 0 && roadside.isReady(), 'the sheets');
 const asked = (id) =>
@@ -161,7 +169,25 @@ async function visit(name, id, eye) {
   return l;
 }
 const l = await visit('Bangkok', '5_6', [1200, 1.6, -1300]);
-assert(stalls.near(l[0].x, l[0].z, 1)[0], 'found where it stands');
+{
+  // walk up to one that is open and take what it offers
+  const s = l.find((q) => stalls.isOpen(q) && q.sells !== 'pump');
+  assert(s, 'one that is open');
+  {
+    assert(stalls.near(s.x, s.z, 1).includes(s), 'found where it stands');
+    play.mode = 'foot';
+    Object.assign(play.me, { x: s.stand[0], y: s.y, z: s.stand[1] });
+    await wait(510);
+    stalls.update();
+    assert(told.includes('keeper'), 'somebody minds it');
+    const o = uses.get('order')(play.me, 2.4);
+    assert(o && /baht/.test(o.en), 'something to order');
+    o.go();
+    assert(told.some((q) => /^(buy|fuel|taxi)/.test(q)), 'bought');
+    say(o.en, '|', o.th, '|', told.slice(0, 6).join(', '));
+    play.mode = 'map';
+  }
+}
 const [EE, NN] = geo(98.9893, 18.799);
 O.x = Math.round(EE / 80000) * 80000; // what shift() of js/engine.js does
 O.z = -Math.round(NN / 80000) * 80000;
