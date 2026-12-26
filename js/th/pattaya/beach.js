@@ -84,7 +84,7 @@ export function theBeach(P) {
   P.point({ id: 'beach', name: 'Pattaya Beach', local: 'หาดพัทยา', x, z, r: 9, kind: 'view', about: 'Almost three kilometres of sand in the curve of the bay. In 2018 and 2019 it was filled up with new sand, for the sea had taken most of it.' }); // prettier-ignore
 }
 /** a deck chair of canvas on a frame of wood, looking to +z */
-function deckChair(g) {
+export function deckChair(g) {
   g.solid(false).ink('cloth', COPY);
   g.quad([-0.28, 0.32, 0.55], [0.28, 0.32, 0.55], [0.28, 0.26, -0.1], [-0.28, 0.26, -0.1], { E: false }).quad([-0.28, 0.26, -0.1], [0.28, 0.26, -0.1], [0.28, 0.92, -0.62], [-0.28, 0.92, -0.62], { E: false }); // prettier-ignore
   if (!g.fine) return;
