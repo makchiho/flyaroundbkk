@@ -7,6 +7,7 @@ const { sin, cos, PI, floor, min, max } = Math,
   clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const CLOTH = [[0.55, 0.04, 0.03], [0.02, 0.13, 0.4], [0.02, 0.3, 0.14], [0.6, 0.3, 0.02], [0.5, 0.48, 0.42], [0.33, 0.02, 0.2]], // prettier-ignore
   PLASTIC = [[0.62, 0.03, 0.02], [0.02, 0.12, 0.5], [0.62, 0.36, 0.02], [0.02, 0.32, 0.16]]; // prettier-ignore
+const PAINT = [[0.3, 0.01, 0.01], [0.01, 0.05, 0.22], [0.42, 0.42, 0.4], [0.015, 0.016, 0.018], [0.02, 0.16, 0.2]]; // motorbikes
 const one = (r, list) => list[floor(r() * list.length) % list.length];
 // people in a row or a ring
 const row = (n, f) => Array.from({ length: n }, (_, i) => f(i, n));
@@ -98,13 +99,17 @@ export const SCENES = {
     }; // prettier-ignore
   },
   rank(r) {
-    const people = row(3, (i) => ({ x: i * 0.95 - 0.95, z: 0.1 * sin(i * 2), yaw: PI + (r() - 0.5) * 0.9, role: 'win', ...(r() < 0.55 ? { sit: 0.45, act: r() < 0.5 ? 'phone' : 'talk' } : { act: r() < 0.5 ? 'phone' : 'talk' }) })), // prettier-ignore
+    const people = row(3, (i) => ({ x: i * 0.95 - 0.95, z: 0.72 + 0.16 * (i % 2 ? 0 : 1), yaw: (1 - i) * 1.9 + (r() - 0.5) * 0.6, role: 'win', ...(r() < 0.55 ? { sit: 0.45, act: r() < 0.5 ? 'phone' : 'talk' } : { act: r() < 0.5 ? 'phone' : 'talk' }) })), // prettier-ignore
       c = one(r, PLASTIC);
     return {
       people,
-      things: people.filter((p) => p.sit).map((p) => ({ name: 'stool', x: p.x, z: p.z, colour: c })),
-      wide: 1.7,
-      deep: 0.8,
+      things: [
+        ...people.filter((p) => p.sit).map((p) => ({ name: 'stool', x: p.x, z: p.z, colour: c })),
+        // their machines, side by side, ready to go
+        ...row(3, (i) => ({ name: 'moped', x: i * 0.8 - 0.8, z: -0.68, yaw: PI + 0.42 + 0.08 * (r() - 0.5), colour: one(r, PAINT) })), // prettier-ignore
+      ],
+      wide: 1.8,
+      deep: 1.2,
     };
   },
   // School is out, or not yet in: pupils wait two by two at the kerb, a volunteer in a bright vest walks out and holds the traffic, and over

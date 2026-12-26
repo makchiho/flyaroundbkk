@@ -2,6 +2,7 @@
 //   PORT=8812 PAGE='index.html?still&n=1&lite&w=rain&at=100.5095,13.7408' W=800 H=450 tools/dev/hero/s.sh city \
 //     "const c=await import('/hero/tools/dev/hero/city.js');await c.take({...})"
 // take({ go: [lon, lat], x, z, hour, wear, state, v, t, face, wet, ride, cam: { yaw, pit, d, up, side, fov, look: [x, y, z] }, n })
+// or with ride: 'scooter', speed, steer, lean, seat: as in js/play/hero/test-ride.js
 //   by: metres east and south of `go`. x, z: metres of the scene (without them the point of `go`); cam.yaw: 0 behind the person, 180 in front; d metres from the point `up`
 //   above the feet, pushed `side` metres to the right in the picture. Returns where it stands and what the frame cost.
 const { E, C, Tr, THREE, ll } = window.B,
@@ -44,11 +45,18 @@ export async function take(o) {
   const y = o.y ?? solid.ground(x, z, o.high ?? 60).y,
     s = { vx: Math.sin(face) * v, vz: -Math.cos(face) * v, wet: o.wet ?? 0, look: o.look, ...o.state },
     steps = Math.round((o.t ?? 1.5) * 60);
-  for (let i = 0; i <= steps; i++) {
-    const u = (i - steps) / 60;
-    hero.place(x + s.vx * u, y, z + s.vz * u, face);
-    hero.pose(s, 1 / 60);
-  }
+  const wheels = await at('js/play/hero/test-ride.js');
+  if (!o.ride) wheels.away();
+  if (o.ride) {
+    const where = new THREE.Matrix4().makeRotationY(Math.PI / 2 - face).setPosition(x, y, z),
+      ride = wheels.stage({ ...o, where });
+    for (let i = 0; i <= steps; i++) hero.sit(ride, 1 / 60, o.seat ?? 0, { look: o.look, ...o.state });
+  } else
+    for (let i = 0; i <= steps; i++) {
+      const u = (i - steps) / 60;
+      hero.place(x + s.vx * u, y, z + s.vz * u, face);
+      hero.pose(s, 1 / 60);
+    }
   hero.show(true);
   const a = face + (c.yaw * Math.PI) / 180,
     b = (c.pit * Math.PI) / 180,

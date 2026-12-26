@@ -210,7 +210,10 @@ void main() {
   // flat coordinates that follow the skin, whichever way it faces
   vec3 w = abs(vNb);
   vec2 flat_ = w.z > max(w.x, w.y) ? vQ.xy : w.x > w.y ? vQ.zy : vQ.xz;
-  float mottle = noise(flat_ * 2.3, px * 2.3) * .6 + noise(flat_ * 9.1 + .3, px * 9.1) * .4;
+  if (vSlot == 1) flat_ = vUv;  // hands have a flat map of their own
+  // where the choice between the three ways flips, the pattern would jump and look like a facet: it fades out there
+  float most = max(w.x, max(w.y, w.z)), sure = vSlot == 1 ? 1. : smoothstep(0., .16, most - (w.x + w.y + w.z - most - min(w.x, min(w.y, w.z))));
+  float mottle = sure * noise(flat_ * 2.3, px * 2.3) * .6 + sure * noise(flat_ * 9.1 + .3, px * 9.1) * .4;
   bool head = vSlot == 2;
   float brow = 0., lip = 0., beard = 0.;
   if (head) {
@@ -251,7 +254,7 @@ void main() {
   }
   if ((vSlot == 1 || vSlot == 0) && vQ.y > .6 && palm < .5) {
     vein = ridge(vec2(flat_.x * 2.1 + flat_.y * .5, flat_.y * .8), px * 2.1) * smoothstep(.45, .1, palm);
-    vein = vein * vein * smoothstep(.0022, .0008, px) * (1. - knuckle);
+    vein = sure * vein * vein * smoothstep(.0022, .0008, px) * (1. - knuckle);
     alb = mix(alb, alb * vec3(.86, .97, 1.0), vein * .5);
   }
   vec2 mc = floor(flat_ * 26.), mo = h22(mc + float(vSlot) * 7.);
@@ -265,7 +268,7 @@ void main() {
   rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
-  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + noise(flat_ * 7.3, px * 7.3) * .0005;
+  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + sure * noise(flat_ * 7.3, px * 7.3) * .0005;
   float drop = 0.;
   if (!eye) {
     vec2 g = flat_ * vec2(105., 82.), c0 = floor(g), o = h22(c0 + 4.);

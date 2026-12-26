@@ -39,7 +39,8 @@ Browser, a page that stays open, so that a picture takes seconds (pictures in `~
 All in software rendering, no real graphics card. Seen in the browser: walk and jog from all sides; all 13 outfits walking, front and back, and seven
 random ones; all gestures; swim, tread water, dive, fall, lie, sit; scooter, tuk-tuk as passenger, jet ski, car; getting into and out of car, scooter and
 tuk-tuk; stairs and slopes up and down (the steps themselves not drawn); standing at the longtail's tiller, the speedboat's wheel; night, rain, golden hour; face, ears, hats, laugh and teeth near; the whole game on Phi Phi and in Yaowarat at night in rain.
-**Never seen:** climbing at a real wall; real stairs in the country; the scooter in the whole game; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
+climbing a ledge of 1.5 m; waving and a wai from the back seat of a tuk-tuk (`sit(ride, dt, seat, { act, look })`); the scooter in Yaowarat.
+**Never seen:** climbing and stairs in the country itself; picture.js; hands on a bar from very near; phones; Windows; anything at the speed of play. **The cost on a graphics card has
 never been measured.** `tools/test/folkglsl.mjs` checks nothing here, its compiler is not installed.
 
 Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,400 triangles for five outfits
@@ -82,7 +83,7 @@ Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in th
   left a dry patch round its wearer); `draw: []` in js/hooks.js; in js/engine.js the call of `hooks.draw` after the camera is fixed, and `camera.closest`.
 
 ## The next steps
-1. Read the milliseconds on a real graphics card and on a phone. 2. A wall to climb, real stairs; doors that open (one walks
+1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing and stairs in the country; doors that open (one walks
 through a closed car door).
 3. Hair at temples, nape and tips. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Triangles to 40,000 without a coarser neckline or ear: both were tried (steps of 16.5 mm and 4.6 mm) and show at once.

@@ -401,17 +401,27 @@ export function placeCar(line, way_, s, ahead, half, out) {
   return out;
 }
 const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
-/** what is about within r metres of a point of the country: f('train' | 'boat', line, no, way, { s, v } or what placeBoat gives) */
+/** what is about within r metres of a point of the country: f('train' | 'boat' | 'plane', line, no, way, { s, v, E, N, h }, or what placeBoat
+    gives, or where the aeroplane is) */
 export function passing(E0, N0, r, t, f) {
   for (const [l, S] of near.lines) {
     if (l.city) continue;
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);
-        if (Math.hypot(A[0] - E0, A[1] - N0) < r) f('train', l, no, way_, { s, v });
+        if (Math.hypot(A[0] - E0, A[1] - N0) < r)
+          f('train', l, no, way_, {
+            s,
+            v,
+            E: A[0],
+            N: A[1],
+            h: railTop(l, s),
+            long: consist(l, l.kindOf(no), no, way_).len,
+          });
       });
   }
   afloat.passing(E0, N0, r, t, (v, no, w) => f('boat', v, no, w.way, w));
+  aloft.passing(E0, N0, r, t, (a, no, w) => f('plane', a, no, 1, w));
 }
 function trains(eye, t) {
   const E0 = eye.x + O.x,
