@@ -379,10 +379,10 @@ function body({ R, F, s, at, detail }, skin, hidden) {
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
-    fine = detail > 0.7 ? 0.0049 : g,
+    fine = detail > 0.7 ? 0.0056 : g,
     h = net(
       F.limb,
-      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)),
+      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g * 1.25)),
       lines(-0.06, 0.09, fine * 1.08),
       lines(-0.03, 0.045, fine),
       {

@@ -157,6 +157,29 @@ float ggx(vec3 N, vec3 V, vec3 L, float rough) {
   float a = max(rough * rough, .002), nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.), nv = max(dot(N, V), .02), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
   return min(a * a / (PI * d * d) * nl / (4. * (nv * (1. - k) + k) * (nl * (1. - k) + k)), 40.);
 }
+// After dark the light comes from somewhere: from the signs and lamps on each side, as the map of the town's lights has them, and where
+// there is no map from a street lamp now ahead, now behind. lit() knows such light only as an even glow, which leaves a body flat.
+// wrap: how far it creeps round; gleam: how much of the shine is wanted
+vec3 lamplight(vec3 alb, vec3 N, vec3 V, vec3 P, float rough, float f0, float ao, float wrap, float gleam) {
+  if (uNight < .02) return vec3(0.);
+  vec3 c = vec3(0.), col[4];
+  float most = 0.;
+  for (int i = 0; i < 4; i++) {
+    float a = float(i) * 1.5708 + .5;
+    vec4 t = lampMap(P.xz + vec2(cos(a), sin(a)) * 6.);
+    col[i] = t.rgb * exp(-max(P.y - t.a * 32., 0.) / 8.);
+    most = max(most, col[i].r + col[i].g + col[i].b);
+  }
+  float street = uHere.x * .10 * exp(-max(P.y - uHere.y, 0.) / 6.), turn = (P.x + P.z * .7) * .16;
+  for (int i = 0; i < 5; i++) {
+    float a = float(i) * 1.5708 + .5, l = i < 4 ? col[i].r + col[i].g + col[i].b : 0.;
+    vec3 L = i < 4 ? normalize(vec3(cos(a), .42, sin(a))) : normalize(vec3(cos(turn), 1.1, sin(turn))),
+      k = i < 4 ? col[i] * l / max(most, 1e-4) * .85 : vec3(1., .68, .40) * street * 1.7;
+    float n = clamp((dot(N, L) + wrap) / (1. + wrap), 0., 1.);
+    c += k * (alb * n * n * mix(ao, 1., .3) * 1.5 + gleam * ggx(N, V, L, max(rough, .2)) * (f0 + (1. - f0) * pow(1. - max(dot(normalize(V + L), V), 0.), 5.)) * ao * 2.);
+  }
+  return c * uNight;
+}
 `;
 const V3 = (a) => `vec3(${a.map((q) => q.toFixed(4)).join(', ')})`;
 
@@ -261,9 +284,12 @@ void main() {
   rough = mix(rough, .24, wetSkin * (eye ? 0. : 1.));
   gVis = 0.;
   gWet = 0.;
+  gLoc = .30;
+  gGlow = .40;
   // light that has been under the skin comes out red, and most where the surface turns away
   vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
+  c += lamplight(alb, M, V, vP, eye ? .25 : rough, .028, eye ? lid : ao, eye ? .6 : .35, 1.);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.34, .13, .075);
   vec3 dif = clamp((mix(vec3(n1), vec3(n0), vec3(.75, .35, .2)) + wrap) / (1. + wrap), 0., 1.);
@@ -528,7 +554,10 @@ void main() {
   float n0 = dot(N, uSun);
   gVis = own(vP - uCam, N, .005);
   gWet = 0.;
+  gLoc = .30;
+  gGlow = .40;
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
+  c += lamplight(alb, M, V, vP, rough, f0, ao, .25, 1.);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
   c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
@@ -555,7 +584,8 @@ void main() {
     // a lock is a bundle of some twenty strands side by side; each ends where it likes, the outer ones sooner, and they close up to points
     float x = vUv.x + (noise(vec2(id * .137, v * .11), 0.) * .5) * v, s = (x * .5 + .5) * 21. + id * 7., c = floor(s), f = abs(fract(s) - .5) * 2.;
     float r = h11(c + id * 3.1), clump = noise(vec2(x * .035 + id * .21, v * .02), 0.) * 1.6;
-    float len = (.62 + .42 * r + .25 * clump) * (1. - .42 * x * x), end = smoothstep(len, len - .45, v), w = px * 21. / .012;
+    float hangs = smoothstep(1.57, 1.50, vQ.y);  // long hair is cut to one length, short hair is thinned out
+    float len = (mix(.62, .90, hangs) + mix(.42, .16, hangs) * r + mix(.25, .12, hangs) * clump) * (1. - mix(.42, .10, hangs) * x * x), end = smoothstep(len, len - mix(.45, .16, hangs), v), w = px * 21. / .012;
     float sharp = 1. - smoothstep(.35, 1.1, w);
     a = mix(clamp(end * (1.15 - .75 * x * x), 0., 1.), smoothstep(-.25, .25, end * 1.25 - f) * step(.001, end), sharp);
     a *= smoothstep(1.02, .80, abs(vUv.x));
@@ -580,7 +610,10 @@ void main() {
   float self = own(vP - uCam, N, .008);
   gVis = 0.;
   gWet = 0.;
+  gLoc = .30;
+  gGlow = .40;
   vec3 c = lit(alb, N, vP, 1., 0., .0, ao);
+  c += lamplight(alb * 1.5, normalize(N + T * strand), V, vP, mix(.42, .28, uSoaked), .05, ao * (.4 + .9 * one), .2, .55);
   // two gleams, one off the strands and one that has been through them, both square to the way they run
   vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .26 * strand)), T2 = normalize(T + N * (.15 + .26 * strand));
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);
