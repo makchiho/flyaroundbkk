@@ -11,6 +11,7 @@ import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el } from './panes.js';
 import * as todo from './todo.js';
+import { together, wardrobe } from './rooms.js';
 const body = document.body.classList;
 export let open = null; // 'map' | 'menu' | 'photo'
 /** h = { me, S, ctx, hud } from index.js */
@@ -62,14 +63,17 @@ export function panels({ me, S, ctx, hud }) {
       C.set({ x, z, y: 0, d: 700, yaw: C.yaw, pit: 0.45 });
       return ctx.mods?.bird?.enter?.({ auto: false });
     }
-    play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) });
+    if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];
   const api = {
-    has: (w) => (w === 'garage' ? vehicles().length > 0 : w === 'wardrobe' ? !!api.pages.wardrobe : true),
-    pages: {}, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
+    has: (w) =>
+      ({ garage: () => vehicles().length > 0, wardrobe: () => play.hero?.OUTFITS?.length > 0, together: () => !!play.online })[
+        w
+      ]?.() ?? true,
+    pages: { together, wardrobe }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     resume() {},
     map: () => showMap(),
@@ -116,6 +120,15 @@ export function panels({ me, S, ctx, hud }) {
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
   onHand('jobs', () => showMenu('jobs'));
+  // M opens the map from the page's own view of the city as well
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || me.out || open) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (document.body.classList.contains('clean') || document.querySelector('dialog[open], #load')) return;
+    const p = ctx.mods?.bird?.flying?.() ? ctx.mods.bird.state.p : C.t;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  });
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
   S.root.querySelector('.h-quit').onclick = () => todo.jobs.quit();
@@ -141,6 +154,7 @@ export function panels({ me, S, ctx, hud }) {
   };
   const away = (mode) => () => (ctx.mods?.bird?.flying?.() && ctx.mods.bird.leave(), jump(...from(), { mode }));
   start({
+    can: { drive: () => !!play.vehicles },
     walk: away('foot'),
     drive: away('drive'),
     fly: () => page('fly')?.click(),

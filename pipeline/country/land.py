@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The land of the country for the engine: heights, shores, cover and pictures, in tiles of 20 km. See README.md beside this file.
 
-    python land.py fetch                     map layers and crop maps (3.5 GB, once)
+    python land.py fetch                     map layers and crop maps (3 GB, once)
     python land.py water                     outlines and heights of all water (once)
     python land.py light                     the small picture of the country, for the haze (once)
     python land.py tiles [A,B A,B ...]       tiles; without names every tile of the country that is not there yet
@@ -25,6 +25,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 
 import land_cover as cover
+import land_fetch
 import land_height
 import land_light
 import land_water as water
@@ -38,7 +39,7 @@ OUT = Path(os.environ.get("LAND_OUT", REPO / "th" / "land"))
 FINE = 2048  # points of cover and picture along a tile
 F = TILE / FINE  # 9.77 m
 H = TILE / 1024  # 19.5 m, the grid of the heights
-MARGIN = 384  # points of 9.77 m round a square: as far as the filters look
+MARGIN = 256  # points of 9.77 m round a square: as far as the filters look
 CITY = (-25500, -30000, 44500, 30000)  # Bangkok, flat at height 0 as it always was
 RAMP = 7000  # metres over which the land rises from it
 LEVEL_REACH = 400  # metres from the shore within which the height of the water is told
@@ -72,8 +73,8 @@ class Light:
     def __init__(self):
         z = np.load(WORK / "light.npz")
         self.haze, self.woods, self.waters = z["haze"], z["woods"], z["waters"]
-        tone = WORK / "tone.json"
-        self.tone = json.loads(tone.read_text()) if tone.exists() else None
+        # fitted once over Bangkok, by kinds of greenness, so that the country has the colours of data/g0.webp
+        self.tone = json.loads(Path(__file__).with_name("land_tone.json").read_text())
 
 
 class Shared(Light):
@@ -83,6 +84,7 @@ class Shared(Light):
         self.__dict__.update(w)
         self.shape_tree, self.line_tree = shapely.STRtree(self.shapes), shapely.STRtree(self.lines)
         self.along_tree = cKDTree(self.xy)
+        Trees.fetch(WORK / "src" / "woods.tif")
         self.drawn = cover.Drawn(WORK / "src")
         src = WORK / "src"
         self.crops = {}
@@ -368,12 +370,22 @@ def square(S, A0, B0, size):
     return sizes
 
 
-def heights_of(A, B):
-    """The heights of a finished tile, every 39 m; None if it is not there."""
-    path = OUT / "g" / f"{A}_{B}.png"
+def edges_of(A, B):
+    """West, east, south and north edge of the heights of a finished tile, every 39 m; None if it is not there."""
+    path, kept = OUT / "g" / f"{A}_{B}.png", WORK / "edges" / f"{A}_{B}.npy"
     if not path.exists():
         return None
-    return unpack16(read(path)["h"], 513)
+    if kept.exists() and kept.stat().st_mtime >= path.stat().st_mtime:
+        return np.load(kept)
+    return keep_edges(A, B, unpack16(read(path)["h"], 513))
+
+
+def keep_edges(A, B, c):
+    kept = WORK / "edges" / f"{A}_{B}.npy"
+    kept.parent.mkdir(exist_ok=True)
+    e = np.stack([c[:, 0], c[:, -1], c[0], c[-1]]).astype("i4")
+    np.save(kept, e)
+    return e
 
 
 def meet(A, B, c):
@@ -381,12 +393,13 @@ def meet(A, B, c):
     c = c.astype("f8")
     fade = (1 - np.arange(12) / 12)
     for dA, dB in ((-1, -1), (1, -1), (-1, 1), (1, 1), (-1, 0), (1, 0), (0, -1), (0, 1)):
-        n = heights_of(A + dA, B + dB)
+        n = edges_of(A + dA, B + dB)
         if n is None:
             continue
         mine = (slice(None) if not dB else -1 if dB > 0 else 0, slice(None) if not dA else -1 if dA > 0 else 0)
-        theirs = (slice(None) if not dB else 0 if dB > 0 else -1, slice(None) if not dA else 0 if dA > 0 else -1)
-        d = n[theirs] - c[mine]
+        # what the neighbour has there: its edge towards this tile, or the end of one
+        theirs = (n[0 if dA > 0 else 1][0 if dB > 0 else -1] if dB else n[0 if dA > 0 else 1]) if dA else n[2 if dB > 0 else 3]
+        d = theirs - c[mine]
         if dA and dB:
             c[mine] += d
         elif dA:
@@ -434,6 +447,7 @@ def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
         "k": upward(k),
     }
     size = write(OUT / "g" / f"{A}_{B}.png", arrays, {"v": 1, "low": float(h.min().round(1)), "high": float(h.max().round(1))})
+    keep_edges(A, B, c)
     c = P[f0[0] : f0[0] + FINE, f0[1] : f0[1] + FINE][::-1]
     path = OUT / "c" / f"{A}_{B}.webp"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -532,9 +546,38 @@ def wide(names):
     index()
 
 
+def check():
+    """What is missing, how large it all is, whether neighbours meet, whether anything stands out."""
+    want = {f"{A}_{B}" for A, B in wanted()}
+    there = {p.stem: p.stat().st_size for p in (OUT / "g").glob("[!.]*.png")}
+    seen = {p.stem: p.stat().st_size for p in (OUT / "c").glob("[!.]*.webp")}
+    wide_size = sum(p.stat().st_size for f in ("mg", "mc") for p in (OUT / f).glob("[!.]*.*"))
+    say(f"{len(want)} tiles wanted, {len(want - there.keys() | want - seen.keys())} missing, {len(there.keys() - want)} beyond")
+    say(f"tiles {sum(there.values()) / 1e6:.0f} + {sum(seen.values()) / 1e6:.0f} MB, wide squares {wide_size / 1e6:.0f} MB")
+    both = sorted(((there[n] + seen.get(n, 0), n) for n in there), reverse=True)
+    say("largest:", ", ".join(f"{n} {v // 1000} kB" for v, n in both[:6]))
+    apart = worst = 0
+    for n in there:
+        A, B = map(int, n.split("_"))
+        e = edges_of(A, B)
+        for dA, dB, mine, theirs in ((1, 0, 1, 0), (0, 1, 3, 2)):
+            o = edges_of(A + dA, B + dB)
+            if o is not None:
+                gap = int(np.abs(e[mine] - o[theirs]).max())
+                worst = max(worst, gap)
+                if gap:
+                    apart += 1
+                    if apart <= 10:
+                        say(f"{n} and {A + dA}_{B + dB} do not meet: {gap * 0.05:.2f} m")
+    say(f"{apart} edges that do not meet, at most {worst * 0.05:.2f} m")
+
+
 if __name__ == "__main__":
     what, *names = sys.argv[1:] or ["help"]
-    if what == "water":
+    if what == "fetch":
+        land_fetch.run(WORK / "src", say)
+        Trees.fetch(WORK / "src" / "woods.tif")
+    elif what == "water":
         water.save(water.run(WORK / "src", (-385000, -945000, 595000, 790000), say), WORK / "water.pickle")
     elif what == "light":
         land_light.run(WORK / "light.npz", say)
@@ -542,5 +585,7 @@ if __name__ == "__main__":
         tiles(names)
     elif what == "wide":
         wide(names)
+    elif what == "check":
+        check()
     else:
         print(__doc__)

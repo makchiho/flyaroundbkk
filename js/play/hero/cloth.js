@@ -67,6 +67,42 @@ export function hold(m, weigh, part, rounds = 3) {
   });
   return m;
 }
+/** Where one garment lies on another it is held by the same bones as the one below, so that neither comes through when the body moves */
+export function follow(m, under, near = 0.02, far = 0.05) {
+  const cell = far,
+    grid = new Map(),
+    key = (x, y, z) => (Math.floor(x / cell) + 40) * 10000 + (Math.floor(y / cell) + 40) * 100 + Math.floor(z / cell) + 40,
+    { P } = under;
+  for (let i = 0; i < P.length; i += 3) {
+    const k = key(P[i], P[i + 1], P[i + 2]);
+    grid.has(k) ? grid.get(k).push(i / 3) : grid.set(k, [i / 3]);
+  }
+  for (let i = 0; i < m.P.length / 3; i++) {
+    const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]],
+      found = [];
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++)
+        for (let c = -1; c < 2; c++)
+          for (const j of grid.get(key(x + a * cell, y + b * cell, z + c * cell)) ?? []) {
+            const d = hypot(P[j * 3] - x, P[j * 3 + 1] - y, P[j * 3 + 2] - z);
+            if (d < far) found.push([d, j]);
+          }
+    if (!found.length) continue;
+    found.sort((a, b) => a[0] - b[0]);
+    const w = ss(far, near, found[0][0]),
+      W = new Map(),
+      take = (o, j, k) => {
+        for (let e = 0; e < 4; e++) W.set(o.bones[j * 4 + e], (W.get(o.bones[j * 4 + e]) || 0) + o.shares[j * 4 + e] * k);
+      },
+      best = found.slice(0, 5),
+      t = best.reduce((s, [d]) => s + 1 / (d + 0.004), 0);
+    take(m, i, 1 - w);
+    for (const [d, j] of best) take(under, j, w / (d + 0.004) / t);
+    const [b, s] = four([...W]);
+    m.bones.set(b, i * 4);
+    m.shares.set(s, i * 4);
+  }
+}
 const sum = (l) => {
   const m = new Map();
   for (const [b, w] of l) if (w > 0) m.set(b, (m.get(b) || 0) + w);

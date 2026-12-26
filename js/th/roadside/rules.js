@@ -1,0 +1,307 @@
+// What stands along the roads of a cell, worked out from the roads, the houses and the land alone, so that everybody finds the same things
+// in the same places. Pure sums: runs in a worker (worker.js) and in Node (tools/test/roadside.mjs).
+//
+//   furnish(cell)      all in metres from the middle of the cell, x east, y north
+//     mid: [E, N] of its middle in the country, half: half its side, old: true in Bangkok's old area, month: 1..12
+//     roads: [{ x, y, w, c, f, g, h, name, left, right }]   g: height of the road at each point, or null; h: how high it stands above that,
+//        or null; name: [English, Thai, number] or null; left, right: height of the land 7 m beside it
+//     boxes: seven numbers a house: x, y, length, width, angle, height, kind;    cover: n x n kinds of land;   points: [[x, y, kind], ...]
+//     shut(x, y): true where somebody else has furnished the ground
+//   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
+//      ground it stands, [14] = n + 1: it stands as high as thing n, [15] = 1: [1] is a height above the sea
+//      wires: [{ how: 'thick' | 'open' | 'low', pts: [x, y, ...] }],  lamps: [x, y, height, strength, ...]
+//      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
+import { KINDS } from './catalog.js';
+import { ahead, region } from './towns.js';
+import { STANDS, boardFor } from './stands.js';
+import { CLOTH, PAINT, BLOOM } from './colours.js';
+import { Ground } from './ground.js';
+import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
+import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
+import { highway, street } from './life.js';
+import { corners, entrances } from './corners.js';
+const NO = Object.fromEntries(KINDS.map((k, i) => [k.name, i]));
+const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+  rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
+
+export function furnish({ mid, half, old = false, month = 1, roads, boxes, cover, points = [], shut }) {
+  const [ME, MN] = mid,
+    K = [],
+    R = [],
+    C = {
+      ME,
+      MN,
+      half,
+      old,
+      month,
+      points,
+      where: region(ME, MN),
+      wires: [],
+      stalls: [],
+      signs: [],
+      lamps: [],
+      temples: [],
+      ground: new Ground(half, cover, shut),
+      lines: roads.map((l, i) => new Line(l, i, ME)).filter((l) => l.len > 1 && !(l.f & TUNNEL)),
+    },
+    g = C.ground;
+  C.decks = C.lines.filter((l) => l.h);
+  C.lines = C.lines.filter((l) => !l.h);
+  for (const l of C.lines) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
+  for (let b = 0; b < boxes.length; b += 7) {
+    g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4]);
+    if (boxes[b + 6] === 7) C.temples.push([boxes[b], boxes[b + 1]]);
+  }
+  C.houses = boxes.length / 7;
+  C.town = old || C.houses > 620; // or a village
+  C.seat = hash(Math.floor(ME / 9000), Math.floor(MN / 9000)); // one number for a whole town
+  // chance for a place: the same for all who look, whatever cell it is reckoned from
+  C.dice = (x, y, size, what) => dice(Math.floor((ME + x) / size), Math.floor((MN + y) / size), what);
+  C.put = (name, x, y, a, { size = 1, v = 0, col = 0xffffff, lean = null, up = 0, level = -1, sea = false } = {}) => {
+    const s = Array.isArray(size) ? size : [size, size, size];
+    K.push(NO[name]);
+    R.push(x, up, -y, a, s[0], lean ? -s[1] : s[1], s[2], v, ...rgb(col), hash(x * 10, y * 10, 5), lean ? lean[0] : 0, lean ? lean[1] : 0, level + 1, sea ? 1 : 0);
+    return K.length - 1;
+  };
+  // a sign with words of its own
+  C.say = (name, block, x, y, a, say, more) => C.signs.push({ row: C.put(name, x, y, a, more), block, x, y, say });
+  // a plate for drivers going along the line (way 1) or against it (-1), at their left hand
+  C.plate = (l, s, way, name, v, off = 1.1, more = {}) => {
+    if (s < 3 || s > l.len - 3) return false;
+    const [x, y, t] = l.at(s, way * (l.half + off));
+    if (!g.claim(x, y, 0.35, 0.5)) return false;
+    C.put(name, x, y, t - (way * Math.PI) / 2, { v, ...more });
+    return true;
+  };
+  C.stall = (row, kind, x, y, a, seed) => {
+    C.stalls.push({ row, kind, x, y, a, seed });
+    for (const [u, w, h, p] of STANDS[kind].lamps) C.lamps.push(...from(x, y, a, u, -w), h, p);
+  };
+  C.stand = (name, x, y, a, D, more = {}) => {
+    const n = C.put(name, x, y, a, { v: boardFor(name, D), col: D.pick(CLOTH), ...more });
+    C.stall(n, name, x, y, a, Math.floor(D() * 1e6));
+    return n;
+  };
+  C.ahead = (x, y, a) => ahead(ME + x, MN + y, Math.cos(a), Math.sin(a));
+
+  join(C);
+  medians(C);
+  station(C);
+  market(C);
+  temples(C);
+  for (const l of C.decks) bridge(C, l);
+  for (const l of C.lines) {
+    if (l.f & BRIDGE) {
+      bridge(C, l);
+      continue;
+    }
+    poles(C, l);
+    if (l.c > 6.5) continue;
+    if (!old) {
+      bends(C, l);
+      edges(C, l);
+      grades(C, l);
+      stones(C, l);
+    }
+    if (l.c < 0.5) continue;
+    stops(C, l);
+    if (l.lit) street(C, l);
+    else highway(C, l);
+  }
+  corners(C);
+  if (!old) entrances(C);
+  return { K: Uint16Array.from(K), rows: Float32Array.from(R), wires: C.wires, stalls: C.stalls, signs: C.signs, lamps: Float32Array.from(C.lamps) };
+}
+export function answer(data) {
+  const reply = furnish(data.cell);
+  return { reply, move: [reply.K.buffer, reply.rows.buffer, reply.lamps.buffer] };
+}
+
+// where roads meet: C.junctions = [{ x, y, best: class of the widest, arms: [{ l, s, way: 1 along the line, -1 back, end }] }]
+function join(C) {
+  const meet = new Map();
+  for (const l of C.lines)
+    for (let k = 0; k < l.x.length; k++) {
+      const q = Math.round(l.x[k] * 2) + ',' + Math.round(l.y[k] * 2),
+        end = k === 0 || k === l.x.length - 1;
+      if (!meet.has(q)) meet.set(q, { x: l.x[k], y: l.y[k], arms: [] });
+      const { arms } = meet.get(q);
+      if (k > 0) arms.push({ l, s: l.d[k], way: -1, end });
+      if (k < l.x.length - 1) arms.push({ l, s: l.d[k], way: 1, end });
+    }
+  C.junctions = [...meet.values()].filter((m) => m.arms.length > 2 && Math.max(Math.abs(m.x), Math.abs(m.y)) < C.half - 2);
+  for (const m of C.junctions) {
+    m.best = Math.min(...m.arms.map((a) => a.l.c));
+    for (const a of m.arms) if (!a.l.joins.some((j) => j.m === m)) a.l.joins.push({ s: a.s, m });
+  }
+}
+
+// the strip between two carriageways: barriers where it is narrow, flowers and clipped trees where it is wide, now and then a gap to turn
+function medians(C) {
+  const { ground: g, put } = C;
+  for (const l of C.lines) {
+    if (!(l.f & ONEWAY) || l.f & (LINK | BRIDGE) || l.c > 4.5) continue;
+    l.gap = [];
+    for (let s = 4; s < l.len; s += 8) {
+      let w = 0;
+      for (let q = 0.8; q < 24 && !w; q += 0.8) {
+        const p = g.look(...l.at(s, -(l.half + q)));
+        if (p < 0 || p & 2) break;
+        if (p & 1) w = q;
+      }
+      l.gap.push(w > 1 ? w : 0);
+    }
+  }
+  for (const l of C.lines) {
+    if (!l.gap || Math.cos(l.at(l.len / 2)[2]) <= 0) continue; // one of the two does the planting
+    let bar = -9;
+    for (let s = 3; s < l.len - 3; s += 2) {
+      const w = l.gapAt(s),
+        [x, y, t] = l.at(s, -(l.half + w / 2)),
+        D = C.dice(x, y, 1, 3),
+        n = Math.floor(s / 2);
+      if (!w || !l.clear(s, 9)) continue;
+      const turn = s % 1300;
+      if (turn > 600 && turn < 640) {
+        if (turn < 602) C.plate(l, s - 60, 1, 'signSquare', 45);
+        continue;
+      }
+      if (w < 1.9) {
+        if (s - bar >= 3) (put('jersey', x, y, t), (bar = s));
+        continue;
+      }
+      if (w < 9)
+        for (const q of [0.12, w - 0.12]) {
+          const [kx, ky, a] = l.at(s, -(l.half + q));
+          put('kerb', kx, ky, q < 1 ? a + Math.PI : a, { col: l.lit ? 0xd8301c : 0x1b1c1e });
+        }
+      const style = Math.floor(C.dice(x, y, 700, l.seed)() * 4);
+      if (style === 0) n % 2 || put('bougain', x, y, t + D.in(-0.3, 0.3), { size: D.in(0.8, 1.15), col: BLOOM[Math.floor(hash(l.seed, 1) * 3)] });
+      else if (style === 1) n % 5 || put(n % 10 ? 'topiary' : 'bougain', x, y, t + D() * 6, { size: D.in(0.85, 1.15), col: BLOOM[1] });
+      else if (style === 2 && w < 7) put('hedge', x, y, t, { size: [1, D.in(0.9, 1.05), Math.min(1.8, w / 2.4)] });
+      else n % 4 || put('bougain', x, y, t + D() * 6, { size: D.in(0.7, 1.3), col: BLOOM[Math.floor(D() * 6)] });
+    }
+  }
+}
+
+// a petrol station with its shop, coffee and toilets: where the map has one, else by chance every few kilometres
+function station(C) {
+  const { ground: g } = C,
+    known = C.points.filter((p) => p[2] === 4),
+    wish = [];
+  for (const l of C.lines) {
+    if (l.c > 4.5 || l.c < 0.5 || l.f & (LINK | BRIDGE)) continue;
+    const every = C.town ? 2600 : 5200;
+    for (let s = 40; s < l.len - 40; s += 16) {
+      const [x, y] = l.at(s),
+        near = Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y)));
+      if (known.length) near < 90 && wish.push([near, l, s]);
+      else if (l.c < 3.5 && C.dice(x, y, every, 11)() < (C.old ? 0.35 : 0.8)) wish.push([hash(C.ME + x, C.MN + y, 12), l, s]);
+    }
+  }
+  wish.sort((a, b) => a[0] - b[0]);
+  for (const [, l, s] of wish.slice(0, 60)) {
+    if (!l.clear(s, 40)) continue;
+    for (const side of [1, -1]) {
+      if (side < 0 && l.gapAt(s)) continue;
+      const [cx, cy, a] = l.beside(s, side, l.half + 4.5 + 18);
+      if (!g.lot(cx, cy, a, 46, 36) || (l.left && Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) > 1.6)) continue;
+      const D = dice(C.ME + cx, C.MN + cy, 13),
+        P = (u, v) => from(cx, cy, a, u, v - 18), // v from the edge towards the road
+        level = C.put('apron', ...P(0, 18), a),
+        go = (name, u, v, more = {}) => C.put(name, ...P(u, v), a, { level, ...more }),
+        use = (name, u, v, seed) => C.stall(go(name, u, v), name, ...P(u, v), a, seed);
+      g.take(cx, cy, 26);
+      go('forecourt', 0, 11);
+      for (const u of [-6, -2, 2, 6]) for (const v of [8.4, 13.6]) use('pump', u, v, 0);
+      use('shop', 1, 29.5, 1);
+      use('coffee', -16.5, 26, 2);
+      go('toilets', 17.8, 30);
+      go('totem', side * -19, 2.6);
+      go('spirit', 20.5, 5);
+      for (const u of [-9.5, 9.5]) go('planter', u, 23.2, { col: BLOOM[0] });
+      go('pickup', 11, 20.6, { col: D.pick(PAINT) });
+      go('bin', -10.5, 23.6, { col: 0xf2c21c });
+      for (const u of [-5, 5]) C.lamps.push(...P(u, 11), 4.9, 0.9);
+      C.lamps.push(...P(side * -19, 0), 6, 0.4);
+      for (const w of [1, -1]) C.plate(l, s - w * 120, w, 'signSquare', 51);
+      C.station = [cx, cy];
+      return;
+    }
+  }
+}
+
+// a market: two rows of tents with an aisle between them and strings of bulbs over it
+const WARES = ['vegStand', 'fishStand', 'vegStand', 'clothStand', 'trinkets', 'cartGrill', 'cartSweets', 'cartFried', 'cartRoti', 'cartBalls', 'vegStand', 'cartDrinks']; // prettier-ignore
+function market(C) {
+  const { ground: g, put } = C,
+    known = C.points.filter((p) => p[2] === 5),
+    n = 7;
+  if (C.houses < 160 && !known.length) return;
+  const wish = [];
+  for (const l of C.lines) {
+    if (l.c < 2.5 || l.c > 6.5 || !l.lit || l.f & (LINK | BRIDGE)) continue;
+    for (let s = 20; s < l.len - 20; s += 9) {
+      const [x, y] = l.at(s);
+      wish.push([known.length ? Math.min(...known.map((p) => Math.hypot(p[0] - x, p[1] - y))) : hash(C.ME + x, C.MN + y, 20), l, s]);
+    }
+  }
+  wish.sort((a, b) => a[0] - b[0]);
+  for (const [, l, s] of wish.slice(0, 240)) {
+    if (!l.clear(s, 18)) continue;
+    for (const side of [1, -1]) {
+      const [cx, cy, a] = l.beside(s, side, l.half + 2.2 + 5);
+      if (!g.lot(cx, cy, a, n * 2.8, 9.6)) continue;
+      const D = dice(C.ME + cx, C.MN + cy, 21);
+      g.take(cx, cy, 11);
+      for (let i = 0; i < n; i++)
+        for (const r of [-1, 1]) {
+          const b = r > 0 ? a : a + Math.PI, // the fronts look at the aisle
+            [x, y] = from(cx, cy, a, (i - (n - 1) / 2) * 2.72, r * 3);
+          put('tent', x, y, a, { col: D.pick(CLOTH) });
+          C.stand(D.pick(WARES), ...from(x, y, b, 0, 0.1), b, D);
+        }
+      for (let i = -1; i < 2; i++) (put('festoon', ...from(cx, cy, a, i * 6, 0), a, { up: 3.1 }), C.lamps.push(...from(cx, cy, a, i * 6, 0), 2.6, 0.45));
+      put('spirit', ...from(cx, cy, a, n * 1.36 + 2.4, -3), a);
+      for (let i = 0; i < 6; i++) put('scooter', ...from(cx, cy, a, -n * 1.36 - 1 - i * 0.75, -3.4), a + Math.PI / 2 + D.in(-0.1, 0.1), { col: D.pick(PAINT) });
+      put('trash', ...from(cx, cy, a, n * 1.36 + 2, 3), a);
+      C.market = [cx, cy];
+      return;
+    }
+  }
+}
+
+// flags lead to a temple that lies near the road, and now and then there is a fair
+function temples(C) {
+  const { ground: g, put } = C,
+    done = [];
+  for (const [tx, ty] of C.temples) {
+    if (done.length > 5 || done.some((d) => Math.hypot(d[0] - tx, d[1] - ty) < 200)) continue;
+    let best = null,
+      near = 130;
+    for (const l of C.lines)
+      if (l.c > 1.5 && l.c < 6.5 && !(l.f & BRIDGE))
+        for (let s = 5; s < l.len; s += 10) {
+          const [x, y] = l.at(s),
+            d = Math.hypot(x - tx, y - ty);
+          if (d < near) [near, best] = [d, [l, s]];
+        }
+    if (!best) continue;
+    done.push([tx, ty]);
+    const [l, s] = best,
+      D = dice(C.ME + tx, C.MN + ty, 31),
+      fair = D.is(0.3),
+      nation = D.is(0.5);
+    for (let q = -54; q <= 54; q += 6)
+      for (const side of [1, -1]) {
+        if (s + q < 2 || s + q > l.len - 2) continue;
+        const [x, y, a] = l.beside(s + q, side, l.half + 1);
+        if (g.claim(x, y, 0.3)) put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
+        if (fair && s + q + 6 < l.len) put('pennants', ...l.at(s + q + 3, side * (l.half + 1)).slice(0, 2), a, { up: 3.5 });
+      }
+    if (fair && l.half < 3.4 && s - 50 > 5) {
+      const [x, y, t] = l.at(s - 50);
+      put('fairArch', x, y, t - Math.PI / 2);
+    }
+  }
+}
