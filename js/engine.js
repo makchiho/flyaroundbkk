@@ -487,6 +487,19 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
     return o;
   };
 export { here, stay, slide, settled };
+// Many shapes share buffers: every group of trees has the same square, every crowd the same body. Throwing one away deletes them, and whichever shape
+// was drawn last loses them for good, because its list of buffers (the vertex array) is still the bound one: it is never drawn again. The
+// others keep theirs. So nothing is bound while something is thrown away.
+function unbind(gl) {
+  const T = THREE.BufferGeometry.prototype,
+    dispose = T.dispose;
+  T.dispose = function () {
+    const bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(null);
+    dispose.call(this);
+    if (bound && gl.isVertexArray(bound)) gl.bindVertexArray(bound);
+  };
+}
 const kill = (o) => {
   if (!o) return;
   o.a.userData.stays = false;
@@ -1483,6 +1496,7 @@ export async function init(canvas, small) {
       if (i === 2) throw e;
       await new Promise((r) => setTimeout(r, 1500));
     }
+  unbind(renderer.getContext());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;
