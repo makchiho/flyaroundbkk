@@ -247,10 +247,17 @@ export class Beast {
     this.sound(c, act);
     this.pose(c, act, far);
   }
+  // How high it is at a place. The perches of a troop are heights over the bare ground, the plinth below them included: at rest it sits just there,
+  // on the way it keeps to what is firm under the line from one to the next
+  level(x, z, I, w) {
+    if (!this.h.jumps) return w.ground(x, z) + (I.h || 0);
+    const line = (w.bare ?? w.ground)(x, z) + (I.h || 0);
+    return I.v ? w.ground(x, z, line - 1) : line;
+  }
   place(x, z, I, w) {
     this.x = x;
     this.z = z;
-    this.y = w.ground(x, z) + (I.h || 0);
+    this.y = this.level(x, z, I, w);
     if (this.h.K.flies) this.y = max(this.y, (w.water(x, z) ?? -1e9) - 0.16 * this.scale);
     this.yaw = I.yaw;
     this.v = 0;
@@ -330,7 +337,12 @@ export class Beast {
     // the ground under it, and how it slopes
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
-      y = high && I.top !== undefined ? I.top : w.ground(this.x, this.z, this.y) + high;
+      y =
+        high && I.top !== undefined
+          ? I.top
+          : this.h.jumps && this.mode === 'calm'
+            ? this.level(this.x, this.z, I, w)
+            : w.ground(this.x, this.z, this.y) + high;
     const wet = w.water(this.x, this.z);
     let on = y;
     this.swims = 0;

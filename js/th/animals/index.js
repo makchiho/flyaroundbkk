@@ -209,7 +209,8 @@ function body(b, px, dt) {
           sound.step(w.under(b.x, b.z, b.y), { x: b.x, y: b.y, z: b.z, gain: 0.5, heavy: true });
   }
   if (b.body) b.body.flew = air;
-  rig.over = b.I.h > 0.15;
+  // the tail hangs down behind who sits on an edge, and lies behind who sits in the middle of a floor
+  rig.over = b.I.h > 0.15 && (!b.h.jumps || b.y - w.ground(b.x - cos(b.yaw) * 0.4, b.z + sin(b.yaw) * 0.4, b.y - 1) > 0.15);
   rig.solve(pose, b.yaw, b.act === 'fly' ? 0 : b.slope, b.act === 'fly' ? 0 : b.lean, feet && !air ? feet.rel : null, r[0], r[1]);
   for (let i = 0; i < 12; i++) F[i] = rig.legs[floor(i / 3)]?.D?.[i % 3] ?? 9;
   A.x = b.x;

@@ -256,8 +256,9 @@ export const holds = (h, w) =>
         (!i || h.way[i - 1][3] || h.K.flies || w.free(h.way[i - 1][0], h.way[i - 1][1], a[0], a[1]))),
   );
 function perches(h) {
-  const L = h.site.perch;
-  for (let k = 0; k < min(14, L.length); k++) h.way.push([...L[floor(dice(h.seed, 23, k) * L.length)]]);
+  // every perch once, in an order of their own: two never sit on one
+  h.way.push(...h.site.perch.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
+  h.n = min(h.n, h.way.length);
   h.jumps = true;
   return true;
 }
@@ -317,7 +318,7 @@ export function where(h, m, T, hour, x, out = {}) {
 }
 function place(h, m, k, out) {
   const { K, way, seed } = h;
-  let w = h.jumps ? way[(k + m * 5) % way.length] : way[chain(k, way.length)];
+  let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;
   if (bath) w = h.bath;
