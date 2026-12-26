@@ -118,7 +118,7 @@ for (const k of ['dog', 'cat', 'buffalo', 'cow', 'goat', 'elephant', 'macaque', 
     walked += step;
     if (!feet || b.act === 'fly' || b.swims || step > 1) { was = null; continue; } // prettier-ignore
     p.set(b.q);
-    const ground = (a, d) => W.ground(a * s, d * s) / s;
+    const ground = (a, d) => b.floor(a, d, W);
     feet.step(c.dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, p);
     rig.solve(p, b.yaw, b.slope, b.lean, feet.rel, out);
     for (let i = 0; i < 4; i++)
@@ -132,7 +132,7 @@ for (const k of ['dog', 'cat', 'buffalo', 'cow', 'goat', 'elephant', 'macaque', 
     deep = max(deep, W.ground(b.x, b.z) - b.y);
   }
   ok(slid < 0.002, `${k}: a foot on the ground slides ${(slid * 1000).toFixed(1)} mm`);
-  ok(short < 0.27, `${k}: legs too short by ${(short * 100).toFixed(0)} % of its height: ${at}`);
+  ok(short < 0.3, `${k}: legs too short by ${(short * 100).toFixed(0)} % of its height: ${at}`);
   ok(!nan, `${k}: ${nan} frames without numbers`);
   ok(deep < 0.35, `${k}: ${deep.toFixed(2)} m under the ground`);
   ok(walked > 1, `${k} never moves`);

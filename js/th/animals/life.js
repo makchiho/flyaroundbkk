@@ -121,6 +121,12 @@ export class Beast {
     this.slope = this.lean = 0;
     this.body = null; // rig and feet, lent by index.js while it is drawn in full
   }
+  // the ground under one foot, in its own measure; never further off than a leg can reach: at a ledge, or wading out of its depth
+  floor(x, z, w) {
+    const s = this.scale,
+      H = this.B.height * 0.3;
+    return max(this.y / s - H, min(this.y / s + H, w.ground(x * s, z * s, this.y) / s));
+  }
   // the scene is measured from another point
   move(dx, dz) {
     this.x += dx;

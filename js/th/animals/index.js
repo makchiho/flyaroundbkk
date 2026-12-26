@@ -200,7 +200,7 @@ function body(b, px, dt) {
     const flat = tan(b.slope),
       ground =
         big && !(b.I.h > 0.05)
-          ? (x, z) => w.ground(x * s, z * s, b.y) / s
+          ? (x, z) => b.floor(x, z, w)
           : (x, z) => b.y / s + ((x - b.x / s) * cos(b.yaw) - (z - b.z / s) * sin(b.yaw)) * flat;
     feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
     if (big && b.kind !== 'chick')
