@@ -1,8 +1,8 @@
 // Poses for the pictures of look.mjs:  --pose sit   --pose "walk@.25" (speed kept, phase .25)   --pose "v2.2@.5"   --pose "{y:-.1}"
-import { Rig, posture, newPose } from '../../js/th/animals/rig.js';
+import { rigOf, posture, newPose } from '../../js/th/animals/rig.js';
 import { Feet } from '../../js/th/animals/gait.js';
 export function stand(K, A, what) {
-  const rig = new Rig(K, A),
+  const rig = rigOf(K, A),
     out = new Float32Array(A.bones.length * 12);
   const m = /^v([\d.]+)@([\d.]+)$/.exec(what);
   if (m) {

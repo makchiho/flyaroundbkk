@@ -34,6 +34,9 @@ varying vec4 vA;   // colour, how much of it is the skin's own
 varying vec3 vR;   // the way the hair lies, at rest
 varying vec3 vM;   // direction outwards at rest
 varying vec4 vX;   // across, along, wet, mud
+varying vec2 vKK;  // shares of the third and last colour, which kinds use for marks: vK, vK2
+#define vK vKK.x
+#define vK2 vKK.y
 flat varying vec4 vS; // eyelids, seed, marks, scale
 flat varying vec3 vC; // second colour, for the marks of a kind
 flat varying vec3 vL; // third
@@ -56,6 +59,7 @@ void main() {
   vec3 c0 = colour(iC.x), c1 = colour(iC.y), c2 = colour(iC.z), c3 = colour(iC.w);
   vA = vec4(mix(mix(mix(mix(c0, c1, col.x), c2, col.y), c3, col.z), ski.xyz * ski.xyz, ski.w), ski.w);
   vC = c1;
+  vKK = col.yz;
   vL = c3;
   vX = vec4(aux, iD.xy);
   vS = vec4(iB.zw, iD.z, iA.w);
