@@ -10,7 +10,7 @@ for (let i = 0; i + 1 < DOWN.length; i++) {
   const at = (t) => [x + (u - x) * t, z + (v - z) * t];
   for (let k = 0; k < n; k++) {
     const [p, q] = at(k / n), [r, s] = at((k + 1) / n); // prettier-ignore
-    P.push({ poly: [[p + a, q + b], [r + a, s + b], [r - a, s - b], [p - a, q - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +(h + ((m - h) * (k + 0.5)) / n).toFixed(2), soft: 3.5 }); // prettier-ignore
+    P.push({ poly: [[p + a, q + b], [r + a, s + b], [r - a, s - b], [p - a, q - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +(h + ((m - h) * (k + 0.5)) / n).toFixed(2), soft: 2.6 }); // prettier-ignore
   }
 }
 const clear = open();

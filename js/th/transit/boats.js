@@ -435,6 +435,7 @@ export function pier(o) {
       hem: 0.18,
     }),
   );
+  for (const x of [-L * 0.45, L * 0.45]) S.shine(x, 3.1, D / 2 + 0.6, 1).ink(K.lamp, 0xf4f8ff, { light: 0.6, seed: 3 }).box(x - 0.6, 3.14, D / 2 + 0.55, x + 0.6, 3.2, D / 2 + 0.65); // prettier-ignore
   for (const x of [-L + 3.2, 0.4, L - 4.4]) {
     S.stop(x, 0.62, D - 1.6, x + 2.2, 1.09, D - 1.1);
     S.ink(K.wood, 0xa87a48).box(x, 1.04, D - 1.6, x + 2.2, 1.09, D - 1.1);

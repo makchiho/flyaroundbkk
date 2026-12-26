@@ -122,12 +122,15 @@ const setup = async () => {
       for (let k = 0; k < 200; k++) {
         aim();
         B.mods.transit.update(0, c.position);
+        B.mods.weather.update(0, c.position);
         E.stream(c.position, C.t);
         await wait(20);
         if (k > 8 && !E.stat.want && E.idle() && index.settled()) break;
       }
       for (let k = 0; k < n; k++) {
         aim();
+        // the first frame tells how high the ground lies here, only then the map of roofs can be drawn
+        if (k) B.mods.weather.update(0, c.position);
         E.frame(k ? 0 : 0.016, C.t, 50);
         await wait(0);
       }
