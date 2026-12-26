@@ -37,7 +37,7 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
     if (abs(st - 9.5) < 1.) H = max(H, 4.4);
     a.x = min(W * mix(q.x, q.y, s), q.z);
     a.z = q.w;
-    b = vec3(max(H - a.x * .55, z.y + 2.2), H, z.y);
+    b = vec3(max(H - a.x * .55, z.y + 2.2 + 1.5 * a.z * a.x / max(W, 1.)), H, z.y);
     if (fract(s * 13.7) < z.x) a.y = max(.5 - W / L * .45, .02);
     if (st > 10.5) a.w = .6;
   } else if (k < 2.5) {
@@ -78,7 +78,7 @@ varying vec3 vN;
 flat varying vec4 vS;
 flat varying vec4 vI;
 flat varying vec3 vC;
-flat varying vec4 vT;  // style (towers 1 to 7, see massing.js), a number that differs from box to box, 1 for a front (-1: nobody knows), region
+flat varying vec4 vT;  // style (towers 1 to 7, see massing.js), a number that differs from box to box, 1 for a front, .4 for the wall behind one (-1: nobody knows), region
 ${ROOF_FORM}
 void main() {
   float L = aA.z / 50., W = aA.w / 50., H = aB.y / 20., ang = aB.x / 65535. * 3.14159265, lo = mod(aB.w, 256.), k = mod(lo, 16.), foot = floor(aB.w / 256.),
@@ -165,7 +165,7 @@ void main() {
   vN = vec3(ax.x * n.x + az.x * n.z, n.y, ax.y * n.x + az.y * n.z);
   vU = uv;
   vS = vec4(L, W, wt, slope > 0. ? -slope : hr);
-  vT = vec4(st, fract(own + aB.y * .0173), typed && aF < 3.5 ? mod(floor(foot / exp2(fc) + .001), 2.) : -1., typed ? mod(floor(foot / 16.), 8.) : 0.);
+  vT = vec4(st, fract(own + aB.y * .0173), typed && aF < 3.5 ? max(mod(floor(foot / exp2(fc) + .001), 2.), .4 * mod(floor(foot / exp2(fc + 1. - 2. * mod(fc, 2.)) + .001), 2.)) : -1., typed ? mod(floor(foot / 16.), 8.) : 0.);
   vFloor = aG.x;
   vI = vec4(k, seed, fc, base);
   float q = aB.z;

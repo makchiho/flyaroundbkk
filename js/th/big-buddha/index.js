@@ -154,8 +154,6 @@ function shed(g, w, l, { h = 5, rise = 3, roof = 0x8f3a2c, bays = 7, floor = ['m
 }
 export function build(P) {
   const y = (x, z) => P.ground(x, z);
-  // He sits under the open sky: what leans over his chest and arms is he himself, no roof. So nothing up there is dim as in a room
-  P.skin({ glsl: '', main: 'if (vL.y > 9.) deep *= .12 + .25 * smoothstep(12., 9., vL.y);' });
   P.flood(0xfff0dc, 1.1, 46);
 
   // ---- the statue ----
@@ -187,7 +185,10 @@ export function build(P) {
   });
   P.part('statue', { near: 1500, close: 90 }, function* (g) {
     g.push().move(CX, top, CZ).turn(EAST).move(0, 0, -2.2);
+    // he sits under the open sky: what leans over his chest and arms is he himself, no roof (see cover.js)
+    const from = g.i;
     yield* image(g, 26.6, stone);
+    g.bare.push([from, g.i]);
     g.pop();
   });
 

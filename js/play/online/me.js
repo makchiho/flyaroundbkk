@@ -3,6 +3,7 @@ import { play } from '../index.js';
 import { O, toCountry } from '../../land/frame.js';
 import { MODE, BIT, EMPTY, wrap } from './wire.js';
 import { ACTS, GESTURES } from './words.js';
+import * as craft from './craft.js';
 const { hypot, atan2, asin, abs, exp } = Math,
   ON_FOOT = new Set(['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down']),
   me = { ...EMPTY },
@@ -13,6 +14,11 @@ export function gesture(name, seconds = GESTURES.find((g) => g[0] === name)?.[3]
   const now = performance.now();
   Object.assign(act, { n: Math.max(0, ACTS.indexOf(name)), from: now, till: now + seconds * 1000 });
 }
+/** the same for my own body where play.act() does not reach: at the wheel, on a back seat, in a train. null or { act, t } */
+export function doing() {
+  const now = performance.now();
+  return now < act.till && act.n ? { act: ACTS[act.n], t: (now - act.from) / 1000 } : null;
+}
 // which vehicle: its place in the list of the garage (js/play/vehicles-specs.js), 254 the flying tuk-tuk, 255 none
 export const FLYING = 254,
   NONE = 255;
@@ -22,6 +28,8 @@ export const onSome = () => me.mode === MODE.drive || me.mode === MODE.boat;
 /** What I sit in, for the look: { kind, colour 0xrrggbb, variant, tone, seed }. The others see the same roof, the same stickers and lorry load */
 export function vehicle() {
   if (play.mode === 'fly') return { kind: FLYING, colour: 0x1c4fa0 };
+  const c0 = craft.mine();
+  if (c0) return { colour: 0xffffff, ...c0 };
   const r = play.mode === 'drive' ? play.ride : null,
     k = r ? kinds.list.indexOf(r.id) : -1;
   if (k < 0) return { kind: NONE, colour: 0 };
@@ -81,9 +89,19 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     vx = S.vel.x;
     vy = S.vel.y;
     vz = S.vel.z;
-  } else if (m === 'ride')
+  } else if (m === 'wing') {
+    const c = craft.state();
+    if (c) {
+      mode = MODE.fly;
+      ({ x, y, z, yaw, pitch, roll, vx, vy, vz } = c);
+      bits |= (c.busy ? BIT.engine : 0) | (c.air ? 0 : BIT.ground);
+    }
+  } else if (m === 'guest')
     mode = MODE.sit; // as somebody's guest: ride.js moves me along
-  else if (m !== 'map') mode = aboard ? MODE.aboard : MODE.foot;
+  else if (aboard) {
+    mode = MODE.aboard;
+    if (aboard.sits) bits |= BIT.sits;
+  } else if (m !== 'map') mode = MODE.foot;
   if (mode === MODE.away) {
     // looking at the map: for the others I stand where I was
     vx = vy = vz = 0;
@@ -111,7 +129,7 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     bend = dt ? wrap(way - slow.way) / dt : 0;
   slow.way = way;
   slow.turn += ((v > 0.4 && abs(bend) < 6 ? bend : 0) - slow.turn) * (1 - exp(-8 * dt));
-  const body = play.body?.act,
+  const body = m === 'foot' ? play.body?.act : null,
     g = now < act.till ? act.n : body ? Math.max(0, ACTS.indexOf(body)) : 0;
   return Object.assign(me, {
     E,

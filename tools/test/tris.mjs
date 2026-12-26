@@ -18,6 +18,7 @@ THREE.Object3D.prototype.add = function (...l) {
   return add.apply(this, l);
 };
 const { E, C } = await open(`?still&n=1&lite&at=${at}&h=${hour || 12}${still ? '' : '&live'}`),
+  { O } = await import('../../js/land/frame.js'),
   R = E.renderer,
   draw = R.renderBufferDirect,
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -59,7 +60,8 @@ R.renderBufferDirect = (c, s, g, m, o, k) => {
 // no card answers here whether water is in sight: for the first 30 frames it is, wherever its outline is in the picture
 let water = !still;
 R.getContext().getQueryParameter = () => water;
-const frames = [],
+const start = [C.t.x + O.x, C.t.z + O.z],
+  frames = [],
   say = (n) => Math.round(n).toLocaleString('en').padStart(11),
   dir = new THREE.Vector3().subVectors(C.t, E.camera.position).setY(0).normalize();
 for (let i = 0; i < (still ? 1 : 120); i++) {
@@ -67,7 +69,10 @@ for (let i = 0; i < (still ? 1 : 120); i++) {
   water = !still && i < 30;
   if (still) E.frame(0, C.t, C.d);
   else {
+    // the place looked at follows its goal, g: moved alone it would glide back
     C.t.addScaledVector(dir, speed / 30);
+    C.g.x += (dir.x * speed) / 30;
+    C.g.z += (dir.z * speed) / 30;
     window.tick(1 / 30);
     await wait(8);
   }
@@ -76,6 +81,9 @@ for (let i = 0; i < (still ? 1 : 120); i++) {
 // the figures of the rest begin when the mirror has gone (it stays for a dozen frames after the last water)
 const run = still ? frames : frames.slice(50),
   sum = (T, w) => Object.entries(T).reduce((s, [k, q]) => (kind(k.split(' ')[0]) === w ? [s[0] + q[0], s[1] + q[1]] : s), [0, 0]);
+const way = Math.hypot(C.t.x + O.x - start[0], C.t.z + O.z - start[1]);
+if (!still && way < speed * 4 * 0.8) throw new Error(`it went ${way.toFixed(0)} m only`);
+if (!still) console.log(`${way.toFixed(0)} m travelled`);
 console.log('            triangles  calls   (worst frame)');
 const some = frames.filter((T) => sum(T, 'mirror')[1]),
   drawn = some.length ? some : [{}]; // slower settings draw it every other frame only

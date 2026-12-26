@@ -65,7 +65,7 @@ const broom = (f, x, z, a, lean = 0.2) => {
 function covered(f, l, h, w, y0, col, seed, hump = 0.12) {
   const R = rnd(seed),
     n = f.q > 1 ? 10 : f.q ? 18 : 32,
-    rows = [[1, 0], [1.02, 0.12], [0.97, 0.42], [1.0, 0.78], [0.95, 0.95], [0.7, 1.03], [0.32, 1.06], [0, 1.08]], // how far out, how high
+    rows = [[1, 0], [1.02, 0.12], [0.94, 0.42], [0.97, 0.8], [0.955, 0.96], [0.7, 1.0], [0.32, 1.06], [0, 1.08]], // how far out, how high
     fold = Array.from({ length: n }, () => R.in(-1, 1)),
     P = (i, k) => {
       const a = (i / n) * TAU,
@@ -73,8 +73,8 @@ function covered(f, l, h, w, y0, col, seed, hump = 0.12) {
         c = Math.cos(a),
         s = Math.sin(a),
         q = (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** -0.2,
-        g = fold[i % n] * 0.028 * (k < 5 ? 1 - v * 0.5 : 0.5),
-        up = k > 4 ? hump * Math.sin(c * 2.6 + seed) * (1 - o * 0.6) : k ? 0 : 0.05 * Math.sin(a * 5 + seed);
+        g = fold[i % n] * 0.04 * (k < 5 ? 1 - v * 0.5 : 0.5),
+        up = k > 4 ? hump * (Math.sin(c * 2.6 + seed) * (1 - o * 0.6) + 0.55 * Math.sin(c * o * 9 + seed * 2) * Math.cos(s * o * 7 + seed) + 0.25 * fold[i % n]) : k ? 0 : 0.05 * Math.sin(a * 5 + seed);
       return [c * q * ((l / 2) * o + g), y0 + v * h + up, s * q * ((w / 2) * o + g)];
     };
   const mid = (i, k) => {

@@ -44,9 +44,11 @@ export function passage(line, no, way, s) {
 const ease = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 export function shut(lines, s, t) {
   const out = { down: 0, red: false, train: false, next: Infinity };
-  for (const l of lines)
-    l.each(t, s - 1700, s + 1700, (no, way) => {
-      const p = passage(l, no, way, s);
+  // lines, or [line, metres on it]
+  for (const q of lines) {
+    const [l, x] = Array.isArray(q) ? q : [q, s];
+    l.each(t, x - 1700, x + 1700, (no, way) => {
+      const p = passage(l, no, way, x);
       if (!p) return;
       const [a, b] = p;
       if (t > a - EARLY && t < b + AFTER + LIFT * 0.6) out.red = true;
@@ -54,5 +56,6 @@ export function shut(lines, s, t) {
       if (a > t) out.next = Math.min(out.next, a - t);
       out.down = Math.max(out.down, Math.min(ease((t - a + LOWER) / FALL), ease((b + AFTER + LIFT - t) / LIFT)));
     });
+  }
   return out;
 }

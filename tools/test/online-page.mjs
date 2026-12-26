@@ -12,7 +12,13 @@ export async function page(Socket) {
     ears = {},
     on = (e, f) => (ears[e] ??= []).push(f),
     set = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-  set('location', { search: '?online=8791', hostname: 'localhost', origin: 'http://localhost:8800', pathname: '/', hash: '' });
+  set('location', {
+    search: '?online=' + (process.env.PORT || 8791),
+    hostname: 'localhost',
+    origin: 'http://localhost:8800',
+    pathname: '/',
+    hash: '',
+  });
   set('document', { hidden: false, baseURI: 'http://localhost:8800/', addEventListener: on, createElement: () => ({ style: {}, getContext: () => null }), querySelector: () => null, body: {} }); // prettier-ignore
   set('window', globalThis);
   set('matchMedia', () => ({ matches: false, addEventListener() {} }));
@@ -48,7 +54,7 @@ export async function page(Socket) {
       start(how = {}, was) {
         S.mode = m;
         const { x = play.me.x, z = play.me.z } = how;
-        if (how.x !== undefined || was === 'ride') Object.assign(S, { E: x + O.x, N: -z - O.z });
+        if (how.x !== undefined || was === 'guest' || was === 'aboard') Object.assign(S, { E: x + O.x, N: -z - O.z });
       },
     });
   const { use, tell, enter } = play;
@@ -90,6 +96,11 @@ export async function page(Socket) {
     assert((ride.seats?.[seat] ?? ride.seat)?.hip.every(Number.isFinite), 'no such seat');
   };
   play.hero = {
+    aboard() {},
+    place() {},
+    pose: (s) => (P.posed = s),
+    head() {},
+    show() {},
     sit: (ride, dt, seat = 0) => (seated(ride, dt, seat), (P.mine = seat), P.sat++),
     outfit: () => null,
     random: () => ({}),
@@ -98,6 +109,7 @@ export async function page(Socket) {
       ((a) => ({
         look() {},
         show: (yes) => a.show(yes),
+        aboard: (m) => a.aboard(m),
         place(x, y, z, yaw) {
           assert([x, y, z, yaw].every(Number.isFinite), 'a body without a place');
           a.place(x, y, z, yaw);
@@ -106,7 +118,9 @@ export async function page(Socket) {
           assert(Number.isFinite(s.vx + s.vz));
           a.pose(s, dt);
           P.walked = (P.walked ?? 0) + 1;
-          sane(a, a.at.x, a.at.z, 6); // it may still be getting out of something
+          const p = new THREE.Vector3(a.at.x, a.at.y, a.at.z); // it may still be getting out of something
+          if (a.deck) ((P.decked = (P.decked ?? 0) + 1), p.applyMatrix4(a.deck));
+          sane(a, p.x, p.z, 6);
         },
         sit(ride, dt, seat, doing) {
           seated(ride, dt, seat);
@@ -124,9 +138,25 @@ export async function page(Socket) {
     Tr: { strays, sim: { cars: [] }, parked: new Map() },
     mods: { people: { lead: () => P.led++, outfitOf: () => 0, strideOf: () => 1.4 }, bird: null },
   });
+  /** real trains (js/th/transit/) without their pictures. read(name of the file) -> bytes, ids: which lines */
+  P.trains = async (read, ids) => {
+    const [t, ride, { readLines }, together] = await Promise.all(
+        ['index', 'ride', 'lines', 'together'].map((n) => get(`js/th/transit/${n}.js`)),
+      ),
+      file = async (n) => ((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))(await read(n));
+    t.transit.lines = await readLines(file);
+    for (const l of t.transit.lines) if (ids.includes(l.id)) await l.load(file);
+    t.transit.boats = [];
+    t.transit.ready = true;
+    together.init();
+    P.frame = () => t.hold(true);
+    return { transit: t.transit, trains: ride };
+  };
+  play.ctx_v = (e, y, n) => new THREE.Vector3(e - O.x, y, -n - O.z); // a place on the map as a point in the scene
   P.step = (dt) => {
+    P.frame?.();
     const { me } = play;
-    if (play.mode === 'ride') play.step(dt);
+    if (play.mode === 'guest' || play.mode === 'aboard') play.step(dt);
     else {
       S.E += Math.sin(S.yaw) * S.v * dt;
       S.N += Math.cos(S.yaw) * S.v * dt;
@@ -149,7 +179,7 @@ export async function page(Socket) {
     index.update(dt);
     for (const p of P.online?.near ?? []) note(p);
     note(P.online?.asks);
-    if (play.mode === 'ride') note(play.ride?.label);
+    if (play.mode === 'guest') note(play.ride?.label);
   };
   return P;
 }
