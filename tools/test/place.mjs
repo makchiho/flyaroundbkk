@@ -1,5 +1,5 @@
 // node tools/test/place.mjs [NAME ...] : a place set up, looked at, moved and taken down without a browser, the engine being an empty shell.
-// Without a name: all places. Says what each costs and fails where one breaks.
+// Without a name: all places and the loader; --loader: that alone. Says what each costs and fails where one breaks.
 import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
@@ -61,7 +61,26 @@ const dir = new URL('../../js/th/', import.meta.url),
   faults = [],
   error = console.error;
 console.error = (...a) => (faults.push(a.join(' ')), error(...a));
-for (const name of names.length ? names : all) {
+// stretches of the shared buffers: never two on the same spot, and all of it one piece again in the end
+{
+  const { Row } = await import(root + 'js/th/kit/pool.js'),
+    r = new Row(1000),
+    have = [];
+  for (let i = 0, x = 7; i < 4000; i++) {
+    x = (x * 48271) % 2147483647;
+    if (x % 5 < 3) {
+      const n = 1 + (x % 90),
+        at = r.take(n);
+      if (at < 0) continue;
+      assert.ok(at + n <= 1000 && have.every(([a, m]) => at >= a + m || a >= at + n));
+      have.push([at, n]);
+    } else if (have.length) r.give(...have.splice(x % have.length, 1)[0]);
+  }
+  for (const h of have) r.give(...h);
+  assert.deepEqual(r.free, [[0, 1000]]);
+}
+const only = process.argv.includes('--loader');
+for (const name of only ? [] : names.length ? names : all) {
   globalThis.calls = {};
   const { place, build } = await import(root + `js/th/${name}/index.js`),
     P = new Place(place, { flat: false }),
@@ -79,12 +98,12 @@ for (const name of names.length ? names : all) {
   const { far, near, parts } = P.tally,
     k = (n) => (n / 1000).toFixed(1) + 'k';
   console.log(
-    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} with the eye in it, ${P.meshes.size} meshes; ` +
+    `${name}: ${((performance.now() - t) / 1000).toFixed(1)} s, ${parts} parts, triangles ${k(far)} far, ${k(near)} with the eye in it, ${P.meshes.size} draws; ` +
       Object.entries(calls).map(([k, v]) => k + ' ' + v.length).join(', '),
   ); // prettier-ignore
   if (far > 40000) console.log('  much for the distance: 25k is the aim');
   P.end();
-  assert.equal(P.meshes.size, 0);
+  assert.equal(P.meshes.size + P.pool.pages.length, 0);
 }
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
 const L = names.length ? null : await import(root + 'js/th/index.js');

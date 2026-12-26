@@ -95,7 +95,7 @@ function lawn(P) {
   g.part = CHUNKS - 1;
   g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
-  P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
+  P.mesh(geometry(g.arrays(), g.bounds()));
 }
 // the shader and the table of materials once more from the disk, into the place that stands: for the bench (tools/dev/kit/bench.mjs).
 // The page server sends every file afresh when its address is new, so the module is asked for under a new name each time
@@ -129,7 +129,7 @@ async function reshade(reliefs = false) {
   await settle();
 }
 let clock = 0;
-function tick(dt) {
+function tick(dt = 0.016) {
   clock += dt;
   // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
   if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
