@@ -74,7 +74,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `dog.whine` n 3, -36 at 3 m, to 40 m
 
 ## cat
-- `cat.meow` n 4, -32 at 4 m, to 60 m
+- `cat.meow` n 6, -32 at 4 m, to 60 m
 
 ## monkey
 - `monkey.chatter` n 4, -30 at 7 m, to 130 m
@@ -92,7 +92,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `goat` n 3, -30 at 6 m, to 160 m
 
 ## elephant
-- `elephant.trumpet` n 3, -19 at 12 m, to 900 m
+- `elephant.trumpet` n 4, -19 at 12 m, to 900 m
 - `elephant.rumble` n 3, -28 at 6 m, to 260 m
 
 ## frog
@@ -104,14 +104,14 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `cicada.forest` goes on, -35 at 3 m, to 200 m
 
 ## chorus
-- `chorus.forest` goes on, -36 at 3 m, to 200 m
+- `chorus.forest` goes on, -39 at 3 m, to 200 m
 - `chorus.village` goes on, -37 at 3 m, to 200 m
 
 ## insect
-- `insect.forest` goes on, -41 at 3 m, to 200 m
+- `insect.forest` goes on, -44 at 3 m, to 200 m
 
 ## cricket
-- `cricket` goes on, -38 at 3 m, to 200 m
+- `cricket` goes on, -41 at 3 m, to 200 m
 
 ## frog
 - `frog.bull` goes on, -32 at 3 m, to 200 m
@@ -264,6 +264,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## rail
 - `rail.joints` goes on, -27 at 6 m, to 500 m
+- `rail.aboard` goes on, -26 at 3 m, to 200 m
+- `rail.fans` goes on, -40 at 3 m, to 200 m
 - `rail.squeal` goes on, -32 at 8 m, to 260 m
 - `rail.diesel` goes on, -25 at 8 m, to 900 m
 - `rail.electric` goes on, -28 at 8 m, to 400 m
