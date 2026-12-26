@@ -83,7 +83,7 @@ function place(g, ink, what, p, f, q, s) {
   g.pop();
 }
 // ---- seated ----
-const TORSO = [[0.02, 0.2, 0.15, -0.05], [0.12, 0.185, 0.14, -0.045], [0.2, 0.156, 0.112, -0.04], [0.28, 0.15, 0.104, -0.035], [0.37, 0.17, 0.114, -0.03], [0.46, 0.202, 0.124, -0.026], [0.54, 0.22, 0.12, -0.028], [0.6, 0.208, 0.102, -0.034], [0.64, 0.16, 0.082, -0.036], [0.664, 0.1, 0.068, -0.034], [0.69, 0.066, 0.06, -0.028], [0.74, 0.058, 0.057, -0.02]]; // prettier-ignore
+const TORSO = [[0.02, 0.2, 0.15, -0.05], [0.12, 0.185, 0.14, -0.045], [0.2, 0.156, 0.112, -0.04], [0.28, 0.15, 0.104, -0.035], [0.37, 0.17, 0.114, -0.03], [0.46, 0.202, 0.124, -0.026], [0.54, 0.22, 0.12, -0.028], [0.6, 0.208, 0.102, -0.034], [0.64, 0.16, 0.082, -0.036], [0.664, 0.1, 0.068, -0.034], [0.69, 0.066, 0.06, -0.028], [0.74, 0.058, 0.057, -0.02], [0.775, 0.053, 0.053, -0.015], [0.81, 0.036, 0.038, -0.006]]; // prettier-ignore
 const shoulder = [0.212, 0.566, -0.036, 0.059], elbow = [0.302, 0.4, -0.045, 0.047], ramp = [0.5, 0.58, 0.006, 0.06]; // prettier-ignore
 const breast = [[0.07, 0.535, 0.04, 0.055, 0.125, 0.55, 0.02, 0.05]];
 const LEGS = [
@@ -91,21 +91,22 @@ const LEGS = [
   { of: limb([[-0.1, 0.105, -0.03, 0.115], [-0.405, 0.088, 0.14, 0.085], [0.145, 0.138, 0.262, 0.036]], 1), k: 0.03, join: 0.05 }, // prettier-ignore
   { of: limb([[0.1, 0.105, -0.03, 0.115], [0.405, 0.084, 0.14, 0.083], [-0.08, 0.05, 0.3, 0.049], [-0.2, 0.042, 0.29, 0.035]], 1), k: 0.03, join: 0.02 }, // prettier-ignore
 ];
-const inLap = (up) => limb([shoulder, elbow, [0.23, 0.275 + up, 0.09, 0.042], [0.112, 0.208 + up, 0.186, 0.027], [0.09, 0.204 + up, 0.191, 0.0255], [0.068, 0.203 + up, 0.193, 0.017]]); // prettier-ignore
-const seat = (right) => new Flesh([{ of: trunk(TORSO) }, ...LEGS, { of: right, join: ramp }, { of: inLap(0), join: ramp }, { of: [...breast, ...flip(breast)], k: 0.02, join: 0.06 }], { floor: 0.002 }); // prettier-ignore
-const EARTH = seat(
-  flip(
-    limb([
-      shoulder,
-      elbow,
-      [0.338, 0.268, 0.14, 0.035],
-      [0.345, 0.225, 0.236, 0.0275],
-      [0.345, 0.216, 0.256, 0.0255],
-      [0.345, 0.198, 0.268, 0.017],
-    ]),
-  ),
-);
-const LAP = seat(flip(inLap(0.024)));
+const inLap = (up) => [shoulder, elbow, [0.23, 0.275 + up, 0.09, 0.042], [0.112, 0.208 + up, 0.186, 0.027], [0.09, 0.204 + up, 0.191, 0.0255], [0.068, 0.203 + up, 0.193, 0.017]]; // prettier-ignore
+// k: how much wider than usual the shoulders are; waist, lap and hands stay where they are
+const wider = (k) => ([x, y, z, r]) => [x * (1 + (k - 1) * ease(0.24, 0.52, y)), y, z, r]; // prettier-ignore
+const seat = (right, k = 1) => {
+  const w = wider(k), arm = (L) => limb(L.map(w)), chest = breast.map(([a, b, c, r, d, e, f, s]) => [a * k, b, c, r, d * k, e, f, s]); // prettier-ignore
+  const torso = TORSO.map(([y, a, b, z]) => [y, a * (1 + (k - 1) * ease(0.24, 0.5, y) * ease(0.69, 0.62, y)), b, z]);
+  return new Flesh([{ of: trunk(torso) }, ...LEGS, { of: flip(arm(right)), join: ramp }, { of: arm(inLap(0)), join: ramp }, { of: [...chest, ...flip(chest)], k: 0.02, join: 0.06 }], { floor: 0.002 }); // prettier-ignore
+};
+const DOWN = [shoulder, elbow, [0.338, 0.268, 0.14, 0.035], [0.345, 0.225, 0.236, 0.0275], [0.345, 0.216, 0.256, 0.0255], [0.345, 0.198, 0.268, 0.017]]; // prettier-ignore
+const SEATED = new Map(); // kept for good, for their nets are used again
+const seated = (pose, k) => {
+  k = min(1.25, max(0.85, floor(k * 50 + 0.5) / 50));
+  const key = pose + k;
+  if (!SEATED.has(key)) SEATED.set(key, seat(pose === 'earth' ? DOWN : inLap(0.024), k));
+  return SEATED.get(key);
+};
 // more than 0 where the robe lies: it leaves the right shoulder bare, and ends at the wrist and the ankles
 const seatedRobe = (b) => (p) => {
   const [x, y] = p,
@@ -193,11 +194,11 @@ function sash(g, b, cloth, line, w) {
   }, g.sides(16, 8), g.sides(24, 16), { thick: 0.003 }); // prettier-ignore
 }
 /** the body of a pose in cells of size `cell`, in shares of the height; false if there is none for it */
-export function bodyOf(g, ink, pose, cell, { robe, hands } = {}) {
+export function bodyOf(g, ink, pose, cell, { robe, hands, shoulder: k = 1 } = {}) {
   if (pose === 'earth' || pose === 'meditation') {
-    const b = pose === 'earth' ? EARTH : LAP,
+    const b = seated(pose, k),
       cloth = dress(g, ink, b, cell, seatedRobe(b), robe);
-    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]], 0.06); // prettier-ignore
+    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]].map(wider(k)), 0.06); // prettier-ignore
     folds(g, ink, b, [0.69, 0.709, 0.728], -0.026, 0.0042);
     // cloth that falls between the knees
     g.sheet((u, v) => [(u - 0.5) * (0.17 + 0.17 * (1 - v)), 0.003 + 0.062 * v, 0.335 + 0.045 * (1 - v) * sin(PI * u) + 0.005 * sin(u * 22) * (1 - v * 0.6)], g.sides(22, 8), 4); // prettier-ignore
