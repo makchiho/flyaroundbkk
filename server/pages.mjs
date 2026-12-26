@@ -46,6 +46,7 @@ if (isMainThread) {
         console.log('      seen', d.toFixed(2), 'm away, really 3.00;', o.shown);
         assert(Math.abs(d - 3) < 2, 'too far off');
         assert(o.shown, 'no vehicle is drawn');
+        assert(Math.abs((o.colour >> 16) - 190) < 3 && ((o.colour >> 8) & 255) < 45, 'another colour: ' + o.colour.toString(16));
       }
     });
     await test('a bump arrives as a push', async () => {

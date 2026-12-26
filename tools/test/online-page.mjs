@@ -117,7 +117,7 @@ export async function page(Socket) {
           id: S.id,
           matrix: M,
           speed: S.v,
-          colour: 0xc02020,
+          colour: [0.52, 0.014, 0.014],
           look: [0, 0],
           seats: SPECS[S.id].seats,
           seat: SPECS[S.id].seats[0],
