@@ -2,8 +2,24 @@
 // Who, when and where: waiting.js. Bodies and minds are those of js/th/folk (folk.put).
 import * as E from '../../engine.js';
 import { O } from '../../land/frame.js';
+import { level } from './afloat.js';
 import { transit, railTop, rise } from './index.js';
-import { waiters, leavers, doors, standing, coming, begins, sideOf, front, spot, WIDE } from './waiting.js';
+import {
+  waiters,
+  leavers,
+  doors,
+  standing,
+  coming,
+  begins,
+  sideOf,
+  front,
+  spot,
+  WIDE,
+  deck,
+  calling,
+  queue,
+  landing,
+} from './waiting.js';
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
   here = new Map(); // id -> { api, q, going }
 let folk = null,
@@ -73,6 +89,45 @@ function stands(q, { no, way, s, since }, left) {
     h.api.walk(flat(q, m, p.path), p.pace);
   }
 }
+// ---- at the piers ----
+const PONTOON = 0.62; // of its deck above the water
+function stand(q, p, x, z, more) {
+  const [e, n, yaw] = deck(q, x, z),
+    h = { q, go: null };
+  h.api = folk.put({ id: p.id, E: e, N: n, y: level(q.E, q.N) + PONTOON, yaw: yaw + (more.turn || 0), role: p.role, act: more.act ?? null, arrived: () => h.go?.() }); // prettier-ignore
+  here.set(p.id, h);
+  return h;
+}
+const over = (q, L) => L.map(([x, z]) => deck(q, x, z).slice(0, 2));
+function pier(q, t) {
+  const { lies, next } = calling(q, t),
+    mine = `${q.line.id}/p${q.i} `,
+    keys = [...lies, next].filter(Boolean).map((a) => `${mine}${a.no}:${a.way} `);
+  for (const [id, h] of here) if (id.startsWith(mine) && !id.includes(' off ') && !h.going && !keys.some((k) => id.startsWith(k))) gone(id); // prettier-ignore
+  for (const a of lies) {
+    if (!a.end)
+      for (const p of queue(q, a.no, a.way, E.hour, few())) {
+        const h = here.get(p.id);
+        if (!h || h.going || a.since < p.off) continue;
+        h.going = true;
+        h.go = () => gone(p.id);
+        h.api.act(null).walk(over(q, [[p.x * 0.35, 1.1], [p.x * 0.35, 0.1]]), p.pace); // prettier-ignore
+      }
+    for (const p of landing(q, a.no, a.way, E.hour, few())) {
+      if (here.has(p.id) || a.since < p.at || a.since > p.at + 2) continue;
+      const h = stand(q, p, p.x, 0.3, { act: p.act, turn: Math.PI });
+      // up the gangway the deck itself says how high it is
+      h.go = () => {
+        const [e, n, yaw] = deck(q, ...p.path[1]);
+        h.go = () => gone(p.id);
+        h.api.move(e, n, null, yaw + Math.PI).walk(over(q, [p.ashore]), p.pace);
+      };
+      h.api.walk(over(q, p.path), p.pace);
+    }
+  }
+  if (!next) return;
+  for (const p of queue(q, next.no, next.way, E.hour, few())) if (!here.has(p.id) && next.in < p.before) stand(q, p, p.x, p.z, p);
+}
 /** a few times a second */
 export function update(dt, eye, t) {
   if (!folk || (due -= dt) > 0) return;
@@ -85,8 +140,12 @@ export function update(dt, eye, t) {
     if (l.city || !l.plan || !l.course) continue;
     for (const q of l.stations) if (q.E !== undefined && Math.hypot(q.E - E0, q.N - N0) < 130) near.add(q);
   }
+  for (const v of transit.boats || []) {
+    if (v.kind === 'car' || !v.calls) continue;
+    for (const q of v.stations) if (q.own && Math.hypot(q.E - E0, q.N - N0) < 110) near.add(q);
+  }
   for (const [id, h] of here) if (!near.has(h.q)) gone(id);
-  for (const q of near) station(q, t);
+  for (const q of near) q.line.water ? pier(q, t) : station(q, t);
   cost = performance.now() - t0;
 }
 export const count = () => [here.size, +cost.toFixed(2)];

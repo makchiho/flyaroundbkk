@@ -3,6 +3,7 @@ import { dice } from '../../play/online/clock.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
 import { EDGE } from './places.js';
+import { HEAD, BERTH } from './water.js';
 const { atan2, floor } = Math,
   P = [0, 0, 0, 0, 0];
 // how far a platform goes to either side of the station and how deep it is, by rank (places.js has the same)
@@ -85,6 +86,58 @@ export function leavers(q, no, way, hour, few = 1, s = q.s) {
       // through the station; from the far platform to its end
       end = house ? [x * 0.2 + (r(5) - 0.5) * 6, WIDE(q.rank) - 0.6] : [(x < 0 ? -1 : 1) * (HALF(q.rank) - 1), z];
     out.push({ id: `${q.line.id}/${q.i} off ${no}:${way} ${i}`, x, at: 1.5 + r(1) * 7, path: [[x, z], [(x + end[0]) / 2, z + 0.3], end], pace: 1.1 + r(7) * 0.4, role: ROLES[floor(r(3) * ROLES.length)], act: r(4) < 0.4 ? 'bag' : null }); // prettier-ignore
+  }
+  return out;
+}
+
+// ---- at the piers ----
+/** a place on the pontoon: x metres along it, z from the edge where the boat lies towards the land -> [E, N, yaw for looking at the water] */
+export function deck(q, x, z) {
+  const c = Math.cos(q.out),
+    s = Math.sin(q.out),
+    r = q.jetty + HEAD - z,
+    b = q.berth * BERTH;
+  return [q.E0 + c * r - s * b + x * s, q.N0 + s * r + c * b - x * c, atan2(c, s)];
+}
+// a number for this call of that boat which never comes again
+const round = (v, no, c, at) => Math.round((at - c.come + v.since(no, 0)) / v.round);
+/** the boats that lie there and the next to come: [{ no: of this call, way, since | in: seconds, end: everybody gets off }] */
+export function calling(q, t) {
+  const v = q.line,
+    out = [];
+  let next = null;
+  for (const c of v.calls) {
+    if (c.station !== q) continue;
+    for (let no = 0; no < v.boats; no++) {
+      const x = v.since(no, t),
+        lies = c.go - c.come;
+      let since = (((x - c.come) % v.round) + v.round) % v.round;
+      if (since < lies) out.push({ no: no + v.boats * round(v, no, c, t - since), way: c.way, since, long: lies, end: c.last });
+      else if (!c.last && (!next || v.round - since < next.in)) next = { no: no + v.boats * round(v, no, c, t + v.round - since), way: c.way, in: v.round - since, end: false }; // prettier-ignore
+    }
+  }
+  return { lies: out, next };
+}
+export function queue(q, no, way, hour, few = 1) {
+  const awake = hour > 5 && hour < 21 ? 0.9 : 0.2,
+    seed = floor(q.E0) * 13 + q.i,
+    out = [];
+  for (let i = 0; i < 9 * few; i++) {
+    const r = (k) => dice(seed, no, way, i, k);
+    if (r(0) > awake) continue;
+    out.push({ id: `${q.line.id}/p${q.i} ${no}:${way} ${i}`, x: (r(1) + r(2) - 1) * 8, z: 1.3 + r(3) * 2.6, before: 30 + r(6) * 260, off: 1.5 + r(4) * 5, pace: 1.1 + 0.3 * r(5), role: ROLES[floor(r(7) * ROLES.length)], act: DOES[floor(r(8) * DOES.length)], turn: (r(9) - 0.5) * 1.6 }); // prettier-ignore
+  }
+  return out;
+}
+/** from the boat over the pontoon to the gangway: the walk ends ashore */
+export function landing(q, no, way, hour, few = 1) {
+  const seed = floor(q.E0) * 13 + q.i,
+    out = [];
+  for (let i = 0; i < 5 * few; i++) {
+    const r = (k) => dice(seed, no, way, 100 + i, k);
+    if (r(0) > (hour > 5 && hour < 21 ? 0.8 : 0.3)) continue;
+    const x = (r(2) - 0.5) * 5;
+    out.push({ id: `${q.line.id}/p${q.i} off ${no}:${way} ${i}`, x, at: 1 + r(1) * 5, path: [[x, 1.2], [(r(5) - 0.5) * 1.4, HEAD - 0.6]], ashore: [(r(5) - 0.5) * 1.4, HEAD + q.jetty - 0.4], pace: 1.1 + r(7) * 0.3, role: ROLES[floor(r(3) * ROLES.length)], act: r(4) < 0.4 ? 'bag' : null }); // prettier-ignore
   }
   return out;
 }

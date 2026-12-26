@@ -1,7 +1,22 @@
 // People at the stations (js/th/transit/waiting.js): off the track, at real doors, in time.   node tools/test/transit-waiting.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
-import { waiters, leavers, doors, standing, begins, onward, sideOf, spot, HALF, WIDE } from '../../js/th/transit/waiting.js';
+import {
+  waiters,
+  leavers,
+  doors,
+  standing,
+  begins,
+  calling,
+  deck,
+  onward,
+  queue,
+  sideOf,
+  spot,
+  HALF,
+  WIDE,
+} from '../../js/th/transit/waiting.js';
+import { readWater, HEAD } from '../../js/th/transit/water.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url);
 const read = async (f) => {
   const b = await readFile(new URL(f, base));
@@ -56,6 +71,38 @@ for (const l of await readLines(read)) {
 function q0(q) {
   return q.rank <= 1;
 }
+// ---- the piers ----
+const boats = await readWater(read);
+let calls = 0,
+  on = 0;
+for (const v of boats) {
+  if (v.kind === 'car') continue;
+  for (const q of v.stations) {
+    const seen = new Set();
+    let last = null;
+    for (let t = 5e6; t < 5e6 + Math.min(3000, v.round); t += 1.7) {
+      const { lies, next } = calling(q, t);
+      for (const a of lies) {
+        // whoever lies there was the next one to come
+        const key = `${a.no}:${a.way}`;
+        if (!seen.has(key)) (calls++, seen.add(key));
+        if (a.since < 1.7 && !a.end && last && last !== key && !lies.some((b) => b !== a))
+          fault(v.id, q.en, 'came unexpected', key, last);
+        const w = v.where(a.no % v.boats, t);
+        if (!w) fault(v.id, q.en, 'is not there');
+      }
+      last = next && `${next.no}:${next.way}`;
+      if (next) on += queue(q, next.no, next.way, 12).length && 1;
+    }
+    for (const p of queue(q, 3, 1, 12))
+      if (Math.abs(p.x) > 10.5 || p.z < 0.6 || p.z > HEAD - 1.7) fault(v.id, q.en, 'beside the pontoon', p);
+    const [e, n] = deck(q, 0, 0),
+      far = Math.hypot(e - q.E, n - q.N);
+    if (q.own && far > 6) fault(v.id, q.en, 'the pontoon is not where the boat lies', far.toFixed(1));
+  }
+}
+if (!calls || !on) fault('no boats');
+console.log(`${calls} boats at piers`);
 console.log(`${stops} stops, ${people} people, ${none} without a door at the platform, ${short} too late for the train`);
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);
