@@ -79,6 +79,7 @@ function make(A, B, raw) {
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
   if (raw.s) lowland(p, raw);
+  if (raw.k) tidal(p, raw, A, B);
   if (raw.s && raw.k) strand(p, raw, A, B);
   // until the neighbours are here the slope at the edge goes on
   for (let j = 1; j <= Q; j++) {
@@ -124,6 +125,44 @@ function lowland(p, { s, ns, w, sUnit = 0.1 }) {
       if (more > 0) p[c] = mix(p[c], low + more * mix(0.22, 1, smooth(4, 13, more)), smooth(400, 220, d));
     }
   }
+}
+// Mangroves stand where the tide comes and goes. The survey has measured their crowns, so the mud lay there eight metres above the sea
+function tidal(p, { k, nk }, A, B) {
+  const n = Q,
+    share = new Float32Array(n * n);
+  let any = false;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const u = Math.min(nk - 1, Math.floor((i / T) * nk)),
+        v = Math.min(nk - 1, Math.floor((j / T) * nk));
+      if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
+    }
+  if (!any) return;
+  // evened out over some sixty metres, along and across
+  const row = new Float32Array(n);
+  for (const [a, b] of [
+    [1, n],
+    [n, 1],
+  ])
+    for (let l = 0; l < n; l++) {
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let m = -2; m < 3; m++) sum += share[l * b + Math.max(0, Math.min(n - 1, i + m)) * a];
+        row[i] = sum / 5;
+      }
+      for (let i = 0; i < n; i++) share[l * b + i * a] = row[i];
+    }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const m = share[j * n + i],
+        c = (j + 1) * P + i + 1,
+        h = p[c];
+      if (m < 0.15 || h < 0.3 || h > 24) continue;
+      const E = WEST + A * SIDE + i * D,
+        N = SOUTH + B * SIDE + j * D,
+        mud = 0.35 + 0.3 * noise(E / 70, N / 70, 45) + 0.03 * h;
+      p[c] = mix(h, Math.min(h, mud), smooth(0.15, 0.6, m) * smooth(24, 15, h));
+    }
 }
 // Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
 // gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
