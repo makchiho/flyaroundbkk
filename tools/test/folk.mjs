@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { lines, say, ask, fill, directions, far, compass } from '../../js/th/folk/talk.js';
 import { nameOf } from '../../js/th/folk/names.js';
+import { regionOf, crowdOf, roleOf, sceneOf, scenes, tide } from '../../js/th/folk/who.js';
 let n = 0;
 const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
 
@@ -53,5 +54,55 @@ test('directions are right', () => {
   assert.match(directions([0, 0], [-80, 120], 0, path, [{ s: 40, side: 'left' }, { s: 70, side: 'right' }])[1], /straight ahead, left at the second street, then 80 metres/); // prettier-ignore
   // the same seen by somebody who looks west: the street runs off to the right
   assert.match(directions([0, 0], [-80, 120], -Math.PI / 2, path, [])[1], /to my right, left at the first street/);
+});
+const day = { month: 12, weekday: 3, wx: 'clear', hour: 9 },
+  share = (spot, now, role) => crowdOf(spot, { ...day, ...now }).roles.find((q) => q[0] === role)?.[1] ?? 0;
+test('towns lie in their regions', () => {
+  for (const [lon, lat, r] of [
+    [100.5, 13.75, 'bangkok'], [98.98, 18.79, 'north'], [99.83, 19.91, 'north'], [100.27, 16.82, 'north'], [102.83, 16.43, 'isan'],
+    [102.1, 14.97, 'isan'], [104.85, 15.24, 'isan'], [101.72, 17.49, 'isan'], [98.39, 7.89, 'south'], [100.47, 7.01, 'south'],
+    [99.96, 9.5, 'south'], [99.18, 10.49, 'south'], [100.88, 12.93, 'east'], [102.51, 12.24, 'east'], [99.53, 14.02, 'west'],
+    [100.57, 14.35, 'central'], [101.28, 6.54, 'south'],
+  ]) assert.equal(regionOf(lon, lat), r, `${lon}, ${lat}`); // prettier-ignore
+});
+test('shares add up, and people keep their hours', () => {
+  const city = { region: 'bangkok', town: 1 };
+  for (let hour = 0; hour < 24; hour += 0.5) {
+    const c = crowdOf(city, { ...day, hour });
+    assert.ok(Math.abs(c.roles.reduce((a, q) => a + q[1], 0) - 1) < 1e-9 && c.busy > 0 && c.busy < 1.5);
+  }
+  const school = { ...city, at: 'school' };
+  assert.ok(share(school, { hour: 16 }, 'school') > 0.4, 'children at four');
+  assert.ok(share(school, { hour: 11 }, 'school') < 0.05, 'in class at eleven');
+  assert.ok(share(school, { hour: 16, weekday: 0 }, 'school') === 0, 'not on Sundays');
+  assert.ok(share(school, { hour: 16, month: 4 }, 'school') === 0, 'nor in April');
+  assert.ok(share({ region: 'isan', town: 0, at: 'field' }, { hour: 8 }, 'farmer') > 0.5);
+  assert.ok(share({ region: 'south', town: 0.3, high: 900 }, {}, 'hill') === 0, 'hill villages are in the north');
+  assert.ok(tide(3, 1) < 0.3 && tide(19, 1) > 1 && tide(3, 0) < 0.1);
+});
+test('the same place and hour give the same people; another place, others', () => {
+  const s = { region: 'central', town: 0.6, at: 'street' },
+    row = (a) => Array.from({ length: 60 }, (_, i) => sceneOf(s, { ...day, hour: 18 }, [a, i], 360)).join();
+  assert.equal(row(1), row(1));
+  assert.notEqual(row(1), row(2));
+  assert.equal(roleOf(s, day, 0.3), roleOf(s, day, 0.3));
+});
+test('every scene happens somewhere, sometime, and rice is planted in the rains', () => {
+  const seen = new Map();
+  for (const region of ['bangkok', 'north', 'isan', 'south'])
+    for (const at of ['street', 'market', 'temple', 'school', 'pier', 'park', 'site', 'beach', 'field', 'village', 'junction'])
+      for (let month = 1; month < 13; month++)
+        for (let hour = 0.5; hour < 24; hour++)
+          for (let i = 0; i < 4; i++) {
+            const s = { region, at, town: 0.7, near: at === 'pier' || at === 'beach' ? 'sea' : '', high: region === 'north' ? 900 : 5, lon: region === 'south' ? 98.3 : 100 },
+              q = sceneOf(s, { ...day, month, hour }, [i, 7], month * 30);
+            if (q) seen.set(q, (seen.get(q) || new Set()).add(month));
+          } // prettier-ignore
+  for (const q of scenes) assert.ok(seen.has(q), q + ' never happens');
+  assert.deepEqual([...seen.get('planting')], [6, 7, 8]);
+  assert.deepEqual(
+    [...seen.get('harvest')].sort((a, b) => a - b),
+    [1, 11, 12],
+  );
 });
 console.log(n, 'groups of checks passed');
