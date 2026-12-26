@@ -15,6 +15,7 @@ const { atan2, hypot, max, min, round, PI } = Math;
 const T = -1.8, // the terrace, under the court of the chedi at 0
   FOOT = -36.4, // the foot of the naga stair
   ROAD = -46.3;
+const CROWN = { rain: 0.72, angsana: 0.52, fig: 0.62, mast: 0.2 }; // half the width of a crown for each metre of height
 const LONG = 98.2; // metres the naga stair covers on the plan
 const STAIR = { x: 68.7, z: -129.1, turn: 145.7, steps: 306, w: 7.4 };
 const CX = -1.5, // the chedi stands a little off the middle of the cloister
@@ -43,8 +44,30 @@ function terrace(P) {
   // its edge: a white rail where it stands over the valley, a wall that holds the bank where the mountain stands over it. Open where the stairs arrive
   P.part('rail', { near: 70 }, (g) => {
     edge(P, g, [[18.6, -45.4], [26.5, -48.7], [39.1, -39], [34.1, -22], [30.7, 16], [25.2, 28.8], [14.9, 36.7], [4, 39.7], [-20.9, 40.7], [-20.9, 63.7], [-49.7, 66.2], [-49.7, 18.3], [-44.4, 17.2], [-44.4, 9.6]], T); // prettier-ignore
-    edge(P, g, [[-29.3, -67], [-30.3, -40.3], [-24, -41.3], [-4, -47.7], [8, -51]], T);
-    edge(P, g, [[-44.4, -5], [-44.4, -12], [-37.8, -20], [-37.4, -38], [-38.2, -67]], T);
+    edge(
+      P,
+      g,
+      [
+        [-29.3, -67],
+        [-30.3, -40.3],
+        [-24, -41.3],
+        [-4, -47.7],
+        [8, -51],
+      ],
+      T,
+    );
+    edge(
+      P,
+      g,
+      [
+        [-44.4, -5],
+        [-44.4, -12],
+        [-37.8, -20],
+        [-37.4, -38],
+        [-38.2, -67],
+      ],
+      T,
+    );
   });
   // bands of pale stone in the floor
   P.part('floor bands', { near: 90, solid: false }, (g) => {
@@ -279,12 +302,13 @@ function climb(P) {
   // the forest comes down to the walls: great trees at uneven distances, under them bananas, bamboo and bushes, thickest at the foot of the walls
   const r = dice(306), kinds = ['rain', 'angsana', 'fig', 'mast', 'angsana', 'fig'], under = ['shrub', 'banana', 'shrub', 'bamboo', 'shrub', 'banana', 'shrub']; // prettier-ignore
   for (const s of [-1, 1]) {
-    for (let d = 3; d < 92; d += 6 + r() * 8) { const [X, Z] = at(d, s * (9.5 + r() * 6)); P.tree(kinds[(r() * 6) | 0], X, Z, 12 + r() * 9, { wide: 2 + r() * 3 }); } // prettier-ignore
-    for (let d = 2; d < 95; d += 1.7 + r() * 2.6) { const k = under[(r() * 7) | 0], [X, Z] = at(d, s * (6 + r() ** 2 * 5)); P.tree(k, X, Z, k === 'bamboo' ? 6 + r() * 4 : k === 'banana' ? 2.6 + r() * 1.8 : 0.9 + r() * 1.6, { wide: 3 }); } // prettier-ignore
+    // their crowns end where the nagas begin, so that the steps lie in the open
+    for (let d = 3; d < 92; d += 6 + r() * 8) { const k = kinds[(r() * 6) | 0], h = (k === 'rain' ? 10 : 11) + r() * (k === 'rain' ? 5 : 9), wide = 1 + r() * 3, [X, Z] = at(d, s * (5.4 + h * CROWN[k] * (0.6 + 0.1 * wide) + r() * 3)); P.tree(k, X, Z, h, { wide }); } // prettier-ignore
+    for (let d = 2; d < 95; d += 1.7 + r() * 2.6) { const k = under[(r() * 7) | 0], [X, Z] = at(d, s * (k === 'bamboo' ? 8.5 + r() * 2 : 6 + r() ** 2 * 5)); P.tree(k, X, Z, k === 'bamboo' ? 5 + r() * 2.5 : k === 'banana' ? 2.6 + r() * 1.8 : 0.9 + r() * 1.6, { wide: 3 }); } // prettier-ignore
   }
   // before sunrise the monks go down to the road with their bowls, and come up again
   const step = (d, side) => { const [X, Z] = at(d, side); return [X, FOOT + (d * (T - FOOT)) / LONG + 0.06, Z]; }; // prettier-ignore
-  P.file(step(97.6, 1.9), step(0.6, 1.9), 11, { who: 'monk', gap: 2.1, pace: 0.62, at: 30, hours: [5.2, 8.4] });
+  P.file(step(97.6, 1.9), step(0.6, 1.9), 15, { who: 'monk', gap: 2.1, pace: 0.62, at: 30, hours: [5.2, 8.4] });
 }
 
 // what the balustrades of a long stair stand on where the slope lies lower: h up over l metres

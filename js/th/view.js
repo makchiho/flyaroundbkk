@@ -48,7 +48,24 @@ async function boot() {
   yipeng.stand.all = () => [P];
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, snap, reshade, yipeng });
+  Object.assign(window, {
+    E,
+    THREE,
+    look,
+    eye,
+    walkTo,
+    show,
+    hour,
+    weather: sky,
+    level,
+    stats,
+    land,
+    hooks,
+    tick,
+    snap,
+    reshade,
+    yipeng,
+  });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -158,7 +175,7 @@ function tick(dt) {
 async function settle() {
   for (const t = performance.now(); performance.now() - t < (window.patience ?? 90000);) {
     const e = E.camera.position;
-      P.update(0.5, e, clock);
+    P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
     ground(e);
