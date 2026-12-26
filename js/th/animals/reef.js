@@ -210,7 +210,7 @@ const make = ({ P, N, T, I }, most, m) => {
   scene.add(ashore(o));
   return { o, g, a, most, n: 0, tris: I.length / 3 };
 };
-function init() {
+export function init() {
   const k = Q.near < 2000 ? 0.45 : 1,
     m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT }, { side: THREE.DoubleSide })),
     round = m(''),

@@ -681,9 +681,6 @@ export class Poser {
     norm(V1);
     // the hinge of the knee lies to the left of the way it looks
     crossTo(H1, N1, [dx, dy, dz]);
-    H1[0] = -H1[0];
-    H1[1] = -H1[1];
-    H1[2] = -H1[2];
     norm(H1);
     square(H1, U);
     frames(q, THIGHT[s] * 4, S.t, S.th, U, H1);

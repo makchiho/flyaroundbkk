@@ -86,9 +86,6 @@ uniform vec3 uAt;
 ${VARY}
 varying float vWay;
 ${K.afloat ? DEEP : ''}
-float h11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
-float h21(vec2 p) { vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec2 h22(vec2 p) { vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 // noise on a body, taken on the side it faces; s: metres to a repeat, which holds 64 (g) or 128 (a) grains and 8 to 128 lumps (r)
 vec4 nz3(vec3 q, vec3 n, float s, float px) {
   vec3 e = abs(n);

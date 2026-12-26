@@ -30,6 +30,8 @@ Lines in files of others: `js/mods.js` (import, `mods`), `tools/build.mjs` (work
 ## How to look
 ```
 node tools/test/animals.mjs                                   # 1 min: same twice, no leaps, feet, joints, cars, numbers
+node tools/test/animalsglsl.mjs                               # 10 s: every shader through glslangValidator (apt: glslang-tools)
+node tools/test/page.mjs                                      # 2 min: the whole page on a card that draws nothing
 tools/dev/animals/kinds.sh out.png "-40,12" 2.2 '' dog cow    # shapes without a browser, 10 s a kind
 tools/dev/animals/poses.sh dog out.png "-40,14,2.2,0,.2,0" sit lie "v1.2@.25"
 node tools/dev/animals/dry.mjs "Karon,98.293,7.846,7"         # whole part on the real ground, no picture: who, how many, ms
@@ -43,15 +45,17 @@ The drawings without a browser show form and base colours, **not** the patterns,
 ## Seen, and not seen
 - **Seen in a browser** (`shots/animals-browser-old.jpg`): dog, buffalo, elephant and macaque on the empty stage, all in an older version. Elephant and buffalo skin was far too deep and shiny there, one ear edge stood up. Since then: relief cut, its slope limited, roughness raised where it is steep, ear rim lowered, buffalo belly and neck heavier. **That repair has not been seen in a browser.**
 - **Seen without a browser** (`shots/animals-shapes|beasts|low|sea|poses.jpg`): the form of nearly every kind, egret in flight and hunting too. Best: buffalo, cow, goat, deer, macaque, gibbon, monitor, whale shark.
-- **Never seen at all:** `swarm.js` and `reef.js` (their shaders have never been compiled), the coats with `marks` (scars, patches, brindle, tabby), half-folded ears, sight through water, fireflies, bats, swallows on wires, geckos on walls, squirrels on cables, anything in the city or the country, by night, in rain.
+- **Never seen at all:** `swarm.js` and `reef.js` (the corals; the kind `reef` is a fish), the coats with `marks` (scars, patches, brindle, tabby), half-folded ears, sight through water, fireflies, bats, swallows on wires, geckos on walls, squirrels on cables, anything in the city or the country, by night, in rain.
 - **Tested in Node:** soles slide 0.00 mm; dogs, cats, hens, macaques and goats leap clear of a car at 14 m/s; the same square twice gives the same animals; no jumps. `dry.mjs` was run at Chiang Mai, Karon, Racha and Doi Suthep, with stubs for engine, sound and weather.
-- After the last merge `animals`, `walk`, `sound`, `jobs`, `worker` and `frame` in `tools/test/` pass and `links.sh` is silent; `solid` (a minute) was last run one merge earlier.
+- **Shaders:** all 44 compile, also in the version for Windows, and every uniform of the herds and corals is given. The first run of this check found that all skins would have failed (hash functions defined twice, also in `shade/common.js`): run it after every change to a shader. It says nothing about how things look.
+- `page.mjs` starts and moves between frames with the animals switched on; at its spot on Bangkok's rim, on a card that draws nothing.
+- After the last merge `animals`, `walk`, `sound`, `jobs`, `worker` and `frame` in `tools/test/` passed (`walk` and `sound` one merge earlier) and `links.sh` is silent.
 
 ## Cost
 Thinking 2 µs an animal, feet and bones 4 to 5 µs; the whole part 0.3 to 1.3 ms a frame in Node without `solid`'s streets and houses. A body has about 10,700 triangles near, 3,000 at middle distance, 1,000 to 1,800 far, shadow included. Time on a graphics card: not measured. Counted in `dry.mjs`: up to 6,000 on land with few bodies in view, 153,000 and 8 calls over a reef. The budget is 300,000 triangles, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many kinds together may pass 25. Look at `play.animals.stat`.
 
 ## Known faults, worst first
-1. Nothing beyond the empty stage has been drawn (above). Expect shader errors in `swarm.js` and `reef.js` first.
+1. Nothing beyond the empty stage has been drawn (above). The shaders compile, but nobody knows how the small ones and the corals look.
 2. Elephant skin: judge it again at 1, 3 and 10 metres before anything else.
 3. In Bangkok animals live only within 300 m, where `solid` is ready. Plans made far off in the country are made again when houses arrive, so an animal may change place at about 300 m.
 4. The first animal of a kind appears only when its body is grown (seconds); until then nothing stands there.
@@ -79,7 +83,7 @@ Not begun: egrets behind the plough (they do follow buffalo), hens leading chick
 
 ## The next ten steps
 1. `page.js` with elephant, elephant head, buffalo, dogs in six coats, cats, monitor, turtle, whale shark, reef fish. Repair the skin until it is right at one metre.
-2. Add to `test.js` a way to show `swarm` and `reef`; compile and look at every small body.
+2. Look at `swarm` and `reef` on the empty stage (`test.js` has no way to show the herds yet) at arm's length and at 30 metres.
 3. `render.js --lite` in a Thonburi soi (100.4875, 13.7265): dog asleep, pigeons, cat on a wall, squirrel, geckos at night. Read the console.
 4. Check that Bangkok is as before without animals in view, then measure `stat`, triangles, calls and milliseconds.
 5. Lopburi: troop on the perches; `play.js` with `act('eat')` and the theft.

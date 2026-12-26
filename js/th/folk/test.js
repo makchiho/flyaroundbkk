@@ -102,7 +102,7 @@ const S = (window.S = {
   },
   // until every body that is wanted has been made and has faded in
   async made() {
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 1500; i++) {
       S.step(0.05);
       await new Promise((f) => setTimeout(f, 60));
       const s = folk.stats();

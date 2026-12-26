@@ -280,6 +280,7 @@ export function dress(r, kind, act = null, as = null) {
       ? pick(r, DYED)
       : pick(r, HAIR);
   if (monk) o.hue = 0x3a302a;
+  if (monk && (kind === 'walk' || kind === 'cross')) o.arm = 'robe'; // away from the temple both shoulders are covered
   if (!monk && !child && !o.hat && o.hair !== 'scarf' && !['bun', 'perm'].includes(o.hair) && r() < 0.1)
     o.hat = luck(r, { cap: 5, bucket: 2, sun: she ? 1.6 : 0.2 });
   if (o.hat && ['bun', 'tail', 'perm'].includes(o.hair)) o.hair = 'low';

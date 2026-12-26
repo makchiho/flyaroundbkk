@@ -124,10 +124,13 @@ function underbone(b, lod) {
     near = lod > 1;
   hoop(b, f, R, 0.075, lod, 0);
   hoop(b, r, R, 0.085, lod, 0);
+  turning(b, true);
   guard(b, f, R, R + 0.03, 0.85, 2.85, 0.055, lod);
+  turning(b, false);
   guard(b, r, R, R + 0.045, 1.3, 2.95, 0.062, lod, BLACK, K.dark);
   // fork
   for (const s of [1, -1]) {
+    turning(b, true);
     b.ink(DULL, K.chrome).tube(
       [
         [f, R, s * 0.072],
@@ -144,6 +147,7 @@ function underbone(b, lod) {
       0.03,
       near ? 7 : 4,
     );
+    turning(b, false);
     // rear springs, chain case, swing arm
     b.ink(near ? STEEL : DULL, K.chrome).tube(
       [
@@ -212,6 +216,7 @@ function underbone(b, lod) {
   lite(b, [rib(0.03, 0.7, 0.735, 0.075), rib(-0.08, 0.7, 0.775, 0.115), rib(-0.3, 0.72, 0.785, 0.13), rib(-0.42, 0.73, 0.81, 0.13), rib(-0.66, 0.74, 0.815, 0.11), rib(-0.76, 0.755, 0.79, 0.07)], lod, K.vinyl, { ink: () => SEAT }); // prettier-ignore
   b.ink(STEEL, K.chrome).tube([[-0.6, 0.75, 0.13], [-0.82, 0.79, 0.12], [-0.9, 0.8, 0], [-0.82, 0.79, -0.12], [-0.6, 0.75, -0.13]], 0.011, near ? 6 : 3); // prettier-ignore
   // head: cowl, lamp, dials
+  turning(b, true);
   near
     ? b.ink(BODY, K.flat).ball(0.4, 0.99, 0, 0.115, 0.1, 0.125, 14, 8)
     : b.ink(BODY, K.flat).ball(0.4, 0.99, 0, 0.115, 0.1, 0.125, 7, 4);
@@ -219,6 +224,7 @@ function underbone(b, lod) {
   b.ink(BLACK, K.flat).put([0.355, 1.06, 0], [0, 0.35, 0], null, (m) => (near ? m.soft(0, 0, 0, 0.09, 0.025, 0.16, 0.01) : m.box(0, 0, 0, 0.09, 0.02, 0.15))); // prettier-ignore
   bars(b, lod, 0.36, 0.99, 0.33);
   mirrors(b, lod, 0.33, 1.02, 0.2);
+  turning(b, false);
   winkers(b, lod, 0.46, 0.93, 0.15);
   winkers(b, lod, -0.8, 0.66, 0.12, -1);
   // tail
