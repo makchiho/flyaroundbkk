@@ -54,10 +54,10 @@ export const STYLES = {
     from: unit([0.16, 0.86, -0.42]),
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
-    locks: 520,
-    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
+    locks: 340,
+    long: (r, y, z) => mix(0.028, 0.056, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
     lift: 0.55,
-    width: 0.0088,
+    width: 0.0145,
     // over the forehead it falls to one side
     way: (d, p) => mad(d, [0.55, 0.15, 0.25], ss(0.02, 0.08, p[2]) * ss(0.03, 0.07, p[1] - H)),
   },
@@ -69,7 +69,7 @@ export const STYLES = {
     only: 0.04,
     long: (r, y, z) => 0.034 * (0.7 + 0.6 * r) * (1 + 0.3 * ss(0, 0.06, z)),
     lift: 1.1,
-    width: 0.0085,
+    width: 0.0135,
     way: (d, p) => mad(d, [0.25, 0.75, -0.2], ss(0.03, 0.08, p[2])),
   },
   bun: {
@@ -132,7 +132,7 @@ export function hair(C, STUFF, SLOT) {
     return [G[0], G[1], G[2]];
   };
   // ---- the cap ----
-  const g = 0.0085 * s,
+  const g = 0.0105 * s,
     lid = net(
       (x, y, z) => skull(x, y, z) - thick(x, y, z) * 0.82,
       lines(-0.105, 0.105, g),
@@ -169,7 +169,7 @@ export function hair(C, STUFF, SLOT) {
   const lock = (pts, sort = 1) => {
     const m = pts.length,
       id = (rnd() * 255) | 0,
-      lean = (rnd() - 0.5) * 0.35, // no two catch the light alike
+      lean = (rnd() - 0.5) * 0.16, // no two catch the light alike
       first = W.P.length / 3;
     pts.forEach((q, i) => {
       const t = unit(sub(pts[min(m - 1, i + 1)].p, pts[max(0, i - 1)].p)),
@@ -177,7 +177,7 @@ export function hair(C, STUFF, SLOT) {
         B = q.b ?? [[BONE.head, 1]];
       for (const e of [-1, 0, 1]) {
         W.P.push(...q.p.map((a, j) => a + side[j] * e * q.w + q.n[j] * (e ? -0.12 : 0.1) * q.w));
-        W.N.push(...unit(q.n.map((a, j) => a + side[j] * (e * 0.38 + lean))));
+        W.N.push(...unit(q.n.map((a, j) => a + side[j] * (e * 0.3 + lean))));
         W.uv.push([e, i / (m - 1)]);
         W.way.push(t);
         W.id.push(id);
@@ -208,7 +208,7 @@ export function hair(C, STUFF, SLOT) {
     return out_;
   };
   // far off only hair that hangs needs its locks: fewer, and broader for it
-  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : st.falls ? 0.2 : 0,
+  const few = detail > 0.7 ? 1 : detail > 0.3 ? (st.falls ? 0.8 : 0.85) : st.falls ? 0.26 : 0,
     broad = few < 0.3 ? 2 : 1,
     steps = detail > 0.7 ? 1 : 0.6;
   // chains for hair that falls free of the head
@@ -246,7 +246,7 @@ export function hair(C, STUFF, SLOT) {
     for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
         L = st.long(r, r0[1] - H, r0[2]),
-        m = max(3, Math.round((st.falls ? 10 : st.to ? 7 : 4) * steps)),
+        m = max(3, Math.round((st.falls ? 9 : st.to ? 7 : 3.4) * steps)),
         pts = [];
       let p = r0,
         nn = out(p),
@@ -289,6 +289,31 @@ export function hair(C, STUFF, SLOT) {
       }
       lock(pts);
     }
+  // Under the fewer locks of people further off lies a curtain of broad ones, edge over edge, or one looks through between them
+  if (st.falls && detail < 0.7)
+    for (const far of [0, 1])
+      for (let i = 0; i < 13; i++) {
+        const a = (i / 6 - 1) * 1.98 + PI + (rnd() - 0.5) * 0.1 + far * 0.15,
+          r = rnd(),
+          L = st.long(r) - 0.06 + 0.025 * far,
+          pts = [];
+        for (let j = 0; j <= 7; j++) {
+          const t = j / 7,
+            y = H + 0.012 - L * t,
+            R0 = 0.083 + 0.006 * far + 0.01 * ss(H - 0.06, H - 0.17, y) - 0.006 * ss(0.8, 1, t);
+          let p = [sin(a) * R0, y, cos(a) * R0 * 1.05 - 0.016];
+          // on the skull it lies on the skull
+          for (let n_ = 0; n_ < 3 && y > H - 0.075; n_++) {
+            const e = skull(...p);
+            if (e < 0.006) p = mad(p, [sin(a), 0, cos(a)], 0.006 - e);
+          }
+          if (p[2] > 0.02) p[0] = Math.sign(p[0]) * max(abs(p[0]), 0.066 + 0.1 * (p[2] - 0.02));
+          const deep = y < H - 0.1 && falls[0].shell ? falls[0].shell.at(...p, G) - 0.006 - 0.003 * far : 0;
+          if (deep < 0) p = mad(p, [G[0], G[1] * 0.3, G[2]], min(0.03, -deep));
+          pts.push({ p, n: unit([sin(a), 0.1, cos(a)]), w: 0.0195 * mix(1, 0.7, t ** 4), b: onChains(p), ao: 0.55 + 0.25 * far });
+        }
+        lock(pts);
+      }
   // ---- what is tied at the back ----
   if (st.to) {
     const K = mad(MID, k, 0.112),
@@ -387,7 +412,7 @@ export function hair(C, STUFF, SLOT) {
       R.hang(ring, STUFF.rubber, SLOT.trim, { uv: () => [0, 0] });
     }
     // a few short ones that have come loose at the temples and the nape
-    if (few) for (let i = 0; i < st.wisps; i++) {
+    if (few > 0.6) for (let i = 0; i < st.wisps; i++) {
         const back = i % 2,
           m = i % 4 < 2 ? 1 : -1,
           a0 = back ? 2.75 + rnd() * 0.3 : 0.98 + rnd() * 0.2,

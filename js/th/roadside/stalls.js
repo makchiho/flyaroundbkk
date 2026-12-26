@@ -13,17 +13,20 @@ import { toCountry } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 import { hooks } from '../../hooks.js';
 import { play } from '../../play/index.js';
-import { STANDS } from './stands.js';
+import { STANDS, shut } from './stands.js';
 import { GOODS, BOARDS } from './goods.js';
-import { ROW } from './pile.js';
+import { ROW, turn } from './pile.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
+  told = new Map(), // key -> what to call when a stand there opens or shuts
   SERVED = 70; // metres within which somebody stands behind the counter
 const TAU = Math.PI * 2,
   WARES = Object.fromEntries(Object.entries(GOODS).map(([k, l]) => [k, l.map((g) => ({ ...g, baht: g.price }))]));
 // a direction in the plan (0 east, against the clock) as play.me.yaw has it
 const facing = (a) => (((Math.PI / 2 - a) % TAU) + TAU) % TAU;
-export function set(key, list, rows) {
+// change(): called when one of them has opened or shut
+export function set(key, list, rows, change = null) {
+  if (change) told.set(key, change);
   sets.set(
     key,
     list.map(({ row, kind, seed }) => {
@@ -39,6 +42,8 @@ export function set(key, list, rows) {
       return {
         id: `${Math.round(E)}_${Math.round(N)}`,
         kind,
+        row,
+        shown: true, // drawn as open
         sells: s.goods,
         name: { th: board, en: ENGLISH[s.goods] || s.goods },
         goods: WARES[s.goods],
@@ -50,11 +55,12 @@ export function set(key, list, rows) {
         stand: at(s.stand, (out + Math.PI) % TAU),
         keeper: at(s.keeper, out),
         seats: s.seats.map((p) => at(p, (out + Math.PI) % TAU)),
-        open: s.open,
+        open: s.open[1] - s.open[0] >= 24 ? s.open : [s.open[0] + ((seed % 7) - 3) * 0.2, s.open[1] - (seed % 5) * 0.3],
         next: seed % GOODS[s.goods].length,
       };
     }),
   );
+  dress(key, sets.get(key));
 }
 const ENGLISH = { grill: 'Grill', balls: 'Meatballs', noodle: 'Noodles', fruitcart: 'Cut fruit', drinks: 'Iced drinks', roti: 'Roti', sweets: 'Thai sweets', fried: 'Fried snacks', squid: 'Grilled squid', insects: 'Fried insects', somtam: 'Papaya salad', fruit: 'Fruit', coconut: 'Young coconuts', curry: 'Curry and rice', garland: 'Garlands', lottery: 'Lottery tickets', bottles: 'Petrol in bottles', handpump: 'Petrol by hand', tyres: 'Tyre repair', khaolam: 'Rice in bamboo', crafts: 'Basketry', pots: 'Jars and pots', veg: 'Vegetables', fish: 'Fish', clothes: 'Clothes', trinkets: 'Souvenirs', coffee: 'Coffee', shop: 'Shop', pump: 'Petrol', taxi: 'Motorbike taxi' }; // prettier-ignore
 // what people of js/th/folk/ call the work at such a stand
@@ -62,6 +68,7 @@ const WORK = { grill: 'grill', balls: 'wok', noodle: 'noodle', fruitcart: 'fruit
 export function drop(key) {
   for (const s of sets.get(key) || []) dismiss(s);
   sets.delete(key);
+  told.delete(key);
 }
 function dismiss(s) {
   staffed.get(s.id)?.remove?.();
@@ -78,6 +85,7 @@ export function shift(dx, dz) {
 export function* all() {
   for (const l of sets.values()) yield* l;
 }
+export const at = (key) => sets.get(key);
 export const byKind = (kind) => [...all()].filter((s) => s.kind === kind);
 export const near = (x, z, r = 30) =>
   [...all()]
@@ -88,6 +96,26 @@ export const near = (x, z, r = 30) =>
 export function isOpen(s) {
   const h = clock.hour();
   return h >= s.open[0] && h < s.open[1];
+}
+// carts go under their sheets when the hour has come; a few cells at a time, as each change costs a new list for the card
+let looked = 0;
+function hours() {
+  const h = clock.hour();
+  if (Math.abs(h - looked) < 0.02) return;
+  looked = h;
+  for (const [key, list] of sets) dress(key, list);
+}
+function dress(key, list) {
+  let n = 0;
+  for (const s of list) {
+    const now = isOpen(s),
+      other = shut(s.kind);
+    if (now === s.shown) continue;
+    s.shown = now;
+    n++;
+    if (other) turn(key, s.row, now ? s.kind : other);
+  }
+  if (n) told.get(key)?.(list);
 }
 // ---- buying ----
 let paid = null; // eaten() of js/play/hud/todo.js: takes the money and remembers the dish
@@ -169,6 +197,7 @@ export function update() {
   const t = performance.now();
   if (t < due) return;
   due = t + 500;
+  hours();
   const { me } = play;
   round = play.mode === 'map' ? [] : near(me.x, me.z, SERVED + 12);
   staff();

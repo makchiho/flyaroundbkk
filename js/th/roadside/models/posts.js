@@ -1,5 +1,22 @@
 // What stands along every road: power poles, lamps, rails and kerbs, signs, kilometre stones, signals.
-import { M, TINT, pick, shape, round, DIAMOND, OCTA, GIVE, SQUARE, print, STEEL, WHITE, BLACK, tube } from './parts.js';
+import {
+  M,
+  TINT,
+  pick,
+  shape,
+  round,
+  DIAMOND,
+  OCTA,
+  GIVE,
+  SQUARE,
+  print,
+  STEEL,
+  WHITE,
+  BLACK,
+  tube,
+  stain,
+  tuft,
+} from './parts.js';
 const CONC = 0xa9a59a;
 // porcelain on a pin
 function insulator(f, x, y, z, s = 1, col = 0x5a2c18) {
@@ -16,6 +33,8 @@ function spools(f, y, z, n = 4, gap = 0.2) {
 }
 // the square concrete pole of the electricity board: tapered, with the row of holes linemen climb by
 function shaft(f, h, a, b) {
+  stain(f, 0, 0.1, 1.1, 0.9);
+  tuft(f, 0, 0, a * 1.2, 22, 0.17);
   const t = b / a;
   f.ink(CONC, M.concrete).box(0, 0, 0, a, h, a * 0.82, { top: t, r: 0.03 });
   if (f.q < 2) {

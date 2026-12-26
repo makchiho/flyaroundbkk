@@ -133,6 +133,35 @@ def fill(raster, shape, value, grid, line=0):
                 cv2.fillPoly(raster, q, value, cv2.LINE_8, 4)
 
 
+def outlines(mask, grid, pixels, area):
+    """Every connected piece of a mask as a polygon with holes, smooth between the points of the grid."""
+    n, label, stats, _ = cv2.connectedComponentsWithStats(mask.astype("u1"), connectivity=4)
+    keep = np.zeros(n, bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= pixels
+    out = []
+    # one by one: contours at half, four times finer, so that they run smoothly between the points
+    for q in np.flatnonzero(keep):
+        x, y, w, h = stats[q, :4]
+        x0, y0 = max(0, x - 4), max(0, y - 4)
+        part = (label[y0 : y + h + 4, x0 : x + w + 4] == q).astype("f4")
+        big = cv2.resize(cv2.GaussianBlur(part, (0, 0), 0.9), None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR)
+        rings, tree = cv2.findContours((big > 0.5).astype("u1"), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+        at = lambda r: ((r[:, 0].astype("f8") + 0.5) / 4 - 0.5 + [x0, y0]) * grid.step + [grid.west, grid.south]
+        for i, r in enumerate(rings):
+            if tree[0][i][3] >= 0 or len(r) < 24:
+                continue
+            holes, j = [], tree[0][i][2]
+            while j >= 0:
+                if len(rings[j]) > 40:
+                    holes.append(at(rings[j]))
+                j = tree[0][j][0]
+            out.append(shapely.Polygon(at(r), holes))
+    if not out:
+        return np.array([], object)
+    p = shapely.get_parts(shapely.make_valid(shapely.simplify(np.array(out, object), 1.8)))
+    return p[(shapely.get_type_id(p) == 3) & (shapely.area(p) > area)]
+
+
 def smooth(kind, sigma=0.9):
     """Every point takes the kind that is most common right around it: specks go, edges become even."""
     best, out = np.zeros(kind.shape, "u1"), np.zeros(kind.shape, "u1")

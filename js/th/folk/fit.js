@@ -104,7 +104,7 @@ export function fit(row, at, who) {
     old = who.age === 'old' ? clamp((Math.floor(build / 16) - 8) / 7, 0.45, 1) : 0,
     she = who.sex === 'f',
     r = roller(who.seed),
-    one = (spread) => 1 + (r() + r() - 1) * spread;
+    one = (spread) => 1 + (r() + r() - 1) * spread * 1.7;
   const look = {
     sex: who.sex,
     seed: 1 + Math.floor(who.seed * 64), // the folds: a few dozen ways are enough
@@ -122,10 +122,10 @@ export function fit(row, at, who) {
       cheek: round((q.head === 'round' ? 1.08 : 1) * one(0.1)),
       nose: round((who.role === 'tourist' ? 0.96 : 1.05) * one(0.12)),
       bridge: round((who.role === 'tourist' ? 1.15 : 0.8) * one(0.15)),
-      lip: round(one(0.2)),
+      lip: round((she ? 1.08 : 1) * one(0.14)),
       mouth: round(one(0.08)),
       brow: round(one(0.2)),
-      eye: round(one(0.08)),
+      eye: round((she ? 1.05 : 1) * one(0.07)),
       tilt: round((r() - 0.4) * 0.8),
       fold: round(who.role === 'tourist' ? 0.1 + 0.3 * r() : 0.35 + 0.5 * r()),
       long: round(one(0.08)),
@@ -139,7 +139,7 @@ export function fit(row, at, who) {
     hair: { kind: (HAIR[q.hair] ?? HAIR.crop)[she ? 1 : 0] },
   };
   // what goes over it all (worn.js)
-  const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider'),
+  const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider' || who.role === 'warden'),
     on = { vest: rider, border: who.role === 'hill', sash: who.role === 'dancer' && (she ? 'shoulder' : 'waist'), collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: (['open', 'tucked', 'blouse'].includes(q.trunk) && who.role !== 'dancer') || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt && who.role !== 'dancer', gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: q.hair === 'scarf' ? 0 : (who.hat ?? q.hat), face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
   if (on.border) on.buttons = 0;
   for (const k in on) if (!on[k]) delete on[k];
@@ -188,7 +188,9 @@ export function fit(row, at, who) {
     34 * 4,
   );
   sheet.set(k(hairC, 0.8), 35 * 4);
-  sheet.set([skinC[0] * 0.86, skinC[1] * 0.58, skinC[2] * 0.6], 36 * 4);
+  // some of the women wear a little colour on their lips
+  const red = she && !on.sash && r() < 0.55 ? 0.2 + 0.3 * r() : 0;
+  sheet.set([mix(skinC[0] * 0.86, 0.5, red), mix(skinC[1] * 0.58, 0.07, red), mix(skinC[2] * 0.6, 0.09, red)], 36 * 4);
   return { look, key: JSON.stringify(look), sheet, tall: who.size * 1.7, tone: bagC };
 }
 const floor4 = (x) => Math.floor(x * 4) % 4;

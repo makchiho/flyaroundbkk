@@ -1,6 +1,7 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
 //   &empty nobody in the picture
-//   &land=1 the real land instead of a level lawn, with the map's houses and roads for &load=700 metres round it, &h=17.2 the hour, &w=clear|haze|rain|storm
+//   &land=1 the real land instead of a level lawn, with the map's houses and roads for &load=700 metres round it, &quick draw only when told by snap(),
+//   &h=17.2 the hour, &w=clear|haze|rain|storm
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
@@ -15,7 +16,7 @@ import { updateTrees, growing } from '../trees.js';
 import { updateLights } from '../lights.js';
 import * as weather from '../mod/weather.js';
 import * as people from '../mod/people.js';
-import { O, frameOf } from '../land/frame.js';
+import { O, frameOf, toScene } from '../land/frame.js';
 import { Place, geometry } from './kit/place.js';
 import { Shape } from './kit/mesh.js';
 import { CHUNKS, patterns } from './kit/shade.js';
@@ -50,9 +51,9 @@ async function boot() {
     E.camera.position.set(X, 400, Z);
     await bring(new THREE.Vector3(X, 0, Z)); // the models ask for the heights as they are worked out
   }
-  stand(place, build);
+  await stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
-  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, reshade });
+  Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick, snap, reshade });
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   await patterns();
   await settle();
@@ -70,17 +71,41 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 let first = null; // where the lawn lies
-function stand(place, build) {
+async function under(place) {
+  const s = site(place),
+    [x, z] = toScene(s.E, s.N),
+    e = E.camera.position;
+  target.set(x, 0, z);
+  for (const t = performance.now(); performance.now() - t < 60000;) {
+    target.y = land.at(x, z);
+    e.set(x + 1, target.y + 40, z + 60);
+    E.camera.lookAt(target);
+    E.camera.updateMatrixWorld();
+    land.stream(e, target);
+    runJobs(200, e);
+    if (performance.now() - t > 1500 && !land.busy() && land.ready(x, z)) break;
+    await wait(20);
+  }
+}
+async function stand(place, build) {
   first ??= place;
+  if (!q.has('land')) bare();
+  // the land first: trees, people and pads are put on its heights
+  if (q.has('land')) await under(place);
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) lawn(P);
   if (empty) P.people = () => {};
   P.begin(build);
 }
+// the lawn takes the place of the land, which would otherwise lie over it
+function bare() {
+  Object.assign(land, { draw() {}, stream() {} });
+  E.scene.traverse((o) => /^(land|woods|sea)/.test(o.name) && (o.visible = false));
+}
 async function show(name) {
   const { place, build } = await import(`./${name}/index.js`);
   P.end();
-  stand(place, build);
+  await stand(place, build);
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
 }
@@ -101,7 +126,7 @@ function lawn(P) {
   g.part = CHUNKS - 1;
   g.ink('lawn', P.spec.lawn ?? 0x66743a, { age: 0.2, p: 0.25 });
   g.flat(square(400), -0.02, { holes }).flat(square(6000), -0.02, { holes: [square(400)] });
-  P.mesh(geometry(g.arrays(), g.bounds()), 0, false);
+  P.mesh(geometry(g.arrays(), g.bounds()));
 }
 // the shader and the table of materials once more from the disk, into the place that stands: for the bench (tools/dev/kit/bench.mjs).
 // The page server sends every file afresh when its address is new, so the module is asked for under a new name each time
@@ -134,8 +159,13 @@ async function reshade(reliefs = false) {
     }
   await settle();
 }
+// the real land and the sea round the place, and which of its trees stand as models
+function ground(e) {
+  if (q.has('land')) land.stream?.(e, target);
+  updateTrees(e, E.camera, E.Q);
+}
 let clock = 0;
-function tick(dt) {
+function tick(dt = 0.016) {
   clock += dt;
   // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
   if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
@@ -144,6 +174,7 @@ function tick(dt) {
   people.update?.(dt, e);
   updateProps(e);
   updateLights(e);
+  ground(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
   // the flat land of the engine lies in the lawn
@@ -167,16 +198,22 @@ async function settle() {
   if (q.has('land')) await bring(target, 10000); // more is only the far hills, tile by tile
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
-    P.update(0.5, e, clock);
+      P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
+    ground(e);
     runJobs(60, e);
-    if (!jobs.length && P.idle && !growing()) break;
+    if (!jobs.length && P.idle && !growing() && !(q.has('land') && land.busy?.())) break;
     await wait(2);
   }
   for (let i = 0; i < 4; i++) P.update(1, E.camera.position, clock); // the finer models have come: let them fade in to the end
   E.shadowsDirty();
-  for (let i = 0; i < (empty ? 3 : 6); i++) tick(i ? 0.0001 : 0.05);
+  if (q.has('quick')) console.log('still', performance.now() | 0, jobs.length, P.idle, growing(), land.busy?.());
+  if (!q.has('quick')) snap(empty ? 3 : 6);
+}
+// with &quick nothing is drawn but by this, which saves minutes on a machine without a graphics card
+function snap(n = 6) {
+  for (let i = 0; i < n; i++) tick(i ? 0.0001 : 0.05);
 }
 const put = async (a, b, field = 45) => {
   const f = ([x, y, z]) => {

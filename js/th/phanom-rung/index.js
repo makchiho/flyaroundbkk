@@ -32,6 +32,11 @@ export function build(P) {
   for (let i = 0; i < 35; i++)
     for (const q of [-1, 1]) posts.push([q * 4.55, AVENUE, 162 + i * 4.45, q * 90, 1, undefined, ((i * 7 + q) % 5) * 0.05]);
   P.copies('posts', { near: 60, close: 14, far: 700, solid: true }, post, posts);
+  // the wonder of the place: on the days of these two dates the sun rises, and sets, exactly in line with all doors
+  P.sundays([4, 4], [3, 5], 1500);
+  P.sunway({ x: 0, w: 1.05, y: F, h: 2.1, z0: -29.3, z1: 38.9, stops: [[13, F + 1.26], [0, F + 1.53]] }); // prettier-ignore
+  // the inner side of the galleries, the foot of the temple, the libraries and the front
+  K.weeds(P, [[22.8, -22, 22.8, 31.5], [-27.8, 31.5, -27.8, -22], [-27, -22, -6, -22], [2, -22, 22, -22], [-9.8, 31.6, -27, 31.6], [22, 31.6, 9.8, 31.6], [4.6, 17.2, 4.6, 14], [4.6, 11, 4.6, 8.2], [-4.6, 8.2, -4.6, 11], [-4.6, 14, -4.6, 17.2], [3.6, 5.4, 5.7, 5.4], [5.7, -3.4, 5.7, -5.2], [-5.7, -5.2, -5.7, -3.4], [3.4, -7, 3.4, -10], [-3.4, -10, -3.4, -7], [-10.1, 28.9, -10.1, 21], [11.2, 21.2, 11.2, 29.2], [10, 37.2, 27, 37.2], [-32, 37.2, -10, 37.2], [-9.4, 74, -9.4, 87, -0.8], [9.4, 87, 9.4, 74, -0.8], [4.7, 312, 4.7, 160, AVENUE - 0.05], [-4.7, 160, -4.7, 312, AVENUE - 0.05]]); // prettier-ignore
   life(P);
 }
 // ---------------------------------------------------------------- the tower ----

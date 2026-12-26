@@ -97,6 +97,35 @@ def bare(dsm, trees, built, canopy, land):
     return np.where(land > 0, np.maximum(G, 0.5 + 0.5 * step(G, -1, 3)), G)
 
 
+def islets(G, dist, kind):
+    """Rocks in the sea are smaller than what the height model tells apart: it shows them as plateaus that stand over the water beside them too.
+    They get a rounded top that keeps its height, and a low wall at the water."""
+    n, label, stats, _ = cv2.connectedComponentsWithStats((dist < 0).astype("u1"), connectivity=8)
+    ha = stats[:, cv2.CC_STAT_AREA] * STEP**2 / 1e4
+    out = G.copy()
+    for i in range(1, n):
+        x, y, w, h = stats[i, :4]
+        if ha[i] > 25 or x == 0 or y == 0 or x + w == G.shape[1] or y + h == G.shape[0]:
+            continue
+        s = (slice(max(0, y - 6), y + h + 6), slice(max(0, x - 6), x + w + 6))
+        me = label[s] == i
+        if not (kind[s][~me & (dist[s] < 60)] == 1).any():
+            continue
+        top = G[s][me].max()
+        if top < 6:
+            continue
+        t = np.maximum(-dist[s], 0) * me
+        t = cv2.GaussianBlur(t.astype("f4"), (0, 0), 0.8)
+        reach = np.clip(t.max(), 10, 70)
+        up = 1 - np.minimum(t / reach, 1)
+        new = G[s] * (0.26 + 0.74 * np.sqrt(1 - up * up))
+        new *= top / max(new[me].max(), 1)
+        mine = me | ((label[s] == 0) & (cv2.dilate(me.astype("u1"), np.ones((9, 9), "u1")) > 0))  # the water beside it has the height of the bank
+        k = 1 - step(ha[i], 8, 25)
+        out[s] = np.where(mine, G[s] + (new - G[s]) * k, out[s])
+    return out
+
+
 def shore(G, dist, level, kind):
     """Fits the ground to the water: everything on land stands above it; low sea coasts come down to a beach.
 

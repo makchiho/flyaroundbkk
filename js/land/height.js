@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, covers } from '../th/pads.js';
+import { level, dry, soil, covers } from '../th/pads.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
   SOUTH = -30000,
@@ -72,6 +72,8 @@ function make(A, B, raw) {
   const p = new Float32Array(P * P),
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
+  if (raw.s) lowland(p, raw);
+  if (raw.s && raw.k) strand(p, raw, A, B);
   // until the neighbours are here the slope at the edge goes on
   for (let j = 1; j <= Q; j++) {
     p[j * P] = 2 * p[j * P + 1] - p[j * P + 2];
@@ -99,6 +101,44 @@ function make(A, B, raw) {
   walls(t);
   t.rock = cliffs(t);
   return t;
+}
+// The survey from space has taken roofs and palms along the shore for ground: a beach of three metres stands there as a dune of eight. Within
+// 400 m of the sea low ground is brought down again; what rises further than some ten metres is a real hill and stays.
+function lowland(p, { s, ns, w, sUnit = 0.1 }) {
+  const q = (ns - 1) / T;
+  for (let j = 0; j <= T; j++) {
+    const y = Math.round(j * q) * ns,
+      v = (j >> 1) * 513;
+    for (let i = 0; i <= T; i++) {
+      const d = -s[y + Math.round(i * q)] * sUnit;
+      if (d <= 0 || d > 400 || (w && Math.abs(w[v + (i >> 1)]) > 0.3)) continue;
+      const c = (j + 1) * P + i + 1,
+        low = 1.5 + 0.011 * d,
+        more = p[c] - low;
+      if (more > 0) p[c] = mix(p[c], low + more * mix(0.22, 1, smooth(4, 13, more)), smooth(400, 220, d));
+    }
+  }
+}
+// Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
+// gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
+function strand(p, { s, ns, w, k, nk, sUnit = 0.1 }, A, B) {
+  const side = SIDE / nk;
+  for (let j = 0; j < nk; j++)
+    for (let i = 0; i < nk; i++) {
+      const c = j * nk + i,
+        was = k[c];
+      if (was !== 0 && was !== 3 && was !== 7 && was !== 9 && was !== 2 && was !== 6) continue;
+      const u = (i + 0.5) / nk,
+        v = (j + 0.5) / nk,
+        d = -s[Math.round(v * (ns - 1)) * ns + Math.round(u * (ns - 1))] * sUnit;
+      if (d < -40 || d > 34) continue;
+      if (w && Math.abs(w[Math.round(v * M) * 513 + Math.round(u * M)]) > 0.3) continue;
+      const E = WEST + (A * nk + i) * side,
+        N = SOUTH + (B * nk + j) * side;
+      if (d > 17 + 13 * noise(E / 90, N / 90, 43)) continue;
+      const q = (Math.min(T - 2, Math.floor(v * T)) + 2) * P + Math.min(T - 2, Math.floor(u * T)) + 2;
+      if (Math.hypot(p[q + 1] - p[q - 1], p[q + P] - p[q - P]) / (2 * D) < 0.22) k[c] = 8;
+    }
 }
 // 513 x 513 heights to twice as many, along smooth curves
 function finer(h) {
@@ -590,7 +630,8 @@ export function kind(E, N) {
   if (t?.k && old(E, N)) return 6;
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
-    k = covers(E, N) || t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
-  return t.s ? (shore(t, E, N) > 0 ? (dry(E, N) ? 3 : 9) : k === 9 ? 3 : k) : k;
+    k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
+  if (t.s && shore(t, E, N) > 0 && !dry(E, N)) return 9;
+  return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;
