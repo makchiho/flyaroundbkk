@@ -13,6 +13,7 @@ export const morning = {
     float t = uTime, n = textureLod(tNoise, w * .0065 + vec2(t * .0009, seed), 0.).r * .6 + textureLod(tNoise, w.yx * .023 - vec2(t * .0021, seed * 3.), 1.).g * .4;
     float a = 1. - exp(-vX.x * .032 * smoothstep(.40, .64, n) / max(abs(V.y), .035));
     a *= hour * smoothstep(1.5, 9., dist) * smoothstep(.0, .35, abs(uCam.y - vP.y)); // a sheet at the height of the eye would be a line
+    a *= 1. - smoothstep(.10, .34, abs(V.y)); // looked down on, so thin a veil would be no more than scattered dots
     if (a <= g0) discard;
     float ahead = pow(max(dot(-V, uSun), 0.), 6.), sh = shadow(vP, vec3(0.));
     gl_FragColor = vec4(envMap(normalize(vec3(-V.x, .22, -V.z)), .55) * .92 + uSunCol * sh * (.07 + .55 * ahead) + localLight(vP, vec3(0., 1., 0.)) * .5, 1.);
