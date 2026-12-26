@@ -280,6 +280,7 @@ void main() {
   gWet = (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
+    if (uRefl < -.5) discard; // not in its own mirror
     vec2 w = vL.xz;
     // p: how still it lies. A breath of wind ruffles it in patches and leaves the rest like glass
     float still = 1. - vX.x * (1. - .55 * smoothstep(.50, .66, ns(w * .013 + uTime * .0021).g));

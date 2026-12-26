@@ -12,7 +12,7 @@ Held, true or a number for as long as it is pressed:
   True for exactly one frame:
 - `jump` (space on foot), `use` (E: get in, get out, sit down, take the boat), `lights` (F), `view` (V), `reset` (R: back on the wheels)
 - `look` = [right, up] in radians since the last frame, already with the player's own speed and inversion
-- `shift` -1 | 1 for one frame (gears by hand, on a gamepad), `zoom` what the camera's distance is to be multiplied by (the wheel)
+- `zoom` what the camera's distance is to be multiplied by (the wheel)
 - `kind` 'keys' | 'pad' | 'touch': what was used last. `calm` true: no shake, no roll, no swinging field of view
 
 ## What the interface reads

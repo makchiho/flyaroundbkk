@@ -18,7 +18,7 @@ export const hands = {
 const down = new Set(), // keys, by where they are on the keyboard: the letters differ from country to country
   taps = new Set(), // pressed since the last frame
   ears = new Map();
-/** Things that are not for the world: 'menu', 'map', 'photo', 'jobs', 'say', 'kind' */
+/** Things that are not for the world: 'menu', 'map', 'photo', 'jobs', 'say', 'radio' (1 on, -1 back), 'kind' */
 export const onHand = (name, f) => (ears.get(name) ?? ears.set(name, []).get(name)).push(f);
 const tell = (name, ...a) => (ears.get(name) || []).forEach((f) => f(...a));
 export const tap = (name) => taps.add(name);
@@ -29,7 +29,7 @@ const used = (kind) => {
   tell('kind', kind);
 };
 export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset' };
-const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', KeyT: 'say', Escape: 'menu', Tab: null };
+const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', KeyQ: 'radio', KeyT: 'say', Escape: 'menu', Tab: null };
 let el = null,
   mx = 0,
   my = 0,
@@ -76,13 +76,13 @@ export function init(canvas) {
     if (c in PAGE) {
       if (c === 'Tab') return;
       e.preventDefault();
-      if (!e.repeat) (used('keys'), tell(PAGE[c]));
+      if (!e.repeat) (used('keys'), tell(PAGE[c], c === 'KeyQ' ? (e.shiftKey ? -1 : 1) : undefined));
       return;
     }
     const says =
       hands.choose && (/^Digit[1-9]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok' }[c]);
     if (says && !e.repeat && hands.choose(says)) return e.preventDefault();
-    if (!/^(Key[WASDERFVHQZXC]|Arrow\w+|Space|Shift\w+|Enter)$/.test(c)) return;
+    if (!/^(Key[WASDERFVHZXC]|Arrow\w+|Space|Shift\w+|Enter)$/.test(c)) return;
     // a button that has the focus keeps its own two keys
     if ((c === 'Space' || c === 'Enter') && e.target.closest?.('button, a, [role=button]')) return;
     e.preventDefault();
@@ -214,7 +214,6 @@ export function read(dt) {
     K = (...k) => (k.some((q) => down.has(q)) ? 1 : 0);
   hands.at += dt;
   I.jump = I.use = I.lights = I.view = I.reset = false;
-  I.shift = 0;
   I.zoom = 1;
   I.kind = hands.kind;
   I.calm = S.calm;
@@ -226,6 +225,7 @@ export function read(dt) {
       if (says && hands.choose(says)) return;
       const n = PADS[i];
       if (n === 'map' || n === 'menu' || n === 'photo' || n === 'say') tell(n);
+      else if (i === 14 || i === 15) tell('radio', i === 15 ? 1 : -1);
       else if (n) taps.add(n);
       else if (i === 0) taps.add('jump');
     });
@@ -259,7 +259,6 @@ export function read(dt) {
   I.brake = !!(K('Space') || T.brake || (P && P.v(0) > 0.4));
   I.horn = !!(K('KeyH') || T.horn || (P && P.v(1) > 0.4));
   I.ind = K('KeyC') - K('KeyZ') || (K('KeyX') ? 2 : 0);
-  if (P) I.shift = (P.hits[15] ? 1 : 0) - (P.hits[14] ? 1 : 0);
   // looking round
   const up = S.invert ? -1 : 1,
     k = 0.0022 * S.look;

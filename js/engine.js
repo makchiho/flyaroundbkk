@@ -1387,8 +1387,8 @@ function drawMirror(focus, cut) {
       m.side = 1;
       turned.push(m);
     }
-  RV.tRefl.value = null; // the water of places is drawn along: a picture that is being painted cannot be read
-  RV.uRefl.value = 0;
+  RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
+  RV.uRefl.value = -1; // and the water itself stays out of it
   RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
