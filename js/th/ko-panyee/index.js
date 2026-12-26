@@ -231,7 +231,7 @@ export function* build(P) {
   const squares = new Map();
   HOUSES.forEach(([x, z, w, l, a], i) => {
     const k = floor((x + 160) / 75) * 100 + floor((z + 340) / 75), [d, u, v] = nearest(LANES, x, z), t = (a * PI) / 180, dx = u - x, dz = v - z, X = dx * cos(t) - dz * sin(t), Z = dx * sin(t) + dz * cos(t); // prettier-ignore
-    const door = abs(X) / w > abs(Z) / l ? (X > 0 ? 1 : 3) : Z > 0 ? 0 : 2, shop = d < 12 && nearest(MAIN, x, z)[0] < max(w, l) / 2 + 3.5; // prettier-ignore
+    const door = abs(X) / w > abs(Z) / l ? (X > 0 ? 1 : 3) : Z > 0 ? 0 : 2, shop = w * l < 230 && d < 12 && nearest(MAIN, x, z)[0] < max(w, l) / 2 + 3.5; // prettier-ignore
     (squares.get(k) || squares.set(k, []).get(k)).push([x, z, w, l, a, i, door, shop]);
   });
   for (const [k, rows] of squares)
