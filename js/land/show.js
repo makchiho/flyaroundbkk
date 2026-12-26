@@ -35,6 +35,7 @@ export const own = {
   uOld: oldBox,
   uCorner: corner,
   uWoods: v(1500),
+  uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
 };
 // 32 x 32 squares, two triangles each, counted in whole numbers from the south-west corner
 function mesh() {
