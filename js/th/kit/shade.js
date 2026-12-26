@@ -186,12 +186,12 @@ void main() {
     // squares of leaf laid one over the other by hand, none quite level; where they have gone the red lacquer shows
     vec2 f = vW / .052 + (n4.rg - .5) * .5, k = h22(mod(floor(f), 512.)), e = abs(fract(f) - .5);
     float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
-    slope += (k - .5) * .13 * near + (n4.gb - .5) * .10;
-    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - (.16 * k.x + .10 * lap) * near);
+    slope += (k - .5) * (id == ${M.gold} ? .13 : .01) * near + (n4.gb - .5) * (id == ${M.gold} ? .10 : .05); // smooth work was burnished: its leaves hardly show
+    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - ((id == ${M.gold} ? .16 : .07) * k.x + .10 * lap) * near);
     float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
     alb = mix(alb, vec3(.17, .030, .016), worn);
     me *= own ? .25 : 1. - worn;
-    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
+    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * (id == ${M.gold} ? .10 : .012) * near;
   }
   if (IS(${KIND.tile}.)) {
     if (id == ${M.tile}) {
@@ -412,7 +412,7 @@ void main() {
     float s = exp2(ceil(log2(max(px * 2.2, .022))));
     vec2 k = h22(mod(floor(vW / s), 509.)) - .5;
     vec3 M = normalize(Nw + (k.x * normalize(cross(Nw, vec3(.01, 1., .02))) + k.y * vec3(0., 1., 0.)) * (IS(${KIND.gold}.) ? .5 : 1.1));
-    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw);
+    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw) * (id == ${M.gilt} ? smoothstep(.01, .04, px) : 1.); // near by, smooth gold has no panes
   }
 #endif
   vec3 side = turn * N;
