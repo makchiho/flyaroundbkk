@@ -22,6 +22,7 @@
 //           cuts: [{ pts: [[x, y, z, r], ...], rough }]           tunnels and caves: tubes taken out of the rock
 //           adds: [{ pts: [[x, y, z, r], ...], rough }]           and put on it
 //           hangs: [{ pts, rough }]                               put on it last of all: dripstone that hangs in the mouths of caves
+//           ways: [{ pts: [[x, y, z], ...], w, up = 5, down = 16 }]   a ledge w wide for a path or a stair whose floor is at y: rock under it, air over it
 //           gashes: [{ a: [x, z], b: [x, z], w, h, y = 0 }]       a cleft from a to b, w wide at its floor y and closed h above it: one side
 //                                                                 upright (left of the way from a to b), the other leaning against it
 //           profile: [[y, back], ...]                             how far the wall stands back at each height, besides all else
@@ -155,6 +156,24 @@ const gash = ({ a, b, w, h, y = 0 }) => {
     return max(-t, (t - w * (1 - (Y - y) / h)) / l, -s, s - L, y - Y);
   };
 };
+// a ledge along points [x, y, z]: how the number v of the rock changes there
+const ledge = ({ pts, w, up = 5, down = 16 }) => {
+  const M = w / 2 + 12,
+    lo = [0, 2].map((k) => min(...pts.map((p) => p[k])) - M),
+    hi = [0, 2].map((k) => max(...pts.map((p) => p[k])) + M);
+  return (x, y, z, v) => {
+    if (x < lo[0] || x > hi[0] || z < lo[1] || z > hi[1]) return v;
+    let air = -1e9;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1)), d = hypot(x - a[0] - dx * t, z - a[2] - dz * t) - w / 2; // prettier-ignore
+      if (d > 12) continue;
+      const e = a[1] + (b[1] - a[1]) * t - y; // how far below the floor
+      v = max(v, min(0.5 - d + max(0, e) * 0.28, e * 0.8, down - e));
+      air = max(air, min(0.6 - d - e * 0.12, -e * 0.8, up + e));
+    }
+    return min(v, -air);
+  };
+};
 const KEEP = new Map();
 /** The body of a rock. The same rock is worked out once and kept. As a generator: with breaths in between, for the page */
 export function* fielding(rock) {
@@ -173,7 +192,7 @@ const end = (o) => {
 };
 export const field = (rock) => end(fielding(rock));
 function* make(rock) {
-  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, crags = 0, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], hangs = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
+  const { plan, h, foot = -4, seed = 1, lean = 0.1, notch = 3, tide = 1.1, rough = 1, hollow: caved = 1, ledges = 1, crags = 0, drip = 1, shoulder = 0.6, round = 0.5, peaks = [], relief, cuts = [], adds = [], hangs = [], ways = [], planes = [], gashes = [], profile } = rock; // prettier-ignore
   const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]), M = 10, x0 = min(...xs) - M, x1 = max(...xs) + M, z0 = min(...zs) - M, z1 = max(...zs) + M, size = max(x1 - x0, z1 - z0); // prettier-ignore
   const S = clamp(h / 62, 0.22, 1.15), // small rocks have small forms
     K = 1 / clamp(h / 45, 0.45, 1),
@@ -250,6 +269,7 @@ function* make(rock) {
     A_ = adds.map((c) => [tube(c.pts), c.rough ?? 1]),
     H_ = hangs.map((c) => [tube(c.pts), c.rough ?? 1]),
     G_ = gashes.map(gash),
+    W_ = ways.map(ledge),
     P_ = planes.map((p) => ({ ...p, l: hypot(...p.n) }));
   const f = (x, y, z) => {
     const d = D.at(x, z),
@@ -291,6 +311,7 @@ function* make(rock) {
         );
       }
     }
+    for (const g of W_) v = g(x, y, z, v);
     for (const [g, k] of H_) {
       const e = g(x, y, z);
       if (e < 6)

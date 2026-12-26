@@ -1,9 +1,10 @@
 // Ko Phi Phi Don: beaches, lanes, pier, viewpoints and paths from the open map; the cliffs' heights after the survey from space. The height of the
-// upper viewpoint, 186 m, is what its sign says; the land of the survey is some twelve metres lower there.
+// upper viewpoint, 186 m, is what its sign says; the survey from space sees only some 145 there, and the land here is a
+// little under the two.
 import { karst, rocks, stone } from '../karst.js';
 import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack } from '../andaman.js';
 import { bench, lampPost } from '../kit/parts.js';
-import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW } from './place.js';
+import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
 export { place };
 const DECK = 2.7,
   PIER = [[-334, DECK, 160], [-357, DECK, 229]],
@@ -100,8 +101,8 @@ export function* build(P) {
       g.pop();
     });
     // the lower one: a terrace with a rail
-    const h = P.flat ? 88 : 88;
-    g.at(312, h, -266, 0, 1, (g) => {
+    
+    g.at(LOW.x, LOW.y, LOW.z, 0, 1, (g) => {
       g.ink('slabs').box(0, -1.2, 0, 13, 1.3, 11);
       walkway(g, [[-6.2, 0.12, -5.2], [-6.2, 0.12, 5.2], [6, 0.12, 5.2]], { w: 0.5, sides: [1], pile: 0, thick: 0.1, piles: 2 });
       g.at(1, 0.1, -2, 0, 1, (g) => shack(P, g, 'shop', { w: 6, d: 4, sign: ['ร้านชำบนเขา', 'HILLTOP SHOP'], seed: 78, roof: true }));
@@ -197,7 +198,7 @@ export function* build(P) {
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
   P.crowd(438, -640, 9, 5, { y: V.y + 1.6, turn: 225 });
-  P.crowd(310, -262, 5, 4, { y: 88.15, turn: 225 });
+  P.crowd(310, -262, 5, 4, { y: LOW.y + 0.15, turn: 225 });
   for (const [x, z] of [
     [-420, 4],
     [-260, -92],

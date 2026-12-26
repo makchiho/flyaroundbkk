@@ -24,7 +24,8 @@ const strip = (L, w) => {
   });
   return [...a, ...b];
 };
-export const VIEW = { x: 444, z: -648, y: 174 };
+export const VIEW = { x: 444, z: -648, y: 160 };
+export const LOW = { x: 312, z: -266, y: 64 };
 export const place = {
   id: 'phi-phi',
   name: 'Ko Phi Phi Don',
@@ -40,8 +41,8 @@ export const place = {
     { poly: [[-850, -420], [-840, -90], [-620, -20], [-480, -40], [-300, -130], [-130, -290], [-60, -420], [-110, -560], [-330, -560], [-600, -520]], y: -1.4, soft: 120 }, // prettier-ignore
     { poly: SOUTH, y: 1.6, soft: 20 },
     { poly: NORTH, y: 1.6, soft: 34 },
-    { x: VIEW.x, z: VIEW.z, r: 24, y: VIEW.y, soft: 34 },
-    { x: 312, z: -266, r: 9, y: 88, soft: 26 },
+    { x: VIEW.x, z: VIEW.z, r: 22, y: VIEW.y, soft: 80 },
+    { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
   clear: [
     WALL,
