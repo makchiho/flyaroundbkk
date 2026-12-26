@@ -194,13 +194,17 @@ function medians(C) {
         continue;
       }
       if (w < 1.9) {
-        if (s - bar >= 3) (put('jersey', x, y, t), (bar = s));
+        if (s - bar >= 4) {
+          const [jx, jy, a, long] = l.piece(s - 2, s + 2, -1, l.half + w / 2);
+          put('jersey', jx, jy, a, { size: [long / 3, 1, 1] });
+          bar = s;
+        }
         continue;
       }
       if (w < 9)
         for (const q of [0.12, w - 0.12]) {
-          const [kx, ky, a] = l.at(s, -(l.half + q));
-          put('kerb', kx, ky, q < 1 ? a + Math.PI : a, { col: l.lit ? 0xd8301c : 0x1b1c1e });
+          const [kx, ky, a, long] = l.piece(s - 1, s + 1, -1, l.half + q);
+          put('kerb', kx, ky, q < 1 ? a : a + Math.PI, { size: [long / 2, 1, 1], col: l.lit ? 0xd8301c : 0x1b1c1e });
         }
       const style = Math.floor(C.dice(x, y, 700, l.seed)() * 4);
       if (style === 0)

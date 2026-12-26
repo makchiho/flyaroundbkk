@@ -78,6 +78,13 @@ export class Line {
     const [x, y, t] = this.at(s, side * off);
     return [x, y, side > 0 ? t : t + Math.PI, t];
   }
+  // a piece of rail from s to e beside the line: its middle, its turn and how long it is, so that one joins the next in a bend
+  piece(s, e, side, off) {
+    const [ax, ay] = this.at(s, side * off),
+      [bx, by] = this.at(e, side * off),
+      t = Math.atan2(by - ay, bx - ax);
+    return [(ax + bx) / 2, (ay + by) / 2, side > 0 ? t : t + Math.PI, Math.hypot(bx - ax, by - ay)];
+  }
   clear(s, r) {
     return this.joins.every((j) => Math.abs(j.s - s) > r);
   }

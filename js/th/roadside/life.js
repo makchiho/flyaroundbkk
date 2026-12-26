@@ -99,10 +99,12 @@ export function street(C, l) {
     for (let s = 6; s < l.len - 5;) {
       const [x, y] = l.at(s, side * off),
         D = dice(C.ME + x, C.MN + y, 61);
-      s += D.in(6, big ? 34 : 28) / busy;
+      s += D.in(5, big ? 26 : 25) / busy;
       if (!l.clear(s, l.half + 7) || s > l.len - 5 || (side < 0 && l.gapAt(s))) continue;
       const q = D(),
         [px, py, a] = l.beside(s, side, off);
+      // what belongs to a house or a shop needs one behind it
+      if (!g.home(px, py, a, 17) && !D.is(q < food ? 0.4 : 0.06)) continue;
       if (q < food) {
         // carts come in twos and threes, a table beside them
         const n = 1 + Math.floor(D() * 3.2);
@@ -147,7 +149,7 @@ export function street(C, l) {
     for (let s = 9; s < l.len - 12; s += 27) {
       const [x, y, t] = l.at(s, l.half - 0.32),
         D = dice(C.ME + x, C.MN + y, 65);
-      if (!l.clear(s, l.half + 3)) continue;
+      if (!l.clear(s, l.half + 3) || g.look(...l.at(s, l.half + 0.8)) & 1) continue; // another road joins here
       put('drain', x, y, t, { up: 0.03 });
       if (town && D.is(0.4)) put('manhole', ...l.at(s + 9, l.half * D.in(-0.5, 0.5)).slice(0, 2), 0, { up: 0.03 });
     }

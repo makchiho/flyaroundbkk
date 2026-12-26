@@ -109,7 +109,7 @@ export function bends(C, l) {
     if (rail) rails(C, l, a - 14, b + 14, out);
     for (let s = a; s <= b; s += Math.max(8, Math.min(20, 0.2 / k))) {
       const [x, y, t] = l.at(s, out * (l.half + (rail ? 1.5 : 1.1)));
-      if (!C.ground.claim(x, y, 0.3, 0.4)) continue;
+      if ((out < 0 && l.gapAt(s)) || !C.ground.claim(x, y, 0.3, 0.4)) continue;
       // back to back, for both ways
       C.put(sign > 0 ? 'chevronL' : 'chevron', x, y, t - Math.PI / 2 - out * 0.15);
       C.put(sign > 0 ? 'chevron' : 'chevronL', x, y, t + Math.PI / 2 + out * 0.15);
@@ -132,9 +132,9 @@ function rails(C, l, a, b, side) {
   const n = Math.floor((b - a) / 4);
   for (let i = 0; i < n; i++) {
     const s = a + 2 + i * 4,
-      [x, y, t] = l.beside(s, side, l.half + 0.75);
-    if (C.ground.look(x, y) !== 0 || !l.clear(s, 8)) continue;
-    C.put('rail', x, y, t);
+      [x, y, t, long] = l.piece(s - 2, s + 2, side, l.half + 0.75);
+    if (C.ground.look(x, y) !== 0 || !l.clear(s, 8) || (side < 0 && l.gapAt(s))) continue;
+    C.put('rail', x, y, t, { size: [long / 4, 1, 1] });
     // its turned ends; the model has the one at its right hand
     if (i === 0 || i === n - 1) {
       const right = (i === 0) === side < 0;
@@ -143,7 +143,7 @@ function rails(C, l, a, b, side) {
   }
 }
 function post(C, l, s, side) {
-  if (s < 1 || s > l.len - 1 || !l.clear(s, 7)) return;
+  if (s < 1 || s > l.len - 1 || !l.clear(s, 7) || (side < 0 && l.gapAt(s))) return;
   const [x, y, t] = l.beside(s, side, l.half + 0.8);
   if (C.ground.claim(x, y, 0.2)) C.put('guide', x, y, t);
 }
@@ -172,10 +172,10 @@ export function stones(C, l) {
       q = measure(C.ME + x, C.MN + y, ref),
       km = Math.floor(q.km);
     if (was !== null && was !== km) {
-      const [px, py, a] = l.beside(s, 1, l.half + 1.9),
+      const [px, py, a] = l.beside(s, 1, l.half + 2.6),
         n = Math.max(km, was),
         to = C.ahead(x, y, t)[0];
-      if (C.ground.claim(px, py, 0.4))
+      if (C.ground.claim(px, py, 0.4, 0.8))
         C.say('stone', 'stone', px, py, a, { km: n, ref, to: (to || q.from).th, far: to ? to.km : n });
       if (n % 5 === 0) {
         const [sx, sy] = l.at(s + 14, l.half + 1.4);
@@ -253,10 +253,10 @@ export function bridge(C, l) {
   for (const side of [1, -1])
     for (let i = 0; i < n; i++) {
       const s = ((i + 0.5) * l.len) / n,
-        [x, y, a] = l.beside(s, side, l.half + 0.18);
+        [x, y, a, long] = l.piece(s - l.len / n / 2, s + l.len / n / 2, side, l.half + 0.18);
       if (C.spans.some((o) => o !== l && o.on(x, y))) continue; // two bridges side by side have none between them
       C.put('bridgeRail', x, y, a, {
-        size: [l.len / n / 4, 1, 1],
+        size: [long / 4, 1, 1],
         ...(l.g ? { sea: true, up: l.value(l.g, s) + (l.h ? l.value(l.h, s) : 0) } : {}),
       });
     }

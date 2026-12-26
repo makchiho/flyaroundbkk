@@ -79,6 +79,14 @@ export class Ground {
         this.taken.has(k) ? this.taken.get(k).push([x, y, r]) : this.taken.set(k, [[x, y, r]]);
       }
   }
+  // does a house stand within d metres behind a thing whose front looks away from it? a: the plan angle of the thing's own x axis
+  home(x, y, a, d) {
+    const u = -Math.sin(a),
+      v = Math.cos(a); // its back
+    for (let t = 1.5; t <= d; t += 2.5)
+      for (const w of [0, -4, 4]) if (this.look(x + u * t + v * w, y + v * t - u * w) & 2) return true;
+    return false;
+  }
   // room for something of radius r: no road, no house, nothing else
   free(x, y, r = 0.4) {
     if (this.look(x, y) !== 0) return false;

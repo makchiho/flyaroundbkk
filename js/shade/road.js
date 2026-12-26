@@ -43,7 +43,7 @@ void main() {
   vN = normal;
   vR = aR.xyz;
   float side = mod(floor(aR.w / 32.), 2.);
-  vK = vec2(mod(aR.w, 16.), floor(aR.w / 64.) + side * 100.);
+  vK = vec2(mod(aR.w, 16.), floor(aR.w / 64.) + side * 1000.);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -80,12 +80,32 @@ const ROADFN =
 varying vec3 vP;
 varying vec3 vR;
 flat varying vec2 vK;
+float flag(float fl, float b) { return mod(floor(fl / b), 2.); }
+// the flags are listed in js/worker.js: 1 link, 2 one-way, 8 unpaved, 64 track, 128 without lamps
+float gWear = 0., gRough = .82;  // how ragged its edges are, metres; and how rough it is where the eye looks
+// A road that nobody has paved: laterite, washed out and driven into two tracks
+vec3 laterite(vec2 p, vec4 n, vec4 m, float u, float s, float hw, float track, float px) {
+  vec4 q = ns(p * 1.7);
+  float fine = 1. - smoothstep(.02, .25, px);
+  vec3 a = mix(vec3(.30, .125, .055), vec3(.44, .235, .125), n.r * .6 + m.g * .5) * (.78 + .4 * m.b);
+  a = mix(a, vec3(.36, .28, .20), smoothstep(.55, .8, n.b) * .6);              // sandier in places
+  float ruts = exp(-pow((abs(u) - .78) / .34, 2.)) * (hw < 2.4 ? 1. : .55);     // where the wheels go
+  a = mix(a, a * 1.22 + vec3(.03, .022, .015), ruts * (.55 + .45 * m.r));
+  // a crest between them, green on tracks
+  float crest = smoothstep(.55, .15, abs(u) + (m.g - .5) * .5) * track * smoothstep(.35, .6, m.r + .25 * q.g);
+  a = mix(a, vec3(.075, .115, .03) * (.6 + .9 * q.r), crest * .85);
+  // loose gravel at the sides, ripples across the wheel tracks, pebbles
+  a *= 1. + fine * ((q.a - .5) * .7 + .22 * sin(s * 9. + m.r * 4.) * ruts * smoothstep(.45, .7, n.g));
+  a = mix(a, vec3(.46, .36, .28), fine * smoothstep(.72, .80, q.b) * .55);
+  return a;
+}
 // asphalt with lane paint; returns emission from lamps and moving traffic after dark
 vec3 street(float c, float fl, out vec3 em) {
   float u = vR.x, s = vR.y, w = vR.z, hw = w * .5;
   vec4 n = ns(vP.xz * .05), m = ns(vP.xz * .6);
   float fu = length(vec2(dFdx(u), dFdy(u))) + 1e-4, fs = length(vec2(dFdx(s), dFdy(s))) + 1e-4;
-  bool one = mod(floor(fl * .5), 2.) > .5;
+  bool one = flag(fl, 2.) > .5;
+  float dirt = flag(fl, 8.), track = flag(fl, 64.), dark = flag(fl, 128.);
   float lane = c < 1.5 ? 3.6 : c < 4.5 ? 3.25 : 2.7;
   float ln = max(1., floor((w - .8) / lane));
   float lw = (w - .8) / ln;
@@ -97,6 +117,13 @@ vec3 street(float c, float fl, out vec3 em) {
            (.72 + .42 * n.r + .22 * m.g);
   a *= 1. - .13 * pulse(x * 2., .35, .65, fu / lw * 2.);
   a = mix(a, a * .5, smoothstep(.60, .72, n.b) * .5);
+  // lanes far out are cast of concrete as often as not: pale slabs with a joint every ten metres
+  float slab = dark * step(4.5, c) * step(h11(floor(w * 7.) + floor(vP.x / 1700.) * 3. + floor(vP.z / 1700.) * 5.), .45);
+  if (slab > .5) {
+    float id = h21(vec2(floor(s / 10.), w));
+    a = vec3(.33, .315, .28) * (.72 + .3 * n.r + .2 * m.g) * (.9 + .2 * id);
+    a *= 1. - .55 * max(pulse(s / 10., 0., .004, fs / 10.), smoothstep(.02 + fu, .01, abs(u)) * min(1., .04 / fu));
+  }
   // close up: grain, trenches cut and filled, tarred seams, iron covers
   float near = 1. - smoothstep(.02, .16, max(fu, fs * .5)), worn = 1.;
   if (near > .01) {
@@ -119,7 +146,7 @@ vec3 street(float c, float fl, out vec3 em) {
     float k = smoothstep(hw - .20 - fu, hw - .20, abs(u));
     vec3 kc = vec3(.40, .39, .36);
     if (c < 3.5 && c > 1.5) kc = mix(h11(floor(s / 130.) + w) < .55 ? vec3(.46, .03, .025) : vec3(.60, .38, .02), vec3(.60, .59, .56), pulse(s / 2., 0., .5, fs / 2.));
-    a = mix(a, kc * (.7 + .5 * q.r), k * near * step(1.5, c) * step(c, 5.5));
+    a = mix(a, kc * (.7 + .5 * q.r), k * near * step(1.5, c) * step(c, 5.5) * (1. - dark));
   }
   float edge = smoothstep(.10 + fu, .06, abs(abs(u) - (hw - .35))) * min(1., .16 / fu);
   float dash = pulse(s / 9., 0., .36, fs / 9.);
@@ -130,8 +157,35 @@ vec3 street(float c, float fl, out vec3 em) {
     bool mid = !one && abs(x - ln * .5) < .4 && ln > 1.5;
     a = mix(a, mid ? vec3(.62, .44, .06) : vec3(.62), li * worn * (mid ? 1. : dash) * .85);
   }
+  gRough = .82;
+  gWear = 0.;
+  if (dark > .5 && c < 7.5) {
+    // no kerb out here: the soil creeps over the edge, and breaks it off on the lanes
+    gWear = c < 4.5 ? .15 : .45;
+    a = mix(a, vec3(.30, .20, .125) * (.7 + .6 * m.r), smoothstep(c < 4.5 ? .5 : .9, .0, hw - abs(u) - .35 * m.g) * .8 * (1. - dirt));
+  }
+  if (dirt > .5) {
+    a = laterite(vP.xz, n, m, u, s, hw, track, max(fu, fs * .5));
+    gWear = .7;
+    gRough = .95;
+  }
+  // holes on the small roads, some filled with tar again; after rain water stands in the others
+  if (c > 4.5 && c < 7.5 && max(fu, fs) < .3) {
+    float T = dirt > .5 ? 6. : 13., y = s / T + h11(w) * 9., i = floor(y), g = h21(vec2(i, w + c));
+    vec2 o = vec2((h11(i * 7.1 + w) - .5) * (w - 1.6), .5 + (h11(i * 3.7) - .5) * .5);
+    vec2 e = vec2(u - o.x, (fract(y) - o.y) * T);
+    float R = .22 + .5 * h11(i * 1.9 + c), rr = length(e * vec2(1., .8)) + (m.g - .5) * .35 + (m.r - .5) * .2, px = max(fu, fs);
+    float hole = smoothstep(R + .02 + px, R - .02, rr) * step(g, dirt > .5 ? .55 : .3 * step(.5, dark + step(5.5, c) * .6));
+    float fill = step(.55, h11(i * 5.3)) * (1. - dirt);
+    vec3 in_ = fill > .5 ? vec3(.06, .058, .056) * (.8 + .5 * m.b) : a * .52 + vec3(.012, .009, .006);
+    float rim = smoothstep(.10, .0, abs(rr - R)) * (1. - fill);
+    a = mix(a, in_, hole * .92) * (1. + .25 * rim * (1. - hole));
+    gRough = mix(gRough, .05, hole * (1. - fill) * smoothstep(.15, .5, uWet));
+    a = mix(a, vec3(.10, .065, .04), hole * (1. - fill) * smoothstep(.15, .5, uWet) * .7);
+  }
   float curb = smoothstep(hw - .02, hw + .0, abs(u));
-  em = a * lampPool(vP, u, s, hw, c, fs) + lampGlint(vP, u, s, hw, c) * (.6 + .8 * m.r) * (1. - curb);
+  em = vec3(0.);
+  if (dark < .5) em = a * lampPool(vP, u, s, hw, c, fs) + lampGlint(vP, u, s, hw, c) * (.6 + .8 * m.r) * (1. - curb);
   if (c < 4.5) {
     float dr = length(uCam - vP);
     float g = dFdx(dr) * dFdx(s) + dFdy(dr) * dFdy(s);
@@ -163,7 +217,10 @@ void main() {
   vec3 em;
   vec3 a = street(vK.x, vK.y, em);
   float hw = vR.z * .5;
-  float al = 1. - smoothstep(hw - .25, hw, abs(vR.x));
+  // a kerb ends sharply; away from the towns the edge frays
+  vec4 torn = ns(vP.xz * .43);
+  float fray = gWear * (torn.g * 1.3 + torn.a * .5 - .3);
+  float al = 1. - smoothstep(hw - .25, hw, abs(vR.x) + fray);
   if (uPh.w > .5)
     al *= 1. - smoothstep(130., 420., d);
   else
@@ -171,7 +228,7 @@ void main() {
   vec3 c = vK.x > 7.5 ? lit(vec3(.13, .115, .10) + .25 * pulse(vR.y / .7, 0., .35, fwidth(vR.y) / .7) *
                                                        step(abs(vR.x), 1.3) * (1. - smoothstep(60., 160., d)),
                             vec3(0., 1., 0.), vP, .9, 0., .03, .9)
-                      : lit(a, vec3(0., 1., 0.), vP, .82, 0., .04, .9);
+                      : lit(a, vec3(0., 1., 0.), vP, gRough, 0., .04, .9);
   gl_FragColor = vec4(c * al + (vK.x > 7.5 ? vec3(0.) : em), al);
 }
 `;
@@ -181,8 +238,8 @@ export const DECK_FS =
 varying vec3 vN;
 void main() {
   vec3 em = vec3(0.), a, N = normalize(vN);
-  bool side = vK.y > 99.;
-  float fl = mod(vK.y, 100.);
+  bool side = vK.y > 999.;
+  float fl = mod(vK.y, 1000.);
   vec4 n = ns(vec2(vP.x + vP.z, vP.y * 3.) * .04), m = ns(vP.xz * .2);
   float ao = 1.;
   if (!side && vK.x < 7.5)
