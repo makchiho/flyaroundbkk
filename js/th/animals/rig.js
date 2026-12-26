@@ -39,7 +39,17 @@ const { sin, cos, sqrt, min, max, abs, acos, hypot } = Math;
 // ---- small matrices: 3 x 3 in rows, inside longer arrays ----
 const mul = (A, a, B, b, C, c) => {
   // C = A B
-  const [a0, a1, a2, a3, a4, a5, a6, a7, a8] = [A[a], A[a + 1], A[a + 2], A[a + 3], A[a + 4], A[a + 5], A[a + 6], A[a + 7], A[a + 8]];
+  const [a0, a1, a2, a3, a4, a5, a6, a7, a8] = [
+    A[a],
+    A[a + 1],
+    A[a + 2],
+    A[a + 3],
+    A[a + 4],
+    A[a + 5],
+    A[a + 6],
+    A[a + 7],
+    A[a + 8],
+  ];
   const b0 = B[b], b1 = B[b + 1], b2 = B[b + 2], b3 = B[b + 3], b4 = B[b + 4], b5 = B[b + 5], b6 = B[b + 6], b7 = B[b + 7], b8 = B[b + 8]; // prettier-ignore
   C[c] = a0 * b0 + a1 * b3 + a2 * b6;
   C[c + 1] = a0 * b1 + a1 * b4 + a2 * b7;
@@ -97,7 +107,17 @@ export class Rig {
       ['thighL', 'kneeL', 'hockL', 'footL'],
     ].map((c, i) => new Leg(this, chain(c), i));
     // bones that only hang on their parent
-    const led = new Set([...this.spine, ...this.neck, ...this.tail, ...this.nose, this.jaw, ...this.ears, ...this.wings.flat(), ...this.folded, ...this.legs.flatMap((l) => l.b)]);
+    const led = new Set([
+      ...this.spine,
+      ...this.neck,
+      ...this.tail,
+      ...this.nose,
+      this.jaw,
+      ...this.ears,
+      ...this.wings.flat(),
+      ...this.folded,
+      ...this.legs.flatMap((l) => l.b),
+    ]);
     this.rest = bones.map((_, i) => i).filter((i) => !led.has(i));
     // what the trunk turns about: half way between hips and shoulders
     const b = this.legs[2].b.length ? this.legs[2].A0 : [0, 0, 0],
@@ -167,7 +187,12 @@ export class Rig {
       level = -(p[P.pitch] + slope) * (this.K.level ?? 0.5);
     for (let i = 0; i < m; i++) {
       const last = i === m - 1;
-      this.hang(N[i], (p[P.look] - bend * 0.5) / m, (last ? p[P.nod] + level * 0.5 : (p[P.neck] + level * 0.5) / (m - 1)) + (this.ess ? this.ess[i] * p[P.coil] : 0), last ? p[P.tilt] : 0);
+      this.hang(
+        N[i],
+        (p[P.look] - bend * 0.5) / m,
+        (last ? p[P.nod] + level * 0.5 : (p[P.neck] + level * 0.5) / (m - 1)) + (this.ess ? this.ess[i] * p[P.coil] : 0),
+        last ? p[P.tilt] : 0,
+      );
     }
     if (this.jaw >= 0) this.hang(this.jaw, 0, -p[P.jaw], 0);
     for (let i = 0; i < this.ears.length; i++) {
@@ -188,7 +213,8 @@ export class Rig {
     this.short = 0;
     for (const l of this.legs) if (l.b.length) l.solve(p, feet);
     // ears that hang over at half their length, each its own way
-    for (const i of this.rest) this.hang(i, 0, this.tips && i === this.no.tipR ? -this.tips[0] : this.tips && i === this.no.tipL ? -this.tips[1] : 0, 0);
+    for (const i of this.rest)
+      this.hang(i, 0, this.tips && i === this.no.tipR ? -this.tips[0] : this.tips && i === this.no.tipL ? -this.tips[1] : 0, 0);
     write(this, out, o);
     return out;
   }
@@ -250,7 +276,8 @@ export class Loose {
     const { R, X, at, h } = this,
       ph = p[P.beat],
       amp = p[P.wave];
-    const swing = (q) => q[2] + q[0] * amp * sin(ph - q[1]) + q[3] * p[P.bend] + q[4] * p[P.open] + q[5] * p[P.sweep] + q[6] * p[P.flap];
+    const swing = (q) =>
+      q[2] + q[0] * amp * sin(ph - q[1]) + q[3] * p[P.bend] + q[4] * p[P.open] + q[5] * p[P.sweep] + q[6] * p[P.flap];
     for (let i = 0; i < this.n; i++) {
       const [a, b, c] = this.turns[i];
       if (this.up[i] < 0) {
@@ -321,8 +348,16 @@ class Leg {
       t = (ab[0] * ac[0] + ab[1] * ac[1] + ab[2] * ac[2]) / (ac[0] ** 2 + ac[1] ** 2 + ac[2] ** 2),
       q = [ab[0] - ac[0] * t, ab[1] - ac[1] * t, ab[2] - ac[2] * t],
       own = rig.K.knees?.[i >> 1];
-    this.pole = own ? [own[0], own[1], own[2] * this.side] : len(q) > 0.004 * rig.h ? q.map((x) => x / len(q)) : [i < 2 ? -1 : 1, 0, 0];
-    this.base = [this.frame(d(this.A0, this.B0), this.pole), this.frame(d(this.B0, this.C0), this.pole), this.frame(d(this.C0, this.D0), [1, 0, 0])];
+    this.pole = own
+      ? [own[0], own[1], own[2] * this.side]
+      : len(q) > 0.004 * rig.h
+        ? q.map((x) => x / len(q))
+        : [i < 2 ? -1 : 1, 0, 0];
+    this.base = [
+      this.frame(d(this.A0, this.B0), this.pole),
+      this.frame(d(this.B0, this.C0), this.pole),
+      this.frame(d(this.C0, this.D0), [1, 0, 0]),
+    ];
     this.rest = [this.D0[0], 0, this.D0[2]]; // the sole
     this.toe = rig.K.toes?.[i >> 1] ?? 0.05 * rig.h; // from there to the tip on which the foot rolls
     this.reach = (this.L1 + this.L2) * 0.9985;

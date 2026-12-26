@@ -56,7 +56,11 @@ const WAY = {
     for (const [i, k] of [[0, 1], [2, 2]]) o[i] = (dice(s, n, k) - 0.5) * 2 * R * (1 - e) + (dice(s, n + 1, k) - 0.5) * 2 * R * e; // prettier-ignore
     o[0] += go * (0.8 * sin(1.9 * t + p) + 0.25 * sin(7.1 * t + q));
     o[2] += go * (0.8 * cos(1.6 * t + q) + 0.25 * sin(6.3 * t + p));
-    o[1] = 0.25 + 0.5 * dice(s, n, 3) * (1 - e) + 0.5 * dice(s, n + 1, 3) * e + go * (0.9 + 0.22 * sin(8.3 * t + p) + 0.3 * sin(1.3 * t));
+    o[1] =
+      0.25 +
+      0.5 * dice(s, n, 3) * (1 - e) +
+      0.5 * dice(s, n + 1, 3) * e +
+      go * (0.9 + 0.22 * sin(8.3 * t + p) + 0.3 * sin(1.3 * t));
     o.rest = go === 0;
   },
   // dragonflies: hang in one place, and are in another
@@ -81,7 +85,9 @@ const BEAT = { swallow: [6, 0.7, 0.45], bat: [9, 0.95, 0], kite: [2.6, 0.45, 0.9
 const wing = (look, t, s, v = 0) => {
   const [hz, wide, glide] = BEAT[look],
     g = glide ? ss(1 - glide * 2 - 0.12, 1 - glide * 2 + 0.12, sin(t * 0.9 + s * 1.7) + v) : 0;
-  return sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) + (look === 'bat' ? 0.1 : 0.16) + 0.02 * g;
+  return (
+    sin((t * hz * (0.93 + 0.14 * dice(s, 7)) + dice(s, 8)) * TAU) * wide * (1 - g) + (look === 'bat' ? 0.1 : 0.16) + 0.02 * g
+  );
 };
 // how many sit on the wires at this hour, 0..1: they come in with the last light and are gone before the sun is up
 const perched = (h) => (h > 12 ? ss(17.75, 18.75, h) : 1 - ss(5.7, 6.35, h));
@@ -102,7 +108,12 @@ export function fly(h, c, put, glow) {
         u = lost ? (t * 0.45 + dice(s, 6)) % 1 : (t * 1.05 + dice(seed, tree, 7) + dice(s, 6) * 0.07) % 1,
         on = ss(0, 0.07, u) * ss(lost ? 0.7 : 0.3, 0.08, u);
       if (on < 0.02) continue;
-      glow(h.x + cos(a) * d + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)), h.y + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8), h.z + sin(a) * d + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0), on * (0.5 + 0.7 * dice(s, 9)) * h.show);
+      glow(
+        h.x + cos(a) * d + cos(b) * r + (lost ? 3 * sin(t * 0.21 + s) : 0.04 * sin(t + s)),
+        h.y + K.up[0] + (K.up[1] - K.up[0]) * dice(s, 8),
+        h.z + sin(a) * d + sin(b) * r + (lost ? 3 * cos(t * 0.17 + s) : 0),
+        on * (0.5 + 0.7 * dice(s, 9)) * h.show,
+      );
     }
     return;
   }
@@ -148,7 +159,20 @@ export function fly(h, c, put, glow) {
       y = (K.air === 'flutter' || K.air === 'dart' ? c.w.ground(x, z) : h.y) + A[1];
     // resting butterflies fold their wings over the back and open them slowly
     if (rest) put(look, x, y, z, dice(s, 16, floor(t / 11)) * TAU, 0.2, 0, 0.9 + 0.55 * sin(t * 1.3 + s), 1, dice(s, 17), size);
-    else put(look, x, y, z, yaw, cl(atan2(D[1], max(v, 1)), -0.9, 0.9) * (K.air === 'flutter' ? 0.4 : 1), bank, wing(look, t, s, D[1] < -1 ? 0.5 : 0), 1, dice(s, 17), size);
+    else
+      put(
+        look,
+        x,
+        y,
+        z,
+        yaw,
+        cl(atan2(D[1], max(v, 1)), -0.9, 0.9) * (K.air === 'flutter' ? 0.4 : 1),
+        bank,
+        wing(look, t, s, D[1] < -1 ? 0.5 : 0),
+        1,
+        dice(s, 17),
+        size,
+      );
   }
 }
 // one bird on a wire: `u` runs along all wires of the list; wires: [ax, ay, az, bx, by, bz, sag, length], places from ox, oz
@@ -181,7 +205,19 @@ export function roost(site, c, put, most) {
       WAY.chase(s, t * 1.2, h, A);
       WAY.chase(s, t * 1.2 + 0.06, h, B);
       const yaw = atan2(-(B[2] - A[2]), B[0] - A[0]);
-      put('swallow', h.x + A[0] * 1.7, h.y + A[1], h.z + A[2] * 1.7, yaw, cl((B[1] - A[1]) * 2, -0.7, 0.7), 0.4 * sin(t + s), wing('swallow', t, s), 1, dice(s, 17), 1);
+      put(
+        'swallow',
+        h.x + A[0] * 1.7,
+        h.y + A[1],
+        h.z + A[2] * 1.7,
+        yaw,
+        cl((B[1] - A[1]) * 2, -0.7, 0.7),
+        0.4 * sin(t + s),
+        wing('swallow', t, s),
+        1,
+        dice(s, 17),
+        1,
+      );
     }
   }
 }
@@ -260,6 +296,19 @@ export function school(h, c, swim) {
       e = hypot(ex, ez, (y - me.y) * 0.7),
       R = 1.8;
     if (e < R) ((x += (ex / (e + 0.05)) * (R - e)), (z += (ez / (e + 0.05)) * (R - e)), (turn += 0.8));
-    swim(look, x, y, z, yaw + turn, 0.12 * sin(t * 0.3 + s), t * (9 + 5 * dice(s, 5)) + s, dice(s, 6), size * (0.75 + 0.5 * dice(s, 7)), level, h.fish.clear, 1);
+    swim(
+      look,
+      x,
+      y,
+      z,
+      yaw + turn,
+      0.12 * sin(t * 0.3 + s),
+      t * (9 + 5 * dice(s, 5)) + s,
+      dice(s, 6),
+      size * (0.75 + 0.5 * dice(s, 7)),
+      level,
+      h.fish.clear,
+      1,
+    );
   }
 }

@@ -63,7 +63,8 @@ const uFish = table(Object.values(FISH), (s) => [[s.long, s.deep, s.wide, s.mark
 const quads = (R, C, f, P, T, I, part) => {
   const o = P.length / 3;
   for (let i = 0; i <= R; i++) for (let j = 0; j <= C; j++) (P.push(...f(i / R, j / C)), T.push(part));
-  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) ((a) => I.push(a, a + 1, a + C + 2, a, a + C + 2, a + C + 1))(o + i * (C + 1) + j);
+  for (let i = 0; i < R; i++)
+    for (let j = 0; j < C; j++) ((a) => I.push(a, a + 1, a + C + 2, a, a + C + 2, a + C + 1))(o + i * (C + 1) + j);
 };
 function flyer(fine) {
   const P = [],

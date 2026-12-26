@@ -58,7 +58,8 @@ export const gibbon = {
   paint(x, y, z, { tag }) {
     const over = [0, 0, 0],
       r = Math.hypot(y - 0.812, z);
-    if (tag === 5) return { over: [0, 1, 0], hair: 0.5, flow: [0, 1, 0], skin: [0.05, 0.04, 0.036], own: ss(1.33, 1.38, y) * 0.8 };
+    if (tag === 5)
+      return { over: [0, 1, 0], hair: 0.5, flow: [0, 1, 0], skin: [0.05, 0.04, 0.036], own: ss(1.33, 1.38, y) * 0.8 };
     if (tag === 3 && r < 0.037) return { skin: [0.035, 0.028, 0.026], hair: 0, over };
     // a ring of white round the bare black face
     if (tag === 2 || tag === 3) over[1] = ss(0.036, 0.043, r) * ss(0.064, 0.054, r) * (x > 0.03 ? 1 : 0);

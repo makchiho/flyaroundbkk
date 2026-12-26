@@ -43,7 +43,8 @@ const INST = ['iA', 'iB', 'iC', 'iD'];
 function sheet(M, few, room) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', M.position ?? (M.position = new THREE.BufferAttribute(M.pos, 3)));
-  for (const [k, [n, unit]] of Object.entries(FULL)) if (!few || few.includes(k)) g.setAttribute(k, (M['a_' + k] ??= new THREE.BufferAttribute(M[k], n, unit)));
+  for (const [k, [n, unit]] of Object.entries(FULL))
+    if (!few || few.includes(k)) g.setAttribute(k, (M['a_' + k] ??= new THREE.BufferAttribute(M[k], n, unit)));
   g.setIndex((M.index ??= new THREE.BufferAttribute(M.ind, 1)));
   const I = {};
   for (const k of room) {
@@ -183,7 +184,10 @@ export function add(cast, a, row, pixels, feet) {
       I.iD.array.set([feet[6] * s, feet[8] * s, feet[9] * s, feet[11] * s], o);
       I.iF.array.set([feet[1] * s, feet[4] * s, feet[7] * s, feet[10] * s], o);
     } else I.iF.array.set([9, 9, 9, 9], o);
-    I.iG.array.set([(K.trunk?.[0] ?? K.size * 0.32) * s, (K.trunk?.[1] ?? K.size * 0.12) * s, K.height * s * (a.low ?? 1), a.yaw], o);
+    I.iG.array.set(
+      [(K.trunk?.[0] ?? K.size * 0.32) * s, (K.trunk?.[1] ?? K.size * 0.12) * s, K.height * s * (a.low ?? 1), a.yaw],
+      o,
+    );
     const D = cast.dark,
       q = D.n++ * 4;
     D.I.iA.array.set([rx, ry, rz, s], q);
@@ -196,7 +200,12 @@ export function add(cast, a, row, pixels, feet) {
     I.iA.array.set([rx, ry, rz, s], o);
     I.iB.array.set([row, tile, a.blink || 0, a.seed || 0], o);
     I.iC.array.set(a.coat, o);
-    I.iD.array.set(K.afloat ? [0, a.clear ?? 0.2, a.marks || 0, (a.level ?? -999) - e.y] : [a.wet || 0, a.mud || 0, a.marks || 0, a.girth || 0], o);
+    I.iD.array.set(
+      K.afloat
+        ? [0, a.clear ?? 0.2, a.marks || 0, (a.level ?? -999) - e.y]
+        : [a.wet || 0, a.mud || 0, a.marks || 0, a.girth || 0],
+      o,
+    );
   }
 }
 const fresh = (I, n) => {

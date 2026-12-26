@@ -45,9 +45,28 @@ export async function put(L) {
     let c;
     while (!(c = show.want(o.kind))) await wait(30);
     const rig = c.rig(),
-      a = { x: 0, y: 0, z: 0, yaw: 0, scale: 1, seed: 0.4, ...o, yaw: (o.yaw || 0) * R, coat: show.pack(COATS[o.kind][o.set || 0]), c, rig, feet: new Feet(rig), p: newPose() },
+      a = {
+        x: 0,
+        y: 0,
+        z: 0,
+        yaw: 0,
+        scale: 1,
+        seed: 0.4,
+        ...o,
+        yaw: (o.yaw || 0) * R,
+        coat: show.pack(COATS[o.kind][o.set || 0]),
+        c,
+        rig,
+        feet: new Feet(rig),
+        p: newPose(),
+      },
       K = c.K,
-      base = typeof o.pose === 'object' ? posture(o.pose) : K.poses?.[o.pose || 'stand'] ? posture(K.poses[o.pose || 'stand']) : newPose();
+      base =
+        typeof o.pose === 'object'
+          ? posture(o.pose)
+          : K.poses?.[o.pose || 'stand']
+            ? posture(K.poses[o.pose || 'stand'])
+            : newPose();
     if (o.v) {
       const flat = () => 0,
         d = 1 / 240;
@@ -96,7 +115,18 @@ export async function shot({ yaw = 0, pit = 10, dist = 3, y = 0.3, x = 0, z = 0,
   console.log(JSON.stringify({ ...show.stat, all: E.stat.tris }));
 }
 export async function look(kind, o = {}) {
-  await put(Array.from({ length: o.row || 1 }, (_, i) => ({ kind, ...o, yaw: 0, x: (i - ((o.row || 1) - 1) / 2) * (o.gap || KINDS[kind].size * 1.5), at: o.v ? i / (o.row || 1) : 0, set: o.sets ? i : o.set, y: 0, z: 0 })));
+  await put(
+    Array.from({ length: o.row || 1 }, (_, i) => ({
+      kind,
+      ...o,
+      yaw: 0,
+      x: (i - ((o.row || 1) - 1) / 2) * (o.gap || KINDS[kind].size * 1.5),
+      at: o.v ? i / (o.row || 1) : 0,
+      set: o.sets ? i : o.set,
+      y: 0,
+      z: 0,
+    })),
+  );
   await shot({ y: KINDS[kind].height * 0.55, dist: KINDS[kind].size * 3.4, ...o, x: o.cx || 0, z: 0 });
 }
 E.setHour(16);

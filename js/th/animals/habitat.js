@@ -25,7 +25,22 @@ export const from = (h, a, b, soft = 0.5) => {
 const night = (h) => from(h, 18.8, 5.6),
   noon = (h) => from(h, 10.8, 15, 1),
   dusk = (h) => from(h, 17, 19.2) + from(h, 5, 6.8);
-const LAND = ['grass', 'crop', 'paddy', 'town', 'bare', 'shrub', 'orchard', 'rubber', 'oilpalm', 'coconut', 'sand', 'forest', 'pave', 'road'],
+const LAND = [
+    'grass',
+    'crop',
+    'paddy',
+    'town',
+    'bare',
+    'shrub',
+    'orchard',
+    'rubber',
+    'oilpalm',
+    'coconut',
+    'sand',
+    'forest',
+    'pave',
+    'road',
+  ],
   OPEN = ['grass', 'crop', 'paddy', 'bare', 'shrub', 'orchard', 'coconut', 'marsh', 'rubber', 'oilpalm'];
 export const KIND = {
   dog: {
@@ -73,20 +88,30 @@ export const KIND = {
   firefly: { p: (s, x) => (x.site('firefly') ? 1 : 0.75 * s.mangrove + 0.1 * s.marsh + 0.12 * s.forest * (x.wild ? 1 : 0.2)), n: [24, 60], air: 'glow', up: [1.2, 6.5], sight: 140, seen: (h, x) => from(h, 18.9, 4) > 0.3 && x.rain < 0.3 },
   bat: { p: (s) => 0.3 * (s.crop + s.paddy + s.orchard + s.water) + 0.2 * s.town, n: [2, 6], air: 'hawk', up: [5, 16], sight: 110, seen: (h, x) => from(h, 18.3, 5.6) > 0.2 && x.rain < 0.3 },
   // ---- in the water ----
-  school: { p: (s, x) => ss(0.03, 0.4, s.water) * 0.95, n: [14, 40], swim: true, sight: 55 },
+  school: { p: (s, x) => (x.site('catfish') ? 1 : ss(0.03, 0.4, s.water) * 0.95), n: [14, 40], swim: true, sight: 55 },
+  // v: speed, R: width of the round it swims, deep: metres below the surface, or above the bed when negative
+  dolphin: { p: (s, x) => (x.site('dolphin') && s.water > 0.9 ? 0.13 : 0), n: [3, 7], dive: true, v: 2.3, R: 55, deep: [0.5, 1.6], sight: 600 },
+  whaleshark: { p: (s, x) => (x.site('whaleshark') && s.water > 0.9 ? 0.12 : 0), n: [1, 1], dive: true, v: 0.95, R: 32, deep: [1.6, 4], sight: 260 },
+  turtle: { p: (s, x) => (x.sea && s.water > 0.7 ? (x.site('turtle') ? 0.5 : x.site('reef') ? 0.22 : 0.01) : 0), n: [1, 2], dive: true, v: 0.42, R: 13, deep: [0.3, 2.6], sight: 90 },
+  ray: { p: (s, x) => (x.sea && s.water > 0.6 ? (x.site('reef') ? 0.35 : 0.03) : 0), n: [1, 3], dive: true, v: 0.6, R: 11, deep: [-0.25, -0.5], sight: 70 },
+  jelly: { p: (s, x) => (x.sea && s.water > 0.7 ? 0.12 : 0), n: [3, 9], dive: true, v: 0.08, R: 9, deep: [0.3, 2.4], sight: 60 },
 }; // prettier-ignore
 export const names = Object.keys(KIND);
 names.forEach((k, i) => (KIND[k].no = i + 1));
 
 // the shares of a square's ground, from a dozen places in it
 const POINTS = Array.from({ length: 16 }, (_, k) => [((k % 4) + 0.5) / 4, (floor(k / 4) + 0.5) / 4]);
-const ZERO = Object.fromEntries('forest shrub grass crop paddy town bare sand water marsh mangrove orchard rock rubber oilpalm coconut pave road none dense'.split(' ').map((k) => [k, 0]));
+const ZERO = Object.fromEntries(
+  'forest shrub grass crop paddy town bare sand water marsh mangrove orchard rock rubber oilpalm coconut pave road none dense'
+    .split(' ')
+    .map((k) => [k, 0]),
+);
 export function shares(i, j, w) {
   const s = { ...ZERO };
   for (const [u, v] of POINTS) {
     const E = (i + u) * SIDE,
       N = (j + v) * SIDE,
-      k = w.kind(E, N);
+      k = (w.cover ?? w.kind)(E, N); // the same whether or not the streets there have been fetched
     if (k === 'pave' || k === 'road') s.town += 1 / 16;
     else s[k] += 1 / 16;
     s.dense += w.town(E, N) / 16;
@@ -111,7 +136,61 @@ export function settle(i, j, w) {
       n = site?.n ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
     out.push({ id, K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
   } // prettier-ignore
+  company(out, x, i, j, s);
   return out;
+}
+// herds that go with others: egrets at the feet of buffalo, several kinds of fish over a reef
+function company(out, x, i, j, s) {
+  const host = out.find((h) => h.id === 'buffalo');
+  if (host && !out.some((h) => h.id === 'egret') && dice(host.seed, 7) < 0.8)
+    out.push({
+      ...host,
+      id: 'egret',
+      K: { ...KIND.egret, r: 5, sight: 420 },
+      key: `egret,${i},${j}`,
+      seed: host.seed + 5,
+      n: 2 + floor(dice(host.seed, 8) * 4),
+      host,
+    });
+  for (const h of out) if (h.id === 'school') h.fish = fishes(h, x, s);
+  const one = out.find((h) => h.id === 'school' && x.site('reef'));
+  if (one)
+    for (let k = 1; k < 5; k++) {
+      const h = {
+        ...one,
+        key: `${one.key},${k}`,
+        seed: one.seed + k * 977,
+        E: (i + dice(one.seed, 4, k)) * SIDE,
+        N: (j + dice(one.seed, 5, k)) * SIDE,
+      };
+      h.n = 5 + floor(dice(h.seed, 3) * 34);
+      h.fish = fishes(h, x, s);
+      out.push(h);
+    }
+}
+// look and size in metres; roam; deep: share of the depth; tight: how far apart they swim; clear: how fast the water swallows them, per metre
+const F = (look, size, roam, deep, tight, clear) => ({ look, size, roam, deep, tight, clear });
+function fishes(h, x, s) {
+  const d = dice(h.seed, 9);
+  if (x.site('catfish')) ((h.n = 60), (h.site = x.site('catfish')), (h.E = h.site.E), (h.N = h.site.N));
+  if (x.site('catfish')) return F('catfish', 0.62, 5, 0.12, 1, 1.5);
+  if (x.site('reef')) {
+    const L = [
+        ['sergeant', 0.15],
+        ['banner', 0.2],
+        ['butterflyfish', 0.16],
+        ['parrot', 0.42],
+        ['fusilier', 0.24],
+        ['snapper', 0.28],
+        ['damsel', 0.09],
+      ],
+      [look, size] = L[floor(d * L.length)];
+    return F(look, size, look === 'fusilier' ? 16 : 7, look === 'fusilier' ? 0.35 : 0.72, look === 'parrot' ? 1.6 : 1, 0.07);
+  }
+  if (x.sea) return d < 0.5 ? F('fry', 0.05, 5, 0.3, 0.45, 0.22) : F(d < 0.75 ? 'snapper' : 'sergeant', 0.2, 9, 0.6, 1, 0.22);
+  if (s.town > 0.2)
+    return d < 0.45 ? F('catfish', 0.45, 8, 0.25, 1, 1.6) : F(d < 0.7 ? 'barb' : 'fry', d < 0.7 ? 0.26 : 0.05, 7, 0.3, 0.8, 1.4);
+  return d < 0.5 ? F('barb', 0.24, 7, 0.35, 0.8, 0.8) : F('fry', 0.045, 4, 0.2, 0.45, 0.8);
 }
 
 // ---- the places a herd goes to ----
@@ -119,6 +198,7 @@ const WAYS = 6;
 export function plan(h, w) {
   const { K, seed } = h,
     ground = new Set(K.where || []);
+  if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
   h.way = [];
   h.bath = null;
@@ -169,19 +249,22 @@ const chain = (k, n) => {
 // ---- where is member m now? ----
 // out: { E, N, h: over the ground (perch), yaw: which way it looks or goes (scene: 0 east, left positive), v: speed, act, turn, since: seconds it has been there, air: 0..1 how far through a flight }
 export function where(h, m, T, hour, x, out = {}) {
-  const { K, seed, way } = h,
-    s = seed + m * 7919,
-    t = T / K.turn + h.off + m * 0.021 * (K.flies ? 0.4 : 1),
+  const { K } = h,
+    // who follows others goes when they go
+    { seed, K: L } = h.host ?? h,
+    s = h.seed + m * 7919,
+    t = T / L.turn + h.off + m * 0.021 * (K.flies ? 0.4 : 1),
     n = floor(t),
-    f = (t - n) * K.turn;
+    f = (t - n) * L.turn;
   // How many steps it has made, so counted that any moment can be asked for without the ones before: one in every four turns for certain, and
   // with the chance K.go a little way ahead and back in between
-  const step = (q) => floor(q / 4) + (q & 1 && dice(seed, 31, q) < K.go(hour, x) ? 1 : 0),
+  const step = (q) => floor(q / 4) + (q & 1 && dice(seed, 31, q) < L.go(hour, x) ? 1 : 0),
     a = place(h, m, step(n - 1), out.a ?? (out.a = [])),
     b = place(h, m, step(n), out.b ?? (out.b = [])),
     d = hypot(b[0] - a[0], b[1] - a[1]),
-    v = K.flies && d > 5 ? K.flies : K.v * (0.85 + 0.3 * dice(s, 32)) * (K.jumps && d > 4 ? 1.6 : 1),
-    go = d / v,
+    // it has arrived before the next walk begins, if need be by hurrying a little
+    go = min(d / (K.flies && d > 5 ? K.flies : K.v * (0.85 + 0.3 * dice(s, 32))), L.turn * 0.9),
+    v = d / max(go, 1e-6),
     u = d < 0.05 ? 1 : f / go;
   out.turn = n;
   out.air = -1;
@@ -217,7 +300,14 @@ function place(h, m, k, out) {
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;
   if (bath) w = h.bath;
   const a = (m * 2.4 + dice(seed, 42, m) * 0.9) % (2 * PI),
-    r = h.jumps || w[3] ? (w[3] ? 0 : 0) : h.n > 1 ? K.r * Math.sqrt((m + 0.35) / h.n) * (0.8 + 0.4 * dice(seed, 43, m, k)) * (w[4] ?? 1) : 0;
+    r =
+      h.jumps || w[3]
+        ? w[3]
+          ? 0
+          : 0
+        : h.n > 1
+          ? K.r * Math.sqrt((m + 0.35) / h.n) * (0.8 + 0.4 * dice(seed, 43, m, k)) * (w[4] ?? 1)
+          : 0;
   out[0] = w[0] + cos(a) * r;
   out[1] = w[1] + sin(a) * r;
   out[2] = w[2] || 0;

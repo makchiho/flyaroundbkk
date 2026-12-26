@@ -1,0 +1,568 @@
+// Everything alive that is neither person nor plant. Squares of 128 m come to life round the eye and are forgotten behind it; who lives in one
+// and what each does follows from the square and the common clock (habitat.js, flocks.js, swimmers.js), what they make of the player from
+// life.js. Drawn by show.js (full bodies) and swarm.js (small and many).
+//
+//   animals.near(x, z, r)       -> [{ id, kind, en, th, x, y, z, d, can: ['feed', 'pet', 'photo'], doing }], nearest first
+//   animals.act(id, 'feed')     feeds or strokes it; true when it liked that. Also 'pet'
+//   play.animals                the same, for the desk and for missions
+//   play.on('animal', f)        f({ what: 'fed' | 'petted' | 'met' | 'snatched' | 'scared', id, kind, en, th, x, y, z })
+//   animals.stat                numbers for checks
+import { hooks, later } from '../../hooks.js';
+import * as E from '../../engine.js';
+import { play } from '../../play/index.js';
+import { clock, dice } from '../../play/online/clock.js';
+import * as weather from '../../mod/weather.js';
+import * as sound from '../../mod/sound.js';
+import { season } from '../../sound/place.js';
+import { standing } from '../index.js';
+import { site as siteOf } from '../site.js';
+import * as show from './show.js';
+import * as swarm from './swarm.js';
+import * as flocks from './flocks.js';
+import { dive } from './swimmers.js';
+import { SIDE, KIND, settle, plan, wash } from './habitat.js';
+import { Beast, feetOf } from './life.js';
+import { newPose, posture, P } from './rig.js';
+import { KINDS, COATS } from './kinds/index.js';
+import { w, country, wires, lamps, solid, land, toCountry } from './world.js';
+const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
+  phone = () => E.Q.near < 2000;
+export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
+const squares = new Map(); // 'i,j' -> { i, j, herds, firm }
+let on = false,
+  queued = 0,
+  asking = false, // while this part itself asks for what moves
+  tick = 0,
+  cars = [],
+  bulbs = [],
+  since = 9,
+  Tr = null;
+const guests = []; // elephants, buffalo and cattle on a street: the drivers of Bangkok wait for them
+const c = {
+  T: 0,
+  dt: 0,
+  hour: 12,
+  x: { rain: 0, wet: 0, hot: 0 },
+  me: { x: 0, y: -999, z: 0, v: 0, still: 0, drive: false },
+  cars,
+  w,
+  say,
+  calm: true,
+  cool: false,
+};
+
+function say(name, b, gain = 1) {
+  sound.play(name, { x: b.x, y: b.y + 0.4, z: b.z, gain, pitch: 1.18 - 0.36 * b.seed + (b.scale < 0.75 ? 0.25 : 0) });
+}
+
+// ---- squares ----
+const reach = () => (phone() ? 480 : 900);
+function look(eye) {
+  const [E0, N0] = toCountry(eye.x, eye.z),
+    R = land.on ? reach() : 300,
+    n = Math.ceil(R / SIDE),
+    i0 = floor(E0 / SIDE),
+    j0 = floor(N0 / SIDE),
+    away = (i, j) => hypot((i + 0.5) * SIDE - E0, (j + 0.5) * SIDE - N0);
+  for (const [k, q] of squares) if (away(q.i, q.j) > R + SIDE * 1.5) (q.herds?.forEach(release), squares.delete(k));
+  const list = [];
+  for (let i = i0 - n; i <= i0 + n; i++)
+    for (let j = j0 - n; j <= j0 + n; j++) {
+      const d = away(i, j),
+        q = squares.get(`${i},${j}`);
+      if (d < R && (!q || (!q.firm && d < 330))) list.push([d, i, j]);
+    }
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, i, j] of list) {
+    if (queued > 5) break;
+    const x = (i + 0.5) * SIDE,
+      z = (j + 0.5) * SIDE,
+      [sx, sz] = w.scene(x, z),
+      firm = solid.ready(sx, sz, SIDE * 0.6),
+      k = `${i},${j}`,
+      q = squares.get(k);
+    if (q ? !firm : !firm && !(land.on && land.ready(sx, sz))) continue;
+    queued++;
+    later(() => {
+      queued--;
+      const [E1, N1] = toCountry(eye.x, eye.z);
+      if (hypot(x - E1, z - N1) > R + SIDE) return;
+      const herds = q?.herds ?? settle(i, j, country);
+      // the streets and houses are there now: whoever stood in the middle of one finds a better place
+      for (const h of herds) ((h.way = null), (h.tried = 0), (h.bath = null), middle(h));
+      squares.set(k, { i, j, herds, firm });
+    });
+  }
+}
+function middle(h) {
+  const [x, z] = w.scene(h.E, h.N);
+  h.x = x;
+  h.z = z;
+  h.y = land.at(x, z);
+}
+const release = (h) => {
+  h.beasts = null;
+};
+
+// ---- places known for their animals ----
+let spots = null;
+function sites(eye) {
+  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost');
+  for (const s of spots) {
+    [s.x, s.z] = w.scene(s.E, s.N);
+    s.d = hypot(s.x - eye.x, s.z - eye.z);
+    if (s.d < 3000) s.y = land.at(s.x, s.z);
+    if (s.kind === 'roost' && s.d < 700) s.wires = wires(s.x, s.z, s.r);
+  }
+  // places built by hand say where a macaque may sit
+  for (const p of standing.values()) {
+    if (p.perched === p.rows.points.length) continue;
+    p.perched = p.rows.points.length;
+    const L = p.rows.points.filter((q) => q.kind === 'perch');
+    if (!L.length) continue;
+    const at = siteOf(p.spec),
+      s = w.sites.filter((s) => s.kind === 'macaque' && s.one && hypot(s.E - at.E, s.N - at.N) < 300)[0];
+    if (!s) continue;
+    s.perch = L.map((q) => {
+      const [e, n] = at.toCountry(q.x, q.z),
+        [x, z] = w.scene(e, n);
+      return [e, n, max(0, (q.y ?? 0) + p.y0 - land.at(x, z))];
+    });
+    for (const q of squares.values()) for (const h of q.herds) if (h.site === s) ((h.way = null), (h.tried = 0), release(h));
+  }
+}
+
+// ---- who is looking ----
+const was = { x: 0, z: 0, t: 0 };
+function meet(dt, eye) {
+  const { me } = c,
+    walks = play.mode === 'foot' || play.mode === 'drive',
+    P0 = walks ? play.me : play.mode === 'fly' ? eye : null;
+  c.drives = play.mode === 'drive';
+  if (!P0) ((me.x = eye.x), (me.y = -9999), (me.z = eye.z), (me.v = 0), (me.still = 0));
+  else {
+    const v = hypot(P0.x - me.x, P0.z - me.z) / max(dt, 1e-3);
+    me.v += ((v > 90 ? 0 : v) - me.v) * min(1, dt * 6);
+    ((me.x = P0.x), (me.y = P0.y), (me.z = P0.z));
+    me.still = me.v < 0.35 ? me.still + dt : 0;
+  }
+  if (since > 0.12) {
+    since = 0;
+    cars.length = 0;
+    asking = true;
+    try {
+      for (const f of play.movers) f(walks ? me.x : eye.x, walks ? me.z : eye.z, 70, cars);
+    } finally {
+      asking = false;
+    }
+    // what the player sits in is as good a reason to leap aside
+    if (c.drives && !cars.some((q) => hypot(q.x - me.x, q.z - me.z) < 2))
+      cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.5, yaw: PI / 2 - play.me.yaw, hl: 1.6, hw: 0.8, v: me.v });
+    c.calm = !c.x.rain && !cars.some((q) => abs(q.v || 0) > 3 && hypot(q.x - me.x, q.z - me.z) < 8);
+  }
+}
+
+// ---- drawing ----
+const pose = newPose(),
+  F = new Array(12).fill(9),
+  packed = new Map();
+const coat = (kind, set) => {
+  const k = `${kind},${set}`;
+  return packed.get(k) ?? (packed.set(k, show.pack(COATS[kind][set] ?? COATS[kind][0])), packed.get(k));
+};
+function body(b, px, dt) {
+  const cast = show.want(b.kind);
+  if (!cast) return false;
+  const r = show.room();
+  if (!r) return false;
+  if (!b.body) {
+    const rig = cast.rig();
+    rig.tips = b.tips;
+    b.body = { rig, feet: feetOf(rig), rel: null };
+    b.body.feet?.put(b.x / b.scale, b.y / b.scale, b.z / b.scale, b.yaw, () => b.y / b.scale);
+  }
+  const { rig, feet } = b.body,
+    s = b.scale,
+    big = abs(px) > 110,
+    air = (b.act === 'fly' && b.h.K.flies) || b.swims;
+  pose.set(b.q);
+  if (feet && !air) {
+    if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, () => b.y / s);
+    const flat = tan(b.slope),
+      ground =
+        big && !(b.I.h > 0.05)
+          ? (x, z) => w.ground(x * s, z * s, b.y) / s
+          : (x, z) => b.y / s + ((x - b.x / s) * cos(b.yaw) - (z - b.z / s) * sin(b.yaw)) * flat;
+    feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
+    if (big && b.kind !== 'chick')
+      for (let i = 0; i < 4; i++)
+        if (feet.beat[i] && B_HEAVY.has(b.kind) && b.d < 25)
+          sound.step(w.under(b.x, b.z, b.y), { x: b.x, y: b.y, z: b.z, gain: 0.5, heavy: true });
+  }
+  if (b.body) b.body.flew = air;
+  rig.solve(pose, b.yaw, b.act === 'fly' ? 0 : b.slope, b.act === 'fly' ? 0 : b.lean, feet && !air ? feet.rel : null, r[0], r[1]);
+  for (let i = 0; i < 12; i++) F[i] = rig.legs[floor(i / 3)]?.D?.[i % 3] ?? 9;
+  A.x = b.x;
+  A.y = b.y;
+  A.z = b.z;
+  A.scale = s;
+  A.yaw = b.yaw;
+  A.coat = coat(b.kind, b.set);
+  A.blink = b.blink;
+  A.seed = b.seed;
+  A.wet = min(1, b.wet + c.x.rain * 0.8);
+  A.mud = b.mud;
+  A.marks = b.marks;
+  A.girth = b.girth;
+  A.level = undefined;
+  A.lift = b.act === 'fly' ? b.y - w.ground(b.x, b.z, b.y) : 0;
+  A.gx = tan(b.slope) * cos(b.yaw);
+  A.gz = -tan(b.slope) * sin(b.yaw);
+  A.low = b.up > 0.5 ? 0.55 : 1;
+  show.add(cast, A, r[2], px, feet && !air ? F : null);
+  stat.bodies++;
+  return true;
+}
+const B_HEAVY = new Set(['elephant', 'buffalo', 'cow']);
+const A = { x: 0, y: 0, z: 0, scale: 1, yaw: 0, coat: null };
+// birds that are too small on the screen for a body of their own
+const SMALL = new Set(swarm.looks);
+const small = (b) => {
+  const fly = b.act === 'fly',
+    H = b.B.height * b.scale;
+  swarm.fly(
+    b.kind,
+    b.x,
+    b.y + (fly ? H * 0.4 : H * 0.62),
+    b.z,
+    b.yaw,
+    fly ? b.rise || 0 : b.kind === 'egret' ? 0.7 : 0.45,
+    b.bank || 0,
+    fly ? b.flap || 0 : 0,
+    fly ? 1 : b.air,
+    b.seed,
+    b.scale,
+    fly ? 0 : b.act === 'peck' || b.act === 'hunt' ? 1 : 0,
+  );
+  stat.small++;
+};
+
+// ---- the large ones of the sea ----
+const S = {},
+  sp = newPose();
+function sea(h) {
+  for (let m = 0; m < h.n; m++) {
+    const o = dive(h, m, c, S);
+    if (!o) continue;
+    const K = KINDS[h.id],
+      s = h.seed + m * 7919,
+      scale = 0.8 + 0.35 * dice(s, 21),
+      px = show.size(K, o.x, o.y - K.height * 0.5 * scale, o.z, scale);
+    if (abs(px) < 6 || !px) continue;
+    // splash where a dolphin breaks through
+    const rigs = (h.rigs ??= []);
+    const cast = show.want(h.id),
+      r = cast && show.room();
+    if (!r) continue;
+    const rig = (rigs[m] ??= cast.rig());
+    sp.set(ZERO);
+    sp[P.beat] = o.beat;
+    sp[P.wave] = o.wave;
+    sp[P.bend] = o.bend;
+    sp[P.pitch] = o.pitch;
+    sp[P.roll] = -o.bend * 0.5;
+    rig.solve(sp, o.yaw, 0, 0, null, r[0], r[1]);
+    A.x = o.x;
+    A.y = o.y;
+    A.z = o.z;
+    A.scale = scale;
+    A.yaw = o.yaw;
+    A.coat = coat(h.id, h.id === 'dolphin' ? (h.site?.lat < 10 ? 0 : 1) : floor(dice(s, 22) * COATS[h.id].length));
+    A.blink = 0;
+    A.seed = dice(s, 23);
+    A.marks = 0;
+    A.level = o.level;
+    A.clear = h.id === 'dolphin' ? 0.3 : h.id === 'turtle' || h.id === 'ray' ? 0.07 : 0.09;
+    A.low = 1;
+    show.add(cast, A, r[2], px, null);
+    stat.bodies++;
+    if (h.id === 'dolphin' && o.out !== rigs[m].out) {
+      rigs[m].out = o.out;
+      if (o.d < 120) sound.play('splash', { x: o.x, y: o.level, z: o.z, gain: o.out ? 0.5 : 1 });
+    }
+  }
+}
+const ZERO = newPose();
+
+// ---- geckos on lit walls, squirrels on the cables: found once per herd, near the player ----
+function climbers(h, dt) {
+  const { K } = h;
+  if (h.wall === undefined && h.d < 40) {
+    h.wall = [];
+    for (let m = 0; m < h.n * 3 && h.wall.length < h.n; m++) {
+      const s = h.seed + m * 31,
+        x = h.x + (dice(s, 1) - 0.5) * 60,
+        z = h.z + (dice(s, 2) - 0.5) * 60,
+        a = dice(s, 3) * 2 * PI,
+        y = w.ground(x, z) + 1.9 + 1.6 * dice(s, 4),
+        hit = (a) => solid.ray(x, y, z, x + cos(a) * 14, y, z - sin(a) * 14, 0.4) * 14,
+        d = hit(a);
+      if (d > 13.9 || d < 0.6) continue;
+      // two feelers side by side tell which way the wall faces
+      const e = hit(a + 0.02),
+        p = [cos(a) * d, -sin(a) * d],
+        q = [cos(a + 0.02) * e, -sin(a + 0.02) * e];
+      if (abs(d - e) > 0.5) continue;
+      let nx = -(q[1] - p[1]),
+        nz = q[0] - p[0];
+      if (nx * p[0] + nz * p[1] > 0) ((nx = -nx), (nz = -nz));
+      const l = hypot(nx, nz) || 1;
+      h.wall.push([x - h.x + p[0] + (nx / l) * 0.008, y, z - h.z + p[1] + (nz / l) * 0.008, atan2(nz / l, -nx / l), s]);
+    }
+  }
+  if (!h.wall?.length) return;
+  const cast = show.want('gecko');
+  if (!cast) return;
+  h.rigs ??= [];
+  h.wall.forEach(([x, y, z, yaw, s], m) => {
+    // darts up and down by small runs
+    const L = 3 + 5 * dice(s, 5),
+      q = c.T / L + dice(s, 6),
+      n = floor(q),
+      f = min(1, ((q - n) * L) / 0.45),
+      at = (n) => (dice(s, floor(n / 2), 7) - 0.5) * 1.1,
+      y0 = at(n - 1),
+      y1 = at(n),
+      dy = y1 - y0,
+      down = dice(s, floor(n / 2), 8) < 0.35 !== dy < 0 && abs(dy) > 0.02 ? dy < 0 : dice(s, 9) < 0.3,
+      go = f < 1 && abs(dy) > 0.02 ? 1 : 0,
+      X = h.x + x,
+      Z = h.z + z,
+      Y = y + y0 + dy * f,
+      px = show.size(cast.K, X, Y, Z);
+    if (px < 6) return;
+    const r = show.room();
+    if (!r) return;
+    const rig = (h.rigs[m] ??= cast.rig());
+    sp.set(ZERO);
+    sp[P.bend] = go * 0.5 * sin(c.T * 34);
+    sp[P.look] = (dice(s, n, 10) - 0.5) * 0.7;
+    sp[P.side] = 0.4 * sin(c.T * 0.7 + s);
+    // belly to the wall: head up it faces the wall and rears by a right angle, head down it turns its back and tips over
+    rig.solve(sp, down ? yaw + PI : yaw, down ? -PI / 2 : PI / 2, 0, null, r[0], r[1]);
+    Object.assign(A, {
+      x: X,
+      y: Y,
+      z: Z,
+      scale: 0.85 + 0.3 * dice(s, 11),
+      yaw,
+      coat: coat('gecko', s % 2),
+      blink: 0,
+      seed: dice(s, 12),
+      wet: 0,
+      mud: 0,
+      marks: 0,
+      girth: 0,
+      level: undefined,
+      low: 1,
+      lift: 50,
+      gx: 0,
+      gz: 0,
+    });
+    show.add(cast, A, r[2], px, null);
+    stat.bodies++;
+  });
+}
+
+// ---- a frame ----
+const cand = [];
+function herd(h, eye, dt) {
+  const { K } = h;
+  h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
+  const far = K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
+  if (h.d > far) return void (h.beasts && release(h));
+  const seen = K.seen ? K.seen(c.hour, c.x) : true;
+  if (K.air) {
+    if (!seen) return;
+    if (h.id === 'swallow' && h.wires === undefined && h.d < 200) h.wires = land.on ? [] : wires(h.x, h.z, 60);
+    h.show = 1;
+    return flocks.fly(h, c, swarm.fly, swarm.glow);
+  }
+  if (h.id === 'school') return flocks.school(h, c, swarm.swim);
+  if (K.dive) return sea(h);
+  if (!seen && !h.beasts) return;
+  if (K.wall) return h.d < 60 && seen ? climbers(h, dt) : null;
+  if (!h.way) {
+    if (h.tried > 2 || plans <= 0) return;
+    plans--;
+    h.tried = (h.tried || 0) + 1;
+    if (!plan(h, country)) return (h.way = null);
+  }
+  if (!h.way.length) return;
+  wash(h.host ?? h, c.hour);
+  if (h.host) h.wash = 0;
+  h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.6) : h.n }, (_, m) => new Beast(h, m));
+  const slow = h.d > 60 + 30 * K.r ? 3 : 1;
+  for (const b of h.beasts) {
+    if ((tick + b.m) % slow === 0 || !b.here) {
+      c.dt = min(0.1, b.owed || dt);
+      b.owed = 0;
+      b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
+    }
+    b.owed = (b.owed || 0) + dt;
+    stat.live++;
+    if (b.gone && b.d > 6) continue;
+    const px = show.size(b.B, b.x, b.y, b.z, b.scale);
+    if (!px || abs(px) < 5) {
+      if (px > 1.2 && SMALL.has(b.kind)) small(b);
+      continue;
+    }
+    if (abs(px) < 42 && SMALL.has(b.kind)) small(b);
+    else cand.push([abs(px), px, b]);
+  }
+}
+let plans = 0;
+export function init(ctx) {
+  ({ Tr } = ctx);
+  show.init();
+  swarm.init();
+  on = true;
+  // large animals are in the way of people and vehicles
+  play.movers.push((x, z, r, out) => {
+    if (asking) return;
+    for (const b of large) if (abs(b.x - x) < r && abs(b.z - z) < r) out.push(box(b));
+  });
+  play.use('animal', offer);
+  hooks.shift.push((dx, dz) => {
+    for (const q of squares.values())
+      for (const h of q.herds) {
+        h.x += dx;
+        h.z += dz;
+        for (const b of h.beasts ?? []) b.move(dx, dz);
+      }
+    ((c.me.x += dx), (c.me.z += dz), (was.x += dx), (was.z += dz));
+    cars.length = bulbs.length = 0;
+  });
+}
+const large = [];
+const box = (b) => {
+  const [L, W] = b.B.trunk ?? [b.B.size * 0.3, 0.2];
+  return {
+    x: b.x,
+    z: b.z,
+    y0: b.y,
+    y1: b.y + b.B.height * b.scale,
+    yaw: b.yaw,
+    hl: L * b.scale * 1.15,
+    hw: W * b.scale,
+    v: b.v,
+    id: b,
+    beast: true,
+  };
+};
+export function update(dt, eye) {
+  if (!on) return;
+  const t0 = performance.now(),
+    over = eye.y - land.at(eye.x, eye.z);
+  stat.live = stat.bodies = stat.small = 0;
+  tick++;
+  since += dt;
+  c.T = hold.t ?? clock.time();
+  c.hour = E.hour;
+  c.x.rain = weather.now.rain ?? 0;
+  c.x.wet = weather.now.wet ?? 0;
+  const m = clock.date().month;
+  c.cool = m >= 10 || m <= 3;
+  plans = 2;
+  if (over > 1300) {
+    if (squares.size) (squares.forEach((q) => q.herds.forEach(release)), squares.clear());
+    (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
+    return;
+  }
+  if (tick % 20 === 1) (look(eye), sites(eye));
+  meet(dt, eye);
+  show.begin(E.camera);
+  swarm.begin(E.camera);
+  cand.length = 0;
+  for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  cand.sort((a, b) => b[0] - a[0]);
+  for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
+  for (const s of spots ?? []) {
+    if (s.kind === 'bats' && s.d < 3000) flocks.stream(s, c, swarm.fly, phone() ? 900 : 2600);
+    if (s.kind === 'roost' && s.d < 700) flocks.roost(s, c, swarm.fly, phone() ? 700 : 2400);
+  }
+  if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
+    if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
+    flocks.moths(bulbs, c, swarm.fly);
+  }
+  show.end();
+  swarm.end();
+  // whom the traffic has to wait for
+  large.length = 0;
+  for (const [, , b] of cand) if (b.h.K.big && b.d < 160) large.push(b);
+  if (Tr?.sim?.guests) {
+    for (const g of guests.splice(0)) Tr.sim.guests.splice(Tr.sim.guests.indexOf(g), 1);
+    for (const b of large.slice(0, 12)) {
+      const g = { x: b.x, y: -b.z, h: b.y, r: b.B.size * b.scale * 0.4 };
+      guests.push(g);
+      Tr.sim.guests.push(g);
+    }
+  }
+  stat.squares = squares.size;
+  stat.tris = show.stat.tris + swarm.stat.tris;
+  stat.calls = show.stat.calls + swarm.stat.calls;
+  const ms = performance.now() - t0;
+  stat.ms += (ms - stat.ms) * 0.05;
+  stat.most = max(stat.most * 0.995, ms);
+}
+
+// ---- for the others ----
+const NAMES = { pet: ['Stroke', 'ลูบ'], feed: ['Feed', 'ให้อาหาร'], photo: ['Photograph', 'ถ่ายรูป'] };
+const info = (b) => ({
+  id: b.id,
+  kind: b.kind,
+  en: b.B.en,
+  th: b.B.th,
+  x: b.x,
+  y: b.y,
+  z: b.z,
+  d: b.d,
+  can: b.can(),
+  doing: b.act,
+});
+export function near(x, z, r = 12) {
+  const out = [];
+  for (const q of squares.values())
+    for (const h of q.herds)
+      if (h.beasts && h.d < r + 90)
+        for (const b of h.beasts)
+          if (b.here && !b.gone && hypot(b.x - x, b.z - z) < r) out.push({ ...info(b), d: hypot(b.x - x, b.z - z) });
+  return out.sort((a, b) => a.d - b.d);
+}
+const find = (id) => {
+  const [k, i, j, m] = id.split(',');
+  return squares.get(`${i},${j}`)?.herds.find((h) => h.key === `${k},${i},${j}`)?.beasts?.[m];
+};
+export function act(id, what) {
+  const b = find(id);
+  if (!b || !b.can().includes(what)) return false;
+  if (what !== 'photo') b.take(what, c.T);
+  if (b.kind === 'dog' && what === 'pet') say('dog.whine', b, 0.5);
+  play.tell('animal', { what: { feed: 'fed', pet: 'petted', photo: 'met' }[what], ...info(b) });
+  return true;
+}
+// what the "use" key offers next to a tame animal
+function offer(me, far) {
+  const a = near(me.x, me.z, far + 0.6).find((q) => q.can.includes('pet'));
+  if (!a) return null;
+  const [en, th] = NAMES.pet;
+  return {
+    id: 'pet',
+    en: `${en} the ${a.en.toLowerCase()}`,
+    th: th + a.th,
+    d: a.d,
+    go: () => (play.act('pet', 2.4), act(a.id, 'pet')),
+  };
+}
+export const animals = { near, act, stat, squares, hold, names: NAMES };
+play.animals = animals;

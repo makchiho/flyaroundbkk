@@ -102,7 +102,8 @@ export const elephant = {
     if (tag === 3) {
       hair = y > 2.3 ? 1.1 : 0.15;
       over[1] = ss(1.3, 1.5, x) * 0.5;
-      if (Math.hypot(x - 1.375, (y - 2.02) * 1.3) < 0.045 && z > 0.18) return { over: [0, 0, 0.8], hair: 0, wet: 0.3, skin: [0.06, 0.045, 0.038], own: 0.8 };
+      if (Math.hypot(x - 1.375, (y - 2.02) * 1.3) < 0.045 && z > 0.18)
+        return { over: [0, 0, 0.8], hair: 0, wet: 0.3, skin: [0.06, 0.045, 0.038], own: 0.8 };
     }
     if (tag === 5) {
       hair = 0.25;
@@ -152,7 +153,11 @@ export const elephant = {
                 e = on(rim, i / N),
                 top = Math.max(0, 1 - i / N / 0.3), // the upper edge rolls forward and out
                 w = Math.sin(u * 7 + i * 0.9) * 0.018 * u + 0.05 * Math.sin(u * Math.PI) + 0.07 * top * u ** 4;
-              return [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, a[2] + (e[2] - a[2]) * u + w + side * (0.014 - 0.01 * u)];
+              return [
+                a[0] + (e[0] - a[0]) * u,
+                a[1] + (e[1] - a[1]) * u,
+                a[2] + (e[2] - a[2]) * u + w + side * (0.014 - 0.01 * u),
+              ];
             }),
           ),
           { out: side > 0 ? [0.5, 2, -9] : [0.5, 2, 9], flat: true, ties: (i, j) => [['earR', 1 - Math.min(1, (j / C) * 1.1)], ['ear2R', Math.min(1, (j / C) * 1.1)]] }, // prettier-ignore
@@ -164,7 +169,13 @@ export const elephant = {
           ['handR', 0.525, 0.166, [-1.15, -0.6, 0, 0.6, 1.15]],
           ['footR', -0.985, 0.15, [-0.9, -0.3, 0.3, 0.9]],
         ])
-          for (const a of A) F.tied(bone).ball([x + Math.cos(a) * (r - 0.012), 0.05, 0.35 + Math.sin(a) * (r - 0.012)], [0.026, 0.036, 0.034], 7, 5);
+          for (const a of A)
+            F.tied(bone).ball(
+              [x + Math.cos(a) * (r - 0.012), 0.05, 0.35 + Math.sin(a) * (r - 0.012)],
+              [0.026, 0.036, 0.034],
+              7,
+              5,
+            );
       }
     });
   },

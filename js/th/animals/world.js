@@ -42,6 +42,11 @@ export const w = {
   at: (E, N) => land.at(...scene(E, N)),
   waterAt: (E, N) => water(...scene(E, N)),
   kind: (E, N) => kindAt(...scene(E, N)),
+  cover(E, N) {
+    const [x, z] = scene(E, N);
+    if (!land.on) return kindAt(x, z);
+    return land.water(x, z) !== null ? 'water' : NAME[land.kind(x, z)];
+  },
   // how built up it is; the old city has no kinds of land, there it is all town but for the parks
   town(E, N) {
     const k = land.kind(...scene(E, N));
@@ -63,7 +68,8 @@ export const w = {
       y = under(x, z).y;
     if (G.kind === 'asphalt' && !K.where.includes('road')) return false;
     if (G.water !== null && G.water - y > 0.9) return false;
-    if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2) return false;
+    if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2)
+      return false;
     solid.push(x, z, r, y, 0.5, o3);
     return Math.hypot(o3[0] - x, o3[1] - z) < 0.02;
   },
@@ -110,7 +116,7 @@ export const w = {
     b.x = o3[0];
     b.z = o3[1];
   },
-  wet: (x, z) => water(x, z),
+  under: (x, z, y) => under(x, z, y).kind,
 };
 // habitat.js asks for water by country metres, life.js by scene metres
 export const country = { ...w, water: w.waterAt };
@@ -133,7 +139,17 @@ export function wires(x, z, r) {
         nz = (bx - ax) / l,
         sag = 0.45 * (l / 30) ** 2 + 0.1;
       // as js/mod/cables.js strings them, on both sides of the poles
-      for (const q of [-0.4, 1.05]) out.push([ax + nx * q * -1, o[i + 2] + 10.55, az + nz * q * -1, bx + nx * q * -1, o[i + 5] + 10.55, bz + nz * q * -1, sag, l]);
+      for (const q of [-0.4, 1.05])
+        out.push([
+          ax + nx * q * -1,
+          o[i + 2] + 10.55,
+          az + nz * q * -1,
+          bx + nx * q * -1,
+          o[i + 5] + 10.55,
+          bz + nz * q * -1,
+          sag,
+          l,
+        ]);
     }
   }
   return out;

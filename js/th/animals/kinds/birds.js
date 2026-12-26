@@ -25,7 +25,8 @@ export const egret = {
     legsOut: 0.33,
     fur: { n: 1500, len: 0.03, wide: 0.1, lift: 0.05 },
     paint(part, { x, y, z, v }) {
-      if (part === 'head' && x > 0.85 && Math.abs(y + 0.1) < 0.5 && z > 0.12) return { skin: [0.42, 0.4, 0.08], own: ss(0.85, 1.1, x), over: [0, 0, 0], hair: 0 };
+      if (part === 'head' && x > 0.85 && Math.abs(y + 0.1) < 0.5 && z > 0.12)
+        return { skin: [0.42, 0.4, 0.08], own: ss(0.85, 1.1, x), over: [0, 0, 0], hair: 0 };
       if (part === 'head' || part === 'neck') return { over: [0.7, 0, 0], hair: 0.35 };
       return { over: [0.2, 0, 0], hair: part === 'body' && v < -0.3 ? 1.3 : 0.7 };
     },
@@ -62,7 +63,8 @@ export const pigeon = {
     ess: [0, 0.3, 0.3, -0.5],
     fur: { n: 900, len: 0.014, wide: 0.25, lift: 0.05 },
     paint(part, { x, y, z, v }) {
-      if (part === 'head' && x > 0.75 && y > -0.1 && z < 0.4) return { skin: [0.62, 0.6, 0.57], own: ss(0.8, 0.95, x) * ss(0.45, 0.3, z), over: [0, 0, 1], hair: 0 }; // cere
+      if (part === 'head' && x > 0.75 && y > -0.1 && z < 0.4)
+        return { skin: [0.62, 0.6, 0.57], own: ss(0.8, 0.95, x) * ss(0.45, 0.3, z), over: [0, 0, 1], hair: 0 }; // cere
       return { over: [0, 0, part === 'head' ? 0.8 : part === 'neck' ? 1 : 0], hair: 0.6 };
     },
     // two dark bars across the wing, dark tips, a dark band at the end of the tail
@@ -70,13 +72,23 @@ export const pigeon = {
       part === 'tail'
         ? [0, 0, t > 0.78 ? 1 : 0.1]
         : how
-          ? [t > 0.5 && part === 'prim' ? 0.9 : 0.05, 0, (part === 'sec' && t > 0.72 && t < 0.95) || (part === 'cover' && t > 0.8) ? 0.95 : 0]
+          ? [
+              t > 0.5 && part === 'prim' ? 0.9 : 0.05,
+              0,
+              (part === 'sec' && t > 0.72 && t < 0.95) || (part === 'cover' && t > 0.8) ? 0.95 : 0,
+            ]
           : [part === 'prim' ? 0.35 + 0.5 * t : part === 'sec' ? (t > 0.72 ? 0.95 : 0.1) : 0, part === 'under' ? 0.8 : 0, 0],
     also: {
       // green and purple on the neck, changing with the direction it is seen from
       last: `{ float k = vK2 * smoothstep(.16, .185, b.y) * smoothstep(.215, .20, b.y) * step(m, .5), w = dot(N, V);
         a = mix(a, mix(vec3(.05, .22, .12), vec3(.22, .05, .24), smoothstep(.35, .8, w + (nz(b, .05).r) * .3)) * .9, k * .75); gloss = max(gloss, k); rough = mix(rough, .42, k); }`,
-      gait: { top: [9, 9], walk: { duty: 0.6, lift: 0.09, roll: 0.06, bend: 0.05, nod: 0, bob: 0.012 }, long: 0.85, bird: true, jerk: 0.09 },
+      gait: {
+        top: [9, 9],
+        walk: { duty: 0.6, lift: 0.09, roll: 0.06, bend: 0.05, nod: 0, bob: 0.012 },
+        long: 0.85,
+        bird: true,
+        jerk: 0.09,
+      },
     },
   }),
 };
@@ -133,7 +145,8 @@ export const myna = {
     fur: { n: 700, len: 0.012, wide: 0.22, lift: 0.08 },
     paint(part, { x, y, z, v }) {
       // yellow skin round and behind the eye
-      if (part === 'head' && Math.hypot((x - 0.18) * 0.7, y - 0.02) < 0.34 && z > 0.45) return { skin: [0.75, 0.45, 0.03], own: 1, over: [0, 0, 1], hair: 0 };
+      if (part === 'head' && Math.hypot((x - 0.18) * 0.7, y - 0.02) < 0.34 && z > 0.45)
+        return { skin: [0.75, 0.45, 0.03], own: 1, over: [0, 0, 1], hair: 0 };
       if (part === 'head' || part === 'neck') return { over: [0, 0, 0.95], hair: 0.5 };
       return { over: [0, v < -0.35 ? ss(-0.35, -0.8, v) * 0.5 : 0, ss(0.75, 1, x)], hair: 0.6 };
     },
@@ -196,8 +209,16 @@ export const kite = {
   en: 'Brahminy kite',
   th: 'เหยี่ยวแดง',
   ...raptor({
-    paint: (part, { v, u }) => ({ over: [0, part === 'head' || part === 'neck' ? 1 : ss(0.15, 0.4, u) * (v < 0.6 ? 1 : 0.6), 0], hair: 0.8, skin: null }),
-    feathers: (part, i, t, how) => [part === 'under' ? 1 : 0, 0, part === 'prim' && !how ? ss(0.4, 0.6, t) : how && part === 'prim' ? ss(0.8, 1, t) : 0],
+    paint: (part, { v, u }) => ({
+      over: [0, part === 'head' || part === 'neck' ? 1 : ss(0.15, 0.4, u) * (v < 0.6 ? 1 : 0.6), 0],
+      hair: 0.8,
+      skin: null,
+    }),
+    feathers: (part, i, t, how) => [
+      part === 'under' ? 1 : 0,
+      0,
+      part === 'prim' && !how ? ss(0.4, 0.6, t) : how && part === 'prim' ? ss(0.8, 1, t) : 0,
+    ],
   }),
 };
 export const seaeagle = {
@@ -219,7 +240,12 @@ export const seaeagle = {
     tail: { long: 0.2, wide: 0.5, n: 12, vane: 0.3, fork: -0.4 },
     fur: { n: 1700, len: 0.03, wide: 0.24, lift: 0.05 },
     paint: (part, { v, u }) => ({ over: [0, part === 'body' ? ss(0.5, 0.1, v + (u > 0.4 ? -0.4 : 0)) : 1, 0], hair: 0.8 }),
-    feathers: (part, i, t, how) => (part === 'under' ? [0, 1, 0] : part === 'tail' ? [0, t > 0.5 ? 1 : 0, 0.6] : [0.2, 0, part === 'prim' || part === 'sec' ? 0.8 : 0]),
+    feathers: (part, i, t, how) =>
+      part === 'under'
+        ? [0, 1, 0]
+        : part === 'tail'
+          ? [0, t > 0.5 ? 1 : 0, 0.6]
+          : [0.2, 0, part === 'prim' || part === 'sec' ? 0.8 : 0],
   }),
 };
 export const hornbill = {
@@ -235,7 +261,18 @@ export const hornbill = {
     neck: [[0.14, 0.42, 0.058], [0.165, 0.465, 0.043], [0.17, 0.505, 0.037]], // prettier-ignore
     head: [0.195, 0.545, 0.038],
     skull: [1.25, 0.98, 0.86],
-    bill: { at: [0.232, 0.54], long: 0.2, r: 0.026, drop: 0.24, colour: [0.75, 0.5, 0.12], lower: [0.72, 0.58, 0.3], high: 1.1, flat: 0.62, blunt: 1.7, gape: 0.42 },
+    bill: {
+      at: [0.232, 0.54],
+      long: 0.2,
+      r: 0.026,
+      drop: 0.24,
+      colour: [0.75, 0.5, 0.12],
+      lower: [0.72, 0.58, 0.3],
+      high: 1.1,
+      flat: 0.62,
+      blunt: 1.7,
+      gape: 0.42,
+    },
     eye: { r: 0.0085, at: [0.42, 0.05, 0.72], colour: [0.6, 0.06, 0.03] },
     leg: { hip: [0.0, 0.2, 0.046], knee: [0.06, 0.16, 0.055], hock: [-0.015, 0.085, 0.045], foot: [0.015, 0.014, 0.045], toe: 0.06, r: 0.0095, bare: 0.8, thigh: 0.032, colour: [0.1, 0.1, 0.09], stout: 0.85 }, // prettier-ignore
     wing: { arm: 0.17, fore: 0.22, hand: 0.14, chord: 0.33, long: 0.36, prim: 10, sec: 12, fan: 1.2, folded: 0.5, shape: [0.72, 0.88, 0.98, 1, 0.86], slim: 2.0, taper: 0.6, high: 0.3 }, // prettier-ignore
@@ -270,7 +307,16 @@ const comb = (F, H, big) => {
       }),
       { out: [hx, hy, -s * 9], flat: true },
     );
-  F.pair(() => F.tied('jaw').ink([0.5, 0.025, 0.02], 0).ball([hx + hr * 0.95, hy - hr * (0.75 + 0.3 * big), hr * 0.22], [hr * 0.28, hr * 0.42 * big, hr * 0.14], F.fine ? 5 : 8, F.fine ? 4 : 6));
+  F.pair(() =>
+    F.tied('jaw')
+      .ink([0.5, 0.025, 0.02], 0)
+      .ball(
+        [hx + hr * 0.95, hy - hr * (0.75 + 0.3 * big), hr * 0.22],
+        [hr * 0.28, hr * 0.42 * big, hr * 0.14],
+        F.fine ? 5 : 8,
+        F.fine ? 4 : 6,
+      ),
+  );
 };
 const fowl = (S) =>
   bird({
@@ -319,18 +365,35 @@ export const rooster = {
     leg: { hip: [0, 0.225, 0.037], knee: [0.05, 0.18, 0.046], hock: [-0.022, 0.108, 0.038], foot: [0.004, 0.0095, 0.038], toe: 0.058, r: 0.007, bare: 0.72, thigh: 0.03, colour: [0.5, 0.4, 0.12], stout: 0.75 }, // prettier-ignore
     tail: { long: 0.13, wide: 0.14, n: 10, vane: 0.3, rise: 0.55, y: 0.028 },
     paint: (part, { x, y, z, v, u }) => (part === 'head' && face(x, y, z) ? { skin: [0.5, 0.045, 0.035], own: 0.9, over: [1, 0, 0], hair: 0.1 } : { over: [part === 'neck' || part === 'head' ? 1 : ss(-0.2, -0.5, u) * ss(0.2, 0.6, v), 0, part === 'body' && v < 0.2 ? 1 : 0], hair: part === 'neck' ? 1.5 : 0.8 }), // prettier-ignore
-    feathers: (part, i, t, how) => (part === 'tail' ? [0, 0, 1] : part === 'cover' ? [0.35, 0, 0] : part === 'sec' ? [0.1, 0, t > 0.6 ? 0.9 : 0.2] : [0.3, 0, 0.5]),
+    feathers: (part, i, t, how) =>
+      part === 'tail'
+        ? [0, 0, 1]
+        : part === 'cover'
+          ? [0.35, 0, 0]
+          : part === 'sec'
+            ? [0.1, 0, t > 0.6 ? 0.9 : 0.2]
+            : [0.3, 0, 0.5],
     extras(F, H) {
       comb(F, H, 0.95);
       // sickle feathers in a high arc, falling behind
       const n = [7, 5, 3][F.fine];
-      for (const [k, l, w, up] of [[0, 0.3, 0.02, 1], [1, 0.27, 0.019, 0.85], [-1, 0.27, 0.019, 0.85], [2, 0.22, 0.017, 0.6], [-2, 0.22, 0.017, 0.6], [3, 0.17, 0.015, 0.35], [-3, 0.17, 0.015, 0.35]]) {
+      for (const [k, l, w, up] of [
+        [0, 0.3, 0.02, 1],
+        [1, 0.27, 0.019, 0.85],
+        [-1, 0.27, 0.019, 0.85],
+        [2, 0.22, 0.017, 0.6],
+        [-2, 0.22, 0.017, 0.6],
+        [3, 0.17, 0.015, 0.35],
+        [-3, 0.17, 0.015, 0.35],
+      ]) {
         const P = Array.from({ length: n + 1 }, (_, i) => {
             const t = i / n,
               c = H.T([-0.115 - l * (0.25 * t + 0.62 * t * t), 0.03 + l * up * (1.35 * t - 1.25 * t * t), k * 0.006 + k * 0.012 * t]);
             return [-1, 0, 1].map((j) => [c[0] - j * w * 0.5 * Math.sin(Math.PI * Math.min(1, t + 0.18)) * (1 - t), c[1] + j * w * 0.8 * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.12)), c[2] + (j ? -0.004 * Math.sign(k || 1) : 0)]);
           }); // prettier-ignore
-        F.tied('tail1').coat([0, 0, 1], 6).sheet(P, { out: H.T([-0.2, 0.1, k >= 0 ? -9 : 9]), flat: true, uv: (i, j) => [j - 1, i / n] });
+        F.tied('tail1')
+          .coat([0, 0, 1], 6)
+          .sheet(P, { out: H.T([-0.2, 0.1, k >= 0 ? -9 : 9]), flat: true, uv: (i, j) => [j - 1, i / n] });
       }
     },
     poses: { crow: { pitch: 0.35, neck: 0.55, nod: 0.45, jaw: 0.45, coil: -0.2, flap: 0 } },

@@ -107,18 +107,25 @@ export const buffalo = {
       over[2] = ss(0.2, 0.13, y) * 0.6;
       flow = [-0.1, -1, 0];
     }
-    if (tag === 10) return y < 0.075 ? { skin: [0.03, 0.026, 0.022], hair: 0, over } : { over: [0, 0, 0.7], hair: 0.3, flow: [0, -1, 0] };
+    if (tag === 10)
+      return y < 0.075 ? { skin: [0.03, 0.026, 0.022], hair: 0, over } : { over: [0, 0, 0.7], hair: 0.3, flow: [0, -1, 0] };
     if (tag === 3) {
       flow = [1, -0.4, 0];
       over[2] = ss(1.2, 1.38, x) * 0.7;
       over[1] = ss(0.05, 0.0, Math.abs(Math.hypot((x - 1.15) * 0.8, y - 1.12) - 0.055)) * 0.35 * (z > 0.05 ? 1 : 0);
       hair = 0.5;
       if (x < 1.05 && n[1] > 0.4) hair = 0.7;
-      if (Math.hypot(x - 1.15, (y - 1.118) * 1.3) < 0.032 && z > 0.08) return { skin: [0.02, 0.016, 0.014], hair: 0, over: [0, 0, 1] };
+      if (Math.hypot(x - 1.15, (y - 1.118) * 1.3) < 0.032 && z > 0.08)
+        return { skin: [0.02, 0.016, 0.014], hair: 0, over: [0, 0, 1] };
     }
     if (tag === 4 || (tag === 5 && x > 1.36)) {
       const lip = ss(0.93, 0.905, y) * (n[1] < 0.2 ? 1 : 0);
-      return { skin: [0.035 + 0.12 * lip, 0.03 + 0.1 * lip, 0.03 + 0.095 * lip], wet: n[0] > 0.2 ? 0.9 : 0.4, hair: 0.05, over: [0, 0, 0.8] };
+      return {
+        skin: [0.035 + 0.12 * lip, 0.03 + 0.1 * lip, 0.03 + 0.095 * lip],
+        wet: n[0] > 0.2 ? 0.9 : 0.4,
+        hair: 0.05,
+        over: [0, 0, 0.8],
+      };
     }
     if (tag === 5) over[1] = 0.5 * ss(0.2, -0.5, n[1]);
     if (tag === 2) hair = n[1] > 0.6 ? 0.6 : 0.3;
@@ -176,7 +183,10 @@ export const buffalo = {
 export function hoof(b, bone, x, z, s, tag = 10) {
   b.egg(bone, [x + 0.004 * s, 0.115 * s, z], [0.05 * s, 0.05 * s, 0.052 * s], [0, 0], { k: 0.03 * s, tag });
   for (const q of [-1, 1]) {
-    b.egg(bone, [x + 0.03 * s, 0.045 * s, z + q * 0.033 * s], [0.068 * s, 0.046 * s, 0.031 * s], [-q * 0.12, -0.18], { k: 0.012 * s, tag });
+    b.egg(bone, [x + 0.03 * s, 0.045 * s, z + q * 0.033 * s], [0.068 * s, 0.046 * s, 0.031 * s], [-q * 0.12, -0.18], {
+      k: 0.012 * s,
+      tag,
+    });
     b.egg(bone, [x - 0.052 * s, 0.09 * s, z + q * 0.024 * s], [0.02 * s, 0.026 * s, 0.015 * s], [0, 0], { k: 0.012 * s, tag }); // dew claws
   }
 }

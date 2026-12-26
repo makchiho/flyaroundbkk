@@ -37,14 +37,33 @@ const T = {
 export const TEMPER = T;
 // which body a member of a herd has
 const bodyOf = (h, m) =>
-  h.id === 'hen' ? (m === 0 ? 'hen' : m === 1 && dice(h.seed, 51) < 0.6 ? 'rooster' : 'chick') : h.id === 'deer' && m === 0 && h.n > 2 ? 'stag' : h.id;
+  h.id === 'hen'
+    ? m === 0
+      ? 'hen'
+      : m === 1 && dice(h.seed, 51) < 0.6
+        ? 'rooster'
+        : 'chick'
+    : h.id === 'deer' && m === 0 && h.n > 2
+      ? 'stag'
+      : h.id;
 const poses = new Map(); // kind -> { name: numbers }
 const poseOf = (K, name) => {
   let L = poses.get(K);
   if (!L) poses.set(K, (L = {}));
   return (L[name] ??= posture(K.poses?.[name] ?? ALIKE[name]?.map((q) => K.poses?.[q]).find(Boolean) ?? K.poses?.stand ?? {}));
 };
-const ALIKE = { lie: ['sleep', 'loaf'], sleep: ['lie', 'loaf'], roost: ['brood', 'rest'], soak: ['swim', 'lie'], bask: ['stand'], eat: ['graze'], peck: ['hunt'], rest: ['stand'], alarm: ['look'], sit: ['stand'] };
+const ALIKE = {
+  lie: ['sleep', 'loaf'],
+  sleep: ['lie', 'loaf'],
+  roost: ['brood', 'rest'],
+  soak: ['swim', 'lie'],
+  bask: ['stand'],
+  eat: ['graze'],
+  peck: ['hunt'],
+  rest: ['stand'],
+  alarm: ['look'],
+  sit: ['stand'],
+};
 const LOW = new Set(['sleep', 'lie', 'sit', 'loaf', 'scratch', 'soak', 'bask', 'roost']);
 
 export class Beast {
@@ -64,9 +83,19 @@ export class Beast {
     if (['buffalo', 'elephant', 'gibbon', 'deer'].includes(h.id)) this.set = d(62) < 0.8 ? 0 : this.set;
     this.seed = d(63);
     this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12);
-    this.marks = this.kind === 'dog' ? [0, 0, 0, 0, 1, 2][this.set] : this.kind === 'cat' ? [1, 0.8, 2, 0, 0, 0][this.set] ?? 0 : this.kind === 'elephant' ? d(65) : 0;
+    this.marks =
+      this.kind === 'dog'
+        ? [0, 0, 0, 0, 1, 2][this.set]
+        : this.kind === 'cat'
+          ? ([1, 0.8, 2, 0, 0, 0][this.set] ?? 0)
+          : this.kind === 'elephant'
+            ? d(65)
+            : 0;
     // ears: up, half folded, or one of each
-    this.tips = this.kind === 'dog' ? [d(66), d(67)].map((q, i) => ((i ? d(68) < 0.25 : false) ? q : d(66)) < 0.5 ? 0 : 0.9 + 0.6 * q) : null;
+    this.tips =
+      this.kind === 'dog'
+        ? [d(66), d(67)].map((q, i) => (((i ? d(68) < 0.25 : false) ? q : d(66)) < 0.5 ? 0 : 0.9 + 0.6 * q))
+        : null;
     this.mud = h.id === 'buffalo' ? 0.25 + 0.6 * d(69) : h.id === 'elephant' ? 0.3 * d(69) : 0;
     this.wet = 0;
     this.x = this.y = this.z = this.yaw = this.v = this.w = 0;
@@ -108,7 +137,14 @@ export class Beast {
     where(h, this.m, c.T, c.hour, c.x, I);
     const [tx, tz] = w.scene(I.E, I.N);
     this.gone = I.gone;
-    if (!this.here || hypot(tx - this.x, tz - this.z) > (K.flies ? 160 : 45)) return this.place(tx, tz, I, w);
+    // back in its place at once only where nobody sees it
+    const off = hypot(tx - this.x, tz - this.z);
+    if (
+      !this.here ||
+      off > 400 ||
+      (off > 45 && !K.flies && hypot(me.x - this.x, me.z - this.z) > 90 && hypot(me.x - tx, me.z - tz) > 90)
+    )
+      return this.place(tx, tz, I, w);
     if (K.flies) return this.bird(c, tx, tz, far);
     const now = c.T,
       dx = me.x - this.x,
@@ -132,8 +168,11 @@ export class Beast {
       if (d < 5 && me.still > 0.8 && c.calm) ((this.mode = 'greet'), (this.till = now + 5));
       else if (this.seed < 0.45) {
         // some cannot let a scooter pass without a word
-        const q = c.cars.find((q) => abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10);
-        if (q && now > (this.quiet || 0)) ((this.mode = 'chase'), (this.till = now + 2.2 + 2 * this.seed), (this.car = q), (this.quiet = now + 45));
+        const q = c.cars.find(
+          (q) => abs(q.v || 0) > 3.5 && abs(q.v) < 16 && q.hl < 1.5 && hypot(q.x - this.x, q.z - this.z) < 10,
+        );
+        if (q && now > (this.quiet || 0))
+          ((this.mode = 'chase'), (this.till = now + 2.2 + 2 * this.seed), (this.car = q), (this.quiet = now + 45));
       }
     }
     if (this.mode !== 'calm' && now > this.till) {
@@ -158,7 +197,8 @@ export class Beast {
       gz = this.car.z;
       want = min(t.run, max(0, hypot(gx - this.x, gz - this.z) - 2.6) * 1.5);
       act = 'bark';
-      if (now > (this.yap || 0)) (c.say('dog.bark', this, 1), (this.yap = now + 0.35 + 0.5 * dice(s, floor(now * 7))), (this.jaw = 1));
+      if (now > (this.yap || 0))
+        (c.say('dog.bark', this, 1), (this.yap = now + 0.35 + 0.5 * dice(s, floor(now * 7))), (this.jaw = 1));
     } else if (this.mode === 'greet' || this.mode === 'alarm') {
       ((gx = this.x), (gz = this.z), (face = atan2(-dz, dx)));
       act = this.mode === 'alarm' ? 'alarm' : 'beg';
@@ -199,7 +239,13 @@ export class Beast {
     this.up = LOW.has(I.act) ? 1 : 0;
     this.act = I.act;
     this.p.set(poseOf(this.B, I.act === 'go' ? 'stand' : I.act));
-    this.body?.feet?.put(x / this.scale, this.y / this.scale, z / this.scale, this.yaw, (a, b) => w.ground(a * this.scale, b * this.scale) / this.scale);
+    this.body?.feet?.put(
+      x / this.scale,
+      this.y / this.scale,
+      z / this.scale,
+      this.yaw,
+      (a, b) => w.ground(a * this.scale, b * this.scale) / this.scale,
+    );
   }
   // a vehicle that would reach it within two seconds: the place to leap to, away from its path
   danger(cars) {
@@ -250,7 +296,7 @@ export class Beast {
       if (face !== null) to = face;
     }
     const e = turnTo(to - this.yaw),
-      most = t.turn * (want ? 1 : 0.55) * (this.up > 0.3 ? 0 : 1),
+      most = t.turn * (this.mode !== 'calm' ? 1 : want ? 0.5 : 0.28) * (this.up > 0.3 ? 0 : 1),
       wv = cl(e * 4, -most, most);
     this.w += (wv - this.w) * min(1, dt * 8);
     this.yaw = turnTo(this.yaw + this.w * dt);
@@ -286,8 +332,22 @@ export class Beast {
       const c1 = cos(this.yaw) * L,
         s1 = sin(this.yaw) * L,
         k = min(1, dt * 6);
-      this.slope += (cl(atan2(w.ground(this.x + c1, this.z - s1, this.y) - w.ground(this.x - c1, this.z + s1, this.y), 2 * L), -0.6, 0.6) - this.slope) * k;
-      this.lean += (cl(atan2(w.ground(this.x + s1 * 0.4, this.z + c1 * 0.4, this.y) - w.ground(this.x - s1 * 0.4, this.z - c1 * 0.4, this.y), 0.8 * L), -0.4, 0.4) * -0.6 - this.lean) * k;
+      this.slope +=
+        (cl(atan2(w.ground(this.x + c1, this.z - s1, this.y) - w.ground(this.x - c1, this.z + s1, this.y), 2 * L), -0.6, 0.6) -
+          this.slope) *
+        k;
+      this.lean +=
+        (cl(
+          atan2(
+            w.ground(this.x + s1 * 0.4, this.z + c1 * 0.4, this.y) - w.ground(this.x - s1 * 0.4, this.z - c1 * 0.4, this.y),
+            0.8 * L,
+          ),
+          -0.4,
+          0.4,
+        ) *
+          -0.6 -
+          this.lean) *
+        k;
     } else this.slope = this.lean = 0;
   }
   // frogs go by leaps with a rest in between
@@ -306,39 +366,65 @@ export class Beast {
     const n = floor(c.T / 4);
     if (n === this.last) return;
     this.last = n;
-    if (dice(this.s, 77, n) < (V[1] * 4) / 3600 / (this.kind === 'chick' ? 3 : 1)) (c.say(this.kind === 'rooster' ? 'bird.rooster' : V[0], this, 0.9), (this.jaw = 1));
+    if (dice(this.s, 77, n) < (V[1] * 4) / 3600 / (this.kind === 'chick' ? 3 : 1))
+      (c.say(this.kind === 'rooster' ? 'bird.rooster' : V[0], this, 0.9), (this.jaw = 1));
   }
   // ---- posture: the one that belongs to what it does, and on it everything that is never still ----
   pose(c, act, far) {
     const { B, p, q, t } = this,
       { dt, T: now } = c,
-      name = act === 'go' ? (this.swims ? 'swim' : 'stand') : this.swims && act !== 'soak' ? 'swim' : act === 'eats' ? (B.poses?.eat ? 'eat' : 'sniff') : act,
+      name =
+        act === 'go'
+          ? this.swims
+            ? 'swim'
+            : 'stand'
+          : this.swims && act !== 'soak'
+            ? 'swim'
+            : act === 'eats'
+              ? B.poses?.eat
+                ? 'eat'
+                : 'sniff'
+              : act,
       goal = poseOf(B, B.poses?.[name] || ALIKE[name] ? name : 'stand'),
       low = LOW.has(act) || this.up > 0.2,
       k = 1 - exp(-dt * (this.mode === 'dodge' || this.mode === 'flee' ? 9 : low ? 1.5 : 3.2));
     if (this.fresh) (p.set(goal), (this.fresh = false));
     else blend(p, p, goal, k);
-    if (far) return;
     q.set(p);
+    if (far) return;
     const calm = act === 'sleep' ? 0.35 : 1,
       br = sin(now * (1.1 / B.height ** 0.25) * 2 + this.s);
     q[P.arch] += 0.012 * br;
     // the head turns to whoever is near, or here and there
-    if (now > this.nextLook) ((this.gaze = act === 'sleep' ? 0 : (dice(this.s, 80, floor(now)) - 0.5) * 1.5), (this.nextLook = now + 1.5 + 4 * dice(this.s, 81, floor(now))));
+    if (now > this.nextLook)
+      ((this.gaze = act === 'sleep' ? 0 : (dice(this.s, 80, floor(now)) - 0.5) * 1.5),
+        (this.nextLook = now + 1.5 + 4 * dice(this.s, 81, floor(now))));
     const me = c.me,
       watch = act !== 'sleep' && act !== 'graze' && act !== 'peck' && this.d < max(7, t.shy[1] * 1.6);
-    const at = watch ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2) : this.v > 0.3 ? this.gaze * 0.3 : this.gaze;
+    const at = watch
+      ? cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.2, 1.2)
+      : this.v > 0.3
+        ? this.gaze * 0.3
+        : this.gaze;
     this.look += (at - this.look) * min(1, dt * (watch ? 4 : 2.2));
     q[P.look] += this.look * calm;
     // eyelids
-    this.blink = act === 'sleep' || act === 'roost' ? 1 : now % (3.1 + this.seed * 3) < 0.13 ? 1 : act === 'lie' && this.seed > 0.5 ? 0.55 : 0;
+    this.blink =
+      act === 'sleep' || act === 'roost'
+        ? 1
+        : now % (3.1 + this.seed * 3) < 0.13
+          ? 1
+          : act === 'lie' && this.seed > 0.5
+            ? 0.55
+            : 0;
     this.jaw = max(0, (this.jaw || 0) - dt * 4);
     q[P.jaw] += 0.4 * this.jaw;
     q[P.ear] += 0.5 * max(0, sin(now * 0.9 + this.s) - 0.93) * 14 * (this.kind === 'elephant' ? 0.05 : 1);
     this.beat += dt;
     const id = this.h.id;
     if (id === 'dog') {
-      const glad = this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0;
+      const glad =
+        this.mode === 'greet' || this.mode === 'come' || this.mode === 'eat' ? 1 : act === 'stand' && this.d < 9 ? 0.35 : 0;
       this.glad = (this.glad || 0) + (glad - (this.glad || 0)) * min(1, dt * 4);
       q[P.side] += this.glad * 0.75 * sin(now * 19);
       q[P.bend] += this.glad * 0.09 * sin(now * 19 + 0.6);
@@ -347,7 +433,10 @@ export class Beast {
       if (act === 'sniff') q[P.nod] += 0.08 * sin(now * 9);
     } else if (B.id === 'buffalo' || B.id === 'cow' || B.id === 'deer' || B.id === 'stag') {
       q[P.side] += 0.55 * sin(now * 2.4 + this.s) * max(0, sin(now * 0.37 + this.s));
-      if (act === 'graze') ((q[P.look] += 0.25 * sin(now * 0.45 + this.s)), (q[P.jaw] += 0.1 * max(0, sin(now * 8))), (q[P.nod] += 0.07 * max(0, sin(now * 1.7))));
+      if (act === 'graze')
+        ((q[P.look] += 0.25 * sin(now * 0.45 + this.s)),
+          (q[P.jaw] += 0.1 * max(0, sin(now * 8))),
+          (q[P.nod] += 0.07 * max(0, sin(now * 1.7))));
       else if (act !== 'go') q[P.jaw] += 0.09 * max(0, sin(now * 6 + this.s)); // chews the cud
     } else if (id === 'elephant') {
       q[P.ear] += 0.2 + 0.22 * sin(now * 1.5 + this.s);
@@ -363,15 +452,32 @@ export class Beast {
       }
     } else if (id === 'macaque' && (act === 'eat' || act === 'eats')) q[P.jaw] += 0.12 * max(0, sin(now * 11));
     else if (id === 'cat') ((q[P.side] += 0.3 * sin(now * 0.7 + this.s)), (q[P.wave] = 0.12), (q[P.beat] = now * 1.3));
-    else if (id === 'monitor') ((q[P.wave] = this.swims ? 0.42 : 0.12 * cl(this.v)), (q[P.beat] = this.beat * (this.swims ? 5 : 4)));
+    else if (id === 'monitor')
+      ((q[P.wave] = this.swims ? 0.42 : 0.12 * cl(this.v)), (q[P.beat] = this.beat * (this.swims ? 5 : 4)));
     else if (id === 'hen') this.pecks(q, act, now);
-    else if (id === 'snake') ((this.crawl = (this.crawl || this.seed * 6) + (this.v * dt) / this.scale / 0.114), (q[P.beat] = this.crawl), (q[P.wave] = 1), (q[P.open] = this.mode === 'alarm' || (this.d < 4 && this.v < 0.1) ? 1 : 0));
-    else if (id === 'crab') ((this.crawl = (this.crawl || 0) + this.v * dt * 130), (q[P.beat] = this.crawl), (q[P.wave] = cl(this.v * 4)), (q[P.flap] = act === 'threat' ? 0.6 + 0.4 * sin(now * 2.2 + this.s) : 0));
-    else if (id === 'frog') ((q[P.beat] = now * 9), (q[P.wave] = 1), (q[P.open] = this.open || 0), (q[P.pitch] = 0.35 * (this.open || 0)), (q[P.y] = (this.open || 0) * 2.2));
+    else if (id === 'snake')
+      ((this.crawl = (this.crawl || this.seed * 6) + (this.v * dt) / this.scale / 0.114),
+        (q[P.beat] = this.crawl),
+        (q[P.wave] = 1),
+        (q[P.open] = this.mode === 'alarm' || (this.d < 4 && this.v < 0.1) ? 1 : 0));
+    else if (id === 'crab')
+      ((this.crawl = (this.crawl || 0) + this.v * dt * 130),
+        (q[P.beat] = this.crawl),
+        (q[P.wave] = cl(this.v * 4)),
+        (q[P.flap] = act === 'threat' ? 0.6 + 0.4 * sin(now * 2.2 + this.s) : 0));
+    else if (id === 'frog')
+      ((q[P.beat] = now * 9),
+        (q[P.wave] = 1),
+        (q[P.open] = this.open || 0),
+        (q[P.pitch] = 0.35 * (this.open || 0)),
+        (q[P.y] = (this.open || 0) * 2.2));
     else if (id === 'gibbon') {
       const go = cl(this.v / 1.5);
       this.crawl = (this.crawl || 0) + (this.v * dt * PI) / 1.5;
-      ((q[P.beat] = this.crawl), (q[P.wave] = act === 'hang' ? 0.2 : go), (q[P.open] = act === 'hang' || go > 0.1 ? 0 : 1), (q[P.y] = go * -0.1 * abs(cos(this.crawl))));
+      ((q[P.beat] = this.crawl),
+        (q[P.wave] = act === 'hang' ? 0.2 : go),
+        (q[P.open] = act === 'hang' || go > 0.1 ? 0 : 1),
+        (q[P.y] = go * -0.1 * abs(cos(this.crawl))));
     }
     if (B.poses?.alarm && act === 'alarm') q[P.ear] += 0.08 * sin(now * 7);
   }
@@ -410,17 +516,24 @@ export class Beast {
         ((S.ox = S.x), (S.oz = S.z), (S.x += cos(a) * far_), (S.z += sin(a) * far_), (S.t = now));
         if (hypot(S.x, S.z) > 90) S.x = S.z = 0;
         c.say('bird.flap', this, 1.3);
-      } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40) ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
+      } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40)
+        ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
     }
     const u = cl((now - S.t - this.seed * 0.7) / (3.2 + this.seed * 1.2)),
       e = u * u * (3 - 2 * u),
       sx = S.ox + (S.x - S.ox) * e,
       sz = S.oz + (S.z - S.oz) * e,
-      fly = I.air >= 0 || u < 1;
-    let x = tx + sx,
-      z = tz + sz,
+      x0 = tx + sx,
+      z0 = tz + sz;
+    let x = x0,
+      z = z0,
       y = w.ground(x, z, this.y) + (I.h || 0);
-    if (u < 1) ((y += sin(PI * u) * (4 + 4 * this.seed)), (x += sin(TAU * u) * 3 * (this.seed - 0.5)), (z += sin(TAU * u) * 3 * (this.seed - 0.3)));
+    // it flies until it has really come down
+    const fly = I.air >= 0 || u < 1 || (this.act === 'fly' && hypot(x - this.x, y - this.y, z - this.z) > 0.12);
+    if (u < 1)
+      ((y += sin(PI * u) * (4 + 4 * this.seed)),
+        (x += sin(TAU * u) * 3 * (this.seed - 0.5)),
+        (z += sin(TAU * u) * 3 * (this.seed - 0.3)));
     const wet = w.water(x, z);
     if (wet !== null && !fly) y = K.wade ? max(y, wet - 0.16 * this.scale) : max(y, wet);
     if (fly) {
@@ -446,7 +559,15 @@ export class Beast {
         dz = z - this.z,
         d = hypot(dx, dz),
         v = d > 0.08 ? min(d * 2, K.v * 1.6) : 0;
-      if (!this.walks) ((this.walks = true), this.body?.feet?.put(this.x / this.scale, this.y / this.scale, this.z / this.scale, this.yaw, (a, b) => w.ground(a * this.scale, b * this.scale, y) / this.scale));
+      if (!this.walks)
+        ((this.walks = true),
+          this.body?.feet?.put(
+            this.x / this.scale,
+            this.y / this.scale,
+            this.z / this.scale,
+            this.yaw,
+            (a, b) => w.ground(a * this.scale, b * this.scale, y) / this.scale,
+          ));
       const to = v ? atan2(-dz, dx) : I.yaw,
         e = turnTo(to - this.yaw);
       this.w = cl(e * 5, -5, 5);
@@ -465,7 +586,6 @@ export class Beast {
     const glide = this.kind === 'egret' ? 0 : sin(now * 1.7 + this.s) > 0.55 && (this.rise || 0) < 0.1 ? 1 : 0;
     this.glide = (this.glide || 0) + (glide - (this.glide || 0)) * min(1, dt * 7);
     this.flap = sin(this.beat) * (1 - this.glide) * (this.kind === 'egret' ? 0.55 : 0.85) + 0.12 + 0.12 * this.glide;
-    if (far) return;
     const { p, q, B } = this,
       goal = poseOf(B, fly ? 'fly' : B.poses?.[this.act] || ALIKE[this.act] ? this.act : 'stand');
     if (this.fresh) (p.set(goal), (this.fresh = false));
@@ -480,7 +600,8 @@ export class Beast {
     } else {
       q[P.open] = this.air > 0.2 ? this.air : 0;
       if (this.v < 0.05) this.pecks(q, this.act, now);
-      if (this.d < 9 && this.act === 'stand') q[P.look] += cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.1, 1.1);
+      if (this.d < 9 && this.act === 'stand')
+        q[P.look] += cl(turnTo(atan2(-(me.z - this.z), me.x - this.x) - this.yaw), -1.1, 1.1);
       // heads that go to and fro with each step
       if (this.v > 0.05) q[P.x] += 0;
     }
@@ -489,7 +610,9 @@ export class Beast {
   // ---- what a player may do with it ----
   can() {
     const { t } = this;
-    return t.can.filter((k) => (k === 'photo' ? this.d < 25 : k === 'pet' ? this.d < 2.2 + this.B.size * 0.5 && this.mode !== 'flee' : this.d < 12));
+    return t.can.filter((k) =>
+      k === 'photo' ? this.d < 25 : k === 'pet' ? this.d < 2.2 + this.B.size * 0.5 && this.mode !== 'flee' : this.d < 12,
+    );
   }
   take(what, now) {
     if (what === 'feed') {

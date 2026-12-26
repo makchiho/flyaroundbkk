@@ -106,7 +106,11 @@ export const goat = {
       b.rod('jaw', at(0.62, -0.26), at(0.6, -0.72), 0.012, 0.003, { k: 0.01, tag: 5 }); // beard
     },
     paint(part, { x, y, n, u, v }) {
-      const over = [ss(0.86, 0.96, y) * ss(0.6, 0.95, n[1]) * (part === 'body' ? 1 : 0), ss(0.55, 0.45, y) * ss(0, -0.8, n[1]) * (part === 'body' ? 1 : 0), 0];
+      const over = [
+        ss(0.86, 0.96, y) * ss(0.6, 0.95, n[1]) * (part === 'body' ? 1 : 0),
+        ss(0.55, 0.45, y) * ss(0, -0.8, n[1]) * (part === 'body' ? 1 : 0),
+        0,
+      ];
       let hair = part === 'body' || part === 'neck' ? 0.9 : 0.45;
       if (part === 'fore' || part === 'hind') over[2] = ss(0.35, 0.2, y) * 0.9;
       if (part === 'foot') return y < 0.055 ? { skin: [0.04, 0.032, 0.026], hair: 0, over } : { over: [0, 0, 0.8], hair: 0.4 };
@@ -155,7 +159,8 @@ export const deer = {
     paint(part, { x, y, n, u, v }) {
       const over = [0, 0, 0];
       let hair = 0.7;
-      if (part === 'body') ((over[0] = ss(0.85, 0.98, y) * 0.6), (over[1] = ss(0.65, 0.55, y) * ss(0, -0.8, n[1]) + ss(0.08, 0, x) * 0.5));
+      if (part === 'body')
+        ((over[0] = ss(0.85, 0.98, y) * 0.6), (over[1] = ss(0.65, 0.55, y) * ss(0, -0.8, n[1]) + ss(0.08, 0, x) * 0.5));
       if (part === 'neck') ((hair = 1.5), (over[0] = 0.7));
       if (part === 'fore' || part === 'hind') over[1] = ss(0.35, 0.2, y) * 0.55;
       if (part === 'foot') return y < 0.045 ? { skin: [0.025, 0.02, 0.018], hair: 0, over } : { over: [0, 0.4, 0.3], hair: 0.4 };
@@ -183,7 +188,14 @@ export const stag = {
     F.pair(() => {
       F.tied('head').ink([0.2, 0.145, 0.095], 2);
       const T = (...P) => F.tube(P, [8, 5, 3][F.fine], { up: [1, 0, 0.01] });
-      T([0.765, 1.565, 0.045, 0.024], [0.71, 1.64, 0.08, 0.019], [0.64, 1.78, 0.155, 0.0175], [0.62, 1.95, 0.19, 0.016], [0.66, 2.1, 0.17, 0.014], [0.71, 2.24, 0.14, 0.002]);
+      T(
+        [0.765, 1.565, 0.045, 0.024],
+        [0.71, 1.64, 0.08, 0.019],
+        [0.64, 1.78, 0.155, 0.0175],
+        [0.62, 1.95, 0.19, 0.016],
+        [0.66, 2.1, 0.17, 0.014],
+        [0.71, 2.24, 0.14, 0.002],
+      );
       T([0.745, 1.6, 0.058, 0.017], [0.82, 1.68, 0.09, 0.013], [0.88, 1.79, 0.11, 0.002]);
       T([0.635, 2.02, 0.185, 0.013], [0.58, 2.12, 0.21, 0.01], [0.55, 2.22, 0.215, 0.002]);
     });
@@ -233,7 +245,8 @@ export const cat = {
       let hair = 0.75;
       if (part === 'nose') return { skin: [0.34, 0.14, 0.11], wet: 0.3, hair: 0, over };
       if (part === 'muzzle' || part === 'jaw') ((over[1] = u > 0.72 ? 0.9 : 0.35), (hair = 0.4));
-      if (part === 'foot') return { over: [0, 0.8, 0], hair: 0.35, ...(n[1] < -0.7 && y < 0.025 ? { skin: [0.25, 0.12, 0.1], hair: 0 } : {}) };
+      if (part === 'foot')
+        return { over: [0, 0.8, 0], hair: 0.35, ...(n[1] < -0.7 && y < 0.025 ? { skin: [0.25, 0.12, 0.1], hair: 0 } : {}) };
       if (part === 'tail') hair = 0.95;
       if (part === 'head' && v < -0.12) ((over[1] = 0.5), (hair = 0.9));
       return { over, hair };
@@ -250,8 +263,25 @@ export const cat = {
       poses: {
         stand: { tail: 0.0 },
         sit: { pitch: 0.62, y: -0.2, x: -0.06, neck: 0.05, nod: -0.25, arch: 0.25, tail: -0.75, side: 0.5, curl: 0.1, fore: { x: -0.1, can: 0.05 }, hind: { x: 0.22, can: -0.75, out: 0.2 } }, // prettier-ignore
-        loaf: { y: -0.5, tail: -0.75, side: 0.9, neck: 0.05, fore: { x: -0.05, y: 0.03, can: -1.4 }, hind: { x: 0.2, can: -1.2, out: 0.6, y: 0.03 } },
-        sleep: { y: -0.72, roll: 1.4, bend: 0.4, neck: -0.4, nod: -0.1, tail: -0.4, own: 1, fore: { x: 0.15, y: 0.12, can: 0.1, toe: 0.7 }, hind: { x: 0.2, y: 0.12, can: -0.3, toe: 0.7 } },
+        loaf: {
+          y: -0.5,
+          tail: -0.75,
+          side: 0.9,
+          neck: 0.05,
+          fore: { x: -0.05, y: 0.03, can: -1.4 },
+          hind: { x: 0.2, can: -1.2, out: 0.6, y: 0.03 },
+        },
+        sleep: {
+          y: -0.72,
+          roll: 1.4,
+          bend: 0.4,
+          neck: -0.4,
+          nod: -0.1,
+          tail: -0.4,
+          own: 1,
+          fore: { x: 0.15, y: 0.12, can: 0.1, toe: 0.7 },
+          hind: { x: 0.2, y: 0.12, can: -0.3, toe: 0.7 },
+        },
         arch: { arch: 0.9, y: 0.1, tail: 1.6, curl: 0.1, ear: 1, neck: -0.2 },
       },
       // mackerel stripes on back, flanks, legs and tail; marks 0: none, 1: strong
@@ -291,7 +321,11 @@ export const squirrel = {
     hind: [[-0.07, 0.066, 0.015, 0.0145], [-0.035, 0.04, 0.0225, 0.01], [-0.078, 0.018, 0.0195, 0.0048], [-0.066, 0.005, 0.0195, 0.0042]], // prettier-ignore
     paw(b, bone, x, z) {
       b.egg(bone, [x + 0.003, 0.0042, z], [0.008, 0.0038, 0.0046], [0, 0], { k: 0.002, tag: 10 });
-      for (const q of [-1, -0.33, 0.33, 1]) b.rod(bone, [x + 0.008, 0.0036, z + q * 0.0032], [x + 0.0165, 0.0018, z + q * 0.0048], 0.0014, 0.0008, { k: 0.0012, tag: 10 });
+      for (const q of [-1, -0.33, 0.33, 1])
+        b.rod(bone, [x + 0.008, 0.0036, z + q * 0.0032], [x + 0.0165, 0.0018, z + q * 0.0048], 0.0014, 0.0008, {
+          k: 0.0012,
+          tag: 10,
+        });
     },
     sole: 0.022,
     tuck: 0.05,

@@ -93,7 +93,14 @@ export const macaque = {
       over[1] = ss(0.062, 0.046, z) * 0.45;
       over[2] = ss(0.07, 0.03, y) * 0.55;
     }
-    if (tag === 11 || tag === 13) return { skin: [0.13, 0.085, 0.07], own: 0.85, hair: y > 0.014 && n[1] > 0.3 ? 0.25 : 0, over: [0, 0, 0.6], flow: [1, 0, 0] };
+    if (tag === 11 || tag === 13)
+      return {
+        skin: [0.13, 0.085, 0.07],
+        own: 0.85,
+        hair: y > 0.014 && n[1] > 0.3 ? 0.25 : 0,
+        over: [0, 0, 0.6],
+        flow: [1, 0, 0],
+      };
     if (tag === 9) {
       flow = [-1, x > -0.35 ? 0.2 : -0.6, 0];
       hair = 0.6;
@@ -107,7 +114,8 @@ export const macaque = {
       flow = [-0.8, 0.5, 0.5];
       hair = 0.9;
       if (y > 0.415) ((over[0] = 1), (flow = [-1, 0.25, 0]), (hair = z < 0.012 ? 1.05 : 0.8)); // crest
-      if (y < 0.39 && x < 0.285) ((over[1] = ss(0.4, 0.37, y) * ss(0.02, 0.035, z) * 0.95), (over[0] = 0), (hair = 1.15), (flow = [-0.85, -0.35, 0.4])); // whiskers
+      if (y < 0.39 && x < 0.285)
+        ((over[1] = ss(0.4, 0.37, y) * ss(0.02, 0.035, z) * 0.95), (over[0] = 0), (hair = 1.15), (flow = [-0.85, -0.35, 0.4])); // whiskers
       if (tag === 7 && n[1] < -0.2 && x < 0.3) ((over[1] = 0.8), (hair = 1.2), (flow = [-0.5, -1, 0]));
       if (Math.hypot(x - 0.284, y - 0.3965) < 0.0095 && z > 0.008) return { skin: [0.12, 0.075, 0.06], hair: 0, over };
       if (bare > 0.02) {
@@ -142,7 +150,8 @@ export const macaque = {
         ['handR', 0.202, 0.055],
         ['footR', -0.046, 0.06],
       ])
-        for (const q of finger) F.tied(bone).ball([x - Math.abs(q) * 0.006 + 0.0015, 0.0082, z + q * 0.0165], [0.0042, 0.0018, 0.0032], 6, 4);
+        for (const q of finger)
+          F.tied(bone).ball([x - Math.abs(q) * 0.006 + 0.0015, 0.0082, z + q * 0.0165], [0.0042, 0.0018, 0.0032], 6, 4);
     });
   },
   poses: {
