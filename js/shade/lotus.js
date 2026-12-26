@@ -63,7 +63,7 @@ vec4 lotus(vec2 p, vec3 V, float foot, float depth) {
   // far off: flowers stand up and hide more of the leaves the flatter one looks
   float thick = grow * smoothstep(.18, .58, n * .5 + b.g * .5);
   float pink = 1. - exp(-thick * (.13 + .062 * min(cot, 26.))), leaf = grow * .74;
-  vec4 far = vec4(mix(mix(GREEN, BRONZE, .25 + .3 * b.a), mix(PINK, PALE, .25), pink), 1. - (1. - leaf) * (1. - pink));
+  vec4 far = vec4(mix(mix(GREEN, BRONZE, .25 + .3 * b.a), mix(PINK, PALE, .2 + .35 * a.b) * vec3(.88, 1.1, 1.05), pink * .9), 1. - (1. - leaf) * (1. - pink));
   float close = 1. - smoothstep(.035, .15, foot);
   if (close <= 0.) return far;
   // near by: three layers of leaves, two of flowers

@@ -35,6 +35,8 @@ vec4 sward(float k, float stage, float clump, vec3 tint) {
   float lum = dot(tint, vec3(.3, .55, .15)) + .003, mine = dot(g, vec3(.3, .55, .15));
   return vec4(mix(g, tint * mix(1.2, mine / lum, .6), own), w);
 }
+// a court somebody keeps (js/land/paint.js writes 128 for its edge): no winding footpaths across it
+bool keptCourt(vec4 I) { return abs(I.z - 4.016) < .012; }
 bool trodden(float k) { return k != 4. && k != 5. && k != 8. && k != 9. && k != 11. && k != 13.; }
 `;
 export const SOIL_GLSL = `

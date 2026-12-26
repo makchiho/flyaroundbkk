@@ -94,7 +94,7 @@ void main() {
   float clump = clumps(n1, n2);
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
-  if (trodden(k)) f.dens *= smoothstep(.35, 1.1, pathway(q));
+  if (trodden(k) && !keptCourt(I)) f.dens *= smoothstep(.35, 1.1, pathway(q));
   if (r3 > f.dens) return;
   if (f.row > 0.) {
     // set out in rows, as wide apart as the crop wants, along the field

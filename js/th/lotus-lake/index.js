@@ -95,7 +95,7 @@ function raft(g) {
   const leaves = g.level ? 15 : 7, flowers = g.level ? 6 : 5; // prettier-ignore
   for (let i = 0; i < leaves; i++) {
     const a = i * 2.39996, r = 0.32 + 1.75 * ((i + 0.5) / leaves) ** 0.6, s = (g.level ? 0.24 : 0.36) + 0.13 * dice(i, 3); // prettier-ignore
-    g.ink('glaze', [0x3f6a34, 0x4d7038, 0x5f6236, 0x37602f][i % 4], { age: 0.2 });
+    g.ink('cloth', [0x47763a, 0x587d3e, 0x74703a, 0x3d6a33][i % 4], { p: 0 }); // matt, and the light comes through
     g.at(r * cos(a), 0.012 * (i % 4), r * sin(a), dice(i, 5) * 360, s, leaf);
   }
   for (let i = 0; i < flowers; i++) {
@@ -109,11 +109,11 @@ function raft(g) {
 }
 // a leaf of radius 1 with its notch, the rim turned up a little
 function leaf(g) {
-  const n = g.fine ? 14 : g.level ? 7 : 4;
-  const p = (i, r, y) => { const a = 0.14 + (i / n) * (2 * PI - 0.28), w = g.fine ? r * (1 + 0.03 * (i & 1 ? 1 : -1)) : r; return [w * sin(a), y, w * cos(a)]; }; // prettier-ignore
+  const n = g.fine ? 18 : g.level ? 9 : 5;
+  const p = (i, r, y) => { const a = 0.14 + (i / n) * (2 * PI - 0.28); return [r * sin(a), y + (g.fine ? 0.012 * sin(a * 5) * r : 0), r * cos(a)]; }; // prettier-ignore
   for (let i = 0; i < n; i++) {
-    if (!g.fine) g.tri([0, 0, 0], p(i, 1, 0.02), p(i + 1, 1, 0.02));
-    else g.tri([0, 0, 0], p(i, 0.86, 0.01), p(i + 1, 0.86, 0.01)).quad(p(i, 0.86, 0.01), p(i, 1, 0.05), p(i + 1, 1, 0.05), p(i + 1, 0.86, 0.01)); // prettier-ignore
+    if (!g.fine) g.tri([0, 0, 0], p(i, 1, 0.01), p(i + 1, 1, 0.01));
+    else g.tri([0, 0, 0], p(i, 0.9, 0.004), p(i + 1, 0.9, 0.004)).quad(p(i, 0.9, 0.004), p(i, 1, 0.022), p(i + 1, 1, 0.022), p(i + 1, 0.9, 0.004)); // prettier-ignore
   }
 }
 // a flower of radius 1: rings of pointed petals round a yellow heart
@@ -147,7 +147,7 @@ function egret(g) {
 }
 // the boat of an outing
 const HULLS = [0xe0457a, 0x2a7ab0, 0xf0b030, 0x3a9a5a, 0xc8402c];
-const trip = (g, k) => boat(g, 9, { colour: HULLS[k] });
+const trip = (g, k) => boat(g, 9, { colour: HULLS[k] }).ink('teak', 0x7a5030, { q: 1 }).box(0, 0.28, -3.1, 1.05, 0.06, 0.36, { under: true });
 // who sits in it: guests in life jackets on the thwarts, a boatman at the engine
 const THWARTS = [1.44, 0.36, -0.72, -1.8], STERN = -3.1; // prettier-ignore
 function company(P, under, sail) {
@@ -171,10 +171,10 @@ function company(P, under, sail) {
       THWARTS.forEach((l, i) => {
         for (const e of [-1, 1]) {
           const n = 300 + k * 10 + i * 2 + (e > 0 ? 1 : 0);
-          if (dice(k, i, e) > 0.22) folk.sit(P, x + s * l + c * e * 0.24, 0.21, z + c * l - s * e * 0.24, turn + (dice(k, i, e + 5) - 0.5) * 24, n, guest(n)); // prettier-ignore
+          if (dice(k, i, e) > 0.22) folk.sit(P, x + s * l + c * e * 0.24, -0.17, z + c * l - s * e * 0.24, turn + (dice(k, i, e + 5) - 0.5) * 24, n, guest(n)); // prettier-ignore
         }
       });
-      folk.sit(P, x + s * STERN, 0.34, z + c * STERN, turn, 380 + k, folk.seller(380 + k));
+      folk.sit(P, x + s * STERN, -0.06, z + c * STERN, turn, 380 + k, folk.seller(380 + k));
     }
   });
 }
