@@ -7,6 +7,7 @@ import * as stream from './stream.js';
 import * as plants from './plants.js';
 import * as forest from './forest.js';
 import * as sea from './sea.js';
+import * as stones from './stones.js';
 import { OLD } from './height.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
@@ -91,6 +92,7 @@ export async function init(ctx) {
   E.scene.add(main);
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
+  stones.init({ E, own, phone });
   skin = list();
   sea.init({ E, G, own, phone }, skin);
   forest.init({ E, own, phone, ask: stream.spare });
@@ -168,6 +170,7 @@ export function draw({ camera }) {
   main.visible = n > 0;
   // one dot of the picture, in metres at a distance of one metre
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
+  stones.draw({ camera, high: up, sees });
   forest.draw({ camera, high: up, sees });
   stat.squares = n;
   stat.wet = m;
