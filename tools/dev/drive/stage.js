@@ -63,7 +63,7 @@ window.begin = async (lon, lat, yaw = 0) => {
     }
     return state();
   };
-  const [x, z] = m.toScene(...(([X, Z]) => [X, -Z])(B.ll(lon, lat)));
+  const [x, z] = B.ll(lon, lat); // metres of the frame the page has opened in
   play.enter('foot', { x, z, yaw: (yaw * Math.PI) / 180 });
   for (let k = 0; k < 60; k++) {
     await settle(20);
@@ -112,6 +112,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     off = 0,
     n = 0,
     air = 0,
+    swerve = 0,
     slid = 0;
   if (!at) return 'no lane';
   const pick = (w) => {
@@ -145,18 +146,32 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
       ahead = 5 + max(0, v) * 0.55,
       a = see(ahead),
       far = see(ahead * 2.2),
-      e = wrap(atan2(a[0] - me.x, a[1] + me.z) - me.yaw),
+      e0 = atan2(a[0] - me.x, a[1] + me.z),
       bend = Math.abs(wrap(atan2(far[0] - me.x, far[1] + me.z) - me.yaw));
     let vt = min(want, want / (1 + bend * 3.2));
     // whoever is in front
     const c = Math.sin(me.yaw),
       s = -Math.cos(me.yaw);
+    let past = 0; // to the right: room given to what stands at the side
     for (const b of play.vehicles.solids(me.x, me.z, 40)) {
       if (b.id === state_().stand) continue;
+      if (b.ride?.from === 'parked') {
+        // how it lies to the way ahead, not to the nose
+        const A = P(w, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z)))),
+          Q = P(w, max(0, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z))) - 1)),
+          l = hypot(A[0] - Q[0], A[1] - Q[1]) || 1,
+          side = ((b.x - A[0]) * (A[1] - Q[1]) - (-b.z - A[1]) * (A[0] - Q[0])) / l,
+          front = (b.x - me.x) * c + (b.z - me.z) * s,
+          room = b.hw + (bike ? 0.4 : 0.95) + 0.35 - Math.abs(side);
+        if (front > -b.hl - 1 && front < b.hl + 9 && room > 0) past = Math.abs(past) > room ? past : -Math.sign(side) * room;
+        if (room < 0.9) continue;
+      }
       const u = (b.x - me.x) * c + (b.z - me.z) * s,
         q = Math.abs(-(b.x - me.x) * s + (b.z - me.z) * c);
       if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 1.5) * 0.6));
     }
+    swerve += (past - swerve) * 0.08;
+    const e = wrap(atan2(a[0] + Math.cos(e0) * swerve - me.x, a[1] - Math.sin(e0) * swerve + me.z) - me.yaw);
     Object.assign(hand, { steer: max(-1, min(1, e * 2.2)), gas: v < vt ? min(1, (vt - v) * 0.6 + 0.15) : 0, back: v > vt + 1 ? min(1, (v - vt) * 0.25) : 0 }); // prettier-ignore
     tick(1 / 30);
     o.each?.(k, r);
@@ -204,4 +219,43 @@ window.onLane = async (id, cls = 2.5, look) => {
   play.enter('drive', { ride: id, x: q.x, z: q.z, y: q.y, yaw: q.yaw, look, again: true });
   await go(0.6);
   return [q.c, q.w, Math.round(best)];
+};
+
+// Out of a small soi that the traffic does not know: along its middle, the way the nose points, until a lane is near
+window.crawl = async (seconds = 40, kmh = 14) => {
+  const net = await import(new URL('js/traffic/net.js', document.baseURI).href),
+    { state_ } = await import(new URL('js/play/drive.js', document.baseURI).href),
+    lane = () => {
+      for (const l of net.edges.values())
+        for (const e of l)
+          for (const w of e.ways)
+            for (let s = 0; s < w.len; s += 4) {
+              const q = net.at(w, s, 0, [0, 0, 0, 0]);
+              if (Math.hypot(q[0] - play.me.x, q[1] + play.me.z) < 5) return true;
+            }
+      return false;
+    },
+    log = [];
+  let stuck = 0,
+    back = 0;
+  for (let k = 0; k < seconds * 30; k++) {
+    if (k % 30 === 0 && lane()) return { ...state(), after: k / 30, log };
+    const { me } = play,
+      v = state_().rig.speed,
+      fx = Math.sin(me.yaw),
+      fz = -Math.cos(me.yaw),
+      q = solid.street(me.x + fx * 5, me.z + fz * 5, 12);
+    if (!q) return 'no street ' + JSON.stringify(state());
+    const e = Math.atan2(q.x - me.x, -(q.z - me.z)) - me.yaw,
+      turn = Math.max(-1, Math.min(1, (e - 2 * Math.PI * Math.round(e / 2 / Math.PI)) * 2));
+    if (back > 0) Object.assign(hand, { gas: 0, back: 0.6, steer: -turn });
+    else Object.assign(hand, { gas: v < kmh / 3.6 ? 0.45 : 0, back: 0, steer: turn });
+    back--;
+    stuck = Math.abs(v) < 0.3 && back < 0 ? stuck + 1 : 0;
+    if (stuck > 45) (log.push(['stuck', Math.round(me.x), Math.round(me.z)].join(' ')), (back = 40), (stuck = 0));
+    tick(1 / 30);
+    if (k % 10 === 9) await new Promise((r) => setTimeout(r, 0));
+  }
+  for (const o in hand) delete hand[o];
+  return { ...state(), log };
 };
