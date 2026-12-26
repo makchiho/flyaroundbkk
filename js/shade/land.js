@@ -148,6 +148,17 @@ void main() {
     // sand and earth by the water's edge
     vec2 w = landW(vP.xz);
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
+    if (k == 8. && w.y > -400.) {
+      // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
+      // twigs, leaves, bits of coral
+      float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
+      vec4 g1 = textureLod(tNoise, vQ / 24., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, vQ.yx / 6., max(lp - 2.6, 0.));
+      H += (g1.a - .5) * .10 * dry * (1. - smoothstep(.05, .2, px));
+      H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
+      a *= mix(1., .90 + .22 * g1.a, dry);
+      float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
+      a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
+    }
     a *= mix(1., k == 8. ? .52 : .6, shore);
     rough = mix(rough, .38, shore);
     wetness = flood;
