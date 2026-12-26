@@ -21,7 +21,8 @@ import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
 import { dice } from './online/clock.js';
-import { swell, tick } from './wheels-waves.js';
+import { swell, sky, tick } from './wheels-waves.js';
+import { now as weather } from '../mod/weather.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -427,7 +428,7 @@ function moor(dt) {
         if (!floats(S, bx, bz, bank) || stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)) continue;
         // looks where there is more water, and there must be enough to get away
         const a = run(bx, bz, bank) > run(bx, bz, bank + PI) ? bank : bank + PI;
-        if (run(bx, bz, a) < 25) continue;
+        if (run(bx, bz, a) < 25 || !clear(S, bx, bz, a)) continue;
         leave({ id, x: bx, z: bz, a, look: { seed: dice(...p, i, 5) } });
         break;
       }
@@ -448,6 +449,17 @@ function run(x, z, a) {
   while (d < 160 && solid.wet(x + cos(a) * d, z - sin(a) * d) !== null) d += 4;
   const y = (solid.wet(x, z) ?? 0) + 0.5;
   return min(d, 160 * solid.ray(x, y, z, x + cos(a) * 160, y, z - sin(a) * 160, 0));
+}
+// room for the whole width of a boat on its first metres ahead: the thin line of run() slips past a corner of the bank
+function clear(S, x, z, a) {
+  const y = solid.wet(x, z);
+  for (let d = S.size[0] / 2; d < S.size[0] / 2 + 20; d += 1.5) {
+    const px = x + cos(a) * d,
+      pz = z - sin(a) * d,
+      o = solid.push(px, pz, S.size[1] / 2 + 0.3, y, 1.4, D);
+    if (solid.wet(px, pz) === null || abs(o[0]) + abs(o[1]) > 0.02) return false;
+  }
+  return true;
 }
 function open(x, z) {
   let best = 0;
@@ -516,6 +528,7 @@ export const driving = (o) => (own = o);
 const others = (x, z, r, out) => play.online?.solids?.(x, z, r, out);
 function draw(show, eye, dt) {
   dt = min(dt, 0.1);
+  sky.wind = weather.rain;
   tick();
   if (!play.paused) {
     for (const s of stands) {

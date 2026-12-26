@@ -82,7 +82,7 @@ export async function run(seconds, i = {}) {
     await wait(10);
     still = E.idle() ? still + 1 : 0;
   }
-  for (let k = 0; k < 8; k++) (E.frame(k > 2 ? 0 : 0.016, C.t, C.d), await wait(0));
+  for (let k = 0; k < 6; k++) (E.frame(k > 2 ? 0 : 0.016, C.t, C.d), await wait(0));
   return state();
 }
 const state = () => {
@@ -92,6 +92,10 @@ const state = () => {
 };
 const put = (id, x, z, turn = 0, look) =>
   vehicles.leave({ id, x: X + x, z: Z + z, y: base + Y, a: Math.PI / 2 - turn * R, ...(look && { look }) });
-const at = (x, z, yaw = 90, ride) => play.enter(ride ? 'drive' : 'foot', { x: X + x, z: Z + z, y: base + Y, yaw: yaw * R, ride, again: true }); // prettier-ignore
+// nothing of the city is loaded here, so nobody waits for the ground
+const at = (x, z, yaw = 90, id) => {
+  if (id) return play.enter('drive', { ride: { from: 'stand', v: put(id, x, z, yaw), id }, again: true });
+  return play.enter('foot', { x: X + x, z: Z + z, y: base + Y, yaw: yaw * R, from: 'drive', again: true });
+};
 Object.assign(window, { E, THREE, play, solid, camera, vehicles, drive, run, put, at, state, X, Z, C });
 document.title = 'ready';

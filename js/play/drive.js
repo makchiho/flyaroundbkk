@@ -8,7 +8,7 @@ import * as E from '../engine.js';
 import { SPECS } from './vehicles-specs.js';
 import { Rig, SURFACE } from './wheels.js';
 import { Boat } from './wheels-water.js';
-import { swell, sky } from './wheels-waves.js';
+import { swell } from './wheels-waves.js';
 import { make } from './garage/index.js';
 import * as vehicles from './vehicles.js';
 import * as horn from './horn.js';
@@ -661,6 +661,5 @@ export async function init(ctx) {
   vehicles.start(ctx);
   ({ mods } = await import('../mods.js'));
   fx.init(ctx);
-  sky.wind = 0;
 }
 export const state_ = () => on; // for tests
