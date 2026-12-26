@@ -68,7 +68,7 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
    not known to the rules, so a stand may still meet one there.
 2. Words on boards and stones (`signs.js`) and `signals.js` have not been looked at in the page.
 3. Lanes before detached houses are sparse by intent (see below); together with `houses` they may be too bare, or just right.
-4. The table of models is a texture of 896 rows, about 850 used. The next big model needs more rows (`pile.js`).
+4. The table of models is a texture of 1024 rows, about 895 used (`HIGH` in `pile.js`; `no room for` in the console when it is full).
 5. `rules.js` takes 0.1 to 0.2 s a cell in the worker; things may pop in when driving fast. The nearest cell goes first; the nearest squares of a
    cell could too.
 6. In `js/shade/road.js` the branches are flattened by hand for Direct3D, but nothing has been run through `tools/windows-shaders`.
