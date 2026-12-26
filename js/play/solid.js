@@ -450,8 +450,17 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
 // ---- what moves ----
 let movers = [];
 const pool = [];
+const sound = (m) => {
+  if (Number.isFinite(m.x + m.z + m.y0 + m.y1 + m.yaw + m.hl + m.hw)) return true;
+  if (!stat.lost)
+    console.warn(
+      'solid: something that moves is nowhere',
+      (stat.lost = JSON.stringify({ ...m, id: m.id?.id ?? m.id?.k ?? String(m.id) })),
+    );
+  return false; // else whoever touches it is nowhere too
+};
 export function moving(list) {
-  movers = list.map((m, i) => {
+  movers = list.filter(sound).map((m, i) => {
     const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
     b.x = m.x + O.x;
     b.z = m.z + O.z;

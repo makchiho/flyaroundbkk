@@ -114,6 +114,12 @@ go(1, forward);
 assert(b.mode === 'foot', 'and gets up');
 at(1.75, 10);
 assert(!walk.bench(), 'a table of a metre is no seat');
+// something that moves and has no direction yet must not take the player along into nowhere
+at(0, 60);
+solid.moving([{ x: X + 40, z: Z, y0: 0, y1: 1, yaw: undefined, hl: 1, hw: 0.4, id: 'bad' }]);
+go(0.2, forward);
+assert(Number.isFinite(b.x + b.y + b.z), 'still somewhere');
+solid.moving([]);
 // on the edge of the tower, legs over the side; gets up on the roof and not in the air
 at(3, 40, 9);
 {
