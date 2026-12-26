@@ -41,7 +41,7 @@ export function build(P) {
   for (const [i, [t, L, W]] of ARMS.entries()) {
     const l = L - C - 5, n = round(l / 5.2), bay = l / n, mid = C + l / 2, nave = W * 0.3; // prettier-ignore
     for (let k = 0; k <= n; k++) for (const s of [-1, 1]) { const [x, z] = spin(t, s * nave, C + k * bay); columns.push([x, F, z, t, [1, (k === n ? 14 : 19) / 19, 1]]); } // prettier-ignore
-    P.part('arm ' + (i + 1), { near: 260, close: 9 }, function* (g) {
+    P.part('arm ' + (i + 1), { near: 260, close: 8 }, function* (g) {
       g.push().turn(t).move(0, F, 0);
       for (const s of [-1, 1])
         for (let k = 0; k < n; k++) {
@@ -218,7 +218,7 @@ export function build(P) {
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) put(0, 45 + i * 90, s * 2.9, F + 16, C * 1.24 + 0.5, 0, 3.4); // prettier-ignore
 
   P.copies('trunk', { near: 70, close: 16, far: 500, solid: true }, (g) => trunk(g, 0.55, 19), columns);
-  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 55, close: 9, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
+  figures.forEach((rows, pose) => P.copies('figure ' + pose, { near: 55, close: 8, far: 420, solid: false }, (g) => being(g.solid(false), pose), rows)); // prettier-ignore
   grounds(P);
 }
 

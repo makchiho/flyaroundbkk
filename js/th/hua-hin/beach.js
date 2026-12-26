@@ -78,7 +78,8 @@ export function theBeach(P) {
     shades.push([p[0], p[1], p[2], any(i, 6) * 90, 1.05, [0x2f6a8a, 0xc8502e, 0xe0d2a8][c]]);
     for (const e of [-0.6, 0.6]) { const q = on(u + e, 8.4 + any(i, 11)); chairs.push([q[0], q[1], q[2], t, 1, [0xe8dcc0, 0xf0e0b0, 0x3a7a6a][c]]); } // prettier-ignore
   }
-  P.copies('parasol', { near: 40, far: 300 }, parasol, shades);
+  // the canopy leans a little on its pole of wood
+  P.copies('parasol', { near: 40, far: 420 }, (g) => { g.push().tilt(5).ink('bamboo', 0xb8a47c).box(0, -0.3, 0, 0.05, 2.65, 0.05, { no: 'yY' }).at(0, 1.95, 0, 0, [1.3, 0.44, 1.3], parasol).pop(); }, shades); // prettier-ignore
   P.copies('beach chair', { near: 34, close: 10, far: 160 }, deckChair, chairs);
   P.part('foot of the street', { near: 110, close: 14 }, (g) => {
     const at = (u, v, t, f) => { const p = on(u, v); g.at(p[0], p[1], p[2], seaward(u) + t, 1, f); }; // prettier-ignore

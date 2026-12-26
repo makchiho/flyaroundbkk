@@ -15,6 +15,7 @@ export const place = {
   ],
   clear: [
     [[-36, -60], [42, -65], [42, 50], [48, 68], [34, 90], [66, 84], [68, 100], [14, 112], [14, 176], [-28, 176], [-28, 124], [-80, 130], [-82, 108], [-52, 100], [-52, 62], [-36, 34]],
+    [[-34, -58], [44, -58], [44, -128], [-34, -128]], // the sheds that would close the view along the canal
   ],
   about:
     'Canals between wooden houses, boats full of fruit and small kitchens afloat. The canal of the same name was dug in the 1860s to join the Mae Klong with the Tha Chin river.',
