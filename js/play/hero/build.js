@@ -168,8 +168,8 @@ export function measures(look) {
 /** no one goes without: a T-shirt and shorts stand in for whatever is missing */
 export const dressed = (look) => ({ ...look, top: look.top ?? {}, legs: look.legs ?? {} });
 
-/** look: see wardrobe.js. detail 1: the player, some 40,000 triangles; 0.35 and 0.15 for people further off */
-export function make(look, detail = 1) {
+/** look: see wardrobe.js. detail 1: the player, some 40,000 triangles; 0.35 and 0.15 for people further off. own: more cuts, by look.top.kind */
+export function make(look, detail = 1, own = {}) {
   look = dressed(look);
   const { b, at } = measures(look),
     F = form(b, at),
@@ -226,7 +226,7 @@ export function make(look, detail = 1) {
   if (dress) wear(cutting.skirt(F, at, { bodice: true, ...dress.cut }), dress.stuff ?? 'linen', SLOT.top);
   else {
     wear(legs.skirt ? cutting.skirt(F, at, legs.cut) : cutting.legs(F, at, legs.cut), legs.stuff ?? 'denim', SLOT.legs);
-    wear(cutting.top(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
+    wear((own[top.kind] ?? cutting.top)(F, at, top.cut), top.stuff ?? 'knit', SLOT.top); // it falls over the waistband
   }
   for (const l of layers) if (!l.g.over) tuck(l, layers);
   body(C, skin, (x, y, z) =>

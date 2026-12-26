@@ -30,15 +30,15 @@ export const FACE = {
 const N2 = (a, b) => exp(-a * a - b * b);
 
 export function face(f) {
-  const j = f.jaw * mix(1, 0.89, f.fem),
+  const j = f.jaw * mix(1, 0.86, f.fem),
     ch = f.chin * mix(1, 0.84, f.fem),
     br = f.brow * mix(0.62, 0.12, f.fem),
     ck = f.cheek * mix(1, 1.02, f.fem),
-    ns = f.nose * mix(1, 0.89, f.fem),
+    ns = f.nose * mix(1, 0.85, f.fem),
     lp = f.lip * mix(1, 1.12, f.fem),
     fu = f.full,
     lo = f.long * mix(1, 0.965, f.fem), // of everything below the eyes
-    wide = 0.0139 * f.eye, // half the opening of the eye
+    wide = 0.0139 * f.eye * mix(1, 1.04, f.fem), // half the opening of the eye
     open = 0.0046 * f.eye * mix(1, 1.15, f.fem),
     tilt = 0.075 + 0.1 * f.tilt,
     mw = 0.0252 * f.mouth * mix(1, 0.95, f.fem); // half the mouth

@@ -351,7 +351,9 @@ void main() {
   float fine = smoothstep(.0009, .0002, px), mid = smoothstep(.004, .0010, px);
   vec2 u = vUv;
   float n1 = noise(u * 3.1, px * 3.1), n2 = noise(u * vec2(23., 9.) + .2, px * 23.);
-  if (k == 2) {          // jersey: fine ribs, soft
+  if (k == 2) {          // jersey: fine ribs, soft; it pulls slantwise from the armpits and lies in shallow folds over the waist
+    float sag = smoothstep(1.16, .98, vQ.y), pull_ = smoothstep(.16, .0, distance(vec2(abs(vQ.x), vQ.y), vec2(.165, 1.27)));
+    h += (noise(vec2(u.x * 2.1 + u.y * 1.3, u.y * 4.6), px * 4.6) * (.0010 + .0030 * sag) + noise(vec2(abs(vQ.x) * 5.5 + vQ.y * 6.5, abs(vQ.x) * 1.3 - vQ.y * 1.1), px * 6.) * .0042 * pull_) * (shoe ? 0. : 1.);
     h += (sin(u.x * 5200.) * .00006 + sin(u.y * 5200. + 3. * sin(u.x * 2600.)) * .00003) * smoothstep(.0004, .0001, px);
     alb *= 1. + .06 * n1 + .05 * n2 * mid;
     through = .10;

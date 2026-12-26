@@ -206,7 +206,9 @@ export function hair(C, STUFF, SLOT) {
     }
     return out_;
   };
-  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : 0,
+  // far off only hair that hangs needs its locks: fewer, and broader for it
+  const few = detail > 0.7 ? 1 : detail > 0.3 ? 0.55 : st.falls ? 0.2 : 0,
+    broad = few < 0.3 ? 2 : 1,
     steps = detail > 0.7 ? 1 : 0.6;
   // chains for hair that falls free of the head
   const chains = [];
@@ -257,7 +259,7 @@ export function hair(C, STUFF, SLOT) {
         const place = p;
         nn = out(p);
         const free = st.falls ? ss(H - 0.02, H - 0.07, p[1]) : 0;
-        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
+        pts.push({ p: free > 0.99 ? place : mad(place, nn, high * (1 - free * 0.4)), n: nn, w: broad * st.width * 0.5 * mix(0.8, 1, sin(t * PI)) * mix(1, 0.55, t ** 3) * (0.8 + 0.5 * r), b: onChains(place), ao: mix(0.5, 1, under) * mix(0.75, 1, ss(0, 0.3, t)) }); // prettier-ignore
         if (i === m) break;
         const l = L / m;
         let w = flow(p, nn);
