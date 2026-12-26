@@ -537,6 +537,7 @@ export function ground(x, z, y = 0, out = {}) {
   }
   for (const f of layers) {
     const h = f(x, z, y);
+    if (h?.cut && !shape && h.y <= lim) best = Math.min(best, h.y); // the ground itself has given way there
     if (h && h.y > best - (shape ? 0 : 0.2) && h.y <= lim) {
       best = h.y;
       kind = h.kind;

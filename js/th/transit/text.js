@@ -12,6 +12,7 @@ const STYLES = {
   box: { px: 72, w: 600, ink: '#ffffff', gap: 10 },
   livery: { px: 76, w: 700, ink: '#ffffff', gap: 4 },
   notice: { px: 34, w: 400, ink: '#a02020', paper: '#f1ece0', pad: 14 },
+  stop: { px: 80, w: 600, ink: '#ffffff', gap: 4 },
   sign: { px: 44, w: 500, ink: '#ffffff', paper: '#1c4b8c', pad: 16 },
 };
 let c, tex, soft;
@@ -156,6 +157,7 @@ const WORDS = [
   ['เรือด่วน', 'box'],
   ['น้ำมันไฮดีเซล', 'box'],
   ['จำหน่ายตั๋ว  Tickets', 'sign'],
+  ['หยุด', 'stop'],
   ['LOM TAI AIR', 'livery'],
   ['MEKHALA', 'livery'],
   ['KAEW ISLANDS', 'livery'],

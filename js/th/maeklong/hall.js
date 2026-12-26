@@ -11,7 +11,7 @@ const FRONT = 7,
   EACH = 2.75; // metres // prettier-ignore
 // what each of the long rows sells: numbers of boards
 const by = (...n) => BOARDS.map((b, i) => (n.includes(b[0]) ? i : -1)).filter((i) => i >= 0);
-const SELLS = [by('veg', 'herbs'), by('veg', 'herbs', 'eggs'), by('sea', 'mackerel'), by('sea', 'mackerel'), by('fruit', 'local'), by('fruit'), by('dried', 'paste'), by('paste', 'snacks', 'eggs'), by('sweets', 'food'), by('flowers', 'sweets', 'food')]; // prettier-ignore
+const SELLS = [by('veg', 'herbs'), by('veg', 'herbs', 'dried'), by('sea', 'mackerel'), by('sea', 'mackerel'), by('fruit'), by('fruit'), by('dried', 'paste'), by('paste', 'dried'), by('sweets', 'dried'), by('flowers', 'sweets')]; // prettier-ignore
 const COUNTERS = LENGTH.flatMap((l, k) =>
   [-1, 1].flatMap((e, j) => {
     const r = dice(k * 9 + j + 3), n = Math.floor((l - 4) / EACH); // prettier-ignore
@@ -21,10 +21,10 @@ const COUNTERS = LENGTH.flatMap((l, k) =>
 /** boards of goods in the hall: [number of the board, row for P.copies] */
 export const HALL = COUNTERS.flatMap((c) => c.boards.map((b, i) => [b, [c.x + (i ? 0.62 : -0.62), 0.86, c.z, i ? 90 : -90]]));
 export function hall(P) {
-  P.part('hall floor', { solid: false }, (g) =>
-    P.paving(g, [[-24.5, 5.9], [46, 5.9], [45, 47], [31, 57], [-10, 57], [-24, 49]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.05 })); // prettier-ignore
-  LENGTH.forEach((l, k) =>
-    P.part('hall ' + k, { near: 110, close: 9 }, function* (g) {
+  P.part('hall', { near: 100, close: 0 }, function* (g) {
+    P.paving(g, [[-24.5, 5.9], [46, 5.9], [45, 47], [31, 57], [-10, 57], [-24, 49]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.05 }); // prettier-ignore
+    if (g.fine) g.at(X0 + 2 * W, 4.55, FRONT - 0.75, 180, 1, (g) => P.sign(g, ['ตลาดสดเทศบาลเมืองสมุทรสงคราม'], 9, 0.95, { back: 0x1f5a4a, ink: 0xf8f0d8, night: 0.4 })); // prettier-ignore
+    for (const [k, l] of LENGTH.entries()) {
       const x = X0 + k * W;
       g.at(x, 0, FRONT + l / 2 - 0.4, 0, 1, (g) => shed(g, W - 0.5, l, { h: 4.3, posts: 6, age: 0.55 + 0.1 * (k % 3) }));
       yield;
@@ -48,10 +48,8 @@ export function hall(P) {
       yield;
       g.solid(false);
       for (let z = FRONT + 4; z < FRONT + l - 3; z += 8) g.ink('lamp', 0xf0f4ff).box(x, 4.02, z, 0.06, 0.05, 1.5, { under: true }); // prettier-ignore
-    }),
-  );
-  P.part('hall name', { near: 120 }, (g) => {
-    g.at(X0 + 2 * W, 4.55, FRONT - 0.75, 180, 1, (g) => P.sign(g, ['ตลาดสดเทศบาลเมืองสมุทรสงคราม'], 9, 0.95, { back: 0x1f5a4a, ink: 0xf8f0d8, night: 0.4 })); // prettier-ignore
+      g.solid(true);
+    }
   });
   LENGTH.forEach((l, k) => {
     const x = X0 + k * W;
