@@ -1,8 +1,7 @@
 # transit: trains, boats, airliners, riding in them, and flying oneself
 
-State: works in Node from end to end, joined to the page (js/mods.js), but **hardly seen**. Only one round of browser pictures was ever taken,
-of trains on the light page. Boats, piers, airports, airliners, riding and flying have never been seen in a browser, and the whole page has
-never been opened since transit joined it. Looking is the first job, not one of the last.
+State: joined to the page, runs, and looked at in Bangkok, at Hua Hin, Nakhon Pathom and on the Kwai bridge. What nobody has seen yet is listed below;
+believe pictures, not this text.
 
 ## What stands and where (all in `js/th/transit/`, 8,700 lines; every file says at its head what it does)
 - `index.js` the middle: `init()`, `update(dt, eye)`, `life` (what js/mods.js calls), `railTop(line, s)`, `passing()` (who is near), `parts`, `actors`.
@@ -12,16 +11,27 @@ never been opened since transit joined it. Looking is the first job, not one of 
 - `ride.js` mode `ride`: get on, walk through, sit, look out, get off, sleep on to a station, "Do not wait". `play.transit` = `board, around, menu` for the hud.
 - `flight.js` how things fly (pure sums), `wings.js` mode `wing`: aeroplane, helicopter, paramotor, balloon, parachute. `axes.js` small matrix helpers.
 - `shape.js` modelling kit, `skin.js` + `kinds.js` the one shader, `many.js` moving things, `still.js` standing things in one buffer, `text.js` lettering, `worker.js`.
-- `clear.js` where the map must make room (`need`, `free`; also under the agreed names `clearNear`, `clear`).
+- `clear.js` keeps the map's houses, trees and roads off the tracks (js/worker.js asks it); `bed.js` cuts the ground under them; `grade.js` how high the rails lie,
+  with dips at the streets of old Bangkok; `crosses.js` lets country roads come up to the rails (js/roadbed.js, option `pins`).
+- Level crossings: `barrier.js` when they shut (pure), `gates.js` shapes, `crossing.js` on the page: booms one cannot walk through, bell, cars wait (an entry in the
+  `zebra` list of js/traffic/net.js with `shut()`). Places in `data/cross.json`, from `pipeline/country/transit_cross.py`.
+- Signals: `lights.js` where and what they show (pure), `signal.js` draws them, and the buffer stops at the ends of the lines (list `ENDS`).
+- People: `riders.js` in the seats, and the seller with `snacks.js`; `waiting.js` who waits and who gets off, at stations and piers (pure), `platform.js` puts them there (`folk.put`).
+- `street.js` songthaews and tuk-tuks of the traffic: wave one down, ride along, ask to stop. `together.js` other players in the same carriage (js/play/online).
+- `noise.js` engine, joints and horn. The mode of whoever rides is called **`aboard`**: `ride` belongs to js/play/online/ride.js.
 - `data/` made by `pipeline/country/transit_*`: fetch, rail, water, air (Python), then piers, air, clear (`.mjs`). Each head says how and in which order.
 
 ## How to look at it
+- **The whole game, page kept open**: `tools/dev/transit/live.sh 8811 --full` (two minutes), then `node tools/dev/transit/live.cjs do out.png "js" "js" ..`: one picture
+  for each piece. The first takes four minutes, the rest half a minute. `return x` prints x. Helpers at the head of `live-page.js`: `T.beside`, `T.people`, `T.meet`,
+  `T.cross`, `T.board`, `T.inside`, `T.pier`, `T.field`, `T.street`, `T.cost`. Every piece must set the camera again. New code: start `live.sh` again.
 - `tools/dev/transit/look.sh 1|2|3`: pictures on `js/th/transit/test.html` (checkout must be called `transit`). Helpers of that page, see `test.js`:
   `show(cars)`, `line(id, station, {left, up, turn, on, t, h})`, `port(id, stop, ..)`, `field(id, ..)`, `look(..)`; `meet`, `berth`, `landing` give the
   second of the clock at which something is there. A negative `turn` looks towards the track. The page sets `transit.play = false`.
 - `node tools/dev/transit/draw.mjs out.png 400 300 "{make:CARS.third.make(0,text),eye:[14,4,9],at:[0,2,0]}"`: a model in seconds, no browser. Magenta = a face
   wound the wrong way (or seen from inside). `docs/thailand/shots/transit-craft.jpg` was made so.
-- Tests: `tools/test/transit.mjs`, `transit-flight.mjs` (all well); `transit-boats.mjs` (21 faults) and `transit-air.mjs` (4 faults), all known, see below.
+- Tests, all well, a second each: `tools/test/transit.mjs`, `transit-flight`, `transit-boats`, `transit-air`, `transit-waiting` (people), `transit-signals` (no train
+  passes a red light or an open crossing).
 - `node tools/dev/transit/page.mjs`: compiles the shaders (needs glslangValidator) and runs 13 places with a stand-in engine. Takes up to two minutes.
 - `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
@@ -36,38 +46,34 @@ never been opened since transit joined it. Looking is the first job, not one of 
   planks, girders, trusses, piers or bank. Top of rails 32.25 m above the sea, level; within 100 m on either side it blends to the usual height. Trains do 3 m/s and
   one is on the steel for about 100 s. The station Saphan Khwae Yai (119040) is ours.
 - `js/th/kwai-bridge` has `level: 32`, rails at its y = .25: the heights agree. Steel z 123.7 .. -123.7 is s 119222 .. 119470, the viaduct ends at s 119545, z -198.5.
-- **It does not quite fit sideways.** The bridge is built round x = -0.3; our line runs at x = .25 (town end), -.35 (z 46), -.38 (z 0), -.23 (z -53), .16 (far end),
-  .82 (end of the viaduct). The widest car is 3.03 m between trusses 4.2 m apart: 58 cm to spare, 55 of them used up at the town end. Cure: lay the course dead straight
-  at x = -0.3 from s 119222 to 119545 and blend over 60 m on both sides (in `lines.js`, after the course is read, both in `take()` and in `load()`).
-  `node tools/dev/transit/kwai.mjs` prints these numbers.
-- The part is in branch `transit` since 427c467 and **not yet in `thailand`** when this was written.
+- The course is laid dead straight at x = -0.3 there (`straight` in `HANDS`): trains run in the middle of the trusses.
 
 ## Other agreements
 - Mae Klong market (`gulf`): the train stops at s 33897; from 33560 on they lay ground and we draw rails flush with it (`low: .1`); their platform and buffer stop.
 - Hua Hin (`gulf`): trains stop at s 221250, on the ground, not on the new viaduct (`moved`, `level`). We lay track, ballast and platforms: 8.5 m to the left, 5 m to the
   right, 125 m each way, 1.08 m above the foot of the rails. They build the house, the siding and the pad from 12.2 to 28 m left.
-- `frames`: will call `clear.js` from the map worker (`need` per tile, `free` per house, tree, road); not done on either side of the seam yet, so houses and trees may
-  stand on our lines. They offer `lay('transit:..', P)` in js/cut.js (E0, N0, h0, E1, N1, h1, half) so that the ground gives way under tracks; **we do not call it yet**.
 - `docs/thailand/transit-asks.md` is the older wish list. Of it `bed()`, `transit.near`, `transit.place`, `transit.on` and `transit.stations` with E, N were never made;
   getting on goes through `play.use('transit', ..)` instead.
 
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
-then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near).
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/worker.js (nothing of the map on
+our tracks, its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
+`shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
+js/th/roadside/worker.js (nothing on tracks), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
-1. Nothing of the above has been looked at (see there).
-2. Not built at all: level crossings (barriers, bells, stopping js/traffic and the player), signals, points, buffer stops, tunnel portals; buses, coaches, songthaews;
-   riding in airliners; helicopters and balloons that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them,
-   but index.js skips them (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail
-   and js/lm/aphiwat run as before; decide first whether ours replace them or keep away from them.
-3. No sound: nothing is handed to js/sound yet (horn, bells, wheels on joints, engines).
-4. The ground is not cut under tracks (`lay`), and rail heights come from a running mean of `land.at`: expect rails in the air or buried on slopes.
-5. Boats: 21 faults of the test, places where a hull touches the bank (express near 10450, thewet) and kinks in sea routes (phayam, sichang). Many island piers are
-   guessed until the land there is surveyed (`piers guessed` in the test).
-6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null). 4 faults are aircraft that turn too fast (uth, phs, bfv).
+1. Never seen: see above. Never heard: any of the sounds.
+2. Not built: points, tunnel portals; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
+   helicopters and balloons that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
+   (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
+   as before; decide first whether ours replace them or keep away from them.
+3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
+4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
+5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
+6. Airports: only Chiang Mai and Phuket had heights when the data was made; the rest are `unsure` (h null).
 7. Single frames of 7 to 30 ms while loading (Suvarnabhumi, Kaeng Khoi, Tha Tien, Aphiwat), measured in Node on a busy machine; the usual frame is .1 to .9 ms.
-8. `online` treats mode `ride` as away and `wing` as on foot: `play.online.aboard` and `carrier` are not filled in.
+8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. The diver of planes.js does not carry livery slot 7, so his figure is not hidden in the view from inside. Kerb and shelter of the slip in boats.js are wound wrongly.
 10. Phones get the same models; only distances shrink.
 

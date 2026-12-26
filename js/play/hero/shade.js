@@ -1,8 +1,14 @@
 // How skin, eyes, hair and cloth take the light of the page. Three programs (skin with the eyes, cloth with everything worn, hair), one
 // vertex shader. Corners are worked out from the eye, not from the middle of the scene, so nothing trembles far from its origin.
-import { COMMON } from '../../shade/common.js';
+import { COMMON as PLAIN } from '../../shade/common.js';
 import { HEAD } from './face.js';
 import { handFrame } from './rig.js';
+
+// The sky as a rough and rounded thing mirrors it: without this the horizon draws a hard line across cheeks and arms
+const COMMON = PLAIN.replace(
+  'float g = smoothstep(.02, -.10, d.y);',
+  'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);',
+).replace('r * 7.)', 'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))');
 
 /** what the vertex shaders share: bones, folds and sway. Others who draw these bodies in their own way can use it too */
 export const SKINNING = `
@@ -11,7 +17,8 @@ uniform highp sampler2D tBones;  // three texels a bone, one row a person
 uniform float uRow;
 uniform vec4 uFold;  // how far the left and right arm are raised, and the left and right thigh, 0..1
 uniform vec4 uSway;  // how the loose parts lag behind, metres in the body's frame; the fourth: how strongly the wind plays with them
-uniform float uBeat;
+uniform vec2 uStride;  // the sine of the angle of the left and right thigh to the hips, forwards positive
+uniform float uBeat, uSwirl;  // uSwirl: how far a hem has stayed behind when the hips turned, radians
 mat4 bones() {
   mat4 m = mat4(0.);
   for (int i = 0; i < 4; i++) {
@@ -21,14 +28,24 @@ mat4 bones() {
   return m;  // rows, so that a point is multiplied from the left
 }
 void body(out vec3 p, out vec3 n, out mat4 m) {
-  vec2 f = position.x > 0. ? uFold.xz : uFold.yw;
+  // left and right pass into each other in the middle, softly where one sheet of cloth covers both
+  vec2 f = mix(uFold.yw, uFold.xz, smoothstep(vec2(-1.), vec2(1.), position.xx / vec2(.05, aInfo.y > 3.5 && aInfo.y < 4.5 ? .13 : .02)));
   p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5;
   n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  if (aInfo.y > 3.5 && aInfo.y < 4.5) {
+    // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
+    float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));
+    p.z += (ahead * max(a, 0.) * (1. - max(f.x, f.y)) + (1. - ahead) * min(a, 0.)) * clamp(.97 - position.y, 0., .2) * smoothstep(.36, .29, abs(position.x)) * .75;
+  }
   m = bones();
   float loose = aFoldA.w / 1000.;
   vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
-  p = (vec4(p, 1.) * m).xyz + (uSway.xyz + wave * uSway.w * .011) * loose * loose;
+  p = (vec4(p, 1.) * m).xyz;
   n = n * mat3(m);
+  if (loose > .001) {
+    vec3 o = uSway.xyz + vec3(p.z, 0., -p.x) * uSwirl + wave * uSway.w * .011;
+    p += o * loose * loose * mix(.4, 1., smoothstep(-.3, .3, dot(normalize(o + 1e-6), normalize(vec3(position.x, .001, position.z)))));  // the body is in the way inwards
+  }
 }
 `;
 export const VS = `
@@ -64,6 +81,9 @@ void main() {
   vec3 v = -normalize(p) * R * transpose(mat3(m));
   vT = vStuff == 13 ? R * (aTurnA.xyz * mat3(m)) : v;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
+  // skin and waistbands stand back a little behind what is worn over them, in depth only, so that they do not come through while both move
+  float back_ = vSlot == 5 ? .034 * smoothstep(.68, .80, position.y) : vSlot == 0 ? .006 * smoothstep(.50, .44, abs(position.x)) + .02 * smoothstep(.075, .045, length(vec2(abs(position.x) - .165, position.y - 1.265))) : 0.;  // more in the armpit
+  if (back_ > 0.) { vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * p * (1. + back_ / max(length(p), .1)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }
   if (uBare > .5 && (vSlot == 2 || vSlot == 3 || vSlot == 10 || vSlot == 11 || (vSlot >= 14 && position.y > 1.46))) gl_Position = vec4(0., 0., 2., 1.);
 }
 `;
@@ -118,9 +138,20 @@ ${OWN}
 vec3 press(vec3 N, float h) {
   vec3 a = dFdx(vP), b = dFdy(vP), r = cross(b, N), s = cross(N, a);
   float d = dot(a, r);
-  return normalize(abs(d) * N - sign(d) * (dFdx(h) * r + dFdy(h) * s) + 1e-12);
+  // seen edge on, a slope measured from one point of the picture to the next knows no bounds: it gets some
+  vec3 g = (dFdx(h) * r + dFdy(h) * s) / max(abs(d), .1 * length(a) * length(b) + 1e-14);
+  return normalize(N - sign(d) * g * min(1., .9 / max(length(g), 1e-6)));
 }
 float noise(vec2 p, float px) { return textureLod(tNoise, p, max(log2(max(px, 1e-6) * 512.), 0.)).r - .5; }
+// folds: soft ridges that follow the zero lines of the noise, 0..1
+float swell(vec2 p) {
+  p *= 8.;
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6. - 15.) + 10.);
+  return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y) - .5;
+}
+float fold(vec2 p) { float a = swell(p) / .15; return 1. / (1. + a * a); }
+float ridge(vec2 p, float px) { float a = noise(p, px) / .062; return 1. / (1. + a * a); }
 float ggx(vec3 N, vec3 V, vec3 L, float rough) {
   vec3 H = normalize(V + L);
   float a = max(rough * rough, .002), nh = max(dot(N, H), 0.), nl = max(dot(N, L), 0.), nv = max(dot(N, V), .02), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
@@ -136,7 +167,7 @@ uniform vec4 uFace;   // half the mouth, how full the lips are, length of the lo
 uniform vec4 uFace2;  // thickness of the brows, their height, half the opening of an eye, blush
 uniform vec4 uGaze;   // which way the left and the right eye have turned
 uniform vec3 uIris, uBrow, uLip;
-uniform float uSweat;
+uniform float uSweat, uSoaked;
 void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008, sunny = 0.;
@@ -145,7 +176,7 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   vec3 alb = vCol, h = vQ - ${V3(HEAD)};
   h.y = h.y < 0. ? h.y / uFace.z : h.y;
-  float X = abs(h.x), ao = clamp(vI.x, 0., 1.), rough = .46, wetSkin = max(uWet * .8, uSweat * .55), relief = 0., pink = 0.;
+  float X = abs(h.x), ao = clamp(vI.x, 0., 1.), rough = .46, wetSkin = max(uSoaked, uSweat * .55), relief = 0., pink = 0.;
   // flat coordinates that follow the skin, whichever way it faces
   vec3 w = abs(vNb);
   vec2 flat_ = w.z > max(w.x, w.y) ? vQ.xy : w.x > w.y ? vQ.zy : vQ.xz;
@@ -167,12 +198,12 @@ void main() {
     pink = pink * (.5 + uFace2.w) - .35 * exp(-pow((X - .030) / .017, 2.) - pow((h.y + .014) / .006, 2.)) * smoothstep(.05, .06, h.z);
     beard = uFace.w * smoothstep(-.048, -.066, h.y - .28 * max(0., .045 - h.z)) * smoothstep(-.03, .02, h.z) * (1. - lip) * smoothstep(-.135, -.105, h.y);
     beard += uFace.w * .8 * smoothstep(.028, .02, X) * smoothstep(-.050, -.054, h.y) * smoothstep(-.0665, -.0625, h.y) * step(.05, h.z);
-  } else if (vSlot == 1) pink = .25 * smoothstep(.2, .7, -dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) * step(.6, vQ.y) * smoothstep(-.1, .3, mottle);
+  } else if (vSlot == 1) pink = .12 * smoothstep(.2, .7, -dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) * step(.6, vQ.y) * smoothstep(-.1, .3, mottle);
   else if (vSlot == 3) pink = .5;
   float palm = vSlot == 1 && vQ.y > .6 ? smoothstep(.35, .8, dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) : 0.;
   float nail = vSlot == 1 ? smoothstep(150., 200., vI.z) : 0.;
   alb = mix(alb, sqrt(alb) * vec3(.74, .55, .46), palm * .45);
-  alb *= 1. + mottle * vec3(.10, .16, .18);
+  alb *= 1. + (mottle * vec3(.16, .25, .28) + noise(flat_ * 27., px * 27.) * vec3(.10, .17, .19));
   if (head) {
     // the nostrils, too small for the corners of a face further off
     vec2 q = (vec2(X, h.y) - vec2(.0078, -.0462)) / vec2(.0040, .0021);
@@ -182,6 +213,20 @@ void main() {
   }
   alb = mix(alb, alb * vec3(1.10, .80, .76), clamp(pink, -1., 1.));
   alb = mix(alb, mix(alb, vec3(.62, .36, .30), .45) * 1.12, nail);
+  // the backs of finger joints, veins on hands and forearms, a mole here and there
+  float knuckle = vSlot == 1 ? smoothstep(10., 90., vI.z) * (1. - nail) : 0., vein = 0., fold_ = 0.;
+  if (vSlot == 1 && vQ.y > .6) {
+    fold_ = knuckle * (.5 + .5 * sin(vUv.x * 3300. + 5. * noise(vUv * 9., 0.))) * smoothstep(.0009, .0003, px);
+    alb *= mix(vec3(1.), vec3(.86, .74, .70), knuckle * .75);
+  }
+  if ((vSlot == 1 || vSlot == 0) && vQ.y > .6 && palm < .5) {
+    vein = ridge(vec2(flat_.x * 2.1 + flat_.y * .5, flat_.y * .8), px * 2.1) * smoothstep(.45, .1, palm);
+    vein = vein * vein * smoothstep(.0022, .0008, px) * (1. - knuckle);
+    alb = mix(alb, alb * vec3(.86, .97, 1.0), vein * .5);
+  }
+  vec2 mc = floor(flat_ * 26.), mo = h22(mc + float(vSlot) * 7.);
+  float mole = step(.965, h21(mc + 3.7)) * smoothstep(.0011, .0005, length(fract(flat_ * 26.) - .25 - .5 * mo) / 26.) * (1. - lip) * (1. - nail);
+  alb = mix(alb, alb * vec3(.35, .27, .24), mole * .8);
   float dots = smoothstep(.12, .3, noise(flat_ * 38., px * 38.) + .12);
   alb = mix(alb, uBrow * 1.6 + alb * .25, clamp(beard * mix(.38, .75 * dots, smoothstep(.0009, .0003, px)), 0., .8));
   alb = mix(alb, uLip * mix(1., .82 + .5 * noise(vec2(h.x * 26., h.y * 3.), px * 26.), .7), lip * .85);
@@ -190,8 +235,9 @@ void main() {
   rough = mix(mix(.50, .40, head ? smoothstep(.03, .0, X) * smoothstep(-.05, .0, h.y) : 0.), .34, max(lip * .8, nail));
   float fine = smoothstep(.0011, .00025, px);
   relief = (noise(flat_ * 21., px * 21.) * .00016 + noise(flat_ * 47. + .7, px * 47.) * .00008) * fine * (1. - nail) + lip * noise(vec2(h.x * 17., h.y * 1.7), px * 17.) * .0003 * fine;
+  relief += vein * .00035 + mole * .0002 - fold_ * .00022 + noise(flat_ * 7.3, px * 7.3) * .0005;
   relief += brow * .0003 - beard * dots * .00004 * fine;
-  rough += (noise(flat_ * 13., px * 13.)) * .10;
+  rough += (noise(flat_ * 13., px * 13.)) * .22 + knuckle * .08;
   // ---- the eye: white, iris seen through the clear part, wet all over ----
   vec3 E = N;
   float iris = 0., lid = 1.;
@@ -348,25 +394,28 @@ export const CLOTH_FS = `
 ${COMMON}
 ${START}
 ${PRINTS}
-uniform float uSoaked;
+uniform float uSoaked, uTwist, uBow;  // uTwist: shoulders against hips, radians; uBow: how far the back is bent
 void main() {
   bool back = !gl_FrontFacing;
-  vec3 N = normalize(vN), V = uCam - vP;
+  vec3 N = vN, V = uCam - vP, flat_ = cross(dFdx(vP), dFdy(vP));
   float d = length(V), px = d * .0008;
   V /= d;
   if (back) N = -N;
+  // where cloth is stretched between two legs its corners look different ways: there the way the surface itself faces counts
+  flat_ *= sign(dot(flat_, V)) / max(length(flat_), 1e-12);
+  float torn = max(smoothstep(.55, .15, length(N)), smoothstep(.16, -.02, dot(N, V)));
+  N = normalize(mix(N, flat_ + V * .15, torn));
   int k = vStuff;
   float hem = vI.y, girth = vI.z / 1000., angle = girth > .01 ? vUv.x / girth : 0., ao = clamp(vI.x, 0., 1.);
   bool sewn = k == 2 || k == 3 || k == 4 || k == 7;
   bool shoe = vSlot >= 6 && vSlot <= 9;
+  if (back && sewn && !shoe && girth < .01) discard;  // the hem is folded inwards: seen from outside it has no back
   vec3 alb = print_(int(vPat + .5), vUv, vQ, vCol, vAlt, girth, px);
   float rough = .86, f0 = .035, metal = 0., h = 0., through = 0., fuzz = .5;
   float fine = smoothstep(.0009, .0002, px), mid = smoothstep(.004, .0010, px);
   vec2 u = vUv;
   float n1 = noise(u * 3.1, px * 3.1), n2 = noise(u * vec2(23., 9.) + .2, px * 23.);
   if (k == 2) {          // jersey: fine ribs, soft; it pulls slantwise from the armpits and lies in shallow folds over the waist
-    float sag = smoothstep(1.16, .98, vQ.y), pull_ = smoothstep(.16, .0, distance(vec2(abs(vQ.x), vQ.y), vec2(.165, 1.27)));
-    h += (noise(vec2(u.x * 2.1 + u.y * 1.3, u.y * 4.6), px * 4.6) * (.0010 + .0030 * sag) + noise(vec2(abs(vQ.x) * 5.5 + vQ.y * 6.5, abs(vQ.x) * 1.3 - vQ.y * 1.1), px * 6.) * .0042 * pull_) * (shoe ? 0. : 1.);
     h += (sin(u.x * 5200.) * .00006 + sin(u.y * 5200. + 3. * sin(u.x * 2600.)) * .00003) * smoothstep(.0004, .0001, px);
     alb *= 1. + .06 * n1 + .05 * n2 * mid;
     through = .10;
@@ -422,6 +471,38 @@ void main() {
     rough = .7;
     fuzz = .1;
   }
+  if (sewn && !shoe) {
+    // the folds of a body that moves: they run slantwise as the shoulders turn against the hips, heap up over the waistband, hang from the
+    // shoulder blades, and shoot from the armpits; heavy cloth folds less and broader
+    float big = k == 4 ? .55 : k == 7 ? .7 : 1., s = 0.;
+    vec2 v = vec2(u.x, vQ.y);
+    v += .05 * vec2(swell(v * .9), swell(v.yx * .9 + .4));
+    // away from the seam between sleeve and trunk, where the flat pattern is torn
+    float seam = vSlot == 4 ? smoothstep(.0, .045, abs((abs(vQ.x) - .175) * .66 - (vQ.y - 1.39) * .75 - .012)) : 1.;
+    if (vSlot == 4 && girth > .1) {
+      float t = clamp(uTwist * 5., -1., 1.), low = smoothstep(1.20, 1.03, vQ.y) * smoothstep(.86, .97, vQ.y), mid_ = smoothstep(.93, 1.05, vQ.y) * smoothstep(1.40, 1.24, vQ.y);
+      s += low * (.55 + 1.2 * abs(uBow)) * fold(vec2(v.x * .55 + v.y * .25, v.y * 2.1));
+      s += mid_ * max(t, 0.) * fold(vec2(v.x * .55 - v.y * .5, v.y * 1.25 + v.x * 1.15));
+      s += mid_ * max(-t, 0.) * fold(vec2(v.x * .55 + v.y * .5 + .3, v.y * 1.25 - v.x * 1.15));
+      s += mid_ * .55 * (1. - .6 * abs(t)) * fold(vec2(v.x * 1.7 + .2, v.y * .32));
+    } else if (vSlot == 4) s += .75 * fold(vec2(vUv.x * 1.2 + vUv.y * .8, vUv.y * 2.4 - vUv.x * .9)) * smoothstep(.0, .05, hem);
+    else if (vSlot == 5) {
+      // trousers: a fan from the crotch, rings above the knee and where they meet the shoe
+      vec2 c = vec2(abs(vQ.x) - .01, vQ.y - .80);
+      float r = length(c), an = atan(c.y, c.x), fan = smoothstep(.26, .05, r) * smoothstep(.0, .04, r);
+      s += fan * fold(vec2(an * .38, r * 1.1 + .15 * vQ.z)) + (.55 * smoothstep(.10, .0, abs(vQ.y - .50)) + .8 * smoothstep(.30, .10, vQ.y) + .18) * fold(vec2(vUv.x * .9 + vUv.y * .3, vUv.y * 2.1));
+    }
+    // and a few that shoot from the armpit towards the breast and the shoulder blade
+    if (vSlot == 4) {
+      vec2 c = vec2(abs(vQ.x) - .165, vQ.y - 1.285);
+      float r = length(c);
+      s += .5 * smoothstep(.17, .06, r) * smoothstep(.02, .08, r) * fold(vec2(atan(c.y, -c.x) * .26 + .1 * sign(vQ.z), r * .7));
+    }
+    s *= smoothstep(.0, .03, hem) * big * seam;
+    h += s * .0052;
+    ao *= .86 + .14 * min(s * 1.6, 1.);
+    alb *= .95 + .07 * min(s, 1.);
+  }
   if (sewn && !shoe && k != 12) {
     // hems: folded over, held by a double line of stitches; at the neck of a T-shirt a ribbed band
     float neck = vSlot == 4 && k != 3 ? step(1.36, vQ.y) : 0., wide = mix(k == 4 ? .026 : .021, .017, neck);
@@ -431,7 +512,7 @@ void main() {
     h -= .0005 * smoothstep(.0022, .0, y) * mid * (1. - neck);
     vec3 thread = k == 4 ? vec3(.42, .22, .07) : alb * 1.25 + .02;
     alb = mix(alb, thread, line * (k == 4 ? .9 : .5));
-    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0008, .0003, px);
+    h += neck * smoothstep(wide, wide - .002, hem) * sin(angle * .155 * 2600.) * .0003 * smoothstep(.0007, .00022, max(px, fwidth(angle * .155) * .5));
     alb = mix(alb, vAlt * .0 + alb * .93, neck * smoothstep(wide + .001, wide - .001, hem));
     // the seams down the sides
     float side = girth > .1 || girth > .07 ? abs(abs(angle) - 1.5708) * girth : abs(angle + 1.5708) * girth;
@@ -446,6 +527,7 @@ void main() {
   }
   if (back) { alb *= .82; ao *= .55; }
   vec3 M = press(N, back ? -h : h);
+  M = normalize(M + V * max(.03 - dot(M, V), 0.));
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
   alb = mix(alb, alb * alb * .75 + alb * .28, wet * .8);
   rough = mix(rough, k == 7 || k == 2 || k == 3 ? .42 : .34, wet * .8);
@@ -455,7 +537,7 @@ void main() {
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
-  c += fuzz * (1. - wet) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
+  c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vP - uCam + uSun * .05, uSun, .02));
   gl_FragColor = vec4(c, 1.);
 }
@@ -470,34 +552,53 @@ void main() {
   vec3 N = normalize(vN), V = uCam - vP;
   float d = length(V), px = d * .0008;
   V /= d;
-  float kind = vI.z, v = vUv.y, id = kind < .5 ? 0. : vI.y * 4000.;
-  if (dot(N, V) < 0.) N = normalize(N - V * dot(N, V) * 1.02);  // a lock seen from behind still lies on a round head
-  vec2 u = kind < .5 ? vUv * vec2(1., 1.) : vec2(vUv.x * .0075 + id * .0131, v * .2);
-  float s1 = noise(vec2(u.x * 7., v * .35 + id * .11), px * 7.), s2 = noise(vec2(u.x * 27., v * .9 + .3), px * 27.);
-  float strand = s1 * 1.1 + s2 * .9, a = 1.;
-  if (kind > 1.5) a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u.x * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
-  else if (kind > .5) a = smoothstep(-.05, .25, strand + .66 - .95 * smoothstep(.35, 1., v) - .85 * smoothstep(.3, 1., abs(vUv.x)));
-  else a = smoothstep(.0, .3, strand + .25 + (vI.y - .006) * 90.);
+  float kind = vI.z, id = kind < .5 ? 0. : floor(vI.y * 4000. + .5), v = vUv.y, a = 1., one = .5, deep = 0.;
+  if (!gl_FrontFacing) N = -N;
+  if (kind > 1.5) {
+    float u = vUv.x * .0075 + id * .0131;
+    a = mix(max(smoothstep(.0, .12, .55 - abs(fract(u * 1400.) - .5) * 1.15 - v * .42), smoothstep(.2, .1, v)), .85 - .75 * v, smoothstep(.0002, .0007, px));
+  } else if (kind > .5) {
+    // a lock is a bundle of some twenty strands side by side; each ends where it likes, the outer ones sooner, and they close up to points
+    float x = vUv.x + (noise(vec2(id * .137, v * .11), 0.) * .5) * v, s = (x * .5 + .5) * 21. + id * 7., c = floor(s), f = abs(fract(s) - .5) * 2.;
+    float r = h11(c + id * 3.1), clump = noise(vec2(x * .035 + id * .21, v * .02), 0.) * 1.6;
+    float len = (.62 + .42 * r + .25 * clump) * (1. - .42 * x * x), end = smoothstep(len, len - .45, v), w = px * 21. / .012;
+    float sharp = 1. - smoothstep(.35, 1.1, w);
+    a = mix(clamp(end * (1.15 - .75 * x * x), 0., 1.), smoothstep(-.25, .25, end * 1.25 - f) * step(.001, end), sharp);
+    a *= smoothstep(1.02, .80, abs(vUv.x));
+    one = mix(.5 + clump * .5, r, sharp);
+    deep = (f * .45) * sharp;
+  } else {
+    vec2 u = vUv;
+    float s = u.x * 1650. + noise(u * 2.7, 0.) * 5., c = floor(s), sharp = 1. - smoothstep(.35, 1.1, px * 1650.);
+    float lump = noise(vec2(u.x * 5., u.y * .6), px * 5.);
+    one = clamp(.5 + lump * 1.1 + (h11(mod(c, 997.)) - .5) * .7 * sharp, 0., 1.);
+    deep = abs(fract(s) - .5) * .8 * sharp;
+    a = smoothstep(.0, .35, one * .7 + (vI.y - .0055) * 70.);
+  }
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;
-  vec3 T = normalize(vT + N * strand * .12 + 1e-5);
-  vec3 alb = vCol * (1. + .7 * strand) * mix(.75, 1.15, smoothstep(0., 1., v));
+  float strand = one - .5;
+  vec3 T = normalize(vT + N * strand * .10 + 1e-5);
+  // black hair is a very dark brown, and a little lighter and redder where the sun has been at its tips
+  vec3 alb = vCol * 1.5 * (1. + .8 * strand) * (1. - deep) * mix(vec3(.75), vec3(1.30, 1.12, 1.), smoothstep(0., 1., kind > .5 ? v : .3));
   alb = mix(alb, alb * .45, uSoaked);
-  float ao = clamp(vI.x, 0., 1.) * mix(1., .72 + .6 * strand, .8), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
+  float ao = clamp(vI.x, 0., 1.) * (1. - deep * .8) * (.8 + .4 * one), sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   float self = own(vP - uCam, N, .008);
   gVis = 0.;
   gWet = 0.;
-  vec3 c = lit(alb, N, vP, .96, 0., .02, ao);
+  vec3 c = lit(alb, N, vP, 1., 0., .0, ao);
   // two gleams, one off the strands and one that has been through them, both square to the way they run
-  vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .22 * strand)), T2 = normalize(T + N * (.13 + .22 * strand));
+  vec3 H = normalize(V + uSun), T1 = normalize(T + N * (-.10 + .26 * strand)), T2 = normalize(T + N * (.15 + .26 * strand));
   float t1 = dot(T1, H), t2 = dot(T2, H), nl = dot(N, uSun), tl = dot(T, uSun);
-  float g1 = pow(max(1. - t1 * t1, 0.), mix(45., 90., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 12.);
+  float g1 = pow(max(1. - t1 * t1, 0.), mix(70., 110., uSoaked)), g2 = pow(max(1. - t2 * t2, 0.), 14.);
   float front = clamp(nl * 1.3 + .25, 0., 1.);
-  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (g1 * (.018 + .05 * uSoaked) + g2 * .07 * sqrt(alb)));
-  // the sky leaves a band of light as well
-  vec3 R = normalize(reflect(-V, normalize(N + T * (.25 * strand))));
-  c += envMap(R, .7) * (.004 + .010 * pow(1. - max(dot(N, V), 0.), 3.)) * ao * max(1. + 1.6 * strand, 0.);
-  c += alb * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 6.) * .8 * mix(.2, 1., self);
+  c += uSunCol * sh * self * (alb * sqrt(max(1. - tl * tl, 0.)) * clamp(nl * .75 + .25, 0., 1.) + front * (1. - deep) * (g1 * (.035 + .06 * uSoaked) + g2 * .16 * sqrt(alb)));
+  // the sky leaves a soft band across the strands where they run square to the way to it, most of its blue lost
+  vec3 U = normalize(vec3(0., 1., 0.) + V), sky = mix(vec3(dot(uSkyCol, vec3(.3, .6, .1))), uSkyCol, .45);
+  float tu = dot(T1, U);
+  c += sky * pow(max(1. - tu * tu, 0.), 9.) * smoothstep(-.1, .8, N.y + .25 * N.z * 0.) * ao * (1. - deep) * (.030 + .045 * uSoaked) * (.15 + 1.7 * one * one);
+  // light from behind sets the rim on fire
+  c += (alb * 1.6 + .006) * uSunCol * sh * pow(max(dot(-V, uSun), 0.), 5.) * mix(.15, 1., self) * (1. - deep);
   gl_FragColor = vec4(c, 1.);
 }
 `;

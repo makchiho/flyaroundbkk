@@ -54,10 +54,10 @@ export const STYLES = {
     from: unit([0.16, 0.86, -0.42]),
     twist: 0.5,
     thick: (x, y, z) => mix(0.0055, 0.0175, ss(0.02, 0.075, y - H)) + 0.004 * ss(0.02, 0.07, z),
-    locks: 520,
-    long: (r, y, z) => mix(0.022, 0.05, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
+    locks: 340,
+    long: (r, y, z) => mix(0.028, 0.056, ss(0.02, 0.08, y)) * (0.75 + 0.5 * r) * (1 + 0.1 * ss(0.0, 0.07, z)),
     lift: 0.55,
-    width: 0.0088,
+    width: 0.0145,
     // over the forehead it falls to one side
     way: (d, p) => mad(d, [0.55, 0.15, 0.25], ss(0.02, 0.08, p[2]) * ss(0.03, 0.07, p[1] - H)),
   },
@@ -69,7 +69,7 @@ export const STYLES = {
     only: 0.04,
     long: (r, y, z) => 0.034 * (0.7 + 0.6 * r) * (1 + 0.3 * ss(0, 0.06, z)),
     lift: 1.1,
-    width: 0.0085,
+    width: 0.0135,
     way: (d, p) => mad(d, [0.25, 0.75, -0.2], ss(0.03, 0.08, p[2])),
   },
   bun: {
@@ -132,7 +132,7 @@ export function hair(C, STUFF, SLOT) {
     return [G[0], G[1], G[2]];
   };
   // ---- the cap ----
-  const g = 0.0085 * s,
+  const g = 0.0105 * s,
     lid = net(
       (x, y, z) => skull(x, y, z) - thick(x, y, z) * 0.82,
       lines(-0.105, 0.105, g),
@@ -169,7 +169,7 @@ export function hair(C, STUFF, SLOT) {
   const lock = (pts, sort = 1) => {
     const m = pts.length,
       id = (rnd() * 255) | 0,
-      lean = (rnd() - 0.5) * 0.35, // no two catch the light alike
+      lean = (rnd() - 0.5) * 0.16, // no two catch the light alike
       first = W.P.length / 3;
     pts.forEach((q, i) => {
       const t = unit(sub(pts[min(m - 1, i + 1)].p, pts[max(0, i - 1)].p)),
@@ -177,7 +177,7 @@ export function hair(C, STUFF, SLOT) {
         B = q.b ?? [[BONE.head, 1]];
       for (const e of [-1, 0, 1]) {
         W.P.push(...q.p.map((a, j) => a + side[j] * e * q.w + q.n[j] * (e ? -0.12 : 0.1) * q.w));
-        W.N.push(...unit(q.n.map((a, j) => a + side[j] * (e * 0.38 + lean))));
+        W.N.push(...unit(q.n.map((a, j) => a + side[j] * (e * 0.3 + lean))));
         W.uv.push([e, i / (m - 1)]);
         W.way.push(t);
         W.id.push(id);
@@ -246,7 +246,7 @@ export function hair(C, STUFF, SLOT) {
     for (const r0 of roots(st.locks * few, (p) => p[1] - H > (st.only ?? -1) && p[1] - H < hat - 0.012)) {
       const r = rnd(),
         L = st.long(r, r0[1] - H, r0[2]),
-        m = max(3, Math.round((st.falls ? 10 : st.to ? 7 : 4) * steps)),
+        m = max(3, Math.round((st.falls ? 9 : st.to ? 7 : 3.4) * steps)),
         pts = [];
       let p = r0,
         nn = out(p),

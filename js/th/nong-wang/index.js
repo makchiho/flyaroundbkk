@@ -220,7 +220,7 @@ function corner(g) {
   g.at(0, 0.7, 0, 0, 1, (g) => that(g, 13.5, { skin: 'wash', foot: 0.36, base: 0.3, o: { age: 0.2 } }));
 }
 function* court(P, g) {
-  P.paving(g, [[-41, -41], [41, -41], [41, 41], [-41, 41]], { mat: 'slabs', y: 0.03 }); // prettier-ignore
+  P.paving(g, [[-41, -41], [41, -41], [41, 41], [-41, 41]], { mat: 'slabs', lift: 0.05 }); // prettier-ignore
   yield;
   // the wall: white, with gilt leaves; gates on all sides
   g.push();

@@ -100,7 +100,7 @@ export function top(F, at, o = {}) {
   const flank = (x, y, d) => 5 * max(0, -d - (x - S[0]) * 0.75 - (y - S[1]) * 0.66);
   if (sleeve > L) hems.push((x, y, z) => ((x = abs(x)), sleeve - L - t2(x, y, z) + flank(x, y, 0.2) + max(0, E[0] - x) * 5));
   else if (sleeve > 0) hems.push((x, y, z) => ((x = abs(x)), sleeve - t(x, y, z) + flank(x, y, 0.085)));
-  else hems.push((x, y) => ((x = abs(x)), y < 1.24 ? 1 : S[0] - 0.02 + (o.strap ?? 0) + 0.35 * max(0, 1.33 - y) - x)); // a hole for the arm
+  else hems.push((x, y) => ((x = abs(x)), S[0] - 0.02 + (o.strap ?? 0) + 0.35 * max(0, 1.33 - y) + 2.5 * max(0, 1.255 - y) - x)); // a hole for the arm
   // sleeves ride up when the arms are raised: the skin goes on further below them
   return {
     solid,
@@ -149,9 +149,8 @@ export function legs(F, at, o = {}) {
         l = hypot(x - cx, (z - cz + 0.004) * 0.97) - r;
       s = melt(s, both(l, y - 0.9, 0.05), 0.045);
       s = melt(s, F.leg(x, y, z) - 0.005, 0.01);
-      // however wide, a leg keeps to its own side, or the two hang together like a sail
-      const gap = 0.013 * ss(0.735, 0.665, y);
-      if (gap > 0) s = both(s, gap - x, 0.006);
+      // wide legs stay two: else a web of cloth would be stretched between them
+      if (y < 0.75) s = both(s, 0.012 * ss(0.75, 0.7, y) - x, 0.012);
     }
     return s;
   };
