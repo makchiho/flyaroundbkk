@@ -6,9 +6,10 @@ import { hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { lanna, niche } from '../kit/chedi.js';
 import { buddha } from '../kit/figures.js';
-import { bench, lampPost, nagaStair, pot, precinct } from '../kit/parts.js';
+import { bench, lampPost, pot, precinct } from '../kit/parts.js';
 import { shed, stall } from '../kit/houses.js';
 import { indented, lotus, polygon, square, step } from '../kit/outline.js';
+import { serpent } from './serpent.js';
 export { place } from './place.js';
 const { cos, PI, round } = Math;
 const F = 2; // height of the floor of the hall
@@ -117,27 +118,25 @@ function fountain(g) {
   gilt(g).ring(10, (g) => g.at(0, 3, 1.4, 0, 1, (g) => g.tri([-0.3, 0, 0], [0.3, 0, 0], [0, 0.62, 0.16]).tri([0.3, 0, 0], [-0.3, 0, 0], [0, 0.62, 0.16]))); // prettier-ignore
 }
 export function build(P) {
-  P.flood(0xdfe6ff, 1.1, 18);
+  P.flood(0xe6e4ff, 0.5, 12);
   P.part('hall', { near: 320, close: 36 }, vihara);
   P.part('stairs', { near: 200, close: 26 }, (g) => {
     g.push().move(0, 0, 22.4);
-    nagaStair(g, 12, 5, {
-      rise: F / 12,
-      tread: 0.55,
-      r: 0.42,
-      head: 4.6,
-      heads: 1,
-      skin: 'enamel',
-      colour: 0x1a4ac8,
-      mat: 'marble',
-      body: 'enamel',
-    });
-    // manes of golden flame down their necks, and horns
+    const n = 12, W = 5, rise = F / n, tread = 0.55, wall = 0.55, r = 0.42; // prettier-ignore
+    g.ink('marble', 0xdfe4ee, { age: 0.2 });
+    if (g.fine) for (let i = 0; i < n; i++) g.quad([-W / 2, i * rise, -i * tread], [W / 2, i * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [-W / 2, (i + 1) * rise, -i * tread]).quad([-W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -i * tread], [W / 2, (i + 1) * rise, -(i + 1) * tread], [-W / 2, (i + 1) * rise, -(i + 1) * tread]); // prettier-ignore
+    else g.quad([-W / 2, 0, 0], [W / 2, 0, 0], [W / 2, F, -n * tread], [-W / 2, F, -n * tread]);
+    // the two nagas on their walls
     g.both((g) => {
-      g.push().move(2.92, 0, 0.9).turn(-90);
-      const mane = [[-0.3, 0.9], [-0.9, 1.5], [-0.62, 1.7], [-1.25, 2.4], [-0.72, 2.5], [-1.4, 3.4], [-0.75, 3.3], [-1.35, 4.5], [-0.5, 4], [-0.6, 5.6], [0.15, 4.3], [0.1, 3], [0.3, 2], [0.2, 0.9]]; // prettier-ignore
-      scroll(g).plate(mane, 0, g.fine ? 0.16 : 0);
-      if (g.fine) white(g).both((g) => g.tube([[0.42, 3.6, 0.2, 0.13], [0.8, 4.3, 0.62, 0.11], [0.5, 5, 0.8, 0.07], [0.7, 5.5, 0.74, 0.01]].map(([x, y, z, r]) => [x, y, z, r]), 7, { smooth: 3 })); // prettier-ignore
+      g.push().move(W / 2 + r, 0, 0);
+      enamel(g);
+      for (const s of [-1, 1]) {
+        const X = s * r * 0.85, L = n * tread, q = [[X, -0.5, 0.6], [X, -0.5, -L], [X, F + wall, -L], [X, wall, 0], [X, wall, 0.6]]; // prettier-ignore
+        s > 0 ? g.quad(q[0], q[1], q[2], q[3]).tri(q[0], q[3], q[4]) : g.quad(q[1], q[0], q[3], q[2]).tri(q[3], q[0], q[4]);
+      }
+      enamel(g).box(0, 0, 1.25, 1.5, 0.3, 2.5);
+      gilt(g).box(0, 0.3, 1.25, 1.62, 0.07, 2.62, { under: true });
+      serpent(g, { rise: F, run: n * tread, h: 5.4, r, wall, skin: (g) => g.ink('scales', 0x0f2fa8, { age: 0.05, glow: 1.1 }), gilt, horn: white }); // prettier-ignore
       g.pop();
     });
     g.pop();
