@@ -1532,7 +1532,7 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 /* a low window: clear of the next corner of the way above it */
 @media (max-height: 560px) {
   .h-stamp {
-    top: 34%;
+    top: 40%;
   }
   .h-stamp svg {
     width: 104px;

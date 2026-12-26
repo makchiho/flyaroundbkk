@@ -100,7 +100,18 @@ export class Stage {
           const e = from(o),
             [p, q] = [A, B].map((h) => atan2(h[0] - e[0], h[1] - e[1])),
             apart = A === B ? 1 : min(1, abs(sin(p - q)) / 0.22);
-          return min(1, this.w.clear(m, e)) + apart - 0.02 * i;
+          // a third one before either of them
+          const hides = ['you', ...this.cast].some((id) => {
+            const h = this.head(id);
+            if (!h || [A, B].some((q) => hypot(q[0] - h[0], q[1] - h[1]) < 0.3)) return false;
+            return [A, B].some((q) => {
+              const dx = q[0] - e[0],
+                dy = q[1] - e[1],
+                k = ((h[0] - e[0]) * dx + (h[1] - e[1]) * dy) / (dx * dx + dy * dy || 1);
+              return k > 0 && k < 1 && hypot(e[0] + dx * k - h[0], e[1] + dy * k - h[1]) < 0.42;
+            });
+          });
+          return min(1, this.w.clear(m, e)) + apart - (hides ? 0.8 : 0) - 0.02 * i;
         },
         all = [1.22, 1.6, 0.95, 1.95, -1.22, -1.6, -0.95, -1.95],
         score = all.map(worth);

@@ -5,7 +5,7 @@ province. The player begins by sitting down in tuk-tuk No. 1 (item 1, "do not si
 closes on Loy Krathong night. Item 77 is Jaem herself, who runs the room. Mek, 72, the voice of radio 77.7, sits in foggy Betong.
 88 missions: 32 on the main line (`bkk/ north/ isan/ east/ south/ end/`), 56 off it (`side/ small/`), every text in Thai and English.
 
-**The honest state in one line: a robot plays all 88 in plain Node; three of them (`bkk/sit`, `bkk/stool`, `bkk/camera`) have been watched in the page from start to card, and each time that found faults no test had: the other 85 will hide more.**
+**The honest state in one line: a robot plays all 88 in plain Node; four of them (`bkk/sit`, `bkk/stool`, `bkk/camera`, `bkk/wan`) have been watched in the page to the card, each found faults no test had: the other 84 will hide more.**
 
 ## What stands, and where
 All in `js/play/missions/`; `README.md` there is the interface for the others.
@@ -37,8 +37,14 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - Losing a race left the player kilometres from the finish: now a cut takes them there. A round course was won in its first second. In `isan/rocket` a scene took away the truck needed for the race
 - `go` has `until: share`: a long leg ends there with a cut. `end/pass` went from 24 minutes to 13
 
+- Chases led into oncoming traffic: ways of cars come from `drive.mjs PLACE PLACE` now (one-way streets kept), `left:` keeps a rival on its side. Done for `bkk/camera`, `north/scarf`, `south/paint`; the last two not yet seen
+- Somebody cast beside a road stood on the roof of a passing taxi and was driven off: heights ignore what moves (`G.fixed`), and a scene at a `side` place turns until nobody stands on the road (`aside`)
+- A place of kind `roof` needs something solid there; people of old landmarks (`S.folk` in `js/lm/`) are part of the building and cannot be sent home
+- Hours round dawn and dusk go with the real sun of the day (`byTheSun`): write 6.1 for sunrise, 18.4 for sunset
+- When a branch is merged, look again: the kit's `mat()` had other arguments and every lost thing was pure white
+
 ## Known faults, worst first
-1. 85 missions have not been watched. Outside Bangkok no scene has been seen at all
+1. 84 missions have not been watched. Outside Bangkok no scene has been seen at all
 2. Tok the dog and the monkey have no body. 54 of the 77 things have none; no scene shows them close
 3. Trains are a dark screen with sound (`W.train`); company does not sit visibly in the vehicle
 4. Loads (`carry`) can be finished; whether they are fair has not been judged by hand
