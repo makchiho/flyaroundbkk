@@ -17,7 +17,25 @@ export const place = {
   ],
   // prettier-ignore
   clear: [
-    { poly: [[-49, -52], [44, -50], [119, -26], [150, 43], [121, 63], [60, 58], [26, 66], [-6, 64], [-20, 34], [-46, 12]], roads: true },
+    { poly: [[-49, -52], [44, -50], [119, -26], [150, 43], [121, 63], [60, 58], [26, 66], [-6, 64], [-20, 34], [-46, 12]], roads: true, grass: true },
+  ],
+  // the slope under him is a kept lawn, not the bare earth of the map
+  ground: [
+    {
+      kind: 3,
+      poly: [
+        [-46, -50],
+        [44, -48],
+        [116, -26],
+        [146, 43],
+        [119, 60],
+        [60, 56],
+        [26, 64],
+        [-6, 62],
+        [-20, 34],
+        [-44, 12],
+      ],
+    },
   ],
   about:
     'Seated on Nakkerd Hill, 45 metres high and clad in white marble from Burma, he looks over the bay of Chalong. Pilgrims and travellers paid for him slab by slab, writing their names and wishes on the marble.',

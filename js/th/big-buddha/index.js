@@ -154,6 +154,8 @@ function shed(g, w, l, { h = 5, rise = 3, roof = 0x8f3a2c, bays = 7, floor = ['m
 }
 export function build(P) {
   const y = (x, z) => P.ground(x, z);
+  // He sits under the open sky: what leans over his chest and arms is he himself, no roof. So nothing up there is dim as in a room
+  P.skin({ glsl: '', main: 'if (vL.y > 9.) deep *= .12 + .25 * smoothstep(12., 9., vL.y);' });
   P.flood(0xfff0dc, 1.1, 46);
 
   // ---- the statue ----
@@ -299,6 +301,22 @@ export function build(P) {
     });
   });
 
+  // ---- the round court between terrace, halls and golden image, and beds along the great stair ----
+  P.part('court', { near: 260, solid: false, cast: false }, (g) => {
+    const o = { mat: 'slabs', colour: 0xb4ab9c, ink: { age: 0.6 }, lift: 0.08 };
+    P.paving(g, [[-20, -36], [6, -40], [26, -34], [27, -17], [20, -6], [24, 8], [20, 20], [15, 34], [2, 41], [-9, 34], [-16, 22], [-25, 6], [-26, -18]], o); // prettier-ignore
+  });
+  P.part('beds', { near: 110, close: 18, solid: false }, (g) => {
+    // low hedges with flowers behind them on both sides of the stair, terraces of stone that hold the slope
+    for (const s of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        const x = 24 + i * 5.6, z = -5.2 + s * 6.1, n = g.fine ? 5 : 1; // prettier-ignore
+        g.ink('rock', 0x9a9284, { q: 0.4, age: 0.5 });
+        for (let k = 0; k < 3; k++) { const Z = z + s * (-0.6 + k * 3), X = x + 2.8, Y = y(X, Z); g.box(X, Y - 0.6, Z, 0.45, 0.6 + 0.32 + 0.06 * ((i + k) % 3), 3.06); } // prettier-ignore
+        for (let k = 0; k < n; k++) for (let j = 0; j < (g.fine ? 3 : 1); j++) { const X = x + (k * 5) / n, Z = z + s * (0.4 + j * 2.2), f = (i * 3 + j) % 4; g.ink('leaf', [0x3f6a2c, 0x4a7434, 0x355a2a, 0x54783a][f], { q: j ? [0.75, 0, 0.9, 0.55][f] : 0 }).ball(X, y(X, Z) + (j ? 0.35 : 0.4), Z, g.fine ? 0.75 : 2.6, j ? 0.55 : 0.5, j ? 0.9 : 0.55, g.sides(9, 5)); } // prettier-ignore
+      }
+  });
+
   // ---- ways ----
   P.part('ways', { near: 220, solid: false, cast: false }, (g) => {
     P.path(g, [[-50, -44.5], [-36, -46], [-20, -48], [6, -45], [30, -41], [68, -28], [90, -20]], 4.2, { mat: 'slabs', edge: 0.12, smooth: 2 }); // prettier-ignore
@@ -389,7 +407,7 @@ export function build(P) {
   for (const [x, z] of pav) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffd9a0, { spark: false, r: 9 });
 
   // ---- trees, people, sound ----
-  const T = [['frangipani', -3, 24, 4.5], ['frangipani', 12, 33, 4], ['fig', -17, 22, 11], ['fig', 24, 22, 9], ['flame', 36, 34, 7], ['frangipani', 22, -20, 4], ['shrub', 20, 15, 1.4], ['coconut', 104, 38, 9], ['coconut', 111, 26, 8], ['frangipani', 108, 6, 4], ['frangipani', 114, -14, 3.6], ['royal', 78, -17, 8], ['royal', 70, -14.5, 8], ['royal', 70, 4.5, 8], ['royal', 82, 5.2, 8], ['flame', -26, 14, 7], ['shower', -22, -45, 7], ['shower', 44, -40, 7]]; // prettier-ignore
+  const T = [['frangipani', -3, 24, 4.5], ['frangipani', 12, 33, 4], ['fig', -17, 22, 11], ['fig', 24, 22, 9], ['flame', 36, 34, 7], ['frangipani', 22, -20, 4], ['shrub', 20, 15, 1.4], ['coconut', 104, 38, 9], ['coconut', 111, 26, 8], ['frangipani', 108, 6, 4], ['frangipani', 114, -14, 3.6], ['royal', 78, -17, 8], ['royal', 70, -14.5, 8], ['royal', 70, 4.5, 8], ['royal', 82, 5.2, 8], ['flame', -26, 14, 7], ['shower', -22, -45, 7], ['shower', 44, -40, 7], ['frangipani', 30, 12, 4.5], ['frangipani', 38, -20, 4.2], ['frangipani', 46, -22, 4.8], ['frangipani', 34, 6, 4], ['shrub', 28, -27, 1.6], ['shrub', 36, -30, 1.4], ['shrub', 52, -24, 1.7], ['shower', 58, 8, 6], ['frangipani', 54, -20, 4.4], ['shrub', 44, 8, 1.5], ['flame', 33, -26, 6], ['frangipani', -20, 30, 4.4], ['shrub', -12, 38, 1.5], ['frangipani', -30, -8, 4.6], ['shower', -32, 8, 7]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => P.tree(k, x, z, h, { turn: i * 47 }));
   P.walk(
     [
