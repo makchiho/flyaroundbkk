@@ -3,11 +3,14 @@
 // colours: Wikipedia (English and Thai). A model of our own of the buildings from outside: the sculptures and murals of the living artist are left
 // out, and plain flames stand in for them. The octagon and the building on the island are guessed above their outlines.
 import { hall } from '../kit/halls.js';
-import { roof } from '../kit/roof.js';
+import { roof, section } from '../kit/roof.js';
 import { naga } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { cross, indented, lotus, polygon, square, step } from '../kit/outline.js';
 import { rings } from '../kit/chedi.js';
+import { flame as tongue } from './flame.js';
+import { glitter } from './glitter.js';
+import { lilies } from './lilies.js';
 export { place } from './place.js';
 const { sin, cos, PI, round, max, hypot } = Math;
 const FLOOR = 2; // height of the floor of the hall
@@ -16,89 +19,82 @@ const lace = (g, o) => g.ink('frost', 0xfafaf8, { ...NEW, ...o }), // carving ed
   plaster = (g, o) => g.ink('wash', 0xfaf9f6, { ...NEW, ...o }),
   gilt = (g, o) => g.ink('gold', undefined, { ...NEW, ...o }),
   scroll = (g, o) => g.ink('kanok', undefined, { ...NEW, ...o });
-// a tongue of flame that stands on 0, h high, and bends to +x
-const TONGUE = [[-0.5, 0], [0.5, 0], [0.64, 0.2], [0.44, 0.42], [0.54, 0.6], [0.36, 0.78], [0.56, 1], [0.08, 0.82], [-0.02, 0.62], [-0.12, 0.46], [-0.44, 0.28]]; // prettier-ignore
-function flame(g, h, w = h * 0.34, t = w * 0.28) {
-  if (!g.shows(h * 0.3)) return g;
-  const P = g.close ? TONGUE : TONGUE.filter((_, i) => ![3, 5, 8].includes(i));
-  return g.plate(P.map(([x, y]) => [x * w, y * h]), 0, g.fine ? t : 0); // prettier-ignore
-}
-// flames along the line from a to b, all leaning to b
-function hedge(g, a, b, gap, h) {
+// Flames stand wherever a line ends. They are gathered here and set all in one go, each as fine as one is near to it: build() empties the list
+let FLAMES = [];
+// a flame h high at x, y, z that bends the way `turn` says (0: to +x)
+const flame = (x, y, z, turn, h, w = h * 0.42, t = h * 0.16) => FLAMES.push([x, y, z, turn, [w, h, t]]);
+// flames along the line from a to b, all bending to b
+function hedge(a, b, gap, h) {
   const l = hypot(b[0] - a[0], b[2] - a[2]), n = max(1, round(l / gap)), turn = (Math.atan2(-(b[2] - a[2]), b[0] - a[0]) * 180) / PI; // prettier-ignore
-  for (let i = 0; i < n; i++) {
-    const k = (i + 0.5) / n;
-    g.at(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, turn, 1, (g) => flame(g, h * (i % 2 ? 0.78 : 1))); // prettier-ignore
-  }
+  for (let i = 0; i < n; i++)
+    flame(...[0, 1, 2].map((q) => a[q] + ((b[q] - a[q]) * (i + 0.5)) / n), turn, h * (i % 2 ? 0.76 : 1));
 }
+// what is at x, z in a frame that stands at X, Z and is turned
+const seat = (X, Z, turn, x, z) => { const a = (turn * PI) / 180; return [X + x * cos(a) + z * sin(a), Z + z * cos(a) - x * sin(a)]; }; // prettier-ignore
 const WHITE = { style: 'central', mat: 'scale', field: 0xe9ecee, border: 'none', bw: 0, board: 'frost', gable: 'frost', ground: 0xfafaf8, frame: 'frost', eave: 'frost', cap: 'frost', soffit: 'wash', soffitColour: 0xf0f0ee, chofa: 'naga', chofaMat: 'frost', age: 0.06 }; // prettier-ignore
 const GOLDEN = { ...WHITE, field: 0xd89a28, board: 'gold', gable: 'kanok', ground: 0xffffff, frame: 'gold', eave: 'gold', cap: 'gold', soffit: 'paint', soffitColour: 0xc98f2a, chofaMat: 'gold' }; // prettier-ignore
 
 // ---- the white hall ----
+const TOP = { ...WHITE, w: 10.9, l: 22.5, laps: 3, front: 3, back: 3, runs: [2.27, 1.27], h: 7.6, y: 6.15, drop: 0.0734, thin: 0.075, boardHeight: 0.34, comb: 1.45, chofaHeight: 3.3 }; // prettier-ignore
 function* ubosot(g) {
   const o = {
     style: 'central', w: 9.4, l: 21, floor: FLOOR, wall: 4.7, bays: 7, porch: [2, 1], aisles: 0, front: 1, back: 1, steps: 0,
     walls: ['wash', 0xfaf9f6, NEW], inner: ['mural', 0xc07a30, { age: 0.05 }], floorMat: ['marble', 0xf4f3f0, { age: 0.05 }],
-    columns: { r: 0.21, mat: 'frost', kind: 'round', colour: 0xfafaf8, o: NEW }, frame: { skin: 'frost', colour: 0xfafaf8, door: 'frost', doorColour: 0xf4f4f2, age: 0.05 },
+    columns: { r: 0.21, mat: 'frost', kind: 'round', colour: 0xfafaf8, o: NEW, lotus: false }, frame: { skin: 'frost', colour: 0xfafaf8, door: 'frost', doorColour: 0xf4f4f2, age: 0.05 },
     windows: { w: 0.9, h: 2.5, y: 0.9 }, doors: { w: 2.1, h: 3.5 }, beam: ['frost', 0xfafaf8], brackets: false, altar: true,
   }; // prettier-ignore
-  const R = hall(g, { ...o, roof: { ...WHITE, laps: 3, front: 3, back: 3, h: 7.6, y: 6.15, drop: 0.075, thin: 0.075, boardHeight: 0.34, comb: 1.45, chofaHeight: 3.3 } }); // prettier-ignore
+  hall(g, { ...o, roof: { ...TOP, mute: true } });
   yield;
   // a painted ceiling, so that nothing of the roofs of the wings is seen from inside
   if (g.fine) g.ink('mural', 0xd29a48, { age: 0.05 }).push().solid(false).box(0, FLOOR + 4.42, -1.5, 8.5, 0.08, 11.5, { under: true }).pop(); // prettier-ignore
+  // columns end in a bell of white petals
+  if (g.fine) for (const x of [-1, 1]) for (const z of [10.05, 7.18, -10.05]) lace(g).at(x * 4.0, 4.6, z, 0, 1, (g) => g.round([[0.2, -0.5], [0.24, -0.4], [0.21, -0.3], [0.4, 0.1], [0.46, 0.35]], 12)); // prettier-ignore
+  yield;
+  // the plinth: a second course round the foot of the hall
+  plaster(g).courses(square(11.2, 22.8), lotus(0.95, 0.22), { lid: true });
+}
+function* roofs(g) {
+  const R = roof(g, TOP);
+  yield;
   // a slender spire in the middle of the ridge
-  const ridge = R.ridge;
-  lace(g)
-    .push()
-    .move(0, ridge - 0.15, 0.2);
+  lace(g).push().move(0, R.ridge - 0.15, 0.2); // prettier-ignore
   g.courses(indented(1.1, 1, 0.16), lotus(0.7, 0.14)).move(0, 0.7, 0);
   g.courses(indented(0.7, 1, 0.16), lotus(0.5, 0.1)).move(0, 0.5, 0);
   g.round([...rings(0.3, 0.1, 1.3, 6, 0, 0.6), [0.07, 1.6], [0.02, 3]], 10);
   g.pop();
-  // where the eaves of each gable end, a flame as high as a man curls outward; on the gables themselves flames grow from one stem
-  lace(g);
-  for (const [a, b, k, way] of R.roof.steps) {
-    const T = R.roof.shape(k), [, , x, y] = T[T.length - 1], top = T[0][1]; // prettier-ignore
-    for (const e of way ? [way] : [1, -1])
-      g.at(0, 0, e > 0 ? b : a, e > 0 ? 0 : 180, 1, (g) => {
-        g.both((g) => g.at(x - 0.1, y + 0.05, 0.05, 0, 1, (g) => flame(g, 1.9, 0.75, 0.16)));
-        if (k < 3 || !g.fine) return;
-        g.push().move(0, y + 0.3, -0.36);
-        const h = top - y - 0.3;
-        for (const [q, z] of [[0.86, 0.06], [0.56, 0.2], [0.3, 0.32]]) g.plate([[-0.12, 0], [0.12, 0], [0.24, 0.24], [0.13, 0.5], [0.05, 0.72], [0, 1], [-0.05, 0.72], [-0.13, 0.5], [-0.24, 0.24]].map(([u, v]) => [u * h * q, v * h * q]), z, 0.14); // prettier-ignore
-        g.both((g) => {
-          for (let i = 0; i < 6; i++) {
-            const u = 0.95 + i * 0.47;
-            g.at(u, 0, 0.06, 0, 1, (g) => flame(g, max(0.3, 0.8 * h * (1 - u / x) ** 1.25), 0.62, 0.14));
-          }
-        });
-        g.pop();
-      });
-  }
   // a gabled bay in the middle of each long side and a smaller one to each side of it, like the wings of a bird that settles
   for (const s of [1, -1])
-    for (const [z, w, up, out] of [
-      [0, 3.6, 0.55, 1.25],
-      [-4.2, 2.3, 0.2, 0.75],
-      [4.2, 2.3, 0.2, 0.75],
-    ]) {
+    for (const [z, w, up, out] of WINGS) {
       g.push().move(s * 4.4, 0, z).turn(s * 90).move(0, 0, out / 2 - 0.8); // prettier-ignore
       roof(g, { ...WHITE, w, l: 3.4 + out, y: 6.65 + up * 0.6, h: w * 0.8, laps: 2, front: 1, back: 0, runs: [0.55, 0], boardHeight: 0.2, comb: 1.3, chofaHeight: w * 0.52 }); // prettier-ignore
       g.pop();
     }
-  yield;
-  // the plinth: a second course round the foot of the hall, and tall flames on its corners
-  plaster(g).courses(square(11.2, 22.8), lotus(0.95, 0.22), { lid: true });
-  lace(g);
-  for (const x of [-1, 1])
-    for (const [z, h] of [
-      [11.1, 2.6],
-      [7.6, 1.9],
-      [-7.6, 1.9],
-      [-11.1, 2.6],
+}
+const WINGS = [[0, 3.6, 0.55, 1.25], [-4.2, 2.3, 0.2, 0.75], [4.2, 2.3, 0.2, 0.75]]; // prettier-ignore
+function flamesOfHall() {
+  // where the eaves of each gable end, a flame as high as a man curls outward, and a smaller one over each lap
+  const T0 = section(TOP.w / 2, TOP.y, TOP.h, 3), z1 = TOP.l / 2 - 3 * TOP.runs[0], z0 = 3 * TOP.runs[1] - TOP.l / 2; // prettier-ignore
+  for (let k = 0; k <= 3; k++)
+    for (const [z, way] of [
+      [z1 + k * TOP.runs[0], 1],
+      [z0 - k * TOP.runs[1], -1],
     ])
-      g.at(x * 5.3, 0.95, z, x > 0 ? 0 : 180, 1, (g) => flame(g, h, h * 0.4, 0.22));
-  if (g.fine) for (const x of [-1, 1]) hedge(g, [x * 5.35, 0.95, -10.4], [x * 5.35, 0.95, 10.4], 0.55, 0.62);
+      // prettier-ignore
+      for (const s of [1, -1]) {
+        T0.forEach(([, , x, y], i) => {
+          const h = [0.95, 1.2, 2.3][i];
+          flame(s * (x * (1 - TOP.thin * k) - 0.05), y - TOP.drop * TOP.w * k - 0.06, z + way * 0.1, s > 0 ? 0 : 180, h, h * 0.5); // prettier-ignore
+        });
+      }
+  // on the front gable flames grow from one stem, taller towards the middle
+  const foot = T0[2][3] - TOP.drop * TOP.w * 3, z = TOP.l / 2 - 0.22; // prettier-ignore
+  for (const [e, Z] of [[1, z], [-1, -z]]) // prettier-ignore
+    for (const s of [1, -1]) for (let i = 0; i < 4; i++) flame(s * (0.42 + i * 0.86), foot + 0.05, Z + e * 0.1, s > 0 ? 180 : 0, 2.5 * 0.68 ** i, 0.95 * 0.84 ** i, 0.16); // prettier-ignore
+  // tall ones on the corners of the plinth, a hedge of small ones between
+  for (const x of [-1, 1]) {
+    for (const [z, h] of [[11.1, 2.6], [7.6, 1.9], [-7.6, 1.9], [-11.1, 2.6]]) flame(x * 5.3, 0.95, z, x > 0 ? 0 : 180, h, h * 0.45, h * 0.14); // prettier-ignore
+    hedge([x * 5.35, 0.95, -10.4], [x * 5.35, 0.95, 10.4], 0.62, 0.72);
+  }
 }
 
 // ---- the bridge ----
@@ -157,12 +153,9 @@ function relics(g) {
   ]) {
     g.ink('scale', 0xe9ecee, NEW).loft([[r, y], [r * 0.86, y + h * 0.26], [r * k, y + h * 0.82]], oct(1)); // prettier-ignore
     lace(g);
-    // a small gable over each side and a flame on each corner
+    // a small gable over each side; the flames on its corners: flamesOfRelics
     g.ring(8, (g) => {
       g.at(0, y + 0.05, r * 0.93, 0, 1, (g) => g.plate([[-r * 0.24, 0], [r * 0.24, 0], [r * 0.12, h * 0.55], [0, h * 1.25], [-r * 0.12, h * 0.55]], 0, 0.12)); // prettier-ignore
-      g.push().turn(22.5).move(0, y - 0.05, r / cos(PI / 8) - 0.05).turn(-90); // prettier-ignore
-      flame(g, h * 0.95, h * 0.4, 0.1);
-      g.pop();
     });
     g.push().move(0, y + h * 0.8, 0).courses(oct(r * k * 0.94), [[0, 0], [0, h * 0.18], [0.1, h * 0.24], [0.1, h * 0.32]]).pop(); // prettier-ignore
     y += h * 1.08;
@@ -172,6 +165,22 @@ function relics(g) {
   g.pop();
 }
 
+function flamesOfRelics(X, Z) {
+  let y = 5.7, r = 4.9; // prettier-ignore
+  for (const [k, h] of [
+    [0.72, 1.7],
+    [0.7, 1.4],
+    [0.68, 1.2],
+  ]) {
+    // prettier-ignore
+    for (let i = 0; i < 8; i++) {
+      const a = 22.5 + i * 45, d = r / cos(PI / 8) - 0.05; // prettier-ignore
+      flame(...((q) => [q[0], y - 0.05, q[1]])(seat(X, Z, a, 0, d)), a - 90, h * 1.05);
+    }
+    y += h * 1.08;
+    r *= k;
+  }
+}
 // tiers of a square tower that grow smaller, a small gable on each side of each, and a spire: at y, w wide, one height per tier
 function tower(g, y, w, tiers, body, trim, shrink, tall) {
   for (const h of tiers) {
@@ -180,9 +189,6 @@ function tower(g, y, w, tiers, body, trim, shrink, tall) {
     for (let i = 0; i < 4; i++)
       g.at(0, y + h * 0.7, 0, i * 90, 1, (g) => {
         g.plate([[-w * 0.24, 0], [w * 0.24, 0], [w * 0.1, h * 0.45], [0, h], [-w * 0.1, h * 0.45]], w / 2 + 0.18, 0.12); // prettier-ignore
-        g.push().turn(45).move(0, 0, w * 0.62).turn(-90); // prettier-ignore
-        flame(g, h * 0.8);
-        g.pop();
       });
     y += h;
     w *= shrink;
@@ -190,7 +196,20 @@ function tower(g, y, w, tiers, body, trim, shrink, tall) {
   trim(g).round([[w * 0.5, y], [w * 0.62, y + 0.4], [w * 0.4, y + 1], ...rings(w * 0.34, w * 0.1, tall * 0.4, 8, y + 1, 0.6), [w * 0.07, y + tall * 0.7], [0.02, y + tall]], 12); // prettier-ignore
 }
 
+// the flames on the corners of tower(), for one that stands at X, Z and is turned
+function flamesOfTower(X, Z, turn, y, w, tiers, shrink) {
+  for (const h of tiers) {
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = seat(X, Z, turn + 45 + i * 90, 0, w * 0.62);
+      flame(x, y + h * 0.7, z, turn + i * 90 - 45, h * 0.85);
+    }
+    y += h;
+    w *= shrink;
+  }
+}
+
 // ---- the white building on the island: four gables round a tower ----
+const ISLAND = [2, 1.6, 1.3, 1.05], GOLD = [1.6, 1.3, 1.05]; // prettier-ignore
 function* island(g) {
   const F = 1.3;
   plaster(g).courses(cross(5.4, 3.5, 3.6), lotus(F, 0.24));
@@ -203,7 +222,6 @@ function* island(g) {
     if (g.fine) g.plate([[-1.3, 3], [1.3, 3], [0.7, 3.7], [0, 4.7], [-0.7, 3.7]], 3.95, 0.16).both((g) => g.box(1.15, 0, 3.95, 0.26, 3.1, 0.24)); // prettier-ignore
     g.both((g) => {
       for (const z of [6, 8.5]) g.box(2.9, 0, z, 0.42, 3.5, 0.42);
-      g.at(2.95, 0, 8.9, 0, 1, (g) => flame(g, 1.4));
     });
     plaster(g);
     for (let k = 0; k < 5; k++) g.box(0, -F, 9.1 + (5 - k) * 0.16, 3, (F * (k + 1)) / 5, (5 - k) * 0.32, { no: 'z' });
@@ -215,7 +233,7 @@ function* island(g) {
     g.pop();
     yield;
   }
-  tower(g, 7.4, 4.4, [2, 1.6, 1.3, 1.05], plaster, lace, 0.74, 6);
+  tower(g, 7.4, 4.4, ISLAND, plaster, lace, 0.74, 6);
   g.pop();
 }
 
@@ -250,7 +268,6 @@ function* golden(g) {
     g.both((g) => {
       gilt(g);
       for (const x of [1.5, 3.2]) g.box(x, 0, 10.4, 0.44, 4.9, 0.44);
-      scroll(g).at(3.5, 0, 10.9, 0, 1, (g) => flame(g, 1.8));
     });
     g.ink('room', 0x8a5a28).quad([-1.1, 0, 8.18], [1.1, 0, 8.18], [1.1, 3.4, 8.18], [-1.1, 3.4, 8.18]);
     g.ink('marble', 0xe6d3a0);
@@ -268,7 +285,7 @@ function* golden(g) {
     g.move(5.7, 0, 5.2);
     roof(g, { ...GOLDEN, w: 5.4, l: 6.6, y: 5.3, h: 3.2, laps: 2, front: 1, back: 0, runs: [0.8, 0], boardHeight: 0.24, comb: 1.3, chofaHeight: 1.8 }); // prettier-ignore
   });
-  tower(g, 10.4, 3.8, [1.6, 1.3, 1.05], gilt, scroll, 0.72, 5);
+  tower(g, 10.4, 3.8, GOLD, gilt, scroll, 0.72, 5);
   g.pop();
 }
 // the famous golden washrooms: 20 m wide towards +z, two storeys, a high gable in the middle and one at each end
@@ -347,8 +364,12 @@ function* set(g, x, z, turn, size, f) {
   g.pop();
 }
 export function build(P) {
-  P.flood(0xe6efff, 1.25, 20);
+  P.skin(glitter());
+  P.flood(0xdfe9ff, 0.62, 24);
+  FLAMES = [];
   P.part('hall', { near: 340, close: 34 }, ubosot);
+  P.part('roofs of the hall', { near: 340, close: 9 }, roofs);
+  flamesOfHall();
   P.part('bridge', { near: 220, close: 30 }, (g) => {
     bridge(g);
     // on the parapets two nagas come down to meet whoever arrives
@@ -361,47 +382,51 @@ export function build(P) {
       naga(g, line, 0.2, 2.1, { heads: 5, skin: 'frost', colour: 0xfafaf8, trim: 'frost', belly: 0xfafaf8 });
     }
     // two pylons like flames, half way over
-    for (const s of [1, -1])
-      g.at(s * 2.75, 0, 33, 0, 1, (g) => {
-        plaster(g).courses(indented(1.5, 1, 0.16), lotus(1.2, 0.2));
-        lace(g).at(0, 1.2, 0, s > 0 ? 180 : 0, 1, (g) => (flame(g, 4.6, 1.5, 0.3), g.turn(90), flame(g, 3.6, 1.2, 0.3)));
-        for (const a of [45, -45]) g.at(0, 1.2, 0, a, 1, (g) => flame(g, 2.4, 1.3, 0.2));
-      });
+    for (const s of [1, -1]) g.at(s * 2.75, 0, 33, 0, 1, (g) => plaster(g).courses(indented(1.5, 1, 0.16), lotus(1.2, 0.2)));
   });
-  const along = []; // eight flames to each side of the bridge
-  for (let i = 0; i < 8; i++) for (const s of [1, -1]) along.push([s * 2.0, deck(14.6 + i * 3.4) + 0.9, 14.6 + i * 3.4, s * 90, 1.15]); // prettier-ignore
-  P.copies('flames of the bridge', { near: 70, close: 16, far: 500 }, (g) => flame(lace(g), 1.1, 0.4, 0.12), along);
+  for (const s of [1, -1]) {
+    const [x, z, a] = [s * 2.75, 33, s > 0 ? 180 : 0];
+    flame(x, 1.2, z, a, 4.8, 1.9, 0.62);
+    flame(x, 1.2, z, a + 90, 3.7, 1.5, 0.5);
+    flame(x, 1.2, z, a - 90, 3.7, 1.5, 0.5);
+    for (const q of [45, -45, 135, -135]) flame(x, 1.2, z, a + q, 2.2, 1.2, 0.34);
+  }
+  // eight flames to each side of the bridge
+  for (let i = 0; i < 8; i++) for (const s of [1, -1]) flame(s * 2.0, deck(14.6 + i * 3.4) + 0.9, 14.6 + i * 3.4, s * 90, 1.35, 0.56, 0.2); // prettier-ignore
   // the pits of longing on both sides of the way: pale tongues reach up out of the dark
-  P.part('pits', { near: 160 }, (g) => {
+  const pits = (g) => {
     for (const s of [1, -1]) {
       const edge = [[s * 1.95, 44.6], ...Array.from({ length: 13 }, (_, i) => ((-62 + (i * 124) / 12) * PI) / 180).map((a) => [s * cos(a) * 6.4, 50.3 + sin(a) * 6.4]), [s * 1.95, 56]]; // prettier-ignore
       if (s < 0) edge.reverse();
       g.ink('plain', 0x26241f).push().solid(false).flat(edge, 0.1).pop(); // prettier-ignore
       plaster(g).sweep([[-0.15, -0.2], [-0.15, 0.55], [0.15, 0.55], [0.15, -0.2]], edge.map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
     }
-  });
+  };
   const tongues = [];
   P.scatter([[-6.2, 44], [6.2, 44], [6.2, 57], [-6.2, 57]], 0.62, (x, z, q, r) => {
     if (Math.abs(x) > 2.3 && hypot(x, z - 50.3) < 5.9) tongues.push([x, 0.05, z, r() * 360, 0.75 + q * 0.75]);
   }, { seed: 4 }); // prettier-ignore
   P.copies('tongues', { near: 45, close: 9, far: 220 }, (g) => {
     plaster(g, { glow: 0.5 }).solid(false);
-    if (!g.fine) return flame(g, 0.95, 0.24, 0);
+    if (!g.fine) return g.tri([-0.09, 0, 0], [0.09, 0, 0], [0.06, 1, 0], { E: false });
     g.tube([[0, 0, 0, 0.075], [0.05, 0.36, 0.02, 0.06], [-0.02, 0.7, 0.04, 0.045], [0.08, 1, 0, 0.006]], 6, { smooth: 2 }); // prettier-ignore
     g.tube([[0, 0.1, 0, 0.05], [-0.1, 0.4, 0.03, 0.035], [-0.08, 0.66, -0.03, 0.005]], 5);
   }, tongues); // prettier-ignore
 
   P.part('relics', { near: 260 }, (g) => g.at(0.2, 0, -23.8, 0, 1, relics));
+  flamesOfRelics(0.2, -23.8);
+  const y = (z) => 0.05 + 0.85 * max(0, sin((PI * (-38.4 - z)) / 21)) ** 1.4;
+  for (const s of [1, -1]) for (let z = -39.4; z > -59; z -= 1.75) flame(s * 1.9, y(z) + 0.78, z, 90, 0.85); // prettier-ignore
   P.part('second bridge', { near: 160 }, (g) => {
-    const y = (z) => 0.05 + 0.85 * max(0, sin((PI * (-38.4 - z)) / 21)) ** 1.4;
     span(g, -38.4, -59.4, g.sides(12, 5), y, () => 1.7, 0.8, 0.4, 0.5);
-    if (g.fine) for (const s of [1, -1]) for (let z = -39.4; z > -59; z -= 1.75) lace(g).at(s * 1.9, y(z) + 0.78, z, 90, 1, (g) => flame(g, 0.8)); // prettier-ignore
   });
-  P.part('island', { near: 300 }, (g) => set(g, 1.2, -79.7, 0, 1, island));
-  P.part('golden hall', { near: 300, close: 30 }, (g) => set(g, -63.6, -27, -8, 0.93, golden)); // prettier-ignore
-  P.part('washrooms', { near: 280, close: 30 }, (g) => set(g, -69.2, 30.6, 82, 0.98, washrooms)); // prettier-ignore
+  P.part('island', { near: 300, close: 12 }, (g) => set(g, 1.2, -79.7, 0, 1, island));
+  P.part('golden hall', { near: 260, close: 10 }, (g) => set(g, -63.6, -27, -8, 0.93, golden)); // prettier-ignore
+  P.part('washrooms', { near: 240, close: 10 }, (g) => set(g, -69.2, 30.6, 82, 0.98, washrooms)); // prettier-ignore
+  flamesOfTower(1.2, -79.7, 0, 8.7, 4.4, ISLAND, 0.74);
+  for (let i = 0; i < 4; i++) for (const s of [1, -1]) { const [x, z] = seat(1.2, -79.7, i * 90, s * 2.95, 8.9); flame(x, 1.3, z, i * 90 + (s > 0 ? 0 : 180), 1.5); } // prettier-ignore
   P.part('well', { near: 160 }, (g) => g.at(-54.7, 0, -5.5, 0, 1, well));
-  const houses = (name, L) => P.part(name, { near: 220 }, (g) => { for (const [x, z, turn, ...o] of L) g.at(x, 0, z, turn, 1, (g) => white(g, ...o)); }); // prettier-ignore
+  const houses = (name, L) => P.part(name, { near: 110, close: 0 }, (g) => { for (const [x, z, turn, ...o] of L) g.at(x, 0, z, turn, 1, (g) => white(g, ...o)); }); // prettier-ignore
   houses('gallery', [
     [-83, 0.9, 80, 23, 26, 6.4],
     [-67.4, -1.6, 80, 6.6, 6, 4.4],
@@ -460,11 +485,8 @@ export function build(P) {
     P.paving(g, polygon(9.4, 20).map(([x, z]) => [x - 54.7, z - 5.5]), { mat: 'slabs', colour: 0xdcd0b0, lift: 0.08 }); // prettier-ignore
     P.paving(g, [[-74, 18], [-62, 16.5], [-59.4, 41], [-71, 43]], { mat: 'slabs', colour: 0xdcd0b0, lift: 0.065 }); // prettier-ignore
   });
-  P.part('water', { near: 200 }, (g) => {
-    P.basin(g, POND, 0.12, { rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', colour: 0x3a5a52 });
-    P.basin(g, CANAL, 0.12, { rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
-    P.basin(g, MOAT, 0.12, { rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
-  });
+  // the middle of the pond stays free: there lies the hall
+  lilies(P, 'lilies', POND, 0.125, { open: (x, z) => x > -9 || (z > 34 && z < 56 && x > -19), seed: 5 });
   // the white fence towards the road, with a flame on every post; the way in is left open
   const rail = [[-29.5, 69.6], [-3.4, 68.8], null, [3.8, 68.6], [8.6, 68.4], [11.6, 65.4], [19.6, 27], [27.5, -20], [35.4, -104]], fence = []; // prettier-ignore
   for (let i = 0; i < rail.length - 1; i++) {
@@ -477,15 +499,17 @@ export function build(P) {
     const l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / 2.6)); // prettier-ignore
     for (let k = 0; k < n; k++) fence.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / PI, l / n]); // prettier-ignore
   }
-  P.part('fence', { near: 160 }, (g) => {
+  P.part('water, pits and fence', { near: 180, close: 0 }, (g) => {
+    pits(g);
+    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', colour: 0x3a5a52 });
+    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
+    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', colour: 0x35524a });
     plaster(g, { age: 0.25 });
     for (const [x, z, turn, l] of fence) if (l) g.at(x, 0, z, turn, 1, (g) => g.box(l / 2, 0, 0, l, 0.75, 0.16, { no: 'xX' }).box(l / 2, 0.75, 0, l, 0.09, 0.28, { no: 'xX', under: true })); // prettier-ignore
   });
-  P.copies('posts', { near: 60, close: 12, far: 420 }, (g) => {
-    plaster(g, { age: 0.2 }).box(0, 0, 0, 0.3, 1.05, 0.3);
-    lace(g).move(0, 1.05, 0);
-    flame(g, 0.75, 0.3, 0.1);
-  }, fence.map(([x, z, turn]) => [x, 0, z, turn])); // prettier-ignore
+  P.copies('posts', { near: 420, far: 420 }, (g) => plaster(g, { age: 0.2 }).box(0, 0, 0, 0.3, 1.05, 0.3), fence.map(([x, z, turn]) => [x, 0, z, turn])); // prettier-ignore
+  for (const [x, z, turn] of fence) flame(x, 1.05, z, turn, 0.8, 0.36, 0.14);
+  P.copies('flames', { near: 26, close: 9, far: 330 }, (g) => tongue(lace(g).solid(false)), FLAMES);
 
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [
@@ -501,7 +525,7 @@ export function build(P) {
   for (const [x, , z] of posts) P.lamp(x, 3, z, 0.4, 0xffe2b8);
   for (const [x, y, z] of [[0, 5.4, 6], [0, 5, -4], [0, 4, 12.5]]) P.lamp(x, y, z, 0.45, 0xffc890, { spark: false }); // prettier-ignore
   for (const [x, z] of [[-55, 27], [-50, -27], [-54.7, -5.5]]) P.lamp(x, 3.6, z, 0.6, 0xffb860, { spark: false }); // prettier-ignore
-  P.copies('benches', { near: 50, far: 200, solid: true }, (g) => bench(g, 1.7, 'wash', 0xf4f2ec), [46, 40, 33, 27, 21, 8, -10, -24].map((z) => [-36.6, 0, z, 90])); // prettier-ignore
+  P.copies('benches', { near: 200, far: 200, solid: true }, (g) => bench(g, 1.7, 'wash', 0xf4f2ec), [46, 40, 33, 27, 21, 8, -10, -24].map((z) => [-36.6, 0, z, 90])); // prettier-ignore
   P.seat([[-36.5, 0.46, 39.6, 90], [-36.5, 0.46, 40.4, 90], [-36.5, 0.46, 20.6, 90], [-36.5, 0.46, -10.3, 90]]); // prettier-ignore
   P.crowd(0, 61, 9, 3.4, { turn: 180 });
   P.crowd(-17, 66.4, 7, 2.4, { turn: 150 }); // where everybody takes the picture: over the water

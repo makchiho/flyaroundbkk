@@ -1,8 +1,9 @@
 // Plays the game by script and takes pictures: node play.js CHECKOUT /abs/out.png --at lon,lat[,yaw] [options] "script"
 //   --at 100.51,13.74[,90]   where to start (degrees; yaw 0 looks north, 90 east). Or --en east,north[,yaw] in country metres
 //   --mode foot              the mode to begin with ('foot', 'drive', 'fly', 'map'); --how '{"y":12}' = more for play.enter(mode, how)
-//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)
+//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)  --phone
 //   --js "code"              run once before the start (async, with B, play, walk, solid, camera in reach)
+//   --most 4                 minutes the script may take once the city is up
 //   --cols 2                 pictures per row          --log   prints the state every half second of the game
 // Script: steps split by ';'. A step is
 //   2 w run                  hold keys for 2 seconds of the game: w a s d run brake horn gas back left right; numbers: move=0.3,0.5 steer=-0.4
@@ -20,12 +21,12 @@ const { chromium } = require('playwright'),
 const a = process.argv.slice(2),
   co = a.shift(),
   out = a.shift(),
-  o = { w: 800, h: 450, n: 8, mode: 'foot', cols: 2, how: '{}', js: '' },
+  o = { w: 800, h: 450, n: 8, mode: 'foot', cols: 2, how: '{}', js: '', most: 4 },
   steps = [];
 while (a.length) {
   const k = a.shift();
   if (/^--(rain|storm|haze|clear)$/.test(k)) o.weather = k.slice(2);
-  else if (/^--(log|full)$/.test(k)) o[k.slice(2)] = 1;
+  else if (/^--(log|full|phone)$/.test(k)) o[k.slice(2)] = 1;
   else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
   else steps.push(...k.split(';'));
 }
@@ -46,7 +47,9 @@ function meridian(l) {
     r = (l * Math.PI) / 180;
   return (
     6378137 *
-    ((1 - e / 4 - (3 * e * e) / 64) * r - ((3 * e) / 8 + (3 * e * e) / 32) * Math.sin(2 * r) + ((15 * e * e) / 256) * Math.sin(4 * r))
+    ((1 - e / 4 - (3 * e * e) / 64) * r -
+      ((3 * e) / 8 + (3 * e * e) / 32) * Math.sin(2 * r) +
+      ((15 * e * e) / 256) * Math.sin(4 * r))
   );
 }
 process.on('exit', free);
@@ -58,13 +61,21 @@ process.on('SIGINT', () => process.exit(1));
     b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
+    p = await b.newPage({ viewport: { width: +o.w, height: +o.h }, ...(o.phone && { isMobile: true, hasTouch: true }) });
   p.setDefaultTimeout(600000); // a busy machine takes minutes to bring the city up
   let told = 0;
-  p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 400), (e.stack || '').split('\n').slice(1, 4).join(' | ')));
+  p.on('pageerror', (e) =>
+    console.log('PAGEERROR', e.message.slice(0, 400), (e.stack || '').split('\n').slice(1, 4).join(' | ')),
+  );
   p.on('console', (m) => {
     if (['error', 'warning'].includes(m.type()) && told++ < 12 && !/GPU stall/.test(m.text()))
-      console.log('CONSOLE', m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 400));
+      console.log(
+        'CONSOLE',
+        m
+          .text()
+          .replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1')
+          .slice(0, 400),
+      );
   });
   const at = `${lon.toFixed(6)},${lat.toFixed(6)},160,${yaw},25`;
   await p.goto(
@@ -165,8 +176,7 @@ process.on('SIGINT', () => process.exit(1));
       };
       if (o.hour) E.setHour(+o.hour);
       if (o.js) await (0, eval)(`(async()=>{${o.js}})()`);
-      const [x, z] = en ? m.toScene(en[0], en[1]) : m.toScene(...(([X, Z]) => [X, -Z])(B.ll(lon, lat))), // the frame of the scene is where the page has looked first
-       
+      const [x, z] = en ? m.toScene(en[0], en[1]) : B.ll(lon, lat), // both in metres of the frame the page has opened in
         how = { x, z, ...JSON.parse(o.how) };
       if (o.at?.split(',').length > 2 || o.en?.split(',').length > 2) how.yaw = (yaw * Math.PI) / 180;
       play.enter(o.mode, how);
@@ -193,8 +203,10 @@ process.on('SIGINT', () => process.exit(1));
   for (const raw of steps) {
     const s = raw.trim();
     if (!s) continue;
-    if (Date.now() - up > 240000 && files.length) {
-      console.log('STOPPED 4 minutes after the city was up; not played: ' + steps.slice(steps.indexOf(raw)).join(';'));
+    if (Date.now() - up > o.most * 60000 && files.length) {
+      console.log(
+        'STOPPED ' + o.most + ' minutes after the city was up; not played: ' + steps.slice(steps.indexOf(raw)).join(';'),
+      );
       break;
     }
     if (s.startsWith('js=')) {
@@ -217,7 +229,16 @@ process.on('SIGINT', () => process.exit(1));
             const h = T.hand,
               once = [],
               said = [];
-            Object.assign(h, { move: [0, 0], look: [0, 0], run: false, brake: false, horn: false, steer: undefined, gas: undefined, back: undefined });
+            Object.assign(h, {
+              move: [0, 0],
+              look: [0, 0],
+              run: false,
+              brake: false,
+              horn: false,
+              steer: undefined,
+              gas: undefined,
+              back: undefined,
+            });
             let turn = [0, 0];
             for (const w of words) {
               const [k, v] = w.split('='),

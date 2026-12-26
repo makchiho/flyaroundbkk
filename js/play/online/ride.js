@@ -52,7 +52,7 @@ export function init({ net, step }) {
         E.ride.on = true;
         E.ride.matrix.copy(v.matrix);
       }
-      play.hero?.sit?.(R, dt);
+      play.hero?.sit?.(R, dt, on.seat); // the first seat is the driver's
       play.offer = speed < 3 ? { id: 'out', en: 'Get off', th: 'ลงรถ' } : null;
       if (i.use && speed < 3) net.off();
     },

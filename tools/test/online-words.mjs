@@ -40,6 +40,7 @@ class Wire {
 const P = await page(Wire),
   frames = (n) => {
     for (let i = 0; i < n; i++) P.step(0.05);
+    P.loose = true; // forged places leap about, and a body takes its time to get up from a seat
   };
 // that it finds fault with much of this is as it should be
 const faults = new Map();

@@ -16,8 +16,8 @@ export const TABLE = {
   // ---- plaster and stone ----
   wash: row(0xf3eee2, { lay: 'trowel', u: 2.4, v: 2.4, deep: 0.35, tone: 0.35, ro: 0.86, patch: 0.32, streak: 0.8, damp: 0.7, top: 0.85 }), // lime wash; age 0 new, 1 black with rain
   paint: row(0xd8c9a4, { lay: 'trowel', u: 2.4, v: 2.4, deep: 0.25, tone: 0.3, ro: 0.62, patch: 0.3, streak: 0.55, damp: 0.6, top: 0.6 }), // painted walls
-  brick: row(0xa65f3d, { lay: 'brick', u: 1.28, v: 1.04, deep: 1.0, mask: 2, join: 0x8b7a60, ro: 0.92, patch: 0.5, streak: 0.4, damp: 0.6, top: 0.7, kind: 'ruin' }), // p: share of plaster left on it, q: grass and moss
-  laterite: row(0x8a4a2e, { lay: 'pitted', u: 2.4, v: 2.4, deep: 1.3, mask: 2, join: 0x2e211a, ro: 0.95, patch: 0.5, streak: 0.45, damp: 0.5, top: 0.8 }),
+  brick: row(0xa8674a, { lay: 'brick', u: 1.28, v: 1.04, deep: 1.0, mask: 2, join: 0x8b7a60, ro: 0.92, patch: 0.5, streak: 0.4, damp: 0.6, top: 0.7, kind: 'ruin' }), // p: share of plaster left on it, q: grass and moss
+  laterite: row(0x8c5236, { lay: 'pitted', u: 2.4, v: 2.4, deep: 1.2, mask: 2, join: 0x35261d, ro: 0.95, patch: 0.5, streak: 0.45, damp: 0.5, top: 0.8 }),
   sandstone: row(0xb09a86, { lay: 'ashlar', u: 3.2, v: 3.2, deep: 0.8, mask: 2, join: 0x4d4238, ro: 0.88, patch: 0.45, streak: 0.55, damp: 0.5, top: 0.8 }),
   carved: row(0xa98f7a, { lay: 'khmer', u: 1.2, v: 1.2, deep: 1.5, ro: 0.86, patch: 0.45, streak: 0.5, damp: 0.45, top: 0.8 }), // sandstone covered with foliage
   stucco: row(0xefe9da, { lay: 'flowers', u: 1.1, v: 1.1, deep: 1.4, ro: 0.8, patch: 0.3, streak: 0.6, damp: 0.5, top: 0.7 }), // white flowers in relief
@@ -43,11 +43,11 @@ export const TABLE = {
   iron: row(0xb9bcbc, { lay: 'ripple', u: 1.216, v: 2.4, deep: 1.0, ro: 0.4, me: 0.55, patch: 0.25, streak: 0.5, top: 0.1, kind: 'iron' }), // corrugated; age: rust; p = 1: painted in the colour
   thatch: row(0xa08a5c, { lay: 'straw', u: 1.4, v: 1.4, deep: 1.4, ro: 0.97, patch: 0.4, streak: 0.3, top: 0.4 }),
   // ---- ornament ----
-  gold: row(0xffffff, { lay: 'pressed', u: 0.46, v: 0.46, deep: 0.35, tone: 0.4, ro: 0.26, me: 0.94, patch: 0.3, streak: 0.3, kind: 'gold' }), // gold leaf
-  petal: row(0xffffff, { lay: 'petal', u: 0.42, v: 0.42, fit: 1, deep: 1.0, ro: 0.3, me: 0.92, patch: 0.3, kind: 'gold' }), // a row of lotus petals to a face; p = 1: in the colour given instead of gold
-  kanok: row(0xffffff, { lay: 'kanok', u: 1.2, v: 1.2, deep: 1.0, ro: 0.3, me: 0.92, patch: 0.3, kind: 'gold' }), // gilded carving all over
+  gold: row(0xffffff, { lay: 'pressed', u: 0.46, v: 0.46, deep: 0.35, tone: 0.3, ro: 0.27, me: 0.78, patch: 0.3, streak: 0.3, kind: 'gold' }), // gold leaf
+  petal: row(0xffffff, { lay: 'petal', u: 0.42, v: 0.42, fit: 1, deep: 1.0, ro: 0.3, me: 0.8, patch: 0.3, kind: 'gold' }), // a row of lotus petals to a face; p = 1: in the colour given instead of gold
+  kanok: row(0xffffff, { lay: 'kanok', u: 1.2, v: 1.2, deep: 1.0, ro: 0.3, me: 0.8, patch: 0.3, kind: 'gold' }), // gilded carving all over
   gable: row(0x7a1c16, { lay: 'kanok', u: 1.2, v: 1.2, fit: 2, deep: 1.1, mask: 1, ro: 0.16, f0: 0.08, patch: 0.15, kind: 'mirror' }), // gilded scrolls on glass of the colour; p: how much larger
-  mosaic: row(0x1f7a55, { lay: 'mirrors', u: 0.36, v: 0.36, deep: 1.0, mask: 2, join: 0xd9a63a, ro: 0.1, f0: 0.12, patch: 0.1, kind: 'mirror' }), // small mirrors of coloured glass set in gilt
+  mosaic: row(0x1f7a55, { lay: 'mirrors', u: 0.54, v: 0.54, deep: 1.0, mask: 2, join: 0xd9a63a, ro: 0.1, f0: 0.12, patch: 0.1, kind: 'mirror' }), // small mirrors of coloured glass set in gilt
   frost: row(0xf6f6f4, { lay: 'kanok', u: 0.9, v: 0.9, deep: 1.2, mask: 4, ro: 0.5, patch: 0.08, streak: 0.15, top: 0.2, kind: 'mirror' }), // white carving edged with mirror
   enamel: row(0x1238a8, { lay: 'kanok', u: 1.4, v: 1.4, deep: 0.8, mask: 1, ro: 0.2, f0: 0.06, patch: 0.1, kind: 'mirror' }), // deep blue with gold lines
   stencil: row(0x5a1410, { lay: 'diaper', u: 0.62, v: 0.62, deep: 0.15, mask: 1, ro: 0.28, f0: 0.05, patch: 0.2 }), // gold leaf patterns on lacquer
@@ -78,6 +78,7 @@ export const TABLE = {
   water: row(0x2e4a40, { ro: 0.05, f0: 0.02, patch: 0.2, kind: 'water' }),
   glaze: row(0x2a6a4a, { lay: 'flat', ro: 0.14, f0: 0.06, patch: 0.15 }), // glazed pots and tiles without a pattern
   plain: row(0x808080, { lay: 'flat', ro: 0.7, patch: 0.15 }),
+  gilt: row(0xffffff, { lay: 'trowel', u: 0.9, v: 0.9, deep: 0.05, tone: 0.12, ro: 0.24, me: 0.8, patch: 0.22, streak: 0.2, kind: 'gold' }), // smooth gold leaf without a pattern: images, bells of chedis
 }; // prettier-ignore
 export const M = Object.fromEntries(Object.keys(TABLE).map((k, i) => [k, i]));
 export const LAYERS = [
