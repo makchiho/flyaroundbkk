@@ -255,6 +255,7 @@ class Person {
       l = BONE.eyeL * 4,
       r = BONE.eyeR * 4;
     u.uFold.value.set(...mover.fold);
+    u.uStride.value.set(...mover.stride);
     u.uGaze.value.set(2 * q[l + 1], -2 * q[l], 2 * q[r + 1], -2 * q[r]);
     u.uBeat.value = mover.time;
     this.hem(dt, M, u);
@@ -271,7 +272,13 @@ class Person {
       this.nextLook = 0.6;
       const [x, y, z] = [e[12], e[13] + 1.9, e[14]],
         car = this.seated?.seat.style === 'car';
-      this.open = car ? 0 : solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1 ? 0.12 : this.seated?.seat.style === 'tuk' ? 0.25 : 1;
+      this.open = car
+        ? 0
+        : solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1
+          ? 0.12
+          : this.seated?.seat.style === 'tuk'
+            ? 0.25
+            : 1;
     }
     const rain = (air?.rain ?? 0) * this.open,
       water = S.mode === 'swim' || S.mode === 'dive';

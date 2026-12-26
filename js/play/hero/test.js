@@ -28,7 +28,8 @@ E.scene.add(slab);
 hooks.draw.push(ready);
 const focus = new THREE.Vector3();
 let worn = null,
-  seated = null;
+  seated = null,
+  hour = -1;
 /** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look };
  * or { ride: 'tuktuk', ... } for a seat in a vehicle, see test-ride.js */
 window.shot = async (o = {}) => {
@@ -63,7 +64,7 @@ window.shot = async (o = {}) => {
       hero.pose(s, 1 / 60);
     }
   if (steps && !o.ride) console.log('pose', ((performance.now() - t0) / steps).toFixed(2), 'ms');
-  E.setHour(o.h ?? 16);
+  if (hour !== (o.h ?? 16)) E.setHour((hour = o.h ?? 16));
   const at = o.at ?? [0, 0.9, 0],
     size = o.size ?? 2,
     fov = o.fov ?? 28,

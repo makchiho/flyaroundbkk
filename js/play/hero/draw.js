@@ -72,6 +72,7 @@ export class Figure {
       uBrow: v(new V3(0.012, 0.009, 0.008)),
       uLip: v(new V3(0.42, 0.17, 0.14)),
       uSweat: v(0),
+      uStride: v(new THREE.Vector2()),
       uSwirl: v(0),
       uTwist: v(0),
       uBow: v(0),

@@ -17,6 +17,7 @@ uniform highp sampler2D tBones;  // three texels a bone, one row a person
 uniform float uRow;
 uniform vec4 uFold;  // how far the left and right arm are raised, and the left and right thigh, 0..1
 uniform vec4 uSway;  // how the loose parts lag behind, metres in the body's frame; the fourth: how strongly the wind plays with them
+uniform vec2 uStride;  // the sine of the angle of the left and right thigh to the hips, forwards positive
 uniform float uBeat, uSwirl;  // uSwirl: how far a hem has stayed behind when the hips turned, radians
 mat4 bones() {
   mat4 m = mat4(0.);
@@ -27,9 +28,15 @@ mat4 bones() {
   return m;  // rows, so that a point is multiplied from the left
 }
 void body(out vec3 p, out vec3 n, out mat4 m) {
-  vec2 f = position.x > 0. ? uFold.xz : uFold.yw;
+  // left and right pass into each other in the middle, softly where one sheet of cloth covers both
+  vec2 f = mix(uFold.yw, uFold.xz, smoothstep(vec2(-1.), vec2(1.), position.xx / vec2(.05, aInfo.y > 3.5 && aInfo.y < 4.5 ? .13 : .02)));
   p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5;
   n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  if (aInfo.y > 3.5 && aInfo.y < 4.5) {
+    // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
+    float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));
+    p.z += (ahead * max(a, 0.) * (1. - max(f.x, f.y)) + (1. - ahead) * min(a, 0.)) * clamp(.97 - position.y, 0., .2) * step(abs(position.x), .22) * .75;
+  }
   m = bones();
   float loose = aFoldA.w / 1000.;
   vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
@@ -75,7 +82,7 @@ void main() {
   vT = vStuff == 13 ? R * (aTurnA.xyz * mat3(m)) : v;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
   // skin and waistbands stand back a little behind what is worn over them, in depth only, so that they do not come through while both move
-  float back_ = vSlot == 5 ? .016 * smoothstep(.70, .78, position.y) : vSlot == 0 ? .006 * smoothstep(.50, .44, abs(position.x)) : 0.;
+  float back_ = vSlot == 5 ? .034 * smoothstep(.68, .80, position.y) : vSlot == 0 ? .006 * smoothstep(.50, .44, abs(position.x)) : 0.;
   if (back_ > 0.) { vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * p * (1. + back_ / max(length(p), .1)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }
   if (uBare > .5 && (vSlot == 2 || vSlot == 3 || vSlot == 10 || vSlot == 11 || (vSlot >= 14 && position.y > 1.46))) gl_Position = vec4(0., 0., 2., 1.);
 }
@@ -189,7 +196,7 @@ void main() {
     pink = pink * (.5 + uFace2.w) - .35 * exp(-pow((X - .030) / .017, 2.) - pow((h.y + .014) / .006, 2.)) * smoothstep(.05, .06, h.z);
     beard = uFace.w * smoothstep(-.048, -.066, h.y - .28 * max(0., .045 - h.z)) * smoothstep(-.03, .02, h.z) * (1. - lip) * smoothstep(-.135, -.105, h.y);
     beard += uFace.w * .8 * smoothstep(.028, .02, X) * smoothstep(-.050, -.054, h.y) * smoothstep(-.0665, -.0625, h.y) * step(.05, h.z);
-  } else if (vSlot == 1) pink = .25 * smoothstep(.2, .7, -dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) * step(.6, vQ.y) * smoothstep(-.1, .3, mottle);
+  } else if (vSlot == 1) pink = .12 * smoothstep(.2, .7, -dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) * step(.6, vQ.y) * smoothstep(-.1, .3, mottle);
   else if (vSlot == 3) pink = .5;
   float palm = vSlot == 1 && vQ.y > .6 ? smoothstep(.35, .8, dot(vNb, ${V3(handFrame().c)} * vec3(sign(vQ.x), 1., 1.))) : 0.;
   float nail = vSlot == 1 ? smoothstep(150., 200., vI.z) : 0.;
@@ -470,7 +477,7 @@ void main() {
     if (vSlot == 4) {
       vec2 c = vec2(abs(vQ.x) - .165, vQ.y - 1.285);
       float r = length(c);
-      s += .9 * smoothstep(.15, .05, r) * smoothstep(.005, .04, r) * fold(vec2(atan(c.y, -c.x) * .42 + .1 * sign(vQ.z), r * .9));
+      s += .5 * smoothstep(.17, .06, r) * smoothstep(.02, .08, r) * fold(vec2(atan(c.y, -c.x) * .26 + .1 * sign(vQ.z), r * .7));
     }
     s *= smoothstep(.0, .03, hem) * big * seam;
     h += s * .0052;
