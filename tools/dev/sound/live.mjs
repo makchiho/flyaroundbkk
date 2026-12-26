@@ -2,6 +2,7 @@
 // drawn (without a graphics card they would hold up everything), so what is on the tape is what a player hears.
 //   node tools/dev/sound/live.mjs open [port] ["&w=rain"] &     opens the page (a minute) and keeps it; port 8811 if nothing is said
 //   node tools/dev/sound/live.mjs NAME '{...}' [port]           records one scene to $W/live-NAME.wav and prints what was heard
+//   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 15 s      ... stack [port]   where the page is busy
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
 // A scene: { at: [lon, lat, yaw] or en: [E, N, yaw], mode: 'foot', how: {}, hour: 21, sec: 25, warm: 8, js: 'code before the tape runs',
 //   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
@@ -269,6 +270,53 @@ async function prepare() {
   return { mode: play.mode, jump: !!play.jump, rate: desk.ctx.sampleRate };
 }
 
+// what the sound costs, in per cent of one core: the main thread by a profile, the other threads by the clock of the system
+async function cost(p, sec) {
+  const threads = () => {
+      const T = {};
+      for (const pid of fs.readdirSync('/proc').filter((d) => /^\d+$/.test(d)))
+        try {
+          if (!fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('--type=')) continue;
+          for (const t of fs.readdirSync(`/proc/${pid}/task`)) {
+            const s = fs.readFileSync(`/proc/${pid}/task/${t}/stat`, 'utf8'),
+              name = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')),
+              f = s.slice(s.lastIndexOf(')') + 2).split(' ');
+            if (/audio|worker|worklet/i.test(name)) T[`${name} ${t}`] = +f[11] + +f[12];
+          }
+        } catch {} // it has ended meanwhile
+      return T;
+    },
+    c = await p.context().newCDPSession(p);
+  await c.send('Profiler.enable');
+  await c.send('Profiler.setSamplingInterval', { interval: 500 });
+  const a = threads();
+  await c.send('Profiler.start');
+  await new Promise((f) => setTimeout(f, sec * 1000));
+  const { profile } = await c.send('Profiler.stop'),
+    b = threads(),
+    own = {},
+    N = new Map(profile.nodes.map((n) => [n.id, n])),
+    up = new Map(profile.nodes.flatMap((n) => (n.children || []).map((k) => [k, n.id])));
+  await c.detach();
+  // whatever is called from the file of the sound belongs to the sound
+  const mine = new Map(),
+    of = (id) => {
+      if (!mine.has(id)) mine.set(id, /js\/(mod\/sound|sound\/|play\/radio)/.test(N.get(id).callFrame.url) ? N.get(id).callFrame.functionName : up.has(id) ? of(up.get(id)) : null); // prettier-ignore
+      return mine.get(id);
+    };
+  profile.samples.forEach((id, i) => {
+    const f = of(id);
+    if (f !== null) own[f] = (own[f] || 0) + profile.timeDeltas[i] / 1e4 / sec;
+  });
+  const list = (o) => Object.fromEntries(Object.entries(o).filter((e) => e[1] > 0.05).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => [k, +v.toFixed(2)])); // prettier-ignore
+  return {
+    main: +Object.values(own)
+      .reduce((x, y) => x + y, 0)
+      .toFixed(2),
+    by: list(own),
+    threads: list(Object.fromEntries(Object.keys(b).map((k) => [k, (b[k] - (a[k] ?? 0)) / sec]))), // a tick is a hundredth of a second
+  };
+}
 if (what === 'open') {
   const { chromium } = createRequire(import.meta.url)('playwright'),
     more = rest.find((a) => a.startsWith('&')) || '',
@@ -284,6 +332,24 @@ if (what === 'open') {
     }),
     p = await b.newPage({ viewport: { width: 320, height: 180 } });
   p.setDefaultTimeout(400000);
+  // every node of the audio graph that was ever made, by kind, to see what is still there and to take things away one by one
+  await p.addInitScript(() => {
+    window.NODES = {};
+    const book = (k, n) => ((NODES[k] ??= new Set()).add(new WeakRef(n)), n);
+    for (const k of ['Gain', 'BiquadFilter', 'Panner', 'StereoPanner', 'Convolver', 'BufferSource', 'Analyser', 'Delay', 'ConstantSource', 'ChannelSplitter', 'ChannelMerger']) { // prettier-ignore
+      const was = BaseAudioContext.prototype['create' + k];
+      BaseAudioContext.prototype['create' + k] = function (...a) {
+        return book(k, was.apply(this, a));
+      };
+    }
+    window.AudioWorkletNode = class extends AudioWorkletNode {
+      constructor(c, name, o) {
+        super(c, name, o);
+        book(name, this);
+      }
+    };
+    window.nodes = (k) => [...(NODES[k] || [])].map((r) => r.deref()).filter(Boolean);
+  });
   let n = 0;
   p.on('pageerror', (e) =>
     console.log('PAGEERROR', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ')),
@@ -320,6 +386,7 @@ if (what === 'open') {
             .join('\n');
           return (await c.send('Debugger.resume'), await c.detach(), r.end(s));
         }
+        if (q.url === '/cost') return r.end(JSON.stringify(await cost(p, +q.headers.sec || 12)));
         if (q.url === '/reload') return (await (ready = load()), r.end('fresh'));
         const { pcm, rate, info } = await p.evaluate((s) => L.scene(s), JSON.parse(s)),
           raw = Buffer.from(pcm, 'base64'),

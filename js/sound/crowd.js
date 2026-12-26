@@ -36,8 +36,8 @@ export class Crowd {
       g = min(1.5, sqrt(n / 9)) * min(1, max(0, (n - 1.2) / 2.5)) * open,
       k = n > 0 ? min(1, 5 / (hypot(x, y, z) / n + 0.1)) / n : 0;
     for (const [name, v] of [
-      ['crowd.night', g * late * 0.8],
-      ['crowd.market', g * (1 - late) * 0.65],
+      ['crowd.night', g * late * 0.64],
+      ['crowd.market', g * (1 - late) * 0.55],
     ]) {
       // prettier-ignore
       let l = this.beds[name];
@@ -61,7 +61,13 @@ export class Crowd {
         w = whoIs?.(q.a, q.i + 12, q.a[q.i + 8]);
       if (w?.role === 'monk') continue;
       const kind = dice(93, n) < (this.n > 4 ? 0.1 : 0.04) ? 'laugh' : 'talk';
-      this.desk.shot(`${kind}.${this.voice(w, q.a[q.i + 8])}`, { x: q.x, y: q.y, z: q.z, gain: 1.05, k: floor(dice(94, n) * 97) });
+      this.desk.shot(`${kind}.${this.voice(w, q.a[q.i + 8])}`, {
+        x: q.x,
+        y: q.y,
+        z: q.z,
+        gain: 1.05,
+        k: floor(dice(94, n) * 97),
+      });
     }
   }
   voice(w, seed = 0) {

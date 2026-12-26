@@ -30,7 +30,14 @@ let small = false,
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
 export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
-const to = (p, x, k = 0.1) => p.setTargetAtTime(x, ctx.currentTime, k);
+// p glides to x, nearly there after 3 k seconds. Told the same again it does nothing: every order costs the sound's own thread more than the
+// sound itself, and most things stay as they are from one frame to the next. Whoever sets p by hand forgets p.goal.
+const to = (p, x, k = 0.1) => {
+  if (abs(x - p.goal) <= 1e-5 + 0.002 * abs(x) && k >= p.pace * 0.5) return;
+  p.goal = x;
+  p.pace = k;
+  p.setTargetAtTime(x, ctx.currentTime, k);
+};
 export const glide = to;
 const G = (v, ...out) => {
   const g = ctx.createGain();
@@ -196,7 +203,7 @@ class Line {
   // k: seconds to get there; 0 = now
   set(k = 0.08) {
     const { v, g, lp, p, s } = this,
-      put = (q, x) => (k ? to(q, x, k) : ((q.value = x), q.setValueAtTime?.(x, ctx.currentTime)));
+      put = (q, x) => (k ? to(q, x, k) : ((q.value = q.goal = x), (q.pace = 0), q.setValueAtTime?.(x, ctx.currentTime)));
     if (v.x === undefined) {
       put(g.gain, v.gain * v.base * v.scale);
       if (lp && v.cut) put(lp.frequency, v.cut);
@@ -389,6 +396,7 @@ export class Loop {
       this.weigh();
       line.set(0);
       line.g.gain.cancelScheduledValues(ctx.currentTime);
+      line.g.gain.goal = undefined;
       line.g.gain.setValueAtTime(0, ctx.currentTime);
       this.follow(this.how.rise ?? 0.35);
     });
@@ -487,6 +495,7 @@ export class Motor {
     this.real = { line, node, surface: '' };
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
+    line.g.gain.goal = undefined;
     line.g.gain.setValueAtTime(0, ctx.currentTime);
     this.follow(0.06);
   }

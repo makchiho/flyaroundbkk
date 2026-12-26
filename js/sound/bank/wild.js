@@ -2,7 +2,7 @@
 //   n: how many different ones there are, loop: goes on without a seam, level: how loud (LUFS) at `ref` metres, reach: metres
 import { TAU, cl, mix, ss, white, filter, shape, add, harmonics, drive } from '../dsp.js';
 import { whistle, cry, series, round } from './tools.js';
-const { sin, exp, PI, pow, min, floor } = Math;
+const { sin, exp, PI, pow, min, abs, floor } = Math;
 // a voice among trees: the air takes the high notes, trunks and leaves send the rest back late and in pieces
 function smear(d, sr, r, far) {
   const o = new Float32Array(d.length + sr * 0.9);
@@ -332,7 +332,7 @@ export const wild = {
     put(w, r() * 13, (r.to(0.2, 1) * 3600) / f);
   }) },
   // field crickets: three or four quick pulses to a chirp, each singer at its own pitch and pace; and the steady trill of the small ones
-  cricket: { loop: true, level: -41, make: (sr, r) => round(sr, 11, 11, (k, put) => {
+  cricket: { loop: true, level: -41, make: (sr, r) => round(sr, 11, 17, (k, put) => {
     if (k % 4 === 3) {
       const f = r.to(5600, 7100), q = Math.round(11 * r.to(34, 52)), n = floor(sr * 0.012), g = r.to(0.02, 0.05), p = new Float32Array(n);
       for (let i = 0; i < n; i++) p[i] = sin((PI * i) / n) * sin((TAU * f * i) / sr);
@@ -340,9 +340,14 @@ export const wild = {
       return;
     }
     const f = r.to(4100, 5200), times = Math.round(11 * r.to(1.5, 2.9)), gap = 11 / times, n = floor(r.to(0.014, 0.019) * sr),
-      m = r.int(3, 4), a = r() ** 1.4 * 0.8 + 0.12, off = r() * gap, p = new Float32Array(n);
+      m = r.int(2, 5), a = r() * 0.55 + 0.16, off = r() * gap, p = new Float32Array(n),
+      // no metronome: each hurries and tires in its own time, and now and then falls silent for a while
+      w = r.int(1, 3), at = r() * 6, late = r.to(0.12, 0.35) * gap * 2, hush = r() * 11, still = r.to(0.4, 2.2);
     for (let i = 0; i < n; i++) p[i] = sin((PI * i) / n) ** 1.3 * sin(TAU * f * (i / sr) * (1 - 0.0012 * (i / n)));
-    for (let j = 0; j < times; j++) if (!r.is(0.07)) for (let q = 0; q < m; q++) put(p, off + j * gap + (q * n * 1.75) / sr, a * (0.8 + 0.1 * q));
+    for (let j = 0; j < times; j++) {
+      const t = (off + j * gap + late * sin((TAU * w * j) / times + at) + r.to(-0.02, 0.02) + 11) % 11;
+      if (!r.is(0.09) && abs(((t - hush + 16.5) % 11) - 5.5) > still / 2) for (let q = 0; q < m; q++) put(p, t + (q * n * 1.75) / sr, a * (0.75 + 0.08 * q + 0.15 * sin((TAU * 2 * j) / times + at)));
+    }
   }) },
   // after the rain: the painted bullfrog's long hollow moan, one answering another
   'frog.bull': { loop: true, level: -32, make: (sr, r) => round(sr, 13, 9, (k, put) => {
