@@ -731,7 +731,7 @@ export class Place {
     }
     if (!this.rough && !this.hidden) {
       this.files();
-      for (const f of this.ticks) f(dt, { x, y, z }, time);
+      for (const f of this.ticks) f(dt, { x, y, z }, time, E.hour);
     }
     for (const c of this.sets) {
       if (!c.r) continue;

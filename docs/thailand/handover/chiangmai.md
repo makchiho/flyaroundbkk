@@ -14,10 +14,10 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 | place | far | shown at most | draws | what |
 | --- | --- | --- | --- | --- |
 | `phra-singh` | 19.8k | 407k | 18 | great hall, Lai Kham hall, gilded chedi with elephants, library on its stucco base, ordination hall, street wall |
-| `chedi-luang` | 19.0k | 493k | 22 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
-| `tha-phae` | 2.4k | 59k | 2 | gate, wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
+| `chedi-luang` | 19.0k | 498k | 22 | the broken brick chedi (44 m) with elephants and niches, great hall, city pillar, yang trees; Wat Phan Tao's teak hall next door |
+| `tha-phae` | 3.8k | 59k (before the shops) | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
-| `doi-suthep` | 20.1k | 494k | 20 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
+| `doi-suthep` | 21.6k | 494k | 20 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
 | `lampang-luang` | 18.6k | 451k | 16 | walled hill court, naga stair, gate tower, open great hall, bronze and gold chedi (45 m), Nam Taem and five more halls |
 
 `P.update` of each takes under 0.1 ms in 95 of 100 frames (Node, empty engine). Frame rate on a real graphics card or phone: never measured.
@@ -53,8 +53,9 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 ## What was really looked at, and what never
 - On the real land: Doi Suthep (day, dawn over mist, stair, terrace, cloister), Tha Phae (evening of Yi Peng), Lampang Luang (afternoon, dusk, night,
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
-- In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well.
-- Never: the forts Katam and Ku Hueang, Suan Dok and Suan Prung gates and the evening market from close by; the lift in motion; rain at the temples; the small
+- In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
+  in rain through the gate and down the street, and the front court of Phra Singh.
+- Never: the forts Katam and Ku Hueang, Suan Dok and Suan Prung gates and the evening market from close by; the lift in motion; rain at the other temples; the small
   halls from inside; sound; a real phone or graphics card.
 
 ## Known faults and weak spots, worst first
@@ -85,6 +86,6 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   the giants' shrines are own shapes.
 
 ## Between the parts
-- Changed in files of others: `js/th/kit/smith.js` (`extent`: where a part is that has no far model), `js/th/kit/place.js` (`P.file`, `P.festival`),
+- Changed in files of others: `js/th/kit/smith.js` (`extent`: where a part is that has no far model), `js/th/kit/place.js` (`P.file`, `P.festival`, the hour as fourth argument of what is given to `P.tick`),
   `js/th/kit/paper.js` (both do nothing there), `js/mod/people.js` (`file()`), `js/mods.js` (yipeng), `js/th/view.js` (yipeng, `show(name, from)`, `window.patience`).
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.
