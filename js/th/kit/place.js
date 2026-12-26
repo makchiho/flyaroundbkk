@@ -316,6 +316,14 @@ export class Place {
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
     for (const w of o.pools) this.still(...w);
     this.mirrors(true);
+    if (o.cover) {
+      // what lies under a roof: see cover.js
+      const { at, w, h, sky } = o.cover, t = new THREE.DataTexture(sky, w, h, THREE.RGFormat, THREE.HalfFloatType); // prettier-ignore
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      this.look.u.tCap.value = t;
+      this.look.u.uCap.value.set(...at);
+    }
     if (o.any) {
       const q = geometry(o, o.box);
       this.far = [

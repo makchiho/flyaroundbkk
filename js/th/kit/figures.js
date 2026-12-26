@@ -160,9 +160,13 @@ const inks = (skin, robe, o = {}) => {
   };
 };
 /** An image of the Buddha, h metres high to the crown of the head (the flame comes on top).
- *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (both hands raised? o.hands), 'walking' (as at Sukhothai),
+ *  pose: 'earth' (seated, the right hand touching the earth), 'meditation' (seated, both hands in the lap), 'standing' (hands: 'both' raised, 'one', the right, or 'down'), 'walking' (as at Sukhothai),
  *  'reclining' (length h, lying on its right side, head to -x). skin: gold bronze stone white brick; robe: a colour, for a cloth over the shoulder */
-export function buddha(g, h, { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, o } = {}) {
+export function buddha(
+  g,
+  h,
+  { pose = 'earth', skin = 'gold', robe, manner = 'sukhothai', flame, base = 0, eyes, hands, o } = {},
+) {
   const ink = inks(skin, undefined, o);
   g.push();
   if (base) {
@@ -174,7 +178,7 @@ export function buddha(g, h, { pose = 'earth', skin = 'gold', robe, manner = 'su
   g.size(h);
   if (pose === 'earth' || pose === 'meditation') seated(g, ink, pose, { robe, manner, flame, eyes });
   else if (pose === 'reclining') reclining(g, ink, { manner, flame, eyes });
-  else upright(g, ink, pose, { robe, manner, flame, eyes });
+  else upright(g, ink, pose, { robe, manner, flame, eyes, hands });
   return g.pop();
 }
 /** a throne of lotus petals w wide, d deep, h high */

@@ -105,7 +105,10 @@ export function build(P) {
     z: 13.5,
     r: 4,
     kind: 'shrine',
-    about: 'The roof burned and the rain has washed it for four centuries. Somebody still brings it a robe every year.',
+    about: {
+      en: 'The roof burned and the rain has washed it for centuries. Somebody still brings it a robe every year.',
+      th: 'หลังคาถูกไฟไหม้ไปนานแล้ว องค์พระตากแดดตากฝนมาหลายร้อยปี แต่ยังมีคนนำผ้ามาห่มให้ทุกปี',
+    },
   });
   P.point({
     id: 'prang',
@@ -115,6 +118,9 @@ export function build(P) {
     z: 3,
     r: 4,
     kind: 'view',
-    about: 'In the evening the sun goes down right behind it.',
+    about: {
+      en: 'In the evening the sun goes down right behind it.',
+      th: 'ยามเย็น พระอาทิตย์ตกตรงหลังองค์ปรางค์พอดี',
+    },
   });
 }

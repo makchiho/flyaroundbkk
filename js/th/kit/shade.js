@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-export const CHUNKS = 64;
+export const CHUNKS = 128;
 const v = (value) => ({ value });
 // ---- what all places share ----
 const small = WIN || matchMedia('(pointer:coarse)').matches;
@@ -109,9 +109,10 @@ const FS =
   `
 precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
-uniform sampler2D tMat, tSign, tPool;
+uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix;
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
+uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
 varying vec3 vP, vL, vN;
 varying vec4 vE, vX;
@@ -162,6 +163,10 @@ void main() {
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
   const vec3 GOLD = vec3(1., .60, .17);
   vec3 gilt = mix(GOLD, vec3(.62, .33, .09), age * (.35 + .5 * n1.g));
+  // under a roof: 1 deep inside, 0 under the open sky, with the eaves in between
+  vec2 lid = textureLod(tCap, (vL.xz + N.xz * .45 - uCap.xy) * uCap.zw, 0.).rg;
+  float under = smoothstep(.55, 1.7, lid.r - vL.y) * step(1e-6, uCap.z), deep = under * (1. - smoothstep(.0, .75, lid.g));
+  ao = min(ao, mix(1., .42 + .58 * lid.g, under));
   if (IS(${KIND.gold}.)) {
     alb = vX.x > .5 && id != ${M.gold} ? alb : gilt * (vC.rgb * .3 + .7);
     float worn = smoothstep(.95 - age * .45, 1., n2.r * .7 + n1.b * .5) * D.x * 2.;
@@ -222,7 +227,7 @@ void main() {
   }
 #endif
   if (IS(${KIND.wood}.)) {
-    float grey = age * smoothstep(-.2, .5, up + .55 + n1.r * .4);
+    float grey = age * smoothstep(-.2, .5, up + .55 + n1.r * .4) * (id == ${M.shingle} ? .45 : 1.) * (1. - deep);
     alb = mix(alb, vec3(dot(alb, vec3(.3, .5, .2))) * vec3(1.22, 1.16, 1.08) + .012, grey * .85);
     ro = mix(ro, .92, grey);
   }
@@ -271,7 +276,7 @@ void main() {
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap;
-  gWet = IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.;
+  gWet = (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
     vec2 w = vL.xz;
@@ -298,7 +303,9 @@ void main() {
   }
   if (IS(${KIND.glass}.)) {
     float on = step(fract(seed * 7.31 + .13), uLitP * .9) * dusk * vX.x;
-    glow = vec3(1., .66, .34) * on * (.35 + .3 * n1.g) * (.4 + .6 * smoothstep(0., 1.4, vE.z));
+    // a lamp somewhere in the room, and a curtain drawn over part of it
+    float cu = smoothstep(.45, .55, fract(seed * 13.7) + .25 * sin(vW.x * 38.) * step(.5, fract(seed * 5.3)));
+    glow = vec3(1., .60, .26) * on * (.10 + .34 * exp(-2.2 * abs(vE.z / max(vE.z + vE.w, .1) - .62)) * (.6 + .8 * n1.g)) * mix(1., .55, cu);
     alb *= .35;
   }
   if (IS(${KIND.lamp}.)) { glow = vC.rgb * (vX.x > .5 ? 3.4 : 4.2 * dusk + .12); alb *= .7; }
@@ -312,13 +319,17 @@ void main() {
     glow = vec3(1., .62, .30) * vC.rgb * dusk * .5 * smoothstep(3.5, .3, vE.z) * step(fract(seed * 5.7), uLitP);
   }
   // ---- light ----
-  vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao);
+  // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
+  vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao * (1. - .8 * deep));
+  vec3 bounce = vec3(1.10, 1., .86) * dot(uSkyCol + uGndCol, vec3(.17, .25, .08)) * (.85 + .3 * n.y);
+  c += deep * ao * bounce * mix(alb * .8, alb * (.5 + .9 * smoothstep(-.5, .8, reflect(normalize(vP - uCam), Nw).y + (n2.g - .5) * .3)), me);
   if (IS(${KIND.cloth}.)) {
     // the sun shines through
     float back = max(dot(-Nw, uSun), 0.);
     c += back > 0. ? alb * uSunCol * back * .45 * shadow(vP, -Nw) : vec3(0.);
   }
-  vec3 F = mix(alb * .9, alb * 1.25, me);
+  // metal answers the lamps with glints, where it mirrors what lies before and below it
+  vec3 F = mix(alb * .9, alb * (.45 + 1.9 * pow(max(dot(reflect(normalize(vP - uCam), Nw), normalize(vec3(turn * N) * vec3(1., 0., 1.) + vec3(0., -.35, 0.))), 0.), 3.)), me);
   if (dusk > .001) {
     // floodlights stand on the ground a little way off and point up
     float hh = max(h, 0.), fall = 1. / (1. + pow(hh / uFlood.w, 1.5) * 1.6), spill = .72 + .55 * n1.b * smoothstep(9., 2., hh);
@@ -365,6 +376,8 @@ export function materials() {
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
+    tCap: v(blank.pool),
+    uCap: v(new THREE.Vector4(0, 0, 0, 0)),
     uPool: v(new THREE.Vector4(0, 0, 0, 0)),
     ...mirror,
   };
@@ -394,7 +407,7 @@ export function materials() {
     },
     dispose() {
       for (const m of have.values()) m.dispose();
-      for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
+      for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },
   };
 }
