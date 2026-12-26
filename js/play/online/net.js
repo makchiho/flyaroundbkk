@@ -356,6 +356,12 @@ export class Net {
     for (const o of this.others.values()) {
       const s = o.host ? null : o.track.step(now, dt, o.d);
       if (s) o.s = s;
+      else if (o.host && o.s) {
+        // carried along: only what it does there is its own
+        const l = o.track.L[o.track.L.length - 1];
+        if (l)
+          Object.assign(o.s, { mode: l.mode, bits: l.bits, act: l.act, age: l.act ? l.age + Math.max(0, now - l.t) / 1000 : 0 });
+      }
       if (!o.s) continue;
       const p = o.host === 'me' ? me : o.host ? o.host.s : o.track.place(now);
       if (!p) continue;

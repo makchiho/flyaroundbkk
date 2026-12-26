@@ -26,6 +26,9 @@ const NEW = {
     mini: true,
     line: true, // the way drawn on the road
     buzz: true, // the phone or gamepad shakes
+    radio: true, // it plays when one gets in
+    station: 'lukthung', // js/play/radio/list.js
+    loud: 0.7,
   },
 };
 const fresh = () => JSON.parse(JSON.stringify(NEW));

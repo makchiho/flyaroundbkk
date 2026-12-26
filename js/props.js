@@ -14,6 +14,7 @@ import { Build } from './build.js';
 import { ahead, stale, version } from './sector.js';
 import { hooks } from './hooks.js';
 import { O, frameFor } from './land/frame.js';
+import { read } from './th/houses/rules.js';
 export const PROP_VS = `
 attribute vec3 aC;
 attribute float aM;
@@ -204,7 +205,7 @@ export function* boxes(cell, D) {
       color: D.b[i + 2],
       kind,
       style: (D.b[i + 3] >> 4) & 7, // condominiums and offices, see massing.js
-      base: Math.floor(D.b[i + 3] / 256) * 0.25,
+      base: read(D.b[i + 3]).base,
       seed:
         kind === 3 || kind === 4 || kind === 10
           ? ((D.b[i + 2] * 37 + aB * 101) % 1021) / 1021

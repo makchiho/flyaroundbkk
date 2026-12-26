@@ -285,18 +285,14 @@ export function draw(others, dt, { riding, mine, people }) {
     if (a) {
       bod--;
       a.show?.(true);
-      if (drives) a.sit(ride(o, v.id, v.matrix), dt, 0);
-      else if (o.host)
-        a.sit(
-          o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : ride(host, host.view.id, host.view.matrix),
-          dt,
-          o.seat,
-        );
+      const act = ACTS[s.act] || undefined,
+        doing = { act, t: act ? s.age : undefined },
+        in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
+      if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
       else {
         a.place(v.x, v.y, v.z, v.yaw);
-        const act = ACTS[s.act] || undefined,
-          names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
-        a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, act, t: act ? s.age : undefined }, dt);
+        const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
+        a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, ...doing }, dt);
       }
       levels.bodies++;
       continue;
