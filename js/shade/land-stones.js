@@ -38,7 +38,6 @@ void main() {
   else if (k == 0. || k == 3.) { dens = .010; }
   else if (k == 8.) { dens = .05 * smoothstep(.5, .7, n); size *= .6; }
   if (fract(b.x * 37. + a.y) > dens) return;
-  if (trodden(k) && pathway(q) < .6) return;
   vec2 g = landW(p);
   vec4 cut = cutAt(p, g.x);
   if (cut.y > .1 || cut.w > .05) return;

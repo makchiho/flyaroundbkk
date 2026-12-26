@@ -30,7 +30,7 @@ you come near; y only where it is not the ground. `role`, `look`, `act` are name
 seat), `hat` ('ngob' | 'cap' | 'sun' | 'hardhat'), `prop` ([thing, where]), `goods` ([{ th, en, baht }]: they sell), `mute` (cannot be spoken to), `row` (twelve numbers of
 js/traffic/wardrobe.js: exactly this dress). `lines` = `[{ th, en, mood }]`
 or a function `(topic) => line`. Then `p.walk([[E, N], ...], pace)`, `p.act('mend')`, `p.face(E, N)`, `p.say({ th, en })`, `p.move(E, N, y, yaw)`,
-`p.remove()`. For crowds: `folk.scene(name, { E, N, yaw, seed })`, a small group with its things (`noodles`, `chess`, `alms`, `nets`,
+`p.remove()`. For crowds: `folk.scene(name, { E, N, yaw, seed })`, a small group with its things (`noodles`, `chess`, `alms`, `crossing`, `rank`, `nets`,
 `football`, `drums`, ...: the list is in js/th/folk/scenes.js) and `.remove()`.
 Everybody whose dress is not a grown person's (js/th/folk/cast.js, `grown`) stays the simple figure of the crowd at every distance.
 `folk.stall({ id, E, N, yaw, kind, goods: [{ th, en, baht }], open: [from, to] })`: a stall that you model; we send its keeper and customers.

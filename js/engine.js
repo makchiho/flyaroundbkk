@@ -490,6 +490,19 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
     return o;
   };
 export { here, stay, slide, settled };
+// Many shapes share buffers: every group of trees has the same square, every crowd the same body. Throwing one away deletes them, and whichever shape
+// was drawn last loses them for good, because its list of buffers (the vertex array) is still the bound one: it is never drawn again. The
+// others keep theirs. So nothing is bound while something is thrown away.
+function unbind(gl) {
+  const T = THREE.BufferGeometry.prototype,
+    dispose = T.dispose;
+  T.dispose = function () {
+    const bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(null);
+    dispose.call(this);
+    if (bound && gl.isVertexArray(bound)) gl.bindVertexArray(bound);
+  };
+}
 const kill = (o) => {
   if (!o) return;
   o.a.userData.stays = false;
@@ -1305,6 +1318,7 @@ function probe(tops) {
 const dry = () => probes.length > 0 && round - wetAt > 12;
 let mirror,
   fresh = false, // it shows this place
+  afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
 const shores = [], // the outline of all water, by square
@@ -1360,6 +1374,16 @@ function drawMirror(focus, cut) {
       return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
     };
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
+  // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
+  // itself, and the walls that rise from it are drawn whole.
+  if (e.y < 0.02 !== afloat) {
+    afloat = !afloat;
+    for (const b of [...shores, ...probes]) {
+      b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
+      b.matrixWorldNeedsUpdate = true;
+    }
+    for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
+  }
   if (e.y < 30 !== low) {
     low = !low;
     lanes.forEach((f) => f());
@@ -1498,6 +1522,7 @@ export async function init(canvas, small) {
       if (i === 2) throw e;
       await new Promise((r) => setTimeout(r, 1500));
     }
+  unbind(renderer.getContext());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;
