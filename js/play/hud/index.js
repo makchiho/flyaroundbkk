@@ -257,7 +257,7 @@ function words(now) {
   S.dial(
     driving ? round(R.kmh ?? me.speed * 3.6) : null,
     t('kmh'),
-    driving ? (R.gear ?? null) : null,
+    driving && R.gear === 'R' ? 'R' : null, // which gear it is in is the gearbox's business
     driving ? (R.revs ?? null) : null,
   );
   if (me.speed > 1.5) S.moving(now); // they have found out
