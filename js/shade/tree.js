@@ -2,16 +2,18 @@
 // taken from sixteen sides for everything further out. All three share one light model, so they cross-fade without a visible step.
 // The blue code of a leaf texel: 0 to .2 wood, .25 to .6 leaf, .65 to 1 petal, dark to light.
 import { slotOf } from '../species.js';
+import { WIND_GLSL } from './wind.js';
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
-// how far the air pushes a tree of height h at height y; stronger in rain and storm
+${WIND_GLSL}
+// how far the wind pushes a tree of height h at height y; gusts run through a wood as they do through grass
 vec3 sway(vec3 o, float y, float h, float s) {
-  float A = mix(.22, 1.5, uRain), t = uTime;
-  float g = textureLod(tNoise, o.xz * .0045 - vec2(t * .021, t * .012), 0.).r * 2. - .62;
-  float k = pow(clamp(y / h, 0., 1.2), 1.6) * h * .013 * A;
-  float a = g * 1.6 + .55 * sin(t * 1.25 + s * 40. + o.x * .05) + .28 * sin(t * 2.7 + s * 90.);
-  return vec3(.83, 0., -.56) * a * k + vec3(.56, 0., .83) * .4 * sin(t * 1.7 + s * 70.) * k;
+  vec2 w = windAt(o.xz);
+  float v = length(w), t = uTime, k = pow(clamp(y / h, 0., 1.2), 1.6) * h * .013 * max(.45 * (v - .72), .06);
+  w /= max(v, .01);
+  float a = .62 + .55 * sin(t * 1.25 + s * 40. + o.x * .05) + .28 * sin(t * 2.7 + s * 90.), b = .4 * sin(t * 1.7 + s * 70.);
+  return vec3(w.x * a - w.y * b, 0., w.y * a + w.x * b) * k;
 }`;
 // Palms by the sea lean out over the sand. js/land/woods.js marks them with the faintest lamplight there is (1 of 15) and picks a seed whose
 // turn points to the water and whose tens say how far they lean
@@ -89,7 +91,8 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   fw *= fw;
   float k = back * .55 + fw * fw * .85;
   if (k > .02 && wood < .9) c += thr * uSunCol * gVis * shade1(P) * cloudSh(P.xz) * k * (1. - wood);
-  c += thr * uSkyCol * (1. - wood) * .16 * ao;
+  // the sky behind a leaf shines through it too: a crown is brighter from below than its shade alone would have it
+  c += thr * uSkyCol * (1. - wood) * (.16 + .42 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .25);
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
   c += (a + thr * .5 * (1. - wood)) * (uSunCol * max(uSun.y, 0.) + uSkyCol) * mix(vec3(.80, 1., .50) * .062, vec3(1., .94, .74) * .17, wood) * (1.15 - ao);
   // street lamps: warm light from below, strongest around the lantern height
@@ -131,7 +134,7 @@ void main() {
   vec3 p = R * (position * vec3(k * w, k, k * w));
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
   vL = vec4(R * (aL.xyz * 2. - 1.), aL.w);
-  float A = mix(.25, 1.6, uRain);
+  float A = clamp(.25 + .45 * (length(uWind.xy) - 1.2), .2, 2.4);
   p += sway(o, p.y, iA.z, s) + lean(uSlot, iB.y, s, p.y, iA.z);
   p += (sin(uTime * vec3(3.1, 2.3, 2.7) + p.yzx * 1.7 + s * 50.) + .6 * sin(uTime * vec3(6.3, 5.1, 7.1) + p.zxy * 3.1)) * .022 * A * aK.y;
   vP = p + o;
