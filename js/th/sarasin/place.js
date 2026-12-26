@@ -10,16 +10,15 @@ export const place = {
   // prettier-ignore
   pads: [
     { x: 0, z: 0, r: 2, y: -4, soft: 3 }, // the bed of the strait
-    { x: 0, z: 314, w: 15, d: 15, y: 4.5, soft: 9 }, // the ends of the bridge stand on banks of earth
-    { x: 0, z: 338, w: 11, d: 34, y: 3.1, soft: 9 },
-    { x: 0, z: 316, w: 13, d: 12, y: 4.5, soft: 4 },
-    { x: 0, z: -302, w: 11, d: 26, y: 3.1, soft: 9 },
-    { x: 0, z: -281, w: 13, d: 13, y: 4.5, soft: 6 },
+    { x: 0, z: 323, w: 9, d: 12, y: 3, soft: 9 }, // banks of earth carry the ends down to the roads
+    { x: 0, z: 311, w: 13, d: 8, y: 4.5, soft: 7 },
+    { x: 0, z: -288, w: 9, d: 10, y: 3, soft: 9 },
+    { x: 0, z: -279, w: 13, d: 8, y: 4.5, soft: 7 },
     { x: -26, z: 330, w: 30, d: 26, y: 2.2, soft: 7 },
   ],
   // prettier-ignore
   clear: [
-    { poly: [[-9.5, 330], [9.5, 330], [9.5, 60], [15.5, 58], [15.5, -58], [9.5, -60], [9.5, -300], [-9.5, -300]], roads: true },
+    { poly: [[-9.5, 321], [9.5, 321], [9.5, 60], [15.5, 58], [15.5, -58], [9.5, -60], [9.5, -272], [5, -286], [-5, -286], [-9.5, -272]], roads: true },
     [[-44, 314], [-9, 314], [-9, 346], [-44, 346]],
   ],
   about:

@@ -95,17 +95,17 @@ export function build(P) {
       g,
       [
         [0, 308],
-        [0, 322],
-        [-2, 336],
-        [-3, 352],
+        [0, 315],
+        [0, 324],
+        [0.4, 331],
       ],
       7.6,
-      { mat: 'slabs', colour: 0xb08a70, edge: g.fine ? 0.1 : 0, lift: 0.05 },
+      { mat: 'slabs', colour: 0xb08a70, edge: g.fine ? 0.1 : 0, lift: 0.06, step: g.fine ? 1.2 : 4 },
     );
     P.path(
       g,
       [
-        [-3, 334],
+        [-1.6, 332],
         [-14, 332],
       ],
       3.4,
@@ -115,12 +115,11 @@ export function build(P) {
       g,
       [
         [0, -276],
-        [0, -290],
-        [1, -304],
-        [3, -316],
+        [0, -286],
+        [-0.6, -298],
       ],
       7.6,
-      { mat: 'slabs', colour: 0xb08a70, edge: g.fine ? 0.1 : 0, lift: 0.05 },
+      { mat: 'slabs', colour: 0xb08a70, edge: g.fine ? 0.1 : 0, lift: 0.06, step: g.fine ? 1.2 : 4 },
     );
   });
   P.part('stalls', { near: 90, close: 14 }, (g) => {
@@ -129,7 +128,7 @@ export function build(P) {
     // mats, low tables and stools for eating by the water
     for (const [x, z] of [[-34, 328], [-28, 326], [-22, 329]]) g.at(x, y(x, z) + 0.05, z, x * 9, 1, (g) => { g.ink('teak', 0x8a5a34).box(0, 0.66, 0, 1.2, 0.06, 0.8, { under: true }).both((g) => g.box(0.5, 0, 0, 0.07, 0.66, 0.6)); g.ink('paint', 0xc8402c).both((g) => g.box(0.35, 0, 0.75, 0.34, 0.42, 0.34).box(0.35, 0, -0.75, 0.34, 0.42, 0.34)); }); // prettier-ignore
   });
-  const T = [['angsana', -42, 326, 10], ['coconut', -38, 316, 11], ['coconut', -31, 314.5, 9.5], ['coconut', -22, 315, 10.5], ['rain', -28, 348, 12], ['mast', 9.5, 332, 11], ['mast', 10, 341, 10], ['mast', -9.6, 344, 11], ['flame', 9, -300, 8], ['mast', -9, -296, 10], ['mast', -9.4, -306, 11], ['coconut', -14, -290, 9]]; // prettier-ignore
+  const T = [['angsana', -42, 326, 10], ['coconut', -38, 316, 11], ['coconut', -31, 314.5, 9.5], ['coconut', -22, 315, 10.5], ['rain', -28, 348, 12], ['mast', 9.5, 332, 11], ['mast', 10, 341, 10], ['mast', -9.6, 344, 11], ['flame', 12, -279, 8], ['mast', -10, -281, 10], ['coconut', -13, -274, 9]]; // prettier-ignore
   T.forEach(([k, x, z, h], i) => { if (y(x, z) > 0.4) P.tree(k, x, z, h, { turn: i * 61 }); }); // prettier-ignore
 
   // ---- people ----
