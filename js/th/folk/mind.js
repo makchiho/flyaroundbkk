@@ -43,7 +43,7 @@ export class Person {
     this.offV = [0, 0];
     this.go = this.mode < 1.5 ? 1 : 0; // share of a walk
     this.speed = 0;
-    this.steps = this.seed; // double steps so far
+    this.steps = 0; // double steps so far
     this.base = BASE[NAME[floor(this.look[2] / 64) % 16]] ?? null;
     if (this.mode > 2.5 && this.mode < 3.5) this.base = this.base === 'eat' ? 'eat' : 'sit';
     this.act = null; // a gesture on top of it, and since when
@@ -115,6 +115,7 @@ export class Minds {
     for (const [, a, i, x, y, z] of found) {
       if (this.all.size >= this.most) break;
       const p = new Person(a.key + '#' + i / 24, a, i, w.who(a, i), [x, y, z]);
+      p.steps = w.steps?.(a, i) ?? p.seed;
       w.wake(a, i, true);
       this.all.set(p.id, p);
     }

@@ -696,13 +696,15 @@ const GUESTS = 1000,
   led = { a: new Float32Array(GUESTS * W), n: 0 };
 // x, h, z: where; walk: share of a walk, 0 stands; step: how many double steps so far; pace in m/s; li: light of the hall; who: from outfitOf();
 // pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench (see gait.js)
-export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0) {
+// gone: 0..1, how much of them somebody else draws already (js/th/folk/close.js); their soft shade on the ground stays
+export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0) {
   if (led.n >= GUESTS) return;
   const i = led.n++ * W,
     a = led.a;
   a[i] = x;
   a[i + 1] = a[i + 5] = h;
-  a[i + 2] = a[i + 6] = z;
+  a[i + 2] = z;
+  a[i + 6] = gone;
   a[i + 3] = step;
   a[i + 4] = walk;
   a[i + 5] = pace;
@@ -773,6 +775,14 @@ export function nearby(eye, R, f) {
 export const rowsOf = (key) => store.get(key)?.a;
 /** where somebody would be, `later` seconds from now if they kept to their round: [x, y, z], used again by the next call */
 export const roundOf = (a, i, later = 0) => where(a, i, sim.clock - epoch + later);
+/** how many double steps somebody on a round has made: the same sums as in the shader */
+export function stepsOf(a, i) {
+  if (a[i + 10] > 0.5) return 0;
+  const L = Math.max(Math.hypot(a[i + 4] - a[i], a[i + 6] - a[i + 2]), 0.01),
+    T = 2 * L + 2 * PI * TURN,
+    s = ((sim.clock - epoch) * a[i + 7] + a[i + 3] * T) % T;
+  return s / strideOf(a[i + 7], a[i + 8], a.subarray(i + 12, i + 24));
+}
 /** awake: no longer drawn with the crowd; whoever woke them has to lead them */
 export function wake(a, i, up) {
   if (up) (a.up ??= new Set()).add(i);

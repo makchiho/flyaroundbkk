@@ -68,7 +68,8 @@ ${WIN ? SLIM_STROLL : `vec3 stroll() {
     }
   }
   float z = iD.z;
-  gUmb = uRain > .12 && bits(z, 262144., 2.) > .5 && m < 2.5 || uSunny > .5 && bits(z, 1048576., 2.) > .5 && m < 2.5;
+  bool open = m < 2.5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
+  gUmb = open && (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5);
   gAct = gUmb ? 5. : bits(z, 64., 16.);
   return P;
 }
@@ -398,6 +399,7 @@ void main() {
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
   // farther off a crowd is thinned out evenly, so that it covers the same share of the picture
   if (uThin > 0.) { float k = uThin * uThin / (d * d); vT.y *= smoothstep(k, k * .8, h1(iC.x * 517.)); }
+  if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);  // drawn in full detail by js/th/folk/close.js, wholly or in part
   if (vT.x <= 0. || vT.y <= 0. || !here()) return;
   float side = aV.w, kind = shapeOf(si);
   if (kind > (slot > 9.5 && slot < 10.5 ? 14.5 : slot > 11.5 ? 6.5 : 99.)) return;

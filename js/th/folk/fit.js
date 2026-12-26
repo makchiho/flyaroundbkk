@@ -161,7 +161,7 @@ export function fit(row, at, who) {
   );
   sheet.set(k(hairC, 0.8), 35 * 4);
   sheet.set([skinC[0] * 0.86, skinC[1] * 0.58, skinC[2] * 0.6], 36 * 4);
-  return { look, key: JSON.stringify(look), sheet, tall: who.size * 1.7 };
+  return { look, key: JSON.stringify(look), sheet, tall: who.size * 1.7, tone: bagC };
 }
 function round(x) {
   return Math.round(x * 100) / 100;
