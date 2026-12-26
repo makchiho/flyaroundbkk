@@ -127,4 +127,27 @@ console.log(
 );
 assert(worst < 0.1, 'not in a wall');
 assert(walls < 27, 'the camera sees the player');
+// ---- across the river at Tha Tien: off the quay, under water and up again, out on the other side ----
+const [rx, ry] = geo(100.4888, 13.7455);
+for (const id of ['4_5', '4_6']) for (const [cell, D] of await tile(id)) solid.cell(cell, D);
+solid.load(rx, -ry, 250);
+walk.put(rx - 45, -ry, Math.PI / 2);
+const told = [];
+let deep = 0;
+for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
+  if (k % 60 === 0) solid.load(b.x, b.z, 100);
+  const wet = told.includes('swim') || told.includes('breath'),
+    s = k / 30;
+  told.push(...walk.step(dt, { move: [0, 1], run: true }, Math.PI / 2, wet && s > 30 && s < 34 ? -0.9 : 0));
+  if (b.water !== null) deep = Math.max(deep, b.water - b.y);
+}
+console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
+assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
+assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
+// a bench
+walk.sit({ x: b.x, y: b.y + 0.45, z: b.z, yaw: 1 });
+go(1);
+assert(b.mode === 'sit', 'sits');
+go(1, forward);
+assert(b.mode === 'foot', 'and gets up when asked to walk');
 console.log('walk ok');
