@@ -6,7 +6,7 @@ import { HALF } from './waiting.js';
 const HOME = 430, // metres before the station
   SOON = 95, // seconds before the train that the first one opens
   GO = 34, // and the one at the platform
-  WIDEST = 400; // more than half of the longest platform and 60 m
+  WIDEST = 190; // more than half of the longest platform and 60 m
 export function posts(line) {
   if (line.signals) return line.signals;
   const out = [],
