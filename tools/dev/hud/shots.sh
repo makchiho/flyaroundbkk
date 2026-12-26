@@ -35,6 +35,7 @@ ALL=(
   "allphone|390x844@2|touch&$B&yaw=60|T.hud.hud.showMap()|7000"
   "allside|844x390@2|touch&$B&yaw=60|T.hud.hud.showMap()|7000"
   "allfold|884x1104|touch&$B&yaw=60|T.hud.hud.showMap()|7000"
+  "journey|1600x900|$B&yaw=60|const {kept}=await import('/hud/js/play/hud/save.js'),{PROVINCES}=await import('/hud/js/play/hud/thailand.js'),{geo}=await import('/hud/js/land/frame.js');for(const p of PROVINCES.filter((p,i)=>i%4==0))kept.stamps[p[0]]='2026-12-26';const [E,N]=geo(97.9654,19.302);T.hud.hud.goal(E,N,{en:'Mae Hong Son',th:'แม่ฮ่องสอน'});await new Promise(r=>setTimeout(r,6000));T.hud.hud.showMap()|9000"
   "radio|1280x720|$B&mode=drive&yaw=60&speed=9|$RADIO H.radio.turn(1);H.radio.turn(1)|2500"
   "radiophone|390x844@2|$J&mode=drive&speed=9|$RADIO H.radio.turn(1);H.radio.turn(1)|2500"
   "radioside|844x390@2|$J&mode=drive&speed=9|$RADIO H.radio.turn(1)|9000"

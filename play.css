@@ -634,17 +634,19 @@
 .sheet button {
   min-height: 44px;
 }
+/* the word that matters most is underlined in pink from the start: no boxes */
 .sheet .main {
-  padding: 0 18px;
-  border-radius: 4px;
-  background: var(--pink);
-  color: #fff;
+  padding: 0;
+  background: none;
   font-weight: 500;
-  text-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 .sheet .main:disabled {
-  background: none;
-  padding: 0;
+  text-decoration: none;
+  color: #b9c0c9;
   font-weight: 400;
   cursor: default;
 }
@@ -1800,10 +1802,13 @@
 }
 #hud .h-card .main {
   height: 44px;
-  padding: 0 18px;
-  border-radius: 4px;
-  background: var(--pink);
+  padding: 0;
+  background: none;
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 .h-task span {
   white-space: pre-line;
@@ -2241,20 +2246,6 @@ body:has(#go) #fly {
 #hud[data-hand='touch'] > .stick.on {
   opacity: 1;
 }
-/* a column of pink boxes is a shop; here the line under the word is enough */
-.cards .main {
-  padding: 0;
-  background: none;
-  text-decoration: underline;
-  text-decoration-color: var(--lit);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
-}
-.cards .main:disabled {
-  text-decoration: none;
-  color: #b9c0c9;
-}
-
 /* ---- where to? ---- */
 .a-wish {
   position: absolute;
