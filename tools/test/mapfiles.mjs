@@ -23,6 +23,13 @@ async function look(lon, lat) {
   assert.equal(t.rn.length, sum[5], 'roads');
   assert.equal(t.rx.length, sum[6], 'points of roads');
   assert.equal(t.tx.length, sum[7], 'trees');
+  assert.equal(t.bu.length, t.bk.length, 'uses');
+  assert.equal(t.pu.length, t.pk.length, 'uses of outlines');
+  assert(t.bu.every((v) => v < 14) && t.pu.every((v) => v < 14), 'a use nobody knows');
+  const spots = t.c.reduce((s, c) => s + (c[8] || 0), 0);
+  for (const k of ['sx', 'sy', 'sk', 'sq']) assert.equal(t[k].length, spots, k);
+  assert(t.sk.every((v) => v > 0 && v < 12), 'a point of no known kind');
+  assert(t.sq.every((v) => v <= t.names.length) && t.rq.every((v) => v <= t.names.length), 'names');
   assert.equal(
     t.rn.reduce((s, n) => s + n, 0),
     t.rx.length,

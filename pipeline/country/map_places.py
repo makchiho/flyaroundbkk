@@ -335,11 +335,15 @@ def main():
     outline = write_areas(P, code, county, geo, point, label)
     x, y = np.array([[r[3], r[4]] for r in rows]).T
     from map_base import lonlat
+    from map_famous import place
 
     ok = shapely.contains_xy(country(sea=True), *lonlat(x, y))
     rows = clean([r for r, a in zip(rows, ok) if a])
+    top, rows, lost = place(rows, metres)
+    say(f"{len(top)} famous places, not on the map by name: {', '.join(lost)}")
     T = towns(D)
-    everything = T + rows
+    everything = T + top + rows
+    known = {id(r) for r in top}
     tree = shapely.STRtree(outline)
     p = shapely.points([r[3] for r in everything], [r[4] for r in everything])
     near = tree.nearest(p)
@@ -351,7 +355,10 @@ def main():
     for r, k, d in zip(everything, near, far):
         if d > 12000:
             continue  # another country's
-        rest.setdefault(r[0], []).append((r, k))
+        if id(r) in known:
+            best.append(line(r, k, r[6]))
+        else:
+            rest.setdefault(r[0], []).append((r, k))
     for kind, L in rest.items():
         if kind in ("capital", "city", "town"):
             best += [line(r, k, r[6]) for r, k in L]

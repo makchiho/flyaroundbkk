@@ -15,7 +15,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_base as base
-from map_base import BLOCK, OUT, WORK, box_of, country, degrees, lonlat, metres, say, square, write_json
+from map_base import BLOCK, OUT, TILE, WORK, box_of, country, degrees, lonlat, metres, say, square, write_json
 
 VERSION = 4
 CREDITS = [
@@ -46,20 +46,31 @@ def blocks():
     return out
 
 
-# Cities and places people want to see first, then the rest, the most built-up first
+# Places people want to see first, each with its 3 x 3 map tiles
 FIRST = [
-    (98.985, 18.788), (98.39, 7.89), (98.30, 8.05), (100.88, 12.93), (100.35, 13.45), (100.95, 13.6), (100.57, 14.35), (100.1, 13.8), (98.44, 19.36), (98.25, 19.56),
-    (99.83, 19.91), (100.06, 9.51), (98.91, 8.05), (98.77, 7.74), (98.55, 8.27), (99.95, 12.57), (102.09, 14.97), (101.35, 14.53), (102.83, 16.43), (102.79, 17.41),
-    (104.86, 15.23), (100.47, 7.01), (99.53, 14.02), (99.70, 17.02), (100.26, 16.82), (102.31, 12.06), (99.96, 8.43), (103.1, 14.99), (99.0, 9.95), (100.61, 7.2),
+    (100.5605, 14.35), (100.614, 14.803), (99.703, 17.018), (99.5036, 14.0407), (99.1432, 14.3674), (100.0601, 13.8197), (102.9403, 14.5319), (102.4938, 15.221),
+    (102.8343, 16.415), (104.78, 17.405), (104.7239, 16.9427), (99.80, 19.88), (100.083, 20.3525), (97.9675, 19.2985), (100.7715, 18.7746), (99.495, 18.29),
+    (99.389, 18.2173), (98.4866, 18.5881), (99.9594, 13.5195), (99.9995, 13.4075), (100.8785, 12.9355), (99.9547, 12.5673), (100.05, 9.53), (98.90, 8.07),
+    (98.838, 8.01), (98.77, 7.71), (98.502, 8.305), (98.389, 7.885), (98.298, 8.202), (101.0509, 16.7903), (98.9865, 18.7885),
+]  # fmt: skip
+# then other cities and sights, then the rest
+CITIES = [
+    (100.95, 13.6), (100.57, 14.1), (98.44, 19.36), (98.25, 19.56), (102.09, 14.97), (101.35, 14.53), (102.79, 17.41), (104.86, 15.23), (100.47, 7.01), (100.61, 7.2),
+    (99.70, 17.43), (100.26, 16.82), (102.31, 12.06), (99.96, 8.43), (103.1, 14.99), (99.0, 9.95), (100.35, 13.0), (102.74, 17.88), (99.33, 9.14), (102.12, 12.61),
 ]  # fmt: skip
 
 
 def ordered(todo):
     """Bundles of blocks in the order of their importance. A process does a bundle at once, one thread for each block, because small blocks
     mostly wait for the network; a big block is a bundle of its own, so the memory needed stays that of one big block."""
-    x, y = metres(np.array(FIRST)).T
-    first = {q: k for k, q in reversed(list(enumerate(zip(*(v.tolist() for v in square(x, y, BLOCK))))))}
-    many = {}
+    tier = {}
+    for rank, places in ((3, CITIES), (1, FIRST)):
+        for x, y in metres(np.array(places)):
+            for i in (0, -1, 1):
+                for j in (0, -1, 1):
+                    a, b = (int((v + o) // TILE + k) * TILE - o + TILE / 2 for v, o, k in ((x, 25500, i), (y, 30000, j)))
+                    q = tuple(int(v) for v in square(a, b, BLOCK))
+                    tier[q] = min(tier.get(q, 9), rank + (i != 0 or j != 0))
     f = WORK / "blocks.json"  # houses in each block, from the list of what the big files hold
     if not f.exists():
         from map_fetch import counted
@@ -68,7 +79,8 @@ def ordered(todo):
     many = json.loads(f.read_text())
     size = lambda q: many.get(f"{q[0]}_{q[1]}", 0)
     out = []
-    for q in sorted(todo, key=lambda q: (first.get(q, len(FIRST)), -size(q))):
+    # among the first the small ones go ahead: many places are there soon
+    for q in sorted(todo, key=lambda q: (tier.get(q, 9), size(q) if tier.get(q, 9) < 3 else -size(q))):
         if out and len(out[-1]) < TOGETHER and sum(map(size, out[-1])) + size(q) < ENOUGH:
             out[-1].append(q)
         else:

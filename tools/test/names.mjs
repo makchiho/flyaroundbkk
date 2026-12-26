@@ -62,6 +62,9 @@ if (await there('places.png')) {
     ['park', 'Khao Yai'],
     ['waterfall', 'Thi Lo Su'],
     ['station', 'Hat Yai'],
+    ['wat', 'Wat Pho'],
+    ['wat', 'Wat Phra That Doi Suthep'],
+    ['historic', 'Phanom Rung'],
   ])
     assert(find(kind, name), `no ${kind} called ${name}`);
   for (const r of all) assert(r[6] >= 0 && r[6] < 77 && r[5] >= 0 && r[5] <= 9 && (r[0] || r[1]), String(r));
