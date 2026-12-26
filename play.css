@@ -1353,7 +1353,13 @@
   position: absolute;
   z-index: -1;
   inset: -150px calc(-1 * var(--edge)) -200px;
-  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72) 215px, rgba(5, 8, 12, 0.4) 56%, transparent);
+  background: linear-gradient(
+    0deg,
+    rgba(5, 8, 12, 0.7) 200px,
+    rgba(5, 8, 12, 0.32) calc(200px + (100% - 200px) * 0.45),
+    rgba(5, 8, 12, 0.1) calc(200px + (100% - 200px) * 0.75),
+    transparent
+  );
 }
 #go button {
   position: relative;
@@ -1388,6 +1394,11 @@
 :is(.play, .fly, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
+  /* they go where they stand */
+  transition:
+    transform 0s 0.4s,
+    opacity 0.4s,
+    visibility 0.4s;
 }
 @media (max-width: 680px) {
   #go {
@@ -1407,6 +1418,21 @@
   #go button {
     min-height: 48px;
     font-size: 38px;
+  }
+}
+/* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
+body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-say, .pads, .stick) {
+  opacity: 0;
+  visibility: hidden;
+}
+body:has(#go):not(.play, .fly) #hud > .h-talk,
+body:has(#go):not(.play, .fly) #hud > .h-line {
+  bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + clamp(84px, 9vw, 130px));
+}
+@media (max-width: 680px) {
+  body:has(#go):not(.play, .fly) #hud > .h-talk,
+  body:has(#go):not(.play, .fly) #hud > .h-line {
+    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 236px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
