@@ -107,7 +107,7 @@ const foot = (m, p, S, ground) => {
       out: mix(0.125, 0.09, g) + 0.06 * run + abs(m.squash) * 1.2 + max(0, q * side) * 0.5,
       roll: 0.04 + 0.34 * run,
       elbow: 0.2 + 0.05 * (1 - g) + g * (0.02 + 0.13 * (1 - late) * (1 - run)) + run * (1.18 - 0.28 * late) + 0.12 * fast + 0.5 * crouch + m.squash,
-      twist: mix(0.05, 0.25, run),
+      twist: mix(0.62, 0.45, run),
       hand: [0.06 - 0.07 * late * g * (1 - run), 0],
     }); // prettier-ignore
     set(p, 'clav' + s, euler(0, (s === 'L' ? 1 : -1) * 0.1 * amp * b, (s === 'L' ? 1 : -1) * shrug));

@@ -174,9 +174,9 @@ vec3 lamplight(vec3 alb, vec3 N, vec3 V, vec3 P, float rough, float f0, float ao
   for (int i = 0; i < 5; i++) {
     float a = float(i) * 1.5708 + .5, l = i < 4 ? col[i].r + col[i].g + col[i].b : 0.;
     vec3 L = i < 4 ? normalize(vec3(cos(a), .42, sin(a))) : normalize(vec3(cos(turn), 1.1, sin(turn))),
-      k = i < 4 ? col[i] * l / max(most, 1e-4) * .85 : vec3(1., .68, .40) * street * 1.7;
+      k = i < 4 ? col[i] * l / max(most, 1e-4) * .80 : vec3(1., .68, .40) * street * 1.7;
     float n = clamp((dot(N, L) + wrap) / (1. + wrap), 0., 1.);
-    c += k * (alb * n * n * mix(ao, 1., .3) * 1.5 + gleam * ggx(N, V, L, max(rough, .2)) * (f0 + (1. - f0) * pow(1. - max(dot(normalize(V + L), V), 0.), 5.)) * ao * 2.);
+    c += k * (alb * n * n * mix(ao, 1., .15) * .85 + gleam * ggx(N, V, L, max(rough, .2)) * (f0 + (1. - f0) * pow(1. - max(dot(normalize(V + L), V), 0.), 5.)) * ao * 2.);
   }
   return c * uNight;
 }
@@ -284,8 +284,8 @@ void main() {
   rough = mix(rough, .24, wetSkin * (eye ? 0. : 1.));
   gVis = 0.;
   gWet = 0.;
-  gLoc = .30;
-  gGlow = .40;
+  gLoc = .16;
+  gGlow = .25;
   // light that has been under the skin comes out red, and most where the surface turns away
   vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
   vec3 c = lit(alb, M, vP, rough, 0., .028, 1.) * mix(a3, vec3(1.), .0);
@@ -554,8 +554,8 @@ void main() {
   float n0 = dot(N, uSun);
   gVis = own(vP - uCam, N, .005);
   gWet = 0.;
-  gLoc = .30;
-  gGlow = .40;
+  gLoc = .16;
+  gGlow = .25;
   vec3 c = lit(alb, M, vP, rough, metal, f0, ao);
   c += lamplight(alb, M, V, vP, rough, f0, ao, .25, 1.);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
@@ -610,8 +610,8 @@ void main() {
   float self = own(vP - uCam, N, .008);
   gVis = 0.;
   gWet = 0.;
-  gLoc = .30;
-  gGlow = .40;
+  gLoc = .16;
+  gGlow = .25;
   vec3 c = lit(alb, N, vP, 1., 0., .0, ao);
   c += lamplight(alb * 1.5, normalize(N + T * strand), V, vP, mix(.42, .28, uSoaked), .05, ao * (.4 + .9 * one), .2, .55);
   // two gleams, one off the strands and one that has been through them, both square to the way they run
