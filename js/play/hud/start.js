@@ -2,7 +2,7 @@
 import { t } from './say.js';
 import { el } from './panes.js';
 import { kept } from './save.js';
-export function start({ walk, drive, fly, goOn, can }) {
+export function start({ walk, drive, fly, anywhere, goOn, can }) {
   const box = el('div', { id: 'go', role: 'group' }),
     add = (word, f) => {
       const b = el('button', { type: 'button' });
@@ -18,6 +18,7 @@ export function start({ walk, drive, fly, goOn, can }) {
     there = () => (wheels.hidden = !can.drive()) && setTimeout(there, 500);
   there();
   add('fly', fly);
+  add('anywhere', anywhere);
   if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000) add('go_on', goOn).className = 'small';
   document.getElementById('dock')?.prepend(box);
   return box;

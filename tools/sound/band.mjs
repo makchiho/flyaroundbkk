@@ -8,6 +8,7 @@ const sr = 48000,
   low = { bass: 40, slap: 40, sub: 38, thum: 53, khong: 60, man: 55, guitar: 52, lead: 64, cut: 57 },
   out = {};
 for (const [k, f] of Object.entries({ ...BAND, ...DRUMS })) {
+  if (k === 'air') continue; // comes out of the bank at that loudness
   const m = BAND[k] ? (low[k] ?? 67) : 60,
     e = { m, d: 0.6, v: 0.8, notes: [{ t: 0.05, d: 0.5, m, v: 0.8, vowel: 'a' }] },
     t0 = performance.now(),
