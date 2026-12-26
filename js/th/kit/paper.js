@@ -12,6 +12,7 @@ export class Paper {
     this.movers = [];
     this.trees = [];
     this.lamps = [];
+    this.pools = []; // still water: [x0, z0, x1, z1, y]
     this.signs = new Sheet();
   }
   part(name, o, f) {
@@ -46,7 +47,15 @@ export class Paper {
   }
   paving = (g, plan, o) => grounds.paving(this, g, plan, o);
   path = (g, line, width, o) => grounds.path(this, g, line, width, o);
-  basin = (g, plan, y, o) => grounds.basin(this, g, plan, y, o);
+  basin = (g, plan, y, o) => {
+    const c = plan.map(([x, z]) => g.to(x, y, z)),
+      [x, z] = [0, 2].map((k) => c.map((p) => p[k]));
+    this.still(Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z), c[0][1]);
+    return grounds.basin(this, g, plan, y, o);
+  };
+  still(...pool) {
+    if (!this.pools.some((p) => p.join() === pool.join())) this.pools.push(pool);
+  }
   steps = (g, o) => grounds.steps(this, g, o);
   scatter = (plan, every, f, o) => grounds.scatter(this, plan, every, f, o);
   flood() {}

@@ -2,6 +2,7 @@
 // How to make one: README.md. mods.js calls init() and update().
 import { O } from '../land/frame.js';
 import { hooks, later } from '../hooks.js';
+import { still } from '../engine.js';
 import { land } from '../land/index.js';
 import { list } from './list.js';
 import { site } from './site.js';
@@ -61,7 +62,14 @@ export function update(dt, eye) {
     // the land under a place may come later, or finer, than the place
     for (const o of here.values()) if (Math.abs(land.at(...o.at) - o.y0) > 0.03) o.moved();
   }
-  for (const o of here.values()) o.update(dt, eye, time);
+  // each lives, and the still water nearest to the eye gets the engine's mirror
+  let best = null;
+  for (const o of here.values()) {
+    o.update(dt, eye, time);
+    const q = o.mirror();
+    if (q && (!best || q[0] < best[0])) best = q;
+  }
+  still.y = best && best[1];
 }
 const scene = (p) => {
   const s = sites.get(p.id);

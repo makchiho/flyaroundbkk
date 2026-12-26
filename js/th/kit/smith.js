@@ -32,7 +32,7 @@ export class Smith {
     }
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    return this.out(g, { boxes, asked });
+    return this.out(g, { boxes, asked, pools: this.P.pools });
   }
   async part(k, level) {
     const p = this.P.parts[k],

@@ -927,7 +927,7 @@ function sendAhead(most = 2e6) {
   }
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(van.t);
-  for (let bytes = 0; unsent.length && bytes < most; ) {
+  for (let bytes = 0; unsent.length && bytes < most;) {
     const g = unsent.shift();
     if (g.gone || sent(g)) continue;
     for (const k in g.attributes)
@@ -1187,7 +1187,7 @@ class Runs {
     const { ends, list } = this,
       n = want.length;
     let k = 0;
-    for (let r = 0; r < n; ) {
+    for (let r = 0; r < n;) {
       if (want[r] !== 1) {
         r++;
         continue;
@@ -1686,6 +1686,10 @@ const RV = { tRefl: v(null), uRVP: v(new M4()), uRefl: v(0), uProj: v(1.3) },
   shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
+/** Still water of a hand-made place that the eye is close to: its height, or null (set by js/th/index.js). The mirror then shows what stands
+ *  round that pool instead of the river; reflection: what the pool's own shader needs to look it up */
+export const still = { y: null, was: null };
+export const reflection = { tRefl: RV.tRefl, uRVP: RV.uRVP, uStill: v(new V2(0, 0)) };
 function drawMirror(focus, cut) {
   const e = camera.position;
   for (const b of banks) {
@@ -1708,15 +1712,19 @@ function drawMirror(focus, cut) {
   }
   updateRiver(e, waterNear(focus, e));
   round++;
-  if (!Q.mirror || e.y > 1500 || !waterNear(focus, e) || dry()) {
-    RV.uRefl.value = 0;
+  const pool = still.y;
+  if (!Q.mirror || e.y > 1500 || (pool === null && (!waterNear(focus, e) || dry()))) {
+    reflection.uStill.value.x = RV.uRefl.value = 0;
     fresh = false;
     return;
   }
   // slower machines draw it every other frame: the ripples hide that, and it is looked up from where it was drawn
-  if (fresh && !cut && Q.tier < 2 && round & 1) return;
+  if (fresh && !cut && Q.tier < 2 && round & 1 && still.was === pool) return;
   fresh = true;
-  RV.uRefl.value = 1;
+  still.was = pool;
+  FLIP.elements[13] = 2 * (pool ?? WL);
+  RV.uRefl.value = pool === null ? 1 : 0;
+  reflection.uStill.value.set(pool === null ? 0 : 1, pool ?? 0);
   RV.uProj.value = camera.projectionMatrix.elements[5];
   mcam.projectionMatrix.copy(camera.projectionMatrix);
   mcam.matrixWorldAutoUpdate = false;

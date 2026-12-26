@@ -32,7 +32,7 @@ async function boot() {
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
   Object.assign(O, { x, z });
-  Object.assign(E.Q, { mirror: false, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
   await E.init(cv, true);
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
@@ -81,11 +81,12 @@ function tick(dt) {
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
+  E.still.y = P.mirror()?.[1] ?? null;
   E.frame(dt, target, far);
 }
 // until nothing is left to do for this view
 async function settle() {
-  for (let i = 0; i < 600; i++) {
+  for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
     P.update(0.5, e, clock);
     updateProps(e);

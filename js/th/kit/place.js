@@ -48,6 +48,7 @@ export class Place {
     this.sets = [];
     this.movers = [];
     this.ticks = [];
+    this.pools = [];
     this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -182,6 +183,20 @@ export class Place {
   bump(o) {
     this.extra.push(o);
   }
+  /** says that still water lies there at height y, so that the world is seen in it: P.basin() does it by itself */
+  still(x0, z0, x1, z1, y) {
+    this.pools.push([x0, z0, x1, z1, y]);
+  }
+  /** the still water nearest to the eye: [metres, its height in the scene], or null when none is near enough to see oneself in it */
+  mirror() {
+    const [x, y, z] = this.eye;
+    let best = null;
+    for (const [x0, z0, x1, z1, h] of this.pools) {
+      const d = hypot(max(x0 - x, 0, x - x1), max(z0 - z, 0, z - z1));
+      if (y > h + 0.05 && d < 40 + 3 * min(x1 - x0, z1 - z0) && d < 220 && (!best || d < best[0])) best = [d, h + this.y0];
+    }
+    return best;
+  }
   // plants strewn about: see grounds.js, which also has paving, path, basin and steps for the models
   scatter = (plan, every, f, o) => grounds.scatter(this, plan, every, f, o);
   // ---- life ----
@@ -295,6 +310,7 @@ export class Place {
   stand(o) {
     this.letter(o.boards);
     this.parts.forEach((p, i) => (p.box = o.boxes[i]));
+    this.pools.push(...o.pools);
     if (o.any) {
       const q = geometry(o, o.box);
       this.far = [
