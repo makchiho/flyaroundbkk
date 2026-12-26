@@ -18,8 +18,8 @@ export function span(g) {
   const l = SPAN; // prettier-ignore
   old(g).box(0, -0.42, -l / 2, 12.1, 0.4, l, { under: true, no: 'zZ' });
   // the roadway of old, now paved for walkers, and a footway to each side
-  g.ink('slabs', 0xb08a70, { age: 0.35 }).flat([[-3.9, 0], [3.9, 0], [3.9, -l], [-3.9, -l]], 0.0); // prettier-ignore
-  g.both((g) => { g.ink('slabs', 0xc4bcac, { age: 0.4 }).box(4.95, -0.02, -l / 2, 2.1, 0.17, l, { no: 'zZyX' }); g.at(5.85, 0.15, 0, 0, 1, (g) => bars(g, l)); }); // prettier-ignore
+  g.ink('slabs', 0xa07c66, { age: 0.7 }).flat([[-3.9, 0], [3.9, 0], [3.9, -l], [-3.9, -l]], 0.0); // prettier-ignore
+  g.both((g) => { g.ink('slabs', 0xb4aa98, { age: 0.7 }).box(4.95, -0.02, -l / 2, 2.1, 0.17, l, { no: 'zZyX' }); g.at(5.85, 0.15, 0, 0, 1, (g) => bars(g, l)); }); // prettier-ignore
   if (!g.fine) return void old(g).box(0, -1.35, -l / 2, 8.4, 0.95, l, { under: true, no: 'zZY' });
   old(g);
   for (const x of [-4.2, -1.4, 1.4, 4.2]) g.box(x, -1.35, -l / 2, 0.5, 0.95, l - 0.5, { under: true, no: 'Y' });
