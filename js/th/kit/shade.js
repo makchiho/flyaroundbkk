@@ -154,14 +154,15 @@ void main() {
   if (C.y > 1.5) uv = vec2(abs(vW.x), vW.y) * A.yz / (1. + vX.x * 3.);
   vec2 ux = dFdx(uv), uy = dFdy(uv), flip = vec2(1.), at = uv;
   // a long wall must not show one tile again and again. Each tile meets itself at its edges, so any of them may be turned over and still meets the
-  // next: carvings both ways, friezes only along; painted rows are also moved along and change places
+  // next: carvings and plaster both ways, friezes only along; courses of brick move by whole bricks, painted rows move and change places
   if (C.y < .5 || C.y > 1.5) {
     if (A.x == ${LAYERS.indexOf('mural')}.) {
       float r = floor(uv.y * 3.);
       vec2 k = h22(mod(vec2(r, r * 7. + 3.), 509.));
       at = vec2(uv.x + floor(k.x * 9.) / 9., (floor(k.y * 3.) + fract(uv.y * 3.)) / 3.);
       flip.x = step(.5, h21(mod(vec2(floor(at.x), r), 509.))) * 2. - 1.;
-    } else if (A.x == ${LAYERS.indexOf('kanok')}. || A.x == ${LAYERS.indexOf('flowers')}.) flip = step(.5, h22(mod(floor(uv), 509.))) * 2. - 1.;
+    } else if (A.x == ${LAYERS.indexOf('kanok')}. || A.x == ${LAYERS.indexOf('flowers')}. || A.x == ${LAYERS.indexOf('trowel')}. || A.x == ${LAYERS.indexOf('pitted')}.) flip = step(.5, h22(mod(floor(uv), 509.))) * 2. - 1.;
+    else if (A.x == ${LAYERS.indexOf('brick')}.) at.x += floor(h21(mod(vec2(floor(uv.y * 16.), 5.), 509.)) * 4.) / 4.;
     else if (A.x == ${LAYERS.indexOf('khmer')}.) flip.x = step(.5, h21(mod(floor(uv), 509.))) * 2. - 1.;
     at *= flip;
   }
