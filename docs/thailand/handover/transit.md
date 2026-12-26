@@ -1,14 +1,13 @@
 # transit: trains, boats, airliners, riding in them, and flying oneself
 
-State: joined to the page, runs, and looked at in Bangkok, at Hua Hin, Nakhon Pathom and on the Kwai bridge. What nobody has seen yet is listed below;
-believe pictures, not this text.
+State: joined to the page, runs, looked at in many places (list below). What nobody has seen or heard yet is listed too; believe pictures, not this text.
 
 ## What stands and where (all in `js/th/transit/`, 8,700 lines; every file says at its head what it does)
 - `index.js` the middle: `init()`, `update(dt, eye)`, `life` (what js/mods.js calls), `railTop(line, s)`, `passing()` (who is near), `parts`, `actors`.
 - `lines.js` lines, stations, `HANDS` (exceptions made by hand per line, see below); `timetable.js` trains by the clock; `consist.js` what a train is made of.
 - `course.js` smooth curves; `way.js` ballast, sleepers, rails, banks, bridges, viaducts; `places.js` stations and platforms; `cars.js` engines and carriages.
 - `water.js` / `afloat.js` / `boats.js` 28 boat routes: sums / drawing and piers / models. `air.js` / `aloft.js` / `field.js` / `planes.js` the same for 32 airports.
-- `ride.js` mode `ride`: get on, walk through, sit, look out, get off, sleep on to a station, "Do not wait". `play.transit` = `board, around, menu` for the hud.
+- `ride.js` mode `aboard`: get on, walk through, sit, look out, get off, sleep on to a station, "Do not wait". `play.transit` = `board, around, menu` for the hud.
 - `flight.js` how things fly (pure sums), `wings.js` mode `wing`: aeroplane, helicopter, paramotor, balloon, parachute. `axes.js` small matrix helpers.
 - `shape.js` modelling kit, `skin.js` + `kinds.js` the one shader, `many.js` moving things, `still.js` standing things in one buffer, `text.js` lettering, `worker.js`.
 - `clear.js` keeps the map's houses, trees and roads off the tracks (js/worker.js asks it); `bed.js` cuts the ground under them; `grade.js` how high the rails lie,
@@ -26,7 +25,7 @@ believe pictures, not this text.
 ## How to look at it
 - **The whole game, page kept open**: `tools/dev/transit/live.sh 8811 --full` (two minutes), then `node tools/dev/transit/live.cjs do out.png "js" "js" ..`: one picture
   for each piece. The first takes four minutes, the rest half a minute. `return x` prints x. Helpers at the head of `live-page.js`: `T.beside`, `T.people`, `T.meet`,
-  `T.cross`, `T.board`, `T.inside`, `T.pier`, `T.field`, `T.street`, `T.lunch` (third class with the seller at the seat), `T.lean` (out of a door), `T.cost` (our share), `T.ms`. Every piece must set the camera again. New code: start `live.sh` again.
+  `T.cross`, `T.board`, `T.inside`, `T.pier`, `T.field`, `T.street`, `T.lunch` (third class with the seller at the seat), `T.lean` (out of a door), `T.dawn` (among balloons), `T.cost` (our share), `T.ms`. Every piece must set the camera again. New code: start `live.sh` again.
 - `tools/dev/transit/look.sh 1|2|3`: pictures on `js/th/transit/test.html` (checkout must be called `transit`). Helpers of that page, see `test.js`:
   `show(cars)`, `line(id, station, {left, up, turn, on, t, h})`, `port(id, stop, ..)`, `field(id, ..)`, `look(..)`; `meet`, `berth`, `landing` give the
   second of the clock at which something is there. A negative `turn` looks towards the track. The page sets `transit.play = false`.
@@ -38,10 +37,14 @@ believe pictures, not this text.
 - `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
 
-## What has really been seen
-- In a browser: engine and carriages at 16:12 (good) and the third-class interior (very good; chipped paint too blotchy on inner walls). Nothing else.
-- With draw.mjs: carriages, stations, boats, piers, aircraft, as bare shapes without the real shader.
-- Never: anything in the whole city, night, rain, stations on real ground, wakes, runways, the view while riding or flying.
+## What has really been seen (in the whole game, still pictures from a software renderer)
+- Good to very good: Tham Krasae from the open door at 17:20 on the real cliff; third class with passengers and the seller coming down the aisle, fields outside (near
+  Khao Yoi, Lampang, Ban Pong Siao); Nakhon Pathom by evening with people on the platform; Nakhon Lampang at night in rain; the end of the line at Chiang Mai;
+  the Kwai bridge; a songthaew ride in Bangkok.
+- Only as bare shapes or in sums: tunnels with their portals (`way.js`: `mouth`, heights in `grade.js`: `bored`; no land samples there yet), aircraft from close by.
+- Never: anything moving at full speed, a phone, a real graphics card. Never heard: any sound (horn, joints, crossing bell, chime 26 s before a train, hand bell before
+  it leaves); that they start at the right second is checked in sums.
+- Pictures are taken with the clock held: figures that have just come are half faded in (dots), and the map of roofs needs one frame. Both are the tool, not the game.
 
 ## The bridge over the Kwai (for sukhothai)
 - `HANDS.namtok = { rails: [119222, 119545], high: 32.25, slow: [[119200, 119560, 3]] }`. Between those metres of line `namtok` only rails are drawn: no sleepers,
@@ -60,14 +63,14 @@ believe pictures, not this text.
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
 then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/worker.js (nothing of the map on
-our tracks, its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
+our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds.
-2. Not built: points, tunnel portals; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
-   helicopters and balloons that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
+2. Not built: points; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
+   helicopters that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
    (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
    as before; decide first whether ours replace them or keep away from them.
 3. A songthaew belongs to the player's own street: others do not see him in it, and it ends where the loaded streets end.
@@ -90,17 +93,14 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 - A riding player lives in the metres of the carriage; `E.ride` carries the picture. Alpha .98 = moves by itself, .96 = travels with the camera (flag 4).
 - More than five views in one picture job never came through.
 
-## The next ten steps
-1. `tools/dev/setup.sh transit`; the tests above; then the whole page in Bangkok once: does it start, do trains, boats and planes appear, is anything double?
-2. `look.sh 1`, `2`, `3`; repair the worst three things of each, again and again. Paint chips on inner walls first (`K.paint` in skin.js).
-3. Straighten the course on the Kwai bridge (above), look at it together with a train on it (the bridge itself is in the branch now).
-4. Call `lay()` for tracks and stations; see that the map worker calls `clear.js`; look at Hua Hin, Chiang Mai and Tham Krasae on real ground.
-5. Ride: a picture from a third-class seat by the open window, from the door, the sleeper at night; then a flight in each craft, seen from behind and inside.
-6. Level crossings with bells and barriers, then signals, points and buffer stops.
-7. Buses and songthaews to wave down; riding in an airliner with a window seat.
-8. Sound parameters for js/sound; `aboard` and `carrier` for online.
-9. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes; halve things for phones.
-10. Measure on the budget: triangles, draws, milliseconds, spikes while loading.
+## The next steps, best first
+1. Look at it moving on a real graphics card, with sound: one stop on foot at a platform, on board, off again. Then on a phone.
+2. `T.cost()` at an express pier of Bangkok and `T.ms()` in a full third class: our share should stay under 300,000 triangles and 30 draws.
+3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
+4. Two players in one carriage (`together.js`).
+5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
+6. Coaches and city buses to ride in; a window seat in an airliner; points at the stations.
+7. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
 sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.
