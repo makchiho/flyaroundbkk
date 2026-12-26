@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as solid from '../../js/play/solid.js';
 import * as walk from '../../js/play/walk.js';
 import * as camera from '../../js/play/camera.js';
+import { landing } from '../../js/play/landing.js';
 import { tile, water } from './city.mjs';
 import { geo } from '../../js/land/frame.js';
 const b = walk.body,
@@ -29,6 +30,7 @@ solid.add('stage', {
     ...block(3, 20, 1, 1, 2),
     ...block(3, 30, 1, 1, 3),
     ...block(3, 40, 3, 3, 9),
+    ...block(2.3, 50, 0.3, 1, 0.45),
   ],
 });
 solid.load(X, Z, 90);
@@ -64,6 +66,11 @@ assert(news.includes('climb') && Math.abs(b.y - 1) < 0.01, 'climbs on to the tab
 at(1.7, 20);
 news = go(2, { jump: true });
 assert(news.includes('climb') && Math.abs(b.y - 2) < 0.01, 'and on to a wall of two metres ' + news + b.y);
+solid.holy.push([X - 5, Z + 15, X + 9, Z + 25]);
+at(1.7, 20);
+news = go(2, { jump: true });
+assert(!news.includes('climb') && b.y === 0, 'but nobody climbs about in a temple');
+solid.holy.pop();
 at(1.7, 30);
 news = go(2, { jump: true });
 assert(news.includes('jump') && b.y === 0 && b.mode === 'foot', 'but not three');
@@ -82,6 +89,22 @@ walk.put(X, Z + 60, 0);
 walk.knock(9, 0);
 news = go(4);
 assert(news.includes('up') && b.x > X + 1.5 && b.x < X + 9, 'knocked over by a car ' + (b.x - X));
+// a bench of 45 cm, walked up to at an angle: sits square to it, and gets up when asked to walk
+at(1.75, 50);
+b.yaw = Math.PI / 2 + 0.4;
+const seat = walk.bench();
+assert(
+  seat && Math.abs(seat.high - 0.45) < 0.01 && Math.abs(Math.abs(seat.yaw) - Math.PI / 2) < 0.05,
+  'a seat ' + JSON.stringify(seat),
+);
+assert(seat.yaw < 0 && seat.x > X + 2.1 && seat.x < X + 2.5, 'looks away from it');
+walk.sit(seat);
+go(1);
+assert(b.mode === 'sit', 'sits');
+go(1, forward);
+assert(b.mode === 'foot', 'and gets up');
+at(1.75, 10);
+assert(!walk.bench(), 'a table of a metre is no seat');
 // ---- Yaowarat ----
 const [x, y] = geo(100.5095, 13.7408),
   z = -y;
@@ -99,7 +122,8 @@ let seed = 5,
   far = 0;
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
 camera.cut(yaw);
-const seen = {};
+const seen = {},
+  tuk = [];
 for (let k = 0; k < 30 * 180; k++) {
   if (k % 20 === 0) yaw += (dice() - 0.5) * 1.6;
   if (k % 60 === 0) solid.load(b.x, b.z, 120);
@@ -118,6 +142,11 @@ for (let k = 0; k < 30 * 180; k++) {
     { at: [b.x, b.y + 1.5, b.z], yaw: b.yaw, speed: b.speed, back: 3, up: 0.25, side: 0.45, view: 'over' },
     [yaw - camera.view.yaw, 0],
   );
+  // every six seconds: could the flying tuk-tuk come down here?
+  if (k % 180 === 0 && b.mode === 'foot') {
+    const p = landing(b.x, b.z, b.y);
+    tuk.push(!p ? 0 : p.f > 900 ? 2 : 1);
+  }
   // from the head to the camera nothing may stand in between, and the camera is in no house
   if (b.mode !== 'climb' && solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) walls++;
 }
@@ -125,6 +154,28 @@ console.log(
   `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
   seen,
 );
+const share = (n) => tuk.filter((v) => v >= n).length / tuk.length;
+console.log(
+  `the flying tuk-tuk finds room at ${(share(1) * 100).toFixed(0)} % of ${tuk.length} places, with a free way down at ${(share(2) * 100).toFixed(0)} %`,
+);
+assert(share(1) > 0.6, 'comes when one whistles');
 assert(worst < 0.1, 'not in a wall');
 assert(walls < 27, 'the camera sees the player');
+// ---- across the river at Tha Tien: off the quay, under water and up again, out on the other side ----
+const [rx, ry] = geo(100.4888, 13.7455);
+for (const id of ['4_5', '4_6']) for (const [cell, D] of await tile(id)) solid.cell(cell, D);
+solid.load(rx, -ry, 250);
+walk.put(rx - 45, -ry, Math.PI / 2);
+const told = [];
+let deep = 0;
+for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
+  if (k % 60 === 0) solid.load(b.x, b.z, 100);
+  const wet = told.includes('swim') || told.includes('breath'),
+    s = k / 30;
+  told.push(...walk.step(dt, { move: [0, 1], run: true }, Math.PI / 2, wet && s > 30 && s < 34 ? -0.9 : 0));
+  if (b.water !== null) deep = Math.max(deep, b.water - b.y);
+}
+console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
+assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
+assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
 console.log('walk ok');

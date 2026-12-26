@@ -1,0 +1,24 @@
+export const place = {
+  id: 'big-buddha',
+  name: 'Big Buddha of Phuket',
+  local: 'พระพุทธมิ่งมงคลเอกนาคคีรี',
+  lon: 98.3128,
+  lat: 7.8277,
+  yaw: 0,
+  reach: 9000,
+  // prettier-ignore
+  pads: [
+    { x: 0, z: 0, r: 3, y: 0, soft: 4 },
+    { poly: [[42, 17], [97, 3], [104, 32], [49, 47]], y: -11.5, soft: 7 },
+    { poly: [[61, -14], [84, -26], [121, -20], [146, 42], [121, 58], [114, 30], [103, 33], [97, 4], [61, 2]], y: -19.6, soft: 5 },
+    { x: 57, z: -5.5, w: 12, d: 13, turn: 0, y: -13.2, soft: 4 },
+    { x: 4, z: 30, r: 9, y: 0.2, soft: 6 },
+    { x: 1.2, z: -3.3, r: 18.4, y: 0, soft: 5 },
+  ],
+  // prettier-ignore
+  clear: [
+    { poly: [[-49, -52], [44, -50], [119, -26], [150, 43], [121, 63], [60, 58], [26, 66], [-6, 64], [-20, 34], [-46, 12]], roads: true },
+  ],
+  about:
+    'Seated on Nakkerd Hill, 45 metres high and clad in white marble from Burma, he looks over the bay of Chalong. Pilgrims and travellers paid for him slab by slab, writing their names and wishes on the marble.',
+};

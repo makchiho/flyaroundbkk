@@ -1,0 +1,33 @@
+// Writes js/th/erawan-falls/place.js anew from steps.js (pads) and ways.js (where no trees stand): run it when a step, the trail or the brook moves, then prettier.
+import { writeFileSync } from 'node:fs';
+import { pads } from '../../../js/th/erawan-falls/steps.js';
+import { clear as open } from '../../../js/th/erawan-falls/ways.js';
+const J = JSON.stringify,
+  P = pads();
+const clear = open();
+const f = new URL('../../../js/th/erawan-falls/place.js', import.meta.url);
+writeFileSync(
+  f,
+  `export const place = {
+  id: 'erawan-falls',
+  name: 'Erawan Falls',
+  local: 'น้ำตกเอราวัณ',
+  lon: 99.143212,
+  lat: 14.367397,
+  yaw: 180,
+  reach: 1600,
+  // worked out by pads() of steps.js and clear() of ways.js: when something moves there, print them anew
+  // prettier-ignore
+  pads: [
+${P.map((p) => '    ' + J(p).replace(/"/g, '') + ',').join('\n')}
+  ],
+  // prettier-ignore
+  clear: [
+${clear.map((p) => '    ' + J(p) + ',').join('\n')}
+  ],
+  replaces: ['Erawan Falls', 'น้ำตกเอราวัณ', 'Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6'],
+  about:
+    'Seven steps of a stream in the forest of Kanchanaburi. Its water carries so much lime that it builds its own basins, rim by rim, and is as blue as milk with a drop of ink. The highest fall is said to look like the three heads of Erawan, the white elephant of Indra.',
+};
+`,
+);

@@ -7,7 +7,7 @@
 //   PROP[name]                 what is in the hand: [thing, 'L' | 'R', ...]
 import { AT, clamp, mix, slow, ss, h1 } from './pose.js';
 
-const { sin, cos, abs, max, PI } = Math,
+const { sin, cos, abs, max, floor, PI } = Math,
   TAU = 2 * PI;
 // moves the numbers of one slot towards v by k; null leaves one alone
 const to = (P, name, k, ...v) => {
@@ -291,6 +291,17 @@ export const ACTS = {
     to(P, 'head', k, 0.5, 0, mix(0.05, -0.08, u));
     face(P, k, 0.05, 0, 0, 0.2, 0, 0.4);
   },
+  weave(P, k, t, w) {
+    // at the loom: the shuttle goes through from one hand to the other, then both beat the weft home
+    const f = (t * 0.42 + w.seed) % 1,
+      side = floor(t * 0.42 + w.seed) % 2 ? 1 : -1,
+      out = ss(0.02, 0.22, f) * (1 - ss(0.3, 0.5, f)),
+      beat = ss(0.55, 0.66, f) * (1 - ss(0.72, 0.9, f));
+    seat(P, k, on(w, 0.48), { lean: 0.26 + 0.05 * beat, ahead: 0.42 });
+    for (const [s, m] of [['L', 1], ['R', -1]]) hand(P, s, k, [0.17 + 0.16 * out * (m === side ? 1 : 0.3), -0.18 - 0.03 * beat, 0.44 - 0.1 * beat], [-0.2, -0.05, 0.95], [-0.3, -0.9, 0], m === side && out > 0.2 ? 'pinch' : 'stick', 0.5); // prettier-ignore
+    to(P, 'head', k, 0.38, 0, -0.12 * side * out);
+    face(P, k, 0.08, 0, 0, 0.1, side * out * 0.4, 0.35);
+  },
   plant(P, k, t, w) {
     // bent double, backwards through the mud: a pinch of seedlings from the left hand, pressed in with the right
     const f = (t * 0.62 + w.seed * 3) % 1,
@@ -482,4 +493,6 @@ export const PROP = {
   drum: ['longdrum', ''], strum: ['guitar', ''], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
-export const FIXED = new Set('give sit eat mend plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '));
+export const FIXED = new Set(
+  'give sit eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+);

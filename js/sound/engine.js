@@ -24,7 +24,7 @@ export const KINDS = {
   speedboat: { cyl: 6, stroke: 4, uneven: 0.08, push: 2.4, pipe: 1.6, ring: 0.45, dull: [420, 1900], body: [[95, 1.4, 0.8], [420, 1.2, 0.8]], breath: 0.35, tick: 0.03, loud: 0.6, tyre: 0, churn: 1 },
   jetski:    { cyl: 3, stroke: 4, uneven: 0.12, push: 1.6, pipe: 0.9, ring: 0.58, dull: [700, 3200], body: [[170, 1.5, 0.6], [760, 1.2, 0.9]], breath: 0.45, tick: 0.04, loud: 0.55, tyre: 0, churn: 0.9 },
   ferry:     { cyl: 8, stroke: 4, uneven: 0.14, push: 6, pipe: 6, ring: 0.4, dull: [260, 700], body: [[42, 1.3, 1], [130, 1.2, 1]], breath: 0.2, tick: 0.03, knock: 0.3, loud: 0.75, tyre: 0, churn: 0.7 },
-  loco:      { cyl: 12, stroke: 4, uneven: 0.16, push: 4.5, pipe: 3, ring: 0.42, dull: [420, 1200], body: [[48, 1.3, 1], [190, 1.2, 1.2]], breath: 0.4, tick: 0.02, knock: 0.35, loud: 0.8, tyre: 0, whine: [96, 0.03] },
+  loco:      { cyl: 12, stroke: 4, uneven: 0.16, push: 4.5, pipe: 3, ring: 0.42, dull: [420, 1200], body: [[48, 1.3, 1], [190, 1.2, 1.2]], breath: 0.4, tick: 0.02, knock: 0.35, loud: 0.8, tyre: 0, whine: [96, 0.009] },
   electric:  { cyl: 0, push: 3, pipe: 1, ring: 0, dull: [900, 900], body: [[88, 1.4, 0.3], [310, 1.2, 0.2]], breath: 0, tick: 0, loud: 0.6, tyre: 0.9, whine: [24, 0.05] },
   bicycle:   { cyl: 0, push: 3, pipe: 1, ring: 0, dull: [900, 900], body: [[400, 1.4, 0.2], [900, 1.2, 0.2]], breath: 0, tick: 0.5, loud: 0.42, tyre: 0.3 },
 };

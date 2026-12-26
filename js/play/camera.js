@@ -118,7 +118,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       floor = Math.max(g.y + 0.22, g.water !== null && !w.under ? g.water + 0.2 : -1e9);
     if (v.y < floor) v.y = floor;
   }
-  v.rx = pitch;
+  v.rx = pitch + (inside ? w.tip || 0 : 0); // tip: how far what one sits in points up
   v.ry = yaw;
   // where it was pushed up the look goes on to the same point
   if (!inside) {
