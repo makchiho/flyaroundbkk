@@ -24,9 +24,10 @@ Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, pole
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
-Cost, from `tools/test/place.mjs` (triangles far / with the eye in it, draws): old town 17k / 414k, 18; big-buddha 15k / 397k, 16;
-patong 24k / 379k, 26; chalong 21k / 481k, 20 (little room left); promthep 5k / 90k, 11; sarasin 9k / 175k, 12. All parts of a place share a few buffers now, so the
-number of parts hardly matters any more.
+Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
+17 / 195 / 218, 18; big-buddha 16 / 170 / 267, 16; patong 24 / 229 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
+promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
+In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
 ## How to look
 From the checkout, with `S` = `$HOME/thai` (after `tools/dev/setup.sh phuket`). First `node tools/places.mjs`: it writes `js/th/list.js`, without
@@ -50,12 +51,14 @@ which `view.html` does not find a place. Do not commit that file.
 - `docs/thailand/shots/phuket-sketch-*.jpg`: how each place looks in the sketch now.
 
 ## Seen and not seen
-On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09.@@GAME@@
+On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09, Thalang Road at 16:30, the great stair of
+the Big Buddha from its foot to the door of the hall, Chalong through the gate into the yard,
+Sarasin from the deck to the pavilion.
 On the test page with materials, light and the real land:
 - Old town: Thalang Road and Soi Romanee by day and in the rain, the covered way from three places.
 - Big Buddha: morning, evening, floodlit; the great stair from its foot.
 - Patong: from the air by day and at dusk, the beach at sunset, the street at night, hotels of the beach road.
-- Chalong: from the air, the chedi by day and at night. Not since then: the gate on the way from the road, the lawns.
+- Chalong: from the air, the chedi by day and at night.
 - Promthep: from the air, terrace, the grass before the sea. The green flash: it stands for about a minute of the day, while the sun is 0.2 to 0.4
   degrees under the horizon (on the test page at `hour(18.591)`), in clear weather only.
 - Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
@@ -91,6 +94,11 @@ map's road away, so one arrives in the lane behind the shops. Behind the first r
 - Flat bands on sheets of ground: a sheet a few centimetres over the land is pierced by it from afar. The meadow at Promthep lies 0.8 to 1.6 m
   high and dissolves within forty metres of the eye, where the land's own blades stand.
 - Under the great stair of the Big Buddha five small pads keep the hill below the steps; they must come after the round pad in the list.
+
+- `play.js` puts the walker down before the places stand, and without a height on the nearest pavement of the map. Enter again after half a second
+  with `y`: `play.enter('foot', { x, z, y: ground(x, z, 2000).y, yaw })`, `ground` from `js/play/solid.js`, x and z from `toScene(E, N)`.
+- `ground: [{ poly, kind }]` in `place.js`: the first outline that holds the point wins. Paved courts (6) stand before the lawn (3), or grass grows
+  between the slabs.
 
 ## Who waits for whom
 - From `houses`: big outlines without a kind become industrial sheds; behind the first row Patong should be hotels and flats.
