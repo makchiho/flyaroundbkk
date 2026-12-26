@@ -21,7 +21,7 @@ let E,
   flat, // and further out
   main,
   phone = false,
-  K = 3.2;
+  K = 2.9;
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
   oldBox = v(new THREE.Vector4()),

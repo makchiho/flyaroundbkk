@@ -588,7 +588,7 @@ export function waterKind(E, N) {
 export function kind(E, N) {
   const t = find(E, N);
   if (t?.k && old(E, N)) return 6;
-  if (!t?.k) return 0;
+  if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
   return t.s ? (shore(t, E, N) > 0 ? (dry(E, N) ? 3 : 9) : k === 9 ? 3 : k) : k;
