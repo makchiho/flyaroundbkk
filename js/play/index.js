@@ -14,7 +14,7 @@ import * as solid from './solid.js';
 import { stat as shapes } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
-import { hooks } from '../hooks.js';
+import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene } from '../land/frame.js';
 const modes = new Map(),
   ears = new Map(),
@@ -120,7 +120,8 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      if (solid.ready(waiting.x, waiting.z, 30) || waiting.since > 20) arrive(waiting);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (!busy(waiting, 60) || waiting.since > 8)) || waiting.since > 20)
+        arrive(waiting);
       else return;
     }
     let input = i,
