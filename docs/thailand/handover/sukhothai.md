@@ -51,13 +51,16 @@ hill shows a white void, not a fault.
 ## What has really been checked
 - `place.mjs` all well for all six; `pads`, `kit`, `solid`, `worker`, `places` pass; `tools/dev/transit/kwai.mjs`: the track lies at x = -.30 over the whole bridge.
 - Seen on the real land: Erawan levels 1 to 7, the bridge with a train beside the bay, Nakhon Pathom by day and in evening rain, Sa Si at dawn,
-  Mahathat in the afternoon, Si Chum in the morning.
-- Walked in the whole game with `play.js`: the bridge from the square, Mahathat to the high viharn, Si Chum up to its viharn.
-- Never: frame rate on a real graphics card; the footbridges and the stair to level 7 on foot; clear nights at Sukhothai.
+  Mahathat at dawn and in the afternoon, Si Chum in the morning.
+- Walked in the whole game with `play.js`: the bridge over the Kwai from the square, Mahathat to the foot of the high viharn (its middle flight was added
+  after that walk), Si Chum up on its viharn, Erawan level 3, Nakhon Pathom up the great stair, Sa Si over the long footbridge to the island.
+- `tools/dev/links.sh` was not run: its esbuild was not at hand.
+- Never: frame rate on a real graphics card; the footbridges of Erawan and the stair to level 7 on foot; clear nights at Sukhothai; the plaster of
+  Si Chum since it was made browner; the longtail on the Kwai from near by.
 
 ## Known faults, worst first
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
-2. The brook between the levels is a ribbon laid on the ground (`P.path`); on steep pieces the lime bed shows through it in patches.
+2. The brook between the levels is a flat ribbon (`stream()` in `rock.js`) that only ever falls; where it is steep there are no rapids.
 3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
 4. The trail follows the open map, whose points do not always lie where the ground is walkable; steep pieces have log steps.
 5. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
@@ -70,6 +73,9 @@ hill shows a white void, not a fault.
 - The land keeps the level of a river for 60 m on both sides and shows water wherever the ground lies lower. Pads that dig below it are flooded. Hence the
   one great pad at Erawan with `dry` and `cap` at 900 m: it moves nothing and keeps the map's brook out.
 - Rock at Erawan: patterns are laid on from the side (two projections), never along the mesh and never bent by a product with the height: that made wood grain.
+- Mist as sheets thinned out by dots looks fine in a still picture and is a field of white dots in the game. The water carries it now (`mist.js`, `veil` in
+  `kit/shade.js`).
+- Workers fetch their modules from the browser's store even when the page does not: start the browser with `--disable-http-cache` (the stage does).
 - The mirror of the pools falls back on dark leaves, not on the sky, where it has no picture.
 - The kit is not ours: what is missing goes to `kit` in a line. The walking and standing images come from its `buddha()`.
 - `g.size(x, y, z)` takes three numbers; a list gives NaN and a hole in the picture. `place.mjs` and the sketch both report numbers that are not finite.
