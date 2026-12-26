@@ -282,7 +282,7 @@ T.street = async (kind = 'pickup', o = {}) => {
   for (let i = 0; i < 40; i++) {
     const v = s.about(900).find((v) => v.k === kind && v.v > 3);
     if (v) {
-      if (kind === 'bus') while (!index.poolFor('bus', 0)) await nap(50);
+      if (kind === 'bus') for (let k = 0; k < 100 && !index.poolFor('bus', 0); k++) await T.settle(12);
       s.take(v);
       await T.run(o.sec ?? 2, 0.05);
       await T.settle(40);
