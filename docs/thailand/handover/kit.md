@@ -5,10 +5,10 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 ## What stands
 | file | what |
 | --- | --- |
-| `js/th/index.js` | the loader: brings places in by `reach`, lets go of them, budgets memory, survives a shift of the frame, works in frame 0, 0; `standing`, `points` |
+| `js/th/index.js` | the loader: brings places in by `reach`, lets go of them, budgets memory, survives a shift of the frame, works in frame 0, 0; `standing` |
 | `js/th/site.js` | where a place lies: country metres, frame, turn |
 | `js/th/list.js` | made by `node tools/places.mjs` from every `js/th/*/place.js`; empty in the repo so far, **not to be committed from here** (the lead makes it at a merge) |
-| `js/th/view.html`, `view.js` | the viewer: `look`, `eye`, `walkTo`, `show(NAME)`, `hour`, `weather`, `level`, `stats`, `mirror`; `?land` puts the place on the real ground |
+| `js/th/view.html`, `view.js` | the viewer: `look`, `eye`, `walkTo`, `show(NAME)`, `hour`, `weather`, `level`, `stats`; `?land` puts the place on the real ground |
 | `js/th/kit/place.js` | `P`, what `build(P)` gets, on the main thread: parts by three levels, copies, movers, lamps, trees, people, still waters, solids, points |
 | `js/th/kit/paper.js` | the same `P` without three.js, for the worker, the sketch and the tests |
 | `js/th/kit/forge.js`, `smith.js`, `smith-worker.js` | the worker pipeline: `build(P)` runs again in a worker, every part is made there; without a worker it runs on the page, in slices |
@@ -34,7 +34,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 Seen in the real shader once (`docs/thailand/shots/kit-vocabulary.jpg`): forms by day (six views) and at 19:30 (three). Halls, figures, gates, shophouses, clock towers and the iron bridge look good by day; gold, lacquer with stencils and lettering too.
 After that picture these were changed and **have been compiled and tested, but never seen**: the cover map with its warm bounced light, glints of gold in floodlights, lit windows with curtains and lamps, warmer shingles, the new grass relief, lit shop interiors.
 **Never seen in the real shader at all**: village-wat and brick-ruin, golden hour, rain and wet stone, the Windows version, phones, mirror pools, any place in the real game, whether you can walk up its stairs there, hitches while a place comes in, and whether Bangkok is unchanged with the loader running (it should be: the list is empty).
-All 46 places of the eight builders were set up in Node with the kit of commit 7beecd4: all stand except two that then lacked a file of their branch and stood once it was there.
+The 45 places of the eight builders (as their branches were that evening) were set up in Node with the kit of about commit 7beecd4. All stand; that says nothing about how they look.
 
 ## Known faults, worst first
 1. The picture is unproven in low sun, night and rain, see above. Lamps and floodlights made gold and white flat and even in the one night picture; the glints are meant to mend that.
