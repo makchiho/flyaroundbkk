@@ -245,7 +245,7 @@ export function make(look, detail = 1, own = {}) {
   feet(C);
   for (const l of layers) sheet(C, l, layers);
   gear(Object.assign(C, { falls }), STUFF, SLOT, { rigid, ribbon, smooth });
-  const soft = hair(C, STUFF, SLOT);
+  const soft = (own.hair ?? hair)(C, STUFF, SLOT);
   return { ...R.pack(), soft, rest: at, body: b, wide: fc.wide };
 }
 

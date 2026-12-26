@@ -6,17 +6,32 @@
 //   C.show(persons, eye, dt)     persons as in mind.js, nearest first, each posed: p.body (pose.js), p.fit (fit.js)
 //                                sets p.shown 0..1: how much of them is drawn here; the crowd draws the rest, dot for dot
 //   C.stats                      { people, tris, waiting, ms, made: bodies so far, sewing: seconds the worker took for them }
-import * as THREE from 'three';
-import * as E from '../../engine.js';
-import { moving, ashore } from '../../traffic/moving.js';
-import { BONE, COUNT } from '../../play/hero/rig.js';
-import { LAMP_GLSL, U as LAMPS } from './lamps.js';
-import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
+import * as THREE from "three";
+import * as E from "../../engine.js";
+import { moving, ashore } from "../../traffic/moving.js";
+import { BONE, COUNT } from "../../play/hero/rig.js";
+import { LAMP_GLSL, U as LAMPS } from "./lamps.js";
+import { SKIN_FS, CLOTH_FS, HAIR_FS } from "../../play/hero/shade.js";
 
-const PLACE = { big: { v: 26000, i: 126000, detail: 0.35 }, small: { v: 9800, i: 48000, detail: 0.22 } },
+const PLACE = {
+    big: { v: 26000, i: 126000, detail: 0.35 },
+    small: { v: 9800, i: 48000, detail: 0.22 },
+  },
   OWN = COUNT * 3, // the first texel of a row after the bones
   // texels of a row from there on
-  T = { fold: 0, sway: 1, part: 2, gaze: 3, sheet: 4, face: 36, face2: 37, iris: 38, brow: 39, lip: 40, wet: 41 }, // sheet: 32 colours
+  T = {
+    fold: 0,
+    sway: 1,
+    part: 2,
+    gaze: 3,
+    sheet: 4,
+    face: 36,
+    face2: 37,
+    iris: 38,
+    brow: 39,
+    lip: 40,
+    wet: 41,
+  }, // sheet: 32 colours
   WIDE = OWN + 42,
   FADE = 0.35; // seconds
 // ---- shaders: the player's own, with a table instead of uniforms ----
@@ -38,20 +53,45 @@ uniform highp sampler2D tBones;
 /** takes the declarations of what is now looked up out of a shader, and the player's private shadow map with them */
 export function shared(src) {
   let s = src.replace(/uniform\s+(\w+)\s+([^;]+);/g, (all, type, list) => {
-    const names = list.split(',').map((q) => q.trim()),
-      left = names.filter((q) => !(q in WHO) && !['tOwn', 'uOwn', 'uOwnAt'].includes(q));
-    return left.length === names.length ? all : left.length ? `uniform ${type} ${left.join(', ')};` : '';
+    const names = list.split(",").map((q) => q.trim()),
+      left = names.filter(
+        (q) => !(q in WHO) && !["tOwn", "uOwn", "uOwnAt"].includes(q),
+      );
+    return left.length === names.length
+      ? all
+      : left.length
+        ? `uniform ${type} ${left.join(", ")};`
+        : "";
   });
-  const a = s.indexOf('float own(vec3'),
-    b = a < 0 ? -1 : s.indexOf('\n}', a);
-  if (b > 0) s = s.slice(0, a) + 'float own(vec3 q, vec3 N, float soft) { return 1.; }' + s.slice(b + 2);
+  const a = s.indexOf("float own(vec3"),
+    b = a < 0 ? -1 : s.indexOf("\n}", a);
+  if (b > 0)
+    s =
+      s.slice(0, a) +
+      "float own(vec3 q, vec3 N, float soft) { return 1.; }" +
+      s.slice(b + 2);
   // the bulb of a stall lights whoever stands near
-  s = s.replace(/gl_FragColor = vec4\(c, 1\.\);/, (all) => `c += alb * stall(vP, ${/lit\(alb, M,/.test(s) ? 'M' : 'N'}); ${all}`).replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
+  s = s
+    .replace(
+      /gl_FragColor = vec4\(c, 1\.\);/,
+      (all) =>
+        `c += alb * stall(vP, ${/lit\(alb, M,/.test(s) ? "M" : "N"}); ${all}`,
+    )
+    .replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
+  // closed hair (mane.js) shows strands of a few millimetres where the finest ones have run together
+  s = s.replace(
+    /one = clamp\(\.5 \+ lump \* 1\.1 \+/,
+    (
+      all,
+    ) => `float t_ = u.x * 330. + noise(u * 3.1, 0.) * 7., w_ = 1. - smoothstep(.3, 1., px * 330.), g_ = h11(mod(floor(t_), 997.)) - .5, e_ = abs(fract(t_) - .5) * 2.;
+    lump += w_ * (g_ * .42 - .16 * e_ * e_) + (1. - smoothstep(.3, 1., px * 90.)) * .10 * sin(u.x * 520. + 3. * noise(u * 2., 0.));
+    ${all}`,
+  );
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
   // one kind of dots with the crowd's own fading: what one leaves out the other draws
-  const head = s.indexOf('varying vec3 vP');
+  const head = s.indexOf("varying vec3 vP");
   return s.slice(0, head) + LOOKUP + use + s.slice(head, open) + `\n  vec2 part = WHO(${T.part}).xy;\n  float dot_ = ign();\n  if (dot_ < part.x || dot_ >= part.y) discard;` + s.slice(open); // prettier-ignore
 }
 const VS = `
@@ -128,44 +168,77 @@ export class Close {
     this.places = places;
     this.big = big;
     this.most = big + small;
-    this.stats = { people: 0, tris: 0, waiting: 0, ms: 0, faults: 0, made: 0, sewing: 0 };
+    this.stats = {
+      people: 0,
+      tris: 0,
+      waiting: 0,
+      ms: 0,
+      faults: 0,
+      made: 0,
+      sewing: 0,
+    };
     // ---- one buffer for all ----
     const g = (this.g = new THREE.BufferGeometry()),
       A = (name, array, n, normalized = false) => {
-        const a = new THREE.BufferAttribute(array, n, normalized).setUsage(THREE.DynamicDrawUsage);
+        const a = new THREE.BufferAttribute(array, n, normalized).setUsage(
+          THREE.DynamicDrawUsage,
+        );
         g.setAttribute(name, a);
         return a;
       };
     this.at = {
-      pos: A('position', new Float32Array(v * 3), 3),
-      nrm: A('aN', new Int8Array(v * 4), 4, true),
-      uv: A('uv', new Float32Array(v * 2), 2),
-      bones: A('aBones', new Uint8Array(v * 4), 4),
-      shares: A('aShares', new Uint8Array(v * 4), 4, true),
-      info: A('aInfo', new Uint8Array(v * 4), 4),
-      foldA: A('aFoldA', new Int16Array(v * 4), 4),
-      foldB: A('aFoldB', new Int16Array(v * 4), 4),
-      turnA: A('aTurnA', new Int8Array(v * 4), 4, true),
-      turnB: A('aTurnB', new Int8Array(v * 4), 4, true),
+      pos: A("position", new Float32Array(v * 3), 3),
+      nrm: A("aN", new Int8Array(v * 4), 4, true),
+      uv: A("uv", new Float32Array(v * 2), 2),
+      bones: A("aBones", new Uint8Array(v * 4), 4),
+      shares: A("aShares", new Uint8Array(v * 4), 4, true),
+      info: A("aInfo", new Uint8Array(v * 4), 4),
+      foldA: A("aFoldA", new Int16Array(v * 4), 4),
+      foldB: A("aFoldB", new Int16Array(v * 4), 4),
+      turnA: A("aTurnA", new Int8Array(v * 4), 4, true),
+      turnB: A("aTurnB", new Int8Array(v * 4), 4, true),
     };
     const rows = new Uint8Array(v);
     for (const p of places) rows.fill(p.row, p.v, p.v + PLACE[p.kind].v);
-    A('aRow', rows, 1);
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(THREE.DynamicDrawUsage));
+    A("aRow", rows, 1);
+    g.setIndex(
+      new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(
+        THREE.DynamicDrawUsage,
+      ),
+    );
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
-    this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    this.table = new THREE.DataTexture(
+      this.data,
+      WIDE,
+      places.length,
+      THREE.RGBAFormat,
+      THREE.FloatType,
+    );
     this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 },
       // the last picture: its bones, the point they were measured from (from the present one), and whether there is any way to tell
       tWas: { value: null }, uWasFrom: { value: new THREE.Vector3() }, uWasVP: { value: new THREE.Matrix4() }, uGo: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) } }; // prettier-ignore
-    this.was = new THREE.DataTexture(this.data.slice(), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    this.was = new THREE.DataTexture(
+      this.data.slice(),
+      WIDE,
+      places.length,
+      THREE.RGBAFormat,
+      THREE.FloatType,
+    );
     this.uni.tWas.value = this.was;
     this.eye = new THREE.Vector3();
     this.drawn = 0; // the picture that these bones have been drawn in, 0 not yet
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
-      const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
+      const m = new THREE.Mesh(
+        g,
+        moving(
+          E.mat(VS, shared(fs), this.uni, {
+            side: kind ? THREE.DoubleSide : THREE.FrontSide,
+          }),
+        ),
+      );
       Object.assign(m, {
         isBatchedMesh: true, // for the renderer: many pieces of one buffer in one call
         _multiDrawStarts: new Int32Array(this.most), _multiDrawCounts: new Int32Array(this.most), _multiDrawCount: 0,
@@ -180,7 +253,9 @@ export class Close {
       m.onBeforeRender = (r, _, cam) => {
         const e = cam.matrixWorld.elements,
           t = r.getRenderTarget();
-        this.uni.uWasVP.value.copy(E.wasVP).multiply(shift.makeTranslation(e[12], e[13], e[14])); // measured from the eye, or far from 0, 0 it would tremble
+        this.uni.uWasVP.value
+          .copy(E.wasVP)
+          .multiply(shift.makeTranslation(e[12], e[13], e[14])); // measured from the eye, or far from 0, 0 it would tremble
         if (t) this.uni.uSize.value.set(t.width, t.height);
         // the same bones drawn again, as in a picture that stands: nobody has moved
         const now = E.G.uFrame.value;
@@ -199,22 +274,32 @@ export class Close {
       this.jobs.delete(data.id);
       if (!s) return;
       if (data.fault) {
-        s.state = 'fault';
-        if (!this.stats.faults++) console.warn('a passer-by could not be dressed:', data.fault);
+        s.state = "fault";
+        if (!this.stats.faults++)
+          console.warn("a passer-by could not be dressed:", data.fault);
         return;
       }
       s.mesh = data.mesh;
       this.stats.made++;
       this.stats.sewing += data.ms / 1000;
-      s.state = 'here';
+      s.state = "here";
     };
     // a second pair of hands where there are cores to spare
-    this.workers = Array.from({ length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 }, () => {
-      const w = new Worker(new URL('./tailor.js', import.meta.url), { type: 'module', name: 'tailor' });
-      w.onmessage = done;
-      w.onerror = (e) => (this.stats.faults++, console.warn('tailor:', e.message));
-      return w;
-    });
+    this.workers = Array.from(
+      { length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 },
+      () => {
+        const w = new Worker(new URL("./tailor.js", import.meta.url), {
+          type: "module",
+          name: "tailor",
+        });
+        w.onmessage = done;
+        w.onerror = (e) => (
+          this.stats.faults++,
+          console.warn("tailor:", e.message)
+        );
+        return w;
+      },
+    );
   }
   // a shape by its key; asks for it when it is not there yet
   shape(fit, kind, d) {
@@ -222,24 +307,26 @@ export class Close {
     let s = this.shapes.get(key);
     if (!s) {
       if (this.jobs.size > 5) return null;
-      s = { state: 'asked', mesh: null, used: 0 };
+      s = { state: "asked", mesh: null, used: 0 };
       this.shapes.set(key, s);
       this.jobs.set(++this.serial, s);
       this.workers[this.serial % this.workers.length].postMessage({
         id: this.serial,
         look: fit.look,
         detail: PLACE[kind].detail,
-        d: d + (kind === 'big' ? 3 : 0),
+        d: d + (kind === "big" ? 3 : 0),
       });
       if (this.shapes.size > 90) {
         // forgets the one that has not been worn for longest
         let old = null;
-        for (const [k, q] of this.shapes) if (q.state === 'here' && (!old || q.used < old[1].used)) old = [k, q];
+        for (const [k, q] of this.shapes)
+          if (q.state === "here" && (!old || q.used < old[1].used))
+            old = [k, q];
         if (old && old[1] !== s) this.shapes.delete(old[0]);
       }
     }
     s.used = performance.now();
-    return s.state === 'here' ? s : null;
+    return s.state === "here" ? s : null;
   }
   // puts a shape into a place of the buffer
   load(place, mesh) {
@@ -247,7 +334,10 @@ export class Close {
       n = mesh.pos.length / 3,
       ni = mesh.index.length;
     if (n > P.v || ni > P.i) {
-      if (!this.stats.faults++) console.warn(`a body too large for its place: ${n} corners, ${ni / 3} triangles`);
+      if (!this.stats.faults++)
+        console.warn(
+          `a body too large for its place: ${n} corners, ${ni / 3} triangles`,
+        );
       return false;
     }
     for (const k in this.at) {
@@ -280,15 +370,19 @@ export class Close {
       here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
     }
     for (const [p, fine] of here) {
-      const want = fine ? 'big' : 'small';
+      const want = fine ? "big" : "small";
       if (p.places[want]) continue;
       const s = this.shape(p.fit, want, p.d),
         // the coarser one is soon made: it comes first
-        first = fine && !s && !p.places.small ? this.shape(p.fit, 'small', p.d) : null,
-        kind = s ? want : 'small',
+        first =
+          fine && !s && !p.places.small
+            ? this.shape(p.fit, "small", p.d)
+            : null,
+        kind = s ? want : "small",
         got = s ?? first;
       if (!s) waiting++;
-      const free = got && loads && places.find((q) => q.kind === kind && !q.who);
+      const free =
+        got && loads && places.find((q) => q.kind === kind && !q.who);
       if (!free) continue;
       loads--;
       if (!this.load(free, got.mesh)) {
@@ -298,9 +392,12 @@ export class Close {
       free.who = p;
       free.fresh = true;
       // under a finer body that is there already it need not fade in
-      free.t = kind === 'small' && p.places.big ? 1 : 0;
+      free.t = kind === "small" && p.places.big ? 1 : 0;
       p.places[kind] = free;
-      this.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
+      this.data.set(
+        p.fit.sheet.subarray(0, 37 * 4),
+        (free.row * WIDE + OWN + T.sheet) * 4,
+      );
     }
     // ---- fading: the coarser body over the crowd's figure, the finer one over both ----
     const step = dt ? dt / FADE : 1;
@@ -344,7 +441,9 @@ export class Close {
       const head = o + BONE.head * 12,
         back = o + BONE.chest * 12;
       for (const { bone, k } of q.soft)
-        for (let e = 0; e < 12; e++) data[o + bone * 12 + e] = data[head + e] * (1 - k) + data[back + e] * k;
+        for (let e = 0; e < 12; e++)
+          data[o + bone * 12 + e] =
+            data[head + e] * (1 - k) + data[back + e] * k;
       data.set(p.body.folds(), w + T.fold * 4);
       data.set(p.sway ?? NONE, w + T.sway * 4);
       // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
@@ -355,7 +454,8 @@ export class Close {
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;
       data[w + T.wet * 4 + 1] = p.soaked ?? 0;
-      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
+      if (q.fresh)
+        (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
       if (q.t > 0) (people++, (tris += q.tris));
     }
     this.table.needsUpdate = this.was.needsUpdate = people > 0;
@@ -364,7 +464,9 @@ export class Close {
       for (const q of places) {
         if (!q.who || q.t <= 0) continue;
         for (const c of q.groups)
-          if (c.kind === kind) ((m._multiDrawStarts[n] = (q.i + c.start) * 4), (m._multiDrawCounts[n++] = c.count));
+          if (c.kind === kind)
+            ((m._multiDrawStarts[n] = (q.i + c.start) * 4),
+              (m._multiDrawCounts[n++] = c.count));
       }
       m._multiDrawCount = n;
       m.visible = n > 0;
@@ -381,7 +483,7 @@ export class Close {
   }
   /** somebody has gone for good */
   forget(p) {
-    for (const k of ['big', 'small']) if (p.places?.[k]) this.quit(p.places[k]);
+    for (const k of ["big", "small"]) if (p.places?.[k]) this.quit(p.places[k]);
   }
 }
 /** how much a piece of hair goes with the back instead of the head, by how far down its chain it is */
