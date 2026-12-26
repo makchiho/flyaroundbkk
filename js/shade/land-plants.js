@@ -37,8 +37,8 @@ Form formOf(float k, float stage, float r, float clump, float far) {
   vec3 straw = vec3(.42, .33, .16);
   if (k == 1.) {
     // the floor of a jungle: ferns and gingers knee to hip high, seedlings, and a thin grass where light falls
-    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .08, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
-    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .25 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
+    f = Form(.05, .52, .036, .95, 1.5, clump * .9 + .30, 1.5, 0., vec3(.022, .042, .010), vec3(.080, .150, .028), .1);
+    if (r > .78) f = Form(.55, .62, .060, 1.05, 1.7, .45 + clump, 1.2, 0., vec3(.022, .040, .010), vec3(.090, .165, .030), .1);
     else if (r > .55) f = Form(0., .30, .010, 1.2, 1.2, .3 + clump, 1.2, 0., vec3(.03, .045, .012), vec3(.11, .16, .035), .1);
   }
   else if (k == 2.) {
@@ -88,10 +88,13 @@ void main() {
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
+  if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;
   float bank = 0.;
   if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
   float clump = clumps(n1, n2);
+  // light falls on the bank beside a road through the woods: grass and weeds take it
+  if (wooded(k) && k != 11. && r2 > .3 && cutAt(p, 0.).y > .04) { k = r1 > .8 ? 2. : 0.; clump = max(clump, .35); }
   Form f = formOf(k, I.y, r4, clump, d);
   if (bank > 0.) { f.dens = .55; f.len = .2; }
   if (trodden(k)) f.dens *= smoothstep(.35, 1.1, pathway(q));
@@ -105,11 +108,13 @@ void main() {
   }
   vec2 w = landW(p);
   if (w.y > w.x + (k == 10. ? .5 : .02) || (k == 8. && w.x - w.y < .9)) return;
-  // not on roads, nor under houses
+  // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = cutAt(p, w.x);
-  if (cut.y > .3 || cut.w > .1) return;
+  if (cut.y > .97 || cut.w > .1) return;
   w.x = cut.x;
   vec3 tint = groundTint(p, 2.);
+  if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
+  f.sat *= I.x == 25. ? .1 : vivid(tint);
   // the blade
   float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
   vec2 dir = vec2(cos(a), sin(a));
@@ -143,7 +148,7 @@ void main() {
   hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .66 : .42);
+  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .70 : k == 5. ? .58 : .66);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
@@ -154,7 +159,7 @@ varying vec4 vB;
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   gWet = .35;
-  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .035, vB.y);
+  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .02, vB.y);
   // the sun shines through leaves
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * (.25 + 1.5 * pow(max(dot(-V, uSun), 0.), 4.));
