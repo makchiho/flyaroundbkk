@@ -259,6 +259,8 @@ function furnish(P, H, out) {
     for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12).solid(false).ink('leaf', 0x4a7a34, { q: 0.95 }).ball(0, 1.5, 0, 0.6, 0.85, 0.5, 9).ball(0.35, 2.5, 0.1, 0.7, 0.6, 0.5, 9).ball(-0.4, 3.1, 0, 0.6, 0.45, 0.42, 8); }); // prettier-ignore
   });
   // ---- people ----
+  // two or three who talk in the covered way, out of the sun and the rain
+  for (const h of H) if (h.seed % 6 === 1) { const [x, z] = out(h, -h.w * 0.12, -1.5); P.crowd(x, z, 2 + (h.seed % 2), 0.55, { y: h.y + 0.2 }); } // prettier-ignore
   // guests at the tables in the covered way
   for (const h of H) {
     if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
