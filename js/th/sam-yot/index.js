@@ -5,6 +5,7 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
+import { skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
   Z = 0.25; // the line they stand on
@@ -87,6 +88,7 @@ function* corridor(g, l, seed) {
   if (g.level) for (let i = 0; i < l / 0.7; i++) if (noise(i * 1.7, 3, 1, seed) > 0.5) g.box(0, 4.95, -l / 2 + 0.35 + i * 0.7, 0.16, 0.55, 0.3); // prettier-ignore
 }
 export function* build(P) {
+  P.skin(skin());
   P.flood(0xffb060, 1.25, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {

@@ -134,11 +134,11 @@ export function* image(
     body = yield* made([seed, left, arms, worn, s, hem].join(), () => skins(L, b, s, f));
   const cloth = robe && (yield* made([seed, left, arms, worn, s, 'robe'].join(), () => skins(L, b, s * 0.9, (d, x, y) => d - 0.013 - 0.004 * Math.sin(y * 60 + x * 25)))); // prettier-ignore
   g.push().size(h);
-  g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.75 });
+  g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.08 });
   drape(g, body, { ao: (p) => (p[2] > 0.02 && p[1] > 0.14 && p[1] < 0.3 ? 0.72 : 1) });
   if (robe) {
     // the same skin a finger's breadth further out, cut along the lines a robe has: from the left shoulder under the right arm, down to the lap
-    g.ink('cloth', robe, { glow: 0.7 });
+    g.ink('cloth', robe, { glow: 0.12 });
     drape(g, cloth, { within: ([x, y, z]) => min(0.553 + 0.62 * x + 0.05 * bump(0.03, -0.05, z) - y, y - 0.17, 0.605 + max(0, x) * 0.3 - y, left - y, max(x + 0.2, y - 0.5)) }); // prettier-ignore
   }
   return g.pop();
@@ -160,7 +160,7 @@ export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cel
     seed,
   });
   g.push().move(0, h * 0.685, h * 0.005);
-  head(g, h * 0.265, { ink: (g, what) => g.ink('stucco', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.8 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
+  head(g, h * 0.265, { ink: (g, what) => g.ink('stucco', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.12 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
   g.pop();
 }
 /** the same drawn at once */

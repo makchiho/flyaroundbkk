@@ -18,11 +18,24 @@ import {
   tuft,
   tufts,
 } from '../ayutthaya/index.js';
+import { housings, skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
+// the great prang from the corners of its court and from the axes, the eight towers from outside, the hall and the chedis: [x, y, z, turn, strength, metres it carries, tilt]
+const LIGHTS = [
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a * 20.5, 0, b * 20.5, (Math.atan2(a, b) * 180) / Math.PI, 1.5, 17, 50]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 14, 48]),
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 38, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 38, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 38.4 + b * 3, 0, b * 38.4 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
+  [0, 0, 95, 0, 0.7, 10, 16],
+  [-6, 1.9, 55, 0, 0.5, 6, 20],
+  [29.5, 0, 98, -70, 1, 9, 42],
+  [-28, 0, 96, 65, 1, 9, 36],
+]; // prettier-ignore
 export function* build(P) {
-  P.flood(0xffa850, 1.25, 17);
+  P.skin(skin(LIGHTS));
+  P.flood(0xffa04a, 1.15, 17);
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.12, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
@@ -143,7 +156,7 @@ export function* build(P) {
         const x = d * 14.65 - 8.75 + i * 1.25, z = M + 1.2, q = r(); // prettier-ignore
         if (s % 2 === 0 && Math.abs(x - d * 14.65) < 1.9) continue;
         if (q < 0.05) continue;
-        images.push([x * Math.cos(a) + z * Math.sin(a), HALL + 0.46, z * Math.cos(a) - x * Math.sin(a), s * 90 + 180 + (r() - 0.5) * 5, 1.42 + r() * 0.16, r() < 0.3 ? 0x9a8468 : r() < 0.4 ? 0x8a6a50 : 0xa99a80, r() * 0.25, [0, 0, 0, 1, 1, 2, 2, 3, 4][Math.floor(r() * 9)]]); // prettier-ignore
+        images.push([x * Math.cos(a) + z * Math.sin(a), HALL + 0.46, z * Math.cos(a) - x * Math.sin(a), s * 90 + 180 + (r() - 0.5) * 5, 1.2 + r() * 0.1, r() < 0.3 ? 0x9a8468 : r() < 0.4 ? 0x8a6a50 : 0xa99a80, r() * 0.25, [0, 0, 0, 1, 1, 2, 2, 3, 4][Math.floor(r() * 9)]]); // prettier-ignore
       }
   }
   // no two alike: five models, each turned, sized and stained in its own way
@@ -298,7 +311,7 @@ export function* build(P) {
     });
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([ring, around(32.2), around(26.4)]));
-  P.copies('floodlight', { near: 30, far: 90 }, floodlight, [[-24, 0, 24, -45], [24, 0, 24, 45], [-24, 0, -24, -135], [24, 0, -24, 135], [0, 0, 24, 0], [0, 0, -24, 180], [24, 0, 0, 90], [-24, 0, 0, -90], ...[-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[a * 37, 0, b * 14, a * 90], [a * 14, 0, b * 37, b > 0 ? 0 : 180], [a * 38, 0, b * 38, a * (b > 0 ? 45 : 135)]])), [-26, 0, 92, 90], [28, 0, 94, -90], [0, 0, 95, 0]]); // prettier-ignore
+  P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS)); // prettier-ignore
   P.copies('lamp', { near: 60, far: 400 }, (g) => lampPost(g, 3), [[-62, 0, 114.4], [-40, 0, 114.8], [44, 0, 118.6], [64, 0, 118.9], [41, 0, 2.4], [60, 0, 2.6], [78, 0, 2.6]]); // prettier-ignore
   for (const [x, z] of [[-62, 114.4], [-40, 114.8], [44, 118.6], [64, 118.9], [41, 2.4], [60, 2.6], [78, 2.6]]) P.lamp(x, 3, z, 0.55); // prettier-ignore
   for (const [x, z, s] of [[0, 20, 0.7], [20, 0, 0.6], [0, -20, 0.6], [-20, 0, 0.6], [0, 38, 0.5], [0, 62, 0.4], [0, 80, 0.4]]) P.lamp(x, 1.2, z, s, 0xffa850, { spark: false }); // prettier-ignore

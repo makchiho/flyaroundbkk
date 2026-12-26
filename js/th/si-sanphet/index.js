@@ -6,6 +6,7 @@ import { bargeboard } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { around, bellTower, chapelRuin, dice, door, enclosure, floodlight, gable, hallRuin, heaps, lerp, old, ruin, tower, tuft, tufts, wallLine, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
+import { skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const TERRACE = 1.5, // on which the three stand
   STUCCO = { low: [0.62, 0.28, 0.85], mid: [0.8, 0.2, 0.85], bell: [0.88, 0.16, 0.8], top: [0.84, 0.18, 0.85] }; // much of their white is left, black with rain
@@ -98,6 +99,7 @@ function* bophit(g) {
   if (g.fine) for (let i = -3; i <= 3; i++) g.ink('gold').ball(i * 0.95, F + 1.1, 1.5, 0.18).ink('petal', 0xf0b0c0).ball(i * 0.95 + 0.45, F + 1.15, 1.5, 0.2); // prettier-ignore
 }
 export function build(P) {
+  P.skin(skin());
   P.flood(0xffb868, 1.2, 22);
   // ---- the ground ----
   P.part('ground', { near: 260, solid: false }, (g) => {

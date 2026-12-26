@@ -4,6 +4,7 @@ import { square } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { around, before, bodhiRoots, broken, dice, door, enclosure, floodlight, hallRuin, headInRoots, heaps, noise, old, ruin, seated, steps, tower, tuft, tufts, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
+import { skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 // the great prang on the map: a cross with cut corners
 const CROSS = [[-5, -14.9], [-3.5, -16.4], [3.5, -16.4], [5, -14.9], [5, -8.4], [8.5, -4.9], [14.2, -4.9], [15.7, -3.5], [15.7, 3.9], [14.2, 5.3], [8.5, 5.3], [5, 8.8], [5, 15.2], [3.6, 16.7], [-3.6, 16.7], [-5, 15.2], [-5, 8.8], [-8.5, 5.3], [-14.4, 5.3], [-15.9, 3.9], [-15.9, -3.4], [-14.4, -4.9], [-8.5, -4.9], [-5, -8.4]].reverse(); // prettier-ignore
@@ -12,6 +13,7 @@ const spine = (x, z) =>
 const T1 = 0.9, // of the outer terrace
   T2 = 2.1; // of the inner one
 export function* build(P) {
+  P.skin(skin());
   P.flood(0xffa850, 1.15, 13);
   const many = (name, list, o = {}) =>
     P.part(name, { near: 240, close: 20, ...o }, function* (g) {

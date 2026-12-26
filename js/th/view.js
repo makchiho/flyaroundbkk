@@ -24,7 +24,8 @@ const q = new URLSearchParams(location.search),
   cv = document.querySelector('#c'),
   note = document.querySelector('#n'),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const target = new THREE.Vector3();
+const target = new THREE.Vector3(),
+  real = q.has('land');
 let P,
   far = 60,
   moving = false;
@@ -32,9 +33,12 @@ async function boot() {
   const { place, build } = await import(`./${name}/index.js`);
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
-  Object.assign(O, { x, z });
+  if (!real) Object.assign(O, { x, z });
   Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  // the real land and what the map has on it, streamed as in the game but not far
+  if (real) Object.assign(E.Q, { load: +(q.get('load') || 900), trees: 700, near: 2500 });
   await E.init(cv, true);
+  if (real) E.shift(x, z);
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
   E.setHour(+(q.get('h') || 16.2));
@@ -91,7 +95,8 @@ function tick(dt) {
   weather.update(dt, e);
   people.update?.(dt, e);
   updateProps(e);
-  updateLights(e);
+  if (real) E.stream(e, target);
+  else updateLights(e);
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
   E.frame(dt, target, far);
@@ -103,8 +108,12 @@ async function settle() {
     P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
+    if (real) {
+      E.stream(e, target);
+      if (Math.abs(P.zero() - P.y0) > 0.03) P.moved();
+    }
     runJobs(60, e);
-    if (!jobs.length && P.idle && !growing()) break;
+    if (!jobs.length && P.idle && !growing() && (!real || E.idle())) break;
     await wait(2);
   }
   E.shadowsDirty();

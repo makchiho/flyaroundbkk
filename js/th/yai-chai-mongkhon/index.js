@@ -5,6 +5,7 @@ import { hall, offerings } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, jar, lampPost } from '../kit/parts.js';
 import { around, before, bellTower, chapelRuin, dice, enclosure, floodlight, gable, hallRuin, heaps, lerp, old, robed, ruin, tower, tuft, tufts, wallLine, whole, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
+import { skin } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const TOP = 15, // the terrace the bell stands on
   C = 0.1; // z of the middle of the chedi
@@ -17,6 +18,7 @@ const LOOKS = [
   { seed: 3, tone: 0xdad3c4, age: 0.35, cell: 1.3, robe: 0xeaae2a },
 ];
 export function* build(P) {
+  P.skin(skin());
   P.flood(0xffb060, 1.25, 34);
   yield* before(LOOKS, robed);
   // ---- the ground ----
