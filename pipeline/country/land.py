@@ -10,6 +10,7 @@
 
 Folders: LAND_WORK for downloads, LAND_OUT for the results."""
 
+import functools
 import json
 import os
 import pickle
@@ -64,6 +65,11 @@ def wanted():
     shapely.prepare(near)
     out = [(A, B) for A in range(-18, 31) for B in range(-46, 41) if near.intersects(shapely.box(*corner(A, B), *(v + TILE for v in corner(A, B))))]
     return out
+
+
+@functools.cache
+def wanted_names():
+    return {f"{A}_{B}" for A, B in wanted()}
 
 
 # ---- what is the same for all tiles ----
@@ -522,6 +528,11 @@ def tiles(names):
             continue
         size = [a + b for a, b in zip(size, sizes)]
         say(f"{i + 1}/{len(todo)} {A},{B}: {time.time() - t:.0f} s, {sizes[0] // 1000}+{sizes[1] // 1000} kB; {sum(size) / 1e6:.0f} MB so far")
+        progress = WORK.parent / "land-progress.txt"  # for those who wait: written if it is there
+        if progress.exists():
+            done = sum(1 for p in (OUT / "c").glob("[!.]*.webp"))
+            with open(progress, "a") as o:
+                o.write(f"{time.strftime('%H:%M:%S')} {done} of {len(wanted_names())} tiles are there, last {A}_{B}\n")
         if i % 10 == 9:
             index()
     index()
@@ -548,7 +559,7 @@ def wide(names):
 
 def check():
     """What is missing, how large it all is, whether neighbours meet, whether anything stands out."""
-    want = {f"{A}_{B}" for A, B in wanted()}
+    want = wanted_names()
     there = {p.stem: p.stat().st_size for p in (OUT / "g").glob("[!.]*.png")}
     seen = {p.stem: p.stat().st_size for p in (OUT / "c").glob("[!.]*.webp")}
     wide_size = sum(p.stat().st_size for f in ("mg", "mc") for p in (OUT / f).glob("[!.]*.*"))
