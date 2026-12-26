@@ -152,13 +152,25 @@ void main() {
   float hi = vE.z + vE.w, wide = vE.x + vE.y;
   if (C.y > .5 && C.y < 1.5) uv = vec2(vE.x / max(wide, 1e-3) * max(1., floor(wide / max(hi, .02) * .85 + .5)), vE.z / max(hi, 1e-3) * .985);
   if (C.y > 1.5) uv = vec2(abs(vW.x), vW.y) * A.yz / (1. + vX.x * 3.);
-  vec4 R = texture(tRelief, vec3(uv, A.x));
+  vec2 ux = dFdx(uv), uy = dFdy(uv), flip = vec2(1.), at = uv;
+  // a long wall must not show one tile again and again. Each tile meets itself at its edges, so any of them may be turned over and still meets the
+  // next: carvings both ways, friezes only along; painted rows are also moved along and change places
+  if (C.y < .5 || C.y > 1.5) {
+    if (A.x == ${LAYERS.indexOf('mural')}.) {
+      float r = floor(uv.y * 3.);
+      vec2 k = h22(mod(vec2(r, r * 7. + 3.), 509.));
+      at = vec2(uv.x + floor(k.x * 9.) / 9., (floor(k.y * 3.) + fract(uv.y * 3.)) / 3.);
+      flip.x = step(.5, h21(mod(vec2(floor(at.x), r), 509.))) * 2. - 1.;
+    } else if (A.x == ${LAYERS.indexOf('kanok')}. || A.x == ${LAYERS.indexOf('flowers')}.) flip = step(.5, h22(mod(floor(uv), 509.))) * 2. - 1.;
+    else if (A.x == ${LAYERS.indexOf('khmer')}.) flip.x = step(.5, h21(mod(floor(uv), 509.))) * 2. - 1.;
+    at *= flip;
+  }
+  vec4 R = textureGrad(tRelief, vec3(at, A.x), ux, uy);
   // the way along and up the pattern, from how it runs over the picture
   vec3 dx = dFdx(vL), dy = dFdy(vL), qx = cross(dy, N), qy = cross(N, dx);
-  vec2 ux = dFdx(uv), uy = dFdy(uv);
   vec3 T = qx * ux.x + qy * uy.x, K = qx * ux.y + qy * uy.y;
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
-  vec2 slope = (R.rg - .502) * 4. * A.w;
+  vec2 slope = (R.rg - .502) * 4. * A.w * flip;
   float tone = (R.b * 2. - 1.) * B.w, m = R.a;
   // ---- chance: large patches, small ones, runs of rain ----
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
@@ -237,6 +249,7 @@ void main() {
   alb = mix(alb, joint * (id == ${M.mosaic} || id == ${M.scales} ? vec3(1.) : .55 + vC.rgb), gap);
   if (id == ${M.mosaic} || id == ${M.scales}) { me = mix(me, .85, gap); ro = mix(ro, .32, gap); }
   if (C.x > .5 && C.x < 1.5) {
+    if (C.y > 1.5) m *= 1. - vX.y; // q: how far the gold of a gable stands back behind what is carved on it
     alb = mix(vC.rgb * (IS(${KIND.mirror}.) ? .8 + tone * .2 : 1.), gilt * (.55 + R.b * .8), m);
     me = mix(me, .92, m);
     ro = mix(ro, .30, m);

@@ -198,8 +198,8 @@ export function bodyOf(g, ink, pose, cell, { robe, hands, shoulder: k = 1 } = {}
   if (pose === 'earth' || pose === 'meditation') {
     const b = seated(pose, k),
       cloth = dress(g, ink, b, cell, seatedRobe(b), robe);
-    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]].map(wider(k)), 0.06); // prettier-ignore
     folds(g, ink, b, [0.69, 0.709, 0.728], -0.026, 0.0042);
+    sash(g, b, cloth, [[0.1, 0.45, -0.17], [0.12, 0.57, -0.15], [0.138, 0.625, -0.09], [0.142, 0.64, -0.036], [0.132, 0.62, 0.02], [0.1, 0.55, 0.1], [0.088, 0.45, 0.11], [0.074, 0.35, 0.1], [0.066, 0.29, 0.09]].map(wider(k)), 0.06); // prettier-ignore
     // cloth that falls between the knees
     g.sheet((u, v) => [(u - 0.5) * (0.17 + 0.17 * (1 - v)), 0.003 + 0.062 * v, 0.335 + 0.045 * (1 - v) * sin(PI * u) + 0.005 * sin(u * 22) * (1 - v * 0.6)], g.sides(22, 8), 4); // prettier-ignore
     if (pose === 'earth') place(g, ink, STRAIGHT, [-0.345, 0.216, 0.258], [0, -0.86, 0.5], [0, -0.5, -0.86], -0.92);
@@ -219,8 +219,8 @@ export function bodyOf(g, ink, pose, cell, { robe, hands, shoulder: k = 1 } = {}
   }
   const walk = pose === 'walking', how = walk ? 'walking' : hands === 'down' || hands === 'one' ? hands : 'both', b = STANDING[how]; // prettier-ignore
   const cloth = dress(g, ink, b, cell * 0.72, standingRobe(b), robe);
-  sash(g, b, cloth, [[0.052, 0.72, -0.08], [0.06, 0.82, -0.07], [0.066, 0.868, -0.01], [0.062, 0.835, 0.05], [0.055, 0.76, 0.08], [0.047, 0.68, 0.08], [0.042, 0.6, 0.08], [0.04, 0.53, 0.09]], 0.034); // prettier-ignore
   folds(g, ink, b, [0.868, 0.877, 0.886], 0, 0.0022);
+  sash(g, b, cloth, [[0.052, 0.72, -0.08], [0.06, 0.82, -0.07], [0.066, 0.868, -0.01], [0.062, 0.835, 0.05], [0.055, 0.76, 0.08], [0.047, 0.68, 0.08], [0.042, 0.6, 0.08], [0.04, 0.53, 0.09]], 0.034); // prettier-ignore
   // the hem over the feet
   if (g.shows(0.02)) g.tube(Array.from({ length: 28 }, (_, i) => [...b.on((walk ? sway(0.06) : 0) + 0.1 * sin((i / 28) * 2 * PI), 0.056, 0.06 * sin(PI / 2 - (i / 28) * 2 * PI), 0.003), 0.004]), 5, { closed: true, caps: false, smooth: 1.4 }); // prettier-ignore
   // wings of the robe at both sides, down from the arms

@@ -134,6 +134,7 @@ export function pediment(
     glow: grown ? glow * 0.4 : glow,
     age,
     p: grown ? 0 : (p ?? max(0, min(1, tall / 9 - 0.25))),
+    q: grown ? 0.72 : 0,
   });
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = P[i], [c, d] = P[i + 1]; // prettier-ignore
