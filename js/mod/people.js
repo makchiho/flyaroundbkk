@@ -393,7 +393,7 @@ function* along(L, ox, oy, off, step) {
   }
 }
 function* settle(cell, roads, used) {
-  const r = dice((cell.cx * 7919 + cell.cy * 104729 + 13 + O.x * 31 + O.z * 17) >>> 0),
+  const r = dice((cell.cx * 7919 + cell.cy * 104729 + 13) >>> 0), // not from O: others may have come from the next frame
     o = [],
     ox = GX + (cell.cx + 0.5) * S,
     oy = GY + (cell.cy + 0.5) * S,

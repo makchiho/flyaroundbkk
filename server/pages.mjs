@@ -34,6 +34,12 @@ if (isMainThread) {
       assert(Math.abs(i - 1.6) < 0.6 && Math.abs(j - 1.6) < 0.6, `${i.toFixed(2)} and ${j.toFixed(2)} m apart instead of 1.6`);
       console.log('      seen', i.toFixed(2), 'and', j.toFixed(2), 'm away, really 1.60');
     });
+    await test('one clock for both, though that of a device is 47 s slow', async () => {
+      // against the machine's own, which both can read: trains, weather and passers-by follow from it (tools/test/online-same.mjs)
+      const [p, q] = await Promise.all(two.map((x) => x((g) => [g.online.clock.now() - performance.timeOrigin - performance.now(), g.online.clock.source]))); // prettier-ignore
+      console.log('      ', Math.abs(p[0] - q[0]).toFixed(0), 'ms apart');
+      assert(p[1] === 'world' && q[1] === 'world' && Math.abs(p[0] - q[0]) < 80, JSON.stringify([p, q]));
+    });
     await test('they drive side by side at 60 km/h', async () => {
       await a((g) => g.go({ mode: 'drive', id: 'tuktuk', E: 0, N: 500, v: 16.7 }));
       await b((g) => g.go({ mode: 'drive', id: 'scooter', E: 3, N: 500, v: 16.7 }));
@@ -160,6 +166,9 @@ if (isMainThread) {
 }
 
 // ---- one player ----
+// the clock of the second one's device is 47 s slow
+const right = Date.now;
+if (workerData.i) Date.now = () => right() - 47000;
 const { page } = await import('../tools/test/online-page.mjs'),
   Plain = globalThis.WebSocket,
   G = await page(class extends Plain { constructor(u) { super(u, { headers: { origin: 'http://localhost:8800' } }); } }); // prettier-ignore

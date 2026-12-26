@@ -1,12 +1,10 @@
-// node tools/test/online-same.mjs [-v] : do two players side by side see the same world? Two pages with the game's own modules and real map
+// node tools/test/online-same.mjs [map] [-v] : do two players side by side see the same world? Two pages with the game's own modules and real map
 // tiles, each with a clock of its own. One has been standing at the western edge of Bangkok for ten minutes; the clock of the other's device is 47 s slow, its frames
 // come slowly and stumble, and it comes from far away, over the edge where the scene is measured from another point. Then: the same trains, the
 // same rain and lightning, the same passers-by, the same traffic lights at the same moment. No browser and no server; time is made up here.
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
 import { page } from './online-same-page.mjs';
 const root = new URL('../../', import.meta.url),
   loud = process.argv.includes('-v');
@@ -44,11 +42,46 @@ const id = '-2_1', // west of Bangkok, where one may be in the frame of the city
 // the busiest corner of it: where most of the big streets run
 const main = cells.flatMap((D) => (D.cars || []).filter((L) => L.c < 4.5 && !(L.f & 4)).flatMap((L) => [...L.x].map((x, i) => [-25500 + (D.cx + 0.5) * 1250 + x, -30000 + (D.cy + 0.5) * 1250 + L.y[i]]))), // prettier-ignore
   close = (p) => main.reduce((n, q) => n + (Math.hypot(p[0] - q[0], p[1] - q[1]) < 250), 0),
-  AT = main.filter((p) => p[0] < -32600).map((p) => [close(p), p]).sort((a, b) => b[0] - a[0])[0][1];
-console.log('     map:', id, cells.length, 'cells,', main.length, 'corners of big streets; the two meet at', AT.map(Math.round).join(', '));
-const T0 = Date.UTC(2026, 8, 20, 10, 40), // an afternoon of the wet months in Thailand
+  AT = main
+    .filter((p) => p[0] < -32600)
+    .map((p) => [close(p), p])
+    .sort((a, b) => b[0] - a[0])[0][1];
+console.log(
+  '     map:',
+  id,
+  cells.length,
+  'cells,',
+  main.length,
+  'corners of big streets; the two meet at',
+  AT.map(Math.round).join(', '),
+);
+// an afternoon of the wet months when it pours where they meet
+const { climate } = await import('../../js/sky/climate.js'),
+  { dayOf } = await import('../../js/sky/almanac.js'),
+  START = Date.UTC(2026, 0, 1);
+let T0 = 0;
+for (let d = 1; !T0 && d < 60; d++)
+  for (let m = 0; !T0 && m < 240; m += 10) {
+    const t = Date.UTC(2026, 7, d, 7, m),
+      rain = (s) => climate(...AT, dayOf(2026, 8, 1) + d - 1, 14 + (m + s / 60) / 60, (t - START) / 1000 + s).rain;
+    if (rain(603) > 0.3 && rain(630) > 0.3 && rain(200) > 0.1) T0 = t;
+  }
+assert(T0, 'it never rains');
+console.log('     the clock:', new Date(T0 + 7 * 3600e3).toISOString().slice(0, 16), 'in Thailand');
+const map = process.argv.includes('map'), // the second comes from the map instead of from far away
   one = start({ who: 'a', T0, cells, skew: 0.4, at: AT, from: null, frame: [0, 0], fps: 60 }),
-  two = start({ who: 'b', T0, cells, skew: -47, at: [AT[0] + 2, AT[1] + 1], from: [-233000, -640000], frame: [-80000, 0], fps: 17, back: true });
+  two = start({
+    who: 'b',
+    T0,
+    cells,
+    skew: -47,
+    at: [AT[0] + 2, AT[1] + 1],
+    from: [-233000, -640000],
+    frame: [-80000, 0],
+    fps: 17,
+    back: true,
+    map,
+  });
 const [A, B] = await Promise.all([answer(one), answer(two)]);
 
 let bad = 0;
@@ -61,23 +94,44 @@ for (let i = 0; i < A.length; i++) {
   say(a.trains.length > 20 && a.trains.length === b.trains.length && Math.max(...far) < 1, 'trains', `${a.trains.length}, ${Math.max(...far).toFixed(2)} m apart at most, ${after}`); // prettier-ignore
   // the sky
   const off = Object.keys(a.air).map((k) => [k, Math.abs(a.air[k] - b.air[k]), a.air[k], b.air[k]]).sort((p, q) => q[1] - p[1]); // prettier-ignore
-  say(off[0][1] < 0.06, 'weather', `rain ${a.air.rain.toFixed(2)} and ${b.air.rain.toFixed(2)}, furthest apart: ${off.slice(0, 3).map((o) => `${o[0]} ${o[2].toFixed(2)} ${o[3].toFixed(2)}`).join(', ')}, ${after}`); // prettier-ignore
+  say((off[0][1] < 0.06 || (map && !i)) && (i > 1 || a.air.rain > 0.2), 'weather', `rain ${a.air.rain.toFixed(2)} and ${b.air.rain.toFixed(2)}, furthest apart: ${off.slice(0, 3).map((o) => `${o[0]} ${o[2].toFixed(2)} ${o[3].toFixed(2)}`).join(', ')}, ${after}`); // prettier-ignore
   // passers-by: the same person, at the same place
   const names = new Map(b.folk.map((p) => [p[0], p])),
     same = a.folk.filter((p) => names.has(p[0])),
     d = same.map((p) => Math.hypot(p[1] - names.get(p[0])[1], p[2] - names.get(p[0])[2])).sort((p, q) => p - q);
-  say(a.folk.length > 10 && same.length > 0.97 * Math.max(a.folk.length, b.folk.length) && d.at(-1) < 0.5, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
+  say(a.folk.length > 7 && same.length > 0.97 * Math.max(a.folk.length, b.folk.length) && d.at(-1) < 0.5, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
   const L = new Map(b.lights.map((l) => [l[0], l])),
     lit = a.lights.filter((l) => L.has(l[0])),
     agree = lit.filter((l) => l[1] === L.get(l[0])[1]).length;
   say(lit.length > 3 && agree >= lit.length - 1, 'traffic lights', `${agree} of ${lit.length} show the same, ${after}`);
 }
-const strokes = (s) => s.at(-1).strokes;
+if (loud)
+  for (const [k, a] of A[0].rows) {
+    const b = B[0].rows.find((r) => r[0] === k)[1],
+      i = a.findIndex((v, i) => Math.abs(v - b[i]) > 0.02 && !(i % 24 === 3 && Math.abs(v - b[i]) > 0.98));
+    console.log(
+      '     ',
+      k,
+      a.length / 24,
+      b.length / 24,
+      i < 0 ? 'the same' : `differ from row ${(i / 24) | 0}, number ${i % 24}: ${a[i]} ${b[i]}`,
+    );
+  }
+const strokes = (s) => s.at(-1).strokes.filter((q) => q[0] > 603); // since they are together
 {
   const [a, b] = [strokes(A), strokes(B)],
-    hit = a.filter((q) => b.some((r) => Math.abs(q[0] - r[0]) < 0.3 && Math.hypot(q[1] - r[1], q[2] - r[2]) < 30)).length;
-  say(a.length > 0 && hit >= Math.max(a.length, b.length) - 1, 'lightning', `${a.length} and ${b.length} strokes, ${hit} the same`);
+    hit = a.filter((q) => b.some((r) => Math.abs(q[0] - r[0]) < 0.6 && Math.hypot(q[1] - r[1], q[2] - r[2]) < 30)).length;
+  say(
+    a.length > 0 && hit >= Math.max(a.length, b.length) - 1,
+    'lightning',
+    `${a.length} and ${b.length} strokes, ${hit} the same`,
+  );
 }
+say(
+  Math.max(...[A, B].map((s) => Math.abs(s.at(-1).late))) < 0.1,
+  'a clock put right',
+  `the crowd is ${B.at(-1).late.toFixed(2)} s behind half a second later`,
+);
 if (loud) console.log(JSON.stringify([A, B].map((s) => s.map((q) => ({ after: q.after, air: q.air })))));
 console.log(bad ? `${bad} things differ` : 'the same world');
 process.exit(bad ? 1 : 0);

@@ -30,7 +30,8 @@ class Sheet {
             }
           X.sort((a, b) => a - b);
           for (let i = 0; i + 1 < X.length; i += 2)
-            for (let x = Math.max(0, Math.ceil(X[i] - 0.5)); x < Math.min(s.w, X[i + 1] - 0.5); x++) s.px[(y * s.w + x) * 4 + c] = 255;
+            for (let x = Math.max(0, Math.ceil(X[i] - 0.5)); x < Math.min(s.w, X[i + 1] - 0.5); x++)
+              s.px[(y * s.w + x) * 4 + c] = 255;
         }
       };
     this.ctx = {
@@ -55,7 +56,7 @@ class Sheet {
             fill([[[a[0] - u - v, a[1] - v + u], [b[0] + u - v, b[1] + v + u], [b[0] + u + v, b[1] + v - u], [a[0] - u + v, a[1] - v - u]]], ch(this.strokeStyle)); // prettier-ignore
           }
       },
-      getImageData: () => ({ data: s.px }),
+      getImageData: () => ({ data: s.px.slice() }),
     };
   }
   getContext() {
@@ -63,13 +64,14 @@ class Sheet {
   }
 }
 
-export async function page({ T0, cells, skew, at, from, frame, fps, back }, port) {
+export async function page({ T0, cells, skew, at, from, frame, fps, back, map }, port) {
   // ---- a page without a screen ----
   let now = 0; // milliseconds since the beginning, truly
   performance.now = () => now;
   Date.now = () => T0 + now + skew * 1000;
   registerHooks({
-    resolve: (s, c, next) => (s === 'three' ? { url: new URL('lib/three.module.min.js', root).href, shortCircuit: true } : next(s, c)),
+    resolve: (s, c, next) =>
+      s === 'three' ? { url: new URL('lib/three.module.min.js', root).href, shortCircuit: true } : next(s, c),
     load(u, c, next) {
       if (!u.endsWith('/js/engine.js')) return next(u, c);
       const line = 'export let renderer, scene, shadowScene, camera;',
@@ -85,7 +87,14 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back }, port
       construct: () => yes(),
       set: () => true,
     });
-  globalThis.document = { createElement: yes, getElementById: yes, querySelector: yes, addEventListener: none, title: '', baseURI: root.href };
+  globalThis.document = {
+    createElement: yes,
+    getElementById: yes,
+    querySelector: yes,
+    addEventListener: none,
+    title: '',
+    baseURI: root.href,
+  };
   globalThis.location = { search: '', hash: '', href: root.href };
   globalThis.matchMedia = () => ({ matches: false, addEventListener: none });
   globalThis.addEventListener = none;
@@ -137,12 +146,22 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back }, port
       // the map arrives in whatever order it likes
       for (const D of back ? [...cells].reverse() : cells) {
         const [ox, oy] = [E.GX + (D.cx + 0.5) * 1250, E.GY + (D.cy + 0.5) * 1250],
-          c = { cx: D.cx, cy: D.cy, key: D.cx + '_' + D.cy, plan: D, cars: D.cars || [], full: true, wild: true, mid: { x: ox, y: 0, z: -oy } };
+          c = {
+            cx: D.cx,
+            cy: D.cy,
+            key: D.cx + '_' + D.cy,
+            plan: D,
+            cars: D.cars || [],
+            full: true,
+            wild: true,
+            mid: { x: ox, y: 0, z: -oy },
+          };
         E.cells.set(c.key, c);
         net.addCell(c, net.minor(D));
         for (const f of hooks.cell) if (f.people ?? /pending/.test(f)) f(c, D);
       }
       net.link();
+      sim.settle(); // as js/traffic.js does it when many cars are new
     };
   openRoofMap();
   sky.initSky(true);
@@ -180,6 +199,8 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back }, port
   const MEET = 600;
   until(MEET);
   if (from) {
+    // from the map, where the weather was one of its own: the sky takes some seconds to turn
+    if (map) (weather.set('clear', 0), until(MEET + 0.1), weather.set('live', 6));
     stand(...at, frame);
     bring();
   }
@@ -203,7 +224,12 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back }, port
       folk,
       lights: net.junctions.flatMap((J) => J.app.map((l) => [`${Math.round(J.x + O.x)} ${Math.round(J.y - O.z)} ${Math.round(l.len)} ${l.a1.toFixed(2)}`, net.light(l, sim.clock)])),
       strokes,
+      rows: cells.map((c) => [c.cx + '_' + c.cy, [...(people.rowsOf('@' + c.cx + '_' + c.cy) ?? [])].map((v, i) => (i % 24 === 0 || i % 24 === 4 ? v + O.x : i % 24 === 2 || i % 24 === 6 ? v + O.z : v))]),
     }); // prettier-ignore
   }
+  // the clock is put right by twenty seconds, as when a device has been asleep: the crowd goes along at once
+  clock.set(T0 + now + 20000, 25, 'world');
+  until(now / 1000 + 0.5);
+  out.at(-1).late = clock.time() - sim.clock;
   port.postMessage(out);
 }

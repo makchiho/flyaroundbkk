@@ -37,13 +37,14 @@ if (!P.has('half')) {
     Tr = await import('../../traffic.js'),
     people = await import('../../mod/people.js'),
     online = await import('./index.js'),
-    { place } = await import('./others.js');
+    { place } = await import('./others.js'),
+    { runJobs } = await import('../../hooks.js');
   Object.assign(E.Q, {
-    near: P.has('phone') ? 1700 : 2500,
+    near: 1700,
     load: 100,
     trees: 200,
-    shadow: 1024,
-    tier: 1,
+    shadow: 512,
+    tier: 0,
     mirror: true,
     keen: true,
   });
@@ -116,9 +117,11 @@ if (!P.has('half')) {
     E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
     E.camera.lookAt(focus);
     E.camera.fov = 50;
+    E.stream(E.camera.position, focus);
+    runJobs(20);
+    if (draw === 'load') return; // a picture takes seconds here: none before everything has come
     people.update(dt, E.camera.position);
     Tr.update(dt, E.camera.position);
-    E.stream(E.camera.position, focus);
     E.frame(dt, focus, cam.back);
     names();
   };
@@ -138,17 +141,20 @@ if (!P.has('half')) {
     E0,
     N0,
     garage: async () => (garage = await import('../garage/index.js')),
-    async see(n = 5) {
-      const late = () => parent.performance.now() > 240e3;
-      for (let i = 0, q = 0; i < 300 && q < 3 && !late(); i++) {
-        step(0.02);
+    async see(n = 3) {
+      const late = () => parent.performance.now() > 240e3,
+        t = performance.now();
+      for (let i = 0, q = 0; i < 900 && q < 4 && !late(); i++) {
+        step(0, 'load');
         await wait(15);
         q = E.idle() ? q + 1 : 0;
       }
+      const loaded = performance.now() - t;
       for (let i = 0; i < (late() ? 1 : n); i++) {
         step(i ? 0.001 : 0.016);
         await wait(0);
       }
+      console.log('loaded', Math.round(loaded), 'ms, drawn', Math.round(performance.now() - t - loaded), 'ms');
     },
   });
   document.title = 'ready';
