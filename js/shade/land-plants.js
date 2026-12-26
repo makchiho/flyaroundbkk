@@ -143,7 +143,7 @@ void main() {
   hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
   vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
   float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
-  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vB = vec4(t, mix(1., mix(.68, 1., smoothstep(0., .6, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, wooded(k) ? .66 : .42);
   vP = P;
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
