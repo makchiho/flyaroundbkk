@@ -6,12 +6,14 @@ import * as E from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { held } from './hold.js';
+import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SHAPES, names } from './shapes.js';
 
 const VS = `
 attribute vec4 aCol;
 uniform vec3 uCam;
 varying vec3 vP, vN, vC;
+varying float vShine;
 #include <batching_pars_vertex>
 void main() {
   #include <batching_vertex>
@@ -23,16 +25,19 @@ void main() {
   vec3 p = (batchingMatrix * vec4(position, 1.)).xyz;
   vP = p + uCam;
   vN = mat3(batchingMatrix) * normal;
-  vC = aCol.a > .5 ? tint : aCol.rgb;
+  vC = aCol.a > .75 ? tint : aCol.rgb;
+  vShine = aCol.a > .25 && aCol.a < .75 ? 1. : 0.;  // a bulb
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.);
 }`;
 const FS = `
 ${COMMON}
+${LAMP_GLSL}
 varying vec3 vP, vN, vC;
+varying float vShine;
 void main() {
   vec3 N = normalize(vN);
   if (dot(N, vP - uCam) > 0. && !gl_FrontFacing) N = -N;
-  gl_FragColor = vec4(lit(vC, N, vP, .62, 0., .04, 1.), 1.);
+  gl_FragColor = vec4(lit(vC, N, vP, .62, 0., .04, 1.) + vC * (stall(vP, N) + vShine * uNight * 9.), 1.);
 }`;
 const M = new THREE.Matrix4(),
   C = new THREE.Color();
@@ -49,7 +54,7 @@ export class Things {
       }),
       sum = (f) => parts.reduce((n, g) => n + f(g), 0);
     this.most = most;
-    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), moving(E.mat(VS, FS, {}, { side: THREE.DoubleSide }))); // prettier-ignore
+    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide }))); // prettier-ignore
     Object.assign(this.mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, matrixAutoUpdate: false, name: 'folk things' }); // prettier-ignore
     this.kind = new Map(names.map((k, i) => [k, this.mesh.addGeometry(parts[i])]));
     const first = this.kind.get(names[0]);

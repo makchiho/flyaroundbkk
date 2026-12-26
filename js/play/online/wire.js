@@ -6,7 +6,7 @@
 export const VERSION = 1;
 export const MODES = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down', 'drive', 'boat', 'fly', 'aboard', 'away'];
 export const MODE = Object.fromEntries(MODES.map((m, i) => [m, i]));
-export const BIT = { run: 1, crouch: 2, horn: 4, lights: 8, brake: 16, back: 32, left: 64, right: 128, ground: 256, helmet: 512, umbrella: 1024, music: 2048, hail: 4096, engine: 8192 }; // prettier-ignore
+export const BIT = { run: 1, crouch: 2, horn: 4, lights: 8, brake: 16, back: 32, left: 64, right: 128, ground: 256, helmet: 512, umbrella: 1024, music: 2048, hail: 4096, engine: 8192, sits: 16384 }; // prettier-ignore
 // from the page to the server, and from the server to the page where the same word means the same thing
 export const M = {
   HELLO: 1, // who I am, once, first of all            -> WELCOME: my number here, the time, how busy it is
