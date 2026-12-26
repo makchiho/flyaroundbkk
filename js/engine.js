@@ -10,7 +10,7 @@ import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
-import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -965,7 +965,7 @@ function plans() {
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > PLAN * 1.35 && !jobs.length) {
+      if (!c.wild && c.d > PLAN * 1.35 && !atWork()) {
         c.plan.g = c.plan.poly = null;
         c.full = false;
       }
@@ -989,7 +989,7 @@ function plans() {
     });
 }
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
+  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
