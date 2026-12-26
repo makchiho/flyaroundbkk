@@ -186,7 +186,7 @@ function picture(E, N, up = 1.6, turn = 0, tilt = 0, field = 55) {
     }
     for (let i = 0; i < f.n; i += 3) {
       const nx0 = f.N[i * 3] * Math.sign(sx), ny = f.N[i * 3 + 1], nz0 = f.N[i * 3 + 2], nx = nx0 * cs + nz0 * sn, nz = -nx0 * sn + nz0 * cs, m = f.K[i]; // prettier-ignore
-      if (CLEAR.has(m) && (i / 3) & 1) continue;
+      if (CLEAR.has(m) && (i / 3) & 1 && ((f.C[i] >> 8) & 255) > 60) continue; // clear glass: every other face, dark glass is seen as it is
       const C = f.C[i],
         col = m >= 32 ? [0.75, 0.75, 0.62] : C < 0 ? [cr, cg, cb] : [lin((C >> 16) & 255), lin((C >> 8) & 255), lin(C & 255)];
       const away = nx * V[i][0]; // the kit's faces look outwards; thin cloth is seen from both sides
