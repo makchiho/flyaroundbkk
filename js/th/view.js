@@ -151,11 +151,11 @@ function tick(dt) {
   E.frame(dt, target, far);
 }
 // fetches the land and what the map has on it, until nothing is missing round the eye
-async function bring(focus) {
+async function bring(focus, most = 45000) {
   let still = 0;
   const t = performance.now(),
     busy = () => land.busy?.() || E.stat.want || jobs.length || growing();
-  while (performance.now() - t < 45000 && still < 12) {
+  while (performance.now() - t < most && still < 12) {
     E.stream(E.camera.position, focus);
     await wait(4);
     still = busy() ? 0 : still + 1;
@@ -164,7 +164,7 @@ async function bring(focus) {
 }
 // until nothing is left to do for this view
 async function settle() {
-  if (q.has('land')) await bring(target);
+  if (q.has('land')) await bring(target, 10000); // more is only the far hills, tile by tile
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
     P.update(0.5, e, clock);
