@@ -18,20 +18,22 @@ believe pictures, not this text.
 - Signals: `lights.js` where and what they show (pure), `signal.js` draws them, and the buffer stops at the ends of the lines (list `ENDS`).
 - People: `riders.js` in the seats, and the seller with `snacks.js`; `waiting.js` who waits and who gets off, at stations and piers (pure), `platform.js` puts them there (`folk.put`).
 - `street.js` songthaews and tuk-tuks of the traffic: wave one down, ride along, ask to stop. `together.js` other players in the same carriage (js/play/online).
+- `lamps.js` hands the nearest dozen lamps of stations and piers to `skin.js`, which lights walls, roofs, trains and floor with them (`shine()` in shape.js says where
+  one hangs). `balloons.js` (pure) and `dawn.js`: hot-air balloons at dawn over Chiang Mai, Chiang Rai, Pai and Pak Chong.
 - `noise.js` engine, joints and horn. The mode of whoever rides is called **`aboard`**: `ride` belongs to js/play/online/ride.js.
 - `data/` made by `pipeline/country/transit_*`: fetch, rail, water, air (Python), then piers, air, clear (`.mjs`). Each head says how and in which order.
 
 ## How to look at it
 - **The whole game, page kept open**: `tools/dev/transit/live.sh 8811 --full` (two minutes), then `node tools/dev/transit/live.cjs do out.png "js" "js" ..`: one picture
   for each piece. The first takes four minutes, the rest half a minute. `return x` prints x. Helpers at the head of `live-page.js`: `T.beside`, `T.people`, `T.meet`,
-  `T.cross`, `T.board`, `T.inside`, `T.pier`, `T.field`, `T.street`, `T.cost`. Every piece must set the camera again. New code: start `live.sh` again.
+  `T.cross`, `T.board`, `T.inside`, `T.pier`, `T.field`, `T.street`, `T.lunch` (third class with the seller at the seat), `T.lean` (out of a door), `T.cost` (our share), `T.ms`. Every piece must set the camera again. New code: start `live.sh` again.
 - `tools/dev/transit/look.sh 1|2|3`: pictures on `js/th/transit/test.html` (checkout must be called `transit`). Helpers of that page, see `test.js`:
   `show(cars)`, `line(id, station, {left, up, turn, on, t, h})`, `port(id, stop, ..)`, `field(id, ..)`, `look(..)`; `meet`, `berth`, `landing` give the
   second of the clock at which something is there. A negative `turn` looks towards the track. The page sets `transit.play = false`.
 - `node tools/dev/transit/draw.mjs out.png 400 300 "{make:CARS.third.make(0,text),eye:[14,4,9],at:[0,2,0]}"`: a model in seconds, no browser. Magenta = a face
   wound the wrong way (or seen from inside). `docs/thailand/shots/transit-craft.jpg` was made so.
 - Tests, all well, a second each: `tools/test/transit.mjs`, `transit-flight`, `transit-boats`, `transit-air`, `transit-waiting` (people), `transit-signals` (no train
-  passes a red light or an open crossing).
+  passes a red light or an open crossing), `transit-balloons`, `transit-trees` (needs the samples of the land).
 - `node tools/dev/transit/page.mjs`: compiles the shaders (needs glslangValidator) and runs 13 places with a stand-in engine. Takes up to two minutes.
 - `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
@@ -60,7 +62,7 @@ js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` a
 then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/worker.js (nothing of the map on
 our tracks, its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
-js/th/roadside/worker.js (nothing on tracks), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
+js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds.
