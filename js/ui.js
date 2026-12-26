@@ -2,6 +2,7 @@
 import { Vector3 } from 'three';
 import * as E from './engine.js';
 import { mods } from './mods.js';
+import { hooks } from './hooks.js';
 import { Stick } from './controls.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
@@ -35,12 +36,14 @@ export function ui(C) {
     return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   };
   const hour = (h) => {
-    h = ((h % 24) + 24) % 24;
-    E.setHour(h);
+    E.setHour(((h % 24) + 24) % 24);
+  };
+  // also when the hour goes by the clock that all players share
+  hooks.hour.push((h) => {
     $('hm').textContent = fmt(h);
     $('time').value = h;
     $('time').setAttribute('aria-valuetext', fmt(h));
-  };
+  });
   const toHour = (h, sec) => {
     if (calm || !sec) return hour(h);
     const a = E.hour;
@@ -59,6 +62,7 @@ export function ui(C) {
     own = true;
     if (run) toggleRun();
     toHour(localTime(), 2);
+    setTimeout(() => hourAnim || run || E.followClock(), calm ? 0 : 2300);
   };
   const toggleRun = () => {
     run = !run;
@@ -86,6 +90,12 @@ export function ui(C) {
       ownSky = true;
       sky(b.dataset.k, 7);
     };
+  // out in the country it is the hour it is, with the weather of the place, the same for all players, unless the visitor has chosen
+  mods.play?.play?.on('mode', (mode, was) => {
+    if (mode === 'map' || mode === 'fly' || (was !== 'map' && was !== 'fly')) return;
+    if (!own) E.followClock();
+    if (!ownSky) sky('live', 6);
+  });
   $('sky').addEventListener('keydown', (e) => {
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!d) return;
@@ -380,6 +390,7 @@ export function ui(C) {
     }
   };
   addEventListener('keydown', (e) => {
+    if (body.contains('play') || body.contains('reading')) return; // out in the street the keys are js/play/input.js's
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
     if (e.metaKey || e.ctrlKey || e.altKey || $('about').open) return;
     const k = e.key.toLowerCase();
@@ -387,7 +398,7 @@ export function ui(C) {
     if (e.repeat) return;
     if (k === 'f') fly();
     else if (k === 'h') strip();
-    else if (k === 'm' && !$('snd').hidden) $('snd').click();
+    else if (k === 'n' && !$('snd').hidden) $('snd').click();
     else if (k === 'escape') {
       if (bare) strip(false);
       else if (bird.flying?.()) bird.leave();
@@ -616,7 +627,7 @@ export function ui(C) {
     const up = bird.flying?.();
     // Start on a gamepad takes off and comes back
     const start = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[9]?.pressed);
-    if (begun && start && !padded) fly();
+    if (begun && start && !padded && !body.contains('play') && !body.contains('reading')) fly();
     padded = start;
     if (begun) {
       rest(now);

@@ -2,7 +2,8 @@
 // roads in the hot season, flakes of ash while the fields burn, fireflies over dark water. A few hundred small shapes in one draw, in a box that
 // wraps round the eye. How much of each is up to the place, the month and the weather.
 import * as THREE from 'three';
-import { G, Q, here, mat, scene } from '../engine.js';
+import { G, Q, mat, scene } from '../engine.js';
+import { here } from './index.js';
 import { COMMON, COVER } from '../shade/common.js';
 import { needRoofs } from '../shade/rain.js';
 import { land, KIND } from '../land/index.js';

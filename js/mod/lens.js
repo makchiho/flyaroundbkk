@@ -278,7 +278,16 @@ function build() {
   T.m0 = E.rt(1, 1, near);
   T.m1 = E.rt(1, 1, near);
   P.meter = post(X.METER_FS, { tD: v(0), uNF: px(), tB: v(0), tP: v(0), uK: v(new V4()), uE: v(new V4()), uDeep: v(0) });
-  P.motion = post(X.MOTION_FS, { tC: v(0), tD: v(0), uRe: v(new THREE.Matrix4()), uS: v(0), uFrame: G.uFrame, uAsp: v(1) });
+  P.motion = post(X.MOTION_FS, {
+    tC: v(0),
+    tD: v(0),
+    tM: v(0),
+    uRe: v(new THREE.Matrix4()),
+    uRide: v(new THREE.Matrix4()),
+    uS: v(0),
+    uFrame: G.uFrame,
+    uAsp: v(1),
+  });
   P.coc = post(X.COC_FS, { tC: v(0), tD: v(0), tM: v(0), uNF: px(), uDof: v(new V3()), uPx: px() });
   P.reach = post(X.REACH_FS, { tC: v(0), uPx: px() });
   P.gather = post(X.GATHER_FS, {
@@ -384,7 +393,9 @@ function finish(ctx, cur) {
     u = P.motion.uniforms;
     u.tC.value = cur.texture;
     u.tD.value = D;
+    u.tM.value = ctx.T.main.texture;
     u.uRe.value.copy(ctx.re);
+    u.uRide.value.copy(ctx.rideRe);
     u.uS.value = Math.min(1.5, 1 / 48 / dt) * s.motion; // a shutter open for half of a 24th of a second
     u.uAsp.value = asp;
     draw(P.motion, T.move, ctx, 18);

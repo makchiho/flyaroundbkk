@@ -55,7 +55,7 @@ for (const k in at) {
       for (let h = 0.5; h < 24; h += 1) {
         const t0 = performance.now(),
           c = climate(E, N, dayOf(2026, m + 1, d), h, (m * 28 + d) * 86400 + h * 3600);
-        slow = Math.max(slow, n > 20 ? performance.now() - t0 : 0);
+        slow += (performance.now() - t0) / (6 * 12 * 14 * 24);
         for (const q in c) if (typeof c[q] === 'number') assert(c[q] >= 0 && c[q] <= 1, `${k} ${q} ${c[q]}`);
         wet += c.rain > 0.1;
         any ||= c.rain > 0.1;
@@ -106,5 +106,5 @@ if (process.argv.includes('-v'))
   ])
     console.log(n, L(...p).toFixed(3));
 assert(L(100.53, 13.746) > 0.95 && L(98.44, 19.36) < 0.06, 'Bangkok shines and Pai is dark');
-assert(slow < 25, 'quick enough: ' + slow);
-console.log('sky: fine, slowest answer', slow.toFixed(1), 'ms');
+assert(slow < 2, 'quick enough: ' + slow);
+console.log('sky: fine, an answer takes', slow.toFixed(2), 'ms');

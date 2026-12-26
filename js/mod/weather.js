@@ -6,13 +6,15 @@
 //   now                  what it is like where the eye is: rain, wet, cover, haze, smoke, mist, hill, steam, heat, gust, wind [east, north], ... 0..1
 //   force                fields that win over the climate while it is live, for a story or a test: Object.assign(force, { mist: 1 })
 //   auto(on)             let it drift by itself: hot and clear, hazy, a shower, a storm, and out again
+//   word()               one word for what it is like, for a label
 //   strike({ dist, bearing, bolt, hold, soft })   lightning now; metres from the eye, radians clockwise from north; hold freezes the first
 //                        flash for so many seconds, for stills
 //   onStrike             functions called with (distance in metres, { x, z, bolt, power }) as a stroke lands; thunder is distance / 343 s behind
 //   addLights(pos, col, { height, power })   more lamps that should streak on wet ground (the street lamps are found by themselves)
 //   lensDrops(0..1)      beads of water on the camera
 //   shelter(matrix, middle, half)   no drops fall inside this box: the cabin the player sits in; shelter() to end it
-import { G, Q, camera, here, hour } from '../engine.js';
+import { G, Q, camera, hour } from '../engine.js';
+import { here } from '../sky/index.js';
 import { climate } from '../sky/climate.js';
 import { clock, dice } from '../play/online/clock.js';
 import { blow } from '../shade/wind.js';
@@ -51,6 +53,23 @@ export let current = 'clear';
 export const now = { ...STATE.clear, wind: [1.1, -0.5], live: false, storms: null, steer: null, sec: 0, glow: 0 }; // cover: how much cloud deck, haze: how thick the air, both 0..1
 export const force = {};
 const pick = () => Object.fromEntries(['wet', 'rain', 'cover', 'haze', ...MORE].map((k) => [k, now[k]]));
+/** one word for it: clear, cloudy, haze, smoke, mist, rain or storm */
+export const word = () =>
+  !now.live
+    ? current
+    : now.rain > 0.55
+      ? 'storm'
+      : now.rain > 0.05
+        ? 'rain'
+        : now.mist > 0.45
+          ? 'mist'
+          : now.smoke > 0.45
+            ? 'smoke'
+            : now.haze > 0.55
+              ? 'haze'
+              : now.cover > 0.55
+                ? 'cloudy'
+                : 'clear';
 export const onStrike = [];
 let from = pick(),
   goal = STATE.clear,

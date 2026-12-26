@@ -5,13 +5,13 @@ import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE } from './glsl.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, exposure, followClock, here, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
+export { AIR, exposure, followClock, hour, setDay, setHour, sky, skyDirty } from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { hooks, runJobs, jobs, later, waiting } from './hooks.js';
+import { hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -20,10 +20,13 @@ import { sheetFrom } from './lightmap.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
 import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
+import { O, home, leaving, toCountry } from './land/frame.js';
+import { around, begin, country, own } from './country.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
-export const S = 1250,
-  GX = CITY.grid.x,
-  GY = CITY.grid.y; // cell size and grid origin (metres east/north of the local origin)
+export const S = 1250; // cell size
+// Where cell 0, 0 begins, metres east and north of the scene's own 0, 0: they move when the scene is measured from another frame
+export let GX = CITY.grid.x,
+  GY = CITY.grid.y;
 const v = (x) => ({ value: x });
 export const G = {
   uCam: v(new V3()),
@@ -94,6 +97,14 @@ export function moving(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.98;}');
   return m;
 }
+// The same for what travels with the camera, the player's own body and vehicle (alpha .96): the antialiasing and the shutter look for
+// it where ride.matrix says it stood in the last picture, so that it stays as sharp as a wall. Set ride.on, and once a frame ride.matrix.
+export function riding(m) {
+  m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
+  return m;
+}
+export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
+hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
 // ---- tiling noise: three independent fractal channels plus fine grain ----
 function noiseTex() {
@@ -373,7 +384,7 @@ const inst = (T, at, n, sph) => {
   g.setAttribute('position', T.p);
   if (T.n) g.setAttribute('normal', T.n);
   if (T.f) g.setAttribute('aF', T.f);
-  for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], 4, false));
+  for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], k === 'aG' ? 2 : 4, false));
   g.instanceCount = n;
   g.boundingSphere = sph;
   return g;
@@ -445,6 +456,7 @@ function sendAhead(most = 2e6) {
   renderer.setRenderTarget(was);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
+  if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm });
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
@@ -459,8 +471,19 @@ const add = (g, m, sm, ro = 0, name = '') => {
   }
   return { a, b, g };
 };
+export const PULL = 0.0045; // roads on hilly ground are drawn this share of their distance nearer, so that the ground does not break through
+// Made by hand for one place in Bangkok: it leaves the scene together with Bangkok's frame (see shift() below)
+const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), list[0]),
+  stay = (...a) => {
+    const o = add(...a);
+    here(o.a, o.b);
+    return o;
+  };
+export { here, stay, slide, settled };
 const kill = (o) => {
   if (!o) return;
+  o.a.userData.stays = false;
+  if (o.b) o.b.userData.stays = false;
   scene.remove(o.a);
   o.a.material.dispose();
   if (o.b) {
@@ -538,16 +561,20 @@ class Cell {
     const x = GX + cx * S,
       z = -(GY + cy * S);
     this.mid = new V3(x + S / 2, 0, z - S / 2);
+    this.wild = D.wild = !own(Math.floor(cx / 4), Math.floor(cy / 4)); // outside Bangkok's old area, where the ground need not be level
     this.cars = D.cars || [];
     const uCell = v(new V3(x, z, S)),
-      sp = new THREE.Sphere(new V3(x + S / 2, 60, z - S / 2), S * 0.72 + 90);
+      // the space it takes up: [west, east, top, north, south], metres from the middle, and the lowest and highest ground in it
+      q = D.space || [-S / 2 - 60, S / 2 + 60, 460, -S / 2 - 60, S / 2 + 60],
+      [, , , , , foot = 0, crest = 0] = q,
+      sp = new THREE.Sphere(new V3(x + S / 2, 60 + (foot + crest) / 2, z - S / 2), S * 0.72 + 90 + (crest - foot) / 2);
+    this.foot = foot;
+    this.crest = crest;
     this.u = { uCell, tPhoto: v(null), uPh: v(new V4(x, z - S, 1 / S, 0)) };
     this.n = D.n;
     this.o = [];
-    // the space it takes up: [west, east, top, north, south], metres from the middle
-    const q = D.space || [-S / 2 - 60, S / 2 + 60, 460, -S / 2 - 60, S / 2 + 60];
     this.space = new THREE.Box3(
-      new V3(this.mid.x + q[0], -6, this.mid.z + q[3]),
+      new V3(this.mid.x + q[0], foot - 6, this.mid.z + q[3]),
       new V3(this.mid.x + q[1], q[2], this.mid.z + q[4]),
     );
     this.ball = sp;
@@ -555,7 +582,7 @@ class Cell {
       const uCnt = v(new V3(...D.n)),
         u = { ...this.u, uCnt, uLod: LOD };
       this.box = add(
-        frugal(inst(boxG, { aA: D.a, aB: D.b }, D.n[2], sp)),
+        frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
         mat(BOX_VS, FS, u),
         mat(BOX_VS, DEPTH, u),
         0,
@@ -570,6 +597,7 @@ class Cell {
         ib = new THREE.InterleavedBuffer(D.poly.a, 5);
       g.setAttribute('aQ0', new THREE.InterleavedBufferAttribute(ib, 3, 0));
       g.setAttribute('aQ1', new THREE.InterleavedBufferAttribute(ib, 2, 3));
+      if (D.poly.ag) g.setAttribute('aG', new THREE.BufferAttribute(D.poly.ag, 2));
       this.poly = add(frugal(g), mat(POLY_VS, FS, this.u), mat(POLY_VS, DEPTH, this.u), 0, 'cell poly');
       this.o.push(this.poly);
     }
@@ -598,7 +626,7 @@ class Cell {
     this.plan = D;
     this.full = true; // plan.g and plan.poly are there
     if (D.t?.length) {
-      this.tree = stand(cx + '_' + cy, x, z, S, D.t, D.tb, D.ts, TFAR);
+      this.tree = stand(cx + '_' + cy, x, z, S, D.t, D.tb, D.ts, TFAR, D.ty);
       this.o.push(this.tree);
     }
   }
@@ -606,7 +634,7 @@ class Cell {
   lod(eye) {
     const b = this.space,
       d = Math.hypot(Math.max(b.min.x - eye.x, 0, eye.x - b.max.x), Math.max(b.min.z - eye.z, 0, eye.z - b.max.z)),
-      dd = (this.d = Math.hypot(d, eye.y)),
+      dd = (this.d = Math.hypot(d, Math.max(eye.y - this.crest, this.foot - eye.y, 0))),
       L = LOD.value;
     this.rank = dd > L.y ? 0 : dd > L.z ? 1 : 2;
     if (this.tree) this.tree.b.visible = dd < TFAR.value;
@@ -637,6 +665,15 @@ class Cell {
     const p = this.u.uPh.value;
     if (t) p.set(rect[0], rect[1], 1 / rect[2], 1);
     else p.w = 0;
+  }
+  // the scene is measured from another point
+  move(dx, dz) {
+    const { uCell, uPh } = this.u;
+    for (const p of [this.mid, this.ball.center, this.space.min, this.space.max]) ((p.x += dx), (p.z += dz));
+    uCell.value.x += dx;
+    uCell.value.y += dz;
+    uPh.value.x += dx;
+    uPh.value.y += dz;
   }
   free() {
     for (const f of hooks.drop) f(this);
@@ -680,11 +717,25 @@ const again = (g) => {
   q.boundingSphere = g.boundingSphere;
   return q;
 };
+// Shapes whose corners are places in the scene are moved by their matrix, which is otherwise the one that changes nothing. like: another
+// shape that has been moved already
+function slide(o, dx, dz, like) {
+  if (like) o.matrix.copy(like.matrix);
+  o.matrix.elements[12] += dx;
+  o.matrix.elements[14] += dz;
+  o.matrixWorldNeedsUpdate = true;
+  return o;
+}
+// The same for a shape in Bangkok's metres that turns up while the scene is measured from elsewhere
+const settled = (o) => (home() ? o : slide(o, -O.x, -O.z));
 // Draws only some of the shapes that were joined: neighbours in one go
 class Runs {
   constructor({ g, ends }, m, ro, name) {
     Object.assign(this, { ends, m, ro, name });
     this.list = [add(frugal(g, true), m, null, ro, name).a];
+  }
+  move(dx, dz) {
+    this.list.forEach((o) => slide(o, dx, dz));
   }
   // want: for each shape 1 (draw it), 0 (do not) or -1 (out of sight, so it does not matter)
   lay(want) {
@@ -699,7 +750,7 @@ class Runs {
       let to = r + 1;
       for (let q = to; q < n && want[q]; q++) if (want[q] === 1) to = q + 1;
       if (ends[to] > ends[r]) {
-        const o = (list[k] ??= add(again(list[0].geometry), this.m, null, this.ro, this.name).a);
+        const o = (list[k] ??= slide(add(again(list[0].geometry), this.m, null, this.ro, this.name).a, 0, 0, list[0]));
         o.visible = true;
         o.geometry.setDrawRange(ends[r], ends[to] - ends[r]);
         k++;
@@ -746,6 +797,10 @@ class Slabs extends Runs {
     };
     shadowScene.add(b);
   }
+  move(dx, dz) {
+    super.move(dx, dz);
+    slide(this.b, dx, dz);
+  }
   pose() {
     this.cells.forEach((c, k) => (this.want[k] = c.flat ?? -1));
     this.lay(this.want);
@@ -756,15 +811,20 @@ class Slabs extends Runs {
     this.b.geometry.dispose();
   }
 }
-// Their streets: over plain ground, and over photographs
-let streetM;
+// Their streets: over plain ground, and over photographs. In the country they lie on ground that rises and falls and may hide them, so
+// they are tested against its depth, drawn a little towards the eye (uPull); in Bangkok only for as long as the eye is outside of it
+let streetM, trackM, laneM; // near ones, those of the country, far ones
+const flatly = { uPull: v(0) }; // what Bangkok's flat streets have
 class Streets {
-  constructor(cells) {
+  constructor(cells, hilly) {
     const all = joined(cells.map((c) => c.g));
-    streetM ??= [0, 1].map((ph) => mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)) }, ROADO));
+    streetM ??= [0, 1].map((ph) => mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)), ...flatly }, ROADO));
+    if (hilly) trackM ??= [mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: noPh, uPull: v(PULL) }, { ...ROADO, depthTest: true })];
     this.cells = cells;
-    this.runs = streetM.map((m, i) => new Runs({ g: i ? again(all.g) : all.g, ends: all.ends }, m, -5, 'cell road'));
-    this.want = streetM.map(() => new Int8Array(cells.length));
+    this.runs = (hilly ? trackM : streetM).map(
+      (m, i) => new Runs({ g: i ? again(all.g) : all.g, ends: all.ends }, m, -5, 'cell road'),
+    );
+    this.want = [0, 1].map(() => new Int8Array(cells.length));
     for (const c of cells) c.g = null;
   }
   pose() {
@@ -774,6 +834,9 @@ class Streets {
       this.want[1 - ph][k] = c.street > 0 ? 0 : -1;
     });
     this.runs.forEach((r, i) => r.lay(this.want[i]));
+  }
+  move(dx, dz) {
+    this.runs.forEach((r) => r.move(dx, dz));
   }
   free() {
     this.runs.forEach((r) => r.free());
@@ -800,36 +863,48 @@ let workers = [],
   upl = [];
 export let stats = null; // the tally of ?stats, see stats.js
 export const stat = { files: 0, want: 0, first: 0, bytes: 0 };
+// Bangkok's own files; the country's tiles come from js/land/mapfiles.js, which the worker asks for them when there is no address
+const tileURL = (k) => (own(...k.split('_').map(Number)) ? new URL('data/t' + k + '.png', document.baseURI).href : null),
+  hilly = (k) => !own(...k.split('_').map(Number));
 const fileXY = (k) => {
   const [a, b] = k.split('_').map(Number);
   return [GX + a * 5000 + 2500, -(GY + b * 5000 + 2500)];
 };
-let streamed = 0;
+const drop = (k, f) => {
+  for (const c of f.cells) {
+    c.free();
+    cells.delete(c.cx + '_' + c.cy);
+  }
+  f.sheets?.forEach((q) => q.free());
+  files.delete(k);
+  far(k, true);
+  shadowsDirty();
+};
+let streamed = 0,
+  high = 0; // of the eye above the ground
+/** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
+export const alt = () => high;
 export function stream(eye, focus) {
   if (!index) return;
+  if (!centred) recentre();
+  centred = false;
+  high = eye.y - land.at(eye.x, eye.z);
   const zoom = Math.max(1, Math.min(2.2, 1.05 / Math.tan((camera.fov * Math.PI) / 360) / 2.6));
-  LOD.value.set(90000, Q.mid * zoom, Q.near * zoom + eye.y * 0.6, 0);
-  TFAR.value = Q.trees * zoom + eye.y * 0.8;
+  LOD.value.set(90000, Q.mid * zoom, Q.near * zoom + high * 0.6, 0);
+  TFAR.value = Q.trees * zoom + high * 0.8;
   const px = focus.x * 0.6 + eye.x * 0.4,
     pz = focus.z * 0.6 + eye.z * 0.4,
-    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(eye.y * 2.2, 9000);
-  let want = [];
+    R = Q.early ? Math.min(Q.load, 3200) : Q.load + Math.min(high * 2.2, 9000);
+  const want = [],
+    call = (k, d) => d < R + 3200 && !files.has(k) && want.push([Math.max(0, d - 3200), k]);
   for (const k of index.files) {
-    const [x, z] = fileXY(k),
-      d = Math.max(0, Math.hypot(x - px, z - pz) - 3200);
-    const f = files.get(k);
-    if (d < R) {
-      if (!f) want.push([d, k]);
-    } else if (f && f.cells && d > R * 1.12 + 1000) {
-      for (const c of f.cells) {
-        c.free();
-        cells.delete(c.cx + '_' + c.cy);
-      }
-      f.sheets?.forEach((q) => q.free());
-      files.delete(k);
-      far(k, true);
-      shadowsDirty();
-    }
+    const [x, z] = fileXY(k);
+    call(k, Math.hypot(x - px, z - pz));
+  }
+  around(px + O.x, -(pz + O.z), R + 3200, call);
+  for (const [k, f] of files) {
+    const [x, z] = fileXY(k);
+    if (f.cells && Math.hypot(x - px, z - pz) - 3200 > R * 1.12 + 1000) drop(k, f);
   }
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
@@ -842,13 +917,15 @@ export function stream(eye, focus) {
     w.did = (w.did || 0) + 1;
     busy++;
     files.set(k, {});
-    w.postMessage({ id: k, url: new URL('data/t' + k + '.png', document.baseURI).href });
+    w.postMessage({ id: k, url: tileURL(k) });
   }
   handOut();
   dismiss();
   let t = performance.now();
   while (upl.length && performance.now() - t < (Q.early ? 60 : 5)) {
     const j = upl.shift();
+    if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
+    for (const q of [j.a[2].lamps, j.a[2].paths]) settle(q);
     for (const f of hooks.data) f(j.a[2], GX + j.a[0] * S, -(GY + j.a[1] * S), S);
     const c = new Cell(...j.a);
     c.key = c.cx + '_' + c.cy;
@@ -859,7 +936,7 @@ export function stream(eye, focus) {
     if (j.last) {
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
-      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells));
+      if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
       far(j.k, false);
       stat.files++;
       shadowsDirty();
@@ -899,7 +976,7 @@ function plans() {
   for (const [k, L] of lack)
     ask({
       id: k,
-      url: new URL('data/t' + k + '.png', document.baseURI).href,
+      url: tileURL(k),
       only: L.map((c) => (c.cx & 3) + (c.cy & 3) * 4),
     }).then(({ plans: P, err }) => {
       if (err) return console.error('plan', k, err);
@@ -969,8 +1046,13 @@ function onTile(e) {
   if (!f) return;
   f.cells = [];
   const [a, b] = k.split('_').map(Number);
+  if (!e.data.cells.length) f.sheets = []; // nothing there
   e.data.cells.forEach((D, i) => upl.push({ a: [a * 4 + (i % 4), b * 4 + (i >> 2), D], f, k, last: i === 15 }));
 }
+// The worker counts in country metres: [x, y, z, strength] each
+const settle = (q) => {
+  if (q && !home()) for (let i = 0; i < q.length; i += 4) ((q[i] -= O.x), (q[i + 2] -= O.z));
+};
 const groups = new Map();
 const far = (k, on) =>
   (groups.get(k) || []).forEach((m) => {
@@ -1055,32 +1137,25 @@ const quad = new Set(),
     const [a, b] = k.split('_').map(Number);
     return [`data/q${a >> 1}_${b >> 1}.webp`, [(a & 1) * 2048, (1 - (b & 1)) * 2048, 2048, 2048]];
   };
+// where a photograph lies: its middle in the scene, and its side
+const photoAt = (k) => {
+  const sz = k[0] === 'o' ? 5000 : S,
+    [a, b] = k.replace('o', '').split('_').map(Number);
+  return [GX + (a + 0.5) * sz, -(GY + (b + 0.5) * sz), sz];
+};
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
-  const near = Math.max(1500, Math.min(2600, eye.y * 1.6));
+  const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
-    const [a, b] = k.split('_').map(Number),
-      big = k[0] === 'o';
-    let key = k,
-      x,
-      z,
-      sz;
-    if (big) {
-      const [p, q] = k.slice(1).split('_').map(Number);
-      x = GX + p * 5000 + 2500;
-      z = -(GY + q * 5000 + 2500);
-      sz = 5000;
-    } else {
-      x = GX + a * S + S / 2;
-      z = -(GY + b * S + S / 2);
-      sz = S;
-    }
+    const big = k[0] === 'o',
+      key = k,
+      [x, z, sz] = photoAt(k);
     const d = Math.max(0, Math.max(Math.abs(x - px), Math.abs(z - pz)) - sz / 2),
       lim = big ? (Q.early ? 2500 : Q.wide) : Q.early ? 700 : near,
       h = ptex.get(key);
-    if (d < lim && !(eye.y > 3000 && !big)) {
-      if (!h) want.push([big ? d - 9e4 : d, key, x, z, sz]);
+    if (d < lim && !(high > 3000 && !big)) {
+      if (!h) want.push([big ? d - 9e4 : d, key]);
     } else if (h && h.t && d > lim * 1.4 + 300) {
       scene.remove(h.m);
       h.m.material.dispose();
@@ -1094,7 +1169,7 @@ function photoStream(px, pz, eye) {
   while (pbusy < 2 && want.length) {
     const w = packed() ? hand() : null;
     if (packed() && !w) break;
-    const [, k, x, z, sz] = want.shift();
+    const [, k] = want.shift();
     const h = {};
     ptex.set(k, h);
     pbusy++;
@@ -1102,6 +1177,7 @@ function photoStream(px, pz, eye) {
     loadPhoto(url, crop, Q.photo < 2048 ? [Q.photo, Q.photo] : null, w)
       .then((t) => new Promise((ok) => later(() => ok((renderer.initTexture(t), t))))) // one a frame or so
       .then((t) => {
+        const [x, z, sz] = photoAt(k);
         h.t = t;
         h.rect = [x - sz / 2, z - sz / 2, sz];
         const g = new THREE.PlaneGeometry(sz, sz).rotateX(-Math.PI / 2);
@@ -1111,7 +1187,7 @@ function photoStream(px, pz, eye) {
             X.FLAT_VS,
             GROUND_F,
             {
-              uCell: v(new V3(x, z, 0)),
+              uCell: v(new V3(x, z, 0)), // (moved by shift())
               tGround: v(null),
               uGr: noPh,
               tPhoto: v(t),
@@ -1158,6 +1234,7 @@ function probe(tops) {
     const o = new THREE.Mesh(g, m);
     o.renderOrder = 1; // after everything solid
     o.matrixAutoUpdate = false;
+    settled(o);
     o.layers.set(2); // not in the mirror itself
     let q = null,
       asked = -1;
@@ -1191,25 +1268,22 @@ const RV = { tRefl: v(null), uRVP: v(new M4()), uRefl: v(0), uProj: v(1.3) },
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
 function drawMirror(focus, cut) {
-  const e = camera.position;
-  for (const b of banks) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, e.y, q.center.z - e.z) < q.radius + 2000;
-  }
+  const e = camera.position,
+    // metres over the map from the eye to the middle of a shape, less its radius
+    off = (b) => {
+      const { center: c, radius } = b.geometry.boundingSphere,
+        m = b.matrix.elements;
+      return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
+    };
+  for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   if (e.y < 30 !== low) {
     low = !low;
     lanes.forEach((f) => f());
   }
   // from low down, water far away is thinner than a line
   const far = Math.min(24000, 1500 + 800 * Math.sqrt(Math.max(2, e.y - WL)));
-  for (const b of shores) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, q.center.z - e.z) < q.radius + far;
-  }
-  for (const b of probes) {
-    const q = b.geometry.boundingSphere;
-    b.visible = Math.hypot(q.center.x - e.x, q.center.z - e.z) < q.radius + 5000;
-  }
+  for (const b of shores) b.visible = off(b) < far;
+  for (const b of probes) b.visible = off(b) < 5000;
   updateRiver(e, waterNear(focus, e));
   round++;
   if (!Q.mirror || e.y > 1500 || !waterNear(focus, e) || dry()) {
@@ -1267,9 +1341,9 @@ const wide = () => {
 const wet = new Set();
 const waterNear = (f, e) => {
   for (const [x, z] of [
-    [f.x, f.z],
-    [(f.x + e.x) / 2, (f.z + e.z) / 2],
-    [e.x, e.z],
+    [f.x + O.x, f.z + O.z],
+    [(f.x + e.x) / 2 + O.x, (f.z + e.z) / 2 + O.z],
+    [e.x + O.x, e.z + O.z],
   ])
     for (let a = -1; a < 2; a++)
       for (let b = -1; b < 2; b++) if (wet.has(Math.round(x / 600) + a + ',' + (Math.round(z / 600) + b))) return true;
@@ -1277,8 +1351,8 @@ const waterNear = (f, e) => {
 };
 // is there river within some 300 m of this square?
 const byRiver = (c) => {
-  const x = GX + c.cx * S,
-    z = -(GY + c.cy * S),
+  const x = CITY.grid.x + c.cx * S,
+    z = -(CITY.grid.y + c.cy * S),
     g = (q) => Math.round(q / 600);
   for (let a = g(x - 200); a <= g(x + S + 200); a++)
     for (let b = g(z - S - 200); b <= g(z + 200); b++) if (wet.has(a + ',' + b)) return true;
@@ -1308,13 +1382,15 @@ const pvp = new M4(),
   ivp = new M4(),
   re = new M4(),
   spare = new M4(),
+  rideRe = new M4(),
+  back = new M4(),
   pm = new M4(),
   look = new V3(),
   px = new V2(),
   opx = new V2(),
   nf = new V2(),
   FLIP = new M4().set(1, 0, 0, 0, 0, -1, 0, 2 * WL, 0, 0, 1, 0, 0, 0, 0, 1),
-  ctx = { vp, pvp, ivp, re, px, opx, nf, pass };
+  ctx = { vp, pvp, ivp, re, rideRe, px, opx, nf, pass };
 const run = (stage, src) => {
   for (const p of hooks.pass[stage]) if (!p.on || p.on()) src = p.run(ctx, src) || src;
   return src;
@@ -1349,6 +1425,7 @@ export async function init(canvas, small) {
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
+  await begin();
   await land.init?.({ E: await import('./engine.js'), G });
   initShadows();
   initShafts();
@@ -1391,6 +1468,7 @@ export async function init(canvas, small) {
     tD: v(0),
     tM: v(0),
     uRe: v(new M4()),
+    uRide: v(new M4()),
     uPx: v(new V2()),
     uJ: v(new V2()),
     uHx: v(new V2()),
@@ -1412,6 +1490,90 @@ export async function init(canvas, small) {
   for (const k of index.wet || []) wet.add(k);
   most = small || !Q.mirror ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
 }
+// ---- when the viewer leaves the frame ----
+// Graphics cards count in short numbers, so the scene is measured from a point that is never far from the eye (js/land/frame.js). When that
+// point changes everything in the scene is told its new place, in one go and between two pictures: nobody sees it. What was made by hand
+// for Bangkok stays behind, out of the scene, and is there again on return.
+let centred = false; // recentre() has been called since the last stream()
+const parked = new Map([
+  ['scene', []],
+  ['shade', []],
+]);
+function park() {
+  for (const [k, S] of [
+    ['scene', scene],
+    ['shade', shadowScene],
+  ]) {
+    const list = parked.get(k);
+    if (home()) {
+      for (const o of list) if (o.userData.stays) S.children.push(o);
+      parked.set(k, []);
+    } else if (S.children.some((o) => o.userData.stays)) {
+      list.push(...S.children.filter((o) => o.userData.stays));
+      S.children = S.children.filter((o) => !o.userData.stays);
+    }
+  }
+}
+/** Call first thing in a frame: changes the frame if the eye has left it */
+export function recentre() {
+  centred = true;
+  const e = camera.position,
+    to = leaving(e.x, e.z);
+  if (!to) return !home() && scene.children.length !== seenIn && park();
+  // work that has been queued remembers places in the old frame: wait for a quiet moment, or finish it if there is no time for that
+  const plain = jobs.some((j) => !j.of);
+  if (!to.hard && (plain || upl.length)) return;
+  if (to.hard) {
+    // so far out that most of what stands here is of no more use
+    const reach = Q.load + 20000;
+    for (const [k, f] of files) {
+      const [x, z] = fileXY(k);
+      if (f.cells && Math.hypot(x - e.x, z - e.z) > reach) drop(k, f);
+    }
+    runPlain();
+  }
+  shift(to.x, to.z);
+}
+let seenIn = 0;
+function shift(ox, oz) {
+  const dx = O.x - ox,
+    dz = O.z - oz;
+  O.x = ox;
+  O.z = oz;
+  GX += dx;
+  GY -= dz;
+  for (const c of cells.values()) c.move(dx, dz);
+  for (const f of files.values()) f.sheets?.forEach((q) => q.move(dx, dz));
+  for (const q of quarters.values()) q.move(dx, dz);
+  for (const o of [...sheetsFar, ...lampSet.map((m) => ({ move: (x, z) => slide(m, x, z) }))]) o.move(dx, dz);
+  for (const b of new Set([...shores, ...banks, ...probes, ...soils])) slide(b, dx, dz);
+  if (big) slide(big, dx, dz);
+  for (const m of soils) {
+    const { uGr } = m.material.uniforms;
+    uGr.value.x += dx;
+    uGr.value.y += dz;
+  }
+  for (const h of ptex.values())
+    if (h.m) {
+      const { uPh } = h.m.material.uniforms;
+      slide(h.m, dx, dz);
+      uPh.value.x += dx;
+      uPh.value.y += dz;
+      h.rect[0] += dx;
+      h.rect[1] += dz;
+    }
+  // the eye, and what is remembered of the last picture
+  camera.position.x += dx;
+  camera.position.z += dz;
+  was.eye.x += dx;
+  was.eye.z += dz;
+  pvp.multiply(spare.makeTranslation(-dx, 0, -dz));
+  fresh = false;
+  park();
+  seenIn = scene.children.length;
+  for (const f of hooks.shift) f(dx, dz);
+  shadowsDirty();
+}
 // ---- landmarks and the ordinary temples ----
 const LMF = COMMON + LM_FS,
   LMD = DEPTH;
@@ -1422,7 +1584,7 @@ export function landmark(L) {
   const g = b.geo();
   lmM ??= mat(LM_VS, LMF, {}, { side: 2 });
   lmD ??= mat(LM_VS, LMD, {}, { side: 2 });
-  const o = thin(add(frugal(g), lmM, lmD, 0, 'landmark'));
+  const o = thin(stay(frugal(g), lmM, lmD, 0, 'landmark'));
   o.keen = 0.5; // few, and looked at closely: their crowns must not shift by even a pixel
   shadowsDirty();
   return o;
@@ -1448,7 +1610,7 @@ export function lamps(p, c, pa, ca) {
   const m = new THREE.Points(g, lampM);
   m.matrixAutoUpdate = false;
   m.renderOrder = 5;
-  scene.add(m);
+  scene.add(settled(m));
   lampSet.push(m);
   return m;
 }
@@ -1484,6 +1646,13 @@ class Quarter {
         },
       },
     };
+  }
+  move(dx, dz) {
+    this.u.uCell.value.x += dx;
+    this.u.uCell.value.y += dz;
+    for (const { box } of this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    const c = this.o?.g.boundingSphere.center;
+    if (c) ((c.x += dx), (c.z += dz));
   }
   build() {
     this.old = false;
@@ -1522,6 +1691,7 @@ export function farSky(o) {
 }
 // Roads of four files in one shape. The flat ones begin 6 km away: from near the ground they are not there
 const lanes = [],
+  sheetsFar = [],
   none = [0, 0, 0, 0];
 let low = false;
 function farSheet(L, name, m, ro) {
@@ -1534,6 +1704,8 @@ function farSheet(L, name, m, ro) {
     on = L.map(() => 1),
     lay = () => runs.lay(name === 'far road' && low ? none : on);
   lay();
+  sheetsFar.push(runs);
+  runs.list.forEach(settled);
   if (name === 'far road') lanes.push(lay);
   L.forEach(({ k }, i) =>
     farAdd(k, {
@@ -1547,7 +1719,7 @@ function farSheet(L, name, m, ro) {
   );
 }
 export function farRoads(o) {
-  const u = { uCell: ZERO, uPh: noPh, tPhoto: noTex },
+  const u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...flatly },
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
@@ -1556,12 +1728,13 @@ export function farRoads(o) {
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
     }
-  const road = mat(X.ROAD_VS, ROAD_F, u, ROADO),
+  const road = (laneM = mat(X.ROAD_VS, ROAD_F, u, ROADO)),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });
   for (const L of fours.g.values()) farSheet(L, 'far road', road, -5);
   for (const L of fours.d.values()) farSheet(L, 'far deck', deck, 0);
   for (const k in o) if (files.get(k)?.cells) far(k, false);
 }
+let big = null; // the wide water under all of Bangkok's rivers
 const soils = [];
 // sharper pictures for the same ground
 export function reground(list) {
@@ -1604,11 +1777,15 @@ export function ground(list) {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     m.renderOrder = -10 + ro;
+    settled(m);
+    m.material.uniforms.uGr.value.x -= O.x;
+    m.material.uniforms.uGr.value.y -= O.z;
     scene.add(m);
     soils.push(m);
   }
 }
 export function water({ top, bank, quay }) {
+  for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
   const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,
@@ -1631,7 +1808,7 @@ export function water({ top, bank, quay }) {
       const o = new THREE.Mesh(g, m);
       o.renderOrder = ro;
       o.matrixAutoUpdate = false;
-      scene.add(o);
+      scene.add(settled(o));
       return o;
     },
     geo = (q) => {
@@ -1645,7 +1822,7 @@ export function water({ top, bank, quay }) {
   probe(tops);
   for (const q of bank) banks.push(put(geo(q), bm, -6));
   for (const b of banks) b.name = 'bank';
-  const big = put(
+  big = put(
     new THREE.PlaneGeometry(160000, 160000, 40, 40).rotateX(-Math.PI / 2).translate(0, WL, 0),
     mat(
       X.FLAT_VS,
@@ -1714,7 +1891,14 @@ export function frame(dt, focus, dist) {
   sheetFrom(e);
   renderer.info.reset();
   stats?.tick();
-  camera.near = Math.max(0.5, Math.min(30, Math.min(e.y - land.at(e.x, e.z), dist) * 0.06));
+  high = e.y - land.at(e.x, e.z);
+  if (country.on && streetM) {
+    const [E, N] = toCountry(e.x, e.z),
+      out = !own(Math.floor((E - CITY.grid.x) / 5000), Math.floor((N - CITY.grid.y) / 5000));
+    flatly.uPull.value = out ? PULL : 0;
+    for (const m of [...streetM, laneM]) if (m) m.depthTest = out;
+  }
+  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(high, dist) * 0.06));
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -1770,6 +1954,11 @@ export function frame(dt, focus, dist) {
   // re: from this frame's picture to where the same point stood in the last one. Built here in double precision.
   spare.copy(vp).invert();
   re.copy(cut ? vp : pvp).multiply(spare);
+  rideRe.copy(re);
+  if (ride.on && ride.known && !cut)
+    rideRe.copy(pvp).multiply(ride.was).multiply(back.copy(ride.matrix).invert()).multiply(spare);
+  ride.was.copy(ride.matrix);
+  ride.known = ride.on;
   Object.assign(ctx, { T, D, ty, dt, dist, cut, camera, renderer, first, exposure, moved: mv, over: undefined });
   u = P.fog.uniforms;
   u.tC.value = run('lit', T.main).texture;
@@ -1795,6 +1984,7 @@ export function frame(dt, focus, dist) {
     u.tD.value = D;
     u.tM.value = T.main.texture;
     u.uRe.value.copy(re);
+    u.uRide.value.copy(rideRe);
     u.uPx.value.copy(px);
     u.uJ.value.copy(jit);
     u.uHx.value.copy(opx);

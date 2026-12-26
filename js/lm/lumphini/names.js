@@ -78,7 +78,7 @@ export async function names() {
   q.computeBoundingSphere();
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 4;
-  sign = E.add(q, E.mat(VS, COMMON + FS, { tName: { value: t } }, { side: 2 }), null, 0, 'lumphini names').a;
+  sign = E.stay(q, E.mat(VS, COMMON + FS, { tName: { value: t } }, { side: 2 }), null, 0, 'lumphini names').a;
 }
 export const namesUpdate = (eye) => {
   if (sign) sign.visible = GATES.some(([x, y, , , big]) => big && Math.hypot(x - eye.x, y + eye.z) < 220);

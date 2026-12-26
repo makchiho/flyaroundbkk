@@ -174,6 +174,7 @@ export const cell = (c, D) => source('cell:' + c.cx + '_' + c.cy, new CellSource
 export const uncell = (c) => drop('cell:' + c.cx + '_' + c.cy);
 hooks.cell.push(cell);
 hooks.drop.push(uncell);
+hooks.water.push((w) => water(w));
 // Long arrays of triangles, walls and the like, sorted into blocks. todo: [{ list, each: how many numbers make one,
 // mid(list, at): its middle or, when `shared`, its [x0, z0, x1, z1], make(at, put) }]
 class Sorted {
@@ -323,6 +324,46 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
   source(id, q);
 }
 export const remove = drop;
+// The same small thing in many places. rows of 12 as in js/props.js: x, y, z, yaw, size in x, y, z, ...; blocks: see soup.js
+export function many(id, rows, blocks, kind = 'metal') {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let k = 0; k < rows.length; k += 12) {
+    x0 = Math.min(x0, rows[k]);
+    x1 = Math.max(x1, rows[k]);
+    z0 = Math.min(z0, rows[k + 2]);
+    z1 = Math.max(z1, rows[k + 2]);
+  }
+  if (x0 > x1 || !blocks.length) return drop(id);
+  const { x: X, z: Z } = O, // the scene may be measured from elsewhere by the time they are looked at
+    size = Math.max(x1 - x0, z1 - z0) + 0.01,
+    n = Math.max(1, Math.min(16, Math.round(size / 80))),
+    q = new Sorted(x0 + X, z0 + Z, size / n, n);
+  q.todo.push({
+    list: rows,
+    each: 12,
+    mid: (a, k) => [a[k] + X, a[k + 2] + Z],
+    make: (k, put) => {
+      const [x, y, z, yaw, sx, sy, sz] = Array.from({ length: 7 }, (_, i) => rows[k + i]),
+        c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      for (const [u, w, hl, hw, lo, hi] of blocks)
+        if ((hi - lo) * sy > 0.2)
+          put(
+            new Box(
+              x + X + u * sx * c + w * sz * s,
+              z + Z - u * sx * s + w * sz * c,
+              yaw,
+              hl * sx,
+              hw * sz,
+              y + lo * sy,
+              y + hi * sy,
+              kind,
+            ),
+          );
+    },
+  });
+  source(id, q);
+}
 
 // ---- what moves ----
 let movers = [];
