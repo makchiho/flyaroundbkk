@@ -43,6 +43,8 @@ export function compose(seed) {
       woman: tune(r, { chords: c, form: 'abac', scale: SCALE.lai, key, lo: 60, hi: 76, cells, tail }),
       man: tune(r, { chords: c, form: 'abab', scale: SCALE.lai, key, lo: 50, hi: 65, cells, tail }),
     };
+  s.along = { woman: 'violin', man: 'saw' };
+  s.part('violin', { g: 0.2, pan: -0.15, room: 0.4 }).part('saw', { g: 0.2, pan: -0.15, room: 0.4 });
   s.part('phin', { g: 0.4, pan: 0.45, room: 0.2, echo: 0.22 })
     .part('khaen', { g: 0.32, pan: -0.5, room: 0.25 })
     .part('bass', { g: 0.62, room: 0, bus: 'beat' });

@@ -1,7 +1,7 @@
 // The hand that makes the sounds and composes for the radio, away from the picture.
 //   { rate }                             first of all -> { names, rooms }: what there is
 //   { id, name, k }                      -> { id, ch, sr, gain, loop }          a sound of the bank
-//   { id, room }                         -> { id, ch, sr }                      the echo of a kind of place
+//   { id, room, sr }                     -> { id, ch, sr }                      the echo of a kind of place
 //   { id, cue, region }                  -> { id, ch, sr, gain }                a small musical sign
 //   { radio: { station, time } }         begin to play; then { more: seconds } -> { radio, n, time, ch, title ... } piece by piece
 import { BANK, render } from './bank/index.js';
@@ -19,8 +19,8 @@ const reply = (m, ch) =>
   );
 function make(j) {
   if (j.room) {
-    const ch = echo(j.room, rate, j.small);
-    reply({ id: j.id, ch, sr: rate }, ch);
+    const ch = echo(j.room, j.sr, j.small); // an echo has to have the rate of the page, the rest need not
+    reply({ id: j.id, ch, sr: j.sr }, ch);
   } else if (j.cue) {
     const { ch, gain } = cue(j.cue, j.region, rate);
     reply({ id: j.id, ch, sr: rate, gain }, ch);

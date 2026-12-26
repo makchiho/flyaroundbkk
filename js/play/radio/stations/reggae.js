@@ -17,9 +17,9 @@ export function compose(seed) {
       grid: 0.25,
       room: { t60: 1.5, wet: 0.4, dark: 0.4 },
       warm: 1.5,
-      high: 1,
-      low: 0,
-      mid: -1.5,
+      high: 2.5,
+      low: -0.5,
+      mid: 0,
     }),
     { r } = s,
     bpm = r.int(72, 80),
@@ -44,8 +44,9 @@ export function compose(seed) {
     chorus = tune(r, { chords: B, form: 'dede', scale, key, lo: lo + 3, hi: lo + 18, cells, tail }),
     L = ladder(key, scale, 62, 82);
   s.echo = { sec: (60 / bpm) * 0.75, back: 0.56, wet: 0.5, dark: 0.55 };
+  s.along = { man: 'melodica' };
   s.part('man', { g: 0.58, room: 0.25, echo: 0.22, bus: 'voice' }).part('choir', { g: 0.3, room: 0.45, echo: 0.2, bus: 'voice' });
-  for (const [k, g, pan, room, echo] of [['cut', 0.34, 0.35, 0.12, 0.1], ['organ', 0.2, -0.35, 0.1, 0], ['melodica', 0.3, 0.1, 0.3, 0.55], ['epiano', 0.18, -0.2, 0.2, 0], ['lead', 0.2, 0.3, 0.2, 0.4]]) s.part(k, { g, pan, room, echo }); // prettier-ignore
+  for (const [k, g, pan, room, echo] of [['cut', 0.4, 0.35, 0.12, 0.1], ['organ', 0.2, -0.35, 0.1, 0], ['melodica', 0.3, 0.1, 0.3, 0.55], ['epiano', 0.18, -0.2, 0.2, 0], ['lead', 0.2, 0.3, 0.2, 0.4]]) s.part(k, { g, pan, room, echo }); // prettier-ignore
   for (const [k, g, pan, room, echo] of [['sub', 0.72, 0, 0, 0], ['kick', 0.66, 0, 0.04, 0], ['rim', 0.34, 0.05, 0.3, 0.12], ['snare', 0.28, 0, 0.3, 0.2], ['hat', 0.15, 0.3, 0.04, 0], ['open', 0.12, 0.3, 0.05, 0], ['tom', 0.42, -0.1, 0.2, 0.15], ['conga', 0.24, -0.5, 0.15, 0], ['shaker', 0.1, 0.6, 0.05, 0], ['timbale', 0.24, -0.3, 0.3, 0.4], ['cowbell', 0.1, 0.5, 0.2, 0.3]]) s.part(k, { g, pan, room, echo, bus: 'beat' }); // prettier-ignore
   // the bass sings a riff of its own over the chords
   const riff = r.pick([

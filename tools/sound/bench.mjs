@@ -87,6 +87,7 @@ const T0 = ctx.currentTime,
     sound.update(dt, eye);
     const ms = performance.now() - t;
     busy += ms;
+    if (ms > 40) console.log('  slow frame', ms.toFixed(0), 'ms at', (ctx.currentTime - T0).toFixed(1));
     worst = Math.max(worst, ms);
     frames++;
   }, 16),

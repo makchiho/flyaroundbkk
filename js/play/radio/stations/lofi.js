@@ -18,12 +18,12 @@ export function compose(seed) {
       room: { t60: 1.2, wet: 0.32, dark: 0.5 },
       pump: 0.3,
       warm: 2,
-      top: 8200,
-      high: -1,
-      mid: -1,
+      top: 9500,
+      high: 3.5,
+      mid: -2,
       low: 0,
       wow: 0.45,
-      wide: 1.1,
+      wide: 1.5,
     }),
     { r } = s,
     bpm = r.int(70, 82),
@@ -69,8 +69,8 @@ export function compose(seed) {
       tail,
     });
   s.echo = { sec: (60 / bpm) * 0.75, back: 0.3, wet: 0.35, dark: 0.7 };
-  for (const [k, g, pan, room, echo] of [['epiano', 0.42, -0.1, 0.25, 0.05], [voiceOf, 0.32, 0.25, 0.35, 0.3], ['pad', 0.16, 0, 0.4, 0], ['choir', 0.12, 0.2, 0.6, 0.2], ['crackle', 0.1, 0, 0, 0]]) s.part(k, { g, pan, room, echo }); // prettier-ignore
-  for (const [k, g, pan, room] of [['sub', 0.6, 0, 0], ['thud', 0.72, 0, 0.03], ['dusty', 0.5, 0.05, 0.18], ['rim', 0.2, 0.1, 0.25], ['hat', 0.2, 0.25, 0.05], ['shaker', 0.1, -0.35, 0.05]]) s.part(k, { g, pan, room, bus: 'beat' }); // prettier-ignore
+  for (const [k, g, pan, room, echo] of [['epiano', 0.42, -0.1, 0.25, 0.05], [voiceOf, 0.32, 0.25, 0.35, 0.3], ['pad', 0.16, 0, 0.4, 0], ['choir', 0.12, 0.2, 0.6, 0.2], ['crackle', 0.16, 0, 0, 0]]) s.part(k, { g, pan, room, echo }); // prettier-ignore
+  for (const [k, g, pan, room] of [['sub', 0.6, 0, 0], ['thud', 0.72, 0, 0.03], ['dusty', 0.5, 0.05, 0.18], ['rim', 0.2, 0.1, 0.25], ['hat', 0.28, 0.25, 0.05], ['shaker', 0.1, -0.35, 0.05]]) s.part(k, { g, pan, room, bus: 'beat' }); // prettier-ignore
   const kick = r.pick(['x------x--x-----', 'x--o------x-----', 'x------o-xx-----']),
     ep = r.pick([[[0, 1.9, 0.7], [2.25, 1.6, 0.5]], [[0, 1.4, 0.7], [1.75, 0.6, 0.45], [2.5, 1.4, 0.55]], [[0, 3.8, 0.7], [3.5, 0.4, 0.4]]]), // prettier-ignore
     low = r.pick([[[0, 1.6, 0, 0.9], [1.75, 0.5, 0, 0.6], [2.5, 1.2, '5', 0.7]], [[0, 2.2, 0, 0.9], [2.5, 0.7, 12, 0.55], [3.5, 0.4, 'n', 0.6]]]); // prettier-ignore

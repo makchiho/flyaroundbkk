@@ -83,6 +83,8 @@ export class Song {
   sing(inst, bar, notes, { v = 1, up = 0, words, ...more } = {}) {
     const r = this.r,
       base = bar * this.beats;
+    // an instrument goes along softly with the singer, as many arrangers do: it rounds off a voice that is only arithmetic
+    if (this.along?.[inst]) this.play(this.along[inst], bar, notes, { v: 0.5, up });
     let line = [];
     const out = () => {
       if (!line.length) return;

@@ -397,7 +397,7 @@ function traffic(e, dt) {
           x: v.x,
           y: v.h + 0.7,
           z: -v.y,
-          gain: 0.62,
+          gain: 0.95,
           own: false,
           seed: 1 + floor((v.sd ?? random()) * 900),
         })),
