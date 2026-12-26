@@ -117,17 +117,23 @@ export const elephant = {
   },
   skin: `
     // rings round the trunk, folds at the joints, and everywhere the net of fine cracks of dry hide
-    vec4 q = nz(b, 1.1), w = nz(b, .34);
-    float trunk = smoothstep(1.4, 1.56, b.x) * smoothstep(2.1, 1.9, b.y);
-    float ring = sin((b.y - b.x * .35 * step(1.5, b.y) + q.r * .05) * 105.) * trunk;
-    float leg = smoothstep(1.25, .8, b.y) * (1. - trunk) * step(b.x, 1.3);
-    float fold = sin((b.y + q.r * .11 + q.g * .05) * 62.) * leg;
-    float hang = sin((b.x * 1.2 + b.y * .5 + q.r * .5) * 34.) * (1. - leg) * (1. - trunk);
-    float crack = abs(w.r + w.g * .6);
-    h = .0032 * ring + .0035 * fold + .0045 * hang + .0011 * smoothstep(0., .12, crack) + .0022 * q.g;
-    a *= 1. + q.r * .45 + .16 * smoothstep(0., .1, crack) + .10 * ring * trunk;
-    // freckles where the pigment is lost: ears, trunk, face
-    a = mix(a, vec3(.46, .25, .20), smoothstep(.02, .16, w.a * .5 + w.g * .7 + (marks - .5) * .3) * smoothstep(.25, .7, vK) * .75);
+    vec4 q = nz(b, 2.6), w = nz(b, .55), e = nz(b, .21);
+    float trunk = smoothstep(1.4, 1.56, b.x) * smoothstep(2.1, 1.9, b.y), leg = smoothstep(1.25, .8, b.y) * (1. - trunk) * step(b.x, 1.3);
+    // creases are narrow with broad skin between them: a wave drawn to its tip
+#define crease(t) pow(.5 + .5 * sin(t), 9.)
+    float ring = crease((b.y - b.x * .35 * step(1.5, b.y) + q.r * .03) * 118. + w.r * 1.6) * trunk;
+    float fold = crease((b.y + q.r * .07) * 74. + w.r * 2.2) * leg * smoothstep(-.12, .1, q.g + w.r * .3);
+    float hang = crease((b.x * 1.1 + b.y * .35 + q.r * .22) * 46. + w.r * 2.) * (1. - leg) * (1. - trunk) * smoothstep(-.05, .16, q.r);
+    // two nets of cracks, one inside the other: where the noise passes through nothing
+    float wn = w.r + w.g * .25, en = e.r + e.g * .25, fn = fwidth(wn), fe = fwidth(en);
+    float net = (1. - smoothstep(0., .045 + fn, abs(wn))) * .045 / (.045 + fn), fine = (1. - smoothstep(0., .07 + fe, abs(en))) * .07 / (.07 + fe);
+    h = -.0024 * ring - .0020 * fold - .0018 * hang - .0011 * net - .0005 * fine + .0012 * w.r;
+    float dark = clamp(ring * .5 + fold * .4 + hang * .35 + net * .30 + fine * .16, 0., .75);
+    a *= (1. + q.r * .6 + w.r * .22) * (1. - dark * .6);
+    ao *= 1. - dark * .35;
+    // freckles where the pigment is lost: ears, trunk, face; small, and in clouds
+    float freck = smoothstep(.10, .20, e.a * .8 + e.g * .35 + q.g * .35 + (marks - .5) * .12) * smoothstep(.2, .7, vK);
+    a = mix(a, vec3(.36, .235, .20), freck * .6);
     rough = .84;
     gloss = .05;`,
   extras(F) {

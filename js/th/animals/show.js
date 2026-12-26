@@ -54,6 +54,13 @@ function sheet(M, few, room) {
   g.instanceCount = 0;
   return [g, I];
 }
+// tests: the kind as it is written now, without loading the page again
+export const renew = (K, grown) => {
+  const old = casts.get(K.id);
+  if (old) for (const o of [...old.lods.map((l) => l.o), old.dark.o]) o.removeFromParent();
+  stat.grown[K.id] = 0;
+  casts.set(K.id, new Cast(K, grown ?? old.A));
+};
 class Cast {
   constructor(K, A) {
     this.K = K;

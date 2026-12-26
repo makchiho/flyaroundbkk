@@ -128,6 +128,13 @@ export async function look(kind, o = {}) {
   );
   await shot({ y: KINDS[kind].height * 0.55, dist: KINDS[kind].size * 3.4, ...o, x: o.cx || 0, z: 0 });
 }
+// a kind after a change in its file: await again('elephant', 'elephant') the skin, with true as third the body too
+export async function again(id, file = id, body) {
+  const M = await import(`./kinds/${file}.js?${Date.now()}`),
+    K = Object.values(M).find((k) => k?.id === id);
+  Object.assign(KINDS, { [id]: K });
+  show.renew(K, body && (await import('./flesh.js')).grow(K));
+}
 E.setHour(16);
-Object.assign(window, { look, put, shot, show, E, KINDS, THREE });
+Object.assign(window, { look, put, again, shot, show, E, KINDS, THREE });
 document.title = 'ready';

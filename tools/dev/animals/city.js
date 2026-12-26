@@ -1,0 +1,62 @@
+// For stay.cjs on the city: go to a place, let it fill, find animals there.
+//   await goto_(lon, lat, d, yaw, pit, y, hour)     await settle_(seconds)      seek: tools/dev/animals/seek.js
+window.goto_ = async (lon, lat, d = 30, yaw = 30, pit = 12, y = 1, hour, n = 3) => {
+  const R = Math.PI / 180,
+    [x, z] = B.ll(lon, lat);
+  B.C.set({ x, z, y, d, yaw: yaw * R, pit: pit * R });
+  if (hour !== undefined) B.E.setHour(hour);
+  for (let k = 0; k < 80; k++) B.C.update(0.1);
+  await fill_(12);
+};
+window.fill_ = async (s) => {
+  const t = Date.now(),
+    eye = B.E.camera.position,
+    A = B.mods.animals;
+  for (let k = 0; Date.now() - t < s * 1000; k++) {
+    B.E.stream(eye, B.C.t);
+    B.mods.play.update(0.05);
+    A.update(0.05, eye);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+};
+window.draw_ = (n = 2) => {
+  for (let i = 0; i < n; i++) tickStill(i ? 0 : 0.016);
+};
+window.who_ = (r = 300) => {
+  const out = {};
+  for (const q of B.mods.animals.near(B.C.t.x, B.C.t.z, r)) (out[q.kind] ??= []).push(`${q.doing}@${q.d.toFixed(0)}`);
+  return JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.slice(0, 6).join(' ') + ` (${v.length})`])));
+};
+// the nearest of a kind in front of the camera, the animals' clock standing still: await find_('dog', { d: 3, yaw: 30, pit: 10, doing: ['sleep'], n: 0 })
+window.find_ = async (kind, o = {}) => {
+  const A = B.mods.animals,
+    R = Math.PI / 180,
+    hit = A.near(B.C.t.x, B.C.t.z, o.r || 280).filter((q) => q.kind === kind && (!o.doing || o.doing.includes(q.doing)))[o.n || 0];
+  if (!hit) return `no ${kind}; ${who_()}`;
+  A.hold.t = Date.now() / 1000 - 1767225600;
+  let b = hit;
+  // the side from which no wall is in the way, as near as can be to the one asked for
+  const solid = await import(new URL('js/play/solid.js', document.baseURI)),
+    D = (o.d || 4) * 1.15,
+    free = (y) => {
+      const p = (o.pit ?? 10) * R,
+        x = b.x - Math.sin(y * R) * Math.cos(p) * D,
+        z = b.z + Math.cos(y * R) * Math.cos(p) * D;
+      return solid.ray(b.x, b.y + 0.4, b.z, x, b.y + 0.4 + Math.sin(p) * D, z) >= 1;
+    };
+  if (!free(o.yaw ?? 30)) for (let k = 1; k < 24; k++) if (free((o.yaw ?? 30) + (k & 1 ? 15 : -15) * Math.ceil(k / 2))) { o.yaw = (o.yaw ?? 30) + (k & 1 ? 15 : -15) * Math.ceil(k / 2); break; } // prettier-ignore
+  const aim = () => {
+    b = A.near(b.x, b.z, 40).find((q) => q.id === hit.id) || b;
+    B.C.set({ x: b.x, z: b.z, y: (o.up ?? 0.25) + b.y, d: o.d || 4, yaw: (o.yaw ?? 30) * R, pit: (o.pit ?? 10) * R });
+    for (let i = 0; i < 3; i++) B.C.update(0.1);
+  };
+  for (let i = 0; i < 40; i++) {
+    aim();
+    A.update(0.03, B.E.camera.position);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  aim();
+  draw_(o.frames || 3);
+  A.hold.t = null;
+  return `${b.id} ${b.doing} y ${b.y.toFixed(2)} ${JSON.stringify(A.stat)}`;
+};
