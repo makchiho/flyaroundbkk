@@ -523,6 +523,7 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
       else {
         o.steps[0][1] = o.g = o.a.geometry = q;
         if (o.b) o.b.geometry = q;
+        g.heir = q; // the same shape, packed
         g.dispose();
       }
     });

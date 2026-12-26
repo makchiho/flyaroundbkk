@@ -20,7 +20,7 @@ const set = (...a) => new Set(a),
     aK: { soft: set(K.lamp, K.sheet), metal: set(K.steel, K.step, K.comb, K.roof) },
   },
   // names of shapes that are only light, water or air
-  AIR = /sunbeam|ripple|fountain|names|glow|water|crowd|sky|rain|dust|smoke|turf|far$/;
+  AIR = /\b(sunbeams?|ripples?|fountains?|names|glow|water|crowds?|sky|rain|dust|smoke|turf|far)\b/;
 export const stat = { shapes: 0, tris: 0, walls: 0, floors: 0, waiting: 0, list: [] };
 let number = 0;
 // g: the geometry; flat: ground, only its level faces count
@@ -43,10 +43,13 @@ function shape(g, name = '', { flat = false } = {}) {
   // the shape hands its corners over when it is uploaded, which can be before its turn comes
   const soup = new Soup(P.array.slice(), g.index?.array?.slice() ?? null, kinds, names, flat);
   let gone = false;
-  g.addEventListener('dispose', () => {
-    gone = true;
-    solid.remove(id);
-  });
+  const watch = (g) =>
+    g.addEventListener('dispose', () => {
+      if (g.heir) return watch(g.heir); // only packed better, see thin() in js/engine.js
+      gone = true;
+      solid.remove(id);
+    });
+  watch(g);
   stat.waiting++;
   const work = () => {
     if (gone) return void stat.waiting--;
