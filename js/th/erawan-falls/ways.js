@@ -16,6 +16,7 @@ const first = (level) => STEPS.find((q) => q.level === level),
   source = (q) => [out(q, 0, outlet(q) + 5.5)],
   end = (q) => [out(q, 0, -19), out(q, 0, -13.5)];
 export const BROOK = WAY.map((way, i) => [...source(first(i + 2)), ...way, ...end(last(i + 1))]);
+BROOK.push([out(STEPS.at(-1), 1, -72), out(STEPS.at(-1), -3, -52), out(STEPS.at(-1), 2, -34), ...end(STEPS.at(-1))]); // prettier-ignore
 BROOK.push([...source(first(1)), [-274, 267], [-271, 304], [-286, 327], [-399, 362]]); // prettier-ignore
 // prettier-ignore
 export const TRAIL = [

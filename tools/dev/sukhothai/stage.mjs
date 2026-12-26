@@ -1,13 +1,13 @@
 // Keeps one test page open, so that a picture costs seconds and not a minute.
 //   node tools/dev/sukhothai/stage.mjs open "js/th/view.html?place=si-chum" [port]      in the background
 //   node tools/dev/sukhothai/stage.mjs shot out.png [--w 800 --h 500 --n 2] [--port 8811] "js" "js" ...   a picture after each piece, stacked in one
-//   ... "= js" prints what the piece returns and takes no picture;  "reload" loads the page again;  "close" ends it
+//   ... "= js" prints what the piece returns and takes no picture;  "reload" loads the page again, "goto ADDRESS" another;  "close" ends it
 // Several pages can be open at once, each on a port of its own; swiftshader takes the cores it finds, so two at most.
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, rmSync } from 'node:fs';
-const [cmd, what, ...rest] = process.argv.slice(2);
+let [cmd, what, ...rest] = process.argv.slice(2);
 if (cmd === 'open') {
   const { chromium } = createRequire(import.meta.url)('playwright'),
     port = +(rest[0] || 8811);
@@ -20,6 +20,7 @@ if (cmd === 'open') {
   p.on('pageerror', (e) => log.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => !/GPU stall/.test(m.text()) && log.length < 30 && log.push(m.type() + ' ' + m.text().slice(0, 1500)));
   const load = async () => {
+    await p.goto('about:blank');
     await p.goto('http://localhost:8800/sukhothai/' + what);
     await p.waitForFunction(() => document.title === 'ready' || document.title === 'failed');
   };
@@ -33,7 +34,7 @@ if (cmd === 'open') {
       await first;
       try {
         if (js === 'close') return (r.end('{}'), await b.close(), process.exit(0));
-        if (js === 'reload') await load();
+        if (js === 'reload' || js.startsWith('goto ')) await load((what = js.startsWith('goto ') ? js.slice(5) : what));
         else {
           const v = p.viewportSize();
           if (w && (v.width !== w || v.height !== h)) {
@@ -63,7 +64,9 @@ if (cmd === 'open') {
   const F = [];
   for (const js of V) {
     const t = Date.now(),
-      a = await (await fetch(`http://127.0.0.1:${o.port}`, { method: 'POST', body: JSON.stringify({ ...o, js }) })).json();
+      ask = () => fetch(`http://127.0.0.1:${o.port}`, { method: 'POST', body: JSON.stringify({ ...o, js }) }),
+      // it may just be starting
+      a = await (await ask().catch(() => new Promise((r) => setTimeout(r, 3000)).then(ask))).json();
     for (const l of a.out || []) console.log(l);
     if (a.png) {
       F.push(`${what}.${F.length}.png`);

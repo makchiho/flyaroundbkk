@@ -134,7 +134,7 @@ export function build(P) {
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [
     ['rain', -32, 112, 17, 7], ['rain', 41, 112, 18, 8], ['tamarind', 23, 112, 12], ['fig', -44, 120, 15], ['rain', 34, 170, 17, 7], ['flame', -26, 176, 10], ['flame', 12, 152, 9], ['shower', -20, 190, 9], ['shower', 20, 184, 9],
-    ['bamboo', -30, 92, 11], ['bamboo', 70, 104, 12], ['bamboo', -70, 84, 12], ['rain', 16, -112, 18, 8], ['rain', -18, -108, 17, 7], ['bamboo', 12, -88, 12], ['bamboo', -13, -84, 11], ['bamboo', -34, -76, 12], ['bamboo', 30, -70, 11],
+    ['bamboo', -46, 103, 11], ['bamboo', 74, 118, 12], ['bamboo', -84, 97, 12], ['rain', 16, -112, 18, 8], ['rain', -18, -108, 17, 7], ['bamboo', 12, -88, 12], ['bamboo', -13, -84, 11], ['bamboo', -34, -76, 12], ['bamboo', 30, -70, 11],
     ['tamarind', -20, -140, 14], ['rain', 22, -150, 17, 7], ['mango', -18, -168, 11], ['mango', 18, -178, 11], ['tamarind', -19, -196, 14], ['coconut', 40, -92, 13], ['coconut', -46, -92, 14], ['rain', -60, -104, 18, 8], ['rain', 52, -112, 16, 6],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // ---- life ----

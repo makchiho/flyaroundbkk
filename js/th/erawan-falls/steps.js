@@ -5,7 +5,8 @@
 //   form: 'step' (a rounded sill), 'curtain' (falls free of the rock), 'domes' (smooth rocks one slides down), 'cliff'
 //   front: only where the next step begins right below: how far before the fall this pool ends, on top of the sill of that one
 //   fed: 'pool' where the water comes over the lip straight from the pool above, 'stream' where a brook brings it
-const { sin, cos, PI, min } = Math;
+import { RAVINE } from './bed.js';
+const { sin, cos, PI, min, max, abs, hypot } = Math;
 const RAD = PI / 180;
 const stair = (n, { at: [x, z], turn, y, drop, back, sway = 1.5, ...o }) =>
   Array.from({ length: n }, (_, i) => {
@@ -19,9 +20,9 @@ export const STEPS = [
   { level: 3, at: [-3, 2], turn: -25, y: 0, drop: 15.5, w: 21, pool: [12, 9.5, 8.4], veils: [[0.24, 0.3], [0.34, 0.52], [0.57, 0.66], [0.74, 0.78]], form: 'cliff', fed: 'stream' }, // prettier-ignore
   { level: 4, at: [26, -118], turn: -14, y: 17.5, drop: 6, w: 18, pool: [13, 10, 9], veils: [[0.2, 0.32], [0.45, 0.55], [0.7, 0.82]], form: 'domes', fed: 'stream' }, // prettier-ignore
   ...stair(5, { level: 5, at: [80, -566], turn: 14, y: 61.6, drop: 1.7, back: 12.5, w: 21, pool: [12, 7, 6], veils: [[0.1, 0.3], [0.36, 0.5], [0.58, 0.9]], form: 'step' }), // prettier-ignore
-  { level: 6, at: [90, -789], turn: -45, y: 95.6, drop: 2.2, w: 15, pool: [9.5, 7.4, 6.2], veils: [[0.2, 0.44], [0.52, 0.8]], form: 'step', fed: 'pool' }, // prettier-ignore
-  { level: 6, at: [99.9, -798.9], turn: -45, y: 97.8, drop: 6.8, w: 15, pool: [9, 7, 6], veils: [[0.24, 0.42], [0.5, 0.74]], form: 'curtain', front: 11.6, fed: 'stream' }, // prettier-ignore
-  ...stair(3, { level: 7, at: [143, -833], turn: -56, y: 138.4, drop: 1.8, back: 12, w: 20, pool: [11, 7, 5.8], veils: [[0.14, 0.4], [0.5, 0.86]], form: 'step' }), // prettier-ignore
+  { level: 6, at: [90, -789], turn: -45, y: 89, drop: 2.2, w: 15, pool: [9.5, 7.4, 6.2], veils: [[0.2, 0.44], [0.52, 0.8]], form: 'step', fed: 'pool' }, // prettier-ignore
+  { level: 6, at: [99.9, -798.9], turn: -45, y: 91.2, drop: 6.8, w: 15, pool: [9, 7, 6], veils: [[0.24, 0.42], [0.5, 0.74]], form: 'curtain', front: 11.6, fed: 'stream' }, // prettier-ignore
+  ...stair(3, { level: 7, at: [143, -833], turn: -56, y: 101.2, drop: 1.8, back: 12, w: 20, pool: [11, 7, 5.8], veils: [[0.14, 0.4], [0.5, 0.86]], form: 'step' }), // prettier-ignore
 ];
 // the uppermost pool of the seventh lies under a wall with three heads: what gave the falls their name
 Object.assign(STEPS.at(-1), { drop: 31, w: 34, pool: [13, 7, 5.8], veils: [[0.23, 0.3], [0.35, 0.385], [0.47, 0.57], [0.68, 0.71], [0.74, 0.79]], form: 'cliff', fed: 'stream' }); // prettier-ignore
@@ -42,6 +43,17 @@ export function pads() {
   const P = [], to = (q, L) => L.map((p) => out(q, ...p).map((v) => +v.toFixed(1))), box = (q, x0, x1, z0, z1) => to(q, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); // prettier-ignore
   const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft });
   for (const q of STEPS) add(box(q, -q.w * 0.8, q.w * 0.8, 1, outlet(q) + 3), q.y + 0.4, 14);
+  // the bed of the brook falls steadily from one level to the next; only where the land has it otherwise
+  RAVINE.slice(0, 6).forEach((line, i) => {
+    const up = STEPS.find((q) => q.level === i + 2), low = STEPS.findLast((q) => q.level === i + 1), T = []; // prettier-ignore
+    for (let k = line.length - 1, y = low.y + low.drop + 0.1; k >= 0; k--) T[k] = y = min(up.y - 0.35, max(y + 0.1, line[k][3]));
+    for (let k = 0; k + 1 < line.length; k++) {
+      const [x, z, h] = line[k], [u, v, m] = line[k + 1], y = (T[k] + T[k + 1]) / 2, l = hypot(u - x, v - z), a = (4 * (v - z)) / l, b = (-4 * (u - x)) / l; // prettier-ignore
+      if (max(abs(h - T[k]), abs(m - T[k + 1])) > 0.9) add([[x + a, z + b], [u + a, v + b], [u - a, v - b], [x - a, z - b]].map((p) => p.map((v) => +v.toFixed(1))), y, 7); // prettier-ignore
+    }
+  });
+  // over the highest wall the brook comes out of a cleft in the mountain
+  add(box(STEPS.at(-1), -8, 8, -74, -14), STEPS.at(-1).y + 31.4, 12);
   // the shoulders of the hill on both sides of a high fall: without them its rock would stand there like a plate
   for (const q of STEPS)
     if (q.drop > 3) add(box(q, -q.w * 0.8 - 9, q.w * 0.8 + 9, -30, -9), q.y + q.drop + 0.3, 9 + q.drop * 0.5);

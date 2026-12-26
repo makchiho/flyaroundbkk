@@ -15,6 +15,7 @@ writeFileSync(
   lon: 99.143212,
   lat: 14.367397,
   yaw: 180,
+  level: 116.5, // the land at the foot of the third fall; it must be said, for the terrace over that fall reaches to the origin
   reach: 1600,
   // worked out by pads() of steps.js and clear() of ways.js: when something moves there, print them anew
   // prettier-ignore
