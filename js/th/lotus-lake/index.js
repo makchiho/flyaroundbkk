@@ -8,7 +8,7 @@ import { polygon } from '../kit/outline.js';
 import { WAY } from '../../shade/lotus.js';
 export { place } from './place.js';
 const { min, max, sin, cos, PI, hypot, floor, abs, round } = Math;
-const PINK = 0xe23a86, PALE = 0xf7a3c8, WOOD = 0x8a7258; // prettier-ignore
+const PINK = 0xf2549c, PALE = 0xfbb4d2, WOOD = 0x8a7258; // prettier-ignore
 const LAND = 1.1, PLAZA = 1.5, DECK = 0.75; // prettier-ignore
 const LAMPS = [[-26, -74], [-16, -54], [-14, -32], [-3.5, -12], [24, -96], [-38, -80]]; // prettier-ignore
 // the short piers: x, z of the end on land, length, side
@@ -69,15 +69,15 @@ function path(W) {
 }
 // where the solid flowers stand: a grid 4.6 m wide, shaken; near the way all of it, further off less and less
 function field() {
-  const M = path(WAY).L.filter((_, i) => i % 2 === 0), rows = [], d = 4.6; // prettier-ignore
-  for (let i = -46; i < 62; i++)
-    for (let j = -4; j < 148; j++) {
+  const M = path(WAY).L.filter((_, i) => i % 2 === 0), rows = [], d = 3.1; // prettier-ignore
+  for (let i = -68; i < 92; i++)
+    for (let j = -6; j < 220; j++) {
       const x = (i + dice(i, j) * 0.8) * d, z = (j + dice(i, j, 1) * 0.8) * d; // prettier-ignore
       let e = 1e9;
       for (const [a, b] of M) e = min(e, hypot(a - x, b - z));
-      if (e < 6 || e > 26 || (e > 10 && dice(i, j, 2) > 1.3 - e / 20)) continue;
+      if (e < 4.4 || e > 24 || (e > 8 && dice(i, j, 2) > 1.25 - e / 17)) continue;
       if (hypot(x - 6, (z - 2) * 0.8) < 38) continue; // open water round the piers, as in the shader
-      if (dice(floor(i / 5), floor(j / 5), 3) < 0.14) continue; // a gap here and there
+      if (dice(floor(i / 7), floor(j / 7), 3) < 0.1) continue; // a gap here and there
       rows.push([x, 0.03, z, dice(i, j, 4) * 360, 0.85 + 0.35 * dice(i, j, 5), [0xffffff, 0xffe6f0, 0xffd2e6][floor(dice(i, j, 6) * 3)]]); // prettier-ignore
     }
   return rows;
@@ -112,7 +112,7 @@ function leaf(g) {
 // a flower of radius 1: rings of pointed petals round a yellow heart
 function flower(g) {
   const ring = (n, lean, l, w, c, o) => {
-    g.ink('plain', c, { glow: 0.4 });
+    g.ink('cloth', c, { p: 0, glow: 0.3 }); // the sun shines through petals
     const c1 = cos(lean), s1 = sin(lean); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = ((i + o) / n) * 2 * PI, at = (r, s, y) => [r * sin(a) + s * cos(a), y, r * cos(a) - s * sin(a)]; // prettier-ignore
@@ -123,9 +123,9 @@ function flower(g) {
   };
   if (!g.level) return ring(4, 0.55, 1.2, 0.5, PINK, 0);
   if (!g.fine) return (ring(6, 0.25, 1.1, 0.27, PINK, 0), ring(5, 0.85, 1, 0.24, PALE, 0.5));
-  ring(9, 0.12, 1.12, 0.2, 0xd42e78, 0);
+  ring(9, 0.12, 1.12, 0.2, 0xe8408c, 0);
   ring(8, 0.48, 1.05, 0.2, PINK, 0.5);
-  ring(7, 0.86, 0.95, 0.18, 0xee6aa6, 0.2);
+  ring(7, 0.86, 0.95, 0.18, 0xf77cb2, 0.2);
   ring(5, 1.15, 0.8, 0.15, PALE, 0.6);
   g.ink('plain', 0xf0b428, { glow: 0.4 }).ball(0, 0.18, 0, 0.17, 0.2, 0.17, 7);
 }
@@ -156,7 +156,10 @@ function trip(g, k) {
 }
 // ------------------------------------------------------------ on land ----
 function* spit(P, g) {
-  P.paving(g, [[-46, -76], [-14, -84], [16, -87], [36, -101], [28, -122], [-22, -103]], { mat: 'slabs', y: 0.04, kerb: 0.12 }); // prettier-ignore
+  P.paving(g, [[-46, -76], [-14, -84], [16, -87], [36, -101], [28, -122], [-22, -103]], { mat: 'slabs', lift: 0.06, kerb: 0.12 }); // prettier-ignore
+  yield;
+  // grass over the trodden earth of the spit
+  P.paving(g, [[-13.5, -80], [-44, -72], [-9, 2], [4, -6]], { mat: 'lawn', lift: 0.02 }); // prettier-ignore
   yield;
   P.path(g, [[-24, -84], [-20, -58], [-10, -28], [-3, -3]], 4.6, { mat: 'bricks', smooth: 3, edge: 0.25 }); // prettier-ignore
   yield;
@@ -170,12 +173,25 @@ function* spit(P, g) {
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; // prettier-ignore
       if (FINGERS.some(([u, v]) => abs(v - z) < 2.2 && abs(u - x) < 9)) continue;
-      g.push().move(x, 0.05, z).turn(dice(i, a[0]) * 360).size(0.8 + 0.4 * dice(i, a[1])).ball(0, 0, 0, 0.95, 0.75, 0.8, g.level ? 7 : 4).pop(); // prettier-ignore
+      const big = 0.35 + 0.95 * dice(i, a[1]) ** 2, side = (dice(i, a[0], 4) - 0.5) * 1.5; // prettier-ignore
+      g.push().move(x + side, 0.12 - 0.35 * big, z).turn(dice(i, a[0]) * 360).size(big).ball(0, 0, 0, 1.15, 0.7, 0.75, g.level ? 7 : 4).pop(); // prettier-ignore
+      if (g.level && dice(i, a[0], 5) > 0.45) reeds(g, x + side * 1.6 + (a[0] < 0 && b[0] < 0 ? -0.9 : 0.9), z + 0.6, i);
+      g.ink('rock', 0x9a9284, { q: 0.3 });
     }
   yield;
   for (const [x, z, t] of [[-22.5, -66, 70], [-13.6, -48, -108], [-16.6, -36, 72], [-6.4, -22, -108]]) g.at(x, LAND + 0.04, z, t, 1, (g) => bench(g, 1.8, 'teak')); // prettier-ignore
   for (const [x, z] of LAMPS) g.at(x, z < -76 ? PLAZA : LAND, z, 0, 1, (g) => lampPost(g, 3.4));
   [0xe0457a, 0xf0c030, 0x2a7ab0, 0x3a9a5a].forEach((c, i) => g.at(20 + i * 3.4, PLAZA, -92 - i * 2.2, -30, 1, (g) => flag(g, 5.4, 1.2, [[c, 1]]))); // prettier-ignore
+}
+// a tuft of reeds at the edge of the water
+function reeds(g, x, z, k) {
+  g.ink('plain', [0x6f7d34, 0x82823c, 0x5c7030][k % 3]);
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.4 + k, r = 0.08 + 0.05 * i, h = 0.9 + 0.8 * dice(i, k, 2), l = 0.25 + 0.3 * dice(i, k, 3), u = x + r * cos(a), v = z + r * sin(a), c = cos(a + 1.57) * 0.022, s = sin(a + 1.57) * 0.022; // prettier-ignore
+    const p = [u + cos(a) * l * 0.35, h * 0.6, v + sin(a) * l * 0.35], q = [u + cos(a) * l, h, v + sin(a) * l]; // prettier-ignore
+    g.quad([u - c, -0.3, v - s], [u + c, -0.3, v + s], [p[0] + c, p[1], p[2] + s], [p[0] - c, p[1], p[2] - s]).tri([p[0] - c, p[1], p[2] - s], [p[0] + c, p[1], p[2] + s], q); // prettier-ignore
+    g.quad([p[0] - c, p[1], p[2] - s], [p[0] + c, p[1], p[2] + s], [u + c, -0.3, v + s], [u - c, -0.3, v - s]).tri(q, [p[0] + c, p[1], p[2] + s], [p[0] - c, p[1], p[2] - s]); // prettier-ignore
+  }
 }
 function* piers(g) {
   // the long one from the tip out to the house on the water, short ones where the boats lie
@@ -313,7 +329,7 @@ function* tower(g) {
 function* monument(g) {
   g.push().move(4, PLAZA, -96);
   g.ink('granite', 0xa89c90, { age: 0.25 }).round([[2.9, 0], [2.9, 0.45], [2.6, 0.45], [2.6, 0.3]], g.sides(28, 10)); // prettier-ignore
-  g.ink('glaze', 0x24483a).plate(polygon(2.65, g.sides(28, 10)), 0.33);
+  g.ink('water', 0x24483a).flat(polygon(2.62, g.sides(28, 10)), 0.33);
   g.ink('glaze', 0x3f7038, { age: 0.1 });
   for (let i = 0; i < 5; i++) g.at(1.55 * cos(i * 1.257), 0.37 + 0.03 * i, 1.55 * sin(i * 1.257), i * 80, 0.85, leaf);
   yield;
@@ -333,7 +349,7 @@ function* monument(g) {
   g.pop();
 }
 function name(P, g) {
-  g.push().move(-8, PLAZA, -86.5);
+  g.push().move(15, PLAZA, -90.5).turn(-22);
   g.ink('granite', 0xb8a898, { age: 0.25 }).box(0, 0, 0, 9.6, 0.5, 0.9);
   g.ink('wash', 0xf6eef0, { age: 0.12 }).box(0, 0.5, 0, 9, 1.7, 0.3);
   for (const t of [0, 180]) {

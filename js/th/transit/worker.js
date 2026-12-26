@@ -7,6 +7,9 @@ import { AIRCRAFT } from './planes.js';
 import { readAir } from './air.js';
 import { pieces } from './field.js';
 import { stretch, tie } from './way.js';
+import { GATES, crossing } from './gates.js';
+import { SNACKS } from './snacks.js';
+import { ready, knot } from './grade.js';
 import { STATIC } from './places.js';
 const files = new URL('./data/', import.meta.url);
 const read = (name) =>
@@ -14,8 +17,8 @@ const read = (name) =>
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.arrayBuffer();
   });
-const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT },
-  PLACES = { ...STATIC, pier, slip };
+const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT, ...GATES, ...SNACKS },
+  PLACES = { ...STATIC, pier, slip, crossing };
 let all = null;
 const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
 let fields = null;
@@ -48,6 +51,17 @@ const does = {
       stops: t.stops.map((q) => ({ ...q, station: q.station ? q.station.i : null })),
     }));
     return [{ E, N, s, h, plan }, []];
+  },
+  // heights of the land under a line at its knots, see grade.js
+  async grade({ line, from, to }) {
+    const l = await (await lines()).get(line).load(read),
+      H = await import('../../land/height.js'),
+      out = new Float32Array(to - from);
+    for (let i = from; i < to; i++) {
+      await ready(l, i, H);
+      out[i - from] = knot(l, i, H);
+    }
+    return [out, [out.buffer]];
   },
   async water() {
     const { routes } = JSON.parse(new TextDecoder().decode(await read('water.json')));

@@ -86,3 +86,12 @@ def batches(theme, kind, box, columns, threads=6):
             for t in ex.map(read, jobs[i : i + threads]):
                 if t.num_rows:
                     yield t
+
+
+def counted(theme, kind, box):
+    """About how many there are in a box, without reading any."""
+    w, s, e, n = box
+    out = 0
+    for _, _, gw, gs, ge, gn, rows in groups(theme, kind):
+        out += rows * max(0, min(ge, e) - max(gw, w)) * max(0, min(gn, n) - max(gs, s)) / max((ge - gw) * (gn - gs), 1e-9)
+    return round(out)

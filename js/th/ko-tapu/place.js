@@ -10,6 +10,8 @@ export const place = {
   level: 0, // heights are metres above the sea
   reach: 6000,
   pads: [
+    // no tower of the land's own among ours
+    { x: -45, z: -20, r: 215, y: -6, soft: 40, cap: true },
     { poly: EAST, y: -4, soft: 6, cap: true },
     { poly: WEST, y: -4, soft: 6, cap: true },
     { poly: [[-90, -4], [-70, -9], [-58, -20], [-50, -6], [-47, 24], [-45, 36], [-54, 44], [-62, 52], [-84, 50], [-90, 26], [-84, 14], [-94, 6]], y: 1.7, soft: 22 }, // prettier-ignore

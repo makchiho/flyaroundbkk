@@ -43,7 +43,7 @@ export function build(P) {
   // from the height of the chedi down to the road and the court
   P.part('way', { near: 160, close: 0 }, function* (g) {
     const a = (CH[3] * PI) / 180, p = (z) => [CH[0] + z * sin(a), CH[2] + z * cos(a)], [x, z] = p(33); // prettier-ignore
-    P.paving(g, [[-9, 27.5], [9, 27.5], [9, 33], [-9, 33]].map(([u, v]) => [CH[0] + u * cos(a) + v * sin(a), CH[2] - u * sin(a) + v * cos(a)]), { mat: 'slabs', y: 0.03 }); // prettier-ignore
+    P.paving(g, [[-9, 27.5], [9, 27.5], [9, 33], [-9, 33]].map(([u, v]) => [CH[0] + u * cos(a) + v * sin(a), CH[2] - u * sin(a) + v * cos(a)]), { mat: 'slabs', lift: 0.05 }); // prettier-ignore
     yield;
     P.steps(g, { x, z, turn: CH[3], w: 7, y: CH[1] + 0.03 });
     P.path(g, [p(44), p(52), [-33, 24], [-20.6, 14]], 5, { smooth: 3, edge: 0.3 });

@@ -5,6 +5,7 @@
 import * as files from './sources.js';
 import * as H from './height.js';
 import { field } from './fields.js';
+import { soil } from '../th/pads.js';
 import { built, YARD, VERGE, TRACK, ROAD } from './built.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
@@ -110,7 +111,7 @@ function stage(r, g, b, seed) {
   if (green > 0.1) return 0.45 + 0.25 * clamp((green - 0.1) * 4) + 0.06 * (seed - 0.5);
   if (green > 0.045) return seed < 0.35 ? 0.32 + 0.1 * seed : warm > 0.13 ? 0.78 : 0.5;
   if (warm > 0.16) return seed < 0.4 ? 0.8 : seed < 0.8 ? 0.95 : 0.1;
-  return seed < 0.25 ? 0.25 : seed < 0.5 ? 0.1 : 0.95;
+  return seed < 0.25 ? 0.25 : seed < 0.42 ? 0.1 : seed < 0.55 ? 0.36 : 0.95;
 }
 const memo = new Map();
 function farmed(P, f) {
@@ -156,7 +157,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
         c[q + 2] = 255;
       } else {
         c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
-        c[q + 2] = 255;
+        c[q + 2] = soil(E, N) ? 128 : 255; // 128: a court somebody keeps, no winding footpaths across it
       }
     }
   }

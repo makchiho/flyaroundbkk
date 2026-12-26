@@ -11,9 +11,10 @@
 //                 A rock not wider than one and a third of a tile is one part.
 //   fine          [[x, z, r], ...]: the tiles within r metres of there are cut in four, each with a grain half as large at arm's length
 //   trees         metres between two trees on the crown (0: none), tall: [low, high] metres
+//   hung          metres of the grid on which dripstone under roofs and creepers over edges are looked for (3.2; 0: none)
 //   keep(x, z, y) false where nothing may grow
-import { field, fielding, skin, ledges } from './karst-field.js';
-import { LIME_GLSL, LIME_MAIN } from '../shade/limestone.js';
+import { field, fielding, skin, ledges, edges } from './karst-field.js';
+import { LIME_GLSL, KARST_GLSL, LIME_MAIN } from '../shade/limestone.js';
 export { field };
 // only the page plants trees; the worker that makes the models need not look for places for them
 const smith = typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope;
@@ -60,7 +61,73 @@ export function* karst(P, name, rock) {
     piece(x, z, ceil((x1 - x) / c) * c, ceil((z1 - z) / c) * c, cells);
   } else squares(x0, z0, x1, z1, tile, cells, true);
   if (trees && !smith) yield* grow(P, F, trees, tall, body.seed ?? 1, keep);
+  yield* hang(P, name, F, body.seed ?? 1, rock.hung ?? (P.small ? 5 : 3.2), keep);
   return F;
+}
+// ---- what hangs from it ----
+// a stalactite, its root at 0, one metre long: ribbed, a little bent
+const drop = (k) => (g) => {
+  const n = g.level > 1 ? 9 : g.level ? 5 : 2, r = [0.15, 0.11, 0.2][k]; // prettier-ignore
+  g.ink('rock', ROCK, { p: 0.85, q: 0, age: 0.6 }).base(-9);
+  const rod = (x, z, l, r) =>
+    g.tube(
+      Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n;
+        return [x + 0.05 * t * t * (k - 1), 0.25 - t * (l + 0.25), z + 0.03 * Math.sin(t * 5 + k), r * ((1 - t) ** 0.8 * (1 + 0.16 * Math.sin(t * 19 + k * 2)) + 0.03)];
+      }),
+      7,
+    ); // prettier-ignore
+  rod(0, 0, 1, r);
+  if (!g.level) return;
+  rod(r * 1.5, r * 0.4, 0.55 + 0.12 * k, r * 0.6);
+  rod(-r * 1.2, -r * 0.7, 0.7 - 0.13 * k, r * 0.7);
+  if (g.fine)
+    for (let i = 0; i < 4; i++)
+      rod(r * 2.4 * Math.sin(i * 2.4 + k), r * 2.4 * Math.cos(i * 2.4 + k), 0.2 + 0.09 * ((i * 7 + k) % 4), r * 0.35);
+};
+// a curtain of creepers over an edge, one metre long and wide: strings of leaves in front of each other; outwards is +z
+const vine = (k) => (g) => {
+  const N = g.level > 1 ? 16 : g.level ? 9 : 4, M = g.level > 1 ? 15 : g.level ? 9 : 4, leaf = [0.42, 0.2, 0.125][g.level], h = (a, b) => ((Math.sin(a * 12.9898 + b * 78.233 + k * 3.7) * 43758.5453) % 1 + 1) % 1; // prettier-ignore
+  g.ink('leaf', 0x3a5520, { age: 0 }).base(-9);
+  for (let i = 0; i < N; i++) {
+    const x = ((i + 0.5) / N - 0.5) * 1.05 + 0.05 * (h(i, 1) - 0.5), l = 0.3 + 0.7 * h(i, 2) * (1 - 1.6 * x * x), z = 0.16 * h(i, 3); // prettier-ignore
+    for (let j = 0; j < M; j++) {
+      const t = (j + h(i, j)) / M, y = 0.12 - t * (l + 0.12), s = leaf * (0.7 + 0.6 * h(j, i)) * (1.15 - 0.55 * t), a = (h(i + 5, j) - 0.5) * 2.2, c = Math.cos(a) * s, d = Math.sin(a) * s, X = x + 0.05 * (h(j, i + 9) - 0.5), Z = z + 0.14 * Math.sin(Math.min(1, t * 4) * 1.57) + 0.05 * h(i, j + 3); // prettier-ignore
+      // a leaf hangs with its tip down and stands off at the stem
+      g.tri([X - c * 0.5, y, Z - d * 0.5], [X + c * 0.1, y - s * 1.25, Z + 0.35 * s], [X + c * 0.5, y + s * 0.15, Z + d * 0.5], {
+        ao: 0.55 + 0.45 * h(i, j + 7),
+      });
+    }
+  }
+};
+function* hang(P, name, F, seed, every, keep = () => true) {
+  const S = [[], [], []], V = [[], []]; // prettier-ignore
+  // the worker makes only the models, it need not know where they hang
+  if (every && !smith) {
+    const { roofs, lips } = yield* edges(F, every, seed);
+    let s = seed * 3571 + 5;
+    const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
+    for (const [x, y, z, air] of roofs)
+      for (let i = 0, n = 2 + 3 * dice(); i < n; i++) {
+        const l = Math.min(air * 0.5, 0.5 + 3.4 * dice() ** 2.2), w = l ** 0.72 * (0.8 + 0.5 * dice()), X = x + (dice() - 0.5) * every * 0.9, Z = z + (dice() - 0.5) * every * 0.9, r = dice(); // prettier-ignore
+        // where the roof is a little higher or lower there
+        let Y = y;
+        for (let t = 0; t < 8 && F.f(X, Y, Z) > 0; t++) Y -= 0.3;
+        for (let t = 0; t < 8 && F.f(X, Y + 0.3, Z) < 0; t++) Y += 0.3;
+        if (F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y)) continue;
+        S[floor(r * 3)].push([X, Y + 0.3, Z, r * 3600, [w, l, w]]);
+      }
+    for (const [x, y, z, turn, air] of lips) {
+      if (!keep(x, z, y)) continue;
+      const r = dice();
+      if (r < 0.72) V[r < 0.36 ? 0 : 1].push([x, y + 0.1, z, turn + (dice() - 0.5) * 30, [2.2 + 2.2 * dice(), Math.min(air * 0.7, 1.6 + 5 * dice() ** 2), 2.4]]); // prettier-ignore
+      // a tree that has found hold right at the edge
+      if (dice() < 0.3)
+        P.tree(dice() < 0.25 ? 'coconut' : 'mango', x, z, 1.6 + 2.8 * dice(), { y: y - 0.5, turn: dice() * 360, lamp: 0 });
+    }
+  }
+  S.forEach((rows, k) => P.copies(`${name} drip ${k}`, { near: 45, close: 12, far: 420 }, drop(k), rows));
+  V.forEach((rows, k) => P.copies(`${name} vines ${k}`, { near: 40, close: 12, far: 600 }, vine(k), rows));
 }
 /** Many small rocks as one part of the place: [rock, ...]. -> their bodies */
 export function* rocks(P, name, list, { near = 260, close = 30, cells = [3, 1.2, 0.6], colour, green, age } = {}) {
@@ -93,10 +160,15 @@ export function* grow(P, F, every, [low, high], seed = 1, keep = () => true) {
     }
     if (level > 0.55 && d > 3)
       P.tree(CROWN[floor(r * CROWN.length)], x, z, low + (high - low) * h * h, { y: y - 0.4, turn: (r * 3600) % 360, lamp: 0 });
-    else P.tree('shrub', x, z, 1.4 + 2.6 * h, { y: y - 0.35, turn: (r * 3600) % 360, lamp: 0 });
+    else
+      P.tree(r < 0.12 ? 'coconut' : r < 0.2 ? 'bamboo' : 'mango', x, z, 1.4 + 2.8 * h, {
+        y: y - 0.35,
+        turn: (r * 3600) % 360,
+        lamp: 0,
+      });
   }
 }
 /** Real limestone for the material `rock` of this place. Call it before anything else in build(P) */
 export function stone(P) {
-  P.skin?.({ glsl: LIME_GLSL, main: LIME_MAIN });
+  P.skin?.({ glsl: LIME_GLSL + KARST_GLSL, main: LIME_MAIN, uniforms: ({ karst }) => ({ tKarst: karst(P.small) }) });
 }

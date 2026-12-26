@@ -1,5 +1,7 @@
 // The places modelled by hand, the elevated railway and the walkways as something to stand on: every drawn shape passes by here before its
 // corners go to the graphics card (hooks.shape in js/engine.js) and is read by soup.js, a slice at a time.
+import { list } from '../th/list.js';
+import { site } from '../th/site.js';
 import { hooks, jobs, later } from '../hooks.js';
 import { O, home } from '../land/frame.js';
 import * as solid from './solid.js';
@@ -108,6 +110,18 @@ function soon(steps, then) {
 for (const foot of [arun, palace, pho].flat()) {
   const [X, Y] = [0, 1].map((k) => foot.map((p) => p[k]));
   solid.holy.push([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
+}
+// and of the temples of the country, as far as what they level and clear reaches
+for (const p of list) {
+  if (!/\b(Wat|Phra That|Pathom Chedi|chedis|Buddha|Phanom Rung|Phimai|Prang|Sanctuary)\b/.test(p.name)) continue;
+  const at = site(p),
+    all = [...(p.pads || []), ...(p.clear || []).map((c) => ({ poly: c.poly || c }))].flatMap(
+      ({ poly, x = 0, z = 0, r, w = 2 * r, d = 2 * r }) =>
+        poly ? poly : [-1, 1].flatMap((i) => [-1, 1].map((j) => [x + (i * w) / 2, z + (j * d) / 2])),
+    ),
+    P = all.map(([x, z]) => at.toCountry(x, z)),
+    [X, Y] = [0, 1].map((k) => P.map((q) => q[k]));
+  if (P.length) solid.holy.push([Math.min(...X), -Math.max(...Y), Math.max(...X), -Math.min(...Y)]);
 }
 // Copies of one model in a place made by hand: columns, statues, stalls, small chedis
 let sets = 0;

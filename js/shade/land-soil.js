@@ -18,7 +18,7 @@ float pathway(vec2 q) {
 float clumps(vec4 n1, vec4 n2) { return clamp(n1.r * 1.5 + n2.g * .6 - .55, 0., 1.); }
 // what a sward looks like from so far that blades run together: colour, and in w how much of the ground it hides
 vec4 sward(float k, float stage, float clump, vec3 tint) {
-  vec3 g = vec3(.135, .165, .048), straw = vec3(.36, .29, .14);
+  vec3 g = vec3(.125, .172, .030), straw = vec3(.36, .28, .105);
   float w = clamp(.45 + clump, 0., 1.), own = .35;
   if (k == 2.) g = mix(g, straw, .45);
   else if (k == 3.) g = mix(g, straw, clamp(clump * 1.6 - .35, 0., .7));
@@ -84,7 +84,7 @@ Soil soilOf(float k, float stage, vec3 tint) {
   else if (k == 11.) s = Soil(MUD, LEAVES, .3, .1, vec3(.085, .072, .052), vec3(.11, .07, .038));
   else if (k == 12.) s = Soil(GRASS, LEAVES, .45, .3, vec3(.12, .13, .04), vec3(.17, .10, .05));
   else if (k == 13.) s = Soil(STONE, KARST, .5, .3, vec3(.26, .25, .22), vec3(.23, .22, .20));
-  else if (k == 14.) s = Soil(LEAVES, LATERITE, .4, .1, vec3(.20, .115, .055), uEarth * .8);
+  else if (k == 14.) s = Soil(LEAVES, GRASS, .42, .1, vec3(.27, .155, .070), vec3(.12, .15, .035));
   else if (k == 15.) s = Soil(GRASS, LEAVES, .4, .2, vec3(.10, .115, .035), vec3(.13, .085, .045));
   else if (k == 16.) s = Soil(SAND, GRASS, .5, .3, vec3(.42, .34, .23), vec3(.13, .14, .045));
   // the picture's colour, as bright as the ground's own, so that what is dark from above only because trees stand there stays light below

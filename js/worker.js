@@ -8,6 +8,7 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { typify, purpose } from './th/houses/rules.js';
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
+import { Houses, between } from './soi.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -260,6 +261,7 @@ const fin = (q, X) => ({
 
 // Lamps of one street, in step with the pools of light in shade/road.js and with the posts and poles of mod/citystreets.js:
 // tall lamps on both sides of a class 3 road every 32 m, tubes on the power poles, which stand on one side only, every other 26 m elsewhere.
+let off = () => false; // on the track of a railway
 function street(L, x0, y0, out) {
   const tall = L.c < 3.5,
     sp = tall ? 32 : 26,
@@ -281,7 +283,7 @@ function street(L, x0, y0, out) {
         u = lit * Math.max(hw - (tall ? 2.2 : 1.2), 0.5);
       const lx = x0 + L.x[i - 1] + dx * t - (dy / l) * u,
         ly = y0 + L.y[i - 1] + dy * t + (dx / l) * u;
-      if ((!tall && (lit !== side || cleared(lx, ly))) || paved(lx, ly)) continue;
+      if ((!tall && (lit !== side || cleared(lx, ly) || off(lx, ly))) || paved(lx, ly)) continue;
       out.push(lx, y + (L.g ? L.g[i - 1] + (L.g[i] - L.g[i - 1]) * t : 0), -ly, k);
     }
     d += l;
@@ -400,11 +402,19 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
 
 // ---- tiles outside Bangkok: the same tables, on ground that has a height ----
 // What only they need is fetched with the first of them
-let wilds = null;
+let wilds = null,
+  tracks = null;
 const wild = () =>
-  (wilds ??= Promise.all([import('./land/mapfiles.js'), import('./land/height.js'), import('./th/pads.js')]).then(async (m) => {
+  (wilds ??= Promise.all([
+    import('./land/mapfiles.js'),
+    import('./land/height.js'),
+    import('./th/pads.js'),
+    import('./th/transit/clear.js'),
+    import('./th/transit/crosses.js'),
+  ]).then(async (m) => {
     await m[0].mapIndex(new URL('../' + CITY.country + 'map/', import.meta.url).href);
-    return Object.assign({}, ...m);
+    const [rails, { pins }] = m.splice(3); // it too has a need(): what tracks, stations and airfields keep free
+    return Object.assign({}, ...m, { rails, pins });
   }));
 // the far view of a frame, see js/distance.js and js/horizon.js
 async function beyond({ id, beyond: [X, Z] }) {
@@ -419,11 +429,40 @@ async function beyond({ id, beyond: [X, Z] }) {
     self.postMessage({ id, err: String(err) });
   }
 }
+// the houses of a tile, by which small streets find their way (js/soi.js); metres from the south-west corner of the tile
+function standing(T) {
+  const all = new Houses();
+  let b = 0,
+    p = 0,
+    r = 0,
+    v = 0;
+  for (let k = 0; k < 16; k++) {
+    const [a0, a1, a2, np] = T.c[k],
+      x0 = (k % 4) * S,
+      y0 = (k >> 2) * S;
+    for (let i = 0; i < a0 + a1 + a2; i++, b++)
+      all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
+    for (let i = 0; i < np; i++, p++) {
+      for (let q = 0; q < T.pr[p]; q++) {
+        const ring = [];
+        for (let j = T.pn[r++]; j > 0; j--, v++) ring.push([x0 + S / 2 + T.px[v] / 20, y0 + S / 2 + T.py[v] / 20]);
+        if (!q) all.ring(ring); // courtyards are left out: no street leads into one
+      }
+    }
+  }
+  return all;
+}
+const soi = (L, houses, k) => {
+  if (L.c !== 5 || L.h || L.x.length < 2) return L;
+  const to = between(L, houses, ((k % 4) + 0.5) * S, ((k >> 2) + 0.5) * S);
+  return to === L ? L : { ...to, ...worth(to, 0.12, 1) };
+};
 const UNLIT = 128; // a road without lamps
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
-function lanes(T, tx, ty, W) {
+function lanes(T, tx, ty, W, pins) {
   const cells = [],
-    towns = crowd(T);
+    towns = crowd(T),
+    houses = standing(T);
   let ri = 0,
     rv = 0,
     rh = 0;
@@ -443,14 +482,15 @@ function lanes(T, tx, ty, W) {
         if (h) h[j] = T.rh[rh++] / 4;
       }
       if (m < 2 || f & TUNNEL) continue;
+      if (ours({ x, y, h, c: T.rc[ri] }, ox, oy, W.rails)) continue;
       const name = T.rq[ri] ? T.names[T.rq[ri] - 1] : null; // [English, Thai, number], for the signs along it
-      L.push(...gaps({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, W));
+      L.push(...gaps(soi({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, houses, k), W));
     }
     cells.push(L);
   }
   const west = GX + tx * 5000,
     south = GY + ty * 5000;
-  beds(cells.flat(), { at: W.even || W.at, water: W.water, box: [west, south, west + 5000, south + 5000] });
+  beds(cells.flat(), { at: W.even || W.at, water: W.water, box: [west, south, west + 5000, south + 5000], pins });
   return cells.map((L) =>
     L.flatMap((l) => (l.h || l.c > 6.5 ? [l] : lit(l, towns, west, south))).map((l) => ({
       ...l,
@@ -459,9 +499,28 @@ function lanes(T, tx, ty, W) {
     })),
   );
 }
+// a railway that js/th/transit lays itself, with trains on it: the map's own flat one gives way
+function ours(L, ox, oy, rails) {
+  if (L.c < 8 || L.h) return false;
+  let n = 0,
+    on = 0;
+  for (let i = 1; i < L.x.length; i++) {
+    const m = Math.ceil(Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]) / 12) || 1;
+    for (let k = 0; k <= m; k++, n++)
+      on += !rails.free(
+        ox + L.x[i - 1] + ((L.x[i] - L.x[i - 1]) * k) / m,
+        oy + L.y[i - 1] + ((L.y[i] - L.y[i - 1]) * k) / m,
+        'wall',
+      );
+  }
+  return on > n * 0.6;
+}
 // where a place made by hand brings its own roads the map's stop
-function gaps(L, { kept }) {
-  const ok = Array.from(L.x, (x, i) => !kept || kept(L.ox + x, L.oy + L.y[i], 'road'));
+function gaps(L, { kept, rails }) {
+  const ok = Array.from(
+    L.x,
+    (x, i) => (!kept || kept(L.ox + x, L.oy + L.y[i], 'road')) && rails.free(L.ox + x, L.oy + L.y[i], 'road'),
+  );
   if (ok.every((q) => q)) return [L];
   const out = [];
   for (let a = 0; a < ok.length; a++) {
@@ -547,18 +606,36 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
-      let hero, roads;
+      let hero, roads, houses;
       if (W) {
-        await W.need(west - 80, south - 80, west + 5080, south + 5080);
-        const gone = (x, y, what) => !!W.kept && !W.kept(x, y, what); // where a place made by hand stands
+        const span = [west - 80, south - 80, west + 5080, south + 5080];
+        await Promise.all([W.need(...span), W.rails.need(...span).catch((e) => console.warn('tracks', e))]);
+        const gone = (x, y, what) => (!!W.kept && !W.kept(x, y, what)) || !W.rails.free(x, y, what); // where a place made by hand or a railway is
         hero = {
           at: (x, y, tree) => gone(x, y, tree === 0 ? 'tree' : 'house'),
-          ring: (p) => gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house'),
+          ring: (p) =>
+            gone(p.reduce((n, q) => n + q[0], 0) / p.length, p.reduce((n, q) => n + q[1], 0) / p.length, 'house') ||
+            p.some((q) => !W.rails.free(q[0], q[1], 'wall')),
+          // no corner of a house may stand on the rails either
+          box: (x, y, l, w, a) => !W.rails.room(x, y, l, w, a),
         };
-        roads = lanes(T, tx, ty, W);
+        // where they cross a railway they come up to its rails
+        const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
+        roads = lanes(T, tx, ty, W, pins);
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
+        houses = standing(T);
+        // and nothing of the city stands on the ground lines of the railway (js/th/transit)
+        const rails = await (tracks ??= import('./th/transit/clear.js'));
+        await rails.need(west, south, west + 5000, south + 5000).catch((e) => console.warn('tracks', e));
+        const made = hero;
+        hero = {
+          at: (x, y, tree) => made.at(x, y, tree) || (tree === 0 && !rails.free(x, y, 'tree')),
+          ring: (p) => made.ring(p) || p.some((q) => !rails.free(q[0], q[1], 'wall')),
+          box: (x, y, l, w, a) => !rails.room(x, y, l, w, a, 'wall'),
+        };
+        off = (x, y) => !rails.free(x, y, 'wall');
       }
       let b = 0,
         pi = 0,
@@ -575,7 +652,16 @@ if (self.name !== 'static')
           oy = GY + (ty * 4 + (k >> 2)) * S,
           keep = [[], [], []];
         for (let i = 0; i < a0 + a1 + a2; i++)
-          if (!hero.at(ox + (T.bx[b + i] * S) / 65535, oy + (T.by[b + i] * S) / 65535))
+          if (
+            !hero.at(ox + (T.bx[b + i] * S) / 65535, oy + (T.by[b + i] * S) / 65535) &&
+            !hero.box?.(
+              ox + (T.bx[b + i] * S) / 65535,
+              oy + (T.by[b + i] * S) / 65535,
+              T.bl[b + i] / 50,
+              T.bw[b + i] / 50,
+              (T.ba[b + i] / 65535) * Math.PI,
+            )
+          )
             keep[i < a0 ? 0 : i < a0 + a1 ? 1 : 2].push(b + i);
         const [n0, n1, n2] = keep.map((q) => q.length),
           J = keep.flat(),
@@ -781,9 +867,10 @@ if (self.name !== 'static')
               y[j] = T.ry[rv] / 10;
               if (el) h[j] = T.rh[rh++] / 4;
             }
-            const line = { x, y, h, w: T.rw[ri] / 10, c, f };
+            const line = soi({ x, y, h, w: T.rw[ri] / 10, c, f }, houses, k);
             const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
               oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
+            if (ours(line, ox, oy, await tracks)) continue;
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
             if (c > 2 && c < 7 && !el) street(line, midX, midY, lit);
             for (const L of outside(line, ox, oy)) {

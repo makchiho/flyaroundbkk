@@ -1,9 +1,14 @@
 // How the small things along the road look: one vertex shader that reads packed models (form.js) out of a texture, and one skin with a
 // material for each kind of stuff, made to hold at arm's length. No derivative and no plain texture2D() inside a branch (Windows).
 import { BLOCK_GLSL } from './blocks.js';
+import { FREE, LOOSE } from './form.js';
+import { WIND_GLSL } from '../../shade/wind.js';
 export const WIDE = 2048; // corners in a row of the vertex texture
-export const PILE_VS = `
+export const PILE_VS =
+  WIND_GLSL +
+  `
 precision highp usampler2D;
+uniform float uTime;
 uniform usampler2D tVerts;
 uniform vec3 uCam;
 attribute vec4 iA, iB, iC, iD;  // x y z yaw ; size x y z, kind ; colour, seed ; slope along and across, or lean ; first corner ; shrink
@@ -22,9 +27,17 @@ void main() {
   vec3 n = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y);
   if (n.y < 0.) n.xz = (1. - abs(n.zx)) * vec2(n.x < 0. ? -1. : 1., n.z < 0. ? -1. : 1.);
   float m = float((t.z >> 16) & 63u);
-  vS = vec2(float((t.z >> 22) & 31u) / 31., float(t.z >> 27) / 31.);
+  uint so = (t.z >> 22) & 31u;
+  vS = vec2(float(so) / 31., float(t.z >> 27) / 31.);
+  float loose = 0.;
+  if (m > ${FREE - 0.5}) {
+    loose = float(so & 3u) / 3.;
+    vS.x = float(so >> 2) / 7.;
+    int i = int(m) - ${FREE};
+    m = ${LOOSE.map((k, i) => (i < LOOSE.length - 1 ? `i == ${i} ? ${k}. : ` : k + '.')).join('')};
+  }
   vS.y *= vS.y * 4.;
-  vW = m > 31.5 ? vec2(float(t.w & 65535u), float(t.w >> 16)) / 65535. : vec2(float(s16(t.w)), float(int(t.w) >> 16)) * .001;
+  vW = m > 31.5 && m < 43.5 ? vec2(float(t.w & 65535u), float(t.w >> 16)) / 65535. : vec2(float(s16(t.w)), float(int(t.w) >> 16)) * .001;
   vC = ink == 65535u ? iC.rgb : pow(vec3(float(ink >> 11) / 31., float((ink >> 5) & 63u) / 63., float(ink & 31u) / 31.), vec3(2.2));
   vM = vec3(m, iB.w, iC.w);
   vec3 z = abs(iB.xyz) * iD.w;
@@ -36,6 +49,17 @@ void main() {
   else p.y += p.x * iD.x + p.z * iD.y;       // what lies follows the ground, posts stay upright
   vP = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + iA.xyz;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
+  if (loose > 0.) {
+    // a wave runs out to the loose end; what blows hard also streams away downwind
+    vec2 w = windAt(vP.xz);
+    float s = length(w), k = min(s / 11., 1.);
+    vec2 to = w / max(s, .01);
+    float f = uTime * (2.1 + .32 * s) + dot(vP.xz, vec2(1.9, 1.4)) + iC.w * 40. - loose * 2.2;
+    float a = (m == 6. ? .012 + .07 * k : .02 + .17 * k) * loose * loose;
+    vP.xz += to * a * (.45 + .55 * sin(f)) + vec2(-to.y, to.x) * a * .5 * sin(f * 1.63 + 1.3);
+    vP.y += a * .3 * sin(f * 1.31 + .6);
+    vN = normalize(vN + vec3(to.x, 0., to.y) * .5 * k * loose * cos(f));
+  }
   vec4 v = viewMatrix * vec4(vP, 1.);
   if (p.y < .08 && iB.y > 0.) v.xyz *= .993;   // what lies on the road is drawn a little nearer, as the road itself is
   gl_Position = projectionMatrix * v;
@@ -79,7 +103,7 @@ void main() {
   B = bl > 1e-9 ? B / bl * sign(det) : vec3(0., 0., 1.);
   // print
   float block = vM.x - 33.;
-  vec3 at = m > 32 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
+  vec3 at = m > 32 && m < 44 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
   vec3 ink = texture2D(tInk, at.xy).rgb, named = texture2D(tNames, at.xy).rgb;
   vec2 u = vW + vec2(vM.z * 7.3, vM.z * 3.1);
   float ro = .6, me = 0., f0 = .04, sky = mix(.18, 1., vS.x), own = vS.y, near = 1. - smoothstep(9., 34., d), bump = 0., high = P.y;
@@ -295,6 +319,20 @@ void main() {
     ro = .20 + .16 * dirt;
     f0 = .055;
     G = (n.rg - .5) * .03;
+  } else if (m == 44) {
+    // grease, slops, soot: thickest in the middle, eaten away at the rim
+    float r = length(vW), t = smoothstep(1., .25, r + (n.g - .5) * .9 + (g.g - .5) * .35);
+    if (t * .56 * smoothstep(70., 30., d) < ign() * .98 + .01) discard;
+    a *= .6 + .7 * g.r;
+    ro = mix(.85, .38, smoothstep(.55, .8, n.b + t * .2));
+    sky = 1.;
+  } else if (m == 45) {
+    float r = length(vW), t = smoothstep(1., .86, r + (n.g - .5) * .8);
+    if (t < ign() * .98 + .01) discard;
+    a *= .5;
+    ro = .05;
+    f0 = .03;
+    sky = 1.;
   } else if (m == 31) {
     a *= .5;
     ro = .95;

@@ -74,6 +74,15 @@ solid.holy.pop();
 at(1.7, 30);
 news = go(2, { jump: true });
 assert(news.includes('jump') && b.y === 0 && b.mode === 'foot', 'but not three');
+// at a run a parapet costs no speed, and one leaps straight off it
+at(-2, 10);
+for (let k = 0, pressed = 0; k < 90 && b.x < X + 4.5; k++) {
+  const jump = (!pressed && b.x > X + 1.2) || (pressed === 1 && b.mode === 'climb' && b.time > 0.15);
+  if (jump) pressed++;
+  const n = walk.step(dt, { move: [0, 1], run: true, jump }, Math.PI / 2);
+  if (n.includes('jump')) news = ['leaps', b.speed];
+}
+assert(news[0] === 'leaps' && news[1] > 5, 'leaps off a parapet at speed ' + news);
 // a jump is half a metre high
 at(0, 60);
 walk.step(dt, { move: [0, 0], jump: true }, 0);

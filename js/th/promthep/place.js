@@ -12,6 +12,10 @@ export const place = {
     { x: -0.5, z: -25.6, r: 12.4, y: -4.4, soft: 4 },
     { x: 37, z: 48, w: 24, d: 15, turn: 0, y: 7.6, soft: 4 },
     { poly: [[-16, 62], [-18, 78], [-11, 92], [2, 98], [16, 97], [27, 90], [30, 80], [19, 72], [2, 66]], y: 15.7, soft: 5 },
+    // the height model has 30 m between its points and ends the cape in a wall like a sawn plank: let it come down to the rocks as it does
+    { poly: [[-146, 205], [-144, 285], [-172, 298], [-214, 316], [-238, 345], [-254, 372], [-272, 398], [-288, 418], [-420, 418], [-420, 205]], y: -35, soft: 34, cap: true },
+    { poly: [[30, 214], [-36, 212], [-50, 246], [-64, 268], [-82, 295], [-101, 318], [-113, 345], [-136, 372], [-166, 396], [-200, 420], [-100, 480], [30, 480]], y: -38, soft: 44, cap: true },
+    { poly: [[-300, 412], [-262, 440], [-214, 424], [-190, 500], [-340, 500]], y: -38.6, soft: 88, cap: true },
   ],
   // prettier-ignore
   clear: [
@@ -20,6 +24,30 @@ export const place = {
     [[-18, 60], [-20, 78], [-12, 95], [2, 101], [18, 100], [30, 92], [33, 80], [19, 69], [2, 62]],
     [[-13, -26], [-9, -36], [0, -39], [9, -35], [12, -26], [9, -16], [0, -12], [-10, -16]],
     [[17, -30], [44, -44], [48, -36], [21, -22]],
+    { poly: [[-150, -70], [-34, -56], [-20, -10], [-16, 60], [30, 78], [52, 96], [66, 150], [60, 215], [-40, 262], [-90, 330], [-200, 450], [-300, 460], [-300, 380], [-170, 250], [-150, 100]], grass: true },
+  ],
+  // the back and the western side of the cape are grass, where the map has woods: from the wall one looks over it to the sea
+  ground: [
+    {
+      kind: 3,
+      poly: [
+        [-150, -70],
+        [-34, -56],
+        [-20, -10],
+        [-16, 60],
+        [30, 78],
+        [52, 96],
+        [66, 150],
+        [60, 215],
+        [-40, 262],
+        [-90, 330],
+        [-200, 450],
+        [-300, 460],
+        [-300, 380],
+        [-170, 250],
+        [-150, 100],
+      ],
+    },
   ],
   about:
     'The southern end of Phuket, where people gather in the evening to see the sun go down behind the islands. A path runs down through grass and sugar palms to the last rocks, and a white lighthouse looks out from the hill.',
