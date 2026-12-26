@@ -273,7 +273,8 @@ function words(now) {
     const s = n.step,
       last = s.kind === 'arrive',
       soon = n.to < 1200 || last,
-      name = own(s.name) || own(s.ref);
+      to = own(s.name) || own(s.ref),
+      name = to === own(hud.place.road) ? '' : to; // on the same road: which way is enough
     S.turn(
       soon ? s.kind : 'straight',
       metres(last ? n.left : n.to),
