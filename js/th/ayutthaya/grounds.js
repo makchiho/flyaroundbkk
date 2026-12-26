@@ -28,7 +28,7 @@ export function* hallRuin(
   }
   old(g, ...ink);
   g.push().move(0, floor - 0.08, 0);
-  const X = iw / 2, Z = il / 2, o = { low, wear: 0.08, cell: 0.9 }; // prettier-ignore
+  const X = iw / 2, Z = il / 2, o = { low, wear: 0.08, cell: g.level ? 0.9 : 1.5 }; // prettier-ignore
   // slits between the piers let in light instead of windows
   const slits = (n) => (windows ? Array.from({ length: n }, (_, i) => [-n * 1.4 + i * 2.8 + 1.2, -n * 1.4 + i * 2.8 + 1.6, 0.9]) : []); // prettier-ignore
   yield* wallLine(g, [[-X, Z], [X, Z]], wall * lerp(0.7, 1.3, r()), thick, { seed: seed + 1, ...o, gaps }); // prettier-ignore
@@ -40,15 +40,17 @@ export function* hallRuin(
     for (let i = 0; i < n; i++)
       for (const s of [-1, 1]) {
         if (r() < 0.2) continue;
-        old(g, 0.1 + 0.5 * r(), 0.35);
+        const share = 0.1 + 0.5 * r(), lean = (r() - 0.5) * 5, h = 0.3 + columns * r() ** 2.6; // prettier-ignore
+        if (!g.level && h < 2) continue; // from afar stumps are lost in the grass
+        old(g, share, 0.35);
         g.push()
           .move(s * x, 0, Z - 2.6 - i * every)
-          .roll((r() - 0.5) * 5);
-        yield* wornColumn(g, R, 0.3 + columns * r() ** 2.6, { seed: seed + i * 2 + s, sides });
+          .roll(lean);
+        yield* wornColumn(g, R, h, { seed: seed + i * 2 + s, sides });
         g.pop();
       }
   }
-  if (altar) {
+  if (altar && (g.level || img > 2)) {
     const aw = w * 0.36, ad = min(4.4, l * 0.12), ah = 0.7 + 0.5 * r(); // prettier-ignore
     old(g, 0.28, 0.35);
     g.push().move(0, 0, -Z + ad * 0.5 + 1.6);
@@ -78,7 +80,7 @@ export const enclosure = (
       const cut = open.map(([x, z]) => [(x - a[0]) * u[0] + (z - a[1]) * u[1], abs((z - a[1]) * u[0] - (x - a[0]) * u[1])]).filter(([t, d]) => d < 1 && t > 0.1 - w && t < len + w - 0.1).sort((p, q) => p[0] - q[0]); // prettier-ignore
       for (const [t] of [...cut, [len + w]]) {
         const e = min(len, t - w);
-        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: 1 }); // prettier-ignore
+        if (e - from > 0.6) yield* wallLine(g, [[a[0] + u[0] * from, a[1] + u[1] * from], [a[0] + u[0] * e, a[1] + u[1] * e]], h, thick, { seed: seed + i * 5, low, cell: g.level ? 1 : 1.7 }); // prettier-ignore
         from = max(0, t + w);
       }
     }

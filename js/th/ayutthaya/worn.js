@@ -54,9 +54,10 @@ function thin(P, e) {
  *  holes: share of the face from which the outer bricks have gone, bite: how deep
  *  top: height at which it broke off: a number or (x, z) => height; heart: height of the middle of the broken top, a number or (x, z) => height, core: (x, z) => the point the
  *  broken top runs up to (the middle; for a wall its centre line); lid: false leaves it open
+ *  even: the top keeps the height of its rim (walls), small: too narrow for rubble in the middle (columns)
  *  cell: metres between corners at 20 m; plaster: 0..1 or (x, y, z) => 0..1 for the share of stucco left */
 export function* worn(g, plan, prof, o = {}) {
-  const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72 } = o; // prettier-ignore
+  const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72, even = false, small = false } = o; // prettier-ignore
   if (area(plan) > 0) plan = [...plan].reverse(); // from left to right as seen from outside
   const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.62][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
   // ---- columns of corners round the plan ----
@@ -78,7 +79,7 @@ export function* worn(g, plan, prof, o = {}) {
     } else c.out = c.n;
   // ---- rows of corners from below upwards, up to where it broke off ----
   let R = prof.map((p) => [p[0], p[1], p[2] ?? 1]);
-  if (lv === 0) R = thin(R, 0.26 / g.scale / (size ? big * 0.25 + 0.75 : 1));
+  if (lv < 2) R = thin(R, (lv ? 0.03 : 0.34) / g.scale / (size ? big * 0.25 + 0.75 : 1));
   let cut = null;
   if (top !== undefined) {
     // the height goes with the stretch between two corners, so that the break has upright steps like brickwork: the corner is there twice
@@ -110,7 +111,7 @@ export function* worn(g, plan, prof, o = {}) {
   });
   const K = rows.length - 1; // the last row that is a face; above it the broken top
   const mid = core || (() => [0, 0]),
-    capRows = lid && (cut || rows[K][0] * (size ? 1 : 0) + (size ? 0 : 1) > 1e-3) ? (lv ? 4 : 1) : 0,
+    capRows = lid && (cut || rows[K][0] * (size ? 1 : 0) + (size ? 0 : 1) > 1e-3) ? (cut && lv && !even && !small ? 4 : 1) : 0,
     C = cols.length,
     G = [],
     A = [],
@@ -168,18 +169,21 @@ export function* worn(g, plan, prof, o = {}) {
     A.push(sky);
     if (r % 6 === 5) yield;
   }
-  // further in, the broken top no longer follows every single brick of the rim
-  const calm = cut && cols.map((_, i) => { let q = 0; for (let j = -4; j <= 4; j++) q += G[K][(i + j + 2 * C) % C][1]; return q / 9; }); // prettier-ignore
+  // the broken top: a wall as thick as an arm is long keeps the height of its rim, behind it the brick has fallen in; there it no longer follows every tooth of the rim
+  const deep = cut && cols.map((_, i) => { let q = 1e9; for (let j = -3; j <= 3; j++) q = min(q, G[K][(i + j + 2 * C) % C][1]); return q; }), calm = cut && cols.map((_, i) => { let q = 0; for (let j = -5; j <= 5; j++) q += deep[(i + j + 2 * C) % C]; return q / 11 - 0.15; }), high = (a, b) => (typeof heart === 'function' ? heart(a, b) : heart); // prettier-ignore
   for (let k = 1; k <= capRows; k++) {
-    const t = k / capRows;
     G.push(
       G[K].map(([x, y, z], c) => {
-        const [a, b] = mid(cols[c].x, cols[c].z), X = lerp(x, a, t), Z = lerp(z, b, t); // prettier-ignore
-        const Y = lerp(cut ? calm[c] : y, typeof heart === 'function' ? heart(a, b) : heart, bump(0, 1, t)) + (cut && t < 1 ? (noise(X * 0.55, 2, Z * 0.55, seed + 8) - 0.6) * min(0.7, wear * 6) : 0); // prettier-ignore
-        return [X, cut ? round(Y / 0.22) * 0.22 : Y, Z];
+        const [a, b] = mid(cols[c].x, cols[c].z), l = hypot(a - x, b - z) || 1, rim = min(0.4, (0.35 + 0.6 * noise(x * 0.5, 4, z * 0.5, seed)) / l), t = capRows === 1 ? 1 : [0, rim, rim + min(0.08, 0.25 / l), 0.62, 1][k], X = lerp(x, a, t), Z = lerp(z, b, t); // prettier-ignore
+        if (!cut) return [X, lerp(y, high(a, b), t), Z];
+        if (even || (capRows > 1 && k === 1)) return [X, y - 0.03, Z];
+        const Y =
+          lerp(calm[c], high(a, b), bump(0, 0.8, t)) +
+          (t < 1 ? (noise(X * 0.55, 2, Z * 0.55, seed + 8) - 0.6) * min(0.7, wear * 6) : 0);
+        return [X, Y, Z];
       }),
     );
-    A.push(cols.map(() => 1));
+    A.push(cols.map(() => (cut && k > 1 ? 0.8 : 1)));
   }
   // ---- faces, shaded round where they bend a little and sharp where they break ----
   const rowsAll = G.length,
@@ -272,7 +276,7 @@ export function* wornWall(
       return max(0.1, min(h, round(y / step) * step));
     },
     e = l / 2 - t * 0.45;
-  yield* worn(g, [[l / 2, t / 2], [l / 2, -t / 2], [-l / 2, -t / 2], [-l / 2, t / 2]], [[foot, 0], [foot * 0.8, min(0.35, h * 0.3)], [0, min(0.42, h * 0.34)], [0, h]], { seed, wear, cell, bite: min(0.18, t * 0.25), holes: 0.1, plaster, ...o, top: (x) => f(x), core: (x) => [clamp(x, -e, e), 0], heart: (x) => f(x) - 0.08 }); // prettier-ignore
+  yield* worn(g, [[l / 2, t / 2], [l / 2, -t / 2], [-l / 2, -t / 2], [-l / 2, t / 2]], [[foot, 0], [foot * 0.8, min(0.35, h * 0.3)], [0, min(0.42, h * 0.34)], [0, h]], { seed, wear, cell, bite: min(0.18, t * 0.25), holes: 0.1, plaster, ...o, top: (x) => f(x), core: (x) => [clamp(x, -e, e), 0], even: true }); // prettier-ignore
 }
 /** walls along a line of points [[x, z], ...], each stretch no longer than about 12 m, so that the seams fall where bricks are missing anyway.
  *  gaps: as in wornWall(), counted from the middle of each side */
@@ -295,7 +299,7 @@ export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], ga
 /** what is left of a column: r wide, h high. sides: 4, 8 or more */
 export function* wornColumn(g, r, h, { seed = 1, sides = 8, cell, plaster, wear = 0.035, top = 0.5, ...o } = {}) {
   const P = sides === 4 ? square(r * 1.8) : polygon(r, lvSides(g, sides), 22.5);
-  yield* worn(g, P, [[r * 0.22, 0], [r * 0.22, r * 0.5], [0, r * 0.7], [0, h]], { seed, wear, bite: r * 0.3, holes: 0.1, cell: cell ?? max(0.45, r * 1.2), plaster, ...o, top: broken(seed, max(0.15, h - top), h, { step: 0.16 }) }); // prettier-ignore
+  yield* worn(g, P, [[r * 0.22, 0], [r * 0.22, r * 0.5], [0, r * 0.7], [0, h]], { seed, wear, bite: r * 0.3, holes: 0.1, cell: cell ?? max(0.45, r * 1.2), plaster, small: true, ...o, top: broken(seed, max(0.15, h - top), h, { step: 0.16 }) }); // prettier-ignore
 }
 const lvSides = (g, n) => (g.fine ? n : min(n, 6));
 /** a steep stair of old bricks: w wide, from the height h down to y0 at its foot; it comes down towards +z from the top edge at z = 0. run: how far it reaches */
@@ -314,6 +318,6 @@ export function wornStair(g, w, h, run, { seed = 1, y0 = 0, rise = 0.24, cheeks 
     }
   // its sides, down to the ground
   g.both((g) => g.quad([w / 2, y0, run], [w / 2, y0, 0], [w / 2, h, 0], [w / 2, y0 + H * 0.6, run], { E: false }));
-  if (cheeks) g.both((g) => { const c = w / 2 + cheeks / 2; g.quad([c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, h + 0.22, -0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, -0.1], [c + cheeks / 2, h + 0.22, -0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1]).quad([c - cheeks / 2, y0, -0.1], [c - cheeks / 2, y0, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c - cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1]); }); // prettier-ignore
+  if (cheeks && g.level) g.both((g) => { const c = w / 2 + cheeks / 2; g.quad([c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c + cheeks / 2, h + 0.22, -0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, -0.1], [c + cheeks / 2, h + 0.22, -0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1]).quad([c - cheeks / 2, y0, -0.1], [c - cheeks / 2, y0, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, h + 0.22, -0.1]).quad([c - cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0, run + 0.1], [c + cheeks / 2, y0 + H + 0.2, run + 0.1], [c - cheeks / 2, y0 + H + 0.2, run + 0.1]); }); // prettier-ignore
   return g;
 }

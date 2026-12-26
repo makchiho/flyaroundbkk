@@ -2,7 +2,7 @@
 import { indented, lion, lotus, octagon, polygon, square } from '../kit/outline.js';
 import { bellShape, rings } from '../kit/chedi.js';
 import { broken, bump, clamp, lerp, noise, old, worn, wornStair } from './worn.js';
-const { max, min, round, sin, cos, PI, hypot, abs } = Math;
+const { max, min, sin, cos, PI, abs } = Math;
 /** a square with many corners; from afar one notch of the same depth has to do */
 const many = (g, q, n, d) => (g.level || n < 2 ? indented(q, n, d) : indented(q, 1, d * n * 0.62));
 /** What a tower is drawn from: a list of sections, one on another: { h: height, plan, prof: [[out, 0..h, sky], ...] or size: true, ink: [plaster, grass, age, mat, colour], ... options of worn() }.
@@ -39,7 +39,7 @@ export function bellTower(
   r,
   { base = 'octagon', terrace = 0.06, tiers = 2, bell = 1, ink = {}, spire = true, slim = 1 } = {},
 ) {
-  const L = [], c = { low: [0.12, 0.6], mid: [0.25, 0.45], bell: [0.4, 0.3], top: [0.45, 0.25], ...ink }, seg = g.round_(40, r, 9); // prettier-ignore
+  const L = [], c = { low: [0.12, 0.6], mid: [0.25, 0.45], bell: [0.4, 0.3], top: [0.45, 0.25], ...ink }, seg = g.round_(min(40, 16 + r * 3), r, r > 5 ? 10 : 8); // prettier-ignore
   const plan = (q) => (base === 'square' ? square(2 * q) : base === 'redent' ? indented(2 * q, 2, 0.13) : base === 'octagon' ? octagon(2 * q) : polygon(q, seg)); // prettier-ignore
   let q = r;
   if (terrace) {
@@ -61,9 +61,9 @@ export function bellTower(
   // the square throne, the drum of short columns, the cone of rings, the plain end
   const s = b * 0.62, th = h * 0.05; // prettier-ignore
   L.push({ h: th, plan: square(s * 1.5), prof: [[0.1 * s, 0], [0.1 * s, th * 0.18], [0, th * 0.24], [0, th * 0.7], [0.1 * s, th * 0.8], [0.1 * s, th]], ink: c.top, wear: 0.05 }); // prettier-ignore
-  const c0 = s * 0.62, seg2 = polygon(1, g.round_(18, c0, 6)), dh = h * 0.035, used = L.reduce((a, l) => a + l.h, 0) + dh, left = h - used, ch = left * 0.62; // prettier-ignore
+  const c0 = s * 0.62, seg2 = polygon(1, g.round_(g.fine ? 16 : 10, c0, 6)), dh = h * 0.035, used = L.reduce((a, l) => a + l.h, 0) + dh, left = h - used, ch = left * 0.62; // prettier-ignore
   L.push({ h: dh, plan: seg2, size: true, prof: [[c0 * 0.86, 0], [c0 * 0.86, dh * 0.8], [c0 * 1.05, dh * 0.85], [c0 * 1.05, dh]], ink: c.top, wear: 0.04, crease: 0.5 }); // prettier-ignore
-  L.push({ h: ch, plan: seg2, size: true, prof: rings(c0, c0 * 0.3, ch, 13, 0, 0.55), ink: c.top, wear: 0.03, band: 0, holes: 0.03, crease: 0.4, cell: 1 }); // prettier-ignore
+  L.push({ h: ch, plan: seg2, size: true, prof: rings(c0, c0 * 0.3, ch, r > 5 ? 13 : 9, 0, 0.55), ink: c.top, wear: 0.03, band: 0, holes: 0.03, crease: 0.4, cell: 1 }); // prettier-ignore
   L.push({ h: left - ch, plan: seg2, size: true, prof: [[c0 * 0.3, 0], [c0 * 0.34, (left - ch) * 0.06], [c0 * 0.22, (left - ch) * 0.12], [c0 * 0.24, (left - ch) * 0.3], [c0 * 0.1, (left - ch) * 0.8], [0.03, left - ch]], ink: c.top, wear: 0.02, band: 0, holes: 0, crease: 0.4 }); // prettier-ignore
   return L;
 }
@@ -241,4 +241,25 @@ export const tuft = (g) => {
     g.tri([c * o - s * 0.018, 0, s * o + c * 0.018], [c * o + s * 0.018, 0, s * o - c * 0.018], [c * (o + l * 0.55), l, s * (o + l * 0.55)], { E: false }); // prettier-ignore
   }
 };
-void [round, hypot];
+
+/** One tower out of a field of them. kind: 'bell' | 'square' (bell on a square foot) | 'redent' | 'prang'; r: half width of the foot, h: height when it was whole, left: share of it that
+ *  still stands, lean: degrees out of the upright, to: towards where (degrees, 0 is +z) */
+export function* ruin(
+  g,
+  { kind = 'bell', r, h = r * 4.4, seed = 1, left = 1, lean = 0, to = 0, ragged = h * 0.09, cell = 1.25, ink, ...o },
+) {
+  const cut = left < 1 ? h * left : undefined;
+  g.push().turn(to).tilt(lean).turn(-to);
+  if (kind === 'prang')
+    yield* prangTower(g, h, r * 2, { seed, cut, n: 3, deep: 0.12, base: [0.13, 0.11, 0.09], cell: 0.17, tiers: 6, stairs: [0, 0, 0, 0], porch: 0.09, wear: 0.1, leaves: 0.6, ink, ...o }); // prettier-ignore
+  else if (kind === 'redent')
+    yield* tower(g, redentTower(g, h, r * 2, { n: 2, deep: 0.12, ink, ...o }), { seed, cut, ragged, cell });
+  else
+    yield* tower(g, bellTower(g, h, r, { base: kind === 'square' ? 'square' : 'octagon', ink, ...o }), {
+      seed,
+      cut,
+      ragged,
+      cell,
+    });
+  g.pop();
+}

@@ -3,3 +3,4 @@ export * from './worn.js';
 export * from './towers.js';
 export * from './images.js';
 export * from './grounds.js';
+export * from './roots.js';
