@@ -38,7 +38,8 @@ Cave 17:12. The three postcards `docs/thailand/shots/andaman-1.jpg` to `-3.jpg` 
 Walked in the game by an autopilot, start to end: the 1,237 steps, all lanes of Ko Panyi and Phi Phi, WAY at Ko Tapu, both ways of Maya Bay, the
 pier of Railay. Also the street of Railay, the stair to the first view of Phi Phi, its ridge, and the valley stair of the
 Tiger Cave.
-Never seen: rain, the middle of the night, anything on a real card or on Windows, a boat meeting a rock.
+Rain at Ko Tapu was seen at 15:30; a long-tail driven against the nail stops there.
+Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
 1. Sand in the shade looks like concrete: grey, little grain. Seen at Ko Tapu; the other beaches were not looked at from the ground since.
@@ -80,7 +81,7 @@ Never seen: rain, the middle of the night, anything on a real card or on Windows
 
 ## The next steps
 1. Frame time and compile on a real card, and on Windows.
-2. Rain, and the middle of the night. A boat against a rock.
+2. The middle of the night.
 3. Sand: colour and grain in the shade; then look at Railay, Maya Bay and Phi Phi from the ground as at Ko Tapu.
 4. Life: cooks, laundry, nets, football on the floating pitch, monkeys on the stair, swifts at the cliffs, spray.
 5. Night: squid boats with green lamps on the horizon, glowing plankton at Maya Bay.
