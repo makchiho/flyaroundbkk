@@ -8,6 +8,7 @@ export const place = {
   reach: 4000,
   level: 2.6, // the court lies a man's height or two above the sea
   pads: [
+    { x: -38, z: 4, r: 46, y: -0.4, soft: 14, cap: true }, // the survey from space took the roofs here for a hill
     { poly: [[-26,-30],[6,-36],[40,-12],[92,6],[112,14],[104,48],[80,62],[10,42],[-26,30]], y: 0, soft: 9 },
     { x: 0, z: 0, r: 27, y: 0, soft: 5 },
   ],
