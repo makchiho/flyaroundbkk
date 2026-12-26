@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
+import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
 const PLACE = { big: { v: 26000, i: 126000, detail: 0.35 }, small: { v: 9800, i: 48000, detail: 0.22 } },
@@ -44,6 +45,8 @@ export function shared(src) {
   const a = s.indexOf('float own(vec3'),
     b = a < 0 ? -1 : s.indexOf('\n}', a);
   if (b > 0) s = s.slice(0, a) + 'float own(vec3 q, vec3 N, float soft) { return 1.; }' + s.slice(b + 2);
+  // the bulb of a stall lights whoever stands near
+  s = s.replace(/gl_FragColor = vec4\(c, 1\.\);/, (all) => `c += alb * stall(vP, ${/lit\(alb, M,/.test(s) ? 'M' : 'N'}); ${all}`).replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
@@ -140,7 +143,7 @@ export class Close {
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
     this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
-    this.uni = { tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
+    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
       const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
@@ -243,7 +246,7 @@ export class Close {
     let waiting = 0;
     for (const p of persons) {
       p.shown = 0;
-      if (!p.fit || here.size >= this.most) continue;
+      if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
       here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
     }
