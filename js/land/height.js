@@ -475,7 +475,15 @@ export function sample(E, N, step = 0, padded = true) {
   S.water = S.near = null;
   S.shore = -300;
   S.field = null;
-  if (old(E, N)) return 0;
+  if (old(E, N)) {
+    // a river that crosses the border keeps its bed for as far as the two grounds mix, or the flat would stand in it like a dam
+    const t = within(E, N, 0, BLEND) ? null : find(E, N),
+      s = t ? shore(t, E, N) : -1;
+    if (s <= 0) return 0;
+    S.water = S.near = RIVER;
+    S.shore = s;
+    return RIVER - bed(t, E, N, s, (E - t.e) / STEP, (N - t.n) / STEP);
+  }
   const t = find(E, N);
   if (!t) {
     // no tile at all: open sea, or land far beyond the border

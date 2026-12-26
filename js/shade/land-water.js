@@ -127,7 +127,8 @@ void main() {
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
   // silt of the great rivers in front of Bangkok, whose own water goes on from here
   float silt = 1. - smoothstep(2000., 45000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.)));
-  silt *= silt * (1. - still);
+  silt *= silt;
+  silt = mix(silt, 1. - smoothstep(300., 9000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.))), still);  // up the rivers it ends sooner
   murk = mix(murk, vec3(1.1, .9, 1.2), silt);
   body = mix(body, vec3(.106, .087, .048), silt);
   float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
