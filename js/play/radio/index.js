@@ -11,6 +11,8 @@ import { clock } from '../online/clock.js';
 import { list } from './list.js';
 const { max, min, random } = Math;
 const AHEAD = 4; // seconds that lie ready
+const all = new Set(); // every receiver there is; a piece knows by its number for whom it is
+let runs = 0;
 export class Radio {
   constructor(desk, alive) {
     Object.assign(this, {
@@ -28,7 +30,9 @@ export class Radio {
       relief: 0,
       region: 'central',
       roof: false,
+      held: false, // something else has the word for a moment
     });
+    all.add(this);
   }
   on(where = 'car', at) {
     this.where = where;
@@ -42,7 +46,7 @@ export class Radio {
     if (!this.playing) return;
     this.playing = false;
     this.silence(0.25);
-    this.desk.worker?.postMessage({ radio: { station: -1 } });
+    this.desk.worker?.postMessage({ radio: { station: -1, run: this.run } });
     this.song = null;
   }
   next(d = 1) {
@@ -51,7 +55,7 @@ export class Radio {
   tune(i) {
     const n = list.length;
     this.station = ((i % n) + n) % n;
-    if (!this.playing || !this.ready()) return;
+    if (!this.playing || this.held || !this.ready()) return;
     this.hiss(0.9);
     this.begin(0.75);
   }
@@ -78,7 +82,7 @@ export class Radio {
   level = () => this.loud * { car: 0.62, phone: 0.4, stall: 1 }[this.where];
   // after a pause of the page, or when the sound is switched on: to where the clock is
   wake() {
-    if (!this.playing || !this.ready()) return;
+    if (!this.playing || this.held || !this.ready()) return;
     this.begin(0.6);
   }
   // the way from the station to the ear: what a small speaker leaves of it
@@ -113,7 +117,7 @@ export class Radio {
     if (this.where === 'stall') placed = new desk.Place(out, { ...this.spot, bus: 'music', ref: 2.2, reach: 90 });
     else out.connect(desk.bus.music);
     // the noise between the stations, always there, mostly unheard
-    const n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate),
+    const n = ctx.createBuffer(1, ctx.sampleRate * 1.4, ctx.sampleRate),
       d = n.getChannelData(0);
     let a = 0;
     for (let i = 0; i < d.length; i++) d[i] = a = a * 0.55 + (random() * 2 - 1) * 0.45;
@@ -124,17 +128,21 @@ export class Radio {
     src.start();
     return (this.chain = { input, far, box, out, noise, src, placed, queue: [] });
   }
-  drop() {
+  // take the receiver apart, within so many seconds
+  drop(sec = 0.15) {
     const c = this.chain;
     if (!c) return;
     this.chain = null;
-    this.desk.glide(c.out.gain, 0, 0.05);
-    setTimeout(() => {
-      c.queue.forEach((s) => s.stop());
-      c.src.stop();
-      c.placed?.stop();
-      c.out.disconnect();
-    }, 300);
+    this.desk.glide(c.out.gain, 0, sec / 3);
+    setTimeout(
+      () => {
+        c.queue.forEach((s) => s.stop());
+        c.src?.stop();
+        c.placed?.stop();
+        c.out.disconnect();
+      },
+      sec * 1000 + 150,
+    );
   }
   silence(sec) {
     const c = this.chain;
@@ -150,7 +158,7 @@ export class Radio {
     c.queue.forEach((s) => s.stop(ctx.currentTime + 0.12));
     c.queue = [];
     c.fade = ctx.currentTime + 0.05;
-    this.run++;
+    this.run = ++runs;
     const at = clock.time() + wait;
     this.from = at;
     this.t0 = Math.round((ctx.currentTime + wait) * ctx.sampleRate) / ctx.sampleRate; // on a whole sample: the pieces must fit without a seam
@@ -158,9 +166,10 @@ export class Radio {
     this.late = 0;
     this.song = null;
     this.asked = AHEAD;
-    this.desk.listeners.radio = (m) => this.take(m);
-    worker.postMessage({ radio: { station: this.station, time: at, run: this.run, ahead: AHEAD } });
+    this.desk.listeners.radio = (m) => all.forEach((r) => r.take(m));
+    worker.postMessage({ radio: { ...this.wish(at), run: this.run, ahead: AHEAD } });
   }
+  wish = (time) => ({ station: this.station, time });
   take({ radio, n, time, ch, song }) {
     if (radio !== this.run || !this.playing || !this.chain) return;
     const { ctx } = this.desk,
@@ -211,13 +220,13 @@ export class Radio {
   hum = () => 0.1 * (1 - this.strong) ** 1.4;
   // a few times a second: keeps the store full, and listens how well it comes in
   update(dt) {
-    if (!this.playing || !this.ready()) return;
+    if (!this.playing || this.held || !this.ready()) return;
     if (!this.chain) return this.begin(0.6);
     const { ctx, worker, glide } = this.desk,
       left = this.end - ctx.currentTime;
     if (this.end && left + this.asked < AHEAD) {
       this.asked += 1;
-      worker.postMessage({ more: 1 });
+      worker.postMessage({ more: 1, run: this.run });
     }
     // out of step with the clock (the page slept, the time was put right): find the place again
     if (this.end && Math.abs(clock.time() - this.from - (ctx.currentTime - this.t0)) > 1.5) return this.begin(0.9);

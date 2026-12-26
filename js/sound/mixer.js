@@ -284,8 +284,9 @@ export function shot(name, how = {}) {
         // a held note, cut out of something that could go on for ever
         s.e = G(0, s.line.g);
         s.e.gain.setValueAtTime(0, at);
-        s.e.gain.linearRampToValueAtTime(1, at + 0.012);
-        s.e.gain.setValueAtTime(1, at + last - 0.02);
+        const soft = min(how.soft ?? 0.012, last / 2.2); // how long it takes to come and to go
+        s.e.gain.linearRampToValueAtTime(1, at + soft);
+        s.e.gain.setValueAtTime(1, at + last - max(0.02, soft));
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
