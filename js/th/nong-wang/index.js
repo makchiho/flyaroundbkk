@@ -18,7 +18,7 @@ const T = 0.5; // thickness of the walls
 // two lanes of stairs, one behind the other: flight i leads from floor i to floor i + 1
 const LANE = [-4.0, -2.55], RUN = (i) => { const r = max(5.4, H[i] * 1.32), e = 2.9; return i & 1 ? [r - e, -e] : [e - r, e]; }; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe2b0, 1.5, 60);
+  P.flood(0xffe2b0, 1.6, 95);
   P.part('terrace', { near: 300, close: 16 }, terrace);
   for (let i = 0; i < 9; i++) {
     P.part('storey ' + (i + 1), { near: i < 3 ? 260 : 320, close: i < 2 ? 16 : 14 }, (g) => storey(g, i));

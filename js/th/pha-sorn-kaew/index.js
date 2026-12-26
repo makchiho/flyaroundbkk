@@ -20,7 +20,7 @@ const SHERDS = [0xc8302c, 0xe8b828, 0x2a6ab0, 0x2f8a5a, 0xe07a9a, 0xf0e8d8, 0x6a
 const polar = (r, a, y) => [r * sin(a), y, r * cos(a)]; // angle from the front, growing to the right
 const disc = (r, n) => Array.from({ length: n }, (_, i) => [r * sin((i / n) * 2 * PI), r * cos((i / n) * 2 * PI)]);
 export function build(P) {
-  P.flood(0xfff2dc, 1.7, 40);
+  P.flood(0xfff2dc, 1.7, 95);
   P.part('largest image', { near: 420, close: 40 }, (g) => images(g, 0, 1));
   P.part('four images', { near: 320, close: 36 }, (g) => images(g, 1, 5));
   P.part('hall', { near: 220, close: 16 }, hall);
