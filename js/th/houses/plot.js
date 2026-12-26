@@ -1,0 +1,100 @@
+// Which houses stand in a square of 50 m, and what is known about each of them: the numbers of a cell (js/worker.js, typed by rules.js)
+// turned into the objects that the builders of the near houses read (see the head of parts.js). Plain numbers only: it runs in a worker.
+import { form, read, readPoly, rings, seedOf, square, Streets, Plan } from './rules.js';
+export const NEAR_KINDS = new Set([0, 1, 2, 5, 7, 8]); // the rest stays with the shaders
+const FAR = 9; // how far we look for the next house
+const lin = (v) => v ** 2.2;
+// the colour of a roof from the air, as the shaders unpack it
+const colour = (q) => [lin(Math.floor(q / 2048) / 31), lin((Math.floor(q / 32) % 64) / 63), lin((q % 32) / 31)];
+
+export class Survey {
+  // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell
+  constructor(D, S) {
+    this.D = D;
+    this.S = S;
+    this.at = new Map(); // square: [boxes, outlines]
+    this.roads = new Streets(D.roads || []);
+    this.plan = new Plan(S);
+    const list = (q) => this.at.get(q) || this.at.set(q, [[], []]).get(q);
+    const { a, b, poly } = D;
+    let id = 0;
+    if (a)
+      for (let i = 0; i < a.length; i += 4) {
+        const { k } = read(b[i + 3]);
+        if (k > 8) continue;
+        const an = (b[i] / 65535) * 3.14159265,
+          x = (a[i] / 65535 - 0.5) * S,
+          z = (0.5 - a[i + 1] / 65535) * S;
+        if (k !== 8) this.plan.box(x, z, Math.cos(an), Math.sin(an), a[i + 2] / 100, a[i + 3] / 100, 1 + (id++ % 255));
+        if (NEAR_KINDS.has(k)) list(square(x, z, S))[0].push(i);
+      }
+    if (poly) {
+      const tris = new Map(),
+        starts = [];
+      for (const o of rings(poly)) {
+        const { k } = readPoly(poly.a[o.ring[0] * 5 + 3]);
+        for (const [x, z, nx, nz, l] of o.walls) this.plan.box(x - nx * 0.7, z - nz * 0.7, nz, nx, l / 2, 0.7, 1 + (id % 255));
+        id++;
+        if (!NEAR_KINDS.has(k)) continue;
+        starts.push(o.ring[1]);
+        tris.set(o.ring[1], []);
+        list(square(o.x, o.z, S))[1].push({ ...o, k, tris: tris.get(o.ring[1]) });
+      }
+      // the triangles of the roofs, each to the outline whose corners it uses
+      for (let t = 0; t < poly.i.length; t += 3) {
+        const v = poly.i[t];
+        if (poly.n[v * 3 + 1] < 0.5) continue;
+        let lo = 0,
+          hi = starts.length - 1;
+        while (lo < hi) {
+          const m = (lo + hi + 1) >> 1;
+          starts[m] <= v ? (lo = m) : (hi = m - 1);
+        }
+        const to = tris.get(starts[lo]);
+        if (to) for (let j = 0; j < 3; j++) to.push(poly.p[poly.i[t + j] * 3], poly.p[poly.i[t + j] * 3 + 2]);
+      }
+    }
+  }
+  wall(x, z, nx, nz, l, face, front) {
+    const [kerb, cls] = front ? this.roads.from(x, z, nx, nz) : [99, 9];
+    // look out from the middle and from both ends
+    let free = FAR;
+    for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
+    return { x, z, nx, nz, l, yaw: Math.atan2(nx, nz), face, front, kerb, cls, free };
+  }
+  houses(q) {
+    const [boxes, polys] = this.at.get(q) || [[], []],
+      { S } = this,
+      { a, b, ag, poly } = this.D,
+      out = [];
+    for (const i of boxes) {
+      const { k, st, fronts, region } = read(b[i + 3]),
+        x = (a[i] / 65535 - 0.5) * S,
+        z = (0.5 - a[i + 1] / 65535) * S,
+        yaw = (b[i] / 65535) * 3.14159265,
+        c = Math.cos(yaw),
+        n = Math.sin(yaw),
+        L = a[i + 2] / 50,
+        W = a[i + 3] / 50,
+        s = seedOf(a[i], a[i + 1], b[i]),
+        f = form(k, st, s, L, W, b[i + 1] / 20);
+      const walls = [[c, -n, L, W], [-c, n, L, W], [n, c, W, L], [-n, -c, W, L]].map(([nx, nz, d, l], face) => this.wall(x + (nx * d) / 2, z + (nz * d) / 2, nx, nz, l, face, fronts < 0 || !!((fronts >> face) & 1))); // prettier-ignore
+      out.push({ k, st, s, reg: region, H: f.H, f, x, y: ag ? ag[i / 2] : 0, z, yaw, L, W, drop: ag ? ag[i / 2 + 1] : 0, rc: colour(b[i + 2]), walls }); // prettier-ignore
+    }
+    for (const o of polys) {
+      const v = o.ring[0],
+        A = poly.a,
+        { k, st, region, s } = readPoly(A[v * 5 + 3]),
+        H = A[v * 5 + 4],
+        walls = o.walls.map(([x, z, nx, nz], i) => this.wall(x, z, nx, nz, A[(v + i * 4) * 5 + 1], 0, !!readPoly(A[(v + i * 4) * 5 + 3]).front)); // prettier-ignore
+      out.push({ k, st, s, reg: region, H, f: { hr: 0, rl: 0.5, ov: 0, par: 0, wt: H, H, foot: 0 }, x: o.x, y: poly.ag ? poly.ag[v * 2] : 0, z: o.z, yaw: 0, L: o.L, W: o.W, drop: poly.ag ? poly.ag[v * 2 + 1] % 64 : 0, rc: colour(A[v * 5 + 2]), walls, tris: o.tris }); // prettier-ignore
+    }
+    for (const h of out) {
+      // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
+      const w = h.walls.filter((w) => w.l > 2.2),
+        by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
+      h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + Math.min(q.l, 20) * 0.02) || h.walls[0];
+    }
+    return out;
+  }
+}

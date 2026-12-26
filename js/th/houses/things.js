@@ -308,7 +308,7 @@ export const shelves = (m, w, h, cells, dep = 0.36, c = 0xb9bcbd, r = () => 0.5)
   const n = Math.max(2, Math.round(h / 0.42)),
     st = h / n;
   m.ink(c, plain, 0, 90);
-  m.back(-w / 2, w / 2, 0, h, 0.0);
+  m.wall(-w / 2, w / 2, 0, h, 0.01 - dep).back(-w / 2, w / 2, 0, h, -dep);
   for (const x of [-w / 2, w / 2 - 0.03]) m.box(x, x + 0.03, 0, h, -dep, 0.0, 'db');
   for (let i = 0; i <= n; i++)
     m.ink(c, plain, 0, 90).box(-w / 2, w / 2, i * st + 0.06, i * st + 0.085, -dep, 0, i ? 'blr' : 'blrd');

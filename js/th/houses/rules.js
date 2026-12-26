@@ -215,7 +215,7 @@ export class Streets {
   }
 }
 // a map of what is built, 1 bit for each 1.25 m, to look along a line of sight
-class Plan {
+export class Plan {
   constructor(S) {
     this.n = 1024;
     this.k = this.n / S;
