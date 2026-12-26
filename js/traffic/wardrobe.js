@@ -248,6 +248,7 @@ export function dress(r, kind, act = null, as = null) {
   }; // prettier-ignore
   if (r() < 0.3) o.skin = pick(r, SKIN.slice(0, 5));
   LOOK[look](o, r, she);
+  if (kind === 'win') o.top = pick(r, hex('e8641a f07018 dc5a1e')); // the ranks wear orange; those who bring food keep their firm's colour
   if (kind === 'mat') (o.gear = '0'), o.skirt === 'seat' || o.skirt === 'maxi' || bottom(o, r, r() < 0.5 ? 'jeans' : 'shorts', she); // prettier-ignore
   // with a skirt the top goes into the waistband
   if (o.skirt !== 'seat' && look !== 'monk')

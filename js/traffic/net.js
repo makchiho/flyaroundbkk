@@ -330,7 +330,7 @@ export function link() {
   return true;
 }
 // where a point lies on a street: metres along it and to its left, or null when it is off either end
-function on(e, x, y) {
+export function on(e, x, y) {
   let best = 1e9,
     r = null;
   for (let i = 1; i < e.X.length; i++) {
@@ -376,8 +376,8 @@ function painted(all) {
     }
   }
 }
-// are people on this crossing
-export const busyZebra = (z, t) => (((t - z.when) % z.cycle) + z.cycle) % z.cycle < (z.of || z).secs;
+// are people on this crossing, or is it one of a railway and shut
+export const busyZebra = (z, t) => z.shut?.() ?? (((t - z.when) % z.cycle) + z.cycle) % z.cycle < (z.of || z).secs;
 // 0 red, 1 amber, 2 green
 export function light(w, t) {
   const J = w.sig;

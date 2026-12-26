@@ -18,7 +18,7 @@ export function carried(line, s) {
   return 'bank';
 }
 // where others have built what carries the rails
-const theirs = (line, s) => {
+export const theirs = (line, s) => {
   const { bare = 1e9, rails: r } = line.hand || {};
   return s >= bare - 0.1 || (!!r && s > r[0] - 0.1 && s < r[1] + 0.1);
 };
