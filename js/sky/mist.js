@@ -92,7 +92,7 @@ void main() {
       }
       dt = max(dt, min(a, b)) * (.75 + .5 * fract(j + float(i) * .618));
     } else {
-      dt = min(dt, end - t + 1.);
+      dt = min(max(dt, min(.2 / s.x, 260.)), end - t + 1.);  // thin mist needs no small steps
       // how much fog the sunlight has come through, and whether a mountain stands before the sun
       vec3 q = P + uSun * 90., s1 = thick(q, low(q.xz));
       float open = smoothstep(m.b - 60., m.b + 60., P.y), o = uFog.x * (s.y * .35 + s1.y * .65) * .55 / max(uSun.y, .16);
@@ -283,7 +283,7 @@ export function stepMist(c, u) {
   }
   own.tLow.value = map.t;
   own.uLow.value.set(map.done.E - O.x - (N / 2) * STEP, map.done.S - O.z - (N / 2) * STEP, 1 / (N * STEP), 0);
-  own.uFog.value.set(fog > 0.02 ? 0.0016 + 0.0135 * fog ** 1.4 : 0, soft, map.roof, fog);
+  own.uFog.value.set(fog > 0.02 ? 0.0016 * ss(0.02, 0.3, fog) + 0.0135 * fog ** 1.4 : 0, soft, map.roof, fog);
   const both = Math.max(hill, 0.6 * steam),
     foot = here.floor + (steam > hill ? 90 : 820 - 380 * hill);
   own.uHill.value.set(both > 0.05 ? 0.004 + 0.012 * both : 0, foot, 0.64 - 0.42 * both, map.crest);
