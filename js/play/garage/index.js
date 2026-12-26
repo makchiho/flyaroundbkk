@@ -27,6 +27,8 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
       { variant: 1 },
     ],
     sedan: [(s) => motorcar('sedan', CARS.sedan, s), () => auto(CARS.sedan)],
+    hatch: [(s) => motorcar('hatch', CARS.hatch, s), () => auto(CARS.hatch)],
+    suv: [(s) => motorcar('suv', CARS.suv, s), () => auto(CARS.suv)],
     pickup: [(s) => motorcar('pickup', CARS.pickup, s, { extra: load }), () => auto(CARS.pickup)],
     songthaew: [(s) => motorcar('pickup', CARS.pickup, s, { extra: load, variant: 2 }), () => auto(CARS.pickup), { variant: 2 }],
     van: [(s) => motorcar('van', VAN, s, { rows: [0, -0.85, -1.7] }), () => auto(CARS.van)],
@@ -34,7 +36,7 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
     offroad: [(s) => motorcar('offroad', OFFROAD, s, { extra: expedition }), () => auto(OFFROAD)],
     bus: [(s, v) => big('bus', s, v), () => ({ trim: MODELS.bus.trim, shader: { bigs: true } }), { variant: 2 }],
     lorry: [(s, v) => big('lorry', s, v), () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
-    ...Object.fromEntries(['tuktuk', 'scooter', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
+    ...Object.fromEntries(['tuktuk', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
     ...Object.fromEntries(['longtail', 'speedboat', 'jetski'].map((id) => [id, [() => BOATS[id](), () => ({ ...open(0.3), shader: { bikes: true, boats: true } })]])), // prettier-ignore
   };
 // invented colours for each, linear
@@ -42,6 +44,9 @@ const rgb = (c) => [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, (
 export const PAINTS = {
   tuktuk: [0x1c4fa0, 0xb3261e, 0x137a4b, 0xe0a01c],
   scooter: [0xc8281e, 0x20262c, 0xe8e6df, 0x2f6fb0, 0x5fa08c],
+  moped: [0x1a1c20, 0xa81c18, 0x1c3f8f, 0xd8d8d4],
+  hatch: [0xd8d8d4, 0xb8281e, 0xe0b020, 0x2f8f8a, 0x25292e],
+  suv: [0xdcdcd8, 0x23272c, 0x8f9396, 0x5a4632],
   motorbike: [0x7a1414, 0x20262c, 0x24483a, 0xb8b6ae],
   sedan: [0xd8d8d4, 0x9a9da0, 0x20242a, 0x6a1a1c, 0x27436b],
   taxi: [0xd4267e, 0xe8c21c, 0x1c8a4a, 0xe0661c, 0x2868c0],

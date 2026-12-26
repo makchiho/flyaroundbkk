@@ -479,10 +479,95 @@ export const SPECS = {
     sound: 'jetski',
     horn: 'horn.boat',
   },
+  // ---- more of what stands in every street ----
+  hatch: {
+    label: { en: 'Small car', th: 'รถเล็ก' },
+    kind: 'car',
+    price: 520000,
+    size: [3.95, 1.71, 1.5],
+    mass: 1040,
+    cg: [0.12, 0.53, 0],
+    lock: 0.64,
+    peak: 0.13,
+    grip: 0.95,
+    brake: 12000,
+    area: 0.68,
+    wheels: auto(1.23, -1.29, 0.74, 0.74, 0.3, { front: { drive: 1 } }),
+    engine: { kind: 'gears', idle: 800, max: 6300, pull: 2700, torque: [[0, 45], [1000, 78], [2500, 104], [4200, 112], [5600, 100], [6300, 82]], gears: [3.65, 2.05, 1.38, 1.02, 0.8], final: 4.3, back: 3.4, shift: 0.24, drag: 0.15 }, // prettier-ignore
+    shell: { low: 0.2, belt: 0.96, tx: 0.45, tz: 0.66 },
+    view: { chase: [5.6, 1.95, 1.15, 56], bonnet: [0.72, 1.36, 0], eye: [0.05, 1.26, 0.35], look: 0.11 },
+    seats: [
+      { style: 'car', hip: [-0.02, 0.63, 0.35], lean: 0.32 },
+      { style: 'car', hip: [-0.02, 0.63, -0.35], lean: 0.36 },
+      { style: 'car', hip: [-0.89, 0.66, 0.36], lean: 0.32 },
+      { style: 'car', hip: [-0.89, 0.66, -0.36], lean: 0.32 },
+    ],
+    bars: hold([0.51, 0.95, 0.35], 0.42, 0.18),
+    sound: 'car',
+    horn: 'horn.car',
+  },
+  suv: {
+    label: { en: 'Estate 4x4', th: 'รถอเนกประสงค์' },
+    kind: 'car',
+    price: 1190000,
+    size: [4.72, 1.86, 1.78],
+    mass: 1790,
+    cg: [0.12, 0.68, 0],
+    lock: 0.62,
+    peak: 0.14,
+    grip: 0.95,
+    brake: 19500,
+    area: 0.88,
+    centre: 0.38,
+    wheels: auto(1.42, -1.33, 0.8, 0.8, 0.37, { both: { drive: 1, sag: 0.11, bump: 0.12, climb: 0.42, w: 0.24 } }),
+    engine: { kind: 'gears', idle: 750, max: 4600, pull: 2000, torque: [[0, 130], [1000, 240], [1700, 380], [2800, 390], [3800, 320], [4600, 220]], gears: [4.1, 2.35, 1.5, 1.05, 0.78], final: 3.6, back: 3.7, shift: 0.24, drag: 0.18 }, // prettier-ignore
+    shell: { low: 0.28, belt: 1.1, tx: 0.6, tz: 0.72 },
+    view: { chase: [6.5, 2.25, 1.35, 56], bonnet: [0.85, 1.6, 0], eye: [0.08, 1.44, 0.38], look: 0.12 },
+    seats: [
+      { style: 'car', hip: [0.01, 0.81, 0.38], lean: 0.28 },
+      { style: 'car', hip: [0.01, 0.81, -0.38], lean: 0.32 },
+      { style: 'car', hip: [-0.89, 0.84, 0.38], lean: 0.28 },
+      { style: 'car', hip: [-0.89, 0.84, -0.38], lean: 0.28 },
+    ],
+    bars: hold([0.67, 1.09, 0.38], 0.44, 0.186),
+    sound: 'suv',
+    horn: 'horn.car',
+  },
+  moped: {
+    label: { en: 'Motorcycle', th: 'รถเครื่อง' },
+    kind: 'scooter',
+    price: 41000,
+    size: [1.88, 0.66, 1.1],
+    mass: 168,
+    cg: [-0.08, 0.62, 0],
+    inertia: [1.6, 1.5, 1.1],
+    lock: 0.68,
+    grip: 0.96,
+    brake: 1600,
+    area: 0.54,
+    reverse: false,
+    two: { lean: 0.74, quick: 2.6, wheelie: 0.12, falls: 6.5 },
+    wheels: [
+      { x: 0.62, z: 0, r: 0.285, w: 0.075, steer: 1, brake: 0.6, sag: 0.05, bump: 0.08 },
+      { x: -0.61, z: 0, r: 0.285, w: 0.085, drive: 1, brake: 0.4, sag: 0.05, bump: 0.08 },
+    ],
+    engine: { kind: 'gears', idle: 1400, max: 8600, pull: 3400, torque: [[0, 4], [2000, 8], [5000, 10.6], [7000, 10], [8600, 7]], gears: [2.9, 1.9, 1.4, 1.12], final: 8.2, shift: 0.16, drag: 0.14, brisk: 16 }, // prettier-ignore
+    shell: { low: 0.18, lz: 0.3, belt: 0.6, tx: 0.4, tz: 0.9, top: 1.05 },
+    view: { chase: [3.7, 1.55, 1.05, 60], bonnet: [0.55, 1.2, 0], eye: [-0.02, 1.5, 0], look: 0.2 },
+    seats: [
+      { style: 'bike', hip: [-0.25, 0.87, 0], lean: -0.06, helmet: true },
+      { style: 'bike', hip: [-0.6, 0.9, 0], lean: 0, helmet: true },
+    ],
+    bars: { at: [0.33, 1.02, 0], w: 0.33 },
+    sound: 'scooter',
+    horn: 'horn.scooter',
+  },
 };
-export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski']; // prettier-ignore
+export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped']; // prettier-ignore
 for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;
+  // where one stands to get in: beside the driver's seat; boats: amidships at the side
+  s.door ??= [s.water ? 0 : s.seats[0].hip[0] + (s.wheels.length > 3 ? 0.1 : 0), s.size[1] / 2 + (s.two ? 0.38 : 0.5)];
   s.shell = { low: 0.22, belt: s.size[2] * 0.55, top: s.size[2], tx: 0.55, tz: 0.7, ...s.shell };
 }
