@@ -1,6 +1,7 @@
 // Seated images of brick, stone and stucco as rain and war have left them. A masonry image is one mass: the arms lie against the body and centuries have rounded
 // all of it. So it is not put together from parts but drawn as one skin round rounded limbs that run into one another, with bits broken off and robes laid on.
-import { clamp, bump, lerp, noise } from './worn.js';
+import { Shape } from '../kit/mesh.js';
+import { bump, noise, whole } from './worn.js';
 const { max, min, sqrt, abs, floor, ceil } = Math;
 // ---- limbs of an image 1 m high to the crown, looking towards +z: from x, y, z, radius to x, y, z, radius ----
 const both = (L) => L.flatMap((q) => [q, [-q[0], q[1], q[2], q[3], -q[4], q[5], q[6], q[7]]]);
@@ -24,41 +25,52 @@ export function limbs(L, x, y, z) {
   }
   return d;
 }
-/** the skin of a body given by its distance f(x, y, z) (less than nought inside) within a box [x0, y0, z0, x1, y1, z1], in cells of the size s:
- *  -> { P: corners, N: normals, Q: faces of four } */
-export function skin(f, box, s) {
-  const [x0, y0, z0] = box, nx = ceil((box[3] - x0) / s) + 1, ny = ceil((box[4] - y0) / s) + 1, nz = ceil((box[5] - z0) / s) + 1, V = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i, C = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], Q = []; // prettier-ignore
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f(x0 + i * s, y0 + j * s, z0 + k * s); // prettier-ignore
-  for (let k = 0; k + 1 < nz; k++)
+/** the skin of a body of limbs within a box [x0, y0, z0, x1, y1, z1], in cells of the size s: -> { P: corners, N: normals, Q: faces of four }
+ *  alter(d, x, y, z): what weather makes of the distance d to the skin (less than nought inside); slack: how much that can be. A generator: it works block by block and
+ *  leaves out those the skin does not pass through */
+export function* skins(L, box, s, alter = (d) => d, slack = 0.08) {
+  const [x0, y0, z0] = box, B = 5, nx = ceil((box[3] - x0) / s) + 1, ny = ceil((box[4] - y0) / s) + 1, nz = ceil((box[5] - z0) / s) + 1, V = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i, C = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], Q = []; // prettier-ignore
+  const bx = ceil(nx / B), by = ceil(ny / B), bz = ceil(nz / B), some = new Array(bx * by * bz), R = B * 0.5 * s * 1.75 + s, half = (B - 1) * 0.5; // prettier-ignore
+  let work = 0;
+  for (let c = 0; c < bz; c++)
+    for (let b = 0; b < by; b++)
+      for (let a = 0; a < bx; a++) {
+        const x = x0 + (a * B + half) * s, y = y0 + (b * B + half) * s, z = z0 + (c * B + half) * s, d = limbs(L, x, y, z), off = abs(d) > R + slack; // prettier-ignore
+        // only the limbs that count here
+        const M = off ? null : (some[(c * by + b) * bx + a] = L.filter((q) => limbs([q], x, y, z) < d + 2 * R + K + 0.02));
+        for (let k = c * B; k < min(nz, c * B + B); k++) for (let j = b * B; j < min(ny, b * B + B); j++) for (let i = a * B; i < min(nx, a * B + B); i++) V[at(i, j, k)] = off ? d : ((x, y, z) => alter(limbs(M, x, y, z), x, y, z))(x0 + i * s, y0 + j * s, z0 + k * s); // prettier-ignore
+        if (!off && ++work % 6 === 0) yield;
+      }
+  for (let k = 0; k + 1 < nz; k++) {
     for (let j = 0; j + 1 < ny; j++)
       for (let i = 0; i + 1 < nx; i++) {
+        const M = some[(floor(k / B) * by + floor(j / B)) * bx + floor(i / B)] ?? L, p0 = V[at(i, j, k)]; // prettier-ignore
+        if (abs(p0) > s * 2.6 + slack) continue;
         let n = 0, x = 0, y = 0, z = 0; // prettier-ignore
         // where the skin crosses the twelve edges of the cell, on average
         for (let e = 0; e < 12; e++) {
-          const ax = e >> 2, a = e & 1, b = (e >> 1) & 1, p = ax === 0 ? [0, a, b] : ax === 1 ? [a, 0, b] : [a, b, 0], u = V[at(i + p[0], j + p[1], k + p[2])], v = V[at(i + p[0] + (ax === 0), j + p[1] + (ax === 1), k + p[2] + (ax === 2))]; // prettier-ignore
+          const ax = e >> 2, a = e & 1, b = (e >> 1) & 1, px = ax === 0 ? 0 : a, py = ax === 1 ? 0 : ax === 0 ? a : b, pz = ax === 2 ? 0 : b, u = V[at(i + px, j + py, k + pz)], v = V[at(i + px + (ax === 0), j + py + (ax === 1), k + pz + (ax === 2))]; // prettier-ignore
           if (u < 0 === v < 0) continue;
-          p[ax] = u / (u - v);
-          ((x += p[0]), (y += p[1]), (z += p[2]), n++);
+          const t = u / (u - v);
+          ((x += ax === 0 ? t : px), (y += ax === 1 ? t : py), (z += ax === 2 ? t : pz), n++);
         }
         if (!n) continue;
-        const p = [x0 + (i + x / n) * s, y0 + (j + y / n) * s, z0 + (k + z / n) * s], h = s * 0.4, g = [f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2]), f(p[0], p[1] + h, p[2]) - f(p[0], p[1] - h, p[2]), f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)], l = Math.hypot(...g) || 1; // prettier-ignore
+        const p = [x0 + (i + x / n) * s, y0 + (j + y / n) * s, z0 + (k + z / n) * s], h = s * 0.4, f = (a, b, c) => alter(limbs(M, a, b, c), a, b, c), g = [f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2]), f(p[0], p[1] + h, p[2]) - f(p[0], p[1] - h, p[2]), f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)], l = Math.hypot(...g) || 1; // prettier-ignore
         C[at(i, j, k)] = P.length;
         P.push(p);
         N.push(g.map((q) => q / l));
+        if (P.length % 160 === 0) yield;
       }
+  }
   for (let k = 1; k + 1 < nz; k++)
     for (let j = 1; j + 1 < ny; j++)
       for (let i = 1; i + 1 < nx; i++) {
         const v = V[at(i, j, k)] < 0;
-        for (const [w, a, b, c, d] of [
-          [at(i + 1, j, k), at(i, j, k), at(i, j - 1, k), at(i, j - 1, k - 1), at(i, j, k - 1)],
-          [at(i, j + 1, k), at(i, j, k), at(i, j, k - 1), at(i - 1, j, k - 1), at(i - 1, j, k)],
-          [at(i, j, k + 1), at(i, j, k), at(i - 1, j, k), at(i - 1, j - 1, k), at(i, j - 1, k)],
-        ]) {
-          // prettier-ignore
-          if (V[w] < 0 === v) continue;
-          const q = [C[a], C[b], C[c], C[d]];
-          if (q.some((e) => e < 0)) continue;
+        // the three edges that start here: a face of four where the skin crosses one
+        for (let e = 0; e < 3; e++) {
+          if (V[e === 0 ? at(i + 1, j, k) : e === 1 ? at(i, j + 1, k) : at(i, j, k + 1)] < 0 === v) continue;
+          const q = e === 0 ? [C[at(i, j, k)], C[at(i, j - 1, k)], C[at(i, j - 1, k - 1)], C[at(i, j, k - 1)]] : e === 1 ? [C[at(i, j, k)], C[at(i, j, k - 1)], C[at(i - 1, j, k - 1)], C[at(i - 1, j, k)]] : [C[at(i, j, k)], C[at(i - 1, j, k)], C[at(i - 1, j - 1, k)], C[at(i, j - 1, k)]]; // prettier-ignore
+          if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[3] < 0) continue;
           Q.push(v ? q.reverse() : q);
         }
       }
@@ -81,24 +93,23 @@ export function drape(g, { P, N, Q }, { keep, ao } = {}) {
   }
   return g;
 }
-const store = new Map(), // skins of images already worked out: many are drawn, few are different
-  made = (key, f) => {
-    if (!store.has(key)) {
-      if (store.size > 40) store.delete(store.keys().next().value);
-      store.set(key, f());
-    }
-    return store.get(key);
-  };
+const store = new Map(); // skins already worked out: many images are drawn, few are different
+function* made(key, f) {
+  if (!store.has(key)) {
+    if (store.size > 60) store.delete(store.keys().next().value);
+    store.set(key, yield* f());
+  }
+  return store.get(key);
+}
 /** A seated image, h high if it still had its head. left: height at which it broke, 0.7: at the neck, 0.5: without shoulders, 0.25: only the lap; arms: 0, 1 or 2 left whole;
  *  worn: how much rain has taken; robe: colour of a cloth laid over it; plaster: share of stucco on the brick; cell: how fine */
-export function seated(
+export function* image(
   g,
   h,
   { seed = 1, left = 0.7, arms = 2, worn = 1, robe, mat = 'brick', colour, plaster = 0.85, grass = 0.1, age = 0.6, hem = true, cell = 1 } = {}, // prettier-ignore
 ) {
   const L = [...LIMBS.body, ...LIMBS.legs, ...(arms > 1 ? LIMBS.right : [LIMBS.stumps[0]]), ...(arms > 0 ? LIMBS.left : [LIMBS.stumps[1]])], s = [0.105, 0.046, 0.026][g.level] * cell; // prettier-ignore
-  const f = (x, y, z) => {
-    let d = limbs(L, x, y, z);
+  const f = (d, x, y, z) => {
     if (d > 0.09) return d;
     if (hem && z > -0.02 && y > 0.24 && y < 0.64 && abs(x) < 0.2) {
       // the folded cloth that hangs from the left shoulder, and the edge of the robe under the right breast
@@ -110,16 +121,21 @@ export function seated(
     return d;
   };
   const b = [-0.54, -0.04, -0.26, 0.54, min(left, 0.82) + 0.08, 0.46],
-    body = made([seed, left, arms, worn, s, hem].join(), () => skin(f, b, s));
+    body = yield* made([seed, left, arms, worn, s, hem].join(), () => skins(L, b, s, f));
+  const cloth = robe && (yield* made([seed, left, arms, worn, s, 'robe'].join(), () => skins(L, b, s * 0.9, (d, x, y) => d - 0.013 - 0.004 * Math.sin(y * 60 + x * 25)))); // prettier-ignore
   g.push().size(h);
   g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.75 });
   drape(g, body, { ao: (p) => (p[2] > 0.02 && p[1] > 0.14 && p[1] < 0.3 ? 0.72 : 1) });
   if (robe) {
     // the same skin a finger's breadth further out, cut along the lines a robe has: from the left shoulder under the right arm, down to the lap
-    const o = made([seed, left, arms, worn, s, 'robe'].join(), () => skin((x, y, z) => limbs(L, x, y, z) - 0.013 - 0.004 * Math.sin(y * 60 + x * 25), b, s * 0.9)); // prettier-ignore
     g.ink('cloth', robe, { glow: 0.7 });
-    drape(g, o, { keep: ([x, y, z]) => y > 0.17 && y < min(left, 0.6 + max(0, x) * 0.3) && y < 0.565 + 0.62 * (x - 0.02) + (z < 0 ? 0.05 : 0) && !(x < -0.2 && y < 0.5) }); // prettier-ignore
+    drape(g, cloth, { keep: ([x, y, z]) => y > 0.17 && y < min(left, 0.6 + max(0, x) * 0.3) && y < 0.565 + 0.62 * (x - 0.02) + (z < 0 ? 0.05 : 0) && !(x < -0.2 && y < 0.5) }); // prettier-ignore
   }
   return g.pop();
 }
-void [clamp, lerp, floor];
+/** the same drawn at once */
+export const seated = (g, h, o) => whole(image(g, h, o));
+/** works out the skins of images that P.copies will draw, in slices: yield* before([options, ...]) in build() */
+export function* before(list) {
+  for (const o of list) for (const level of [0, 1, 2]) yield* image(new Shape(level), 1, o);
+}

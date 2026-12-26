@@ -274,8 +274,9 @@ export function* wornWall(
     e = l / 2 - t * 0.45;
   yield* worn(g, [[l / 2, t / 2], [l / 2, -t / 2], [-l / 2, -t / 2], [-l / 2, t / 2]], [[foot, 0], [foot * 0.8, min(0.35, h * 0.3)], [0, min(0.42, h * 0.34)], [0, h]], { seed, wear, cell, bite: min(0.18, t * 0.25), holes: 0.1, plaster, ...o, top: (x) => f(x), core: (x) => [clamp(x, -e, e), 0], heart: (x) => f(x) - 0.08 }); // prettier-ignore
 }
-/** walls along a line of points [[x, z], ...], each stretch no longer than about 12 m, so that the seams fall where bricks are missing anyway */
-export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], ...o } = {}) {
+/** walls along a line of points [[x, z], ...], each stretch no longer than about 12 m, so that the seams fall where bricks are missing anyway.
+ *  gaps: as in wornWall(), counted from the middle of each side */
+export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], gaps = [], ...o } = {}) {
   const L = close ? [...pts, pts[0]] : pts;
   let k = 0;
   for (let i = 1; i < L.length; i++) {
@@ -286,7 +287,7 @@ export function* wallLine(g, pts, h, t, { seed = 1, close = false, skip = [], ..
       g.push()
         .move(lerp(a[0], b[0], m), 0, lerp(a[1], b[1], m))
         .turn(turn);
-      yield* wornWall(g, len / n + t * (j === 0 || j === n - 1 ? 0.5 : 0.02), typeof h === 'function' ? h(k) : h, t, { seed: seed * 31 + k, ...o }); // prettier-ignore
+      yield* wornWall(g, len / n + t * (j === 0 || j === n - 1 ? 0.5 : 0.02), typeof h === 'function' ? h(k) : h, t, { seed: seed * 31 + k, gaps: gaps.map(([p, q, y]) => [p - (m - 0.5) * len, q - (m - 0.5) * len, y]), ...o }); // prettier-ignore
       g.pop();
     }
   }
