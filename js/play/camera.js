@@ -1,0 +1,141 @@
+// The camera of the game: behind and above a shoulder on foot, behind a vehicle, or through the eyes. A mode describes what it wants to see
+// (see follow) and this keeps the picture steady, out of walls and off the ground. No three.js: tools/test/walk.mjs runs it in Node.
+import * as solid from './solid.js';
+const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
+  ease = (rate, dt) => 1 - Math.exp(-rate * dt),
+  turn = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+export const view = {
+  x: 0, // where the camera is, scene metres
+  y: 2,
+  z: 0,
+  yaw: 0, // where it looks: 0 north, clockwise
+  pitch: 0, // up is plus
+  roll: 0,
+  fov: 52, // upright, degrees
+  zoom: 1, // the player's own wish, 1 is what the mode asks for; near 0 it goes behind the eyes
+  calm: false, // no sway, no roll, no change of angle
+  eyes: false, // it looks through the eyes just now: the head must not be drawn
+  at: [0, 0, 0], // what it looks at, and how far that is: focus, shadows and streaming follow
+  back: 3,
+};
+let arm = 3, // the length it has now, shorter in front of a wall
+  side = 0,
+  level = 0, // the height it follows, without the jolts of steps and kerbs
+  quiet = 9, // seconds since the player turned it
+  fresh = true,
+  t = 0;
+export const cut = (yaw = null) => {
+  fresh = true;
+  quiet = 9;
+  if (yaw !== null) view.yaw = yaw;
+};
+// the free share of the way for something as thick as the near plane
+function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
+  const dx = bx - ax,
+    dz = bz - az,
+    l = Math.hypot(dx, dz) || 1,
+    px = (-dz / l) * wide,
+    pz = (dx / l) * wide;
+  let k = solid.ray(ax, ay, az, bx, by, bz);
+  k = Math.min(k, solid.ray(ax, ay, az, bx + px, by, bz + pz), solid.ray(ax, ay, az, bx - px, by, bz - pz));
+  return Math.min(k, solid.ray(ax, ay, az, bx, by - wide, bz), solid.ray(ax, ay, az, bx, by + wide, bz));
+}
+// w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
+//      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
+//      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
+//      swing: how strongly it comes round behind by itself, 0 to 1 }
+// look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
+export function follow(dt, w, look = [0, 0], kind = 'keys') {
+  const v = view,
+    [x, y, z] = w.at,
+    chase = w.view === 'chase',
+    inside = w.view === 'inside' || w.view === 'bonnet' || (!chase && v.zoom < 0.3);
+  t += dt;
+  if (fresh) {
+    arm = w.back;
+    side = w.side || 0;
+    level = y;
+    v.pitch = w.pitch ?? -0.12;
+  }
+  if (look[0] || look[1]) quiet = 0;
+  else quiet += dt;
+  v.yaw = turn(v.yaw + look[0]);
+  v.pitch = cl(v.pitch + look[1], inside ? -1.35 : -1.2, inside ? 1.35 : 0.85);
+  // Left alone it comes round behind: soon at the wheel, slowly on foot, and with a mouse in the hand not at all on foot
+  const wait = chase ? 1.4 : kind === 'keys' ? 1e9 : 1.2,
+    swing = (w.swing ?? 1) * cl((quiet - wait) * 1.5, 0, 1) * cl((w.speed || 0) / (chase ? 5 : 1.5), 0, 1);
+  if (swing && !(inside && !chase)) {
+    const off = turn(w.yaw - v.yaw);
+    // on foot somebody coming towards the camera is left alone
+    const pull = chase ? 1 : Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off));
+    v.yaw = turn(v.yaw + off * ease((chase ? 3.2 : 1.5) * swing * pull, dt));
+    v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
+  }
+  if (w.view === 'inside' || w.view === 'bonnet') v.yaw = turn(v.yaw + (w.turned || 0)); // sits in what turns
+  // steps and kerbs are smoothed, a fall or a jump down is not left behind
+  const off = y - level;
+  level = Math.abs(off) > 1.5 ? y - Math.sign(off) * 1.5 : level + off * ease(fresh ? 1e9 : chase ? 14 : 11, dt);
+  const sway = v.calm ? 0 : 1,
+    n = (a, b) => Math.sin(t * a + b) * 0.6 + Math.sin(t * a * 2.17 + b * 1.7) * 0.4,
+    life = sway * (0.0016 + Math.min(w.speed || 0, 7) * 0.00035),
+    yaw = v.yaw + n(0.9, 1) * life,
+    pitch = v.pitch + n(1.1, 4) * life,
+    c = Math.cos(pitch),
+    fx = Math.sin(yaw) * c,
+    fy = Math.sin(pitch),
+    fz = -Math.cos(yaw) * c,
+    rx = Math.cos(yaw),
+    rz = Math.sin(yaw);
+  v.eyes = inside && w.view !== 'bonnet';
+  if (inside) {
+    const e = w.eye || [x, y + 0.2, z];
+    v.x = e[0];
+    v.y = w.eye ? e[1] : level + 0.2;
+    v.z = e[2];
+    arm = 0.3;
+  } else {
+    // out to the shoulder first, then back; both only as far as there is room
+    const reach = w.back * (chase ? cl(v.zoom, 0.6, 2.2) : v.zoom),
+      wish = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
+    let free = wish ? clear(x, level, z, x + rx * wish * 1.3, level, z + rz * wish * 1.3) : 1;
+    side += (wish * Math.max(0, free * 1.3 - 0.3) - side) * ease(fresh ? 1e9 : free < 0.99 ? 18 : 4, dt);
+    const px = x + rx * side,
+      py = level + (w.up || 0),
+      pz = z + rz * side,
+      lift = clear(x + rx * side, level, z + rz * side, px, py + 0.2, pz, 0.05) < 1 ? 0 : 1, // a low roof: do not rise into it
+      top = level + (w.up || 0) * lift;
+    free = clear(px, top, pz, px - fx * (reach + 0.3), top - fy * (reach + 0.3), pz - fz * (reach + 0.3));
+    let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
+    if (room > reach) room = reach;
+    // in at once, out again without haste
+    arm = room < arm ? room + (arm - room) * Math.exp(-dt * 40) : arm + (room - arm) * ease(fresh ? 1e9 : 3, dt);
+    if (arm > room + 0.25) arm = room + 0.25;
+    v.x = px - fx * arm;
+    v.y = top - fy * arm;
+    v.z = pz - fz * arm;
+    // never under the ground, and a hand above the water
+    const g = solid.ground(v.x, v.z, v.y - 0.9),
+      floor = Math.max(g.y + 0.22, g.water !== null && !w.under ? g.water + 0.2 : -1e9);
+    if (v.y < floor) v.y = floor;
+  }
+  v.rx = pitch;
+  v.ry = yaw;
+  // where it was pushed up the look goes on to the same point
+  if (!inside) {
+    const far = 14,
+      tx = v.x - fx * -far,
+      ty = level + (w.up || 0) + fy * (far - arm),
+      tz = v.z - fz * -far;
+    v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
+  }
+  const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 10 : 4.5)) / (chase ? 30 : 3), 0, 1),
+    fov = (w.fov || 52) + fast * (chase ? 9 : 4) + (inside && !chase ? 6 : 0);
+  v.fov += (fov - v.fov) * ease(fresh ? 1e9 : 3, dt);
+  v.roll += ((v.calm ? 0 : w.roll || 0) - v.roll) * ease(fresh ? 1e9 : 6, dt);
+  v.at = [x, level, z];
+  v.back = Math.max(0.4, Math.hypot(v.x - x, v.y - level, v.z - z));
+  fresh = false;
+  return v;
+}
+// a sudden turn of what carries the view, or a jump of the frame of the scene
+export const shift = (dx, dz) => ((view.x += dx), (view.z += dz), (view.at[0] += dx), (view.at[2] += dz));
