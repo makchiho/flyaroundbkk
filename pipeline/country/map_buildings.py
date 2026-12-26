@@ -176,6 +176,18 @@ def measured(B, box, cells):
     return out
 
 
+def joined(b, near):
+    """On how many of its two long sides a building shares the wall with the next one that runs the same way, as in a row of shophouses.
+    near: numbers of the neighbours of each building."""
+    ex, ey = np.cos(b[:, 4])[:, None], np.sin(b[:, 4])[:, None]
+    dx, dy = b[near, 0] - b[:, :1], b[near, 1] - b[:, 1:2]
+    ahead, aside = dx * ex + dy * ey, dy * ex - dx * ey
+    wall = np.abs(np.abs(aside) - (b[near, 3] + b[:, 3:4]) / 2) < 1.2
+    level = np.abs(ahead) < 0.35 * np.minimum(b[near, 2], b[:, 2:3]) + 2
+    same = wall & level & (np.abs(np.sin(b[near, 4] - b[:, 4:5])) < 0.2) & (near != np.arange(len(b))[:, None])
+    return (same & (aside > 0)).any(1).astype(int) + (same & (aside < 0)).any(1)
+
+
 def streets(B, L):
     """Distance to the nearest edge of a street, its class, and whether the long side runs along it."""
     n = len(B["area"])
@@ -282,7 +294,7 @@ def dress(B, I, J, L, land, spots):
     where = region(lon, lat)
     rd = rng.random((n, 3))
     tree = cKDTree(b[:, :2])
-    d, _ = tree.query(b[:, :2], k=min(13, n), workers=2)
+    d, near = tree.query(b[:, :2], k=min(13, n), workers=2)
     crowd = d[:, -1] if n > 12 else np.full(n, 500.0)  # metres to the twelfth neighbour: 25 in a town, 60 in a village, 200 on the land
     gap, road, along = streets(B, L)
     cells = towns(B, box)
@@ -327,7 +339,11 @@ def dress(B, I, J, L, land, spots):
     series = main & ~house & (wide > 6) & (wide < 24) & (fill > 0.7) & (long > 1.9 * wide) & (along > 0.85)
     plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
     plot |= ~house & (wide > 3.4) & (wide < 14) & (long > 2.1 * wide) & (long < 60) & (fill > 0.7) & (crowd < 29) & (gap < 7) & (along < 0.4)
-    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24))
+    # wall to wall with the next one: terraces and the deep plots of old towns
+    wall = (joined(b, near) if n > 12 else np.zeros(n)) > 0
+    terrace = wall & ~house & (wide > 3) & (long < 65) & (fill > 0.7) & (crowd < 75) & ((wide < 8.5) & (long > 1.35 * wide) | (wide < 14) & (long > 2 * wide))
+    plot |= terrace
+    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24) | terrace & (H > 0))
     kind[row] = 0
     # what else stands on the pavement of a main street is seldom a house: shops with flats above them, in a row or alone
     front = main & (gap < 9) & ~row & ~house & ~wat & ~school & (area > 45) & (area < 700)
@@ -335,7 +351,9 @@ def dress(B, I, J, L, land, spots):
     block = front & (rd[:, 0] < likely)
     kind[block | (H > 8.6) & (area < 700) & ~row & ~wat & (kind == 1) & (rd[:, 1] < 0.6)] = 2
     kind[block & (H > 5.2) & (wide < 15) & (fill > 0.7)] = 0
-    big = area > 620
+    # broad ones are halls and sheds, but in the middle of a town, with several storeys, mostly shops, banks, offices
+    solid = (H > 6.8) & (crowd < 62) & (area < 2200) & ~works & ~np.isin(cls, HALLS) & (rd[:, 0] < 0.7)
+    big = (area > 620) & ~solid
     kind[big & (H < 14) & ~row | np.isin(cls, HALLS) & (H < 24) | works & (area > 260) & (H < 14)] = 5
     farm = (long > 38) & (long > 3.4 * wide) & (wide > 6) & (crowd > 45) & ~school & ~row  # chickens, pigs, mushrooms
     kind[farm | glass] = 5
