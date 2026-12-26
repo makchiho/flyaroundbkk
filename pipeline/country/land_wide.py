@@ -16,7 +16,7 @@ from land_sources import DEM, SOUTH, TILE, WATERMASK, WEST, Grid, Raster, _dem
 
 SIDE = 4 * TILE
 STEP = land_light.STEP  # 156 m, one point of the coarse heights
-FAR = (WEST - 18 * TILE, SOUTH - 46 * TILE, 1000, 1760)  # west, south edge, kilometres across and up
+FAR = (WEST - 18 * TILE, SOUTH - 46 * TILE, 988, 1752)  # west, south edge, kilometres across and up
 
 
 def coarse(path, say):
@@ -125,7 +125,7 @@ def square(R, base, out, a, b, tiles):
     lake = (K == cover.WATER).astype("u1")
     off = np.pad(lake, 1, mode="edge")
     off = cv2.distanceTransform(off, cv2.DIST_L2, 5)[1:-1, 1:-1] * F if lake.any() else np.full(g.shape, -100, "f4")
-    P = R.painted(R.S, window(R.rgbn, g.west, g.south, F, 2048, 2048, middle, STEP, cv2.INTER_LINEAR), g, off, 0)
+    P = R.painted(R.S, window(R.rgbn, g.west, g.south, F, 2048, 2048, middle, STEP, cv2.INTER_LINEAR), g, off, 0, np.isin(K, (cover.FOREST, cover.MANGROVE)))
     found = 0
     for i in range(4):
         for j in range(4):
@@ -180,14 +180,16 @@ def far(R, base, out):
     wet = (R.wet > 0).astype("u1")
     d = cv2.distanceTransform(wet, cv2.DIST_L2, 5)
     d -= cv2.distanceTransform(1 - wet, cv2.DIST_L2, 5)
-    d = window(d * np.float32(STEP), west + 250, south + 250, 500, up * 2, across * 2, corner, STEP, cv2.INTER_LINEAR)
-    s = window((R.wet == 1).astype("u1"), west + 250, south + 250, 500, up * 2, across * 2, corner, STEP, cv2.INTER_NEAREST)
+    d *= np.float32(STEP)
+    shore = window(d, west, south, 1000, up + 1, across + 1, corner, STEP, cv2.INTER_LINEAR)
+    sea = window((R.wet == 1).astype("u1"), west, south, 1000, up + 1, across + 1, corner, STEP, cv2.INTER_NEAREST)
+    d = window(d, west + 250, south + 250, 500, up * 2, across * 2, corner, STEP, cv2.INTER_LINEAR)
     third = common(R.kind[: R.kind.shape[0] // 3 * 3, : R.kind.shape[1] // 3 * 3], 3)
     K = window(third, west + 250, south + 250, 500, up * 2, across * 2, (middle[0] + STEP, middle[1] + STEP), 3 * STEP, cv2.INTER_NEAREST)
-    # e, n: place of the first height; step apart, cols in a row. pe, pn: corner of picture, cover and shore, pstep a pixel, pcols in a row
+    # e, n: place of the first height; step apart, cols in a row. pe, pn: corner of picture and cover, pstep a pixel, pcols in a row
     meta = {"v": 1, "e": west, "n": south, "step": 1000, "cols": across + 1, "rows": up + 1}
     meta |= {"pe": west, "pn": south, "pstep": 500, "pcols": across * 2, "prows": up * 2}
-    arrays = {"h": pack16(q), "d": pack8(np.clip(np.round(d / 40), -127, 127) + 128), "s": pack8(s), "k": upward(K)}
+    arrays = {"h": pack16(q), "d": pack8(np.clip(np.round(shore / 80), -127, 127) + 128), "s": pack8(sea), "k": upward(K)}
     size = write(out / "far.png", arrays, meta)
     g = Grid(west + 250, south + 250, 500, up * 2, across * 2)
     # land and water each by itself, so that no shore gets a dark or a light rim
@@ -199,6 +201,6 @@ def far(R, base, out):
     for i in range(4):
         soft = cv2.GaussianBlur(small(R.rgbn[..., i] * land), (0, 0), 0.8) / n
         bands[..., i] = window(soft, g.west, g.south, 500, *g.shape, (corner[0] + STEP, corner[1] + STEP), 2 * STEP, cv2.INTER_LINEAR)
-    P = R.painted(R.S, bands, g, np.where(d > 0, d + 900, -100).astype("f4"), 0)
+    P = R.painted(R.S, bands, g, np.where(d > 0, d + 900, -100).astype("f4"), 0, np.isin(K, (cover.FOREST, cover.MANGROVE)))
     save(P[::-1], out / "far.webp", 78)
     return size, (out / "far.webp").stat().st_size

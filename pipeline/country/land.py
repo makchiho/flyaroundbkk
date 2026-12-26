@@ -258,10 +258,11 @@ def painted(S, bands, grid, dist, sharpen=0.55, wood=None):
     if dist.max() > 15:
         w = ((dist > 25) & (bands[..., 0] > 0)).astype("f4")
         out = np.maximum(land_height.step(dist, 250, 900), 1 - land_height.step(land_height.blur(w, 24), 0.02, 0.2))
-        glare = land_height.mean(a[..., 3], w, 24)[0]
+        around = [land_height.mean(a[..., b], w, 24)[0] for b in range(4)]
+        lies = land_light.glare(around[0], around[2], around[3])
         for b in range(3):
             even = cv2.remap(S.waters[..., b].astype("f4"), 4 * X + 1.5, 4 * Y + 1.5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-            near = np.maximum(land_light.clear(land_height.mean(a[..., b], w, 24)[0], glare), 0.4 * even)
+            near = np.maximum(around[b] - lies, 0.4 * even)
             a[..., b] += (near + (even - near) * out - a[..., b]) * land_height.step(dist, 15, 60)
     # Mountains gather clouds, and what is left of them lies on the woods as grey veils and dark patches. Woods are one colour over miles: what
     # is wider than a few crowns goes most of the way to it, the grain stays.
@@ -412,7 +413,7 @@ def tile(A, B, G, level, kind, dist, wet, K, P, h0, f0):
     more[0], more[-1], more[:, 0], more[:, -1] = 0, 0, 0, 0
     steep = np.percentile(np.abs(more), 99) > 1.5
     t = (slice(s[0].start, s[0].stop, 2), slice(s[1].start, s[1].stop, 2))
-    near = np.abs(dist[t]) < LEVEL_REACH
+    near = dist[t] > -LEVEL_REACH  # all water, and the land beside it
     far = (slice(s[0].start, s[0].stop, 8), slice(s[1].start, s[1].stop, 8))
     w = metres(level[t])
     r = rings(wet.shapes, x0, y0)
