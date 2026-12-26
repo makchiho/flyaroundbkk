@@ -216,8 +216,8 @@ function init() {
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
-    [make(sheet(24, 14), Math.round(150 * k), round), make(sheet(9, 6), Math.round(1500 * k), round)],
-    [make(bush(7, 5), Math.round(70 * k), twigs), make(bush(7, 3), Math.round(700 * k), twigs)],
+    [make(sheet(20, 11), Math.round(90 * k), round), make(sheet(8, 5), Math.round(900 * k), round)],
+    [make(bush(7, 5), Math.round(34 * k), twigs), make(bush(5, 3), Math.round(420 * k), twigs)],
   ];
 }
 // ---- what grows where ----
@@ -278,7 +278,7 @@ export function update(eye, T, sites, w) {
   if (!site || eye.y > 45) return show(false);
   if (!herds) init();
   uT.value = T % 4096;
-  const R = Q.near < 2000 ? 45 : 85,
+  const R = Q.near < 2000 ? 40 : 66,
     I = floor(E / TILE),
     J = floor(N / TILE),
     n = Math.ceil(R / TILE);

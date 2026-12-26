@@ -557,6 +557,7 @@ export function update(dt, eye) {
     }
   }
   stat.squares = squares.size;
+  stat.small = swarm.stat.flying + swarm.stat.swimming;
   stat.tris = show.stat.tris + swarm.stat.tris + reef.stat.tris;
   stat.calls = show.stat.calls + swarm.stat.calls + reef.stat.calls;
   const ms = performance.now() - t0;
@@ -609,7 +610,7 @@ function offer(me, far) {
     en: `${en} the ${a.en.toLowerCase()}`,
     th: th + a.th,
     d: a.d,
-    go: () => (play.act('pet', 2.4), act(a.id, 'pet')),
+    go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
 export const animals = { near, act, stat, squares, hold, names: NAMES };

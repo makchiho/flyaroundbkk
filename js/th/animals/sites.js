@@ -3,19 +3,19 @@ import { geo } from '../../land/frame.js';
 const S = (kind, lon, lat, r, more = {}) => ({ kind, lon, lat, r, ...more });
 export const SITES = [
   // forests under protection
-  S('park', 101.38, 14.42, 24000, { wild: true }), // Khao Yai
-  S('park', 102.2, 14.25, 22000, { wild: true }), // Thap Lan, Pang Sida
-  S('park', 99.3, 12.88, 26000, { wild: true }), // Kaeng Krachan
-  S('park', 99.6, 12.08, 9000, { wild: true }), // Kui Buri
-  S('park', 99.15, 15.6, 36000, { wild: true }), // Huai Kha Khaeng, Thung Yai
-  S('park', 101.72, 13.35, 14000, { wild: true }), // Ang Rue Nai
-  S('park', 101.55, 16.4, 20000, { wild: true }), // Nam Nao, Phu Khiao
-  S('park', 101.8, 16.88, 9000, { wild: true }), // Phu Kradueng
+  S('park', 101.38, 14.42, 24000, { wild: true, big: true }), // Khao Yai
+  S('park', 102.2, 14.25, 22000, { wild: true, big: true }), // Thap Lan, Pang Sida
+  S('park', 99.3, 12.88, 26000, { wild: true, big: true }), // Kaeng Krachan
+  S('park', 99.6, 12.08, 9000, { wild: true, big: true }), // Kui Buri
+  S('park', 99.15, 15.6, 36000, { wild: true, big: true }), // Huai Kha Khaeng, Thung Yai
+  S('park', 101.72, 13.35, 14000, { wild: true, big: true }), // Ang Rue Nai
+  S('park', 101.55, 16.4, 20000, { wild: true, big: true }), // Nam Nao, Phu Khiao
+  S('park', 101.8, 16.88, 9000, { wild: true, big: true }), // Phu Kradueng
   S('park', 98.49, 18.57, 13000, { wild: true }), // Doi Inthanon
-  S('park', 98.92, 18.82, 9000, { wild: true }), // Doi Suthep
-  S('park', 98.6, 8.93, 17000, { wild: true }), // Khao Sok
+  S('park', 98.9, 18.83, 6500, { wild: true }), // Doi Suthep
+  S('park', 98.6, 8.93, 17000, { wild: true, big: true }), // Khao Sok
   S('park', 99.6, 6.95, 15000, { wild: true }), // Thale Ban, Khao Banthat
-  S('park', 101.5, 5.8, 20000, { wild: true }), // Hala-Bala
+  S('park', 101.5, 5.8, 20000, { wild: true, big: true }), // Hala-Bala
   // elephants that roam by a river in the hills, in the care of people who do not ride them
   S('elephant', 98.86, 19.21, 700, { n: 5 }), // Mae Taeng
   S('elephant', 98.62, 18.62, 600, { n: 4 }), // Mae Wang

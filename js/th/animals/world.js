@@ -71,7 +71,7 @@ export const w = {
     if (Math.abs(land.at(x + 1.5, z) - land.at(x - 1.5, z)) + Math.abs(land.at(x, z + 1.5) - land.at(x, z - 1.5)) > 2.2)
       return false;
     solid.push(x, z, r, y, 0.5, o3);
-    return Math.hypot(o3[0] - x, o3[1] - z) < 0.02;
+    return Math.hypot(o3[0], o3[1]) < 0.02; // how far it was pushed
   },
   free(E, N, E2, N2) {
     const [x, z] = scene(E, N),
@@ -113,8 +113,8 @@ export const w = {
   push(b, r) {
     if (!solid.stat.blocks) return;
     solid.push(b.x, b.z, Math.max(0.12, r * b.scale), b.y, 0.4, o3, b);
-    b.x = o3[0];
-    b.z = o3[1];
+    b.x += o3[0];
+    b.z += o3[1];
   },
   under: (x, z, y) => under(x, z, y).kind,
 };
