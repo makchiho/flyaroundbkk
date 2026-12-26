@@ -170,7 +170,7 @@ if (isMainThread) {
         const { transit, trains } = g.T, l = transit.lines.find((q) => q.id === 'south');
         let best = null;
         // Hua Hin and round about, one that runs fast for the next minute
-        l.each(transit.time(), 100000, 500000, (no, way, kind, s, v) => kind !== 'freight' && Math.abs(v) > 20 && (!best || no * 2 + way < best[0]) && (best = [no * 2 + way, no, way]));
+        l.each(transit.time(), 100000, 500000, (no, way, kind, s, v) => l.kindOf(no) !== 'freight' && Math.abs(v) > 20 && (!best || no * 2 + way < best[0]) && (best = [no * 2 + way, no, way]));
         const trip = trains.train(l, best[1], best[2]);
         trains.aboard(trip, { x: 0, z: 0 });
         transit.me.seat = seat;

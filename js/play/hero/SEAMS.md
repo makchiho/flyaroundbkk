@@ -22,6 +22,8 @@ at each footfall. `hero.head(false)` hides the head for the view through the eye
 ## At the wheel (js/play/drive.js)
 `hero.sit(ride, dt)` once a frame, with `ride` as in js/play/garage/SEAMS.md; `hero.stand()` to go back to walking. A passenger:
 `const a = hero.extra(); a.look(outfit); a.sit(ride, dt, 1)`, the number being the place in `ride.seats`.
+The fourth argument, `{ act, t }` or null, is a gesture with the hands while sitting: `wave`, `point`, `wai`, `cheer` and so on, `t` its seconds. A driver on the
+move only waves and points; in a car the arms stay below the roof. `aboard(matrix)`: `place` and `pose` count in the axes of that carriage until `aboard(null)`.
 
 ## Clothes (js/play/hud)
 `hero.OUTFITS` = `[{ id, th, en, look }]`, `hero.CHOICES` = what can be chosen for each part, `hero.look(outfit)`, `hero.random(seed)`,

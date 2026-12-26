@@ -394,6 +394,8 @@ play.mode_('ride', {
     else if (hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
     me.sat = (me.sat ?? 0) + dt;
     T.place(me.part, now, at);
+    // two sat down on one seat at the same moment: one of them moves up
+    if (me.seat && me.sat < 3 && play.online?.taken(...world(...me.seat.hip), true)) ((me.seat = null), (me.want = true));
     // the carriage turns, and with it who looks out of it
     turned = me.was === null || me.was === undefined ? 0 : -turn(at.a - me.was);
     if (me.on !== me.part) ((turned = 0), (me.on = me.part));

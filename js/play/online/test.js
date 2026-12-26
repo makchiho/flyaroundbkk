@@ -132,7 +132,7 @@ if (!P.has('half')) {
       hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz, ...play.online?.doing }, dt);
     }
     people.update(dt, E.camera.position); // every time, or the crowd keeps whoever it was given the times before
-    if (draw) rail?.i.update(dt, E.camera.position);
+    rail?.i.update(dt, E.camera.position); // drawn or not: it says what time it is for the trains
     if (!draw) return runJobs(4);
     E.stream(E.camera.position, focus);
     runJobs(20);
@@ -156,8 +156,9 @@ if (!P.has('half')) {
     S,
     E0,
     N0,
-    // both into the same train, somewhere within 25 km where it runs fast. at: where one stands in the carriage; seat: true for one by the window
-    async train(at, seat) {
+    // both into the same train, the nearest that runs. at: where one stands in the carriage; seat: true for one by the window; same: the key of a train
+    // that somebody has found already (both look at a different moment and would find another one)
+    async train(at, seat, same) {
       if (!rail) {
         const get = (n) => import(`../../th/transit/${n}.js`),
           i = await get('index');
@@ -171,11 +172,14 @@ if (!P.has('half')) {
           const p = [0, 0, 0, 0, 0];
           for (const l of transit.lines)
             if (!l.city && l.course)
-              l.each(transit.time(), 0, l.len, (no, way, kind, s, v) => {
+              l.each(transit.time(), 0, l.len, (no, way, _, s, v) => {
                 l.course.at(s, p);
                 const far = Math.hypot(p[0] - E0, p[1] - N0);
-                if (kind === 'ordinary' && Math.abs(v) > 12 && far < 25000 && (!best || no * 2 + way < best.n))
-                  best = { n: no * 2 + way, l, no, way };
+                const key = [l.id, no, way].join('/');
+                if (
+                  same ? key === same : l.kindOf(no) === 'ordinary' && Math.abs(v) > 3 && far < 60000 && (!best || far < best.far)
+                )
+                  best = { far, l, no, way, key };
               });
           return best;
         };
@@ -190,7 +194,7 @@ if (!P.has('half')) {
         part = trip.parts.findIndex((c) => /^third/.test(c.name));
       rail.r.aboard(trip, { part, x: at[0], z: at[1], seat });
       S.mode = 'ride';
-      return trip.key;
+      return q.key;
     },
     garage: async () => (garage = await import('../garage/index.js')),
     async see(n = 3) {

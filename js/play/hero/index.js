@@ -73,7 +73,7 @@ const SEATED = new Set(['wave', 'point', 'wai', 'cheer', 'photo', 'phone', 'eat'
 function seated_(doing, seat, driver, ride) {
   if (!doing?.act) return null;
   let act = INSTEAD[doing.act] ?? doing.act;
-  if (seat.style === 'car') act = LOW[act] ?? act;
+  if (seat.style === 'car' || seat.style === 'tuk') act = LOW[act] ?? act;
   if (driver && Math.abs(ride.speed ?? 0) > 0.5 && act !== 'point') act = act === 'wave' || act === 'cheer' ? 'wave' : null;
   return SEATED.has(act) ? { act, t: doing.t } : null;
 }

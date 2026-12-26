@@ -9,6 +9,7 @@ import { MODELS } from '../../traffic/models.js';
 import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
 import { ACTS } from './words.js';
+import * as craft from './craft.js';
 import { kinds, FLYING, NONE, WET } from './me.js';
 const { PI, sin, cos, abs, min, max, hypot, atan, exp } = Math,
   FAR = 1200, // metres up to which a vehicle is drawn; people as far as the crowd is
@@ -28,7 +29,8 @@ const AS = {
   as = (id) => (AS[id] ??= [id, 0, SIT.car]), // the rest are called the same
   modelOf = (id) => (MODELS[as(id)[0]] ? as(id)[0] : null);
 const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
-export const idOf = (k) => (k === FLYING ? 'flying' : k === NONE ? null : (kinds.list[k] ?? 'sedan'));
+export const idOf = (k) =>
+  k === FLYING ? 'flying' : k === NONE ? null : craft.craftOf(k) ? 'wing-' + craft.craftOf(k) : (kinds.list[k] ?? 'sedan');
 export const seatsOf = (id) => {
   const s = kinds.specs[id === 'flying' ? 'tuktuk' : id]?.seats;
   return s ? s.map((q) => q.hip) : as(id)[2];
@@ -156,7 +158,7 @@ function crowd(P, o, x, y, z, yaw, dt, sitting) {
     if (outfits.size > 300) outfits.clear();
     outfits.set(key, (w = P.outfitOf(seed, 'bench', arms)));
   }
-  const speed = sitting ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN);
+  const speed = sitting || o.view.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN);
   v.step = ((v.step ?? 0) + (speed * dt) / P.strideOf(max(speed, 0.6), seed, w)) % 1000;
   P.lead(x, y, z, PI / 2 - yaw, min(1, speed / 1.2), v.step, max(speed, 0.6), 0, seed, w, sitting ? 7 : speed > 2.4 ? 1 : speed < 0.3 ? (POSE[act] ?? 0) : 0); // prettier-ignore
   levels.crowd++;
@@ -220,6 +222,7 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
     v.z = z;
     v.yaw = yaw;
     v.id = id;
+    v.craft = id ? craft.craftOf(o.look.kind) : null;
     v.on = true;
     place(m, x, y, z, yaw, id ? s.pitch : 0, id ? s.roll : 0);
     if (id) v.turn = (v.turn + ((s.vE * sin(yaw) + s.vN * cos(yaw)) * dt) / 0.29) % (200 * PI);
@@ -236,6 +239,7 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
 /** And how it looks. riding: whose vehicle I sit in */
 export function draw(others, dt, { riding, mine, people }) {
   for (const k in levels) levels[k] = 0;
+  craft.clear();
   const P = people?.lead ? people : null,
     keen = E.Q.near >= 2000;
   let n = 0;
@@ -249,9 +253,15 @@ export function draw(others, dt, { riding, mine, people }) {
     const v = o.view,
       s = o.s;
     if (!v.on) continue;
+    if (v.craft) {
+      craft.show(o); // with its pilot, except for the basket of a balloon: there one stands oneself
+      const b = v.craft !== 'balloon' && bodies.find((q) => q.who === o);
+      if (b) strip(b);
+      if (v.craft !== 'balloon') continue;
+    }
     const wants = v.d < BODY || (o === riding && v.d < 90);
     let fine = null;
-    if (v.id && v.d < FAR) {
+    if (v.id && !v.craft && v.d < FAR) {
       const id = v.id,
         full = id !== 'flying' && left > 0 && (v.d < FINE || o === riding);
       if (full && (fine = car(o, id))) left--;
@@ -280,7 +290,7 @@ export function draw(others, dt, { riding, mine, people }) {
       }
     }
     // the person, unless the traffic's own driver sits there already
-    const drives = !!v.id,
+    const drives = !!v.id && !v.craft,
       there = drives && !fine && !as(v.id)[3];
     if (there) {
       const b = bodies.find((q) => q.who === o);
@@ -306,7 +316,8 @@ export function draw(others, dt, { riding, mine, people }) {
         a.aboard?.(null);
         a.place(v.x, v.y, v.z, v.yaw);
         const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
-        a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, ...doing }, dt);
+        flat.y = v.y;
+        a.pose({ mode: names[s.mode] ?? 'foot', ...(v.craft ? { vx: 0, vy: 0, vz: 0, ground: () => flat } : { vx: s.vE, vy: s.vy, vz: -s.vN }), ...doing }, dt); // prettier-ignore
       }
       levels.bodies++;
       continue;
@@ -359,10 +370,10 @@ export function solids(x, z, r, out = [], walking = false) {
 }
 export const nearest = () => LIST;
 /** does one of them sit there, in a train or boat? x, y, z: the hips */
-export function taken(x, y, z) {
+export function taken(x, y, z, below = Infinity) {
   for (const o of LIST) {
     const v = o.view;
-    if (v?.on && o.s.on && o.s.bits & BIT.sits && hypot(v.x - x, v.y + 0.52 - y, v.z - z) < 0.42) return true;
+    if (v?.on && o.tag < below && o.s.on && o.s.bits & BIT.sits && hypot(v.x - x, v.y + 0.52 - y, v.z - z) < 0.42) return true;
   }
   return false;
 }

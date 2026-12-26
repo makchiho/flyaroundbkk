@@ -315,7 +315,8 @@ export const online = {
     return doing();
   },
   /** does another player sit there? x, y, z: the hips, in the scene */
-  taken: (x, y, z) => others.taken(x, y, z),
+  /** does somebody sit there? first: only who has the older right to it than I, when both have sat down at once */
+  taken: (x, y, z, first) => others.taken(x, y, z, first ? net.tag : Infinity),
   clock,
   levels: others.levels,
   get traffic() {
@@ -337,7 +338,7 @@ function fromLink() {
 }
 const freeSeat = (o) => {
   const v = o.view;
-  if (!v?.on || !v.id || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
+  if (!v?.on || !v.id || v.craft || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
   const taken = new Set([...net.others.values()].filter((q) => q.host === o).map((q) => q.seat));
   for (let i = 1; i < others.seatsOf(v.id).length && i < 8; i++) if (!taken.has(i)) return i;
   return 0;
@@ -452,7 +453,7 @@ export function update(dt) {
 export async function init(c) {
   // the clock is for everybody, with or without company
   if (!here) askTime();
-  if (!url || net || c.still) return null;
+  if (!url || net || (c.still && !query)) return null; // pictures have nobody else in them unless they ask for it
   ctx = c;
   ctx.mods ??= (await import('../../mods.js')).mods;
   net = new Net({ url, clock, secret, look: look() });
