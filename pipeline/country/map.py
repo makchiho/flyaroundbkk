@@ -3,6 +3,7 @@
 stopped: python pipeline/country/map.py [--blocks=I_J,I_J] [--jobs 2] [--again]"""
 
 import argparse
+import gc
 import json
 import sys
 import time
@@ -197,6 +198,11 @@ def one(q):
         return q, None
     except Exception:
         return q, traceback.format_exc()
+    finally:
+        import pyarrow as pa
+
+        gc.collect()
+        pa.default_memory_pool().release_unused()
 
 
 def bundle(qq):
