@@ -114,3 +114,5 @@ export function table() {
   });
   return { a, w: WIDE, h: names.length };
 }
+/** ink in this colour takes the colour of each copy: P.copies() */
+export const COPY = 0xff00ff;

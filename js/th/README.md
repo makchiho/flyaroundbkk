@@ -42,7 +42,7 @@ Metres, x to the right, y up, **z towards you**: fronts look to +z. All angles a
 
 ## Parts and levels
 `P.part(name, { near: 240, close: 26, solid: true }, f)`: `f(g)` is called once for each level, `g.level` 0 (far; all parts in one mesh), 1 (within `near`), 2 (within `close`). The shapes thin themselves out: fewer sides, small mouldings dropped. Help them: `if (g.fine)` (level 1 and 2), `if (g.close)`, `if (g.shows(0.2))` (is something 20 cm large worth drawing now?). At most 64 parts to a place; one part is one building or one group within 40 m or so, up to about 40,000 triangles at level 1. `f` may be a generator: `yield` between big pieces.
-`P.copies(name, { near, close, far, solid }, (g) => …, [[x, y, z, turn, size, colour, age], …])` for everything there are more than four of: columns, trees of stone, images in a gallery, lamps. Ink with `COPY` (from kit/place.js) takes the colour of the copy.
+`P.copies(name, { near, close, far, solid }, (g) => …, [[x, y, z, turn, size, colour, age], …])` for everything there are more than four of: columns, trees of stone, images in a gallery, lamps. Ink with `COPY` (from kit/mats.js) takes the colour of the copy.
 `P.moves(name, { at, far }, model, (o, t, dt) => { o.rotation.y = t; })` for what turns, floats or swings.
 
 ## The clay (`g`)

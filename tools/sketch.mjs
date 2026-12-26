@@ -50,7 +50,13 @@ for (const [n, f, rows] of sets) {
   if (want && !want.some((q) => n.includes(q))) continue;
   const m = new Shape(o.level);
   f(m);
-  for (const [x, y, z, turn, size] of rows) G.at(x, y, z, turn, size, (g) => g.add(m));
+  for (const [x, y, z, turn, size, colour] of rows) {
+    const i = G.n;
+    G.at(x, y, z, turn, size, (g) => g.add(m));
+    for (let k = i; k < G.n; k++)
+      if (G.C[k * 4] === 255 && !G.C[k * 4 + 1] && G.C[k * 4 + 2] === 255)
+        G.C.set([(colour >> 16) & 255, (colour >> 8) & 255, colour & 255], k * 4); // COPY
+  }
   tally.push([n + ' x' + rows.length, m.tris, 0]);
 }
 G.ink('leaf', 0x4a6a34).solid(false);

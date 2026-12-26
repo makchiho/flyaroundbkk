@@ -15,7 +15,6 @@ import { CHUNKS, materials } from './shade.js';
 import { solids } from './solids.js';
 import { Signs } from './signs.js';
 import * as grounds from './grounds.js';
-export const COPY = 0xff00ff; // ink in this colour takes the colour of each copy
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil } = Math;
 const phone = matchMedia('(pointer:coarse)').matches;
