@@ -18,8 +18,8 @@ export function span(g) {
   const l = SPAN; // prettier-ignore
   old(g).box(0, -0.42, -l / 2, 12.1, 0.4, l, { under: true, no: 'zZ' });
   // the roadway of old, now paved for walkers, and a footway to each side
-  g.ink('slabs', 0xb08a70, { age: 0.35 }).flat([[-3.9, 0], [3.9, 0], [3.9, -l], [-3.9, -l]], 0.0); // prettier-ignore
-  g.both((g) => { g.ink('slabs', 0xc4bcac, { age: 0.4 }).box(4.95, -0.02, -l / 2, 2.1, 0.17, l, { no: 'zZyX' }); g.at(5.85, 0.15, 0, 0, 1, (g) => bars(g, l)); }); // prettier-ignore
+  g.ink('slabs', 0xa07c66, { age: 0.7 }).flat([[-3.9, 0], [3.9, 0], [3.9, -l], [-3.9, -l]], 0.0); // prettier-ignore
+  g.both((g) => { g.ink('slabs', 0xb4aa98, { age: 0.7 }).box(4.95, -0.02, -l / 2, 2.1, 0.17, l, { no: 'zZyX' }); g.at(5.85, 0.15, 0, 0, 1, (g) => bars(g, l)); }); // prettier-ignore
   if (!g.fine) return void old(g).box(0, -1.35, -l / 2, 8.4, 0.95, l, { under: true, no: 'zZY' });
   old(g);
   for (const x of [-4.2, -1.4, 1.4, 4.2]) g.box(x, -1.35, -l / 2, 0.5, 0.95, l - 0.5, { under: true, no: 'Y' });
@@ -279,7 +279,11 @@ export function tide(g, w = 11) {
 /** beside a rod: a bucket, a box for the catch, a mat, a bottle; k: which */
 export function tackle(g, k) {
   const s = k % 2 ? 1 : -1;
-  g.at(-0.9, 0, 0.55 * s, 0, 1, (g) => g.ink('plain', [0xe8e6dc, 0x2a5a9a, 0xc83a2a][k % 3]).round([[0.13, 0], [0.17, 0.3], [0.155, 0.3], [0.12, 0.03]], 12).ink('water', 0x4a5a58).flat(Array.from({ length: 10 }, (_, i) => [0.14 * cos(-i * 0.628), 0.14 * sin(-i * 0.628)]), 0.22)); // prettier-ignore
+  // a folding stool: two crossed frames and a piece of cloth
+  g.ink('metal', 0x8a8c8a);
+  for (const z of [-0.17, 0.17]) g.beam([-1.13, 0, z], [-0.77, 0.4, z], 0.025).beam([-0.77, 0, z], [-1.13, 0.4, z], 0.025);
+  g.ink('cloth', [0x2f5a48, 0x8a3a2a, 0x2a4a7a][k % 3], { age: 0.4 }).box(-0.95, 0.39, 0, 0.42, 0.02, 0.38, { under: true });
+  g.at(-0.55, 0, 0.55 * s, 0, 1, (g) => g.ink('plain', [0xe8e6dc, 0x2a5a9a, 0xc83a2a][k % 3]).round([[0.13, 0], [0.17, 0.3], [0.155, 0.3], [0.12, 0.03]], 12).ink('water', 0x4a5a58).flat(Array.from({ length: 10 }, (_, i) => [0.14 * cos(-i * 0.628), 0.14 * sin(-i * 0.628)]), 0.22)); // prettier-ignore
   if (k % 3 !== 1) g.at(-1.15, 0, -0.5 * s, 12 * k, 1, (g) => g.ink('plain', [0xd8402c, 0x2a7a8a][k % 2]).box(0, 0, 0, 0.58, 0.3, 0.36).ink('plain', 0xf0eee4).box(0, 0.3, 0, 0.6, 0.07, 0.38, { under: true })); // prettier-ignore
   if (k % 4 === 0) g.ink('cloth', [0x2f6a8a, 0xb04a3a][(k >> 2) % 2], { age: 0.5 }).box(-1.9, 0, 0.1, 0.9, 0.012, 1.8);
 }

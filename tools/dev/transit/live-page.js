@@ -6,7 +6,7 @@
 //   await T.board(id, station, { kind, seat, no })             gets on the next train there;  T.inside(yaw from ahead, pitch)
 //   await T.field(id, { s, left, up, turn, after })            beside the runway, `after` seconds after a landing
 //   await T.people(id, station, before, { ... })             a platform `before` seconds before the next train that takes people (as beside)
-//   await T.street(kind)                 sits down in a songthaew ('pickup') or tuk-tuk ('tuk') of the street near by
+//   await T.street(kind)                 sits down in a songthaew ('pickup'), tuk-tuk ('tuk') or old bus ('bus') of the street near by
 //   await T.run(seconds)                 lets time pass
 //   await T.cost()                       draw calls and triangles of the whole picture, and without ours
 const L = () => index.transit.lines;
@@ -76,8 +76,118 @@ T.board = async (id, st, o = {}) => {
   T.step();
   return h;
 };
+// on board a third class carriage where the line runs `s` metres from its beginning, at a moment when whoever sells things in the aisle comes
+// towards the seat and stands there; o: { kind, way, wide: how far from s, from, to: metres before the seat }
+T.lunch = async (id, s, o = {}) => {
+  const l = await T.line(id),
+    [e, n] = T.at(l, s, 6);
+  await T.goto(e, n, 0);
+  const url = (f) => new URL('js/th/transit/' + f, document.baseURI).href,
+    { train } = await import(url('ride.js')),
+    { selling } = await import(url('riders.js')),
+    wide = o.wide ?? 500,
+    seen = new Map();
+  for (let t = T.clock + 5, end = t + 4e5; t < end; t += 0.9) {
+    let hit = null;
+    l.each(t, s - wide, s + wide, (no, way, k, x, v) => {
+      if ((o.kind && l.kindOf(no) !== o.kind) || (o.way && way !== o.way)) return;
+      const key = no + ':' + way,
+        trip = seen.get(key) ?? seen.set(key, train(l, no, way)).get(key),
+        q = selling(trip, t);
+      if (!q || !/^third/.test(trip.parts[q.part].name) || q.rest < 0.5 || q.rest > 2) return;
+      hit = { trip, q, x, v, t };
+    });
+    if (hit) {
+      const p = hit.trip.parts[hit.q.part];
+      T.clock = t;
+      index.transit.aboard(hit.trip, { seat: true, part: hit.q.part });
+      T.step();
+      const m = index.transit.me.seat;
+      if (m) {
+        const d = (hit.q.x - m.hip[0]) * m.f,
+          comes = hit.q.way * m.f * (p.turned ? -1 : 1) < 0;
+        if (d > (o.from ?? 1.2) && d < (o.to ?? 2.8) && (o.comes === undefined || comes === o.comes)) {
+          // everybody needs a few seconds to be there
+          T.clock = t - 5;
+          await T.settle(60);
+          await T.run(t + (o.late ?? 0) - T.clock - 1, 0.05);
+          await T.settle(40); // finer bodies are made in the background, and then fade in
+          await T.run(1, 0.05);
+          return { kind: l.kindOf(hit.trip.no), way: hit.trip.way, s: hit.x, v: hit.v, d, comes, seat: m };
+        }
+      }
+      t += 4;
+    }
+  }
+  return 'nobody';
+};
+// the first signal after a station, seen as the driver sees it: `away` metres before it. sec: seconds after the next train has passed
+T.signal = async (id, st, o = {}) => {
+  const l = await T.line(id),
+    s = metre(l, st),
+    { posts, aspect } = await import(new URL('js/th/transit/lights.js', document.baseURI).href),
+    p = posts(l).find((p) => p.s > s && p.way > 0),
+    [e, n, a] = T.at(l, p.s - (o.away ?? 14), l.apart(p.s) + (o.left ?? 0.4));
+  await T.stand(e, n, 2.6, a - (o.turn ?? 6), o.pit ?? 6, o.fov ?? 50);
+  return { s: p.s - s, shows: aspect(l, p, T.clock) };
+};
+// among the balloons of a field: u seconds after the first has gone up, looking `yaw` (degrees from north) past the one that hangs nearest
+// to the others, `away` metres behind it
+T.dawn = async (which, u, { yaw = 250, away = 70, side = 22, up = 4, pit = -3, fov = 60 } = {}) => {
+  const { FIELDS, where } = await import(new URL('js/th/transit/balloons.js', document.baseURI).href),
+    f = FIELDS[which];
+  await T.goto(f.E, f.N, yaw);
+  T.clock = Math.ceil(T.clock / 2400) * 2400 + u;
+  const all = [],
+    r = (yaw * Math.PI) / 180,
+    d = [Math.sin(r), Math.cos(r)];
+  for (let i = 0; i < f.n; i++) {
+    const o = {};
+    if (where(f, i, T.clock, o)) all.push({ i, E: o.E, N: o.N, up: o.up });
+  }
+  // the hindmost as seen that way, so that all the others are in front
+  all.sort((a, b) => (a.E - b.E) * d[0] + (a.N - b.N) * d[1]);
+  const q = all[0],
+    ground = play.me.y;
+  T.eye(q.E - d[0] * away + d[1] * side, q.N - d[1] * away - d[0] * side, ground + q.up + up, yaw, pit, fov);
+  await T.settle(80);
+  return { ground, all: all.map((q) => [q.i, q.E - f.E, q.N - f.N, q.up].map(Math.round)) };
+};
+// leaning out of a door while the train runs where the line is `s` metres long: o: { kind, way, left: which side, back: share of the train
+// that is ahead, out: metres from the middle, up: over the rails, turn: degrees outwards from the way it goes, pit, fov }
+T.lean = async (id, s, o = {}) => {
+  const l = await T.line(id),
+    [e, n] = T.at(l, s, 6);
+  await T.goto(e, n, 0);
+  const { train } = await import(new URL('js/th/transit/ride.js', document.baseURI).href);
+  let hit = null;
+  for (let t = T.clock + 10, end = t + 4e5; t < end && !hit; t += 0.5)
+    l.each(t, s - 12, s + 12, (no, way, k, x, v) => {
+      if (Math.abs(v) > 0.5 && (!o.kind || l.kindOf(no) === o.kind) && (!o.way || way === o.way)) hit = { no, way, t, v };
+    });
+  if (!hit) return 'none';
+  const trip = train(l, hit.no, hit.way),
+    P = trip.parts,
+    far = Math.floor(P.length * (o.back ?? 0.7)),
+    part = P.findIndex((p, i) => i >= far && p.model.walk);
+  T.clock = hit.t - 5;
+  index.transit.aboard(trip, { seat: true, part: part < 0 ? undefined : part });
+  T.step();
+  await T.settle(60);
+  await T.run(5, 0.05);
+  const { at } = index.transit.riding(),
+    p = P[index.transit.me.part],
+    a = at.a + (p.turned ? Math.PI : 0),
+    m = o.left === false ? -1 : 1,
+    x = o.along ?? p.model.half * 0.86,
+    z = o.out ?? 1.75;
+  T.eye(at.E + Math.cos(a) * x - Math.sin(a) * z * m, at.N + Math.sin(a) * x + Math.cos(a) * z * m, 0, 90 - (a * 180) / Math.PI - m * (o.turn ?? 8), o.pit ?? -4, o.fov ?? 62); // prettier-ignore
+  T.free.h = at.h + (o.up ?? 2.5);
+  return { kind: l.kindOf(hit.no), way: hit.way, v: hit.v, parts: P.length, part: index.transit.me.part, at: { ...at } };
+};
 // on board: lets the clock run until whoever sells things in the aisle stands `from` .. `to` metres before the seat (the way it faces)
 T.vendor = async (from = 1.2, to = 2.6) => {
+  let was = 0; // coming towards the seat, not going away
   for (let i = 0; i < 500; i++) {
     const v = index.transit.crowd?.().seller,
       r = index.transit.riding();
@@ -86,7 +196,9 @@ T.vendor = async (from = 1.2, to = 2.6) => {
         x = v[0] - play.me.x,
         z = v[2] - play.me.z,
         d = (x * Math.cos(r.at.a) - z * Math.sin(r.at.a)) * f;
-      if (d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
+      const near = d < was - 0.01;
+      was = d;
+      if (near && d > from && d < to && Math.abs(v[1] - play.me.y) < 3) {
         await T.settle(40);
         await T.run(1, 0.05);
         return { i, d, seat: index.transit.me.seat, t: T.clock };
@@ -170,8 +282,11 @@ T.street = async (kind = 'pickup', o = {}) => {
   for (let i = 0; i < 40; i++) {
     const v = s.about(900).find((v) => v.k === kind && v.v > 3);
     if (v) {
+      if (kind === 'bus') for (let k = 0; k < 100 && !index.poolFor('bus', 0); k++) await T.settle(12);
       s.take(v);
       await T.run(o.sec ?? 2, 0.05);
+      await T.settle(40);
+      await T.run(1, 0.05);
       return { v: v.v, on: play.mode, seat: index.transit.me.seat };
     }
     await T.run(2);
@@ -179,6 +294,20 @@ T.street = async (kind = 'pickup', o = {}) => {
   return 'none about';
 };
 
+// milliseconds of the main thread for ours alone, over n frames of 1/60 s: middle, slowest twentieth, slowest
+T.ms = async (n = 240) => {
+  const all = [],
+    c = E().camera.position;
+  for (let i = 0; i < n; i++) {
+    T.clock += 1 / 60;
+    const a = performance.now();
+    B.mods.transit.update(1 / 60, c);
+    all.push(performance.now() - a);
+    if (i % 20 === 0) await nap(5);
+  }
+  all.sort((a, b) => a - b);
+  return [all[n >> 1], all[Math.floor(n * 0.95)], all[n - 1]].map((v) => +v.toFixed(2));
+};
 // what our own things cost in this picture: the whole frame, and without everything of ours
 T.cost = async () => {
   const S = E().scene,

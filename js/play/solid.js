@@ -174,7 +174,8 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r, true);
+  // at sea no cell ever comes
+  return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
@@ -284,6 +285,8 @@ class Sorted {
     for (const [make, L] of this.bins.get(j * this.n + i) || []) for (const k of L) make(k, put);
   }
 }
+// has the water of the flat old area come? It is on its way beside the houses, and may be later than they are
+export const watered = () => sources.has('water:0');
 // The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
 export function water({ top, bank }) {
   const sheet = (id, p, n, todo) => {
