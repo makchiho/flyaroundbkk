@@ -1,5 +1,6 @@
 // Puts up the trees of the country: near the eye one by one, as the city's own trees (js/trees.js; js/land/woods.js in the worker says where),
 // further out as crowns the graphics card sets out by itself (js/shade/land-forest.js).
+import { within } from '../border.js';
 import * as THREE from 'three';
 import { O } from './frame.js';
 import { stand, fell, U } from '../trees.js';
@@ -114,7 +115,8 @@ const span = [0, 0];
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
   for (const r of rings) {
-    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j) => {
+    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j, E, N) => {
+        if (within(E, N, UNIT * 2 ** r.n)) return null;
         const y = relief(i * 2 ** r.n, j * 2 ** r.n, r.n);
         span[0] = y[0];
         span[1] = y[1] + 30;

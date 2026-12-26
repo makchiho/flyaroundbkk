@@ -19,6 +19,9 @@ export const OLD = {
   north: Math.min(GRID.north, -Z),
 };
 export const old = (E, N) => E > OLD.west && E < OLD.east && N > OLD.south && N < OLD.north;
+/** the whole square with that south-west corner lies in Bangkok, where nothing of the country is drawn */
+export const within = (E, N, side, edge = 0) =>
+  E >= OLD.west + edge && E + side <= OLD.east - edge && N >= OLD.south + edge && N + side <= OLD.north - edge;
 /** inside OLD, metres from its edge over which one ground gives way to the other: oldSide() in js/shade/common.js */
 export const BLEND = 400;
 /** 0 in Bangkok, 1 where the land has its own height: it rises from the flat over 700 m */
