@@ -1,0 +1,91 @@
+// What the famous places give to hear (rows.sounds of a place of js/th/): which sounds of the bank a kind means, and when.
+//   sounds(kind, r)              -> [{ name, when(h, wet) 0..1, every: seconds or 0 for one that goes on, gain }]
+//   strikes(key, every, t0, t1)  -> the numbers of the turns that begin between two moments of the clock, the same for every player
+// A kind may also be any name of js/sound/names.md, for whoever wants exactly that sound. Knows nothing of Web Audio.
+import { dice } from '../play/online/clock.js';
+const { min, max, floor, cos, PI, abs } = Math,
+  cl = (x) => max(0, min(1, x)),
+  about = (mid, wide) => (h) => {
+    const d = ((h - mid + 36) % 24) - 12;
+    return abs(d) >= wide ? 0 : 0.5 + 0.5 * cos((PI * d) / wide);
+  },
+  sum =
+    (...f) =>
+    (h, wet) =>
+      cl(f.reduce((s, q) => s + (typeof q === 'number' ? q : q(h, wet)), 0)),
+  always = () => 1,
+  dawn = about(6.2, 1.8),
+  day = (h) => cl((h - 5.4) / 0.8) * cl((18.8 - h) / 0.8),
+  night = (h) => 1 - day(h),
+  evening = (h) => (h < 12 ? 0 : cl((h - 16) / 1.2) * cl((23.4 - h) / 1)),
+  open = (h) => cl((h - 5.8) / 1) * cl((19.5 - h) / 1),
+  // the monks chant in the morning and towards evening; in between a temple is quiet
+  service = sum(about(5.6, 1.6), about(17.7, 1.9)),
+  go = (name, when = always, gain = 1) => ({ name, when, gain, every: 0 }),
+  now = (name, every, when = always, gain = 1) => ({ name, when, gain, every });
+/* prettier-ignore */
+export const KINDS = {
+  // temples
+  bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
+  bells: () => [go('temple.chimes')],
+  gong: () => [now('temple.gong', 90, sum(0.4, service), 0.7)],
+  drum: () => [now('temple.drum', 70, sum(0.3, about(11, 0.6), about(18.5, 0.8)), 0.7)],
+  chant: () => [go('temple.chant', service, 0.9)],
+  // people
+  market: () => [go('crowd.market', open), go('crowd.night', evening, 0.7), now('vendor.call', 19, open, 0.8), now('talk.woman', 8, sum(open, evening), 0.8), now('mortar', 16, open, 0.7), now('knife', 11, open, 0.7)],
+  'night market': () => [go('crowd.night', evening), go('fry', evening, 0.8), now('wok.clank', 9, evening), now('vendor.call', 23, evening, 0.7), now('laugh.woman', 26, evening, 0.7)],
+  crowd: () => [go('crowd.hall', sum(open, evening)), now('talk.man', 12, open), now('talk.woman', 11, open), now('laugh.child', 40, day)],
+  kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
+  school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
+  station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
+  // water
+  water: (r) => (r >= 65 ? KINDS.waterfall() : KINDS.stream()),
+  waterfall: () => [go('water.fall')],
+  stream: () => [go('water.stream')],
+  canal: () => [go('water.lap')],
+  fountain: () => [go('water.stream', always, 0.7)],
+  surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
+  drip: () => [now('drip', 3)],
+  // animals
+  birds: () => [now('bird.bulbul', 13, sum(dawn, (h) => 0.45 * day(h))), now('bird.dove', 21, sum(dawn, (h) => 0.5 * day(h)), 0.9), now('bird.myna', 24, day, 0.9), now('bird.koel', 47, sum(dawn, about(17.5, 1.6), (h) => 0.25 * day(h)), 0.7), now('bird.owl', 70, night, 0.7)],
+  pigeons: () => [now('bird.dove', 9, day), now('bird.flap', 21, day)],
+  forest: () => [now('bird.forest', 11, sum(dawn, (h) => 0.5 * day(h))), now('bird.barbet', 28, day), now('bird.hill', 31, day), now('gecko.tokay', 60, night), go('cicada.forest', sum(about(18.3, 1), (h) => 0.35 * day(h)), 0.7)],
+  cicadas: () => [go('cicada.noon', sum(about(12.5, 4), about(18.3, 1)))],
+  crickets: () => [go('cricket', night)],
+  frogs: () => [go('frog.paddy', (h, wet) => cl(night(h) * (0.4 + wet))), now('frog.tree', 13, night)],
+  monkeys: () => [now('monkey.chatter', 17, day)],
+  elephants: () => [now('elephant.rumble', 34, always, 0.8), now('elephant.trumpet', 210, day, 0.6)],
+  dogs: () => [now('dog.bark', 55, always, 0.7)],
+  rooster: () => [now('bird.rooster', 40, sum(about(5.2, 2), (h) => 0.2 * day(h))), now('bird.hen', 23, day)],
+  // things
+  wind: () => [go('wind.high')],
+  leaves: () => [go('wind.leaves')],
+  bamboo: () => [now('bamboo', 12), go('wind.leaves', always, 0.6)],
+  boats: () => [now('water.stroke', 9, day), go('water.lap', always, 0.7)],
+  tv: () => [go('tv', sum(open, evening))],
+};
+const known = new Map();
+/** names: the bank as the desk knows it, { name: { loop } } */
+export function sounds(kind, r = 40, every = 0, names = {}) {
+  const key = `${kind}|${r}|${every}`;
+  let a = known.get(key);
+  if (a) return a;
+  if (KINDS[kind]) a = KINDS[kind](r);
+  else if (names[kind]) a = [names[kind].loop ? go(kind) : now(kind, 20)];
+  else return [];
+  // a place that says how often means its bell or its birds, not each of a market's noises
+  if (every) a = a.map((s) => (s.every ? { ...s, every: a.filter((q) => q.every).length > 2 ? s.every : every } : s));
+  known.set(key, a);
+  return a;
+}
+/** key: a number of its own for each source; the turns are uneven, as if somebody did it by hand */
+export function strikes(key, every, t0, t1) {
+  const out = [],
+    a = floor(t0 / every) - 1,
+    b = floor(t1 / every);
+  for (let n = a; n <= b; n++) {
+    const at = (n + 0.15 + 0.7 * dice(key, n, 3)) * every;
+    if (at >= t0 && at < t1) out.push(n);
+  }
+  return out;
+}

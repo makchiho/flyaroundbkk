@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>sound</title>
+<!-- The desk without the city: hear it by hand, or let tools/page.js run test.js pieces and look at the pictures.
+     http://localhost:8800/<checkout>/js/sound/test.html -->
+<base href="../../" />
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 13px/1.5 system-ui; }
+  button { margin: 2px; font: inherit; }
+  canvas { display: block; width: 100%; height: 260px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<canvas id="c" width="1200" height="260"></canvas>
+<p id="say"></p>
+<div id="b"></div>
+<script type="module" src="js/sound/test.js"></script>

@@ -5,6 +5,8 @@ import * as files from './files.js';
 const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
+// a worker's addresses begin at its own file
+if (typeof document === 'undefined' && globalThis.location) files.setRoot(new URL('../../th/land/', import.meta.url).href);
 let real = null; // index of the files, or false
 const search = globalThis.location?.search || '',
   asked = /[?&]made\b/.test(search),
@@ -53,8 +55,20 @@ export async function far() {
   if (!i) return made.far();
   const T = await farSheet();
   if (!T) return null;
-  const { e, n, step, cols } = T;
-  return { e, n, step, w: cols, h: metres(files.numbers(T.h, cols)), k: T.k, nk: T.nk };
+  const { e, n, step, cols, pe, pn, pstep, pcols } = T.c;
+  return {
+    ...files.farShore(T),
+    e,
+    n,
+    step,
+    w: cols,
+    h: metres(files.heights(T)),
+    k: T.k ? files.cover(T) : null,
+    pe,
+    pn,
+    pstep,
+    nk: pcols,
+  };
 }
 export async function mid(a, b) {
   const i = await index();
@@ -63,7 +77,12 @@ export async function mid(a, b) {
   const T = await files.wide(a, b);
   if (!T) return null;
   const k = T.k ? files.cover(T) : null;
-  return { ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 }, h: metres(files.heights(T, 513)), k, nk: k ? Math.sqrt(k.length) : 0 };
+  return {
+    ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
+    h: metres(files.heights(T, 513)),
+    k,
+    nk: k ? Math.sqrt(k.length) : 0,
+  };
 }
 export const picture = async (A, B) => {
   const i = await index();
@@ -79,5 +98,5 @@ export async function farPicture() {
   if (!i) return made.farPicture();
   const T = await farSheet(),
     p = T && (await files.farPicture());
-  return p && { p, e: T.pe, n: T.pn, step: T.pstep };
+  return p && { p, e: T.c.pe, n: T.c.pn, step: T.c.pstep };
 }

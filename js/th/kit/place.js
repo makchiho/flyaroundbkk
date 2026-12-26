@@ -1,5 +1,6 @@
-// One place while it stands: everything build(P) asks for goes through here. Models are worked out in small jobs between the pictures: all
-// parts at their simplest at once, in one mesh for the distance, and each part again in full as the eye comes near, given back when it leaves.
+// One place while it stands: everything build(P) asks for goes through here. build() runs twice, here for what the page needs (lamps, trees,
+// people, rows of copies) and in the worker (smith.js), which works out the models: all parts at their simplest at once, in one mesh for the
+// distance, and each part again in full as the eye comes near, given back when it leaves.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { from, later, places as jobsOf } from '../../hooks.js';
@@ -10,28 +11,33 @@ import { plant, uproot } from '../../trees.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
-import { Shape } from './mesh.js';
+import { ATTR } from './mesh.js';
 import { CHUNKS, materials } from './shade.js';
-import { solids } from './solids.js';
-import { Signs } from './signs.js';
+import { Lettering } from './lettering.js';
+import * as forge from './forge.js';
 import * as grounds from './grounds.js';
-export const COPY = 0xff00ff; // ink in this colour takes the colour of each copy
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil } = Math;
 const phone = matchMedia('(pointer:coarse)').matches;
 const isGen = (o) => o && typeof o.next === 'function';
-/** buffers of a shape for the graphics card */
-export function geometry(g, box = g.bounds()) {
-  const { index, ...A } = g.arrays(),
-    q = new THREE.BufferGeometry();
-  for (const k in A) q.setAttribute(k, new THREE.BufferAttribute(...A[k]));
-  q.setIndex(new THREE.BufferAttribute(index, 1));
+/** buffers for the graphics card from what Shape.arrays() or the smith gives */
+export function geometry(A, box) {
+  const q = new THREE.BufferGeometry();
+  for (const k of Object.values(ATTR)) q.setAttribute(k, new THREE.BufferAttribute(...A[k]));
+  q.setIndex(new THREE.BufferAttribute(A.index, 1));
   const c = new THREE.Vector3((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2);
   q.boundingSphere = new THREE.Sphere(c, hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2 + 0.5);
   q.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
   return E.frugal(q);
 }
+// a row of copies() as the shader takes it
+const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
+  const s = typeof size === 'number' ? [size, size, size] : size,
+    k = colour === undefined ? [1, 1, 1] : [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map((q) => q / 255);
+  return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
+};
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
+let count = 0;
 export class Place {
   constructor(spec, { flat = false } = {}) {
     this.spec = spec;
@@ -42,11 +48,14 @@ export class Place {
     this.parts = [];
     this.sets = [];
     this.movers = [];
+    this.ticks = [];
+    this.tag = this.id + '#' + ++count; // for the smith: the same place may come back before its last stay is cleared away
+    this.waters = []; // [x0, z0, x1, z1, y] of each still water
     this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
     this.look = materials();
-    this.signs = new Signs();
+    this.letters = new Lettering();
     this.level = null; // viewer: everything at this level whatever the distance
     this.eye = [0, 1e6, 0];
     this.clock = 0;
@@ -56,10 +65,14 @@ export class Place {
     this.settle();
   }
   // ---- where ----
+  // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
+  zero() {
+    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+  }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
     this.at = [x, z];
-    this.y0 = this.flat ? 0 : land.at(x, z);
+    this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
     jobsOf.set(this.id, [[x, -z]]);
   }
@@ -102,8 +115,19 @@ export class Place {
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
     const c = { name, near: 60, close: 0, far: 900, solid: false, ...o, model, rows: [...rows], lists: [], at: null };
+    // changes one of them while the place stands; all that changed is written once, at the next picture
+    c.set = (i, row) => {
+      c.rows[i] = row;
+      if (!c.a) return;
+      c.a[i] = copyOf(row, i);
+      c.at = null;
+    };
     this.sets.push(c);
     return c;
+  }
+  /** f(dt, eye, time) before every picture while the place stands; eye: { x, y, z } in metres of the place */
+  tick(f) {
+    this.ticks.push(f);
   }
   /** something that moves by itself: move(o, t, dt) sets o.position and o.rotation (a THREE.Object3D). o: at: [x, y, z], far: metres at which it is left out */
   moves(name, o, model, move) {
@@ -121,9 +145,10 @@ export class Place {
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
-  /** rain rain2 fig tamarind mango angsana shrub mast flame shower trumpet frangipani bamboo coconut royal banana. wide: 0 to 7, 4 is usual */
-  tree(kind, x, z, height, { turn = Math.random() * 360, lamp = 6, wide = 4 } = {}) {
-    this.rows.trees.push([kind, x, z, height, turn, lamp, wide]);
+  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds: rain rain2 fig tamarind mango angsana shrub mast flame shower trumpet frangipani bamboo coconut royal banana. wide: 0 to 7, 4 is usual */
+  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y } = {}) {
+    const n = this.rows.trees.length;
+    this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground */
   crowd(x, z, n, radius = 3, { y, turn } = {}) {
@@ -142,9 +167,15 @@ export class Place {
       perMetre,
     });
   }
-  /** lettering: draws a board w metres wide, its lower middle at 0, 0, 0 of the frame in use, facing +z. lines: ['ข้าวซอย', 'KHAO SOI'] */
-  sign(g, lines, w, h, o = {}) {
-    return this.signs.board(g, lines, w, h, o);
+  /** lettering: draws a board w metres wide, its lower middle at 0, 0, 0 of the frame in use, facing +z. lines: ['ข้าวซอย', 'KHAO SOI'].
+   *  Only inside the model of a part, which the smith works out: see signs.js */
+  sign(g) {
+    return g;
+  }
+  /** a look of its own for some material of this place: glsl: functions, main: code just before the relief is lit (see shade.js for what is at
+   *  hand there), uniforms: { name: { value } } or a function that gives them. Call it first of all */
+  skin(o) {
+    this.look.skin(o);
   }
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
   sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
@@ -158,11 +189,19 @@ export class Place {
   bump(o) {
     this.extra.push(o);
   }
-  // on the land as it lies: see grounds.js
-  paving = (g, plan, o) => grounds.paving(this, g, plan, o);
-  path = (g, line, width, o) => grounds.path(this, g, line, width, o);
-  basin = (g, plan, y, o) => grounds.basin(this, g, plan, y, o);
-  steps = (g, o) => grounds.steps(this, g, o);
+  /** says that still water lies there at height y, so that the world is seen in it: P.basin() does it by itself. The engine draws one such
+   *  picture at a time, for the water nearest to the eye */
+  still(x0, z0, x1, z1, y) {
+    const w = [x0, z0, x1, z1, y];
+    if (!this.waters.some((q) => q.join() === w.join())) this.waters.push(w);
+  }
+  mirrors(on) {
+    this.waters.forEach(([x0, z0, x1, z1, y], i) => {
+      const [x, z] = this.toScene((x0 + x1) / 2, (z0 + z1) / 2);
+      E.mirrorAt('th:' + this.id + ':' + i, on && { x, z, r: hypot(x1 - x0, z1 - z0) / 2, y: y + this.y0 });
+    });
+  }
+  // plants strewn about: see grounds.js, which also has paving, path, basin and steps for the models
   scatter = (plan, every, f, o) => grounds.scatter(this, plan, every, f, o);
   // ---- life ----
   later(f) {
@@ -179,8 +218,10 @@ export class Place {
       const t = performance.now();
       let r;
       do r = o.next();
-      while (!r.done && performance.now() - t < 2.5);
-      r.done ? done(r.value) : this.later(step);
+      while (!r.done && !r.value?.then && performance.now() - t < 2.5);
+      if (r.done) done(r.value);
+      else if (r.value?.then) r.value.then(() => this.later(step));
+      else this.later(step);
     };
     step();
   }
@@ -188,24 +229,57 @@ export class Place {
     this.state = 'build';
     this.later(() =>
       this.run(build(this), () => {
-        const g = new Shape(0),
-          todo = [...this.parts];
-        const next = () => {
-          const p = todo.shift();
-          if (!p) return this.stand(g);
-          const n = g.n;
-          g.part = p.k;
-          g.push();
-          this.run(p.f(g), () => {
-            while (g.st.length) g.pop();
-            p.box = g.bounds(n);
-            if (g.n === n) p.box = [0, 0, 0, 0, 0, 0];
-            this.later(next);
-          });
-        };
-        next();
+        const { pads = [], clear = [] } = this.spec,
+          c = [...pads.flatMap((p) => p.poly || [[p.x - p.r, p.z - p.r], [p.x + p.r, p.z + p.r]]), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+          x = c.map((p) => p[0]),
+          z = c.map((p) => p[1]);
+        this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
       }),
     );
+  }
+  // hands the place to the smith, with the heights of the land over a rectangle [x0, z0, x1, z1]
+  forge(build, [x0, z0, x1, z1], again = false) {
+    const ask = async (grid) => {
+      try {
+        await forge.open(this.tag, this.spec, build, { grid, small: this.small, flat: this.flat });
+        const o = await forge.order(this.tag, 'far');
+        if (!o || this.state === 'gone') return;
+        // it wanted to know the land further out than it was told: once more with all of that
+        const q = o.asked;
+        if (grid && q && !again && (q[0] < x0 - 2 || q[1] < z0 - 2 || q[2] > x1 + 2 || q[3] > z1 + 2))
+          return this.forge(build, [min(x0, q[0] - 4), min(z0, q[1] - 4), max(x1, q[2] + 4), max(z1, q[3] + 4)], true);
+        this.later(() => this.stand(o));
+      } catch (e) {
+        console.error('place', this.spec.id, e.stack || e);
+      }
+    };
+    if (this.flat) return void ask(null);
+    const step = max(1, (x1 - x0) / 400, (z1 - z0) / 400), n = ceil((x1 - x0) / step) + 2, m = ceil((z1 - z0) / step) + 2, h = new Float32Array(n * m); // prettier-ignore
+    let j = 0;
+    const rows = () => {
+      const t = performance.now();
+      while (j < m && performance.now() - t < 2) {
+        for (let i = 0; i < n; i++) h[j * n + i] = this.ground(x0 + i * step, z0 + j * step);
+        j++;
+      }
+      j < m ? this.later(rows) : ask({ x: x0, z: z0, step, n, m, h });
+    };
+    this.later(rows);
+  }
+  // a model from the smith, handed on in a job of its own
+  order(what, a, f) {
+    forge.order(this.tag, what, ...a).then(
+      (o) =>
+        o &&
+        this.later(() => {
+          this.letter(o.boards);
+          f(o);
+        }),
+      (e) => console.error('place', this.spec.id, what, ...a, e.stack || e),
+    );
+  }
+  letter(boards) {
+    this.letters.paint(boards, (t) => (this.look.u.tSign.value = t));
   }
   mesh(q, level, inst, own, key, ro = 0) {
     const a = new THREE.Mesh(q, this.look.mat(level, inst, false, own, key));
@@ -237,22 +311,32 @@ export class Place {
       this.meshes.delete(m);
     }
   }
-  stand(g) {
-    const t = this.signs.texture();
-    if (t) this.look.u.tSign.value = t;
-    if (g.i) {
-      const q = geometry(g);
+  stand(o) {
+    this.letter(o.boards);
+    this.parts.forEach((p, i) => (p.box = o.boxes[i]));
+    for (const w of o.pools) this.still(...w);
+    this.mirrors(true);
+    if (o.cover) {
+      // what lies under a roof: see cover.js
+      const { at, w, h, sky } = o.cover, t = new THREE.DataTexture(sky, w, h, THREE.RGFormat, THREE.HalfFloatType); // prettier-ignore
+      t.minFilter = t.magFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      this.look.u.tCap.value = t;
+      this.look.u.uCap.value.set(...at);
+    }
+    if (o.any) {
+      const q = geometry(o, o.box);
       this.far = [
         this.mesh(q, 0, false),
         this.caster(q, 0, false, undefined, '', (tx) => tx < 0.5),
         this.caster(q, -1, false, undefined, '', (tx) => tx >= 0.5),
       ];
-      this.tally.far = g.tris;
+      this.tally.far = o.tris;
     }
     this.tally.parts = this.parts.length;
     this.pools();
-    for (const c of this.sets) this.later(() => this.cast(c));
-    for (const m of this.movers) this.later(() => this.mover(m));
+    this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
+    this.movers.forEach((m, i) => this.mover(m, i));
     this.later(() => this.people());
     this.state = 'on';
     E.shadowsDirty();
@@ -308,17 +392,18 @@ export class Place {
       addLamps(id, L.map((l) => ((p) => [p[0], l.y + this.y0, p[1], l.s])(this.toScene(l.x, l.z)))); // prettier-ignore
     uproot(id);
     if (trees.length) {
-      const y0 = this.y0;
+      const y0 = this.y0,
+        own = new Map();
       plant(
         id,
-        trees.map(([kind, x, z, h, turn, lamp, wide]) => {
+        trees.map(([kind, x, z, h, turn, lamp, wide, y]) => {
           const [X, Z] = this.toScene(x, z);
+          if (y !== undefined) own.set(X + ',' + Z, y0 + y);
           return [X, Z, h, kind, this.site.turn + turn * RAD, lamp, wide];
         }),
-        { ground: (X, Z) => (this.flat ? y0 : land.at(X, Z)) },
+        { ground: (X, Z) => own.get(X + ',' + Z) ?? (this.flat ? y0 : land.at(X, Z)) },
       );
     }
-    this.solids();
   }
   people() {
     const id = this.id, T = (turn) => { const a = turn * RAD + this.site.turn; return Math.atan2(-Math.cos(a), Math.sin(a)); },
@@ -341,8 +426,6 @@ export class Place {
   // what you bump into, part by part as their near models come
   solids(p) {
     const put = (name, o) => {
-      const { c, s } = this.site;
-      (void c, s);
       solid.add(`${this.id}:${name}`, { x: this.at[0], y: this.y0, z: this.at[1], yaw: this.site.turn, ...o });
     };
     if (p) return put(p.name, p.hits);
@@ -362,40 +445,32 @@ export class Place {
   }
   /** the frame of the scene has moved, or the land has come */
   moved() {
+    const was = this.y0;
     this.settle();
     for (const m of this.meshes) this.pose(m);
     if (this.state !== 'on') return;
     this.furnish();
+    if (this.y0 !== was) (this.solids(), this.mirrors(true)); // else what is solid stays where it is in the country
     this.people();
   }
   // models of a part for near by (1) and very near (2)
   refine(p, level) {
     p.state[level] = 1;
-    this.later(() => {
-      const g = new Shape(level);
-      g.part = p.k;
-      this.run(p.f(g), () => {
-        if (p.state[level] !== 1) return;
-        const make = () => {
-          p.state[level] = 2;
-          if (!g.i) return;
-          const q = geometry(g);
-          p.m[level] = [
-            this.mesh(q, level, false),
-            ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
-          ];
-          p.tris = g.tris;
-          this.tally.near += g.tris;
-        };
-        if (level === 1 && p.solid && !p.hits)
-          this.later(() => {
-            const o = solids(g, { reach: 1e9 });
-            p.hits = o.walls.length + o.floors.length ? o : null;
-            if (p.hits) this.solids(p);
-            this.later(make);
-          });
-        else this.later(make);
-      });
+    this.order('part', [p.k, level], (o) => {
+      if (p.state[level] !== 1) return;
+      p.state[level] = 2;
+      if (level === 1 && o.hits) {
+        p.hits = o.hits;
+        this.solids(p);
+      }
+      if (!o.any) return;
+      const q = geometry(o, o.box);
+      p.m[level] = [
+        this.mesh(q, level, false),
+        ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
+      ];
+      p.tris = o.tris;
+      this.tally.near += o.tris;
     });
   }
   coarsen(p, level) {
@@ -411,50 +486,48 @@ export class Place {
     }
   }
   // ---- copies ----
-  cast(c) {
-    c.a = c.rows.map(([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
-      const s = typeof size === 'number' ? [size, size, size] : size,
-        k = colour === undefined ? [1, 1, 1] : [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map((q) => q / 255);
-      return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
-    });
+  cast(c, k) {
+    c.a = c.rows.map(copyOf);
     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
     c.own = {
       uReach: { value: new THREE.Vector4(near, near * 1.12, close || -2, (close || -2) + max(0.01, close * 0.12)) },
       uEnd: { value: c.far },
     };
-    for (const level of c.close ? [0, 1, 2] : [0, 1]) {
-      const g = new Shape(level, c.small?.[level]);
-      c.model(g);
-      if (!g.i) continue;
-      const n = c.a.length, q = geometry(g), t = new THREE.InstancedBufferGeometry(); // prettier-ignore
-      for (const k in q.attributes) t.setAttribute(k, q.attributes[k]);
-      t.setIndex(q.index);
-      const data = ['iA', 'iB', 'iC'].map((k) => {
-        const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
-        b.setUsage(THREE.DynamicDrawUsage);
-        t.setAttribute(k, b);
-        return b;
+    let left = 2 + !!c.close;
+    for (const level of c.close ? [0, 1, 2] : [0, 1])
+      this.order('copy', [k, level], (o) => {
+        if (o.any) this.castOne(c, level, o);
+        if (level === 1 && o.hits) this.stamp(c, o.hits);
+        c.at = null;
+        if (!--left) c.done = true;
       });
-      t.instanceCount = 0;
-      const b = g.bounds(),
-        r = hypot(max(-b[0], b[3]), max(-b[2], b[5]));
-      t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-      const m = [
-        this.mesh(t, level, true, c.own, c.name),
-        ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
-      ];
-      if (level === 0)
-        m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && (b[4] - b[1]) * 1 > tx * 1.5 && !!t.instanceCount));
-      c.lists[level] = { t, data, m, r, tris: g.tris };
-      if (level === 1 && c.solid) c.hits = solids(g);
-    }
-    if (c.hits) this.stamp(c);
-    c.at = null;
+  }
+  castOne(c, level, o) {
+    const n = c.a.length, q = geometry(o, o.box), t = new THREE.InstancedBufferGeometry(); // prettier-ignore
+    for (const k in q.attributes) t.setAttribute(k, q.attributes[k]);
+    t.setIndex(q.index);
+    const data = ['iA', 'iB', 'iC'].map((k) => {
+      const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+      b.setUsage(THREE.DynamicDrawUsage);
+      t.setAttribute(k, b);
+      return b;
+    });
+    t.instanceCount = 0;
+    const b = o.box,
+      r = hypot(max(-b[0], b[3]), max(-b[2], b[5]));
+    t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    const m = [
+      this.mesh(t, level, true, c.own, c.name),
+      ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
+    ];
+    if (level === 0)
+      m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && b[4] - b[1] > tx * 1.5 && !!t.instanceCount));
+    c.lists[level] = { t, data, m, r, tris: o.tris };
   }
   // the solids of all copies in one go
-  stamp(c) {
-    const W = [], F = [], K = [], { walls, floors, kinds } = c.hits; // prettier-ignore
+  stamp(c, { walls, floors, kinds }) {
+    const W = [], F = [], K = []; // prettier-ignore
     for (const {
       v: [x, y, z, a, sx, sy, sz],
     } of c.a) {
@@ -497,12 +570,12 @@ export class Place {
     c.count = n;
   }
   // ---- moving things ----
-  mover(m) {
-    const g = new Shape(1);
-    m.model(g);
-    const q = geometry(g),
-      own = { uShow: { value: new Float32Array(CHUNKS).fill(1) } };
-    m.mesh = [this.mesh(q, 1, false, own, 'moves'), this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5)];
+  mover(m, k) {
+    this.order('mover', [k], (o) => {
+      const q = geometry(o, o.box),
+        own = { uShow: { value: new Float32Array(CHUNKS).fill(1) } };
+      m.mesh = [this.mesh(q, 1, false, own, 'moves'), this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5)];
+    });
   }
   // ---- every picture ----
   update(dt, eye, time) {
@@ -515,7 +588,10 @@ export class Place {
     this.look.u.uEyeL.value.set(x, y, z);
     if (!this.lived) {
       this.lived = true;
-      this.later(() => this.furnish());
+      this.later(() => {
+        this.furnish();
+        this.solids();
+      });
     }
     const show = this.look.u.uShow.value;
     for (const p of this.parts) {
@@ -537,6 +613,7 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
+    for (const f of this.ticks) f(dt, { x, y, z }, time);
     for (const c of this.sets) {
       if (!c.a) continue;
       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
@@ -565,7 +642,8 @@ export class Place {
     return (
       this.state === 'on' &&
       this.lived &&
-      this.sets.every((c) => c.at) &&
+      this.sets.every((c) => c.done && c.at) &&
+      this.movers.every((m) => m.mesh) &&
       this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1)
     );
   }
@@ -576,6 +654,9 @@ export class Place {
       this.gone(m);
     }
     this.look.dispose();
+    this.letters.end();
+    this.mirrors(false);
+    forge.close(this.tag);
     dropLamps(this.id);
     uproot(this.id);
     people.remove(this.id);

@@ -1,0 +1,151 @@
+// Two players side by side who see each other, on bare land: js/play/online/test.html?online=8791 with server/dev.sh running. Each half is a page
+// of its own with the real index.js, moved by a few lines instead of keys. ?half=a is one of them alone.
+//   await both(async (p, i) => {...})   runs in each half; p.go({ mode, E, N, yaw, v, turn, id }), p.camera({...}), p.online, p.see()
+const P = new URLSearchParams(location.search),
+  wait = (ms) => new Promise((r) => setTimeout(r, ms));
+if (!P.has('half')) {
+  document.body.className = 'two';
+  const halves = ['a', 'b'].map((h) => {
+    const f = document.createElement('iframe');
+    f.src = `js/play/online/test.html?half=${h}&${P}`;
+    document.body.append(f);
+    return f;
+  });
+  window.both = (f) => Promise.all(halves.map((h, i) => f(h.contentWindow, i)));
+  while (halves.some((h) => h.contentDocument?.title !== 'ready')) await wait(200);
+  document.title = 'ready';
+} else {
+  const box = document.createElement('div'),
+    canvas = document.createElement('canvas');
+  box.id = 'names';
+  document.body.append(canvas, box);
+  // the frames of one tab share what is remembered; two players must not
+  for (const k of ['sessionStorage', 'localStorage']) {
+    const m = new Map();
+    Object.defineProperty(window, k, {
+      value: { getItem: (i) => m.get(i) ?? null, setItem: (i, v) => m.set(i, v), removeItem: (i) => m.delete(i) },
+    });
+  }
+  const E = await import('../../engine.js'),
+    THREE = await import('three'),
+    { land } = await import('../../land/index.js'),
+    { O, geo, frameOf } = await import('../../land/frame.js'),
+    { play } = await import('../index.js'),
+    Tr = await import('../../traffic.js'),
+    people = await import('../../mod/people.js'),
+    online = await import('./index.js'),
+    { place } = await import('./others.js');
+  Object.assign(E.Q, {
+    near: P.has('phone') ? 1700 : 2500,
+    load: 100,
+    trees: 200,
+    shadow: 1024,
+    tier: 1,
+    mirror: true,
+    keen: true,
+  });
+  await E.init(canvas, true);
+  const open = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  open.depthTexture.compareFunction = THREE.LessEqualCompare;
+  E.renderer.setRenderTarget(open);
+  E.renderer.clear();
+  E.G.tCover.value = open.depthTexture;
+  E.resize(innerWidth, innerHeight);
+  E.setHour(+(P.get('h') || 9.5));
+  const [E0, N0] = geo(...(P.get('at') || '102.05,14.95').split(',').map(Number)),
+    focus = new THREE.Vector3(),
+    S = { mode: 'foot', E: E0, N: N0, yaw: 0, v: 0, turn: 0, id: 'tuktuk', y: 0 },
+    cam = { back: 6, up: 2.2, yaw: 0, look: 1.2 },
+    C = { t: focus, d: 10 },
+    [ox, oz] = frameOf(E0, N0);
+  O.x = ox;
+  O.z = oz;
+  let garage = null,
+    mine = null;
+  const M = new THREE.Matrix4();
+  play.mode_('foot', { start() {} });
+  play.mode_('drive', { start() {} });
+  Tr.init();
+  await people.init({ E, C, Tr });
+  await online.init({ E, C, Tr, mods: { people }, play });
+  const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
+  function move(dt) {
+    const { me } = play;
+    if (play.mode === 'ride') return play.step(dt);
+    S.yaw += S.turn * dt;
+    S.E += Math.sin(S.yaw) * S.v * dt;
+    S.N += Math.cos(S.yaw) * S.v * dt;
+    me.x = S.E - O.x;
+    me.z = -S.N - O.z;
+    me.y = floor(me.x, me.z) + (S.mode === 'drive' ? 0.04 : 0);
+    Object.assign(me, { yaw: S.yaw, vx: Math.sin(S.yaw) * S.v, vz: -Math.cos(S.yaw) * S.v, vy: 0 });
+    play.mode = S.mode;
+    if (S.mode === 'drive') {
+      place(M, me.x, me.y, me.z, S.yaw, 0, 0);
+      play.ride = { id: S.id, matrix: M, speed: S.v, seat: null, look: { colour: S.colour } };
+      if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { seed: 0.4, colour: S.colour })), (mine.id = S.id));
+      mine?.pose?.({ matrix: M.elements, wheels: [], flags: 0, wipe: -1 });
+    } else play.ride = null;
+  }
+  // names and bubbles; in the game js/play/hud/folks.js does that
+  function names() {
+    box.replaceChildren();
+    const v = new THREE.Vector3();
+    for (const p of online.online.near) {
+      v.set(p.E - O.x, p.y + 2.1, -p.N - O.z).project(E.camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.1) continue;
+      const s = document.createElement('span');
+      s.textContent = p.say ? p.say.en : p.name.en;
+      s.className = p.say ? 'say' : '';
+      s.style.left = (v.x * 50 + 50) + '%'; // prettier-ignore
+      s.style.top = 50 - v.y * 50 + '%';
+      box.append(s);
+    }
+  }
+  const step = (dt, draw = true) => {
+    move(dt);
+    online.update(dt);
+    if (!draw) return;
+    const { me } = play,
+      a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
+    focus.set(me.x, me.y + cam.look, me.z);
+    E.camera.position.set(me.x - Math.sin(a) * cam.back, me.y + cam.up, me.z + Math.cos(a) * cam.back);
+    E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
+    E.camera.lookAt(focus);
+    E.camera.fov = 50;
+    people.update(dt, E.camera.position);
+    Tr.update(dt, E.camera.position);
+    E.stream(E.camera.position, focus);
+    E.frame(dt, focus, cam.back);
+    names();
+  };
+  // no picture is drawn on its own here: the machine that draws these is slow, and the players have to move on time all the same
+  let last = performance.now();
+  setInterval(() => {
+    const t = performance.now();
+    step(Math.min(0.1, (t - last) / 1000), false);
+    last = t;
+  }, 33);
+  Object.assign(window, {
+    go: (o) => (Object.assign(S, o), wait(0)),
+    camera: (o) => Object.assign(cam, o),
+    online: online.online,
+    play,
+    S,
+    E0,
+    N0,
+    garage: async () => (garage = await import('../garage/index.js')),
+    async see(n = 5) {
+      for (let i = 0, q = 0; i < 300 && q < 3; i++) {
+        step(0.02);
+        await wait(15);
+        q = E.idle() ? q + 1 : 0;
+      }
+      for (let i = 0; i < n; i++) {
+        step(i ? 0.001 : 0.016);
+        await wait(0);
+      }
+    },
+  });
+  document.title = 'ready';
+}
