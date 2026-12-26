@@ -21,7 +21,7 @@ test('no nonsense, and every bone only turns', () => {
         for (let i = 0; i < BODY; i++) {
           const m = out.subarray(i * 12, i * 12 + 12);
           assert.ok(m.every(Number.isFinite), 'bone ' + i);
-          near(Math.hypot(m[0], m[4], m[8]), 1, 1e-4, 'unit axis');
+          near(Math.hypot(m[0], m[4], m[8]), b.tall / 1.72, 1e-4, 'as large as the person');
           near(m[0] * m[1] + m[4] * m[5] + m[8] * m[9], 0, 1e-4, 'square axes');
         }
       }
@@ -97,5 +97,13 @@ test('whatever people do, nothing goes through the floor and nothing breaks', ()
       }
   }
   for (const a of FIXED) assert.ok(ACTS[a], a);
+});
+test('a short person is a small one: head and feet where they belong', () => {
+  for (const tall of [1.5, 1.72, 1.85]) {
+    const p = new Poser(rest(WOMAN), tall);
+    p.set(walk({ go: 0 }), 7, 3, -2, 1);
+    near(p.point(BONE.head, 0, 1.72, 0)[1] - 3, tall, 0.06, 'top of the head');
+    near(p.point(BONE.footL, 0.12, 0, 0)[1] - 3, 0, 0.03, 'sole');
+  }
 });
 console.log(n, 'groups of checks passed');
