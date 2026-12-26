@@ -72,6 +72,12 @@ def square(x, y, side):
     return np.floor((np.asarray(x) - WEST) / side).astype(int), np.floor((np.asarray(y) - SOUTH) / side).astype(int)
 
 
+def finished(x, y):
+    """Which points lie in Bangkok's own tiles."""
+    a, b = square(x, y, TILE)
+    return (a >= 0) & (a < CITY[0]) & (b >= 0) & (b < CITY[1])
+
+
 _country = None
 
 

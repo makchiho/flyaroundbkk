@@ -11,7 +11,7 @@ import shapely
 from scipy.spatial import cKDTree
 
 import map_space as space
-from map_base import BLOCK, CELL, TILE, box_of, degrees, lonlat, metres, names, say, square
+from map_base import BLOCK, CELL, box_of, degrees, finished, lonlat, metres, names, say
 from map_fetch import batches
 
 from buildings import FLATS, FLOOR, HALLS, HOMES, ROOFS, STOREYS, boxes, column
@@ -82,6 +82,9 @@ def read(I, J):
         else:
             keep = np.ones(len(geo), bool) if whole else np.array([k in split for k in ids], bool)
         geo = shapely.transform(geo, metres)
+        b = shapely.bounds(geo)
+        x, y = (b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2
+        keep &= (x > box[0] - 200) & (x < box[2] + 200) & (y > box[1] - 200) & (y < box[3] + 200) & ~(finished(x - 300, y - 300) & finished(x + 300, y + 300))
         geo = np.where(np.isin(shapely.get_type_id(geo), (3, 6)) & keep, geo, None)
         geo, i = shapely.get_parts(geo, return_index=True)
         if not len(geo):
@@ -91,8 +94,7 @@ def read(I, J):
         ok = (area > LEAST) & (b[:, 3] > 0) & (x >= box[0]) & (x < box[2]) & (y >= box[1]) & (y < box[3])
         if whole:
             ok &= ~np.array([bool(v) for v in t["is_underground"].to_pylist()])[i]
-        a, c = square(x, y, TILE)
-        ok &= ~((a >= 0) & (a < 14) & (c >= 0) & (c < 12))  # Bangkok is finished
+        ok &= ~finished(x, y)
         i = i[ok]
         cls = column(t, "class", str)[i]
         label = [names(v)[1] or names(v)[0] if v else "" for v in t["names"].to_pylist()] if whole else [""] * t.num_rows
@@ -302,8 +304,10 @@ def dress(B, I, J, L, land, spots):
     kind[house & (area < 800)] = 1
     # rows of shophouses: along the main street of a village or a town, in a crowd, one behind the pavement
     main = (road <= 4) & (gap < 13) & (crowd < 62) | (road <= 5) & (gap < 7) & (crowd < 27)
-    row = main & ~house & (wide > 6) & (wide < 24) & (fill > 0.7) & ((long > 1.9 * wide) & (along > 0.85) | (long < 24) & (wide < 9) & (long > 1.7 * wide) & (along < 0.4))
-    row &= ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8))
+    # one long outline along the street, or narrow plots side by side that run away from it
+    series = main & ~house & (wide > 6) & (wide < 24) & (fill > 0.7) & (long > 1.9 * wide) & (along > 0.85)
+    plot = ~house & (wide > 3) & (wide < 8.5) & (long > 1.6 * wide) & (long < 48) & (fill > 0.7) & ((crowd < 31) | main & (along < 0.4))
+    row = (series | plot) & ~(wat | school) & ((H > 5.2) | (H == 0) & (rd[:, 0] < 0.8) | plot & (crowd < 24))
     kind[row] = 0
     block = main & ~row & ~house & (area > 90) & (area < 700) & (H == 0) & (rd[:, 0] < np.where(road <= 3, 0.45, 0.28))
     kind[block | (H > 8.6) & (area < 700) & ~row & ~wat & (kind == 1) & (rd[:, 1] < 0.6)] = 2
@@ -364,12 +368,12 @@ def dress(B, I, J, L, land, spots):
         f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; town cells {cells.sum()}"
     )
     poly = (fill < 0.82) & (area > 130) & ~np.isin(kind, (1, 8, 7))
-    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, rgb=rgb, poly=poly, geo=B["geo"], area=area, hall=hall, fill=fill)
+    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, rgb=rgb, poly=poly, geo=B["geo"], area=area, hall=hall, fill=fill, series=series & (kind == 0))
 
 
 def rows_of_houses(D, rng):
     """A row that the map knows as one long outline becomes groups of houses, each group as high as its owner built it."""
-    m = np.nonzero((D["kind"] == 0) & ~D["poly"] & (D["l"] > 15))[0]
+    m = np.nonzero(D["series"] & ~D["poly"] & (D["l"] > 15))[0]
     if not len(m):
         return D
     keep = np.ones(len(D["x"]), bool)
