@@ -1,8 +1,8 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
 import assert from 'node:assert';
 import { BANK, render } from '../../js/sound/bank/index.js';
-import { ambience, due, CALLS, region } from '../../js/sound/place.js';
-import { ROOMS, echo, surroundings } from '../../js/sound/rooms.js';
+import { ambience, due, CALLS, region, surroundings } from '../../js/sound/place.js';
+import { ROOMS, echo } from '../../js/sound/rooms.js';
 import { KINDS, Engine } from '../../js/sound/engine.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;

@@ -1,4 +1,4 @@
-// The echo of places, made of dying noise and the first few reflections; and which of them surrounds the ear. Runs in Node as well.
+// The echo of places, made of dying noise and the first few reflections, and thunder. Runs in the worker and in Node.
 import { cl, mix, ss, dice, hash, white, filter, sweep, shape, add, secs, gain } from './dsp.js';
 const { exp, sqrt, pow, floor, max, min } = Math;
 // long: seconds until low, middle and high notes have died away; first: [seconds, loudness] of single reflections; rise: how slowly it
@@ -45,27 +45,6 @@ export function echo(name, sr, small = false) {
     return gain(o, 1 / sqrt(e));
   });
 }
-// What is around: walls = how far the nearest wall is in some directions (metres; Infinity: none), roof = how high the ceiling is,
-// kind = 'forest' or other, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
-export function surroundings({ walls = [], roof = Infinity, forest = 0, relief = 0, above = 2, town = 0 }) {
-  if (above > 60) return null;
-  const n = walls.length || 1,
-    near = walls.filter((d) => d < 11).length / n,
-    some = walls.filter((d) => d < 45).length / n,
-    mean = walls.reduce((s, d) => s + min(d, 60), 0) / n;
-  if (roof < 16) {
-    if (some > 0.7) return mean < 4.5 ? 'room' : mean < 30 ? 'hall' : 'under';
-    return 'under';
-  }
-  if (near > 0.45) return 'soi';
-  if (some > 0.45) return 'street';
-  if (forest > 0.5) return relief > 260 ? 'valley' : 'forest';
-  if (relief > 160) return 'valley';
-  // nothing is known of the walls yet: the density of the houses has to do
-  if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
-  return null;
-}
-
 // ---- thunder ----
 // The channel is a crooked line, kilometres long. Every bend of it cracks at the same instant, and what we hear is only that some of them
 // are nearer than others: so it is computed, from a random walk between cloud and ground, dist metres away.
