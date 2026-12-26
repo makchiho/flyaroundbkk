@@ -118,3 +118,7 @@ export function free(E, M, what) {
     q = squares.get(key(i, j));
   return !q || !(q[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] & STOPS[what]);
 }
+// the names agreed in docs/thailand/transit-asks.md: true = leave this out, with everything r metres round it
+export const clearNear = need;
+export const clear = (E, M, r = 0, what = 'house') =>
+  !free(E, M, what) || (r > 0 && !(free(E - r, M, what) && free(E + r, M, what) && free(E, M - r, what) && free(E, M + r, what)));

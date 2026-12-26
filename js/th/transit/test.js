@@ -78,6 +78,7 @@ export function show(list, { x = 0, z = 0, a = 0, r = 0, lod = 0, flags = 1, liv
 export const put = (f) => (extra = f);
 let now = 0;
 T.transit.time = () => now;
+T.transit.play = false; // nobody gets on here, so the game's own parts are not needed
 const load = async (id) => {
   if (!T.transit.ready) await T.init();
   const l = T.transit.lines.find((q) => q.id === id);
