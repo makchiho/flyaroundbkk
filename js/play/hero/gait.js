@@ -213,10 +213,12 @@ export class Feet {
     f.x = mix(from.x, to.x, e);
     f.z = mix(from.z, to.z, e);
     f.yaw = from.yaw + wrap(to.yaw - from.yaw) * ss(0.1, 0.8, u);
-    f.y = mix(from.y, to.y, over ? ss(0, 0.6, u) : ss(0.35, 1, u));
+    // up a stair the foot rises first; down one it sinks as soon as it is clear of the edge, or the leg trails high behind
+    f.y = mix(from.y, to.y, over ? ss(0, 0.6, u) : ss(0.2, 0.9, u));
     f.n = u < 0.5 ? from.n : to.n;
     // the heel swings up behind, the higher the faster
-    const kick = mix(0.02, 0.4, ss(1.6, 6, sp)) + mix(0.0, 0.05, run);
+    const down = clamp((from.y - to.y) / 0.25),
+      kick = (mix(0.02, 0.4, ss(1.6, 6, sp)) + mix(0.0, 0.05, run)) * (1 - 0.5 * down);
     f.lift = kick * sin(PI * min(1, u * 1.12) ** 0.8) ** 1.25 * (1 - 0.35 * u) + 0.035 * sin(PI * u) + over * 0.35 * sin(PI * u);
     f.pitch =
       mix(from.pitch, 0, ss(0, 0.55, u)) +
