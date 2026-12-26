@@ -46,7 +46,10 @@ All pass with the messages as they are now, after the last merge of `thailand` (
 Light page, two players: walking, back seat of a tuk-tuk and waving from it, one roof on both screens, two in one train at the same place on both.
 Whole game, others as programs: Yaowarat at dusk and at night in the rain, on foot and from the back seat of a tuk-tuk, a second tuk-tuk with a guest
 alongside, names, bubbles, "Get in"; with 60 around. Repaired on the way: the back seat took the place of the trains' mode; the hint "Get off" flickered;
-the view key did nothing for a guest; names of a crowd lay on top of each other; whoever flew a small aeroplane was a person standing in the sky.
+the view key did nothing for a guest; names of a crowd lay on top of each other; whoever flew a small aeroplane was a person standing in the sky;
+a driver vanished for some seconds whenever one came close, because their detailed body was still being made (now the simple one stays until it is there).
+Thalang Road in Phuket from the pillion of a scooter, from behind and through the eyes; helicopter, paramotor and balloon of others over Promthep Cape.
+**Not seen**: an aeroplane of another player from close by in the whole game, a ferry together, and anything of it in motion at full speed.
 
 ## What is known to be weak, worst first
 1. Two people at two computers have never tried it. Everything here was drawn slowly on a machine without a graphics card
@@ -97,6 +100,7 @@ Whole game, Yaowarat, processor of a small server that was busy drawing: 0.6 ms 
 6. Names, bubbles and "Play alone" with `hud` on a small telephone, in Thai and in English
 
 ## The three postcards
-1. Golden hour: five scooters in convoy along the coast road of Phuket, names over the heads, the sea on the left, taken from the last one
-2. Night in the rain: Yaowarat from the back seat of a friend's tuk-tuk, neon on the wet street, another tuk-tuk full of friends alongside
-3. Close enough to touch: four players close together for the photo in front of Wat Arun, one waves, one wais, one looks at the wrong camera
+In `docs/thailand/shots/`. The other players in them are programs, the pictures are the game as it is, with its own names and bubbles.
+1. `online-1.jpg` late afternoon: a convoy through Thalang Road in Phuket, from a friend's scooter
+2. `online-2.jpg` night in the rain: Yaowarat from the back seat of a friend's tuk-tuk, another with a guest alongside
+3. `online-3.jpg` sunset: friends together at Promthep Cape, others in the air over the sea. Meant for Wat Arun, which is not built yet

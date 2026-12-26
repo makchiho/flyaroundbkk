@@ -395,8 +395,8 @@ function now_and_then(dt) {
       side = Math.atan2(v.x - c.x, c.z - v.z),
       up = (v.y + 2.1 - c.y) / far,
       room = v.seen ? 0.2 : 0.24; // who has a name keeps it a little longer
-    v.seen = o.friend || (solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97 && !names.some(([a, u]) => Math.abs(u - up) < 0.05 && Math.abs(wrap(a - side)) < room)); // prettier-ignore
-    if (v.seen || says(o)) names.push([side, up]);
+    v.seen = o.friend || (solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97 && !names.some(([a, u, high]) => up > u - 0.05 && up < u + high && Math.abs(wrap(a - side)) < room)); // prettier-ignore
+    if (v.seen || says(o)) names.push([side, up, says(o) ? 0.16 : 0.05]); // a bubble reaches higher than a name
   }
   if (!hud) import('../hud/index.js').then((h) => (hud = h.hud), () => (hud ??= {})); // prettier-ignore
   if (!purse) import('../hud/save.js').then((h) => (purse = h.purse), () => (purse ??= {})); // prettier-ignore
