@@ -11,7 +11,10 @@ if (!P.has('half')) {
     document.body.append(f);
     return f;
   });
-  window.both = (f) => Promise.all(halves.map((h, i) => f(h.contentWindow, i)));
+  // others wait for the machine that draws this: no picture after four minutes, and the end after five at the latest
+  const over = new Promise((_, no) => setTimeout(() => no(new Error('too slow')), 285e3 - performance.now()));
+  over.catch(() => {});
+  window.both = (f) => Promise.race([over, Promise.all(halves.map((h, i) => f(h.contentWindow, i)))]);
   while (halves.some((h) => h.contentDocument?.title !== 'ready')) await wait(200);
   document.title = 'ready';
 } else {
@@ -34,13 +37,16 @@ if (!P.has('half')) {
     Tr = await import('../../traffic.js'),
     people = await import('../../mod/people.js'),
     online = await import('./index.js'),
-    { place } = await import('./others.js');
+    { place } = await import('./others.js'),
+    { runJobs } = await import('../../hooks.js'),
+    { SPECS } = await import('../vehicles-specs.js'),
+    hero = await import('../hero/index.js');
   Object.assign(E.Q, {
-    near: P.has('phone') ? 1700 : 2500,
+    near: 1700,
     load: 100,
     trees: 200,
-    shadow: 1024,
-    tier: 1,
+    shadow: 512,
+    tier: 0,
     mirror: true,
     keen: true,
   });
@@ -62,10 +68,14 @@ if (!P.has('half')) {
   O.z = oz;
   let garage = null,
     mine = null;
-  const M = new THREE.Matrix4();
+  const M = new THREE.Matrix4(),
+    LOOK = { variant: 0, tone: 2, seed: 0.4 };
   play.mode_('foot', { start() {} });
   play.mode_('drive', { start() {} });
   Tr.init();
+  await hero.init();
+  play.hero = hero;
+  hero.look(hero.random(P.get('half') === 'a' ? 11 : 24));
   await people.init({ E, C, Tr });
   await online.init({ E, C, Tr, mods: { people }, play });
   const floor = (x, z) => Math.max(land.at(x, z), land.water(x, z) ?? -1e9);
@@ -82,8 +92,8 @@ if (!P.has('half')) {
     play.mode = S.mode;
     if (S.mode === 'drive') {
       place(M, me.x, me.y, me.z, S.yaw, 0, 0);
-      play.ride = { id: S.id, matrix: M, speed: S.v, seat: null, look: { colour: S.colour } };
-      if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { seed: 0.4, colour: S.colour })), (mine.id = S.id));
+      play.ride = { id: S.id, matrix: M, speed: S.v, colour: S.colour ?? [0.5, 0.5, 0.5], look: [0, 0], seats: SPECS[S.id].seats, seat: SPECS[S.id].seats[0], stand: { look: { ...LOOK, colour: S.colour } } }; // prettier-ignore
+      if (garage && mine?.id !== S.id) ((mine = garage.make(S.id, { ...LOOK, colour: S.colour })), (mine.id = S.id));
       mine?.pose?.({ matrix: M.elements, wheels: [], flags: 0, wipe: -1 });
     } else play.ride = null;
   }
@@ -104,8 +114,7 @@ if (!P.has('half')) {
   }
   const step = (dt, draw = true) => {
     move(dt);
-    online.update(dt);
-    if (!draw) return;
+    // the camera first, as in the game: what is built in full depends on how far away it is
     const { me } = play,
       a = (play.mode === 'ride' ? me.yaw : S.yaw) + cam.yaw;
     focus.set(me.x, me.y + cam.look, me.z);
@@ -113,9 +122,18 @@ if (!P.has('half')) {
     E.camera.position.y = Math.max(E.camera.position.y, floor(E.camera.position.x, E.camera.position.z) + 0.5);
     E.camera.lookAt(focus);
     E.camera.fov = 50;
-    people.update(dt, E.camera.position);
-    Tr.update(dt, E.camera.position);
+    online.update(dt);
+    if (play.mode === 'drive') hero.sit(play.ride, dt, 0);
+    else if (play.mode === 'foot') {
+      hero.place(me.x, me.y, me.z, me.yaw);
+      hero.pose({ mode: 'foot', vx: me.vx, vy: 0, vz: me.vz }, dt);
+    }
+    people.update(dt, E.camera.position); // every time, or the crowd keeps whoever it was given the times before
+    if (!draw) return runJobs(4);
     E.stream(E.camera.position, focus);
+    runJobs(20);
+    if (draw === 'load') return; // a picture takes seconds here: none before everything has come
+    Tr.update(dt, E.camera.position);
     E.frame(dt, focus, cam.back);
     names();
   };
@@ -135,16 +153,20 @@ if (!P.has('half')) {
     E0,
     N0,
     garage: async () => (garage = await import('../garage/index.js')),
-    async see(n = 5) {
-      for (let i = 0, q = 0; i < 300 && q < 3; i++) {
-        step(0.02);
+    async see(n = 3) {
+      const late = () => parent.performance.now() > 240e3,
+        t = performance.now();
+      for (let i = 0, q = 0; i < 900 && q < 4 && !late(); i++) {
+        step(0, 'load');
         await wait(15);
         q = E.idle() ? q + 1 : 0;
       }
-      for (let i = 0; i < n; i++) {
+      const loaded = performance.now() - t;
+      for (let i = 0; i < (late() ? 1 : n); i++) {
         step(i ? 0.001 : 0.016);
         await wait(0);
       }
+      console.log('loaded', Math.round(loaded), 'ms, drawn', Math.round(performance.now() - t - loaded), 'ms');
     },
   });
   document.title = 'ready';

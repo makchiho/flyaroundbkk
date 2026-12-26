@@ -1,6 +1,12 @@
 // The camera of the game: behind and above a shoulder on foot, behind a vehicle, or through the eyes. A mode describes what it wants to see
 // (see follow) and this keeps the picture steady, out of walls and off the ground. No three.js: tools/test/walk.mjs runs it in Node.
 import * as solid from './solid.js';
+const FEEL = [
+  [0.2, 0.7],
+  [-0.2, 0.7],
+  [0.42, 0.35],
+  [-0.42, 0.35],
+]; // to the side, radians, and how much a wall there counts
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
   ease = (rate, dt) => 1 - Math.exp(-rate * dt),
   turn = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
@@ -20,12 +26,16 @@ export const view = {
 };
 let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
+  hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
+  crowded = 0, // seconds since the other shoulder would be the better one
   level = 0, // the height it follows, without the jolts of steps and kerbs
   quiet = 9, // seconds since the player turned it
   fresh = true,
   t = 0;
 export const cut = (yaw = null) => {
   fresh = true;
+  hand = 1;
+  crowded = 0;
   quiet = 9;
   if (yaw !== null) view.yaw = yaw;
 };
@@ -39,6 +49,30 @@ function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
   let k = solid.ray(ax, ay, az, bx, by, bz);
   k = Math.min(k, solid.ray(ax, ay, az, bx + px, by, bz + pz), solid.ray(ax, ay, az, bx - px, by, bz - pz));
   return Math.min(k, solid.ray(ax, ay, az, bx, by - wide, bz), solid.ray(ax, ay, az, bx, by + wide, bz));
+}
+// is there room beside the head on this side, and nothing big right before the lens?
+function open(x, y, z, yaw, wish, back) {
+  const rx = Math.cos(yaw),
+    rz = Math.sin(yaw),
+    fx = Math.sin(yaw),
+    fz = -Math.cos(yaw),
+    out = wish + Math.sign(wish) * 0.45,
+    [ax, az] = [x + rx * wish - fx * back, z + rz * wish - fz * back];
+  return (
+    solid.ray(x, y, z, x + rx * out, y, z + rz * out) === 1 &&
+    solid.ray(ax, y, az, x + rx * out - fx * back * 0.4, y, z + rz * out - fz * back * 0.4, 0) === 1
+  );
+}
+/** how far back it could stand behind x, y, z (the eyes) looking that way, of `back` metres: for finding a good place to begin */
+export function room(x, y, z, yaw, back = 3.2, beside = 0.42) {
+  let best = 0;
+  for (const q of [1, -1]) {
+    const px = x + Math.cos(yaw) * beside * q,
+      pz = z + Math.sin(yaw) * beside * q;
+    if (clear(x, y, z, x + Math.cos(yaw) * beside * 1.3 * q, y, z + Math.sin(yaw) * beside * 1.3 * q) < 1) continue;
+    best = Math.max(best, back * clear(px, y, pz, px - Math.sin(yaw) * back, y + 0.3, pz + Math.cos(yaw) * back));
+  }
+  return best;
 }
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
@@ -96,9 +130,17 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   } else {
     // out to the shoulder first, then back; both only as far as there is room
     const reach = w.back * (chase ? cl(v.zoom, 0.6, 2.2) : v.zoom),
-      wish = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
+      plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
+    if (plain) {
+      // over the other shoulder where this one brushes along a wall; back again only when there is room for a while
+      const here = open(x, level, z, yaw, plain * hand, arm),
+        other = (hand > 0 && here) || open(x, level, z, yaw, -plain * hand, arm);
+      crowded = (hand > 0 ? !here && other : other) ? crowded + dt : 0;
+      if (crowded > (hand > 0 ? 0.3 : here ? 2.2 : 0.3) || (fresh && !here && other)) ((hand = -hand), (crowded = 0));
+    }
+    const wish = plain * hand;
     let free = wish ? clear(x, level, z, x + rx * wish * 1.3, level, z + rz * wish * 1.3) : 1;
-    side += (wish * Math.max(0, free * 1.3 - 0.3) - side) * ease(fresh ? 1e9 : free < 0.99 ? 18 : 4, dt);
+    side += (wish * Math.max(0, free * 1.3 - 0.3) - side) * ease(fresh ? 1e9 : free < 0.99 ? 14 : 3.2, dt);
     const px = x + rx * side,
       py = level + (w.up || 0),
       pz = z + rz * side,
@@ -107,9 +149,19 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     free = clear(px, top, pz, px - fx * (reach + 0.3), top - fy * (reach + 0.3), pz - fz * (reach + 0.3));
     let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
     if (room > reach) room = reach;
+    // it feels for walls to both sides and draws in before one comes between, rather than jumping
+    let soon = room;
+    if (!fresh)
+      for (const [a, much] of FEEL) {
+        const c = Math.cos(pitch),
+          d = reach + 0.3,
+          k = solid.ray(px, top, pz, px - Math.sin(yaw + a) * c * d, top - fy * d, pz + Math.cos(yaw + a) * c * d);
+        soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much);
+      }
     // in at once, out again without haste
-    arm = room < arm ? room + (arm - room) * Math.exp(-dt * 40) : arm + (room - arm) * ease(fresh ? 1e9 : 3, dt);
-    if (arm > room + 0.25) arm = room + 0.25;
+    if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
+    if (soon < arm) arm += (soon - arm) * ease(5, dt);
+    else if (room >= arm) arm += (Math.min(room, soon) - arm) * ease(fresh ? 1e9 : 2.6, dt);
     v.x = px - fx * arm;
     v.y = top - fy * arm;
     v.z = pz - fz * arm;

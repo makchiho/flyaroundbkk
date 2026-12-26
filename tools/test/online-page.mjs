@@ -43,7 +43,14 @@ export async function page(Socket) {
     else if (x && typeof x === 'object' && deep < 3)
       for (const k of ['en', 'th', 'name', 'words', 'say', 'label', 'by']) note(x[k], deep + 1);
   };
-  for (const m of ['foot', 'drive']) play.mode_(m, { start: (how = {}) => (S.mode = m) && how.x !== undefined && Object.assign(S, { E: how.x + O.x, N: -how.z - O.z }) }); // prettier-ignore
+  for (const m of ['foot', 'drive'])
+    play.mode_(m, {
+      start(how = {}, was) {
+        S.mode = m;
+        const { x = play.me.x, z = play.me.z } = how;
+        if (how.x !== undefined || was === 'ride') Object.assign(S, { E: x + O.x, N: -z - O.z });
+      },
+    });
   const { use, tell, enter } = play;
   play.use = (n, f) => (uses.push(f), use?.call(play, n, f));
   play.tell = (what, ...a) => {
@@ -67,28 +74,49 @@ export async function page(Socket) {
     Object.assign(S, o);
     if (play.mode !== S.mode) enter.call(play, S.mode, {});
   };
-  // a body that wants what js/play/hero/index.js wants: a ride has its seats, and its matrix is a Matrix4
+  // the bodies of js/play/hero/index.js, moved for real but without clothes and never drawn
+  const Body = await get('js/play/hero/index.js'),
+    sane = (a, x, z, far) => {
+      const h = a.points.hips;
+      assert(h?.every(Number.isFinite), 'a body in no place');
+      assert(
+        P.loose || Math.hypot(h[0] - x, h[2] - z) < far,
+        `a body ${Math.hypot(h[0] - x, h[2] - z).toFixed(1)} m from where it should be`,
+      );
+    };
   const seated = (ride, dt, seat) => {
     assert(ride.matrix?.isMatrix4, 'ride.matrix is no Matrix4');
     assert(ride.matrix.elements.every(Number.isFinite));
     assert((ride.seats?.[seat] ?? ride.seat)?.hip.every(Number.isFinite), 'no such seat');
   };
   play.hero = {
-    sit: (ride, dt, seat) => (seated(ride, dt, seat), P.sat++),
+    sit: (ride, dt, seat = 0) => (seated(ride, dt, seat), (P.mine = seat), P.sat++),
     outfit: () => null,
     random: () => ({}),
     unpack: () => ({}),
-    extra: () => ({
-      look() {},
-      show() {},
-      place: (...a) => assert(a.every(Number.isFinite), 'a body without a place'),
-      pose: (s) => assert(Number.isFinite(s.vx + s.vz)),
-      sit(ride, dt, seat) {
-        seated(ride, dt, seat);
-        P.sat++;
-        P.seat = seat;
-      },
-    }),
+    extra: () =>
+      ((a) => ({
+        look() {},
+        show: (yes) => a.show(yes),
+        place(x, y, z, yaw) {
+          assert([x, y, z, yaw].every(Number.isFinite), 'a body without a place');
+          a.place(x, y, z, yaw);
+        },
+        pose(s, dt) {
+          assert(Number.isFinite(s.vx + s.vz));
+          a.pose(s, dt);
+          P.walked = (P.walked ?? 0) + 1;
+          sane(a, a.at.x, a.at.z, 6); // it may still be getting out of something
+        },
+        sit(ride, dt, seat, doing) {
+          seated(ride, dt, seat);
+          a.sit(ride, dt, seat, doing);
+          sane(a, ride.matrix.elements[12], ride.matrix.elements[14], 5);
+          if (doing?.act) P.act = doing.act;
+          P.sat++;
+          P.seat = seat;
+        },
+      }))(Body.extra()),
   };
   P.online = await index.init({
     E: { ...E, camera },
@@ -109,10 +137,11 @@ export async function page(Socket) {
           id: S.id,
           matrix: M,
           speed: S.v,
-          colour: 0xc02020,
+          colour: [0.52, 0.014, 0.014],
           look: [0, 0],
           seats: SPECS[S.id].seats,
           seat: SPECS[S.id].seats[0],
+          stand: { look: { colour: [0.52, 0.014, 0.014], variant: 1, tone: 5, seed: 0.7391 } },
         };
       } else play.ride = null;
     }

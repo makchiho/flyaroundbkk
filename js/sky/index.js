@@ -34,6 +34,7 @@ export const here = {
   town: 1,
   floor: 0,
   relief: 0, // how high the hills round about rise over it
+  hills: 0, // and the highest within 38 km: a range seen from the plain wears its cloud too
   coast: 0, // share of water round about
   ground: 0,
   high: 0, // the eye over the sea
@@ -315,6 +316,7 @@ const slid = (t) => [blown[0] + here.E / 1000 - t.at.x, blown[1] - here.N / 1000
 // Where the eye is now. A look at the land round about every so often tells how low the valley lies and how high the hills stand
 const last = { E: 1e9, N: 0, look: 0, town: 1, lat: 99, lon: 0 };
 const RING = list(28, (i) => [Math.sin(i * 2.4) * 900 * 1.105 ** i, Math.cos(i * 2.4) * 900 * 1.105 ** i]); // out to 13 km
+const FAR = list(44, (i) => [Math.sin(i * 2.4) * 5000 * 1.0475 ** i, Math.cos(i * 2.4) * 5000 * 1.0475 ** i]); // 5 to 37 km
 function whereabouts(dt) {
   const { x, y, z } = camera.position;
   [here.E, here.N] = toCountry(x, z);
@@ -330,6 +332,7 @@ function whereabouts(dt) {
       k = leap ? 1 : 0.12;
     here.floor += (floor - here.floor) * k;
     here.relief += (relief - here.relief) * k;
+    here.hills += (Math.max(H[27], ...FAR.map(([a, b]) => land.at(x + a, z + b))) - floor - here.hills) * k;
     // how much of what lies round about is water: salt haze stands over the sea
     here.coast += (RING.filter(([a, b]) => land.water(x + a, z + b) !== null).length / RING.length - here.coast) * k;
   }
@@ -382,7 +385,11 @@ export function skyStep(dt) {
     calm = 0;
   }
   calm += dt;
-  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(here.high / 1000 - front.high) * 4;
+  // The light and the picture of the sky are worked out for one height of the eye (uEye). Without following it the picture could never catch up
+  // with an eye that has climbed, and would be painted anew, and the antialiasing begun again, in every frame
+  const up = Math.max(0, here.high) / 1000;
+  if (Math.abs(up - sky.uEye.value) > (dt ? 0.05 : 0.01)) relight();
+  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(up - front.high) * 4;
   if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
   if (mixT < 1) {
     mixT = Math.min(1, mixT + dt / mixLen);
@@ -642,7 +649,7 @@ function relight() {
   const Lm = lumA,
     clear = A.map(
       (q, k) =>
-        (q + (Lm * [1.0, 1, 0.98][k] - q) * 0.4 * day) * (1 + 0.12 * day) +
+        (q + (Lm * [1.0, 1, 0.98][k] - q) * (0.4 - 0.2 * gold) * day) * (1 + 0.12 * day) +
         nt * (1 - 0.62 * dark) * [0.0095, 0.0125, 0.0235][k] +
         0.7 * sky.uBlue.value.getComponent(k),
     );
@@ -709,6 +716,9 @@ function relight() {
     lamps = lit_;
   G.uHere.value.set(lamps, here.ground, here.floor, wx.heat);
   AIR.uShim.value = wx.heat;
+  // half the sky glows and the other half is blue, from an hour before the sun goes down until the afterglow is out
+  const gild = (ss(-0.13, -0.03, sy) * (1 - ss(0.12, 0.36, sy)) * (1 - deck)) / (Math.hypot(sx, sz) || 1);
+  G.uGild.value.set(sx * gild, sz * gild);
   G.uGndCol.value.set(
     0.26 * (sc.x * up * 0.7 + A[0]) + nt * lamps * 0.028,
     0.235 * (sc.y * up * 0.7 + A[1]) + nt * lamps * 0.018,

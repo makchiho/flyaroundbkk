@@ -226,6 +226,7 @@ function step(dt) {
   const eye = E.camera.position,
     t = when % 5000;
   if (near) aboard.step(dt, eye, traffic.lag);
+  for (const f of folk.carried) f(dt, eye); // who sits in trains and boats: js/th/transit/riders.js
   carry();
   speech_(dt);
   list.length = 0;
@@ -417,6 +418,7 @@ function openings(p) {
 const WHAT = { walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], warden: ['อาสาจราจร', 'crossing volunteer'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
 
 export const folk = {
+  carried: [], // f(dt, eye): moves guests of the Minds who are taken along by something
   with: null,
   /** the nearest one the player could speak to: in front rather than behind */
   near(reach = 2.6) {

@@ -32,8 +32,10 @@ vec3 towerRoof(vec2 q, vec2 half_, vec3 body, float s, float fw, inout float rou
 }
 `;
 export const ROOF = `
-    bool flatR = vS.w <= 0., high = flatR && k > 1.5 && (P.y > 26. || k > 9.5) && k < 10.5 && vS.x > .01;
-    bool box = vT.x > .5 || k > 9.5;
+    if (vI.z > 9.5) return lit(gableEnd(N, vU.x, vU.y, k, vT.x, s, vS, rc, dist), N, P, .88, 0., .04, 1.);
+    if (!gl_FrontFacing) return lit(soffit(vU, k, vT.x, s, vS, dist), -N, P, .9, 0., .03, .45);
+    bool flatR = vS.w <= 0., high = flatR && k > 1.5 && (P.y - vFloor > 26. || k > 9.5) && k < 10.5 && vS.x > .01;
+    bool box = (vT.x > .5 && k > 2.5 && k < 4.5) || k > 9.5;
     vec2 q = vU;
     float fw = length(fwidth(q)), puddle = 0.;
     if (uPh.w > .5 && k < 8.5 && !high) {
@@ -46,7 +48,7 @@ export const ROOF = `
       if (k < 9.5 && !box) half_ = vec2(1e4);  // a traced outline: its edges are not known here
       alb = towerRoof(q, half_, box ? rc : mix(rc, vec3(.55), .5), s + vT.y * .1, fw, rough, f0, puddle);
       float r = min(half_.x, half_.y) - .4;
-      if (k > 9.5 && r > 5.5 && P.y > 90. && h11(s * 19.) < .55) {
+      if (k > 9.5 && r > 5.5 && P.y - vFloor > 90. && h11(s * 19.) < .55) {
         vec4 h = helipad(q, min(r, 9.5), fw * .7);
         alb = mix(alb, h.rgb, h.a);
       }
@@ -61,7 +63,7 @@ export const ROOF = `
       alb *= 1. - .14 * uWet * (1. - puddle * .5);  // lit() darkens whatever the rain reaches as well
       rough = mix(mix(.9, .42, uWet), .06, wet);
       f0 = mix(f0, .04, wet);
-      if (P.y > 45.) {  // the red lamps on two corners light the roof around them
+      if (P.y - vFloor > 45.) {  // the red lamps on two corners light the roof around them
         vec2 e = half_ - abs(q) - .7;
         float d2 = dot(e, e) + 1.2, red = q.x * q.y > 0. ? 1. / d2 + uNight * .9 / (d2 * .3 + 4.) : 0.;
         if (k > 9.5) red = .010;
@@ -98,7 +100,7 @@ export const ROOF = `
       rough = .35;
       f0 = .08;
     }
-    if (P.y < 27. && k < 7.5)
+    if (P.y - vFloor < 27. && k < 7.5)
       lowRoof(P, q, k, s, vS, vI.z, !flatR, vS.w > 0. || abs(L - 40.) + abs(W - 40.) > .01, dist, rc, alb, N, rough, f0);
     // rooftop clutter: tanks, plant rooms and condensers, drawn as patches with their own shade
     if (flatR && !high && dist < 1400. && uPh.w < .5) {
@@ -110,6 +112,6 @@ export const ROOF = `
         alb = mix(alb, r > .93 ? vec3(.62, .64, .66) : vec3(.38, .37, .36), t * .9);
       }
     }
-    ao = mix(.72, 1., smoothstep(0., 16., P.y));
+    ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
     return lit(alb, N, P, rough, 0., f0, ao) + emis;
 `;

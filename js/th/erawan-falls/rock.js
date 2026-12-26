@@ -4,7 +4,7 @@ const { sin, cos, PI, max, min, abs, floor, sqrt, hypot } = Math;
 export const LIME = 0xb9a582, // rock the water has built, and builds still
   GREY = 0x8d8676, // the old rock of the mountain
   RIM = 0xd8c9a2;
-const DEEP = 0x1f8583, MIDDLE = 0x3fa89b, SHALLOW = 0x8cc7ae; // prettier-ignore
+const MIDDLE = 0x3fa89b, SHALLOW = 0x8cc7ae; // prettier-ignore
 const hash = (i, j) => {
   const s = sin(i * 127.1 + j * 311.7) * 43758.5453;
   return s - floor(s);
@@ -53,6 +53,7 @@ export function shape(q) {
 /** the rock of a step */
 export function rock(g, q) {
   const { lip, wet, line, face } = shape(q), W = q.w * 0.8, tall = min(1, q.drop / 5); // prettier-ignore
+  const damp = (x) => max(wet(x), 0.55 * wet(x - 0.9), 0.55 * wet(x + 0.9), 0.3 * wet(x - 1.8), 0.3 * wet(x + 1.8));
   const DOWN = -1.8,
     BACK = 3.9,
     F = 0.78; // the share of the sheet that is the face; the rest runs back over the top
@@ -70,7 +71,14 @@ export function rock(g, q) {
     },
     Math.round(q.w * (g.fine ? 1.6 + tall * 1.4 : 1.1)),
     Math.round(9 + min(40, q.drop * (g.fine ? 2.4 : 1.4))),
-    { ao: (u, v) => (v < F ? 0.55 + 0.45 * (v / F) ** 0.7 : 1) },
+    {
+      ao: (u, v) => (v < F ? 0.55 + 0.45 * (v / F) ** 0.7 : 1),
+      // wet beside the falling water, and a hand's breadth over the pool
+      p: (u, v) => {
+        const x = (u * 2 - 1) * W, y = DOWN + (lip(x) - DOWN) * min(1, v / F); // prettier-ignore
+        return max(damp(x), 0.9 * ease(0.9, 0.1, y));
+      },
+    },
   );
   if (!g.fine) return;
   // blocks that came down, at both ends of the fall and in the pool
@@ -91,12 +99,12 @@ export function boulder(g, x, y, z, r, seed = 1, colour = GREY) {
   }, 12, 6, { wrap: true }); // prettier-ignore
   g.pop();
 }
-/** the water that falls, and the foam where it comes down */
+/** the water that falls. Its look, and that of all water here, is in water.js */
 export function falling(g, q) {
   const { lip, face } = shape(q);
   g.solid(false);
   q.veils.forEach(([a, b], i) => {
-    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(3, Math.round(wide * 1.6)) : 2, m = g.fine ? Math.round(8 + min(30, q.drop * 1.9)) : 5, foot = []; // prettier-ignore
+    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(4, Math.round(wide * 2)) : 2, m = g.fine ? Math.round(8 + min(30, q.drop * 1.9)) : 5; // prettier-ignore
     const top = q.drop + (q.fed === 'pool' ? 0.02 : 0.2);
     // rows of points from the lip down: the water never goes back under a ledge, it falls past it
     const rows = [];
@@ -108,50 +116,84 @@ export function falling(g, q) {
           return [x, y, z];
         }),
       );
-    for (let k = 0; k <= n; k++) foot.push(rows[m][k]);
     // it narrows and frays towards the sides; p is how much water there is
-    const full = q.drop > 12 ? 0.62 : q.form === 'domes' ? 0.7 : 0.8;
-    const at = (u, v) => rows[Math.round((1 - v) * m)][Math.round(u * n)];
-    g.ink('marble', 0xe6f1ee, { q: 0, seed: (i * 0.37) % 1 });
-    grid(g, n, m, (k, j) => {
-      const p = at(k / n, j / m), s = min(1, (min(k, n - k) / n) * 5 + 0.25); // prettier-ignore
-      return [p, [0, 0.35, 0.93], p[0], p[1], full * s];
-    });
-    // a tongue of clear water over the sill
-    g.ink('water', SHALLOW);
+    const full = q.drop > 12 ? 0.8 : q.form === 'domes' ? 0.7 : 0.9;
+    for (const layer of g.fine && q.drop > 3 ? [0, 1] : [0]) {
+      // a second skin of loose drops a little before the first
+      g.ink('marble', 0xe6f1ee, { q: layer ? 0.2 : 0, seed: (i * 0.37 + layer * 0.5) % 1 });
+      grid(g, n, m, (k, j) => {
+        const p = rows[m - j][k], s = min(1, (min(k, n - k) / n) * 4 + 0.12), t = 1 - j / m; // prettier-ignore
+        return [[p[0] + layer * (k / n - 0.5) * wide * 0.18 * t, p[1], p[2] + layer * (0.1 + 0.35 * t)], [0, 0.35, 0.93], p[0], p[1], full * s, [t * 10, 0, 0, 0]]; // prettier-ignore
+      });
+    }
+    // over the sill it comes as a clear sheet
+    const tongue = (d) => [0.12, max(0, 1.6 - d), 0.9, 1];
+    g.ink('water', SHALLOW, { q: 1 });
     grid(g, n, 3, (k, j) => {
       const x = x0 + (wide * k) / n, z = rows[0][k][2] + 0.02; // prettier-ignore
-      return [[x, top + 0.012, z - 3 * (j / 3)], [0, 1, 0], x, z, 0];
-    });
-    // foam spreads from the foot
-    const reach = 1.6 + min(3.2, q.drop * 0.28);
-    g.ink('marble', 0xe9f4f0, { q: 1 });
-    grid(g, n, 4, (k, j) => {
-      const f = foot[k], t = 1 - j / 4, wideF = 1 + 0.25 * t; // prettier-ignore
-      return [[(x0 + x1) / 2 + (f[0] - (x0 + x1) / 2) * wideF, 0.02, f[2] - 0.3 + reach * t], [0, 1, 0], f[0], f[2] + reach * t, 0.78 * (1 - t) ** 0.8 * min(1, (min(k, n - k) / n) * 4 + 0.2)]; // prettier-ignore
+      return [[x, top + 0.012, z - 3 * (j / 3)], [0, 1, 0], x, -j, 0, tongue(j)];
     });
   });
   g.solid(true);
 }
-// a mesh of n by m squares from f(k, j) -> [point, normal, u, w, p]
+/** spray that hangs before a fall and light that comes down through the leaves: sheets of air, one behind the other, seen only where the sun
+ *  reaches them (water.js) */
+export function air(g, q) {
+  if (!g.fine) return;
+  g.solid(false);
+  const reach = min(6, 1.5 + q.drop * 0.3), high = min(q.drop * 0.8, 6) + 0.8; // prettier-ignore
+  for (const [i, z] of [0.7, 1.5, 2.6].entries()) {
+    g.ink('marble', 0xffffff, { q: 0.5, seed: i * 0.31 });
+    const W = q.w * 0.5; // prettier-ignore
+    grid(g, 8, 4, (k, j) => {
+      const x = (k / 4 - 1) * W, t = j / 4, side = 1 - (k / 4 - 1) ** 2; // prettier-ignore
+      return [
+        [x, -0.1 + high * t, shapeFoot(q, x) + z * (reach / 3)],
+        [0, 0, 1],
+        x,
+        high * t,
+        side * (1 - t) ** 1.4 * min(1, 0.4 + q.drop * 0.08),
+      ];
+    });
+  }
+  const L = outlet(q), H = 13, N = 7; // prettier-ignore
+  for (let i = 0; i < N; i++) {
+    g.ink('marble', 0xffffff, { q: 0.8, seed: i / N });
+    const z = 1 + (L * i) / (N - 1), W = q.pool[0] * 1.25; // prettier-ignore
+    grid(g, 6, 4, (k, j) => {
+      const x = (k / 3 - 1) * W, t = j / 4; // prettier-ignore
+      return [[x, 0.05 + H * t, z], [0, 0, 1], x, H * t, (1 - (k / 3 - 1) ** 2) * (1 - t ** 2) ** 0.8];
+    });
+  }
+  g.solid(true);
+}
+const shapeFoot = (q, x) => shape(q).face(x, 0);
+// a mesh of n by m squares from f(k, j) -> [point, normal, u, w, p, four numbers for the shader]
 function grid(g, n, m, f) {
   const base = g.n;
-  for (let j = 0; j <= m; j++) for (let k = 0; k <= n; k++) { const [p, N, u, w, own] = f(k, j); g.v(p, N, u, w, undefined, 1, own); } // prettier-ignore
+  for (let j = 0; j <= m; j++) for (let k = 0; k <= n; k++) { const [p, N, u, w, own, e] = f(k, j); g.v(p, N, u, w, e, 1, own); } // prettier-ignore
   for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = base + j * (n + 1) + k, d = a + n + 1; g.face(a, a + 1, d + 1); g.face(a, d + 1, d); } // prettier-ignore
 }
-/** the pool: blue as milk with a drop of ink in the middle, pale over the lime at its edge; its rim is a sill the water has built */
+// what water.js wants to know of a corner of the water (instead of the distances from the edges): how deep it is, how near falling water
+// strikes it (4 there, 0 from 8 m on), how fast it runs
+const RINGS = [0, 0.18, 0.36, 0.52, 0.66, 0.78, 0.88, 0.95, 1, 1.04];
+/** metres to where the water of a step strikes its pool */
+export function struck(q) {
+  const { face } = shape(q),
+    S = q.veils.map(([a, b]) => [(a - 0.5) * q.w, (b - 0.5) * q.w]).map(([a, b]) => [a, b, face((a + b) / 2, 0) + 0.5]);
+  return (x, z) => min(...S.map(([a, b, f]) => hypot(max(a - x, 0, x - b), z - f)));
+}
+/** the pool: clear over pale lime at its edge, emerald where it is deep; its rim is a sill the water has built */
 export function pool(g, q) {
-  const n = g.level ? 56 : 16, base = g.n; // prettier-ignore
-  const RINGS = [[0, DEEP], [0.45, DEEP], [0.78, MIDDLE], [0.95, SHALLOW], [1.03, SHALLOW]]; // prettier-ignore
-  g.solid(false);
-  for (const [r, colour] of RINGS) {
-    g.ink('water', colour);
+  const n = g.level ? 56 : 16, base = g.n, near = struck(q), R = g.level ? RINGS : [0, 0.5, 0.8, 1.02], full = min(3.2, 1.3 + q.drop * 0.16); // prettier-ignore
+  g.solid(false).ink('water', MIDDLE, { q: 1 });
+  for (const r of R)
     for (let i = 0; i <= n; i++) {
-      const [x, z] = shore(q, i / n, r);
-      g.v([x, 0, z], [0, 1, 0], x, -z);
+      const [x, z] = shore(q, i / n, r), d = near(x, z), out = ease(outlet(q) - 1, outlet(q) - 5, z); // prettier-ignore
+      const deep = full * (1 - ease(0.35, 1.02, r)) * (0.35 + 0.65 * out) + 0.1 * (1 - ease(0.9, 1.03, r)) + 0.02; // prettier-ignore
+      g.v([x, 0, z], [0, 1, 0], x, -z, [deep, max(0, 4 - d * 0.5), 0.12, 1]);
     }
-  }
-  for (let j = 0; j + 1 < RINGS.length; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, d = a + n + 1; g.face(a, d, d + 1); if (j) g.face(a, d + 1, a + 1); } // prettier-ignore
+  for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, d = a + n + 1; g.face(a, d, d + 1); if (j) g.face(a, d + 1, a + 1); } // prettier-ignore
   g.solid(true);
   // the rim: open where the brook leaves, and under water where it is the sill of the next step
   const gap = (k) => { const a = abs(((k + 0.5) % 1) - 0.5) * 2 * PI; return q.front ? ease(1.25, 0.85, a) : ease(0.36, 0.2, a); }; // prettier-ignore
@@ -166,21 +208,28 @@ export function pool(g, q) {
 export function brook(g, q) {
   if (q.front) return;
   const z0 = outlet(q) - 1.2, n = 6; // prettier-ignore
-  g.solid(false).ink('water', MIDDLE);
+  g.solid(false).ink('water', MIDDLE, { q: 1 });
   grid(g, 2, n, (k, j) => {
     const z = z0 + (1 - j / n) * 9, w = 1.7 + 0.6 * noise(z * 0.4, 2) + 1.2 * ease(z0 + 2.4, z0, z); // prettier-ignore
-    return [[(k - 1) * w, -0.01 - 0.012 * (z - z0), z], [0, 1, 0], k, z, 0];
+    return [[(k - 1) * w, -0.01 - 0.012 * (z - z0), z], [0, 1, 0], k, z, 0, [0.3 - 0.22 * abs(k - 1), 0.3, 0.8, 1]];
   });
   g.solid(true);
 }
 /** and the one that brings the water, on the terrace over the fall */
 export function feeder(g, q) {
   if (q.fed === 'pool') return;
-  g.solid(false).ink('water', MIDDLE);
+  g.solid(false).ink('water', MIDDLE, { q: 1 });
   const [a, b] = [q.veils[0][0], q.veils.at(-1)[1]].map((k) => (k - 0.5) * q.w), n = 8; // prettier-ignore
   grid(g, n, 6, (k, j) => {
     const t = j / 6, w = 1 - 0.72 * ease(0.1, 0.9, t), m = (a + b) / 2, x = m + (a + ((b - a) * k) / n - m) * w, z = -3 - t * 12; // prettier-ignore
-    return [[x + (t > 0.2 ? noise(k * 3, j) - 0.5 : 0), q.drop + 0.2, z], [0, 1, 0], x, z, 0];
+    return [
+      [x + (t > 0.2 ? noise(k * 3, j) - 0.5 : 0), q.drop + 0.2, z],
+      [0, 1, 0],
+      x,
+      z,
+      0,
+      [0.25 - 0.2 * abs((2 * k) / n - 1) ** 2, 0, 0.7, 1],
+    ];
   });
   g.solid(true);
 }

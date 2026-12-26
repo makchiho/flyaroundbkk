@@ -3,7 +3,7 @@
 import { dice } from '../kit/ruins.js';
 import { COPY } from '../kit/mats.js';
 import { awning, bulb, crates, hanging, parasol, scales, spread, stool, strut, table, CLOTHS, PLASTIC } from '../market/stalls.js'; // prettier-ignore
-import { BOARDS, ROWS, STALLS } from './stock.js';
+import { BOARDS, LOW, ROWS, STALLS } from './stock.js';
 import { beside, byRail, track } from './track.js';
 import { drawnBack, listen, trains } from './train.js';
 import { station, tracks, dummy } from './station.js';
@@ -15,7 +15,7 @@ const HINGE = 2.35,
   HIGH = 2.55,
   BOARD = 2.12,
   DEEP = 1.0; // of the awnings; width and depth of a board of goods // prettier-ignore
-const SEEN = { near: 18, far: 18, close: 4.5 }; // goods one by one; from further off a dab of colour on the board stands for them
+const SEEN = { near: 13, far: 13, close: 2.6 }; // goods one by one; from further off a dab of colour on the board stands for them
 const DABS = {
   veg: 0x5f8a34,
   herbs: 0x7a8a3c,
@@ -28,24 +28,24 @@ const DABS = {
 };
 export function build(P) {
   listen(P);
-  tracks(P);
-  station(P);
-  hall(P);
-  town(P);
-  P.part('ground', { solid: false }, (g) => {
+  const ground = (g) => {
     // worn concrete beside the rail, wet where the fish is sold
     const N = 24, edge = (side, d) => Array.from({ length: N + 1 }, (_, i) => { const [x, , z] = beside(-60 + (i * 152) / N, side, 0, 0, -d); return [x, z]; }); // prettier-ignore
     const S = [edge(-1, 6.2), edge(-1, 0.62), edge(1, 0.62), edge(1, 6.2)];
     g.ink('concrete', 0x8c867a, { age: 0.75, p: 0.2 });
     for (const [a, b] of [[S[0], S[1]], [S[2], S[3]]])
       for (let i = 0; i < N; i++) g.quad([b[i][0], 0.045, b[i][1]], [b[i + 1][0], 0.045, b[i + 1][1]], [a[i + 1][0], 0.045, a[i + 1][1]], [a[i][0], 0.045, a[i][1]].map((v) => v), { E: false, N: [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] }); // prettier-ignore
-  });
+  };
+  tracks(P, ground);
+  station(P);
+  hall(P);
+  town(P);
 
-  // ---- what stays where it is, a dozen metres of it to a part ----
-  const LONG = 11.5;
+  // ---- what stays where it is, two dozen metres of it to a part ----
+  const LONG = 24;
   for (let k = 0; k * LONG - 58 < 88; k++) {
     const mine = STALLS.filter((s) => floor((s.u + 58) / LONG) === k);
-    if (mine.length) P.part('stalls ' + k, { near: 60, close: 7 }, (g) => mine.forEach((s) => byRail(g, s.u, s.side, (g) => stand(P, g, s)))); // prettier-ignore
+    if (mine.length) P.part('stalls ' + k, { near: 60, close: 0 }, (g) => mine.forEach((s) => byRail(g, s.u, s.side, (g) => stand(P, g, s)))); // prettier-ignore
   }
 
   const T0 = trains(P),
@@ -63,10 +63,10 @@ export function build(P) {
     carts.push([...cart(s, now[i], 0), 1, DABS[BOARDS[s.low][0]] ?? 0x9a8a5a]);
   }
   for (const [b, row] of HALL) rows[b].push(row);
-  ROWS.forEach(([theme, seed], i) => P.copies('row ' + theme, SEEN, (g) => spread(g, theme, BOARD, 0.42, seed, { R: 0.18, tags: P, low: true }), low[i])); // prettier-ignore
+  ROWS.forEach(([theme, seed], i) => P.copies('row ' + theme, SEEN, (g) => g.fine && spread(g, theme, BOARD, 0.42, seed, { R: 0.18, tags: P, low: true }), low[i])); // prettier-ignore
   const boards = BOARDS.map(([theme, seed], i) =>
-    P.copies('goods ' + theme + seed, SEEN, (g) => spread(g, theme, BOARD, DEEP, seed, { tags: P, step: 0.05, low: i < 13 }), rows[i])); // prettier-ignore
-  const wheels = P.copies('carts', { near: 18, far: 200, close: 5 }, cartModel, carts);
+    P.copies('goods ' + theme + seed, SEEN, (g) => g.fine && spread(g, theme, BOARD, DEEP, seed, { tags: P, step: 0.05, low: i < LOW }), rows[i])); // prettier-ignore
+  const wheels = P.copies('carts', { near: 60, far: 60 }, (g) => g.fine && cartModel(g), carts);
 
   // ---- cloth over the rail ----
   const at = (s) => now[STALLS.indexOf(s)],
@@ -74,10 +74,10 @@ export function build(P) {
     striped = STALLS.filter((s) => s.cover === 'striped'),
     shades = STALLS.filter((s) => s.cover === 'parasol'),
     roofed = [...plain, ...striped];
-  const A = P.copies('awnings', { near: 60, far: 900, close: 7 }, (g) => awning(g), plain.map((s) => cloth(s, at(s)))),
-    B = P.copies('striped awnings', { near: 60, far: 900, close: 7 }, (g) => awning(g, true), striped.map((s) => cloth(s, at(s)))),
-    C = P.copies('parasols', { near: 60, far: 900, close: 7 }, parasol, shades.map((s) => cloth(s, at(s)))),
-    D = P.copies('struts', { near: 60, far: 120 }, strut, roofed.flatMap((s) => [-1, 1].map((e) => pole(s, at(s), e)))); // prettier-ignore
+  const A = P.copies('awnings', { near: 24, far: 900 }, (g) => awning(g), plain.map((s) => cloth(s, at(s)))),
+    B = P.copies('striped awnings', { near: 24, far: 900 }, (g) => awning(g, true), striped.map((s) => cloth(s, at(s)))),
+    C = P.copies('parasols', { near: 440, far: 440 }, (g) => g.fine && parasol(g), shades.map((s) => cloth(s, at(s)))),
+    D = P.copies('struts', { near: 70, far: 70 }, (g) => g.fine && strut(g), roofed.flatMap((s) => [-1, 1].map((e) => pole(s, at(s), e)))); // prettier-ignore
   plain.forEach((s, i) => ((s.set = A), (s.i = i)));
   striped.forEach((s, i) => ((s.set = B), (s.i = i)));
   shades.forEach((s, i) => ((s.set = C), (s.i = i)));
@@ -137,11 +137,11 @@ function pole(s, c, e) {
   return [...beside(s.u, s.side, e * (s.w / 2 - 0.12), 0.96, -2.4), [1, top - 0.96, 0.05 + reach(s, c)]];
 }
 function cartModel(g) {
-  if (!g.fine) return g.ink('plain', COPY).box(0, 0.4, 0, 2.2, 0.18, 1.0);
+  g.ink('plain', COPY).box(0, 0.436, 0, 2.0, 0.03, 0.9);
   g.ink('teak', 0x8a6a48, { q: 1, age: 0.7 }).box(0, 0.4, 0, 2.2, 0.035, 1.04, { under: true });
   g.ink('metal', 0x5a6a70, { age: 0.7 }).both((g) => g.box(0.98, 0.08, 0.42, 0.045, 0.32, 0.045, { no: 'Y' }).box(0.98, 0.08, -0.42, 0.045, 0.32, 0.045, { no: 'Y' }).box(0.98, 0.1, 0, 0.04, 0.04, 0.9, { under: true })); // prettier-ignore
   g.box(0, 0.34, 0.47, 2.1, 0.05, 0.035, { under: true });
-  if (g.close) for (const x of [-0.98, 0.98]) for (const z of [-0.42, 0.42]) g.ink('plain', 0x1c1c1c).at(x, 0.05, z, 0, 1, (g) => g.roll(90).round([[0.05, -0.015], [0.05, 0.015], [0, 0.015]], 10)); // prettier-ignore
+  for (const x of [-0.98, 0.98]) for (const z of [-0.42, 0.42]) g.ink('plain', 0x1c1c1c).at(x, 0.05, z, 0, 1, (g) => g.roll(90).round([[0.05, -0.015], [0.05, 0.015], [0, 0.015]], 10)); // prettier-ignore
   return g;
 }
 // posts, roof, table, lamps, what hangs and what is stacked behind; the rail is at z = 0

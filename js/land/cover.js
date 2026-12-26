@@ -11,7 +11,7 @@ export let layers = [];
 export function open(n) {
   size = n;
   layers = TEXELS.map((step, l) => Object.assign(new Window(n, step, l ? 128 : 64), { l, texel: step }));
-  Object.assign(kinds, new Window(n, TEXELS[0], 64), { a: new Uint8Array(n * n) });
+  Object.assign(kinds, new Window(n, TEXELS[0], 64), { a: new Uint8Array(n * n), stage: new Uint8Array(n * n) });
   for (let l = 0; l < 5; l++) uniforms.uCover_.value[l].z = 1 / (n * TEXELS[l]);
   uniforms.uCoverN.value = n;
 }
@@ -59,7 +59,10 @@ vec3 groundTint(vec2 xz, float px) {
     float k = max(clamp((d / max(uCover_[l].w, 1.) - .75) * 4., 0., 1.), clamp((px / t - 1.) , 0., 1.));
     if (k > 0.) c = mix(c, tintL(l + 1, xz).rgb, k);
   }
-  return pow(c, vec3(2.2));
+  // the satellite writes down light, not what a screen makes of it, and saw it through a blue veil: read as a photograph everything
+  // would be far too dark and grey
+  c = pow(c, vec3(1.75)) * 1.1;
+  return max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.45), 0.) * vec3(1.06, 1., .86);
 }
 // the kind of ground from the coloured layers, for places beyond groundInfo
 float groundKind(vec2 xz) {
