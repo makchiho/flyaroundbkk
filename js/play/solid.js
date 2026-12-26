@@ -180,7 +180,8 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   let any = false;
   for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
-  return any && !next(X, Z, r, true);
+  // at sea no cell ever comes
+  return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }
 
 // ---- the sources ----
