@@ -35,9 +35,9 @@ async function boot() {
   const { place, build } = await import(`./${name}/index.js`);
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
-  Object.assign(O, { x, z });
   Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
   await E.init(cv, true);
+  if (x || z) E.shift(x, z); // the way the game goes there: Bangkok's own ground stays behind
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
   E.setHour(+(q.get('h') || 16.2));
