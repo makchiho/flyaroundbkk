@@ -1,0 +1,444 @@
+// On foot: walking, running, jumping, climbing, swimming, falling over and getting up. Pure logic on js/play/solid.js, no three.js:
+// tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
+import * as solid from './solid.js';
+const R = 0.28, // half as wide as the shoulders
+  TALL = 1.72,
+  STEP = 0.46, // the highest step one takes without thinking
+  G = 12.5, // a little more than the earth's: a jump feels slow otherwise
+  WALK = 1.55,
+  JOG = 3.4,
+  SPRINT = 6.4,
+  TURN = Math.PI * 2;
+const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
+  wrap = (a) => a - TURN * Math.round(a / TURN);
+export const HIGH = TALL;
+export const body = {
+  x: 0, // scene metres; y: the soles
+  y: 0,
+  z: 0,
+  yaw: 0, // where it faces: 0 north, clockwise
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  speed: 0, // along the ground, what the legs do
+  mode: 'foot', // foot | air | swim | dive | climb | sit | down
+  time: 0, // seconds in this mode
+  act: null, // a movement by name, see js/play/hero/SEAMS.md
+  actTime: 0,
+  kind: 'concrete', // of the ground underfoot
+  water: null, // height of its surface, when in it
+  on: null, // what moves under the feet
+  ledge: null,
+  knock: null,
+  seat: null,
+  breath: 1, // 1 rested, 0 spent: never told, it only makes a very long sprint a little slower
+};
+let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
+  want = 0,
+  from = null, // where a climb began
+  fallen = 0, // speed of the last fall
+  stuck = 0;
+const g = {},
+  p = [0, 0, 0];
+const to = (mode, act = null) => {
+  body.mode = mode;
+  body.time = 0;
+  if (act !== undefined) ((body.act = act), (body.actTime = 0));
+};
+export const act = (name, seconds = 0) => ((body.act = name), (body.actTime = 0), (body.actFor = seconds));
+// puts the body down at a place, on what is there at about that height
+export function put(x, z, yaw = body.yaw, y = null) {
+  const b = body;
+  b.x = x;
+  b.z = z;
+  b.yaw = yaw;
+  b.vx = b.vy = b.vz = b.speed = 0;
+  solid.ground(x, z, y ?? 0, g);
+  b.y = y !== null && y - g.y > 0.6 ? y : g.y;
+  b.water = g.water;
+  b.seat = b.ledge = b.knock = null;
+  to(b.y > g.y + 0.6 ? 'air' : 'foot');
+}
+// A free place on a pavement near x, z, facing the street: { x, z, y, yaw }
+export function pavement(x, z, reach = 60) {
+  const free = (px, pz, y = 0) => {
+      const o = solid.push(px, pz, R + 0.12, y + STEP, TALL - STEP),
+        q = solid.ground(px + o[0], pz + o[1], y);
+      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6
+        ? [px + o[0], pz + o[1], q.y]
+        : null;
+    },
+    s = solid.street(x, z, reach);
+  if (s) {
+    const side = (x - s.x) * -s.dz + (z - s.z) * s.dx < 0 ? -1 : 1;
+    // beside the carriageway, the near side first, a little up and down the street if something stands there
+    for (const along of [0, 3, -3, 6, -6, 10, -10, 15, -15, 22, -22])
+      for (const k of [side, -side])
+        for (const out of [Math.max(0.5, Math.min(s.verge * 0.55, 1.5)), 0.4, -0.5]) {
+          const px = s.x + s.dx * along - s.dz * k * (s.half + out),
+            pz = s.z + s.dz * along + s.dx * k * (s.half + out),
+            q = free(px, pz);
+          if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
+        }
+  }
+  // no street: the nearest free spot, in widening rings
+  for (let r = 0; r < reach; r += 1.5)
+    for (let a = 0; a < 12; a++) {
+      const q = free(x + Math.sin((a * TURN) / 12) * r, z + Math.cos((a * TURN) / 12) * r);
+      if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
+      if (!r) break;
+    }
+  return { x, z, y: solid.ground(x, z, 0).y, yaw: 0 };
+}
+// hit by something that comes with vx, vz metres a second
+export function knock(vx, vz) {
+  const b = body;
+  if (b.mode === 'down' && b.time < 2) return;
+  const v = Math.hypot(vx, vz) || 1,
+    k = Math.min(v, 9) / v;
+  b.vx = vx * k * 0.8;
+  b.vz = vz * k * 0.8;
+  b.vy = Math.min(3.2, 1 + v * 0.18);
+  b.y += 0.05;
+  b.knock = [vx, vz];
+  b.seat = null;
+  to('down', 'knock');
+}
+// is there a ledge ahead to climb? -> { x, y, z, high } or null
+export function ledge(reach = 0.95, most = 2.25) {
+  const b = body,
+    fx = Math.sin(b.yaw),
+    fz = -Math.cos(b.yaw);
+  for (let d = 0.35; d <= reach; d += 0.15) {
+    const x = b.x + fx * d,
+      z = b.z + fz * d,
+      q = solid.ground(x, z, b.y + most - 1.2, {}),
+      high = q.y - b.y;
+    if (high < STEP || high > most || q.water !== null || q.ny < 0.7) continue;
+    // room to stand there, and nothing in the way of getting up
+    const o = solid.push(x + fx * 0.25, z + fz * 0.25, 0.22, q.y + 0.1, TALL - 0.3);
+    if (Math.hypot(o[0], o[1]) > 0.3) continue;
+    if (solid.ray(b.x, b.y + 1, b.z, b.x, q.y + 1.2, b.z) < 1) continue;
+    return { x: x + fx * 0.22 + o[0], y: q.y, z: z + fz * 0.22 + o[1], high };
+  }
+  return null;
+}
+export function sit(seat) {
+  const b = body;
+  b.seat = seat;
+  b.vx = b.vy = b.vz = b.speed = 0;
+  to('sit');
+}
+export const stand = () => {
+  const s = body.seat;
+  body.seat = null;
+  if (s) put(s.x + Math.sin(s.yaw) * 0.45, s.z - Math.cos(s.yaw) * 0.45, s.yaw, body.y);
+  else to('foot');
+};
+// One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
+export function step(dt, i, yaw, pitch = 0) {
+  const b = body,
+    news = [];
+  b.time += dt;
+  b.actTime += dt;
+  if (b.actFor && b.actTime > b.actFor) b.act = b.actFor = null;
+  want = i.jump ? 0.16 : Math.max(0, want - dt);
+  const push = Math.min(1, Math.hypot(i.move[0], i.move[1])),
+    way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;
+  if (b.mode === 'sit') {
+    b.x = b.seat.x;
+    b.y = b.seat.y;
+    b.z = b.seat.z;
+    b.yaw = b.seat.yaw;
+    if (b.time > 0.6 && (push > 0.3 || i.jump)) stand();
+    return news;
+  }
+  if (b.mode === 'climb') return climbing(news);
+  if (b.mode === 'swim' || b.mode === 'dive') return swimming(dt, i, way, push, pitch, news);
+  // ---- what the legs want ----
+  const down = b.mode === 'down',
+    air = b.mode === 'air' || (down && b.time < 0.05),
+    deep = b.water !== null ? cl((b.water - b.y) / 1.1, 0, 1) : 0;
+  let goal = 0;
+  if (way !== null && !down) {
+    goal = i.run
+      ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
+      : push < 0.6
+        ? WALK * (0.55 + push * 0.75)
+        : JOG * cl(push * 1.15, 0, 1);
+    goal *= 1 - deep * 0.65;
+    if (g.ny < 0.97 && g.ny > 0) goal *= 1 - cl((Math.sin(b.yaw) * -g.nx - Math.cos(b.yaw) * -g.nz) * 0.9, -0.1, 0.6); // uphill
+  }
+  b.breath = cl(b.breath + (i.run && goal > JOG ? -dt / 45 : dt / 12), 0, 1);
+  if (!air && !down) {
+    let off = way === null ? 0 : wrap(way - b.yaw);
+    // a sharp turn at speed: brake first, then go the other way
+    if (Math.abs(off) > 2 && b.speed > 2.4) goal = 0;
+    const rate = b.speed < 0.6 ? 11 : b.speed < 2 ? 9 : b.speed < 4.5 ? 6.5 : 4.2,
+      most = rate * dt;
+    if (goal || b.speed < 2.4) b.yaw = wrap(b.yaw + cl(off * (1 - Math.exp(-14 * dt)), -most, most));
+    off = way === null ? 0 : wrap(way - b.yaw);
+    goal *= Math.max(0.25, Math.cos(Math.min(Math.abs(off), 1.4)));
+    const pull = goal > b.speed ? (b.speed < 1.2 ? 9 : 5.5) : goal ? 9 : 11;
+    b.speed += cl(goal - b.speed, -pull * dt, pull * dt);
+    if (b.speed < 0.02 && !goal) b.speed = 0;
+    b.vx = Math.sin(b.yaw) * b.speed;
+    b.vz = -Math.cos(b.yaw) * b.speed;
+  } else if (air && way !== null && !down) {
+    // a little say in the air
+    const ax = Math.sin(way) * 5 * dt,
+      az = -Math.cos(way) * 5 * dt,
+      v = Math.hypot(b.vx, b.vz);
+    b.vx += ax;
+    b.vz += az;
+    const n = Math.hypot(b.vx, b.vz),
+      top = Math.max(v, 2.2);
+    if (n > top) ((b.vx *= top / n), (b.vz *= top / n));
+    b.yaw = wrap(b.yaw + cl(wrap(way - b.yaw), -3 * dt, 3 * dt));
+  } else if (down) {
+    const k = Math.exp(-dt * (g.y >= b.y - 0.05 ? 3.2 : 0.2));
+    b.vx *= k;
+    b.vz *= k;
+  }
+  // ---- jump, or climb what stands ahead ----
+  spare = b.mode === 'foot' ? 0.12 : Math.max(0, spare - dt);
+  if (want && !down && (spare || b.mode === 'air')) {
+    const l = ledge(b.mode === 'air' ? 0.8 : 0.95, b.mode === 'air' ? 1.9 : 2.25);
+    if (l && (l.high > 0.55 || b.speed < 1)) {
+      want = 0;
+      b.ledge = l;
+      from = [b.x, b.y, b.z];
+      b.vx = b.vy = b.vz = 0;
+      to('climb');
+      news.push('climb');
+      return news;
+    }
+    if (spare) {
+      want = spare = 0;
+      b.vy = 3.75 + Math.min(b.speed, 6) * 0.07;
+      to('air');
+      news.push('jump');
+    }
+  }
+  // ---- move, never further at a time than half of the body's width ----
+  const flying = b.mode === 'air' || b.mode === 'down',
+    n = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vz) * dt) / 0.14), Math.ceil((Math.abs(b.vy) * dt) / 0.4)),
+    h = dt / n,
+    bx = b.x,
+    bz = b.z;
+  for (let k = 0; k < n; k++) {
+    let x = b.x + b.vx * h,
+      z = b.z + b.vz * h;
+    const lift = b.mode === 'air' ? 0.25 : STEP;
+    solid.push(x, z, R, b.y + lift, TALL - lift, p);
+    if (Math.hypot(p[0], p[1]) > R + 0.2) {
+      // something has come over us, or a corner too narrow: stay
+      stuck += h;
+      if (stuck < 0.5) continue;
+    } else stuck = 0;
+    x += p[0];
+    z += p[1];
+    if (p[2] && flying) {
+      // glances off in the air
+      const l = Math.hypot(p[0], p[1]) || 1,
+        d = (b.vx * p[0] + b.vz * p[1]) / l;
+      if (d < 0) ((b.vx -= (d * p[0]) / l), (b.vz -= (d * p[1]) / l));
+    }
+    if (b.mode === 'foot') {
+      solid.ground(x, z, b.y + STEP - 1.2, g);
+      const drop = b.y - g.y;
+      if (drop > 0.55) {
+        // over an edge
+        b.x = x;
+        b.z = z;
+        b.vy = 0;
+        b.on = null;
+        to('air');
+        break;
+      }
+      b.x = x;
+      b.z = z;
+      b.y = g.y;
+      if (g.ny < 0.643 && g.water === null) {
+        // too steep to stand on: slides down
+        b.vx += g.nx * 9 * h;
+        b.vz += g.nz * 9 * h;
+        b.x += g.nx * 3 * h;
+        b.z += g.nz * 3 * h;
+      }
+      if (g.water !== null && g.water - g.y > 1.25) {
+        b.water = g.water;
+        b.y = Math.max(g.y, g.water - 1.42);
+        to('swim');
+        news.push('swim');
+        return news;
+      }
+    } else {
+      const head = b.vy > 0 ? solid.ray(x, b.y + 1, z, x, b.y + TALL + b.vy * h + 0.05, z) : 1;
+      if (head < 1) b.vy = 0;
+      b.vy -= G * h;
+      let y = b.y + b.vy * h;
+      solid.ground(x, z, Math.max(y, b.y) + (b.vy > 0 ? 0 : 0.3) - 1.2, g);
+      b.x = x;
+      b.z = z;
+      if (g.water !== null && y < g.water - 0.9 && g.water - g.y > 1.25) {
+        b.water = g.water;
+        b.y = y;
+        fallen = -b.vy;
+        b.speed = Math.hypot(b.vx, b.vz) * 0.4;
+        b.vy *= 0.35;
+        news.push('splash');
+        to(b.vy < -1.5 ? 'dive' : 'swim');
+        return news;
+      }
+      if (y <= g.y && b.vy <= 0) {
+        fallen = -b.vy;
+        b.y = g.y;
+        b.vy = 0;
+        if (b.mode === 'down') continue;
+        b.speed = Math.max(0, b.vx * Math.sin(b.yaw) - b.vz * Math.cos(b.yaw));
+        if (fallen > 12.5) {
+          // more than six metres: that hurts
+          b.speed *= 0.3;
+          to('down', 'knock');
+          news.push('fall');
+        } else {
+          const roll = fallen > 8 && b.speed > 2.5;
+          to('foot', roll ? 'roll' : fallen > 5 ? 'land' : null);
+          b.actFor = roll ? 0.75 : 0.45;
+          if (fallen > 5 && !roll) b.speed *= 0.35;
+          news.push('land');
+        }
+        break;
+      }
+      b.y = y;
+    }
+  }
+  b.on = g.on;
+  b.kind = g.kind;
+  b.water = g.water !== null && g.water > b.y ? g.water : null;
+  if (b.mode === 'foot' && dt > 0) {
+    // the legs do what was really covered: nobody runs on the spot against a wall
+    const real = Math.hypot(b.x - bx, b.z - bz) / dt;
+    if (real < b.speed * 0.6) b.speed += (real - b.speed) * Math.min(1, dt * 12);
+    b.vx = (b.x - bx) / dt;
+    b.vz = (b.z - bz) / dt;
+  }
+  if (b.mode === 'down' && b.y <= g.y + 0.02) {
+    if (b.act !== 'up' && b.time > 1.6 && Math.hypot(b.vx, b.vz) < 0.5) act('up');
+    if (b.act === 'up' && b.actTime > 1.5) {
+      b.knock = null;
+      b.speed = 0;
+      to('foot');
+      news.push('up');
+    }
+  }
+  b.fallen = fallen;
+  return news;
+}
+// seconds a climb takes, and how far along it one is: up first, then forward (the body may bring its own curve, see index.js)
+export const CLIMB = (high) => (high < 1.15 ? 0.62 : 0.75 + high * 0.17);
+export const curve = { climb: null };
+function climbing(news) {
+  const b = body,
+    l = b.ledge,
+    T = CLIMB(l.high),
+    k = Math.min(1, b.time / T),
+    s = (a, c) => {
+      const q = cl((k - a) / (c - a), 0, 1);
+      return q * q * (3 - 2 * q);
+    },
+    up = s(0.08, 0.72),
+    on = s(l.high < 1.15 ? 0.25 : 0.5, 1);
+  b.x = from[0] + (l.x - from[0]) * on;
+  b.y = from[1] + (l.y - from[1]) * up;
+  b.z = from[2] + (l.z - from[2]) * on;
+  if (k === 1) {
+    b.ledge = null;
+    b.speed = l.high < 1.15 ? 1.4 : 0;
+    b.water = null;
+    to('foot');
+    news.push('up');
+  }
+  return news;
+}
+function swimming(dt, i, way, push, pitch, news) {
+  const b = body;
+  solid.ground(b.x, b.z, b.y - 0.75, g);
+  const surface = g.water ?? b.water,
+    float = surface - 1.42;
+  // the camera points the way: looking well down takes one under, jump brings one up
+  const under = b.mode === 'dive',
+    sink = way !== null && pitch < -0.55 ? Math.sin(pitch) : 0;
+  let goal = way === null ? 0 : (i.run ? 1.9 : 1.15) * Math.max(0.4, push);
+  if (way !== null) {
+    const most = 3.2 * dt;
+    b.yaw = wrap(b.yaw + cl(wrap(way - b.yaw), -most, most));
+  }
+  b.speed += cl(goal - b.speed, -1.6 * dt, 2.2 * dt);
+  let rise = 0;
+  if (under || sink) {
+    rise = i.jump || i.up ? 1.4 : way !== null ? b.speed * Math.sin(pitch) : b.time > 1.5 ? 0.35 : 0;
+    b.breath = cl(b.breath - dt / 50, 0, 1);
+    if (!b.breath) rise = 1.6;
+  } else b.breath = cl(b.breath + dt / 6, 0, 1);
+  b.vy += (rise - b.vy) * Math.min(1, dt * 3);
+  const flat = under ? Math.max(0.35, Math.cos(pitch)) : 1;
+  let x = b.x + Math.sin(b.yaw) * b.speed * flat * dt,
+    z = b.z - Math.cos(b.yaw) * b.speed * flat * dt,
+    y = b.y + b.vy * dt;
+  if (!under && !sink) y = b.y + (float - b.y) * Math.min(1, dt * 3.5);
+  solid.push(x, z, R + 0.1, Math.min(y, float) + 0.2, TALL - 0.35, p);
+  x += p[0];
+  z += p[1];
+  const q = solid.ground(x, z, y - 0.75, {});
+  if (q.water === null && q.y > y + STEP) {
+    // the shore is a wall here: along it only
+    x = b.x;
+    z = b.z;
+    b.speed *= 0.5;
+  } else if (q.water === null || q.water - q.y < 1.2) {
+    // ground under the feet again
+    b.x = x;
+    b.z = z;
+    b.y = q.y;
+    b.vy = 0;
+    b.water = q.water;
+    to('foot');
+    news.push('ashore');
+    return news;
+  }
+  y = Math.max(y, q.y + 0.15);
+  if (dt > 0) {
+    b.vx = (x - b.x) / dt;
+    b.vz = (z - b.z) / dt;
+  }
+  b.x = x;
+  b.z = z;
+  b.y = y;
+  b.water = surface;
+  b.kind = 'water';
+  if (y > float - 0.12 && !sink) {
+    if (under) ((b.vy = 0), to('swim'), news.push('breath'));
+  } else if (!under && y < float - 0.25) (to('dive'), news.push('dive'));
+  // out on to a bank or a pontoon: jump, or keep swimming against it
+  stuck = way !== null && p[2] && Math.hypot(b.vx, b.vz) < 0.4 ? stuck + dt : 0;
+  if (b.mode === 'swim' && (want || stuck > 0.5)) {
+    const l = ledge(1.1, 3.4);
+    if (l && l.y - surface < 2) {
+      want = stuck = 0;
+      b.ledge = l;
+      from = [b.x, b.y, b.z];
+      b.vx = b.vy = b.vz = 0;
+      to('climb');
+      news.push('climb');
+    }
+  }
+  return news;
+}
+export const shift = (dx, dz) => {
+  body.x += dx;
+  body.z += dz;
+  for (const o of [body.ledge, body.seat]) if (o) ((o.x += dx), (o.z += dz));
+  if (from) ((from[0] += dx), (from[2] += dz));
+};

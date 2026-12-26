@@ -1,0 +1,70 @@
+// Makes the models of one place from its build(P): all of it at its simplest, single parts in full, copies, moving things; and what is solid.
+// Knows nothing of the page. It works in a worker (smith-worker.js); where that fails, in the page itself.
+import { Shape } from './mesh.js';
+import { Stands, solids, stands } from './solids.js';
+import { coverOf } from './cover.js';
+import { Paper, finish, gridded } from './paper.js';
+export class Smith {
+  constructor(spec, { grid = null, small = false, flat = false } = {}) {
+    this.P = new Paper(spec, { ground: gridded(grid), small, flat });
+    this.told = 0; // boards the page has heard of
+  }
+  async open(build) {
+    await finish(build(this.P));
+    return { parts: this.P.parts.length };
+  }
+  // buffers, extent, and the boards that have come up since the last time
+  out(g, more = {}) {
+    const all = [...this.P.signs.list.values()],
+      boards = all.slice(this.told);
+    this.told = all.length;
+    return { ...(g.i && g.arrays()), box: g.bounds(), tris: g.tris, any: g.i > 0, boards, ...more };
+  }
+  /** every part at level 0 in one mesh; boxes: the extent of each */
+  async far() {
+    const g = new Shape(0), boxes = []; // prettier-ignore
+    for (const p of this.P.parts) {
+      const n = g.n;
+      g.part = p.k;
+      g.push();
+      await finish(p.f(g));
+      while (g.st.length) g.pop();
+      boxes.push(g.n === n ? [0, 0, 0, 0, 0, 0] : g.bounds(n));
+    }
+    const asked = this.P.ground.asked && [...this.P.ground.asked];
+    this.stands = stands(g, new Stands(this.P.ground));
+    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground) : null;
+    return this.out(g, { boxes, asked, pools: this.P.pools, cover, sky: cover?.sky });
+  }
+  async part(k, level) {
+    const p = this.P.parts[k],
+      g = new Shape(level);
+    g.part = k;
+    await finish(p.f(g));
+    while (g.st.length) g.pop();
+    let hits = null;
+    if (level === 1 && p.solid && g.i) hits = solids(g, this.stands);
+    if (hits && !hits.walls.length && !hits.floors.length) hits = null;
+    return this.out(g, { hits });
+  }
+  async copy(k, level) {
+    const c = this.P.sets[k],
+      g = new Shape(level, c.small?.[level]);
+    await finish(c.model(g));
+    return this.out(g, { hits: level === 1 && c.solid ? solids(g) : null });
+  }
+  async mover(k) {
+    const g = new Shape(1);
+    await finish(this.P.movers[k].model(g));
+    return this.out(g);
+  }
+}
+/** the buffers of an answer, to be handed over instead of copied */
+export const buffers = (o) => {
+  const l = new Set();
+  for (const v of [...Object.values(o), ...Object.values(o.hits || {})]) {
+    const a = Array.isArray(v) ? v[0] : v;
+    if (ArrayBuffer.isView(a)) l.add(a.buffer);
+  }
+  return [...l];
+};

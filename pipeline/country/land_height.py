@@ -48,6 +48,11 @@ def bare(dsm, trees, built, canopy, land):
     # how tall the woods are seen by the radar, which reaches a third of the way into the crowns
     wood = np.clip(blur((canopy * (trees > 0.35)).astype("f4"), 1.1), 0, 40)
     d = dsm - 0.62 * wood
+    # but no deeper than the open ground close by: the two sources do not always agree on where the trees stand, least of all at the foot of cliffs
+    clear = (blur(trees + built, 1.1) < 0.25) & (wood < 1.5) & (land > 0)
+    lowest = np.where(clear, blur(dsm.astype("f4"), 0.9), 9999).astype("f4")
+    lowest = blur(cv2.erode(lowest, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))).clip(None, 9999), 1.5)
+    d = np.maximum(d, np.minimum(dsm, lowest))
     # slope of the wide shape: on hillsides the rule "what stands out is a tree" does not hold
     rough, _ = mean(d, np.maximum(land, 1e-3), 6)
     gy, gx = np.gradient(rough, STEP)
@@ -85,6 +90,9 @@ def bare(dsm, trees, built, canopy, land):
         a = blur(a.astype("f4"), max(1, s * 0.7))
         G = G + (g - G) * np.clip(a, 0, 1)
         noise = np.maximum(noise * 0.75, 0.3 * (1 - 0.5 * steep))
+    # round hills the lowest open ground close by holds at the end too, or a ditch would run along their foot
+    foot = step(blur(cv2.dilate(steep.astype("f4"), np.ones((13, 13), "u1")), 5), 0.25, 0.9)
+    G = G + np.maximum(blur(np.minimum(np.minimum(dsm, lowest), G + 6).astype("f4"), 2.5) - 0.2 - G, 0) * foot
     # no dry land lies below the sea here: what does was a wood taken for taller than it is
     return np.where(land > 0, np.maximum(G, 0.5 + 0.5 * step(G, -1, 3)), G)
 
@@ -102,5 +110,5 @@ def shore(G, dist, level, kind):
     G = np.where(near & (kind == 1) & (inland < 160), capped, G)
     # banks: at least a hand above the water, more the further inland
     floor = L + np.where(kind == 1, 0.1, 0.35) + np.minimum(inland, 60) * 0.004
-    k = 1 - step(inland, 120, 300)
+    k = 1 - step(inland, 25, 85)
     return np.where(near, np.maximum(G, G + (np.maximum(G, floor) - G) * k), G)

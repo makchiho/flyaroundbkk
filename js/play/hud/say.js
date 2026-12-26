@@ -1,0 +1,263 @@
+// The words of the interface, in English and Thai. t('key', { name: value }) gives the words in the language that is set; an element with
+// data-t="key" (or data-t-label for its aria-label) is written over whenever that changes.
+import { kept, keep } from './save.js';
+export const WORDS = {
+  // the beginning
+  walk: ['Walk', 'เดิน'],
+  drive: ['Drive', 'ขับรถ'],
+  fly: ['Fly', 'บิน'],
+  go_on: ['Go on where you were', 'ไปต่อจากเดิม'],
+  // getting in and out
+  in: ['Get in', 'ขึ้นรถ'],
+  in_name: ['Get in: {name}', 'ขึ้น{name}'],
+  out: ['Get out', 'ลงรถ'],
+  sit: ['Sit down', 'นั่ง'],
+  stand: ['Stand up', 'ลุกขึ้น'],
+  boat: ['Take the boat', 'ลงเรือ'],
+  board: ['Get on', 'ขึ้น'],
+  open: ['Open', 'เปิด'],
+  talk: ['Talk', 'คุย'],
+  climb: ['Climb up', 'ปีน'],
+  buy: ['Buy', 'ซื้อ'],
+  eat: ['Eat', 'กิน'],
+  // buttons on the glass
+  run: ['Run', 'วิ่ง'],
+  jump: ['Jump', 'โดด'],
+  gas: ['Go', 'เร่ง'],
+  back: ['Brake', 'เบรก'],
+  horn: ['Horn', 'แตร'],
+  view: ['View', 'มุมมอง'],
+  lights: ['Lights', 'ไฟ'],
+  steer: ['Steer', 'เลี้ยว'],
+  look: ['Look', 'มอง'],
+  menu: ['Menu', 'เมนู'],
+  use: ['Use', 'ใช้'],
+  handbrake: ['Hand brake', 'เบรกมือ'],
+  // hints
+  mouse: ['Mouse', 'เมาส์'],
+  space: ['Space', 'Space'],
+  h_look: ['look round', 'หันมอง'],
+  h_walk: ['walk', 'เดิน'],
+  h_run: ['run', 'วิ่ง'],
+  h_jump: ['jump', 'กระโดด'],
+  h_in: ['get in and out', 'ขึ้นและลงรถ'],
+  h_map: ['map', 'แผนที่'],
+  h_drive: ['drive and steer', 'ขับและเลี้ยว'],
+  h_hand: ['hand brake', 'เบรกมือ'],
+  h_horn: ['horn', 'แตร'],
+  h_lights: ['lights', 'ไฟ'],
+  h_view: ['view', 'มุมมอง'],
+  h_menu: ['menu', 'เมนู'],
+  t_foot: ['Your left thumb walks, your right thumb looks round.', 'นิ้วโป้งซ้ายเดิน นิ้วโป้งขวาหันมอง'],
+  t_drive: ['Your left thumb steers. The pedals are on the right.', 'นิ้วโป้งซ้ายเลี้ยว คันเร่งกับเบรกอยู่ขวา'],
+  t_tilt: ['Tilt the phone to steer.', 'เอียงเครื่องเพื่อเลี้ยว'],
+  p_foot: ['Left stick walks, right stick looks. X gets in, Start opens the menu.', 'แท่งซ้ายเดิน แท่งขวามอง X ขึ้นรถ Start เปิดเมนู'],
+  p_drive: ['Right trigger goes, left trigger brakes, B is the horn.', 'ไกขวาเร่ง ไกซ้ายเบรก B บีบแตร'],
+  click_look: ['Click to look round', 'คลิกเพื่อหันมอง'],
+  // panels
+  map: ['Map', 'แผนที่'],
+  jobs: ['Things to do', 'มีอะไรให้ทำ'],
+  passport: ['Passport', 'หนังสือเดินทาง'],
+  garage: ['Garage', 'โรงรถ'],
+  wardrobe: ['Clothes', 'เสื้อผ้า'],
+  photo: ['Photo', 'ถ่ายรูป'],
+  settings: ['Settings', 'ตั้งค่า'],
+  sky: ['Time and weather', 'เวลาและอากาศ'],
+  resume: ['Back to the street', 'กลับไปที่ถนน'],
+  overview: ['Fly over the city', 'ชมเมืองจากมุมสูง'],
+  close: ['Close', 'ปิด'],
+  // map
+  find: ['Find a place', 'ค้นหาสถานที่'],
+  go_there: ['Go there', 'ไปที่นั่นเลย'],
+  take_me: ['Take me there', 'นำทาง'],
+  stop_way: ['Stop the directions', 'เลิกนำทาง'],
+  on_foot: ['On foot', 'เดินเท้า'],
+  in_ride: ['In my vehicle', 'ขับรถไป'],
+  in_air: ['Flying', 'บินไป'],
+  pin: ['Put a pin here', 'ปักหมุดตรงนี้'],
+  unpin: ['Take the pin away', 'เอาหมุดออก'],
+  my_pin: ['Pin', 'หมุด'],
+  you: ['You', 'คุณ'],
+  where_am_i: ['Where I am', 'ตำแหน่งของฉัน'],
+  whole: ['All of Thailand', 'ทั้งประเทศไทย'],
+  closer: ['Closer', 'ขยาย'],
+  wider: ['Wider', 'ย่อ'],
+  nothing: ['Nothing by that name. Try a town, a temple, an island or a province.', 'ไม่พบชื่อนี้ ลองหาชื่อเมือง วัด เกาะ หรือจังหวัด'],
+  famous: ['Known everywhere', 'ใคร ๆ ก็รู้จัก'],
+  provinces_n: ['{n} of 77 provinces', '{n} จาก 77 จังหวัด'],
+  been: ['You have been here', 'เคยมาแล้ว'],
+  new_place: ['Not yet visited', 'ยังไม่เคยมา'],
+  // the way
+  left: ['Turn left', 'เลี้ยวซ้าย'],
+  right: ['Turn right', 'เลี้ยวขวา'],
+  keepleft: ['Keep left', 'ชิดซ้าย'],
+  keepright: ['Keep right', 'ชิดขวา'],
+  uturn: ['Turn back', 'กลับรถ'],
+  arrive: ['You are there', 'ถึงแล้ว'],
+  arrive_at: ['Straight on to {name}', 'ตรงไปถึง{name}'],
+  onto: ['onto {name}', 'เข้า{name}'],
+  set_off: ['Set off', 'ออกเดินทาง'],
+  finding: ['Finding the way', 'กำลังหาเส้นทาง'],
+  no_way: ['No road leads there. The line shows the direction.', 'ไม่มีถนนไปถึง เส้นนี้บอกแค่ทิศทาง'],
+  again: ['New way', 'เปลี่ยนเส้นทาง'],
+  // numbers
+  kmh: ['km/h', 'กม./ชม.'],
+  km: ['km', 'กม.'],
+  m: ['m', 'ม.'],
+  min: ['min', 'นาที'],
+  h: ['h', 'ชม.'],
+  height: ['height', 'สูง'],
+  baht: ['฿{n}', '฿{n}'],
+  // weather
+  clear: ['Clear', 'ฟ้าใส'],
+  haze: ['Haze', 'ฟ้าหลัว'],
+  rain: ['Rain', 'ฝนตก'],
+  storm: ['Storm', 'พายุ'],
+  live: ['As it is', 'ตามจริง'],
+  mist: ['Mist', 'หมอก'],
+  smoke: ['Smoke', 'ควัน'],
+  cloudy: ['Cloudy', 'เมฆมาก'],
+  now: ['Now', 'ตอนนี้'],
+  clock: ['Time of day', 'เวลา'],
+  weather: ['Weather', 'อากาศ'],
+  // photo
+  shutter: ['Take the picture', 'ถ่าย'],
+  save: ['Save', 'บันทึก'],
+  share: ['Share', 'แชร์'],
+  retake: ['Another one', 'ถ่ายใหม่'],
+  zoom: ['Zoom', 'ซูม'],
+  tilt_h: ['Level', 'เอียง'],
+  no_me: ['Without me', 'ไม่มีฉัน'],
+  // settings
+  graphics: ['Picture', 'ภาพ'],
+  auto: ['As fast as it runs', 'อัตโนมัติ'],
+  high: ['Finest', 'สวยสุด'],
+  middle: ['Middle', 'กลาง'],
+  low: ['Light', 'เบา'],
+  calm: ['Calm camera', 'กล้องนิ่ง'],
+  invert: ['Turn up and down round', 'สลับบนล่าง'],
+  look_speed: ['Speed of looking', 'ความไวการหันมอง'],
+  sound: ['Sound', 'เสียง'],
+  language: ['Language', 'ภาษา'],
+  tilting: ['Steer by tilting the phone', 'เอียงเครื่องเพื่อเลี้ยว'],
+  one_thumb: ['Go and brake with the left thumb', 'เร่งและเบรกด้วยนิ้วซ้าย'],
+  small_map: ['Small map', 'แผนที่เล็ก'],
+  way_line: ['Show the way on the road', 'แสดงเส้นทางบนถนน'],
+  shake: ['Vibration', 'การสั่น'],
+  start_over: ['Forget everything and begin anew', 'ล้างทุกอย่างแล้วเริ่มใหม่'],
+  sure: ['Tap again to lose money, stamps and pins', 'แตะอีกครั้งเพื่อลบเงิน ตราประทับ และหมุด'],
+  keys: ['Keys', 'ปุ่ม'],
+  no_tilt: ['This phone will not say how it is held.', 'เครื่องนี้บอกการเอียงไม่ได้'],
+  // things to do
+  accept: ['Take it', 'รับงาน'],
+  give_up: ['Leave it', 'เลิกทำ'],
+  time_left: ['Time left', 'เหลือเวลา'],
+  paid: ['Paid', 'ได้รับ'],
+  tip: ['Tip', 'ทิป'],
+  best: ['Best', 'ดีที่สุด'],
+  buy_for: ['Buy for ฿{n}', 'ซื้อ ฿{n}'],
+  use_it: ['Take it out', 'ขับคันนี้'],
+  too_dear: ['You need ฿{n} more', 'ขาดอีก ฿{n}'],
+  yours: ['Yours', 'ของคุณ'],
+  stamp_got: ['New stamp: {name}', 'ตราประทับใหม่: {name}'],
+  stamps: ['Stamps', 'ตราประทับ'],
+  cards: ['Postcards', 'โปสต์การ์ด'],
+  food: ['Street food', 'ของอร่อยริมทาง'],
+  time_taken: ['Time', 'เวลา'],
+  way_long: ['Distance', 'ระยะทาง'],
+  against_clock: ['Against the clock', 'จับเวลา'],
+  no_road_yet: ['That road is not on the map yet.', 'ถนนเส้นนี้ยังไม่มีในแผนที่'],
+  dish_new: ['{name}: {n} of {of} dishes', '{name}: {n} จาก {of} อย่าง'],
+  card_ok: ['That is the postcard: {name}', 'นี่แหละโปสต์การ์ด: {name}'],
+  card_again: ['As fine as the first one.', 'สวยเหมือนใบแรกเลย'],
+  card_hour: ['The right place. Come back when the light is better.', 'ที่นี่แหละ แต่รอแสงสวยกว่านี้'],
+  card_far: ['Nearly the postcard of {name}. Closer.', 'เกือบได้โปสต์การ์ด{name}แล้ว เข้าไปใกล้อีก'],
+  card_near: ['Nearly the postcard of {name}. Further back.', 'เกือบได้โปสต์การ์ด{name}แล้ว ถอยอีกนิด'],
+  card_side: ['Nearly the postcard of {name}. From the other side.', 'เกือบได้โปสต์การ์ด{name}แล้ว ลองอีกด้าน'],
+  no_jobs: ['Nobody needs anything just here. Drive on a little.', 'แถวนี้ยังไม่มีใครเรียก ลองขับต่อไปอีกหน่อย'],
+  go_on_talk: ['Go on', 'ต่อไป'],
+  done: ['Done', 'สำเร็จ'],
+  on_with_it: ['Go on', 'ไปต่อ'],
+  pass_on: ['Skip this part', 'ข้ามช่วงนี้'],
+  new_stamp: ['Stamp', 'ตราประทับ'],
+  new_ride: ['Vehicle', 'พาหนะ'],
+  new_outfit: ['Clothes', 'เสื้อผ้า'],
+  new_radio: ['Radio', 'วิทยุ'],
+  // other people
+  say_it: ['Say something', 'พูดอะไรสักหน่อย'],
+  yes: ['Yes', 'ได้'],
+  no: ['No, thanks', 'ไม่เป็นไร'],
+  together: ['Together', 'เล่นด้วยกัน'],
+  alone: ['Play alone', 'เล่นคนเดียว'],
+  alone_now: ['You have the country to yourself.', 'ทั้งประเทศเป็นของคุณคนเดียว'],
+  not_there: ['The others cannot be reached just now. Everything else goes on.', 'ตอนนี้ยังต่อกับคนอื่นไม่ได้ แต่เล่นต่อได้ตามปกติ'],
+  people_out: ['{n} others out there', 'มีเพื่อนร่วมทาง {n} คน'],
+  your_name: ['You are', 'ชื่อของคุณ'],
+  another: ['Another name', 'เปลี่ยนชื่อ'],
+  riders: ['Who may ride with you', 'ใครนั่งไปด้วยได้'],
+  ride_all: ['Anyone', 'ทุกคน'],
+  ride_friends: ['Friends', 'เพื่อน'],
+  ride_none: ['Nobody', 'ไม่ให้ใครนั่ง'],
+  room: ['With friends', 'เล่นกับเพื่อน'],
+  room_what: ['A room of your own: only people with its link are in it.', 'ห้องส่วนตัว เข้าได้เฉพาะคนที่มีลิงก์'],
+  room_how: ['Send the link, or say the code.', 'ส่งลิงก์ หรือบอกรหัสนี้'],
+  make_room: ['Make a room', 'สร้างห้อง'],
+  leave_room: ['Leave the room', 'ออกจากห้อง'],
+  copy_link: ['Send the link', 'ส่งลิงก์'],
+  copied: ['Link copied', 'คัดลอกลิงก์แล้ว'],
+  code: ['Code', 'รหัส'],
+  join: ['Join', 'เข้าห้อง'],
+  bad_code: ['There is no such room.', 'ไม่มีห้องนี้'],
+  near_you: ['Near you', 'ใกล้คุณ'],
+  hide_them: ['Hide', 'ซ่อน'],
+  picture_sound: ['Picture and sound', 'ภาพและเสียง'],
+  steering: ['Steering', 'การบังคับ'],
+};
+const guess = () => ((globalThis.navigator?.languages?.[0] || 'en').startsWith('th') ? 'th' : 'en');
+export const lang = () => kept.set.lang || guess();
+export const t = (k, o) => {
+  const w = WORDS[k];
+  if (!w) return k;
+  const s = w[lang() === 'th' ? 1 : 0];
+  return o ? s.replace(/\{(\w+)\}/g, (_, n) => o[n] ?? '') : s;
+};
+/** [English, Thai] or { en, th } or plain words -> in the language that is set, or whichever there is */
+export const own = (n) =>
+  !n
+    ? ''
+    : typeof n === 'string'
+      ? n
+      : Array.isArray(n)
+        ? own({ en: n[0], th: n[1] })
+        : (lang() === 'th' ? n.th || n.en : n.en || n.th) || '';
+/** The same name in the other language, for the second line; '' when there is none */
+export const other = (n) => {
+  if (!n || typeof n === 'string') return '';
+  const o = Array.isArray(n) ? { en: n[0], th: n[1] } : n,
+    s = lang() === 'th' ? o.en : o.th;
+  return s && s !== own(o) ? s : '';
+};
+/** Which language some words are in, for the reader's voice and the right letters */
+export const tongueOf = (s) => (/[\u0e00-\u0e7f]/.test(s) ? 'th' : 'en');
+export function dress(root = document) {
+  for (const e of root.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of root.querySelectorAll('[data-t-label]')) e.setAttribute('aria-label', t(e.dataset.tLabel));
+}
+const ears = [];
+export const onTongue = (f) => ears.push(f);
+export function speak(l) {
+  kept.set.lang = l;
+  keep();
+  document.getElementById('hud')?.setAttribute('lang', lang());
+  dress();
+  ears.forEach((f) => f(lang()));
+}
+const n0 = (n) => n.toLocaleString('en-US');
+export const metres = (m) =>
+  m < 950 ? `${m < 100 ? Math.max(5, Math.round(m / 5) * 5) : Math.round(m / 50) * 50} ${t('m')}` : `${m < 9950 ? (m / 1000).toFixed(1) : n0(Math.round(m / 1000))} ${t('km')}`; // prettier-ignore
+export const minutes = (s) => {
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? `${m} ${t('min')}` : `${Math.floor(m / 60)} ${t('h')} ${m % 60 ? `${m % 60} ${t('min')}` : ''}`.trim();
+};
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+export const money = (n) => '฿' + n0(Math.round(n));

@@ -4,7 +4,8 @@
 // the haze reads the same sheet (SHAFT_FS in js/shade/sky.js), so the wet air over a bright street glows in its colours.
 import * as THREE from 'three';
 import { G } from './engine.js';
-import { later } from './hooks.js';
+import { hooks, later } from './hooks.js';
+import { O } from './land/frame.js';
 const SHEET = { w: 1024, h: 888 },
   data = new Uint16Array(SHEET.w * SHEET.h * 4),
   half = THREE.DataUtils.toHalfFloat,
@@ -26,6 +27,7 @@ export const steps = (it, done) => {
   };
   later(go);
 };
+// (the height is that above the sea, so in the hills it holds the ground as well)
 // Puts a finished map on the sheet. slot: which uniforms it takes, finest maps first; x, y: its north-west corner in plan metres;
 // cell: metres to a dot; at: its corner on the sheet; map: r, g, b, height / 32 for every dot
 function* lay({ slot, x, y, cell, w, h, at }, map) {
@@ -36,10 +38,14 @@ function* lay({ slot, x, y, cell, w, h, at }, map) {
     if (j % 100 === 99) yield;
   }
   // from the middle of the first dot to the middle of the last, so that the next map on the sheet never shines in
-  G.uLocA.value[slot].set(x + cell / 2, -y + cell / 2, 1 / ((w - 1) * cell), 1 / ((h - 1) * cell));
+  G.uLocA.value[slot].set(x + cell / 2 - O.x, -y + cell / 2 - O.z, 1 / ((w - 1) * cell), 1 / ((h - 1) * cell));
   G.uLocB.value[slot].set((at[0] + 0.5) / SHEET.w, (at[1] + 0.5) / SHEET.h, (w - 1) / SHEET.w, (h - 1) / SHEET.h);
   show();
 }
+
+hooks.shift.push((dx, dz) => {
+  for (const a of G.uLocA.value) ((a.x += dx), (a.y += dz));
+});
 
 const REACH = 13; // dots
 const WIDE = 0.2;
@@ -164,8 +170,13 @@ let city = null,
   asked = [];
 const at = [0, 0, 0, 0]; // what city(x, y) has found
 const avenues = (f) => (city ? f(city) : asked.push(f));
+let laid = null; // the avenues of Bangkok, to be put back
+/** The slot of the avenues for a town elsewhere, as for lay(); without one Bangkok's come back. The steps of a generator, for steps() */
+export const elsewhere = (place, map) =>
+  place ? lay({ ...place, slot: 3, at: [0, 0] }, map) : laid ? lay(...laid) : [][Symbol.iterator]();
 export function setAvenues({ x, y, cell, w, h, map }) {
-  steps(lay({ slot: 3, x, y, cell, w, h, at: [0, 0] }, map));
+  laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
+  steps(lay(...laid));
   city = (px, py) => {
     const u = Math.max(0, Math.min(w - 1.001, (px - x) / cell - 0.5)),
       v = Math.max(0, Math.min(h - 1.001, (y - py) / cell - 0.5)),
@@ -181,13 +192,13 @@ export function setAvenues({ x, y, cell, w, h, map }) {
   for (const f of asked) f(city);
   asked = [];
 }
-// how bright a place is, for parts that glow with it: [r, g, b, height / 32]
+// how bright a place is (in plan metres), for parts that glow with it: [r, g, b, height / 32]
 export function lightAt(px, py) {
   for (const s of [0, 1, 2, 3]) {
     const A = G.uLocA.value[s],
       B = G.uLocB.value[s],
-      u = (px - A.x) * A.z,
-      v = (-py - A.y) * A.w;
+      u = (px - O.x - A.x) * A.z,
+      v = (-py - O.z - A.y) * A.w;
     if (!(u > 0 && v > 0 && u < 1 && v < 1)) continue;
     const k = (Math.floor((B.y + v * B.w) * SHEET.h) * SHEET.w + Math.floor((B.x + u * B.z) * SHEET.w)) * 4;
     return [0, 1, 2, 3].map((c) => whole(data[k + c]));

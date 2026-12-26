@@ -1,0 +1,67 @@
+// Off the page: reads the lines, works out their timetables and builds the shapes. Asked by index.js: { id, what, ... } -> { id, ... }
+import { readLines } from './lines.js';
+import { CARS } from './cars.js';
+import { stretch, tie } from './way.js';
+import { STATIC } from './places.js';
+const files = new URL('./data/', import.meta.url);
+const read = (name) =>
+  fetch(new URL(name, files)).then((r) => {
+    if (!r.ok) throw new Error(name + ' ' + r.status);
+    return r.arrayBuffer();
+  });
+let all = null;
+const lines = () => (all ??= readLines(read).then((L) => new Map(L.map((l) => [l.id, l]))));
+const pack = (S) => {
+  const a = S.arrays();
+  return [
+    { ...a, at: S.at, seats: S.seats, beds: S.beds, half: S.half, extra: S.extra },
+    [a.position, a.normal, a.aC, a.aK, a.aS, a.index].map((q) => q.buffer),
+  ];
+};
+const letters = (table) => (words, style) =>
+  table[style + '|' + words] ?? (console.warn('transit: not on the sheet:', words), [0, 0, 0.01, 0.01, 1]);
+// heights along a stretch, from the page: rails every STEP metres from `from`, the land at three places across
+const along = (q, k, n) => (s) => {
+  const x = Math.max(0, Math.min(n - 1.001, (s - q.from) / q.step)),
+    i = Math.floor(x);
+  return k[i] + (k[i + 1] - k[i]) * (x - i);
+};
+const does = {
+  async line({ line }) {
+    const l = await (await lines()).get(line).load(read),
+      { E, N, s, h } = l.course,
+      plan = { ...l.plan, meets: l.plan.meets.map((m) => ({ ...m, station: m.station ? m.station.i : null })) };
+    plan.tables = plan.tables.map((t) => ({
+      ...t,
+      stops: t.stops.map((q) => ({ ...q, station: q.station ? q.station.i : null })),
+    }));
+    return [{ E, N, s, h, plan }, []];
+  },
+  async car({ name, lod, table }) {
+    return pack(CARS[name].make(lod, letters(table)));
+  },
+  async tie() {
+    return pack(tie());
+  },
+  async way({ line, a, b, heights: q }) {
+    const l = await (await lines()).get(line).load(read),
+      n = q.top.length,
+      top = along(q, q.top, n),
+      land = q.land.map((k) => along(q, k, n)),
+      w = stretch(l, a, b, top, (s, left) => land[left > 2 ? 2 : left < -2 ? 0 : 1](s)),
+      ties = new Float64Array(w.ties),
+      [m, t] = pack(w.shape);
+    return [{ ...m, E: w.E, N: w.N, h: w.h, ties }, [...t, ties.buffer]];
+  },
+  async place({ name, how, table }) {
+    return pack(STATIC[name](how, letters(table)));
+  },
+};
+onmessage = async ({ data }) => {
+  try {
+    const [m, t] = await does[data.what](data);
+    postMessage({ id: data.id, ok: m }, t);
+  } catch (e) {
+    postMessage({ id: data.id, error: String(e.stack || e) });
+  }
+};

@@ -1,14 +1,20 @@
 // The ground of the country (js/land). Heights come out of tLand in the vertex shader, colours and kinds out of tCover_.
 import { LAND_GLSL } from '../land/index.js';
 import { COVER_GLSL } from '../land/cover.js';
+import { PLACE_GLSL, SOIL_GLSL } from './land-soil.js';
+import { DEPTH_GLSL } from './land-water.js';
+import { CUT_GLSL } from './cut.js';
 // one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
 export const LAND_VS = `
 precision highp float;
 precision highp int;
 ${LAND_GLSL}
+${CUT_GLSL}
 attribute vec4 iP;
 uniform vec4 uLook;  // eye x and z, its height above the ground, how fine (K of js/land/quadtree.js)
+uniform vec2 uCorner;  // a place near the eye whose country metres are multiples of 960: patterns are counted from there
 varying vec3 vP;
+varying vec2 vQ;
 void main() {
   float cell = iP.z / 32.;
   vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
@@ -16,7 +22,10 @@ void main() {
   float d = length(vec3(p - uLook.xy, uLook.z)) / iP.z, m = clamp((d - uLook.w - 1.45) / (uLook.w - 1.55), 0., 1.);
   vec2 odd = mod(g, 2.) * m;
   p -= vec2(odd.x, -odd.y) * cell;
-  vP = vec3(p.x, landH(p), p.y);
+  vQ = (iP.xy - uCorner) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
+  // cut into the slope for a road, or banked up under it; a hand below the asphalt, which lies there on its own
+  vec4 c = cutAt(p, landH(p));
+  vP = vec3(p.x, c.x - .12 * c.y * c.y, p.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }
 `;
@@ -36,13 +45,163 @@ export const LAND_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
 ${LAND_NORMAL}
+${PLACE_GLSL}
+${SOIL_GLSL}
+${DEPTH_GLSL}
+${CUT_GLSL}
 uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
+uniform float uHills;  // 0: no search for hills in the way of the sun
+uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
+varying vec2 vQ;
+// hills between the sun and a place far outside the shadow maps: along the ray, in steps that grow
+float hillSun(vec3 P) {
+  float v = 1., a = 80.;
+  for (int i = 0; i < 6; i++) {
+    vec3 q = P + uSun * a;
+    v = min(v, (q.y - landR(q.xz) + 3.) / (a * .05) + .6);
+    a *= 2.2;
+  }
+  return clamp(v, 0., 1.);
+}
+// a wall of rock or earth, seen from the side: pattern and height. gx, gy: what a dot of the picture covers
+vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
+  vec2 w = abs(N.xz);
+  float k = smoothstep(.35, .65, w.x / (w.x + w.y + 1e-4));
+  return mix(soilTex(l, P.xy, s, gx.xy, gy.xy), soilTex(l, P.zy, s, gx.zy, gy.zy), k);
+}
 void main() {
   if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
-  float d = length(uCam - vP), px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz)));
-  vec3 N = landN(vP.xz, px * .7), a = groundTint(vP.xz, px * .6);
-  gl_FragColor = vec4(lit(a, N, vP, .92, 0., .03, 1.), 1.);
+  vec2 gx = dFdx(vQ), gy = dFdy(vQ);
+  vec3 sx = dFdx(vP), sy = dFdy(vP);
+  float d = length(uCam - vP), px = max(length(gx), length(gy));
+  vec3 N = landN(vP.xz, px * .7), tint = groundTint(vP.xz, px * .6), a = tint;
+  vec4 way_ = cutAt(vP.xz, 0.);
+  if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
+  float rough = .92, f0 = .03, H = 0., ao = 1., wetness = 0.;
+  float fine_ = min(length(gx), length(gy)), k = d < uWoods ? groundKind(vP.xz) : 0.;
+  if (wooded(k)) {
+    // under the trees
+    Soil S = soilOf(k, 0., tint);
+    a = mix(mix(S.ca, S.cb, S.m) * .8, tint, smoothstep(uWoods * .7, uWoods, d));
+  }
+  vec3 base = a;
+  float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+  if (near > 0.) {
+    float lp = log2(max(px, 1e-4) * 512.);
+    vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
+    vec4 I = groundInfo(vP.xz + fray(n1, n2));
+    k = I.x;
+    float field = float(k == 4. || k == 5.), flood = 0.;
+    float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
+    if (ridge > .5) k = 0.;
+    Soil S = soilOf(k, I.y, tint);
+    vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
+    vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
+    // trodden ways through grass, woods and groves
+    float way = !trodden(k) ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
+    float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
+    m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
+    m = smoothstep(.38, .62, m);
+    vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55), cb = S.cb * B.rgb;
+    a = mix(ca, cb, m);
+    H = mix(A.a, B.a, m) * .035;
+    ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
+    if (way > 0.) {
+      vec4 W = soilTex(DIRT, vQ, 1. / 3.2, gx, gy);
+      a = mix(a, uEarth * mix(1.05, .7, wooded(k) ? 1. : 0.) * W.rgb, way * .92);
+      H = mix(H, W.a * .012 - .02, way);
+      ao = mix(ao, .8 + .3 * W.a, way);
+    }
+    // some steps away the blades hide the ground, also where the card draws none of them
+    vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
+    lawn.w *= smoothstep(3., 18., d) * (1. - way);
+    a = mix(a, lawn.rgb * (.55 + .45 * A.a + .15 * n2.b), lawn.w * .85);
+    H *= 1. - lawn.w * .7;
+    // rows
+    vec2 e = vec2(cos(I.w), sin(I.w));
+    float row = dot(vec2(vQ.x, -vQ.y), vec2(-e.y, e.x));
+    if (k == 4.) {
+      float c = .5 + .5 * cos(row * 6.2831853 / 1.2 + (n2.r - .5) * 1.4);
+      c = mix(c, .5, smoothstep(.12, .5, px));
+      H += c * .16;
+      ao *= .65 + .5 * c;
+    }
+    if (k == 5.) {
+      // water stands in the field from the first harrowing until the grain ripens
+      flood = smoothstep(.12, .2, I.y) * (1. - smoothstep(.45, .56, I.y));
+      flood *= smoothstep(.0, .05, .62 + (n1.b - .5) * .7 - A.a * .4 * smoothstep(.3, .1, I.y));
+      a = mix(a, a * .45 + vec3(.012, .012, .006), flood);
+      ao = mix(ao, 1., flood);
+      H *= 1. - flood;
+    }
+    // sand and earth by the water's edge
+    vec2 w = landW(vP.xz);
+    float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
+    a *= mix(1., k == 8. ? .52 : .6, shore);
+    rough = mix(rough, .38, shore);
+    wetness = flood;
+    a = mix(base, a, near);
+    H *= near;
+    ao = mix(1., ao, near);
+  }
+  // walls: nothing that lies on level ground holds there
+  float steep = smoothstep(.80, .58, N.y);
+  if (steep > 0.) {
+    vec3 q = vec3(vQ.x, vP.y, vQ.y);
+    float lime = k == 13. ? 1. : smoothstep(.70, .52, N.y);
+    bool rock = lime > .5;
+    vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
+    float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
+    // rain has drawn dark and rust-red streaks down the limestone
+    float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
+    vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
+    if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
+    c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .7);
+    // shrubs in every crack and on every ledge
+    float leaf = smoothstep(.50, .60, textureLod(tNoise, q.xz / 26. + q.y / 31., max(lp - 4.7, 0.)).b + (N.y - .35) * .35 + (1. - w2.a) * .08) * (rock ? 1. : .8);
+    c = mix(c, vec3(.045, .075, .02) * (.5 + w1.a), leaf);
+    a = mix(a, c, steep);
+    H = mix(H, w1.a * .12 + w2.a * .5, steep);
+    ao = mix(ao, .55 + .5 * w2.a, steep);
+  }
+  vec2 level = landW(vP.xz);
+  float depth = level.y - vP.y;
+  if (depth > 0.) {
+    // the bed, as the water above it lets it be seen, with the light that waves gather into lines
+    if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
+    float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
+    float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35);
+    a *= bedLight(vP.xz, depth, level.y) * (1. + 1.3 * net);
+    rough = 1.;
+    f0 = 0.;
+    H *= .5;
+  } else if (k > 23.5 && k < 24.5 && near <= 0.) {
+    // a lake or river too far away for a skin of its own
+    N = vec3(0., 1., 0.);
+    a *= .8;
+    rough = .22;
+    f0 = .02;
+  }
+  // small bumps, from the height of the pattern
+  vec3 r1 = cross(sy, N), r2 = cross(N, sx);
+  float det = dot(sx, r1);
+  vec3 bump = normalize(abs(det) * N - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) + N * 1e-9);
+  N = normalize(mix(N, bump, .85));
+  if (wetness > 0.) {
+    vec2 rip = textureLod(tNoise, vQ / 1.9 + uTime * vec2(.02, .013), max(log2(px * 270.), 0.)).rg + textureLod(tNoise, vQ.yx / .8 - uTime * vec2(.03, .01), max(log2(px * 640.), 0.)).rg - 1.;
+    N = normalize(mix(N, vec3(rip.x * .03, 1., rip.y * .03), wetness));
+    rough = mix(rough, .06, wetness);
+    f0 = mix(f0, .025, wetness);
+  }
+  if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
+  vec3 c = lit(a, N, vP, rough, 0., f0, ao);
+  if (wooded(k) && d < uWoods) {
+    // light that has come down from leaf to leaf, and the few spots where the sun gets through
+    float hole = smoothstep(.60, .72, textureLod(tNoise, vQ / 9. + uSun.xz * .3, max(log2(px * 57.), 0.)).g) * (1. - smoothstep(60., 200., d));
+    c += a * ao * (uSkyCol * .7 + uSunCol * max(uSun.y, 0.) * (.035 + .30 * hole)) * (1. - smoothstep(uWoods * .7, uWoods, d));
+  }
+  gl_FragColor = vec4(c, 1.);
 }
 `;
 export const LAND_DEPTH = 'void main() { gl_FragColor = vec4(1.); }';

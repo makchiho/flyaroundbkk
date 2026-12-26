@@ -109,7 +109,8 @@ function plan(r, L, W, H, kind, style) {
 // x0, z0: corner of the square the coordinates run in, size: its side in metres.
 export function shape(D, x0, z0, size) {
   if (!D.a) return [];
-  const { a, b } = D,
+  const { a, b, ag } = D, // ag: floor and foot of each, in the country (js/worker.js)
+    G = [],
     N = a.length / 4,
     n0 = D.n ? D.n[0] : N,
     A = [],
@@ -122,6 +123,7 @@ export function shape(D, x0, z0, size) {
   const copy = (i) => {
     A.push(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
     B.push(b[i * 4], b[i * 4 + 1], b[i * 4 + 2], b[i * 4 + 3]);
+    if (ag) G.push(ag[i * 2], ag[i * 2 + 1]);
   };
   for (let i = e; i < n0; i++) {
     const o = i * 4,
@@ -170,11 +172,13 @@ export function shape(D, x0, z0, size) {
         if (x < 0 || y < 0 || x > 65535 || y > 65535) return false;
         A.push(Math.round(x), Math.round(y), Math.round(l * 50), Math.round(d * 50));
         B.push(ang, Math.round(h * 20), col, kb);
+        if (ag) G.push(ag[i * 2], ag[i * 2 + 1]);
         return true;
       };
     const t = {
       x: x0 + a[o] / unit,
       z: z0 - a[o + 1] / unit,
+      y: ag ? ag[i * 2] : 0, // its floor
       ang: th,
       cs,
       sn,
@@ -231,6 +235,11 @@ export function shape(D, x0, z0, size) {
   }
   D.a = na;
   D.b = nb;
+  if (ag) {
+    D.ag = new Float32Array((N + grown) * 2);
+    D.ag.set(G);
+    D.ag.set(ag.subarray(n0 * 2), G.length);
+  }
   if (D.n) D.n = [n0 + grown, D.n[1] + grown, D.n[2] + grown];
   return out;
 }

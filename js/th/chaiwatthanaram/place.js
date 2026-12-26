@@ -1,0 +1,20 @@
+export const place = {
+  id: 'chaiwatthanaram',
+  name: 'Wat Chaiwatthanaram',
+  local: 'วัดไชยวัฒนาราม',
+  lon: 100.541846,
+  lat: 14.342954,
+  yaw: 249.5,
+  reach: 2600,
+  pads: [
+    { poly: [[-72, -108], [83, -108], [83, 119], [-72, 119]], y: 0, soft: 7 },
+    { x: 0, z: 0, r: 60, y: 0, soft: 10 },
+  ],
+  clear: [
+    [[-73, -110], [82, -110], [82, 126], [-73, 126]],
+    { poly: [[-53, -55], [82, -55], [82, 121], [-53, 121]], roads: true },
+  ],
+  replaces: [],
+  about:
+    'A royal monastery of 1630 on the west bank of the Chao Phraya, left when the old capital fell in 1767. A tall prang stands in the middle of four small ones, and eight tapering towers joined by a gallery stand round them.',
+}; // prettier-ignore

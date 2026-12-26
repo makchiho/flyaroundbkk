@@ -1,6 +1,6 @@
 // The dancing water in front of ICONSIAM: a long row of jets and a ring of tall ones, coloured from below after dark.
 import * as THREE from 'three';
-import { add, mat } from '../../engine.js';
+import { stay as add, mat } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { cos, sin, PI } from './lib.js';
 // the basin lies between the paving and the walk along the river

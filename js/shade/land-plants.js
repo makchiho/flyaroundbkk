@@ -1,0 +1,157 @@
+// Grass, rice, crops and undergrowth: every blade is a narrow strip that starts in a hill (a tuft) and bends over. js/land/plants.js lays
+// squares full of hills round the eye; here each hill asks what the ground is and becomes that plant, or nothing.
+import { LAND_GLSL } from '../land/index.js';
+import { COVER_GLSL } from '../land/cover.js';
+import { PLACE_GLSL } from './land-soil.js';
+import { CUT_GLSL } from './cut.js';
+export const PLANT_VS = `
+#define COVERED(q) texture(tCover, q)
+precision highp float;
+precision highp int;
+uniform sampler2D tNoise;
+uniform float uTime, uWet;
+uniform vec3 uCam;
+${LAND_GLSL}
+${COVER_GLSL}
+${CUT_GLSL}
+${PLACE_GLSL}
+attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
+attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
+attribute vec3 iP;  // the square: west and south edge in the scene, side
+uniform vec4 uRing; // distances: nothing, all there, still all there, nothing
+uniform vec4 uHill; // metres between hills, blades in one, how much wider they are than real, metres to a dot of the picture at 1 m
+uniform vec2 uCorner;
+uniform vec3 uEarth;
+varying vec3 vP, vN, vC;
+varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+// y0: blades start up to so high; len, wid: metres; up: slope at the start, radians; droop: how much of it is lost to the tip; dens: share of
+// the hills that are there; lo, hi: colour at foot and tip; sat: how much of the colour comes from the satellite's picture; row: metres between rows
+struct Form { float y0, len, wid, up, droop, dens, spread, row; vec3 lo, hi; float sat; };
+Form formOf(float k, float stage, float r, float clump, float far) {
+  Form f = Form(0., .26, .0045, 1.32, .9, .45 + clump, 1., 0., vec3(.055, .07, .02), vec3(.16, .20, .055), .35);
+  vec3 straw = vec3(.42, .33, .16);
+  if (k == 1.) f = Form(.05, .50, .034, .95, 1.5, clump * .5 - .06, 1.5, 0., vec3(.018, .032, .008), vec3(.055, .11, .022), .1);
+  else if (k == 2.) {
+    f = Form(0., .75, .007, 1.36, .8, .5 + clump * .7, 1., 0., vec3(.06, .055, .02), mix(vec3(.17, .19, .055), straw, .5), .35);
+    if (r > .8) f = Form(.7, .24, .05, .55, .9, .6 + clump, 1.4, 0., vec3(.03, .045, .012), vec3(.09, .15, .03), .2);
+  }
+  else if (k == 3.) { f.len = .22 + .45 * clump; f.hi = mix(f.hi, straw, clamp(clump * 1.6 - .35, 0., .7)); }
+  else if (k == 4.) {
+    float crop = fract(stage * 97.3);
+    if (stage < .3) f.dens = .02;
+    else if (stage > .87) f = Form(0., .22, .010, 1.45, .1, .8, .5, 1.2, vec3(.20, .15, .07), straw, .3);
+    else if (crop < .4) f = Form(1.15, .34, .045, .35, .9, .95, 2.2, 1.2, vec3(.05, .055, .018), vec3(.10, .19, .035), .2);  // cassava
+    else if (crop < .8) f = Form(1.3, 1.45, .036, 1.25, 1.35, 1., 1.6, 1.2, vec3(.10, .11, .04), vec3(.15, .24, .05), .25);  // sugar cane
+    else f = Form(1.2, .85, .055, 1.05, 1.7, 1., 1.3, 1.2, vec3(.08, .10, .03), vec3(.14, .22, .05), .25);  // maize
+  }
+  else if (k == 5.) {
+    if (stage < .27) f.dens = -1.;
+    else if (stage < .46) f = Form(0., .34, .0055, 1.42, .35, 1., .55, .25, vec3(.07, .11, .02), vec3(.20, .36, .05), .15);
+    else if (stage < .72) f = Form(0., .78, .008, 1.40, .65, 1., .8, 0., vec3(.03, .055, .010), vec3(.13, .24, .035), .3);
+    else if (stage < .88) f = Form(0., .88, .0085, 1.36, 1.5, 1., .9, 0., vec3(.10, .09, .025), vec3(.52, .36, .085), .35);
+    else f = Form(0., .20, .006, 1.42, .1, .85, .6, 0., vec3(.20, .15, .07), straw * 1.05, .35);
+  }
+  else if (k == 6.) f.dens = clump * .5 - .12;
+  else if (k == 7.) { f.dens = clump * .35 - .06; f.hi = mix(f.hi, straw, .6); }
+  else if (k == 8.) f = Form(0., .30, .022, .40, .7, clump * .4 - .14, 2., 0., vec3(.05, .07, .02), vec3(.12, .20, .05), .1);
+  else if (k == 10.) f = Form(0., 1.45, .010, 1.45, .55, .5 + clump, 1., 0., vec3(.05, .06, .018), vec3(.17, .21, .06), .3);
+  else if (k == 11.) f = Form(0., .16, .010, 1.56, .02, .6, 2.5, 0., vec3(.07, .055, .04), vec3(.13, .10, .07), 0.);  // breathing roots
+  else if (k == 12.) f.dens = .25 + clump * .8;
+  else if (k == 13.) f = Form(0., .34, .02, 1.1, 1.3, clump * .45 - .1, 1.2, 0., vec3(.03, .045, .012), vec3(.09, .15, .035), .1);
+  else if (k == 14.) f = Form(.05, .32, .03, 1., 1.3, clump * .4 - .08, 1.4, 0., vec3(.02, .035, .01), vec3(.07, .13, .025), .1);
+  else if (k == 15.) f = Form(0., .45, .022, 1.1, 1.4, .1 + clump * .8, 1.2, 0., vec3(.025, .042, .01), vec3(.08, .15, .028), .1);
+  else if (k == 16.) f.dens = clump * .9 - .1;
+  return f;
+}
+void main() {
+  gl_Position = vec4(2., 2., 2., 1.);
+  vP = uCam; vN = vec3(0., 1., 0.); vC = vec3(0.); vB = vec4(0.);
+  vec2 q0 = iP.xy - uCorner, s = floor(q0 / iP.z + .5);
+  float r1 = hash(s * 7.31 + aH.xy * 91.7), r2 = hash(s * 3.17 + aH.yx * 57.3 + 9.), r3 = fract(r1 * 57. + aH.z), r4 = fract(r2 * 43. + aH.w);
+  vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
+  float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));
+  // hills come and go one after the other
+  float show = min(smoothstep(uRing.x, uRing.y, d + (r3 - .5) * (uRing.y - uRing.x)), 1. - smoothstep(uRing.z, uRing.w, d + (r3 - .5) * (uRing.w - uRing.z) * .6));
+  if (show < .02) return;
+  vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = groundInfo(p + fray(n1, n2));
+  float k = I.x, edge = I.z + (n2.b - .5) * .3;
+  if (k < 0. || k == 9. || k > 16.5) return;
+  float bank = 0.;
+  if ((k == 4. || k == 5.) && edge < .5) { k = 0.; bank = 1.; }
+  float clump = clumps(n1, n2);
+  Form f = formOf(k, I.y, r4, clump, d);
+  if (bank > 0.) { f.dens = .55; f.len = .2; }
+  if (trodden(k)) f.dens *= smoothstep(.35, 1.1, pathway(q));
+  if (r3 > f.dens) return;
+  if (f.row > 0.) {
+    // set out in rows, as wide apart as the crop wants, along the field
+    vec2 e = vec2(cos(I.w), -sin(I.w)), o = vec2(sin(I.w), cos(I.w));
+    float u = dot(q, o), a = (floor(u / f.row) + .5) * f.row + (r1 - .5) * .12 * f.row - u;
+    p += o * a;
+    if (uHill.x < f.row * .6) { float w = dot(q, e); p += e * ((floor(w / f.row) + .5) * f.row + (r2 - .5) * .1 - w) * step(.9, f.row) * step(k, 4.5) * step(f.y0, 1.25); }
+  }
+  vec2 w = landW(p);
+  if (w.y > w.x + (k == 10. ? .5 : .02)) return;
+  // not on roads, nor under houses
+  vec4 cut = cutAt(p, w.x);
+  if (cut.y > .3 || cut.w > .1) return;
+  w.x = cut.x;
+  vec3 tint = groundTint(p, 2.);
+  // the blade
+  float a = (aB.z + r1) * 6.2832, t = aB.x, side = aB.y * 2. - 1., tall = mix(.65, 1.2, aB.w) * mix(.75, 1.15, r2) * show;
+  vec2 dir = vec2(cos(a), sin(a));
+  float len = f.len * tall, th = f.up + (aB.w - .5) * .35, dr = f.droop * mix(.6, 1.3, fract(aB.w * 7.)) + .02;
+  float out_ = (sin(th) - sin(th - dr * t)) / dr, high = (cos(th - dr * t) - cos(th)) / dr;
+  float y0 = f.y0 * mix(.35, 1., aB.w) * mix(.8, 1.1, r2) * show;
+  vec3 b = vec3(dir.x * out_, high, dir.y * out_) * len;
+  float root = uHill.x * .33 * f.spread;
+  b.xz += dir * root * fract(aB.z * 13. + r2) * (f.y0 > .3 ? .12 : 1.) + dir.yx * vec2(1., -1.) * root * (fract(aB.w * 17. + r1) - .5) * (f.y0 > .3 ? .1 : 1.);
+  // wind comes in gusts that run across the field
+  vec2 wq = q / 26. - uTime * vec2(.055, .021);
+  float gust = textureLod(tNoise, wq, 1.).r, flut = sin(uTime * (3.1 + r1 * 2.) + r2 * 20. + t * 2.);
+  vec2 blow = vec2(.92, .38) * ((gust - .38) * .62 + flut * .05);
+  b.xz += blow * t * t * len;
+  b.y -= dot(blow, blow) * t * t * len * .6;
+  // never thinner than a dot of the picture
+  float real = f.wid * (f.y0 > .3 || f.wid > .015 ? 4. * t * (1. - t) + .25 * (1. - t) : 1. - .85 * t * t), px = d * uHill.w,
+        wid = max(real * uHill.z, px * .55 * (1. - .7 * t));
+  vec3 P = vec3(p.x, w.x - .03 + y0, p.y) + b;
+  vec3 along = normalize(vec3(dir.x * cos(th - dr * t), sin(th - dr * t), dir.y * cos(th - dr * t))), V = normalize(uCam - P);
+  vec3 flat_ = vec3(-dir.y, 0., dir.x), face = normalize(cross(along, V));
+  // blades turn a little towards the eye, so that few are seen edge on
+  vec3 across = normalize(mix(flat_, face * (dot(face, flat_) < 0. ? -1. : 1.), .55));
+  P += across * side * wid * .5;
+  vec3 N = normalize(cross(across, along));
+  if (dot(N, V) < 0.) N = -N;
+  vN = normalize(N * .55 + vec3(0., 1., 0.) + across * side * .35);
+  float lum = dot(tint, vec3(.3, .55, .15)) + .003, own = dot(f.hi, vec3(.3, .55, .15));
+  vec3 hi = mix(f.hi, tint * mix(1.25, own / lum, .6), f.sat), lo = mix(f.lo, tint * .45, f.sat * .5);
+  // dry and yellowed blades among the green
+  hi = mix(hi, vec3(.36, .27, .10), step(.86, fract(aB.w * 31. + r1)) * .7) * mix(.78, 1.2, fract(aB.z * 5. + r2));
+  vC = mix(lo, hi, smoothstep(-.1, .75, t + (f.y0 > .3 ? .5 : 0.)));
+  float crowd = clamp(f.dens, 0., 1.) * min(f.len * 2.2, 1.);
+  vB = vec4(t, mix(1., mix(.5, 1., smoothstep(0., .8, t + (f.y0 > .3 ? .35 : 0.))), crowd), .55, .42);
+  vP = P;
+  gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
+}
+`.replace('attribute vec4 aH;', 'uniform float uLandY;  // height of the ground under the eye\nattribute vec4 aH;');
+export const PLANT_FS = `
+varying vec3 vP, vN, vC;
+varying vec4 vB;
+void main() {
+  vec3 N = normalize(vN), V = normalize(uCam - vP);
+  gWet = .35;
+  vec3 c = lit(vC, N, vP, vB.w + .2, 0., .035, vB.y);
+  // the sun shines through leaves
+  float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
+  c += vC * vec3(1.05, 1.15, .5) * uSunCol * sh * vB.z * vB.y * pow(max(dot(-V, uSun), 0.), 3.) * .8;
+  // and the sky does, from above and behind
+  c += vC * (uSkyCol * vB.z + uSunCol * max(uSun.y, 0.) * .05) * .6 * vB.y;
+  gl_FragColor = vec4(c, 1.);
+}
+`;

@@ -1,0 +1,29 @@
+{
+  // Other players: one Worker with two classes of Durable Objects. How much of the account it may use is in limits.js, why in COST.md.
+  // Try it here:  npx wrangler dev --port 8791 --var DEBUG:1        Put it up (only the owner does):  npx wrangler deploy
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flyaroundbkk-online",
+  "main": "index.js",
+  "compatibility_date": "2026-12-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "GATE", "class_name": "Gate" },
+      { "name": "HALL", "class_name": "Hall" },
+    ],
+  },
+  "exports": {
+    "Gate": { "type": "durable-object", "storage": "sqlite" },
+    "Hall": { "type": "durable-object", "storage": "sqlite" },
+  },
+  // connections from one address in a minute, counted by Cloudflare and not kept
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "8791", "simple": { "limit": 20, "period": 60 } }],
+  "vars": {
+    // the pages that may connect (here on this machine dev.sh adds localhost), and a switch to close the world at once: "no" (it can be set on the dashboard as well)
+    "ORIGINS": "https://flyaroundbkk.vercel.app",
+    "OPEN": "yes",
+  },
+  // Off on purpose: the logs would keep addresses and browsers of the visitors. To look for a fault: npx wrangler tail
+  "observability": { "enabled": false },
+}

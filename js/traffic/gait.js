@@ -4,6 +4,7 @@
 //   iD  shapes worn (three packs), colour of the trimmings    iE  colours of top, trousers or skirt, bag, hat    iF  skin, hair, shoes, build
 // What they do: 0 walks a round between a and b, 1 crosses when the lights say so, 2 stands, 3 sits, 4 is led by someone else (stations).
 import { WIN } from '../shade/common.js';
+import { LANE_GLSL } from './lane.js';
 import { SLIM_BODY, SLIM_FS, SLIM_STROLL, SLIM_VS_MAIN } from './gait-win.js';
 export const MOVE = `
 attribute vec4 iA, iB, iC, iD, iE, iF;
@@ -16,7 +17,10 @@ const float TURN = .28;  // walkers go round in a narrow loop, half a pace wide
 float gH, gS, gGo, gPh, gYaw, gAct;  // size, stride (for a body of 1.70 m), share of the walk, step, heading, what the arms do
 bool gUmb, gSit;
 float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench
-${WIN ? SLIM_STROLL : `vec3 stroll() {
+${
+  WIN
+    ? SLIM_STROLL
+    : `vec3 stroll() {
   float m = iC.z;
   vec3 P = iA.xyz, d = iB.xyz - iA.xyz;
   float L = max(length(d.xz), .01), v = iB.w;
@@ -68,18 +72,23 @@ ${WIN ? SLIM_STROLL : `vec3 stroll() {
     }
   }
   float z = iD.z;
-  gUmb = uRain > .12 && bits(z, 262144., 2.) > .5 && m < 2.5 || uSunny > .5 && bits(z, 1048576., 2.) > .5 && m < 2.5;
+  bool open = m < 2.5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
+  gUmb = open && (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5);
   gAct = gUmb ? 5. : bits(z, 64., 16.);
   return P;
 }
-`}bool here() { return iC.z > 3.5 || h1(iC.x * 1931.) < uCrowd * (1. - .45 * uRain * step(iC.z, .5)); }
+`
+}${LANE_GLSL}bool here() { return iC.z > 3.5 || h1(iC.x * 1931.) < uCrowd * (1. - .45 * uRain * step(iC.z, .5)); }
 
 // ---- the pose, for a body of 1.70 m facing +x ----
 vec3 pel;              // where the hips have moved to
 vec3 gTilt, gChest;    // hips and chest: lean forward, drop sideways, turn
 vec4 gLegR, gLegL;     // thigh, knee, foot, sideways
 vec2 gHead;            // turn and nod
-${WIN ? SLIM_BODY : `vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
+${
+  WIN
+    ? SLIM_BODY
+    : `vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 float slow(float t) { return sin(t) * .6 + sin(t * 2.3 + 1.7) * .4; }
 // where the ankle is at phase f of a step, seen from under the hip, and the pitch of the foot; the ground does not slip under it
 vec3 stance(float f) {
@@ -300,7 +309,8 @@ void trunk(inout vec3 p, inout vec3 n, float w) {
   turnXZ(p, n, vec2(0.), mix(gTilt.z, gChest.z, w));
   p += pel;
 }
-`}`;
+`
+}`;
 // The build of a body: broad or narrow at shoulders, waist and hips, thin or stout, a child's big head.
 const BUILD = `
 float gFem, gFat, gChild;
@@ -351,7 +361,9 @@ void shape(inout vec3 p, inout vec3 n, float limb, vec3 w, bool cloth, out float
 export const VS =
   MOVE +
   BUILD +
-  (WIN ? SLIM_VS_MAIN : `
+  (WIN
+    ? SLIM_VS_MAIN
+    : `
 attribute vec4 aV;  // first point of the rack, points to a shape, slot, side
 uniform highp sampler2D tFolk;
 uniform float uNear, uFar, uLevel, uThin;
@@ -393,11 +405,13 @@ const float HEM[9] = float[9](.8, .5, .5, .47, .13, .12, .24, .63, .3);  // wher
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vec3 P = stroll();
+  giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye), slot = aV.z;
   int si = int(slot + .5);
   vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
   // farther off a crowd is thinned out evenly, so that it covers the same share of the picture
   if (uThin > 0.) { float k = uThin * uThin / (d * d); vT.y *= smoothstep(k, k * .8, h1(iC.x * 517.)); }
+  if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);  // drawn in full detail by js/th/folk/close.js, wholly or in part
   if (vT.x <= 0. || vT.y <= 0. || !here()) return;
   float side = aV.w, kind = shapeOf(si);
   if (kind > (slot > 9.5 && slot < 10.5 ? 14.5 : slot > 11.5 ? 6.5 : 99.)) return;
@@ -526,7 +540,9 @@ void main() {
   vU = vec4(uv, si == 1 && hat ? min(B.w, (1.668 - vL.y) * 60.) : B.w, ao);  // no hair where the hat sits
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`);
-export const FS = WIN ? SLIM_FS : `
+export const FS = WIN
+  ? SLIM_FS
+  : `
 varying vec3 vP, vN, vL;
 varying vec4 vU;
 varying vec3 vO;
@@ -797,6 +813,7 @@ vec2 fall(vec3 p, vec2 s) { return p.xz * gH + s * p.y * gH; }
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vec3 P = stroll();
+  giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye);
   // people of the middle distance are in a list of their own, marked by a colour below 0
   if (!here() || d > uFar || (iE.w < 0. ? d < uNear : d >= uNear)) return;

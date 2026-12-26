@@ -1,2 +1,102 @@
-// Where the land comes from: the files of the country (js/land/files.js), or a made-up country where there are none (tests, or ?made).
-export * from './made.js';
+// Where the land comes from: the files of the country (js/land/files.js), brought into the shape js/land/height.js and paint.js work with.
+// Without files, or with ?made in the address, a made-up country (js/land/made.js) takes their place: for tests and new machines.
+import * as made from './made.js';
+import * as files from './files.js';
+const SIDE = 20000,
+  WEST = -25500,
+  SOUTH = -30000;
+// a worker's addresses begin at its own file
+if (typeof document === 'undefined' && globalThis.location) files.setRoot(new URL('../../th/land/', import.meta.url).href);
+let real = null; // index of the files, or false
+const search = globalThis.location?.search || '',
+  asked = /[?&]made\b/.test(search),
+  any = { has: () => true };
+export const index = () =>
+  (real ??= asked
+    ? Promise.resolve(false)
+    : files.index().then(
+        (i) => ({ ...i, has: new Set(i.tiles), hasWide: new Set(i.wide) }),
+        () => /[?&]real\b/.test(search) && { has: any, hasWide: any }, // files that are still being made have no index
+      ));
+const metres = (h) => {
+  const o = new Float32Array(h.length);
+  for (let i = 0; i < h.length; i++) o[i] = files.BASE + files.UNIT * h[i];
+  return o;
+};
+const key = (A, B) => A + '_' + B;
+/** Everything about a tile: h heights and nh how many in a row, w surface of the water and t what water it is (513 x 513), k cover, s shore */
+export async function land(A, B) {
+  const i = await index();
+  if (!i) return made.land(A, B);
+  if (!i.has.has(key(A, B))) return null;
+  const T = await files.tile(A, B);
+  if (!T) return null;
+  const w = files.water(T),
+    k = files.cover(T),
+    ns = 2049;
+  return {
+    ...{ h: metres(files.heights(T, 1025)), nh: 1025, w: metres(w.level), t: w.kind },
+    ...{ k, nk: Math.sqrt(k.length), s: files.shore(T, { n: ns, nodes: true }), ns, sUnit: 0.1 },
+  };
+}
+/** only the heights, 513 x 513 */
+export async function heights(A, B) {
+  const i = await index();
+  if (!i) return made.heights(A, B);
+  if (!i.has.has(key(A, B))) return null;
+  const T = await files.tile(A, B);
+  return T && metres(files.heights(T, 513));
+}
+// Whole country and squares of 80 km: { e, n, step, w (posts in a row), h }
+let whole = null;
+const farSheet = () => (whole ??= files.far().catch(() => null));
+export async function far() {
+  const i = await index();
+  if (!i) return made.far();
+  const T = await farSheet();
+  if (!T) return null;
+  const { e, n, step, cols, pe, pn, pstep, pcols } = T.c;
+  return {
+    ...files.farShore(T),
+    e,
+    n,
+    step,
+    w: cols,
+    h: metres(files.heights(T)),
+    k: T.k ? files.cover(T) : null,
+    pe,
+    pn,
+    pstep,
+    nk: pcols,
+  };
+}
+export async function mid(a, b) {
+  const i = await index();
+  if (!i) return made.mid(a, b);
+  if (!i.hasWide.has(key(a, b))) return null;
+  const T = await files.wide(a, b);
+  if (!T) return null;
+  const k = T.k ? files.cover(T) : null;
+  return {
+    ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
+    h: metres(files.heights(T, 513)),
+    k,
+    nk: k ? Math.sqrt(k.length) : 0,
+  };
+}
+export const picture = async (A, B) => {
+  const i = await index();
+  return !i ? made.picture(A, B) : i.has.has(key(A, B)) ? files.picture(A, B) : null;
+};
+export const midPicture = async (a, b) => {
+  const i = await index();
+  return !i ? made.midPicture(a, b) : i.hasWide.has(key(a, b)) ? files.widePicture(a, b) : null;
+};
+/** the picture, and where it lies: { p, e, n, step } */
+export async function farPicture() {
+  const i = await index();
+  if (!i) return made.farPicture();
+  const T = await farSheet(),
+    p = T && (await files.farPicture());
+  return p && { p, e: T.c.pe, n: T.c.pn, step: T.c.pstep };
+}

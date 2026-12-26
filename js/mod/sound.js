@@ -1,30 +1,53 @@
-// What the city sounds like, made here in Web Audio without a single recording. Silent until the visitor asks for it.
+// What the country sounds like, made here in Web Audio without a single recording. Silent until the visitor asks for it.
 //
 //   toggle(), on(yes)    promises of whether it now plays; `failed` when the browser will not start it
 //   playing, volume(v)   0..1
 //   thunder(dist, power) a clap now; lightning calls it by itself, late by the distance over the speed of sound
 //   probe                levels and an analyser, for tests
+//
+// For the other parts. All of it may be called at any time and does nothing while the sound is off (loops and engines are remembered and
+// begin when it is switched on). Places are scene metres; leave them out for a sound that is simply there, as in the player's own hands.
+//   play(name, { x, y, z, gain = 1, pitch = 1, bus, delay })     once; the names are in js/sound/names.md
+//   loop(name, { x, y, z, gain, pitch, bus, reach })             goes on: -> { set({ x, y, z, gain, pitch }), stop(seconds) }
+//   engine(kind, { x, y, z, own })     -> { set({ x, y, z, rpm, load, speed, slip, surface, inside }), start(), stop() }
+//   step(surface, { x, y, z, run, gain })     a footfall; surface = a KIND of js/land/index.js or a word: asphalt, wood, metal, tile ...
+//                              the player's own steps are made here, nobody needs to call it for them
+//   place(node, { x, y, z, bus }) your own AudioNode, with distance, direction, walls and echo; context() is the AudioContext or null
+//   duck(amount, seconds, buses)  everything else steps back while something matters is said
+//   inside(0..1)                  how closed the cabin or room is that the player sits in
+//   cue('province', region) | cue('mission') | cue('won') | cue('failed') | cue('stamp')     small musical signs of the game
+//   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i), volume(v), now() -> { station, th, title, by }, list
+//
+// This file listens to the world: where the ear is, what is around, what the weather does. The desk itself is js/sound/mixer.js, what a
+// place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
 import { roads, roadPoint } from '../props.js';
-const { sin, cos, exp, max, min, hypot, random, PI, sqrt, pow } = Math,
+import { land, KIND } from '../land/index.js';
+import { toCountry, toScene } from '../land/frame.js';
+import { clock } from '../play/online/clock.js';
+import { play as game } from '../play/index.js';
+import { ray, ground } from '../play/solid.js';
+import * as desk from '../sound/mixer.js';
+import { ambience, due, region, surroundings } from '../sound/place.js';
+import { sounds, strikes } from '../sound/standing.js';
+import { standing } from '../th/index.js';
+import { Radio } from '../play/radio/index.js';
+const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
-  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
-  rnd = (a, b) => a + random() * (b - a);
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 export let playing = false,
   failed = false;
-export const probe = { an: null, level: {}, claps: 0, trains: 0 };
-let ctx, master, wet, bed, noise;
+export const probe = { an: null, level: {}, claps: 0, trains: 0, calls: 0, count: desk.count, world: null };
 let mods = null,
   vol = 0.8;
-const v = {}; // the voices that run all the time
 
 // ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
 const BIN = 125,
   trees = new Map(), // how many in each square of 125 m
   ways = new Map(),
   rails = new Map();
-const spot = (x, z) => Math.floor(x / BIN) + ',' + Math.floor(z / BIN);
+const spot = (x, z) => floor(x / BIN) + ',' + floor(z / BIN);
 export function init() {
   hooks.cell.push((cell, D) => {
     const k = cell.key,
@@ -33,11 +56,11 @@ export function init() {
       R = [],
       L = [];
     for (const r of roads(D)) {
-      const out = r.c >= 8 ? L : r.c <= 4 ? R : null;
+      const out = r.c >= 8 ? L : r.c <= 6 ? R : null;
       if (!out) continue;
       for (let i = 0; i < r.x.length; i += out === R ? 2 : 1) {
         const p = roadPoint(cell, r, i);
-        out.push(p[0], r.h ? r.h[i] : 0, p[1], out === R ? 1 - r.c * 0.14 : 1);
+        out.push(p[0], r.h ? r.h[i] : 0, p[1], out === R ? (r.c <= 4 ? 1 - r.c * 0.14 : 0.12) : 1);
       }
     }
     if (R.length) ways.set(k, R);
@@ -52,9 +75,18 @@ export function init() {
     }
   });
   hooks.drop.push((c) => [trees, ways, rails].forEach((m) => m.delete(c.key)));
-  document.addEventListener('visibilitychange', () => {
-    if (ctx && playing) document.hidden ? ctx.suspend() : ctx.resume();
+  hooks.shift.push((dx, dz) => {
+    [trees, ways, rails].forEach((m) => m.clear());
+    desk.shift(dx, dz);
+    given = [];
+    for (const s of spots) if (s.at) s.at = null;
   });
+  document.addEventListener('visibilitychange', () => {
+    if (!desk.ctx || !playing) return;
+    if (document.hidden) desk.ctx.suspend();
+    else desk.ctx.resume().then(() => radio.wake());
+  });
+  listen();
   import('../mods.js').then((m) => {
     mods = m.mods;
     mods.weather?.onStrike?.push((d, s) => playing && thunder(d, s?.power ?? 0.6, d / 343, s));
@@ -65,22 +97,24 @@ const cellsNear = (e, r) => {
   for (const c of E.cells.values()) if (hypot(c.mid.x - e.x, c.mid.z - e.z) < E.S * 0.71 + r) out.push(c.key);
   return out;
 };
-// loudest and nearest of a list of points, and which side it is on
+// how loud a list of points is together, which is nearest, and how many there are
 function hear(map, e, r) {
   let sum = 0,
     best = 1e9,
-    p = null;
+    p = null,
+    n = 0;
   for (const k of cellsNear(e, r)) {
     const L = map.get(k);
     if (!L) continue;
     for (let i = 0; i < L.length; i += 4) {
       const d = hypot(L[i] - e.x, L[i + 1] - e.y, L[i + 2] - e.z);
       if (d > r) continue;
+      n++;
       sum += L[i + 3] / (1 + (d / 28) ** 2);
       if (d < best) [best, p] = [d, [L[i], L[i + 1], L[i + 2]]];
     }
   }
-  return { sum, d: best, p };
+  return { sum, d: best, p, n };
 }
 const wood = (e) => {
   let n = 0;
@@ -93,213 +127,80 @@ const wood = (e) => {
   return n;
 };
 
-// ---- raw material ----
-function buffer(sec, fill, ch = 2) {
-  const n = Math.floor(sec * ctx.sampleRate),
-    b = ctx.createBuffer(ch, n, ctx.sampleRate);
-  for (let c = 0; c < ch; c++) fill(b.getChannelData(c), n, c);
-  return b;
-}
-// fold the end over the beginning so that a loop has no seam
-function seam(d, n, m) {
-  for (let i = 0; i < m; i++) {
-    const k = i / m;
-    d[i] = d[i] * sqrt(k) + d[n - m + i] * sqrt(1 - k);
-  }
-}
-const white = (d, n) => {
-  for (let i = 0; i < n; i++) d[i] = random() * 2 - 1;
-};
-const pink = (d, n) => {
-  let a = 0,
-    b = 0,
-    c = 0;
-  for (let i = 0; i < n; i++) {
-    const w = random() * 2 - 1;
-    a = 0.99765 * a + w * 0.099046;
-    b = 0.963 * b + w * 0.2965164;
-    c = 0.57 * c + w * 1.0526913;
-    d[i] = (a + b + c + w * 0.1848) * 0.16;
-  }
-  seam(d, n, n >> 3);
-};
-const brown = (d, n) => {
-  let a = 0;
-  for (let i = 0; i < n; i++) {
-    a = (a + 0.02 * (random() * 2 - 1)) / 1.02;
-    d[i] = a * 3.4;
-  }
-  seam(d, n, n >> 3);
-};
-// Single drops: a tick as each lands and the small ring of what it lands on
-const drops = (rate, lo, hi, ring) => (d, n) => {
-  const sr = ctx.sampleRate,
-    N = (n / sr) * rate;
-  for (let k = 0; k < N; k++) {
-    const at = (random() * n) | 0,
-      f = lo * pow(hi / lo, random()),
-      a = pow(random(), 3.2) * 0.9 + 0.04,
-      len = (ring * rnd(0.5, 1.5) * sr) | 0,
-      w = (2 * PI * f) / sr;
-    for (let i = 0; i < len; i++) {
-      const e = exp((-6 * i) / len);
-      d[(at + i) % n] += a * e * (sin(w * i) * 0.7 + (i < 40 ? (random() * 2 - 1) * 0.8 : 0));
-    }
-  }
-};
-// Field crickets: three quick pulses to a chirp, each singer at its own pitch and pace
-const crickets = (d, n, ch) => {
-  const sr = ctx.sampleRate;
-  for (let k = 0; k < 9; k++) {
-    const f = rnd(4100, 5300),
-      times = Math.round((n / sr) * rnd(1.6, 3.1)), // a whole number of chirps in the loop
-      gap = n / times,
-      pulse = rnd(0.014, 0.019) * sr,
-      a = pow(random(), 1.6) * 0.2 + 0.03,
-      off = random() * gap,
-      m = 3 + ((random() * 2) | 0);
-    for (let q = 0; q < times; q++) {
-      if (random() < 0.07) continue;
-      for (let p = 0; p < m; p++) {
-        const at = off + q * gap + p * pulse * 1.75;
-        for (let i = 0; i < pulse; i++) {
-          const j = Math.floor(at + i) % n;
-          d[j] += a * sin((PI * i) / pulse) * sin((2 * PI * f * (at + i)) / sr + ch * 0.9 * (k % 3));
-        }
-      }
-    }
-  }
-};
-// Bullfrogs in the wet grass: a long hollow moan, one answering another
-const frogs = (d, n, ch) => {
-  const sr = ctx.sampleRate;
-  for (let k = 0; k < 5; k++) {
-    const f = rnd(175, 255),
-      gap = n / Math.round((n / sr) * rnd(0.55, 0.95)),
-      a = rnd(0.08, 0.3) * (ch ? k / 5 + 0.2 : 1.2 - k / 5),
-      off = random() * gap;
-    for (let at = off; at < n + off - 1; at += gap) {
-      const len = rnd(0.42, 0.6) * sr;
-      for (let i = 0; i < len; i++) {
-        const t = i / sr,
-          e = sin((PI * i) / len) ** 0.6,
-          p = 2 * PI * (f * t + 9 * t * t);
-        d[Math.floor(at + i) % n] +=
-          a * e * (sin(p) + 0.5 * sin(2 * p) + 0.22 * sin(3 * p)) * (0.75 + 0.25 * sin(2 * PI * 31 * t));
-      }
-    }
-  }
-};
-const gain = (g, to) => {
-  const n = ctx.createGain();
-  n.gain.value = g;
-  n.connect(to);
-  return n;
-};
-const filt = (type, f, q, to) => {
-  const n = ctx.createBiquadFilter();
-  n.type = type;
-  n.frequency.value = f;
-  n.Q.value = q;
-  n.connect(to);
-  return n;
-};
-const pan = (p, to) => {
-  if (!ctx.createStereoPanner) return to;
-  const n = ctx.createStereoPanner();
-  n.pan.value = p;
-  n.connect(to);
-  return n;
-};
-const loop = (buf, to, rate = 1) => {
-  const s = ctx.createBufferSource();
-  s.buffer = buf;
-  s.loop = true;
-  s.playbackRate.value = rate;
-  s.connect(to);
-  s.start(0, random() * buf.duration);
-  return s;
-};
-const pause = () => new Promise((r) => setTimeout(r));
-
-async function build() {
-  master = ctx.createGain();
-  master.gain.value = 0;
-  const squash = ctx.createDynamicsCompressor();
-  squash.threshold.value = -16;
-  squash.ratio.value = 5;
-  squash.release.value = 0.4;
-  master.connect(squash).connect(ctx.destination);
-  probe.an = ctx.createAnalyser();
-  probe.an.fftSize = 8192;
-  squash.connect(probe.an);
-  bed = gain(1, master);
-  noise = { white: buffer(3, white), pink: buffer(7, pink), brown: buffer(11, brown) };
-  await pause();
-  // the street canyons give a clap back for seconds
-  const rev = ctx.createConvolver();
-  rev.buffer = buffer(4.5, (d, n) => {
-    let a = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / n;
-      a += ((random() * 2 - 1) * exp(-5.2 * t) * (0.6 + 0.4 * sin(t * 47) * sin(t * 13)) - a) * (0.42 - 0.36 * t); // duller as it dies
-      d[i] = a;
-    }
+// ---- what happens in the game and makes a noise ----
+const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
+function listen() {
+  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  const body =
+    (name, gain = 1) =>
+    () =>
+      play(name, { ...feet(0.4), gain, bus: 'own' });
+  game.on('splash', body('splash'));
+  game.on('climb', body('body.climb'));
+  game.on('jump', body('body.jump', 0.8));
+  game.on('fall', body('body.fall'));
+  game.on('land', () => (body('body.land')(), step(game.body.kind, { ...feet(), run: true })));
+  game.on('stamp', () => (play('stamp.thump'), cue('stamp')));
+  game.on('job', (what) => what === 'begin' ? cue('mission') : what === 'end' || what === 'done' ? cue('won') : (what === 'quit' || what === 'failed') && cue('failed')); // prettier-ignore
+  // another province: once, and not again on the way back over the border
+  let last = null,
+    until = 0;
+  game.on('district', (p) => {
+    const name = p.province?.[0];
+    if (!name || name === last || clock.now() < until) return;
+    if (last) cue('province', world?.region);
+    last = name;
+    until = clock.now() + 120e3;
   });
-  rev.connect(gain(0.9, master));
-  wet = gain(1, rev);
-  await pause();
-
-  v.hiss = gain(0, bed);
-  loop(noise.pink, filt('highpass', 1400, 0.4, (v.hissTop = filt('lowpass', 8000, 0.3, v.hiss))));
-  v.drops = gain(0, bed);
-  loop(buffer(5, drops(210, 1700, 6800, 0.006)), v.drops);
-  await pause();
-  v.splash = gain(0, bed); // on puddles, tin and awnings, close by
-  loop(buffer(7, drops(46, 520, 2300, 0.024)), v.splash);
-  await pause();
-
-  v.wind = gain(0, bed);
-  v.windF = filt('bandpass', 320, 0.7, v.wind);
-  loop(noise.pink, v.windF, 0.83);
-  v.rush = gain(0, bed);
-  v.rushF = filt('bandpass', 900, 1.1, (v.rushP = pan(0, v.rush)));
-  loop(noise.white, v.rushF, 0.9);
-
-  v.rumble = gain(0, bed);
-  loop(noise.brown, filt('lowpass', 170, 0.5, v.rumble));
-  v.road = gain(0, bed);
-  v.roadP = pan(0, v.road);
-  loop(noise.pink, filt('highpass', 160, 0.5, (v.roadF = filt('lowpass', 900, 0.4, v.roadP))), 0.71);
-
-  // the nearest train: wheels, and motors that sing higher the faster it goes. The oscillators start with the first train
-  v.rail = gain(0, bed);
-  v.railP = pan(0, v.rail);
-  loop(noise.brown, gain(1.5, filt('lowpass', 420, 0.5, v.railP)), 1.6);
-  loop(noise.pink, gain(0.28, filt('bandpass', 1300, 1.2, v.railP)), 0.95);
-
-  v.night = gain(0, bed);
-  loop(buffer(8, crickets), filt('highpass', 2500, 0.5, v.night));
-  await pause();
-  v.frog = gain(0, bed);
-  loop(buffer(9, frogs), filt('lowpass', 1100, 0.5, v.frog));
 }
+const feet = (up = 0) => ({ x: game.me.x, y: game.me.y + up, z: game.me.z });
+// feet, arms and lungs of the player. The body tells of its footfalls (js/play/hero/); before it is there they come by the distance walked
+let told = false,
+  gone = 0,
+  puff = 0;
+function walk(dt) {
+  const b = game.body;
+  if (!told && game.hero?.on) {
+    told = true;
+    game.hero.on('step', (x, y, z, left, hard) => game.mode === 'foot' && footfall(b, { x, y, z }, hard));
+  }
+  if (game.mode !== 'foot') return;
+  if (b.mode === 'foot' && !told && (gone += b.speed * dt) > 0.42 + 0.19 * b.speed) {
+    gone = 0;
+    footfall(b, feet());
+  }
+  if ((b.mode === 'swim' || b.mode === 'dive') && (gone += (0.35 + b.speed) * dt) > 1.35) {
+    gone = 0;
+    play('water.stroke', { ...feet(1), gain: b.mode === 'swim' ? 0.8 : 0.3, bus: 'own' });
+  }
+  if (b.breath < 0.45 && (puff += dt * (0.6 + 1.1 * (0.45 - b.breath))) > 0.62) {
+    puff = 0;
+    play('breath', { ...feet(1.5), gain: 0.3 + 0.9 * (0.45 - b.breath), bus: 'own' });
+  }
+}
+const footfall = (b, at, hard) =>
+  b.speed > 0.25 &&
+  step(b.water !== null && b.water - b.y > 0.05 ? 'water' : b.kind, {
+    ...at,
+    run: b.speed > 2.6,
+    gain: cl(0.45 + b.speed * 0.28, 0.4, 1.1) * (hard ? 1.2 : 1),
+  });
+
+// ---- on and off ----
 let want = false,
-  making = null; // it takes a second or two to build: a hasty second click waits for the same building, and its wish counts
+  making = null; // it takes a moment to build: a hasty second click waits for the same building, and its wish counts
 export async function on(yes = true) {
   want = yes;
   if (yes === playing) return playing;
   if (yes) {
     try {
-      if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
-        ctx.resume();
-        making = build();
-      }
+      if (!desk.ctx) making = desk.open(E.Q.near < 2000);
       await making;
-      await (want ? ctx.resume() : ctx.suspend());
+      probe.an = desk.an;
+      await (want ? desk.ctx.resume() : desk.ctx.suspend());
       failed = false;
-    } catch {
+    } catch (e) {
+      console.warn('sound', e);
       failed = true;
       want = false;
       return false;
@@ -307,287 +208,501 @@ export async function on(yes = true) {
     if (!want || playing) return playing;
     playing = true;
     sense = 0;
-    seen = -1;
+    radio.wake();
   } else playing = false;
-  master?.gain.setTargetAtTime(playing ? vol : 0, ctx.currentTime, playing ? 0.7 : 0.15);
-  if (!playing) setTimeout(() => !want && ctx?.suspend(), 900);
+  if (desk.main) desk.glide(desk.main.gain, playing ? vol : 0, playing ? 0.7 : 0.15);
+  if (!playing) setTimeout(() => !want && desk.ctx?.suspend(), 900);
   return playing;
 }
 export const toggle = () => on(!want);
 export function volume(x) {
   vol = cl(x);
-  if (playing) master.gain.setTargetAtTime(vol, ctx.currentTime, 0.1);
+  if (playing) desk.glide(desk.main.gain, vol, 0.1);
 }
 
-// ---- things that happen ----
-const burst = (buf, at, len, out, rate = 1) => {
-  const s = ctx.createBufferSource();
-  s.buffer = buf;
-  s.playbackRate.value = rate;
-  s.connect(out);
-  s.start(at, random() * (buf.duration - 0.1));
-  s.stop(at + len);
-  s.loop = true;
-  return s;
+// ---- for the other parts ----
+const nothing = { set: () => nothing, stop() {}, start: () => nothing };
+export const play = (name, how) => (playing && desk.shot(name, how)) || nothing;
+export const loop = (name, how) => new desk.Loop(name, how);
+export const engine = (kind, how) => new desk.Motor(kind, how);
+export const place = (node, how = {}) => (desk.ctx ? new desk.Place(node, how) : nothing);
+export const context = () => desk.ctx;
+export const duck = (amount, seconds, buses) => playing && desk.duck(amount, seconds, buses);
+let closed = 0;
+export const inside = (k) => (closed = cl(k));
+export const cue = (name, where) => {
+  if (!playing) return;
+  desk.duck(0.45, 2.5);
+  desk.need(`cue ${name} ${where || ''}`, { cue: name, region: where }, (b) => {
+    const s = desk.ctx.createBufferSource(),
+      g = desk.ctx.createGain();
+    g.gain.value = b.gain;
+    s.buffer = b.buffer;
+    s.connect(g).connect(desk.bus.interface);
+    s.start();
+    s.onended = () => g.disconnect();
+  }, true); // prettier-ignore
 };
-// which side a point is on, -1..1
-function side(x, z) {
-  const m = E.camera.matrixWorld.elements,
-    dx = x - m[12],
-    dz = z - m[14];
-  return cl(((dx * m[0] + dz * m[2]) / (hypot(dx, dz) || 1)) * 0.8, -0.8, 0.8);
+// what a sole meets: the kinds of the land, and the words of js/play/solid.js
+const SOLE = {
+  [KIND.none]: 'asphalt', [KIND.forest]: 'leaves', [KIND.shrub]: 'grass', [KIND.grass]: 'grass', [KIND.crop]: 'earth', [KIND.paddy]: 'mud',
+  [KIND.town]: 'concrete', [KIND.bare]: 'earth', [KIND.sand]: 'sand', [KIND.water]: 'water', [KIND.marsh]: 'mud', [KIND.mangrove]: 'mud',
+  [KIND.orchard]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
+  steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
+}; // prettier-ignore
+export function step(surface = 'asphalt', how = {}) {
+  if (!playing) return;
+  const w = mods?.weather?.now ?? {},
+    s = SOLE[surface] ?? surface,
+    g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
+  const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
+  desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
+  // on wet ground a little splash with it
+  if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
+    desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
 }
+export const radio = new Radio(desk, () => playing);
+
+// ---- thunder ----
 export function thunder(dist = 1500, power = 0.6, wait = 0, at) {
   if (!playing) return;
   probe.claps++;
-  const t = ctx.currentTime + wait,
-    near = exp(-dist / 1500),
-    p = at ? side(at.x, at.z) * (0.3 + 0.7 * near) : rnd(-0.4, 0.4),
-    // air swallows the high notes first: a crack close by, a mutter from the horizon
-    top = 90 + 5200 * exp(-dist / 900),
-    loud = cl(0.25 + 0.9 * power) * (0.35 + 1.1 * near),
-    out = gain(1, pan(p, master)),
-    f = filt('lowpass', top, 0.4, out);
-  f.connect(gain(0.5, wet));
-  if (dist < 1700) {
-    // the tearing sound just before, and the crack
-    const g = gain(0, f);
-    burst(noise.white, t, 0.9, filt('highpass', 700, 0.5, g));
-    g.gain.setValueAtTime(0, t);
-    for (let i = 0, u = t; i < 7; i++, u += rnd(0.015, 0.09)) {
-      g.gain.linearRampToValueAtTime(loud * near * rnd(0.4, 1.3), u + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.02, u + rnd(0.03, 0.09));
-    }
-    g.gain.linearRampToValueAtTime(0, t + 0.9);
-  }
-  // then the roll: the far parts of the channel arriving one after another
-  const len = rnd(4, 6.5) + dist / 1600,
-    g = gain(0, f),
-    n = 7 + ((random() * 6) | 0);
-  burst(noise.brown, t, len, g, rnd(0.8, 1.25));
-  g.gain.setValueAtTime(0.0001, t);
-  for (let i = 0; i < n; i++) {
-    const u = t + len * 0.86 * pow((i + random() * 0.7) / n, 1.25),
-      a = loud * 3.4 * (1 - (u - t) / len) * rnd(0.35, 1);
-    g.gain.setTargetAtTime(a, u, 0.05 + 0.1 * (1 - near));
-    g.gain.setTargetAtTime(a * 0.25, u + rnd(0.14, 0.3), 0.25);
-  }
-  g.gain.setTargetAtTime(0, t + len * 0.84, len * 0.04);
-}
-// the tuk-tuk: a two-stroke that putters, and under it the breath of the jets
-function motor() {
-  const m = (v.motor = { out: gain(0, bed) });
-  m.f = filt('lowpass', 700, 1.2, m.out);
-  m.chop = gain(0.55, m.f);
-  m.osc = [
-    ['sawtooth', 1, 0.5],
-    ['square', 0.5, 0.35],
-    ['sawtooth', 2.01, 0.16],
-  ].map(([type, k, a]) => {
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.connect(gain(a, m.chop));
-    o.start();
-    return [o, k];
-  });
-  // it misses a beat now and then, as they do
-  const l = ctx.createOscillator();
-  l.type = 'square';
-  l.connect(gain(0.4, m.chop.gain));
-  l.start();
-  m.osc.push([l, 0.25]);
-  m.jet = gain(0, bed);
-  m.jetF = filt('bandpass', 420, 0.6, m.jet);
-  loop(noise.pink, m.jetF, 0.9);
-  m.fan = gain(0, bed);
-  loop(noise.white, filt('bandpass', 2300, 5, m.fan), 0.7);
-}
-function drive(s) {
-  if (!v.motor) motor();
-  const m = v.motor,
-    air = 1 - s.stand,
-    hz = 34 + 46 * s.beat + 0.9 * s.v + 3 * sin(swell * 5.1);
-  for (const [o, k] of m.osc) to(o.frequency, hz * k, 0.12);
-  to(m.f.frequency, 420 + 900 * s.beat + 12 * s.v, 0.15);
-  to(m.out.gain, 0.03 + 0.045 * s.beat, 0.12);
-  to(m.jet.gain, air * (0.05 + 0.24 * s.beat), 0.18);
-  to(m.jetF.frequency, 260 + 420 * s.beat + 9 * s.v, 0.2);
-  to(m.fan.gain, air * 0.025 * (1 + s.slow), 0.3);
-}
-function park() {
-  const m = v.motor;
-  if (m) for (const g of [m.out, m.jet, m.fan]) to(g.gain, 0, 0.3);
-}
-// a vehicle going by: tyres, and an engine that drops in pitch as it passes
-function passby(h, w) {
-  const t = ctx.currentTime + 0.05,
-    len = rnd(2.6, 5),
-    mid = t + len * 0.5,
-    g = gain(0, bed),
-    a = cl(0.34 * exp(-h.d / 45)),
-    dir = random() < 0.5 ? 1 : -1,
-    p = ctx.createStereoPanner?.();
-  if (p) {
-    p.pan.setValueAtTime(-0.75 * dir, t);
-    p.pan.linearRampToValueAtTime(0.75 * dir, t + len);
-    p.connect(g);
-  }
-  const to = p || g,
-    f = filt('bandpass', 700 + 1500 * w, 0.5, to);
-  burst(noise.pink, t, len, f);
-  g.gain.setValueAtTime(0, t);
-  g.gain.setTargetAtTime(a, t + len * 0.18, len * 0.13);
-  g.gain.setTargetAtTime(0, mid, len * 0.12);
-  const kind = random(),
-    base = kind < 0.3 ? rnd(95, 135) : kind < 0.45 ? rnd(62, 74) : rnd(38, 55), // motorcycle, tuk-tuk, car
-    o = ctx.createOscillator(),
-    og = gain(kind < 0.45 ? 0.3 : 0.16, filt('lowpass', kind < 0.45 ? 1500 : 420, 0.8, to));
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(base * 1.05, t);
-  o.frequency.setValueAtTime(base * 1.05, mid - 0.35);
-  o.frequency.linearRampToValueAtTime(base * 0.93, mid + 0.35);
-  if (kind >= 0.3 && kind < 0.45) {
-    // the two-stroke's putter
-    const l = ctx.createOscillator(),
-      lg = gain(0.24, og.gain);
-    l.type = 'square';
-    l.frequency.value = rnd(15, 19);
-    l.connect(lg);
-    l.start(t);
-    l.stop(t + len);
-  }
-  o.connect(og);
-  o.start(t);
-  o.stop(t + len);
-}
-// a train on the viaduct: wheels on slab track, and the whine of the motors
-function train(h) {
-  probe.trains++;
-  const t = ctx.currentTime + 0.05,
-    len = rnd(9, 13),
-    a = cl(0.5 * exp(-h.d / 110)),
-    g = gain(0, pan(h.p ? side(h.p[0], h.p[2]) : 0, bed));
-  g.gain.setValueAtTime(0, t);
-  g.gain.setTargetAtTime(a, t, len * 0.2);
-  g.gain.setTargetAtTime(0, t + len * 0.6, len * 0.12);
-  burst(noise.brown, t, len, gain(1.5, filt('lowpass', 420, 0.5, g)), 1.6);
-  burst(noise.pink, t, len, gain(0.28, filt('bandpass', 1300, 1.2, g)));
-  const w = gain(0.075, filt('lowpass', 2600, 0.4, g));
-  for (const [m, lv] of MOTOR) {
-    const o = ctx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(290 * m, t);
-    o.frequency.linearRampToValueAtTime(410 * m, t + len * 0.45);
-    o.frequency.linearRampToValueAtTime(250 * m, t + len);
-    o.connect(gain(lv, w));
-    o.start(t);
-    o.stop(t + len);
-  }
+  const name = dist < 800 ? 'near' : dist < 2300 ? 'mid' : dist < 5500 ? 'far' : 'horizon',
+    // one in the middle of its band is as computed; nearer or farther than that a little louder or softer
+    g =
+      cl(0.45 + 0.75 * power, 0.2, 1.2) *
+      pow({ near: 500, mid: 1400, far: 3500, horizon: 8000 }[name] / max(150, dist), 0.7) *
+      0.9;
+  desk.shot('thunder.' + name, { gain: g, delay: wait, patience: 4, vary: 0.2, ...(at && dist > 900 ? { x: at.x, y: 400, z: at.z, ref: 1e5, reach: 1e6 } : {}) }); // prettier-ignore
 }
 
-const MOTOR = [
-  [1, 1],
-  [2.02, 0.6],
-  [5.1, 0.28],
-];
-// where the trains are known one by one (js/hero/rail.js), follow the nearest
-function follow(eye) {
-  let best = 1e9,
+// ---- the ear and what is around it ----
+const spots = Array.from({ length: 40 }, (_, i) => {
+  // nearer rings count more: 12, 30, 70, 150, 320 m
+  const ring = i % 5,
+    r = [12, 30, 70, 150, 320][ring],
+    a = (floor(i / 5) / 8) * 2 * PI + ring * 0.4;
+  return { dx: r * cos(a), dz: r * sin(a), r, a, kind: 0, h: 0, water: null, at: null };
+});
+const walls = Array(8).fill(Infinity),
+  names = Object.keys(KIND);
+let look = 0,
+  roof = Infinity,
+  relief = 0,
+  shore = null, // the nearest point of the sea, if any
+  still = 1e9,
+  stream = 1e9;
+// a few glances each time, round and round
+function glance(e, up) {
+  for (let i = 0; i < 4; i++) {
+    const s = spots[look++ % spots.length],
+      x = e.x + s.dx,
+      z = e.z + s.dz;
+    s.at = [x, z];
+    s.kind = land.kind(x, z);
+    s.h = land.at(x, z);
+    s.water = land.water(x, z);
+  }
+  if (up < 30) {
+    const i = look % 9,
+      a = (i / 8) * 2 * PI;
+    if (i === 8) {
+      const f = ray(e.x, e.y, e.z, e.x, e.y + 40, e.z);
+      roof = f < 0.99 ? f * 40 : Infinity;
+    } else {
+      const f = ray(e.x, e.y, e.z, e.x + 45 * cos(a), e.y + 0.5, e.z + 45 * sin(a));
+      walls[i] = f < 0.99 ? f * 45 : Infinity;
+    }
+  } else {
+    roof = Infinity;
+    walls.fill(Infinity);
+  }
+}
+function around(e, up) {
+  const near = {};
+  let all = 0,
+    lo = 1e9,
+    hi = -1e9;
+  still = stream = 1e9;
+  let best = 1e9;
+  shore = null;
+  for (const s of spots) {
+    if (!s.at) continue;
+    if (s.r <= 150) {
+      const w = [3, 3, 2, 1][[12, 30, 70, 150].indexOf(s.r)],
+        k = names[s.kind] || 'none';
+      near[k] = (near[k] || 0) + w;
+      all += w;
+    }
+    lo = min(lo, s.h);
+    hi = max(hi, s.h);
+    if (s.water === null) continue;
+    const d = hypot(s.at[0] - e.x, s.at[1] - e.z);
+    // salt water lies at sea level and goes on; higher up it is a river, a lake or a stream
+    if (
+      abs(s.water) < 1.2 &&
+      spots.some((q) => q !== s && q.water !== null && abs(q.water) < 1.2 && q.r > s.r && abs(q.a - s.a) < 0.9)
+    ) {
+      if (d < best) [best, shore] = [d, s.at];
+    } else if (s.water > 90 || s.kind === KIND.forest) stream = min(stream, d);
+    else still = min(still, d);
+  }
+  if (all) for (const k in near) near[k] /= all;
+  relief = hi > lo ? hi - lo : 0;
+  return { near, sea: best };
+}
+
+// ---- traffic: the nearest vehicles of the city have engines ----
+const MODEL = {
+    sedan: 'taxi',
+    hatch: 'car',
+    suv: 'suv',
+    pickup: 'pickup',
+    van: 'van',
+    bus: 'bus',
+    truck: 'truck',
+    tuk: 'tuktuk',
+    moto: 'scooter',
+  },
+  REVS = { scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
+  live = new Map(); // vehicle of the simulation -> its engine
+/** turns of an engine at v metres a second, as a driver in no hurry changes gear */
+function revs(kind, v) {
+  const [idle, top, gears] = REVS[kind] || REVS.other;
+  if (v < 0.3) return idle;
+  const g = gears.findIndex((t) => v < t),
+    i = g < 0 ? gears.length - 1 : g;
+  return idle + (top - idle) * cl((v / gears[i]) ** 0.9 * 0.85 + 0.1, 0, 1.1);
+}
+let sim = null,
+  river = null;
+import('../traffic.js').then((m) => ([sim, river] = [m.sim, m.river]));
+function traffic(e, dt) {
+  const L = [];
+  if (sim && e.y < 160)
+    for (const v of sim.cars) {
+      const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
+      if (d < 90) L.push([d * (live.has(v) ? 0.75 : 1), v]);
+    }
+  L.sort((a, b) => a[0] - b[0]);
+  const keep = new Set(L.slice(0, 4).map((q) => q[1]));
+  for (const [v, m] of live)
+    if (!keep.has(v)) {
+      m.stop(0.6);
+      live.delete(v);
+    }
+  for (const v of keep) {
+    let m = live.get(v);
+    if (!m)
+      live.set(
+        v,
+        (m = engine(MODEL[v.k] || 'car', {
+          x: v.x,
+          y: v.h + 0.7,
+          z: -v.y,
+          gain: 0.95,
+          own: false,
+          seed: 1 + floor((v.sd ?? random()) * 900),
+        })),
+      );
+    const a = m.was === undefined ? 0 : (v.v - m.was) / dt;
+    m.was = v.v;
+    m.pull = (m.pull ?? 0) + (cl(v.v < 0.3 ? 0 : 0.22 + a * 0.5, -0.6, 1) - (m.pull ?? 0)) * 0.3;
+    const lag = land.on ? land.at(v.x, -v.y) : 0;
+    m.set({ x: v.x, y: v.h + lag + 0.7, z: -v.y, rpm: revs(m.kind, v.v), load: m.pull, speed: v.v, surface: 'asphalt' });
+  }
+  if (river) sail(e);
+}
+// and on the river the nearest boat that has one
+let boat = null;
+function sail(e) {
+  let best = 420,
     q = null;
-  for (const t of mods.rail.trains()) {
-    const d = hypot(t.x - eye.x, t.h - eye.y, t.y + eye.z);
+  for (const b of river.boats) {
+    if (!b.at || b.k === 'barge') continue;
+    const d = hypot(b.at[0] - e.x, -b.at[1] - e.z, e.y) * (boat?.b === b ? 0.8 : 1);
+    if (d < best) [best, q] = [d, b];
+  }
+  if (boat && boat.b !== q) {
+    boat.m.stop(1);
+    boat = null;
+  }
+  if (!q) return;
+  boat ??= {
+    b: q,
+    m: engine(q.k === 'long' ? 'longtail' : 'ferry', {
+      x: q.at[0],
+      y: 0,
+      z: -q.at[1],
+      own: false,
+      ref: q.k === 'long' ? 5 : 7,
+      gain: 0.7,
+    }),
+  };
+  const run = cl((q.v || 0) / 9);
+  boat.m.set({
+    x: q.at[0],
+    y: 0,
+    z: -q.at[1],
+    rpm: q.k === 'long' ? 1100 + 2100 * run : 420 + 400 * run,
+    load: 0.25 + 0.5 * run,
+    speed: q.v || 0,
+    surface: 'water',
+  });
+}
+// the nearest train of the Skytrain: wheels, and motors that sing higher the faster it goes
+let train = null;
+function follow(e) {
+  let best = 420,
+    q = null;
+  for (const t of mods?.rail?.trains?.() ?? []) {
+    const d = hypot(t.x - e.x, t.h - e.y, t.y + e.z);
     if (d < best) [best, q] = [d, t];
   }
-  if (q && best < 420 && !v.motor) {
-    const f = filt('lowpass', 2600, 0.4, gain(0.075, v.railP));
-    v.motor = MOTOR.map(([m, lv]) => {
-      const o = ctx.createOscillator();
-      o.type = 'triangle';
-      o.frequency.value = 200 * m;
-      o.connect(gain(lv, f));
-      o.start();
-      return o;
-    });
+  if (!q) {
+    train?.stop(1);
+    train = null;
+    return;
   }
-  const run = q ? ss(0.3, 9, q.speed) : 0;
-  probe.level.rail = q ? 0.55 * exp(-best / 105) * (0.12 + 0.88 * run) : 0;
-  to(v.rail.gain, probe.level.rail);
-  if (!q || best > 420) return;
-  if (v.railP.pan) to(v.railP.pan, side(q.x, -q.y) * ss(5, 45, best));
-  v.motor.forEach((o, i) => to(o.frequency, (170 + 15 * q.speed) * MOTOR[i][0], 0.3));
+  if (!train) {
+    train = loop('rail.electric', { x: q.x, y: q.h, z: -q.y, ref: 14 });
+    probe.trains++;
+  }
+  train.set({ x: q.x, y: q.h, z: -q.y, pitch: (170 + 15 * q.speed) / 290, gain: 0.1 + 0.9 * ss(0.3, 9, q.speed) });
+}
+
+// ---- in flight: the two-stroke, the jets under the tail, and the wind past the ears ----
+let flight = null;
+function fly(s) {
+  flight ??= {
+    m: engine('tuktuk', { own: true, gain: 0.5, seed: 4 }),
+    jet: loop('rush', { bus: 'own', cut: 900, slow: 0.12 }),
+    air: loop('rush', { bus: 'own', cut: 500, slow: 0.15, k: 0 }),
+  };
+  const { m, jet, air } = flight,
+    up = 1 - s.stand,
+    v = s.vel.length();
+  m.set({ rpm: 1500 + 2600 * s.beat + 45 * v, load: 0.12 + 0.75 * s.beat, speed: 0 });
+  jet.set({ gain: up * (0.12 + 0.55 * s.beat), cut: 420 + 1500 * s.beat + 14 * v });
+  air.set({ gain: 0.75 * ss(4, 38, v) * (0.85 + 0.15 * sin(clock.time() * 2.1)) + 0.12 * s.tuck, cut: 260 + 42 * v });
+}
+function park() {
+  if (!flight) return;
+  for (const k in flight) flight[k].stop(0.4);
+  flight = null;
 }
 
 // ---- mixing, a few times a second ----
+const beds = new Map(),
+  going = new Map(); // calls that last: key -> its loop
 let sense = 0,
-  nextCar = 2,
-  nextTrain = 6,
-  R = { sum: 0, d: 1e9 },
-  T = { sum: 0, d: 1e9 },
+  heardTo = 0, // the clock up to which calls have been given out
+  waves = -1,
   W = 0,
-  swell = 0;
-const to = (p, x, k = 0.25) => p.setTargetAtTime(x, ctx.currentTime, k);
+  R = { sum: 0, d: 1e9, n: 0 },
+  slowly = 0;
 export function update(dt, eye) {
   if (!playing) return;
-  const n = mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 },
+  const now = mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 },
     b = mods?.bird,
-    fly = !!b?.flying?.(),
-    s = b?.state;
-  nextCar -= dt;
-  nextTrain -= dt;
-  swell += dt;
-  if ((sense -= dt) > 0) return;
-  sense = 0.15;
-  if (fly && s) drive(s);
+    flying = !!b?.flying?.(),
+    me = game.me,
+    there = game.mode !== 'map' && game.mode !== 'fly',
+    m = E.camera.matrixWorld.elements,
+    ear = desk.ear;
+  // the ear is between the camera and the player, and looks where the camera looks
+  const k = there ? 0.6 : 0;
+  ear.x = eye.x + (me.x - eye.x) * k;
+  ear.y = eye.y + (me.y + 1.6 - eye.y) * k;
+  ear.z = eye.z + (me.z - eye.z) * k;
+  [ear.rx, ear.ry, ear.rz, ear.fx, ear.fy, ear.fz] = [m[0], m[1], m[2], -m[8], -m[9], -m[10]];
+  ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
+  walk(dt);
+  if ((sense -= dt) > 0) return desk.quick();
+  const passed = 0.1 - sense;
+  sense = 0.1;
+  const floorY = land.at(ear.x, ear.z),
+    up = max(0, ear.y - floorY),
+    water = land.water(ear.x, ear.z),
+    under = there && water !== null && ear.y < water - 0.1;
+  glance(ear, up);
+  if (flying && b.state) fly(b.state);
   else park();
-  const y = max(eye.y, 0),
-    night = E.G.uNight.value,
-    L = probe.level;
-  if (y < 500) {
-    R = hear(ways, eye, 220);
-    T = hear(rails, eye, 260);
-    W = wood(eye);
-  } else R = T = { sum: 0, d: 1e9 };
-  const low = exp(-y / 60),
-    quiet = E.hour > 1 && E.hour < 5 ? 0.4 : 1;
-  // rain: all round at any height, but the drops themselves only near something to land on
-  const under = fly ? s.height : y;
-  L.hiss = 0.34 * pow(n.rain, 0.7) * (0.55 + 0.45 * exp(-under / 90));
-  L.drops = 0.5 * n.rain * exp(-under / 22);
-  L.splash = 0.42 * pow(n.rain, 0.6) * exp(-under / 14) + 0.1 * max(n.wet - n.rain, 0) * exp(-under / 8);
-  to(v.hiss.gain, L.hiss);
-  to(v.drops.gain, L.drops);
-  to(v.splash.gain, L.splash);
-  to(v.hissTop.frequency, 4200 + 5200 * n.rain);
-  // wind: past the ears in flight, over the roofs otherwise
-  const speed = fly ? s.vel.length() : 0,
-    gust = 0.75 + 0.25 * sin(swell * 0.7) * sin(swell * 0.31 + 1) + 0.12 * sin(swell * 2.3);
-  L.wind = (0.05 + 0.13 * ss(8, 260, y) + 0.12 * n.rain) * gust + 0.3 * ss(5, 36, speed) * gust;
-  L.rush = 0.17 * ss(16, 38, speed) + (fly ? 0.03 * s.tuck : 0);
-  to(v.wind.gain, L.wind);
-  to(v.windF.frequency, 230 + 14 * speed + 90 * gust);
-  to(v.rush.gain, L.rush);
-  to(v.rushF.frequency, 600 + 26 * speed);
-  if (fly && v.rushP.pan) to(v.rushP.pan, cl(s.bank * 0.7, -0.7, 0.7));
-  // the city itself
-  L.rumble = (0.16 + 0.3 * exp(-y / 240)) * (0.55 + 0.45 * quiet) * ss(9000, 1500, y);
-  L.road = cl(0.05 * pow(R.sum, 0.6), 0, 0.34) * quiet;
-  to(v.rumble.gain, L.rumble);
-  to(v.road.gain, L.road);
-  to(v.roadF.frequency, 700 + 900 * low + 2300 * n.wet); // wet asphalt hisses
-  if (R.p && v.roadP.pan) to(v.roadP.pan, side(R.p[0], R.p[2]) * ss(6, 40, R.d) * 0.6, 0.5);
-  // crickets keep still in heavy rain; frogs wait for it
-  const green = ss(4, 60, W) * exp(-y / 45) * night;
-  L.night = 0.32 * green * (1 - 0.85 * ss(0.1, 0.6, n.rain));
-  L.frog = 0.3 * green * ss(0.3, 0.9, n.wet) * (1 - 0.4 * n.rain);
-  to(v.night.gain, L.night, 0.8);
-  to(v.frog.gain, L.frog, 0.8);
-  if (nextCar < 0) {
-    nextCar = rnd(1.2, 4) / quiet;
-    if (R.d < 70) passby(R, n.wet);
+  traffic(ear, passed);
+  if (--slowly <= 0) {
+    // what is around changes slowly
+    slowly = 5;
+    if (up < 700) {
+      R = hear(ways, ear, 220);
+      W = wood(ear);
+    } else R = { sum: 0, d: 1e9, n: 0 };
+    follow(ear);
+    survey(now, up, under);
+    famous(ear, now);
   }
-  if (mods?.rail?.trains) follow(eye);
-  else if (nextTrain < 0) {
-    nextTrain = T.d < 230 ? rnd(24, 55) : 4;
-    if (T.d < 230 && quiet === 1) train(T);
+  calls(ear);
+  struck(ear, under);
+  surf(ear);
+  desk.cover(max(closed, 0), under);
+  desk.mix();
+  radio.update(passed);
+}
+let world = null;
+function survey(now, up, under) {
+  const ear = desk.ear,
+    { near, sea } = around(ear, up),
+    [CE, CN] = toCountry(ear.x, ear.z),
+    d = clock.date(),
+    wind = Array.isArray(now.wind)
+      ? cl(hypot(now.wind[0], now.wind[1]) / 11 + 0.3 * (now.gust ?? 0))
+      : cl(0.24 + 0.6 * now.rain + 0.14 * sin(clock.time() * 0.11) * sin(clock.time() * 0.031 + 1)),
+    town = max(near.town || 0, ss(8, 90, R.n)),
+    room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
+  world = {
+    near,
+    town,
+    trees: ss(3, 60, W),
+    road: cl(0.24 * pow(R.sum, 0.62), 0, 1),
+    region: region(CE, CN),
+    hour: E.hour,
+    weekday: d.weekday,
+    month: mods?.weather?.month ?? d.month,
+    rain: now.rain,
+    wet: now.wet,
+    wind,
+    up,
+    high: land.at(ear.x, ear.z),
+    sea,
+    still,
+    stream: stream < 1e8 ? stream : undefined,
+    roof: roof < 16 ? 1 : 0,
+    under,
+    relief,
+    room,
+  };
+  desk.room(under ? 'cave' : room);
+  Object.assign(radio, { relief, region: world.region, roof: room === 'tunnel' });
+  const a = ambience(world);
+  world.calls = a.calls;
+  // up on the map the city is a murmur
+  const far = game.mode === 'map' && up > 500 ? ss(9000, 700, up) : 1;
+  for (const name in a.beds) {
+    const g = a.beds[name] * far;
+    let l = beds.get(name);
+    if (g > 0.004 && !l) beds.set(name, (l = loop(name, { gain: 0, slow: 0.9 })));
+    l?.set({ gain: g });
+    if (l && g <= 0.004 && !l.real) {
+      l.stop();
+      beds.delete(name);
+    }
+    probe.level[name] = g;
   }
+  probe.world = world;
+}
+// birds, dogs, bells: who calls, where and when is the same for every player (js/sound/place.js)
+function calls(ear) {
+  const t = clock.time();
+  if (!world || abs(t - heardTo) > 3) return (heardTo = t);
+  const [CE, CN] = toCountry(ear.x, ear.z),
+    all = new Set();
+  for (const name in world.calls) {
+    const rate = world.calls[name];
+    if (rate <= 0.01) continue;
+    for (const c of due(name, rate, heardTo, t, CE, CN)) {
+      const [x, z] = toScene(c.E, c.N),
+        at = { x, y: land.at(x, z) + c.up, z, k: c.k };
+      if (desk.meta[name]?.loop) {
+        all.add(c.key);
+        if (!going.has(c.key)) going.set(c.key, loop(name, { ...at, rise: 1.2 }));
+      } else {
+        desk.shot(name, { ...at, gain: 0.55 + (0.45 * ((c.k * 7) % 10)) / 9 });
+        probe.calls++;
+      }
+    }
+  }
+  heardTo = t;
+  for (const [k, l] of going)
+    if (!all.has(k)) {
+      l.stop(2);
+      going.delete(k);
+    }
+}
+// ---- what the famous places give to hear: js/sound/standing.js says which sounds and when ----
+const steady = new Map(); // what goes on there: key -> loop
+let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
+  struckTo = 0;
+function famous(ear, now) {
+  given = [];
+  const all = new Set();
+  for (const [id, p] of standing) {
+    const rows = p.rows?.sounds;
+    if (!rows?.length || !p.at) continue; // it may still be coming up
+    rows.forEach((q, i) => {
+      const r = q.r || 40,
+        [x, z] = p.toScene(q.x, q.z),
+        d = hypot(x - ear.x, z - ear.z);
+      if (d > r * 3) return;
+      sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
+        const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet),
+          key = `${id},${i},${j}`,
+          at = { x, y: p.y0 + (q.y || 0), z, reach: r * 2.5, gain };
+        if (s.every) {
+          if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
+        } else if (gain > 0.02 && d < r * 2.6) {
+          all.add(key);
+          const l = steady.get(key);
+          if (l) l.set(at);
+          else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
+        }
+      });
+    });
+  }
+  for (const [k, l] of steady)
+    if (!all.has(k)) {
+      l.stop(1.5);
+      steady.delete(k);
+    }
+  // where the place itself chants or trades, the country round it need not
+  if (world) for (const l of steady.values()) if (l.name === 'temple.chant') delete world.calls['temple.chant'];
+}
+function struck(ear, under) {
+  const t = clock.time(),
+    from = struckTo;
+  struckTo = t;
+  if (abs(t - from) > 3 || under) return;
+  for (const q of given)
+    for (const n of strikes(word(q.key), q.every, from, t)) {
+      // whoever calls sits now here, now there; a bell stays where it hangs
+      const free = q.name.startsWith('bird') ? q.reach * 0.12 : 0;
+      desk.shot(q.name, {
+        x: q.x + (((n * 0.618) % 1) - 0.5) * 2 * free,
+        y: q.y,
+        z: q.z + (((n * 0.414) % 1) - 0.5) * 2 * free,
+        reach: q.reach,
+        gain: q.gain * (0.7 + 0.3 * ((n * 0.732) % 1)),
+        k: q.name.startsWith('temple') ? word(q.key) % 5 : n,
+      });
+      probe.calls++;
+    }
+}
+const words = new Map(),
+  word = (s) => {
+    let n = words.get(s);
+    if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
+    return n;
+  };
+// each wave where the sand is nearest, one after the other, as slowly as the wind lets them
+function surf(ear) {
+  if (!shore || !world || world.up > 120) return;
+  const [n] = clock.turn(6.5 - 1.5 * world.wind);
+  if (n === waves) return;
+  waves = n;
+  const d = hypot(shore[0] - ear.x, shore[1] - ear.z);
+  if (d > 240) return;
+  // not always at one point of the beach
+  const a = ((n * 0.618) % 1) * 2 - 1,
+    l = max(1, d),
+    x = shore[0] + (-(shore[1] - ear.z) / l) * a * 25,
+    z = shore[1] + ((shore[0] - ear.x) / l) * a * 25;
+  desk.shot(world.wind > 0.22 ? 'sea.wave' : 'sea.ripple', { x, y: 0, z, k: n, gain: 0.5 + 0.7 * world.wind });
 }
