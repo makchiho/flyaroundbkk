@@ -441,7 +441,9 @@ const bed = (t, E, N, s, x, y) => {
   const sand = lerp(t.mix, 4, SAND, x, y) / 255,
     a = s < 12 ? 0.09 * s : 1.08 + (s - 12) * 0.035,
     b = Math.min(3.2, 0.12 + s * 0.42);
-  return Math.min(mix(b, a, Math.min(1, sand * 3)), 9) + 0.12 * noise(E / 9, N / 9, 41) * Math.min(1, s / 6);
+  return (
+    Math.min(mix(b, a, Math.min(1, sand * 3)), 9) + 22 * smooth(180, 480, s) + 0.12 * noise(E / 9, N / 9, 41) * Math.min(1, s / 6)
+  );
 };
 const bank = (t, E, N, d, x, y, h, w, rock) => {
   const sand = Math.min(1, (lerp(t.mix, 4, SAND, x, y) / 255) * 3) * (1 - rock),

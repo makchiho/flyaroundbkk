@@ -113,7 +113,7 @@ void main() {
   vec3 murk = mix(uMurk[0], uMurk[1], still), body = mix(uBody[0], uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
-  float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path);
+  float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
   float sh = shadow(vP, vec3(0., 1., 0.)) * cloudSh(vP.xz);
   vec2 sd = uSun.xz / max(length(uSun.xz), .1);
   body *= clamp(1. - dot(g, sd) * 3. * (1.12 - uSun.y) - dot(g, vh) * 1.1, .4, 1.9);

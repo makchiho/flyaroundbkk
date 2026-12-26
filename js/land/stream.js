@@ -109,7 +109,8 @@ function takeHeights(w, q, o) {
             if (h < lo) lo = h;
             if (h > hi) hi = h;
             if (s > hi) hi = s;
-            if (s > h - 0.3) wet = 1;
+            if (s > h - 0.3) wet |= 1;
+            if (s < h + 26) wet |= 2;
           }
         w.low[v * 32 + u] = lo;
         w.high[v * 32 + u] = hi;

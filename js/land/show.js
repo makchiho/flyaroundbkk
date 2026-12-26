@@ -155,12 +155,13 @@ export function draw({ camera }) {
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet) => {
-    if (n >= MOST) return;
+    if (n >= MOST || m >= MOST) return;
+    if (wet & 1) w.set([x, z, s, l], m++ * 4);
+    if (wet === 1) return; // the deep sea hides its bed
     a[n * 4] = x;
     a[n * 4 + 1] = z;
     a[n * 4 + 2] = s;
     a[n * 4 + 3] = l;
-    if (wet) w.set([x, z, s, l], m++ * 4);
     n++;
   });
   send(g, n);

@@ -7,7 +7,7 @@ export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.
   TOP = 12, // largest: 160 km
   FAR = 92000;
 const range = [0, 0, 0];
-// lowest and highest ground, and whether there is water, in a square that starts at place i, j of the units and is 2^n units wide
+// lowest and highest ground, and whether water and dry ground are there (1, 2), in a square that starts at place i, j of the units and is 2^n units wide
 export function relief(i, j, n) {
   // windows have squares of 16 x 16 posts: 19.5, 78, 312, 1250, 5000 m
   const m = 2 ** n;
@@ -42,7 +42,7 @@ export function relief(i, j, n) {
   }
   range[0] = -60;
   range[1] = 2700;
-  range[2] = 0;
+  range[2] = 2;
   return range;
 }
 /**

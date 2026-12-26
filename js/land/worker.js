@@ -33,7 +33,7 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
         a[q] = l === 3 ? H.middling(E, N) : H.distant(E, N);
         // out there only the sea is drawn as water; its bed is let down, so that the two are kept apart
         if (a[q] < 0.05 && H.isSea(E, N)) {
-          a[q] = l === 3 ? -9 : -25;
+          a[q] = -30;
           a[q + 1] = 0;
         } else a[q + 1] = DRY;
       }

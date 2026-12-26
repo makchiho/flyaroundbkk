@@ -35,7 +35,7 @@ export const levels = STEPS.map((step, l) =>
     a: new Float32Array(N * N * 2), // height, surface of the water
     low: new Float32Array(32 * 32).fill(1e9), // lowest and highest in squares of 16 x 16, to leave out what cannot be seen
     high: new Float32Array(32 * 32).fill(-1e9),
-    wet: new Uint8Array(32 * 32), // whether water stands in it
+    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen (js/shade/land-water.js: nothing shows from 25 m down)
   }),
 );
 export const C = { E: 0, N: 0 }; // the middle of all windows, country metres
