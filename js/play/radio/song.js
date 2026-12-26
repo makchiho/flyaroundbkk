@@ -112,7 +112,12 @@ export class Song {
     return notes.map((n) => {
       const i = L.reduce((a, b, k) => (Math.abs(b - n.m) < Math.abs(L[a] - n.m) ? k : a), 0);
       let k = Math.max(0, i - down);
-      if (chordAt && n.d >= 1) for (const q of [k, k - 1, k + 1]) if (L[q] !== undefined && inside(L[q], chordAt(n.b).tones)) { k = q; break; } // prettier-ignore
+      if (chordAt && n.d >= 0.5) {
+        // a tone of the chord if there is one near, and never a half step above one
+        const t = chordAt(n.b).tones,
+          near = [k, k - 1, k + 1, k - 2].filter((q) => L[q] !== undefined && !inside(L[q] - 1, t));
+        k = near.find((q) => inside(L[q], t)) ?? near[0] ?? k;
+      }
       return { ...n, m: L[k], v: n.v * 0.8 };
     });
   }

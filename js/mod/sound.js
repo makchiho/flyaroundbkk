@@ -30,6 +30,8 @@ import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { ambience, due, region, surroundings } from '../sound/place.js';
+import { sounds, strikes } from '../sound/standing.js';
+import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
@@ -76,6 +78,7 @@ export function init() {
   hooks.shift.push((dx, dz) => {
     [trees, ways, rails].forEach((m) => m.clear());
     desk.shift(dx, dz);
+    given = [];
     for (const s of spots) if (s.at) s.at = null;
   });
   document.addEventListener('visibilitychange', () => {
@@ -535,8 +538,10 @@ export function update(dt, eye) {
     } else R = { sum: 0, d: 1e9, n: 0 };
     follow(ear);
     survey(now, up, under);
+    famous(ear, now);
   }
   calls(ear);
+  struck(ear, under);
   surf(ear);
   desk.cover(max(closed, 0), under);
   desk.mix();
@@ -622,6 +627,70 @@ function calls(ear) {
       going.delete(k);
     }
 }
+// ---- what the famous places give to hear: js/sound/standing.js says which sounds and when ----
+const steady = new Map(); // what goes on there: key -> loop
+let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
+  struckTo = 0;
+function famous(ear, now) {
+  given = [];
+  const all = new Set();
+  for (const [id, p] of standing) {
+    const rows = p.rows?.sounds;
+    if (!rows?.length || !p.at) continue; // it may still be coming up
+    rows.forEach((q, i) => {
+      const r = q.r || 40,
+        [x, z] = p.toScene(q.x, q.z),
+        d = hypot(x - ear.x, z - ear.z);
+      if (d > r * 3) return;
+      sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
+        const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet),
+          key = `${id},${i},${j}`,
+          at = { x, y: p.y0 + (q.y || 0), z, reach: r * 2.5, gain };
+        if (s.every) {
+          if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
+        } else if (gain > 0.02 && d < r * 2.6) {
+          all.add(key);
+          const l = steady.get(key);
+          if (l) l.set(at);
+          else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5 }));
+        }
+      });
+    });
+  }
+  for (const [k, l] of steady)
+    if (!all.has(k)) {
+      l.stop(1.5);
+      steady.delete(k);
+    }
+  // where the place itself chants or trades, the country round it need not
+  if (world) for (const l of steady.values()) if (l.name === 'temple.chant') delete world.calls['temple.chant'];
+}
+function struck(ear, under) {
+  const t = clock.time(),
+    from = struckTo;
+  struckTo = t;
+  if (abs(t - from) > 3 || under) return;
+  for (const q of given)
+    for (const n of strikes(word(q.key), q.every, from, t)) {
+      // whoever calls sits now here, now there; a bell stays where it hangs
+      const free = q.name.startsWith('bird') ? q.reach * 0.12 : 0;
+      desk.shot(q.name, {
+        x: q.x + (((n * 0.618) % 1) - 0.5) * 2 * free,
+        y: q.y,
+        z: q.z + (((n * 0.414) % 1) - 0.5) * 2 * free,
+        reach: q.reach,
+        gain: q.gain * (0.7 + 0.3 * ((n * 0.732) % 1)),
+        k: q.name.startsWith('temple') ? word(q.key) % 5 : n,
+      });
+      probe.calls++;
+    }
+}
+const words = new Map(),
+  word = (s) => {
+    let n = words.get(s);
+    if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
+    return n;
+  };
 // each wave where the sand is nearest, one after the other, as slowly as the wind lets them
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;

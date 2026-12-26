@@ -130,6 +130,8 @@ export function tune(
           // to land on a tone of the chord where it counts; small steps; not too many repeats; after a leap back the other way
           cost =
             (inside(m, c.tones) ? 0 : strong ? 3.2 : 0.7) +
+            // a half step above a tone of the chord grates, the more the longer it lasts
+            (c.tones.some((t) => same(m, t + 1)) ? (q.d >= 0.75 || strong ? 3.5 : 1) : 0) +
             [0.9, 0, 0.35, 1.3, 2, 3][abs(step)] +
             (leap && step * leap > 0 ? 2.2 : 0) +
             0.55 * abs(k - goal) +

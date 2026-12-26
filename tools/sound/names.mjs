@@ -1,5 +1,6 @@
 // Writes js/sound/names.md, the list of what can be played, from the bank itself.   node tools/sound/names.mjs
 import fs from 'node:fs';
+import { KINDS as PLACES } from '../../js/sound/standing.js';
 import { BANK } from '../../js/sound/bank/index.js';
 import { KINDS, surfaces } from '../../js/sound/engine.js';
 import { list } from '../../js/play/radio/list.js';
@@ -11,6 +12,22 @@ const out = [
   'The loudness is in LUFS at so many metres; beyond the last number it is not heard at all.',
   '',
 ];
+out.push(
+  '## for the famous places',
+  '',
+  '`P.sound(kind, x, y, z, { r, gain, every })` of js/th/kit/place.js knows these kinds. Each is several sounds that come and go with the hour',
+  '(js/sound/standing.js). `r`: clearly heard within so many metres, gone at two and a half times as many. `every`: seconds between two strokes or',
+  'calls, on the common clock; leave it out for what suits the kind. Any name of the lists below may be a kind as well.',
+  'Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.',
+  '',
+  ...Object.entries(PLACES).map(
+    ([k, f]) =>
+      `- \`${k}\`: ${f(40)
+        .map((q) => q.name + (q.every ? ` every ${q.every} s` : ''))
+        .join(', ')}`,
+  ),
+  '',
+);
 let part = '';
 for (const [k, s] of Object.entries(BANK)) {
   const p = k.split('.')[0];
