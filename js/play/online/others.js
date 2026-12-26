@@ -391,7 +391,7 @@ export function traffic(dt) {
     if (!v.id && walkers.length < 16) walkers.push({ x: v.x, y: -v.z, h: v.y, r: 0.45 });
   }
   sim.guests.push(...walkers);
-  part(sim.cars, boxes, { x: e.x, y: -e.z }, half, dt);
+  for (const v of part(sim.cars, boxes, { x: e.x, y: -e.z }, half, dt)) sim.leave?.(v);
 }
 /** What moves about, as boxes for those who drive or walk: { x, z, y0, y1, yaw, hl, hw, v, id }. yaw as solid.moving() has it: x along the box */
 export function solids(x, z, r, out = [], walking = false) {

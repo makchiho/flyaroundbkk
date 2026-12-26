@@ -36,6 +36,12 @@ for (const [what, v, o] of [
     assert.equal(r.end, 1, what + ': it never came back');
     if (dt < 0.02) console.log('ok  ', what + ':', Math.round(r.inside * 100), '% of it left where they meet, back afterwards');
   }
+{
+  const v = car(0, 0, 0, 0),
+    gone = (t) => Array.from({ length: t * 60 }, () => part([v], [walker(0, 0)], eye, half, 1 / 60).length).some(Boolean);
+  assert(!gone(2.5) && gone(1.5), 'a car that stays gone has to leave the traffic, but not at once');
+  console.log('ok   a car that stands where somebody stays leaves the traffic after a while');
+}
 for (const [what, v, o] of [
   ['oncoming traffic one lane further', car(-50, 0, 0, 16.7), driver(50, 3, Math.PI, 16.7)],
   ['a car a metre and a half behind a friend at a light', car(0, 0, 0, 0), driver(5.9, 0, 0, 0)],

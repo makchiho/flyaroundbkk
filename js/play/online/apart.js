@@ -5,6 +5,7 @@ const { abs, cos, sin, max, min, hypot } = Math,
   NEAR = 160, // metres from the eye up to which anybody would notice
   ROOM = 0.25, // so much air between the two
   AHEAD = [0, 0.18, 0.36], // seconds: it has to be gone when they meet, not after
+  LOST = 3, // seconds
   HOLD = 0.7; // and stays away so long after they have parted, or it would flicker
 /** Do two boxes { x, y, an, hl, hw } on the ground touch? y north, an from east towards north */
 export function touch(a, b, room = 0) {
@@ -22,10 +23,10 @@ const A = {},
   B = {};
 /**
  * cars: those of js/traffic/sim.js; others: [{ x, y, h, an, hl, hw, vx, vy }]; eye: { x, y }; half(car) -> [half its length, half its width]
- * Sets car.fade, 0 there .. 1 gone, and gives back how many are not quite there
+ * Sets car.fade, 0 there .. 1 gone. -> the cars that have been gone for so long that they had better leave, or others queue behind nothing
  */
 export function part(cars, others, eye, half, dt) {
-  let n = 0;
+  const lost = [];
   for (const v of cars) {
     if (v.rx === undefined || v.an === undefined || (!others.length && !v.fade)) continue;
     const x = (v.x + v.rx) / 2,
@@ -47,7 +48,8 @@ export function part(cars, others, eye, half, dt) {
     else if (v.away > 0) v.away -= dt;
     if (hit || v.away > 0) v.fade = min(1, (v.fade || 0) + dt / 0.2);
     else if (v.fade) v.fade = max(0, v.fade - dt / 0.5);
-    if (v.fade) n++;
+    v.lost = v.fade === 1 ? (v.lost || 0) + dt : 0;
+    if (v.lost > LOST) lost.push(v);
   }
-  return n;
+  return lost;
 }
