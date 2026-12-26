@@ -24,8 +24,8 @@ Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, pole
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
-Cost, from `tools/test/place.mjs` (triangles far / with the eye in it, draws): old town 17k / 414k, 18; big-buddha 15k / 334k, 14;
-patong 24k / 379k, 26; chalong 21k / 394k, 18; promthep 5k / 90k; sarasin 9k / 174k. All parts of a place share a few buffers now, so the
+Cost, from `tools/test/place.mjs` (triangles far / with the eye in it, draws): old town 17k / 414k, 18; big-buddha 15k / 397k, 16;
+patong 24k / 379k, 26; chalong 21k / 481k, 20 (little room left); promthep 5k / 90k, 11; sarasin 9k / 175k, 12. All parts of a place share a few buffers now, so the
 number of parts hardly matters any more.
 
 ## How to look
@@ -81,6 +81,11 @@ which `view.html` does not find a place. Do not commit that file.
 
 ## Who waits for whom
 - From `houses`: big outlines without a kind become industrial sheds; behind the first row Patong should be hotels and flats.
-- From `people`: crowds and seats are placed (terrace wall at Promthep, rails at Sarasin, court at Patong) and wait for their bodies.
 
-@@NEXT@@
+## The next steps
+1. Patong behind the first row: hotels and flats instead of sheds, with `houses`.
+2. Old town: the backs of the houses and the lanes between them; a morning market.
+3. Chalong: triangles with the eye in it (481k); the inside of the ordination hall.
+4. Promthep: the crowd thins out after the sun has gone, today it stands there all day.
+5. Sarasin: the shores at both ends, boats that go somewhere.
+6. Big Buddha: monkeys on the way up, monks at the morning round.
