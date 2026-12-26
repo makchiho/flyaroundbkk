@@ -105,19 +105,19 @@ export function greatNaga(g, line, r, rise, { heads = 7, green = GREEN, age = 0.
   g.sheet((u, v) => { const { p, n, f } = ring(v), a = u * 2 * PI; return [sin(a) * p[3], p[1] - cos(a) * p[3] * f * n[1], p[2] - cos(a) * p[3] * f * n[2]]; }, g.sides(20, 8), steps, { wrap: true, U: (u, v) => [u * 2 * PI * r * 1.2, v * rise * 0.9] }); // prettier-ignore
   // broad smooth plates down throat and chest, each over the edge of the one below
   if (g.shows(r * 0.4)) {
-    const n = g.fine ? 15 : 7;
+    const n = g.fine ? 27 : 9, w = 0.66, L = r * 0.11; // prettier-ignore
+    const at = (t, x, lift) => { const q = ring(t), e = min(0.98, abs(x) * w), o = Math.sqrt(1 - e * e) * q.p[3] * q.f + lift; return [x * w * q.p[3], q.p[1] + o * q.n[1], q.p[2] + o * q.n[2]]; }; // prettier-ignore
     for (let i = 0; i < n; i++) {
-      const t = lerp(0.2, 0.93, i / (n - 1)), a = ring(t - 0.3 / n), b = ring(t + 0.52 / n), w = 0.62; // prettier-ignore
-      g.ink('glaze', [0xd8a840, 0xcf9834, 0xd3a03a][i % 3], { ...c, age: 0.55 });
-      const at = (q, x, lift) => { const s = min(0.98, abs(x) * w); return [x * w * q.p[3], q.p[1] + Math.sqrt(1 - s * s) * q.p[3] * q.f * q.n[1] + lift * q.n[1], q.p[2] + Math.sqrt(1 - s * s) * q.p[3] * q.f * q.n[2] + lift * q.n[2]]; }; // prettier-ignore
-      const k = g.fine ? 4 : 2, L = r * 0.13; // prettier-ignore
-      for (let j = 0; j < k; j++) {
-        const [x0, x1] = [(j / k) * 2 - 1, ((j + 1) / k) * 2 - 1];
-        // proud at its lower edge
-        g.quad(at(a, x0, L), at(a, x1, L), at(b, x1, L * 0.3), at(b, x0, L * 0.3), { E: false });
-        g.quad(at(a, x0, -0.02), at(a, x1, -0.02), at(a, x1, L), at(a, x0, L), { E: false });
-      }
+      // each hangs a little lower in its middle and is proud at that edge, with the red of the joint under it
+      const t = lerp(0.19, 0.93, i / (n - 1)), h = 0.78 / n, sag = (x) => (x * x - 1) * 0.16 * h; // prettier-ignore
+      g.ink('glaze', [0xdcae48, 0xd29c38, 0xd8a640, 0xcc9632][(i * 7) % 4], { ...c, age: 0.45 });
+      g.sheet((u, v) => { const x = u * 2 - 1; return at(t + sag(x) + v * h * 1.15, x, L * (1 - 0.75 * v) * (1 - 0.35 * x ** 4)); }, g.fine ? 8 : 3, g.fine ? 2 : 1); // prettier-ignore
+      // the joint: a dark red line that is seen from above as well
+      const lip = (x) => L * (1 - 0.35 * x ** 4);
+      g.ink('glaze', 0x7a2418, { ...c, age: 0.6 }).sheet((u, v) => { const x = u * 2 - 1; return at(t + sag(x) + lerp(0, 0.17, v) * h, x, v < 0.01 ? -0.03 : lip(x) + r * 0.025); }, g.fine ? 8 : 3, 1); // prettier-ignore
     }
+    // and a gilded hem to either side of them
+    if (g.fine) for (const s of [-1, 1]) g.ink('gold', undefined, { age: 0.25, glow: 0.8 }).tube(Array.from({ length: 13 }, (_, i) => [...at(lerp(0.17, 0.95, i / 12), s * 1.03, r * 0.03), r * 0.085]), 5); // prettier-ignore
   }
   // ---- the heads in a fan, the middle one highest and foremost ----
   for (let i = -m; i <= m; i++) {

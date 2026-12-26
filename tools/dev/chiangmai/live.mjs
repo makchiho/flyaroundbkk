@@ -19,7 +19,9 @@ async function shots(out, list) {
   const t = Date.now(), files = [], told = []; // prettier-ignore
   log.length = 0;
   for (const [i, js] of list.entries()) {
-    const s = Date.now();
+    const s = Date.now(),
+      wide = js.match(/\bsize\((\d+), *(\d+)\)/);
+    if (wide) await page.setViewportSize({ width: +wide[1], height: +wide[2] });
     const v = await page.evaluate(
       async (js) => {
         const r = await (0, eval)(`(async()=>{${js}})()`);
@@ -83,7 +85,14 @@ line = (async () => {
     window.again = (v, name) => show(name, `/V@${v}/js/th`);
     const { queue } = await import('/V/js/hooks.js');
     Object.assign(window, { queue, patience: 12000 });
-    window.size = (w, h) => E.resize(w, h);
+    window.size = (w, h) => E.resize(w, h); // shots() makes the window as large
+    // sets the clock of all players, by which people walk: seconds from now. Then a few await tick(0.25), so that those near by are there in full
+    window.later = async (sec) => {
+      const { clock } = await import('/V/js/play/online/clock.js'), t = (await import('/V/js/traffic/sim.js')).clock + sec; // prettier-ignore
+      clock.time = () => t;
+      for (const f of clock.onJump) f();
+    };
+    window.plain = () => (document.querySelector('#n').style.display = 'none'); // no title, for a postcard
   });
   log.unshift('open after ' + ((Date.now() - opened) / 1000).toFixed(0) + ' s');
   console.log(log.join('\n'));
