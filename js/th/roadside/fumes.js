@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mat, scene, Q } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { hooks } from '../../hooks.js';
+import { WIND_GLSL } from '../../shade/wind.js';
 import * as stalls from './stalls.js';
 const PUFFS = 9, // of one pot
   MOST = 40, // pots at a time
@@ -23,6 +24,7 @@ const FROM = {
   curryStand: [[0.54, 0.2, 0.86, 0, 0.35]],
 };
 const VS = `
+${WIND_GLSL}
 uniform vec3 uCam;
 uniform float uTime;
 attribute vec4 iA, iB;  // x y z seed ; sort, how much
@@ -32,10 +34,12 @@ flat varying vec4 vK;   // age, sort, how much, seed
 void main() {
   float smoke = iB.x, seed = fract(iA.w * 91.7 + position.z * .377);
   float t = fract(uTime * mix(.42, .30, smoke) + position.z / ${PUFFS}. + seed * .13);
+  vec2 W = windAt(iA.xz);
+  W *= .34 / (1. + .12 * length(W));  // under awnings and between walls little of it is left
   float wind = uTime * .23 + iA.x * .01;
   vec3 c = iA.xyz;
   c.y += t * mix(1.0, 1.9, smoke) * (1. - .25 * t);
-  c.xz += (vec2(sin(wind) * .5 + .45, cos(wind * .7) * .4 - .2) * t * t * mix(.7, 1.5, smoke) + (vec2(fract(seed * 7.3), fract(seed * 13.1)) - .5) * (.10 + .3 * t));
+  c.xz += (W + vec2(sin(wind), cos(wind * .7)) * .3 * t * t * mix(.7, 1.5, smoke) + (vec2(fract(seed * 7.3), fract(seed * 13.1)) - .5) * (.10 + .3 * t));
   vec3 V = normalize(uCam - c), R = normalize(vec3(V.z, 0., -V.x)), U = cross(V, R);
   float r = mix(.07, mix(.34, .52, smoke), sqrt(t));
   vP = c + (R * position.x + U * position.y) * r;
@@ -53,10 +57,10 @@ void main() {
   vec4 n = ns(vU * .13 + vK.w * 5.3 + vec2(0., -uTime * .02)), m = ns(vU * .31 - vK.w * 3.1);
   float r = dot(vU, vU);
   float a = exp(-r * 3.4) * smoothstep(1., .7, r) * smoothstep(.18, .75, n.g * .65 + m.r * .5 - r * .2);
-  a *= smoothstep(0., .10, t) * pow(1. - t, 1.4) * vK.z * mix(.34, .26, vK.y);
+  a *= smoothstep(0., .10, t) * pow(1. - t, 1.4) * vK.z * mix(.52, .32, vK.y);
   a *= smoothstep(${REACH}., 45., d) * smoothstep(.3, 1.2, d);
   vec3 c = mix(vec3(.86), vec3(.60, .63, .68), vK.y) * (uSkyCol * .75 + uSunCol * .16);
-  c += vec3(1., .74, .45) * uNight * .55 * (1. - t);
+  c += vec3(1., .74, .45) * uNight * mix(1.15, .7, vK.y) * (1. - t * .8);
   gl_FragColor = vec4(c, a);
 }
 `;

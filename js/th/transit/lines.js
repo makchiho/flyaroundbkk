@@ -37,18 +37,18 @@ const RULES = {
 // Places that others build by hand, and what is left to us there. s in metres of the line.
 //   single: no loop at the far end; stop: where the middle of the train stands there; slow: [from, to, m/s]; bare: from here on only rails and trains, `low` metres above the ground;
 //   rails: [from, to] where only rails and trains are ours, `high` metres above the sea;
+//   straight: [from, to, a point, another, blend]: dead straight there along the line through two points of the country, easing in and out over so many metres;
 //   plain: stations of which we lay the platforms and nothing else
 const HANDS = {
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
   south: { plain: ['Hua Hin'], moved: { 'Hua Hin': 221250 }, level: [219710] },
   // the bridge at Kanchanaburi is modelled by hand: from here come only the rails, dead level, and trains at a walking pace
-  // along `axis` (two points of its middle, metres of the country) the track is pulled straight, easing in and out over 60 m
   namtok: {
     rails: [119222, 119545],
     high: 32.25,
     slow: [[119200, 119560, 3]],
-    axis: [-111067.7, 32395.96, -111211.01, 32107.27],
+    straight: [119222, 119545, [-111067.701, 32395.958], [-111211.007, 32107.27], 60],
   },
 };
 const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
@@ -90,28 +90,15 @@ export class Line {
       [q.E, q.N] = p;
     }
   }
-  // the knots there lie far apart: between them come new ones, every 10 m, drawn towards the axis
-  straighten([E0, N0, E1, N1], [a, b]) {
-    const C = this.course,
-      l = Math.hypot(E1 - E0, N1 - N0),
-      e = (E1 - E0) / l,
-      n = (N1 - N0) / l,
-      K = [],
-      p = [];
-    for (let i = 0; i < C.n; i++) if (C.s[i] < a - 60 || C.s[i] > b + 60) K.push([C.s[i], C.E[i], C.N[i], C.h?.[i]]);
-    for (let s = a - 60; s <= b + 60; s += 10) {
-      const [E, N, , , h] = C.at(s, p),
-        off = smooth((s - a + 60) / 60) * smooth((b + 60 - s) / 60) * ((E - E0) * n - (N - N0) * e);
-      K.push([s, E - off * n, N + off * e, h]);
-    }
-    K.sort((q, r) => q[0] - r[0]);
-    const row = (k) => Float64Array.from(K, (q) => q[k]);
-    this.course = new Course(row(1), row(2), row(0), C.h && row(3));
+  // only where it runs, without its timetable
+  curve(read) {
+    return (this.drawn ??= read(`rail-${this.id}.bin`).then((b) => {
+      this.course = Course.fromFile(this.at, this.n, b);
+      if (this.hand.straight) this.course = this.course.straightened(...this.hand.straight);
+    }));
   }
   async load(read) {
-    return (this.asked ??= read(`rail-${this.id}.bin`).then((b) => {
-      this.course = Course.fromFile(this.at, this.n, b);
-      if (this.hand.axis) this.straighten(this.hand.axis, this.hand.rails);
+    return (this.asked ??= this.curve(read).then(() => {
       this.places();
       const R = RULES[this.id] || {
         H: CITY[this.kind],
@@ -217,7 +204,12 @@ export class Line {
 export async function readLines(read) {
   const { lines } = JSON.parse(new TextDecoder().decode(await read('rail.json')));
   const L = lines.map((m) => new Line(m));
+  // [metres along the line, angle to it in degrees, width, rank 0 path .. 5 main road], see pipeline/country/transit_cross.py
+  const cross = JSON.parse(new TextDecoder().decode(await read('cross.json')));
+  for (const l of L) l.cross = cross[l.id] || [];
   const by = Object.fromEntries(L.map((l) => [l.id, l]));
+  // what two lines have in common they cross in common; the owner comes first in the list
+  for (const l of L) if (l.shares) l.cross = [...by[l.shares[0]].cross.filter(([s]) => s < l.shares[1]), ...l.cross];
   // this one is walked from Saraburi, but its trains begin where it leaves the line to Ubon
   if (by.buayai) by.buayai.from = by.buayai.stations.find((q) => /แก่งคอย/.test(q.th))?.s ?? 0;
   return L;

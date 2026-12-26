@@ -53,5 +53,14 @@ out.push(
   '',
   '`sound.cue(tune, { bpm, beats, rounds })`, the numbers of a step to be pressed in time: ' + tunes.join(', '),
 );
-out.push('', '## radio', '', ...list.map((s, i) => `${i}. ${s.th} (${s.name}), ${s.at.toFixed(1)}: ${s.kind}`), '');
+out.push(
+  '',
+  '## radio',
+  '',
+  ...list.map(
+    (s) =>
+      `- \`${s.id}\` ${s.th} (${s.name}), ${s.at.toFixed(1)}: ${s.kind}${s.gift ? '. A gift of a story: on the dial once `sound.radio.given(ids)` has its id' : ''}`,
+  ),
+  '',
+);
 fs.writeFileSync(new URL('../../js/sound/names.md', import.meta.url), out.join('\n'));

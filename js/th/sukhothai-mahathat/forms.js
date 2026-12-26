@@ -174,7 +174,7 @@ export const shore = (plan, n = 2) => (n ? shore(plan.flatMap(([x, z], i) => { c
 export function pond(P, g, plan, y = -0.55, { colour = 0x1c2a1e, bank = 0.8 } = {}) {
   const ring = area(plan) > 0 ? plan : [...plan].reverse(),
     line = ring.map(([x, z]) => [x, 0, z]);
-  P.basin(g, ring, y, { rim: 0, colour, still: 0.7 });
+  P.basin(g, ring, y, { rim: 0, colour, calm: 0.7 });
   g.push().solid(false).ink('lawn', 0x55602f, { p: 0.35, age: 0.5 });
   g.sweep([[0.25, 0.05], [0, 0.03], [-bank * 0.5, y * 0.55], [-bank, y - 0.12]], line, { closed: true, E: false }); // prettier-ignore
   return g.pop();

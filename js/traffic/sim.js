@@ -480,6 +480,13 @@ export function join(v) {
   v.v = 0;
   cars.add(v);
 }
+const onTime = () => (clock = world.time());
+world.onJump.push(onTime);
+/** a short run lets queues form and gaps even out, before anybody has seen them */
+export function settle() {
+  for (let i = 0; i < 14; i++) step(0.35);
+  onTime();
+}
 export function step(dt) {
   clock += dt;
   // follows the world's clock without a leap that anybody would see

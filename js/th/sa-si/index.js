@@ -31,7 +31,7 @@ export function build(P) {
   P.flood(0xffbd74, 1.1, 22);
   // ---- lake, islands, paths ----
   P.part('water', { solid: false, near: 260 }, (g) => {
-    P.basin(g, LAKE, WATER, { rim: 0, colour: 0x24352a, still: 0.88 });
+    P.basin(g, LAKE, WATER, { rim: 0, colour: 0x24352a, calm: 0.88 });
     edge(g, LAKE, -1);
     edge(g, ISLAND, 1);
     edge(g, ISLET, 1);

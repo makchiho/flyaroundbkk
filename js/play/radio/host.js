@@ -8,20 +8,28 @@ const SIGN = {
   reggae: { who: 'man', mood: 0.35, bpm: 76, notes: [[0, 0.5, 64], [0.5, 0.5, 67], [1, 1, 71], [2, 2, 69]], by: ['melodica', 'cut'], hit: 'rim', sung: [[1, 0.9, 64], [2, 2, 69]] },
   piphat: { who: 'woman', mood: 0.3, bpm: 66, notes: [[0, 0.5, 72], [0.5, 0.5, 73.714], [1, 0.5, 75.43], [1.5, 0.5, 78.857], [2, 2, 80.57]], by: ['khong', 'ranat'], hit: 'ching', sung: [] },
   lofi: { who: 'woman', mood: 0.15, bpm: 74, notes: [[0, 0.75, 76], [0.75, 0.75, 74], [1.5, 0.5, 71], [2, 2, 69]], by: ['epiano', 'khim'], hit: 'thud', sung: [] },
+  baba: { who: 'man', mood: 0.3, bpm: 96, notes: [[0, 0.5, 69], [0.5, 0.5, 72], [1, 0.5, 71], [1.5, 0.5, 74], [2, 2, 76]], by: ['accordion', 'violin'], hit: 'cup', sung: [] },
+  'i-saew': { who: 'woman', mood: 0.85, bpm: 116, notes: [[0, 0.5, 74], [0.5, 0.5, 72.286], [1, 0.5, 69], [1.5, 0.5, 72.286], [2, 2, 74]], by: ['saw', 'ranat'], hit: 'taphon', sung: [[1, 0.9, 69], [2, 2, 74]] },
   southern: { who: 'man', mood: 0.8, bpm: 126, notes: [[0, 0.5, 69], [0.5, 0.5, 71], [1, 0.5, 74], [1.5, 0.5, 71], [2, 2, 76]], by: ['pi', 'pi'], hit: 'thap', sung: [] },
 };
 /** what fills the slot from the end of a song on: { at, song }, seconds from the beginning of the slot */
-export function talkOver(id, r, sec, slot) {
+export function talkOver(id, r, song, slot) {
   const q = SIGN[id],
-    at = sec - 2.2,
+    // the voice comes in on the last note, not after a silence
+    last = song.events.reduce(
+      (t, e) => (e.inst === 'air' || e.inst === 'crackle' ? t : Math.max(t, e.t + Math.min(e.d, 1.2))),
+      0,
+    ),
+    at = Math.min(song.sec - 2.2, last - 1.1),
     left = slot - at,
     s = new Song({ seed: r.int(1, 1e6), bpm: q.bpm, human: 0.004 });
   s.over = true;
-  s.part('talk', { g: 0.75, room: 0.05, bus: 'voice' })
-    .part('choir', { g: 0.4, room: 0.5, echo: 0.2, bus: 'voice' })
-    .part('whoosh', { g: 0.13, room: 0.2 });
-  for (const k of new Set(q.by)) s.part(k, { g: 0.36, room: 0.45, echo: 0.25 });
-  s.part(q.hit, { g: 0.4, room: 0.4 }).part('bell', { g: 0.2, room: 0.6 });
+  // no louder than the song was (measured over the seam: a voice alone is lifted by the hand on the level)
+  s.part('talk', { g: 0.23, room: 0.05, bus: 'voice' })
+    .part('choir', { g: 0.25, room: 0.5, echo: 0.2, bus: 'voice' })
+    .part('whoosh', { g: 0.07, room: 0.2 });
+  for (const k of new Set(q.by)) s.part(k, { g: 0.27, room: 0.45, echo: 0.25 });
+  s.part(q.hit, { g: 0.28, room: 0.4 }).part('bell', { g: 0.11, room: 0.6 });
   const beat = 60 / q.bpm,
     sign = (q.notes.at(-1)[0] + q.notes.at(-1)[1]) * beat + 1.2,
     t0 = left - sign - 0.4, // the sign closes the slot and rolls out the carpet for the next song

@@ -103,6 +103,14 @@ export function roleOf(spot, now, roll) {
 const SCENES = {
   noodles: [3, (s, n) => (s.at === 'street' || s.at === 'market' ? (0.25 + 0.5 * s.town) * between(n.hour, 10, 23) : 0)],
   alms: [1, (s, n) => (s.at === 'temple' || s.at === 'village' || s.at === 'street' ? 0.7 * between(n.hour, 5.8, 7, 0.25) : 0)],
+  // before school and after it, over a street that is not too wide
+  crossing: [
+    1,
+    (s, n) =>
+      (s.at === 'school' || (s.at === 'street' && s.town > 0.3)) && s.half > 1.5 && s.half < 7.5 && n.weekday > 0 && n.weekday < 6 && !holiday(n)
+        ? (s.at === 'school' ? 0.9 : 0.12) * (between(n.hour, 6.9, 7.9, 0.2) + between(n.hour, 15.6, 16.8, 0.2))
+        : 0,
+  ],
   chess: [3, (s, n) => (s.at === 'street' || s.at === 'park' ? 0.16 * between(n.hour, 9, 20) : 0)],
   rank: [6, (s, n) => (s.at === 'street' ? 0.3 * s.town * between(n.hour, 6, 22) : 0)],
   gate: [
@@ -140,6 +148,7 @@ const SCENES = {
 const noon = (n) => 1 - 0.85 * between(n.hour, 11.5, 13, 0.3);
 const calmHere = (s, n) => calm(s.lon ?? 100, n.month);
 const DRY = new Set([
+  'crossing',
   'alms',
   'chess',
   'football',
@@ -156,7 +165,7 @@ const DRY = new Set([
 export const scenes = Object.keys(SCENES);
 /** square: [a, b], whole numbers that name the place. The choice holds for some hours and then may change. */
 export function sceneOf(spot, now, square, day = 0) {
-  const s = { town: 0.5, near: '', high: 0, at: 'street', region: 'central', ...spot },
+  const s = { town: 0.5, near: '', high: 0, at: 'street', region: 'central', half: 3.5, ...spot },
     fit = [];
   let none = 1;
   for (let k = 0; k < scenes.length; k++) {
