@@ -17,7 +17,8 @@ const v = (value) => ({ value });
 let E,
   G,
   grid,
-  skin, // the squares with water
+  skin, // the squares with water: near, with all their corners for the waves,
+  flat, // and further out
   main,
   phone = false,
   K = 3.2;
@@ -37,26 +38,26 @@ export const own = {
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
 };
-// 32 x 32 squares, two triangles each, counted in whole numbers from the south-west corner
-function mesh() {
-  const n = 33,
+// 32 x 32 squares, two triangles each, counted in whole numbers from the south-west corner; or every other corner only
+function mesh(by = 1) {
+  const m = 32 / by,
+    n = m + 1,
     p = new Uint8Array(n * n * 4),
     I = [];
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
-      p.set([i, j, 0, 0], (j * n + i) * 4);
-      if (i < 32 && j < 32) {
+      p.set([i * by, j * by, 0, 0], (j * n + i) * 4);
+      if (i < m && j < m) {
         const a = j * n + i;
         I.push(a, a + 1, a + n + 1, a, a + n + 1, a + n);
       }
     }
   return { p: new THREE.BufferAttribute(p, 4), i: new THREE.BufferAttribute(new Uint16Array(I), 1) };
 }
-export const list = (most = MOST) => {
-  grid ??= mesh();
+export const list = (most = MOST, corners = (grid ??= mesh())) => {
   const g = new THREE.InstancedBufferGeometry();
-  g.index = grid.i;
-  g.setAttribute('position', grid.p);
+  g.index = corners.i;
+  g.setAttribute('position', corners.p);
   const a = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('iP', a);
   g.instanceCount = 0;
@@ -94,8 +95,9 @@ export async function init(ctx) {
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
-  skin = list();
-  sea.init({ E, G, own, phone }, skin);
+  skin = list(200);
+  flat = list(MOST, mesh(2));
+  sea.init({ E, G, own, phone }, [skin, flat]);
   forest.init({ E, own, phone, ask: stream.spare });
   land.on = true;
 }
@@ -145,9 +147,9 @@ export function draw({ camera }) {
     e = camera.position,
     g = main.geometry,
     a = g.attributes.iP.array,
-    w = skin.attributes.iP.array;
-  let n = 0,
-    m = 0;
+    w = [skin, flat].map((s) => s.attributes.iP.array),
+    m = [0, 0];
+  let n = 0;
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 960 m at the latest, so a corner that jumps by that much is not noticed
@@ -156,8 +158,9 @@ export function draw({ camera }) {
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet) => {
-    if (n >= MOST || m >= MOST) return;
-    if (wet & 1) w.set([x, z, s, l], m++ * 4);
+    if (n >= MOST) return;
+    const far = l < 2 && m[0] < 200 ? 0 : 1;
+    if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
     if (wet === 1) return; // the deep sea hides its bed
     a[n * 4] = x;
     a[n * 4 + 1] = z;
@@ -166,17 +169,18 @@ export function draw({ camera }) {
     n++;
   });
   send(g, n);
-  send(skin, m);
+  send(skin, m[0]);
+  send(flat, m[1]);
   sea.place();
-  sea.draw(m);
+  sea.draw(m[0] + m[1]);
   main.visible = n > 0;
   // one dot of the picture, in metres at a distance of one metre
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stones.draw({ camera, high: up, sees });
   forest.draw({ camera, high: up, sees });
   stat.squares = n;
-  stat.wet = m;
-  stat.tris = n * 2048;
+  stat.wet = m[0] + m[1];
+  stat.tris = n * 2048 + m[0] * 2048 + m[1] * 512;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }
