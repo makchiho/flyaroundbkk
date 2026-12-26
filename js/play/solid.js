@@ -325,7 +325,8 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
 }
 export const remove = drop;
 // The same small thing in many places. rows of 12 as in js/props.js: x, y, z, yaw, size in x, y, z, ...; blocks: see soup.js
-export function many(id, rows, blocks, kind = 'metal') {
+// frame: [x, z] of js/land/frame.js' O that the rows are measured from
+export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
   let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let k = 0; k < rows.length; k += 12) {
     x0 = Math.min(x0, rows[k]);
@@ -334,7 +335,7 @@ export function many(id, rows, blocks, kind = 'metal') {
     z1 = Math.max(z1, rows[k + 2]);
   }
   if (x0 > x1 || !blocks.length) return drop(id);
-  const { x: X, z: Z } = O, // the scene may be measured from elsewhere by the time they are looked at
+  const [X, Z] = frame,
     size = Math.max(x1 - x0, z1 - z0) + 0.01,
     n = Math.max(1, Math.min(16, Math.round(size / 80))),
     q = new Sorted(x0 + X, z0 + Z, size / n, n);

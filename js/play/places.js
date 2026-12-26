@@ -1,6 +1,7 @@
 // The places modelled by hand, the elevated railway and the walkways as something to stand on: every drawn shape passes by here before its
 // corners go to the graphics card (hooks.shape in js/engine.js) and is read by soup.js, a slice at a time.
 import { hooks, jobs } from '../hooks.js';
+import { O } from '../land/frame.js';
 import * as solid from './solid.js';
 import { Soup, blocks } from './soup.js';
 import { M } from '../build.js';
@@ -42,6 +43,7 @@ function shape(g, name = '', { flat = false } = {}) {
   // the shape hands its corners over when it is uploaded, which can be before its turn comes
   const soup = new Soup(P.array.slice(), g.index?.array?.slice() ?? null, kinds, names, flat);
   let gone = false;
+  const { x, z } = O; // the scene may be measured from elsewhere when its turn comes
   g.addEventListener('dispose', () => {
     gone = true;
     solid.remove(id);
@@ -58,7 +60,7 @@ function shape(g, name = '', { flat = false } = {}) {
     stat.walls += s.walls.length / 6;
     stat.floors += s.floors.length / 9;
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
-    solid.add(id, s);
+    solid.add(id, { ...s, x: x - O.x, z: z - O.z });
   };
   jobs.push({ f: work, of: null });
 }
@@ -66,7 +68,7 @@ hooks.shape.push(shape);
 // street furniture and what stands on roofs
 const numbers = new WeakMap();
 let kinds = 0;
-hooks.props.push((props, key, rows) => {
+hooks.props.push((props, key, rows, frame) => {
   if (!props.stands) return;
   let n = numbers.get(props);
   if (!n) numbers.set(props, (n = { id: 'props ' + ++kinds + ' ', blocks: null }));
@@ -77,7 +79,7 @@ hooks.props.push((props, key, rows) => {
     n.blocks = blocks(P.array, props.g.index?.array, aM?.array, READ.aM.soft);
     stat.list.push(['prop', P.count, n.blocks.length, rows.length / 12, props.range]);
   }
-  solid.many(n.id + key, rows, n.blocks);
+  solid.many(n.id + key, rows, n.blocks, frame);
 });
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
 solid.layers.push((x, z) => {

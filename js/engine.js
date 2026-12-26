@@ -16,6 +16,7 @@ import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
 import { sheetFrom } from './lightmap.js';
 import { initShadows, shadows, shadowsDirty } from './shadows.js';
+import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250,
@@ -1374,6 +1375,7 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
+  land.stream?.(eye, focus);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1406,7 +1408,7 @@ function plans() {
     });
 }
 export const idle = () =>
-  !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
+  !land.busy?.() && !busy && !upl.length && !pbusy && !jobs.length && !growing() && !asks.length && !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
@@ -1845,6 +1847,7 @@ export async function init(canvas, small) {
     { mat, add, kill, scene, shadowScene, renderer, loadTex, shadowsDirty, TFAR },
     matchMedia('(pointer:coarse)').matches,
   );
+  await land.init?.({ E: await import('./engine.js'), G });
   initShadows();
   initShafts();
   // the sky is painted as soon as the light is set, and its program is a big one: wait for it without holding up the graphics card
@@ -2214,7 +2217,7 @@ export function frame(dt, focus, dist) {
   sheetFrom(e);
   renderer.info.reset();
   stats?.tick();
-  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(e.y, dist) * 0.06));
+  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(e.y - land.at(e.x, e.z), dist) * 0.06));
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -2242,6 +2245,7 @@ export function frame(dt, focus, dist) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   ivp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
   posed(camera, false);
+  land.draw?.({ renderer, camera, focus, dist });
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
   renderer.clear();
