@@ -83,5 +83,5 @@ const paint = (e, n, side, N) => {
 };
 export const picture = async (A, B) => paint(-25500 + A * 20000, -30000 + B * 20000, 20000, 512);
 export const midPicture = async (a, b) => paint(-25500 + a * 80000, -30000 + b * 80000, 80000, 512);
-export const farPicture = async () => ({ e: -400000, n: -400000, step: 800000 / 512, ...paint(-400000, -400000, 800000, 512) });
+export const farPicture = async () => ({ e: -400000, n: -400000, step: 800000 / 512, p: paint(-400000, -400000, 800000, 512) });
 export const heights = async (A, B) => (await land(A, B)).h;
