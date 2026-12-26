@@ -42,11 +42,11 @@ export function sugarPalm(g) {
   g.solid(true);
 }
 /** a boulder about 2 m across */
-export function boulder(g) {
+export function boulder(g, colour = COPY) {
   const n = g.fine ? 9 : 5, seed = 1; // prettier-ignore
   const ring = Array.from({ length: n }, (_, i) => { const a = (-i / n) * 2 * PI, r = 1 + 0.35 * (hash(i, seed) - 0.5); return [cos(a) * r, sin(a) * r]; }); // prettier-ignore
   const L = g.fine ? [[0.9, -0.7], [1.06, 0], [0.98, 0.42], [0.7, 0.8], [0.3, 0.98], [0, 1]] : [[1, -0.7], [0.95, 0.4], [0.5, 0.9], [0, 0.95]]; // prettier-ignore
-  g.ink('rock', COPY, { q: 0.05, age: 0.4 }).loft(L, ring);
+  g.ink('rock', colour, { q: 0.05, age: 0.4 }).loft(L, ring);
 }
 /** a ridge of rock that runs from a to b and sinks into the sea; w: half its width, h: [height at a, at b], y: the level of the sea */
 export function crag(g, a, b, w, h, y, seed = 1, green = 0.35) {

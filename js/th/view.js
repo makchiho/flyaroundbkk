@@ -1,5 +1,5 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
-//   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
+//   &land=1 the real land instead of a level lawn, with the map's houses and roads for &load=700 metres round it, &h=17.2 the hour, &w=clear|haze|rain|storm
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
@@ -32,8 +32,8 @@ async function boot() {
   const { place, build } = await import(`./${name}/index.js`);
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
-  Object.assign(O, { x, z });
-  Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
+  if (!q.has('land')) Object.assign(O, { x, z });
+  Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, load: +(q.get('load') || 700), trees: 900, jobs: 60, ...(q.has('live') ? {} : { shadow: 2048 }) });
   await E.init(cv, true);
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
@@ -41,6 +41,12 @@ async function boot() {
   await weather.init({ still: true });
   people.init?.({ E, still: true });
   if (q.get('w')) weather.set(q.get('w'), 0);
+  if (q.has('land')) {
+    E.shift(x, z); // not before: Bangkok's own files are set out in its frame
+    const [X, Z] = [s.E - O.x, -s.N - O.z];
+    E.camera.position.set(X, 400, Z);
+    await bring(new THREE.Vector3(X, 0, Z)); // the models ask for the heights as they are worked out
+  }
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
   Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
@@ -96,8 +102,21 @@ function tick(dt) {
   P.update(dt, e, clock);
   E.frame(dt, target, far);
 }
+// fetches the land and what the map has on it, until nothing is missing round the eye
+async function bring(focus) {
+  let still = 0;
+  const t = performance.now(),
+    busy = () => land.busy?.() || E.stat.want || jobs.length || growing();
+  while (performance.now() - t < 45000 && still < 12) {
+    E.stream(E.camera.position, focus);
+    await wait(4);
+    still = busy() ? 0 : still + 1;
+  }
+  if (still < 12) console.log('land not complete', JSON.stringify(E.stat));
+}
 // until nothing is left to do for this view
 async function settle() {
+  if (q.has('land')) await bring(target);
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
     P.update(0.5, e, clock);
@@ -107,6 +126,7 @@ async function settle() {
     if (!jobs.length && P.idle && !growing()) break;
     await wait(2);
   }
+  for (let i = 0; i < 4; i++) P.update(1, E.camera.position, clock); // the finer models have come: let them fade in to the end
   E.shadowsDirty();
   for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
 }

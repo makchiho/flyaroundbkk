@@ -20,7 +20,10 @@ export const place = {
     [[-18, 60], [-20, 78], [-12, 95], [2, 101], [18, 100], [30, 92], [33, 80], [19, 69], [2, 62]],
     [[-13, -26], [-9, -36], [0, -39], [9, -35], [12, -26], [9, -16], [0, -12], [-10, -16]],
     [[17, -30], [44, -44], [48, -36], [21, -22]],
+    [[-150, -70], [-34, -56], [-20, -10], [-16, 60], [30, 78], [52, 96], [66, 150], [60, 215], [-40, 262], [-90, 330], [-200, 450], [-300, 460], [-300, 380], [-170, 250], [-150, 100]],
   ],
+  // the back and the western side of the cape are grass, where the map has woods: from the wall one looks over it to the sea
+  ground: [{ kind: 3, poly: [[-150, -70], [-34, -56], [-20, -10], [-16, 60], [30, 78], [52, 96], [66, 150], [60, 215], [-40, 262], [-90, 330], [-200, 450], [-300, 460], [-300, 380], [-170, 250], [-150, 100]] }],
   about:
     'The southern end of Phuket, where people gather in the evening to see the sun go down behind the islands. A path runs down through grass and sugar palms to the last rocks, and a white lighthouse looks out from the hill.',
 };
