@@ -101,8 +101,8 @@ export function roleOf(spot, now, roll) {
 
 // scene -> how likely it is at a place that suits it (0..1), and for how many hours it stays
 const SCENES = {
-  noodles: [3, (s, n) => (s.at === 'street' || s.at === 'market' ? (0.25 + 0.5 * s.town) * between(n.hour, 10, 23) : 0)],
-  alms: [1, (s, n) => (s.at === 'temple' || s.at === 'village' || s.at === 'street' ? 0.7 * between(n.hour, 5.8, 7, 0.25) : 0)],
+  noodles: [3, (s, n) => (s.at === 'street' || s.at === 'market' ? (s.at === 'market' ? 0.45 : 0.1 + 0.16 * s.town) * between(n.hour, 10, 23) : 0)],
+  alms: [1, (s, n) => (s.at === 'temple' || s.at === 'village' || s.at === 'street' ? (s.at === 'temple' ? 0.6 : 0.25) * between(n.hour, 5.8, 7, 0.25) : 0)],
   // before school and after it, over a street that cars use and that is not too wide
   crossing: [
     1,
@@ -111,8 +111,8 @@ const SCENES = {
         ? (s.at === 'school' ? 0.45 : 0.06) * (between(n.hour, 6.9, 7.9, 0.2) + between(n.hour, 15.6, 16.8, 0.2))
         : 0,
   ],
-  chess: [3, (s, n) => (s.at === 'street' || s.at === 'park' ? 0.16 * between(n.hour, 9, 20) : 0)],
-  rank: [6, (s, n) => (s.at === 'street' ? 0.3 * s.town * between(n.hour, 6, 22) : 0)],
+  chess: [3, (s, n) => (s.at === 'street' || s.at === 'park' ? 0.08 * between(n.hour, 9, 20) : 0)],
+  rank: [6, (s, n) => (s.at === 'street' ? 0.14 * s.town * between(n.hour, 6, 22) : 0)],
   gate: [
     1,
     (s, n) => (s.at === 'school' && n.weekday > 0 && n.weekday < 6 && !holiday(n) ? between(n.hour, 15.7, 16.8, 0.3) : 0),
@@ -138,7 +138,7 @@ const SCENES = {
   takraw: [2, (s, n) => (s.at === 'park' || s.at === 'site' || s.at === 'village' ? 0.25 * between(n.hour, 16.5, 19, 0.4) : 0)],
   building: [8, (s, n) => (s.at === 'site' && n.weekday > 0 ? 0.9 * between(n.hour, 8, 17, 0.3) : 0)],
   officer: [2, (s, n) => (s.at === 'junction' && s.town > 0.5 ? 0.6 * (between(n.hour, 6.5, 9) + between(n.hour, 16, 19)) : 0)],
-  musician: [2, (s, n) => ((s.at === 'street' || s.at === 'market') && s.town > 0.5 ? 0.14 * between(n.hour, 17, 23) : 0)],
+  musician: [2, (s, n) => ((s.at === 'street' || s.at === 'market') && s.town > 0.5 ? 0.05 * between(n.hour, 17, 23) : 0)],
   birds: [2, (s, n) => (s.region === 'south' && (s.at === 'village' || s.at === 'street') ? 0.3 * between(n.hour, 6.5, 10) : 0)],
   sunning: [3, (s, n) => (s.at === 'beach' && calmHere(s, n) ? 0.8 * between(n.hour, 8.5, 18) : 0)],
   surf: [3, (s, n) => (s.at === 'beach' && s.region === 'south' && !calmHere(s, n) ? 0.6 * between(n.hour, 7, 17.5) : 0)],
