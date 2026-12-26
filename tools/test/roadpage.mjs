@@ -183,7 +183,10 @@ const l = await visit('Bangkok', '5_6', [1200, 1.6, -1300]);
     const o = uses.get('order')(play.me, 2.4);
     assert(o && /baht/.test(o.en), 'something to order');
     o.go();
-    assert(told.some((q) => /^(buy|fuel|taxi)/.test(q)), 'bought');
+    assert(
+      told.some((q) => /^(buy|fuel|taxi)/.test(q)),
+      'bought',
+    );
     say(o.en, '|', o.th, '|', told.slice(0, 6).join(', '));
     play.mode = 'map';
   }
