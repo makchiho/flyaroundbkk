@@ -7,6 +7,7 @@ import numpy as np
 import pyarrow as pa
 import shapely
 
+import map_ways as ways
 from map_base import BLOCK, box_of, degrees, finished, metres, names
 from map_fetch import batches
 
@@ -16,10 +17,13 @@ LINK, ONEWAY, HIGH, DIRT, BRIDGE, TUNNEL, TRACK = 1, 2, 4, 8, 16, 32, 64
 WIDTH = {**city.WIDTH, "track": 2.8, "pedestrian": 4.5, "narrow_gauge": 4.6}
 CLASS = {**city.CLASS, "track": 6, "pedestrian": 6, "narrow_gauge": 8}
 UNPAVED = {"unpaved", "gravel", "dirt"}
-COLUMNS = "id geometry subtype class names road_surface road_flags rail_flags level_rules access_restrictions connectors routes speed_limits width_rules".split()
+COLUMNS = "id geometry subtype class names road_surface road_flags rail_flags level_rules access_restrictions connectors routes width_rules sources".split()
 AROUND = 3000  # metres beyond the block that count for the heights of its viaducts
 LONGEST = 2200  # metres of road in one piece: it is drawn with the cell its middle lies in
 LONGEST_BRIDGE = 5000
+
+# metres a lane and the two shoulders together, by class
+BY_LANES = [(3.6, 4.2), (3.5, 4.0), (3.5, 3.4), (3.3, 2.4), (3.2, 1.2), (2.9, 0.4), (2.8, 0.4)]
 
 
 def ref_of(routes):
@@ -53,13 +57,14 @@ def length_along(p):
 def pieces(t, box):
     """Lists [class, width, flags, points, level at each point or None, None, name (en, th, ref), first and last connector]."""
     get = lambda k: t[k].to_pylist() if k in t.column_names else [None] * t.num_rows
-    sub, cls, levels, road, rail, access, label, surface, routes, wide = map(
-        get, "subtype class level_rules road_flags rail_flags access_restrictions names road_surface routes width_rules".split()
+    sub, cls, levels, road, rail, access, label, surface, routes = map(
+        get, "subtype class level_rules road_flags rail_flags access_restrictions names road_surface routes".split()
     )
     c, i = shapely.get_coordinates(shapely.from_wkb(t["geometry"].to_numpy(zero_copy_only=False)), return_index=True)
     P, start = metres(c), np.searchsorted(i, np.arange(t.num_rows + 1))
     lo, hi = np.minimum.reduceat(P, start[:-1]), np.maximum.reduceat(P, start[:-1])
     near = (lo[:, 0] < box[2]) & (hi[:, 0] > box[0]) & (lo[:, 1] < box[3]) & (hi[:, 1] > box[1])
+    number, lanes, drawn = ways.of_segments(get("sources"))
     for k in np.nonzero(near)[0]:
         if sub[k] not in ("road", "rail") or cls[k] not in CLASS or (sub[k] == "rail" and cls[k] == "unknown"):
             continue
@@ -81,11 +86,14 @@ def pieces(t, box):
         one_way = any((r.get("when") or {}).get("heading") == "backward" for r in access[k] or [] if r.get("access_type") == "denied")
         head = int(link) * LINK | int(one_way) * ONEWAY | (TRACK if cls[k] == "track" else 0)
         w = WIDTH.get(cls[k], 4.6) * (0.62 if link else 1)
-        for r in wide[k] or []:
-            if r.get("value") and 0.55 < r["value"] / w < 1.8:
-                w = float(r["value"])
+        if lanes[k] and sub[k] == "road" and cls[k] != "track":
+            # so many metres a lane, and the shoulders of such a road
+            lane, edge = (3.6, 1.2) if link else BY_LANES[min(CLASS[cls[k]], 6)]
+            w = min(max(lanes[k] * lane + edge * (0.72 if one_way and not link else 1), 0.6 * w), 2.6 * w)
+        if 0.5 < drawn[k] / w < 2:
+            w = float(drawn[k])
         en, th = names(label[k]) if label[k] else ("", "")
-        name = (en, th, ref_of(routes[k]))
+        name = (en, th, number[k] or ref_of(routes[k])) if sub[k] == "road" else (en, th, "")
         # paved or not, from place to place; a track is unpaved unless the map says otherwise
         soil = [(tuple(r.get("between") or (0, 1)), r["value"] in UNPAVED) for r in surface[k] or [] if r.get("value") not in (None, "unknown")]
         marks = sorted({0.0, 1.0, *(v for q in bridge + tunnel for v in q), *(v for q, _ in soil for v in q)})

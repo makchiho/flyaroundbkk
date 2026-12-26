@@ -3,6 +3,7 @@
 everything else by land tiles of 20 km (th/places/A_B.png). python pipeline/country/map_places.py  Layout: th/FORMAT.md."""
 
 import json
+import pickle
 import re
 import sys
 from collections import Counter
@@ -13,16 +14,19 @@ import pyarrow as pa
 import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from map_base import LAND, OUT, country, metres, names, raw_table, say, square, write_json, write_png
+from map_base import LAND, OUT, WORK, country, metres, names, raw_table, say, square, write_json, write_png
 from map_fetch import EDGE, batches
 from net import packed, zigzag
 
 # Homes of the royal family, and what is named after them, are not places to go to here
 ROYAL = re.compile(
-    r"palace|royal|king |king'|queen|prince|\bh\.?r\.?h|rama ?(i|v|x|\d)|bhumibol|sirikit|sirindhorn|chulabhorn|galyani|rajjaprabha|naresuan the|monarch|"
-    r"วัง$|^วัง|พระราชวัง|พระตำหนัก|ตำหนัก|พระที่นั่ง|เฉลิมพระเกียรติ|สมเด็จ|พระบรม|ราชานุสาวรีย์|ในหลวง|พระเจ้าอยู่หัว|พระราชดำริ|ภูมิพล|สิริกิติ์|รัชชประภา|เจ้าฟ้า",
+    r"palace|royal|\bking('s)?\b|queen|princ(e|ess)\b|\bh\.?r\.?h\b|\brama ?(i|v|x)+\b|bhumibol|sirikit|sirindhorn|chulabhorn|galyani|rajjaprabha|srinagarind|vajira|ubol ?rat|monarch|"
+    r"klai ?kang|bhubing|phu ?phing|chitra?lada|vimanmek|marukh?ath|mrigad|rajabhakti|chulalongkorn|mahidol|rambhai|"
+    r"พระราชวัง|ตำหนัก|พระที่นั่ง|เฉลิมพระเกียรติ|สมเด็จพระ|พระบรม|พระบาทสมเด็จ|ราชานุสาวรีย์|ในหลวง|พระเจ้าอยู่หัว|พระราชดำริ|ภูมิพล|สิริกิติ์|สิรินธร|จุฬาภรณ์|กัลยาณิ|รัชชประภา|"
+    r"ศรีนครินทร|วชิราลงกรณ|วชิรา|อุบลรัตน์|เจ้าฟ้า|ไกลกังวล|ภูพิงค์|จิตรลดา|วิมานเมฆ|มฤคทายวัน|ราชภักดิ์|จุฬาลงกรณ์|มหิดล|รำไพพรรณี",
     re.I,
 )
+COURT = re.compile(r"^วัง|วัง$|\bwang\b", re.I)  # a palace, where the kind of place allows it: elsewhere the word means a pool in a river
 STEP = 10  # metres: the grid the borders lie on
 
 
@@ -57,10 +61,10 @@ def areas():
     geo = shapely.transform(shapely.make_valid(shapely.from_wkb([r["geometry"] for r in county])), metres)
     point = {r["id"]: metres(shapely.get_coordinates(shapely.from_wkb(r["geometry"])))[0] for r in D.to_pylist() if r["subtype"] == "county"}
     say(f"{len(P)} provinces, {len(county)} districts")
-    return P, code, county, geo, point, D
+    return P, provinces, code, county, geo, point, D
 
 
-def thai_names(county, geo, spots):
+def thai_names(county, geo, spots, provinces):
     """The map has the districts in English only. How people there write it: the name after the word for district in what the places in it are
     called, first of all its office."""
     tree = shapely.STRtree(shapely.points(spots["x"], spots["y"]))
@@ -85,7 +89,10 @@ def thai_names(county, geo, spots):
             for q, m in best[1:]:
                 if th.startswith(q) and m > n * 0.25 and len(q) > 2:
                     th, n = q, m
-        out.append([en, th])
+        if th == "เมือง":
+            th += next(v for k_, v in ((p["region"], names(p["names"])[1].removeprefix("จังหวัด")) for p in provinces) if k_ == r["region"])
+        # three districts bear the name of a member of the royal family: they stay without
+        out.append(["", ""] if en in ("Chulabhorn", "Galyani Vadhana", "Ubolratana") else [en, th])
     return out
 
 
@@ -109,7 +116,7 @@ def write_areas(P, code, county, geo, point, label):
     o = np.lexsort(([q[0] for q in label], parent))
     county, geo, parent, label = [county[i] for i in o], geo[o], parent[o], [label[i] for i in o]
     snapped = shapely.set_precision(geo, 0.5)
-    thin = shapely.coverage_simplify(snapped, 90, simplify_boundary=True)
+    thin = shapely.coverage_simplify(snapped, 150, simplify_boundary=True)
     whole = [shapely.union_all(shapely.set_precision(thin[parent == k], STEP), grid_size=STEP) for k in range(len(P))]
     data = {}
     for key, shapes in (("d", thin), ("p", whole)):
@@ -198,8 +205,6 @@ def gather():
         "museum": "museum",
         "beach": "beach",
         "waterfall": "waterfall",
-        "hotel": "hotel",
-        "resort": "hotel",
         "police_station": "police",
         "historic_site": "historic",
         "monument": "historic",
@@ -228,17 +233,39 @@ def gather():
         for i in np.nonzero(use)[0]:
             k = kinds[cat[i]]
             en, th = names(t["names"][i].as_py())
-            rows.append([k, en, th, *g[i], 0.0, float(sure[i]) - 1])
+            rows.append([k, en, th, *g[i], 0.0, float(sure[i]) - 2])
     say(f"  {len(rows):,} with those of the places theme")
     (OUT.parent / "work" / "map" / "categories.txt").write_text("\n".join(f"{n} {c}" for c, n in seen.most_common())) if (OUT.parent / "work" / "map").exists() else None
     return rows, spots
 
 
 # what to keep of each kind for the whole country: how many at most, and how near two of the same name may be
-FEW = dict(island=520, beach=520, peak=420, waterfall=520, park=170, wat=620, airport=70, station=460, pier=260, view=260, cave=170, spring=90, dam=70)
-FEW |= dict(lake=70, bay=60, cape=60, zoo=50, garden=60, museum=60, university=60, historic=60, market=60, reserve=40)
+FEW = dict(island=700, beach=700, peak=700, waterfall=800, park=170, wat=1500, airport=70, station=760, pier=360, view=400, cave=260, spring=130)
+FEW |= dict(dam=110, lake=160, bay=220, cape=110, zoo=100, garden=160, university=150, reserve=120)
 WAT = re.compile(r"^(วัด|สำนักสงฆ์|ที่พักสงฆ์|พระธาตุ|ธรรมสถาน)|\bwat\b|^phra that|temple", re.I)
 NOISE = re.compile(r"^(wpt|poi|view ?point|จุดชมวิว|beach|waterfall|น้ำตก|cave|ถ้ำ|pier|ท่าเรือ|island|เกาะ|หาด|temple|วัด|hot spring|market|ตลาด)\s*\d*$", re.I)
+
+
+# What the places theme says of itself is often wrong: these words have to be in the name
+SURE = dict(
+    wat=WAT.pattern,
+    museum=r"museum|gallery|พิพิธภัณ|หอศิลป์",
+    church=r"church|chapel|cathedral|คริสต|โบสถ์|อาสนวิหาร|วัดพระคริส|วัดแม่พระ|วัดนักบุญ",
+    shrine=r"ศาลเจ้า|โรงเจ|shrine",
+    mosque=r"มัสยิด|สุเหร่า|บาลาเซาะ|mosque|masjid",
+    hospital=r"โรงพยาบาล(?!ส่งเสริม|สัตว์|ส่่ง)|^รพ\.(?!สต)|hospital",
+    clinic=r"ส่งเสริมสุขภาพ|รพ\.?สต|อนามัย",
+    market=r"^ตลาด|^กาด|market|bazaar",
+    beach=r"หาด|อ่าว|beach|\bhat\b|\bao\b|\bbay\b",
+    waterfall=r"น้ำตก|waterfall|\bfalls\b|nam ?tok",
+    view=r"จุดชมวิว|view|^ดอย|^ผา|^ภู|^เขา|skywalk|สกายวอล์ค",
+    spring=r"น้ำพุร้อน|บ่อน้ำร้อน|hot spring",
+    cave=r"ถ้ำ|cave|\btham\b",
+    police=r"ตำรวจ|^สภ|police",
+    historic=r"^ปราสาท|^กู่|โบราณสถาน|อุทยานประวัติ|เมืองโบราณ|เมืองเก่า|^กำแพงเมือง|^ประตู|^ป้อม|ปรางค์|^prasat|historical park|ancient|fort\b|อนุสาวรีย์|monument",
+)
+SURE = {k: re.compile(v, re.I) for k, v in SURE.items()}
+ABROAD = re.compile(r"\bHSK\b|hutan|farther india|malay penin|indochin", re.I)
 
 
 def clean(rows):
@@ -250,13 +277,20 @@ def clean(rows):
         if kind in ("shop", "fuel"):
             en = th = ""  # no brands
         else:
-            if ROYAL.search(en) or ROYAL.search(th) or NOISE.match(th or en) or NOISE.match(en or th):
+            if f < -0.9:
+                if kind == "church" and SURE["shrine"].search(en + th):
+                    kind = r[0] = "shrine"
+                elif kind == "hospital" and SURE["clinic"].search(th):
+                    kind = r[0] = "clinic"
+                if kind in SURE and not (SURE[kind].search(en) or SURE[kind].search(th)):
+                    continue
+            if ABROAD.search(en) or ROYAL.search(en) or ROYAL.search(th) or kind in ("historic", "museum", "garden") and (COURT.search(en) or COURT.search(th)) or NOISE.match(th or en) or NOISE.match(en or th):
                 continue
             if kind == "wat" and not (WAT.search(en) or WAT.search(th)):
                 continue
             if kind == "wat" and th.startswith("วัด"):
                 th = re.split(r"[\s(]", th)[0] if len(re.split(r"[\s(]", th)[0]) > 4 else th
-            if max(len(en), len(th)) < 2 or len(en) > 48 or len(th) > 52:
+            if max(len(en), len(th)) < 2 or len(en) > 80 or len(th) > 70:
                 continue
         reach = order.get(kind, 250)
         k = (kind, int(x // reach), int(y // reach))
@@ -291,9 +325,13 @@ def towns(D):
 
 
 def main():
-    P, code, county, geo, point, D = areas()
-    rows, spots = gather()
-    label = thai_names(county, geo, spots)
+    P, provinces, code, county, geo, point, D = areas()
+    # what was read is kept until the work folder goes: python map_places.py --again reads it anew
+    store = WORK / "places.pkl"
+    if "--again" in sys.argv or not store.exists():
+        store.write_bytes(pickle.dumps(gather()))
+    rows, spots = pickle.loads(store.read_bytes())
+    label = thai_names(county, geo, spots, provinces)
     outline = write_areas(P, code, county, geo, point, label)
     x, y = np.array([[r[3], r[4]] for r in rows]).T
     from map_base import lonlat

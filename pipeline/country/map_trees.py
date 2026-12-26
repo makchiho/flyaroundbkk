@@ -1,5 +1,7 @@
 """Single trees of the larger towns with their height: tops of the canopy height map by Meta and WRI (about 1 m)."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import cv2
 import numpy as np
 from scipy.spatial import cKDTree
@@ -7,30 +9,31 @@ from scipy.spatial import cKDTree
 import map_space as space
 from map_base import CELL, TILE
 
+FINE = 250  # metres: the grid on which houses are counted
 RES = 2
-TOWN = 420  # buildings in a cell of 1250 m from which on its trees are counted one by one
-MOST = 2600  # trees in a cell
+TOWN = 120, 350  # houses in 1.5 square kilometres: from the first number on single trees begin to stand, from the second on all of them
+MOST = 3400  # trees in a cell
 
 
 def trees(box, D, L):
-    out = []
-    n = round((box[2] - box[0]) / CELL)
-    c, r = ((D["x"] - box[0]) / CELL).astype(int), ((D["y"] - box[1]) / CELL).astype(int)
-    many = np.bincount(np.clip(r, 0, n - 1) * n + np.clip(c, 0, n - 1), minlength=n * n).reshape(n, n) >= TOWN
-    for j in range(0, n, 4):
-        for i in range(0, n, 4):
-            part = many[j : j + 4, i : i + 4]
-            if part.sum() < 2:
-                continue
-            w, s = box[0] + i * CELL, box[1] + j * CELL
-            t = tile((w, s, w + TILE, s + TILE), D, L)
-            if t is not None:
-                k = ((t[:, 1] - s) / CELL).astype(int).clip(0, 3), ((t[:, 0] - w) / CELL).astype(int).clip(0, 3)
-                out.append(t[part[k]])
+    """Trees on what the land's cover calls town; everywhere else the engine plants by itself. They thin out with the houses, without an edge."""
+    n = round((box[2] - box[0]) / FINE)
+    count = np.histogram2d(D["y"], D["x"], n, [[box[1], box[3]], [box[0], box[2]]])[0].astype("f4")
+    # how close the houses stand, seen over some 500 m; at the edge of the block from this side only
+    blur = lambda v: cv2.GaussianBlur(v, (0, 0), 500 / FINE, borderType=cv2.BORDER_CONSTANT)
+    close = blur(count) / blur(np.ones_like(count)) * (CELL / FINE) ** 2
+    share = np.clip((close - TOWN[0]) / (TOWN[1] - TOWN[0]), 0, 1)
+    share = share * share * (3 - 2 * share)
+    at = lambda x, y: cv2.remap(share, *(((v - o) / FINE - 0.5).astype("f4")[:, None] for v, o in ((x, box[0]), (y, box[1]))), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
+    k = round(TILE / FINE)
+    todo = [(box[0] + i * FINE, box[1] + j * FINE) for j in range(0, n, k) for i in range(0, n, k) if share[j : j + k, i : i + k].max() >= 0.1]
+    # most of the time goes into waiting for the pictures: several at once
+    with ThreadPoolExecutor(6) as ex:
+        out = [t for t in ex.map(lambda q: tile((q[0], q[1], q[0] + TILE, q[1] + TILE), D, L, at), todo) if t is not None]
     return np.concatenate(out) if out else np.zeros((0, 3))
 
 
-def tile(box, D, L):
+def tile(box, D, L, share):
     tall = space.canopy(box, RES)
     if tall is None:
         return None
@@ -48,9 +51,7 @@ def tile(box, D, L):
         p = r[3]
         if p[:, 0].max() > w and p[:, 0].min() < e and p[:, 1].max() > s and p[:, 1].min() < n and not r[2] & 32:
             cv2.polylines(taken, [px(p)], False, 1, max(1, round(r[1] / RES)))
-    # what lies further than some 70 m from any building or street is forest or plantation, which the engine plants by itself
-    away = cv2.distanceTransform(1 - taken, cv2.DIST_L2, 3) * RES
-    tall = np.where((taken > 0) | (away > 45 + 45 * cv2.resize(rng.random((shape[0] // 8 + 1, shape[1] // 8 + 1), dtype="f4"), shape[::-1])), 0, tall).astype("f4")
+    tall = np.where(taken > 0, 0, tall).astype("f4")
     v = cv2.GaussianBlur(tall, (5, 5), 0.6) + rng.random(shape, dtype="f4") * 0.05
     top = (v == cv2.dilate(v, np.ones((3, 3)))) & (v > 3.2) & (v < 7.5) | (v == cv2.dilate(v, np.ones((5, 5)))) & (v >= 7.5)
     r, c = np.nonzero(top)
@@ -66,9 +67,11 @@ def tile(box, D, L):
         ok = d > np.clip(h * 0.45, 3.6, 7)
         x, y, h = x[ok], y[ok], h[ok]
     T = np.concatenate([T, np.column_stack([x, y, h * rng.uniform(1, 1.35, len(x)) + 0.8])])
-    k = np.floor((T[:, 0] - w) / CELL).astype(int) * 10 + np.floor((T[:, 1] - s) / CELL).astype(int)
-    ok = (T[:, 0] > w) & (T[:, 0] < e) & (T[:, 1] > s) & (T[:, 1] < n)
-    T, k = T[ok], k[ok]
+    T = T[(T[:, 0] > w) & (T[:, 0] < e) & (T[:, 1] > s) & (T[:, 1] < n)]
+    # in pieces: cv2 looks up no more than 32767 points at a time
+    T = np.concatenate([q[rng.random(len(q)) < share(q[:, 0], q[:, 1])] for q in np.array_split(T, len(T) // 30000 + 1)]) if len(T) else T
+    T = T[space.in_town(T[:, 0], T[:, 1])] if len(T) else T
     if not len(T):
         return None
+    k = np.floor((T[:, 0] - w) / CELL).astype(int) * 10 + np.floor((T[:, 1] - s) / CELL).astype(int)
     return T[rng.random(len(T)) < MOST / np.bincount(k)[k]]

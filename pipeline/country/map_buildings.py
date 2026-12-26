@@ -49,6 +49,23 @@ SHARE = np.array(
 )
 
 
+# What a building is used for, where the map or the ground it stands on tells (0: nobody knows)
+USE = dict(school=1, hospital=2, office=3, hotel=4, factory=5, farm=6, greenhouse=7, shop=8, home=9, fuel=10, prayer=11, temple=12, sports=13)
+USED = dict(
+    school=("school", "university", "college", "kindergarten", "library"),
+    hospital=("hospital", "clinic"),
+    office=("office", "government", "civic", "public", "fire_station", "post_office"),
+    hotel=("hotel",),
+    factory=("factory", "industrial", "warehouse", "manufacture"),
+    farm=("agricultural", "barn", "farm", "farm_auxiliary", "cowshed", "sty", "stable", "silo"),
+    greenhouse=("greenhouse", "glasshouse"),
+    shop=("retail", "commercial", "supermarket", "kiosk"),
+    prayer=("mosque", "church", "chapel", "cathedral", "synagogue", "presbytery"),
+    sports=("sports_hall", "sports_centre", "stadium", "grandstand", "pavilion"),
+)
+USED_SUB = dict(education="school", medical="hospital", civic="office", industrial="factory", agricultural="farm", commercial="shop")
+
+
 def region(lon, lat):
     """0 north, 1 north-east, 2 centre and east coast, 3 south."""
     if lat < 11.8:
@@ -344,6 +361,19 @@ def dress(B, I, J, L, land, spots):
     # a hall is as high as it is wide: its walls end at 0.55 H and the roof adds 0.62 of its width (js/shade/box.js)
     H = np.where((kind == 7) & ~mapped, np.clip(wide * 0.62 + 1.6, 4.2, 14), H)
 
+    # ---- what it is used for: first what the ground says, then what the map says of the building itself ----
+    use = np.zeros(n, int)
+    use[house] = USE["home"]
+    for name, m in (("factory", works), ("shop", inside("shop")), ("hotel", inside("hotel")), ("hospital", inside("hospital")), ("school", school), ("farm", farm)):
+        use[m & ~house] = USE[name]
+    for k, name in USED_SUB.items():
+        use[sub == k] = USE[name]
+    for name, c in USED.items():
+        use[np.isin(cls, c)] = USE[name]
+    use[glass] = USE["greenhouse"]
+    use[wat & (kind != 7)] = USE["temple"]
+    use[(kind == 7) | (cls == "") & (area < 26)] = 0
+
     # petrol stations: the wide roof next to the point
     fuel = spots.get("fuel", np.zeros((0, 2)))
     if len(fuel):
@@ -353,7 +383,7 @@ def dress(B, I, J, L, land, spots):
             m = m[(area[m] > 70) & (area[m] < 900) & (fill[m] > 0.75) & (wide[m] > 6) & ~known[m]]
             if len(m):
                 m = m[np.argmin(np.abs(np.log(area[m] / 260)))]
-                kind[m], H[m] = 8, 5.6 + rng.random() * 0.6
+                kind[m], H[m], use[m] = 8, 5.6 + rng.random() * 0.6, USE["fuel"]
 
     P = space.tone(space.picture(*lonlat(x, y)))
     rgb = colours(P, x, y, area, kind, where, rng)
@@ -365,41 +395,8 @@ def dress(B, I, J, L, land, spots):
     foot = np.clip(np.where(B["foot"] < H - 2, B["foot"], 0), 0, 63)
     say(
         f"  buildings {n:,}: heights from the map {mapped.sum():,}, floors {(counted & ~mapped).sum():,}, space {space_.sum():,}, "
-        f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; town cells {cells.sum()}"
+        f"estimated {want.sum():,}; kinds {np.bincount(kind, minlength=9).tolist()}; uses {np.bincount(use, minlength=14).tolist()}; town cells {cells.sum()}"
     )
     poly = (fill < 0.82) & (area > 130) & ~np.isin(kind, (1, 8, 7))
-    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, rgb=rgb, poly=poly, geo=B["geo"], area=area, hall=hall, fill=fill, series=series & (kind == 0))
+    return dict(x=x, y=y, l=long, w=wide, a=b[:, 4], h=H, base=foot, kind=kind, use=use, rgb=rgb, poly=poly, geo=B["geo"], area=area)
 
-
-def rows_of_houses(D, rng):
-    """A row that the map knows as one long outline becomes groups of houses, each group as high as its owner built it."""
-    m = np.nonzero(D["series"] & ~D["poly"] & (D["l"] > 15))[0]
-    if not len(m):
-        return D
-    keep = np.ones(len(D["x"]), bool)
-    keep[m] = False
-    new = {k: [] for k in ("x", "y", "l", "w", "a", "h", "base", "kind", "rgb")}
-    for i in m:
-        L, a = D["l"][i], D["a"][i]
-        unit = L / max(2, round(L / 4))
-        left, at = round(L / unit), -L / 2
-        while left > 0:
-            k = min(left, int(rng.choice((1, 2, 3, 4, 5, 6), p=(0.12, 0.2, 0.22, 0.2, 0.14, 0.12))))
-            mid = at + k * unit / 2
-            step = rng.choice((-3.3, 0, 0, 0, 3.3)) if D["h"][i] < 17 else 0
-            new["x"].append(D["x"][i] + np.cos(a) * mid)
-            new["y"].append(D["y"][i] + np.sin(a) * mid)
-            new["l"].append(k * unit)
-            new["w"].append(D["w"][i] * rng.choice((1, 1, 0.94)))
-            new["a"].append(a)
-            new["h"].append(max(D["h"][i] + step + rng.uniform(-0.2, 0.4), 4))
-            new["base"].append(0)
-            new["kind"].append(0)
-            new["rgb"].append(np.clip(D["rgb"][i] * rng.uniform(0.82, 1.15), 18, 250))
-            at += k * unit
-            left -= k
-    out = {k: np.concatenate([D[k][keep], np.array(v)]) for k, v in new.items()}
-    extra = len(new["x"])
-    out["poly"] = np.concatenate([D["poly"][keep], np.zeros(extra, bool)])
-    out["geo"] = np.concatenate([D["geo"][keep], np.full(extra, None)])
-    return out

@@ -12,9 +12,10 @@ from common import u1, u2
 from export import rgb565, zorder
 
 MOST = 230_000  # bytes a file of several tiles may have
-TYPES = dict(bx="u2", by="u2", bl="u2", bw="u2", ba="u2", bh="u2", bb="u1", bk="u1", bc="u2")
-TYPES |= dict(pr="u1", pn="u2", px="i2", py="i2", ph="u2", pk="u1", pc="u2")
+TYPES = dict(bx="u2", by="u2", bl="u2", bw="u2", ba="u2", bh="u2", bb="u1", bk="u1", bu="u1", bc="u2")
+TYPES |= dict(pr="u1", pn="u2", px="i2", py="i2", ph="u2", pk="u1", pu="u1", pc="u2")
 TYPES |= dict(rn="u2", rc="u1", rf="u1", rw="u1", rx="i2", ry="i2", rh="u1", rq="u2", tx="u2", ty="u2", th="u1")
+TYPES |= dict(sx="u2", sy="u2", sk="u1", sq="u2")
 
 
 def steps(v, scale, by):
@@ -39,8 +40,9 @@ def delta(xy):
     return np.diff(xy, axis=0, prepend=0)
 
 
-def tile_bytes(a, b, D, L, T):
-    """One tile as the bytes of a table, or None if there is nothing. D buildings, L roads, T trees, all of this tile."""
+def tile_bytes(a, b, D, L, T, S):
+    """One tile as the bytes of a table, or None if there is nothing. D buildings, L roads, T trees, S signs and
+    other points [x, y, kind, name], all of this tile."""
     x0, y0 = box_of(a, b, TILE)[:2]
     A = {k: [] for k in TYPES}
     counts, labels = [], {}
@@ -62,13 +64,13 @@ def tile_bytes(a, b, D, L, T):
             i, x, y = i[o], x[o], y[o]
             angle = np.where(D["l"][i] > 40, steps(D["a"][i] / np.pi, 65535, 32), steps(D["a"][i] / np.pi, 65535, 256))
             put(bx=x, by=y, bl=steps(D["l"][i], 50, 5), bw=steps(D["w"][i], 50, 5), ba=angle, bh=steps(D["h"][i], 20, 4))
-            put(bb=u1(D["base"][i], 4), bk=D["kind"][i], bc=rgb565(D["rgb"][i]))
+            put(bb=u1(D["base"][i], 4), bk=D["kind"][i], bu=D["use"][i], bc=rgb565(D["rgb"][i]))
             n[:3] = np.bincount(group, minlength=3).tolist()
         for q in np.nonzero((of == k) & D["poly"])[0]:
             R = outline(D["geo"][q], mx, my)
             if R:
                 xy = np.concatenate([delta(r) for r in R])
-                put(pr=len(R), pn=[len(r) for r in R], px=xy[:, 0], py=xy[:, 1], ph=u2(D["h"][q], 20), pk=D["kind"][q], pc=rgb565(D["rgb"][q]))
+                put(pr=len(R), pn=[len(r) for r in R], px=xy[:, 0], py=xy[:, 1], ph=u2(D["h"][q], 20), pk=D["kind"][q], pu=D["use"][q], pc=rgb565(D["rgb"][q]))
                 n[3] += 1
                 n[4] += len(xy)
         # the widest first, rail among the streets of class 1
@@ -86,7 +88,11 @@ def tile_bytes(a, b, D, L, T):
             o = np.argsort(zorder(x, y), kind="stable")
             put(tx=x[o], ty=y[o], th=u1(T[i[o], 2], 7) & 0xFE)
             n[7] = len(i)
-        counts.append([int(v) for v in n])
+        here = [q for q in S if cx <= q[0] < cx + CELL and cy <= q[1] < cy + CELL]
+        for x, y, what, name in here:
+            q = labels.setdefault(name, len(labels) + 1) if any(name) else 0
+            put(sx=steps((x - cx) / CELL, 65535, 4), sy=steps((y - cy) / CELL, 65535, 4), sk=what, sq=q)
+        counts.append([int(v) for v in (*n, len(here))])
     if not any(map(any, counts)):
         return None
     # i2 differences wrap round, which the reader undoes by itself
@@ -94,7 +100,7 @@ def tile_bytes(a, b, D, L, T):
     return raw_table({k: v for k, v in a.items() if v.size}, c=counts, d=1, names=["|".join(q) for q in labels])
 
 
-def tiles(I, J, D, L, T):
+def tiles(I, J, D, L, T, S):
     """{(a, b): bytes} of all tiles of a block that hold something."""
     a, b = square(D["x"], D["y"], TILE)
     for r in L:
@@ -103,14 +109,16 @@ def tiles(I, J, D, L, T):
     mid = np.array([r[5] for r in L]).reshape(-1, 2)
     ra, rb = square(mid[:, 0], mid[:, 1], TILE)
     ta, tb = square(T[:, 0], T[:, 1], TILE)
-    out = {}
+    out, at = {}, {}
+    for q in S:
+        at.setdefault(tuple(int(v) for v in square(q[0], q[1], TILE)), []).append(q)
     for i in range(I * 8, I * 8 + 8):
         for j in range(J * 8, J * 8 + 8):
             if 0 <= i < CITY[0] and 0 <= j < CITY[1]:
                 continue
             m = (a == i) & (b == j)
             d = {k: v[m] for k, v in D.items()}
-            t = tile_bytes(i, j, d, [L[q] for q in np.nonzero((ra == i) & (rb == j))[0]], T[(ta == i) & (tb == j)])
+            t = tile_bytes(i, j, d, [L[q] for q in np.nonzero((ra == i) & (rb == j))[0]], T[(ta == i) & (tb == j)], at.get((i, j), []))
             if t:
                 out[i, j] = t
     return out
@@ -207,7 +215,7 @@ def places(t, a, b):
     nb, np_, nr, nt = c[:, :3].sum(1), c[:, 3], c[:, 5], c[:, 7]
     of = np.repeat(np.arange(16), nb)
     B = dict(x=ox[of] + t["bx"] / 65535 * CELL, y=oy[of] + t["by"] / 65535 * CELL, l=t["bl"] / 50, w=t["bw"] / 50, a=t["ba"] / 65535 * np.pi, h=t["bh"] / 20)
-    B |= dict(base=t["bb"] / 4, kind=t["bk"], rgb=np.column_stack([(t["bc"] >> 11) * 8 + 4, (t["bc"] >> 5 & 63) * 4 + 2, (t["bc"] & 31) * 8 + 4]))
+    B |= dict(base=t["bb"] / 4, kind=t["bk"], use=t["bu"] if len(t["bu"]) else t["bk"] * 0, rgb=np.column_stack([(t["bc"] >> 11) * 8 + 4, (t["bc"] >> 5 & 63) * 4 + 2, (t["bc"] & 31) * 8 + 4]))
     P, ring, at = [], 0, 0
     for i, k in enumerate(np.repeat(np.arange(16), np_)):
         R = []
@@ -223,7 +231,7 @@ def places(t, a, b):
         p = np.column_stack([ox[k] + CELL / 2 + t["rx"][at : at + m] / 10, oy[k] + CELL / 2 + t["ry"][at : at + m] / 10])
         h = t["rh"][up : up + m] / 4 if f & 4 else None
         up += m if f & 4 else 0
-        q = int(t["rq"][i])
+        q = int(t["rq"][i]) if len(t["rq"]) else 0
         L.append((int(t["rc"][i]), t["rw"][i] / 10, f, p, h, t["names"][q - 1].split("|") if q else ["", "", ""]))
         at += m
     of = np.repeat(np.arange(16), nt)

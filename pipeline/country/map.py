@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_base as base
 from map_base import BLOCK, OUT, WORK, box_of, country, degrees, lonlat, metres, say, square, write_json
 
-VERSION = 1
+VERSION = 3
 CREDITS = [
     "Buildings, roads and places: © OpenStreetMap contributors, Microsoft, Google, Overture Maps Foundation (ODbL)",
     "Building heights: Google Open Buildings 2.5D Temporal (CC BY 4.0)",
@@ -46,6 +46,33 @@ def blocks():
     return out
 
 
+# Cities and places people want to see first, then the rest, the most built-up first
+FIRST = [
+    (98.985, 18.788), (98.39, 7.89), (98.30, 8.05), (100.88, 12.93), (100.35, 13.45), (100.95, 13.6), (100.57, 14.35), (100.1, 13.8), (98.44, 19.36), (98.25, 19.56),
+    (99.83, 19.91), (100.06, 9.51), (98.91, 8.05), (98.77, 7.74), (98.55, 8.27), (99.95, 12.57), (102.09, 14.97), (101.35, 14.53), (102.83, 16.43), (102.79, 17.41),
+    (104.86, 15.23), (100.47, 7.01), (99.53, 14.02), (99.70, 17.02), (100.26, 16.82), (102.31, 12.06), (99.96, 8.43), (103.1, 14.99), (99.0, 9.95), (100.61, 7.2),
+]  # fmt: skip
+
+
+def ordered(todo):
+    x, y = metres(np.array(FIRST)).T
+    first = {q: k for k, q in reversed(list(enumerate(zip(*(v.tolist() for v in square(x, y, BLOCK))))))}
+    many = {}
+    f = WORK / "blocks.json"  # houses in each block, from the list of what the big files hold
+    if not f.exists():
+        from map_fetch import counted
+
+        write_json(f, {f"{i}_{j}": counted("buildings", "building", degrees(box_of(i, j, BLOCK))) for i, j in blocks()})
+    many = json.loads(f.read_text())
+    return sorted(todo, key=lambda q: (first.get(q, len(FIRST)), -many.get(f"{q[0]}_{q[1]}", 0)))
+
+
+def done(q):
+    """Whether a block was finished by this version of the program."""
+    f = DONE / f"{q[0]}_{q[1]}.json"
+    return f.exists() and json.loads(f.read_text())["version"] == VERSION
+
+
 def inside(x, y):
     """Which points lie in Thailand, or within some 300 m of it: a border town keeps the houses on the river bank."""
     if not len(x):
@@ -60,7 +87,8 @@ def land_of(box):
     from map_fetch import batches
 
     w, s, e, n = degrees(box, 300)
-    want = {"religious": "temple", "school": "school", "college": "school", "university": "school", "industrial": "industrial", "greenhouse_horticulture": "greenhouse"}
+    want = {"religious": "temple", "school": "school", "college": "school", "university": "school", "kindergarten": "school", "industrial": "industrial"}
+    want |= {"greenhouse_horticulture": "greenhouse", "hospital": "hospital", "clinic": "hospital", "resort": "hotel", "retail": "shop", "commercial": "shop"}
     land, spots = {k: [] for k in set(want.values())}, {"temple": [], "fuel": []}
     for t in batches("base", "land_use", (w - 0.1, s - 0.1, e, n), ["names", "class", "geometry"]):
         for c, g in zip(t["class"].to_pylist(), t["geometry"].to_pylist()):
@@ -87,6 +115,7 @@ def block(I, J):
     import map_buildings as houses
     import map_far as far
     import map_roads as roads
+    import map_signs as signs
     import map_tiles as tiles
     import map_trees as trees
 
@@ -104,24 +133,25 @@ def block(I, J):
     t2 = time.time()
     if B is not None and len(B["area"]):
         land, spots = land_of(box)
-        D = houses.rows_of_houses(houses.dress(B, I, J, L, land, spots), np.random.default_rng(I * 1000 + J + 100000))
+        D = houses.dress(B, I, J, L, land, spots)
     else:
-        D = {k: np.zeros(0) for k in ("x", "y", "l", "w", "a", "h", "base")} | {"kind": np.zeros(0, int), "rgb": np.zeros((0, 3)), "poly": np.zeros(0, bool), "geo": np.zeros(0, object)}
+        D = {k: np.zeros(0) for k in ("x", "y", "l", "w", "a", "h", "base")} | {"kind": np.zeros(0, int), "use": np.zeros(0, int), "rgb": np.zeros((0, 3)), "poly": np.zeros(0, bool), "geo": np.zeros(0, object)}
     t3 = time.time()
     T = trees.trees(box, D, L)
     far.keep(I, J, D, L)
     t4 = time.time()
-    found = tiles.tiles(I, J, D, L, T)
+    S = [q for q in signs.signs(box, L) if inside(*np.array([q[:2]]).T)[0]]
+    found = tiles.tiles(I, J, D, L, T, S)
     state = {}
     for A in (I * 2, I * 2 + 1):
         for K in (J * 2, J * 2 + 1):
             q = tiles.pack(A, K, found)
             if q:
                 state[f"{A}_{K}"] = q
-    state = {"version": VERSION, "land": state, "buildings": len(D["x"]), "roads": len(L), "trees": len(T)}
+    state = {"version": VERSION, "land": state, "buildings": len(D["x"]), "roads": len(L), "trees": len(T), "points": len(S)}
     write_json(DONE / f"{I}_{J}.json", state)
     mb = sum(q[2] for q in state["land"].values()) / 1e6
-    say(f"block {I}_{J}: {len(D['x']):,} buildings, {len(L):,} roads, {len(T):,} trees, {mb:.2f} MB; roads {t1 - t:.0f} s, outlines {t2 - t1:.0f}, heights and kinds {t3 - t2:.0f}, trees {t4 - t3:.0f}, tiles {time.time() - t4:.0f}")
+    say(f"block {I}_{J}: {len(D['x']):,} buildings, {len(L):,} roads, {len(T):,} trees, {len(S):,} points, {mb:.2f} MB; roads {t1 - t:.0f} s, outlines {t2 - t1:.0f}, heights and kinds {t3 - t2:.0f}, trees {t4 - t3:.0f}, tiles {time.time() - t4:.0f}")
 
 
 def index():
@@ -160,13 +190,15 @@ def main():
     if not a.index:
         todo = [tuple(map(int, k.split("_"))) for k in a.blocks.split(",")] if a.blocks else blocks()
         if not a.again:
-            todo = [q for q in todo if not (DONE / f"{q[0]}_{q[1]}.json").exists()]
+            todo = [q for q in todo if not done(q)]
+        if not a.blocks:
+            todo = ordered(todo)
         say(f"{len(todo)} blocks to do")
         with ProcessPoolExecutor(a.jobs, max_tasks_per_child=12) as ex:
             for k, (q, err) in enumerate(ex.map(one, todo)):
                 if err:
                     say(f"block {q[0]}_{q[1]} failed:\n{err}")
-                if k % 10 == 9:
+                if k % 10 == 9 or k < 12:
                     index()
     index()
 
