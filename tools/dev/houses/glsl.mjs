@@ -41,6 +41,21 @@ const list = {
   'poly.vert': V + POLY_VS,
   'far.frag': F + COMMON + FACADE + 'void main(){gl_FragColor=vec4(building(),1.);}',
 };
+// for tools/windows-shaders/run.sh: SHADERS=$THAI/work/houses-glsl/win
+if (globalThis.FORCE_WIN) {
+  folder(D + 'win', { recursive: true });
+  const pairs = {
+    near: ['near.vert', 'near.frag'],
+    fade: ['near.vert', 'fade.frag'],
+    shadow: ['near.vert', 'shadow.frag'],
+    far: ['box.vert', 'far.frag'],
+  };
+  for (const [n, [v, f]] of Object.entries(pairs)) {
+    writeFileSync(D + `win/${n}.v`, list[v]);
+    writeFileSync(D + `win/${n}.f`, list[f]);
+  }
+  writeFileSync(D + 'win/names.txt', Object.keys(pairs).join('\n') + '\n');
+}
 let bad = 0;
 for (const [n, s] of Object.entries(list)) {
   writeFileSync(D + n, s);

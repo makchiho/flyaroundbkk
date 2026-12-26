@@ -187,12 +187,12 @@ void main() {
     // squares of leaf laid one over the other by hand, none quite level; where they have gone the red lacquer shows
     vec2 f = vW / .052 + (n4.rg - .5) * .5, k = h22(mod(floor(f), 512.)), e = abs(fract(f) - .5);
     float near = 1. - smoothstep(.004, .016, px), lap = smoothstep(.44, .5, max(e.x, e.y)) * near;
-    slope += (k - .5) * .13 * near + (n4.gb - .5) * .10;
-    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - (.16 * k.x + .10 * lap) * near);
+    slope += (k - .5) * (id == ${M.gold} ? .13 : .01) * near + (n4.gb - .5) * (id == ${M.gold} ? .10 : .05); // smooth work was burnished: its leaves hardly show
+    alb = own ? alb : gilt * (vC.rgb * .3 + .7) * (1. - ((id == ${M.gold} ? .16 : .07) * k.x + .10 * lap) * near);
     float worn = smoothstep(1.02 - age * .42, 1.06 - age * .40, n2.r * .55 + n4.g * .30 + n1.b * .22 + lap * .05) * D.x * 2.5;
     alb = mix(alb, vec3(.17, .030, .016), worn);
     me *= own ? .25 : 1. - worn;
-    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * .10 * near;
+    ro += worn * .3 + .14 * age + (n2.g - .5) * .16 + (k.y - .5) * (id == ${M.gold} ? .10 : .012) * near;
   }
   if (IS(${KIND.tile}.)) {
     if (id == ${M.tile}) {
@@ -371,7 +371,12 @@ void main() {
     glow = vec3(1., .60, .26) * on * (.10 + .34 * exp(-2.2 * abs(vE.z / max(vE.z + vE.w, .1) - .62)) * (.6 + .8 * n1.g)) * mix(1., .55, cu);
     alb *= .35;
   }
-  if (IS(${KIND.lamp}.)) { glow = vC.rgb * (vX.x > .5 ? 3.4 : 4.2 * dusk + .12); alb *= .7; }
+  if (IS(${KIND.lamp}.)) {
+    // brightest where one looks straight at the flame behind the shade, and redder towards its rim
+    float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
+    glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1);
+    alb *= .7;
+  }
   if (IS(${KIND.neon}.)) {
     float b = vX.y < .02 ? 1. : step(.25, fract(uTime * (.4 + vX.y) + seed + vW.x * .2));
     glow = vC.rgb * (.25 + 3.2 * dusk) * b;
@@ -414,7 +419,7 @@ void main() {
     float s = exp2(ceil(log2(max(px * 2.2, .022))));
     vec2 k = h22(mod(floor(vW / s), 509.)) - .5;
     vec3 M = normalize(Nw + (k.x * normalize(cross(Nw, vec3(.01, 1., .02))) + k.y * vec3(0., 1., 0.)) * (IS(${KIND.gold}.) ? .5 : 1.1));
-    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw);
+    c += uSunCol * smoothstep(.994, .9995, dot(M, normalize(V + uSun))) * max(dot(Nw, uSun), 0.) * alb * me * 9. * shadow(vP, Nw) * (id == ${M.gilt} ? smoothstep(.01, .04, px) : 1.); // near by, smooth gold has no panes
   }
 #endif
   vec3 side = turn * N;

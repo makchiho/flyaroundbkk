@@ -105,6 +105,15 @@ export const look = (kind, no) => {
   const L = AIRCRAFT[PLANES[kind].model].look;
   return [livery[L[((no % L.length) + L.length) % L.length]], (((no * 0.6180339) % 1) + 1) % 1];
 };
+/** the aeroplanes within r metres of a point: f(airport, number, place), h above the sea; those that sleep at their gates are left out */
+export function passing(E0, N0, r, t, f) {
+  for (const a of fields) {
+    if (!a.ready || Math.hypot(E0 - a.E, N0 - a.N) > NEAR) continue;
+    for (let no = a.first(t); no >= a.last(t); no--)
+      if (a.where(no, t, w) && (w.stage !== 'stand' || w.run > 0.05) && Math.hypot(w.E - E0, w.N - N0) < r)
+        f(a, no, { ...w, h: a.top(w.E, w.N) + w.h });
+  }
+}
 export function update(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
