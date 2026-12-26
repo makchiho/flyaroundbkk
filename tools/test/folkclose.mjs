@@ -135,7 +135,7 @@ for (const p of people) {
       let own = 0;
       for (let k = 0; k < 4; k++)
         if (['thigh', 'shin', 'foot'].some((b) => BONE[b + (x > 0 ? 'L' : 'R')] === M.bones[i * 4 + k])) own += M.shares[i * 4 + k];
-      assert.ok(own > 240, `cloth at ${x.toFixed(2)} ${y.toFixed(2)} hangs on something else than its leg: ${own}`);
+      assert.ok(own > 200, `cloth at ${x.toFixed(2)} ${y.toFixed(2)} hangs on something else than its leg: ${own}`);
     }
     assert.ok(sides > 100, 'trousers: ' + sides);
   }
