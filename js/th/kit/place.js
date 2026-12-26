@@ -65,10 +65,14 @@ export class Place {
     this.settle();
   }
   // ---- where ----
+  // height of the zero of the place: said by the place itself (over the sea, say), or else the land at its origin
+  zero() {
+    return this.flat ? 0 : (this.spec.level ?? land.at(...this.at));
+  }
   settle() {
     const [x, z] = toScene(this.site.E, this.site.N);
     this.at = [x, z];
-    this.y0 = this.flat ? 0 : land.at(x, z);
+    this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
     jobsOf.set(this.id, [[x, -z]]);
   }

@@ -10,8 +10,9 @@ export const place = {
   reach: 1500,                 // metres at which it is set up (its simplest model shows from there)
   pads: [{ x: 0, z: 0, r: 30, y: 0, soft: 10 }, { poly: [[-60, -40], [60, -40], [60, 80], [-60, 80]], y: 0 }],
                                // ground made level at y metres over the origin. Later ones win. Always one at the origin with y 0
+  level: 1.5,                  // only for places on a shore or in the sea: metres above the sea of the zero of the place. Else it is the land at the origin
   clear: [[[-70, -50], [70, -50], [70, 90], [-70, 90]]],   // outlines in which the map's own houses, trees (and with {poly, roads: true} roads) give way
-  replaces: [],                // names of landmarks of the map it stands in for
+  replaces: [],                // only for places in Bangkok: names of the simple landmarks there that it stands in for
   about: 'One or two sentences for the card in the game.',
 };
 ```
