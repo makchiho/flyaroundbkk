@@ -382,7 +382,11 @@ export function skyStep(dt) {
     calm = 0;
   }
   calm += dt;
-  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(here.high / 1000 - front.high) * 4;
+  // The light and the picture of the sky are worked out for one height of the eye (uEye). Without following it the picture could never catch up
+  // with an eye that has climbed, and would be painted anew, and the antialiasing begun again, in every frame
+  const up = Math.max(0, here.high) / 1000;
+  if (Math.abs(up - sky.uEye.value) > (dt ? 0.05 : 0.01)) relight();
+  const flown = front.from.distanceTo(new V2(here.E / 1000, -here.N / 1000)) + Math.abs(up - front.high) * 4;
   if (flown > (dt ? 4 : 0.05) || (stale && !dt)) skyDirty(); // a leap across town, or a still, which wants it all now
   if (mixT < 1) {
     mixT = Math.min(1, mixT + dt / mixLen);

@@ -111,6 +111,7 @@ precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
 uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix;
+uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
@@ -131,7 +132,7 @@ void main() {
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
   vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
+  if (gl_FrontFacing == uTurned > .5) N = -N;
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
   // ---- where on the pattern ----
   vec2 uv = vW;
@@ -279,8 +280,11 @@ void main() {
   gWet = (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
+    if (uRefl < -.5) discard; // not in its own mirror
     vec2 w = vL.xz;
-    vec2 s = (ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10;
+    // p: how still it lies. A breath of wind ruffles it in patches and leaves the rest like glass
+    float still = 1. - vX.x * (1. - .55 * smoothstep(.50, .66, ns(w * .013 + uTime * .0021).g));
+    vec2 s = ((ns(w * .11 + uTime * .010).rg - .5) * .10 + (ns(w.yx * .43 - uTime * .021).rg - .5) * .10) * still;
     s += uRain > .001 ? ripple(w) * .12 * (1. - smoothstep(8., 30., dist)) : vec2(0.);
     Nw = normalize(vec3(s.x, 1., s.y));
     vec3 V = normalize(uCam - vP);
