@@ -10,6 +10,7 @@ sources with terms of their own. The strictest one decides:
 | `t*.png`, `hero*.json`, `temples.json`, `places.json`, `river.json`, `major.png`, `water.png`, `watercut.png`, `sky.png`: buildings, roads, water, places | [Overture Maps](https://overturemaps.org), © OpenStreetMap contributors, with footprints by Google and Microsoft | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | building heights inside `t*.png` | Google Open Buildings 2.5D Temporal | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | tree heights inside `t*.png` | Canopy height map by Meta and the World Resources Institute | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `th/soil.webp`, `th/soils.webp`: sand, earth, leaves and rock underfoot | sixteen photographs from [Poly Haven](https://polyhaven.com/textures), named in `tools/soil.py`, which packs them | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain |
 | `trees2.webp`: leaves | drawn by `tools/leaves.py` | MIT, like the code |
 
 Want to use it commercially? Leave the Maxar pictures out: build a city with `pipeline/`, which only uses them when asked to (`--photos`).

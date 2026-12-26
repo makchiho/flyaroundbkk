@@ -54,7 +54,7 @@ export function beams(trees, small) {
   g.instanceCount = J.length / 4;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(1180, 0, 1560), 700);
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // prettier-ignore
-  o = E.add(g, E.mat(VS, COMMON + FS, { uHaze: haze }, { side: 2, ...add }), null, 6, 'lumphini sunbeams').a;
+  o = E.stay(g, E.mat(VS, COMMON + FS, { uHaze: haze }, { side: 2, ...add }), null, 6, 'lumphini sunbeams').a;
   o.frustumCulled = false;
   o.visible = false;
 }
