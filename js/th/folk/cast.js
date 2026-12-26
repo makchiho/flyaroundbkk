@@ -42,13 +42,15 @@ export function whoIs(row, at, seed, role = null, region = 'central') {
 
 // role -> the look of js/traffic/wardrobe.js that comes nearest, seen from afar
 const LOOK = {
-  office: 'office', campus: 'campus', school: 'school', market: 'market', cook: 'market', monk: 'monk', win: 'rider', rider: 'rider', tourist: 'tourist',
+  office: 'office', campus: 'campus', school: 'school', market: 'market', cook: 'market', monk: 'monk', win: 'rider', warden: 'rider', rider: 'rider', tourist: 'tourist',
   runner: 'sport', football: 'sport', keeper: 'elder', chess: 'elder', giver: 'elder', guard: 'office', police: 'office', staff: 'office', flower: 'market',
   farmer: 'market', fisher: 'casual', hill: 'elder', surfer: 'sport', beach: 'casual', dancer: 'silk', weaver: 'elder',
 }; // prettier-ignore
 // What a role puts on that no passer-by would: changes to the shapes and colours of the look above. [he, she] where they differ.
 const cloth = (r, list) => parseInt(list.split(' ')[Math.floor(r() * list.split(' ').length)], 16);
 const COSTUME = {
+  // a volunteer at a school crossing: a lime vest and a cap
+  warden: () => ({ trunk: 'jacket', arm: 'jacket', collar: 0, gear: 0, hat: 'cap', foot: 'leather', top: 0xb8d422, low: 0x23262e, cap: 0x23355a, patLow: 0, wear: 0 }),
   // the orange vest of the motorbike taxis
   win: (r) => ({ trunk: 'jacket', arm: 'jacket', collar: 0, top: cloth(r, 'e8641a f07018 dc5a1e') }),
   // a khaki brown uniform, close-cut, and a cap

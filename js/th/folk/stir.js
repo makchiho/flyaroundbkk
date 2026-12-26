@@ -37,7 +37,7 @@ export class Stir {
     const o = [],
       act = p.act;
     if (p.seat && !SEATED.has(p.base) && !SEATED.has(act)) o.push('sit');
-    if (p.base && !(act && FIXED.has(act)) && act !== 'startle') o.push(p.base);
+    if (p.base && !(act && FIXED.has(act)) && act !== 'startle' && act !== 'bumped') o.push(p.base);
     const wet = wx === 'rain' || wx === 'storm';
     if (wet && !p.dry) {
       if (p.brolly) o.push('brolly');
