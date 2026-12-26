@@ -30,6 +30,12 @@ export function geometry(g, box = g.bounds()) {
   q.boundingBox = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)), new THREE.Vector3(...box.slice(3)));
   return E.frugal(q);
 }
+// a row of copies() as the shader takes it
+const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
+  const s = typeof size === 'number' ? [size, size, size] : size,
+    k = colour === undefined ? [1, 1, 1] : [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map((q) => q / 255);
+  return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
+};
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
 export class Place {
   constructor(spec, { flat = false } = {}) {
@@ -41,6 +47,7 @@ export class Place {
     this.parts = [];
     this.sets = [];
     this.movers = [];
+    this.ticks = [];
     this.rows = { lamps: [], trees: [], people: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
@@ -101,8 +108,19 @@ export class Place {
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
     const c = { name, near: 60, close: 0, far: 900, solid: false, ...o, model, rows: [...rows], lists: [], at: null };
+    // changes one of them while the place stands; all that changed is written once, at the next picture
+    c.set = (i, row) => {
+      c.rows[i] = row;
+      if (!c.a) return;
+      c.a[i] = copyOf(row, i);
+      c.at = null;
+    };
     this.sets.push(c);
     return c;
+  }
+  /** f(dt, eye, time) before every picture while the place stands; eye: { x, y, z } in metres of the place */
+  tick(f) {
+    this.ticks.push(f);
   }
   /** something that moves by itself: move(o, t, dt) sets o.position and o.rotation (a THREE.Object3D). o: at: [x, y, z], far: metres at which it is left out */
   moves(name, o, model, move) {
@@ -411,11 +429,7 @@ export class Place {
   }
   // ---- copies ----
   cast(c) {
-    c.a = c.rows.map(([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
-      const s = typeof size === 'number' ? [size, size, size] : size,
-        k = colour === undefined ? [1, 1, 1] : [(colour >> 16) & 255, (colour >> 8) & 255, colour & 255].map((q) => q / 255);
-      return { p: [x, y, z], big: max(...s), v: [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age] };
-    });
+    c.a = c.rows.map(copyOf);
     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
     c.own = {
@@ -536,6 +550,7 @@ export class Place {
         // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
+    for (const f of this.ticks) f(dt, { x, y, z }, time);
     for (const c of this.sets) {
       if (!c.a) continue;
       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
