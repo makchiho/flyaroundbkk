@@ -52,7 +52,6 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
-uniform vec4 uOld;  // Bangkok's old ground: west, north, east, south in the scene
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
@@ -74,7 +73,12 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
   return mix(soilTex(l, P.xy, s, gx.xy, gy.xy), soilTex(l, P.zy, s, gx.zy, gy.zy), k);
 }
 void main() {
-  if (vP.x > uOld.x && vP.x < uOld.z && vP.z > uOld.y && vP.z < uOld.w) discard;
+  if (oldSide(vP.xz)) discard;
+  vec2 rim = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  if (min(rim.x, rim.y) > 0.) {
+    float wet = groundKind(vP.xz);
+    if (vP.y < -.2 || wet == 9. || wet == 24.) discard;  // a river of Bangkok's, which this would cover
+  }
   vec2 gx = dFdx(vQ), gy = dFdy(vQ);
   vec3 sx = dFdx(vP), sy = dFdy(vP);
   float d = length(uCam - vP), px = max(length(gx), length(gy));
@@ -222,7 +226,18 @@ void main() {
   }
   vec2 level = landW(vP.xz);
   float depth = level.y - vP.y;
-  if (depth > 0.) {
+  bool river = near <= 0. && (k == 24. || (k == 9. && level.y < -400.));
+  if (river) {
+    // a lake or river too far away for a skin of its own, and from afar the bed of every river, which would
+    // shine green through the last metres of a skin: in the skin's colour, by the picture from space
+    N = vec3(0., 1., 0.);
+    if (k == 24.) {
+      float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
+      a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
+    } else a *= .8;
+    rough = .22;
+    f0 = .02;
+  } else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
     if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
@@ -231,12 +246,6 @@ void main() {
     rough = 1.;
     f0 = 0.;
     H *= .5;
-  } else if ((k == 24. || k == 9.) && near <= 0. && level.y < -400.) {
-    // a lake or river too far away for a skin of its own
-    N = vec3(0., 1., 0.);
-    a *= .8;
-    rough = .22;
-    f0 = .02;
   }
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);

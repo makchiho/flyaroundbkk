@@ -2,8 +2,9 @@
 // js/engine.js asks here every frame; the tiles themselves are unpacked by js/worker.js.
 import { CITY } from './city.js';
 import { EDGE } from './place.js';
+import { own } from './border.js';
 import { list } from './horizon.js';
-const { x: WEST, y: SOUTH, nx, ny } = CITY.grid, // country metres of the corner of square 0, 0, and how many squares are Bangkok's
+const { x: WEST, y: SOUTH } = CITY.grid, // country metres of the corner of square 0, 0
   SIDE = 5000;
 let map = null;
 export const country = { on: false };
@@ -28,8 +29,7 @@ export async function begin() {
 export const HALF = 3200;
 export const wanted = (d, R) => d < R + HALF;
 export const past = (d, R) => d - HALF > R * 1.12 + 1000;
-/** a square of Bangkok's own, whose tiles are the files data/t*.png */
-export const own = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny;
+export { own }; // a square of Bangkok's own, whose tiles are the files data/t*.png
 export const has = (a, b) => !!map && !own(a, b) && map.has(a, b);
 /** the squares of the country whose middle is within reach of a place in country metres: calls f(key, metres to the middle) */
 export function around(E, N, reach, f) {
