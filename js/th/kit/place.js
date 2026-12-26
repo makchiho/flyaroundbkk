@@ -11,6 +11,7 @@ import { plant, uproot } from '../../trees.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
+import { dayOf } from '../../sky/almanac.js';
 import { ATTR } from './mesh.js';
 import { CHUNKS, materials } from './shade.js';
 import { Lettering } from './lettering.js';
@@ -128,6 +129,26 @@ export class Place {
   /** f(dt, eye, time) before every picture while the place stands; eye: { x, y, z } in metres of the place */
   tick(f) {
     this.ticks.push(f);
+  }
+  /** light of the low sun through a row of doorways: o: x, w, y, h of the opening, z0, z1 its ends, stops: [[z, top]] what stands in the way, r: metres round it */
+  sunway(o) {
+    const { c, s } = this.site,
+      turn = Math.atan2(s, c);
+    this.tick((dt, e) => {
+      if (hypot(e.x - o.x, max(o.z0 - e.z, 0, e.z - o.z1)) < (o.r ?? 60)) E.sunbeam(o, [this.at[0], this.y0, this.at[1]], turn, e);
+    });
+  }
+  /** the sun and the moon of one day of the year for whoever is within r metres: morning and evening, each [month, day] */
+  sundays(morning, evening, r) {
+    const [a, b] = [morning, evening].map(([m, d]) => dayOf(2026, m, d)),
+      f = (h) => (h < 3 ? b : Math.round(a + (b - a) * min(1, max(0, (h - 9) / 6)))); // from one to the other through the middle of the day
+    this.date = f;
+    this.tick((dt, e) => {
+      const near = hypot(e.x, e.z) < r * (this.dated ? 1.2 : 1);
+      if (near === !!this.dated) return;
+      this.dated = near;
+      E.dateHere(near ? f : null);
+    });
   }
   /** something that moves by itself: move(o, t, dt) sets o.position and o.rotation (a THREE.Object3D). o: at: [x, y, z], far: metres at which it is left out */
   moves(name, o, model, move) {
@@ -649,6 +670,7 @@ export class Place {
   }
   end() {
     this.state = 'gone';
+    if (this.dated) E.dateHere(null);
     for (const m of [...this.meshes]) {
       m.geometry.dispose();
       this.gone(m);

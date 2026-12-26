@@ -32,6 +32,9 @@ export function build(P) {
   for (let i = 0; i < 35; i++)
     for (const q of [-1, 1]) posts.push([q * 4.55, AVENUE, 162 + i * 4.45, q * 90, 1, undefined, ((i * 7 + q) % 5) * 0.05]);
   P.copies('posts', { near: 60, close: 14, far: 700, solid: true }, post, posts);
+  // the wonder of the place: on the days of these two dates the sun rises, and sets, exactly in line with all doors
+  P.sundays([4, 4], [3, 5], 1500);
+  P.sunway({ x: 0, w: 1.05, y: F, h: 2.1, z0: -29.3, z1: 38.9, stops: [[13, F + 1.26], [0, F + 1.53]] }); // prettier-ignore
   life(P);
 }
 // ---------------------------------------------------------------- the tower ----

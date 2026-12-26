@@ -4,6 +4,7 @@
 // Clouds lie at real heights above the sea: the painter knows how high it stands (uEye).
 import { CITY } from '../city.js';
 import { SKYUV, COMMON, LAMPMAP, WIN } from './common.js';
+import { BEAM_GLSL } from './beam.js';
 const CLOUDSH = COMMON.match(/float cloudSh[\s\S]*?\n}/)[0]; // cloud shade, exactly as the ground sees it
 // the middle of town in the sky's kilometres, east and south
 const MIDDLE = (CITY.middle || [0, 0]).map((v, i) => ((i ? -v : v) / 1000).toFixed(3)).join(', ');
@@ -774,6 +775,7 @@ uniform vec3 uShaftC;
 uniform sampler2D tMist;  // fog in the valleys and cloud on the hills (mist.js): its light, and in alpha what is seen through it
 uniform float uMisty;
 ${SKYUV}
+${BEAM_GLSL}
 float Z(vec2 u) {
   float z = textureLod(tD, u, 0.).r;
   return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x));
@@ -938,6 +940,7 @@ void main() {
     c = heavens(D) + c * exp(-900. * (uHaz.x + uHaz.y * .3));
     c = between(c, D, 90000., pan(skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb, 0.);
     if (uNight > .02 && D.y < .5) c += streets(aerial(60000.));
+    if (uBeamC.x > 0.) c += beamLight(uCam - uBeamAt.xyz, D, 9000., dot(D, uSun));
     gl_FragColor = vec4(max(c, 0.), 1.);
     return;
   }
@@ -981,6 +984,7 @@ void main() {
     c = mix(c, uNear * 1.3 + H * .25 + uSunCol * (.05 + .35 * pow(mu, 5.)) * sh.x, uSteam * (1. - exp(-dep * .035 * smoothstep(.42, .72, n))));
   }
   c = between(c, D, d, H, 1. - sh.x);
+  if (uBeamC.x > 0.) c += beamLight(uCam - uBeamAt.xyz, D, d, dot(D, uSun));
   gl_FragColor = vec4(max(c, 0.), 1.);
 }
 `;
