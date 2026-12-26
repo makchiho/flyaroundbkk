@@ -179,7 +179,7 @@ export function build(P) {
   });
   // ---- the summit ----
   P.part('top', { near: 200 }, (g) => {
-    const y = 9.6;
+    const y = 1.8;
     P.paving(g, [[73, -58], [73, -46], [88, -46], [88, -58]], { mat: 'gravel', colour: 0x8a7a64, lift: 0.05 }); // prettier-ignore
     // the sign everybody wants to stand beside
     g.push().move(80.5, y, -56.4);
@@ -201,16 +201,16 @@ export function build(P) {
   // ---- houses by the road ----
   P.part('houses', { near: 180 }, (g) => {
     g.at(1.6, 0, 6.4, 45, 1, (g) => cabin(g, 8, 11, 3.2));
-    g.at(-20.4, -3, 10.4, 35, 1, (g) => cabin(g, 6.4, 12, 3, { colour: 0x4a5a44 }));
+    g.at(-20.4, -0.6, 10.4, 35, 1, (g) => cabin(g, 6.4, 12, 3, { colour: 0x4a5a44 }));
     // the shelter where the trail begins
-    g.push().move(-51.6, -11, -27.2).turn(15); // prettier-ignore
+    g.push().move(-51.6, -1.2, -27.2).turn(15); // prettier-ignore
     g.ink('teak', 0x6a5238, { age: 0.6 });
     for (const x of [-4.4, 0, 4.4]) for (const z of [-2, 2]) g.box(x, 0, z, 0.2, 2.6, 0.2);
-    g.pop().push().move(-51.6, -11, -27.2).turn(105); // prettier-ignore
+    g.pop().push().move(-51.6, -1.2, -27.2).turn(105); // prettier-ignore
     g.ink('shingle', 0x5a4a3c, { age: 0.6 });
     for (const s of [1, -1]) g.quad([s * 3, 2.3, s * 5.4], [s * 3, 2.3, -s * 5.4], [0, 4.1, -s * 5.4], [0, 4.1, s * 5.4]); // prettier-ignore
     g.pop();
-    g.at(-46.8, -11, -22.6, 20, 1, (g) => {
+    g.at(-46.8, -1.2, -22.6, 20, 1, (g) => {
       g.ink('teak', 0x6e4a2c, { age: 0.5 }).both((g) => g.box(1.1, 0, 0, 0.14, 2.1, 0.14));
       P.sign(g.push().move(0, 0.9, 0.08), ['อ่างกา', 'ANG KA NATURE TRAIL', '360 m'], 2.2, 1.1, { back: 0x2f4a2c, ink: 0xf4ecd0 });
       g.pop();
@@ -225,7 +225,7 @@ export function build(P) {
     });
   });
   P.part('bog', { near: 120, solid: false }, (g) => {
-    P.basin(g, Array.from({ length: 14 }, (_, i) => ((a) => [-139 + cos(a) * (3.4 + (i % 3) * 0.7), -91.5 - sin(a) * (2.4 + (i % 4) * 0.5)])((i / 14) * 2 * PI)), -29.52, { rim: 0, colour: 0x2a2a18 }); // prettier-ignore
+    P.basin(g, Array.from({ length: 14 }, (_, i) => ((a) => [-139 + cos(a) * (3.4 + (i % 3) * 0.7), -91.5 - sin(a) * (2.4 + (i % 4) * 0.5)])((i / 14) * 2 * PI)), -3.22, { rim: 0, colour: 0x2a2a18 }); // prettier-ignore
   });
 
   // ---- the wood round the boardwalk ----
@@ -260,7 +260,7 @@ export function build(P) {
   const posts = [[-9.5, 0.5], [9, 1], [-13, 3.4], [-45.4, -25], [84.6, -47.4]].map(([x, z]) => [x, P.ground(x, z), z]); // prettier-ignore
   P.copies('lamp posts', { near: 50, far: 300, solid: true }, (g) => lampPost(g, 2.6, { colour: 0x3a3024 }), posts);
   for (const [x, y, z] of posts) P.lamp(x, y + 2.6, z, 0.3, 0xffd8a0);
-  P.copies('benches', { near: 40, far: 140, solid: true }, (g) => bench(g, 1.6, 'teak', 0x7a6248), [[-6.6, 0, 6.6, -45], [-52, -11, -28.4, 15], [87, 9.6, -51, -90]]); // prettier-ignore
+  P.copies('benches', { near: 40, far: 140, solid: true }, (g) => bench(g, 1.6, 'teak', 0x7a6248), [[-6.6, 0, 6.6, -45], [-52, -1.2, -28.4, 15], [87, 1.8, -51, -90]]); // prettier-ignore
   P.crowd(80.5, -52.6, 7, 2, { turn: 180 });
   P.crowd(7.4, -1.6, 5, 1.6, { turn: 0 });
   P.crowd(-44.6, -19.4, 4, 1.6);

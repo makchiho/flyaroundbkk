@@ -270,17 +270,17 @@ export function build(P) {
     for (const [x, z, a, c] of [[7.8, -0.8, 180, 0xd05a2a], [11.4, -0.8, 180, 0x2a7a6a], [37.6, -1.4, 200, 0xe0a030], [40.6, -2.6, 200, 0xc0305a], [-29.8, 0.8, 180, 0x3a6aa0]]) g.at(x, x > 20 ? 0.1 : 0.2, z, a, 0.8, (g) => stall(g, 2.4, { colour: c })); // prettier-ignore
   });
   P.part('viewpoint on the hill', { near: 260, close: 24 }, (g) => {
-    g.push().move(118.6, 45, -182.5);
+    g.push().move(118.6, 26, -182.5);
     lookout(g);
     g.at(1.6, 0, 6.6, 200, 1, (g) => {
       g.ink('teak', 0x6e4a2c, { age: 0.4 }).both((g) => g.box(1.7, 0, 0, 0.16, 2.3, 0.16)).box(0, 0.95, -0.05, 3.3, 1.2, 0.1, { under: true }); // prettier-ignore
       P.sign(g.push().move(0, 1, 0.01), ['จุดชมวิวสามเหลี่ยมทองคำ', 'GOLDEN TRIANGLE VIEWPOINT'], 3.1, 1.1, { back: 0x4a2e1a, ink: 0xf2e2b0 }); // prettier-ignore
       g.pop();
     });
-    P.paving(g.pop(), [[109, -190], [109, -176], [116, -174.6], [122.6, -177], [124, -182], [122.6, -188], [116.6, -191]], { mat: 'slabs', colour: 0xb8ae9c, lift: 0.05, y: 45 }); // prettier-ignore
+    P.paving(g.pop(), [[109, -190], [109, -176], [116, -174.6], [122.6, -177], [124, -182], [122.6, -188], [116.6, -191]], { mat: 'slabs', colour: 0xb8ae9c, lift: 0.05, y: 26 }); // prettier-ignore
   });
   P.part('old temple on the hill', { near: 240, close: 24 }, (g) => {
-    g.at(29, 57, -130, -13, 1, ruins); // to the river, where the sun rises
+    g.at(29, 40, -130, -13, 1, ruins); // to the river, where the sun rises
   });
   P.part('stairs on the hill', { near: 160 }, (g) => {
     climb(P, g, [[-57.7, -153.2], [-56.7, -121.3], [-40.5, -109.4], [-24.6, -121], [14, -118.6]], 2.2); // prettier-ignore
@@ -310,13 +310,13 @@ export function build(P) {
   for (const [x, z] of posts) P.lamp(x, 3.8, z, 0.35, 0xffd8a0);
   P.copies('banners', { near: 60, close: 0, far: 220 }, (g) => tung(g, 6, 0.5, 0xe8b84a), [[-14.6, 0, 22, 0], [-2.2, 0, 21, 0], [-18, 0, 18, 90], [1.4, 0, 14, 90], [20.4, 0, 3, 0], [32.8, 0, 3, 0]]); // prettier-ignore
   P.copies('flags', { near: 60, close: 0, far: 260 }, (g) => flag(g, 7, 1.8, [[0xa51931, 1], [0xf4f5f8, 1], [0x2d2a4a, 2], [0xf4f5f8, 1], [0xa51931, 1]]), [[36, 0, 14, 40], [-36, 0, 22, 20]]); // prettier-ignore
-  P.copies('benches', { near: 40, close: 0, far: 160, solid: true }, (g) => bench(g, 1.7, 'granite', 0xb8b0a4), [[-48, 0, 18.4, 150], [-12, 0, 31.4, 0], [2, 0, 31.6, 0], [38, 0, 13, 45], [118.4, 45, -178.4, 40]]); // prettier-ignore
+  P.copies('benches', { near: 40, close: 0, far: 160, solid: true }, (g) => bench(g, 1.7, 'granite', 0xb8b0a4), [[-48, 0, 18.4, 150], [-12, 0, 31.4, 0], [2, 0, 31.6, 0], [38, 0, 13, 45], [118.4, 26, -178.4, 40]]); // prettier-ignore
   P.copies('pots', { near: 36, close: 0, far: 90, solid: true }, (g) => pot(g, 0.8, 0x4a7a34), [[-11.4, 0, 20.4], [-5.4, 0, 20.4], [21, 0, 8], [32.4, 0, 8], [-17.6, 0, -3], [0.8, 0, -3]]); // prettier-ignore
   P.crowd(-7.6, 26.6, 7, 2.6, { turn: 180 });
   P.crowd(27, 13, 8, 3);
   P.crowd(8, 28, 5, 2.4);
   P.crowd(-93, -5, 4, 2);
-  P.crowd(120, -179.6, 5, 2, { y: 45 });
+  P.crowd(120, -179.6, 5, 2, { y: 26 });
   P.walk([[-56, 6], [-36, 18], [-20, 27], [-9, 29.6], [8, 29.8], [19, 24], [27, 18], [27, 0], [32, -14], [12, -7], [-8, -4.4], [-26, -6], [-50, -11]], { width: 2.6, perMetre: 0.12 }); // prettier-ignore
   P.sound('water', -10, RIVER + 1, 40, { r: 60, gain: 0.5 });
   P.point({ id: 'image', name: 'Phra Chiang Saen Si Phaendin', local: 'พระเชียงแสนสี่แผ่นดิน', x: -8.4, z: 24.6, r: 5, kind: 'temple', about: 'The golden image is 9.99 metres wide from knee to knee and sits on a ship. It was made in place of a great image that is said to lie on the bed of the Mekong.' }); // prettier-ignore

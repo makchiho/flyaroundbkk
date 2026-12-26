@@ -16,8 +16,8 @@ export const place = {
     { x: 0, z: 0, r: 8, y: 0, soft: 3 },
     { poly: [[-64, -38], [-64, 13], [-40, 25], [-20, 32], [8, 33], [30, 24], [46, 9], [60, -8], [60, -40], [34, -30], [12, -16], [-1, -12], [-15, -12], [-35, -18]], y: 0, soft: 2.5 }, // prettier-ignore
     { x: -93, z: -13, r: 9, y: -1, soft: 6 },
-    { x: 118.6, z: -182.5, r: 11, y: 45, soft: 8 }, // the viewpoint on the hill
-    { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 57, soft: 12 }, // the old temple above it
+    { x: 118.6, z: -182.5, r: 11, y: 26, soft: 14 }, // the viewpoint on the hill
+    { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 40, soft: 16 }, // the old temple above it
   ],
   clear: [
     { poly: [[-92, -34], [-92, 30], [-60, 22], [-58, -30]], grass: true }, // no house on the edge of the bank, beside the terrace
