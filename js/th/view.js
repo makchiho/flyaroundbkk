@@ -139,6 +139,7 @@ function tick(dt) {
   updateProps(e);
   updateLights(e);
   runJobs(moving ? 4 : 200, e);
+  if (!P.flat) land.stream(e, target);
   P.update(dt, e, clock);
   // the flat land of the engine lies in the lawn
   if (P.flat) for (const o of E.scene.children) if (o.name === 'land') o.visible = false;
@@ -148,11 +149,12 @@ function tick(dt) {
 async function settle() {
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
+    if (!P.flat) land.stream(e, target);
     P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
     runJobs(60, e);
-    if (!jobs.length && P.idle && !growing()) break;
+    if (!jobs.length && P.idle && !growing() && (P.flat || !land.busy())) break;
     await wait(2);
   }
   E.shadowsDirty();
