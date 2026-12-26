@@ -2307,3 +2307,9 @@ body:not(.fly) #go ~ #bar #fly {
     opacity 0.65s,
     transform 0.65s ease-in;
 }
+.stick.dash::before {
+  border-color: var(--lit);
+}
+.stick.dash .knob {
+  box-shadow: 0 0 0 3px var(--lit);
+}
