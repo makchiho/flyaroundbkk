@@ -96,7 +96,7 @@ export function rest(b) {
     put('lid' + s, M(EYE));
     put('sag' + s, M(EYE));
     put('brow' + s, M([0.034, 1.632, 0.088]));
-    put('smile' + s, M([0.026, 1.538, 0.088]));
+    put('smile' + s, M([0.028, 1.542, 0.03])); // well behind the corner of the mouth, so that a small turn draws it up and out
     const shoulder = [0.168 * b.sh, 1.402, -0.022],
       elbow = mad(shoulder, ARM_DIR, LENGTH.upper),
       wrist = mad(elbow, FORE_DIR, LENGTH.fore),

@@ -110,7 +110,7 @@ export function bends(C, l) {
       C.plate(l, b + before, -1, 'signWarn', sign_(-sign));
       if (sharp && l.c < 4.5) C.plate(l, a - before - 45, 1, 'signBig', 58, 1.8);
     }
-    const rail = drop < -1.2 || (k > 1 / 60 && l.c < 4.5);
+    const rail = drop < -1.2 || (k > 1 / 60 && l.c < 4.5 && drop < 0.8); // none before a bank that rises
     if (rail) rails(C, l, a - 14, b + 14, out);
     for (let s = a; s <= b; s += Math.max(8, Math.min(20, 0.2 / k))) {
       const [x, y, t] = l.at(s, out * (l.half + (rail ? 1.5 : 1.1)));

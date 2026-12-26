@@ -45,7 +45,7 @@ export function relief(i, j, n) {
   range[0] = -60;
   range[1] = 2700;
   range[2] = 2;
-  range[3] = 2760;
+  range[3] = -1; // nobody knows yet
   return range;
 }
 /**
@@ -53,6 +53,7 @@ export function relief(i, j, n) {
  * put(x, z, side, n, lo, hi, wet, flat): draws one, flat: half the mesh will do, for it rises less than one sees from here; x is its west edge and z its south edge in the scene.
  */
 export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = null } = {}) {
+  // want(rise, side): a square may be left out; rise: metres between its lowest and highest ground, -1 as long as that is unknown
   const eE = eye.x + O.x,
     eN = -(eye.z + O.z),
     size = UNIT * 2 ** TOP;
@@ -69,7 +70,8 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       lo = r[0],
       hi = r[1],
       wet = r[2],
-      flat = r[3] < 0.005 * d && d > 150; // what is lost by it is about an eighth of the rise, under a dot of the picture
+      rise = r[3],
+      flat = rise >= 0 && rise < 0.005 * d && d > 150; // what is lost by it is about an eighth of the rise, under a dot of the picture
     if (inside < 2) {
       inside = sees(E - O.x, lo, -N - s - O.z, E + s - O.x, hi, -N - O.z);
       if (!inside) return;
@@ -80,7 +82,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       cut(i + h, j, n - 1, inside);
       cut(i, j + h, n - 1, inside);
       cut(i + h, j + h, n - 1, inside);
-    } else if (!want || want(lo, hi, s)) put(E - O.x, -N - O.z, s, n, lo, hi, wet, flat);
+    } else if (!want || want(rise, s)) put(E - O.x, -N - O.z, s, n, lo, hi, wet, flat);
   };
   const w = 2 ** TOP;
   for (let j = Math.floor((eN - far - SOUTH) / size); j <= Math.floor((eN + far - SOUTH) / size); j++)

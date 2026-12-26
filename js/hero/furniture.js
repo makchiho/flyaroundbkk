@@ -499,9 +499,14 @@ export async function init() {
       order: 6,
       material: { transparent: true, depthWrite: false },
     });
+    // the stands of js/th/roadside/ steam by themselves, and only while they are open
+    const own = instead('cart');
     place(
       'steam',
-      carts.filter((p) => [0, 3, 4].includes(p.v % 8)).map((p) => [p.x, p.y, p.a, 0, null, r()]),
+      carts
+        .filter((p) => [0, 3, 4].includes(p.v % 8))
+        .map((p) => [p.x, p.y, p.a, 0, null, r()])
+        .filter(() => !own),
     );
   });
   later(() => (lamps(new Float32Array(at), new Float32Array(col)).userData.own = true));

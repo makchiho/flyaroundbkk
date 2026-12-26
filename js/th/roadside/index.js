@@ -19,6 +19,7 @@ import * as stalls from './stalls.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
+import { KINDS } from './catalog.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
   REACH = () => (Q.near < 2000 ? 420 : 900), // metres from the edge of a cell at which it is furnished
@@ -107,12 +108,23 @@ async function furnish(cell, D) {
     if (rows[o + 15]) H[i] = rows[o + 1];
     else if (level) H[i] = H[level - 1] + rows[o + 1];
     else {
-      const y = high(x, z);
+      let y = high(x, z);
       H[i] = y + rows[o + 1];
       if (cell.wild && rows[o + 5] > 0) {
         // what lies follows the slope: how much it rises along its own x and z
         const c = Math.cos(rows[o + 3]),
           s = Math.sin(rows[o + 3]);
+        const half = LONG[K[i]] * rows[o + 4];
+        if (half) {
+          // one length joins the next: it lies from end to end
+          const a = cutLand(x - c * half, z + s * half),
+            b = cutLand(x + c * half, z - s * half);
+          y = (a + b) / 2;
+          H[i] = y + rows[o + 1];
+          rows[o + 12] = Math.max(-0.5, Math.min(0.5, (b - a) / (2 * half)));
+          rows[o + 13] = 0;
+          return;
+        }
         rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);
         rows[o + 13] = slope(cutLand(x + s * 0.7, z + c * 0.7) - y);
       }
@@ -165,6 +177,8 @@ async function furnish(cell, D) {
   await string(cell, wires);
   stats.cells = done.size;
 }
+// things that are set end to end, with half their length
+const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2 })[k.name] || 0);
 const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
 // f(i) for every i below n, so many a frame
 const slices = (n, size, f) =>

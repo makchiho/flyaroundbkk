@@ -1,5 +1,5 @@
-// node --expose-gc tools/test/memory.mjs [--phone] : what the page holds on to on a journey. Three places twice, then to and fro over the
-// edge between two frames: the second time must not need more than the first, and no step may take long. Runs for some minutes.
+// node --expose-gc tools/test/memory.mjs [--phone] : what the page holds on to on a journey. Three places three times, then to and fro over the
+// edge between two frames: the third time must not need more than the second, and no step may take long. Runs for some minutes.
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, said } from './dummy/page.mjs';
@@ -65,7 +65,7 @@ const PLACES = [
     ['bangkok', 100.5398, 13.744],
   ],
   rounds = [];
-for (let k = 0; k < 2; k++) {
+for (let k = 0; k < 3; k++) {
   const now = {};
   for (const [name, lon, lat] of PLACES) {
     const [x, z] = B.ll(lon, lat);
@@ -100,7 +100,8 @@ for (let k = 0; k < 4; k++) {
 }
 console.log('jumps between frames:', jumps, 'took', crossing.join(' '), 'ms; the longest other step', Math.round(worst), 'ms');
 for (const [name] of PLACES) {
-  const [a, b] = rounds.map((r) => r[name]);
+  const [first, a, b] = rounds.map((r) => r[name]); // the first round makes what stays for good: the third is held against the second
+  assert(first.ok, name + ' arrives the first time');
   assert(a.ok && b.ok, name + ' arrives');
   for (const k of ['shapes', 'pictures', 'geometries', 'textures', 'things'])
     assert(b[k] <= a[k] * 1.15 + 12, `${name}: ${k} grow from ${a[k]} to ${b[k]}`);
