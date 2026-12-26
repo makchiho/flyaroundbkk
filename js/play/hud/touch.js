@@ -26,6 +26,16 @@ const SETS = {
 };
 SETS.boat = SETS.drive;
 SETS.guest = [['view', 'small', '!view']]; // somebody else drives
+// what the buttons show, drawn in a square of 48 with the pen of ARROWS (screen.js); the word is there for a reader's voice
+const SIGNS = {
+  run: 'M11 13l11 11-11 11M25 13l11 11-11 11',
+  jump: 'M12 25l12-12 12 12M14 37h20',
+  view: 'M5 24s7-12 19-12 19 12 19 12-7 12-19 12S5 24 5 24ZM24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z',
+  horn: 'M8 19v10h7l11 8V11l-11 8ZM33 18a8 8 0 0 1 0 12M38 12a17 17 0 0 1 0 24',
+  lights: 'M22 11c-20 0-20 26 0 26ZM29 14l12-3M29 24h13M29 34l12 3',
+  gas: 'M12 29l12-12 12 12',
+  back: 'M14 15v18M24 15v18M34 15v18',
+};
 const el = (tag, cls, kids = []) => {
   const e = document.createElement(tag);
   e.className = cls;
@@ -51,7 +61,16 @@ export function thumbs(canvas, root) {
     T.x = T.y = 0;
     base = null;
     stick.classList.remove('on');
+    rest();
   };
+  // while nobody holds it, it lies faintly where a left thumb falls, so that nobody has to be told
+  const rest = () => {
+    if (base) return;
+    const r = reach() + 26;
+    lay(r, innerHeight - r - 14, 0, 0);
+  };
+  addEventListener('resize', rest);
+  rest();
   canvas.addEventListener('pointerdown', (e) => {
     if (!hands.live || hands.held || e.pointerType === 'mouse') return;
     e.preventDefault();
@@ -175,7 +194,7 @@ export function thumbs(canvas, root) {
     buttons = (SETS[name] || []).map(([word, size, does]) => {
       const e = el('button', `pad ${size} p-${word}`);
       e.type = 'button';
-      e.append(el('span', ''));
+      if (SIGNS[word]) e.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${SIGNS[word]}"/></svg>`;
       return { e, word, held: 0, wish: does[0] === '!' ? does.slice(1) : null, field: does };
     });
     // the one that says what "use" would do
@@ -191,7 +210,7 @@ export function thumbs(canvas, root) {
   const words = () => {
     for (const b of buttons)
       if (b.word !== 'use') {
-        b.e.firstChild.textContent = t(b.word);
+        b.e.setAttribute('aria-label', t(b.word));
       }
   };
   let offered = '';
@@ -206,6 +225,7 @@ export function thumbs(canvas, root) {
     show(mode, offer) {
       const name = play.ride?.guest ? 'guest' : SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
       if (name !== set) (build(name), (offered = ''));
+      stick.classList.toggle('rest', name !== 'guest' && !(hands.tilt !== null && play.ride));
       const can = play.ride?.can;
       for (const b of buttons) if (b.word !== 'use') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
       const words = offer || '';

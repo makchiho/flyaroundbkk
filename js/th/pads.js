@@ -19,7 +19,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads })), y: p.level ?? null }; // prettier-ignore
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, box: boxOf(c.poly || c) })), y: p.level ?? null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -31,12 +31,19 @@ function index(places) {
   }
   return out;
 }
-// off(x, z): metres outside it, 0 or less within
+// Most questions are asked well outside a shape: its box answers those without a walk round the outline
+const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
+const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
+// off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
 function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0 }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
+    box = poly && boxOf(poly),
     off = poly
-      ? (a, b) => outside(poly, a, b)
+      ? (a, b) => {
+          const far = beside(box, a, b);
+          return far >= soft && far > 0 ? far : outside(poly, a, b);
+        }
       : r
         ? (a, b) => Math.hypot(a - x, b - z) - r
         : (a, b) => {
@@ -119,7 +126,7 @@ export function kept(E, N, what) {
   for (const q of L) {
     if (!q.clear.length) continue;
     const [x, z] = q.at.toPlace(E, N);
-    for (const c of q.clear) if ((what !== 'road' || c.roads) && outside(c.poly, x, z) <= 0) return false;
+    for (const c of q.clear) if ((what !== 'road' || c.roads) && !beside(c.box, x, z) && outside(c.poly, x, z) <= 0) return false;
   }
   return true;
 }

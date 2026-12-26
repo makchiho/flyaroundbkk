@@ -289,6 +289,7 @@ float tower(vec3 p, vec4 a, vec4 b, bool fine) {
   return sat(den * 3.6);
 }
 void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
+  vec3 film = mix(vec3(1.), mix(vec3(.72, .59, .44), vec3(.60), smoothstep(.15, .36, uSun.y)), smoothstep(0., .10, uSun.y));  // held back in the sun, or the bright side would burn out and lose its billows
   vec3 sd = normalize(uSun + vec3(0., .03, 0.));
   for (int i = 0; i < 7; i++) {
     vec4 a = uTwA[i], b = uTwB[i];
@@ -320,7 +321,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.5, mu, mix(gSt[0], gSt[3], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.40 + .55 * h) * (1. - .25 * D) +
+            vec3 li = glow(o * 1.9, mu, mix(gSt[0], gSt[3], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.24 + .56 * h) * (1. - .30 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -334,7 +335,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
         B = mix(1., B, b.z * uCl.z);
         C *= b.z * uCl.z;
         float f = exp(-uDk.z * .42 * min(length(a.xy), 1.5 / max(d.y, .012)) - .0022 * length(a.xy));
-        S += A * mix(L * (1. - B), C, f);
+        S += A * mix(L * (1. - B), C * film, f);
         A *= B;
       }
     }
@@ -426,6 +427,7 @@ float tower(vec3 p, int i, bool fine) {
   return sat(den * 3.6);
 }
 void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
+  vec3 film = mix(vec3(1.), mix(vec3(.72, .59, .44), vec3(.60), smoothstep(.15, .36, uSun.y)), smoothstep(0., .10, uSun.y));  // held back in the sun, or the bright side would burn out and lose its billows
   if (uCl.z < .01) return;
   vec3 sLo = sunAt(1.2), sHi = sunAt(9.),
        sd = normalize(uSun + vec3(0., .03, 0.));
@@ -457,7 +459,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
         float o = tower(p + sd * .22, i, true) * .42 + tower(p + sd * .75, i, false) * .85 + tower(p + sd * 1.8, i, false) * 1.5 +
                   tower(p + sd * 4., i, false) * 2.6;
         float h = sat(p.y / 11.);
-        vec3 li = glow(o * 1.5, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.40 + .55 * h) * (1. - .25 * D) +
+        vec3 li = glow(o * 1.9, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.24 + .56 * h) * (1. - .30 * D) +
                   uCity * .35 * exp(-p.y * .4);
         float ac = 1. - exp(-D * df * 3.6);
         C += B * ac * li;
@@ -468,7 +470,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     }
     if (B > .995) continue;
     B = mix(1., B, b.z * uCl.z);
-    C *= b.z * uCl.z;
+    C *= b.z * uCl.z * film;
     float f = exp(-uDk.z * .42 * min(length(a.xy), 1.5 / max(d.y, .012)) - .0022 * length(a.xy));
     C = mix(L * (1. - B), C, f);
     S += A * C;
@@ -592,6 +594,9 @@ vec3 ceiling(vec3 d, float mu, out float al) {
   vec3 c = over * day * (1. + .55 * pow(max(mu, 0.), 4.) * thin) + up * town;
   c = mix(c, over * .46 + up * vec3(.26, .31, .38), sc);
   c = mix(c, c * (.62 + .5 * thin), uDk.y);
+  // a low sun reaches in under the edge of the cloud and sets its underside alight, billow by billow, longest where it goes down
+  float to = dot(normalize(d.xz + 1e-5), normalize(uSun.xz + 1e-5)) * .5 + .5;
+  c += uSlit * smoothstep(.20, .06, uSun.y) * (.03 + 1.2 * to * to * to * to) * exp(-d.y * 2.4) * max(.10 + 1.0 * thin * thin + rel * 2.2, .02) * (1. - .75 * sc);
   c *= mix(vec3(1.), vec3(.90, 1.07, .97), uLie.w);  // hail and a deep cloud with a low sun behind it: the sky goes green
   al = smoothstep(.12, .75, shut + (th - .5) * .9 + sc * .2) * smoothstep(0., .3, shut);
   return c;
@@ -786,7 +791,7 @@ vec4 pan(vec2 u, float l) { return mix(textureLod(tSkyP, u, l), textureLod(tSky,
 vec3 flashAir(vec3 D) { return uBolt.w * uWide * vec3(.58, .68, 1.) * (.035 + .30 * pow(clamp(dot(D, uBolt.xyz), 0., 1.), 7. / uWide)); }
 vec3 bolt(vec3 D, vec4 s, vec2 su) {
   float m = clamp(dot(D, uBolt.xyz), 0., 1.), sh = dot(pan(su, 2.).rgb, vec3(.33)) / max(dot(pan(su, 5.5).rgb, vec3(.33)), 1e-4);
-  float k = pow(m, 34. / (uWide * uWide)) * 2.2 + (pow(m, 6. / uWide) * .30 + .025) * uWide;
+  float k = pow(m, min(34. / (uWide * uWide), 170.)) * 2.2 * sqrt(uWide) + (pow(m, 6. / uWide) * .30 + .025) * uWide;
   vec3 c = uBolt.w * vec3(.66, .72, 1.) * k * clamp(.12 + pow(sh, 3.) * .85, .08, 3.);
   return mix(c * (1. - s.a), flashAir(D) * (1. - s.a), exp(-max(D.y, 0.) * 6.5));
 }
@@ -903,7 +908,7 @@ vec3 between(vec3 c, vec3 D, float d, vec3 H, float vis) {
     vec3 A = exp(-air(y0, max(y0 + D.y * far, 0.), far) * uHzC), S = uShaftC * mix(.8, 1.15, smoothstep(-.05, .3, D.y));
     S += uSunCol * (.006 + .05 * pow(max(dot(D, uSun), 0.), 5.)) * (1. - .6 * vis);
     c = mix(mix(H, S, A), c, T);
-    if (uBow > .001) c = max(c + bow(D) * uBow * uSunCol * .042 * (1. - T + (1. - exp(-d / 1500.)) * min(uRain * 1.6, .8)), c * .8);
+    if (uBow > .001) c = max(c + bow(D) * uBow * uSunCol * .035 * (1. - T + (1. - exp(-d / 1500.)) * min(uRain * 1.6, .8)), c * .8);
   }
   if (uMisty > .5) {
     // the quarter-size picture of the mist, laid on so that it stops at edges
@@ -931,7 +936,7 @@ void main() {
   vec2 u0 = vUv;
   // hot air trembles over the ground: what is seen far away through it wavers
   if (uShim > .01 && zb < .9999999) {
-    float a = uShim * smoothstep(90., 700., d) * exp(-max(P.y - uFloor, 0.) / 14.) * exp(-max(uCam.y - uFloor, 0.) / 25.);
+    float a = uShim * smoothstep(90., 700., d) * exp(-max(P.y - uGround, 0.) / 14.) * exp(-max(uCam.y - uGround, 0.) / 25.);
     u0.y += a * 2.2 * uPx.y * (textureLod(tNoise, vec2(vUv.x * 5., vUv.y * 26. - uTime * .35), 0.).r - .5) * 2.;
   }
   vec3 c = textureLod(tC, u0, 0.).rgb;

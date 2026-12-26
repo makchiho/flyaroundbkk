@@ -17,7 +17,7 @@ export function note(sr, e) {
   if (!make) throw Error('nobody plays ' + e.inst);
   const d = min(e.d, 7),
     r0 = e.k ?? 0,
-    key = e.notes ? null : `${e.inst} ${(e.m * 20) | 0} ${drum && e.d < 0.5 ? 0 : (d * 25) | 0} ${(e.v * 5) | 0} ${r0} ${e.also || ''} ${e.from || 0} ${e.tone || 0} ${e.edge || 0} ${e.slap || 0} ${e.pop || 0} ${e.kind || ''} ${e.a || ''} ${e.wide ?? ''} ${sr}`; // prettier-ignore
+    key = e.notes || e.name ? null : `${e.inst} ${(e.m * 20) | 0} ${drum && e.d < 0.5 ? 0 : (d * 25) | 0} ${(e.v * 5) | 0} ${r0} ${e.also || ''} ${e.from || 0} ${e.tone || 0} ${e.edge || 0} ${e.slap || 0} ${e.pop || 0} ${e.kind || ''} ${e.a || ''} ${e.wide ?? ''} ${sr}`; // prettier-ignore
   let s = key && kept.get(key);
   if (s) {
     kept.delete(key);
@@ -138,7 +138,7 @@ export class Desk {
     this.set({});
   }
   // the sound of a song: room { t60, wet, dark }, echo { sec, back, wet, dark }, pump 0..1, warm: tape, top: hertz, wow, gain,
-  // low, mid, high: decibels at 110, 800 and from 5000 Hz, wide: of the picture
+  // low, mid, high: decibels at 110, 800 and from 5000 Hz, wide: of the picture, trim: how loud it is in the end, after the hand on the level
   set({
     room = {},
     echo,
@@ -150,11 +150,12 @@ export class Desk {
     high = 0,
     wow = 0,
     gain = 1,
+    trim = 1,
     wide = 1.6,
     duck = 0.25,
   }) {
     this.space.set(room);
-    Object.assign(this, { wet: room.wet ?? 0.5, echo, pump, warm, wow, gain, wide, duck });
+    Object.assign(this, { wet: room.wet ?? 0.5, echo, pump, warm, wow, gain, trim, wide, duck });
     this.top.forEach((f) => f.set('low', top, 0.6));
     const { sr } = this;
     this.eq = [0, 1].map(() => [
@@ -271,7 +272,7 @@ export class Desk {
       down = 1 - exp(-16 / (0.22 * sr)),
       slow = 1 - exp(-16 / (4 * sr)),
       w = this.warm,
-      wi = 1 / w,
+      wi = this.trim / w,
       mid = (this.gain * (1 + this.wide)) / 2, // less than nothing of the other side makes it wider
       off = (this.gain * (1 - this.wide)) / 2;
     for (let i = 0; i < n; i += 16) {
@@ -289,7 +290,7 @@ export class Desk {
       const x = sqrt(env),
         // above -17 dB two and a half to one
         g = x > 0.14 ? pow(x / 0.14, -0.6) : 1;
-      if (x > 0.004) level += (cl(0.135 / (x * g + 0.02), 0.6, 1.9) - level) * slow;
+      if (x > 0.004 && !this.rest) level += (cl(0.135 / (x * g + 0.02), 0.6, 1.9) - level) * slow;
       const k = g * level * w,
         d = (k - was) / 16;
       for (let j = i; j < to; j++) {
@@ -342,7 +343,10 @@ export class Player {
       const { song } = s;
       if (!s.set && s.at < end) {
         s.set = true;
-        if (!song.over) desk.set(song); // what is laid over a song does not change its sound
+        // what is laid over a song does not change its sound, and the hand on the level rests while somebody speaks:
+        // else the next song would begin too loud
+        desk.rest = !!song.over;
+        if (!song.over) desk.set(song);
       }
       const E = song.events;
       while (s.i < E.length && s.at + floor(E[s.i].t * sr) < end) {

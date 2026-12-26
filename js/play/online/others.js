@@ -65,6 +65,9 @@ export function place(m, x, y, z, yaw, pitch, roll) {
 const v3 = new THREE.Vector3(),
   at = (m, p) => v3.set(p[0], p[1], p[2]).applyMatrix4(m);
 
+// how the vehicle of somebody looks, for js/play/garage/
+const paint = ({ colour, variant, tone, seed }) => ({ colour: linear(colour), variant, tone, seed });
+
 // ---- bodies and vehicles in full ----
 let ctx = null,
   garage = null;
@@ -103,9 +106,11 @@ function body(o) {
 const strip = (b) => ((b.who = null), b.a.show?.(false));
 function car(o, id) {
   let c = cars.find((q) => q.who === o);
-  if (c && c.id !== id) ((c.who = null), c.it.show(false), (c = null));
+  // a taxi of another make is built anew, everything else is painted over
+  const fits = (q) => q.id === id && (q.of === o.look || q.it.dress(paint(o.look)) !== false);
+  if (c && !fits(c)) ((c.who = null), c.it.show(false), (c = null));
   if (!c) {
-    c = cars.find((q) => !q.who && q.id === id);
+    c = cars.find((q) => !q.who && fits(q));
     if (!c) {
       if (garage === null) {
         garage = false;
@@ -120,17 +125,17 @@ function car(o, id) {
       car.busy = true;
       later(() => {
         car.busy = false;
-        const it = garage.make(id, { seed: (o.tag % 997) / 997, colour: linear(o.look.colour) });
+        const it = garage.make(id, paint(o.look));
         // it goes its own way, not that of the camera: the antialiasing forgets it as it does the traffic
         for (const k in it.meshes) if (it.meshes[k]) it.meshes[k].material.fragmentShader = it.meshes[k].material.fragmentShader.replace('gl_FragColor.a=.96;', 'gl_FragColor.a=.98;'); // prettier-ignore
         it.show(false);
-        cars.push({ it, id, who: null, colour: -1 });
+        cars.push({ it, id, who: null, of: o.look });
       });
       return null;
     }
     c.who = o;
   }
-  if (c.colour !== o.look.colour) c.it.paint?.(linear((c.colour = o.look.colour)));
+  c.of = o.look;
   return c.it;
 }
 
@@ -285,18 +290,14 @@ export function draw(others, dt, { riding, mine, people }) {
     if (a) {
       bod--;
       a.show?.(true);
-      if (drives) a.sit(ride(o, v.id, v.matrix), dt, 0);
-      else if (o.host)
-        a.sit(
-          o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : ride(host, host.view.id, host.view.matrix),
-          dt,
-          o.seat,
-        );
+      const act = ACTS[s.act] || undefined,
+        doing = { act, t: act ? s.age : undefined },
+        in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
+      if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
       else {
         a.place(v.x, v.y, v.z, v.yaw);
-        const act = ACTS[s.act] || undefined,
-          names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
-        a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, act, t: act ? s.age : undefined }, dt);
+        const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
+        a.pose({ mode: names[s.mode] ?? 'foot', vx: s.vE, vy: s.vy, vz: -s.vN, ...doing }, dt);
       }
       levels.bodies++;
       continue;
@@ -320,7 +321,7 @@ function stray(show, eye) {
       s = o.s,
       id = v.id;
     if (!v.on || !id) continue;
-    show(modelOf(id), (v.x - eye.x) ** 2 + (v.y - eye.y) ** 2 + (v.z - eye.z) ** 2, v.x, v.y, v.z, PI / 2 - v.yaw, v.col, as(id)[1], s.pitch, s.roll, -v.turn % (2 * PI), flags + (o.tag % 97) / 97, 40, own); // prettier-ignore
+    show(modelOf(id), (v.x - eye.x) ** 2 + (v.y - eye.y) ** 2 + (v.z - eye.z) ** 2, v.x, v.y, v.z, PI / 2 - v.yaw, v.col, (as(id)[1] === 5 ? 5 : o.look.variant) + 8 * o.look.tone, s.pitch, s.roll, -v.turn % (2 * PI), flags + min(0.998, o.look.seed), 40, own); // prettier-ignore
   }
 }
 /** What moves about, as boxes for those who drive or walk: { x, z, y0, y1, yaw, hl, hw, v, id }. yaw as solid.moving() has it: x along the box */

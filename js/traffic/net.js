@@ -121,8 +121,9 @@ function edge(x, y, h, w, c, f, cell, g) {
       d = one ? 1 : l < k * 0.5 ? -KEEP : KEEP;
     if (k === 1 && !one) {
       // a soi: both directions squeeze past each other
-      W[1].lanes.push(new Lane(W[1], KEEP * w * 0.2, false));
-      W[-1].lanes.push(new Lane(W[-1], -KEEP * w * 0.2, false));
+      const aside = KEEP * Math.min(w * 0.2, Math.max(0, w / 2 - 1.2)); // between close houses everybody keeps to the middle
+      W[1].lanes.push(new Lane(W[1], aside, false));
+      W[-1].lanes.push(new Lane(W[-1], -aside, false));
     } else W[d].lanes.push(new Lane(W[d], o, false));
   }
   // motorbikes thread the gaps: between the lanes and along the kerb
@@ -284,7 +285,7 @@ export function link() {
     // slip roads and merges without a real crossing carry no lights
     const x = g.reduce((a, n) => a + n.x, 0) / g.length,
       y = g.reduce((a, n) => a + n.y, 0) / g.length,
-      r = Math.abs(Math.sin((x + O.x) * 12.9898 + (y - O.z) * 78.233) * 43758.5) % 1;
+      r = Math.abs(Math.sin(Math.round(x + O.x) * 12.9898 + Math.round(y - O.z) * 78.233) * 43758.5) % 1; // whole metres: the same from every frame
     const J = {
       x,
       y,

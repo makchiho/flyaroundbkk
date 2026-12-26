@@ -19,14 +19,15 @@ export const FLYING = 254,
 export const kinds = { list: ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski'], specs: {} }; // prettier-ignore
 export const WET = new Set(['longtail', 'speedboat', 'jetski', 'rowboat', 'kolae', 'ferry']);
 export const onSome = () => me.mode === MODE.drive || me.mode === MODE.boat;
-/** What I sit in, for the look: [kind, colour 0xrrggbb] */
+/** What I sit in, for the look: { kind, colour 0xrrggbb, variant, tone, seed }. The others see the same roof, the same stickers and lorry load */
 export function vehicle() {
-  if (play.mode === 'fly') return [FLYING, 0x1c4fa0];
+  if (play.mode === 'fly') return { kind: FLYING, colour: 0x1c4fa0 };
   const r = play.mode === 'drive' ? play.ride : null,
     k = r ? kinds.list.indexOf(r.id) : -1;
-  if (k < 0) return [NONE, 0];
-  const c = r.look?.colour ?? r.colour ?? r.paint;
-  return [k, Array.isArray(c) ? c.reduce((s, x) => s * 256 + Math.round(255 * Math.min(1, Math.max(0, x)) ** (1 / 2.2)), 0) : (c ?? 0x808080)]; // prettier-ignore
+  if (k < 0) return { kind: NONE, colour: 0 };
+  const c = r.colour ?? r.stand?.look?.colour,
+    { variant = 0, tone = 0, seed = 0.37 } = r.stand?.look ?? {};
+  return { kind: k, colour: Array.isArray(c) ? c.reduce((s, x) => s * 256 + Math.round(255 * Math.min(1, Math.max(0, x)) ** (1 / 2.2)), 0) : (c ?? 0x808080), variant, tone, seed }; // prettier-ignore
 }
 const NOBODY = { ride: null, aboard: null };
 /** bird: js/mod/bird.js; aboard: null or { id, x, y, z, yaw }, my place in a train or ferry that is at the same place for everybody */
@@ -80,7 +81,9 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     vx = S.vel.x;
     vy = S.vel.y;
     vz = S.vel.z;
-  } else if (m !== 'map' && m !== 'ride') mode = aboard ? MODE.aboard : MODE.foot;
+  } else if (m === 'ride')
+    mode = MODE.sit; // as somebody's guest: ride.js moves me along
+  else if (m !== 'map') mode = aboard ? MODE.aboard : MODE.foot;
   if (mode === MODE.away) {
     // looking at the map: for the others I stand where I was
     vx = vy = vz = 0;

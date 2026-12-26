@@ -8,6 +8,7 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { typify, purpose } from './th/houses/rules.js';
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
+import { Houses, between } from './soi.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -419,11 +420,40 @@ async function beyond({ id, beyond: [X, Z] }) {
     self.postMessage({ id, err: String(err) });
   }
 }
+// the houses of a tile, by which small streets find their way (js/soi.js); metres from the south-west corner of the tile
+function standing(T) {
+  const all = new Houses();
+  let b = 0,
+    p = 0,
+    r = 0,
+    v = 0;
+  for (let k = 0; k < 16; k++) {
+    const [a0, a1, a2, np] = T.c[k],
+      x0 = (k % 4) * S,
+      y0 = (k >> 2) * S;
+    for (let i = 0; i < a0 + a1 + a2; i++, b++)
+      all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
+    for (let i = 0; i < np; i++, p++) {
+      for (let q = 0; q < T.pr[p]; q++) {
+        const ring = [];
+        for (let j = T.pn[r++]; j > 0; j--, v++) ring.push([x0 + S / 2 + T.px[v] / 20, y0 + S / 2 + T.py[v] / 20]);
+        if (!q) all.ring(ring); // courtyards are left out: no street leads into one
+      }
+    }
+  }
+  return all;
+}
+const soi = (L, houses, k) => {
+  if (L.c !== 5 || L.h || L.x.length < 2) return L;
+  const to = between(L, houses, ((k % 4) + 0.5) * S, ((k >> 2) + 0.5) * S);
+  return to === L ? L : { ...to, ...worth(to, 0.12, 1) };
+};
 const UNLIT = 128; // a road without lamps
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
 function lanes(T, tx, ty, W) {
   const cells = [],
-    towns = crowd(T);
+    towns = crowd(T),
+    houses = standing(T);
   let ri = 0,
     rv = 0,
     rh = 0;
@@ -444,7 +474,7 @@ function lanes(T, tx, ty, W) {
       }
       if (m < 2 || f & TUNNEL) continue;
       const name = T.rq[ri] ? T.names[T.rq[ri] - 1] : null; // [English, Thai, number], for the signs along it
-      L.push(...gaps({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, W));
+      L.push(...gaps(soi({ x, y, h, w: T.rw[ri] / 10, c: T.rc[ri], f, ox, oy, name }, houses, k), W));
     }
     cells.push(L);
   }
@@ -547,7 +577,7 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
-      let hero, roads;
+      let hero, roads, houses;
       if (W) {
         await W.need(west - 80, south - 80, west + 5080, south + 5080);
         const gone = (x, y, what) => !!W.kept && !W.kept(x, y, what); // where a place made by hand stands
@@ -559,6 +589,7 @@ if (self.name !== 'static')
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
+        houses = standing(T);
       }
       let b = 0,
         pi = 0,
@@ -781,7 +812,7 @@ if (self.name !== 'static')
               y[j] = T.ry[rv] / 10;
               if (el) h[j] = T.rh[rh++] / 4;
             }
-            const line = { x, y, h, w: T.rw[ri] / 10, c, f };
+            const line = soi({ x, y, h, w: T.rw[ri] / 10, c, f }, houses, k);
             const ox = GX + (tx * 4 + (k % 4) + 0.5) * S,
               oy = GY + (ty * 4 + (k >> 2) + 0.5) * S;
             if (el) arch(line, ox, oy); // on to modelled bridges that climb higher than the data says
