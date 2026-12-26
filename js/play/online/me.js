@@ -63,8 +63,10 @@ export function mine(dt, { bird, aboard } = NOBODY) {
       pitch = asin(Math.max(-1, Math.min(1, e[1])));
       roll = atan2(-e[9], e[5]);
     }
-    if (i.horn) bits |= BIT.horn;
-    if (i.brake || (i.back > 0.1 && ride.speed > 1)) bits |= BIT.brake;
+    if (ride.horn ?? i.horn) bits |= BIT.horn;
+    if (ride.brake ?? (i.brake || (i.back > 0.1 && ride.speed > 1))) bits |= BIT.brake;
+    if (ride.ind < 0 || ride.ind === 2) bits |= BIT.left;
+    if (ride.ind > 0) bits |= BIT.right;
     if (ride.speed < -0.3) bits |= BIT.back;
     if (ride.lit) bits |= BIT.lights;
   } else if (m === 'fly' && bird?.state) {

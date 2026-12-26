@@ -196,11 +196,13 @@ const PARTS = {
         b.net.ask(other(b, a), 1);
         await until(() => b.net.riding, 'the seat');
         await until(() => other(c, b).host === other(c, a) && other(a, b).host === 'me', 'that all know');
-        const n = b.net.msgsOut;
+        // asking for the time, a few times after coming in, does not count
+        const spoken = () => b.net.msgsOut + b.net.pings.length,
+          n = spoken();
         c.net.ask(other(c, a), 1);
         await until(() => c.heard.some((h) => h[0] === 'answer' && h[1] === 3), 'that it is taken');
         await sleep(2500);
-        assert(b.net.msgsOut - n < 4, 'a passenger talks: ' + (b.net.msgsOut - n));
+        assert(spoken() - n < 4, 'a passenger talks: ' + (spoken() - n));
         const d = bot({ seed: 8, E: 20, N: 9003 }); // comes later and has to know as well
         await until(() => other(d, b)?.host && other(d, b).host === other(d, a), 'the seat for a newcomer');
         a.net.off(other(a, b));

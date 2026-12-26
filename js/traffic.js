@@ -174,6 +174,10 @@ const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   ball = new THREE.Sphere(new THREE.Vector3(), 8);
 const fwd = new THREE.Vector3();
+// Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
+// f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
+// clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
+export const strays = [];
 let lag = 0;
 export function update(dt, eye) {
   const night = G.uNight.value,
@@ -282,22 +286,20 @@ export function update(dt, eye) {
           const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
             id = lights.KIND[k],
             fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
-          // other players' vehicles are here as well (js/play/online/others.js): they lean, roll, and some are drawn by the garage
-          if (!v.own)
-            fleet.put(
-              k,
-              d2 + (eye.y - y) ** 2,
-              v.x,
-              y,
-              v.z,
-              v.a,
-              v.col,
-              (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
-              v.pitch || 0,
-              v.roll || (v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0),
-              v.spin ?? v.sd * 6,
-              v.k === 'moto' && v.rider ? fl - 16 : fl,
-            );
+          fleet.put(
+            k,
+            d2 + (eye.y - y) ** 2,
+            v.x,
+            y,
+            v.z,
+            v.a,
+            v.col,
+            (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
+            v.pitch || 0,
+            v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
+            v.sd * 6,
+            v.k === 'moto' && v.rider ? fl - 16 : fl,
+          );
           if (n < lights.MAX) {
             const i = n++ * 8;
             list[i] = v.x;
@@ -310,6 +312,13 @@ export function update(dt, eye) {
             list[i + 7] = 41;
           }
         }
+    if (!b0)
+      for (const f of strays)
+        f((k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
+          if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
+          if (n < lights.MAX && !MODELS[k].afloat)
+            list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
+        }, eye, dt);
     marks.push(n);
   }
   close = marks[0];

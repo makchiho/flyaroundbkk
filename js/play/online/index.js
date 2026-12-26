@@ -395,7 +395,7 @@ export function update(dt) {
   }
   people(dt);
   done = false;
-  others.draw(net.others, dt, { riding: net.riding?.on, mine: own, people: ctx.mods?.people, Tr: ctx.Tr });
+  others.draw(net.others, dt, { riding: net.riding?.on, mine: own, people: ctx.mods?.people });
   games.step(me, net.riding?.on);
   if ((slow -= dt) < 0) {
     slow = 0.4;
@@ -437,7 +437,7 @@ export async function init(c) {
   net = new Net({ url, clock, secret, look: look() });
   games = new Together({ net, clock, tell: told });
   play.online = online;
-  others.init({ play, Tr: c.Tr });
+  others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
   ride.init({ net, step: people });
   room = read(tab, 'flyaround.room');
   if (room && !cleanCode(room.code)) room = null;

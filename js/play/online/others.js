@@ -1,15 +1,11 @@
 // The other players as one sees them. The nearest few are built as finely as oneself: the body of js/play/hero/, the vehicles of js/play/garage/.
 // Everybody else travels with the crowd that is drawn anyway: people as passers-by (js/mod/people.js), vehicles as traffic (js/traffic.js, with
-// their shadows and lamps); only for boats and bicycles there are small models here. Nothing of this costs a thing while nobody is near.
+// their shadows and lamps). Nothing of this costs a thing while nobody is near.
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
 import { O, toScene } from '../../land/frame.js';
-import { Build, M } from '../../build.js';
-import { COMMON } from '../../glsl.js';
-import { LM_FS } from '../../lmshade.js';
-import { PLAIN_VS } from '../../traffic/river.js';
-import { inst, emit, flush } from '../../traffic/fleet.js';
+import { MODELS } from '../../traffic/models.js';
 import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
 import { ACTS } from './words.js';
@@ -20,23 +16,22 @@ const { PI, sin, cos, abs, min, max, hypot, atan, exp } = Math,
   BODY = 32;
 // ---- what they drive, as traffic knows it: [model, variant, driver's hips, passengers' hips] ----
 const SIT = { car: [[0.05, 0.62, 0.36], [0.05, 0.62, -0.36], [-0.85, 0.62, -0.36], [-0.85, 0.62, 0.36]], bike: [[-0.26, 0.82, 0], [-0.62, 0.88, 0]] }; // prettier-ignore
+// [name in js/traffic/models.js, variant, hips until the garage has told them, 1: that model has nobody on it]
 const AS = {
-  tuktuk: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
-  scooter: ['scoot', 0, SIT.bike], motorbike: ['moto', 0, SIT.bike],
-  sedan: ['sedan', 0, SIT.car], taxi: ['taxi', 1, SIT.car], sports: ['hatch', 0, SIT.car], offroad: ['suv', 0, SIT.car],
-  pickup: ['pickup', 0, [...SIT.car.slice(0, 2), [-1.2, 1.0, -0.5], [-1.2, 1.0, 0.5], [-2, 1.0, -0.5], [-2, 1.0, 0.5]]],
-  songthaew: ['pickup', 2, [...SIT.car.slice(0, 2), [-1.2, 1.0, -0.55], [-1.2, 1.0, 0.55], [-1.8, 1.0, -0.55], [-1.8, 1.0, 0.55]]],
-  van: ['van', 0, SIT.car], bus: ['bus', 0, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
-  flying: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
-  bicycle: [null, 0, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]]], samlor: [null, 0, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]]],
-  longtail: [null, 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4], [1, 0.55, -0.4], [1, 0.55, 0.4]]],
-  speedboat: [null, 0, [[-0.2, 0.95, 0.4], [-0.2, 0.95, -0.4], [-1.6, 0.8, -0.5], [-1.6, 0.8, 0.5]]], jetski: [null, 0, [[-0.35, 0.95, 0], [-0.85, 0.95, 0]]],
-}; // prettier-ignore
+  tuktuk: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]], flying: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
+  scooter: ['scoot', 0, SIT.bike], moped: ['moto', 0, SIT.bike], motorbike: ['roadster', 5, SIT.bike, 1],
+  bicycle: ['bicycle', 5, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]], 1], samlor: ['samlor', 5, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]], 1],
+  taxi: ['taxi', 1, SIT.car], songthaew: ['pickup', 2, SIT.car], bus: ['bus', 2, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
+  longtail: ['longtail', 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1],
+  speedboat: ['speedboat', 0, [[-0.2, 0.95, 0.4], [-0.2, 0.95, -0.4], [-1.6, 0.8, -0.5], [-1.6, 0.8, 0.5]], 1], jetski: ['jetski', 0, [[-0.35, 0.95, 0], [-0.85, 0.95, 0]], 1],
+}, // prettier-ignore
+  as = (id) => (AS[id] ??= [id, 0, SIT.car]), // the rest are called the same
+  modelOf = (id) => (MODELS[as(id)[0]] ? as(id)[0] : null);
 const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
 export const idOf = (k) => (k === FLYING ? 'flying' : k === NONE ? null : (kinds.list[k] ?? 'sedan'));
 export const seatsOf = (id) => {
   const s = kinds.specs[id === 'flying' ? 'tuktuk' : id]?.seats;
-  return s ? s.map((q) => q.hip) : (AS[id]?.[2] ?? SIT.car);
+  return s ? s.map((q) => q.hip) : as(id)[2];
 };
 export const halfOf = (id) => {
   const s = kinds.specs[id]?.size;
@@ -69,90 +64,6 @@ export function place(m, x, y, z, yaw, pitch, roll) {
 }
 const v3 = new THREE.Vector3(),
   at = (m, p) => v3.set(p[0], p[1], p[2]).applyMatrix4(m);
-
-// ---- small models for what the traffic does not have ----
-let small = null;
-function models() {
-  if (small) return;
-  small = {};
-  const wheel = (b, x, r) => {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * 2 * PI,
-        c = ((i + 1) / 12) * 2 * PI;
-      b.rod([x + cos(a) * r, r + sin(a) * r, 0], [x + cos(c) * r, r + sin(c) * r, 0], 0.018, 0.018, 4);
-    }
-  };
-  const hull = (b, S) => {
-    // stations from the bow: [x, half width, keel, gunwale]
-    for (let i = 0; i < S.length - 1; i++)
-      for (const s of [1, -1]) {
-        const [x0, w0, k0, g0] = S[i],
-          [x1, w1, k1, g1] = S[i + 1],
-          a = [b.P(x0, g0, s * w0), b.P(x1, g1, s * w1), b.P(x1, k1 * 0.4, s * w1 * 0.8), b.P(x0, k0 * 0.4, s * w0 * 0.8)],
-          c = [a[3], a[2], b.P(x1, -k1, 0), b.P(x0, -k0, 0)];
-        for (const q of [a, c]) s > 0 ? b.quad(q[0], q[3], q[2], q[1]) : b.quad(...q);
-      }
-  };
-  const draw = {
-    bicycle(b) {
-      b.ink(0x181818);
-      wheel(b, 0.52, 0.33);
-      wheel(b, -0.52, 0.33);
-      b.ink(0xffffff, M.metal);
-      for (const [p, q] of [[[-0.52, 0.33, 0], [-0.1, 0.3, 0]], [[-0.1, 0.3, 0], [-0.25, 0.82, 0]], [[-0.25, 0.75, 0], [0.36, 0.8, 0]], [[-0.1, 0.3, 0], [0.38, 0.72, 0]], [[-0.52, 0.33, 0], [-0.24, 0.75, 0]], [[0.35, 0.95, 0], [0.52, 0.33, 0]]]) b.rod(p, q, 0.018, 0.018, 5); // prettier-ignore
-      b.ink(0x202020).rod([0.34, 0.98, -0.28], [0.34, 0.98, 0.28], 0.014, 0.014, 5).box(-0.27, 0.84, 0, 0.26, 0.06, 0.16);
-    },
-    samlor(b) {
-      b.push().move(0.55, 0, 0);
-      draw.bicycle(b);
-      b.pop().ink(0xffffff, M.metal).box(-0.75, 0.42, 0, 0.75, 0.3, 0.95).box(-1.12, 0.7, 0, 0.08, 0.5, 0.95);
-      b.ink(0x20242a).box(-0.8, 1.72, 0, 0.95, 0.05, 1.0);
-      for (const s of [1, -1]) b.rod([-1.15, 0.7, s * 0.45], [-0.85, 1.75, s * 0.45], 0.012, 0.012, 4);
-      b.push().move(-0.2, 0, 0.52).ink(0x181818);
-      wheel(b, -0.52, 0.33);
-      b.move(0, 0, -1.04);
-      wheel(b, -0.52, 0.33);
-      b.pop();
-    },
-    longtail(b) {
-      b.ink(0x7a4326);
-      hull(b, [[8.6, 0.05, -0.8, 1.9], [7, 0.35, -0.1, 1.1], [4.5, 0.8, 0.2, 0.78], [0, 0.95, 0.25, 0.66], [-5, 0.9, 0.22, 0.7], [-7.8, 0.62, 0.1, 0.86]]); // prettier-ignore
-      b.ink(0x8a5a34).box(-1, 0.22, 0, 11, 0.06, 1.5);
-      for (let x = -5; x <= 3; x += 1.4) b.box(x, 0.42, 0, 0.3, 0.05, 1.6);
-      b.ink(0xffffff, M.metal).box(-1, 2, 0, 7, 0.06, 1.9);
-      b.ink(0xc8c4b8);
-      for (const x of [-4.3, -1, 2.3]) for (const s of [1, -1]) b.rod([x, 0.6, s * 0.86], [x, 2, s * 0.86], 0.02, 0.02, 4);
-      b.ink(0x4a4e52, M.metal).box(-7.7, 0.95, 0, 0.8, 0.5, 0.45).rod([-8, 0.9, 0], [-11.5, -0.2, 0], 0.03, 0.03, 5);
-      b.ink(0xe0447c).rod([8.2, 1.2, 0], [8.5, 1.8, 0], 0.14, 0.12, 6).ink(0xf0b414).rod([8, 1.1, 0], [8.2, 1.25, 0], 0.16, 0.14, 6); // prettier-ignore
-    },
-    speedboat(b) {
-      b.ink(0xf2f2ee, M.metal);
-      hull(b, [[3.3, 0.04, 0, 0.95], [2.2, 0.75, 0.25, 0.9], [0.5, 1.1, 0.35, 0.82], [-2.8, 1.05, 0.35, 0.78], [-2.85, 0.02, 0.3, 0.6]]); // prettier-ignore
-      b.ink(0xffffff, M.metal).box(1.5, 0.82, 0, 1.9, 0.08, 1.3).box(0.45, 0.8, 0, 0.5, 0.35, 1.5);
-      b.ink(0xb8a888).box(-1, 0.35, 0, 3.4, 0.05, 1.9).box(-0.35, 0.5, 0.4, 0.4, 0.35, 0.45).box(-0.35, 0.5, -0.4, 0.4, 0.35, 0.45).box(-1.8, 0.5, 0, 0.5, 0.3, 1.7); // prettier-ignore
-      b.ink(0x20262c, M.glass).box(0.75, 1.15, 0, 0.06, 0.4, 1.5).ink(0x24282c, M.metal).box(-2.95, 0.6, 0, 0.4, 0.8, 0.4);
-    },
-    jetski(b) {
-      b.ink(0xffffff, M.metal);
-      hull(b, [
-        [1.5, 0.05, 0, 0.55],
-        [0.8, 0.42, 0.2, 0.5],
-        [-1.3, 0.5, 0.22, 0.42],
-        [-1.35, 0.02, 0.2, 0.3],
-      ]);
-      b.box(0.5, 0.45, 0, 0.9, 0.3, 0.5, 0.6).ink(0x20262c).box(-0.5, 0.45, 0, 1.3, 0.4, 0.36, 0.8).rod([0.25, 0.98, -0.34], [0.25, 0.98, 0.34], 0.02, 0.02, 5); // prettier-ignore
-    },
-  };
-  for (const k in draw)
-    later(() => {
-      const b = new Build();
-      b.at(0, 0, 0);
-      draw[k](b);
-      const m = inst(b.geo(), 24, E.mat(PLAIN_VS, COMMON + LM_FS, {}, { side: 2 }));
-      m.m.name = 'players ' + k;
-      small[k] = m;
-    });
-}
 
 // ---- bodies and vehicles in full ----
 let ctx = null,
@@ -316,10 +227,9 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
   }
 }
 /** And how it looks. riding: whose vehicle I sit in */
-export function draw(others, dt, { riding, mine, people, Tr }) {
+export function draw(others, dt, { riding, mine, people }) {
   for (const k in levels) levels[k] = 0;
-  const parked = Tr?.parked,
-    P = people?.lead ? people : null,
+  const P = people?.lead ? people : null,
     keen = E.Q.near >= 2000;
   let n = 0;
   LIST.sort((a, b) => (a === riding ? -1 : b === riding ? 1 : (a.view.d ?? 1e9) - (b.view.d ?? 1e9)));
@@ -328,8 +238,6 @@ export function draw(others, dt, { riding, mine, people, Tr }) {
     bod = keen ? 4 : 2;
   for (const c of cars) if (c.who && (!c.who.view?.on || !others.has(c.who.tag) || c.who.view.d > FINE * 1.3)) ((c.who = null), c.it.show(false)); // prettier-ignore
   for (const b of bodies) if (b.who && (!b.who.view?.on || !others.has(b.who.tag) || b.who.view.d > BODY * 1.3)) strip(b);
-  const list = parked ? (parked.get('players') ?? (parked.set('players', []), parked.get('players'))) : [];
-  if (small) for (const k in small) small[k].n = 0;
   for (const o of LIST) {
     const v = o.view,
       s = o.s;
@@ -354,22 +262,19 @@ export function draw(others, dt, { riding, mine, people, Tr }) {
         const c = cars.find((q) => q.who === o);
         if (c) ((c.who = null), c.it.show(false));
       }
-      const [model, variant] = AS[id] ?? AS.sedan;
-      if (model && Tr) {
-        const p = (list[n] ??= {});
+      if (modelOf(id)) {
+        const p = (list[n] ??= { o });
         n++;
-        // driven: sixteen less, see traffic.js
-        Object.assign(p, { x: v.x, y: v.y, z: v.z, a: PI / 2 - v.yaw, m: model, k: 'player', col: v.colour === o.look.colour ? v.col : (v.col = linear((v.colour = o.look.colour))), vr: variant, tone: 0, sd: (o.tag % 97) / 97, fl: f - 16, pitch: s.pitch, roll: s.roll, spin: -v.turn % (2 * PI), v: hypot(s.vE, s.vN), own: !!fine }); // prettier-ignore
+        p.o = o;
+        p.flags = f;
+        p.own = !!fine;
+        if (v.colour !== o.look.colour) v.col = linear((v.colour = o.look.colour));
         levels.traffic += fine ? 0 : 1;
-      } else if (!fine) {
-        models();
-        const k = small[id];
-        if (k) emit(k, v.x, v.y, v.z, PI / 2 - v.yaw, linear(o.look.colour), 0, s.pitch, s.roll, 0, 0);
       }
     }
     // the person, unless the traffic's own driver sits there already
     const drives = !!v.id,
-      there = drives && !fine && !!AS[v.id]?.[0];
+      there = drives && !fine && !as(v.id)[3];
     if (there) {
       const b = bodies.find((q) => q.who === o);
       if (b) strip(b);
@@ -401,7 +306,17 @@ export function draw(others, dt, { riding, mine, people, Tr }) {
     } else crowd(P, o, v.x, v.y - (s.mode === MODE.swim || s.mode === MODE.dive ? 0.2 : 0), v.z, v.yaw, dt, s.mode === MODE.sit);
   }
   list.length = n;
-  if (small) for (const k in small) flush(small[k]);
+}
+// what js/traffic.js draws for us and gives light and shadow, see strays there
+const list = [];
+function stray(show, eye) {
+  for (const { o, flags, own } of list) {
+    const v = o.view,
+      s = o.s,
+      id = v.id;
+    if (!v.on || !id) continue;
+    show(modelOf(id), (v.x - eye.x) ** 2 + (v.y - eye.y) ** 2 + (v.z - eye.z) ** 2, v.x, v.y, v.z, PI / 2 - v.yaw, v.col, as(id)[1], s.pitch, s.roll, -v.turn % (2 * PI), flags + (o.tag % 97) / 97, 40, own); // prettier-ignore
+  }
 }
 /** What moves about, as boxes for those who drive or walk: { x, z, y0, y1, yaw, hl, hw, v, id }. yaw as solid.moving() has it: x along the box */
 export function solids(x, z, r, out = [], walking = false) {
@@ -412,13 +327,17 @@ export function solids(x, z, r, out = [], walking = false) {
     // whoever walks can lean on a vehicle that stands, but nobody is run over by another player
     if (walking && speed > 1.5) continue;
     const [hl, hw, h] = halfOf(v.id);
-    out.push({ x: v.x, z: v.z, y0: v.y, y1: v.y + h, yaw: PI / 2 - v.yaw, hl, hw, v: walking ? 0 : speed, id: 'player' + o.tag, player: o.tag }); // prettier-ignore
+    const m = kinds.specs[v.id]?.mass ?? 1200;
+    out.push({ x: v.x, z: v.z, y0: v.y, y1: v.y + h, yaw: PI / 2 - v.yaw, hl, hw, v: walking ? 0 : speed, id: 'player' + o.tag, player: o.tag, m, hit: (q) => push?.(o, q.jx / m, q.jz / m) }); // prettier-ignore
   }
   return out;
 }
 export const nearest = () => LIST;
+let push = null; // told when I run into one
 export function init(c) {
   ctx = c;
+  push = c.push;
+  c.Tr?.strays?.push(stray);
 }
 export function shift(dx, dz) {
   for (const o of LIST) if (o.view) ((o.view.x += dx), (o.view.z += dz));
@@ -427,7 +346,6 @@ export function clear() {
   LIST.length = 0;
   for (const c of cars) if (c.who) ((c.who = null), c.it.show(false));
   for (const b of bodies) if (b.who) strip(b);
-  ctx?.Tr?.parked?.get('players')?.splice(0);
-  if (small) for (const k in small) ((small[k].n = 0), flush(small[k]));
+  list.length = 0;
 }
 export { O, WET, LOOK_MAX };
