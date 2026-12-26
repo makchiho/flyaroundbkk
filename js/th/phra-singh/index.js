@@ -8,9 +8,8 @@ import { indented, lotus, square } from '../kit/outline.js';
 import { roof } from '../kit/roof.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
-import { circle, deva, eyebrow, fence, hedge, lanternStrings, monk, rect, relic, vihara, waist } from '../lanna/index.js';
+import { balustrade, circle, deva, eyebrow, fence, hedge, incense, lanternStrings, monk, parasol, rect, relic, stairs, vihara, waist } from '../lanna/index.js'; // prettier-ignore
 export { place } from './place.js';
-const { cos, sin, PI, max } = Math;
 const WHITE = ['wash', 0xf6f2e8, { age: 0.22, glow: 0.7 }],
   CLAY = 0x8f4b34; // the roofs: small flat tiles of fired clay, gone brown
 
@@ -227,41 +226,6 @@ function ground(P) {
 }
 
 // ---- pieces ----
-// a flight of n steps down from height h, its top edge at z = 0, coming towards +z
-function stairs(g, w, h, n, tread = 0.31) {
-  g.ink('granite', 0xa89c8c, { age: 0.35 });
-  if (!g.fine) return g.quad([-w / 2, 0, n * tread], [w / 2, 0, n * tread], [w / 2, h, 0], [-w / 2, h, 0]);
-  for (let i = 0; i < n; i++) g.box(0, 0, ((n - i) * tread) / 2, w, (h * (i + 1)) / n, (n - i) * tread, { no: 'z' });
-  return g;
-}
-// the low wall beside such a flight; with a naga lying on it, or plain
-function balustrade(g, x, h, n, t, beast, tread = 0.31) {
-  const l = n * tread;
-  g.ink('wash', undefined, { age: 0.3, glow: 0.7 });
-  g.push().move(x, 0, 0).turn(-90).plate([[-0.1, 0], [l + 0.9, 0], [l + 0.9, 0.42], [l + 0.1, 0.46], [0.1, h + 0.36], [-0.1, h + 0.36]], 0, t * 1.7).pop(); // prettier-ignore
-  if (beast) g.at(x, 0, 0, 0, 1, (g) => naga(g, [[0, h + 0.36 + t * 0.5, -0.3], [0, h + 0.36 + t * 0.5, 0.1], [0, h * 0.5 + 0.42 + t * 0.6, l * 0.52], [0, 0.48 + t * 0.6, l + 0.15], [0, 0.44 + t * 0.6, l + 0.5]], t * 0.72, beast.head, { heads: beast.heads, skin: beast.skin, colour: beast.colour })); // prettier-ignore
-  return g;
-}
-// a gilded parasol of tiers on a pole
-function parasol(g, h, r) {
-  g.push().solid(false).ink('gold', undefined, { age: 0.15, glow: 1 }).tube([[0, 0, 0, 0.05], [0, h, 0, 0.03]], 6); // prettier-ignore
-  for (let i = 0; i < 3; i++) { const k = 1 - i * 0.27, y = h * 0.72 + i * r * 0.52; g.round([[r * k, y - 0.16 * k], [r * k * 1.01, y], [r * k * 0.55, y + r * 0.2], [0.03, y + r * 0.3]], 14); } // prettier-ignore
-  return g
-    .round(
-      [
-        [0.05, h],
-        [0.09, h + 0.1],
-        [0, h + 0.4],
-      ],
-      6,
-    )
-    .pop();
-}
-// a stand for candles and incense before the chedi
-function incense(g) {
-  g.ink('bronze', undefined, { age: 0.3 }).round([[0.34, 0], [0.24, 0.1], [0.14, 0.3], [0.2, 0.52], [0.42, 0.74], [0.44, 0.84], [0.38, 0.84], [0.34, 0.72], [0, 0.7]], 18); // prettier-ignore
-  g.both((g) => g.at(1.15, 0, 0, 0, 1, (g) => (g.ink('metal', 0x7a1c14).box(0, 0, 0, 1.1, 0.8, 0.5), g.at(0, 0.8, 0, 0, 1, (g) => offerings(g, 0.9))))); // prettier-ignore
-}
 // the gilded shrine in the ubosot: niches to north and south under a spire of roofs
 function shrine(g, h) {
   const gilt = (m = 'kanok') => g.ink(m, undefined, { age: 0.2, glow: 0.7 });
@@ -404,4 +368,3 @@ function life(P) {
   P.point({ id: 'proverbs', name: 'The talking trees', local: 'ต้นไม้พูดได้', x: 26.5, z: -66, r: 6, kind: 'view', about: 'Boards on the trunks give a line of advice each, in Thai and English.' }); // prettier-ignore
   P.point({ id: 'monk', name: 'Khruba Siwichai', local: 'ครูบาเจ้าศรีวิชัย', x: 0.4, z: 44, r: 4, kind: 'shrine', about: 'The monk who rebuilt this and many other temples of the north in the 1920s and led the building of the road up Doi Suthep.' }); // prettier-ignore
 }
-void [cos, sin, PI, max];

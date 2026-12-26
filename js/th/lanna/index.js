@@ -1,9 +1,10 @@
 // What the temples of Chiang Mai and Lampang share and the kit does not have: the tall relic chedi of the north, a vihara with its carved
 // front, stucco devas, a monk, strings of lanterns, a tree with its proverb. Sizes in metres; fronts look towards +z.
-import { hall } from '../kit/halls.js';
+import { hall, offerings } from '../kit/halls.js';
 import { bellShape, chattra, inkOf, rings } from '../kit/chedi.js';
 import { indented, polygon, square } from '../kit/outline.js';
 import { lantern } from '../kit/parts.js';
+import { naga } from '../kit/figures.js';
 import { COPY } from '../kit/mats.js';
 const { max, min, round, sin, cos, PI, hypot } = Math;
 
@@ -196,6 +197,43 @@ export function monk(g, h, { skin = ['bronze', 0x4a3a26], robe = ['bronze', 0x6a
   return g.pop();
 }
 
+// ---- stairs and what stands before a chedi ----
+// a flight of n steps down from height h, its top edge at z = 0, coming towards +z
+export function stairs(g, w, h, n, tread = 0.31) {
+  g.ink('granite', 0xa89c8c, { age: 0.35 });
+  if (!g.fine) return g.quad([-w / 2, 0, n * tread], [w / 2, 0, n * tread], [w / 2, h, 0], [-w / 2, h, 0]);
+  for (let i = 0; i < n; i++) g.box(0, 0, ((n - i) * tread) / 2, w, (h * (i + 1)) / n, (n - i) * tread, { no: 'z' });
+  return g;
+}
+// the low wall beside such a flight; with a naga lying on it, or plain
+export function balustrade(g, x, h, n, t, beast, tread = 0.31) {
+  const l = n * tread;
+  g.ink('wash', undefined, { age: 0.3, glow: 0.7 });
+  g.push().move(x, 0, 0).turn(-90).plate([[-0.1, 0], [l + 0.9, 0], [l + 0.9, 0.42], [l + 0.1, 0.46], [0.1, h + 0.36], [-0.1, h + 0.36]], 0, t * 1.7).pop(); // prettier-ignore
+  if (beast) g.at(x, 0, 0, 0, 1, (g) => naga(g, [[0, h + 0.36 + t * 0.5, -0.3], [0, h + 0.36 + t * 0.5, 0.1], [0, h * 0.5 + 0.42 + t * 0.6, l * 0.52], [0, 0.48 + t * 0.6, l + 0.15], [0, 0.44 + t * 0.6, l + 0.5]], t * 0.72, beast.head, { heads: beast.heads, skin: beast.skin, colour: beast.colour })); // prettier-ignore
+  return g;
+}
+// a gilded parasol of tiers on a pole
+export function parasol(g, h, r) {
+  g.push().solid(false).ink('gold', undefined, { age: 0.15, glow: 1 }).tube([[0, 0, 0, 0.05], [0, h, 0, 0.03]], 6); // prettier-ignore
+  for (let i = 0; i < 3; i++) { const k = 1 - i * 0.27, y = h * 0.72 + i * r * 0.52; g.round([[r * k, y - 0.16 * k], [r * k * 1.01, y], [r * k * 0.55, y + r * 0.2], [0.03, y + r * 0.3]], 14); } // prettier-ignore
+  return g
+    .round(
+      [
+        [0.05, h],
+        [0.09, h + 0.1],
+        [0, h + 0.4],
+      ],
+      6,
+    )
+    .pop();
+}
+// a stand for candles and incense before the chedi
+export function incense(g) {
+  g.ink('bronze', undefined, { age: 0.3 }).round([[0.34, 0], [0.24, 0.1], [0.14, 0.3], [0.2, 0.52], [0.42, 0.74], [0.44, 0.84], [0.38, 0.84], [0.34, 0.72], [0, 0.7]], 18); // prettier-ignore
+  g.both((g) => g.at(1.15, 0, 0, 0, 1, (g) => (g.ink('metal', 0x7a1c14).box(0, 0, 0, 1.1, 0.8, 0.5), g.at(0, 0.8, 0, 0, 1, (g) => offerings(g, 0.9))))); // prettier-ignore
+}
+
 // ---- small things ----
 /** strings of paper lanterns between posts or eaves. lines: [[x, y, z], [x, y, z]] each; every so many metres a lantern; sag: how far a string hangs. Colours in turn */
 export function lanternStrings(
@@ -232,17 +270,18 @@ export function lanternStrings(
 export function fence(P, g, line, { h = 1, every = 1.6, mat = 'wash', colour, top = 'gold', close = true, gaps = [] } = {}) {
   const L = close ? [...line, line[0]] : line;
   for (let i = 1; i < L.length; i++) {
-    const [a, b] = [L[i - 1], L[i]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / every)); // prettier-ignore
+    const [a, b] = [L[i - 1], L[i]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / (g.fine ? every : max(6, every)))); // prettier-ignore
     for (let k = 0; k < n; k++) {
       const p = [0, 1].map((e) => a[e] + ((b[e] - a[e]) * k) / n), q = [0, 1].map((e) => a[e] + ((b[e] - a[e]) * (k + 1)) / n), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], y = P.ground(...p), Y = P.ground(...q); // prettier-ignore
       if (gaps.some(([x, z, r]) => hypot(m[0] - x, m[1] - z) < r)) continue;
-      g.ink(mat, colour, { age: 0.35 }).box(p[0], y - 0.1, p[1], 0.16, h + 0.1, 0.16);
-      if (g.fine) {
-        g.ink(top, undefined, { age: 0.3 }).at(p[0], y + h, p[1], 0, 1, (g) => g.round([[0.05, 0], [0.085, 0.05], [0.07, 0.13], [0, 0.22]], 8)); // prettier-ignore
-        g.ink(mat, colour, { age: 0.35 });
+      g.ink(mat, colour, { age: 0.35 });
+      if (!g.fine) {
+        g.beam([p[0], y + h * 0.5, p[1]], [q[0], Y + h * 0.5, q[1]], 0.06, h * 0.7);
+        continue;
       }
-      for (const t of g.fine ? [0.3, 0.8] : [0.8]) g.beam([p[0], y + h * t, p[1]], [q[0], Y + h * t, q[1]], 0.07, 0.1);
-      if (!g.fine) g.beam([p[0], y + h * 0.4, p[1]], [q[0], Y + h * 0.4, q[1]], 0.05, h * 0.5);
+      g.box(p[0], y - 0.1, p[1], 0.16, h + 0.1, 0.16);
+      for (const t of [0.3, 0.8]) g.beam([p[0], y + h * t, p[1]], [q[0], Y + h * t, q[1]], 0.07, 0.1);
+      g.ink(top, undefined, { age: 0.3 }).at(p[0], y + h, p[1], 0, 1, (g) => g.round([[0.05, 0], [0.085, 0.05], [0.07, 0.13], [0, 0.22]], 8)); // prettier-ignore
     }
   }
   return g;
