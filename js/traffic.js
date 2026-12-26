@@ -178,7 +178,7 @@ const fwd = new THREE.Vector3();
 // f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
 export const strays = [];
-let lag = 0;
+export let lag = 0; // how far the simulation is behind the picture, seconds
 export function update(dt, eye) {
   const night = G.uNight.value,
     ss = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));

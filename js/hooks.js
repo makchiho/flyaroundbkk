@@ -5,10 +5,12 @@ export const hooks = {
   cell: [], //   (cell, D) => {}   a 1250 m cell has arrived; D is the worker's raw data (see data notes in props.js)
   drop: [], //   (cell) => {}      the cell is leaving
   water: [], //  ({ top, bank, quay }) => {}  the water of Bangkok as js/static.js makes it, once
-  shape: [], //  (geometry, name, { flat }) => {}  a modelled shape whose corners are still in memory; flat: it is only ground
+  shape: [], //  (geometry, name, { flat, mesh }) => {}  a shape modelled for Bangkok whose corners are still in memory; flat: it is only ground
   props: [], //  (props, key, rows or null, frame the rows are measured from) => {}  the many of one kind in a cell (js/props.js), null when they go
+  copies: [], // (geometry, rows, name) => {}  one model in many places of Bangkok for good, twelve numbers each: x y z turn, size x y z, ...
   hour: [], //   (hour) => {}      the sun has moved
   shift: [], // (dx, dz) => {}  the scene is measured from another point (js/land/frame.js): add this to every scene position you keep
+  draw: [], //   (dt) => {}      everything has moved and the camera stands: the picture is about to be drawn
   under: [], // (eye) => {}      once a frame before the land is drawn, for maps that it reads
   resize: [], // (W, H, rt) => {}  make your own targets here with rt(w, h, options)
   // Full-screen passes. Each is { on(), run(ctx, src) -> target }. ctx = { T, D, px, nf, ty, vp, pvp, ivp, dt, camera, renderer, pass, first, exposure, moved }
@@ -77,6 +79,8 @@ export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
   took: Object.fromEntries(Object.entries(took).map(([k, [ms, n]]) => [k, [Math.round(ms), n]])),
 });
+// is anything left to do that does not rest?
+export const atWork = () => jobs.some((j) => !rests(j.of));
 // is anything left to do for the streets, or for a place within so many metres?
 export const waiting = (eye, reach) => jobs.some((j) => !j.of || (!rests(j.of) && away(j.of, eye) < reach));
 // everything that belongs to no place, to the end (see recentre() in js/engine.js)
@@ -95,7 +99,7 @@ export function runJobs(ms = 3, eye = null, streets = false) {
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
-  while (jobs.some((j) => !rests(j.of)) && performance.now() - t < ms) {
+  while (atWork() && performance.now() - t < ms) {
     let plain = -1,
       near = -1,
       best = Infinity;

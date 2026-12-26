@@ -1,12 +1,12 @@
-// Wat Yai Chai Mongkhon. Outlines, bearing, walls and walks: the open map (OpenStreetMap through Overture). Dates: Wikipedia. The great chedi is 33.3 m across on the map and given as 62 m high;
-// how that height is shared between its tiers, the size of the reclining image and of the seated ones are worked out from their proportions.
+// Wat Yai Chai Mongkhon. Outlines, bearing, walls and walks: the open map (OpenStreetMap through Overture). Dates: Wikipedia. The great chedi: 62.1 m high, its base 15 m, the four chedis on
+// its corners 12 m (mthai.com, after the Fine Arts Department). How the rest is shared between the tiers, the size of the reclining image and of the seated ones are worked out from proportions.
 import { lion, lotus, octagon, square } from '../kit/outline.js';
 import { hall, offerings } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, jar, lampPost } from '../kit/parts.js';
 import { around, before, bellTower, chapelRuin, dice, enclosure, floodlight, gable, hallRuin, heaps, lerp, old, robed, ruin, tower, tuft, tufts, wallLine, whole, worn, wornColumn, wornStair } from '../ayutthaya/index.js'; // prettier-ignore
 export { place } from './place.js';
-const TOP = 13.4, // the terrace the bell stands on
+const TOP = 15, // the terrace the bell stands on
   C = 0.1; // z of the middle of the chedi
 const PALE = { low: [0.16, 0.3, 0.7], mid: [0.3, 0.2, 0.75], bell: [0.42, 0.14, 0.75], top: [0.5, 0.14, 0.8] }; // brick with a breath of old lime
 const YELLOW = 0xe6a21c;
@@ -71,9 +71,9 @@ export function* build(P) {
     old(g, ...PALE.low);
     let y = 0;
     for (const [i, [w, h, o]] of [
-      [33.1, 5.2, 0.3],
-      [30.2, 4.3, 0.26],
-      [27.6, 3.9, 0.24],
+      [33.1, 5.8, 0.3],
+      [30.2, 4.8, 0.26],
+      [27.6, 4.4, 0.24],
     ].entries()) {
       g.push().move(0, y, 0);
       yield* worn(g, square(w - 2 * o), i ? lotus(h, o) : lion(h, o), {
@@ -97,7 +97,7 @@ export function* build(P) {
       [-1, -1],
     ].entries()) {
       g.push().move(x * 11.3, TOP - 0.05, z * 11.3); // prettier-ignore
-      yield* tower(g, bellTower(g, 9.6, 1.9, { base: 'square', terrace: 0, tiers: 2, ink: PALE }), { seed: 20 + i, cell: 1.2, wear: 0.06 }); // prettier-ignore
+      yield* tower(g, bellTower(g, 12, 2.1, { base: 'square', terrace: 0, tiers: 2, ink: PALE }), { seed: 20 + i, cell: 1.2, wear: 0.06 }); // prettier-ignore
       g.pop();
     }
     g.pop();

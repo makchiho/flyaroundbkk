@@ -153,7 +153,7 @@ const SIDE = { left: ['ซ้าย', 'left'], right: ['ขวา', 'right'] };
  * path: [[E, N], ...] along the streets, its first point here; crossings: metres along the path at which a street leads off on a side,
  * [{ s, side: 'left' | 'right' | 'both' }]. Without a path only the direction is given, which is always right.
  */
-export function directions(from, to, yaw, path = null, crossings = []) {
+export function directions(from, to, yaw, path = null, crossings = null) {
   const D = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const lookTo = (dE, dN) => {
     const a = Math.atan2(dE, dN) - yaw;
@@ -195,7 +195,8 @@ export function directions(from, to, yaw, path = null, crossings = []) {
     [go] = start(first === null ? 0 : lookTo(Math.sin(first), Math.cos(first))),
     plain = [go[0].replace('ฉัน', ''), go[1]];
   if (!corner) return [`${plain[0]} ${far(total)[0]}`, `${plain[1]}, ${far(total)[1]}`];
-  const nth = crossings.filter((q) => q.s < corner.s - 4 && (q.side === corner.side || q.side === 'both')).length,
+  // which street it is can only be said when all of them are known
+  const nth = crossings?.filter((q) => q.s < corner.s - 4 && (q.side === corner.side || q.side === 'both')).length ?? 9,
     side = SIDE[corner.side],
     rest = far(total - corner.s);
   if (nth < 4)

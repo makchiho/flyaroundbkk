@@ -2,6 +2,7 @@
 //   far: one mesh, always drawn. lod: stand-ins for fine parts, drawn beyond FADE. near: fine parts, drawn up to it.
 //   pools: many copies of a small model, those in reach kept in one buffer. Everything cross-fades grain by grain (mat.js).
 import * as THREE from 'three';
+import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { paint, model, uRakes } from './mat.js';
 export const FADE = [380, 520];
@@ -78,6 +79,7 @@ function instanced(draw, max, usage) {
 export function copies(rows, steps, { shade = true, name = '' } = {}) {
   rows = Float32Array.from(rows);
   if (!rows.length) return;
+  if (shade) for (const f of hooks.copies) f(model(steps.at(-1)[0]), rows);
   steps.forEach(([draw, from, to, casts = shade]) => {
     const [g, buf] = instanced(draw, rows.length / 12, THREE.DynamicDrawUsage),
       [m, s] = band(true, [to * SOFT, to, from * SOFT, from]),

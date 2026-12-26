@@ -3,11 +3,13 @@
 //   { id, name, k }                      -> { id, ch, sr, gain, loop }          a sound of the bank
 //   { id, room, sr }                     -> { id, ch, sr }                      the echo of a kind of place
 //   { id, cue, region }                  -> { id, ch, sr, gain }                a small musical sign
-//   { radio: { station, time } }         begin to play; then { more: seconds } -> { radio, n, time, ch, title ... } piece by piece
+//   { radio: { station, time, run } }    begin to play; then { more: seconds } -> { radio: run, n, time, ch, song } piece by piece
+//   { radio: { score, run } }            the same for the music under a story (score.js); { radio: { station: -1, run } } ends either
 import { BANK, render } from './bank/index.js';
 import { ROOMS, echo } from './rooms.js';
 import { cue } from '../play/radio/cues.js';
 import { Station } from '../play/radio/station.js';
+import { Score } from '../play/radio/score.js';
 let rate = 48000,
   radio = null,
   owed = 0; // seconds of radio the page still wants
@@ -64,10 +66,14 @@ onmessage = ({ data: m }) => {
     for (const k in ROOMS) rooms[k] = ROOMS[k].wet;
     postMessage({ names, rooms });
   } else if (m.radio) {
-    radio = m.radio.station < 0 ? null : new Station(m.radio.station, rate, m.radio.time, m.radio.run);
-    owed = m.radio.ahead || 0;
-  } else if (m.more) owed += m.more;
-  else if (m.soon) jobs.unshift(m);
+    const { station, score, time, run, ahead = 0 } = m.radio;
+    // one of them plays at a time; whoever stops may have been followed by somebody else already
+    if (station === -1 && radio?.run !== run) return;
+    radio = station === -1 ? null : score ? new Score(score, rate, run, time) : new Station(station, rate, time, run);
+    owed = ahead;
+  } else if (m.more) {
+    if (!radio || radio.run === m.run) owed += m.more;
+  } else if (m.soon) jobs.unshift(m);
   else jobs.push(m);
   wake();
 };

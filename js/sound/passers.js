@@ -1,0 +1,148 @@
+// What passes by or stands along the road and makes a noise of its own: the trains, ships and aeroplanes of the timetable (js/th/transit/)
+// and the stands, shops and pumps (js/th/roadside/, through hooks.stalls). js/mod/sound.js calls these a few times a second.
+//   new Passers(desk, toCountry, toScene)   .look(ear, t, passing)  twice a second: who is near     .move(dt)  in between: they go on
+//   new Stands(desk)                        .look(ear, stalls)      .call(t0, t1)
+import { strikes } from './standing.js';
+const { min, max, hypot, floor } = Math,
+  cl = (x, a = 0, b = 1) => max(a, min(b, x));
+// how far each is heard, how many at a time
+const RANGE = { train: 1300, boat: 520, plane: 6000 },
+  MOST = { train: 2, boat: 2, plane: 2 };
+const VOICE = {
+  train: (at) => ({
+    motor: ['loco', { ...at, ref: 9, reach: 1300, own: false }],
+    loops: [['rail.joints', { ...at, reach: 520 }], ['rail.squeal', { ...at, gain: 0 }]], // prettier-ignore
+  }),
+  boat: (at, line) => ({
+    motor: [line.trade?.model === 'speed' ? 'speedboat' : 'ferry', { ...at, ref: 7, reach: 520, own: false }],
+    loops: [],
+  }),
+  plane: (at, line, w) => ({ loops: [[w.kind === 'p' ? 'plane.prop' : 'plane.jet', { ...at, gain: 0 }]] }),
+};
+export class Passers {
+  constructor(desk, toCountry, toScene) {
+    Object.assign(this, { desk, toCountry, toScene, here: new Map() });
+  }
+  look(ear, t, passing) {
+    const near = { train: [], boat: [], plane: [] },
+      [E, N] = this.toCountry(ear.x, ear.z);
+    passing(E, N, 6000, t, (what, line, no, way, w) => {
+      if (!near[what] || w.E === undefined) return;
+      const [x, z] = this.toScene(w.E, w.N),
+        y = (w.h ?? 0) + 2,
+        d = hypot(x - ear.x, y - ear.y, z - ear.z),
+        key = `${what}:${line?.id ?? ''}:${no}:${way}`;
+      if (d < RANGE[what]) near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, x, y, z, w: { ...w } });
+    });
+    const keep = new Set();
+    for (const what in near)
+      for (const q of near[what].sort((a, b) => a.d - b.d).slice(0, MOST[what])) {
+        keep.add(q.key);
+        this.hear(q, t);
+      }
+    for (const [key, q] of this.here)
+      if (!keep.has(key)) {
+        q.motor?.stop(1.5);
+        q.loops.forEach((l) => l.stop(1.5));
+        this.here.delete(key);
+      }
+  }
+  hear(q, t) {
+    const { desk } = this,
+      { x, y, z, w } = q,
+      at = { x, y, z },
+      v = Math.abs(w.v ?? 0);
+    let h = this.here.get(q.key);
+    if (!h) {
+      const { motor, loops } = VOICE[q.what](at, q.line, w);
+      h = {
+        ...at,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        t,
+        v,
+        motor: motor && new desk.Motor(...motor),
+        loops: loops.map((l) => new desk.Loop(...l)),
+      };
+      this.here.set(q.key, h);
+    }
+    const dt = t - h.t,
+      gone = hypot(x - h.x, z - h.z);
+    // the way it goes, from the last place to this one; a jump is a new timetable, not a journey
+    if (dt > 0.05 && gone < 400 * dt)
+      Object.assign(h, { vx: (x - h.x0) / dt || 0, vy: (y - h.y0) / dt || 0, vz: (z - h.z0) / dt || 0 });
+    const a = dt > 0.05 ? (v - h.v) / dt : 0;
+    Object.assign(h, at, { x0: x, y0: y, z0: z, t });
+    if (q.what === 'train') {
+      h.motor.set({ rpm: 420 + 620 * cl(v / 24 + max(0, a) * 0.8), load: cl(0.15 + a * 1.6 + v / 60), speed: 0 }); // its wheels are the loops
+      h.loops[0].set({ gain: cl(v / 16) ** 0.7, pitch: cl(v / 17, 0.35, 1.7) });
+      h.loops[1].set({ gain: a < -0.15 && v > 0.4 && v < 7 ? 0.7 : 0 });
+      // a word to whoever crosses the line, now and then, and when it sets off
+      const n = floor(t / 41 + q.no * 0.37);
+      if ((v > 8 && h.n !== undefined && n !== h.n) || (h.v < 0.3 && v >= 0.3))
+        desk.shot('horn.train', { ...at, last: 1.5, patience: 2, gain: 0.7 });
+      h.n = n;
+    } else if (q.what === 'boat') {
+      const top = q.line.trade?.top ?? 10,
+        run = cl(v / top);
+      h.motor.set(q.line.trade?.model === 'speed' ? { rpm: 850 + 3300 * run, load: 0.2 + 0.6 * run, speed: v, surface: 'water' } : { rpm: 380 + 430 * run, load: 0.25 + 0.5 * run, speed: v, surface: 'water' }); // prettier-ignore
+      if (h.v < 0.25 && v >= 0.25)
+        desk.shot(top > 6 && top < 15 ? 'horn.ship' : 'horn.boat', { ...at, last: 1.8, patience: 2, gain: 0.5 });
+    } else h.loops[0].set({ gain: 0.12 + 0.88 * cl(w.run ?? 0.6), pitch: 0.8 + 0.3 * cl(w.run ?? 0.6) });
+    h.v = v;
+    this.move(0);
+  }
+  move(dt) {
+    for (const h of this.here.values()) {
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+      h.z += h.vz * dt;
+      h.motor?.set({ x: h.x, y: h.y, z: h.z });
+      h.loops.forEach((l) => l.set({ x: h.x, y: h.y, z: h.z }));
+    }
+  }
+  // the scene has a new origin: they are found again at the next look
+  shift(dx, dz) {
+    for (const h of this.here.values()) Object.assign(h, { x: h.x + dx, z: h.z + dz, x0: h.x0 + dx, z0: h.z0 + dz });
+  }
+}
+// what a stand of each trade sounds like: [what goes on, how loud], and [what is done again and again, every so many seconds, how loud]
+const fry = (g) => ({ on: ['fry', g] });
+/* prettier-ignore */
+const TRADE = {
+  grill: fry(0.55), balls: fry(0.45), fried: fry(0.9), squid: fry(0.6), roti: fry(0.7), insects: fry(0.5), noodle: { on: ['fry', 0.25], do: ['wok.clank', 8, 0.6] }, curry: { do: ['wok.clank', 14, 0.5] },
+  somtam: { do: ['mortar', 6, 0.9] }, fruitcart: { do: ['knife', 7, 0.8] }, fruit: { do: ['vendor.call', 34, 0.7] }, coconut: { do: ['knife', 13, 1.1] }, veg: { do: ['vendor.call', 41, 0.6] }, fish: { do: ['knife', 9, 1] },
+  drinks: { do: ['bottles', 17, 0.6] }, bottles: { do: ['bottles', 26, 0.5] }, clothes: { do: ['vendor.call', 47, 0.6] }, shop: { on: ['aircon', 0.8], do: ['shop.door', 38, 0.7] }, taxi: { do: ['talk.man', 14, 0.6] },
+  coffee: { do: ['bottles', 21, 0.4] }, trinkets: { do: ['talk.woman', 25, 0.6] },
+};
+export class Stands {
+  constructor(desk) {
+    Object.assign(this, { desk, on: new Map(), busy: [] });
+  }
+  look(ear, stalls) {
+    const all = ear.y < 200 && stalls ? stalls.near(ear.x, ear.z, 42).filter((s) => TRADE[s.sells] && stalls.isOpen(s)) : [];
+    this.busy = all.filter((s) => TRADE[s.sells].do).slice(0, 6);
+    // two pans at a time are plenty
+    const steady = all.filter((s) => TRADE[s.sells].on).slice(0, 2);
+    for (const s of steady) {
+      const [name, gain] = TRADE[s.sells].on;
+      if (!this.on.has(s.id))
+        this.on.set(s.id, new this.desk.Loop(name, { x: s.x, y: s.y + 0.9, z: s.z, gain, rise: 0.8, k: floor(s.x) & 7 }));
+      this.on.get(s.id).set({ x: s.x, y: s.y + 0.9, z: s.z });
+    }
+    for (const [id, l] of this.on)
+      if (!steady.some((s) => s.id === id)) {
+        l.stop(1);
+        this.on.delete(id);
+      }
+  }
+  call(t0, t1) {
+    for (const s of this.busy) {
+      const [name, every, gain] = TRADE[s.sells].do,
+        [E, N] = s.id.split('_').map(Number);
+      for (const n of strikes(((E * 31 + N * 17) >>> 0) % 99991, every, t0, t1))
+        this.desk.shot(name, { x: s.x, y: s.y + 1.1, z: s.z, gain, k: n + (E & 7) });
+    }
+  }
+}
