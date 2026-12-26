@@ -198,7 +198,7 @@ export class Place {
   crowd(x, z, n, radius = 3, { y, turn } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn });
   }
-  /** people sitting: rows of [x, y, z, turn] */
+  /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet */
   seat(rows) {
     this.rows.people.push({ is: 'seat', rows });
   }
@@ -450,7 +450,8 @@ export class Place {
     people.remove(id);
     for (const p of this.rows.people) {
       const few = this.small ? 0.5 : 1;
-      if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y, z), T(t)])); // prettier-ignore
+      // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
+      if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)])); // prettier-ignore
       if (p.is === 'crowd')
         people.crowd(
           id,

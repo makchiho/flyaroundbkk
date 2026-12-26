@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`P.seat([[x, y, z, turn]])` takes the height of the seat**, as all of you wrote it. The kit now takes off the 0.47 m down to the feet itself; until now everybody sat half a metre in the air. Who draws people without the kit (`people.seat`) still gives the feet.
 - **What a frame costs** is counted while playing, not on a still: `node tools/test/tris.mjs "lon,lat,dist,yaw,pitch,height@hour" --drive 100`. A still draws the mirror always and all shadow maps whole, so it says about twice as much. Limit: 4 million triangles for the worst frame of a drive (main, one slice of shadow, the mirror where there is water).
 - **Trees of forest and field are solid** (tools/test/wild.mjs); boulders not yet.
 - **Places appear only within 1 km outside Bangkok**: a fault of the loader, `kit` repairs it.

@@ -193,5 +193,5 @@ export function build(P) {
 }
 /** people on seats: rows of [x, height of the seat, z, turn]; the figures count from their feet, 47 cm below */
 function sit(P, rows) {
-  P.seat(rows.map(([x, y, z, t]) => [x, y - 0.47, z, t]));
+  P.seat(rows);
 }
