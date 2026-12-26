@@ -4,6 +4,8 @@ import { altar, cloister, hall, offerings, sala } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha, elephant, singha, yaksha } from '../kit/figures.js';
 import { bell, bench, flag, lampPost, nagaStair, tung } from '../kit/parts.js';
+import { greatStair } from '../lanna/naga.js';
+import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
@@ -13,6 +15,8 @@ const { atan2, hypot, max, min, round, PI } = Math;
 const T = -1.8, // the terrace, under the court of the chedi at 0
   FOOT = -36.4, // the foot of the naga stair
   ROAD = -46.3;
+const CROWN = { rain: 0.72, angsana: 0.52, fig: 0.62, mast: 0.2 }; // half the width of a crown for each metre of height
+const LONG = 98.2; // metres the naga stair covers on the plan
 const STAIR = { x: 68.7, z: -129.1, turn: 145.7, steps: 306, w: 7.4 };
 const CX = -1.5, // the chedi stands a little off the middle of the cloister
   CZ = 0.5;
@@ -37,10 +41,11 @@ function terrace(P) {
     g.ink('wash', 0xd8ccb4, { age: 0.75, p: 0.2, q: 0.3 }).courses(line, [[1.5, -17], [0.5, T - 3.2], [0.22, T - 0.5], [0.34, T - 0.45], [0.34, T - 0.1], [0.1, T]], { lid: false }); // prettier-ignore
     g.ink('tiles', 0xa65a42, { age: 0.35 }).flat(line, T);
   });
-  // where the walls stand over the valley a white rail, open to the west where people come up
+  // its edge: a white rail where it stands over the valley, a wall that holds the bank where the mountain stands over it. Open where the stairs arrive
   P.part('rail', { near: 70 }, (g) => {
-    rail(g, [[18.6, -45.4], [26.5, -48.7], [39.1, -39], [34.1, -22], [30.7, 16], [25.2, 28.8], [14.9, 36.7], [4, 39.7], [-20.9, 40.7], [-20.9, 63.7], [-49.7, 66.2], [-49.7, 18.3], [-44.4, 17.2], [-44.4, 9.6]], T); // prettier-ignore
-    rail(
+    edge(P, g, [[18.6, -45.4], [26.5, -48.7], [39.1, -39], [34.1, -22], [30.7, 16], [25.2, 28.8], [14.9, 36.7], [4, 39.7], [-20.9, 40.7], [-20.9, 63.7], [-49.7, 66.2], [-49.7, 18.3], [-44.4, 17.2], [-44.4, 9.6]], T); // prettier-ignore
+    edge(
+      P,
       g,
       [
         [-29.3, -67],
@@ -48,6 +53,18 @@ function terrace(P) {
         [-24, -41.3],
         [-4, -47.7],
         [8, -51],
+      ],
+      T,
+    );
+    edge(
+      P,
+      g,
+      [
+        [-44.4, -5],
+        [-44.4, -12],
+        [-37.8, -20],
+        [-37.4, -38],
+        [-38.2, -67],
       ],
       T,
     );
@@ -61,6 +78,30 @@ function terrace(P) {
     for (let z = 23; z < 62; z += 6) band(-48.6, z, -22, z + 0.4);
     for (let x = -48; x < -22; x += 6.4) band(x, 20, x + 0.4, 63.4);
   });
+}
+// along a line on the terrace: rail, or wall against the bank, whichever the ground just beyond asks for
+function edge(P, g, line, y) {
+  const run = [];
+  const flush = () => (run.length > 1 && rail(g, [run[0], run.at(-1)], y), (run.length = 0)); // prettier-ignore
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / 2.4)), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; // prettier-ignore
+    const p = (k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n],
+      high = (k) => { const [x, z] = p(k); return max(P.ground(x + uz * 1.6, z - ux * 1.6), P.ground(x - uz * 1.6, z + ux * 1.6)); }; // prettier-ignore
+    for (let k = 0; k < n; k++) {
+      const [h0, h1] = [high(k), high(k + 1)], [q, r] = [p(k), p(k + 1)]; // prettier-ignore
+      if (max(h0, h1) < y + 0.35) { run.length || run.push(q); run.push(r); continue; } // prettier-ignore
+      flush();
+      const [t0, t1] = [max(h0 + 0.3, y + 0.5), max(h1 + 0.3, y + 0.5)], w = 0.2; // prettier-ignore
+      g.ink('wash', 0xcfc3aa, { age: 0.8, q: 0.5 });
+      for (const e of [w, -w]) {
+        const A = [q[0] + uz * e, q[1] - ux * e], B = [r[0] + uz * e, r[1] - ux * e], F = [[A[0], y - 0.4, A[1]], [B[0], y - 0.4, B[1]], [B[0], t1, B[1]], [A[0], t0, A[1]]]; // prettier-ignore
+        e > 0 ? g.quad(F[1], F[0], F[3], F[2]) : g.quad(...F);
+      }
+      g.ink('granite', 0xa89c8a, { age: 0.6 }).beam([q[0], t0 + 0.05, q[1]], [r[0], t1 + 0.05, r[1]], 0.56, 0.14);
+    }
+    flush();
+  }
+  return g;
 }
 // a rail of masonry: posts with buds, a coping, a row of balusters between
 function rail(g, line, y, h = 1) {
@@ -201,8 +242,7 @@ function climb(P) {
   const { x, z, turn, steps, w } = STAIR, a = (turn * PI) / 180, at = (d, side) => [x - Math.sin(a) * d + Math.cos(a) * side, z - Math.cos(a) * d - Math.sin(a) * side]; // prettier-ignore
   P.part('naga stair', { near: 340, close: 30 }, (g) =>
     g.at(x, FOOT, z, turn, 1, (g) => {
-      nagaStair(g, steps, w, { rise: (T - FOOT) / steps, tread: 0.285, landings: 51, r: 0.42, head: 4.4, heads: 7, mat: 'bricks', colour: 0x2f8a54, skin: 'mosaic' }); // prettier-ignore
-      foundation(g, 4.12, T - FOOT, 98.2);
+      greatStair(g, steps, w, { rise: (T - FOOT) / steps, tread: LONG / steps, r: 0.44, head: 5, deep: 3.6 });
       // a hand rail up the middle
       if (!g.fine) return;
       g.ink('metal', 0x8a7040, { age: 0.3 });
@@ -259,8 +299,16 @@ function climb(P) {
   for (let d = 6; d < 98; d += 13) for (const s of [-1, 1]) posts.push([...at(d, s * 5.6), FOOT + (d * (T - FOOT)) / 98.2 - 1.3]);
   for (const [X, Z, Y] of posts) P.lamp(X, Y + 4.4, Z, 0.45, 0xffcf96);
   P.copies('stair lamps', { near: 60, far: 400 }, (g) => lampPost(g, 4.4, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([X, Z, Y]) => [X, Y, Z, turn])); // prettier-ignore
-  const kinds = ['rain', 'angsana', 'fig', 'mast', 'angsana', 'bamboo'];
-  for (let i = 0; i < 20; i++) { const [X, Z] = at(4 + i * 4.7, (i % 2 ? -1 : 1) * (10.5 + ((i * 5) % 7))); P.tree(kinds[(i * 5) % 6], X, Z, 13 + ((i * 7) % 6), { wide: 3 }); } // prettier-ignore
+  // the forest comes down to the walls: great trees at uneven distances, under them bananas, bamboo and bushes, thickest at the foot of the walls
+  const r = dice(306), kinds = ['rain', 'angsana', 'fig', 'mast', 'angsana', 'fig'], under = ['shrub', 'banana', 'shrub', 'bamboo', 'shrub', 'banana', 'shrub']; // prettier-ignore
+  for (const s of [-1, 1]) {
+    // their crowns end where the nagas begin, so that the steps lie in the open
+    for (let d = 3; d < 92; d += 6 + r() * 8) { const k = kinds[(r() * 6) | 0], h = (k === 'rain' ? 10 : 11) + r() * (k === 'rain' ? 5 : 9), wide = 1 + r() * 3, [X, Z] = at(d, s * (5.4 + h * CROWN[k] * (0.6 + 0.1 * wide) + r() * 3)); P.tree(k, X, Z, h, { wide }); } // prettier-ignore
+    for (let d = 2; d < 95; d += 1.7 + r() * 2.6) { const k = under[(r() * 7) | 0], [X, Z] = at(d, s * (k === 'bamboo' ? 8.5 + r() * 2 : 6 + r() ** 2 * 5)); P.tree(k, X, Z, k === 'bamboo' ? 5 + r() * 2.5 : k === 'banana' ? 2.6 + r() * 1.8 : 0.9 + r() * 1.6, { wide: 3 }); } // prettier-ignore
+  }
+  // before sunrise the monks go down to the road with their bowls, and come up again
+  const step = (d, side) => { const [X, Z] = at(d, side); return [X, FOOT + (d * (T - FOOT)) / LONG + 0.06, Z]; }; // prettier-ignore
+  P.file(step(97.6, 1.9), step(0.6, 1.9), 15, { who: 'monk', gap: 2.1, pace: 0.62, at: 30, hours: [5.2, 8.4] });
 }
 
 // what the balustrades of a long stair stand on where the slope lies lower: h up over l metres
