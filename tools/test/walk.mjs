@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as solid from '../../js/play/solid.js';
 import * as walk from '../../js/play/walk.js';
 import * as camera from '../../js/play/camera.js';
+import { landing } from '../../js/play/landing.js';
 import { tile, water } from './city.mjs';
 import { geo } from '../../js/land/frame.js';
 const b = walk.body,
@@ -87,7 +88,10 @@ assert(news.includes('up') && b.x > X + 1.5 && b.x < X + 9, 'knocked over by a c
 at(1.75, 50);
 b.yaw = Math.PI / 2 + 0.4;
 const seat = walk.bench();
-assert(seat && Math.abs(seat.high - 0.45) < 0.01 && Math.abs(Math.abs(seat.yaw) - Math.PI / 2) < 0.05, 'a seat ' + JSON.stringify(seat));
+assert(
+  seat && Math.abs(seat.high - 0.45) < 0.01 && Math.abs(Math.abs(seat.yaw) - Math.PI / 2) < 0.05,
+  'a seat ' + JSON.stringify(seat),
+);
 assert(seat.yaw < 0 && seat.x > X + 2.1 && seat.x < X + 2.5, 'looks away from it');
 walk.sit(seat);
 go(1);
@@ -112,7 +116,8 @@ let seed = 5,
   gone = 0,
   far = 0;
 const dice = () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
-camera.cut(yaw);
+const seen = {},
+  tuk = [];
 const seen = {};
 for (let k = 0; k < 30 * 180; k++) {
   if (k % 20 === 0) yaw += (dice() - 0.5) * 1.6;
@@ -132,6 +137,11 @@ for (let k = 0; k < 30 * 180; k++) {
     { at: [b.x, b.y + 1.5, b.z], yaw: b.yaw, speed: b.speed, back: 3, up: 0.25, side: 0.45, view: 'over' },
     [yaw - camera.view.yaw, 0],
   );
+  // every six seconds: could the flying tuk-tuk come down here?
+  if (k % 180 === 0 && b.mode === 'foot') {
+    const p = landing(b.x, b.z, b.y);
+    tuk.push(!p ? 0 : p.f > 900 ? 2 : 1);
+  }
   // from the head to the camera nothing may stand in between, and the camera is in no house
   if (b.mode !== 'climb' && solid.ray(b.x, b.y + 1.5, b.z, v.x, v.y, v.z) < 0.999) walls++;
 }
@@ -139,6 +149,11 @@ console.log(
   `Yaowarat: ran ${gone.toFixed(0)} m in 3 minutes, up to ${far.toFixed(0)} m away; deepest in a wall ${worst.toFixed(3)} m; camera behind a wall in ${walls} of 5400 frames`,
   seen,
 );
+const share = (n) => tuk.filter((v) => v >= n).length / tuk.length;
+console.log(
+  `the flying tuk-tuk finds room at ${(share(1) * 100).toFixed(0)} % of ${tuk.length} places, with a free way down at ${(share(2) * 100).toFixed(0)} %`,
+);
+assert(share(1) > 0.6, 'comes when one whistles');
 assert(worst < 0.1, 'not in a wall');
 assert(walls < 27, 'the camera sees the player');
 // ---- across the river at Tha Tien: off the quay, under water and up again, out on the other side ----

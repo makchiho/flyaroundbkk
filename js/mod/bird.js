@@ -155,6 +155,14 @@ export function enter({ auto = false, fresh = false } = {}) {
   follow(0, true);
   tell('enter');
 }
+/** Begin right here instead, p: a Vector3: js/play/whistle.js has taken it up from the street */
+export function from(p, yaw, v) {
+  F.start(p, yaw, max(v, 12), 0.3);
+  F.S.q.setFromEuler(new THREE.Euler(0, yaw + PI / 2, 0.3, 'YZX'));
+  cam.yaw = yaw;
+  hold(F.S, F.S.p, F.S.q, 0);
+  follow(0, true);
+}
 export function leave() {
   if (!on) return;
   const { C } = ctx,

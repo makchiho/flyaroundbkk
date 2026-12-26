@@ -14,6 +14,7 @@ import * as solid from './solid.js';
 import { stat as shapes } from './places.js';
 import * as walk from './walk.js';
 import * as camera from './camera.js';
+import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene } from '../land/frame.js';
 const modes = new Map(),
@@ -71,7 +72,9 @@ const { body } = walk,
 
 // ---- on foot ----
 let waiting = null, // { x, z, how, since }: until the ground there has arrived
-  going = null; // on the way to a door: { x, z, yaw, then, t }
+  going = null, // on the way to a door: { x, z, yaw, then, t }
+  wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
+  aloft = false; // it takes the player up
 function arrive({ x, z, how }) {
   let s;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
@@ -102,9 +105,14 @@ export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
 play.walkTo = walkTo;
 play.mode_('foot', {
   start(how, was) {
-    if (was === 'fly' && how.x === undefined) how = { ...how, ...fromAir() };
+    if (was === 'fly') {
+      const { mode, p, yaw } = mods.bird.state;
+      if (how.x === undefined) how = { ...how, ...fromAir() };
+      if (mode === 'perch') whistle.stay(p, yaw); // it waits
+    }
     const { x = play.me.x, z = play.me.z } = how;
     going = null;
+    wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else {
@@ -125,6 +133,13 @@ play.mode_('foot', {
       if ((solid.ready(waiting.x, waiting.z, 30) && (!busy(waiting, 60) || waiting.since > 8)) || waiting.since > 20)
         arrive(waiting);
       else return;
+    }
+    if (aloft) return hero?.hide?.();
+    const tuk = whistle.at();
+    if (wanted && tuk?.state === 'stands') {
+      wanted = false;
+      // whoever has walked off meanwhile finds it waiting
+      if (Math.hypot(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
     }
     let input = i,
       yaw = camera.view.yaw;
@@ -172,6 +187,10 @@ play.mode_('foot', {
         view: 'over',
         pitch: -0.6,
       };
+    if (aloft) {
+      const p = whistle.seat();
+      return { at: [p.x, p.y + 0.9, p.z], yaw: body.yaw, back: 7.2, up: 1.1, fov: 54, view: 'over' };
+    }
     return {
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
@@ -187,6 +206,35 @@ play.mode_('foot', {
         : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
     };
   },
+});
+// ---- the flying tuk-tuk, from the ground ----
+function board() {
+  const [x, , z, yaw] = whistle.door();
+  walkTo(x, z, yaw, () => {
+    aloft = true;
+    play.offer = null;
+    play.tell('board', play.me);
+    whistle.board((p, yaw, v) => play.enter('fly', { from: { p, yaw, v } }));
+  });
+}
+// true when it is on its way, or the player on the way to it
+play.whistle = () => {
+  if (play.mode !== 'foot' || waiting || aloft) return false;
+  const { me } = play,
+    tuk = whistle.at();
+  if (tuk?.state === 'stands' && Math.hypot(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
+  if (body.mode !== 'foot' && body.mode !== 'sit') return false;
+  if (!whistle.come(me.x, me.z, me.y)) return false;
+  if (body.mode === 'foot') walk.act('whistle', 0.9);
+  play.tell('whistle', me.x, me.y + 1.6, me.z);
+  return (wanted = true);
+};
+play.use('flying', (me, reach) => {
+  const t = whistle.at(),
+    d = t ? Math.hypot(t.x - me.x, t.z - me.z) - 0.9 : 99;
+  return t?.state !== 'stands' || d > reach || Math.abs(t.y - me.y) > 1.5
+    ? null
+    : { id: 'in', en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบิน', d, go: board };
 });
 // stepping out of the flying tuk-tuk: beside it where it stands, on a roof too, else on the pavement below
 function fromAir() {
@@ -352,7 +400,10 @@ export function update(dt) {
   const { me } = play;
   solid.near(me.x, me.z);
   near = [];
+  whistle.update(play.paused ? 0 : Math.min(dt, 0.1), me);
+  if (!mine(play.mode)) return; // it has taken off with the player
   for (const f of movers) f(me.x, me.z, 30, near);
+  whistle.box(near);
   solid.moving(near);
   if (!play.paused) {
     play.step(Math.min(dt, 0.1));
@@ -397,7 +448,11 @@ export async function init(c) {
     },
   });
   play.mode_('fly', {
-    start: (how) => !how.quiet && bird.enter?.(how),
+    start(how) {
+      whistle.drop(true);
+      if (!how.quiet) bird.enter?.(how);
+      if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
+    },
     stop: () => bird.flying?.() && bird.leave(),
   });
   let nested = false;
@@ -411,13 +466,16 @@ export async function init(c) {
       mods.lens?.preset?.(mods.lens.current);
     };
   play.enter = function (name, how) {
-    nested = true;
     const { C } = ctx,
       was = play.mode;
+    // on foot it is whistled for first; whoever asks twice does not want to wait
+    if (name === 'fly' && was === 'foot' && !how?.sudden && !how?.from && !wanted && !ctx.still && play.whistle()) return true;
+    nested = true;
     try {
       if (mine(name) && !mine(was)) C.stop?.();
       if (mine(name) !== mine(was) && !how?.sudden) C.hold?.(1.2);
       if (!mine(name)) hand();
+      if (name === 'map') whistle.drop();
       const ok = enter.call(play, name, how);
       if (mine(play.mode)) C.pilot = pilot;
       return ok;
@@ -432,6 +490,7 @@ export async function init(c) {
       if (mine(play.mode)) {
         modes.get(play.mode).stop?.('fly');
         hand();
+        whistle.drop(true);
       }
       const was = play.mode;
       play.mode = 'fly';
