@@ -10,6 +10,7 @@ import { kept } from './save.js';
 const { abs, hypot, min, max, floor, ceil, exp } = Math,
   STEP = 1.5, // metres between two points of the band
   MOST = 200, // points
+  FIXED = { fixed: true }, // the road, not the roof of whoever drives there just now
   REACH = 7, // so many on either side round off a corner
   LANE = [3.6, 3.4, 3.2, 1.8, 1.7, 1.3, 1, 0, 0]; // how far left of the middle, by the class of the road, where traffic goes both ways
 // as bright on the screen by day as at night: the exposure is divided out
@@ -124,7 +125,7 @@ export class Line {
     if (p[2] !== null) return p[2];
     const x = p[0] - O.x,
       z = -p[1] - O.z,
-      g = ground(x, z, y + 1.4),
+      g = ground(x, z, y + 0.6, FIXED),
       h = g ? g.y : land.at(x, z);
     if (ready(x, z)) p[2] = h; // for good once the streets there have arrived
     return h;
@@ -201,7 +202,7 @@ export class Line {
         d = hypot(g.E - me.E, g.N - me.N);
       this.at.uAt.value.set(
         x,
-        d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1) ?? { y: land.at(x, z) }).y : land.at(x, z),
+        d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1, FIXED) ?? { y: land.at(x, z) }).y : land.at(x, z),
         z,
       );
       this.at.uR.value = g.r ? min(9, g.r * 0.5) : 4;
