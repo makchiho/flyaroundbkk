@@ -87,6 +87,20 @@ for (const id of ['4_5', '5_5', '4_6', '5_6']) for (const [cell, D] of await til
 solid.water(await water());
 solid.load(cx, cz, 250);
 const s = walk.pavement(cx, cz);
+// a gap one metre wide near Yaowarat, entered askew, no hand on the mouse: how soon does the camera look along it, and from how far?
+for (const askew of [0, 25, 50, -40]) {
+  solid.load(-2310, 537, 60);
+  const yaw = ((27 + askew) * Math.PI) / 180;
+  walk.put(-2310, 537, yaw, 0);
+  camera.cut(yaw);
+  let near = 0;
+  for (let k = 0; k < 60 * 5; k++) {
+    walk.step(dt, { move: [0, 1] }, camera.view.yaw);
+    camera.follow(dt, { at: [b.x, b.y + 1.42, b.z], yaw: b.yaw, speed: Math.hypot(b.vx, b.vz), way: Math.atan2(b.vx, -b.vz), back: 3.2, up: 0.28, side: 0.42, view: 'over' }); // prettier-ignore
+    if (camera.view.back < 1.4) near++;
+  }
+  console.log(`narrow gap, ${askew} degrees askew: after 5 s and ${f2(Math.hypot(b.x + 2310, b.z - 537))} m it looks ${((camera.view.yaw * 180) / Math.PI - 27).toFixed(0)} degrees off the gap from ${f2(camera.view.back)} m; close for ${f2(near / 60)} s`); // prettier-ignore
+}
 walk.put(s.x, s.z, s.yaw, s.y);
 let seed = +process.argv[2] || 5,
   want = 0, // how fast the hand turns the view
