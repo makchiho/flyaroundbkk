@@ -10,6 +10,12 @@ uniform vec3 uMurk[3], uBody[3];
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
 float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
 float fresh(float level) { return smoothstep(.25, .8, abs(level)); }
+// silt of the great rivers in front of Bangkok, whose own water goes on from here: how much of it, up a river (still 1) or out at sea (0)
+const vec3 SILT = vec3(.106, .087, .048);
+float silted(vec2 xz, float still) {
+  float off = length(max(max(uOld.xy - xz, xz - uOld.zw), 0.)), s = 1. - smoothstep(2000., 45000., off);
+  return mix(s * s, 1. - smoothstep(300., 9000., off), still);  // up the rivers it ends sooner
+}
 // what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
 vec3 bedLight(vec2 xz, float depth, float level) {
   vec3 k = mix(mix(uMurk[0], uMurk[2], andaman(xz)), uMurk[1], fresh(level));
@@ -85,7 +91,6 @@ ${DEPTH_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
 uniform sampler2D tSea;  // slopes of small waves: 61 m across in red and green, 9.6 m in blue and alpha
-uniform vec4 uOld;
 uniform vec4 uLotus;     // the pier of the lake of the red water lilies in the scene (js/shade/lotus.js), w: 1 when it is near
 uniform float uHills;    // steps in the search for hills that stand in the mirror, 0: none
 varying vec3 vP, vW;
@@ -126,11 +131,9 @@ void main() {
   vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
-  // silt of the great rivers in front of Bangkok, whose own water goes on from here
-  float silt = 1. - smoothstep(2000., 45000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.)));
-  silt *= silt * (1. - still);
+  float silt = silted(vP.xz, still);
   murk = mix(murk, vec3(1.1, .9, 1.2), silt);
-  body = mix(body, vec3(.106, .087, .048), silt);
+  body = mix(body, SILT, silt);
   float path = depth * (1. + .5 / (.45 + ny)), Tr = exp(-min(murk.r, min(murk.g, murk.b)) * path) * (1. - smoothstep(14., 25., depth));
   float sh = shadow(vP, vec3(0., 1., 0.)) * cloudSh(vP.xz);
   vec2 sd = uSun.xz / max(length(uSun.xz), .1);
