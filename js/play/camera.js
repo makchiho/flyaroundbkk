@@ -59,13 +59,13 @@ function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
   k = Math.min(k, solid.ray(ax, ay, az, bx + px, by, bz + pz), solid.ray(ax, ay, az, bx - px, by, bz - pz));
   return Math.min(k, solid.ray(ax, ay, az, bx, by - wide, bz), solid.ray(ax, ay, az, bx, by + wide, bz));
 }
-// is there room beside the head on this side, and nothing big right before the lens?
-function open(x, y, z, yaw, wish, back) {
+// is there room beside the head on this side, and nothing big right before the lens? spare: so far beyond the shoulder
+function open(x, y, z, yaw, wish, back, spare = 0.45) {
   const rx = Math.cos(yaw),
     rz = Math.sin(yaw),
     fx = Math.sin(yaw),
     fz = -Math.cos(yaw),
-    out = wish + Math.sign(wish) * 0.45,
+    out = wish + Math.sign(wish) * spare,
     [ax, az] = [x + rx * wish - fx * back, z + rz * wish - fz * back];
   return (
     solid.ray(x, y, z, x + rx * out, y, z + rz * out) === 1 &&
@@ -83,6 +83,8 @@ export function room(x, y, z, yaw, back = 3.2, beside = 0.42) {
   }
   return best;
 }
+// 2: a wall on this side stays out of the picture, 1: the lens fits in, 0: it does not
+const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
@@ -142,10 +144,12 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1);
     if (plain) {
       // over the other shoulder where this one brushes along a wall; back again only when there is room for a while
-      const here = open(x, level, z, yaw, plain * hand, arm),
-        other = (hand > 0 && here) || open(x, level, z, yaw, -plain * hand, arm);
-      crowded = (hand > 0 ? !here && other : other) ? crowded + dt : 0;
-      if (crowded > (hand > 0 ? 0.3 : here ? 2.2 : 0.3) || (fresh && !here && other)) ((hand = -hand), (crowded = 0));
+      const here = airy(x, level, z, yaw, plain * hand, arm),
+        best = hand > 0 && here === 2, // the right one is as good as can be
+        other = best ? 0 : airy(x, level, z, yaw, -plain * hand, arm),
+        change = hand > 0 ? other > here : other >= here && other > 0;
+      crowded = change ? crowded + dt : 0;
+      if (crowded > (hand > 0 || here < other ? 0.3 : 2.2) || (fresh && other > here)) ((hand = -hand), (crowded = 0));
     }
     const wish = plain * hand;
     let free = wish ? clear(x, level, z, x + rx * wish * 1.3, level, z + rz * wish * 1.3) : 1;
