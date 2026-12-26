@@ -320,13 +320,7 @@ for (const id of LIST) {
   // against a quay
   r = boat();
   let far = 0;
-  go(
-    r,
-    { ...sea(0), ...wallAt(120) },
-    25,
-    { steer: 0, gas: 1, back: 0 },
-    () => (far = Math.max(far, r.body.p[0])),
-  );
+  go(r, { ...sea(0), ...wallAt(120) }, 25, { steer: 0, gas: 1, back: 0 }, () => (far = Math.max(far, r.body.p[0])));
   check(id, 'meets a quay', far < 120 && sane(r), `${far.toFixed(2)} m`);
 }
 // cost of a second of driving
@@ -337,5 +331,26 @@ if (!only) {
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
 }
+// the tuk-tuk takes a gentle bend on three wheels, a hard one on two, and never goes over; a saloon leans, but keeps all four down
+if (!only || only === 'tuktuk' || only === 'sedan')
+  for (const [id, kmh, steer, most, least] of [
+    ['tuktuk', 20, 0.6, 0, 0],
+    ['tuktuk', 45, 1, 4, 1],
+    ['tuktuk', 58, 1, 4, 1],
+    ['sedan', 60, 1, 0, 0],
+  ]) {
+    // prettier-ignore
+    const r = start(id);
+    run(r, flat(), 60, { steer: 0, gas: 1, back: 0 }, () => r.speed * KMH < kmh);
+    let up = 0,
+      lean = 0,
+      worst = 1;
+    run(r, flat(), 4, { steer, gas: 0.3, back: 0 }, () => {
+      if (r.wheels.some((w) => !w.on)) up += DT;
+      lean = Math.max(lean, Math.abs(Math.asin(r.body.R[7])));
+      worst = Math.min(worst, r.body.R[4]);
+    });
+    check(id, `lifts a wheel at ${kmh}`, up >= least && up <= most + 0.05 && worst > 0.95 && !r.down && (id !== 'sedan' || (lean > 0.035 && lean < 0.1)), `${up.toFixed(1)} s in the air, leans ${((lean * 180) / Math.PI).toFixed(1)} degrees`); // prettier-ignore
+  }
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);

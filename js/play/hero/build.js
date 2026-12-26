@@ -3,7 +3,7 @@
 import { PI, TAU, abs, atan2, clamp, dice, hypot, max, min, mix, ss, unit, cross, sub } from './maths.js';
 import { BONE, HAND, MAN, WOMAN, four, handFrame, rest, weigher, EYE } from './rig.js';
 import { form } from './form.js';
-import { FACE, HEAD, BALL, EAR, covered, eyelid, face, mouth } from './face.js';
+import { FACE, HEAD, BALL, EAR, covered, eyelid, face, inside as within, mouth } from './face.js';
 import { both, melt } from './shapes.js';
 import { cut, lines, mirror, net, normals } from './mesh.js';
 import { Shell, drape, follow, hemmed, hold, tailor, takeBack } from './cloth.js';
@@ -375,16 +375,19 @@ function body({ R, F, s, at, detail, look }, skin, hidden) {
   // plain sports underwear is part of the body, should cloth ever part
   const under = (i) => {
     const [x, y] = P3(m.P, i);
-    return (y > 0.76 && y < 1.0 && abs(x) < 0.2) || (y > 1.15 && y < 1.33 && abs(x) < Math.min(top.sleeve === 0 ? 0.128 : 0.17, 0.17 - 0.06 * ss(1.18, 1.23, y)));
+    return (
+      (y > 0.76 && y < 1.0 && abs(x) < 0.2) ||
+      (y > 1.15 && y < 1.33 && abs(x) < Math.min(top.sleeve === 0 ? 0.128 : 0.17, 0.17 - 0.06 * ss(1.18, 1.23, y)))
+    );
   };
   if (m.I.length)
     R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
-    fine = detail > 0.7 ? 0.0049 : g,
+    fine = detail > 0.7 ? 0.0064 : g,
     h = net(
       F.limb,
-      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g)),
+      lines(-0.012, 0.2, (a) => (a > 0.07 ? fine : g * 1.25)),
       lines(-0.06, 0.09, fine * 1.08),
       lines(-0.03, 0.045, fine),
       {
@@ -514,10 +517,13 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     }
     return q;
   };
+  // under a hat there is less sky, to light the face and to be mirrored on it
+  const dark = { straw: 0.25, field: 0.32, bucket: 0.22, cap: 0.2 }[look.head?.kind] ?? 0,
+    brim = (x, y, z) => 1 - dark * ss(-0.12, 0.0, y - H) * ss(-0.02, 0.05, z);
   const open =
       (q, reach = 0.018) =>
       (i) =>
-        openness(whole, ...P3(q.P, i), P3(q.N, i), reach),
+        openness(whole, ...P3(q.P, i), P3(q.N, i), reach) * brim(...P3(q.P, i)),
     inside = (q, cols, dark, reach) => (i) => (i < cols * dark.length ? dark[(i / cols) | 0] : open(q, reach)(i));
   R.hang(attach(m), STUFF.skin, SLOT.face, { ao: open(m) });
   const lid = eyelid(fc, detail),
@@ -536,6 +542,11 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     ao: inside(lip, lip.cols, [0, 0.12, 0.45], 0.018),
     extra: (i) => [255, 200, 70][(i / lip.cols) | 0] ?? 0,
   });
+  if (detail > 0.7) {
+    const { hollow, teeth } = within(fc);
+    R.hang(rigid(hollow, ['head', 0.6], ['jaw', 0.4]), STUFF.skin, SLOT.face, { ao: (i) => hollow.ao[i], extra: () => 255 });
+    R.hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [0.68, -0.1], ao: (i) => teeth.ao[i] * (1 - dark) }); // the white of an eye does for teeth
+  }
   if (!look.covered) {
     const ear = net(fc.ear, lines(-0.012, 0.02, 0.004 * s), lines(-0.046, 0.034, 0.0041 * s), lines(-0.026, 0.024, 0.004 * s), {
       frame: { o: [EAR, H - 0.01, -0.004], x: [0.936, 0, 0.352], y: [0, 1, 0], z: [-0.352, 0, 0.936] },
@@ -550,7 +561,7 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
   }
   for (const [side, k] of [['L', 1], ['R', -1]]) {
     const e = eyeball([EYE[0] * k, EYE[1], EYE[2]], detail);
-    R.hang(rigid(e, ['eye' + side, 1]), STUFF.eye, SLOT.ear, { uv: (i) => e.uvs[i] });
+    R.hang(rigid(e, ['eye' + side, 1]), STUFF.eye, SLOT.ear, { uv: (i) => e.uvs[i], ao: () => 1 - dark });
   } // prettier-ignore
 }
 function eyeball(c, detail) {
@@ -632,7 +643,7 @@ function feet({ R, F, at, look, s, detail }) {
       k = up.P.length / 3,
       e = bend({ P: Float32Array.from([...up.P, ...h.P]), N: Float32Array.from([...up.N, ...h.N]), I: h.I });
     twice(R, e, STUFF.knit, SLOT.lining, { uv: uv(e), hem: () => 0, ao: (i) => (i < k ? 0.8 : [0.8, 0.5, 0.2][(i - k) % 3]) });
-    const so = bend(tread(T.sole(detail > 0.7 ? 46 : 22)));
+    const so = bend(tread(T.sole(detail > 0.7 ? 36 : 22)));
     twice(R, so, STUFF.rubber, SLOT.sole, { uv: (i) => so.uvs[i], ao: low(so, 0.02) });
     if (detail < 0.7) return;
     for (const l of T.laces) {
@@ -649,7 +660,7 @@ function feet({ R, F, at, look, s, detail }) {
   twice(R, m, STUFF.skin, SLOT.hand, { ao: (i) => ao[i] });
   if (kind === 'bare') return;
   const S = sandals(look.feet.cut),
-    so = bend(tread(S.sole(detail > 0.7 ? 46 : 22)), 0);
+    so = bend(tread(S.sole(detail > 0.7 ? 36 : 22)), 0);
   twice(R, so, STUFF.rubber, SLOT.sole, { uv: (i) => so.uvs[i], ao: low(so, 0.012) });
   const instep = (x, y, z) => F.shank(...out([x, y - lift, z]));
   for (const l of S.paths) {

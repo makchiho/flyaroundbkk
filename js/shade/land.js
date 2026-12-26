@@ -99,8 +99,8 @@ void main() {
     vec4 m1 = textureLod(tNoise, vQ / 32., max(lm - 5., 0.)), m2 = textureLod(tNoise, vQ / 96. + .3, max(lm - 6.6, 0.));
     float far = 1. - smoothstep(2500., 5000., d), patch_ = (m1.r - .5) * .6 + (m2.g - .5) * .5;
     if (k == 6.) {
-      float garden = smoothstep(-.04, .10, patch_ + (m1.b - .5) * .35);
-      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.080, .105, .036), garden * .8), far);
+      float garden = smoothstep(-.16, .06, patch_ + (m1.b - .5) * .35);
+      a = mix(a, mix(a * vec3(1.06, 1., .93), vec3(.088, .115, .036), garden * .85), far);
     } else a *= 1. + patch_ * .55 * far;
   }
   // fields keep what stands on them as far as anyone knows it: water, young green, gold, stubble, with the rows of the plough
@@ -138,8 +138,6 @@ void main() {
     Soil S = soilOf(k, I.y, tint);
     vec4 A = soilTex(S.a, vQ, 1. / 2.4, gx, gy), A2 = soilTex(S.a, vQ.yx, 1. / 10., gx.yx, gy.yx);
     vec4 B = soilTex(S.b, vQ, 1. / 3.2, gx, gy);
-    // trodden ways through grass, woods and groves
-    float way = !trodden(k) || abs(I.z - .502) < .0015 ? 0. : 1. - smoothstep(.22, .62, pathway(vQ) + (n2.r - .5) * .4);
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
@@ -147,16 +145,12 @@ void main() {
     a = mix(ca, cb, m);
     H = mix(A.a, B.a, m) * .035;
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
-    if (way > 0.) {
-      vec4 W = soilTex(DIRT, vQ, 1. / 3.2, gx, gy);
-      a = mix(a, uEarth * mix(1.05, .7, wooded(k) ? 1. : 0.) * W.rgb, way * .92);
-      H = mix(H, W.a * .012 - .02, way);
-      ao = mix(ao, .8 + .3 * W.a, way);
-    }
     // some steps away the blades hide the ground, also where the card draws none of them
     vec4 lawn = sward(k, I.y, clumps(n1, n2), tint);
-    lawn.w *= smoothstep(3., 18., d) * (1. - way);
-    a = mix(a, lawn.rgb * (.42 + .5 * A.a + .3 * n2.b), lawn.w * .85);
+    // (near by one looks between the blades down to where hardly any light comes; the further off, the more one sees only their tips)
+    float tips = smoothstep(6., 45., d);
+    lawn.w *= smoothstep(2., 14., d);
+    a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
