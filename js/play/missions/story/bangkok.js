@@ -49,12 +49,16 @@ export default [
             ['jaem', 'โคมอะไร ฉันไม่เห็นมีโคม', 'What lanterns? I see no lanterns.', { wait: 2.6 }],
           ],
           [
-            ['jaem', 'รถไฟฟ้าสายนั้นสุดตรงนั้นแหละ กลางอากาศ', 'The Skytrain stops just there. In mid-air.', { at: 0.17 }],
+            ['jaem', 'รถไฟฟ้าสายนั้นสุดตรงนั้นแหละ กลางอากาศ', 'The Skytrain stops just there. In mid-air.', { at: 0.11 }],
             ['jaem', 'เขาว่าจะต่อ ว่ามาตั้งแต่ปีสี่สอง', 'They are about to extend it. They have been since 1999.'],
           ],
           [
-            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ อายุสิบเอ็ด', 'Ton Khao. Operations. Eleven.', { at: 0.34 }],
+            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ อายุสิบเอ็ด', 'Ton Khao. Operations. Eleven.', { at: 0.25 }],
             ['tonkhao', 'ความสูงตอนนี้ผิดกฎหมายอย่างน้อยสามฉบับ', 'Your present altitude breaks at least three laws.'],
+          ],
+          [
+            ['tonkhao', 'เจอสายไฟให้หลบ เจอนกให้ขอโทษ', 'Mind the wires. Apologise to the birds.', { at: 0.41 }],
+            ['jaem', 'นกมาก่อน', 'The birds were here first.'],
           ],
           [
             ['jaem', 'เห็นรางไหม ทุกเส้นมาจบที่หน้าห้องฉัน', 'See the rails? Every one of them ends at my door.', { at: 0.54 }],
@@ -106,7 +110,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'write'], tonkhao: [1.5, 0.7, 235, 'lean'], tok: [-1.3, 0.4, 100, 'nap'] },
+          cast: { jaem: [0, 1.5, 180, 'write'], tonkhao: [1.55, 0.05, 250, 'lean'], tok: [-1.2, 0, 100, 'nap'] },
           you: [0, 0, 0],
           shots: { 0: ['over', 'you', 'jaem'] },
         },
@@ -145,7 +149,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'lean'], tonkhao: [1.5, 0.7, 235, 'stand'], tok: [-1.3, 0.4, 100, 'nap'] },
+          cast: { jaem: [0, 1.5, 180, 'lean'], tonkhao: [1.55, 0.05, 250, 'stand'], tok: [-1.2, 0, 100, 'nap'] },
           you: [0, 0, 0],
           hour: 19.2,
           shots: { 0: ['insert', 'stool'], 1: ['over', 'you', 'jaem'] },
@@ -282,7 +286,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'write'], tong: [1.7, 0.5, 240, 'eat'], tok: [-1.3, 0.4, 100, 'sit'] },
+          cast: { jaem: [0, 1.5, 180, 'write'], tong: [1.7, 0, 255, 'eat'], tok: [-1.2, 0, 100, 'sit'] },
           you: [0, 0, 0],
           hour: 5.1,
           shots: { 0: ['over', 'you', 'jaem'], 2: ['close', 'tong'] },
@@ -471,7 +475,7 @@ export default [
       scene(
         {
           at: 'hlp-counter',
-          cast: { jaem: [0, 1.5, 180, 'write'], tonkhao: [1.5, 0.7, 235, 'map'], tok: [-1.3, 0.4, 100, 'nap'] },
+          cast: { jaem: [0, 1.5, 180, 'write'], tonkhao: [1.55, 0.05, 250, 'map'], tok: [-1.2, 0, 100, 'nap'] },
           you: [0, 0, 0],
           hour: 20.4,
           shots: { 0: ['over', 'you', 'jaem'], 3: ['close', 'jaem'], 5: ['two', 'tonkhao', 'jaem'] },

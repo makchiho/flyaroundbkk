@@ -17,9 +17,8 @@ void main(){vec2 p=vP*2.1;float f=.86+.14*sin(uTime*(5.+3.*vL.x)+vL.x*40.);
   bag=smoothstep(w+e,w-e,abs(p.x))*top*smoothstep(-.8-e,-.8+e,p.y),
   up=clamp((p.y+.8)/1.7,0.,1.),rib=1.-.16*smoothstep(.8,1.,abs(cos(p.x/w*4.7)));
  vec3 paper=mix(vec3(1.,.5,.12),vec3(.86,.10,.015),pow(up,.6))*rib,flame=vec3(1.,.93,.7)*exp(-dot(p-vec2(0.,-.62),p-vec2(0.,-.62))*9.);
- float halo=exp(-dot(p,p)*1.15)*.34*(1.-smoothstep(1.6,2.1,length(p)));
- vec3 c=mix(vec3(1.,.5,.16),paper+flame*.8,bag)*f*1.15;float a=max(bag*.96,halo)*vL.z;
- if(a<.004)discard;gl_FragColor=vec4(c/max(uEx,1e-3),a);}`;
+ // solid, not a veil: what writes no depth is painted over by the sky. The glow round it is left to the bloom
+ if(bag<.5)discard;gl_FragColor=vec4((paper+flame*1.6)*f*1.5/max(uEx,1e-3),1.);}`;
 export class Lanterns {
   constructor(E) {
     this.E = E;
@@ -33,8 +32,7 @@ export class Lanterns {
     this.mesh = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        vertexShader: VS, fragmentShader: FS, uniforms: this.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+        vertexShader: VS, fragmentShader: FS, uniforms: this.u, side: THREE.DoubleSide,
       }), // prettier-ignore
     );
     this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = this.mesh.visible = false;
@@ -67,8 +65,8 @@ export class Lanterns {
     const put = (E, N, y, size, seed, lean, a, hold = 1) => {
       if (n >= MOST || a < 0.01) return;
       const [x, z] = toScene(E, N);
-      this.at.set([x, y, z, size], n * 4);
-      this.look.set([seed, lean, a, hold], n * 4);
+      this.at.set([x, y, z, size * Math.sqrt(a)], n * 4);
+      this.look.set([seed, lean, a, hold * a], n * 4);
       n++;
     };
     for (const [key, r] of this.rings) {

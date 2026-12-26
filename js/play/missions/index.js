@@ -173,7 +173,11 @@ function shown(dt) {
     air = play.mode === 'fly';
   if (air && !lanterns && ctx.E.scene) lanterns = new Lanterns(ctx.E);
   if (air) {
-    for (const m of ui.marks) if (m.kind === 'gate') m.y = world.bare(m.E, m.N) + m.h;
+    // one word at a time: the lanterns show the rest of the way
+    ui.marks.forEach((m, i) => {
+      if (m.kind === 'gate') m.y = world.bare(m.E, m.N) + m.h;
+      m.quiet = i > 0;
+    });
     lanterns.draw(ui.wide ? [] : ui.marks, { E: me.E, N: me.N, y: world.bare(me.E, me.N) + me.up }, dt, world.roof);
   } else lanterns?.draw([], me, dt, world.roof);
   // the page's own knobs make room for words spoken in the air
