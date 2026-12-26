@@ -563,7 +563,8 @@ if (self.name !== 'static')
         ri = 0,
         rv = 0,
         rh = 0,
-        ti = 0;
+        ti = 0,
+        si = 0;
       for (let k = 0; k < 16; k++) {
         const [a0, a1, a2, np, npv, nr, nrv, nt] = T.c[k],
           ox = GX + (tx * 4 + (k % 4)) * S,
@@ -576,6 +577,9 @@ if (self.name !== 'static')
           J = keep.flat(),
           n = J.length,
           cell = { n: [n0, n0 + n1, n] };
+        // stops, crossings, petrol stations ... beside the road, for js/th/roadside: [x, y from the middle of the cell, kind]
+        for (let e = si + (T.c[k][8] || 0); si < e; si++)
+          (cell.points ??= []).push([(T.sx[si] / 65535 - 0.5) * S, (T.sy[si] / 65535 - 0.5) * S, T.sk[si]]);
         b += a0 + a1 + a2;
         if (n) {
           const X = [];

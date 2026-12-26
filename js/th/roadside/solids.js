@@ -64,7 +64,8 @@ const SHAPES = {
   clothStand: B(1.0, 0.15, 1.6),
   trinkets: B(0.8, 0.35, 0.8),
   tent: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.3, t * 1.3, 0.04, 0, 2.2])) },
-  tables: B(0.45, 0.45, 0.75),
+  // the table and its stools, on which one can sit (js/play/walk.js finds seats by their height)
+  tables: { boxes: [0, 0, 0.42, 0.42, 0, 0.75, ...[[-0.28, 0.6], [0.28, 0.62], [-0.26, -0.62], [0.3, -0.59]].flatMap(([x, z]) => [x, z, 0.14, 0.14, 0, 0.45])] },
   crates: B(0.35, 0.25, 0.8),
   spirit: B(0.5, 0.5, 1.6),
   spiritOld: B(0.4, 0.4, 1.4),
