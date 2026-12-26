@@ -23,6 +23,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
+import { GRID, flat } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -70,6 +71,8 @@ export const G = {
   uFace: v(new V3()),
   uWind: wind.uWind, // js/shade/wind.js
   uGust: wind.uGust,
+  uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
+  uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
@@ -191,15 +194,18 @@ const warmed = new WeakSet(),
 // Until then whatever needs them stays out of the picture, for drawing with an unfinished one brings everything to a halt.
 const wanting = new Map(); // material -> what waits for it, and the layers it belongs to
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
-const twin = new WeakMap();
+const twin = new WeakMap(),
+  crowd = []; // everything in a scene, used again every frame
 function warm(most = 1) {
   let n = 0;
   for (const S of [scene, shadowScene, ...stages]) {
-    const all = S.children.slice();
-    for (let i = 0; i < all.length; i++) {
-      const o = all[i],
-        m = o.material;
-      if (o.children.length) all.push(...o.children);
+    let size = 0;
+    for (const o of S.children) crowd[size++] = o;
+    for (let i = 0; i < size; i++) {
+      const o = crowd[i],
+        m = o.material,
+        own = o.children;
+      for (let k = 0; k < own.length; k++) crowd[size++] = own[k];
       if (!m || !m.isShaderMaterial) continue;
       if (warmed.has(m)) {
         const w = wanting.get(twin.get(m) || m);
@@ -227,6 +233,7 @@ function warm(most = 1) {
       wanting.set(m, [[o, o.layers.mask]]);
       o.layers.mask = 0;
     }
+    crowd.length = size; // keeps nothing that has left
   }
   for (const [m, w] of wanting) {
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
@@ -487,6 +494,19 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
     return o;
   };
 export { here, stay, slide, settled };
+// Many shapes share buffers: every group of trees has the same square, every crowd the same body. Throwing one away deletes them, and whichever shape
+// was drawn last loses them for good, because its list of buffers (the vertex array) is still the bound one: it is never drawn again. The
+// others keep theirs. So nothing is bound while something is thrown away.
+function unbind(gl) {
+  const T = THREE.BufferGeometry.prototype,
+    dispose = T.dispose;
+  T.dispose = function () {
+    const bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(null);
+    dispose.call(this);
+    if (bound && gl.isVertexArray(bound)) gl.bindVertexArray(bound);
+  };
+}
 const kill = (o) => {
   if (!o) return;
   o.a.userData.stays = false;
@@ -1302,6 +1322,7 @@ function probe(tops) {
 const dry = () => probes.length > 0 && round - wetAt > 12;
 let mirror,
   fresh = false, // it shows this place
+  afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
 const shores = [], // the outline of all water, by square
@@ -1336,6 +1357,18 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
+// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
+// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+function lost(o, e) {
+  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  const g = o.geometry,
+    b = g?.boundingSphere,
+    m = o.matrix.elements;
+  if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
+  const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - WL,
+    off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
+  return off > 600 && top < off * 0.02;
+}
 function drawMirror(focus, cut) {
   const e = camera.position,
     // metres over the map from the eye to the middle of a shape, less its radius
@@ -1345,6 +1378,16 @@ function drawMirror(focus, cut) {
       return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
     };
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
+  // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
+  // itself, and the walls that rise from it are drawn whole.
+  if (e.y < 0.02 !== afloat) {
+    afloat = !afloat;
+    for (const b of [...shores, ...probes]) {
+      b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
+      b.matrixWorldNeedsUpdate = true;
+    }
+    for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
+  }
   if (e.y < 30 !== low) {
     low = !low;
     lanes.forEach((f) => f());
@@ -1376,7 +1419,7 @@ function drawMirror(focus, cut) {
   if (pond) clipBelow(mcam, pond.y);
   const hid = [];
   for (const o of scene.children)
-    if (o.visible && (o.renderOrder < 0 || o.name === 'sea')) {
+    if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || (!pond && lost(o, e)))) {
       o.visible = false;
       hid.push(o);
     }
@@ -1483,6 +1526,7 @@ export async function init(canvas, small) {
       if (i === 2) throw e;
       await new Promise((r) => setTimeout(r, 1500));
     }
+  unbind(renderer.getContext());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;
@@ -1559,6 +1603,18 @@ export async function init(canvas, small) {
   P.plain.last = true;
   initLights();
   index = await (await grab('data/index.json')).json();
+  if (country.on) {
+    // what lies beyond the border is the country's now (js/border.js)
+    const inside = (is, n) => (k) =>
+      is(
+        ...k
+          .replace('o', '')
+          .split('_')
+          .map((q) => Math.floor(q / (k[0] === 'o' ? 1 : n))),
+      );
+    index.files = index.files.filter(inside(own, 1));
+    for (const k of ['photo', 'syn', 'quad']) index[k] = index[k]?.filter(inside(flat, 4));
+  }
   for (const k of index.photo || []) photos.add(k);
   for (const k of index.syn || []) {
     photos.add(k);
@@ -1619,6 +1675,7 @@ export function shift(ox, oz) {
     dz = O.z - oz;
   O.x = ox;
   O.z = oz;
+  G.uO.value.set(ox, oz);
   GX += dx;
   GY -= dz;
   for (const c of cells.values()) c.move(dx, dz);
@@ -1679,7 +1736,7 @@ export function lamps(p, c, pa, ca) {
   lampM ??= new THREE.ShaderMaterial({
     vertexShader: X.LAMP_VS,
     fragmentShader: X.LAMP_FS,
-    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES },
+    uniforms: { uEye: G.uEye, uNight: G.uNight, uRain: G.uRain, uWet: G.uWet, uTime: G.uTime, uHaze: LHAZE, uRes: RES, uO: G.uO },
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
@@ -1703,7 +1760,16 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
-    this.u = { uCell: v(new V3(x, z, n * 5000)), tPhoto: noTex, uPh: noPh, uCnt: v(new V3()), uLod: LOD, uAway: away, tNear: noTex, uNear: v(0) };
+    this.u = {
+      uCell: v(new V3(x, z, n * 5000)),
+      tPhoto: noTex,
+      uPh: noPh,
+      uCnt: v(new V3()),
+      uLod: LOD,
+      uAway: away,
+      tNear: noTex,
+      uNear: v(0),
+    };
   }
   put(k, D) {
     const [i, j] = k.split('_').map(Number),
@@ -1878,7 +1944,7 @@ export function ground(list) {
           tPhoto: v(null),
           uPh: noPh,
         },
-        NOTW,
+        { ...NOTW, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }, // under the country's ground where the two lie at one height
       ),
     );
     m.frustumCulled = false;
@@ -2001,8 +2067,7 @@ export function frame(dt, focus, dist) {
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
-      { x: west, y: south, nx, ny } = CITY.grid,
-      off = Math.hypot(Math.max(0, west - E, E - west - nx * 5000), Math.max(0, south - N, N - south - ny * 5000)), // of Bangkok's map
+      off = Math.hypot(Math.max(0, GRID.west - E, E - GRID.east), Math.max(0, GRID.south - N, N - GRID.north)), // of Bangkok's map
       out = off > 0;
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;

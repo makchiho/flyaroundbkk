@@ -16,12 +16,13 @@ import * as walk from './walk.js';
 import * as camera from './camera.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
-import { O, toCountry, toScene } from '../land/frame.js';
+import { O, toCountry, toScene, home } from '../land/frame.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
   spots = new Map();
 let ctx = null, // { E, C, Tr, still } once the page is there
+  early = false, // on foot before all that is solid had come
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null; // js/play/around.js
@@ -130,9 +131,17 @@ play.mode_('foot', {
     const i = play.input;
     if (waiting) {
       waiting.since += dt;
-      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? true);
-      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) arrive(waiting);
-      else return;
+      const made = !busy(waiting, 60) && (mods?.places?.stands?.(waiting.x, waiting.z) ?? false);
+      if ((solid.ready(waiting.x, waiting.z, 30) && (made || waiting.since > 12)) || waiting.since > 20) {
+        early = !made;
+        arrive(waiting);
+      } else return;
+    }
+    // it began before the ground made by hand was there: once that has come, up on to it
+    if (early && !aloft && mods?.places?.stands?.(body.x, body.z) && solid.ready(body.x, body.z)) {
+      early = false;
+      const g = solid.ground(body.x, body.z, body.y + 2.5);
+      if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
     if (aloft) return hero?.hide?.();
     const tuk = whistle.at();
@@ -168,6 +177,7 @@ play.mode_('foot', {
       if (n === 'fall') play.tell('bump', 0.6);
     }
     stand();
+    if (i.view && !aloft) camera.swap();
     if (i.use) {
       if (play.offer?.go && !going) play.offer.go();
       else if (body.mode === 'sit') walk.stand();
@@ -200,7 +210,7 @@ play.mode_('foot', {
       side: body.mode === 'down' ? 0 : 0.42,
       fov: 54,
       view: 'over',
-      under: body.mode === 'dive',
+      under: body.mode === 'dive' ? body.water : null,
       eye: e
         ? [e[0], e[1], e[2]]
         : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
@@ -286,6 +296,7 @@ function pose(dt) {
     }
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
+    s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
     const P = mods.people;
@@ -355,7 +366,7 @@ function offers(dt) {
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
     if (!best && body.speed < 0.4) {
-      const s = walk.bench();
+      const s = walk.bench() ?? walk.brink();
       if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
     }
     if (!best) {
@@ -399,7 +410,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.camera.position.y < 400) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400) solid.near(play.me.x, play.me.z);
     }
     play.read?.(dt);
     return;
@@ -422,6 +433,21 @@ export function update(dt) {
     keep(dt);
   } else pose(0);
 }
+// below the surface one sees a few metres and light from above; made only for who goes into the water
+let deep = null;
+function submerge(v) {
+  const wet = play.mode === 'foot' && (body.mode === 'swim' || body.mode === 'dive');
+  if (wet && !deep) {
+    deep = {};
+    import('./deep.js').then(
+      (m) => (deep = m),
+      (e) => console.error('deep', e.stack || e),
+    );
+  }
+  if (!deep?.under) return;
+  const top = wet ? body.water : null;
+  deep.under(top !== null && v.y < top ? top : null, !home());
+}
 // the picture: called by js/controls.js in the place of its own movement
 function pilot(dt) {
   const { E, C } = ctx,
@@ -431,13 +457,15 @@ function pilot(dt) {
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
     c = E.camera;
   c.position.set(v.x, v.y, v.z);
+  submerge(v);
   c.rotation.order = 'YXZ';
   c.rotation.set(v.rx, -v.ry, v.roll);
   c.fov = v.fov * (c.aspect < 0.8 ? 1.2 : 1);
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
   C.d = Math.max(v.back, 2);
-  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : 0.35 });
+  // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
+  mods?.lens?.set?.({ focus: Math.max(4, v.back * 2.2), dof: mods.lens.current === 'clean' ? 0 : w.clear ? 0.06 : 0.12 });
 }
 export async function init(c) {
   ctx = c;
@@ -473,6 +501,7 @@ export async function init(c) {
       around?.update('map');
       if (ctx.C.pilot === pilot) ctx.C.pilot = null;
       ctx.E.camera.closest = undefined;
+      deep?.under?.(null);
       mods.lens?.focusOn?.(null);
       mods.lens?.preset?.(mods.lens.current);
     };

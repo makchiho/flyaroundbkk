@@ -44,8 +44,9 @@ export const buffalo = {
   },
   shape(b) {
     // the barrel, widest behind the ribs; a ridge of spine, hip bones that stand out
-    b.egg('chest', [0.16, 0.86, 0], [0.56, 0.34, 0.29], [0, 0.03], { k: 0.1, tag: 1 });
-    b.egg('loin', [-0.3, 0.83, 0], [0.62, 0.345, 0.375], [0, -0.02], { k: 0.12, tag: 1 });
+    b.egg('chest', [0.16, 0.845, 0], [0.56, 0.36, 0.31], [0, 0.03], { k: 0.1, tag: 1 });
+    b.egg('loin', [-0.3, 0.81, 0], [0.62, 0.36, 0.395], [0, -0.02], { k: 0.12, tag: 1 });
+    b.egg('loin', [-0.22, 0.68, 0], [0.5, 0.235, 0.35], [0, -0.04], { k: 0.14, tag: 1 }); // the belly hangs, full of grass
     b.egg('hips', [-0.78, 0.94, 0], [0.34, 0.25, 0.25], [0, 0.12], { k: 0.12, tag: 1 });
     b.rod('chest', [0.36, 1.17, 0], [-0.1, 1.16, 0], 0.085, 0.075, { k: 0.12, tag: 1 });
     b.rod('hips', [-0.3, 1.15, 0], [-1.0, 1.1, 0], 0.07, 0.06, { k: 0.1, tag: 1 });
@@ -53,8 +54,9 @@ export const buffalo = {
     b.egg('hips', [-1.02, 1.0, 0.13], [0.07, 0.05, 0.05], [0, 0], { k: 0.09, tag: 1 });
     b.egg('chest', [0.52, 0.83, 0], [0.19, 0.26, 0.19], [0, 0.2], { k: 0.12, tag: 1 });
     // neck: deep, narrow, level with the back
-    b.rod('neck1', [0.36, 0.98, 0], [0.72, 1.02, 0], 0.235, 0.19, { k: 0.14, flat: [[0, 0, 1], 0.72], tag: 2 });
-    b.rod('neck2', [0.66, 1.03, 0], [0.96, 1.09, 0], 0.185, 0.145, { k: 0.08, flat: [[0, 0, 1], 0.76], tag: 2 });
+    b.rod('neck1', [0.36, 0.98, 0], [0.72, 1.02, 0], 0.265, 0.215, { k: 0.14, flat: [[0, 0, 1], 0.78], tag: 2 });
+    b.rod('neck2', [0.66, 1.03, 0], [0.96, 1.09, 0], 0.21, 0.155, { k: 0.08, flat: [[0, 0, 1], 0.78], tag: 2 });
+    b.rod('neck1', [0.5, 0.74, 0], [0.86, 0.94, 0], 0.13, 0.09, { k: 0.1, flat: [[0, 0, 1], 0.5], tag: 2 }); // loose skin under the throat
     // head: long and straight, broad wet muzzle
     b.egg('head', [1.04, 1.12, 0], [0.15, 0.105, 0.112], [0, -0.35], { k: 0.06, tag: 3 });
     b.rod('head', [1.05, 1.09, 0], [1.36, 0.965, 0], 0.107, 0.072, { k: 0.06, flat: [[0, 0, 1], 0.86], tag: 3 });
@@ -105,18 +107,25 @@ export const buffalo = {
       over[2] = ss(0.2, 0.13, y) * 0.6;
       flow = [-0.1, -1, 0];
     }
-    if (tag === 10) return y < 0.075 ? { skin: [0.03, 0.026, 0.022], hair: 0, over } : { over: [0, 0, 0.7], hair: 0.3, flow: [0, -1, 0] };
+    if (tag === 10)
+      return y < 0.075 ? { skin: [0.03, 0.026, 0.022], hair: 0, over } : { over: [0, 0, 0.7], hair: 0.3, flow: [0, -1, 0] };
     if (tag === 3) {
       flow = [1, -0.4, 0];
       over[2] = ss(1.2, 1.38, x) * 0.7;
       over[1] = ss(0.05, 0.0, Math.abs(Math.hypot((x - 1.15) * 0.8, y - 1.12) - 0.055)) * 0.35 * (z > 0.05 ? 1 : 0);
       hair = 0.5;
       if (x < 1.05 && n[1] > 0.4) hair = 0.7;
-      if (Math.hypot(x - 1.15, (y - 1.118) * 1.3) < 0.032 && z > 0.08) return { skin: [0.02, 0.016, 0.014], hair: 0, over: [0, 0, 1] };
+      if (Math.hypot(x - 1.15, (y - 1.118) * 1.3) < 0.032 && z > 0.08)
+        return { skin: [0.02, 0.016, 0.014], hair: 0, over: [0, 0, 1] };
     }
     if (tag === 4 || (tag === 5 && x > 1.36)) {
       const lip = ss(0.93, 0.905, y) * (n[1] < 0.2 ? 1 : 0);
-      return { skin: [0.035 + 0.12 * lip, 0.03 + 0.1 * lip, 0.03 + 0.095 * lip], wet: n[0] > 0.2 ? 0.9 : 0.4, hair: 0.05, over: [0, 0, 0.8] };
+      return {
+        skin: [0.035 + 0.12 * lip, 0.03 + 0.1 * lip, 0.03 + 0.095 * lip],
+        wet: n[0] > 0.2 ? 0.9 : 0.4,
+        hair: 0.05,
+        over: [0, 0, 0.8],
+      };
     }
     if (tag === 5) over[1] = 0.5 * ss(0.2, -0.5, n[1]);
     if (tag === 2) hair = n[1] > 0.6 ? 0.6 : 0.3;
@@ -134,11 +143,11 @@ export const buffalo = {
     float fold = sin((b.x * 1.3 - abs(b.z) * .4 + q.r * .22) * 78.) * smoothstep(.95, .6, b.x) * smoothstep(.3, .62, b.x) * smoothstep(.75, .95, b.y);
     float rib = sin((b.x + b.y * .25) * 46.) * smoothstep(-.45, -.2, b.x) * smoothstep(.35, .1, b.x) * smoothstep(.62, .8, b.y) * smoothstep(1.08, .95, b.y);
     float leg = sin((b.y + q.r * .03) * 150.) * smoothstep(.5, .3, b.y);
-    h = .004 * fold + .003 * rib + .0012 * leg + .004 * q.g + .003 * q.a;
-    a *= 1. + q.r * .5 + q.g * .35;
-    rough = .62;
+    h = .0024 * fold + .0014 * rib + .0009 * leg + .0016 * q.g + .0004 * q.a;
+    a *= 1. + q.r * .5 + q.g * .35 + .08 * fold;
+    rough = .66;
     gloss = .35;`,
-  horn: `a *= .75 + .4 * smoothstep(.35, .65, fract(vX.y * 26. + .15 * sin(vX.x * 12.))) + .25 * smoothstep(.75, 1., vX.y);`,
+  horn: `{ float u = vX.y * 26. + .15 * sin(vX.x * 12.), k = smoothstep(.7, .2, fwidth(u)); a *= .95 + .22 * k * sin(u * 6.283) + .25 * smoothstep(.75, 1., vX.y); rough = .5; }`,
   extras(F) {
     F.pair(() => {
       F.eye('head', [1.148, 1.118, 0.0925], 0.0225, [0.35, 0.02, 0.93], [0.03, 0.014, 0.006]);
@@ -148,24 +157,24 @@ export const buffalo = {
         [10, 7, 5][F.fine],
         { sq: 0.6, up: [0, 1, 0.01] },
       ); // prettier-ignore
-      F.ear('earR', [[0.99, 1.13, 0.11, 0.035], [0.975, 1.125, 0.18, 0.062], [0.945, 1.1, 0.275, 0.062], [0.92, 1.065, 0.35, 0.012]], [0.75, -0.35, 0.1], { over: [0, 0, 0.2], inside: [0.3, 0.2, 0.16], cup: 0.55 }); // prettier-ignore
+      F.ear('earR', [[0.99, 1.13, 0.11, 0.035], [0.975, 1.125, 0.18, 0.062], [0.945, 1.1, 0.275, 0.062], [0.92, 1.065, 0.35, 0.012]], [0.75, -0.35, 0.1], { over: [0, 0, 0.2], inside: [0.13, 0.09, 0.075], cup: 0.55 }); // prettier-ignore
     });
   },
   poses: {
     stand: { tail: 0.05 },
-    graze: { neck: -0.75, nod: -0.3, tail: 0.02 },
+    graze: { neck: -1.35, nod: 0.6, pitch: -0.1, y: -0.02, tail: 0.02 },
     look: { neck: 0.18, nod: 0.05 },
     // lies with the legs folded under and to one side
     lie: {
-      y: -0.42,
+      y: -0.33,
       roll: 0.1,
       neck: -0.05,
       own: 0,
       tail: -0.1,
       side: 0.4,
-      fore: { y: 0.05, x: -0.12, can: -1.45, toe: -0.1 },
-      rh: { x: 0.34, y: 0.05, z: 0.1, can: -1.25, out: 0.4 },
-      lh: { x: 0.42, y: 0.03, z: 0.16, can: -1.3, out: 0.7 },
+      fore: { y: -0.005, x: -0.12, can: -1.45, toe: -0.1 },
+      rh: { x: 0.34, y: 0.005, z: 0.1, can: -1.25, out: 0.4 },
+      lh: { x: 0.42, y: -0.01, z: 0.16, can: -1.3, out: 0.7 },
     },
     // up to the nostrils in a wallow
     soak: { y: -0.5, neck: 0.22, nod: 0.1, fore: { x: -0.15, can: -1.3, y: 0.05 }, hind: { x: 0.35, can: -1.2, y: 0.05 } },
@@ -174,7 +183,10 @@ export const buffalo = {
 export function hoof(b, bone, x, z, s, tag = 10) {
   b.egg(bone, [x + 0.004 * s, 0.115 * s, z], [0.05 * s, 0.05 * s, 0.052 * s], [0, 0], { k: 0.03 * s, tag });
   for (const q of [-1, 1]) {
-    b.egg(bone, [x + 0.03 * s, 0.045 * s, z + q * 0.033 * s], [0.068 * s, 0.046 * s, 0.031 * s], [-q * 0.12, -0.18], { k: 0.012 * s, tag });
+    b.egg(bone, [x + 0.03 * s, 0.045 * s, z + q * 0.033 * s], [0.068 * s, 0.046 * s, 0.031 * s], [-q * 0.12, -0.18], {
+      k: 0.012 * s,
+      tag,
+    });
     b.egg(bone, [x - 0.052 * s, 0.09 * s, z + q * 0.024 * s], [0.02 * s, 0.026 * s, 0.015 * s], [0, 0], { k: 0.012 * s, tag }); // dew claws
   }
 }

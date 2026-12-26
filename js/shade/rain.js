@@ -167,7 +167,11 @@ float grass(vec3 c) {
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
   vec2 r = clamp(1.7 * vec2(1., max(V.y, .15)) / (dot(p, uF) * 2. * vec2(length(uR), length(uU))), 4. * uPx, vec2(.12));
-  for (int i = 0; i < 4; i++) g = max(g, .9 * grass(textureLod(tC, u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r, 0.).rgb));
+  for (int i = 0; i < 4; i++) {
+    vec2 q = u + (i < 2 ? vec2(i * 2 - 1, .3) : vec2(.3, i * 2 - 5)) * r;
+    // only what lies as low as the ground here: a green shirt is no lawn
+    g = max(g, .9 * grass(textureLod(tC, q, 0.).rgb) * step(abs(ray(q).y * Z(q) - p.y), .5));
+  }
   return g;
 }
 // everything about the water at this pixel; false when there is none
@@ -265,7 +269,9 @@ flat varying float vH;
 varying float vS;
 float h(float n) { return fract(sin(n) * 43758.5453); }
 // a lamp given by its strength alone takes the colour that lamp.js draws it in: whole streets alike, and a few odd ones out
+uniform vec2 uO;
 vec3 tint(vec3 p) {
+  p.xz += uO;
   float n = dot(floor(p.xz * 2.), vec2(12.9898, 78.233)) * .01, s = h(dot(floor(p.xz / 420.), vec2(3.17, 7.93))), b = h(n + 1.7);
   vec3 c = s < .42 ? vec3(1., .56, .21) : s < .72 ? vec3(1., .80, .56) : s < .9 ? vec3(.92, .96, 1.) : vec3(.80, 1., .86);
   return mix(c, b < .5 ? vec3(1., .60, .26) : vec3(.96, .95, .92), step(.86, h(n))) * mix(.45, 1.7, b * b) * step(h(n + 5.1), .965);
@@ -495,9 +501,15 @@ void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vA = 0.;
   if (fract(iR.w * 41.3) > uDrip * 1.4) return;
-  const float B = 30.;
+  const float B = 22.;
   vec2 lo = uCam.xz + mod(iR.xy * B - uCam.xz, B) - .5 * B, d = vec2(cos(iR.z * 6.2832), sin(iR.z * 6.2832)) * 1.1, hi = lo + d;
-  if (free(lo, 2.1) > .5 || free(hi, 2.1) < .5) return;
+  bool a0 = free(lo, 2.1) > .5, b0 = free(hi, 2.1) > .5;
+  if (a0 == b0) return;
+  if (a0) {
+    vec2 m = lo;
+    lo = hi;
+    hi = m;
+  }
   for (int i = 0; i < 4; i++) {
     vec2 m = (lo + hi) * .5;
     if (free(m, 2.1) > .5) hi = m;
@@ -511,8 +523,8 @@ void main() {
     else a = m;
   }
   // a thread of drops one after the other, quick in the rain and slower and slower after it
-  float pace = mix(.5, 4., uDrip) * (.6 + .8 * iR.w), t = fract(uTime * pace + iR.w * 19.) / pace;
-  float y = b - 4.9 * t * t, l = 9.8 * t * .035 + .03;
+  float every = max(sqrt(b / 4.9) * 1.04, 1. / (mix(.3, 4., uDrip) * (.6 + .8 * iR.w))), t = fract(uTime / every + iR.w * 19.) * every;  // it falls all the way before the next lets go
+  float y = b - 4.9 * t * t, l = 9.8 * t * .045 + .04;
   if (y < 0.) return;
   vec3 P = vec3(hi.x, uHere.y + y, hi.y) + vec3(uWind.x, 0., uWind.y) * t * .12;
   vec4 p = uVP * vec4(P, 1.), q = uVP * vec4(P + vec3(0., l, 0.), 1.);
@@ -525,7 +537,7 @@ void main() {
   gl_Position = c;
   vQ = position.xy;
   vZ = c.w;
-  vA = min(px / w, 1.) * 1.25 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
+  vA = min(px / w, 1.) * 1.6 * smoothstep(.5, .4, max(abs(lo.x - uCam.x), abs(lo.y - uCam.z)) / B);
 }
 `;
 // Crowns thrown up where drops land. A splash looks up the depth buffer to find the surface under it.
@@ -717,7 +729,7 @@ function make() {
     veil: full(VEIL_FS),
     glass: full(GLASS_FS),
     drips: stage(
-      quad([rnd(small ? 700 : 2400)], ['iR'], small ? 700 : 2400),
+      quad([rnd(small ? 1800 : 6500)], ['iR'], small ? 1800 : 6500),
       over(DRIP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat,
     ),
     drops: stage(quad([rnd(drops)], ['iR'], drops), over(DROP_VS, DROP_FS, THREE.OneMinusSrcAlphaFactor).mat),
@@ -1052,6 +1064,8 @@ export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
 /** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
 export const needRoofs = (on) => (roof.wanted = on);
+/** something with a roof has come or gone near the eye */
+export const roofsDirty = () => (roof.files = -1);
 
 // ---- the shape of a stroke ----
 const strokes = { n: 0 };

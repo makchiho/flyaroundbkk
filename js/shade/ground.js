@@ -1,5 +1,6 @@
 // Bare ground, photographed or generated.
 import { WIN } from './common.js';
+import { PARCEL_GLSL } from './parcels.js';
 export const FLAT_VS = `uniform vec3 uCell;varying vec3 vP;void main(){vP=(modelMatrix*vec4(position.x+uCell.x,position.y,position.z+uCell.y,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
 export const HERO_CUT = `
 uniform float uHeroOn;  // 1 once the hero district has laid its own ground
@@ -19,12 +20,16 @@ bool heroGround(vec2 p) {
 `;
 export const GROUND_FS =
   HERO_CUT +
+  PARCEL_GLSL +
   `
 uniform sampler2D tGround, tPhoto;
 uniform vec4 uGr, uPh;
 varying vec3 vP;
 void main() {
   if (heroGround(vP.xz)) discard;
+  if (uPh.w > .5) {
+    if (!oldSide(vP.xz)) discard;
+  } else if (besideOld(vP.xz)) discard;
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;
@@ -34,16 +39,23 @@ void main() {
     a = pow(texture2D(tPhoto, (vP.xz - uPh.xy) * uPh.z).rgb, vec3(2.2)) * 1.12;
   else {
     vec2 j = (m.rg - .5) * 9. * uGr.zw * nr;
-    a = pow(texture2D(tGround, clamp(u + j, .0002, .9998)).rgb, vec3(2.2)) * 1.25;
+    // the picture ends up to 5 km short of the old city's edge: there it goes on as its own mirror image, not as its last row drawn out
+    vec2 e = u + j, o = min(max(-e, e - 1.), .1);
+    a = pow(texture2D(tGround, clamp(mix(e, mix(o, 1. - o, step(.5, e)), step(0., o)), .0002, .9998)).rgb, vec3(2.2)) * 1.25;
     float g = smoothstep(.0, .05, a.g - max(a.r, a.b) * .98);
     a *= mix(1., .62 + .45 * n.r + .32 * m.g, nr);
     a = mix(a, a * vec3(.8, 1.05, .62), g * .5);
   }
+  // Shadows are dark spots among bright roofs. Where all is dark for a hundred metres around it is a wet field or a pond, and stays so
+  vec3 wide = uPh.w > .5 ? textureLod(tPhoto, (vP.xz - uPh.xy) * uPh.z, log2(110. * uPh.z * float(textureSize(tPhoto, 0).x))).rgb
+                         : textureLod(tGround, clamp(u, .0002, .9998), log2(110. * uGr.z * float(textureSize(tGround, 0).x))).rgb;
+  float inTown = smoothstep(.05, .12, dot(pow(wide, vec3(2.2)), vec3(.3, .55, .15)));
   // the photos carry their own shadows: lift dark blue patches to plain concrete, keep the greens
   float lu = dot(a, vec3(.3, .55, .15)), gn = smoothstep(.0, .25, (a.g - max(a.r, a.b)) / (lu + .01));
   a = mix(a, lu * vec3(1.06, 1., .90), smoothstep(-.05, .30, (a.b - a.r) / (lu + .01)) * .85);
-  a = mix(a, vec3(.17, .162, .148) * (.72 + .5 * m.g),
-          smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85));
+  float dark = smoothstep(.115, .035, lu) * (1. - gn) * (uPh.w > .5 ? .62 : .85);
+  a = mix(a, mix(vec3(.062, .074, .040), vec3(.17, .162, .148), inTown) * (.72 + .5 * m.g), dark);
+  gn = max(gn, 1. - inTown);  // and nobody has paved the fields
   if (d < 320.) {
     // near the eye the photograph is only a stain on real paving: each patch of town has its own
     float px = max(length(dFdx(vP.xz)), length(dFdy(vP.xz))) * .8 + 1e-3, near = 1. - smoothstep(90., 300., d);
@@ -61,7 +73,45 @@ void main() {
   }
   a *= mix(1., .80 + .40 * q.g, (1. - smoothstep(60., 260., d)) * .5);
   if (max(abs(vP.x - 10000.), abs(vP.z - 3000.)) > 36000.) { a = vec3(.10, .115, .06); }
-  vec3 c = lit(a, vec3(0., 1., 0.), vP, .95, 0., .02, .92);
+  // Outside the built-up city Bangkok's flat is paddies, fish ponds and, in the south, the Gulf. The picture says which, a field at a time
+  float rough = .95;
+  vec3 N = vec3(0., 1., 0.);
+  vec2 at = vec2(vP.x + uO.x, -vP.z - uO.y);
+  float out_ = uPh.w > .5 ? 0. : smoothstep(20500., 23500., length(at - vec2(1300., -400.)));
+  if (out_ > 0. && all(lessThan(abs(u - .5), vec2(.5)))) {
+    float px = max(length(uCam - vP) / 900., .004), texel = uGr.z * float(textureSize(tGround, 0).x);
+    Parcel F = parcel(at);
+    vec3 s = textureLod(tGround, (vec2(F.mid.x - uO.x, -F.mid.y - uO.y) - uGr.xy) * uGr.zw, max(log2(34. * texel), 0.)).rgb;
+    float l = s.r + s.g + s.b + .004, green = (2. * s.g - s.r - s.b) / l, warm = (s.r - s.b) / l, blue = (s.b - s.r) / l;
+    // what is bright and grey there is a yard, a road or a roof: that keeps its picture
+    float field_ = out_ * max(smoothstep(.27, .20, l / 3.), smoothstep(.05, .09, green));
+    float pond = smoothstep(.02, .04, blue) * smoothstep(.09, .06, green) * step(.3, F.seed), wet = l < .6 && green < .06 ? 1. : 0.;
+    vec3 f = green > .1 ? mix(vec3(.098, .138, .038), vec3(.080, .112, .034), F.seed) : warm > .13 ? mix(vec3(.36, .27, .085), vec3(.30, .23, .12), F.seed) : mix(vec3(.10, .135, .042), vec3(.21, .185, .085), F.seed * F.seed);
+    // one in three is cut or ploughed, more of them towards the country, whose picture is of a drier month
+    float dry_ = step(1. - mix(.45, .30, smoothstep(0., 2500., min(min(at.x + 20500., 44500. - at.x), 25000. - at.y))), fract(F.seed * 7.31));
+    f = mix(f, mix(vec3(.25, .185, .095), vec3(.17, .128, .080), fract(F.seed * 23.7)), dry_ * .85);
+    f *= (.80 + .40 * m.g) * (.86 + .28 * n.r) * (1. + .10 * cos(F.across * 1.745) * (1. - smoothstep(.15, .5, px / 3.6)));
+    // near by: tufts and the dark between them, down to a hand's breadth
+    vec4 t1 = textureLod(tNoise, vP.xz * .9 + .4, max(log2(px * 460.), 0.)), t2 = textureLod(tNoise, vP.zx * 3.1, max(log2(px * 1600.), 0.));
+    f *= mix(1., (.30 + 1.0 * t1.a * (.6 + .8 * t1.g)) * (.55 + .9 * t2.a), 1. - smoothstep(20., 140., d));
+    float still_ = max(pond, wet);
+    f = mix(f, vec3(.040, .046, .030), still_);
+    // bunds between the fields, a ditch and a green bank along the lanes
+    float bund = 1. - smoothstep(.45, 1.1 + px, F.edge), ditch = smoothstep(2.0 - px, 2.6, F.lane) * (1. - smoothstep(4.2, 4.8 + px, F.lane));
+    f = mix(f, vec3(.105, .120, .045) * (.7 + .6 * m.b), bund * min(1., .9 / px));
+    f = mix(f, vec3(.035, .040, .028), ditch * (1. - bund) * min(1., 2. / px));
+    // the sea
+    vec3 g = textureLod(tGround, u, log2(150. * texel)).rgb;
+    float sea = smoothstep(.12, .17, (g.b - g.r) / (g.r + g.g + g.b + .004)) * smoothstep(-22000., -24000., at.y);
+    f = mix(f, vec3(.045, .070, .058), sea);
+    field_ = max(field_, sea);
+    a = mix(a, f, field_);
+    float mirror_ = field_ * max(sea, still_ * (1. - bund));
+    rough = mix(rough, .12, mirror_);
+    vec2 r = (textureLod(tNoise, vP.xz * .23 + uTime * .05, max(log2(px * 118.), 0.)).rg - .5) * (1. - smoothstep(60., 500., d));
+    N = normalize(vec3(r.x * .05 * mirror_, 1., r.y * .05 * mirror_));
+  }
+  vec3 c = lit(a, N, vP, rough, 0., .02, .92);
   c += a * uNight * vec3(1., .62, .32) * .10 * smoothstep(.45, .75, n.g);
   gl_FragColor = vec4(c, 1.);
 }

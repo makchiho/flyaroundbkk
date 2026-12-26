@@ -29,8 +29,15 @@ let small = false,
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
-export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null };
-const to = (p, x, k = 0.1) => p.setTargetAtTime(x, ctx.currentTime, k);
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
+// p glides to x, nearly there after 3 k seconds. Told the same again it does nothing: every order costs the sound's own thread more than the
+// sound itself, and most things stay as they are from one frame to the next. Whoever sets p by hand forgets p.goal.
+const to = (p, x, k = 0.1) => {
+  if (abs(x - p.goal) <= 1e-5 + 0.002 * abs(x) && k >= p.pace * 0.5) return;
+  p.goal = x;
+  p.pace = k;
+  p.setTargetAtTime(x, ctx.currentTime, k);
+};
 export const glide = to;
 const G = (v, ...out) => {
   const g = ctx.createGain();
@@ -152,6 +159,7 @@ function hear(v) {
     ahead = (dx * ear.fx + dy * ear.fy + dz * ear.fz) * q,
     side = (dx * ear.rx + dy * ear.ry + dz * ear.rz) * q,
     wide = ss(0, ref * 0.7 + 2, d);
+  if (!isFinite(d)) return Object.assign(v, { loud: 0, edge: 20000, side: 0, ahead: 1, up: 0, echo: 0 }); // somebody's place is not a number
   v.loud = v.gain * v.base * (ref / max(ref, d)) * ss(v.reach, v.reach * 0.7, d);
   // air swallows the high notes, the head shades what is behind, and walls leave the low ones
   v.edge = min((20000 / (1 + d / 150)) * (1 - 0.35 * wide * max(0, -ahead)), 20000 - 18900 * v.shut);
@@ -195,7 +203,7 @@ class Line {
   // k: seconds to get there; 0 = now
   set(k = 0.08) {
     const { v, g, lp, p, s } = this,
-      put = (q, x) => (k ? to(q, x, k) : ((q.value = x), q.setValueAtTime?.(x, ctx.currentTime)));
+      put = (q, x) => (k ? to(q, x, k) : ((q.value = q.goal = x), (q.pace = 0), q.setValueAtTime?.(x, ctx.currentTime)));
     if (v.x === undefined) {
       put(g.gain, v.gain * v.base * v.scale);
       if (lp && v.cut) put(lp.frequency, v.cut);
@@ -234,7 +242,9 @@ const describe = (name, how, m = meta[name] || {}) => ({
   loud: 0,
   d: 0,
 });
-const blocked = (v) => (v.d < 1.5 || v.d > 260 ? 0 : ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z) < 0.97 ? 1 : 0);
+// what the player does or sits in has no wall before it, not even on a river that lies lower than the land the map knows there
+const blocked = (v) =>
+  v.bus === 'own' || v.d < 1.5 || v.d > 260 || ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97 ? 0 : 1;
 
 // ---- once ----
 const shots = [];
@@ -290,6 +300,7 @@ export function shot(name, how = {}) {
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
+      count.tell?.(name, v.loud);
       src.start(at);
       if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
@@ -353,7 +364,7 @@ export class Loop {
     v.z = this.z;
     v.gain = this.gain;
     v.cut = this.cut ?? this.how.cut;
-    v.shut += (this.shut - v.shut) * 0.35;
+    v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) v.loud = v.gain * v.base;
     else {
       const was = v.d;
@@ -380,12 +391,14 @@ export class Loop {
       src.buffer = b.buffer;
       src.loop = true;
       src.connect(line.g);
+      count.tell?.(this.name, this.v.loud);
       src.start(0, this.how.from ?? Math.random() * b.buffer.duration);
       b.busy++;
       this.real = { line, src, b };
       this.weigh();
       line.set(0);
       line.g.gain.cancelScheduledValues(ctx.currentTime);
+      line.g.gain.goal = undefined;
       line.g.gain.setValueAtTime(0, ctx.currentTime);
       this.follow(this.how.rise ?? 0.35);
     });
@@ -411,6 +424,8 @@ export class Loop {
 
 // ---- engines ----
 export const engines = new Set();
+// as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
+const FULL = { longtail: 7, speedboat: 5, jetski: 4, bus: 5, truck: 5, ferry: 8 };
 let seeds = 1;
 export class Motor {
   constructor(kind, how = {}) {
@@ -430,7 +445,7 @@ export class Motor {
   }
   start() {
     this.off = false;
-    this.how.ref ??= 3.2;
+    this.how.ref ??= FULL[this.kind] ?? 3.2;
     if (ctx && this.p.speed < 1)
       shot('starter', { x: this.x, y: this.y, z: this.z, bus: this.mine() ? 'own' : 'vehicles', gain: 0.8 });
     this.crank = ctx ? ctx.currentTime + 0.6 : 0;
@@ -461,7 +476,7 @@ export class Motor {
     v.y = this.y ?? ear.y;
     v.z = this.z;
     v.gain = this.gain;
-    v.shut += (this.shut - v.shut) * 0.35;
+    v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) return (v.loud = v.gain * v.base);
     const was = v.d;
     hear(v);
@@ -481,9 +496,11 @@ export class Motor {
         processorOptions: { kind: this.kind, seed: this.seed },
       });
     node.connect(line.g);
-    this.real = { line, node, surface: '' };
+    this.real = { line, node, surface: '', from: ctx.currentTime };
+    count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
+    line.g.gain.goal = undefined;
     line.g.gain.setValueAtTime(0, ctx.currentTime);
     this.follow(0.06);
   }
@@ -492,12 +509,14 @@ export class Motor {
     const { line, node } = this.real,
       { p } = this,
       cranking = this.crank > ctx.currentTime;
+    // there are few engines at a time, and they change places: nobody shall hear the change
+    this.v.scale = this.v.bus === 'own' ? 1 : cl((ctx.currentTime - this.real.from) / 0.7);
     line.set(k);
     to(node.parameters.get('rpm'), this.off || cranking ? 0 : p.rpm * (this.shift || 1), 0.03);
     for (const q of ['load', 'speed', 'slip', 'inside']) to(node.parameters.get(q), p[q], 0.05);
     if (p.surface !== this.real.surface) node.port.postMessage((this.real.surface = p.surface));
   }
-  rest(sec = 0.3) {
+  rest(sec = 0.9) {
     const r = this.real;
     if (!r) return;
     this.real = null;

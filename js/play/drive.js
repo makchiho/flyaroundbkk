@@ -8,6 +8,7 @@ import * as E from '../engine.js';
 import { SPECS } from './vehicles-specs.js';
 import { Rig, SURFACE } from './wheels.js';
 import { Boat } from './wheels-water.js';
+import { ajar } from './hero/getin.js';
 import { swell } from './wheels-waves.js';
 import { make } from './garage/index.js';
 import * as vehicles from './vehicles.js';
@@ -119,11 +120,13 @@ function sit(seated) {
   on.rig.place(s.x, s.y + 0.02, s.z, s.a, S.two ? [0, 1, 0] : up);
   on.phase = seated ? 'go' : 'in';
   on.t = 0;
-  on.took = S.two || S.kind === 'cycle' || S.water ? 0.7 : 1.1;
+  on.took = S.two || S.kind === 'cycle' || S.water ? 0.7 : S.kind === 'car' ? 1.7 : 1.1;
   on.high = undefined;
   on.lamp = null;
   on.motor = horn.motor(S, s);
   play.ride = ride();
+  // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
+  on.rig.matrix(play.ride.matrix.elements);
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);
@@ -171,7 +174,9 @@ function out() {
       if (bad < best) ((best = bad), (at = [px + o[0], g.y, pz + o[1]]));
     }
   }
-  const yaw = atan2(at[0] - x, -(at[2] - z));
+  // beside a car you look along it and a little across it: turned away from it, the camera behind you would stand on its roof
+  const side = (at[0] - x) * n + (at[2] - z) * c,
+    yaw = S.water || abs(side) < 0.5 ? atan2(at[0] - x, -(at[2] - z)) : PI / 2 - s.a - Math.sign(side) * 0.4;
   play.enter('foot', { x: at[0], y: at[1], z: at[2], yaw, from: 'drive' });
 }
 // the stand gets what has become of the vehicle
@@ -233,8 +238,8 @@ function step(dt) {
   if (on.phase === 'in') {
     I.steer = I.gas = I.back = 0;
     I.brake = true;
-    on.doors[on.side > 0 ? 0 : 1] = ss(0, 0.28, on.t / on.took) * (1 - ss(0.72, 1, on.t / on.took));
-    if (on.t > on.took * 0.72 && !on.shut) ((on.shut = true), horn.door(S, on.stand, false));
+    on.doors[on.side > 0 ? 0 : 1] = ajar(on.t / on.took);
+    if (on.t > on.took * 0.93 && !on.shut) ((on.shut = true), horn.door(S, on.stand, false));
     if (on.t > on.took) {
       on.phase = 'go';
       on.doors[0] = on.doors[1] = 0;
@@ -264,8 +269,8 @@ function step(dt) {
   } else if (on.phase === 'out') {
     I.steer = I.gas = I.back = 0;
     I.brake = true;
-    on.doors[on.side > 0 ? 0 : 1] = ss(0, 0.35, on.t / on.took);
-    if (on.t > on.took * 0.85) return void out();
+    on.doors[on.side > 0 ? 0 : 1] = ajar(1 - on.t / on.took);
+    if (on.t > on.took * (on.car?.hinge ? 1 : 0.85)) return void out();
   }
   look(rig.body.p[0], rig.body.p[2]);
   rig.assist = play.assist;
@@ -291,6 +296,13 @@ function arrive(dt) {
     return void play.enter('foot', { x, z });
   }
   on.stand = vehicles.leave({ id, ...p, ...(how.look && { look: how.look }) });
+  if (!S.water) {
+    // as the road lies there, uphill or across
+    const g = solid.ground(p.x, p.z, p.y),
+      [c, n] = [cos(p.a), sin(p.a)];
+    on.stand.pitch = -asin(cl(g.nx * c - g.nz * n, -0.5, 0.5));
+    on.stand.roll = cl(g.nx * n + g.nz * c, -0.4, 0.4);
+  }
   on.car = fetch(on.stand, true);
   sit(true);
   where(0);
@@ -331,7 +343,7 @@ function safety(dt, i, v, fast) {
   if (on.sunk > 2.2) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
-  } else if (under > 6 || y < -400 || !Number.isFinite(x)) back();
+  } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
 }
 function back() {
   const { rig, id } = on;
@@ -345,7 +357,8 @@ function back() {
     rig.place(x, g.y, z, g.a);
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      p = vehicles.room(id, x, z, PI / 2 - rig.body.heading, on.stand) || { x, y, z, a: rig.body.heading };
+      to = rig.body.heading || 0,
+      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
@@ -420,46 +433,57 @@ function lamps(dt, i, v) {
 }
 // ---- where hands and feet are ----
 const HAND = { l: PI, r: 0 };
-function hands(dt, v) {
-  const { S, rig, car } = on,
-    r = play.ride,
-    lock = S.lock || 0.6;
-  on.bars = S.bars?.r ? (rig.steer / lock) * (S.kind === 'bus' ? 9 : S.water ? 5 : 7.4) : S.water ? rig.steer * 0.5 : rig.steer;
-  on.tail = S.water ? -rig.steer * (S.shaft?.swing ? S.shaft.swing * 0.62 : 0.5) : undefined;
-  if (S.bars?.r) {
-    // the hands go round with the wheel for a quarter turn, then reach over
-    const { at, tilt, r: R } = S.bars,
-      up = [sin(tilt), cos(tilt), 0];
-    for (const [k, base, n] of [
-      ['l', PI - 0.18, 0],
-      ['r', 0.18, 1],
-    ]) {
-      const a = on.bars,
-        most = 1.25,
-        held = a - 2 * most * Math.round(a / (2 * most)),
-        aim = base - held * 0.9;
-      HAND[k] += (aim - HAND[k]) * min(1, dt * 13);
-      const c = cos(HAND[k]),
-        s = sin(HAND[k]),
-        g = r.grips[n],
-        d = r.gripDir[n],
-        to = n ? 1 : -1;
-      g[0] = at[0] + up[0] * s * R;
-      g[1] = at[1] + up[1] * s * R;
-      g[2] = at[2] + c * R;
-      d[0] = to * up[0] * c;
-      d[1] = to * up[1] * c;
-      d[2] = -to * s;
-    }
-  } else if (S.tiller) {
+/** hands on what turns with the fork: only right once the vehicle stands as it will be seen in this picture */
+function holds() {
+  const { S, car } = on,
+    r = play.ride;
+  if (S.tiller) {
     for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = [0.95, 0.05, 0]));
-  } else if (S.bars) {
+  } else if (S.bars && !S.bars.r) {
     const { at, w } = S.bars;
     for (const n of [0, 1]) {
       const z = n ? w : -w;
       car.bar([at[0], at[1], z], r.grips[n]);
       const q = car.bar([at[0], at[1], z * 0.8], [0, 0, 0]);
       r.gripDir[n] = q.map((e, k) => (e - r.grips[n][k]) / (w * 0.2));
+    }
+  }
+}
+function hands(dt, v) {
+  const { S, rig } = on,
+    r = play.ride,
+    lock = S.lock || 0.6;
+  on.bars = S.bars?.r ? (rig.steer / lock) * (S.kind === 'bus' ? 9 : S.water ? 5 : 7.4) : S.water ? rig.steer * 0.5 : rig.steer;
+  on.tail = S.water ? -rig.steer * (S.shaft?.swing ? S.shaft.swing * 0.62 : 0.5) : undefined;
+  if (S.bars?.r) {
+    // at ten to two; the hands go round with the wheel, then one after the other lets go, crosses over and takes it again
+    const { at, tilt, r: R } = S.bars,
+      up = [sin(tilt), cos(tilt), 0],
+      a = on.bars;
+    for (const [k, base, n] of [
+      ['l', PI - 0.38, 0],
+      ['r', 0.38, 1],
+    ]) {
+      const span = 2.5, // how far it goes with it from one hold to the next
+        held = a - span * Math.round((a + (n ? 0.45 : -0.45)) / span),
+        aim = base - held,
+        to = n ? 1 : -1;
+      // held fast it turns with the wheel, whatever the frame rate
+      const off = HAND[k] + held - base,
+        left = off * max(0, 1 - dt * 11);
+      HAND[k] = aim + left;
+      const c = cos(HAND[k]),
+        s = sin(HAND[k]),
+        g = r.grips[n],
+        d = r.gripDir[n],
+        free = ss(0.05, 0.6, abs(left));
+      r.free[n] = free;
+      g[0] = at[0] + up[0] * s * R - cos(tilt) * 0.05 * free;
+      g[1] = at[1] + up[1] * s * R + sin(tilt) * 0.05 * free;
+      g[2] = at[2] + c * R;
+      d[0] = to * up[0] * c;
+      d[1] = to * up[1] * c;
+      d[2] = -to * s;
     }
   }
   // feet
@@ -507,6 +531,7 @@ const ride = () => {
     seat: S.seats[0],
     seats: S.seats,
     grips: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
+    free: [0, 0], // how far each hand has let go
     gripDir: [[0, 1, 0], [0, 1, 0]], // prettier-ignore
     pedals: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
     look: [0, 0],
@@ -570,6 +595,7 @@ function pose(dt, v, fast) {
   Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
+  holds();
   E.ride.on = true;
   E.ride.matrix.copy(r.matrix);
   // lamps, pools of light and shadow come with those of the traffic
@@ -589,8 +615,9 @@ function body(dt, r) {
   if (hero?.sit) {
     hero.show?.();
     hero.head?.(!inside);
+    r.hinge = car.hinge;
     r.way = on.phase === 'in' ? min(1, on.t / on.took) : on.phase === 'out' ? 1 - min(1, on.t / on.took) : 1; // 0 at the door, 1 seated
-    hero.sit(r, dt);
+    hero.sit(r, dt, 0, play.online?.doing);
   } else if (P?.lead && !inside && on.phase !== 'in' && on.phase !== 'out') {
     stand_in.who ??= P.outfitOf(0.37, 'walk');
     const { hip } = on.S.seats[0],
@@ -642,6 +669,7 @@ function camera() {
     fov,
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };
 }

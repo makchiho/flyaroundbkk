@@ -27,11 +27,18 @@ const slab = new THREE.Mesh(
 E.scene.add(slab);
 hooks.draw.push(ready);
 const focus = new THREE.Vector3();
+// walking goes towards +z here
+const stairs = (up) => (x, z) => ({ y: up * 0.16 * Math.floor(z / 0.3 + 0.5), nx: 0, ny: 1, nz: 0 }),
+  slope = (up) => (x, z) => ({ y: up * 0.3 * z, nx: 0, ny: 0.958, nz: -up * 0.287 }),
+  HILLS = { up: stairs(1), down: stairs(-1), climb: slope(1), descend: slope(-1) };
 let worn = null,
   seated = null,
+  block = null,
   hour = -1;
 /** o: { wear: name of an outfit or parts of one, state, t: seconds of it, v: speed, face, at, size, yaw, pit, h, fov, n, wet, look };
- * or { ride: 'tuktuk', ... } for a seat in a vehicle, see test-ride.js */
+ * or { ride: 'tuktuk', ... } for a seat in a vehicle, see test-ride.js;
+ * from: [x, y, z] getting in from there, t seconds ago; to: [x, y, z] getting out to there, `after` seconds ago.
+ * hill: 'up', 'down', 'climb' or 'descend': stairs or a slope (not drawn) that the way goes over */
 window.shot = async (o = {}) => {
   const base = hero.OUTFITS.find((q) => q.id === (o.wear?.id ?? o.wear)) ?? hero.OUTFITS[0],
     outfit = typeof o.wear === 'number' ? hero.random(o.wear) : { ...base.look, ...(typeof o.wear === 'object' ? o.wear : {}) };
@@ -47,6 +54,7 @@ window.shot = async (o = {}) => {
     steps = Math.round((o.t ?? 1) * 60),
     t0 = performance.now();
   E.ride.on = false;
+  if (block) block.visible = !!o.wall;
   const wheels = o.ride && (await import('./test-ride.js'));
   if (!o.ride) seated?.away();
   seated = wheels || null;
@@ -54,13 +62,27 @@ window.shot = async (o = {}) => {
     const ride = wheels.stage(o),
       n = Math.round((o.t ?? 2) * 60);
     if (o.from) (hero.place(...o.from, yaw), hero.pose({}, 1 / 60), hero.pose({}, 1 / 60)); // getting in: t is then the time since
-    for (let i = 0; i < n; i++) hero.sit(ride, 1 / 60, o.seat ?? 0);
+    for (let i = 0; i < n; i++) hero.sit(ride, 1 / 60, o.seat ?? 0, i > 80 ? o.state : undefined);
+    if (o.to) for (let i = 0; i <= (o.after ?? 0.4) * 60; i++) (hero.place(...o.to, yaw), hero.pose({}, 1 / 60));
+  }
+  // up a ledge as high as `wall`, t seconds after taking hold of it
+  else if (o.wall) {
+    if (!block)
+      E.scene.add((block = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 2), new THREE.MeshBasicMaterial({ color: 0x55504a }))));
+    block.scale.y = o.wall;
+    block.position.set(0, o.wall / 2, 1.35);
+    for (let i = 0; i <= steps; i++) {
+      const [f, u] = hero.climb(i / 60, o.wall);
+      hero.place(0, u, f, yaw);
+      hero.pose({ mode: 'climb', t: i / 60, ledge: [0, o.wall, 0.35], high: o.wall }, 1 / 60);
+    }
   }
   // walk up to where the picture is taken
   else
     for (let i = 0; i <= steps; i++) {
       const u = (i - steps) / 60;
-      hero.place(s.vx * u, 0, s.vz * u, yaw);
+      if (o.hill) s.ground = HILLS[o.hill];
+      hero.place(s.vx * u, o.hill ? HILLS[o.hill](0, s.vz * u).y : 0, s.vz * u, yaw);
       hero.pose(s, 1 / 60);
     }
   if (steps && !o.ride) console.log('pose', ((performance.now() - t0) / steps).toFixed(2), 'ms');

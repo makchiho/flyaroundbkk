@@ -6,6 +6,7 @@
 //   walkway(key, [[x, y, h], ...], { width, perMetre })   adds a stream of walkers along any line, plan metres and height
 //   crowd(key, x, y, h, n, radius, facing)                adds a standing group;   remove(key) takes either away again
 //   seat(key, [[x, y, h, facing], ...])                   people on stools
+//   file(key, [x, y, h], [x, y, h], n, { who, gap, pace })  monks and the like, one behind the other
 //   lead(...)                                             someone who is moved by another module, told anew every frame (stations)
 //
 // Who stands where follows from the place and the world's clock alone (js/play/online/clock.js), so that all players see the same people.
@@ -279,6 +280,19 @@ export function crowd(key, x, y, h, n, radius, facing) {
       continue;
     }
     stander(o, r, x + Math.cos(a) * d, y + Math.sin(a) * d, h, facing === undefined ? r() * 6.28 : facing + (r() - 0.5));
+  }
+  put(key, o);
+}
+// n people of one kind (js/th/folk/cast.js: 'monk') in single file from one point to the other and back, gap metres apart, all at one pace
+export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {}) {
+  const r = dice(seedOf(key, ...a)),
+    o = Object.assign([], { roles: [] }),
+    T = 2 * Math.hypot(b[0] - a[0], b[1] - a[1]) + 2 * PI * TURN;
+  for (let i = 0; i < n; i++) {
+    let seed = r();
+    while (rank(seed) > 0.04) seed = r(); // they are out at any hour
+    o.roles[i] = who;
+    o.push(a[0], a[2], -a[1], (((at - i * gap) / T) % 1) + 1, b[0], b[2], -b[1], pace, seed, 0, 0, 0, ...dressFor(r, who, 'walk'));
   }
   put(key, o);
 }
@@ -843,8 +857,39 @@ export function wake(a, i, up) {
   else a.up?.delete(i);
   midAt = null;
 }
+/** Extras sent home while a story takes its picture: nobody whose round comes near one of these lines is out.
+ *  lines: [ax, az, bx, bz, metres] in the scene, or [] when everybody may come back; best at a cut, for they go and come at once */
+let spared = [];
+export function spare(lines) {
+  if (!lines.length && !spared.length) return;
+  spared = lines;
+  dirty();
+}
+/** whether somebody is sent home just now */
+export function away(a, i) {
+  for (const [ax, az, bx, bz, r] of spared) if (apart(ax, az, bx, bz, a[i], a[i + 2], a[i + 4], a[i + 6]) < r) return true;
+  return false;
+}
+// how near two stretches of way come to each other on the ground
+const off = (x, z, ax, az, bx, bz) => {
+  const dx = bx - ax,
+    dz = bz - az,
+    t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(ax + dx * t - x, az + dz * t - z);
+};
+function apart(ax, az, bx, bz, cx, cz, dx, dz) {
+  const w = (px, pz, qx, qz, x, z) => (qx - px) * (z - pz) - (qz - pz) * (x - px);
+  if (w(ax, az, bx, bz, cx, cz) * w(ax, az, bx, bz, dx, dz) < 0 && w(cx, cz, dx, dz, ax, az) * w(cx, cz, dx, dz, bx, bz) < 0)
+    return 0;
+  return Math.min(
+    off(ax, az, cx, cz, dx, dz),
+    off(bx, bz, cx, cz, dx, dz),
+    off(cx, cz, ax, az, bx, bz),
+    off(dx, dz, ax, az, bx, bz),
+  );
+}
 const out = (a, i) =>
-  a.up?.has(i)
+  a.up?.has(i) || (spared.length && a !== led.a && away(a, i))
     ? false
     : a[i + 10] > 3.5 ||
       rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;

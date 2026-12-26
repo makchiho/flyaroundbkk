@@ -125,7 +125,9 @@ function bridge(g) {
   span(g, Z1, Z0, g.sides(26, 8), deck, wide, 0.62);
   plaster(g); // its piers, and the last three steps up to the door
   for (const z of [15.2, 19.4, 23.6, 27.8, 32, 36.2]) g.box(0, -0.3, z, 3.9, deck(z) + 0.2, 0.9, { no: 'Y' });
-  for (let i = 0; i < 3; i++) g.box(0, 1.2, 10.7 + (3 - i) * 0.16, 3.4, 0.27 * (i + 1), (3 - i) * 0.32, { no: 'z' });
+  g.solid(false); // one walks on a slope, see build
+  for (let i = 0; i < 3; i++) g.box(0, 1.2, 10.7 + (3 - i) * 0.18, 3.4, 0.27 * (i + 1), (3 - i) * 0.36, { no: 'z' });
+  g.solid(true);
 }
 
 // ---- the tower for relics behind the hall ----
@@ -370,6 +372,9 @@ export function build(P) {
   P.part('hall', { near: 340, close: 34 }, ubosot);
   P.part('roofs of the hall', { near: 340, close: 9 }, roofs);
   flamesOfHall();
+  // the last three steps are too steep for risers one bumps into: a slope from the bridge to the floor of the hall
+  const s0 = [11.95, deck(11.95)], s1 = [10.6, FLOOR + 0.02]; // prettier-ignore
+  P.bump({ floors: [[[1.7, s0[1], s0[0]], [-1.7, s0[1], s0[0]], [-1.7, s1[1], s1[0]]], [[1.7, s0[1], s0[0]], [-1.7, s1[1], s1[0]], [1.7, s1[1], s1[0]]]] }); // prettier-ignore
   P.part('bridge', { near: 220, close: 30 }, (g) => {
     bridge(g);
     // on the parapets two nagas come down to meet whoever arrives

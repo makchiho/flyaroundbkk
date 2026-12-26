@@ -264,7 +264,7 @@ function* make(rock) {
   const wall = (x_, y, z_, t) => {
     const x = x_ * K, z = z_ * K; // prettier-ignore
     const low = noise3(x / 52 + o, y / 150, z / 52), bay = noise3(x / 21, (y * K) / 95 + o, z / 21), hollow = noise3(x / 19 + o, (y * K) / 13, z / 19 - o),
-      r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1); // prettier-ignore
+      r1 = 1 - 2.2 * abs(noise3(x / 8.5, y / 46 + o, z / 8.5)), r2 = noise3(x / 3.1 + o, y / 9.5, z / 3.1), chip = noise3(x / 2.7, (y * K) / 2.9 + o, z / 2.7); // prettier-ignore
     let w =
       (profile ? along(profile, y) : 0) +
       y * (lean + 0.13 * low * rough) +
@@ -274,7 +274,8 @@ function* make(rock) {
           4.2 * caved * smooth(0.1, 0.62, hollow) -
           1.5 * min(1, caved) * smooth(0.15, 0.6, -hollow) -
           1.7 * r1 * abs(r1) +
-          3.4 * slab(x / 15 + 0.12 * r2 + o, y / (27 * S + 3), z / 15) +
+          // (the joints are ragged: chips have come off along them)
+          3.4 * slab(x / 15 + 0.12 * r2 + o, y / (27 * S + 3) + 0.1 * chip, z / 15 + 0.11 * chip) +
           1.1 * slab(x / 4.6 + 0.1 * r2, y / (8 * S + 2) + o, z / 4.6) +
           0.5 * r2);
     // brows: below a line across the wall the rock has fallen away, deepest right under the line, where it leaves a flat roof
@@ -508,7 +509,7 @@ export function* ledges(F, every, seed = 1) {
  * Down every column of a grid of `every` metres: the roofs that hang free [x, y, z, metres of air below them], where dripstone grows, and the
  * lips, where the rock breaks off under a place one could stand on: [x, y, z, turn outwards in degrees, metres of air below]
  */
-export function* edges(F, every, seed = 1, from = 2.5) {
+export function* edges(F, every, seed = 1, from = 2.5, stout = 0.8) {
   const { f, box } = F, roofs = [], lips = []; // prettier-ignore
   let s = seed * 6007 + 29;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
@@ -531,14 +532,15 @@ export function* edges(F, every, seed = 1, from = 2.5) {
           for (let i = 0; i < 5; i++) f(X, (a + b) / 2, Z) > 0 === last > 0 ? (a = (a + b) / 2) : (b = (a + b) / 2);
           const e = 0.6, gx = f(X + e, a, Z) - f(X - e, a, Z), gy = f(X, a + e, Z) - f(X, a - e, Z), gz = f(X, a, Z + e) - f(X, a, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
           if (v > 0) {
-            if (gy / l > 0.55) roofs.push([X, a, Z, air(X, a, Z, 14)]);
+            if (gy / l > 0.55 && f(X, a + 1 + stout, Z) > stout) roofs.push([X, a, Z, air(X, a, Z, 14)]);
           } else if (-gy / l > 0.35) {
             // outwards until the rock is gone
             const w = hypot(gx, gz) || 1, ux = -gx / w, uz = -gz / w; // prettier-ignore
             for (let o = 0.4; o < 3.6; o += 0.4)
               if (f(X + ux * o, a - 0.6 - o * 0.5, Z + uz * o) < 0) {
                 const below = air(X + ux * (o + 0.3), a - 0.5 - o * 0.5, Z + uz * (o + 0.3), 12);
-                if (below > 3.5) lips.push([X + ux * (o - 0.2), a - o * 0.35, Z + uz * (o - 0.2), (Math.atan2(ux, uz) * 180) / Math.PI, below]); // prettier-ignore
+                // what is thinner than the grain of the far shape would hang in the air there
+                if (below > 3.5 && f(X, a - 1 - stout, Z) > stout) lips.push([X + ux * (o - 0.2), a - o * 0.35, Z + uz * (o - 0.2), (Math.atan2(ux, uz) * 180) / Math.PI, below]); // prettier-ignore
                 break;
               }
           }

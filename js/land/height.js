@@ -12,7 +12,8 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, soil, covers } from '../th/pads.js';
+import { level, dry, touched, soil, covers } from '../th/pads.js';
+import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
   SOUTH = -30000,
@@ -22,9 +23,8 @@ const T = 1024, // heights along a tile: the files know them every 19.5 m
   P = T + 3, // and one more on each side from the neighbours
   D = SIDE / T,
   M = 512; // places along the coarser tables: kinds of ground, rock, water
-// Bangkok's old ground stays flat (engine.js)
-export const OLD = { west: -25500, south: -30000, east: 44500, north: 30000 };
-export const old = (E, N) => E > OLD.west && E < OLD.east && N > OLD.south && N < OLD.north;
+export { OLD, old }; // Bangkok's ground stays flat (engine.js)
+const RIVER = -1.6; // the water in Bangkok: WL of engine.js
 
 // ---- tiles ----
 const tiles = new Map(), // 'A_B' -> tile, or a promise of it
@@ -79,6 +79,7 @@ function make(A, B, raw) {
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
   if (raw.s) lowland(p, raw);
+  if (raw.k) tidal(p, raw, A, B);
   if (raw.s && raw.k) strand(p, raw, A, B);
   // until the neighbours are here the slope at the edge goes on
   for (let j = 1; j <= Q; j++) {
@@ -124,6 +125,44 @@ function lowland(p, { s, ns, w, sUnit = 0.1 }) {
       if (more > 0) p[c] = mix(p[c], low + more * mix(0.22, 1, smooth(4, 13, more)), smooth(400, 220, d));
     }
   }
+}
+// Mangroves stand where the tide comes and goes. The survey has measured their crowns, so the mud lay there eight metres above the sea
+function tidal(p, { k, nk }, A, B) {
+  const n = Q,
+    share = new Float32Array(n * n);
+  let any = false;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const u = Math.min(nk - 1, Math.floor((i / T) * nk)),
+        v = Math.min(nk - 1, Math.floor((j / T) * nk));
+      if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
+    }
+  if (!any) return;
+  // evened out over some sixty metres, along and across
+  const row = new Float32Array(n);
+  for (const [a, b] of [
+    [1, n],
+    [n, 1],
+  ])
+    for (let l = 0; l < n; l++) {
+      for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let m = -2; m < 3; m++) sum += share[l * b + Math.max(0, Math.min(n - 1, i + m)) * a];
+        row[i] = sum / 5;
+      }
+      for (let i = 0; i < n; i++) share[l * b + i * a] = row[i];
+    }
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const m = share[j * n + i],
+        c = (j + 1) * P + i + 1,
+        h = p[c];
+      if (m < 0.15 || h < 0.3 || h > 24) continue;
+      const E = WEST + A * SIDE + i * D,
+        N = SOUTH + B * SIDE + j * D,
+        mud = 0.35 + 0.3 * noise(E / 70, N / 70, 45) + 0.03 * h;
+      p[c] = mix(h, Math.min(h, mud), smooth(0.15, 0.6, m) * smooth(24, 15, h));
+    }
 }
 // Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
 // gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
@@ -350,7 +389,8 @@ export const midOf = (E, N) => [Math.floor((E - WEST) / 80000), Math.floor((N - 
 export function distant(E, N) {
   if (old(E, N)) return 0;
   const m = mids.get(name(...midOf(E, N)));
-  return m?.h ? wrap(m, E, N) : whole ? wrap(whole, E, N) : 0;
+  const h = m?.h ? wrap(m, E, N) : whole ? wrap(whole, E, N) : 0;
+  return h > 0 ? h * rise(E, N) : h;
 }
 
 /** what covers the ground far away, from the wide squares; KIND.none where nobody knows */
@@ -403,12 +443,13 @@ export function middling(E, N) {
     h = lights.get(name(A, B));
   if (!h) {
     const t = tile(A, B);
-    return t ? smoothAt(t, E, N) : distant(E, N);
+    return t ? lifted(t, E, N) : distant(E, N);
   }
   const i = Math.round((E - WEST - A * SIDE) / STEP),
     j = Math.round((N - SOUTH - B * SIDE) / STEP),
     g = (x, y) => h[clamp(j + y, 0, M) * 513 + clamp(i + x, 0, M)];
-  return g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
+  const m = g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
+  return m > 0 ? m * rise(E, N) : m;
 }
 
 // ---- the heights themselves ----
@@ -437,6 +478,11 @@ const smoothAt = (t, E, N) => {
   const c = curve(h[q], h[q + 1], h[q + 2], h[q + 3], u);
   q += P;
   return curve(a, b, c, curve(h[q], h[q + 1], h[q + 2], h[q + 3], u), v);
+};
+// the same beside Bangkok, where the land comes down to the flat
+const lifted = (t, E, N) => {
+  const h = smoothAt(t, E, N);
+  return h > 0 ? h * rise(E, N) : h;
 };
 // straight lines between the values of a 513 x 513 table with w numbers in each place
 const lerp = (a, w, c, x, y) => {
@@ -474,7 +520,15 @@ export function sample(E, N, step = 0, padded = true) {
   S.water = S.near = null;
   S.shore = -300;
   S.field = null;
-  if (old(E, N)) return 0;
+  if (old(E, N)) {
+    // a river that crosses the border keeps its bed for as far as the two grounds mix, or the flat would stand in it like a dam
+    const t = within(E, N, 0, BLEND) ? null : find(E, N),
+      s = t ? shore(t, E, N) : -1;
+    if (s <= 0) return 0;
+    S.water = S.near = RIVER;
+    S.shore = s;
+    return RIVER - bed(t, E, N, s, (E - t.e) / STEP, (N - t.n) / STEP);
+  }
   const t = find(E, N);
   if (!t) {
     // no tile at all: open sea, or land far beyond the border
@@ -502,8 +556,30 @@ export function sample(E, N, step = 0, padded = true) {
       S.water = w;
       h = Math.min(h, w - bed(t, E, N, s, x, y));
     } else h = bank(t, E, N, -s, x, y, h, w, rock);
+  } else if (h < 0 && surface(t, E, N) < 0.05) h = 0; // no gully in the flat land behind a beach lies below the sea
+  const up = rise(E, N);
+  if (up < 1) {
+    // beside Bangkok the land comes down to the flat, and its water to that of the river there
+    let flat = 0;
+    if (S.near !== null) {
+      flat = Math.min(0, h - S.near + RIVER) * smooth(60, 25, -s);
+      S.near = mix(RIVER, S.near, up);
+      if (S.water !== null) S.water = S.near;
+    }
+    h = mix(flat, h, up);
   }
-  return padded ? level(E, N, h, raw, ready) : h;
+  if (!padded) return h;
+  const g = level(E, N, h, raw, ready);
+  if (g !== h) {
+    // a place that takes a hill of the map away takes the ponds on it along
+    if (h - g > 5) S.near = S.water = null;
+    // and what it cuts down below the sea lies under water, however far the map's own shore is
+    if (S.water === null && (g < 0 || surface(t, E, N) < 0.05) && !dry(E, N)) {
+      S.near ??= 0;
+      if (g < 0) S.water = S.near;
+    }
+  }
+  return g;
 }
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {
@@ -603,13 +679,22 @@ export const raw = (E, N) => {
 export function even(E, N) {
   if (old(E, N)) return 0;
   const t = find(E, N);
-  return t ? level(E, N, smoothAt(t, E, N), raw, ready) : distant(E, N);
+  return t ? level(E, N, lifted(t, E, N), raw, ready) : distant(E, N);
+}
+// the water where places have changed the ground: by the rule of sample(), so that a boat floats where one sees the sea
+function cutWater(E, N) {
+  const was = { ...S };
+  sample(E, N, 0);
+  const w = S.water;
+  Object.assign(S, was);
+  return w;
 }
 export function water(E, N) {
   if (old(E, N)) return null;
   const t = find(E, N);
   if (!t) return whole && distant(E, N) < -0.5 ? 0 : null;
-  return shore(t, E, N) > 0 ? surface(t, E, N) : null;
+  if (touched(E, N)) return cutWater(E, N); // a place may have cut an island down below the sea, or taken a pond away
+  return shore(t, E, N) > 0 ? mix(RIVER, surface(t, E, N), rise(E, N)) : null;
 }
 /** metres to the shore, positive on water; far from any less than -250 */
 export function shoreAt(E, N) {
@@ -629,15 +714,17 @@ export function slope(E, N) {
 export function waterKind(E, N) {
   const t = find(E, N);
   if (!t) return 1;
+  if (shore(t, E, N) <= 0 && touched(E, N) && water(E, N) !== null) return 1;
   return t.t ? t.t[Math.round((N - t.n) / STEP) * 513 + Math.round((E - t.e) / STEP)] : surface(t, E, N) > 0.3 ? 2 : 1;
 }
 export function kind(E, N) {
   const t = find(E, N);
-  if (t?.k && old(E, N)) return 6;
+  if (t?.k && within(E, N, 0, BLEND)) return 6; // where the two grounds mix the country's has its own rivers and fields
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
-  if (t.s && shore(t, E, N) > 0 && !dry(E, N)) return 9;
+  const cut = touched(E, N);
+  if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
   return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

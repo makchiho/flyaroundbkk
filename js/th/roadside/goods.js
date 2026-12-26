@@ -31,6 +31,7 @@ export const GOODS = {
   coffee: [G('latte', 'ลาเต้เย็น', 'Iced latte', 55, 'drink'), G('ameri', 'อเมริกาโน่', 'Americano', 45, 'drink'), G('matcha', 'ชาเขียวนม', 'Milk green tea', 50, 'drink')],
   shop: [G('water', 'น้ำดื่ม', 'Water', 8, 'drink'), G('toast', 'แซนด์วิชร้อน', 'Hot sandwich', 35), G('ice', 'ไอศกรีม', 'Ice cream', 20), G('rain', 'เสื้อกันฝน', 'Raincoat', 39, 'thing')],
   pump: [G('g95', 'เบนซิน 95', 'Petrol 95, a litre', 43, 'fuel'), G('g91', 'แก๊สโซฮอล์ 91', 'Gasohol 91, a litre', 36, 'fuel'), G('diesel', 'ดีเซล', 'Diesel, a litre', 32, 'fuel')],
+  grocer: [G('cola', 'น้ำอัดลม', 'Cold fizzy drink', 15, 'drink'), G('mama', 'บะหมี่กึ่งสำเร็จรูป', 'Instant noodles', 8), G('ice', 'ไอติมแท่ง', 'Ice lolly', 10), G('liter', 'น้ำมัน 1 ขวด', 'A bottle of petrol', 45, 'fuel')],
   taxi: [G('ride', 'วินมอเตอร์ไซค์', 'Motorbike taxi', 25, 'ride')],
 }; // prettier-ignore
 // the boards over them: [what is written, ground, letters]; the number is the cell on the sheet
@@ -73,7 +74,7 @@ export const BOARDS = [
   ['ป้อมตำรวจ POLICE', '#6b1420', '#fff'],
   ['ร้านสะดวกซื้อ 24 ชม.', '#0f8a5f', '#fff'],
   ['ตลาดนัด ทุกวันศุกร์', '#c22a7a', '#fff36a'],
-  ['ลานจอดรถ 20.-', '#12439b', '#fff'],
+  ['ร้านชำ ของใช้ครบ', '#f3ead0', '#a3281a'],
   ['นกแก้ว  NOK KAEO', '#0f8a5f', '#ffe14d'],
 ];
 export const board = (text) =>

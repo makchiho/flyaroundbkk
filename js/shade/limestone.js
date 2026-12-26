@@ -23,17 +23,17 @@ vec3 limestone(vec3 q, vec3 N, float px, float h, float dry, out float leaf) {
   float grain = mid.g * .6 + h * .4;
   // under the rain
   vec3 wet = mix(vec3(.20, .198, .19), vec3(.47, .455, .42), smoothstep(.28, .68, big.r * .55 + grain * .45));
-  float black = smoothstep(.45, .60, run.r * (.36 + .4 * big.b) + thin.g * .34 + mid.a * .10 + big.b * .06 - (h - .5) * .10);
+  float black = smoothstep(.41, .56, run.r * (.36 + .4 * big.b) + thin.g * .34 + mid.a * .10 + big.b * .06 - (h - .5) * .10);
   wet = mix(wet, vec3(.040, .041, .038), black * mix(.55, .86, wall) );
   // in the dry
   vec3 dust = mix(vec3(.50, .44, .35), vec3(.42, .23, .095), smoothstep(.40, .62, run.g * .55 + thin.r * .25 + big.g * .25));
   dust = mix(dust, vec3(.27, .105, .045), smoothstep(.58, .74, thin.b * .5 + mid.r * .5) * .7);
   dust = mix(dust, vec3(.62, .57, .48), smoothstep(.56, .70, thin.r * .6 + run.b * .4) * .75);
   dust = mix(dust, vec3(.09, .085, .075), smoothstep(.55, .72, run.b * .5 + thin.g * .5) * .6);
-  float under = clamp(dry * 1.1 + (big.a - .5) * .5 - .16, 0., 1.);
+  float under = clamp(dry * 1.1 + (big.a - .5) * .5 - .24, 0., 1.);
   vec3 c = mix(wet, dust, smoothstep(.15, .75, under));
   // here and there a fresh scar high on an open wall
-  c = mix(c, dust, wall * (1. - black) * smoothstep(.60, .70, big.g) * .8);
+  c = mix(c, dust, wall * (1. - black) * smoothstep(.60, .70, big.g) * .5);
   c *= .55 + .75 * h;
   // green film where it stays damp
   c = mix(c, c * vec3(.62, .78, .42), smoothstep(.5, .75, mid.b) * (1. - dry) * .5);
@@ -76,6 +76,14 @@ export const LIME_MAIN = `
       alb *= mix(1., .50, wet);
       ro = mix(.95, .34, wet * smoothstep(-.3, .1, t));
       f0 = mix(f0, .03, wet);
+      // trodden and blown on top, smooth where the sea has been; at the reach of the last tide a line of weed, shells and coral
+      vec4 g0 = ns(vL.xz * .31), g1 = ns(vL.xz * 1.9);
+      float dry = smoothstep(.5, 1.3, t), line = (1. - smoothstep(.0, .22, abs(h - .82 - (n1.g - .5) * .5))) * smoothstep(.50, .62, g1.r * .6 + g0.g * .4), shell = smoothstep(.74, .80, g1.b) * smoothstep(.45, .6, g0.r) * (1. - smoothstep(.01, .04, px));
+      float dent = ns(vL.xz * .62).g, grit = ns(vL.xz * 7.3).r;
+      alb *= mix(1., (.88 + .24 * g0.b) * (.87 + .26 * smoothstep(.3, .7, dent)), dry) * (.90 + .20 * g1.g) * vec3(1.04, 1., .93) * mix(1., .72 + .56 * grit, smoothstep(.006, .002, px));
+      alb = mix(alb, vec3(.10, .080, .050), line * .7);
+      alb = mix(alb, vec3(.74, .70, .62), shell * .8 * (1. - wet));
+      slope = slope * mix(.3, .8, dry) + (vec2(ns((vL.xz + vec2(.09, 0.)) * .62).g, ns((vL.xz + vec2(0., .09)) * .62).g) - ns(vL.xz * .62).g) * 2.4 * dry * smoothstep(.05, .012, px);
     }
     age = 0.;
   }
@@ -91,8 +99,20 @@ export const LIME_MAIN = `
     vec2 s = (fine_.rg - .502) * 2.4;
     vec3 grain = vec3(s.x * bw.z, s.y * (bw.x + bw.z), s.x * bw.x) + vec3(s.x, 0., s.y) * bw.y;
     Nr = normalize(Nr - (grain - N * dot(grain, N)));
+    // within a few metres: pits, edges and grit as sharp as a hand would feel them
+    float touch = smoothstep(.016, .005, px), pit = .5;
+    if (touch > 0.) {
+      vec4 t_ = textureGrad(tRelief, vec3(vL.xy / 1.37, A.x), gx.xy / 1.37, gy.xy / 1.37) * bw.z + textureGrad(tRelief, vec3(vL.zy / 1.37 + .3, A.x), gx.zy / 1.37, gy.zy / 1.37) * bw.x + textureGrad(tRelief, vec3(vL.xz / 1.37 + .6, A.x), gx.xz / 1.37, gy.xz / 1.37) * bw.y;
+      vec2 e = (t_.rg - .502) * 2.6 * touch;
+      vec3 grit = vec3(e.x * bw.z, e.y * (bw.x + bw.z), e.x * bw.x) + vec3(e.x, 0., e.y) * bw.y;
+      Nr = normalize(Nr - (grit - N * dot(grit, N)));
+      pit = t_.b;
+    }
     float hh = clamp(rock_.b * .75 + fine_.b * .25, 0., 1.), leaf, sky = rock_.a, dry = max(vX.x * .8, smoothstep(.50, .12, sky) * .75);
     alb = limestone(vL, Nr, px, hh, dry, leaf) * vC.rgb * 3.6;
+    // what lies deep is dark, in the shade as well, where no light tells the relief
+    float deep = smoothstep(.12, .62, fine_.b) * mix(1., .35 + 1.1 * smoothstep(.15, .7, pit), touch * .8);
+    alb *= .62 + .55 * deep;
     // shrubs, ferns and grass, in clumps that catch the light
     float l3 = max(log2(px * 512. / 3.4), 0.);
     vec2 qg = mix(bw.x > bw.z ? vL.zy : vL.xy, vL.xz, step(.72, N.y));
@@ -109,7 +129,7 @@ export const LIME_MAIN = `
     alb = mix(alb, mix(vec3(.30, .285, .25), vec3(.16, .15, .125), n4.r), smoothstep(2.1, 1.3, t) * .75);
     alb = mix(alb, vec3(.030, .032, .024) + n4.g * .02, smoothstep(.95, .45, t));
     ro = mix(.93, .5, smoothstep(.8, .2, t));
-    ao *= mix(mix(.25, 1.08, sky), .55 + .6 * tuft, leaf);
+    ao *= mix(mix(.25, 1.08, sky) * (.6 + .5 * deep), .55 + .6 * tuft, leaf);
     age = 0.;
     slope = vec2(0.);
     N = Nr;

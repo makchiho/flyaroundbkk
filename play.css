@@ -634,17 +634,19 @@
 .sheet button {
   min-height: 44px;
 }
+/* the word that matters most is underlined in pink from the start: no boxes */
 .sheet .main {
-  padding: 0 18px;
-  border-radius: 4px;
-  background: var(--pink);
-  color: #fff;
+  padding: 0;
+  background: none;
   font-weight: 500;
-  text-shadow: none;
+  text-decoration: underline;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 .sheet .main:disabled {
-  background: none;
-  padding: 0;
+  text-decoration: none;
+  color: #b9c0c9;
   font-weight: 400;
   cursor: default;
 }
@@ -837,6 +839,17 @@
   bottom: var(--b);
   margin: 0;
   font-size: 14px;
+}
+/* what the pink provinces mean */
+.a-been::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 9px;
+  border: 1px solid rgba(255, 179, 210, 0.75);
+  background: rgba(255, 79, 157, 0.38);
+  vertical-align: -2px;
 }
 .a-side {
   position: absolute;
@@ -1316,30 +1329,121 @@
 .telling:not(.play) #credits {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.5s, visibility 0s 0.5s;
+  transition:
+    opacity 0.5s,
+    visibility 0s 0.5s;
 }
 
-/* ---- the beginning: three words in the page's own dock ---- */
+/* ---- the beginning: a few large words over the opening flight ---- */
 #go {
+  position: fixed;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px));
   display: flex;
   align-items: baseline;
-  gap: 6px 34px;
+  gap: 0 clamp(24px, 4vw, 60px);
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  pointer-events: none;
+  text-shadow:
+    0 0 2px rgba(5, 8, 12, 0.6),
+    0 2px 22px rgba(5, 8, 12, 0.75);
+  /* clear of the page's bar while that is there, down to the edge when it has gone */
+  transform: translateY(-118px);
+  transition:
+    transform 0.8s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.4s,
+    visibility 0.4s;
 }
-#dock #go button {
-  height: 60px;
-  font-size: clamp(30px, 3.6vw, 44px);
+.rest #go {
+  transform: none;
+}
+/* dusk behind the words, over whatever neon passes there */
+#go::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -150px calc(-1 * var(--edge)) -200px;
+  background: linear-gradient(
+    0deg,
+    rgba(5, 8, 12, 0.7) 200px,
+    rgba(5, 8, 12, 0.32) calc(200px + (100% - 200px) * 0.45),
+    rgba(5, 8, 12, 0.1) calc(200px + (100% - 200px) * 0.75),
+    transparent
+  );
+}
+#go button {
+  position: relative;
+  min-height: 60px;
+  font-size: clamp(34px, 5.4vw, 68px);
   font-weight: 300;
-  line-height: 1;
+  line-height: 1.1;
+  pointer-events: auto;
 }
-#dock #go button.small {
-  font-size: 15px;
+#go button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  background: var(--lit);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s;
+}
+#go button:is(:hover, :focus-visible)::after {
+  transform: none;
+}
+#go button:focus-visible {
+  outline: 0;
+}
+#go button.small {
+  font-size: 17px;
   font-weight: 400;
+}
+:is(.play, .fly, .story, .reading, .bare, .clean) #go {
+  opacity: 0;
+  visibility: hidden;
+  /* they go where they stand */
+  transition:
+    transform 0s 0.4s,
+    opacity 0.4s,
+    visibility 0.4s;
 }
 @media (max-width: 680px) {
   #go {
-    gap: 0 26px;
+    flex-direction: column;
+    align-items: flex-start;
+    transform: translateY(-190px);
+  }
+  #go button {
+    min-height: 52px;
+    font-size: 40px;
+  }
+}
+@media (max-height: 480px) {
+  #go {
+    transform: translateY(-92px);
+  }
+  #go button {
+    min-height: 48px;
+    font-size: 38px;
+  }
+}
+/* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
+body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-say, .pads, .stick) {
+  opacity: 0;
+  visibility: hidden;
+}
+body:has(#go):not(.play, .fly) #hud > .h-talk,
+body:has(#go):not(.play, .fly) #hud > .h-line {
+  bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + clamp(84px, 9vw, 130px));
+}
+@media (max-width: 680px) {
+  body:has(#go):not(.play, .fly) #hud > .h-talk,
+  body:has(#go):not(.play, .fly) #hud > .h-line {
+    bottom: calc(max(26px, env(safe-area-inset-bottom) + 14px) + 236px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1367,7 +1471,8 @@
   border-radius: 50%;
   box-shadow: 0 0 18px rgba(5, 8, 12, 0.45);
 }
-/* the large caption says it already */
+/* the large caption says it already; and the keys need the room */
+#hud:has(.h-keys.on) > .h-road,
 .h-caption.on ~ .h-road {
   opacity: 0;
 }
@@ -1423,6 +1528,16 @@
 }
 .h-stamp.on svg {
   animation: thud 0.34s cubic-bezier(0.3, 0, 0.6, 1.4);
+}
+/* a low window: clear of the next corner of the way above it */
+@media (max-height: 560px) {
+  .h-stamp {
+    top: 40%;
+  }
+  .h-stamp svg {
+    width: 104px;
+    height: 104px;
+  }
 }
 @keyframes thud {
   from {
@@ -1523,7 +1638,14 @@
   display: none;
 }
 /* the other words at the foot of the picture stand down meanwhile */
-#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys) {
+/* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
+#hud:has(.h-line.on) > .h-keys,
+#hud:has(.h-keys.on) > .h-road,
+#hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
+  opacity: 0;
+  visibility: hidden;
+}
+#hud:has(.h-talk.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption) {
   opacity: 0;
 }
 
@@ -1746,16 +1868,19 @@
 }
 #hud .h-card .main {
   height: 44px;
-  padding: 0 18px;
-  border-radius: 4px;
-  background: var(--pink);
+  padding: 0;
+  background: none;
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--lit);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 .h-task span {
   white-space: pre-line;
 }
 /* three words for the beginning stand for the one in the bar, until somebody steers */
-body:not(.fly) #go ~ #bar #fly {
+body:has(#go) #fly {
   display: none;
 }
 
@@ -1920,9 +2045,6 @@ body:not(.fly) #go ~ #bar #fly {
 .prints small {
   display: block;
   color: #6a6555;
-}
-#dock #go button[hidden] {
-  display: none;
 }
 
 /* said aloud, not shown */
@@ -2190,20 +2312,6 @@ body:not(.fly) #go ~ #bar #fly {
 #hud[data-hand='touch'] > .stick.on {
   opacity: 1;
 }
-/* a column of pink boxes is a shop; here the line under the word is enough */
-.cards .main {
-  padding: 0;
-  background: none;
-  text-decoration: underline;
-  text-decoration-color: var(--lit);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
-}
-.cards .main:disabled {
-  text-decoration: none;
-  color: #b9c0c9;
-}
-
 /* ---- where to? ---- */
 .a-wish {
   position: absolute;
@@ -2316,4 +2424,10 @@ body:not(.fly) #go ~ #bar #fly {
   transition:
     opacity 0.65s,
     transform 0.65s ease-in;
+}
+.stick.dash::before {
+  border-color: var(--lit);
+}
+.stick.dash .knob {
+  box-shadow: 0 0 0 3px var(--lit);
 }

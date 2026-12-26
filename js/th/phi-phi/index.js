@@ -48,11 +48,55 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90 });
+  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90, open: LANES });
   LANES.forEach((L, i) =>
-    lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, piece: 80, skip: [[0, i < 3 ? 9 : 3]] }),
+    lane(P, 'lane ' + i, L, {
+      off: 2.4,
+      seed: 20 + i,
+      y,
+      fill: 0.9,
+      piece: 80,
+      skip: [[0, i < 3 ? 9 : 3]],
+      open: [QUAY, ...LANES],
+    }),
   );
-  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120 });
+  lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
+  // ---- the stair to the first view: the slope is too steep for feet ----
+  // [share of CLIMB, height]: over the land as it lies there, nowhere steeper than 45 degrees; the bump is what one walks on
+  const RISE = [[14, 10.4], [17, 13.9], [20, 18], [23, 23.1], [25, 27.2], [30, 42.2], [34, 54.2], [37, 61.5], [39, 63.7], [41, 64.1]].map(([k, y]) => [224 + (95 * k) / 47, y + 0.12, -169 - (105 * k) / 47]); // prettier-ignore
+  const u = 0.671, v = -0.7415, at = (q, s, y = 0) => [q[0] - v * s, q[1] + y, q[2] + u * s]; // prettier-ignore
+  const pairs = RISE.slice(1).map((b, i) => [RISE[i], b]);
+  P.bump({ floors: pairs.flatMap(([a, b]) => [[at(a, 1.2), at(a, -1.2), at(b, -1.2)], [at(a, 1.2), at(b, -1.2), at(b, 1.2)]]) }); // prettier-ignore
+  P.part('view stair', { near: 150, solid: false }, (g) => {
+    if (P.flat) return;
+    for (const [a, b] of pairs) {
+      const n = g.fine ? Math.max(2, Math.round((b[1] - a[1]) / 0.19)) : 1, mix = (t, y) => [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]; // prettier-ignore
+      g.ink('concrete', 0xb4ae9f, { age: 0.7 });
+      for (let k = 0; k < n; k++) {
+        const p = mix(k / n, 0), q = mix((k + 1) / n, 0), y0 = a[1] + ((b[1] - a[1]) * k) / n, y1 = a[1] + ((b[1] - a[1]) * (k + 1)) / n; // prettier-ignore
+        if (n === 1) g.quad(at(p, 1.1, y0), at(q, 1.1, y1), at(q, -1.1, y1), at(p, -1.1, y0));
+        else g.quad(at(p, -1.1, y0), at(p, 1.1, y0), at(p, 1.1, y1), at(p, -1.1, y1)).quad(at(p, 1.1, y1), at(q, 1.1, y1), at(q, -1.1, y1), at(p, -1.1, y1)); // prettier-ignore
+      }
+      for (const s of [-1.1, 1.1]) {
+        const A = [at(a, s, -5), at(b, s, -5), at(b, s, 0.14), at(a, s, 0.14)];
+        s > 0 ? g.quad(...A) : g.quad(A[1], A[0], A[3], A[2]);
+      }
+      if (!g.fine) continue;
+      g.ink('metal', 0x9fb0b4, { age: 0.6 });
+      for (const y of [0.55, 1]) g.tube([[...at(a, 1, y), 0.026], [...at(b, 1, y), 0.026]], 4); // prettier-ignore
+      for (let t = 0; t < 1; t += 0.25) { const m = mix(t, a[1] + (b[1] - a[1]) * t); g.tube([[...at(m, 1, -0.1), 0.026], [...at(m, 1, 1.02), 0.026]], 4); } // prettier-ignore
+    }
+  });
+  // the wood closes over it
+  let dice = 77;
+  const roll = () => (dice = (dice * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 210 && !P.flat; i++) {
+    const t = 0.16 + 0.8 * roll(), s = (4.2 + 44 * roll() ** 1.5) * (i % 2 ? 1 : -1), r = roll(), h = roll(); // prettier-ignore
+    const [x, , z] = at([224 + 95 * t, 0, -169 - 105 * t], s);
+    if (Math.hypot(x - LOW.x, z - LOW.z) < 15) continue; // the view stays free
+    if (Math.abs(s) < 9 || r < 0.3) P.tree(r < 0.12 ? 'banana' : r < 0.2 ? 'bamboo' : 'shrub', x, z, 1.6 + 2.6 * h, { lamp: 0 });
+    else P.tree(r < 0.45 ? 'coconut' : r < 0.6 ? 'mango' : r < 0.8 ? 'fig' : 'angsana', x, z, 7 + 9 * h, { lamp: 0 });
+  }
   // ---- the pier ----
   P.part('pier', { near: 300 }, (g) => {
     const o = { mat: 'concrete', down: () => -5, piles: 5, pile: 0.5, thick: 0.4, colour: 0xb4b0a4 }; // prettier-ignore
@@ -107,7 +151,7 @@ export function* build(P) {
     g.at(LOW.x, LOW.y, LOW.z, 0, 1, (g) => {
       g.ink('slabs').box(0, -1.2, 0, 13, 1.3, 11);
       walkway(g, [[-6.2, 0.12, -5.2], [-6.2, 0.12, 5.2], [6, 0.12, 5.2]], { w: 0.5, sides: [1], pile: 0, thick: 0.1, piles: 2 });
-      g.at(1, 0.1, -2, 0, 1, (g) => shack(P, g, 'shop', { w: 6, d: 4, sign: ['ร้านชำบนเขา', 'HILLTOP SHOP'], seed: 78, roof: true }));
+      g.at(3.3, 0.1, 2.6, 0, 1, (g) => shack(P, g, 'shop', { w: 6, d: 4, sign: ['ร้านชำบนเขา', 'HILLTOP SHOP'], seed: 78, roof: true }));
     });
   }); // prettier-ignore
   // ---- boats ----

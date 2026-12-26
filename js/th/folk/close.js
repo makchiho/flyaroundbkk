@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
+import { KEY } from '../../play/hero/key.js';
+import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS } from '../../play/hero/shade.js';
 
 const PLACE = { big: { v: 26000, i: 126000, detail: 0.35 }, small: { v: 9800, i: 48000, detail: 0.22 } },
@@ -44,6 +46,8 @@ export function shared(src) {
   const a = s.indexOf('float own(vec3'),
     b = a < 0 ? -1 : s.indexOf('\n}', a);
   if (b > 0) s = s.slice(0, a) + 'float own(vec3 q, vec3 N, float soft) { return 1.; }' + s.slice(b + 2);
+  // the bulb of a stall lights whoever stands near
+  s = s.replace(/gl_FragColor = vec4\(c, 1\.\);/, (all) => `c += alb * stall(vP, ${/lit\(alb, M,/.test(s) ? 'M' : 'N'}); ${all}`).replace(/void main\(\)/, `${LAMP_GLSL}void main()`);
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
@@ -140,7 +144,7 @@ export class Close {
     // ---- the table ----
     this.data = new Float32Array(WIDE * places.length * 4);
     this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
-    this.uni = { tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 } };
+    this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 }, ...KEY };
     // three draws, each of as many pieces as there are people
     this.meshes = [SKIN_FS, CLOTH_FS, HAIR_FS].map((fs, kind) => {
       const m = new THREE.Mesh(g, moving(E.mat(VS, shared(fs), this.uni, { side: kind ? THREE.DoubleSide : THREE.FrontSide })));
@@ -150,6 +154,11 @@ export class Close {
         _multiDrawInstances: null, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null,
         frustumCulled: false, matrixAutoUpdate: false, visible: false, name: 'close ' + kind,
       }); // prettier-ignore
+      // who sits in the player's own train is as still as its walls for the antialiasing (alpha .96, see riding() in js/engine.js)
+      m.material.fragmentShader = m.material.fragmentShader.replace(
+        'gl_FragColor.a=.98;',
+        `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : .98;`,
+      );
       E.scene.add(ashore(m));
       return m;
     });
@@ -238,7 +247,7 @@ export class Close {
     let waiting = 0;
     for (const p of persons) {
       p.shown = 0;
-      if (!p.fit || here.size >= this.most) continue;
+      if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
       here.set(p, here.size < this.big && p.d < (p.places.big ? 8 : 7));
     }
@@ -302,6 +311,8 @@ export class Close {
       // which dots: the crowd's figure keeps those below 1 - shown, the finer body takes the uppermost
       data[w + T.part * 4] = 1 - (q === big ? fine : p.shown);
       data[w + T.part * 4 + 1] = q === big || !fine ? 2 : 1 - fine;
+      if (p.thin) data[w + T.part * 4 + 1] = Math.min(data[w + T.part * 4 + 1], 1 - p.thin);
+      data[w + T.part * 4 + 2] = p.along ? 1 : 0;
       const g = p.body.gaze;
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;

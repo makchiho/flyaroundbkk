@@ -104,24 +104,27 @@ function mode(m, was) {
 }
 // how it is done, said once for each way of getting about and each kind of hand
 let hintDue = 0;
+// the vehicle itself may still be on its way
+const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
   if (!me.out) return;
-  const m = play.ride ? 'drive' : 'foot',
+  const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
-  const m = play.ride ? 'drive' : 'foot',
+  const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
   if (h === 'touch') return S.line(t(m === 'drive' && hands.tilt !== null ? 't_tilt' : 't_' + m), 7);
   if (h === 'pad') return S.line(t('p_' + m), 8);
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
+  // four things, no more: the rest is in the settings, for those who look for it
   S.keys(
     m === 'drive'
-      ? [W, [[t('space')], t('h_hand')], [['H'], t('h_horn')], [['Q'], t('h_radio')], [['V'], t('h_view')], [['E'], t('h_in')], [['M'], t('h_map')]]
-      : [W, [[t('mouse')], t('h_look')], [['Shift'], t('h_run')], [[t('space')], t('h_jump')], [['E'], t('h_in')], [['M'], t('h_map')], [['Esc'], t('h_menu')]], // prettier-ignore
+      ? [W, [[t('space')], t('h_hand')], [['Q'], t('h_radio')], [['E'], t('h_out')], [['M'], t('h_map')]]
+      : [W, [['Shift'], t('h_run')], [['E'], t('h_in')], [['M'], t('h_map')]],
     14,
   );
 }
@@ -161,6 +164,7 @@ async function look(now) {
 // a mission asks for the way to a place; when it is over, so is that
 let shownTo = '';
 function shown(r) {
+  if (r?.wet) r = null; // no street leads over the water: the mark and the small map do
   const key = r ? [r.E, r.N].map(round).join() : '';
   if (key === shownTo) return;
   if (r) lead(r.E, r.N, '', me, r.by || me.by, { quiet: true, hold: true });
@@ -254,9 +258,10 @@ function words(now) {
   S.dial(
     driving ? round(R.kmh ?? me.speed * 3.6) : null,
     t('kmh'),
-    driving ? (R.gear ?? null) : null,
+    driving && R.gear === 'R' ? 'R' : null, // which gear it is in is the gearbox's business
     driving ? (R.revs ?? null) : null,
   );
+  if (me.speed > 1.5) S.moving(now); // they have found out
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   // what the third button would do
   const o = play.offer,
@@ -269,7 +274,8 @@ function words(now) {
     const s = n.step,
       last = s.kind === 'arrive',
       soon = n.to < 1200 || last,
-      name = own(s.name) || own(s.ref);
+      to = own(s.name) || own(s.ref),
+      name = to === own(hud.place.road) ? '' : to; // on the same road: which way is enough
     S.turn(
       soon ? s.kind : 'straight',
       metres(last ? n.left : n.to),

@@ -33,6 +33,25 @@ const nearest = (lines, x, z) => {
     }
   return o;
 };
+// a house as the map has it, cut back where it stands in a lane; null where nothing worth building is left
+const clearOf = ([x, z, w, l, a]) => {
+  const t = (a * PI) / 180, c = cos(t), s = sin(t), free = 1.25; // prettier-ignore
+  for (let k = 0; k < 4; k++) {
+    let cut = null;
+    for (const L of LANES) {
+      const [, u, v] = nearest([L], x, z), X = (u - x) * c - (v - z) * s, Z = (u - x) * s + (v - z) * c, p = w / 2 + free - abs(X), q = l / 2 + free - abs(Z); // prettier-ignore
+      if (p > 0.05 && q > 0.05 && min(p, q) > (cut?.d ?? 0))
+        cut = p < q ? { d: p, X: -Math.sign(X || 1), Z: 0 } : { d: q, X: 0, Z: -Math.sign(Z || 1) };
+    }
+    if (!cut) break;
+    if (cut.X) w -= cut.d;
+    else l -= cut.d;
+    x += ((cut.X * c + cut.Z * s) * cut.d) / 2;
+    z += ((cut.Z * c - cut.X * s) * cut.d) / 2;
+    if (min(w, l) < 2.6) return null;
+  }
+  return [x, z, w, l, a];
+};
 const WALLS = [0xe9e2d0, 0xcfd9d4, 0x9cc4c8, 0xe6cf9a, 0xd9b6a0, 0xa9c49a, 0xf0ece2, 0x8fb0c8, 0xc9a27a],
   ROOFS = [0x9aa0a0, 0xa8512f, 0x3f7f63, 0x35688f, 0xb4aea2, 0x8a4434, 0x5a8fa4, 0xb0b4b0],
   GOODS = [0xf3e6d0, 0xe8a94a, 0xd06a5a, 0x3fa0a8, 0xf0c8c0, 0x7a5aa0, 0x2f6fae, 0xf4f0e6];
@@ -74,7 +93,7 @@ function house(g, w, l, { r, door, shop }) {
   // gable ends
   g.ink(plank ? 'teak' : 'wash', wall, { age: 0.5 });
   if (g.shows(0.6)) for (const s of [1, -1]) { const z = (s * l) / 2, q = s * w * 0.5; g.tri([-q, y + h, z], [q, y + h, z], [0, y + h + rise, z]); } // prettier-ignore
-  g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.35 + 0.5 * r() });
+  g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.05 + 0.6 * r() * r() });
   gable(g, w, l, y + h, rise);
   if (!g.fine) return;
   const side = (k, f) => g.at(0, 0, 0, k * 90, 1, (g) => f(g, k & 1 ? l : w, k & 1 ? w / 2 : l / 2));
@@ -96,7 +115,7 @@ function house(g, w, l, { r, door, shop }) {
   side(door, (g, a, b) => {
     if (!shop && r() < 0.4) return;
     // an awning over the lane, and under it what the house sells
-    g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.5 }).quad([-a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.62, b], [-a / 2, y + 2.62, b]); // prettier-ignore
+    g.ink('iron', ROOFS[floor(r() * ROOFS.length)], { p: 1, age: 0.25 }).quad([-a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.2, b + 1.7], [a / 2, y + 2.62, b], [-a / 2, y + 2.62, b]); // prettier-ignore
     g.ink('metal', 0x8a8c88, { age: 0.6 }).both((g) => g.box(a / 2 - 0.1, DECK - 0.1, b + 1.6, 0.06, 2.3, 0.06));
     if (!shop) return;
     g.solid(false);
@@ -229,7 +248,9 @@ export function* build(P) {
   }); // prettier-ignore
   // ---- houses, by squares of the village ----
   const squares = new Map();
-  HOUSES.forEach(([x, z, w, l, a], i) => {
+  HOUSES.map(clearOf).forEach((h, i) => {
+    if (!h) return;
+    const [x, z, w, l, a] = h;
     const k = floor((x + 160) / 75) * 100 + floor((z + 340) / 75), [d, u, v] = nearest(LANES, x, z), t = (a * PI) / 180, dx = u - x, dz = v - z, X = dx * cos(t) - dz * sin(t), Z = dx * sin(t) + dz * cos(t); // prettier-ignore
     const door = abs(X) / w > abs(Z) / l ? (X > 0 ? 1 : 3) : Z > 0 ? 0 : 2, shop = w * l < 230 && d < 12 && nearest(MAIN, x, z)[0] < max(w, l) / 2 + 3.5; // prettier-ignore
     (squares.get(k) || squares.set(k, []).get(k)).push([x, z, w, l, a, i, door, shop]);
@@ -375,6 +396,24 @@ export function* build(P) {
       left -= l;
     }
   }
+  // strings of bulbs where the visitors eat and land, for the evening
+  const STRINGS = [[[77, -73.8], [141, -91.2]], [[77.6, -79.2], [142.6, -96.6]], [[86, 17.4], [158, 5]], [[86, 20], [158, 7.6]], [[86, 47.4], [111, 44.6]], [[88, 140.4], [142, 134.6], [180, 141.6], [229, 139.6]], [[82, 74], [74, 108]], [[64, -48], [81, 20], [85, 40]]]; // prettier-ignore
+  const bulbs = (f) => {
+    for (const L of STRINGS)
+      for (let i = 0; i + 1 < L.length; i++) {
+        const [a, b] = [L[i], L[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 6); // prettier-ignore
+        for (let k = 0; k < n; k++) f((t) => [a[0] + ((b[0] - a[0]) * (k + t)) / n, DECK + 3 - 2.2 * t * (1 - t), a[1] + ((b[1] - a[1]) * (k + t)) / n], k); // prettier-ignore
+      }
+  };
+  P.part('bulbs', { near: 260, solid: false }, (g) =>
+    bulbs((at) => {
+      const m = g.fine ? 9 : 5;
+      if (g.fine) g.ink('metal', 0x3a3a38).box(at(0)[0], DECK, at(0)[2], 0.07, 3, 0.07).ink('rope', 0x222222).tube(Array.from({ length: 7 }, (_, i) => [...at(i / 6), 0.012]), 3); // prettier-ignore
+      g.ink('lamp', 0xffc070, { glow: 1 });
+      for (let i = 0; i < m; i++) { const p = at((i + 0.5) / m); g.ball(p[0], p[1] - 0.09, p[2], g.fine ? 0.07 : 0.12, g.fine ? 0.09 : 0.14, g.fine ? 0.07 : 0.12, 6); } // prettier-ignore
+    }),
+  );
+  bulbs((at, k) => k % 2 || P.lamp(...at(0.5), 0.55, 0xffb868, { r: 11 }));
   P.copies('lamps', { near: 60, far: 300 }, (g) => lampPost(g, 3.2, { style: 'arm', colour: 0x8a9090 }), posts);
   for (const [x, , z] of posts) P.lamp(x, DECK + 3.1, z, 0.32, 0xffe0b0);
   for (const [x, z] of [

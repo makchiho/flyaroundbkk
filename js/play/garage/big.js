@@ -4,7 +4,7 @@ import { K } from '../../traffic/kinds.js';
 import { mix, ss } from '../../traffic/mesh.js';
 import { bus, truck, STYLES } from '../../traffic/big.js';
 import { Parts, PART } from './parts.js';
-import { M, dials, helm, seat } from './cars.js';
+import { garland, M, dials, helm, seat } from './cars.js';
 const N = 12,
   s2 = [1, -1],
   flat4 = [[0, 0], [1, 0], [1, 1], [0, 1]], // prettier-ignore
@@ -80,7 +80,7 @@ function room(id, spec) {
   const [mx, my] = [at(y1) - 0.12, y1 - 0.06];
   t.ink(BLACK, M.plastic).soft(mx, my, id === 'bus' ? 0.2 : 0, 0.04, 0.1, 0.42, 0.015);
   t.ink([1, 1, 1], M.mirror).quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [mx - 0.021, my + v * 0.042, (id === 'bus' ? 0.2 : 0) + u * 0.195]), [[-1, -1], [1, -1], [1, 1], [-1, 1]], [-1, 0, 0]); // prettier-ignore
-  t.ink([1, 1, 1], M.flowers).tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [mx + 0.02, my - 0.16 - 0.1 * Math.cos(a), -0.12 + 0.05 * Math.sin(a)]; }), 0.013, 7); // prettier-ignore
+  garland(t, [mx + 0.02, my - 0.06, -0.12], 0.9, M.flowers, M.flowers);
   if (id === 'bus') {
     // rows of seats, rails, loops, the box for the fares and the frame of the front door
     for (let i = 0; i < 9; i++) for (const s of s2) if (i < 5 || s > 0 || i > 6) for (const q of [0.42, 0.88]) seat(t, 3.6 - i * 0.98, floor + 0.44, s * q, 0.43, T, { lean: 0.12, back: 0.62, rest: false, near: false }); // prettier-ignore
