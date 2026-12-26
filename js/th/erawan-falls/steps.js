@@ -42,6 +42,9 @@ export function pads() {
   const P = [], to = (q, L) => L.map((p) => out(q, ...p).map((v) => +v.toFixed(1))), box = (q, x0, x1, z0, z1) => to(q, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); // prettier-ignore
   const add = (poly, y, soft) => P.push({ poly, y: +y.toFixed(2), soft });
   for (const q of STEPS) add(box(q, -q.w * 0.8, q.w * 0.8, 1, outlet(q) + 3), q.y + 0.4, 14);
+  // the shoulders of the hill on both sides of a high fall: without them its rock would stand there like a plate
+  for (const q of STEPS)
+    if (q.drop > 3) add(box(q, -q.w * 0.8 - 9, q.w * 0.8 + 9, -30, -9), q.y + q.drop + 0.3, 9 + q.drop * 0.5);
   for (const q of STEPS) {
     const end = outlet(q), W = q.w * 0.8; // prettier-ignore
     add(box(q, -W, W, 0.5, q.front ? end - 0.4 : end + 1.5), q.y + 0.18, q.front ? 1.6 : 2.5);
@@ -54,7 +57,7 @@ export function pads() {
       q.y - 1.5,
       1,
     );
-    add(box(q, -W, W, -15, -3.2), q.y + q.drop + 0.1, 2);
+    add(box(q, -W - 2, W + 2, -15, q.drop > 3 ? -5.5 : -3.2), q.y + q.drop + 0.1, 2);
   }
   // seats for the hut of the park and for the benches and stalls below it
   P.push({ x: -176, z: 197, r: 8, y: -28.6, soft: 7 }, { x: -152, z: 177.5, w: 32, d: 8, y: -29.5, soft: 6 });

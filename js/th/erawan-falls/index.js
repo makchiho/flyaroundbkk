@@ -8,7 +8,7 @@ import { place } from './place.js';
 import { STEPS, out, outlet, shore } from './steps.js';
 import { BRIDGES, BROOK, TRAIL } from './ways.js';
 import { SHOAL, skin } from './water.js';
-import { GREY, LIME, air, boulder, brook, falling, feeder, fern, ferny, pool, rock } from './rock.js';
+import { GREY, LIME, air, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock } from './rock.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, round } = Math;
 const NAMES = [
@@ -98,7 +98,7 @@ export function build(P) {
   });
   // ---- the forest at the water: figs, bamboo, and tall trees that shade the pools; the rest of it is the land's own ----
   STEPS.forEach((q, n) => {
-    const r = dice(n + 31), KIND = ['fig', 'bamboo', 'angsana', 'bamboo', 'rain', 'tamarind']; // prettier-ignore
+    const r = dice(n + 31), KIND = ['fig', 'angsana', 'rain', 'fig', 'tamarind', 'angsana']; // prettier-ignore
     const W = q.w * 0.5 + 5, L = outlet(q); // prettier-ignore
     for (let i = 0; i < 8; i++) {
       const s = i & 1 ? 1 : -1, kind = KIND[(r() * 6) | 0], z = -9 + ((L + 13) * (i >> 1)) / 3 + r() * 3, [x, w] = out(q, s * (W + r() * 6), z); // prettier-ignore
@@ -120,6 +120,8 @@ export function build(P) {
   });
   const ferns = STEPS.flatMap((q, n) => ferny(q).map(([x, y, z, size], i) => [...spot(q, x, z, y), i * 77 + n, size, i % 3 ? 0x4c7a30 : 0x3d6a2c])); // prettier-ignore
   P.copies('fern', { near: 24, far: 130 }, fern, ferns);
+  const hung = STEPS.flatMap((q, n) => hanging(q).map(([x, y, z, l], i) => [...spot(q, x, z, y), q.turn + ((i * 37 + n) % 40) - 20, [1.5, l, 1.5]])); // prettier-ignore
+  P.copies('creeper', { near: 26, far: 150 }, creeper, hung);
   // ---- people: some bathe, some sit on the rim, some walk up ----
   for (const level of [1, 2, 3, 4, 5, 7]) {
     const q = STEPS.find((q) => q.level === level), s = SIDE[level - 1], [x, , z] = spot(q, s * (q.pool[0] + 2), outlet(q) - 3.5, 0); // prettier-ignore

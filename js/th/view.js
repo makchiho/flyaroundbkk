@@ -1,5 +1,5 @@
 // One place by itself, with the light, the sky and the weather of the game: js/th/view.html?place=NAME
-//   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm
+//   &land=1 the real land instead of a level lawn, &h=17.2 the hour, &w=clear|haze|rain|storm, &n=3 pictures drawn before it counts as settled (6)
 // For S/tools/page.js: functions on the window, all may be awaited
 //   look(x, y, z, distance, turn = 0, tilt = 12, field = 45)  looks at a point of the place from so far; turn 0: from the front (+z), 90: from its right
 //   eye(x, y, z, tx, ty, tz, field)   from one point to another        walkTo(x, z, tx, tz)   the same at the height of a person's eyes
@@ -32,15 +32,17 @@ async function boot() {
   const { place, build } = await import(`./${name}/index.js`);
   const s = site(place),
     [x, z] = frameOf(s.E, s.N);
-  Object.assign(O, { x, z });
   Object.assign(E.Q, { mirror: true, tier: 0, keen: true, near: 2000, ...(q.has('live') ? {} : { shadow: 2048 }) });
   await E.init(cv, true);
+  if (q.has('land')) E.shift(x, z);
+  else Object.assign(O, { x, z });
   E.camera.near = 0.1;
   E.resize(innerWidth, innerHeight);
   E.setHour(+(q.get('h') || 16.2));
   await weather.init({ still: true });
   people.init?.({ E, still: true });
   if (q.get('w')) weather.set(q.get('w'), 0);
+  if (q.has('land')) await ground(s);
   stand(place, build);
   target.set(P.at[0], P.y0 + 4, P.at[1]);
   Object.assign(window, { E, THREE, look, eye, walkTo, show, hour, weather: sky, level, stats, land, hooks, tick });
@@ -60,6 +62,12 @@ async function boot() {
   moving = true;
   requestAnimationFrame(loop);
 }
+// as js/th/index.js does it: a place is built when the fine heights under it have come
+async function ground(s) {
+  const e = E.camera.position.set(s.E - O.x, 40, -s.N - O.z);
+  for (const t = performance.now(); performance.now() - t < 60000 && !(land.ready(e.x, e.z) && E.idle()); await wait(4))
+    E.stream(e, e);
+}
 let first = null; // where the lawn lies
 function stand(place, build) {
   first ??= place;
@@ -70,6 +78,7 @@ function stand(place, build) {
 async function show(name) {
   const { place, build } = await import(`./${name}/index.js`);
   P.end();
+  if (q.has('land')) await ground(site(place));
   stand(place, build);
   await look(0, 3, 0, Math.min(place.reach * 0.1, 80), 25, 14);
   note.textContent = `${place.name}  ${place.local}`;
@@ -99,6 +108,7 @@ function tick(dt) {
   // on the lawn the land of the country stays out of the picture: it lies at 0, over every pond
   if (P.flat) for (const s of [E.scene, E.shadowScene]) for (const m of s.children) if (m.name === 'land') m.layers.set(31); // prettier-ignore
   const e = E.camera.position;
+  if (!P.flat) E.stream(e, target);
   weather.update(dt, e);
   people.update?.(dt, e);
   updateProps(e);
@@ -114,12 +124,13 @@ async function settle() {
     P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
+    if (!P.flat) (E.stream(e, target), Math.abs(P.zero() - P.y0) > 0.03 && P.moved()); // the land comes in finer and finer
     runJobs(60, e);
-    if (!jobs.length && P.idle && !growing()) break;
+    if (!jobs.length && P.idle && !growing() && (P.flat || E.idle())) break;
     await wait(2);
   }
   E.shadowsDirty();
-  for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
+  for (let i = 0; i < +(q.get('n') || 6); i++) tick(i ? 0.0001 : 0.05);
 }
 const put = async (a, b, field = 45) => {
   const f = ([x, y, z]) => {
