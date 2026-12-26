@@ -10,9 +10,10 @@ import * as air from './mod/air.js';
 import * as lens from './mod/lens.js';
 import * as bird from './mod/bird.js';
 import * as sound from './mod/sound.js';
+import * as play from './play/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, sites: {} };
+export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, sites: {}, play };
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */
 export const handmade = () =>
   extras().then((m) => {

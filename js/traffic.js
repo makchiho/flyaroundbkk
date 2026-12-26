@@ -163,7 +163,7 @@ const fwd = new THREE.Vector3();
 // Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
 // f(show, eye) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
-export const guests = [];
+export const strays = [];
 let lag = 0;
 export function update(dt, eye) {
   const night = G.uNight.value,
@@ -299,7 +299,7 @@ export function update(dt, eye) {
           }
         }
     if (!b0)
-      for (const f of guests)
+      for (const f of strays)
         f((k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
           if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
           if (n < lights.MAX && !MODELS[k].afloat)

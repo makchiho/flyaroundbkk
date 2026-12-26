@@ -12,6 +12,7 @@ import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { ahead, stale, version } from './sector.js';
+import { hooks } from './hooks.js';
 export const PROP_VS = `
 attribute vec3 aC;
 attribute float aM;
@@ -56,6 +57,7 @@ export class Props {
     order = 0,
     material = {},
   }) {
+    this.stands = vs === PROP_VS && !!shadow; // the player bumps into it (js/play/places.js)
     this.range = range;
     this.max = max;
     this.cells = new Map();
@@ -101,6 +103,7 @@ export class Props {
   }
   set(key, rows) {
     this.cells.set(key, rows);
+    for (const f of hooks.props) f(this, key, rows);
     if (this.shade)
       for (let i = 0; i < rows.length; i += 120)
         this.shade.grain = Math.max(
@@ -110,7 +113,9 @@ export class Props {
     this.at = null;
   }
   drop(key) {
-    if (this.cells.delete(key)) this.at = null;
+    if (!this.cells.delete(key)) return;
+    this.at = null;
+    for (const f of hooks.props) f(this, key, null);
   }
   // called every frame by mods.js; refills only after the eye has moved a tenth of the range or has turned
   update(eye) {

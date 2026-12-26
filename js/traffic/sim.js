@@ -342,9 +342,8 @@ function mind() {
 }
 // ---- those whom the simulation does not steer: players ----
 // Boxes { x, y (north), h (height), an, hl, hw, v }, given anew every frame by js/play/vehicles.js. Drivers see them as they see each other:
-// they queue behind, change lanes or drive round whoever stands in the way, and hoot. hoots: who does just now, emptied by the reader.
-export const foreign = [],
-  hoots = [];
+// they queue behind, change lanes or drive round whoever stands in the way, and hoot.
+export const foreign = [];
 const walls = new Set(); // lanes with one of them on it: lane.wall = [{ p0, p1 from and to, v, o its middle, w half as wide }]
 function obstruct() {
   for (const l of walls) l.wall = null;
@@ -439,7 +438,23 @@ export function knock(v, dx, dy, hard) {
   v.v *= Math.max(0, 1 - hard * 0.3);
   if (hard > 1) {
     v.daze = Math.max(v.daze || 0, 1.2 + v.sd * 2);
-    if (!v.said || clock - v.said > 2) ((v.said = clock), hoots.push(v));
+    if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
+  }
+}
+// Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
+// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
+export const guests = [];
+export const told = { hoot: null };
+function giveWay() {
+  for (const v of hot) {
+    v.give = 1e3;
+    for (const u of guests) {
+      const x = u.x - v.x,
+        y = u.y - v.y,
+        a = x * v.fx + y * v.fy - u.r;
+      if (a < -0.5 || a > 34 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
+      if (Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25) v.give = Math.min(v.give, Math.max(a, 0.05));
+    }
   }
 }
 let beat = 0;
@@ -507,7 +522,7 @@ export function step(dt) {
         }
         v.mad = v.wall && v.v < 1.5 && gap < 9 ? (v.mad || 0) + dt : 0;
         if (v.mad > 1.2) impatient.push(v);
-        if (v.mad > 2.2 + v.sd * 3 && clock - (v.said || -99) > 3.5 + v.sd * 4) ((v.said = clock), hoots.push(v));
+        if (v.mad > 2.2 + v.sd * 3 && clock - (v.said || -99) > 3.5 + v.sd * 4) ((v.said = clock), told.hoot?.(v));
         if (v.past && (!lane.wall || lane.wall.every((b) => b.p1 < v.p - v.L))) v.past = null;
         v.clear = gap - v.nose;
         // signals: this way's own, then the next one's if it is close
@@ -550,6 +565,14 @@ export function step(dt) {
           gap = v.block;
           lv = 0;
         }
+        if (v.give < gap) {
+          gap = v.give;
+          lv = 0;
+          if (v.wait > 1.2 + v.sd * 5 && v.give < 9) {
+            told.hoot?.(v);
+            v.wait = -4 * v.sd; // and again after a while
+          }
+        }
         // coming up to the next street, take whichever of its suitable lanes is emptiest
         if (i === 0 && rest < 14 && v.picked !== v.path[0] && v.path[0]) v.picked = v.path[0] = pickLane(v);
         // slow for the corner
@@ -563,9 +586,9 @@ export function step(dt) {
         a = Math.max(-7, Math.min(a, v.a));
         if (v.held > 0 || v.daze > 0) ((a = -6), (v.held -= dt), (v.daze -= dt)); // somebody wants to get in, or it has just been hit
         // nobody waits for ever inside a junction
-        v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : 0;
+        v.wait = v.v < 0.15 && !(w.sig && l < 2) ? v.wait + dt : Math.min(0, v.wait);
         if (v.wait > 1.6 + v.sd * 2.5 && v.block < 1e3) v.pass = 6;
-        if (v.wait > 22 && i === 0 && w.len < 40) a = v.a;
+        if (v.wait > 22 && i === 0 && w.len < 40 && !(v.give < 99)) a = v.a;
         const was = v.v;
         v.v = Math.max(0, v.v + a * dt);
         if (gap < s0 * 0.5 && (v.wait < 22 || v.wall)) v.v = Math.min(v.v, Math.max(0, gap));
@@ -646,6 +669,7 @@ export function step(dt) {
     v.rh += (v.h - v.rh) * Math.min(1, (v.go || 0) / v.wb + (v.h ? 0 : 1));
   }
   if (++beat & 1) mind();
+  giveWay();
 }
 // streets fuller than others of their kind: f(east, north) gives how many times as full, for the middle of a street
 export const crawl = [];
