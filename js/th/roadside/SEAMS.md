@@ -34,3 +34,4 @@ are welcome to them. Rows are scene metres and follow a change of frame by thems
 ## To look at it
 - `node tools/street.mjs out.png "E,N,up,turn,tilt,field"`: a sketch of a real street in seconds. `--kinds "somtam cartGrill"` shows models.
 - `node tools/test/roadside.mjs`: lays out real map tiles and checks them.
+- `node tools/test/roadpage.mjs`: the whole way from cell to picture without a browser, buying at a stand included.
