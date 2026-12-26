@@ -46,7 +46,16 @@ export function chofa(g, h, kind = 'garuda', mat = 'gold', o = {}) {
   }[kind].map((p) => p.map((q) => q * h)); // prettier-ignore
   g.tube(P, 6, { smooth: 3, flat: 0.62, up: [0, 0, 1] });
   if (g.shows(h * 0.05)) {
-    if (kind === 'garuda') g.tube([[0, 0.25, 0.2, 0.05], [0, 0.29, 0.29, 0.026], [0, 0.27, 0.36, 0]].map((p) => p.map((q) => q * h)), 5, { flat: 0.6 }); // the beak
+    if (kind === 'garuda')
+      g.tube(
+        [
+          [0, 0.25, 0.2, 0.05],
+          [0, 0.29, 0.29, 0.026],
+          [0, 0.27, 0.36, 0],
+        ].map((p) => p.map((q) => q * h)),
+        5,
+        { flat: 0.6 },
+      ); // the beak
     if (kind === 'naga') g.tube([[0, 0.42, 0.2, 0.05], [0, 0.4, 0.32, 0.035], [0, 0.45, 0.4, 0]].map((p) => p.map((q) => q * h)), 5); // prettier-ignore
     // small leaf behind the neck
     if (kind !== 'plain') g.tube([[0, 0.3, 0.1, 0.03], [0, 0.42, 0.0, 0.02], [0, 0.55, -0.05, 0]].map((p) => p.map((q) => q * h)), 4, { flat: 0.5 }); // prettier-ignore
@@ -85,7 +94,12 @@ export function bargeboard(g, t, w, { mat = 'gold', comb = 1, end = true, heads 
     // leaves of flame that all lean up the slope
     const m = max(3, round(len / (w * 0.95))), h = w * 1.25 * comb, z = d * 0.4; // prettier-ignore
     for (let i = 0; i < m; i++) {
-      const a = hang(t, (i + 0.08) / m, sag), b = hang(t, (i + 0.98) / m, sag), u = [a[0] - b[0], a[1] - b[1]], l = hypot(...u), e = [u[0] / l, u[1] / l], f = [-e[1], e[0]]; // up the slope, and out of it
+      const a = hang(t, (i + 0.08) / m, sag),
+        b = hang(t, (i + 0.98) / m, sag),
+        u = [a[0] - b[0], a[1] - b[1]],
+        l = hypot(...u),
+        e = [u[0] / l, u[1] / l],
+        f = [-e[1], e[0]]; // up the slope, and out of it
       const Q = (s, k) => [b[0] + e[0] * s * l + abs(f[0]) * k * h, b[1] + e[1] * s * l + abs(f[1]) * k * h + w * 0.5];
       const out = g.close ? [Q(0, 0), Q(1, 0), Q(1.02, 0.3), Q(1.12, 0.62), Q(1.34, 1.02), Q(0.86, 0.72), Q(0.4, 0.42), Q(0.1, 0.18)] : [Q(0, 0), Q(1, 0), Q(1.3, 1), Q(0.45, 0.46)]; // prettier-ignore
       g.plate(out, z, g.close ? w * 0.16 : 0, { back: true });
@@ -99,13 +113,18 @@ export function pediment(g, T, foot, { mat = 'gable', colour, glow = 0.8, p, age
   const P = [];
   for (const t of T) P.push([t[0], t[1]], [t[2], t[3]]);
   if (foot < P[P.length - 1][1] - 0.02) P.push([P[P.length - 1][0], foot]);
+  // a foot over the eaves (headroom in a porch): the outline is cut there
+  while (P.length > 2 && P[P.length - 2][1] <= foot) P.pop();
+  const [u, v] = P.slice(-2);
+  if (v[1] < foot && u[1] > v[1]) P[P.length - 1] = mix(u, v, (u[1] - foot) / (u[1] - v[1]));
   const tall = P[0][1] - foot, half = P[P.length - 1][0]; // prettier-ignore
   g.push().ink(mat, colour, { glow, age, p: p ?? max(0, min(1, tall / 9 - 0.25)) });
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = P[i], [c, d] = P[i + 1]; // prettier-ignore
     if (b - d < 0.02) continue;
     const o = { E: false, U: [[-c, d - foot], [c, d - foot], [a, b - foot], [-a, b - foot]] }; // prettier-ignore
-    if (a < 0.02) g.tri([-c, d, 0], [c, d, 0], [0, b, 0], { E: false, U: [[-c, d - foot], [c, d - foot], [0, b - foot]] }); // prettier-ignore
+    if (a < 0.02)
+      g.tri([-c, d, 0], [c, d, 0], [0, b, 0], { E: false, U: [[-c, d - foot], [c, d - foot], [0, b - foot]] }); // prettier-ignore
     else g.quad([-c, d, 0], [c, d, 0], [a, b, 0], [-a, b, 0], o);
   }
   if (frame && g.fine) {
@@ -143,32 +162,44 @@ function lap(g, t, z0, z1, o, inset = [0, 0]) {
   }
 }
 /** the cross-section of a roof: laps from the ridge down as [x upper, y upper, x lower, y lower] */
-export const section = (half, y, rise, laps) => LAPS[laps].map(([a, b, c, d]) => [a * half, y + b * rise, c * half, y + d * rise]);
+export const section = (half, y, rise, laps) =>
+  LAPS[laps].map(([a, b, c, d]) => [a * half, y + b * rise, c * half, y + d * rise]);
 /** A whole roof in the manner of a region.
  *  w: width over the eaves, l: length over the gables, y: height of the lowest eaves, h: rise from there to the ridge (default by style)
- *  front, back: how often the ridge steps down on its way out (0..4); laps: 1..4 down the slope; every value of STYLE may be given as well.
+ *  front, back: how often the ridge steps down on its way out (0..4); runs: [front, back] metres of each step; head: the last gable's wall ends no lower than this; laps: 1..4 down the slope; every value of STYLE may be given as well.
  *  -> { ridge: height, peaks: [[z, y, way]], laps, foot(k): height of the lowest eaves of step k } */
 export function roof(g, o) {
   const S = { ...STYLE[o.style || 'central'], ...o }, half = S.w / 2, rise = S.h ?? half * { central: 1.12, lanna: 0.92, isan: 1.05, south: 0.95, plain: 0.55 }[o.style || 'central'],
-    T0 = o.section || section(half, S.y, rise, S.laps), drop = S.drop * S.w, run = S.run * S.l, bw = min(1, S.bw / 1.2), q = (EDGE[S.border] ?? 8) / 255,
-    bh = S.boardHeight ?? max(0.16, S.w * 0.026), F = S.front, B = S.back, z1 = S.l / 2 - F * run, z0 = -S.l / 2 + B * run; // prettier-ignore
+    T0 = o.section || section(half, S.y, rise, S.laps), drop = S.drop * S.w, run = S.run * S.l, runF = S.runs?.[0] ?? run, runB = S.runs?.[1] ?? run, bw = min(1, S.bw / 1.2), q = (EDGE[S.border] ?? 8) / 255,
+    bh = S.boardHeight ?? max(0.16, S.w * 0.026), F = S.front, B = S.back, z1 = S.l / 2 - F * runF, z0 = -S.l / 2 + B * runB; // prettier-ignore
   const top = (g) => g.ink(S.mat, S.field, { p: S.mat === 'iron' ? 0 : bw, q, age: S.age, glow: 0.12 }),
-    soffit = S.soffit === null ? null : (g) => g.ink(S.soffit || 'teak', S.soffitColour ?? (S.style === 'central' ? 0x7a1f14 : 0x5a3a22), { q: 0, age: 0.1 });
+    soffit =
+      S.soffit === null
+        ? null
+        : (g) => g.ink(S.soffit || 'teak', S.soffitColour ?? (S.style === 'central' ? 0x7a1f14 : 0x5a3a22), { q: 0, age: 0.1 });
   const steps = [[z0, z1, 0, 0]]; // from, to, number of the step, which way
   for (let k = 1; k <= max(F, B); k++) {
-    if (k <= F) steps.push([z1 + (k - 1) * run, z1 + k * run, k, 1]);
-    if (k <= B) steps.push([z0 - k * run, z0 - (k - 1) * run, k, -1]);
+    if (k <= F) steps.push([z1 + (k - 1) * runF, z1 + k * runF, k, 1]);
+    if (k <= B) steps.push([z0 - k * runB, z0 - (k - 1) * runB, k, -1]);
   }
   const peaks = [],
-    shape = (k) => T0.map((t) => [t[0] * (1 - S.thin * k), t[1] - drop * k, t[2] * (1 - S.thin * k), t[3] - drop * k * (S.level ?? 1)]);
+    shape = (k) =>
+      T0.map((t) => [t[0] * (1 - S.thin * k), t[1] - drop * k, t[2] * (1 - S.thin * k), t[3] - drop * k * (S.level ?? 1)]);
   for (const [a, b, k, way] of steps) {
-    const T = shape(k), over = 0.5 * min(1, run), A = way > 0 ? a - over : a, Z = way < 0 ? b + over : b; // reaches a little under the one above
+    const T = shape(k),
+      over = 0.5 * min(1, way < 0 ? runB : runF),
+      A = way > 0 ? a - over : a,
+      Z = way < 0 ? b + over : b; // reaches a little under the one above
     g.both((g) => {
       T.forEach((t, i) => {
         lap(g, t, A, Z, { top, soffit });
         if (!g.fine) return;
         // the edge of the eaves: a moulded board under the last tiles, and what closes the gap between two laps
-        ink(g, S.eave || (S.style === 'central' || S.style === 'south' ? 'wash' : 'teak'), { colour: S.eaveColour, age: S.age, glow: 0.2 });
+        ink(g, S.eave || (S.style === 'central' || S.style === 'south' ? 'wash' : 'teak'), {
+          colour: S.eaveColour,
+          age: S.age,
+          glow: 0.2,
+        });
         const e = max(0.08, S.w * 0.008);
         g.quad([t[2], t[3] - e, Z], [t[2], t[3] - e, A], [t[2], t[3] + 0.015, A], [t[2], t[3] + 0.015, Z], { E: false });
         if (i) {
@@ -179,13 +210,18 @@ export function roof(g, o) {
     });
     // ridge
     const r = max(0.09, S.w * 0.011);
-    ink(g, S.cap || (S.board === 'gold' ? 'wash' : S.board === 'mosaic' ? 'wash' : S.board === 'stucco' ? 'wash' : S.mat), { colour: S.capColour, age: S.age, glow: 0.2 });
-    if (g.fine) g.tube([[0, T[0][1] + r * 0.4, A], [0, T[0][1] + r * 0.4, Z]], 6, { r, up: [0, 1, 0] }); // prettier-ignore
+    ink(g, S.cap || (S.board === 'gold' ? 'wash' : S.board === 'mosaic' ? 'wash' : S.board === 'stucco' ? 'wash' : S.mat), {
+      colour: S.capColour,
+      age: S.age,
+      glow: 0.2,
+    });
+    if (g.fine)
+      g.tube([[0, T[0][1] + r * 0.4, A], [0, T[0][1] + r * 0.4, Z]], 6, { r, up: [0, 1, 0] }); // prettier-ignore
     else g.box(0, T[0][1] - r, (A + Z) / 2, r * 2, r * 2.2, Z - A, { top: [0.4, 1] });
     // the gables that show: at the outer end of each piece
     for (const e of way ? [way] : [1, -1]) {
       const n = e > 0 ? F : B, z = e > 0 ? Z : A; // prettier-ignore
-      const last = k === n, foot = last ? (S.foot ?? T[T.length - 1][3] - 0.1) : T[T.length - 1][3] + drop * 0.2; // prettier-ignore
+      const last = k === n, foot = last ? max(S.head ?? -1e9, S.foot ?? T[T.length - 1][3] - 0.1) : T[T.length - 1][3] + drop * 0.2; // prettier-ignore
       g.push().move(0, 0, z);
       if (e < 0) g.turn(180);
       if (S.board)
@@ -193,7 +229,12 @@ export function roof(g, o) {
       g.push().move(0, 0, -max(0.25, bh * 1.2));
       pediment(g, T, foot, { mat: S.gable, colour: S.ground, age: S.age * 0.6, frame: S.frame === undefined ? (S.board === 'mosaic' ? 'gold' : S.board) : S.frame, bands: S.bands ?? (S.style === 'lanna' ? 3 : 0) }); // prettier-ignore
       g.pop();
-      if (S.chofa) g.at(0, T[0][1] + bh * 0.4, 0, 0, 1, (g) => chofa(g, S.chofaHeight ?? bh * 5.4, S.chofa, S.chofaMat || (S.board === 'mosaic' ? 'gold' : S.board), { colour: S.boardColour }));
+      if (S.chofa)
+        g.at(0, T[0][1] + bh * 0.4, 0, 0, 1, (g) =>
+          chofa(g, S.chofaHeight ?? bh * 5.4, S.chofa, S.chofaMat || (S.board === 'mosaic' ? 'gold' : S.board), {
+            colour: S.boardColour,
+          }),
+        );
       g.pop();
       peaks.push([z, T[0][1], e]);
     }
@@ -211,7 +252,9 @@ export function pyramid(g, w, l, y, h, W = 0, L = 0, o = {}) {
     for (let k = 0; k < n; k++) {
       const c = [at(p, t, k / n), at(r, s, k / n), at(r, s, (k + 1) / n), at(p, t, (k + 1) / n)];
       const up = (hypot(h, a[0] - b[0]) * k) / n;
-      hypot(c[2][0] - c[3][0], c[2][2] - c[3][2]) < 0.02 ? g.tri(c[0], c[1], c[2], { w: up }) : g.quad(...c, { w: up, s: [0, 0, up, 99] });
+      hypot(c[2][0] - c[3][0], c[2][2] - c[3][2]) < 0.02
+        ? g.tri(c[0], c[1], c[2], { w: up })
+        : g.quad(...c, { w: up, s: [0, 0, up, 99] });
     }
     if (g.fine) {
       g.ink('teak', S.soffitColour ?? 0x5a3a22, { age: 0.1 }).quad([r[0], y - 0.08, r[1]], [p[0], y - 0.08, p[1]], [t[0], y + h - 0.12, t[1]], [s[0], y + h - 0.12, s[1]], { ao: 0.45 }); // prettier-ignore

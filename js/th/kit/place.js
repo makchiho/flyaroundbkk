@@ -79,8 +79,22 @@ export class Place {
   /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
-    if (this.parts.length >= CHUNKS) throw new Error(`${this.id}: more than ${CHUNKS} parts; put small things together or use copies`);
-    const p = { name, k: this.parts.length, near: 240, close: 26, solid: true, reach: 5, ...o, f, s: 0, box: null, m: [null, null, null], state: [2, 0, 0] };
+    if (this.parts.length >= CHUNKS)
+      throw new Error(`${this.id}: more than ${CHUNKS} parts; put small things together or use copies`);
+    const p = {
+      name,
+      k: this.parts.length,
+      near: 240,
+      close: 26,
+      solid: true,
+      reach: 5,
+      ...o,
+      f,
+      s: 0,
+      box: null,
+      m: [null, null, null],
+      state: [2, 0, 0],
+    };
     this.parts.push(p);
     return p;
   }
@@ -121,7 +135,12 @@ export class Place {
   }
   /** people walking to and fro along points [x, z] or [x, y, z] */
   walk(points, { width = 2.5, perMetre = 0.15 } = {}) {
-    this.rows.people.push({ is: 'walk', points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])), width, perMetre });
+    this.rows.people.push({
+      is: 'walk',
+      points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])),
+      width,
+      perMetre,
+    });
   }
   /** lettering: draws a board w metres wide, its lower middle at 0, 0, 0 of the frame in use, facing +z. lines: ['ข้าวซอย', 'KHAO SOI'] */
   sign(g, lines, w, h, o = {}) {
@@ -223,7 +242,11 @@ export class Place {
     if (t) this.look.u.tSign.value = t;
     if (g.i) {
       const q = geometry(g);
-      this.far = [this.mesh(q, 0, false), this.caster(q, 0, false, undefined, '', (tx) => tx < 0.5), this.caster(q, -1, false, undefined, '', (tx) => tx >= 0.5)];
+      this.far = [
+        this.mesh(q, 0, false),
+        this.caster(q, 0, false, undefined, '', (tx) => tx < 0.5),
+        this.caster(q, -1, false, undefined, '', (tx) => tx >= 0.5),
+      ];
       this.tally.far = g.tris;
     }
     this.tally.parts = this.parts.length;
@@ -304,7 +327,14 @@ export class Place {
     for (const p of this.rows.people) {
       const few = this.small ? 0.5 : 1;
       if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y, z), T(t)])); // prettier-ignore
-      if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn));
+      if (p.is === 'crowd')
+        people.crowd(
+          id,
+          ...at(p.x, p.y, p.z),
+          max(1, Math.round(p.n * few)),
+          p.radius,
+          p.turn === undefined ? undefined : T(p.turn),
+        );
       if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
     }
   }
@@ -312,14 +342,21 @@ export class Place {
   solids(p) {
     const put = (name, o) => {
       const { c, s } = this.site;
-      void c, s;
+      (void c, s);
       solid.add(`${this.id}:${name}`, { x: this.at[0], y: this.y0, z: this.at[1], yaw: this.site.turn, ...o });
     };
     if (p) return put(p.name, p.hits);
     const flat = (k, n) => new Float32Array(this.extra.flatMap((o) => (o[k] || []).flat(k === 'floors' ? 2 : 1)));
     if (this.extra.length) {
       const floors = flat('floors');
-      put('by hand', { walls: flat('walls'), posts: flat('posts'), boxes: flat('boxes'), floors, kinds: new Uint8Array(floors.length / 9), box: null });
+      put('by hand', {
+        walls: flat('walls'),
+        posts: flat('posts'),
+        boxes: flat('boxes'),
+        floors,
+        kinds: new Uint8Array(floors.length / 9),
+        box: null,
+      });
     }
     for (const q of this.parts) if (q.hits) put(q.name, q.hits);
   }
@@ -343,7 +380,10 @@ export class Place {
           p.state[level] = 2;
           if (!g.i) return;
           const q = geometry(g);
-          p.m[level] = [this.mesh(q, level, false), ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : [])];
+          p.m[level] = [
+            this.mesh(q, level, false),
+            ...(level === 1 ? [this.caster(q, 1, false, undefined, '', (tx) => tx < 0.5)] : []),
+          ];
           p.tris = g.tris;
           this.tally.near += g.tris;
         };
@@ -379,7 +419,10 @@ export class Place {
     });
     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
-    c.own = { uReach: { value: new THREE.Vector4(near, near * 1.12, close || -2, (close || -2) + max(0.01, close * 0.12)) }, uEnd: { value: c.far } };
+    c.own = {
+      uReach: { value: new THREE.Vector4(near, near * 1.12, close || -2, (close || -2) + max(0.01, close * 0.12)) },
+      uEnd: { value: c.far },
+    };
     for (const level of c.close ? [0, 1, 2] : [0, 1]) {
       const g = new Shape(level, c.small?.[level]);
       c.model(g);
@@ -397,8 +440,12 @@ export class Place {
       const b = g.bounds(),
         r = hypot(max(-b[0], b[3]), max(-b[2], b[5]));
       t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-      const m = [this.mesh(t, level, true, c.own, c.name), ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : [])];
-      if (level === 0) m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && (b[4] - b[1]) * 1 > tx * 1.5 && !!t.instanceCount));
+      const m = [
+        this.mesh(t, level, true, c.own, c.name),
+        ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
+      ];
+      if (level === 0)
+        m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && (b[4] - b[1]) * 1 > tx * 1.5 && !!t.instanceCount));
       c.lists[level] = { t, data, m, r, tris: g.tris };
       if (level === 1 && c.solid) c.hits = solids(g);
     }
@@ -408,10 +455,15 @@ export class Place {
   // the solids of all copies in one go
   stamp(c) {
     const W = [], F = [], K = [], { walls, floors, kinds } = c.hits; // prettier-ignore
-    for (const { v: [x, y, z, a, sx, sy, sz] } of c.a) { // prettier-ignore
+    for (const {
+      v: [x, y, z, a, sx, sy, sz],
+    } of c.a) {
+      // prettier-ignore
       const q = Math.cos(a), r = Math.sin(a), at = (X, Z) => [x + X * sx * q + Z * sz * r, z + Z * sz * q - X * sx * r]; // prettier-ignore
-      for (let i = 0; i < walls.length; i += 6) W.push(...at(walls[i], walls[i + 1]), ...at(walls[i + 2], walls[i + 3]), y + walls[i + 4] * sy, y + walls[i + 5] * sy);
-      for (let i = 0; i < floors.length; i += 3) ((p) => F.push(p[0], y + floors[i + 1] * sy, p[1]))(at(floors[i], floors[i + 2]));
+      for (let i = 0; i < walls.length; i += 6)
+        W.push(...at(walls[i], walls[i + 1]), ...at(walls[i + 2], walls[i + 3]), y + walls[i + 4] * sy, y + walls[i + 5] * sy);
+      for (let i = 0; i < floors.length; i += 3)
+        ((p) => F.push(p[0], y + floors[i + 1] * sy, p[1]))(at(floors[i], floors[i + 2]));
       K.push(...kinds);
     }
     this.extra.push({ walls: [W], floors: [[F]] });
@@ -478,7 +530,11 @@ export class Place {
       p.s = leap || this.level !== null ? s : p.s < s ? min(s, p.s + dt * 1.8) : max(s, p.s - dt * 1.8);
       show[p.k] = p.s;
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
-      for (const [l, r] of [[1, p.near], [2, p.close]]) // prettier-ignore
+      for (const [l, r] of [
+        [1, p.near],
+        [2, p.close],
+      ])
+        // prettier-ignore
         if (p.state[l] === 2 && want < l && p.s <= l - 1 && d > r * k * 1.3 + 8) this.coarsen(p, l);
     }
     for (const c of this.sets) {
@@ -486,7 +542,8 @@ export class Place {
       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
       c.at = [x, y, z];
       c.was = this.level;
-      if (this.level !== null) c.own.uReach.value.set(...[[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]); // prettier-ignore
+      if (this.level !== null)
+        c.own.uReach.value.set(...[[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]); // prettier-ignore
       else c.own.uReach.value.set(...c.r.map((r, i) => r || [-2, -1, -2, -1][i]));
       this.fill(c);
     }
@@ -505,7 +562,12 @@ export class Place {
   }
   /** is everything there that the eye can see from here? */
   get idle() {
-    return this.state === 'on' && this.lived && this.sets.every((c) => c.at) && this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1);
+    return (
+      this.state === 'on' &&
+      this.lived &&
+      this.sets.every((c) => c.at) &&
+      this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1)
+    );
   }
   end() {
     this.state = 'gone';
