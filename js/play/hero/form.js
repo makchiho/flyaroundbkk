@@ -19,7 +19,8 @@ const HER = curve([
 /** b: proportions; at: the resting bones. -> { trunk, arm, leg, hand, foot, neck, body } each (x, y, z) -> metres, for x >= 0 */
 export function form(b, at) {
   const A = (n) => at[BONE[n]],
-    { fem, belly, bust, muscle: mu, soft } = b,
+    { fem, belly, bust, muscle, soft, old = 0 } = b, // old 0..1: less flesh on the limbs, more at the waist, joints that show
+    mu = muscle * (1 - 0.6 * old),
     T = curve(
       Array.from({ length: 80 }, (_, i) => {
         const y = 0.76 + (0.74 * i) / 79,
@@ -31,8 +32,10 @@ export function form(b, at) {
         return [
           y,
           k(0) * wide + tum * 0.03,
-          k(1) * mix(1, b.waist, waist) + tum * 0.075,
-          k(2) * mix(1, b.hip, hips * 0.7) + tum * 0.012,
+          k(1) * mix(1, b.waist, waist) * (1 - 0.07 * old * ss(1.18, 1.3, y)) +
+            tum * 0.075 +
+            0.012 * old * ss(0.92, 1.0, y) * ss(1.14, 1.04, y),
+          k(2) * mix(1, b.hip, hips * 0.7) * (1 + 0.1 * old * ss(1.25, 1.36, y)) + tum * 0.012, // a rounder upper back
         ];
       }),
     ),
@@ -44,7 +47,7 @@ export function form(b, at) {
     [fx, fy, fz] = A('footL'),
     H = handFrame(),
     thin = mix(1, 0.88, fem),
-    fat = 1 + (soft - 0.3) * 0.14 + belly * 0.05;
+    fat = (1 + (soft - 0.3) * 0.14 + belly * 0.05) * (1 - 0.1 * old);
 
   function trunk(x, y, z) {
     const w = T(y, 0),
@@ -63,9 +66,13 @@ export function form(b, at) {
     if (bust > 0.02) {
       // one soft shape across the chest
       const r = 0.05 + 0.016 * bust;
-      s = melt(s, ball(x, y, z, 0.056, 1.268, 0.05 + 0.012 * bust, r * 1.42, r * 1.18, r), 0.075);
+      s = melt(s, ball(x, y, z, 0.056, 1.268 - 0.035 * old, 0.05 + 0.012 * bust, r * 1.42, r * 1.18, r), 0.075);
     }
-    s = melt(s, ball(x, y, z, 0.077, 0.872, -0.056 - 0.006 * soft, 0.084 * b.hip, 0.088, 0.066 + 0.012 * soft), 0.065); // seat
+    s = melt(
+      s,
+      ball(x, y, z, 0.077, 0.872, -0.056 - 0.006 * soft + 0.012 * old, 0.084 * b.hip, 0.088, 0.066 + 0.012 * soft),
+      0.065,
+    ); // seat
     // the hollow of the spine
     s += 0.003 * Math.exp(-((x / 0.02) ** 2)) * ss(-0.03, -0.07, z) * ss(0.93, 1.0, y) * ss(1.42, 1.3, y);
     return s;

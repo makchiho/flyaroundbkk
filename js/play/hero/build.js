@@ -173,7 +173,7 @@ export function make(look, detail = 1, own = {}) {
   look = dressed(look);
   const { b, at } = measures(look),
     F = form(b, at),
-    fc = face({ ...FACE, fem: b.fem, plain: detail < 0.7, ...look.face }),
+    fc = face({ ...FACE, fem: b.fem, old: b.old ?? 0, plain: detail < 0.7, ...look.face }),
     weigh = weigher(at),
     R = new Rack(),
     s = detail > 0.7 ? 1.4 : detail > 0.25 ? 1.7 : 2.6, // how much coarser than drawn up
@@ -196,7 +196,10 @@ export function make(look, detail = 1, own = {}) {
     const st = g.step * s,
       m = tailor(g, lines(-0.66, 0.66, st), lines(0, 1.52, st), lines(-0.36, 0.42, st), detail);
     // the inside of a trouser leg belongs to its own leg, however near the other one is
-    const own_ = g.kind !== 'legs' ? weigh : ([x, y, z], part) => weigh([(x < 0 ? -1 : 1) * max(abs(x), 0.06 * ss(0.735, 0.655, y)), y, z], part);
+    const own_ =
+      g.kind !== 'legs'
+        ? weigh
+        : ([x, y, z], part) => weigh([(x < 0 ? -1 : 1) * max(abs(x), 0.06 * ss(0.735, 0.655, y)), y, z], part);
     hold(m, own_, null, detail > 0.7 ? 6 : 2);
     for (const l of layers) if (g.over) follow(m, l.m);
     m.pin = Float32Array.from({ length: m.P.length / 3 }, (_, k) => g.pinned(abs(m.P[k * 3]), m.P[k * 3 + 1], m.P[k * 3 + 2]));
