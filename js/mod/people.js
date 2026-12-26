@@ -27,7 +27,6 @@ import { dress, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
 import { land } from '../land/index.js';
-import { O } from '../land/frame.js';
 
 // ---- the crowd ----
 // 24 numbers each, as gait.js reads them: a start x y z and place in the round; b end x y z and speed or facing; c seed, light, mode, extra;
