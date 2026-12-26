@@ -127,6 +127,12 @@ export function build(P) {
   // prettier-ignore
   for (const [x, z] of [[-58.6, -71.9], [-52.5, -75.7], [-50.4, -84.6], [-76.7, -57.5], [-65.9, -65.3], [-83.7, -81.8], [-86.9, -69.6], [-91.3, 81.3], [-73.6, 74.6], [-39.9, 84], [-59.8, 72], [-9, -96], [93.9, 93.5], [104.4, 86], [88.2, 108.7], [97.1, 44.9], [69.8, 77.4], [80, 90.7], [52.7, 95.8], [52, 107.2], [62.7, 85.7], [-34, 104], [34, 104]]) P.tree(r() < 0.6 ? 'rain' : 'fig', x, z, 11 + r() * 5, { wide: 5 });
 
+  // the grounds beyond: two rows of rain trees along the way from the station, others about the lawns
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) P.tree('rain', s * (27 + r() * 3), 122 + i * 13, 13 + r() * 3, { wide: 6 }); // prettier-ignore
+  // prettier-ignore
+  for (const [x, z] of [[-60, 118], [-84, 132], [-108, 112], [-52, 140], [58, 120], [82, 134], [108, 110], [54, 142], [112, 60], [-112, 56], [114, 8], [-114, 2], [112, -48], [-112, -52], [102, -98], [-100, -102], [58, -106], [-54, -108], [4, -110], [84, -88]]) P.tree(['rain', 'fig', 'tamarind'][(r() * 3) | 0], x + r() * 6 - 3, z + r() * 6 - 3, 12 + r() * 5, { wide: 5 + r() * 2 });
+  P.part('way from the station', { near: 160, solid: false }, (g) => P.path(g, [[0, 118], [0, 134], [0, 150]], 9, { mat: 'slabs', colour: 0xaaa294, lift: 0.04, step: 4 })); // prettier-ignore
+
   // ---- before the great stair ----
   P.part('forecourt', { near: 120, solid: false }, (g) => {
     P.paving(g, [[-28, 103], [28, 103], [28, 118], [-28, 118]], { mat: 'slabs', colour: 0xaaa294, lift: 0.04 }); // prettier-ignore
