@@ -58,6 +58,7 @@ export function begin(h) {
     if (what === 'buy' && !eaten(d.item, d.baht)) d.ok = false; // heard at once: they keep the food
     if (what === 'lift') lift(d);
     if (what === 'rumour') rumour = d;
+    if (what === 'way' && !jobs.now) lead(d.E, d.N, { en: d.en, th: d.th }, me, me.by); // shown the way by somebody
   });
   play.on('job', guest);
 }
