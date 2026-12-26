@@ -113,7 +113,10 @@ export function vihara(g, o) {
     g.move(0, y - 0.05, z);
     const spans = S.aisles ? [[-a, -b], [-b, b], [b, a]] : [[-a, a]]; // prettier-ignore
     for (const [p, q] of spans) g.at((p + q) / 2, 0, 0, 0, 1, (g) => eyebrow(g, q - p - r * 2, S.brow * (q - p > a ? 1 : 0.85), { colour: S.browColour })); // prettier-ignore
-    g.ink('gold', undefined, { glow: 0.8, age: 0.25 }).box(0, 0, 0, a * 2 + r * 2.4, 0.2, 0.24, { under: true });
+    // the beam ends where the roof comes down to it
+    let long = a + r * 1.2;
+    while (long > b && H.under(long, z * way) < y + 0.2) long -= 0.05;
+    g.ink('gold', undefined, { glow: 0.8, age: 0.25 }).box(0, 0, 0, long * 2, 0.2, 0.24, { under: true });
     g.pop();
   }
   if (S.dress !== null && S.porch[0] && g.fine) {

@@ -94,7 +94,7 @@ export function solids(x, z, r, out = []) {
     out.push(box(v, modelIn(v), v.x, v.y || 0, v.z, v.a, 0, { from: 'parked', v, list, id: nameOf(modelIn(v), v.vr) }));
   }
   for (const v of Tr.sim.cars) {
-    if (v.rx === undefined || v.an === undefined || abs(v.x - x) > r + 8 || abs(-v.y - z) > r + 8) continue;
+    if (v.rx === undefined || v.an === undefined || v.fade > 0.5 || abs(v.x - x) > r + 8 || abs(-v.y - z) > r + 8) continue;
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
   }
   for (const s of stands)
