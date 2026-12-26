@@ -642,6 +642,7 @@ function camera() {
     fov,
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };
 }
