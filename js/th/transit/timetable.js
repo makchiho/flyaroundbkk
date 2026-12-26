@@ -13,10 +13,12 @@ const PULL = 0.32; // m/s2, the same for braking, or time would not mirror
 export const LOOP = 460; // metres of second track where trains meet
 
 // how fast the line allows: curves, and the ends of the line
-export function limits(course, top, side = 0.62) {
+export function limits(course, top, side = 0.62, slow = null) {
   const n = Math.ceil(course.len / STEP) + 1,
     v = new Float32Array(n);
   for (let i = 0; i < n; i++) v[i] = Math.min(top, Math.max(5, Math.sqrt(side * Math.abs(course.bend(i * STEP, 25)))));
+  if (slow)
+    for (const [a, b, m] of slow) for (let i = Math.floor(a / STEP); i <= b / STEP && i < n; i++) v[i] = Math.min(v[i], m);
   return v;
 }
 // one run from a standstill at a to a standstill at b, no faster than lim * f and top: entries [s, v, seconds since a]
@@ -100,13 +102,14 @@ function table(lim, stops, half, top) {
 }
 /**
  * rules: { H seconds of a turn, free: two tracks all the way, top m/s, dwell, ends: seconds a train stands at the ends, phase, from and to: metres left out at either end,
+ *          slow: [[from, to, m/s]], single: one track at the far end, where a train goes back as it came,
  *          kinds: [{ id, top, serves(station) }], order: which kind each turn has, over and over; -1: that turn belongs to another line }
  * stations: [{ s, rank, ... }] ordered along the line.
  * -> { H, tables: [one for each kind], meets: [{ s, station }], phase }
  */
 export function plan(course, stations, rules) {
   const half = rules.H / 2,
-    lim = limits(course, rules.top),
+    lim = limits(course, rules.top, 0.62, rules.slow),
     ends = rules.ends ?? 200,
     dwell = (q) => (q.rank <= 1 ? rules.dwell * 1.8 : rules.dwell * 0.8);
   const start = rules.from ?? 0,
@@ -176,7 +179,10 @@ export function plan(course, stations, rules) {
       if (k.serves(q) && !meets.some((m) => Math.abs(m.s - q.s) < 5) && q.s < finish)
         stops.push({ s: q.s, meet: null, dwell: dwell(q), station: q });
     stops.sort((a, b) => a.s - b.s);
-    return { ...table(lim, stops, half, k.top), stops, id: k.id };
+    const T = table(lim, stops, half, k.top);
+    // the train that came becomes the one that leaves, half way through its stay
+    if (rules.single) T.T[T.T.length - 1] = meets[meets.length - 1].n * half;
+    return { ...T, stops, id: k.id };
   });
   return {
     H: rules.H,
@@ -185,6 +191,7 @@ export function plan(course, stations, rules) {
     phase: rules.phase || 0,
     order: rules.order || rules.kinds.map((_, i) => i),
     total: n * half,
+    back: rules.single ? n : 0, // turns from setting out to setting out again
   };
 }
 const mod = (a, n) => ((a % n) + n) % n;
@@ -262,7 +269,7 @@ export function where(P, no, way, t, out = [0, 0, 0]) {
 export function departures(P, s, t, count = 6) {
   const out = [];
   P.tables.forEach((T, kind) => {
-    const i = T.stops.findIndex((q) => Math.abs(q.s - s) < 60);
+    const i = T.stops.findIndex((q) => (q.station ? q.station.s === s : Math.abs(q.s - s) < 60));
     if (i < 0) return;
     // the last moment it stands there
     let a = below(T.S, T.stops[i].s - 0.5) + 1,
