@@ -19,7 +19,8 @@ let E,
   grid,
   skin, // the squares with water: near, with all their corners for the waves,
   flat, // and further out
-  main,
+  main, // the ground,
+  plain, // and where it is so level that every other corner will do
   phone = false,
   K = 2.9;
 const MOST = 1400, // squares at once
@@ -92,6 +93,9 @@ export async function init(ctx) {
   main.frustumCulled = false;
   main.matrixAutoUpdate = false;
   E.scene.add(main);
+  plain = main.clone();
+  plain.geometry = list(MOST, mesh(2));
+  E.scene.add(plain);
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
@@ -145,11 +149,10 @@ const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
-    g = main.geometry,
-    a = g.attributes.iP.array,
+    a = [main, plain].map((s) => s.geometry.attributes.iP.array),
+    k = [0, 0],
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
-  let n = 0;
   look.value.set(e.x, e.z, up, K);
   oldBox.value.set(OLD.west - O.x, -OLD.north - O.z, OLD.east - O.x, -OLD.south - O.z);
   // patterns repeat after 9600 m at the latest, so a corner that jumps by that much is not noticed
@@ -157,30 +160,33 @@ export function draw({ camera }) {
   earthAt(e.x + O.x, -e.z - O.z);
   pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const sees = sight(pv);
-  select(e, up, K, sees, (x, z, s, l, lo, hi, wet) => {
-    if (n >= MOST) return;
+  select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
+    const i = level ? 1 : 0;
+    if (k[i] >= MOST) return;
     const far = l < 2 && m[0] < 200 ? 0 : 1;
     if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
     if (wet === 1) return; // the deep sea hides its bed
-    a[n * 4] = x;
-    a[n * 4 + 1] = z;
-    a[n * 4 + 2] = s;
-    a[n * 4 + 3] = l;
-    n++;
+    const q = k[i]++ * 4;
+    a[i][q] = x;
+    a[i][q + 1] = z;
+    a[i][q + 2] = s;
+    a[i][q + 3] = l;
   });
-  send(g, n);
+  for (const [i, o] of [main, plain].entries()) {
+    send(o.geometry, k[i]);
+    o.visible = k[i] > 0;
+  }
   send(skin, m[0]);
   send(flat, m[1]);
   sea.place();
   sea.draw(m[0] + m[1]);
-  main.visible = n > 0;
   // one dot of the picture, in metres at a distance of one metre
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stones.draw({ camera, high: up, sees });
   forest.draw({ camera, high: up, sees });
-  stat.squares = n;
+  stat.squares = k[0] + k[1];
   stat.wet = m[0] + m[1];
-  stat.tris = n * 2048 + m[0] * 2048 + m[1] * 512;
+  stat.tris = k[0] * 2048 + k[1] * 512 + m[0] * 2048 + m[1] * 512;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }

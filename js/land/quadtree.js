@@ -6,8 +6,8 @@ import { O } from './frame.js';
 export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.22 m of the finest heights
   TOP = 12, // largest: 160 km
   FAR = 92000;
-const range = [0, 0, 0];
-// lowest and highest ground, and whether water and dry ground are there (1, 2), in a square that starts at place i, j of the units and is 2^n units wide
+const range = [0, 0, 0, 0];
+// lowest and highest ground with some room, whether water and dry ground are there (1, 2), and the rise without the room, in a square that starts at place i, j of the units and is 2^n units wide
 export function relief(i, j, n) {
   // windows have squares of 16 x 16 posts: 19.5, 78, 312, 1250, 5000 m
   const m = 2 ** n;
@@ -38,16 +38,18 @@ export function relief(i, j, n) {
     range[0] = lo - room;
     range[1] = hi + room;
     range[2] = wet;
+    range[3] = hi - lo;
     return range;
   }
   range[0] = -60;
   range[1] = 2700;
   range[2] = 2;
+  range[3] = 2760;
   return range;
 }
 /**
  * eye: { x, z } in the scene, up: metres above the ground, K: how fine, sees(x0, y0, z0, x1, y1, z1): 0 out of sight, 1 partly, 2 wholly in sight,
- * put(x, z, side, n, lo, hi, wet): draws one; x is its west edge and z its south edge in the scene.
+ * put(x, z, side, n, lo, hi, wet, flat): draws one, flat: half the mesh will do, for it rises less than one sees from here; x is its west edge and z its south edge in the scene.
  */
 export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = null } = {}) {
   const eE = eye.x + O.x,
@@ -65,7 +67,8 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
     const r = relief(i, j, n),
       lo = r[0],
       hi = r[1],
-      wet = r[2];
+      wet = r[2],
+      flat = r[3] < 0.001 * d && d > 150;
     if (inside < 2) {
       inside = sees(E - O.x, lo, -N - s - O.z, E + s - O.x, hi, -N - O.z);
       if (!inside) return;
@@ -76,7 +79,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       cut(i + h, j, n - 1, inside);
       cut(i, j + h, n - 1, inside);
       cut(i + h, j + h, n - 1, inside);
-    } else if (!want || want(lo, hi, s)) put(E - O.x, -N - O.z, s, n, lo, hi, wet);
+    } else if (!want || want(lo, hi, s)) put(E - O.x, -N - O.z, s, n, lo, hi, wet, flat);
   };
   const w = 2 ** TOP;
   for (let j = Math.floor((eN - far - SOUTH) / size); j <= Math.floor((eN + far - SOUTH) / size); j++)
