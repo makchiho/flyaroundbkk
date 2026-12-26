@@ -1,6 +1,7 @@
 // A small stage for looking at people: the engine's own sky, light and lens, a floor and a wall, nothing of the city.
 //   look(x, y, z, distance, turn, tilt, fov)   the camera: what it looks at, metres and degrees
-//   crowd(rows)                                rows of the old crowd (24 numbers each)
+//   cast([{ role, act, ... }], gap)            people as folk.put takes them, in a row; await it: their bodies are made to measure
+//   scene('noodles', { yaw })                  one of scenes.js
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON } from '../../glsl.js';
@@ -8,6 +9,8 @@ import * as people from '../../mod/people.js';
 import { runJobs, jobs } from '../../hooks.js';
 import { Doll } from './doll.js';
 import { ACTS } from './acts.js';
+import { folk, start } from './index.js';
+import { toCountry } from '../../land/frame.js';
 
 const cv = document.querySelector('#c');
 E.Q.keen = true;
@@ -79,6 +82,34 @@ const S = (window.S = {
           ...(more[a] || {}),
         }),
     );
+  },
+  folk,
+  async cast(list, gap = 0.95) {
+    start();
+    (S.P || []).forEach((p) => p.remove());
+    const o = (list.length - 1) / 2;
+    S.P = list.map((a, i) => {
+      const [E, N] = toCountry(a.x ?? (i - o) * gap, a.z ?? 0);
+      return folk.put({ id: 'cast ' + i, yaw: Math.PI, y: 0, ...a, E, N });
+    });
+    await S.made();
+  },
+  async scene(name, o = {}) {
+    start();
+    S.G?.remove();
+    S.G = folk.scene(name, { E: 0, N: 0, y: 0, ...o });
+    await S.made();
+  },
+  // until every body that is wanted has been made and has faded in
+  async made() {
+    for (let i = 0; i < 400; i++) {
+      S.step(0.05);
+      await new Promise((f) => setTimeout(f, 60));
+      const s = folk.stats();
+      if (i > 8 && s.waiting === 0 && s.people > 0 && [...folk.minds].every((p) => !p.fit || p.shown >= 1)) break;
+    }
+    for (let i = 0; i < 12; i++) S.step(0.05);
+    console.log(JSON.stringify(folk.stats()));
   },
   draw(n = 6) {
     for (let i = 0; i < n; i++) {

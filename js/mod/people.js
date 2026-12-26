@@ -16,6 +16,7 @@ import { mat, scene, camera, cells, hour, Q, S, GX, GY } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { hooks, later } from '../hooks.js';
 import { CITY } from '../city.js';
+import { giveWay, lane } from '../traffic/lane.js';
 import { cleared, inHero } from '../extras/ground.js';
 import { O, frameFor, home } from '../land/frame.js';
 import { cutLand } from '../cut.js';
@@ -41,6 +42,8 @@ const uni = {
     uCrowd: { value: 1 },
     uSunny: { value: 0 }, // time for a parasol
     tFolk: { value: null },
+    uLane: { value: new THREE.Vector4() },
+    uLaneBy: { value: new THREE.Vector2() },
   },
   v = (x) => ({ value: x });
 // Levels of detail: how far each reaches, and how many of them there may be. In a dense crowd the radii shrink until the numbers fit.
@@ -313,7 +316,7 @@ function plan(cell, D, roads) {
   }
   const ox = GX + cell.cx * S,
     oy = GY + cell.cy * S;
-  if (plots.length) {
+  if (plots.length && home()) {
     c.setTransform(1, 0, 0, 1, -ox, -oy);
     for (const P of plots) {
       if (P[0][0] < ox - 200 || P[0][0] > ox + S + 200 || P[0][1] < oy - 200 || P[0][1] > oy + S + 200) continue;
@@ -663,6 +666,11 @@ function kick() {
 const at = [0, 0, 0];
 // where someone is now; the same sums as in the shader
 function where(a, i, clock) {
+  onRound(a, i, clock);
+  at.look = giveWay(a, i, at);
+  return at;
+}
+function onRound(a, i, clock) {
   const m = a[i + 10];
   if (m > 1.5) return ((at[0] = a[i]), (at[1] = a[i + 1]), (at[2] = a[i + 2]), at);
   const dx = a[i + 4] - a[i],
@@ -715,13 +723,15 @@ const GUESTS = 1000,
   led = { a: new Float32Array(GUESTS * W), n: 0 };
 // x, h, z: where; walk: share of a walk, 0 stands; step: how many double steps so far; pace in m/s; li: light of the hall; who: from outfitOf();
 // pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench (see gait.js)
-export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0) {
+// gone: 0..1, how much of them somebody else draws already (js/th/folk/close.js); their soft shade on the ground stays
+export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0) {
   if (led.n >= GUESTS) return;
   const i = led.n++ * W,
     a = led.a;
   a[i] = x;
   a[i + 1] = a[i + 5] = h;
-  a[i + 2] = a[i + 6] = z;
+  a[i + 2] = z;
+  a[i + 6] = gone;
   a[i + 3] = step;
   a[i + 4] = walk;
   a[i + 5] = pace;
@@ -790,8 +800,24 @@ export function nearby(eye, R, f) {
 }
 /** the numbers of a group as they are now, or nothing when it has gone */
 export const rowsOf = (key) => store.get(key)?.a;
-/** where somebody would be, `later` seconds from now if they kept to their round: [x, y, z], used again by the next call */
+/** where somebody would be, `later` seconds from now if they kept to their round: [x, y, z], used again by the next call;
+ *  .look: which way they turn, x and z, if a lane makes them step aside */
 export const roundOf = (a, i, later = 0) => where(a, i, sim.clock - epoch + later);
+/** how many double steps somebody on a round has made: the same sums as in the shader */
+export function stepsOf(a, i) {
+  if (a[i + 10] > 0.5) return 0;
+  const L = Math.max(Math.hypot(a[i + 4] - a[i], a[i + 6] - a[i + 2]), 0.01),
+    T = 2 * L + 2 * PI * TURN,
+    s = ((sim.clock - epoch) * a[i + 7] + a[i + 3] * T) % T;
+  return s / strideOf(a[i + 7], a[i + 8], a.subarray(i + 12, i + 24));
+}
+/** Something comes along the line a-b (scene metres): everybody of the crowd within `wide` metres of it steps out to its edge by the share
+ *  k, and those who stand turn to look. One lane in the world at a time, told every picture; without a word for a second it is open again. */
+export function makeWay(ax, az, bx, bz, wide, k) {
+  Object.assign(lane, { a: [ax, az], b: [bx, bz], wide, k });
+  laneFor = 1;
+}
+let laneFor = 0;
 /** awake: no longer drawn with the crowd; whoever woke them has to lead them */
 export function wake(a, i, up) {
   if (up) (a.up ??= new Set()).add(i);
@@ -831,6 +857,9 @@ export function update(dt, eye) {
     G = engine.G,
     clock = sim.clock - epoch;
   uni.uClock.value = clock;
+  if ((laneFor -= dt) < 0) lane.k = 0;
+  uni.uLane.value.set(...lane.a, ...lane.b);
+  uni.uLaneBy.value.set(lane.wide, lane.k);
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();

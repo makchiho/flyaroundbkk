@@ -1,0 +1,170 @@
+// The life beside a road: on the open highway the stands of the season, boards, shrines and rice laid out to dry; between houses the carts,
+// tables, scooters and the small things in front of every shop.
+import { FRUIT } from './towns.js';
+import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
+import { CLOTH, PAINT, BLOOM } from './colours.js';
+const CROP = 4,
+  PADDY = 5;
+export function highway(C, l) {
+  if (l.f & (LINK | TRACK)) return;
+  const { ground: g, put } = C,
+    big = l.c < 3.5,
+    sealed = !(l.f & UNPAVED);
+  if (l.c < 5.5 && sealed)
+    for (let s = 25; s < l.len - 25; s += 25) {
+      const [x, y] = l.at(s),
+        D = C.dice(x, y, 25, 51),
+        k = g.land(x, y),
+        side = D.is(0.5) || l.gap ? 1 : -1;
+      if (D.is(k === PADDY || k === CROP || k === 10 ? 0.07 : 0.03) && l.clear(s, 15))
+        for (const w of [1, -1]) {
+          const [px, py, a] = l.beside(s, w, l.half + 1.25);
+          if (!g.free(px, py, 0.8)) continue;
+          put('culvert', px, py, a);
+          for (const u of [-1.6, 1.6]) put('guide', ...from(px, py, a, u, 0.1), a);
+        }
+      if (big && D.is(0.035)) {
+        const [px, py, , t] = l.beside(s, side, l.half + 15);
+        if (g.lot(px, py, t, 10, 6)) (g.take(px, py, 5), put('billboard', px, py, t - (side * Math.PI) / 2 + side * 0.3, { v: Math.floor(D() * 8) }));
+      } else if (D.is(0.012)) {
+        const [px, py, , t] = l.beside(s, side, l.half + 5);
+        if (g.claim(px, py, 1.6)) put('billSmall', px, py, t - (side * Math.PI) / 2 + side * 0.35, { v: Math.floor(D() * 8) });
+      }
+      if (D.is(0.008)) {
+        const [px, py, a] = l.beside(s, side, l.half + 9);
+        if (g.lot(px, py, a, 11, 9)) {
+          g.take(px, py, 5);
+          put('treeShrine', px, py, a, { size: D.in(0.85, 1.2) });
+          put(D.is(0.6) ? 'spirit' : 'spiritOld', ...from(px, py, a, 3.6, -2.4), a);
+        }
+      }
+      // wild beasts, falling stones, slow down
+      if (k === 1 && D.is(0.018)) {
+        const large = l.c < 4.5 && D.is(0.6);
+        C.plate(l, s, side, large ? 'signBig' : 'signWarn', D.is(0.75) ? (large ? 60 : 24) : large ? 62 : 32, 1.7);
+      } else if (D.is(0.01)) C.plate(l, s, side, 'signWarn', D.pick([25, 31, 40, 35]), 1.4);
+      else if (l.c < 4.5 && D.is(0.03)) C.plate(l, s, side, 'signRound', l.c < 2.5 ? 3 : 2, 1.4);
+    }
+  if (l.c < 4.5) for (let s = 50; s < l.len - 50; s += 90) trade(C, l, s, big);
+  // the harvest: rice on the road's edge, cane on its way to the mill
+  if ([11, 12, 1, 4, 5].includes(C.month) && l.c > 3.5 && l.c < 5.5 && sealed)
+    for (let s = 12; s < l.len - 12; s += 8) {
+      const [x, y] = l.at(s);
+      if (g.land(x, y) !== PADDY || !C.dice(x, y, 60, 57).is(0.12) || !l.clear(s, 12)) continue;
+      const [px, py, a] = l.beside(s, C.dice(x, y, 200, 3).is(0.5) ? 1 : -1, l.half + 1.35);
+      if (!g.free(px, py, 0.9)) continue;
+      put('riceDry', px, py, a);
+      if (C.dice(x, y, 4, 58).is(0.2)) put('sacks', ...from(px, py, a, 0, 1.9), a);
+    }
+  if ([12, 1, 2, 3, 4].includes(C.month) && ['west', 'centre', 'isan'].includes(C.where) && l.c < 4.5)
+    for (let s = 60; s < l.len - 60; s += 120) {
+      const [x, y] = l.at(s),
+        D = C.dice(x, y, 120, 59);
+      if (g.land(x, y) !== CROP || !D.is(0.12)) continue;
+      const [px, py, , t] = l.beside(s, 1, l.half + 2.6);
+      if (g.free(px, py, 1.5) && g.free(...from(px, py, t, 4, 0), 1.4)) (g.take(px, py, 4.5), put('caneTruck', px, py, t, { col: D.pick([0xd8a01c, 0x2f6ea8, 0xc8321e, 0x2f8f5c]) }));
+    }
+}
+// stands of one trade keep together: a row of fruit, of baskets, of rice in bamboo
+function trade(C, l, s, big) {
+  const { ground: g, put } = C,
+    [x, y] = l.at(s),
+    D = C.dice(x, y, 90, 53);
+  if (!D.is(big ? 0.09 : 0.045) || !l.clear(s, 45)) return;
+  const side = D.is(0.5) || l.gap ? 1 : -1,
+    name = C.dice(x, y, 6000, 7).pick(FRUIT[C.where]),
+    n = 2 + Math.floor(D() * 4);
+  for (let i = 0; i < n; i++) {
+    const [px, py, a] = l.beside(s + (i - n / 2) * 7, side, l.half + 4.6);
+    if (!g.claim(px, py, 1.9, 2.6)) continue;
+    C.stand(name, px, py, a, D);
+    if (D.is(0.3)) put('jars', ...from(px, py, a, 2.9, 0.7), a);
+  }
+  const [qx, qy, b] = l.beside(s - (n / 2 + 1.6) * 7, side, l.half + 2.4);
+  if (g.claim(qx, qy, 1.3, 2.6)) put(D.is(0.4) ? 'fruitTruck' : 'pickup', qx, qy, b, { col: D.pick(PAINT) });
+}
+
+const CARTS = ['cartGrill', 'cartBalls', 'cartNoodle', 'cartFruit', 'cartDrinks', 'cartRoti', 'cartSweets', 'cartFried', 'cartSquid', 'garlandStand', 'lottery', 'cartInsects'], // prettier-ignore
+  YARD = ['somtam', 'tyreShop', 'curryStand', 'somtam', 'spirit', 'spirit', 'fruitStand', 'coconutStand', 'treeShrine'];
+export function street(C, l) {
+  if (l.f & (LINK | TRACK)) return;
+  const { ground: g, put, town, old } = C,
+    big = l.c < 3.5,
+    off = l.half + (big ? 1.9 : l.c < 4.5 ? 1.5 : 1.15),
+    busy = old ? 1 : town ? 0.8 : 0.4;
+  for (let s = 6; s < l.len - 5; ) {
+    const [x, y] = l.at(s),
+      D = dice(C.ME + x, C.MN + y, 61),
+      side = D.is(0.5) || l.gapAt(s) ? 1 : -1;
+    s += D.in(7, big ? 34 : 26) / busy;
+    if (!l.clear(s, l.half + 7) || s > l.len - 5) continue;
+    const q = D(),
+      [px, py, a] = l.beside(s, side, off);
+    if (q < 0.16) {
+      // carts come in twos and threes, a table beside them
+      const n = 1 + Math.floor(D() * 3.2);
+      for (let i = 0; i < n; i++, s += 3.3) {
+        const [cx, cy, b] = l.beside(s, side, off + 0.1),
+          name = D.pick(i ? CARTS.slice(0, 8) : CARTS);
+        if (!g.claim(cx, cy, 0.85, 1.3)) break;
+        C.stand(name, cx, cy, b, D);
+        if (name !== 'cartNoodle' && !D.is(0.2)) continue;
+        s += 2.6;
+        const [tx, ty, e] = l.beside(s, side, off);
+        if (g.claim(tx, ty, 0.7, 1.1)) put('tables', tx, ty, e);
+      }
+      continue;
+    }
+    if (q < 0.42) {
+      const n = 2 + Math.floor(D() * 5);
+      for (let i = 0; i < n; i++) {
+        const [mx, my, b] = l.beside(s + i * 0.78, side, off);
+        if (!g.claim(mx, my, 0.5, 0.35)) break;
+        put('scooter', mx, my, b + Math.PI / 2 + D.in(-0.12, 0.12), { col: D.pick(PAINT) });
+      }
+      continue;
+    }
+    if (!g.claim(px, py, 0.55, 0.7)) continue;
+    if (q < 0.5) put('planter', px, py, D() * 6, { col: D.pick(BLOOM), size: D.in(0.7, 1) });
+    else if (q < 0.58) put('bin', px, py, a, { col: D.pick([0x2f8f5c, 0x2f8f5c, 0xf2c21c, 0x2f6ea8]) });
+    else if (q < 0.64) put('trash', px, py, a);
+    else if (q < 0.71) put('aboard', px, py, a + Math.PI / 2 + D.in(-0.3, 0.3), { v: Math.floor(D() * 14) });
+    else if (q < 0.75) C.stand('lottery', px, py, a, D);
+    else if (q < 0.79) put('crates', px, py, a, { col: D.pick(CLOTH) });
+    else if (q < 0.82) put('cone', px, py, 0);
+    else if (q < 0.85) put(D.is(0.5) ? 'waterBox' : 'topUp', px, py, a);
+    else if (q < 0.88) put('bench', px, py, a);
+    else if (q < 0.9) put('charcoal', px, py, a);
+    else if (q < 0.93) big || put('jars', px, py, a);
+    else if (q < 0.95) old && put('hydrant', px, py, a);
+    else if (q < 0.98 && !town) C.stand(D.is(0.7) ? 'bottleRack' : 'handPump', px, py, a, D);
+  }
+  // iron covers in the gutter and the lane
+  if (l.c < 5.5)
+    for (let s = 9; s < l.len - 12; s += 27) {
+      const [x, y, t] = l.at(s, l.half - 0.32),
+        D = dice(C.ME + x, C.MN + y, 65);
+      if (!l.clear(s, l.half + 3)) continue;
+      put('drain', x, y, t, { up: 0.03 });
+      if (town && D.is(0.4)) put('manhole', ...l.at(s + 9, l.half * D.in(-0.5, 0.5)).slice(0, 2), 0, { up: 0.03 });
+    }
+  // on an empty lot: a table of papaya salad under its own roof, a shop for tyres, a shrine
+  for (let s = 30; s < l.len - 20; s += 60) {
+    const [x, y] = l.at(s),
+      D = C.dice(x, y, 60, 67);
+    if (!D.is(old ? 0.05 : 0.16) || !l.clear(s, 12)) continue;
+    const side = D.is(0.5) || l.gapAt(s) ? 1 : -1,
+      name = D.pick(YARD),
+      deep = name === 'treeShrine' ? 6 : name === 'spirit' ? 1.6 : 2.4,
+      [px, py, a] = l.beside(s, side, l.half + 0.8 + deep);
+    if (!g.lot(px, py, a, deep * 2, deep * 1.6)) continue;
+    g.take(px, py, deep);
+    if (name === 'spirit' || name === 'treeShrine') {
+      put(name, px, py, a);
+      continue;
+    }
+    C.stand(name, px, py, a, D);
+    const [tx, ty] = from(px, py, a, -3.4, -0.2);
+    if (name !== 'tyreShop' && g.claim(tx, ty, 0.8, 1)) put(C.where === 'isan' && name === 'somtam' ? 'mats' : 'tables', tx, ty, a);
+  }
+}

@@ -1,7 +1,9 @@
 """The files of the land and how they are packed. js/land/files.js reads them; th/FORMAT.md describes them."""
 
+import json
 import os
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +25,12 @@ def pack16(a):
     return (((d << 1) ^ (d >> 31)) & 65535).astype("u2")
 
 
+def unpack16(v, cols):
+    d = v.reshape(-1, cols).astype("i8")
+    d = np.where(d & 1, -((d + 1) >> 1), d >> 1)
+    return (np.cumsum(np.cumsum(d, 0), 1) & 65535).astype("i4")
+
+
 def pack8(a):
     a = a.astype("i4")
     p = np.zeros_like(a)
@@ -31,6 +39,12 @@ def pack8(a):
     p[1:, 1:] = a[1:, :-1] + a[:-1, 1:] - a[:-1, :-1]
     d = ((a - p + 128) & 255) - 128
     return (((d << 1) ^ (d >> 31)) & 255).astype("u1")
+
+
+def unpack8(v, cols):
+    d = v.reshape(-1, cols).astype("i8")
+    d = np.where(d & 1, -((d + 1) >> 1), d >> 1)
+    return (np.cumsum(np.cumsum(d, 0), 1) & 255).astype("u1")
 
 
 def upward(k):
@@ -77,3 +91,20 @@ def write(path, arrays, meta):
     n = table(arrays, part, c=meta)
     part.rename(path)
     return n
+
+
+def read(path):
+    """The arrays of a file, still packed."""
+    b, p, parts = Path(path).read_bytes(), 8, []
+    while p < len(b):
+        n = int.from_bytes(b[p : p + 4], "big")
+        if b[p + 4 : p + 8] == b"IDAT":
+            parts.append(b[p + 8 : p + 8 + n])
+        p += 12 + n
+    raw = np.frombuffer(zlib.decompress(b"".join(parts)), "u1").reshape(-1, 4097)[:, 1:].ravel()
+    n = int.from_bytes(raw[:4].tobytes(), "little")
+    head, out = json.loads(raw[4 : 4 + n].tobytes()), {}
+    for k, (t, at, size) in head["n"].items():
+        at += 4 + n
+        out[k] = raw[at : at + size].copy() if t == "B" else np.frombuffer(raw[at : at + 2 * size].reshape(2, -1).T.tobytes(), "u2" if t == "H" else "i2")
+    return out

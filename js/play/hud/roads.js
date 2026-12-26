@@ -5,7 +5,7 @@ export const TILE = 5000,
   WEST = -25500,
   SOUTH = -30000;
 export const tileOf = (E, N) => [Math.floor((E - WEST) / TILE), Math.floor((N - SOUTH) / TILE)];
-/** T: what table() gives for a tile, a and b: its place in the grid -> [{ x, y, h, c, f, w }] with w in metres and h in metres or null */
+/** T: what table() gives for a tile, a and b: its place in the grid -> [{ x, y, h, c, f, w, n }]: w in metres, h in metres or null, n: [English, Thai, number] */
 export function linesOf(T, a, b) {
   const L = [];
   let r = 0,
@@ -25,7 +25,7 @@ export function linesOf(T, a, b) {
         y[j] = my + T.ry[p] / 10;
         if (up) h[j] = T.rh[q++] / 4;
       }
-      L.push({ x, y, h, c: T.rc[r], f: T.rf[r], w: T.rw[r] / 10 });
+      L.push({ x, y, h, c: T.rc[r], f: T.rf[r], w: T.rw[r] / 10, n: T.names?.[T.rq?.[r] - 1] || null });
     }
   }
   return L;
