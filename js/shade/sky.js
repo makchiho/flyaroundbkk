@@ -120,6 +120,8 @@ uniform vec4 uDk;    // low rain deck, storm in it, haze per km at the ground, s
 uniform vec4 uDeck[3];  // storms near by carry a piece of that deck of their own: x, z (km from the eye), radius, how closed
 uniform vec4 uLie;   // km above the eye: floor of the cumulus, and what to add for its height above the sea ; the low deck ; a hint of green
 uniform vec3 uDark;  // light of a clear night sky without lamps
+uniform vec3 uBlue;  // and of the blue hour
+uniform float uBrown;  // smoke of the burning season
 uniform vec4 uDome[5];  // towns below the horizon: east, south (a unit vector), strength, how wide
 uniform mat3 uGal;   // from the scene to the plane of the Milky Way
 uniform float uMilky, uMoonlit;  // strength of the Milky Way, of the moon
@@ -292,7 +294,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     float R = a.z * (2.4 + 1.1 * b.x), q2 = dot(d.xz, d.xz), q1 = dot(d.xz, a.xy), D2 = q1 * q1 - q2 * (dot(a.xy, a.xy) - R * R), D1 = sqrt(max(D2, 0.));
     float t0 = max(max((q1 - D1) / q2, .05), (.8 - uEye) / max(d.y, .004)), t1 = min((q1 + D1) / q2, (a.w * 1.05 - uEye) / max(d.y, .004));
     if (D2 > 0. && b.z >= .01 && A >= .02 && t1 > t0) {
-      float t = shell(t0, .0065), dc = t * .0065, df = dc / 4., lo = t, B = 1.;
+      float dc = max(shell(t0, .0065) * .0065, R * .0165), t = dc > t0 * .0066 ? ceil(t0 / dc) * dc : shell(t0, .0065), df = dc / 4., lo = t, B = 1.;  // near by: even steps, or they would run out on the way
       vec3 C = vec3(0.);
       bool in_ = false;
       int gap = 0;
@@ -423,7 +425,7 @@ float tower(vec3 p, int i, bool fine) {
   return sat(den * 3.6);
 }
 void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
-  if (uCl.z < .01 || d.y > .52) return;
+  if (uCl.z < .01) return;
   vec3 sLo = sunAt(1.2), sHi = sunAt(9.),
        sd = normalize(uSun + vec3(0., .03, 0.));
   for (int i = 0; i < 7; i++) {
@@ -433,7 +435,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, vec3 L) {
     D2 = sqrt(D2);
     float t0 = max(max((q1 - D2) / q2, .05), (.8 - uEye) / max(d.y, .004)), t1 = min((q1 + D2) / q2, (a.w * 1.05 - uEye) / max(d.y, .004));
     if (t1 <= t0) continue;
-    float t = shell(t0, .0065), dc = t * .0065, df = dc / 4., lo = t, B = 1.;
+    float dc = max(shell(t0, .0065) * .0065, R * .0165), t = dc > t0 * .0066 ? ceil(t0 / dc) * dc : shell(t0, .0065), df = dc / 4., lo = t, B = 1.;  // near by: even steps, or they would run out on the way
     vec3 C = vec3(0.);
     bool in_ = false;
     int gap = 0;
@@ -583,11 +585,13 @@ vec3 ceiling(vec3 d, float mu, out float al) {
   // strongest over the middle of town
   vec2 mid0 = d.xz * min(k, 16.) * H + uAt - vec2(${MIDDLE});
   vec3 up = uCity * vec3(1., .96, 1.03) * (.62 + .8 * az) * (.72 + .55 * exp(-dot(mid0, mid0) * .035));
-  vec3 c = uOver * day * (1. + .55 * pow(max(mu, 0.), 4.) * thin) + up * town;
-  c = mix(c, uOver * .46 + up * vec3(.26, .31, .38), sc);
+  float shut = deckAt(d.xz * min(k, 22.) * H);
+  // under a single storm it is far darker than on a grey day: the light has kilometres of cloud to come through
+  vec3 over = uOver * (1. - .58 * clamp(shut - uDk.x, 0., 1.));
+  vec3 c = over * day * (1. + .55 * pow(max(mu, 0.), 4.) * thin) + up * town;
+  c = mix(c, over * .46 + up * vec3(.26, .31, .38), sc);
   c = mix(c, c * (.62 + .5 * thin), uDk.y);
   c *= mix(vec3(1.), vec3(.90, 1.07, .97), uLie.w);  // hail and a deep cloud with a low sun behind it: the sky goes green
-  float shut = deckAt(d.xz * min(k, 22.) * H);
   al = smoothstep(.12, .75, shut + (th - .5) * .9 + sc * .2) * smoothstep(0., .3, shut);
   return c;
 }
@@ -604,7 +608,8 @@ vec3 milky(vec3 d) {
   rift = max(rift, .9 * smoothstep(.52, .70, m * .6 + f * .4) * exp(-wob * wob * 60.));
   I *= 1. - .82 * clamp(rift * (.55 + .9 * f), 0., 1.);
   I *= .86 + .28 * f;
-  vec3 c = mix(vec3(.74, .84, 1.), vec3(1., .84, .64), clamp(core * 1.3 + .35 * disk, 0., 1.)) * I;
+  I *= .8 + .4 * smoothstep(.45, .75, textureLod(tVol, g * 11., 0.).b);  // unresolved stars
+  vec3 c = mix(vec3(.78, .87, 1.), vec3(1., .90, .78), clamp(core * 1.3 + .35 * disk, 0., 1.)) * I;
   float s1 = dot(g, vec3(.1460, -.8266, -.5436)), s2 = dot(g, vec3(.3860, -.6017, -.6993));
   c += vec3(.8, .9, 1.) * (.42 * exp((s1 - 1.) * 900.) + .24 * exp((s2 - 1.) * 2600.)) * (.6 + .8 * f);
   return c;
@@ -616,11 +621,12 @@ void main() {
   vec3 L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
   float town = .72 + .56 * fl(vec2(vUv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
   L += uNight * uDark * (.45 + .55 * d.y);
+  vec2 dh = normalize(d.xz + 1e-5);
+  L += uBlue * (.62 + .38 * dot(dh, normalize(uSun.xz))) * (1.15 - .55 * d.y) + uBlue * pow(max(dot(dh, normalize(uSun.xz)), 0.), 3.) * exp(-d.y * 10.) * vec3(9.5, 2.9, .3);
   if (uMilky > .0001) L += milky(d) * T * uMilky;
   // town light: a warm band along the horizon, thinning out fast into the dark
   L += uCity * town * (vec3(1.75, 1.45, 1.02) * exp(-d.y * 19.) + .50 * exp(-d.y * 5.) + .10 * exp(-d.y * 1.5));
   // towns beyond the horizon, each a dome of light over its place
-  vec2 dh = normalize(d.xz + 1e-5);
   for (int i = 0; i < 5; i++)
     L += uDome[i].z * vec3(1.35, .92, .60) * exp((dot(dh, uDome[i].xy) - 1.) * uDome[i].w) * exp(-d.y * (5. + .22 * uDome[i].w)) * uNight;
   // under a high sun light bounces about in the damp low air until the horizon is nearly white
@@ -647,7 +653,7 @@ void main() {
     for (int i = 0; i < 5; i++) gSt[i] = sunAt(i == 0 ? 1.2 : i == 1 ? 2.2 : i == 2 ? 4.3 : i == 3 ? 9. : 10.);
     if (uCl.x >= .02 && d.y >= .024) cumulus(d, mu, S, A, L);
     if (uCl.y >= .02) altocumulus(d, mu, S, A, L);
-    if (uCl.z >= .01 && d.y <= .52) towers(d, mu, S, A, L);
+    if (uCl.z >= .01) towers(d, mu, S, A, L);
     if (uCl.w >= .02) cirrus(d, mu, S, A, L);
 #else
     cumulus(d, mu, S, A, L);
@@ -657,6 +663,7 @@ void main() {
 #endif
   }
   L = L * A + S;
+  L = mix(L, grey * vec3(.68, .60, .485), uBrown * (.60 + .37 * exp(-d.y * 2.2)));  // smoke lies before the clouds, too
   L *= mix(vec3(1.), vec3(1.07, .93, .70), uWarm * (.22 + .78 * pow(max(mu, 0.), 5.)));
   // under the deck the air itself is grey: the ceiling sinks into it toward the horizon
   float f = dk * (1. - exp(-(.013 + .010 * uDk.y) / (d.y * d.y * 2.4 + d.y * .06 + 1e-4)));
@@ -735,7 +742,7 @@ void main() {
     float x = (float(i) + j) / float(M), t = t0 + (t1 - t0) * x * mix(x, 1., .35), dt = (t1 - t0) * (2. * x * .65 + .35) / float(M);
     vec3 P = uCam + v * t;
     vec4 l = lampMap(P.xz);
-    float y = max(P.y - uFloor, 0.), up = max(y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
+    float y = max(P.y - uFloor, 0.), up = max(P.y - l.a * 32., 0.), a = uHaz.x + uHaz.y * exp(-y / uLay) + uDamp * exp(-y / 34.);
     g += l.rgb * (.7 * exp(-up / 13.) + .3 * exp(-up / 42.)) * a * dt * exp(-a * t);
   }
   g *= uNight;
@@ -774,9 +781,9 @@ float Z(vec2 u) {
 vec4 pan(vec2 u, float l) { return mix(textureLod(tSkyP, u, l), textureLod(tSky, u, l), uMix); }
 // lightning: in the air it is a wide pale bloom; seen through cloud it is brightest at its heart and broken up by the
 // shape of the cloud in front
-vec3 flashAir(vec3 D) { return uBolt.w * uWide * vec3(.58, .68, 1.) * (.035 + .30 * pow(max(dot(D, uBolt.xyz), 0.), 7. / uWide)); }
+vec3 flashAir(vec3 D) { return uBolt.w * uWide * vec3(.58, .68, 1.) * (.035 + .30 * pow(clamp(dot(D, uBolt.xyz), 0., 1.), 7. / uWide)); }
 vec3 bolt(vec3 D, vec4 s, vec2 su) {
-  float m = max(dot(D, uBolt.xyz), 0.), sh = dot(pan(su, 2.).rgb, vec3(.33)) / max(dot(pan(su, 5.5).rgb, vec3(.33)), 1e-4);
+  float m = clamp(dot(D, uBolt.xyz), 0., 1.), sh = dot(pan(su, 2.).rgb, vec3(.33)) / max(dot(pan(su, 5.5).rgb, vec3(.33)), 1e-4);
   float k = pow(m, 34. / (uWide * uWide)) * 2.2 + (pow(m, 6. / uWide) * .30 + .025) * uWide;
   vec3 c = uBolt.w * vec3(.66, .72, 1.) * k * clamp(.12 + pow(sh, 3.) * .85, .08, 3.);
   return mix(c * (1. - s.a), flashAir(D) * (1. - s.a), exp(-max(D.y, 0.) * 6.5));
