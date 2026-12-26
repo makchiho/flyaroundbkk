@@ -1,5 +1,8 @@
 // A great serpent of the north as a balustrade: the body comes down a stair, lies in one bend on the ground and rears up, jaws apart, with a mane
 // of carved flames from the brow to the tail. An own model after the common type, not after any one work.
+//   snake(g, [[z, y, k], ...], r, { from, jaw, mane, look, big, skin, gilt, horn })   the same along any line in the plane x = 0, k times r thick, from the
+//   tail to the nape; from: the point at which the plates of the belly begin; jaw: how far it gapes, in degrees; mane: how long its flames are;
+//   big: the head, in r; look: how far it looks down; horn: null for none
 //   serpent(g, { rise, run, h, r, skin, gilt, horn })   its foot at 0, 0, 0, it looks to +z; the stair climbs `rise` over `run` metres to -z;
 //   h: height of the brow; r: radius of the body; skin, gilt, horn: (g) => g with the ink chosen
 import { curve } from '../kit/mesh.js';
@@ -33,13 +36,13 @@ function shell(g, rows, across, along, down = false) {
     g.sheet((u, v) => { const [z, w, y] = at(u * 0.97); return [mix(-w, w, down ? v : 1 - v) * 0.98, y + (down ? -0.02 : 0.05) * sin(v * PI), z]; }, along, 4); // prettier-ignore
   }
 }
-function head(g, { skin, gilt, horn }) {
+function head(g, { skin, gilt, horn, jaw = 24, mane = 1 }) {
   const f = g.fine, c = g.close; // prettier-ignore
   // it is drawn 1 long from the nape to the lip; the upper jaw
   const top = [[-0.1, 0.2, 0.02, 0.24], [0.1, 0.27, 0.0, 0.33], [0.32, 0.25, 0.02, 0.34], [0.5, 0.18, 0.05, 0.22], [0.72, 0.155, 0.08, 0.15], [0.92, 0.15, 0.1, 0.17], [1.04, 0.09, 0.15, 0.15], [1.08, 0.01, 0.2, 0.06]]; // prettier-ignore
   skin(g);
   shell(g, top, c ? 14 : f ? 9 : 4, c ? 20 : f ? 12 : 5);
-  g.push().move(0, -0.03, 0.06).tilt(24);
+  g.push().move(0, -0.03, 0.06).tilt(jaw);
   skin(g);
   shell(g, [[-0.12, 0.2, 0, 0.2], [0.1, 0.23, 0.0, 0.2], [0.36, 0.17, 0.0, 0.13], [0.62, 0.13, 0.0, 0.1], [0.82, 0.1, 0.03, 0.09], [0.9, 0.01, 0.06, 0.02]], c ? 10 : f ? 7 : 3, c ? 14 : f ? 9 : 4, true); // prettier-ignore
   if (f) {
@@ -79,19 +82,13 @@ function head(g, { skin, gilt, horn }) {
   gilt(g);
   lick(g, 0, 0.27, 0.96, 1, 0.25, 0.34, 0.3, 0.12);
   lick(g, 0, 0.2, 0.62, 1, -0.05, 0.36, 0.34, 0.12);
-  for (const [z, y, l, a] of [[0.4, 0.32, 0.62, 0.12], [0.18, 0.32, 0.98, -0.2], [-0.04, 0.22, 0.86, -0.75]]) lick(g, 0, y, z, 1, a, l, l * 0.62, 0.16); // prettier-ignore
+  for (const [z, y, l, a] of [[0.4, 0.32, 0.62, 0.12], [0.18, 0.32, 0.98, -0.2], [-0.04, 0.22, 0.86, -0.75]]) lick(g, 0, y, z, 1, a, l * mix(0.6, 1, mane), l * 0.62, 0.16); // prettier-ignore
   g.both((g) => {
     for (const [z, y, a, l, s] of [[0.04, 0.16, 0.3, 0.66, 38], [0.0, 0.02, -0.4, 0.54, 52], [0.06, -0.12, -1.4, 0.44, 48]]) if (f || l > 0.6) lick(g, 0.22, y, z, max(0.15, 1 + a), -0.9, l, l * 0.6, 0.1, s); // prettier-ignore
   });
-  if (g.shows(0.05)) horn(g).both((g) => g.tube([[0.15, 0.3, 0.1, 0.06], [0.27, 0.46, 0.0, 0.055], [0.36, 0.66, -0.16, 0.044], [0.34, 0.88, -0.24, 0.03], [0.26, 1.06, -0.16, 0]], 8, { smooth: 3 })); // prettier-ignore
+  if (horn && g.shows(0.05)) horn(g).both((g) => g.tube([[0.15, 0.3, 0.1, 0.06], [0.27, 0.46, 0.0, 0.055], [0.36, 0.66, -0.16, 0.044], [0.34, 0.88, -0.24, 0.03], [0.26, 1.06, -0.16, 0]], 8, { smooth: 3 })); // prettier-ignore
 }
-export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, skin, gilt, horn }) {
-  const y0 = wall + r * 0.7;
-  // [z, y, radius] from the tail at the head of the stair to the nape
-  const S = [
-    [-run - 0.9, rise + y0 + 0.5, 0.05], [-run - 0.3, rise + y0 + 0.02, 0.55], [-run + 0.5, rise * 0.93 + y0, 0.86], [-run * 0.66, rise * 0.66 + y0, 1], [-run * 0.33, rise * 0.33 + y0, 1], [-0.1, y0 + 0.02, 1.02],
-    [r * 2.4, r * 1.5, 1.08], [r * 4.6, r * 2.2, 1.16], [r * 5.4, h * 0.34, 1.2], [r * 4.3, h * 0.5, 1.14], [r * 2.7, h * 0.64, 0.98], [r * 2.3, h * 0.77, 0.86], [r * 3.4, h * 0.86, 0.8],
-  ]; // prettier-ignore
+export function snake(g, S, r, { from = 5, jaw = 24, mane = 1, look = -2, big = 4.3, skin, gilt, horn }) {
   const Q = curve(S.map(([z, y, k]) => [0, y, z, k * r]), g.close ? 7 : g.fine ? 4 : 2);
   skin(g).tube(Q, g.close ? 11 : 10, { up: [1, 0, 0] });
   // which way it goes at each point, and what is its back there
@@ -101,10 +98,10 @@ export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, 
     const p = Q[i], [ty, tz] = way(i), R = p[3], by = tz, bz = -ty; // prettier-ignore
     s += hypot(p[1] - Q[i - 1][1], p[2] - Q[i - 1][2]);
     // the mane: larger flames towards the head
-    const k = ease(i / n), step = mix(0.62, 0.5, k) * (g.fine ? 1 : 1.7); // prettier-ignore
+    const k = ease(i / n), step = mix(0.62, 0.5, k) * (r / 0.42) * (g.fine ? 1 : 1.7); // prettier-ignore
     if (s - last > step && R > r * 0.3 && i < n - 1) {
       last = s;
-      const l = mix(0.42, 1.3, k ** 1.3);
+      const l = mix(0.42, 1.3, k ** 1.3) * (r / 0.42) * mane;
       gilt(g);
       lick(g, 0, p[1] + by * R * 0.86, p[2] + bz * R * 0.86, by + 0.55 * k, bz - 0.1, l, l * 0.8, 0.16);
     }
@@ -112,14 +109,14 @@ export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, 
   // plates of the belly from the ground to the chin, each over the next below
   if (g.fine) {
     g.ink('gold', undefined, { age: 0.1, glow: 1 });
-    const B = curve(S.slice(5).map(([z, y, k]) => [0, y, z, k * r]), 24), m = g.close ? 8 : 5, long = g.close ? 0.2 : 0.3; // prettier-ignore
+    const B = curve(S.slice(from).map(([z, y, k]) => [0, y, z, k * r]), 24), m = g.close ? 8 : 5, long = (g.close ? 0.48 : 0.72) * r; // prettier-ignore
     let a = 0, run = 0; // prettier-ignore
     for (let i = 1; i < B.length; i++) {
       run += hypot(B[i][1] - B[i - 1][1], B[i][2] - B[i - 1][2]);
       if (run < long) continue;
       const p = B[a], q = B[i], l = hypot(q[1] - p[1], q[2] - p[2]), ty = (q[1] - p[1]) / l, tz = (q[2] - p[2]) / l; // prettier-ignore
       const at = (c, out, j) => { const b = (j / m - 0.5) * 2, w = c[3] * out; return [sin(b) * w, c[1] - tz * cos(b) * w, c[2] + ty * cos(b) * w]; }; // prettier-ignore
-      if (p[2] > r * 1.6) for (let j = 0; j < m; j++) {
+      for (let j = 0; j < m; j++) {
         g.quad(at(p, 1.13, j), at(p, 1.13, j + 1), at(q, 1.02, j + 1), at(q, 1.02, j), { E: false });
         if (g.close) g.quad(at(p, 1.0, j), at(p, 1.0, j + 1), at(p, 1.13, j + 1), at(p, 1.13, j), { E: false });
       } // prettier-ignore
@@ -128,7 +125,16 @@ export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, 
     }
   }
   const e = Q[n - 1];
-  g.push().move(0, e[1] - 0.1, e[2] + 0.02).tilt(-2).size(r * 4.3); // prettier-ignore
-  head(g, { skin, gilt, horn });
+  g.push().move(0, e[1] - r * 0.24, e[2] + 0.02).tilt(look).size(r * big); // prettier-ignore
+  head(g, { skin, gilt, horn, jaw, mane });
   return g.pop();
+}
+export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, ...o }) {
+  const y0 = wall + r * 0.7;
+  // [z, y, radius] from the tail at the head of the stair to the nape
+  const S = [
+    [-run - 0.9, rise + y0 + 0.5, 0.05], [-run - 0.3, rise + y0 + 0.02, 0.55], [-run + 0.5, rise * 0.93 + y0, 0.86], [-run * 0.66, rise * 0.66 + y0, 1], [-run * 0.33, rise * 0.33 + y0, 1], [-0.1, y0 + 0.02, 1.02],
+    [r * 2.4, r * 1.5, 1.08], [r * 4.6, r * 2.2, 1.16], [r * 5.4, h * 0.34, 1.2], [r * 4.3, h * 0.5, 1.14], [r * 2.7, h * 0.64, 0.98], [r * 2.3, h * 0.77, 0.86], [r * 3.4, h * 0.86, 0.8],
+  ]; // prettier-ignore
+  return snake(g, S, r, { from: 6, ...o });
 }

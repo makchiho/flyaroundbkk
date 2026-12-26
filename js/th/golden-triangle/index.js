@@ -2,7 +2,8 @@
 // elephants, the viewpoint on the hill with its curved wall, the old temple above. From articles on the image: seated, touching the earth, in the manner
 // of Chiang Saen, 9.99 m across the knees, about 15 m high, on a ship. Guessed: that it faces the river, how ship and gate look, the landing stages, the
 // ruins on the hill, all heights. The gate is a design of our own.
-import { buddha, elephant, naga } from '../kit/figures.js';
+import { snake } from '../blue-temple/serpent.js';
+import { buddha, elephant } from '../kit/figures.js';
 import { hall, offerings, sala, column } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { chattra, lanna } from '../kit/chedi.js';
@@ -54,7 +55,7 @@ function* ship(g) {
   g.ink('teak', 0x8a5a34, { age: 0.2 }).flat(D, deck);
   yield;
   // bow with the head of a naga, stern with its tail
-  naga(g, [[0, 2.4, 9], [0, 3.2, 11.6], [0, 4.2, 13]], 0.55, 3.9, { heads: 1, skin: 'mosaic', colour: 0x1f7a55, trim: 'gold', o: NEW }); // prettier-ignore
+  snake(g, [[8.4, 2.5, 1], [11, 3, 1.1], [13, 4.1, 1.12], [13.9, 5.6, 1.08], [13.5, 7.1, 0.98], [13, 8.3, 0.88], [13.5, 9.3, 0.8]], 0.62, { from: 2, jaw: 20, mane: 1, skin: (g) => g.ink('mosaic', 0x1f7a55, NEW), gilt, horn: null }); // prettier-ignore
   g.ink('mosaic', 0x1f7a55, NEW).tube([[0, 2.8, -9, 0.7], [0, 4, -12, 0.62], [0, 5.6, -13.8, 0.5], [0, 7.6, -14.2, 0.36], [0, 9, -13.2, 0.2], [0, 9.6, -12.4, 0.02]], 9, { smooth: 3 }); // prettier-ignore
   scroll(g).push().turn(-90).plate([[-14.9, 5.2], [-14.6, 7.8], [-15.4, 8.4], [-14.7, 9], [-14.9, 10.4], [-13.6, 9.7], [-13, 10.6], [-12.3, 9.6], [-13.4, 8.9], [-13.9, 7.5], [-13.5, 5.8]], 0, 0.2).pop(); // prettier-ignore
   yield;
