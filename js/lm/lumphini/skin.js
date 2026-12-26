@@ -109,7 +109,7 @@ export class Quarter {
     this.reach = reach;
     this.fade = u.uFade;
     this.tris = b.tris;
-    this.o = E.add(E.frugal(geometry(b.done())), m, caster ? s : null, 0, 'lumphini ' + id);
+    this.o = E.stay(E.frugal(geometry(b.done())), m, caster ? s : null, 0, 'lumphini ' + id);
     this.o.g.computeBoundingBox();
     this.box = this.o.g.boundingBox;
     this.grown = 0;
@@ -158,7 +158,7 @@ export function distant(list) {
     v += b.nv;
   }
   const [m, s] = pair({ uFades: fades }, { FAR: 1 });
-  return E.add(geometry(M), m, s, 0, 'lumphini far');
+  return E.stay(geometry(M), m, s, 0, 'lumphini far');
 }
 // ---- many copies of one model ----
 const all = [];
@@ -181,7 +181,7 @@ export class Copies {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const [m, s] = pair(u, { COPIES: 1 });
     Object.assign(this, { rows: Float32Array.from(rows), reach, from, max, u, tris: b.tris, live });
-    this.o = E.add(g, m, shade ? s : null, order, 'lumphini ' + name);
+    this.o = E.stay(g, m, shade ? s : null, order, 'lumphini ' + name);
     this.o.a.visible = false;
     if (this.o.b) this.o.b.visible = false;
     all.push(this);

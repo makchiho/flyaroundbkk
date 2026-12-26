@@ -12,14 +12,16 @@ const BODY = [1, 1, 1],
   DULL = [0.32, 0.32, 0.33],
   SEAT = [0.018, 0.017, 0.017];
 const TAU = 2 * Math.PI;
+// what follows turns with the handlebar: read by js/play/garage/parts.js when somebody rides it, of no meaning in the traffic
+const turning = (b, on) => (b.grp = on ? 5 : 0);
 // half a cross-section of bodywork: foot, bulge, shoulder, crown
-const rib = (x, y0, y1, w, k = 0.6) => [[x, y0, 0], [x, y0, w * 0.45], [x, mix(y0, y1, 0.18), w * 0.88], [x, mix(y0, y1, 0.5), w], [x, mix(y0, y1, 0.82), w * 0.94], [x, y1, w * k], [x, y1 + 0.016, 0]]; // prettier-ignore
-const lite = (b, rows, lod, mat, o = {}) => {
+export const rib = (x, y0, y1, w, k = 0.6) => [[x, y0, 0], [x, y0, w * 0.45], [x, mix(y0, y1, 0.18), w * 0.88], [x, mix(y0, y1, 0.5), w], [x, mix(y0, y1, 0.82), w * 0.94], [x, y1, w * k], [x, y1 + 0.016, 0]]; // prettier-ignore
+export const lite = (b, rows, lod, mat, o = {}) => {
   const pick = lod > 1 ? rows : rows.map((r) => r.filter((_, i) => [0, 2, 3, 5, 6].includes(i)));
   return b.sheet(pick, { mirror: true, mat, ...o });
 };
 // thin wheel seen from both sides; style 0 wire spokes, 1 cast
-function hoop(b, x, R, w, lod, style) {
+export function hoop(b, x, R, w, lod, style) {
   const n = [0, 16, 28][lod],
     r = R * 0.8,
     prof = lod > 1 ? [[r, w * 0.36], [R * 0.88, w * 0.5], [R * 0.96, w * 0.4], [R, 0], [R * 0.96, -w * 0.4], [R * 0.88, -w * 0.5], [r, -w * 0.36]] : [[r, w * 0.45], [R, 0], [r, -w * 0.45]]; // prettier-ignore
@@ -40,7 +42,7 @@ function hoop(b, x, R, w, lod, style) {
   }
 }
 // mudguard over a wheel, from angle a0 to a1
-function guard(b, x, R, q, a0, a1, w, lod, col = BODY, mat = K.flat) {
+export function guard(b, x, R, q, a0, a1, w, lod, col = BODY, mat = K.flat) {
   const n = lod > 1 ? 12 : 5,
     at = (k, dr, z) => {
       const a = mix(a0, a1, k / n);
@@ -54,7 +56,7 @@ function guard(b, x, R, q, a0, a1, w, lod, col = BODY, mat = K.flat) {
     { mirror: true, out: [x, R, 0] },
   );
 }
-function mirrors(b, lod, x, y, z, up = 0.2) {
+export function mirrors(b, lod, x, y, z, up = 0.2) {
   for (const s of [1, -1]) {
     b.ink(BLACK, K.dark);
     b.tube([[x, y, s * z], [x - 0.03, y + up * 0.6, s * (z + 0.05)], [x - 0.06, y + up, s * (z + 0.09)]], 0.006, lod > 1 ? 5 : 3); // prettier-ignore
@@ -63,7 +65,7 @@ function mirrors(b, lod, x, y, z, up = 0.2) {
     if (lod > 1) b.ink(BODY, K.mirror).quad([c[0] - 0.0135, c[1] - 0.03, c[2] - 0.045], [c[0] - 0.0135, c[1] - 0.03, c[2] + 0.045], [c[0] - 0.0135, c[1] + 0.03, c[2] + 0.045], [c[0] - 0.0135, c[1] + 0.03, c[2] - 0.045], [[-1, -1], [1, -1], [1, 1], [-1, 1]], [-1, 0, 0]); // prettier-ignore
   }
 }
-function bars(b, lod, x, y, w, rise = 0.04) {
+export function bars(b, lod, x, y, w, rise = 0.04) {
   b.ink(DULL, K.chrome).tube([[x - 0.05, y + rise, -w], [x - 0.02, y + rise * 0.7, -w * 0.55], [x, y, 0], [x - 0.02, y + rise * 0.7, w * 0.55], [x - 0.05, y + rise, w]], 0.011, lod > 1 ? 7 : 4); // prettier-ignore
   b.ink(BLACK, K.dark);
   for (const s of [1, -1]) {
@@ -81,7 +83,7 @@ function bars(b, lod, x, y, w, rise = 0.04) {
     }
   }
 }
-function lens(b, x, y, r, lod, kind = K.head, dir = 1, z = 0, bulge = 0.02) {
+export function lens(b, x, y, r, lod, kind = K.head, dir = 1, z = 0, bulge = 0.02) {
   const n = lod > 1 ? 14 : 8,
     rows = [[r, 0], [r * 0.7, bulge * 0.7], [0, bulge]]; // prettier-ignore
   b.ink(BODY, kind).lathe(
@@ -96,11 +98,11 @@ function lens(b, x, y, r, lod, kind = K.head, dir = 1, z = 0, bulge = 0.02) {
     },
   );
 }
-const block = (b, lod, ...a) => (lod > 1 ? b.soft(...a) : b.box(a[0], a[1] - a[4] / 2, a[2], a[3], a[4], a[5]));
-function plate(b, x, y, tilt = 0) {
+export const block = (b, lod, ...a) => (lod > 1 ? b.soft(...a) : b.box(a[0], a[1] - a[4] / 2, a[2], a[3], a[4], a[5]));
+export function plate(b, x, y, tilt = 0) {
   b.ink(BODY, K.plate).quad([x, y, -0.1], [x, y, 0.1], [x + tilt, y + 0.16, 0.1], [x + tilt, y + 0.16, -0.1], [[0, 0], [1, 0], [1, 1], [0, 1]], [-1, 0.1, 0]); // prettier-ignore
 }
-function winkers(b, lod, x, y, z, s0 = 1) {
+export function winkers(b, lod, x, y, z, s0 = 1) {
   if (lod < 2) return;
   for (const s of [1, -1]) {
     b.ink(BLACK, K.dark).tube(
@@ -232,8 +234,11 @@ function scooter(b, lod) {
     near = lod > 1;
   hoop(b, f, R, 0.085, lod, 1);
   hoop(b, r, R, 0.1, lod, 1);
+  turning(b, true);
   guard(b, f, R, R + 0.03, 0.75, 2.7, 0.062, lod);
+  turning(b, false);
   guard(b, r, R, R + 0.05, 1.5, 3.05, 0.07, lod, BLACK, K.dark);
+  turning(b, true);
   for (const s of [1, -1])
     b.ink(DULL, K.chrome).tube(
       [
@@ -243,6 +248,7 @@ function scooter(b, lod) {
       0.023,
       near ? 7 : 4,
     );
+  turning(b, false);
   // power unit on the left, silencer on the right
   b.ink(GREY, K.dark);
   block(b, lod, -0.4, 0.27, -0.12, 0.52, 0.15, 0.1, 0.05);
@@ -279,6 +285,7 @@ function scooter(b, lod) {
   lite(b, [rib(0.01, 0.68, 0.72, 0.08), rib(-0.1, 0.7, 0.775, 0.125), rib(-0.34, 0.73, 0.79, 0.145), rib(-0.44, 0.75, 0.83, 0.14), rib(-0.7, 0.78, 0.84, 0.115), rib(-0.8, 0.79, 0.82, 0.08)], lod, K.vinyl, { ink: () => SEAT }); // prettier-ignore
   b.ink(GREY, K.dark).tube([[-0.62, 0.79, 0.12], [-0.86, 0.86, 0.1], [-0.92, 0.865, 0], [-0.86, 0.86, -0.1], [-0.62, 0.79, -0.12]], 0.014, near ? 6 : 3); // prettier-ignore
   // handlebar pod
+  turning(b, true);
   near
     ? b.ink(BODY, K.flat).ball(0.4, 1.0, 0, 0.09, 0.055, 0.15, 12, 6)
     : b.ink(BODY, K.flat).ball(0.4, 1.0, 0, 0.09, 0.055, 0.15, 6, 4);
@@ -293,6 +300,7 @@ function scooter(b, lod) {
   );
   bars(b, lod, 0.37, 1.0, 0.34, 0.035);
   mirrors(b, lod, 0.34, 1.03, 0.2, 0.21);
+  turning(b, false);
   winkers(b, lod, -0.86, 0.68, 0.11, -1);
   // tail
   for (const s of [1, -1]) b.ink(BODY, K.tail).quad([-0.905, 0.725, s * 0.012], [-0.862, 0.735, s * 0.072], [-0.858, 0.79, s * 0.076], [-0.93, 0.785, s * 0.012], [[0, -1], [1, -1], [1, 1], [0, 1]], [-1, 0, s * 0.45]); // prettier-ignore
@@ -470,7 +478,9 @@ export function tuk(b, lod) {
   }
   // a flat front the width of the seat, the lamp on a snout in the middle
   b.sheet([pan(1.43, 0.58, 0.88, 0.11), pan(1.38, 0.52, 0.93, 0.165), pan(1.24, 0.47, 0.955, 0.2), pan(1.15, 0.43, 0.965, 0.28), pan(1.12, 0.4, 0.97, 0.43), pan(1.08, 0.38, 0.985, 0.55), pan(1.02, 0.36, 0.995, 0.6), pan(0.9, 0.34, 0.97, 0.6)], { mirror: true, out: [1.0, 0.7, 0] }); // prettier-ignore
+  turning(b, true);
   guard(b, 1.27, 0.24, 0.3, 0.2, 2.9, 0.1, lod);
+  turning(b, false);
   // floor and the tub of the passengers
   b.box(0.45, 0.28, 0, 1.0, 0.07, 1.16);
   b.sheet([pan(0.08, 0.27, 0.66, w - 0.02), pan(0.02, 0.26, 0.74, w), pan(-0.35, 0.26, 0.8, w + 0.02), pan(-0.75, 0.28, 0.88, w + 0.03), pan(-1.2, 0.3, 0.93, w + 0.02), pan(-1.42, 0.34, 0.94, w)], { mirror: true, out: [-0.7, 0.55, 0], mat: (i, j) => (j < 5 ? K.flat : -1) }); // prettier-ignore
@@ -636,8 +646,10 @@ export function tuk(b, lod) {
     b.box(-1.36, 0.1, s * 0.56, 0.012, 0.24, 0.16);
   }
   // handlebar and driver
+  turning(b, true);
   bars(b, lod, 0.9, 1.05, 0.3, 0.05);
   if (near) mirrors(b, lod, 0.95, 1.2, 0.42, 0.12);
+  turning(b, false);
   b.only(10, () => person(b, lod, { hip: [0.36, 0.86, 0], lean: 0.04, hand: [0.46, 0.24, 0.27], foot: [0.36, -0.51, 0.2], helmet: false, shirt: [0.2, 0.32, 0.5], legs: [0.025, 0.03, 0.045] })); // prettier-ignore
   b.only(1, () => {
     person(b, lod, { hip: [-0.76, 1.0, 0.29], lean: -0.05, hand: [0.28, 0.05, 0.12], foot: [0.45, -0.62, 0.1], helmet: false, shirt: SHIRT2, legs: LEGS2, look: -0.4 }); // prettier-ignore

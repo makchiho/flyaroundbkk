@@ -1,6 +1,6 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
-import { G, mat, scene, renderer } from '../engine.js';
+import { G, mat, here, scene, renderer } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
 import { SURFACE } from './surface.js';
@@ -771,7 +771,7 @@ export class Signs {
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
       m.visible = false;
-      scene.add(m);
+      scene.add(here(m));
     }
     this.screenMat = mat(SCREEN_VS, COMMON + SCREEN_FS, { ...u, uWords: this.words });
   }

@@ -1,6 +1,7 @@
 // The parts that sit on top of the bare city. Each file in mod/ may export init(ctx) and update(dt, eye).
 import { updateProps } from './props.js';
 import { guard } from './hooks.js';
+import { home } from './land/frame.js';
 import * as weather from './mod/weather.js';
 import * as rooftops from './mod/rooftops.js';
 import * as signs from './mod/signs.js';
@@ -11,9 +12,11 @@ import * as lens from './mod/lens.js';
 import * as bird from './mod/bird.js';
 import * as sound from './mod/sound.js';
 import * as places from './th/index.js';
+import * as hud from './play/hud/index.js';
+import * as play from './play/index.js';
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
-export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {} };
+export const mods = { weather, rooftops, signs, rail: {}, streets, people, air, lens, bird, sound, hero: {}, places, sites: {}, play, hud };
 /** Fetches the hand-made parts of this city. -> the landmarks among them that are always there */
 export const handmade = () =>
   extras().then((m) => {
@@ -29,7 +32,8 @@ export async function initMods(ctx) {
     }
 }
 const update1 = guard('mod', (k, dt, eye) => mods[k].update?.(dt, eye));
+const OURS = new Set(['rail', 'hero', 'sites']); // what was made by hand for Bangkok rests while the scene is measured from another frame
 export function updateMods(dt, eye) {
-  for (const k in mods) update1(k, dt, eye);
+  for (const k in mods) if (home() || !OURS.has(k)) update1(k, dt, eye);
   updateProps(eye);
 }

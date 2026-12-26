@@ -42,7 +42,7 @@ class Shelf {
 const near = new Shelf(4, async (A, B) => unpack(await files.picture(A, B), WEST + A * 20000, SOUTH + B * 20000, 20000)),
   mid = new Shelf(4, async (a, b) => unpack(await files.midPicture(a, b), WEST + a * 80000, SOUTH + b * 80000, 80000));
 let far = null;
-const farOne = () => (far ??= files.farPicture().then((p) => unpack(p, p.e, p.n, p.step * p.width)));
+const farOne = () => (far ??= files.farPicture().then((p) => p && unpack(p.p, p.e, p.n, p.step * p.p.width)));
 const rgb = [0, 0, 0];
 function look(p, E, N) {
   const x = clamp((E - p.e) / p.size - 0.5, 0, p.w - 1.001),
@@ -77,6 +77,8 @@ async function shown(E0, N0, E1, N1, fine) {
   n.push(await farOne());
   return n.filter(Boolean);
 }
+// rivers and lakes among the coloured layers; the sea is KIND.water
+export const FRESH = 24;
 let was = null;
 const seen = (P, E, N) => {
   const on = (p) => E >= p.e && E < p.e + p.w * p.size && N < p.top && N >= p.top - p.h * p.size;
@@ -139,6 +141,9 @@ async function close({ step, r: [i0, j0, w, h] }) {
         c[q + 1] = isField(k) ? farmed(P, f).stage * 255 : f.seed * 255;
         c[q + 2] = Math.min(255, f.edge * 32);
         c[q + 3] = ((((f.turn / Math.PI) % 1) + 1) % 1) * 255;
+      } else if (k === 9) {
+        c[q + 1] = H.waterKind(E, N) * 40;
+        c[q + 2] = 255;
       } else {
         c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
         c[q + 2] = 255;
@@ -161,7 +166,7 @@ async function tint({ step, fine, r: [i0, j0, w, h] }) {
     const N = N0 + (j + 0.5) * step;
     for (let i = 0; i < w; i++, q += 4) {
       const E = E0 + (i + 0.5) * step,
-        k = sharp ? covered(E, N) : fine ? H.kind(E, N) : H.distant(E, N) < -0.5 ? 9 : 0;
+        k = sharp ? covered(E, N) : fine ? H.kind(E, N) : H.farKind(E, N);
       let o = null,
         l = 1;
       if (sharp && isField(k)) {
@@ -174,7 +179,7 @@ async function tint({ step, fine, r: [i0, j0, w, h] }) {
       c[q] = (p[0] + ((o?.r ?? 0) - p[0]) * m) * l;
       c[q + 1] = (p[1] + ((o?.g ?? 0) - p[1]) * m) * l;
       c[q + 2] = (p[2] + ((o?.b ?? 0) - p[2]) * m) * l;
-      c[q + 3] = k;
+      c[q + 3] = k === 9 && fine && H.waterKind(E, N) > 1 ? FRESH : k;
     }
   }
   return { c };
