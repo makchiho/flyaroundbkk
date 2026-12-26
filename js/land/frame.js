@@ -4,6 +4,7 @@
 export const SIDE = 80000; // how far apart the frames are
 export const SLACK = 8000; // how far beyond its edge a frame is kept
 export const O = { x: 0, z: 0 };
+export const home = () => !O.x && !O.z; // in Bangkok's own frame, the only one in which its hand-made parts stand
 export const toScene = (E, N) => [E - O.x, -N - O.z];
 export const toCountry = (x, z) => [x + O.x, -(z + O.z)];
 const a = 6378137,
@@ -37,3 +38,13 @@ export function frameOf(E, N, stay = false) {
   if (stay && Math.max(Math.abs(E - O.x), Math.abs(-N - O.z)) < SIDE / 2 + SLACK) return [O.x, O.z];
   return [Math.round(E / SIDE) * SIDE, Math.round(-N / SIDE) * SIDE];
 }
+// Whether the frame should change, and to which: null, or the new O. hard: the point is so far out that it cannot wait for a quiet moment
+export function leaving(x, z) {
+  const out = Math.max(Math.abs(x), Math.abs(z)) - SIDE / 2 - SLACK;
+  if (out < 0) return null;
+  const [ox, oz] = frameOf(...toCountry(x, z));
+  return { x: ox, z: oz, hard: out > SLACK / 2 };
+}
+// The parts keep lists of things under the key of a cell ('12_7') or of a place of the country ('th:...'), in metres of the scene at that
+// moment. Under any other name they were made by hand for Bangkok, in Bangkok's metres. Gives the frame such a list is measured from.
+export const frameFor = (key) => (/^(-?\d+_-?\d+$|th:)/.test(key) ? [O.x, O.z] : [0, 0]);

@@ -1,0 +1,44 @@
+// node tools/test/roadbed.mjs : roads on a hillside
+import assert from 'node:assert/strict';
+import { beds, BRIDGE } from '../../js/roadbed.js';
+const line = (pts, o = {}) => ({
+  x: Float32Array.from(pts, (p) => p[0]),
+  y: Float32Array.from(pts, (p) => p[1]),
+  h: null,
+  w: 6,
+  c: 5,
+  f: 0,
+  ox: 1000,
+  oy: 2000,
+  ...o,
+});
+const hill = (E, N) => 100 + E * 0.05 + 6 * Math.sin(N / 30) + 2 * Math.sin(E / 9),
+  steep = (L) =>
+    Math.max(...[...L.g].slice(1).map((g, i) => Math.abs(g - L.g[i]) / Math.hypot(L.x[i + 1] - L.x[i], L.y[i + 1] - L.y[i])));
+// smoother than the ground, and never far from it
+const A = line([[0, 0], [300, 0], [300, 200]]), // prettier-ignore
+  B = line([[150.05, 0.3], [150, -200]]), // ends beside A, not at one of its points
+  C = line([[299.9, 0], [500, 0]], { ox: 1000.1 }); // prettier-ignore
+beds([A, B, C], { at: hill, box: [-1e6, -1e6, 1e6, 1e6] });
+assert(steep(A) < 0.2, 'steep ' + steep(A));
+A.g.forEach((g, i) => assert(Math.abs(g - hill(1000 + A.x[i], 2000 + A.y[i])) < 4));
+const near = (L, x, y) => {
+  let b = 0;
+  L.x.forEach((_, i) => Math.hypot(L.x[i] - x, L.y[i] - y) < Math.hypot(L.x[b] - x, L.y[b] - y) && (b = i));
+  return L.g[b];
+};
+assert(Math.abs(B.g[0] - near(A, 150, 0)) < 0.7, 'a side street meets the road');
+assert(Math.abs(C.g[0] - near(A, 300, 0)) < 1e-4, 'ends meet');
+// a bridge in two pieces over a valley of water
+const vale = (E) => (Math.abs(E - 1100) < 60 ? -5 : 12),
+  P = [
+    line([[0, 0], [30, 0]]),
+    line([[30, 0], [100, 0]], { f: BRIDGE }),
+    line([[100, 0], [170, 0]], { f: BRIDGE }),
+    line([[170, 0], [260, 0]]),
+  ]; // prettier-ignore
+beds(P, { at: vale, water: (E) => (Math.abs(E - 1100) < 60 ? 0 : null) });
+for (const L of [P[1], P[2]]) L.g.forEach((g, i) => assert(g + L.h[i] > 2.9, 'above the water'));
+const top = (L, i) => L.g.at(i) + (L.h ? L.h.at(i) : 0);
+assert(Math.abs(top(P[1], 0) - top(P[0], -1)) < 1e-4 && Math.abs(top(P[2], -1) - top(P[3], 0)) < 1e-4, 'it meets the banks');
+console.log('roadbed ok');
