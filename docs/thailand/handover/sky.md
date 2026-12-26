@@ -39,8 +39,8 @@ Milliseconds a pass with the software renderer (800 x 450, every pass waited for
 | painting the sky once, dry noon | 9450 to 10033 | 12942 to 13205 |
 | painting the sky once, rain | 2363 to 2501 | 2442 to 2510 |
 
-So: dry the same as before within 3 %, in rain about 9 % more (drips and splashes), and the painted sky a third dearer on a clear day; that is spread over 60 to 150 frames, so no single frame feels it. Out in the country the mist adds about 6 % of a frame when there is any (28 for the march, 34 for laying it on), nothing otherwise. Phones march 28 steps instead of 44 and get 1800 drips instead of 6500.
-The mist was measured before its march was rewritten (two looks at the hem of a cloud, nine points instead of four when it is laid on): measure it again.
+So: dry the same as before within 3 %, in rain about 9 % more (drips and splashes), and the painted sky a third dearer on a clear day; that is spread over 60 to 150 frames, so no single frame feels it. Out in the country the mist adds about 6 % of a frame when there is any (31 for the march, 34 to 39 for laying it on), nothing otherwise. Phones march 28 steps instead of 44 and get 1800 drips instead of 6500.
+The city was measured before the last changes to mist and lens, which touch neither the scene nor the rain; the mist after them.
 
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
@@ -72,7 +72,7 @@ The mist was measured before its march was rewritten (two looks at the hem of a 
 1. A real graphics card and a real phone: frame time, and the first minute of a rain.
 2. A storm arriving: ten minutes of clock in pictures, from towers on the horizon to the wall, the gust, the dark, the sun behind it with a rainbow.
 3. Driving up from Chiang Mai into the August cloud and out above it.
-4. Fireflies along the klong at Amphawa (they show from a town light of .7 down; never seen in the browser), shimmer on Highway 2 in April.
+4. Fireflies along the klong at Amphawa (they show in the browser over open land, but too few of them), shimmer on Highway 2 in April.
 5. Lightning over the Gulf at night from a beach, with thunder after the right delay.
 6. Kerb streams with the owner of the roads; wet leaves.
 7. Wind for grass, flags, cloth, smoke and water with their owners.
