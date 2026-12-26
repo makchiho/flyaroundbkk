@@ -16,7 +16,8 @@ State: joined to the page, runs, looked at in many places (list below). What nob
   `zebra` list of js/traffic/net.js with `shut()`). Places in `data/cross.json`, from `pipeline/country/transit_cross.py`.
 - Signals: `lights.js` where and what they show (pure), `signal.js` draws them, and the buffer stops at the ends of the lines (list `ENDS`).
 - People: `riders.js` in the seats, and the seller with `snacks.js`; `waiting.js` who waits and who gets off, at stations and piers (pure), `platform.js` puts them there (`folk.put`).
-- `street.js` songthaews and tuk-tuks of the traffic: wave one down, ride along, ask to stop. `together.js` other players in the same carriage (js/play/online).
+- `street.js` songthaews, tuk-tuks and old open buses of the traffic: wave one down, ride along, ask to stop. `bus.js` is that bus with an inside; while one rides, it
+  takes the place of the painted one (`v.own` in js/traffic.js). `together.js` other players in the same carriage (js/play/online).
 - `lamps.js` hands the nearest dozen lamps of stations and piers to `skin.js`, which lights walls, roofs, trains and floor with them (`shine()` in shape.js says where
   one hangs). `balloons.js` (pure) and `dawn.js`: hot-air balloons at dawn over Chiang Mai, Chiang Rai, Pai and Pak Chong.
 - `noise.js` engine, joints and horn. The mode of whoever rides is called **`aboard`**: `ride` belongs to js/play/online/ride.js.
@@ -32,7 +33,7 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 - `node tools/dev/transit/draw.mjs out.png 400 300 "{make:CARS.third.make(0,text),eye:[14,4,9],at:[0,2,0]}"`: a model in seconds, no browser. Magenta = a face
   wound the wrong way (or seen from inside). `docs/thailand/shots/transit-craft.jpg` was made so.
 - Tests, all well, a second each: `tools/test/transit.mjs`, `transit-flight`, `transit-boats`, `transit-air`, `transit-waiting` (people), `transit-signals` (no train
-  passes a red light or an open crossing), `transit-balloons`, `transit-trees` (needs the samples of the land).
+  passes a red light or an open crossing), `transit-balloons`, `transit-trees` (needs the samples of the land), `transit-tunnels` (and the bus).
 - `node tools/dev/transit/page.mjs`: compiles the shaders (needs glslangValidator) and runs 13 places with a stand-in engine. Takes up to two minutes.
 - `ride.mjs`, `wings.mjs` in the same folder play riding and flying and print each step; they assert nothing, read them. `kwai.mjs`, `clear.mjs`, `field.mjs`, `size.mjs`, `check.mjs`: small ones.
 - In Node there are no land tiles near these places: `land.at` is 0. Every height against the real ground is therefore untested.
@@ -62,14 +63,14 @@ State: joined to the page, runs, looked at in many places (list below). What nob
 
 ## Lines changed in files of others
 js/mods.js (import and `mods.transit`), js/city.js (`runway` and the `express` and `ferry` boats of Bangkok taken out, since ours run to a timetable; js/mod/air.js
-then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/worker.js (nothing of the map on
+then draws no airliner of its own), js/play/index.js (one line in `offers()`: a mode may offer something when nothing else is near), js/traffic.js (`own`), js/worker.js (nothing of the map on
 our tracks, no path across a platform even if its corners lie outside (`gaps`), its own flat rails dropped where ours lie, `pins`), js/roadbed.js (option `pins`: heights that are given), js/traffic/net.js (`on` exported, `busyZebra` asks
 `shut`), js/traffic.js (`roll(dt)`: whoever rides along lets the traffic move on before the camera is set; `tarmac` exported), js/play/solid.js (one line),
 js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on tracks), js/shade/rain.js (`roofsDirty`), js/mod/signs.js (one `!!`), js/th/folk/index.js (`carried`: functions called with the people aboard vehicles).
 
 ## Known faults, worst first
 1. Never seen: see above. Never heard: any of the sounds.
-2. Not built: points; buses and coaches one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
+2. Not built: points; coaches and cooled buses one can ride in (they drive in the traffic, but have painted windows); riding in airliners;
    helicopters that fly by themselves; BTS, MRT and the airport line. Their lines are in the data and `lines.js` can time them, but index.js skips them
    (`if (l.city) continue`) because the models `metro` and `metroMid` named in consist.js do not exist yet. The hand-made trains of js/rail and js/lm/aphiwat run
    as before; decide first whether ours replace them or keep away from them.
@@ -99,7 +100,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 3. Tunnels on real ground (Khun Tan, line `north` s 674060-675450) once the land samples there exist: does the hill stay out of the portal?
 4. Two players in one carriage (`together.js`).
 5. The models `metro` and `metroMid`, then BTS, MRT and the airport line; decide what becomes of the hand-made trains of js/rail.
-6. Coaches and city buses to ride in; a window seat in an airliner; points at the stations.
+6. Coaches and cooled city buses to ride in (the old open one is done); a window seat in an airliner; points at the stations.
 7. Run piers, air and clear of the pipeline again when the land of the whole country is there; smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,

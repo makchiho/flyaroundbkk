@@ -121,6 +121,16 @@ T.lunch = async (id, s, o = {}) => {
   }
   return 'nobody';
 };
+// the first signal after a station, seen as the driver sees it: `away` metres before it. sec: seconds after the next train has passed
+T.signal = async (id, st, o = {}) => {
+  const l = await T.line(id),
+    s = metre(l, st),
+    { posts, aspect } = await import(new URL('js/th/transit/lights.js', document.baseURI).href),
+    p = posts(l).find((p) => p.s > s && p.way > 0),
+    [e, n, a] = T.at(l, p.s - (o.away ?? 14), l.apart(p.s) + (o.left ?? 0.4));
+  await T.stand(e, n, 2.6, a - (o.turn ?? 6), o.pit ?? 6, o.fov ?? 50);
+  return { s: p.s - s, shows: aspect(l, p, T.clock) };
+};
 // among the balloons of a field: u seconds after the first has gone up, looking `yaw` (degrees from north) past the one that hangs nearest
 // to the others, `away` metres behind it
 T.dawn = async (which, u, { yaw = 250, away = 70, side = 22, up = 4, pit = -3, fov = 60 } = {}) => {
