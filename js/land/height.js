@@ -1,0 +1,471 @@
+// How high the ground of Thailand is, as a plain function of country metres (E east, N north; js/land/frame.js). It needs neither three.js
+// nor a page, so that the picture, the workers that put up houses and the tests all ask the same thing and never differ.
+//
+//   await need(E0, N0, E1, N1)   fetches the land tiles of that box; until then the answers there are rough
+//   at(E, N)      height of the ground in metres above the sea, with bunds, gullies and boulders
+//   even(E, N)    the same without anything smaller than about 40 m: for roads, which are not laid over bunds
+//   water(E, N)   height of the water's surface, or null on dry land
+//   kind(E, N)    what covers the ground, a KIND
+//
+// The surveyed heights stand 39 m apart. Between them they are joined by a smooth curve, and what a 39 m grid cannot know is added by
+// rule: banks along the outline of every river, level paddies with bunds, gullies in the hills, and cliffs made upright again.
+import * as files from './sources.js';
+import { hash, noise, clamp, smooth, mix } from './noise.js';
+import { field, bund } from './fields.js';
+import { level } from '../th/pads.js';
+export const STEP = 39.0625, // metres between surveyed heights
+  WEST = -25500,
+  SOUTH = -30000,
+  SIDE = 20000; // a land tile
+const P = 515, // heights in a row of a tile, with one more on each side from the neighbours
+  T = 512;
+// Bangkok's old ground stays flat (engine.js)
+export const OLD = { west: -25500, south: -30000, east: 44500, north: 30000 };
+export const old = (E, N) => E > OLD.west && E < OLD.east && N > OLD.south && N < OLD.north;
+
+// ---- tiles ----
+const tiles = new Map(), // 'A_B' -> tile, or a promise of it
+  lru = [];
+export const keep = { most: 14 }; // how many tiles to hold on to
+export const name = (A, B) => A + '_' + B;
+export const tileOf = (E, N) => [Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE)];
+export const tile = (A, B) => {
+  const t = tiles.get(name(A, B));
+  return t?.h ? t : null;
+};
+/** Fetches one tile. -> the tile, or null where there is none (sea, or abroad) */
+export function load(A, B) {
+  const k = name(A, B),
+    was = tiles.get(k);
+  if (was) {
+    lru.splice(lru.indexOf(k), 1);
+    lru.push(k);
+    return Promise.resolve(was);
+  }
+  const p = files.land(A, B).then((raw) => {
+    if (!raw) return null;
+    const t = make(A, B, raw);
+    tiles.set(k, t);
+    for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
+    lru.push(k);
+    while (lru.length > keep.most) tiles.delete(lru.shift());
+    return t;
+  });
+  tiles.set(k, p);
+  p.catch(() => tiles.delete(k));
+  return p;
+}
+export async function need(E0, N0, E1, N1) {
+  const m = 1500, // places made by hand take their height from their own middle, which may lie outside
+    [a0, b0] = tileOf(E0 - m, N0 - m),
+    [a1, b1] = tileOf(E1 + m, N1 + m),
+    all = [rough()];
+  for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) all.push(load(a, b));
+  await Promise.all(all);
+}
+// raw: what files.land() answers. h: 513 x 513 metres above the sea, row 0 in the south; k: cover, n x n; s: metres to the shore, positive
+// on water, m x m; w: height of the water's surface, 513 x 513
+function make(A, B, raw) {
+  const p = new Float32Array(P * P),
+    h = raw.h;
+  for (let j = 0; j <= T; j++) p.set(h.subarray(j * 513, j * 513 + 513), (j + 1) * P + 1);
+  // until the neighbours are here the slope at the edge goes on
+  for (let j = 1; j <= 513; j++) {
+    p[j * P] = 2 * p[j * P + 1] - p[j * P + 2];
+    p[j * P + P - 1] = 2 * p[j * P + P - 2] - p[j * P + P - 3];
+  }
+  for (let i = 0; i < P; i++) {
+    p[i] = 2 * p[P + i] - p[2 * P + i];
+    p[(P - 1) * P + i] = 2 * p[(P - 2) * P + i] - p[(P - 3) * P + i];
+  }
+  const t = {
+    A,
+    B,
+    e: WEST + A * SIDE,
+    n: SOUTH + B * SIDE,
+    h: p,
+    k: raw.k,
+    nk: raw.nk,
+    s: raw.s,
+    ns: raw.ns,
+    w: raw.w,
+    sUnit: raw.sUnit ?? 0.1,
+  };
+  t.mix = shares(t);
+  t.rock = cliffs(t);
+  return t;
+}
+// The share of each kind of ground round every height: what the rules below go by, so that nothing starts or stops with a jump
+const ROCK = 0,
+  HILL = 1,
+  WETF = 2, // paddies
+  SAND = 3,
+  part = new Uint8Array(32);
+part[1] = part[12] = part[2] = 1 << HILL;
+part[14] = part[15] = part[16] = 1 << HILL; // rubber, oil palm, coconut
+part[13] = 1 << ROCK;
+part[5] = 1 << WETF;
+part[8] = 1 << SAND;
+function shares(t) {
+  const o = new Uint8Array(513 * 513 * 4),
+    { k, nk } = t;
+  if (!k) return o;
+  const q = nk / T,
+    sum = new Uint16Array(514 * 514 * 4),
+    n = new Uint16Array(514 * 514);
+  // every spot of cover counts for the four heights round it
+  for (let y = 0; y < nk; y++) {
+    const j = Math.floor((y + 0.5) / q);
+    for (let x = 0; x < nk; x++) {
+      const m = part[k[y * nk + x] & 31],
+        i = Math.floor((x + 0.5) / q);
+      for (let c = 0; c < 4; c++) {
+        const a = (j + (c >> 1)) * 514 + i + (c & 1);
+        n[a]++;
+        if (m) for (let b = 0; b < 4; b++) if ((m >> b) & 1) sum[a * 4 + b]++;
+      }
+    }
+  }
+  for (let j = 0; j < 513; j++)
+    for (let i = 0; i < 513; i++)
+      for (let b = 0; b < 4; b++) o[(j * 513 + i) * 4 + b] = (255 * sum[(j * 514 + i) * 4 + b]) / Math.max(1, n[j * 514 + i]);
+  return o;
+}
+// Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
+function cliffs(t) {
+  let any = 0;
+  for (let i = ROCK; i < t.mix.length; i += 4) any += t.mix[i] > 40;
+  if (any < 6) return null;
+  const n = 513,
+    lo = new Float32Array(n * n),
+    hi = new Float32Array(n * n),
+    a = new Float32Array(n * n),
+    b = new Float32Array(n * n),
+    R = 3;
+  const run = (src, dst, dx, best) => {
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        let m = src[j * n + i];
+        for (let d = -R; d <= R; d++) {
+          const x = dx ? clamp(i + d, 0, n - 1) : i,
+            y = dx ? j : clamp(j + d, 0, n - 1);
+          m = best(m, src[y * n + x]);
+        }
+        dst[j * n + i] = m;
+      }
+  };
+  const blur = (src, dst) => {
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        let s = 0;
+        for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) s += src[clamp(j + y, 0, n - 1) * n + clamp(i + x, 0, n - 1)];
+        dst[j * n + i] = s / 25;
+      }
+  };
+  const h = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) h.set(t.h.subarray((j + 1) * P + 1, (j + 1) * P + 1 + n), j * n);
+  run(h, a, true, Math.min);
+  run(a, b, false, Math.min);
+  blur(b, lo);
+  run(h, a, true, Math.max);
+  run(a, b, false, Math.max);
+  blur(b, hi);
+  return { lo, hi };
+}
+// two tiles that touch: each takes the first row beyond its edge from the other, and what they say of the edge itself is made the same
+function join(t, q, i, j) {
+  if (!q) return;
+  for (const [a, b, di, dj] of [
+    [t, q, i, j],
+    [q, t, -i, -j],
+  ]) {
+    const xs = di ? [di > 0 ? P - 1 : 0] : null,
+      ys = dj ? [dj > 0 ? P - 1 : 0] : null;
+    for (let m = 1; m < P - 1 || (xs && ys && m < 2); m++) {
+      const x = xs ? xs[0] : m,
+        y = ys ? ys[0] : m;
+      // the same place in the other tile
+      a.h[y * P + x] = b.h[(y - dj * T) * P + x - di * T];
+      if (xs && ys) break;
+    }
+  }
+  const even = (a, b, n) => {
+    if (!a || !b) return;
+    const w = a.length / (513 * 513);
+    for (let m = 0; m < 513; m++) {
+      const x = i ? (i > 0 ? 512 : 0) : m,
+        y = j ? (j > 0 ? 512 : 0) : m,
+        p = (y * 513 + x) * w,
+        q = ((y - j * T) * 513 + x - i * T) * w;
+      for (let c = 0; c < w; c++) a[p + c] = b[q + c] = (a[p + c] + b[q + c]) / 2;
+      if (i && j) break;
+    }
+  };
+  even(t.mix, q.mix);
+  even(t.rock?.lo, q.rock?.lo);
+  even(t.rock?.hi, q.rock?.hi);
+}
+
+// ---- the whole country at once, coarse ----
+let whole = null,
+  asked = null;
+export const rough = () =>
+  (asked ??= files
+    .far()
+    .then((f) => (whole = f))
+    .catch(() => null)); // { e, n, step, w, h: rows from the south, metres }
+const wrap = (f, E, N) => {
+  const x = clamp((E - f.e) / f.step, 0, f.w - 1.001),
+    y = clamp((N - f.n) / f.step, 0, f.h.length / f.w - 1.001),
+    i = Math.floor(x),
+    j = Math.floor(y),
+    u = x - i,
+    v = y - j,
+    q = j * f.w + i,
+    h = f.h;
+  return mix(mix(h[q], h[q + 1], u), mix(h[q + f.w], h[q + f.w + 1], u), v);
+};
+const mids = new Map();
+/** Squares of 80 km with heights 156 m apart, for everything between twenty and ninety kilometres away */
+export const loadMid = (a, b) => {
+  const k = name(a, b);
+  if (!mids.has(k))
+    mids.set(
+      k,
+      files.mid(a, b).then(
+        (f) => (mids.set(k, f), f),
+        () => null,
+      ),
+    );
+  return Promise.resolve(mids.get(k));
+};
+export const midOf = (E, N) => [Math.floor((E - WEST) / 80000), Math.floor((N - SOUTH) / 80000)];
+/** height for the distance */
+export function distant(E, N) {
+  if (old(E, N)) return 0;
+  const m = mids.get(name(...midOf(E, N)));
+  return m?.h ? wrap(m, E, N) : whole ? wrap(whole, E, N) : 0;
+}
+
+// Tiles further out, of which only the heights are wanted
+const lights = new Map();
+export const loadLight = async (A, B) => {
+  const k = name(A, B);
+  if (tile(A, B) || lights.has(k)) return false;
+  lights.set(k, null);
+  const h = await files.heights(A, B);
+  if (h) lights.set(k, h);
+  return !!h;
+};
+export const dropLight = (A, B) => lights.delete(name(A, B));
+/** heights 78 m apart, for five to twenty kilometres away: the surveyed ones, a little smoothed */
+export function middling(E, N) {
+  if (old(E, N)) return 0;
+  const [A, B] = tileOf(E, N),
+    h = lights.get(name(A, B));
+  if (!h) {
+    const t = tile(A, B);
+    return t ? smoothAt(t, E, N) : distant(E, N);
+  }
+  const i = Math.round((E - WEST - A * SIDE) / STEP),
+    j = Math.round((N - SOUTH - B * SIDE) / STEP),
+    g = (x, y) => h[clamp(j + y, 0, T) * 513 + clamp(i + x, 0, T)];
+  return g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
+}
+
+// ---- the heights themselves ----
+// the smooth curve through four heights (Catmull and Rom): passes through each of them, without a kink
+const curve = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+let near = null; // the tile of the last question, usually that of the next
+const find = (E, N) => {
+  if (near && E >= near.e && E < near.e + SIDE && N >= near.n && N < near.n + SIDE) return near;
+  const t = tile(...tileOf(E, N));
+  if (t) near = t;
+  return t;
+};
+const smoothAt = (t, E, N) => {
+  const x = (E - t.e) / STEP,
+    y = (N - t.n) / STEP,
+    i = Math.min(T - 1, Math.floor(x)),
+    j = Math.min(T - 1, Math.floor(y)),
+    u = x - i,
+    v = y - j,
+    h = t.h;
+  let q = j * P + i;
+  const a = curve(h[q], h[q + 1], h[q + 2], h[q + 3], u);
+  q += P;
+  const b = curve(h[q], h[q + 1], h[q + 2], h[q + 3], u);
+  q += P;
+  const c = curve(h[q], h[q + 1], h[q + 2], h[q + 3], u);
+  q += P;
+  return curve(a, b, c, curve(h[q], h[q + 1], h[q + 2], h[q + 3], u), v);
+};
+// straight lines between the values of a 513 x 513 table with w numbers in each place
+const lerp = (a, w, c, x, y) => {
+  const i = Math.min(T - 1, Math.floor(x)),
+    j = Math.min(T - 1, Math.floor(y)),
+    u = x - i,
+    v = y - j,
+    q = (j * 513 + i) * w + c,
+    r = q + 513 * w;
+  return (a[q] * (1 - u) + a[q + w] * u) * (1 - v) + (a[r] * (1 - u) + a[r + w] * u) * v;
+};
+// metres to the shore, positive on water
+export const shore = (t, E, N) => {
+  if (!t.s) return -300;
+  const n = t.ns,
+    q = (n - 1) / SIDE,
+    x = (E - t.e) * q,
+    y = (N - t.n) * q,
+    i = Math.min(n - 2, Math.floor(x)),
+    j = Math.min(n - 2, Math.floor(y)),
+    u = x - i,
+    v = y - j,
+    a = j * n + i,
+    s = t.s;
+  return ((s[a] * (1 - u) + s[a + 1] * u) * (1 - v) + (s[a + n] * (1 - u) + s[a + n + 1] * u) * v) * t.sUnit;
+};
+const surface = (t, E, N) => (t.w ? lerp(t.w, 1, 0, (E - t.e) / STEP, (N - t.n) / STEP) : 0);
+// what the last call of sample() found besides the height
+export const S = { water: null, near: null, shore: -300, field: null, terrace: 0 };
+/**
+ * Height at a point. step: how far apart the points are that are being asked for: anything finer is left out.
+ * Fills S: water (surface, or null), near (the same up to 60 m inland), shore (metres to it, positive on water), field (js/land/fields.js, or null)
+ */
+export function sample(E, N, step = 0, padded = true) {
+  S.water = S.near = null;
+  S.shore = -300;
+  S.field = null;
+  if (old(E, N)) return 0;
+  const t = find(E, N);
+  if (!t) return distant(E, N);
+  const x = (E - t.e) / STEP,
+    y = (N - t.n) / STEP,
+    m = t.mix;
+  let h = smoothAt(t, E, N);
+  const rock = lerp(m, 4, ROCK, x, y) / 255,
+    hill = lerp(m, 4, HILL, x, y) / 255;
+  if (t.rock && rock > 0.02) h = upright(t, x, y, E, N, h, rock, step);
+  if (hill > 0.05 && step < 20) h += gullies(t, E, N, x, y, step) * hill * (1 - rock);
+  const wet = lerp(m, 4, WETF, x, y) / 255;
+  if (wet > 0.25 && step < 6) h = paddies(t, E, N, h, wet, step);
+  // the shore
+  const s = shore(t, E, N);
+  S.shore = s;
+  if (s > -60) {
+    const w = (S.near = surface(t, E, N));
+    if (s > 0) {
+      S.water = w;
+      h = Math.min(h, w - bed(t, E, N, s, x, y));
+    } else h = bank(t, E, N, -s, x, y, h, w, rock);
+  }
+  return padded ? level(E, N, h, raw) : h;
+}
+// how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
+const bed = (t, E, N, s, x, y) => {
+  const sand = lerp(t.mix, 4, SAND, x, y) / 255,
+    a = s < 12 ? 0.09 * s : 1.08 + (s - 12) * 0.035,
+    b = Math.min(3.2, 0.12 + s * 0.42);
+  return Math.min(mix(b, a, Math.min(1, sand * 3)), 9) + 0.12 * noise(E / 9, N / 9, 41) * Math.min(1, s / 6);
+};
+const bank = (t, E, N, d, x, y, h, w, rock) => {
+  const sand = Math.min(1, (lerp(t.mix, 4, SAND, x, y) / 255) * 3) * (1 - rock),
+    // sand rises gently to a berm; elsewhere the bank is a step of earth
+    beach = w + 0.085 * d + 0.35 * smooth(14, 22, d) + 0.05 * noise(E / 7, N / 7, 42),
+    earth = w + Math.min(0.9, 0.05 + d * 0.5),
+    low = mix(earth, beach, sand),
+    k = smooth(mix(9, 46, sand), mix(2, 16, sand), d);
+  return Math.max(mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand)), w + 0.03 + d * 0.02);
+};
+// Cliffs: the height between foot and top is pushed towards either end, which leaves the steep part three times as steep
+function upright(t, x, y, E, N, h, rock, step) {
+  const lo = lerp(t.rock.lo, 1, 0, x, y),
+    hi = lerp(t.rock.hi, 1, 0, x, y),
+    tall = hi - lo;
+  if (tall < 12) return h;
+  // where the wall stands is uneven: it runs in and out between buttresses and gullies
+  const j =
+      0.16 * noise(E / 31, N / 31, 51) +
+      (step < 10 ? 0.09 * noise(E / 11, N / 11, 52) : 0) +
+      (step < 3 ? 0.04 * noise(E / 4.3, N / 4.3, 53) : 0),
+    a = clamp((h - lo) / tall + j * smooth(12, 60, tall), 0, 1),
+    b = a < 0.42 ? 0.42 * (a / 0.42) ** 3.4 : 1 - 0.58 * ((1 - a) / 0.58) ** 2.6,
+    k = rock * smooth(12, 34, tall);
+  let q = lo + tall * mix(a, b, k);
+  // the top is a field of blades and pits
+  if (step < 10) q += k * smooth(0.5, 0.9, b) * Math.min(9, tall * 0.08) * (1 - 2 * Math.abs(noise(E / 13, N / 13, 54)));
+  if (step < 3) q += k * smooth(0.02, 0.3, b) * 1.4 * (0.5 - Math.abs(noise(E / 3.7, N / 3.7, 55)));
+  return q;
+}
+// Hills are cut by water into gullies and spurs that a 39 m grid has lost: ridged noise, as deep as the slope is steep
+function gullies(t, E, N, x, y, step) {
+  const i = Math.min(T - 1, Math.floor(x)),
+    j = Math.min(T - 1, Math.floor(y)),
+    q = (j + 1) * P + i + 1,
+    h = t.h,
+    slope = Math.hypot(h[q + 1] - h[q - 1], h[q + P] - h[q - P]) / (2 * STEP),
+    a = Math.min(1, slope * 2.2);
+  if (a < 0.02) return 0.1 * noise(E / 17, N / 17, 61);
+  let g = 5.5 * (0.45 - Math.abs(noise(E / 58, N / 58, 62)));
+  if (step < 10) g += 2.4 * (0.45 - Math.abs(noise(E / 23, N / 23, 63)));
+  if (step < 4) g += 0.55 * noise(E / 6.5, N / 6.5, 64);
+  return g * a;
+}
+// Paddies hold water, so each is level: small steps on flat land, terraces along the contour on a slope
+let last = -1,
+  lastH = 0;
+function paddies(t, E, N, h, wet, step) {
+  const f = field(E, N),
+    inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
+  S.field = f;
+  const k = smooth(0.25, 0.5, wet),
+    gx = smoothAt(t, Math.min(E + 20, t.e + SIDE - 0.01), N) - h,
+    gy = smoothAt(t, E, Math.min(N + 20, t.n + SIDE - 0.01)) - h,
+    steep = smooth(0.035, 0.07, Math.hypot(gx, gy) / 20);
+  let flat = h;
+  if (steep < 1) {
+    // the level of the whole field is that of its middle
+    if (f.id !== last || !inside) {
+      last = f.id;
+      const g = inside ? t : find(f.e, f.n) || t;
+      lastH = smoothAt(g, clamp(f.e, g.e, g.e + SIDE - 0.01), clamp(f.n, g.n, g.n + SIDE - 0.01));
+      if (Math.abs(lastH - h) > 3) lastH = h;
+      near = t;
+    }
+    flat = lastH + (step < 3 ? bund(f.edge, f.lane) : 0);
+  }
+  if (steep > 0) {
+    const rise = 0.9 + 0.5 * noise(E / 700, N / 700, 71),
+      q = h / rise,
+      i = Math.floor(q),
+      a = q - i;
+    S.terrace = a;
+    // level for four fifths of the way, then a bund and the wall down to the next
+    flat = mix(flat, (i + smooth(0.8, 0.97, a) + 0.22 * smooth(0.6, 0.72, a) * smooth(0.86, 0.78, a)) * rise, steep);
+  }
+  return mix(h, flat, k);
+}
+
+export const at = (E, N) => sample(E, N, 0);
+/** the same without the places that were made level by hand (js/th/pads.js) */
+export const raw = (E, N) => sample(E, N, 0, false);
+export function even(E, N) {
+  if (old(E, N)) return 0;
+  const t = find(E, N);
+  return t ? level(E, N, smoothAt(t, E, N), raw) : distant(E, N);
+}
+export function water(E, N) {
+  if (old(E, N)) return null;
+  const t = find(E, N);
+  if (!t) return whole && distant(E, N) < -0.5 ? 0 : null;
+  return shore(t, E, N) > 0 ? surface(t, E, N) : null;
+}
+export function kind(E, N) {
+  const t = find(E, N);
+  if (t?.k && old(E, N)) return 6;
+  if (!t?.k) return 0;
+  const q = t.nk / SIDE,
+    k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
+  return t.s ? (shore(t, E, N) > 0 ? 9 : k === 9 ? 3 : k) : k;
+}
+export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;
