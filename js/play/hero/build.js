@@ -195,7 +195,9 @@ export function make(look, detail = 1, own = {}) {
   const wear = (g, stuff, slot) => {
     const st = g.step * s,
       m = tailor(g, lines(-0.66, 0.66, st), lines(0, 1.52, st), lines(-0.36, 0.42, st), detail);
-    hold(m, weigh, null, detail > 0.7 ? 6 : 2);
+    // the inside of a trouser leg belongs to its own leg, however near the other one is
+    const own_ = g.kind !== 'legs' ? weigh : ([x, y, z], part) => weigh([(x < 0 ? -1 : 1) * max(abs(x), 0.06 * ss(0.735, 0.655, y)), y, z], part);
+    hold(m, own_, null, detail > 0.7 ? 6 : 2);
     for (const l of layers) if (g.over) follow(m, l.m);
     m.pin = Float32Array.from({ length: m.P.length / 3 }, (_, k) => g.pinned(abs(m.P[k * 3]), m.P[k * 3 + 1], m.P[k * 3 + 2]));
     let folds = [];
@@ -653,7 +655,7 @@ function feet({ R, F, at, look, s, detail }) {
     return;
   }
   // the foot itself, standing on the sole
-  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075)), 1),
+  const m = bend(net(F.shank, ...grid(0.0068 * s, 0.075 + 0.012 * s)), 1), // a little way up into the shin, so that no crack shows
     lift = kind === 'bare' ? 0 : 0.0165,
     ao = Array.from({ length: m.P.length / 3 }, (_, i) => openness(F.shank, ...P3(m.P, i), P3(m.N, i), 0.02));
   for (let i = 1; i < m.P.length; i += 3) m.P[i] += lift * ss(0.13, 0.03, m.P[i]);

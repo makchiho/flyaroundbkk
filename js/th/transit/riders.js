@@ -104,6 +104,7 @@ function fill(eye, w) {
       if (!taken(T.key, i, n, p.name) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
+      if (play.online?.taken(...q)) return; // a friend sits there
       if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
       want.push([s.crew ? 0 : d, id, i, n, s]);
     });
