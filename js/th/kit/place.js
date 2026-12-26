@@ -91,7 +91,7 @@ export class Place {
   ground = (x, z) => (this.flat ? 0 : land.at(...this.toScene(x, z)) - this.y0);
   // ---- what build() may ask for ----
   /** a piece of the place: f(g) draws it, once for each level. o: near, close: metres at which the finer models come; solid: false = nothing to bump into;
-   *  cast: false = throws no shadow (water, mist) */
+   *  cast: false = throws no shadow (water, mist, what lies flat or stands far out), which saves a mesh. The same for copies and moves */
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
     if (this.parts.length >= CHUNKS)
@@ -252,7 +252,7 @@ export class Place {
     this.later(() =>
       this.run(build(this), () => {
         const { pads = [], clear = [] } = this.spec,
-          c = [...pads.flatMap((p) => p.poly || [[p.x - p.r, p.z - p.r], [p.x + p.r, p.z + p.r]]), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
+          c = [...pads.flatMap((p) => { const { x = 0, z = 0, r = Math.hypot(p.w, p.d) / 2 } = p; return p.poly || [[x - r, z - r], [x + r, z + r]]; }), ...clear.flatMap((p) => p.poly || p), [0, 0]], // prettier-ignore
           x = c.map((p) => p[0]),
           z = c.map((p) => p[1]);
         this.forge(build, [min(...x) - 20, min(...z) - 20, max(...x) + 20, max(...z) + 20]);
@@ -539,9 +539,11 @@ export class Place {
     t.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = [
       this.mesh(t, level, true, c.own, c.name),
-      ...(level < 2 ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)] : []),
+      ...(level < 2 && c.cast !== false
+        ? [this.caster(t, level, true, c.own, c.name, (tx) => tx < 0.5 && !!t.instanceCount)]
+        : []),
     ];
-    if (level === 0)
+    if (level === 0 && c.cast !== false)
       m.push(this.caster(t, -1, true, c.own, c.name, (tx) => tx >= 0.5 && b[4] - b[1] > tx * 1.5 && !!t.instanceCount));
     c.lists[level] = { t, data, m, r, tris: o.tris };
   }
@@ -594,7 +596,8 @@ export class Place {
     this.order('mover', [k], (o) => {
       const q = geometry(o, o.box),
         own = { uShow: { value: new Float32Array(CHUNKS).fill(1) } };
-      m.mesh = [this.mesh(q, 1, false, own, 'moves'), this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5)];
+      m.mesh = [this.mesh(q, 1, false, own, 'moves')];
+      if (m.cast !== false) m.mesh.push(this.caster(q, 1, false, own, 'moves', (tx) => tx < 0.5));
     });
   }
   // ---- every picture ----
