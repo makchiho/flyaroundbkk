@@ -15,20 +15,20 @@ const { hypot, abs, sin, cos, max, PI } = Math;
 const SORTS = ['town', 'paddy', 'grass', 'forest', 'orchard', 'sand', 'marsh', 'mangrove', 'crop', 'coconut', 'water', 'rock'];
 const mod = (a, n) => ((a % n) + n) % n;
 const height = (E, N) => 3 * sin(E / 90) * cos(N / 110);
-const wet = (E, N) => (SORTS[mod(Math.floor(E / 512), 12)] === 'water' ? 4 : mod(N, 384) < 14 ? height(E, N) + 1.1 : null);
+const wet = (E, N) => (SORTS[mod(Math.floor(E / 512), 12)] === 'water' ? 4 : mod(N, 384) < 20 ? height(E, N) + 1.1 : null);
 const w = {
   kind: (E, N) => (wet(E, N) !== null ? 'water' : SORTS[mod(Math.floor(E / 512), 12)]),
   at: (E, N) => (wet(E, N) !== null ? wet(E, N) - (wet(E, N) === 4 ? 9 : 1.1) : height(E, N)),
   water: wet,
   town: (E, N) => (w.kind(E, N) === 'town' ? 0.6 : 0),
   region: () => 'south',
-  sea: () => true,
+  sea: (E) => [5, 9, 10, 11].includes(mod(Math.floor(E / 512), 12)),
   ok: () => true,
   free: (a, b, c, d) => abs(Math.floor(b / 384) - Math.floor(d / 384)) < 1,
   shore: () => true,
   wall: () => null,
   month: 12,
-  sites: [{ kind: 'park', E: 1800, N: 400, r: 900, wild: true }, { kind: 'elephant', E: 1200, N: 300, r: 500 }, { kind: 'reef', E: 5400, N: 600, r: 900, rich: 1 }, ...['whaleshark', 'dolphin', 'turtle'].map((kind) => ({ kind, E: 5400, N: 600, r: 900 }))],
+  sites: [{ kind: 'park', E: 1800, N: 400, r: 900, wild: true, big: true }, { kind: 'elephant', E: 1200, N: 300, r: 500 }, { kind: 'reef', E: 5400, N: 600, r: 900, rich: 1 }, ...['whaleshark', 'dolphin', 'turtle'].map((kind) => ({ kind, E: 5400, N: 600, r: 900 }))],
 }; // prettier-ignore
 // the same as life.js asks for it: scene metres are country metres with z the other way
 const W = {
