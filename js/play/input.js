@@ -13,6 +13,7 @@ export const hands = {
   touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, brake: false, horn: false },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
+  choose: null, // while somebody waits for an answer: f(1..4 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
 };
 const down = new Set(), // keys, by where they are on the keyboard: the letters differ from country to country
   taps = new Set(), // pressed since the last frame
@@ -78,6 +79,8 @@ export function init(canvas) {
       if (!e.repeat) (used('keys'), tell(PAGE[c]));
       return;
     }
+    const says = hands.choose && (/^Digit[1-4]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok' }[c]);
+    if (says && !e.repeat && hands.choose(says)) return e.preventDefault();
     if (!/^(Key[WASDERFVHQZXC]|Arrow\w+|Space|Shift\w+|Enter)$/.test(c)) return;
     // a button that has the focus keeps its own two keys
     if ((c === 'Space' || c === 'Enter') && e.target.closest?.('button, a, [role=button]')) return;
@@ -194,11 +197,15 @@ export function buzz(power = 0.5, ms = 90) {
 
 // ---- once a frame ----
 const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', null, null, 'lights', 'photo', null, null];
-let read0 = -1;
+let done = false;
+/** Has somebody read the hands since this was last asked? js/play/index.js does it before the player moves */
+export const wasRead = () => {
+  const d = done;
+  done = false;
+  return d;
+};
 export function read(dt) {
-  const t = performance.now();
-  if (t === read0) return; // whoever comes first
-  read0 = t;
+  done = true;
   const I = play.input,
     S = kept.set,
     P = readPad(),
@@ -214,6 +221,8 @@ export function read(dt) {
   if (P && hands.live && !hands.held) {
     P.hits.forEach((h, i) => {
       if (!h) return;
+      const says = hands.choose && { 12: 'up', 13: 'down', 0: 'ok', 2: 'ok' }[i];
+      if (says && hands.choose(says)) return;
       const n = PADS[i];
       if (n === 'map' || n === 'menu' || n === 'photo') tell(n);
       else if (n) taps.add(n);

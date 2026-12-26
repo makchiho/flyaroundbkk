@@ -192,6 +192,18 @@ export class Finder {
     }
     return L.sort((a, b) => b[0] - a[0]).slice(0, n).map(([, i]) => this.tell(i)); // prettier-ignore
   }
+  /** Without the borders themselves: the province whose main town is nearest. Bangkok has the ground of its own files */
+  province(E, N) {
+    if (E > -15000 && E < 22000 && N > -20000 && N < 24000) return ['Bangkok', 'กรุงเทพมหานคร'];
+    let best = null,
+      near = 1e12;
+    for (const p of this.P)
+      if (p[5] === 'P') {
+        const d = (p[2] - E) ** 2 + (p[3] - N) ** 2;
+        if (d < near) ((near = d), (best = p));
+      }
+    return best && [best[0], best[1]];
+  }
   /** { district, province } as [English, Thai] */
   area(E, N) {
     if (this.areas) return this.areas.at(E, N);
@@ -202,6 +214,6 @@ export class Finder {
         q = Math.hypot(p[2] - E, p[3] - N);
       if (q < d) ((d = q), (best = p));
     }
-    return { district: best ? [best[0], (best[1] || '').replace(/^แขวง/, 'แขวง')] : null, province: ['Bangkok', 'กรุงเทพมหานคร'] };
+    return { district: best ? [best[0], (best[1] || '').replace(/^แขวง/, 'แขวง')] : null, province: this.province(E, N) };
   }
 }

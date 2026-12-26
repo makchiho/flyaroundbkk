@@ -11,11 +11,20 @@ import { desk } from './desk.js';
 import { way, lead, stop, follow, onWay } from './way.js';
 import { kept, keep, once, onMoney } from './save.js';
 import { t, own, onTongue, metres, minutes, money, lang } from './say.js';
+import { panels } from './panels.js';
+import * as todo from './todo.js';
+import { Line } from './line3d.js';
+import { Over } from './over.js';
+import { talkBox } from './talk.js';
+import { storyBoard } from './story.js';
 const { hypot, round, abs, max, min } = Math,
   body = document.body.classList;
 let ctx = null,
   S = null,
   mini = null,
+  line = null,
+  box = null,
+  board = null,
   pads = null;
 // the player in country metres: what every part of the interface goes by
 export const me = { E: 0, N: 0, y: 0, yaw: 0, look: 0, speed: 0, mode: 'map', out: false, by: 'foot' };
@@ -27,18 +36,22 @@ export const hud = {
   stop: () => stop(),
   say: (words, sec) => S?.line(typeof words === 'string' ? words : own(words), sec),
   caption: (name, under, sec) => S?.caption(name, under, sec),
-  task: null, // { title, words, clock, late } of the job at hand
+  task: null, // { title, words, clock, late }: what somebody else (a mission) wants done; comes before the small jobs
+  story: null, // a mission that is being played, see story.js
+  talk: null, // somebody in the street: { name, words, second, choices, more, pick(i) }, see talk.js
+  over: null, // words that stand in the world, see over.js
   panel: null, // the name of the open panel
 };
 // how a vehicle finds its way
 const BY = { scooter: 'scooter', bike: 'scooter', motorbike: 'scooter', tuktuk: 'tuktuk', cycle: 'cycle', bicycle: 'cycle' };
 
-export function init(c) {
+export async function init(c) {
   if (c.still && !new URLSearchParams(location.search).has('hud')) return;
   ctx = c;
+  ctx.mods ??= (await import('../../mods.js')).mods;
   S = screen();
   hud.S = S;
-  const canvas = document.getElementById('c');
+  const canvas = (ctx.canvas = document.getElementById('c'));
   input.init(canvas);
   play.read = input.read;
   pads = thumbs(canvas, S.root);
@@ -56,6 +69,13 @@ export function init(c) {
     if (w === 'there' && !way.last?.why) (S.turn(null), S.caption(way.last.name || t('arrive'), t('arrive'), 4));
   });
   onTongue(() => (pads.words(), (told = ''), (S.root.lang = lang())));
+  hud.over = new Over(S.root, ctx.E.camera);
+  box = talkBox(S.root);
+  board = storyBoard(S.root, box);
+  hud.over.add('marks', () => board.marks(hud.story).filter((m) => m.name).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  if (ctx.E.scene) line = new Line(ctx.E);
+  todo.begin({ me, S, ctx });
+  Object.assign(hud, panels({ me, S, ctx, hud }));
   document.addEventListener('gesturestart', (e) => me.out && e.preventDefault()); // iPhones zoom whatever they are told
 }
 
@@ -133,15 +153,17 @@ async function look(now) {
 }
 
 // ---- once a frame ----
-let quiet = false,
+let side = null,
+  quiet = false,
   slow = 0;
 export function update(dt) {
   if (!S) return;
   const now = performance.now(),
     bird = ctx.mods?.bird,
     air = !me.out && !!bird?.flying?.() && !bird.state.auto;
-  input.read(dt);
+  if (!input.wasRead()) (input.read(dt), input.wasRead());
   if (!me.out && !air) {
+    line?.draw(way, me, dt, null, false);
     if (!S.root.hidden) S.root.hidden = true;
     return;
   }
@@ -161,11 +183,17 @@ export function update(dt) {
     me.y = p.y;
     me.yaw = p.yaw;
     me.speed = hypot(p.vx, p.vz);
-    me.look = play.look ?? p.yaw; // where the camera looks, if somebody says so
+    me.look = play.view?.yaw ?? p.yaw; // where the camera looks
     me.by = play.ride ? BY[play.ride.kind] || 'car' : 'foot';
   }
   if (hud.panel) return;
   follow(me, me.by, dt, now);
+  if (me.out && !hud.story) todo.jobs.tick(dt);
+  const marks = hud.story ? board.marks(hud.story) : null;
+  line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
+  side = board.draw(hud.story);
+  if (!hud.story) box.show(hud.talk, hud.talk?.pick);
+  hud.over.draw(me);
   if (kept.set.mini) mini.draw(sight(), dt);
   if ((slow -= dt) > 0) return;
   slow = 0.1;
@@ -188,6 +216,8 @@ function sight() {
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
   for (const m of hud.marks) M.push(m);
+  if (hud.story) M.push(...board.marks(hud.story));
+  else if (me.out) M.push(...todo.marksOf());
   return view;
 }
 const WEATHER = { clear: 'clear', haze: 'haze', rain: 'rain', storm: 'storm' };
@@ -228,8 +258,10 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  S.task(hud.task);
+  const task = side || hud.task || todo.atHand();
+  S.task(task);
+  todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone
-  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !hud.task;
+  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task;
   if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
 }

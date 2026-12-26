@@ -34,12 +34,23 @@ async function ask(me, by, again) {
   lost = 0;
   tell(r ? (again ? 'again' : 'found') : 'none');
 }
-/** Show the way to a place; near: metres from it that count as being there */
-export function lead(E, N, name, me, by, { near = 22, quiet = false } = {}) {
-  way.goal = { E, N, name, near, by };
+/**
+ * Show the way to a place. near: metres from it that count as being there; hold: whoever asked decides when they are there;
+ * route: the way itself, if it is known already and should be kept to
+ */
+export function lead(E, N, name, me, by, { near = 22, quiet = false, hold = false, route = null } = {}) {
+  way.goal = { E, N, name, near, by, hold, fixed: !!route };
   way.route = way.now = guide = null;
   way.none = false;
   if (!quiet) tell('set');
+  if (route) {
+    asked++;
+    way.route = route;
+    guide = new Guide(route);
+    way.now = guide.at(me.E, me.N);
+    lost = 0;
+    return Promise.resolve(tell('found'));
+  }
   return ask(me, by, false);
 }
 export function stop(there = false) {
@@ -59,7 +70,7 @@ export function follow(me, by, dt, t) {
   if (off < g.near && !g.hold) return stop(true);
   if ((rest -= dt) > 0) return;
   rest = 0.12;
-  if (by !== g.by) {
+  if (by !== g.by && !g.fixed) {
     // another way of getting about has other roads
     g.by = by;
     return ask(me, by, true);
@@ -67,6 +78,7 @@ export function follow(me, by, dt, t) {
   if (!guide) return;
   const n = guide.at(me.E, me.N);
   way.now = n;
+  if (g.fixed) return;
   if (n.off < BESIDE || me.speed < 0.3) lost = 0;
   else if (!lost) lost = t;
   // beside it for a while, or simply far away

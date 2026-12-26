@@ -12,7 +12,7 @@ const { play } = await import('../js/play/index.js'),
   { hands } = await import('../js/play/input.js');
 if (!Q.has('hints')) for (const m of ['foot', 'drive']) for (const h of ['keys', 'pad', 'touch']) kept.told[`how-${m}-${h}`] = 1;
 const E = { hour: +(Q.get('hour') || 18.7), camera: { position: { x: 0, y: 2, z: 0 } } },
-  ctx = { E, C: {}, mods: { weather: { current: Q.get('sky') || 'rain' } } };
+  ctx = { E, C: { set() {}, t: { x: 0, z: 0 } }, mods: { weather: { current: Q.get('sky') || 'rain' } } };
 await hud.init(ctx);
 if (Q.has('touch')) ((hands.kind = 'touch'), (document.getElementById('hud').dataset.hand = 'touch'));
 if (Q.has('lang')) speak(Q.get('lang'));
