@@ -53,7 +53,7 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 ## What was really looked at, and what never
 - On the real land: Doi Suthep (day, dawn over mist, stair, terrace, cloister), Tha Phae (evening of Yi Peng), Lampang Luang (afternoon, dusk, night,
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
-- In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng.
+- In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well.
 - Never: the forts Katam and Ku Hueang, Suan Dok and Suan Prung gates and the evening market from close by; the lift in motion; rain at the temples; the small
   halls from inside; sound; a real phone or graphics card.
 
