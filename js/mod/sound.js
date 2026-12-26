@@ -15,7 +15,10 @@
 //   place(node, { x, y, z, bus }) your own AudioNode, with distance, direction, walls and echo; context() is the AudioContext or null
 //   duck(amount, seconds, buses)  everything else steps back while something matters is said
 //   inside(0..1)                  how closed the cabin or room is that the player sits in
-//   cue('province', region) | cue('mission') | cue('won') | cue('failed') | cue('stamp')     small musical signs of the game
+//   cue('province', region) | cue('mission') | cue('won') | cue('failed') | cue('stamp')     small musical signs of the game; also noises of
+//                              a story: hit, miss, gate, found, nothing, shutter, lock, bell, train, rocket, gibbon ... (NOISES below)
+//   cue(mood, 'music')         music under the story until the next mood or cue('none', 'music'); the moods are in js/play/radio/score.js
+//   cue(tune, { bpm, beats: [[beat, key]], rounds })   what is to be pressed in time, played: four beats of counting, then the bars
 //   radio: on('car' | 'phone' | 'stall', { x, y, z }), off(), next(1 | -1), tune(i), volume(v), now() -> { station, th, title, by }, list
 //
 // This file listens to the world: where the ear is, what is around, what the weather does. The desk itself is js/sound/mixer.js, what a
@@ -30,9 +33,11 @@ import { play as game } from '../play/index.js';
 import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { ambience, due, region, surroundings } from '../sound/place.js';
+import { Passers, Stands } from '../sound/passers.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
+import { Under } from '../play/radio/under.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -78,6 +83,7 @@ export function init() {
   hooks.shift.push((dx, dz) => {
     [trees, ways, rails].forEach((m) => m.clear());
     desk.shift(dx, dz);
+    passers.shift(dx, dz);
     given = [];
     for (const s of spots) if (s.at) s.at = null;
   });
@@ -141,7 +147,20 @@ function listen() {
   game.on('fall', body('body.fall'));
   game.on('land', () => (body('body.land')(), step(game.body.kind, { ...feet(), run: true })));
   game.on('stamp', () => (play('stamp.thump'), cue('stamp')));
-  game.on('job', (what) => what === 'begin' ? cue('mission') : what === 'end' || what === 'done' ? cue('won') : (what === 'quit' || what === 'failed') && cue('failed')); // prettier-ignore
+  game.on('job', (what) => {
+    if (what === 'begin') return cue('mission');
+    score.mood(null);
+    if (what === 'end' || what === 'done') cue('won');
+    else if (what === 'quit' || what === 'failed') cue('failed');
+  });
+  game.on('story', (what) => {
+    if (what === 'end') score.mood(null);
+    else if (what === 'done') cue('won');
+  });
+  game.on('stall', (what) => {
+    if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
+    else if (what === 'fuel') play('fuel', { ...feet(0.8), last: 3.5, soft: 0.2, bus: 'own', patience: 2 });
+  });
   // another province: once, and not again on the way back over the border
   let last = null,
     until = 0;
@@ -230,10 +249,16 @@ export const context = () => desk.ctx;
 export const duck = (amount, seconds, buses) => playing && desk.duck(amount, seconds, buses);
 let closed = 0;
 export const inside = (k) => (closed = cl(k));
-export const cue = (name, where) => {
+export const cue = (name, how) => {
+  if (how?.beats) return playing && score.tune(name, how, radio);
+  if (how === 'music' || !(name in SIGNS || name in NOISES)) return score.mood(name);
   if (!playing) return;
+  if (NOISES[name])
+    for (const [w, q] of NOISES[name]) play(w, { patience: 2.5, ...(q.far ? ahead(q.far) : { bus: 'own' }), ...q });
+  if (!SIGNS[name]) return;
+  const sign = { cue: SIGNS[name], region: name === 'khaen' ? 'isan' : how };
   desk.duck(0.45, 2.5);
-  desk.need(`cue ${name} ${where || ''}`, { cue: name, region: where }, (b) => {
+  desk.need(`cue ${sign.cue} ${sign.region || ''}`, sign, (b) => {
     const s = desk.ctx.createBufferSource(),
       g = desk.ctx.createGain();
     g.gain.value = b.gain;
@@ -243,6 +268,19 @@ export const cue = (name, where) => {
     s.onended = () => g.disconnect();
   }, true); // prettier-ignore
 };
+const SIGNS = { province: 'province', mission: 'mission', title: 'mission', won: 'won', failed: 'failed', oops: 'failed', stamp: 'stamp', khaen: 'province' }; // prettier-ignore
+// what a story lets one hear in passing: sounds of the bank, `far`: so many metres in front of the player
+/* prettier-ignore */
+const NOISES = {
+  hit: [['ui.tap', { gain: 1.4 }]], miss: [['ui.no', { gain: 0.6 }]], gate: [['ui.go', {}]], found: [['ui.on', {}]], nothing: [['ui.off', {}]], shutter: [['camera', {}]], stamp: [['stamp.thump', {}]],
+  lock: [['gear', { pitch: 1.5 }], ['ui.tick', { delay: 0.35, pitch: 0.7 }]], lamp: [['gear', { gain: 0.6, pitch: 1.8 }]], bell: [['temple.bell', { far: 5 }]], splash: [['splash', { far: 6 }]],
+  whistle: [['horn.train', { far: 260, last: 2.6 }]], train: [['horn.train', { far: 60, last: 1.8 }], ['rail.diesel', { far: 9, last: 7, delay: 1, soft: 2.4 }], ['rail.joints', { far: 5, last: 8, delay: 1.4, soft: 2 }]],
+  stones: [0, 0.12, 0.2, 0.34, 0.42, 0.6, 0.75, 1, 1.3].map((t, i) => ['bottles', { far: 5 + (i % 3) * 4, delay: t, pitch: 1.5 + (i % 4) * 0.2, gain: 0.5 }]),
+  gust: [['wind.high', { last: 3.5, gain: 1.2, soft: 1.2 }], ['wind.leaves', { last: 3, gain: 1.2, soft: 1.2 }]], kite: [['wind.high', { last: 3, gain: 0.8, soft: 1.2 }]],
+  gibbon: [['gibbon', { far: 260 }]], 'gibbon-near': [['gibbon', { far: 45 }]], fireboat: [['firecrackers', { far: 60 }], ['crowd.cheer', { far: 30, delay: 1 }]], fireballs: [['crowd.cheer', { far: 25 }]],
+  rocket: [['rocket.rise', { far: 45, gain: 1.4 }], ['crowd.cheer', { far: 30, delay: 1.6 }]],
+};
+const ahead = (d) => ({ x: game.me.x + desk.ear.fx * d, y: game.me.y + 1.5 + d * 0.04, z: game.me.z + desk.ear.fz * d });
 // what a sole meets: the kinds of the land, and the words of js/play/solid.js
 const SOLE = {
   [KIND.none]: 'asphalt', [KIND.forest]: 'leaves', [KIND.shrub]: 'grass', [KIND.grass]: 'grass', [KIND.crop]: 'earth', [KIND.paddy]: 'mud',
@@ -262,6 +300,7 @@ export function step(surface = 'asphalt', how = {}) {
     desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet, vary: 0.2, bus: 'own' });
 }
 export const radio = new Radio(desk, () => playing);
+const score = new Under(desk, () => playing);
 
 // ---- thunder ----
 export function thunder(dist = 1500, power = 0.6, wait = 0, at) {
@@ -413,6 +452,18 @@ function traffic(e, dt) {
   }
   if (river) sail(e);
 }
+// ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
+const passers = new Passers(desk, toCountry, toScene),
+  stands = new Stands(desk);
+let transit = null;
+function others(ear) {
+  if (mods?.transit && !transit) {
+    transit = {};
+    import('../th/transit/index.js').then((m) => (transit = m));
+  }
+  if (transit?.passing) passers.look(ear, clock.time(), transit.passing);
+  stands.look(ear, hooks.stalls);
+}
 // and on the river the nearest boat that has one
 let boat = null;
 function sail(e) {
@@ -529,6 +580,7 @@ export function update(dt, eye) {
   if (flying && b.state) fly(b.state);
   else park();
   traffic(ear, passed);
+  passers.move(passed);
   if (--slowly <= 0) {
     // what is around changes slowly
     slowly = 5;
@@ -539,6 +591,7 @@ export function update(dt, eye) {
     follow(ear);
     survey(now, up, under);
     famous(ear, now);
+    others(ear);
   }
   calls(ear);
   struck(ear, under);
@@ -546,6 +599,7 @@ export function update(dt, eye) {
   desk.cover(max(closed, 0), under);
   desk.mix();
   radio.update(passed);
+  score.update(radio);
 }
 let world = null;
 function survey(now, up, under) {
@@ -670,6 +724,7 @@ function struck(ear, under) {
     from = struckTo;
   struckTo = t;
   if (abs(t - from) > 3 || under) return;
+  stands.call(from, t);
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
       // whoever calls sits now here, now there; a bell stays where it hangs
