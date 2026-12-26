@@ -11,6 +11,7 @@ import { BAND } from '../../js/play/radio/inst.js';
 import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
+import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
 for (const name in BANK) {
@@ -123,4 +124,27 @@ for (const k of ['province', 'mission', 'won', 'failed', 'stamp'])
     cue(k, 'north', sr).ch[0].every((v) => Math.abs(v) < 1),
     k,
   );
+// ---- the music under a story ----
+for (const k in MOODS) {
+  const q = piece(k, 1);
+  assert(q.sec > 45 && q.sec < 130 && q.rest > 40 && q.rest < 150, `${k}: ${q.sec} s, next after ${q.rest}`);
+  for (const e of q.events)
+    assert(e.t >= 0 && e.d > 0 && e.m > 20 && e.m < 110 && (BAND[e.inst] || DRUMS[e.inst]), `${k}: ${e.inst} ${e.m}`);
+}
+// what is to be pressed is played when it is due: four beats of counting, each round a little faster
+const beats = [[0, 'left'], [1.5, 'up'], [3, 'use']], // prettier-ignore
+  pot = rhythm('cook', { bpm: 96, beats, rounds: 2 });
+for (const [round, start, beat] of [
+  [0, 4 * 0.625, 0.625],
+  [1, (4 + 5) * 0.625, 0.625 * 0.93],
+])
+  // prettier-ignore
+  for (const [b] of beats) {
+    const due = start + b * beat;
+    assert(pot.events.some((e) => e.inst === 'ranat' && Math.abs(e.t - due) < 0.002), `round ${round}, beat ${b}: due at ${due}`);
+  }
+for (const t of tunes)
+  assert(new Score({ tune: t, how: { bpm: 100, beats, rounds: 1 } }, sr, 7).next().ch[0].every(Number.isFinite), t);
+const under = new Score({ mood: 'nobody knows this' }, sr, 9, 50).next();
+assert(under.radio === 9 && under.time === 50, 'an unknown mood is a quiet one');
 console.log('sound: ok,', n, 'sounds');

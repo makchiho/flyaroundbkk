@@ -516,8 +516,10 @@ function lit(L, towns, west, south) {
   }
   return out;
 }
-// The floor of a building stands level with the highest ground under its outline, and its foot goes down to the lowest: [floor, how far down]
-function floor(W, pts) {
+// The floor of a building stands level with the highest ground under its outline, and its foot goes down to the lowest: [floor, how far
+// down]. Where the ground falls by more than a storey under it, a building is cut into the uphill side as well, by half of the rest, but
+// never by more than two fifths of its height.
+function floor(W, pts, H) {
   let hi = -1e9,
     lo = 1e9;
   for (let i = 0; i < pts.length; i += 2) {
@@ -525,7 +527,8 @@ function floor(W, pts) {
     if (h > hi) hi = h;
     if (h < lo) lo = h;
   }
-  return [hi, hi - lo];
+  const cut = Math.min(Math.max(0, hi - lo - 4) / 2, H * 0.4);
+  return [hi - cut, hi - lo - cut];
 }
 if (self.name !== 'static')
   self.onmessage = async (e) => {
@@ -657,9 +660,11 @@ if (self.name !== 'static')
                 w = a[i * 4 + 3] / 100,
                 [ux, uy, vx, vy] = [Math.cos(an) * l, Math.sin(an) * l, -Math.sin(an) * w, Math.cos(an) * w];
               ag.set(
-                floor(W, [
-                  x + ux + vx, y + uy + vy, x + ux - vx, y + uy - vy, x - ux + vx, y - uy + vy, x - ux - vx, y - uy - vy,
-                ]), // prettier-ignore
+                floor(
+                  W,
+                  [x + ux + vx, y + uy + vy, x + ux - vx, y + uy - vy, x - ux + vx, y - uy + vy, x - ux - vx, y - uy - vy], // prettier-ignore
+                  c[i * 4 + 1] / 20,
+                ),
                 i * 2,
               );
             }
@@ -740,7 +745,7 @@ if (self.name !== 'static')
             }
             for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 1], s + I[j + 2]);
             if (W) {
-              const g = floor(W, flat.map((v, j) => v + S / 2 + (j & 1 ? oy : ox))); // prettier-ignore
+              const g = floor(W, flat.map((v, j) => v + S / 2 + (j & 1 ? oy : ox)), H); // prettier-ignore
               for (let j = made; j < q.p.length / 3; j++) ag.push(...g);
             }
           }
