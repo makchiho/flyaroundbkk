@@ -1,5 +1,5 @@
 // What stands along every road: power poles, lamps, rails and kerbs, signs, kilometre stones, signals.
-import { M, TINT, rnd, rect, pick, shape, round, DIAMOND, OCTA, GIVE, SQUARE, print, STEEL, WHITE, BLACK, tube } from './parts.js';
+import { M, TINT, pick, shape, round, DIAMOND, OCTA, GIVE, SQUARE, print, STEEL, WHITE, BLACK, tube } from './parts.js';
 const CONC = 0xa9a59a;
 // porcelain on a pin
 function insulator(f, x, y, z, s = 1, col = 0x5a2c18) {
@@ -29,7 +29,9 @@ function shaft(f, h, a, b) {
   }
   // number plate and the yellow and black band for drivers
   f.ink(0xd9b11c, M.paint).box(0, 1.25, 0, a * 0.975, 0.12, a * 0.8);
-  f.ink(BLACK, M.paint).box(0, 1.13, 0, a * 0.977, 0.12, a * 0.8).box(0, 1.37, 0, a * 0.973, 0.12, a * 0.8);
+  f.ink(BLACK, M.paint)
+    .box(0, 1.13, 0, a * 0.977, 0.12, a * 0.8)
+    .box(0, 1.37, 0, a * 0.973, 0.12, a * 0.8);
   if (f.q < 2) print(f, 0, 2.0, a * 0.41 * (1 - (1 - t) * (2 / h)) + 0.004, 0.17, 0.065, 2, 'tag', 24);
 }
 const arm = (f, y, z0, z1, x = 0.12) => {
@@ -72,7 +74,10 @@ export const POSTS = {
     shaft(f, 8.2, 0.24, 0.15);
     spools(f, 7.2, 0.08);
     f.ink(0x7b8183, M.steel).box(0, 6.2, 0.1, 0.04, 0.16, 0.05).box(0, 6.24, 0.16, 0.035, 0.022, 0.14);
-    f.ink(0x9aa0a2, M.paint).box(0.0, 1.7, 0.13, 0.2, 0.28, 0.12, { r: 0.01 }).ink(0xdfe6e8, M.glass).disc(0, 1.86, 0.192, 0.06, 0, 12);
+    f.ink(0x9aa0a2, M.paint)
+      .box(0.0, 1.7, 0.13, 0.2, 0.28, 0.12, { r: 0.01 })
+      .ink(0xdfe6e8, M.glass)
+      .disc(0, 1.86, 0.192, 0.06, 0, 12);
   },
   // two transformers on a platform, for between the arms of a pole
   trafo: (f) => {
@@ -229,7 +234,15 @@ export const POSTS = {
   },
   // the name of a soi, on a thin post at its mouth
   soi: (f) => {
-    f.ink(0x3a4042, M.paint).lathe([[0.05, 0], [0.038, 2.75], [0.05, 2.78], [0, 2.84]], 10);
+    f.ink(0x3a4042, M.paint).lathe(
+      [
+        [0.05, 0],
+        [0.038, 2.75],
+        [0.05, 2.78],
+        [0, 2.84],
+      ],
+      10,
+    );
     f.ink(0x0d3a7c, M.paint).box(0, 2.22, 0.0, 1.7, 0.44, 0.045, { r: 0.01 });
     f.ink(0xffffff, pick('strip')).face(0, 2.44, 0.025, 1.66, 0.415, 2).face(0, 2.44, -0.025, 1.66, 0.415, 3);
   },
@@ -256,13 +269,15 @@ function stake(f, x, h, a = 0.12) {
   f.ink(BLACK, M.paint).box(x, 0, 0, a * 1.01, 0.45, a * 1.01);
 }
 function plate(f, pts, r, y, town = false) {
-  if (town) f.ink(0xc9cccb, M.steel).lathe([[0.036, 0], [0.034, y + r * 0.8], [0, y + r * 0.8 + 0.02]], 9); // prettier-ignore
+  if (town)
+    f.ink(0xc9cccb, M.steel).lathe([[0.036, 0], [0.034, y + r * 0.8], [0, y + r * 0.8 + 0.02]], 9); // prettier-ignore
   else stake(f, 0, y + r * 0.86);
   const z = town ? 0.042 : 0.066;
   f.ink(0x9aa0a2, M.steel);
   const back = (k) => shape(f, 0, y, z, r * k, pts, 3);
   back(1);
-  if (f.q === 0) f.box(0, y + r * 0.4, z - 0.02, r * 1.1, 0.035, 0.018).box(0, y - r * 0.4 - 0.03, z - 0.02, r * 1.1, 0.035, 0.018);
+  if (f.q === 0)
+    f.box(0, y + r * 0.4, z - 0.02, r * 1.1, 0.035, 0.018).box(0, y - r * 0.4 - 0.03, z - 0.02, r * 1.1, 0.035, 0.018);
   f.ink(0xffffff, pick('plate'));
   shape(f, 0, y, z + 0.008, r, pts, 2);
 }
@@ -334,7 +349,10 @@ const striped = (f, h) => {
 // a signal head looking down the road to -x: three lenses with their hoods on a black board with a white edge
 function lights(f, x, y, z) {
   f.ink(0x101113, M.plastic).box(x + 0.1, y, z, 0.17, 1.06, 0.36, { r: 0.03 });
-  f.ink(0xdedfda, M.paint).box(x + 0.034, y - 0.11, z, 0.012, 1.28, 0.6).ink(0x101113, M.paint).box(x + 0.026, y - 0.085, z, 0.012, 1.23, 0.55);
+  f.ink(0xdedfda, M.paint)
+    .box(x + 0.034, y - 0.11, z, 0.012, 1.28, 0.6)
+    .ink(0x101113, M.paint)
+    .box(x + 0.026, y - 0.085, z, 0.012, 1.23, 0.55);
   f.always(() => {
     [0, 1, 2].forEach((k) => {
       const h = y + 0.88 - k * 0.35,

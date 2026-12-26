@@ -121,4 +121,5 @@ export const KINDS = [
   K('hydrant', 120, 30),
   K('charcoal', 120, 30),
   K('apron', 700, 0, { wide: 24 }),
+  K('zebra', 260, 0),
 ];

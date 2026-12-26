@@ -24,7 +24,10 @@ export const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // prettier-ignore
 // tyre lying about an axle along z, with its rim
 export function wheel(f, x, y, z, r, w, spokes = 5, rimmed = true) {
   const n = 22;
-  f.ink(0x15161a, M.rubber).push().move(x, y, z).tilt(Math.PI / 2);
+  f.ink(0x15161a, M.rubber)
+    .push()
+    .move(x, y, z)
+    .tilt(Math.PI / 2);
   f.lathe([[r * 0.7, -w / 2], [r * 0.93, -w / 2], [r, -w * 0.28], [r, w * 0.28], [r * 0.93, w / 2], [r * 0.7, w / 2]], n); // prettier-ignore
   f.pop();
   if (!rimmed) return f;
@@ -178,7 +181,11 @@ export function umbrella(f, x, z, h, r, a, b, { n = 8, foot = true, seed = 1, le
 // naked bulbs on a wire from a to b, hanging in a bow; each lights the model
 export function bulbs(f, a, b, n, sag = 0.12, s = 0.5, col = 0xffc070) {
   const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-  f.ink(0x15171a, M.plastic).tube(Array.from({ length: 7 }, (_, i) => at(i / 6)), 0.006, 4);
+  f.ink(0x15171a, M.plastic).tube(
+    Array.from({ length: 7 }, (_, i) => at(i / 6)),
+    0.006,
+    4,
+  );
   for (let i = 0; i < n; i++) {
     const [x, y, z] = at((i + 0.5) / n);
     f.ink(0x15171a, M.plastic).rod([x, y, z], [x, y - 0.05, z], 0.016, 0.02, 6);
