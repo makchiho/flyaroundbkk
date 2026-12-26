@@ -2,7 +2,25 @@
 //   n: how many different ones there are, loop: goes on without a seam, level: how loud (LUFS) at `ref` metres, reach: metres
 import { TAU, cl, mix, ss, white, filter, shape, add, harmonics, drive } from '../dsp.js';
 import { whistle, cry, series, round } from './tools.js';
-const { sin, exp, PI, pow, min, floor } = Math;
+const { sin, exp, PI, pow, min, abs, floor } = Math;
+// a voice among trees: the air takes the high notes, trunks and leaves send the rest back late and in pieces
+function smear(d, sr, r, far) {
+  const o = new Float32Array(d.length + sr * 0.9);
+  filter(d, sr, 'low', mix(7000, 2600, far), 0.6);
+  add(o, d, 0, mix(1, 0.45, far));
+  for (let i = 0; i < 16; i++) {
+    const t = 0.03 + 0.75 * r() ** 1.6;
+    add(o, d, t * sr, r.sign() * mix(0.12, 0.34, far) * exp(-t * 4.2));
+  }
+  return o;
+}
+// all equally loud to begin with
+function level(d) {
+  let p = 0;
+  for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+  for (let i = 0; i < d.length; i++) d[i] *= 0.5 / (p || 1);
+  return d;
+}
 /* prettier-ignore */
 export const wild = {
   // ---- birds ----
@@ -196,13 +214,16 @@ export const wild = {
   // when one begins, the whole soi howls
   'dog.howl': { n: 3, level: -30, ref: 10, reach: 420, make(sr, r) {
     const f = r.to(330, 480), d = r.to(1.8, 3.2);
-    return cry(sr, r, [[0, f * 0.7], [0.35, f * 1.25], [d * 0.6, f * 1.2], [d, f * 0.8]], { form: [[f * 1.2, 2, 1], [f * 2.5, 3, 0.4], [2200, 5, 0.08]], env: [0.15, 0.6], noise: 0.02 });
+    return cry(sr, r, [[0, f * 0.7], [0.35, f * 1.25], [d * 0.6, f * 1.2], [d, f * 0.8]], { form: [[f * 1.2, 2, 1], [f * 2.5, 3, 0.4], [2200, 5, 0.08]], env: [0.15, 0.6], noise: 0.05, shaky: 0.02 });
   } },
   'dog.whine': { n: 3, level: -36, ref: 3, reach: 40, make: (sr, r) =>
     whistle(sr, [[0, 700], [0.2, r.to(900, 1200)], [0.55, 640]], { env: [0.05, 0.15], bright: 0.35, trill: [9, 0.03] }) },
-  'cat.meow': { n: 4, level: -32, ref: 4, reach: 60, make(sr, r) {
-    const f = r.to(480, 680), d = r.to(0.45, 0.8);
-    return cry(sr, r, [[0, f * 0.8], [d * 0.25, f * 1.2], [d * 0.6, f * 1.1], [d, f * 0.75]], { form: [[1000, 2.5, 1], [2100, 3, 0.7], [3600, 5, 0.25]], env: [0.05, 0.2], noise: 0.03 });
+  // mi - a - ow: the mouth opens and closes again, the pitch goes with it
+  'cat.meow': { n: 6, level: -32, ref: 4, reach: 60, make(sr, r) {
+    const f = r.to(430, 640), d = r.to(0.42, 0.95), o = r.to(0.35, 0.55) * d, top = r.to(1.12, 1.4), ask = r.is(0.3) ? 1.15 : 0.72;
+    return cry(sr, r, [[0, f * 0.85], [d * 0.22, f * top], [d * 0.6, f * top * 0.94], [d, f * ask]], {
+      form: [[[[0, 520], [o * 0.5, 800], [o, 1250], [d * 0.75, 980], [d, 560]], 2.6, 1], [[[0, 2500], [o * 0.5, 2300], [o, 1900], [d, 1000]], 3.5, 0.75], [3700, 5, 0.3], [5600, 4, 0.14]],
+      amp: [[0, 0.35], [o, 1], [d, 0.35]], env: [0.04, 0.18], noise: 0.05, tilt: 0.95, shaky: 0.014 });
   } },
   'monkey.chatter': { n: 4, level: -30, ref: 7, reach: 130, make(sr, r) {
     const L = [];
@@ -214,7 +235,7 @@ export const wild = {
     return series(sr, t + 0.1, L);
   } },
   // the white-handed gibbon greets the morning: long rising whoops that quicken and fall away, heard over kilometres
-  gibbon: { n: 3, level: -27, ref: 60, reach: 1800, make(sr, r) {
+  gibbon: { n: 3, level: -27, ref: 90, reach: 1800, make(sr, r) {
     const L = [], f = r.to(520, 600);
     let t = 0;
     for (let i = 0; i < 3; i++, t += 1.5) L.push([t, whistle(sr, [[0, f * 0.95], [0.5, f * 1.12], [1, f * 1.3]], { env: [0.12, 0.25], bright: 0.14 }), 0.5 + i * 0.1]);
@@ -238,13 +259,19 @@ export const wild = {
     const f = r.to(300, 420), d = r.to(0.6, 1);
     return cry(sr, r, [[0, f], [d * 0.3, f * 1.1], [d, f * 0.85]], { form: [[900, 2, 1], [1900, 3, 0.8], [3100, 4, 0.3]], env: [0.04, 0.2], rough: [r.to(8, 11), 0.7], noise: 0.06, tilt: 0.7 });
   } },
-  'elephant.trumpet': { n: 3, level: -19, ref: 12, reach: 900, make(sr, r) {
-    const f = r.to(330, 430), d = r.to(0.9, 1.5);
-    return drive(cry(sr, r, [[0, f * 0.8], [0.12, f * 1.5], [d * 0.6, f * 1.6], [d, f * 1.05]], { form: [[1000, 1.5, 1], [2200, 2, 0.8], [3800, 3, 0.3]], env: [0.04, 0.25], rough: [48, 0.4], noise: 0.12, tilt: 0.7 }), 1.4);
+  // air forced through two metres of trunk: brassy, torn at the edges, breaking into a scream and falling out of it
+  'elephant.trumpet': { n: 4, level: -19, ref: 12, reach: 900, make(sr, r) {
+    const f = r.to(300, 390), d = r.to(1.1, 2), up = r.to(1.45, 1.75);
+    const o = cry(sr, r, [[0, f * 0.7], [0.1, f * 1.15], [0.2, f * up], [d * 0.5, f * up * 1.06], [d * 0.72, f * up * 0.93], [d, f * 0.8]], {
+      form: [[[[0, 700], [0.2, 1150], [d * 0.7, 1300], [d, 750]], 1.4, 1], [2300, 1.8, 0.9], [3900, 2.4, 0.5], [5800, 3, 0.2]],
+      amp: [[0, 0.4], [0.16, 1], [d * 0.6, 0.9], [d, 0.3]], env: [0.03, 0.3], rough: [r.to(58, 84), 0.55], noise: 0.4, tilt: 0.6, shaky: 0.03 });
+    // half the pitch shows through where the folds lose their hold
+    add(o, cry(sr, r, [[0, f * 0.4], [0.2, f * up * 0.5], [d * 0.6, f * up * 0.5], [d, f * 0.4]], { form: [[900, 1.2, 1], [2100, 2, 0.5]], amp: [[0, 1], [0.25, 0.25], [d * 0.6, 0.35], [d, 1]], env: [0.03, 0.3], rough: [41, 0.4], noise: 0.2, tilt: 0.6, shaky: 0.03 }), 0, 0.5);
+    return drive(o, 2.2);
   } },
   'elephant.rumble': { n: 3, level: -28, ref: 6, reach: 260, make(sr, r) {
     const f = r.to(24, 32), d = r.to(2, 3.4);
-    return cry(sr, r, [[0, f], [d * 0.4, f * 1.25], [d, f * 0.9]], { form: [[95, 2, 1], [190, 3, 0.7], [420, 4, 0.2]], env: [0.4, 0.8], rough: [13, 0.3], noise: 0.05, top: 24, tilt: 0.5 });
+    return cry(sr, r, [[0, f], [d * 0.4, f * 1.25], [d, f * 0.9]], { form: [[95, 2, 1], [190, 3, 0.7], [420, 4, 0.2]], env: [0.4, 0.8], rough: [13, 0.3], noise: 0.12, top: 30, tilt: 0.35, shaky: 0.03 });
   } },
   // one tree frog on the bathroom wall: a loud quack, then a few smaller
   'frog.tree': { n: 4, level: -31, ref: 5, reach: 90, make(sr, r) {
@@ -280,8 +307,32 @@ export const wild = {
       w = shape(filter(white(s.length, r), sr, 'band', f * 1.05, 6), (t) => e(t) * (0.5 + 0.5 * sin(TAU * beat * t)), sr);
     put(add(s, w, 0, 1.6), r() * 16, r.to(0.35, 1));
   }) },
+  // What a forest is at six in the morning: some forty singers of a dozen kinds, none of them near. Each has its own phrase and comes back to
+  // it every few seconds; the further away the duller, the softer and the more the trees have smeared it.
+  'chorus.forest': { loop: true, level: -39, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
+    const far = r() ** 0.7, kind = ['bird.forest', 'bird.forest', 'bird.bulbul', 'bird.forest', 'bird.hill', 'bird.barbet', 'bird.bulbul', 'bird.forest'][k % 8],
+      d = smear(wild[kind].make(sr, r), sr, r, far), a = mix(1, 0.16, far) * r.to(0.7, 1) * (kind === 'bird.bulbul' || kind === 'bird.forest' ? 1 : 0.6);
+    level(d);
+    for (let t = r() * 9, end = t + 21 - d.length / sr; t < end; t += d.length / sr + r.to(1.2, 6)) put(d, t, a * r.to(0.6, 1));
+  }) },
+  // and the edge of a village: bulbuls, sparrows, doves, mynas, a cock three farms away
+  'chorus.village': { loop: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
+    const far = r() ** 0.8, kind = ['bird.sparrow', 'bird.bulbul', 'bird.dove', 'bird.myna', 'bird.bulbul', 'bird.sparrow', 'bird.spotted', 'bird.rooster', 'bird.dove', 'bird.sparrow'][k % 10],
+      d = smear(wild[kind].make(sr, r), sr, r, kind === 'bird.rooster' ? 1 : far), a = mix(1, 0.18, far) * (kind === 'bird.rooster' ? 0.5 : 1);
+    level(d);
+    for (let t = r() * 8, end = t + 19 - d.length / sr; t < end; t += d.length / sr + r.to(1, kind === 'bird.rooster' ? 13 : 5)) put(d, t, a * r.to(0.6, 1));
+  }) },
+  // tree crickets and bush crickets in the wet dark under the leaves: thin steady threads, each at its own height, that swell and stop
+  'insect.forest': { loop: true, level: -44, make: (sr, r) => round(sr, 13, 14, (k, put) => {
+    // no wing is a tuning fork: the pitch trembles, and half of them are more rasp than tone
+    const f = r.pick([r.to(3000, 4200), r.to(4600, 6200), r.to(6300, 8600)]), beat = r.to(34, 88), slowly = r.to(0.35, 1.1), d = r.to(4, 10), p = r() * 9, deep = r.is(0.5) ? 0.9 : 0.4, rasp = r.to(0.5, 1),
+      e = (t) => ss(0, 1.3, t) * ss(d, d - 1.1, t) * (0.25 + 0.75 * (0.5 + 0.5 * sin(TAU * beat * t)) ** 2) * (1 - deep * ss(-0.2, 0.6, sin(TAU * slowly * t + p))),
+      w = shape(filter(filter(white(d * sr, r), sr, 'band', f, mix(26, 9, rasp)), sr, 'band', f * 1.03, 6), e, sr);
+    if (rasp < 0.75) add(w, harmonics(d, sr, (t) => f * (1 + 0.004 * sin(TAU * 0.4 * t + p) + 0.006 * sin(TAU * 7.3 * t)), [1, 0.08], e), 0, 0.07);
+    put(w, r() * 13, (r.to(0.2, 1) * 3600) / f);
+  }) },
   // field crickets: three or four quick pulses to a chirp, each singer at its own pitch and pace; and the steady trill of the small ones
-  cricket: { loop: true, level: -38, make: (sr, r) => round(sr, 11, 11, (k, put) => {
+  cricket: { loop: true, level: -41, make: (sr, r) => round(sr, 11, 17, (k, put) => {
     if (k % 4 === 3) {
       const f = r.to(5600, 7100), q = Math.round(11 * r.to(34, 52)), n = floor(sr * 0.012), g = r.to(0.02, 0.05), p = new Float32Array(n);
       for (let i = 0; i < n; i++) p[i] = sin((PI * i) / n) * sin((TAU * f * i) / sr);
@@ -289,9 +340,14 @@ export const wild = {
       return;
     }
     const f = r.to(4100, 5200), times = Math.round(11 * r.to(1.5, 2.9)), gap = 11 / times, n = floor(r.to(0.014, 0.019) * sr),
-      m = r.int(3, 4), a = r() ** 1.4 * 0.8 + 0.12, off = r() * gap, p = new Float32Array(n);
+      m = r.int(2, 5), a = r() * 0.55 + 0.16, off = r() * gap, p = new Float32Array(n),
+      // no metronome: each hurries and tires in its own time, and now and then falls silent for a while
+      w = r.int(1, 3), at = r() * 6, late = r.to(0.12, 0.35) * gap * 2, hush = r() * 11, still = r.to(0.4, 2.2);
     for (let i = 0; i < n; i++) p[i] = sin((PI * i) / n) ** 1.3 * sin(TAU * f * (i / sr) * (1 - 0.0012 * (i / n)));
-    for (let j = 0; j < times; j++) if (!r.is(0.07)) for (let q = 0; q < m; q++) put(p, off + j * gap + (q * n * 1.75) / sr, a * (0.8 + 0.1 * q));
+    for (let j = 0; j < times; j++) {
+      const t = (off + j * gap + late * sin((TAU * w * j) / times + at) + r.to(-0.02, 0.02) + 11) % 11;
+      if (!r.is(0.09) && abs(((t - hush + 16.5) % 11) - 5.5) > still / 2) for (let q = 0; q < m; q++) put(p, t + (q * n * 1.75) / sr, a * (0.75 + 0.08 * q + 0.15 * sin((TAU * 2 * j) / times + at)));
+    }
   }) },
   // after the rain: the painted bullfrog's long hollow moan, one answering another
   'frog.bull': { loop: true, level: -32, make: (sr, r) => round(sr, 13, 9, (k, put) => {
