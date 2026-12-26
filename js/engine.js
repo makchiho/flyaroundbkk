@@ -59,6 +59,7 @@ export const G = {
   uBias: v(new V3()),
   uPx3: v(new V3()),
   uCloud: v(new V4(0.6, 0, 0, 0)), // cloud shade: cover threshold, drift east and south (km), strength
+  uGrade: v(0), // height of the ground round about, above which the glow of a town fades
   tLoc: v(null), // the light of signs, shops and avenues on their surroundings: four maps on one sheet (js/lightmap.js)
   uLocA: v(Array.from({ length: 4 }, () => new V4(1e6, 0, 1, 1))),
   uLocB: v(Array.from({ length: 4 }, () => new V4())),
@@ -1978,6 +1979,7 @@ export function frame(dt, focus, dist) {
   renderer.info.reset();
   stats?.tick();
   high = e.y - land.at(e.x, e.z);
+  if (land.on) U.uGrade.value = land.at(focus.x, focus.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
       { x: west, y: south, nx, ny } = CITY.grid,
