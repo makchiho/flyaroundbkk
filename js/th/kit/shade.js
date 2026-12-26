@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-export const CHUNKS = 64;
+export const CHUNKS = 128;
 const v = (value) => ({ value });
 // ---- what all places share ----
 const small = WIN || matchMedia('(pointer:coarse)').matches;
