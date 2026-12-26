@@ -62,6 +62,17 @@ function knot(line, i) {
 }
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
+  const bare = line.hand.bare;
+  if (bare && s > bare - 100) {
+    // flush with the ground that others have laid there
+    line.course.at(s, P);
+    const low = land.at(P[0] - O.x, -P[1] - O.z) + line.hand.low,
+      t = Math.min(1, (s - bare + 100) / 100);
+    return t < 1 ? low * t + (1 - t) * usual(line, s) : low;
+  }
+  return usual(line, s);
+}
+function usual(line, s) {
   const c = line.course;
   if (c.h) return c.at(s, P)[4];
   const x = Math.max(0, Math.min(line.len, s)) / KNOT,
@@ -144,7 +155,7 @@ function lay(E0, N0) {
       if (q.E === undefined) continue;
       const d = Math.hypot(q.E - E0, q.N - N0),
         key = `${l.id} st ${q.i}`;
-      if (d > r * 1.1) continue;
+      if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
       keep.add(key);
       if (d < r * 0.95 && !wanted.has(key) && owns(l, q.s) && !(old(q.E, q.N) && carried(l, q.s) === 'deck'))
         list.push([d - 100, key, l, null, q]);
@@ -178,7 +189,6 @@ async function lay1(key, l, i) {
     E.shadowsDirty();
   });
 }
-const STYLE = { หัวหิน: 'seaside' };
 async function put(key, l, q) {
   const Q = [0, 0, 0, 0, 0],
     c = l.course;
@@ -204,7 +214,7 @@ async function put(key, l, q) {
       uv: board(q.th, q.en, 'old'),
       apart: l.apart(q.s),
       high: carried(l, q.s) === 'deck',
-      style: STYLE[q.th],
+      plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
       bends,
     },

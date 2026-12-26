@@ -35,13 +35,15 @@ export function stretch(line, a, b, top, ground) {
       return [Q[0] - Q[3] * left - E0, top(s) + up - h0, -(Q[1] + Q[2] * left - N0)];
     };
   // stops: finer where the line bends or the tracks part
-  const cuts = [a];
+  const cuts = [a],
+    bare = line.hand?.bare ?? 1e9;
   while (cuts[cuts.length - 1] < b - 0.01) {
     const s = cuts[cuts.length - 1],
       R = Math.abs(c.bend(s + 5)),
       parting = Math.abs(line.apart(s + 10) - line.apart(s)) > 0.01;
     let e = Math.min(b, s + (R < 600 ? 7 : R < 2500 || parting ? 10 : 20));
     for (const [p, q, l] of line.bridge) if (l > 0) for (const x of [p, q]) if (x > s + 0.3 && x < e) e = x;
+    if (bare > s + 0.3 && bare < e) e = bare;
     cuts.push(e);
   }
   for (let i = 0; i + 1 < cuts.length; i++) {
@@ -59,7 +61,9 @@ export function stretch(line, a, b, top, ground) {
         R1 = at(s1, B[2] ?? B[0], B[1]);
       S.face([R, R1, L1, L], [[s0, w ? w : B[0]], [s1, w ? w : B[2] ?? B[0]], [s1, w ? -w : A[2] ?? A[0]], [s0, w ? -w : A[0]]]); // prettier-ignore
     };
-    if (how === 'bank' || how === 'tunnel') {
+    if (s0 >= bare - 0.1) {
+      // the ground is laid flush with the rails by somebody else
+    } else if (how === 'bank' || how === 'tunnel') {
       const p = (o, up) => [
         [d0 + o, up, d1 + o],
         [-d0 - o, up, -d1 - o],
@@ -126,7 +130,7 @@ export function stretch(line, a, b, top, ground) {
       for (const k of tracks) strip([k * d0 + 1.75, -0.15, k * d1 + 1.75], [k * d0 + 0.75, -0.15, k * d1 + 0.75]);
     }
   }
-  for (let s = Math.ceil(a / TIE) * TIE; s < b; s += TIE) {
+  for (let s = Math.ceil(a / TIE) * TIE; s < Math.min(b, bare); s += TIE) {
     const d = line.apart(s);
     c.at(s, Q);
     for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {
@@ -193,7 +197,11 @@ function columns(line, a, b, top, ground, S, at) {
       const s = p + (i + 0.5) * w;
       if (s < a || s >= b) continue;
       const d = line.apart(s);
-      here(s, () => (truss ? trussSpan(S, w - 0.5, d + 2.45, arched ? { high: 4.7, curved: i === n >> 1 ? 0 : 1.5, colour: 0x2b2d2e } : {}) : girders(S, w - 0.3, d)));
+      here(s, () =>
+        truss
+          ? trussSpan(S, w - 0.5, d + 2.45, arched ? { high: 4.7, curved: i === n >> 1 ? 0 : 1.5, colour: 0x2b2d2e } : {})
+          : girders(S, w - 0.3, d),
+      );
     }
   }
   for (const [p, q] of line.trestles || []) {

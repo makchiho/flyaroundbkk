@@ -677,7 +677,8 @@ function engine(lod, text, old = false) {
   const E = [[1.4, top - 0.45], [1.3, top - 0.16], [1.02, top - 0.03], [0, top + 0.03]]; // prettier-ignore
   const Rr = arch(E);
   b.ink(K.paint, 0xffffff, { slot: 2 }).loft([Rr.map(([z, y]) => [-body, y, z]), Rr.map(([z, y]) => [body, y, z])], {
-    closed: false, flip: true,
+    closed: false,
+    flip: true,
   });
   for (const s of [1, -1]) {
     // the nose: rings from the hull to the front

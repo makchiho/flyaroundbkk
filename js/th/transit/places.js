@@ -409,6 +409,8 @@ export function station(o, text) {
   platform(m, half, wide, y);
   const two = d > 1 && rank <= 4;
   if (two) platform(-m, half, rank <= 2 ? 5 : 3, y);
+  S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
+  if (o.plain) return S;
   const old = o.style === 'seaside' ? pavilion : rank <= 2 ? town : timber,
     set = o.seed ?? 0,
     colours =
@@ -439,7 +441,6 @@ export function station(o, text) {
     for (const x of [-40, -27, 26, 39])
       here(x, m, () => (bench(S, 0, back - 0.6, y, -1), pots(S, 1.8, back - 0.3, y, 4), pots(S, -3.9, back - 0.3, y, 3)));
   if (rank === 3 || rank === 2) here(-half * 0.8, m, () => tank(S, 0, wide + 4));
-  S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
   return S;
 }
 function shelter(S, y, colour, z = 2.6) {

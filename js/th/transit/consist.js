@@ -6,10 +6,13 @@ const num = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const cache = new Map();
 /** -> { cars: [{ name, livery, turned, seed, at }], len }: at: metres of the car's middle ahead of the middle of the train */
 export function consist(line, kind, no, way) {
+  // a train that turns back at the end of its line stays the same train
+  const back = line.plan?.back;
+  if (back) no = ((no % back) + back) % back;
   const key = line.id + no + (way > 0 ? '+' : '-');
   let c = cache.get(key);
   if (c) return c;
-  const r = (i) => dice(num(line.id), no, way + 1, i),
+  const r = (i) => dice(num(line.id), no, back ? 1 : way + 1, i),
     list = [],
     put = (name, livery, turned = false, n = 1) => {
       for (let i = 0; i < n; i++) list.push({ name, livery, turned: turned === 'any' ? r(40 + list.length) < 0.5 : turned });
@@ -65,7 +68,7 @@ export function consist(line, kind, no, way) {
   list.forEach((q, i) => {
     const p = CARS[q.name].pitch / 2;
     q.at = at - p;
-    q.seed = r(200 + i);
+    q.seed = r(200 + (back && way < 0 ? list.length - 1 - i : i));
     at -= 2 * p;
   });
   if (cache.size > 400) cache.clear();
