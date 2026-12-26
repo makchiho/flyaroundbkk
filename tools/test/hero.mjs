@@ -9,6 +9,7 @@ import { make } from '../../js/play/hero/build.js';
 import { form } from '../../js/play/hero/form.js';
 import { qinv, turn } from '../../js/play/hero/maths.js';
 import * as wardrobe from '../../js/play/hero/wardrobe.js';
+import { SPECS } from '../../js/play/vehicles-specs.js';
 import { packPose, unpackPose } from '../../js/play/hero/wire.js';
 
 const dt = 1 / 60,
@@ -161,6 +162,45 @@ const bad = [
 ];
 bad.slice(0, 60).forEach((b) => console.log('  ' + b));
 if (report) console.log(through, beyond);
+// ---- hands: closed round the wheel or the bar of everything there is to drive, straight ahead and turned as far as it goes ----
+{
+  let worst = [0, ''];
+  const TUBE = [0.102, 0.03]; // where the tube runs through the hand, see clasp() in limbs.js
+  for (const [id, V] of Object.entries(SPECS)) {
+    if (!V.bars || !V.seats?.[0]) continue;
+    for (const who of people)
+      for (const part of [-1, 0, 1]) {
+        const { at, w, tilt, r: R } = V.bars,
+          grips = [-1, 1].map((e) => {
+            if (!R) return [at[0] - e * w * Math.sin(part * V.lock), at[1], at[2] + e * w * Math.cos(part * V.lock)];
+            const a = (e < 0 ? Math.PI - 0.38 : 0.38) - part * 1.1;
+            return [at[0] + Math.sin(tilt) * Math.sin(a) * R, at[1] + Math.cos(tilt) * Math.sin(a) * R, at[2] + Math.cos(a) * R];
+          }),
+          gripDir = grips.map((g, n) => {
+            if (!R) return grips[1 - n].map((q, i) => (q - g[i]) / (2 * w));
+            const a = (n ? 0.38 : Math.PI - 0.38) - part * 1.1,
+              e = n ? 1 : -1;
+            return [e * Math.sin(tilt) * Math.cos(a), e * Math.cos(tilt) * Math.cos(a), -e * Math.sin(a)];
+          }),
+          ride = { S: V, speed: 0, g: [0, 0, 0], look: [0, 0], grips, gripDir },
+          m = run(
+            who,
+            1.5,
+            () => ({ mode: 'ride', ride, seat: V.seats[0], driver: true, k: 1, enter: 0 }),
+            () => {},
+          );
+        'LR'.split('').forEach((s, n) => {
+          const h = m.c.of(m.pose, 'hand' + s),
+            hip = V.seats[0].hip,
+            g = [-(grips[n][2] - hip[2]), grips[n][1] - hip[1] + who.at[0][1], grips[n][0] - hip[0]],
+            off = Math.abs(Math.hypot(...g.map((q, i) => q - h.p[i])) - Math.hypot(...TUBE));
+          if (off > worst[0]) worst = [off, `${who.name}, ${id}, ${s} hand, turned ${part}`];
+        });
+      }
+  }
+  console.log(`hands: at most ${(worst[0] * 1000).toFixed(0)} mm off what they hold (${worst[1]})`);
+  if (worst[0] > 0.02) bad.push('a hand holds nothing: ' + worst[1]);
+}
 console.log(`joints and arms: ${Object.keys(states).length} ways of moving, ${bad.length} faults`);
 
 // ---- packing ----

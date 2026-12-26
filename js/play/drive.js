@@ -431,46 +431,57 @@ function lamps(dt, i, v) {
 }
 // ---- where hands and feet are ----
 const HAND = { l: PI, r: 0 };
-function hands(dt, v) {
-  const { S, rig, car } = on,
-    r = play.ride,
-    lock = S.lock || 0.6;
-  on.bars = S.bars?.r ? (rig.steer / lock) * (S.kind === 'bus' ? 9 : S.water ? 5 : 7.4) : S.water ? rig.steer * 0.5 : rig.steer;
-  on.tail = S.water ? -rig.steer * (S.shaft?.swing ? S.shaft.swing * 0.62 : 0.5) : undefined;
-  if (S.bars?.r) {
-    // the hands go round with the wheel for a quarter turn, then reach over
-    const { at, tilt, r: R } = S.bars,
-      up = [sin(tilt), cos(tilt), 0];
-    for (const [k, base, n] of [
-      ['l', PI - 0.18, 0],
-      ['r', 0.18, 1],
-    ]) {
-      const a = on.bars,
-        most = 1.25,
-        held = a - 2 * most * Math.round(a / (2 * most)),
-        aim = base - held * 0.9;
-      HAND[k] += (aim - HAND[k]) * min(1, dt * 13);
-      const c = cos(HAND[k]),
-        s = sin(HAND[k]),
-        g = r.grips[n],
-        d = r.gripDir[n],
-        to = n ? 1 : -1;
-      g[0] = at[0] + up[0] * s * R;
-      g[1] = at[1] + up[1] * s * R;
-      g[2] = at[2] + c * R;
-      d[0] = to * up[0] * c;
-      d[1] = to * up[1] * c;
-      d[2] = -to * s;
-    }
-  } else if (S.tiller) {
+/** hands on what turns with the fork: only right once the vehicle stands as it will be seen in this picture */
+function holds() {
+  const { S, car } = on,
+    r = play.ride;
+  if (S.tiller) {
     for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = [0.95, 0.05, 0]));
-  } else if (S.bars) {
+  } else if (S.bars && !S.bars.r) {
     const { at, w } = S.bars;
     for (const n of [0, 1]) {
       const z = n ? w : -w;
       car.bar([at[0], at[1], z], r.grips[n]);
       const q = car.bar([at[0], at[1], z * 0.8], [0, 0, 0]);
       r.gripDir[n] = q.map((e, k) => (e - r.grips[n][k]) / (w * 0.2));
+    }
+  }
+}
+function hands(dt, v) {
+  const { S, rig } = on,
+    r = play.ride,
+    lock = S.lock || 0.6;
+  on.bars = S.bars?.r ? (rig.steer / lock) * (S.kind === 'bus' ? 9 : S.water ? 5 : 7.4) : S.water ? rig.steer * 0.5 : rig.steer;
+  on.tail = S.water ? -rig.steer * (S.shaft?.swing ? S.shaft.swing * 0.62 : 0.5) : undefined;
+  if (S.bars?.r) {
+    // at ten to two; the hands go round with the wheel, then one after the other lets go, crosses over and takes it again
+    const { at, tilt, r: R } = S.bars,
+      up = [sin(tilt), cos(tilt), 0],
+      a = on.bars;
+    for (const [k, base, n] of [
+      ['l', PI - 0.38, 0],
+      ['r', 0.38, 1],
+    ]) {
+      const span = 2.5, // how far it goes with it from one hold to the next
+        held = a - span * Math.round((a + (n ? 0.45 : -0.45)) / span),
+        aim = base - held,
+        to = n ? 1 : -1;
+      // held fast it turns with the wheel, whatever the frame rate
+      const off = HAND[k] + held - base,
+        left = off * max(0, 1 - dt * 11);
+      HAND[k] = aim + left;
+      const c = cos(HAND[k]),
+        s = sin(HAND[k]),
+        g = r.grips[n],
+        d = r.gripDir[n],
+        free = ss(0.05, 0.6, abs(left));
+      r.free[n] = free;
+      g[0] = at[0] + up[0] * s * R - cos(tilt) * 0.05 * free;
+      g[1] = at[1] + up[1] * s * R + sin(tilt) * 0.05 * free;
+      g[2] = at[2] + c * R;
+      d[0] = to * up[0] * c;
+      d[1] = to * up[1] * c;
+      d[2] = -to * s;
     }
   }
   // feet
@@ -518,6 +529,7 @@ const ride = () => {
     seat: S.seats[0],
     seats: S.seats,
     grips: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
+    free: [0, 0], // how far each hand has let go
     gripDir: [[0, 1, 0], [0, 1, 0]], // prettier-ignore
     pedals: [[0, 0, 0], [0, 0, 0]], // prettier-ignore
     look: [0, 0],
@@ -581,6 +593,7 @@ function pose(dt, v, fast) {
   Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
+  holds();
   E.ride.on = true;
   E.ride.matrix.copy(r.matrix);
   // lamps, pools of light and shadow come with those of the traffic

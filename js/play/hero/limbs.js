@@ -138,6 +138,36 @@ export function grip(pose, s, c, { spread = 0, oppose = 0.3, w = 1 } = {}) {
     }
   });
 }
+/**
+ * A hand closed round a tube of 16 mm: a steering wheel, a handlebar, a rail. Worked out from the lengths of the fingers, so that every joint
+ * lies on it and the thumb comes over the other side. TUBE: where its middle runs through the hand (towards the fingers, out of the palm,
+ * leaning towards the fingertips on the side of the thumb), in the hand's axes; see clasped() for the wrist
+ */
+const CLASP = [[0.2, 1.2, 0.5], [0.4, 1.4, 0.7], [0.2, 1.3, 0.5], [0, 0.6, 0.8]], // prettier-ignore
+  TUBE = [0.102, 0.03, 0.12],
+  THUMB = [
+    qmul(qmul(spin(HANDS.a, -0.256), spin(HANDS.b, 0.014)), spin(HANDS.c, -0.86)),
+    spin(unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 + HANDS.c[k] * 0.35)), 0.78),
+    [0, 0, 0, 1],
+  ];
+export function clasp(pose, s, w = 1) {
+  FINGER.forEach((f, i) => {
+    for (let j = 0; j < 3; j++) {
+      const q = sided(s, i ? spin(across, CLASP[i - 1][j]) : THUMB[j]),
+        n = f + j + s;
+      set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
+    }
+  });
+}
+/** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points. -> { wrist, palm, along } */
+export function clasped(s, at, dir, ahead) {
+  const e = s === 'L' ? 1 : -1,
+    A = square(ahead, dir),
+    N = cross(A, dir).map((o) => o * e),
+    l = Math.hypot(1, TUBE[2]),
+    along = [0, 1, 2].map((k) => (A[k] + dir[k] * TUBE[2]) / l);
+  return { wrist: at.map((o, k) => o - along[k] * TUBE[0] - N[k] * TUBE[1]), palm: N, along };
+}
 /** turns a bone in its parent's frame on top of what it does already */
 export const add_ = (pose, n, axis, angle) => set(pose, n, qmul(get(pose, n), spin(axis, angle)));
 /** What joints can do, for the test and for poses that come from outside: name -> greatest angle from rest */
