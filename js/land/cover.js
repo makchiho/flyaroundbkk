@@ -1,0 +1,71 @@
+// The colours and kinds of the ground round the eye: five windows (js/land/windows.js) in one stack of pictures, tCover. Layer 0 says what
+// lies there, metre by metre: kind, stage of the field, distance to its edge, direction of its rows. Layers 1 to 4 are the satellite's
+// picture, each four times as wide as the one before, with the kind of ground in the alpha.
+import { O } from './frame.js';
+import { WEST, SOUTH } from './height.js';
+import { Window } from './windows.js';
+import { cover as kinds, four } from './index.js';
+export const TEXELS = [1.220703125, 2.44140625, 9.765625, 39.0625, 156.25];
+export let size = 2048;
+export let layers = [];
+export function open(n) {
+  size = n;
+  layers = TEXELS.map((step, l) => Object.assign(new Window(n, step, l ? 128 : 64), { l, texel: step }));
+  Object.assign(kinds, new Window(n, TEXELS[0], 64), { a: new Uint8Array(n * n) });
+  for (let l = 0; l < 5; l++) uniforms.uCover_.value[l].z = 1 / (n * TEXELS[l]);
+  uniforms.uCoverN.value = n;
+}
+export const uniforms = {
+  tCover_: { value: null },
+  uCover_: { value: TEXELS.map(() => four()) }, // as uLand, but 1 / width of the window
+  uCoverN: { value: size },
+};
+export function place() {
+  for (const w of layers) {
+    const u = uniforms.uCover_.value[w.l],
+      i = Math.floor(w.i0 / size) * size,
+      j = Math.floor(w.j0 / size) * size;
+    u.x = WEST + i * w.step - O.x;
+    u.y = -(SOUTH + j * w.step) - O.z;
+    u.w = w.reach;
+  }
+}
+// groundInfo: kind (0 to 31), stage or number, metres to the edge of the field, direction of the rows in radians; kind -1 out of reach
+// groundTint: linear colour of the ground as seen from above, for dots px metres wide, and in w the kind (the nearest dot's)
+export const COVER_GLSL = `
+precision highp sampler2DArray;
+uniform sampler2DArray tCover_;
+uniform vec4 uCover_[5];
+uniform float uCoverN;
+vec2 coverUv(int l, vec2 xz) { return vec2(xz.x - uCover_[l].x, uCover_[l].y - xz.y) * uCover_[l].z; }
+vec4 groundInfo(vec2 xz) {
+  vec2 q = abs(xz - uLandC);
+  if (max(q.x, q.y) > uCover_[0].w) return vec4(-1., 0., 8., 0.);
+  vec2 u = coverUv(0, xz);
+  vec4 a = textureLod(tCover_, vec3(u, 0.), 0.), b = texelFetch(tCover_, ivec3(ivec2(floor(fract(u) * uCoverN)), 0), 0);
+  return vec4(floor(b.r * 255. + .5), b.g, (abs(a.b - b.b) < .12 ? a.b : b.b) * 8., b.a * 3.14159265);
+}
+vec4 tintL(int l, vec2 xz) { return textureLod(tCover_, vec3(coverUv(l, xz), float(l)), 0.); }
+vec3 groundTint(vec2 xz, float px) {
+  vec2 q = abs(xz - uLandC);
+  float d = max(q.x, q.y);
+  int l = 1;
+  if (d > uCover_[1].w || px > 5.) l = 2;
+  if (d > uCover_[2].w || px > 20.) l = 3;
+  if (d > uCover_[3].w || px > 80.) l = 4;
+  vec3 c = tintL(l, xz).rgb;
+  if (l < 4) {
+    float t = l == 1 ? 2.44 : l == 2 ? 9.77 : 39.1;
+    float k = max(clamp((d / max(uCover_[l].w, 1.) - .75) * 4., 0., 1.), clamp((px / t - 1.) , 0., 1.));
+    if (k > 0.) c = mix(c, tintL(l + 1, xz).rgb, k);
+  }
+  return pow(c, vec3(2.2));
+}
+// the kind of ground from the coloured layers, for places beyond groundInfo
+float groundKind(vec2 xz) {
+  vec2 q = abs(xz - uLandC);
+  float d = max(q.x, q.y);
+  int l = d < uCover_[1].w ? 1 : d < uCover_[2].w ? 2 : d < uCover_[3].w ? 3 : 4;
+  return floor(texelFetch(tCover_, ivec3(ivec2(floor(fract(coverUv(l, xz)) * uCoverN)), l), 0).a * 255. + .5);
+}
+`;

@@ -1,0 +1,188 @@
+// Keeps the windows round the eye filled: asks the workers for what is missing, a piece at a time, and passes the answers on to the graphics card
+// and to land.at(), a few a frame.
+import * as THREE from 'three';
+import { toCountry } from './frame.js';
+import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
+import * as cover from './cover.js';
+import * as height from './height.js';
+let gl,
+  renderer,
+  tLand,
+  tCover,
+  hands = [],
+  number = 0;
+const waiting = new Map(), // number of a question -> what to do with the answer
+  answers = [];
+export const stat = { asked: 0, came: 0, bytes: 0 };
+function hand(name) {
+  const w = new Worker(
+    new URL(
+      'js/land/worker.js' + location.search.replace(/^\?.*\bmade\b.*/, '?made').replace(/^\?(?!made).*/, ''),
+      document.baseURI,
+    ),
+    {
+      type: 'module',
+      name,
+    },
+  );
+  w.onmessage = (e) => {
+    w.busy--;
+    answers.push(e.data);
+  };
+  w.onerror = (e) => console.error('land worker', e.message);
+  w.busy = 0;
+  return w;
+}
+const ask = (w, msg, then) => {
+  const id = ++number;
+  w.busy++;
+  stat.asked++;
+  waiting.set(id, then);
+  w.postMessage({ id, ...msg });
+};
+export function open(r, phone, lite) {
+  renderer = r;
+  gl = r.getContext();
+  height.rough();
+  const small = phone || lite ? 1024 : 2048;
+  cover.open(small);
+  // the tables are made empty and written piece by piece
+  const make = (t) => {
+    t.source.dataReady = false;
+    t.needsUpdate = true;
+    t.generateMipmaps = false;
+    r.initTexture(t);
+    return t;
+  };
+  tLand = new THREE.DataTexture(null, N * 3, N * 2, THREE.RGFormat, THREE.FloatType);
+  tLand.internalFormat = 'RG32F';
+  make(tLand);
+  tCover = new THREE.DataArrayTexture(null, small, small, 5);
+  tCover.wrapS = tCover.wrapT = THREE.RepeatWrapping;
+  tCover.minFilter = tCover.magFilter = THREE.LinearFilter;
+  make(tCover);
+  uniforms.tLand.value = tLand;
+  cover.uniforms.tCover_.value = tCover;
+  hands = [hand('land heights'), phone ? null : hand('land colours')];
+  hands[1] ??= hands[0];
+}
+// writes part of a piece, `wide` x `high` places in all, into a table on the card
+function write(tex, kind, x, y, layer, w, h, data, [, , wide, high], sx, sy, format, type) {
+  renderer.state.activeTexture(gl.TEXTURE0);
+  renderer.state.bindTexture(kind, renderer.properties.get(tex).__webglTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH, wide);
+  gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, sx);
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, sy);
+  gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, kind === gl.TEXTURE_2D ? 0 : high);
+  if (kind === gl.TEXTURE_2D) gl.texSubImage2D(kind, 0, x, y, w, h, format, type, data);
+  else gl.texSubImage3D(kind, 0, x, y, layer, w, h, 1, format, type, data);
+  gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+  gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+  gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+  stat.bytes += data.byteLength;
+}
+function takeHeights(w, q, o) {
+  if (!w.got(q)) return;
+  const wide = q.r[2],
+    a = o.a;
+  w.parts(q.r, (c, r, ww, hh, x, y) => {
+    for (let j = 0; j < hh; j++) {
+      const s = ((y + j) * wide + x) * 2;
+      w.a.set(a.subarray(s, s + ww * 2), ((r + j) * N + c) * 2);
+    }
+    // lowest and highest of the squares this has touched
+    for (let v = r >> 4; v <= (r + hh - 1) >> 4; v++)
+      for (let u = c >> 4; u <= (c + ww - 1) >> 4; u++) {
+        let lo = 1e9,
+          hi = -1e9;
+        for (let j = v * 16; j < v * 16 + 16; j++)
+          for (let i = u * 16; i < u * 16 + 16; i++) {
+            const h = w.a[(j * N + i) * 2],
+              s = w.a[(j * N + i) * 2 + 1];
+            if (h < lo) lo = h;
+            if (h > hi) hi = h;
+            if (s > hi) hi = s;
+          }
+        w.low[v * 32 + u] = lo;
+        w.high[v * 32 + u] = hi;
+      }
+    write(tLand, gl.TEXTURE_2D, (w.l % 3) * N + c, Math.floor(w.l / 3) * N + r, 0, ww, hh, a, q.r, x, y, gl.RG, gl.FLOAT);
+  });
+  w.fresh = true;
+}
+function takeCover(w, q, o) {
+  if (!w.got(q)) return;
+  const wide = q.r[2],
+    n = cover.size;
+  w.parts(q.r, (c, r, ww, hh, x, y) => {
+    if (o.kinds)
+      for (let j = 0; j < hh; j++) kinds.a.set(o.kinds.subarray((y + j) * wide + x, (y + j) * wide + x + ww), (r + j) * n + c);
+    write(tCover, gl.TEXTURE_2D_ARRAY, c, r, w.l, ww, hh, o.c, q.r, x, y, gl.RGBA, gl.UNSIGNED_BYTE);
+  });
+  if (o.kinds) for (const k of ['i0', 'i1', 'j0', 'j1']) kinds[k] = w[k];
+}
+const lights = new Set();
+// the surveyed heights of the tiles within twenty kilometres
+function further(E, N_) {
+  const [a, b] = height.tileOf(E - 19000, N_ - 19000),
+    [c, d] = height.tileOf(E + 19000, N_ + 19000);
+  for (let B = b; B <= d; B++)
+    for (let A = a; A <= c; A++) {
+      const k = A + '_' + B;
+      if (lights.has(k)) continue;
+      lights.add(k);
+      const e = height.WEST + A * height.SIDE,
+        n = height.SOUTH + B * height.SIDE;
+      ask(hands[0], { do: 'light', A, B }, (o) => o.came && levels[3].spoil(e, n, e + height.SIDE, n + height.SIDE));
+      return;
+    }
+}
+let steady = 0;
+/** Once a frame. up: metres of the eye above the ground. now: a still, which wants all there is at once */
+export function stream(eye, up, dt, now) {
+  const [E, N_] = toCountry(eye.x, eye.z);
+  C.E = E;
+  C.N = N_;
+  const t = performance.now();
+  while (answers.length && (now || performance.now() - t < 2)) {
+    const o = answers.shift(),
+      f = waiting.get(o.id);
+    waiting.delete(o.id);
+    stat.came++;
+    if (o.err) {
+      console.error('land', o.err);
+      f(null);
+    } else f(o);
+  }
+  for (const w of levels) w.look(E, N_);
+  for (const w of cover.layers) w.look(E, N_);
+  // what is furthest behind comes first, the wide windows before the fine ones
+  const list = [];
+  for (const w of levels) if (w.l > 0 || up < 700) list.push([w.inside() / (w.n * w.step * 0.5) + (4 - w.l) * 0.02, w, 0]);
+  for (const w of cover.layers)
+    if (w.l > 0 || up < 500) list.push([w.inside() / (w.n * w.step * 0.5) + 0.05 + (4 - w.l) * 0.03 + (w.l ? 0 : 0.1), w, 1]);
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, w, k] of list) {
+    const h = hands[k];
+    if (h.busy >= (hands[0] === hands[1] ? 3 : 2)) continue;
+    const q = w.next();
+    if (!q) continue;
+    if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.got(q)));
+    else ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, r: q.r }, (o) => (o ? takeCover(w, q, o) : w.got(q)));
+  }
+  if (levels[2].reach > 0 && hands[0].busy < 2) further(E, N_);
+  // what has newly come into reach is let in by and by
+  steady = 0;
+  for (const w of [...levels, ...cover.layers]) {
+    const r = Math.max(0, w.inside() - w.step * 2);
+    w.reach = now || !dt ? r : r < w.reach ? r : Math.min(r, w.reach + r * dt * 1.6 + w.step);
+    steady += w.reach < r;
+  }
+  place();
+  cover.place();
+}
+export const busy = () => waiting.size > 0 || answers.length > 0;
