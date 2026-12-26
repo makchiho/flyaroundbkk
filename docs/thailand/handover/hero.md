@@ -51,6 +51,8 @@ programs, also in the variant for Windows, and forbids derivatives in branches (
 Measured: pose 0.05 to 0.4 ms on the main thread; making a body 1.1 to 2 s in the worker; near 41,000 to 43,900 triangles for five outfits
 (counted again after the last merge: day 41,196, market 43,891), wanted 40,000. An umbrella adds about 1,500.
 
+Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in Yaowarat, full quality).
+
 ## Known faults, worst first
 1. **Cost** on a graphics card is unknown; 2 ms is a goal. 1,000 to 3,900 triangles too many: hair up to 8,000, hands up to 8,500 with bare arms.
 2. **Hair**: sideburns and the hair behind the ears end in blunt flat blades; tips of long hair are ragged from behind and it parts at the nape; no
