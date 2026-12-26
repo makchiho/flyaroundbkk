@@ -4,7 +4,7 @@ import { WAVE_FS } from '../shade/water.js';
 import { SEA_VS, SEA_FS } from '../shade/land-water.js';
 import { mirror } from '../shade/mirror.js';
 import { COMMON } from '../shade/common.js';
-import { PIER } from '../shade/lotus.js';
+import { BOATS, PIER } from '../shade/lotus.js';
 import { geo, O } from './frame.js';
 import { C } from './index.js';
 const v = (value) => ({ value }),
@@ -17,6 +17,7 @@ export const water = {
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
   uLotus: v(new THREE.Vector4()),
+  uLotusBoat: v(BOATS),
 };
 /** skins: two lists of squares with one material */
 export function init(ctx, skins) {

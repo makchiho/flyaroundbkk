@@ -5,7 +5,8 @@ import { sala } from '../kit/halls.js';
 import { jetty, boat } from '../kit/town.js';
 import { bench, lampPost, flag } from '../kit/parts.js';
 import { polygon } from '../kit/outline.js';
-import { WAY } from '../../shade/lotus.js';
+import { WAY, BOATS } from '../../shade/lotus.js';
+import { clock } from '../../play/online/clock.js';
 export { place } from './place.js';
 const { min, max, sin, cos, PI, hypot, floor, abs, round } = Math;
 const PINK = 0xf2549c, PALE = 0xfbb4d2, WOOD = 0x8a7258; // prettier-ignore
@@ -13,6 +14,7 @@ const LAND = 1.1, PLAZA = 1.5, DECK = 0.75; // prettier-ignore
 const LAMPS = [[-26, -74], [-16, -54], [-14, -32], [-3.5, -12], [24, -96], [-38, -80]]; // prettier-ignore
 // the short piers: x, z of the end on land, length, side
 const FINGERS = [[3, -22, 24, 1], [-3, -40, 24, 1], [-9, -58, 22, 1], [-20, -18, 20, -1], [-30, -38, 20, -1]]; // prettier-ignore
+const SPEED_OF = 2.1; // metres a second of the boats under way
 // the same number for the same place in every game
 const dice = (x, z, k = 0) => ((s) => s - floor(s))(sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453);
 export function build(P) {
@@ -36,19 +38,24 @@ export function build(P) {
   P.copies('lilies', { near: 32, close: 9, far: 150, solid: false }, raft, field());
   P.copies('egrets', { near: 45, close: 10, far: 260, solid: false }, egret, WAY.flatMap(([x, z], i) => (i % 2 ? [] : [[x + (i % 4 ? 9 : -9), 0.05, z + 5, i * 67, 1], [x + (i % 4 ? 12 : -13), 0.05, z - 3, i * 131, 0.9]]))); // prettier-ignore
   // ---- boats on their way: one ring, one behind the other, by the clock all players share ----
-  const ring = path(WAY);
-  for (let k = 0; k < 5; k++)
+  const ring = path(WAY); // prettier-ignore
+  const under = [0, 1, 2, 3, 4].map((k) => ({ k, x: 0, z: 0, a: 0 }));
+  const sail = (b) => {
+    [b.x, b.z, b.a] = ring.at((((clock.time() * SPEED_OF) / ring.length + b.k / 5) % 1) * ring.length);
+    return b;
+  };
+  for (const b of under)
     P.moves(
-      'boat under way ' + (k + 1),
+      'boat under way ' + (b.k + 1),
       { at: [WAY[0][0], 0, WAY[0][1]], far: 700 },
-      (g) => trip(g, k),
-      (o, t) => {
-        // prettier-ignore
-        const [x, z, a] = ring.at((((t * 2.1) / ring.length + k / 5) % 1) * ring.length), c = t % 1000; // prettier-ignore
-        o.position.set(x, 0.02 + 0.025 * sin(c * 1.1 + k * 2), z);
-        o.rotation.set(0.012 * sin(c * 0.9 + k), a, 0.018 * sin(c * 0.7 + k * 1.7));
+      (g) => trip(g, b.k),
+      (o) => {
+        const c = clock.time() % 1000, { x, z, a } = sail(b); // prettier-ignore
+        o.position.set(x, 0.02 + 0.025 * sin(c * 1.1 + b.k * 2), z);
+        o.rotation.set(0.012 * sin(c * 0.9 + b.k), a, 0.018 * sin(c * 0.7 + b.k * 1.7));
       },
     );
+  company(P, under, sail);
   life(P);
 }
 // a smooth ring through the points: at(metres) -> x, z, the way it looks
@@ -67,15 +74,15 @@ function path(W) {
   };
   return { length, L, at: (s) => { const [x, z] = pos(s), [p, q] = pos(s + 3), [u, v] = pos(s - 3); return [x, z, Math.atan2(p - u, q - v)]; } }; // prettier-ignore
 }
-// where the solid flowers stand: a grid 4.6 m wide, shaken; near the way all of it, further off less and less
+// where the solid flowers stand: a grid 2.7 m wide, shaken; near the way all of it, further off less and less
 function field() {
-  const M = path(WAY).L.filter((_, i) => i % 2 === 0), rows = [], d = 3.1; // prettier-ignore
-  for (let i = -68; i < 92; i++)
-    for (let j = -6; j < 220; j++) {
+  const M = path(WAY).L.filter((_, i) => i % 2 === 0), rows = [], d = 2.7; // prettier-ignore
+  for (let i = -78; i < 106; i++)
+    for (let j = -6; j < 252; j++) {
       const x = (i + dice(i, j) * 0.8) * d, z = (j + dice(i, j, 1) * 0.8) * d; // prettier-ignore
       let e = 1e9;
       for (const [a, b] of M) e = min(e, hypot(a - x, b - z));
-      if (e < 4.4 || e > 24 || (e > 8 && dice(i, j, 2) > 1.25 - e / 17)) continue;
+      if (e < 3.3 || e > 22 || (e > 8 && dice(i, j, 2) > 1.25 - e / 17)) continue;
       if (hypot(x - 6, (z - 2) * 0.8) < 38) continue; // open water round the piers, as in the shader
       if (dice(floor(i / 7), floor(j / 7), 3) < 0.1) continue; // a gap here and there
       rows.push([x, 0.03, z, dice(i, j, 4) * 360, 0.85 + 0.35 * dice(i, j, 5), [0xffffff, 0xffe6f0, 0xffd2e6][floor(dice(i, j, 6) * 3)]]); // prettier-ignore
@@ -138,28 +145,42 @@ function egret(g) {
   g.ink('plain', 0x2a2824).both((g) => g.tube([[0.03, 0, 0, 0.008], [0.03, 0.28, -0.02, 0.01]], 4)); // prettier-ignore
   g.ink('plain', 0xe0a020).tube([[0, 0.758, 0.18, 0.012], [0, 0.745, 0.29, 0.002]], 4); // prettier-ignore
 }
-// somebody who sits in the boat, in a life jacket; k picks the colours
-function guest(g, k) {
-  g.ink('cloth', [0x3a4a6a, 0x5a5048, 0x6a3a4a, 0x40584a][k % 4]).box(0, 0, 0.16, 0.34, 0.16, 0.44);
-  g.ink('cloth', [0xf07a1c, 0xe8502c][k & 1]).push().size(1, 1, 0.7).round([[0.17, 0.02], [0.2, 0.2], [0.21, 0.42], [0.12, 0.54], [0.06, 0.58]], 8).pop(); // prettier-ignore
-  g.ink('plain', [0x9a6a48, 0xc89a78, 0x7a5236][k % 3]).ball(0, 0.7, 0.01, 0.095, 0.12, 0.105, 8).both((g) => g.tube([[0.2, 0.46, 0, 0.045], [0.24, 0.26, 0.08, 0.04], [0.12, 0.2, 0.26, 0.032]], 5)); // prettier-ignore
-  if (k % 3 === 0) g.ink('bamboo', 0xd8bc80).push().move(0, 0.76, 0).round([[0.27, 0], [0.12, 0.1], [0, 0.17]], 10).round([[0, 0.16], [0.27, -0.005]], 10).pop(); // prettier-ignore
-  else g.ink('plain', [0x1c1612, 0x2a1e16][k & 1]).push().move(0, 0.71, -0.02).size(1, 1, 1.05).round([[0.1, 0], [0.108, 0.06], [0.07, 0.125], [0, 0.14]], 8).pop(); // prettier-ignore
-}
-// the boat of an outing: guests on the thwarts, one person at the engine
-function trip(g, k) {
-  boat(g, 9, { colour: [0xe0457a, 0x2a7ab0, 0xf0b030, 0x3a9a5a, 0xc8402c][k] });
-  for (let i = 0; i < 4; i++)
-    for (const s of [-1, 1])
-      if (dice(k, i, s) > 0.2) g.at(s * 0.27, 0.34, 1.4 - i * 0.92, (dice(k, i, s + 5) - 0.5) * 50, 0.95, (g) => guest(g, k * 5 + i * 2 + (s > 0 ? 1 : 0))); // prettier-ignore
-  g.at(0, 0.36, -3.1, 0, 1, (g) => guest(g, 3 * k + 6));
+// the boat of an outing
+const HULLS = [0xe0457a, 0x2a7ab0, 0xf0b030, 0x3a9a5a, 0xc8402c];
+const trip = (g, k) => boat(g, 9, { colour: HULLS[k] });
+// who sits in it: guests in life jackets on the thwarts, a boatman at the engine
+const THWARTS = [1.44, 0.36, -0.72, -1.8], STERN = -3.1; // prettier-ignore
+function company(P, under, sail) {
+  let folk = null;
+  if (typeof document !== 'undefined' && P.look) import('../market/folk.js').then((m) => (folk = m)).catch((e) => console.error('guests', e.message)); // prettier-ignore
+  const JACKET = [0xf0641c, 0xe8502c, 0xf07a1c].map((c) => ((c >> 16) & 255) + 256 * ((c >> 8) & 255) + 65536 * (c & 255));
+  const had = new Map();
+  const guest = (n) => {
+    if (!had.has(n)) {
+      const D = [...(folk.guest(n) ?? [])];
+      D[4] = JACKET[n % 3];
+      had.set(n, D);
+    }
+    return had.get(n);
+  };
+  P.tick((dt, eye) => {
+    for (const b of under) {
+      const { k, x, z, a } = sail(b), s = sin(a), c = cos(a), turn = (a * 180) / PI; // prettier-ignore
+      BOATS.set([x, z, s * SPEED_OF, c * SPEED_OF], k * 4);
+      if (!folk || hypot(x - eye.x, z - eye.z) > 240) continue;
+      THWARTS.forEach((l, i) => {
+        for (const e of [-1, 1]) {
+          const n = 300 + k * 10 + i * 2 + (e > 0 ? 1 : 0);
+          if (dice(k, i, e) > 0.22) folk.sit(P, x + s * l + c * e * 0.24, 0.21, z + c * l - s * e * 0.24, turn + (dice(k, i, e + 5) - 0.5) * 24, n, guest(n)); // prettier-ignore
+        }
+      });
+      folk.sit(P, x + s * STERN, 0.34, z + c * STERN, turn, 380 + k, folk.seller(380 + k));
+    }
+  });
 }
 // ------------------------------------------------------------ on land ----
 function* spit(P, g) {
   P.paving(g, [[-46, -76], [-14, -84], [16, -87], [36, -101], [28, -122], [-22, -103]], { mat: 'slabs', lift: 0.06, kerb: 0.12 }); // prettier-ignore
-  yield;
-  // grass over the trodden earth of the spit
-  P.paving(g, [[-13.5, -80], [-44, -72], [-9, 2], [4, -6]], { mat: 'lawn', lift: 0.02 }); // prettier-ignore
   yield;
   P.path(g, [[-24, -84], [-20, -58], [-10, -28], [-3, -3]], 4.6, { mat: 'bricks', smooth: 3, edge: 0.25 }); // prettier-ignore
   yield;

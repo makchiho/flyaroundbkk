@@ -8,8 +8,29 @@ export const WAY = TURNS.flatMap((b, i) => {
   const [a, c, d] = [-1, 1, 2].map((k) => TURNS[(i + k + TURNS.length) % TURNS.length]);
   return [b, [0, 1].map((j) => (9 * (b[j] + c[j]) - a[j] - d[j]) / 16)];
 });
+// the boats under way, set by js/th/lotus-lake every picture: x, z from the pier, the way they head times their metres a second
+export const BOATS = new Float32Array(5 * 4);
 const vec = ([x, z]) => `vec2(${x.toFixed(1)}, ${z.toFixed(1)})`;
 export const LOTUS_GLSL = `
+uniform vec4 uLotusBoat[5];
+// slope of the water behind the boats: a V of small waves, and what the screw has stirred up; z: how much
+vec3 lotusWake(vec2 p, float foot) {
+  vec3 o = vec3(0.);
+  for (int i = 0; i < 5; i++) {
+    vec2 q = p - uLotusBoat[i].xy, f = uLotusBoat[i].zw;
+    float v = length(f);
+    if (v < .1) continue;
+    f /= v;
+    float b = 4. - dot(q, f), side = dot(q, vec2(-f.y, f.x)), w = abs(side);
+    if (b < -.5 || b > 60. || w > b * .4 + 2.) continue;
+    float fade = smoothstep(60., 8., b) * smoothstep(-.5, 1.5, b), arm = (w - .32 * b - .1) / (.45 + .035 * b), lam = 1.1 + b * .02;
+    o.xy += normalize(vec2(-f.y, f.x) * sign(side) + f * .5) * exp(-arm * arm) * sin((w - .3 * b) * 6.2832 / lam) * fade * .16 * smoothstep(lam * .5, lam * .15, foot);
+    float t = exp(-w * w / (.25 + b * .03)) * smoothstep(8., 10.5, b) * smoothstep(38., 10., b);
+    o.xy += (textureLod(tNoise, q * .45, max(log2(foot * 230.), 0.)).rg - .5) * t * .5;
+    o.z = max(o.z, t);
+  }
+  return o;
+}
 const vec2 LOTUSWAY[${WAY.length}] = vec2[${WAY.length}](${WAY.map(vec).join(', ')});
 // metres to the middle of the boats' way, and to the basin before the pier
 float lotusWay(vec2 p) {
@@ -34,11 +55,11 @@ vec4 lotus(vec2 p, vec3 V, float foot, float depth) {
   if (length(p - vec2(700., 4300.)) > 6700.) return vec4(0.);
   vec4 a = lotusN(p, 310., 0., foot), b = lotusN(p, 43., .31, foot);
   float n = lotusN(p, 6.5, .7, foot).g;
-  float grow = smoothstep(.31, .45, a.g * .6 + b.r * .4) * smoothstep(.15, .8, depth) * smoothstep(2.4, 4.4, lotusWay(p) + (b.b - .5) * 4. + (n - .5) * 3.);
+  float grow = smoothstep(.31, .45, a.g * .6 + b.r * .4) * smoothstep(.15, .8, depth) * smoothstep(2.4, 4.4, lotusWay(p) + (b.b - .5) * 11. + (n - .5) * 3.);
   if (grow < .01) return vec4(0.);
   float ny = max(V.y, .03), cot = length(V.xz) / ny;
   vec2 vh = V.xz / max(length(V.xz), 1e-4);
-  const vec3 GREEN = vec3(.045, .105, .028), BRONZE = vec3(.105, .075, .032), PINK = vec3(.93, .085, .34), PALE = vec3(.97, .40, .60);
+  const vec3 GREEN = vec3(.045, .105, .028), BRONZE = vec3(.105, .075, .032), PINK = vec3(.95, .075, .27), PALE = vec3(.98, .37, .50);
   // far off: flowers stand up and hide more of the leaves the flatter one looks
   float thick = grow * smoothstep(.18, .58, n * .5 + b.g * .5);
   float pink = 1. - exp(-thick * (.13 + .062 * min(cot, 26.))), leaf = grow * .74;
@@ -68,11 +89,26 @@ vec4 lotus(vec2 p, vec3 V, float foot, float depth) {
     vec3 h = lotusDice(i * 1.7 + 190. + float(k) * 37.);
     if (h.x > thick * .74 * flat_) continue;
     f -= (h.yz - .5) * .3;
+    vec2 s = vec2(dot(f, vec2(-vh.y, vh.x)), -dot(f, vh) / clamp(cot, 1., 6.));
     f -= vh * dot(f, vh) * squeeze;
     float r = .085 + .045 * h.y, l = length(f), w = max(foot / .95, .004), t = atan(f.y, f.x) + 6.2832 * h.z;
     float star = r * (.58 + .42 * pow(abs(cos(t * 4.)), .7)), on = smoothstep(star + w, star - w, l);
     vec3 c = mix(mix(PINK, PALE, h.z * .6), PALE, smoothstep(r, r * .3, l) * .8) * (.72 + .28 * abs(cos(t * 4.)));
     c = mix(c, vec3(.85, .55, .06), smoothstep(r * .24, r * .16, l));
+    // from a boat one sees it from the side: a fan of pointed petals, a second one behind it
+    float across = smoothstep(.9, 1.8, cot);
+    if (across > 0.) {
+      s.y += r * .42;
+      float R = length(s), a = atan(s.x, s.y * 1.25) + (h.z - .5) * .3, up = smoothstep(2., 1.75, abs(a));
+      // from the middle of a petal, 0, to where it meets the next, 1
+      float u = abs(fract(a * 1.5 + .5) - .5) * 2., v = abs(fract(a * 1.5) - .5) * 2.;
+      float A = r * 1.2 * (1. - .74 * pow(u, .8)), B = r * 1.3 * (1. - .7 * pow(v, .8));
+      float fr = smoothstep(A + w, A - w, R) * up, bk = smoothstep(B + w, B - w, R) * up;
+      vec3 petal = mix(mix(PINK, PALE, h.z * .5 + .1), PALE, smoothstep(r, r * .25, R) * .6) * (1. - .3 * u);
+      petal = mix(PINK * .6, petal, fr);
+      c = mix(c, petal, across);
+      on = mix(on, max(fr, bk), across);
+    }
     o = mix(o, vec4(c, 1.), on);
   }
   return mix(far, o, close);

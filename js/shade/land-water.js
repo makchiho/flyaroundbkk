@@ -108,6 +108,8 @@ void main() {
   const mat2 M1 = mat2(.8192, .5736, -.5736, .8192), M2 = mat2(.2588, -.9659, .9659, .2588);
   vec2 s = texture2D(tSea, p / 60.).rg + texture2D(tSea, M1 * p / 37.3 + .37).rg * M1, u = texture2D(tSea, p / 9.6).ba + texture2D(tSea, M2 * p / 5.3 + .11).ba * M2;
   vec2 g = (s * sA + u * sB) * .7071 + vW.xy;
+  vec3 wash = uLotus.w > 0. && still > .5 && d < 400. ? lotusWake(vP.xz - uLotus.xy, foot) : vec3(0.);
+  g += wash.xy;
   float kA = clamp(log(20. / (2.2 * foot)) / 2.6, 0., 1.), kB = clamp(log(2.4 / (2.2 * foot)) / 2.7, 0., 1.);
   float lost = sA * sA * (1. - kA) + sB * sB * (1. - kB) + .0002 + uRain * .004;
   vec3 N = normalize(vec3(-g.x, 1., -g.y));
