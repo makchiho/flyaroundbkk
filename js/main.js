@@ -182,12 +182,14 @@ async function boot() {
       await wait(10);
     }
     for (let i = 0; i < 3; i++) Tr.update(0.4, E.camera.position);
+    C.ground();
     updateMods(0.001, E.camera.position);
     const n = +(P.get('n') || 10);
     for (let i = 0; i < n; i++) E.frame(i ? 0 : 0.001, C.t, C.d);
     console.log('stat', JSON.stringify(E.stat));
     window.tick = tick;
     window.tickStill = (dt) => {
+      C.ground();
       updateMods(dt, E.camera.position);
       E.frame(dt, C.t, C.d);
     };
