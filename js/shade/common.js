@@ -138,7 +138,7 @@ void soak(inout vec3 alb, inout vec3 M, vec3 P, vec3 V, float d, inout float rou
 }
 `;
 
-export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps of the town seen from above: colour, and in alpha how high it hangs.
+export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps of the town seen from above: colour, and in alpha how high above the sea it hangs.
 // The finest map that covers a place answers (js/lightmap.js).
 uniform sampler2D tLoc;
 uniform vec4 uLocA[4], uLocB[4];  // a map's west and north edge, 1 / width, 1 / depth ; where it lies on the sheet, and its size there

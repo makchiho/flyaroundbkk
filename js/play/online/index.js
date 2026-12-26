@@ -1,0 +1,515 @@
+// Other players in the same Thailand. js/play/index.js or the page calls init(ctx) once and update(dt) once a frame, after play.update() and before
+// the people and the traffic are drawn. The rest of the game sees one object, play.online, described in SEAMS.md. Without a server, or with
+// "Play alone", nothing here runs and nobody notices.
+import { play } from '../index.js';
+import { hooks } from '../../hooks.js';
+import { O, toCountry, toScene } from '../../land/frame.js';
+import { clock, ask as askTime } from './clock.js';
+import { Net } from './net.js';
+import { MODE, BIT, RIDERS, WHY } from './wire.js';
+import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
+import { mine, forget, gesture, vehicle, kinds, onSome, me } from './me.js';
+import { Together, fare } from './together.js';
+import * as others from './others.js';
+import * as solid from '../solid.js';
+import * as ride from './ride.js';
+
+// ---- where the server is ----
+// Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
+export const SERVER = '';
+const query = new URLSearchParams(globalThis.location?.search ?? '').get('online'),
+  here = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ?? ''),
+  url = query === 'no' ? '' : here && /^\d+$/.test(query ?? '') ? `ws://127.0.0.1:${query}` : SERVER;
+
+// ---- what is remembered on this device ----
+const STORE = 'flyaround.online',
+  read = (box, key) => {
+    try {
+      return JSON.parse(box().getItem(key));
+    } catch {
+      return null; // private windows have no memory
+    }
+  },
+  write = (box, key, what) => {
+    try {
+      box().setItem(key, JSON.stringify(what));
+    } catch {
+      // see above
+    }
+  },
+  local = () => localStorage,
+  tab = () => sessionStorage;
+const S = {
+  name: anyName(),
+  alone: false,
+  riders: 'all',
+  quiet: false,
+  ...read(local, STORE),
+};
+if (!goodName(S.name)) S.name = anyName();
+const keep = () => write(local, STORE, S);
+// who I am for as long as this tab is open: made up here, says nothing about me
+const secret = Uint8Array.from(read(tab, 'flyaround.tab') ?? crypto.getRandomValues(new Uint8Array(16)));
+write(tab, 'flyaround.tab', [...secret]);
+const no = new Set(read(tab, 'flyaround.no') ?? []); // whom I do not want to see
+
+let ctx = null,
+  net = null,
+  games = null,
+  hud = null, // js/play/hud/index.js, once it is there
+  purse = null,
+  room = null, // { code, open }
+  rest = false, // nobody at this page just now
+  quiet = 0, // seconds without a movement
+  inMap = 0,
+  done = false, // everybody has been put in place for this picture
+  question = null,
+  said = null,
+  pushed = 0,
+  dressed = '',
+  hidden = 0;
+const words = (en, th) => ({ en, th }),
+  nameOfOther = (o) => words(nameOf(o.look.name, 'en'), nameOf(o.look.name, 'th')),
+  hint = (en, th, s = 4) => play.tell('hint', words(en, th), s),
+  km = (m) => (m < 950 ? [`${Math.round(m / 50) * 50} m`, `${Math.round(m / 50) * 50} ม.`] : [`${(m / 1000).toFixed(1)} km`, `${(m / 1000).toFixed(1)} กม.`]), // prettier-ignore
+  known = (id) => [...net.others.values()].find((o) => o.tag === id || 'player' + o.tag === id);
+
+// what the others see of me
+function look() {
+  let wear = null;
+  try {
+    const h = play.hero,
+      o = h?.outfit?.();
+    if (o) wear = h.pack(o);
+  } catch {
+    // not dressed yet
+  }
+  const [kind, colour] = vehicle();
+  return { name: S.name, lang: 'en', riders: RIDERS.indexOf(S.riders), kind, colour, look: wear?.length && wear.length < 24 ? [1, ...wear] : [0] }; // prettier-ignore
+}
+const dress = () => {
+  const w = look(),
+    key = JSON.stringify(w);
+  if (key === dressed) return;
+  dressed = key;
+  net.dress(w);
+};
+
+// ---- things done together, in words ----
+const goal = () => {
+  const g = hud?.way?.goal;
+  return g ? { E: g.E, N: g.N } : null;
+};
+const DO = {
+  convoy: ['Follow me, all of you!', 'ขับตามกันมา!', () => ({ E: me.E, N: me.N })],
+  photo: ['Photo together, in five seconds', 'ถ่ายรูปด้วยกัน อีกห้าวินาที', () => ({ E: me.E, N: me.N })],
+  goal: ['Come along to my marker', 'ไปที่หมุดของฉันด้วยกัน', goal],
+  race: ['Race me to my marker', 'แข่งกันไปที่หมุดของฉัน', goal],
+  taxi: ['Who takes me to my marker?', 'ใครไปส่งที่หมุดของฉันได้บ้าง', goal],
+};
+function offer(what) {
+  const p = DO[what]?.[2]();
+  if (!p) return hint('First set a marker on the map', 'ปักหมุดบนแผนที่ก่อนนะ');
+  games.offer(what, p, me);
+  if (what === 'photo') gesture('photo', 7);
+}
+const ASKS = {
+  convoy: () => ['Come along? I lead the way.', 'ไปด้วยกันไหม เดี๋ยวนำทางให้'],
+  photo: () => ['Photo together, in five seconds?', 'ถ่ายรูปด้วยกันไหม อีกห้าวินาที'],
+  goal: (d) => [`Come along? It is ${d[0]} from here.`, `ไปด้วยกันไหม อีก ${d[1]}`],
+  race: (d) => [`A race? The finish is ${d[0]} away.`, `แข่งกันไหม เส้นชัยอีก ${d[1]}`],
+  taxi: (d, m) => [`Can you take me there? ${d[0]}, ฿${fare(m)}.`, `ไปส่งหน่อยได้ไหม ${d[1]} ให้ ${fare(m)} บาท`],
+};
+// no, or no answer: this one may ask again in some minutes, and after the next no much later. Nobody is pestered
+function refuse() {
+  const o = question?.game.by;
+  question = null;
+  if (!o || o.friend) return;
+  o.refused = (o.refused ?? 0) + 1;
+  o.hush = clock.now() + 60e3 * 4 ** Math.min(4, o.refused);
+}
+function told(what, g, who, place) {
+  const name = who?.look ? nameOfOther(who) : null;
+  if (what === 'offer') {
+    const o = g.by,
+      m = Math.hypot(g.E - me.E, g.N - me.N);
+    if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || clock.now() < (o.hush ?? 0))
+      return;
+    if (g.game === 'taxi' && !(onSome() && others.seatsOf(play.ride?.id).length > 1)) return;
+    const w = ASKS[g.game](km(m), Math.hypot(g.E - g.from.E, g.N - g.from.N));
+    question = { game: g, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), games.join(g)) : refuse()) }; // prettier-ignore
+  } else if (what === 'joined' && who !== 'me' && name) {
+    hint(`${name.en} joins you`, `${name.th} มาด้วย`);
+    if (g.game === 'race' && g.by === 'me' && g.state === 'offer') g.soon = clock.now() + 9000; // a moment for others to say yes
+  } else if (what === 'start') {
+    if (g.game === 'race' || (g.game === 'goal' && g.by !== 'me')) hud?.goal?.(g.E, g.N, g.game === 'race' ? words('The finish', 'เส้นชัย') : nameOfOther(g.by)); // prettier-ignore
+    if (g.game === 'taxi' && g.driver === 'me') {
+      hud?.goal?.(g.by.s?.E ?? g.from.E, g.by.s?.N ?? g.from.N, nameOfOther(g.by));
+      hint('Your guest is waiting for you', 'ผู้โดยสารรออยู่');
+    } else if (g.game === 'taxi' && g.by === 'me') hint(`${nameOfOther(g.driver).en} is coming for you`, `${nameOfOther(g.driver).th} กำลังมารับ`); // prettier-ignore
+  } else if (what === 'count') {
+    if (!g.inn) return;
+    if (who > 0) hint(String(who), String(who), 0.9);
+    else if (g.game === 'race') hint('Go!', 'ไป!', 1.5);
+    if (g.game === 'photo' && who === 2 && g.by !== 'me') gesture('cheer', 3);
+  } else if (what === 'result') {
+    const t = `${Math.floor(g.results[place - 1].t / 60)}:${(g.results[place - 1].t % 60).toFixed(1).padStart(4, '0')}`;
+    if (who === 'me') hint(`Number ${place}, ${t}`, `ที่ ${place} เวลา ${t}`, 6);
+    else hint(`${name.en}: number ${place}, ${t}`, `${name.th} ได้ที่ ${place} เวลา ${t}`, 5);
+  } else if (what === 'over') {
+    if (question?.game === g) question = null;
+    if (g.game === 'photo' && who === 'now') play.tell('photo', { by: g.by === 'me' ? null : nameOfOther(g.by), inn: g.inn });
+    if (g.game === 'taxi' && who === 'there') {
+      const b = fare(Math.hypot(g.E - g.from.E, g.N - g.from.N));
+      if (g.driver === 'me') purse?.add?.(b, words('A ride for ' + nameOfOther(g.by).en, 'ไปส่ง' + nameOfOther(g.by).th));
+      else if (g.by === 'me') hint('Here we are!', 'ถึงแล้ว!');
+    }
+    if (g.game === 'taxi' && who === 'taken' && g.driver !== 'me') hint('Somebody else was faster', 'มีคนรับไปแล้ว');
+    if (g.inn && who === 'gone') hint('The others have left', 'คนอื่นออกไปแล้ว');
+  }
+  play.tell('together', what, g, who);
+}
+
+// ---- what the interface and the other parts use ----
+const near = [],
+  WHAT = [
+    ...Object.entries(GROUPS).map(([k, g]) => ({ name: words(...g), say: PHRASES.flatMap((p, i) => (p[0] === k ? [{ i, en: p[1], th: p[2] }] : [])) })), // prettier-ignore
+    { name: words('Gestures', 'ท่าทาง'), say: GESTURES.map((g) => ({ i: 'act ' + g[0], en: g[1], th: g[2] })) },
+    { name: words('Together', 'ทำด้วยกัน'), say: Object.entries(DO).map(([k, w]) => ({ i: 'do ' + k, en: w[0], th: w[1] })) },
+  ];
+export const online = {
+  get state() {
+    return S.alone ? 'alone' : net.state; // 'alone' | 'joining' | 'on' | 'full' | 'closed' | 'down' | 'old'
+  },
+  get on() {
+    return net.state === 'on';
+  },
+  get alone() {
+    return S.alone;
+  },
+  setAlone(yes) {
+    S.alone = !!yes;
+    keep();
+    if (yes) leave();
+  },
+  get many() {
+    return Math.max(net.players, net.others.size + 1);
+  },
+  near,
+  groups: WHAT,
+  get said() {
+    return said && performance.now() < said.till ? said.words : null; // what I said myself, for a bubble over my own head
+  },
+  say(w) {
+    const i = w?.i ?? w;
+    if (Number.isInteger(i) && PHRASES[i]) {
+      net.say(i);
+      said = { words: words(PHRASES[i][1], PHRASES[i][2]), till: performance.now() + 4500 };
+      if (/wave|hello/.test(PHRASES[i][0]) && play.mode === 'foot') online.act('wave');
+    } else if (typeof i === 'string') {
+      const [what, k] = i.split(' ');
+      if (what === 'act') online.act(k);
+      else if (what === 'do') offer(k);
+    }
+  },
+  act(name) {
+    gesture(name);
+    play.act?.(name, GESTURES.find((g) => g[0] === name)?.[3] ?? 3);
+  },
+  get name() {
+    return words(nameOf(S.name, 'en'), nameOf(S.name, 'th'));
+  },
+  rename() {
+    S.name = anyName();
+    keep();
+    dress();
+  },
+  get riders() {
+    return S.riders;
+  },
+  setRiders(k) {
+    if (!RIDERS.includes(k)) return;
+    S.riders = k;
+    keep();
+    dress();
+    if (k === 'none') for (const o of net.others.values()) if (o.host === 'me') net.off(o);
+  },
+  get mute() {
+    return S.quiet;
+  },
+  setMute(yes) {
+    S.quiet = !!yes;
+    keep();
+  },
+  /** not to be seen, heard or met again, and the other way round */
+  hide(id) {
+    const o = known(id);
+    if (!o) return;
+    no.add(o.tag);
+    write(tab, 'flyaround.no', [...no].slice(-64));
+    net.block(o);
+  },
+  forgive() {
+    no.clear();
+    net.forgive();
+    write(tab, 'flyaround.no', []);
+  },
+  get room() {
+    if (!room) return null;
+    return { code: showCode(room.code), link: `${location.origin}${location.pathname}#${room.open ? 'meet' : 'room'}=${room.code}`, open: room.open }; // prettier-ignore
+  },
+  /** open: the friends of the room meet in the world of all the others instead of one of their own */
+  makeRoom: ({ open = false } = {}) => enter(newCode(), open),
+  joinRoom: (code, { open = false } = {}) => enter(cleanCode(code), open),
+  leaveRoom() {
+    room = null;
+    write(tab, 'flyaround.room', null);
+    if (/^#(room|meet)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  },
+  get asks() {
+    return question;
+  },
+  get game() {
+    return games.mine() ?? null;
+  },
+  start: () => ((g) => g && games.start(g))(games.mine()),
+  quit: () => ((g) => g && games.leave(g))(games.mine()),
+  /** off to somebody: a few steps behind, facing the same way */
+  visit(id) {
+    const o = known(id),
+      p = o && (o.host && o.host !== 'me' ? o.host : o).track.place(clock.now());
+    if (!p) return false;
+    const back = o.view?.id ? 6 : 2.5,
+      E = p.E - Math.sin(p.yaw) * back,
+      N = p.N - Math.cos(p.yaw) * back;
+    if (net.riding) net.off();
+    if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw });
+    else {
+      const [x, z] = toScene(E, N);
+      play.enter('foot', { x, z, yaw: p.yaw, again: true });
+    }
+    return true;
+  },
+  /** a seat in the vehicle of somebody, the first that is free */
+  sit(id) {
+    const o = known(id),
+      s = o && freeSeat(o);
+    return s ? net.ask(o, s) : false;
+  },
+  // for those who drive: others as boxes, and a push from me when I ran into one
+  solids: (x, z, r, out) => others.solids(x, z, r, out),
+  bump(id, ix, iz) {
+    const o = known(id);
+    if (o) net.bump(o, ix, iz);
+  },
+  // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
+  // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
+  carrier: null,
+  aboard: null,
+  clock,
+  levels: others.levels,
+  get traffic() {
+    return { in: net.bytesIn, out: net.bytesOut, msgsIn: net.msgsIn, msgsOut: net.msgsOut };
+  },
+};
+function enter(code, open) {
+  if (!code) return false;
+  room = { code, open };
+  write(tab, 'flyaround.room', room);
+  history.replaceState(null, '', `#${open ? 'meet' : 'room'}=${code}`);
+  if (S.alone) online.setAlone(false);
+  return true;
+}
+function fromLink() {
+  const m = /^#(room|meet)=([\w-]+)/.exec(location.hash),
+    code = m && cleanCode(m[2]);
+  if (code) enter(code, m[1] === 'meet');
+}
+const freeSeat = (o) => {
+  const v = o.view;
+  if (!v?.on || !v.id || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
+  const taken = new Set([...net.others.values()].filter((q) => q.host === o).map((q) => q.seat));
+  for (let i = 1; i < others.seatsOf(v.id).length && i < 8; i++) if (!taken.has(i)) return i;
+  return 0;
+};
+function leave() {
+  net.leave();
+  others.clear();
+  near.length = 0;
+  question = null;
+}
+
+// ---- once a frame ----
+const own = { on: false, id: null, matrix: null, yaw: 0 };
+function people(dt) {
+  if (done) return;
+  done = true;
+  const s = mine(dt, { bird: ctx.mods?.bird, aboard: online.aboard?.() ?? null });
+  net.step(s, dt);
+  const R = play.mode === 'drive' ? play.ride : null,
+    m = R?.matrix;
+  own.on = !!m;
+  if (m) {
+    own.id = R.id;
+    own.matrix = m.elements ? m : (own.m4 ??= ctx.E.camera.matrix.clone()).fromArray(m);
+    own.yaw = s.yaw;
+  }
+  others.settle(net.others, dt, ctx.E.camera.position, { carrier: online.carrier, hidden: (o) => no.has(o.tag), mine: own });
+}
+let slow = 0;
+function now_and_then(dt) {
+  const now = clock.now(),
+    c = ctx.E.camera.position;
+  dress();
+  if (question && now > question.till) refuse();
+  const g = games.mine();
+  if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));
+  // somebody who leads: the way there is asked for again when it has got far enough
+  if (g?.game === 'convoy' && g.by !== 'me' && Math.hypot(g.E - (g.wE ?? 1e9), g.N - (g.wN ?? 1e9)) > 200) {
+    [g.wE, g.wN] = [g.E, g.N];
+    hud?.goal?.(g.E, g.N, nameOfOther(g.by));
+  }
+  if (g?.game === 'taxi' && g.driver === 'me' && !g.seated && g.by.host === 'me') {
+    g.seated = true;
+    hud?.goal?.(g.E, g.N, nameOfOther(g.by));
+  }
+  for (const o of net.others.values()) {
+    const v = o.view;
+    if (!v?.on || o.d > 60) continue;
+    v.seen = o.friend || solid.ray(c.x, c.y, c.z, v.x, v.y + 1.8, v.z) > 0.97;
+  }
+  if (!hud) import('../hud/index.js').then((h) => (hud = h.hud), () => (hud ??= {})); // prettier-ignore
+  if (!purse) import('../hud/save.js').then((h) => (purse = h.purse), () => (purse ??= {})); // prettier-ignore
+}
+export function update(dt) {
+  if (!net) return;
+  const m = play.mode,
+    i = play.input ?? {};
+  // is anybody there? Whoever has stood still for a quarter of an hour gives up the place for others
+  const busy = i.move?.[0] || i.move?.[1] || i.look?.[0] || i.look?.[1] || i.gas || i.steer || i.use || me.vE || me.vN;
+  quiet = busy ? 0 : quiet + dt;
+  if (busy) rest = false;
+  else if (quiet > 900) rest = true;
+  inMap = m === 'map' ? inMap + dt : 0;
+  const want = !S.alone && !rest && !document.hidden && (m !== 'map' || !!room || (net.want && inMap < 180));
+  if (!want) {
+    if (net.want) (leave(), forget());
+    done = false;
+    return;
+  }
+  if (!net.want || (net.code || '') !== (room?.code ?? '') || net.open !== !!room?.open) {
+    forget();
+    const [E, N] = toCountry(play.me.x, play.me.z);
+    net.look = look();
+    dressed = JSON.stringify(net.look);
+    net.join({ E, N, code: room?.code ?? '', open: !!room?.open });
+  }
+  people(dt);
+  done = false;
+  others.draw(net.others, dt, { riding: net.riding?.on, mine: own, people: ctx.mods?.people });
+  games.step(me, net.riding?.on);
+  if ((slow -= dt) < 0) {
+    slow = 0.4;
+    now_and_then(dt);
+  }
+  // the list for the interface, in place
+  const now = performance.now();
+  let n = 0;
+  for (const o of net.others.values()) {
+    if (!o.look || !o.s || no.has(o.tag)) continue;
+    const v = o.view,
+      p = (near[n] ??= {});
+    n++;
+    p.id = o.tag;
+    if (p.of !== o.look) ((p.of = o.look), (p.name = nameOfOther(o)));
+    if (v?.on) ((p.E = v.x + O.x), (p.N = -v.z - O.z), (p.y = v.y - (o.host ? 0.8 : 0)));
+    else ((p.E = o.s.E), (p.N = o.s.N), (p.y = o.s.y));
+    p.d = o.d;
+    p.yaw = o.s.yaw;
+    p.friend = o.friend;
+    p.colour = o.look.colour;
+    p.away = o.s.mode === MODE.away; // looks at the map just now
+    p.seen = !p.away && (v?.seen ?? true); // nothing stands between
+    p.vehicle = v?.id ?? null;
+    p.say = o.say && now < o.sayTill ? o.say : null;
+    // somebody honks
+    const horn = !!(o.s.bits & BIT.horn);
+    if (horn && !o.horn && o.d < 200 && !S.quiet && v?.on && now > (o.honked ?? 0) + 1200) ((o.honked = now), play.tell('honk', v.x, v.y, v.z, v.id)); // prettier-ignore
+    o.horn = horn;
+  }
+  near.length = n;
+}
+export async function init(c) {
+  // the clock is for everybody, with or without company
+  if (!here) askTime();
+  if (!url || net || c.still) return null;
+  ctx = c;
+  ctx.mods ??= (await import('../../mods.js')).mods;
+  net = new Net({ url, clock, secret, look: look() });
+  games = new Together({ net, clock, tell: told });
+  play.online = online;
+  others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
+  ride.init({ net, step: people });
+  room = read(tab, 'flyaround.room');
+  if (room && !cleanCode(room.code)) room = null;
+  fromLink();
+  addEventListener('hashchange', fromLink);
+  hooks.shift.push(others.shift);
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(hidden);
+    if (document.hidden) hidden = setTimeout(() => net.want && (leave(), forget()), 60e3);
+  });
+  net.on('state', () => play.tell('online', net.state));
+  net.on('join', (o) => {
+    if (no.has(o.tag)) return void net.block(o);
+    if (o.friend) hint(`${nameOfOther(o).en} is here`, `${nameOfOther(o).th} มาแล้ว`);
+  });
+  net.on('say', (o, n) => {
+    if (S.quiet || no.has(o.tag) || !PHRASES[n]) return;
+    o.say = words(PHRASES[n][1], PHRASES[n][2]);
+    o.sayTill = performance.now() + 5000;
+    if (o.look) play.tell('player', nameOfOther(o), o.say); // for those who listen instead of looking
+  });
+  net.on('answer', (why) => {
+    const w = { no: ['There is no seat free', 'ไม่มีที่ว่าง'], far: ['Too far away', 'ไกลไป'], taken: ['That seat is taken', 'ที่นั่งนี้มีคนแล้ว'], closed: ['They would rather ride alone', 'เขาอยากไปคนเดียว'] }[WHY[why]]; // prettier-ignore
+    if (w) hint(...w);
+  });
+  // somebody ran into me: a little push, and whoever makes a sport of it goes through me from then on
+  net.on('bump', (o, x, z) => {
+    const t = performance.now();
+    o.pushes = (o.pushes ?? 0) * Math.exp((o.pushed ?? t) / 20e3 - t / 20e3) + 1;
+    o.pushed = t;
+    if (o.pushes > 5) o.ghost = true;
+    if (o.ghost || no.has(o.tag) || t - pushed < 250 || play.mode !== 'drive') return;
+    pushed = t;
+    const k = Math.min(1, 4 / Math.max(0.01, Math.hypot(x, z)));
+    play.tell('pushed', x * k, z * k, 'player' + o.tag);
+  });
+  // a seat beside a friend is offered like any other door
+  play.use?.('player', (m, reach) => {
+    let best = null;
+    for (const o of others.nearest()) {
+      const v = o.view;
+      if (!v.id || !v.on || Math.hypot(o.s.vE, o.s.vN) > 2) continue;
+      const [hl, hw] = others.halfOf(v.id),
+        dx = m.x - v.x,
+        dz = m.z - v.z,
+        a = Math.max(0, Math.abs(dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw)) - hl),
+        b = Math.max(0, Math.abs(dx * Math.cos(v.yaw) + dz * Math.sin(v.yaw)) - hw),
+        d = Math.hypot(a, b),
+        seat = d < reach && Math.abs(m.y - v.y) < 2.5 ? freeSeat(o) : 0;
+      if (seat && (!best || d < best.d)) best = { id: 'in', ...nameOfOther(o), d, go: () => net.ask(o, seat) };
+    }
+    return best;
+  });
+  play.movers?.push((x, z, r, out) => net.want && others.solids(x, z, r, out, true));
+  import('../vehicles-specs.js').then(
+    (s) => {
+      if (s.LIST?.length) kinds.list = s.LIST;
+      kinds.specs = s.SPECS ?? {};
+    },
+    () => {}, // not there yet: the list in me.js
+  );
+  return online;
+}
+export { clock };
