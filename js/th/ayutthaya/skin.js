@@ -86,6 +86,33 @@ const main = /* glsl */ `
     alb = mix(alb, vec3(.055, .062, .026), smoothstep(.60, .72, n2.g * .6 + n1.b * .4 + gap * .1) * .55);
     ro = .92;
   }
+  if (id == ${M.concrete}) {
+    // one piece of stone, worn by hands and rain: grain, pits, lichen, dark where water runs
+    float far = smoothstep(.004, .05, px);
+    vec3 c = vC.rgb * (.78 + .44 * n4.g) * (.88 + .24 * n5.r);
+    c = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.12, 1., .84), .35 * n2.r);
+    c *= 1. - .30 * smoothstep(.62, .78, n5.g * .6 + n4.b * .4) * (1. - far); // pits
+    c = mix(c, vec3(.40, .39, .31), smoothstep(.60, .68, n4.r * .55 + n5.b * .35 + (n2.g - .5) * .4) * .40);
+    c = mix(c, c * .34 + vec3(.012, .012, .010), smoothstep(.52, .74, n2.b * .6 + n1.g * .3 + n4.r * .2) * age * .75);
+    c = mix(c, vec3(.075, .090, .028), smoothstep(.62, .74, n2.g * .6 + n4.g * .35 + up * .06) * .5 * age);
+    alb = c;
+    ro = .90;
+    slope = (n4.rg - .5) * .20 + (n5.rg - .5) * .28 * (1. - far);
+  }
+  if (id == ${M.bark}) {
+    // roots of a fig: smooth pale grey skin in long folds, scraped to buff where they are thick, damp and green below
+    vec2 q = vW * vec2(2.3, .30) + seed * vec2(7., 3.);
+    vec4 a1 = textureLod(tNoise, q, WLOD(px, 2.3)), a2 = textureLod(tNoise, q * vec2(4.3, 3.1), WLOD(px, 9.9)), a3 = textureLod(tNoise, vW * vec2(1.1, 6.5) + .3, WLOD(px, 6.5));
+    float fold = a1.g * .55 + a2.r * .45;
+    vec3 c = ramp3(vec3(.120, .096, .068), vec3(.340, .285, .215), vec3(.560, .490, .390), clamp(fold * 1.5 - .28 + (n2.b - .5) * .35, 0., 1.));
+    c *= .93 + .14 * a3.g;
+    c = mix(c, vec3(.42, .43, .36), smoothstep(.60, .70, n2.r * .55 + n4.g * .45) * .35);
+    c = mix(c, vec3(.085, .105, .032), smoothstep(.56, .74, n2.g * .55 + n4.b * .3 + .28 * exp(-max(h, 0.) * 1.6)) * .55);
+    c = mix(c, vec3(.20, .135, .078), smoothstep(.16, .0, h + (n4.r - .5) * .12) * .7);
+    alb = c;
+    ro = .86;
+    slope = (a1.rg - .5) * vec2(.75, .10) + (a2.rg - .5) * vec2(.55, .10);
+  }
   if (dusk > .001) {
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
     vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);

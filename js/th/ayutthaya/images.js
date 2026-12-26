@@ -151,7 +151,7 @@ export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cel
     worn,
     hem: false,
     robe,
-    mat: 'stucco',
+    mat: 'concrete',
     colour: tone,
     age,
     plaster: 1,
@@ -160,7 +160,7 @@ export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cel
     seed,
   });
   g.push().move(0, h * 0.685, h * 0.005);
-  head(g, h * 0.265, { ink: (g, what) => g.ink('stucco', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.12 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
+  head(g, h * 0.265, { ink: (g, what) => g.ink('concrete', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.12 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
   g.pop();
 }
 /** the same drawn at once */

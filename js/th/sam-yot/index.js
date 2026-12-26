@@ -5,7 +5,7 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
-import { skin } from '../ayutthaya/index.js';
+import { skin, stone } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
   Z = 0.25; // the line they stand on
@@ -148,8 +148,8 @@ export function* build(P) {
       g.push().move(x, F, Z - 0.3); // prettier-ignore
       old(g, ...STONE).courses(square(1.5, 1.3), lotus(0.8, 0.12)); // prettier-ignore
       g.move(0, 0.8, 0);
-      if (x === -0.35) buddha(g, h, { pose: 'meditation', skin: 'stone', manner: 'khmer', base: false });
-      else yield* image(g, h, { seed: Math.round(h * 10), left: x < 0 ? 0.68 : 0.42, arms: x < 0 ? 2 : 0, mat: 'sandstone', colour: 0x9c8b78, plaster: 0, age: 0.7, cell: 0.8 }); // prettier-ignore
+      if (x === -0.35) buddha(g, h, { pose: 'meditation', skin: stone(), manner: 'khmer', base: false });
+      else yield* image(g, h, { seed: Math.round(h * 10), left: x < 0 ? 0.68 : 0.42, arms: x < 0 ? 2 : 0, mat: 'concrete', colour: 0x9c8b78, plaster: 0, age: 0.7, cell: 0.8 }); // prettier-ignore
       g.pop();
     }
   });
@@ -192,7 +192,7 @@ export function* build(P) {
     old(g, 0.5, 0.2);
     g.push().move(0, 0, -2.4);
     yield* worn(g, square(2.7, 1.9), lotus(1, 0.14), { seed: 105, wear: 0.05 });
-    buddha(g.move(0, 0.97, 0), 2.3, { pose: 'meditation', skin: 'stone', manner: 'khmer', base: false, robe: 0xe0941a });
+    buddha(g.move(0, 0.97, 0), 2.3, { pose: 'meditation', skin: stone(), manner: 'khmer', base: false, robe: 0xe0941a });
     g.pop();
     g.pop();
     g.pop();

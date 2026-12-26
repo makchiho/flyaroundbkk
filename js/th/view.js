@@ -116,6 +116,7 @@ async function settle() {
     if (!jobs.length && P.idle && !growing() && (!real || E.idle())) break;
     await wait(2);
   }
+  for (let i = 0; i < 4; i++) P.update(1, E.camera.position, clock); // the last models have come: no longer half faded in
   E.shadowsDirty();
   for (let i = 0; i < 6; i++) tick(i ? 0.0001 : 0.05);
 }

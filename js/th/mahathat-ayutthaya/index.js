@@ -158,7 +158,7 @@ export function* build(P) {
   // ---- the great hall of prayer in front, the ordination hall behind ----
   P.part('great hall', { near: 280, close: 26 }, function* (g) {
     g.push().move(0.8, 0, 72.6);
-    yield* hallRuin(g, 19.8, 59.4, { seed: 31, floor: 1.5, wall: 4.6, low: 0.2, columns: 6.2, every: 4.1, thick: 1.2, windows: true, image: 2.7, imageOf: { left: 0.6, arms: 0, mat: 'sandstone', colour: 0x978570, plaster: 0, worn: 1.3 }, ink: [0.3, 0.45] }); // prettier-ignore
+    yield* hallRuin(g, 19.8, 59.4, { seed: 31, floor: 1.5, wall: 4.6, low: 0.2, columns: 6.2, every: 4.1, thick: 1.2, windows: true, image: 2.7, imageOf: { left: 0.6, arms: 0, mat: 'concrete', colour: 0x978570, plaster: 0, worn: 1.3 }, ink: [0.3, 0.45] }); // prettier-ignore
     g.pop();
     // the porch at its back reaches into the court
     g.push().move(0.35, 0, 37.6);
@@ -182,7 +182,7 @@ export function* build(P) {
   });
   P.part('ordination hall', { near: 260, close: 24 }, function* (g) {
     g.push().move(-0.2, 0, -67.3);
-    yield* hallRuin(g, 16.6, 48, { seed: 35, floor: 1.2, wall: 3.4, low: 0.12, columns: 3.6, every: 4.2, thick: 1, image: 1.9, imageOf: { left: 0.55, arms: 0, mat: 'sandstone', colour: 0x978570, plaster: 0 } }); // prettier-ignore
+    yield* hallRuin(g, 16.6, 48, { seed: 35, floor: 1.2, wall: 3.4, low: 0.12, columns: 3.6, every: 4.2, thick: 1, image: 1.9, imageOf: { left: 0.55, arms: 0, mat: 'concrete', colour: 0x978570, plaster: 0 } }); // prettier-ignore
     g.pop();
   });
   // ---- towers in rows along both sides; no two stand alike or straight ----
@@ -230,7 +230,7 @@ export function* build(P) {
     g.move(TREE[0], 0, TREE[1]).turn(90);
     yield* bodhiRoots(g);
   });
-  P.part('stone head', { near: 60, close: 12, solid: false }, (g) => headInRoots(g.move(TREE[0], 0, TREE[1]).turn(90)));
+  P.part('stone head', { near: 70, close: 22, solid: false }, (g) => headInRoots(g.move(TREE[0], 0, TREE[1]).turn(90)));
   P.tree('fig', TREE[0] - 0.5, TREE[1] - 0.2, 13, { wide: 6 });
   P.part('before the head', { near: 80 }, (g) => {
     // a rope at the height of a knee: one sits down here
@@ -279,8 +279,8 @@ export function* build(P) {
   for (const [k, x, z, h, w] of [['tamarind', 44.7, 59.5, 12], ['rain', -14.2, 51.2, 13], ['tamarind', 20.5, 64, 11], ['tamarind', -18.2, 58.5, 11], ['fig', -39.3, 59.1, 12], ['tamarind', -70, 10.8, 12], ['fig', -28.5, 20.9, 9], ['tamarind', -11.6, 69.7, 10], ['rain', -19.9, 71.8, 14], ['tamarind', 66.2, -17.2, 12], ['rain', 68.8, -28.1, 14], ['fig', 60.7, -28.7, 11], ['tamarind', -30.9, -61.8, 12], ['fig', 26.7, -55.6, 10], ['rain', 66, 66, 15, 6], ['tamarind', -68, 41, 12], ['fig', -62, 66, 12], ['tamarind', 30, 76, 11], ['rain', -18, 79, 13], ['tamarind', 71, -45, 12], ['tamarind', 62, -76, 13], ['rain', -69, -38, 14, 6], ['rain', -66, -80, 16, 6], ['tamarind', 70, 90, 12], ['frangipani', -36, 96, 4.5], ['frangipani', 17, 103, 4.5], ['frangipani', -17, 103, 4.5]]) P.tree(k, x, z, h, { wide: w ?? 4 }); // prettier-ignore
 
   // ---- people ----
-  P.crowd(-37.8, 77.8, 6, 2.4, { turn: 270 });
-  P.crowd(-37, 84, 2, 1);
+  P.crowd(-38.6, 73.4, 3, 1, { turn: 300 }); // they leave the way to the head free
+  P.crowd(-37.6, 82, 2, 0.9, { turn: 240 });
   P.crowd(14, 60, 3, 2);
   P.crowd(0, 30.5, 2, 1.4, { turn: 180 });
   P.crowd(27, -8, 3, 2);
