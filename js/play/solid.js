@@ -12,6 +12,7 @@
 //   ray(ax, ay, az, bx, by, bz)   free share of the way from a to b, 1 when nothing is met. Things thinner than 0.35 m do not count;
 //                                 give another width as the last number
 //   add(id, {...}), remove(id)    a modelled place, see below
+//   homes(cell, name, {...})      houses with rooms in place of their plain boxes, see below
 //   near(x, z), ready(x, z)       keeps the squares round a place, and tells whether they are there. index.js calls near() every frame
 //   moving(list)                  boxes that move, given anew each frame: [{ x, z, y0, y1, yaw, hl, hw, id, kind }]
 import { land, KIND } from '../land/index.js';
@@ -56,6 +57,19 @@ function put(shape, block, within) {
   shape.block = block;
   block.count++;
   stat.shapes++;
+}
+// takes the plain shapes of some houses out again
+function lift(block, houses) {
+  const gone = (s) => s.block === block && houses.has(s.house);
+  let n = 0;
+  for (const k of block.keys) {
+    const q = squares.get(k);
+    if (!q || !q.solid.some(gone)) continue;
+    for (const s of q.solid) if (gone(s) && !s.lifted) ((s.lifted = true), n++);
+    q.solid = q.solid.filter((s) => !gone(s));
+  }
+  block.count -= n;
+  stat.shapes -= n;
 }
 function clear(block) {
   for (const k of block.keys) {
@@ -171,8 +185,63 @@ const drop = (id) => {
   for (const b of s.blocks.values()) clear(b);
   sources.delete(id);
 };
-export const cell = (c, D) => source('cell:' + c.cx + '_' + c.cy, new CellSource(c, D));
-export const uncell = (c) => drop('cell:' + c.cx + '_' + c.cy);
+export const cell = (c, D) => {
+  uncell(c);
+  source('cell:' + c.cx + '_' + c.cy, new CellSource(c, D));
+};
+export const uncell = (c) => {
+  for (const s of rooms.get(c.cx + '_' + c.cy)?.values() || []) clear(s.block);
+  rooms.delete(c.cx + '_' + c.cy);
+  drop('cell:' + c.cx + '_' + c.cy);
+};
+// Houses with recesses, stairs and rooms, drawn while one is near, in place of their plain boxes.
+//   homes(c, name, { boxes, rings, solids })  c: { cx, cy }, name: any, a square of the cell for example
+//     boxes: numbers i of the houses in D.a (0, 4, 8, ...), rings: first corners of the outlines in D.poly
+//     solids: rows of 8: kind (0 wall, 1 floor of wood, 2 of concrete), x, z in metres from the middle of the cell, half length, half width,
+//             yaw as three.js turns it, bottom, top: heights in the scene. Any of them can be stood on
+//   homes(c, name, null)  they are plain again. A cell that is dropped or comes anew takes them with it
+const rooms = new Map(); // cell -> Map(name -> { block, ids })
+export function homes(c, name, what) {
+  const id = c.cx + '_' + c.cy,
+    source = sources.get('cell:' + id);
+  if (!source) return false;
+  if (!rooms.has(id)) rooms.set(id, new Map());
+  const mine = rooms.get(id),
+    was = mine.get(name);
+  if (was) {
+    mine.delete(name);
+    clear(was.block);
+    for (const k of was.ids) source.gone.delete(k);
+    // the new ones may be the same houses again: those stay away
+    const next = new Set(ids(what));
+    for (const k of was.ids) {
+      if (next.has(k)) continue;
+      const [at, to] = source.sorted ? source.home(k) : [];
+      if (source.blocks.has(at)) source.plain(k, (shape) => put(shape, source.blocks.get(at)), to);
+    }
+  }
+  if (!what) return true;
+  const list = ids(what),
+    block = { keys: new Set(), count: 0 };
+  stat.blocks++;
+  mine.set(name, { block, ids: list });
+  const at = new Map(); // block of the cell -> the houses of it
+  for (const k of list) {
+    source.gone.add(k);
+    if (!source.sorted) continue;
+    const [b] = source.home(k);
+    at.get(b)?.add(k) || at.set(b, new Set([k]));
+  }
+  for (const [b, houses] of at) if (source.blocks.has(b)) lift(source.blocks.get(b), houses);
+  const { solids } = what,
+    [X, Z] = source.middle;
+  for (let k = 0; k < solids.length; k += 8) {
+    const [kind, x, z, hl, hw, yaw, y0, y1] = solids.subarray ? solids.subarray(k, k + 8) : solids.slice(k, k + 8);
+    put(new Box(X + x, Z + z, yaw, hl, hw, y0, y1, kind === 1 ? 'wood' : 'concrete'), block);
+  }
+  return true;
+}
+const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);
 hooks.drop.push(uncell);
 hooks.water.push((w) => water(w));

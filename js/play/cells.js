@@ -25,14 +25,19 @@ export class CellSource {
     this.z0 = this.north - rim * SIDE;
     this.side = SIDE;
     this.n = 8 + 2 * rim;
+    this.middle = [this.west + S / 2, this.north + S / 2];
     this.bins = new Map(); // block -> what is in it
+    this.gone = new Set(); // houses that stand there with their rooms, see homes() in solid.js: number in D.a, or -1 - first corner in D.poly
   }
   // the outlines of the houses are only there while the eye is near, see plans() in js/engine.js
   get ready() {
     return this.cell.full !== false;
   }
+  key(i, j) {
+    return Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
+  }
   bin(i, j) {
-    const k = Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
+    const k = this.key(i, j);
     let b = this.bins.get(k);
     if (!b) this.bins.set(k, (b = { box: [], ring: [], line: [], tree: [] }));
     return b;
@@ -77,10 +82,33 @@ export class CellSource {
   make(i, j, put) {
     const b = this.bins.get(j * this.n + i);
     if (!b) return;
-    for (const k of b.box) this.house(k, put);
-    for (let k = 0; k < b.ring.length; k += 2) this.outline(b.ring[k], b.ring[k + 1], put);
+    for (const k of b.box) this.plain(k, put);
+    for (let k = 0; k < b.ring.length; k += 2) this.plain(-1 - b.ring[k], put, b.ring[k + 1]);
     for (const [L, k] of b.line) this.stretch(L, k, (shape) => put(shape, true));
     for (const k of b.tree) this.tree(k, put);
+  }
+  // one house as a box or by its outline, unless it is there with its rooms
+  plain(id, put, to) {
+    if (this.gone.has(id)) return;
+    const mine = (shape) => {
+      shape.house = id;
+      put(shape);
+    };
+    if (id >= 0) this.house(id, mine);
+    else this.outline(-1 - id, to, mine);
+  }
+  // the block a house is sorted into, and where its outline ends
+  home(id) {
+    const { a, poly } = this.D,
+      [x, z] =
+        id >= 0
+          ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
+          : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]],
+      k = this.key(Math.floor((x - this.x0) / SIDE), Math.floor((z - this.z0) / SIDE)),
+      ring = this.bins.get(k)?.ring || [];
+    let to = 0;
+    if (id < 0) for (let i = 0; i < ring.length; i += 2) if (ring[i] === -1 - id) to = ring[i + 1];
+    return [k, to];
   }
   // the same sums as in js/shade/box.js
   house(i, put) {
