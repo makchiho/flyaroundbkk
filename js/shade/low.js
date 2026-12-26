@@ -817,10 +817,14 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
   vec2 sd = S.z > .02 ? S.xy / S.z : vec2(0., 40.);
   if (v < 0.) {
     float post;
-    vec3 un = below(vec2(X, v0), d, bw, y0, depth, w, s, post);
+    vec3 un = below(vec2(X, max(v0, 0.)), d, bw, y0, depth, w, s, post);
     bool brick = abs(st - 5.) < .5;
     o.alb = (brick ? vec3(.46, .36, .28) : timber(h11(s * 5.1)) * .8) * (.7 + .5 * ns(vec2(u * .9, v0 * .3)).r);
     o.gl = 1. - post;
+    if (v0 < 0.) {  // where the ground falls away: a plinth of concrete, stained by the earth
+      o.alb = vec3(.44, .42, .38) * (.65 + .5 * ns(vec2(u * .4, v0 * .4)).r);
+      o.gl = 0.;
+    }
     o.pane = un;
     o.emis = vec3(0.);
     return finish(o, P, N);

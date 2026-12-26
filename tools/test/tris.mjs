@@ -1,0 +1,103 @@
+// node tools/test/tris.mjs lon,lat,dist,yaw,pitch,height@hour [--drive KMH] [--still] [--all] : what the graphics card has to draw a frame in play,
+// by the name of the thing. This is the number the budget is about: a still draws all three shadow maps whole and always the river's mirror.
+// It moves for 4 seconds, 30 frames each, and says the average and the worst frame. main: the picture. mirror: only while water is in sight
+// (nobody can say here whether it is, so it stands by itself). shadow: maps are kept, and the wide ones are drawn in slices.
+// Things without a name go by the file that put them into the scene. Cars, people and boats differ from one time to the next.
+import './dummy/files.mjs';
+import { open } from './dummy/page.mjs';
+const THREE = await import('three'), // found only once files.mjs says where
+  a = process.argv.slice(2),
+  [at, hour] = (a.find((q) => /^-?[\d.]+,/.test(q)) || '-2287,-455.5,45,-114.8,3,5@18.6').split('@'),
+  still = a.includes('--still'),
+  speed = a.includes('--drive') ? +a[a.indexOf('--drive') + 1] / 3.6 : 0,
+  from = new WeakMap(),
+  add = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...l) {
+  const by = new Error().stack.match(/\/js\/(?!engine|hooks|mods\.)[\w/-]+\.js:\d+/)?.[0].slice(4);
+  for (const o of l) if (o && !from.has(o)) from.set(o, by || 'engine.js');
+  return add.apply(this, l);
+};
+const { E, C } = await open(`?still&n=1&lite&at=${at}&h=${hour || 12}${still ? '' : '&live'}`),
+  R = E.renderer,
+  draw = R.renderBufferDirect,
+  wait = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 400 && (i < 9 || E.stat.want || !E.idle()); i++) {
+  E.stream(E.camera.position, C.t);
+  await wait(5);
+}
+const name = (o, m) => {
+  for (let q = o; q; q = q.parent) if (q.name) return q.name;
+  for (let q = o; q; q = q.parent) if (from.has(q)) return `${m.name || o.type} of ${from.get(q)}`;
+  return m.name || o.type;
+};
+// triangles of one call, worked out here: an endless number of instances means as many as there are places for them
+const count = (g, o, k) => {
+  if (!o.isMesh) return 0;
+  const { start, count: most } = k || g.drawRange,
+    n =
+      Math.max(
+        0,
+        Math.min((g.index || g.attributes.position)?.count ?? 0, start + most, g.drawRange.start + g.drawRange.count) - start,
+      ) / 3;
+  if (o.isInstancedMesh) return n * o.count;
+  if (!g.isInstancedBufferGeometry) return n;
+  let room = Infinity;
+  for (const q of Object.values(g.attributes)) {
+    const by = q.meshPerAttribute || q.data?.meshPerAttribute;
+    if (by) room = Math.min(room, q.count * by);
+  }
+  return n * Math.min(g.instanceCount, room);
+};
+let T;
+const kind = (k) => (k.startsWith('shadow') ? 'shadow' : k === 'mirror' ? 'mirror' : k === 'screen' ? 'screen' : 'main');
+R.renderBufferDirect = (c, s, g, m, o, k) => {
+  draw(c, s, g, m, o, k);
+  const q = (T[(c.name || 'main') + ' ' + name(o, m)] ??= [0, 0]);
+  q[0] += count(g, o, k);
+  q[1]++;
+};
+const frames = [],
+  say = (n) => Math.round(n).toLocaleString('en').padStart(11),
+  dir = new THREE.Vector3().subVectors(C.t, E.camera.position).setY(0).normalize();
+for (let i = 0; i < (still ? 1 : 120); i++) {
+  T = {};
+  // no card answers here, so the first frames are told that there is water
+  if (!still)
+    E.mirrorAt('tris', i < 5 && E.Q.mirror ? { x: E.camera.position.x, z: E.camera.position.z, r: 1, y: E.WL } : undefined);
+  if (still) E.frame(0, C.t, C.d);
+  else {
+    C.t.addScaledVector(dir, speed / 30);
+    window.tick(1 / 30);
+    await wait(8);
+  }
+  frames.push(T);
+}
+// the mirror is in the first frames only; the figures of the rest begin after that
+const run = still ? frames : frames.slice(30),
+  sum = (T, w) => Object.entries(T).reduce((s, [k, q]) => (kind(k.split(' ')[0]) === w ? [s[0] + q[0], s[1] + q[1]] : s), [0, 0]);
+console.log('            triangles  calls   (worst frame)');
+let total = [0, 0];
+for (const w of ['main', 'shadow', 'mirror']) {
+  const l = (w === 'mirror' ? frames.slice(0, 5) : run).map((T) => sum(T, w)),
+    mean = [0, 1].map((j) => l.reduce((n, q) => n + q[j], 0) / l.length);
+  console.log(w.padEnd(9), say(mean[0]), String(Math.round(mean[1])).padStart(6), `  (${say(Math.max(...l.map((q) => q[0]))).trim()} in ${Math.max(...l.map((q) => q[1]))} calls)`); // prettier-ignore
+  total = total.map((n, j) => n + mean[j]);
+  if (w !== 'main')
+    console.log(w === 'shadow' ? 'dry      ' : 'with water', say(total[0]), String(Math.round(total[1])).padStart(6));
+}
+const by = {};
+for (const [l, only] of [
+  [run, (w) => w !== 'mirror'],
+  [still ? [] : frames.slice(0, 5), (w) => w === 'mirror'],
+])
+  // prettier-ignore
+  for (const T of l)
+    for (const [k, q] of Object.entries(T)) {
+      if (!still && !only(kind(k.split(' ')[0]))) continue;
+      const s = (by[k] ??= [0, 0]);
+      s[0] += q[0] / l.length;
+      s[1] += q[1] / l.length;
+    }
+const L = Object.entries(by).sort((a, b) => b[1][0] - a[1][0]);
+for (const [k, [n, d]] of a.includes('--all') ? L : L.slice(0, 40)) console.log(say(n), d.toFixed(1).padStart(6), k);
+process.exit(0);
