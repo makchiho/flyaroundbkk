@@ -128,7 +128,7 @@ async function furnish(cell, D) {
     name = '@road ' + key;
   for (const b of blocks) ((b.x += ox), (b.z += oz));
   pile.set(key, { kinds: K, rows, blocks });
-  later(() => there(cell) && solid.add(name, lift(hard, ox, oz, H, S / 2 + 30)));
+  later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
   if (lamps.length) {
     for (let i = 0; i < lamps.length; i += 4) {
       const x = lamps[i] + ox,
@@ -142,7 +142,7 @@ async function furnish(cell, D) {
     words.map((w) => ({ ...w, key, x: w.x + ox, z: oz - w.y, slot: 0 })),
   );
   stalls.set(key, stands, rows);
-  string(cell, wires);
+  await string(cell, wires);
   stats.cells = done.size;
 }
 const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
@@ -161,10 +161,12 @@ const slices = (n, size, f) =>
   });
 // Wires from pole to pole, and over the edge of the cell to the last pole of the same line in the next one
 function string(cell, wires) {
-  const key = '@road ' + cell.key,
-    ends = done.get(cell.key).ends,
-    { x: ox, z: oz } = cell.mid;
-  for (const { how, c, pts } of wires) {
+  const key = '@road ' + cell.key;
+  return slices(wires.length, 1, (w) => {
+    if (!there(cell)) return;
+    const { how, c, pts } = wires[w],
+      { ends } = done.get(cell.key),
+      { x: ox, z: oz } = cell.mid;
     const line = [];
     for (let i = 0; i < pts.length; i += 4) {
       const x = pts[i] + ox,
@@ -206,7 +208,7 @@ function string(cell, wires) {
       }
       ends.push(me);
     }
-  }
+  });
 }
 export { stalls };
 

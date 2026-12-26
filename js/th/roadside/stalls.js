@@ -19,7 +19,8 @@ import { ROW } from './pile.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
   SERVED = 70; // metres within which somebody stands behind the counter
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2,
+  WARES = Object.fromEntries(Object.entries(GOODS).map(([k, l]) => [k, l.map((g) => ({ ...g, baht: g.price }))]));
 // a direction in the plan (0 east, against the clock) as play.me.yaw has it
 const facing = (a) => (((Math.PI / 2 - a) % TAU) + TAU) % TAU;
 export function set(key, list, rows) {
@@ -40,7 +41,7 @@ export function set(key, list, rows) {
         kind,
         sells: s.goods,
         name: { th: board, en: ENGLISH[s.goods] || s.goods },
-        goods: GOODS[s.goods].map((g) => ({ ...g, baht: g.price })),
+        goods: WARES[s.goods],
         seed,
         x,
         y,
