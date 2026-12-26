@@ -1977,6 +1977,26 @@ body:has(#go) #fly {
   letter-spacing: 0;
   text-transform: none;
 }
+/* playing together, the first time: my own figure beside what is said about it */
+.first {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  max-width: 620px;
+  margin: 0 0 12px;
+}
+.first .doll {
+  flex: none;
+  width: 120px;
+  min-height: 200px;
+}
+.first canvas {
+  max-width: 100%;
+  max-height: 200px;
+}
+.first p {
+  margin: 0 0 10px;
+}
 .outfits {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));

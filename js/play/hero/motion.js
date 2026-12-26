@@ -87,6 +87,10 @@ export class Mover {
       this.leanV[i] += ((far ? 0 : want[i]) - this.lean[i]) * 90 * dt - this.leanV[i] * 13 * dt;
       this.lean[i] += this.leanV[i] * dt;
     }
+    // after a pause of the page, or with few pictures a second, the body has gone further than these legs had time for: the feet come along
+    const ex = W.x - was.x - (S.vx ?? 0) * dt,
+      ez = W.z - was.z - (S.vz ?? 0) * dt;
+    if (!far && hypot(ex, ez) > 0.04 + 0.15 * sp * this.k * dt) this.feet.carry(ex, W.y - was.y, ez, ground, W);
     if (far) {
       this.base = W.y;
       this.feet.stand(W, ground);
