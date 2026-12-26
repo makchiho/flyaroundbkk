@@ -181,6 +181,8 @@ export const WORDS = {
   done: ['Done', 'สำเร็จ'],
   on_with_it: ['Go on', 'ไปต่อ'],
   pass_on: ['Skip this part', 'ข้ามช่วงนี้'],
+  found: ['Found', 'เจอแล้ว'],
+  finds: ['Found on the way', 'สิ่งที่เจอระหว่างทาง'],
   new_stamp: ['Stamp', 'ตราประทับ'],
   new_ride: ['Vehicle', 'พาหนะ'],
   new_outfit: ['Clothes', 'เสื้อผ้า'],

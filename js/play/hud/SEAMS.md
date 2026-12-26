@@ -69,6 +69,12 @@ start() }], texts as { th, en }, in the order in which they should be told.
 What it has is in js/play/online/SEAMS.md. The interface reads on, state, alone, many, name, riders, mute, near, groups, said, asks, game and room,
 and calls the setters, hide, forgive, visit, say, makeRoom, joinRoom, leaveRoom and quit. Hearing `play.on('photo', { inn: true })` it takes a picture.
 
+## Things to find: js/th/PLACE/
+
+`P.point({ id, name, local, x, y, z, r, kind, about })` is enough. Within 260 m it is a small yellow mark on the maps; whoever stands inside `r` (on foot
+or slowly) reads name and `about` once, and has found it: `play.on('find', (id) => {})` with id 'place/point', kept in the passport. `about` may be a
+string or { en, th }: with a string alone, players who read Thai get an English line.
+
 ## Trains, boats, buses: js/th/transit/, as `play.transit`
 
 `board(id or name)` -> [{ line, name: { th, en }, to: { th, en }, in: seconds }], `around(x, z, metres)` -> stations near by, [{ id, th, en }], nearest

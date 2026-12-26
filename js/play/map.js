@@ -551,7 +551,7 @@ export function atlas({ me, way, jump, shut, marks }) {
       g.fill();
     };
     for (const m of marks())
-      dot(m.E, m.N, 5, m.kind === 'job' ? INK.way : m.colour || '#fff', m.kind === 'job' ? '#fff' : INK.edge);
+      dot(m.E, m.N, m.kind === 'find' || m.kind === 'place' ? 3.5 : 5, m.kind === 'job' ? INK.way : m.kind === 'find' ? '#ffd36b' : m.colour || '#fff', m.kind === 'job' ? '#fff' : INK.edge); // prettier-ignore
     for (const p of kept.pins) {
       const x = X(p[0]),
         y = Y(p[1]);

@@ -202,6 +202,7 @@ export function update(dt) {
   if (hud.panel) return;
   follow(me, me.by, dt, now);
   if (me.out && !hud.story) todo.jobs.tick(dt);
+  if (me.out && !hud.story) todo.finds.tick(me, dt);
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
   side = board.draw(hud.story);

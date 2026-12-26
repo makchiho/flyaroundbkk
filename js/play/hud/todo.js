@@ -9,9 +9,12 @@ import { kept, keep, purse, today } from './save.js';
 import { t, own, clock, metres, minutes, money } from './say.js';
 import { stamp, day } from './panes.js';
 import { land } from '../../land/index.js';
+import { standing } from '../../th/index.js';
+import { Finds, reading } from './finds.js';
 const { hypot } = Math;
 let H = null; // { me, S, ctx }
 export let jobs = null;
+export let finds = null;
 export function begin(h) {
   H = h;
   const { me, S, ctx } = h;
@@ -47,6 +50,7 @@ export function begin(h) {
       S.slip({ title: own(slip.title), rows, total: slip.pay ? money(slip.pay) : '' });
     },
   });
+  finds = new Finds({ standing, kept, today, found });
   jobs.add(rides);
   jobs.add(deliveries);
   play.on('bump', (p) => jobs.bump(p ?? 0.5));
@@ -89,6 +93,16 @@ export function eaten(item, baht = 0) {
   }
   return true;
 }
+// standing at something worth a look: its name, and a line about it
+function found(f, fresh) {
+  if (fresh) {
+    keep();
+    play.tell('find', f.id);
+  }
+  if (jobs.now) return; // somebody is talking from the back seat
+  const words = [own(f.name), own(f.about)].filter(Boolean).join('. ');
+  H.S.line(fresh ? `${t('found')}: ${words}` : words, reading(words));
+}
 /** What is written at the side while something is under way */
 export function atHand() {
   const j = jobs?.now;
@@ -106,7 +120,10 @@ export const marksOf = () => {
   const j = jobs?.now;
   if (!j)
     return jobs
-      ? jobs.waiting.filter((q) => q.sits.includes(H.me.by)).map((q) => ({ E: q.from.E, N: q.from.N, kind: 'job' }))
+      ? [
+          ...finds.marks(),
+          ...jobs.waiting.filter((q) => q.sits.includes(H.me.by)).map((q) => ({ E: q.from.E, N: q.from.N, kind: 'job' })),
+        ]
       : [];
   const s = j.steps[j.step];
   return s.gate ? [{ E: s.at[0], N: s.at[1], kind: 'job' }] : [];
