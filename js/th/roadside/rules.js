@@ -11,6 +11,7 @@
 //   -> K: kind of each thing (catalog.js);  rows: 16 numbers each as pile.js takes them, the height still missing: [1] is how far above the
 //      ground it stands, [14] = n + 1: it stands as high as thing n, [15] = 1: [1] is a height above the sea
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
+//      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { KINDS } from './catalog.js';
 import { ahead, region } from './towns.js';
@@ -43,6 +44,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
       stalls: [],
       signs: [],
       lamps: [],
+      lampOf: [], // lamp -> which of the stalls it belongs to
       temples: [],
       ground: new Ground(half, cover, shut),
       lines: roads.map((l, i) => new Line(l, i, ME)).filter((l) => l.len > 1 && !(l.f & TUNNEL)),
@@ -96,7 +98,10 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
   };
   C.stall = (row, kind, x, y, a, seed) => {
     C.stalls.push({ row, kind, x, y, a, seed });
-    for (const [u, w, h, p] of STANDS[kind].lamps) C.lamps.push(...from(x, y, a, u, -w), h, p);
+    for (const [u, w, h, p] of STANDS[kind].lamps) {
+      C.lampOf[C.lamps.length / 4] = C.stalls.length - 1;
+      C.lamps.push(...from(x, y, a, u, -w), h, p);
+    }
   };
   C.stand = (name, x, y, a, D, more = {}) => {
     const n = C.put(name, x, y, a, { v: boardFor(name, D), col: D.pick(CLOTH), ...more });
@@ -138,6 +143,7 @@ export function furnish({ mid, half, old = false, month = 1, roads, boxes, walls
     stalls: C.stalls,
     signs: C.signs,
     lamps: Float32Array.from(C.lamps),
+    lampOf: Int32Array.from({ length: C.lamps.length / 4 }, (_, i) => C.lampOf[i] ?? -1),
   };
 }
 /** For worker.js. shut(E, N): true where a place made by hand has furnished the ground */
@@ -261,6 +267,44 @@ function station(C) {
       for (const u of [-9.5, 9.5]) go('planter', u, 23.2, { col: BLOOM[0] });
       go('pickup', 11, 20.6, { col: D.pick(PAINT) });
       go('bin', -10.5, 23.6, { col: 0xf2c21c });
+      // a green edge to the road, flags that call from afar, and the life of a place where everybody stops
+      for (const u of [-13.4, -9.8, -6.2, 6.2, 9.8, 13.4]) go('hedge', u, 1.0, { size: [1.7, 0.75, 0.9] });
+      for (const u of [-12, -8, 8, 12]) go('topiary', u, 1.0, { size: 0.9 });
+      for (const [u, v] of [
+        [-15.6, 1.5],
+        [15.6, 1.5],
+        [-4.2, 22.9],
+      ])
+        go('whips', u, v, { col: D.pick(CLOTH) });
+      for (const u of [-6.6, -1.5, 2.6, 5.7])
+        for (const v of [6.9, 11.1, 15]) if (D.is(0.6)) go('oil', u + D.in(-0.6, 0.6), v, { size: D.in(0.7, 1.3) });
+      for (const [u, v, k] of [
+        [-20.6, 16, 0],
+        [-20.6, 12.6, 0],
+        [16.4, 24.2, 1],
+      ]) {
+        const [x, y] = P(u, v),
+          b = k ? a : a + Math.PI / 2,
+          kind = D.pick(k ? ['lottery', 'cartDrinks'] : ['cartGrill', 'cartBalls', 'cartFruit', 'cartFried']);
+        C.stall(C.put(kind, x, y, b, { level, v: boardFor(kind, D), col: D.pick(CLOTH) }), kind, x, y, b, Math.floor(D() * 1e6));
+      }
+      for (const [k, u, v] of [
+        ['tables', -13, 21.4],
+        ['tables', -17.4, 20.9],
+        ['waterBox', 9.2, 24.3],
+        ['topUp', 10.3, 24.4],
+        ['jugs', 7, 24.2],
+        ['potsLotus', -6.6, 24.2],
+        ['bench', 13.6, 24.4],
+        ['pots', 17.8, 27.4],
+        ['stools', -20.8, 19.4],
+        ['trash', 21.4, 27],
+        ['litter', 14, 19],
+        ['leaves', -11, 3.4],
+      ])
+        go(k, u, v);
+      for (let i = 0; i < 4; i++)
+        C.put('scooter', ...P(-3.2 + i * 0.85, 21.8), a + Math.PI / 2 + D.in(-0.12, 0.12), { level, col: D.pick(PAINT) });
       for (const u of [-5, 5]) C.lamps.push(...P(u, 11), 4.9, 0.9);
       C.lamps.push(...P(side * -19, 0), 6, 0.4);
       for (const w of [1, -1]) C.plate(l, s - w * 120, w, 'signSquare', 51);

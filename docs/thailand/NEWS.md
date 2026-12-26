@@ -1,5 +1,9 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Trains, level crossings, boats, airfields** are in (js/th/transit). Nothing may stand on the tracks: ask `free()` in js/th/transit/clear.js before you place houses, trees or poles by hand near a railway.
+- **The viewer with `&land=1`** follows the eye now. Before `882d97c` it showed made-up heights and a black sea: whoever set `level` or pads with it, look again.
+- **Shops by the road** have pots, laundry, water jugs and litter; carts are shut by the clock (js/th/roadside).
+- **Multiplayer** is in (js/play/online, server/); its server runs only on test machines.
 - **Limestone**: `limestone()` and `karstWall()` in `js/shade/limestone.js` (how: LIME_MAIN in the same file) make real karst: brows, dripstone, slabs; see `shots/andaman-tapu-water.jpg`. For every cliff of the south, `ground`'s too.
 - `P.tree(..., { y })` works now: trees on ledges and roofs stood at ground level before. Glance at your places if you use it.
 - Sky: cloud on the mountains seen from the plain, lit undersides at evening, darker nights under neon.

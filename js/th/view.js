@@ -154,7 +154,7 @@ function tick(dt) {
 async function settle() {
   for (const t = performance.now(); performance.now() - t < 90000;) {
     const e = E.camera.position;
-    P.update(0.5, e, clock);
+      P.update(0.5, e, clock);
     updateProps(e);
     people.update?.(0.01, e);
     ground(e);
