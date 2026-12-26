@@ -49,7 +49,9 @@ export function* build(P) {
     }
   });
   lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90 });
-  LANES.forEach((L, i) => lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, piece: 80, skip: [[0, i < 3 ? 9 : 3]] }));
+  LANES.forEach((L, i) =>
+    lane(P, 'lane ' + i, L, { off: 2.4, seed: 20 + i, y, fill: 0.9, piece: 80, skip: [[0, i < 3 ? 9 : 3]] }),
+  );
   lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120 });
   // ---- the pier ----
   P.part('pier', { near: 300 }, (g) => {
