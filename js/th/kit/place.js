@@ -689,6 +689,12 @@ export class Place {
       }
     }
   }
+  /** have the walls and floors round a place of the scene come, so that somebody can be put down there? */
+  firm(X, Z) {
+    if (this.state !== 'on' || !this.lived) return false;
+    const [x, z] = this.toLocal(X, Z);
+    return this.parts.every((p) => !p.solid || p.near < 40 || gap(p.box, x, p.box[1], z) > 8 || p.state[1] === 2);
+  }
   /** is everything there that the eye can see from here? */
   get idle() {
     return (

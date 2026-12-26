@@ -187,4 +187,9 @@ for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
 console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
 assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
 assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
+// whoever arrives where a raised way lies too low to stand under stands on it, elsewhere on the ground
+solid.add('way', { x: X, y: 0, z: Z + 300, yaw: 0, floors: [-6, 0.7, -6, -6, 0.7, 6, 6, 0.7, 6, -6, 0.7, -6, 6, 0.7, 6, 6, 0.7, -6] });
+solid.load(X, Z + 300);
+near(walk.pavement(X, Z + 300).y, 0.7, 0.01, 'arriving on a raised way');
+near(walk.pavement(X, Z + 340).y, 0, 0.01, 'arriving on open ground');
 console.log('walk ok');
