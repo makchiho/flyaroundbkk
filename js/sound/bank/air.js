@@ -1,6 +1,7 @@
 // Water, wind and rain. Entries as in wild.js; sr: a dull sound is kept at a lower rate, which halves its memory.
 import { TAU, cl, mix, ss, secs, white, pink, brown, filter, filterLoop, sweep, shape, slow, add, addLoop, seam, modes, gain } from '../dsp.js';
 import { series, round } from './tools.js';
+import { thunder } from '../rooms.js';
 const { sin, cos, exp, PI, pow, floor, max } = Math,
   both = (f) => [f(0), f(1)];
 // a bubble rings at a pitch given by its size, which rises a little as it comes up
@@ -137,6 +138,12 @@ export const air = {
     const f = r.to(260, 420), d = shape(filter(white(0.7 * sr, r), sr, 'band', f * 2.2, 14), (t) => (0.5 + 0.5 * sin(TAU * (26 + 30 * t) * t)) ** 6 * sin(PI * cl(t / 0.7)), sr);
     return add(gain(d, 1.2), modes(0.5, sr, [[f, 0.12, 0.6], [f * 2.7, 0.07, 0.4], [f * 5.1, 0.03, 0.2]]), r.to(0.1, 0.3) * sr);
   } },
+
+  // ---- thunder, four distances ----
+  'thunder.near': { n: 3, level: -16, sr: 32000, make: (sr, r) => thunder(sr, r, r.to(250, 500)) },
+  'thunder.mid': { n: 3, level: -19, sr: 24000, make: (sr, r) => thunder(sr, r, r.to(1100, 1700)) },
+  'thunder.far': { n: 3, level: -24, sr: 24000, make: (sr, r) => thunder(sr, r, r.to(3000, 4200)) },
+  'thunder.horizon': { n: 3, level: -30, sr: 24000, make: (sr, r) => thunder(sr, r, r.to(7000, 9500)) },
 
   // ---- rain ----
   'rain.air': { loop: true, level: -31, make: (sr, r) => bed(sr, r, 9, pink, ['high', 1100, 0.5], ['low', 7800, 0.5]) },
