@@ -205,7 +205,7 @@ function court(P) {
   for (const z of [-15, 0, 15]) for (const s of [-1, 1]) P.lamp(s * 17.4, 2.9, z, 0.4, 0xffc070, { spark: false });
 
   // the ways in: a gabled gate over a short stair, two on the side of the great stair, one to the view
-  P.part('gates', { near: 70, close: 6 }, (g) => {
+  P.part('gates', { near: 70, close: 7 }, (g) => {
     for (const [x, z, turn] of [
       [-9.8, -24.2, 180],
       [4.7, -24.2, 180],
@@ -264,6 +264,15 @@ function climb(P) {
     (g) =>
     g.at(29.4, T, -38.8, -127.7, 1, (g) => hall(g, { style: 'lanna', w: 8.6, l: 13.6, floor: 0.6, wall: 3.5, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.4, altar: (g) => altar(g, 4.6, 1.9, { manner: 'lanna' }), walls: WHITE, roof: { field: TILES, h: 4.6, front: 1, back: 1, board: 'gold', gable: 'gable' } })), // prettier-ignore
   );
+  // the hall for prayers below the terrace: it stands on a high base where the slope falls away
+  P.part('hall below the terrace', { near: 45, close: 6 }, function* (g) {
+    g.push().move(49, -13.2, -32).turn(-2);
+    g.ink('wash', 0xe4dccb, { age: 0.75, q: 0.4 }).box(0, -10, 0, 14.6, 10, 32, { top: [0.97, 0.985] });
+    g.ink('slabs', 0xb8ae9c, { age: 0.5 }).box(0, 0, 0, 14.4, 0.06, 31.8);
+    yield;
+    vihara(g, { w: 11.4, l: 26, floor: 0.7, wall: 4.2, bays: 8, porch: [1, 0], aisles: 0, front: 3, steps: 2, altar: (g) => altar(g, 6, 2.4, { manner: 'lanna' }), brow: 0.7, walls: WHITE, roof: { h: 6.6, front: 2, back: 1, field: TILES, board: 'gold' } }); // prettier-ignore
+    g.pop();
+  });
   // ---- at its foot: a paved place, sheds with stalls, the flight down to the road ----
   P.part('foot', { near: 150 }, (g) => {
     const Q = [[58, -127], [46, -133], [40, -138], [40, -150], [58, -154], [80, -157], [92, -150], [84, -134], [77, -126]]; // prettier-ignore
@@ -418,7 +427,7 @@ function around(P) {
   P.copies('lamp posts', { near: 60, far: 400 }, (g) => lampPost(g, 3.2, { style: 'lantern', colour: 0x2e2a26 }), posts.map(([x, z]) => [x, T, z])); // prettier-ignore
 
   // trees on the terrace in round beds
-  const trees = [[28.4, -4.6, 'frangipani', 5], [27.6, 21, 'frangipani', 5], [17, 31, 'angsana', 11], [-12, 34, 'fig', 13], [2, 33.6, 'frangipani', 5], [-30, 26, 'mango', 9], [-41, 26, 'frangipani', 5], [-33, -12, 'angsana', 12], [-32, -24, 'rain', 13], [-27, 11.6, 'frangipani', 4.6], [-17, -36, 'fig', 12], [-26, 46, 'frangipani', 5], [-44, 56, 'frangipani', 5], [21.6, -31, 'trumpet', 9]]; // prettier-ignore
+  const trees = [[28.4, -4.6, 'frangipani', 5], [27.6, 21, 'frangipani', 5], [17, 31, 'frangipani', 4.8], [-12, 34, 'fig', 13], [2, 33.6, 'frangipani', 5], [-30, 26, 'mango', 9], [-41, 26, 'frangipani', 5], [-33, -12, 'angsana', 12], [-32, -24, 'rain', 13], [-27, 11.6, 'frangipani', 4.6], [-17, -36, 'fig', 12], [-26, 46, 'frangipani', 5], [-44, 56, 'frangipani', 5], [21.6, -31, 'trumpet', 9]]; // prettier-ignore
   for (const [x, z, k, h] of trees) P.tree(k, x, z, h, { y: T + 0.3, wide: 4 });
   P.copies('tree beds', { near: 60, far: 300 }, (g) => { const n = g.sides(18, 8); g.ink('wash', 0xe4d8c0, { age: 0.5 }).round([[1.25, 0], [1.25, 0.42], [1.02, 0.42], [1.02, 0.3]], n).ink('lawn', 0x5a6a30, { p: 0.4 }).round([[1.04, 0.32], [0, 0.36]], n); }, trees.map(([x, z]) => [x, T, z])); // prettier-ignore
 }
