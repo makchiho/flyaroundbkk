@@ -6,7 +6,6 @@ import { old } from '../border.js';
 import { kept } from '../th/pads.js';
 import { O } from './frame.js';
 import { hash } from './noise.js';
-import { old } from './height.js';
 import { STONE_VS, STONE_FS } from '../shade/land-stones.js';
 import { COMMON } from '../shade/common.js';
 const RINGS = [
