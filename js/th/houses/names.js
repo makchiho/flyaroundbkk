@@ -111,6 +111,21 @@ export const BARS = [
   ['บาร์สายรุ้งเก่า', 'SAI RUNG KAO BAR'],
   ['บาร์นอนก่อน', 'NON KON BAR'],
 ];
+// ... and what stands over the way in of a public building, by the numbers of S2 in rules.js: the first of three for the one at the street
+export const CALLED = [
+  ['โรงเรียน', 'SCHOOL'],
+  ['อาคารเรียน 2', 'CLASSROOMS 2'],
+  ['อาคารเรียน 3', 'CLASSROOMS 3'],
+  ['โรงพยาบาล', 'HOSPITAL'],
+  ['ผู้ป่วยนอก', 'OUT-PATIENTS'],
+  ['ผู้ป่วยใน', 'WARDS'],
+  ['ศูนย์ราชการ', 'GOVERNMENT OFFICES'],
+  ['อาคารอำนวยการ', 'ADMINISTRATION'],
+  ['หอประชุม', 'ASSEMBLY HALL'],
+  ['อาคาร 1', 'BUILDING 1'],
+  ['อาคาร 2', 'BUILDING 2'],
+  ['อาคาร 3', 'BUILDING 3'],
+];
 export const BOARDS = [['#1d5a6b', '#fff'], ['#5a2f1a', '#f6dca0'], ['#24573a', '#f4f0d8'], ['#f1e7d0', '#8a2a1c'], ['#23406e', '#ffe9b0'], ['#f6c945', '#4a2410'], ['#e9f0ee', '#17616b']]; // prettier-ignore
 /** houses: [{ x, z, s, street }] of one cell in metres, street: how far it is to one; dozen: 0 to 3 -> the number of a name for each, or -1. The blocks
  *  of a resort share one reception: whoever stands back from the street has none if there is one within COMPOUND. Nor has a house for which no name is left.

@@ -1,7 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
-import { rounded, smoothed, wrists } from './mend.js';
+import { elbows, rounded, smoothed, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
 import { light, tones } from '../../th/humans/looks.js';
@@ -207,13 +207,14 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
     pos: c.position.map((q) => q / k),
     uv: c.uv,
     bones: c.bones.map((b) => slot[b]),
-    shares: c.shares.slice(), // wrists() changes them
+    shares: c.shares.slice(), // elbows() and wrists() change them
     index: c.index,
     groups: [{ start: 0, count: c.index.length }],
     rest: K.rest,
     body: { tall: h.tall, fem },
     soft: [],
   };
+  if (wrist) elbows(A);
   wrists(A, wrist);
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   if (face?.chin) rounded(A.pos, A.whole.normal, face.chin);

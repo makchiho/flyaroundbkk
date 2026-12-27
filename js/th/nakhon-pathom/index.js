@@ -122,8 +122,8 @@ export function build(P) {
   P.copies('pot', { near: 26, far: 160, solid: true }, (g) => pot(g, 0.85, 0x4a7a34), pots.map(([x, z, y, a], i) => [x, y, z, a, 0.9 + 0.25 * ((i * 0.618) % 1)])); // prettier-ignore
   P.copies('bench', { near: 26, far: 120, solid: true }, (g) => bench(g, 1.8, 'granite'), round4(71.5, 20, 13).map((a) => { const [x, z] = at(71.5, a); return [x, LOW, z, a]; })); // prettier-ignore
   const r = dice(5);
-  for (const a of round4(50.5, 26, 9)) { const [x, z] = at(50.5, a); P.tree('frangipani', x, z, 4.5 + r() * 1.5, { y: HIGH }); } // prettier-ignore
-  for (const a of round4(81, 32, 15)) { const [x, z] = at(81, a); P.tree(r() < 0.5 ? 'fig' : 'tamarind', x, z, 8 + r() * 3, { y: LOW }); } // prettier-ignore
+  for (const a of round4(50.5, 26, 9)) { const [x, z] = at(50.5, a); P.tree('frangipani', x, z, 4.5 + r() * 1.5, { y: HIGH, roots: true }); } // prettier-ignore
+  for (const a of round4(81, 32, 15)) { const [x, z] = at(81, a); P.tree(r() < 0.5 ? 'fig' : 'tamarind', x, z, 8 + r() * 3, { y: LOW, roots: true }); } // prettier-ignore
   // prettier-ignore
   for (const [x, z] of [[-58.6, -71.9], [-52.5, -75.7], [-50.4, -84.6], [-76.7, -57.5], [-65.9, -65.3], [-83.7, -81.8], [-86.9, -69.6], [-91.3, 81.3], [-73.6, 74.6], [-39.9, 84], [-59.8, 72], [-9, -96], [93.9, 93.5], [104.4, 86], [88.2, 108.7], [97.1, 44.9], [69.8, 77.4], [80, 90.7], [52.7, 95.8], [52, 107.2], [62.7, 85.7], [-34, 104], [34, 104]]) P.tree(r() < 0.6 ? 'rain' : 'fig', x, z, 11 + r() * 5, { wide: 5 });
 

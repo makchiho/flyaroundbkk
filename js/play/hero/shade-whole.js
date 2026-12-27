@@ -96,6 +96,15 @@ vec3 faced(vec3 a, vec3 mask, vec3 skin, float px, inout float plain) {
   a = mix(a, vec3(.72, .74, .78), hemmed * (1. - over_) * (1. - smoothstep(.5, .7, lum)) * (1. - uChin.w));
   a = mix(a, skin * .93, hemmed * (1. - over_) * (1. - smoothstep(.7, .95, mask.g) * smoothstep(.6, .85, lum / dot(skin, EYE))) * uChin.w);
   a = mix(a, skin * .86, step(.001, uSpeck.w) * smoothstep(uSpeck.w, uSpeck.w * .7, distance(vB, uSpeck.xyz)));
+  // the hair before the ears of who has no beard: cut straight in the picture, here it thins out into stubble
+  float down = clamp((1.588 - vB.y) / .034, 0., 1.), temple = step(.001, uSpeck.w) * step(.045, abs(vB.x)) * smoothstep(-.004, -.001, vB.z) * step(vB.z, .03) * step(1.545, vB.y);
+  float burn = (1. - down) * (1. - smoothstep(-.004, .004, vB.z - .0125 + .006 * down));
+  // skin first, then as dark as the eye wants it: by shares of the light, or it would be gone after a third of the way
+  vec3 stubble = mix(skin * .8, a, smoothstep(.6, .95, mask.g)) * pow(vec3(.05, .04, .04), vec3(burn));
+  a = mix(a, stubble, temple * smoothstep(0., .1, down));
+  // where a beard was taken off the skin stayed olive: as much green and blue as the cheeks have, but not on the lips
+  float olive = step(.001, uSpeck.w) * smoothstep(.8, 1., mask.g) * step(1.4, vB.y) * step(-.01, vB.z) * max(smoothstep(1.516, 1.508, vB.y), smoothstep(.028, .036, abs(vB.x)) * smoothstep(1.56, 1.54, vB.y));
+  a = mix(a, vec3(a.r, max(a.g, a.r * .505), max(a.b, a.r * .33)), olive);
   // cheeks have the slopes of smoothed() in mend.js, without the old relief
   plain = max(plain, step(.001, uChin.z) * smoothstep(mix(.024, .03, smoothstep(1.505, 1.515, vB.y)), mix(.03, .042, smoothstep(1.505, 1.515, vB.y)), abs(vB.x)) * smoothstep(.0, .015, vB.z) * smoothstep(1.575, 1.56, vB.y) * smoothstep(1.47, 1.48, vB.y));
   // the relief of a chin belongs to the slopes it had, see rounded() in mend.js
@@ -168,10 +177,18 @@ const WET = `
   float wet = uSoaked * smoothstep(0., .3, uSoaked * 1.5 + .25 * up - spots * .75), skinny = max(mk.g * (1. - plain), gLeg), hairy = clamp(mk.r - min(mk.r, mk.b), 0., 1.) * (1. - mk.g);
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
+  if (uMud > .01 && length(vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y)) > .035 - .03 * step(vB.z, .03)) {
+    vec2 mu = vec2(vB.x + vB.z * .7, vB.y - vB.z * .3);
+    float mn = textureLod(tNoise, mu * 1.7, 0.).r * .55 + textureLod(tNoise, mu * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, mu * 19., 0.).r * .15,
+      on = mn - .74 + uMud * (.2 + .34 * (1. - smoothstep(.25, 1.75, vB.y))), md = smoothstep(-.01, .035, on);
+    alb = mix(alb, mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(0., .13, on)) * (.8 + .5 * textureLod(tNoise, mu * 31., 0.).r), md * .95);
+    rough = mix(rough, .4, md * smoothstep(.02, .15, on));
+  }
 `;
 /** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on
  *  skin than on cloth, and what is very bright is held back a little, so that a hand keeps its form. By day nothing changes */
 const TINT = `
+uniform float uMud;
 vec3 settled(vec3 c, vec3 a, float skinny) {
   const vec3 EYE = vec3(.2126, .7152, .0722);
   float y = dot(c, EYE);
