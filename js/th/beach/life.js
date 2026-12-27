@@ -7,7 +7,7 @@ import { G } from '../../engine.js';
 import * as crowd from './crowd.js';
 const { sin, cos, hypot, PI, round } = Math;
 const NEAR = 70, // of the eye, before anybody is put there
-  LAZY = { hat: 0, gear: 0, foot: 'bare' };
+  LAZY = { hat: 0, gear: 0, foot: 'bare', wear: 0 };
 const sets = new Map(); // square -> [{ ...of lay.js, key, put }]
 let folk = null,
   asked = false,
