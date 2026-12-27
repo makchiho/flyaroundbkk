@@ -138,7 +138,7 @@ function forget(key) {
   const v = surveys.get(key);
   if (!v) return;
   for (const s of v.squares.values()) (drop(s.o), drop(s.old));
-  for (const q of v.squares.keys()) pave(`house ${key} ${q}`);
+  for (const q of v.squares.keys()) (pave(`house ${key} ${q}`), clearing(`${key} ${q}`));
   for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
@@ -240,6 +240,26 @@ function spots(L, mid) {
   }
   return Float32Array.from(out);
 }
+// no tree and no bush on a sports ground: the only thing houses lay down that is wider than a drive
+const cleared = new Set();
+function clearing(id, lie = []) {
+  const boxes = [],
+    room = [];
+  let e = 0,
+    n = 0;
+  for (let i = 0; i < lie.length; i += 6) {
+    const [E, N, u, v, l, w] = lie.subarray(i, i + 6);
+    if (w < 4) continue;
+    if (!boxes.length) ((e = E), (n = N));
+    boxes.push(E - e, n - N, Math.atan2(v, u), l, w, -1, 0.05);
+    for (let t = -l; t <= l; t += w) room.push(E + u * t, N + v * t, w * 1.25);
+  }
+  if (boxes.length ? cleared.has(id) : !cleared.delete(id)) return;
+  if (boxes.length) cleared.add(id);
+  const o = { X: e, Z: -n, y: land.at(e - O.x, -n - O.z), c: 1, s: 0, boxes, around: [e - 40, -n - 40, e + 40, 40 - n] };
+  for (const f of hooks.floor) f('th:house ' + id, boxes.length ? o : null);
+  for (const f of hooks.room) f('@house ' + id, boxes.length ? Float64Array.from(room) : null);
+}
 function arrived(v, key, q, s, r, env, detail) {
   s.asked = 0;
   if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
@@ -254,7 +274,11 @@ function arrived(v, key, q, s, r, env, detail) {
   s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
-  if (r.bare.length && v.cell.wild) pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
+  if (r.bare.length && v.cell.wild) {
+    const lie = spots(r.bare, v.cell.mid);
+    pave(`house ${key} ${q}`, lie);
+    clearing(`${key} ${q}`, lie);
+  }
   const pool = `house ${key} ${q}`;
   if (!r.lamps.length) glow.drop(pool);
   else glow.light(pool, Float32Array.from(r.lamps, (n, i) => (i % 5 === 0 ? n + v.cell.mid.x : i % 5 === 2 ? n + v.cell.mid.z : n)));
@@ -270,6 +294,7 @@ function arrived(v, key, q, s, r, env, detail) {
 function leave(v, key, q, s) {
   tell(v, q, null);
   pave(`house ${key} ${q}`);
+  clearing(`${key} ${q}`);
   glow.drop(`house ${key} ${q}`);
   v.squares.delete(q);
   if (!s.o) return;

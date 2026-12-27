@@ -1029,7 +1029,7 @@ vec3 blockWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
     paint = mix(vec3(.82, .77, .64), house_paint(hs), .14);
     trim = hs < .4 ? vec3(.42, .14, .09) : hs < .7 ? vec3(.36, .24, .12) : vec3(.14, .30, .24);
   }
-  float old = hotel ? .12 : clinic ? .22 : seat ? .38 : .7;
+  float old = hotel ? .12 : clinic ? .10 : seat ? .15 : school && land ? .20 : .7;
   vec3 a = weather(paint, u, v, H, s, smoothstep(fh * .75, fh, Y), old);
   vec3 b = a;
   bool open_ = front && (school || flats);
@@ -1059,12 +1059,13 @@ vec3 blockWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
       bk *= mix(1., .3, wn);
     }
     o.emis += bk * vec3(.88, .96, 1.) * lamp * (cl ? .9 : .42) * in_ * (1. - solid_);
-    b = mix(bk, paint * .94, solid_);
+    b = mix(bk, (land && school && h11(s * 17.3) < .6 ? mix(paint, trim, .5) : paint) * .94, solid_);
+    if (land && school && j < .5) a = mix(a, trim, span(Y, .16, .95, w.y));
     a = mix(a, b, in_);
     o.dark = in_ * (1. - solid_) * step(.5, dark);
     o.ao = mix(1., mix(ao, 1., solid_), in_);
     if (school) a = mix(a, trim, span(Y, fh - .30, fh - .06, w.y) * .85);
-    bool core = land && school && n > 6.5 && mod(abs(i - floor(n * .5)) + .5, 10.) < 1.;
+    bool core = land && school && n > 6.5 && i > .5 && i < n - 1.5 && mod(abs(i - floor(n * .5)) + .5, 7.) < 1.;
     if (core || (lived && n > 3.5 && abs(mod(i, 5.) - 2.) < .5)) {
       float x = X - bw * .5, y0 = fh * .33, sl = core ? 1.1 : .55, hole = j < .5 ? rect(vec2(x, v), vec4(-.7, 0., .7, 2.3), w) : rect(vec2(x, Y), vec4(-sl, y0, sl, y0 + 1.25), w), fins = pulse((Y - y0) / .2, .5, .8, w.y / .2);
       a = weather(core ? mix(paint, trim, .6) : mix(paint, leaf, .42), u, v, H, s, smoothstep(fh * .75, fh, Y), core ? old * .8 : .75);

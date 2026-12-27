@@ -499,12 +499,23 @@ class House {
 }
 // Out in the country what the map calls large and broad is a school, a hospital, an office of the authorities: long floors behind galleries, unless
 // it is said to be a shop. The painter knew it for a mall and drew panes five metres high round all its walls. Low towers are flats and offices
+// a large plain house on the ground of a temple is one of its halls, under the roof of a hall. (A school with a name of its own often stands there too)
+const HALLS = 48; // metres from hall to hall; no more than two follow one that the map knows
+function sacred(o, wats) {
+  const A = o.L * o.W,
+    [L, W] = o.L > o.W ? [o.L, o.W] : [o.W, o.L];
+  if (o.ring || o.L < o.W || A < 170 || W < 8 || W > 22 || L > W * 3.2 || (L < W * 1.25 && o.use !== USE.MONKS) || o.H > 15) return false;
+  if (o.use) return o.use === USE.MONKS;
+  const q = wats.find((q) => q.more > 0 && Math.hypot(q.x - o.x, q.z - o.z) < HALLS);
+  if (q) q.more--;
+  return !!q;
+}
 function broad(o, b, poly) {
   if (o.k !== 3 && o.k !== 4 && o.k !== 6) return;
   if (o.ring ? poly.p[o.ring[0] * 3 + 1] > 0 : o.k !== 6 && b[o.i + 3] >> 8) return; // a station that hangs over its street, the upper part of a tower
   if (o.k !== 6) {
     if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
-  } else if (o.use === USE.FARM || o.use === USE.WORKS) o.k = 5;
+  } else if (o.use === USE.FARM || o.use === USE.WORKS || (o.use === USE.MONKS && o.H < 9 && o.L * o.W < 900)) o.k = 5;
   else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = named(o.use)));
 }
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
@@ -699,6 +710,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       }
     }
     let st = hut || (o.st && o.k === 2 ? o.st : 0) || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    if (landKind && o.k === 2 && st !== S2.HOUSE && st !== S2.SHOPS && (o.use === USE.MONKS || st === S2.PUBLIC) && sacred(o, wats))
+      ((o.k = 7), (st = 0), (o.H = Math.min(Math.max(o.H, o.W * 0.68), 13)), (o.low = true));
     o.guests = o.k === 2 && st === S2.HOTEL;
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
@@ -716,6 +729,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
   };
+  // the halls of the temples: who stands by one and has no name of his own is of the temple too
+  const wats = landKind ? all.filter((o) => o.k === 7).map(({ x, z }) => ({ x, z, more: 2 })) : [];
   for (const o of all) {
     if (landKind) broad(o, a ? b : null, poly);
     if (LOW_KINDS.has(o.k)) dress(o);

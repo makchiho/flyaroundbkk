@@ -280,9 +280,17 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   with its own paint in `block()` of halls.js and `blockWall()` of low.js: change both. `front.js` builds the porch, the board (names: `CALLED` in names.js,
   rows of four in the last three cells of the sheet, which has 12 rows now), hedges, the flag; `stair()` in entry.js the stair in the middle, painted from afar too.
 - `near.js` passes the streets of the next cells on (`beside`): before, a house at the edge of a cell did not know the street before it.
-- Weak: no gate or wall at the street, no sports ground, no motorbikes under a roof; every front has its middle in the same form.
+- `court.js` builds the ground before them: a wall with rails and a gate where the kerb is more than 8 m away (`court()` in plot.js measures it at each
+  bay), a drive, a roof for motorbikes, ashoka trees, and beside a school with 24 x 30 m of room a sports ground; `clearing()` in near.js keeps trees and
+  undergrowth off it (`hooks.room`, `hooks.floor`), but not the stones of land-stones.js. A stair tower every 28 m goes up through the eaves; from more than
+  110 m it is only painted.
+- **Temples**: `sacred()` in rules.js gives long plain houses within 48 m of a hall on the map (two at most to each), and what the map calls a house of
+  monks, the hall's roof. Each hall draws its own colours: those of one temple do not match.
+- Weak: a stall of the roadside may stand in such a gate or wall; the drive and the wall end at 110 m; every front has its middle in the same form.
 - What stays a mall or a tower out there: `uAfar` (1 over 40 km from Bangkok) puts a garage at the foot of a tower, panes only at the way in; a mall has
   doors in the middle of its front, posters beside them, blind sides. Bangkok keeps all of its glass.
+
+![Phrae before and after, schools in Phrae and Trang, a hospital in Phrae, a sports ground](../shots/houses-courts.jpg)
 
 ![Phrae before and after, a school in Trang, a hospital in Phrae, offices in Korat, by night, Phrae and Phatthalung from above](../shots/houses-fronts.jpg)
 

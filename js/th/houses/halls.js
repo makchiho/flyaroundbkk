@@ -3,6 +3,7 @@
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS, SHOWN, roofLook, isPublic } from './rules.js';
 import { front } from './front.js';
+import { court } from './court.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
 import { dinner } from './beach.js';
 import * as T from './things.js';
@@ -37,7 +38,8 @@ export function block(m, b, env, detail) {
         : school
           ? hs < 0.4 ? [0.12, 0.26, 0.46] : hs < 0.7 ? [0.44, 0.2, 0.1] : [0.12, 0.36, 0.22] // prettier-ignore
           : [0.46, 0.47, 0.47],
-    old = hotel ? 0.12 : clinic ? 0.22 : seat ? 0.38 : 0.75, // how much the rains have left on the walls
+    old = hotel ? 0.12 : clinic ? 0.1 : seat ? 0.15 : school && b.reg > 0 ? 0.2 : 0.75, // how much the rains have left on the walls
+    rail = school && b.reg > 0 && h11(s * 17.3) < 0.6 ? mix(paint, trim, 0.5) : paint, // every second one has its parapets painted
     H = b.f.wt,
     floors = Math.max(1, Math.floor(H / (flats ? 2.95 : 3.5) + 0.4)),
     fh = H / floors,
@@ -123,10 +125,14 @@ export function block(m, b, env, detail) {
         m.sky = sky;
         if (!ground) {
           if (hs < 0.6 || school)
-            for (const [x0, x1] of holes) render(m).wall(x0, x1, y, y + 1.02, -0.02).back(x0, x1, y, y + 1.02, -0.14).top(x0, x1, -0.14, -0.02, y + 1.02); // prettier-ignore
+            for (const [x0, x1] of holes) plaster(m, b, rail, old).wall(x0, x1, y, y + 1.02, -0.02).back(x0, x1, y, y + 1.02, -0.14).top(x0, x1, -0.14, -0.02, y + 1.02); // prettier-ignore
           else for (const [x0, x1] of holes) railing(m, x0, x1, y, -0.07, [0.4, 0.4, 0.4], 1.02);
         } else {
           for (const [x0] of holes) m.solid(x0 - 0.26, x0, -0.2, 0, y, y + fh);
+          if (school && b.reg > 0) {
+            m.ink(trim, M.plain, 9, 20);
+            for (const [x0] of holes) m.wall(Math.max(x0 - 0.26, -w.l / 2), x0, FLOOR, 0.95, 0.014);
+          }
           m.solid(-w.l / 2, w.l / 2, -dp - 0.1, -dp, 0, H);
           if (fine && b.drop > 0.12 && !high) m.put(0, FLOOR, 0, 0, (m) => steps(m, 0, 0, Math.min(w.l, 6), b.drop));
         }
@@ -180,7 +186,7 @@ export function block(m, b, env, detail) {
     m.pop();
   }
   top(m, b, fine, render);
-  if (school && b.reg > 0) front(m, b, detail, trim, paint, fh);
+  if (school && b.reg > 0) (front(m, b, detail, trim, paint, fh), court(m, b, detail, trim, paint));
   else if (school && fine && b.main.kerb > 9) flagpole(m, b);
   if (hotel) guests(m, b, fine);
   if (b.dine) dinner(m, b, fine);

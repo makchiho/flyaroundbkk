@@ -7,7 +7,8 @@ import { NINE } from '../../mod/boardgrid.js';
 import * as T from './things.js';
 
 // a school, a hospital has one behind its porch, and in a very long front one more every ten bays
-export const stair = (b, i, n) => b.reg > 0 && (isPublic(b.st) ? n > 6 && (i - (n >> 1)) % 10 === 0 : n > 3 && i % 5 === 2);
+export const stair = (b, i, n) =>
+  b.reg > 0 && (isPublic(b.st) ? n > 6 && i && i < n - 1 && (i - (n >> 1)) % 7 === 0 : n > 3 && i % 5 === 2);
 export const shop = (b, i, j, n) => b.reg > 0 && !j && n > 5 && h11(b.s * 23) < 0.55 && i < (n > 8 ? 2 : 1);
 // doors in a colour of their own: warm ones in a cool wall, cool ones in a warm wall
 export const doorPaint = (s, c) => {
@@ -41,10 +42,12 @@ export function tower(m, b, w, x, bw, fh, floors, paint, fine, pub = null) {
     a = x + 0.08,
     e = x + bw - 0.08,
     c = x + bw / 2,
-    Z = 0.4,
+    // the stairs of a school stand out before the eaves and go up through them: a long wall and its roof are broken every 28 metres
+    wide = pub && Math.min(w.free, w.kerb) > 3.4,
+    Z = wide ? 1.25 : 0.4,
     sl = pub ? 1.1 : 0.55,
     tone = pub ? mix(paint, pub.trim, 0.6) : mix(paint, doorPaint(b.s, paint), 0.42),
-    up = b.f.hr > 0 ? H - 0.02 : H + b.f.par + 0.3,
+    up = wide ? H + 1.7 : b.f.hr > 0 ? H - 0.02 : H + b.f.par + 0.3,
     slots = Array.from({ length: floors - 1 }, (_, j) => [
       c - sl,
       c + sl,
@@ -54,7 +57,9 @@ export function tower(m, b, w, x, bw, fh, floors, paint, fine, pub = null) {
     sky = m.sky;
   plaster(m, b, tone, pub ? pub.old * 0.8 : 0.75).pierced(a, e, 0, up, Z, [[c - 0.7, c + 0.7, 0, HEAD], ...slots], 0.14);
   m.box(a, e, -0.3 - b.drop, up, 0, Z, 'bfud');
-  if (b.f.hr <= 0) concrete(m, [0.56, 0.55, 0.52]).box(a - 0.08, e + 0.08, up, up + 0.12, -0.5, Z + 0.1, '');
+  if (wide) m.box(a, e, H - 0.1, up, -2.6, 0, 'fud');
+  if (wide || b.f.hr <= 0)
+    concrete(m, [0.56, 0.55, 0.52]).box(a - 0.08, e + 0.08, up, up + 0.12, wide ? -2.68 : -0.5, Z + 0.1, '');
   m.sky = -0.11;
   // a lattice of fins, and behind it the landing
   for (const [x0, x1, y0, y1] of slots) {
