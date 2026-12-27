@@ -168,6 +168,7 @@ uniform highp vec4 uOld;  // Bangkok's own ground in the scene: west, north, eas
 uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
 uniform vec4 uVeil;  // seen from behind: the head of the player or the tail of what they drive, and how much of what stands before it is left out
+uniform vec4 uTalk;  // in a conversation: the head of whoever is spoken to, and how much it is one; then only what covers a face gives way
 uniform float uWide;  // how wide that is, 1 for somebody on foot; 0: nobody plays
 uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
@@ -194,17 +195,23 @@ float ign() {
 }
 // What stands loose between the eye and the player (trunks, limbs, tanks, posts, stalls, what people hold) is left out dot by dot, and so is what
 // comes so near the eye that the near limit would cut it open: "if (veiled(P)) discard;". Not for walls and floors: the camera keeps off those
+// what covers a head at H, by a hand's breadth round it
+float facing(vec3 q, vec3 l) {
+  float L = length(l) + 1e-4, t = dot(q, l) / L;
+  return (1. - smoothstep(L - .32, L - .22, t)) * (1. - smoothstep(.17, .25, length(q - l * (t / L))));
+}
 bool veiled(vec3 P) {
   if (uWide <= 0.) return false;
   vec3 l = uVeil.xyz - uCam, q = P - uCam;
-  float d2 = dot(q, q), L2 = dot(l, l);
-  if (d2 > L2 + 1.) return false;
-  float L = sqrt(L2) + 1e-4, t = dot(q, l) / L, k = 0.;
+  float d2 = dot(q, q), L2 = dot(l, l), k = 0.;
+  if (uTalk.w > .01) k = max(facing(q, l), facing(q, uTalk.xyz - uCam)) * uTalk.w;
+  else if (d2 > L2 + 1.) return false;
+  float L = sqrt(L2) + 1e-4, t = dot(q, l) / L;
   if (uVeil.w > .01) {
     vec3 o = q - l * (t / L);
     float r = length(vec3(o.x, o.y * (o.y > 0. ? 1.9 : 1.), o.z));  // a roof overhead hides nobody and stays
     float R = mix(1., .6 * uWide, clamp(t / min(L, 3.), 0., 1.));
-    k = (1. - smoothstep(max(L - .9, L * .5), max(L - .4, L * .6), t)) * (1. - smoothstep(R * .72, R, r)) * uVeil.w;
+    k = max(k, (1. - smoothstep(max(L - .9, L * .5), max(L - .4, L * .6), t)) * (1. - smoothstep(R * .72, R, r)) * uVeil.w);
   }
   return ign() < max(k, 1. - smoothstep(.35, .8, sqrt(d2)));
 }

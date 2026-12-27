@@ -30,7 +30,9 @@ let ctx = null, // { E, C, Tr, still } once the page is there
   hero = null, // js/play/hero/index.js
   mods = null,
   around = null, // js/play/around.js
-  veil = 0;
+  veil = 0,
+  chat = 0, // how much of a conversation it is
+  partner = null; // and with whom, for as long as it takes to fade
 export const play = {
   mode: 'map',
   me: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0 }, // scene metres, radians (0 looks north, clockwise), metres a second
@@ -531,13 +533,13 @@ function pilot(dt) {
     turnTo(E.camera, p);
     C.t.set(x, solid.bare(x, z), z);
     C.d = Math.hypot(p.x - x, p.y - C.t.y, p.z - z);
-    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
   const m = modes.get(play.mode),
     w = m?.camera?.(dt);
   if (!w) {
-    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = veil = 0;
+    if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
   const v = camera.follow(dt, w, play.paused ? [0, 0] : play.input.look, play.input.kind),
@@ -553,12 +555,22 @@ function pilot(dt) {
   if (E.G?.uVeil) {
     // of a vehicle the end that is nearer
     const k = chase ? Math.min(0.5, 2.2 / v.back) : 0;
+    // in a conversation everything stays but what covers one of the two faces
+    const other = (behind && play.mode === 'foot' && hero?.self?.().manners?.with) || null,
+      head = hero?.points?.eyes;
+    if (other) partner = other;
+    chat += ((other && head ? 1 : 0) - chat) * Math.min(1, dt * 5);
+    if (chat < 0.01) ((chat = 0), (partner = null));
+    const h = chat && head ? chat : 0,
+      at = [0, 1, 2].map((i) => v.at[i] + ((h ? head[i] : v.at[i]) - v.at[i]) * h);
     E.G.uVeil.value.set(
-      v.at[0] + (v.x - v.at[0]) * k,
-      v.at[1] + (v.y - v.at[1]) * k,
-      v.at[2] + (v.z - v.at[2]) * k,
-      veil < 0.01 ? 0 : veil,
+      at[0] + (v.x - v.at[0]) * k,
+      at[1] + (v.y - v.at[1]) * k,
+      at[2] + (v.z - v.at[2]) * k,
+      veil * (1 - h) < 0.01 ? 0 : veil * (1 - h),
     );
+    if (partner && h) E.G.uTalk?.value.set(partner.x, partner.y + 1.52 - (partner.seat || 0), partner.z, h);
+    else if (E.G.uTalk) E.G.uTalk.value.w = 0;
     E.G.uWide.value = chase ? 1.7 : 1;
   }
   c.rotation.order = 'YXZ';
