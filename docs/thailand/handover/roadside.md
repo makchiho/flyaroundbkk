@@ -34,6 +34,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - Who minds a stand: `minder()` in `stalls.js`. They stand, or sit where `stands.js` says `sit`; a seat may not be solid where they sit, as people are
   pushed out of solid things. `tools/test/roadside.mjs` holds every keeper against their own stand, `tools/test/feet.mjs` looks for feet on
   benches and tables in 21 streets (some 4 minutes).
+- `carless.js`: islands without cars. Everything with a motor or for drivers is taken out there after all rules have run; add islands to `ISLANDS`.
+- `C.inn(x, y)` (forecourt.js, `hire`): is it before a guest house? Bus shelters keep away from there, as `houses` grows a hedge towards the street.
 - No forecourt where the floor is more than 0.6 m (`HIGH` in `collect.js`) above the ground before a wall. What a household sets out stands behind the
   pavement where there is one (`household()` in `life.js`), except in old Bangkok.
 - What nobody lays or sets on a bank (`STEEP` in `index.js`): a slab on ground steeper than 24 %, tables, boards, scooters from about 30 % go 1,000 m
