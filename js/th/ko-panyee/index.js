@@ -1,7 +1,7 @@
 // Ko Panyee in Phang Nga Bay: outline of the rock, every house, lane, pier and the floating pitch from the open map; people, families, origin and
 // football from Wikipedia. The height of the rock (95 m) is judged by eye from pictures' proportions, the survey from space does not know it.
 import { karst, stone } from '../karst.js';
-import { foam, fleet, walkway } from '../andaman.js';
+import { foam, fleet, walkway, shack } from '../andaman.js';
 import { flag, lampPost, bench, pot } from '../kit/parts.js';
 import { place, ROCK } from './place.js';
 import { HOUSES } from './houses.js';
@@ -62,6 +62,25 @@ function gable(g, w, l, y, rise, over = 0.7) {
   if (g.fine) g.both((g) => g.quad([0, y + rise - 0.06, b], [0, y + rise - 0.06, -b], [a, e - 0.06, -b], [a, e - 0.06, b]));
 }
 /** a house on piles over the water, w by l, ridge along z. door: the side of the lane: 0 +z, 1 +x, 2 -z, 3 -x. shop: goods under an awning before it */
+// washing on a bamboo pole along a wall: sarongs, shirts, a child's things
+const laundry = (k) => (g) => {
+  const C = [0xb03a4a, 0x2f5f9a, 0xe8e2d0, 0xd89a2a, 0x2f8a6a, 0x7a4a8a, 0xe06a7a, 0xf4f4f0], r = dice(k * 91 + 7); // prettier-ignore
+  g.ink('bamboo', 0xb89a62).solid(false);
+  if (g.fine) for (const x of [-1.75, 1.75]) g.box(x, 0, 0, 0.06, 2.05, 0.06);
+  g.box(0, 1.98, 0, 3.7, 0.05, 0.05);
+  for (let x = -1.6; x < 1.45;) {
+    const long = r() < 0.4, w = long ? 0.95 : 0.55, h = long ? 1.15 : 0.7; // prettier-ignore
+    g.ink('cloth', C[floor(r() * C.length)], { age: 0.2 }).quad(
+      [x, 1.98 - h, 0.05],
+      [x + w, 1.98 - h - 0.04, 0.03],
+      [x + w, 2, 0],
+      [x, 2, 0],
+    );
+    if (!long && g.fine) g.quad([x - 0.13, 1.68, 0.03], [x, 1.62, 0.03], [x, 1.98, 0], [x - 0.13, 1.88, 0]).quad([x + w, 1.62, 0.03], [x + w + 0.13, 1.68, 0.03], [x + w + 0.13, 1.88, 0], [x + w, 1.98, 0]); // prettier-ignore
+    x += w + 0.2 + 0.25 * r();
+  }
+  g.solid(true);
+};
 function house(g, w, l, { r, door, shop }) {
   const area = w * l, two = area > 55 && r() < 0.42, big = area > 230, h = big ? 3.4 : two ? 5.2 : 2.75, wall = WALLS[floor(r() * WALLS.length)], plank = !two && r() < 0.45, y = DECK + 0.12, rise = min(3.2, w * (0.2 + 0.08 * r())); // prettier-ignore
   g.ink('concrete', 0x9f998c, { age: 0.8 }).box(0, DECK - 0.32 - r() * 0.05, 0, w + 1.5, 0.3, l + 1.5, { under: true });
@@ -255,6 +274,17 @@ export function* build(P) {
     const door = abs(X) / w > abs(Z) / l ? (X > 0 ? 1 : 3) : Z > 0 ? 0 : 2, shop = w * l < 230 && d < 12 && nearest(MAIN, x, z)[0] < max(w, l) / 2 + 3.5; // prettier-ignore
     (squares.get(k) || squares.set(k, []).get(k)).push([x, z, w, l, a, i, door, shop]);
   });
+  const wash = [[], [], []];
+  for (const rows of squares.values())
+    for (const [x, z, w, l, a, i, door, shop] of rows) {
+      if (shop || i % 3 === 1 || w * l > 230 || min(w, l) < 4.6) continue;
+      // on the ledge round the house, at a wall without the door
+      const side = (door + 1 + (i % 2) * 2) % 4, out = (side % 2 ? w : l) / 2 + 0.5, t = ((a + side * 90) * PI) / 180, X = x + out * sin(t), Z = z + out * cos(t); // prettier-ignore
+      // no neighbour's wall in it
+      const free = HOUSES.every(([u, v, p, q], k) => k === i || hypot(u - X, v - Z) > hypot(p, q) / 2 + 1);
+      if (free && nearest(LANES, X, Z)[0] > 1.6) wash[(i >> 1) % wash.length].push([X, DECK - 0.03, Z, a + side * 90]);
+    }
+  wash.forEach((rows, k) => P.copies('washing ' + k, { near: 60, far: 260 }, laundry(k), rows));
   for (const [k, rows] of squares)
     P.part('houses ' + k, { near: 190, close: 28 }, (g) => {
       for (const [x, z, w, l, a, i, door, shop] of rows)
@@ -322,6 +352,7 @@ export function* build(P) {
         for (let i = -2; i <= 2; i++) g.box(i * 2.9, 0, 0, 0.1, 1.1, 0.1);
         g.ink('cloth', 0x3f8f84, { age: 0.3 }).solid(false).box(-2.6, 0.25, 0, 5.4, 0.9, 0.24).ink('cloth', 0x5a6fae, { age: 0.3 }).box(3, 0.35, 0, 4.2, 0.8, 0.24).solid(true);
       });
+      g.at(23, -0.2, 6.8, 180, 1, (g) => shack(P, g, 'food', { w: 4, d: 3, sign: ['ร้านข้าวป้าสะ', 'RICE & NOODLES'], seed: 4, roof: false }));
       if (g.fine) for (const [x, z] of [[-13, 9.4], [-10.6, 9.6], [22, 9], [-33, -8], [-30.5, -8.4]]) g.at(x, 0, z, 0, 1, (g) => pot(g, 0.8));
     });
     g.at(-30, DECK, 20, 0, 1, (g) => {
@@ -415,6 +446,17 @@ export function* build(P) {
   P.crowd(-86.5, 20, 4, 3, { y: 0.8 });
   P.crowd(-17, 48, 10, 12, { y: DECK });
   P.crowd(-43, 46, 5, 5, { y: DECK });
+  // in the yard: waiting in the shade, at the cook's, mending nets
+  const yard = (x, z) => [-20 + x * cos(0.1396) - z * sin(0.1396), 48.6 + x * sin(0.1396) + z * cos(0.1396)];
+  P.seat([[-1.6, 10.1], [2.8, 10.1], [9.4, 10.1], [13.6, 10.1]].map(([x, z]) => [yard(x, z)[0], DECK + 0.46, yard(x, z)[1], 172])); // prettier-ignore
+  P.seat(
+    [
+      [-12.4, -7.7],
+      [-10.9, -7.6],
+      [-6.4, -7.7],
+    ].map(([x, z]) => [yard(x, z)[0], DECK + 0.3, yard(x, z)[1], 172]),
+  );
+  P.crowd(...yard(23, 4.6), 3, 1.6, { y: DECK });
   P.crowd(86, -78, 6, 2, { y: DECK });
   P.crowd(150, -95, 7, 4, { y: 0.8 });
   P.crowd(-24, -86, 5, 2, { y: DECK });
