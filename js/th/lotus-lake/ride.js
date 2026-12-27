@@ -63,7 +63,8 @@ export async function hire(P, ring, boat, others) {
       play.offer = null;
       play.ride = { id: 'longtail', kind: 'boat', label: S.label, guest: true, matrix: new THREE.Matrix4(), seats: [null, { style: 'boat', hip: HIP, lean: 0.12 }], g: [0, 0, 0], speed: 0, kmh: 0 }; // prettier-ignore
       play.ride.seat = play.ride.seats[1];
-      put();
+      play.view.yaw = put(); // over the bow
+      play.view.pitch = -0.1;
       sound = motor(S, here);
       sound.start();
       play.tell('ride', play.ride);
