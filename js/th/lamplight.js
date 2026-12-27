@@ -12,12 +12,13 @@ import { toCountry } from '../land/frame.js';
 import { avenuesUnder, places, steps } from '../lightmap.js';
 import { toHalf } from './kit/cover.js';
 const { min, max, ceil, floor, sqrt, abs, round, hypot } = Math;
-const N = 512,
+const FULL = 512,
   CELL = 0.75, // metres to a dot: 384 m a side, and what lies within sight of a face is in it
-  HALF = (N * CELL) / 2,
+  HALF = (FULL * CELL) / 2,
   RIM = 40, // towards its edge the lamps give way to what the avenues shed
   MOVE = 48, // so far may the eye go before it is made again
   HANG = 3, // a lamp hangs so high over its floor; what is far above it gets little
+  FIRST = 160, // whoever has just come gets 120 m round the feet at once, in a fifth of the steps, and the rest after it
   COARSE = 8; // dots of ours to one of the avenues'
 const sets = new Map(),
   mid = { x: 0, y: 0 };
@@ -62,14 +63,17 @@ export function amid(x, z) {
     }
   return min(1, sum / 1.5);
 }
-function* build(X, Y) {
-  const x0 = X - HALF,
-    y1 = Y + HALF,
-    from = [...sets.values()].flat().filter((l) => near(l, X, Y, HALF));
-  a ??= new Float32Array(N * N * 5);
-  out ??= new Uint16Array(N * N * 4);
+function* build(X, Y, N) {
+  const half = (N * CELL) / 2,
+    rim = min(RIM, half / 3),
+    pause = floor((16 * 512) / N), // rows in one step
+    x0 = X - half,
+    y1 = Y + half,
+    from = [...sets.values()].flat().filter((l) => near(l, X, Y, half));
+  a ??= new Float32Array(FULL * FULL * 5);
+  out ??= new Uint16Array(FULL * FULL * 4);
   yield;
-  a.fill(0);
+  a.fill(0, 0, N * N * 5);
   let work = 0;
   for (const { E, N: M, y, r, s, c } of from) {
     const R = r * 1.6,
@@ -88,7 +92,7 @@ function* build(X, Y) {
         a[k + 3] += y * f;
         a[k + 4] += f;
       }
-    if ((work += (R / CELL) ** 2) > 4000) {
+    if ((work += (R / CELL) ** 2) > 10000) {
       work = 0;
       yield;
     }
@@ -113,7 +117,7 @@ function* build(X, Y) {
       if (a[k + 4] > 1e-4) {
         // the eye gets used to a bright spot and to part of its colour, as on the place's own floor; a face, lit from several sides, sooner still
         const most = 0.3 * a[k] + 0.5 * a[k + 1] + 0.2 * a[k + 2],
-          f = (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / RIM) * 1.35) / (1 + 2.4 * most),
+          f = (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / rim) * 1.35) / (1 + 2.4 * most),
           here = v[0] + v[1] + v[2],
           more = (a[k] + a[k + 1] + a[k + 2]) * f;
         v[3] = (v[3] * here + ((a[k + 3] / a[k + 4] + HANG) / 32) * more) / (here + more || 1);
@@ -121,9 +125,9 @@ function* build(X, Y) {
       }
       for (let c = 0; c < 4; c++) out[o + c] = v[c] ? toHalf(v[c]) : 0;
     }
-    if (j % 16 === 15) yield;
+    if (j % pause === pause - 1) yield;
   }
-  yield* places({ x: x0, y: y1, cell: CELL, w: N, h: N }, out);
+  yield* places({ x: x0, y: y1, cell: CELL, w: N, h: N }, out.subarray(0, N * N * 4));
 }
 const run = (it) => {
   busy = true;
@@ -135,7 +139,7 @@ hooks.under.push((eye) => {
     far = max(abs(E - mid.x), abs(M - mid.y)),
     now = performance.now();
   if (on && !news && far < MOVE) return;
-  if (now - when < (far > HALF ? 0 : 1000)) return;
+  if (now - when < (far > HALF ? 0 : on ? 1000 : 100)) return;
   when = now;
   news = false;
   const here =
@@ -149,8 +153,10 @@ hooks.under.push((eye) => {
     mid.y = M;
     return;
   }
+  const first = !on || far > HALF;
   on = true;
   mid.x = round(E / CELL) * CELL;
   mid.y = round(M / CELL) * CELL;
-  run(build(mid.x, mid.y));
+  run(build(mid.x, mid.y, first ? FIRST : FULL));
+  if (first) ((news = true), (when = -1e9)); // the whole of it as soon as this is done
 });
