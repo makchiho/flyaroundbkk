@@ -9,7 +9,7 @@ const EVEN = K.leg, // smooth, without the dust and the rust of the country's ra
 // what the two kinds are made of. doors: middles; leaf: half as wide; skirt: how far down the sides reach
 const BIG = { half: 10.65, doors: [8.1, 2.7, -2.7, -8.1], leaf: 0.7, w: 1.56, skirt: 0.62, tall: 0 },
   // the monorail rides astride its beam: short cars, two doors, sides that hide the wheels
-  MONO = { half: 6.35, doors: [3.2, -3.2], leaf: 0.75, w: 1.55, skirt: -0.75, tall: -0.08 };
+  MONO = { half: 6.35, doors: [3.2, -3.2], leaf: 0.75, w: 1.5, skirt: -0.28, tall: -0.08 };
 const HEAD = 3.02, // of the doors
   SILL = 1.98,
   LINTEL = 2.86,

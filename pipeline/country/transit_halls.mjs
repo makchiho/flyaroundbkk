@@ -13,7 +13,7 @@ const { table } = await import(root + 'js/data.js'),
   { over } = await import(root + 'js/aside.js');
 const SIZE = { bts: [75, 11.4], mrt: [84, 11.6], arl: [106, 10.4], mono: [52, 13.6] }, // half the length and width of a hall, if the map does not say
   OF = { 'blue Bang Wa': 'ring' }, // where the outline is not a box
-  NOT = ['blue Tha Phra', 'airlink Asok', 'airlink Khlong Tan', 'airlink Soi Wat Lan Boon'], // two stations across each other; stops of the old railway below
+  NOT = ['blue Tha Phra'], // two stations across each other
   RUN = 1.9, // metres along for each metre down a stair, landings included
   floorOf = (up) => Math.min(up - 6, 13); // of the concourse above the street; js/th/transit/halls.js has the same
 const DATA = new URL('js/th/transit/data/', root),
@@ -266,7 +266,11 @@ for (const l of lines) {
     if (over_ < 60) o.top = +(over_ - 2.2).toFixed(1); // the lower edge of a bridge
     // houses that reach into the hall
     o.bad = homes.filter((B) => B.h > floor - 1 && [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9].some((x) => [-1, -0.5, 0, 0.5, 1].some((y) => inside(x * long + shift, curve(x * long) + z0 + y * w, B)))).map((B) => [+B.E.toFixed(1), +B.N.toFixed(1), +B.h.toFixed(0)]); // prettier-ignore
-    o.out = mine.map((B) => [+B.E.toFixed(1), +B.N.toFixed(1)]);
+    // the station once more, drawn as a common house: its middle lies in the hall, or it is low and reaches far in from the side
+    const deep = (B) => w - (B.l ? Math.abs(B.y - z0) - Math.abs(B.l * Math.sin(B.a)) - Math.abs(B.w * Math.cos(B.a)) : Math.min(...B.P.map((q) => Math.abs(q[1] - z0)))),
+      again = homes.filter((B) => o.bad.some((q) => q[0] === +B.E.toFixed(1) && q[1] === +B.N.toFixed(1)) && ((Math.abs(B.y - z0) < w * 0.9 && Math.abs(B.x) < long) || (B.l > 55 && Math.abs(B.y - z0) < w + 4 && Math.abs(B.a) < 0.2) || (deep(B) > 4 && B.h < 26))); // prettier-ignore
+    o.bad = o.bad.filter((q) => !again.some((B) => q[0] === +B.E.toFixed(1) && q[1] === +B.N.toFixed(1)));
+    o.out = [...mine, ...again].map((B) => [+B.E.toFixed(1), +B.N.toFixed(1)]);
     o.miss = (hand ? 'hand ' : '') + all.map((q) => q.length).join('');
     out.push(o);
   }

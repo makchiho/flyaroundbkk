@@ -13,6 +13,8 @@ const { table } = await import(root + 'js/data.js'),
   GX = -25500,
   GY = -30000,
   STEP = 10,
+  EASE = 90,
+  BEAM = 2, // from the middle of a monorail to each of its two beams, as js/th/transit/halls.js leaves room for
   RAIL = 0.35, // the rails above the deck of the map
   { tracks, STATIONS } = await import(root + 'js/rail/line.js'),
   OWN = { sukhumvit: ['B', 'A'], silom: ['C', 'D'] }, // the track on the left of the line, and on the right
@@ -74,7 +76,7 @@ for (const l of lines) {
     HR = new Array(n).fill(null),
     pin = [new Set(), new Set()],
     low = l.kind === 'arl' ? 20 : 8,
-    wide = l.kind === 'mono' ? 4 : l.kind === 'arl' ? 6 : 12;
+    wide = l.kind === 'mono' ? 4 : l.kind === 'arl' ? 6 : 16;
   for (let i = 0; i < n; i++) {
     c.at(i * STEP, Q);
     const own = (OWN[l.id] || []).map((k) => cut(T[k], Q));
@@ -123,7 +125,14 @@ for (const l of lines) {
     }
   // one track found where there are two: the other is as far away as before
   const gap = median(L.map((v, i) => (v === null ? null : v - R[i])).filter((d) => d !== null && d > 1)) ?? 0;
-  if (l.kind !== 'mono')
+  // of a monorail the map has only the middle: its beams lie on both sides of it
+  if (l.kind === 'mono')
+    for (let i = 0; i < n; i++) {
+      if (L[i] === null) continue;
+      const m = (L[i] + R[i]) / 2;
+      ((L[i] = m + BEAM), (R[i] = m - BEAM));
+    }
+  else
     for (let i = 0; i < n; i++)
       if (L[i] !== null && !pin[0].has(i) && !pin[1].has(i) && L[i] - R[i] < 1)
         L[i] >= 0 ? (R[i] = L[i] - gap) : (L[i] = R[i] + gap);
@@ -145,10 +154,33 @@ for (const l of lines) {
       for (let i = 1; i < n - 1; i++) if (!fixed.has(i)) A[i] = (B[i - 1] + 2 * B[i] + B[i + 1]) / 4;
     }
   });
+  // along the platforms the tracks lie where the hall has them, and come back to those of the map over EASE metres on both sides
+  for (const o of halls) {
+    if (o.line !== l.id) continue;
+    const at = l.stations.reduce((a, q) => (c.at(q[0], Q), Math.hypot(o.E - Q[0], o.N - Q[1]) < 130 && Math.abs(o.E - Q[0]) + Math.abs(o.N - Q[1]) < a[1] ? [q[0], Math.abs(o.E - Q[0]) + Math.abs(o.N - Q[1])] : a), [-1, 1e9]); // prettier-ignore
+    let x = at[0];
+    if (x < 0) continue;
+    for (let k = 0; k < 6; k++) (c.at(x, Q), (x += (o.E - Q[0]) * Q[2] + (o.N - Q[1]) * Q[3]));
+    c.at(x, Q);
+    const mid = -(o.E - Q[0]) * Q[3] + (o.N - Q[1]) * Q[2],
+      t = l.kind === 'mono' ? [-BEAM, BEAM] : o.t,
+      want = [mid + Math.max(...t), mid + Math.min(...t), o.up + RAIL, o.up + RAIL],
+      far = o.l + EASE + 10;
+    for (let i = Math.max(0, Math.ceil((x - far) / STEP)); i <= Math.min(n - 1, (x + far) / STEP); i++) {
+      const u = Math.max(0, Math.min(1, (Math.abs(i * STEP - x) - o.l - 10) / EASE)),
+        f = 1 - u * u * (3 - 2 * u);
+      [L, R, H, HR].forEach((A, k) => pin[k & 1].has(i) || (A[i] += (want[k] - A[i]) * f));
+    }
+  }
   const cm = (A) => A.map((v) => Math.round(v * 100));
   const deep = (A) => cm(A).map((h, i) => (known && !under(i * STEP) ? h : -1));
   out[l.id] = { step: STEP, l: cm(L), r: cm(R), h: deep(H) };
   if (pin[1].size) out[l.id].hr = deep(HR);
+  // where the viaduct made by hand has rails of its own: [from, to] in metres
+  const own = [...pin[0]].filter((i) => pin[1].has(i)).sort((a, b) => a - b),
+    runs = [];
+  for (const i of own) runs.length && i - runs[runs.length - 1][1] < 1.5 ? (runs[runs.length - 1][1] = i) : runs.push([i, i]);
+  if (runs.length) out[l.id].own = runs.map((r) => r.map((i) => i * STEP));
   // where trains stop: in the middle of the hall, or of the platforms made by hand
   const sure = [];
   stops[l.id] = l.stations.map(([s, , , en]) => {

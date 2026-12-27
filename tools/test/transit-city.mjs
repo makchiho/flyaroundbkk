@@ -2,16 +2,41 @@
 // half; they stand in the middle of their platforms; no track leaps. node tools/test/transit-city.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
+import { layout } from '../../js/th/transit/halls.js';
+import { bendOf } from '../../js/th/transit/city.js';
 const read = async (f) => {
     const b = await readFile(new URL('../../js/th/transit/data/' + f, import.meta.url));
     return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
   },
   bad = [],
   Q = [0, 0, 0, 0, 0],
+  halls = JSON.parse(new TextDecoder().decode(await read('halls.json'))),
   decks = JSON.parse(new TextDecoder().decode(await read('decks.json')));
 for (const l of (await readLines(read)).filter((l) => l.city)) {
   await l.load(read);
   l.tracks(decks[l.id]);
+  // at every station both tracks lie beside their platform, neither in it nor a step away
+  for (const o of halls.filter((h) => h.line === l.id)) {
+    const q = l.stations.find((q) => q.en === o.en && Math.hypot(q.E - o.E, q.N - o.N) < 130),
+      { plat } = layout(o),
+      c = Math.cos(o.a),
+      s = Math.sin(o.a);
+    if (!q) {
+      bad.push(`${l.id}: no train stops at ${o.en}`);
+      continue;
+    }
+    for (const way of [1, -1])
+      for (const x of [-42, -20, 0, 20, 42]) {
+        l.course.at(q.s + x, Q);
+        const [k, h] = l.lie(q.s + x, way),
+          E = Q[0] - Q[3] * k - o.E,
+          N = Q[1] + Q[2] * k - o.N,
+          X = E * c + N * s,
+          z = E * s - N * c + bendOf(o, X),
+          gap = plat.some(([a, b]) => z > a && z < b) ? -9 : Math.min(...plat.map(([a, b]) => (a > z ? a - z : z - b))) - 1.56;
+        if (gap < -0.15 || gap > 0.45 || Math.abs(h - 0.35 - o.up) > 0.25) bad.push(`${l.id} ${o.en}: ${gap.toFixed(2)} m from train to platform at ${x} ${way}, ${(h - 0.35 - o.up).toFixed(2)} m too high`); // prettier-ignore
+      }
+  }
   const P = l.plan,
     n = P.back,
     S = l.stations,

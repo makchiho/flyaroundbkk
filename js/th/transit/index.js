@@ -25,6 +25,7 @@ import * as dawn from './dawn.js';
 import * as lamps from './lamps.js';
 import { roofsDirty } from '../../shade/rain.js';
 import * as city from './city.js';
+import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
@@ -32,7 +33,7 @@ import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
 import { shared } from './skin.js';
 // the lines of the city that run
-const RUNS = ['sukhumvit', 'silom'],
+const RUNS = ['sukhumvit', 'silom', 'blue', 'purple', 'airlink', 'pink', 'yellow'],
   runs = (l) => !l.city || !!l.rails;
 const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT };
 const files = new URL('./data/', import.meta.url);
@@ -192,6 +193,22 @@ function heights(line, a, b) {
   }
   return { from, step, top, land: L };
 }
+// the rails on the viaducts of the city, which the map has as bare slabs
+function irons(l, S, E0, N0, high, list, keep) {
+  const Q = [0, 0, 0, 0, 0],
+    r = small() ? 320 : 640;
+  for (let q = 0; q < S.length; q += 2)
+    for (let i = Math.max(0, Math.floor(S[q] / PIECE)); i * PIECE < Math.min(S[q + 1], l.len); i++) {
+      l.course.at((i + 0.5) * PIECE, Q);
+      const d = Math.hypot(Q[0] - E0, Q[1] - N0, high * 0.7),
+        key = `${l.id} iron ${i}`;
+      if (d > r * 1.2) continue;
+      keep.add(key);
+      if (d > r || wanted.has(key)) continue;
+      const b = bedOf(l, i * PIECE, Math.min((i + 1) * PIECE, l.len));
+      if (b) list.push([d + 200, key, () => stand(key, 'iron', b.how, b.E, b.N, 0, 0, way)]);
+    }
+}
 let flying = 0;
 function lay(E0, N0, high = 0) {
   const r = small() ? WAY / 2 : WAY,
@@ -199,7 +216,10 @@ function lay(E0, N0, high = 0) {
     keep = new Set(),
     Q = [0, 0, 0, 0, 0];
   for (const [l, S] of near.lines) {
-    if (l.city) continue;
+    if (l.city) {
+      if (l.rails && home()) irons(l, S, E0, N0, high, list, keep);
+      continue;
+    }
     for (let q = 0; q < S.length; q += 2)
       for (let i = Math.floor(S[q] / PIECE); i * PIECE < S[q + 1]; i++) {
         const s = (i + 0.5) * PIECE;

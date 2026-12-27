@@ -257,6 +257,10 @@ export class Line {
       H = way < 0 && hr ? hr : h;
     return [at(way > 0 ? l : r), H[i] < 0 || H[i + 1] < 0 ? -1 : at(H)];
   }
+  /** do the rails there belong to the viaduct made by hand? */
+  made(s) {
+    return (this.rails.own ?? []).some(([a, b]) => s > a && s < b);
+  }
   /** the same for one train: at the end of the line it comes in on the track on which it will leave */
   track(s, way) {
     const a = this.lie(s, way),
