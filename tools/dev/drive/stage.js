@@ -168,7 +168,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
       }
       const u = (b.x - me.x) * c + (b.z - me.z) * s,
         q = Math.abs(-(b.x - me.x) * s + (b.z - me.z) * c);
-      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 1.5) * 0.6));
+      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 0.7) * 0.6));
     }
     swerve += (past - swerve) * 0.08;
     const e = wrap(atan2(a[0] + Math.cos(e0) * swerve - me.x, a[1] - Math.sin(e0) * swerve + me.z) - me.yaw);

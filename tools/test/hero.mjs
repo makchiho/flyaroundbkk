@@ -307,4 +307,16 @@ for (const cut of [
   other.with = true;
   assert(go(5, { still: true }).looks > 4.9, 'in a conversation the eyes stay on the other one');
 }
+// turning on the spot: the legs never cross and the feet come along
+for (const w of [1.5, 3, 5, -5]) {
+  const m = new Mover(rest(MAN), { tall: 1.72, fem: 0, seed: 1 });
+  for (let i = 0; i < 240; i++) {
+    const yaw = Math.sign(w) * Math.min(2.8, Math.abs(w) * Math.max(0, i / 60 - 0.5)),
+      W = { x: 0, y: 0, z: 0, yaw, k: 1 };
+    m.step(1 / 60, W, { vx: 0, vz: 0 }, () => ({ y: 0, nx: 0, ny: 1, nz: 0 }));
+    const [a, b] = [m.feet.ankle(m.feet.L, W), m.feet.ankle(m.feet.R, W)];
+    assert(a.p[0] - b.p[0] > 0.06, `turning at ${w}: legs cross, ${(a.p[0] - b.p[0]).toFixed(3)} m`);
+    assert(Math.max(Math.abs(a.d), Math.abs(b.d)) < 0.95, `turning at ${w}: a foot is left behind`);
+  }
+}
 console.log('hero ok');

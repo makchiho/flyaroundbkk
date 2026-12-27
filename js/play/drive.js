@@ -16,6 +16,7 @@ import * as horn from './horn.js';
 import * as fx from './wheels-fx.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
+import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
 import { hooks, later } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -203,6 +204,7 @@ function stop(next) {
     on.car?.show(false);
   }
   vehicles.driving(null);
+  rear.sit(null);
   fx.stop();
   E.ride.on = next === 'foot'; // on foot the body sets it itself
   play.hero?.stand?.();
@@ -600,6 +602,7 @@ function pose(dt, v, fast) {
   Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
+  rear.sit(view === 'inside' && !S.water ? car.group : null, r.matrix);
   holds();
   E.ride.on = true;
   E.ride.matrix.copy(r.matrix);

@@ -847,14 +847,17 @@ export function setDay(day) {
   setHour(hour);
 }
 // The hour and the day may be set by hand (setHour, setDay), or go by the clock that all players share
-let follow = false;
-export function followClock(on = true) {
+let follow = false,
+  ahead_ = 0; // hours by which this visitor's day differs from the real one
+/** from: the hour it should be now, instead of the real one; the clock runs on from there */
+export function followClock(on = true, from = null) {
   follow = on;
+  ahead_ = from === null ? 0 : from - clock.hour();
   if (on) keepTime(true);
 }
 export const following = () => follow;
 function keepTime(now) {
-  const h = clock.hour();
+  const h = (clock.hour() + ahead_ + 48) % 24;
   if (!now && Math.abs(((h - hour + 36) % 24) - 12) < 0.005) return; // every twenty seconds is often enough
   const { year, month, day } = clock.date();
   here.day = dayOf(year, month, day);

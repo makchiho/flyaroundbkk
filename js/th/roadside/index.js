@@ -63,6 +63,20 @@ function clear(key) {
   dropLamps('@road ' + key);
   glow.drop(key);
   solid.remove('@road ' + key);
+  for (const f of hooks.room) f('@road ' + key, null);
+}
+// The country's trees grow without knowing where a village has its hall and a school its gate: they are told, and keep clear of them and of the
+// view from the road. Kind -> how far from its middle, and how far that lies towards the road, a circle each
+const ROOM = { hall: [[9.5, 0], [6, 9]], school: [[7.5, 0], [6, 7]] }; // prettier-ignore
+const CLEAR = KINDS.map((k) => ROOM[k.name]);
+function room(key, K, rows) {
+  const spots = [];
+  K.forEach((k, i) => {
+    if (!CLEAR[k]) return;
+    const [x, , z, turn] = rows.subarray(i * ROW, i * ROW + 4);
+    for (const [r, v] of CLEAR[k]) spots.push(...toCountry(x + Math.sin(turn) * v, z + Math.cos(turn) * v), r);
+  });
+  if (spots.length) for (const f of hooks.room) f('@road ' + key, Float64Array.from(spots));
 }
 export function update(eye) {
   if (!ready) return;
@@ -167,6 +181,7 @@ async function furnish(cell, D) {
     }
   if (horns.length) masts.set(key, horns);
   for (const b of blocks) ((b.x += ox), (b.z += oz));
+  if (cell.wild) room(key, K, rows);
   pile.set(key, { kinds: K, rows, blocks });
   later(() => there(cell) && solid.add(name, lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30)));
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp
