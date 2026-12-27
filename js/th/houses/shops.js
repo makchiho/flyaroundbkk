@@ -449,18 +449,18 @@ function clutter(m, b, B, L, w, r) {
   if (r(1) < 0.3) m.ink([0.5, 0.51, 0.52], M.steel).rod([0.07, 1.95, 0.05], [0.07, L.g + 0.2, 0.05], 0.014, 4);
   if (b.drop > 0.5) return; // nobody knows how deep the ground lies here
   if (home || opn < 0.5) {
-    if (room > 0.7 && r(2) < 0.5) m.put(bw - 0.5, 0, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
-    if (room > 0.7 && r(3) < 0.35) m.put(0.75, 0, 0.45, 0, (m) => T.bench(m, 1.1));
-    if (r(4) < 0.4) m.put(bw / 2 + 0.6, 0, 0.3, 0, (m) => T.shoes(m, r));
+    if (room > 0.7 && r(2) < 0.5) m.place(bw - 0.5, 0.4, 0, (m) => T.plants(m, r, 0.9, 3));
+    if (room > 0.7 && r(3) < 0.35) m.place(0.75, 0.45, 0, (m) => T.bench(m, 1.1));
+    if (r(4) < 0.4) m.place(bw / 2 + 0.6, 0.3, 0, (m) => T.shoes(m, r));
     if (r(5) < 0.25) m.put(0.22, 0, 0, 0, (m) => T.letterbox(m));
     return;
   }
   if (room < 0.6) return;
-  if (r(2) < 0.35) m.put(0.45, 0, 0.5, r(6) - 0.5, (m) => T.plant(m, r, 0.9));
-  if (ty === 0 && room > 1.6) m.put(bw * 0.62, 0, 0.95, 0, (m) => T.eating(m, (n) => r(n + 40)));
-  else if (ty === 9 && room > 1.4) m.put(bw * 0.6, 0, 0.95, 1.4, (m) => T.scooter(m, r));
-  else if (ty === 6) m.put(bw - 0.6, 0, 0.42, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(7))));
-  if ((ty === 4 || ty === 6) && r(8) < 0.7) m.put(0.6, 0, 0.35, 0, (m) => T.gas(m));
+  if (r(2) < 0.35) m.place(0.45, 0.5, r(6) - 0.5, (m) => T.plant(m, r, 0.9));
+  if (ty === 0 && room > 1.6) m.place(bw * 0.62, 0.95, 0, (m) => T.eating(m, (n) => r(n + 40)));
+  else if (ty === 9 && room > 1.4) m.place(bw * 0.6, 0.95, 1.4, (m) => T.scooter(m, r));
+  else if (ty === 6) m.place(bw - 0.6, 0.42, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(7))));
+  if ((ty === 4 || ty === 6) && r(8) < 0.7) m.place(0.6, 0.35, 0, (m) => T.gas(m));
 }
 
 // a side or a back: bare render, brick where it has gone, now and then a window; the row's back doors
@@ -558,7 +558,7 @@ export function side(m, b, w, detail) {
       fine ? 6 : 4,
     );
   }
-  if (fine && w.free > 1 && w.free < 9 && h11(s * 5.7) < 0.4) m.put(-w.l * 0.3, 0, 0.45, 0, (m) => T.gas(m)); // prettier-ignore
+  if (fine && w.free > 1 && w.free < 9 && h11(s * 5.7) < 0.4) m.place(-w.l * 0.3, 0.45, 0, (m) => T.gas(m)); // prettier-ignore
   m.pop();
 }
 export default function shops(m, b, env, detail) {

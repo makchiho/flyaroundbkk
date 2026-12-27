@@ -252,3 +252,17 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   awnings, goods, tanks, fences, upright signs, light before doors) was drawn anywhere outside Bangkok, though one bumped into the fences.
 - Galleries of guest houses: `sky` just below 0 is daylight by day and lamplight after dark (shade.js, `eve`).
 - Walked from end to end at eye height: Hat Sai Kaeo (Samet), Pattaya Beach and Sunrise (Lipe), Ao Nang.
+
+## Things on slopes, lamps on the beach
+
+- `settle()` in `js/mod/signs.js` (only where `cell.wild`): fences, gates, tanks, drums, plants and goods stand on `cutLand()`, each piece by itself, so a fence
+  climbs in steps. What would tilt too much (`STANDS`, `GOODS`) or lies deeper than one reaches is left out; so is an awning a hillside grows into (`OUT`).
+- `m.place()` in mason.js is `put()` on the ground there; yards and shop fronts use it. Beds, the stains below drain pipes and the floors of car roofs run
+  down into the earth: the heights a near house knows lie five metres apart, the ground drawn is finer.
+- A condenser hangs on the piece of wall between two windows, in Bangkok too.
+- Strings of bulbs along the foot of a beach with houses behind it: `bulbs` in `js/th/beach/lay.js`, about 20 m apart, light in `js/th/beach/index.js`
+  through `roadside/glow.js` and `lights.js`; not on beaches made by hand.
+- Main thread, `Props` in this container: all 83 lists filled anew 0.3-2.5 ms, eye at rest or walking 0.01 ms, 16-41 lists drawn.
+- One call for several kinds is not worth it: each kind is a geometry of its own, and an instanced call has one. Merged into one, every
+  instance would run the vertices of all kinds; a multi-draw cannot give each kind its own first instance in WebGL2 without an extension few have.
+- Weak: goods outside shops on steep streets are fewer than on the flat; the table and the boxes of the roadside on Patong's steepest lane were seen from afar only.
