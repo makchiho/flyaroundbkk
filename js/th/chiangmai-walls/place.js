@@ -34,6 +34,10 @@ export const place = {
     [[227, 783], [312, 783], [312, 794], [227, 793]],
     [[285, 757], [302, 757.5], [303, 775.6], [285, 775.2]],
     [[-557, 762], [-476, 762], [-476, 774], [-557, 773]],
+    // three swept yards beside Ratchadamnoen Road, where the cooks of the Sunday market sit (js/th/sunday-street)
+    [[456.6, 36.7], [485.0, 38.8], [483.8, 55.2], [455.4, 53.0]],
+    [[-260.8, -11.9], [-226.9, -9.3], [-227.7, 2.0], [-261.6, -0.5]],
+    [[-96.7, -6.6], [-66.8, -4.4], [-68.2, 13.9], [-98.1, 11.7]],
   ],
   about:
     'A square of brick wall and moat has stood round the old town since its founding in 1296. The four corner forts are the oldest parts still to be seen; stretches of wall at the gates were built up again in the twentieth century.',
