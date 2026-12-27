@@ -155,7 +155,7 @@ function inside(b, m, lod, cab, text) {
     c = cab ? half - 1.75 : half - 0.02,
     w = m.w - THICK - 0.03,
     seats = [];
-  b.ink(K.floor, 0x8b9092, { light: 0.9 }).face([[a, FLOOR, w + 0.1], [c, FLOOR, w + 0.1], [c, FLOOR, -w - 0.1], [a, FLOOR, -w - 0.1]]); // prettier-ignore
+  b.ink(K.floor, 0xb4b0a6, { light: 0.9, more: 1 }).face([[a, FLOOR, w + 0.1], [c, FLOOR, w + 0.1], [c, FLOOR, -w - 0.1], [a, FLOOR, -w - 0.1]]); // prettier-ignore
   const C = arch([[w - 0.02, 3.04], [w - 0.22, 3.17], [w - 0.5, 3.22], [0, 3.24]]); // prettier-ignore
   b.ink(...WHITE).loft([C.map(([z, y]) => [a, y, z]), C.map(([z, y]) => [c, y, z])], { closed: false, flip: false });
   for (const s of [1, -1]) b.ink(K.lamp, 0xf6faff, { light: 0.5, seed: 0 }).box(a + 0.3, 3.19, s * 0.62 - 0.09, c - 0.3, 3.215, s * 0.62 + 0.09, 'Y'); // prettier-ignore

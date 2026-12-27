@@ -270,9 +270,15 @@ void main() {
     ro = .3;
   } else if (k == ${K.floor}) {
     // steel plate or lino with grit trodden into it
-    a *= .72 + .5 * n.g;
-    a *= 1. - .3 * smoothstep(.5, .75, g.g) * fine;
-    ro = .55 + .2 * n.r;
+    if (vK.w > .5) {  // the clean one of the city's trains: speckles, and a little polish
+      a *= .95 + .1 * n.r;
+      a *= 1. + .16 * (g.g - .5) * fine;
+      ro = .3 + .1 * n.g;
+    } else {
+      a *= .72 + .5 * n.g;
+      a *= 1. - .3 * smoothstep(.5, .75, g.g) * fine;
+      ro = .55 + .2 * n.r;
+    }
   } else if (k == ${K.text}) {
     vec4 c = texture2D(tText, vS);
     if (vK.w > 1.5) {  // letters painted on, in the colour of the livery
