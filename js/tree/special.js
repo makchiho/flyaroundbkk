@@ -118,7 +118,7 @@ function banana(seed) {
         [add(b, UP, -0.3), add(b, UP, 0.1), mix(b, t, 0.5), t],
         [0.15, 0.13, 0.1, 0.05].map((r) => r * (young ? 0.6 : 1)),
       ),
-      { skin: { tone: 0.75, dry: 0.12 }, sides: 9 },
+      { skin: { tone: 0.6, dry: 0.42 }, sides: 9 },
     );
     const n = young ? 5 : 9;
     for (let j = 0; j < n; j++) {
@@ -128,7 +128,7 @@ function banana(seed) {
         az: j * GOLD + i,
         el: old ? T.u(-1.1, -0.7) : lerp(1.45, 0.5, j / n),
         L: (young ? 1.5 : 2.4) * T.u(0.8, 1.1),
-        W: (young ? 0.62 : 0.95) * T.u(0.85, 1.1),
+        W: (young ? 0.62 : old ? 0.5 : 0.95) * T.u(0.85, 1.1),
         droop: old ? 0.5 : 2.2,
         tone: T.u(0.45, 0.8),
         dry: old ? T.u(0.7, 1) : 0,
@@ -464,9 +464,9 @@ function sugar(seed) {
       side = [-Math.sin(az), 0, Math.cos(az)],
       u = cross(side, d),
       up = u[1] < 0 ? mul(u, -1) : u,
-      stalk = dead ? 0.8 : T.u(0.95, 1.3),
+      stalk = dead ? 0.8 : T.u(1.05, 1.6),
       c = add(add(top, d, stalk), UP, dead ? 0 : 0.12),
-      L = T.u(0.9, 1.1) * (dead ? 0.8 : 1),
+      L = T.u(1.2, 1.5) * (dead ? 0.8 : 1),
       tone = T.u(0.3, 0.75),
       dry = dead ? 1 : q > 0.9 ? 0.5 : 0;
     M.tube(
@@ -484,7 +484,7 @@ function sugar(seed) {
           b = unit(add(add(mul(d, Math.cos(a)), side, Math.sin(a)), up, 0.2 + 0.2 * (j & 1))),
           s = unit(cross(b, up)),
           l = L * (1 - 0.08 * Math.abs(a)),
-          W = (0.3 * 11) / blades / (w === 2 ? 1.1 : 1),
+          W = (0.38 * 11) / blades / (w === 2 ? 1.1 : 1),
           m = add(c, b, l * 0.55),
           e = add(add(c, b, l), UP, -0.16 * l);
         const N = unit(add(add(up, UP, 0.3), d, 0.5)),
@@ -586,7 +586,7 @@ export const SPECIAL = {
     el0: 0.45,
     el1: 1.0,
     curl: 0.25,
-    leaf: { tile: 28, size: [0.85, 1.5, 2.1], count: [3200, 1150, 420], rise: -0.12 },
+    leaf: { tile: 28, size: [0.85, 1.5, 2.1], count: [2100, 640, 230], rise: -0.12 },
   }),
   // the pine of the high north (Pinus kesiya): bare red stem, a rounded open head of long needles in tufts
   pine: leader({

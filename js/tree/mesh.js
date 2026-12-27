@@ -16,7 +16,7 @@ export const GREEN = (x, y) => [lerp(bu, bu1, lerp(0.457, 0.487, x)), lerp(bv, b
 const BARK = 0.8; // metres of bark on one tile of the sheet of barks
 // what a weight of the model may cost. edge: length of a side of a tube, thin: limbs below this radius are left out, skip: every so manieth node
 export const WEIGHTS = [
-  { edge: 0.09, most: 30, least: 3, thin: 0, fine: 0.22, fold: true },
+  { edge: 0.13, most: 24, least: 3, thin: 0.008, fine: 0.34, fold: true },
   { edge: 0.24, most: 12, least: 3, thin: 0.03, fine: 0.5, fold: false },
   { edge: 0.5, most: 7, least: 3, thin: 0.07, fine: 1.2, fold: false },
 ];

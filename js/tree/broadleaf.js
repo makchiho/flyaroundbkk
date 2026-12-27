@@ -204,13 +204,13 @@ function hangingRoots(T, o, N, stem) {
     const n = L[Math.floor(T.r() * L.length)],
       post = i < f.posts,
       l = post ? n.p[1] + 0.4 : Math.min(n.p[1] - 0.6, T.u(0.12, 0.75) * n.p[1]),
-      r = post ? T.u(0.05, 0.17) : T.u(0.007, 0.02),
+      r = post ? 0.05 + 0.2 * T.r() ** 2 : T.u(0.007, 0.02),
       a = T.r() * TAU,
       P = [];
     if (l < 0.5) continue;
     for (let j = 0; j <= 8; j++) {
       const q = j / 8,
-        w = (post ? 0.1 : 0.05) * Math.sin(q * 7 + a) * q * (post ? 1 - q : 1);
+        w = (post ? 0.09 * l : 0.05) * Math.sin(q * 5 + a) * q * (post ? 1.6 - 1.5 * q : 1);
       P.push({
         p: [n.p[0] + Math.cos(a) * w, n.p[1] - n.r * 0.5 - l * q, n.p[2] + Math.sin(a) * w],
         r: post ? r * (0.75 + 0.9 * Math.exp(-(1 - q) * 9) + 0.5 * Math.exp(-q * 9)) : r * (1 - 0.6 * q),

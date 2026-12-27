@@ -94,15 +94,15 @@ def smooth_(lines=1.0, seed=3):
     return sheet(wrap(h, 0.6), tone, 1.0)
 
 
-def flaky(n=190, seed=5):
+def flaky(n=430, seed=5):
     """yang na, angsana: pale, thin scales that come off and leave lighter spots"""
-    e, k = plates(n, 1.5, 0.03, seed, (6, 5))
+    e, k = plates(n, 1.9, 0.045, seed, (10, 8))
     f = fbm(20, 16, 5, 0.6)
-    ed = step(0, 0.016, e)
+    ed = 1 - (1 - step(0, 0.009, e)) * step(0.4, 0.6, fbm(8, 6, 4))
     lift = step(0.0, 0.05, e)
     off = step(0.62, 0.7, k)
     h = 3.2 * ed * (1 - off) * (0.6 + 0.6 * k) + 1.4 * lift + 2.6 * f
-    tone = 0.40 + 0.12 * ed + 0.16 * off + 0.30 * (f - 0.5) + 0.12 * (k - 0.5) + 0.2 * (fbm(3, 4) - 0.5)
+    tone = 0.44 + 0.08 * ed + 0.10 * off + 0.42 * (f - 0.5) + 0.12 * (k - 0.5) + 0.2 * (fbm(3, 4) - 0.5)
     return sheet(wrap(h, 0.7), tone, 1.0)
 
 
@@ -132,13 +132,14 @@ def ringed(n=9, seed=11):
 
 def stumps(n=5, seed=13):
     """sugar and oil palm: the feet of cut leaves in crossing spirals"""
-    a, b = X * n + Y * n, X * n - Y * n
+    wx, wy = (fbm(6, 6) - 0.5) * 0.09, (fbm(7, 5) - 0.5) * 0.09
+    a, b = (X + wx) * n + (Y + wy) * n, (X + wx) * n - (Y + wy) * n
     fa, fb = a - np.floor(a) - 0.5, b - np.floor(b) - 0.5
     k = np.random.default_rng(seed).random((n * 2, n * 2))[np.floor(a).astype(int) % (n), np.floor(b).astype(int) % n]
     d = np.maximum(np.abs(fa), np.abs(fb))
     f, g = fbm(40, 12, 4, 0.6), fbm(16, 16, 5, 0.6)
     up = (fa - fb) * 0.5
-    base = step(0.5, 0.36, d)
+    base = step(0.52, 0.30, d + (fbm(18, 18, 4) - 0.5) * 0.22)
     h = 14 * base * (0.55 - up) + 3 * f + 2 * g
     tone = 0.18 + 0.30 * base * (0.7 + 0.5 * k) + 0.30 * (f - 0.5) + 0.2 * (g - 0.5) - 0.25 * step(0.2, 0.5, up) * base
     return sheet(wrap(h, 1.0), tone, 0.55)

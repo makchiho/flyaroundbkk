@@ -455,7 +455,7 @@ export function updateTrees(eye, cam, Q) {
     upto = (n, d) => Math.min(L.length > n ? L[n].d : 1e3, d);
   goal[2] = models ? upto(most[2], R) : 0.02;
   goal[1] = models ? upto(most[1], R * 0.36) : 0.01;
-  goal[0] = models ? upto(most[0], phone ? 9 : 20) : 0.005;
+  goal[0] = models ? upto(most[0], phone ? 9 : 15) : 0.005;
   const n = U.uNear.value;
   // a reach that shrinks has to do so at once, before the places of the models are gone; one that grows takes its time
   if (first && n.z < 0.1) n.fromArray(goal);

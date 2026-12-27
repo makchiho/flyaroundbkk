@@ -71,7 +71,7 @@ export const SPECIES = [
   { id: 'banana', H: 4.5, wide: 0.52, bloom: 0, a: [0.038, 0.085, 0.013], b: [0.142, 0.21, 0.04], w: [0.12, 0.13, 0.05] },
   // ---- the country's own (js/land/woods.js says where they grow) ----
   { id: 'rubber', H: 16, wide: 0.27, bloom: 0, a: [0.034, 0.074, 0.013], b: [0.128, 0.19, 0.034], w: [0.27, 0.25, 0.215] },
-  { id: 'sugar', H: 17, wide: 0.15, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
+  { id: 'sugar', H: 17, wide: 0.18, bloom: 0, a: [0.03, 0.052, 0.018], b: [0.12, 0.15, 0.052], w: [0.085, 0.076, 0.066] },
   { id: 'oilpalm', H: 9, wide: 0.52, bloom: 0, a: [0.02, 0.046, 0.012], b: [0.082, 0.122, 0.028], w: [0.075, 0.062, 0.045] },
   { id: 'beachpalm', H: 13, wide: 0.33, bloom: 0, a: [0.03, 0.056, 0.012], b: [0.116, 0.138, 0.03], w: [0.17, 0.152, 0.126] },
   { id: 'yang', H: 34, wide: 0.2, bloom: 0, a: [0.022, 0.046, 0.013], b: [0.082, 0.122, 0.032], w: [0.21, 0.195, 0.165] },
@@ -99,6 +99,7 @@ const W = (h, room) => {
   const big = Math.max(0, Math.min(1, (h - 8) / 5)),
     small = Math.max(0, Math.min(1, (6.5 - h) / 2.5)),
     mid = Math.max(0, 1 - big - small),
+    tall = Math.max(0, Math.min(1, (h - 17) / 6)),
     open = Math.max(0, Math.min(1, (room - 2.5) / 5));
   return [
     big * 26 * open,
@@ -117,7 +118,16 @@ const W = (h, room) => {
     big * 7 + mid * 7,
     (big * 4 + mid * 3) * (open < 0.4 ? 2 : 1),
     small * 11,
-  ];
+    ...[0, 0, 0, 0], // rubber, sugar, oil palm, palms by the sea: not in a town
+    // the tallest are of the narrow kinds
+    tall * 13,
+    big * 5 + mid * 2,
+    ...[0, 0, 0, 0],
+    big * 2 * open,
+    tall * 14,
+    big * 8 + mid * 5,
+    small * 5,
+  ].map((w, k) => (SPECIES[k].wide * h * 0.6 > room + 3.5 ? w * 0.02 : w)); // no crown that would fill the house beside it
 };
 const fr = (x) => x - Math.floor(x),
   hash = (a, b, c) => fr(Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453);
@@ -186,6 +196,7 @@ function pathLamps(out, near, X0, Y0, S) {
 }
 // Thin a cell's raw tree spots into real crowns, choose a kind for each, and note how near a lit street it stands.
 // spots: [x, y, h] in metres from the cell's south-west corner; near(x, y) gives [metres to the nearest building, metres to the nearest street edge]
+const WIDEST = 11.5; // metres from trunk to rim: more than that hardly any tree in a town has
 export function wood(spots, near, X0, Y0, S) {
   const G = 10,
     n = Math.ceil(S / G) + 1,
@@ -213,7 +224,10 @@ export function wood(spots, near, X0, Y0, S) {
       r = SPECIES[k].wide * h,
       wd = Math.max(
         0,
-        Math.min(7, Math.round((Math.min(1.25, Math.max(0.6, (room + 2.2) / r)) * (0.86 + 0.28 * fr(seed * 13.7)) - 0.6) * 10)),
+        Math.min(
+          7,
+          Math.round((Math.min(1.25, WIDEST / r, Math.max(0.6, (room + 2.2) / r)) * (0.86 + 0.28 * fr(seed * 13.7)) - 0.6) * 10),
+        ),
       ),
       R = r * (0.6 + 0.1 * wd),
       lamp = Math.max(0, Math.min(1, 1 - (road - 5) / 16));
