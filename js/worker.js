@@ -11,7 +11,7 @@ import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
-import { raise } from './flyover.js';
+import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { Houses, between, room } from './soi.js';
 const S = 1250,
@@ -766,6 +766,7 @@ if (self.name !== 'static')
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
+        gentle(T);
         houses = standing(T);
         // the streets next door, where an elevated line of this tile runs on over them
         const want = new Set();
