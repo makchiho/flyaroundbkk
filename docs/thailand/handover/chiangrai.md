@@ -186,3 +186,23 @@ out of the list and counts again; the difference is the place's own. `LONG=1` li
   parts do not. Fetching the finest level of a row only when somebody is near would save 6.6 MB there, 12.6 at Kad Kong Ta, 8 at the other large street markets, next to nothing at most places; it is the kit's to decide.
 - `chiangrai-18.jpg` was taken again after the far trees were mended.
 - Not done: a real phone; what the page takes in the first seconds, while a place comes in.
+
+### The highest moment of a phone's page
+`tools/dev/chiangrai/peak.cjs URL OUT PLACE [without]` opens the page at the gate of the place as an iPhone and writes down its course: the process ten times a second, scripts and arrays of the page and of every
+worker. `without` strikes the place off the list. `TIDY=1` cleans up every second, `DUMP=12,55` prints the browser's own account at these seconds. This machine draws with the processor: on a phone all of it is faster.
+
+| at most, MB | as the browser likes | cleaned up every second |
+| --- | --- | --- |
+| Phumin | 1401-1423 | 1007 |
+| Phumin, same spot without the place | 1469 | |
+| Ming Mueang | 1497 | 1018 |
+| Mae Hong Son | 1436 | 1042 |
+| White Temple | 1591 | 1283 |
+| White Temple, same spot without the place | | 1132 |
+
+- Some 400 MB of the highest moment are waste that Chrome lets lie on a machine with much memory, 107 are the browser's own program file. Compare changes with `TIDY=1`; even so two runs differ by some 50, near the White Temple 100.
+- The first height comes at 10 to 16 s, behind the loading screen: the land's worker 200-290 (tiles of 14 MB, unpacked pictures of 16), `js/worker.js` some 100, the page 250.
+  The second at 55 to 75 s, when the workers of roadside (up to 206), helper (up to 140), tailor (up to 109) and land are at it at the same time. The worker that builds the places had 6 MB there at most.
+- A page that goes on far from Bangkok still makes Bangkok's rivers (27 MB), main roads (39), avenues, one square and the ground of Siam first, and moves to the country at 7 s.
+- Tried, not kept: starting in the country at once (Phumin, first height 932 instead of 1007, later as high as before; one run); at most 5 tiles and 2 + 2 pictures in the land's worker, let go of after 4 s and 2 s
+  (White Temple 1165 and 1189 instead of 1283; Phumin no gain; at rest 36 instead of 62). Too little to be sure of, and not my files.
