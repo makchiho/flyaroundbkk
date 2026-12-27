@@ -53,8 +53,10 @@ for (const [name, F] of Object.entries(FIGURES)) {
     assert.ok(s.pos.every(Number.isFinite) && s.normal.every(Number.isFinite), name + ': the swimming clothes have holes');
     assert.ok(s.hem < s.waist - 0.12, name + ': shorts that are none');
     let far = 0;
-    for (let i = 0; i < A.pos.length; i += 3)
-      far = Math.max(far, Math.hypot(...[0, 1, 2].map((e) => s.pos[i + e] - A.pos[i + e])));
+    // of what is drawn then, so without the shoes; and not knowing what is hair, from the waist down only
+    for (const c of A.whole.barefoot ?? [])
+      if (A.pos[c * 3 + 1] < s.waist)
+        far = Math.max(far, Math.hypot(...[0, 1, 2].map((e) => s.pos[c * 3 + e] - A.pos[c * 3 + e])));
     assert.ok(far < 0.2, `${name}: a corner has gone ${far.toFixed(2)} m`);
     for (const q of SIDES) assert.ok(fin(A, q).pos.every(Number.isFinite), name + ': a fin with holes');
     if (say)
