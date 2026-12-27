@@ -2,15 +2,15 @@
 // signs. Everything is worked out from the building data around the camera, a small chunk of the map at a time, and drawn as instanced
 // props. The painted part of each front (js/shade/low.js) uses the same layout sums, so the pieces land where the wall expects them.
 import * as THREE from 'three';
-import { G, GX, GY, S, Q, alt } from '../engine.js';
-import { hooks, later, spent } from '../hooks.js';
+import { G, GX, GY, S, Q, alt, renderer } from '../engine.js';
+import { hooks, later, spent, unseen } from '../hooks.js';
 import { O } from '../land/frame.js';
 import { Props, model, PROP_VS } from '../props.js';
 import { inHero } from '../extras/ground.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
-import { NINE, ACROSS, DOWN, LOW } from './boardgrid.js';
+import { NINE, ACROSS, DOWN, LOW, WIDTH, WIDES } from './boardgrid.js';
 import { TOWN } from '../th/roadside/catalog.js';
 import * as solid from '../play/solid.js';
 
@@ -28,7 +28,7 @@ const signTex = sheet(2048, 2560),
   roomTex = sheet(2048, 1024);
 G.tBoard = { value: signTex };
 G.tShop = { value: roomTex };
-function paint(t, jobs) {
+function paint(t, jobs, after) {
   const c = document.createElement('canvas');
   [c.width, c.height] = t.size_;
   const x = c.getContext('2d');
@@ -38,7 +38,50 @@ function paint(t, jobs) {
     t.dispose();
     t.image = c;
     spent(t);
+    after?.(t.image.width / 2048);
   });
+}
+// The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those
+const few = (c) => {
+  const jobs = signJobs(c),
+    at = (i) => [(i % ACROSS) * WIDTH, Math.floor(i / ACROSS) * HIGH, WIDTH, HIGH],
+    k = signTex.size_[0] / 2048;
+  return [
+    ...jobs.filter((_, i) => i >= WIDES || i % NINE < 3),
+    () => {
+      for (let i = 0; i < WIDES; i++)
+        if (i % NINE > 2) c.drawImage(c.canvas, ...at(i - (i % NINE) + (i % 3)).map((q) => q * k), ...at(i));
+    },
+  ];
+};
+// ... and then all of them come in strips of three rows, which are whole pixels on every sheet; k: its size against the one they are drawn for
+const HIGH = WIDTH / 4,
+  ROWS = 3;
+function rest(k) {
+  const h = HIGH * ROWS,
+    big = Math.max(1, k); // a small sheet is painted large and brought down, as the first one is: finer letters
+  for (let y = 0; y < WIDES / ACROSS; y += ROWS) {
+    const c = document.createElement('canvas').getContext('2d'),
+      jobs = signJobs(c).slice(y * ACROSS, (y + ROWS) * ACROSS);
+    unseen(() => {
+      [c.canvas.width, c.canvas.height] = [2048 * big, Math.round(h * big)];
+      c.setTransform(big, 0, 0, big, 0, -y * HIGH * big);
+    });
+    for (const j of jobs) unseen(j);
+    unseen(() => {
+      let from = c.canvas;
+      if (k < big) {
+        from = Object.assign(document.createElement('canvas'), { width: 2048 * k, height: Math.round(h * k) });
+        const g = from.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(c.canvas, 0, 0, from.width, from.height);
+      }
+      const t = new THREE.CanvasTexture(from);
+      renderer.copyTextureToTexture(t, signTex, null, new THREE.Vector2(0, Math.round(y * HIGH * k)));
+      t.dispose();
+      c.canvas.width = c.canvas.height = from.width = from.height = 0;
+    });
+  }
 }
 
 // ---- one shader for all the small things; the material number is aM ----
@@ -1645,7 +1688,8 @@ export async function init(ctx) {
   if (small) far = near * 0.6;
   else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {
-    paint(signTex, signJobs);
+    if (still) paint(signTex, signJobs);
+    else paint(signTex, few, rest);
     paint(roomTex, roomJobs);
   });
   if (still) await ready;
