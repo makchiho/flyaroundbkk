@@ -395,8 +395,8 @@ void main() {
     vec2 e = vec2(cos(yaw), -sin(yaw));
     vG.yz = vec2(dot(x.xz, e), dot(normalize(y.xz), e));
   }
-  // looking up from the street keeps the trunk upright
-  y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
+  // Seen from below the picture stands upright: leaning back, the foot of a giant 25 m away lay ten metres behind it and three metres up in the air
+  y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, el)));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
   p += (sway(o, max(p.y - vRoot, 0.), h, s) + lean(sl, lamp, s, max(p.y - vRoot, 0.), h)) * keep;
   vX = x;
