@@ -21,6 +21,7 @@ import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { old } from '../border.js';
+import { cover, covered } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
@@ -154,6 +155,7 @@ function down(x, z) {
   if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(ctx.E.camera, x, z);
   goal = [x, z];
+  if (!ctx.still) cover(x, z);
 }
 // the picture stays in the air over there until play.enter() is called, however long that takes
 play.hover = (x, z) => {
@@ -211,11 +213,11 @@ play.mode_('foot', {
       if (waiting.since > waiting.told) {
         waiting.told += 3;
         waiting.said = true;
-        play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
+        if (!covered()) play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > 20) {
+      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         if (waiting.said) play.tell('hint', '', 0); // one is there

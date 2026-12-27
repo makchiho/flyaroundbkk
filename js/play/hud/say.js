@@ -268,6 +268,7 @@ export const WORDS = {
   near_you: ['Near you', 'ใกล้คุณ'],
   hide_them: ['Hide', 'ซ่อน'],
   getting_there: ['Getting there', 'กำลังไป'],
+  waits_for: ['Waiting for {what} …', 'กำลังรอ{what}…'],
   comes_land: ['the land', 'ผืนดิน'],
   comes_streets: ['streets and houses', 'ถนนและบ้านเรือน'],
   comes_hills: ['fields and hills', 'ทุ่งนาและภูเขา'],
