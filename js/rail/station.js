@@ -717,8 +717,15 @@ function hall(S, B, half, wide, mid, site, beams, open) {
   for (const o of [-1, 1]) {
     const u = o * half;
     big.ink(K.louvre, 0xcfd3d1, 0.4).box(F, u - 0.08, u + 0.08, -wide, wide, H + 3.1, top + 0.35);
-    railing(fine, F, u, -wide, u, S.street ? -3.1 : wide, H, 0.6, true);
-    if (S.street) railing(fine, F, u, 3.1, u, wide, H, 0.6, true);
+    if (S.two && S.street) {
+      // round Siam the walkway lies before the whole width of the hall, two metres off in the east, 3.4 in the west: a bridge across, open from side to side
+      const e = u + (o > 0 ? 2.1 : -3.8);
+      plate(big, F, Math.min(u, e), Math.max(u, e), -wide, wide, H - 0.3, H, [K.floor, TILE, 0.75], [K.ceiling, 0xc9c7bf, 0.35], [K.panel, CREAM, 0.05]); // prettier-ignore
+      for (const v of [-wide, wide]) railing(fine, F, u, v, u + o * 1.5, v, H, 0.6, true);
+    } else {
+      railing(fine, F, u, -wide, u, S.street ? -3.1 : wide, H, 0.6, true);
+      if (S.street) railing(fine, F, u, 3.1, u, wide, H, 0.6, true);
+    }
     board(fine, F, u + o * 0.12, 0, H + 2.55, 4.6, 0.52, 'v', o > 0 ? UV.name(S.id) : null, o < 0 ? UV.name(S.id) : null, 0.7);
   }
   // beams that carry the hall
