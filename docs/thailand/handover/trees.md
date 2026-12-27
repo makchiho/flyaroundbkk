@@ -26,6 +26,8 @@ A lighter weight takes over twig by twig: the next is wholly there before the la
 ## Open
 - Triangles, driving 100 km/h beside Lumphini, average a frame: trees in the main picture 104 k (87 k before, +19 %; the brief allows +15 %). `tools/test/tris.mjs --all` names the weights: `tree arm`, `tree near`, `tree mid`. Only one tree at a time stands at arm's length.
 - What grows low (knee high) is one plant everywhere: to be shared out with the ground: villages, town plots, hill forest, beach edge.
+- From 1.3 m the mango shows a hard edge where a limb leaves the trunk: look at the collars (`way` in `js/tree/mesh.js`).
+- Slopes in the near shader are taken from `vC`, the way from the eye, because `vP` is too coarse far from the middle of the scene; not yet looked at 40 km out.
 - Rain in the forest: far trunks go pale while crowns stay nearly black.
 - Forest from the air: crowns too alike in size and colour, and the farthest are flattened (`wd` in `land-forest.js`).
 - Every kind has been looked at alone by day except jungle2. The foot of the fig is too plain a cone. On phones the model at arm's length is grown lighter (`lighten` in `js/tree/mesh.js`): 10 to 16 thousand triangles, the banyan 21; not seen on a phone. Computers on the light level have no such model at all.
