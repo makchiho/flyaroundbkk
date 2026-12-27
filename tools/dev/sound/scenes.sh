@@ -215,6 +215,10 @@ S[l-songkhla-old-town]='{"at":[100.588723,7.197889],"hour":19,"sec":45,"warm":0,
 S[l-salt-pans]='{"at":[100.110764,13.497704],"hour":9,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"salt-pans\")"}'
 S[l-rawai]='{"at":[98.3275,7.773],"hour":17,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"rawai\")"}'
 S[l-village-wat]='{"at":[98.3625,18.4975],"hour":6,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).survey(\"village-wat\")"}'
+# the first minute of whoever presses Walk, dawn on the bridge of bamboo
+S[start]='{"en":[520.5,-30,24],"hour":16.5,"sec":60,"warm":0}'
+S[n-su-tong-pae]='{"at":[97.953853,19.388848],"hour":6.3,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"su-tong-pae\",[[-28,30.4,6],[0,0,0],[24,-11.9,30]],{rain:\"clear\",used:15,y:1.2})"}'
+S[n-monks]='{"at":[97.953853,19.388848],"hour":6.4,"sec":60,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).ahead(\"su-tong-pae\",\"th:su-tong-pae:file0\")"}'
 # before a glass lift of an elevated station
 S[lift]='{"en":[0,0],"hour":10,"sec":70,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).lift()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'

@@ -167,6 +167,24 @@ export const air = {
     }
     return o;
   } },
+  // a wind pump of the salt pans: sails of cloth that flap, an axle of wood, a chain of small boards that pushes the brine up its trough. Two turns
+  'wind.pump': { loop: true, level: -34, ref: 5, reach: 130, make(sr, r) {
+    const turn = 6.4, sec = 2 * turn, n = (sec * sr) | 0, o = new Float32Array(n);
+    const put = (d, t, a) => { const i = Math.round((((t % sec) + sec) % sec) * sr); for (let k = 0; k < d.length; k++) o[(i + k) % n] += d[k] * a; };
+    for (let k = 0; k < 40; k++) { // the boards
+      const t = (k / 40) * sec + r.to(-0.02, 0.02), f = r.to(300, 380);
+      put(modes(0.12, sr, [[f, 0.03, 0.8], [f * 2.3, 0.016, 0.5], [f * 4.6, 0.008, 0.25]], 0.001), t, r.to(0.25, 0.5));
+      for (let b = 0; b < 4; b++) { const q = r.to(300, 900); put(bubble(sr, q, 14 / q, 0.35), t + r.to(0.05, 0.28), r.to(0.08, 0.3)); }
+    }
+    for (let k = 0; k < 12; k++) // the cloths
+      put(shape(filter(white(0.4 * sr, r), sr, 'band', r.to(420, 700), 0.6), (t) => ss(0, 0.12, t) * ss(0.4, 0.15, t) * (0.6 + 0.4 * sin(TAU * 13 * t)), sr), (k / 12) * sec, r.to(0.12, 0.3));
+    for (let k = 0; k < 2; k++) for (const [at, up] of [[0.9, 1.3], [4.1, 0.8]]) { // the axle
+      const long = r.to(0.5, 0.8);
+      for (let t = 0; t < long; t += (1 / 62) * up ** ((t / long) * 2 - 1) * r.to(0.9, 1.1))
+        put(modes(0.03, sr, [[r.to(610, 640), 0.009, 0.8], [r.to(1380, 1440), 0.006, 0.6], [2500, 0.003, 0.3]], 0.0004), k * turn + at + t, 0.3 * sin((PI * t) / long));
+    }
+    return o;
+  } },
   // the open sea from the shore, without any single wave
   'sea.far': { loop: true, level: -32, sr: 32000, make(sr, r) {
     // the deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there

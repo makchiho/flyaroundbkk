@@ -69,6 +69,11 @@ export const KINDS = {
   // a sea that lies too far off to see its waves: r reaches to where one listens
   'far sea': () => [{ ...go('sea.far'), ref: 100 }],
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
+  // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
+  'bamboo floor': () => [],
+  'old planks': () => [],
+  'wind pump': () => [go('wind.pump')],
+  'salt birds': () => [now('bird.stilt', 11, cool), now('bird.wader', 8, cool)],
   hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],
   drip: () => [now('drip', 3)],
   // animals
