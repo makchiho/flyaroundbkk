@@ -553,7 +553,7 @@ play.mode_('aboard', {
       eye = [s ? s.hip[0] : me.x, s ? s.hip[1] + SAT : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP, s ? s.hip[2] : me.z],
       heading = PI / 2 - at.a;
     if (outside) {
-      const long = me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1);
+      const long = me.trip.back ?? (me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1));
       return { at: world(0, 2.6, 0), yaw: heading + (p.turned ? PI : 0), speed: abs(at.v), back: long, up: 2.2, pitch: -0.12, fov: 56, view: 'chase', swing: 0.5 }; // prettier-ignore
     }
     // at the window or in the door one leans out a little when one looks that way
@@ -589,7 +589,7 @@ function body(dt, p, s) {
   h.aboard?.(deck);
   h.place(here[0], here[1], here[2], yaw);
   h.head?.(outside);
-  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(yaw) * (me.speed || 0), vy: 0, vz: -cos(yaw) * (me.speed || 0), ground: () => flat, ...play.online?.doing }, dt); // prettier-ignore
+  h.pose({ mode: s ? 'sit' : 'foot', vx: sin(yaw) * (me.speed || 0), vy: 0, vz: -cos(yaw) * (me.speed || 0), ground: () => flat, still: !outside, ...play.online?.doing }, dt); // prettier-ignore
 }
 function up() {
   // to the nearest place one can stand on

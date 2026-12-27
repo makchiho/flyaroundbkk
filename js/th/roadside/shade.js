@@ -108,6 +108,7 @@ void main() {
   vec3 at = m > 32 && m < 44 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
   vec3 ink = texture2D(tInk, at.xy).rgb, named = texture2D(tNames, at.xy).rgb;
   vec2 u = vW + vec2(vM.z * 7.3, vM.z * 3.1);
+  if (veiled(P)) discard;
   float ro = .6, me = 0., f0 = .04, sky = mix(.18, 1., vS.x), own = vS.y, near = 1. - smoothstep(9., 34., d), bump = 0., high = P.y;
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
   float dirt = smoothstep(.35, .75, n.g * .55 + g.r * .45), grime = 1. - vS.x;  // dirt gathers where the rag never comes

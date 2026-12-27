@@ -31,7 +31,7 @@ const house = (s) => s.house !== undefined && s.house >= 0,
 for (const l of net.edges.values())
   for (const e of l) {
     const w = e.ways[0],
-      L = w?.lanes.find((l) => !l.moto) || w?.lanes[0];
+      L = w?.lanes.find((l) => !l.moto); // (streets too narrow for cars have none)
     if (!L) continue;
     let run = null;
     const close = () => {

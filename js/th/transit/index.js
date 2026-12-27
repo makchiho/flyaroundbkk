@@ -508,6 +508,7 @@ export async function init() {
     Promise.all([import('./ride.js'), import('./wings.js')]).then(([r, a]) => {
       transit.club = a.club;
       parts.push(r.update);
+      import('./hoist.js').catch(tell); // the lifts of the places
       return Promise.all([import('./riders.js'), import('./platform.js'), import('./street.js'), import('./together.js')]).then(
         ([q, w, v, o]) => {
           o.init();

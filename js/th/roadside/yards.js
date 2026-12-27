@@ -2,6 +2,7 @@
 // to js/th/houses/yard.js and to life.js.
 import { dice, from } from './lines.js';
 import { BLOOM, PAINT } from './colours.js';
+import { fence } from './country.js';
 // length along the wall, depth away from it, how far its middle stands from the wall at least
 const ROOM = {
     carport: [5.8, 3.3, 2.3],
@@ -15,6 +16,10 @@ const ROOM = {
     jugs: [1.8, 0.7, 0.6],
     spirit: [1.4, 1.4, 3.2],
     scooter: [2, 0.8, 0.8],
+    rainJars: [5, 1.7, 1.05],
+    tractor: [4.8, 1.5, 1.6],
+    straw: [3.4, 2.1, 2],
+    riceDry: [6.4, 2.3, 1.9],
   },
   // what goes together
   HABITS = [
@@ -25,9 +30,15 @@ const ROOM = {
     ['bananas', 'firewood', 'washLine', 'hens'],
     ['jars', 'jugs', 'scooter', 'laundry'],
   ];
+// what farmers have besides, and how often; the north and the plain keep less rain in jars than Isan
+const FARM = { isan: [0.6, 0.26, 0.24, 0.22], north: [0.16, 0.2, 0.12, 0.16], centre: [0.2, 0.16, 0.1, 0.14] },
+  GEAR = ['rainJars', 'tractor', 'straw', 'riceDry'],
+  HARVEST = [11, 12, 1, 4, 5],
+  ENGINES = [0xc8321e, 0xc8321e, 0xe07a1c, 0x2f6ea8, 0xd8a01c];
 // the order of the walls in the map: along the length and back, then across
 const FACE = [0, 3, 1, 2];
 export function yards(C, boxes, fronts) {
+  const share = !C.town ? 1 : C.houses < 2200 ? 0.45 : 0; // of the houses that farm
   const { ground: g, put } = C;
   // empty, level with nothing in the way: the plan is in whole metres, so its corners and middle are asked
   const room = (x, y, a, l, w) => {
@@ -66,8 +77,13 @@ export function yards(C, boxes, fronts) {
       back = sides.filter((q) => q !== door),
       habit = HABITS[Math.floor(D() * HABITS.length)];
     if (!back.length) continue;
-    for (const name of habit) {
-      if (!D.is(0.8)) continue;
+    const gear = GEAR.filter((k, i) => D.is(share * (FARM[C.where]?.[i] || 0)) && (k !== 'riceDry' || HARVEST.includes(C.month)));
+    if (!C.town && door.good > 0) {
+      const kerb = 100 - Math.floor(door.good);
+      fence(C, x + door.c * door.out, y + door.s * door.out, door.a, door.long, kerb, D);
+    }
+    for (const name of [...gear, ...habit]) {
+      if (!gear.includes(name) && !D.is(gear.length ? 0.6 : 0.8)) continue;
       const [l, w, off] = ROOM[name],
         first = Math.floor(D() * back.length),
         slide = D.in(-0.5, 0.5),
@@ -83,7 +99,7 @@ export function yards(C, boxes, fronts) {
         for (let i = 0; i < n; i++) g.take(...from(px, py, q.a, ((i + 0.5) / n - 0.5) * l, 0), w / 2);
         put(name, px, py, q.a + (off > 1 ? D.in(-0.12, 0.12) : 0), {
           size: name === 'bananas' ? D.in(0.85, 1.25) : D.in(0.94, 1.05),
-          col: name === 'scooter' ? D.pick(PAINT) : D.pick(BLOOM),
+          col: name === 'tractor' ? D.pick(ENGINES) : name === 'scooter' ? D.pick(PAINT) : D.pick(BLOOM),
         });
         if (name === 'carport' && D.is(0.72))
           put('pickup', px, py, q.a + (D.is(0.5) ? Math.PI : 0), { col: D.pick(PAINT), size: 0.98 });

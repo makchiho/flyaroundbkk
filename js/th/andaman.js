@@ -131,14 +131,7 @@ const MODEL = { longtail, speedboat, tourboat };
 /** Boats that lie at anchor and rock: rows [x, z, turn, colour?, size?]. aground: metres they have been run up the beach */
 export function fleet(P, name, kind, rows, { near = 90, far = 1600, draught = 0 } = {}) {
   const put = rows.map(([x, z, a, c, s], i) => [x, draught, z, a, s ?? 1, c ?? GAY[(i * 5 + round(abs(x))) % GAY.length]]),
-    set = P.copies(name, { near, far, close: 0 }, MODEL[kind], put);
-  P.tick?.((dt, eye, time) => {
-    put.forEach((p, i) => {
-      if (hypot(p[0] - eye.x, p[2] - eye.z) > 140) return;
-      const t = time * 0.9 + i * 1.7;
-      set.set?.(i, [p[0] + 0.12 * sin(t * 0.31), p[1] + 0.055 * sin(t) + 0.03 * sin(t * 1.9 + 1), p[2] + 0.12 * cos(t * 0.27), p[3] + 2.2 * sin(t * 0.37 + i), p[4], p[5]]); // prettier-ignore
-    });
-  });
+    set = P.copies(name, { near, far, close: 0, rock: 140 }, MODEL[kind], put);
   // one cannot walk or steer through them
   const [w, l] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8], ferry: [3.4, 15] }[kind];
   P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, 1]) });

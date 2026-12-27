@@ -73,6 +73,20 @@ With pictures:
 - Postcards: `shots/walk-1.jpg` (river wall), `walk-2.jpg` (skywalk in the rain; the trains' clock put forward to bring one in), `walk-3.jpg` (Yaowarat).
 - Under water: `shots/walk-4.jpg` (Chao Phraya, just below the surface and deeper), `walk-5.jpg` (reef of Ko Tao: `--at 99.83173,10.12455`, enter with
   `{x:5622,z:701,y:0,yaw:1.5}`).
+- Narrow gaps: `shots/walk-6.jpg` (Yaowarat, through a gap .96 m wide and back). Between two walls the camera stands 1.6 m away, nearly straight behind
+  and feels less for walls beside it (`snug` in js/play/camera.js); beside the shoulder it was pressed to .6 m and the player fell out of the picture.
+- Nothing loose stands between lens and player. `uVeil` and `uWide` are set in js/play/index.js, on foot over the shoulder and behind a vehicle.
+  `veiled(P)` in js/shade/common.js leaves out, dot by dot, what lies in a cone from the lens to the player, and whatever comes nearer to the lens than .8 m, so
+  that the near limit cuts nothing open. Used by: shade/tree.js, shade/land-plants.js, roadside/shade.js, hero/furniture.js, mod/signs.js,
+  folk/things.js, and only the cloth of hero/solid.js. `unveiled(P)` in js/traffic/gait.js leaves out whole people; the finer bodies have `hides`.
+  `bareLimb` in shade/tree.js: a limb at eye level goes where the leaves give way. Walls, houses and js/th/kit are not in it: there the camera comes nearer.
+  `shots/walk-7.jpg` Yaowarat in the rain, `walk-8.jpg` hills by Pai (with the trees as they were before the new kinds): each pair with and without.
+- Tanks, plants and upright signs of js/mod/signs.js and the tanks of js/th/houses are solid; `walk-9.jpg`: the tank in Hat Yai, before, against and behind it.
+  Open: with less than about 1.2 m of room behind, the player still sinks out of the lower edge of the picture (its third and fifth picture).
+- Goods on the pavement (fridges, shelves, cartons, tables, racks) are solid: `BODY` in js/mod/signs.js, by the way of the fences (`rails`, `firm`).
+  Only in the page: node play has no js/mods.js. 
+- `inout.mjs` used to hold the view key down, so all its figures for `inside` and `bonnet` before that repair are wrong. Now: out .24 m a frame at most,
+  in again to the eyes is a cut on purpose.
 - The five old views from the air beside the live city: `tools/dev/frames/views.sh`, `compare.py`. The same but for house fronts near Yaowarat at
   night, where walls with lit windows have become blind plaster (rules of the houses, not of this part).
 
@@ -89,7 +103,7 @@ With pictures:
 ## Known faults, worst first
 1. Small streets: of 1,997 points inside something near Yaowarat 509 are left. `OUTLINES.md` says what each cure would bring: exact outlines
    free at most 188 of the 477 that houses block, for the rest the line of the street itself runs through a house. Awaits a decision.
-2. In gaps under two metres, either way, the camera stays close over the shoulder (1.6 m) until there have been 3 s of open space (`snug` in
+2. In gaps under two metres, either way, the camera stays close behind (1.6 m) until there have been 3 s of open space (`snug` in
    js/play/camera.js). In the tightest quarter (`feel.mjs 123`) it swings in or out about half as often as before; the numbers are in the commit.
    What snaps are left come from a corner between camera and player. With the back to a wall and the view across the gap one sees plaster.
 3. Under water there is one water: js/th/animals/deep.js draws murk, surface and shafts (it runs first, whichever file came first), js/play/deep.js

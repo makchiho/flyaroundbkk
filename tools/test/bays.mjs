@@ -48,4 +48,14 @@ for (const [name, lon, lat, R] of [
   use([]);
   assert.equal(H.levelled(E, N, 300, 312.5), 300);
 }
+// high ground behind a beach comes down to the water as a slope, at Promthep: no wall in the wash of the waves
+{
+  const [E, N] = [-242050, -662126];
+  await H.need(E - 200, N - 200, E + 200, N + 200);
+  for (let n = N; n < N + 12; n += 2) {
+    const h = H.sample(E, n, 0, false),
+      s = -H.S.shore;
+    assert(s < 0.5 || h < 0.4 + s * 0.6, `a wall by the water: ${h.toFixed(1)} m high, ${s.toFixed(1)} m from it`);
+  }
+}
 console.log('bays ok');

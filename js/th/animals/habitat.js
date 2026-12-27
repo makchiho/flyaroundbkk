@@ -24,7 +24,9 @@ export const from = (h, a, b, soft = 0.5) => {
 // where: the ground they stand on; day: what they do by the hour: [[weight(h, x), doing], ...] with x = { rain, hot }
 const night = (h) => from(h, 18.8, 5.6),
   noon = (h) => from(h, 10.8, 15, 1),
-  dusk = (h) => from(h, 17, 19.2) + from(h, 5, 6.8);
+  dusk = (h) => from(h, 17, 19.2) + from(h, 5, 6.8),
+  dry = (x) => ss(0.25, 0.08, x.rain || 0),
+  under = (x, seed, brave) => !(x.rain > 0.2) || dice(seed, 71) < brave;
 const LAND = [
     'grass',
     'crop',
@@ -47,20 +49,21 @@ export const KIND = {
   dog: {
     p: (s, x) => 0.25 * s.lawn + 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
     n: [1, 3], r: 2.2, roam: 34, turn: 70, lull: 200, v: 0.95, sight: 130, where: LAND,
-    day: [[(h) => 0.35 + 1.6 * noon(h) + 0.5 * night(h), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h) => 0.35 + 0.4 * noon(h), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
-    go: (h) => 0.22 + 0.4 * dusk(h) + 0.2 * night(h) - 0.12 * noon(h),
+    day: [[(h, x) => (0.35 + 1.6 * noon(h) + 0.5 * night(h)) * dry(x), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h, x) => (0.35 + 0.4 * noon(h)) * dry(x), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
+    seen: (h, x, s) => under(x, s, 0.35), // most of them wait under a roof until the rain is over
+    go: (h, x) => 0.22 + 0.4 * dusk(h) + 0.2 * night(h) - 0.12 * noon(h) + 0.5 * (1 - dry(x)),
   },
   cat: { p: (s) => 0.3 * s.lawn + 0.55 * ss(0.1, 0.6, s.town), n: [1, 2], r: 1.2, roam: 16, turn: 110, lull: 260, v: 0.55, sight: 70, where: LAND, high: true,
-    day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h) },
+    day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h), seen: (h, x, s) => under(x, s, 0) },
   hen: { p: (s) => 0.55 * ss(0.05, 0.3, s.town) * ss(0.95, 0.5, s.dense) + 0.12 * (s.crop + s.orchard), n: [2, 6], r: 1.6, roam: 14, turn: 40, v: 0.35, sight: 60, where: LAND,
-    flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h) },
-  buffalo: { p: (s, x) => (0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
+    flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h), seen: (h, x, s) => under(x, s, 0.3) },
+  buffalo: { p: (s, x) => (x.wild ? 0 : 1) * ((0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1)), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
     where: [...OPEN, 'water'], big: true, day: [[(h) => 1.5 - noon(h) - night(h), 'graze'], [(h) => 0.35, 'stand'], [(h) => 0.3 + 1.2 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.45 - 0.3 * noon(h) - 0.4 * night(h), bath: (h) => noon(h) },
-  cow: { p: (s) => 0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub, n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
+  cow: { p: (s, x) => (x.wild ? 0 : 1) * (0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub), n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
     day: [[(h) => 1.6 - 0.8 * noon(h) - night(h), 'graze'], [() => 0.4, 'stand'], [(h) => 0.3 + 0.9 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.5 - 0.25 * noon(h) - 0.45 * night(h) },
-  goat: { p: (s, x) => (x.region === 'south' ? 0.3 : 0.015) * (s.grass + s.rubber + s.coconut + s.shrub + 0.4 * s.town), n: [4, 9], r: 3.4, roam: 36, turn: 60, v: 0.8, sight: 220, where: [...OPEN, 'town', 'forest'],
+  goat: { p: (s, x) => (x.wild ? 0 : 1) * ((x.region === 'south' ? 0.3 : 0.015) * (s.grass + s.rubber + s.coconut + s.shrub + 0.4 * s.town)), n: [4, 9], r: 3.4, roam: 36, turn: 60, v: 0.8, sight: 220, where: [...OPEN, 'town', 'forest'],
     day: [[(h) => 1.6 - 1.4 * night(h), 'graze'], [() => 0.5, 'stand'], [(h) => 0.2 + noon(h) + 3 * night(h), 'lie']], go: (h) => 0.6 - 0.5 * night(h) },
-  elephant: { p: (s, x) => (x.site('elephant') ? 0.85 : x.big ? (0.07 * s.forest + 0.12 * s.grass) * ss(0.5, 0.8, s.forest + s.grass) : 0), n: [2, 5], r: 9, roam: 48, turn: 170, v: 0.95, sight: 600, where: [...OPEN, 'forest', 'water', 'road'], big: true,
+  elephant: { p: (s, x) => (x.site('elephant') ? 1 : x.big ? (0.014 * s.forest + 0.03 * s.grass) * ss(0.5, 0.8, s.forest + s.grass) : 0), n: [2, 5], r: 9, roam: 48, turn: 170, v: 0.95, sight: 600, where: [...OPEN, 'forest', 'water', 'road'], big: true,
     day: [[() => 1.2, 'eat'], [() => 0.7, 'stand'], [() => 0.5, 'pick'], [(h) => 0.8 * noon(h), 'spray']], go: (h) => 0.45, bath: (h) => 0.6 * from(h, 9.5, 16.5, 1) },
   macaque: { p: (s, x) => (x.site('macaque') ? 1 : 0.05 * s.forest * (x.wild ? 1.6 : 0.5) + 0.12 * s.rock), n: [5, 12], r: 5, roam: 30, turn: 45, v: 0.8, sight: 150, where: [...LAND, 'rock'], high: true,
     day: [[() => 1, 'sit'], [(h) => 0.7 - 0.6 * night(h), 'eat'], [() => 0.4, 'stand'], [(h) => 2 * night(h), 'sit']], go: (h) => 0.55 - 0.5 * night(h) },
@@ -140,8 +143,10 @@ export function settle(i, j, w) {
     const site = x.site(id);
     // a troop of a site keeps to its perches, once: in the square that holds the site
     if (site && site.one && !(floor(site.E / SIDE) === i && floor(site.N / SIDE) === j)) continue;
+    // elephants in somebody's care, or at a known salt lick: one herd in two groups, side by side
+    if (site && id === 'elephant' && !(floor(site.N / SIDE) === j && (floor(site.E / SIDE) === i || floor(site.E / SIDE) + 1 === i))) continue;
     const seed = floor(dice(K.no, i, j, 2) * 1e6),
-      n = site?.n ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
+      n = (id === 'elephant' && site ? Math.ceil(site.n / 2) : site?.n) ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
     out.push({ id, K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
   } // prettier-ignore
   company(out, x, i, j, s);
@@ -206,6 +211,8 @@ const WAYS = 6;
 export function plan(h, w) {
   const { K, seed } = h,
     ground = new Set(K.where || []);
+  // the map often counts a sanctuary to the village beside it; houses and walls are asked for anyway
+  if (h.site && h.id === 'elephant' && !h.site.wild) ground.add('town');
   if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
   h.way = [];
@@ -327,7 +334,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.since = f - go;
     out.act = b[3] ? 'soak' : doing(K, hour, x, dice(s, 35, floor((T + (s % 997)) / (K.lull ?? K.turn * 1.7))));
   }
-  out.gone = K.seen ? !K.seen(hour, x) : false;
+  out.gone = K.seen ? !K.seen(hour, x, seed) : false;
   return out;
 }
 function place(h, m, k, out) {

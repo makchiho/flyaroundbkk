@@ -8,6 +8,7 @@ import * as beasts from './beasts.js';
 import * as crawlers from './crawlers.js';
 import * as sea from './sea.js';
 import { gibbon } from './gibbon.js';
+import { pony } from './pony.js';
 export const KINDS = Object.fromEntries(
   [
     dog,
@@ -18,6 +19,7 @@ export const KINDS = Object.fromEntries(
     ...Object.values(beasts),
     ...Object.values(crawlers),
     gibbon,
+    pony,
     ...Object.values(sea).filter((K) => K.id),
   ].map((K) => [K.id, K]),
 );
@@ -71,6 +73,11 @@ export const COATS = {
     [0x9a6a42, 0x7e5434, 0xd9b98e, 0x6a4a34],
     [0xd9cfba, 0xc9bca2, 0xefe8d8, 0xb9a98c],
     [0x6a4634, 0x57382a, 0xa8553a, 0x4a3226],
+  ),
+  pony: set(
+    [0x4a2f1e, 0x0c0908, 0x5f4634, 0x1a120e], // bay
+    [0x5c3f2a, 0x40281a, 0x7a624a, 0x2e2018], // chestnut
+    [0x281a13, 0x0a0807, 0x3a2a20, 0x120d0a], // dark brown
   ),
   gibbon: set([0x1d1a18, 0x1d1a18, 0xe6dfd2, 0x141210], [0xc2a574, 0xc2a574, 0xefe8da, 0x8a7350]),
   monitor: set([0x35322b, 0xb59a4e, 0xc9b988, 0x1f1d19], [0x47422f, 0xa8924e, 0xb8a878, 0x26231c]),
