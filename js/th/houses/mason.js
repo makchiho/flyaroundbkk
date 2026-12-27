@@ -47,6 +47,7 @@ export class Mason {
     this.sky = 1;
     this.solids = []; // see box(), walls and floors for js/play/solid.js: [kind, x, z, half length, half width, yaw, bottom, top]
     this.keepers = []; // see keeper()
+    this.bare = []; // see tread()
   }
   room(cap) {
     const g = (T, k, old) => {
@@ -388,6 +389,11 @@ export class Mason {
     this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
+  // where no grass grows: the four corners of a block of the frame, x and z in turn
+  tread(x0, x1, z0, z1) {
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) this.bare.push(...this.world(x, z)); // prettier-ignore
+    return this;
+  }
   // buffers cut to size, positions moved so that ox, oy, oz is 0
   done(ox = 0, oy = 0, oz = 0) {
     const n = this.n,
@@ -406,6 +412,7 @@ export class Mason {
       i: n > 65535 ? this.ix.slice(0, this.i) : Uint16Array.from(this.ix.subarray(0, this.i)),
       solids: Float32Array.from(this.solids),
       keepers: this.keepers,
+      bare: this.bare,
     };
   }
 }

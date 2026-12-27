@@ -10,7 +10,7 @@ export function dress(html, city) {
   html = html
     .replace(/<title>.*?<\/title>/, () => `<title>${text(city.title || city.name)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + text(about))
-    .replace(/(<(\w+)[^>]* data-city="(\w+)"[^>]*>)[^<]*(<\/\2>)/g, (_, a, tag, key, b) => a + text(city[key]) + b)
+    .replace(/(<(\w+)[^>]* data-city="(\w+)"[^>]*>)[^<]*(<\/\2>)/g, (_, a, tag, key, b) => a + text(city[key] ?? (key === 'land' ? city.name : '')) + b)
     .replaceAll('3D view of Bangkok', () => `3D view of ${text(city.name)}`)
     .replaceAll('Find a place in Bangkok', () => `Find a place in ${text(city.name)}`);
   if (!city.cover) html = html.replace(/<link rel="preload" as="image"[^>]*>\n?/, '').replace(/<img src="load\.jpg"[^>]*>/, '');

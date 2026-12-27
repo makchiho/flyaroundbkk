@@ -118,6 +118,21 @@ export function update(dt, eye) {
     if (o.idle) swap(id, o);
   }
 }
+/** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
+ *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place */
+export function arrival(E, N, spots = []) {
+  const near = (e, n) => Math.hypot(e - E, n - N) < 40;
+  for (const p of list) {
+    const a = p.arrive,
+      s = sites.get(p.id);
+    if (!a || !(near(s.E, s.N) || spots.some(([id, e, n]) => id === a.of && near(e, n)))) continue;
+    const [e, n] = s.toCountry(a.x, a.z);
+    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0 };
+  }
+  return null;
+}
+/** how high the zero of a place lies in the scene, null while it does not stand */
+export const zero = (id) => here.get(id)?.y0 ?? null;
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it */
 export const stands = (x, z) =>
   list.every((p) => {

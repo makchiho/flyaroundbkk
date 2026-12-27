@@ -125,11 +125,11 @@ export const WORDS = {
   haze: ['Haze', 'ฟ้าหลัว'],
   rain: ['Rain', 'ฝนตก'],
   storm: ['Storm', 'พายุ'],
-  live: ['As the season has it', 'ตามฤดูกาล'],
+  live: ['By season', 'ตามฤดูกาล'],
   mist: ['Mist', 'หมอก'],
   smoke: ['Smoke', 'ควัน'],
   cloudy: ['Cloudy', 'เมฆมาก'],
-  now: ['Real time in Thailand', 'เวลาจริงในไทย'],
+  now: ['Real time', 'เวลาจริง'],
   clock: ['Time of day', 'เวลา'],
   weather: ['Weather', 'อากาศ'],
   // photo
