@@ -399,24 +399,27 @@ export const naga = solid(function (
   // crest along the back
   if (g.shows(r * 0.5)) {
     gilt(g);
-    const Q = curve(L, 3);
+    const Q = curve(L, 3),
+      gap = r * (g.close ? 1.3 : 1.9); // near by a closed row, one flame behind the other
     let s = 0;
     for (let i = 1; i < Q.length; i++) {
       // evenly along the body, wherever its points lie
-      const a = Q[i - 1], z = Q[i], k = hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]), t0 = (r * 2.1 - s) / k; // prettier-ignore
-      s += k;
-      if (t0 > 1 || k < 1e-6) continue;
-      s = (s - r * 2.1) % (r * 2.1);
-      const q = a.map((v, m) => v + (z[m] - v) * t0);
-      const u = [(z[0] - a[0]) / k, (z[1] - a[1]) / k, (z[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, t = R * 0.9; // prettier-ignore
-      const A = [q[0] - u[0] * t, q[1] - u[1] * t + R, q[2] - u[2] * t], B = [q[0] + u[0] * t, q[1] + u[1] * t + R, q[2] + u[2] * t], C = [q[0] - u[0] * t * 0.9, q[1] - u[1] * t + R * 2.1, q[2] - u[2] * t * 0.9]; // prettier-ignore
-      if (g.close) {
-        // a flame that bends back at its tip
-        const at = (k, j) => [0, 1, 2].map((m) => q[m] + u[m] * R * k + (m === 1 ? R * j : 0)); // prettier-ignore
-        g.tube([[...at(0.1, 0.75), R * 0.6], [...at(-0.15, 1.25), R * 0.42], [...at(-0.7, 1.75), R * 0.2], [...at(-0.75, 2.3), 0]], 4, { flat: 0.34, up: [u[2], 0, -u[0]] }); // prettier-ignore
-      } else {
-        const w = [u[2] * R * 0.22, 0, -u[0] * R * 0.22], S = [q[0] + w[0], q[1] + R, q[2] + w[2]], T = [q[0] - w[0], q[1] + R, q[2] - w[2]]; // prettier-ignore
-        for (const [a, b] of [[A, S], [S, B], [B, T], [T, A]]) g.tri(a, b, C, { E: false }); // prettier-ignore
+      const a = Q[i - 1], z = Q[i], k = hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]), first = gap - s; // prettier-ignore
+      s = (s + k) % gap;
+      if (k < 1e-6) continue;
+      const u = [(z[0] - a[0]) / k, (z[1] - a[1]) / k, (z[2] - a[2]) / k], R = r * min(1, 0.12 + (i / Q.length) * 5) * 0.95, flat = max(0.05, hypot(u[0], u[2])), N = [(-u[0] * u[1]) / flat, flat, (-u[2] * u[1]) / flat]; // prettier-ignore
+      for (let t = first; t <= k; t += gap) {
+        const q = a.map((v, m) => v + ((z[m] - v) * t) / k);
+        // k along the back, j square to it, w across, in thicknesses of the body
+        const at = (k, j, w = 0) => [q[0] + (u[0] * k + N[0] * j + (u[2] / flat) * w) * R, q[1] + (u[1] * k + N[1] * j) * R, q[2] + (u[2] * k + N[2] * j - (u[0] / flat) * w) * R], A = at(-0.9, 1), B = at(0.9, 1), C = at(-1.5, 1.95); // prettier-ignore
+        if (g.close) {
+          // a flame that bends back at its tip
+          g.tube([[...at(0.45, 0.72), R * 0.5], [...at(0.05, 1.12), R * 0.4], [...at(-0.75, 1.5), R * 0.25], [...at(-1.35, 1.72), R * 0.11], [...at(-1.75, 2.12), 0]], 4, { flat: 0.34, up: [u[2] / flat, 0, -u[0] / flat] }); // prettier-ignore
+        } else {
+          const S = at(0, 1, 0.22),
+            T = at(0, 1, -0.22);
+          for (const [a, b] of [[A, S], [S, B], [B, T], [T, A]]) g.tri(a, b, C, { E: false }); // prettier-ignore
+        }
       }
     }
   }

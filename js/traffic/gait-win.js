@@ -122,8 +122,8 @@ vec3 stroll() {
   bool led = m > 3.5, walk = m < .5, cross_ = m > .5 && m < 1.5;
   float L = max(length(d.xz), .01), v = led ? iB.y : iB.w, narrow = bits(iD.y, 16384., 16.);
   gH = .55 + .65 * bits(iF.w, 1., 256.) / 255.;
-  gPose = led ? iC.w : 0.;
-  gSit = m > 2.5 && m < 3.5 || gPose > 5.5;
+  gPose = m > 1.5 ? iC.w : 0.;
+  gSit = m > 2.5 && m < 3.5 || gPose > 5.5 && gPose < 7.5;
   float S = (.60 + .58 * v / sqrt(gH)) * gH * (.95 + .1 * h1(iC.x * 7.));
   if (m < 1.5) S *= narrow == 1. || narrow == 5. ? .84 : narrow == 4. || narrow == 6. ? .93 : 1.;  // a narrow skirt makes for short steps
   gS = m < 1.5 || led ? S / gH : 1.3;
@@ -143,7 +143,7 @@ vec3 stroll() {
   gYaw = m < 1.5 ? atan(-look.y, look.x) + (cross_ ? (back ? 3.14159 : 0.) + (h1(iC.x * 31.) - .5) * 2.4 * smoothstep(L - .5, L, over) : 0.) : iB.w;
   gGo = walk ? 1. : cross_ ? smoothstep(0., .45, over) * smoothstep(0., .45, L - over) : led ? min(iB.x, 1.) : 0.;
   gPh = walk ? s / S : cross_ ? over / S : led ? iA.w : 0.;
-  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && (m < 2.5 || m > 3.5 && gPose < .5 && iC.y < .01);
+  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && gPose < .5 && (m < 2.5 || m > 3.5 && iC.y < .01);
   gAct = gUmb ? 5. : bits(z, 64., 16.);
   return P;
 }
@@ -240,6 +240,15 @@ void pose() {
       fx = .50 + .08 * cos(c) * pm;
       fy = .24 + .07 * sin(c) * pm;
       fa = vec2(-.15);
+    } else if (gPose > 7.5) {
+      pel = vec3(-.12, -.57, 0.);
+      gTilt = vec3(0.);
+      fx = vec2(-.08);
+      fy = vec2(.06);
+      fa = vec2(-2.6);
+      gChest = vec3(.10 + .03 * s2.y, 0., 0.);
+      gHead = vec2(gHead.x * .2, .16);
+      wide = .05;
     }
   }
   if (m < .5 && iC.w != 0.) gHead.x += -sign(iC.w) * (.15 + .45 * smoothstep(-.1, .5, s3.z));  // a glance at the one beside

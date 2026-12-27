@@ -487,6 +487,7 @@ export const SHAPES = {
   board,
   basket: () => S().lathe([[0, 0], [0.15, 0], [0.24, 0.22], [0.245, 0.25], [0.23, 0.25], [0.2, 0.17, GREEN], [0.1, 0.24, [60, 100, 24]], [0, 0.26, [80, 120, 30]]], 16, STRAW),
   mat: () => S().to(0, 0.012, 0).box(1.7, 0.014, 0.9, TINT),
+  dais: () => S().to(0, 0.11, 0).box(1.15, 0.22, 1.05, WOOD).to(0, 0.23, 0).box(1.02, 0.02, 0.9, TINT),
   // striped cloth, a little uneven on the sand
   towel: () => {
     const s = S();
