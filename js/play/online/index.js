@@ -251,7 +251,8 @@ export const online = {
     S.riders = k;
     keep();
     dress();
-    if (k === 'none') for (const o of net.others.values()) if (o.host === 'me') net.off(o);
+    // whoever may not sit there any more gets off at once
+    for (const o of net.others.values()) if (o.host === 'me' && (k === 'none' || (k === 'friends' && !o.friend))) net.off(o);
   },
   get mute() {
     return S.quiet;

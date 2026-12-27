@@ -87,8 +87,8 @@ export function build(P) {
       for (let i = 0; i < 8; i++) { const [x, z] = [[0, 9.4], [5.4, 8.6], [5.4, 0], [5.4, -8.6], [0, -9.2], [-5.4, -8.6], [-5.4, 0], [-5.4, 8.6]][i]; g.at(x * (i ? 1 : 0), 0, z, 0, 1, (g) => sema(g, 0.95)); } // prettier-ignore
     }),
   );
-  P.part('library', { close: 30 }, (g) => g.at(21.5, 0, -14, 0, 1, (g) => library(g)));
-  P.part('drums', (g) => {
+  P.part('library', { close: 12 }, (g) => g.at(21.5, 0, -14, 0, 1, (g) => library(g)));
+  P.part('drums', { close: 12 }, (g) => {
     // the open hall of the great drum, and the bell beside it
     g.push().move(20.5, 0, 12).turn(-90);
     sala(g, {
@@ -105,7 +105,7 @@ export function build(P) {
     g.pop();
     g.at(22, 0, 20.5, 0, 1, (g) => belfry(g, 2.6, 7.4, { style: 'lanna', walls: false }));
   });
-  P.part('sala', (g) =>
+  P.part('sala', { close: 12 }, (g) =>
     g.at(-22, 0, 16, 90, 1, (g) => {
       sala(g, {
         style: 'lanna',
