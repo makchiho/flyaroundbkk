@@ -1154,7 +1154,8 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   float low_ = abs(st - 4.) < .5 ? .85 : 0.;
   if ((abs(st - 2.5) < 1. || low_ > 0.) && v > low_ && v < H - .7) {  // markets, courts and barns: a roof on posts
     float post;
-    o.pane = below(vec2(X, v), dT.xy / max(dT.z, .09), bw, H - .7, 13., w, s, post) * (low_ > 0. ? .8 : 1.15) + vec3(.8, .95, 1.) * uNight * .10 * step(h11(s * 13.), .6);
+    o.pane = below(vec2(X, v), dT.xy / max(dT.z, .09), bw, H - .7, 13., w, s, post) * (low_ > 0. ? .8 : 1.15)
+      + vec3(.8, .95, 1.) * uNight * .05 * step(low_, 0.) * step(h11(s * 13.), uLitP * .5) * step(.55, h11(i * 3.7 + s * 41.)) * smoothstep(0., H, v);  // a tube here and there where a market is still open; barns are dark
     o.alb = vec3(.40, .40, .38);
     o.gl = 1. - post;
     return finish(o, P, N);
@@ -1209,7 +1210,11 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   // louvres and clear sheets under the eaves, glowing when somebody is still at work
   float band = show ? 0. : span(v, H - 1.55, H - .55, w.y) * step(5., H), lv = band * pulse(u / 3.2, .08, .92, w.x / 3.2);
   a = mix(a, vec3(.13, .14, .14) * (1. - .4 * pulse(v / .12, 0., .5, w.y / .12) * fine), lv);
-  o.emis += lv * vec3(.85, .95, 1.) * uNight * .5 * step(.62, h11(s * 13.)) * (.6 + .5 * pulse(v / .12, 0., .5, w.y / .12));
+  o.emis += lv * vec3(.85, .95, 1.) * uNight * .14 * step(h11(s * 13.), uLitP * .3) * step(.6, h11(floor(u / 3.2) * 1.7 + s * 23.)) * (.6 + .5 * pulse(v / .12, 0., .5, w.y / .12));
+  if (front && i == floor(n * .5)) {  // the lamp over the door
+    vec2 q = vec2(X - bw * .5, v - min(4.45, H - .65));
+    o.emis += (a * vec3(1., .74, .44) * 1.1 * exp(-1.5 * length(q)) + vec3(1., .84, .58) * 3. * step(length(q), .09)) * uNight * step(h11(s * 17.), .7);
+  }
   if (show) a = mix(a, SHOWN[int(h11(s * 8.3) * 4.99)], span(v, H - 1.35, H - .1, w.y));
   if (show && wl > 6. || s > .5 && front && wl > 12. && H > 5.) {  // the firm's name along the front
     float sl = show ? min(wl * .7, 6.6) : min(wl * .5, 14.), y1 = show ? H - .2 : H - .6;

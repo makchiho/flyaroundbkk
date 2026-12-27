@@ -317,6 +317,8 @@ export function shed(m, b, env, detail) {
     // walls to bump into: between the doors
     let x = -w.l / 2;
     for (const h of [...holes, [w.l / 2, w.l / 2]]) (h[0] - x > 0.05 && m.solid(x, h[0], -0.12, 0.03, -b.drop - 0.4, H), (x = h[1]));
+    // the lamp over the door
+    if (w.front && !airy && h11(s * 17) <= 0.7) T.bulb(m, -w.l / 2 + (Math.floor(n / 2) + 0.5) * bw, Math.min(4.45, H - 0.65), 0.12, 200);
     // the firm's name along the front
     if (s > 0.5 && w.front && !show && w.l > 12 && H > 5) {
       const l = Math.min(w.l * 0.5, 14);
