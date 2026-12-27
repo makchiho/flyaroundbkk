@@ -489,9 +489,10 @@ function live(h, dt) {
     }
     b.owed = (b.owed || 0) + dt;
     stat.live++;
-    if (b.gone && (b.h.lead || b.d > 6)) continue;
+    if (b.gone && b.h.lead) continue;
     const px = show.size(b.B, b.x, b.y, b.z, b.scale);
     b.near = px;
+    if (b.gone) continue;
     if (!px || abs(px) < 5) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;

@@ -43,6 +43,7 @@ const FISH = {
   parrot: { long: 0.38, deep: 0.36, wide: 0.16, mark: 4, c: [0x2f9c98, 0x5fc0a8, 0xd06a8a, 0x1f6a88] },
   fusilier: { long: 0.22, deep: 0.24, wide: 0.13, mark: 5, c: [0x2f7cb0, 0xe0c4b8, 0xe8d048, 0xe8d048] },
   snapper: { long: 0.26, deep: 0.36, wide: 0.15, mark: 5, c: [0xd8b84a, 0xe8dcc0, 0xe0b830, 0x4a86b8] },
+  anthias: { long: 0.09, deep: 0.36, wide: 0.13, mark: 0, c: [0xe86a24, 0xf0a070, 0xd8486a, 0x8a2a30] },
   damsel: { long: 0.07, deep: 0.45, wide: 0.15, mark: 0, c: [0x2456c8, 0x3a6ad8, 0x2450b0, 0x122a60] },
 }; // prettier-ignore
 export const fishes = Object.keys(FISH);

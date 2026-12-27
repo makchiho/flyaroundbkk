@@ -161,11 +161,25 @@ export function cellOf(g, h) {
       : max(0.024, 0.06 / h);
   return c > 0.047 ? 0 : c;
 }
+// How the folds of a robe of cloth run: [across them, along them, how deep 0..1]; the shader draws them. From the left shoulder they fan out over
+// the trunk; over the lap they run along the legs, and in standing they fall straight. A gilded robe clings and has none, as on the old images
+const fan = (x, y, sx, sy) => [Math.atan2(x - sx, sy - y), hypot(x - sx, y - sy)];
+const seatedFolds = ([x, y, z]) => {
+  const k = ease(0.2, 0.3, y), [a, d] = k > 0 ? fan(x, y, 0.19, 0.68) : [2.6 * y + 1.1 * z + 0.9 * hypot(x, 0.12), abs(x) * 1.6]; // prettier-ignore
+  return [a, d, k > 0 ? k * ease(0.05, 0.16, d) : 0.7 * ease(0.2, 0.13, y)];
+};
+const standingFolds = ([x, y, z]) => {
+  const k = ease(0.5, 0.58, y), [a, d] = k > 0 ? fan(x, y, 0.12, 0.86) : [Math.atan2(x, z), y]; // prettier-ignore
+  return [a, d, k > 0 ? k * ease(0.03, 0.09, d) : ease(0.5, 0.4, y)];
+};
+const lyingFolds = ([x, y, z]) => [Math.atan2(y - 0.09, z) * 1.3, x, 0.8 * ease(-0.24, -0.16, x)];
 // the body, its robe a little thicker than the skin, with a hem along every edge
 function dress(g, ink, b, cell, where, robe) {
   const cloth = () => (ink(g, 'robe'), robe && g.ink('cloth', robe, { glow: 0.6 }));
   const hems = [];
+  g.folds = robe ? (b === LYING ? lyingFolds : Object.values(STANDING).includes(b) ? standingFolds : seatedFolds) : null;
   lay(g, b, cell, [[cloth, where, 0.0035], [() => ink(g, 'skin')]], (line, closed) => hems.push([line, closed])); // prettier-ignore
+  g.folds = null;
   if (!g.shows(0.02)) return cloth;
   cloth();
   for (const [L, closed] of hems) {
