@@ -72,7 +72,7 @@ let stage = null;
 const waiting = new Map();
 /** -> a promise of a canvas, size x size * 1.5, transparent; part: 'head' for a close look at hair and hats */
 export function picture(outfit, size = 128, { part = 'all' } = {}) {
-  const known = PEOPLE.find((q) => q.id === outfit?.figure);
+  const known = outfit?.figure && PEOPLE.find((q) => q.look.figure === outfit.figure);
   if (known) return portrait(known.picture, size);
   const key = JSON.stringify([outfit, size, part]);
   if (!waiting.has(key)) {

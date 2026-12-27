@@ -254,6 +254,25 @@ assert(whole.length > 18 && whole.length < 26);
   assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
   assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
   assert(cocks(1000, 1100, 5000, 5000, 0.8, 200).every((c) => c.d >= 200));
+  // a motorbike grows louder the faster it turns: no hole in the middle, where one rides
+  {
+    const loud = (rpm) => {
+      const e = new Engine('bigbike', 32000, 3),
+        o = new Float32Array(128);
+      let sum = 0;
+      for (let i = 0; i < 700; i++) {
+        e.run(o.fill(0), 128, { rpm, load: 0.3, speed: 10, slip: 0, inside: 0, surface: 'asphalt' });
+        if (i > 200) for (const v of o) sum += v * v;
+      }
+      return 10 * Math.log10(sum);
+    };
+    let top = -99;
+    for (let rpm = 1200; rpm <= 9000; rpm += 400) {
+      const now = loud(rpm);
+      assert(now > top - 2.5, `at ${rpm} turns it is ${(top - now).toFixed(1)} dB quieter than before`);
+      top = Math.max(top, now);
+    }
+  }
   // a low canopy under a high vault is dry, whichever of the two is named first
   {
     const two = [{ d: 0, y: 17, area: 3700, of: 'tin' }, { d: 0, y: 3.8, area: 900, of: 'tin' }], // prettier-ignore
@@ -274,8 +293,18 @@ assert(whole.length > 18 && whole.length < 26);
         q = { id: 'A3', x: 0, y: 0, z: 0, v: until > 0 ? 5 : 0, half: 43, dwell: 20, at: [0, 0, 0] };
       M.look({ x: 10, y: 0, z: 5 }, t < 40 ? [{ ...q, ...(until > 0 ? { due: until } : { since: -until }) }] : [], t);
     }
-    assert.deepEqual(said.map(([name]) => name), ['metro.chime', 'station.speaker', 'metro.tone', 'doors.slide', 'metro.tone', 'doors.slide']); // prettier-ignore
+    assert.deepEqual(said.map(([name]) => name), ['metro.chime', 'station.speaker', 'rail.hiss', 'metro.tone', 'doors.slide', 'metro.tone', 'doors.slide']); // prettier-ignore
     assert(said.every(([, k]) => Number.isInteger(k)));
+    // on a seat in it: the voice comes from the ceiling, nothing from the platform, and the street stays outside unless the doors are open
+    said.length = 0;
+    const shut = [];
+    for (let t = 0; t < 40; t += 0.5) {
+      const until = 20.2 - t;
+      M.look({ x: 0, y: 2.6, z: 0 }, [{ id: 'B1', x: 0, y: 0, z: 0, v: 1, half: 43, dwell: 20, at: [0, 0, 0], mine: true, ...(until > 0 ? { due: until } : { since: -until }) }], t); // prettier-ignore
+      shut.push(M.shut);
+    }
+    assert.deepEqual(said.map(([name]) => name), ['metro.chime', 'station.speaker', 'rail.hiss', 'metro.tone', 'doors.slide', 'metro.tone', 'doors.slide']); // prettier-ignore
+    assert(shut[10] > 0.8 && shut[50] < 0.5 && shut[78] > 0.8);
   }
   // the cock one sees takes its turn, with one cry for each opening of the beak, and nobody crows beside it unseen
   {

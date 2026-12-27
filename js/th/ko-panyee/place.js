@@ -6,6 +6,7 @@ export const place = {
   local: 'เกาะปันหยี',
   lon: 98.503,
   lat: 8.3355,
+  arrive: { of: 'ko-panyi', x: -80, z: -16, y: 2.7, yaw: 210 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 6000,
   pads: [

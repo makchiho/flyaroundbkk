@@ -211,6 +211,11 @@ export function hall(g, o) {
       const r = x > S.w * 0.4 * narrow(z) ? C.r : C.r * 1.15;
       for (const s of [-1, 1]) g.at(s * x, F, z, 0, 1, (g) => column(g, r, top(x, z) - F, C));
     }
+  // an open hall: the shoes stand where one steps up, behind the first columns, to the side of the stair
+  if (g.fine && S.open && S.steps && F > 0.2 && S.shoes !== false && S.w / 2 - S.steps / 2 > 1) {
+    const n = min(9, Math.floor((S.w / 2 - S.steps / 2 - 0.45) / 0.27));
+    g.at(S.steps / 2 + 0.25, F, S.l / 2 - 0.45 - C.r * 1.15 - 0.3, 0, 1, (g) => slippers(g, n, seedOf(S.w, S.l, S.wall)));
+  }
   if (g.fine) {
     // beams from column to column, and across the nave under each pair
     const [timber, tone] = S.beam || (S.style === 'central' ? ['lacquer', 0x7a1f14] : ['teak', 0x5a3418]);

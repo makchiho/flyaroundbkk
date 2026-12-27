@@ -502,6 +502,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   barRadio = new Radio(desk, () => playing),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
 probe.passers = passers;
+probe.metro = metro;
 probe.houses = houses;
 let transit = null,
   waiting = null,
@@ -531,7 +532,7 @@ function others(ear) {
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
-  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level);
+  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush);
 }
 // metres a second the player walks, between two looks
 let stood = null;
@@ -609,6 +610,7 @@ function above(ear) {
 }
 const WINDOWS = { special: 0.75, rapid: 0.4, ordinary: 0.3, railcar: 0.35, local: 0.3 };
 function carriage() {
+  if (metro.shut) return metro.shut;
   const [id, no] = transit?.transit?.mine?.split(':') ?? [],
     line = id && !id.startsWith('fly ') && transit.transit.lines.find((l) => l.id === id);
   if (id?.startsWith('fly ')) return 0.92;
@@ -850,7 +852,12 @@ function calls(ear) {
 const steady = new Map(); // what goes on there: key -> loop
 let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
+// people talk lower where somebody plays for them: 1, or less near a band
+let hush = 1;
+const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
+  const talk = hush;
+  hush = 1;
   given = [];
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
@@ -858,13 +865,19 @@ function famous(ear, now) {
       d = hypot(x - ear.x, z - ear.z);
     if (d > r * 3) return;
     sounds(q.kind, r, q.every, desk.meta).forEach((s, j) => {
-      const gain = s.gain * (q.gain ?? 1) * s.when(E.hour, now.wet) * (id === 'maeklong' ? railmarket.level : 1),
+      const gain =
+          s.gain *
+          (q.gain ?? 1) *
+          s.when(E.hour, now.wet) *
+          (id === 'maeklong' ? railmarket.level : 1) *
+          (TALK.test(s.name) ? talk : 1),
         key = `${id},${i},${j}`,
         at = { x, y, z, reach: r * 2.5, gain };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
       } else if (gain > 0.02 && d < r * 2.6) {
         all.add(key);
+        if (s.name === 'band.north') hush = min(hush, 0.72 + 0.28 * ss(14, 24, d));
         const l = steady.get(key);
         if (l) l.set(at);
         else steady.set(key, loop(s.name, { ...at, k: i, rise: 1.5, time: s.name.startsWith('band') ? clock.time : undefined }));
