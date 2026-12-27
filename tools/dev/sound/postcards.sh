@@ -3,7 +3,7 @@
 # Needs pages opened by live.mjs on ports 8811 and 8812, as scenes.sh does.
 . "$(dirname "$0")/env.sh"; cd "$R"
 declare -A S
-S[ridge-at-six]='{"en":[-184128,550591,60],"hour":6.6,"sec":32,"js":"for(const [s,f] of [[3,260],[12,420],[19,180]])setTimeout(()=>sound.play(\"gibbon\",{x:play.me.x+f*0.8,y:play.me.y+40,z:play.me.z-f*0.6}),(s+8)*1000)"}'
+S[ridge-at-six]='{"en":[-184128,550591,60],"hour":6.6,"sec":30,"js":"for(const [s,f] of [[3,260],[12,420],[19,180]])setTimeout(()=>sound.play(\"gibbon\",{x:play.me.x+f*0.8,y:play.me.y+40,z:play.me.z-f*0.6}),(s+8)*1000)"}'
 S[storm-over-a-soi]='{"at":[100.5480,13.7265],"hour":18.3,"sec":40,"warm":0,"js":"const w=await get(\"js/mod/weather.js\");w.set(\"clear\");setTimeout(()=>w.set(\"rain\"),2000);setTimeout(()=>w.set(\"storm\"),14000);for(const [t,d] of [[4,5200],[13,3300],[20,2100],[27,1300],[33,520]])setTimeout(()=>w.strike({dist:d}),t*1000)"}'
 S[night-drive]='{"at":[100.5035,13.7566],"mode":"drive","how":{"ride":"taxi"},"hour":22.5,"sec":35,"warm":1,"js":"sound.radio.on(\"car\");sound.radio.tune(1)","do":[[1,""],[30,"auto=13"]]}'
 S[yaowarat-night]='{"en":[-2292,-458,60],"hour":20.5,"sec":30}'
@@ -16,7 +16,8 @@ S[longtail]="$(grep '^S\[longtail\]' tools/dev/sound/scenes.sh | sed "s/^S\[long
 S[platform]="$(grep '^S\[station\]' tools/dev/sound/scenes.sh | sed "s/^S\[station\]='//; s/'\$//; s/\"sec\":95/\"sec\":50/")"
 S[aeroplane]="$(grep '^S\[plane\]' tools/dev/sound/scenes.sh | sed "s/^S\[plane\]='//; s/'\$//")"
 S[pier]="$(grep '^S\[boat\]' tools/dev/sound/scenes.sh | sed "s/^S\[boat\]='//; s/'\$//")"
-A=(ridge-at-six night-drive beach-evening tuktuk longtail platform) B=(yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi) # the weather last
+S[into-the-sea]='{"at":[98.2950,7.8960],"hour":17.3,"sec":30,"warm":25,"do":[[1,""],[14,"w yaw=270"],[14,"w run yaw=270"],[5,""]]}'
+A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea) B=(yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {
