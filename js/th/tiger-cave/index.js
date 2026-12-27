@@ -135,7 +135,7 @@ export function* build(P) {
     plan: [[-214, -34], [-166, -38], [-120, -30], [-70, -34], [-40, -26], [-34, 8], [-60, 30], [-96, 52], [-130, 74], [-170, 92], [-208, 92], [-232, 60], [-236, 10]],
     h: 262, foot: 88, seed: 67, lean: 0.08, shoulder: 0.66, round: 0.6, hollow: 1.3,
     peaks: [[-190, 26, 276, 100], [-130, 30, 214, 60], [-84, 0, 190, 50]],
-    ways: [{ pts: under(flights.slice(split)).map(([x, y, z]) => [x, y - 0.06, z]), w: 4.6, up: 24, down: 60 }, { pts: [[-189, TOP - 1.5, -2], [-189, TOP - 1.5, 58]], w: 10, up: 14, down: 70 }],
+    ways: [{ pts: under(flights.slice(split)).map(([x, y, z]) => [x, y - 0.06, z]), w: 4.6, up: 24, down: 60 }, { pts: [[-189, TOP - 1.5, -2], [-189, TOP - 1.5, 58]], w: 10, up: 14, down: 70 }, { pts: [[-189, TOP - 0.7, -4], [-189, TOP - 0.7, 60]], w: 19, up: 14, down: 0 }], // the last only takes away: no rock through the paving
   }); // prettier-ignore
   // ---- the stair in six pieces ----
   ramps(P, flights);
@@ -155,7 +155,7 @@ export function* build(P) {
       });
     }
   });
-  P.part('foot', { near: 160 }, (g) => {
+  P.part('foot', { near: 160, close: 12 }, (g) => {
     g.at(48.5, COURT, 72.2, 81, 1, (g) => {
       gate(g, 2.6, 6.6, { kind: 'roof' });
       g.push().move(0, 2.75, 0.45);
@@ -218,7 +218,7 @@ export function* build(P) {
     });
     if (g.fine) g.at(-190, T, -1.6, 90, 1, (g) => bells(g, 5, { gap: 1, h: 1.9 }));
   });
-  P.part('footprint', { near: 260 }, (g) => {
+  P.part('footprint', { near: 260, close: 12 }, (g) => {
     g.at(-189.4, T, 53.5, 90, 1, (g) => {
       sala(g, { w: 5.4, l: 6, floor: 0.4, wall: 3, bays: 2, roof: { laps: 1 } });
       // the print: a long shallow basin with the wheel in its middle
@@ -247,7 +247,7 @@ export function* build(P) {
   });
   P.flood(0xffc878, 1, 14);
   // ---- the hall before the cave ----
-  P.part('cave hall', { near: 240, close: 32 }, (g) => {
+  P.part('cave hall', { near: 240, close: 12 }, (g) => {
     g.at(55, COURT, 147.4, 81, 1, (g) => {
       hall(g, { style: 'central', w: 25, l: 32, floor: 0.6, wall: 5, bays: 6, porch: [1, 0], aisles: 2, open: 'half', steps: 6, windows: false, doors: false, roof: { laps: 3, h: 8.5, front: 1, back: 1, age: 0.4 }, altar: false, floorMat: ['marble', 0xd6d0c4, {}], P }); // prettier-ignore
     });
@@ -389,6 +389,10 @@ export function* build(P) {
   for (const [x, z, h] of [[-15.5, -231, 38], [-209.7, -287, 40], [-70, -150, 32], [-120, -130, 30], [-30, -160, 34], [0, -150, 28]]) P.tree('fig', x, z, h, { lamp: 0 }); // prettier-ignore
   for (const [x, z, h] of [[96, 176, 14], [66, 190, 12], [150, 200, 13], [84, 104, 13], [98, 130, 12]]) P.tree('bodhi', x, z, h, { y: P.flat ? COURT : undefined }); // prettier-ignore
   const posts = [[60, 78], [62, 106], [84, 160], [34, 184], [20, 220], [4, 262], [120, 196]]; // prettier-ignore
+  // where the macaques of the temple sit, round the foot of the stair; they find the floor themselves
+  [[51.5, 67], [45.6, 70.4], [49, 78], [53, 86.5], [58.5, 78], [60, 66], [50.5, 61], [55, 55], [62, 84], [57, 92], [64, 74], [47.6, 65]].forEach(([x, z], i) =>
+    P.point({ id: `perch-${i}`, name: '', local: '', x, y: 0, z, r: 0.6, kind: 'perch' }),
+  ); // prettier-ignore
   P.copies('lamps', { near: 60, far: 400 }, (g) => lampPost(g, 4, { style: 'globe' }), posts.map(([x, z]) => [x, COURT, z, 0])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, COURT + 4, z, 0.5);
   for (const f of flights.filter((_, i) => i % 3 === 2)) P.lamp(f.end[0], f.end[1] + 2.6, f.end[2], 0.3, 0xffe4b8);

@@ -23,9 +23,12 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `woods.js` | where the trees really stand, for fireflies |
 | `clutter.js` | things standing about that are not solid (goods of a market): nobody settles in them |
 | `world.js` | the only file that asks land, solid, cables and lamps |
+| `guests.js` | one animal placed by hand, for stories |
 | `index.js` | squares come and go, drawing, sounds, `play.animals` |
 | `kinds/` | the kinds; `kinds/index.js` lists them with their coats |
 | `test.html`, `test.js` | empty stage: `look`, `put`, `shot` |
+
+For stories: `play.animals.put({ kind: 'dog', E, N, y, yaw, pose, coat, marks, tips })` places one animal by hand and returns a handle: `act('sit', yaw)`, `walk([[E, N], ...], { v, then, yaw }, done)`, `follow()`, `look('me' | [E, N])`, `glad(1)`, `remove()`, and `x y z E N d busy doing hidden`. All of it at the top of `guests.js`. It is not frightened, keeps to the heel, sits down when the player stops, is gone in a vehicle and there again afterwards. Not for birds, fish and swarms. The dog Tok: `coat: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3], pose: 'sit' | 'sleep'` (`shots/animals-tok.jpg`).
 
 For the others: `play.animals.near(x, z, r)` -> `[{ id, kind, en, th, x, y, z, d, can, doing }]`; `play.animals.act(id, 'feed' | 'pet' | 'photo')`; `play.on('animal', f)` with `what`: fed, petted, met, snatched. The use key offers to stroke dogs, cats, cattle. Large animals are boxes in `play.movers` and `Tr.sim.guests`, so cars wait. A macaque snatches when `play.body.act` is eat or drink.
 
@@ -49,7 +52,8 @@ curl "localhost:8902/shot?/tmp/a.png" --data-binary 'return find_("dog",{d:3.2,y
 - **City:** dogs, cats, sparrows, pigeons, mynas in Yaowarat by day and evening; monitors before the swan boats of Lumphini; swallows on the wires of Si Lom at dusk.
 - **Country:** the macaques of Phra Prang Sam Yot on plinth, lawn and running; bats out of Khao Luk Chang; fireflies in the trees of Amphawa; the reef of Ko Tao from above, in the water and looking up.
 - **Stage:** elephant skin at 1, 3 and 10 m, turtle, ray, whale shark, gibbon, cats, macaques.
-- **Not seen in the world:** geckos on walls, squirrels on cables, egrets with buffalo, a herd on a slope, whale shark at its site, anything in rain, a real phone, a real graphics card.
+- **Seen on real land since:** elephants at Mae Taeng and at the lake of Khao Yai (`animals-elephant.jpg`), buffalo and cattle in a village of Isan (`animals-cattle.jpg`), Tok at Hua Lamphong. A known elephant place has one herd in two groups; in the big parks a herd is rare; no cattle in parks; only buffalo and water birds in flooded fields.
+- **Not seen in the world:** geckos on walls, squirrels on cables, egrets close to buffalo, a herd on a steep slope, whale shark at its site, anything in rain, a real phone, a real graphics card.
 
 ## Cost
 On a machine without a graphics card: 0.4 to 3.4 ms a frame on average, peaks to 57 ms when a place is new. 1 to 7 draw calls in every place looked at. 3,000 to 6,500 triangles in a street, 24,000 to 41,000 with a roost, 36,000 for the bats of a full machine, 281,000 over the thickest reef of Ko Tao in full quality. Budget: 300,000, 25 calls, 1.5 ms, half on phones. Each kind in view costs a call per level of detail, so many large kinds together may pass 25. Look at `play.animals.stat`.

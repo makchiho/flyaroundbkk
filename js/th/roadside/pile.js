@@ -10,13 +10,13 @@ import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { hooks } from '../../hooks.js';
-import { ahead, stale, version } from '../../sector.js';
+import { ahead, stale, version, waits } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
 export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
-  HIGH = 1024, // rows of the vertex texture
+  HIGH = 1152, // rows of the vertex texture
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();
@@ -274,6 +274,7 @@ export function update(eye, up = eye.y) {
   if (todo.length) todo.shift()(); // one model a frame is written into the texture
   const step = 3 + Math.max(0, up) * 0.05,
     moved = !at || at.distanceTo(eye) > step;
+  if (at && waits(4)) return;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
   if (dirty) shadowsDirty();
   dirty = false;

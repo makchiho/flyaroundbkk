@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import * as ME from './engine.js'; // this file as others see it
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
@@ -74,6 +75,7 @@ export const G = {
   uOld: v(new V4(-1e9, -1e9, 1e9, 1e9)), // Bangkok's own ground in the scene, west, north, east, south, once there is a country round it
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
+  uVeil: v(new V4()), // js/play/index.js: see veiled() in js/shade/common.js
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat
   uWake: v(Array.from({ length: 8 }, () => new V4())),
@@ -112,6 +114,16 @@ export function riding(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
   return m;
 }
+// Better still for whoever can say where each of their points stood in the last picture (js/th/folk/close.js): alpha 2 and more is a way in
+// pixels, on top of what the camera did, packed into the 15 bits of a half float. MARK writes it, js/shade/post.js reads it. Only for
+// materials without blending. b, a: the point before and the point now, both through wasVP as clip x, y, w; size: of the picture in pixels.
+export const MARK = `
+float mark(vec3 b, vec3 a, vec2 size) {
+  vec2 r = (b.xy / max(b.z, 1e-3) - a.xy / max(a.z, 1e-3)) * .5 * size;
+  ivec2 q = ivec2(floor(sign(r) * sqrt(min(abs(r), 48.) / 48.) * 61. + .5)) + 61;
+  return unpackHalf2x16(uint(16384 + q.x * 123 + q.y)).x;
+}
+`;
 export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
 hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
@@ -1378,6 +1390,7 @@ let mirror,
   afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
+export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
@@ -1410,10 +1423,10 @@ function clipBelow(cam, y) {
   m[10] = plane.z + 1;
   m[14] = plane.w;
 }
-// Does nobody miss this in the river's mirror? Far roads on pillars are thinner than a ripple, by day so are stools and small signs (after
-// dark they may be lights), and what rises less than about a degree stands behind the trees of the other bank
+// Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
+// than about a degree stands behind the trees of the other bank
 function lost(o, e) {
-  if (o.name === 'far deck' || (o.across < 3 && G.uNight.value < 0.2)) return true;
+  if (o.name === 'far deck' || o.name === 'roadside' || o.across < 3) return true;
   const g = o.geometry,
     b = g?.boundingSphere,
     m = o.matrix.elements;
@@ -1433,7 +1446,8 @@ function drawMirror(focus, cut) {
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
   // itself, and the walls that rise from it are drawn whole.
-  if (e.y < 0.02 !== afloat) {
+  // (sooner when the player swims: a hand above that height the near plane would cut a hole into it)
+  if (e.y < (swims.on ? 0.34 : 0.02) !== afloat) {
     afloat = !afloat;
     for (const b of [...shores, ...probes]) {
       b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
@@ -1441,8 +1455,9 @@ function drawMirror(focus, cut) {
     }
     for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
   }
-  if (e.y < 30 !== low) {
-    low = !low;
+  if (e.y < 30 !== low || (low && Math.hypot(e.x + O.x - lowAt[0], e.z + O.z - lowAt[1]) > 500)) {
+    low = e.y < 30;
+    lowAt = [e.x + O.x, e.z + O.z];
     lanes.forEach((f) => f());
   }
   // from low down, water far away is thinner than a line
@@ -1548,6 +1563,8 @@ export const dbg = {
     return P;
   },
 };
+/** the view of the last picture: from the scene to the screen */
+export { pvp as wasVP };
 const pvp = new M4(),
   was = { eye: new V3(), look: new V3() },
   jit = new V2(),
@@ -1601,7 +1618,7 @@ export async function init(canvas, small) {
     matchMedia('(pointer:coarse)').matches,
   );
   await begin();
-  await land.init?.({ E: await import('./engine.js'), G });
+  await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
   await skyReady();
@@ -1914,7 +1931,8 @@ export function farSky(o, of = '') {
 const lanes = [],
   sheetsFar = [],
   none = [0, 0, 0, 0];
-let low = false;
+let low = false,
+  lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   if (name === 'far deck') {
@@ -1923,11 +1941,21 @@ function farSheet(L, name, m, ro, x, z) {
   }
   const runs = new Runs(all, m, ro, name),
     on = L.map(() => 1),
-    lay = () => runs.lay(name === 'far road' && low ? none : on);
+    seen = new Int8Array(L.length),
+    // from the street a road on pillars seven kilometres off is thinner than two dots, and there are houses in between
+    near = ({ k }) => {
+      const [a, b] = fileXY(k);
+      return Math.hypot(a - camera.position.x, b - camera.position.z) < 7000 + HALF;
+    },
+    lay = () => {
+      if (name === 'far road' || !low) return runs.lay(low ? none : on);
+      L.forEach((q, i) => (seen[i] = on[i] && +near(q)));
+      runs.lay(seen);
+    };
   lay();
   sheetsFar.push(runs);
   runs.list.forEach((o) => slide(settled(o), x, z));
-  if (name === 'far road') lanes.push((runs.lay0 = lay));
+  lanes.push((runs.lay0 = lay));
   L.forEach(({ k }, i) =>
     farAdd(k, {
       a: {

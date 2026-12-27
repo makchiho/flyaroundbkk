@@ -9,6 +9,7 @@ const X = [1, 0, 0],
   Y = [0, 1, 0],
   Z = [0, 0, 1],
   euler = (x, y, z) => qmul(spin(Y, y), qmul(spin(X, x), spin(Z, z)));
+const ARM = ['clav', 'arm', 'armT', 'fore', 'foreT', 'hand'];
 export { euler, X, Y, Z };
 /** the bend of the back spread over its three joints */
 export const back = (p, x, y, z, w = [0.3, 0.34, 0.36]) =>
@@ -352,14 +353,18 @@ const ride = (m, p, S) => {
   }
   back(p, (two ? 0.2 - lean * 0.35 : 0.2) * sat + b + up * (two ? 0.3 : 0.75) + 0.6 * bow, 0.42 * over + along, side * 0.6);
   // one sits so that the elbows stay bent: whoever is too far from the bar leans towards it (not while getting in through a door)
-  if (driver && !door && V.grips) {
+  if (driver && V.grips) {
     const far = (d) => {
       set(p, 'hips', euler(pitch + d, 0.05 * over, side * 0.4));
       return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - 0.6; // prettier-ignore
     };
-    let d = clamp(far(0) / 0.4, 0, 0.42);
-    d = clamp(d + far(d) / 0.4, 0, 0.42);
-    m.bow = m.bow === undefined || S.enter ? d : m.bow + (d - m.bow) * ease(9, dt);
+    let d = 0;
+    if (!door) {
+      d = clamp(far(0) / 0.4, 0, 0.42);
+      d = clamp(d + far(d) / 0.4, 0, 0.42);
+    }
+    // out of the door and in again it comes and goes by degrees
+    m.bow = !door && (m.bow === undefined || S.enter) ? d : (m.bow || 0) + (d - (m.bow || 0)) * ease(9, dt);
     far(m.bow);
   }
   m.free = true;
@@ -432,17 +437,20 @@ const ride = (m, p, S) => {
       const G = to(V.grips[i]),
         B = unit(way(V.gripDir?.[i] ?? [0, 1, 0])),
         pole = w1(0.75 * e, two ? -0.45 : -1, -0.25),
-        lets = V.free?.[i] || 0; // on the way to another place on the wheel
+        lets = V.free?.[i] || 0, // on the way to another place on the wheel
+        was = takes < 1 && ARM.map((b) => [...get(p, b + s)]);
       let q = m.c.of(p, 'arm' + s).p,
         ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]];
       // hand and forearm decide about each other: a few rounds, each half way
       for (let k = 0; k < 4; k++) {
         const h = clasped(s, G, B, ahead);
-        m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along, w: k ? takes : 1 });
+        m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along });
         q = m.c.of(p, 'fore' + s).p;
         ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));
       }
-      clasp(p, s);
+      clasp(p, s, max(takes, 0.35));
+      // not there yet: part of the way from where the arm hung
+      if (was) ARM.forEach((b, j) => set(p, b + s, slerp(was[j], get(p, b + s), takes)));
       if (lets) grip(p, s, 0.25, { oppose: 0.4, w: lets });
     } else if (s === 'L' && over > 0.5) {
       // the arm goes over the back of the seat beside

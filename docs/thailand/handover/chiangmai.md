@@ -18,14 +18,18 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
 | `tha-phae` | 3.8k | 74k | 2 | gate, a row of ten shops behind the wall (own, in place of a house of the map), wall, square with its star, trees with seats, stalls, lanterns, pigeons that fly up every 64 s by the common clock |
 | `chiangmai-walls` | 4.9k | not counted (the forts lie 700 m off its middle) | 2 | corner forts Si Phum, Katam, Ku Hueang, Hua Lin; four more gates; evening market; 14 fountains in the moat |
 | `doi-suthep` | 21.6k | 505k | 18 | naga stair of 306 steps with a file of monks, terrace, cloister, gilded chedi (24 m), lance fence, bells, white elephant, lift with moving cars |
-| `lampang-luang` | 18.6k | 504k | 18 | walled hill court, naga stair, gate tower, open great hall, bronze and gold chedi (45 m), Nam Taem and five more halls |
+| `lampang-luang` | 18.6k | 521k | 18 | walled hill court, naga stair, gate tower, open great hall, forecourt with three horse carriages, bronze and gold chedi (45 m), Nam Taem and five more halls |
 
 `P.update` of each takes under 0.1 ms in 95 of 100 frames (Node, empty engine). Frame rate on a real graphics card or phone: never measured.
 
 - What zero and pads mean: NEWS.md, "Heights of a place".
 - The lift: a car's floor lies UP over the middle of the track, and both platforms are built to it; change LOW, HIGH or UP and they follow.
+- Riding in it: the place says `P.rides = [{ ... }]`, and `js/th/transit/hoist.js` makes a trip for `aboard()` of js/th/transit/ride.js out of it: get on, walk, sit, look from
+  outside, get off. Any other lift or cable car can do the same. The place writes the time for which it has drawn its cars into `ride.t`, and the rider is put there, not at a later one.
+  Two whole rides in the game (`tools/dev/chiangmai/lift.sh`, up and down): the standing rider and the eye stay where they are in the cabin to a tenth of a millimetre, with a clock that jitters on purpose. Other players see one get on but not where one is in the car (as in a songthaew).
 - `clear` asks where the middle of a house of the map lies, not its walls.
 - The market at Chiang Mai Gate: stalls along the wall, bulbs, and a floor with tables and stools where the map has a house.
+- `js/th/lanna/carriage.js`: `carriage(g, { body, trim, seat, pony })`, a horse carriage of Lampang, and `pony(g, h, { coat, rest })`. Both stand still; nothing walks yet.
 - `js/th/lanna/wear.js`: ways trodden into lawns, slabs laid anew, fallen leaves. The heights given must be those of the lawn or paving (its `lift`).
 - `js/th/lanna/yipeng.js`: Yi Peng, on the evening of the full moon of the twelfth month and two evenings either side: sky lanterns over the town by the
   clock of all players, oil lamps, and guests who come for the evening. `force(1)` makes it a festival now, `when.t` sets its clock. A place says with
@@ -62,11 +66,12 @@ Shown: the most triangles drawn at once from any of 25 standpoints on a flat tes
   great hall), Chedi Luang and Phra Singh (afternoon, night, great halls), the walls (Si Phum, Hua Lin, north and south gate, moat; dusk, night, rain).
 - In the game: up the stair of Doi Suthep on foot; the square of Tha Phae during Yi Peng, there with the settings for phones as well;
   in rain through the gate and down the street, and the front court of Phra Singh.
+- Lampang in the whole game, on foot along the village road and over the forecourt to the wall; the main road further out only from above.
 - Seen in rain: all four temples and Tha Phae. Never: the small
   halls from inside; sound; a real phone or graphics card.
 
 ## Known faults and weak spots, worst first
-1. Lampang: outside its trees the slope and the fields round it are bare; the village is not there. Its white gate and lions are very even.
+1. Lampang: its white gate and lions are very even; the ponies stand still.
 2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.

@@ -36,6 +36,8 @@ import { ray, ground } from '../play/solid.js';
 import * as desk from '../sound/mixer.js';
 import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
+import { Switch } from '../sound/switch.js';
+import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { MARKS } from '../sound/marks.js';
 import { Crowd } from '../sound/crowd.js';
@@ -89,8 +91,8 @@ export function init() {
   });
   document.addEventListener('visibilitychange', () => {
     if (!desk.ctx || !playing) return;
-    if (document.hidden) desk.ctx.suspend();
-    else desk.ctx.resume().then(() => radio.wake());
+    if (document.hidden) desk.ctx.suspend().catch(() => {});
+    else desk.touch().then(() => radio.wake());
   });
   listen();
   import('../mods.js').then((m) => {
@@ -208,34 +210,21 @@ const footfall = (b, at, hard) =>
   });
 
 // ---- on and off ----
-let want = false,
-  making = null; // it takes a moment to build: a hasty second click waits for the same building, and its wish counts
-export async function on(yes = true) {
-  want = yes;
-  if (yes === playing) return playing;
+const button = new Switch(desk, (yes) => {
+  playing = yes;
+  probe.an = desk.an;
   if (yes) {
-    try {
-      if (!desk.ctx) making = desk.open(E.Q.near < 2000);
-      await making;
-      probe.an = desk.an;
-      await (want ? desk.ctx.resume() : desk.ctx.suspend());
-      failed = false;
-    } catch (e) {
-      console.warn('sound', e);
-      failed = true;
-      want = false;
-      return false;
-    }
-    if (!want || playing) return playing;
-    playing = true;
     sense = 0;
     radio.wake();
-  } else playing = false;
-  if (desk.main) desk.glide(desk.main.gain, playing ? vol : 0, playing ? 0.7 : 0.15);
-  if (!playing) setTimeout(() => !want && desk.ctx?.suspend(), 900);
-  return playing;
+  }
+  desk.glide(desk.main.gain, yes ? vol : 0, yes ? 0.7 : 0.15);
+});
+export async function on(yes = true) {
+  const is = await button.press(yes, E.Q.near < 2000);
+  failed = button.failed;
+  return is;
 }
-export const toggle = () => on(!want);
+export const toggle = () => on(!button.want);
 export function volume(x) {
   vol = cl(x);
   if (playing) desk.glide(desk.main.gain, vol, 0.1);
@@ -479,16 +468,20 @@ function traffic(e, up, dt) {
 // ---- trains, ships and aeroplanes of the timetable, and the stands along the road ----
 const passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
-  crowd = new Crowd(desk);
+  crowd = new Crowd(desk),
+  platform = new Platform(desk, toScene);
 probe.passers = passers;
-let transit = null;
+let transit = null,
+  waiting = null;
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
+    import('../th/transit/waiting.js').then((m) => (waiting = m));
   }
   lid = carriage();
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);
 }

@@ -13,6 +13,7 @@ export const place = {
   lat: 7.6785,
   level: 0, // heights are metres above the sea
   reach: 7000,
+  look: [30, 14, 190, 210, 200, 7], // the beach between the cliffs, from the bay
   pads: [
     { poly: ALL, y: -5, soft: 10, cap: true },
     // pale sand under shallow water in the bay

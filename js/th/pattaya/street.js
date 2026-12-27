@@ -10,7 +10,9 @@ import { clock } from '../../play/online/clock.js';
 const { atan2, hypot, PI, floor, round, sin, min } = Math;
 const any = (a, b = 0) => { const x = sin(a * 91.3 + b * 217.9) * 43758.5453; return x - floor(x); }; // prettier-ignore
 // [towards the sea?, from, to, how far the fronts stand from the middle, how deep the houses go]
-const ROWS = [[1, 14, 104, 5.4, 40], [1, 104, 186, 5.9, 42], [1, 186, 344, 5, 38], [1, 344, 374, 3.9, 34], [1, 374, 452, 5.4, 38], [1, 452, 526, 4.4, 38], [0, 12, 54, 6.6, 36], [0, 58, 98, 5.1, 26], [0, 110, 149, 5.5, 34], [0, 157, 167, 4.8, 24], [0, 172, 269, 4.2, 36], [0, 277, 330, 4.1, 36], [0, 332, 453, 3.2, 36], [0, 456, 484, 3, 14], [0, 494, 525, 3.5, 34]]; // prettier-ignore
+const ROWS = [[1, 14, 104, 5.4, 40], [1, 104, 186, 5.9, 42], [1, 186, 344, 5, 38], [1, 344, 374, 3.9, 34], [1, 374, 452, 5.4, 38], [1, 452, 526, 4.4, 38], [0, 12, 54, 6.6, 36], [0, 58, 98, 5.1, 26], [0, 110, 149, 5.5, 34], [0, 157, 167, 4.8, 24], [0, 172, 269, 4.2, 36], [0, 277, 330, 4.1, 36], [0, 332, 453, 3.2, 36], [0, 456, 484, 3, 14], [0, 494, 525, 3.5, 34],
+  [0, 0, 112, 0, 13, [750, -86], [688, -180]], // along Beach Road's branch into the town: from there to there
+]; // prettier-ignore
 const NAMES = [
   ['ครัวริมอ่าว', 'BAYSIDE SEAFOOD', 'crab'], ['BLUE MARLIN MUSIC', 'ดนตรีสดทุกคืน', 'fish'], ['ไอติมกะทิป้าศรี', 'COCONUT ICE CREAM', 'cone'], ['NEON PALM', 'ปาล์มนีออน', 'palm'], ['กุ้งเผาลุงชัย', 'GRILLED PRAWNS', 'crab'],
   ['GUITAR ALLEY', 'ตรอกกีตาร์', 'guitar'], ['ตลาดของฝากริมเล', 'SEASIDE SOUVENIRS', 0], ['STARFISH STAGE', 'เวทีปลาดาว', 'star'], ['หมึกย่างนายหมู', 'SQUID ON THE GRILL', 'fish'], ['THE BRASS WHALE', 'แจ๊สริมทะเล', 'note'],
@@ -22,10 +24,10 @@ const NAMES = [
 const FOOD = /SEAFOOD|PRAWN|SQUID|CREAM|ROTI|SOM TAM|NOODLES|SHAKES|KITCHEN/, SHOP = /SOUVENIRS|TAILOR|MAP|MASSAGE|GAMES/, STAGE = /MUSIC|ALLEY|STAGE|WHALE|MAGIC|DISCO|DRUMS|BOXING/; // prettier-ignore
 const WALLS = [0x2c3a5a, 0xe4ded0, 0x3a2c40, 0x9a4a30, 0x1f4a4a, 0xd0d8d8, 0x6a2a3a, 0xc89a4a, 0x34343c, 0x7a8a94], GLOWS = [0x35c8ff, 0xff3f8f, 0xffb52e, 0x4dff8a, 0xb060ff, 0xff5a30, 0x40e0d0], COATS = [0x2a7a8a, 0xc83a2a, 0xe0a030, 0x3a8a4a, 0x7a3a8a, 0xd85a8a]; // prettier-ignore
 const UPS = ['hoarding', 'terrace', 'fins', 'glass', 'hoarding', 'terrace', 'windows'];
-export const HOUSES = ROWS.flatMap(([sea, a, b, off, d], row) => {
+export const HOUSES = ROWS.flatMap(([sea, a, b, off, d, A, B], row) => {
   const n = round((b - a) / 11);
   return Array.from({ length: n }, (_, i) => {
-    const s0 = a + ((b - a) * i) / n, s1 = a + ((b - a) * (i + 1)) / n, p = street(s0, sea ? off : -off), q = street(s1, sea ? off : -off), k = row * 17 + i * 5 + sea; // prettier-ignore
+    const s0 = a + ((b - a) * i) / n, s1 = a + ((b - a) * (i + 1)) / n, on = (s) => (A ? [0, 1].map((e) => A[e] + ((B[e] - A[e]) * (s - a)) / (b - a)) : street(s, sea ? off : -off)), p = on(s0), q = on(s1), k = row * 17 + i * 5 + sea; // prettier-ignore
     const name = NAMES[(row * 9 + i * 3 + sea * 5) % NAMES.length], N = name[0] + name[1], up = UPS[(k * 3) % 7], floors = 1 + floor(any(k, 5) * (sea ? 2.2 : 2.9)); // prettier-ignore
     const dx = q[0] - p[0], dz = q[1] - p[1]; // prettier-ignore
     return {
@@ -59,6 +61,8 @@ export function walkingStreet(P) {
     });
     for (const t of [-2.6, 2.6]) P.path(g, walking.points.map((_, i, A) => street((i / (A.length - 1)) * walking.length, t)), 0.35, { mat: 'granite', colour: 0x5a5a5e, lift: P.flat ? Y + 0.07 : 0.07, step: 12 }); // prettier-ignore
   });
+  P.part('pavement of the branch', { near: 200, solid: false }, (g) => P.path(g, [[752, -88], [690, -182]], 5, { mat: 'slabs', colour: 0x9a948c, ink: { age: 0.5 }, lift: P.flat ? Y + 0.04 : 0.04, step: 9 })); // prettier-ignore
+  P.walk([[754, -90], [692, -184]], { width: 2.4, perMetre: 0.14 });
   // palms round the square, stools under parasols, people who wait for each other
   for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const [x, z] = street(-4 - i * 8, e * 16.5); P.tree('coconut', x, z, 7 + ((i * 3 + e) % 4), { turn: i * 97 + e * 40 }); } // prettier-ignore
   P.part('stalls of the square', { near: 110, close: 14 }, (g) => [-14, -22, -30, -38].forEach((s, i) => { for (const e of [-1, 1]) { const [x, z] = street(s, e * 12.5), [a, b] = street(s, 0); g.at(x, Y + 0.05, z, (atan2(a - x, b - z) * 180) / PI, 1, (g) => stall(g, 2.4, { goods: ['fruit', 'food', 'cloth', 'flowers'][(i + (e > 0)) % 4], cover: i % 2 ? 'awning' : 'parasol', colour: COATS[(i + (e > 0) * 2) % 6], seed: i + e + 9 })); } })); // prettier-ignore

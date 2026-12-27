@@ -35,6 +35,7 @@ ${LAMP_GLSL}
 varying vec3 vP, vN, vC;
 varying float vShine;
 void main() {
+  if (veiled(vP)) discard;
   vec3 N = normalize(vN);
   if (dot(N, vP - uCam) > 0. && !gl_FrontFacing) N = -N;
   gl_FragColor = vec4(lit(vC, N, vP, .62, 0., .04, 1.) + vC * (stall(vP, N) + vShine * uNight * 9.), 1.);

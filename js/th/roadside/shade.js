@@ -61,7 +61,9 @@ void main() {
     vN = normalize(vN + vec3(to.x, 0., to.y) * .5 * k * loose * cos(f));
   }
   vec4 v = viewMatrix * vec4(vP, 1.);
-  if (p.y < .08 && iB.y > 0.) v.xyz *= .993;   // what lies on the road is drawn a little nearer, as the road itself is
+  // what lies on the road is drawn a little nearer, as the road itself is; what stands on it as well, but as a whole and by a hand's breadth
+  // at most: with its feet alone its faces would tip forward and swallow what is printed on them
+  v.xyz *= 1. - (p.y < .08 && n.y > .9 ? .007 : min(.007, .04 / max(-v.z, .1)));
   gl_Position = projectionMatrix * v;
 }
 `;
@@ -106,6 +108,7 @@ void main() {
   vec3 at = m > 32 && m < 44 ? blockUv(int(block + .5), vM.y, clamp(vW, 0., 1.)) : vec3(m == 32 ? vW : vec2(.5 / 2048.), 0.);
   vec3 ink = texture2D(tInk, at.xy).rgb, named = texture2D(tNames, at.xy).rgb;
   vec2 u = vW + vec2(vM.z * 7.3, vM.z * 3.1);
+  if (m == 5 && veiled(P)) discard;
   float ro = .6, me = 0., f0 = .04, sky = mix(.18, 1., vS.x), own = vS.y, near = 1. - smoothstep(9., 34., d), bump = 0., high = P.y;
   vec4 n = NX(u, .23), g = NX(u, 1.3), k = NX(u, 5.1);
   float dirt = smoothstep(.35, .75, n.g * .55 + g.r * .45), grime = 1. - vS.x;  // dirt gathers where the rag never comes
