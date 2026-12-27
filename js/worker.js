@@ -963,7 +963,7 @@ if (self.name !== 'static')
           const [fx, fy] = id.split('_').map(Number),
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
-            onAsphalt = tarmac([...cell.cars, ...(cell.lanes || [])]),
+            onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || [])]), // (a cell can have trees and no street)
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
