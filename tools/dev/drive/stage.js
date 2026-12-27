@@ -134,13 +134,13 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     },
     along = (l) => {
       const a = toCountry(play.me.x, play.me.z);
-      ri = beside(a[0], a[1], max(0, ri - 20), 3000)[1];
+      ri = beside(a[0], a[1], max(0, ri - 4), 6000)[1];
       const far = (q) => {
         let sum = 0;
         for (const d of [8, 25, 60, 140, 300]) {
           const s = P(q, min(q.len - 0.5, d)),
             c = toCountry(s[0], -s[1]);
-          sum += beside(c[0], c[1], ri, 1500)[0];
+          sum += beside(c[0], c[1], ri, 6000)[0];
         }
         return sum;
       };

@@ -1,7 +1,7 @@
 // The same person, close up: from the twelve numbers a passer-by is drawn with in the crowd (js/traffic/wardrobe.js) to a look that the
 // tailor of js/play/hero/build.js can make, so that somebody who comes nearer keeps face, build, clothes and colours. Runs in Node too.
 //
-//   fit(row, at, who) -> { look, key, sheet } or null when they cannot be dressed properly yet; they then stay as the crowd draws them
+//   fit(row, at, who, unshod) -> { look, key, sheet } or null when they cannot be dressed properly yet; they then stay as the crowd draws them
 //     look   for make(look, detail);  key: names the shape, the same shape need not be made twice
 //     sheet  16 colours with a pattern each, then 16 second colours: 32 x 4 numbers, as js/play/hero/shade.js has its slots;
 //            then six rows for the face: uFace, uFace2, iris, brows, lips, [sweat, soaked, 0, 0]
@@ -75,7 +75,7 @@ const FEET = {
   bare: { kind: 'bare' },
 };
 
-export function fit(row, at, who) {
+export function fit(row, at, who, unshod = false) {
   if (!who.close) return null;
   const [a, b, c] = [row[at], row[at + 1], row[at + 2]],
     q = {
@@ -96,6 +96,7 @@ export function fit(row, at, who) {
     top = TOPS[q.trunk],
     skirt = q.skirt === 'seat' ? null : SKIRTS[q.skirt],
     legs = LEGS[q.leg];
+  if (unshod || who.role === 'giver') q.foot = 'bare'; // nobody wears shoes in a hall, or when giving alms
   if (!top || !FEET[q.foot] || q.skirt === 'pleats' || (q.skirt !== 'seat' && !skirt) || (!skirt && !legs)) return null;
   const f = row[at + 11],
     build = Math.floor(f / 65536),

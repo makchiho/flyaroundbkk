@@ -169,5 +169,16 @@ Wat Arun beyond.
 - From the opening flight: it flies on until the street is found, `play.hover()` takes the camera BEFORE the flight is left (leaving it throws the picture
   up to the height of the map), `down()` keeps that beginning. The curve comes in from behind and flat first (`find` in descent.js); landing.mjs prints how
   steeply it looks down in the last 6 m. The row of pictures: `docs/thailand/shots/walk-12.jpg` (tools/dev/walk/firstwalk.cjs).
-- `roomy()` moves the place to begin up or down the street when there is no room for the camera behind the player.
-- Whoever lies on the ground with a wall behind the camera is seen from further up (`rise`), or the picture is taken from inside their shirt.
+- Where one begins is chosen by js/play/spot.js: `faults()` counts what is wrong with a place (carriageway, strip between two carriageways, no room for the
+  camera behind, less than 14 m of view, over 195 m from the flight), `choose()` takes the best within a few steps, and six places seen with one's own
+  eyes (`KNOWN`) where the kerbs round Siam are not known yet or nothing else is any good. `raise()` in js/hero/ground.js makes the kerbs in the first step,
+  without a canvas, so Node knows them too. **Before every push: `node tools/test/landings.mjs`** (9 min; `4` tries every fourth place, 3 min; `-v` names each
+  failure). It takes 240 moments of the opening flight, with the district and without. Before: 90 and 145 bad; now 0 and 0. Sun is preferred, not
+  demanded, and the test does not look at it. Anything new that is solid near one of the six places can spoil it: look at the test.
+- Whoever lies on the ground with a wall behind the camera is seen from further up (`rise`), or the picture is taken from inside their shirt. Picture: `docs/thailand/shots/walk-14.jpg`. Weak:
+  the falling body goes through what stands on the pavement (bottles, crates); only where it stands is tested.
+- Falling leaves (js/sky/drift.js) keep a metre from the lens and are whole from 2.4 m on.
+- Over the edge of a cliff and up again (js/play/brink.js): a place.js says `back: [{ poly: [[x, z], ...], below: -12, to: [x, z, bearing] }]`, in its own
+  metres and heights over its zero, `bearing` in degrees clockwise from its -z (270 is west with yaw 0). Only after a fall on foot of 4 m and more that began
+  above `below` inside `poly`; they lie there for 1.3 s first. Then `node tools/places.mjs`. Pictures: `docs/thailand/shots/walk-15.jpg`. Not at the
+  wheel yet, and the dark itself has only been tested in Node, not seen in a browser.

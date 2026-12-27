@@ -102,6 +102,27 @@ for (const name of only ? [] : names.length ? names : all) {
   assert.deepEqual(calls.crowd[0].at(-1), { snap });
   setHour(12);
 }
+// a coconut palm leans where it is told to, whatever way the place lies: the model itself is asked, and turned as js/shade/tree.js turns it
+{
+  const { KINDS } = await import(root + 'js/tree/kinds.js'),
+    { SPECIES, slotOf } = await import(root + 'js/species.js'),
+    grow = KINDS.coconut(slotOf.coconut * 31 + 5),
+    crown = { x: 0, z: 0 }, // the middle of all that is high up
+    P = new Place({ id: 'palm', name: '', lon: 100, lat: 14, yaw: 30, reach: 100 }, { flat: true });
+  assert.equal(SPECIES[slotOf.coconut].id, 'coconut');
+  for (let q = grow.mid.p, i = 0; i < q.length; i += 3) if (q[i + 1] > 10) ((crown.x += q[i]), (crown.z += q[i + 2]));
+  for (const lean of [0, 90, 200]) {
+    P.tree('coconut', 0, 0, 12, { lean });
+    const turn = P.rows.trees.at(-1)[4],
+      A = P.site.turn + (turn * Math.PI) / 180,
+      { x, z } = crown,
+      to = [Math.cos(A) * x + Math.sin(A) * z, -Math.sin(A) * x + Math.cos(A) * z],
+      [X0, Z0] = P.toScene(0, 0),
+      [X, Z] = P.toScene(Math.sin((lean * Math.PI) / 180), Math.cos((lean * Math.PI) / 180)),
+      off = Math.acos((to[0] * (X - X0) + to[1] * (Z - Z0)) / Math.hypot(...to) / Math.hypot(X - X0, Z - Z0));
+    assert.ok(off < 0.25, `a palm that should lean to ${lean} is off by ${((off * 180) / Math.PI).toFixed(0)} degrees`);
+  }
+}
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
 const L = names.length ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
@@ -115,9 +136,9 @@ else if (L) {
         await new Promise((r) => setTimeout(r, 1));
       }
     },
-    until = async (eye, f) => {
+    until = async (eye, f, what = '') => {
       for (let i = 0; i < 400 && !f(); i++) await turn(eye, 10);
-      assert.ok(f());
+      assert.ok(f(), what + ' never came; standing: ' + [...L.standing.keys()].join(' '));
     };
   L.init();
   const [x, z] = (await import(root + 'js/land/frame.js')).toScene(...(({ E, N }) => [E, N])((await import(root + 'js/th/site.js')).site(p))),
@@ -139,6 +160,7 @@ else if (L) {
   // and in no picture may the place be missing, or stand there twice
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
+    closed = await import(root + 'js/traffic/closed.js'),
     seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
   let slow = 0;
   for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
@@ -146,14 +168,28 @@ else if (L) {
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
       get = () => L.standing.get(p.id),
-      t = performance.now();
+      t = performance.now(),
+      market = p.street && closed.CLOSED.find((c) => c.id === p.street);
+    if (p.street) assert.ok(market, p.id + ' waits for a street that never closes: ' + p.street);
     Object.assign(world, { fine: false, known: false, rise: 0, wave: 2 });
+    if (market) {
+      // while cars drive there is no market in the street
+      closed.tick(12, 1);
+      world.known = true;
+      await turn(far, 40);
+      assert.ok(!get(), p.id + ' stands in a street that is open to traffic');
+      world.known = false;
+      closed.tick(market.from + 3, market.days[0]);
+      setHour(market.from + 3);
+      await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
+    }
     await turn(far, 8);
     assert.ok(!get(), p.id + ' came before anything was known of the land');
     world.known = true;
-    await until(far, () => get() && seen(get()));
+    await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    assert.ok(rough.rough && rough.tally.far > 0, p.id + ' shows nothing from afar');
+    // (a street market is made of copies only, and tally.far does not count those)
+    assert.ok(rough.rough && (rough.tally.far > 0 || market), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
@@ -168,6 +204,8 @@ else if (L) {
     await turn({ x: x + 90000, y: 60, z: z + 90000 }, 12);
     assert.equal(L.standing.size, 0);
     assert.equal(rough.meshes.size + rough.pool.pages.length, 0, p.id + ' left something behind');
+    closed.tick(12, 1);
+    setHour(12);
   }
   console.log('loader: each place from 0.8 of its reach, rough and then fine; the slowest took', (slow / 1000).toFixed(1), 's');
 }
