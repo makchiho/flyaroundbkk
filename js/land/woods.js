@@ -179,6 +179,17 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
+        // saplings and bushes between the trunks, in the open spots more than in the dark
+        const low = hash(i, j, 133);
+        if (low < 0.34 + 0.24 * smooth(-0.3, 0.4, noise(E / 31, N / 31, 134)) && !about(E, N, 22, YARD))
+          put(
+            E + 2.1,
+            N + 2.6,
+            1.4 + 2.6 * hash(i, j, 135) ** 2,
+            low < 0.14 ? s.hibiscus : low < 0.36 ? s.young : s.jungle2,
+            1.2,
+            r2,
+          );
         // clumps of bamboo, more of them in the drier hills
         if (H.slope(E, N) < 0.12 && (about(E, N, 22, YARD) || about(E, N, 55, YARD))) {
           // a village under its trees, though the map calls it a wood: what people have planted, a clump of bamboo here and there

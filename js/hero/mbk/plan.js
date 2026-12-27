@@ -62,10 +62,18 @@ export function pitched(b, L, W, rise, { over = 0.6, hip = 0, gable = null } = {
   }
   return b;
 }
-// trees in the dusty olive greens of the old gardens here: darker than the potted ones on terraces
-const LEAF = [0x5b6335, 0x4d5a30, 0x687040, 0x465332, 0x6f6f42];
+// old garden trees, wider than high, among younger ones
 export function tree(k, x, y, H, h = 0) {
-  const n = Math.abs(Math.round(x * 3.1 + y * 1.7)),
-    w = H * (H > 7.5 ? 1.28 : 1.1); // the old ones are wider than they are high
-  return k.part('tree', x, y, h, { a: (n * 2.4) % 6.28, size: [w, H, w], color: LEAF[n % LEAF.length] });
+  const n = Math.abs(Math.round(x * 3.1 + y * 1.7));
+  k.grove.push([
+    x,
+    -y,
+    H,
+    (H > 7.5 ? ['rain', 'mango', 'tamarind', 'fig'] : ['mango', 'angsana', 'trumpet', 'frangipani'])[n % 4],
+    (n * 2.4) % 6.28,
+    11,
+    4,
+    h,
+  ]);
+  return k;
 }
