@@ -210,6 +210,10 @@ function cross(lod) {
     S.ink(K.steel, 0xb8b4a8).rod([4.2, 0.7, 0], [4.2, 1.6, 0], 0.03, { n: 6 });
     S.ink(K.gear, DARK).wheel(4.22, 1.6, -0.02, 0.02, 0.001, { n: 4 });
     S.put(4.28, 1.62, 0, Math.PI / 2, () => S.wheel(0, 0, -0.02, 0.02, 0.32, { n: 14, hub: 0.27 }));
+    // a stool behind the wheel and whoever steers
+    S.ink(K.wood, 0x7a5432).box(3.62, 1.1, -0.2, 4.0, 1.15, 0.2);
+    S.ink(K.gear, 0x3a3a38).box(3.76, 0.7, -0.05, 3.86, 1.1, 0.05, 'yY');
+    seats.push({ hip: [3.84, 1.25, 0], f: 1, crew: true });
     S.ink(K.paint, 0xe0632a);
     for (const x of [-3, 1.4])
       for (const s of [1, -1]) S.wheel(x, 2.35, s > 0 ? 2.28 : -2.34, s > 0 ? 2.34 : -2.28, 0.28, { n: 12, hub: 0.16 });

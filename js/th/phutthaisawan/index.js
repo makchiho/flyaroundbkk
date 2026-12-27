@@ -16,7 +16,7 @@ const WALKS = [[[43.6, -18.8], [31.6, -18.8], [31.6, 31.4], [11.8, 31.4], [11.8,
 const LANDING = [[63.6, 13.6], [59.4, 12.6], [57, 7], [55.4, -18.8], [43.6, -18.8]]; // prettier-ignore
 /** a mondop: a white cube with a door, on it roofs in steps and a spire */
 function mondop(g, w, h) {
-  const b = h * 0.4, ink = () => g.ink('wash', undefined, { age: 0.4 }); // prettier-ignore
+  const b = h * 0.4, ink = () => g.ink('wash', undefined, { age: 0.4, glow: 0.42 }); // prettier-ignore
   ink().courses(square(w), [[0.3, 0], [0.3, 0.4], [0, 0.6], [0, b - 0.5], [0.25, b - 0.3], [0.25, b]]); // prettier-ignore
   let y = b, q = w * 0.94; // prettier-ignore
   for (let i = 0; i < 4; i++) {
@@ -46,6 +46,21 @@ function residence(g, w, l) {
       }),
     );
   roof(g, { style: 'central', w: w + 1.8, l: l + 1.4, y: 7.7, h: 4.6, laps: 2, front: 0, back: 0, field: 0x9a5230, border: 'none', board: 'stucco', gable: 'stucco', ground: 0xe6dcc8, chofa: null, comb: 0, age: 0.6 }); // prettier-ignore
+}
+/** the back of the cloister, which is what one sees from outside: a plinth washed white, pilasters, and between them barred windows that let the air through */
+function outside(g, l) {
+  if (!g.level) return;
+  const n = Math.max(1, Math.round(l / 5.2)), step = l / n, ink = () => g.ink('wash', undefined, { age: 0.6 }); // prettier-ignore
+  ink().box(0, -0.2, 0.09, l, 0.85, 0.18, { under: true }).box(0, 0.65, 0.13, l, 0.12, 0.26, { under: true }).box(0, 3.12, 0.07, l, 0.16, 0.14, { under: true });
+  for (let i = 0; i <= n; i++) ink().box((i - n / 2) * step * (1 - 0.5 / l), 0.77, 0.07, 0.46, 2.35, 0.14).box((i - n / 2) * step * (1 - 0.5 / l), 2.9, 0.1, 0.6, 0.22, 0.2, { under: true });
+  for (let i = 0; i < n; i++)
+    g.at((i + 0.5 - n / 2) * step, 1.3, 0, 0, 1, (g) => {
+      g.ink('plain', 0x1c0c0a, { age: 0.2 }).quad([-0.62, 0, 0.015], [0.62, 0, 0.015], [0.62, 1.3, 0.015], [-0.62, 1.3, 0.015], { ao: 0.5 });
+      ink().box(0, -0.16, 0.08, 1.66, 0.16, 0.16, { under: true }).box(0, 1.3, 0.08, 1.66, 0.18, 0.16, { under: true });
+      for (const s of [-1, 1]) g.box(s * 0.71, 0, 0.06, 0.18, 1.3, 0.12);
+      if (g.fine) for (let k = -2; k <= 2; k++) g.push().move(k * 0.23, 0, 0.06).round([[0.05, 0], [0.075, 0.2], [0.04, 0.4], [0.08, 0.65], [0.04, 0.9], [0.075, 1.1], [0.05, 1.3]], 7).pop();
+      else for (let k = -2; k <= 2; k++) g.box(k * 0.23, 0, 0.05, 0.1, 1.3, 0.06);
+    }); // prettier-ignore
 }
 export function build(P) {
   P.skin(skin(LIGHTS, WALKS.map((l) => [l, 2.2])));
@@ -118,7 +133,7 @@ export function build(P) {
   // ---- the cloister: a dark red wall behind rows of gilded images ----
   const rows = [], run = (name, x, z, turn, l) => {
     P.part(`cloister ${name}`, { near: 150, close: 16 }, (g) =>
-      g.at(x, 0, z, turn, 1, (g) => cloister(g, l, { d: D, h: 3.3, bay: 3.2, floor: F, walls: ['paint', 0x6e1f18, { age: 0.25 }], roof: { field: 0xa85a34, border: 'none', age: 0.55 } }).ink('slabs', 0xa88a74, { age: 0.45 }).push().move(0, 0, D / 2).flat(square(l, D + 0.12), F + 0.012).pop())); // prettier-ignore
+      g.at(x, 0, z, turn, 1, (g) => cloister(g, l, { d: D, h: 3.3, bay: 3.2, floor: F, walls: ['paint', 0x6e1f18, { age: 0.25 }], roof: { field: 0xa85a34, border: 'none', age: 0.55 } }).ink('slabs', 0xa88a74, { age: 0.45 }).push().move(0, 0, D / 2).flat(square(l, D + 0.12), F + 0.012).pop().at(0, 0, -0.4, 180, 1, (g) => outside(g, l)))); // prettier-ignore
     const a = (turn * Math.PI) / 180, n = Math.floor((l - 1.6) / 1.75); // prettier-ignore
     for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * (l - 1.6), v = 1.05; rows.push([x + u * Math.cos(a) + v * Math.sin(a), F, z - u * Math.sin(a) + v * Math.cos(a), turn]); } // prettier-ignore
     for (const u of [-l / 4, l / 4]) P.lamp(x + u * Math.cos(a) + 3 * Math.sin(a), 3.3, z - u * Math.sin(a) + 3 * Math.cos(a), 0.5, 0xffc070, { spark: false }); // prettier-ignore
