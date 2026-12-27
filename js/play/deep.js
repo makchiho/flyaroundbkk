@@ -123,9 +123,10 @@ let on = false,
   turn = 0,
   due = 0;
 const rise = new Map(); // bubble -> { t: age, s: size, w: its own wobble }
-/** the breath of who is under: mouth is [x, y, z] or null, top the height of the water */
+/** the breath of who is under: mouth is [x, y, z] or null, top the height of the water; true when a string of bubbles begins */
 export function breathe(dt, mouth, top) {
   const all = u.uBub.value;
+  let begins = false;
   due -= dt;
   if (mouth && due < 0) {
     // two seconds of quiet, then a string of bubbles
@@ -135,6 +136,7 @@ export function breathe(dt, mouth, top) {
       s = 0.022 + 0.034 * ((turn * 0.618) % 1);
     b.set(mouth[0], mouth[1], mouth[2], s * 0.4);
     rise.set(b, { t: 0, s, w: turn * 2.4 });
+    begins = n === 0;
   }
   for (const [b, k] of rise) {
     k.t += dt;
@@ -144,6 +146,7 @@ export function breathe(dt, mouth, top) {
     b.w = k.s * Math.min(1, 0.4 + k.t * 3);
     if (b.y > top - 0.03 || k.t > 9) ((b.w = 0), rise.delete(b));
   }
+  return begins;
 }
 /** level: height of the water over the camera, null when it is not under any; sea: clear and blue instead of a brown river; bed: height of the ground, for a river the map
     has no bed for; low down else */

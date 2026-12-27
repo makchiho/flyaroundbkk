@@ -117,6 +117,16 @@ export const dances = {
           if (r.is(0.35)) hit(tin(sr, r, r.to(0.1, 0.4)), b + r.to(0.4, 0.75), 0.12);
         }
     } }) },
+  // a giant's stick comes down once in two steps, the string of old cans swings after it
+  'dance.giants': { ...all, level: -28, ref: 5, reach: 150, make: (sr, r) =>
+    piece(sr, r, GHOSTS, { drums(hit) {
+      const can = (f, v) => modes(0.5, sr, [[f, 0.2, v], [f * 1.32, 0.16, 0.7 * v], [f * 2.3, 0.07, 0.6 * v], [f * 3.7, 0.03, 0.4 * v]], 0.0008);
+      for (const b of [0, 2]) {
+        hit(can(r.to(250, 320), 1), b, 0.4);
+        for (let i = 0; i < 5; i++) hit(can(r.to(360, 620), r.to(0.3, 0.8)), b + r.to(0.1, 1.1), 0.16);
+        for (let i = 0; i < 3; i++) hit(tin(sr, r, r.to(0.3, 0.7)), b + r.to(0, 0.2), 0.1);
+      }
+    } }) },
   // fingernails: the long drum and the gongs walk, two and two, and the salo sings over them
   'dance.lep': { ...all, make: (sr, r) =>
     piece(sr, r, TIME.lep, { lines: [LEP[0], LEP[1]], salo: 0.34, sueng: 0.34, drums(hit, bar) {
