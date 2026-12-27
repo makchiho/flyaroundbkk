@@ -525,7 +525,7 @@ void main() {
   float hue = (c.r - c.b) / max(mx, .02), warm = smoothstep(.03, .28, hue) * smoothstep(.08, .35, mx) *
                                                  mix(.5, 1., max(smoothstep(.45, .75, mx), smoothstep(.6, .8, hue)));
   c = max(l + (c - l) * mix(uTone.z, uTone.w, warm), 0.);
-  c = mix(c, l * vec3(.78, 1.01, 1.45), uRods * (1. - .8 * warm) * smoothstep(.45, .12, l));
+  c = mix(c, l * vec3(.78, 1.01, 1.45), uRods * (1. - .8 * warm) * step(textureLod(tD, vUv, 0.).r, .9999999) * smoothstep(.45, .12, l));
   c *= mix(uShade, uHigh, smoothstep(.05, .75, l));
   c = uLift + c * (1. - uLift);
   // colour that would burn out in one channel pales instead, at the same brightness: or the sky round a low sun becomes a flat orange plate

@@ -400,13 +400,14 @@ export function station(o, text) {
     d = o.apart, // of the tracks from the middle
     high = o.high,
     y = high || rank <= 1 ? HIGH : LOW,
-    half = HALF(rank),
+    half = o.half ?? HALF(rank),
+    reach = Math.max(139.99, half + 9.99),
     wide = DEEP(rank),
     e = d + EDGE,
     // the line as a table every 10 m
     line = (x) => {
       if (o.bend) return o.bend(x);
-      const c = Math.max(-139.99, Math.min(139.99, x)),
+      const c = Math.max(-reach, Math.min(reach, x)),
         i = Math.floor(c / 10) * 10,
         t = (c - i) / 10,
         a = o.bends[i],

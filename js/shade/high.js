@@ -129,7 +129,10 @@ float span_(float x, float a, float b, float w) { return smoothstep(a - w, a + w
 void parked(float u, float v, vec3 body, vec2 fw, bool way, inout vec3 alb, inout float gl, inout vec3 roomE, inout float litw) {
   if (uAfar < .5 || (way && abs(u) < 6.)) return;
   float o = pulse(u / 4. + .5, .08, .92, fw.x / 4.) * pulse(v / 5., .28, .66, fw.y / 5.);
-  alb = mix(body * mix(.72, .92, step(1.1, v)), vec3(.035), o);
+  // fins of concrete stand in the openings, the light of the day reaches the floor behind them and not the ceiling
+  float fin = pulse(u / .34, 0., .42, fw.x / .34) * step(1.4, v), k = (v - 1.4) / 1.9;
+  vec3 deep = vec3(.075, .073, .068) * mix(1.5, .5, clamp(k, 0., 1.));
+  alb = mix(body * mix(.72, .92, step(1.1, v)), mix(deep, body * mix(.8, .55, smoothstep(.75, 1., k)), fin), o);
   roomE = vec3(.25 + .5 * smoothstep(2., 3.4, v));
   litw = .35;
   gl = 0.;

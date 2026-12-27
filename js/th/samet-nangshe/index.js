@@ -122,34 +122,30 @@ function frame(g, P) {
 }
 // where the coffee comes from: a hut of bamboo under leaves, its counter to the bay (+x)
 function hut(g, P) {
+  // a lean-to of palm leaf that falls away from the bay: whoever lies in the tents 14 m behind and 3 m above it looks over it, so its top stays under 2.8 m
+  const under = (x) => 2.0 + ((x + 3.3) / 8.6) * 0.68; // the roof's lower side
   g.ink('bamboo', 0xa88c56, { age: 0.5 });
-  g.box(-2.4, 0, 0, 0.08, 2.5, 6).box(0, 0, -3, 4.8, 2.5, 0.08).box(0, 0, 3, 4.8, 2.5, 0.08);
+  g.box(-2.4, 0, 0, 0.08, under(-2.4), 6);
+  for (const z of [-3, 3]) g.plate([[-2.4, 0], [2.4, 0], [2.4, under(2.4)], [-2.4, under(-2.4)]], z, 0.08); // prettier-ignore
   g.ink('teak', POST, { age: 0.5 });
-  for (const x of [-2.4, 2.4, 4.4]) for (const z of [-3, 0, 3]) if (z) g.box(x, 0, z, 0.14, 2.6, 0.14);
+  for (const x of [-2.4, 2.4, 4.4]) for (const z of [-3, 3]) g.box(x, 0, z, 0.14, under(x), 0.14);
+  if (g.level) for (const x of [-2.4, 0.2, 2.4, 4.4]) g.box(x, under(x) - 0.1, 0, 0.09, 0.1, 6.9, { under: true });
   g.ink('teak', 0x8a6540, { age: 0.3 }).box(2.35, 0, 0, 0.5, 1.02, 5.4).box(2.4, 1.02, 0, 0.72, 0.06, 5.7, { under: true });
-  for (const s of [-1, 1]) {
-    const N = g.level ? 4 : 1;
-    g.ink('thatch', 0x7a6a4c, { age: 0.7 });
-    for (let i = 0; i < N; i++) {
-      const p = (t) => [1 + s * 4.3 * (1 - t), 2.35 + 2.1 * t], [x0, y0] = p(i / N - (i ? 0.03 : 0)), [x1, y1] = p((i + 1) / N), h = i ? 0.08 : 0, q = [[x0, y0 + h, 3.7], [x0, y0 + h, -3.7], [x1, y1, -3.7], [x1, y1, 3.7]]; // prettier-ignore
-      g.quad(...(s > 0 ? q : q.reverse()));
-      const u = [
-        [x0, y0 - 0.1, 3.7],
-        [x1, y1 - 0.12, 3.7],
-        [x1, y1 - 0.12, -3.7],
-        [x0, y0 - 0.1, -3.7],
-      ];
-      if (g.level) g.quad(...(s > 0 ? u : u.reverse()));
-      const e = [
-        [x0, y0 - 0.12, 3.7],
-        [x0, y0 - 0.12, -3.7],
-        [x0, y0 + h, -3.7],
-        [x0, y0 + h, 3.7],
-      ];
-      if (g.level) g.quad(...(s > 0 ? e : e.reverse()));
-    }
+  // five lengths of thatch, each over the one below it
+  const N = g.level ? 5 : 1;
+  g.ink('thatch', 0x7a6a4c, { age: 0.7 });
+  for (let i = 0; i < N; i++) {
+    const x0 = -3.3 + (8.6 * i) / N - (i ? 0.12 : 0), x1 = -3.3 + (8.6 * (i + 1)) / N, a = under(x0) + (i ? 0.13 : 0.08), b = under(x1) + 0.08; // prettier-ignore
+    g.quad([x0, a, 3.7], [x1, b, 3.7], [x1, b, -3.7], [x0, a, -3.7]);
+    if (g.level) g.quad([x0, a, -3.7], [x0, a - 0.12, -3.7], [x0, a - 0.12, 3.7], [x0, a, 3.7]);
   }
-  for (const s of [-1, 1]) g.ink('bamboo', 0x9a8050, { age: 0.5 }).plate([[-2.4, 2.4], [4.4, 2.4], [1, 4.3]], s * 3, 0.05); // prettier-ignore
+  if (g.level) {
+    const [a, b] = [under(-3.3), under(5.3)];
+    g.quad([-3.3, a, -3.7], [5.3, b, -3.7], [5.3, b, 3.7], [-3.3, a, 3.7]); // from below
+    g.quad([5.3, b - 0.04, 3.7], [5.3, b - 0.04, -3.7], [5.3, b + 0.08, -3.7], [5.3, b + 0.08, 3.7]);
+    g.quad([-3.3, a, 3.7], [5.3, b, 3.7], [5.3, b + 0.08, 3.7], [-3.3, a + 0.1, 3.7]);
+    g.quad([5.3, b, -3.7], [-3.3, a, -3.7], [-3.3, a + 0.1, -3.7], [5.3, b + 0.08, -3.7]);
+  }
   if (!g.level) return;
   g.at(4.5, 1.86, 0, 90, 1, (g) =>
     P.sign(g, ['กาแฟ โจ๊ก ไข่ลวก', 'COFFEE BEFORE SUNRISE'], 3.6, 0.5, { back: 0x2f4a3a, ink: 0xf4e8c8, night: 0.9 }),

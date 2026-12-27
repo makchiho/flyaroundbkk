@@ -23,6 +23,20 @@ function size(k, a, b, E, N) {
   return 0;
 }
 const near = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [6 * Math.cos(i * 0.7854), 6 * Math.sin(i * 0.7854)]);
+// At the foot of a cape the sea has left the large ones, in heaps, on the rock and in the shallows before it
+const ring = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [10 * Math.cos(i * 0.7854), 10 * Math.sin(i * 0.7854)]),
+  salt = (x, z) => {
+    const w = land.water(x, z);
+    return w !== null && Math.abs(w) < 0.3;
+  };
+function heap(x, z, a, b, E, N) {
+  const k = land.kind(x, z);
+  if (k !== 13 && k !== 9) return 0;
+  if (hash(E * 8, N * 8, 155) > 0.75 * smooth(-0.35, 0.25, noise(E / 14, N / 14, 156))) return 0;
+  const wet = salt(x, z);
+  if (wet ? land.at(x, z) < -1.7 || !ring.some(([u, v]) => land.kind(x + u, z + v) === 13) : k !== 13 || !ring.some(([u, v]) => salt(x + u, z + v))) return 0; // prettier-ignore
+  return 0.35 + 0.6 * b + 1.9 * a ** 3;
+}
 /** the boulders of a block; finished(x, z): the height with the roads cut into it, scene */
 export function make(i, j, finished = (x, z) => land.at(x, z)) {
   const list = [];
@@ -34,12 +48,14 @@ export function make(i, j, finished = (x, z) => land.at(x, z)) {
         N = SOUTH + (q + hash(p, q, 146)) * CELL,
         x = E - O.x,
         z = -N - O.z,
-        s = size(land.kind(x, z), hash(p, q, 147), hash(p, q, 148), E, N);
-      if (s < LEAST || old(E, N) || !kept(E, N, 'tree') || land.water(x, z) !== null) continue;
+        [a, b] = [hash(p, q, 147), hash(p, q, 148)],
+        sea = heap(x, z, a, b, E, N),
+        s = sea || size(land.kind(x, z), a, b, E, N);
+      if (s < LEAST || old(E, N) || !kept(E, N, 'tree') || (!sea && land.water(x, z) !== null)) continue;
       const y = land.at(x, z);
       // not on a road, nor on the bank beside it, nor against a wall
-      if (Math.abs(finished(x, z) - y) > 0.05 || near.some(([a, b]) => land.kind(x + a, z + b) >= 25)) continue;
-      list.push({ E, N, y, size: s, tall: 0.55 + 0.35 * hash(p, q, 149), deep: 0.85 + 0.3 * hash(p, q, 150), turn: hash(p, q, 151) * 6.283, seed: hash(p, q, 152), moss: land.kind(x, z) === 1 ? 1 : 0 }); // prettier-ignore
+      if (Math.abs(finished(x, z) - y) > 0.05 || near.some(([u, v]) => land.kind(x + u, z + v) >= 25)) continue;
+      list.push({ E, N, y, size: s, tall: 0.55 + 0.35 * hash(p, q, 149), deep: 0.85 + 0.3 * hash(p, q, 150), turn: hash(p, q, 151) * 6.283, seed: hash(p, q, 152), moss: sea ? -1 : land.kind(x, z) === 1 ? 1 : 0 }); // prettier-ignore
     }
   return list;
 }

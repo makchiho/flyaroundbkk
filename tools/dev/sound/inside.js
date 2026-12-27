@@ -155,8 +155,39 @@ export async function feast() {
     [x, z] = p.toScene(a[0] + ((b[1] - a[1]) / l) * 4, a[1] - ((b[0] - a[0]) / l) * 4);
   play.enter('foot', { x, z });
   await wait(20);
-  const log = [];
+  const { loops } = await get('js/sound/mixer.js'),
+    log = [];
+  setInterval(() => log.push([...loops].filter((l) => l.real && l.v?.loud > 0.001).map((l) => `${l.name} ${Math.round(20 * Math.log10(l.v.loud))}`).join(' ')), 5000); // prettier-ignore
   setInterval(() => log.push(p.moving[0].at(clock.time()).map(([q, r]) => ((s) => Math.round(Math.hypot(s[0] - play.me.x, s[1] - play.me.z)))(p.toScene(q, r))).join('/')), 5000); // prettier-ignore
+  return log;
+}
+/** fourteen metres ahead of a file of people, who then come by; what comes back: how far the nearest three are, every five seconds */
+export async function ahead(id, key) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !mods.people.rowsOf(key); k++) await wait(1);
+  await wait(10);
+  const a = mods.people.rowsOf(key);
+  if (!a) return `no ${key} at ${id}: ${!!standing.get(id)?.at}`;
+  const go = async () => {
+    const [x, y, z] = mods.people.roundOf(a, 0, 0),
+      later = [...mods.people.roundOf(a, 0, 2)],
+      u = later[0] - x,
+      w = later[2] - z,
+      l = Math.hypot(u, w) || 1;
+    play.enter('foot', { x: x + (14 * u) / l - (0.7 * w) / l, z: z + (14 * w) / l + (0.7 * u) / l, y: y + 0.3 });
+    await wait(3);
+  };
+  await go();
+  await go();
+  const log = [];
+  setInterval(() => {
+    const L = [...(play.folk?.awake() ?? [])]
+      .map((p) => [Math.hypot(p.x - play.me.x, p.z - play.me.z), p])
+      .sort((p, q) => p[0] - q[0]);
+    log.push(L.slice(0, 3).map(([d, p]) => `${d.toFixed(1)} ${p.who.role} ${p.speed.toFixed(1)}`).join(', ')); // prettier-ignore
+  }, 5000);
   return log;
 }
 /** a dive beside a rock in the sea: the head goes under after ten seconds, and comes up when the breath is spent */
@@ -812,4 +843,61 @@ export async function survey(id, sky = 'clear', spot = null) {
     }
   }, 1000);
   return out;
+}
+/** at a stand that sells `sells` (js/th/roadside/stalls.js) by now, 2.5 m before its front; among those within half a kilometre */
+export async function counter(sells) {
+  const stalls = await get('js/th/roadside/stalls.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  const find = () => stalls.near(play.me.x, play.me.z, 500).find((s) => s.sells === sells && stalls.isOpen(s));
+  for (let k = 0; k < 40 && !find(); k++) await wait(1);
+  const s = find();
+  if (!s) return 'none: ' + [...new Set(stalls.near(play.me.x, play.me.z, 500).map((q) => q.sells))];
+  play.enter('foot', { x: s.x + (s.stand[0] - s.x) * 2, z: s.z + (s.stand[1] - s.z) * 2 });
+  await wait(12);
+  return [s.kind, s.sells, Math.hypot(play.me.x - s.x, play.me.z - s.z).toFixed(1), E.hour.toFixed(2)];
+}
+/** a school crossing, put down seven metres ahead */
+export async function kerb() {
+  const { toCountry } = await get('js/land/frame.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 40 && !play.folk?.awake; k++) await wait(1);
+  await wait(5);
+  const { x, z, yaw } = play.me,
+    [e, n] = toCountry(x + 7 * Math.sin(yaw), z - 7 * Math.cos(yaw));
+  play.folk.scene('crossing', { E: e, N: n, yaw, id: 'sound kerb' });
+  await wait(4);
+  const log = [];
+  setInterval(() => {
+    const p = [...play.folk.awake()].find((q) => q.who.role === 'warden');
+    log.push(p ? `${p.base} ${p.d.toFixed(0)}` : '-');
+  }, 5000);
+  return log;
+}
+/** two metres beside the way of a horse carriage, 14 m ahead of the pony; what comes back: how far it is and how fast, every five seconds */
+export async function pony(id) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const near = () =>
+    mods.animals
+      .ponies()
+      .map((p) => [Math.hypot(p.x - play.me.x, p.z - play.me.z), p])
+      .sort((a, b) => a[0] - b[0])[0];
+  for (let k = 0; k < 120 && !(near()?.[1].v > 1.5); k++) await wait(1);
+  if (!near()) return 'no pony at ' + id;
+  for (let k = 0; k < 2; k++) {
+    const [, p] = near(),
+      [u, w] = [Math.cos(p.yaw), -Math.sin(p.yaw)];
+    play.enter('foot', { x: p.x + 14 * u - 2 * w, z: p.z + 14 * w + 2 * u, y: p.y + 0.3 });
+    await wait(1.5);
+  }
+  const log = [];
+  setInterval(() => {
+    const q = near();
+    log.push(q ? `${q[0].toFixed(0)} ${q[1].v.toFixed(1)} ${q[1].body?.feet?.kind}` : '-');
+  }, 5000);
+  return log;
 }

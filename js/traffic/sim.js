@@ -168,7 +168,7 @@ const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5
 const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z],
   mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
-const SLOW = { etan: 4.4, peddler: 3.3 };
+const SLOW = { etan: 4.4, peddler: 3.3, farmtruck: 8.4 };
 const pose = [0, 0, 0, 0];
 function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,
@@ -556,26 +556,84 @@ export function knock(v, dx, dy, hard) {
 // who is about to step off the kerb is seen before. care: somebody new here, for whom they stand on the brakes as hard as it takes.
 export const guests = [];
 export const told = { hoot: null };
+const near = [0, 0, 0, 0];
+// How far along its own path v comes upon u, metres, or a lot; and whether a small step aside (v.shy) does it. The driver rolls on in thought: the
+// front along the lane, the tail drawn after it, as they will really go. Straight ahead of a bend may lie the other kerb, and a bus cuts the corner
+function meets(v, u, far) {
+  let way = v.lane.way,
+    o = v.lane.o + v.j,
+    gone = 0,
+    k = 0,
+    rx = v.rx,
+    ry = v.ry,
+    most = -1e3,
+    side = 0,
+    room = 0,
+    comes = 1e3;
+  const off = v.off || 0,
+    wb = Math.max(v.wb, 0.5),
+    need = v.W * 0.5 + u.r + 0.1;
+  for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
+    while (v.p + d - gone > way.len) {
+      const n = v.path[k++];
+      if (!n) break;
+      gone += way.len;
+      way = n.way;
+      o = n.o + (Math.abs(v.j) > 0.3 ? -0.45 * way.dir : v.j);
+    }
+    at(way, v.p + d - gone, o + off, near);
+    const x = near[0] - rx,
+      y = near[1] - ry,
+      l = Math.hypot(x, y) || 1,
+      c = x / l,
+      s = y / l;
+    rx = near[0] - c * wb;
+    ry = near[1] - s * wb;
+    const along = (u.x - near[0]) * c + (u.y - near[1]) * s;
+    if (along > v.nose + u.r || along < v.nose - v.L - u.r) continue;
+    const left = (u.y - near[1]) * c - (u.x - near[0]) * s,
+      short = need - Math.abs(left);
+    if (short > most) {
+      most = short;
+      side = Math.sign(left) * way.dir; // on which side of it, as lanes are counted
+      room = way.e.w * 0.5 + 0.1 - v.W * 0.5 - Math.abs(o + off - side * (short + 0.25));
+    }
+    if (short > 0 && comes > 99) comes = Math.max(d + v.nose - 0.4, 0.05);
+  }
+  // whoever stands at the edge is passed a little further out
+  if (most > -0.25 && most < 0.7 && room > 0) v.shy = off - side * (most + 0.25);
+  else if (most > -0.7 && off) v.shy = off;
+  return comes;
+}
+const soon = { x: 0, y: 0, r: 0 };
 function giveWay() {
-  // (all of them, not only those who look about at a junction: people cross in the middle of a street)
   for (const v of cars) {
     v.give = 1e3;
+    v.shy = 0;
     for (const u of guests) {
       const x = u.x - v.x,
-        y = u.y - v.y;
-      if (Math.abs(x) > 42 || Math.abs(y) > 42 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
-      const fx = Math.cos(v.an),
-        fy = Math.sin(v.an),
-        a = x * fx + y * fy - u.r;
-      if (a < -0.5 || a > 34) continue;
-      const room = v.W * 0.5 + u.r + 0.25,
-        side = x * fy - y * fx,
-        // where they will be by the time it gets there
-        t = Math.min(a / Math.max(v.v, 2), u.care ? 2.2 : 1.1),
-        then = side + ((u.vx || 0) * fy - (u.vy || 0) * fx) * t;
-      if (Math.min(side, then) > room || Math.max(side, then) < -room) continue;
-      v.give = Math.min(v.give, Math.max(a, 0.05));
-      if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, a - v.nose - 0.4)));
+        y = u.y - v.y,
+        far = Math.hypot(x, y);
+      if (v.rx === undefined || far > 36 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
+      const a = x * v.fx + y * v.fy - u.r;
+      if (a < -0.5) {
+        if (a > -v.L - 1 && v.off && !v.past) v.shy = v.off; // until its tail is past as well
+        continue;
+      }
+      // still on its way over from another lane or street: straight ahead
+      if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
+        v.give = Math.min(v.give, Math.max(a, 0.05));
+      let comes = meets(v, u, far);
+      // where they will be by the time it gets there, for whoever is about to step off the kerb
+      if (Math.hypot(u.vx || 0, u.vy || 0) > 0.4) {
+        const t = Math.min(far / Math.max(v.v, 2), u.care ? 2.2 : 1.1),
+          { shy } = v;
+        Object.assign(soon, { x: u.x + u.vx * t, y: u.y + u.vy * t, r: u.r });
+        comes = Math.min(comes, meets(v, soon, far));
+        v.shy = shy;
+      }
+      v.give = Math.min(v.give, comes);
+      if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, comes - v.nose - 0.1)));
     }
   }
 }
@@ -807,10 +865,11 @@ export function step(dt) {
     const { way } = v.lane;
     if (way.owe) continue; // not its turn
     dt = way.had || whole;
-    if (v.past || v.off)
+    if (v.past || v.off || v.shy)
       v.off =
         (v.off || 0) +
-        ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * (v.past ? 0.45 : 0.22) + (v.past ? dt * 0.5 : 0));
+        ((v.past ? v.dodge : v.shy || 0) - (v.off || 0)) *
+          Math.min(1, (v.go || 0) * (v.past || v.shy ? 0.45 : 0.22) + (v.past ? dt * 0.5 : 0));
     if (Math.abs(v.off) < 0.01) v.off = 0;
     at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.12 : 0), pose);
     let x = pose[0],

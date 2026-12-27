@@ -135,6 +135,11 @@ export const air = {
     const b = bubbles(sr, r, 9, 420, 420, 2600), n = bed(sr, r, 9, pink, ['band', 900, 0.5], ['high', 250]);
     return b.map((d, c) => add(gain(d, 0.55), breathe(sr, r, 9, [n[c]], 0.15)[0], 0, 0.55));
   } },
+  // a skin of water that runs down rough lime: wide and soft, no roar, small rills in it here and there
+  'water.film': { loop: true, level: -33, ref: 9, reach: 160, make(sr, r) {
+    const n = bed(sr, r, 11, pink, ['high', 420], ['low', 4300, 0.5], ['peak', 1700, 0.5, 3]), b = bubbles(sr, r, 11, 200, 900, 3400, 6);
+    return breathe(sr, r, 11, n.map((d, c) => add(d, b[c], 0, 0.3)), 0.12);
+  } },
   'water.fall': { loop: true, level: -26, ref: 12, reach: 700, make(sr, r) {
     const n = bed(sr, r, 10, pink, ['high', 60], ['low', 5200, 0.5], ['peak', 420, 0.6, 4]), b = bubbles(sr, r, 10, 260, 160, 900, 7);
     return breathe(sr, r, 10, n.map((d, c) => add(d, b[c], 0, 0.35)), 0.1);
@@ -164,6 +169,24 @@ export const air = {
       const q = t / d, v = sin(PI * q) * r.to(0.5, 1);
       add(o, modes(0.03, sr, [[r.to(430, 470), 0.008, v], [r.to(980, 1060), 0.006, 0.7 * v], [r.to(1900, 2100), 0.003, 0.35 * v]], 0.0004), t * sr);
       t += (1 / 46) * up ** (q * 2 - 1) * r.to(0.8, 1.25);
+    }
+    return o;
+  } },
+  // a wind pump of the salt pans: sails of cloth that flap, an axle of wood, a chain of small boards that pushes the brine up its trough. Two turns
+  'wind.pump': { loop: true, level: -34, ref: 5, reach: 130, make(sr, r) {
+    const turn = 6.4, sec = 2 * turn, n = (sec * sr) | 0, o = new Float32Array(n);
+    const put = (d, t, a) => { const i = Math.round((((t % sec) + sec) % sec) * sr); for (let k = 0; k < d.length; k++) o[(i + k) % n] += d[k] * a; };
+    for (let k = 0; k < 40; k++) { // the boards
+      const t = (k / 40) * sec + r.to(-0.02, 0.02), f = r.to(300, 380);
+      put(modes(0.12, sr, [[f, 0.03, 0.8], [f * 2.3, 0.016, 0.5], [f * 4.6, 0.008, 0.25]], 0.001), t, r.to(0.25, 0.5));
+      for (let b = 0; b < 4; b++) { const q = r.to(300, 900); put(bubble(sr, q, 14 / q, 0.35), t + r.to(0.05, 0.28), r.to(0.08, 0.3)); }
+    }
+    for (let k = 0; k < 12; k++) // the cloths
+      put(shape(filter(white(0.4 * sr, r), sr, 'band', r.to(420, 700), 0.6), (t) => ss(0, 0.12, t) * ss(0.4, 0.15, t) * (0.6 + 0.4 * sin(TAU * 13 * t)), sr), (k / 12) * sec, r.to(0.12, 0.3));
+    for (let k = 0; k < 2; k++) for (const [at, up] of [[0.9, 1.3], [4.1, 0.8]]) { // the axle
+      const long = r.to(0.5, 0.8);
+      for (let t = 0; t < long; t += (1 / 62) * up ** ((t / long) * 2 - 1) * r.to(0.9, 1.1))
+        put(modes(0.03, sr, [[r.to(610, 640), 0.009, 0.8], [r.to(1380, 1440), 0.006, 0.6], [2500, 0.003, 0.3]], 0.0004), k * turn + at + t, 0.3 * sin((PI * t) / long));
     }
     return o;
   } },
@@ -211,7 +234,16 @@ export const air = {
   } },
   'splash.small': { n: 4, level: -30, ref: 3, reach: 60, make: (sr, r) => splash(sr, r, 0.5, 0.35) },
   splash: { n: 4, level: -24, ref: 5, reach: 160, make: (sr, r) => splash(sr, r, 1.5, 1) },
-  // one stroke of an arm, or a paddle
+  // a paddle: the blade goes in with a small plop, draws a whirl behind it, comes out, and drops run off it while it swings forward
+  'paddle.pull': { n: 6, level: -34, ref: 2.5, reach: 40, make: (sr, r) => {
+    const d = secs(1.5, sr);
+    for (let i = 0; i < 3; i++) { const f = r.to(210, 380); add(d, bubble(sr, f, 16 / f, 0.35), (0.01 + 0.03 * i) * sr, r.to(0.4, 0.9)); }
+    add(d, shape(sweep(pink(0.95 * sr, r), sr, 'band', (i) => 380 + 520 * sin((PI * i) / (0.95 * sr)), 0.8), (t) => ss(0, 0.25, t) * ss(0.95, 0.45, t), sr), 0.03 * sr, 0.8);
+    for (let i = 0; i < 12; i++) { const f = r.to(300, 900); add(d, bubble(sr, f, 12 / f, 0.4), r.to(0.15, 0.85) * sr, r.to(0.05, 0.25)); }
+    for (let i = 0; i < 11; i++) { const f = r.to(1100, 2600); add(d, bubble(sr, f, 10 / f, 0.3), (0.9 + 0.5 * r() ** 1.4) * sr, r.to(0.04, 0.16)); }
+    return d;
+  } },
+  // one stroke of an arm
   'water.stroke': { n: 5, level: -32, ref: 3, reach: 40, make: (sr, r) => {
     const d = shape(sweep(pink(0.7 * sr, r), sr, 'band', (i) => 500 + 900 * sin((PI * i) / (0.7 * sr)), 0.7), (t) => ss(0, 0.2, t) * ss(0.7, 0.25, t), sr);
     for (let i = 0; i < 9; i++) { const f = r.to(350, 1300); add(d, bubble(sr, f, 10 / f, 0.4), r.to(0.1, 0.5) * sr, r.to(0.05, 0.22)); }

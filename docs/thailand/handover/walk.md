@@ -227,7 +227,7 @@ Wat Arun beyond.
   the time they get there. In the first 180 s on foot, over all visits (`play.newcomer()`, localStorage `flyaround.walked`), nobody is run over and cars brake as hard as it takes.
   Later whoever is hit reads "A car. Look right first." and after a blink of dark stands where they last stood beside the road (`aid()`).
   Measure: tools/dev/walk/crossing.js. Straight ahead from `START` for 28 s: walk-29.jpg, past the stop and the stairs to the signal at Rama I Road, never on the carriageway.
-- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.17]. The others that were looked at: [520, 0, 0.6] (emptier, an
+- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.175]. The others that were looked at: [520, 0, 0.6] (emptier, an
   advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
 - Whoever comes nearer to the lens than 0.7 of its distance to the player (1.2 m at least, 2.1 m at most) dissolves by dots: js/traffic/gait.js and js/th/folk/index.js, the same

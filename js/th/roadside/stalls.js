@@ -10,12 +10,13 @@
 //                             'fuel' at a pump, 'taxi' at a stand of motorbike taxis
 // "use" offers one ware after the other by itself (play.use); behind each counter stands somebody of js/th/folk/ who can be talked to.
 import { toCountry } from '../../land/frame.js';
-import { camera, hour } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
+import { hour } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
 import { hooks } from '../../hooks.js';
 import { play } from '../../play/index.js';
 import { STANDS, EARLY, shut } from './stands.js';
 import { GOODS, BOARDS } from './goods.js';
-import { ROW, turn, print } from './pile.js';
+import { ROW, turn, print, ready } from './pile.js';
+import { watched } from './hours.js';
 import * as company from './company.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
@@ -98,18 +99,7 @@ export const near = (x, z, r = 30) =>
     .map((q) => q[1]);
 const timely = (s) => hour >= s.open[0] && hour < s.open[1];
 export const isOpen = (s) => (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
-// carts change their goods or go under their sheets while nobody looks: not in the picture, or too far away to see it
-const ahead = { x: 0, z: 0 };
-function watched(s) {
-  const dx = s.x - camera.position.x,
-    dz = s.z - camera.position.z,
-    d = Math.hypot(dx, dz),
-    m = camera.matrixWorld.elements;
-  ahead.x = -m[8];
-  ahead.z = -m[10];
-  const f = Math.hypot(ahead.x, ahead.z) || 1;
-  return d < 70 && (d < 3 || (dx * ahead.x + dz * ahead.z) / d / f > 0.45);
-}
+// Carts change their goods or go under their sheets while nobody looks.
 // carts go under their sheets when the hour has come; a few cells at a time, as each change costs a new list for the card
 let looked = 0,
   waiting = false;
@@ -128,7 +118,8 @@ function dress(key, list, shy = false) {
       other = early !== s.n;
     s.late = false;
     if (!other && timely(s) === s.shown) continue;
-    if (shy && watched(s)) {
+    // nor before its cart is here: ready() asks for it
+    if (shy && (watched(s.x, s.z) || (early !== s.n && !ready(s.trades[early][0])))) {
       s.late = waiting = true;
       continue;
     }
@@ -206,7 +197,7 @@ function staff() {
   for (const [id, who] of staffed) if (!round.some((s) => s.id === id)) (who.remove?.(), staffed.delete(id));
   for (const s of round) {
     if (staffed.size >= 14) break;
-    if (staffed.has(s.id) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED) continue;
+    if (staffed.has(s.id) || !ready(s.kind) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED) continue;
     const who = minder(s);
     if (!who) continue;
     const { x, z, yaw, kind, sit, role } = who,

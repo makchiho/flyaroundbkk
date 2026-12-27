@@ -47,6 +47,7 @@ const WHO = {
   uSweat: `WHO(${T.wet}).x`,
   uSoaked: `WHO(${T.wet}).y`,
   uGrin: `WHO(${T.wet}).z`, // nothing writes it yet
+  uMud: `WHO(${T.wet}).w`,
 };
 const LOOKUP = `flat varying int vRow;
 uniform highp sampler2D tBones;
@@ -416,6 +417,7 @@ export class Close {
       data.set([g[0], g[1], g[0], g[1]], w + T.gaze * 4);
       data[w + T.wet * 4] = p.sweat ?? 0;
       data[w + T.wet * 4 + 1] = p.soaked ?? 0;
+      data[w + T.wet * 4 + 3] = p.mud ?? 0;
       if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
       if (q.t > 0) (people++, (tris += q.tris));
     }

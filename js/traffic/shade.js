@@ -402,6 +402,10 @@ void main() {
     s.a = vec3(.017) + .012 * ns(vec2(vW.y * 9., r * 3.)).b;
     s.a = mix(s.a, vec3(.062, .056, .048), .45 * ns(L.xy * .7 + vS.w).g + .25 * smoothstep(.985, 1., r));
     s.a *= 1. - .35 * line(r - .80, .006, fwidth(r)) - .35 * line(r - .93, .006, fwidth(r));
+    // raised on the wall: the maker's letters in two arcs, the size between them, and ribs towards the tread
+    float turn_ = vW.y * 2., arc = abs(fract(turn_) - .5), g_ = fract(turn_) * 34., on_ = step(arc, .19) * step(.12, h11(floor(g_) + 3.));
+    float tall = smoothstep(.835, .842, r) * smoothstep(.905, .898, r), cut_ = step(.45, h11(floor(g_ * 3.) + floor(r * 48.) * 7.));
+    s.a += .034 * k * (on_ * tall * max(cut_, .35) * smoothstep(.5, .4, abs(fract(g_) - .5)) + .5 * smoothstep(.94, .955, r) * smoothstep(.985, .97, r) * pulse(vW.y * 110., 0., .45, fwidth(vW.y) * 110.));
     if (r > .985) s.a *= 1. - .8 * pulse(az * 46., 0., .22, fw * 46.) * smoothstep(20., 8., d);
     s.ao *= mix(.55, 1., smoothstep(-.1, .1, L.y));
   } else if (m == 5) {

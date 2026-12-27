@@ -94,7 +94,8 @@ export async function woods({ a, b, thin = 1, bare = false }) {
   const south = smooth(-160000, -280000, N0),
     isan = smooth(110000, 190000, E0 - 0.15 * N0),
     north = smooth(60000, 200000, N0),
-    dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0));
+    dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0)),
+    sweet = smooth(30000, 12000, Math.hypot(E0 - -64666, N0 - -77150)); // round Phetchaburi, whose palm sugar the whole country knows
   const put = (E, N, h, kind, wide, seed, mark = 0) => {
     if (bare && kind === s.teak && (seed * 7) % 1 < 0.85) kind = s.teak2;
     const x = E - E0,
@@ -107,7 +108,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     out.push(
       (x / CELL) * 65535,
       (y / CELL) * 65535,
-      pack(clamp(h, 0.6, 36), kind, mark / 7),
+      pack(clamp(h, 0.6, 47), kind, mark / 7),
       Math.floor(seed * 8191) * 8 + clamp(Math.round((wide - 0.6) * 10), 0, 7),
     );
   };
@@ -237,7 +238,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
             giant = !pines && q > 0.965 - 0.02 * south,
             low = !giant && hash(i, j, 119) < (pines && mesa > 0.5 ? 0.08 : 0.24), // young ones waiting for a gap
             h = giant
-              ? 26 + 9 * r2
+              ? 26 + (9 + 8 * south) * r2 // the giants of the southern rainforest stand forty metres high
               : low
                 ? 4 + 5 * r2
                 : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 10 * q * q * q + (pines ? 5 : 0);
@@ -286,7 +287,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
           put(E, N, 7 + 7 * q, kind === s.banyan && about(E, N, 13, VERGE) ? s.fig : kind, 1.05, r2);
         }
         // sugar palms, in loose companies: on every plain between Phetchaburi and the Mekong, hardly any in the far south and the north
-        else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry)
+        else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry * (1 + 2.5 * sweet))
           put(E, N, 11 + 8 * q, s.sugar, 0.9 + 0.3 * r2, hash(i, j, 111));
         else if (r > 0.72 && noise(E / 1300, N / 1300, 112) > 0.05) {
           const f = field(E, N);

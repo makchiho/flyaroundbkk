@@ -3,6 +3,7 @@
 export const RIDES = {
   flytuk: { th: 'ตุ๊กตุ๊กหมายเลขหนึ่ง', en: 'Number One', ids: ['flytuk', 'tuktuk'], r: 12, pace: 12 },
   tuktuk: { th: 'ตุ๊กตุ๊ก', en: 'tuk-tuk', ids: ['tuktuk', 'flytuk'], r: 12, pace: 12 },
+  frog: { th: 'ตุ๊กตุ๊กหัวกบ', en: 'frog-nosed tuk-tuk', ids: ['frog', 'tuktuk'], r: 12, pace: 12 },
   scooter: { th: 'มอเตอร์ไซค์', en: 'scooter', ids: ['scooter', 'motorbike'], r: 9, pace: 13 },
   motorbike: { th: 'มอเตอร์ไซค์วิบาก', en: 'trail bike', ids: ['motorbike', 'scooter'], r: 9, pace: 15 },
   bicycle: { th: 'จักรยาน', en: 'bicycle', ids: ['bicycle', 'samlor'], r: 7, pace: 5.5 },

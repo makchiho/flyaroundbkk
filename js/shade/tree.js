@@ -113,7 +113,12 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   float back = max(dot(-N, uSun), 0.), fw = max(dot(-V, uSun), 0.);
   fw *= fw;
   float k = (back * .55 + fw * fw * .85) * mix(.25, 1., smoothstep(.35, .9, sv));  // on the sunny rim, not all through the crown
-  if (k > .02 && wood < .9) c += thr * uSunCol * gVis * shade1(P) * cloudSh(P.xz) * k * (1. - wood);
+  if (k > .02 || wood > .9) {
+    float open_ = shade1(P);
+    // a trunk in the shade of other crowns sees little of the sky either: as light as in the open, it looked like a post set before the wood
+    c *= mix(1., mix(.58, 1., open_), wood * (1. - fine));
+    c += thr * uSunCol * gVis * open_ * cloudSh(P.xz) * k * (1. - wood);
+  }
   // the sky behind a leaf shines through it too: a crown is brighter from below than its shade alone would have it
   c += thr * (uSkyCol + uSunCol * .10 * max(uSun.y, 0.)) * (1. - wood) * (.20 + .55 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .35);
   // inside and under a crown the light has bounced from leaf to leaf: green, and never quite dark
@@ -157,9 +162,13 @@ void main() {
   vec3 e = (uEye - o - vec3(0., iA.z * .58, 0.)) / vec3(cr, iA.z * .5, cr);
   vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
-  vec3 p = R * (position * vec3(k * w, k, k * w));
+  // on a wall, a roof or a trunk made by hand (js/trees.js turns such a tree twenty times more) there is nothing for roots to run over
+  float up = step(100., iA.w), stem = .03 * uSize[int(uSlot)].y, low = 1. - smoothstep(.9, 1.5, position.y), out0 = length(position.xz);
+  vec3 at0 = position;
+  if (up > .5 && aK.z > .08) at0.xz *= mix(1., min(1., stem / max(out0, 1e-3)), low * step(out0, stem * 4.));
+  vec3 p = R * (at0 * vec3(k * w, k, k * w));
   // on a slope the ground falls away under the foot: what is below the soil goes down four times as far
-  if (position.y < 0. && aK.z > .08) p.y *= 4.;
+  if (up < .5 && position.y < 0. && aK.z > .08) p.y *= 4.;
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
   vL = vec4(R * (aL.xyz * 2. - 1.), aL.w);
   float A = clamp(.55 + .45 * (length(uWind.xy) - 1.2), .4, 2.4);
@@ -170,7 +179,7 @@ void main() {
   bool wood = aK.z > .08;
   vU = wood ? aU * vec2(16., 256.) : aU;
   vK = vec3(aK.x, aK.w, wood ? floor(aK.z * 255. / 20. + .5) - 1. : 0.);  // tone, dry, 0 leaf or 1 + sort of bark
-  vI = vec4(s, iB.y, iA.z, 0.);
+  vI = vec4(s, iB.y, iA.z, up * k);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 #ifdef SHADE
   float in_ = 1.;
@@ -204,6 +213,8 @@ void main() {
   bool leaf = vK.z < .5;
   float g = ign(), far = length(vC), gn = 0., code = .1, tone = .5, dry = 0.;
   if (veiled(vP) || !leaf && uWide > 0. && bareLimb(far, g)) discard;
+  // the roots of a tree that stands high up, and what has fallen between them
+  if (vI.w > 0. && vP.y - vRoot < vI.w * (leaf ? .3 : 1.2) && distance(vP.xz, vStem) > vI.w * uSize[int(uSlot)].y * (leaf ? 0. : .04)) discard;
   vec3 N = normalize(vN), V = -vC / far, px = dFdx(vC), py = dFdy(vC), a = vec3(1.);
   // no lookup inside a branch: the compiler of Windows would lay out both sides
   vec2 ux = dFdx(vU), uy = dFdy(vU);
@@ -369,7 +380,7 @@ void main() {
     if (dug.y > .9 && dug.x < -1.5) th = 0.;  // it stood where the way itself runs now, or over the mouth of a tunnel
   }
   vRoot = o.y;
-  float h = th / 7., k = h / z3.y;
+  float h = th > 224.5 ? th * .5 - 80. : th / 7., k = h / z3.y;  // heightOf() in js/species.js
   vec3 c = o + vec3(0., h * .5, 0.);
   float ds = length(c - uEye), sun = step(.5, length(uFace));
   // the buffer is sorted with the most visible trees first (stand() in trees.js), so the place in it says who goes
@@ -390,8 +401,8 @@ void main() {
     vec2 e = vec2(cos(yaw), -sin(yaw));
     vG.yz = vec2(dot(x.xz, e), dot(normalize(y.xz), e));
   }
-  // looking up from the street keeps the trunk upright
-  y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
+  // Seen from below the picture stands upright: leaning back, the foot of a giant 25 m away lay ten metres behind it and three metres up in the air
+  y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, el)));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
   p += (sway(o, max(p.y - vRoot, 0.), h, s) + lean(sl, lamp, s, max(p.y - vRoot, 0.), h)) * keep;
   vX = x;
@@ -450,10 +461,11 @@ void main() {
   vec3 N = normalize(vX * n.x + vY * n.y + vZ * nz);
   vec4 L = vec4(vX * l.x + vY * l.y + vZ * l.z, B.w);
   // wood looks for its shade just beyond its own card in the sun's picture, not beyond the neighbours' crowns: the end of a trunk would shine
-  float past = -dot(vX * vC.x + vY * vC.y, uSun);
-  gShift = uSun * (A.b < .22 ? max(past + .6, .3) : vG.w * 1.25);
-  // the crown is round, a trunk is not: on the crown's curve the streaks of its bark ran slanting, like the strands of a rope
-  vec3 P = vP + vZ * vG.w * (A.b < .22 ? 0. : .55) * sqrt(max(0., 1. - dot(vU, vU)));
+  bool wood = A.b < .22;
+  float past = -dot(vX * vC.x + vec3(0., vY.y * vC.y, 0.), uSun);
+  gShift = uSun * (wood ? max(past + .6, .3) : vG.w * 1.25);
+  // the crown is round, a trunk is upright: on the crown's curve or on a card that leans the streaks of its bark ran slanting, like a rope
+  vec3 P = wood ? vP - vec3(vY.x, 0., vY.z) * vC.y : vP + vZ * vG.w * .55 * sqrt(max(0., 1. - dot(vU, vU)));
   P.y = max(P.y, vRoot + .05);
   gl_FragColor = vec4(foliage(P, N, L, A.b, .5, 0., int(vS), vI.x, vI.y, 0., 0., gn), 1.);
 }

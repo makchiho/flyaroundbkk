@@ -18,7 +18,7 @@ import { cells, S } from '../engine.js';
 import { O, home } from '../land/frame.js';
 // The first picture on foot for whoever presses "Walk" over Siam: the pavement of Henri Dunant Road to the north, open sky, the Skytrain
 // across the street ahead, people, free kerb 9 to 12 m on; on a phone held upright too, by day and by night
-export const START = [520.5, -30, 0.17];
+export const START = [520.5, -30, 0.175];
 // Seen with one's own eyes, for whoever comes before the kerbs or where nothing else is any good: east, north, the way to look
 const KNOWN = [
   START,
@@ -33,7 +33,8 @@ const KNOWN = [
 const district = (x, z) => home() && x + O.x > -264 && x + O.x < 1896 && -(z + O.z) > -496 && -(z + O.z) < 592;
 export const blind = (x, z) => !hooks.groundY && district(x, z);
 // What stands along the roads (poles, stands, signs: js/th/roadside/) comes a second or two after the houses. Is it there, round x, z?
-const lined = new Set();
+// (this file comes after the first picture: what stood by then is not announced again, and nobody waits for it)
+const lined = new Set(cells.keys());
 hooks.stuff.push((key) => lined.add(key));
 hooks.drop.push((cell) => lined.delete(cell.key));
 export function furnished(x, z, reach = 20) {
