@@ -766,6 +766,7 @@ function shoot(dt) {
   if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
   // nobody is left out for standing before the player, as they are in play (js/play/index.js)
   E.G.uVeil.value.w = 0;
+  if (E.G.uTalk) E.G.uTalk.value.w = 0;
   // the bird flies on
   const [x, z] = toScene(f.eye[0], f.eye[1]),
     [ax, az] = toScene(f.at[0], f.at[1]),

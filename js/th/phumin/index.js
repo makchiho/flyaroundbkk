@@ -9,6 +9,7 @@ import { column, offerings, wall, hall } from '../kit/halls.js';
 import { snake } from '../blue-temple/serpent.js';
 import { buddha, singha } from '../kit/figures.js';
 import { bench, lampPost, library, precinct } from '../kit/parts.js';
+import { painted, skin } from './mural.js';
 import { curve } from '../kit/mesh.js';
 import { lotus, polygon, square, step } from '../kit/outline.js';
 export { place } from './place.js';
@@ -45,7 +46,7 @@ function* body(g) {
       mat: 'wash',
       colour: 0xf6f3ea,
       o: { age: 0.2, glow: 0.8 },
-      inside: ['mural', 0xa88a5a, { age: 0.25, glow: 0.35 }],
+      inside: ['mural', 0xffffff, { age: 0.25, glow: 0.8 }],
     };
     g.at(0, F, p, 0, 1, (g) => wall(g, 2 * A, H, 0.6, [{ x: 0, y: 0, w: 1.7, h: 2.9 }], o));
     for (const k of [1, -1])
@@ -114,9 +115,9 @@ function serpent(g) {
   const x = 2.2, r = 0.48; // prettier-ignore
   const old = { skin: (g) => g.ink('scales', SKIN[0], { age: 0.35, glow: 0.6 }), gilt, horn: null }; // prettier-ignore
   g.push().move(x, 0, 0);
-  snake(g, [[8.8, 1.5, 1], [11.2, 1.7, 1], [13.2, 1.15, 1], [14.9, 0.5, 1], [16.8, 1.62, 1], [18.5, 0.62, 1.02], [19.8, 0.62, 1.05], [20.75, 1.1, 1.08], [20.95, 2, 1.06], [20.5, 2.85, 0.96], [20.25, 3.5, 0.86], [20.55, 4.05, 0.8]], r, { ...old, from: 5, jaw: 13, mane: 0.7, big: 3.7, look: 4 }); // prettier-ignore
+  snake(g, [[8.8, 1.2, 1], [11.2, 1.7, 1], [13.2, 1.15, 1], [14.9, 0.5, 1], [16.8, 1.62, 1], [18.5, 0.62, 1.02], [19.8, 0.62, 1.05], [20.75, 1.1, 1.08], [20.95, 2, 1.06], [20.5, 2.85, 0.96], [20.25, 3.5, 0.86], [20.55, 4.05, 0.8]], r, { ...old, from: 5, jaw: 13, mane: 0.7, big: 3.7, look: 4 }); // prettier-ignore
   g.pop();
-  const T = [[x, 1.5, -8.8], [x, 1.7, -11.2], [x, 1.1, -13.2], [x, 0.5, -14.9], [x, 1.55, -16.6], [x, 0.5, -18.4], [x + 0.1, 0.55, -19.9], [x + 0.1, 1.5, -21], [x, 2.6, -21.3], [x - 0.1, 3.3, -20.8]]; // prettier-ignore
+  const T = [[x, 1.2, -8.8], [x, 1.7, -11.2], [x, 1.1, -13.2], [x, 0.5, -14.9], [x, 1.55, -16.6], [x, 0.5, -18.4], [x + 0.1, 0.55, -19.9], [x + 0.1, 1.5, -21], [x, 2.6, -21.3], [x - 0.1, 3.3, -20.8]]; // prettier-ignore
   const R = [1, 1, 1, 1, 0.98, 0.9, 0.72, 0.5, 0.3, 0.04]; // prettier-ignore
   g.ink('scales', SKIN[0], { age: 0.35, glow: 0.6 }).tube(T.map((p, i) => [...p, r * R[i]]), 9, { smooth: 3, up: [1, 0, 0] }); // prettier-ignore
   if (!g.fine) return;
@@ -147,23 +148,25 @@ function room(g) {
   for (const [w, l] of [[a, NS - 0.6], [EW - 0.6, a]]) g.quad([-w, y, -l], [w, y, -l], [w, y, l], [-w, y, l], { E: false }); // prettier-ignore
   for (const [n, f] of [[NS, 0], [EW, 90]]) for (const x of [-2.3, 2.3]) scroll(g).push().turn(f).box(x, y - 0.24, 0, 0.22, 0.24, 2 * n - 1.2, { under: true, no: 'YzZ' }).pop(); // prettier-ignore
   // twelve columns of teak in black and red lacquer with gold; the four round the images are the thickest
-  const C = [[2.75, 2.75, 0.3], [2.3, 7.3, 0.23], [6, 2.3, 0.23]]; // prettier-ignore
+  const C = [[2.2, 2.2, 0.28], [2.3, 7.3, 0.23], [6, 2.3, 0.23]]; // prettier-ignore
   for (const [x, z, r] of C) for (const s of [1, -1]) for (const t of [1, -1]) {
     g.push().move(s * x, F, t * z);
     column(g, r, H - 0.05, { mat: 'stencil', colour: r > 0.25 ? 0x6e1610 : 0x2a100c, o: { age: 0.12, glow: 0.7 } });
     g.pop();
   } // prettier-ignore
+  // the corners where the arms meet: square piers of red lacquer
+  for (const s of [1, -1]) for (const t of [1, -1]) g.ink('stencil', 0x7a1a12, { age: 0.2, glow: 0.7 }).box(s * (A - 0.28), F, t * (A - 0.28), 0.72, H - 0.02, 0.72, { no: 'yY' }); // prettier-ignore
   // four images back to back on one throne, round a gilded shaft that rises to the ceiling
   g.push().move(0, F, 0);
-  g.ink('stencil', 0x7a1a12, { age: 0.15, glow: 0.6 }).courses(square(4.4), lotus(0.62, 0.16));
-  g.ink('petal', undefined, { age: 0.15, glow: 0.8 }).push().move(0, 0.62, 0).courses(square(3.9), lotus(0.5, 0.14)).pop();
+  g.ink('stencil', 0x7a1a12, { age: 0.15, glow: 0.6 }).courses(square(3.8), lotus(0.62, 0.14));
+  g.ink('petal', undefined, { age: 0.15, glow: 0.8 }).push().move(0, 0.62, 0).courses(square(3.6), lotus(0.5, 0.12)).pop();
   gilt(g).push().move(0, 1.1, 0).courses(square(0.9), [[0, 0], [0, 2.1], [0.2, 2.3], [0.2, 2.5], [-0.1, 2.7], [-0.15, H - 1.15]]).pop(); // prettier-ignore
   g.ring(4, (g) => {
     g.at(0, 1.1, 1.1, 0, 1, (g) =>
       buddha(g, 2.75, { skin: 'gold', manner: 'sukhothai', pose: 'earth', eyes: true, o: { glow: 0.8, age: 0.1 } }),
     );
-    g.ink('lacquer', 0x6a1610).box(0, 0.3, 2.75, 1.9, 0.34, 0.5, { under: true }).both((g) => g.box(0.86, 0, 2.75, 0.1, 0.3, 0.42)); // prettier-ignore
-    offerings(g.push().move(0, 0.64, 2.75), 1.7);
+    g.ink('lacquer', 0x6a1610).box(0, 0.3, 2.4, 1.9, 0.34, 0.5, { under: true }).both((g) => g.box(0.86, 0, 2.4, 0.1, 0.3, 0.42)); // prettier-ignore
+    offerings(g.push().move(0, 0.64, 2.4), 1.7);
     g.pop();
   });
   g.pop();
@@ -222,12 +225,16 @@ const TILE = {
 };
 
 export function build(P) {
+  P.skin(skin({ a: A - 0.6, A, n: NS, e: EW, f: F }));
+  P.here((P) => P.ticks && painted(P));
   P.flood(0xffe2b4, 1.1, 14);
   P.part('hall', { near: 320, close: 12 }, function* (g) {
     yield* body(g);
     yield;
     room(g);
   });
+  // nobody climbs the throne or walks through the tables of offerings
+  P.bump({ boxes: [[0, 0, 0, 1.9, 1.9, F, F + 1.4], ...[0, 90, 180, 270].map((a) => [2.4 * sin((a * PI) / 180), 2.4 * cos((a * PI) / 180), a, 0.95, 0.28, F, F + 1.1])] }); // prettier-ignore
   P.part('stairs and nagas', { near: 240, close: 26 }, (g) => {
     g.ring(4, (g, i) => {
       g.at(0, F, REACH[i], 0, 1, portal);

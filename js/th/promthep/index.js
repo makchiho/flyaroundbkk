@@ -2,7 +2,7 @@
 // Relied on: outlines, paths and heights of the open map and the open height model; the published height of the lighthouse (50 feet) and year (1996).
 // Worked out or guessed: the lighthouse's openings and ornament, the tiers of the shrine, where each palm and boulder stands.
 import { hall, stair, tower, museum, ROOF, LANTERN, FLOOR, LONG, HIGH } from './lighthouse.js';
-import { sugarPalm, boulder, crag, brahma, telescope, minibus, yacht, rough } from './things.js';
+import { boulder, crag, brahma, telescope, minibus, yacht, rough } from './things.js';
 import { shore, cliff, fallen, outcrops, standing, SKIN } from './cliffs.js';
 import { column } from '../kit/halls.js';
 import { pyramid } from '../kit/roof.js';
@@ -184,7 +184,7 @@ export function build(P) {
 
   // ---- the cape: palms along its back, rock where it meets the sea, the last crags ----
   const palms = [], back = [[-50, 100], [-20, 104], [-14, 130], [-34, 180], [-50, 240], [-90, 300], [-140, 345], [-190, 400], [-250, 432], [-280, 420], [-180, 345], [-140, 300], [-128, 250], [-100, 200], [-92, 150]]; // prettier-ignore
-  P.scatter(back, 8.5, (x, z, q, r) => palms.push([x, y(x, z), z, r() * 360, 0.62 + 0.6 * r()]), { seed: 5, keep: (x, z) => y(x, z) > SEA + 9 && rough(x * 0.035 + 3, z * 0.035) > 0.44 && offTrail(x, z) > 2.4 }); // prettier-ignore
+  P.scatter(back, 8.5, (x, z, q, r) => palms.push([x, y(x, z), z, r() * 360, 0.66 + 0.7 * r() ** 1.3]), { seed: 5, keep: (x, z) => y(x, z) > SEA + 9 && rough(x * 0.035 + 3, z * 0.035) > 0.44 && offTrail(x, z) > 2.4 }); // prettier-ignore
   for (const [x, z, s] of [[-24, 86, 1.05], [-27, 70, 0.9], [34, 88, 1], [37, 79, 0.85], [31, 70, 1.1], [-30, 44, 0.9], [-28, 20, 1], [22, 60, 0.95], [-33, 92, 0.8], [-38, 110, 1.1], [-31, 121, 0.7], [-52, 128, 0.95], [-46, 98, 1.15]]) palms.push([x, y(x, z), z, x * 31, s]); // prettier-ignore
   // tall grass, gold in the dry months, over the back and down the western side; the trail is trodden into it
   const FIELD = place.ground.find((q) => q.kind === 3).poly,
@@ -203,7 +203,8 @@ export function build(P) {
       g.face(v(i, j), v(i, j + 1), v(i + 1, j)), g.face(v(i + 1, j), v(i, j + 1), v(i + 1, j + 1));
     }
   }); // prettier-ignore
-  P.copies('sugar palm', { near: 130, close: 22, far: 1600, solid: false }, sugarPalm, palms);
+  // the country's own sugar palms, eight to seventeen metres high
+  for (const [x, , z, turn, s] of palms) P.tree('sugar', x, z, 12.4 * s, { turn, lamp: 0 });
   // bushes in the grass, thicker towards the wind's lee in the east
   const BUSH = [[-60, 100], [40, 104], [54, 150], [0, 180], [-60, 250], [-110, 310], [-190, 396], [-260, 424], [-190, 350], [-130, 250], [-110, 150]]; // prettier-ignore
   let bush = 0;
@@ -254,9 +255,20 @@ export function build(P) {
   // Everybody waits for the sun, two hundred of them: in a row on the wall, two and three deep behind it, and out on the grass. It goes down
   // between 246 and 294 degrees from north, by the season
   const day = (Date.now() / 864e5 + 10) % 365.25, set = 270 - 23.6 * cos((day / 365.25) * 2 * PI), west = 180 - set; // prettier-ignore
-  const SNAP = { share: 0.5, hours: [17.5, 18.8] }; // so many of them hold up a phone towards the sun now and then, as soon as kit/place.js hands it on
-  P.seat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean)), { snap: SNAP }); // prettier-ignore
-  for (const [x, z, n, r] of [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2], [-12, 80, 7, 1.7], [-8.5, 84.6, 7, 1.7], [-5.4, 88, 6, 1.5], [-1.6, 91, 7, 1.6], [4.6, 93, 7, 1.7], [7.6, 90, 6, 1.6], [12.6, 92.8, 7, 1.6], [19.4, 90, 6, 1.6], [24, 86.6, 6, 1.5], [25.6, 82.4, 5, 1.5], [-13, 67, 4, 1.4]]) P.crowd(x, z, n, r, { y: up, turn: west, snap: SNAP }); // prettier-ignore
+  // The sun goes down between 18:12 and 18:48. The first come at half past four, from a quarter to six it is full, half an hour after sunset the last
+  // have gone; by day only a few stand about. hours and snap (a phone held up now and then) are taken up by kit/place.js as soon as it knows them
+  const down = 18.5 - 0.3 * cos((day / 365.25) * 2 * PI);
+  const stay = (i, k) => ({
+    hours: [16.5 + 1.25 * rough(i * 1.7, k), down + 0.2 + 0.3 * rough(i * 2.3, k + 5)].map((h) => Math.round(h * 10) / 10),
+  });
+  const SNAP = { share: 0.5, hours: [17.5, Math.round((down + 0.2) * 10) / 10] };
+  const wall = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((i) => [0.14, 0.38, 0.66, 0.88].map((k, j) => { if (rough(i * 3 + j, 4) < 0.22) return null; const [a, b] = [EDGE[i], EDGE[i + 1]], nx = b[1] - a[1], nz = -(b[0] - a[0]), out = atan2(-nx, -nz) * (180 / PI), t = ((west - out + 540) % 360) - 180; return [a[0] + (b[0] - a[0]) * k, TERRACE + 0.6, a[1] + (b[1] - a[1]) * k, out + max(-55, Math.min(55, t))]; }).filter(Boolean)); // prettier-ignore
+  for (let k = 0; k < 5; k++)
+    P.seat(
+      wall.filter((_, i) => i % 5 === k),
+      { snap: SNAP, ...(k ? stay(k, 31) : {}) },
+    );
+  [[-15, 70, 5, 1.4], [-15, 76, 6, 1.5], [-13, 82, 7, 1.7], [-10, 87, 7, 1.8], [-5, 91, 7, 1.8], [1, 94, 6, 1.6], [-9, 79, 5, 2], [-3, 85, 5, 2.2], [9, 94, 5, 1.8], [16, 91, 4, 1.8], [-4, 72, 5, 1.6], [2, 80, 4, 1.5], [9, 86, 5, 1.7], [15, 81, 4, 1.6], [21, 86, 5, 1.8], [11, 76, 3, 1.2], [-12, 80, 7, 1.7], [-8.5, 84.6, 7, 1.7], [-5.4, 88, 6, 1.5], [-1.6, 91, 7, 1.6], [4.6, 93, 7, 1.7], [7.6, 90, 6, 1.6], [12.6, 92.8, 7, 1.6], [19.4, 90, 6, 1.6], [24, 86.6, 6, 1.5], [25.6, 82.4, 5, 1.5], [-13, 67, 4, 1.4]].forEach(([x, z, n, r], i) => P.crowd(x, z, n, r, { y: up, turn: west, snap: SNAP, ...(i % 9 === 4 ? {} : stay(i, 47)) })); // prettier-ignore
   // friends who sit on the warm tiles
   P.seat([[-9, 74], [-8.1, 74.7], [-7.4, 75.6], [4.2, 90], [5.1, 90.4], [6.1, 90.5], [13.2, 88.6], [14.1, 88.4]].map(([x, z], i) => [x, up + 0.12, z, west + 26 * (rough(i, 2) - 0.5)])); // prettier-ignore
   for (const [x, z, n, r] of [

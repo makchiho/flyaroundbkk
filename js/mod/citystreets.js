@@ -6,10 +6,9 @@ import { hooks, later } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { ROAD_VS, WALK_FS } from '../shade/road.js';
 import { inArea, built, small } from '../hero/ground.js';
-import { TOWN } from '../th/roadside/catalog.js';
+import { TOWN, PAVE } from '../th/roadside/catalog.js';
 import { home } from '../land/frame.js';
 
-const PAVE = [0, 3.4, 3.2, 2.8, 1.9, 1.1]; // pavement width by class of road
 const walks = new Map(),
   waiting = new Map();
 const ROADO = {

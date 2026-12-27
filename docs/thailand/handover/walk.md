@@ -162,3 +162,7 @@ With pictures:
 Postcards to aim for: 1. golden hour in Yaowarat, low over the shoulder in a side street, steam and signs in front, the sun at its end.
 2. Night rain on the skywalk at Siam, neon in the wet deck, a train coming in. 3. Close: sitting on the river wall at Tha Tien, feet over the water,
 Wat Arun beyond.
+- After 20 s at the latest the player stands, on coarse ground if need be. A house that arrives later puts them out beside it (`blind`/`early` in
+  js/play/index.js; the test at the end of tools/test/play.mjs fails without it).
+- In a conversation (`manners.with`) the wide opening of `veiled()` closes and only what covers one of the two faces gives way: `uTalk`, `facing()`, a cone
+  as wide as the head at every distance. Whoever is spoken to never thins out. Picture: `docs/thailand/shots/walk-13.jpg`.
