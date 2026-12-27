@@ -105,12 +105,25 @@ function ashore(E, N) {
     }
   return k;
 }
+// a bank of sand on a river as low as the sea: in the delta that is silt, and overgrown
+function silty(E, N) {
+  const s = H.shoreAt(E, N);
+  if (s < -60 || s > 0) return false;
+  const x = H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N),
+    y = H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4),
+    l = Math.hypot(x, y) || 1,
+    a = E + (x / l) * (12 - s),
+    b = N + (y / l) * (12 - s),
+    w = H.water(a, b);
+  return w !== null && Math.abs(w) < 0.3 && H.waterKind(a, b) > 1;
+}
 function covered(E, N) {
   // neither woods nor fields end in squares
   const w = noise(E / 13, N / 13, 81) * 5 + noise(E / 5, N / 5, 83) * 2,
     v = noise(E / 13, N / 13, 82) * 5 + noise(E / 5, N / 5, 84) * 2;
   let k = H.kind(E + w, N + v);
   if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null || H.old(E, N) ? 9 : k === 9 ? ashore(E, N) : k;
+  if (k === 8 && !soil(E, N) && silty(E, N)) k = noise(E / 19, N / 19, 88) > 0.25 ? 7 : 3;
   return k;
 }
 // How far a field has come, 0 to 1, as its colour in the picture tells: ploughed .1, under water .25, young .4, full .6, gold .8, stubble .95

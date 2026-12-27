@@ -163,6 +163,8 @@ hooks.props.push((props, key, rows, frame) => {
   } else if (n.blocks) solid.many(n.id + key, rows, n.blocks, frame);
   else n.laid.set(key, [rows, frame]);
 });
+/** Is the ground round Siam there, if x, z lies on it? It answers before its kerbs are drawn, and calls everything asphalt until then */
+export const measured = (x, z) => hero.built || !home() || !hero.inArea(x, -z);
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
 solid.layers.push((x, z) => {
   if (!hooks.groundY || !home() || !hero.inArea(x, -z)) return null;
