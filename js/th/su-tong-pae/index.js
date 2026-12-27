@@ -171,6 +171,8 @@ export function build(P) {
   P.crowd(1.2, -0.6, 3, 1.2, { y: Y, hours: [7.9, 18.4], snap: { share: 0.5 } });
   P.crowd(202, -76, 5, 2.4, { y: 14.66, hours: [7, 18] });
   P.sound('birds', -40, 3, -30, { r: 90, gain: 0.6 });
+  P.sound('bamboo floor', 0, 0, 0, { r: 150 });
+  P.sound('bell', 214, 16, -76, { r: 120 }); // over the fields
   P.sound('water', 28, -3, -15, { r: 26, gain: 0.5 });
   P.point({ id: 'bridge', name: 'The bridge of odd posts', local: 'สะพานซูตองเป้', x: 0, z: 0, r: 4, kind: 'view', about: 'Everybody in Kung Mai Sak gave a post, thick or thin. About six in the morning the monks come over from the hill, barefoot, one behind the other, and the village waits with rice.' }); // prettier-ignore
   P.point({ id: 'temple', name: 'Phu Sama', local: 'สวนธรรมภูสมะ', x: 203, z: -76, r: 5, kind: 'temple', about: 'The temple on the hill to which the bridge leads. The golden image in its hall is made as the Burmese make them. Take off your shoes before you go in.' }); // prettier-ignore

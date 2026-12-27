@@ -623,6 +623,8 @@ export const folk = {
     say(p, l);
     return l;
   },
+  /** everybody who is awake near the player, see Person in mind.js */
+  awake: () => minds ?? [],
   head(id) {
     const p = minds?.get(id);
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
