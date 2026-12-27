@@ -320,6 +320,43 @@ function lay(E0, N0, high = 0) {
       .finally(() => flying--);
   }
 }
+// A bridge of the map whose stream is too small for the map's own water would lie flat on a field: a hollow is dug under it, with a little water.
+// Pure of time and player: only the land as it is made, the line and the roads that cross it. -> [{ s, half, h }], h: height of the water
+const DIG = 4.4, // from the rails to the bottom
+  FLAT = 10,
+  FAR = 27; // so far to either side it is level, and there it has come up again
+function streams(l, a, b) {
+  const out = [],
+    Q = [0, 0, 0, 0, 0];
+  for (const [p, q, up] of l.bridge) {
+    const s = (p + q) / 2;
+    if (!(up > 0) || q - p < 16 || q < a || p > b || theirs(l, s) || carried(l, s) !== 'bridge' || !owns(l, s)) continue;
+    if (l.cross.some(([c]) => c > p - 15 && c < q + 15)) continue; // over a road
+    const top = railTop(l, s);
+    let dry = true;
+    for (const k of [-0.35, 0, 0.35])
+      for (const o of [-12, 0, 12]) {
+        l.course.at(s + k * (q - p), Q);
+        if (old(Q[0], Q[1])) dry = false;
+        const x = Q[0] - Q[3] * o - O.x,
+          z = -(Q[1] + Q[2] * o) - O.z;
+        dry &&= land.water(x, z) === null && land.at(x, z) > top - 3.4;
+      }
+    if (dry) out.push({ s, half: Math.min(11, (q - p) / 2 - 6.5), h: top - DIG + 0.5 });
+  }
+  return out;
+}
+function hollow(l, { s, half, h }, P, K) {
+  const Q = [0, 0, 0, 0, 0];
+  l.course.at(s, Q);
+  const to = (o, y) => {
+      const E = Q[0] - Q[3] * o,
+        N = Q[1] + Q[2] * o;
+      return [E, N, y ?? land.at(E - O.x, -N - O.z) - 0.1];
+    },
+    low = h - 0.5;
+  for (const [u, v] of [[-FLAT, FLAT], [-FAR, -FLAT], [FAR, FLAT]]) (P.push(...to(u, Math.abs(u) === FAR ? null : low), ...to(v, low), half), K.push(bed.YARD)); // prettier-ignore
+}
 // what the ground gives way to, and what one walks on: every ten metres of the stretch from a to b
 function ground(key, l, a, b) {
   const P = [],
@@ -340,6 +377,7 @@ function ground(key, l, a, b) {
     P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : 1.8));
     K.push(bank ? bed.BANK : bed.DECK);
   }
+  for (const w of streams(l, a, b)) if (w.s >= a && w.s < b) hollow(l, w, P, K);
   if (K.length) bed.put(key, P, K);
 }
 // level ground beside the platforms, for the house and what stands round it
@@ -367,7 +405,7 @@ function yard(key, l, q, how) {
 async function lay1(key, l, i) {
   const a = i * PIECE,
     b = Math.min(l.len, a + PIECE),
-    d = await ask('way', { line: l.id, a, b, heights: heights(l, a, b) });
+    d = await ask('way', { line: l.id, a, b, heights: heights(l, a, b), streams: streams(l, a, b) });
   if (wanted.get(key) !== 'asked') return;
   later(() => {
     if (wanted.get(key) !== 'asked') return;
