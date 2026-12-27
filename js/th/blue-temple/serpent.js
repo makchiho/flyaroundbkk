@@ -2,7 +2,7 @@
 // of carved flames from the brow to the tail. An own model after the common type, not after any one work.
 //   snake(g, [[z, y, k], ...], r, { from, jaw, mane, look, big, skin, gilt, horn })   the same along any line in the plane x = 0, k times r thick, from the
 //   tail to the nape; from: the point at which the plates of the belly begin; jaw: how far it gapes, in degrees; mane: how long its flames are;
-//   big: the head, in r; look: how far it looks down; horn: null for none
+//   big: the head, in r; look: how far it looks down; horn: null for none; fin: the ink of its cheeks and of every other flame, gold if not said
 //   serpent(g, { rise, run, h, r, skin, gilt, horn })   its foot at 0, 0, 0, it looks to +z; the stair climbs `rise` over `run` metres to -z;
 //   h: height of the brow; r: radius of the body; skin, gilt, horn: (g) => g with the ink chosen
 import { curve } from '../kit/mesh.js';
@@ -36,7 +36,7 @@ function shell(g, rows, across, along, down = false) {
     g.sheet((u, v) => { const [z, w, y] = at(u * 0.97); return [mix(-w, w, down ? v : 1 - v) * 0.98, y + (down ? -0.02 : 0.05) * sin(v * PI), z]; }, along, 4); // prettier-ignore
   }
 }
-function head(g, { skin, gilt, horn, jaw = 24, mane = 1 }) {
+function head(g, { skin, gilt, horn, fin = gilt, jaw = 24, mane = 1 }) {
   const f = g.fine, c = g.close; // prettier-ignore
   // it is drawn 1 long from the nape to the lip; the upper jaw
   const top = [[-0.1, 0.2, 0.02, 0.24], [0.1, 0.27, 0.0, 0.33], [0.32, 0.25, 0.02, 0.34], [0.5, 0.18, 0.05, 0.22], [0.72, 0.155, 0.08, 0.15], [0.92, 0.15, 0.1, 0.17], [1.04, 0.09, 0.15, 0.15], [1.08, 0.01, 0.2, 0.06]]; // prettier-ignore
@@ -83,17 +83,20 @@ function head(g, { skin, gilt, horn, jaw = 24, mane = 1 }) {
   lick(g, 0, 0.27, 0.96, 1, 0.25, 0.34, 0.3, 0.12);
   lick(g, 0, 0.2, 0.62, 1, -0.05, 0.36, 0.34, 0.12);
   for (const [z, y, l, a] of [[0.4, 0.32, 0.62, 0.12], [0.18, 0.32, 0.98, -0.2], [-0.04, 0.22, 0.86, -0.75]]) lick(g, 0, y, z, 1, a, l * mix(0.6, 1, mane), l * 0.62, 0.16); // prettier-ignore
-  g.both((g) => {
+  fin(g).both((g) => {
     for (const [z, y, a, l, s] of [[0.04, 0.16, 0.3, 0.66, 38], [0.0, 0.02, -0.4, 0.54, 52], [0.06, -0.12, -1.4, 0.44, 48]]) if (f || l > 0.6) lick(g, 0.22, y, z, max(0.15, 1 + a), -0.9, l, l * 0.6, 0.1, s); // prettier-ignore
   });
   if (horn && g.shows(0.05)) horn(g).both((g) => g.tube([[0.15, 0.3, 0.1, 0.06], [0.27, 0.46, 0.0, 0.055], [0.36, 0.66, -0.16, 0.044], [0.34, 0.88, -0.24, 0.03], [0.26, 1.06, -0.16, 0]], 8, { smooth: 3 })); // prettier-ignore
 }
-export function snake(g, S, r, { from = 5, jaw = 24, mane = 1, look = -2, big = 4.3, skin, gilt, horn }) {
-  const Q = curve(S.map(([z, y, k]) => [0, y, z, k * r]), g.close ? 7 : g.fine ? 4 : 2);
+export function snake(g, S, r, { from = 5, jaw = 24, mane = 1, look = -2, big = 4.3, skin, gilt, horn, fin = gilt }) {
+  const Q = curve(
+    S.map(([z, y, k]) => [0, y, z, k * r]),
+    g.close ? 7 : g.fine ? 4 : 2,
+  );
   skin(g).tube(Q, g.close ? 11 : 10, { up: [1, 0, 0] });
   // which way it goes at each point, and what is its back there
   const n = Q.length, way = (i) => { const a = Q[max(0, i - 1)], b = Q[min(n - 1, i + 1)], l = hypot(b[1] - a[1], b[2] - a[2]) || 1; return [(b[1] - a[1]) / l, (b[2] - a[2]) / l]; }; // prettier-ignore
-  let s = 0, last = -1; // prettier-ignore
+  let s = 0, last = -1, odd = 0; // prettier-ignore
   for (let i = 1; i < n; i++) {
     const p = Q[i], [ty, tz] = way(i), R = p[3], by = tz, bz = -ty; // prettier-ignore
     s += hypot(p[1] - Q[i - 1][1], p[2] - Q[i - 1][2]);
@@ -102,7 +105,7 @@ export function snake(g, S, r, { from = 5, jaw = 24, mane = 1, look = -2, big = 
     if (s - last > step && R > r * 0.3 && i < n - 1) {
       last = s;
       const l = mix(0.42, 1.3, k ** 1.3) * (r / 0.42) * mane;
-      gilt(g);
+      (odd++ % 2 ? fin : gilt)(g);
       lick(g, 0, p[1] + by * R * 0.86, p[2] + bz * R * 0.86, by + 0.55 * k, bz - 0.1, l, l * 0.8, 0.16);
     }
   }
@@ -126,7 +129,7 @@ export function snake(g, S, r, { from = 5, jaw = 24, mane = 1, look = -2, big = 
   }
   const e = Q[n - 1];
   g.push().move(0, e[1] - r * 0.24, e[2] + 0.02).tilt(look).size(r * big); // prettier-ignore
-  head(g, { skin, gilt, horn, jaw, mane });
+  head(g, { skin, gilt, horn, fin, jaw, mane });
   return g.pop();
 }
 export function serpent(g, { rise = 2, run = 6.6, h = 5, r = 0.42, wall = 0.55, ...o }) {

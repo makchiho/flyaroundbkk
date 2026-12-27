@@ -21,11 +21,11 @@ export default [
         ['chanida', 'แม่ทองคำ! ...ฉันอัดไว้ปี 2541 แล้วลืมบนรถไฟ', 'Mother Gold! ...I recorded her in 1998 and left her on a train.', { mood: 'soft' }],
         ['chanida', 'ชะนีคู่ร้องเพลงด้วยกันทุกเช้า ตัวเมียขึ้นต้น ตัวผู้ตอบ', 'A gibbon pair sings together at dawn. She begins, he answers.'],
       ], { scene: { hour: 17.2, sky: 'clear' } }), // prettier-ignore
-      ride('pickup', 'khaoyai-gate', { as: 'ranger', with: 'chanida' }),
+      ride('pickup', 'khaoyai-truck', { as: 'ranger', with: 'chanida' }),
       go('khaoyai-elephants', {
         by: 'pickup',
         r: 30,
-        goal: ['ขับขึ้นเขาใหญ่ ช้า ๆ', 'Drive up into Khao Yai, slowly'],
+        goal: ['ขับเข้าเขาใหญ่ ช้า ๆ', 'Drive into Khao Yai, slowly'],
         hour: 17.7,
         music: 'forest',
         talk: [

@@ -214,6 +214,13 @@ export const KINDS = [
   // the edge of a forecourt that runs down on the pavement; a lit box on a post (seafront.js)
   K('ramp', 300, 0, { wide: 3 }),
   K('lightBox', 420, 50),
+  // other people's washing, so that no two racks in sight of each other are alike, and the rack when it has been taken in from the rain
+  K('laundry2', 220, 50),
+  K('laundry3', 220, 50),
+  K('laundry4', 220, 50),
+  K('laundryRack', 220, 50),
+  // along the upper edge of a beach where guests walk in the evening (terrain.js, seafront.js)
+  K('beachLamp', 420, 60),
   // along the expressways of Bangkok (models/express.js, put there by js/traffic/express.js)
   K('deckLamp', 1100, 160, POLE),
   K('overhead', 900, 190, { wide: 10, keen: 1.8 }),

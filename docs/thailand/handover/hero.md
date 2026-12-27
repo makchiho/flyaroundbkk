@@ -193,8 +193,15 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - At night `settled()` in shade-whole.js takes a part of the lamps' tint off skin (most) and cloth, or skin beside strong lamps is flat orange.
   The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
 - `swim.js`: swimming clothes without a file: the corners of a whole figure drawn in to a body, painted by `suited()` in shade-whole.js (colours: `suit` in
-  figures.js). `change()` in index.js: on when somebody swims in the sea (water at sea level, outside the old map of Bangkok), off 20 s after coming out,
-  in a temple or by the wardrobe. A river takes one as one is. Made in small steps near the shore (`sew()`), 90 ms in all.
+  figures.js). `change()` in index.js: on when somebody swims in the sea, off 20 s after coming out, in a temple or by the wardrobe. Sea is water at
+  sea level that goes on in 5 of 12 directions at 250 m or 7 at a kilometre (`sea.js`), outside the old map of Bangkok; a river takes one as one is. One ducks under with the first
+  stroke (`duck`) and has changed when the head comes up. Made in small steps near the shore (`sew()`), about 200 ms in all, no step longer than 8 ms.
+  Its first step divides wide triangles (`dividing()` in mend.js), so the swimming body has corners, bones and an index of its own.
+  Whether a dark place is hair or a fold of the old collar the mask does not know: see `scrap` in swim.js and `nape` in shade-whole.js.
+  Weak: a faint line at the woman's ankle, small notches in her hem, a nick where the men's chest meets the arm.
+- `mend.js` `wrists()`: the hands were set into the arms with a step; on bare arms it lies up to 11 cm before the joint (`wrist` in figures.js).
+- Handlebars at full lock: the trunk leans and turns, the shoulder comes forward, at last the hand slides along the bar (arms in modes.js).
+- Fins only for whoever has feet: the businessman keeps his shoes on.
 - `snorkel.js`: mask, snorkel and fins, cut to each whole figure from its corners; put on with the first dip in the sea within a reef of
   js/th/animals/sites.js (`masked` in index.js), off on land; at rest under water the body hangs nearly level (`drift` in modes.js); no mask through one's own eyes. The pane has no glass (hero-dive.jpg).
 - For passers-by out of files, ready to take over (skin that stays skin under strong lamps): in js/th/humans/shade.js put `TINT` of shade-whole.js before
@@ -206,5 +213,18 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - Steep roofs: js/play/soup.js makes walls of slopes steeper than 53 degrees, so in the middle of a central Thai hall a look straight up finds the sky.
   `gabled()` in index.js looks slantwise; tried over the whole ground of the Blue Temple: exactly the hall, nothing outside. Picture: hero-temple.jpg.
 - Rain: `WET` in `shade-whole.js`, by the masks: cloth dark, hair and skin shine; put into the light of js/th/humans/shade.js by its words like the lids (tools/test/heroglsl.mjs watches). Pictures: hero-rain.jpg; night was looked at in Yaowarat too. Friends: hero-friends.jpg; beyond four at once or 32 m js/play/online/others.js draws a passer-by in other clothes.
-- Missing: glances (no bones for eyes); the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
+- Eyes: the painted ones are some fifteen dots wide, in pieces all over the picture, so nothing can be shifted in it. `EYES` in shade-whole.js draws
+  them anew within 8 m, from `iris` in figures.js (corners, lashes, iris; measured on the picture projected from the front) and `uLook`; lids are part of it.
+  `gaze.js` says where they look: rests, jumps, a face eye by eye with looks away, the head later and less, more blinks on wide jumps. Plain numbers, no
+  three.js, no bones: the crowd can have both. Whom to look at is `manners.js` (also the camera close by, `watched`); in a story the other one is
+  looked at, but whether they look back is part `people`. The wardrobe shows cards only, there is no close view in it.
+- `FACE` in shade-whole.js mends what the painting left, by place in the pose of the corners (`face` in figures.js): hair painted on the forehead, the line of
+  a mouth, the ragged edge between neck and an open collar (what is further from the middle of the neck than it is thick is cloth). A chin of flat pieces gets
+  round slopes from `rounded()` in mend.js, and its relief goes, which was made for the old slopes. The businessman's white fringe between shirt and jacket
+  is left: both lie at the same distance.
+- `sea.js`: sea or river, by water at the height of the sea all round; `node tools/test/hero-sea.mjs --map` shows it on the real tiles. A river 400 m wide and
+  more counts as sea (the last bend below Krabi, the Kraburi at Ranong).
+- Weak: on men in swimming clothes a step in the sleeve near the elbow where the old short sleeve ended, a nick at the edge of the chest in profile. Not the
+  radius of that sleeve and not the bones: both tried.
+- Missing: the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.

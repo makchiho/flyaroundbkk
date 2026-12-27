@@ -21,6 +21,13 @@ export const SEAFRONT = {
     }
   },
   // the same words in a box of white plastic with tubes in it, on a post where cars see it
+  // a lantern on a wooden post in the sand; +z is the sea
+  beachLamp: (f) => {
+    f.ink(0x6b4e34, M.wood).rod([0, -0.3, 0], [0, 2.75, 0], 0.05, 0.042, 7).rod([0, 2.55, -0.12], [0, 2.62, 0.52], 0.026, undefined, 6).rod([0, 2.2, 0], [0, 2.58, 0.3], 0.018, undefined, 5);
+    f.ink(0x23262a, M.paint).rod([0, 2.6, 0.45], [0, 2.44, 0.45], 0.006, undefined, 4).lathe([[0.03, 2.44], [0.15, 2.34], [0.16, 2.32]].reverse(), 12, 0, 0, 0.45);
+    f.ink(0xffd9a0, M.lamp).ball(0, 2.29, 0.45, 0.06, 0.07, 0.06, 8);
+    f.lamp(0, 2.29, 0.45, 1.6);
+  }, // prettier-ignore
   lightBox: (f) => {
     f.ink(0x3a3f44, M.paint).rod([0, 0, 0], [0, 2.1, 0], 0.045, undefined, 8).box(0, 0, 0, 0.3, 0.03, 0.3);
     f.ink(0x23262a, M.paint).box(0, 2.08, 0, 0.84, 1.24, 0.17, { r: 0.015 });

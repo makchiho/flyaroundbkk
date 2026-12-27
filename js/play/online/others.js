@@ -166,14 +166,15 @@ function figureOf(o) {
   return o.view.figure ?? null;
 }
 // a passer-by of the crowd in the place of a player; never a monk and never a child
-function crowd(P, o, x, y, z, yaw, dt, sitting) {
+function crowd(P, o, x, y, z, yaw, dt, sitting, swims = 0) {
   const s = o.s,
     v = o.view,
     act = ACTS[s.act] || '',
     speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
     figure = figureOf(o);
-  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting) ? 1 : 0; // then the crowd only gives the soft shade on the ground
-  if (!P || (drawn && (sitting || v.d > 120))) return;
+  const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting, swims) ? 1 : 0; // then the crowd only gives the soft shade on the ground
+  if (swims && !drawn) y -= 0.2;
+  if (!P || (drawn && (sitting || swims || v.d > 120))) return;
   const arms = ACT4[act] ?? 0,
     seed = 0.05 + ((o.tag % 9973) / 9973) * 0.9,
     key = (o.tag % 9973) * 64 + arms;
@@ -370,11 +371,12 @@ export function draw(others, dt, { riding, mine, people }) {
         P,
         o,
         v.x,
-        v.y - (s.mode === MODE.swim || s.mode === MODE.dive ? 0.2 : 0),
+        v.y,
         v.z,
         v.yaw,
         dt,
         s.mode === MODE.sit || (!!s.on && !!(s.bits & BIT.sits)),
+        s.mode === MODE.swim ? 1 : s.mode === MODE.dive ? 2 : 0,
       );
   }
   list.length = n;

@@ -26,7 +26,8 @@ const HTML = `
 <p class="h-heard" role="log"></p>
 <p class="h-line" role="status"></p>
 <button type="button" class="h-menu" data-t-label="menu"><i></i><i></i></button>
-<button type="button" class="h-photo" data-t-label="photo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16h8l3-5h10l3 5h8v21H8ZM24 32a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z"/></svg></button>`;
+<button type="button" class="h-photo" data-t-label="photo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16h8l3-5h10l3 5h8v21H8ZM24 32a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z"/></svg></button>
+<button type="button" class="h-tuk" data-t-label="fetch"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 17c5-5 12-7 20-7s14 2 18 6l-1 3H5ZM8 19v13M35 19l5 11M8 26h12v6M18 37h13M6 32h27l2-4h6l4 5v4h-3"/><circle cx="12" cy="37" r="5"/><circle cx="37" cy="37" r="5"/></svg><kbd></kbd></button>`;
 export function screen() {
   const root = document.createElement('div');
   root.id = 'hud';
@@ -104,6 +105,15 @@ export function screen() {
     write(ask.children[0], key);
     write(ask.children[1], words);
   };
+  const tuk = $('tuk');
+  let tukEnd = 0;
+  /** The tuk-tuk that can be sent for, at the edge of the picture for so many seconds; key: what does it without a finger */
+  S.tuk = (sec) => {
+    show(tuk, !!sec);
+    tukEnd = sec ? performance.now() + sec * 1000 : 0;
+  };
+  S.tukKey = (key) => write(tuk.lastChild, key);
+  S.tukOn = () => !!tukEnd;
   const line = $('line');
   let lineEnd = 0,
     held = null; // the words that wait for a stamp, and for how many seconds they are to stand
@@ -207,6 +217,7 @@ export function screen() {
       if (markEnd) markEnd += lost;
       if (capEnd) capEnd += lost;
       if (lineEnd) lineEnd += lost;
+      if (tukEnd) tukEnd += lost;
       if (keysEnd) keysEnd += lost;
     }
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
@@ -221,6 +232,7 @@ export function screen() {
       } else if (!busy && !markEnd) press(...(last = waiting.shift()));
     }
     if (capEnd && t0 > capEnd) ((capEnd = 0), show(cap, false));
+    if (tukEnd && t0 > tukEnd) S.tuk(0);
     if (lineEnd && t0 > lineEnd) ((lineEnd = 0), show(line, false));
     if (keysEnd && t0 > keysEnd) ((keysEnd = 0), show(keys, false));
     if (cashEnd && t0 > cashEnd) ((cashEnd = 0), show(cash, false));
