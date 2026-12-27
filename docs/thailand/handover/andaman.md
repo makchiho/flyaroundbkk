@@ -123,6 +123,8 @@ Ko Lipe's arrival (shakes, beach wear, painted wall, prows with flowers, flags) 
 
 Dripstone and creepers hang only where the coarse rock is too (`held` in `hang()`): `far` of a row of copies counts for a thing of size 1, so a big one is seen long after the fine rock is gone.
 
+`ko-lipe/bungalows.js`: the two gardens beside Lipe's gate (`HUTS`: metres along the street and to its right; two long blocks of the map are cleared for them in place.js), and what lies on the sand before it.
+
 The sunken blocks of Similan lie in a hollow of the bay (a pad at -4.4 m) and on `P.ground`, not on `land()`, which ends at -1.6.
 
 A place that clears roads (`clear: [{ poly, roads: true }]`) no longer keeps their verge in the ground: js/land/built.js, for all places.
@@ -198,6 +200,7 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-lipe-gate | Ko Lipe, where one arrives, on foot at x 25, z 187; to the gate of Walking Street (42) | 10:00 |
 | andaman-lipe-gate-night | the same as andaman-lipe-gate | 19:30 |
 | andaman-maya-sand | Maya Bay, on foot at x 0, z 180; over the calm bay to the cape (0, 5 down) | 11:00 |
+| andaman-lipe-huts | Ko Lipe, on foot at x -2, z 167; to the huts beside the gate (35, 3 up) | 19:30 |
 | andaman-lipe-backs | Ko Lipe, behind the shops of Walking Street, on foot at x 74, z 107; (150) | 11:00 |
 | andaman-phi-phi-cape | Phi Phi, the southern cape from 170 m up at x -500, z 2700 (330) | 11:00 |
 | andaman-ton-sai | Phi Phi, Ton Sai, on foot at x -120, z 208; along the promenade to the west (250); start 98.774, 7.74 | 15:30 |
