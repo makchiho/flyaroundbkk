@@ -99,14 +99,10 @@ vec3 bump(vec3 N, float h) {  // tilts N by the slope of a height h (metres) tha
   vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b);
   return normalize(abs(d) * N - g);
 }
-vec3 dye(float h) {  // what things in a market are coloured
-  float i = floor(h * 16.), f = fract(h * 16.);
-  vec3 c = i < 1. ? vec3(.55, .05, .05) : i < 2. ? vec3(.62, .30, .04) : i < 3. ? vec3(.70, .52, .10) : i < 4. ? vec3(.10, .28, .12) :
-           i < 5. ? vec3(.04, .22, .28) : i < 6. ? vec3(.05, .10, .30) : i < 7. ? vec3(.24, .07, .24) : i < 8. ? vec3(.60, .18, .26) :
-           i < 10. ? vec3(.62, .60, .55) : i < 12. ? vec3(.035, .035, .04) : i < 13. ? vec3(.42, .33, .22) : i < 14. ? vec3(.16, .17, .19) :
-           i < 15. ? vec3(.22, .11, .05) : vec3(.36, .44, .50);
-  return c * (.7 + .6 * f);
-}
+// what things in a market are coloured (a table: as a chain of choices it cost the compiler of Windows seconds, wherever a colour is asked for)
+const vec3 DYE[16] = vec3[16](vec3(.55, .05, .05), vec3(.62, .30, .04), vec3(.70, .52, .10), vec3(.10, .28, .12), vec3(.04, .22, .28), vec3(.05, .10, .30), vec3(.24, .07, .24), vec3(.60, .18, .26),
+  vec3(.62, .60, .55), vec3(.62, .60, .55), vec3(.035, .035, .04), vec3(.035, .035, .04), vec3(.42, .33, .22), vec3(.16, .17, .19), vec3(.22, .11, .05), vec3(.36, .44, .50));
+vec3 dye(float h) { return DYE[int(clamp(floor(h * 16.), 0., 15.))] * (.7 + .6 * fract(h * 16.)); }
 // light of the lamps along the lane, after dark
 float lane(vec3 P) {
   float m = 1e6, q = 0.;
@@ -129,27 +125,34 @@ vec3 pal(float h, float s) {
 }
 float box2(vec2 p, vec2 b) { p = abs(p) - b; return max(p.x, p.y); }
 // Goods on the walls of a stall; p in metres; w: how many metres one pixel covers; a: 1 where a thing is, 0 for the wall behind it.
+// No derivatives in here, and called in one place only: the compiler of Windows writes a function out wherever it is called, and five of
+// these took it the best part of a minute
+vec4 nsAt(vec2 p, float lod) { return textureLod(tNoise, p, lod); }
 vec4 wares(vec2 p, float k, float s, float w) {
   float far = smoothstep(.06, .30, w), al = 0.;
   vec3 c = vec3(.050, .046, .042) * (.6 + .8 * h11(s * 77.)), m = (pal(fract(s * 7.7), s) + pal(fract(s * 3.1 + .3), s) + pal(fract(s * 11.3 + .6), s)) * .24 + .015;
+  vec2 pa = vec2(0.);  // colour asked for: c becomes mix(pal * mul + add, alt, by) * post
+  float mul = 0., by = 0., post = 1.;
+  vec3 add = vec3(0.), alt = vec3(0.);
+  bool dyed = false;
   if (k < .26) {  // clothes on two rails, seen edge-on: a sleeve catches the light, the fold behind it is dark
     float r = step(p.y, 1.22), top = mix(2.24, 1.14, r), x = (p.x + .02 * sin(p.y * 7. + s * 40.)) / .082 + s * 9., i = floor(x), f = fract(x);
     float g = floor(i / (3. + floor(5. * h11(s * 5. + r)))), h = h21(vec2(g, r + s * 31.)), len = .60 + .16 * h21(vec2(g, r + 3.)) + .10 * h21(vec2(i, r + 5.));
     if (p.y < top - .06 * abs(f - .5) && p.y > top - len) {
-      c = pal(h, s) * (.30 + .85 * smoothstep(.0, .35, f) * (1. - .55 * smoothstep(.55, 1., f))) * (.7 + .6 * h21(vec2(i, 9.))) * (.85 + .3 * ns(p * vec2(1.9, .5) + s).r) * (.75 + .3 * smoothstep(top - len, top, p.y));
+      dyed = true, pa = vec2(h, s), mul = (.30 + .85 * smoothstep(.0, .35, f) * (1. - .55 * smoothstep(.55, 1., f))) * (.7 + .6 * h21(vec2(i, 9.))) * (.85 + .3 * nsAt(p * vec2(1.9, .5) + s, WLOD(w, 1.9)).r) * (.75 + .3 * smoothstep(top - len, top, p.y));
       al = 1.;
     }
-    if (abs(p.y - top - .05) < .012) c = vec3(.4), al = 1.;
+    if (abs(p.y - top - .05) < .012) c = vec3(.4), al = 1., dyed = false;
   } else if (k < .44) {  // shirts spread out one above the other, printed
     vec2 z = vec2(.56, .70), q = p / z + vec2(s * 3., .08), i = floor(q), u = (fract(q) - vec2(.5, .52)) * z;
     float h = h21(i + s * 41.), ax = abs(u.x), d = min(box2(u + vec2(0., .02), vec2(.165 - .02 * smoothstep(.1, .3, u.y), .27)), max(abs((ax - .19) * .8 + (u.y - .185) * .6) - .075, max(ax - .275, .10 - u.y)));
     d = max(d, .055 - length(vec2(u.x, u.y - .27)));  // the neck
     if (d < 0.) {
       vec2 v = u + vec2(0., .0);
-      float l = length(v * vec2(1., 1.2)), pr = h21(i + 5.), pt = pr < .3 ? step(l, .085) : pr < .55 ? step(box2(v, vec2(.09, .065)), 0.) * step(.35, fract(v.y * 26.)) : pr < .75 ? step(box2(v, vec2(.08, .10)), 0.) * step(.45, ns(v * 2.3 + h * 9.).r) : 0.;
-      c = pal(h, s) * (.80 + .25 * ns(u * 1.3 + h * 7.).g) * (1. - .35 * smoothstep(.10, .165, ax));
-      c = mix(c, pal(fract(h * 7.3 + .4), fract(s * 3.7)) + .04, pt);
-      c *= 1. - .35 * smoothstep(-.012, .0, d);
+      float l = length(v * vec2(1., 1.2)), pr = h21(i + 5.), pt = pr < .3 ? step(l, .085) : pr < .55 ? step(box2(v, vec2(.09, .065)), 0.) * step(.35, fract(v.y * 26.)) : pr < .75 ? step(box2(v, vec2(.08, .10)), 0.) * step(.45, nsAt(v * 2.3 + h * 9., WLOD(w, 2.3)).r) : 0.;
+      dyed = true, pa = pt > .5 ? vec2(fract(h * 7.3 + .4), fract(s * 3.7)) : vec2(h, s), mul = pt > .5 ? 1. : (.80 + .25 * nsAt(u * 1.3 + h * 7., WLOD(w, 1.3)).g) * (1. - .35 * smoothstep(.10, .165, ax));
+      add = vec3(.04 * step(.5, pt));
+      post = 1. - .35 * smoothstep(-.012, .0, d);
       al = 1.;
     }
   } else if (k < .68) {  // shelves, each with its own sort of thing: folded cloth, jars, bowls, boxes, shoes
@@ -160,31 +163,35 @@ vec4 wares(vec2 p, float k, float s, float w) {
       float up = .10 + .17 * h21(vec2(i, j + 5.));
       if (t < 1.) {
         float l = floor(fy / .042), f = fract(fy / .042);
-        if (fy < up && ax < .125 + .008 * h11(l + i)) c = pal(h21(vec2(i * 3. + floor(l * .7), j + s * 7.)), s) * (.45 + .65 * sqrt(f)) * (1. - .3 * smoothstep(.09, .13, ax)), al = 1.;
+        if (fy < up && ax < .125 + .008 * h11(l + i)) dyed = true, pa = vec2(h21(vec2(i * 3. + floor(l * .7), j + s * 7.)), s), mul = (.45 + .65 * sqrt(f)) * (1. - .3 * smoothstep(.09, .13, ax)), al = 1.;
       } else if (t < 2.) {
         float b = up * .72, r = fy < b ? .040 : mix(.040, .016, smoothstep(b, b + .03, fy));
-        if (fy < up + .03 && ax < r) c = pal(h, s) * (.45 + .9 * smoothstep(1., .2, abs(u / r + .35))) + .10 * step(abs(u / r + .45), .12), c = mix(c, vec3(.5, .47, .38), step(abs(fy - b * .5), b * .2) * step(.3, hj)), c = mix(c, vec3(.30, .22, .08), step(up, fy)), al = 1.;
+        if (fy < up + .03 && ax < r) dyed = true, pa = vec2(h, s), mul = .45 + .9 * smoothstep(1., .2, abs(u / r + .35)), add = vec3(.10 * step(abs(u / r + .45), .12)), alt = fy >= up ? vec3(.30, .22, .08) : vec3(.5, .47, .38), by = max(step(abs(fy - b * .5), b * .2) * step(.3, hj), step(up, fy)), al = 1.;
       } else if (t < 3.) {
         float n = 1. + floor(h * 3.), l = fy / .058, f = fract(l);
-        if (l < n && ax < mix(.035, .078, sqrt(f))) c = mix(pal(floor(h * 4.) / 4. + .05, s), vec3(.46, .50, .44), .45) * (.55 + .6 * smoothstep(1., .1, abs(u / .078 + .3))) * (.7 + .5 * f), al = 1.;
+        if (l < n && ax < mix(.035, .078, sqrt(f))) dyed = true, pa = vec2(floor(h * 4.) / 4. + .05, s), mul = 1., alt = vec3(.46, .50, .44), by = .45, post = (.55 + .6 * smoothstep(1., .1, abs(u / .078 + .3))) * (.7 + .5 * f), al = 1.;
       } else if (t < 4.) {
-        if (fy < up + .03 && ax < .088) c = pal(h, s) * (fy > up * .72 ? 1.15 : .85) * (1. - .5 * step(.080, ax)), c = mix(c, vec3(.52, .50, .44), step(box2(vec2(u, fy - up * .38), vec2(.045, up * .16)), 0.)), al = 1.;
+        if (fy < up + .03 && ax < .088) dyed = true, pa = vec2(h, s), mul = (fy > up * .72 ? 1.15 : .85) * (1. - .5 * step(.080, ax)), alt = vec3(.52, .50, .44), by = step(box2(vec2(u, fy - up * .38), vec2(.045, up * .16)), 0.), al = 1.;
       } else {
         float sx = abs(ax - .055), sh = fy - .012 - .055 * smoothstep(.052, .0, sx) - .02 * h;
-        if (sh < 0. && sx < .048) c = pal(h, s) * (.6 + 5. * fy) * (1. - .4 * smoothstep(.03, .048, sx)), c = mix(c, vec3(.5), step(fy, .016)), al = 1.;
+        if (sh < 0. && sx < .048) dyed = true, pa = vec2(h, s), mul = (.6 + 5. * fy) * (1. - .4 * smoothstep(.03, .048, sx)), alt = vec3(.5), by = step(fy, .016), al = 1.;
       }
     }
-    if (fy > H - .028) c = vec3(.27, .20, .13) * (.8 + .4 * h11(j + s * 9.)), al = 1.;
-    else c *= mix(.35, 1., smoothstep(H - .03, H * .45, fy));  // the shelf above keeps the light off
+    if (fy > H - .028) c = vec3(.27, .20, .13) * (.8 + .4 * h11(j + s * 9.)), al = 1., dyed = false;
+    else {
+      float sh = mix(.35, 1., smoothstep(H - .03, H * .45, fy));
+      c *= sh;
+      post *= sh;
+    }  // the shelf above keeps the light off
   } else if (k < .80) {  // bags and hats on hooks
     vec2 q = p / vec2(.31, .43) + vec2(.5 * floor(p.y / .43), 0.), i = floor(q), f = fract(q) - vec2(.5, .40);
     float h = h21(i + s * 23.), d = length(max(abs(f + vec2(0., .02)) - vec2(.20, .13) - .05 * step(.5, h) * vec2(1., -.6), 0.)) - .12;
-    vec3 t = mix(pal(fract(h * 3.3), s), h < .5 ? vec3(.23, .11, .045) : vec3(.36, .29, .19), step(fract(h * 5.), .45));
-    if (d < 0.) c = t * (.50 + .65 * smoothstep(-.4, .3, f.y - f.x * .6)) * (1. - .45 * step(abs(f.y - .06), .012)) * (1. - .4 * smoothstep(-.05, .0, d)), al = 1.;
-    else if (abs(length((f - vec2(0., .22)) * vec2(1., .72)) - .15) < .020 && f.y > .14) c = t * .55, al = 1.;
+    pa = vec2(fract(h * 3.3), s), alt = h < .5 ? vec3(.23, .11, .045) : vec3(.36, .29, .19), by = step(fract(h * 5.), .45);
+    if (d < 0.) dyed = true, mul = 1., post = (.50 + .65 * smoothstep(-.4, .3, f.y - f.x * .6)) * (1. - .45 * step(abs(f.y - .06), .012)) * (1. - .4 * smoothstep(-.05, .0, d)), al = 1.;
+    else if (abs(length((f - vec2(0., .22)) * vec2(1., .72)) - .15) < .020 && f.y > .14) dyed = true, mul = 1., post = .55, al = 1.;
   } else if (k < .88) {  // three tiers of plants: pots in the shade of their leaves
     float H = .70, y = p.y / H, j = floor(y), fy = fract(y) * H, x = p.x / .27 + j * .5 + s * 7., i = floor(x), u = (fract(x) - .5) * .27, h = h21(vec2(i, j + s * 5.));
-    vec4 n = ns(p * 1.1 + s);
+    vec4 n = nsAt(p * 1.1 + s, WLOD(w, 1.1));
     c = vec3(.012, .017, .008) * (.6 + 1.6 * n.r);
     if (fy < .17 && abs(u) < mix(.062, .088, fy / .17)) c = (h < .55 ? vec3(.30, .12, .055) : h < .8 ? vec3(.035) : vec3(.42, .40, .36)) * (.55 + .7 * smoothstep(.09, -.05, u)) * (fy > .145 ? 1.25 : 1.), al = 1.;
     // three layers of leaves, small or broad after the kind of plant; the ones in front catch the light
@@ -205,11 +212,12 @@ vec4 wares(vec2 p, float k, float s, float w) {
     if (box2(u, vec2(hw, hh)) < 0.) c = h < .4 ? vec3(.20, .12, .05) : h < .7 ? vec3(.03) : vec3(.5, .47, .40), al = 1.;
     if (box2(u, vec2(hw, hh) - .022) < 0.) c = vec3(.50, .47, .40);
     if (box2(u, vec2(hw, hh) - .055) < 0.) {
-      vec4 n = ns(u * 1.9 + h * 9.);
+      vec4 n = nsAt(u * 1.9 + h * 9., WLOD(w, 1.9));
       float sky = smoothstep(-.02, .03, u.y + .08 * (n.r - .5));
       c = mix(mix(dye(h), vec3(.07, .11, .05), .4), mix(vec3(.50, .33, .16), vec3(.18, .30, .42), fract(h * 11.)), sky) * (.7 + .6 * n.g);
     }
   }
+  if (dyed) c = mix(pal(pa.x, pa.y) * mul + add, alt, by) * post;
   return vec4(mix(c, m, far), mix(al, .75, far));
 }
 // The keeper of a stall; q: metres from the middle of the feet, w: size of a pixel there. False where there is nobody. Painted on one plane, but
@@ -293,12 +301,126 @@ void main() {
   if (back) N = -N;
   vec3 a = vC.rgb, e = vec3(0.);
   vec2 E = vE.xy, fw = vec2(length(vec2(dFdx(vW.x), dFdy(vW.x))), length(vec2(dFdx(vW.y), dFdy(vW.y)))) + 1e-5;
+  vec3 dPx = dFdx(vP), dPy = dFdy(vP);
+  float dWx = dFdx(vW.x), dWy = dFdy(vW.x);
+  // one derivative within a branch and the compiler of Windows works out both sides of it, always: so they are all taken up here
+  vec4 dPw = vec4(dFdx(vW) * vec2(.3, .07), dFdy(vW) * vec2(.3, .07));
+  float lampA = ns(vP.xz * .035).g, lampB = ns(vP.xz * .045).g;
   float ro = .8, me = 0., f0 = .04, ao = 1., near = 1. - smoothstep(40., 160., d);
   vec2 side = abs(N.y) > .7 ? vP.xz : vec2(vP.x * -N.z + vP.z * N.x, vP.y);
   vec4 n = ns(side * .047 + vP.zx * .013), g = ns(side * .41);
   float under = 0.;  // light of the tubes below the roofs
   float worn = m == 20 ? .22 : 1.;
   if (m == 20) m = 1;
+#ifdef STALL  // 4: a stall one looks into; 18: a row of them from afar, flat. By itself, for the compiler of Windows: see js/lm/split.js
+  {
+    bool row = m == 18;
+    float bw = E.x, H = E.y, id = floor(vW.x / bw), x = vW.x - id * bw;
+    float s = row ? fract(h11(id * 2.71 + vC.a * 255. * 3.3 + 11.) + E.y * .37) : fract(h11(id * 1.37 + vC.a * 255. * 7.1 + 3.) + vE.w);
+    float w = max(fw.x, fw.y), late = max(uOpen, vD.a > .9 ? uLate * .8 : 0.), open = row ? 1. : step(h11(s * 91.7), late);
+    vec3 U = normalize(vec3(-N.z, 0., N.x) + vec3(1e-5, 0., 0.)), r = vec3(dot(-V, U), -V.y, max(dot(V, N), .03));
+    if (dot(dPx, U) * dWx + dot(dPy, U) * dWy < 0.) r.x = -r.x;
+    // first what is to be seen where, then the goods themselves: hung: those at the very front, wall: those behind (x, y, kind, seed)
+    vec4 hung = vec4(0.), wall = vec4(0.);
+    vec3 c = vec3(0.), h = vec3(x, vW.y, 0.);
+    float dim = 1., wide = w, dp = 1., front_ = 0., k18 = h11(s * 57.);
+    bool goods = false, hangs = false, bulb = false;
+    if (row) {
+      wall = vec4(vW, k18 < .3 ? .5 : .1, s);
+      goods = k18 < .5;
+      dim = .55;
+    } else if (open > .5) {
+      dp = 1.5 + .7 * h11(s * 23.);
+      float kind = h11(s * 17.3), tx = (r.x > 0. ? bw - x : x) / max(abs(r.x), 1e-3), tz = dp / r.z,
+            ty = (r.y > 0. ? H - vW.y : vW.y) / max(abs(r.y), 1e-3), t = min(tx, min(ty, tz));
+      vec3 h0 = vec3(x, vW.y, 0.);
+      h = h0 + r * t;
+      wide = w * 1.2;
+      if (t == tz) wall = vec4(h.xy, kind, s), goods = true;
+      else if (t == tx) wall = vec4(h.z + (r.x > 0. ? 5. : 9.), h.y, fract(kind + .37 * step(.5, h11(s * 31.))), fract(s * 3.3)), goods = true, dim = .9;
+      else c = r.y > 0. ? vec3(.16) : vec3(.20, .19, .18) * (.8 + .4 * nsAt(h.xz * .4, WLOD(w, .4)).r);
+      float fine = 1. - smoothstep(.06, .16, w);
+      // the keeper, behind a counter with heaps on it
+      float tb = .68 + .14 * h11(s * 3.), c0 = h11(s * 8.) < .5 ? .08 : bw * (.12 + .4 * h11(s * 5.)), c1 = min(bw - .08, c0 + bw * (.40 + .30 * h11(s * 6.))), tt;
+      vec3 k3;
+      tt = .95 / r.z;
+      if (h11(s * 61.) < .42 && tt < t && w < .12) {
+        vec2 q = h0.xy + r.xy * tt - vec2(mix(c0, c1, .3 + .4 * h11(s * 9.)), 0.);
+        if (keeper(q, h11(s * 71.), w * 1.4, k3)) c = k3 * 1.1, h = h0 + r * tt, t = tt, goods = false;
+      }
+      tt = (vW.y - tb) / max(-r.y, 1e-3);
+      vec2 ct = h0.xz + r.xz * tt;
+      if (r.y < 0. && vW.y > tb && tt < t && ct.y < .62 && ct.x > c0 && ct.x < c1) {
+        vec2 q = ct / vec2(.21, .155), i = floor(q), f = fract(q) - .5;
+        float hq = h21(i + s * 47.), ln = length(f * vec2(1., .9));
+        c = mix(vec3(.24, .20, .15), pal(fract(hq * 3.1), fract(s * 9.1)) * (1.15 - 1.4 * dot(f, f)) * (.75 + .5 * h21(floor(ct / .034) + hq)), mix(.7, step(ln, .44) * step(.08, hq), fine));
+        goods = false;
+        h = h0 + r * tt;
+      } else if (vW.y < tb && x > c0 && x < c1) {  // its front: a skirt of cloth, or shelves
+        front_ = 1.;
+        dim = .55 + .45 * smoothstep(0., .3, vW.y);
+        goods = h11(s * 12.) >= .55;
+        wall = vec4(vW.x, vW.y + .02, .5, fract(s * 9.1));
+        wide = w;
+        c = pal(h11(s * 15.), s) * .8 * (.62 + .30 * sin(vW.x * 41. + 2. * n.r) * fine + .3 * vW.y / tb) * dim;
+        h = vec3(x, vW.y, 0.);
+      }
+      // things hung at the very front, in the open part of the stall
+      bool tee = kind < .44;
+      float col = floor(vW.x / .56), hh = h21(vec2(col, 7. + s * 13.)), low = H - .24 - (tee ? .70 : hh < .35 ? .43 : .86), s5 = fract(s * 5.7);
+      if (h11(s * 19.) < .7 && hh < .62 && vW.y > low && vW.y < H - .22) {
+        hung = vec4(vW.x - (tee ? s5 * 1.68 : 0.), vW.y - H + .24 + (tee ? 2.044 : 2.15), tee ? .3 : .7, s5);
+        hangs = true;
+      }
+      bulb = t == tz;
+    }
+    // (one after the other, not two calls)
+    for (int i = hangs ? 0 : 1; i < 2; i++) {
+      if (i == 1 && !goods) break;
+      vec4 q = i == 0 ? hung : wall, g4 = wares(q.xy, q.z, q.w, i == 0 ? w : wide);
+      if (i == 1) c = g4.rgb * dim;
+      else if (g4.a > mix(.5, ign(), smoothstep(.05, .2, w))) { c = g4.rgb * .9; front_ = 1.; h = vec3(x, vW.y, 0.); break; }
+    }
+    if (row) {
+      vec3 c1 = mix(dye(h11(s * 7.)), vC.rgb, .45);
+      float edge = pulse(vW.x / bw, 0., .02, fw.x / bw);
+      a = k18 < .5 ? c : k18 < .62 ? mix(c1, vec3(.55), pulse(vW.x / .3, 0., .5, fw.x / .3) * .6) : k18 < .8 ? c1 * .7 : vC.rgb * .6;
+      a *= (.55 + .5 * n.r) * (1. - .5 * edge) * mix(1., .5, smoothstep(.9, 1.6, vW.y));
+      ro = .8;
+      ao = .3;
+    } else if (open > .5) {
+      float fine = 1. - smoothstep(.06, .16, w);
+      // two bulbs below the ceiling, more light on what is near them, dusk in the corners
+      vec3 l1 = h - vec3(bw * .28, H - .42, .75), l2 = h - vec3(bw * .74, H - .42, .75);
+      float L = .30 + 1.35 / (1. + 2.6 * dot(l1, l1)) + 1.35 / (1. + 2.6 * dot(l2, l2)), deep = clamp(h.z / dp, 0., 1.);
+      L *= mix(.55, 1., smoothstep(-.1, .9, h.y)) * (1. - .35 * smoothstep(.75, 1., deep) * smoothstep(.3, .0, min(h.x, bw - h.x)));
+      vec3 warm = mix(vec3(1., .72, .42), vec3(.94, 1., .96), step(.58, h11(s * 7.7)));
+      e = c * (uSkyCol * (.34 * (1. - .7 * deep) + .22 * front_) + warm * L * mix(1.45, 1.05, uNight));
+      if (min(length(l1.xy), length(l2.xy)) < .05 && bulb) e += warm * 1.5;
+      a = c * mix(.2, .8, front_);
+      ao = mix(.10, .50, front_);
+      // posts, and a strip of cloth or a board across the top
+      float edge = min(x, bw - x), val = H - .22 - .025 * abs(sin(vW.x * 19.)) * step(.5, h11(s * 14.));
+      if (edge < .055) { a = vC.rgb * (.55 + .5 * sin(edge / .055 * 3.1)); e *= .12; ao = .6; }
+      else if (vW.y > val) {
+        vec3 v1 = pal(h11(s * 16.), fract(s * 1.7)), v2 = vec3(.52, .50, .45);
+        a = h11(s * 14.) > .5 ? mix(v1, v2, step(.5, fract(vW.x / .24)) * fine + .5 * (1. - fine)) : vC.rgb * .9;
+        a *= .75 + .3 * n.r;
+        e = a * warm * .22;
+        ao = .5;
+      } else if (vW.y > val - .10) e *= .35 + .65 * (val - vW.y) / .10;  // its shadow
+    } else {  // roller shutter
+      float y = vW.y / .10, k2 = 1. - smoothstep(.2, .7, fw.y / .10);
+      a = mix(vec3(.30, .31, .32), h11(s * 5.) < .3 ? vec3(.10, .20, .30) : h11(s * 5.) < .5 ? vec3(.30, .28, .20) : vec3(.34), .6) * (.72 + .3 * textureGrad(tNoise, vec2(vW.x * .3, vW.y * .07) + s, dPw.xy, dPw.zw).r);
+      a *= 1. - .35 * k2 * pulse(y, 0., .28, fw.y / .10);
+      if (x < .08 || x > bw - .08) a *= .5;
+      ro = .5;
+      me = .3;
+      ao = .6;
+    }
+    under = row ? .55 : open > .5 ? .25 : .7;
+  }
+#else
   if (m == 1 || m == 2) {
     if (back) {  // seen from the alley: purlins, sheets, a clear sheet here and there, tubes along the ridge
       float cell = floor(vW.x / 1.9), clear = step(.90, h11(cell + E.y * 57.)) * (m == 2 ? 1. : .4), pu = pulse(vW.y / 1.05, 0., .07, fw.y / 1.05);
@@ -347,85 +469,6 @@ void main() {
     if (thru > 0. && uSunCol.g > .01) e += a * sqrt(a) * uSunCol * thru * .42 * shadow(vP - N * .3, -N);
     if (back) under = .8;
     e += a * uNight * uLate * vec3(1., .70, .42) * .62 * (back ? 1. : .8) * lane(vP);
-  } else if (m == 4) {
-    float bw = E.x, H = E.y, id = floor(vW.x / bw), x = vW.x - id * bw, s = fract(h11(id * 1.37 + vC.a * 255. * 7.1 + 3.) + vE.w);
-    float w = max(fw.x, fw.y), late = max(uOpen, vD.a > .9 ? uLate * .8 : 0.), open = step(h11(s * 91.7), late);
-    vec3 U = normalize(vec3(-N.z, 0., N.x) + vec3(1e-5, 0., 0.)), r = vec3(dot(-V, U), -V.y, max(dot(V, N), .03));
-    if (dot(dFdx(vP), U) * dFdx(vW.x) + dot(dFdy(vP), U) * dFdy(vW.x) < 0.) r.x = -r.x;
-    if (open > .5) {
-      float kind = h11(s * 17.3), dp = 1.5 + .7 * h11(s * 23.), tx = (r.x > 0. ? bw - x : x) / max(abs(r.x), 1e-3), tz = dp / r.z,
-            ty = (r.y > 0. ? H - vW.y : vW.y) / max(abs(r.y), 1e-3), t = min(tx, min(ty, tz));
-      vec3 h0 = vec3(x, vW.y, 0.), h = h0 + r * t, c;
-      if (t == tz) c = wares(h.xy, kind, s, w * 1.2).rgb;
-      else if (t == tx) c = wares(vec2(h.z + (r.x > 0. ? 5. : 9.), h.y), fract(kind + .37 * step(.5, h11(s * 31.))), fract(s * 3.3), w * 1.2).rgb * .9;
-      else c = r.y > 0. ? vec3(.16) : vec3(.20, .19, .18) * (.8 + .4 * ns(h.xz * .4).r);
-      float fine = 1. - smoothstep(.06, .16, w);
-      // the keeper, behind a counter with heaps on it
-      float tb = .68 + .14 * h11(s * 3.), c0 = h11(s * 8.) < .5 ? .08 : bw * (.12 + .4 * h11(s * 5.)), c1 = min(bw - .08, c0 + bw * (.40 + .30 * h11(s * 6.))), tt, front_ = 0.;
-      vec3 k3;
-      tt = .95 / r.z;
-      if (h11(s * 61.) < .42 && tt < t && w < .12) {
-        vec2 q = h0.xy + r.xy * tt - vec2(mix(c0, c1, .3 + .4 * h11(s * 9.)), 0.);
-        if (keeper(q, h11(s * 71.), w * 1.4, k3)) c = k3 * 1.1, h = h0 + r * tt, t = tt;
-      }
-      tt = (vW.y - tb) / max(-r.y, 1e-3);
-      vec2 ct = h0.xz + r.xz * tt;
-      if (r.y < 0. && vW.y > tb && tt < t && ct.y < .62 && ct.x > c0 && ct.x < c1) {
-        vec2 q = ct / vec2(.21, .155), i = floor(q), f = fract(q) - .5;
-        float hq = h21(i + s * 47.), ln = length(f * vec2(1., .9));
-        c = mix(vec3(.24, .20, .15), pal(fract(hq * 3.1), fract(s * 9.1)) * (1.15 - 1.4 * dot(f, f)) * (.75 + .5 * h21(floor(ct / .034) + hq)), mix(.7, step(ln, .44) * step(.08, hq), fine));
-        h = h0 + r * tt;
-      } else if (vW.y < tb && x > c0 && x < c1) {  // its front: a skirt of cloth, or shelves
-        front_ = 1.;
-        c = h11(s * 12.) < .55 ? pal(h11(s * 15.), s) * .8 * (.62 + .30 * sin(vW.x * 41. + 2. * n.r) * fine + .3 * vW.y / tb) : wares(vec2(vW.x, vW.y + .02), .5, fract(s * 9.1), w).rgb;
-        c *= .55 + .45 * smoothstep(0., .3, vW.y);
-        h = vec3(x, vW.y, 0.);
-      }
-      // things hung at the very front, in the open part of the stall
-      bool tee = kind < .44;
-      float col = floor(vW.x / .56), hh = h21(vec2(col, 7. + s * 13.)), low = H - .24 - (tee ? .70 : hh < .35 ? .43 : .86), s5 = fract(s * 5.7);
-      if (h11(s * 19.) < .7 && hh < .62 && vW.y > low && vW.y < H - .22) {
-        vec4 g4 = wares(vec2(vW.x - (tee ? s5 * 1.68 : 0.), vW.y - H + .24 + (tee ? 2.044 : 2.15)), tee ? .3 : .7, s5, w);
-        if (g4.a > mix(.5, ign(), smoothstep(.05, .2, w))) c = g4.rgb * .9, front_ = 1., h = vec3(x, vW.y, 0.);
-      }
-      // two bulbs below the ceiling, more light on what is near them, dusk in the corners
-      vec3 l1 = h - vec3(bw * .28, H - .42, .75), l2 = h - vec3(bw * .74, H - .42, .75);
-      float L = .30 + 1.35 / (1. + 2.6 * dot(l1, l1)) + 1.35 / (1. + 2.6 * dot(l2, l2)), deep = clamp(h.z / dp, 0., 1.);
-      L *= mix(.55, 1., smoothstep(-.1, .9, h.y)) * (1. - .35 * smoothstep(.75, 1., deep) * smoothstep(.3, .0, min(h.x, bw - h.x)));
-      vec3 warm = mix(vec3(1., .72, .42), vec3(.94, 1., .96), step(.58, h11(s * 7.7)));
-      e = c * (uSkyCol * (.34 * (1. - .7 * deep) + .22 * front_) + warm * L * mix(1.45, 1.05, uNight));
-      if (min(length(l1.xy), length(l2.xy)) < .05 && t == tz) e += warm * 1.5;
-      a = c * mix(.2, .8, front_);
-      ao = mix(.10, .50, front_);
-      // posts, and a strip of cloth or a board across the top
-      float edge = min(x, bw - x), val = H - .22 - .025 * abs(sin(vW.x * 19.)) * step(.5, h11(s * 14.));
-      if (edge < .055) { a = vC.rgb * (.55 + .5 * sin(edge / .055 * 3.1)); e *= .12; ao = .6; }
-      else if (vW.y > val) {
-        vec3 v1 = pal(h11(s * 16.), fract(s * 1.7)), v2 = vec3(.52, .50, .45);
-        a = h11(s * 14.) > .5 ? mix(v1, v2, step(.5, fract(vW.x / .24)) * fine + .5 * (1. - fine)) : vC.rgb * .9;
-        a *= .75 + .3 * n.r;
-        e = a * warm * .22;
-        ao = .5;
-      } else if (vW.y > val - .10) e *= .35 + .65 * (val - vW.y) / .10;  // its shadow
-    } else {  // roller shutter
-      float y = vW.y / .10, k2 = 1. - smoothstep(.2, .7, fw.y / .10);
-      a = mix(vec3(.30, .31, .32), h11(s * 5.) < .3 ? vec3(.10, .20, .30) : h11(s * 5.) < .5 ? vec3(.30, .28, .20) : vec3(.34), .6) * (.72 + .3 * ns(vec2(vW.x * .3, vW.y * .07) + s).r);
-      a *= 1. - .35 * k2 * pulse(y, 0., .28, fw.y / .10);
-      if (x < .08 || x > bw - .08) a *= .5;
-      ro = .5;
-      me = .3;
-      ao = .6;
-    }
-    under = open > .5 ? .25 : .7;
-  } else if (m == 18) {
-    float bw = E.x, id = floor(vW.x / bw), x = vW.x - id * bw, s = fract(h11(id * 2.71 + vC.a * 255. * 3.3 + 11.) + E.y * .37), k = h11(s * 57.), w = max(fw.x, fw.y);
-    vec3 g1 = wares(vW, k < .3 ? .5 : .1, s, w).rgb * .55, c1 = mix(dye(h11(s * 7.)), vC.rgb, .45);
-    float edge = pulse(vW.x / bw, 0., .02, fw.x / bw);
-    a = k < .5 ? g1 : k < .62 ? mix(c1, vec3(.55), pulse(vW.x / .3, 0., .5, fw.x / .3) * .6) : k < .8 ? c1 * .7 : vC.rgb * .6;
-    a *= (.55 + .5 * n.r) * (1. - .5 * edge) * mix(1., .5, smoothstep(.9, 1.6, vW.y));
-    ro = .8;
-    ao = .3;
-    under = .55;
   } else if (m == 19) {
     vec2 q = vW / 10.5, i = floor(q), f = fract(q) - .5 - (h22(i) - .5) * .3;
     float l = length(f * (1. + .5 * (ns(vP.xz * .11).rg - .5))) * 10.5, z = ns(vP.xz * .035).r, h = h21(i);
@@ -571,13 +614,14 @@ void main() {
     ro = .82;
     under = .3;
   }
+#endif
   vec3 c = lit(a, N, vP, ro, me, f0, ao) + e;
   // tubes under the roofs by day, lamps along the lane after dark
   if (under > 0.) {
     float day = (1. - uNight) * uOpen, nt = uNight * uLate, ln = nt > .001 ? lane(vP) : 0.;
-    float sp = .55 + .9 * ns(vP.xz * .035).g, low = exp(-max(vP.y - 4., 0.) * .8);
+    float sp = .55 + .9 * lampA, low = exp(-max(vP.y - 4., 0.) * .8);
     c += a * under * low * (day * vec3(1., .92, .78) * .85 * sp + nt * vec3(1., .72, .44) * 1.5 * ln * sp + uNight * vec3(.8, .95, 1.) * .05 * uOpen);
-  } else if (m != 1 && m != 2 && uNight * uLate > .001) c += a * uNight * uLate * vec3(1., .72, .44) * 1.1 * lane(vP) * (.55 + .9 * ns(vP.xz * .045).g);
+  } else if (m != 1 && m != 2 && uNight * uLate > .001) c += a * uNight * uLate * vec3(1., .72, .44) * 1.1 * lane(vP) * (.55 + .9 * lampB);
   gl_FragColor = vec4(c, 1.);
 }
 `;
@@ -585,8 +629,8 @@ const HOUR = 'uniform float uHr;\nfloat uHour() { return uHr; }\n';
 export const uHr = v(10.5);
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 // band: [solid to, gone at, first seen at, solid from] in metres from the eye; zeros switch an end off
-export function paint({ inst = false, walk = false, band = [0, 0, 0, 0] } = {}) {
-  const o = { side: 2, defines: { ...(inst && { INST: 1 }), ...(walk && { WALK: 1 }) } },
+export function paint({ inst = false, walk = false, stall = false, band = [0, 0, 0, 0] } = {}) {
+  const o = { side: 2, defines: { ...(inst && { INST: 1 }), ...(walk && { WALK: 1 }), ...(stall && { STALL: 1 }) } },
     u = { ...uni, uHr, uBand: v(new THREE.Vector4(...band)) };
   const pre = 'uniform float uTime;\n';
   return [mat(pre + VS, COMMON + HOUR + FS, u, o), mat(pre + VS, DEPTH, u, o)];
