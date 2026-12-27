@@ -71,6 +71,10 @@ const home = (q, r, h, close) => {
 const ROUND = [[0, 0], [-4, -4], [4, 4], [4, -4], [-4, 4]]; // prettier-ignore
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 // bare: the teak has shed its leaves
+// The sandstone tables between Phitsanulok and Loei (Phu Kradueng, Phu Luang, Phu Hin Rong Kla): on their flat tops pines stand wide apart over
+// grass. Not so on the granite of the north, where the high woods are evergreen. The same in js/shade/land-forest.js
+const table = (E, N, y = E > 55000 && N > 200000 && N < 480000 ? H.sample(E, N, 2) : 0) =>
+  y > 950 && E > 55000 && N > 200000 && N < 480000 ? smooth(950, 1100, y) * (1 - smooth(0.3, 0.6, H.slope(E, N))) : 0;
 export async function woods({ a, b, thin = 1, bare = false }) {
   const E0 = H.WEST + a * CELL,
     N0 = H.SOUTH + b * CELL;
@@ -180,7 +184,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
         // saplings and bushes between the trunks, in the open spots more than in the dark
-        const low = hash(i, j, 133) + (north > 0.5 && H.sample(E, N, 2) > 1000 && H.slope(E, N) < 0.4 ? 0.42 : 0); // few on the high tops, that is grass
+        const low = hash(i, j, 133) + 0.42 * table(E, N); // few on the high tops, that is grass
         if (low < 0.34 + 0.24 * smooth(-0.3, 0.4, noise(E / 31, N / 31, 134)) && !about(E, N, 22, YARD))
           put(
             E + 2.1,
@@ -205,9 +209,8 @@ export async function woods({ a, b, thin = 1, bare = false }) {
           if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
         } else if (r < 0.92 - 0.35 * smooth(0.2, 0.8, noise(E / 60, N / 60, 107))) {
           const y = north > 0.5 ? H.sample(E, N, 2) : 0,
-            // on the high flat tops (Phu Kradueng) the pines stand wide apart over grass
-            mesa = smooth(950, 1100, y) * (y > 950 ? 1 - smooth(0.3, 0.6, H.slope(E, N)) : 0),
-            pines = y > 850 && noise(E / 420, N / 420, 117) > 0.45 - (y - 850) / 900 - 1.2 * mesa,
+            mesa = table(E, N, y),
+            pines = y > 850 && y < 1650 + 200 * r2 && noise(E / 420, N / 420, 117) > 0.45 - (y - 850) / 900 - 1.2 * mesa,
             wet = Math.max(south, smooth(700, 1100, y)),
             list = pines ? HIGH : wet > 0.5 ? EVERGREEN : isan > 0.5 ? DRY : noise(E / 330, N / 330, 118) > 0.22 ? TEAK : MIXED,
             giant = !pines && q > 0.965 - 0.02 * south,
