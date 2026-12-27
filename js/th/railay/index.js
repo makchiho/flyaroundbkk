@@ -199,7 +199,7 @@ export function* build(P) {
       [-22, west(-22, -200), -200],
       [-90, west(-90, -320), -320],
     ],
-    { width: 7, perMetre: 0.06 },
+    { width: 7, perMetre: 0.06, who: 'beach' },
   );
   P.walk(
     [
@@ -208,7 +208,7 @@ export function* build(P) {
       [180, south(180, 560), 560],
       [232, south(232, 600), 600],
     ],
-    { width: 6, perMetre: 0.07 },
+    { width: 6, perMetre: 0.07, who: 'beach' },
   );
   P.walk(STREET, { width: 3, perMetre: 0.1 });
   P.walk(DOWN, { width: 2, perMetre: 0.06 });

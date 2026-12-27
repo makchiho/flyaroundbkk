@@ -62,6 +62,12 @@ export function train(line, no, way) {
       if (!stands(w.v)) return null;
       return line.stations.find((q) => abs(q.s - w.s) < 170) ?? null;
     },
+    /** of a train whose doors slide: on which side of this car they are open now, +1 right, -1 left, 0 all shut */
+    open(p, w, t) {
+      const q = this.here(w),
+        r = q && line.stay(no, way, t);
+      return !r || r[0] < 1.6 || r[1] < 3 ? 0 : line.doors(q, way) * (p.turned ? -1 : 1);
+    },
     ahead: (t) => line.ahead(no, way, t),
     // the one that comes to that station next, of the same line and way
     next: (q, t) => line.arrivals(q, t, 4).filter((a) => a.way === way).map((a) => ({ in: a.in, trip: () => train(line, a.no, a.way) })), // prettier-ignore
@@ -257,6 +263,9 @@ function walk(dt) {
   const v = (play.input.run ? 2.6 : 1.35) * min(1, hypot(r, f));
   me.step += v * dt;
   me.speed = v;
+  // the doors shut: whoever stands in them steps back in
+  if (part().model.slides && abs(me.z) > SHUT && me.z * me.trip.open(part(), now, hold()) <= 0)
+    me.z -= Math.sign(me.z) * min(dt * 1.5, abs(me.z) - SHUT + 0.01);
   if (!v) return;
   const l = hypot(r, f),
     yaw = view.yaw,
@@ -268,7 +277,12 @@ function walk(dt) {
     dx = (wx * c - wz * s) * v * dt,
     dz = (wx * s + wz * c) * v * dt,
     p = part(),
-    ok = (x, z) => floorAt(p, x, z) !== null;
+    slides = p.model.slides,
+    open = slides ? me.trip.open(p, now, hold()) : 0,
+    // into the doorway only where the door is open
+    ok = (x, z) => floorAt(p, x, z) !== null && !(slides && abs(z) > SHUT && z * open <= 0 && abs(z) > abs(me.z));
+  // through an open door one simply walks out
+  if (open && me.z * open > 1.3 && dz * open > abs(dx)) return leave();
   if (ok(me.x + dx, me.z + dz)) ((me.x += dx), (me.z += dz));
   else if (abs(dx) > 1e-5 && ok(me.x + dx, me.z)) me.x += dx;
   else if (abs(dz) > 1e-5 && ok(me.x, me.z + dz)) me.z += dz;
@@ -277,12 +291,16 @@ function walk(dt) {
     const z = me.z - Math.sign(me.z) * min(abs(me.z), v * dt);
     if (ok(me.x, z)) me.z = z;
   }
+  // round the posts
+  for (const x of p.model.posts ?? [])
+    if (hypot(me.x - x, me.z) < 0.27) me.z = Math.sign(me.z || r || 1) * Math.sqrt(0.0729 - (me.x - x) ** 2);
   through(me.x, me.z);
 }
+const SHUT = 0.95; // so far from the middle one stands clear of the doors
 
 // ---- getting on and off ----
-const doorsOf = (p) =>
-  p.model.doors ? p.model.doors.flatMap((x) => [[x, 1.2], [x, -1.2]]) : p.model.door ? [[p.model.door[0], p.model.door[1]], [p.model.door[0], -p.model.door[1]]] : []; // prettier-ignore
+const doorsOf = (p, open = 0) =>
+  p.model.slides ? (open ? p.model.doors.map((x) => [x, 1.2 * open]) : []) : p.model.doors ? p.model.doors.flatMap((x) => [[x, 1.2], [x, -1.2]]) : p.model.door ? [[p.model.door[0], p.model.door[1]], [p.model.door[0], -p.model.door[1]]] : []; // prettier-ignore
 /** the door of something standing within reach: { trip, part, x, z, d } */
 export function doorNear(x, y, z, reach, t) {
   let best = null;
@@ -303,7 +321,7 @@ export function doorNear(x, y, z, reach, t) {
         if (d < reach + 1.2 && y > at.h - 1 && y < at.h + 4 && (!best || d < best.d)) best = { trip, part: i, x: p.model.door[0], z: Math.sign(v) * p.model.door[1], d }; // prettier-ignore
         return;
       }
-      for (const [u, v] of doorsOf(p)) {
+      for (const [u, v] of doorsOf(p, trip.open?.(p, w, t))) {
         const q = world(u, p.model.floor, v * 1.25),
           d = hypot(q[0] - x, q[2] - z);
         if (d < reach + 0.4 && abs(q[1] - y) < 2.6 && (!best || d < best.d)) best = { trip, part: i, x: u, z: v, d }; // prettier-ignore
@@ -333,10 +351,11 @@ function outOf() {
       z = -N - O.z;
     return { x, z, y: solid.ground(x, z, level(E, N) + 2.5).y, yaw: view.yaw };
   }
-  const doors = doorsOf(p).sort((a, b) => hypot(a[0] - me.x, a[1] - me.z) - hypot(b[0] - me.x, b[1] - me.z)),
+  const open = me.trip.open?.(p, now, hold()) || 0,
+    doors = doorsOf(p, open || 1).sort((a, b) => hypot(a[0] - me.x, a[1] - me.z) - hypot(b[0] - me.x, b[1] - me.z)),
     x = doors.length ? doors[0][0] : me.x,
     // where one looks, if there is a platform there; else the other side
-    sides = me.z < 0 ? [-1, 1] : [1, -1];
+    sides = p.model.slides && open ? [open] : me.z < 0 ? [-1, 1] : [1, -1];
   let best = null;
   for (const s of sides) {
     const q = world(x, p.model.floor, s * 2.35),
@@ -458,6 +477,16 @@ export function put(q) {
     const l = q.line,
       p = [0, 0, 0, 0, 0];
     l.course.at(q.s, p);
+    if (l.rails) {
+      const m = l.doors(q, 1),
+        [o, h] = l.track(q.s, 1),
+        off = o - m * 3.1;
+      ((E = p[0] - p[3] * off), (N = p[1] + p[2] * off), (yaw = Math.atan2(-p[3] * m, p[2] * m)), (y = h + 1.1));
+      const x = E - O.x,
+        z = -N - O.z;
+      Object.assign(play.me, { x, z });
+      return play.enter('foot', { x, z, yaw, y });
+    }
     // the house stands to the right of the line when side is -1
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);
@@ -518,8 +547,10 @@ play.mode_('aboard', {
         me.want = null;
       }
     }
-    if (!me.seat) walk(dt);
-    else if (T.kind !== 'road' && hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
+    if (!me.seat) {
+      walk(dt);
+      if (play.mode !== 'aboard') return; // out by the open door
+    } else if (T.kind !== 'road' && hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
     me.sat = (me.sat ?? 0) + dt;
     T.place(me.part, now, at);
     // two sat down on one seat at the same moment: one of them moves up
@@ -622,7 +653,9 @@ function offer() {
   if (T.kind === 'plane' && h) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
   if (T.kind === 'plane' && me.seat) return null; // nothing in the picture; whoever wants to walk about just walks
   if (h || (T.kind === 'train' && stands(now.v))) {
-    const near = me.seat ? null : doorsOf(p).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
+    const near = me.seat
+      ? null
+      : doorsOf(p, T.open?.(p, now, hold())).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
     if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
   }
   // on the street it stops where one likes

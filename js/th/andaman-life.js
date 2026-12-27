@@ -232,7 +232,7 @@ function wake(g) {
 export function bathers(P, f, x, z, n, r) {
   for (let i = 0; i < n; i += 2) {
     const a = i * 2.4 + x, d = r * Math.sqrt((i + 1) / n), X = x + cos(a) * d, Z = z + sin(a) * d, y = f(X, Z); // prettier-ignore
-    if (y > 0.2) P.crowd(X, Z, min(2, n - i), 0.9, { y });
+    if (y > 0.2) P.crowd(X, Z, min(2, n - i), 0.9, { y, who: 'beach' });
   }
 }
 /** Paddlers: pts a closed way over the water */

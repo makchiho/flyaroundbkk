@@ -22,6 +22,8 @@ attribute vec3 iP;  // the square: west and south edge in the scene, side
 uniform vec4 uRing; // distances: nothing, all there, still all there, nothing
 uniform vec4 uHill; // metres between hills, blades in one, how much wider they are than real, metres to a dot of the picture at 1 m
 uniform vec2 uCorner;
+uniform sampler2D tFloor;
+uniform vec3 uFloor;  // its west and south edge, 1 / its side; 0: no floor about
 uniform vec3 uEarth;
 varying vec3 vP, vN, vC;
 varying vec4 vB;    // up the blade, shade from the neighbours, light that comes through, shine
@@ -122,6 +124,9 @@ void main() {
   vec2 q0 = iP.xy - uCorner, s = mod(floor(q0 / iP.z + .5), 9600. / iP.z);  // the same number again when uCorner jumps
   float r1 = hash(s * 7.31 + aH.xy * 91.7), r2 = hash(s * 3.17 + aH.yx * 57.3 + 9.), r3 = fract(r1 * 57. + aH.z), r4 = fract(r2 * 43. + aH.w);
   vec2 l = vec2(aH.x * iP.z + (r1 - .5) * uHill.x * .95, -aH.y * iP.z + (r2 - .5) * uHill.x * .95), p = iP.xy + l, q = q0 + l;
+  // nothing grows on the floors of a place made by hand (js/land/floors.js)
+  vec2 fl = vec2(p.x - uFloor.x, uFloor.y - p.y) * uFloor.z;
+  if (uFloor.z > 0. && min(min(fl.x, fl.y), 1. - max(fl.x, fl.y)) > 0. && textureLod(tFloor, fl, 0.).r > .5) return;
   float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));
   // hills come and go one after the other
   float show = min(smoothstep(uRing.x, uRing.y, d + (r3 - .5) * (uRing.y - uRing.x)), 1. - smoothstep(uRing.z, uRing.w, d + (r3 - .5) * (uRing.w - uRing.z) * .6));

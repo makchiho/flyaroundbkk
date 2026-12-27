@@ -21,6 +21,7 @@ import * as brink from './brink.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
+import { land } from '../land/index.js';
 import { old } from '../border.js';
 import { cover, covered } from '../clouds.js';
 import { rushing } from '../sector.js';
@@ -229,7 +230,9 @@ play.mode_('foot', {
       }
       const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
-      if ((come && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
+      // the woods round the spot too, but nobody waits longer than 8 seconds for a tree
+      const grown = waiting.since > 8 || land.planted(waiting.x, waiting.z);
+      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);
@@ -314,6 +317,7 @@ play.mode_('foot', {
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
