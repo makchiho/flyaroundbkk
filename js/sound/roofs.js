@@ -96,10 +96,13 @@ export function rainOn(
     'rain.roof': many * is('tin') * (1 + 0.5 * hall),
     'rain.plink': few * is('tin') + 0.12 * after * is('tin'),
     'rain.tile': (many + 0.6 * few) * is('tile'),
+    // (a shop with a storey above it is open towards the street, and the water comes down right before its front)
     // a street of iron roofs is heard from the street, and through the open front of a house
     'rain.roofs': rain ** 0.8 * tin * (1 - 0.65 * under) * (1 - 0.8 * car),
     'rain.eaves':
-      (rain ** 0.7 + 0.3 * after) * (under * (floors > 1 ? 0.4 : 0.8) + 0.4 * (1 - under) * max(tin, tile)) * (1 - car),
+      (rain ** 0.7 + 0.3 * after) *
+      (under * (floors > 1 ? 0.4 : floors ? 1.5 : 0.8) + 0.4 * (1 - under) * max(tin, tile)) *
+      (1 - car),
     'rain.cloth': max(umbrella, cloth) * (many + 0.75 * few) * (1 - under),
     'rain.car': car * (many + 0.7 * few) * (1 + 0.6 * ss(5, 28, speed)) * (1 - under),
   };

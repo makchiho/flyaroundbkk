@@ -371,9 +371,15 @@ function glance(e, up) {
     walls.fill(Infinity);
   }
 }
-// 0..1 how closed the room is one stands in: a ceiling, and walls on nearly all sides. An open door is one side
+// 0..1 how closed the room is one stands in: a ceiling, and walls on nearly all sides. An open door is one side; what stands across the
+// street from the open front of a shop is no wall of it
 let shut = 0;
-const shutIn = () => (roof < 40 ? ss(0.55, 0.95, walls.filter((d) => d < 45).length / walls.length) : 0);
+// (houses with rooms have no solid roof, but the map knows that they are above)
+const ceiling = () => (cover.house ? min(roof, 3) : roof),
+  shutIn = () => {
+    const far = ceiling() < 8 ? 9 : 45;
+    return ceiling() < 40 ? ss(0.55, 0.95, walls.filter((d) => d < far).length / walls.length) : 0;
+  };
 function around(e, up) {
   const near = {};
   let all = 0,
@@ -505,7 +511,7 @@ function others(ear) {
     import('../th/roadside/index.js').then((m) => (roadside = m));
   }
   lid = carriage();
-  if (world?.rain > 0 || mods?.weather?.now?.rain > 0) above(ear);
+  above(ear);
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
@@ -575,6 +581,7 @@ function ofStations(ear) {
 function above(ear) {
   const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
   Object.assign(cover, roofsAt(near, ...toCountry(ear.x, ear.z), ear.y, E.S));
+  cover.house = !!cover.over;
   madeRoofs(cover, [...ofPlaces(ear), ...ofStations(ear)]);
   // (a ray upwards would not do: houses with rooms have no solid roof.) A roof that belongs to no house of the map: a bridge, a station, a hall made by hand
   if (roof < 16) cover.over ??= 'slab';
@@ -730,7 +737,7 @@ export function update(dt, eye) {
   calls(ear);
   struck(ear, under);
   surf(ear);
-  shut += (shutIn() - shut) * (1 - Math.exp(-dt * 2)); // a step or two, not a switch
+  shut += (shutIn() - shut) * (1 - Math.exp(-passed * 1.5)); // a step or two, not a switch
   desk.walled(under ? 0 : shut);
   desk.cover(max(closed, lid), under);
   desk.mix();
@@ -750,7 +757,7 @@ function survey(now, up, under) {
     town = max(near.town || 0, ss(8, 90, R.n)),
     // the map calls the parks of Bangkok town, and their trees are of another make than those that are counted
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
-    room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
+    room = surroundings({ walls, roof: ceiling(), forest: near.forest || 0, relief, above: up, town });
   world = {
     shut,
     near,

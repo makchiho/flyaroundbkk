@@ -5,14 +5,14 @@
 // back when the ear has got used to the first; from then on the walk goes on by itself, two seconds later.
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)),
   { get, play, camera, sound, frame, L } = window;
-// The same for a shop in the street: the nearest house whose front lets somebody in. Out, in, out.
+// The same for a shop in the street. Whoever minds an open shop stands a step inside its door and looks out: that is how one is found
 export async function shop({ rain = 'storm' } = {}) {
   const { mods } = await get('js/mods.js'),
     { land } = await get('js/land/index.js'),
-    S = 1250,
-    list = [],
+    { folk } = await get('js/th/folk/index.js'),
+    shops = new Map(),
     log = [],
-    [E0, N0] = frame.toCountry(play.me.x, play.me.z),
+    was = folk.put,
     stand = async (x, z) => {
       for (let k = 0; k < 2; k++) {
         play.enter('map');
@@ -30,42 +30,34 @@ export async function shop({ rain = 'storm' } = {}) {
       L.hands('');
       return Math.hypot(x - play.me.x, z - play.me.z);
     };
-  await wait(15);
-  for (const { west, north, D } of sound.probe.houses.values())
-    for (let i = 0; i < D.a.length; i += 4) {
-      const [x, z] = frame.toScene(west + (D.a[i] / 65535) * S, (D.a[i + 1] / 65535) * S - north - S),
-        yaw = (D.b[i] / 65535) * Math.PI,
-        d = Math.hypot(x - play.me.x, z - play.me.z);
-      if (d < 120) list.push({ d, x, z, yaw, l: D.a[i + 2] / 50, w: D.a[i + 3] / 50 });
-    }
-  list.sort((a, b) => a.d - b.d);
+  folk.put = (o) => (/^shop /.test(o.id) && shops.set(o.id, o), was.call(folk, o));
   let door = null;
-  const near = [];
-  search: for (const h of list.slice(0, 40)) {
-    await stand(h.x, h.z);
-    await wait(2); // the rooms of the houses are built when one is there
-    for (const [ux, uz, half, wide] of [
-      [Math.cos(h.yaw), -Math.sin(h.yaw), h.l / 2, h.w],
-      [Math.sin(h.yaw), Math.cos(h.yaw), h.w / 2, h.l],
-    ])
-      for (const s of [1, -1])
-        for (const side of wide > 6 ? [0, 0.25, -0.25] : [0]) {
-          const at = (m) => [h.x + s * ux * (half + m) - uz * side * wide, h.z + s * uz * (half + m) + ux * side * wide];
-          await stand(...at(2.5));
-          const out = Math.hypot(play.me.x - at(2.5)[0], play.me.z - at(2.5)[1]);
-          if (out > 0.8) continue;
-          const left = await walk(...at(-2), 2.5);
-          near.push(left.toFixed(1));
-          if (left < 0.6) {
-            door = at;
-            log.push('house ' + h.d.toFixed(0) + ' m away');
-            break search;
-          }
-        }
+  const tried = new Set();
+  for (let round = 0; round < 12 && !door; round++) {
+    await wait(5);
+    const h = [...shops.values()].find((q) => !tried.has(q.id));
+    if (!h) {
+      // nobody about: a little further on
+      await stand(play.me.x + 25, play.me.z + (round % 2 ? 12 : -12));
+      continue;
+    }
+    tried.add(h.id);
+    const [x, z] = frame.toScene(h.E, h.N),
+      [ux, uz] = [Math.sin(h.yaw), -Math.cos(h.yaw)];
+    for (const side of [0, 0.8, -0.8]) {
+      const at = (m) => [x + ux * m - uz * side, z + uz * m + ux * side]; // m metres before the one who minds it
+      await stand(...at(4));
+      if ((await walk(...at(-0.9), 4)) < 0.6) {
+        door = at;
+        break;
+      }
+      log.push(`${h.id} ${side}: ${Math.hypot(play.me.x - at(-0.9)[0], play.me.z - at(-0.9)[1]).toFixed(1)}`);
+    }
   }
-  if (!door) return ['no shop lets anybody in, of ' + list.length, near.join(' ')];
+  folk.put = was;
+  if (!door) return ['no shop lets anybody in', shops.size, ...log];
   mods.weather.set(rain, 0);
-  await stand(...door(2.5));
+  await stand(...door(4));
   await wait(14);
   const say = (n) => {
     const w = sound.probe.world;
@@ -74,10 +66,10 @@ export async function shop({ rain = 'storm' } = {}) {
   (async () => {
     await wait(9);
     say('street');
-    log.push((await walk(...door(-2), 6)).toFixed(1) + ' m off');
+    log.push((await walk(...door(-0.9), 6)).toFixed(1) + ' m off');
     await wait(9);
     say('shop');
-    await walk(...door(2.5), 6);
+    await walk(...door(4), 6);
     await wait(5);
     say('street');
   })();

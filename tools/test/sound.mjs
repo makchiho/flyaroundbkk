@@ -222,6 +222,8 @@ assert(whole.length > 18 && whole.length < 26);
             );
           }
   assert.equal(roofsOf({ rank: 3, m: 1, plain: true }).length, 0);
+  // a shop with an open front is a room, not a hall
+  assert.equal(surroundings({ walls: [2, 2, 4, 3, 2, 30, 25, 28], roof: 3 }), 'room');
   // a closed hall is a hall however high it is, a square under a high bridge is not
   assert.equal(surroundings({ walls: [20, 20, 30, 20, 20, 30, 20, 20], roof: 25 }), 'hall');
   assert.notEqual(surroundings({ walls: [20, 20, Infinity, Infinity, 20, Infinity, 20, 20], roof: 25 }), 'hall');
