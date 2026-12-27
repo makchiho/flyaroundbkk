@@ -842,7 +842,7 @@ function survey(now, up, under) {
     up,
     high: land.at(ear.x, ear.z),
     sea,
-    still,
+    still: afloat() ? 5 : still,
     stream: stream < 1e8 ? stream : undefined,
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
@@ -1032,10 +1032,13 @@ const words = new Map(),
     if (n === undefined) words.set(s, (n = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 99991));
     return n;
   };
+/** water on all sides within 150 m: a village on stilts, a boat, the end of a long pier */
+const afloat = () => !!shore && (world?.near?.water ?? 0) > 0.85;
 // Each wave where the sand is nearest, one after the other, as slowly as the wind lets them. A beach is a line, not a point: twice as far away
 // it is only 3 dB softer, and a wave does not break everywhere at once.
 function surf(ear) {
   if (!shore || !world || world.up > 120) return;
+  if (afloat()) return; // nothing to break on: it laps under the boards
   // the south-west monsoon throws itself on the Andaman side from May to October
   const swell =
       world.wind +
