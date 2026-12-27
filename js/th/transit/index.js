@@ -645,7 +645,7 @@ export async function init() {
         play,
         solid,
         transit,
-        list: () => home() && city.list(),
+        list: () => (home() ? city.list() : null),
         O,
         emit,
         poolFor,
@@ -681,6 +681,18 @@ let turnOf = 0,
   held = null;
 /** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
 export const hold = (anew) => (held = (anew ? null : held) ?? transit.time());
+// One part that fails must not stop the trains, buses and boats of the whole country with it: it is told once, and left out when it goes on failing
+const faults = new Map(); // part -> how often
+function safely(f, ...a) {
+  const n = faults.get(f) ?? 0;
+  if (n > 20) return;
+  try {
+    f(...a);
+  } catch (e) {
+    faults.set(f, n + 1);
+    if (!n) tell(e);
+  }
+}
 export function update(dt, eye) {
   if (!transit.ready) return;
   const t = held ?? transit.time(),
@@ -693,7 +705,7 @@ export function update(dt, eye) {
     crossing.mind(eye);
   }
   held = null;
-  for (const f of parts) f(dt, eye, t);
+  for (const f of parts) safely(f, dt, eye, t);
   begin(eye);
   trains(eye, t);
   crossing.draw(eye, t);
@@ -701,7 +713,7 @@ export function update(dt, eye) {
   dawn.draw(eye, t, poolFor);
   lamps.update(eye);
   noise.update(eye, t);
-  for (const f of actors) f(eye, t);
+  for (const f of actors) safely(f, eye, t);
   transit.stat.boats = afloat.update(eye, t);
   transit.stat.planes = aloft.update(eye, t);
   shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);
