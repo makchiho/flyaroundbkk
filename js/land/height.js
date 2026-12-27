@@ -30,6 +30,17 @@ const RIVER = -1.6; // the water in Bangkok: WL of engine.js
 const tiles = new Map(), // 'A_B' -> tile, or a promise of it
   lru = [];
 export const keep = { most: 7 }; // how many tiles to hold on to
+const wanted = new Map(); // name -> when it was last asked for
+/** Lets go of the tiles that nobody has asked for in that time (ms), 14 MB each. Only for workers, that ask before every piece of work: need() */
+export function tidy(idle) {
+  for (const k of [...lru])
+    if (Date.now() - wanted.get(k) > idle) {
+      lru.splice(lru.indexOf(k), 1);
+      if (near === tiles.get(k)) near = null;
+      tiles.delete(k);
+      wanted.delete(k);
+    }
+}
 export const name = (A, B) => A + '_' + B;
 export const tileOf = (E, N) => [Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE)];
 export const tile = (A, B) => {
@@ -41,6 +52,7 @@ export function load(A, B) {
   const k = name(A, B),
     was = tiles.get(k);
   if (was !== undefined) {
+    wanted.set(k, Date.now());
     // (one that is still on its way, or does not exist, is not in the list)
     if (lru.includes(k)) {
       lru.splice(lru.indexOf(k), 1);
@@ -59,6 +71,7 @@ export function load(A, B) {
     tiles.set(k, t);
     for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
     lru.push(k);
+    wanted.set(k, Date.now());
     while (lru.length > keep.most) tiles.delete(lru.shift());
     return t;
   });
@@ -116,7 +129,8 @@ function make(A, B, raw) {
   };
   t.mix = shares(t);
   walls(t);
-  t.rock = cliffs(t);
+  t.round = GRANITE.has(name(A, B));
+  t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
   return t;
 }
@@ -300,6 +314,8 @@ function walls(t) {
     }
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
+// Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao)
+const GRANITE = new Set(['-3_-19']);
 function cliffs(t) {
   let any = 0;
   for (let i = ROCK; i < t.mix.length; i += 4) any += t.mix[i] > 40;
@@ -400,8 +416,9 @@ const wrap = (f, E, N) => {
     u = x - i,
     v = y - j,
     q = j * f.w + i,
-    h = f.h;
-  return mix(mix(h[q], h[q + 1], u), mix(h[q + f.w], h[q + f.w + 1], u), v);
+    { base = 0, unit = 1 } = f,
+    h = (i) => Math.fround(base + unit * f.h[i]);
+  return mix(mix(h(q), h(q + 1), u), mix(h(q + f.w), h(q + f.w + 1), u), v);
 };
 const mids = new Map();
 /** Squares of 80 km with heights 156 m apart, for everything between twenty and ninety kilometres away */
@@ -590,6 +607,7 @@ export function sample(E, N, step = 0, padded = true) {
   // the shore
   const s = shore(t, E, N);
   S.shore = s;
+  if (t.round && s < 0) h = Math.min(h, 0.8 - s * (0.62 + 0.2 * noise(E / 41, N / 41, 43)));
   if (s > -60 && !dry(E, N)) {
     const w = (S.near = surface(t, E, N));
     if (s > 0) {
@@ -787,7 +805,23 @@ export const raw = (E, N) => {
 export function even(E, N) {
   if (old(E, N)) return 0;
   const t = find(E, N);
-  return t ? level(E, N, lifted(t, E, N), raw, ready) : distant(E, N);
+  if (!t) return distant(E, N);
+  let h = smoothAt(t, E, N);
+  // The last steps to the sea as sample() has them, or a causeway runs over heaps of earth as high as the trees that were measured there. A road
+  // lies a little above the tide, whatever the survey says; behind the beach it goes over into the land by itself
+  const s = shore(t, E, N);
+  if (s > -150 && Math.abs(surface(t, E, N)) < 0.05) {
+    const x = (E - t.e) / STEP,
+      y = (N - t.n) / STEP,
+      rock = lerp(t.mix, 4, ROCK, x, y) / 255;
+    if (h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
+    if (s > -60 && !dry(E, N)) {
+      h = bank(t, E, N, Math.max(0, -s), x, y, h, 0, rock);
+      if (s > 0) h = mix(h, Math.min(h, 2.5), smooth(0, 12, s)); // what stands there in the survey are masts and mangroves
+      h = Math.max(h, 1.2 * smooth(-45, -20, s));
+    }
+  }
+  return level(E, N, h > 0 ? h * rise(E, N) : h, raw, ready);
 }
 // the water where places have changed the ground: by the rule of sample(), so that a boat floats where one sees the sea
 function cutWater(E, N) {

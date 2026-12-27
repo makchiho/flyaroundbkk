@@ -1,7 +1,7 @@
 // The ground between the street and the shops, workshops and flats of a country town that stand back from it: concrete from wall to kerb, cast
 // in slabs as wide as the front, with what is parked and put down there. What stands within 1.5 m of the wall belongs to js/th/houses.
 // Pure sums, as rules.js.
-import { dice, from } from './lines.js';
+import { dice, from, WALKED } from './lines.js';
 import { BLOOM, PAINT } from './colours.js';
 import { PAVE } from './catalog.js';
 import { resort, shore } from './fishing.js';
@@ -44,7 +44,7 @@ export function forecourts(C, boxes, fronts, high = []) {
     sea = shore(C.sea);
   for (const l of [...C.lines, ...C.next]) {
     const e = PAVE[Math.round(l.c)] || 0;
-    if (e && !(l.f & 204) && (C.town || l.c < 3.5))
+    if (e && !(l.f & 460) && (C.town || l.c < 3.5))
       for (let k = 1; k < l.x.length; k++) g.pave(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + e);
   }
   // own(x, y): beside the wall itself, which the plan of whole metres takes for the house
@@ -66,6 +66,7 @@ export function forecourts(C, boxes, fronts, high = []) {
       }
     return true;
   };
+  const lanes = [...C.lines, ...C.next].filter((l) => l.f & WALKED);
   const beach = (x, y) => resort(C.ME + x, C.MN + y) && sea(x, y) < 520;
   for (let b = 0; b < boxes.length; b += 7) {
     const [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7);
@@ -125,8 +126,12 @@ export function forecourts(C, boxes, fronts, high = []) {
         }));
       deep.forEach((far, i) => {
         const nd = Math.max(1, Math.round(far / 4.2)),
-          w = (far + 0.5) / nd, // its end lies under the asphalt
           u = (i + 0.5) * l - long / 2;
+        // its end lies under the asphalt; a lane of paving blocks would lie under it, so there it ends at the edge
+        let end = far + 0.5;
+        const over = () => [-0.5, -0.25, 0, 0.25, 0.5].some((q) => lanes.some((o) => o.on(...P(u + q * l, end + 0.1))));
+        while (lanes.length && end > 1 && over()) end -= 0.1;
+        const w = end / nd;
         for (let j = 0; far && j < nd; j++) {
           const d = (j + 0.5) * w + 0.1;
           if (!slab(u, d, l, w))

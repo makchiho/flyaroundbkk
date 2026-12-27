@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { stay as add, mat, shadowsDirty } from '../../engine.js';
 import { Clay } from './clay.js';
-import { SKIN_VS, SKIN_FS } from './skin.js';
+import { split } from '../split.js';
+import { SKIN_VS, SKIN_FS, china } from './skin.js';
 import { world, TURN } from './site.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 const v = (value) => ({ value });
@@ -49,7 +50,11 @@ export class Crowd {
     this.box = box;
     const U = { uBand: v(o.band ?? new THREE.Vector4(0, 0, 0, 0)), uFig: fig, uReach: v(new THREE.Vector4(o.reach, o.from ?? 0.8, o.sink ? 1 : 0, o.sway ?? 0)) }, // prettier-ignore
       d = { INST: 1 };
-    this.m = add(G, mat(SKIN_VS, SKIN_FS, U, { side: 2, defines: d }), mat(SKIN_VS, DEPTH, U, { side: 2, defines: d }));
+    this.m = split(
+      add(G, mat(SKIN_VS, SKIN_FS, U, { side: 2, defines: d }), mat(SKIN_VS, DEPTH, U, { side: 2, defines: d })),
+      (i) => china(Math.round(G.attributes.aS.getZ(i))),
+      () => mat(SKIN_VS, SKIN_FS, U, { side: 2, defines: { ...d, CHINA: 1 } }),
+    );
     this.g = G;
     this.show(false);
     this.last = new THREE.Vector3(1e9, 0, 0);

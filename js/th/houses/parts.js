@@ -219,8 +219,15 @@ export function flight(m, x, z0, w, y, dir, c = [0.42, 0.4, 0.37]) {
   return n;
 }
 export const risers = (h) => Math.max(2, Math.ceil(h / 0.21 - 0.01));
+// where stairs from height 0 of the frame meet the ground, which lies at `low` at its lowest: at(run) is the place of their foot, [x, z]
+export function meets(m, low, at) {
+  let y = low;
+  for (let i = 0; i < 6; i++) y = Math.min(-0.3, Math.max(low - 3, m.ground(...at(risers(-y) * 0.24), low) - 0.03));
+  return y;
+}
 // open stairs of timber or concrete from the ground at y0 up to y1, climbing towards -z; foot at z0; rails on both sides. Returns where they end
-export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid = false } = {}) {
+export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid = false, base = y0 } = {}) {
+  base = Math.min(base, y0);
   const n = risers(y1 - y0), // two at once must stay below the highest step one takes (STEP in js/play/walk.js)
     h = (y1 - y0) / n,
     end = z0 - n * run;
@@ -237,7 +244,7 @@ export function stairs(m, x, z0, w, y0, y1, c, { run = 0.24, rail = true, solid 
       m.top(x - w / 2, x, z - run - 0.02, z, y).top(x, x + w / 2, z - run - 0.02, z, y);
       for (const e of [1, 2, 4, 7]) for (const [q, v] of [0.72, 0.66, 0.56].entries()) m.c[(at + e) * 4 + q] += (v * 255 - m.c[(at + e) * 4 + q]) * k; // prettier-ignore
     }
-    m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, y0, y, 1);
+    m.solid(x - w / 2, x + w / 2, z - run - 0.02, z, base, y, 1); // base: the lowest ground, where the slope falls away under them
   }
   m.ink(c, solid ? M.yard : M.wood, solid ? 0 : 40, 24, 110);
   for (const s of [-1, 1]) {
@@ -294,12 +301,12 @@ export function roof(m, b, fine) {
   const { L, W, f, k, st, s } = b,
     { hr, rl, ov, wt } = f;
   if (hr <= 0) return flat(m, b, fine);
-  const { sheet, kd, ink } = roofLook(k, st, s, b.rc, W),
+  const { sheet, thatch, kd, ink } = roofLook(k, st, s, b.rc, W),
     old = 0.4 + 0.6 * h11(s * 9.1),
     kind = k === 1 && st === S1.TEAK ? 2 : h11(s * 3.3) < 0.55 ? 1 : 0,
     wood = dim(timber(h11(s * 5.1)), 0.8),
-    look = () => (sheet ? m.ink(ink, M.sheet, s * 255, Math.min(200 * old * (kd < 0.64 ? 1 : 0.6), W > 13 ? 95 : 255), 19) : m.ink(ink, M.rooftile, s * 255, 230 * old, kind)),
-    under = () => (sheet ? m.ink([0.3, 0.3, 0.29], M.sheet, s * 255, 120, 19) : m.ink(wood, M.wood, 9, 16, 80)),
+    look = () => (thatch ? m.ink(ink, M.thatch, s * 255, 0) : sheet ? m.ink(ink, M.sheet, s * 255, Math.min(200 * old * (kd < 0.64 ? 1 : 0.6), W > 13 ? 95 : 255), 19) : m.ink(ink, M.rooftile, s * 255, 230 * old, kind)),
+    under = () => (thatch ? m.ink(dim(ink, 0.7), M.thatch, s * 255, 0) : sheet ? m.ink([0.3, 0.3, 0.29], M.sheet, s * 255, 120, 19) : m.ink(wood, M.wood, 9, 16, 80)),
     gab = rl > 0.49,
     X = L / 2 + (gab ? ov * 0.6 : ov),
     Z = W / 2 + ov,
@@ -307,7 +314,7 @@ export function roof(m, b, fine) {
     y1 = wt + hr,
     R = gab ? X : rl * L,
     sky = m.sky,
-    t = sheet ? 0.04 : 0.07,
+    t = thatch ? 0.16 : sheet ? 0.04 : 0.07,
     A = [-R, y1, 0],
     B = [R, y1, 0],
     E = [[-X, y0, Z], [X, y0, Z], [X, y0, -Z], [-X, y0, -Z]]; // prettier-ignore
@@ -338,7 +345,7 @@ export function roof(m, b, fine) {
     plane(m, look, E[3], E[0], A);
   }
   // underneath: only the part outside the walls is seen, unless the house is open
-  m.sky = sky * 0.45;
+  m.sky = b.lamps || sky * 0.45;
   under();
   if (b.open) {
     m.quad([X, y0 - t, Z], [-X, y0 - t, Z], [-R, y1 - t, 0], [R, y1 - t, 0]);
@@ -373,8 +380,8 @@ export function roof(m, b, fine) {
           : h11(s * 4.4) < 0.4
             ? [0.62, 0.6, 0.55]
             : wood,
-    th = sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
-  m.ink(edge, M.wood, 30, 40, 60, 255);
+    th = thatch ? 0.2 : sheet || (k === 1 && st === S1.TEAK) ? 0.13 : 0.18;
+  thatch ? m.ink(dim(ink, 0.85), M.thatch, 30, 0) : m.ink(edge, M.wood, 30, 40, 60, 255);
   m.box(-X, X, y0 - th, y0 - 0.005, Z - 0.02, Z + 0.012, 'lr').box(-X, X, y0 - th, y0 - 0.005, -Z - 0.012, -Z + 0.02, 'lr');
   for (const g of [-1, 1]) {
     if (!gab) {
@@ -391,11 +398,11 @@ export function roof(m, b, fine) {
       g * q > 0 ? m.quad(c2, p2, e2, d2) : m.quad(p2, c2, d2, e2);
     }
   }
-  const cap = sheet ? dim(ink, 0.9) : mix(ink, [0.45, 0.43, 0.4], 0.45),
-    line = (a, c) => m.ink(cap, M.plain, 9, 30).rod(a, c, sheet ? 0.07 : 0.1, fine ? 6 : 4);
+  const cap = thatch ? dim(ink, 0.75) : sheet ? dim(ink, 0.9) : mix(ink, [0.45, 0.43, 0.4], 0.45),
+    line = (a, c) => m.ink(cap, thatch ? M.thatch : M.plain, 9, thatch ? 0 : 30).rod(a, c, thatch ? 0.15 : sheet ? 0.07 : 0.1, fine ? 6 : 4);
   line([-R, y1 - 0.015, 0], [R, y1 - 0.015, 0]);
-  if (!gab) for (const [e, a] of [[E[0], A], [E[3], A], [E[1], B], [E[2], B]]) line(e, a); // prettier-ignore
-  if (fine && k !== 7 && h11(s * 17.7) < 0.5) {
+  if (!gab) for (const [e, a] of [[E[0], A], [E[3], A], [E[1], B], [E[2], B]]) line(thatch ? e.map((v, i) => v + (a[i] - v) * 0.05) : e, a); // prettier-ignore
+  if (fine && k !== 7 && !thatch && h11(s * 17.7) < 0.5) {
     m.ink([0.5, 0.51, 0.5], M.plain, 20, 110);
     for (const g of [1, -1]) {
       m.box(-X, X, y0 - 0.12, y0 - 0.02, g > 0 ? Z + 0.012 : -Z - 0.13, g > 0 ? Z + 0.13 : -Z - 0.012, 'ub');

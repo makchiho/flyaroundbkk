@@ -4,7 +4,7 @@
 // the floor and z out into the open. Colours are screen colours, 0xrrggbb or [r, g, b] in linear light.
 //
 // What a corner carries: position, normal, `sky` (how much of the sky reaches it, or, below 0, the strength of the lamps of the room it is
-// in), two texture coordinates (metres, mostly), colour, material, and four small numbers whose meaning depends on the material.
+// in; above -0.16 they hang under an open roof and burn by night only), two texture coordinates (metres, mostly), colour, material, and four small numbers whose meaning depends on the material.
 
 // The materials, as js/th/houses/shade.js draws them. Behind each: what its four numbers mean (0..255; seed is any number that picks a look).
 export const M = {

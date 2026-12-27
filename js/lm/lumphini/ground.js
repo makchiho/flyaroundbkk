@@ -2,6 +2,7 @@
 // crowns, the light under the lamps) is painted once from the plan into three small maps, and the shader turns that into grass, fallen
 // leaves, kerbs and worn tar. The same surface is used for the palm mound, the grassy banks of the lakes, the bridge decks and the cycle lane.
 import * as THREE from 'three';
+import { spent } from '../../hooks.js';
 import * as E from '../../engine.js';
 import earcut from '../../../lib/earcut.js';
 import { COMMON } from '../../shade/common.js';
@@ -281,7 +282,7 @@ function sheet(size, paint) {
   t.anisotropy = 8;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
-  return t;
+  return spent(t, true);
 }
 const WIDE = [0.72, 0.84, 0.62, 0.5, 0.5, 0.52, 0.4, 0.16, 0.7, 0.46, 0.44, 0.5, 0.46, 0.2, 0.18, 0.4]; // crown radius for its height
 export function* paint(small, trees, lights) {

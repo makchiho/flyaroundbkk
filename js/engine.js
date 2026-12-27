@@ -12,7 +12,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -184,8 +184,7 @@ function noiseTex() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
+  return given(t);
 }
 
 // ---- full-screen passes ----
@@ -540,6 +539,22 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
       o = add(...a);
     here(o.a, o.b);
     if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
+    // who stands on it has read it by now (js/play/places.js): what never changes stays on the card only
+    // Whoever writes to it or reads it later says setUsage(DynamicDrawUsage) before this. And no two meshes may share buffers of which one is
+    // thrown away: the other would come back empty
+    if (!g.boundingSphere && g.attributes.position?.array) g.computeBoundingSphere();
+    for (const a of [g.index, ...Object.values(g.attributes)]) {
+      const b = a?.isInterleavedBufferAttribute ? a.data : a;
+      // (rows of copies are written anew now and then)
+      if (
+        b &&
+        b.usage === THREE.StaticDrawUsage &&
+        !b.isInstancedBufferAttribute &&
+        !b.isInstancedInterleavedBuffer &&
+        !Object.hasOwn(b, 'onUploadCallback')
+      )
+        b.onUploadCallback = letGo;
+    }
     return o;
   };
 export { here, stay, slide, settled };
@@ -693,7 +708,7 @@ class Cell {
     }
     if (D.e) {
       // the same with fewer edges, for the distance: drawn together with the rest of the file (slabs())
-      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK;
+      this.deck.b.cast = (tx) => tx < 4 && this.d < PLAIN_DECK && !this.early;
       this.e = { ...D.e, x: x + S / 2, z: z - S / 2 };
       this.plainer = true;
     }
@@ -734,7 +749,7 @@ class Cell {
     this.street = on && !mirror && d < 9000 && !bare ? 1 : -1;
     if (this.deck) {
       const far = this.plainer && d > (mirror ? 250 : PLAIN_DECK);
-      this.deck.a.visible = on && !far && !inland;
+      this.deck.a.visible = on && !far && !inland && !this.early;
       this.flat = !this.plainer || (far && !on) || inland ? -1 : +far;
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
@@ -1048,8 +1063,11 @@ export function stream(eye, focus) {
   while (upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
-    j.f.cells.push(arrive(...j.a));
+    const c = arrive(...j.a);
+    c.early = true; // its viaducts wait until the far ones go, or two rows of piers stand side by side
+    j.f.cells.push(c);
     if (j.last) {
+      for (const q of j.f.cells) q.early = false;
       j.f.sheets = [];
       if (j.f.cells.some((c) => c.e)) j.f.sheets.push(new Slabs(j.f.cells));
       if (j.f.cells.some((c) => c.g)) j.f.sheets.push(new Streets(j.f.cells, hilly(j.k)));
@@ -2012,6 +2030,8 @@ let low = false,
   lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
+  // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
+  for (const q of L) q.D = null;
   if (name === 'far deck') {
     all.g.computeVertexNormals();
     all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([all.g.attributes.normal.array, 3, false], 'normal')));
@@ -2056,6 +2076,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
       if (!o[k][s]) continue;
       if (!fours[s].has(id)) fours[s].set(id, []);
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
+      o[k][s] = null;
     }
   const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });

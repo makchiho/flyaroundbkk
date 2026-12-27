@@ -26,10 +26,10 @@ export const hooks = {
   pass: { lit: [], fogged: [], resolved: [] },
 };
 // A picture painted on a canvas for the last time: when the graphics card has it, the canvas is emptied and its memory comes back.
-export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory
-export function spent(t) {
+export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory; whole: not this one, it has small letters
+export function spent(t, whole = false) {
   const c = t.image;
-  if (sheets.small && c.width >= 2048) {
+  if (sheets.small && !whole && c.width >= 2048) {
     const half = Object.assign(document.createElement('canvas'), { width: c.width / 2, height: c.height / 2 }),
       g = half.getContext('2d');
     g.imageSmoothingQuality = 'high';
@@ -44,6 +44,17 @@ export function spent(t) {
   };
   t.needsUpdate = true;
   return t;
+}
+// The same for a picture made of numbers that is not written to again: the card has it, so its numbers go. (A lost card begins the page anew.)
+// The function is nobody's own: one made beside the sums that painted the picture would hold on to all of them, 4 MB for the lamps of Siam
+export const given = (t) => {
+  t.onUpdate = empty;
+  t.needsUpdate = true;
+  return t;
+};
+function empty(t) {
+  t.onUpdate = null;
+  t.image.data = null;
 }
 // Wraps the per-frame work of the parts: a fault in one is told once and never holds up the others (or the queue below).
 export const guard = (kind, f) => {
