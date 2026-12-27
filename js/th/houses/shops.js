@@ -569,8 +569,10 @@ export function side(m, b, w, detail) {
     );
   }
   for (let q = 0; q < 2; q++) {
-    const x = (h11(s * 71 + q * 3.7) - 0.5) * w.l * 0.9,
-      p = q ? 0.035 : 0.055;
+    const p = q ? 0.035 : 0.055,
+      u = (h11(s * 71 + q * 3.7) - 0.5) * w.l * 0.9,
+      d = doors.find((d) => u > d[0] - 0.1 && u < d[1] + 0.1), // beside a door, not across it
+      x = !d ? u : d[1] + 0.15 < w.l / 2 ? d[1] + 0.15 : d[0] - 0.15;
     m.ink(q ? [0.6, 0.59, 0.55] : [0.36, 0.47, 0.58], M.plain, 9, 90).rod(
       [x, 0.1, p + 0.015],
       [x, H - 0.5, p + 0.015],
