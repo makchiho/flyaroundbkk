@@ -1,8 +1,32 @@
 // The place as build(P) writes it down, without a page round it: what the worker (smith.js), Node and tools/sketch.mjs give to build().
-// It has every call of the real P (place.js); what needs the page is only noted.
+// It has every call of the real P (place.js). What needs the page is noted, and the page plays the notes back; only what carries functions
+// (ticks, moving things, skins with uniforms) it has to fetch from a build() of its own: `live` counts that.
 import * as grounds from './grounds.js';
+import { CHUNKS } from './chunks.js';
 import { Sheet } from './signs.js';
 import { site } from '../site.js';
+/** calls that only the page can carry out */
+export const NOTED = [
+  'tree',
+  'lamp',
+  'flood',
+  'crowd',
+  'seat',
+  'walk',
+  'file',
+  'festival',
+  'sound',
+  'point',
+  'bump',
+  'sunway',
+  'sundays',
+  'skin',
+];
+/** is there a function in what a call was given? or something that the page's own code may change later (uniforms)? Then it cannot be sent */
+export const alive = (name, a) => (name === 'skin' ? !!a[0].uniforms || lively(a) : lively(a));
+const lively = (v) =>
+  typeof v === 'function' ||
+  (!!v && typeof v === 'object' && !ArrayBuffer.isView(v) && (Array.isArray(v) ? v : Object.values(v)).some(lively));
 export class Paper {
   /** ground(x, z): height of the land over the zero of the place; small: a phone */
   constructor(spec, { ground = () => 0, small = false, flat = false } = {}) {
@@ -14,9 +38,30 @@ export class Paper {
     this.lamps = [];
     this.pools = []; // still water: [x0, z0, x1, z1, y]
     this.signs = new Sheet();
+    this.notes = []; // [call, arguments]
+    this.live = 0; // calls that carry functions
+    this.skins = 0; // which of those was the last skin
+  }
+  // places ask for this to find out whether they are in a page: so there is something in build() that only the page sees
+  get look() {
+    this.live = Infinity;
+    return undefined;
+  }
+  note(name, a) {
+    if (!alive(name, a)) return void this.notes.push([name, a]);
+    this.live++;
+    if (name === 'skin') this.skins = this.live;
+  }
+  /** all that the page has to know of the place, as plain data */
+  told() {
+    const plain = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+    const { notes, live, skins } = this;
+    return { parts: this.parts.map(plain), sets: this.sets.map(plain), notes, live, skins };
   }
   part(name, o, f) {
     if (typeof o === 'function') [o, f] = [{}, o];
+    if (this.parts.length >= CHUNKS)
+      throw new Error(`${this.id}: more than ${CHUNKS} parts; put small things together or use copies`);
     const p = { name, k: this.parts.length, near: 240, close: 26, solid: true, ...o, f };
     this.parts.push(p);
     return p;
@@ -31,13 +76,16 @@ export class Paper {
   moves(name, o, model, move) {
     const m = { name, at: [0, 0, 0], ...o, model, move };
     this.movers.push(m);
+    this.live++;
     return m;
   }
   tree(kind, x, z, height, o = {}) {
     this.trees.push([kind, x, z, height, o]);
+    this.note('tree', [kind, x, z, height, o]);
   }
-  lamp(x, y, z, strength = 0.4) {
+  lamp(x, y, z, strength = 0.4, ...o) {
     this.lamps.push([x, y, z, strength]);
+    this.note('lamp', [x, y, z, strength, ...o]);
   }
   sign(g, lines, w, h, o = {}) {
     return this.signs.board(g, lines, w, h, o);
@@ -58,20 +106,14 @@ export class Paper {
   }
   steps = (g, o) => grounds.steps(this, g, o);
   scatter = (plan, every, f, o) => grounds.scatter(this, plan, every, f, o);
-  flood() {}
-  crowd() {}
-  seat() {}
-  walk() {}
-  file() {}
-  festival() {}
-  sound() {}
-  point() {}
-  bump() {}
-  skin() {}
-  tick() {}
-  sunway() {}
-  sundays() {}
+  tick() {
+    this.live++;
+  }
 }
+for (const k of NOTED)
+  Paper.prototype[k] ??= function (...a) {
+    this.note(k, a);
+  };
 /** runs what build() or a model gave back to its end: a generator may yield to take a breath, or a promise to wait for */
 export async function finish(o) {
   if (o?.then) return finish(await o);
