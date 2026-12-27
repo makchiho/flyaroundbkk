@@ -9,6 +9,7 @@ import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 import { CHUNKS } from './chunks.js';
+import { given } from '../../hooks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
@@ -24,8 +25,8 @@ function common() {
   const t = new THREE.DataTexture(b, w, h + EDGES.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   // the reliefs start as a flat grey and arrive one after another from the worker
-  const n = small ? 256 : 512,
-    d = new Uint8Array(n * n * 4 * LAYERS.length);
+  const n = small ? 256 : 512;
+  let d = new Uint8Array(n * n * 4 * LAYERS.length);
   new Uint32Array(d.buffer).fill(0x00808080);
   const r = new THREE.DataArrayTexture(d, n, n, LAYERS.length);
   r.wrapS = r.wrapT = THREE.RepeatWrapping;
@@ -41,7 +42,11 @@ function common() {
     W.onmessage = ({ data: { i, a } }) => {
       d.set(a, i * n * n * 4);
       if (--left % 11 === 0) r.needsUpdate = true; // sent to the card in three goes
-      if (!left) ok((shared.ready = true));
+      if (left) return;
+      given(r); // and once they are there the page keeps none of them
+      d = null;
+      W.terminate();
+      ok((shared.ready = true));
     };
     W.onerror = (e) => (console.error('reliefs', e.message), ok(false));
     W.postMessage({ names: LAYERS, n });

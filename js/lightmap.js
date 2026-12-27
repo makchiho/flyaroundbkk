@@ -34,7 +34,8 @@ function* lay({ slot, x, y, cell, w, h, at }, map) {
   for (let j = 0; j < h; j++) {
     const k = j * w * 4,
       o = ((at[1] + j) * SHEET.w + at[0]) * 4;
-    for (let i = 0; i < w * 4; i++) data[o + i] = map[k + i] ? half(map[k + i]) : 0;
+    if (map instanceof Uint16Array) data.set(map.subarray(k, k + w * 4), o);
+    else for (let i = 0; i < w * 4; i++) data[o + i] = map[k + i] ? half(map[k + i]) : 0;
     if (j % 100 === 99) yield;
   }
   // from the middle of the first dot to the middle of the last, so that the next map on the sheet never shines in
@@ -175,6 +176,7 @@ let laid = null; // the avenues of Bangkok, to be put back
 export const elsewhere = (place, map) =>
   place ? lay({ ...place, slot: 3, at: [0, 0] }, map) : laid ? lay(...laid) : [][Symbol.iterator]();
 export function setAvenues({ x, y, cell, w, h, map }) {
+  map = Uint16Array.from(map, (q) => (q ? half(q) : 0)); // as on the sheet: it is kept for the way back
   laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
   steps(lay(...laid));
   city = (px, py) => {
@@ -187,7 +189,9 @@ export function setAvenues({ x, y, cell, w, h, map }) {
       k = (j * w + i) * 4,
       n = k + w * 4;
     for (let c = 0; c < 4; c++)
-      at[c] = (map[k + c] * (1 - s) + map[k + 4 + c] * s) * (1 - t) + (map[n + c] * (1 - s) + map[n + 4 + c] * s) * t;
+      at[c] =
+        (whole(map[k + c]) * (1 - s) + whole(map[k + 4 + c]) * s) * (1 - t) +
+        (whole(map[n + c]) * (1 - s) + whole(map[n + 4 + c]) * s) * t;
   };
   for (const f of asked) f(city);
   asked = [];
