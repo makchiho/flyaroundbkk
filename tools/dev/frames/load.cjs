@@ -20,6 +20,7 @@ const fs = require('fs'),
   L = [], // everything asked for, by workers too, which the browser would neither count nor slow down
   line = []; // what is on its way: all share the megabits
 let onShow = 0,
+  stood = 0, // when everything for the first picture was there, before it was drawn
   t0 = 0,
   last = 0;
 const now = () => (performance.now() - (t0 ||= performance.now())) / 1000;
@@ -40,6 +41,7 @@ const server = require('http').createServer((q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, ''))),
     file = path.join(root, name === '/' ? 'index.html' : name),
     kind = file.split('.').pop();
+  if (name === '/stood') return ((stood = now()), res.end());
   if (name === '/on-show') return ((onShow = now()), res.end()); // told by the page itself: whoever asks it waits for its next pause
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
     return res.writeHead(404).end();
@@ -109,6 +111,7 @@ function table(profile) {
   );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
   await p.addInitScript(() => {
+    const all = setInterval(() => window.B?.load?.stood && (clearInterval(all), fetch('/stood')), 50);
     const seen = new MutationObserver(() => {
       if (!document.querySelector('#load')?.classList.contains('done')) return;
       seen.disconnect();
@@ -292,6 +295,10 @@ function table(profile) {
   }
   console.log(
     `${all.length} files, ${(sum(all) / 1e6).toFixed(1)} MB before that (letters from other hosts not counted): ${((sum(all) * 8) / mbit / 1e6).toFixed(1)} s of a line of ${mbit} Mbit`,
+  );
+  const needed = all.filter((q) => q.from < (stood || shown));
+  console.log(
+    `needed: ${needed.length} files, ${(sum(needed) / 1e6).toFixed(1)} MB asked for before all was there for the first picture, at ${stood.toFixed(1)} s; the rest came while it was drawn, which takes long without a graphics card`,
   );
   for (const s of [2, 5, 10, 15, 20, 30])
     console.log(`  after ${s} s: ${(sum(all.filter((q) => q.to < s)) / 1e6).toFixed(1)} MB`);

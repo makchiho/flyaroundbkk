@@ -4,6 +4,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 import { aside } from '../js/aside.js';
 import { mend } from '../js/seam.js';
+import { broaden } from '../js/broad.js';
 import { fold } from '../js/th/transit/city.js';
 import { table } from '../js/data.js';
 import { rough, wanted, needed, write, fileOf } from '../js/next/index.js';
@@ -26,6 +27,7 @@ export async function fresh() {
       round = new Map();
     await fold(own, id);
     mend(own, x, y);
+    broaden(own, x, y);
     aside(own);
     for (const q of wanted(rough(own))) {
       const [u, v] = q.split('_').map(Number),
