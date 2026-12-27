@@ -60,6 +60,16 @@ const [url, ...ids] = process.argv.slice(2);
     window.__holds = (id) => {
       const P = T.standing.get(id), seen = new Set([P?.site, P?.spec]), by = {}, mb = (n) => +(n / 1e6).toFixed(2); // prettier-ignore
       if (P) for (const k of Object.keys(P)) { const n = mb(weigh(P[k], seen)); if (n >= 0.1) by[k] = n; } // prettier-ignore
+      // what the card holds for this place alone: shapes, and the pictures of its look
+      const own = new Set(), map = new Set(); // prettier-ignore
+      let shapes = 0, pictures = 0; // prettier-ignore
+      for (const m of P?.meshes ?? []) {
+        for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) { const q = a?.isInterleavedBufferAttribute ? a.data : a; if (q && !own.has(q)) (own.add(q), (shapes += q.count * (q.stride ?? q.itemSize) * (q.array?.BYTES_PER_ELEMENT ?? { Uint16: 2, Int16: 2, Uint8: 1, Int8: 1 }[q.kind] ?? 4))); } // prettier-ignore
+        for (const u of [m.material].flat().flatMap((q) => Object.values(q?.uniforms ?? {}))) { const t = u?.value; if (t?.isTexture && !map.has(t)) (map.add(t), (pictures += (t.image?.width ?? 0) * (t.image?.height ?? 0) * (t.image?.depth ?? 1) * 4)); } // prettier-ignore
+      }
+      by.shapes = mb(shapes);
+      by.pictures = mb(pictures);
+      by.parts_ = (P?.parts ?? []).length;
       return { card: mb(window.__card()), slim: window.B.E.Q.slim, by, stand: [...T.standing.values()].map((o) => o.id + ' ' + o.state + (o.rough ? ' rough' : '')).join(', ') };
     };
   }, base);

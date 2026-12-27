@@ -73,8 +73,8 @@ export default [
   side({
     id: 'side/saensaep',
     after: [], // one of the three that are open from the beginning
-    name: ['เรือหรือวิน', 'Boat or Bike'],
-    about: ['เรือคลองแสนแสบกับวินมอเตอร์ไซค์เถียงกันมาเก้าปี ว่าใครเร็วกว่า', 'Canal boat or motorcycle taxi? A nine-year argument.'],
+    name: ['แข่งกับเรือคลอง', 'Canal Race'],
+    about: ['เรือคลองแสนแสบกับมอเตอร์ไซค์ ใครถึงก่อน', 'A motorbike against a canal boat, across Bangkok. Who gets there first?'],
     at: 'saensaep-win',
     who: 'jit',
     minutes: 5,

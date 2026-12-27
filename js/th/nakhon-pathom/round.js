@@ -5,6 +5,7 @@ import { glassCandle } from './candle.js';
 const { sin, cos, PI, floor } = Math;
 const FROM = 17.8, TO = 21.2, R = 43.2, PACE = 0.55; // prettier-ignore
 const at = (r, a) => [r * sin((a * PI) / 180), r * cos((a * PI) / 180)];
+let few = () => false;
 const SHIRTS = [0xf4f1e8, 0xe9e4d6, 0xf2ead2, 0xdfe6ea, 0xf0dfe0];
 /** who walks: [metres behind the first, metres outwards, monk] */
 const LINE = [
@@ -16,7 +17,10 @@ const LINE = [
   ]),
 ];
 export function round(P, HIGH) {
-  P.here?.(() => import('./hands.js').then((m) => m.teach(ROUND)));
+  P.here?.(() => {
+    import('./hands.js').then((m) => m.teach(ROUND));
+    import('../../engine.js').then(({ Q }) => (few = () => Q.slim)); // a phone gets one small company
+  });
   strings(P, HIGH);
   trays(P, HIGH);
   // two companies, half the way round from one another; where they are follows from the clock alone
@@ -26,6 +30,7 @@ export function round(P, HIGH) {
     guests(P, [0, 40], [FROM, TO], (folk, say) => {
       who.length = 0;
       LINE.forEach(([s, out, monk], i) => {
+        if (few() && (half || i > 7)) return;
         const role = monk ? 'monk' : 'elder', top = SHIRTS[(i + half * 2) % 5]; // prettier-ignore
         who.push([say({ id: `pathom round ${half} ${i}`, ...country(P, ...spot(0, s, out, half, HIGH)), role, act: ROUND, ...(monk ? {} : { indoors: true, wear: { top } }) }), s, out]); // prettier-ignore
       });
