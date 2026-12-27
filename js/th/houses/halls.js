@@ -14,7 +14,7 @@ export function block(m, b, env, detail) {
     school = st === S2.SCHOOL,
     flats = st === S2.FLATS,
     hs = h11(s * 57),
-    paint = school ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3) : flats ? mix(housePaint(hs), [0.74, 0.73, 0.69], 0.5) : mix([0.78, 0.77, 0.74], housePaint(hs), 0.25), // prettier-ignore
+    paint = school ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3) : flats ? mix(housePaint(hs), [0.74, 0.73, 0.69], 0.5) : mix([0.78, 0.77, 0.74], housePaint(hs), 0.5), // prettier-ignore
     trim = school ? (hs < 0.4 ? [0.12, 0.26, 0.46] : hs < 0.7 ? [0.44, 0.2, 0.1] : [0.12, 0.36, 0.22]) : [0.46, 0.47, 0.47],
     H = b.f.wt,
     floors = Math.max(1, Math.floor(H / (flats ? 2.95 : 3.5) + 0.4)),
