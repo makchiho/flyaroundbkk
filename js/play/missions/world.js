@@ -355,12 +355,13 @@ W.beasts = (steps) => {
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
   if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
+  if (t.includes('"billy"')) play.animals?.ready?.('goat');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
   if (t.includes('"glasses"') && t.includes('"monkey"')) setTimeout(() => things.wear('glasses', null, true), 1500);
   if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
 };
 /** An animal with a part, behind the same handle as a person: the dog of the counter, the monkey of Lopburi */
-const PAWS = { nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
+const PAWS = { graze: 'graze', nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
   paws = (pose) => PAWS[pose] ?? 'stand';
 function furry(a, C) {
   if (!play.animals?.put) return null;

@@ -73,12 +73,30 @@ export function counter(g, P, lines, colour, w = 2.6) {
 export const STOOLS = [-2, -1.2, -0.4, 0.4, 1.2, 2].map((x) => [x, 1.95]);
 export const TABLES = [[-3.4, 5.6], [0.2, 6.6], [3.7, 5.4]]; // prettier-ignore
 export const RUGS = [
-  [-2.7, 12.6, 0x2f7f86],
-  [2.6, 13.1, 0xb8502e],
+  [-2.7, 12.6, 0x1f525a],
+  [2.6, 13.1, 0x743020],
 ]; // mats on the open sand before it, a lantern on each
+// how the two on a mat keep company (acts of sand.js): [act, metres to their left and forward from its middle, turn]
+const PAIRS = {
+  talk: [[' l', -0.55, 0.1, 12], [' r', 0.55, 0.1, -12]],
+  lean: [[' lean l', -0.21, 0.1, 0], [' rest r', 0.21, 0.1, 0]],
+  back: [[' back', -0.42, 0, 5], [' back', 0.4, 0.06, -7]],
+  side: [[' side l', -0.3, 0.15, 0], [' r', 0.8, -0.25, -14]],
+}; // prettier-ignore
+const WAYS = [
+  ['talk', 'lean'],
+  ['side', 'back'],
+  ['lean', 'side'],
+  ['back', 'talk'],
+]; // the two mats of a bar
+/** the three-cornered cushion under the elbow of who lies on one side */
+function cushion(g, x, y, z) {
+  const w = 0.24, h = 0.38, d = 0.2, a = [x - w, y, z + d], b = [x + w, y, z + d], c = [x, y + h, z + d], A = [x - w, y, z - d], B = [x + w, y, z - d], C = [x, y + h, z - d]; // prettier-ignore
+  g.ink('cloth', 0x86602a, { p: 0.4, glow: 0 }).quad(A, a, c, C).quad(b, B, C, c).ink('cloth', 0x5e2220, { glow: 0 }).tri(a, b, c).tri(B, A, C); // prettier-ignore
+}
 const BAG = 0.98; // from the middle of a table to who sits at it
 const POLES = [[-5.6, 3.2], [-4.6, 8.6], [0, 9.6], [4.8, 8.4], [5.6, 3]]; // prettier-ignore
-export function bar(g, P, name, ground = () => 0) {
+export function bar(g, P, name, ground = () => 0, lie = -1) {
   const CANE = [0xb8945a, 0xa8844c, 0xc4a468];
   for (const x of [-2.5, 2.5]) for (const z of [-1.5, 1.3]) g.ink('teak', 0x6a4e34, { age: 0.6 }).round([[0.09, -0.9], [0.075, 2.7]], g.sides(7, 4), { at: [x, z] }); // prettier-ignore
   g.ink('teak', 0x7a5230, { age: 0.3 }).box(0, 1.06, 1.12, 5.2, 0.07, 0.62, { under: true });
@@ -111,17 +129,18 @@ export function bar(g, P, name, ground = () => 0) {
   for (const [i, [x, z]] of TABLES.entries()) {
     const y = ground(x, z);
     g.ink('teak', 0x8a6040, { age: 0.3 }).round([[0.36, y + 0.42], [0.36, y + 0.46], [0, y + 0.46]], g.sides(14, 8), { at: [x, z] }).box(x, y - 0.1, z, 0.1, 0.53, 0.1); // prettier-ignore
-    g.ink('cloth', [0xb0482e, 0x2a6a7a, 0xc88a2a][i], { p: 0.2, glow: 0 }).box(x, y - 0.03, z, 3, 0.05, 2);
+    g.ink('carpet', [0x743222, 0x1e4a56, 0x7c5a24][i], { glow: 0 }).box(x, y - 0.03, z, 3, 0.05, 2);
     // bean bags, the back away from the table
     for (const [k, e] of [-1, 1].entries())
-      g.ink('cloth', [0xe0b040, 0xc84a3a, 0x3a8a88][(i + k) % 3], { p: 0.4, glow: 0 })
+      g.ink('cloth', [0xa88034, 0x94382c, 0x2c6866][(i + k) % 3], { p: 0.4, glow: 0 })
         .ball(x + e * BAG, y + 0.16, z, 0.46, 0.28, 0.46, g.sides(12, 7))
         .ball(x + e * (BAG + 0.27), y + 0.42, z, 0.2, 0.32, 0.36, g.sides(10, 6));
     g.ink('lamp', 0xffa040, { glow: 1 }).ball(x, y + 0.52, z, 0.045, 0.06, 0.045, 6);
   }
-  for (const [x, z, c] of RUGS) {
+  for (const [k, [x, z, c]] of RUGS.entries()) {
     const y = ground(x, z);
-    g.ink('cloth', c, { p: 0.1, glow: 0 }).box(x, y - 0.02, z, 2.1, 0.045, 1.5);
+    if (k === lie) cushion(g, x + 0.27, y + 0.025, z + 0.15);
+    g.ink('carpet', c, { glow: 0 }).box(x, y - 0.02, z, 2.1, 0.045, 1.5);
     g.ink('iron', 0x2c2a28).box(x, y + 0.03, z - 0.45, 0.13, 0.03, 0.13).box(x, y + 0.25, z - 0.45, 0.13, 0.03, 0.13).ink('lamp', 0xffa848, { glow: 1 }).box(x, y + 0.06, z - 0.45, 0.09, 0.18, 0.09); // prettier-ignore
   }
   // bulbs from the eaves to the poles and from pole to pole
@@ -221,7 +240,8 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   for (const [i, [z, name]] of bars.entries()) {
     const { turn } = T(z), x = at(z, 0.8), h = y(x, z) + 0.05, r = (turn * PI) / 180; // prettier-ignore
     const out = (u, v) => [x + u * cos(r) + v * sin(r), z - u * sin(r) + v * cos(r)];
-    P.part('bar ' + (i + 1), { near: 160, close: 14 }, (g) => g.at(x, h, z, turn, 1, (g) => bar(g, P, name, (u, v) => y(...out(u, v)) - h))); // prettier-ignore
+    const ways = WAYS[(i + (P.id === 'karon' ? 2 : 0)) % 4];
+    P.part('bar ' + (i + 1), { near: 160, close: 14 }, (g) => g.at(x, h, z, turn, 1, (g) => bar(g, P, name, (u, v) => y(...out(u, v)) - h, ways.indexOf('side')))); // prettier-ignore
     const sit = [];
     for (const [k, [u, v]] of STOOLS.entries()) if (k !== 2) { const [X, Z] = out(u, v); sit.push([X, y(X, Z) + 0.71, Z, turn + 180 + 30 * (any(k, i + z) - 0.5)]); } // prettier-ignore
     P.seat(sit, { hours: [15.5, 1.5] });
@@ -240,7 +260,7 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
       out(0, 8),
       [17, 23.9],
       (folk, say) =>
-      RUGS.forEach(([u, v], k) => { for (const e of [-1, 1]) { const [X, Z] = out(u + e * 0.55, v + 0.1); say({ ...country(P, X, y(X, Z) + 0.03, Z, turn - e * 12), id: `${P.id} bar ${i} ${k} ${e}`, act: e < 0 ? 'mat sand l' : 'mat sand r', sit: 0.05, role: 'tourist', wear: { foot: 'bare', hat: 0, gear: 0 } }); } }), // prettier-ignore
+      RUGS.forEach(([u, v], k) => PAIRS[ways[k]].forEach(([act, du, dv, a], j) => { const [X, Z] = out(u + du, v + dv); say({ ...country(P, X, y(X, Z) + 0.03, Z, turn + a), id: `${P.id} bar ${i} ${k} ${j}`, act: 'mat sand' + act, sit: 0.05, role: 'tourist', wear: { foot: 'bare', hat: 0, gear: 0 } }); })), // prettier-ignore
     );
     P.sound('beach bar', x, h, z, { r: 75 }); // js/sound/beach.js: its radio
     P.sound('market', x, h + 1, z, { r: 45, gain: 0.35 });
