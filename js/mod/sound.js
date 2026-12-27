@@ -168,7 +168,7 @@ const wood = (e) => {
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
 function listen() {
-  game.on('hoot', (x, y, z, car) => play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
+  game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
     (name, gain = 1) =>
     () =>
@@ -435,6 +435,18 @@ function around(e, up) {
   return { near, sea: best };
 }
 
+// Drivers here have patience: whoever is stopped hoots, once more after a while, and then waits
+const hooted = new WeakMap(); // car -> { n: how often, at: when it last did, tried: when it last wanted to }
+function hoots(car, t = performance.now() / 1000) {
+  if (!car) return true;
+  const q = hooted.get(car),
+    again = !q || t - q.tried > 15; // it has gone on in between
+  if (again) return !!hooted.set(car, { n: 1, at: t, tried: t });
+  q.tried = t;
+  if (q.n > 1 || t - q.at < 12) return false;
+  Object.assign(q, { n: 2, at: t });
+  return true;
+}
 // ---- traffic: the nearest vehicles of the city have engines ----
 const MODEL = {
     sedan: 'taxi',
