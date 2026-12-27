@@ -1,10 +1,10 @@
 // The people alone in the game's own light, for pictures: await show({ who: 'man', clip: 'walk', t: .4, yaw: 35, light: 'side', size: 2, up: .9 })
-import * as E from "../../engine.js";
-import * as THREE from "three";
-import * as H from "./index.js";
-import { COMMON, human } from "./shade.js";
-import { bake, row, pace, Crowd, CROWD_GLSL } from "./crowd.js";
-import { KEY } from "../../play/hero/key.js";
+import * as E from '../../engine.js';
+import * as THREE from 'three';
+import * as H from './index.js';
+import { COMMON, human, STYLED } from './shade.js';
+import { bake, row, pace, Crowd, CROWD_GLSL } from './crowd.js';
+import { KEY } from '../../play/hero/key.js';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 Object.assign(E.Q, {
   near: 2500,
@@ -15,7 +15,7 @@ Object.assign(E.Q, {
   mirror: false,
   keen: false,
 });
-await E.init(document.getElementById("c"), true);
+await E.init(document.getElementById('c'), true);
 const open = new THREE.WebGLRenderTarget(1, 1, {
   depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType),
 });
@@ -46,7 +46,7 @@ float own(vec3 q, vec3 N, float soft, float off) {
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
   E.mat(
-    "varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
+    'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     COMMON +
       OWN_GLSL +
       `varying vec3 vP;void main(){float d=length(uCam-vP),a=.5+.5*pulse(vP.x/.6,.01,.99,d*.002)*pulse(vP.z/.6,.01,.99,d*.002),o=own(vP,vec3(0.,1.,0.),.004,.002);
@@ -71,15 +71,9 @@ void main() { mat4 m = bones(); vec3 p = (uTurn * vec4((vec4(position, 1.) * m).
 const made = new Map();
 async function person(name) {
   if (made.has(name)) return made.get(name);
-  const h = await H.file(name), c = H.corners(h), n = h.parent.length, moves = await H.file('moves-' + h.sex), A = (a, k, u) => new THREE.BufferAttribute(a, k, u); // prettier-ignore
+  const h = await H.file(name), c = H.corners(h), n = h.parent.length, moves = await H.file((h.common ? 'moves-all-' : 'moves-') + h.sex), A = (a, k, u) => new THREE.BufferAttribute(a, k, u); // prettier-ignore
   const data = new Float32Array(n * 12),
-    tBones = new THREE.DataTexture(
-      data,
-      n * 3,
-      1,
-      THREE.RGBAFormat,
-      THREE.FloatType,
-    );
+    tBones = new THREE.DataTexture(data, n * 3, 1, THREE.RGBAFormat, THREE.FloatType);
   const M = {
       tBones: { value: tBones },
       uTurn: { value: new THREE.Matrix4() },
@@ -98,27 +92,29 @@ async function person(name) {
       pics: [],
     },
     base = new THREE.BufferGeometry();
-  base.setAttribute("position", A(c.position, 3));
-  base.setAttribute("aN", A(c.normal, 4));
-  base.setAttribute("uv", A(c.uv, 2));
-  base.setAttribute("aT", A(c.tangent, 4));
-  base.setAttribute("aB", A(c.bones, 4));
-  base.setAttribute("aS", A(c.shares, 4, true));
+  base.setAttribute('position', A(c.position, 3));
+  base.setAttribute('aN', A(c.normal, 4));
+  base.setAttribute('uv', A(c.uv, 2));
+  base.setAttribute('aT', A(c.tangent, 4));
+  base.setAttribute('aB', A(c.bones, 4));
+  base.setAttribute('aS', A(c.shares, 4, true));
   q.base = base;
+  const small = name.endsWith('-far') ? '-512' : '';
+  if (c.colour) base.setAttribute('aC', A(c.colour, 3, true));
   h.levels.forEach((L, l) => {
     const both = [new THREE.Group(), new THREE.Group()],
-      index = A(l ? h.get("index" + l) : c.index, 1);
+      index = A(l ? h.get('index' + l) : c.index, 1);
     for (const [part, start, count] of L) {
       const g = new THREE.BufferGeometry();
       Object.assign(g.attributes, base.attributes);
       g.setIndex(index);
       g.setDrawRange(start, count);
-      const nm = name + ["-body", "-head", "-hair"][part];
-      q.pics[part] ??= [picture(nm), part < 2 ? picture(nm + "-n") : null];
+      const nm = name.replace('-far', '') + (h.common ? '' : ['-body', '-head', '-hair'][part]);
+      q.pics[part] ??= [picture(nm + small), part < 2 ? picture(nm + '-n' + small) : null];
       const U = { ...KEY, ...OWN, ...M, tColour: { value: q.pics[part][0] }, tRelief: { value: q.pics[part][1] }, uSkin: v3(h.look?.skin ?? [1, 1, 1]), uHair: v3(h.look?.hair ?? [1, 1, 1]), uCloth: v3([1, 1, 1]), uSoaked: { value: 0 } }; // prettier-ignore
-      const m = new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + human(part) + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;
+      const m = h.common ? new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + STYLED + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;void main(){vec3 N=normalize(gl_FrontFacing?vN:-vN);gl_FragColor=vec4(styledLight(vP,vE,N,vT,vUv,own(vP,N,.0022,.004)),1.);}`, U)) : new THREE.Mesh(g, E.mat(VS, COMMON + OWN_GLSL + human(part) + `varying vec3 vP,vE,vN;varying vec4 vT;varying vec2 vUv;varying float vB;
         void main(){vec3 N=normalize(vN);${part === 2 ? 'if(!gl_FrontFacing)N=-N;' : ''}vec4 c=humanLight(vP,vE,N,vT,vUv,vB,own(vP${part === 2 ? '+uSun*.012' : ''},N,.0022,.003));${part === 2 ? 'if(c.a<.04+.92*fract(ign()+.61))discard;' : ''}gl_FragColor=vec4(c.rgb,1.);}`, U)); // prettier-ignore
-      m.material.side = part === 2 ? THREE.DoubleSide : THREE.FrontSide;
+      m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;
       m.frustumCulled = false;
       both[0].add(m);
       const s = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: 2, uniforms: { ...M, t: { value: q.pics[part][0] } }, vertexShader: `${SKIN} varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*viewMatrix*uTurn*vec4((vec4(position,1.)*bones()).xyz,1.);}`, fragmentShader: `uniform sampler2D t;varying vec2 u;void main(){${part === 2 ? 'if(texture2D(t,u).a<.5)discard;' : ''}gl_FragColor=vec4(1.);}` })); // prettier-ignore
@@ -135,8 +131,8 @@ const LIGHTS = { sun: { h: 9.2, off: 35 }, side: { h: 16, off: 80 }, back: { h: 
 const eye = new THREE.OrthographicCamera(-1.3, 1.3, 1.3, -1.3, 0.1, 6);
 /** o: { who (one or several), clip, t, yaw, pit, size (metres in the height of the picture), up, fov, light, face, level, gap, n } */
 window.show = async (o = {}) => {
-  const who = [o.who ?? "man"].flat(),
-    L = LIGHTS[o.light ?? "sun"],
+  const who = [o.who ?? 'man'].flat(),
+    L = LIGHTS[o.light ?? 'sun'],
     all = await Promise.all(who.map(person)),
     scene = new THREE.Scene();
   E.scene.clear();
@@ -150,17 +146,13 @@ window.show = async (o = {}) => {
     E.scene.add(lv[0]);
     scene.add(lv[1]);
     const F = Array.isArray(o.face) ? o.face[i] : (o.face ?? {});
-    if (H.face(q.h, q.c, F ?? {}))
-      ((q.base.attributes.position.needsUpdate = true),
-        (q.base.attributes.aN.needsUpdate = true));
+    if (H.face(q.h, q.c, F ?? {})) ((q.base.attributes.position.needsUpdate = true), (q.base.attributes.aN.needsUpdate = true));
     const P = H.pose(q.h),
-      clip = [o.clip ?? "idle"].flat()[i] ?? [o.clip].flat()[0];
-    if (clip !== "rest") H.sample(q.h, q.moves, clip, o.t ?? 0.5, P);
+      clip = [o.clip ?? 'idle'].flat()[i] ?? [o.clip].flat()[0];
+    if (clip !== 'rest') H.sample(q.h, q.moves, clip, o.t ?? 0.5, P);
     H.matrices(q.h, P, undefined, q.data);
     q.M.tBones.value.needsUpdate = true;
-    q.M.uTurn.value
-      .makeRotationY(turn)
-      .multiply(new THREE.Matrix4().makeTranslation(x, 0, 0));
+    q.M.uTurn.value.makeRotationY(turn).multiply(new THREE.Matrix4().makeTranslation(x, 0, 0));
   });
   const a = turn + ((o.yaw ?? 0) * Math.PI) / 180, b = ((o.pit ?? 2) * Math.PI) / 180, fov = o.fov ?? 28, d = (o.size ?? 2.1) / 2 / Math.tan((fov * Math.PI) / 360), y = o.up ?? 0.92; // prettier-ignore
   eye.position
@@ -171,10 +163,7 @@ window.show = async (o = {}) => {
   eye.updateMatrixWorld();
   OWN.uOwn.value.makeTranslation(0.5, 0.5, 0.5).multiply(new THREE.Matrix4().makeScale(0.5, 0.5, 0.5)).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse); // prettier-ignore
   if (L.shade) {
-    const c = new THREE.Mesh(
-      new THREE.PlaneGeometry(3, 3),
-      new THREE.MeshBasicMaterial({ side: 2 }),
-    );
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ side: 2 }));
     c.position
       .copy(s)
       .multiplyScalar(2)
@@ -188,11 +177,7 @@ window.show = async (o = {}) => {
   E.renderer.setRenderTarget(null);
   E.camera.fov = fov;
   E.camera.closest = 0.05;
-  E.camera.position.set(
-    Math.sin(a) * Math.cos(b) * d,
-    y + Math.sin(b) * d,
-    Math.cos(a) * Math.cos(b) * d,
-  );
+  E.camera.position.set(Math.sin(a) * Math.cos(b) * d, y + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d);
   const at = new THREE.Vector3(0, y, 0);
   E.camera.lookAt(at);
   E.forget();
@@ -207,24 +192,14 @@ window.show = async (o = {}) => {
 window.many = async (o = {}) => {
   const q = await person(o.who ?? 'man'), L = LIGHTS[o.light ?? 'sun'], h = q.h, N = o.n ?? 400, s = E.G.uSun.value; // prettier-ignore
   if (!q.table) {
-    const T = (q.table = bake(h, q.moves, [
-      "walk",
-      "stroll",
-      "jog",
-      "idle",
-      "idle2",
-      "talk",
-      "listen",
-      "phone",
-      "wave",
-    ]));
-    q.tMoves = new THREE.DataTexture(
-      T.data,
-      T.width,
-      T.height,
-      THREE.RGBAFormat,
-      THREE.FloatType,
-    );
+    const T = (q.table = bake(
+      h,
+      q.moves,
+      h.common
+        ? ['walk', 'stroll', 'run', 'stand', 'stand2', 'talk', 'listen', 'phone', 'wave']
+        : ['walk', 'stroll', 'jog', 'idle', 'idle2', 'talk', 'listen', 'phone', 'wave'],
+    ));
+    q.tMoves = new THREE.DataTexture(T.data, T.width, T.height, THREE.RGBAFormat, THREE.FloatType);
     q.tMoves.needsUpdate = true;
   }
   E.scene.clear();
@@ -237,17 +212,13 @@ window.many = async (o = {}) => {
   E.renderer.clear();
   E.renderer.setRenderTarget(null);
   for (let i = 0; i < N; i++) {
-    const c = names[i % names.length], tall = 0.94 + 0.12 * r(i, 1), t = (o.t ?? 0) + r(i, 2) * 9, a = row(T, c, t * pace(T, c, c === 'jog' ? 2.6 : c === 'stroll' ? 0.9 : 1.35, tall)); // prettier-ignore
+    const c = names[i % names.length], tall = 0.94 + 0.12 * r(i, 1), t = (o.t ?? 0) + r(i, 2) * 9, a = row(T, c, t * pace(T, c, c === 'jog' || c === 'run' ? 2.6 : c === 'stroll' ? 0.9 : 1.35, tall)); // prettier-ignore
     C.set(i, far + ((i % side) - side / 2 + r(i, 3) * 0.5) * 1.1, 0, far - (Math.floor(i / side) + r(i, 4) * 0.5) * 1.1, (r(i, 5) - 0.5) * (o.spin ?? 2.4), a, row(T, names[(i + 1) % names.length], t), i % 11 ? 0 : 0.5, tall, r(i, 6)); // prettier-ignore
   }
   const a = ((o.yaw ?? 0) * Math.PI) / 180, b = ((o.pit ?? 8) * Math.PI) / 180, fov = 40, d = (o.size ?? 4) / 2 / Math.tan((fov * Math.PI) / 360), y = o.up ?? 1; // prettier-ignore
   E.camera.fov = fov;
   E.camera.closest = 0.05;
-  E.camera.position.set(
-    far + Math.sin(a) * Math.cos(b) * d,
-    y + Math.sin(b) * d,
-    far + Math.cos(a) * Math.cos(b) * d,
-  );
+  E.camera.position.set(far + Math.sin(a) * Math.cos(b) * d, y + Math.sin(b) * d, far + Math.cos(a) * Math.cos(b) * d);
   const at = new THREE.Vector3(far, y, far), cam = E.camera.position; // prettier-ignore
   E.camera.lookAt(at);
   E.camera.updateMatrixWorld();
@@ -261,22 +232,18 @@ window.many = async (o = {}) => {
     for (const [part, start, count] of h.levels[l]) {
       const g = new THREE.InstancedBufferGeometry();
       Object.assign(g.attributes, q.base.attributes);
-      ["iA", "iB", "iC"].forEach((k, e) =>
-        g.setAttribute(k, new THREE.InterleavedBufferAttribute(both, 4, e * 4)),
-      );
-      g.setIndex(
-        new THREE.BufferAttribute(l ? h.get("index" + l) : q.c.index, 1),
-      );
+      ['iA', 'iB', 'iC'].forEach((k, e) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(both, 4, e * 4)));
+      g.setIndex(new THREE.BufferAttribute(l ? h.get('index' + l) : q.c.index, 1));
       g.setDrawRange(start, count);
       g.instanceCount = lv.n;
       const U = { tMoves: { value: q.tMoves }, uAway: { value: new THREE.Vector3(far - cam.x, -cam.y, far - cam.z) }, tColour: { value: q.pics[part][0] } }; // prettier-ignore
-      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
-        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
-        COMMON + `uniform sampler2D tColour; varying vec3 vE, vN; varying vec2 vUv; varying float vC;
-        void main() { vec4 S = texture2D(tColour, vUv); ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(gl_FrontFacing ? vN : -vN), c = S.rgb * S.rgb; ${part ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
+      const m = new THREE.Mesh(g, E.mat(`attribute vec4 aN; ${q.c.colour ? 'attribute vec3 aC;' : ''} varying vec3 vK; varying vec3 vE, vN; varying vec2 vUv; varying float vC; ${CROWD_GLSL(l > 1 ? 2 : 4)}
+        void main() { Folk f = folk(position, aN.xyz); vE = fromCamera(f); vN = f.n; vUv = uv; vC = iC.x; vK = ${q.c.colour ? 'aC' : 'vec3(1.)'}; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.); }`,
+        COMMON + `uniform sampler2D tColour; varying vec3 vK, vE, vN; varying vec2 vUv; varying float vC;
+        void main() { vec4 S = ${h.common && l && q.c.colour ? 'vec4(vK, 1.)' : 'texture2D(tColour, vUv)'}; ${part === 2 ? 'if (S.a < .5) discard;' : ''} vec3 N = normalize(${h.common && l ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), c = S.rgb * S.rgb; ${part || h.common ? '' : 'c *= mix(vec3(1.), .5 + 1.2 * fract(vC * vec3(1., 7., 13.)), step(dot(c, vec3(.33)), .2) * .8);'}
         ${o.one === 'levels' ? `c = vec3(${['.8,.1,.1', '.1,.6,.1', '.1,.2,.8'][l]});` : ''}
         gl_FragColor = vec4(lit(c, N, uCam + vE, .8, 0., .02, 1.) + c * uSunCol * max(dot(N, uSun), 0.), 1.); }`, U)); // prettier-ignore
-      m.material.side = part === 2 ? THREE.DoubleSide : THREE.FrontSide;
+      m.material.side = part === 2 || h.common ? THREE.DoubleSide : THREE.FrontSide;
       m.frustumCulled = false;
       E.scene.add(m);
       triangles += (count / 3) * lv.n;
@@ -293,4 +260,4 @@ window.many = async (o = {}) => {
   return { levels: C.levels.map((l) => l.n), triangles, draws };
 };
 Object.assign(window, { E, H, THREE });
-document.title = "ready";
+document.title = 'ready';

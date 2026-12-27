@@ -183,6 +183,45 @@ def prune(o, names):
     for i in range(n): to[i] = next((q for q in way(i) if q in keep), hip)
     order = [];walk = lambda i: (order.append(i), [walk(k) for k in keep if k != hip and to[o.parent[k]] == i]) ; walk(hip); assert len(order) == len(keep); at = {i: k for k, i in enumerate(order)}
     o.J = np.array([at[to[i]] for i in range(n)])[o.J]; o.order = order; o.parents = [-1] + [at[to[o.parent[i]]] for i in order[1:]]; o.B2 = o.B[order]; o.L2 = local(o.B2, o.parents); return [names[i] for i in order]
+# ---- one way of holding the bones for all: a turn is told against one common pose (arms straight out, legs straight down), so a movement fits every figure ----
+CHAIN = {'spine1': 'hips', 'spine2': 'spine1', 'chest': 'spine2', 'neck': 'chest', 'head': 'neck', 'jaw': 'head'}
+for _s in 'LR':
+    CHAIN.update({'clav' + _s: 'chest', 'arm' + _s: 'clav' + _s, 'fore' + _s: 'arm' + _s, 'hand' + _s: 'fore' + _s, 'thigh' + _s: 'hips', 'shin' + _s: 'thigh' + _s, 'foot' + _s: 'shin' + _s, 'toe' + _s: 'foot' + _s, 'eye' + _s: 'head', 'lid' + _s: 'head'})
+    CHAIN.update({f'{f}{j}{_s}': f'{f}{j - 1}{_s}' if j else 'hand' + _s for f in ('thumb', 'index', 'middle', 'ring', 'little') for j in range(3)})
+def swing(a, b):
+    """the shortest turn that takes direction a into direction b"""
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+def palm(o, at, A, side):
+    """by how much the hand has to roll round the arm for the thumb to point to the front: out of the finger bones, else out of the shape of the hand"""
+    h = at.get('hand' + side)
+    if h is None: return None
+    P = o.B2[:, :3, 3]
+    if 'index0' + side in at and 'little0' + side in at: w = P[at['index0' + side]] - P[at['little0' + side]]
+    else:
+        if not hasattr(o, 'P'): return None
+        q = (o.P[(o.W * (o.J == h)).sum(1) > .6] - P[h]) @ A[h].T; q = np.unique(np.round(q, 4), axis=0)[:, 1:]; q = q - np.median(q, 0); w = np.linalg.eigh(q.T @ q)[1][:, -1]; w = A[h].T @ np.r_[0, w * (1 if w[1] > 0 else -1)]  # the broad side of the hand; of its two ends the one that asks for the smaller roll
+    w = A[h] @ w; return float((np.pi / 2 - np.arctan2(w[2], w[1]) + np.pi) % (2 * np.pi) - np.pi)
+def common(o, names):
+    """after prune(): new parents by CHAIN, new axes; o.axes is what a recorded turn is multiplied with"""
+    at = {n: i for i, n in enumerate(names)}; up = [-1] + [at.get(CHAIN.get(n), o.parents[i]) for i, n in enumerate(names)][1:]; order = []; walk = lambda i: (order.append(i), [walk(k) for k in range(len(names)) if up[k] == i]); walk(0); assert len(order) == len(names); new = {i: k for k, i in enumerate(order)}
+    names = [names[i] for i in order]; o.order = [o.order[i] for i in order]; o.parents = [-1] + [new[up[i]] for i in order[1:]]; o.J = np.array([new[i] for i in range(len(order))])[o.J]; o.B2 = o.B2[order]; at = {n: i for i, n in enumerate(names)}; P = o.B2[:, :3, 3]; A = [np.eye(3) for _ in names]
+    for i, n in enumerate(names):
+        side = 1 if n[-1] == 'L' else -1; kid = {'clav': 'arm', 'arm': 'fore', 'fore': 'hand', 'thigh': 'shin', 'shin': 'foot'}.get(n[:-1]); f = n[:-2] in ('index', 'middle', 'ring', 'little')
+        if kid and kid + n[-1] in at: A[i] = swing(P[at[kid + n[-1]]] - P[i], np.array([side, 0., 0]) if kid in ('arm', 'fore', 'hand') else np.array([0., -1, 0]))
+        elif n[:-1] in ('hand',) or n[:-2] == 'thumb' or f: A[i] = A[o.parents[i]]
+        elif n[:-1] in ('foot',) and 'toe' + n[-1] in at: d = P[at['toe' + n[-1]]] - P[i]; A[i] = swing(np.array([d[0], 0, d[2]]), np.array([0, 0, 1.]))
+        elif n[:-1] == 'toe': A[i] = A[o.parents[i]]
+        elif n not in CHAIN and i: A[i] = A[o.parents[i]]
+    # hands: some are modelled with the palm to the front, some with the palm down. In the common pose it looks down and the thumb to the front
+    o.roll = {}
+    for side in 'LR':
+        a = palm(o, at, A, side)
+        if a is None: continue
+        o.roll[side] = round(float(np.degrees(a))); s = 1 if side == 'L' else -1; X = lambda f: np.array([[1, 0, 0], [0, np.cos(a * f), -np.sin(a * f)], [0, np.sin(a * f), np.cos(a * f)]])
+        for i, n in enumerate(names):
+            f = {'arm': .15, 'fore': .6}.get(n[:-1], 1 if n[:-1] == 'hand' or n[:-2] in ('thumb', 'index', 'middle', 'ring', 'little') else 0)
+            if f and n[-1] == side: A[i] = X(f) @ A[i]
+    o.axes = np.array([o.B2[i, :3, :3].T @ A[i].T for i in range(len(names))]); o.B2 = o.B2.copy(); o.B2[:, :3, :3] = o.B2[:, :3, :3] @ o.axes; o.L2 = local(o.B2, o.parents); return names
 def local(B, parent): return np.array([B[i] if p < 0 else np.linalg.inv(B[p]) @ B[i] for i, p in enumerate(parent)])
 def quats(R):
     """turns as x y z w, the short way round from picture to picture"""
@@ -195,19 +234,28 @@ def world(o, take):
     for i, p in enumerate(o.parent):
         T, Q = take[i]; A = o.above.get(i, np.eye(4)); a = np.linalg.norm(A[:3, :3], axis=0)
         P[i], R[i] = (T @ A[:3, :3].T + A[:3, 3], (A[:3, :3] / a) @ Q) if p < 0 else (P[p] + np.einsum('nij,nj->ni', R[p], T * o.size[p]), R[p] @ Q)
-    return np.array([P[i] @ o.R.T * o.k - [0, o.low, 0] for i in o.order]), np.array([o.R @ R[i] for i in o.order])
-def moves(o, names, path, want, sex='m'):
+    return np.array([P[i] @ o.R.T * o.k - [0, o.low, 0] for i in o.order]), np.array([o.R @ R[i] @ (o.axes[k] if hasattr(o, 'axes') else np.eye(3)) for k, i in enumerate(o.order)])
+def stride(P, names):
+    """metres a second the ground has to pass under whoever moves on the spot (or does cover the way), told by the foot that stands"""
+    f = [names.index(b) for b in ('toeL', 'toeR') if b in names] or [names.index(b) for b in ('footL', 'footR') if b in names]
+    if not f or P.shape[1] < 4: return 0.
+    A = P[f]; v = (A[:, 1:] - A[:, :-1])[..., 2] * 30; low = A[:, 1:, 1] < A[..., 1].min() + .025; go = (P[0, -1, 2] - P[0, 0, 2]) / (P.shape[1] - 1) * 30; q = float(go - np.median(v[low])); return q if q > .15 else 0.
+def moves(o, names, path, want, sex='m', shared=False):
+    """shared: for every figure in the common pose; then no bone moves away from where it hangs"""
     F = File(); C = {}; rest = o.L2[:, :3, 3]; files = {}
     for c, s in (want or {re.sub(r'\W', '', k.split('|')[-1]).lower(): dict(take=k) for k in o.clips}).items():
-        takes = o.clips
+        q, qn = s.get('of', (o, names)); takes = q.clips
         if s.get('file'):
             f = s['file']
             if f not in files:
                 files[f] = {}
-                for t, v in recorded(f).items(): assert set(o.names) <= set(v), 'other bones in ' + f; files[f][t] = {i: v[a] for i, a in enumerate(o.names)}
+                for t, v in recorded(f).items(): assert set(q.names) <= set(v), 'other bones in ' + f; files[f][t] = {i: v[a] for i, a in enumerate(q.names)}
             takes = files[f]
         if not takes: print('no movement for', c); continue
-        P, R = world(o, takes[s.get('take') or next(iter(takes))]); N = P.shape[1]; fps = s.get('fps', 20); secs = min((N - 1) / 30, s.get('most', 1e9)); k = max(int(round(secs * fps)), 1); fps = k / secs if secs else fps
+        P, R = world(q, takes[s.get('take') or next(iter(takes))])
+        if q is not o: k = [qn.index(n) for n in names]; P = P[k] * (rest[0, 1] / q.L2[0, 1, 3]); R = R[k]  # another figure's movement, only for the common pose
+        N = P.shape[1]; fps = s.get('fps', 20); secs = min((N - 1) / 30, s.get('most', 1e9)); k = max(int(round(secs * fps)), 1); fps = k / secs if secs else fps
+        way = stride(P, names) * (secs if s.get('loop', 1) else 0)
         T = [P[0]]; Q = [quats(R[0])]
         for b, p in list(enumerate(o.parents))[1:]: B = R[p].transpose(0, 2, 1); T.append(np.einsum('nij,nj->ni', B, P[b] - P[p])); Q.append(quats(B @ R[b]))
         T = np.array(T); Q = np.array(Q); x = np.arange(k + 1) * secs / k * 30; m = int(.6 * fps)
@@ -218,11 +266,11 @@ def moves(o, names, path, want, sex='m'):
         T = T1; Q = Q1 / np.linalg.norm(Q1, axis=-1, keepdims=True)
         for i in range(1, k + 1): Q[:, i] *= np.where((Q[:, i] * Q[:, i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
         far = 1 - np.abs((Q[1:, 0] * Q[1:, -1]).sum(1)).min(initial=1); loop = int(s.get('loop', far < .004)); go = (T[0, -1] - T[0, 0]) * loop; go[1] = 0; D = T - rest[:, None]
-        turns = [b for b in range(len(names)) if np.abs(Q[b] - Q[b, :1]).max() > 2e-3]; shifts = [b for b in range(1, len(names)) if np.abs(D[b]).max() > 6e-4]; still = [b for b in range(len(names)) if b not in turns]; q16 = lambda a: np.round(a * 32767).astype('<i2')
+        turns = [b for b in range(len(names)) if np.abs(Q[b] - Q[b, :1]).max() > 2e-3]; shifts = [b for b in range(1, len(names)) if not shared and np.abs(D[b]).max() > 6e-4]; still = [b for b in range(len(names)) if b not in turns]; q16 = lambda a: np.round(a * 32767).astype('<i2')
         F.put(c + '.q', q16(Q[turns].transpose(1, 0, 2))); F.put(c + '.s', q16(Q[still, 0])); F.put(c + '.t', i16(D[shifts].transpose(1, 0, 2), 1e-4)); F.put(c + '.r', i16(T[0], 1e-4))
-        C[c] = dict(n=k + 1, fps=round(fps, 4), loop=loop, turns=turns, still=still, shifts=shifts, secs=round(secs, 3), go=[round(float(x), 3) for x in go])
+        C[c] = dict(n=k + 1, fps=round(fps, 4), loop=loop, turns=turns, still=still, shifts=shifts, secs=round(secs, 3), stride=round(way, 3) if loop else 0, go=[round(float(x), 3) for x in go])
     if not C: return None
-    F.head.update(sex=sex, bones=names, hip=round(float(rest[0, 1]), 4), clips=C); return dict(size=F.save(path), clips={c: [v['secs'], v['loop'], v['go'], len(v['turns']), len(v['shifts'])] for c, v in C.items()})
+    F.head.update(sex=sex, shared=shared, bones=names, hip=round(float(rest[0, 1]), 4), clips=C); return dict(size=F.save(path), clips={c: [v['secs'], v['loop'], v['stride'], v['go'], len(v['turns']), len(v['shifts'])] for c, v in C.items()})
 def simplify(I, P, want):
     import meshoptimizer as mo
     d = np.zeros(I.size, 'u4'); n = mo.simplify(d, I.reshape(-1).astype('u4'), P.astype('f4'), target_index_count=max(want * 3, 12), target_error=.5, result_error=np.zeros(1, 'f4')); return d[:n]

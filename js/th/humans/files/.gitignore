@@ -1,3 +1,7 @@
-# made again by tools/people (humans.py, moves.py); goes in once the figures are chosen
+# made by tools/people; only the chosen figures (st-*, stylized.py) and their movements (moves-all-*, movements.py) go in
 *.bin
 *.webp
+!st-*.bin
+!st-*.webp
+!moves-all-*.bin
+*-raw*

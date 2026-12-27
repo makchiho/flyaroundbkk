@@ -1,6 +1,6 @@
 // Many people in one draw: their movements lie ready in a picture, a row a moment, three points a bone, and every person only says which row.
 // No three.js here. Nothing is computed for a person but place and row, so a thousand cost the page what ten do.
-import { pose, sample, matrices } from "./index.js";
+import { pose, sample, matrices } from './index.js';
 /**
  * the movements as numbers for a float picture (RGBA, not smoothed): { data, width, height, clips: { name: [first row, rows, seconds, loops, metres a round] } }
  * h: the person, moves: the movements, list: names of clips, fps: rows a second, else 30 for what is short and quick and 15 for the rest (between rows the card goes over smoothly).
@@ -12,10 +12,7 @@ export function bake(h, moves, list = Object.keys(moves.clips), fps = 0) {
   let height = 0;
   for (const c of list) {
     const m = moves.clips[c],
-      rows = Math.max(
-        2,
-        Math.round(m.secs * (fps || (m.secs < 3 ? 30 : 15))) + 1,
-      );
+      rows = Math.max(2, Math.round(m.secs * (fps || (m.secs < 3 ? 30 : 15))) + 1);
     clips[c] = [height, rows, m.secs, m.loop, 0];
     height += rows;
   }
@@ -27,21 +24,10 @@ export function bake(h, moves, list = Object.keys(moves.clips), fps = 0) {
     for (let i = 0; i < rows; i++) {
       // the end of a round is its beginning: a little before the end, or it would fall back to the first picture with its first place
       sample(h, moves, c, Math.min((i / (rows - 1)) * secs, secs - 1e-4), P);
-      matrices(
-        h,
-        P,
-        W,
-        data.subarray((first + i) * n * 12, (first + i + 1) * n * 12),
-      );
+      matrices(h, P, W, data.subarray((first + i) * n * 12, (first + i + 1) * n * 12));
     }
-    if (loop)
-      data.copyWithin(
-        (first + rows - 1) * n * 12,
-        first * n * 12,
-        (first + 1) * n * 12,
-      );
-    clips[c][4] =
-      Math.hypot(moves.clips[c].go[0], moves.clips[c].go[2]) * h.hips;
+    if (loop) data.copyWithin((first + rows - 1) * n * 12, first * n * 12, (first + 1) * n * 12);
+    clips[c][4] = (moves.clips[c].stride ?? Math.hypot(moves.clips[c].go[0], moves.clips[c].go[2])) * h.hips;
   }
   return { data, width: n * 3, height, clips };
 }
@@ -53,9 +39,7 @@ export function row(table, clip, t) {
 }
 /** how fast a clip has to run for feet that do not slide: seconds of the clip a second, at so many metres a second */
 export const pace = (table, clip, speed, tall = 1) =>
-  table.clips[clip][4]
-    ? (speed * table.clips[clip][2]) / (table.clips[clip][4] * tall)
-    : 1;
+  table.clips[clip][4] ? (speed * table.clips[clip][2]) / (table.clips[clip][4] * tall) : 1;
 /**
  * The people of one figure. max: how many at most. Each has 12 numbers:
  * place (x, y, z against `origin`, so that they do not tremble far out) and direction | row, second row, how much of the second, height | three colours, free
@@ -101,10 +85,7 @@ export class Crowd {
       let l = 0;
       while (l < steps.length && far > steps[l]) l++;
       if (l >= this.levels.length || l >= steps.length) continue;
-      if (planes)
-        for (const p of planes)
-          if (p[0] * x + p[1] * y + p[2] * z + p[3] < -1.3 * d[o + 7])
-            continue next;
+      if (planes) for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -1.3 * d[o + 7]) continue next;
       const to = this.levels[l];
       to.data.set(d.subarray(o, o + 12), to.n++ * 12);
     }
@@ -130,7 +111,7 @@ void bones(float at, float much, inout vec4 x, inout vec4 y, inout vec4 z) {
 }
 Folk folk(vec3 p, vec3 n) {
   vec4 x = vec4(0.), y = x, z = x;
-  float all = ${SHARES > 3 ? "1." : "max(" + ["aS.x", "aS.y", "aS.z"].slice(0, SHARES).join(" + ") + ", .01)"};
+  float all = ${SHARES > 3 ? '1.' : 'max(' + ['aS.x', 'aS.y', 'aS.z'].slice(0, SHARES).join(' + ') + ', .01)'};
   bones(iB.x, (1. - iB.z) / all, x, y, z);
   if (iB.z > 0.) bones(iB.y, iB.z / all, x, y, z);
   float c = cos(iA.w), s = sin(iA.w);

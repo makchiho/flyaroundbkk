@@ -1,7 +1,7 @@
 """Recorded movements out of Microsoft Rocketbox (MIT): python3 tools/people/moves.py -> js/th/humans/files/moves-m.bin, moves-f.bin"""
 import glob, os, sys
 import numpy as np
-from humans import RB, OUT, WHO, File, small
+from humans import RB, OUT, WHO, File, small  # needs the Rocketbox files; movements for every figure: movements.py
 from fbx import Scene, quat
 # clip -> [recorded as, pictures a second, does it go round and round, longest seconds]
 CLIPS = {'walk': ['walk_neutral', 20, 1], 'stroll': ['walk_slow_01', 20, 1], 'fastwalk': ['walk_fast_01', 20, 1], 'jog': ['run_slow_01', 30, 1], 'run': ['run_neutral', 30, 1], 'sprint': ['run_fast_01', 30, 1],

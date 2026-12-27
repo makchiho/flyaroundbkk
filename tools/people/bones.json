@@ -1,6 +1,6 @@
 {
   "about": "Our names for bones (as in js/play/hero/rig.js) and how others call them. Names are compared in small letters without spaces, dots, dashes, underscores and without the prefix; L and R stand for the side, # for the finger's joint 0, 1, 2",
-  "prefix": ["mixamorig[0-9]*:?", "bip0?1", "def", "armature", "j_bip_[clr]_", "rig:?", "character1"],
+  "prefix": ["mixamorig[0-9]*:?", "bip0?1", "def[-_. ]", "armature[|_:]", "j_bip_c_", "j_bip_", "rig[:_]", "character1[:_]"],
   "side": { "L": ["left", "l"], "R": ["right", "r"] },
   "bones": {
     "hips": ["hips", "pelvis", "hip", "cog"],

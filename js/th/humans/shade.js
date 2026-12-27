@@ -3,10 +3,37 @@ import { COMMON as PLAIN } from '../../shade/common.js';
 import { LAMPS } from '../../play/hero/shade.js';
 import { KEY_GLSL } from '../../play/hero/key.js';
 // the sky as a rough and rounded thing mirrors it: without this the horizon draws a hard line across cheeks
-export const COMMON = PLAIN.replace('float g = smoothstep(.02, -.10, d.y);', 'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);').replace(
-  'r * 7.)',
-  'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))',
-);
+export const COMMON = PLAIN.replace(
+  'float g = smoothstep(.02, -.10, d.y);',
+  'float w = r * .85, g = smoothstep(.02 + w, -.10 - w, d.y);',
+).replace('r * 7.)', 'min(r * 7. + 2. * smoothstep(.1, .4, r), 7.))');
+/** sculpted, painted figures of one picture: styledLight(place, from the camera, normal, tangent, uv, what of the sun reaches it past the figure itself) */
+export const STYLED =
+  LAMPS +
+  KEY_GLSL +
+  `
+uniform sampler2D tColour, tRelief;  // relief: slope in red and green, how much it shines in blue
+uniform float uSoaked;
+vec3 styledLight(vec3 P, vec3 E, vec3 N, vec4 T, vec2 uv, float self) {
+  vec3 s = texture2D(tColour, uv).rgb, V = -normalize(E), R = texture2D(tRelief, uv).rgb;
+  vec3 alb = s * s * (s * .305306 + .682171) + s * .012523;
+  vec2 g = R.rg * 2. - 1.;
+  vec3 t = normalize(T.xyz - N * dot(T.xyz, N) + 1e-6), M = normalize(t * g.x + cross(N, t) * T.w * g.y + N * sqrt(max(1. - dot(g, g), .05)));
+  M = normalize(M + V * max(.12 - dot(M, V), 0.));
+  float rough = clamp(1. - R.b * .8, .38, .95);
+  alb *= mix(1., .6, uSoaked); rough = mix(rough, .3, uSoaked * .7);
+  float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) : 0.;
+  gVis = 0.; gWet = 0.; gLoc = .16; gGlow = .25;
+  vec3 c = lit(alb, M, P, rough, 0., .02, 1.) + lamplight(alb, M, V, P, rough, .028, 1., .3, .6);
+  // the edge of the shade is soft and warm, as on a painted figure
+  float n0 = dot(M, uSun), n1 = dot(N, uSun);
+  vec3 wrap = vec3(.22, .13, .10), dif = clamp((mix(n0, n1, .3) + wrap) / (1. + wrap), 0., 1.);
+  c += alb * uSunCol * dif * mix(self, 1., .06) * sh;
+  float F = .028 + .97 * pow(1. - max(dot(normalize(V + uSun), V), 0.), 5.);
+  c += uSunCol * sh * self * F * smoothstep(-.02, .16, n1) * ggx(M, V, uSun, rough);
+  return c + key(alb, M, V);
+}
+`;
 /** PART 0 body with clothes and hands, 1 head, 2 hair and lashes. humanLight(...): alpha is the coverage of the hair, else 1 */
 export const human = (PART) =>
   LAMPS +
