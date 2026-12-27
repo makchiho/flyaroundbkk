@@ -26,6 +26,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   `index.js` to put its lamps out.
 - `models/village.js` the shop of a village, open and boarded up; `street()` in `life.js` puts one to every few hundred metres outside towns.
 - `M.bush`, `M.crown` in `form.js`: a ball or box of this material is dense foliage, loose leaves go over it.
+- `shade.js` moves whole things a hand's breadth towards the eye, never their feet alone: faces then tip and swallow what is printed on them.
+- `collect.js` hands its work out in slices (`rest()`); the scene's origin may move in between, so the cell's middle is read afresh each time.
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
@@ -72,6 +74,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 - Only on the test page: bus shelter, coffee stand, station shop, hedges and clipped trees.
 - Direction boards, names of lanes and villages, kilometre stones, traffic lights with their count-down, by day and at night, in Chiang Mai.
 - Lanes between houses, a market from its side at dusk and at night, washing and temple cloths at two moments (they move, knots stay).
+- Bangkok's bins, bags, crates, stools, planters, sandwich boards and poles from close by, beside those of `main`: none worse. Chatuchak looks as on
+  `main` (one stall seen).
 - **Never seen**: a phone, a real graphics card, fences and signs on a high mountain since `js/mod/signs.js` asks for the height above the ground.
 
 ## Known faults and doubts, worst first
