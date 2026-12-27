@@ -167,8 +167,8 @@ export const traffic = (h) => {
 
 // ---- the echo ----
 // What is around: walls = how far the nearest wall is in some directions (metres; Infinity: none), roof = how high the ceiling is,
-// kind = 'forest' or other, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
-export function surroundings({ walls = [], roof = Infinity, forest = 0, relief = 0, above = 2, town = 0 }) {
+// lid: that it is a roof and not a bridge, relief = how many metres the land rises and falls within a kilometre, above = height above the ground
+export function surroundings({ walls = [], roof = Infinity, lid = false, forest = 0, relief = 0, above = 2, town = 0 }) {
   if (above > 60) return null;
   const n = walls.length || 1,
     near = walls.filter((d) => d < 11).length / n,
@@ -179,6 +179,8 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
     if (some > 0.7) return mean < (roof < 4.5 ? 16 : 4.5) ? 'room' : mean < (roof < 16 ? 30 : 48) ? 'hall' : 'under';
     return 'under';
   }
+  // no street goes through the shed of a station, however high it is
+  if (lid) return 'under';
   // trunks stop a ray as walls do, but they answer like leaves
   if (forest > 0.5 && town < 0.3) return relief > 260 ? 'valley' : 'forest';
   if (near > 0.45) return 'soi';
@@ -187,6 +189,24 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
   // nothing is known of the walls yet: the density of the houses has to do
   if (!walls.some((d) => d < Infinity) && town > 0.6) return 'street';
   return null;
+}
+
+// In a doorway or under a colonnade the rays find now this wall, now that. What has not lasted for a second and a half is not believed, and what
+// goes to and fro for longer than four seconds is taken as it comes.   at: seconds; jump: the ear has been put somewhere else
+export class Lasting {
+  is = undefined;
+  asked = undefined;
+  tell(what, at, jump = false) {
+    if (what === this.is) this.since = undefined;
+    else {
+      if (this.since === undefined || what !== this.asked) this.from = at;
+      this.since ??= at;
+      if (jump || this.is === undefined || at - this.from >= 1.5 || at - this.since >= 4)
+        ((this.is = what), (this.since = undefined));
+    }
+    this.asked = what;
+    return this.is;
+  }
 }
 
 // ---- who calls when and where ----

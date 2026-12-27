@@ -5,6 +5,7 @@ export const place = {
   lon: 99.660651,
   lat: 20.159761,
   yaw: 213.5, // the street runs level along the hill, x along it; +z looks down over the tea into the valley
+  arrive: { of: 'mae-salong', x: 9.5, z: 0.6, yaw: 82 }, // where a visitor stands first, and which way they look
   level: 920.3,
   reach: 1800,
   pads: [

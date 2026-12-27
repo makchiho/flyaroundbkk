@@ -5,6 +5,8 @@
 import { G } from './engine.js';
 let box = null,
   was = 0;
+/** puts something into the cloud: over it, under everything there is to press */
+export const into = (el) => (box || document.getElementById('c')).after(el);
 const byte = (v) => Math.round(255 * Math.min(1, Math.max(0, v)) ** (1 / 2.2));
 export function veil(k) {
   k = Math.min(1, Math.max(0, k));

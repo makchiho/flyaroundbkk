@@ -19,7 +19,11 @@ import {
   calling,
   queue,
   landing,
+  onward,
 } from './waiting.js';
+import { CARS } from './cars.js';
+import { list } from './city.js';
+import { hallOf, at as inHall, side, takers, comers } from './passengers.js';
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
   here = new Map(); // id -> { api, q, going }
 let folk = null,
@@ -118,6 +122,80 @@ function stands(q, { no, way, s, since }, left) {
     h.api.walk(flat(q, m, p.path), p.pace);
   }
 }
+// ---- at the elevated stations ----
+// somebody in the hall at x, z, on a floor y metres over the street, looking along [x, z]
+function inside(q, h, id, x, z, y, look, more) {
+  const [e, n] = inHall(h, x, z),
+    [e1, n1] = inHall(h, x + look[0], z + look[1]),
+    b = { q, go: null };
+  b.api = folk.put({ id, E: e, N: n, y, yaw: Math.atan2(e1 - e, n1 - n) + (more.turn || 0), role: more.role, act: more.act ?? null, arrived: () => b.go?.() }); // prettier-ignore
+  here.set(id, b);
+  return b;
+}
+// goes on from where they stand, over what there is to stand on (y null) or on a floor of that height; then does what comes next
+function go(b, h, L, y, pace, then) {
+  if (y === null && !b.api.person) return gone(b.api.id); // nobody saw them so far: nobody knows how high they are
+  const L_ = L.map(([x, z]) => inHall(h, x, z));
+  b.go = then;
+  b.api.move(...L_[0], y).walk(L_.slice(1), pace);
+}
+function hall(q, h, t) {
+  const now = standing(q, t),
+    mine = `${q.line.id}/${q.i} `,
+    A = q.line.arrivals(q, t, 8),
+    next = [1, -1].map((way) => A.find((a) => a.way === way && !now.some((n) => n.no === a.no && n.way === way) && onward(q, a.no, way, t + a.in + 2))), // prettier-ignore
+    // of the trains that stand there, those one gets into
+    takes = now.filter((a) => onward(q, a.no, a.way, t)),
+    keys = [...takes, ...next.filter(Boolean)].map((a) => `${mine}${a.no}:${a.way} `);
+  for (const [id, b] of here) {
+    if (!id.startsWith(mine) || id.includes(' off ')) continue;
+    const i = keys.findIndex((k) => id.startsWith(k));
+    if (i < 0 || (b.going && i >= takes.length)) gone(id);
+  }
+  for (const { no, way, since } of takes) {
+    const S = side(h, way);
+    for (const p of takers(h, q, no, way, E.hour, few())) {
+      const b = here.get(p.id);
+      if (!b || b.going || since < p.off || !b.there) continue;
+      b.going = true;
+      b.api.act(null);
+      go(b, h, [[p.x, p.z], [p.door, S.e + S.f * 0.7], [p.door, S.e - S.f * 0.5]], h.P, p.pace, () => gone(p.id)); // prettier-ignore
+    }
+  }
+  for (const { no, way, s, since } of now) {
+    if (since > 10) continue;
+    const S = side(h, way);
+    for (const p of comers(h, q, no, way, E.hour, few(), s)) {
+      if (here.has(p.id) || since < p.at || since > p.at + 2) continue;
+      const b = inside(q, h, p.id, p.door, S.e - S.f * 0.2, h.P, [0, S.f], p);
+      b.go = () => go(b, h, p.down, null, p.pace, () => gone(p.id));
+      b.api.walk(p.on.map(([x, z]) => inHall(h, x, z)), p.pace); // prettier-ignore
+    }
+  }
+  for (const a of next) {
+    if (!a) continue;
+    const S = side(h, a.way);
+    for (const p of takers(h, q, a.no, a.way, E.hour, few())) {
+      if (here.has(p.id) || a.in > p.before) continue;
+      const look = [0, -S.f],
+        stands = (b) => {
+          const [e, n] = inHall(h, p.x + look[0], p.z + look[1]);
+          b.go = null;
+          b.there = true;
+          b.api.face(e, n).act(p.act);
+        };
+      // whoever is due just now comes up the stairs; the others have been standing there
+      if (p.before - a.in > 3) {
+        inside(q, h, p.id, p.x, p.z, h.P, look, p).there = true;
+        continue;
+      }
+      const v = p.up,
+        b = inside(q, h, p.id, ...v[0], h.C, [v[1][0] - v[0][0], 0], { role: p.role });
+      b.go = () => go(b, h, v.slice(1), null, p.pace, () => go(b, h, [v[3], ...p.on], h.P, p.pace, () => stands(b)));
+      b.api.walk([inHall(h, ...v[1])], p.pace);
+    }
+  }
+}
 // ---- at the piers ----
 const PONTOON = 0.62; // of its deck above the water
 function stand(q, p, x, z, more) {
@@ -170,15 +248,20 @@ export function update(dt, eye, t) {
     N0 = -(eye.z + O.z),
     near = new Set();
   for (const l of transit.lines) {
-    if (l.city || !l.plan || !l.course) continue;
-    for (const q of l.stations) if (q.E !== undefined && Math.hypot(q.E - E0, q.N - N0) < 130) near.add(q);
+    if (!l.plan || !l.course) continue;
+    for (const q of l.stations) {
+      if (q.E === undefined || Math.hypot(q.E - E0, q.N - N0) > 130) continue;
+      // from the street nobody sees who is up there
+      const h = l.city && CARS.metro ? hallOf(q, list()) : null; // nobody waits for trains that do not run
+      if (!l.city || (h && eye.y > h.C - 2)) near.add(q);
+    }
   }
   for (const v of transit.boats || []) {
     if (v.kind === 'car' || !v.calls) continue;
     for (const q of v.stations) if (q.own && Math.hypot(q.E - E0, q.N - N0) < 110) near.add(q);
   }
   for (const [id, h] of here) if (!near.has(h.q)) gone(id);
-  for (const q of near) q.line.water ? pier(q, t) : station(q, t);
+  for (const q of near) q.line.water ? pier(q, t) : q.hall ? hall(q, q.hall, t) : station(q, t);
   cost = performance.now() - t0;
 }
 export const count = () => [here.size, +cost.toFixed(2)];

@@ -36,7 +36,14 @@ const { ShaderChunk } = await import(three),
   { CAST_VS, CAST_FS } = await import(root + 'js/play/hero/shade.js');
 const f = new Figure(true),
   shadow = f.goods.get('umbrella').cast.material;
-made.forEach((m, i) => (m.name = ['skin', 'cloth', 'hair', 'held'][i]));
+const [whole_, wholeShade] = f.figure();
+// lids and socks are put into the light of js/th/humans/shade.js by its words
+if (!/alb = over\(/.test(whole_.fragmentShader) || !/vec3 over\(/.test(whole_.fragmentShader))
+  throw new Error(
+    'js/th/humans/shade.js has changed: lids and socks no longer fit in, see PAINTED in js/play/hero/shade-whole.js',
+  );
+made.forEach((m, i) => (m.name = ['skin', 'cloth', 'hair', 'held', 'whole figure'][i]));
+made.push({ name: 'shade of a whole figure', vertexShader: wholeShade.vertexShader, fragmentShader: wholeShade.fragmentShader });
 made.push({ name: 'shade', vertexShader: CAST_VS, fragmentShader: CAST_FS });
 made.push({ name: 'shade of what is held', vertexShader: shadow.vertexShader, fragmentShader: shadow.fragmentShader });
 // brackets inside main() count from 1; deeper is a branch or a loop

@@ -300,11 +300,11 @@ void main() {
     N = normalize(N + (dFdx(vR) * dFdx(s) + dFdy(vR) * dFdy(s)) / max(fw.x * fw.x, 1e-8) * c * .35);
     ro = .7;
   } else if (k == ${K.sheet}) {
-    // corrugated sheets, ribs down the slope, joined every 80 cm, rust creeping from the ends
+    // corrugated sheets, ribs down the slope, joined every 80 cm, rust creeping from the ends (seed 255: enamelled, none)
     float p = s / .076, w = fw.x / .076, c = sin(p * 6.2832) * clamp(1.15 - w * 1.7, 0., 1.);
     vec3 T = dFdx(vR) * dFdx(s) + dFdy(vR) * dFdy(s);
     N = normalize(N + T / max(length(T), 1e-6) * c * .40);
-    float rust = smoothstep(.52, .78, texture2D(tNoise, vS * vec2(.17, .06) + sd * .13).g + .10 * g.r);
+    float rust = step(sd, 250.) * smoothstep(.52, .78, texture2D(tNoise, vS * vec2(.17, .06) + sd * .13).g + .10 * g.r);
     a *= .85 + .2 * q.r;
     a = mix(a, vec3(.19, .085, .04) * (.7 + .6 * g.r), rust * .75);
     a *= 1. - .25 * pulse(s / .8, 0., .02, fw.x / .8);
