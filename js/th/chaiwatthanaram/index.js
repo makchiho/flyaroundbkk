@@ -20,6 +20,7 @@ import {
   verge,
 } from '../ayutthaya/index.js';
 import { crew, ferry, housings, longtails, skin, swifts } from '../ayutthaya/index.js';
+import { bank } from './bank.js';
 export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
@@ -334,6 +335,7 @@ export function* build(P) {
     stage(g, 0.8, 127.2, 0, 0.6, 6.6);
   });
 
+  bank(P); // the way to the pier of the island boat
   P.still(-105, 136, 105, 224, -2.02); // at night the floodlit towers stand in the river
   // ---- on the other bank: a landing of planks under the open sky; from here the sun goes down behind the prangs ----
   P.part('landing across', { near: 130, close: 14 }, (g) => {
