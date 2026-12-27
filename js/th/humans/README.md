@@ -7,6 +7,7 @@ The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: gr
 | `st-man`, `st-woman`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
 | the same with `-far.bin`, `-512.webp`, `-n-512.webp`, `-256.webp`, `-m-256.webp` | for the crowd: 3,000 with the picture; 700 with a small one of its own (`-256`), a good part of it the face; 150 with the colour in the corners (`colour`, `mask`) | 0.27 to 0.3 MB each, masks counted |
 | `moves-all-m.bin`, `moves-all-f.bin` | the movements, one file for every figure | 0.45 MB each |
+| `moves-player-m.bin`, `moves-player-f.bin` | for the player's first step: `stand`, `stroll`, `walk`, `run`, `sprint` copied unchanged out of the big ones by `tools/people/player.py` (run it again when those change) | 0.06 MB each |
 
 **Notice that has to stay:** the movements were recorded by Microsoft Rocketbox (MIT): `LICENSE.txt` stays beside them and they go into the credits. Only `walkB` and `runB` are Grab3D's.
 
