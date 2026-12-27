@@ -285,19 +285,21 @@ export function panels({ me, S, ctx, hud }) {
       setTimeout(() => lid.remove(), 700);
     }
   };
-  start({
-    can: { drive: () => !!play.vehicles },
-    walk: away('foot'),
-    anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
-    drive: away('drive'),
-    fly: () => page('fly')?.click(),
-    async goOn() {
-      const [E1, N1, yaw, mode, ride] = kept.last,
-        w = await desk.where(E1, N1).catch(() => null);
-      showMap();
-      dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
+  start(
+    {
+      walk: away('foot'),
+      anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
+      drive: away('drive'),
+      fly: () => page('fly')?.click(),
+      async go_on() {
+        const [E1, N1, yaw, mode, ride] = kept.last,
+          w = await desk.where(E1, N1).catch(() => null);
+        showMap();
+        dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
+      },
     },
-  });
+    () => !!play.vehicles,
+  );
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
   setInterval(() => {

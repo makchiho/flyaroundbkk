@@ -10,7 +10,7 @@ import { Mini } from './mini.js';
 import { desk } from './desk.js';
 import { way, lead, stop, follow, onWay } from './way.js';
 import { kept, keep, once, onMoney } from './save.js';
-import { t, own, onTongue, metres, minutes, money, lang } from './say.js';
+import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js';
 import { panels } from './panels.js';
 import * as todo from './todo.js';
 import { Line } from './line3d.js';
@@ -263,7 +263,15 @@ function words(now) {
   S.now(hourWords(ctx.E?.hour ?? 12), t(ctx.mods?.weather?.word?.() || 'clear'));
   // what the third button would do
   const o = play.offer,
-    verb = !o ? '' : o.say ? own(o.say) : o.id === 'in' && own(o) ? t('in_name', { name: own(o) }) : t(o.id);
+    verb = !o
+      ? ''
+      : o.say
+        ? own(o.say)
+        : o.id === 'in' && own(o)
+          ? t('in_name', { name: own(o) })
+          : WORDS[o.id]
+            ? t(o.id)
+            : own(o); // whoever offers something new brings its words along
   S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : '');
   pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb);
   // the next corner

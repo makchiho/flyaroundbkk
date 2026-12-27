@@ -2,13 +2,11 @@
 import { dice } from '../../play/online/clock.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
-import { EDGE } from './places.js';
+import { EDGE, HALF, DEEP as WIDE } from './places.js';
 import { HEAD, BERTH } from './water.js';
 const { atan2, floor } = Math,
   P = [0, 0, 0, 0, 0];
-// how far a platform goes to either side of the station and how deep it is, by rank (places.js has the same)
-export const HALF = (rank) => (rank <= 1 ? 125 : rank <= 2 ? 110 : rank <= 4 ? 75 : 28),
-  WIDE = (rank) => (rank <= 2 ? 8.5 : rank <= 4 ? 6.4 : 3.2);
+export { HALF, WIDE };
 /** on which side trains of that direction have their platform: 1 right of the line. Trains keep to the left */
 export const sideOf = (q, way) => (q.rank <= 4 && q.line.apart(q.s) > 1 ? -way : -q.side > 0 ? 1 : -1);
 /** is that the side of the house? */

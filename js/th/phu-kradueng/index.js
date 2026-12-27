@@ -111,8 +111,14 @@ export function build(P) {
   for (let s = 20, i = 0; s < LENGTH - 10; s += 7 + 9 * hash(i, 21), i++) {
     const w = 17 + 24 * hash(i, 22), [x, z] = spot(s, w); // prettier-ignore
     if (hypot(x + 4, z + 8) < 34 || huts.some((h) => hypot(x - h[0], z - h[1]) < 13) || hypot(x - 66, z + 50) < 12) continue;
-    if (hash(i, 23) < 0.62) P.tree('pine', x, z, 13 + 9 * hash(i, 24), { wide: 2 });
-    else P.tree('shrub', x, z, 1.4 + 1.3 * hash(i, 25), { wide: 1 });
+    if (hash(i, 23) < 0.62) P.tree('pine', x, z, 13 + 9 * hash(i, 24), { lamp: 0, wide: 2 });
+    else P.tree('young', x, z, 1.8 + 1.8 * hash(i, 25), { lamp: 0, wide: 1 });
+  }
+  // low bushes in the grass and in the cracks behind the edge
+  for (let i = 0; i < 70; i++) {
+    const s = VIEW - 150 + 330 * hash(i, 41), w = 10 + 26 * hash(i, 42) ** 1.5, [x, z] = spot(s, w); // prettier-ignore
+    if (hypot(x - 14, z + 3) > 6 && huts.every((h) => hypot(x - h[0], z - h[1]) > 10))
+      P.tree('young', x, z, 0.7 + 0.8 * hash(i, 43), { lamp: 0, wide: 0.5 });
   }
   // ---- who waits for the sun ----
   const west = (atan2(-0.9, 0.42) * 180) / PI, sits = []; // prettier-ignore
@@ -120,8 +126,17 @@ export function build(P) {
     const s = VIEW + (i < 8 ? 16 + i * 2.6 + hash(i, 31) : -13 - (i - 8) * 3 - hash(i, 31)), w = 2.4 + 2.5 * hash(i, 32), [x, z] = spot(s, w); // prettier-ignore
     if (hypot(x - px, z - pz) > 2.5) sits.push([x, top(s, w) + 0.24, z, west + 40 * (hash(i, 33) - 0.5)]);
   }
-  P.seat(sits);
-  for (const [s, w, n, r] of [[VIEW + 5, 8, 4, 2.4], [VIEW - 9, 9, 3, 2], [VIEW + 26, 9, 3, 2], [VIEW + 70, 7, 2, 1.4]]) { const [x, z] = spot(s, w); P.crowd(x, z, n, r, { y: top(s, w), turn: west }); } // prettier-ignore
+  // a handful by day; before sunset they all come, and by seven everybody is on the way back to the camp
+  const snap = { share: 0.4, hours: [17.2, 18.5] };
+  P.seat(
+    sits.filter((_, i) => i % 4 === 0),
+    { snap, hours: [7, 18.9] },
+  );
+  P.seat(
+    sits.filter((_, i) => i % 4),
+    { snap, hours: [15.8, 18.8] },
+  );
+  for (const [s, w, n, r] of [[VIEW + 5, 8, 4, 2.4], [VIEW - 9, 9, 3, 2], [VIEW + 26, 9, 3, 2], [VIEW + 70, 7, 2, 1.4]]) { const [x, z] = spot(s, w); P.crowd(x, z, n, r, { y: top(s, w), turn: west, snap, hours: s < VIEW ? [8, 18.9] : [15.5, 19] }); } // prettier-ignore
   for (const [x, z] of huts) P.lamp(x, P.ground(x, z) + 2.4, z, 0.6, 0xffd09a);
   const say = (id, name, local, x, z, y, r, en, th) => P.point({ id, name, local, x, z, y, r, kind: 'view', about: { en, th } });
   say('slab', 'Pha Lom Sak', 'ผาหล่มสัก', ...tip(1, 0), y0, 9, 'Everybody who has walked up wants to sit here once when the sun goes down. Mind the edge: below the slab there is nothing but air.', 'ใครเดินขึ้นมาถึงก็อยากมานั่งตรงนี้สักครั้งตอนตะวันลับฟ้า ระวังขอบผา ใต้แผ่นหินมีแต่อากาศ'); // prettier-ignore

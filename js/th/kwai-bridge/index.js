@@ -120,6 +120,7 @@ export function build(P) {
   for (const { z } of SPANS) for (const s of [1, -1]) P.lamp(X + s * 2.3, 2.4, z - 8, 0.4, 0xffe6bc, { spark: false }); // prettier-ignore
 
   // ---- floating restaurants, on their outlines in the map ----
+  for (const { x, z, w, l, turn } of RAFTS) P.roof(x, z, turn, w - 1, l - 1.4, WATER + 3.5);
   RAFTS.forEach((r, i) => P.part('raft ' + (i + 1), { near: 130, close: 24 }, (g) => raft(P, g, r)));
   for (const { x, z, w, l, turn } of RAFTS) for (const k of [-0.3, 0.3]) P.lamp(x + k * l * sin((turn * PI) / 180), WATER + 3, z + k * l * cos((turn * PI) / 180), 0.6, w > 9 ? 0xffd8a0 : 0xffe4b8); // prettier-ignore
   P.part('boats', { near: 110, solid: false }, (g) => {
