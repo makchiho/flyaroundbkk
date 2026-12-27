@@ -1,6 +1,8 @@
 // Flowers: buckets of them, tables, strings of jasmine and marigold on poles, sacks. Tarpaulins above, bulbs under them.
 import { COPY } from '../kit/mats.js';
 import { crates, spread, stool } from '../market/stalls.js';
+import { bloom, mound } from '../kit/flowers.js';
+import { crew, cart, porter } from './crew.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, atan2, hypot } = Math;
 const A = [4, -31], // the lane from its north end to the street
@@ -51,37 +53,87 @@ export function build(P) {
       if (noise(i * 3 + k) < 0.1) continue;
       stalls.push([...on(s, k * OFF), TURN + (k > 0 ? -90 : 90), i + (k > 0 ? 0 : 40), k]);
     }
+  // the first tables on both sides, which a visitor sees before anything else, have flowers with petals; the others have them from near by only
+  const FRONT = LONG - 9.6,
+    ahead = (s) => (s[1] - A[1]) / (B[1] - A[1]) > FRONT / LONG,
+    front = stalls.filter(ahead),
+    rest = stalls.filter((s) => !ahead(s));
   const local = ([x, z, t], u, y, v, ...more) => { const a = (t * PI) / 180; return [x + u * cos(a) + v * sin(a), y, z - u * sin(a) + v * cos(a), ...more]; }; // prettier-ignore
   // tables with baskets of flowers in three steps; four of them, taken in turn
   for (let q = 0; q < 4; q++)
-    P.copies(`tables ${q}`, { near: 26, close: 5.5, far: 170, solid: true }, (g) => {
+    P.copies(`tables ${q}`, { near: 26, close: 4.2, far: 170, solid: true }, (g) => {
       g.ink('teak', 0x7a5a3c, { age: 0.6 }).box(0, 0.4, 0, 2.3, 0.05, 1.15, { under: true });
       for (const x of [-1, 1]) for (const z of [-0.45, 0.45]) g.box(x * 1.05, 0, z, 0.07, 0.4, 0.07); // prettier-ignore
       g.ink('plain', [0x2f7a4a, 0x2a5f9a, 0xb8384a, 0xd8a030][q], { age: 0.3 }).quad([-1.16, 0.06, 0.6], [1.16, 0.06, 0.6], [1.16, 0.45, 0.59], [-1.16, 0.45, 0.59]);
       g.push().move(0, 0.46, 0);
       spread(g, 'flowers', 2.25, 1.1, q * 7 + 3, { R: 0.2, step: 0.14, skip: 0.02 });
       g.pop();
-    }, stalls.filter((s) => s[3] % 4 === q).map((s) => local(s, 0, 0, 0, s[2]))); // prettier-ignore
+    }, rest.filter((s) => s[3] % 4 === q).map((s) => local(s, 0, 0, 0, s[2]))); // prettier-ignore
   // buckets before them, each with bunches of one colour
   const tones = [0xf0b428, 0xf4efe0, 0xd84a78, 0xb82440, 0xe8782a, 0x8a4aa0, 0xf0c8d0];
-  const buckets = [];
-  for (const s of stalls) for (let i = 0; i < 5; i++) if (noise(s[3] * 9 + i) > 0.12) buckets.push(local(s, -0.98 + i * 0.49, 0, 0.92, noise(s[3] + i) * 360, 0.95 + 0.25 * noise(s[3] * 5 + i), tones[floor(noise(s[3] * 7 + (i >> 1)) * 6.99)])); // prettier-ignore
-  P.copies('buckets', { near: 32, close: 4, far: 110 }, (g) => {
+  const buckets = [],
+    first = []; // of the front
+  // front tables: baskets of one sort each, chrysanthemums, roses, marigolds, in two steps
+  const SORTS = [[0xf0a01c, 'mum'], [0xf4efe0, 'mum'], [0xc82848, 'rose'], [0xe4700e, 'mum'], [0xe88aa8, 'rose'], [0xf4d048, 'mum'], [0xf6e8e0, 'rose'], [0x9a5ab0, 'mum']]; // prettier-ignore
+  P.copies('front tables', { near: 30, close: 9, far: 170, solid: true }, (g) => {
+    g.ink('teak', 0x7a5a3c, { age: 0.6 }).box(0, 0.4, 0, 2.3, 0.05, 1.15, { under: true }).box(0, 0.45, -0.3, 2.2, 0.14, 0.52);
+    for (const x of [-1, 1]) for (const z of [-0.45, 0.45]) g.box(x * 1.05, 0, z, 0.07, 0.4, 0.07); // prettier-ignore
+    g.ink('plain', COPY, { age: 0.3 }).quad([-1.16, 0.06, 0.6], [1.16, 0.06, 0.6], [1.16, 0.45, 0.59], [-1.16, 0.45, 0.59]);
+    for (let k = 0; k < 8; k++) {
+      const [c, kind] = SORTS[(k * 5) % 8],
+        x = -0.84 + (k % 4) * 0.56,
+        z = k < 4 ? 0.28 : -0.3,
+        y = k < 4 ? 0.45 : 0.59,
+        n = 11;
+      g.ink('bamboo').at(x, y, z, 0, 1, (g) => g.round([[0.17, 0], [0.235, 0.1], [0.225, 0.1], [0.16, 0.02]], g.fine ? 12 : 7)); // prettier-ignore
+      if (!g.close) { mound(g, x, y + 0.06, z, 0.22, 0.13, c, 9); continue; } // prettier-ignore
+      for (let i = 0; i < n; i++) {
+        const r = 0.2 * Math.sqrt((i + 0.3) / n),
+          a = i * 2.4 + k;
+        g.at(x + r * sin(a), y + 0.16 - r * 0.35, z + r * cos(a), i * 70, 1, (g) => bloom(g.tilt(-22 * (r / 0.2)), 0, 0, 0, 0.072, c, kind));
+      }
+    }
+  }, front.map((s) => [...local(s, 0, 0, 0), s[2], 1, [0x2f7a4a, 0x2a5f9a, 0xb8384a, 0xd8a030][s[3] % 4]])); // prettier-ignore
+  for (const s of stalls) for (let i = 0; i < 5; i++) if (noise(s[3] * 9 + i) > 0.12) (ahead(s) ? first : buckets).push(local(s, -0.98 + i * 0.49, 0, 0.92, noise(s[3] + i) * 360, 0.95 + 0.25 * noise(s[3] * 5 + i), tones[floor(noise(s[3] * 7 + (i >> 1)) * 6.99)])); // prettier-ignore
+  P.copies('buckets', { near: 32, close: 2.8, far: 110 }, (g) => {
     if (!g.close) {
       g.ink('plain', 0x2a5a8a, { age: 0.4 }).round([[0.13, 0], [0.18, 0.3]], 7); // prettier-ignore
-      for (let i = 0; i < 4; i++) { const a = i * 1.57, x = 0.15 * sin(a), z = 0.15 * cos(a); g.ink('plain', COPY).ball(x, 0.55, z, 0.12, 0.07, 0.12, 5); } // prettier-ignore
+      g.ink('plain', 0xe2dcc8).round([[0.08, 0.28], [0.2, 0.5]], 7); // prettier-ignore
+      mound(g, 0, 0.48, 0, 0.24, 0.13, COPY, 15);
       return;
     }
     g.ink('plain', 0x2a5a8a, { age: 0.4 }).round([[0.13, 0], [0.17, 0.3], [0.18, 0.3], [0.165, 0.26]], g.close ? 14 : 8); // prettier-ignore
     for (let i = 0; i < 4; i++) g.at(0.075 * sin(i * 1.57), 0.12, 0.075 * cos(i * 1.57), i * 90, 1, (g) => bunch(g.tilt(13), COPY));
   }, buckets); // prettier-ignore
+  P.copies('front buckets', { near: 32, close: 8, far: 110 }, (g) => {
+    g.ink('plain', 0x2a5a8a, { age: 0.4 }).round([[0.13, 0], [0.17, 0.3], [0.18, 0.3], [0.165, 0.26]], g.close ? 12 : 7); // prettier-ignore
+    for (let i = 0; i < 4; i++)
+      g.at(0.075 * sin(i * 1.57), 0.12, 0.075 * cos(i * 1.57), i * 90, 1, (g) => {
+        g.tilt(13);
+        if (g.close) g.ink('plain', 0xe2dcc8).round([[0.03, 0], [0.12, 0.42]], 7); // prettier-ignore
+        if (!g.close) return void mound(g, 0, 0.42, 0, 0.13, 0.08, COPY, 5);
+        for (let k = 0; k < 4; k++) bloom(g, 0.062 * sin(k * 1.57), 0.47 + 0.012 * (k % 2), 0.062 * cos(k * 1.57), 0.066, COPY); // prettier-ignore
+      });
+  }, first); // prettier-ignore
   // a pole over each table with strings for sale, the tarpaulin and what holds it
-  P.copies('strings', { near: 45, close: 4, far: 130 }, (g) => {
+  // few of them, each of its own length and a little turned, buds and gaps to be seen: they hang, they are no curtain
+  const hung = (g) => {
     for (const x of [-1.2, 1.2]) g.ink('metal', 0x8a8e90, { age: 0.5 }).box(x, 0, 0.42, 0.04, 2.02, 0.04);
     g.tube([[-1.25, 2, 0.42, 0.018], [1.25, 2, 0.42, 0.018]], 6); // prettier-ignore
-    const n = 15;
-    for (let i = 0; i < n; i++) g.at(-1.08 + (2.16 * i) / (n - 1), 1.98, 0.42, 0, 1, (g) => string(g, 0.42 + 0.2 * noise(i + 4), i % 5 === 0 ? [GOLD, DEEP] : i % 3 ? [WHITE] : [WHITE, WHITE, GOLD])); // prettier-ignore
-  }, stalls.filter((s) => s[3] % 3 !== 1).map((s) => local(s, 0, 0, 0, s[2]))); // prettier-ignore
+    for (let i = 0; i < 9; i++) {
+      const l = 0.3 + 0.38 * noise(i * 5 + 2),
+        c = [[WHITE], [GOLD, DEEP], [WHITE, WHITE, 0xe88aa8], [WHITE], [WHITE, GOLD]][i % 5];
+      g.at(-1.04 + 0.26 * i + 0.07 * noise(i), 1.98, 0.42 + 0.03 * noise(i + 9), noise(i) * 90, 1, (g) => {
+        if (!g.close) return void string(g, l, c, 0.018);
+        const n = floor(l / 0.05);
+        for (let k = 0; k < n; k++) g.ink('plain', c[floor(k / 2) % c.length]).ball(0.004 * sin(k * 2.4), (-l * (k + 0.5)) / n, 0.004 * cos(k * 2.4), 0.021, 0.021, 0.021, 5); // prettier-ignore
+        bloom(g, 0, -l - 0.03, 0, 0.042, 0xc82040, 'rose');
+        for (const a of [0, 120, 240]) g.ink('plain', 0xf2efe4).tube([[0, -l - 0.05, 0, 0.006], [0.025 * sin(a), -l - 0.15, 0.025 * cos(a), 0.008]], 4); // prettier-ignore
+      });
+    }
+  };
+  P.copies('front strings', { near: 45, close: 9, far: 130 }, hung, front.map((s) => local(s, 0, 0, 0, s[2]))); // prettier-ignore
+  P.copies('strings', { near: 45, close: 4.5, far: 130 }, hung, rest.filter((s) => s[3] % 3 !== 1).map((s) => local(s, 0, 0, 0, s[2]))); // prettier-ignore
   const roofs = [0x2f6aa0, 0x2f7a4a, 0xc84a3a, 0xd8a83a, 0x2f6aa0];
   P.copies('tarpaulins', { near: 90, far: 260, solid: true }, (g) => {
     g.ink('cloth', COPY, { age: 0.45 });
@@ -90,18 +142,31 @@ export function build(P) {
     for (const x of [-1.38, 1.38]) g.box(x, 0, -1, 0.045, 2.8, 0.045);
   }, stalls.map((s) => [...local(s, 0, 0, 0), s[2], 1, roofs[s[3] % 5]])); // prettier-ignore
   // sacks of marigolds behind, some before
-  const sacks = [];
-  for (const s of stalls) for (let i = 0; i < 3; i++) if (noise(s[3] * 4 + i) > 0.35) sacks.push(local(s, -0.8 + i * 0.8, 0, -1.15 - 0.2 * noise(i + s[3]), noise(i + s[3]) * 360, 0.85 + 0.35 * noise(s[3] + 3 * i), [0xf0a01c, 0xe4700e, 0xf4c838][floor(noise(s[3] * 3 + i) * 2.99)])); // prettier-ignore
+  const sacks = [],
+    heaps = []; // of the front
+  for (const s of stalls) for (let i = 0; i < 3; i++) if (noise(s[3] * 4 + i) > 0.35) (ahead(s) ? heaps : sacks).push(local(s, -0.8 + i * 0.8, 0, -1.15 - 0.2 * noise(i + s[3]), noise(i + s[3]) * 360, 0.85 + 0.35 * noise(s[3] + 3 * i), [0xf0a01c, 0xe4700e, 0xf4c838][floor(noise(s[3] * 3 + i) * 2.99)])); // prettier-ignore
   P.copies('sacks', { near: 35, close: 4.5, far: 120 }, (g) => {
     if (!g.close) {
-      g.ink('plain', COPY).ball(0, 0.32, 0, 0.33, 0.35, 0.33, 7);
+      mound(g, 0, 0.27, 0, 0.35, 0.38, COPY, 24);
       return void g.ink('plain', 0xd8d4c4, { age: 0.3 }).round([[0.27, 0], [0.33, 0.12], [0.34, 0.3]], 7); // prettier-ignore
     }
     const n = 60;
     for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n, a = i * 2.4, r = Math.sqrt(1 - y * y); g.ink('plain', COPY).ball(0.3 * r * sin(a), 0.1 + 0.56 * y, 0.3 * r * cos(a), g.close ? 0.052 : 0.09, g.close ? 0.045 : 0.08, g.close ? 0.052 : 0.09, 6); } // prettier-ignore
     g.ink('plain', 0xd8d4c4, { age: 0.3 }).round([[0.27, 0], [0.33, 0.12], [0.33, 0.3], [0.345, 0.31], [0.31, 0.3]], 12); // prettier-ignore
   }, sacks); // prettier-ignore
-  P.copies('crates', { near: 35, far: 110, solid: true }, (g) => crates(g, 3, 5), [on(1, 3.8), on(LONG - 1, -4), on(24, -4.6)].map(([x, z], i) => [x, 0, z, 20 * i])); // prettier-ignore
+  P.copies('front sacks', { near: 35, close: 9, far: 120 }, (g) => {
+    g.ink('plain', 0xd8d4c4, { age: 0.3 }).round([[0.27, 0], [0.33, 0.12], [0.33, 0.34], [0.3, 0.36]], g.fine ? 12 : 7); // prettier-ignore
+    if (!g.close) return void mound(g, 0, 0.3, 0, 0.33, 0.33, COPY, 24);
+    const n = 26;
+    g.ink('plain', COPY).ball(0, 0.36, 0, 0.27, 0.2, 0.27, 9);
+    for (let i = 0; i < n; i++) {
+      const y = 1 - (0.85 * (i + 0.5)) / n,
+        a = i * 2.4,
+        r = Math.sqrt(1 - y * y);
+      g.at(0.29 * r * sin(a), 0.36 + 0.24 * y, 0.29 * r * cos(a), (a * 180) / PI, 1, (g) => bloom(g.tilt(60 * r), 0, 0, 0, 0.068, COPY));
+    }
+  }, heaps); // prettier-ignore
+  P.copies('crates', { near: 35, far: 110, solid: true }, (g) => crates(g, 3, 5), [on(1, 3.8), on(LONG - 14, -4.7), on(24, -4.6)].map(([x, z], i) => [x, 0, z, 20 * i])); // prettier-ignore
 
   // ---- hers: a low table, a needle's worth of light, a stand with the best of the night on it ----
   const [mx, mz] = on(MINE, OFF + 0.35),
@@ -144,8 +209,37 @@ export function build(P) {
   P.lamp(mx, 2.2, mz, 1, 0xffd8a0, { spark: false });
 
   // ---- who sells, who buys ----
-  P.seat(stalls.filter((s) => s[3] % 5 !== 2).map((s) => local(s, 0.2 - 0.6 * noise(s[3]), 0.46, -0.92, s[2])));
-  for (let s = 6, i = 0; s < LONG; s += 8.5, i++) if (Math.abs(s - MINE) > 4) P.crowd(...on(s, 0.5 - noise(i + 3)), 2, 0.7);
+  P.seat(stalls.filter((s) => s[3] % 5 === 1).map((s) => local(s, 0.2 - 0.6 * noise(s[3]), 0.46, -0.92, s[2])));
+  for (let s = 6, i = 0; s < LONG - 6; s += 8.5, i++) if (Math.abs(s - MINE) > 4) P.crowd(...on(s, 0.5 - noise(i + 3)), 2, 0.7);
+  const spot = (s, u, v, turn) => { const p = local(s, u, 0, v); return [p[0], p[2], s[2] + turn]; }; // prettier-ignore
+  const faces = front.slice(0, 7).flatMap((s, i) => {
+    const [x, z, turn] = spot(s, i % 2 ? 0.5 : -0.4, -0.95, 0),
+      [X, Z, T] = spot(s, i % 2 ? -0.6 : 0.3, 1.55, 180);
+    return [
+      ...(i % 2 === 0 || i === 3 ? [{ x, z, turn, role: 'flower', act: ['talk', 'offer', 'talk', 'weave'][i % 4] }] : []),
+      ...(i % 3 !== 1 ? [{ x: X, z: Z, turn: T, role: 'walker', act: ['point', 'bag', 'bag', 'phone'][i % 4] }] : []),
+    ];
+  });
+  const PORTERS = 4;
+  crew(P, {
+    sellers: rest.filter((s) => s[3] % 2 === 0).map((s) => spot(s, 0.5 - noise(s[3] + 5), -1, 0)),
+    buyers: rest
+      .filter((s) => s[3] % 3 === 0)
+      .map((s) => spot(s, 0.7 - 1.4 * noise(s[3] + 6), 1.5, 180 + 30 * (noise(s[3]) - 0.5))),
+    near: faces,
+    scooters: [[...on(LONG + 2.6, 4.6), TURN + 60], [...on(LONG - 17, -4.9), TURN + 8]], // prettier-ignore
+    porters: PORTERS,
+    on,
+    long: LONG,
+    way: TURN,
+  });
+  for (let i = 0; i < PORTERS; i++)
+    P.moves(`cart ${i}`, { at: [...((p) => [p[0], 0, p[1]])(on(20, 0))], far: 130 }, (g) => cart(g, [GOLD, DEEP, 0xf4efe0, 0xd84a78].slice(i).concat(GOLD)), (o, t) => {
+      const p = porter(i, t, LONG),
+        [x, z] = on(p.s, p.off);
+      o.position.set(x, 0, z);
+      o.rotation.y = ((TURN + (p.way < 0 ? 180 : 0)) * PI) / 180;
+    }); // prettier-ignore
   P.part('name', { near: 90, far: 300 }, (g) => {
     const [x, z] = on(LONG + 0.5, 0);
     g.at(x, 0, z, TURN, 1, (g) => {

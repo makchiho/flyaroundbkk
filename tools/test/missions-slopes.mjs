@@ -7,7 +7,7 @@ import { flatten } from '../../js/play/missions/steps.js';
 import P from '../../js/play/missions/places.js';
 import { lacks } from '../dev/missions/lacking.mjs';
 const ENOUGH = 25, // metres that one feels as a hill
-  SHORE = 3, // down to the water: any fall at all
+  SHORE = 2, // down to the water: any fall at all (a town on a lake lies hardly higher than its shore)
   wrong = [],
   rows = [],
   coarse = [];
