@@ -2,22 +2,48 @@
 import { altar } from '../kit/halls.js';
 import { vihara } from '../lanna/index.js';
 import { snake } from '../blue-temple/serpent.js';
+import { SKIN, canopy, panels, valance } from './gable.js';
 import { beast, crest, gilt, plinth, white } from './ornament.js';
 export const RED = { w: 9.2, l: 19.8, floor: 1.55, wall: 3.25, z: -1.4 };
+const EAVE = RED.floor + RED.wall - 0.63, HALF = RED.w / 2 + 1.4; // prettier-ignore
+// low and broad: 45 degrees above, half of that below
+const ROOF = { mute: true, h: 5.2, y: EAVE, over: 1.4, front: 1, back: 0, laps: 2, drop: 0.072, thin: 0.03, runs: [3.6, 1], head: RED.floor + 2.55, section: [[0, EAVE + 5.05 - SKIN, 3.5, EAVE + 1.42 - SKIN], [3.2, EAVE + 1.2 - SKIN, HALF, EAVE - SKIN]] }; // prettier-ignore
+const GILT = ['gold', undefined, { age: 0.12, glow: 0.8 }], CARVED = ['kanok', undefined, { age: 0.12, glow: 0.8 }], RED_GLASS = ['gable', 0x7a1c16, { glow: 0.7, age: 0.15 }], GREEN_GLASS = ['gable', 0x17473f, { glow: 0.7, age: 0.15 }]; // prettier-ignore
 const N = 10, TREAD = 0.31; // prettier-ignore
 export function* hall(g) {
   const { w, l, floor } = RED;
   g.push().move(0, 0, RED.z);
   const H = vihara(g, {
-    ...RED, bays: 6, porch: [2, 0], front: 1, back: 0, steps: 0, altar: false, aisles: 2, brow: 1.15, browColour: 0x1f4a34,
+    ...RED, bays: 6, porch: [2, 0], front: 1, back: 0, steps: 0, altar: false, aisles: 2, brow: null, dress: 0x6a1610,
     walls: ['teak', 0x7e2f24, { age: 0.12, q: 1 }], inner: ['teak', 0x8a5230, { age: 0.1, q: 1 }], base: 'wash',
-    columns: { r: 0.2, mat: 'stencil', colour: 0x6e1a14 }, windows: { w: 1.15, h: 1.5, y: 0.95 }, doors: { w: 1.9, h: 2.5 }, frame: { crown: 'flame', skin: 'gold', leaves: null },
-    roof: { h: 4.5, over: 1.4, front: 1, back: 0, laps: 2, mat: 'pantile', field: 0x7e1d12, border: 'none', bw: 0, age: 0.3, board: 'gold', boardHeight: 0.3, comb: 0.75, gable: 'gable', ground: 0x24503a, head: floor + 2.55, bands: 3, chofaHeight: 1.9, chofa: 'naga', capColour: 0xe8e2d4, soffitColour: 0x5a1c16, drop: 0.075, thin: 0.03 },
+    columns: { r: 0.17, mat: 'stencil', colour: 0x6e1a14 }, windows: { w: 1.15, h: 1.5, y: 0.95 }, doors: { w: 1.9, h: 2.5 }, frame: { crown: 'flame', skin: 'gold', leaves: null },
+    roof: ROOF,
   }); // prettier-ignore
   plinth(g, w, l, floor, 'petal');
   yield;
-  const T = H.roof.shape(0)[0];
-  crest(g, T[1], -2.2, { l: 3, d: 1.25, h: 1.9, slope: [T[2] - T[0], T[1] - T[3]] });
+  const front = l / 2 - 0.45 + 0.26; // the gable stands on the first columns
+  const R = canopy(g, H.roof, {
+    tile: ['pantile', 0x642409, { age: 0.42, glow: 0.12 }], soffit: ['paint', 0x5a1812, { age: 0.2 }], eave: ['paint', 0x5a1812, { age: 0.2 }], cap: ['wash', 0xd8cdb8, { age: 0.4 }],
+    edge: { field: CARVED, rim: GILT, gem: ['mosaic', 0x7a1c16, { glow: 0.6 }], deep: 0x1c5a4a, leaf: 0x9a2a1e },
+    w: 0.32, head: 0.62, sag: 0.05, lift: 0.75, chofa: 2, faces: [front, -l / 2 + 0.2], birds: { z: -2.2, free: 1.9 },
+    wall(g, P, k, e) {
+      const y = P[0].at(-1)[1], top = P[0][0][1], h = top - y; // prettier-ignore
+      panels(g, P[0], [y, y + h * 0.26, y + h * 0.52, y + h * 0.74, y + h * 0.95], { fields: [GREEN_GLASS, RED_GLASS], frame: GILT, flower: GILT, cell: 1.05 }); // prettier-ignore
+      if (!k || e < 0) return;
+      // the wings under the lower roof, and what hangs between the columns
+      const a = w / 2 - 0.42, b = w * 0.22, low = floor + 2.62; // prettier-ignore
+      const under = (x) => { const L = P[1]; for (let i = 0; i + 1 < L.length; i++) if (x >= L[i][0] && x <= L[i + 1][0]) return L[i][1] + ((L[i + 1][1] - L[i][1]) * (x - L[i][0])) / (L[i + 1][0] - L[i][0]); return y; }; // prettier-ignore
+      g.both((g) => {
+        const x0 = P[1][0][0]; // prettier-ignore
+        g.ink(...RED_GLASS).plate([[b, low], [a, low], [a, under(a)], [x0, under(x0)], [x0, y], [b, y]], 0, 0.06, { E: false }); // prettier-ignore
+        if (g.fine) g.ink(...GILT).beam([b, low, 0.03], [a, low, 0.03], 0.1, 0.12).beam([b, y, 0.03], [x0, y, 0.03], 0.1, 0.12).beam([(b + a) / 2, low, 0.03], [(b + a) / 2, y - 0.1, 0.03], 0.07); // prettier-ignore
+        g.at((a + b) / 2, low, 0, 0, 1, (g) => valance(g, a - b - 0.2, 0.62, { field: CARVED, rim: GILT }, { drop: 0.55, crown: 0.4 })); // prettier-ignore
+      });
+      g.at(0, y, 0.02, 0, 1, (g) => valance(g, b * 2 - 0.25, 1.35, { field: CARVED, rim: GILT }, { drop: 0.85, crown: 0.28 })); // prettier-ignore
+    },
+  }); // prettier-ignore
+  yield;
+  crest(g, R.ridge(-2.2), -2.2, { l: 3, d: 1.25, h: 1.9, slope: R.slope });
   // round the porch a balustrade of turned red posts, along the walls a dark band with gilt elephants
   if (g.fine) {
     const z1 = l / 2 - 0.35, z0 = H.walls.z1, x = w / 2 - 0.4; // prettier-ignore

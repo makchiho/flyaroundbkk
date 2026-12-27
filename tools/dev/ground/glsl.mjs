@@ -51,6 +51,7 @@ const land = await import(R + 'land.js'),
   tr = await import(R + 'tree.js');
 check('land', land.LAND_VS, true);
 check('land', COMMON + land.LAND_FS, false);
+check('land far', land.FAR + COMMON + land.LAND_FS, false);
 check('plants', pl.PLANT_VS, true);
 check('plants', COMMON + pl.PLANT_FS, false);
 check('forest', fo.FOREST_VS, true);

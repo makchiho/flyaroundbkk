@@ -7,12 +7,12 @@ export { O, TURN };
 const ISLAND = [[5, 48], [24, 50], [54, 68], [59, 92], [52, 130], [50, 190], [50, 232], [44, 262], [34, 292], [24, 330], [-34, 352], [-70, 352], [-78, 322], [-87, 292], [-78, 256], [-62, 212], [-52, 172], [-38, 134], [-22, 108], [-13, 84]]; // prettier-ignore
 const BANK = [[150, -190], [262, -190], [262, 210], [58, 210], [56, 150], [58, 100], [74, 60], [104, 34], [128, 4], [140, -40], [148, -100]]; // prettier-ignore
 export const place = {
-  id: "cheow-lan",
-  name: "The Three Friends, Cheow Lan Lake",
-  local: "เขาสามเกลอ เขื่อนเชี่ยวหลาน",
+  id: 'cheow-lan',
+  name: 'The Three Friends, Cheow Lan Lake',
+  local: 'เขาสามเกลอ เขื่อนเชี่ยวหลาน',
   lon: 98.7087,
   lat: 8.9971,
-  arrive: { of: "khao-sok", x: 113, z: -12, y: 0.5, yaw: 262 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'khao-sok', x: 113, z: -12, y: 0.5, yaw: 262 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 85, // heights are metres above the lake
   reach: 5000,
@@ -35,5 +35,5 @@ export const place = {
     ],
   ], // the tower stands there
   about:
-    "When the valley was dammed in 1987 the lake rose round these hills and left only their heads above the water. Three of the smallest stand close together like friends who have nothing left to say to each other.",
+    'When the valley was dammed in 1987 the lake rose round these hills and left only their heads above the water. Three of the smallest stand close together like friends who have nothing left to say to each other.',
 };

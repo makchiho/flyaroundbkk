@@ -2,12 +2,12 @@
 // is from the open map; what the rocks and the rafts look like from open pictures on Commons ("Three Friends Mountain", "Rajjaprabha Dam
 // Reservoir", "Floating Huts"), the height of the rocks from the long-tail boats before them. How the rocks stand to each other, the height of the
 // tower on the island and the plan of the rafts are judged by eye; the name of the rafts is invented.
-import { karst, stone } from "../karst.js";
-import { foam, fleet, kayak } from "../andaman.js";
-import { paddlers, guests, country } from "../andaman-life.js";
-import { village, hutsFor, WALK } from "./rafts.js";
-import { snag, tour } from "./water.js";
-import { place, at, TURN } from "./place.js";
+import { karst, stone } from '../karst.js';
+import { foam, fleet, kayak } from '../andaman.js';
+import { paddlers, guests, country } from '../andaman-life.js';
+import { village, hutsFor, WALK } from './rafts.js';
+import { snag, tour } from './water.js';
+import { place, at, TURN } from './place.js';
 export { place };
 const { sin, cos, PI } = Math;
 // an outline round x, z: half as wide as w, l, turned by a, never a true oval
@@ -66,8 +66,8 @@ export function* build(P) {
   P.point({ id: 'three-friends', name: 'The Three Friends', local: 'เขาสามเกลอ', x: 3, z: -3, y: 0, r: 34, kind: 'view', about: { en: 'Hin Sam Kloe, three rocks that were the tops of a ridge until the water came. Every boat on the lake slows down here for a picture. Look again: there is a fourth, who hides behind the others.', th: 'หินสามเกลอเคยเป็นยอดเขาก่อนน้ำจะท่วม เรือทุกลำชะลอให้ถ่ายรูปที่นี่ มองดีๆ มีก้อนที่สี่แอบอยู่ข้างหลังเพื่อน' } }); // prettier-ignore
   const [hx, hz] = at(...hutsFor()[4]);
   P.point({ id: 'raft-bed', name: 'A bed on the water', local: 'ที่นอนกลางน้ำ', x: hx, z: hz, y: WALK, r: 3, kind: 'door', about: { en: 'A mattress, a net, a fan that stops when the generator does at ten. Then the gibbons have the lake to themselves until six, when the mist comes over the water.', th: 'ฟูกหนึ่งหลัง มุ้งหนึ่งผืน พัดลมหยุดพร้อมเครื่องปั่นไฟตอนสี่ทุ่ม เหลือแต่เสียงชะนี กับหมอกบนผิวน้ำตอนหกโมงเช้า' } }); // prettier-ignore
-  P.sound("water", ...((q) => [q[0], 0.3, q[1]])(at(0, 5)), { r: 55 });
-  P.sound("birds", 150, 12, -40, { r: 130 });
-  P.sound("birds", -5, 14, 130, { r: 90 });
+  P.sound('water', ...((q) => [q[0], 0.3, q[1]])(at(0, 5)), { r: 55 });
+  P.sound('birds', 150, 12, -40, { r: 130 });
+  P.sound('birds', -5, 14, 130, { r: 90 });
   void [guests, country];
 }

@@ -25,7 +25,9 @@ function bay(b, w, i, L, env) {
     o = (n) => rnd(own, n),
     hs = o(21),
     jt = o(23),
-    ty = b.town && Math.floor(o(22) * 16) === 11 ? (jt < 0.5 ? 2 : 12) : Math.floor(o(22) * 16),
+    t16 = Math.floor(o(22) * 16),
+    // no workshop for motorbikes on an island that has none: massage
+    ty = b.town && t16 === 11 ? (jt < 0.5 ? 2 : 12) : t16 === 9 && !T.here.ways.bikes ? 7 : t16,
     // the first of the three boards of a home says that the house is to let: that one is shut
     opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, (env.share - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,

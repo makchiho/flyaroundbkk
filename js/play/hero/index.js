@@ -4,6 +4,7 @@ import { KEY } from './key.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
+import { shines } from '../../th/lamplight.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
@@ -53,10 +54,10 @@ function next() {
 /** a promise of a body in these clothes */
 function made(outfit, detail, first = false) {
   const { figure: name } = whole(outfit);
-  // out of a file, with its pictures: a figure without them would stand there black
+  // out of a file, with its colours: a figure without them would stand there black. The relief comes later, see paint() in draw.js
   if (name)
     return figure(name)
-      .then(async (A) => (await Promise.all(A.whole.pictures.map((q) => painting(q).ready)), A))
+      .then(async (A) => (await Promise.all([A.whole.pictures.colours, A.whole.pictures.masks].map((q) => painting(q).ready)), A))
       .catch((e) => (console.error('hero', name, e), null));
   const look = shape(outfit),
     key = detail + look;
@@ -431,19 +432,21 @@ class Person {
       this.nextLook = 0.6;
       const [x, y, z] = [e[12], e[13] + 1.9, e[14]],
         car = this.deck || this.seated?.seat.style === 'car';
+      this.holy = !!solid_?.isHoly(x, z);
+      const steep = this.holy && !car && gabled(x, y, z);
       this.open = car
         ? 0
-        : solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1
+        : steep || (solid_ && solid_.ray(x, y, z, x + 1, y + 25, z) < 1)
           ? 0.12
           : this.seated?.seat.style === 'tuk'
             ? 0.25
             : 1;
-      this.holy = !!solid_?.isHoly(x, z);
       this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
+      this.shone = shines(x, z);
       // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
       const { at } = this,
         roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
-        round = this.holy && !car ? [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length : 0, // prettier-ignore
+        round = steep ? 4 : this.holy && !car ? [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length : 0, // prettier-ignore
         inn =
           this.hall &&
           !this.seated &&
@@ -455,8 +458,8 @@ class Person {
       if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
-    // in the hall of a temple the lamps burn at night
-    const lit = (this.hall ?? 0) * E.G.uNight.value,
+    // in the hall of a temple the lamps burn at night; where js/th/lamplight.js brings them to people they need no light besides
+    const lit = this.shone ? 0 : (this.hall ?? 0) * E.G.uNight.value,
       room = KEY.uRoom.value;
     this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
     room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
@@ -552,6 +555,16 @@ class Person {
   }
 }
 const helmeted = (o) => ({ ...o, head: 'helmet', headc: o.topc });
+/**
+ * under the steep roof of a hall. Its upper slopes count as walls (js/play/soup.js), so whoever looks straight up from the middle of the hall sees
+ * the sky; slantwise the look meets them, on both sides, along the hall and across. y: of the head
+ */
+function gabled(x, y, z) {
+  const hits = (a, b) => [8, 16].some((r) => solid_.ray(x, y, z, x + a * r, y + 25, z + b * r) < 1);
+  let n = 0;
+  for (const [a, b] of [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]]) if (hits(a, b) && hits(-a, -b) && ++n > 1) return true; // prettier-ignore
+  return false;
+}
 const unshod = (o) => ({ ...o, feet: 'bare' });
 // a pair for those whose shoes are painted on: from a body of ours of their size, in their colours
 const cobbler = (f) => ({ sex: f.fem ? 'f' : 'm' });

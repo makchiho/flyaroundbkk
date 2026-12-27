@@ -63,6 +63,20 @@ export function corners(h) {
     rest: { position: position.slice(), normal: normal.slice() },
   };
 }
+/**
+ * the triangles of a level with bare feet in place of the shoes, for the same corners (a second index); undefined where a figure has none:
+ * the shoes are the last h.shoe[level] numbers of its list, `foot` the feet
+ */
+export function barefoot(h, level = 0) {
+  const all = h.get('index' + (level || '')),
+    feet = h.get('foot');
+  if (!feet || !h.shoe?.[level]) return undefined;
+  const legs = all.length - h.shoe[level],
+    a = new all.constructor(legs + feet.length);
+  a.set(all.subarray(0, legs));
+  a.set(feet, legs);
+  return a;
+}
 const TWO = { blink: ['blinkL', 'blinkR'] };
 /** the face: how = { blink, open, smile, ... } 0..1 each (names: h.shapes); c out of corners(), the person's own copy. Says whether anything changed */
 export function face(h, c, how) {

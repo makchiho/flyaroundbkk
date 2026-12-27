@@ -209,6 +209,7 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
 - Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
 - Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the way up from the shuttles on foot, the rock from a boat.
-- Weak: the islands further out are still the survey's thimbles; there is no mist over the mangroves at dawn (js/sky's low mist lies on fresh water only).
+- Weak: the islands further out are still the survey's thimbles; mist over the mangroves at dawn needs tools/dev/phuket/bay-mist.patch (js/sky/climate.js: thin
+  valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock; for `sky`). The postcard is made with that fog.
   One cannot sleep in the tents, and no road rule brings a shuttle up.
-- Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.9 o'clock).
+- Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.85 o'clock, live weather with `force`: clear, mist 0.4; `--clear` shows no valley fog).

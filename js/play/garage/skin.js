@@ -3,7 +3,8 @@
 // glass is real glass over a real interior, with rain on it.
 import { mat, riding } from '../../engine.js';
 import { COMMON, WIN } from '../../glsl.js';
-import { HEAD, MAIN, CAR_HEAD, defs, vehFS } from '../../traffic/shade.js';
+import { K } from '../../traffic/kinds.js';
+import { HEAD, MAIN, CAR_HEAD, WORN, defs, vehFS } from '../../traffic/shade.js';
 import { CAR, INSIDE, LAMPS } from '../../traffic/shade-car.js';
 import { BIG, BIG_HEAD } from '../../traffic/shade-big.js';
 import { BIKE } from '../../traffic/shade-bike.js';
@@ -29,7 +30,7 @@ varying vec2 vW;
 flat varying vec4 vS, vK, vB;
 flat varying vec3 vC, vE;
 flat varying vec2 vF;
-const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72, .70), vec3(.70, .60, .40), vec3(.02, .07, .30), vec3(.50, .02, .02),
+${WORN}const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72, .70), vec3(.70, .60, .40), vec3(.02, .07, .30), vec3(.50, .02, .02),
                              vec3(.02, .22, .10), vec3(.03, .03, .035));
 void main() {
   float part = floor(aM / 32. + .001), var = mod(uPaint.w, 8.), tone = floor(uPaint.w / 8. + .001), sd = fract(uState.z), fl = floor(uState.z);
@@ -64,6 +65,9 @@ void main() {
   vK = vec4(tone < .5 ? uPaint.rgb : TONE[int(tone)], aM - part * 32.);
   vB = vec4(uPaint.rgb, position.x > 0. ? uState.x : uState.y);
   vC = aC;
+#ifdef BIKES
+  if (abs(vK.w - ${K.vinyl}.) < .5) vC = worn(aC, uPaint.rgb, tone, sd, part);
+#endif
   vW = aW;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * r, 1.);
 }

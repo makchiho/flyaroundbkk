@@ -5,7 +5,7 @@ import { edges, at } from './net.js';
 import { O } from '../land/frame.js';
 import { land } from '../land/index.js';
 import * as solid from '../play/solid.js';
-import { driver } from './sim.js';
+import { driver, loose } from './sim.js';
 const KEY = '@shut',
   LONG = 3, // of one barrier
   IN = 3.5; // so far from the junction, and never on the carriageway of a street across
@@ -91,6 +91,7 @@ export function place() {
         else if (own[0] === e) for (const f of all) if (!f.shut && f.len > 6) mouth(f, n);
       }
     }
+  for (const [e, n] of loose()) mouth(e, n);
   if (!gates.length && !stands) return;
   stands = gates.length > 0;
   pile?.drop(KEY);
