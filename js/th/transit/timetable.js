@@ -9,7 +9,7 @@
 // constant, so trains start, run and stop without a jerk. Pure sums, runs in Node.
 import { below } from './course.js';
 const STEP = 50; // metres between two entries of the table
-const PULL = 0.32; // m/s2, the same for braking, or time would not mirror
+const SOFT = 0.32; // m/s2, the same for braking, or time would not mirror
 export const LOOP = 460; // metres of second track where trains meet
 
 // how fast the line allows: curves, and the ends of the line
@@ -24,6 +24,7 @@ export function limits(course, top, side = 0.62, slow = null, least = 5, step = 
 }
 // one run from a standstill at a to a standstill at b, no faster than lim * f and top: entries [s, v, seconds since a]
 function run(lim, a, b, f, top) {
+  const PULL = lim.pull ?? SOFT;
   const step = lim.step,
     s = [a],
     i0 = Math.floor(a / step) + 1;
@@ -33,7 +34,7 @@ function run(lim, a, b, f, top) {
     v = new Float64Array(n),
     t = new Float64Array(n);
   for (let i = 1; i < n - 1; i++) {
-    const cap = Math.min(top, lim[Math.min(lim.length - 1, Math.round(s[i] / step))]) * f;
+    const cap = Math.min(top, lim[Math.max(0, Math.min(lim.length - 1, Math.round(s[i] / step)))]) * f;
     v[i] = Math.min(cap, Math.sqrt(v[i - 1] ** 2 + 2 * PULL * (s[i] - s[i - 1])));
   }
   for (let i = n - 2; i > 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * PULL * (s[i + 1] - s[i])));
@@ -103,22 +104,24 @@ function table(lim, stops, half, top) {
   return { S: Float64Array.from(S), V: Float32Array.from(V), T: Float64Array.from(T) };
 }
 /**
- * rules: { H seconds of a turn, free: two tracks all the way, top m/s, dwell, ends: seconds a train stands at the ends, phase, from and to: metres left out at either end,
+ * rules: { H seconds of a turn, free: two tracks all the way (H is then only about right), pull and side: metres a second a second it may speed up and lean out, top m/s, dwell, ends: seconds a train stands at the ends, phase, from and to: metres left out at either end,
  *          slow: [[from, to, m/s]], single: one track at the far end, where a train goes back as it came,
  *          never: [[from, to]] where there is no room for a passing loop,
+ *          tail: the line begins behind its first station, where trains turn,
  *          kinds: [{ id, top, serves(station) }], order: which kind each turn has, over and over; -1: that turn belongs to another line }
  * stations: [{ s, rank, ... }] ordered along the line.
  * -> { H, tables: [one for each kind], meets: [{ s, station }], phase }
  */
 export function plan(course, stations, rules) {
-  const half = rules.H / 2,
-    lim = limits(course, rules.top, 0.62, rules.slow),
+  let half = rules.H / 2;
+  const lim = limits(course, rules.top, rules.side, rules.slow),
     ends = rules.ends ?? 200,
-    dwell = (q) => (q.rank <= 1 ? rules.dwell * 1.8 : rules.dwell * 0.8);
+    dwell = (q) => (rules.free ? rules.dwell : q.rank <= 1 ? rules.dwell * 1.8 : rules.dwell * 0.8);
+  lim.pull = rules.pull;
   const start = rules.from ?? 0,
     finish = course.len - (rules.to ?? 0),
-    L = stations.filter((q) => q.s > start + 700 && q.s < finish - 700),
-    first = stations.findLast((q) => Math.abs(q.s - start) <= 700),
+    L = stations.filter((q) => q.s > start + (rules.tail ? 1 : 700) && q.s < finish - 700),
+    first = rules.tail ? null : stations.findLast((q) => Math.abs(q.s - start) <= 700),
     last = stations.findLast((q) => Math.abs(q.s - finish) <= 700);
   // the timetable is laid out for the train with the most stops
   const calls = (k) => L.filter(k.serves).length,
@@ -142,7 +145,10 @@ export function plan(course, stations, rules) {
     full = (x) => rules.never?.find(([a, b]) => x + ROOM > a && x - ROOM < b);
   // two tracks all the way: no need to meet anywhere in particular
   if (rules.free) {
-    n = (time(start, finish) + ends) / half;
+    // in such a beat that the train that comes to either end is the one that leaves it next
+    const all = time(start, finish) + ends;
+    n = Math.max(1, Math.round(all / half));
+    half = all / n;
     meets.push({ s: finish, n, station: last, end: true });
     here = finish;
   }
@@ -187,17 +193,18 @@ export function plan(course, stations, rules) {
     stops.sort((a, b) => a.s - b.s);
     const T = table(lim, stops, half, k.top);
     // the train that came becomes the one that leaves, half way through its stay
-    if (rules.single) T.T[T.T.length - 1] = meets[meets.length - 1].n * half;
+    if (rules.single || rules.free) T.T[T.T.length - 1] = meets[meets.length - 1].n * half;
+    if (rules.free) T.T[0] = 0;
     return { ...T, stops, id: k.id };
   });
   return {
-    H: rules.H,
+    H: half * 2,
     tables,
     meets,
     phase: rules.phase || 0,
     order: rules.order || rules.kinds.map((_, i) => i),
     total: n * half,
-    back: rules.single ? n : 0, // turns from setting out to setting out again
+    back: rules.single || rules.free ? n : 0, // turns from setting out to setting out again
   };
 }
 // A voyage from the first of these stops to the last: [{ s, dwell, station }], ends included -> a table that starts at 0 and lasts `total`
@@ -282,6 +289,26 @@ export function where(P, no, way, t, out = [0, 0, 0]) {
   lookup(T, x, out);
   if (way < 0) out[1] = -out[1];
   return out;
+}
+/** how long that train has stood, and how long it will: [since, still] in seconds; at the end of the line it does not count from when. null on the way */
+export function stay(P, no, way, t) {
+  const T = P.tables[P.order[mod(no, P.order.length)]],
+    x = way > 0 ? t - P.phase - no * P.H : P.phase + no * P.H - t,
+    n = T.T.length;
+  if (x < T.T[0] || x > T.T[n - 1]) return null;
+  const i = Math.min(below(T.T, x), n - 2);
+  if (T.V[i] || T.V[i + 1] || T.S[i] !== T.S[i + 1]) return null;
+  const a = i ? x - T.T[i] : 99,
+    b = i + 2 < n ? T.T[i + 1] - x : 99;
+  return way > 0 ? [a, b] : [b, a];
+}
+/** seconds since a train that way last came to stand at a stop, counted in turns of m trains. For lines with one kind of train */
+export function since(P, s, way, t, m = 1, first = 0) {
+  const T = P.tables[0],
+    a = below(T.S, s - 0.5) + 1,
+    b = below(T.S, s + 0.5),
+    come = way > 0 ? T.T[a] : -T.T[b];
+  return mod(t - P.phase - come - first * P.H, m * P.H);
 }
 // the next departures at a stop: [{ no, way, kind, at: when it leaves, in: seconds until then }]
 export const departures = (P, s, t, count = 6) => calls(P, s, t, count, false);

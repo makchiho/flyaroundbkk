@@ -4,6 +4,7 @@ export const place = {
   local: 'วัดเจดีย์หลวงวรวิหาร',
   lon: 98.986571,
   lat: 18.786955,
+  arrive: { of: 'chedi-luang', x: 54, z: 44, yaw: 296 }, // where a visitor stands first, and which way they look
   yaw: 268.3,
   reach: 1600,
   pads: [
@@ -16,6 +17,8 @@ export const place = {
     [[-49, -79.5], [6, -79.5], [6, -57], [24.6, -57], [24.6, -41], [-49, -41]],
     [[-50, -12], [-41, -12], [-41, -4], [-50, -4]],
     [[78, 93], [97, 93], [97, 143.5], [79.5, 143.5]],
+    // shelters of the map along the lane, which stand as bare frames before the chedi
+    [[31, 49], [73, 49], [73, 151], [31, 151]],
   ],
   replaces: ['Wat Chedi Luang Stupa 3.0', 'Pra Wihan Luang', 'Ho Inthakhin City Pillar Shrine Chiang Mai', 'วิหารหลวงปู่มั่น ภูริทตฺโต'],
   about:

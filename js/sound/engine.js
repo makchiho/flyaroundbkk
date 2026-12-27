@@ -9,7 +9,7 @@ const { exp, max, min, PI, tan, floor, abs, tanh } = Math;
 /* prettier-ignore */
 export const KINDS = {
   scooter:   { cyl: 1, stroke: 4, uneven: 0.05, push: 2.6, pipe: 0.85, ring: 0.5, dull: [900, 3600], body: [[190, 1.6, 0.55], [950, 1.1, 1.3]], breath: 0.4, tick: 0.12, loud: 0.55, tyre: 0.35 },
-  bigbike:   { cyl: 4, stroke: 4, uneven: 0.07, push: 1.3, pipe: 1.3, ring: 0.6, dull: [800, 5200], body: [[240, 1.4, 0.7], [1100, 1.3, 0.6]], breath: 0.35, tick: 0.12, loud: 0.55, tyre: 0.45 },
+  bigbike:   { cyl: 4, stroke: 4, uneven: 0.07, push: 1.3, pipe: 0.5, ring: 0.45, dull: [800, 5200], body: [[240, 1.4, 0.7], [1100, 1.3, 0.6]], breath: 0.35, tick: 0.12, loud: 0.55, tyre: 0.45 }, // (a longer pipe swallows it at 4500 turns, where one rides)
   tuktuk:    { cyl: 3, stroke: 2, uneven: 0.42, push: 1.7, pipe: 0.75, ring: 0.68, dull: [1300, 3400], body: [[165, 1.6, 0.5], [760, 1.2, 1.6]], breath: 0.5, tick: 0.1, loud: 0.52, tyre: 0.35 },
   car:       { cyl: 4, stroke: 4, uneven: 0.09, push: 3.2, pipe: 2.6, ring: 0.45, dull: [320, 1500], body: [[88, 1.4, 0.8], [330, 1.2, 0.6]], breath: 0.16, tick: 0.04, loud: 0.5, tyre: 0.8 },
   taxi:      { cyl: 4, stroke: 4, uneven: 0.12, push: 3.2, pipe: 2.4, ring: 0.45, dull: [360, 1500], body: [[96, 1.4, 0.8], [360, 1.2, 0.6]], breath: 0.16, tick: 0.06, loud: 0.5, tyre: 0.8 },

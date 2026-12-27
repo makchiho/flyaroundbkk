@@ -27,7 +27,7 @@ for (const L of lines) {
     for (let i = 1; i < T.S.length; i++) {
       ok(T.T[i] >= T.T[i - 1] - 1e-6, L.id, T.id, 'time runs back at', T.S[i], T.T[i] - T.T[i - 1]);
       const a = (T.V[i] - T.V[i - 1]) / Math.max(1e-6, T.T[i] - T.T[i - 1]);
-      ok(Math.abs(a) < 0.8 || T.T[i] - T.T[i - 1] < 0.02, L.id, T.id, 'pulls', a.toFixed(2), 'at', T.S[i]);
+      ok(Math.abs(a) < (L.city ? 1 : 0.8) || T.T[i] - T.T[i - 1] < 0.02, L.id, T.id, 'pulls', a.toFixed(2), 'at', T.S[i]);
       const mean = (T.S[i] - T.S[i - 1]) / Math.max(1e-6, T.T[i] - T.T[i - 1]),
         half = (T.V[i] + T.V[i - 1]) / 2;
       ok(T.T[i] === T.T[i - 1] || Math.abs(mean - half) < 0.3, L.id, T.id, 'speed and way disagree at', T.S[i], mean, half);

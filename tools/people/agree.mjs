@@ -21,6 +21,11 @@ for (const n of [
   'st-field',
   'st-athlete',
   'st-shaved',
+  'st-shirt',
+  'st-blossom',
+  'st-blouse',
+  'st-elder',
+  'st-granny',
 ]) {
   const h = file(n),
     moves = file('moves-all-' + h.sex),

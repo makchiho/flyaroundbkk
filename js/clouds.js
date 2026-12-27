@@ -17,6 +17,7 @@ export function need(id, words, ready) {
   needs.splice(k < 0 ? needs.length : k, k < 0 ? 0 : 1, { id, words, ready });
 }
 need('land', ['the land', 'ผืนดิน'], (x, z) => land.ready(x, z) && land.shown(x, z));
+need('wood', ['the trees', 'ต้นไม้'], (x, z) => land.planted(x, z, 150));
 export function missing(x, z) {
   if (old(...toCountry(x, z))) return null;
   for (const n of needs)

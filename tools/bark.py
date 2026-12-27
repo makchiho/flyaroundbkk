@@ -153,15 +153,21 @@ def stumps(n=5, seed=13):
 
 
 def pine(seed=17):
-    """broad plates, reddish, layer upon layer, between black cracks"""
-    e, k = plates(46, 2.0, 0.05, seed)
-    e2, k2 = plates(420, 1.6, 0.03, seed + 1, (8, 8))
-    r = step(0.0, 0.035, e + (fbm(14, 10) - 0.5) * 0.03)
-    s = step(0, 0.012, e2)
-    f = fbm(24, 20, 5, 0.6)
-    h = 11 * r * (0.8 + 0.4 * k) + 2.6 * k2 * s * r + 3 * f
-    tone = 0.12 + 0.36 * r + 0.10 * (k2 - 0.5) * r + 0.06 * s * r + 0.30 * (f - 0.5)
-    return sheet(wrap(h, 0.7), tone, 0.9)
+    """long flat plates with ragged edges, each a pile of thin scales, between dark cracks that run up the trunk"""
+    ragged = (fbm(30, 16, 4) - 0.5) * 0.05 + (fbm(90, 50, 2) - 0.5) * 0.02
+    e, k = plates(64, 5.0, 0.07, seed, (7, 4))
+    r = step(0.004, 0.022, e + ragged * 0.55)
+    # scales: three sheets one over the other, each gone in other places, so that their edges are steps to one side and not grooves
+    h, light = 0, 0
+    for q, (n, tall) in enumerate(((210, 2.6), (330, 2.2), (520, 1.8))):
+        e2, k2 = plates(n, tall, 0.06, seed + 1 + q, (12, 7))
+        there = step(0.40, 0.46, k2 + ragged * 2.5)
+        h = h + 1.5 * there
+        light = light + (0.10 - 0.04 * q) * (k2 - 0.5) + 0.035 * there
+    f, g = fbm(26, 9, 5, 0.6), fbm(110, 60, 3, 0.6)
+    h = 9 * r * (0.85 + 0.3 * k) + h * r + 1.8 * f + 0.9 * g
+    tone = 0.13 + 0.27 * r + light * r + 0.08 * (k - 0.5) * r + 0.26 * (f - 0.5) + 0.16 * (g - 0.5)
+    return sheet(wrap(h, 0.7), tone, 0.6)
 
 
 def main(out, preview=None):
