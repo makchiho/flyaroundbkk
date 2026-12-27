@@ -113,7 +113,7 @@ async function stand(place, build) {
   if (q.has('land')) await under(place);
   P = window.P = new Place(q.has('land') ? place : { ...place, lon: first.lon, lat: first.lat }, { flat: !q.has('land') });
   if (P.flat) ((yipeng.floorOf.at = () => 0), lawn(P));
-  if (empty) P.people = () => {};
+  if (empty) P.people = P.folk = () => {};
   P.begin(build);
 }
 // the lawn takes the place of the land, which would otherwise lie over it
@@ -200,7 +200,7 @@ function tick(dt = 0.016) {
   runJobs(moving ? 4 : 200, e);
   P.update(dt, e, clock);
   yipeng.update(dt, e);
-  if (empty) P.people = () => {};
+  if (empty) P.people = P.folk = () => {};
   E.frame(dt, target, far);
 }
 // The one wait of this page: goes on with all work until nothing is missing. near(): is something still wanted that must not be missing in
