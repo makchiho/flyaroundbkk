@@ -16,8 +16,8 @@ const first = (level) => STEPS.find((q) => q.level === level),
   source = (q) => [out(q, 0, outlet(q) + 5.5)],
   end = (q) => [out(q, 0, -19), out(q, 0, -13.5)];
 export const BROOK = WAY.map((way, i) => [...source(first(i + 2)), ...way, ...end(last(i + 1))]);
-BROOK.push([out(STEPS.at(-1), 1, -72), out(STEPS.at(-1), -3, -52), out(STEPS.at(-1), 2, -34), ...end(STEPS.at(-1))]); // prettier-ignore
-BROOK.push([...source(first(1)), [-274, 267], [-271, 304], [-286, 327], [-399, 362]]); // prettier-ignore
+BROOK.push([out(STEPS.at(-1), 8, -74), out(STEPS.at(-1), 1, -60), out(STEPS.at(-1), -4.5, -46), out(STEPS.at(-1), 1.5, -32), ...end(STEPS.at(-1))]); // prettier-ignore
+BROOK.push([...source(first(1)), [-274, 267], [-271, 304], [-286, 327], [-319.9, 337.5], [-329, 340.3]]); // prettier-ignore
 // prettier-ignore
 export const TRAIL = [
   [[-240, 202.5], [-223.8, 199.7], [-181.6, 185.1], [-155.9, 183.7], [-112.1, 193], [-100.6, 182.6], [-99.9, 164.6], [-107.6, 134.1], [-115.7, 122.5], [-106.4, 119.4], [-74, 97], [-60.4, 85.6], [-51, 71.5], [-46.6, 60.5], [-45.5, 55.6]],

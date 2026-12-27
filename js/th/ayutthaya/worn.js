@@ -204,6 +204,15 @@ export function* worn(g, plan, prof, o = {}) {
     N = [0, 0, 0];
   let below = new Array(C),
     above = new Array(C); // corners already made for the lower and the upper row: [x, y, z of the normal, index, ...]
+  // where the wall is broken off lower than its row the courses stay level and are cut, instead of bending down with the edge; on the ledge they go on inwards
+  const course = (q, c) => {
+    const r = min(q, K);
+    let k = r;
+    if (cut) while (k && rows[k][1] > cut[c] - 1e-6) k--;
+    let v = L[k];
+    for (; k < r; k++) v += hypot(...[0, 1, 2].map((e) => G[k + 1][c][e] - G[k][c][e]));
+    return v;
+  };
   const corner = (made, q, c, fx, fy, fz, flat, end) => {
     let x = 0, y = 0, z = 0; // prettier-ignore
     for (let i = q - 1; i <= q; i++) {
@@ -221,7 +230,7 @@ export function* worn(g, plan, prof, o = {}) {
     for (let i = 0; i < S.length; i += 4) if (S[i] * x + S[i + 1] * y + S[i + 2] * z > 0.998) return S[i + 3];
     const p = G[q][c];
     ((N[0] = x), (N[1] = y), (N[2] = z));
-    const k = g.v(p, N, end ? p[0] * fz - p[2] * fx : flat ? p[0] : cols[c].u, end ? p[1] : flat ? p[2] : L[min(q, K)], undefined, A[q][c], own ? clamp(own(p[0], p[1], p[2])) : undefined); // prettier-ignore
+    const k = g.v(p, N, end ? p[0] * fz - p[2] * fx : flat ? p[0] : cols[c].u, end ? p[1] : flat ? p[2] : course(q, c), undefined, A[q][c], own ? clamp(own(p[0], p[1], p[2])) : undefined); // prettier-ignore
     S.push(x, y, z, k);
     return k;
   };

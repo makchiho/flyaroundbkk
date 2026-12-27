@@ -1,5 +1,6 @@
 // node tools/dev/walk/farjump.cjs CHECKOUT OUT.png [query] : two far jumps in a real browser, by air to Pattaya and on foot to Patong, with the land LAG=6 seconds late.
-// Prints by the clock what of the land is there and how thick the cloud is; a picture every two seconds, in one sheet. HOW=fly or foot: only that one.
+// Prints by the clock what of the land is there and how thick the cloud is; a picture every two seconds, in one sheet. HOW=fly or foot: only that one;
+// HOW=foot:101.8,16.87 : to there instead.
 const { chromium } = require('playwright'),
   { slot, free } = require(process.env.HOME + '/thai/tools/queue.js');
 const [co, out, query = ''] = process.argv.slice(2);
@@ -23,56 +24,62 @@ const [co, out, query = ''] = process.argv.slice(2);
     await p.waitForTimeout(6000);
     const shots = [];
     const logs = [];
-    for (const how of (process.env.HOW || 'fly,foot').split(',')) {
+    for (const one of (process.env.HOW || 'fly foot').split(/ |,(?=f)/)) {
+      const [how, spot] = one.split(':');
       const lag = +(process.env.LAG || 6) * 1000;
       if (lag)
         await p.route(/\/th\/land\//, async (r) => (await new Promise((q) => setTimeout(q, lag)), r.continue().catch(() => {})));
-      await p.evaluate(async (how) => {
-        const at = (n) => import(new URL(n, document.baseURI).href),
-          { play } = await at('js/play/index.js'),
-          { geo, toScene } = await at('js/land/frame.js'),
-          { land, levels } = await at('js/land/index.js'),
-          clouds = await at('js/clouds.js').catch(() => null),
-          to = how === 'fly' ? [100.8765, 12.9276] : [98.2965, 7.8965], // Pattaya, Patong
-          [E, N] = geo(...to);
-        window.L = [];
-        const T0 = performance.now(),
-          me = (window.run = {});
-        if (how === 'fly') {
-          B.mods.bird?.flying?.() && B.mods.bird.leave();
-          const [x, z] = toScene(E, N);
-          B.C.go({ x, z, y: 0, d: 900, yaw: 0, pit: 0.45 });
-        } else play.jump(E, N, { mode: 'foot' });
-        let was = '';
-        const look = () => {
-          if (window.run !== me) return;
-          const [x, z] = toScene(E, N),
-            box = [...document.body.children].find((e) => e.style.position === 'fixed' && /radial/.test(e.style.background)),
-            row = [
-              play.mode,
-              'land',
-              land.ready(x, z),
-              (land.share(x, z) ?? 1).toFixed(2),
-              levels.map((w) => w.share(E, N).toFixed(1)).join('/'),
-              'cloud',
-              box && box.style.display !== 'none' ? (+box.style.opacity).toFixed(1) : 0,
-              'lacks',
-              clouds?.missing(x, z)?.id ?? '-',
-              'fly',
-              B.C.fly?.t?.toFixed(1) ?? '-',
-              'idle',
-              B.C.there(),
-            ].join(' ');
-          if (row !== was) L.push(((performance.now() - T0) / 1000).toFixed(1) + ' ' + row);
-          was = row;
-          requestAnimationFrame(look);
-        };
-        look();
-      }, how);
+      await p.evaluate(
+        async ([how, spot]) => {
+          const at = (n) => import(new URL(n, document.baseURI).href),
+            { play } = await at('js/play/index.js'),
+            { geo, toScene } = await at('js/land/frame.js'),
+            { land, levels } = await at('js/land/index.js'),
+            clouds = await at('js/clouds.js').catch(() => null),
+            to = spot ? spot.split(',').map(Number) : how === 'fly' ? [100.8765, 12.9276] : [98.2965, 7.8965], // Pattaya, Patong
+            [E, N] = geo(...to);
+          window.L = [];
+          const T0 = performance.now(),
+            me = (window.run = {});
+          if (how === 'fly') {
+            B.mods.bird?.flying?.() && B.mods.bird.leave();
+            const [x, z] = toScene(E, N);
+            B.C.go({ x, z, y: 0, d: 900, yaw: 0, pit: 0.45 });
+          } else play.jump(E, N, { mode: 'foot' });
+          let was = '';
+          const look = () => {
+            if (window.run !== me) return;
+            const [x, z] = toScene(E, N),
+              box = [...document.body.children].find((e) => e.style.position === 'fixed' && /radial/.test(e.style.background)),
+              row = [
+                play.mode,
+                'land',
+                land.ready(x, z),
+                (land.share(x, z) ?? 1).toFixed(2),
+                levels.map((w) => w.share(E, N).toFixed(1)).join('/'),
+                'cloud',
+                box && box.style.display !== 'none' ? (+box.style.opacity).toFixed(1) : 0,
+                'lacks',
+                clouds?.missing(x, z)?.id ?? '-',
+                'wood',
+                land.planted?.(x, z, 150) ?? '-',
+                'fly',
+                B.C.fly?.t?.toFixed(1) ?? '-',
+                'idle',
+                B.C.there(),
+              ].join(' ');
+            if (row !== was) L.push(((performance.now() - T0) / 1000).toFixed(1) + ' ' + row);
+            was = row;
+            requestAnimationFrame(look);
+          };
+          look();
+        },
+        [how, spot],
+      );
       const t1 = Date.now();
       for (let k = 0; k < 12; k++) {
         shots.push((await p.screenshot({ timeout: 90000 })).toString('base64'));
-        logs.push(how + ' picture ' + k + ' at ' + sec(t1) + ' s');
+        logs.push(one + ' picture ' + k + ' at ' + sec(t1) + ' s');
         await p.waitForTimeout(+(process.env.EVERY || 1500));
       }
       logs.push(await p.evaluate(() => L.join('\n')));

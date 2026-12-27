@@ -5,7 +5,7 @@
 import { TEMPLE_ROOF } from '../th/kit/roofs.js';
 import { CITY } from '../city.js';
 import { NINE, ACROSS, DOWN, WIDES } from '../mod/boardgrid.js';
-import { SHEETS, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
+import { SHEETS, THATCH, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
 import { ROOF_FORM } from './box.js';
 
 // The street of neon signs, east and north in metres (Yaowarat Road in Bangkok, where js/lm/yaowarat hangs its signs along it); empty if
@@ -404,16 +404,19 @@ vec3 weather(vec3 a, float u, float v, float H, float s, float ledge, float amou
 `;
 const glv = (a) => `vec3(${a.map((x) => Number(x).toFixed(3)).join(', ')})`;
 export const LOW_FN = `${LOW_BASE}${ROOF_FORM}
-const float SHEETS[12] = float[12](${SHEETS.map((x) => x.toFixed(2)).join(', ')});
+const vec3 THATCH = ${glv(THATCH)};
+const float SHEETS[14] = float[14](${SHEETS.map((x) => x.toFixed(2)).join(', ')});
 const vec3 TILE_INK[5] = vec3[5](${TILE_INK.map(glv).join(', ')});
 const int FIRMS[8] = int[8](${FIRMS.join(', ')});
 const vec3 SHEET_INK[6] = vec3[6](${SHEET_INK.map(glv).join(', ')});
 // sheets or tiles, and their colour: roofLook() in js/th/houses/rules.js
+bool palm(float k, float st) { return abs(k - 1.) < .5 && st > 11.5; }  // huts and bars by the beach: thatch where no sheets are
 bool roofLook(float k, float st, float s, float W, out vec3 ink) {  // W: nobody tiles a roof wider than 13 m over shops
   float r = h11(s * 71.3 + .7), kd = h11(s * 33.7 + .3);
-  bool sheet = (k > 4.5 && k < 5.5) || k > 7.5 ? true : abs(k - 1.) < .5 ? r < SHEETS[int(min(st, 11.))] : k < .5 ? (abs(st - 2.) > .5 && r < .7) || W > 13. : r < .5;
+  bool sheet = (k > 4.5 && k < 5.5) || k > 7.5 ? true : abs(k - 1.) < .5 ? r < SHEETS[int(min(st, 13.))] : k < .5 ? (abs(st - 2.) > .5 && r < .7) || W > 13. : r < .5;
   ink = sheet ? SHEET_INK[kd < .46 ? 0 : kd < .64 ? 1 : kd < .74 ? 2 : kd < .84 ? 3 : kd < .93 ? 4 : 5]
               : TILE_INK[abs(k - 1.) < .5 && abs(st - 4.) < .5 ? 2 : kd < .42 ? 0 : kd < .62 ? 1 : kd < .76 ? 2 : kd < .88 ? 3 : 4];
+  if (!sheet && palm(k, st)) ink = THATCH * (.75 + .5 * kd);
   return sheet;
 }
 
@@ -425,9 +428,9 @@ vec3 soffit(vec2 q, float k, float st, float s, vec4 dim, float dist) {
   bool sheets = roofLook(k, st, s, dim.y, ink);
   float e = min(dim.x * .5 + fa.z * (fa.y > .49 ? .6 : 1.) - abs(q.x), dim.y * .5 + fa.z - abs(q.y));
   float w = length(fwidth(q)) + 1e-4, raft = 1. - .45 * pulse((dim.x > dim.y ? q.x : q.y) / .6, 0., .12, w / .6);
-  vec3 c = sheets ? mix(ink, vec3(.40, .38, .35), .5) * .55 : timber(h11(s * 5.1)) * .8;
+  vec3 c = sheets ? mix(ink, vec3(.40, .38, .35), .5) * .55 : palm(k, st) ? ink * .6 : timber(h11(s * 5.1)) * .8;
   // the board along the edge gives the roof its thickness
-  return mix(c * raft, sheets ? ink * .85 : vec3(.52, .47, .40), smoothstep(.13 + w * .5, .13 - w * .5, e));
+  return mix(c * raft, sheets || palm(k, st) ? ink * .85 : vec3(.52, .47, .40), smoothstep(.13 + w * .5, .13 - w * .5, e));
 }
 // what forty years of sun leave of the colour of timber: boards() in js/th/houses/shade.js in the middle
 vec3 greyed(vec3 a) { return mix(a, vec3(dot(a, vec3(.4, .45, .15))) * vec3(1.05, 1., .95) + .035, .30); }
@@ -435,7 +438,7 @@ vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, ve
   vec2 w = vec2(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))) + 1e-4;
   float hs = h11(s * 57.), y = v - dim.z, top = dim.w * (1. - abs(u) * 2. / dim.y) - y, fine = 1. - smoothstep(120., 320., dist);
   bool house = abs(k - 1.) < .5 || (abs(k - 2.) < .5 && st > 3.5), shack = house && abs(st - 6.) < .5;
-  bool plank = house && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1. || abs(st - 8.) < .5 || abs(st - 2.) < .5) || (k < .5 && abs(st - 1.) < .5);
+  bool plank = house && k < 1.5 && (abs(st - 3.5) < 1. || abs(st - 9.5) < 1. || abs(st - 8.) < .5 || abs(st - 2.) < .5 || st > 11.5) || (k < .5 && abs(st - 1.) < .5);
   vec3 a;
   if (plank) {
     float b = (k > .5 && h11(s * 77.) >= .3 ? v : u) / .19, id = floor(b);
@@ -888,14 +891,25 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
                float depth, bool front) {
   Wall o = bare(N);
   w = max(w, vec2(1e-3));
-  float foot = HB[int(min(st, 11.))].y, y0 = foot > .6 ? foot : 0.;
+  float foot = HB[int(min(st, 13.))].y, y0 = foot > .6 ? foot : 0.;
   float v0 = v;
+  float fine = 1. - smoothstep(120., 320., dist);
+  bool bar = st > 12.5, open_ = front && !bar && st > 11.5;
+  if (bar) y0 = H - .35;  // no walls at all, only the board under the eaves
   v -= y0;
   H -= y0;
+  // the front of a hut stands back behind its veranda: ru, rv the place on the outer face, u and v where one looks through it to
+  float ru = u, rv = v, back = 0.;
+  if (open_ && v > 0.) {
+    back = min(1.8, depth * .32);
+    vec2 q = dT.xy / max(dT.z, .09) * fine * back;
+    u = clamp(u + q.x, -wl * .5 + .02, wl * .5 - .02);
+    v = clamp(v + q.y, .01, H - .02);
+  }
   float n = max(1., floor(wl / 3.5 + .5)), bw = wl / n, m = max(1., floor(H / 3.05 + .35)), fh = H / m;
   float cx = (u / wl + .5) * n, i = clamp(floor(cx), 0., n - 1.), j = clamp(floor(v / fh), 0., m - 1.), X = (cx - i) * bw, Y = v - j * fh;
   uint key = unitKey(s, wl, face, i + 16. * j);
-  float fine = 1. - smoothstep(120., 320., dist), hs = h11(s * 57.);
+  float hs = h11(s * 57.);
   vec2 d = dT.xy / max(dT.z, .09) * fine;
   vec3 S = vec3(dot(uSun, T), uSun.y, dot(uSun, N));
   vec2 sd = S.z > .02 ? S.xy / S.z : vec2(0., 40.);
@@ -911,12 +925,23 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
     }
     o.pane = un;
     o.emis = vec3(0.);
+    if (bar) {
+      if (front && v0 > 0. && v0 < 1.1) {  // the counter, of split bamboo
+        o.gl = 0.;
+        o.alb = mix(vec3(.40, .29, .15) * (.6 + .6 * h11(floor(u / .06) + s * 7.)), timber(h11(s * 5.1)), step(1.02, v0));
+      }
+      // a string of lamps under the eaves; from afar they run together
+      float q = fract(u / .7) * .7 - .35, r = max(.05, w.x * .6), warm = uNight * (.35 + .65 * exp(-abs(v0 - y0) * .6));
+      vec3 lamps = vec3(1., .66, .30) * exp(-(q * q + (v + .6) * (v + .6)) / (r * r)) * min(1., .0025 / (r * r) + .12) * 5. * uNight;
+      o.pane += vec3(1., .62, .30) * .12 * warm + lamps;
+      o.emis = o.alb * vec3(1., .62, .30) * .4 * warm + lamps;
+    }
     return finish(o, P, N);
   }
-  bool cube = st > 10.5, timb = abs(st - 3.5) < 1. || abs(st - 9.5) < 1., half_ = abs(st - 2.) < .5, shack = abs(st - 6.) < .5, bung = abs(st - 8.) < .5;
+  bool cube = abs(st - 11.) < .5, timb = abs(st - 3.5) < 1. || abs(st - 9.5) < 1., half_ = abs(st - 2.) < .5, shack = abs(st - 6.) < .5, bung = abs(st - 8.) < .5;
   vec3 paint = mix(house_paint(hs), vec3(.72, .70, .65), cube ? .8 : .35);
   vec3 a = paint;
-  bool wood = timb || shack || bung || (half_ && j > .5);
+  bool wood = timb || shack || bung || st > 11.5 || (half_ && j > .5);
   if (wood) {  // boards, silvered by the weather; shacks are patched with sheets
     bool upright = shack || h11(s * 77.) < .3;
     float b = (upright ? u : v) / .19, id = floor(b);
@@ -937,7 +962,7 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
   if (y0 > 0.) a = mix(a, timber(h11(s * 5.1)) * .55, span(v, 0., .16, w.y));  // the beam under the floor
   float kind = uf(key, 1U), r = uf(key, 2U);
   bool tallw = j < .5 && kind > .80;  // a sliding window down to the floor
-  bool way = front && j < .5 && bw > 1.5 && abs(i - floor(n * .5)) < .5;  // the door, in the same place as in js/th/houses/homes.js
+  bool way = front && !bar && j < .5 && bw > 1.5 && abs(i - floor(n * .5)) < .5;  // the door, in the same place as in js/th/houses/homes.js
   vec4 O = tallw ? vec4(bw * .5 - .95, .05, bw * .5 + .95, 2.25) : vec4(bw * .5 - mix(.5, 1.05, r), .95, bw * .5 + mix(.5, 1.05, r), min(2.25, fh - .35));
   if (way) {
     vec2 p = vec2(X - bw * .5, Y), z = p + d * .10;
@@ -975,10 +1000,27 @@ vec3 houseWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
     o.dark = in_ * max(dark, rv && z.y > O.w ? 1. : 0.);
     o.ao = mix(1., .75, in_);
   }
-  if (j < .5) {  // porch lamp and the pool it throws on the wall
+  if (j < .5 && !bar) {  // porch lamp and the pool it throws on the wall
     vec2 q = vec2(X - bw * .5, v - 2.55);
     float lampOn = step(uf(key, 5U), .32) * uNight;
     o.emis += (a * vec3(1., .72, .40) * 1.6 * exp(-1.6 * length(q)) + vec3(1., .82, .55) * 3. * step(length(q), .09)) * lampOn * (1. - o.gl);
+  }
+  if (back > 0.) {  // the floor and the ceiling of the veranda, its posts, its railing with the gap before the door
+    vec3 tm = greyed(timber(h11(s * 5.1)));
+    bool fl = v < .02, ce = v > H - .03;
+    if (fl || ce) {
+      a = tm * (fl ? 1.1 : .45);
+      o.gl = 0.;
+      o.dark = 0.;
+    }
+    o.dark = max(o.dark, step(H - .3, v + sd.y * back));
+    float c0 = (ru / wl + .5) * n, X0 = fract(c0) * bw, gap = abs(floor(c0) - floor(n * .5)) < .5 ? 1. : 0.;
+    float rail = max(span(rv, .84, .92, w.y), span(rv, .1, .9, w.y) * pulse(ru / .15, 0., .22, w.x / .15)) * (1. - gap * span(X0, bw * .5 - .6, bw * .5 + .6, w.x));
+    float m = max(max(1. - span(X0, .06, bw - .06, w.x), rail), max(span(rv, H - .16, H + 1., w.y), span(rv, -1., .12, w.y)));
+    a = mix(a, tm * .85, m);
+    o.gl *= 1. - m;
+    o.dark *= 1. - m;
+    o.ao *= mix(.55, 1., m);
   }
   o.alb = a;
   o.ao *= mix(.62, 1., smoothstep(0., 2.6, v0)) * (1. - .45 * smoothstep(H - 1.2, H, v));  // the eaves keep the sky off
@@ -1097,6 +1139,14 @@ void lowRoof(vec3 P, vec2 q, float k, float s, vec4 dim, float face, bool pitche
       N = normalize(N + ac * (abs(fract(x) - .5) * 2. - .5) * .55 * fine * keep);
       rough = mix(rough, .52, .8);
       f0 = max(f0, .07);
+    } else if (palm(k, vT.x)) {
+      // palm leaf sewn on laths, a hand's breadth of every row to be seen, grey where the sun is on it and patched with fresh
+      c = mix(c, ink * (.60 + 1.15 * lum), .85);
+      float row = e / .22, t = ns(vec2(a * 2.3, floor(row) * .37 + s)).r, fy = 1. - smoothstep(.25, .9, w.y / .22);
+      c *= (.50 + .85 * mix(.5, t, 1. - smoothstep(.1, .5, w.x))) * mix(.9, .62 + .55 * fract(row), fy);
+      c = mix(c, vec3(dot(c, vec3(.4, .45, .15))) * vec3(1.05, 1., .92), .35 * g.g);
+      N = normalize(N + vec3(dn.x, 0., dn.y) * (.5 - fract(row)) * .35 * fy * keep);
+      rough = .95;
     } else {
       // rows of tiles
       if (k < 6.5) {
@@ -1114,13 +1164,13 @@ void lowRoof(vec3 P, vec2 q, float k, float s, vec4 dim, float face, bool pitche
       c = mix(c, c * mix(vec3(1.35, 1.2, 1.1), vec3(.62), step(.5, h21(pt + s * 7.))), step(.93, h21(pt + s * 19.)) * .7 * step(k, 6.5));
     }
     c *= (1. - .42 * smoothstep(.46, .72, streak) * smoothstep(-.5, 2.5, e)) * (.80 + .4 * g.r);
-    c = mix(c, vec3(.075, .085, .055), smoothstep(.56, .76, big * .6 + g.a * .3 + .18 * smoothstep(1.6, 0., e)) * .55 * step(k, 6.5));  // moss
+    c = mix(c, vec3(.075, .085, .055), smoothstep(.56, .76, big * .6 + g.a * .3 + .18 * smoothstep(1.6, 0., e)) * (palm(k, vT.x) ? .25 : .55) * step(k, 6.5));  // moss
     // caps along ridge and hips, bedded in mortar
     float rl = fa.y;
     float h = rl < .49 ? abs(abs(q.y) - W2 * (1. - clamp((L2 - abs(q.x)) / (L2 - rl * dim.x), 0., 1.))) * .7 : 9.;
     h = abs(q.x) < rl * dim.x ? min(h, abs(q.y)) : h;
     float wh = max(w.x, w.y), cap = clamp((.17 - h) / wh + .5, 0., 1.) * min(1., .34 / wh);
-    c = mix(c, (k > 6.5 ? c * 1.2 : c * .5 + .20 * vec3(1., .95, .88)) * (.8 + .4 * g.b), cap * .75);
+    c = mix(c, (k > 6.5 ? c * 1.2 : c * .5 + .20 * vec3(1., .95, .88)) * (.8 + .4 * g.b), cap * (palm(k, vT.x) ? .3 : .75));
     c *= 1. - .45 * clamp((abs(h - .22) < .07 ? 1. : 0.), 0., 1.) * (1. - smoothstep(.06, .2, wh));
     c *= 1. - .30 * smoothstep(.22, .0, e) * (1. - smoothstep(.1, .3, w.y));
   } else {

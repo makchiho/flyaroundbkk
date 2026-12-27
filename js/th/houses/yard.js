@@ -45,8 +45,8 @@ export function yard(m, b, A, env, door) {
   facing(m.push(), b, w).move(0, y, 0);
   const side = door > 0 ? -1 : 1, // the wider half of the front
     { st } = A;
-  if (st === S1.BUNGALOW)
-    (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
+  if (st === S1.BUNGALOW || st === S1.HUT)
+    (m.push().move(0, b.drop, 0), garden(m, b, door, Math.min(st === S1.HUT ? 1.9 : 2.5, room), 1.1, !w.front || w.kerb > 11), m.pop());
   if (room > 1) {
     m.put(side * (X - 0.7), 0, 0.42, 0, (m) => T.plants(m, r, 1.2, 4));
     if (r(1) < 0.6) m.put(-side * (X - 0.4), 0, 0.45, 0, (m) => T.plant(m, r, 1.2));
@@ -99,7 +99,7 @@ export function yard(m, b, A, env, door) {
   }
   m.pop();
   // a bed of flowers along the ends of the house
-  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && r(40) < 0.5)
+  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && st !== S1.HUT && r(40) < 0.5)
     for (const q of b.walls)
       if (q !== w && q.l > 4 && q.free > 2 && Math.abs(q.nx * w.nx + q.nz * w.nz) < 0.5) {
         facing(m.push(), b, q);
