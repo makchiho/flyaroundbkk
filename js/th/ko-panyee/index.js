@@ -444,7 +444,8 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   // ---- life ----
-  P.crowd(-103, 22, 9, 8, { y: 0.65 });
+  // along the touchline; the pitch is the children's
+  for (const [x, z, n] of [[-95.6, 17, 3], [-93.6, 26.5, 3], [-111.3, 29, 2]]) P.crowd(x, z, n, 0.9, { y: 0.65 }); // prettier-ignore
   P.crowd(-86.5, 20, 4, 3, { y: 0.8 });
   P.crowd(-17, 48, 10, 12, { y: DECK });
   P.crowd(-43, 46, 5, 5, { y: DECK });
