@@ -161,6 +161,11 @@ if (isMainThread) {
       const link = await a((g) => (g.online.makeRoom(), g.online.room.link));
       console.log('     ', link);
       await b((g, h) => ((location.hash = h), g.hash()), link.slice(link.indexOf('#')));
+      // that one plays alone just now: a link asks, only the button joins
+      await sleep(2500);
+      assert.deepEqual(await b((g) => [g.online.invited, g.online.state]), [true, 'alone'], 'pulled in by a link');
+      assert.equal(await a((g) => g.online.near.length), 0, 'seen before saying yes');
+      await b((g) => g.online.meet());
       for (const p of two) await until(p, (g) => g.online.near[0]?.friend, 'the friend');
       await b((g) => g.online.visit(g.online.near[0].id));
       assert(await b((g) => Math.hypot(g.play.me.x - g.online.near[0].E, g.play.me.z + g.online.near[0].N) < 20 || g.play.mode === 'foot')); // prettier-ignore
@@ -171,9 +176,9 @@ if (isMainThread) {
         g.T ??= await g.trains((n) => import('node:fs/promises').then((f) => f.readFile(new URL('../js/th/transit/data/' + n, 'file://' + process.cwd() + '/server/'))), ['south']);
         const { transit, trains } = g.T, l = transit.lines.find((q) => q.id === 'south');
         let best = same;
-        // the first one that runs now and in ten seconds as well; they all stand at their stations at the same time
+        // the first one that runs now and in ten seconds as well; they all stand at their stations at the same time, for up to 116 s
         const runs = (t) => { const L = new Map(); l.each(t, 0, l.len, (no, way, _, s, v) => Math.abs(v) > 10 && l.kindOf(no) !== 'freight' && L.set(no * 2 + way, [no, way])); return L; };
-        for (let k = 0; k < 900 && !best; k++) {
+        for (let k = 0; k < 1500 && !best; k++) {
           const later = runs(transit.time() + 10);
           for (const [q, a] of runs(transit.time())) if (later.has(q)) { best = [0, ...a]; break; }
           if (!best) await new Promise((r) => setTimeout(r, 100));

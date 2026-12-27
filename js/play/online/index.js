@@ -41,6 +41,7 @@ const STORE = 'flyaround.online',
   tab = () => sessionStorage;
 const S = {
   name: anyName(),
+  met: false, // has pressed "Play together" once. Before that nobody is asked for, told or shown anything, and no line to the server is opened
   alone: false,
   riders: 'all',
   quiet: false,
@@ -59,6 +60,7 @@ let ctx = null,
   hud = null, // js/play/hud/index.js, once it is there
   purse = null,
   room = null, // { code, open }
+  link = false, // the room came with a link and nobody has said yes to it yet
   rest = false, // nobody at this page just now
   quiet = 0, // seconds without a movement
   inMap = 0,
@@ -182,18 +184,32 @@ const near = [],
   ];
 export const online = {
   get state() {
-    return S.alone ? 'alone' : net.state; // 'alone' | 'joining' | 'on' | 'full' | 'closed' | 'down' | 'old'
+    return online.alone ? 'alone' : net.state; // 'alone' | 'joining' | 'on' | 'full' | 'closed' | 'down' | 'old'
   },
   get on() {
     return net.state === 'on';
   },
   get alone() {
-    return S.alone;
+    return S.alone || !S.met;
   },
+  /** only meet() lets anybody in for the first time */
   setAlone(yes) {
     S.alone = !!yes;
     keep();
     if (yes) leave();
+  },
+  get met() {
+    return S.met;
+  },
+  /** the button "Play together", under what the others see of me: nothing else may call this */
+  meet() {
+    S.met = true;
+    link = false;
+    online.setAlone(false);
+  },
+  /** somebody has come by the link of a room and has to be asked first */
+  get invited() {
+    return link && !!room && online.alone;
   },
   get many() {
     return Math.max(net.players, net.others.size + 1);
@@ -266,6 +282,7 @@ export const online = {
   joinRoom: (code, { open = false } = {}) => enter(cleanCode(code), open),
   leaveRoom() {
     room = null;
+    link = false;
     write(tab, 'flyaround.room', null);
     if (/^#(room|meet)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   },
@@ -322,18 +339,19 @@ export const online = {
     return { in: net.bytesIn, out: net.bytesOut, msgsIn: net.msgsIn, msgsOut: net.msgsOut };
   },
 };
-function enter(code, open) {
+function enter(code, open, by = false) {
   if (!code) return false;
+  link = by;
   room = { code, open };
   write(tab, 'flyaround.room', room);
   history.replaceState(null, '', `#${open ? 'meet' : 'room'}=${code}`);
-  if (S.alone) online.setAlone(false);
+  if (S.alone && !by) online.setAlone(false); // a link alone brings nobody in who plays alone
   return true;
 }
 function fromLink() {
   const m = /^#(room|meet)=([\w-]+)/.exec(location.hash),
     code = m && cleanCode(m[2]);
-  if (code) enter(code, m[1] === 'meet');
+  if (code) enter(code, m[1] === 'meet', true);
 }
 const freeSeat = (o) => {
   const v = o.view;
@@ -411,12 +429,14 @@ export function update(dt) {
   if (busy) rest = false;
   else if (quiet > 900) rest = true;
   inMap = m === 'map' ? inMap + dt : 0;
-  const want = !S.alone && !rest && !document.hidden && (m !== 'map' || !!room || (net.want && inMap < 180));
+  const want = !online.alone && !rest && !document.hidden && (m !== 'map' || !!room || (net.want && inMap < 180));
   if (!want) {
     if (net.want) (leave(), forget());
     done = false;
     return;
   }
+  // this page is older than the server: asking again would not help, and every picture would ask
+  if (net.state === 'old') return void (near.length = 0);
   if (!net.want || (net.code || '') !== (room?.code ?? '') || net.open !== !!room?.open) {
     forget();
     const [E, N] = toCountry(play.me.x, play.me.z);
@@ -426,6 +446,7 @@ export function update(dt) {
   }
   people(dt);
   done = false;
+  others.traffic(dt);
   others.draw(net.others, dt, { riding: net.riding?.on, mine: own, people: ctx.mods?.people });
   games.step(me, net.riding?.on);
   if ((slow -= dt) < 0) {

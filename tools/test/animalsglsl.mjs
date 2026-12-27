@@ -26,6 +26,7 @@ const ENGINE = `import * as THREE from '${three}';
 export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,stat={},GLSL3=1,
   scene=new THREE.Scene(),shadowScene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),renderer={capabilities:{}},
   mat=(vs,fs,u,o)=>{const m={vertexShader:vs,fragmentShader:fs,uniforms:u};made.push(m);return m},
+  post=(fs,u)=>mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fs,u),rt=()=>({}),
   moving=(m)=>{m.fragmentShader=m.fragmentShader.replace(/}\\s*$/,'gl_FragColor.a=.98;}');return m};`;
 registerHooks({
   resolve(name, c, next) {
@@ -48,6 +49,10 @@ let k = made.length;
 for (const n of ['near', 'far', 'fish', 'glow']) made[k++].name = n;
 (await load('js/th/animals/reef.js')).init();
 for (const n of ['coral', 'bush']) made[k++].name = n;
+(await load('js/th/animals/deep.js')).init();
+made[k++].name = 'deep';
+(await load('js/th/animals/smoke.js')).init();
+made[k++].name = 'smoke';
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']
     .map((t) => `precision highp ${t};`)
     .join(''),

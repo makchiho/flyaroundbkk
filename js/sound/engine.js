@@ -20,7 +20,7 @@ export const KINDS = {
   van:       { cyl: 4, stroke: 4, uneven: 0.12, push: 3, pipe: 3, ring: 0.42, dull: [420, 1500], body: [[76, 1.3, 0.8], [280, 1.2, 0.7]], breath: 0.2, tick: 0.07, knock: 0.5, loud: 0.55, tyre: 0.95 },
   bus:       { cyl: 6, stroke: 4, uneven: 0.1, push: 3.8, pipe: 4, ring: 0.45, dull: [380, 1300], body: [[62, 1.3, 0.9], [220, 1.2, 0.9]], breath: 0.3, tick: 0.05, knock: 0.45, loud: 0.68, tyre: 1.1, whine: [9.2, 0.035] },
   truck:     { cyl: 6, stroke: 4, uneven: 0.13, push: 3.6, pipe: 3.4, ring: 0.5, dull: [480, 1600], body: [[58, 1.3, 0.9], [240, 1.2, 0.9]], breath: 0.35, tick: 0.06, knock: 0.6, loud: 0.75, tyre: 1.25, whine: [31, 0.02] },
-  longtail:  { cyl: 6, stroke: 4, uneven: 0.24, push: 1.7, pipe: 1.1, ring: 0.6, dull: [2000, 4200], body: [[125, 1.3, 0.6], [640, 1.1, 1.7]], breath: 0.65, tick: 0.05, knock: 0.35, loud: 0.62, tyre: 0, churn: 0.8 },
+  longtail:  { cyl: 6, stroke: 4, uneven: 0.24, push: 1.7, pipe: 1.1, ring: 0.6, dull: [2000, 4200], body: [[125, 1.3, 0.6], [640, 1.1, 1.7]], breath: 0.65, tick: 0.05, knock: 0.35, loud: 0.95, tyre: 0, churn: 0.8 },
   speedboat: { cyl: 6, stroke: 4, uneven: 0.08, push: 2.4, pipe: 1.6, ring: 0.45, dull: [420, 1900], body: [[95, 1.4, 0.8], [420, 1.2, 0.8]], breath: 0.35, tick: 0.03, loud: 0.6, tyre: 0, churn: 1 },
   jetski:    { cyl: 3, stroke: 4, uneven: 0.12, push: 1.6, pipe: 0.9, ring: 0.58, dull: [700, 3200], body: [[170, 1.5, 0.6], [760, 1.2, 0.9]], breath: 0.45, tick: 0.04, loud: 0.55, tyre: 0, churn: 0.9 },
   ferry:     { cyl: 8, stroke: 4, uneven: 0.14, push: 6, pipe: 6, ring: 0.4, dull: [260, 700], body: [[42, 1.3, 1], [130, 1.2, 1]], breath: 0.2, tick: 0.03, knock: 0.3, loud: 0.75, tyre: 0, churn: 0.7 },

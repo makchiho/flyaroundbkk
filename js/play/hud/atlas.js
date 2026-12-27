@@ -116,13 +116,35 @@ const there = recall(1, () => grabJson('th/land/index.json')),
     c.getContext('2d').putImageData(new ImageData(P.data, P.w, P.h), 0, 0);
     return c;
   };
+// where no square of the same kind lies beside it, a picture fades out towards that side, into the coarser one below it
+const soften = ({ w, h, data }, beside) => {
+  const W = !beside(-1, 0),
+    E = !beside(1, 0),
+    N = !beside(0, 1),
+    S = !beside(0, -1),
+    band = w * 0.14,
+    ease = (t) => (t >= 1 ? 1 : t * t * (3 - 2 * t));
+  if (!(W || E || N || S)) return;
+  for (let y = 0; y < h; y++) {
+    const v = ease((N ? y : band) / band) * ease((S ? h - 1 - y : band) / band);
+    for (let x = 0; x < w; x++)
+      data[(y * w + x) * 4 + 3] *= v * ease((W ? x : band) / band) * ease((E ? w - 1 - x : band) / band);
+  }
+};
+let coarse = null; // the whole country, once it has been painted: it serves until the finer hills are ready
 const ground = recall(14, async (key) => {
   const I = await there(0);
   if (key === 'far') {
     if (I && !I.far) return null;
     const T = await land.far();
     if (!T) return null;
-    return { E: T.c.e, N: T.c.n, w: T.c.step * (T.c.cols - 1), h: T.c.step * (T.c.rows - 1), pic: canvasOf(relief(T, 1000)) };
+    return (coarse = {
+      E: T.c.e,
+      N: T.c.n,
+      w: T.c.step * (T.c.cols - 1),
+      h: T.c.step * (T.c.rows - 1),
+      pic: canvasOf(relief(T, 1000)),
+    });
   }
   const [kind, name] = key.split(' '),
     K = KINDS[kind];
@@ -133,7 +155,9 @@ const ground = recall(14, async (key) => {
   T.size = K.side;
   const E = land.WEST + a * K.side,
     N = land.SOUTH + b * K.side;
-  return { E, N, w: K.side, h: K.side, pic: canvasOf(relief(T)), wet: kind === 'g' ? shores(T, E, N) : null };
+  const P = relief(T);
+  if (I?.[K.list]) soften(P, (x, y) => I[K.list].includes(`${a + x}_${b + y}`));
+  return { E, N, w: K.side, h: K.side, pic: canvasOf(P), wet: kind === 'g' ? shores(T, E, N) : null };
 });
 const grounds = async (E0, N0, E1, N1, k) => {
   if (typeof OffscreenCanvas === 'undefined') return [];
@@ -145,12 +169,15 @@ const grounds = async (E0, N0, E1, N1, k) => {
         ),
       ).then((L) => L.filter(Boolean));
     },
-    I = await there(0),
-    all = await (k > 24 || !I ? ground('far').catch(() => null) : null),
-    kind = k < 48 ? 'g' : k < 320 ? 'm' : null;
-  let L = kind ? await some(kind) : [];
-  if (!L.length && kind === 'm' && k < 100) L = await some('g'); // as long as the wide squares are not there
-  return [all, ...L].filter(Boolean);
+    kind = k < 48 ? 'g' : k < 320 ? 'm' : null,
+    fine = kind ? await some(kind) : [],
+    // what is not there that finely shows the next coarser picture
+    s = KINDS[kind]?.side,
+    whole =
+      kind && fine.length >= range((E0 - WEST) / s, (E1 - WEST) / s).length * range((N0 - SOUTH) / s, (N1 - SOUTH) / s).length,
+    middle = whole || kind !== 'g' ? [] : await some('m'),
+    all = whole && k <= 24 ? null : await ground('far').catch(() => null);
+  return [all, ...middle, ...fine].filter(Boolean);
 };
 const layDown =
   (L) =>
@@ -234,13 +261,14 @@ async function distant(E0, N0, E1, N1, k) {
 }
 /**
  * Everything there is to draw between two corners at k metres to a pixel. Hills and borders take the longest and need not be waited for:
- * D.late is a promise that puts them into D, or null when they were at hand already
+ * D.late() fetches them and puts them into D, whenever whoever draws has time for it
  */
 export async function gather(E0, N0, E1, N1, k) {
   const pad = 12 * k + 20,
     D = { roads: [], houses: [], water: [], parks: CITY.parks || [], base: null, wet: [], borders: null, late: null },
     old = E1 > WEST && E0 < WEST + 70000 && N1 > SOUTH && N0 < SOUTH + 60000, // where Bangkok's own files lie
-    ground = Promise.all([grounds(E0, N0, E1, N1, k), k > 6 ? borders(0) : null]).then(([L, A]) => {
+    hills = async () => {
+      const [L, A] = await Promise.all([grounds(E0, N0, E1, N1, k), k > 6 ? borders(0) : null]);
       if (L.length) D.base = layDown(L);
       // the shores themselves are finer than any picture of them; Bangkok has its own
       if (k <= 24)
@@ -248,8 +276,11 @@ export async function gather(E0, N0, E1, N1, k) {
       const seen = (l) => l.filter((q) => touches(q.box, E0, N0, E1, N1));
       if (A) D.borders = [k < 96 ? seen(A.districts) : [], seen(A.provinces)];
       D.late = null;
-    });
-  D.late = ground;
+    };
+  D.late = hills;
+  // away from Bangkok a map without its hills is an empty sheet: there the coarse ones are worth the wait, which is once
+  if (!coarse && !old) await ground('far').catch(() => null);
+  if (coarse) D.base = layDown([coarse]);
   const W = old || k > 24 ? water(0).catch(() => []) : [];
   if (k <= 8 && !(old && k > 4)) {
     const T = await Promise.all(

@@ -1,7 +1,7 @@
 // Writes js/th/erawan-falls/place.js anew from steps.js (pads) and ways.js (where no trees stand): run it when a step, the trail or the brook moves, then prettier.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pads } from '../../../js/th/erawan-falls/steps.js';
-import { DOWN, clear as open } from '../../../js/th/erawan-falls/ways.js';
+import { BRIDGES, DOWN, clear as open } from '../../../js/th/erawan-falls/ways.js';
 const J = JSON.stringify,
   P = pads();
 // the stair down to the seventh level, in pieces of some four metres
@@ -13,6 +13,49 @@ for (let i = 0; i + 1 < DOWN.length; i++) {
     P.push({ poly: [[p + a, q + b], [r + a, s + b], [r - a, s - b], [p - a, q - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +(h + ((m - h) * (k + 0.5)) / n).toFixed(2), soft: 2.6 }); // prettier-ignore
   }
 }
+// The trail, nowhere steeper than one can walk (50 degrees; we take 33). trail-erawan.json: x, z, the height of the ground and how much it leans across the way, every metre along each
+// line of TRAIL, measured on the stage with P.ground() before these pads were there: measure it anew without them when a line or a step moves
+const STEEP = 0.65,
+  LANDING = 2.6, // level ground before a bridge: its deck lies 12 cm higher
+  // with --bare the trail is left out, for that measuring
+  lines = process.argv.includes('--bare') ? [] : JSON.parse(readFileSync(new URL('trail-erawan.json', import.meta.url), 'utf8')),
+  near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.3,
+  fixed = []; // points whose height is settled: both ends of a bridge lie at one height, and where two lines meet they agree
+for (const [a, b, y] of lines.length ? BRIDGES : []) fixed.push([...a, y, LANDING], [...b, y, LANDING]);
+for (const L of lines) {
+  const far = [0];
+  for (let i = 1; i < L.length; i++) far[i] = far[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
+  let H = L.map((p) => p[2]);
+  L.forEach((p, i) => {
+    const f = fixed.find((q) => near(p, q));
+    if (f)
+      H = H.map((h, k) => {
+        const d = STEEP * Math.max(0, Math.abs(far[k] - far[i]) - (f[3] || 0));
+        return Math.min(f[2] + d, Math.max(f[2] - d, h));
+      });
+  });
+  // halfway between the lowest slope that lies over it all and the highest that lies under it
+  const G = H.map((_, i) => (Math.max(...H.map((h, k) => h - STEEP * Math.abs(far[k] - far[i]))) + Math.min(...H.map((h, k) => h + STEEP * Math.abs(far[k] - far[i])))) / 2); // prettier-ignore
+  L.forEach((p, i) => fixed.push([p[0], p[1], G[i]]));
+  for (let i = 0; i + 1 < L.length; i++) {
+    if (
+      Math.max(...[i - 1, i, i + 1, i + 2].map((k) => (L[k] ? Math.abs(G[k] - L[k][2]) : 0))) < 0.12 &&
+      !(Math.abs(L[i][3]) > 0.5)
+    )
+      continue;
+    const [p, q] = [L[i], L[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, a = (1.5 * (q[1] - p[1])) / l, b = (-1.5 * (q[0] - p[0])) / l; // prettier-ignore
+    P.push({ poly: [[p[0] + a, p[1] + b], [q[0] + a, q[1] + b], [q[0] - a, q[1] - b], [p[0] - a, p[1] - b]].map((c) => c.map((w) => +w.toFixed(1))), y: +((G[i] + G[i + 1]) / 2).toFixed(2), soft: 1.6 }); // prettier-ignore
+  }
+}
+for (const [a, b, y] of lines.length ? BRIDGES : [])
+  for (const [p, q] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = (q[0] - p[0]) / l, v = (q[1] - p[1]) / l; // prettier-ignore
+    const c = (d, w) => [p[0] + u * d - v * w, p[1] + v * d + u * w].map((w) => +w.toFixed(1));
+    P.push({ poly: [c(-LANDING, -2), c(1.4, -2), c(1.4, 2), c(-LANDING, 2)], y: +y.toFixed(2), soft: 1.2 });
+  }
 const clear = open();
 const f = new URL('../../../js/th/erawan-falls/place.js', import.meta.url);
 writeFileSync(

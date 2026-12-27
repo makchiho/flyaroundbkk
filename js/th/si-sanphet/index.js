@@ -1,7 +1,7 @@
 // Wat Phra Si Sanphet and Viharn Phra Mongkhon Bophit. Outlines, bearing, trees and walks: the open map (OpenStreetMap through Overture). Dates: Wikipedia and the signs of the Fine
 // Arts Department. The chedis are 17.5 m across on the map; their height, 38 m, is worked out from their proportions, like that of the hall beside.
 import { square } from '../kit/outline.js';
-import { hall, wall as plain } from '../kit/halls.js';
+import { hall, offerings, wall as plain } from '../kit/halls.js';
 import { bargeboard } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
@@ -40,18 +40,18 @@ function* great(g, seed, stairs) {
     g.pop();
     old(g, 0.12, 0.35);
     if (stairs.includes(i))
-      g.at(0, 0, 9.2, 0, 1, (g) => wornStair(g, 2.6, y - 0.05, 4.4, { seed: seed + i, rise: 0.3, cheeks: 0.55 }));
+      g.at(0, 0, 9.2, 0, 1, (g) => wornStair(g, 2.6, y - 0.05, 4.4, { seed: seed + i, rise: 0.3, cheeks: 0.55, ramp: true }));
     g.pop();
     yield;
   }
 }
 /** Viharn Phra Mongkhon Bophit: a nave under a steep roof in three laps, on both sides a broad aisle under a slope of its own */
 function* bophit(g) {
-  const F = 1.3, W = ['wash', undefined, { age: 0.35, glow: 0.8 }], IN = ['paint', 0xe9e2d2, { age: 0.2 }], tiles = { field: 0xb5522a, border: 'green', age: 0.3 }; // prettier-ignore
+  const F = 1.3, W = ['wash', undefined, { age: 0.14, glow: 0.12 }], IN = ['paint', 0xe9e2d2, { age: 0.2 }], tiles = { field: 0xb5522a, border: 'green', age: 0.3 }; // prettier-ignore
   g.ink('wash', undefined, { age: 0.5 }).courses(square(44.4, 37.2), [[0.3, 0], [0.3, 0.35], [0, 0.5], [0, F - 0.25], [0.16, F - 0.12], [0.16, F]], { lid: false }); // prettier-ignore
   g.ink('marble', 0xcfc8ba, {}).flat(square(44.6, 37.4), F);
   // the nave, 51 m from porch to porch
-  hall(g, { style: 'central', w: 20.8, l: 51.4, floor: F, wall: 10.4, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, open: true, steps: g.level ? 12 : 0, back: 1, columns: { r: 0.52, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xcfc8ba, {}], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 2, h: 12.6, ...tiles }, altar: false }); // prettier-ignore
+  hall(g, { style: 'central', w: 20.8, l: 51.4, floor: F, wall: 10.4, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, open: true, steps: g.level ? 12 : 0, back: 1, columns: { r: 0.52, kind: g.level ? 'redent' : 'square', mat: 'stencil', colour: 0x6e1c12, o: { glow: 0.05 } }, floorMat: ['marble', 0xcfc8ba, {}], beam: ['lacquer', 0x7a1f14], roof: { laps: 3, front: 2, back: 2, h: 12.6, ...tiles }, altar: false }); // prettier-ignore
   yield;
   // walls: a wide door in the middle of each front, a door and windows for the aisles
   const X = 21.4, Z = 17.7, H = 6.1; // prettier-ignore
@@ -95,18 +95,28 @@ function* bophit(g) {
   g.move(0, 1.9, 0);
   buddha(g, 10.4, { pose: 'earth', skin: 'gold', manner: 'ayutthaya', robe: 0xd9962c });
   g.pop();
-  g.ink('lacquer', 0x8a2a1c, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
-  if (g.fine) for (let i = -3; i <= 3; i++) g.ink('gold').ball(i * 0.95, F + 1.1, 1.5, 0.18).ink('petal', 0xf0b0c0).ball(i * 0.95 + 0.45, F + 1.15, 1.5, 0.2); // prettier-ignore
+  g.ink('lacquer', 0x6a2014, { age: 0.2 }).box(0, F, 1.5, 7, 0.9, 1.2);
+  if (g.fine) {
+    // candles, incense and lotus three times, between them footed bowls with a little heap of marigolds
+    for (const x of [-2.4, 0, 2.4]) g.at(x, F + 0.9, 1.6, 0, 1, (g) => offerings(g, 1.5));
+    for (const x of [-3.2, -1.2, 1.2, 3.2])
+      g.at(x, F + 0.9, 1.7, 0, 1, (g) => {
+        g.ink('gold', undefined, { age: 0.2 }).round([[0.09, 0], [0.04, 0.03], [0.04, 0.08], [0.17, 0.14], [0.18, 0.16], [0.1, 0.15]], 14); // prettier-ignore
+        for (let i = 0; i < 9; i++) g.ink('petal', i % 3 ? 0xf0a020 : 0xf6c93a).ball(i < 6 ? 0.1 * Math.sin(i * 1.05) : 0.045 * Math.sin(i * 2.1), i < 6 ? 0.18 : 0.235, i < 6 ? 0.1 * Math.cos(i * 1.05) : 0.045 * Math.cos(i * 2.1), 0.05); // prettier-ignore
+      });
+  }
 }
 // floodlights: the three chedis from both sides, the columns of the great viharn, the small chedis: [x, y, z, turn, strength, metres they carry, tilt]
-const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [0, 0, 137, 0, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [44, 0, -30, -90, 0.9, 9, 36], [44, 0, 26, -90, 0.9, 9, 36], [44, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
+const LIGHTS = [[23, 0, 39.7, 90, 1.3, 16, 56], [23, 0, 29.7, 90, 1.3, 16, 56], [-23, 0, 39.7, -90, 1.3, 16, 56], [-23, 0, 29.7, -90, 1.3, 16, 56], [23, 0, 5, 90, 1.3, 16, 56], [23, 0, -5, 90, 1.3, 16, 56], [-23, 0, 5, -90, 1.3, 16, 56], [-23, 0, -5, -90, 1.3, 16, 56], [23, 0, -31.8, 90, 1.3, 16, 56], [23, 0, -41.8, 90, 1.3, 16, 56], [-23, 0, -31.8, -90, 1.3, 16, 56], [-23, 0, -41.8, -90, 1.3, 16, 56], [-13, 0, 84, -90, 0.9, 9, 36], [13, 0, 84, 90, 0.9, 9, 36], [-13, 0, 116, -90, 0.9, 9, 36], [13, 0, 116, 90, 0.9, 9, 36], [4.4, 0, 137, 10, 0.9, 9, 36], [-6, 0, 62, 20, 0.9, 9, 36], [6, 0, 62, -20, 0.9, 9, 36], [45.7, 0, -30, -90, 0.9, 9, 36], [45.7, 0, 26, -90, 0.9, 9, 36], [45.7, 0, 82, -90, 0.9, 9, 36], [-44, 0, -30, 90, 0.9, 9, 36], [-44, 0, 26, 90, 0.9, 9, 36], [-44, 0, 82, 90, 0.9, 9, 36]]; // prettier-ignore
+// walks of brick; earth and straw spread from them into the lawn (../ayutthaya/skin.js)
+const WALKS = [[[-46, 18], [-46, -27], [-40, -27], [-40, -70], [-45, -70], [-44, -117], [45, -114], [43, 66], [42, 122], [46, 122], [45, 163], [12, 163], [12, 154], [-17, 154], [-17, 124], [-46, 123], [-46, 18]], [[-33, 18], [-66, 18]], [[12, 163], [12, 177], [21, 177], [21, 185]], [[-17, 154], [-17, 177], [-20, 177], [-20, 186]], [[-33, 66], [-46, 66]], [[42, 122], [13, 121]], [[43, 49], [65, 49]], [[-0.5, 154], [-0.5, 134]]]; // prettier-ignore
 export function build(P) {
-  P.skin(skin(LIGHTS));
-  P.flood(0xffb868, 1.2, 22);
+  P.skin(skin(LIGHTS, WALKS.map((l) => [l, 2.4])));
+  P.flood(0xffc484, 1, 22);
   // ---- the ground ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-67.3, -157], [64, -154.9], [65.4, 49], [66.4, 183.2], [-64.6, 185.4], [-65.5, 76.1], [-75.6, 76.1], [-77.3, 66.3], [-75.8, 56.6], [-65.7, 56.4], [-65.8, 17.6]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.16, age: 0.35 }, lift: 0.03, cell: 18 }); // prettier-ignore
-    for (const l of [[[-46, 18], [-46, -27], [-40, -27], [-40, -70], [-45, -70], [-44, -117], [45, -114], [43, 66], [42, 122], [46, 122], [45, 163], [12, 163], [12, 154], [-17, 154], [-17, 124], [-46, 123], [-46, 18]], [[-33, 18], [-66, 18]], [[12, 163], [12, 177], [21, 177], [21, 185]], [[-17, 154], [-17, 177], [-20, 177], [-20, 186]], [[-33, 66], [-46, 66]], [[42, 122], [13, 121]], [[43, 49], [65, 49]], [[-0.5, 154], [-0.5, 134]]]) P.path(g, l, 2.4, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.85 }, lift: 0.07, step: 14 }); // prettier-ignore
+    for (const l of WALKS) P.path(g, l, 2.4, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.85 }, lift: 0.07, step: 14 }); // prettier-ignore
     P.paving(g, [[-27.4, -64], [27.4, -64], [27.6, 64], [-27.4, 64]], { mat: 'bricks', colour: 0x906048, ink: { age: 1 }, lift: 0.05, cell: 16 }); // prettier-ignore
     P.paving(g, [[-139, -106], [-133, -112], [-86, -112], [-80, -106], [-80, -57], [-85, -52], [-133, -51], [-139, -57]], { mat: 'slabs', colour: 0xb0a494, ink: { age: 0.6 }, lift: 0.06, cell: 14 }); // prettier-ignore
   });
@@ -130,6 +140,12 @@ export function build(P) {
       g.pop();
     }),
   );
+  // the slope under the steps of their six stairs, which are too steep for the knees
+  for (const [x, z] of [[0.3, 34.7], [0.4, -0.1], [0.5, -36.8]]) // prettier-ignore
+    for (const e of [-1, 1]) {
+      const [u, v, lo, hi] = [x + e * 14, x + e * 9, TERRACE - 0.03, TERRACE + 4.68], [a, b] = [z - 1.3 * e, z + 1.3 * e]; // prettier-ignore
+      P.bump({ floors: [[[u, lo, a], [u, lo, b], [v, hi, b]], [[u, lo, a], [v, hi, b], [v, hi, a]]] }); // prettier-ignore
+    }
   P.part('chapels between', { near: 150, close: 18 }, function* (g) {
     for (const [i, [z, l]] of [
       [51.2, 14.2],
@@ -300,7 +316,7 @@ export function build(P) {
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([wall, around(16.9, 55.7, 0.2, 2.9), around(11.2, 32, -0.45, 102), around(33.6, 70.8, 0, -1.5), [[41, -118], [41, 150]], [[-48, -118], [-48, 150]]], 1.5)); // prettier-ignore
   P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS));
-  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-109, -53.5]]; // prettier-ignore
+  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-118, -53.5], [-101, -53.5]]; // prettier-ignore
   P.copies(
     'lamp',
     { near: 60, far: 400 },
@@ -309,7 +325,7 @@ export function build(P) {
   );
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.55);
   for (const [x, z, s] of [[24, 34, 0.8], [24, 0, 0.8], [24, -37, 0.8], [-24, 34, 0.8], [-24, 0, 0.8], [-24, -37, 0.8], [0, 84, 0.5], [0, 116, 0.5], [0, 142, 0.5]]) P.lamp(x, 1.6, z, s, 0xffb868, { spark: false }); // prettier-ignore
-  for (const [x, z, s] of [[-109.5, -76, 1], [-109.5, -66, 0.6], [-109.5, -92, 0.6]]) P.lamp(x, 7, z, s, 0xffd090, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[-109.5, -76, 0.32], [-109.5, -66, 0.2], [-109.5, -92, 0.3]]) P.lamp(x, 7, z, s, 0xffd090, { spark: false }); // prettier-ignore
 
   // ---- trees where the map has them ----
   for (const [i, [x, z]] of [[42, 128], [-43, 116], [46, 111], [48, 96], [-43, 60], [46, 82], [42, 144], [-14, 155], [-3, 178], [-43, -63], [38, -45], [-43, -54], [35, -29], [-39, -23], [-41, 36], [30, -104], [-39, -93], [35, -73], [-44, -145], [-9, -133], [-29, -112], [8, -152], [-26, -146], [-60, 178], [61, 178]].entries()) P.tree(['tamarind', 'rain', 'tamarind', 'fig'][i % 4], x, z, [11, 14, 10, 11][i % 4] + ((i * 7) % 3), { wide: i % 4 === 1 ? 5 : 4 }); // prettier-ignore

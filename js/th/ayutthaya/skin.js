@@ -2,11 +2,25 @@
 // fired a little differently, rain has blackened what lies open to it, the sun has bleached the rest, and salt creeps up from the ground.
 // Runs in the shader of the places just before the light: P.skin(SKIN) as the first thing in build(). What is at hand there: kit/shade.js.
 import { KIND, M } from '../kit/mats.js';
-const BEAMS = 32;
+const BEAMS = 32,
+  WAYS = 48;
 const glsl = /* glsl */ `
 uniform vec4 uBeam[${BEAMS}]; // floodlights: where they stand, strength
 uniform vec4 uAim[${BEAMS}];  // where they point, square of the metres at which half of the light is left
 uniform float uBeams;
+uniform vec4 uWay[${WAYS}];  // walks: from x, z to x, z
+uniform float uWide[${WAYS}]; // half their width
+uniform float uWays;
+// metres to the edge of the nearest walk, less than 0 on it
+float verge(vec2 p) {
+  float d = 1e3;
+  for (int i = 0; i < ${WAYS}; i++) {
+    if (float(i) >= uWays) break;
+    vec2 a = p - uWay[i].xy, b = uWay[i].zw - uWay[i].xy;
+    d = min(d, length(a - b * clamp(dot(a, b) / dot(b, b), 0., 1.)) - uWide[i]);
+  }
+  return d;
+}
 vec3 ramp3(vec3 a, vec3 b, vec3 c, float t) { return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
 `;
 const main = /* glsl */ `
@@ -63,7 +77,9 @@ const main = /* glsl */ `
     alb = b;
     ro = mix(.93, .86, pl);
     slope = mix((R.rg - .502) * 4. * A.w, (n4.rg - .5) * .22 + (n5.rg - .5) * .30 * (1. - far), pl) * (1. - .6 * clamp(moss, 0., 1.)) + (n2.rg - .5) * .10;
-    ao *= 1. - .30 * rim;
+    // joints lie deep and no two bricks are alike: in the shade nothing but this tells it from cast stone
+    ao *= (1. - .30 * rim) * (1. - .42 * gap * (1. - pl) * (1. - far));
+    alb *= 1. + tone * .30 * (1. - pl) * (1. - .6 * far);
   }
   if (id == ${M.lawn}) {
     // grass that is mown by hand once a month: tufts of three kinds, straw in it, earth where feet go
@@ -74,6 +90,13 @@ const main = /* glsl */ `
     float bare = smoothstep(.66, .80, n1.b * .60 + n2.g * .40 + (n4.b - .5) * .30 + vX.x * .06);
     g = mix(g, vec3(.250, .170, .098) * (.75 + .5 * n4.r), bare * .8);
     g *= .74 + .52 * n1.r;
+    // beside the walks: straw first, then trodden earth, in a ragged line
+    float edge = verge(vL.xz) + (n2.g - .5) * 1.1 + (n4.r - .5) * .45, straw = smoothstep(1.7, .3, edge + (n1.r - .5) * 2.4), trod = smoothstep(.48, .10, edge + (n1.g - .5) * 1.3);
+    g = mix(g, g * vec3(1.75, 1.32, 1.15) + vec3(.030, .020, .008), straw * .75);
+    g = mix(g, vec3(.245, .168, .098) * (.62 + .76 * n4.b), trod * .92);
+    bare = max(bare, trod);
+    // single blades: light and dark strokes, only from near
+    g *= 1. + ((n5.r - .5) * 1.1 + (n4.g - .5) * .6) * (1. - far) * (1. - bare * .6);
     alb = g * (1. + tone * .55 * (1. - far));
     slope *= mix(1.25, .5, bare);
     ro = .97;
@@ -84,7 +107,26 @@ const main = /* glsl */ `
     alb = mix(alb, vec3(.29, .215, .140), gap * .75);
     alb = mix(alb, vec3(.34, .255, .165) * (.8 + .4 * n4.r), smoothstep(.45, .68, n1.g * .5 + n2.r * .5) * .55);
     alb = mix(alb, vec3(.055, .062, .026), smoothstep(.60, .72, n2.g * .6 + n1.b * .4 + gap * .1) * .55);
+    // the outer stones sink into earth and grass
+    float edge = verge(vL.xz) + (n2.g - .5) * .50 + (n4.r - .5) * .34, sunk = smoothstep(-.20, .02, edge + gap * .12) * step(edge, 1.) * step(verge(vL.xz), .1);
+    alb = mix(alb, mix(vec3(.225, .152, .088), vec3(.105, .120, .034), smoothstep(.45, .6, n4.g * .5 + n2.b * .5)) * (.66 + .7 * n5.r), sunk * .94);
+    slope *= 1. - .7 * sunk;
     ro = .92;
+  }
+  if (id == ${M.laterite}) {
+    // iron-red earth stone, nearly black where rain has stood on it for eight hundred years, its holes as chance made them
+    float pit = smoothstep(.57, .70, n4.g * .55 + n5.r * .45) * (1. - smoothstep(.004, .04, px));
+    vec3 c = mix(alb, vec3(dot(alb, vec3(.33))) * vec3(1.35, .95, .72), .45) * (.70 + .55 * n4.b);
+    c = mix(c, vec3(.062, .052, .042) * (.7 + .6 * n4.r), smoothstep(.40, .66, n2.r * .55 + n1.g * .35 + n4.g * .15 + up * .08) * .72 * age);
+    c = mix(c, vec3(.30, .28, .22), smoothstep(.64, .72, n4.r * .5 + n5.g * .5) * .30);
+    c = mix(c, vec3(.075, .095, .026), smoothstep(.60, .74, n2.b * .6 + n4.g * .3 + up * .10 + .1 * exp(-max(h, 0.) * 2.)) * .55);
+    alb = c * (1. - .5 * pit);
+    slope = slope * .45 + (n5.rg - .5) * .35 + (n4.rg - .5) * .25;
+  }
+  if (id == ${M.stucco}) {
+    // flowers of stucco after centuries of rain: half gone, grey in every hollow
+    slope *= .55;
+    alb *= (.72 + .5 * n4.g) * mix(1., .55, smoothstep(.42, .68, n2.r * .6 + n1.g * .4) * age);
   }
   if (id == ${M.concrete}) {
     // one piece of stone, worn by hands and rain: grain, pits, lichen, dark where water runs
@@ -123,7 +165,7 @@ const main = /* glsl */ `
     ro = .6;
     slope = (f2.rg - .5) * .8;
   }
-  if (dusk > .001) {
+  if (dusk > .001 && vX.z > .01) { // what moves is drawn round its own zero and would stand in the middle of the beams: lit(0) keeps it dark
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
     vec3 nn = normalize(N - (T * slope.x + K * slope.y) * im), e = vec3(0.);
     for (int i = 0; i < ${BEAMS}; i++) {
@@ -136,8 +178,9 @@ const main = /* glsl */ `
     glow += alb * e * uFlood.rgb * dusk * mix(1., ao, .75);
   }
 `;
-/** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up] */
-export function skin(rows = []) {
+/** the look of a place of ruins. rows: its floodlights [x, y, z, turn (as in copies: it shines towards its -z), strength = 1, metres = 9 it carries, tilt = 38 degrees up]; ways: its walks of
+ *  brick [[[x, z], ...], width], from which earth spreads into the lawn */
+export function skin(rows = [], ways = []) {
   if (rows.length > BEAMS) throw new Error('more than ' + BEAMS + ' floodlights');
   const beam = new Float32Array(BEAMS * 4), aim = new Float32Array(BEAMS * 4); // prettier-ignore
   rows.forEach(([x, y, z, turn = 0, s = 1, r = 9, up = 38], i) => {
@@ -145,7 +188,11 @@ export function skin(rows = []) {
     beam.set([x, y + 0.3, z, s * 1.35], i * 4);
     aim.set([-Math.sin(a) * Math.cos(u), Math.sin(u), -Math.cos(a) * Math.cos(u), r * r], i * 4);
   });
-  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length } } };
+  const S = ways.flatMap(([L, w]) => L.slice(1).map((b, i) => [...L[i], ...b, w / 2]));
+  if (S.length > WAYS) throw new Error('more than ' + WAYS + ' pieces of walk');
+  const way = new Float32Array(WAYS * 4), wide = new Float32Array(WAYS); // prettier-ignore
+  S.forEach((q, i) => (way.set(q.slice(0, 4), i * 4), (wide[i] = q[4])));
+  return { glsl, main, uniforms: { uBeam: { value: beam }, uAim: { value: aim }, uBeams: { value: rows.length }, uWay: { value: way }, uWide: { value: wide }, uWays: { value: S.length } } }; // prettier-ignore
 }
 /** their housings, for P.copies */
 export const housings = (rows) => rows.map((r) => r.slice(0, 4));

@@ -11,7 +11,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, hooks, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
@@ -194,22 +194,42 @@ const warmed = new WeakSet(),
 // Until then whatever needs them stays out of the picture, for drawing with an unfinished one brings everything to a halt.
 const wanting = new Map(); // material -> what waits for it, and the layers it belongs to
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
-const twin = new WeakMap();
+const twin = new WeakMap(),
+  crowd = []; // everything in a scene, used again every frame
+// More that is new than one frame hands over: out of the picture as well until its turn comes -> its layers
+const queued = new Map();
+// The programs of the generated houses are needed wherever one goes. three.js throws a program away with the last material that uses it, which
+// is what a far jump does to them all: a material of their own, which never goes, keeps them.
+const keep = (o, S) => {
+  const m = o.material,
+    k = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { _listeners: undefined });
+  k.uniforms = Object.fromEntries(Object.keys(m.uniforms).map((u) => [u, { value: null }]));
+  o.material = k;
+  renderer.compile(o, camera, S);
+  o.material = m;
+};
 function warm(most = 1) {
   let n = 0;
+  for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
+  queued.clear();
   for (const S of [scene, shadowScene, ...stages]) {
-    const all = S.children.slice();
-    for (let i = 0; i < all.length; i++) {
-      const o = all[i],
-        m = o.material;
-      if (o.children.length) all.push(...o.children);
+    let size = 0;
+    for (const o of S.children) crowd[size++] = o;
+    for (let i = 0; i < size; i++) {
+      const o = crowd[i],
+        m = o.material,
+        own = o.children;
+      for (let k = 0; k < own.length; k++) crowd[size++] = own[k];
       if (!m || !m.isShaderMaterial) continue;
       if (warmed.has(m)) {
         const w = wanting.get(twin.get(m) || m);
         if (w && o.layers.mask) (w.push([o, o.layers.mask]), (o.layers.mask = 0));
         continue;
       }
-      if (n >= most) continue;
+      if (n >= most) {
+        if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
+        continue;
+      }
       warmed.add(m);
       let f = sources.get(m.vertexShader);
       if (!f) sources.set(m.vertexShader, (f = new Map()));
@@ -223,18 +243,25 @@ function warm(most = 1) {
         continue;
       }
       k.set(kind, m);
+      // the program may go with it: then the next one asks anew
+      m.addEventListener('dispose', () => k.get(kind) === m && k.delete(kind));
       renderer.setRenderTarget(T.main); // a program for a target is not the one for the screen
+      if (o.name.startsWith('cell ')) keep(o, S);
       renderer.compile(o, camera, S);
       renderer.setRenderTarget(null);
       n++;
       wanting.set(m, [[o, o.layers.mask]]);
       o.layers.mask = 0;
     }
+    crowd.length = size; // keeps nothing that has left
   }
+  let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
+    if (shown >= 2 && !Q.early && !Q.keen) break;
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
     for (const [o, mask] of w) o.layers.mask = mask;
     wanting.delete(m);
+    shown++;
   }
   return n;
 }
@@ -983,7 +1010,8 @@ export function stream(eye, focus) {
   updateTrees(eye, camera, Q);
   updateLights(eye);
   photoStream(px, pz, eye);
-  land.stream?.(eye, focus);
+  // behind the loading screen of Bangkok the line belongs to the city until its first squares have come; the hills are far away
+  if (!(Q.early && home() && (stat.want || busy || !stat.files))) land.stream?.(eye, focus);
   horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
@@ -1017,8 +1045,37 @@ function plans() {
       });
     });
 }
+/** Bangkok's ground or, elsewhere, the land with its photographed grounds can be shown */
+export const dressed = () => home() || (land.dressed?.() ?? true);
+/** How far the world stands round a place of the scene, 0 to 1: the shape and the colours of the land, the houses and streets within
+ *  1.5 km, and the work still to be done near by. Asked for any place, also before the eye is there. For the screen of a far jump. */
+export function stands({ x, z } = camera.position) {
+  let all = 0,
+    here = 0;
+  const count = (k, d) => {
+    if (d > HALF + 1500) return;
+    all++;
+    here += !!files.get(k)?.sheets;
+  };
+  for (const k of index?.files || []) {
+    const [a, b] = fileXY(k);
+    count(k, Math.max(Math.abs(a - x), Math.abs(b - z)));
+  }
+  around(x + O.x, -(z + O.z), HALF * 3, count);
+  const built = all ? here / all : 1,
+    work = built / (1 + left({ x, z }, 2000) / 30);
+  return 0.5 * (land.share?.(x, z) ?? 1) + 0.4 * built + 0.1 * work;
+}
 export const idle = () =>
-  !land.busy?.() && !busy && !upl.length && !pbusy && !atWork() && !growing() && !asks.length && !workers.some((w) => w.k);
+  !queued.size &&
+  !land.busy?.() &&
+  !busy &&
+  !upl.length &&
+  !pbusy &&
+  !atWork() &&
+  !growing() &&
+  !asks.length &&
+  !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
   slack = 0; // when the last of them had work
