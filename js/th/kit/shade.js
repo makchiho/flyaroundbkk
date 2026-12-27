@@ -8,7 +8,7 @@ import { COMMON, WIN } from '../../glsl.js';
 import { MIRROR_GLSL, mirror } from '../../shade/mirror.js';
 import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
-import { CHUNKS } from './smith.js';
+import { CHUNKS } from './chunks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----

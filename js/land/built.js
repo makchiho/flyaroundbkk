@@ -90,10 +90,56 @@ function draw(T) {
   }
   return o;
 }
+// A road lies whole in the tile of its middle, up to some hundred metres of it in the next one, which knows nothing of it: the pieces that leave
+// tile a_b, as [ax, ay, bx, by (metres from its corner), half its width, flags]
+const leaving = new Map();
+function edges(a, b) {
+  const k = a + '_' + b;
+  let t = leaving.get(k);
+  if (!t) {
+    t = has(a, b) ? mapTile(a, b).then((T) => (T ? over(T) : [])) : Promise.resolve([]);
+    t.catch(() => leaving.delete(k));
+  }
+  leaving.delete(k);
+  leaving.set(k, t);
+  while (leaving.size > 40) leaving.delete(leaving.keys().next().value);
+  return t;
+}
+function over(T) {
+  const out = [];
+  for (let k = 0, road = 0, rv = 0; k < 16; k++)
+    for (let i = 0; i < T.c[k][5]; i++, road++) {
+      const n = T.rn[road],
+        f = T.rf[road],
+        r = T.rw[road] / 20,
+        X = ((k % 4) + 0.5) * CELL,
+        Y = ((k >> 2) + 0.5) * CELL;
+      if (!(f & (4 | 16 | 32)))
+        for (let j = rv; j < rv + n - 1; j++) {
+          const p = [X + T.rx[j] / 10, Y + T.ry[j] / 10, X + T.rx[j + 1] / 10, Y + T.ry[j + 1] / 10];
+          if (Math.min(...p) < r + 1.4 || Math.max(...p) > SIDE - r - 1.4) out.push([...p, r, f]);
+        }
+      rv += n;
+    }
+  return out;
+}
+async function whole(a, b) {
+  const T = await mapTile(a, b);
+  if (!T) return T;
+  const o = draw(T),
+    next = [];
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) next.push([i * SIDE, j * SIDE, edges(a + i, b + j)]);
+  for (const [X, Y, e] of next)
+    for (const [ax, ay, bx, by, r, f] of await e.catch(() => [])) {
+      line(o, X + ax, Y + ay, X + bx, Y + by, r + 1.4, VERGE);
+      line(o, X + ax, Y + ay, X + bx, Y + by, r + 0.3, f & (8 | 64) ? TRACK : ROAD);
+    }
+  return o;
+}
 function table(a, b) {
   const k = a + '_' + b;
   let t = tables.get(k);
-  if (t === undefined) t = has(a, b) ? mapTile(a, b).then((T) => T && draw(T)) : null;
+  if (t === undefined) t = has(a, b) ? whole(a, b) : null;
   tables.delete(k);
   tables.set(k, t);
   while (tables.size > KEEP) tables.delete(tables.keys().next().value);
