@@ -245,8 +245,7 @@ def frangipani(seed):
     t = Tile(seed)
     r = t.r
     C = [(0.30, 0.56), (0.69, 0.60), (0.50, 0.36)]
-    for x, y in C:
-        t.twig([(0.5, 1.0), ((0.5 + x) / 2, 0.82), (x, y)], 26)
+    # no wood here: the thick shoots are in the model
     for k in range(3):
         t.layer(0.45 if k else 0)
         for x, y in C:

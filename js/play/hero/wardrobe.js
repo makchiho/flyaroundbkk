@@ -59,7 +59,7 @@ const LISTS = {
       stuff: 'linen',
       cut: { sleeve: 0.3, ease: 0.028, hem: 0.86, cuff: 0.07, cling: 0.02 },
     }),
-    I('football', 'Football shirt', 'เสื้อฟุตบอล', { stuff: 'sport', cut: { ease: 0.02, sleeve: 0.2 }, print: 7 }),
+    I('football', 'Football shirt', 'เสื้อฟุตบอล', { stuff: 'sport', cut: { ease: 0.02, sleeve: 0.2 }, print: 11 }),
     I('raincoat', 'Raincoat', 'เสื้อกันฝน', { stuff: 'plastic', cut: { sleeve: 0.52, ease: 0.036, hem: 0.62, cuff: 0.062, gather: 0.95, flare: 0.1, cling: 0.01, neck: 0.3, thick: 0.0014 } }), // prettier-ignore
     I('rash', 'Rash vest', 'เสื้อว่ายน้ำแขนยาว', { stuff: 'sport', cut: { sleeve: 0.5, ease: 0.006, cuff: 0.043, gather: 0.72, cling: 0.6, hem: 0.9 }, print: 7 }), // prettier-ignore
     I('swim', 'Swimsuit top', 'ชุดว่ายน้ำ', { stuff: 'sport', cut: { sleeve: 0, ease: 0.006, cling: 0.7, hem: 0.88, deep: 0.3 } }),
@@ -125,12 +125,16 @@ export const whole = (o = {}) => {
   return q;
 };
 const L = (id, en, th, look) => ({ id, en, th, look: whole(look) });
-/** ready-made, for a menu and for the first minute */
+/** ready-made, for a menu and for the first minute; the first six are told apart from behind and from afar */
 export const OUTFITS = [
-  L('day', 'City day', 'เที่ยวในเมือง', {}),
+  L('day', 'City day', 'เที่ยวในเมือง', { top: 'linen', topc: 'sky', legs: 'chino', legsc: 'sand', feetc: 'white' }),
+  L('sights', 'Seeing the sights', 'เที่ยวชมเมือง', { sex: 'f', hair: 'tail', top: 'stripes', topc: 'cream', legs: 'shorts', legsc: 'denim', feet: 'trainers', feetc: 'rose', head: 'straw', headc: 'sand', back: 'small', backc: 'red', face: 'c', skin: 'honey' }), // prettier-ignore
+  L('match', 'Match day', 'วันแข่งบอล', { top: 'football', topc: 'indigo', legs: 'sport', legsc: 'white', feet: 'trainers', feetc: 'orange', head: 'cap', headc: 'indigo', skin: 'bronze', face: 'b', hair: 'buzz' }), // prettier-ignore
+  L('temple', 'Temple visit', 'ไปวัด', { sex: 'f', hair: 'bun', top: 'longlinen', topc: 'white', legs: 'sin', legsc: 'wine', feet: 'slides', feetc: 'brown', face: 'c', skin: 'sand' }), // prettier-ignore
+  L('rain', 'Rainy season', 'หน้าฝน', { sex: 'f', top: 'raincoat', topc: 'yellow', legs: 'shorts', legsc: 'navy', feet: 'flipflops', feetc: 'teal', hair: 'bob', face: 'd' }), // prettier-ignore
+  L('beach', 'Beach', 'ชายหาด', { sex: 'f', hair: 'long', legs: 'sundress', legsc: 'yellow', feet: 'flipflops', feetc: 'white', head: 'straw', headc: 'sand', eyes: 'sun', face: 'c', skin: 'honey' }), // prettier-ignore
   L('market', 'Market morning', 'ตลาดเช้า', { sex: 'f', hair: 'tail', top: 'linen', topc: 'mint', legs: 'trousers', legsc: 'cream', feet: 'slides', feetc: 'brown', back: 'sling', backc: 'indigo', skin: 'sand', face: 'd' }), // prettier-ignore
   L('traveller', 'Backpacker', 'แบ็กแพ็กเกอร์', { top: 'vest', topc: 'grey', legs: 'elephant', legsc: 'indigo', feet: 'flipflops', feetc: 'black', back: 'pack', backc: 'teal', skin: 'ivory', dye: 'brown', face: 'e', hair: 'crop' }), // prettier-ignore
-  L('beach', 'Beach', 'ชายหาด', { sex: 'f', hair: 'long', legs: 'sundress', legsc: 'yellow', feet: 'flipflops', feetc: 'white', head: 'straw', headc: 'sand', eyes: 'sun', face: 'c', skin: 'honey' }), // prettier-ignore
   L('sea', 'Boat trip', 'ทริปทะเล', {
     top: 'rash',
     topc: 'teal',
@@ -143,9 +147,6 @@ export const OUTFITS = [
   }),
   L('swim', 'Swimming', 'ว่ายน้ำ', { sex: 'f', hair: 'bun', top: 'swim', topc: 'navy', legs: 'swimshorts', legsc: 'navy', feet: 'bare', skin: 'tan', face: 'b' }), // prettier-ignore
   L('ride', 'On two wheels', 'ขี่มอเตอร์ไซค์', { sex: 'f', hair: 'bob', top: 'check', topc: 'red', legs: 'jeans', legsc: 'denim', feet: 'hightops', feetc: 'black', head: 'helmet', headc: 'cream', back: 'small', backc: 'mustard', face: 'a' }), // prettier-ignore
-  L('match', 'Match day', 'วันแข่งบอล', { top: 'football', topc: 'indigo', legs: 'sport', legsc: 'white', feet: 'trainers', feetc: 'orange', head: 'cap', headc: 'indigo', skin: 'bronze', face: 'b', hair: 'buzz' }), // prettier-ignore
-  L('rain', 'Rainy season', 'หน้าฝน', { sex: 'f', top: 'raincoat', topc: 'yellow', legs: 'shorts', legsc: 'navy', feet: 'flipflops', feetc: 'teal', hair: 'bob', face: 'd' }), // prettier-ignore
-  L('temple', 'Temple visit', 'ไปวัด', { sex: 'f', hair: 'bun', top: 'longlinen', topc: 'white', legs: 'sin', legsc: 'wine', feet: 'slides', feetc: 'brown', face: 'c', skin: 'sand' }), // prettier-ignore
   L('fields', 'In the fields', 'ลงนา', { top: 'farm', topc: 'indigo', legs: 'fisher', legsc: 'olive', feet: 'flipflops', feetc: 'brown', head: 'field', headc: 'sand', skin: 'brown', face: 'f' }), // prettier-ignore
   L('south', 'By the southern sea', 'แดนใต้', { sex: 'f', head: 'scarf', headc: 'rose', top: 'longlinen', topc: 'cream', legs: 'trousers', legsc: 'brown', feet: 'slides', feetc: 'black', face: 'a', skin: 'honey' }), // prettier-ignore
   L('holiday', 'On holiday', 'พักร้อน', { build: 'round', top: 'holiday', topc: 'teal', legs: 'chino', legsc: 'sand', feet: 'slides', feetc: 'brown', head: 'straw', headc: 'cream', eyes: 'sun', skin: 'sand', dye: 'grey', face: 'e' }), // prettier-ignore

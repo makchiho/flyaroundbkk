@@ -543,6 +543,7 @@ export function sample(E, N, step = 0, padded = true) {
   let h = smoothAt(t, E, N);
   const rock = lerp(m, 4, ROCK, x, y) / 255,
     hill = lerp(m, 4, HILL, x, y) / 255;
+  if (t.s && h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
   if (t.rock && rock > 0.02) h = upright(t, x, y, E, N, h, rock, step);
   if (hill > 0.05 && step < 20) h += gullies(t, E, N, x, y, step) * hill * (1 - rock);
   const wet = lerp(m, 4, WETF, x, y) / 255;
@@ -581,6 +582,27 @@ export function sample(E, N, step = 0, padded = true) {
   }
   return g;
 }
+// The heights were measured from above, and a wood behind a beach counts as ground there: a dune as tall as its trees, with lower land behind it.
+// So the last 150 m before the sea are asked what the ground is 170 m inland, and what stands above that no higher than a tree is taken away.
+// Not on a cape, which has no inland, and not within reach of a tile's edge: both tiles must say the same there
+const INLAND = 170;
+function crowns(t, E, N, h, rock) {
+  const s = shore(t, E, N);
+  if (s >= 0 || s < -150 || Math.abs(surface(t, E, N)) > 0.05) return h;
+  const rim = Math.min(E - t.e, t.e + SIDE - E, N - t.n, t.n + SIDE - N) - INLAND - 25;
+  if (rim <= 0) return h;
+  const dx = shore(t, E + 20, N) - shore(t, E - 20, N),
+    dy = shore(t, E, N + 20) - shore(t, E, N - 20),
+    l = Math.hypot(dx, dy);
+  if (l < 12) return h;
+  const far = INLAND + s,
+    e = E - (dx / l) * far,
+    n = N - (dy / l) * far,
+    deep = smooth(-110, -145, shore(t, e, n)),
+    over = h - Math.max(2.5, smoothAt(t, e, n));
+  if (deep <= 0 || over <= 0) return h;
+  return h - over * deep * smooth(19, 13, over) * smooth(0.4, 0.15, rock) * smooth(-150, -110, s) * smooth(0, 120, rim) * smooth(12, 26, l);
+}
 // how deep it is so many metres from the shore: a beach goes on under water, a river has a steep bank
 const bed = (t, E, N, s, x, y) => {
   const sand = lerp(t.mix, 4, SAND, x, y) / 255,
@@ -601,7 +623,10 @@ const bank = (t, E, N, d, x, y, h, w, rock) => {
   const river = smooth(0.3, 1.5, Math.abs(w)) * (1 - rock),
     top = w + 0.6 + d * (0.6 + 0.16 * noise(E / 41, N / 41, 43));
   if (river > 0 && h > top) h = mix(h, top, river);
-  return Math.max(mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand)), w + 0.03 + d * 0.02);
+  let g = mix(h, low, k * mix(h > low + 6 ? 0 : 1, 1, sand));
+  // high ground close behind a beach comes down to it as a slope: half levelled it stood as a wall in the wash of the waves
+  if (sand > 0.1) g = Math.min(g, w + 0.1 + (d * 0.45) / smooth(0.1, 0.6, sand));
+  return Math.max(g, w + 0.03 + d * 0.02);
 };
 // Cliffs: the height between foot and top is pushed towards either end, which leaves the steep part three times as steep
 function upright(t, x, y, E, N, h, rock, step) {
@@ -748,4 +773,8 @@ export function kind(E, N) {
   if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
   return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
+/**
+ * Whether heights asked for here are the last word: the tile has come, or it is known that none will (open sea, abroad: sample() then answers from
+ * the coarse table of the whole country). It does not say that there is land, nor that a tile exists.
+ */
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

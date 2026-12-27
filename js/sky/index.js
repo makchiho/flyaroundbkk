@@ -57,6 +57,7 @@ let skyLo,
   skyHi = [],
   book = skyHi, // the set being painted
   skyMat,
+  farMat, // the far towers, which are drawn first: a program of their own, both compile in half the time
   front = null, // what is on show, and what it is dissolving from
   prev = null,
   mixT = 1,
@@ -174,8 +175,12 @@ export function initSky(small) {
   const u = {},
     copy = (q) => (q?.isTexture ? q : Array.isArray(q) ? q.map(copy) : (q?.clone?.() ?? q ?? 0));
   for (const k in sky) u[k] = { value: copy(sky[k].value) };
+  u.uPart = v(new V4());
+  u.tFar = v(null);
   skyMat = post(X.SKY_FS, u);
   skyMat.name = 'sky';
+  farMat = post(X.FAR_FS, u);
+  farMat.name = 'far towers';
   skyLo = small ? rt(2048, 512, o) : rt(1024, 192, o);
   if (!small) {
     skyMid = [0, 1, 2].map(() => (phone ? rt(1024, 192, o) : rt(2048, 384, o)));
@@ -186,7 +191,7 @@ export function initSky(small) {
 export async function skyReady() {
   // read late, so that the weather may itself lean on the engine
   here.weather = weather = await import('../mod/weather.js').then((m) => m.now).catch(() => null);
-  await pass.ready(skyMat, skyLo);
+  await Promise.all([pass.ready(farMat, skyLo), pass.ready(skyMat, skyLo)]);
 }
 const show = (t, seconds) => {
   prev = seconds ? front : t;
@@ -253,11 +258,30 @@ function freeze() {
     else a.value = b;
   }
 }
+const slips = new Map(); // by height of the panorama: where the towers of one strip are drawn
+function far(t) {
+  const u = skyMat.uniforms,
+    x = t.scissorTest ? t.scissor.x : 0,
+    w = t.scissorTest ? t.scissor.z : t.width,
+    // under a closed deck nobody sees them
+    some = u.uCl.value.z >= 0.01 && u.uDk.value.x < 0.95 && u.uTwB.value.some((b) => b.z >= 0.01);
+  u.uPart.value.set(x / t.width, w / t.width, x, some ? 1 : 0);
+  if (!some) return;
+  let slip = slips.get(t.height);
+  if (slip?.width !== w) {
+    slip?.dispose();
+    slips.set(t.height, (slip = rt(w, t.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })));
+  }
+  u.tFar.value = null; // not read while it is being drawn
+  pass(farMat, slip);
+  u.tFar.value = slip.texture;
+}
 function paint(t) {
   skyMat.uniforms.uTexel.value.set(6.2832 / t.width, 0.62 / t.height);
   t.at = skyMat.uniforms.uAt.value.clone();
   t.from = new V2(here.E / 1000, -here.N / 1000);
   t.high = skyMat.uniforms.uEye.value;
+  far(t);
   pass(skyMat, t);
 }
 function begin(set, n) {
@@ -612,7 +636,7 @@ function relight() {
   // the floor of the heaps: a kilometre over the plain, higher over hot high ground, and never below the eye (what drifts lower round the
   // hills is laid in by mist.js)
   const base = 0.95 + 0.00035 * here.floor,
-    over_ = Math.max(base - sky.uEye.value, 0.4);
+    over_ = Math.max(base - sky.uEye.value, 0.8); // nor nearer than this: from a hill or a drone they would hang huge over the eye
   sky.uLie.value.set(over_, base - over_, Math.max(0.62 + here.floor / 1000 - sky.uEye.value, 0.3), 0);
   AIR.uBase.value = here.floor + 700; // out of the low deck, see uLie.z
   G.uCloud.value.x = 0.7 - 0.3 * sky.uCl.value.x;
@@ -640,9 +664,11 @@ function relight() {
     over = [0.95, 1, 1.05].map((t, k) => t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) + [0.012, 0.018, 0.031][k] * late * deck);
   // hail and a deep cloud with a low sun behind it: green before the storm
   sky.uLie.value.w = day * ss(0.5, 0.95, weather?.ahead ?? 0) * (1 - ss(0.45, 0.8, sy));
+  // under a low deck the lamps of a small town come back from the cloud right over them, where in clear air they are lost to space
+  const lit = town + 0.75 * deck * ss(0.04, 0.3, town) * (1 - town);
   // the town lights the cloud from below: rosy brown, a mean of a million lamps
   const city = mix3([0.058, 0.0405, 0.039], [0.066, 0.0475, 0.0435], deck).map(
-    (q) => q * nt * town * (1 + 1.5 * deck + 0.35 * smog),
+    (q) => q * nt * lit * (1 + 1.5 * deck + 0.35 * smog),
   );
   // the blue hour: light that has been scattered many times over still fills the sky when the sun has long left it
   sky.uBlue.value
