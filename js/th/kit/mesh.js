@@ -63,6 +63,7 @@ export class Shape {
     this.hard = true; // you bump into it
     this.whole = false; // a figure is being drawn
     this.soft = []; // ranges of triangles you do not bump into
+    this.tread = []; // ranges that carry feet even where nothing else of the part is solid: paving() and path() of grounds.js
     this.ink('plain');
   }
   get fine() {
@@ -658,6 +659,7 @@ export class Shape {
         this.G[i * 2] += round(20 * m[10]);
       }
     for (let i = b; i < this.n; i++) this.X[i * 4 + 3] = this.part;
+    for (const [p, q] of g.tread) this.tread.push([p + this.i, q + this.i]);
     let S = 0;
     for (let i = 0; i < g.i; i += 3) {
       while (g.soft[S] && g.soft[S][1] <= i) S++;
