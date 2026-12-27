@@ -445,21 +445,6 @@ export function typify(cell, E0, N0, S, landKind = null) {
       // rooms with a balcony on every side that has air before it
       fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
     }
-    // The map calls every large plain outline a shed. In a town most of them are something else, by their size and the street before them:
-    // shophouses and workshops up to 400 m2, to 1500 m2 garages, dealers and markets with a painted front, and only the rest halls of sheet metal
-    if (landKind && o.k === 5 && !o.use) {
-      const d = hash(o.s, 23),
-        e = hash(o.s, 24);
-      if (best < 40 && cls < 8 && area < 400) {
-        if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
-        else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
-        else ((o.shed = S5.GARAGE), (o.H = Math.min(o.H, 5)));
-      } else if (best < 40 && cls < 8 && area < 1500) {
-        o.shed = best < 14 && d < 0.18 ? S5.SHOPS : d < 0.3 ? S5.MARKET : S5.FRONT;
-        o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
-      } else o.H = Math.min(o.H, 5.5 + Math.min(area / 900, 3.5) + 0.5 * e);
-      o.low = true;
-    }
     // who lives next door
     let near = 0,
       twins = 0;
@@ -476,6 +461,26 @@ export function typify(cell, E0, N0, S, landKind = null) {
     const g = landKind ? landKind(E, N) : -1,
       r = (n) => hash(o.s, n);
     if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
+    // The map calls every large plain outline a shed. In a town most of them are something else, by their size and the street before them:
+    // shophouses and workshops up to 400 m2, to 1500 m2 garages, dealers and markets with a painted front, and only the rest halls of sheet
+    // metal. Farms and works count too where houses stand close around them, and what somebody lives in is a house
+    if (landKind && o.k === 5) {
+      const d = hash(o.s, 23),
+        e = hash(o.s, 24),
+        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && near > 5),
+        street = best < 40 && cls < 8;
+      if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+      else if (plain && street && area < 400) {
+        if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
+        else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+        else ((o.shed = S5.GARAGE), (o.H = Math.min(o.H, 5)));
+      } else if (plain && street && (area < 1500 || (best < 14 && d < 0.75))) {
+        o.shed = best < 14 && d < 0.18 && area < 1500 ? S5.SHOPS : d < 0.3 ? S5.MARKET : S5.FRONT;
+        o.H = Math.min(o.H, o.shed === S5.SHOPS ? 7 : 5.2 + 0.8 * e);
+      } else o.H = Math.min(o.H, (o.use === USE.FARM ? 4.5 : 5.5) + Math.min(area / 900, 3.5) + 0.5 * e);
+      if (o.k !== 5 && (o.use === USE.FARM || o.use === USE.WORKS)) o.use = 0;
+      o.low = true;
+    }
     // neighbours of the same size share the lot for a type: an estate is built in one go
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not

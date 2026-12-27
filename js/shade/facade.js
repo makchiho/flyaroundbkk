@@ -205,9 +205,7 @@ vec3 building() {
     float e = min(L * .5 - abs(u), W * .5 - abs(v));
     if (uPh.w > .5 && k < 8.5 && (!flatR || tall < .5)) alb = flatR ? photo : mix(photo, rc, .12);
     if (k > 6.5 && k < 7.5) {  // temple halls: orange tiles in a green border
-      alb = templeTiles(s3, e, vU.xy);
-      rough = .55;
-      f0 = .05;
+      alb = templeRoof(vT.w, s3, e + .9, vU.x, max(fw.x, fw.y), rough, f0);
     }
     ao = mix(.72, 1., smoothstep(0., 16., P.y - vFloor));
     if (vI.z > 9.5) {  // the end of a pitched roof is a wall

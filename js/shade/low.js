@@ -2,6 +2,7 @@
 // The layout sums (lay, unit keys, styles) are written twice, here in GLSL and below in JavaScript, so that js/mod/signs.js can hang
 // awnings, cages and air conditioners exactly where the painted wall expects them.
 
+import { TEMPLE_ROOF } from '../th/kit/roofs.js';
 import { CITY } from '../city.js';
 import { SHEETS, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
 import { ROOF_FORM } from './box.js';
@@ -146,6 +147,7 @@ vec3 neonSpill(vec3 P, vec3 N) { return vec3(0.); }`;
 export const IN_TOWN = `uniform float uAway;
 bool inTown(vec2 p) { return uAway < .5 && length(p - vec2(${f(TOWN[0])}, ${f(-TOWN[1])})) < ${f(TOWN[2])}; }
 // the roof of a plain temple hall: glazed tiles that have seen many rains, a narrow border; e: metres to the edge. The same tones as tiers() in js/th/houses/halls.js
+${TEMPLE_ROOF}
 vec3 templeTiles(float s3, float e, vec2 q) {
   vec3 a = s3 < .45 ? vec3(.27, .11, .055) : s3 < .75 ? vec3(.22, .088, .05) : vec3(.18, .155, .11);
   a = mix(a, a * vec3(.66, .78, .85), smoothstep(.42, .62, ns(q * .09 + s3 * 7.).r));

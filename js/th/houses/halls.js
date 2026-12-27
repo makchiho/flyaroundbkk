@@ -2,6 +2,7 @@
 // divided as blockWall(), shedWall() and hallWall() in js/shade/low.js paint them, and what stands in and before them.
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS, SHOWN, roofLook } from './rules.js';
+import { templeRoof, BAND, LINE } from '../kit/roofs.js';
 import * as T from './things.js';
 import { yard } from './yard.js';
 import { look } from './homes.js';
@@ -513,9 +514,9 @@ export function hall(m, b, env, detail) {
 // steep roofs, one lapped over the other, glazed tiles with a border, gilded gables with a tail at each corner
 function tiers(m, b, fine, gold) {
   const { L, W, f, s } = b,
-    s3 = h11(s * 57.3 + 3), // templeTiles() in js/shade/low.js
-    ink = s3 < 0.45 ? [0.25, 0.1, 0.05] : s3 < 0.75 ? [0.2, 0.08, 0.045] : [0.165, 0.14, 0.1],
-    rim = s3 < 0.75 ? [0.085, 0.135, 0.075] : [0.28, 0.15, 0.06];
+    R = templeRoof(b.reg, h11(s * 57.3 + 3)), // the same as TEMPLE_ROOF in js/shade/low.js
+    lay = R.kind === 'clay' ? 0 : 2,
+    rim = R.edge;
   const y1 = f.wt + f.hr,
     Z = W / 2 + f.ov,
     parts = [
@@ -528,15 +529,18 @@ function tiers(m, b, fine, gold) {
       top = y1 + up,
       zm = Z * 0.56,
       ym = e + (top - e) * 0.36,
-      P = [[Z, e], [zm, ym], [zm - 0.12, ym + 0.22], [0, top]]; // prettier-ignore
-    if (k) P.splice(0, 1);
+      P = [[Z, e], [Z - 1.05, e + ((ym - e) * 1.05) / (Z - zm)], [zm, ym], [zm - 0.12, ym + 0.22], [0, top]]; // prettier-ignore
+    if (k) P.splice(0, 2);
     for (const g of [1, -1])
       for (let i = 1; i < P.length; i++) {
         const [a, c] = [P[i - 1], P[i]],
-          q = (c1, x0, x1) => (m.ink(c1, M.rooftile, s * 255, 30, 2), g > 0 ? m.quad([x0, a[1], a[0]], [x1, a[1], a[0]], [x1, c[1], c[0]], [x0, c[1], c[0]]) : m.quad([x1, a[1], -a[0]], [x0, a[1], -a[0]], [x0, c[1], -c[0]], [x1, c[1], -c[0]])); // prettier-ignore
-        q(rim, -X, -X + 0.7);
-        q(ink, -X + 0.7, X - 0.7);
-        q(rim, X - 0.7, X);
+          q = (c1, x0, x1) => ((R.kind === 'metal' ? m.ink(c1, M.sheet, s * 255, 60, 19) : m.ink(c1, M.rooftile, s * 255, 30, lay)), g > 0 ? m.quad([x0, a[1], a[0]], [x1, a[1], a[0]], [x1, c[1], c[0]], [x0, c[1], c[0]]) : m.quad([x1, a[1], -a[0]], [x0, a[1], -a[0]], [x0, c[1], -c[0]], [x1, c[1], -c[0]])); // prettier-ignore
+        const band = i === 1 && !k; // the border runs along the eaves too
+        q(R.edge, -X, -X + LINE);
+        q(R.border, -X + LINE, -X + BAND);
+        q(band ? R.border : R.field, -X + BAND, X - BAND);
+        q(R.border, X - BAND, X - LINE);
+        q(R.edge, X - LINE, X);
       }
     m.sky = 0.45;
     m.ink([0.42, 0.07, 0.04], M.plain, 9, 30);
