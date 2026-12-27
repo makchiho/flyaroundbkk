@@ -90,7 +90,7 @@ export function auto(id, o = {}) {
                 ? 240
                 : s.lane
                   ? 150
-                  : (o.most ?? (r.ui.route && play.mode === 'drive' ? 110 : 45)))
+                  : (o.most ?? (r.ui.route && play.mode === 'drive' ? 420 : 45)))
           ) {
             stuck = 0;
             still = 5;

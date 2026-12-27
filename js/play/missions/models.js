@@ -956,7 +956,33 @@ const upright = {
     g.pop();
   },
 };
-export const MODELS = { leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+// a garland for a wedding: two loops of jasmine joined by a ribbon, roses where they meet, on a tray
+const garland = {
+  r: 2.2,
+  mid: 0.5,
+  draw(g) {
+    g.old(0.2).ink('gold').round([[1.2, 0], [1.3, 0.1], [2.15, 0.28], [2.2, 0.36], [2.05, 0.34], [1.2, 0.18], [0, 0.18]], 48); // prettier-ignore
+    const bead = (x, y, z, r, c) => g.ink('plain', c).ball(x, y, z, r, r * 0.82, r, 9);
+    for (const s of [-1, 1])
+      for (let i = 0; i < 46; i++) {
+        const a = (i / 46) * 2 * PI,
+          x = s * (0.82 + 0.72 * cos(a)),
+          z = 0.1 + 0.95 * sin(a),
+          rose = i % 23 === 11;
+        // round the string five buds stand side by side
+        for (let k = 0; k < 5; k++) { const b = k * 1.257 + i * 0.6; bead(x + 0.1 * cos(b) * cos(a), 0.46 + 0.1 * sin(b), z + 0.1 * cos(b) * sin(a), rose ? 0.1 : 0.072, rose ? 0xb8203a : (i >> 1) % 6 === 0 ? 0xf0a01c : 0xf7f4ea); } // prettier-ignore
+      }
+    g.ink('cloth', 0xe89ab0).sheet((u, v) => [-0.42 + 0.84 * u, 0.62 + 0.13 * sin(u * PI * 2) ** 2, -0.12 + 0.24 * v], 18, 3, {
+      thick: 0.012,
+    });
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 9; i++)
+        bead(s * (0.7 - 0.035 * i), 0.44, 1.12 + 0.085 * i, 0.07 + 0.004 * i, i > 6 ? 0xb8203a : 0xf7f4ea);
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 0.17 * Math.sqrt(i / 12); bead(s * 0.12 + r * cos(a), 0.6 + 0.08 * (1 - r / 0.17), r * sin(a), 0.075, 0xb8203a); } // prettier-ignore
+    }
+  },
+};
+export const MODELS = { garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

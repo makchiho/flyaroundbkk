@@ -17,6 +17,8 @@ export default {
   'chan-table-3': 'gem-tables/thien',
   'hlp-hall': 'hua-lamphong/board',
   'likay-stage': 'likay-fair/stage',
+  'pakkhlong-market': 'flower-market/malai',
+  'wedding-yard': 'wedding-yard/wedding',
   'kret-stupa': 'koh-kret/stupa',
   'kret-kiln': 'koh-kret/kiln',
   'kachao-mid': 'kachao-walk/middle',

@@ -335,6 +335,8 @@ export const GUESTS = {
   yot: one('พี่ยศ', 'Yot', 'man', 44, { top: ['polo', '2f6fb0'], low: ['trousers', '2c2f38'] }), // canal boat, her husband
   jit: one('พี่จิต', 'Jit', 'woman', 39, { top: ['vest', 'df7f34'], wear: ['helmet'] }), // motorcycle taxi, boat race
   nok: one('น้องนก', 'Nok', 'girl', 13, { top: ['school blouse', 'f5f4f1'] }),
+  nop: one('นพ', 'Nop', 'man', 29, { top: ['shirt', 'f4efe2'], low: ['trousers', '2c3347'] }), // marries this morning
+  fah: one('ฟ้า', 'Fah', 'woman', 28, { hair: ['long', '1c1614'], top: ['blouse', 'f3e2dc'], low: ['skirt', 'c9a35a'] }), // so does she
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market
   ami: one('อาหมี่', 'A-Mi', 'woman', 28, { top: ['Akha jacket', '1f2430'], wear: ['silver headdress'] }),
   pon: one('ลุงปอน', 'Uncle Pon', 'man', 65, { top: ['fisher shirt', '33425c'] }),

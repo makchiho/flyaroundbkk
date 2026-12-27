@@ -36,7 +36,7 @@ export function build(P) {
           if (k === 0 && (i === 2 || i === 3)) continue;
           g.box(-3.65 + i * 1.46, 0, 4.42, i === 5 ? 0.01 : 1.46, 0.42, 0.14);
         }
-        for (let i = 0; i < 7; i++) g.box(-4.38 + i * 1.46, 0, 4.42, 0.24, 0.62, 0.24).round([[0.1, 0.62], [0.14, 0.7], [0.1, 0.8], [0, 0.94]], 8, { at: [-4.38 + i * 1.46, 0, 4.42] }); // prettier-ignore
+        for (let i = 0; i < 7; i++) g.box(-4.38 + i * 1.46, 0, 4.42, 0.24, 0.62, 0.24).push().move(...[-4.38 + i * 1.46, 0, 4.42]).round([[0.1, 0.62], [0.14, 0.7], [0.1, 0.8], [0, 0.94]], 8).pop(); // prettier-ignore
       });
     for (const [y, z] of [[0, 5.75], [0.25, 5.42]]) g.box(0, -0.6 + y, z, 2.4, 0.75, 0.7); // prettier-ignore
   });
@@ -104,7 +104,7 @@ export function build(P) {
     if (Math.abs(s - 300) > 4) lamps.push([...((p) => [p[0], 0, p[1]])(beside(s, HALF + 0.4)), heading(s) + 90]);
   P.copies('lamps', { near: 50, far: 260 }, (g) => {
     g.ink('teak', 0x5a3e2a, { age: 0.6 }).box(0, 0, 0, 0.12, 2.7, 0.12).box(0, 2.52, 0.3, 0.08, 0.08, 0.7);
-    g.ink('plain', 0xb5603c).round([[0.21, 2.16], [0.19, 2.3], [0.1, 2.42], [0.03, 2.45], [0, 2.45]], 14, { at: [0, 0, 0.55] }); // prettier-ignore
+    g.ink('plain', 0xb5603c).push().move(...[0, 0, 0.55]).round([[0.21, 2.16], [0.19, 2.3], [0.1, 2.42], [0.03, 2.45], [0, 2.45]], 14).pop(); // prettier-ignore
     g.ink('lamp', 0xffd9a0).ball(0, 2.2, 0.55, 0.075, 0.09, 0.075, 8);
   }, lamps); // prettier-ignore
   for (let s = 14; s < LONG - 8; s += 22) P.lamp(...((p) => [p[0], 2.1, p[1]])(beside(s, HALF - 0.1)), 0.4, 0xffcf8a);

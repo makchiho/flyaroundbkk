@@ -259,14 +259,19 @@ export default [
     steps: [
       meet('malai', 'pakkhlong-market', ['พบป้ามาลัยที่ปากคลองตลาด', 'Meet Pa Malai at the flower market'], [
         ['malai', 'ร้อยพวงมาลัยมาห้าสิบปี ไม่เคยรู้ว่าปลายทางเป็นใคร', 'Fifty years I’ve strung these. I never learn where they go.'],
-        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'I know this one. A boy ordered it. He marries this morning. He’s broke.'],
+        ['malai', 'พวงนี้รู้ เด็กเขามาสั่งเอง แต่งงานเช้านี้ เงินไม่พอ', 'This one I know. A boy ordered it. He marries this morning. He’s broke.'],
         ['malai', 'ฉันบอกว่าลดราคา ...ร้อยเปอร์เซ็นต์', 'I told him there’s a discount. ...A hundred per cent.', { act: 'give' }],
-      ], { scene: { hour: 4.4 } }), // prettier-ignore
+        ['malai', 'ไป ก่อนมะลิจะเหลือง', 'Go. Before the jasmine turns.', { act: 'point' }],
+      ], { scene: { hour: 4.9, sky: 'clear', at: 'pakkhlong-market', cast: { malai: [0.2, 1.5, 185] }, you: [-0.5, -0.1, 20], shots: {
+        0: ['spot', [-5.5, -1.6, 1.7], [1.5, 1.8, 1.25], 50, 0.5], 1: ['insert', 'garland'], 2: ['close', 'malai'], 3: ['over', 'you', 'malai'],
+      } } }), // prettier-ignore
       ride('scooter', 'pakkhlong-road', { as: 'jasmine' }),
       go('wedding-lane', {
         by: 'scooter',
         r: 12,
-        time: 400,
+        hour: 6.6,
+        quick: 240,
+        time: 480,
         carry: 'garland',
         goal: ['พามาลัยข้ามเมืองก่อนพิธี', 'Carry the garland across town before the ceremony'],
         music: 'dawn-drive',
@@ -289,9 +294,42 @@ export default [
           ],
         ],
       }),
-      say(
-        ['crowd', 'มาลัยมาแล้ว! เจ้าบ่าวล่ะ!', 'The garland’s here! Where’s the groom!'],
-        ['tonkhao', '(วิทยุ) เจอแล้ว อยู่ในห้องน้ำ แหวนก็อยู่ด้วย', '(radio) Found him. He’s in the bathroom. So is the ring.'],
+      go('wedding-yard', {
+        by: 'foot',
+        r: 3,
+        goal: ['เข้าไปหลังตึก', 'Take it in, behind the shops'],
+        talk: [
+          [
+            ['tonkhao', '(วิทยุ) เจอเจ้าบ่าวแล้ว อยู่ในห้องน้ำ แหวนก็อยู่ด้วย', '(radio) Found the groom. He’s in the bathroom. So is the ring.', { at: 0.1 }], // prettier-ignore
+          ],
+        ],
+      }),
+      scene(
+        {
+          at: 'wedding-yard',
+          cast: { nop: [0.5, 1.5, 235], fah: [-0.55, 1.6, 150] },
+          you: [0, -0.5, 0],
+          hour: 6.95,
+          sky: 'clear',
+          shots: {
+            0: ['spot', [0.6, -5.6, 1.9], [0, 2, 1.35], 48, 0.6],
+            1: ['close', 'fah'],
+            2: ['insert', 'garland'],
+            3: ['close', 'nop'],
+            4: ['spot', [2.5, -0.3, 1.45], [0.7, -1.6, 0.72], 36, 0.2],
+            6: ['close', 'fah'],
+            7: ['spot', [0.25, 5, 1.75], [0.15, -3, 1.05], 48, -0.5],
+          },
+          music: 'krathong',
+        },
+        ['nop', 'ผมอยู่ในห้องน้ำชั่วโมงนึง นึกว่าฟ้าจะเปลี่ยนใจ', 'I hid in the bathroom for an hour. I thought she’d change her mind.'],
+        ['fah', 'ฉันยืนอยู่หน้าห้องน้ำ ชั่วโมงเดียวกัน', 'I was outside the bathroom. Same hour.'],
+        ['fah', 'ใครร้อยคะ ...สวยจัง', 'Who made this? ...Look at it.'],
+        ['nop', 'ป้าเขาไม่ยอมบอกชื่อ แล้วก็ไม่ยอมเอาเงิน', 'She wouldn’t tell me her name. She wouldn’t take my money, either.'],
+        ['nop', 'เราเลยเว้นเก้าอี้ไว้ตัวนึง แถวหน้า', 'So we kept a chair. Front row.', { wait: 3, act: 'point' }],
+        ['malai', '(วิทยุ) ...ฉันใส่ผ้ากันเปื้อนอยู่นะ', '(radio) ...I’m in my apron.', { wait: 3.4 }],
+        ['fah', 'มาทั้งผ้ากันเปื้อนเลยค่ะ', 'Then come in your apron.', { mood: 'soft' }],
+        ['malai', '(วิทยุ) ห้าสิบปี ...เพิ่งรู้ว่ามันไปไหน', '(radio) Fifty years. ...So this is where they go.', { wait: 3, mood: 'soft' }],
       ),
     ],
   }),
