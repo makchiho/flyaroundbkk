@@ -6,6 +6,7 @@ import { STUFF, SLOT, ribbon, smooth } from '../../play/hero/build.js';
 import { BONE } from '../../play/hero/rig.js';
 import { HEAD } from '../../play/hero/face.js';
 import { lines, net } from '../../play/hero/mesh.js';
+import { cross, sub } from '../../play/hero/maths.js';
 import { brick, melt } from '../../play/hero/shapes.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, round, PI } = Math,
@@ -134,7 +135,7 @@ class Dresser {
     this.parts.push(q);
   }
   /** a strap along points close to the body; the ones marked by a fourth number keep their place */
-  strap(pts, width, slot, { off = 0.004, n = 22, thick = 0.0022, stuff = STUFF.strap, hold = null } = {}) {
+  strap(pts, width, slot, { off = 0.0055, n = 22, thick = 0.0022, stuff = STUFF.strap, hold = null } = {}) {
     const line = smooth(
         pts.map((p) => p.slice(0, 3)),
         n,
@@ -149,7 +150,22 @@ class Dresser {
           b = line[min(line.length - 1, i + 1)];
         return { p: q.p.map((v, k) => (v * 2 + a.p[k] + b.p[k]) / 4), n: unit(q.n.map((v, k) => v * 2 + a.n[k] + b.n[k])) };
       }),
-      m = ribbon(even, width, thick);
+      over = off + (this.deep ?? 0),
+      // and lifted again until neither its middle nor its edges lie in the cloth
+      clear = even.map((q, i) => {
+        if (pts[round((i / (even.length - 1)) * (pts.length - 1))][3]) return q;
+        const t = sub(even[min(even.length - 1, i + 1)].p, even[max(0, i - 1)].p),
+          side = unit(cross(t, q.n)),
+          wide = typeof width === 'function' ? width(i / (even.length - 1)) : width;
+        let up = 0;
+        for (const e of [0, 0.5, -0.5]) {
+          const p = q.p.map((v, k) => v + side[k] * e * wide),
+            c = this.cling(p, over);
+          up = max(up, [0, 1, 2].reduce((s, k) => s + (c.p[k] - p[k]) * q.n[k], 0));
+        }
+        return { p: q.p.map((v, k) => v + q.n[k] * min(up, 0.02)), n: q.n };
+      }),
+      m = ribbon(clear, width, thick);
     this.add(m, stuff, slot, { uv: (i) => m.uvs[i], hold, ao: () => 0.9 });
   }
   /**
@@ -662,7 +678,27 @@ const GEAR = {
   },
   apron,
 };
+// Trousers under a shirt that hangs over them are drawn in a little, from two centimetres above its hem: coarse cloth would let them through
+function tuck({ pos, nrm, info }) {
+  let hem = 9,
+    waist = -9;
+  for (let i = 0; i < info.length; i += 4) {
+    const y = pos[(i / 4) * 3 + 1];
+    if (info[i + 1] === SLOT.top && abs(pos[(i / 4) * 3]) < 0.12) hem = min(hem, y);
+    if (info[i + 1] === SLOT.legs) waist = max(waist, y);
+  }
+  if (waist - hem < 0.05) return;
+  for (let i = 0; i < info.length; i += 4)
+    if (info[i + 1] === SLOT.legs) {
+      const j = (i / 4) * 3,
+        k = 0.014 * ss(hem + 0.015, hem + 0.05, pos[j + 1]),
+        l = hypot(nrm[i], nrm[i + 2]) || 1;
+      pos[j] -= (nrm[i] / l) * k;
+      pos[j + 2] -= (nrm[i + 2] / l) * k;
+    }
+}
 export function wear(A, on, detail = 1) {
+  tuck(A);
   if (!on) return A;
   const D = new Dresser(A, detail);
   if (on.vest) vest(D);
