@@ -971,18 +971,27 @@ const drop = (k, f) => {
 };
 // The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
 const ahead = new Map();
-export function fetchAhead(x, z, most = 6) {
+export function fetchAhead(x, z, much = 6) {
   if (!home()) return;
-  index.files
+  const first = index.files
     .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
     .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
     .sort((a, b) => a[0] - b[0])
-    .slice(0, most)
-    .forEach(([, k]) => {
+    .slice(0, much)
+    .map(([, k]) => {
       const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
       got.catch(() => 0); // the worker asks again itself
       ahead.set(k, got);
+      return k;
     });
+  // the workers get up meanwhile and fetch the small things they need besides, or that would only begin when the squares are there
+  for (let i = 0; i < Math.min(most, first.length); i++) {
+    const w = hand();
+    if (!w) break;
+    w.k = 'up'; // or the next one asked for would be the same
+    w.postMessage({ up: first[i] });
+  }
+  for (const w of workers) if (w.k === 'up') w.k = null;
 }
 let streamed = 0,
   high = 0; // of the eye above the ground
@@ -1953,7 +1962,8 @@ class Quarter {
     if (n) {
       const g = frugal(inst(boxG, at, n / 4, room.getBoundingSphere(new THREE.Sphere())), true);
       this.u.uCnt.value.setScalar(n / 4);
-      this.o ??= add(g, mat(BOX_VS, FS, this.u), mat(BOX_VS, DEPTH, this.u), 0, 'far box');
+      // (both sides, as the houses near by: with one side only it would be a program of its own, the largest there is, made for nothing)
+      this.o ??= add(g, mat(BOX_VS, FS, this.u, { side: 2 }), mat(BOX_VS, DEPTH, this.u), 0, 'far box');
       this.o.g = this.o.a.geometry = this.o.b.geometry = g;
     }
     if (this.o) this.o.a.visible = this.o.b.visible = n > 0;

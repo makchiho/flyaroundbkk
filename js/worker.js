@@ -687,8 +687,16 @@ function floor(W, pts, H) {
   const cut = Math.min(Math.max(0, hi - lo - 4) / 2, H * 0.4);
   return [hi - cut, hi - lo - cut];
 }
+// what a square of Bangkok needs besides its own file, fetched before that is there. No answer: the square asks for all of it once more
+function ready(id) {
+  const [E, N] = id.split('_').map((q, i) => [GX, GY][i] + q * 5000);
+  next(id);
+  surveyed.then(replaced).catch(() => 0);
+  (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
+}
 if (self.name !== 'static')
   self.onmessage = async (e) => {
+    if (e.data.up) return ready(e.data.up);
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
