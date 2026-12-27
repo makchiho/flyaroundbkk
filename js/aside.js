@@ -13,6 +13,8 @@ const PS = new Map(), // places along a side, no more than 7 m apart: a lane mus
     if (!PS.has(n)) PS.set(n, Array.from({ length: n + 1 }, (_, i) => (i / n) * 2 - 1)); // prettier-ignore
     return PS.get(n);
   };
+/** a station of the city trains, by its shape: k the kind of house, l and w half its length and width */
+export const over = (k, l, w) => (k === 6 || (k >= 2 && k <= 5)) && l > 45 && w < 18 && l > w * 2.6;
 /** -> [moved, left out] */
 export function aside(T) {
   const seg = [],
@@ -125,6 +127,11 @@ export function aside(T) {
         deep = look(x, y, c * l, s * l, -s * w, c * w);
       }
       if (deep > DEEP) {
+        // the elevated stations of the city trains: their outline lies over the street, and what the map has is all there is of them
+        if (over(T.bk?.[b], l, w)) {
+          deep = 0;
+          continue;
+        }
         const rest = l * w * 4 > 400 && cutBack(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, l, w, c, s);
         if (!rest) {
           T.bl[b] = 0;

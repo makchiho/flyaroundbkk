@@ -1,6 +1,7 @@
 // node tools/test/edges.mjs : where two tiles of the land meet, every 20 km, the ground goes on without a step.
 // Says `edges ok`. ALL=1: every tile, which takes a quarter of an hour
 import assert from 'node:assert/strict';
+import { geo } from '../../js/land/frame.js';
 import * as H from '../../js/land/height.js';
 import { hash } from '../../js/land/noise.js';
 import './city.mjs'; // files from the disk
@@ -44,4 +45,19 @@ for (let a = 0; a < 200; a++)
     if (Math.abs(f(1) - f(-1)) - 2 * Math.max(Math.abs(f(3) - f(1)), Math.abs(f(-1) - f(-3))) > 0.2) cuts++;
   }
 assert(cuts <= 4, `${cuts} of 8000 places on the grid are steps`);
+// no field stands over its neighbour like a table: near Pai they did, by up to 2.8 m
+{
+  const [E, N] = geo(98.4616, 19.3036);
+  await H.need(E - 420, N - 420, E + 420, N + 420);
+  assert(H.ready(E, N), 'the tile of Pai is missing');
+  let most = 0,
+    at = '';
+  for (let y = -400; y < 400; y += 2)
+    for (let x = -400; x < 400; x++) {
+      if (H.kind(E + x, N + y) !== 5 || H.kind(E + x + 1, N + y) !== 5) continue;
+      const d = Math.abs(H.sample(E + x, N + y) - H.sample(E + x + 1, N + y));
+      if (d > most) [most, at] = [d, `${x} ${y}`];
+    }
+  assert(most < 1.05, `a step of ${most.toFixed(2)} m within one metre of a field near Pai, at ${at}`);
+}
 console.log('edges ok');
