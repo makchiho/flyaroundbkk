@@ -154,6 +154,19 @@ while `chaikhong` is closed to cars (js/traffic/closed.js).
 
 ![The street in the evening](../shots/isan-13.jpg)
 
+### Hin Sam Wan, the Three Whale Rock
+
+`js/th/hin-sam-wan`: three backs of sandstone 130 to 250 m long, and a fourth as a second lookout. `rock.js` holds them as sums: `on(k, s, c)` is a point of the
+back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask there. No karst files.
+
+- **From the open map:** the outlines of all four rocks (`natural=bare_rock`), the paths, the road and the hut.
+- **Guessed:** how high the backs and the heads stand (up to some 30 m), the beds, the plants on the rock.
+- The open heights know one point in 30 m and fill the clefts between the heads: three `cap` pads take that away again. The tails dive into the soil, so that one
+  walks up without a step.
+- **Weak:** the cliff of the land in front of the heads has the pale rock of the engine, not this sandstone. The net of cracks is the one of the kit.
+
+![Shortly after sunrise](../shots/isan-14.jpg)
+
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.
