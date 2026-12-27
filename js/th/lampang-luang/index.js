@@ -11,6 +11,7 @@ import { dice } from '../kit/ruins.js';
 import { hedge, incense, lanternStrings, parasol, relic, vihara } from '../lanna/index.js';
 import { carriage } from '../lanna/carriage.js';
 import { leaves, relaid, trodden } from '../lanna/wear.js';
+import { HALT, round } from './round.js';
 export { place } from './place.js';
 const { abs, cos, hypot, sin, PI } = Math;
 const FOOT = -7.6; // the foot of the naga stair under the court at 0
@@ -266,11 +267,23 @@ function around(P) {
   });
   for (const [i, [x, z, a, o]] of [
     [-10.2, 66.6, 78, { trim: 0xd8a020 }],
-    [-10.6, 70, 82, { body: 0x5a1416, trim: 0xf0e0b0, pony: { coat: 0x8a5a34, rest: true } }],
+    [-10.8, 63.4, 80, { body: 0x5a1416, trim: 0xf0e0b0, pony: { coat: 0x8a5a34, rest: true } }],
     [13.6, 63.4, 168, { body: 0x16302a, trim: 0xe0b040, seat: 0x2a4a3a, pony: { coat: 0x3a2418, rest: true } }],
   ].entries())
     // prettier-ignore
     P.part('carriage ' + i, { near: 70, close: 7 }, (g) => g.level > 0 && g.at(x, FOOT, z, a, 1, (g) => carriage(g, o)));
+  // where one gets into the carriage that goes round the village, and its halt half way
+  P.part('halts of the carriage', { near: 70 }, (g) => {
+    const board = (g, w) => {
+      g.ink('teak', 0x5a3a22, { age: 0.4 }).both((g) => g.box(w / 2 - 0.1, 0, 0, 0.1, 1.9, 0.1));
+      P.sign(g.move(0, 1.05, 0.07), ['รถม้าชมหมู่บ้าน', 'CARRIAGE ROUND THE VILLAGE'], w, 0.75, { back: 0x4a1a1c, ink: 0xf2dca0 });
+    };
+    g.at(-5.4, FOOT, 68.4, 152, 1, (g) => board(g, 2.4));
+    const [x, z] = HALT, y = P.ground(x, z); // prettier-ignore
+    g.at(x - 1.6, y, z + 0.6, 180, 1, (g) => board(g, 2.4));
+    g.at(x + 2.4, y, z + 0.5, 180, 1, (g) => bench(g, 1.8, 'teak', 0x7a5a3c));
+  });
+  round(P);
   P.part('stalls', { near: 80 }, (g) => {
     for (const [x, z, a, k] of [[9.4, 61.4, -90, 'flowers'], [9.4, 64.8, -90, 'food'], [9.4, 68, -90, 'cloth'], [-8.4, 60, 90, 'fruit']]) g.at(x, FOOT, z, a, 1, (g) => stall(g, 2.2, { goods: k, seed: z | 0 })); // prettier-ignore
   });

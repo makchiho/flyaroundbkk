@@ -12,6 +12,7 @@ export default {
   'hlp-front': 'hua-lamphong/front',
   'hlp-hall': 'hua-lamphong/board',
   'maeklong-stall': 'maeklong/mackerel',
+  'nan-phumin': 'phumin/images',
   'panyee-pitch': 'ko-panyee/pitch',
   'phuket-clock': 'phuket-old-town/clock-tower',
   'phuket-romanee': 'phuket-old-town/romanee',
@@ -21,4 +22,11 @@ export default {
   'rung-stairs': 'phanom-rung/bridge',
   'sukho-chedi': 'sa-si/bell',
   'sukho-pond': 'sa-si/islet',
+};
+
+// Goals behind a wall whose opening one does not see from the street: [E, N] of the way in. A few metres inside: the mark
+// stands there until one has come through.
+// Found by walking: tools/dev/missions/reach.mjs PART --way
+export const WAY_IN = {
+  'ayu-wall-mahathat': [3629, 67772],
 };
