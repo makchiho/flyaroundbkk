@@ -67,13 +67,13 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
-- The brook of Erawan (`brook.js`) in the game at levels 2 and 3 and above level 4, the outlets of levels 1 and 5 on the test page; the long stretches between were not walked along.
+- The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level; it stops one only at the footbridge above level 4, whose deck lies 0.9 m over the water. The trail was not walked again after the bed below level 1 was cut.
 - Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
 
 ## Known faults, worst first
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
-2. The brook between the levels (`brook.js`) is a stair of pans behind dams of lime; from more than 170 m it is still the flat ribbon of `stream()`. The dams do not bear: one wades through them on the bed. It does not swell in the rainy season.
-3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
+2. The brook between the levels (`brook.js`) is a stair of pans behind dams of lime; from more than 170 m it is still the flat ribbon of `stream()`. It does not swell in the rainy season.
+3. For some seconds after a jump, and from afar, the floor of the cleft behind level 7 is turquoise: the coarse layer of the ground's colour (`farKind` in js/land/height.js) takes the shaded slope for water; the fine layer knows better.
 4. The trail follows the open map except above level 6, where it goes round the spur (the straight way fell 16 m over 11 m). `trail-erawan.json` holds the
    ground along it before it was graded: when a line of it or a step moves, write the place with `erawan-place.mjs --bare`, measure anew, write it again.
 5. Worked out by eye, not known: the shapes of the single falls; at Nakhon Pathom the terraces (2.6 and 5.2 m) and the proportions of bell,
