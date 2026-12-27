@@ -5,6 +5,7 @@ export const place = {
   lon: 99.08356,
   lat: 18.76574,
   yaw: 18, // x runs along Soi 6
+  arrive: { x: 31.6, z: -27.5, yaw: 195 }, // where a visitor stands first, and which way they look
   reach: 900,
   // prettier-ignore
   pads: [{ poly: [[-7.5, -20], [20, -21], [22, -26.5], [45, -26.5], [45, 11], [34, 12], [-7.5, 13]], y: 0, soft: 2.5 }],

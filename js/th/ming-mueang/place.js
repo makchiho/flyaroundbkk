@@ -5,7 +5,7 @@ export const place = {
   lon: 99.828336,
   lat: 19.907344,
   yaw: 264, // both halls look east to Trirat Road, a little to the north; +z runs to the gate, x to the north
-  arrive: { x: -11.2, z: 21.9, yaw: 54 }, // where a visitor stands first, and which way they look
+  arrive: { x: -12.2, z: 18.4, yaw: 71 }, // where a visitor stands first, and which way they look
   level: 397.25,
   reach: 1600,
   pads: [

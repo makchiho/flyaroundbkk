@@ -201,7 +201,8 @@ const fresh = (p, s) => {
 export function visit(now, province) {
   if (now < look) return;
   look = now + 700;
-  if (province && province !== here) ((here = province), (since = now));
+  // (the desk answers with a new object each time: the names tell whether it is another one)
+  if (province && own(province) !== own(here)) ((here = province), (since = now));
   if (here && now - since > 3500) {
     const p = PROVINCES.find((q) => q[1] === here.en || q[1] === here[0]);
     if (p && !kept.stamps[p[0]]) return fresh(p);
