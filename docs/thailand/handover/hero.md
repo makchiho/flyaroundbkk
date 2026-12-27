@@ -170,5 +170,6 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   looking round, seats, swimming, climbing) runs as before and lands on their bones.
 - `tools/test/bones.mjs` (`--say` prints the numbers) walks stick figures. Seen by nobody yet: no picture exists.
 - Next: the reader of `heads` -> `Skeleton`, a plain material, `PEOPLE` for the menu (js/play/hud/who.js), `whole()` and `pack()` must carry its `id`.
-- Weak: running at 4.5 m/s a foot slips up to 1 cm in a picture; stairs with recordings are tried with numbers only.
-- The seated monk (js/th/folk/scenes.js `blessing`): a scrap of his hem lay torn between the feet when last seen whole.
+- Wheel, handlebar and a ledge are in that test too. Stairs with recordings are tried with numbers only.
+- The monks of `blessing` (js/th/folk/scenes.js) kneel, with a robe cut to the knee (`kneels` in fit.js); docs/thailand/shots/hero-monk.jpg.
+- `tools/dev/hero/climb.mjs` draws the way up on to a ledge without a browser.

@@ -253,7 +253,7 @@ export function build(P) {
   P.copies('white lotus', { near: 26, far: 150 }, (g) => S.lotusPatch(g, 9, 0xf4e6ea), lily.filter((_, i) => !(i % 3))); // prettier-ignore
 
   // ---- what lies and stands about ----
-  P.part('about', { near: 90, solid: false }, (g) => {
+  P.part('about', { near: 90 }, (g) => {
     for (const [x, z, r, n, s] of [[-15.5, 30, 1.6, 12, 1], [14.6, 44, 1.6, 12, 2], [-24, 1, 2.4, 14, 3], [36, -14, 2, 12, 4], [-60, 30, 2.4, 16, 5], [-68, 44, 3, 20, 6]]) g.at(x, 0, z, 0, 1, (g) => rubble(g, r, n, { seed: s, size: 0.26 })); // prettier-ignore
     for (const [x, z, a] of [[-19, 103, -90], [-19.4, 118, -90], [42, 6.8, 20], [69.5, 30, 180], [22.6, 72, -90]]) g.at(x, 0, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     g.at(-34.6, 0, 101.4, 12, 1, (g) => {

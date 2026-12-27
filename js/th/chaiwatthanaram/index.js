@@ -245,7 +245,7 @@ export function* build(P) {
     g.pop();
   });
   // boundary stones on their brick feet round the hall
-  P.part('boundary stones', { near: 90, solid: false }, (g) => {
+  P.part('boundary stones', { near: 90 }, (g) => {
     for (const [i, [x, z]] of [[-12.6, 45.5], [-12.6, 67.4], [-12.6, 89.3], [12.6, 45.5], [12.6, 67.4], [12.6, 89.3], [0, 92.8], [0, 42]].entries()) g.at(x, 0, z, 0, 1, (g) => { old(g, 0.2, 0.5); whole(worn(g, square(1.5), steps(2, 0.7, 0.18), { seed: 95 + i, wear: 0.06, cell: 0.6 })); if (i % 3) g.at(0, 0.68, 0, i * 7, 1, (g) => sema(g, 0.85, { o: { age: 0.8 } })); }); // prettier-ignore
   });
   // ---- the two great chedis with twelve corners by the river, small ones, a hall outside the wall ----
@@ -307,7 +307,7 @@ export function* build(P) {
 
   // ---- life: swifts round the prangs, boats on the river, whose middle is read off the land ----
   swifts(P, [[0, 0, 19, 13, 37], [0, 0, 27, 9, 26], [0, 0, 15, 20, 42]]); // prettier-ignore
-  const passing = longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, 0, 0xc8402c], [-12, 7.4, 250, 140, 0x2a7ab0]]); // prettier-ignore
+  const passing = longtails(P, [[-560, 425], [-500, 354], [-400, 258], [-300, 233], [-200, 201], [-100, 178], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, -15, 0xc8402c], [-12, 7.4, 250, 140, 0x2a7ab0]]); // prettier-ignore
   // the ferry one can ride in: down the river from the steps of the temple, round, back past its whole front to the landing on the other bank, and on round again
   const round = ferry(P, COURSE, 11, -2, {
     id: 'ferry',
@@ -359,7 +359,7 @@ export function* build(P) {
   P.point({ id: 'across', name: 'The view from across the river', local: 'ชมวัดจากฝั่งตรงข้าม', x: -2, y: 0.42, z: 222.5, r: 4, kind: 'view', about: 'Come when the sun is low: it sets right behind the great prang, and the swifts come home.' }); // prettier-ignore
 
   // ---- small things ----
-  P.part('fallen bricks', { near: 70, solid: false }, (g) => {
+  P.part('fallen bricks', { near: 70 }, (g) => {
     heaps(g, [[-20, -18, 2], [19, 20, 2.4], [-19, 21, 2], [21, -19, 1.8], [-34, 36, 2], [36, -35, 2.2], [8, 40.5, 1.8], [-9, 46, 1.6], [-28, 84, 2.6], [-45, 95, 2.4], [47, 87, 2.2], [30, 50, 1.8], [-34, -36, 2.2], [70, 48, 2], [43, 40, 1.6], [58, 88, 2]]); // prettier-ignore
     for (const [x, z, a] of [[-30, 114, 0], [-44, 114, 0], [40, 118.4, 180], [52, 118.4, 180], [66, 41, 90]]) g.at(x, 0.03, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     g.at(4.8, 0, 111, 10, 1, (g) => {
