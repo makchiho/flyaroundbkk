@@ -215,7 +215,7 @@ function body(g, H, { d, y1, y2, wall, trim, L, R, pick }) {
   const block = (t0, t1, Y, o0, o1, open) => {
     // walls to both sides, the back, a roof whose ridge runs along the street, and the ridges of the party walls
     const m = (t0 + t1) / 2, rise = ((t1 - t0) / 2) * k, P = (X, t, y) => [X(t), y, -t]; // prettier-ignore
-    side({ age: min(0.9, H.age * 0.5 + 0.35), glow: 0.1 });
+    side({ age: 0.14 + H.age * 0.3, glow: 0.1 });
     const z0 = t0 || 0.02;
     if (t0 || !g.fine)
       g.quad(P(L, t1, 0), P(L, z0, 0), P(L, z0, Y), P(L, t1, Y)).quad(P(R, z0, 0), P(R, t1, 0), P(R, t1, Y), P(R, z0, Y)); // prettier-ignore
@@ -250,14 +250,23 @@ function body(g, H, { d, y1, y2, wall, trim, L, R, pick }) {
     block(t, e, y2 - 0.5 - 0.35 * pick(4, 3) - 0.3 * (blocks.length - 1), 0.3, 0.3, true);
     blocks.push([t, e]);
     // low roofs to the sides of the well
-    side({ age: 0.6, glow: 0 }), g.quad([L(t), 0, -t], [L(was), 0, -was], [L(was), y1, -was], [L(t), y1, -t]).quad([R(was), 0, -was], [R(t), 0, -t], [R(t), y1, -t], [R(was), y1, -was]); // prettier-ignore
+    side({ age: 0.3, glow: 0 }), g.quad([L(t), 0, -t], [L(was), 0, -was], [L(was), y1, -was], [L(t), y1, -t]).quad([R(was), 0, -was], [R(t), 0, -t], [R(t), y1, -t], [R(was), y1, -was]); // prettier-ignore
     g.ink('iron', 0x9a948a, { age: 0.7 }).quad([L(t), y1 - 0.3, -t], [L(was), y1 - 0.3, -was], [L(was) * 0.3, y1 - 0.9, -was], [L(t) * 0.3, y1 - 0.9, -t].map((q) => q)); // prettier-ignore
     t = e;
   }
   if (d - t > 1.5) {
     const Y = y1 - 0.4;
-    side({ age: 0.65, glow: 0 });
+    side({ age: 0.32, glow: 0 });
     g.quad([L(d), 0, -d], [L(t), 0, -t], [L(t), Y + 0.8, -t], [L(d), Y, -d]).quad([R(t), 0, -t], [R(d), 0, -d], [R(d), Y, -d], [R(t), Y + 0.8, -t]).quad([R(d), 0, -d], [L(d), 0, -d], [L(d), Y, -d], [R(d), Y, -d]); // prettier-ignore
+    // the back door and the kitchen window, on the yard behind
+    if (g.fine) {
+      const b = (u) => L(d) + (R(d) - L(d)) * u, z = -d - 0.03, two = (p, q, y, h) => g.quad([b(q), y, z], [b(p), y, z], [b(p), y + h, z], [b(q), y + h, z]); // prettier-ignore
+      (g.ink('teak', H.shutter > 0xd00000 ? 0x4a5a50 : H.shutter, { age: 0.6 }),
+        two(0.16, 0.36, 0.05, 2.05),
+        two(0.58, 0.82, 1.15, 0.95));
+      (g.ink('iron', 0x9a8f80, { age: 0.7 }),
+        g.quad([b(0.42), 2.25, z - 0.7], [b(0.1), 2.25, z - 0.7], [b(0.1), 2.5, z], [b(0.42), 2.5, z]));
+    }
     g.ink('iron', [0x8a8a86, 0xa89a86, 0x7a8a8a][pick(5, 3)], { age: 0.8 }).quad([R(d), Y, -d - 0.2], [L(d), Y, -d - 0.2], [L(t), Y + 0.9, -t], [R(t), Y + 0.9, -t]); // prettier-ignore
   }
   // a side that stands free has windows and doors of its own, shut against the sun, and a band at the height of the floor
