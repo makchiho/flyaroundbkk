@@ -551,19 +551,31 @@ export function knock(v, dx, dy, hard) {
     if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
   }
 }
-// Whoever is no part of the traffic, the player above all: { x, y (north), h, r } with r how much room they take to each side.
-// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car).
+// Whoever is no part of the traffic, the player above all: { x, y (north), h, r, vx, vy, care } with r how much room they take to each side.
+// Drivers see them from further off than one another, stop, and do not lose patience, only hoot(car). vx, vy: metres a second they walk;
+// who is about to step off the kerb is seen before. care: somebody new here, for whom they stand on the brakes as hard as it takes.
 export const guests = [];
 export const told = { hoot: null };
 function giveWay() {
-  for (const v of hot) {
+  // (all of them, not only those who look about at a junction: people cross in the middle of a street)
+  for (const v of cars) {
     v.give = 1e3;
     for (const u of guests) {
       const x = u.x - v.x,
-        y = u.y - v.y,
-        a = x * v.fx + y * v.fy - u.r;
-      if (a < -0.5 || a > 34 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
-      if (Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25) v.give = Math.min(v.give, Math.max(a, 0.05));
+        y = u.y - v.y;
+      if (Math.abs(x) > 42 || Math.abs(y) > 42 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
+      const fx = Math.cos(v.an),
+        fy = Math.sin(v.an),
+        a = x * fx + y * fy - u.r;
+      if (a < -0.5 || a > 34) continue;
+      const room = v.W * 0.5 + u.r + 0.25,
+        side = x * fy - y * fx,
+        // where they will be by the time it gets there
+        t = Math.min(a / Math.max(v.v, 2), u.care ? 2.2 : 1.1),
+        then = side + ((u.vx || 0) * fy - (u.vy || 0) * fx) * t;
+      if (Math.min(side, then) > room || Math.max(side, then) < -room) continue;
+      v.give = Math.min(v.give, Math.max(a, 0.05));
+      if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, a - v.nose - 0.4)));
     }
   }
 }
