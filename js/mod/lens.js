@@ -12,6 +12,7 @@ import * as E from '../engine.js';
 import * as X from '../shade/post.js';
 import { hooks } from '../hooks.js';
 import { home as inBangkok } from '../land/frame.js';
+import { here } from '../sky/index.js';
 
 export const presets = {
   film: { dof: 1, motion: 1, bloom: 1, halation: 1, streak: 1, grain: 1, vignette: 1, fringe: 1, soft: 1, grade: 1, adapt: 1 },
@@ -227,6 +228,10 @@ function mixLook() {
       look[k] = lerp(NEUTRAL[k], s, k === 'ev' || k === 'key' ? 1 : g);
     }
   }
+  // eyes used to the dark see little contrast and little colour
+  look.con = lerp(look.con, 1.04, here.owl);
+  look.pow = lerp(look.pow, 0.98, here.owl);
+  look.sat = lerp(look.sat, 0.72, here.owl);
 }
 
 // ---- passes ----

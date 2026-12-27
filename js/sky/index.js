@@ -20,6 +20,7 @@ import { clock } from '../play/online/clock.js';
 import { initStars } from './stars.js';
 import { initMist, mist, stepMist } from './mist.js';
 import * as beams from './beam.js';
+import * as damp from './damp.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
   list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -44,6 +45,7 @@ export const here = {
   full: 0.5,
   turn: null, // from the globe of stars to the scene, see skyTurn()
   dark: 0, // how black the night is: 1 far from towns without a moon
+  owl: 0, // how wide the eye is open: 1 on a night far from every lamp, about half of it under a full moon
 };
 
 // ---- the painted sky ----
@@ -144,6 +146,7 @@ const AIR = {
   uShim: v(0), // hot air over the ground
   uSteam: v(0), // steam over wet asphalt in the sun
   uGround: v(0),
+  ...damp.uniforms, // pockets of damp air: damp.js
   ...beams.uniforms, // a sunbeam through a row of doorways: beam.js
   tMist: v(null), // mist.js
   uMisty: v(0),
@@ -347,6 +350,10 @@ const wx = {
 let weather = null,
   flashWas = 0,
   drift = 0;
+// Where there is no lamp the eye opens until it finds its way: one's own figure, the ground up to fifteen metres, where the road goes. That is
+// given to the light of the sky and not to the exposure, so lamps and headlights stay what they are, and it needs no meter. Goal: a mean of 35 to
+// 45 of 255 in the lower half of the picture (wet asphalt swallows twice as much). js/mod/lens.js takes contrast and colour out of it
+const OWL = [0.012, 0.0155, 0.027];
 const ambient = new V3();
 // how far the clouds have moved against the eye since a picture was painted, km
 const slid = (t) => [blown[0] + here.E / 1000 - t.at.x, blown[1] - here.N / 1000 - t.at.y];
@@ -618,7 +625,9 @@ function relight() {
     town = here.town,
     moon = ss(-0.01, 0.14, here.moon[1]) * (0.35 + 0.65 * here.full ** 1.5) * nt, // moonlight
     lit_ = ss(0.1, 0.6, town), // how much of the night here is lamplight
-    dark = (here.dark = (1 - ss(0.02, 0.7, town)) * (1 - 0.75 * moon));
+    wild = 1 - ss(0.02, 0.7, town),
+    dark = (here.dark = wild * (1 - 0.75 * moon * (1 - deck))), // behind a rain deck the moon helps nobody
+    owl = (here.owl = nt * wild * (1 - 0.45 * moon * (1 - deck)));
   sky.uHaze.value = 1.35 + 0.75 * gold + 0.25 * nt + 4.2 * smog * up2;
   sky.uEye.value = Math.max(0, here.high) / 1000;
   const T = sunT([0, RG + 0.05 + sky.uEye.value, 0], a);
@@ -678,8 +687,8 @@ function relight() {
       (t, k) =>
         t * ((lumS + lumA) * dim * 0.9 + A[k] * 0.12) +
         [0.012, 0.018, 0.031][k] * late * deck +
-        // far from every lamp a rainy night is still not black: the road shows, and trees stand against the cloud
-        [0.0105, 0.0135, 0.021][k] * nt * dark,
+        // far from every lamp a rainy night is still not black: the road shows, and trees stand against the cloud (see OWL)
+        ([0.0105, 0.0135, 0.021][k] * nt * dark + 1.2 * OWL[k] * owl),
     );
   // hail and a deep cloud with a low sun behind it: green before the storm
   sky.uLie.value.w = day * ss(0.5, 0.95, weather?.ahead ?? 0) * (1 - ss(0.45, 0.8, sy));
@@ -699,11 +708,12 @@ function relight() {
       (q, k) =>
         (q + (Lm * [1.0, 1, 0.98][k] - q) * (0.4 - 0.2 * gold) * day) * (1 + 0.12 * day) +
         nt * (1 + 0.45 * dark) * [0.0095, 0.0125, 0.0235][k] +
+        2.2 * OWL[k] * owl +
         0.7 * sky.uBlue.value.getComponent(k),
     );
   A = mix3(
     clear,
-    over.map((q, k) => q * 0.95 + city[k] * 0.3 + nt * (1 + 3.4 * dark) * [0.004, 0.006, 0.011][k]),
+    over.map((q, k) => q * 0.95 + city[k] * 0.3 + nt * (1 + 3.4 * dark) * [0.004, 0.006, 0.011][k] + 6.5 * OWL[k] * owl),
     deck,
   );
   sky.uAmb.value.set(...dome.map((q, k) => q + nt * [0.002, 0.003, 0.007][k]));
@@ -712,7 +722,7 @@ function relight() {
   // a black night is nearly grey; the moon paints a dim copy of the day's blue; in a town the lamps keep it a dull blue as before
   sky.uDark.value.set(
     ...mix3([0.0019, 0.003, 0.0058], [0.0028, 0.006, 0.0175], Math.min(1, town * 1.6)).map(
-      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_),
+      (q, k) => q + [0.0036, 0.0086, 0.0195][k] * moon * (1 - lit_) + owl * [0.0045, 0.0062, 0.0123][k],
     ),
   );
   sky.uGal.value
@@ -975,6 +985,7 @@ export function initShafts() {
       u.uU.value.set(e[4], e[5], e[6]).multiplyScalar(c.ty);
       u.uF.value.set(-e[8], -e[9], -e[10]);
       u.uVol.value = AIR.uGlare.value.y > 0.02 ? 1 : 0;
+      damp.settle(u.uCam.value, hour, sky.uSun.value.y);
       pass(shaftM, shaftT);
       stepMist(c, u);
       return src;
