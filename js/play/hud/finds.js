@@ -53,7 +53,9 @@ export function pieces(s, most = 100) {
       const out = [];
       for (const w of q.split(by)) {
         const last = out.at(-1);
-        if (last && last.length + w.length < most) out[out.length - 1] = `${last} ${w}`;
+        // a name alone takes the first sentence along
+        if (last && last.length + w.length < (out.length < 2 && last.length < 40 ? most * 1.25 : most))
+          out[out.length - 1] = `${last} ${w}`;
         else out.push(w);
       }
       return out;
