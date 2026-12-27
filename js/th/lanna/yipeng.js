@@ -14,6 +14,8 @@ import { clock } from '../../play/online/clock.js';
 import { here } from '../../sky/index.js';
 import { dayOf, heavens } from '../../sky/almanac.js';
 import { dice } from '../kit/ruins.js';
+import { lamps as light } from '../folk/lamps.js';
+import { mirror } from '../../shade/mirror.js';
 const { abs, cos, exp, floor, hypot, max, min, sin, PI } = Math;
 const mix = (a, b, t) => a + (b - a) * t,
   ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
@@ -54,9 +56,9 @@ export const tonight = () => evening(E.hour) * festival(here.day);
 
 // ---- where they are let go: longitude, latitude, radius in metres, share ----
 const SITES = [
-  [98.99345, 18.78775, 30, 0.42], // the square before Tha Phae gate
-  [99.0044, 18.7872, 60, 0.13], // the river at Nawarat bridge
-  [99.0036, 18.7822, 60, 0.07], // the iron bridge
+  [98.99345, 18.78775, 30, 0.35], // the square before Tha Phae gate
+  [99.004123, 18.787238, 20, 0.22], // the landing on the river below Nawarat bridge
+  [99.0031, 18.7822, 30, 0.05], // the bank at the iron bridge
   [98.9866, 18.787, 40, 0.07], // Chedi Luang and the crossing by it
   [98.9813, 18.7886, 35, 0.05], // Phra Singh
   [98.9865, 18.7954, 50, 0.06], // the north gate
@@ -66,7 +68,7 @@ const SITES = [
   [98.968, 18.77, 700, 0.06],
   [99.02, 18.772, 700, 0.07],
 ];
-const COUNT = 3800,
+const COUNT = 5000,
   ROUND = 720, // seconds: after so long each lantern is let go again
   HELD = 16, // seconds in the hands of people, until the air in it is hot
   LIFE = 560, // ... and until the flame dies
@@ -81,7 +83,7 @@ const ALL = (() => {
       const a = r() * 2 * PI, d = R * Math.sqrt(r()), wave = r() < 0.7; // prettier-ignore
       out.push({
         s, x: sin(a) * d, z: cos(a) * d,
-        at: wave ? ((((r() * WAVES) | 0) + s * 0.37) / WAVES) * ROUND + r() ** 2 * 26 : r() * ROUND, // when in the round
+        at: wave ? ((((r() * WAVES) | 0) + s * 0.37) / WAVES) * ROUND + r() ** 1.6 * 40 : r() * ROUND, // when in the round
         rank: r(), fast: 0.85 + r() * 0.4, seed: r() * 6.28, big: 0.86 + r() * 0.32, warm: r(),
       }); // prettier-ignore
     }
@@ -144,6 +146,7 @@ void main() {
   gl_Position = projectionMatrix * v;
 }`;
 const FS = `
+uniform float uRefl;
 varying vec3 vC;
 varying vec4 vU;
 void main() {
@@ -158,7 +161,8 @@ void main() {
     if (y < .035 && vU.w < .5) c = vec3(.10, .05, .02) * (1. - vU.w);
   }
   c *= vU.z;
-  gl_FragColor = vec4(c, 1.);
+  // a flame is far brighter than a screen can show: the river, which gives back a tenth of it, shows that
+  gl_FragColor = vec4(c * (uRefl < -.5 ? 5. : 1.), 1.);
 }`;
 // the oil lamps: a clay cup with a flame, and the light it throws on what it stands on
 const CUP_FS = `
@@ -189,7 +193,7 @@ function layer(g, most, fs) {
     g.setAttribute(k, b);
     return b;
   });
-  const m = new THREE.Mesh(g, E.moving(E.mat(VS, fs, { uPix }, { side: THREE.DoubleSide })));
+  const m = new THREE.Mesh(g, E.moving(E.mat(VS, fs, { uPix, uRefl: mirror.uRefl }, { side: THREE.DoubleSide })));
   m.frustumCulled = false;
   m.matrixAutoUpdate = false;
   m.visible = false;
@@ -224,7 +228,24 @@ function place() {
 /** the places that stand, which say where their lamps and lanterns are (P.festival); the viewer puts its own here */
 export const stand = { all: () => standing.values() };
 const cupsOf = []; // [x, y, z] in scene metres
-const rings = []; // where people hold a lantern between them
+const held = new Map(); // lantern -> [x, y, z, free]: whose hands it leaves; free: nobody is seen holding it, it comes up out of the crowd
+// The lanterns of a place that says where people hold one: a ring holds one at a time, the others go up from among the guests
+function deal(s, rings, crowd) {
+  const busy = rings.map(() => -99),
+    r = dice(77 + s);
+  for (const o of ALL.filter((o) => o.s === s).sort((a, b) => a.at - b.at)) {
+    const k = busy.findIndex((t) => o.at > t + HELD + 7);
+    if (k >= 0) {
+      busy.push(...busy.splice(k, 1).map(() => o.at));
+      const [q] = rings.splice(k, 1);
+      rings.push(q);
+      held.set(o, [...q, false]);
+    } else if (crowd.length) {
+      const [x, y, z, R] = crowd[floor(r() * crowd.length)], a = r() * 2 * PI, d = R * Math.sqrt(r()); // prettier-ignore
+      held.set(o, [x + sin(a) * d, y, z + cos(a) * d, true]);
+    }
+  }
+}
 let heard = '';
 function hear() {
   const all = [...stand.all()].filter((p) => p.rows.festival && p.state === 'on'),
@@ -233,11 +254,14 @@ function hear() {
   heard = sign;
   lit = -1;
   part();
-  cupsOf.length = rings.length = 0;
+  cupsOf.length = 0;
+  held.clear();
   for (const p of all) {
     const to = ([x, y, z]) => ((q) => [q[0], y + p.y0, q[1]])(p.toScene(x, z));
     cupsOf.push(...(p.rows.festival.lamps || []).map(to));
-    rings.push(...(p.rows.festival.rings || []).map(([x, z]) => to([x, 0, z])));
+    const { rings, crowd = [] } = p.rows.festival,
+      s = rings ? sites.findIndex((q) => hypot(q.x - p.at[0], q.z - p.at[1]) < 60) : -1;
+    if (s >= 0) deal(s, rings.map(([x, z, y = 0]) => to([x, y, z])), crowd.filter((q) => q[2] > 1).map(([x, z, , r, y = 0]) => [...to([x, y, z]), r])); // prettier-ignore
   }
 }
 // those who come for the evening alone: they are there from dusk until the last lamps go out
@@ -255,33 +279,42 @@ function gather(k) {
   share = want;
   if (!want) return;
   const few = E.Q.near < 2000 ? 0.6 : 1;
-  for (const p of stand.all())
+  for (const p of stand.all()) {
+    const seats = p.rows.festival?.seats;
+    if (seats && p.state === 'on') {
+      const key = p.id + ':feast';
+      guests.add(key);
+      people.seat(key, seats.filter((_, i) => (i * 7) % 10 < 10 * want * few).map(([x, y, z, t]) => ((q) => [q[0], -q[1], y - 0.47 + p.y0, facing(p, t)])(p.toScene(x, z)))); // prettier-ignore
+    }
     if (p.rows.festival?.crowd && p.state === 'on')
-      p.rows.festival.crowd.forEach(([x, z, n, r], i) => {
+      p.rows.festival.crowd.forEach(([x, z, n, r, h, turn], i) => {
         const key = p.id + ':feast' + i,
           [X, Z] = p.toScene(x, z),
           m = Math.round(n * want * few);
         if (m < 1) return;
         guests.add(key);
-        people.crowd(key, X, -Z, p.ground(x, z) + p.y0, m, r);
+        people.crowd(key, X, -Z, (h ?? p.ground(x, z)) + p.y0, m, r, turn === undefined ? undefined : facing(p, turn));
       });
+  }
 }
+// a turn in a place, as js/mod/people.js counts it
+const facing = (p, turn) => ((a) => Math.atan2(-cos(a), sin(a)))((turn * PI) / 180 + p.site.turn);
 let lit = -1;
 
 /** where lantern o is t seconds into the round: writes x, y, z, glow, tilt, how full, or gives false when it is not there */
-const at = { x: 0, y: 0, z: 0, glow: 0, tilt: 0, full: 0 };
+const at = { near: 0, floor: 0, x: 0, y: 0, z: 0, glow: 0, tilt: 0, full: 0 };
 function fly(o, t) {
   let a = t - o.at;
   a -= floor(a / ROUND) * ROUND;
   if (a > LIFE) return false;
-  // those of the square start from the hands of the people there
-  const ring = o.s === 0 && rings.length ? rings[((o.rank * 977) % rings.length) | 0] : null,
+  // where a place has people for it, they start from their hands
+  const ring = held.get(o),
     p = sites[o.s],
-    X = ring ? ring[0] + o.x * 0.012 : p.x + o.x,
-    Z = ring ? ring[2] + o.z * 0.012 : p.z + o.z,
+    X = ring ? ring[0] : p.x + o.x,
+    Z = ring ? ring[2] : p.z + o.z,
     u = max(0, a - HELD) * o.fast,
     // slowly off the hands, then a steady climb that tires with the flame
-    h = 1.75 * (u - 6 * (1 - exp(-u / 6))) * (1 - 0.32 * (u / LIFE)),
+    h = 1.3 * (u - 6 * (1 - exp(-u / 6))) * (1 - 0.32 * (u / LIFE)),
     // a night breeze from the mountain, stronger higher up; each finds its own way in it
     w = (u * 0.35 + (h * h) / 900) * (0.45 + 1.1 * o.warm),
     q = o.seed,
@@ -292,6 +325,8 @@ function fly(o, t) {
   at.x = X + w * c + sin(u * 0.021 + q) * wide + sin(u * 0.31 + q * 3) * min(0.5, h * 0.1);
   at.z = Z + w * d + cos(u * 0.017 + q * 2) * wide + cos(u * 0.27 + q) * min(0.5, h * 0.1);
   // held by the hoop at the height of the chest, then over their heads
+  at.near = h;
+  at.floor = ring ? ring[1] : p.y;
   at.y = (ring ? ring[1] : p.y) + mix(0.95, 1.5, ss(HELD * 0.6, HELD, a)) + h + 0.04 * sin(a * 1.3 + q);
   at.full = ss(0, HELD * 0.8, a);
   const flicker = 1 + 0.07 * sin(a * 7.3 + q * 9) + 0.05 * sin(a * 13.1 + q * 4);
@@ -308,21 +343,25 @@ export function update(dt, eye) {
     near = k > 0 && (north || [...stand.all()].some((p) => p.rows.festival && p.state === 'on'));
   if (!near) {
     if (sets) for (const s of sets) s.m.visible = false;
+    light.held.length = 0;
     if (guests.size) part();
     lit = -1;
     return;
   }
-  sets ??= [layer(shell(16, true), 260, FS), layer(shell(7, false), ALL.length, FS), layer(cup(), 1600, CUP_FS)];
+  sets ??= [layer(shell(16, true), 260, FS), layer(shell(6, false), ALL.length, FS), layer(cup(), 1600, CUP_FS)];
   if (!sites || (stale -= dt) < 0) (place(), hear(), gather(k), (stale = 3));
   uPix.value = (2 * Math.tan((E.camera.fov * PI) / 360)) / max(300, innerHeight);
   const [full, far, cups] = sets,
     t = (when.t ?? clock.time()) % (ROUND * 1000);
   full.clear();
   far.clear();
+  light.held.length = 0;
   for (const o of ALL) {
     if (!north) break;
     if (o.rank > k || !fly(o, t)) continue;
     const d = hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z);
+    // it lights the faces of those who hold it, and for a moment those it leaves behind
+    if (d < 24 && at.near < 5) light.held.push([at.x, at.y + 0.25, at.z, at.floor, 1.5 * at.glow * (1 - at.near / 5)]);
     (d < 70 ? full : far).put(at.x, at.y, at.z, o.seed, 1.05 * o.big, at.glow, at.tilt, at.full);
   }
   full.done();
