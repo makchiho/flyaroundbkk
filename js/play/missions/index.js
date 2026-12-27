@@ -282,6 +282,7 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  if (run.mission.deck) world.onDeck(run.mission.deck, run.i);
   const R = run.mission.rocket;
   if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));
   rocket?.draw(

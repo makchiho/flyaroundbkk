@@ -340,10 +340,21 @@ export default [
     after: ['isan/rocket'],
     at: 'roiet-lake',
     who: 'aeow',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 4], how: 'together' },
     items: ['roiet'],
     gives: { baht: 1400, car: 'soundtruck', radio: 'morlam', stamp: 'roi-et' },
+    // the band on the roof: she sings to the road ahead, Granny dances, whoever has asked to come along plays
+    deck: {
+      id: 'soundtruck',
+      y: 2.86,
+      on: [
+        ['aeow', 0.45, 0.1, 0, 'sing', 2],
+        ['yai', -1.5, 0.35, 150, 'dance', 2],
+        ['local2', -2.5, -0.45, 200, 'dance', 2],
+        ['boem', -0.7, -0.55, 40, 'khaen', 4],
+      ],
+    },
     steps: [
       meet('aeow', 'roiet-lake', ['คืนไมโครโฟนให้แอ๋ว', 'Give Aeow her microphone'], [
         ['aeow', 'หา! ว่าหยังนะ! รอแป๊บ!', 'WHAT! SAY AGAIN! HANG ON!'],
@@ -354,8 +365,8 @@ export default [
         ['aeow', 'ปัญหาคือ ไดชาร์จเสีย รถหยุด ไฟดับ เพลงดับ', 'The trouble is the alternator. Truck stops, power stops, music stops.'],
         ['aeow', 'แล้วเพลงดับ แม่ใหญ่หนูก็นั่ง ถ้านั่งแล้วลุกบ่ขึ้น', 'And if the music stops, Granny sits down. And Granny doesn’t get up.', { look: 'you' }],
         ['aeow', 'เจ้าขับ ข้อยร้อง ห้ามต่ำกว่าสิบห้า ห้ามเกินสี่สิบ', 'You drive. I sing. Not under fifteen. Not over forty.', { act: 'point' }],
-      ], { scene: { hour: 18.2, sky: 'clear' } }), // prettier-ignore
-      ride('soundtruck', 'roiet-lake-road', { as: 'hae', with: 'aeow', goal: ['ขึ้นรถแห่', 'Climb into the sound truck'] }),
+      ], { scene: { hour: 17.4, sky: 'clear' } }), // prettier-ignore
+      ride('soundtruck', 'roiet-lake-road', { as: 'hae', goal: ['ขึ้นรถแห่', 'Climb into the sound truck'] }),
       go('roiet-n', {
         by: 'soundtruck',
         r: 26,
@@ -378,7 +389,7 @@ export default [
         by: 'soundtruck',
         r: 26,
         keep: [15, 40],
-        goal: ['ตลาดข้างหน้า ช้าได้ หยุดไม่ได้', 'Market ahead. Slow is fine. Stopped is not.'],
+        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'The shore is filling up. Slow is fine. Stopped is not.'],
         talk: [
           [
             [
@@ -413,10 +424,11 @@ export default [
       }),
       scene(
         {
-          at: 'roiet-stage',
+          at: 'roiet-fair',
+          hour: 18.1,
           cast: { aeow: [0.6, 2, 190, 'sing'], boem: [-1.1, 2.3, 170, 'khaen'] },
           you: [0, 0, 5],
-          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
+          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 1: ['wide', 'yai'], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
           music: 'morlam',
         },
         ['aeow', '(เสียบปลั๊ก) ...ยังดังอยู่! ยังดังอยู่!', '(plugs in) ...Still loud! STILL LOUD!', { wait: 2.6 }],
