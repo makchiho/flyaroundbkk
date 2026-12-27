@@ -166,6 +166,34 @@ function table(profile) {
     await shot('after');
     console.log('then:', JSON.stringify(await p.evaluate(() => ({ mode: B.mods.play.play.mode, play: !!B.mods.play.play.ctx, screen: !!B.mods.hud.hud?.S, stories: !!B.mods.play.play.missions, flying: B.mods.bird.flying(),  jobs: B.queue().left })))); // prettier-ignore
   }
+  // the way a player travels: how long the screen stands before it lifts, and what is there when it does. --dive east,north in country metres
+  if (a.includes('--dive')) {
+    const from = L.length;
+    await p.waitForFunction(() => window.B?.mods?.play?.play?.dive, null, { timeout: 120000 });
+    const seen = await p.evaluate(async ([E1, N1]) => {
+      const t0 = performance.now(),
+        s = () => +((performance.now() - t0) / 1000).toFixed(1),
+        root = document.querySelector('.a-there').parentElement,
+        steps = [];
+      B.mods.play.play.dive(E1, N1, { mode: 'foot', name: { en: 'There' } });
+      for (let last = ''; s() < 300 && !root.classList.contains('gone');) {
+        await new Promise((r) => setTimeout(r, 100));
+        const bar = document.querySelector('.a-there').children,
+          now = bar[4].textContent + ' ' + Math.round((bar[3].getAttribute('aria-valuenow') || 0) / 10) * 10;
+        if (now !== last) steps.push([s(), (last = now)]);
+      }
+      return { lifts: s(), steps };
+    }, opt('dive', '').split(',').map(Number));
+    const came = L.slice(from);
+    console.log(
+      'the screen lifts after',
+      JSON.stringify(seen),
+      `${came.length} files, ${(came.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(1)} MB`,
+    );
+    await shot('lifted');
+    await new Promise((r) => setTimeout(r, 25000));
+    await shot('later');
+  }
   if (a.includes('--jump')) {
     await c.send('Profiler.enable');
     await c.send('Profiler.setSamplingInterval', { interval: 2000 });

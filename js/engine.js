@@ -958,6 +958,21 @@ const drop = (k, f) => {
   far(k, true);
   shadowsDirty();
 };
+// The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
+const ahead = new Map();
+export function fetchAhead(x, z, most = 6) {
+  if (!home()) return;
+  index.files
+    .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
+    .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, most)
+    .forEach(([, k]) => {
+      const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+      got.catch(() => 0); // the worker asks again itself
+      ahead.set(k, got);
+    });
+}
 let streamed = 0,
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
@@ -984,6 +999,7 @@ export function stream(eye, focus) {
     const [x, z] = fileXY(k);
     if (f.cells && past(Math.hypot(x - px, z - pz), R)) drop(k, f);
   }
+  if (!Q.early) ahead.clear();
   want.sort((a, b) => a[0] - b[0]);
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length);
@@ -995,7 +1011,14 @@ export function stream(eye, focus) {
     w.did = (w.did || 0) + 1;
     busy++;
     files.set(k, {});
-    w.postMessage({ id: k, url: tileURL(k) });
+    const got = ahead.get(k);
+    ahead.delete(k);
+    if (!got) w.postMessage({ id: k, url: tileURL(k) });
+    else
+      got.then(
+        (raw) => w.postMessage({ id: k, url: tileURL(k), raw }, [raw]),
+        () => w.postMessage({ id: k, url: tileURL(k) }),
+      );
   }
   handOut();
   dismiss();

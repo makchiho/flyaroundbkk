@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold } from './hooks.js';
+import { sheets, waiting, queue, hold, making } from './hooks.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
 import { home } from './land/frame.js';
@@ -74,6 +74,8 @@ async function boot() {
     const { d = 2600, yaw = 0.35, pit = 0.34 } = CITY.start;
     C.set({ x: START[0], z: -START[1], d, yaw, pit });
   }
+  // whoever follows a link to a place gets another opening view than this (js/ui.js)
+  if (!still && !location.hash) E.fetchAhead(C.t.x * 0.6 + E.camera.position.x * 0.4, C.t.z * 0.6 + E.camera.position.z * 0.4);
   if (P.has('h')) E.setHour(+P.get('h'));
   if (P.has('fov')) E.camera.fov = +P.get('fov');
   const size = () => {
@@ -161,6 +163,7 @@ async function boot() {
         console.error('landmark', l.name, e.message);
       }
   };
+  making.push((x, z, reach) => LQ.filter((l) => Math.hypot(l.x - x, l.y + z) < reach + 600).length);
   Tr.init();
   const about = { E, C, Tr, ll, still };
   if (!still) hold(true);

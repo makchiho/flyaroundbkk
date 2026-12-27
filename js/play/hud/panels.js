@@ -8,7 +8,7 @@ import { photo } from './photo.js';
 import { start } from './start.js';
 import { way, stop } from './way.js';
 import { ready } from '../solid.js';
-import { waiting, runJobs } from '../../hooks.js';
+import { waiting, unmade, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { desk } from './desk.js';
 import { kept, keep } from './save.js';
@@ -76,7 +76,7 @@ export function panels({ me, S, ctx, hud }) {
       if (!land.ready(x, z)) return { of: 0.08, what: 'comes_land' };
       if (!air && !ready(x, z, 30)) return { of: 0.3, what: 'comes_streets' };
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
-      const near = waiting({ x, z }, 60),
+      const near = waiting({ x, z }, 60) || unmade(x, z, 150) > 0,
         part = E.stands ? E.stands({ x, z }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
       return {
         of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
@@ -106,6 +106,7 @@ export function panels({ me, S, ctx, hud }) {
     if (!play.enter(mode, { x, z, yaw: how.yaw || 0, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', { x, z });
   }
   play.jump = jump; // the missions go by it too
+  play.dive = dive;
   // ---- the menu ----
   const page = (id) => document.getElementById(id),
     vehicles = () => play.vehicles?.list || [];

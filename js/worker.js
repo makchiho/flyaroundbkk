@@ -662,14 +662,14 @@ if (self.name !== 'static')
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
-    const { id, url, only } = e.data; // no url: a tile of the country
+    const { id, url, only, raw } = e.data; // no url: a tile of the country
     try {
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),
         W = url ? null : await wild(),
         west = GX + tx * 5000,
         south = GY + ty * 5000,
-        T = await (W ? W.mapTile(tx, ty) : table(url, only && { cache: 'force-cache' })),
+        T = await (W ? W.mapTile(tx, ty) : table(raw ? new Response(raw) : url, only && { cache: 'force-cache' })),
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
@@ -873,7 +873,11 @@ if (self.name !== 'static')
                 P.push([x, y]);
                 flat.push(x, y);
               }
-              if (!r) modelled = hero.ring(P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]), T.pk[pi] & 15);
+              if (!r)
+                modelled = hero.ring(
+                  P.map(([x, y]) => [ox + S / 2 + x, oy + S / 2 + y]),
+                  T.pk[pi] & 15,
+                );
               let u = 0;
               for (let j = 0; j < m; j++) {
                 const a = P[j],
