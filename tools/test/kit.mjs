@@ -162,5 +162,41 @@ for (const yaw of [0, 33, 90, 270]) {
     );
   }
 }
+{
+  // what carries and what stops, for each kind of `solid`; and the roofs that rain is heard on, wherever they come from
+  const { Smith } = await import('../../js/th/kit/smith.js'),
+    spec = { id: 'test', lon: 100, lat: 14 },
+    crate = (g) => g.ink('teak').box(0, 0, 0, 2, 0.5, 2),
+    S = new Smith(spec, {});
+  await S.open((P) => {
+    P.part('court', { solid: false }, (g) => (P.paving(g, [[-9, -9], [9, -9], [9, 9], [-9, 9]]), g.at(3, 0, 0, 0, 1, crate))); // prettier-ignore
+    P.part('mats', { solid: 'floor' }, crate);
+    P.part('crate', crate);
+    P.copies('hollow', crate, [[0, 0, 0]]);
+    P.copies('crates', { solid: 1 }, crate, [[0, 0, 0], [5, 0, 0]]); // prettier-ignore
+    P.part('shed', (g) => g.at(60, 0, 30, 0, 1, (g) => U.shed(g, 9, 24)));
+    P.copies('halls', { solid: true }, (g) => roof(g, { style: 'central', w: 9, l: 15, y: 4, h: 4 }), [[-60, 0, 0, 90]]);
+    P.part('known', (g) => g.at(0, 0, 90, 0, 1, (g) => U.shed(g, 9, 24)));
+    P.roof(0, 90, 0, 9, 24, 3);
+  });
+  const { roofs } = await S.far(),
+    has = async (k, what = 'part') =>
+      ((h) => (h ? [h.floors.length > 0, h.walls.length > 0] : [false, false]).join())((await S[what](k, 1)).hits);
+  check(
+    (await has(0)) === 'true,false' && Math.max(...(await S.part(0, 1)).hits.floors.filter((_, i) => i % 3 === 1)) < 0.1,
+    'only the paving of a hollow part carries',
+  );
+  check((await has(1)) === 'true,false' && (await has(2)) === 'true,true', 'a floor carries, a crate stops as well');
+  check((await has(0, 'copy')) === 'false,false' && (await has(1, 'copy')) === 'true,true', 'copies are hollow until told');
+  const area = (of, x, z) =>
+    roofs.filter((r) => r[6] === of && Math.hypot(r[0] - x, r[1] - z) < 14).reduce((a, r) => a + r[3] * r[4], 0);
+  check(area('tin', 60, 30) > 120 && area('tin', 60, 30) < 420, 'the iron of a shed is heard', area('tin', 60, 30));
+  check(
+    area('tile', -60, 0) > 80 && area('tile', -60, 0) < 330,
+    'the tiles of a hall among copies are heard',
+    area('tile', -60, 0),
+  );
+  check(area('tin', 0, 90) === 0, 'a roof said by hand is not looked for again');
+}
 console.log(bad ? bad + ' faults' : 'all well');
 process.exit(bad ? 1 : 0);

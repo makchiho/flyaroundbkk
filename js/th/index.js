@@ -65,11 +65,18 @@ const known = (x, z) => {
   const d = Math.max(Math.abs(x + O.x - C.E), Math.abs(-(z + O.z) - C.N));
   return levels.some((w) => w.reach > d);
 };
+// A long place can be entered far from its origin: it stands as well once the fine land has come at one of its gates. Only for a place that
+// says its level, for the height at its origin is still coarse then
+const arrived = (p) =>
+  p.gates?.some(([x, z]) => {
+    const [E, N] = sites.get(p.id).toCountry(x, z);
+    return land.ready(E - O.x, -N - O.z);
+  });
 // what is to be done for a place within reach: nothing, 'rough' or 'fine'
 function wanted(p, eye) {
   if (coming.has(p.id) || failed.has(p.id) || next.has(p.id)) return null;
   const at = scene(p),
-    fine = land.ready(...at),
+    fine = land.ready(...at) || arrived(p),
     o = here.get(p.id);
   if (!o) return fine ? 'fine' : known(...at) ? 'rough' : null;
   if (o.state !== 'on') return null;
@@ -123,6 +130,15 @@ export function arrival(E, N, spots = []) {
     return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0 };
   }
   return null;
+}
+/** where one stands after a flight to the airport with that id, if its hall is built (place.js: airport, arrive), else null; as arrival() */
+export function terminal(airport) {
+  const p = list.find((q) => q.airport === airport && q.arrive);
+  if (!p) return null;
+  const s = sites.get(p.id),
+    a = p.arrive,
+    [e, n] = s.toCountry(a.x, a.z);
+  return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: (here.get(p.id)?.y0 ?? p.level ?? 0) + (a.y ?? 0) };
 }
 /** how high the zero of a place lies in the scene, null while it does not stand */
 export const zero = (id) => here.get(id)?.y0 ?? null;

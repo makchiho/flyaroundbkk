@@ -32,13 +32,15 @@ export class Stands {
     return false;
   }
 }
-// every triangle that is hard: corners, normal, breadth, stuff
-function* hard(g) {
-  const { P, I, soft } = g;
-  let S = 0;
+// every triangle that is hard: corners, normal, breadth, stuff. only: nothing but what is laid to be walked on (Shape.tread)
+function* hard(g, only) {
+  const { P, I, soft, tread } = g;
+  let S = 0,
+    T = 0;
   for (let i = 0; i < g.i; i += 3) {
     while (soft[S] && soft[S][1] <= i) S++;
-    if (soft[S] && soft[S][0] <= i) continue;
+    while (tread[T] && tread[T][1] <= i) T++;
+    if (!(tread[T] && tread[T][0] <= i) && (only || (soft[S] && soft[S][0] <= i))) continue;
     const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, mat = g.C[I[i] * 4 + 3]; // prettier-ignore
     if (SOFT.has(mat)) continue;
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2],
@@ -61,21 +63,22 @@ const lineOf = (family, turn) => {
   const w = (turn * PI) / 90;
   return family ? [-sin(w), cos(w)] : [cos(w), sin(w)];
 };
-/** -> { walls, floors, kinds, box } as js/play/solid.js takes them, in metres of the place. S: Stands of the whole place, if there is one */
-export function solids(g, S = new Stands()) {
+/** -> { walls, floors, kinds, box } as js/play/solid.js takes them, in metres of the place. S: Stands of the whole place, if there is one;
+ *  only: just the paving */
+export function solids(g, S = new Stands(), only = false) {
   const P = g.P,
     F = [],
     K = [],
     L = new Map(); // layer and line -> [[from, to, low, high], ...] // prettier-ignore
-  stands(g, S);
-  for (const [a, b, c, nx, ny, nz, breadth, mat] of hard(g)) {
+  if (!only) stands(g, S);
+  for (const [a, b, c, nx, ny, nz, breadth, mat] of hard(g, only)) {
     if (ny > 0.62) {
-      if (breadth < 0.08) continue;
+      if (breadth < (only ? 0.01 : 0.08)) continue;
       for (const p of [a, b, c]) F.push(P[p], P[p + 1], P[p + 2]);
       K.push(kindOf(mat));
       continue;
     }
-    if (abs(ny) > 0.75) continue;
+    if (only || abs(ny) > 0.75) continue;
     const lo = min(P[a + 1], P[b + 1], P[c + 1]), hi = max(P[a + 1], P[b + 1], P[c + 1]); // prettier-ignore
     if (!S.near((P[a] + P[b] + P[c]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3, lo, hi)) continue;
     // the line on the plan along which the face runs, the same for both sides of a wall, in steps of 2 degrees and 10 cm

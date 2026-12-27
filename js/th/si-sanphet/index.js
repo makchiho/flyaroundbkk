@@ -310,7 +310,7 @@ export function build(P) {
   enclosures(P, 'wall south', [[wall.slice(5, 14), 1.9, 720, 0.25], [wall.slice(13), 2, 600, 0.3]], o);
 
   // ---- small things ----
-  P.part('fallen bricks', { near: 70, solid: false }, (g) => {
+  P.part('fallen bricks', { near: 70 }, (g) => {
     heaps(g, [[-24, 46, 2.2], [24, 12, 2.4], [-23, -12, 2], [22, -44, 2.2], [-22, -30, 2], [23, 38, 2], [-43, 90, 2], [44, 20, 2.2], [-42, -40, 2.2], [38, -84, 2.4], [-36, -84, 2.2], [15, 112, 2], [-15, 88, 2], [12, 146, 2.2], [-12, 142, 1.8], [40, 110, 2], [-48, 130, 2.2]], 1200); // prettier-ignore
     for (const [x, z, a] of [[-44.2, -65.9, 90], [40.5, 58, 270], [40.5, 90, 270], [-43.4, 40, 90], [-9, 157, 180]]) g.at(x, 0.03, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     g.at(-9.5, 0, 180.6, -6, 1, (g) => { g.ink('teak', 0x4a3424, { age: 0.6 }).both((g) => g.box(1.25, 0, 0, 0.12, 1.75, 0.12)); P.sign(g.move(0, 0.85, 0.04), ['วัดพระศรีสรรเพชญ์', 'WAT PHRA SI SANPHET'], 2.4, 0.85, { back: 0x4a3424, ink: 0xf4ead0 }); }); // prettier-ignore

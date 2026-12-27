@@ -96,7 +96,16 @@ against a low sun.
 
 ![The pools against the evening sun](../shots/isan-10.jpg)
 
+A place stands in full only once the fine land has come at its origin. The northern landing lies 2.4 km from it: whoever came from there found a
+rough place, with a plank into the sky and no boat. `gates: [[x, z], ...]` in place.js names further spots at which a place counts as reached
+(js/th/index.js); such a place must say its `level`.
+
 ### Phu Kradueng: Pha Lom Sak
+
+The low growth is in `low.js`: tussocks and bushes of the material `cloth`, for only there does the sun shine through (as `leaf` they are black against
+the evening). `PATH(s)` is the middle of the trodden path along the rim; `tools/dev/isan/rim.mjs` prints it into `ground` of place.js. The rock runs out
+between 13 and 31 m from the edge.
+
 
 `js/th/phu-kradueng`: some 700 m of the southern rim of the plateau, the jutting slab, the pine, three huts, people who wait for the sunset.
 

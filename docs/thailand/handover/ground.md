@@ -82,7 +82,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 12. Flooded terraces on a slope look folded from some 60 m on: the mesh there is wider than their steps (country metres -245450, 491500, looking 260).
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
-14. From high above, the gusts on the far sea repeat every 320 m, and a thin line crosses it (country metres 7586, -13730, 900 m up, looking 180, fov 15).
+14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
 15. Rice standing in water near Pai (-222063, 614508, looking 110) has humps of pale water between the blades.
 
 ## Decisions, and roads not to walk again
@@ -111,6 +111,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - The photographs of stone have burnt-out lichen; `soilTex()` turns it into pale spots.
 - A field leaves the ground by at most 0.4 m; on a slope it is parted into terraces (`paddies()`); edges.mjs keeps watch near Pai.
 - Brown stripes in the sea at Pattaya were the plate round Bangkok (`ground()` in js/engine.js), 60 km wider than the city and at height 0. `besideOld()` ends it at the border now. If something will not change its colour with land.js, it is not the land.
+- The first seconds: `tools/dev/ground/late.cjs` holds the land's files back and shows what one sees until they come. `uStand` says how far round the eye the coarsest tables are there. Up to 15 km from Bangkok the plate stands in for the rest, further out it is deep sea.
 - Rivers and canals in reach of the tide stand as low as the sea, so their level does not tell them from it. The water asks the table of the ground (24, `inland()` in js/shade/land-water.js), the bed asks the near table for the kind of water (second number, `waterKind` * 40), and sand on their banks becomes grass or mud (`silty()` in js/land/paint.js). Paknam's water is Bangkok's own.
 - Woods in the mirror (`hillsIn()`) were tried and taken out: six more reads, and no picture showed a gain.
 - `new THREE.Vector4()` has w = 1. A uniform whose w means "it is here" was on everywhere that way, and tore whole triangles out of the shallow sea.
@@ -125,6 +126,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - A tree hung in the air when a tile had failed to load: heights then came from the coarse map. `need()` now asks until all is there (`again` in
   sources.js, `lost()` in windows.js); `node tools/test/standing.mjs` fails files on purpose and measures 170,000 trees (`CALM=1`: none fail).
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
+- Gusts on the sea come in three sizes, turned by whole numbers over 9600 for that reason; js/shade/water.js has the same for Bangkok's side.
+- `LAND_DEPTH` throws no shadow inside Bangkok's border: the bed's drop of 26 m there, itself never drawn, laid a dark strip over the water.
+- Sand near the feet: its height's slope is taken dot by dot (`sandH`, `dH` in js/shade/land.js). `dFdx` of the height goes in blocks of 2 x 2 dots, and
+  low light made squares of them. `shareOf()` in cover.js says how much of a kind is around, for soft borders between two.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
 - The satellite's colour is used for plants only where it is a colour (`vivid()`), and straw only where the picture is yellow (`parched()`).
