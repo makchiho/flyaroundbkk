@@ -310,7 +310,7 @@ export function build(P) {
     ['tamarind', -28, -84, 9], ['mango', 4, -72, 7.5], ['fig', 10, -42, 11], ['coconut', -27, -56, 11], ['shrub', -8, 20, 0.8], ['shrub', 8, 20.4, 0.8], ['shrub', -22, 14.6, 0.8], ['shrub', 8.6, 28, 0.8],
   ]) P.tree(kind, x, z, h, { wide }); // prettier-ignore
   // ---- lamps, people, the evening market on the square before the gate ----
-  const posts = [[-12, 31.6], [-3.4, 31.9], [12.2, 20], [12, -20], [-25.4, 8], [-25.2, -24], [-10.4, 40], [-4.8, 40.2]]; // prettier-ignore
+  const posts = [[12.2, 20], [12, -20], [-25.4, 8], [-25.2, -24]]; // prettier-ignore
   P.copies('lamp posts', { near: 50, close: 0, far: 300, solid: true }, (g) => lampPost(g, 3, { colour: 0x3a2a1e }), posts.map(([x, z]) => [x, 0, z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, 3, z, 0.32, 0xffd8a0);
   for (const [x, z] of [[0, 4.6], [0, -4.6], [5.4, 0], [-5.4, 0]]) P.lamp(x, F + 3.2, z, 0.5, 0xffc27a); // prettier-ignore

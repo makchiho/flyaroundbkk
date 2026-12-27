@@ -131,3 +131,12 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - Sources: a pair of nagas, angel-like guardians in turquoise at the entrance, bowls of water with lotus candles for donations, blue with gold inside and out are described by visitors. Guessed: how many guardians there are, where they stand, what they look like (ours is the common type of temple guardian, not the sculptures there), the violet of the nagas' fins, where the bowls stand, the lamp posts in the shape of a lotus bud, the colour and strength of the light. Left out: the sculpted mouth of a demon at the way out.
 - In kit/shade.js the scales of nagas no longer get "odd pieces of other colours": those drew green stripes across every blue naga.
 - Seen in the game at 10:00, in rain at 15:00, at 18:48 on an emulated phone, and walked from the plaza to the image at 19:00.
+
+## Fresh eyes on Mae Hong Son, Phumin, the Golden Triangle and the summit
+
+- **Mae Hong Son**: one arrived 160 m away and saw a strip of roofs. Now one stands on the round jetty in the lake. The street between lake and temples is `clear` without `roads`, so it stays but has no power poles and wires (whether there are any in fact was not checked).
+- **Phumin**: one arrived behind a pier of the gate; now on the cross way, nagas and hall before one. Four lamp posts on the way in are gone.
+- **Golden Triangle**: looked at at dawn and by day, nothing changed.
+- **The summit**: the lamp posts at the sign and at the trail are gone, the crooked trees stand 0.9 m further from the planks. The way to the boardwalk began on the road with slabs that floated, and one stuck in them: beside a road the game cuts the land lower than `P.ground()` says, `tools/dev/gulf/at.mjs` shows the true height. Slabs begin on the levelled ground now. Walked in the game: from the road onto the boardwalk, and from the car park to the highest spot. The last metres before the boardwalk are half overgrown.
+- `chiangrai-15.jpg` Mae Hong Son 6:42 (`h=6.7`, `eye(-20,1.2,-38,2,6,24,58)`, over the water, no one can stand there), `chiangrai-16.jpg` Phumin 8:36 (`eye(-8.2,1.8,28,1,4.2,8,62)`), `chiangrai-17.jpg` the boardwalk in cloud, from the game itself (`W.force.hill = 0.9`; the bench has no cloud).
+- The new arrival at the Blue Temple (2 m back from the one seen in the game) was only looked at on the bench.
