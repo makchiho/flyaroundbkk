@@ -1,5 +1,9 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Nobody adds another texture to a material**: with the street lamps in `lit()` the fullest hold 14 of the 16 a browser guarantees (palace, stadium). Need one? Pack it into a sheet that is there.
+- **Street lamps in the country light everything** that goes through `lit()`; whoever knows its own lamps lowers `gGlow`, a road sets `gStreet = 0`. No lamplight by hand beside roads any more.
+- **On Windows the ground of the country compiles for some 10 to 20 s** (limit 3). Before you add to `js/shade/land.js`, `land-stones.js` or `lit()`, measure: `tools/dev/sky/wincol.cjs` and `wincmp.sh`.
+- **Winter mornings**: a sea of mist below every ridge, low mist on ponds (`P.basin` hands its outline on; `P.still(..., plan)`), November to February.
 - **New: the floating houses of Uthai Thani** (`sakae-krang`, by `sukhothai`): 77 raft houses, Wat Ubosatharam, a morning market, a boat past the rafts that one rides, fish to feed.
   Rafts for other rivers: `raft(g, 0..5)`, `cages`, `pandan`, `green`, `ladder` in `js/th/sakae-krang/raft.js`. `play.tell('afloat', { id, n })` (Sa Si) and
   `play.tell('fed', { id, left })` tell stories what the player did.
