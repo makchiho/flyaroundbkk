@@ -206,4 +206,7 @@ export const KINDS = [
   K('squidRack', 260, 50, { wide: 2 }),
   K('iceBoxes', 240, 45, { wide: 1.6 }),
   K('boatUp', 480, 110, { wide: 4.4 }),
+  // behind a beach (seafront.js)
+  K('tourBoard', 220, 50),
+  K('swimRings', 280, 60, { wide: 1.5 }),
 ];

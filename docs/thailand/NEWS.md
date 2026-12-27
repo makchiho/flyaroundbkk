@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **A place that stands only while its street is closed to traffic**: `street: 'ratchadamnoen'` in place.js, an id of `js/traffic/closed.js`. First used by the two walking streets of Chiang Mai (`sunday-street`,
+  `saturday-street`). **Monks in every crowd near a temple?** `lay: true` in place.js keeps them out of a market or a food court.
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture

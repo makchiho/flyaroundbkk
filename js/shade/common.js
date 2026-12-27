@@ -171,6 +171,9 @@ uniform vec4 uVeil;  // seen from behind: the head of the player or the tail of 
 uniform vec4 uTalk;  // in a conversation: the head of whoever is spoken to, and how much it is one; then only what covers a face gives way
 uniform float uWide;  // how wide that is, 1 for somebody on foot; 0: nobody plays
 uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
+uniform sampler2D tStreet;  // the wide sheet of js/shade/cut.js, blue: how much light the lamps of a street throw here
+uniform vec4 uStreet;  // where it lies: west and north edge, 1 / width, 1 if it is there
+float gStreet = 1.;  // 0 on the road, which draws its own lamps
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
 float h11(float p) {
@@ -300,8 +303,17 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);
   float up = max(P.y - uHere.y, 0.);
+  float patchy = .35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g);
   c += gGlow * uHere.x * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-up / 6.) + .018 * exp(-up / 60.)) *
-       (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+       patchy * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+  // the lamps of a street out in the country light all that stands beside it, most of all what faces it
+  if (uNight * gStreet * uStreet.w > .02) {
+    vec2 u = (P.xz + N.xz * 4. - uStreet.xy) * uStreet.z, e = abs(u - .5);
+    float far = max(e.x, e.y);
+    if (far < .5)
+      c += gGlow * gStreet * dif * uNight * vec3(1., .72, .45) * textureLod(tStreet, u, 0.).b * (1. - smoothstep(.44, .5, far)) *
+           mix(.55, 1., uHere.x) * .36 * mix(patchy, 1., .5) * exp(-max(up - 2., 0.) / 7.) * (.65 + .35 * N.y);
+  }
   c += dif * localLight(P, N);
   vec3 H = normalize(V + uSun);
   float nv = max(dot(M, V), 1e-3), nh = max(dot(M, H), 0.), a = max(rough * rough, .0025),
@@ -333,10 +345,10 @@ bool oldSide(vec2 p) {
   float n = textureLod(tNoise, p * .0021, 0.).r * .6 + textureLod(tNoise, p * .013, 0.).g * .4;
   return e / 400. > .09 + .82 * smoothstep(.3, .7, n) + (ign() - .5) * .16;
 }
-// just outside, where the country's ground is as flat as Bangkok's and must have the place to itself
+// outside, where the country's ground must have the place to itself
 bool besideOld(vec2 p) {
   vec2 a = min(p - uOld.xy, uOld.zw - p);
   float e = min(a.x, a.y);
-  return e <= 0. && e > -3600.;
+  return e <= 0.;  // however far: the plate round the city lies at height 0 and hid the bed of the sea as far as Pattaya
 }
 `;

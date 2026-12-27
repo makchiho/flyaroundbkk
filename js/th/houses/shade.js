@@ -82,9 +82,10 @@ varying vec2 vU;
 varying float vSky;
 flat varying float vM;
 flat varying vec4 vD;
+const vec2 GOODS = vec2(8., 10.);
 vec3 goodsAt(vec2 cell, vec2 q, vec2 gx, vec2 gy) {
   q = clamp(vec2(q.x, 1. - q.y), .008, .992);
-  return pow(textureGrad(tGoods, (cell + q) / 8., gx / 8., gy / 8.).rgb, vec3(2.2));
+  return pow(textureGrad(tGoods, (cell + q) / GOODS, gx / GOODS, gy / GOODS).rgb, vec3(2.2));
 }
 // boards: colour of one, its grain along u, the gap between two. w metres to a board
 vec3 boards(vec3 c, vec2 q, float w, float old, float s, vec2 fw, out float gap) {
@@ -140,7 +141,7 @@ void main() {
       a = mix(a, mix(brick, vec3(.40, .37, .33), jt * .8), br * .85);
       a *= 1. - .35 * smoothstep(.0, .35, br) * smoothstep(.9, .5, br);
     }
-    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room));
+    a = abs(N.y) > .5 ? a * (.78 + .3 * n1.r) * (1. - .4 * smoothstep(.45, .7, n1.g)) : wear(weather(a, q.x, q.y, H, s16, 0., dirt), q, s16, n1, n2, (1. - smoothstep(50., 100., d)) * (1. - .7 * room) * min(dirt * 2.5, 1.));
     rough_ = true;
   }
   if (m == ${M.plain}) {

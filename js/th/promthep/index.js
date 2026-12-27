@@ -256,7 +256,7 @@ export function build(P) {
   // between 246 and 294 degrees from north, by the season
   const day = (Date.now() / 864e5 + 10) % 365.25, set = 270 - 23.6 * cos((day / 365.25) * 2 * PI), west = 180 - set; // prettier-ignore
   // The sun goes down between 18:12 and 18:48. The first come at half past four, from a quarter to six it is full, half an hour after sunset the last
-  // have gone; by day only a few stand about. hours and snap (a phone held up now and then) are taken up by kit/place.js as soon as it knows them
+  // have gone; by day only a few stand about. hours and snap (a phone held up now and then): see kit/place.js
   const down = 18.5 - 0.3 * cos((day / 365.25) * 2 * PI);
   const stay = (i, k) => ({
     hours: [16.5 + 1.25 * rough(i * 1.7, k), down + 0.2 + 0.3 * rough(i * 2.3, k + 5)].map((h) => Math.round(h * 10) / 10),

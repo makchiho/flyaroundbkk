@@ -308,13 +308,46 @@ class Heap {
   }
 }
 
+// Streets closed to traffic at this hour, as lines [E, N, ...] (js/traffic/closed.js). They are not forbidden, or nobody could be led to a door
+// in one, only as slow as it is to walk there.
+const SLOW = 25;
+function closes(net, shut) {
+  const key = shut?.length ? shut.map((l) => l.slice(0, 2)).join(' ') : '';
+  if ((net.shutBy || '') === key) return;
+  net.shutBy = key;
+  net.shut = null;
+  if (!key) return;
+  const count = new Map(),
+    away = (l, x, y) => {
+      let best = 1e9;
+      for (let i = 2; i < l.length; i += 2) {
+        const dx = l[i] - l[i - 2],
+          dy = l[i + 1] - l[i - 1],
+          t = max(0, min(1, ((x - l[i - 2]) * dx + (y - l[i - 1]) * dy) / (dx * dx + dy * dy || 1)));
+        best = min(best, hypot(l[i - 2] + dx * t - x, l[i - 1] + dy * t - y));
+      }
+      return best;
+    };
+  for (const l of shut)
+    for (let i = 2; i < l.length; i += 2)
+      for (const { e } of net.near(
+        (l[i - 2] + l[i]) / 2,
+        (l[i - 1] + l[i + 1]) / 2,
+        hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]) / 2 + 5,
+      )) {
+        const a = net.at[e],
+          b = net.at[e + 1] - 1;
+        if ([a, (a + b) >> 1, b].every((k) => away(l, net.px[k], net.py[k]) < 7)) count.set(e, 1);
+      }
+  net.shut = count.size ? count : null;
+}
 /** Seconds it takes along an edge */
 const cost = (net, e, way) => {
   const pace = way.pace[net.c[e]];
   if (!pace) return Infinity;
   const v = net.v?.[e] ? min(way.most, net.sure ? net.v[e] : min(net.v[e] * 0.85, pace * 1.25)) : pace,
     link = net.f[e] & LINK ? 0.62 : 1;
-  return (net.len[e] / max(5, v * link)) * 3.6 + 1.2; // every junction costs a moment, so that the way does not zigzag
+  return (net.len[e] / max(5, v * link)) * (net.shut?.has(e) && !way.both ? 3.6 * SLOW : 3.6) + 1.2; // every junction costs a moment, so that the way does not zigzag
 };
 
 // The quickest way from any of `from` to any of `to`, each [[node, seconds], ...]: from both ends at once, each side drawn towards the
@@ -490,9 +523,9 @@ export function find(nets, from, to, o = {}) {
   // some roads of the map hang together with nothing else: if one of them was the nearest, begin and end on others near by
   return seek(nets, from, to, o, 0) ?? seek(nets, from, to, o, 450);
 }
-function seek({ main, fine = [] }, from, to, { by = 'car', heading = null }, wide) {
+function seek({ main, fine = [] }, from, to, { by = 'car', heading = null, shut = null }, wide) {
   const way = WAYS[by] || WAYS.car,
-    all = [...fine, main].filter(Boolean),
+    all = [...fine, main].filter(Boolean).map((n) => (closes(n, shut), n)),
     pick = (p, leaving) => {
       let best = null;
       for (const net of all) {

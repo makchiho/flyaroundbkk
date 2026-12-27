@@ -3,6 +3,7 @@
 // Fronts are made up from the vocabulary of the street, not copied from single houses; shops are invented.
 import { scooter } from '../patong/grime.js';
 import { market } from './market.js';
+import { morning } from './morning.js';
 import { bougainvillea } from './vine.js';
 import { ROWS } from './plan.js';
 import { house, swag, WAY } from './house.js';
@@ -81,6 +82,8 @@ export function houses() {
 // Thalang Road as the map has it, and how far a point is from its middle
 const ROAD = [[-191.3, 13.7], [-180.7, 14.1], [-7, 24.6], [61.3, 29.5], [169, 37.1], [177.7, 37.7]]; // prettier-ignore
 const toRoad = (x, z) => ROAD.slice(1).reduce((least, b, i) => { const a = ROAD[i], u = b[0] - a[0], v = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return min(least, hypot(x - a[0] - u * t, z - a[1] - v * t)); }, 1e9); // prettier-ignore
+/** z of the middle of Thalang Road at x */
+const road = (x) => { let i = 1; while (i < ROAD.length - 1 && ROAD[i][0] < x) i++; const [a, b] = [ROAD[i - 1], ROAD[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); }; // prettier-ignore
 const BOARDS = [[0x2a1a12, 0xe8c060], [0xf4ecd8, 0x3a2418], [0x7a1f18, 0xf6e2a8], [0x24483c, 0xf2e6c0], [0x2c4a68, 0xf6f0e0], [0xe8d8b0, 0x7a2f1c]]; // prettier-ignore
 // the boards of a shop: over the arch, over the door, or upright at a pillar
 function boards(P, H) {
@@ -145,6 +148,7 @@ export function build(P) {
 
   furnish(P, H, out);
   market(P);
+  morning(P, H, out, road);
 }
 // the lamp that hangs in the covered way
 function wayLamp(g, colour) {
@@ -275,8 +279,8 @@ function furnish(P, H, out) {
     }
     if (rows.length) P.seat(rows);
   }
-  P.walk([[-182, 13.5], [-100, 18.7], [-7, 23.6], [60, 27.4], [165, 34.6]], { width: 1.4, perMetre: 0.24 }); // prettier-ignore
-  P.walk([[-182, 16.6], [-100, 20.6], [-7, 26.6], [60, 31.4], [165, 39.2]], { width: 1.2, perMetre: 0.2 }); // prettier-ignore
+  // on both pavements, never in the road itself, where the cars drive
+  for (const e of [-3.75, 3.75]) P.walk([-182, -100, -7, 60, 165].map((x) => [x, road(x) + e]), { width: 0.9, perMetre: 0.2 }); // prettier-ignore
   P.walk(
     [
       [-6.6, 20],
