@@ -134,10 +134,14 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   js/shade/common.js: before, every car glowed on a dark road. docs/thailand/shots/drive-darkroad.jpg: left as it is, right with the factor at 1.
 - Chai Khong Road in Chiang Khan has 10 ways in: at the east the line in closed.js ended 45 m short of the junction, so there was no barrier and a
   car stood inside. A line has to run from junction to junction. `ends` in mouths.js: a first piece that goes on by hand is closed like the lanes.
+- Houses kept as outlines (`T.pn`) were never looked at by js/aside.js: 248 in Bangkok and 28 in the ten largest towns reached into a main street,
+  up to right across. Now `outlines()` there: moved, cut straight along the kerb (133), or hung over the street with legs (`T.hang`, 8 elevated
+  stations, docs/thailand/shots/drive-stations.jpg). Lost 0.01 % of the ground they cover. `node tools/dev/drive/across.mjs [all] [see]` counts what
+  is left in the country: 1 in 84 squares of ten towns, 2 in 220 squares all over.
 - Driven once from Siam to Ayutthaya by road (75 km, autopilot along the planner's route, planned anew every 40 s). What stood in the way and is
   repaired: a block of flats across Phahon Yothin at Rangsit, because js/aside.js knew only the streets of its own square (js/next/aside.js now lists
-  the 77 pieces of streets next door that 49 houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
-  country's squares have no such list yet); railings of canal bridges across side roads, and a guard rail across the Asian Highway
+  the pieces of streets next door that houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
+  country's squares ask their neighbours in js/worker.js instead, which are there anyway); railings of canal bridges across side roads, and a guard rail across the Asian Highway
   (`meets()` in js/th/roadside/along.js); the shadow of the driver on the road, through the roof of the car (`uShut` in js/play/hero/draw.js).
 - tools/test/standing-player.mjs has no fixed dice: a long bus round a corner brushes the player by up to 0.1 m about once in 2,000 passes, before and
   after the looking about in halves alike. The test allows three of them, none deeper than 0.15 m.

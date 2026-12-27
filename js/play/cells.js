@@ -258,7 +258,8 @@ export class CellSource {
       { ag } = this.D.poly,
       y = ag ? ag[from * 2] : 0,
       down = ag ? (ag[from * 2 + 1] % 64) + 1 : 2; // above 64: the square it stands in (js/th/houses/rules.js)
-    put(new Outline(Float64Array.from(E), y - down, y + H));
+    // (one over a street begins there: js/aside.js)
+    put(new Outline(Float64Array.from(E), p[from * 3 + 1] > 1 ? y + p[from * 3 + 1] : y - down, y + H));
   }
   // the edge of a road at point i: how far to go sideways for one metre of width, as ribbon() in js/worker.js does it
   edge(L, i) {
