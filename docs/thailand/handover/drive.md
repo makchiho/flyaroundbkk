@@ -96,8 +96,10 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
   touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
-- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). It moves one along the
-  bridge until it is off every street or lower deck of the cell, else sets two legs and a beam. `L.piers` travels with the line; tools/test/piers.mjs
+- Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js): moved along the bridge,
+  else beside it with an arm, else two legs and a beam. A line can be 2 km long and lies in ONE cell, so it asks a `Field` with the streets of the whole tile, and of the next where it
+  runs over. The first version asked only its own cell, and so did its test: 0 on streets there, 568 in truth
+- Skytrain stations over a street (js/aside.js marks them in `T.up`) hang 6.4 m up, kind 9; standing on the ground they were walls across the main roads
 - Trees on car streets are not planted (`tarmac()` in js/worker.js); those of the next cell count too, only over the edge of a whole tile (5 km) not
 - Blocked lanes: `tools/dev/drive/blocked.mjs` sorts them by cause, the list is drive-blocked.json beside this note
 - Far from Bangkok the scene's 0, 0 is many kilometres away. Whatever the camera reads must be true from the first picture: one picture from 0, 0 and the
