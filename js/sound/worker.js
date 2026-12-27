@@ -2,11 +2,14 @@
 //   { rate }                             first of all -> { names, rooms }: what there is
 //   { id, name, k }                      -> { id, ch, sr, gain, loop }          a sound of the bank
 //   { id, room, sr }                     -> { id, ch, sr }                      the echo of a kind of place
+//   { id, engine, base }                 -> { id, ch, sr, gain }                an engine at base turns a minute, for browsers without a worklet
 //   { id, cue, region }                  -> { id, ch, sr, gain }                a small musical sign
 //   { radio: { station, time, run } }    begin to play; then { more: seconds } -> { radio: run, n, time, ch, song } piece by piece
 //   { radio: { score, run } }            the same for the music under a story (score.js); { radio: { station: -1, run } } ends either
 import { BANK, render } from './bank/index.js';
 import { ROOMS, echo } from './rooms.js';
+import { Engine } from './engine.js';
+import { seam } from './dsp.js';
 import { cue } from '../play/radio/cues.js';
 import { Station } from '../play/radio/station.js';
 import { Score } from '../play/radio/score.js';
@@ -23,6 +26,18 @@ function make(j) {
   if (j.room) {
     const ch = echo(j.room, j.sr, j.small); // an echo has to have the rate of the page, the rest need not
     reply({ id: j.id, ch, sr: j.sr }, ch);
+  } else if (j.engine) {
+    const sr = rate,
+      e = new Engine(j.engine, sr, 7),
+      p = { rpm: j.base, load: 0.5, speed: 9, slip: 0, inside: 0, surface: 'asphalt' },
+      run = (sec) => {
+        const d = new Float32Array(Math.round((sec * sr) / 512) * 512);
+        for (let i = 0; i < d.length; i += 512) e.run(d.subarray(i, i + 512), 512, p);
+        return d;
+      };
+    run(0.5); // until it runs evenly
+    const ch = [seam(run(3.5), sr >> 1)];
+    reply({ id: j.id, ch, sr, gain: 1 }, ch);
   } else if (j.cue) {
     const { ch, gain } = cue(j.cue, j.region, rate);
     reply({ id: j.id, ch, sr: rate, gain }, ch);
