@@ -124,6 +124,9 @@ void main() {
   vec2 p = vQ, w = landW(vP.xz);
   float depth = vP.y - w.x, still = fresh(w.y);
   if (depth < 0.) discard;
+  // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
+  vec2 off_ = abs(vP.xz - uLandC);
+  in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
   // gusts, and lee under the shore
   vec2 pf = mat2(.7986, .6018, -.6018, .7986) * p;
   float gust = smoothstep(.34, .70, ns(p / 320. + t * vec2(.0011, .0007)).b * .55 + ns(pf / 1920. + t * .0003).g * .45);
