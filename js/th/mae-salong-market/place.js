@@ -15,9 +15,9 @@ export const place = {
     ...[[40.6, 9, -1.4], [43.4, 14.4, -2.6], [46.4, 19.8, -3.9], [49.8, 25.2, -5.2], [53.4, 31, -6.8], [57.4, 37.2, -8.6]].map(([x, z, y]) => ({ x, z, r: 3.2, y, soft: 3.4 })), // prettier-ignore
   ],
   clear: [
-    { poly: [[-41, -24], [22, -30], [37, -14], [36.5, 4], [30, 16], [-41, 14]], roads: true }, // prettier-ignore
+    { poly: [[-41, -24], [22, -30], [37, -14], [36.5, 4], [30, 16], [-41, 14]], roads: true, parked: true }, // prettier-ignore
     // the last piece of the lane from below: its own profile lies 3 m under the street, so it ends where the slope is as low
-    { poly: [[33, -5], [39, -5], [48, 18], [42, 22], [33, 12]], roads: true }, // prettier-ignore
+    { poly: [[33, -5], [39, -5], [48, 18], [42, 22], [33, 12]], roads: true, parked: true }, // prettier-ignore
     // the one house whose front steps would stand across the gate
     [[40, -5], [56, -5], [56, 3], [40, 3]], // prettier-ignore
     // the view into the valley stays open

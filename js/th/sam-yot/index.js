@@ -311,12 +311,24 @@ export function* build(P) {
   }; // prettier-ignore
   // before the evening most come down to the fruit: two nests of the buildings are given up for three more there
   const { ridge, wall, ...down } = ROUND, late = { 'second row': by([[-1.3, 2.3], [-0.4, 2.15], [0.5, 2.3], [1.4, 2.2]]), behind: by([[-0.9, -1.25], [0, -1.3], [0.9, -1.25]]), 'coming from the steps': by([[2.9, -2.4], [3.2, -1.5], [3.3, -0.5]]) }; // prettier-ignore
-  const SETS = [{ ...FRUIT, ...ROUND }, { ...FRUIT, ...late, ...down }].map((S) => Object.entries(S).flatMap(([nest, L]) => L.map(([x, y, z], i) => ({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })))); // prettier-ignore
+  // and when the cloth is empty they sleep high up, on the roofs and the platform: 8 nests of 5
+  const NIGHT = {
+    'ridge, left': [-9.6, -8.3, -7, -5.7, -4.8].map((x) => [x, 6.44, Z]),
+    'ridge, right': [[3.9, 6.77], [5, 6.46], [6.2, 6.4], [7.4, 6.77], [8.6, 6.43]].map(([x, y]) => [x, y, Z]),
+    'porch, left': ROUND.porch,
+    'porch, right': [[11.2, 4.94], [11.9, 5.78], [12.6, 6.09], [13.3, 5.75], [14, 4.86]].map(([x, y]) => [x, y, 4.2]),
+    'terrace, left': [[-16.1, F, 6.4], [-15.4, F, 6.1], [-14.8, F, 6.5], [-11, F, 6.1], [-10.1, F, 6.4]],
+    'terrace, right': [[9.7, F, 6.4], [10.4, F, 6.1], [14.8, F, 6.1], [15.6, F, 6.4], [15.6, F, 5.6]],
+    'wall, front': [[-3.15, 4.09, 11.2], [-3.15, 4.08, 12.2], [-3.15, 3.92, 13.2], [-3.15, 3.94, 14.1], [-3.15, 4.04, 15]],
+    steps: [...ROUND['steps, left'], [-14.6, F, 7.2], [-14.3, F, 6.9]],
+  }; // prettier-ignore
+  const SETS = [{ ...FRUIT, ...ROUND }, { ...FRUIT, ...late, ...down }, NIGHT].map((S) => Object.entries(S).flatMap(([nest, L]) => L.map(([x, y, z], i) => ({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })))); // prettier-ignore
   for (const o of SETS[0]) P.point(o);
+  by([-1.4, -0.7, 0, 0.7, 1.4].flatMap((r) => [[r, 0.38], [r, -0.55]]), 0.36).forEach(([x, y, z], i) => P.point({ id: `feast-${i}`, name: '', local: '', x, y, z, r: 0.35, kind: 'feast', from: 7, to: 17.5 })); // prettier-ignore
   // js/th/animals reads the places anew when their number changes, and the troop is then at once where it belongs: only while nobody is near enough to see it
   let now = 0, first = true; // prettier-ignore
   P.tick((dt, eye, time, h) => {
-    const is = h > 15.5 && h < 17.8 ? 1 : 0;
+    const is = h > 15.5 && h < 17.8 ? 1 : h > 18.5 || h < 6 ? 2 : 0;
     if (is === now || (!first && Math.hypot(eye.x, eye.z) < 130)) return void (first = false);
     now = is;
     const L = P.rows.points, rest = L.filter((q) => q.kind !== 'perch'); // prettier-ignore

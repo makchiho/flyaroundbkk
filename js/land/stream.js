@@ -5,6 +5,7 @@ import { toCountry } from './frame.js';
 import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
+import { clock } from '../play/online/clock.js';
 let gl,
   renderer,
   tLand,
@@ -233,6 +234,12 @@ export function stream(eye, up, dt, now) {
   if (tCover && cover.layers[0].i1 > cover.layers[0].i0) for (const f of fresh.splice(0, now ? 1e9 : 40)) cast(f);
   for (const w of levels) w.look(E, N_);
   for (const w of cover.layers) w.look(E, N_);
+  // another month: the rice nearby is worked out anew
+  const month = clock.date().month;
+  if (month !== uniforms.uMonth.value) {
+    uniforms.uMonth.value = month;
+    cover.layers[0].spoil(E - 1e3, N_ - 1e3, E + 1e3, N_ + 1e3);
+  }
   // what is furthest behind comes first, the wide windows before the fine ones
   const list = [];
   for (const w of levels) if (w.l > 0 || up < 700) list.push([w.inside() / (w.n * w.step * 0.5) + (4 - w.l) * 0.02, w, 0]);
@@ -245,7 +252,10 @@ export function stream(eye, up, dt, now) {
     const q = w.next();
     if (!q) continue;
     if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.lost(q)));
-    else ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, r: q.r }, (o) => (o ? takeCover(w, q, o) : w.lost(q)));
+    else
+      ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, month, r: q.r }, (o) =>
+        o ? takeCover(w, q, o) : w.lost(q),
+      );
   }
   if (levels[2].reach > 0 && hands[0].busy < 2) further(E, N_);
   // what has newly come into reach is let in by and by

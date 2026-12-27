@@ -8,11 +8,12 @@ import { toCountry } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 import { play } from '../../play/index.js';
 import { holiday } from '../folk/who.js';
-import { KINDS } from './catalog.js';
-import { ROW, present } from './pile.js';
+import { KINDS, LATE } from './catalog.js';
+import { ROW } from './pile.js';
+import { there } from './hours.js';
 
 const NEAR = 26, // metres within which they are there
-  MOST = { alms: 2, schoolKerb: 2, tables: 3 },
+  MOST = { alms: 2, schoolKerb: 2, tables: 3, iceTruck: 1, greenTruck: 1, sandTable: 4 },
   FED = new Set(['noodle', 'porridge', 'dough', 'curry', 'roti', 'somtam', 'oldcoffee']),
   STOOLS = [[-0.28, 0.58], [0.28, 0.6], [-0.26, -0.6], [0.3, -0.57]]; // prettier-ignore
 const NUMBER = new Map(Object.keys(MOST).map((k) => [KINDS.findIndex((q) => q.name === k), k]));
@@ -30,7 +31,7 @@ export function set(key, K, rows) {
     if (!kind) continue;
     const [x, y, z, yaw] = rows.subarray(i * ROW, i * ROW + 4);
     if (y < -900) continue; // left out, as the ground is too steep
-    list.push({ kind, x, y, z, yaw, seed: rows[i * ROW + 11] });
+    list.push({ key, i, kind, x, y, z, yaw, seed: rows[i * ROW + 11] });
   }
   if (list.length) sets.set(key, list);
 }
@@ -53,8 +54,8 @@ export function tables(x, z, r = 60) {
   const h = hoursOf('alms');
   return near('alms', x, z, r).map((o) => {
     const [E, N] = toCountry(o.x, o.z);
-    const late = (o.seed - 0.5) * 0.6;
-    return { x: o.x, y: o.y, z: o.z, yaw: o.yaw, E, N, from: h[0] + late, to: h[1] + late, there: present(h, o.seed) };
+    const late = (o.seed - 0.5) * LATE;
+    return { x: o.x, y: o.y, z: o.z, yaw: o.yaw, E, N, from: h[0] + late, to: h[1] + late, there: there(o.key, o.i) };
   });
 }
 // a place u to the right and w to the front of a thing; look: radians to turn away from its front
@@ -72,17 +73,32 @@ export function update(stands) {
   if (play.mode !== 'map') {
     let n = 0;
     for (const o of near('alms', me.x, me.z, NEAR))
-      if (n < MOST.alms && present(hoursOf('alms'), o.seed)) {
+      if (n < MOST.alms && there(o.key, o.i)) {
         n++;
         want.set(o, [{ ...spot(o, 0, -0.62), role: 'giver', act: 'clasp' }]);
       }
     n = 0;
-    if (school())
-      for (const o of near('schoolKerb', me.x, me.z, NEAR + 8))
-        if (n < MOST.schoolKerb && present(hoursOf('schoolKerb'), o.seed)) {
-          n++;
-          want.set(o, [{ ...spot(o, 0.1, 0.42), role: 'warden', prop: ['paddle', 'R'] }]);
-        }
+    for (const o of near('schoolKerb', me.x, me.z, NEAR + 8))
+      if (n < MOST.schoolKerb && there(o.key, o.i)) {
+        n++;
+        want.set(o, [{ ...spot(o, 0.1, 0.42), role: 'warden', prop: ['paddle', 'R'] }]);
+      }
+    n = 0;
+    // whoever brings the ice lifts it off; the greengrocer waits by the pickup, and a neighbour chooses
+    for (const kind of ['iceTruck', 'greenTruck']) {
+      const o = near(kind, me.x, me.z, NEAR + 6).find((q) => there(q.key, q.i));
+      if (!o) continue;
+      if (kind === 'iceTruck') want.set(o, [{ ...spot(o, -3.25, -0.1, Math.PI / 2), role: 'win' }]);
+      else want.set(o, [{ ...spot(o, -0.6, -1.5, Math.PI), role: 'market' }, { ...spot(o, -2.1, -1.65), role: 'keeper' }]); // prettier-ignore
+    }
+    n = 0;
+    for (const o of near('sandTable', me.x, me.z, NEAR + 6)) {
+      if (n >= MOST.sandTable) break;
+      if (hour < 15 || !there(o.key, o.i) || o.seed < 0.35) continue;
+      n += 2;
+      // side by side, both look at the sea
+      want.set(o, [-1, 1].map((s) => ({ ...spot(o, s * 0.78, -0.1), role: 'tourist', sit: 0.3, act: o.seed * 7 % 1 < 0.5 === s > 0 ? 'drink' : 'talk' }))); // prettier-ignore
+    }
     n = 0;
     const open = stands.filter((s) => FED.has(s.sells));
     if (open.length)

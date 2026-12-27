@@ -1,6 +1,6 @@
 // Building blocks of the station, in its own measure (s along the hall, y up, t to the right; see plan.js) for a kit placed with here().
 import { M } from './mat.js';
-import { O, ANG } from './plan.js';
+import { O, ANG, RUN, FLIGHTS } from './plan.js';
 export const here = (b) => b.at(O[0], O[1], ANG);
 // level rectangle; along: true if the first texture coordinate runs across the hall
 export function floor(b, s0, s1, t0, t1, y, across = false) {
@@ -11,6 +11,21 @@ export function floor(b, s0, s1, t0, t1, y, across = false) {
     [s0, y, t0],
   ];
   return b.poly(P, P.map(([s, , t]) => (across ? [t - t0, s] : [s - s0, t - t0]))); // prettier-ignore
+}
+// a floor with the openings of the moving stairs
+export function pierced(b, s0, s1, t0, t1, y, across, [open, top] = [RUN.open, RUN.top]) {
+  const H = FLIGHTS.filter(([p, q]) => p > t0 && q < t1),
+    piece = (a, c, p, q) => {
+      floor(b, a, c, p, q, y, across);
+      // the surface is measured from the edge of the whole floor
+      if (across) for (let k = 1; k <= 4; k++) b.u[(b.n - k) * 4] += p - t0;
+    };
+  if (!H.length) return piece(s0, s1, t0, t1);
+  piece(s0, open, t0, t1);
+  piece(top, s1, t0, t1);
+  let t = t0;
+  for (const [p, q] of H) (piece(open, top, t, p), (t = q));
+  piece(open, top, t, t1);
 }
 export function ceiling(b, s0, s1, t0, t1, y) {
   return b.poly([[s0, y, t0], [s1, y, t0], [s1, y, t1], [s0, y, t1]]); // prettier-ignore

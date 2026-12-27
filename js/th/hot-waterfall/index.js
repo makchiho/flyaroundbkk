@@ -142,6 +142,7 @@ export function build(P) {
   bathers(P, y);
   P.walk(every(LOOP, 5).map(([x, z]) => [x, z]), { width: 0.9, perMetre: 0.04 }); // prettier-ignore
   P.sound('water', ...((p) => [p[0], 0.6, p[1]])(on(0, 17)), { r: 45 });
+  P.sound('water film', ...((p) => [p[0], 1.2, p[1]])(on(0, 16)), { r: 45, gain: 0.9 });
   P.sound('water', ...((p) => [p[0], 3, p[1]])(on(0, 6)), { r: 30 });
   for (const [x, z] of [[30, 0], [80, -30], [0, 50]]) P.sound('birds', x, 14, z, { r: 90 }); // prettier-ignore
   P.point({ id: 'basins', name: 'The hot basins', local: 'น้ำตกร้อน', x: 37.4, z: 22.6, y: 0.8, r: 5, kind: 'view', about: { en: 'The brook comes out of the ground too hot to touch for long. By the time it reaches the basins it is as warm as a bath. Climb in, turn to the edge and sit down: the ledge under the water is made for it.', th: 'น้ำผุดขึ้นจากดินร้อนจนแตะได้ไม่นาน กว่าจะไหลมาถึงแอ่งก็อุ่นเท่าน้ำอาบ ลงไปแช่แล้วนั่งพักบนขอบหินใต้น้ำได้เลย' } }); // prettier-ignore

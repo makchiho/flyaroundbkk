@@ -12,16 +12,15 @@ export function rough(T) {
     out.push([]);
     for (let i = 0; i < T.c[k][5]; i++, r++) {
       const m = T.rn[r],
-        f = (a) => Float32Array.from({ length: m }, (_, j) => a[v + j] / 10),
-        up = T.rf[r] & 4;
-      out[k].push({
-        x: f(T.rx),
-        y: f(T.ry),
-        h: up ? Float32Array.from({ length: m }, () => T.rh[q++] / 4) : null,
-        w: T.rw[r] / 10,
-        c: T.rc[r],
-        f: T.rf[r],
-      });
+        x = new Float32Array(m),
+        y = new Float32Array(m),
+        h = T.rf[r] & 4 ? new Float32Array(m) : null;
+      for (let j = 0; j < m; j++) {
+        x[j] = T.rx[v + j] / 10;
+        y[j] = T.ry[v + j] / 10;
+        if (h) h[j] = T.rh[q++] / 4;
+      }
+      out[k].push({ x, y, h, w: T.rw[r] / 10, c: T.rc[r], f: T.rf[r] });
       v += m;
     }
   }

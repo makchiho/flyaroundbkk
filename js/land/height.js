@@ -909,8 +909,14 @@ function paddies(t, E, N, h, wet, step) {
       rise = stair(i + 1) - lo,
       a = (h - lo) / rise;
     S.terrace = a;
-    // level for four fifths of the way, then a bund and the wall down to the next
-    flat = mix(flat, lo + (smooth(0.8, 0.97, a) + 0.22 * smooth(0.6, 0.72, a) * smooth(0.86, 0.78, a)) * rise, steep);
+    // level for four fifths of the way or, where it is steep, for as much as a wall of 1.8 m leaves: narrower than the mesh it got dimples. Then a
+    // bund and the wall down to the next
+    const foot = 0.97 - clamp((1.8 * Math.hypot(gx, gy)) / 20 / RISE, 0.17, 0.5);
+    flat = mix(
+      flat,
+      lo + (smooth(foot, 0.97, a) + 0.22 * smooth(foot - 0.2, foot - 0.08, a) * smooth(foot + 0.06, foot - 0.02, a)) * rise,
+      steep,
+    );
   }
   return mix(h, flat, k);
 }

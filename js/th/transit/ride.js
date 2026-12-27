@@ -374,8 +374,8 @@ export function aboard(trip, how = {}) {
   me.part = how.part ?? trip.parts.findIndex((p) => p.model.walk);
   me.seat = null;
   const p = part();
-  me.x = how.x ?? p.model.walk[0][0] * 0.4;
-  me.z = how.z ?? 0;
+  me.x = how.x ?? p.model.enter?.[0] ?? p.model.walk[0][0] * 0.4;
+  me.z = how.z ?? (how.x === undefined ? p.model.enter?.[1] : 0) ?? 0;
   if (floorAt(p, me.x, me.z) === null) {
     // the nearest place one can stand
     let b = null;
@@ -549,6 +549,8 @@ play.mode_('aboard', {
           null,
         );
         me.want = null;
+        // on a boat's bench that looks astern one looks out over the wake, not at the wall behind it
+        if (T.kind === 'boat' && me.seat.f < 0) camera.cut(PI / 2 - at.a + PI);
       }
     }
     if (!me.seat) {

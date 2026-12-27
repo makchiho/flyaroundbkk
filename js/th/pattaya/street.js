@@ -3,6 +3,7 @@
 import { venue } from '../patong/street.js';
 import { neon } from '../patong/things.js';
 import { stall } from '../kit/houses.js';
+import { keepers } from '../market/keepers.js';
 import { STREET as Y, street, walking } from './line.js';
 import { hue } from './sign.js';
 import { COPY } from '../kit/mats.js';
@@ -86,6 +87,9 @@ export function walkingStreet(P) {
       }),
     ),
   );
+  const square = [-14, -22, -30, -38].flatMap((s) => [-1, 1].map((e) => { const [x, z] = street(s, e * 12.5), [a, b] = street(s, 0); return [x, z, (atan2(a - x, b - z) * 180) / PI, Y + 0.05]; })), // prettier-ignore
+    middle = CARTS.map(([s, off]) => { const [x, z] = street(s, off), p = walking.at(s); return [x, z, atan2(p.dz * off, -p.dx * off) * (180 / PI), Y + 0.05]; }); // prettier-ignore
+  keepers(P, [...square, ...middle], [9, 23.9], 850);
   for (const h of HOUSES) { const a = (h.turn * PI) / 180; P.lamp(h.x + sin(a) * 1.6, Y + 3.2, h.z + Math.cos(a) * 1.6, 0.5, h.glow, { spark: false, r: 8 }); } // prettier-ignore
   const line = (a, b, off) => { const L = []; for (let s = a; s <= b; s += 22) { const [x, z] = street(s, off); L.push([x, Y + 0.05, z]); } return L; }; // prettier-ignore
   P.walk(line(2, 270, 0.6), { width: 5, perMetre: 0.42 });

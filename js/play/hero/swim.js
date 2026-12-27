@@ -360,12 +360,18 @@ export function* swimming(A0, mask) {
   yield;
   // the end of the old sleeve, or the torn layers a jacket leaves there, go under a new one
   for (const s of SIDES) (cuff(made, at('fore' + s), at('hand' + s), BONE['fore' + s], BONE['hand' + s], f ? 0.0014 : 0), yield);
+  yield* lining(made, (t) => {
+    const u = mix(f ? 0.3 : 0.2, 0.93, t),
+      y = mix(low, high, u);
+    const [a, b] = row(TRUNK[f], u);
+    return [y, a * k - 0.005, b * k - 0.02, middle(y)];
+  });
   return made;
 }
 
 /** how far before the wrist each ring of a cuff lies, and how far outside whatever is in it */
-const RINGS = [[0.072, -0.002], [0.058, 0.001], [0.044, 0.0015], [0.03, 0.0015], [0.016, 0.0015], [0.002, 0.0018], [-0.012, 0.002], [-0.026, 0.002], [-0.037, 0.002], [-0.0365, -0.003]], // prettier-ignore
-  ROUND = 20;
+const RINGS = [[0.072, -0.002], [0.058, 0.001], [0.03, 0.0015], [0.016, 0.0015], [0.002, 0.0018], [-0.012, 0.002], [-0.026, 0.002], [-0.037, 0.002], [-0.0365, -0.003]], // prettier-ignore
+  ROUND = 14;
 /**
  * a new end for a sleeve, close round the wrist and up to the ball of the thumb; what it covers is drawn in and bends
  * as it does. S: see swimming(); spare: room for a hand of few corners, whose triangles stand out between them
@@ -407,7 +413,7 @@ function cuff(S, a, b, fore, hand, spare) {
     smooth = wide.map((w, j) => w.map((_, q) => even(wide, j, q)));
   for (const { i, left } of under) {
     if (left < (spare ? -0.045 : -0.037) || left > 0.07) continue;
-    const k = 1 - (spare ? 0.55 : 0.2) * ss(0.07, 0.05, left) * ss(-0.045, spare ? -0.035 : -0.028, left);
+    const k = 1 - (spare ? 0.55 : 0.35) * ss(0.07, 0.05, left) * ss(-0.045, spare ? -0.035 : -0.028, left);
     for (let e = 0; e < 3; e++) {
       const on = b[e] - n[e] * left;
       S.pos[i * 3 + e] = on + (S.pos[i * 3 + e] - on) * k;
@@ -438,12 +444,71 @@ function cuff(S, a, b, fore, hand, spare) {
       }
     }
   });
+  append(S, more);
+}
+function append(S, more) {
   for (const k in more) {
     const all = new S[k].constructor(S[k].length + more[k].length);
     all.set(S[k]);
     all.set(more[k], S[k].length);
     S[k] = all;
   }
+}
+
+/**
+ * the shirt has no side under the arm, only the sleeve that hung there: when the arm swings back one would look in, on to the far side. This closes
+ * it: the same trunk once more, some millimetres smaller, on the bones of what lies round it. form(t) -> [y, half as wide, half as deep, z of its middle]
+ */
+function* lining(S, form) {
+  const [rows, round] = [8, 20],
+    from = S.pos.length / 3,
+    more = { pos: [], normal: [], bones: [], shares: [], uv: [], tangent: [], inside: [], index: [] },
+    trunk = [],
+    arms = ['arm', 'fore', 'hand'].flatMap((n) => SIDES.map((s) => BONE[n + s]));
+  for (let i = 0; i < from; i++)
+    if (
+      S.inside[i * 2] > 0.02 &&
+      S.inside[i * 2 + 1] < 0.02 &&
+      [0, 1, 2, 3].every((e) => !S.shares[i * 4 + e] || !arms.includes(S.bones[i * 4 + e]))
+    )
+      trunk.push(i);
+  for (let j = 0; j < rows; j++) {
+    yield;
+    const [y, a, b, z] = form(j / (rows - 1));
+    for (let q = 0; q < round; q++) {
+      const turn = (q / round) * 2 * Math.PI,
+        [sin, cos] = [Math.sin(turn), Math.cos(turn)],
+        P = [a * sin, y, z + b * cos],
+        l = hypot(sin / a, cos / b),
+        sum = new Map();
+      // the nearer the more
+      for (const i of trunk) {
+        const dy = S.pos[i * 3 + 1] - y;
+        if (Math.abs(dy) > 0.06) continue;
+        const w = 1 / (1e-4 + (S.pos[i * 3] - P[0]) ** 2 + dy * dy + (S.pos[i * 3 + 2] - P[2]) ** 2) ** 2;
+        for (let e = 0; e < 4; e++)
+          if (S.shares[i * 4 + e]) sum.set(S.bones[i * 4 + e], (sum.get(S.bones[i * 4 + e]) ?? 0) + w * S.shares[i * 4 + e]);
+      }
+      const four = [...sum].sort((c, d) => d[1] - c[1]).slice(0, 4),
+        all = four.reduce((n, c) => n + c[1], 0),
+        part = [0, 1, 2, 3].map((e) => Math.round(((four[e]?.[1] ?? 0) / all) * 255));
+      part[0] += 255 - part.reduce((n, c) => n + c, 0);
+      more.pos.push(...P);
+      more.normal.push(sin / a / l, 0, cos / b / l, 0);
+      more.tangent.push(cos, 0, -sin, 1);
+      more.uv.push(S.uv[trunk[0] * 2], S.uv[trunk[0] * 2 + 1]);
+      more.bones.push(...[0, 1, 2, 3].map((e) => four[e]?.[0] ?? 0));
+      more.shares.push(...part);
+      more.inside.push(0.05, 0);
+      if (j && Math.abs(Math.cos(turn + Math.PI / round)) < 0.72) {
+        // only the sides
+        const [c, d] = [from + (j - 1) * round, from + j * round],
+          w = (q + 1) % round;
+        more.index.push(c + q, c + w, d + q, d + q, c + w, d + w);
+      }
+    }
+  }
+  append(S, more);
 }
 /** all of it at once */
 export function swimwear(A, mask) {
