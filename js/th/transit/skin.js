@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mat, G } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
+import { soil } from '../../land/soil.js';
 import { K, LIVERIES } from './kinds.js';
 import { rgb } from './shape.js';
 import { TIE } from './way.js';
@@ -15,6 +16,8 @@ export const shared = {
   uLamp: v(Array.from({ length: 12 }, () => new THREE.Vector4())), // see lamps.js
   uLamps: v(0),
   tText: v(null), // names, numbers and boards (text.js)
+  tSoil: soil.tSoil, // the photographed grounds, and the colour of the earth hereabouts
+  uEarth: soil.uEarth,
 };
 const HEAD = `
 attribute vec4 aC, aK;
@@ -127,6 +130,23 @@ varying vec2 vS;
 varying vec4 vC;
 flat varying vec4 vK, vI;
 uniform sampler2D tText;
+precision highp sampler2DArray;
+uniform sampler2DArray tSoil;
+uniform vec3 uEarth;
+// One of the photographed grounds (js/shade/land-soil.js), l: which, q: metres, m: how many of them it covers, rise: how deep it is, in metres.
+// Colour around 1, in w its height; N is bent. Laid twice in two sizes and turned, or it would repeat along a line one looks down
+vec4 ground(float l, vec2 q, float m, float rise, float which, inout vec3 N) {
+  if (textureSize(tSoil, 0).x < 9) return vec4(1., 1., 1., .5);  // not there yet
+  vec2 a = q / m, b = vec2(q.x * .8 - q.y * .6, q.x * .6 + q.y * .8) / (m * 1.31) + .37, u = which > .5 ? b : a;
+  vec2 gx = dFdx(a), gy = dFdy(a);
+  if (which > .5) { gx = dFdx(b); gy = dFdy(b); }
+  vec4 c = textureGrad(tSoil, vec3(u, l), gx, gy);
+  float o = max(1. / 512., max(length(gx), length(gy))), hx = textureGrad(tSoil, vec3(u + vec2(o, 0.), l), gx, gy).a - c.a, hy = textureGrad(tSoil, vec3(u + vec2(0., o), l), gx, gy).a - c.a;
+  vec2 k = vec2(hx, hy) * rise / (o * m);
+  if (which > .5) k = vec2(k.x * .8 + k.y * .6, -k.x * .6 + k.y * .8);
+  N = normalize(N - vec3(k.x, 0., k.y) * clamp(N.y, 0., 1.));
+  return vec4(pow(c.rgb, vec3(2.2)) * 5., c.a);
+}
 // a bar of width w around x = 0, one pixel p wide
 // the light of the nearest lamps of stations and piers (lamps.js): xyz where, w how strong, white ones negative
 uniform vec4 uLamp[LAMPS];
@@ -322,21 +342,18 @@ void main() {
   } else if (k == ${K.blade} || k == ${K.rotor} || k == ${K.prop}) {
     ro = .45;
   } else if (k == ${K.ballast} || k == ${K.ties}) {
-    // broken stone: a warped grid of pebbles, each its own grey; brown with rust and oil between the rails. s along the line, t across
-    vec4 w = texture2D(tNoise, vP.xz * .43);
-    vec2 p = vP.xz / .062 + (w.rg - .5) * 7., c = fract(p) - .5;
-    float r = h21(floor(p)), in1 = clamp(1.25 - length(fwidth(vP.xz)) * 14., 0., 1.);
-    float gap = smoothstep(.30, .55, length(c) + .12 * r);
-    a *= mix(.80, (.55 + .75 * r) * (1. - .75 * gap), in1) * (.75 + .5 * texture2D(tNoise, vP.xz * .021).r);
-    N = normalize(N + vec3(c.x, 0., c.y) * 1.3 * in1);
-    float weed = smoothstep(.66, .78, texture2D(tNoise, vP.xz * .057 + .4).g + .1 * w.b);
-    a = mix(a, vec3(.10, .12, .035) * (.7 + .6 * r), weed * .7);
+    // broken stone from a photograph, brown with rust and oil between the rails; weeds in its gaps. s along the line, t across
+    vec4 w = texture2D(tNoise, vP.xz * .057 + .4), w2 = texture2D(tNoise, vP.xz * .41);
+    vec4 c = ground(15., vL.xz, 1.15, .045, step(.5, w.b + .3 * (w2.r - .5)), N);
+    a *= vec3(.90, .93, 1.) * c.rgb * (.46 + .42 * texture2D(tNoise, vP.xz * .021).r) * mix(1., smoothstep(.05, .55, c.a) * .75 + .45, fine);
+    float weed = smoothstep(.05, .50, smoothstep(.64, .86, w.g + .14 * w2.b) - c.a * .6);
+    a = mix(a, vec3(.070, .088, .026) * (.6 + .8 * w2.g) * (.6 + .8 * c.a), weed * .75);
     ro = .93;
     if (k == ${K.ties}) {
       // sleepers seen from further off; near ones are solid and lie over these
       float q = s / ${TIE.toFixed(2)}, f = fw.x / ${TIE.toFixed(2)};
       float on_ = pulse(q + .19, 0., .38, f) * bar(t, 2., fw.y);
-      a = mix(a, vec3(.36, .33, .28) * (.8 + .3 * h11(floor(q + .19))), on_);
+      a = mix(a, vec3(.25, .225, .19) * (.8 + .3 * h11(floor(q + .19))), on_);
       a = mix(a, vec3(.13, .085, .055), .55 * bar(abs(t) - .535, .5, .12) + .25 * bar(t, .5, .2));
     }
   } else if (k == ${K.rail}) {
@@ -347,10 +364,14 @@ void main() {
       a = mix(a, vec3(.12, .075, .045), max(bar(t, .22, .1), bar(t - 1., .22, .1)));
     } else ro = .85;
   } else if (k == ${K.earth}) {
-    // bank of laterite with grass on it, thinning out towards the ballast
+    // earth of the country with grass on it, thinning out towards the ballast; broken stone that has rolled down
     vec4 w = texture2D(tNoise, vP.xz * .061), w2 = texture2D(tNoise, vP.xz * .41 + .2);
-    float grass = smoothstep(.36, .62, w.g + .22 * w2.r + .09 * (abs(t) - 3.4));
-    a = mix(vec3(.23, .135, .075) * (.75 + .5 * w2.g), mix(vec3(.085, .115, .030), vec3(.19, .19, .068), w.r) * (.6 + .8 * w2.b), grass);
+    vec3 N1 = N, N2 = N;
+    float which = step(.5, w.b);
+    vec4 c1 = ground(4., vL.xz, 1.9, .03, which, N1), c2 = ground(0., vL.xz, 1.7, .05, which, N2);
+    float grass = smoothstep(-.12, .12, w.g + .22 * w2.r + .12 * (abs(t) - 3.2) - .50 + (c2.a - c1.a) * .3);
+    a = mix(uEarth * c1.rgb, vec3(.098, .104, .034) * c2.rgb * (.65 + .6 * w2.b), grass);
+    N = normalize(mix(N1, N2, grass));
     ro = .95;
     f0 = .025;
   } else if (k == ${K.hull}) {

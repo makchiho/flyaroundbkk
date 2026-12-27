@@ -35,7 +35,7 @@ export const P = {
   moves(n, q, f) { sets.push([n, f, [[...(q.at || [0, 0, 0])]]]); return {}; },
   skin: () => {}, tick: () => {}, still: () => {}, waters: [], rows: { people: [] },
   sign: (g, l, w, h, { back = 0xf6f1e4 } = {}) => g.push().ink('plain', back).box(0, 0, 0, w, h, 0.1).pop(),
-  lamp: nothing, flood: nothing, tree: (k, x, z, h) => trees.push([x, z, h]), crowd: nothing, seat: nothing, walk: nothing, sound: nothing, point: nothing, bump: nothing,
+  lamp: nothing, flood: nothing, tree: (k, x, z, h) => trees.push([x, z, h]), crowd: nothing, seat: nothing, walk: nothing, sound: nothing, point: nothing, bump: nothing, smoke: nothing, here: nothing,
   toScene: (x, z) => [x, z],
 }; // prettier-ignore
 const trees = [];

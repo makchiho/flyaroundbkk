@@ -37,6 +37,10 @@ void main() {
     m = ${LOOSE.map((k, i) => (i < LOOSE.length - 1 ? `i == ${i} ? ${k}. : ` : k + '.')).join('')};
   }
   vS.y *= vS.y * 4.;
+  if (iB.w > 99.) {  // a slab beside a lit street: metres from its near edge to the lamps, + 100
+    float far = (iB.w - 100. + (2. - p.z) * iB.z) / 8.;
+    vS.y = .27 / (1. + far * far);
+  }
   vW = m > 31.5 && m < 43.5 ? vec2(float(t.w & 65535u), float(t.w >> 16)) / 65535. : vec2(float(s16(t.w)), float(int(t.w) >> 16)) * .001;
   vC = ink == 65535u ? iC.rgb : pow(vec3(float(ink >> 11) / 31., float((ink >> 5) & 63u) / 63., float(ink & 31u) / 31.), vec3(2.2));
   vM = vec3(m, iB.w, iC.w);

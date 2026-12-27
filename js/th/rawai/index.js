@@ -5,6 +5,7 @@ import { umbrella } from '../patong/things.js';
 import { scooter } from '../patong/grime.js';
 import { COPY } from '../kit/mats.js';
 import { any, hut, petrol, counter } from '../kata/coast.js';
+import { market, FROM, TO } from './market.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, hypot, atan2, max, min, round } = Math;
 // the waterline of the map from west to east
@@ -130,6 +131,8 @@ export function build(P) {
   for (let s = 18, i = 0; s < LONG - 70; s += 15.5, i++) things.push({ s, i, kind: ['fish', 'fish', 'fruit', 'petrol', 'fish', 'tickets', 'fish', 'food', 'hut', 'scooters'][i % 10], ...at(s, -13.5) }); // prettier-ignore
   // by the pier the road runs close to the water: nothing there
   for (let i = things.length; i--;) if (things[i].x > -92) things.splice(i, 1);
+  // where the seafood market stands
+  for (let i = things.length; i--;) if (things[i].s > FROM - 6 && things[i].s < TO + 6) things.splice(i, 1);
   const bikes = [];
   for (const q of things) if (q.kind === 'scooters' || q.kind === 'tickets') for (let i = 0; i < 9; i++) { const p = at(q.s + 3.4 + i * 0.86, -15.5); bikes.push([p.x, y(p.x, p.z) + 0.02, p.z, p.turn + 14 + 5 * any(i, q.i), 1, COATS[(i * 5 + q.i) % 7]]); } // prettier-ignore
   P.copies('scooters', { near: 70, close: 13, far: 420 }, (g) => (g.far ? g.ink('plain', COPY).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'y' }) : scooter(g, COPY)), bikes); // prettier-ignore
@@ -149,8 +152,8 @@ export function build(P) {
         yield;
       }
       // benches that look at the boats, and one boat on the sand to be painted
-      for (let s = 26 + k * 118; s < 26 + (k + 1) * 118 && s < LONG - 80; s += 23.7) { const q = at(s, -5.8); g.at(q.x, y(q.x, q.z), q.z, q.turn, 1, (g) => g.ink('concrete', 0xb8b0a2, { age: 0.6 }).both((g) => g.box(0.7, 0, 0, 0.14, 0.42, 0.44)).box(0, 0.42, 0, 1.9, 0.09, 0.5, { under: true })); } // prettier-ignore
-      const q = at(90 + k * 118, -1.5);
+      for (let s = 26 + k * 118; s < 26 + (k + 1) * 118 && s < LONG - 80; s += 23.7) { if (s > FROM - 2 && s < TO + 2) continue; const q = at(s, -5.8); g.at(q.x, y(q.x, q.z), q.z, q.turn, 1, (g) => g.ink('concrete', 0xb8b0a2, { age: 0.6 }).both((g) => g.box(0.7, 0, 0, 0.14, 0.42, 0.44)).box(0, 0.42, 0, 1.9, 0.09, 0.5, { under: true })); } // prettier-ignore
+      const q = at([90, 184, 326][k], -1.5);
       g.push().move(q.x, y(q.x, q.z) + 0.25, q.z).turn(q.turn + 74).roll(5); // prettier-ignore
       boat(g, 9, { colour: COATS[k + 2], ribbons: false });
       g.pop();
@@ -163,9 +166,11 @@ export function build(P) {
     // who sells stands behind
     if (q.kind !== 'hut') for (const e of q.kind === 'fish' ? [-2, 2] : [0]) P.crowd(q.x - 1.1 * sin(a) + e * cos(a), q.z - 1.1 * cos(a) - e * sin(a), 1, 0.2, { turn: q.turn }); // prettier-ignore
   }
-  P.seat(Array.from({ length: 11 }, (_, i) => { const s = 26 + floor(i * 1.35) * 23.7 + (i % 2 ? 0.4 : -0.4), q = at(min(s, LONG - 82), -5.8); return [q.x, y(q.x, q.z) + 0.51, q.z, q.turn]; })); // prettier-ignore
+  market(P, at);
+  P.seat(Array.from({ length: 11 }, (_, i) => { const s = 26 + floor(i * 1.35) * 23.7 + (i % 2 ? 0.4 : -0.4), q = at(min(s, LONG - 82), -5.8); return [q.x, y(q.x, q.z) + 0.51, q.z, q.turn]; }).filter(([x, , z]) => { const m = at((FROM + TO) / 2, -5.8); return hypot(x - m.x, z - m.z) > (TO - FROM) / 2 + 2; })); // prettier-ignore
   // casuarinas: tall and thin over the walk
   for (let s = 10, i = 0; s < LONG - 60; s += 9 + 5 * any(i, 31), i++) {
+    if (s > FROM - 3 && s < TO + 3) continue; // the tables and the roof of the market
     const q = at(s, i % 3 ? -6.8 - 0.8 * any(i, 32) : -17 - 2 * any(i, 33));
     if (
       q.x > -8 ||
