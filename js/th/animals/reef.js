@@ -17,7 +17,8 @@ const { hypot, floor, round, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
   SANDS = -28; // how high the sand lies round the foot of the rocks that come up out of deep water (pinnacle.js)
 const uAt = v(new THREE.Vector3()),
-  uT = v(0);
+  uT = v(0),
+  uSteep = v(0.07); // how soon the water hides them from above: on a rock in the open sea as soon as the rock they sit on
 export const stat = { corals: 0, tris: 0, calls: 0 };
 
 const NOISE = `float hh(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
@@ -49,7 +50,7 @@ vec3 shape(float k, float u, float t, float s) {
     return vec3(c * r, y, d * r * .55);
   }
   if (k < 1.5 || k > 5.5) { // boulder, brain, rubble
-    float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
+    float b = t * 2.45 - .88; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
     vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 1.45 : 1.5) + s * 9.) - .5, g = bump(e * 3.1 + s * 40.) - .5; // no wave shorter than two squares of the coarse mesh, or it folds like paper
     if (k > 5.5) { l *= 1.8; y *= .6; }
     r *= 1. + l * (k < .5 ? .62 : .3) + g * (k < .5 ? .16 : .06); y *= 1. + l * (k < .5 ? .6 : .4) + g * (k < .5 ? .14 : .05);
@@ -114,7 +115,7 @@ void main() {
 }`;
 const FS = `
 uniform vec3 uAt;
-uniform float uT;
+uniform float uT, uSteep;
 varying vec3 vP, vN, vL;
 varying float vWay, vTip;
 flat varying vec3 vK;
@@ -217,7 +218,7 @@ void main() {
   vec2 u = P.xz * .55;
   float w1 = sin(u.x * 2.1 + uT * 1.1 + 2. * sin(u.y * 1.3 + uT * .7)), w2 = sin(u.y * 2.3 - uT * .9 + 2. * sin(u.x * 1.7 - uT * .8));
   c *= .82 + .95 * pow(max(0., 1. - abs(w1 + w2) * .8), 3.) * max(N.y, 0.);
-  if (sunk(vWay, .07, c)) discard;
+  if (sunk(vWay, uSteep, c)) discard;
   gl_FragColor = vec4(c, 1.);
 }`;
 function sheet(nu, nt) {
@@ -323,14 +324,14 @@ const make = ({ P, N, T, I }, most, m) => {
 };
 export function init() {
   const k = Q.near < 2000 ? 0.45 : 1,
-    m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT }, { side: THREE.DoubleSide })),
+    m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT, uSteep }, { side: THREE.DoubleSide })),
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
     [
-      make(sheet(44, 20), Math.round(15 * k), round),
-      make(sheet(20, 8), Math.round(130 * k), round),
-      make(sheet(11, 4), Math.round(620 * k), round),
+      make(sheet(44, 16), Math.round(28 * k), round),
+      make(sheet(22, 8), Math.round(180 * k), round),
+      make(sheet(11, 4), Math.round(540 * k), round),
     ],
     [make(bush(7, 7), Math.round(24 * k), twigs), make(bush(5, 3), Math.round(280 * k), twigs)],
   ];
@@ -514,6 +515,7 @@ export function update(eye, T, sites, w, swim) {
   const [e0, n0] = toCountry(0, 0),
     turn = (v) => v % (2 * PI);
   water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
+  uSteep.value = site.wall ? 0.75 : 0.07;
   water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
   const plot = plotAt(sites, E, N, 150);
   if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);

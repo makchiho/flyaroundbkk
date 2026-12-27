@@ -627,6 +627,18 @@ for (const kind of ['dog', 'cat', 'hen']) {
   for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
+// the single ones set by hand: kinds that may be, poses that there are
+{
+  const { PETS } = await import('../../js/th/animals/sites.js');
+  for (const [kind, lon, lat, y, yaw, pose, more] of PETS) {
+    const g = guest({ ...more, kind, E: 0, N: 0, y, yaw, pose }, (x, z) => [x, -z]);
+    ok(
+      lon > 97 && lon < 106 && lat > 5 && lat < 21 && y > -3 && KIND[kind].day.some(([, p]) => p === pose),
+      kind + ' set by hand',
+    );
+    ok(g.beast.kind === kind, kind + ' has its body');
+  }
+}
 // the schools at the rocks in the open sea: never in the rock, out of the water or anywhere by a leap, and heads first
 {
   const { ring } = await import('../../js/th/animals/flocks.js'),

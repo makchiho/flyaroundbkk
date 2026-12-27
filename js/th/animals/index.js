@@ -29,6 +29,8 @@ import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { PETS } from './sites.js';
+import { geo } from '../../land/frame.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
@@ -726,7 +728,7 @@ export function update(dt, eye) {
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
   }
-  if (tick % 20 === 1) (look(eye), sites(eye));
+  if (tick % 20 === 1) (look(eye), sites(eye), keep(eye));
   meet(dt, eye);
   show.begin(E.camera);
   swarm.begin(E.camera);
@@ -813,6 +815,19 @@ export function near(x, z, r = 12) {
   return out.sort((a, b) => a.d - b.d);
 }
 const placed = new Map();
+// the single ones that belong to a spot (PETS in sites.js) are there while somebody is near and it is dry
+const pets = PETS.map(([kind, lon, lat, y, yaw, pose, more], i) => ({ kind, id: 'pet ' + i, at: geo(lon, lat), y, yaw: (yaw * PI) / 180, pose, more, g: null })); // prettier-ignore
+function keep(eye) {
+  for (const p of pets) {
+    const [x, z] = w.scene(...p.at),
+      d = hypot(x - eye.x, z - eye.z),
+      rain = c.x.rain > 0.12;
+    if (!p.g && d < 90 && !rain) {
+      p.g = put({ ...p.more, kind: p.kind, id: p.id, E: p.at[0], N: p.at[1], y: p.y, yaw: p.yaw, pose: p.pose });
+      if (p.more.chin) p.g.beast.chin = p.more.chin;
+    } else if (p.g && (d > 110 || (rain && d > 12))) (p.g.remove(), (p.g = null));
+  }
+}
 /** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
 export function put(o) {
   const g = guest(o, toCountry);

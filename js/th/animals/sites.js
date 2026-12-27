@@ -26,6 +26,12 @@ const LOW = [
   ['snapper', 50, [3, -4, -1.6], 3.2, 2.4, 0.7, 0.8, 1],
   ['sergeant', 80, [-5, 4, -1.4], 5, 3.4, 0.8, 1.1, 1],
 ];
+// Single ones that belong to a spot: kind, lon, lat, about how high the floor is, which way it looks (degrees from the east, against the clock), what
+// it does, more. When it rains they are away.
+export const PETS = [
+  ['cat', 100.588637, 7.197867, 1.95, -79, 'sit', { coat: 1, seed: 7411, chin: 0.45 }], // Songkhla: before the painted fish in the lane, and looks up at them
+  ['cat', 100.588232, 7.198217, 2.4, 100, 'sleep', { coat: 4, seed: 7433 }], // on a bench by the lake
+];
 export const SITES = [
   // forests under protection
   S('park', 101.38, 14.42, 24000, { wild: true, big: true }), // Khao Yai

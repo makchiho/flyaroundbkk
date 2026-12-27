@@ -86,6 +86,10 @@ The swallows of Si Lom, 2,400 of them, are moved by the graphics card (`CLOUD_VS
 
 **The ribbon of bats** climbs 175 m within 480 m (`CLIMB` in `flocks.js`, used by `smoke.js` too), so that it stands against the sky (`animals-bats.jpg`). Its root wanders to a cave mouth that finer ground shows elsewhere instead of jumping (`wander()` in `index.js`), and its bends run on a clock that wraps where all its sines do.
 
+**Single ones that belong to a spot** are a line in `PETS` (`sites.js`): Songkhla's cat before the painted fish (`animals-songkhla-cat.jpg`) and one asleep on the quay bench. They are away in the rain.
+
+**The two rocks:** `pinnacle.js` leans three shoulders on every large tower and a crown on those under water; from above, corals on them vanish as soon as their rock does (`uSteep` in `reef.js`); what stands further off than 13 m is paler (`deep.js`).
+
 **Rain:** hens and cats run, a dog trots; the first of a family to find a wall calls the others there (`h.shelter` in `life.js`).
 
 **Blacktip reef sharks:** five half-grown ones in the shallows of Maya Bay (`blacktip` in `sites.js`, `swimmers.js`): they turn away at 6 to 9 m, never up the beach. They live only where `sites.js` has them.
