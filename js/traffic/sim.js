@@ -204,6 +204,7 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
       wait: 0,
       clear: 40, // open road ahead, for the headlights
       block: 1e3, // room to the nearest vehicle crossing in front, in a junction
+      zip: 1e3, // to the one whose turn it is before ours where two streams become one
       ahead: 1e3, // and to the nearest one going our way, which only a long wait gets anybody past
       pass: 0, // metres to push on regardless, after waiting long enough
       W: size[1],
@@ -284,7 +285,7 @@ function route(v) {
 }
 // is there room in the street beyond the junction for one more, after those already on their way there
 const due = new Map(); // metres of road spoken for, by the lane they are heading into
-const beyond = (v) => v.path.find((n) => n.way.len >= 24);
+const beyond = (v) => v.path.find((n) => n.way.len >= 24 && !n.way.inner);
 function clear(v) {
   const n = beyond(v);
   if (!n) return true;
@@ -331,21 +332,33 @@ function sees(v, u, spare = 0.25) {
   }
   return best - 1;
 }
+const joint = new Map(); // those on ground that two roads share before they meet, by where that is
+const bound = new Map(); // those about to turn into a lane, by that lane
 function mind() {
   grid.fill(null);
+  bound.clear();
+  joint.clear();
   due.clear();
   hot.length = 0;
   const rest = beat & 2; // far off they look half as often
   for (const v of cars) {
     const w = v.lane.way,
       idle = w.far && rest;
-    if (!idle) v.block = v.ahead = 1e3;
+    if (!idle) v.block = v.ahead = v.zip = 1e3;
     const inside = w.inner || (w.sig && w.len - v.p < w.stop);
     if (inside) {
       const n = beyond(v);
       if (n) due.set(n, (due.get(n) || 0) + v.L + 2);
     }
+    if (w.len - v.p < 22 && v.path[0] && !(w.sig && w.len - v.p > w.stop - v.nose - 1 && light(w, clock) < 2)) {
+      const l = bound.get(v.path[0]);
+      l ? l.push(v) : bound.set(v.path[0], [v]);
+    }
     const near = tight(w);
+    if (near[1] > 6 && w.len - v.p < near[1] + 30) {
+      const l = joint.get(w.to);
+      l ? l.push(v) : joint.set(w.to, [v]);
+    }
     if (v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8) continue;
     if (!idle) hot.push(v);
     v.fx = Math.cos(v.an);
@@ -353,6 +366,45 @@ function mind() {
     const k = slot(Math.floor(v.x / 12), Math.floor(v.y / 12));
     v.more = grid[k]; // vehicles of one square hang together in a chain
     grid[k] = v;
+  }
+  // where two roads lie on one another before they meet, their cars drive one behind the other as well, not side by side
+  for (const l of joint.values()) {
+    if (l.length < 2) continue;
+    l.sort((a, b) => a.lane.way.len - a.p - (b.lane.way.len - b.p) || a.sd - b.sd);
+    for (let i = 1; i < l.length; i++) {
+      const v = l[i],
+        c = Math.cos(v.an),
+        q = Math.sin(v.an);
+      for (let k = i - 1; k >= 0 && k > i - 9; k--) {
+        const u = l[k];
+        if (u.lane.way === v.lane.way) continue;
+        const dx = u.x - v.x,
+          dy = u.y - v.y;
+        if (dx * c + dy * q > 16 + u.L || Math.cos(u.an - v.an) < 0.7) continue;
+        // (a metre more than they need: they have to sort themselves before they touch)
+        if (Math.abs(dy * c - dx * q) > (v.W + u.W) / 2 + (v.lane.moto || u.lane.moto ? 0.1 : 0.9)) continue;
+        if (Math.abs((u.h || 0) - (v.h || 0)) > 2.5) continue;
+        v.zip = Math.min(v.zip, Math.max(0.05, dx * c + dy * q - (u.L - u.nose) - v.nose));
+        break;
+      }
+    }
+  }
+  // two from different lanes into the same one go in one after the other, whoever is nearer first
+  for (const l of bound.values()) {
+    if (l.length < 2) continue;
+    l.sort((a, b) => a.lane.way.len - a.p - (b.lane.way.len - b.p) || a.sd - b.sd);
+    for (let i = 1; i < l.length; i++) {
+      const v = l[i],
+        rest = v.lane.way.len - v.p;
+      for (let k = i - 1; k >= 0; k--) {
+        const u = l[k];
+        if (u.lane === v.lane) break; // it follows that one anyway
+        if (Math.abs((u.h || 0) - (v.h || 0)) > 2.5) continue;
+        const g = rest - (u.lane.way.len - u.p) - (u.L - u.nose) - v.nose;
+        if (g > -u.L * 0.6 || u.v > 1) v.zip = Math.min(v.zip, Math.max(0.05, g));
+        break;
+      }
+    }
   }
   for (const v of hot) {
     const x = v.x + v.fx * 3,
@@ -640,6 +692,11 @@ export function step(dt) {
         // somebody merging into our lane, or across the way
         if (v.ahead < gap && !(v.push > 0)) {
           gap = v.ahead;
+          lv = Math.min(lv, v.v * 0.5);
+        }
+        // the turn of another one at a zip: no pushing in there, there is always one whose turn it is
+        if (v.zip < gap && v.wait < 14) {
+          gap = v.zip;
           lv = Math.min(lv, v.v * 0.5);
         }
         if (v.block < gap && v.pass <= 0) {
