@@ -123,7 +123,7 @@ export const KINDS = {
     steep: 0.85,
     reach: 1.8,
     limbs: 6,
-    root: { n: 6, high: 1.5, wide: 1.35, sharp: 60, run: 3, flute: 0.18, cone: 0.1 },
+    root: { n: 6, high: 1.5, wide: 1.35, sharp: 60, run: 1.5, flute: 0.18, cone: 0.1 },
     bark: BARK.smooth,
     leaf: { ...FIG, size: [0.6, 1.5, 2.1], count: [5200, 1700, 560], flat: 0.55, loose: 0.7 },
   }),
