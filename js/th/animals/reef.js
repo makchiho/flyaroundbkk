@@ -324,10 +324,10 @@ export function init() {
   herds = [
     [
       make(sheet(44, 20), Math.round(15 * k), round),
-      make(sheet(20, 8), Math.round(170 * k), round),
+      make(sheet(20, 8), Math.round(130 * k), round),
       make(sheet(11, 4), Math.round(620 * k), round),
     ],
-    [make(bush(7, 7), Math.round(40 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
+    [make(bush(7, 7), Math.round(24 * k), twigs), make(bush(5, 3), Math.round(280 * k), twigs)],
   ];
 }
 // ---- what grows where ----

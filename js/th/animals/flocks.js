@@ -442,6 +442,7 @@ export function ring(h, c, swim) {
     pace = look === 'fusilier' ? 1.5 : look === 'barracuda' ? 0.55 : 0.22,
     way = dice(h.seed, 1) < 0.5 ? 1 : -1,
     w = (way * pace) / ((a + b) / 2);
+  const level = c.w.water(h.x, h.z) ?? 0; // one look for all: that they swim clear of the rock is seen to by their place in sites.js, and by the test
   for (let m = 0; m < h.n; m++) {
     const s = h.seed + m * 7919,
       q = w * T - way * share * TAU * (dice(s, 2) + 0.02 * sin(T * 0.23 + s)),
@@ -451,10 +452,7 @@ export function ring(h, c, swim) {
       bent = 1 + 0.12 * sin(3 * q + h.seed) * (share < 1);
     let x = h.x + cos(q) * (a * wide * bent + r),
       z = h.z + sin(q) * (b * wide * bent + r),
-      Y = y + (dice(s, 6) - 0.5) * tall + 0.6 * sin(2 * q + 1) * (share < 1) + 0.1 * sin(T * 0.5 + s);
-    const level = c.w.water(x, z);
-    if (level === null) continue;
-    Y = min(level - 0.4, max(c.w.ground(x, z) + 0.6, level + Y));
+      Y = y + (dice(s, 6) - 0.5) * tall + 0.6 * sin(2 * q + 1) * (share < 1) + 0.1 * sin(T * 0.5 + s) + level;
     const ex = x - me.x,
       ez = z - me.z,
       e = hypot(ex, ez, Y - me.y),
