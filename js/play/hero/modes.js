@@ -184,25 +184,31 @@ const air = (m, p) => {
 
 const swim = (m, p, S) => {
   const deep = S.mode === 'dive',
-    v3 = hypot(m.sp, deep ? m.v[1] : 0),
+    // (the body rises by itself without a key: that is drifting, not swimming up)
+    vy = deep ? Math.sign(m.v[1]) * max(0, Math.abs(m.v[1]) - 0.4) : 0,
+    v3 = hypot(m.sp, vy),
     go = (m.flat = (m.flat ?? 0) + (ss(0.15, 0.7, v3) - (m.flat ?? 0)) * ease(3, m.dt)),
     W = m.W,
     beat = mix(0.85, 1.05, go) * (1 + 0.35 * ss(1.2, 2.2, v3));
   m.stroke = ((m.stroke ?? 0) + m.dt * beat * 0.62) % 1;
   m.free = true;
+  // under water nobody treads water: at rest one hangs there nearly level, legs long, the hips a little lower than the shoulders
+  m.drift = (m.drift ?? 0) + ((deep ? 1 : 0) - (m.drift ?? 0)) * ease(2, m.dt);
   const u = m.stroke, // 0 glide, .25 pull, .5 hands at the chest, .7 kick and reach
     pull = ss(0.12, 0.42, u) * ss(0.72, 0.52, u),
     reach = 1 - ss(0.12, 0.4, u) + ss(0.55, 0.78, u),
     draw = ss(0.35, 0.6, u) * ss(0.78, 0.66, u), // heels drawn up
     kick = ss(0.62, 0.74, u) * ss(0.92, 0.8, u),
-    climb = deep ? atan2(-m.v[1], max(m.sp, 0.05)) : 0,
+    climb = deep ? atan2(-vy, max(m.sp, 0.3)) : 0,
+    rest = (1 - go) * m.drift,
+    lie = go + rest,
     // on the surface the shoulders come up to breathe with every stroke
-    tilt = go * (deep ? PI / 2 + clamp(climb, -1.3, 1.3) - 0.1 : 1.36 - 0.22 * pull);
+    tilt = go * (deep ? PI / 2 + clamp(climb, -1.3, 1.3) - 0.1 : 1.36 - 0.22 * pull) + rest * (1.32 + 0.05 * sin(m.time * 0.9));
   const surface = S.water ?? W.y + 0.25,
-    hips = deep ? W.y + 0.35 : surface - mix(0.58, 0.17 - 0.03 * pull, go) * W.k + 0.025 * sin(m.time * 1.7);
-  p.at = [0, (hips - W.y) / W.k - m.rest[0][1], -0.35 * go];
+    hips = deep ? W.y + 0.35 : surface - mix(0.49, 0.17 - 0.03 * pull, go) * W.k + 0.025 * sin(m.time * 1.7);
+  p.at = [0, (hips - W.y) / W.k - m.rest[0][1], -0.35 * lie];
   set(p, 'hips', euler(tilt, 0, -m.lean[1] * 0.8 + 0.04 * sin(m.time * 1.3)));
-  back(p, -0.16 * go - 0.22 * pull * go + 0.05 * (1 - go), 0.05 * sin(m.time * 1.1) * (1 - go), 0);
+  back(p, -0.16 * go - 0.22 * pull * go + 0.05 * (1 - lie) - 0.12 * rest, 0.05 * sin(m.time * 1.1) * (1 - go), 0);
   m.level = 1;
   const t = m.time * 2.6;
   for (const s of SIDES) {
@@ -220,7 +226,9 @@ const swim = (m, p, S) => {
       ];
     // treading water: hands sweep to and fro, legs turn like a beater
     const tread = [0.42 + 0.13 * sin(t + 0.4), 1.17 + 0.03 * cos(t), 0.3 + 0.05 * cos(t)],
-      x = to.map((k, i) => mix(tread[i], k, go));
+      slow = m.time * 1.5 + q * 0.5,
+      scull = [0.37 + 0.05 * sin(slow), 1.02 + 0.05 * cos(slow), 0.17 + 0.03 * sin(slow + 1)],
+      x = to.map((k, i) => mix(mix(tread[i], scull[i], m.drift), k, go));
     m.c.reach(p, s, place(...x), { pole: dirr(1, mix(-0.4, 0.2, go), mix(-0.6, 0.5, go)), palm: dirr(mix(0.15 * cos(t), 0.5, go), mix(-1, -0.7, go * out), mix(0.1, 0.35, go)), along: dirr(mix(0.7, 0.05, reach * go), go, mix(0.7, 0.1, go)) }); // prettier-ignore
     grip(p, s, 0.06, { oppose: 0.1 });
     // frog legs, or the beater
@@ -232,12 +240,12 @@ const swim = (m, p, S) => {
         mix(0.2 + 0.09 * cos(c), 0.08 + 0.2 * draw + 0.24 * kick, go),
         mix(0.44 + 0.07 * sin(c), 0.09 + 0.42 * draw + 0.12 * kick, go),
         mix(0.08 + 0.13 * sin(c), -0.04 - 0.02 * draw + 0.02 * sin(t * 1.5 + q) * (1 - draw), go),
-      ], // prettier-ignore
+      ].map((k, i) => mix(k, [0.1, 0.12, -0.05 + 0.07 * sin(m.time * 1.4 + (q > 0 ? 0 : PI))][i], rest)), // prettier-ignore
       o = turn_(H.r, [F[0] * q - hr[0], F[1] - hr[1], F[2] - hr[2]]);
     void r;
     m.c.step(p, s, [H.p[0] + o[0], H.p[1] + o[1], H.p[2] + o[2]], {
       pole: turn_(H.r, [mix(0.5, 0.9, max(draw, kick)) * (q > 0 ? 1 : 1), 0.1, mix(1, 0.7, draw)]).map((k, i) => (i ? k : k)),
-      foot: qmul(H.r, spin(X, mix(0.3, mix(1.1, -0.1, max(draw, kick)), go))),
+      foot: qmul(H.r, spin(X, mix(0.3, mix(1.1, -0.1, max(draw, kick) * (1 - rest)), lie))),
     });
   }
 };
