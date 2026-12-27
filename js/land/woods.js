@@ -94,7 +94,8 @@ export async function woods({ a, b, thin = 1, bare = false }) {
   const south = smooth(-160000, -280000, N0),
     isan = smooth(110000, 190000, E0 - 0.15 * N0),
     north = smooth(60000, 200000, N0),
-    dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0));
+    dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0)),
+    sweet = smooth(30000, 12000, Math.hypot(E0 - -64666, N0 - -77150)); // round Phetchaburi, whose palm sugar the whole country knows
   const put = (E, N, h, kind, wide, seed, mark = 0) => {
     if (bare && kind === s.teak && (seed * 7) % 1 < 0.85) kind = s.teak2;
     const x = E - E0,
@@ -286,7 +287,7 @@ export async function woods({ a, b, thin = 1, bare = false }) {
           put(E, N, 7 + 7 * q, kind === s.banyan && about(E, N, 13, VERGE) ? s.fig : kind, 1.05, r2);
         }
         // sugar palms, in loose companies: on every plain between Phetchaburi and the Mekong, hardly any in the far south and the north
-        else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry)
+        else if (r < few + (0.002 + 0.012 * smooth(0.0, 0.5, noise(E / 800, N / 800, 115))) * dry * (1 + 2.5 * sweet))
           put(E, N, 11 + 8 * q, s.sugar, 0.9 + 0.3 * r2, hash(i, j, 111));
         else if (r > 0.72 && noise(E / 1300, N / 1300, 112) > 0.05) {
           const f = field(E, N);

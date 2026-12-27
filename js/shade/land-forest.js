@@ -105,7 +105,12 @@ void main() {
   }
   else if (kind == 13.) { dens = .55; tall = 4. + 3. * r1.y; }
   else if (kind == 0.) { dens = .05; tall = 6. + 5. * r1.y; }
-  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')}; }
+  else if (kind == 4. || kind == 5.) { dens = .02 * gap / 10.; tall = 8. + 5. * r1.y; sl = r2.y < .5 ? ${K('rain')} : ${K('tamarind')};
+    // sugar palms, as in js/land/woods.js
+    float sweet = 1. - smoothstep(12000., 30000., length(place - vec2(-64666., -77150.))), dryer = max(isan, .7 * smoothstep(-330000., -200000., place.y) * smoothstep(260000., 120000., place.y));
+    dens *= 1. + 1.5 * sweet;
+    if (fract(r2.y * 17.) < max(.55 * dryer, .8 * sweet)) { sl = ${K('sugar')}; tall = 11. + 8. * r1.y; }
+  }
   if (kind == 1. || kind == 13.) {
     // what clings to a wall is small
     float e = 9., rise = length(vec2(landH(spot + vec2(e, 0.)), landH(spot + vec2(0., e))) - ground.x) / e;
