@@ -36,10 +36,12 @@ export function build(P) {
     // inside: the image at the end of the red columns, two smaller ones before it
     g.at(0, 1.5, H.walls.z0 + 3.2, 0, 1, (g) => {
       if (g.fine) g.ink('stencil', 0x7a1610, { age: 0.1, glow: 0.7 }).quad([-7, 0, -2.75], [7, 0, -2.75], [7, 6.2, -2.75], [-7, 6.2, -2.75]); // prettier-ignore
-      altar(g, 8.4, 4.3, { manner: 'lanna' });
     });
     if (g.fine) for (const z of [-4, 1.5, 7]) g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 1.5, z, 5.2, 0.02, 5, {}); // prettier-ignore
   });
+  P.part('altar of the great hall', { near: 60, close: 4 }, (g) =>
+    g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna' })),
+  );
   P.lamp(0, 6, -13, 1, 0xffc070, { spark: false });
   for (const z of [-6, 2, 10]) for (const x of [-3.6, 3.6]) P.lamp(x, 5.4, z, 0.4, 0xffc890, { spark: false });
   P.lamp(0, 5, 20, 0.6, 0xffc890, { spark: false });
@@ -50,9 +52,9 @@ export function build(P) {
     const o = { w: 10.2, l: 29.6, floor: 1.1, wall: 4.3, bays: 9, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 2.6, altar: false, walls: ['wash', 0xf4eee0, { age: 0.35, glow: 0.7 }], columns: { r: 0.27, mat: 'stucco', colour: 0xd8b060 }, windows: { w: 1.1, h: 1.9, y: 1.0 }, brow: 1 }; // prettier-ignore
     vihara(g, { ...o, roof: { h: 6.6, front: 2, back: 2, field: 0x7c4a38, board: 'gold', ground: 0x5a2014, gable: 'gable', head: 3.9, age: 0.5, chofaHeight: 1.9 } }); // prettier-ignore
     yield;
-    g.at(0, 1.1, 0, 0, 1, (g) => shrine(g, 7.2));
     g.pop();
   });
+  P.part('shrine in the ubosot', { near: 45, close: 3 }, (g) => g.at(0.2, 1.1, -39.6, 90, 1, (g) => shrine(g, 7.2)));
   P.lamp(0.2, 3.4, -39.6, 0.7, 0xffb860, { spark: false });
   P.part('boundary stones', { near: 90 }, (g) => g.each([[18.6, -39.6], [18.6, -46.6], [0, -46.9], [-18.2, -46.4], [-18.2, -39.6], [-18.2, -32.6], [0, -32], [18.6, -32.4]].map(([x, z]) => [x, 0, z, 0, 1]), (g) => sema(g, 1.0, { mat: 'wash', o: { age: 0.45 } }))); // prettier-ignore
 

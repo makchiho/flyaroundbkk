@@ -9,7 +9,7 @@ The job: light and weather that make people stop and take a picture, anywhere in
 - `js/sky/stars.js`, `stars-data.js` (made by tools/stars.py): 4543 real stars, how many show depends on town light and moon.
 - `js/sky/mist.js`: fog in valleys, cloud on hills, rags of steam: a quarter-size march over a 72 km map of valley floors made from `land.at`.
 - `js/sky/drift.js`: falling leaves, blossom, ash, fireflies round the eye, one draw call.
-- `js/shade/sky.js`: SKY_FS (the painted sky, with a WIN variant that Direct3D can compile), SHAFT_FS (light in the haze), FOG_FS (haze, rain shafts of far storms, rainbow, heat shimmer, steam, moon, sun).
+- `js/shade/sky.js`: SKY_FS (the painted sky, with a WIN variant that Direct3D can compile), FAR_FS (the far storm towers, drawn first into a strip of their own and laid in by SKY_FS; a program apart so that both compile quickly), SHAFT_FS (light in the haze), FOG_FS (haze, rain shafts of far storms, rainbow, heat shimmer, steam, moon, sun).
 - `js/shade/wind.js`: one wind for all. `WIND_GLSL` gives `windAt(vec2 xz)` in metres a second; `uWind`, `uGust` are in every material made with `mat()`. In JavaScript `windAt(x, z)`. Trees use it already; nobody else does yet.
 - `js/shade/rain.js`: rain round the eye, splashes, drips from roof edges, bolts, wet ground; `shelter(matrix, middle, half)` keeps a cabin dry.
 - `js/mod/weather.js`: `set(kind, seconds)` with clear, haze, rain, storm, mist, smoke by hand, or `'live'`; `now`; `force` (fields that win, for stories and tests); `word()` for labels; lightning by the shared clock, thunder at distance / 343 s.
@@ -17,16 +17,22 @@ The job: light and weather that make people stop and take a picture, anywhere in
 - `js/ui.js`: leaving the map or the bird switches to `followClock()` and `'live'`, unless the visitor has set hour or weather by hand. The button "As it is" is in index.html and in the menu of the game.
 - Tests: `tools/test/sky.mjs` (almanac, climate, storms), `tools/test/firstlight.mjs` (no number in the light may be not a number, at four places, four dates, all weathers).
 
+**A first visit** (`js/sky/welcome.js`, asked by `js/ui.js`): the opening flight is always fair; a first visit stays fair for ten minutes and
+passes over within five into the shared weather. It begins at 16:30 and the clock runs on from there; "Now" gives the real hour. A mission's
+own weather and clock win, a room with friends ends it at once, "As it is" too. Kept on the device: `flyaround.first`, when it began. Pictures
+made with `?still` are not touched. The clearing itself is `clearUp()` in `js/sky/climate.js`. Test: `tools/test/welcome.mjs`.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).
 - `tools/dev/sky/glsl.mjs` (5 s): do the shaders compile. For Windows: `glsl.mjs '' win`, then `windows.sh SKY_FS` (the compiler itself comes from tools/windows-shaders/run.sh, run that once). The shader of before for comparison: `git show main:js/shade/sky.js`.
-- Pictures in docs/thailand/shots: `sky-browser.jpg` (test page in the browser), `sky-noon.jpg`, `sky-round6.jpg`, `sky-round7.jpg` (simulator, the last is the state of this branch).
+- Pictures in docs/thailand/shots: `sky-golden.jpg` (the game itself, Bangkok from over the river, 18.1), `sky-storm-town.jpg` (country.html, a storm set by hand 12 km east of Chiang Mai, 17.6, rain over the town itself held at 0), `sky-lightning.jpg` (country.html, off Patong, a stroke set by hand 3.3 km away, depth of field off), `sky-browser.jpg` (test page in the browser), `sky-noon.jpg`, `sky-round6.jpg`, `sky-round7.jpg` (simulator, the last is the state of this branch).
 - Dates worth a look: Milky Way 14 July 22:30 facing south; mist 26 December 7:00 from Doi Pui (98.895, 18.83); smoke 20 March; Andaman monsoon September; Samui's rain November; storms in Isan May, afternoon; full moon 2 March 2026.
 
 ## What has really been seen
 In the browser, whole city: noon, 17.7, 18.45, 19.2 dry, rain at 18.7 and at 14; Yaowarat on foot at 18.8 in rain, with drips under the awnings. Against `main`: noon alike, dusk, night and rain better.
 In the browser, country.html: Doi Pui at sunrise over the sea of mist and at sunset in cloud, Doi Suthep's cloud from Chiang Mai at 9.5, 18.0 and 18.2, storms with anvils over Korat and Thung Kula in the last sun.
+Also in the browser: Bangkok at 17.7, 17.9 from high up and 19.5 beside `main`: every third of each picture within 3 % of its brightness. A storm arriving over Chiang Mai in six steps (simulator) and close by (browser), Patong in a storm at night, lightning over the sea off Patong at 17, 4, 3 and 2 km.
 In the simulator: noon at five places, full moon, storms by day, at sunset and lit from the side, cloud deck lit from below, live rainbow, sea of mist, sun in valley mist, afterglow, smoke, Phuket, cloud on Doi Suthep from the plain.
 
 ## Cost
@@ -40,24 +46,36 @@ Milliseconds a pass with the software renderer (800 x 450, every pass waited for
 | painting the sky once, rain | 2363 to 2501 | 2442 to 2510 |
 
 So: dry the same as before within 3 %, in rain about 9 % more (drips and splashes), and the painted sky a third dearer on a clear day; that is spread over 60 to 150 frames, so no single frame feels it. Out in the country the mist adds about 6 % of a frame when there is any (31 for the march, 34 to 39 for laying it on), nothing otherwise. Phones march 28 steps instead of 44 and get 1800 drips instead of 6500.
+After that table was made the far towers moved to a pass of their own. Painting a sky full of storms once (test page): 10550 and 11641 before, 6943 + 5031 after, so up to a tenth dearer; under a closed deck the pass is left out.
 The city was measured before the last changes to mist and lens, which touch neither the scene nor the rain; the mist after them.
 
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
-2. Compile time of SKY_FS on Windows is 2.4 to 2.7 s of the 3 s allowed (FOG_FS 1.3, mist .3); a busy machine shows up to 4, so time two versions in turns. Cumulus takes about .7 of it, the wet deck .5, the Milky Way .1 to .2. Measure after every change to the clouds (`windows.sh SKY_FS`, quiet machine).
+2. Compile time on Windows, fastest of four: SKY_FS 1.3 s (it was 2.6), FAR_FS .7, FOG_FS 1.3, mist .3, of 3 s allowed each. The simulated numbers jump by half when the machine is busy: always take the fastest of several and compare two versions in turns.
 3. Cloud on hills is quarter size and a little soft close by; driving up into it and out above it has only been seen in the simulator.
 4. Kerb streams are not built. Puddles fill and dry. Wind does not yet move grass, cloth, flags, smoke and water: their owners have to use `windAt`.
 5. From July to September the high veil of the monsoon lies over the anvils and flattens storms seen with the sun behind you; in April and May they stand clear.
 6. The live weather is relit whenever any field moves by .02; with quick wind near storms that may repaint the sky more often than needed.
 7. A full-moon night in the hills is still rather dark on slopes that face away from the moon.
-8. Far storm towers at dusk (18.6) are dark shapes whose feet dissolve in the haze and can look torn off.
+8. Fireflies near Amphawa are more and brighter than before, but still sparse in a picture: ten or so in view at the height of a flash, none between two. They do not gather in trees, as they should.
+9. Far storm towers at dusk (18.6) are dark shapes whose feet dissolve in the haze and can look torn off.
 
 ## Decisions and dead ends
+
+- Pale, sharp shards on wet streets beside plants and people were not wrong mirror rays: `lawn()` in `js/shade/rain.js` asks the neighbourhood
+  for grass, and a pot plant or a shirt answered, so its outline stayed dry. Near the eye only what lies within 9 cm of the ground may answer
+  now, and people never. Left over: a small patch at the foot of some pots; a steep lawn close by may show its bare spots wet. The change to
+  the mirror rays (`hid` in TRACE_FS) made no visible difference at that spot; it stays for rays that come out behind something.
 - three.js drops the filters given to WebGL3DRenderTarget: set them on `t.texture` (done in `volume()`), or the clouds are read in blocks.
 - The light must never lean on something the first frame has not set. `setHour` runs before the eye has a place: a missing height made the first picture black. `firstlight.mjs` guards it.
 - Clouds go by seconds since midnight times a wind that changes from day to day only. When the weather goes live they jump by tens of kilometres: the painted pictures are shifted with the jump and dissolve. Without that the sky smeared into plain white: this was the "milky noon".
 - Mist: a step counted with the density at its start shows bands on slopes, and noise turns them into a weave. It is summed as the mean of both ends, with a last look at the ground, and a ray that has leapt into a cloud goes back for its edge.
 - A colour cut off in one channel is what made flat orange plates round a low sun: the sky pales from orange over gold, and the lens (post.js) lets colours pale above .8 at the same brightness.
+- The haze over the ground takes its colour from the lowest rows of the painted sky. Seen from high up the feet of far towers stood there and were smeared over the ground as a grey box: `feet` in SKY_FS takes them out. The other grey box, a flat dark core in a storm before a low sun, is gone by letting light count less deep there.
+- Dark specks at the horizon in haze were not houses: they were the lamps of the city (points.js), drawn by day with their cover but hardly any light. The cover now goes with the darkness.
+- Bangkok keeps its own look: the eye that closes in neon and the paling of burnt colours are off in its frame (`home()` in lens.js).
+- A stroke of lightning has 700 pieces. The channel is laid first and the branches after it, or it ends in the air. Its width and halo follow the exposure and the distance.
+- country.html focuses at 60 m: far lamps, stars and bolts open into discs there. Set `dof` of the lens to 0 to judge them.
 - Lightning, storms and clouds never use Math.random() in live weather. An hour or weather set by hand stays with that player.
 - The lamp map's alpha is height above the sea / 32. `uGrade` of `frames` is `uHere.y`.
 - Rain on windscreens is drawn by `drive` from uWet and uRain; `lensDrops` is free for a helmet visor.
@@ -70,10 +88,10 @@ The city was measured before the last changes to mist and lens, which touch neit
 
 ## The next steps
 1. A real graphics card and a real phone: frame time, and the first minute of a rain.
-2. A storm arriving: ten minutes of clock in pictures, from towers on the horizon to the wall, the gust, the dark, the sun behind it with a rainbow.
+2. A storm arriving in the browser over ten real minutes, with gust and wall; the steps have only been looked at one by one.
 3. Driving up from Chiang Mai into the August cloud and out above it.
-4. Fireflies along the klong at Amphawa (they show in the browser over open land, but too few of them), shimmer on Highway 2 in April.
-5. Lightning over the Gulf at night from a beach, with thunder after the right delay.
+4. Fireflies gathered in the trees along the klong at Amphawa, shimmer on Highway 2 in April.
+5. The sound of it: thunder after the right delay has not been listened to.
 6. Kerb streams with the owner of the roads; wet leaves.
 7. Wind for grass, flags, cloth, smoke and water with their owners.
 8. Stars mirrored in a paddy; sky lanterns in the wind in November.

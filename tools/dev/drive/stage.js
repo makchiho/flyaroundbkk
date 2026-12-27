@@ -155,7 +155,7 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
     let past = 0; // to the right: room given to what stands at the side
     for (const b of play.vehicles.solids(me.x, me.z, 40)) {
       if (b.id === state_().stand) continue;
-      if (b.ride?.from === 'parked') {
+      if (b.ride?.from === 'parked' || b.ride?.from === 'stand') {
         // how it lies to the way ahead, not to the nose
         const A = P(w, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z)))),
           Q = P(w, max(0, min(w.len, p + max(0, hypot(b.x - me.x, b.z - me.z))) - 1)),
@@ -163,12 +163,12 @@ window.pilot = async (seconds, kmh = 45, o = {}) => {
           side = ((b.x - A[0]) * (A[1] - Q[1]) - (-b.z - A[1]) * (A[0] - Q[0])) / l,
           front = (b.x - me.x) * c + (b.z - me.z) * s,
           room = b.hw + (bike ? 0.4 : 0.95) + 0.35 - Math.abs(side);
-        if (front > -b.hl - 1 && front < b.hl + 9 && room > 0) past = Math.abs(past) > room ? past : -Math.sign(side) * room;
+        if (front > -b.hl - 1 && front < b.hl + max(9, v * 1.8) && room > 0) past = Math.abs(past) > room ? past : -Math.sign(side) * room;
         if (room < 0.9) continue;
       }
       const u = (b.x - me.x) * c + (b.z - me.z) * s,
         q = Math.abs(-(b.x - me.x) * s + (b.z - me.z) * c);
-      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 1.5) * 0.6));
+      if (u > 1 && q < b.hw + (bike ? 0.5 : 1)) vt = min(vt, max(0, (u - b.hl - (bike ? 1 : 2.6) - 0.7) * 0.6));
     }
     swerve += (past - swerve) * 0.08;
     const e = wrap(atan2(a[0] + Math.cos(e0) * swerve - me.x, a[1] - Math.sin(e0) * swerve + me.z) - me.yaw);
@@ -218,7 +218,7 @@ window.onLane = async (id, cls = 2.5, look) => {
       }
   if (!q) return 'no lane';
   for (const s of [...play.vehicles.stands])
-    if (!s.driven && Math.hypot(s.x - q.x, s.z - q.z) < 300) play.vehicles.stands.splice(play.vehicles.stands.indexOf(s), 1); // what the last ride left on the road
+    if (!s.driven) play.vehicles.stands.splice(play.vehicles.stands.indexOf(s), 1); // what earlier rides left on the road
   play.enter('drive', { ride: id, x: q.x, z: q.z, y: q.y, yaw: q.yaw, look, again: true });
   await go(0.6);
   return [q.c, q.w, Math.round(best)];

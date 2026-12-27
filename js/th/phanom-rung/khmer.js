@@ -58,7 +58,7 @@ export function weeds(P, lines, { y = 0, seed = 5, every = 0.42 } = {}) {
 // ---- relief ----
 /** a field of heights w wide (from its middle) and h high; res: metres between its points near by and very near */
 export class Carve {
-  constructor(g, w, h, res = [0.06, 0.022]) {
+  constructor(g, w, h, res = [0.06, 0.028]) {
     this.g = g;
     this.w = w;
     this.h = h;
@@ -215,7 +215,7 @@ export class Carve {
         ]),
         k,
       );
-      this.line(m([[-0.11, 0.67, 0.035], [-0.15, 0.52, 0.028], [-0.1, 0.4, 0.024]]), k).line(m([[0.11, 0.67, 0.035], [0.16, 0.55, 0.028], [0.12, 0.68, 0.022]]), k); // prettier-ignore
+      this.line(m([[-0.11, 0.67, 0.035], [-0.15, 0.52, 0.028], [-0.1, 0.4, 0.024]]), k).line(m([[0.11, 0.67, 0.035], [0.16, 0.55, 0.028], [0.12, 0.68, 0.028]]), k); // prettier-ignore
       this.line(
         m([
           [-0.1, 0.4, 0.05],
@@ -236,7 +236,7 @@ export class Carve {
         ]),
         k,
       );
-      this.line(m([[-0.28, 0.2, 0.035], [-0.2, 0.05, 0.03], [-0.42, 0.06, 0.028]]), k * 1.2).line(m([[-0.26, 0.2, 0.034], [-0.04, 0.24, 0.028], [0.12, 0.19, 0.022]]), k * 1.2); // prettier-ignore
+      this.line(m([[-0.28, 0.2, 0.035], [-0.2, 0.05, 0.03], [-0.42, 0.06, 0.028]]), k * 1.2).line(m([[-0.26, 0.2, 0.034], [-0.04, 0.24, 0.028], [0.12, 0.19, 0.028]]), k * 1.2); // prettier-ignore
       this.dot(x - 0.42 * s, y + 0.2 * s, 0.062 * s, 0.072 * s, k * 1.2);
       this.line(
         m([
@@ -315,8 +315,21 @@ export class Carve {
       const h = H[q], N = [(at(i - 1, j) - at(i + 1, j)) / (2 * dx), (at(i, j - 1) - at(i, j + 1)) / (2 * dy), 1], round_ = (at(i - b, j) + at(i + b, j) + at(i, j - b) + at(i, j + b)) / 4; // prettier-ignore
       return (ids[q] = g.v([i * dx - w / 2, j * dy, h], N, i * dx, j * dy, undefined, max(0.25, min(1, 0.92 - (round_ - h) * 14 + h * 2)))); // prettier-ignore
     };
+    // where the ground of the relief is level, one face does for four
+    const level = (i, j) => { const h = H[j * n + i]; for (let q = 0; q < 3; q++) for (let p = 0; p < 3; p++) if (abs(H[(j + q) * n + i + p] - h) > 5e-4) return false; return true; }; // prettier-ignore
+    const done = new Uint8Array(nx * ny);
+    for (let j = 0; j + 1 < ny; j += 2)
+      for (let i = 0; i + 1 < nx; i += 2) {
+        if (!level(i, j)) continue;
+        if (keep && ![0, 1].every((q) => [0, 1].every((p) => keep((i + p + 0.5) * dx - w / 2, (j + q + 0.5) * dy)))) continue;
+        for (const q of [0, 1]) for (const p of [0, 1]) done[(j + q) * nx + i + p] = 1;
+        const a = id(i, j), c = id(i + 2, j + 2); // prettier-ignore
+        g.face(a, id(i + 2, j), c);
+        g.face(a, c, id(i, j + 2));
+      }
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
+        if (done[j * nx + i]) continue;
         if (keep && !keep((i + 0.5) * dx - w / 2, (j + 0.5) * dy)) continue;
         const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1); // prettier-ignore
         g.face(a, b, c);
@@ -438,7 +451,7 @@ export function balusters(g, s, w, h, n = 5) {
   skin(g, s, 'block');
   if (!g.fine) return g;
   const r = min(0.085, (w / n) * 0.4), P = g.close ? [[1, 0], [1, 0.08], [0.6, 0.1], [0.95, 0.15], [0.95, 0.19], [0.62, 0.22], [0.92, 0.32], [0.92, 0.38], [0.6, 0.42], [1, 0.47], [1, 0.53], [0.6, 0.58], [0.92, 0.62], [0.92, 0.68], [0.62, 0.78], [0.95, 0.81], [0.95, 0.85], [0.6, 0.9], [1, 0.92], [1, 1]] : [[1, 0], [0.7, 0.2], [1, 0.5], [0.7, 0.8], [1, 1]]; // prettier-ignore
-  for (let i = 0; i < n; i++) g.at(((i + 0.5) / n - 0.5) * w, 0, 0, 0, 1, (g) => g.round(P.map(([a, b]) => [a * r, b * h]), g.close ? 7 : 5)); // prettier-ignore
+  for (let i = 0; i < n; i++) g.at(((i + 0.5) / n - 0.5) * w, 0, 0, 0, 1, (g) => g.round(P.map(([a, b]) => [a * r, b * h]), g.close ? 6 : 5)); // prettier-ignore
   return g;
 }
 /** stone worked like timber round an opening w by h (foot at 0): two set-back bands, f wide in all */
@@ -475,14 +488,15 @@ export const CORNICE = (h, o) => [[0, 0], [0.18, 0.02], [0.2, 0.12], [0.1, 0.16]
 
 // ---- naga ----
 /** The hood of a five-headed serpent, h high, its neck standing at 0, 0, 0, looking at +z */
-export function nagaHood(g, s, h, { heads = 5, mat = 'block' } = {}) {
+export function nagaHood(g, s, h, { heads = 5, mat = 'block', scales = true } = {}) {
   skin(g, s, mat, { age: 0.55 });
   const W = (v) => (v < 0.24 ? 0.13 + 0.1 * (v / 0.24) ** 2 : v < 0.55 ? 0.23 + 0.17 * sin(((v - 0.24) / 0.31) * PI * 0.5) : 0.4 * (1 - ((v - 0.55) / 0.45) ** 1.55) ** 0.85); // prettier-ignore
+  const rich = g.close && scales && h > 0.8; // scales and pleats of a small one are finer than one sees
   if (!g.fine) return g.plate([[-0.13, 0], [0.13, 0], [0.4, 0.5], [0.36, 0.72], [0, 1], [-0.36, 0.72], [-0.4, 0.5]].map(([a, b]) => [a * h, b * h]), 0, h * 0.16); // prettier-ignore
   const back = (v) => -0.05 - 0.16 * sin(min(1, v * 1.1) * PI) * 0.6;
   // front: five necks that part from one, ribbed by scales; the leaf of the hood behind them, pleated like a fan
   const N = (heads - 1) / 2, mid = (i, v) => i * 0.165 * max(0, v - 0.16) ** 0.72 * 1.5, neck = (x, v) => { let k = 0; for (let i = -N; i <= N; i++) if (v < 0.7 - abs(i) * 0.135) k = max(k, 1 - ((x - mid(i, v)) / 0.082) ** 2); return sqrt(max(0, k)); }; // prettier-ignore
-  g.sheet((u, v) => { const w = W(v), x = (u * 2 - 1) * w, k = neck(x, v), r = g.close ? (k > 0.1 ? 0.007 * abs(sin(v * 60)) : 0.008 * abs(sin(atan2(x, v - 0.1) * 26))) : 0; return [x * h, v * h, h * (0.12 * k + 0.045 * sqrt(max(0, 1 - (u * 2 - 1) ** 2)) + back(v) + r)]; }, g.close ? 30 : 11, g.close ? 34 : 12, { ao: (u, v) => 0.5 + 0.5 * neck((u * 2 - 1) * W(v), v) }); // prettier-ignore
+  g.sheet((u, v) => { const w = W(v), x = (u * 2 - 1) * w, k = neck(x, v), r = rich ? (k > 0.1 ? 0.007 * abs(sin(v * 60)) : 0.008 * abs(sin(atan2(x, v - 0.1) * 26))) : 0; return [x * h, v * h, h * (0.12 * k + 0.045 * sqrt(max(0, 1 - (u * 2 - 1) ** 2)) + back(v) + r)]; }, rich ? 30 : g.close ? 14 : 11, rich ? 34 : g.close ? 14 : 12, { ao: (u, v) => 0.5 + 0.5 * neck((u * 2 - 1) * W(v), v) }); // prettier-ignore
   g.sheet((u, v) => [(1 - u * 2) * W(v) * h, v * h, h * (back(v) - 0.06 * sqrt(max(0, 1 - (u * 2 - 1) ** 2)))], 5, 9);
   for (let i = -N; i <= N; i++) {
     const v = 0.7 - abs(i) * 0.135, x = mid(i, v), z = h * (back(v) + 0.09); // prettier-ignore
@@ -517,7 +531,7 @@ export function nagaHood(g, s, h, { heads = 5, mat = 'block' } = {}) {
           ],
           6,
         );
-      if (g.close) (g.both((g) => g.ball(0.042, 0.055, 0.085, 0.021)), g.both((g) => g.tube([[0.05, 0.06, 0.02, 0.022], [0.075, 0.11, -0.01, 0.014], [0.05, 0.15, -0.02, 0]], 5))); // prettier-ignore
+      if (g.close) (g.both((g) => g.ball(0.042, 0.055, 0.085, 0.021)), g.both((g) => g.tube([[0.05, 0.06, 0.02, 0.028], [0.075, 0.11, -0.01, 0.014], [0.05, 0.15, -0.02, 0]], 5))); // prettier-ignore
     });
   }
   return g;
@@ -562,8 +576,8 @@ export function pediment(g, s, w, h, { scene = 'foliage', d = 0.5, heads = true,
   // the serpent that frames the picture, in two strands
   const A = [...ARCH, ...ARCH.slice(0, -1).reverse().map(([x, y]) => [-x, y])]; // prettier-ignore
   skin(g, s, 'carve');
-  for (const [k, r] of g.close ? [[1, 0.03], [1.13, 0.022], [1.22, 0.012]] : [[1.08, 0.045]]) g.tube(A.map(([x, y]) => [x * w * k, y * h * (0.92 + 0.08 * k), d * 0.84, r * w]), 5, { smooth: 2, up: [0, 0, 1], caps: false }); // prettier-ignore
-  if (heads) g.both((g) => g.at(w * 0.455, -h * 0.03, d * 0.98, 40, 1, (g) => nagaHood(g, s, h * 0.4, { mat: 'block', heads: g.close ? 5 : 3 }))); // prettier-ignore
+  for (const [k, r] of g.close ? [[1, 0.03], [1.13, 0.028], [1.22, 0.012]] : [[1.08, 0.045]]) g.tube(A.map(([x, y]) => [x * w * k, y * h * (0.92 + 0.08 * k), d * 0.84, r * w]), 5, { smooth: 2, up: [0, 0, 1], caps: false }); // prettier-ignore
+  if (heads) g.both((g) => g.at(w * 0.455, -h * 0.03, d * 0.98, 40, 1, (g) => nagaHood(g, s, h * 0.4, { mat: 'block', heads: g.close ? 5 : 3, scales: false }))); // prettier-ignore
   // the picture
   skin(g, s, 'block', { age: 0.45 });
   const W = w * 0.76, C = new Carve(g, W, h * 0.8, [0.085, 0.03]), k = 0.09 * min(1, h / 2.4); // prettier-ignore

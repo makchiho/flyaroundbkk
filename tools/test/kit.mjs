@@ -107,6 +107,16 @@ s = of('a step between posts', (g) => {
   for (const x of [-0.63, 0.63]) g.box(x, 0, 0, 0.045, 0.92, 0.25);
 });
 check(hits(s, 0, -1, 0, 1, 0.05, 0.25) && !hits(s, 0, -1, 0, 1, 0.32, 1.7), 'a step with a post beside it is a step');
+// ---- what the shader may leave out before the camera (veiled): cloth and loose things, never a part of a figure ----
+for (const pose of ['earth', 'meditation', 'standing', 'walking', 'reclining']) {
+  const g = new Shape(2);
+  F.buddha(g, 1.6, { pose, robe: 0xd98026 });
+  const own = g.n;
+  g.ink('cloth', 0xc83428).box(3, 0, 0, 1, 2, 0.02);
+  const odd = (from, to) => { let n = 0; for (let i = from; i < to; i++) n += g.E[i * 4 + 1] & 1; return n; }; // prettier-ignore
+  check(own > 0 && odd(0, own) === 0, 'no part of an image comes apart:', pose);
+  check(odd(own, g.n) === g.n - own, 'a cloth beside it does');
+}
 // ---- where it stands ----
 for (const yaw of [0, 33, 90, 270]) {
   const q = site({ lon: 99, lat: 18.8, yaw }), [e, n] = q.toCountry(12, -30), [x, z] = q.toPlace(e, n), a = (yaw * Math.PI) / 180, [E1, N1] = q.toCountry(0, -10); // prettier-ignore
@@ -128,6 +138,28 @@ for (const yaw of [0, 33, 90, 270]) {
       same &&= TEMPLE_ROOFS[i].name === templeRoof(g, r).name && TEMPLE_ROOFS[i].share[g] > 0;
     }
     check(same, 'the same roof near by and from afar in region', g);
+  }
+}
+{
+  // a piece of rock comes out of its file as it went in: every triangle in its order, places within half a step
+  const { pack, unpack, STEP } = await import('../../js/th/karst-tiles.js'), { hew } = await import('../../js/th/karst.js'), { field } = await import('../../js/th/karst-field.js'); // prettier-ignore
+  const F = field({ plan: [[-9, -7], [8, -8], [9, 8], [-8, 9]], h: 18, seed: 5 }), b = F.box; // prettier-ignore
+  for (const level of [0, 1]) {
+    const m = hew(F, [-18, b[1], -18, 18, b[4], 18], [6, 1.5][level], 6, level), q = unpack(pack(m, level), level); // prettier-ignore
+    let far = 0, turn = 0; // prettier-ignore
+    m.I.forEach((k, i) => {
+      for (let a = 0; a < 3; a++) {
+        far = Math.max(far, Math.abs(m.P[k * 3 + a] - q.P[q.I[i] * 3 + a]));
+        turn = Math.max(turn, Math.abs(m.N[k * 3 + a] - q.N[q.I[i] * 3 + a]));
+      }
+    });
+    check(
+      m.I.length > 90 && q.I.length === m.I.length && far <= STEP[level] / 2 + 1e-4 && turn < 0.005,
+      'rock from a file at level',
+      level,
+      far,
+      turn,
+    );
   }
 }
 console.log(bad ? bad + ' faults' : 'all well');

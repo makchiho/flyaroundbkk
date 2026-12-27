@@ -6,7 +6,7 @@ import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
 import { SITES } from '../../js/th/animals/sites.js';
 import { fly, stream, roost, school } from '../../js/th/animals/flocks.js';
 import { dive } from '../../js/th/animals/swimmers.js';
-import { guest } from '../../js/th/animals/guests.js';
+import { guest, puppet } from '../../js/th/animals/guests.js';
 import { grow } from '../../js/th/animals/flesh.js';
 let bad = 0,
   sums = 0;
@@ -203,6 +203,69 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   console.log('air and water:', n, 'bodies, bats and swallows', (performance.now() - t).toFixed(1), 'ms');
   ok(!nan, nan + ' without numbers');
   ok(n > 1000, 'the air is empty');
+}
+// rain begins before the player's eyes: whoever goes home trots to the wall and is there until nobody looks, and comes back the same way
+for (const kind of ['dog', 'cat', 'hen']) {
+  const h = herds.find(
+    (h) => h.id === kind && !KIND[kind].seen(10, { rain: 0.6 }, h.seed) && (h.way?.length || (plan(h, w) && h.way.length)),
+  );
+  if (!h) { ok(false, kind + ': none that goes home'); continue; } // prettier-ignore
+  const b = new Beast(h, 0), x = { rain: 0, wet: 0 }, me = { x: 0, y: 0, z: 0, v: 0, still: 0 }; // prettier-ignore
+  let wall = null, T = 900000, jump = 0; // prettier-ignore
+  const c = { dt: 1 / 30, hour: 10, x, me, cars: [], w: { ...W, refuge: (x, y, z) => (wall = [x + 7, z, PI, true]) }, say() {} };
+  const run = (s) => { for (let i = 0; i < s * 30; i++) { const o = [b.x, b.z]; T += 1 / 30; c.T = T; b.step(c, false); if (i) jump = max(jump, hypot(b.x - o[0], b.z - o[1])); } }; // prettier-ignore
+  b.near = 80;
+  run(1);
+  ((me.x = b.x), (me.z = b.z + 12), (b.near = 80));
+  run(2);
+  ok(b.here && !b.gone, kind + ' is not there in dry weather');
+  ((x.rain = 0.6), (jump = 0));
+  run(40);
+  ok(
+    !b.gone && wall && abs(b.x - wall[0]) < 0.6 && abs(b.z - wall[1]) < 2.5,
+    `${kind} in view in the rain: gone ${b.gone}, ${wall && hypot(b.x - wall[0], b.z - wall[1]).toFixed(1)} m from the wall`,
+  );
+  ok(cos(b.yaw - PI) > 0.8, `${kind} looks at the wall`);
+  ok(jump < 0.2, `${kind} jumps ${jump.toFixed(2)} m`);
+  b.near = 0;
+  run(0.1);
+  ok(b.gone, kind + ' is still there when nobody looks');
+  ((x.rain = 0), (b.near = 80));
+  run(1);
+  ok(b.gone, kind + ' comes out of nothing');
+  b.near = 0;
+  run(0.1);
+  ok(!b.gone, kind + ' does not come back');
+}
+// a pony led in a circle, walking and trotting: hooves on the ground neither slide nor lose their leg
+{
+  const p = puppet({ kind: 'pony', coat: [0x6b3f22, 0x1c1410, 0x8a6244, 0x2a1c14] }), b = p.beast, dt = 1 / 60; // prettier-ignore
+  const c = { T: 5000, dt, hour: 9, x: {}, me: { x: 5, y: 0, z: 0, v: 0, still: 0 }, cars: [], w: W, say() {} };
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js'),
+    rig = rigOf(Ks.pony, grow(Ks.pony, [2])),
+    feet = feetOf(rig);
+  let a = 0, slid = 0, down = 0, over = 0; // prettier-ignore
+  p.put(20, 0, 0, PI / 2, 1.6, dt);
+  feet.put(20, 0, 0, PI / 2, () => 0);
+  for (let i = 0; i < 1800; i++) {
+    const v = i < 900 ? 1.6 : 3;
+    a += (v * dt) / 20;
+    p.put(cos(a) * 20, 0, -sin(a) * 20, a + PI / 2, v, dt);
+    b.step(c, false);
+    const old = [...feet.at], air = [...feet.air]; // prettier-ignore
+    feet.step(dt, b.x, 0, b.z, b.yaw, b.v, b.w, () => 0, newPose().set(b.q) || newPose());
+    for (let k = 0; k < 4; k++)
+      if (air[k] < 0 && feet.air[k] < 0)
+        ((down += 1), (slid = max(slid, hypot(feet.at[k * 3] - old[k * 3], feet.at[k * 3 + 2] - old[k * 3 + 2]))));
+    for (let k = 0; k < 4; k++) over = max(over, hypot(feet.at[k * 3] - b.x, feet.at[k * 3 + 2] - b.z));
+  }
+  ok(
+    slid < 1e-9 && down > 2000 && over < 1.35,
+    `pony: slid ${slid}, ${down} steps down, feet ${over.toFixed(2)} m from the middle`,
+  );
+  ok(b.act === 'go', 'pony does not go');
+  for (let i = 0; i < 300; i++) (p.put(b.x, 0, b.z, b.yaw, 0, dt), b.step(c, false));
+  ok(b.act === 'rest', 'pony does not rest');
 }
 // a dog sent by a story: along its points, sits down there, comes along at the heel, is gone in a vehicle and back afterwards
 {

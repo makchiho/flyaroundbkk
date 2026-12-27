@@ -7,6 +7,13 @@ const SIDE = 20000,
   SOUTH = -30000;
 // a worker's addresses begin at its own file
 if (typeof document === 'undefined' && globalThis.location) files.setRoot(new URL('../../th/land/', import.meta.url).href);
+// A file that does not come is asked for again, twice: whoever took coarser heights instead would see another ground than the others
+const pause = [400, 1600];
+export const again = (get, n = 0) =>
+  get().catch((e) => {
+    if (n >= pause.length || / 404$/.test(e?.message)) throw e;
+    return new Promise((ok) => setTimeout(ok, pause[n])).then(() => again(get, n + 1));
+  });
 let real = null; // index of the files, or false
 const search = globalThis.location?.search || '',
   asked = /[?&]made\b/.test(search),
@@ -14,7 +21,7 @@ const search = globalThis.location?.search || '',
 export const index = () =>
   (real ??= asked
     ? Promise.resolve(false)
-    : files.index().then(
+    : again(files.index).then(
         (i) => ({ ...i, has: new Set(i.tiles), hasWide: new Set(i.wide) }),
         () => /[?&]real\b/.test(search) && { has: any, hasWide: any }, // files that are still being made have no index
       ));
@@ -49,7 +56,7 @@ export async function heights(A, B) {
 }
 // Whole country and squares of 80 km: { e, n, step, w (posts in a row), h }
 let whole = null;
-const farSheet = () => (whole ??= files.far().catch(() => null));
+const farSheet = () => (whole ??= again(files.far).catch(() => null));
 export async function far() {
   const i = await index();
   if (!i) return made.far();

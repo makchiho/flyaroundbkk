@@ -14,7 +14,7 @@ uniform vec4 uVeil;
 float unveiled(vec3 P) {
   vec2 l = uVeil.xz - uEye.xz, q = P.xz - uEye.xz;
   float L = length(l) + 1e-4, t = dot(q, l) / L, r = abs(q.x * l.y - q.y * l.x) / L;
-  return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : 1. - uVeil.w * (1. - smoothstep(min(L - .9, 1.7), min(L - .4, 2.3), t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.9, 1.04, r));
+  return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : 1. - uVeil.w * (1. - smoothstep(L - .9, L - .5, t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.86, 1., r / mix(1.04, .5, clamp(t / 2.6, 0., 1.))));
 }
 uniform float uClock, uCrowd, uRain, uSunny;
 #define TAU 6.2831853
@@ -375,7 +375,7 @@ attribute vec4 aV;  // first point of the rack, points to a shape, slot, side
 uniform highp sampler2D tFolk;
 uniform float uNear, uFar, uLevel, uThin;
 uniform vec3 uSunAt;
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vE;
 varying vec4 vU;   // pattern coordinates, cover, occlusion
 varying vec3 vO;   // share of the sun, crease, height above the ground
 flat varying vec3 vC, vD, vS;
@@ -524,7 +524,9 @@ void main() {
     }
   }
   vO = vec3(sun, crease, gBust);
-  p = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q) + P;
+  p = vec3(p.x * q + p.z * r, p.y, -p.x * r + p.z * q);
+  vE = p + (P - cameraPosition);  // from the eye: far from the middle of the scene a point in metres has steps coarser than a shirt is thick
+  p += P;
   vN = vec3(n.x * q + n.z * r, n.y, -n.x * r + n.z * q);
   vP = p;
   // ---- colours ----
@@ -546,12 +548,12 @@ void main() {
   else vC = vec3(.50, .48, .44);
   vK = vec4(key, iC.x, pat, flags);
   vU = vec4(uv, si == 1 && hat ? min(B.w, (1.668 - vL.y) * 60.) : B.w, ao);  // no hair where the hat sits
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
 }`);
 export const FS = WIN
   ? SLIM_FS
   : `
-varying vec3 vP, vN, vL;
+varying vec3 vP, vN, vL, vE;
 varying vec4 vU;
 varying vec3 vO;
 flat varying vec3 vC, vD, vS;
@@ -559,7 +561,7 @@ flat varying vec4 vK;
 flat varying vec3 vT;
 uniform float uFine;
 vec3 bump(vec3 N, float h) {
-  vec3 x = dFdx(vP), y = dFdy(vP), a = cross(y, N), b = cross(N, x);
+  vec3 x = dFdx(vE), y = dFdy(vE), a = cross(y, N), b = cross(N, x);
   float k = dot(x, a);
   return normalize(abs(k) * N - sign(k) * (dFdx(h) * a + dFdy(h) * b));
 }
@@ -623,7 +625,7 @@ vec3 weave(float k, vec2 u, vec3 a, vec3 b, float w, float sd) {
 }
 void main() {
   if (vT.x < 1. || vT.y < 1.) { float q = ign(); if (q >= vT.y || q < 1. - vT.x) discard; }
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = uCam - vP;
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = -vE;
   float d = length(V), key = vK.x, sd = vK.y, ao = vU.w, share = vO.x;
   V /= d;
   float nv = dot(N, V);

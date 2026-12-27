@@ -126,11 +126,12 @@ export function thin(m, off) {
   }
   // only the corners still in use
   const id = new Int32Array(n).fill(-1),
-    out = { n: 0, P: [], N: [], I: new Array(I.length) };
+    out = { n: 0, P: [], N: [], I: new Array(I.length), K: [] }; // K: which corner of the old mesh it was
   for (let k = 0; k < I.length; k++) {
     const i = I[k];
     if (id[i] < 0) {
       id[i] = out.n++;
+      out.K.push(i);
       out.P.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
       out.N.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
     }
