@@ -1,32 +1,20 @@
 // The map in squares, as pictures ready to be laid down: asks the drawing worker for those that are missing and shows what there is of
 // the coarser ones meanwhile. Shared by the small map and the large one.
+import { ask as put, drop, SMALL } from './helper.js';
 export const SIZE = 256; // pixels of the screen
-const s = Math.min(2, Math.max(1, Math.ceil((globalThis.devicePixelRatio || 1) - 0.25))),
+// a square is s * s * a quarter of a megabyte
+const s = Math.min(SMALL ? 1.5 : 2, Math.max(1, Math.ceil((globalThis.devicePixelRatio || 1) - 0.25))),
   have = new Map(), // 'level/i/j' -> { b: picture or null while it is on its way, t: when it was last used }
   asked = new Map();
-let worker = null,
-  local = null,
-  id = 0,
-  MOST = 180;
+const FEW = SMALL ? 14 : 60, // kept for the small map
+  MANY = SMALL ? 40 : 180; // and while the large one is open
+let local = null,
+  most = FEW;
 export const level = (k) => Math.max(-1, Math.min(12, Math.round(Math.log2(k)))); // the whole power of two nearest to so many metres a pixel
 const start = () => {
-  if (worker || local) return;
-  if (typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap) {
-    local = import('./ink-worker.js'); // older browsers draw it here
-    return;
-  }
-  worker = new Worker(new URL('js/play/hud/ink-worker.js', document.baseURI), { type: 'module', name: 'map' });
-  worker.onerror = (e) => console.error('map', e.message);
-  worker.onmessage = ({ data }) => {
-    const key = asked.get(data.id);
-    if (!data.more) asked.delete(data.id);
-    if (data.err) {
-      if (data.err !== 'dropped') console.warn('map', data.err);
-      if (data.err === 'dropped') (have.get(key)?.b?.close?.(), have.delete(key));
-      return;
-    }
-    if (data.b) arrived(key, data.b, data.more);
-  };
+  // older browsers draw it here
+  if (typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap)
+    local ??= import('./ink-worker.js');
 };
 function arrived(key, b, more) {
   const was = have.get(key);
@@ -34,6 +22,11 @@ function arrived(key, b, more) {
   have.set(key, { ...was, b, more, t: performance.now() });
   fresh.n++;
 }
+/** For measuring: how many pictures are kept, and their bytes */
+export const held = () => {
+  const L = [...have.values()].filter((v) => v.b);
+  return { n: L.length, bytes: L.reduce((a, v) => a + v.b.width * v.b.height * 4, 0) };
+};
 /** How many squares are still on their way */
 export const awaited = () => asked.size;
 export const fresh = { n: 0 }; // counts up whenever a square has arrived
@@ -42,10 +35,18 @@ function ask(key, z, i, j) {
   const v = { b: null, t: performance.now(), n: round };
   have.set(key, v);
   const k = 2 ** z,
-    m = { id: ++id, E: i * SIZE * k, N: (j + 1) * SIZE * k, k, size: SIZE, s };
-  if (worker) {
-    asked.set((v.id = m.id), key);
-    worker.postMessage(m);
+    m = { E: i * SIZE * k, N: (j + 1) * SIZE * k, k, size: SIZE, s };
+  if (!local) {
+    const n = put(m, (d) => {
+      if (!d.more) asked.delete(n);
+      if (d.b) arrived(key, d.b, d.more);
+      if (!d.err) return;
+      const gone = () => have.get(key) === v && (v.b?.close?.(), have.delete(key));
+      if (d.err === 'dropped') return void (have.get(key)?.b?.close?.(), have.delete(key));
+      console.warn('map', d.err);
+      setTimeout(gone, 5000); // asked for again when it is looked at again, but not with every picture
+    });
+    asked.set((v.id = n), key);
   } else
     local
       .then((L) =>
@@ -61,14 +62,17 @@ function ask(key, z, i, j) {
 let round = 0; // how many times a map has been laid
 const tidy = () => {
   // what a flight over the country has asked for and left behind is not drawn any more: it would keep the place one goes to waiting
-  if (worker)
-    for (const v of have.values()) if ((!v.b || v.more) && v.id && !v.off && round - v.n > 4) ((v.off = true), worker.postMessage({ drop: v.id })); // prettier-ignore
+  if (!local)
+    for (const v of have.values()) if ((!v.b || v.more) && v.id && !v.off && round - v.n > 4) ((v.off = true), drop(v.id)); // prettier-ignore
   // only pictures take room. What is on its way must not count, or it drives out those that are being looked at
-  const old = [...have].filter(([, v]) => v.b);
-  if (old.length <= MOST) return;
+  const all = [...have].filter(([, v]) => v.b),
+    old = all.filter(([, v]) => v.n !== round); // what lies on the screen stays, however much it is
+  if (all.length <= most) return;
   old.sort((a, b) => a[1].t - b[1].t);
-  for (const [k, v] of old.slice(0, old.length - MOST)) (v.b.close?.(), have.delete(k));
+  for (const [k, v] of old.slice(0, all.length - most)) (v.b.close?.(), have.delete(k));
 };
+/** The large map is open, or closed again: then nearly all of it is let go of */
+export const large = (on) => ((most = on ? MANY : FEW), tidy());
 /** Orders the squares of a box without laying them: where a flight is going. The box asked for last is served first */
 export function want(E0, N0, E1, N1, k) {
   const z = level(k),

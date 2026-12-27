@@ -11,6 +11,7 @@ import { hooks, later } from '../../hooks.js';
 import * as E from '../../engine.js';
 import { play } from '../../play/index.js';
 import { clock, dice } from '../../play/online/clock.js';
+import { nearby } from '../../mod/people.js';
 import * as weather from '../../mod/weather.js';
 import * as sound from '../../mod/sound.js';
 import { season } from '../../sound/place.js';
@@ -36,7 +37,7 @@ import { w, country, wires, lamps, solid, land, toCountry, flat, known } from '.
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.near < 2000;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
-export const hold = { t: null }; // for pictures: the clock stands still at this second
+export const hold = { t: null, still: false }; // for pictures: the clock stands still at this second; still: nobody moves either
 const squares = new Map(); // 'i,j' -> { i, j, herds, firm }
 let on = false,
   queued = 0,
@@ -182,6 +183,17 @@ function sites(eye) {
         .map(([x, z, tall, ...more]) => [x - s.x, land.at(x, z), z - s.z, tall, ...more]);
     }
   }
+  // the floodlights of the nearest place whose stones are lit (P.flood) fall on what sits there too
+  show.uGlowAt.value.w = 0;
+  let next = 160;
+  for (const p of standing.values()) {
+    const f = p.look?.u.uFlood.value,
+      d = f && hypot(p.at[0] - eye.x, p.at[1] - eye.z);
+    if (!(d < next) || (f.x === 1 && f.y === 0.72)) continue; // that is the one nobody has asked for
+    next = d;
+    show.uGlow.value.copy(f);
+    show.uGlowAt.value.set(p.at[0], p.y0, p.at[1], min(p.spec.r ?? 40, 45));
+  }
   // places built by hand say where a macaque may sit
   for (const p of standing.values()) {
     if (p.perched === p.rows.points.length) continue;
@@ -195,7 +207,7 @@ function sites(eye) {
       const [e, n] = at.toCountry(q.x, q.z),
         [x, z] = w.scene(e, n);
       const o = [e, n, max(0, (q.y ?? 0) + p.y0 - land.at(x, z))];
-      return q.nest ? Object.assign(o, { nest: q.nest, top: (q.y ?? 0) + p.y0 }) : o;
+      return q.nest ? Object.assign(o, { nest: q.nest, top: (q.y ?? 0) + p.y0, from: q.from, to: q.to }) : o;
     });
     // and where food is laid out for it (meal.js)
     s.food = p.rows.points
@@ -219,7 +231,9 @@ function sites(eye) {
       for (const k of [0.2, 0.36, 0.52, 0.68, 0.84]) {
         const p = flocks.along(q, k, []),
           [e, n] = toCountry(x + p[0], z + p[2]);
-        s.perch.push(Object.assign([e, n, max(0, p[1] - land.at(x + p[0], z + p[2]))], { nest: `wire ${i}`, top: p[1] }));
+        s.perch.push(
+          Object.assign([e, n, max(0, p[1] - land.at(x + p[0], z + p[2]))], { nest: `wire ${i}`, top: p[1], apart: true }),
+        );
       }
     });
     resettle(s);
@@ -286,7 +300,7 @@ function body(b, px, dt) {
   const { rig, feet } = b.body,
     s = b.scale,
     big = abs(px) > 110,
-    air = (b.act === 'fly' && b.h.K.flies) || b.swims;
+    air = (b.act === 'fly' && b.h.K.flies) || b.swims || b.climbs > 0;
   pose.set(b.q);
   if (feet && !air) {
     const ground = big && !(b.I.h > 0.05) && !b.aboard ? (x, z) => b.floor(x, z, w) : b.plane();
@@ -714,6 +728,13 @@ export function init(ctx) {
   });
 }
 const large = [];
+// the nearest person within two metres of a point, [x, z], for whoever walks between them
+c.people = (x, y, z) => {
+  let best = null,
+    near = 2;
+  nearby({ x, y, z }, 2, (a, i, p, d) => d < near && ((near = d), (best = [p[0], p[2]])));
+  return best;
+};
 const box = (b) => {
   const [L, W] = b.B.trunk ?? [b.B.size * 0.3, 0.2];
   return {
@@ -730,6 +751,7 @@ const box = (b) => {
   };
 };
 export function update(dt, eye) {
+  if (hold.still) dt = 0;
   if (!on) return;
   const t0 = performance.now(),
     over = eye.y - land.at(eye.x, eye.z);

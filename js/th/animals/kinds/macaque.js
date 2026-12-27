@@ -167,7 +167,7 @@ export const macaque = {
       tail: -0.4,
       curl: 0.12,
       fore: { x: 0.02, y: 0.02, z: -0.02, can: 0.3 },
-      hind: { x: 0.13, z: 0.07, can: -0.9, out: 0.42 },
+      hind: { x: 0.52, z: 0.12, can: -0.6, out: 0.45 },
     },
     // one hand at the mouth
     eat: {
@@ -182,7 +182,7 @@ export const macaque = {
       jaw: 0.1,
       rf: { x: -0.03, y: 0.8, z: -0.12, can: 1.5, toe: -0.9 },
       lf: { x: -0.1, can: 0.1 },
-      hind: { x: 0.3, z: 0.12, can: -0.6, out: 0.5 },
+      hind: { x: 0.55, z: 0.12, can: -0.6, out: 0.5 },
     },
     // a piece of fruit in both hands before the breast; life.js lifts it to the mouth
     hold: {
@@ -195,8 +195,11 @@ export const macaque = {
       tail: -0.4,
       curl: 0.12,
       fore: { x: 0.05, y: 0.6, z: -0.12, can: 1.5, toe: -0.9 },
-      hind: { x: 0.3, z: 0.12, can: -0.6, out: 0.5 },
+      hind: { x: 0.55, z: 0.12, can: -0.6, out: 0.5 },
     },
+    // on a wall, its limbs wide; and in the air
+    climb: { own: 1, tail: -0.5, nod: 0.25, fore: { x: 0.15, z: 0.12 }, hind: { x: 0.25, z: 0.2 } },
+    leap: { own: 1, tail: 0.25, pitch: 0.12, fore: { x: 0.45, y: 0.3 }, hind: { x: -0.5, y: 0.22, toe: 0.6 } },
     // upright on the hind legs, reaching for something
     reach: {
       y: 0.05,

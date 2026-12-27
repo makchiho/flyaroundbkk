@@ -9,7 +9,8 @@ let base = 'th/map/';
 let index = null,
   wait = null;
 const packs = new Map(); // address -> { data, head, at }: files of several tiles, kept for a while
-const KEEP = 24;
+let KEEP = 24;
+export const keepPacks = (n) => (KEEP = n);
 const mod = (v, n) => ((v % n) + n) % n;
 const Q = 'abcd';
 

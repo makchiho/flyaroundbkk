@@ -119,13 +119,17 @@ async function boot() {
   });
   // The ground all the way to the horizon: small pictures to begin with, the sharp ones once the city is on show
   const half = E.Q.photo < 2048 ? 2 : 1,
-    soil = (s, size) =>
+    soil = (s, size, from = 'data/') =>
       Promise.all(
         ['g0', 'g1'].map((g) =>
-          E.loadPhoto(`data/${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
+          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
         ),
       ),
-    sharp = () => soil('', { step: 64, half: half - 1 }),
+    // (a phone gets them made at that size where the country's files hold them: tools/half.py)
+    sharp = () =>
+      half > 1 && CITY.country
+        ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) => (g[0] && g[1] ? g : soil('', { step: 64, half: 1 })))
+        : soil('', { step: 64, half: half - 1 }),
     [g0, g1 = g0] = GROUND;
   let laid = false;
   const soiled = (still ? sharp() : soil('s', { step: 16, half: 0 })).then(([a, b]) => {
@@ -447,7 +451,7 @@ if (!still) {
   if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
   const step = (how = 'was closed') => {
     const { play } = window.B?.mods?.play || {},
-      at = $('#load').classList.contains('done') ? play?.mode || 'map' : 'loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+      at = $('#load').classList.contains('done') ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map' : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
     note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
   };
   setInterval(() => gone || document.hidden || step(), 2000);
