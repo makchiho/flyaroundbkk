@@ -72,11 +72,19 @@ export function auto(id, o = {}) {
             }
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {
-            const off = turn(yaw - me.yaw);
+            const off = turn(yaw - me.yaw),
+              far = !s.lane && s.do !== 'race' && street(r, me, 16 + me.v * 1.6),
+              bend = far ? Math.abs(turn(Math.atan2(far.E - me.E, far.N - me.N) - me.yaw)) : 0;
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             const v = me.v;
-            H.gas = v < (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.abs(off) > 0.6 ? 4 : 11) ? 0.8 : 0;
-            H.brake = s.do !== 'race' && Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N) < 14 && v > (s.lane ? 4.6 : 3);
+            H.gas =
+              v <
+              (s.lane ? 4.5 - Math.min(2.5, Math.abs(off) * 4) : Math.max(Math.abs(off), bend) > 0.5 ? 4 : bend > 0.25 ? 7 : 11)
+                ? 0.8
+                : 0;
+            H.brake =
+              (bend > 0.5 && v > 6) ||
+              (s.do !== 'race' && Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N) < 14 && v > (s.lane ? 4.6 : 3));
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
@@ -92,10 +100,12 @@ export function auto(id, o = {}) {
                   ? 150
                   : (o.most ?? (r.ui.route && play.mode === 'drive' ? 420 : 45)))
           ) {
+            const on = stuck > 4 && play.mode === 'drive' && street(r, me, 32);
             stuck = 0;
-            still = 5;
-            const p =
-              play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
+            still = on ? still : 5;
+            const p = on
+              ? on
+              : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
                 ? { E: K.E, N: K.N }
                 : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
             log.push(
@@ -103,7 +113,7 @@ export function auto(id, o = {}) {
             );
             // on wheels one is put into the nearest street, on foot exactly there
             r.W.move(
-              { E: p.E, N: p.N, up: K.h || 40, yaw },
+              { E: p.E, N: p.N, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
               { ride: s.do === 'find' && [s.by].flat().includes('foot') ? null : (me.ride?.name ?? null) },
             );
           }
@@ -141,7 +151,7 @@ function along(r, me) {
     t = j - i;
   return { E: w[i][0] + (w[i + 1][0] - w[i][0]) * t, N: w[i][1] + (w[i + 1][1] - w[i][1]) * t, h: 0, r: 1, kind: 'go' };
 }
-function street(r, me) {
+function street(r, me, far = 0) {
   const L = guide?.route?.line,
     G = r.ui.route;
   if (!L || Math.hypot(guide.goal.E - G.E, guide.goal.N - G.N) > 60 || Math.hypot(G.E - me.E, G.N - me.N) < 25) return null;
@@ -156,15 +166,22 @@ function street(r, me) {
     if (d < best) ((best = d), (j = i), (f = t));
   }
   if (best > 40) return null;
-  let on = 6 + me.v * 0.9;
+  let on = far || 6 + me.v * 0.9;
   for (; j + 3 < L.length; j += 2, f = 0) {
     const e = L[j + 2] - L[j],
       n = L[j + 3] - L[j + 1],
       l = Math.hypot(e, n) || 1;
     if (l * (1 - f) >= on || j + 5 >= L.length) {
       const t = Math.min(1, f + on / l),
-        off = G.line ? 0 : me.by === 'bicycle' ? 1 : 1.9;
-      return { E: L[j] + e * t - (n / l) * off, N: L[j + 1] + n * t + (e / l) * off, h: 0, r: 1, kind: 'go' };
+        off = G.line ? 0 : me.by === 'bicycle' ? 0.7 : 0.9;
+      return {
+        E: L[j] + e * t - (n / l) * off,
+        N: L[j + 1] + n * t + (e / l) * off,
+        h: 0,
+        r: 1,
+        kind: 'go',
+        yaw: Math.atan2(e, n),
+      };
     }
     on -= l * (1 - f);
   }

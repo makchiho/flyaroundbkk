@@ -55,7 +55,7 @@ export default {
   'saensaep-boat': [1946, 435, 'water', 92],
   'saensaep-moor': [3540, 384.5, 'water', 95],
   'pakkhlong-market': [-3699, -409.6, 'path', 98],
-  'pakkhlong-road': [-3708, -447.2, 'path', 290],
+  'pakkhlong-road': [-3709, -444.2, 'path', 290],
   'wedding-yard': [-1512.4, -2094.2, 'path', 90],
   'wedding-lane': [-1554.5, -2093.1, 'road', 354],
   'kachao-gate': [4201, -5685.3, 'road', 287],

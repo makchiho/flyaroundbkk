@@ -24,6 +24,17 @@ const { max, min, hypot, abs, exp, sin, cos } = Math,
 // these steps lead their own conversation; in all others people talk while something else goes on
 const TALKERS = ['say', 'meet', 'scene', 'choose', 'title', 'cook', 'leap'];
 
+// not everything one carries is soup
+const BROKEN = { th: 'บุบสลาย', en: 'Damage' },
+  SHAKEN = { th: 'ช้ำ', en: 'Bruised' };
+const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
+const LOST = {
+  garland: ['มะลิร่วงหมด ร้อยใหม่ เริ่มใหม่', 'Petals everywhere. We string it again and start over.'],
+  shirt: ['ยับหมดแล้ว รีดใหม่ เริ่มใหม่', 'Creased beyond rescue. We iron it and start over.'],
+};
+for (const [id, h] of Object.entries(HARM))
+  if (h === BROKEN || h === SHAKEN)
+    LOST[id] ??= ['พังหมดแล้ว เอาอันใหม่ เริ่มใหม่', 'Too many knocks. We fetch another and start over.'];
 // what is said when something goes wrong and the step has no words of its own
 export const OOPS = {
   time: ['ไม่ทันแล้ว ลองใหม่นะ', 'Too late. Let’s try that again.'],
@@ -269,7 +280,7 @@ export class Run {
   }
   fail(why) {
     const s = this.step_,
-      w = s.oops?.[why] ?? OOPS[why] ?? OOPS.time;
+      w = s.oops?.[why] ?? (why === 'spill' && LOST[s.carry]) ?? OOPS[why] ?? OOPS.time;
     this.tries++;
     this.fails++;
     this.down = 0.001;
@@ -326,17 +337,20 @@ export class Run {
     }
     // what may go wrong in any step
     if (s.time) {
-      const of = s.time * (1 + 0.2 * this.tries);
+      const of = s.time * (1 + 0.2 * min(this.tries, 4));
       ui.clock = { left: max(0, of - this.t), of };
       if (this.t > of) return s.late ? this.next(s.late) : this.fail('time');
     }
     if (s.whole !== undefined && (W.me.ride?.damage ?? 0) > s.whole + 0.15 * this.tries) return this.fail('broke');
     if (s.carry) {
       const load = (m.load ??= { v: 0 }),
-        limit = 3.1 + 0.4 * this.tries,
+        limit = 3.1 + 0.4 * min(this.tries, 5),
         felt = W.me.ride ? (W.me.g ?? 0) : W.me.v > 4.4 ? 5.4 : 0; // walking is safe, running is not (js/play/walk.js: 3.4 with a key held, 6.4 at a run)
-      load.v = cl(load.v + max(0, felt - limit) * 0.085 * dt + (W.me.bump ?? 0) * 0.35);
-      ui.meters.push({ id: 'spill', th: 'หก', en: 'Spilled', v: load.v, bad: true, what: s.carry });
+      // one knock never costs all of it, and less each time one has had to begin again
+      load.v = cl(
+        load.v + max(0, felt - limit) * 0.085 * dt + min(0.6, (W.me.bump ?? 0) * 0.35) / (1 + 0.3 * min(this.tries, 5)),
+      );
+      ui.meters.push({ id: 'spill', ...(HARM[s.carry] ?? HARM.any), v: load.v, bad: true, what: s.carry });
       if (load.v >= 1) return this.fail('spill');
     }
     if (s.keep) {
