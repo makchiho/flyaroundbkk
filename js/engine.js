@@ -1426,25 +1426,30 @@ export const WL = -1.6;
 // scene, while it stands and mirrorAt(id) when it goes. One at a time, the nearest within 400 m. js/shade/mirror.js is for its shader
 const ponds = new Map();
 export const mirrorAt = (id, pond) => (pond ? ponds.set(id, { ...pond }) : ponds.delete(id));
-hooks.shift.push((dx, dz) => ponds.forEach((p) => ((p.x += dx), (p.z += dz))));
+hooks.shift.push((dx, dz) => ponds.forEach((p) => (p.spots || [p]).forEach((q) => ((q.x += dx), (q.z += dz)))));
 const view = new THREE.Frustum(),
   sight = new THREE.Matrix4(),
   round_ = new THREE.Sphere();
 function pondNear(e) {
   let best = null,
     at = 400;
+  if (!ponds.size) return null;
   view.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  for (const p of ponds.values()) {
-    const d = Math.hypot(p.x - e.x, p.z - e.z) - p.r,
+  const look = (p, r, wide) => {
+    const d = Math.hypot(p.x - e.x, p.z - e.z) - r,
       up = e.y - p.y;
-    if (d >= at || up < 0.05 || up > 300) continue;
+    if (d >= at || up < 0.05 || up > 300) return;
     // behind the eye, or so flat that it is a line of three or four dots: nobody sees what it mirrors
-    if (d > 0 && (up * 2 * p.r) / (d * (d + 2 * p.r)) < 0.004) continue;
+    if (d > 0 && r && (up * 2 * r) / (d * (d + 2 * r)) < 0.004) return;
     round_.center.set(p.x, p.y, p.z);
-    round_.radius = p.r;
-    if (d > 0 && !view.intersectsSphere(round_)) continue;
+    round_.radius = r || wide;
+    if (d > 0 && !view.intersectsSphere(round_)) return;
     [best, at] = [p, d];
-  }
+  };
+  // of the land's water only single spots are known, some metres apart, more the further they are: how wide it is nobody has said
+  for (const p of ponds.values())
+    if (p.spots) for (const q of p.spots) look(q, 0, 4 + 0.3 * Math.hypot(q.x - e.x, q.z - e.z));
+    else look(p, p.r);
   return best;
 }
 const plane = new V4(),
