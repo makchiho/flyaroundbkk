@@ -325,6 +325,7 @@ async function drive({ city, country, brief, skins, mains }) {
         { Lanterns } = await import('/js/play/missions/lanterns.js'),
         things = await import('/js/play/missions/things.js'),
         clouds = await import('/js/th/transit/clouds.js');
+      (await import('/js/land/patch.js')).atOnce(); // the fine sheet of rock, else only near the places that have one
       new Line(E);
       new Lanterns(E);
       const { smoke } = await import('/js/th/market/smoke.js'),
