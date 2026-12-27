@@ -21,9 +21,9 @@ export function column(
     // a pattern of gold leaf ends above the foot, at a gilded ring: the foot is plain lacquer
     const rich = mat === 'stencil';
     if (rich) g.ink('lacquer', colour ?? 0x5a1410, { age: 0.3, glow: 0.4, ...o });
-    if (kind === 'round') g.round([[r * 1.32, 0], [r * 1.32, r * 0.3], [r * 1.24, r * 0.4], [r * 1.13, r * 0.46], [r * 1.11, r * 0.54], [r, r * 0.6]], 18); // prettier-ignore
-    else g.push().courses(square(r * 1.8), [[r * 0.3, 0], [r * 0.3, r * 0.4], [r * 0.12, r * 0.55], [0, r * 0.6]], { lid: false }).pop(); // prettier-ignore
-    if (rich && kind === 'round' && g.fine) g.ink('gilt', undefined, { age: 0.2, glow: 0.4 }).round([[r * 0.99, r * 0.58], [r * 1.06, r * 0.62], [r * 1.08, r * 0.68], [r * 1.06, r * 0.74], [r * 0.99, r * 0.78]], 18); // prettier-ignore
+    if (rich && kind === 'round' && g.close) g.round([[r * 1.32, 0], [r * 1.32, r * 0.3], [r * 1.23, r * 0.42], [r * 1.02, r * 0.56]], 12, { full: true }); // prettier-ignore
+    else g.push().courses(kind === 'round' ? polygon(r, 16) : square(r * 1.8), [[r * 0.3, 0], [r * 0.3, r * 0.4], ...(rich ? [] : [[r * 0.12, r * 0.55]]), [0, r * 0.6]], { lid: false }).pop(); // prettier-ignore
+    if (rich && kind === 'round' && (g.close || (g.fine && r * g.scale > 0.35))) g.ink('gilt', undefined, { age: 0.2, glow: 0.4 }).round([[r * 0.995, r * 0.57], [r * 1.1, r * 0.68], [r * 0.985, r * 0.79]], 18, { full: true }); // prettier-ignore
   }
   if (cap) {
     g.ink('petal', undefined, { age: 0.15, glow: 0.5 });
