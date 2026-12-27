@@ -30,7 +30,7 @@ void main() {
   uint so = (t.z >> 22) & 31u;
   vS = vec2(float(so) / 31., float(t.z >> 27) / 31.);
   float loose = 0.;
-  if (m > ${FREE - 0.5}) {
+  if (m > ${FREE - 0.5} && m < ${FREE + LOOSE.length - 0.5}) {
     loose = float(so & 3u) / 3.;
     vS.x = float(so >> 2) / 7.;
     int i = int(m) - ${FREE};
@@ -367,6 +367,16 @@ float c = NX(u, 16.).g * .6 + NX(u, 5.).r * .4;  // spatters and dried rims, not
     e = a * uSunCol * max(dot(-N, uSun), 0.) * .10;
     ro = .62;
     gWet = .4;
+  } else if (m == 56) {
+    // a net: threads crossing askew, in the distance a haze of them; where folds lie on one another it is closer
+    vec2 g = abs(fract(vec2(w0.x + w0.y, w0.x - w0.y) * 17.) - .5);
+    float s = clamp(px * 22., .02, 1.), thread = .055 + .05 * smoothstep(.55, .8, n.b),
+      c = clamp((thread + .5 * s - .5 + max(g.x, g.y)) / s, 0., 1.);
+    c = mix(c, .30, smoothstep(.35, .9, s)) + .45 * smoothstep(.55, .8, n.g);
+    if (c < ign() * .98 + .01) discard;
+    a *= .75 + .5 * n.r;
+    e = a * uSunCol * max(dot(-N, uSun), 0.) * .16;
+    ro = .5;
   } else if (m == 45) {
     float r = length(vW), t = smoothstep(1., .86, r + (n.g - .5) * .8);
     if (t < ign() * .98 + .01) discard;

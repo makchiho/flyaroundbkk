@@ -2,7 +2,7 @@
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
 import { where, KIND, wash, child } from './habitat.js';
-import { posture, newPose, blend, P } from './rig.js';
+import { posture, newPose, blend, P, LEAN } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { dice } from '../../play/online/clock.js';
@@ -122,6 +122,8 @@ export class Beast {
     this.up = 0;
     this.tame = 0; // seconds it remembers having been fed
     this.slope = this.lean = 0;
+    this.waits = 0;
+    this.asked = [1e9, 0, 0]; // where the slope was last measured
     this.body = null; // rig and feet, lent by index.js while it is drawn in full
   }
   // the ground under one foot, in its own measure; never further off than a leg can reach: at a ledge, or wading out of its depth
@@ -292,6 +294,7 @@ export class Beast {
     this.shift = [0, 0];
     this.old = [0, 0];
     this.up = LOW.has(I.act) ? 1 : 0;
+    if (!this.h.K.flies) this.tilt(w, (I.h || 0) > 0 || I.top !== undefined, 1);
     this.act = I.act;
     this.p.set(poseOf(this.B, I.act === 'go' ? 'stand' : I.act));
     this.body?.feet?.put(x / this.scale, this.y / this.scale, z / this.scale, this.yaw, (a, b) => this.floor(a, b, w));
@@ -380,29 +383,40 @@ export class Beast {
     } else ((this.wet = max(0, this.wet - dt / 240)), (this.in = 0));
     const step = on - this.y;
     this.y += abs(step) < 0.35 ? step * min(1, dt * 12) : cl(step, -6 * dt, 4.5 * dt);
-    if (far) return;
+    this.tilt(w, high || this.swims, far ? 1 : min(1, dt * 6), far);
+  }
+  // it lies and stands along the ground, from afar as well: there the ground is asked again only once it has gone a step
+  tilt(w, off, k, far) {
     const L = (this.B.trunk?.[0] ?? this.B.size * 0.3) * this.scale;
-    if (L > 0.05 && !high && !this.swims) {
-      const c1 = cos(this.yaw) * L,
-        s1 = sin(this.yaw) * L,
-        k = min(1, dt * 6);
-      this.slope +=
-        (cl(atan2(w.ground(this.x + c1, this.z - s1, this.y) - w.ground(this.x - c1, this.z + s1, this.y), 2 * L), -0.6, 0.6) -
-          this.slope) *
-        k;
-      this.lean +=
-        (cl(
-          atan2(
-            w.ground(this.x + s1 * 0.4, this.z + c1 * 0.4, this.y) - w.ground(this.x - s1 * 0.4, this.z - c1 * 0.4, this.y),
-            0.8 * L,
-          ),
-          -0.4,
-          0.4,
-        ) *
-          -0.6 -
-          this.lean) *
-        k;
-    } else this.slope = this.lean = 0;
+    if (L <= 0.05 || off) return void (this.slope = this.lean = 0);
+    this.waits = (this.waits + 1) % 40; // finer ground may have come since
+    if (
+      far &&
+      this.waits &&
+      hypot(this.x - this.asked[0], this.z - this.asked[1]) < 0.7 &&
+      abs(turnTo(this.yaw - this.asked[2])) < 0.25
+    )
+      return;
+    this.asked = [this.x, this.z, this.yaw];
+    const c = cos(this.yaw),
+      s = sin(this.yaw),
+      at = (a, b) => w.ground(this.x + c * a + s * b, this.z - s * a + c * b, this.y),
+      e = 0.4 * L;
+    this.slope += (cl(atan2(at(L, 0) - at(-L, 0), 2 * L), -0.6, 0.6) - this.slope) * k;
+    this.lean += (cl(atan2(at(0, e) - at(0, -e), 2 * e), -0.4, 0.4) * -LEAN - this.lean) * k;
+  }
+  // the ground under its feet as a plane, in its own measure: enough for whoever is small in the picture
+  plane() {
+    const { scale: k, yaw } = this,
+      c = cos(yaw),
+      s = sin(yaw),
+      ahead = Math.tan(this.slope),
+      right = Math.tan(-this.lean / LEAN);
+    return (x, z) => {
+      const u = x - this.x / k,
+        v = z - this.z / k;
+      return this.y / k + (u * c - v * s) * ahead + (u * s + v * c) * right;
+    };
   }
   // frogs go by leaps with a rest in between
   hop(dt, v) {

@@ -24,15 +24,87 @@ function body(S, rows, n, ink) {
 // A wing, a tail plane or (stand: true) a fin: stations from the root to the tip, [x of the front edge, y, z, chord, thickness]
 const FOIL = [[0, 0], [0.03, 0.5], [0.13, 0.86], [0.35, 1], [0.68, 0.62], [1, 0.02], [0.68, -0.32], [0.35, -0.55], [0.13, -0.5], [0.03, -0.3]]; // prettier-ignore
 const LESS = [FOIL[0], FOIL[2], FOIL[4], FOIL[5], FOIL[7]];
-function wing(S, rows, side, lod, stand = false) {
-  const F = lod ? LESS : FOIL,
-    R = rows.map(([x, y, z, c, t]) =>
+function wing(S, rows, side, lod, stand = false, F = lod ? LESS : FOIL, tip = true) {
+  const R = rows.map(([x, y, z, c, t]) =>
       F.map(([u, v]) => (stand ? [x - u * c, y, z + (v - (v > 0 ? 0.2 : -0.2)) * t * side] : [x - u * c, y + v * t, z * side])),
     ),
     flip = stand ? side < 0 : side > 0;
   S.loft(R, { sharp: 0.55, flip: !flip });
-  const tip = R[R.length - 1];
-  S.face(flip ? tip : [...tip].reverse());
+  const end = R[R.length - 1];
+  if (tip) S.face(flip ? end : [...end].reverse());
+}
+// The wing as one sees it from a window: flaps behind it that go down, and plates on its back that stand up when it has touched the ground. How far, is told
+// by the second number of iC, see skin.js: seed 2 the flaps, 3 the plates
+const CUT = [[0, 0], [0.03, 0.5], [0.13, 0.86], [0.35, 1], [0.68, 0.62], [0.735, 0.51], [0.735, -0.26], [0.68, -0.32], [0.35, -0.55], [0.13, -0.5], [0.03, -0.3]], // prettier-ignore
+  TAIL = [[0.74, 0.5], [0.87, 0.27], [1, 0.02], [0.87, -0.12], [0.74, -0.25]]; // prettier-ignore
+function fine(S, rows, grey) {
+  // the place of the wing z metres from the middle
+  const at = (z) => {
+    const i = z < rows[1][2] ? 0 : 1,
+      [a, b] = [rows[i], rows[i + 1]],
+      k = (z - a[2]) / (b[2] - a[2]);
+    return a.map((v, n) => mix(v, b[n], k));
+  };
+  const outer = 11.2,
+    top = (z, u) => {
+      const [x, y, , c, t] = at(z);
+      return [x - u * c, y + (0.62 + ((0.68 - u) / 0.33) * 0.38) * t, z];
+    };
+  for (const s of [1, -1]) {
+    S.ink(K.hull, grey);
+    wing(S, [rows[0], rows[1], at(outer)], s, 0, false, CUT, false);
+    wing(S, [at(outer), rows[2]], s, 0);
+    const [x, y, z, c, t] = at(outer);
+    S.face(s > 0 ? TAIL.map(([u, v]) => [x - u * c, y + v * t, z]).reverse() : TAIL.map(([u, v]) => [x - u * c, y + v * t, -z])); // prettier-ignore
+    // two flaps, each about its own front edge
+    for (const [z0, z1] of [
+      [2.15, 6.35],
+      [6.43, outer - 0.05],
+    ]) {
+      S.ink(K.flap, 0xc4c9cd, { seed: 2, more: 128 + Math.round(0.62 / 0.02) });
+      const Z = [z0, z1].map(at),
+        ring = ([x, y, z, c, t]) => TAIL.map(([u, v]) => [x - u * c, y + v * t, s * z]),
+        off = ([x, , , c, t], [u, v]) => [-(u - 0.74) * c, (v - 0.1) * t],
+        rings = Z.map(ring);
+      S.loft(rings, { sharp: 0.55, flip: s < 0, uv: (r, i) => [[0, i], [0, (i + 1) % 5], [1, (i + 1) % 5], [1, i]].map(([a, j]) => off(Z[a], TAIL[j])) }); // prettier-ignore
+      Z.forEach((q, n) => {
+        const f = rings[n],
+          o = TAIL.map((p) => off(q, p)),
+          back = n === 1 ? s > 0 : s < 0;
+        S.face(back ? [...f].reverse() : f, back ? o.reverse() : o);
+      });
+      // what carries them, in long drops under the wing
+      S.ink(K.hull, grey);
+      const [x, y, zz, c, t] = at((z0 + z1) / 2);
+      S.put(0, 0, s * zz, 0, () => body(S, [[x - c * 1.12, 0.02, y - t * 0.3], [x - c * 0.95, 0.12, y - t * 0.42], [x - c * 0.7, 0.17, y - t * 0.55], [x - c * 0.45, 0.02, y - t * 0.5]], 8, [K.hull, grey])); // prettier-ignore
+    }
+    // five plates in front of them
+    for (let i = 0; i < 5; i++) {
+      const z0 = 2.9 + i * 1.62,
+        z1 = z0 + 1.56,
+        A = [top(z0, 0.6), top(z1, 0.6), top(z1, 0.725), top(z0, 0.725)],
+        o = [A[0], A[1], A[1], A[0]],
+        up = (d) => A.map(([x, y, z]) => [x, y + d, s * z]),
+        S2 = (d) => A.map((p, n) => [p[0] - o[n][0], p[1] + d - o[n][1]]),
+        P1 = up(0.02),
+        P0 = up(-0.01),
+        turned = (L) => (s > 0 ? L.reverse() : L);
+      S.ink(K.flap, 0xb4babf, { seed: 3, more: 128 - Math.round(0.95 / 0.02) });
+      S.face(turned([...P1]), turned(S2(0.02)));
+      S.ink(K.flap, 0x8d3b2c, { seed: 3, more: 128 - Math.round(0.95 / 0.02) }); // painted red below, as one sees when they stand
+      S.face(turned([...P0]).reverse(), turned(S2(-0.01)).reverse());
+      // and the dark well they leave
+      S.ink(K.gear, 0x2c2f31).face(turned(up(0.006)));
+    }
+  }
+  // a walkway line near the body, and the little hook in it
+  S.ink(K.hull, 0x23262a);
+  for (const s of [1, -1])
+    for (const u of [0.3, 0.56]) {
+      const q = [at(2.0), at(5.4)].map(([x, y, z, c, t]) => [x - u * c, y + (u < 0.35 ? 0.975 : 0.77) * t + 0.012, s * z]),
+        w = [q[0], q[1], [q[1][0] - 0.05, q[1][1], q[1][2]], [q[0][0] - 0.05, q[0][1], q[0][2]]];
+      S.face(s > 0 ? w.reverse() : w);
+    }
 }
 // one half of a wing after the other, both sides
 const wings = (S, rows, lod) => (wing(S, rows, 1, lod), wing(S, rows, -1, lod));
@@ -45,7 +117,8 @@ function wheels(S, x, z, r, w, leg, { twin = 0.5, rows = 1, step = 1.4 } = {}, l
   S.ink(K.leg, 0xa9adb0).rod([x, r, z], [x, leg, z], 0.11, { n: lod ? 4 : 8 });
 }
 // Airliners. R radius of the body, y its middle, nose and tail; W: wing; E: engines
-function airliner(P, lod, text) {
+// open: the middle of the body and the wings are left out, for cabin.js builds them so that one can sit in there
+export function airliner(P, lod, text, open = false) {
   const S = new Shape(),
     { R, y, nose, tail, line } = P,
     n = [20, 12, 7][lod],
@@ -63,7 +136,7 @@ function airliner(P, lod, text) {
     N = [[0.9, 1, 0], [0.935, 0.93, -0.035], [0.965, 0.75, -0.12], [0.987, 0.47, -0.23], [0.997, 0.22, -0.3], [1, 0.03, -0.32]], // prettier-ignore
     rows = (A) => A.map(([t, r, o]) => [at(t), r * R, y + o * R]);
   body(S, rows(lod === 2 ? [T[0], T[2], T[4]] : T), n, [K.hull, 0xffffff, { slot: 1 }]);
-  body(S, rows([T[4], N[0]]), n, [K.hull, 0xffffff, { slot: 1, more: row }]);
+  if (!open) body(S, rows([T[4], N[0]]), n, [K.hull, 0xffffff, { slot: 1, more: row }]);
   body(S, rows(lod === 2 ? [N[0], N[2], N[5]] : N), n, [K.hull, 0xffffff, { slot: 1 }]);
   // a place on the nose, a little outside the skin; a: angle from straight up
   const skin = (t, a, out = 0.035) => {
@@ -136,8 +209,11 @@ function airliner(P, lod, text) {
   }
   // wings
   S.ink(K.hull, GREY);
-  const [w0, w1, w2] = P.wing;
-  wings(S, [w0, w1, w2], lod);
+  const [, w1, w2] = P.wing,
+    // seen from inside it begins at the wall
+    w0 = open ? P.wing[0].map((v, i) => mix(v, w1[i], (P.R - 0.04 - P.wing[0][2]) / (w1[2] - P.wing[0][2]))) : P.wing[0];
+  if (open) fine(S, [w0, w1, w2], GREY);
+  else wings(S, [w0, w1, w2], lod);
   if (P.winglet) {
     S.ink(K.hull, 0xffffff, { slot: 2 });
     const [x, h, z, c, t] = w2;
@@ -147,7 +223,7 @@ function airliner(P, lod, text) {
       lod,
     );
   }
-  if (P.belly) body(S, [[P.belly[0], 0.2, y - R * 0.8], [P.belly[0] + 2, R * 0.72, y - R * 0.55], [P.belly[1] - 2, R * 0.72, y - R * 0.55], [P.belly[1], 0.2, y - R * 0.8]], n, [K.hull, GREY]); // prettier-ignore
+  if (P.belly && !open) body(S, [[P.belly[0], 0.2, y - R * 0.8], [P.belly[0] + 2, R * 0.72, y - R * 0.55], [P.belly[1] - 2, R * 0.72, y - R * 0.55], [P.belly[1], 0.2, y - R * 0.8]], n, [K.hull, GREY]); // prettier-ignore
   // tail
   S.ink(K.hull, 0xffffff, { slot: 2 });
   wing(S, P.fin, 1, lod, true);
@@ -253,7 +329,7 @@ function airliner(P, lod, text) {
   lamp(S, P.base + 0.3, G.leg * 0.62, 0, 0xfff6e2, 1.1, 1);
   return S;
 }
-const JET = {
+export const JET = {
     name: 'LOM TAI AIR', letters: 0.95, R: 1.98, y: 3.62, nose: 17.6, tail: -19.9, line: 4.0, base: 12.6, doors: [0.855, 0.18],
     wing: [[7.2, 2.55, 1.2, 7.6, 0.8], [2.8, 2.95, 6.4, 4.3, 0.5], [-3.6, 4.0, 16.6, 1.6, 0.2]], winglet: 2.2, belly: [-5.5, 8.5],
     fin: [[-10.6, 5.2, 0, 7.6, 0.5], [-13.0, 6.6, 0, 5.8, 0.42], [-17.6, 11.8, 0, 2.3, 0.24]],
