@@ -8,7 +8,7 @@ import { hooks, later, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
 import { pave } from '../../land/stream.js';
-import { cutLand } from '../../cut.js';
+import { cutLand, lieLand } from '../../cut.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import * as solid from '../../play/solid.js';
 import * as cables from '../../mod/cables.js';
@@ -91,6 +91,7 @@ function room(key, K, rows) {
   });
   if (spots.length) for (const f of hooks.room) f('@road ' + key, Float64Array.from(spots));
 }
+hooks.cut.push((eye) => ready && pile.update(eye, alt()));
 export function update(eye) {
   if (!ready) return;
   const up = alt();
@@ -166,6 +167,21 @@ async function furnish(cell, D) {
           H[i] = y + rows[o + 1];
           rows[o + 12] = Math.max(-0.5, Math.min(0.5, (b - a) / (2 * half)));
           rows[o + 13] = 0;
+          return;
+        }
+        if (K[i] === SLAB) {
+          // from edge to edge both ways, so that one meets the next and the last the kerb
+          const p = 2 * rows[o + 4],
+            q = 2 * rows[o + 6],
+            [w, e, n, t] = [
+              lieLand(x - c * p, z + s * p),
+              lieLand(x + c * p, z - s * p),
+              lieLand(x - s * q, z - c * q),
+              lieLand(x + s * q, z + c * q),
+            ];
+          H[i] = (n + t) / 2 + rows[o + 1];
+          rows[o + 12] = Math.max(-0.5, Math.min(0.5, (e - w) / (2 * p)));
+          rows[o + 13] = Math.max(-0.5, Math.min(0.5, (t - n) / (2 * q)));
           return;
         }
         rows[o + 12] = slope(cutLand(x + c * 0.7, z - s * 0.7) - y);

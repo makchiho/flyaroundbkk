@@ -36,6 +36,8 @@ export let GX = CITY.grid.x,
 const v = (x) => ({ value: x });
 export const G = {
   ...cuttings,
+  tStreet: cuttings.tCutB, // the light of street lamps in it, for lit()
+  uStreet: v(cuttings.uCut.value[1]),
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
@@ -2180,6 +2182,7 @@ export function frame(dt, focus, dist) {
   const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
+  if (cut) for (const f of hooks.cut) f(e);
   for (const f of hooks.draw) f(dt);
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;

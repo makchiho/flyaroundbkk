@@ -1,8 +1,22 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
+  place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
+  Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
+  at a rare moment, take the test there: `drive()` in it. Run it after any change to a shader, and after a merge. Under two minutes, and it wants the
+  computer for itself. It is no Windows: what is well here is not yet seen there.
 - **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
 - **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
 - **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
+- **New: the floating houses of Uthai Thani** (`sakae-krang`, by `sukhothai`): 77 raft houses, Wat Ubosatharam, a morning market, a boat past the rafts that one rides, fish to feed.
+  Rafts for other rivers: `raft(g, 0..5)`, `cages`, `pandan`, `green`, `ladder` in `js/th/sakae-krang/raft.js`. `play.tell('afloat', { id, n })` (Sa Si) and
+  `play.tell('fed', { id, left })` tell stories what the player did.
+- **`P.copies` are hollow unless you say `solid: true`** (parts are solid by themselves): 77 rafts one fell through, seen by nobody in the pictures. Boxes by hand: `P.bump`.
+  `tools/dev/sukhothai/afloat.mjs` shows how to ask every copy whether it bears and whether one gets there.
+- **Dry grass grows through paving**: give the pad `soil: 17`, or the place `ground: [{ poly, kind: 17 }]`: rock on which nothing grows.
+- **`tools/test/rides.mjs` waits until the floors at a stop are there** (`P.firm`): before, whoever landed on a raft far from the middle of a place fell through.
+- **A place that stands only while its street is closed to traffic**: `street: 'ratchadamnoen'` in place.js, an id of `js/traffic/closed.js`. First used by the two walking streets of Chiang Mai (`sunday-street`,
+  `saturday-street`). **Monks in every crowd near a temple?** `lay: true` in place.js keeps them out of a market or a food court.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture
@@ -10,11 +24,6 @@
   A thing in the hands is a `P.moves`, not a copy: copies leave a shadow of themselves in the picture when they move fast. Bicycles: `bikes(P, rows)` of
   `js/th/sukhothai-mahathat/bikes.js` makes a row of them something to hire, at any place.
 - **`tools/dev/sukhothai/ride.mjs` rides along the way the interface shows**, on whatever one sits, and says where one stood still.
-- **`node tools/test/shaders.mjs`** (kit) compiles **every shader of the game**, whoever owns it, for desktop, Windows and phone: the real page goes from
-  place to place and all it hands to WebGL is caught, so a new shader is in the test without anybody adding it. It names file and line, also of what
-  Direct3D refuses and no other compiler minds (a gradient in a loop, an output not always set), and of a shader that never came by. If yours only comes
-  at a rare moment, take the test there: `drive()` in it. Run it after any change to a shader, and after a merge. Under two minutes, and it wants the
-  computer for itself. It is no Windows: what is well here is not yet seen there.
 - **`node tools/test/skinsglsl.mjs [PLACE ...]`** (kit) really compiles the materials of every place in the browser, in the full variant, the one for Windows and the one for phones: about 20 seconds, so run it before every push that touches a `P.skin()`, js/shade/common.js or the kit. It names the place and the line, and also a uniform that a skin declares and nobody fills. In the game a place whose skin does not compile now stands there in the kit's plain look, with one line in the console, instead of vanishing.
 - **Halls too dark by day?** `P.flood(colour, strength, height, 3)`: the last number lets `P.lamp()` light a hall by day, where the sky does not reach. Nothing changes for places that leave it out. First used in Phra Singh.
 - **A carriage goes round the village at Lampang**, with a living pony and room for a guest (`js/th/lampang-luang/round.js`). What a place lets one ride in is now tested: `node tools/test/rides.mjs`. New in `P.rides`: `cabin.sit`, one sits down on getting on.

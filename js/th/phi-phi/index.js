@@ -39,8 +39,8 @@ export function* build(P) {
     tile: 360,
     cells: [36, 5, 2.5],
   });
-  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320 }),
-    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320 });
+  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320, land: true }),
+    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320, land: true });
   foam(P, 'surf north', (x, z) => Math.max(north(x, z), dalum.f(x, 0, z)), [-960, -650, 40, 60], {
     cell: 5,
     wide: 1.6,
@@ -63,7 +63,18 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90, open: LANES });
+  lane(P, 'quay', QUAY, {
+    off: 3.4,
+    sides: [-1],
+    seed: 12,
+    skip: [[0, 12]],
+    y,
+    w: [6, 9],
+    d: 5.5,
+    fill: 0.92,
+    piece: 90,
+    open: LANES,
+  });
   LANES.forEach((L, i) =>
     lane(P, 'lane ' + i, L, {
       off: 2.4,
@@ -116,6 +127,11 @@ export function* build(P) {
   P.part('pier', { near: 300 }, (g) => {
     const o = { mat: 'concrete', down: () => -5, piles: 5, pile: 0.5, thick: 0.4, colour: 0xb4b0a4 }; // prettier-ignore
     walkway(g, PIER, { ...o, w: 6.5 });
+    // from the quay down on to the deck, and masonry under it as far as the sand goes: the deck is too low there to walk beneath
+    walkway(g, [[-327.6, P.flat ? DECK : P.ground(-327.6, 140) + 0.02, 140], PIER[0]], { ...o, w: 6.5, rail: 0, pile: 0 });
+    const down = (Math.atan2(PIER[1][0] - PIER[0][0], PIER[1][2] - PIER[0][2]) * 180) / Math.PI;
+    g.at(-327.6, 0, 140, (Math.atan2(PIER[0][0] + 327.6, 20) * 180) / Math.PI, 1, (g) => g.ink('concrete', 0xa09a8c, { age: 0.8 }).box(0, -1, 10.8, 6.3, DECK + 0.62, 21.6));
+    g.at(PIER[0][0], 0, PIER[0][2], down, 1, (g) => g.ink('concrete', 0xa09a8c, { age: 0.8 }).box(0, -1.6, 16, 6.3, DECK + 1.4, 32));
     walkway(g, CROSS, { ...o, w: 8, rail: 0 });
     walkway(g, WEST, { ...o, w: 6, rail: 0 });
     walkway(g, EAST, { ...o, w: 6, rail: 0 });

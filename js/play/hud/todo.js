@@ -165,12 +165,12 @@ export function offers(jump) {
       far = hypot(E - H.me.E, N - H.me.N);
     if (far > 60000) continue;
     const best = kept.best[d.id];
-    L.push({ title: d.title, about: d.about, pay: best ? `${t('best')} ${clock(best)}` : t('against_clock'), far, start: () => race(d, far > 2500 ? jump : null) }); // prettier-ignore
+    L.push({ title: d.title, about: d.about, pay: best ? `${t('best')} ${clock(best)}` : t('against_clock'), far, button: t('race'), start: () => race(d, far > 2500 ? jump : null) }); // prettier-ignore
   }
   for (const c of cards) {
     const far = hypot(c.E - H.me.E, c.N - H.me.N);
     if (far > 40000 || kept.cards[c.id]) continue;
-    L.push({ title: c.name, about: c.text, pay: ['Postcard, ฿100', 'โปสต์การ์ด ฿100'], far, button: t('take_me'), start: () => lead(c.E, c.N, { en: c.name[0], th: c.name[1] }, H.me, H.me.by, { near: 60 }) }); // prettier-ignore
+    L.push({ title: c.name, about: c.text, pay: ['a photo there earns ฿100', 'ถ่ายรูปที่นั่นได้ ฿100'], far, button: t('take_me'), start: () => lead(c.E, c.N, { en: c.name[0], th: c.name[1] }, H.me, H.me.by, { near: 60 }) }); // prettier-ignore
   }
   return L.sort((a, b) => a.far - b.far).slice(0, 14);
 }

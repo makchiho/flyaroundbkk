@@ -45,6 +45,7 @@ export function furnish({
   old = false,
   month = 1,
   roads,
+  next = [],
   boxes,
   floors = null,
   sea = null,
@@ -77,12 +78,14 @@ export function furnish({
       temples: [],
       ground: new Ground(half, cover, shut),
       lines: roads.map((l, i) => new Line(l, i, ME)).filter((l) => l.len > 1 && !(l.f & TUNNEL)),
+      next: next.map((l) => new Line(l, -1, ME)), // roads of the cells around, close to the edge: theirs to furnish, but the ground is taken
     },
     g = C.ground;
   C.spans = C.lines.filter((l) => l.f & BRIDGE);
   C.decks = C.lines.filter((l) => l.h);
   C.lines = C.lines.filter((l) => !l.h);
-  for (const l of C.lines) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
+  for (const l of [...C.lines, ...C.next])
+    for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
   for (const l of [...C.decks, ...C.spans])
     for (let k = 1; k < l.x.length; k++) g.deck(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + 1.2);
   for (let b = 0; b < boxes.length; b += 7) {
@@ -103,6 +106,7 @@ export function furnish({
     if (name === 'bin' && !C.town && h < 0.7) name = 'tyreBin';
     // every third scooter carries something, every second table has stools of its own colour
     if (name === 'scooter' && h < 0.4) name = h < 0.18 ? 'scooterBox' : 'scooterBasket';
+    if (name.startsWith('scooter')) v = Math.floor(hash(x * 10, y * 10, 11) * 16); // its number plate
     if (name === 'tables' && col === 0xffffff) col = STOOLS[Math.floor(h * STOOLS.length)];
     K.push(NO[name]);
     R.push(

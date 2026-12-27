@@ -717,6 +717,7 @@ function gullies(t, E, N, x, y, step) {
 // Paddies hold water, so each is level: small steps on flat land, terraces along the contour on a slope
 let last = -1,
   lastH = 0;
+const STEP_UP = 0.8; // metres from one terrace to the next in a field
 function paddies(t, E, N, h, wet, step) {
   const f = field(E, N),
     inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
@@ -735,8 +736,14 @@ function paddies(t, E, N, h, wet, step) {
       lastH = smoothAt(g, clamp(f.e, g.e, g.e + SIDE - 0.01), clamp(f.n, g.n, g.n + SIDE - 0.01));
       near = t;
     }
-    // (a field whose middle lies much higher or lower follows the ground: asked at each place, or the first to ask would decide for all)
-    flat = mix(lastH, h, smooth(1.5, 3, Math.abs(lastH - h))) + (step < 3 ? bund(f.edge, f.lane) : 0);
+    // No field leaves the ground by more than 0.4 m. A wide one on a slope is parted into terraces along the contour, each with a bank of
+    // 45 degrees, and at its edge it comes back to the ground, where its neighbour does the same: no field stands over another like a table
+    const q = (h - lastH) / STEP_UP,
+      i = Math.round(q),
+      w = clamp(Math.hypot(gx, gy) / 20 / STEP_UP, 0.02, 0.4) / 2, // half a metre of the way, on either side
+      a = q - i;
+    flat = lastH + (i + 0.5 * smooth(0.5 - w, 0.5, a) - 0.5 * smooth(0.5 - w, 0.5, -a)) * STEP_UP;
+    flat = mix(h, flat, smooth(0.1, 0.9, f.edge)) + (step < 3 ? bund(f.edge, f.lane) : 0);
   }
   if (steep > 0) {
     const rise = 0.9 + 0.5 * noise(E / 700, N / 700, 71),

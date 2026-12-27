@@ -6,7 +6,7 @@ import { word } from '../../words.js';
 import { spent } from '../../hooks.js';
 import { SIZE, BLOCKS, cellOf } from './blocks.js';
 import { BOARDS } from './goods.js';
-import { PLATES, MENUS, BILLS, POSTERS, TAGS } from './prints.js';
+import { PLATES, MENUS, BILLS, POSTERS, TAGS, TOURS, NUMBERS } from './prints.js';
 const FONT = 'Kanit, "Noto Sans Thai", Loma, sans-serif';
 export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 // a pen with the few things all prints are made of
@@ -118,7 +118,7 @@ function* pictures(c) {
         if (i % 3 === 1) p.round(5, 5, w - 10, h - 10, 8, null, fg, 3);
         p.text(t, w / 2, h / 2 + (i % 3 ? 2 : -2), 50, w - 24, { font: 700, fill: fg });
       });
-  for (const [k, l] of Object.entries({ menu: MENUS, bill: BILLS, poster: POSTERS, tag: TAGS }))
+  for (const [k, l] of Object.entries({ menu: MENUS, bill: BILLS, poster: POSTERS, tag: TAGS, tour: TOURS, number: NUMBERS }))
     for (const [i, f] of l.entries()) yield () => into(c, k, i, f);
 }
 export const ink = { value: null },

@@ -13,9 +13,12 @@ import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
-import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
+import { EDGE, roofsOf, station } from '../../js/th/transit/places.js';
+import { K } from '../../js/th/transit/kinds.js';
+import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
-import { hoots, talk } from '../../js/sound/railmarket.js';
+import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { cocks, ride, swell } from '../../js/sound/fields.js';
 import { Beach, passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
@@ -159,8 +162,105 @@ assert(whole.length > 18 && whole.length < 26);
   assert(at(200) === 1 && at(50) < 0.75 && at(20) < 0.1 && at(0) < 0.1, 'it falls silent before the train');
   assert(at(-60) < 0.1 && at(-95) > 1 && at(-300) === 1, 'and talks the more behind it');
   assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
+  assert(warned(206, 204) && warned(-71, -70) && !warned(150, 148) && !warned(100, 104), 'the bell comes first');
   assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
   assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
+}
+
+// ---- roofs of places and stations ----
+{
+  assert(outside(0, 16, 0, 7, 34) === 0 && outside(16, 0, 0, 7, 34) > 12 && outside(16, 0, 90, 7, 34) < 1e-9);
+  const none = () => ({ tin: 0, tile: 0, over: null, floors: 0 }),
+    hall = madeRoofs(none(), [{ d: 0, y: 2.5, area: 600, of: 'tin' }]),
+    under = rainOn(0.9, 1, hall),
+    house = rainOn(0.9, 1, { ...none(), tin: 0.6, over: 'tin' }),
+    street = rainOn(0.9, 1, madeRoofs(none(), [{ d: 6, y: 2.5, area: 600, of: 'tin' }]));
+  assert(hall.over === 'tin' && under['rain.roof'] > 1.3 * house['rain.roof'], 'a market hall is the loudest');
+  assert(!street['rain.roof'] && street['rain.roofs'] > 0.3, 'and is heard from the street');
+  assert.equal(madeRoofs(none(), [{ d: 0, y: -4, area: 600, of: 'tin' }]).over, null, 'who stands on the roof is not under it');
+  // the roofs of a station the ear knows are those that are built: each reaches as far as it says, and there is none it does not know
+  const bends = {};
+  for (let x = -140; x <= 140; x += 10) bends[x] = [x, 0, 0, 0];
+  for (const rank of [1, 2, 3, 4, 5])
+    for (const side of [1, -1])
+      for (const apart of [0, 2.2])
+        for (const high of [false, true])
+          for (const style of rank === 3 ? [undefined, 'seaside'] : [undefined]) {
+            const what = JSON.stringify({ rank, side, apart, high, style }),
+              S = station({ rank, side, apart, high, style, uv: [0, 0, 1, 1, 4], bends }, () => [0, 0, 1, 1, 4]),
+              list = roofsOf({ rank, m: side, two: apart > 1 && rank <= 4, high, style }),
+              seen = list.map(() => [1e9, -1e9, 1e9, -1e9]);
+            assert(list.length, what);
+            for (let i = 0; i < S.i.length; i += 3) {
+              const three = [0, 1, 2].map((k) => S.i[i + k]);
+              if (![K.sheet, K.tiles].includes(S.k[three[0] * 4])) continue;
+              const at = three.map((k) => [S.p[k * 3], S.p[k * 3 + 1], S.p[k * 3 + 2]]);
+              if (Math.min(...at.map((q) => q[1])) < S.extra.y + 2) continue;
+              const inside = (r) =>
+                at.every(([x, , z]) => {
+                  const w = z * r.m - apart - EDGE;
+                  return x > r.x0 - 1 && x < r.x1 + 1 && w > r.z0 - 1 && w < r.z1 + 1;
+                });
+              const mine = list.map(inside);
+              assert(mine.some(Boolean), `${what}: a roof nobody hears at ${at.map((q) => q.map((v) => v.toFixed(1)))}`);
+              mine.forEach((is, n) => {
+                if (!is) return;
+                for (const [x, , z] of at) {
+                  const w = z * list[n].m - apart - EDGE,
+                    q = seen[n];
+                  seen[n] = [Math.min(q[0], x), Math.max(q[1], x), Math.min(q[2], w), Math.max(q[3], w)];
+                }
+              });
+            }
+            list.forEach((r, n) =>
+              [r.x0, r.x1, r.z0, r.z1].forEach((v, k) =>
+                assert(
+                  Math.abs(v - seen[n][k]) < 1,
+                  `${what}: roof ${n} ends at ${seen[n][k].toFixed(1)}, not at ${v.toFixed(1)}`,
+                ),
+              ),
+            );
+          }
+  assert.equal(roofsOf({ rank: 3, m: 1, plain: true }).length, 0);
+  // a shop with an open front is a room, not a hall
+  assert.equal(surroundings({ walls: [2, 2, 4, 3, 2, 30, 25, 28], roof: 3 }), 'room');
+  // a closed hall is a hall however high it is, a square under a high bridge is not
+  assert.equal(surroundings({ walls: [20, 20, 30, 20, 20, 30, 20, 20], roof: 25 }), 'hall');
+  assert.notEqual(surroundings({ walls: [20, 20, Infinity, Infinity, 20, Infinity, 20, 20], roof: 25 }), 'hall');
+}
+
+// ---- what answers what in the country ----
+{
+  // the same whether one asks once or in small steps
+  const once = cocks(1000, 1100, 5000, 5000, 0.8);
+  let steps = 0;
+  for (let t = 1000; t < 1100; t += 0.5) steps += cocks(t, t + 0.5, 5000, 5000, 0.8).length;
+  assert(once.length > 20 && once.length === steps, `${once.length} crow, in steps ${steps}`);
+  assert(cocks(1000, 1100, 5000, 5000, 0.1).length < once.length / 3);
+  let loud = 0,
+    still = 0,
+    fall = 0,
+    rise = 0,
+    was = 0;
+  for (let t = 0; t < 3000; t += 0.5) {
+    const g = swell(12, 7, t);
+    loud += g > 0.8;
+    still += g === 0;
+    rise = Math.max(rise, g - was);
+    fall = Math.max(fall, was - g);
+    was = g;
+  }
+  assert(loud > 900 && still > 900, 'cicadas sing and are silent');
+  assert(fall > 3 * rise, 'they swell slowly and stop at one blow');
+  let last = null,
+    rides = 0;
+  for (let t = 0; t < 4000; t += 0.5) {
+    const q = ride(3, 4, t);
+    if (q && last?.n === q.n) assert(Math.hypot(q.x - last.x, q.z - last.z) < 4.6, 'the motorbike does not jump');
+    if (q && last?.n !== q.n) (rides++, assert(q.v === 0, 'it stands when it is started'));
+    last = q;
+  }
+  assert(rides > 3);
 }
 
 // ---- the beach ----

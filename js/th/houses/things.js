@@ -1,7 +1,7 @@
 // What people keep in and around a house, each a function of the mason (js/th/houses/mason.js) that builds it round 0, 0 of the frame,
 // standing on y = 0, its back to -z. r(n) gives the numbers it varies by, always the same ones for the same place.
 import { M, lin } from './mason.js';
-const { plain, wood, steel, goods, cloth, leaf, bars, lamp, sheet, pane, poster, tile } = M;
+const { plain, wood, steel, goods, cloth, leaf, bars, lamp, sheet, pane, poster, tile, brick, yard } = M;
 const shade = (c, k, to = [0, 0, 0]) => lin(c).map((v, i) => v * (1 - k) + to[i] * k);
 export const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 const STOOL = [0xc23327, 0x2c5fa8, 0x2f8a5a, 0xd9d6cc, 0xd98a2a, 0x4a4a4c],
@@ -185,6 +185,24 @@ export const plant = (m, r, s = 1) => {
     bush(m, 3, r, w * 2.2, w * 3.6, y, 0, 0x476f34, 5);
     bush(m, 2, (n) => r(n + 7), w * 1.9, w * 3.7, y + w * 0.7, 0, pick([0xc23a5c, 0xd8662a, 0xe0c040, 0xd9d2dc], r(6)), 6);
   } else bush(m, 4, r, w * 3.4, w * 7, y, 1, 0x4f7f38, 3);
+  return m;
+};
+// a bed along a wall from x0 to x1: an edge of bricks filled with earth, flowering shrubs and tall leaves in it. drop: how far the ground lies below
+export const bed = (m, x0, x1, drop, r) => {
+  const w = 0.75;
+  m.ink(0xb8a894, brick, r(1) * 255, r(2) < 0.5 ? 0 : 1).box(x0, x1, -drop - 0.3, 0.1 - drop, 0.02, w, 'd');
+  m.ink([0.09, 0.055, 0.035], yard, 1).top(x0 + 0.09, x1 - 0.09, 0.1, w - 0.09, 0.105 - drop);
+  const n = Math.max(1, Math.round((x1 - x0) / 0.75)),
+    kind = r(3);
+  for (let i = 0; i < n; i++) {
+    const q = (k) => r(k + 13 * i + 20),
+      tall = q(1) < 0.18;
+    m.put(x0 + ((i + 0.5) * (x1 - x0)) / n, 0.08 - drop, w * (0.4 + 0.2 * q(2)), q(3) * 6, (m) => {
+      if (tall) return bush(m, 3, q, 0.42, 1.5 + 0.5 * q(4), 0, 1, 0x4f8038, 3);
+      bush(m, 3, q, 0.42 + 0.12 * q(5), 0.65 + 0.35 * q(4), 0, 0, pick([0x3f7030, 0x4c7d35, 0x35602f], q(6)), 7);
+      if (kind < 0.7) bush(m, 2, (k) => q(k + 5), 0.36, 0.5, 0.32, 0, pick([0xc23a5c, 0xd8662a, 0xe0c040, 0xd9d2dc], kind * 1.4), 9);
+    });
+  }
   return m;
 };
 export const plants = (m, r, l, n = 4) => {

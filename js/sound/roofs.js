@@ -2,8 +2,12 @@
 // houses know their roofs already (js/th/houses/rules.js draws them by the same sums), so what drums is what one sees.
 //   roofsAt(cells, E, N, y, S)   what lies within REACH: { tin, tile: 0..1 how much of it is near, over: 'tin' | 'tile' | 'slab' | null the
 //                                roof right above y, floors: storeys between it and the head }
+//   madeRoofs(out, list)         adds the roofs of places made by hand and of stations to that: list of { d: metres outside the edge, y: how far
+//                                the eaves are above the head, area, of: 'tin' | 'tile' }; out.hall: 1 under a wide sheet with nothing between
+//   outside(dx, dz, turn, w, l)  how far a point is outside a rectangle that is turned by so many degrees, as g.at() of the kit turns
+//                                (those of a station: roofsOf() in js/th/transit/places.js)
 //   rainOn(rain, wet, cover)     how loud each bed of rain is, 0..1, for ambience() in place.js
-//        cover: what roofsAt gave, and umbrella 0..1, cloth 0..1 (a roof of cloth), car 0..1 (one of steel), speed (m/s)
+//        cover: what roofsAt and madeRoofs gave, and umbrella 0..1, cloth 0..1 (a roof of cloth), car 0..1 (one of steel), speed (m/s)
 import { form, read, roofLook, seedOf } from '../th/houses/rules.js';
 const { cos, sin, min, max, abs, hypot, exp, floor } = Math;
 const REACH = 45,
@@ -56,10 +60,29 @@ export function roofsAt(cells, E, N, y, S) {
   for (const k of ['tin', 'tile']) out[k] = 1 - exp(-out[k] * 0.8);
   return out;
 }
+export const outside = (dx, dz, turn, w, l) => {
+  const a = (turn * Math.PI) / 180;
+  return hypot(max(abs(dx * cos(a) - dz * sin(a)) - w / 2, 0), max(abs(dx * sin(a) + dz * cos(a)) - l / 2, 0));
+};
+export function madeRoofs(out, list) {
+  out.hall = 0;
+  for (const { d, y, area, of } of list) {
+    if (d > REACH) continue;
+    // what the houses gave is a share already: the two add up like chances
+    out[of] = 1 - (1 - out[of]) * exp(-min(1.5, area / 90) * exp(-d / 14) * 0.8);
+    if (d < 0.3 && y > -0.5 && y < 40) {
+      out.over = of;
+      out.floors = 0;
+      // (under the vault of a great station it is a long way up)
+      out.hall = of === 'tin' ? ss(20, 250, area) * (1 - ss(7, 18, y)) : 0;
+    }
+  }
+  return out;
+}
 export function rainOn(
   rain,
   wet,
-  { tin = 0, tile = 0, over = null, floors = 0, umbrella = 0, cloth = 0, car = 0, speed = 0 } = {},
+  { tin = 0, tile = 0, over = null, floors = 0, umbrella = 0, cloth = 0, car = 0, speed = 0, hall = 0 } = {},
 ) {
   const much = ss(0.12, 0.6, rain), // from single drops to a drumming
     few = rain ** 0.45 * (1 - 0.75 * much),
@@ -69,13 +92,17 @@ export function rainOn(
     is = (k) => (over === k ? thick : 0),
     after = max(wet - rain, 0);
   return {
-    'rain.roof': many * is('tin'),
+    // a thin sheet over a market hall, with no ceiling under it, is the loudest of all: one has to shout
+    'rain.roof': many * is('tin') * (1 + 0.5 * hall),
     'rain.plink': few * is('tin') + 0.12 * after * is('tin'),
     'rain.tile': (many + 0.6 * few) * is('tile'),
+    // (a shop with a storey above it is open towards the street, and the water comes down right before its front)
     // a street of iron roofs is heard from the street, and through the open front of a house
     'rain.roofs': rain ** 0.8 * tin * (1 - 0.65 * under) * (1 - 0.8 * car),
     'rain.eaves':
-      (rain ** 0.7 + 0.3 * after) * (under * (floors > 1 ? 0.4 : 0.8) + 0.4 * (1 - under) * max(tin, tile)) * (1 - car),
+      (rain ** 0.7 + 0.3 * after) *
+      (under * (floors > 1 ? 0.4 : floors ? 1.5 : 0.8) + 0.4 * (1 - under) * max(tin, tile)) *
+      (1 - car),
     'rain.cloth': max(umbrella, cloth) * (many + 0.75 * few) * (1 - under),
     'rain.car': car * (many + 0.7 * few) * (1 + 0.6 * ss(5, 28, speed)) * (1 - under),
   };

@@ -62,6 +62,8 @@ const SHAPES = {
   vegStand: B(1.0, 0.5, 0.75),
   fishStand: B(1.0, 0.5, 0.8),
   clothStand: B(1.0, 0.15, 1.6),
+  swimRings: B(1.05, 0.2, 1.8),
+  tourBoard: B(0.4, 0.25, 1.25),
   trinkets: B(0.8, 0.35, 0.8),
   tent: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.3, t * 1.3, 0.04, 0, 2.2])) },
   // the table and its stools, on which one can sit (js/play/walk.js finds seats by their height)
@@ -70,6 +72,7 @@ const SHAPES = {
   spirit: B(0.5, 0.5, 1.6),
   spiritOld: B(0.4, 0.4, 1.4),
   treeShrine: P(0.75, 5),
+  salaWood: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.7, t * 0.95, 0.08, 0, 2.4])), boxes: [0, -0.65, 1.6, 0.2, 0, 0.54, -1.4, 0.2, 0.2, 0.65, 0, 0.54] },
   sala: { posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 1.8, t * 1.1, 0.1, 0, 2.6])), boxes: [0, -0.9, 1.7, 0.2, 0, 0.45] },
   gate: { boxes: [-4.7, 0, 0.55, 0.55, 0, 5, 4.7, 0, 0.55, 0.55, 0, 5] },
   shelter: { posts: [-2.2, -0.7, 0.06, 0, 2.6, 0, -0.7, 0.06, 0, 2.6, 2.2, -0.7, 0.06, 0, 2.6], boxes: [0, -0.42, 1.95, 0.18, 0, 0.55] },

@@ -136,6 +136,24 @@ export const MENUS = [
   (p, w, h) => (p.fill('#f07a12').text('วิน', w / 2, 50, 52, 112, { font: 700, fill: '#111' }), list('#f7f7f2', '#111', 'อัตราค่าโดยสาร', [['ตลาด', 15], ['วัด', 20], ['ถนนใหญ่', 25], ['สถานี', 40]], '#c0141c')(p, w, h)),
   (p, w, h) => (p.fill('#f7f7f4').round(8, 8, w - 16, h - 16, 4, null, '#12439b', 3).text('ประกาศ', w / 2, 34, 27, 104, { font: 700, fill: '#12439b' }), [0, 1, 2, 3, 4, 5, 6].forEach((i) => p.fill('#555', 20, 60 + i * 16, i === 6 ? 50 : 88 - ((i * 7) % 20), 4))),
 ]; // prettier-ignore
+// ---- boards behind a beach, 128 x 192 ----
+const offer = (bg, fg, top, big, low, mark = '#ffe14d') => (p, w, h) => {
+  p.fill(bg).round(5, 5, w - 10, h - 10, 6, null, fg, 2);
+  p.text(top, w / 2, 40, 27, 108, { font: 700, fill: fg }).text(big, w / 2, 96, 44, 108, { font: 700, fill: mark }).text(low, w / 2, 152, 20, 108, { font: 600, fill: fg });
+}; // prettier-ignore
+export const TOURS = [
+  offer('#c4161c', '#fff', 'RENT BIKE', '250.-', 'เช่ามอเตอร์ไซค์'),
+  offer('#1f5aa8', '#fff', 'LAUNDRY', '40.-', 'ซักรีด 1 KG'),
+  offer('#0f7f8a', '#fff', 'ISLAND TOUR', '4 เกาะ', 'BOAT + LUNCH'),
+  offer('#4b1f6e', '#ffe9b0', 'MASSAGE', '300.-', 'นวดไทย 1 HOUR'),
+  offer('#f4efe0', '#174a7a', 'SEAFOOD', 'กุ้งเผา', 'BBQ TONIGHT', '#d8421c'),
+  offer('#20231f', '#f4efe0', 'HAPPY HOUR', '2 = 1', '17.00 - 20.00'),
+  offer('#fff', '#1b6d3a', 'ROOM', 'ว่าง', 'FAN / AIR / WIFI', '#c4161c'),
+  offer('#ffe14d', '#12439b', 'SNORKEL', '100.-', 'หน้ากาก ห่วงยาง', '#c4161c'),
+  offer('#fff7dc', '#7a2b0c', 'BREAKFAST', '120.-', 'กาแฟ ไข่ ขนมปัง', '#1b6d3a'),
+  offer('#f07a12', '#111', 'TAXI', 'AIRPORT', 'รถตู้ รถรับจ้าง', '#fff'),
+  offer('#1c7a3a', '#fff', 'COLD', 'มะพร้าว', 'COCONUT 50.-'),
+]; // prettier-ignore
 // ---- big advert boards, 512 x 256 ----
 export const BILLS = [
   (p, w, h) => {
@@ -256,3 +274,13 @@ export const TAGS = [
   tag('โชคดี', '#c0141c', '#ffd21c', 32),
   tag('24 ชม.', '#0f8a5f', '#fff', 30),
 ]; // prettier-ignore
+
+// number plates of motorbikes: letters, province, number, one under the other; a copy picks its own
+export const NUMBERS = [
+  ['1กข', 'เชียงใหม่', 482], ['กทน', 'ขอนแก่น', 71], ['2กม', 'นครราชสีมา', 3365], ['ขจต', 'ภูเก็ต', 908],
+  ['1กบ', 'น่าน', 5512], ['คพล', 'สุรินทร์', 246], ['3กฉ', 'ชลบุรี', 7730], ['งธย', 'สงขลา', 19],
+  ['1กญ', 'เชียงราย', 6048], ['กวร', 'อุบลราชธานี', 853], ['5กถ', 'กรุงเทพฯ', 2917], ['ขมก', 'กระบี่', 134],
+  ['1กจ', 'ลำปาง', 4406], ['ฆตบ', 'พิษณุโลก', 667], ['2กร', 'เพชรบุรี', 8251], ['จนส', 'ตรัง', 590],
+].map(([a, where, n]) => (p, w, h) =>
+  p.fill('#f0efe8').round(2, 2, w - 4, h - 4, 4, null, '#222', 2).text(a, w / 2, 11, 15, w - 20, { font: 700, fill: '#111' }).text(where, w / 2, 23, 8, w - 20, { fill: '#111' }).text(String(n), w / 2, 36, 17, w - 14, { font: 700, fill: '#111' }),
+); // prettier-ignore

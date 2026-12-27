@@ -2,13 +2,11 @@
 import { dice } from '../../play/online/clock.js';
 import { consist } from './consist.js';
 import { CARS } from './cars.js';
-import { EDGE } from './places.js';
+import { EDGE, HALF, DEEP as WIDE } from './places.js';
 import { HEAD, BERTH } from './water.js';
 const { atan2, floor } = Math,
   P = [0, 0, 0, 0, 0];
-// how far a platform goes to either side of the station and how deep it is, by rank (places.js has the same)
-export const HALF = (rank) => (rank <= 1 ? 125 : rank <= 2 ? 110 : rank <= 4 ? 75 : 28),
-  WIDE = (rank) => (rank <= 2 ? 8.5 : rank <= 4 ? 6.4 : 3.2);
+export { HALF, WIDE };
 /** on which side trains of that direction have their platform: 1 right of the line. Trains keep to the left */
 export const sideOf = (q, way) => (q.rank <= 4 && q.line.apart(q.s) > 1 ? -way : -q.side > 0 ? 1 : -1);
 /** is that the side of the house? */
@@ -19,6 +17,15 @@ export function spot(q, m, x, z) {
   l.course.at(q.s + x, P);
   const off = m * (l.apart(q.s + x) + EDGE + z);
   return [P[0] + P[3] * off, P[1] - P[2] * off, atan2(-P[3] * m, P[2] * m)];
+}
+/** the other way round: [x metres up the line, z from the edge of the platform on side m] of a point of the country */
+export function beside(q, m, E, N) {
+  const l = q.line;
+  l.course.at(q.s, P);
+  const x = Math.max(-140, Math.min(140, (E - P[0]) * P[2] + (N - P[1]) * P[3]));
+  l.course.at(q.s + x, P); // the line may bend
+  const on = (E - P[0]) * P[2] + (N - P[1]) * P[3];
+  return [x + on, ((E - P[0]) * P[3] - (N - P[1]) * P[2]) * m - l.apart(q.s + x) - EDGE];
 }
 /** the doors of a train that stands there at s, in metres up the line from the station; those along the platform */
 export function doors(q, no, way, s = q.s) {

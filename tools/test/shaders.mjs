@@ -332,6 +332,7 @@ async function drive({ city, country, brief, skins, mains }) {
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
       (await import('/js/th/animals/smoke.js')).init();
       (await import('/js/th/animals/reef.js')).init();
+      (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
       const show = await import('/js/th/animals/show.js'),
         { KINDS } = await import('/js/th/animals/kinds/index.js'),
         some = [true, false].map((afloat) => Object.values(KINDS).find((K) => !!K.afloat === afloat).id);
