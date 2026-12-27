@@ -18,6 +18,7 @@ import {
   gables,
 } from './parts.js';
 import { veranda as deepOf } from './rules.js';
+import { BOARDS } from './names.js';
 import * as T from './things.js';
 
 const BRIGHT = [[0.5, 0.07, 0.06], [0.06, 0.24, 0.42], [0.62, 0.36, 0.05], [0.07, 0.34, 0.3], [0.6, 0.56, 0.48]]; // prettier-ignore
@@ -96,6 +97,35 @@ const surfboard = (m, c) => {
     );
   }
 };
+
+// the name of a bar on two posts in the sand, painted on planks or on an old surfboard: n counts from 0 in BARS of names.js, 12 cells of the
+// sheet lie before it. y: the ground
+const NAMED = 76;
+function nameboard(m, n, wood, long, fine) {
+  const c = parseInt(BOARDS[n % BOARDS.length][0].slice(1), 16),
+    W = 0.92,
+    y0 = 1.28,
+    y1 = y0 + W / 2,
+    mid = (y0 + y1) / 2;
+  m.ink(dim(wood, 0.8), M.wood, 30, 30, 140);
+  for (const s of [-1, 1]) m.rod([s * 0.66, -0.4, 0], [s * 0.66 + s * 0.02, y1 + 0.16, 0], 0.045, fine ? 6 : 4);
+  m.solid(-0.72, 0.72, -0.06, 0.1, 0, y1 + 0.1);
+  if (long) {
+    // lying on its side, nose to the right
+    const P = [[-1.32, 0.08], [-1.2, 0.2], [-0.7, 0.29], [0.1, 0.31], [0.8, 0.27], [1.15, 0.16], [1.36, 0.02]]; // prettier-ignore
+    m.ink(c, M.plain, 9, 170);
+    for (let i = 1; i < P.length; i++) {
+      const [[a, p], [e, q]] = [P[i - 1], P[i]];
+      m.quad([a, mid - p, 0.11], [e, mid - q, 0.11], [e, mid + q, 0.11], [a, mid + p, 0.11]).quad([e, mid - q, 0.05], [a, mid - p, 0.05], [a, mid + p, 0.05], [e, mid + q, 0.05]); // prettier-ignore
+      m.quad([a, mid + p, 0.11], [e, mid + q, 0.11], [e, mid + q, 0.05], [a, mid + p, 0.05]).quad([e, mid - q, 0.11], [a, mid - p, 0.11], [a, mid - p, 0.05], [e, mid - q, 0.05]); // prettier-ignore
+    }
+  } else m.ink(dim(wood, 0.9), M.wood, 60, 30, 30).box(-W - 0.05, W + 0.05, y0 - 0.05, y1 + 0.05, 0.05, 0.11, '');
+  const [i, g] = [n & 3, 0.012],
+    [x, h] = long ? [0.86, 0.215] : [W, W / 2];
+  m.ink(0xffffff, M.poster, NAMED + (n >> 2), 40).quad([-x, mid - h, 0.135], [x, mid - h, 0.135], [x, mid + h, 0.135], [-x, mid + h, 0.135], [g, 1 - (i + 0.98) / 4, 1 - g, 1 - (i + 0.02) / 4]); // prettier-ignore
+  // three bulbs over it
+  if (fine) string(m, -0.66, 0.66, y1 + 0.17, 0.02, n);
+}
 
 /** the veranda of a hut before its wall, in place of a porch: posts, railing, hammock, the steps down. x: where the door is */
 export function veranda(m, b, A, x, detail) {
@@ -186,8 +216,10 @@ export function bar(m, b, env, detail) {
   m.pop();
   facing(m.push(), b, w).move(0, 0, -deep / 2);
   const Z = deep / 2;
+  m.sky = 0.9;
+  boards(m, b, dim(wood, 0.8), 14, 150).box(-X, X, -b.drop - 0.4, fl, -Z, Z, 'ud');
   m.sky = -0.07;
-  boards(m, b, dim(wood, 1.1), 14, 150).box(-X, X, -b.drop - 0.4, fl, -Z, Z);
+  boards(m, b, dim(wood, 0.95), 14, 150).top(-X, X, -Z, Z, fl);
   m.solid(-X, X, -Z, Z, -b.drop - 0.4, fl, 1);
   m.tread(-X, X, -Z, Z + 1.2);
   const nx = Math.max(1, Math.floor(w.l / 3.5 + 0.5)),
@@ -251,6 +283,21 @@ export function bar(m, b, env, detail) {
     for (const e of [-1, 1]) m.put(e * (X + e0), 0, 0, (e * Math.PI) / 2, (m) => string(m, -Z - e0, Z + e0, y, 0, s + 2 + e));
     const e = q < 0 ? -1 : 1;
     if (b.main.free > 1.5) m.put(-e * (X - 0.45), -fl - b.drop, Z + 0.55, 0, (m) => surfboard(m, pick(BRIGHT, r(70))));
+  }
+  // steps down to the sand beside the counter, where the ground falls away
+  const side = q < 0 ? 1 : -1,
+    base = -fl - b.drop;
+  m.put(side * Math.max(0, X - 2.8), 0, Z, 0, (m) => {
+    m.sky = 0.9;
+    const low = meets(m, base, (run) => [0, run]),
+      run = risers(-low) * 0.24;
+    if (low < -0.32 && b.main.free > run + 0.4) stairs(m, 0, run, 1.2, low, 0, dim(wood, 0.8), { base, rail: low < -0.9 });
+  });
+  if (b.name >= 0 && b.main.free > 2.2) {
+    // before the outer corner
+    const [x, z] = [side * Math.max(0.9, X - 0.6), Z + Math.min(1.7, b.main.free - 0.5)];
+    m.sky = 1;
+    m.put(x, m.ground(x, z, base), z, side * 0.12, (m) => nameboard(m, b.name, wood, r(71) < 0.5, fine));
   }
   m.sky = sky;
   m.pop();
