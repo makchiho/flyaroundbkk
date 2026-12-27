@@ -50,6 +50,7 @@ export class Shape {
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
     this.level = level;
     this.small = small;
+    this.flames = null; // where candles stand, for the light they throw: [x, y, z, w]; see Smith.far()
     this.nooks = null; // what has asked for a part of its own: see nook()
     this.thrift = false; // on a phone: what is seen from very near may be drawn with half as much
     this.part = 0;

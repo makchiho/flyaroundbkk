@@ -287,8 +287,8 @@ export function altar(
   g.push();
   for (const [k, y, t] of [[1, 0, 0.5], [0.82, 0.5, 0.5]]) g.push().move(0, b * y, 0).ink('gold', undefined, { age: 0.2, glow: 0.5 }).courses(square(h * 1.25 * k, h * 0.85 * k), lotus(b * t, h * 0.05)).pop(); // prettier-ignore
   g.at(0, b, 0, 0, 1, (g) => buddha(g, h, { skin, manner, pose, robe, base: 0.14, o: { glow: 0.7 } }));
-  if (!g.fine) return g.pop();
   const f = h * 0.62;
+  if (!g.fine) return (alight(g, min(w * 0.8, h * 1.6) * 0.9, 0.72, f + h * 0.25), g.pop());
   if (attend) {
     let [ax, az] = attend.length ? attend : [w * 0.42, h * 0.1];
     const free = (x, z) => !posts.some(([px, pz, r]) => abs(x - abs(px)) < r + h * 0.22 && abs(z - pz) < r + h * 0.19);
@@ -324,7 +324,9 @@ export const flow = (P, k = 3) => {
   return out.map(([r, y]) => [max(0, r), y]);
 };
 /** candles, a bowl of incense, vases of lotus, along w metres on a table at y = 0 */
-export const offerings = (g, w) => (g.fine ? g.nook((g) => laid(g, w), 2) : g);
+// the light of its candles is known even where the table itself is too far away to be drawn
+const alight = (g, w, y, z) => g.flames?.push(g.to(-w * 0.2, y, z), g.to(w * 0.2, y, z));
+export const offerings = (g, w) => (alight(g, w, 0, 0), g.fine ? g.nook((g) => laid(g, w), 2) : g);
 function laid(g, w) {
   g.solid(false);
   g.both((g) => {
@@ -367,7 +369,7 @@ export function candle(g, h) {
   if (!g.close) {
     g.round([[0.05, 0], [0.05, 0.015], [0.015, 0.03], [0.015, 0.08], [0.035, 0.1]], 8); // prettier-ignore
     g.ink('plain', 0xf0c040, { glow: 0.6 }).tube([[0, 0.1, 0, 0.014], [0, 0.1 + h, 0, 0.012]], 6); // prettier-ignore
-    return g.ink('lamp', 0xffb050, { p: 0.9 }).round([[0.001, 0.11 + h], [0.011, 0.125 + h], [0.006, 0.15 + h], [0, 0.175 + h]], 5); // prettier-ignore
+    return g.ink('lamp', 0xffb050, { p: 0.9 }).round([[0.001, 0.108 + h], [0.012, 0.127 + h], [0.007, 0.155 + h], [0, 0.185 + h]], 6); // prettier-ignore
   }
   // a turned foot, a dish that catches the wax
   const foot = [[0.05, 0], [0.051, 0.006], [0.046, 0.011], [0.03, 0.017], [0.015, 0.027], [0.012, 0.036], [0.017, 0.044], [0.012, 0.052], [0.011, 0.072], [0.016, 0.084], [0.035, 0.094], [0.037, 0.099], [0.034, 0.1], [0.012, 0.094]]; // prettier-ignore

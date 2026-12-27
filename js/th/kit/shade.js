@@ -471,6 +471,8 @@ void main() {
     // brightest where one looks straight at the flame behind the shade, and redder towards its rim
     float face_ = abs(dot(Nw, normalize(uCam - vP))), core = face_ * face_;
     glow = pow(vC.rgb, vec3(1.7 - .6 * core)) * mix(vec3(1., .74, .48), vec3(1.), core) * (.3 + 1.05 * core) * (vX.x > .5 ? 2.2 : 2.5 * dusk + .1) * pow(uDim, 1.5);
+    // a naked flame: next to white, and at night the brightest thing after the lamps
+    if (abs(vX.x - .9) < .006) glow = vec3(1., .66, .27) * (3. + 11. * max(dusk, deep * .6)) * (.45 + .55 * core);
     alb *= .7;
   }
   if (IS(${KIND.neon}.)) {
@@ -526,13 +528,14 @@ void main() {
   if (burn > .001) {
     // floodlights stand on the ground three metres off, one every seven metres, and each wall is lit by the two nearest: a strong one from
     // one side, a weak one from the other. So ledges throw darkness upwards and every relief stands out
-    float hh = max(h, 0.), fall = 1.15 / (1. + pow(hh / uFlood.w, 1.3) * 3.2);
+    float hh = max(h, 0.), fall = .05 + 1.45 * exp(-hh / (uFlood.w * .27)); // bright at the foot, almost dark at the parasol
     vec2 o = side.xz / max(length(side.xz), .02);
     vec3 a = vec3(-o.y, 0., o.x), L1 = normalize(vec3(o.x, 0., o.y) * 2.2 + a * 3. - vec3(0., hh * .7 + 1.2, 0.)), L2 = normalize(vec3(o.x, 0., o.y) * 2.6 - a * 3.2 - vec3(0., hh * .7 + .6, 0.));
-    float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(.5, 6., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
-    vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Rv, L1), dot(Rv, L2)), 0.);
-    vec3 dif = alb * (1. - me * .75) * (nl.x * 1.05 + nl.y * .16 + .03),
-         spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(3.)), vec2(.80, .24)) * me);
+    float beam = mix(.22 + .78 * (.5 + .5 * cos(vL.x * .9 + 1.) * cos(vL.z * .9 + .4)), .75, smoothstep(1., 13., hh)) * (.62 + .38 * dot(o, vec2(-.55, .83))), e = mix(70., 5., clamp(ro * 1.3, 0., 1.));
+    vec3 aside = normalize(cross(Nw, vec3(.01, 1., .02))), Ra = normalize(Rv + (aside * foil.x + cross(aside, Nw) * foil.y) * .8 * me); // gold leaf, askew
+    vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
+    vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03),
+         spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
     c += (dif + spe) * uFlood.rgb * uDim * 1.35 * dusk * vX.z * fall * beam * (1. - .92 * deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
