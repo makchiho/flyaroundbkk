@@ -183,6 +183,18 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
+        // the edge of a wood along a lake or a river gets light from the side: a thicket down to the water, crowns that reach out over it
+        if (inland < 24 && H.waterKind(E, N) !== 1 && hash(i, j, 136) < 1.05 - inland / 32) {
+          const [x, y] = [hash(i, j, 137), hash(i, j, 138)],
+            low = inland < 9;
+          put(
+            ...[E - 2.4 + x, N - 1.4 + 2 * y],
+            low ? 2 + 3.4 * x : 4 + 5.5 * x,
+            y < (low ? 0.45 : 0.15) ? s.hibiscus : y < 0.62 ? s.jungle2 : y < 0.8 ? s.young : pick(EVERGREEN, x),
+            ...[1.25, hash(i, j, 139)],
+          );
+          if (y > 0.86 && !about(E, N, 22, YARD)) put(E + 1.5 * x, N + 2.8, 6 + 4 * x, s.bamboo, 1.2, y);
+        }
         // saplings and bushes between the trunks, in the open spots more than in the dark
         const low = hash(i, j, 133) + 0.42 * table(E, N); // few on the high tops, that is grass
         if (low < 0.34 + 0.24 * smooth(-0.3, 0.4, noise(E / 31, N / 31, 134)) && !about(E, N, 22, YARD))
@@ -229,6 +241,9 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 11) put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), s.mangrove, 0.95 + 0.3 * r2, r2);
       else if (k === 13) {
         if (r < 0.5 && H.slope(E, N) < 1.1) put(E, N, 2.5 + 4 * q, r2 < 0.3 ? s.young : pick(EVERGREEN, r2), 1, r2);
+      } else if ((k === 3 || k === 10 || k === 0) && south > 0.4 && inland < 15 && H.waterKind(E, N) === 3 && r < 0.5) {
+        // the bank of a lake between the hills, where the wood begins again
+        put(E, N, 1.8 + 4.5 * q * q, r2 < 0.5 ? s.hibiscus : r2 < 0.75 ? s.jungle2 : s.young, 1.25, hash(i, j, 110));
       } else if ((k === 2 || k === 3 || (k === 0 && H.sample(E, N, 2) > 60)) && !about(E, N, 40, YARD)) {
         // fields left to themselves: thickets, and young wood where they have been left longer
         const w = fallow(E, N, k === 2 ? 1 : k ? 0 : 2) + 0.2 * smooth(0.15, 0.5, H.slope(E, N)),

@@ -14,7 +14,7 @@ import * as yard from './yard.js';
 import * as fine from './fine.js';
 import * as life from './life.js';
 import { STOCK, plain, slab } from './trains.js';
-import { FADE, WAGONS, showFar, showLod, showNear, copies, watch } from './stage.js';
+import { FADE, WAGONS, showFar, showLod, showNear, copies, rest, watch } from './stage.js';
 import { row } from './yard.js';
 export const at = O;
 export const range = 1400;
@@ -136,6 +136,7 @@ function* build() {
   life.green();
   life.light();
   shadowsDirty();
+  rest();
 }
 export async function init(ctx) {
   await lettering();

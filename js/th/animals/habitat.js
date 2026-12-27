@@ -152,6 +152,15 @@ export function settle(i, j, w) {
       n = (id === 'elephant' && site ? Math.ceil(site.n / 2) : site?.n) ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
     out.push({ id, K: id === 'dog' && site ? { ...K, r: 1.6, sight: 170 } : K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
   } // prettier-ignore
+  // in the cool months swallows gather at dusk over many a town, and spend the night on its wires; where thousands do it they have a place in sites.js
+  const swallows = out.find((h) => h.id === 'swallow');
+  if (
+    swallows &&
+    s.town > 0.45 &&
+    dice(swallows.seed, 6) < 0.6 &&
+    !w.sites.some((q) => q.kind === 'roost' && hypot(q.E - E, q.N - N) < 900)
+  )
+    Object.assign(swallows, { throng: 140 + floor(220 * dice(swallows.seed, 9) ** 2), K: { ...swallows.K, sight: 330 } });
   company(out, x, i, j, s);
   return out;
 }

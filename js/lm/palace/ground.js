@@ -3,6 +3,7 @@ import { P } from './make.js';
 import { SLAB, LAWNS, CLOISTER, CLIPPED } from './plan.js';
 import { clipped } from './outer.js';
 import * as THREE from 'three';
+import { spent } from '../../hooks.js';
 const X0 = -4480,
   Y1 = 856,
   WIDE = 536,
@@ -140,7 +141,7 @@ function texture(c) {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = 8;
-  return t;
+  return spent(t, true);
 }
 // lawn before the European palace, a stadium shape; k: scale
 const oval = (k) =>

@@ -225,6 +225,56 @@ function pathLamps(out, near, X0, Y0, S) {
 }
 // Thin a cell's raw tree spots into real crowns, choose a kind for each, and note how near a lit street it stands.
 // spots: [x, y, h] in metres from the cell's south-west corner; near(x, y) gives [metres to the nearest building, metres to the nearest street edge]
+// The old gardens (CITY.gardens): 0 outside, 1 well inside
+const GARDENS = CITY.gardens || [];
+export const garden = (x, y) => {
+  let g = 0;
+  for (const [a, b, r, s] of GARDENS) g = Math.max(g, Math.min(1, (1 - Math.hypot((x - a) / r, (y - b) / s)) * 12));
+  return g;
+};
+const soft = (x, y, n) => {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)),
+    a = hash(i, j, n) * (1 - u) + hash(i + 1, j, n) * u,
+    b = hash(i, j + 1, n) * (1 - u) + hash(i + 1, j + 1, n) * u;
+  return a * (1 - v) + b * v;
+};
+// what stands there: gaps where the light comes in, coconuts in companies, few crowns high over all others. -> [height, kind], or null
+function planted(x, y, h, room, seed) {
+  const q = fr(seed * 53.7),
+    r = fr(seed * 211.3);
+  if (soft(x / 34, y / 34, 21) < 0.27) {
+    if (r < 0.45) return null;
+    return q < 0.45 ? [3 + 1.6 * r, slotOf.banana] : q < 0.62 ? [7 + 6 * r, slotOf.coconut] : [2 + 2 * r, slotOf.hibiscus];
+  }
+  if (h < 5.5 && q < 0.42) return [2.8 + 1.8 * r, slotOf.banana];
+  if (h > 5 && q < 0.1 + 0.5 * Math.max(0, Math.min(1, (soft(x / 62, y / 62, 22) - 0.42) * 4)))
+    return [Math.min(21, h * 0.7 + 6 + 5 * r), slotOf.coconut];
+  if (h > 7 && room > 4 && q > 0.95)
+    return [Math.min(29, 19 + 9 * r), [slotOf.yang, slotOf.jungle1, slotOf.jungle1, slotOf.rain][Math.floor(r * 3.99)]];
+  if (h > 6 && q > 0.8) return [h * (0.9 + 0.35 * r), q > 0.88 ? slotOf.jungle2 : slotOf.fig];
+  return [h, -1];
+}
+// where the undergrowth of such a garden stands: under and beside its trees, not in a house, on a street or in the river
+const GROW = 2.5; // metres to a dot
+function floor(out, near, X0, Y0, S) {
+  const n = S / GROW,
+    a = new Uint8Array(n * n),
+    r = 4; // dots from a trunk
+  for (let i = 0; i < out.length; i += 4) {
+    const u = Math.floor(((out[i] / 65535) * S) / GROW),
+      v = Math.floor(((out[i + 1] / 65535) * S) / GROW);
+    if (!garden(X0 + u * GROW, Y0 + v * GROW)) continue;
+    for (let j = Math.max(0, v - r); j <= Math.min(n - 1, v + r); j++)
+      for (let k = Math.max(0, u - r); k <= Math.min(n - 1, u + r); k++) {
+        if (a[j * n + k] || (j - v) ** 2 + (k - u) ** 2 > r * r + 1) continue;
+        const [room, road] = near((k + 0.5) * GROW, (j + 0.5) * GROW);
+        a[j * n + k] = room > 1.5 && road > 1 ? 2 : 1;
+      }
+  }
+  return { a, n, step: GROW, x: X0, y: Y0 };
+}
 const WIDEST = 11.5; // metres from trunk to rim: more than that hardly any tree in a town has
 export function wood(spots, near, X0, Y0, S) {
   const G = 10,
@@ -232,7 +282,9 @@ export function wood(spots, near, X0, Y0, S) {
     grid = new Map(),
     out = [];
   spots.sort((a, b) => b[2] - a[2]);
-  for (const [x, y, h] of spots) {
+  let lush = false;
+  for (let [x, y, h] of spots) {
+    let own = -1;
     const seed = hash(x, y, 7),
       cx = Math.floor(x / G),
       cy = Math.floor(y / G);
@@ -249,7 +301,13 @@ export function wood(spots, near, X0, Y0, S) {
       }
     if (!ok) continue;
     const [room, road] = near(x, y);
-    let k = species(X0 + x, Y0 + y, h, room, seed);
+    if (garden(X0 + x, Y0 + y) > fr(seed * 7.7)) {
+      lush = true;
+      const p = planted(X0 + x, Y0 + y, h, room, seed);
+      if (!p) continue;
+      [h, own] = p;
+    }
+    let k = own < 0 ? species(X0 + x, Y0 + y, h, room, seed) : own;
     if (k === slotOf.banyan && road < 14) k = slotOf.fig; // no roots hang over a road
     if (road < 6.5 && GIRTH[k] * h > 0.55) k = slotOf.angsana; // no trunk wider than a door right beside a road
     if (k === slotOf.mast && room > 14) k = h > 11 ? slotOf.jungle2 : slotOf.angsana; // planted beside houses, never wild
@@ -268,5 +326,5 @@ export function wood(spots, near, X0, Y0, S) {
     out.push((x / S) * 65535, (y / S) * 65535, pack(h, k, lamp), Math.floor(seed * 8191) * 8 + wd);
   }
   const a = Uint16Array.from(out);
-  return { lamps: pathLamps(a, near, X0, Y0, S), ...byBins(a) };
+  return { lamps: pathLamps(a, near, X0, Y0, S), grow: lush ? floor(out, near, X0, Y0, S) : null, ...byBins(a) };
 }

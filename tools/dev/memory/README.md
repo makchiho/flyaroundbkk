@@ -6,8 +6,27 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 | --- | --- | --- | --- | --- | --- |
 | live site | 133 | 225 | 333 | 0.7 GB | 1.0 GB |
 | thailand 6f96ca10, packed | 207 | 487 | 335 | 1.5 GB | 1.3 GB |
+| the same day, after the work below, packed | 158 | 275 | 331 | 1.1 GB | 1.3 GB |
 
 (MB; no graphics card here, so the last column contains the card's own memory.)
 
 - `heap.cjs URL NAME`: this table, four times 12 s apart.
 - `holders.cjs URL NAME [walk]`: a snapshot of the heap; for every array over 200 KB the way that leads to it, summed by way. On the unpacked page the names can be read.
+- `travel.cjs URL NAME [rounds] [seconds] [map|fly|foot] [round of the loss]`: ten places one after the other on the unpacked page, again and again: where the page says it is, what it holds there, lost shapes, errors; stops if it has not arrived. Can take the graphics card away in the middle.
+- `who.cjs URL`: what every worker holds, and which canvases are still kept, by the line that made them.
+- `process.cjs URL`: what the renderer process consists of, by the browser's own account.
+- `lost.cjs URL DIR [case ...]`: takes the graphics card away, or closes the page as a phone does, and checks that it goes on at the same place (js/again.js).
+- `trap.cjs URL DIR`: all places made by hand, from above and on foot, with a trap on every array that has been let go of.
+
+Goal: scripts and arrays together in flight at most 1.25 times the live site (447), on foot at most 1.6 times (573). Packed now 433 and 481; the measurements of one run differ by some 20.
+`tools/test/memory.mjs --phone` (with `--expose-gc`) holds limits of its own for three places.
+
+What keeps it small:
+
+- A shape that never changes gives its arrays away once the card has them (`stay()` and `frugal()` in js/engine.js). Who writes to one later says `setUsage(DynamicDrawUsage)` before `stay()`.
+- A picture made of numbers: `given(t)` in js/hooks.js.
+- What only shows close by sleeps packed: `doze(g)` when it is finished, `awake(g)` before it is shown (js/doze.js).
+- Workers count as well: the unpacked pictures of the land (js/land/paint.js) and its height tiles (js/land/worker.js) go when nobody has asked for them for a while.
+- A painted canvas: `spent(t)` in js/hooks.js. One that is only shown far away waits until then.
+- A function that is kept holds everything beside it: let go of big things by hand (`done()` in js/play/soup.js).
+- Back in Bangkok after a journey some 80 MB wait for a minute until the card has taken them; that is no leak.

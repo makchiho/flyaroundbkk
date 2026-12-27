@@ -84,8 +84,8 @@ varying vec3 vP;
 varying vec3 vR;
 flat varying vec2 vK;
 float flag(float fl, float b) { return mod(floor(fl / b), 2.); }
-// the flags are listed in js/worker.js: 1 link, 2 one-way, 8 unpaved, 64 track, 128 without lamps
-float gWear = 0., gRough = .82;  // how ragged its edges are, metres; and how rough it is where the eye looks
+// the flags are listed in js/worker.js: 1 link, 2 one-way, 8 unpaved, 64 track, 128 without lamps, 256 only walked on (js/traffic/isles.js)
+float gWear = 0., gRough = .82, gSoft = .25;  // how ragged its edges are, metres; how rough it is where the eye looks; over how much it fades out
 // A road that nobody has paved: laterite, washed out and driven into two tracks
 vec3 laterite(vec2 p, vec4 n, vec4 m, float u, float s, float hw, float track, float px) {
   vec4 q = ns(p * 1.7);
@@ -101,6 +101,37 @@ vec3 laterite(vec2 p, vec4 n, vec4 m, float u, float s, float hw, float track, f
   a *= 1. + fine * ((q.a - .5) * .7 + .22 * sin(s * 9. + m.r * 4.) * ruts * smoothstep(.45, .7, n.g));
   a = mix(a, vec3(.46, .36, .28), fine * smoothstep(.72, .80, q.b) * .55);
   return a;
+}
+// A lane on an island without cars: grey and red paving blocks in the village, slabs of concrete farther out, else sand; and sand blown over all of it
+vec3 footway(vec2 p, vec4 n, vec4 m, float u, float s, float hw, float bare, float dark, float fu, float fs) {
+  vec4 q = ns(p * 1.9);
+  float px = max(fu, fs * .5), fine = 1. - smoothstep(.01, .12, px), id = h11(floor(hw * 7.) + floor((p.x + uO.x) / 420.) * 3. + floor((p.y + uO.y) / 420.) * 5.);
+  vec3 sand = mix(vec3(.50, .42, .30), vec3(.62, .55, .43), n.r * .6 + m.g * .4) * (.80 + .3 * m.b);
+  sand *= 1. + fine * ((q.a - .5) * .35 + (smoothstep(.3, .7, q.g) - .5) * .22);  // trodden: dents of many feet
+  sand = mix(sand, vec3(.34, .27, .18), smoothstep(.55, .85, m.r * .6 + n.b * .4) * .4);
+  gWear = .3;
+  if (bare > .5) return mix(sand, sand * .84, exp(-u * u / (hw * hw * .3)) * .6);
+  gWear = .03;  // laid or cast between boards: a clean edge, but for the sand on it
+  gSoft = .03 + fu;
+  vec3 a;
+  if (dark < .5 && id < .6) {
+    // blocks of 20 by 10 cm, every other row shifted by half a block
+    vec2 t = vec2(u / .2, s / .1);
+    t.x += .5 * mod(floor(t.y), 2.);
+    float one = mix(h21(floor(t)), .5, smoothstep(.03, .12, px)), gap = max(pulse(t.x, 0., .04, fu / .2), pulse(t.y, 0., .07, fs / .1));
+    vec3 tone = id < .3 ? vec3(.33, .175, .13) : vec3(.31, .30, .28);
+    // a border of the other colour along both edges
+    tone = mix(tone, id < .3 ? vec3(.33, .32, .30) : vec3(.33, .175, .13), smoothstep(hw - .62 - fu, hw - .62, abs(u)));
+    a = tone * (.72 + .5 * one) * (.8 + .4 * n.r);
+    a = mix(a, sand * .55, gap * .6);
+  } else {
+    float slab = s / 3.;
+    a = vec3(.375, .345, .29) * (.74 + .3 * n.r + .16 * m.g) * (.88 + .22 * h21(vec2(floor(slab), hw)));
+    a *= 1. - .5 * pulse(slab, 0., .008, fs / 3.);
+    a *= 1. + fine * ((q.a - .5) * .16 + .07 * sin(s * 150.) * step(fs, .012));   // drawn over with a broom
+  }
+  a *= 1. - .22 * smoothstep(.5, .8, m.g * .6 + q.g * .4);
+  return mix(a, sand, max(smoothstep(.14, 0., hw - abs(u) - .9 * max(m.g * .7 + q.r * .3 - .42, 0.)) * .8, smoothstep(.62, .82, n.g * .5 + m.r * .5) * .5));
 }
 // asphalt with lane paint; returns emission from lamps and moving traffic after dark
 vec3 street(float c, float fl, out vec3 em) {
@@ -188,7 +219,9 @@ vec3 street(float c, float fl, out vec3 em) {
   }
   float curb = smoothstep(hw - .02, hw + .0, abs(u));
   em = vec3(0.);
-  if (dark < .5) em = a * lampPool(vP, u, s, hw, c, fs) + lampGlint(vP, u, s, hw, c) * (.6 + .8 * m.r) * (1. - curb);
+  vec3 pool = vec3(0.);
+  if (dark < .5) pool = lampPool(vP, u, s, hw, c, fs);
+  if (dark < .5) em = a * pool + lampGlint(vP, u, s, hw, c) * (.6 + .8 * m.r) * (1. - curb);
   if (c < 4.5) {
     float dr = length(uCam - vP);
     float g = dFdx(dr) * dFdx(s) + dFdy(dr) * dFdy(s);
@@ -206,6 +239,11 @@ vec3 street(float c, float fl, out vec3 em) {
     float sz = max(.9, fs * .75), sy = max(.55, fu * .6);
     float bl = exp(-(f * f / (sz * sz) + ty * ty / (sy * sy))) * min(1., 2.4 / (fs + 1.2));
     em += cl * bl * on * uNight * 7. * smoothstep(6500., 9500., dr);  // nearer than this, traffic.js draws every lamp
+  }
+  if (fl > 255.5) {
+    a = footway(vP.xz, n, m, u, s, hw, max(dirt, track), dark, fu, fs);
+    em = a * pool;
+    gRough = .92;
   }
   return a;
 }
@@ -226,7 +264,7 @@ void main() {
   // a kerb ends sharply; away from the towns the edge frays
   vec4 torn = ns(vP.xz * .43);
   float fray = gWear * (torn.g * 1.3 + torn.a * .5 - .3);
-  float al = 1. - smoothstep(hw - .25, hw, abs(vR.x) + fray);
+  float al = 1. - smoothstep(hw - gSoft, hw, abs(vR.x) + fray);
   if (uPh.w > .5)
     al *= 1. - smoothstep(130., 420., d);
   else

@@ -1,5 +1,6 @@
 // Surfaces of the station and its yard. One shader for everything; M names the surfaces. Patterns are filtered and fade with distance.
 import * as THREE from 'three';
+import { spent } from '../../hooks.js';
 import { mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { Mk as Kit, rgb } from '../oldtown/mk.js';
@@ -596,5 +597,5 @@ export async function lettering() {
   });
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
-  tText.value = t;
+  tText.value = spent(t, true);
 }
