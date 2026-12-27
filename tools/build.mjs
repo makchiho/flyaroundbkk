@@ -253,6 +253,8 @@ fs.copyFileSync(path.join(root, 'lib/three.module.min.js'), path.join(out, 'lib/
 fs.mkdirSync(path.join(out, 'js/tree'), { recursive: true });
 for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp'])
   fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
+// pictures the page asks for while it runs
+if (fs.existsSync(path.join(root, 'assets'))) fs.cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
 if (city.cover) {
   const near = path.join(path.dirname(cityFile), city.cover); // next to the city's own file, or in the repository
   fs.copyFileSync(fs.existsSync(near) ? near : path.join(root, city.cover), path.join(out, city.cover));
@@ -268,11 +270,15 @@ if (city.country) {
   else fs.cpSync(from, to, { recursive: true, dereference: true });
 }
 let later = 0;
+const lost = new Set();
 for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true })) {
   const { size } = fs.statSync(path.join(out, 'js', f));
   if (!f.endsWith('.js')) continue;
+  for (const [a] of fs.readFileSync(path.join(out, 'js', f), 'utf8').matchAll(/\bassets\/[\w./-]+\.\w+/g))
+    if (!fs.existsSync(path.join(out, a))) lost.add(a);
   if (f.startsWith('c' + path.sep) && !first.some((g) => g.endsWith(f))) later++;
   else console.log(String(size).padStart(9), 'js/' + f);
 }
+if (lost.size) throw new Error('the page asks for what is not there: ' + [...lost].join(' '));
 if (later) console.log(`${later} files more for later`);
 console.log(`${city.name}: ${out}`);

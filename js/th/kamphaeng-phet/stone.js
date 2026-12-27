@@ -18,7 +18,7 @@ export function core(g, h, state = 0, seed = 1) {
   const top = [1.04, 0.985, 0.672, 0.37][state], k = 0.6 + 0.35 * state; // prettier-ignore
   // what the water took: broad hollows, small pits, and a line where one course lies on the next
   const wear = (x, y, z) => k * (0.011 * sin(9 * x + seed * 2.1 + 3 * y) * cos(11 * y + 7 * z + seed) + 0.006 * sin(31 * x + seed) * sin(27 * y + 1.7 * seed) * cos(29 * z)) - 0.006 * max(0, cos((y * 2 * PI) / 0.118)) ** 6; // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   const ink = () => stone(g, 0.35, { p: [0.4, 0.14, 0.1, 0.02][state] });
   ink();
   // the crossed legs: broad at the knees, the feet folded in between

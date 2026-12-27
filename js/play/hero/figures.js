@@ -81,8 +81,6 @@ const HER = {
  * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
-  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man', face: { ...HIM.face, collar: 0x322f1e } },
-  woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman', face: { ...HER.face, collar: 0xb65333 } },
   office: {
     en: 'Businessman',
     th: 'นักธุรกิจ',
@@ -139,6 +137,10 @@ export const FIGURES = {
   },
   blouse: { ...HER, face: { ...HER.face, collar: 0x98bfbc }, en: 'Woman', th: 'ผู้หญิง', wrist: 0.12, file: 'st-blouse' },
 };
+/** what is sent of a figure is its place in here, so nothing may ever move; the first two once were people in jackets too warm for here */
+export const SENT = ['shirt', 'blouse', 'office', 'shirt', 'blossom', 'blouse'];
+/** the name of a figure as it is now, or undefined */
+export const known = (name) => (Object.hasOwn(FIGURES, name ?? '') ? name : { man: 'shirt', woman: 'blouse' }[name]);
 /**
  * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
  * whoever once chose `man` or `woman`, then in jackets too warm for here, has the same person in a shirt or a blouse

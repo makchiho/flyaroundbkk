@@ -63,7 +63,11 @@ vec3 lampGlint(vec3 p, float u, float s, float hw, float c) {
   float det = X.x * Y.y - X.y * Y.x;
   if (abs(det) < 1e-9) return vec3(0.);
   vec2 along = vec2(Y.y * S.x - X.y * S.y, X.x * S.y - Y.x * S.x) / det, across = vec2(Y.y * U.x - X.y * U.y, X.x * U.y - Y.x * U.x) / det;
-  vec3 W = normalize(vec3(dot(V.xz, across), V.y, dot(V.xz, along)));
+  // on a ramp the eye is higher above the road than above the horizon: without its slope the way up glowed like a sheet of light
+  vec3 up = cross(dFdx(p), dFdy(p));
+  up /= max(length(up), 1e-9) * (up.y < 0. ? -1. : 1.);
+  vec3 W = normalize(vec3(dot(V.xz, across), max(dot(V, up), .02 * d), dot(V.xz, along)));
+  k *= mix(.22, 1., smoothstep(.9972, .9995, up.y));  // and from the slope the lamps farther up are hidden behind each other's light
   float sp = c < 3.5 ? 32. : 26., dir = W.z > 0. ? -1. : 1., n0 = floor(s / sp), sum = 0.;
   for (int i = 0; i < 4; i++) {
     float n = n0 + dir * float(i);
@@ -307,8 +311,10 @@ void main() {
   float fl = mod(vK.y, 1000.);
   vec4 n = ns(vec2(vP.x + vP.z, vP.y * 3.) * .04), m = ns(vP.xz * .2);
   float ao = 1.;
-  if (!side && vK.x < 7.5)
+  if (!side && vK.x < 7.5) {
     a = street(vK.x, fl, em);
+    ao = .9;  // as on the ground: no step where a ramp begins
+  }
   else if (!side) {
     a = vec3(.34, .33, .31) * (.8 + .3 * m.r);
     float r = smoothstep(.10, .05, abs(abs(vR.x) - .72));
@@ -336,7 +342,7 @@ void main() {
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
   gStreet = 0.;
-  gl_FragColor = vec4(lit(a, N, vP, .88, 0., .04, ao) + em, 1.);
+  gl_FragColor = vec4(lit(a, N, vP, side ? .88 : gRough, 0., .04, ao) + em, 1.);
 }
 `;
 
