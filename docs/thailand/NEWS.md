@@ -1,5 +1,12 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **New: the floating houses of Uthai Thani** (`sakae-krang`, by `sukhothai`): 77 raft houses, Wat Ubosatharam, a morning market, a boat past the rafts that one rides, fish to feed.
+  Rafts for other rivers: `raft(g, 0..5)`, `cages`, `pandan`, `green`, `ladder` in `js/th/sakae-krang/raft.js`. `play.tell('afloat', { id, n })` (Sa Si) and
+  `play.tell('fed', { id, left })` tell stories what the player did.
+- **`P.copies` are hollow unless you say `solid: true`** (parts are solid by themselves): 77 rafts one fell through, seen by nobody in the pictures. Boxes by hand: `P.bump`.
+  `tools/dev/sukhothai/afloat.mjs` shows how to ask every copy whether it bears and whether one gets there.
+- **Dry grass grows through paving**: give the pad `soil: 17`, or the place `ground: [{ poly, kind: 17 }]`: rock on which nothing grows.
+- **`tools/test/rides.mjs` waits until the floors at a stop are there** (`P.firm`): before, whoever landed on a raft far from the middle of a place fell through.
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture

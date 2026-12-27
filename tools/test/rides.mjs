@@ -57,6 +57,9 @@ if (check(P?.rides?.length, place.id, 'has its rides in the page'))
       const { out } = ride.stops[k],
         [x, z] = P.toScene(out[0], out[2]);
       play.enter('foot', { x, z, y: P.y0 + out[1] + 0.3, yaw: 0 });
+      // the floors of a place come when one is near: this jumps where a player walks, so once more when they are there
+      for (let n = 0, was = now; n < 150 && !P.firm(x, z); n++) (await go(0.1), (now = was), await wait(40));
+      play.enter('foot', { x, z, y: P.y0 + out[1] + 0.3, yaw: 0 });
       // on a busy machine the ground comes late: the car stays at its stop until one stands and is offered it
       const then = now;
       for (let n = 0; n < 150 && play.offer?.id !== 'ride'; n++) (await go(0.3), (now = then), await wait(40));
