@@ -7,6 +7,7 @@ import { bargeboard, roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost, lantern, precinct } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
+import { flags } from '../ayutthaya/ways.js';
 import { alms } from '../ayutthaya/alms.js';
 import { apron, asleep, parked, ragged, sellers, shoes, waiting } from '../ayutthaya/fore.js';
 import { bread, drape, lives } from './day.js';
@@ -132,13 +133,13 @@ function* shrine(g) {
 function forecourts(P) {
   apron(P, [-84, 20], [-84, -38.6], { out: 7, seed: 21, gaps: [[22, 26], [30, 40]] });
   apron(P, [34, 36.6], [-39, 38.4], { out: 3.4, seed: 22, gaps: [[28, 32.4]], grass: 0.7 });
-  sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']]);
+  sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']], { to: [[-82, -3], [-98, -4.2], [-100.6, -13], [-101, -42]] });
   parked(P, [-80.6, 3.4], 0, 9, 4);
   waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a], [-80.6, -16.2, -84, 0x2f5fae]]);
   asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
   P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });
-  P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19.4] });
-  P.crowd(-75.5, 0.6, 3, 1.2, { hours: [7, 19.4] });
+  P.crowd(-76.5, -7.6, 4, 1.5, { hours: [7, 19] });
+  P.crowd(-75.5, 0.6, 3, 1.2, { hours: [7, 19] });
   // nobody goes up into the great hall with shoes on
   shoes(P, [[-28.3, 0.06, -9.6, -90, 11], [-28.3, 0.06, -3, -90, 9]]);
 }
@@ -146,10 +147,10 @@ export function build(P) {
   P.flood(0xffc88c, 0.9, 24, 1.8);
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-66, -38], [33, -39.6], [31.4, 17.6], [-65.6, 18.8]], { mat: 'slabs', colour: 0xb6ab9a, ink: { age: 0.5 }, lift: 0.04, cell: 12 }); // prettier-ignore
-    P.paving(g, [...ragged([-84, 20.4], [-84, -39], 0.9, 5), [-68, -38.6], [-67, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
+    P.paving(g, [...ragged([-84, 20.4], [-84, -39], 0.9, 5), [-66, -38.6], [-65.6, 20]], { mat: 'concrete', colour: 0xa9a498, ink: { age: 0.6 }, lift: 0.04, cell: 12 }); // prettier-ignore
     P.paving(g, [[-64, 20.4], [34, 19.4], ...ragged([34, 36.6], [-40, 38.4], 0.9, 6), [-62, 34]], { mat: 'slabs', colour: 0xa99c8a, ink: { age: 0.65 }, lift: 0.05, cell: 10 }); // prettier-ignore
-    for (const l of WALKS) P.path(g, l, 2.6, { mat: 'granite', colour: 0x9a8c80, ink: { age: 0.35 }, lift: 0.09, step: 8 });
   });
+  flags(P, 'flagstones', WALKS, 2.6, { seed: 3 });
   P.part('wall', { near: 160 }, (g) => {
     const o = { h: 1.7, t: 0.45, coping: 'tile', tile: 0xb0562c, posts: 5, ink: { age: 0.35 } };
     precinct(P, g, [[6, 18.7], [32.1, 18.4], [34.1, -40.7], [-67.7, -38.4], [-66.9, -6.2]], o); // prettier-ignore
@@ -236,7 +237,7 @@ export function build(P) {
   P.file([3.8, 0.12, 15.4], [3.8, 0.12, 45], 7, { hours: [5.6, 7.1], who: 'monk', gap: 1.7, pace: 0.7 });
   // ---- trees, lamps, people ----
   for (const [k, x, z, h] of [['bodhi', -61, 14, 13], ['bodhi', 27, 10, 12], ['frangipani', 28, -14, 5], ['frangipani', 28, -4, 5.4], ['frangipani', -60, -14, 5], ['mango', -76, 12, 9], ['mango', -76, -16, 9], ['rain', -76, -32, 13], ['frangipani', -8, 24, 5], ['coconut', 40, 44, 11], ['coconut', 64, 46, 12], ['coconut', -34, 42, 11]]) P.tree(k, x, z, h); // prettier-ignore
-  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -8], [-72, 1], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
+  const posts = [[-58, 17], [-30, 17], [-8, 17], [14, 17], [24, -22], [-28, -22], [-72, -6.5], [-72, -0.7], [6.4, 30], [6.4, 41], [-60, 38]]; // prettier-ignore
   P.copies('lamp post', { near: 60, far: 400 }, (g) => lampPost(g, 3.2), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3.2, z, 0.6);
   P.part('incense', { near: 90, close: 10 }, (g) => {

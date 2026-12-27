@@ -8,6 +8,7 @@ import { LOTUS_GLSL } from './lotus.js';
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
 uniform vec4 uReef, uBeds;
+uniform vec3 uPlot;
 uniform float uRich;
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
 float andaman(vec2 xz) { return smoothstep(-25000., 25000., dot(xz - uRidge.xy, uRidge.zw)); }
@@ -74,13 +75,15 @@ float inland(vec2 xz) {
 }
 `;
 const SWELL = `
+uniform float uSwell;  // js/land/sea.js
 // metres from the shore, as the depth over a sandy bed tells it
 float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
 // height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks
 vec3 surge(vec2 q, float depth) {
   float t = uTime, n = textureLod(tNoise, q / 240., 2.).r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
   float open = smoothstep(.4, 5., depth), k = smoothstep(.0, .3, depth) * (1. - smoothstep(1.2, 3.4, depth)) * (.35 + 1.1 * textureLod(tNoise, q / 96. + floor(run) * .37, 2.).g);
-  float h = open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
+  k *= uSwell;
+  float h = uSwell * open * (.16 * sin(dot(q, vec2(.150, .062)) + t * 1.26) + .10 * sin(dot(q, vec2(.21, -.17)) + t * 1.63) + .06 * sin(dot(q, vec2(-.12, .41)) - t * 2.05));
   h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
   // the last of it runs up the sand and back
   h += .15 * sin(t * .92 + n * 16.) * (1. - smoothstep(.0, .7, depth));
@@ -168,7 +171,9 @@ void main() {
   if (uRock.w > 0. && still > .5 && depth < .7 && abs(lie_.y) < .9992 * length(lie_)) discard;
   // rivers and lakes have a skin only as far as the third table reaches; it fades into the river painted on the land below it
   vec2 off_ = abs(vP.xz - uLandC);
-  in_ *= 1. - still * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
+  // (the Gulf just outside Bangkok has the level of the city's river and is none: from above its bare bed lay there as a green and blue stripe)
+  float gulf = smoothstep(9.5, 12., depth) * (1. - smoothstep(2000., 3000., length(max(max(uOld.xy - vP.xz, vP.xz - uOld.zw), 0.))));
+  in_ *= 1. - still * (1. - gulf) * smoothstep(.55, .93, max(off_.x, off_.y) / max(uLand[2].w, 1.));
   still = max(still, vCalm);  // (after the line above: only what stands higher is painted on the land from afar)
   // gusts, and lee under the shore
   // (three sizes, each turned another way: one alone showed from high above that it repeats every 320 m; the smallest goes first)

@@ -51,9 +51,9 @@ vec3 shape(float k, float u, float t, float s) {
   }
   if (k < 1.5 || k > 5.5) { // boulder, brain, rubble
     float b = t * 1.75 - .18; r = cos(b); y = sin(b) * (k < .5 ? .8 : .66);
-    vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 2.2 : 1.7) + s * 9.) - .5, g = bump(e * 5.5 + s * 40.) - .5;
+    vec3 e = vec3(c * r, y, d * r); float l = bump(e * (k < .5 ? 1.45 : 1.5) + s * 9.) - .5, g = bump(e * 3.1 + s * 40.) - .5; // no wave shorter than two squares of the coarse mesh, or it folds like paper
     if (k > 5.5) { l *= 1.8; y *= .6; }
-    r *= 1. + l * (k < .5 ? .75 : .3) + g * (k < .5 ? .28 : .06); y *= 1. + l * (k < .5 ? .7 : .4) + g * (k < .5 ? .25 : .05);
+    r *= 1. + l * (k < .5 ? .62 : .3) + g * (k < .5 ? .16 : .06); y *= 1. + l * (k < .5 ? .6 : .4) + g * (k < .5 ? .14 : .05);
   } else if (k < 2.5) { // table on a short stalk, uneven rim
     float R = 1. + .28 * (bump(vec3(c * 1.6, s * 7., d * 1.6)) - .5) * 2.;
     // the bends lie on rows of points in every level of detail: quarters of the way
@@ -90,7 +90,8 @@ void main() {
     n = vec3(.15 * cos(a), .1, 1.);
   } else {
     p = shape(k, u, t, s);
-    vec3 a = shape(k, u + .012, t, s) - p, b = shape(k, u, t + .012, s) - p;
+    float e = k < 1.5 ? .035 : .012; // round ones: the slope over a wider stretch, from both sides
+    vec3 a = shape(k, u + e, t, s) - (k < 1.5 ? shape(k, u - e, t, s) : p), b = shape(k, u, min(t + e, .999), s) - (k < 1.5 ? shape(k, u, max(t - e, 0.), s) : p);
     n = cross(b, a);
     if (dot(n, n) < 1e-9) n = vec3(0., 1., 0.);
   }
@@ -143,8 +144,10 @@ void main() {
 #else
   if (k < .5) { // boulders: knobs, and small cups close together
     a = pick < .28 ? vec3(.36, .20, .08) : pick < .52 ? vec3(.50, .32, .08) : pick < .74 ? vec3(.36, .16, .38) : pick < .88 ? vec3(.42, .19, .12) : vec3(.24, .23, .30);
-    h += .05 * n1 + .022 * n2;
-    a *= .55 + .9 * smoothstep(.15, .75, n2 * .6 + n1 * .4);
+    // it grows in knobs as large as a head, each round, with dark furrows between them
+    vec2 knob = cups(m * mix(2.3, 4.6, pic2)); float f0 = smoothstep(.05, .012, px), up = 1. - smoothstep(.05, .62, knob.x);
+    h += .075 * up * f0 + .012 * n2;
+    a *= mix(.85, .52 + .6 * smoothstep(0., .5, up), f0) * (.85 + .3 * knob.y) * (.8 + .4 * n2);
     float f = smoothstep(.005, .0012, px);
     vec2 c = cups(m * mix(95., 170., pic2));
     a *= mix(1., mix(.62, 1.12, smoothstep(.05, .4, c.x)) * (.8 + .4 * c.y), f); h += .0018 * smoothstep(.05, .45, c.x) * f;
@@ -391,9 +394,11 @@ function cling(i, j, site, w) {
     }
   return out;
 }
+const plotAt = (sites, E, N, more) => sites.find((q) => q.kind === 'garden' && hypot(q.E - E, q.N - N) < q.r + more);
 function plant(i, j, site, w) {
   if (site.wall) return cling(i, j, site, w).sort((a, b) => b[5] - a[5]);
   const rich = site.rich ?? 0.7,
+    plot = plotAt(w.sites, (i + 0.5) * TILE, (j + 0.5) * TILE, TILE), // a garden that somebody wants there, whatever the two waves say
     out = [];
   for (let a = 0; a * STEP < TILE; a++)
     for (let b = 0; b * STEP < TILE; b++) {
@@ -407,7 +412,8 @@ function plant(i, j, site, w) {
         deep = level - y;
       if (deep < 1 || deep > 14) continue;
       // gardens and bare sand take turns
-      const patch = 0.5 + 0.5 * sin(E / 11 + 2 * sin(N / 17)) * cos(N / 13 + 1.7 * sin(E / 19));
+      let patch = 0.5 + 0.5 * sin(E / 11 + 2 * sin(N / 17)) * cos(N / 13 + 1.7 * sin(E / 19));
+      if (plot) patch += (0.6 + 0.16 * patch - patch) * smooth(plot.r, plot.r * 0.6, hypot(E - plot.E, N - plot.N));
       // broken pieces lie between and round the gardens
       for (let t = 0; t < 3; t++)
         if (d(80 + t) < rich * smooth(0.2, 0.5, patch) * 0.9)
@@ -626,7 +632,9 @@ export function update(eye, T, sites, w, swim) {
     site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
   // the free camera cuts away what is nearer than half a metre: among corals it would look into hollow branches.
   // Whoever plays has a closeness of his own, that one is left alone
-  const among = !!site && eye.y < 0;
+  // (and a hand above the water it would cut a strip out of the surface, through which the bed shines green)
+  const level = eye.y < 3 && eye.y > -60 ? w.water(eye.x, eye.z) : null,
+    among = level !== null && eye.y < level + 1.3 && (!!site || eye.y > level - 1);
   if (among && camera.closest === undefined) camera.closest = NIGH;
   else if (!among && camera.closest === NIGH) camera.closest = undefined;
   if (!site || eye.y > 45) return show(false);
@@ -638,6 +646,9 @@ export function update(eye, T, sites, w, swim) {
     turn = (v) => v % (2 * PI);
   water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
   water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
+  const plot = plotAt(sites, E, N, 150);
+  if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);
+  else water.uPlot.value.z = 0;
   uT.value = T % 4096;
   const R = Q.near < 2000 ? 40 : 66,
     I = floor(E / TILE),

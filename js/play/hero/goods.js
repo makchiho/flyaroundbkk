@@ -398,7 +398,7 @@ export class Goods {
     if (m.brolly.up > 0.45) want.add('umbrella');
     if (this.helmet && this.figure.u.uBare.value < 0.5) want.add('helmet'); // not before the eyes of who looks out of it
     if (this.mask && this.figure.A?.whole && !want.has('helmet') && this.figure.u.uBare.value < 0.5) want.add('mask');
-    if (this.mask && this.figure.A?.whole) (want.add('finL'), want.add('finR'));
+    if (this.mask && this.figure.A?.whole?.barefoot) (want.add('finL'), want.add('finR'));
     for (const [k, t] of this.all) if (!want.has(k) || !this.figure.shown) t.mesh.visible = false;
     if (!this.figure.shown) return;
     for (const k of want) {

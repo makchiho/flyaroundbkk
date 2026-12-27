@@ -7,6 +7,7 @@ import { geo } from '../../js/land/frame.js';
 import { mapIndex, has, mapTile } from '../../js/land/mapfiles.js';
 import { furnish } from '../../js/th/roadside/rules.js';
 import { survey } from '../../js/th/roadside/terrain.js';
+import * as land from '../../js/land/height.js';
 import { KINDS } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
 import { STANDS } from '../../js/th/roadside/stands.js';
@@ -31,7 +32,8 @@ for (const [k, s] of Object.entries(STANDS)) {
 }
 const args = process.argv.slice(2),
   root = args[0] && !args[0].includes(',') ? args.shift() : new URL('../../th', import.meta.url).pathname;
-globalThis.fetch = async (url) => new Response(await readFile(url));
+// addresses of tiles are file: URLs here, and as mere text they are no paths
+globalThis.fetch = async (url) => new Response(await readFile(String(url).startsWith('file:') ? new URL(url) : url));
 await mapIndex(root + '/map/');
 const S = 1250,
   places = args.length ? args.map((a) => a.split(',').map(Number)) : [[98.98, 18.79], [98.36, 7.95], [98.9, 18.95], [100.62, 14.1]]; // prettier-ignore
@@ -204,6 +206,15 @@ if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
     assert.equal(cell.cover[8], 6); // a house stands there
     assert(![0, 9].includes(cell.cover[9]) && ![0, 9].includes(cell.cover[40]));
     assert(cell.sea.a.includes(1) && cell.sea.a.includes(0));
+    // two bars on the beach: lamps on the sand along the upper edge, never close together, and none where there are no bars
+    assert(!cell.beach);
+    const beach = { mid: [-132375, -803125], boxes: new Float32Array(0), roads: [], bars: [0, 1] };
+    await survey(beach);
+    assert(beach.beach.length > 3, 'no lamps on the beach');
+    beach.beach.forEach(([x, y], i) => {
+      assert.equal(land.kind(beach.mid[0] + x, beach.mid[1] + y), 8);
+      for (const [u, v] of beach.beach.slice(0, i)) assert(Math.hypot(u - x, v - y) >= 20);
+    });
   } else console.log('no map of Ko Lipe here');
 }
 console.log('roadside ok');

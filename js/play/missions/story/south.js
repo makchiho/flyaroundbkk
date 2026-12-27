@@ -276,7 +276,7 @@ export default [
       scene(
         {
           at: 'railay-beach',
-          cast: { mina: [0.6, 2, 200, 'stand'], tonkhao: [-1.2, 1.2, 250, 'floor'] },
+          cast: { mina: [0.6, 2, 200, 'stand'], tonkhao: [-1.2, 1.2, 158, 'floor'] },
           you: [0, 0, 5],
           hour: 18.3,
           shots: {

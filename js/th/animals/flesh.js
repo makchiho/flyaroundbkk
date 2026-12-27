@@ -293,7 +293,7 @@ export class Flesh {
   }
   // a body along x out of cross sections [x, y of the middle, up, down, half width, how square]; bones: [[name, x], ...] from head to tail,
   // between which every point is shared; over(i 0..1 from head to tail, angle 0 top .. 1 bottom) -> shares of the colours
-  loft(S, seg, bones, { over = () => [0, 0, 0], own = null, matter = 0, skin = null, flow = [-1, 0, 0] } = {}) {
+  loft(S, seg, bones, { over = () => [0, 0, 0], own = null, matter = 0, skin = null, flow = [-1, 0, 0], swell = null } = {}) {
     const n = S.length,
       tie = (x) => {
         for (let k = 0; k < bones.length - 1; k++) {
@@ -313,7 +313,10 @@ export class Flesh {
             c = Math.cos(a),
             s = Math.sin(a),
             f = (q) => Math.sign(q) * Math.abs(q) ** (1 / sq);
-          return [x, y + f(c) * (c > 0 ? up : dn), f(s) * w];
+          const e = swell
+            ? 1 + swell(Math.abs(x - S[0][0]) / Math.abs(S[0][0] - S[n - 1][0]), 1 - Math.abs((j / seg) * 2 - 1))
+            : 1; // ridges
+          return [x, y + f(c) * (c > 0 ? up : dn) * e, f(s) * w * e];
         }),
       );
     this.coat([0, 0, 0], matter).sheet(P, {

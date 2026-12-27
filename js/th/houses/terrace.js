@@ -74,10 +74,10 @@ export function terrace(m, b, w, fine, deep = 1.5) {
     if (y - low < 0.35 || (x > busy[0] && x < busy[1])) continue;
     m.ink([0.13, 0.125, 0.105], M.plain, 9).face(
       [x - 0.035, y, D + 0.008],
-      [x - 0.09, low - 0.1, D + 0.008],
-      [x + 0.08, low - 0.1, D + 0.008],
+      [x - 0.09, low - DEEP, D + 0.008],
+      [x + 0.08, low - DEEP, D + 0.008],
     );
-    m.face([x - 0.035, y, D + 0.008], [x + 0.08, low - 0.1, D + 0.008], [x + 0.035, y, D + 0.008]);
+    m.face([x - 0.035, y, D + 0.008], [x + 0.08, low - DEEP, D + 0.008], [x + 0.035, y, D + 0.008]);
     m.ink([0.5, 0.52, 0.52], M.plain, 9, 90).rod([x, y, D - 0.05], [x, y - 0.02, D + 0.13], 0.04, 7);
   }
   // beds and creepers at the foot, clear of the steps

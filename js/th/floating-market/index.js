@@ -399,6 +399,8 @@ function boats(P) {
     import('../market/smoke.js').then((m) => P.state !== 'gone' && (air = m.smoke(P, fires))).catch((e) => console.error('smoke', e.message)); // prettier-ignore
   }
   const V = under.concat(visitors).map(() => [0, 0]);
+  // for the ear: the paddles dip as stroke() draws them (js/sound/paddles.js)
+  P.strokes = () => V.map((_, i) => ({ x: wakes[i * 4], z: wakes[i * 4 + 1], rate: 2.1, from: i }));
   P.tick((dt, eye) => {
     const t = clock.time() / T,
       near = hypot(eye.x, eye.z - 50) < 260;

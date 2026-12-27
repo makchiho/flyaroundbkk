@@ -1,7 +1,8 @@
 // Boats that are under way at the places made by hand (P.moves() of js/th/*/): each has an engine while it moves, and for a few seconds after. Whoever
 // builds a boat needs to do nothing: its name says what it is, its place from one look to the next how fast it goes. (Boats that are P.copies() are told
-// with P.afloat = () => [{ id: 'speedboat 1', x, z }, ...].) Those of the timetable
-// (js/th/transit/) are in passers.js, those of Cheow Lan in lake.js.
+// with P.afloat = () => [{ id: 'speedboat 1', x, z }, ...].)
+// Where banks of rock keep the noise in, P.engines = 380 says from how many metres on none is heard. Those of the
+// timetable (js/th/transit/) are in passers.js, those of Cheow Lan in lake.js.
 //   engineOf(name)        'longtail', 'speedboat' or null for what has no engine: wakes, oars, kayaks, rafts, sails, what lies at anchor
 //   new Underway(desk)    .look(ear, places, t)   twice a second; places: standing of js/th/index.js
 //                         .shift()                the scene has a new origin
@@ -41,17 +42,24 @@ export class Underway {
         const [X, Z] = p.toScene(x, z),
           d = hypot(X - ear.x, Z - ear.z);
         // (what is not there for the moment waits far below the water)
-        if (d < FAR && q.still < IDLE && y > -15)
-          near.push({ d: this.motors.has(m) ? d * 0.8 : d, m, kind, q, at: { x: X, y: p.y0 + y + 0.5, z: Z } });
+        if (d < (p.engines ?? FAR) && q.still < IDLE && y > -15)
+          near.push({
+            d: this.motors.has(m) ? d * 0.8 : d,
+            m,
+            kind,
+            q,
+            gain: p.engines ? min(1, (1 - d / p.engines) * 2.5) : 1,
+            at: { x: X, y: p.y0 + y + 0.5, z: Z },
+          });
       }
     }
     const keep = new Set();
-    for (const { m, kind, q, at } of near.sort((a, b) => a.d - b.d).slice(0, MOST)) {
+    for (const { m, kind, q, gain, at } of near.sort((a, b) => a.d - b.d).slice(0, MOST)) {
       keep.add(m);
       if (!this.motors.has(m))
         this.motors.set(m, new this.desk.Motor(kind, { ...at, ref: kind === 'longtail' ? 20 : 10, reach: FAR, own: false }));
       const rpm = kind === 'longtail' ? 900 + 230 * min(q.v, 9) : 850 + 270 * min(q.v, 14);
-      this.motors.get(m).set({ ...at, rpm, load: 0.15 + 0.05 * min(q.v, 11), speed: q.v, surface: 'water' });
+      this.motors.get(m).set({ ...at, gain, rpm, load: 0.15 + 0.05 * min(q.v, 11), speed: q.v, surface: 'water' });
     }
     for (const [m, motor] of this.motors)
       if (!keep.has(m)) {
