@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
+import { doze, awake } from '../../doze.js';
 import { paint } from './mat.js';
 import { MODELS, make } from './models.js';
 const FADE = [330, 460],
@@ -14,6 +15,7 @@ const shown = [], // { o: meshes, c: centre, r: radius, from, reach }
   last = new THREE.Vector3(1e9, 0, 0),
   ahead = new THREE.Vector3(),
   turn = new THREE.Vector3();
+const AHEAD = 600; // metres before it is seen a shape is unpacked
 let lastK = 0;
 const band = (inst, b) => {
   const p = paint({ inst, band: b });
@@ -21,7 +23,12 @@ const band = (inst, b) => {
   lastK = 0;
   return p;
 };
+let late = false; // something is still asleep that should be seen by now: look again in the next frame
 const show = (o, on) => {
+  if (on && !awake(o.g)) {
+    late = true;
+    on = false;
+  }
   if (o.a.visible === on) return false;
   o.a.visible = on;
   if (o.b) o.b.visible = on;
@@ -68,6 +75,8 @@ export function* showCopies(all) {
   }
 }
 // keeps only the copies within reach of the eye, and of those without a shadow only the ones in front of it
+/** Everything is made: what is only seen close by sleeps until somebody comes */
+export const rest = () => [...shown, ...pools].forEach(({ o }) => o.a.visible || doze(o.g));
 const CONE = 0.47; // cosine: well outside the corners of the picture
 function pick({ rows, buf, o, shade, from }, eye, r, K) {
   let n = 0;
@@ -101,8 +110,11 @@ export function watch(eye, camera) {
   let turned = false;
   for (const { o, c, r, reach, from } of shown) {
     const d = c.distanceTo(eye);
+    if (d - r < reach * K + AHEAD && d + r > from * K) awake(o.g);
     if (show(o, d - r < reach * K && d + r > from * K)) turned = true;
   }
   for (const p of pools) if (show(p.o, pick(p, eye, p.reach * K + 6, K))) turned = true;
   if (turned) shadowsDirty();
+  if (late) last.set(1e9, 0, 0);
+  late = false;
 }
