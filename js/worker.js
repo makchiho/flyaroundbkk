@@ -14,6 +14,7 @@ import { strip } from './th/houses/strip.js'; // shops and guest houses along th
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, ROOM } from './aside.js';
+import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
@@ -741,7 +742,7 @@ if (self.name !== 'static')
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
-      aside(T);
+      aside(T, W ? [] : DOOR[id]);
       let round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {
