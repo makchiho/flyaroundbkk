@@ -55,6 +55,7 @@ for (const near of [2500, 1700]) {
     E: { ...E, Q: { ...E.Q, near }, mat, scene, shadowScene, renderer: nothing(), camera: new THREE.PerspectiveCamera() },
     G: E.G,
   });
+  (await import('../../js/land/patch.js')).atOnce(); // the fine sheet of rock, else only near the places that have one
   assert(scene.children.length > 6 && shadowScene.children.length === 3);
 }
 console.log('landpage ok:', shaders, 'shaders');

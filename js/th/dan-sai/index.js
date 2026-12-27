@@ -240,6 +240,8 @@ function life(P) {
   P.sound('birds', 20, 6, 0, { r: 60 });
   P.sound('chant', 25.5, 3, -14, { r: 24 });
   P.sound('crowd', 5, 1, -10, { r: 30, gain: 0.6 });
+  P.sound('ghost drums', -6.8, Y + 1, -15.5, { r: 90 });
+  P.sound('ghost bells', RING[0], Y + 0.9, RING[1], { r: 60 });
   P.point({ id: 'museum', name: 'The museum of the masks', local: 'พิพิธภัณฑ์ผีตาโขน', x: 11, z: 14, r: 4, kind: 'view', about: 'The hat is a basket in which sticky rice is steamed, bent open; the face is the broad foot of a palm leaf; the nose is carved from soft wood. The masks here are made up for this game after the build of the real ones.' }); // prettier-ignore
   P.point({ id: 'yard', name: 'The ghosts practise', local: 'ลานซ้อมผีตาโขน', x: 4, z: 0.6, r: 4, kind: 'view', about: 'A small rehearsal, mornings from half past nine and afternoons from half past three. When a prince came home whom all had thought dead, so the story goes, even the ghosts of the forest came along to the feast. The tin bells tell everybody that they are coming.' }); // prettier-ignore
   P.point({ id: 'workshop', name: 'Where masks are made', local: 'โรงทำหน้ากาก', x: SHED[0], z: SHED[1] - 4.6, r: 3.4, kind: 'view', about: 'The palm leaf has to dry for days before it takes the paint. Everybody paints as they like: no two masks are the same.' }); // prettier-ignore

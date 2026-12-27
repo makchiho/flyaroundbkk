@@ -245,5 +245,8 @@ Folding doors of the old town: one mesh for each group while they stand still, t
   to the deck. Samet Nangshe: under the deck for one picture, then on it, since the cloud lifts after some 25 s and the fine land was not there yet.
 - Guests on the ground: js/th/kata/sand.js has the act `mat sand` (`l`, `r`: the friend sits on that side) for `folk.put` with `sit: 0.05`; two mats before each bar, 17 to 23.9.
   On the edge of the lower deck of Samet Nangshe they sit with `sit: 0.42`, their feet 0.42 below the boards, legs under the rail (dawn and evening).
-- `P.sound('beach bar', ...)` at each bar is silent until js/sound/beach.js reads that kind (asked of `sound`).
+- `P.sound('beach bar', x, y, z)`: the radio and the bottles of a bar, played by js/sound/beach.js (`sound`): the bars of Kata and Karon, and in Bangla Road one bar to every
+  fifty metres.
+- Karon: the map has strips of grass in the open sand; `ground` with `kind: 8` in place.js says it is sand. `grass: true` in `clear` KEEPS the grass of the map. One arrives at
+  z 676 before a gap in the sunshades, with the bar ahead on the right.
 - Thalang market on foot from the street, 19.2 o'clock on a Sunday, four spots: good, nothing changed.
