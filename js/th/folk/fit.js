@@ -143,9 +143,10 @@ export function fit(row, at, who, unshod = false) {
   const rider = q.trunk === 'jacket' && (who.role === 'win' || who.role === 'rider' || who.role === 'warden'),
     on = { vest: rider, border: who.role === 'hill', sash: who.role === 'dancer' && (she ? 'shoulder' : 'waist'), collar: q.collar === 'shirt' || q.collar === 'polo' ? q.collar : 0, buttons: (['open', 'tucked', 'blouse'].includes(q.trunk) && who.role !== 'dancer') || (q.trunk === 'bodice' && !skirt), belt: q.trunk === 'tucked' && !skirt && who.role !== 'dancer', gear: ['pack', 'tote', 'cross', 'pass', 'apron'].includes(q.gear) ? q.gear : 0, hat: q.hair === 'scarf' ? 0 : (who.hat ?? q.hat), face: [0, 'mask', 'shades'][q.wear] }; // prettier-ignore
   if (on.border) on.buttons = 0;
+  if (q.trunk === 'robe' && unshod) on.sash = 'folded'; // indoors: the right shoulder bare, the second robe folded over the left
   for (const k in on) if (!on[k]) delete on[k];
   if (on.hat && look.hair.kind === 'bun') look.hair.kind = 'tail'; // it would come through the crown
-  if (q.trunk === 'robe') Object.assign(look, { top: { kind: 'robe', cut: { both: q.arm === 'robe' }, stuff: 'linen' }, hair: { kind: 'none' } }); // prettier-ignore
+  if (q.trunk === 'robe') Object.assign(look, { top: { kind: 'robe', cut: { both: q.arm === 'robe' && !unshod }, stuff: 'linen' }, hair: { kind: 'none', shaved: true } }); // prettier-ignore
   if (q.hair === 'scarf') Object.assign(look, { head: { kind: 'scarf' }, covered: true });
   if (rider) look.top = { cut: { ease: 0.024, hem: 0.88, sleeve: 0.53 }, stuff: 'knit' };
   if (on.hat) look.head = { brim: BRIM[on.hat] ?? 0.035 };
