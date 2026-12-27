@@ -15,7 +15,7 @@ export const noise = (x, y) => {
   const i = floor(x), j = floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); // prettier-ignore
   return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
 };
-const ease = (a, b, x) => {
+export const ease = (a, b, x) => {
   const t = max(0, min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
@@ -109,13 +109,13 @@ export function rock(g, q) {
 }
 const seed0 = (q) => floor(q.at[0] * 3 + q.at[1]);
 /** a rounded block of lime rock, r in radius, half sunk */
-export function boulder(g, x, y, z, r, seed = 1, colour = GREY) {
+export function boulder(g, x, y, z, r, seed = 1, colour = GREY, n = 12) {
   g.push().move(x, y, z).turn(seed * 77); // prettier-ignore
   g.ink('rock', colour, { q: 0.45, age: 0.6 });
   g.sheet((u, v) => {
     const a = u * 2 * PI, b = (v - 0.32) * PI * 0.735, k = r * (0.8 + 0.42 * noise(cos(a) * 1.6 + seed * 3.1 + 9, sin(a) * 1.6 + v * 2.2 + 9)); // prettier-ignore
     return [sin(a) * cos(b) * k * 1.25, sin(b) * k * 0.8, cos(a) * cos(b) * k * 0.95];
-  }, 12, 6, { wrap: true }); // prettier-ignore
+  }, n, n / 2, { wrap: true }); // prettier-ignore
   g.pop();
 }
 /** the water that falls. Its look, and that of all water here, is in water.js */
@@ -218,7 +218,7 @@ export function air(g, q) {
 }
 const shapeFoot = (q, x) => shape(q).face(x, 0);
 // a mesh of n by m squares from f(k, j) -> [point, normal, u, w, p, four numbers for the shader]
-function grid(g, n, m, f) {
+export function grid(g, n, m, f) {
   const base = g.n;
   for (let j = 0; j <= m; j++) for (let k = 0; k <= n; k++) { const [p, N, u, w, own, e] = f(k, j); g.v(p, N, u, w, e, 1, own); } // prettier-ignore
   for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = base + j * (n + 1) + k, d = a + n + 1; g.face(a, a + 1, d + 1); g.face(a, d + 1, d); } // prettier-ignore
@@ -247,11 +247,12 @@ export function pool(g, q) {
   // the rim: open where the brook leaves, and under water where it is the sill of the next step
   const gap = (k) => { const a = abs(((k + 0.5) % 1) - 0.5) * 2 * PI; return q.front ? ease(1.25, 0.85, a) : ease(0.36, 0.2, a); }; // prettier-ignore
   g.ink('rock', RIM, { q: 0.12, age: 0.35 });
-  const LINE = [[0.97, -0.9], [1, -0.12], [1.02, 0.08], [1.07, 0.24], [1.15, 0.4], [1.27, 0.05]]; // prettier-ignore
+  const LINE = [[0.97, -0.9], [1, -0.12], [1.02, 0.08], [1.07, 0.24], [1.15, 0.4], [1.27, 0.05], [1.36, -2.8]]; // prettier-ignore
+  // (the last goes down into the slope: on the lower side the land falls away, and one could walk in under the rim)
   g.sheet((u, v) => {
-    const [r, h] = LINE[Math.round(v * 5)], [x, z] = shore(q, 1 - u, r), b = noise(x * 0.9 + 40, z * 0.9 + 40), w = noise(x * 2.6 + 7, z * 2.6); // prettier-ignore
+    const [r, h] = LINE[Math.round(v * 6)], [x, z] = shore(q, 1 - u, r), b = noise(x * 0.9 + 40, z * 0.9 + 40), w = noise(x * 2.6 + 7, z * 2.6); // prettier-ignore
     return [x + (b - 0.5) * 0.4, (h + (h > 0 ? 0.16 * b + 0.07 * w : 0)) * (1 - gap(1 - u)) - 0.5 * gap(1 - u), z + (w - 0.5) * 0.3];
-  }, n, 5 / [0.5, 1, 1.6][g.level], { wrap: true }); // prettier-ignore
+  }, n, 6 / [0.5, 1, 1.6][g.level], { wrap: true }); // prettier-ignore
 }
 /** the first metres of the brook that leaves the pool */
 export function brook(g, q) {

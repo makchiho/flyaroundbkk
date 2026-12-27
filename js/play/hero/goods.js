@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { SHAPES, Shape } from '../../th/folk/shapes.js';
 import { COMMON } from '../../shade/common.js';
 import { OWN, LAMPS, WAS } from './shade.js';
-import { add, cross, mix, qmul, spin, turn, unit, sin, cos, PI, TAU } from './maths.js';
+import { add, cross, mix, qmul, spin, ss, turn, unit, abs, sin, cos, PI, TAU } from './maths.js';
 import { handFrame } from './rig.js';
 import { TUBE } from './limbs.js';
 
@@ -29,7 +29,7 @@ function dome(u, t, between) {
 }
 function umbrella() {
   const s = new Shape();
-  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, STEEL).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
+  s.tube([[0, -0.1, 0], [0, TOP + 0.005, 0]], 0.0052, 5, DARK).tube([[0, TOP - 0.004, 0, 0.012], [0, TOP + 0.012, 0, 0.008], [0, TOP + 0.05, 0, 0.004]], 0.006, 5, DARK); // prettier-ignore
   // a curved handle, which hangs over the arm when it is not wanted
   const hook = [
     [0, 0.06, 0],
@@ -169,6 +169,10 @@ function palm(m, s) {
 }
 /** where a thing is, as three axes and a place in the body's space */
 function place(kind, m) {
+  if (kind === 'helmet') {
+    const { r, p } = m.c.of(m.pose, 'head');
+    return { p, x: turn(r, [1, 0, 0]), y: turn(r, [0, 1, 0]), z: turn(r, [0, 0, 1]) };
+  }
   const k = KINDS[kind],
     h = palm(m, k.hand);
   if (kind === 'photo') {
@@ -279,6 +283,53 @@ void main() {
 
 export const shapeOf = (kind) => KINDS[kind].shape();
 const made = new Map(); // the shapes are the same for all
+/**
+ * the helmet of whole figures: open in front, a smooth shell with a dark edge and lining. up, back: its middle from the joint of the head;
+ * room: half as wide, high and deep as what is inside it, which the hair is pressed into (shade-whole.js)
+ */
+export const HELMET = { up: 0.05, back: -0.014, room: [0.096, 0.118, 0.12] };
+function helmet() {
+  const s = new Shape(),
+    { up, back, room } = HELMET,
+    N = 48,
+    M = 14,
+    PAINT = [196, 190, 176],
+    // how far down it comes, as a height from its middle: above the brows in front, over the ears at the sides
+    edge = (a) => mix(0.036, -0.092, ss(0.72, 1.25, abs(a))),
+    shell = (thick, colour, inwards) => {
+      const g = [],
+        r = room.map((q) => q + thick);
+      for (let j = 0; j <= M; j++)
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * TAU - PI,
+            low = Math.acos(edge(a) / r[1]),
+            b = low * (j / M),
+            n = [sin(b) * sin(a), cos(b), sin(b) * cos(a)],
+            p = [n[0] * r[0], n[1] * r[1] + up, n[2] * r[2] + back],
+            out = unit([n[0] / r[0], n[1] / r[1], n[2] / r[2]]);
+          g.push(s.dot(p, inwards ? out.map((q) => -q) : out, [...(inwards || j > M - 1 ? DARK : colour), 0]));
+        }
+      const w = N + 1;
+      for (let j = 0; j < M; j++)
+        for (let i = 0; i < N; i++) {
+          const q = [j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1];
+          if (inwards) q.reverse();
+          s.index.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+        }
+    };
+  shell(0.02, PAINT, false);
+  shell(0.004, DARK, true);
+  // the edge between the two, rounded
+  const rim = [];
+  for (let i = 0; i <= N; i++) {
+    const a = (i / N) * TAU - PI,
+      r = room.map((q) => q + 0.012),
+      b = Math.acos(edge(a) / r[1]);
+    rim.push([sin(b) * sin(a) * r[0], cos(b) * r[1] + up, sin(b) * cos(a) * r[2] + back]);
+  }
+  return s.tube(rim, 0.0095, 6, DARK);
+}
+KINDS.helmet = { shape: helmet, gloss: 0.2 };
 function geometry(kind) {
   if (!made.has(kind)) {
     const s = KINDS[kind].shape(),
@@ -338,6 +389,7 @@ export class Goods {
     const want = new Set();
     for (const k in m.held) if (m.held[k]) want.add(k === 'phone' && m.held[k] === 'photo' ? 'photo' : k);
     if (m.brolly.up > 0.45) want.add('umbrella');
+    if (this.helmet && this.figure.u.uBare.value < 0.5) want.add('helmet'); // not before the eyes of who looks out of it
     for (const [k, t] of this.all) if (!want.has(k) || !this.figure.shown) t.mesh.visible = false;
     if (!this.figure.shown) return;
     for (const k of want) {

@@ -1,7 +1,7 @@
 // Which squares of near houses are built in full: the nearest first, until all squares together would have more triangles than PLENTY.
 // Only the rows of old Bangkok ever come to that. list: [{ d: metres from the eye, c1: triangles of the plain square, c2: of the full one
 // (0 as long as it has not been built), has: 2 if it is the full one now }] -> sets want to 2, 1 or, far out where the painted houses must do, 0
-export const PLENTY = 440000,
+export const PLENTY = 432000,
   ALWAYS = 22, // metres: what one stands before is full whatever it costs
   OUTER = 45; // ... and pays with plain squares further away than this
 const TIMES = 6; // a full square against a plain one, as long as only one of them is known

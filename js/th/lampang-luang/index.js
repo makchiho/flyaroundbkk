@@ -290,14 +290,14 @@ function around(P) {
 }
 
 function life(P) {
-  P.crowd(0, 33.5, 4, 2);
-  P.crowd(0.2, 14, 6, 3, { y: 0.95, turn: 180 });
+  P.crowd(0.2, 25, 5, 2.4, { y: 0.95, turn: 180, hall: true });
+  P.crowd(0.2, 14, 6, 3, { y: 0.95, turn: 180, hall: true });
   P.crowd(13, -20, 4, 2, { turn: -90 });
   P.crowd(-1, -4.6, 3, 1.6, { turn: 180 });
-  P.crowd(21.7, -6, 3, 2, { y: 0.7, turn: 180 });
+  P.crowd(21.7, -6, 3, 2, { y: 0.7, turn: 180, hall: true });
   P.crowd(-52, 24, 3, 2.4);
-  P.crowd(1, 65, 7, 3.4, { y: FOOT });
-  P.crowd(-13.4, 68, 3, 1.4, { y: FOOT, turn: 90 }); // the drivers
+  P.crowd(1, 65, 7, 3.4, { y: FOOT, hall: false });
+  P.crowd(-13.4, 68, 3, 1.4, { y: FOOT, turn: 90, hall: false }); // the drivers
   P.walk([[-12.9, 37], [-12.9, -34.4], [12.4, -34.4], [12.4, 37], [-12.9, 37]], { width: 1.4, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', -52, 8, 18, { r: 50 });
   P.sound('bell', -30, 2, 3, { r: 30, every: 17 });

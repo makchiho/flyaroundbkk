@@ -13,6 +13,8 @@ import { openAt } from './build.js';
 import { share } from './share.js';
 import * as solid from '../../play/solid.js';
 import { pave } from '../../land/stream.js';
+import { land } from '../../land/index.js';
+import { LAND, square0 } from './build.js';
 const SIDE = S / 25,
   N = 25,
   FADE = 0.45; // seconds
@@ -212,6 +214,15 @@ function fade(o, v, out, then) {
 const halt = (o) => {
   for (const g of going) if (g.o === o) going.delete(g);
 };
+// heights of the ground round square q, for the ways through the gardens: see land() in build.js
+function lie(mid, q) {
+  const [x0, z0] = square0(q, S),
+    half = ((LAND.n - 1) * LAND.step) / 2;
+  if (!land.ready(mid.x + x0 + half, mid.z + z0 + half)) return null;
+  const l = new Float32Array(LAND.n * LAND.n);
+  for (let j = 0, k = 0; j < LAND.n; j++) for (let i = 0; i < LAND.n; i++) l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
+  return l;
+}
 // four corners each, from the middle of the cell -> as pave() wants them
 function spots(L, mid) {
   const out = [];
@@ -333,7 +344,8 @@ function choose(eye) {
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
   want.sort((a, b) => a.d - b.d);
-  let sent = 0;
+  let sent = 0,
+    late = 0;
   for (const { v, key, q, s } of want) {
     if (waiting.size > 1) break;
     if (!v.told) {
@@ -344,14 +356,20 @@ function choose(eye) {
       send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
     }
+    // a house on a slope is built when the heights are there; if they do not come within four seconds, without them
+    const lies = v.cell.wild ? lie(v.cell.mid, q) : null;
+    if (v.cell.wild && !lies && performance.now() - (s.since ??= performance.now()) < 4000) {
+      late++;
+      continue;
+    }
     const id = ++asks;
     s.asked = id;
     const detail = s.want;
     waiting.set(id, (g) => arrived(v, key, q, s, g, env, detail));
-    send({ build: key, q, detail, env, id });
+    send({ build: key, q, detail, env, id, land: lies });
     sent++;
   }
-  return still ? sent : want.length;
+  return still ? sent + late : want.length;
 }
 let left = 0;
 export function update(dt, eye) {

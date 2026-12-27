@@ -12,7 +12,7 @@ ${WIND_GLSL}
 // how far the wind pushes a tree of height h at height y; gusts run through a wood as they do through grass
 vec3 sway(vec3 o, float y, float h, float s) {
   vec2 w = windAt(o.xz);
-  float v = length(w), t = uTime, k = pow(clamp(y / h, 0., 1.2), 1.6) * h * .013 * max(.45 * (v - .72), .06);
+  float v = length(w), t = uTime, k = pow(clamp(y / h, 0., 1.2), 1.6) * h * .013 * max(.45 * (v - .72), .12 + .25 * min(v, 1.2));
   w /= max(v, .01);
   float a = .62 + .55 * sin(t * 1.25 + s * 40. + o.x * .05) + .28 * sin(t * 2.7 + s * 90.), b = .4 * sin(t * 1.7 + s * 70.);
   return vec3(w.x * a - w.y * b, 0., w.y * a + w.x * b) * k;
@@ -95,7 +95,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   N = normalize(N + V * max(0., .3 - dot(N, V)) * (1. - wood));
   float rough = mix(mix(.72, .50, fine), mix(.58, .36, fine), wet);
   rough = mix(rough, .9 - .35 * wet, wood);
-  vec3 c = lit(a, N, P, rough, 0., mix(.045, .03, wood), ao);
+  vec3 c = lit(a, N, P, rough, 0., mix(mix(.016, .045, max(fine * fine, wet)), .03, wood), ao);  // leaves in the distance: no sheen in one piece
   float back = max(dot(-N, uSun), 0.), fw = max(dot(-V, uSun), 0.);
   fw *= fw;
   float k = (back * .55 + fw * fw * .85) * mix(.25, 1., smoothstep(.35, .9, sv));  // on the sunny rim, not all through the crown
@@ -144,9 +144,11 @@ void main() {
   vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
   vec3 p = R * (position * vec3(k * w, k, k * w));
+  // on a slope the ground falls away under the foot: what is below the soil goes down four times as far
+  if (position.y < 0. && aK.z > .08) p.y *= 4.;
   vN = R * (aN.xyz * vec3(1. / w, 1., 1. / w));
   vL = vec4(R * (aL.xyz * 2. - 1.), aL.w);
-  float A = clamp(.25 + .45 * (length(uWind.xy) - 1.2), .2, 2.4);
+  float A = clamp(.55 + .45 * (length(uWind.xy) - 1.2), .4, 2.4);
   p += sway(o, p.y, iA.z, s) + lean(uSlot, iB.y, s, p.y, iA.z);
   p += (sin(uTime * vec3(3.1, 2.3, 2.7) + p.yzx * 1.7 + s * 50.) + .6 * sin(uTime * vec3(6.3, 5.1, 7.1) + p.zxy * 3.1)) * .022 * A * aK.y;
   vP = p + o;
@@ -208,6 +210,8 @@ void main() {
     // a spray seen from its edge would be a streak
     if (abs(face) < .19 + .17 * w.r) discard;
     vec2 m = t.rg * 2. - 1.;
+    // further off it is no flat piece of its own any more: it takes the light as the side of the crown it belongs to, where the sky is open
+    if (uLod > .5) N = normalize(N * .45 + normalize(vL.xyz + vec3(0., .02, 0.)));
     // the spray as a whole faces the way its part of the crown does; single leaves tilt around that
     N = normalize(N + F * (uLod > .5 ? .16 : .3) + (T * m.x - B * m.y) * (uLod > .5 ? .65 : .9) / (1. + lod * .2) + (w.rgb - .5) * .8 * sm);
     code = t.b;

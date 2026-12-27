@@ -47,7 +47,7 @@ const LAND = [
   OPEN = ['grass', 'crop', 'paddy', 'bare', 'shrub', 'orchard', 'coconut', 'marsh', 'rubber', 'oilpalm'];
 export const KIND = {
   dog: {
-    p: (s, x) => 0.25 * s.lawn + 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
+    p: (s, x) => (x.site('dog') ? 1 : 0) + 0.25 * s.lawn + 0.75 * ss(0.05, 0.5, s.town) + 0.12 * (s.crop + s.paddy + s.orchard) + 0.25 * s.sand,
     n: [1, 3], r: 2.2, roam: 34, turn: 70, lull: 200, v: 0.95, sight: 130, where: LAND,
     day: [[(h, x) => (0.35 + 1.6 * noon(h) + 0.5 * night(h)) * dry(x), 'sleep'], [(h) => 0.5, 'sit'], [(h) => 0.35, 'stand'], [(h, x) => (0.35 + 0.4 * noon(h)) * dry(x), 'lie'], [() => 0.18, 'scratch'], [(h) => 0.2, 'sniff']],
     seen: (h, x, s) => under(x, s, 0.35), // most of them wait under a roof until the rain is over
@@ -83,7 +83,7 @@ export const KIND = {
   myna: { p: (s) => 0.5 * s.town + 0.9 * s.lawn + 0.5 * (s.grass + s.crop + s.orchard) + 0.3 * s.paddy, n: [2, 6], r: 2.8, roam: 40, turn: 47, v: 0.55, sight: 150, where: LAND, flies: 9, day: [[() => 1, 'peck'], [() => 0.6, 'stand']], go: () => 0.65, seen: (h) => night(h) < 0.6 },
   egret: { p: (s) => 0.75 * s.paddy + 0.6 * s.marsh + 0.35 * s.mangrove + 0.25 * s.fresh, n: [3, 14], r: 9, roam: 60, turn: 140, v: 0.45, sight: 900, where: [...OPEN, 'mangrove', 'water', 'sand', 'lawn'], flies: 7.5, wade: true, day: [[() => 1, 'hunt'], [() => 0.7, 'stand'], [() => 0.4, 'rest']], go: () => 0.4, seen: (h) => night(h) < 0.7 },
   // ---- those that stay in the air ----
-  swallow: { p: (s) => 0.35 * s.paddy + 0.3 * s.fresh + 0.2 * s.marsh + 0.22 * s.town, n: [8, 22], air: 'chase', up: [3, 22], sight: 260, seen: (h) => from(h, 6, 18.3) > 0.3 },
+  swallow: { p: (s) => 0.35 * s.paddy + 0.3 * s.fresh + 0.2 * s.marsh + 0.45 * s.town, n: [10, 28], air: 'chase', up: [3, 22], sight: 260, seen: (h) => from(h, 6, 18.3) > 0.3 },
   kite: { p: (s, x) => (({ central: 0.22, south: 0.2, east: 0.18 })[x.region] ?? 0) * ss(0.05, 0.3, s.water + s.mangrove + 0.4 * s.marsh), n: [1, 3], air: 'soar', up: [28, 90], sight: 900, seen: (h) => from(h, 7, 17.6) > 0.3 },
   seaeagle: { p: (s, x) => (x.sea ? 0.09 * ss(0.05, 0.3, s.water) * (s.forest + s.rock + s.mangrove + 0.2) * 2 : 0), n: [1, 2], air: 'soar', up: [40, 120], sight: 1200, seen: (h) => from(h, 7, 17.6) > 0.3 },
   hornbill: { p: (s, x) => (x.wild ? 0.14 * s.forest * s.forest : 0), n: [2, 2], air: 'cross', up: [22, 34], sight: 700, seen: (h) => from(h, 6, 18) > 0.3 },
@@ -94,8 +94,8 @@ export const KIND = {
   // ---- in the water ----
   school: { p: (s, x) => (x.site('catfish') ? 1 : ss(0.03, 0.4, s.water) * 0.95), n: [14, 40], swim: true, sight: 55 },
   // v: speed, R: width of the round it swims, deep: metres below the surface, or above the bed when negative
-  dolphin: { p: (s, x) => (x.site('dolphin') && s.water > 0.9 ? 0.13 : 0), n: [3, 7], dive: true, v: 2.3, R: 55, deep: [0.5, 1.6], sight: 600 },
-  whaleshark: { p: (s, x) => (x.site('whaleshark') && s.water > 0.9 ? 0.12 : 0), n: [1, 1], dive: true, v: 0.95, R: 32, deep: [1.6, 4], sight: 260 },
+  dolphin: { p: (s, x) => (x.site('dolphin') && s.water > 0.9 ? 0.014 : 0), n: [3, 7], dive: true, v: 2.3, R: 55, deep: [0.5, 1.6], sight: 600 },
+  whaleshark: { p: (s, x) => (x.site('whaleshark') && s.water > 0.9 ? 1 : 0), n: [1, 1], dive: true, v: 0.95, R: 32, deep: [1.6, 4], sight: 260 },
   turtle: { p: (s, x) => (x.sea && s.water > 0.7 ? (x.site('turtle') ? 0.5 : x.site('reef') ? 0.22 : 0.01) : 0), n: [1, 2], dive: true, v: 0.42, R: 13, deep: [0.3, 2.6], sight: 90 },
   ray: { p: (s, x) => (x.sea && s.water > 0.6 ? (x.site('reef') ? 0.35 : 0.03) : 0), n: [1, 3], dive: true, v: 0.6, R: 11, deep: [-0.25, -0.5], sight: 70 },
   // (new kinds stand at the end: the number of a kind decides where it lives)
@@ -150,7 +150,7 @@ export function settle(i, j, w) {
     if (site && id === 'elephant' && !(floor(site.N / SIDE) === j && (floor(site.E / SIDE) === i || floor(site.E / SIDE) + 1 === i))) continue;
     const seed = floor(dice(K.no, i, j, 2) * 1e6),
       n = (id === 'elephant' && site ? Math.ceil(site.n / 2) : site?.n) ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
-    out.push({ id, K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
+    out.push({ id, K: id === 'dog' && site ? { ...K, r: 1.6, sight: 170 } : K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
   } // prettier-ignore
   company(out, x, i, j, s);
   return out;
@@ -221,17 +221,21 @@ export function plan(h, w) {
   h.way = [];
   h.bath = null;
   if (h.site?.perch?.length) return perches(h);
+  // the dogs of a temple know where the shade is, beside the hall and under its roof, and look for it all over their square
+  const cool = h.site && h.id === 'dog' && w.shade ? 150 : 0;
   let last = null;
-  for (let k = 0, t = 0; t < 40 && k < WAYS; t++) {
+  for (let k = 0, t = 0; t < 40 + cool && k < WAYS; t++) {
     const a = dice(seed, 20, t) * 2 * PI,
       // whoever lives by the water looks for the bank all over its square
       d =
-        !last && K.shore && t < 30
-          ? 70 * dice(seed, 22, t)
+        !last && (cool || (K.shore && t < 30))
+          ? (cool ? 45 : 70) * dice(seed, 22, t)
           : K.roam * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
       E = (last ? h.way[0][0] : h.E) + cos(a) * d,
       N = (last ? h.way[0][1] : h.N) + sin(a) * d;
+    if (t < cool && !w.shade(E, N)) continue;
     if (!good(E, N, K.big ? 1.6 : 0.35)) continue;
+    if (last && cool && t >= cool) break; // rather one place in the shade than six in the sun
     if (K.shore && !last && t < 34 && !w.shore(E, N, 9)) continue;
     // where people pass, not in the gap behind two houses; who finds nothing better takes that
     if (w.open && t < 28 && !w.open(E, N)) continue;
@@ -325,7 +329,7 @@ export function where(h, m, T, hour, x, out = {}) {
     if (K.flies && d > 5) {
       out.air = u;
       out.far = d;
-      out.h += min(14, 2 + d * 0.16) * (0.7 + 0.6 * dice(s, 33, n)) * sin(PI * u ** 0.8);
+      out.h += min(14, 2 + d * 0.16) * (0.7 + 0.6 * dice(s, 33, n)) * sin(PI * u ** 0.8) ** 2; // up and down gently
     }
   } else {
     out.E = b[0];
@@ -353,6 +357,16 @@ function place(h, m, k, out) {
     out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
     out[3] = 0;
     return out;
+  }
+  // an egret keeps to a buffalo of its own and stands a step from its flank, where the grass stirs; not in the wallow
+  if (h.host) {
+    const o = place(h.host, m % h.host.n, k, out);
+    if (!o[3]) {
+      const a = 2 * PI * dice(seed, 45, m, k),
+        r = 1.7 + 0.8 * dice(seed, 46, m, k);
+      ((o[0] += cos(a) * r), (o[1] += sin(a) * r));
+      return o;
+    }
   }
   let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water

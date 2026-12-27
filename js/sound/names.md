@@ -278,6 +278,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `rail.diesel` goes on, -25 at 8 m, to 900 m
 - `rail.electric` goes on, -28 at 8 m, to 400 m
 
+## metro
+- `metro.whine` goes on, -32 at 7 m, to 320 m
+- `metro.wheels` goes on, -25 at 8 m, to 420 m
+- `metro.air` goes on, -35 at 3 m, to 200 m
+- `metro.tone` n 2, -30 at 3.5 m, to 70 m
+- `metro.chime` n 1, -28 at 6 m, to 160 m
+
 ## crossing
 - `crossing.bell` goes on, -26 at 6 m, to 350 m
 

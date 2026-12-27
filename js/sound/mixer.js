@@ -557,6 +557,8 @@ let yard = null, // the node in which they all run
   free = []; // its outputs that are not in use
 // as many metres away a big or bare engine is still at its full loudness, for whoever drives it from behind
 const FULL = { longtail: 7, speedboat: 5, jetski: 4, bus: 5, truck: 5, ferry: 8 };
+// between the knees an engine that idles is heard over any street: so much is added for the one who rides it, less the more it turns
+const KNEES = { scooter: 1.2, bigbike: 1.1 };
 let seeds = 1;
 // turns at which the worker makes an engine where there is no worklet; the small ones have no turns at all
 const BASE = {
@@ -615,7 +617,7 @@ export class Motor {
     v.x = this.x;
     v.y = this.y ?? ear.y;
     v.z = this.z;
-    v.gain = this.gain;
+    v.gain = this.gain * (this.mine() ? 1 + (KNEES[this.kind] ?? 0) * (1 - cl(max(this.p.load, (this.p.rpm - 1500) / 8000))) : 1);
     v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) return (v.loud = v.gain * v.base);
     const was = v.d;

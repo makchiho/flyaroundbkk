@@ -331,6 +331,7 @@ export class Mover {
       set(p, 'lid' + s, spin([1, 0, 0], lid + (s === 'R' ? 0.012 : 0))); // one lid hangs a little lower
       set(p, 'sag' + s, spin([1, 0, 0], -0.16 * shut - narrow * 0.07 + g.eye[1] * 0.25));
     }
+    this.closed = shut; // for eyes that are only painted, see shade-whole.js
     this.shut = 0;
     // hardly there, never quite still; gestures ask for more of it, and it fades when they are over
     const wish = this.smile ?? 0.22 + 0.14 * sin(this.time * 0.23) + 0.05 * sin(this.time * 0.71),

@@ -201,14 +201,16 @@ void main() {
     float i = lobe(f, z - vZ.x) + lobe(f, z + vZ.x);
     i *= smoothstep(.2, 6.5, f) * exp(-pow(max(f - 5., 0.) / far_, 1.5)) * smoothstep(mix(35.5, 21.5, vSm), 12., f);
     i *= 1. - smoothstep(vClear * .6, vClear + 1., f);  // the car in front stands in the light
-    e = mix(vZ.y < .62 ? vec3(1., .95, .86) : vec3(1., .82, .56), vec3(1., .80, .50), vSm) * i * 1.5;
+    e = mix(vZ.y < .62 ? vec3(1., .91, .76) : vec3(1., .80, .53), vec3(1., .80, .50), vSm) * i * 1.5;
   }
   if (r > -.3) e += vec3(1., .035, .015) * exp(-r * r * .42 - vQ.y * vQ.y * .75) * smoothstep(-.3, .3, r) * .9 * vZ.w;
   e *= vZ.z * (.8 + .4 * n.r) * (1. - .55 * uWet) * smoothstep(6.4, 3.4, abs(vQ.y));
   vec3 there = uSkyCol + localLight(vP, vec3(0., 1., 0.)) + gGlow * uHere.x * uNight * vec3(1., .68, .40) * .22;
   // a very bright spot gains less: the eye is used to it, and the ground there may have more light than this knows of
-  vec3 k = e * .8 / (there + dot(there, vec3(.3, .5, .2)) * .5 + .02);
-  gl_FragColor = vec4(k * 9. / (9. + max(k.r, max(k.g, k.b))), 0.);
+  // Under street lamps it only lifts what they show, joints and paint: the pools of several cars multiply there, and would wash it out
+  float lit = smoothstep(.02, .22, dot(there, vec3(.3, .5, .2))), most = mix(9., .55, lit);
+  vec3 k = e * mix(.8, .5, lit) / (there + dot(there, vec3(.3, .5, .2)) * .5 + .02);
+  gl_FragColor = vec4(k * most / (most + max(k.r, max(k.g, k.b))), 0.);
 }`;
 
 // ---- light smeared across wet asphalt: each lamp mirrored towards the eye and drawn out along the view ----

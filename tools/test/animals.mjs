@@ -1,10 +1,10 @@
 // Animals: the same for everybody, feet that stay where they are put, joints within their limits, nobody under a wheel. node tools/test/animals.mjs
 import { settle, plan, where, wash, KIND, SIDE, names } from '../../js/th/animals/habitat.js';
 import { Beast, feetOf } from '../../js/th/animals/life.js';
-import { rigOf, newPose, foot } from '../../js/th/animals/rig.js';
+import { rigOf, newPose, foot, P } from '../../js/th/animals/rig.js';
 import { KINDS, COATS } from '../../js/th/animals/kinds/index.js';
 import { SITES } from '../../js/th/animals/sites.js';
-import { fly, stream, roost, school, foxes } from '../../js/th/animals/flocks.js';
+import { fly, stream, roost, sitters, phases, school, foxes } from '../../js/th/animals/flocks.js';
 import { dive } from '../../js/th/animals/swimmers.js';
 import { guest, puppet } from '../../js/th/animals/guests.js';
 import { grow } from '../../js/th/animals/flesh.js';
@@ -187,7 +187,7 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   const s = { x: 0, y: 5, z: 0, up: 50, toward: 1, wires: [[0, 10, 0, 30, 10, 0, 0.5, 30]] };
   const t = performance.now();
   stream(s, cc, put, 2600);
-  roost(s, cc, put, 2400);
+  { const r = roost(s, cc, 2400); sitters(s, r, cc.T, put); } // prettier-ignore
   // the roost at night: everybody on a wire, nobody on another's seat, shoulder to shoulder
   const spans = Array.from({ length: 200 }, (_, i) => {
       const x = (i >> 2) * 32 - 800,
@@ -195,8 +195,19 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
       return [x, 10, z, x + 32, 10, z, 0.5, 32, 0];
     }),
     sat = [];
-  roost({ x: 0, y: 0, z: 0, wires: spans }, { hour: 20, T: 5000, cool: true }, (_, x, y, z) => sat.push([z.toFixed(1), x]), 2400);
+  const o = { x: 0, y: 0, z: 0, wires: spans },
+    sleep = roost(o, { hour: 20, cool: true }, 2400);
+  sitters(o, sleep, 5000, (_, x, y, z) => sat.push([z.toFixed(1), x]));
   sat.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // the card counts on from phases taken now and then: the same place on every way, whenever they were taken; and the near ones are never drawn twice
+  for (const b of sleep.birds.slice(0, 300)) {
+    const [w0] = phases(b, 5000), [w1] = phases(b, 5290), u = w0 + b.a * 1.5 * 290; // prettier-ignore
+    if ([1, 2.3, 0.83, 2.9, 1.3, 4.1].some((k) => abs(Math.sin(k * u) - Math.sin(k * w1)) > 1e-6)) { ok(0, 'a swallow leaps when its phases are taken again'); break; } // prettier-ignore
+  }
+  let close = 0;
+  sitters(o, sleep, 5000, () => close++, { x: 0, y: 2, z: 0 });
+  ok(close > 20 && close < 1200, close + ' swallows near by with the finer body');
+  ok(!roost(o, { hour: 12, cool: true }, 2400) && roost(o, { hour: 17.6, cool: true }, 2400).sit === 0, 'the hours of the roost');
   ok(sat.length === 2400, sat.length + ' swallows at the roost');
   ok(!sat.some((p, i) => i && p[0] === sat[i - 1][0] && p[1] - sat[i - 1][1] < 0.08), 'two swallows on one seat');
   ok(Math.max(...sat.map((p) => p[1])) - Math.min(...sat.map((p) => p[1])) < 260, 'the roost is thin');
@@ -387,6 +398,40 @@ for (const kind of ['dog', 'cat', 'hen']) {
   }
   ok(legs[0] > 5 && legs[1] > 5, `hen rakes with one leg only: ${legs}`);
 }
+// a temple dog asleep: whoever walks up to it makes it get up, look and go aside; it neither runs nor stays, and lies down again afterwards
+{
+  const ww = { ...W, ground: () => 0, water: () => null, dry: () => true },
+    me = { x: 12, y: 0, z: 0, v: 0, still: 0 },
+    cc = { T: 5000, dt: 1 / 30, hour: 13, x: { rain: 0, wet: 0 }, me, cars: [], w: ww, say() {}, calm: true },
+    h = { id: 'dog', key: 'dog,0,0', seed: 11, n: 1, K: KIND.dog, E: 0, N: 0, off: 0, site: { kind: 'dog' }, way: [[0, 0, 0, null]] }, // prettier-ignore
+    dog = new Beast(h, 0),
+    own = where;
+  dog.near = 100;
+  const seen = [];
+  let top = 0,
+    asleep = 0;
+  // a moment at which it sleeps
+  for (let i = 0; i < 900 && !asleep; i++)
+    ((cc.T += 1),
+      own(h, 0, cc.T, 13, cc.x).act === 'sleep' && own(h, 0, cc.T + 100, 13, cc.x).act === 'sleep' && (asleep = cc.T));
+  ok(asleep, 'a temple dog never sleeps at noon');
+  const run = (s, vx) => {
+    for (let i = 0; i < s * 30; i++) {
+      ((cc.T += cc.dt), (me.x += vx / 30), (me.v = abs(vx)), (me.still = vx ? 0 : me.still + cc.dt));
+      dog.step(cc, false);
+      seen.push(dog.mode);
+      top = max(top, dog.v);
+    }
+  };
+  run(3, 0);
+  ok(dog.up > 0.9, 'dog does not lie');
+  run(9, -1.2);
+  ok(seen.includes('rouse') && !seen.includes('flee'), 'dog is not roused: ' + [...new Set(seen)]);
+  ok(dog.up < 0.2 && top < 1.6, `dog lies on or runs: ${dog.up.toFixed(2)}, ${top.toFixed(1)} m/s`);
+  ok(hypot(dog.x - me.x, dog.z - me.z) > 1, 'dog is walked over');
+  run(25, -1.2);
+  ok(dog.mode === 'calm' && hypot(dog.x, dog.z) < 0.7, `dog does not go back: ${dog.mode} ${hypot(dog.x, dog.z).toFixed(1)}`);
+}
 // flying foxes: all in their trees by day, inside the crown and the same for everybody; all gone at night; none leaps
 {
   const site = { x: 100, z: 50, trees: [[0, 2, 0, 30, 7], [20, 2, 5, 24, 8]] }, // prettier-ignore
@@ -422,6 +467,37 @@ for (const kind of ['dog', 'cat', 'hen']) {
     ok(all > 10000 && !leaps, `foxes leap ${leaps} times of ${all} from ${h0} h`);
   }
 }
+// egrets with a herd of buffalo: each beside one of its own, the first now and then on a back; up and down without a leap
+{
+  const g = herds.find((h) => h.host && (h.way?.length || plan(h, w)) && h.way.length > 1),
+    o = g.host,
+    me = { x: 1e6, y: 0, z: 0, v: 0, still: 0 },
+    cc = { T: 3e7, dt: 1 / 30, hour: 16.5, x: { rain: 0, wet: 0 }, me, cars: [], w: W, say() {}, calm: true };
+  let up = 0, off = 0, leap = 0, hops = 0, was = null, far = 0, n = 0; // prettier-ignore
+  (wash(o, 16.5), (g.wash = 0));
+  o.beasts = Array.from({ length: o.n }, (_, m) => new Beast(o, m));
+  g.beasts = Array.from({ length: g.n }, (_, m) => new Beast(g, m));
+  for (let i = 0; i < 30 * 2400; i++) {
+    cc.T += cc.dt;
+    for (const b of [...o.beasts, ...g.beasts]) b.step(cc, false);
+    const b = g.beasts[0], [q] = o.beasts; // prettier-ignore
+    if (b.aboard) {
+      up++;
+      off = max(off, abs(b.y - q.y - (q.B.back[1] + q.q[P.y] * q.B.height) * q.scale), hypot(b.x - q.x, b.z - q.z) - 0.2);
+    }
+    if (was && i > 30)
+      ((leap = max(leap, hypot(b.x - was[0], b.y - was[1], b.z - was[2]) * 30)), (hops += was[3] !== !!b.aboard ? 1 : 0));
+    was = [b.x, b.y, b.z, !!b.aboard];
+    if (i % 30 === 0) for (const b of g.beasts) if (b.act !== 'fly' && !b.v) (n++, (far += Math.min(...o.beasts.map((q) => hypot(b.x - q.x, b.z - q.z))) < 3.6 ? 1 : 0)); // prettier-ignore
+  }
+  console.log(
+    `egret on a back ${((up / 72000) * 100).toFixed(0)} % of the time, ${hops} times up or down, at most ${leap.toFixed(1)} m/s; ${((far / n) * 100).toFixed(0)} % stand by a buffalo`,
+  );
+  ok(up > 7000 && up < 65000 && hops > 3, 'an egret rides now and then');
+  ok(off < 0.02, 'it sits on the back: ' + off.toFixed(3));
+  ok(leap < 13, 'egret leaps ' + leap.toFixed(1));
+  ok(far / n > 0.75, 'egrets keep to their buffalo');
+}
 // a dog sent by a story: along its points, sits down there, comes along at the heel, is gone in a vehicle and back afterwards
 {
   const me = { x: 60, y: 0, z: 0, v: 0, still: 0, yaw: 0, drive: false },
@@ -454,6 +530,7 @@ for (const kind of ['dog', 'cat', 'hen']) {
     abs(own[1][1] - (0x68 / 255) ** 2.2) < 1e-9 && COATS.dog.flat(2).every((q) => q > 0.001 && q <= 1),
     'colours of the coats are wrong',
   );
+  for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);

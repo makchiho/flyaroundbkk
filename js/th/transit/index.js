@@ -165,8 +165,27 @@ async function rails(l) {
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) taken.add(cell(p[0] + a * 14, p[1] + b * 14));
   }
   T.skipTrains((x, z) => home() && taken.has(cell(x + O.x, -(z + O.z))));
-  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: () => transit.time(), cars: (f) => cars.forEach((c) => f(...c)) }); // prettier-ignore
+  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: () => transit.time(), cars: (f) => cars.forEach((c) => f(...c)), rows }); // prettier-ignore
 }
+// what is heard of the city's trains, for js/sound/metro.js: see list() in js/rail/train.js
+function rows() {
+  const t = transit.time(),
+    p = [0, 0, 0, 0, 0];
+  return heard.map(([l, no, w, s, v, half]) => {
+    const stands = Math.abs(v) < 0.02 && l.stay(no, w, t),
+      to = stands ? l.stations.find((q) => Math.abs(q.s - s) < 2) : l.ahead(no, w, t)[0],
+      spot = (s) => (l.course.at(s, p), ([k, h]) => [p[0] - p[3] * k - O.x, p[1] + p[2] * k + O.z, h])(l.lie(s, w)),
+      [x, y, h] = spot(s),
+      q = { id: `${l.id}:${no}:${w}`, x, y, h, speed: Math.abs(v), half, dwell: 24 };
+    q.mine = transit.mine === q.id;
+    if (!to) return q;
+    q.stop = spot(to.s);
+    if (stands) ((q.since = stands[0]), (q.dwell = stands[0] + stands[1]));
+    else q.due = to.in;
+    return q;
+  });
+}
+let heard = []; // [line, number, way, place, speed, half its length] of those within 700 m
 let cars = []; // of the city's trains, as they stand just now: [x, y, z, direction, speed, is it the first]
 const SEEN = 3000, // trains
   WAY = 1500, // track
@@ -510,6 +529,7 @@ function trains(eye, t) {
     [d0, d1] = small() ? [25, 120] : [48, 260];
   transit.stat.trains = 0;
   cars = [];
+  heard = [];
   for (const [l, S] of near.lines) {
     if (!runs(l)) continue;
     for (let q = 0; q < S.length; q += 2)
@@ -523,6 +543,12 @@ function trains(eye, t) {
           side = q ? l.doors(q, way_) : 0,
           full = l.city ? crowded(l, no, way_, s) : 0;
         transit.stat.trains++;
+        if (l.city) {
+          l.course.at(s, A);
+          const id = `${l.id}:${no}:${way_}`;
+          if (Math.hypot(A[0] - E0, A[1] - N0) < 700 && (transit.mine === id || l.lie(s, way_)[1] > 1))
+            heard.push([l, no, way_, s, v, Math.abs(con.cars[0].at) + 11]);
+        }
         for (let i = 0; i < con.cars.length; i++) {
           const c = con.cars[i],
             M = MODELS[c.name],

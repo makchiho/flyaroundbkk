@@ -4,6 +4,7 @@
 //     y: about the height of the floor in the scene, where there are several; yaw: radians from the east, against the clock
 //     pose: stand sit lie sleep loaf sniff beg eat ... (`poses` in the kind's file); coat: number of a coat, or four colours as 0xrrggbb or 'rrggbb' (body, back, belly, snout)
 //     marks: pattern on it, 0 none (dog: 1 patches, 2 brindle)
+//     kind: any that walks, also 'rooster', 'chick' and 'stag'
 //     tips: how far each ear hangs, 0 up, 1.2 folded [right, left]
 //   g.act('sleep', yaw)              does this, here
 //   g.walk([[E, N], ...], { v, then, yaw }, done)   along these points, then this pose; done() once it is there
@@ -16,12 +17,16 @@ import { KIND } from './habitat.js';
 import { KINDS, c as light } from './kinds/index.js';
 const { hypot, atan2, cos, sin, min, max } = Math;
 let count = 0;
+// these live only among others of their herd
+const AMONG = { rooster: 'hen', chick: 'hen', stag: 'deer' };
 // country: (x, z) of the scene -> [E, N]
 export function guest(o, country) {
-  const K = KIND[o.kind];
-  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || K.swim) throw new Error('no animal to be placed by hand: ' + o.kind);
+  const kind = AMONG[o.kind] ?? o.kind,
+    K = KIND[kind];
+  if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || (K.swim && !K.where))
+    throw new Error('no animal to be placed by hand: ' + o.kind);
   const id = o.id ?? `guest ${++count}`,
-    h = { id: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead },
+    h = { id: kind, body: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead },
     b = new Beast(h, 0),
     S = { E: o.E, N: o.N, yaw: o.yaw ?? 0, act: o.pose ?? 'stand', way: [], v: 0, then: null, done: null, follow: false, run: 0, stuck: 0, still: 0, hidden: false }; // prettier-ignore
   b.id = id;

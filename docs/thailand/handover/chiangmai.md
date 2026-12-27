@@ -72,6 +72,24 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Seen in the game: 9.3, 17, 17.7 (half of them taken in), 19, 19.6, 20.5 h, rain at 11 h, a phone at 9.5 h. Not seen: arriving by car, rain at night.
 - Weak: one walks through the umbrellas on the grass; nobody carries them in and out; the makers' hands do not quite touch the paper.
 
+## A khantoke dinner (`js/th/khantoke`)
+- The hall stands in a garden that is free in the open map, south of the old town off Wua Lai Road. It is made up and says so. The site and the
+  lane are real; six dancers for the fingernail dance, two for the swords and the order of the evening are judged, not taken from one real house.
+- `index.js`: hall, stage, mats, trays, band, garden. `served()` brings the trays at 17.5 and clears them after 21.7. By day only the dancers and the band are there.
+- `dance.js`: everything about the show. `COSTUME` (dress), `DANCES` (programme), `on(time)` (what is on), `spot(dance, i, u)` (where dancer i stands
+  u seconds after the beginning), gestures `fon lep|dap|tian|mai|wong` (`... on` for walking in a ring at `PACE`) and `mat ...` for sitting on the floor.
+  A dance lasts 64 s, then 8 s of rest in which the next dancers wait behind the curtain, so that their bodies are made before they come out.
+- The clock alone decides, so all players see the same step. To see a certain dance in a picture, shift `clock.time` (js/play/online/clock.js).
+- Lines in files of others, for `people` to know: `folk/shapes.js` (nails, candle, sword, sueng), `folk/worn.js` and `fit.js` (`jewels`: garland, gold
+  flowers, necklace, woven hem for her; cloth round the brow and braid for him; the belt of `sash()` now lies on the cloth), `folk/index.js` (`star`: so many
+  metres sooner a detailed body, for those on a stage; `under`: stays dry; a stand-in with a seat below 0.2 sits on the ground), `folk/company.js`
+  (`star`, `dry` for `folk.put`), `folk/close.js` (finer and coarser places are counted apart: before, the first in rank could wait for good behind
+  others who kept theirs), `mod/people.js` (`dry` for `seat`), `traffic/wardrobe.js` (`under()`).
+
+- Seen in the game: 19.4 h from the mats and close to the stage (all six dances), rain and phone settings at 19.8 h, garden and rehearsal at 11 h.
+- Weak: the light does not go down for the candle dance; one walks through guests and trays; the players sit but, far off, do not play; the long drums
+  are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
+
 ## What was really looked at, and what never
 - Road to Pai: all three in the viewer on real land by day; in the game on foot over the whole bridge and from the lap for cars to the rail of the terrace. By car (`tools/dev/chiangmai/arrive.sh`): turned off the 1095 and stopped on the lot at the bridge and at the coffee hut, got out at the hut; the maize village and the springs walked in the game. Not seen: night, rain.
 - The altars were taken out of the halls as parts of their own (27 December): seen afterwards at Doi Suthep (west hall), Chedi Luang (great hall, reclining image, small hall) and Lampang (great hall, hall of the Buddha); not at Phra Singh.

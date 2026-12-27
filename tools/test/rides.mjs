@@ -1,6 +1,8 @@
 // node tools/test/rides.mjs [place ...] : what a place lets one ride in (P.rides, js/th/transit/hoist.js), in the whole page with the notes of the
 // worker played back as in the game. From each stop of each ride: is it offered, does the key let one in, does it carry one to the other stop, and
 // does one stand there on firm ground afterwards? Without names: every place whose index.js or a file beside it says P.rides. Says `rides ok`.
+// ONCE=1: with a single press, in the moment in which one is set down anew.
+// FULL=1: a place without its land tiles (NOT JUDGED) is a fault too; for machines that have them all.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +20,7 @@ if (names.length !== 1) {
     open = all.filter((_, i) => how[i] === 2);
   if (open.length) console.log('rides: NOT JUDGED for want of their land tiles: ' + open.join(', '));
   console.log(bad.length ? 'rides: FAULTS in ' + bad.join(', ') : 'rides ok: ' + all.filter((n) => !open.includes(n)).join(', '));
-  process.exit(bad.length ? 1 : 0);
+  process.exit(bad.length || (open.length && process.env.FULL) ? 1 : 0); // FULL=1: on a machine that should have every tile a missing one is a fault
 }
 await import('./dummy/files.mjs');
 const { open, said } = await import('./dummy/page.mjs'),
@@ -84,10 +86,12 @@ if (check(P?.rides?.length, place.id, 'has its rides in the page'))
       if (!check(play.offer?.id === 'ride', name, 'is offered', play.offer?.id)) continue;
       // the ground made by hand may come in this very moment: one is set down once more then, and presses the key again like anybody would
       const by = { x: play.me.x, z: play.me.z, y: play.me.y + 0.3, yaw: 0 };
-      for (let n = 0; n < 12 && play.mode !== 'aboard'; n++) {
+      for (let n = 0; n < (process.env.ONCE ? 1 : 12) && play.mode !== 'aboard'; n++) {
         if (play.offer?.id !== 'ride') (play.enter('foot', by), await go(0.4));
         now = then;
-        await go(0.1, play.offer?.id === 'ride');
+        // ONCE: the ground made by hand arrives in this very moment, one is set down anew, and there is one press only: play keeps it for half a second
+        if (process.env.ONCE) (play.enter('foot', { ...by, again: true }), await go(0.034, true), await go(0.5));
+        else await go(0.1, play.offer?.id === 'ride');
         if (play.mode !== 'aboard') await wait(100);
       }
       if (!check(play.mode === 'aboard', name, 'takes one in', play.mode)) continue;

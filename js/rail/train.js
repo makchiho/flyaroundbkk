@@ -9,7 +9,7 @@ const doors = (since, still = DWELL - since) => Math.max(0, Math.min((since - 1)
 export { HEAD, DWELL, doors };
 // of the line made here: which line of the city, and which way
 const RUNS = { A: ['sukhumvit', -1], B: ['sukhumvit', 1], C: ['silom', 1], D: ['silom', -1] };
-let lent = null; // { line(id), time(), cars(f) }
+let lent = null; // { line(id), time(), cars(f), rows() }
 export const lend = (q) => (lent = q);
 /** The clock of a platform on track `key` beside x, y: call the result for the seconds since a train last stopped there, 0..HEAD; with m = 2 since every
  *  second train stopped, 0..2 HEAD. null until the trains are there */
@@ -40,9 +40,6 @@ export function update(eye) {
     if (q) uniforms.uWay.value[i].set(q[5], q[6]);
   }
 }
-/** for others who want to know: every car near by as { x, y, h, speed }, one for each train */
-export function list() {
-  const L = [];
-  lent?.cars((x, y, z, a, v, first) => first && L.push({ x, y: -z, h: y, speed: v }));
-  return L;
-}
+/** for others who want to know, js/sound/metro.js above all: every train near by as { id, x, y, h, speed, half, mine }, its middle, y to the north; and of
+ *  the stop before it or where it stands: due (seconds until then) or since (seconds since), dwell, and stop [x, y, h] */
+export const list = () => lent?.rows() ?? [];
