@@ -77,6 +77,10 @@ export const KINDS = {
   'bamboo floor': () => [],
   'old planks': () => [],
   'wet rock': () => [],
+  // the village loudspeakers begin twenty minutes later and 8 dB softer: js/sound/masts.js
+  'soft masts': () => [],
+  // soup in a big pot, bowls, plastic stools on stone
+  'noodle shop': () => [go('pot.simmer', open), now('ladle.pot', 12, open), now('wok.clank', 21, open, 0.5), now('stool.drag', 17, open), now('talk.woman', 26, open, 0.8), go('radio.news', open, 0.7)],
   'wind pump': () => [go('wind.pump')],
   'salt birds': () => [now('bird.stilt', 11, cool), now('bird.wader', 8, cool)],
   hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],

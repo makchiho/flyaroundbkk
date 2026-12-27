@@ -45,6 +45,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `bamboo floor`: 
 - `old planks`: 
 - `wet rock`: 
+- `soft masts`: 
+- `noodle shop`: pot.simmer, ladle.pot every 12 s, wok.clank every 21 s, stool.drag every 17 s, talk.woman every 26 s, radio.news
 - `wind pump`: wind.pump
 - `salt birds`: bird.stilt every 11 s, bird.wader every 8 s
 - `hollows`: wind.hollow, water.lap, drip every 7 s
@@ -300,6 +302,16 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## hand
 - `hand.bell` n 3, -31 at 4 m, to 150 m
+
+## broom
+- `broom.stroke` n 6, -38 at 2 m, to 30 m
+
+## stool
+- `stool.drag` n 5, -35 at 2 m, to 34 m
+
+## bus
+- `bus.sigh` n 4, -25 at 5 m, to 120 m
+- `bus.doors` n 4, -28 at 4 m, to 80 m
 
 ## broom
 - `broom` n 4, -37 at 2 m, to 30 m

@@ -115,7 +115,7 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks', 'wet rock'].includes(kind) ||
+        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
           sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
@@ -128,7 +128,10 @@ for (const step of [0.013, 0.09, 0.31]) {
     for (const i of landed([0, 0.5, 0.5, 0], a, b)) n[i]++;
     a = b;
   }
-  assert(n.every((m) => Math.abs(m - 1000 * step) <= 1.01), 'hoofs: ' + n);
+  assert(
+    n.every((m) => Math.abs(m - 1000 * step) <= 1.01),
+    'hoofs: ' + n,
+  );
 }
 // the strokes are the same however the time is cut up
 const whole = strikes(77, 9, 1000, 1200),

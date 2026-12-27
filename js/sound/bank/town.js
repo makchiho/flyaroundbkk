@@ -240,6 +240,29 @@ export const town = {
     for (let i = 0, t = 0; i < 9; i++, t += r.to(0.13, 0.17)) L.push([t, bronze(sr, r, 0.9, f, [[1, 0.7, 0.8], [2.4, 0.4, 0.35], [3.9, 0.2, 0.15]], 2), i % 2 ? 0.6 : 1]);
     return series(sr, 2.4, L);
   } },
+  // one stroke of a broom of palm ribs
+  'broom.stroke': { n: 6, level: -38, ref: 2, reach: 30, make: (sr, r) =>
+    shape(filter(white(0.75 * sr, r), sr, 'band', r.to(2200, 3000), 0.6), (t) => ss(0, 0.28, t) * ss(0.72, 0.4, t) * (0.7 + 0.3 * sin(TAU * r.to(52, 66) * t)), sr) },
+  // a stool of plastic pushed back over stone: it stutters, then stands
+  'stool.drag': { n: 5, level: -35, ref: 2, reach: 34, make(sr, r) {
+    const d = secs(0.9, sr), long = r.to(0.25, 0.5), f = r.to(340, 480);
+    for (let t = 0; t < long; t += r.to(0.011, 0.02)) add(d, modes(0.05, sr, [[f, 0.014, 0.7], [f * 2.3, 0.008, 0.5], [f * 4.4, 0.004, 0.3]], 0.0005), t * sr, r.to(0.3, 0.8) * sin(PI * cl((t + 0.03) / (long + 0.06))));
+    return add(d, modes(0.12, sr, [[f * 0.7, 0.03, 1], [f * 1.8, 0.015, 0.5]], 0.001), (long + 0.1) * sr, 0.7);
+  } },
+  // a city bus comes to a stand: the drum brakes groan low, then the air goes out with a sigh
+  'bus.sigh': { n: 4, level: -25, ref: 5, reach: 120, make(sr, r) {
+    const d = secs(1.7, sr), f = r.to(210, 260);
+    add(d, harmonics(0.45, sr, (t) => f * (1 - 0.22 * t), [1, 0.6, 0.5, 0.25, 0.15], (t) => ss(0, 0.12, t) * ss(0.45, 0.3, t) * (0.7 + 0.3 * sin(TAU * 31 * t))), 0, 0.16);
+    return add(d, shape(sweep(white(1.2 * sr, r), sr, 'band', (i) => 3400 * 0.35 ** (i / (1.2 * sr)), 0.6), (t) => ss(0, 0.012, t) * exp(-t * 3.4) * ss(1.2, 0.9, t), sr), 0.42 * sr);
+  } },
+  // two leaves of its door fold by compressed air: a puff, the rubber edges, the stop
+  'bus.doors': { n: 4, level: -28, ref: 4, reach: 80, make(sr, r) {
+    const d = secs(1.5, sr);
+    add(d, shape(filter(white(0.5 * sr, r), sr, 'band', 2300, 0.7), (t) => ss(0, 0.01, t) * exp(-t * 7) * ss(0.5, 0.4, t), sr), 0, 0.8);
+    add(d, shape(filter(pink(0.8 * sr, r), sr, 'band', 520, 0.8), (t) => ss(0, 0.2, t) * ss(0.8, 0.6, t), sr), 0.12 * sr, 0.5);
+    for (const t of [0.86, 0.95]) add(d, knock(sr, r, 0.25, [[r.to(150, 180), 0.05, 1], [r.to(400, 470), 0.03, 0.6], [1250, 0.012, 0.2]], 0.3, 1500), t * sr, r.to(0.6, 1));
+    return d;
+  } },
   'broom': { n: 4, level: -37, ref: 2, reach: 30, make(sr, r) {
     const L = [];
     for (let i = 0; i < 4; i++) L.push([i * r.to(0.62, 0.72), shape(filter(white(0.4 * sr, r), sr, 'band', 2600, 0.6), (t) => ss(0, 0.12, t) * ss(0.4, 0.2, t) * (0.7 + 0.3 * sin(TAU * 60 * t)), sr)]);

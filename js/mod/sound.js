@@ -360,6 +360,17 @@ function soles(ear) {
     // (a hand over the floor, or the floor itself would stand between)
     step(ground(x, z, y + 0.3).kind, { x, y: y + 0.25, z, gain: 0.35 + 0.35 * still, bus: 'world' });
 }
+// whoever sweeps: each stroke of the broom as the arms swing (sweep() in js/th/folk/acts.js)
+const swept = new WeakMap();
+function brooms() {
+  for (const p of game.folk?.awake?.() ?? []) {
+    const t = p.stir?.on?.get('sweep')?.t;
+    if (t === undefined) continue;
+    const n = floor((t * 2.6) / Math.PI + 0.5);
+    if (swept.has(p) && swept.get(p) !== n) desk.shot('broom.stroke', { x: p.x, y: p.y + 0.2, z: p.z, vary: 0.1 });
+    swept.set(p, n);
+  }
+}
 // the volunteer at a school crossing whistles as the sign goes up (js/th/folk/scenes.js)
 const holding = new WeakSet();
 function school() {
@@ -513,6 +524,17 @@ let sim = null,
   river = null;
 import('../traffic.js').then((m) => ([sim, river] = [m.sim, m.river]));
 // up: how high the ear is above the ground; the country itself reaches 2500 m above the sea, and the heights of the cars count from there
+// A bus that comes to a stand lets go of its air. At a stop its doors open and shut: whoever makes it stop there sets v.doors, true while they are open
+function pulls(v, m) {
+  const at = { x: v.x, y: v.h + 0.8, z: -v.y, vary: 0.05 };
+  if (v.v > 2.5) m.rolls = true;
+  else if (v.v < 0.25 && m.rolls) {
+    m.rolls = false;
+    desk.shot('bus.sigh', at);
+  }
+  if (!!v.doors !== !!m.doors) desk.shot('bus.doors', { ...at, delay: v.doors ? 0.5 : 0 });
+  m.doors = v.doors;
+}
 function traffic(e, up, dt) {
   const L = [];
   if (sim && up < 160)
@@ -549,6 +571,7 @@ function traffic(e, up, dt) {
       );
     const a = m.was === undefined ? 0 : (v.v - m.was) / dt;
     m.was = v.v;
+    if (m.kind === 'bus') pulls(v, m);
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
     // it fades where it falls behind the others, at the end of hearing, and as the traffic takes it away: never cut off at full voice
@@ -629,7 +652,7 @@ function others(ear) {
     game.mode === 'foot' ? pace(ear) : 9,
     mods?.animals?.choir ? mods.animals : null,
   );
-  masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
+  masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts, softly);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush, game.folk?.awake?.());
@@ -980,6 +1003,7 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
+  softly, // P.sound('soft masts', ...) near here: for js/sound/masts.js
   tread = null, // what is underfoot here, one of TREAD
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
   players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
@@ -1002,6 +1026,7 @@ function famous(ear, now) {
   players = [];
   wild = false;
   tread = null;
+  softly = undefined;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
@@ -1010,6 +1035,7 @@ function famous(ear, now) {
     if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
     if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
+    if (d < r && q.kind === 'soft masts') softly = { late: 1 / 3, gain: 0.4 };
     if (d < r) tread = TREAD[q.kind] ?? tread;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
@@ -1090,6 +1116,7 @@ function struck(ear, under) {
   crowd.call(from, t);
   soles(ear);
   school();
+  brooms();
   hooves.step(ear, mods?.animals?.ponies?.());
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
