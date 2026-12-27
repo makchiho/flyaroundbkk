@@ -1,8 +1,9 @@
-# Handover: chiangrai (seven places of the north)
+# Handover: chiangrai (eight places of the north)
 
 Branch `th/chiangrai`. Folders `js/th/ID/`, each with `place.js` (where, level ground, what is cleared, text) and `index.js` (`build(P)`).
 All six places of the list are built, plus one more: the summit of Doi Inthanon, 5 km from its chedis, is a place of its own.
-All seven have now been seen with materials, light and the real land on the test page. Each was also walked in the game itself, half a minute at most.
+An eighth is new: the tea hills of Mae Salong.
+The first seven have been seen with materials, light and the real land on the test page. Each was also walked in the game itself, half a minute at most.
 
 ## What stands
 | folder | what | triangles far / near (level 1) / more round the eye (level 2), from tools/test/place.mjs |
@@ -14,6 +15,7 @@ All seven have now been seen with materials, light and the real land on the test
 | `mae-hong-son/` | lake Nong Chong Kham with quay, park path and two jetties, Wat Chong Klang and Wat Chong Kham; `shan.js` = tiers of zinc, metal lace, towers, a whole Shan hall `chong`, white chedi | 16k / 308k / 160k |
 | `phumin/` | Wat Phumin in Nan: cross-shaped hall on two nagas, four doors, four images back to back, library, long boat, house of the hells | 10k / 221k / 586k |
 | `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 12k / 126k / 292k |
+| `mae-salong/` | tea hills: `rows.js` lays hedges along the contours of the real land (three real outlines, 26 km of rows in one of them), `pick.js` = women who pick, a gesture of its own; tea house, terrace, pavilion, lookout | 25k / 68k without the tea, which the test cannot count (its land is flat) |
 
 The limit of 500k is meant for level 1. Whole frames while walking in the game: 0.8 to 2.5 million triangles, 44 to 238 calls (play.js).
 
@@ -36,16 +38,17 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - With a warm page: `node tools/dev/chiangrai/bench.cjs` (first lines say how), triangles part by part: `node tools/dev/chiangrai/cost.mjs ID`.
 
 ## What has been seen, what never
-- Test page with real land: all seven, by day.
+- Test page with real land: all eight, by day.
 - Game, on foot: White Temple over the bridge into the hall; Blue Temple up to the image; Phumin up between the nagas and round the four images; the Golden Triangle's terrace and down the river stair to the raft; both great stairs of Inthanon and the small one from the car park, to the top; the first stretch of the summit's boardwalk; the Golden Triangle's hill by both stairs to the old temple and the viewpoint; Mae Hong Son in all four halls, and out of the lake up the steps. Swum in the White Temple's pond and in Mae Hong Son's lake.
 - Game, in rain, from a tuktuk on or beside the nearest road, and from the air at about 300 m: all seven, one or two pictures each (the two on Inthanon from the air in clear weather only).
-- Never seen: the spur of the boardwalk on foot; the steps between levels while moving; frame rate on a real graphics card.
+- Game, on foot, last round: the boardwalk's loop and its spur to the bog; Inthanon's garden pond swum across and climbed out of; the bog waded; Mae Salong's yard, terrace and tea house; Phumin in by the north door, round the images, out by the south door.
+- Never seen: Mae Salong in the game in mist, at night or in rain, and its footpaths walked down to the lookout; the steps between levels while moving; frame rate on a real graphics card.
 
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
-2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 391k, Blue Temple 372k.
+2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 414k, Blue Temple 372k.
 3. Houses on slopes stand on a foot of concrete as high as the ground falls under them (`floor()` in js/worker.js, up to 4 m and more). Looked at closely at the Golden Triangle: plain, but right. None left at Mae Hong Son since the town was levelled.
-4. Ponds without `pool`, where one walks on the bottom: Inthanon's garden and the summit's bog. The White Temple's canal and moat have it, but nobody has swum there.
+4. Mae Salong: the mist lies only in the bottom of the valley, not as a sea below the terrace: `over` in js/sky/mist.js needs the eye 500 m over the floor, here it is about 195. Two tiles are missing in the samples: land -4_37 (from 650 m north) and map -4_36 (houses, roads). Tea can be walked through. `trumpet` stands in for cherry trees. Tea house and terrace are designs of our own. The White Temple's canal and moat: nobody has swum there.
 5. Golden Triangle: ship and gate are designs of our own; that the image faces the river and its height are guesses. Bare earth on the slope cleared for the view.
 6. Inthanon: steep cut banks beside the great stairs; some shrubs stand on stems like lollipops.
 7. Phumin: outlines are found by a machine only; heights, colours and the places of library, boat house and house of the hells are guessed.
@@ -56,12 +59,13 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 ## Decisions and dead ends
 - No cliff in the pads beside a road of the map: js/cut.js keeps the road's bank with a dot a metre, and at a cliff it stands up as a ridge of earth. Let the bed slope (Mae Hong Son: `soft: 3.7` under the quay).
 - Water to swim in: a pad with `pool` needs `level` in place.js, or nobody knows of the water (White Temple). The bed keeps 2.4 to 3 m inside the rim, for the net of the land is coarse; a second pad with `pool` that leaves the height alone reaches to the rim.
+- A pond with a wall of its own: the bed pad lies inside the outline (`inner()` of Inthanon's place.js) and the wall goes down 1.7 m, else a trench opens outside the wall and nobody gets in.
 - On the grounds of a temple the player climbs 0.7 m at most: whoever falls into the water needs steps to walk out by (Mae Hong Son's quay).
 - A lawn or paving with holes (`P.paving`) takes its height from the land at every corner, those round a pond too, and sinks: give it `y`.
 - `turn` of a pad: the long side d points along (sin turn, cos turn) in x, z. Inthanon's pads had the wrong sign and the lawn lay over the stairs. `under()` in its place.js cuts pads for a stair and works the angle out.
 - `cap: true` pads with a long `soft` make a river bank; a short one makes a cliff (Golden Triangle).
 - Start the test page only after `node tools/places.mjs`: pads come from the generated list.js.
-- Works by living artists (white and blue temple): our own model of the building as seen from outside. No copies of murals or of single sculptures; murals inside are the kit's patterns. Keep it so.
+- Works by living artists (white and blue temple): our own model of the building as seen from outside. No copies of murals or of single sculptures there. Phumin's paintings are from the 1890s; `phumin/mural.js` draws our own figures in that manner on a canvas, not after a photograph. It paints within 60 m and gives the picture (about 40 MB with its smaller copies) back beyond 110 m.
 - No royal portraits, emblems or mentions, not even in `about` texts; the two chedis are only "twin chedis". No brands on shops.
 - Nobody climbs on images; the elephants' stair ends beside them.
 - Generators: a part's function may be a generator, but `g.at(..., generator)` does not run one. Use push, move, `yield*`, pop.

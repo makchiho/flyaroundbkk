@@ -188,7 +188,7 @@ export function build(P) {
     });
   }
   P.part('paths', { near: 150, solid: false }, (g) => {
-    for (const line of PATHS) P.path(g, line, 1.3, { mat: 'mud', colour: 0x8a5a3a, lift: 0.04, step: 2 });
+    for (const line of PATHS) P.path(g, line, 1.3, { mat: 'mud', colour: 0x7c5f45, lift: 0.04, step: 2 });
     P.paving(g, [[-40, -19], [-17, -7.2], [-4, 0], [1.2, 6], [1.2, 18], [-6, 20], [-15, 8], [-36, -9]], { mat: 'gravel', colour: 0x9a7a5c, lift: 0.05, y: 0 }); // prettier-ignore
   });
   // ---- the tea house ----
@@ -224,9 +224,8 @@ export function build(P) {
     for (const [x, z, s] of [[-19.4, -7.6, 1], [-18.6, -7.1, 0.9], [-20.2, -7.1, 1.05]]) g.at(x, 0, z, s * 80, s, (g) => (g.ink('bamboo', 0xb08e50, { age: 0.4 }).round([[0.17, 0], [0.27, 0.5], [0.24, 0.5], [0.15, 0.05]], 12), g.ink('leaf', 0x7a9a3e).round([[0.25, 0.44], [0.14, 0.52], [0, 0.55]], 10))); // prettier-ignore
     for (const [x, z] of [[-10.5, -7], [-9.2, -6.4], [-44, -17]]) g.at(x, 0, z, 0, 1, (g) => jar(g, 0.9)); // prettier-ignore
   });
-  // a harvest on blue cloths in the yard, turned with a rake; flowers along the gallery
+  // a harvest on blue cloths in the yard, turned with a rake
   P.part('yard', { near: 120, close: 24 }, (g) => {
-    const r = dice(9);
     for (const [x, z, w, l, t] of [
       [-34, 0.5, 4.2, 3, 27],
       [-12, 6, 4.6, 3.2, 20],
@@ -239,24 +238,11 @@ export function build(P) {
         g.ink('leaf', 0x4f5f2c, { age: 0.5 }).sheet((u, v) => [(u - 0.5) * w * 0.86, h(u, v), (0.5 - v) * l * 0.84], g.fine ? 14 : 3, g.fine ? 10 : 2); // prettier-ignore
         if (g.fine) g.ink('bamboo', 0xb59a5a).beam([w * 0.3, 0.2, 0.2], [w * 0.62, 0.05, 1.9], 0.035, 0.035).box(w * 0.3, 0.12, 0.2, 0.6, 0.05, 0.06); // prettier-ignore
       });
-    for (let i = 0; i < 12; i++) {
-      if (i === 5 || i === 6) continue;
-      const t = i / 11 - 0.5, x = -28 + t * 19 * cos(0.471) + 4.2, z = -11.5 + t * 19 * sin(0.471) + 1.6; // prettier-ignore
-      g.at(x, 0, z, i * 47, 0.8 + 0.3 * r(), (g) => pot(g, 0.5, [0xc8506a, 0xe0b040, 0xd86a3a, 0xe8e0e4, 0x9a4a8a][i % 5]));
-    }
   });
   // ---- the lookout down in the tea ----
   P.part('lookout', { near: 140 }, (g) => {
     const y = P.ground(24, -148);
-    P.path(
-      g,
-      [
-        [21, -148],
-        [27, -148],
-      ],
-      4,
-      { mat: 'mud', colour: 0x8a5a3a, lift: 0.05 },
-    );
+    P.paving(g, Array.from({ length: 11 }, (_, i) => ((a) => [24 + 3.1 * cos(a) * (1 + 0.12 * sin(i * 2.3)), -148 + 2.4 * sin(a) * (1 + 0.1 * cos(i * 1.7))])((i / 11) * 2 * PI)), { mat: 'gravel', colour: 0x8a7458, lift: 0.05 }); // prettier-ignore
     g.at(24, y, -149.6, 180, 1, (g) => bench(g, 2, 'teak', 0x7a5a3c));
   });
   for (const [x, z, h] of [[-3, 26, 1.8], [-9, 24, 1.5], [-20, 15, 1.6], [-42, -2, 1.9], [-48, -8, 1.6], [-1, -6, 1.7], [4, -9.5, 1.5], [-12, -13, 1.4], [-36, 5, 1.3], [6, 34.5, 1.6]]) P.tree('shrub', x, z, h); // prettier-ignore
@@ -310,7 +296,7 @@ function terrace(P, g) {
     if (i % 2 === 0) for (const r of [1, 0.62]) { const X = 12 + (x - 12) * r, Z = 14 + (z - 14) * r, y = P.ground(X, Z) - 0.5; if (y < DECK - 0.6) g.ink('concrete', 0x8f887c, { age: 0.6 }).box(X, y, Z, 0.3, DECK - 0.3 - y, 0.3); } // prettier-ignore
   });
   // two steps up from the yard
-  g.ink('granite', 0x9a9488, { age: 0.45 }).box(1.4, 0, 12, 0.5, 0.25, 8).box(1.95, 0, 12, 0.5, 0.5, 8);
+  g.ink('teak', 0x5a3726, { age: 0.5 }).box(1.4, 0, 12, 0.5, 0.25, 6).box(1.95, 0, 12, 0.5, 0.5, 6);
   for (const [i, c] of [[1, 0xc8506a], [4, 0xe0b040], [7, 0xd86a3a], [10, 0xc8506a], [12, 0xe8e0e4]]) { const [x, z] = RIM[i]; g.at(12 + (x - 12) * 0.95, DECK, 14 + (z - 14) * 0.95, i * 40, 1, (g) => pot(g, 0.5, c)); } // prettier-ignore
 }
 /** the tea house: lime walls in dark timber, a gallery along the front, shelves with tins, a counter, a wok to roast in */
@@ -370,6 +356,8 @@ function house(P, g) {
       .box(-1.6, y + 0.95, -4, 0.85, 0.06, 5.2);
     for (const z of [2.6, 6.4]) g.at(0.2, y, z, 90, 1, (g) => (table(g), [[-0.45, 0.75], [0.45, 0.75], [-0.45, -0.75], [0.45, -0.75]].forEach(([x, z]) => g.at(x, 0, z, 0, 1, stool)))); // prettier-ignore
   }
+  // pots of flowers along the foot of the gallery, the way in left free
+  for (const [i, z] of [-9.6, -8.4, -6.6, -5.2, -3.6, 3.5, 5.1, 6.4, 8.2, 9.5].entries()) g.at(W / 2 + 2.85, 0, z, i * 47, 0.85 + 0.07 * (i % 4), (g) => pot(g, 0.5, [0xc8506a, 0xe0b040, 0xd86a3a, 0xe8e0e4, 0x9a4a8a][i % 5])); // prettier-ignore
   // the wok where the leaves are roasted, on its stove of brick, at the end of the gallery
   g.at(W / 2 + 1.1, y, z0 - 1.2, 0, 1, (g) => {
     g.ink('brick', 0x9a5a40, { age: 0.5 }).box(0, 0, 0, 1.1, 0.72, 1.1);
