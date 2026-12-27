@@ -7,6 +7,7 @@ import { Q, mat, scene, renderer } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { THROUGH, DEEP } from './water.js';
+import { phases, REACH } from './flocks.js';
 const phone = () => Q.near < 2000,
   v = (x) => ({ value: x }),
   { hypot } = Math;
@@ -24,7 +25,7 @@ const LOOK = {
   hornbill: { span: 1.55, long: 1.15, wing: 0.95, chord: 0.38, tail: 0.38, bill: 0.17, neck: 0.12, fat: 0.1, mark: 1, c: [0x1a1a1c, 0xd8d0c0, 0x18181a, 0xd8b23a] },
   bat: { span: 0.28, long: 0.09, wing: 0.55, chord: 0.52, tail: 0.1, bill: 0.02, neck: 0.02, fat: 0.24, sort: 3, c: [0x2a211b, 0x33281f, 0x1c1613, 0x1a1411] },
   swift: { span: 0.35, long: 0.15, wing: 0, chord: 0.2, tail: 0.22, fork: 0.15, bill: 0.02, neck: 0.02, fat: 0.15, mark: 0, c: [0x1d1b1c, 0x2b2728, 0x232021, 0x121112] },
-  fox: { span: 0.95, long: 0.24, wing: 0.5, chord: 0.46, tail: 0.02, bill: 0.05, neck: 0.07, fat: 0.24, sort: 3, c: [0x3a2416, 0x9a6230, 0x1d1613, 0x2a1b13] },
+  fox: { span: 0.95, long: 0.24, wing: 0.5, chord: 0.46, tail: 0.02, bill: 0.05, neck: 0.07, fat: 0.24, sort: 3, c: [0x2c1b11, 0x5a3820, 0x1d1613, 0x2a1b13] },
   butterfly: { span: 0.075, long: 0.028, wing: 1, chord: 1.15, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x2a1d14, 0xe8a23a, 0xe08a22, 0x15110e] },
   white: { span: 0.055, long: 0.02, wing: 1, chord: 1.1, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, c: [0x3a362e, 0xe8e6c8, 0xe6e2a8, 0x2a2822] },
   blue: { span: 0.11, long: 0.034, wing: 1, chord: 1.2, tail: 0.02, bill: 0.02, neck: 0.02, fat: 0.1, sort: 1, mark: 3, c: [0x14120f, 0x3a88c8, 0x1c5a9a, 0x0e0e12] },
@@ -187,6 +188,39 @@ void main() {
   vC3 = colour(K.w);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (p + e), 1.);
 }`;
+// The swallows of a roost (`roost` in flocks.js) get their place from the clock alone: iP: how far on its way when `uT` was 0, speed, two phases;
+// iQ: how wide its rounds are, when it settles, when it comes, bank; iR: wing beat, beats a second, gliding, seed; iS: its seat, which way it looks
+const CLOUD_VS = FLY_VS.replace(
+  /attribute vec4 iA, iB, iC;.*/,
+  () => `attribute vec4 iP, iQ, iR, iS;
+uniform vec3 uSite, uMid; // the middle of the roost from uAt; the middle of the cloud from there
+uniform vec4 uT;          // seconds since the phases were taken, share on the wires, share in the air, every three seconds another number
+vec4 iA, iB, iC;`,
+)
+  .replace(
+    'void main() {',
+    () => `bool flock() {
+  float t = uT.x;
+  iC = vec4(${at.swallow}., 1., iR.w, 0.);
+  if (uT.y >= iQ.y) {
+    iA = vec4(uSite.x + iS.x, uSite.y + iS.y, uSite.z + iS.z, .94 + .12 * iR.w);
+    float f = step(.965, h1(iR.w * 917. + uT.w)); // some flap their wings and squabble
+    iB = vec4(iS.w, .88, 0., f * .5 * sin(t * 40.));
+    iC.y = f * .5;
+    return length(iA.xyz) >= ${REACH.toFixed(1)}; // nearer ones: sitters() in flocks.js
+  }
+  float u = iP.x + iP.y * t, p = iP.z, q = iP.w, r = .85 * iQ.x;
+  float k1 = u + p, k2 = 2.3 * u + q, k3 = .83 * u + q, k4 = 2.9 * u + p, k5 = 1.3 * u + p, k6 = 4.1 * u + q;
+  iA = vec4(uSite + uMid + vec3(r * (sin(k1) + .5 * sin(k2)), 17. + 61. * (.5 + .32 * sin(k5) + .18 * sin(k6)), r * (cos(k3) + .42 * sin(k4))), 1.);
+  vec2 way = vec2(cos(k1) + 1.15 * cos(k2), 1.218 * cos(k4) - .83 * sin(k3));
+  float g = smoothstep(-.02, .22, sin(iR.z + .9 * t));
+  iB = vec4(atan(-way.y, way.x + 1e-6), .45 * cos(k5), .4 * sin(iQ.w + t), sin((iR.x + iR.y * t) * 6.2831853) * .7 * (1. - g) + .16 + .02 * g);
+  return iQ.z < uT.z;
+}
+void main() {
+  bool here = flock();`,
+  )
+  .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
 const FLY_FS = `
 uniform vec3 uAt;
 varying vec3 vP, vN, vQ;
@@ -352,7 +386,47 @@ class Herd {
     stat.calls++;
   }
 }
+class Cloud {
+  constructor(max, fs, uniforms, how) {
+    this.u = { uSite: v(new THREE.Vector3()), uMid: v(new THREE.Vector3()), uT: v(new THREE.Vector4()) };
+    this.herd = new Herd(flyer(false), max, ['iP', 'iQ', 'iR', 'iS'], CLOUD_VS, fs, { ...uniforms, ...this.u }, how);
+    this.birds = null;
+    this.from = 0;
+  }
+  put(site, { rows, birds, sit, air }, t) {
+    const { herd, u } = this,
+      d = t - this.from;
+    // what each is like goes over once, and again every five minutes, before the numbers grow too large for the card
+    if (this.birds !== birds || d < 0 || d > 300) {
+      ((this.birds = birds), (this.from = t));
+      const [P, Q, R, S] = herd.a.map((b) => b.array);
+      this.n = Math.min(herd.max, birds.length);
+      for (let i = 0; i < this.n; i++) {
+        const b = birds[i],
+          [way, beat, glide, bank] = phases(b, t);
+        P.set([way, b.a * 1.5, b.p, b.q], i * 4);
+        Q.set([b.R, b.when, b.air, bank], i * 4);
+        R.set([beat, 6 * b.fast, glide, b.tone], i * 4);
+        S.set([b.x, b.y, b.z, b.side], i * 4);
+      }
+      for (const b of herd.a) b.needsUpdate = true;
+    }
+    u.uSite.value.set(site.x - eye.x, -eye.y, site.z - eye.z);
+    u.uMid.value.set(rows.x, site.y, rows.z);
+    u.uT.value.set(t - this.from, sit, air, Math.floor(t / 3) % 997);
+    herd.n = this.n;
+  }
+  end(stat) {
+    const { herd } = this;
+    herd.o.visible = herd.n > 0;
+    herd.g.instanceCount = herd.n;
+    if (!herd.n) return;
+    stat.tris += herd.n * herd.tris;
+    stat.calls++;
+  }
+}
 let near = null,
+  cloud,
   far,
   fish,
   glows,
@@ -364,6 +438,7 @@ export function init() {
     two = { side: THREE.DoubleSide };
   near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
+  cloud = new Cloud(Math.round(2400 * k), COMMON + FLY_FS, { uL: uFly }, two);
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
@@ -374,8 +449,10 @@ export function begin(camera) {
   eye = camera.position;
   uAt.value.copy(eye);
   uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
-  near.n = far.n = fish.n = glows.n = 0;
+  near.n = far.n = fish.n = glows.n = cloud.herd.n = 0;
 }
+// a roost: what flocks.roost() says of it, and the second of the clock
+export const roost = (site, r, t) => cloud.put(site, r, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
   x -= eye.x;
@@ -424,7 +501,7 @@ export function glow(x, y, z, strength) {
 }
 export function end() {
   stat.tris = stat.calls = 0;
-  stat.flying = near.n + far.n;
+  stat.flying = near.n + far.n + cloud.herd.n;
   stat.swimming = fish.n;
-  for (const h of [near, far, fish, glows]) h.end(stat);
+  for (const h of [near, far, cloud, fish, glows]) h.end(stat);
 }

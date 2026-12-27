@@ -52,16 +52,22 @@ uniform float uCoverY;  // height of the ground there
 #endif
 // 1 under the open sky, 0 well under something more than \`up\` metres above P; r softens the edge, in metres
 float openSky(vec3 P, float up, float r) {
+#if defined(HOUSE) && HOUSE > 1
+  return 1.;
+#else
   if (uCover.w < .01) return 1.;
   vec2 u = vec2(P.x - uCover.x, uCover.y - P.z) * uCover.z + .5;
   float m = max(abs(u.x - .5), abs(u.y - .5)), z = min((420. + uCoverY - P.y - up) / 430., .999);
   if (m > .49) return 1.;
   r *= uCover.z;
   float s = COVERED(vec3(u, z));
+#ifndef HOUSE
   if (r > 0.)
     s = s * .2 + .2 * (COVERED(vec3(u + vec2(r, r * .4), z)) + COVERED(vec3(u + vec2(-r * .4, r), z)) +
                        COVERED(vec3(u - vec2(r, r * .4), z)) + COVERED(vec3(u - vec2(-r * .4, r), z)));
+#endif
   return mix(1., s, uCover.w * smoothstep(.49, .40, m));
+#endif
 }
 `;
 export const WET = `
@@ -108,7 +114,9 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);
   float near = 1. - smoothstep(5., 24., d);
+#ifndef FAR
   if (uRain > .001 && near > 0.) s += ripple(P.xz) * near * open * mix(.04, .20, pud);
+#endif
   n = normalize(vec3(s.x, 1., s.y));
   ro = mix(.27 + .22 * (g.b - .5) + .10 * (patch_ - .5), .03 + .12 * uRain * (1. - near), pud) + .10 * (1. - open);
   return film;
@@ -242,29 +250,31 @@ float cloudSh(vec2 p) {
   float n = textureLod(tNoise, p * .0165, 0.).g * .58 + textureLod(tNoise, p * .049 + .37, 0.).r * .42;
   return k * (1. - uCloud.w * smoothstep(uCloud.x + .04, uCloud.x + .15, n));
 }
-float sm(sampler2DShadow t, vec3 q, float r) {
-  float a = ign() * 6.2832, s = 0.;
-  for (int i = 0; i < 5; i++) {
-    float f = float(i);
-    vec2 o = vec2(cos(a + f * 2.4), sin(a + f * 2.4)) * sqrt((f + .5) / 5.) * r;
-    s += textureLod(t, vec3(q.xy + o, q.z), 0.);
-  }
+// five looks round a point, on a spiral turned by the angle of t = (cos, sin) * radius. The spiral is written out: sines in the loop cost Microsoft's
+// compiler a third of a second in every program
+float sm(sampler2DShadow m, vec3 q, vec2 t) {
+  const vec2 K[5] = vec2[5](vec2(.31623, 0.), vec2(-.40389, .36997), vec2(.06187, -.70439), vec2(.50898, .66403), vec2(-.93416, -.16538));
+  vec2 u = vec2(-t.y, t.x);
+  float s = 0.;
+  for (int i = 0; i < 5; i++) s += textureLod(m, vec3(q.xy + K[i].x * t + K[i].y * u, q.z), 0.);
   return s * .2;
 }
 vec3 gShift = vec3(0.);  // moves the point where shadow() looks, to step out of a tree's own card
 float gVis = 1.;          // extra share of sunlight that reaches the point, for lit()
 float gWet = 1.;          // 0: something that rain runs off or soaks into without a shine, for lit()
+float gSun = 1.;          // what lit() found of shadow() and cloudSh(), for who needs it again
 float shadow(vec3 P, vec3 N) {
   P += gShift;
   float b = 1. - max(dot(N, uSun), 0.);
-  float o = .9 + 1.9 * b;
+  float o = .9 + 1.9 * b, a = ign() * 6.2832;
+  vec2 t = vec2(cos(a), sin(a));
   vec3 q = (uSM0 * vec4(P + N * uTx.x * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS0, q - vec3(0., 0., uBias.x), uPx3.x);
+  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS0, q - vec3(0., 0., uBias.x), t * uPx3.x);
   q = (uSM1 * vec4(P + N * uTx.y * o, 1.)).xyz;
-  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS1, q - vec3(0., 0., uBias.y), uPx3.y);
+  if (max(abs(q.x - .5), abs(q.y - .5)) < .485 && q.z < 1.) return sm(tS1, q - vec3(0., 0., uBias.y), t * uPx3.y);
   q = (uSM2 * vec4(P + N * uTx.z * o, 1.)).xyz;
   float e = max(abs(q.x - .5), abs(q.y - .5));
-  if (e < .49 && q.z < 1.) return mix(sm(tS2, q - vec3(0., 0., uBias.z), uPx3.z), 1., smoothstep(.40, .49, e));
+  if (e < .49 && q.z < 1.) return mix(sm(tS2, q - vec3(0., 0., uBias.z), t * uPx3.z), 1., smoothstep(.40, .49, e));
   return 1.;
 }
 vec3 envMap(vec3 d, float r) {
@@ -299,7 +309,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   V /= dist;
   if (uWet * gWet > .001) soak(alb, M, P, V, dist, rough, metal, f0);
   float nl = dot(N, uSun);
-  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) * gVis : 0.;
+  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? (gSun = shadow(P, N) * cloudSh(P.xz)) * gVis : 0.;
   nl = max(nl, 0.);
   vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * (1. + vec3(.42, .06, -.30) * dot(N.xz, uGild)) * ao;
   vec3 F0 = mix(vec3(f0), alb, metal);
@@ -328,12 +338,14 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   c += uSunCol * nl * sh * min(D * G, 60.) * F;
   vec3 Fe = F0 + (max(vec3(1. - rough), F0) - F0) * pow(1. - nv, 5.);
   c += envMap(reflect(-V, M), rough) * Fe * ao * (1. - rough * .5);
+#ifndef HOUSE
   // over hot asphalt the far end of the road mirrors the sky
   if (uHere.w > .01 && N.y > .9 && V.y < .02) {
     float g = uHere.w * smoothstep(.020, .008, V.y) * smoothstep(.17, .08, max(alb.r, max(alb.g, alb.b))) * (1. - leafy(alb)) * (1. - uWet);
     g *= smoothstep(.36, .56, textureLod(tNoise, P.xz * .0063 + vec2(0., uTime * .004), 1.).r);
     if (g > 0.) c = mix(c, envMap(vec3(-V.x, .03, -V.z), .2), g * .9);
   }
+#endif
   if (uFlash > .001)
     c += FLASH * uFlash * (dif * ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.)) + Fe * .30 * (1. - rough * .5));
   return c;

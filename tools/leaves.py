@@ -519,6 +519,41 @@ def needles(L, per, spread, w=0.0042, droop=0.0, code=0.25):
     return f
 
 
+def brushes(seed, L=0.185, w=0.0056, code=0.25):
+    """Pine of the hills: every twig ends in a brush of long needles, with the sky between one brush and the next"""
+    t = Tile(seed, room=1.6)
+    r = t.r
+    main = [(0.5, 1.0), (0.508, 0.86), (0.524, 0.70), (0.518, 0.52)]
+    # foot of the twig on the main one (0 to 1), its side, its length, how far it leans out
+    for k, (side, at, l, lean) in enumerate(((-1, 0.30, 0.25, 62), (1, 0.42, 0.27, 58), (-1, 0.62, 0.23, 50), (1, 0.74, 0.20, 46), (0, 1.0, 0.0, 0))):
+        if k in (2, 4):
+            t.layer(0.4)
+        y0 = 1 - 0.48 * at
+        x0 = float(np.interp(-y0, [-p[1] for p in main], [p[0] for p in main]))
+        if side == 0:
+            t.twig(main, 5.2)
+        a, pts = 90 - side * lean, []
+        n, long = 9, l if side else 0.12
+        x, y = x0, y0
+        for i in range(n + 1):
+            pts.append((x, y, a))
+            a += side * lean * 0.55 / n + r.uniform(-3, 3)  # they turn up towards the light
+            x += math.cos(math.radians(a)) * long / n
+            y -= math.sin(math.radians(a)) * long / n
+        t.twig([p[:2] for p in pts], 3.6)
+        # bare at the foot; then needles all round, forwards, the youngest straight ahead
+        for i in range(n + 1):
+            q = i / n
+            if q < 0.45:
+                continue
+            for j in range(9 if q < 1 else 15):
+                px, py, b = pts[i]
+                off = r.uniform(-1, 1)
+                c = b + off * (74 - 34 * q)
+                t.leaf(px, py, c, L * r.uniform(0.75, 1.1), w, 0.34 + 0.22 * q + r.gauss(0, 0.12), code, prof=(0.7, 1, 0.9, 0.6, 0.1), bend=-0.22 * off + r.uniform(-0.1, 0.1), rib=0, fold=0.1, tilt=0.3)  # fmt: skip
+    return t.done()
+
+
 def blades(L, W, per):
     """Bamboo: narrow leaves in small fans that point down"""
 
@@ -584,7 +619,7 @@ def tiles():
         24: lambda: frond(23),
         26: lambda: frond(24, n=92, L=0.36, plume=True, w=7),
         28: lambda: grown(120, needles(0.24, 5, 24, 0.0050, 0.30), twigs=6, reach=0.66, side=0.30, per=6, width=3),
-        29: lambda: grown(121, needles(0.21, 34, 78, 0.0052, 0.05), twigs=4, reach=0.66, side=0.22, per=2, width=7),
+        29: lambda: brushes(121),
         # mangrove: thick leaves in rosettes, pointing up
         30: lambda: grown(122, whorl(0.150, 0.066, 7, EGG, droop=-0.22, rib=0.12), twigs=5, reach=0.70, side=0.30, per=2, width=4.5),
         # what a teak keeps in the dry months: a few leaves like brown paper on bare shoots

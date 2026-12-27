@@ -211,6 +211,11 @@ export function hall(g, o) {
       const r = x > S.w * 0.4 * narrow(z) ? C.r : C.r * 1.15;
       for (const s of [-1, 1]) g.at(s * x, F, z, 0, 1, (g) => column(g, r, top(x, z) - F, C));
     }
+  // an open hall: the shoes stand where one steps up, behind the first columns, to the side of the stair
+  if (g.fine && S.open && S.steps && F > 0.2 && S.shoes !== false && S.w / 2 - S.steps / 2 > 1) {
+    const n = min(9, Math.floor((S.w / 2 - S.steps / 2 - 0.45) / 0.27));
+    g.at(S.steps / 2 + 0.25, F, S.l / 2 - 0.45 - C.r * 1.15 - 0.3, 0, 1, (g) => slippers(g, n, seedOf(S.w, S.l, S.wall)));
+  }
   if (g.fine) {
     // beams from column to column, and across the nave under each pair
     const [timber, tone] = S.beam || (S.style === 'central' ? ['lacquer', 0x7a1f14] : ['teak', 0x5a3418]);
@@ -283,7 +288,7 @@ export function altar(
   g.both((g) => g.box(tw * 0.46, 0, z + 0.2, 0.08, 0.32, 0.08).box(tw * 0.46, 0, z - 0.2, 0.08, 0.32, 0.08));
   offerings(g.push().move(0, 0.72, z), tw * 0.9);
   g.pop();
-  if (rug) g.ink('cloth', 0x9a2a22, { age: 0.3 }).box(0, 0, z + 1.6, tw * 1.2, 0.015, 2);
+  if (rug) g.ink('carpet', undefined, { age: 0.5 }).box(0, 0, z + 1.6, tw * 1.2, 0.015, 2);
   return g.pop();
 }
 /** candles, a bowl of incense, vases of lotus, garlands, along w metres on a table at y = 0 */

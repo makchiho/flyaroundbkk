@@ -183,5 +183,13 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - Helmet: a thing like those in the hands (`HELMET`, kind `helmet` in goods.js), on where a seat has `helmet: true`; the hair is pressed into its room by the corners' program. Lids and socks are only colour, laid over the picture in `shade-whole.js` (`over`); where eyes and shoes are painted stands in FIGURES. `eyes` there also has how far forward the face goes, or hair in front would be painted as lid.
 - `arms` in FIGURES: the upper arms hang that much closer than recorded. From 3 m/s up `sprint` is mixed in, a real run of 5 m/s, played 1.2 to 1.3 times as fast at a full sprint.
 - Tried in the browser as a visitor: the page "Character", all three, close, walk; saved choices of before (`who: woman, wear: temple`, and ones that no longer exist). In the game (`inout.js`): car, tuk-tuk and scooter, in and out.
-- Missing: glances (no bones for eyes); in temples the socks have the shape of a shoe and no pair is left at the door. Not looked at: night, rain, friends online.
+- The menu has blossom (first, so the default), shirt, blouse, office; `man` and `woman` in their jackets stay in FIGURES for others who still send them, and what was kept as `man` or `woman` opens shirt and blouse. `arms` below 0 keeps her hands out of the flared hem.
+- The player loads 0.77 MB before the first step (blossom: corners, colours, masks, `moves-player-*` with the five clips used here). The relief, 0.14 MB, is
+  fetched in `paint()` of draw.js once the city is idle, at the latest after 600 pictures; until then `FLAT` stands in.
+- Hands: `recorded.js` lays a relaxed `grip()` over the recorded fingers, which hang flat with the thumb ahead.
+- Barefoot in temple halls: `paint(shut, unshod)` swaps the index for `whole.barefoot`; figures without feet of their own (man, office) get socks.
+- Steep roofs: js/play/soup.js makes walls of slopes steeper than 53 degrees, so in the middle of a central Thai hall a look straight up finds the sky.
+  `gabled()` in index.js looks slantwise; tried over the whole ground of the Blue Temple: exactly the hall, nothing outside. Picture: hero-temple.jpg.
+- Rain: `WET` in `shade-whole.js`, by the masks: cloth dark, hair and skin shine; put into the light of js/th/humans/shade.js by its words like the lids (tools/test/heroglsl.mjs watches). Pictures: hero-rain.jpg; night was looked at in Yaowarat too. Friends: hero-friends.jpg; beyond four at once or 32 m js/play/online/others.js draws a passer-by in other clothes.
+- Missing: glances (no bones for eyes); the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.

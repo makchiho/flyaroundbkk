@@ -201,6 +201,17 @@ export function lay(g, body, cell, paint, edge) {
     return s;
   });
   // a corner is a number, or [corner, corner, share] on the way between two
+  // where the border crosses the edge from a to b: `where` is the least of several rules, so its two ends do not tell; it is looked for
+  const cross = (r, a, b, wa, wb) => {
+    if (typeof a !== 'number' || typeof b !== 'number') return wa / (wa - wb);
+    if (a > b) return 1 - cross(r, b, a, wb, wa); // the same spot from both sides
+    let lo = 0, hi = 1; // prettier-ignore
+    for (let i = 0; i < 9; i++) {
+      const t = (lo + hi) / 2, q = [0, 1, 2].map((k) => P[a * 3 + k] + (P[b * 3 + k] - P[a * 3 + k]) * t); // prettier-ignore
+      paint[r][1](q) > 0 === wa > 0 ? (lo = t) : (hi = t);
+    }
+    return (lo + hi) / 2;
+  };
   const worth = (s, c) => (typeof c === 'number' ? s[c] : worth(s, c[0]) * (1 - c[2]) + worth(s, c[1]) * c[2]);
   for (let i = 0; i < I.length; i += 3) {
     let rest = [I[i], I[i + 1], I[i + 2]];
@@ -213,7 +224,7 @@ export function lay(g, body, cell, paint, edge) {
           const l = (k + 1) % rest.length;
           (w[k] > 0 ? a : b).push(c);
           if (w[k] > 0 === w[l] > 0) return;
-          const cut = [c, rest[l], w[k] / (w[k] - w[l])];
+          const cut = [c, rest[l], cross(r, c, rest[l], w[k], w[l])];
           (a.push(cut), b.push(cut));
         });
         (lists[r].push(a), (rest = b));

@@ -9,7 +9,7 @@ const { exp, max, min, PI, tan, floor, abs, tanh } = Math;
 /* prettier-ignore */
 export const KINDS = {
   scooter:   { cyl: 1, stroke: 4, uneven: 0.05, push: 2.6, pipe: 0.85, ring: 0.5, dull: [900, 3600], body: [[190, 1.6, 0.55], [950, 1.1, 1.3]], breath: 0.4, tick: 0.12, loud: 0.55, tyre: 0.35 },
-  bigbike:   { cyl: 4, stroke: 4, uneven: 0.07, push: 1.3, pipe: 1.3, ring: 0.6, dull: [800, 5200], body: [[240, 1.4, 0.7], [1100, 1.3, 0.6]], breath: 0.35, tick: 0.12, loud: 0.55, tyre: 0.45 },
+  bigbike:   { cyl: 4, stroke: 4, uneven: 0.07, push: 1.3, pipe: 0.5, ring: 0.45, dull: [800, 5200], body: [[240, 1.4, 0.7], [1100, 1.3, 0.6]], breath: 0.35, tick: 0.12, loud: 0.55, tyre: 0.45 },
   tuktuk:    { cyl: 3, stroke: 2, uneven: 0.42, push: 1.7, pipe: 0.75, ring: 0.68, dull: [1300, 3400], body: [[165, 1.6, 0.5], [760, 1.2, 1.6]], breath: 0.5, tick: 0.1, loud: 0.52, tyre: 0.35 },
   car:       { cyl: 4, stroke: 4, uneven: 0.09, push: 3.2, pipe: 2.6, ring: 0.45, dull: [320, 1500], body: [[88, 1.4, 0.8], [330, 1.2, 0.6]], breath: 0.16, tick: 0.04, loud: 0.5, tyre: 0.8 },
   taxi:      { cyl: 4, stroke: 4, uneven: 0.12, push: 3.2, pipe: 2.4, ring: 0.45, dull: [360, 1500], body: [[96, 1.4, 0.8], [360, 1.2, 0.6]], breath: 0.16, tick: 0.06, loud: 0.5, tyre: 0.8 },
@@ -45,6 +45,34 @@ const ROAD = {
 };
 export const surfaces = Object.keys(ROAD);
 
+// The echo of the pipe comes back in step with the firing at some speeds and against it at others: that colours the sound, but it also swallows it
+// or swells it by 6 to 9 dB, and a loudness that falls while the foot goes down feels broken. So: by how much the whole is to be raised at hz
+// firings a second, reckoned from the first harmonics with the pipe and without. fa, fb: the push, twice smoothed; fc: the silencer, twice
+const EVEN = 7; // harmonics
+const smooth = (k, w) => (k * k) / (1 + (1 - k) ** 2 - 2 * (1 - k) * Math.cos(w)); // power that a one-pole filter lets through
+export function evens(hz, sr, D, ring, fa, fb, fc, open) {
+  let bare = 0,
+    piped = 0;
+  for (let n = 1; n <= EVEN; n++) {
+    const w = (2 * PI * hz * n) / sr;
+    if (w > 2.5) break;
+    const c = Math.cos(w),
+      s = Math.sin(w),
+      // the pipe's far end dulls: 0.42 / (1 - 0.58 z^-1), then D samples of way
+      re = 1 - 0.58 * c,
+      im = 0.58 * s,
+      m = (ring * 0.42) / (re * re + im * im),
+      x = Math.cos(w * D),
+      y = -Math.sin(w * D),
+      a = 1 + m * (re * x + im * y),
+      b = m * (re * y - im * x),
+      // what the body hums is louder than what the silencer lets out: it never falls to nothing
+      p = smooth(fa, w) * smooth(fb, w) * (open * open * smooth(fc, w) ** 2 + 0.05);
+    bare += p;
+    piped += p / (a * a + b * b);
+  }
+  return bare ? Math.sqrt(bare / piped) : 1;
+}
 export class Engine {
   constructor(kind, sr, seed = 1) {
     const k = (this.k = KINDS[kind] || KINDS.car),
@@ -105,6 +133,8 @@ export class Engine {
         (1 - 0.72 * p.inside) *
         (1 - 0.35 * min(1, over * 2)),
       kc = 1 - exp((-2 * PI * cut) / sr),
+      even = per ? evens(max(8, (rpm1 / 60) * per), sr, D, k.ring, ka, kb, kc, 1.25) : 1,
+      even0 = this.even ?? even,
       str = alive * (0.34 + 0.66 * pull + 0.12 * over) * (0.75 + 0.5 * rev),
       breath = k.breath * alive * (0.25 + 0.75 * pull) * (1 - 0.6 * min(1, over * 2)), // the flap is shut
       tick = k.tick * (k.cyl ? alive : min(1, p.speed / 3)),
@@ -168,6 +198,7 @@ export class Engine {
       F2[5] = F2[1] * m1 - F2[3] * q + F2[6];
       F2[6] = F2[2] * m1 - F2[4] * q;
       y += q * bodyM;
+      y *= even0 + (even - even0) * i * step;
       if (breath) {
         const g = w * (0.12 + min(1.4, b)) * breath;
         q = B[0] * g + B[5];
@@ -228,6 +259,7 @@ export class Engine {
       o[i] = tanh(dc * k.loud * 0.9);
     }
     Object.assign(this, { phase, which, seed: s, a, b, at, back, m1, m2, m3, kn, spin, hum, hum2, dc, dcx, sing });
+    this.even = even;
     was.rpm = rpm1;
     was.load = load;
   }

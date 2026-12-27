@@ -256,11 +256,12 @@ function step(dt) {
   }
   // whoever has the finer body keeps it until somebody is clearly nearer: in a full carriage they would change places with every sway, each
   // time fading through dots (close.js has four of them)
-  const rank = (p) => p.far - (p.places?.big ? 0.5 : 0);
+  const rank = (p) => p.far - (p.places?.big ? 0.5 : 0) - (p.star ?? 0); // star: so many metres sooner, for dancers on a stage
   list.sort((a, b) => rank(a) - rank(b));
   const how = { wx: minds.wx, height, ground: false };
   for (const p of list) {
     how.ground = p.far < 10;
+    if (p.under) p.dry = true;
     p.sweat = p.act === 'sweat' ? 0.7 : hot * 0.35;
     p.soaked = minds.wx === 'rain' || minds.wx === 'storm' ? (p.brolly ? 0.15 : p.dry ? 0.35 : 0.7) : 0;
     p.stir.step(dt, t, how);
@@ -288,6 +289,12 @@ function step(dt) {
   }
   outdoors.eye = eye;
   lamps.begin();
+  const T = clock.time() % 1000;
+  for (const p of minds) {
+    if (p.d > 40 || PROP[p.act ?? p.base]?.[0] !== 'candle') continue;
+    const f = 0.42 + 0.04 * sin(T * 9 + p.seed * 50) * sin(T * 5.3 + p.seed * 20); // a flame before the breast, never quite still
+    lamps.at(p.x + 0.38 * sin(p.yaw), p.y + 1.36, p.z - 0.38 * cos(p.yaw), () => p.y, f);
+  }
   company.things(things, bodies);
   lamps.end();
   things.end();
@@ -304,7 +311,16 @@ function step(dt) {
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
       p.look,
-      sit ? 7 : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap')) ? KNEELS : 0,
+      // on a mat, on a seat, on their knees
+      sit
+        ? p.base?.startsWith('mat ')
+          ? KNEELS
+          : p.seat && p.seat < 0.2
+            ? 3
+            : 7
+        : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
+          ? KNEELS
+          : 0,
       p.shown || 0,
     );
   }
@@ -336,6 +352,7 @@ function ready(p) {
   p.fit = p.who.close ? fit(p.look, 0, p.who, p.kneels || p.indoors || inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
   if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
+  p.under ??= p.a && p.mode > 2.5 && p.mode < 3.5 && roofed(p.x, p.y, p.z); // sits in a hall
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;
   p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7);
   p.body = p.stir.poser;

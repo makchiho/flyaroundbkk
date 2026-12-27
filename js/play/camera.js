@@ -29,6 +29,10 @@ let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
   aside = [0, 0, 0],
+  bridge = 0, // 1 between two railings: closer and higher
+  narrow = false,
+  feel = 0, // seconds since it last felt for railings
+  felt = 0, // how many times running it felt something else than before
   over = 0, // how far it has risen over the head for want of room
   dip = 0, // how far the look is tilted down so that the head stays in the picture
   close = false,
@@ -162,6 +166,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.pitch += (-0.1 - v.pitch) * k;
   }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
+  // (fall: metres per second. In a long one it goes along, or the player would sink out of the picture; what little it lags makes the landing soft)
+  const down = w.fall || 0;
+  if (down < -5 && !fresh) level += down * dt * 0.8 * cl((-5 - down) / 5, 0, 1);
   const off = y - level;
   level = Math.abs(off) > 1.5 ? y - Math.sign(off) * 1.5 : level + off * ease(fresh ? 1e9 : chase ? 14 : 11, dt);
   const sway = v.calm ? 0 : 1,
@@ -193,9 +200,34 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       if (fresh || gap > (close ? 3 : 0.25)) ((close = tight), (gap = 0));
       snug += ((close ? 1 : 0) - snug) * ease(fresh ? 1e9 : 4, dt);
     }
+    // on a footbridge the railing behind would cross the player's legs in the picture: closer and higher there, so that it looks over it
+    if (!chase) {
+      if (fresh || (feel += dt) > 0.2) {
+        feel = 0;
+        const rail = (way) => {
+          for (let d = 0.5; d < 2.6; d += 0.25) {
+            solid.push(x + Math.sin(yaw) * d * way, z - Math.cos(yaw) * d * way, 0.14, level - 0.87, 0.5, aside, false);
+            if (aside[2]) return d;
+          }
+          return 9;
+        };
+        const back = Math.abs(w.speed || 0) < 2.5 && Math.abs(pitch) < 0.5 ? rail(-1) : 9;
+        // not for a gap between two stalls: it has to stay narrow for a while, and then to be clearly over
+        const [near, wide] = narrow ? [2.4, 3.9] : [2, 3.4],
+          is =
+            back < near &&
+            back + rail(1) < wide &&
+            ray(x, level, z, x - Math.sin(yaw) * 2.4, level, z + Math.cos(yaw) * 2.4, 0) === 1;
+        felt = is === narrow ? 0 : felt + 1;
+        if (fresh || felt > (narrow ? 2 : 4)) ((narrow = is), (felt = 0));
+      }
+      bridge += ((narrow ? 1 : 0) - bridge) * ease(fresh ? 1e9 : 2.5, dt);
+      if (bridge < 0.001) bridge = 0;
+    } else bridge = 0;
     const reach = chase
         ? w.back * cl(v.zoom, 0.6, 2.2)
-        : w.back * v.zoom + (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug,
+        : (w.back + Math.min(0, 2.2 - w.back) * bridge) * v.zoom +
+          (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug * (1 - bridge),
       // between two walls nearly straight behind: beside the shoulder it would soon scrape along one of them
       plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1) * (1 - 0.6 * snug);
     if (plain) {
@@ -259,6 +291,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const tight = w.rise ? cl((2.3 - arm) / 1.2, 0, 1) * w.rise : chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.5;
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
+    if (bridge) v.y += 0.45 * bridge * clear(v.x, v.y, v.z, v.x, v.y + 0.57, v.z, 0.05);
     // with a wall close behind it looks over the roof, not out of the boot
     const roof = w.own ? above(w.own, v.x, v.y, v.z) : 0;
     hop += (roof - hop) * ease(fresh ? 1e9 : roof > hop ? 16 : 2.5, dt);
@@ -327,6 +360,6 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   }
   return v;
 }
-export const inner = () => ({ arm, over, side, snug, hand }); // for the tools
+export const inner = () => ({ arm, over, side, snug, hand, bridge }); // for the tools
 // a sudden turn of what carries the view, or a jump of the frame of the scene
 export const shift = (dx, dz) => ((view.x += dx), (view.z += dz), (view.at[0] += dx), (view.at[2] += dz));

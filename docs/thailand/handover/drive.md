@@ -48,7 +48,7 @@ Shaders also compile the way Windows sees them (`glsl.mjs win`).
 A scooter on the same road in the rain, 200 m at up to 42 km/h without a fault.
 One drive in one go, by the pilot: Yaowarat, tollway, Don Mueang, Highway 1 to 14239,51071, 61 km of the route in 84 minutes of the game, 13 of them waiting
 (`shots/drive-long.jpg`). It ends where the country's map has no tile yet (8_16 and all to the north-east). On that drive the car fell through a hole in the tollway
-(closed since, `js/seam.js`; not driven again) and took a wrong exit once. Step of a frame, all but the drawing: 4.9 ms median, 10.1 ms at 95 %, 413 vehicles.
+(closed since, `js/seam.js`, and driven over twice northbound at 75 km/h; southbound only looked at as a map of the solid shapes) and took a wrong exit once. Step of a frame, all but the drawing: 4.9 ms median, 10.1 ms at 95 %, 413 vehicles.
 Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself, any sound by ear, real frame time on a graphics card.
 
 ## Known faults, worst first
@@ -60,16 +60,30 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 5. The windscreen pillar is wide from the seat; the little map on the screens is made up, not the real streets
 6. The tuk-tuk in the traffic and parked ones have the plain benches; only the one you drive has the good ones, so they change when you get in
 
-7. `decks.mjs` failed once in eight runs, on a busy machine; the reason was not seen
+7. `decks.mjs` failed once on a busy machine, the reason was not seen; 20 runs afterwards all passed
 
 ## Decisions and dead ends
+- Crashes: a feeler past the middle of a thin wall is pushed out on the far side and draws the vehicle after it; 212 of 800 crashes ended there. `watch()` in
+  js/play/wheels-thing.js holds the middle on this side for a second after every touch and as long as it lies, `berth()` finds where it can stand up, half a metre
+  clear. `tools/test/crash.mjs`. Mind the names: `Rig` has a `hold()` of its own
+- Main streets that are divided before and after but not in between had half their lanes: js/broad.js (made by tools/dev/drive/broad.mjs) widens 67 stretches, 15.5 km.
+  Class 3 only up to 700 m, longer ones may really be narrow. Phetchaburi Road at 17 h stays slow all the same, for want of room further on
+- Colours when you get in and out: flags and seed travel to the card in one number, and the seed's last digits changed with the flags; hashed, that gave other
+  colours (roof of the tuk-tuk, riders' shirts when they brake). `steady()` in js/traffic/fleet.js rounds to 1/1024. The garage takes the marked colours from the
+  street's shader (`WORN` in js/traffic/shade.js), before it showed the roof as raw blue. `tools/test/repaint.mjs`; by eye `tools/dev/drive/same.js` (`shots/drive-same.jpg`)
+- The planner's line against the roads that are driven on: `wayline.mjs` (72 routes, 3,323 km). It led into underpasses, which Bangkok's files do not have:
+  closed in js/play/hud/nets.js. 19 pieces of main road were missing, 485 m: js/gaps.js, made by `gaps.mjs`. The 4 places left are lines up to 6 m beside
+  the road, and one sharp turn. `holes.mjs` lists main roads that are missing altogether (one of 384 m at the edge of the map, one of 282 m at 6205,12545, not mended)
+- One-way roads with the opposite side on the left (0.8 km): no fault, small two-way roads beside a big one
+- Step time: `steptime.mjs` in two checkouts in turns. Against 54ffbb78 Siam is 10 to 20 % quicker, Phetchaburi Road at 17 h some 15 % slower with 5 % more vehicles
+- In `shots/drive-long.jpg`, third row, first picture, a lorry comes towards us: we are on the wrong carriageway, the pilot had lost its way and was turning round
 - The border of Bangkok's own files and the country's map: a road lies in the square of its middle, so a piece could be in neither. `js/seam.js` holds the seven missing
   pieces and three bridge ends; `tools/test/seam.mjs [-v]` finds holes and steps of classes 0 to 4. Run it when a map of the strip is made anew
 - Slip roads of old tiles: `gentle()` in js/flyover.js spreads a fall along the line, level where it lies beside another road, and never takes the room above or below one
 - Traffic knows a long road where it passes, not only near the cell of its middle (`beyond()` in js/traffic.js)
 - Signals: red at most 35 s (`green.mjs`; `--me` with the player in the queue: 41 of 42 set off within 3 s). At merges one goes after the other (`zip` in sim.js).
   `overlap.mjs` counts vehicles that stand in each other: 1.9 %, mostly motorbikes beside cars behind junctions; letting them look sideways made it worse. `flow.mjs E N` tells
-  why a place is jammed. Phetchaburi Road at 17 h is: one lane each way in the data
+  why a place is jammed. See Phetchaburi Road above
 - Crossheads of piers keep out of other roads (`open()`, `span()` in js/piers.js); 0 of 5,886 stand in one
 - Light pools under street lamps only lift what is dark (js/traffic/lights.js). On a dark country road and in rain not yet looked at
 - Buses: no seats and nobody at the doors on the kerb side (`KERB` in js/traffic/shade-big.js). The coaches at Chatuchak stand herringbone, their tails were in the hall
@@ -119,6 +133,12 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Somebody who stands in the road: the traffic stops some 6 m behind, waits 3 to 5 s and goes round (`see()`, `around()` in js/traffic/sim.js); what counts is where a lane really lies
   (`mid`: streets between houses are narrowed). What it touches all the same never moves the player (`soft` in js/play/wheels-thing.js). tools/test/standing-player.mjs: twelve places, ten minutes each.
 - Closed streets (js/traffic/mouths.js): barriers swing open before whoever drives out from inside and shut behind them; tools/test/mouths.mjs drives out of all 45
+- A closed street made by hand, whose lines are taken out of the map (js/th/chiang-khan), is not known to the traffic. The lanes to it end up to
+  25 m short of its line: `loose()` in sim.js finds them, they rest while it is closed and get barriers as well.
+- Islands without cars: the list is js/traffic/isles.js. `mixOf` (region.js) turns it into `only`: none, bikes or songs (songthaews and motorbikes),
+  for what drives and what is parked. Test `carless.mjs`; side-car taxis of those islands have no model yet.
+- Drivers behind the glass are rays against round shapes: `body_` in shade-car.js, also used by shade-big.js. The hands go to `gWheel`, which each
+  cabin sets before. Look at them with tools/dev/drive/fronts.js (docs/thailand/shots/drive-fronts.jpg). The slim shaders for Windows show no people.
 - Motorbikes keep 0.6 m inside the asphalt (`kerb` in js/traffic/net.js); tools/test/bikes.mjs
 - Those four tests need `node --import ./tools/dev/drive/hook-game.mjs`. Long drives in the browser run from a frozen git worktree: a page that loads its worker after an edit
   mixes old and new code, which once put invisible walls on the road

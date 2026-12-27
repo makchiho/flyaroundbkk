@@ -7,49 +7,49 @@ import { light, tones } from '../../th/humans/looks.js';
 import { Pace, Skeleton } from './bones.js';
 import { BONE, COUNT } from './rig.js';
 
+// one man in three sets of clothes, one woman in two
+const HIM = {
+  moves: 'moves-player-m',
+  fem: 0,
+  hair: 0x1a1512,
+  skin: 0xcd936b,
+  arms: 0.08,
+  eyes: [0.0294, 1.5875, 0.0145, 0.0082, 0, 0.067],
+  lid: 0xe59d7f,
+  shoe: [0.127, 0.32],
+  socks: 0x555a62,
+  pair: [0xe7e0d8, 0x605b3b, 0xe2dbd2],
+};
+const HER = {
+  moves: 'moves-player-f',
+  fem: 1,
+  hair: 0x14110f,
+  skin: 0xdaa27c,
+  arms: -0.13,
+  eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
+  lid: 0xf6bc9c,
+  shoe: [0.135, 0],
+  socks: 0x8d8288,
+  pair: [0xede9e9, 0xa17a56, 0xeee8e8],
+};
 /**
  * who there is; the order is what others are told (pack() in wardrobe.js): only ever add at the end.
  * hair, skin: what the painted colours are replaced by, 0xRRGGBB
- * arms: by how much the upper arms hang closer than they were recorded, radians
+ * arms: by how much the upper arms hang closer than they were recorded, radians; less than 0: wider, clear of a flared hem
  * eyes: the painted ones in the pose of the corners, metres of the resting body: from the middle, height, half as wide, half as high, slant,
  *   and how far forward the face goes there: hair may hang in front;
  *   lid: the colour painted round them
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
+ * pair: the painted shoes once more, to be left at the door of a temple: colour of the upper, of the sole, of the laces
  */
 export const FIGURES = {
-  man: {
-    en: 'Man',
-    th: 'ผู้ชาย',
-    file: 'st-man',
-    moves: 'moves-all-m',
-    fem: 0,
-    hair: 0x1a1512,
-    skin: 0xcd936b,
-    arms: 0.08,
-    eyes: [0.0294, 1.5875, 0.0145, 0.0082, 0, 0.067],
-    lid: 0xe59d7f,
-    shoe: [0.127, 0.32],
-    socks: 0x555a62,
-  },
-  woman: {
-    en: 'Woman',
-    th: 'ผู้หญิง',
-    file: 'st-woman',
-    moves: 'moves-all-f',
-    fem: 1,
-    hair: 0x14110f,
-    skin: 0xdaa27c,
-    arms: 0,
-    eyes: [0.042, 1.571, 0.0235, 0.0165, 0.2, 0.095],
-    lid: 0xf6bc9c,
-    shoe: [0.135, 0],
-    socks: 0x8d8288,
-  },
+  man: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-man' },
+  woman: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-woman' },
   office: {
     en: 'Businessman',
     th: 'นักธุรกิจ',
     file: 'st-office',
-    moves: 'moves-all-m',
+    moves: 'moves-player-m',
     fem: 0,
     hair: 0x181414,
     skin: 0xbf845c,
@@ -58,15 +58,27 @@ export const FIGURES = {
     lid: 0xd18d6f,
     shoe: [0.107, 0.19],
     socks: 0x2b2f3a,
+    pair: [0x752e07, 0x1f120c, 0x552007],
   },
+  shirt: { ...HIM, en: 'Man', th: 'ผู้ชาย', file: 'st-shirt' },
+  blossom: { ...HIM, en: 'Young man', th: 'ชายหนุ่ม', file: 'st-blossom', lid: 0xe19b7b },
+  blouse: { ...HER, en: 'Woman', th: 'ผู้หญิง', file: 'st-blouse' },
 };
-/** for the menu, as js/play/hud/who.js wants it */
-export const PEOPLE = Object.entries(FIGURES).map(([id, { en, th }]) => ({
+/**
+ * for the menu, as js/play/hud/who.js wants it; the first is who one is before anything has been chosen. id is what is kept on the device:
+ * whoever once chose `man` or `woman`, then in jackets too warm for here, has the same person in a shirt or a blouse
+ */
+export const PEOPLE = [
+  ['young', 'blossom'],
+  ['man', 'shirt'],
+  ['woman', 'blouse'],
+  ['office', 'office'],
+].map(([id, figure]) => ({
   id,
-  en,
-  th,
-  look: { figure: id },
-  picture: new URL(`./people/${id}.webp`, import.meta.url).href,
+  en: FIGURES[figure].en,
+  th: FIGURES[figure].th,
+  look: { figure },
+  picture: new URL(`./people/${figure}.webp`, import.meta.url).href,
   outfits: false,
 }));
 const PICTURES = 24; // of a recording a second: ours are mixed between, more would only cost memory
@@ -100,6 +112,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
           for (let e = 0; e < 12; e++) out[s * 12 + e] = e % 4 === 3 ? m[i * 12 + e] / k : m[i * 12 + e];
         });
       },
+      barefoot: H.barefoot(h, 0), // the triangles without shoes and with feet, of the same corners; undefined: there are none, then socks
       normal: c.normal,
       tangent: c.tangent,
       tones: tones(h), // the means of the painted regions
@@ -129,7 +142,8 @@ export function figure(name) {
     const F = FIGURES[name],
       p = Promise.all([H.file(F.file), H.file(F.moves)]).then(([h, moves]) => {
         const A = body(h, moves, F);
-        A.whole.pictures = ['', '-n', '-m'].map((q) => H.HERE + F.file + q + '.webp'); // colours, relief, masks
+        const at = (q) => H.HERE + F.file + q + '.webp';
+        A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
         return A;
       });
     kept.set(name, p);

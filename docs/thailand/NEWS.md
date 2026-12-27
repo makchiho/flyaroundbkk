@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **`carpet`, a new material** (kit): `g.ink('carpet', undefined, { age }).box(...)` lays a woven carpet with a border, flowers and wear; `age` is how trodden. Gold on lacquer (`stencil`) is laid leaf by leaf and catches the lamps. Lamps under a roof light people less, and `shines(x, z)` in lamplight.js says whether they reach a spot.
+- **`play.js --en` under a roof needs `--how '{"y":H}'`**, or it sets you down beside the building.
+- **`floors.mjs` also asks whether people stand in a floor** (kit): a `P.crowd()` without `y` stands on the land, not on what is built there. At nine places visitors were up to a metre deep in it.
 - **Manners in temples** (kit, js/th/folk/temple.js). `P.crowd(..., { y, turn, hall: true })` in every hall with an image: they kneel in rows towards `turn`,
   barefoot, shoulders and knees covered, bags and hats left outside, soles behind them, no monk among them; `P.seat` in the page takes `{ hall: true }` too. In any
   crowd nobody who is a woman is within 1.7 m of a monk; at a blessing the monks sit on a dais (`up: 0.24` in a scene lifts somebody). `node tools/test/temple.mjs`
@@ -25,7 +28,8 @@
 - **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
 - **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
 - **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
-- **"is offered undefined" in `rides.mjs` was no fault of a ride**: the workshop had no land tiles there, so the river lay dry. The test now says NOT JUDGED and names the tile that is missing.
+- **"is offered undefined" in `rides.mjs` was no fault of a ride**: the workshop had no land tiles there, so the river lay dry. The test now says NOT JUDGED and names the tile that is missing. With `FULL=1` in front that is a fault (for machines that have every tile).
+- **A brook that comes down a slope** (`sukhothai`): `cascade(P, g, line, top, head)` in `js/th/erawan-falls/brook.js` lays pans, dams of lime and falls of 0.3 to 0.7 m along any line, by the height of the ground; it paints with that place's `marble` and `water`.
 - **For rivers and rafts** (`sukhothai`): `heave(plan, x, z, time)` in `js/th/sakae-krang/wake.js` says how high the wake of a boat lifts a thing just then; `basket`, `traps`, `dipnet` (lift net), `punt` in `raft.js`.
   A cock under a basket: `animals.put()` knows no rooster by itself, `cocks()` in `js/th/sakae-krang/index.js` shows the way round it.
 - **A pool painted by a place no longer opens round a swimmer** (kit, one word in `shade.js`): the lens looked through the water as if it were cloth. Falling water: `marble` in `js/th/erawan-falls/water.js`, sheets of it `falling()` in `rock.js`.

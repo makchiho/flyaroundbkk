@@ -146,7 +146,7 @@ export const KINDS = {
     keep: 0.6,
     root: { n: 6, high: 0.4, wide: 0.65, sharp: 15, run: 1.6 },
     bark: BARK.cracked,
-    leaf: { ...FINE, size: [0.5, 1.3, 1.9], count: [4600, 1600, 520], flat: 0.62, loose: 0.7, hang: -0.1 },
+    leaf: { ...FINE, size: [0.5, 1.1, 1.42], count: [4600, 2200, 940], flat: 0.62, loose: 0.7, hang: -0.1 },
   }),
   mango: wide({
     ...common,
@@ -166,7 +166,7 @@ export const KINDS = {
     step: 0.28,
     root: { n: 6, high: 0.3, wide: 0.55, sharp: 14, run: 0.9 },
     bark: BARK.cracked,
-    leaf: { ...MANGO, size: [0.55, 1.15, 1.6], count: [3600, 1400, 480], flat: 0.45, loose: 0.6, hang: -0.05 },
+    leaf: { ...MANGO, size: [0.55, 0.95, 1.2], count: [3600, 2000, 860], flat: 0.45, loose: 0.6, hang: -0.05 },
   }),
   angsana: wide({
     ...common,

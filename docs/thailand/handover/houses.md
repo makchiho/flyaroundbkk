@@ -195,3 +195,25 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - In other parts' files: `js/mod/signs.js`, `js/aside.js`, `js/hero/rooms.js`.
 - Weak: terraces and gardens end at 110 m, the painted houses have none; a house whose heights come late is built without them; the rooms behind the walls end at the floor, so an eye inside a hill sees through.
 - Seen in passing, not ours: two programs of the ground take 7 to 8 seconds in Microsoft's compiler (`npm run check:windows`, limit 3).
+
+## What the programs cost to compile, 27 December, noon
+
+Microsoft's compiler, best of five, old and new measured together: far houses (`cell box`, `cell poly`, `far box`) 1,319 -> 881 ms (`main`: 831), near ones 2,448 -> about 2,100.
+Where the time was, found by leaving out one function after the other:
+- The five looks of `sm()` in `js/shade/common.js` worked out sine and cosine in the loop. The spiral is written out now: same picture, and every program
+  that has a shadow gains.
+- The tables of temple roofs. The vertex shader looks a hall up (`templePick`), the pixels get its colours (`templePaint`), in `js/th/kit/roofs.js`.
+  Only in the slim form; the full one still uses `templeRoof`.
+- `#define HOUSE` before COMMON leaves out what is made for the ground: the mirror over hot asphalt; 1: one look into the map of what hangs overhead
+  instead of five; 2: none. Set by `FAR_HOUSE` (facade.js) and `nearFS` (shade.js), on Windows and phones only.
+The vertex and fragment shader of the far houses belong together now: `box.js` writes `vRa vRb vRc` for the slim form.
+Old and new were compared in one page, the shader text swapped in between: Siam by day and night, a soi, rain, Chiang Mai: no more apart than two pictures
+of the old one, but for a few hundred dots at edges.
+
+## Islands without cars, 27 December, afternoon
+
+`js/traffic/isles.js`: `ways(E, N)` says what gets about at a place: `cars`, `trucks` (songthaews), `bikes`, `sidecars`. Thirteen places, a judgement and not a count.
+`work.js` asks it once for a cell and `T.scooter` gives a bicycle or a handcart where there are no motorbikes; the roof for the car shelters a boat on
+trestles. `js/th/roadside/carless.js` reads it, piece by piece. The traffic does not ask
+it yet. Not there: Ko Kret (a box would take in both banks). To see such yards on the test page put a box round 0, 0 into `ISLES` for a moment.
+Still wrong on those islands: painted boards may offer motorbikes, and a motorcycle workshop has bicycles in it.

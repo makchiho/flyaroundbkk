@@ -6,6 +6,7 @@ import { KEEP } from '../place.js';
 import { hooks } from '../hooks.js';
 import { home, O } from '../land/frame.js';
 import { mixOf, local } from './region.js';
+import * as closed from './closed.js';
 import { clock as world } from '../play/online/clock.js';
 export const cars = new Set();
 export let clock = world.time(); // the lights are the same for all players
@@ -92,7 +93,7 @@ export function outfit(c, moto, parked = false, M = null) {
     col = pick(PAINT),
     vr = 0,
     tone = 0;
-  if (moto) {
+  if (moto || M?.only === 'bikes') {
     k = 'moto';
     ({ vr, tone } = bike());
   } else if (there) k = there.k;
@@ -164,11 +165,8 @@ const SPEED = (c) => (c < 0.5 ? 23 : c < 1.5 ? 18 : c < 2.5 ? 13 : c < 3.5 ? 11.
 const LOAD = (c) => (c < 0.5 ? 0.03 : c < 1.5 ? 0.04 : c < 2.5 ? 0.076 : c < 3.5 ? 0.066 : c < 4.5 ? 0.048 : 0.007),
   LOADM = (c) => (c < 1.5 ? 0.006 : c < 4.5 ? 0.042 : 0.008) * BIKES;
 // what drives on a way, by the middle of it
-const mix = (w) => {
-  if (w.mix !== undefined) return w.mix;
-  const i = w.e.X.length >> 1;
-  return (w.mix = mixOf(w.e.X[i] + O.x, w.e.Y[i] - O.z));
-};
+const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z],
+  mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
 const SLOW = { etan: 4.4, peddler: 3.3 };
 const pose = [0, 0, 0, 0];
@@ -360,7 +358,8 @@ function mind() {
       l ? l.push(v) : joint.set(w.to, [v]);
     }
     if (v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8) continue;
-    if (!idle) hot.push(v);
+    // whoever stands at a red light is seen by others, but has nothing to look out for
+    if (!idle && !(v.v < 0.05 && w.sig && !inside && light(w, clock) === 0)) hot.push(v);
     v.fx = Math.cos(v.an);
     v.fy = Math.sin(v.an);
     const k = slot(Math.floor(v.x / 12), Math.floor(v.y / 12));
@@ -827,18 +826,23 @@ export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
 const thick = (w) =>
-  (w.thick ??= home()
-    ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
-    : EMPTY(w.e));
+  (w.thick ??=
+    mix(w)?.only === 'none'
+      ? 0 // an island where nothing drives
+      : home()
+        ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
+        : EMPTY(w.e));
 const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
+// cars per metre of lane; on an island without them a few songthaews, or motorbikes in their place
+const carLoad = (w) => LOAD(w.c) * (mix(w)?.only ? 0.4 : 1);
 const want = (w, dens) =>
-  (w.e.shut || w.e.still ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
+  (w.e.shut || w.e.still ? 0 : w.len) * dens * thick(w) * (w.cars * carLoad(w) + (w.lanes.length - w.cars) * bikes(w));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {
   if (w.len < 26 || w.e.shut || w.e.still) return; // the inside of a junction fills by itself
   const red = redFor(w, clock);
   for (const lane of w.lanes) {
-    const rate = (lane.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w);
+    const rate = (lane.moto ? bikes(w) : carLoad(w)) * dens * thick(w);
     if (!rate) continue;
     let p = w.len - 1,
       n = 0;
@@ -891,7 +895,7 @@ export function focus(x, y, R, dens) {
       }
       if (!on) continue;
       live.push(...e.ways);
-      for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
+      for (const w of e.ways) w.far = d > 200 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
   gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));
@@ -963,7 +967,7 @@ export function regulate(dens, hidden, hurry, dt = 0) {
         for (const l of w.lanes) for (const v of [...l.q]) if (rnd() > (W * 1.05) / have) leave(v);
       } else if (have < W * 0.6)
         for (const l of w.lanes) {
-          const m = Math.round(((l.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w) * w.len - l.q.length) * 0.9 + rnd() - 0.5);
+          const m = Math.round(((l.moto ? bikes(w) : carLoad(w)) * dens * thick(w) * w.len - l.q.length) * 0.9 + rnd() - 0.5);
           for (let k = 0; k < m; k++) squeeze(l);
         }
     }
@@ -986,7 +990,7 @@ export function regulate(dens, hidden, hurry, dt = 0) {
     for (const w of gates) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
-      if (load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
+      if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
         squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
     }
     tick = 0;
@@ -1024,6 +1028,25 @@ export function enter(cell, small) {
   addCell(cell, small);
   link();
 }
+/** A street made by hand has no ways of the traffic, or few (js/th/chiang-khan): the lanes to it end a little before its line. While it is closed
+ * those have a barrier as well (mouths.js) and nobody drives there: [street, its end] of each */
+export function loose() {
+  const all = [...edges.values()].flat(),
+    out = [];
+  for (const c of closed.lines()) {
+    let long = 0;
+    for (let i = 2; i < c.length; i += 2) long += Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]);
+    const near = (e, i) => closed.off(c, e.X[i] + O.x, e.Y[i] - O.z);
+    for (const e of all) if (e.shut && near(e, 0) < 7) long -= 2 * e.len;
+    if (long < 0) continue; // most of it is known to the traffic
+    const alone = (e, n) => [...n.out, ...n.in].every((w) => w.e === e);
+    for (const e of all) {
+      if (e.shut || e.len < 6 || (alone(e, e.a) && alone(e, e.b))) continue; // a scrap that leads nowhere
+      for (const n of [e.a, e.b]) if (near(e, n === e.a ? 0 : e.X.length - 1) < 25 && alone(e, n)) out.push([e, n]);
+    }
+  }
+  return out;
+}
 // A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone. So is
 // every street that comes in half-way along it, also where it goes on at the other side: there is a barrier on both, and people between them.
 function still() {
@@ -1032,7 +1055,7 @@ function still() {
     shut = all.filter((e) => e.shut);
   for (const e of all) e.still = false;
   const within = (n) => new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => e.shut)).size > 1;
-  let ends = new Set(shut.flatMap((e) => [e.a, e.b]));
+  let ends = new Set([...shut.flatMap((e) => [e.a, e.b]), ...loose().map((q) => q[1])]);
   while (ends.size) {
     const next = new Set();
     for (const n of ends) {
@@ -1056,8 +1079,7 @@ export function close(test) {
       const on = !!test(e);
       if (on !== !!e.shut) ((e.shut = on), changed.push(e));
     }
-  if (still()) forget();
-  if (!changed.length) return null;
+  if (!still() && !changed.length) return null;
   forget();
   for (const v of cars) {
     if (v.lane.way.e.shut || v.lane.way.e.still) {

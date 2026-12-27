@@ -53,6 +53,19 @@ Lamps: their strength counts little (0.5 + s) and lamps over one another add up 
 
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
+## Cheow Lan lake, Khao Sok
+`js/th/cheow-lan/`: the Three Friends (four bodies: ragged, pointed, small, broad), the island with its tower, and a village of rafts ("แพสายหมอก", invented) under the wall. Heights count from
+the lake (`level: 85`). `rafts.js` has metres of its own, `at(x, z)` in `place.js` turns them into those of the place: x along the shore, z out over the lake. `water.js`: drowned trees and two
+visitors' boats that go round the rocks, a function of the time alone.
+- The small rocks are given their form by `profile` and `adds` (`[x, height, z, radius]`), which must begin deep in the body, or the smith drops them as loose pieces.
+- Five pieces of karst stand before the survey's own cliffs (`wall`, `bastion`, `headland`, `great wall`, `tower`), for the land is stretched to curtains where it is steeper than its grid. All need
+  files from `tools/karst.mjs`. After a change of a rock: `node tools/dev/andaman/hold.mjs cheow-lan`.
+- Ground beside the lake must be `kind` 1 or 8: the picture from space shows water there, and earth or grass takes its blue.
+- The mist at dawn is the engine's own low mist, which the climate gives to the north alone. `tools/dev/phuket/lake-mist.patch` (js/sky, not mine) gives it to this lake; without it there is none.
+- Known: the rock behind and beside those five pieces, and all other cliffs of the lake, are still curtains. A bed is there, but the game has no way to sleep in it. No pier at the dam yet.
+- Guessed: how the rocks stand to each other, the height of the tower, the plan of the rafts. From pictures on Commons: forms and heights of the rocks, huts, gangway, boats.
+- Dearest spot 321 thousand triangles (worst.mjs, in the wood behind the rafts), on the deck far less; far 19 thousand.
+
 ## How to look
 From the checkout, with `S` = `$HOME/thai` (after `tools/dev/setup.sh phuket`). First `node tools/places.mjs`: it writes `js/th/list.js`, without
 which `view.html` does not find a place. Do not commit that file.
@@ -161,7 +174,7 @@ shelter in that row, is built since (`phuket-airport`).
   through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
 - `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
 - `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
-- `phuket-airport`: `airport: 'hkt'` says whose airport it is; **js/th/transit/ride.js does not read it yet**: until then one gets off at the small aeroplanes on the
+- `phuket-airport`: `airport: 'hkt'` says whose airport it is; js/th/transit/ride.js reads it now (`terminal(f.id)`; not flown again since). Before that one gets off at the small aeroplanes on the
   apron. `arrive` is the pavement under the canopy, the hall on the left, the taxis across the road.
 - Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
 
@@ -185,3 +198,18 @@ built together: 499k at the worst spot (x 97, z 32), so nothing more may be adde
 
 Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
 
+## Samet Nangshe viewpoint (`samet-nangshe`) and the great rock (`phra-wat-noi`)
+
+- The viewpoint stands on the ridge where the open map has it, 276 m over the bay, `level: 270`. Heights in the model: tents 5.66, upper decks 2.2,
+  lower deck with the frame 0.2, the end of the track 0.2. The slope to the east is kept open by `VIEW` in place.js: without it one looks into trees.
+- Guessed: the plan of the decks, net, nest, coffee hut, tents. Known from one open picture: the white frame with a bench, the rock behind it.
+- `phra-wat-noi` is a place of its own, 3.6 km off, `reach: 6500`, so that it stands in the picture from the deck. Two rocks of karst over the survey's
+  own hills: the great rock (survey 363 m, model 384 m, because it has to swallow the survey's flat top) and Ko Daeng north of it. Under them the
+  survey's trees are cleared; the long tail to the south-west is the survey's. The four `adds` make the crown: without them the top is a cut-off plug.
+- After any change of a rock: `node tools/dev/andaman/hold.mjs phra-wat-noi`.
+- Sunrise: right of the rock most of the year, behind it from May to the beginning of August (bearing of the rock 72 degrees).
+- Seen in the game at 5.5, 6.8 to 7 and 12 o'clock, on foot; the rock from the air at 8. Not seen: rain, a telephone, the way up from the shuttles on foot, the rock from a boat.
+- Weak: the islands further out are still the survey's thimbles; mist over the mangroves at dawn needs tools/dev/phuket/bay-mist.patch (js/sky/climate.js: thin
+  valley fog within 9 to 18 km of the bay's head, 3.5 to 8.6 o'clock; for `sky`). The postcard is made with that fog.
+  One cannot sleep in the tents, and no road rule brings a shuttle up.
+- Postcard: docs/thailand/shots/phuket-samet-nangshe.jpg (samet-nangshe 8.1 0.6, looking 78, 6.85 o'clock, live weather with `force`: clear, mist 0.4; `--clear` shows no valley fog).

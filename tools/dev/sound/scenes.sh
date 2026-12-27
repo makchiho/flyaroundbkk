@@ -74,6 +74,13 @@ S[station-walk]='{"at":[100.516714,13.7387],"hour":17.4,"sec":93,"warm":0,"js":"
 # a platform of the Skytrain: chime, voice, a train in and out again
 S[band-walk]='{"at":[98.985,18.7882],"hour":20,"sec":80,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).band(\"sunday-street\",-40,45,14,[[-88.5,3.8],[15.3,-0.7]])"}'
 S[metro]='{"at":[100.5343,13.7455],"hour":11,"sec":62,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).metro()"}'
+# on a seat of that train, one stop
+S[seat]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat()"}'
+# gets on a motorbike, rides off, runs softly into something, hoots
+S[bike]='{"at":[100.5035,13.7566],"hour":4,"sec":42,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).bike()"}'
+# the khantoke hall: swords, candles, drums; the rafts on Cheow Lan at six
+S[hall]='{"at":[98.98006,18.7712],"hour":19.5,"sec":125,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).hall()"}'
+S[raft]='{"at":[98.7087,8.9971],"hour":6,"sec":100,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).raft()"}'
 S[floating]='{"at":[99.95941,13.519457],"hour":11,"sec":32,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).through(\"floating-market\",[[-24,-60,8],[-24,-22,14]],{hop:true})"}'
 # up to the musicians of the Sunday street; what is heard once in five minutes, the clock put right before it; a tree that falls silent
 S[band]='{"at":[98.985,18.7882],"hour":19,"sec":60,"warm":0,"js":"const T=await get(\"tools/dev/sound/inside.js\"),W=(s)=>new Promise(r=>setTimeout(r,s*1000)),{land}=await get(\"js/land/index.js\");return T.band(\"sunday-street\",-40)"}'

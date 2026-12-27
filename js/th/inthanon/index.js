@@ -335,7 +335,7 @@ export function build(P) {
   P.crowd(36, 60, 9, 4);
   P.crowd(46, 74, 6, 3);
   P.crowd(-22, 1, 6, 2.4, { turn: 206 });
-  P.crowd(2, 116, 7, 2.6, { turn: 40 });
+  P.crowd(-0.6, 113, 7, 2.6, { turn: 40 });
   P.crowd(-90, -56, 5, 2, { turn: 150 }); // the picture of both chedis over the flowers
   P.crowd(-84, -22, 4, 2);
   P.crowd(-54, 101, 5, 2.2, { turn: 60 });

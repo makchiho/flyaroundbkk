@@ -12,7 +12,7 @@ import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
-import { LAND_VS, LAND_FS, LAND_DEPTH } from '../shade/land.js';
+import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
 import { mirror } from '../shade/mirror.js';
 const v = (value) => ({ value });
@@ -21,8 +21,7 @@ let E,
   grid,
   skin, // the squares with water: near, with all their corners for the waves,
   flat, // and further out
-  main, // the ground,
-  plain, // and where it is so level that every other corner will do
+  sheets, // the ground: near the eye, the same where it is so level that every other corner will do, and both for all beyond
   phone = false,
   K = 2.6;
 let half = null; // the mesh with every other corner
@@ -91,26 +90,31 @@ export async function init(ctx) {
   }
   stream.open(E.renderer, phone, E.Q.near < 1500 || new URLSearchParams(location.search).has('lite'));
   if (E.Q.keen) await soiled();
-  const m = E.mat(
-    LAND_VS,
-    COMMON + LAND_FS,
-    { ...own, ...mirror },
-    {
-      stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
-      stencilRef: 0,
-      stencilFunc: THREE.AlwaysStencilFunc,
-      stencilZPass: THREE.ReplaceStencilOp,
-    },
-  );
-  main = new THREE.Mesh(list(), m);
-  main.name = 'land';
-  main.renderOrder = -9;
-  main.frustumCulled = false;
-  main.matrixAutoUpdate = false;
-  E.scene.add(main);
-  plain = main.clone();
-  plain.geometry = list(MOST, (half ??= mesh(2)));
-  E.scene.add(plain);
+  const pair = (fs) => {
+    const m = E.mat(
+      LAND_VS,
+      fs,
+      { ...own, ...mirror },
+      {
+        stencilWrite: true, // Bangkok's river, which does not look at depth, must not shine through a hill
+        stencilRef: 0,
+        stencilFunc: THREE.AlwaysStencilFunc,
+        stencilZPass: THREE.ReplaceStencilOp,
+      },
+    );
+    return [grid ??= mesh(), (half ??= mesh(2))].map((corners) => {
+      const o = new THREE.Mesh(list(MOST, corners), m);
+      o.name = 'land';
+      o.renderOrder = -9;
+      o.frustumCulled = false;
+      o.matrixAutoUpdate = false;
+      E.scene.add(o);
+      return o;
+    });
+  };
+  // the one for the distance first: it is there in a third of the time, and stands in for the other until that has come
+  const far = pair(FAR + COMMON + LAND_FS);
+  sheets = [...pair(COMMON + LAND_FS), ...far];
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
@@ -154,24 +158,22 @@ function caster(i) {
   E.shadowScene.add(o);
 }
 // The nearest still water, a flooded paddy, a pond or a quiet river, gets a picture of what stands round it (js/engine.js). One look a frame,
-// further out each time.
+// further out each time; what a round has found is what the next picks from, by where the eye looks.
 let turn = 0,
-  found = null;
+  found = [];
 function pool(eye) {
   const n = 48,
     k = turn++ % n;
   if (!k) {
-    if (found) E.mirrorAt('land', found);
-    else E.mirrorAt('land');
-    found = null;
+    E.mirrorAt('land', found.length && { spots: found });
+    found = [];
   }
-  if (found) return;
   const r = 3 + 130 * (k / n) ** 1.5,
     x = eye.x + Math.cos(k * 2.39996) * r,
     z = eye.z + Math.sin(k * 2.39996) * r,
     w = land.water(x, z),
     y = w === null ? land.flood(x, z) : Math.abs(w) > 0.4 ? w : null; // the sea moves too much for it
-  if (y !== null && eye.y > y + 0.05) found = { x, z, r: 0, y };
+  if (y !== null && eye.y > y + 0.05) found.push({ x, z, y });
 }
 let last = 0,
   up = 100;
@@ -191,8 +193,8 @@ const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
-    a = [main, plain].map((s) => s.geometry.attributes.iP.array),
-    k = [0, 0],
+    a = sheets.map((s) => s.geometry.attributes.iP.array),
+    k = [0, 0, 0, 0],
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   look.value.set(e.x, e.z, up, K);
@@ -210,9 +212,17 @@ export function draw({ camera }) {
     bare =
       there < 45000 &&
       Math.hypot(Math.max(0, OLD.west - C.E, C.E - OLD.east), Math.max(0, OLD.south - C.N, C.N - OLD.north)) < 15000;
+  // which program a square takes: the one for near the eye where any of it lies within NEAR metres and the finest table of kinds knows it all
+  const { x: cx, y: cz } = uniforms.uLandC.value,
+    knows = cover.layers[0].reach * 0.85,
+    fine = sheets[0].layers.mask && E.renderer.properties.get(sheets[0].material).currentProgram, // (it is still being worked on: warm() in js/engine.js)
+    out = (v, a, b) => Math.max(a - v, 0, v - b),
+    close = (x, z, s, lo, hi) =>
+      Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z), out(e.y, lo - 30, hi + 30)) < NEAR + 10 &&
+      Math.max(Math.abs(x - cx), Math.abs(x + s - cx), Math.abs(z - cz), Math.abs(z - s - cz)) < knows;
   select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
     if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
-    const i = level ? 1 : 0;
+    const i = (level ? 1 : 0) + (fine && close(x, z, s, lo, hi) ? 0 : 2);
     if (k[i] >= MOST) return;
     const far = l < 2 && m[0] < 200 ? 0 : 1;
     if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
@@ -223,7 +233,7 @@ export function draw({ camera }) {
     a[i][q + 2] = s;
     a[i][q + 3] = l;
   });
-  for (const [i, o] of [main, plain].entries()) {
+  for (const [i, o] of sheets.entries()) {
     send(o.geometry, k[i]);
     o.visible = k[i] > 0;
   }
@@ -235,12 +245,13 @@ export function draw({ camera }) {
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stones.draw({ camera, high: up, sees, keen: E.Q.keen });
   forest.draw({ camera, high: up, sees });
-  stat.squares = k[0] + k[1];
+  stat.squares = k[0] + k[1] + k[2] + k[3];
   stat.wet = m[0] + m[1];
-  stat.tris = k[0] * 2048 + k[1] * 512 + m[0] * 2048 + m[1] * 512;
+  stat.tris = (k[0] + k[2]) * 2048 + (k[1] + k[3]) * 512 + m[0] * 2048 + m[1] * 512;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }
 export const busy = () => stream.busy();
+export const planted = forest.planted;
 export const shown = (x, z) => stream.shown(x, z) && dressed();
 export const share = (x, z) => stream.share(x, z) * (dressed() ? 1 : 0.8);

@@ -288,7 +288,18 @@ function sight() {
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
   if (mine) M.push({ E: mine.E, N: mine.N, kind: 'ride' });
-  for (const m of hud.marks) M.push(m);
+  // of those who have a story to tell only the nearest, or the rim is full of them; the large map has them all
+  let teller = play.story?.giver ?? null,
+    near = 1 / 0;
+  for (const m of hud.marks) {
+    if (!m.story) {
+      M.push(m);
+      continue;
+    }
+    const d = play.story?.giver ? 1 / 0 : hypot(m.E - me.E, m.N - me.N);
+    if (d < near) ((near = d), (teller = m));
+  }
+  if (teller && !hud.story) M.push({ ...teller, kind: 'tale' });
   if (play.online) M.push(...crowd.marks());
   if (hud.story) M.push(...board.marks(hud.story));
   else if (me.out) M.push(...todo.marksOf());

@@ -38,7 +38,7 @@ export function build(P) {
     g.at(0, 1.5, H.walls.z0 + 3.2, 0, 1, (g) => {
       if (g.fine) g.ink('stencil', 0x7a1610, { age: 0.1, glow: 0.7 }).quad([-7, 0, -2.75], [7, 0, -2.75], [7, 6.2, -2.75], [-7, 6.2, -2.75]); // prettier-ignore
     });
-    if (g.fine) for (const z of [-4, 1.5, 7]) g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 1.5, z, 5.2, 0.02, 5, {}); // prettier-ignore
+    if (g.fine) for (const [i, z] of [-4, 1.5, 7].entries()) g.at(0, 1.5, z, [0.4, -0.5, 0.3][i], 1, (g) => g.ink('carpet', undefined, { age: 0.45 + 0.2 * i }).box([0, 0.04, -0.03][i], 0, 0, 5.2, 0.018, 5)); // prettier-ignore
   });
   P.part('altar of the great hall', { near: 60, close: 4 }, (g) =>
     g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna' })),
@@ -372,7 +372,7 @@ function life(P) {
   P.crowd(14.6, -58, 3, 1.6, { turn: -90 });
   P.crowd(24, 40.6, 3, 1.8, { turn: 90 });
   P.crowd(3.4, 54, 3, 2);
-  P.crowd(0, -8, 4, 2.2, { y: 1.5, turn: 180, hall: true });
+  P.crowd(0, -7.6, 11, 2.6, { y: 1.5, turn: 180, hall: true });
   P.walk([[1.7, 60], [1.7, 48], [-9.5, 42], [-9.8, 30], [-11.5, 16], [-12.5, -27], [-21, -31], [-21, -50], [-15, -56], [-16, -83], [14.6, -84], [15, -48], [19.5, -30], [12.5, -26], [11.5, 16], [9.8, 30], [9.6, 42], [1.7, 48]], { width: 2.6, perMetre: 0.05 }); // prettier-ignore
   P.seat([[25.25, 0.51, 3, -90], [27.1, 0.51, -60, -60], [-29.2, 0.51, 4.3, 90], [17.3, 0.86, 29.1, -90], [17.3, 0.86, 32.1, -90]]); // prettier-ignore
   P.sound('chant', 0, 3, -10, { r: 38 });

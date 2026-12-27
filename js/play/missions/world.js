@@ -252,7 +252,7 @@ function move(to, o = {}) {
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
     // in the air again, where one was
-    if (play.mode !== 'fly') play.enter('fly', {});
+    if (play.mode !== 'fly') play.enter('fly', { sudden: true }); // without this it only whistles for it
     const b = mods.bird;
     b.steer?.();
     const v = b.state.p.clone().set(x, high(p.E, p.N) + max(p.up ?? 60, 25), z);
