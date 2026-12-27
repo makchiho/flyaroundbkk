@@ -1,7 +1,7 @@
 // Wat Ming Mueang, Chiang Rai. From the open map: the outlines of both halls, the streets round them, the way in from Trirat Road, the houses at the
 // back. From free photographs: which hall is which, colours, roofs, stairs, what stands before them and where the chedi rises between them.
 // Worked out from the photographs or guessed: heights, the places of the chedi, the well and the small pavilions, the southern way in.
-import { bench, lampPost, pot } from '../kit/parts.js';
+import { bench, pot } from '../kit/parts.js';
 import { hedge, incense, lanternStrings } from '../lanna/index.js';
 import * as red from './red.js';
 import * as pale from './white.js';
@@ -50,9 +50,6 @@ export function build(P) {
   P.copies('elephants', { near: 60, far: 220, solid: true }, guard, [[3.4, 0, STREET + 0.9, 90], [-3.4, 0, STREET + 0.9, -90]]); // prettier-ignore
   wall(P);
   green(P);
-  const lamps = [[-8.2, 13.2], [7.4, 23.8], [15, 23.8], [7.2, 5.5], [7.2, -9.5], [-10.5, 6], [-10.5, -9]]; // prettier-ignore
-  P.copies('lamp posts', { near: 50, far: 260 }, (g) => lampPost(g, 3, { colour: 0x2a2620 }), lamps.map(([x, z]) => [x, 0, z])); // prettier-ignore
-  for (const [x, z] of lamps) P.lamp(x, 3, z, 0.2, 0xffd29a);
   // lamps under the eaves of both porches, one before each altar, small ones at the foot of the Buddha and of the chedi
   for (const [x, y, z, s] of [[2.6, 4.1, 7, 0.24], [-2.6, 4.1, 7, 0.24], [0, 4.2, -8.6, 0.8], [G[0], 4.6, -2.6, 0.8], [G[0], 4.6, 7.4, 0.34], [0, 1.5, 18.3, 0.24], [9.8, 0.8, -12.6, 0.14], [15.4, 0.8, -12.6, 0.14], [0, 2.3, STREET, 0.16]]) P.lamp(x, y, z, s, 0xffbe78, { spark: false }); // prettier-ignore
   P.part('strings', { near: 60 }, lanternStrings(P, 'paper lanterns', [[[6.2, 4.6, 8.8], [G[0] - 5, 4.9, 8.6]], [[6.2, 4.4, 1], [G[0] - 5.2, 4.6, 1]], [[6.2, 4.4, -7], [G[0] - 5, 4.6, -4]]], { every: 0.95, sag: 0.45, d: 0.36 })); // prettier-ignore

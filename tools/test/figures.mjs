@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as H from '../../js/th/humans/index.js';
 import { FIGURES, body } from '../../js/play/hero/figures.js';
 import { BONE, SIDES } from '../../js/play/hero/rig.js';
+import { snorkel } from '../../js/play/hero/snorkel.js';
 import { Frame } from '../../js/play/hero/pose.js';
 import { Mover } from '../../js/play/hero/motion.js';
 import { len, sub } from '../../js/play/hero/maths.js';
@@ -23,6 +24,28 @@ for (const [name, F] of Object.entries(FIGURES)) {
     { K } = A.whole,
     out = new Float32Array(117 * 12),
     note = {};
+  // ---- the diving mask: cut to this face, its pane before the nose and not a box, the tube past the crown ----
+  {
+    const at = A.bind[BONE.head],
+      t = performance.now(),
+      s = snorkel(A, at),
+      took = performance.now() - t,
+      eye = A.whole.eyes[1] - at[1];
+    assert.ok(s.pos.every(Number.isFinite) && s.nrm.every(Number.isFinite), name + ': the mask has holes');
+    let nose = -1, crown = -1, pane = -1, high = -1; // prettier-ignore
+    for (let i = 0; i < A.pos.length; i += 3) {
+      const [x, y, z] = [0, 1, 2].map((e) => A.pos[i + e] - at[e]);
+      if (Math.abs(x) < 0.006 && Math.abs(y - eye + 0.03) < 0.03) nose = Math.max(nose, z);
+      if (Math.abs(x) < 0.2) crown = Math.max(crown, y);
+    }
+    for (let i = 0; i < s.pos.length; i += 3) {
+      if (Math.abs(s.pos[i + 1] - eye) < 0.02) pane = Math.max(pane, s.pos[i + 2]);
+      high = Math.max(high, s.pos[i + 1]);
+    }
+    assert.ok(pane > nose && pane < nose + 0.012, `${name}: the pane is ${((pane - nose) * 1000).toFixed(1)} mm before the nose`);
+    assert.ok(high > crown + 0.05, name + ': the tube ends under the crown');
+    if (say) console.log(name, 'mask', s.index.length / 3, 'triangles in', took.toFixed(0), 'ms');
+  }
   // ---- one recorded moment, by the reader's own way and by ours: the corners have to be in the same place ----
   for (const clip of ['stand', 'walk', 'run']) {
     const P = H.sample(h, moves, clip, 0.31, H.pose(h)),
