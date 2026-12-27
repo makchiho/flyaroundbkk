@@ -189,7 +189,7 @@ void main() {
   vec3 T = qx * ux.x + qy * uy.x, K = qx * ux.y + qy * uy.y;
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
   vec2 slope = (R.rg - .502) * 4. * A.w * flip;
-  float tone = (R.b * 2. - 1.) * B.w, m = R.a, crease = 0., pit = 0.;
+  float tone = (R.b * 2. - 1.) * B.w, m = R.a, crease = 0., pit = 0., leafy = 0.;  // leafy: gold leaf on lacquer
   if (IS(${KIND.cloth}.) && vX.y > .01) {
     // a robe on a body: folds of different depth that begin and end (flesh.js says which way they run)
     vec4 a = ns(vW * vec2(.55, .35) + .3), b = ns(vW * vec2(1.3, .9) + .7);
@@ -257,6 +257,21 @@ void main() {
     alb = mix(alb, b1, on * band(e, bw, w));
     alb *= 1.35 * (1. + (n2.g - .5) * .5 * age); // the shade in the joints takes a third away again
   }
+  if (id == ${M.carpet}) {
+    // from the edge inwards: a selvage, a line of gold thread, a band of diamonds, the line again, then small flowers far apart
+    float e = min(min(vE.x, vE.y), min(vE.z, vE.w)) + (n4.r - .5) * .012, w = fwidth(e) + 1e-4, far = 1. - smoothstep(.012, .05, px);
+    vec2 b = abs(fract(vW / .15) - .5), f = fract(vW / .5 + vec2(0., .5 * mod(floor(vW.x / .5), 2.))) - .5;
+    float fw = px / .15 + .02, r = length(f), dia = smoothstep(.27 + fw, .27 - fw, b.x + b.y) - smoothstep(.12 + fw, .12 - fw, b.x + b.y),
+          petal = smoothstep(.02 + px * 3., -.02 - px * 3., r - .10 - .05 * cos(6. * atan(f.y, f.x + 1e-5))) * smoothstep(.02, .05, r);
+    float line = band(abs(e - .075), .011, w) + band(abs(e - .315), .011, w), rim = band(e, .315, w);
+    vec3 dark = vC.rgb * vec3(.34, .30, .42), thread = vec3(.46, .27, .075);
+    alb = mix(alb * (1. - .30 * petal * far), mix(dark, thread * .8, dia * mix(.35, .75, far)), rim * step(.075, e));
+    alb = mix(alb, dark * .8, band(e, .064, w));
+    alb = mix(alb, thread, clamp(line, 0., 1.));
+    // trodden along its middle: the pile lies flat and dust greys it
+    float mid = smoothstep(.15, .5, min(vE.x, vE.y) / max(vE.x + vE.y, .1)), worn = age * (.2 + .8 * mid) * (.35 + .65 * smoothstep(.25, .75, textureLod(tNoise, vW * .31 + seed, 1.).g));
+    alb = mix(alb, vec3(dot(alb, vec3(.4, .4, .2))) * vec3(1.7, .95, .72) + .008, worn * .5) * (.9 + .2 * textureLod(tNoise, vW * .8 + seed, 1.).r);
+  }
   if (IS(${KIND.china}.)) {
     // odd pieces of other colours among the shards
     float o = fract(floor(R.b * 21.) * .377 + seed);
@@ -280,9 +295,14 @@ void main() {
   if (id == ${M.mosaic} || id == ${M.scales}) { me = mix(me, .85, gap); ro = mix(ro, .32, gap); }
   if (C.x > .5 && C.x < 1.5) {
     if (C.y > 1.5) m *= 1. - vX.y; // q: how far the gold of a gable stands back behind what is carved on it
-    alb = mix(vC.rgb * (IS(${KIND.mirror}.) ? .8 + tone * .2 : 1.), gilt * (.55 + R.b * .8), m);
+    // gold laid on by hand, leaf by leaf: none lies quite level with the next, so each finds a lamp of its own
+    vec2 lf = vW / .045 + (n4.rg - .5) * .6, lk = h22(mod(floor(lf), 509.));
+    float own = m * step(C.y, 1.5) * (1. - smoothstep(.012, .045, px)), thin = smoothstep(.60, .74, n4.b * .6 + n2.g * .4 + lk.y * .08) * (.3 + age);
+    slope += (lk - .5) * .42 * own;
+    alb = mix(vC.rgb * (IS(${KIND.mirror}.) ? .8 + tone * .2 : 1.), gilt * (.55 + R.b * .8) * (1. - .30 * lk.x * own), m * (1. - .7 * thin * step(C.y, 1.5)));
     me = mix(me, .92, m);
-    ro = mix(ro, .30, m);
+    ro = mix(ro, .30 + (lk.y - .5) * .12 * own, m);
+    leafy = m * step(C.y, 1.5);
   }
   float holes = 1.;
   if (C.x > 2.5 && C.x < 3.5) holes = clamp((m - .40) / max(fwidth(m), .03) + .5, 0., 1.);
@@ -493,7 +513,7 @@ void main() {
     vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
     vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach * uDim;  // the eye gets used to a bright room
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
-    c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 + 1.5 * pow(gl, 3.))) * ao);
+    c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 - .07 * leafy + (1.5 + 1.1 * leafy) * pow(gl, 3. + 2. * leafy))) * ao);
   }
   gl_FragColor = vec4(c + glow, 1.);
 }

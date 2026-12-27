@@ -1,5 +1,6 @@
 // What drives where. Bangkok has its taxis and tuk-tuks; elsewhere people ride songthaews in the colour of the town, and drive pick-ups and
 // motorbikes, many with a side-car. Pure functions of the place, so that they can be tested without a page (tools/test/region.mjs).
+import { ANY, ways } from './isles.js';
 import { geo } from '../land/frame.js';
 const RED = [0.45, 0.02, 0.02],
   WHITE = [0.7, 0.7, 0.68],
@@ -57,14 +58,18 @@ export function mixOf(E, N) {
   const r = region(E, N);
   if (r === 'bangkok') return null;
   const i = TOWNS.findIndex(([e, n, d]) => Math.hypot(E - e, N - n) < d),
-    k = r + i;
-  if (!made.has(k)) made.set(k, { tuks: PAINTED, ...LAND[r], ...(i < 0 ? null : TOWNS[i][3]), town: i >= 0 });
+    w = ways(E, N),
+    // where cars do not get to (isles.js): nothing at all, motorbikes, or those and the songthaews of the island
+    only = w === ANY || w.cars ? '' : w.trucks ? 'songs' : w.bikes ? 'bikes' : 'none',
+    k = r + i + only;
+  if (!made.has(k)) made.set(k, { only, tuks: PAINTED, ...LAND[r], ...(i < 0 ? null : TOWNS[i][3]), town: i >= 0 });
   return made.get(k);
 }
 /** kind and dress of one vehicle there: { k, col, vr, tone, m } or null for a private car as everywhere. c: class of the road, 0 a motorway */
 export function local(M, c, moto, parked, rnd) {
   const pick = (a) => a[Math.min(a.length - 1, (rnd() * a.length) | 0)];
-  if (moto) return null;
+  if (moto || M.only === 'bikes') return null;
+  if (M.only === 'songs') return { k: 'pickup', vr: 2, col: pick(M.song), tone: 0 };
   let r = rnd();
   const is = (share) => (r -= share) < 0;
   if (is(c < 1.5 || parked ? 0 : M.side * 0.3)) return { k: 'moto', m: 'cart', vr: 0, tone: 0 };

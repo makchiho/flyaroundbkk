@@ -3,6 +3,7 @@
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
 //   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, most), sitters(...)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
+import { TWIGS } from './twigs.js';
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
 const { sin, cos, atan2, hypot, max, min, floor, PI, abs } = Math,
@@ -288,7 +289,7 @@ export function foxes(site, c, put, most, eye = null) {
   const L = site.trees;
   if (!L?.length) return;
   const { hour, T: t } = c,
-    n = min(most, L.length * 170),
+    n = min(most, L.length * 340),
     AWAY = 210; // seconds until it is out of sight
   // a colony is far larger than what hangs in sight: while it leaves or comes home, others follow without end
   const show = hour > 12 ? hour - 18.3 : 5.6 - hour, // hours since the first left, or until the last is back
@@ -329,7 +330,13 @@ export function foxes(site, c, put, most, eye = null) {
   }
 }
 // one of them: its place in tree number i, in bunches on the outer branches, and how it will leave
-function hung(s, [x0, y0, z0, tall, wide], i) {
+function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
+  const own = TWIGS[kind],
+    // on a branch that is really there: some branches are full, others empty, and they hang side by side along it
+    j = own ? 4 * floor((own.length / 4) * dice(i, floor(dice(s, 3) * 60), 4)) : 0,
+    slip = own ? 1.3 * (dice(s, 5) - 0.5) : 0,
+    u = own ? own[j] * tall * full + cos(own[j + 3]) * slip : 0,
+    v = own ? own[j + 2] * tall * full + sin(own[j + 3]) * slip : 0;
   const bunch = floor(dice(s, 3) * 14),
     b = dice(i, bunch, 4) * TAU + 0.34 * (dice(s, 5) - 0.5),
     up = 0.57 + 0.28 * dice(i, bunch, 6) + 0.05 * (dice(s, 7) - 0.5),
@@ -339,15 +346,16 @@ function hung(s, [x0, y0, z0, tall, wide], i) {
   return {
     s,
     w: dice(s, 1),
-    size: 0.85 + 0.25 * dice(s, 2),
+    size: 0.95 + 0.27 * dice(s, 2),
     seed: dice(s, 12),
     beat: dice(s, 9) * 9,
     rate: 0.93 + 0.14 * dice(s, 7),
     phase: dice(s, 8),
     yaw: dice(s, 11) * TAU,
-    x: x0 + cos(b) * r,
-    y: y0 + tall * up,
-    z: z0 + sin(b) * r,
+    // turned as the tree is (NEAR_VS in js/shade/tree.js)
+    x: x0 + (own ? cos(turned) * u + sin(turned) * v : cos(b) * r),
+    y: y0 + tall * (own ? own[j + 1] : up),
+    z: z0 + (own ? cos(turned) * v - sin(turned) * u : sin(b) * r),
     to: -0.6 + 0.9 * (dice(s, 13) - 0.5) + (dice(s, 14) < 0.3 ? 2.2 : 0),
     ring,
     turn: (dice(s, 16) < 0.75 ? 7.5 : -7.5) / ring,

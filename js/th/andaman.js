@@ -279,7 +279,8 @@ export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
     g.ink('iron', [0x8c4a34, 0x3f6f58, 0x9aa0a0, 0x3a6688][floor(dice() * 4)], { p: 1, age: 0.6 }).quad([-w / 2 - 0.4, h + 0.02, 1.4], [w / 2 + 0.4, h + 0.02, 1.4], [w / 2 + 0.4, h + 0.75, -d - 0.4], [-w / 2 - 0.4, h + 0.75, -d - 0.4]); // prettier-ignore
   if (sign && g.fine) {
     g.push().move(0, h - 0.1, palm ? 0.35 : 0.3);
-    P.sign(g, sign, min(w * 0.72, 4.2), 0.62, { back: [0x1f4a52, 0x6a2a20, 0xf2ead8, 0x2a2a28][floor(dice() * 4)], ink: 0xf6e2b0, night: true }); // prettier-ignore
+    const c = floor(dice() * 4);
+    P.sign(g, sign, min(w * 0.72, 4.2), 0.62, { back: [0x1f4a52, 0x6a2a20, 0xb9ab8c, 0x2a2a28][c], ink: c === 2 ? 0x3a2216 : 0xf6e2b0, night: true }); // prettier-ignore
     g.pop();
   }
   if (!g.fine) return;

@@ -36,6 +36,8 @@ void main() {
 }
 `;
 export const LAND_NORMAL = `
+// west, east, north, south
+vec2 side4(int i) { return (i < 2 ? vec2(1., 0.) : vec2(0., 1.)) * ((i & 1) == 0 ? -1. : 1.); }
 // normal of the ground, from heights no finer than px metres
 vec3 landN(vec2 xz, float px) {
   vec2 q = abs(xz - uLandC);
@@ -43,10 +45,19 @@ vec3 landN(vec2 xz, float px) {
   int l = 0;
   for (int i = 0; i < 4; i++) if (l == i && (d > uLand[i].w * .9 || px * uLand[i].z > 1.2)) l = i + 1;
   float e = 1. / uLand[l].z;
-  vec2 o = vec2(e, 0.);
-  return normalize(vec3(landL(l, xz - o.xy).x - landL(l, xz + o.xy).x, 2. * e, landL(l, xz - o.yx).x - landL(l, xz + o.yx).x));
+  vec2 s = vec2(0.);
+  for (int i = 0; i < 4; i++) {
+    vec2 o = side4(i);
+    s -= o * landL(l, xz + o * e).x;
+  }
+  return normalize(vec3(s.x, 2. * e, s.y));
 }
 `;
+// The ground has two programs, or Windows would work on one for a quarter of a minute: with FAR before it this is the one for squares that lie
+// wholly beyond NEAR metres, without what only shows near the eye; without FAR it leaves out what is only for land beyond the finest table of
+// kinds. js/land/show.js gives each square its own; both must say the same where they meet
+export const NEAR = 260,
+  FAR = '#define FAR\n';
 export const LAND_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
@@ -116,11 +127,17 @@ float hillSun(vec3 P) {
   }
   return clamp(v, 0., 1.);
 }
-// a wall of rock or earth, seen from the side: pattern and height. gx, gy: what a dot of the picture covers
-vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
+// a wall of rock or earth, seen from the side: pattern and height, of layer l by its scale s.x and of m by s.y. gx, gy: what a dot of the picture covers
+void wall(float l, float m, vec2 s, vec3 P, vec3 N, vec3 gx, vec3 gy, out vec4 a, out vec4 b) {
   vec2 w = abs(N.xz);
   float k = smoothstep(.35, .65, w.x / (w.x + w.y + 1e-4));
-  return mix(soilTex(l, P.xy, s, gx.xy, gy.xy), soilTex(l, P.zy, s, gx.zy, gy.zy), k);
+  a = b = vec4(0.);
+  for (int i = 0; i < 4; i++) {
+    bool x = (i & 1) == 0;
+    vec4 t = soilTex(i < 2 ? l : m, x ? P.xy : P.zy, i < 2 ? s.x : s.y, x ? gx.xy : gx.zy, x ? gy.xy : gy.zy) * (x ? 1. - k : k);
+    if (i < 2) a += t;
+    else b += t;
+  }
 }
 void main() {
   if (oldSide(vP.xz)) discard;
@@ -142,11 +159,14 @@ void main() {
   vec4 way_ = cutAt(vP.xz, 0.);
   if (way_.y > 0.) {
     // the bank beside a road, from its finished heights: the slope of the triangles themselves showed each of them, sharp as folded paper
-    vec2 o = vec2(max(1.2, px), 0.), q_ = abs(vP.xz - uCut[0].xy - .5 / uCut[0].z) * uCut[0].z;
-    o.x = mix(o.x, max(o.x, 5.), smoothstep(.44, .5, max(q_.x, q_.y)));  // the wide sheet has 5 m to a dot
-    float e0 = cutAt(vP.xz - o.xy, landH(vP.xz - o.xy)).x, e1 = cutAt(vP.xz + o.xy, landH(vP.xz + o.xy)).x;
-    float e2 = cutAt(vP.xz - o.yx, landH(vP.xz - o.yx)).x, e3 = cutAt(vP.xz + o.yx, landH(vP.xz + o.yx)).x;
-    N = normalize(mix(N, normalize(vec3(e0 - e1, 2. * o.x, e2 - e3)), min(1., way_.y * 4.)));
+    vec2 s_ = vec2(0.), q_ = abs(vP.xz - uCut[0].xy - .5 / uCut[0].z) * uCut[0].z;
+    float o_ = max(1.2, px);
+    o_ = mix(o_, max(o_, 5.), smoothstep(.44, .5, max(q_.x, q_.y)));  // the wide sheet has 5 m to a dot
+    for (int i = 0; i < 4; i++) {
+      vec2 to = side4(i), at = vP.xz + to * o_;
+      s_ -= to * cutAt(at, landH(at)).x;
+    }
+    N = normalize(mix(N, normalize(vec3(s_.x, 2. * o_, s_.y)), min(1., way_.y * 4.)));
   }
   // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
@@ -157,6 +177,8 @@ void main() {
     vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9.6, max(log2(px * 57.), 0.)).gb - .5;
     float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
     if (k_ != 9. && k_ != 24.) k = k_;
+    vec2 lw = landW(vP.xz);
+    a = tint = ashore(tint, lw.x - lw.y);
   }
   if (wooded(k) && d < uWoods) {
     // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
@@ -180,6 +202,7 @@ void main() {
     vec4 I = groundInfo(vP.xz);
     vec2 off_ = abs(vP.xz - uLandC);
     float reach_ = max(off_.x, off_.y), out_ = smoothstep(.85, .98, reach_ / max(uCover_[0].w, 1.)), in_ = smoothstep(.5, 1.2, I.z + px * .25) * (1. - out_);
+#ifdef FAR
     if (out_ > 0. && N.y > .97) {
       // beyond the table of fields: the same parcels, worked out here; and where they are smaller than a dot, the colour of them all together.
       // The picture from space alone would leave a bare plain
@@ -198,6 +221,7 @@ void main() {
       float lum = clamp(dot(a, vec3(.3, .55, .15)) / .16, .65, 1.35);
       a = mix(a, mix(all_, c, fine) * lum, out_ * .78);
     }
+#endif
     if (I.x == k && in_ > 0.) {
       float s = I.y, lum = dot(a, vec3(.3, .55, .15)) / .13;
       vec3 c = k == 5. ? paddyAt(s) : cropAt(s);
@@ -210,6 +234,8 @@ void main() {
     }
   }
   vec2 sea_ = landW(vP.xz);
+  // sand is never greener than it is red: there the picture from space has the shallows beside it
+  if (k == 8.) a = mix(a, uSand * .85, smoothstep(.0, .05, tint.g - tint.r));
   if (k == 9. && sea_.y > -400.) {
     // the bed of water; and what has been raised out of it, the bank of a pier or a road, is sand and not the blue of the picture
     vec3 sand_ = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
@@ -217,6 +243,7 @@ void main() {
   }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
+#ifndef FAR
   if (near > 0.) {
     float lp = log2(max(px, 1e-4) * 512.);
     vec4 n1 = textureLod(tNoise, qn / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, qn / 7.5, max(lp - 2.9, 0.));
@@ -232,8 +259,13 @@ void main() {
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
     if (ridge > .5) k = 0.;
     Soil S = soilOf(k, I.y, tint);
-    vec4 A = soilTex(S.a, qn, 1. / 2.4, gx, gy), A2 = soilTex(S.a, qn.yx, 1. / 10., gx.yx, gy.yx);
-    vec4 B = soilTex(S.b, qn, 1. / 3.2, gx, gy);
+    vec4 A = vec4(0.), A2 = A, B = A;
+    for (int i = 0; i < 3; i++) {
+      vec4 t = soilTex(i < 2 ? S.a : S.b, i == 1 ? qn.yx : qn, i == 0 ? 1. / 2.4 : i == 1 ? 1. / 10. : 1. / 3.2, i == 1 ? gx.yx : gx, i == 1 ? gy.yx : gy);
+      if (i == 0) A = t;
+      else if (i == 1) A2 = t;
+      else B = t;
+    }
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     float swept = k == 6. ? smoothstep(.3, .75, I.w / 3.1416 + (n1.b - .5) * .4 + (n2.g - .5) * .2) : 0.;  // a yard under the broom (js/land/paint.js)
@@ -307,10 +339,14 @@ void main() {
       float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
       vec4 g1 = textureLod(tNoise, rounded(qn / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, qn.yx / 6., max(lp - 2.6, 0.));
       // Its slope for every dot by itself: dFdx(H) is one for each four, and in low light a beach fell into squares
-      float dent = .10 * dry * (1. - smoothstep(.05, .2, px)), s0 = sandH(S.a, qn, dent, px, lp, gx, gy);
+      float dent = .10 * dry * (1. - smoothstep(.05, .2, px)), s0 = 0.;
       // (and over more than a dot of the photograph, whose own grid would show otherwise)
       float far_ = max(1., 3.6 / float(textureSize(tSoil, 0).x) / max(px, 1e-4));
-      dH = (vec2(sandH(S.a, qn + gx * far_, dent, px, lp, gx, gy), sandH(S.a, qn + gy * far_, dent, px, lp, gx, gy)) - s0) / far_;
+      for (int i = 0; i < 3; i++) {
+        float h_ = sandH(S.a, qn + (i == 0 ? vec2(0.) : i == 1 ? gx : gy) * far_, dent, px, lp, gx, gy);
+        if (i == 0) s0 = h_;
+        else dH += (i == 1 ? vec2(1., 0.) : vec2(0., 1.)) * (h_ - s0) / far_;
+      }
       H = 0.;
       H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
       a *= mix(1., .90 + .22 * g1.a, dry);
@@ -368,6 +404,7 @@ void main() {
     dH *= near;
     ao = mix(1., ao, near);
   }
+#endif
   if (near <= 0.) wetness = afar;
   // walls: nothing that lies on level ground holds there
   float steep = k == 4. || k == 5. ? smoothstep(.58, .42, N.y) : smoothstep(.80, .58, N.y);  // the bank of a field is earth and grass, no rock
@@ -379,7 +416,8 @@ void main() {
     float dug = smoothstep(.02, .12, way_.y) * step(.05, abs(way_.x));
     if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
-    vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
+    vec4 w1, w2;
+    wall(rock ? CLIFF : LATERITE, rock ? KARST : STONE, vec2(rock ? 1. / 9. : 1. / 4., 1. / 34.), q, N, sx, sy, w1, w2);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
     // rain has drawn dark and rust-red streaks down the limestone
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
@@ -462,11 +500,13 @@ void main() {
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
+#ifndef FAR
   if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
     float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
     vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
-    leafy = .25 * (float(wooded(groundKind(at_ + vec2(9., 4.)))) + float(wooded(groundKind(at_ + vec2(-4., 9.)))) + float(wooded(groundKind(at_ - vec2(9., 4.)))) + float(wooded(groundKind(at_ - vec2(-4., 9.)))));
+    for (int i = 0; i < 4; i++) leafy += .25 * float(wooded(groundKind(at_ + (i < 2 ? vec2(9., 4.) : vec2(-4., 9.)) * ((i & 1) == 0 ? 1. : -1.))));
   }
+#endif
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
@@ -484,7 +524,7 @@ void main() {
     vec4 near_ = mirrored(vP, N, d);
     r = mix(r, near_.rgb, near_.a);
     if (k == 11.) r = mix(r, vec3(.035, .055, .020) * (uSkyCol + uSunCol * .3), .8);  // crowns overhead, hardly any sky
-    vec3 mud = a * (uSunCol * max(uSun.y, 0.) * shadow(vP, N) * cloudSh(vP.xz) + uSkyCol) * .8;
+    vec3 mud = a * (uSunCol * max(uSun.y, 0.) * gSun + uSkyCol) * .8;
     c = mix(c, mud * (1. - F) + r * F, wetness);
   }
   gl_FragColor = vec4(c, 1.);
