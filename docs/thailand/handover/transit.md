@@ -117,7 +117,7 @@ Most triangles counted near one place: 105,000 moving in 18 draws at Kaeng Khoi,
 4. Two players in one carriage (`together.js`).
 5. City trains: look at the lines nobody has seen since their viaducts changed (see the last section), and listen to them.
 6. Cooled city buses to ride in.
-7. Run piers, air and clear of the pipeline again when the last land is there (piers: keep the stop at Ko Wua Ta Lap as it is); smooth the sea routes.
+7. Run piers, air and clear of the pipeline again when the last land is there (piers also works out the river's ferries again: keep their old values unless the river changed); smooth the sea routes.
 
 Three postcards: the train on the wooden viaduct of Tham Krasae above the river at golden hour, seen from the open door; Hua Hin or Bangkok's old platform at night in rain,
 sleeper waiting, lamps in the wet; arm's length in third class, green seat, fan, the fields going by behind the open window. Balloons at dawn over Chiang Mai as a fourth.
@@ -164,10 +164,12 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
 - Order of the pipeline: `transit_rail.py`, `transit_halls.mjs`, `transit_decks.mjs` (writes decks, stops and viaducts).
 - Tests: `transit-city` (beat, slopes, bends, both tracks beside every platform, a gap in the barrier at every door), `transit-halls`, `transit-passengers`, `transit-columns`.
 - A bare frame in the air in a picture may be a house seen from within: walls are not drawn from behind. The "portal beside Ari" was that.
-- Seen since the viaducts changed: Nana, Ari, Phaya Thai, Siam, Samrong, Sirindhorn, Tao Poon, Bang Kapi. **Not seen since:** the airport line, the pink line, the rest of purple, silom beyond Siam. Never heard: any of it.
+- Seen since the viaducts changed: Nana, Ari, Phaya Thai, Siam, Samrong, Sirindhorn, Tao Poon, Bang Kapi. Also Hua Mak, Lak Si, Sai Ma, Krung Thon Buri and, at night, Phrom Phong. Never heard: any of it.
 - Cost at the eye's height: Nana's platform 3.2 to 3.9 M triangles and 450 to 550 calls; aboard 4.1 M at Nana and 4.4 M at Siam, over the budget. From 40 m above Sirindhorn 858 calls, nearly all of them the
   houses of the city (`cell poly`, `cell box`, `far box`); ours are about 20 in each pass.
 - The pink line ends at Bang Chan and the yellow one at Thipphawan, where the map's data ends; the real ones go on to Min Buri and Samrong.
 - Goods trains are cut to a length that leaves the next main road free while they wait (`goods` in consist.js): the crossing beside Phaya Thai is shut for 73 s at most, it was 288.
 - Lines changed in files of others: js/worker.js (`viaducts`, lines of width 0 are skipped), js/piers.js (rails may have legs 6 m further out), js/rail/train.js, js/rail/station.js (`WAIT`), js/hero/rail.js,
   js/play/hero/shade-whole.js (`vGone`: the head is discarded in first person, not moved away).
+- **Piers at the coast** keep 48 m from each other, 70 m from a car ferry's slip, ashore and at the outer end (`APART`, `SLIP` in transit_piers.mjs). Before, routes with the same landing lay in each other for up to
+  an hour and a half a day, and the test did not see it: it only looked at the river of Bangkok. Now it looks at the sea over a whole day as well. What is left are courses that cross at sea, under a minute a day.
