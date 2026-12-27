@@ -83,6 +83,10 @@ export class Company {
         if (q.p) ((q.p.home = yaw), (q.p.fresh = true));
         return this;
       },
+      /** carried along by whoever draws them: only where they belong now, no step of their own */
+      goes(E, N, y, yaw) {
+        Object.assign(q, { E, N, y, yaw });
+      },
       remove() {
         self.leave(q);
         self.puts.delete(id);
@@ -114,7 +118,7 @@ export class Company {
       p = new Person(q.id, row, 0, who, [x, y, z]);
     if (o.hat) who.hat = o.hat;
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
-    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
+    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, mud: o.mud ?? 0, indoors: !!o.indoors }); // prettier-ignore
     p.steps = p.seed;
     q.p = p;
     this.w.minds.guests.set(q.id, p);

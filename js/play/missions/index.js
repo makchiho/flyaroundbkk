@@ -8,6 +8,8 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
+import { Rocket } from './rocket.js';
+import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
 import { Run, sofar } from './engine.js';
 import { flatten } from './steps.js';
@@ -25,10 +27,11 @@ let ctx = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
+  rocket = null, // the one of the rain festival
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
-W.saved = () => run && !run.over && book.left(run.share());
+W.saved = () => run && !run.over && !run.guest && book.left(run.share());
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
   book,
@@ -77,10 +80,44 @@ export const story = {
   },
   quit() {
     if (!run) return;
-    book.left(run.over ? null : run.share());
+    if (!run.guest) book.left(run.over ? null : run.share());
     end();
   },
-  share: () => (run && !run.over ? run.share() : null),
+  share: () => (run && !run.over && !run.guest ? run.share() : null),
+  // ---- a story for two: whoever drives plays it, the friend behind sees it (guest.js) ----
+  /** the driver: does a friend sit behind? */
+  friend(on) {
+    if (run && !run.guest) run.friend = !!on;
+  },
+  /** the driver: the story as one number of 32 bits, 0 without one. To be said again whenever it has changed */
+  word: () => (run && !run.guest ? word(run, MISSIONS) : 0),
+  /** the driver: the friend has answered question `i` with `k` */
+  answer(k, i) {
+    if (run && !run.guest && run.i === i && run.step_?.theirs) run.choose(k);
+  },
+  /** the friend: what the driver's page said; 0 when they get off or the driver has gone. answered(k, i): what they picked, to be told to the driver */
+  hear(n, answered = null) {
+    if (run?.guest) {
+      const again = run.over && ((n >>> 7) & 3) === 0; // the driver has begun something new
+      if (!n && run.over) return; // a card stays until it has been read
+      if (!n || again || !run.same(n)) end();
+    }
+    if (!n) return;
+    if (!run?.guest) {
+      const no = (n & 127) - 1,
+        state = (n >>> 7) & 3;
+      if (!MISSIONS[no] || state === 1 || state === 2) return;
+      // a story of their own waits where it is
+      if (run) story.quit();
+      run = new Guest(MISSIONS, W, n);
+      show();
+    }
+    run.answered = answered;
+    const was = run.over;
+    run.hear(n);
+    if (!was && run.over === 'done') reward(run);
+    if (run.over === 'left') end();
+  },
   adopt(o) {
     if (!o) return;
     if (run?.mission.id !== o.id) {
@@ -99,6 +136,9 @@ function end() {
   world.clear();
   lanterns?.clear();
   parade = void parade?.clear();
+  rocket = void rocket?.clear();
+  W.soars = null;
+  if (play.hero?.soil) play.hero.soil.mud = 0;
   arrive = 0;
   document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
@@ -124,10 +164,15 @@ function read(r) {
   if (r !== run) return;
   const m = r.mission;
   end();
+  if (r.guest) return;
   if (m.then && !book.done[m.then]) story.start(m.then);
 }
 // the mission is over: what it brings, with the names of things on the card
 function reward(r) {
+  if (r.guest)
+    return void (r.ui.card.items = (r.mission.items ?? []).map((i) =>
+      words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`]),
+    ));
   const m = r.mission,
     g = m.gives ?? {},
     { first, best } = book.finish(m, r.time),
@@ -237,6 +282,17 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  if (run.mission.deck) world.onDeck(run.mission.deck, run.i);
+  const R = run.mission.rocket;
+  if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));
+  rocket?.draw(
+    me,
+    dt,
+    world.high,
+    run.i > R.step || (run.i === R.step && (run.talk?.n ?? run.ui.line?.n ?? 0) >= R.line),
+    run.i >= R.from,
+    run.i >= R.back,
+  );
   // the page's own knobs make room for words spoken in the air
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));

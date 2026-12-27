@@ -89,7 +89,7 @@ export const MODELS = {
   jetski: boat('jetski', [3.25, 1.2, 1.1]),
   rowboat: { ...boat('jetski', [5.6, 1.0, 0.75]), make: make(rowboat) },
   farmtruck: open(farmtruck, [4.66, 1.84, 2.2], 0.35, [2.13, 0.93, 0.46, -2.5, 0.66, 0.72], { max: [4, 16, 40], axles: [1.5, -1.3, 0.7], low: [2.2, -2.45, 0.75, 1.3], high: [1.0, -0.5, 0.8, 2.2] }), // prettier-ignore
-  soundtruck: large(soundtruck, LORRY, [7.3, 2.36, 4.42], [3.6, 0.88, 0.8, -3.62, 0.69, 0.82], STYLES.truck, { max: [2, 6, 20], low: [3.5, -3.6, 1.05, 2.9], high: [1.5, -3.6, 1.1, 4.4] }), // prettier-ignore
+  soundtruck: large(soundtruck, LORRY, [7.3, 2.36, 4.9], [3.6, 0.88, 0.8, -3.62, 0.69, 0.82], STYLES.truck, { max: [2, 6, 20], low: [3.5, -3.6, 1.05, 2.9], high: [1.5, -3.6, 1.1, 4.4] }), // prettier-ignore
 };
 // what the simulation steers: name and size
 const of = (m) => ({ size: MODELS[m].size, wheel: MODELS[m].trim[0][2] });
