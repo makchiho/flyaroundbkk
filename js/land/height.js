@@ -12,7 +12,7 @@
 import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
-import { level, dry, touched, soil, covers } from '../th/pads.js';
+import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -48,7 +48,9 @@ export function load(A, B) {
     }
     return Promise.resolve(was);
   }
-  const p = files.land(A, B).then((raw) => {
+  const E0 = WEST + A * SIDE,
+    N0 = SOUTH + B * SIDE;
+  const p = Promise.all([files.land(A, B), reliefs(E0, N0, E0 + SIDE, N0 + SIDE)]).then(([raw]) => {
     if (!raw) {
       tiles.set(k, null); // ready() must know that nothing will come
       return null;
@@ -569,8 +571,13 @@ export function sample(E, N, step = 0, padded = true) {
     h = mix(flat, h, up);
   }
   if (!padded) return h;
-  const g = level(E, N, h, raw, ready);
-  if (g !== h) {
+  const g = level(E, N, h, raw, ready),
+    own = flow(E, N);
+  if (own !== undefined) {
+    // a place that shapes its ground has its own water as well
+    S.near = own;
+    S.water = own !== null && g < own ? own : null;
+  } else if (g !== h) {
     // a place that takes a hill of the map away takes the ponds on it along
     if (h - g > 5) S.near = S.water = null;
     // and what it cuts down below the sea lies under water, however far the map's own shore is
@@ -729,6 +736,8 @@ export function kind(E, N) {
     k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
   const cut = touched(E, N);
   if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
+  // the banks of a river bed that a place has shaped are no rice fields
+  if (cut && (k === 5 || k === 4) && flow(E, N) !== undefined) return covers(E, N) || soil(E, N) || 2;
   return covers(E, N) || soil(E, N) || (t.s && (k === 9 || shore(t, E, N) > 0) ? 3 : k);
 }
 export const ready = (E, N) => old(E, N) || !!find(E, N) || tiles.get(name(...tileOf(E, N))) === null;

@@ -540,6 +540,7 @@ for (const [k, name] of Object.entries({
   mangrove: 'earth',
   orchard: 'grass',
   rock: 'rock',
+  slab: 'rock',
 }))
   // prettier-ignore
   OF[KIND[k]] = name;
@@ -602,7 +603,7 @@ export function ground(x, z, y = 0, out = {}) {
       best = h.y;
       kind = h.kind;
       shape = null;
-      wet = null;
+      wet = h.water ?? null;
     }
   }
   out.on = null;

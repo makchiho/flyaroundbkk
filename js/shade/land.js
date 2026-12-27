@@ -52,6 +52,7 @@ ${DEPTH_GLSL}
 ${CUT_GLSL}
 ${MIRROR_GLSL}
 ${HILLS_GLSL}
+uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): its middle, half its side, 1 when it is there
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
@@ -74,6 +75,7 @@ vec4 wall(float l, vec3 P, vec3 N, float s, vec3 gx, vec3 gy) {
 }
 void main() {
   if (oldSide(vP.xz)) discard;
+  if (uRock.w > 0. && max(abs(vP.x - uRock.x), abs(vP.z - uRock.y)) < uRock.z) discard;
   if (vP.y < -1.7 && uCam.y > -1.5) {
     // the bed of the Gulf or a river, seen at a flat angle through the water of Bangkok before it (1.6 m below the streets): that hides it
     vec2 thru = mix(uCam.xz, vP.xz, (uCam.y + 1.6) / (uCam.y - vP.y)), in_ = min(thru - uOld.xy, uOld.zw - thru);
@@ -214,7 +216,7 @@ void main() {
   float steep = smoothstep(.80, .58, N.y);
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
-    float lime = k == 13. ? 1. : smoothstep(.70, .52, N.y);
+    float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
@@ -222,13 +224,15 @@ void main() {
     float s1 = textureLod(tNoise, vec2(along / 40., vP.y / 420.), max(lp - 5.3, 0.)).r, s2 = textureLod(tNoise, vec2(along / 90. + .3, vP.y / 700.), max(lp - 6.4, 0.)).g;
     vec3 c = rock ? mix(vec3(.40, .37, .32), vec3(.13, .125, .115), smoothstep(.45, .66, s1)) : uEarth * .9;
     if (rock) c = mix(c, vec3(.42, .24, .11), smoothstep(.56, .7, s2) * .7);
-    c *= mix(vec3(1.), w1.rgb, .8) * mix(vec3(1.), w2.rgb, .7);
+    if (worn > .5) c = tint * mix(.62, .8, s2);  // sandstone in the bed of a river: washed clean every year
+    c *= mix(vec3(1.), w1.rgb, .8 - .4 * worn) * mix(vec3(1.), w2.rgb, .7 - .4 * worn);
     // shrubs in every crack and on every ledge
     vec2 side_ = abs(N.xz);
     float turn_ = smoothstep(.35, .65, side_.x / (side_.x + side_.y + 1e-4));
     vec4 g1 = mix(textureLod(tNoise, q.xy / vec2(26., 19.), max(lp - 4.4, 0.)), textureLod(tNoise, q.zy / vec2(26., 19.) + .4, max(lp - 4.4, 0.)), turn_);
     vec4 g2 = mix(textureLod(tNoise, q.xy / 5.3, max(lp - 2.4, 0.)), textureLod(tNoise, q.zy / 5.3 + .2, max(lp - 2.4, 0.)), turn_);
     float leaf = smoothstep(.50, .58, g1.b * .72 + g2.r * .28 + (N.y - .42) * .42 + (1. - w2.a) * .10 - .03) * (rock ? 1. : .8);
+    leaf *= 1. - worn;
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
