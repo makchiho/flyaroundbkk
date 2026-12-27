@@ -848,6 +848,7 @@ export function onDeck(D, i) {
 // ---- scenes ----
 let before_ = null; // who moved the camera until now
 const eyeOf = {
+  aspect: () => E.camera.aspect,
   who(id) {
     if (id === 'you') {
       const p = play.me;
