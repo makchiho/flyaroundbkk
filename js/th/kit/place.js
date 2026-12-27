@@ -275,7 +275,8 @@ export class Place {
     this.rows.files.push({ a, b, n, hours, o, on: false });
   }
   /** what the evenings of Yi Peng need to know (js/th/lanna/yipeng.js): lamps: [[x, y, z], ...] little oil lamps, over the zero of the place;
-   *  rings: [[x, z], ...] where people stand round a paper lantern before they let it go; crowd: [[x, z, n, radius], ...] guests of that evening */
+   *  rings: [[x, z, y], ...] where people stand round a paper lantern before they let it go; crowd: [[x, z, n, radius, y, turn], ...] guests of that evening,
+   *  seats: rows as for seat(). y may be left out where they stand on the ground */
   festival(o) {
     this.rows.festival = o;
   }
