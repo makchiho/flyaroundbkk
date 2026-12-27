@@ -524,6 +524,7 @@ export class Beast {
     const calm = act === 'sleep' ? 0.35 : 1,
       br = sin(now * (1.1 / B.height ** 0.25) * 2 + this.s);
     q[P.arch] += 0.012 * br;
+    if (this.chin) q[P.nod] += this.chin; // holds its head higher, for a story
     // the head turns to whoever is near, or here and there
     if (now > this.nextLook)
       ((this.gaze = act === 'sleep' ? 0 : (dice(this.s, 80, floor(now)) - 0.5) * 1.5),
