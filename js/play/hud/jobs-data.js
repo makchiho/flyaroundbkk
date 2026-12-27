@@ -115,7 +115,7 @@ export const TRIALS = [
   { id: 'nan-1148', title: ['Road 1148', 'ทางหลวง 1148'], about: ['The ridge road that motorcyclists dream of.', 'ถนนสันเขาในฝันของนักบิด'], by: 'car', via: [[100.7060, 19.2000], [100.4700, 19.3400]] },
   { id: 'khao-kho', title: ['Lom Sak to Khao Kho', 'หล่มสักถึงเขาค้อ'], about: ['Up into the cloud and through it.', 'ขึ้นไปหาเมฆแล้วทะลุไป'], by: 'car', via: [[101.2460, 16.7780], [101.0490, 16.7890]] },
   { id: 'khao-yai', title: ['Across Khao Yai', 'ข้ามเขาใหญ่'], about: ['Animals have the right of way.', 'สัตว์ป่าไปก่อนเสมอ'], by: 'car', via: [[101.3850, 14.5260], [101.3722, 14.4394]] },
-  { id: 'noen-nangphaya', title: ['The coast at Khung Wiman', 'เลียบทะเลคุ้งวิมาน'], about: ['The road by the sea everybody photographs.', 'ถนนเลียบทะเลที่ใครก็ถ่ายรูป'], by: 'car', via: [[101.8790, 12.5760], [101.9036, 12.5290]] },
+  { id: 'noen-nangphaya', title: ['The coast at Khung Wiman', 'เลียบทะเลคุ้งวิมาน'], about: ['The road by the sea everybody photographs.', 'ถนนเลียบทะเลที่ใครก็ถ่ายรูป'], by: 'car', via: [[101.9036, 12.5290], [101.8811, 12.5912]] },
   { id: 'patong-hill', title: ['Over Patong hill', 'ข้ามเขาป่าตอง'], about: ['Steep on both sides, tuk-tuks in the middle.', 'ชันสองฝั่ง ตุ๊กตุ๊กอยู่กลาง'], by: 'car', via: [[98.3400, 7.9080], [98.2990, 7.8960]] },
   { id: 'samui-ring', title: ['Round Ko Samui', 'รอบเกาะสมุย'], about: ['Fifty kilometres, and you are back.', 'ห้าสิบกิโลเมตรแล้วก็กลับมาที่เดิม'], by: 'scooter', via: [[99.9350, 9.5350], [100.0630, 9.5310], [100.0480, 9.4630], [99.9500, 9.4300], [99.9350, 9.5350]] },
 ];
