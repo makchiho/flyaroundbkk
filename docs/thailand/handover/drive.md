@@ -175,6 +175,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   the bare one. It sounds like the one-cylinder engine it has, and so does the walking tractor. shots/drive-farmtruck.jpg. Rowing boat and sound truck
   are not in the traffic.
 - One frog that can be driven stands at Wat Phanan Choeng, west gate (`rank` of js/th/airport/rank.js, in js/th/phanan-choeng/index.js).
+- Wheel arches (js/traffic/cars.js): the swell over a wheel runs out towards the sill, the lip ends at the lower edge of the body in front of and behind
+  the wheel (`foot`), and close by the sheet has columns of its own there (`stations`). Bumper seams end at the wheel. Letters on the tyres. A van's
+  front door lies over the wheel: its card, edges, sill and floor are cut at the arch in js/play/garage/cars.js. shots/drive-arches.jpg.
 - Rain: the wet pass of js/shade/rain.js (`someone`) took level sheet metal for road and laid puddles on roofs and bonnets; vehicles (marks .96, .98)
   are left out now and have only the drops of their own paint. shots/drive-rain.jpg.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
