@@ -42,7 +42,7 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - yai-chai-mongkhon: `eye(24,16,62,0,28,0,75)`, rows `eye(-19.5,1.7,30,-27,2,8,65)`, reclining `eye(49.5,2.4,99,49.5,2,86,65)`, ubosot `eye(0,3,78,0,3.6,50,70)`
 - sam-yot: through all three towers `eye(-9.5,2.9,0.3,0,2.7,0.3,75)`
 
-`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg`: all out of the game. In `-1` the blur of the lens was switched off and the shared clock set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
+`docs/thailand/shots/ayutthaya-1.jpg` (river, last sun, boat), `-2.jpg` (Yai Chai Mongkhon, rain at night), `-3.jpg` (the stone face), `-glow.jpg` (Chaiwatthanaram from the land side), `-macaque.jpg`, `-night.jpg` (from across the river), `-walk.jpg` (the walk to the temple): all out of the game. In `-1`, `-night` and `-walk` the blur of the lens was switched off; in `-1` and `-night` the shared clock was set to the second in which the boat passes. `ayutthaya-sketch-*.jpg` are the old sketches.
 
 ## Seen and never seen
 **In the game, with the player** (`play.js`, one or two standpoints each, software renderer, late December 2026): Chaiwatthanaram from the landing across the river in the last sun and the walk over the gallery into the inner court; Yai Chai Mongkhon from the court, up the great stair, in the chamber, and the court in rain at night; Mahathat from the front, at the rope and at the head; Bophit from the forecourt to the great image; Sam Yot's lawn, cell, corridor and a macaque on the terrace.
@@ -78,7 +78,11 @@ Good spots (x, y, z of the eye, then of what it looks at):
 - `js/th/list.js` is never committed from here.
 
 ## What would help next
-1. Look at the four softened nights in the game.
+1. The nights of Mahathat, Si Sanphet and Sam Yot were looked at on the test page only (they hold); look at them in the game.
 2. A slope under the stair of Mahathat's prang, or a rope before it.
 3. Creepers and dead leaves where walls meet the ground, incense smoke in Bophit, pigeons on the prangs.
 4. Frame time on a real card: Chaiwatthanaram from the landing, with the mirror, is the dearest view.
+
+## Walks and beams
+`skin(LIGHTS, ways)` takes the walks of brick, `[[[x, z], ...], width]`: earth and straw spread from them into the lawn and the outer stones sink in; at most 48 pieces a place. `verge(ways, not)` gives short grass along them. No floodlight may stand on a walk.
+What moves (`P.moves`) is drawn round its own zero, so to the shader it stands in the middle of the temple. `g.lit(0)` keeps the beams of `skin.js` off it; the lamps of the kit (`tPool` in `js/th/kit/shade.js`) still shine on it as if it stood there.

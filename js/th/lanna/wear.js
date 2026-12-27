@@ -4,8 +4,13 @@ import { dice } from '../kit/ruins.js';
 import { COPY } from '../kit/mats.js';
 const { cos, hypot, max, round, sin, PI } = Math;
 const shade = (c, k) => [16, 8, 0].reduce((s, b) => s | (Math.min(255, round(((c >> b) & 255) * k)) << b), 0);
-/** ways trodden into the grass. lines: [[x, z], ...]; w: about how wide; y: height over the zero of the place, just above the lawn */
-export function trodden(P, name, lines, { w = 0.8, y = 0.1, colour = 0x85764f, seed = 7 } = {}) {
+/** ways trodden into the grass, or with rim: [mat, colour, colour] into something else. lines: [[x, z], ...]; w: about how wide; y: height over the zero of the place, just above the lawn */
+export function trodden(
+  P,
+  name,
+  lines,
+  { w = 0.8, y = 0.1, colour = 0x85764f, rim = ['lawn', 0x7f7c48, 0x74773f], seed = 7 } = {},
+) {
   P.part(name, { near: 70, solid: false }, (g) => {
     if (g.level === 0) return;
     const r = dice(seed);
@@ -20,7 +25,7 @@ export function trodden(P, name, lines, { w = 0.8, y = 0.1, colour = 0x85764f, s
         for (let j = 0; j <= n; j++) {
           const bend = sin(j * 0.21 + i) * 0.22, x = p[0] + ((q[0] - p[0]) * j) / n + ((q[1] - p[1]) / l) * bend + (r() - 0.5) * w * 0.5, z = p[1] + ((q[1] - p[1]) * j) / n - ((q[0] - p[0]) / l) * bend + (r() - 0.5) * w * 0.5; // prettier-ignore
           // thin dry grass, and the earth where most feet fall
-          g.ink('lawn', r() < 0.5 ? 0x7f7c48 : 0x74773f, { p: 0.9, age: 0.5 });
+          g.ink(rim[0], r() < 0.5 ? rim[1] : rim[2], { p: 0.9, age: 0.5 });
           patch(x, z, w * (0.4 + r() * 0.3), y + r() * 0.004);
           if (r() < 0.62) patch(x + (r() - 0.5) * 0.2, z + (r() - 0.5) * 0.2, w * (0.14 + r() * 0.2), (g.ink('sand', colour, { p: 0.9, age: 0.6 }), y + 0.006 + r() * 0.003)); // prettier-ignore
         }

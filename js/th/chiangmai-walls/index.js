@@ -4,6 +4,7 @@ import { bench, lampPost } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { circle, hedge } from '../lanna/index.js';
 import { fountains, gateTower, litter, remains, townWall } from '../lanna/walls.js';
+import { COPY } from '../kit/mats.js';
 export { place } from './place.js';
 const { atan2, hypot, PI } = Math;
 // prettier-ignore
@@ -54,6 +55,27 @@ export function build(P) {
   P.part('market at Chiang Mai Gate', { near: 90 }, (g) => {
     ['food', 'food', 'fruit', 'food', 'fruit', 'flowers', 'food', 'veg'].forEach((k, i) => g.at(274 + i * 4.6, -2.4, 781.8 + i * 0.2, 180, 1, (g) => stall(g, 2.1, { goods: k, seed: i, colour: i % 3 ? 0xd84a3a : 0x3a7ac0 }))); // prettier-ignore
   });
+  // bulbs on a wire over the stalls and over the tables on the other side of the way, where people sit on low stools and eat
+  const bulbs = Array.from({ length: 8 }, (_, i) => [274 + i * 4.6, 0.02, 781.2 + i * 0.2]).concat([[289, 0.1, 773], [294, 0.1, 773], [299, 0.1, 773]]); // prettier-ignore
+  for (const [x, y, z] of bulbs) P.lamp(x, y, z, 0.32, 0xffd9a0);
+  const TABLES = [[288.5, 774.4, 5], [291.8, 771.9, -8], [295, 774.5, 12], [298.2, 772, 0], [300.2, 775, -6]], stools = TABLES.flatMap(([x, z], i) => [0, 1, 2, 3].map((k) => { const a = ((k * 90 + 45 + i * 13) * PI) / 180; return [x + Math.sin(a) * 0.82, -2.4, z + Math.cos(a) * 0.82, k * 90, 1, [0xc8322a, 0x2a62b0, 0xc8322a, 0x2f8a4a][(i + k) % 4]]; })); // prettier-ignore
+  P.copies('stools', { near: 45, far: 120 }, (g) => { g.ink('plain', COPY).round([[0.17, 0], [0.13, 0.4], [0.15, 0.42], [0, 0.42]], g.sides(10, 5)); }, stools); // prettier-ignore
+  P.part('floor of the market', { near: 90, solid: false }, (g) => P.paving(g, [[285.8, 764], [303.4, 764.4], [303.4, 776.4], [285.8, 776]], { mat: 'concrete', colour: 0xa8a298, ink: { age: 0.6 }, lift: 0.04, kerb: 0.06 })); // prettier-ignore
+  P.part('tables at the market', { near: 70 }, (g) => {
+    for (const [x, z, a] of TABLES)
+      g.at(x, -2.4, z, a, 1, (g) => {
+        g.ink('steel', 0xb8bcc0, { age: 0.3 }).box(0, 0.66, 0, 1.1, 0.03, 0.75);
+        for (const s of [-1, 1]) for (const t of [-1, 1]) g.box(s * 0.48, 0, t * 0.3, 0.035, 0.66, 0.035);
+        if (!g.fine) return;
+        // bowls, a jug of water, the rack with chilli, sugar, fish sauce and vinegar
+        for (const [u, v] of [[-0.3, 0.18], [0.28, 0.2], [-0.26, -0.2], [0.3, -0.16]]) g.at(u, 0.69, v, 0, 1, (g) => g.ink('china', 0xf0f0ea).round([[0.04, 0], [0.09, 0.055], [0.08, 0.055], [0, 0.03]], 9).ink('plain', 0xb8622a).ball(0, 0.038, 0, 0.055, 0.016, 0.055, 6)); // prettier-ignore
+        for (const [u, c] of [[-0.07, 0xb02a1c], [0, 0xe8e0d0], [0.07, 0x6a3a1c]]) g.ink('plain', c).at(u, 0.69, 0, 0, 1, (g) => g.round([[0.028, 0], [0.028, 0.09], [0, 0.1]], 6)); // prettier-ignore
+      });
+    // the wires the bulbs hang from
+    g.ink('plain', 0x1c1c1c);
+    for (const L of [[[271, 0.5, 781.1], [289, 0.12, 781.9], [309, 0.5, 782.8]], [[286, 0.6, 772.8], [294, 0.22, 773], [303, 0.6, 773]]]) g.tube(L.map((p) => [...p, 0.012]), 4, { smooth: 4 }); // prettier-ignore
+    for (const x of [286, 303]) g.ink('teak', 0x5a4a3a).box(x, -2.4, 772.9, 0.08, 3.05, 0.08);
+  });
   const posts = [[736, -2, -733.4], [742.4, -2, -712], [644, -3, 782], [-886, -1.8, 733], [-866, -1.8, 752], [-824, 3.3, -777], [-790, 3.3, -781], [34, 0.5, -759], [-12, 0.9, -760.6], [-869, 1.4, -14], [-867, 1.7, -56], [246, -2.4, 783], [276, -2.4, 783], [-534, -1.9, 762], [-499, -1.9, 763]]; // prettier-ignore
   for (const [x, y, z] of posts) P.lamp(x, y + 3.6, z, 0.55, 0xffcf96);
   P.copies('lamp posts', { near: 60, far: 400 }, (g) => lampPost(g, 3.6, { style: 'lantern', colour: 0x2e2a26 }), posts); // prettier-ignore
@@ -74,9 +96,12 @@ export function build(P) {
   life(P);
 }
 
+// guests at the market's tables: x, height of the seat, z, the way they look
+const TABLES_SEATS = [[288.5, 774.4, 0], [291.8, 771.9, 1], [295, 774.5, 2], [298.2, 772, 3], [300.2, 775, 4]].flatMap(([x, z, i]) => [0, 1, 2, 3].filter((k) => (i + k * 2) % 5 !== 1).map((k) => { const d = k * 90 + 45 + i * 13, a = (d * PI) / 180; return [x + Math.sin(a) * 0.82, -1.98, z + Math.cos(a) * 0.82, d + 180]; })); // prettier-ignore
 function life(P) {
-  P.crowd(292, 778.6, 9, 5);
+  P.crowd(292, 779.2, 8, 2.4);
   P.crowd(278, 779, 6, 3);
+  P.seat(TABLES_SEATS); // prettier-ignore
   P.crowd(732, -731, 3, 2);
   P.crowd(-862, -40, 3, 2);
   P.crowd(40, -757, 3, 2);

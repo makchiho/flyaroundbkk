@@ -17,6 +17,7 @@ import {
   steps,
   tuft,
   tufts,
+  verge,
 } from '../ayutthaya/index.js';
 import { housings, longtails, skin, swifts } from '../ayutthaya/index.js';
 export { place } from './place.js';
@@ -26,32 +27,26 @@ const FLOOR = 1.4, // of the terrace the prangs stand on
 const LIGHTS = [
   ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a * 20.5, 0, b * 20.5, (Math.atan2(a, b) * 180) / Math.PI, 1.5, 17, 50]),
   ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 14, 48]),
-  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 38, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 38, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
-  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 38.4 + b * 3, 0, b * 38.4 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 37.3, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 37.3, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 37.3 + b * 3, 0, b * 37.3 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
   [4.6, 0, 95, 8, 0.7, 10, 16],
   [-6, 1.9, 55, 0, 0.5, 6, 20],
   [29.5, 0, 98, -70, 1, 9, 42],
   [-28, 0, 96, 65, 1, 9, 36],
 ]; // prettier-ignore
+// the walks of brick: [line, width]; earth and straw spread from them into the lawn (../ayutthaya/skin.js)
+const RING = [[-39, -39], [39, -39], [39, 39], [15.6, 39], [15.6, 96.3], [-15.6, 96.3], [-15.6, 39], [-39, 39], [-39, -39]]; // prettier-ignore
+const NARROW = [[[0.7, 96], [0.8, 118]], [[-24.4, 88.5], [-24.4, 118]], [[-24.4, 88.5], [-15.6, 88.5]], [[15.6, 89.4], [27, 89.4], [27, 118]], [[39, -0.3], [82, 0.6]], [[-39, -0.2], [-72, -0.6]], [[-16.8, -39], [-17, -56]], [[15.9, -39], [15.8, -56]], [[-17, -52.5], [15.8, -52.5]], [[-0.7, -52.5], [-0.6, -108]], [[66, 0], [66, 37]], [[-22, 36], [-22, 22]], [[22, 36], [22, 22]]]; // prettier-ignore
+const WAYS = [[RING, 2.4], ...NARROW.map((l) => [l, 2])];
 export function* build(P) {
-  P.skin(skin(LIGHTS));
+  P.skin(skin(LIGHTS, WAYS));
   P.flood(0xffb468, 1.05, 17);
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
-    P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.12, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
+    P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.34, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
     const way = (line, w = 2.4, mat = 'bricks', lift = 0.08) => P.path(g, line, w, { mat, colour: mat === 'bricks' ? 0x9a5a40 : undefined, ink: { age: 0.8 }, lift, step: 12 }); // prettier-ignore
-    way([
-      [-39, -39],
-      [39, -39],
-      [39, 39],
-      [15.6, 39],
-      [15.6, 96.3],
-      [-15.6, 96.3],
-      [-15.6, 39],
-      [-39, 39],
-      [-39, -39],
-    ]);
-    for (const l of [[[0.7, 96], [0.8, 118]], [[-24.4, 88.5], [-24.4, 118]], [[-24.4, 88.5], [-15.6, 88.5]], [[15.6, 89.4], [27, 89.4], [27, 118]], [[39, -0.3], [82, 0.6]], [[-39, -0.2], [-72, -0.6]], [[-16.8, -39], [-17, -56]], [[15.9, -39], [15.8, -56]], [[-17, -52.5], [15.8, -52.5]], [[-0.7, -52.5], [-0.6, -108]], [[66, 0], [66, 37]], [[-22, 36], [-22, 22]], [[22, 36], [22, 22]]]) way(l, 2, 'bricks', 0.085); // prettier-ignore
+    way(RING);
+    for (const l of NARROW) way(l, 2, 'bricks', 0.085);
     way(
       [
         [-72, 116.6],
@@ -332,6 +327,7 @@ export function* build(P) {
     });
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([ring, around(32.2), around(26.4)]));
+  P.copies('short grass', { near: 14, far: 20 }, tuft, verge(WAYS, (x, z) => Math.max(Math.abs(x), Math.abs(z)) < 22.5)); // prettier-ignore
   P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS)); // prettier-ignore
   P.copies('lamp', { near: 60, far: 400 }, (g) => lampPost(g, 3), [[-62, 0, 114.4], [-40, 0, 114.8], [44, 0, 118.6], [64, 0, 118.9], [41, 0, 2.4], [60, 0, 2.6], [78, 0, 2.6], [-6.2, 0.42, 229]]); // prettier-ignore
   for (const [x, z] of [[-62, 114.4], [-40, 114.8], [44, 118.6], [64, 118.9], [41, 2.4], [60, 2.6], [78, 2.6]]) P.lamp(x, 3, z, 0.55); // prettier-ignore
@@ -341,7 +337,9 @@ export function* build(P) {
   for (const [k, x, z, h, w] of [['rain', -64, -88, 17, 6], ['rain', -38, -92, 16, 6], ['tamarind', -10, -84, 13], ['rain', 26, -90, 17, 6], ['rain', 62, -92, 16, 6], ['tamarind', 48, -72, 12], ['flame', -30, -70, 9], ['tamarind', -64, -40, 12], ['rain', -64, 18, 15, 6], ['tamarind', -65, 58, 13], ['rain', -66, 96, 16, 6], ['frangipani', -58, 104, 5], ['tamarind', 74, -72, 13], ['rain', 78, 28, 14, 5], ['tamarind', 78, 92, 12], ['flame', 62, 108, 9], ['mango', 60, -24, 9], ['frangipani', 57, 20, 4.5], ['frangipani', 58, 36, 4.5], ['fig', 72, 56, 12]]) P.tree(k, x, z, h, { wide: w ?? 4 }); // prettier-ignore
 
   // ---- people ----
-  P.crowd(2, 100, 5, 3, { turn: 180 });
+  P.crowd(1.2, 102, 1, 0.4, { turn: 180 });
+  P.crowd(-5.5, 97.5, 2, 1.2);
+  P.crowd(9, 95.6, 2, 0.8, { turn: 200 });
   P.crowd(-8, 41, 3, 2);
   P.crowd(17, 20, 3, 2);
   P.crowd(41, -2, 4, 2.4);
