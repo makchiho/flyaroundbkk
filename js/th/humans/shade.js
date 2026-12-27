@@ -1,6 +1,7 @@
 // How these people take the light of the page. Their pictures stay what they are: here is only light, a little warmth for the skin and dark for the hair.
 import { COMMON as PLAIN } from '../../shade/common.js';
 import { LAMPS } from '../../play/hero/shade.js';
+import { DRESS_GLSL } from './looks.js';
 import { KEY_GLSL } from '../../play/hero/key.js';
 // the sky as a rough and rounded thing mirrors it: without this the horizon draws a hard line across cheeks
 export const COMMON = PLAIN.replace(
@@ -11,12 +12,13 @@ export const COMMON = PLAIN.replace(
 export const STYLED =
   LAMPS +
   KEY_GLSL +
+  DRESS_GLSL +
   `
-uniform sampler2D tColour, tRelief;  // relief: slope in red and green, how much it shines in blue
+uniform sampler2D tColour, tRelief, tMask; uniform vec4 uHair, uSkin, uTop, uLegs;  // relief: slope in red and green, how much it shines in blue
 uniform float uSoaked;
 vec3 styledLight(vec3 P, vec3 E, vec3 N, vec4 T, vec2 uv, float self) {
   vec3 s = texture2D(tColour, uv).rgb, V = -normalize(E), R = texture2D(tRelief, uv).rgb;
-  vec3 alb = s * s * (s * .305306 + .682171) + s * .012523;
+  vec3 alb = dressed(s * s * (s * .305306 + .682171) + s * .012523, texture2D(tMask, uv).rgb, uHair, uSkin, uTop, uLegs);
   vec2 g = R.rg * 2. - 1.;
   vec3 t = normalize(T.xyz - N * dot(T.xyz, N) + 1e-6), M = normalize(t * g.x + cross(N, t) * T.w * g.y + N * sqrt(max(1. - dot(g, g), .05)));
   M = normalize(M + V * max(.12 - dot(M, V), 0.));
