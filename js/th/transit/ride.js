@@ -24,7 +24,8 @@ import { emit } from './many.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
-  SAT = 0.7,
+  SAT = 0.74,
+  FORE = 0.16,
   view = play.view;
 const kindOf = (id) => KINDS[id] ?? { th: '', en: '' };
 const stands = (v) => abs(v) < 0.03;
@@ -603,6 +604,9 @@ play.mode_('aboard', {
     me.lean += (to - me.lean) * 0.12;
     if (p.model.peep && s) eye[2] += Math.sign(eye[2]) * me.lean * p.model.peep;
     else if (p.model.open || !s) eye[2] += Math.sign(eye[2] || 1) * me.lean * (s ? 0.18 : 0.12);
+    // the eyes sit before the neck: else one's own shoulders fill the lower edge of the picture
+    eye[0] += FORE * cos(off);
+    eye[2] += FORE * side * (abs(eye[2]) > 1 && eye[2] * side > 0 ? 0.4 : 1);
     // steps, the joints of the rails, the swell
     const go = min(1, abs(at.v) / 18),
       calm = view.calm ? 0 : 1;
