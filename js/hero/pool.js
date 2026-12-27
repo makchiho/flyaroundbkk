@@ -6,6 +6,7 @@ import { COMMON } from '../glsl.js';
 import { SOLID_VS, SOLID_FS } from './solid.js';
 import { v } from './util.js';
 import { ahead, stale, version, waits } from '../sector.js';
+import { doze, awake } from '../doze.js';
 export const lights = { uLP: v([]), uLC: v([]) };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export class Pool {
@@ -40,6 +41,7 @@ export class Pool {
     this.mesh.name = name;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.visible = false;
+    doze(g); // until somebody comes within reach of it
     if (far) this.far = new Pool(name + ' (far)', far, { range, max, grow });
   }
   alloc(n) {
@@ -61,7 +63,9 @@ export class Pool {
     this.buf.clearUpdateRanges();
     this.buf.addUpdateRange(0, this.n * 12);
     this.buf.needsUpdate = true;
-    this.mesh.visible = this.n > 0;
+    this.up ||= this.n > 0 && awake(this.g);
+    this.mesh.visible = this.n > 0 && this.up;
+    return this.n > 0 && !this.up; // it is being opened: ask again
   }
 }
 const proxy = {
@@ -195,7 +199,7 @@ export class Field {
         }
       }
     }
-    for (const p of all) p.flush(eye);
+    for (const p of all) if (p.flush(eye)) this.todo++;
     if (!this.todo && this.owed) shadowsDirty();
     this.owed = this.todo > 0;
   }

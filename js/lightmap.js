@@ -170,7 +170,13 @@ export class LightMap {
       if (j % 48 === 47) yield;
     }
     if (!this.slot) {
-      quarter = [this, out];
+      // kept for the way back, as the sheet has it: half the room
+      const kept = new Uint16Array(out.length);
+      for (let i = 0; i < out.length; i++) {
+        if (out[i]) kept[i] = half(out[i]);
+        if (i % 80000 === 79999) yield;
+      }
+      quarter = [this, kept];
       if (guest) return top;
     }
     yield* lay(this, out);
