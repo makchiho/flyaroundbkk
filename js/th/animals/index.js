@@ -781,6 +781,22 @@ export function puppet(o) {
   g.gone = () => placed.delete(g.id);
   return g;
 }
+/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
+ *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
+export function choir(x, z, r) {
+  c.choir = c.T + 2;
+  return near(x, z, r)
+    .filter((q) => q.kind === 'rooster')
+    .map((q) => {
+      const b = find(q.id),
+        [E, N] = toCountry(b.x, b.z);
+      return { id: q.id, x: b.x, y: b.y, z: b.z, d: q.d, E, N, no: floor(b.seed * 9973) };
+    });
+}
+export function crow(id, s = 0) {
+  const b = find(id);
+  if (b) b.crowed = c.T + s;
+}
 const find = (id) => {
   if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
@@ -809,5 +825,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

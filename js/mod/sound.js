@@ -493,7 +493,8 @@ const passers = new Passers(desk, toCountry, toScene),
   crowd = new Crowd(desk),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
-  fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene),
+  // a phone has five places for all that goes on and on: two at most for singing trees
+  fields = new Fields({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, { places: () => (desk.limits().loops > 5 ? 5 : 2) }),
   railmarket = new RailMarket(desk),
   barRadio = new Radio(desk, () => playing),
   beach = new Beach({ ...desk, ground: (x, z) => land.at(x, z) }, toScene, barRadio);
@@ -516,7 +517,14 @@ function others(ear) {
   if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
   beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
-  fields.look(ear, ...toCountry(ear.x, ear.z), clock.time(), world, game.mode === 'foot' ? pace(ear) : 9);
+  fields.look(
+    ear,
+    ...toCountry(ear.x, ear.z),
+    clock.time(),
+    world,
+    game.mode === 'foot' ? pace(ear) : 9,
+    mods?.animals?.choir ? mods.animals : null,
+  );
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);

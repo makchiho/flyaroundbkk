@@ -450,6 +450,7 @@ function drop(s, sec) {
 
 // ---- what goes on ----
 export const loops = new Set();
+export const limits = () => CAP;
 export class Loop {
   constructor(name, how = {}) {
     this.name = name;
