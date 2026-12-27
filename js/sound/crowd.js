@@ -80,7 +80,7 @@ export class Crowd {
     if (!at) return;
     const v = this.voice(who, who?.seed),
       grown = v === 'child' ? 'talk.child' : (mood === 'shout' ? 'shout.' : mood === 'laugh' ? 'laugh.' : 'talk.') + v;
-    this.desk.shot(grown, { x: at[0], y: at[1], z: at[2], gain: 1.6, k: floor(dice(floor((who?.seed ?? 0.4) * 1e6), floor(secs * 10)) * 97), patience: 1.2 }); // prettier-ignore
+    this.desk.shot(grown, { x: at[0], y: at[1], z: at[2], gain: mood === 'shout' ? 0.75 : 1.6, k: floor(dice(floor((who?.seed ?? 0.4) * 1e6), floor(secs * 10)) * 97), patience: 1.2 }); // prettier-ignore
     this.busy = 0;
   }
   stop() {

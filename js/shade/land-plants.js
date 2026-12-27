@@ -137,6 +137,7 @@ void main() {
   float show = min(smoothstep(uRing.x, uRing.y, d + (r3 - .5) * (uRing.y - uRing.x)), 1. - smoothstep(uRing.z, uRing.w, d + (r3 - .5) * (uRing.w - uRing.z) * .6));
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = lush ? vec4(1., .3, 8., 0.) : groundInfo(p + fray(n1, n2));
+  if (!lush && groundInfo(p).x > 25.5) return;  // edges are frayed, but not into concrete: pave() of js/land/stream.js
   float k = I.x, edge = I.z + (n2.b - .5) * .3;
   if (k == 25. && cutAt(p, 0.).y > .04) k = 0.;  // the verge: what was marked for a road and is not asphalt
   if (k < 0. || k == 9. || k > 16.5) return;

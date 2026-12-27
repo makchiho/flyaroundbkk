@@ -147,6 +147,17 @@ hill shows a white void, not a fault.
 - Light shafts at Erawan: sheets of dots turned to the sun were tried and showed nothing. The pass for it is `SHAFT_FS` (js/shade/sky.js); it lacks a pocket of damp air.
 - The note of `pads.mjs` on Sa Si (20 % of the pool out of its water) is right and meant: those are the two islands.
 
+- **Bricks at their real size** (`grown` in `sukhothai-mahathat/forms.js`): `g.size(h)` enlarges the pattern of a material and the worn edges along with the body, so a bell 7 m high
+  had bricks 7 times too large. What is drawn in a frame of height 1 goes through `grown(g, h, f)` instead. Used by the bell chedi, the lotus tower, the niche tower and the side towers,
+  hence also at Sa Si, Si Chum, Si Satchanalai and Kamphaeng Phet. The weathered images and elephants still use `size` with `U` of their own.
+- **Images in every niche of the eight towers** (`relief`, about 250 triangles; the full image only near by). The back wall of `kit/chedi.js` `niche` lay before the image in small frames.
+- **The pavilions east of the way in** (x -38, z 176 to 216) are by eye: the map has one roof of 41 x 28 m without a name there, which the game had made a warehouse with cars before it.
+- Both walking lines of Mahathat were walked in the whole game at 6:30 and 18:30, nowhere stuck; the visitors' line had led through a small chedi and along a chapel, and goes round them now.
+- **The falls of Erawan** (`water.js`, `marble` below .3): the pattern is asked by the time since the water left the lip, `t - 1.35 sqrt(2 h / g)`, so threads lengthen and speed up by themselves;
+  the noise is added up to a cover and never cut at a threshold: a threshold in a stretched pattern gives upright white bars. Threads that all have one width look like a comb: three widths.
+- The land stays 30 cm under water behind every sill over which one pool runs into the next (`pads()` of `steps.js`): its bank looked out between the veils in dark points.
+- At 18:12 the last red sun strikes single trunks at Erawan's third level while the rock lies in shade: they look orange. The colour is that of the light, no bark is wrong.
+
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
 - Files outside ours that were changed, each by a few lines: see the last report to the lead (`js/th/kit/{shade,ruins}.js`, `js/engine.js`,

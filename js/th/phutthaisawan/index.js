@@ -1,8 +1,10 @@
 // Wat Phutthaisawan. Outlines, bearing, wall and gates: the open map (OpenStreetMap through Overture). The white prang in its cloister of gilded images, the
 // ruined vihara before it and the lying image in the south: Wikipedia and travellers' descriptions. Heights are worked out from the widths on the map.
+import { flags } from '../ayutthaya/ways.js';
 import { square } from '../kit/outline.js';
 import { tuft } from '../ayutthaya/towers.js';
 import { verge } from '../ayutthaya/grounds.js';
+import { country, guests } from '../andaman-life.js';
 import { asleep, parked, sellers, shoes, waiting } from '../ayutthaya/fore.js';
 import { altar, cloister, frame, hall, sala, wall } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
@@ -16,7 +18,9 @@ const WHITE = { low: [1, 0.03, 0.12, 'wash'], mid: [1, 0.02, 0.08, 'wash'], high
 const LIGHTS = [[-13.5, COURT, 15.5, -40, 0.62, 24, 54], [13.5, COURT, 15.5, 40, 0.34, 24, 54], [-13.5, COURT, -18, -140, 0.5, 24, 54], [13.5, COURT, -18, 140, 0.5, 24, 54], [-15.6, COURT, 13.6, 0, 0.6, 12, 40], [15.6, COURT, 13.6, 0, 0.6, 12, 40], [41, 0, 2.3, 90, 0.8, 10, 42], [41, 0, 42, 90, 0.8, 10, 42], [-9.4, 0, 52, -90, 0.8, 10, 34], [13, 0, 52, 90, 0.8, 10, 34]]; // prettier-ignore
 // from the pier through the gate of the river, round the cloister to its doors in the east and the west
 const WALKS = [[[43.6, -18.8], [31.6, -18.8], [31.6, 31.4], [11.8, 31.4], [11.8, 26]], [[31.6, -18.8], [31.6, -32.2], [14, -32.2], [14, -26]], [[14, -32.2], [-3.7, -32.2], [-3.7, -41]], [[14, -32.2], [12.7, -84]], [[31.6, 31.4], [22, 52], [22, 96], [2.7, 96], [2.7, 106]], [[-9, 31.4], [-20, 31.4], [-20, 49.5]], [[-20, 49.5], [-20, 96], [2.7, 96]]]; // prettier-ignore
-const LANDING = [[63.6, 13.6], [59.4, 12.6], [57, 7], [55.4, -18.8], [43.6, -18.8]]; // prettier-ignore
+const LANDING = [[63.6, 13.6], [59.4, 12.6], [57, 7], [55.8, -14.6], [54.6, -17.4], [51.8, -18.8], [43.6, -18.8]]; // prettier-ignore
+const WEST = [[12.7, -82.9], [11.6, -93], [10.6, -108], [10.2, -122]];
+const EAST = [[2.7, 105.2], [2.3, 114], [3.4, 127], [4.6, 145]];
 /** a mondop: a white cube with a door, on it roofs in steps and a spire */
 function mondop(g, w, h) {
   const b = h * 0.4, ink = () => g.ink('wash', undefined, { age: 0.4, glow: 0.42 }); // prettier-ignore
@@ -71,9 +75,12 @@ export function build(P) {
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-41, -81], [39.8, -83.4], [42.6, -18], [48, 105], [-40, 104.8]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.3, age: 0.4 }, lift: 0.03, cell: 14 }); // prettier-ignore
     for (const l of WALKS) P.path(g, l, 2.2, { mat: 'bricks', colour: 0xa2664a, ink: { age: 0.7 }, lift: 0.07, step: 10 });
-    P.path(g, LANDING, 2.6, { mat: 'slabs', colour: 0xb8b0a2, ink: { age: 0.6 }, lift: 0.1, step: 4, smooth: 3 });
     P.paving(g, [[-14, -78], [6.6, -78], [6.6, -41], [-14, -41]], { mat: 'slabs', colour: 0xb4aa98, ink: { age: 0.6 }, lift: 0.05, cell: 10 }); // prettier-ignore
   });
+  // from the pier, and from the lanes behind, where no wall leads one
+  flags(P, 'landing', [LANDING], 2.6, { seed: 6, lift: 0.1, curve: true });
+  flags(P, 'west way', [WEST], 2.2, { seed: 8, lift: 0.07, curve: true });
+  flags(P, 'east way', [EAST], 2.2, { seed: 9, lift: 0.07, curve: true });
   P.part('wall', { near: 160 }, (g) => {
     const o = { h: 1.9, t: 0.5, coping: 'round', posts: 6, ink: { age: 0.75 } };
     precinct(P, g, [[43.3, -17], [48.9, 106], [4.6, 105.7]], o); // prettier-ignore
@@ -199,8 +206,8 @@ export function build(P) {
     P.part(`${name} altar`, { near: 26, close: 4 }, (g) => g.at(x, 0.6, z - l / 2 + 0.7 + w * 0.17, 0, 1, (g) => altar(g, w * 0.42, Math.min(1.98, w * 0.34))));
   } // prettier-ignore
   // ---- trees, lamps, people ----
-  for (const [k, x, z, h] of [['frangipani', 26, 60, 5], ['frangipani', 26, 72, 5.6], ['frangipani', -19, 38, 5], ['frangipani', 20, -44, 5.4], ['frangipani', 20, -56, 5], ['frangipani', -36, 24, 5.5], ['bodhi', -30, 98, 15], ['bodhi', 32, 98, 13], ['mango', -36, 4, 9], ['mango', -36, -22, 10], ['rain', -34, -36, 13], ['tamarind', 36, -56, 11], ['mango', 35, -72, 9], ['frangipani', 38.6, -32, 5], ['coconut', 56, 20, 11], ['coconut', 52, -28, 12], ['coconut', 60, 21, 10]]) P.tree(k, x, z, h); // prettier-ignore
-  const posts = [[57.6, 4], [54.4, -14], [46, -16.6], [33.4, -14], [33.4, 28], [16, -34], [14.6, -58], [23.8, 56], [23.8, 78], [-21.8, 44], [-21.8, 72]]; // prettier-ignore
+  for (const [k, x, z, h] of [['frangipani', -1.2, 114.5, 5], ['frangipani', 7, 119.5, 5.4], ['frangipani', 26, 60, 5], ['frangipani', 26, 72, 5.6], ['frangipani', -19, 38, 5], ['frangipani', 20, -44, 5.4], ['frangipani', 20, -56, 5], ['frangipani', -36, 24, 5.5], ['bodhi', -30, 98, 15], ['bodhi', 32, 98, 13], ['mango', -36, 4, 9], ['mango', -36, -22, 10], ['rain', -34, -36, 13], ['tamarind', 36, -56, 11], ['mango', 35, -72, 9], ['frangipani', 38.6, -32, 5], ['coconut', 56, 20, 11], ['coconut', 52, -28, 12], ['coconut', 60, 21, 10]]) P.tree(k, x, z, h); // prettier-ignore
+  const posts = [[57.6, 4], [53, -12.6], [46, -16.6], [33.4, -14], [33.4, 28], [16, -34], [14.6, -58], [23.8, 56], [23.8, 78], [-21.8, 44], [-21.8, 72], [10.1, -86.2], [13.4, -103], [4.8, 109]]; // prettier-ignore
   P.copies('lamp post', { near: 60, far: 400 }, (g) => lampPost(g, 3), posts.map(([x, z]) => [x, P.ground(x, z), z])); // prettier-ignore
   for (const [x, z] of posts) P.lamp(x, P.ground(x, z) + 3, z, 0.55);
   P.part('benches', { near: 80, close: 10 }, (g) => {
@@ -208,12 +215,23 @@ export function build(P) {
   });
   P.copies('floodlights', { near: 40, far: 90, solid: true }, floodlight, housings(LIGHTS));
   // ---- before the gate towards the river ----
-  sellers(P, [[46.4, -12.6, 90, 'flowers'], [46.2, -23.6, 90, 'incense'], [46.2, -27, 90, 'drinks']]);
+  sellers(P, [[46.4, -12.6, 90, 'flowers'], [46.2, -23.6, 90, 'incense'], [46.2, -27, 90, 'drinks']], { to: [[48.6, -30], [48.6, -40], [47.4, -56], [45.6, -84]] });
   parked(P, [46.6, -31], 180, 7, 9);
   waiting(P, [[51.4, -31.5, 80, 0xb8322a], [51.2, -35, 86, 0x2f5fae]]);
-  asleep(P, [[48.4, -9.4, 70], [36.4, -30, 160]]);
-  P.copies('verge', { near: 22, far: 34, cast: false }, tuft, verge([[LANDING, 2.8]], undefined, 0.35).map(([x, y, z, ...r]) => [x, P.ground(x, z) + y, z, ...r])); // prettier-ignore
-  P.crowd(49.4, -21, 4, 1.5, { hours: [7, 19.4] });
+  // ---- before the gate in the west, towards the lanes ----
+  sellers(P, [[17.4, -86.8, 180, 'flowers'], [20.9, -86.8, 180, 'incense'], [7.8, -86.8, 180, 'drinks']], { name: 'west gate', to: [[12.4, -90.6], [11.2, -98], [10.6, -108], [10.2, -121]] });
+  parked(P, [6.2, -98.6], 0, 6, 12, 'west motorbikes');
+  waiting(P, [[7.4, -103.4, 6, 0xe0a020]], { name: 'west tuk-tuk' });
+  P.crowd(14.6, -90.4, 3, 1.1, { hours: [7, 19.2] });
+  P.walk([[10.4, -121], [11.2, -96], [12.7, -84], [13, -72], [14, -34]], { width: 1.4, perMetre: 0.07, hours: [6.2, 20] });
+  asleep(P, [[48.4, -9.4, 70], [36.4, -30, 160], [20.4, -92.4, 30]]);
+  // ---- before the gate in the east: shade, a bench, someone who sweeps up the blossoms ----
+  P.part('east bench', { near: 60, close: 9 }, (g) => g.at(5.6, P.ground(5.6, 116.4), 116.4, -90, 1, (g) => bench(g)));
+  parked(P, [-3.4, 109.2], 90, 4, 21, 'east motorbikes');
+  P.here((P) => guests(P, [0.2, 113], [6.2, 9.5], (folk, say) => say({ ...country(P, 0.2, P.ground(0.2, 113) + 0.05, 113, 60), id: `${P.id} sweeper`, act: 'sweep' })));
+  P.walk([[4.6, 143], [3.4, 127], [2.3, 114], [2.7, 104], [2.9, 92]], { width: 1.4, perMetre: 0.05, hours: [6, 19.5] });
+  P.copies('verge', { near: 22, far: 34, cast: false }, tuft, verge([[LANDING, 2.8], [WEST, 2.4], [EAST, 2.4]], undefined, 0.35).map(([x, y, z, ...r]) => [x, P.ground(x, z) + y, z, ...r])); // prettier-ignore
+  P.crowd(49.4, -21, 4, 1.5, { hours: [7, 19.1] });
   shoes(P, [[2.4, COURT + 0.05, 14.7, 0, 6], [-4.2, COURT + 0.05, 14.7, 0, 5]]);
   P.crowd(12.4, 21, 4, 2.4, { y: COURT });
   P.crowd(0, 15, 5, 3, { y: COURT, turn: 180 });

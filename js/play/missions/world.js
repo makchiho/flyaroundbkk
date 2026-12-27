@@ -114,6 +114,7 @@ export const W = {
   pose,
   scene,
   spoken,
+  wet: (e, n) => solid.wet(...toScene(e, n)),
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,
@@ -401,9 +402,16 @@ function company(id, on) {
 }
 function walkers(dt) {
   let k = 0;
-  for (const a of actors.values()) {
+  for (const [id, a] of actors) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
+    // an animal's head is higher when it sits and near the ground when it sleeps or grazes: the camera has to know
+    const b = a.api?.beast?.()?.beast,
+      r = b?.here && b.body?.rig;
+    if (r?.no?.head !== undefined) {
+      const y = (r.X[r.no.head * 3 + 1] + 0.04) * b.scale;
+      if (y > 0.05 && y < 3) a.eyes = abs(y - (a.eyes ?? 9)) > 0.4 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
+    }
     // whoever plays a part does not hold a hand over their head when it rains
     const p = a.api?.person;
     if (p) p.dry = true;
@@ -413,6 +421,12 @@ function walkers(dt) {
         y = p.body.toScene([p.body.p[i], p.body.p[i + 1], p.body.p[i + 2]])[1] + 0.07 * (p.body.k || 1) - p.y;
       if (y > 0.3 && y < 2) a.eyes = abs(y - (a.eyes ?? 9)) > 0.25 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
     }
+    if (p && a.turns !== undefined) {
+      const left = turn(a.turns - p.yaw),
+        by = max(-2.6 * dt, min(2.6 * dt, left));
+      a.yaw = p.yaw = p.home = p.yaw + by;
+      if (abs(left) < 0.03) a.turns = undefined;
+    }
     // the ground was still coarse when they came: up or down with it when the fine one is there
     if (p?.place && !a.with && a.y === null && (a.tread = (a.tread ?? 0) - dt) < 0) {
       a.tread = 0.4;
@@ -421,13 +435,35 @@ function walkers(dt) {
     }
     if (!a.with || !a.api) continue;
     k++;
-    const inside = play.mode !== 'foot';
+    const inside = play.mode !== 'foot',
+      seats = play.ride?.matrix && play.ride.seats?.length;
     if (inside !== !!a.inside) {
       a.inside = inside;
       const [e, n] = side(me.yaw, 1.4, -0.6);
-      if (inside)
-        a.api.move(a.E, a.N, -500, 0); // sits with the player, whom one sees from behind
-      else ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
+      if (!inside) {
+        if (p) Object.assign(p, { inside: null, ridden: false, seat: 0 });
+        ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
+        a.api.act?.('stand');
+      } else if (!(p && seats > k)) a.api.move(a.E, a.N, -500, 0); // no seat for them to be seen on: a flying tuk-tuk, a bicycle, a cat
+    }
+    // their company sends away whoever is far from where it was put, and lets them come when one is near; said without move(), at which they blink
+    const q = inside && seats > k && folk?.company?.puts.get('story/' + id);
+    if (q) ((q.E = a.E = me.E), (q.N = a.N = me.N));
+    // the seat behind the driver, or beside; js/th/folk keeps them on it
+    if (inside && p && seats > k && p.inside?.seat !== k) {
+      Object.assign(p, {
+        inside: { seat: k },
+        ridden: true,
+        seat: 0.36,
+        act: null,
+        base: null,
+        off: [0, 0],
+        offV: [0, 0],
+        fresh: true,
+      });
+    } else if (inside && p?.inside && !(seats > k)) {
+      Object.assign(p, { inside: null, ridden: false, seat: 0 });
+      a.api.move(a.E, a.N, -500, 0);
     }
     if (inside) continue;
     const [e, n] = side(me.yaw, k % 2 ? 1.2 : -1.2, -1 - 0.7 * k),
@@ -572,7 +608,7 @@ function whereCar(name) {
   const c = cars.get(name) ?? [...cars.values()].reverse().find((c) => c.ride === name);
   if (!c) return null;
   if (c.stand) [c.E, c.N] = toCountry(c.stand.x, c.stand.z);
-  return { E: c.E, N: c.N, h: 0 };
+  return { E: c.E, N: c.N, h: 0, yaw: c.stand ? PI / 2 - c.stand.a : (c.yaw ?? 0) };
 }
 // they are put there once the ground is
 function park() {
@@ -691,7 +727,10 @@ function onNose(id, g) {
   things.wear(id, { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, R: r.R, o: h * 9, size: 0.72 * b.scale, hold: [0, 0.029, 0.03], twist: 20 }); // prettier-ignore
 }
 // what is known by its colour
-const PAINT = { blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 } };
+const PAINT = {
+  blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
+};
 // whoever steers sits in it, unless they are standing somewhere else in the story just now
 function helm(m, key) {
   const C = cast(m.who),
@@ -940,6 +979,13 @@ function spoken(line, how, n) {
       q.see(x, t.y + t.tall * 0.92, z, 9);
     };
   look(who, to);
+  // spoken to somebody by name who stands behind them: then the whole body turns, not only the head
+  const me_ = actors.get(who),
+    t = o.look && how === 'scene' && me_ && !me_.sits && !me_.with && eyeOf.who(o.look);
+  if (t && p) {
+    const yaw = atan2(t.E - me_.E, t.N - me_.N);
+    if (abs(turn(yaw - p.yaw)) > 1.2) me_.turns = yaw - Math.sign(turn(yaw - p.yaw)) * 0.4;
+  }
   if (how === 'scene') for (const id of W.stage?.cast ?? []) if (id !== who) look(id, who);
   heard = who;
   W.said?.(line, how);
@@ -1218,10 +1264,11 @@ export function ease(run, dt) {
     play.enter('fly', {});
 }
 /** The people of the story go about their day when no mission is on: whoever has been met can be met again, at the same place and hour in
- *  every player's town. ids: whom one knows; once a second is enough */
-export function life(ids, hour) {
-  for (const id of ids) {
-    const w = whereabouts(id, hour),
+ *  every player's town. ids: whom one knows; once a second is enough. waits: { who: place } of those who have a story to begin: they stand
+ *  at its beginning, whatever the hour, and wave */
+export function life(ids, hour, waits = {}) {
+  for (const id of new Set([...Object.keys(waits), ...ids])) {
+    const w = waits[id] ? { place: waits[id], doing: 'beckon' } : whereabouts(id, hour),
       p = w && P[w.place] ? W.at(w.place) : null,
       far = p ? hypot(p.E - me.E, p.N - me.N) : 1e9,
       was = actors.get(id);

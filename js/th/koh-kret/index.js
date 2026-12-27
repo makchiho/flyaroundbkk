@@ -34,7 +34,7 @@ export function build(P) {
       g.at(0, 0.75, 0, k * 90, 1, (g) => {
         for (let i = 0; i < 6; i++) {
           if (k === 0 && (i === 2 || i === 3)) continue;
-          g.box(-3.65 + i * 1.46, 0, 4.42, i === 5 ? 0.01 : 1.46, 0.42, 0.14);
+          i !== 5 && g.box(-3.65 + i * 1.46, 0, 4.42, 1.46, 0.42, 0.14);
         }
         for (let i = 0; i < 7; i++) g.box(-4.38 + i * 1.46, 0, 4.42, 0.24, 0.62, 0.24).push().move(...[-4.38 + i * 1.46, 0, 4.42]).round([[0.1, 0.62], [0.14, 0.7], [0.1, 0.8], [0, 0.94]], 8).pop(); // prettier-ignore
       });
@@ -168,7 +168,8 @@ export function build(P) {
       g.sheet((u, v) => { const a = u * 2 * PI, k = sin((v * PI) / 2), r = cos((v * PI) / 2) ** 0.72; return [-W * r * sin(a), H * k - 0.05, L * r * cos(a)]; }, 28, 10); // prettier-ignore
       g.box(0, 0, 3.5, 1.9, 1.75, 0.9).box(0, 1.75, 3.5, 1.5, 0.22, 0.8);
       g.ink('plain', 0x0e0a08).at(0, 0.12, 3.955, 0, 1, (g) => g.plate([[-0.5, 0], [0.5, 0], [0.5, 0.7], [0.32, 1.05], [0, 1.2], [-0.32, 1.05], [-0.5, 0.7]].reverse(), 0, 0.01)); // prettier-ignore
-      g.ink('lamp', 0xff7a28, { p: 1 }).ball(0, 0.32, 3.97, 0.34, 0.13, 0.03, 12);
+      for (const [x, y, r, c] of [[-0.2, 0.27, 0.09, 0xff6a1c], [0.02, 0.24, 0.13, 0xff8a30], [0.23, 0.28, 0.07, 0xffa84a], [0.08, 0.38, 0.05, 0xff5a14]]) g.ink('lamp', c, { p: 1 }).ball(x, y, 3.97, r, r * 0.6, 0.05, 8); // prettier-ignore
+      for (const [x, t] of [[-0.12, 12], [0.14, -16]]) g.ink('bark', 0x1c1512).push().move(x, 0.16, 4).roll(t).box(0, 0, 0, 0.62, 0.09, 0.1).pop(); // prettier-ignore
       // the chimney at its tail
       g.ink('brick', 0x8a4a34, { p: 0.1, q: 0.4, age: 0.75 })
         .box(0, 0, -4, 1.1, 5.4, 1.1, { top: 0.76 })

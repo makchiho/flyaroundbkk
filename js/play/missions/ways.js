@@ -27,6 +27,8 @@ export default {
   'river-sathon-s>river-krungthep': [-2295, -3536, -3400, -4300],
   'river-sathon>river-sathon-s': [-2054, -2786, -2295, -3536],
   'river-talatnoi>river-rivercity': [-2202, -1178, -2016, -1637],
+  // through the village, not over the main road
+  'tharae-church>tharae-lake': [386030, 395143, 386009, 395058, 386004, 395059, 385974, 394917, 385959, 394838, 385802, 394794, 385613, 394721, 385443, 394726, 385430, 394721, 385368, 394643, 385359, 394636, 385349, 394633, 385328, 394634, 384940, 394747],
   'saiburi-mouth>saiburi-sea-1': [126300, -776550, 126650, -776050],
   'saiburi-mouth>saiburi-water': [126300, -776550, 126273, -776895, 125569, -777186, 125451, -777284],
   'saiburi-sea-1>saiburi-sea-2': [126650, -776050, 126950, -776500],

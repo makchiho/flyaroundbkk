@@ -83,7 +83,7 @@ for (const p of here) {
     check(play.offer?.id !== 'bed', name, 'nobody sleeps at dawn');
     // with friends the hour is everybody's
     const was = play.online;
-    play.online = { room: { code: 'TEST' }, on: true };
+    play.online = { room: { code: 'TEST' }, on: true, taken: () => false };
     E.setHour(21);
     await go(0.5);
     if (check(play.offer?.id === 'bed' && /while/.test(play.offer.en), name, 'a nap with friends', play.offer?.en)) {

@@ -130,19 +130,36 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
   gates under rails. Old Bangkok tiles count from the middle of a cell. Open: 14 short bridges have none; for a moment after a jump of the camera the far
   model (js/static.js, which knows no streets) shows its own row beside the near one, until all cells of the 5 km file are there; no kerbed island yet where a wide road has no median.
+- The town's lamplight on cars, and the lit road and shops they mirror, are times `uHere.x` (0 out in the country, 1 in the city), as in
+  js/shade/common.js: before, every car glowed on a dark road. docs/thailand/shots/drive-darkroad.jpg: left as it is, right with the factor at 1.
+- Chai Khong Road in Chiang Khan has 10 ways in: at the east the line in closed.js ended 45 m short of the junction, so there was no barrier and a
+  car stood inside. A line has to run from junction to junction. `ends` in mouths.js: a first piece that goes on by hand is closed like the lanes.
+- Houses kept as outlines (`T.pn`) were never looked at by js/aside.js: 248 in Bangkok and 28 in the ten largest towns reached into a main street,
+  up to right across. Now `outlines()` there: moved, cut straight along the kerb (133), or hung over the street with legs (`T.hang`, 8 elevated
+  stations, docs/thailand/shots/drive-stations.jpg). Lost 0.01 % of the ground they cover. `node tools/dev/drive/across.mjs [all] [see]` counts what
+  is left in the country: 1 in 84 squares of ten towns, 2 in 220 squares all over.
 - Driven once from Siam to Ayutthaya by road (75 km, autopilot along the planner's route, planned anew every 40 s). What stood in the way and is
   repaired: a block of flats across Phahon Yothin at Rangsit, because js/aside.js knew only the streets of its own square (js/next/aside.js now lists
-  the 77 pieces of streets next door that 49 houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
-  country's squares have no such list yet); railings of canal bridges across side roads, and a guard rail across the Asian Highway
+  the pieces of streets next door that houses of Bangkok reach into; written by tools/next-aside.mjs, run it when data/t*.png changes; the
+  country's squares ask their neighbours in js/worker.js instead, which are there anyway); railings of canal bridges across side roads, and a guard rail across the Asian Highway
   (`meets()` in js/th/roadside/along.js); the shadow of the driver on the road, through the roof of the car (`uShut` in js/play/hero/draw.js).
-- tools/test/standing-player.mjs has no fixed dice: a long bus round a corner brushes the player by up to 0.1 m about once in 2,000 passes, before and
-  after the looking about in halves alike. The test allows three of them, none deeper than 0.15 m.
+- tools/test/standing-player.mjs has no fixed dice: a long bus brushed the player about once in 2,000 passes. Not at a corner, as we thought: it pulled
+  out round the player and its tail cut in. Now it stops further back and swings wider (`see`, `around` in js/traffic/sim.js): 0 in 27,708 passes. The
+  test allows one, none deeper than 0.15 m.
+- Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
+  boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
+  `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
+  109 of 163 gates and 457 kilometre plates stand; the others lie beside our roads or have no room (28 gates: a street or a house, 12: the way up starts
+  too steep). Judged by rule, not by a survey: kilometres count from where a name begins on the map, not as on the real plates; a wall stands where twelve
+  houses are near; every way up has a gate, although some real ones may cost nothing (not checked); the real big toll plazas across
+  all lanes are missing. A line belongs to one cell and runs on into the next, hence `taken` and the look at the cells round about.
+  The arm is two models: copies of the roadside pile can slope or lean but not turn, and a leaning one that lies flat is as thin as paper.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
   the columns. docs/thailand/shots/drive-rama1.jpg.
 - Open, not in files of `drive`: 14 of the 22 stairs of the walkway in data/hero-ground.json (`stair`) end up to 4.5 m inside the carriageway; the
-  platform of the halt Ratchaprarop lies across its level crossing (71 stations in the country alike, told to `transit`).
+  platform of the halt Ratchaprarop lay across its level crossing (repaired by `transit`, driven over again: open).
 - A column within half a metre of the asphalt gets a kerbed island round its foot: part 3 of js/piers.js, only in the picture (js/worker.js, painted in
   js/shade/road.js), not in the solid shapes. docs/thailand/shots/drive-islands.jpg.
 - The sixteen cells of a square arrive one by one, the far model of it goes with the last. Until then a cell is `early` (js/engine.js) and its
@@ -193,6 +210,8 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 
 And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
+
+js/th/roadside/catalog.js, models/index.js (seven kinds along the expressways), js/main.js (hands the lights to `express.lit`).
 
 js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 
