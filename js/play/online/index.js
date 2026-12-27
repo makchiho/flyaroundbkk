@@ -133,8 +133,54 @@ const ASKS = {
   photo: () => ['Photo together, in five seconds?', 'ถ่ายรูปด้วยกันไหม อีกห้าวินาที'],
   goal: (d) => [`Come along? It is ${d[0]} from here.`, `ไปด้วยกันไหม อีก ${d[1]}`],
   race: (d) => [`A race? The finish is ${d[0]} away.`, `แข่งกันไหม เส้นชัยอีก ${d[1]}`],
+  evening: (d, m, x) => EVENINGS[x].ask,
   taxi: (d, m) => [`Can you take me there? ${d[0]}, ฿${fare(m)}.`, `ไปส่งหน่อยได้ไหม ${d[1]} ให้ ${fare(m)} บาท`],
 };
+// the evening of a festival, for the friends of my room: whoever says yes is taken there, whoever does not keeps their own ordinary evening
+const EVENINGS = [
+  { id: 'ping', ask: ['Yi Peng tonight? We go to the lanterns together.', 'คืนนี้ไปยี่เป็งกันไหม ไปดูโคมด้วยกัน'] },
+  { id: 'sa-si', ask: ['Loy Krathong tonight? We go there together.', 'คืนนี้ไปลอยกระทงกันไหม ไปด้วยกันนะ'] },
+];
+let tonight = null; // { x: which, mine: begun by me, due: there is a friend who has not heard of it }
+function evening(now, own) {
+  const x = EVENINGS.findIndex((e) => e.id === now?.id),
+    g = games.evening();
+  if (x < 0) {
+    tonight = null;
+    return g && games.leave(g); // the others stay as long as they like
+  }
+  if (g && (own || g.x !== x)) games.leave(g);
+  tonight = { x, mine: !!own, due: !!own };
+}
+function evenings(now) {
+  if (
+    tonight?.mine &&
+    tonight.due &&
+    room &&
+    net.state === 'on' &&
+    net.evenings &&
+    now > asked + 10500 &&
+    [...net.others.values()].some((o) => o.friend && o.look)
+  ) {
+    tonight.due = false;
+    asked = now;
+    const g = games.evening();
+    if (g?.by === 'me') games.again(g);
+    else games.offer('evening', { E: me.E, N: me.N, x: tonight.x }, me);
+  }
+  // what could not be asked at once, for a story or the map, is asked afterwards
+  if (!question) for (const g of games.games.values()) if (g.game === 'evening' && g.by !== 'me' && g.state === 'offer' && !g.inn && !games.knew.has(games.key(g.by, g.id))) told('offer', g); // prettier-ignore
+}
+async function goAlong(g) {
+  if (!games.join(g)) return;
+  if (net.riding) net.off();
+  try {
+    await (await import('../../th/lanna/evening.js')).go(EVENINGS[g.x].id, { with: true });
+  } catch (e) {
+    console.error('evening', e);
+    games.leave(g);
+  }
+}
 // no, or no answer: this one may ask again in some minutes, and after the next no much later. Nobody is pestered
 function refuse() {
   const o = question?.by,
@@ -183,10 +229,14 @@ function told(what, g, who, place) {
       m = Math.hypot(g.E - me.E, g.N - me.N);
     if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || clock.now() < (o.hush ?? 0))
       return;
+    if (g.game === 'evening') {
+      games.knew.add(games.key(o, g.id)); // once, whatever the answer
+      if (tonight?.x === g.x) return; // I am there already
+    }
     if (g.game === 'taxi' && !fits(o)) return; // a stranger on my seat only if I have chosen so
     if (g.game === 'taxi' && !(onSome() && others.seatsOf(play.ride?.id).length > 1)) return;
-    const w = ASKS[g.game](km(m), Math.hypot(g.E - g.from.E, g.N - g.from.N));
-    question = { game: g, by: o, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), games.join(g)) : refuse()) }; // prettier-ignore
+    const w = ASKS[g.game](km(m), Math.hypot(g.E - g.from.E, g.N - g.from.N), g.x);
+    question = { game: g, by: o, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), g.game === 'evening' ? goAlong(g) : games.join(g)) : refuse()) }; // prettier-ignore
   } else if (what === 'joined' && who !== 'me' && name) {
     hint(`${name.en} joins you`, `${name.th} มาด้วย`);
     if (g.game === 'race' && g.by === 'me' && g.state === 'offer') g.soon = clock.now() + 9000; // a moment for others to say yes
@@ -214,7 +264,7 @@ function told(what, g, who, place) {
       else if (g.by === 'me') hint('Here we are!', 'ถึงแล้ว!');
     }
     if (g.game === 'taxi' && who === 'taken' && g.driver !== 'me') hint('Somebody else was faster', 'มีคนรับไปแล้ว');
-    if (g.inn && who === 'gone') hint('The others have left', 'คนอื่นออกไปแล้ว');
+    if (g.inn && who === 'gone' && g.game !== 'evening') hint('The others have left', 'คนอื่นออกไปแล้ว');
   }
   play.tell('together', what, g, who);
 }
@@ -443,6 +493,7 @@ function now_and_then(dt) {
   dress();
   if (question && now > question.till) refuse();
   if (visiting && now > visiting.till) ((visiting = null), hint('No answer', 'ไม่มีคำตอบ'));
+  evenings(now);
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));
   // somebody who leads: the way there is asked for again when it has got far enough
@@ -541,6 +592,7 @@ export async function init(c) {
   net = new Net({ url, clock, secret, device, hidden: marks(), look: look() });
   games = new Together({ net, clock, tell: told, fits });
   play.online = online;
+  play.on('evening', evening);
   others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
   ride.init({ net, step: people });
   room = read(tab, 'flyaround.room');
@@ -563,6 +615,7 @@ export async function init(c) {
   net.on('visit', visits);
   net.on('join', (o) => {
     if (no.has(o.tag)) return void net.block(o);
+    if (o.friend && tonight?.mine) tonight.due = true;
     if (o.friend) hint(`${nameOfOther(o).en} is here`, `${nameOfOther(o).th} มาแล้ว`);
   });
   net.on('say', (o, n) => {
