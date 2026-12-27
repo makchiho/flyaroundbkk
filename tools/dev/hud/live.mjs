@@ -42,6 +42,12 @@ if (process.env.NET)
     // prettier-ignore
     x.on(e, (r) => /th\/(land|net|map|areas)|water\.png/.test(f(r).url()) && console.log(sec(), e, r.url().split('/').slice(-3).join('/')));
 let told = 0;
+// what the page saves lies beside the pictures
+p.on('download', async (d) => {
+  const to = `${S}/shots/${out}-${d.suggestedFilename()}`;
+  await d.saveAs(to);
+  console.log(sec(), 'saved', to);
+});
 p.on('pageerror', (e) => console.log(sec(), 'PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
 p.on(
   'console',
