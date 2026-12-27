@@ -268,13 +268,15 @@ function step(dt) {
     p.stir.step(dt, t, how);
   }
   // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
-  const shoulder = me.on === 'foot' && !view.eyes;
+  const shoulder = me.on === 'foot' && !view.eyes,
+    // so near the lens one fills a quarter of the picture; as in js/traffic/gait.js
+    lens = min(2.1, max(1.2, Math.hypot(me.x - eye.x, me.z - eye.z) * 0.7));
   for (const p of list) {
     const gone =
       shoulder &&
       !p.with &&
       p.far < 6 &&
-      (Math.hypot(p.x - eye.x, p.z - eye.z) < 1.2 ||
+      (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }

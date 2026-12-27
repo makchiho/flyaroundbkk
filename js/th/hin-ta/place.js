@@ -17,10 +17,14 @@ export const place = {
   local: 'หินตา เกาะสมุย',
   lon: 100.03969,
   lat: 9.45201,
-  arrive: { of: 'hin-ta', x: -2.5, z: -0.5, yaw: 152 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'hin-ta', x: 0.8, z: 4.4, yaw: 170 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1500,
   pads: [
+    // no puddles of the map's sea on the sand. Dry land gets its height of the survey back, so each has one of its own
+    { x: 19, z: -17, r: 7, y: 1.4, soft: 6, dry: true },
+    { x: 18, z: -58, r: 7, y: 1, soft: 6, dry: true },
+    { poly: beside(LANE.slice(1), 3), y: 4.4, soft: 16, cap: true }, // the hill of the survey gives way to the lane
     { poly: FLOOR, y: 3, soft: 9 },
     { poly: [[-16, -30], [-4, -30], [2, -18], [-16, -16]], y: 4.4, soft: 6 },
   ],

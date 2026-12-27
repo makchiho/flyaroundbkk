@@ -31,7 +31,7 @@ import { CLOTH, PAINT, BLOOM } from './colours.js';
 import { Ground } from './ground.js';
 import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
-import { highway, street } from './life.js';
+import { cooks, highway, morning, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
@@ -182,7 +182,7 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) street(C, l);
+    if (l.lit) (cooks(C, l), street(C, l), l.c < 6 && morning(C, l));
     else highway(C, l);
   }
   corners(C);
@@ -388,7 +388,8 @@ function temples(C) {
       for (const side of [1, -1]) {
         if (s + q < 2 || s + q > l.len - 2) continue;
         const [x, y, a] = l.beside(s + q, side, l.half + 1);
-        if (g.claim(x, y, 0.3)) put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
+        if (!g.claim(x, y, 0.3)) continue; // no string where no pole may stand: it would hang before the image of a temple made by hand
+        put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
         if (fair && s + q + 6 < l.len) put('pennants', ...l.at(s + q + 3, side * (l.half + 1)).slice(0, 2), a, { up: 3.5 });
       }
     if (fair && l.half < 3.4 && s - 50 > 5) {

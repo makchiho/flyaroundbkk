@@ -290,7 +290,7 @@ export function build(P) {
   });
   P.part('walls and gates', { near: 200, close: 0 }, (g) => {
     for (const w of WALLS)
-      precinct(P, g, w, { h: 1.35, t: 0.32, coping: 'flat', posts: 3.6, cap: 'bud', colour: 0xf4f1e8, ink: { age: 0.25 } });
+      precinct(P, g, w, { h: 1.35, t: 0.32, coping: 'flat', posts: 3.6, cap: 'bud', colour: 0xf4f1e8, ink: { age: 0.25, glow: 0.35 } }); // it has its own small lamps
     g.at(-26, 0, 5.4, 176, 1, (g) => gate(g, 2.6));
     g.at(24.7, 0, 0.9, 175, 1, (g) => gate(g, 3.8));
     g.at(-40.2, 0, 28.5, -82, 1, (g) => gate(g, 3.8));
@@ -374,7 +374,7 @@ export function build(P) {
     g.ink('iron', 0x3a3026, { age: 0.2 }).box(0, 0, 0, 0.16, 0.05, 0.16).box(0, 0.05, 0, 0.05, 0.14, 0.05).box(0, 0.44, 0, 0.26, 0.04, 0.26, { under: true });
     g.ink('lamp', 0xffc878, { glow: 1 }).box(0, 0.19, 0, 0.18, 0.25, 0.18);
   }, along.map(([x, z]) => [x, P.ground(x, z) + 1.4, z])); // prettier-ignore
-  for (const [x, z] of along) P.lamp(x, P.ground(x, z) + 1.75, z - 0.5, 0.3, 0xffb868, { r: 7 });
+  for (const [x, z] of along) P.lamp(x, P.ground(x, z) + 1.75, z - 0.5, 0.05, 0xffb868, { r: 3.4 }); // a pool each, with dusk between them
   // evening on the bank: those who sit on the top step with their feet to the water, and those who stand and look
   const bank = (x) => 0.3 - (x + 45.2) * 0.1057;
   P.seat([-33, -31.8, -17, -8.4, -7.2, -6, 6.5, 14, 15.1, 31].map((x) => [x, 0.12, bank(x) + 0.15, 186]));
