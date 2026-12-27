@@ -96,6 +96,18 @@ for (const name of only ? [] : names.length ? names : all) {
     await new Promise((r) => setTimeout(r));
   }
   assert.ok(P.idle, name + ' never came to rest');
+  // the page left out what the worker did not call live: a whole build() here must find no more than that
+  {
+    const { finish } = await import(root + 'js/th/kit/paper.js'),
+      Q = P.page(),
+      was = P.live;
+    Object.assign(P, { live: 0, ticks: [], look: { ...P.look, skin() {} } });
+    P.moves = () => ({});
+    await finish(build(Q));
+    if (P.told.live !== Infinity)
+      assert.equal(P.live, P.told.live, name + ': build() finds other live things in the page than in the worker');
+    P.live = was;
+  }
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
   const { far, near, close, parts } = P.tally,
