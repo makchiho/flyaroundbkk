@@ -67,6 +67,7 @@ export const W = {
     const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
     if (s.point) point(s, p);
     if (s.kind === 'roof' && !s.floor) s.y = above(s);
+    if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 25) deck(s);
     return s;
   },
   path(names, ride, f) {
@@ -139,8 +140,16 @@ function point(s, p) {
     ((s.E = E), (s.N = N));
     // indoors and on terraces the floor lies above the land, and the roof is no floor
     if (q.y > 0.5) ((s.y = o.y0 + q.y), (s.floor = true));
+    // a bridge or a step under it is only told once one is near
+    else s.deck = o.y0 + (q.y ?? 0);
   } else console.warn('mission place far from its point', s.point, E | 0, N | 0);
   s.point = null;
+}
+function deck(s) {
+  const [x, z] = toScene(s.E, s.N);
+  if (!solid.ready(x, z)) return;
+  const y = solid.ground(x, z, s.deck + 2, G).y;
+  if (y > bare(s.E, s.N) + 0.5) ((s.y = y), (s.floor = true), (s.deck = undefined));
 }
 let pin = null,
   sun = null,
@@ -649,12 +658,15 @@ export function read(dt) {
   }
   if (pin) {
     const [x, z] = toScene(pin.E, pin.N);
-    if (play.mode !== 'foot' || (pin.t += dt) > 25) pin = null;
+    // from the map one is on foot only a moment later
+    if ((pin.t += dt) > (play.mode === 'foot' ? 25 : 6)) pin = null;
+    else if (play.mode !== 'foot');
     else if (solid.ready(x, z) && (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))) {
       const { E, N, yaw } = pin,
         y = pin.y ?? ((pin.kind === 'roof' && above(pin)) || high(E, N));
       pin = null;
-      if (hypot(E - me.E, N - me.N) < 60) play.enter('foot', { x, z, y, yaw });
+      // the game itself looks for the nearest street, and to a temple on a hill that may be far
+      if (hypot(E - me.E, N - me.N) < 450) play.enter('foot', { x, z, y, yaw });
     }
   }
   if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore

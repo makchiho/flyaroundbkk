@@ -172,7 +172,7 @@ export default {
   'nangrong-market': [243127.6, 100566.2, 'road', 268],
   'rung-gate': [259926.9, 90232.4, 'road', 154],
   'rung-stairs': [259546.3, 90249.7, 'path', 263],
-  'rung-axis': [259366.2, 90228.2, 'path', 263],
+  'rung-axis': [259272.3, 90219.2, 'path', 84],
   'rung-doors': [259227.9, 90199, 'roof'],
   'yaso-yard': [385098.6, 233558.5, 'side', 42],
   'yaso-field-road': [384559, 233246, 'road', 248],

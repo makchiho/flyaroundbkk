@@ -37,6 +37,27 @@ export const OOPS = {
   speed: ['ความเร็วหลุดแล้ว', 'Lost the right speed.'],
 };
 const THE_WAY_IN = ['ทางเข้า', 'The way in'];
+/** Where a story stands before its step i: { at: a place's id, ride: a name or null, hour, sky }, for whoever takes it up again in the middle */
+export function sofar(steps, i, W) {
+  const o = { at: null, ride: null, hour: undefined, sky: undefined };
+  for (const s of steps.slice(0, i)) {
+    const sc = s.spec ?? s.scene ?? {},
+      by = arr(s.by)[0],
+      at = s.do === 'ride' ? s.at : (s.path?.at(-1) ?? s.to ?? sc.at ?? s.from ?? s.at);
+    if (s.do !== 'jump' && typeof at === 'string') o.at = at;
+    if (s.do === 'ride') o.ride = s.kind;
+    else if (s.do === 'off' || by === 'foot' || (sc.at && sc.you && W.at(sc.at).kind !== 'water')) o.ride = null;
+    else if (by) o.ride = by;
+    o.hour = s.arrive ?? s.hour ?? sc.hour ?? o.hour;
+    o.sky = s.sky ?? sc.sky ?? o.sky;
+  }
+  // out of the boat: ashore, that is where one goes next
+  if (!o.ride && o.at && W.at(o.at).kind === 'water') {
+    const next = steps.slice(i).map((s) => s.to ?? s.spec?.at ?? s.at); // prettier-ignore
+    o.at = next.find((p) => typeof p === 'string' && W.at(p).kind !== 'water') ?? o.at;
+  }
+  return o;
+}
 export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
@@ -366,6 +387,12 @@ export class Run {
     if (o.v) this.vars = { ...o.v };
     this.time = max(this.time, o.t ?? 0);
     if (o.i !== this.i) {
+      // steps were left out: the hour and the weather they brought
+      if (o.i > this.i + 1) {
+        const { hour, sky } = sofar(this.steps, o.i, this.W);
+        if (hour !== undefined) this.W.clock(hour, 0);
+        if (sky) this.W.weather(sky, 1);
+      }
       for (const w of o.a ?? []) if (!this.along.has(w)) (this.along.add(w), this.W.company(w, true));
       this.enter(o.i);
     }

@@ -1399,13 +1399,13 @@
 "yaw": 263
 },
 "rung-axis": {
-"E": 259366.2,
-"N": 90228.2,
+"E": 259272.3,
+"N": 90219.2,
 "kind": "path",
 "area": "phanomrung",
 "off": 16,
 "info": "steps ",
-"yaw": 263
+"yaw": 84
 },
 "rung-doors": {
 "E": 259227.9,
