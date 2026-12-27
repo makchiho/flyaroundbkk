@@ -111,8 +111,8 @@ export function build(P) {
   const [hx, hz, ht] = HALL, Y = P.ground(hx, hz); // prettier-ignore
   P.part('silver hall', { near: 200, close: 20 }, (g) => g.at(hx, Y + 0.02, hz, ht, 1, silver));
   P.part('court', { near: 120, solid: false }, (g) => P.paving(g, COURT, { mat: 'slabs', colour: 0xc4c0b8, ink: { age: 0.35 }, lift: 0.05 })); // prettier-ignore
-  // ---- the board that says when the market is, on the other pavement ----
-  P.part('board', { near: 60, close: 10 }, (g) => g.at(-49.5, P.ground(-49.5, -2.2), -2.2, 28, 1, (g) => {
+  // ---- the board that says when the market is, on the other pavement, in the view of whoever arrives ----
+  P.part('board', { near: 60, close: 10 }, (g) => g.at(-54.0, P.ground(-54, -0.3), -0.3, 212, 0.75, (g) => {
     g.ink('teak', 0x4a3020, { age: 0.4 }).both((g) => g.box(1.06, 0, 0, 0.1, 2.15, 0.1)).box(0, 2.1, 0, 2.5, 0.08, 0.3);
     P.sign(g.move(0, 0.85, 0.02), ['ถนนคนเดินวัวลาย', 'SATURDAY MARKET', 'ทุกวันเสาร์ from 16:00'], 1.98, 1.16, { back: 0x24303a, ink: 0xf0ece0, night: 0.6 });
   })); // prettier-ignore
