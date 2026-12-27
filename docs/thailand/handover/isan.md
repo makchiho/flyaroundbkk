@@ -46,7 +46,7 @@ Good views: `eye(0,2.62,-21.6,0,3.55,40,40)` at Phanom Rung at 6.127; `look(-3,1
 - Nong Wang: heights of the storeys (ninth floor at 39.6 m), furniture and wall pictures, where the stairs run.
 - Nong Wang: the square before the gate (`forecourt.js`: paved way, beds, lamps, two stalls). The lane and the houses round it are the map's.
 - Phanom Rung: `way.js`, what stands along the way in from the road (gateposts, sign, ticket window, stalls). Road, main entrance, ticket window and footpath are the map's.
-- The lotus lake: the arch between two flowers and the way round the stalls; only the end of the road, where they begin, is the map's. The samples had no road there, so the joint has not been seen.
+- The lotus lake: the arch between two flowers and the eight metres of path from the road to the court. The road itself is the map's and was seen with its real tile; nobody parks before the arch.
 - Pha Sorn Kaew: all heights, all rooms, the ground behind the terrace; the way the images face was worked out from the map and photographs.
 - Lotus lake: lay-out of pier, stalls, look-out, great lotus and the boats' way. Real, from the open map: shore and spit, the road, the name.
   The texts on Nong Wang and Pha Sorn Kaew should be read once more by somebody with a source.
