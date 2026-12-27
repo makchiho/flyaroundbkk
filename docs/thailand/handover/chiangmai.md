@@ -243,3 +243,9 @@ The chedi at 0, 0, the front with gate and lions towards the river (+z), north i
 - **Published:** the chedi's 46 m (other sources differ), the stepped chedi's 21 m, the gong of 1860, the scripture hall left of the great hall, lions at the gate.
 - **Guessed:** that the 16 x 16 m outline in the north-west is the Suwanna chedi and the 5 x 5 m one the gong tower; place and look of the gate; colour of the
   lions; heights of the halls; the shrines at the corners of the chedi; what the halls in the west are; how many lanterns hang and where.
+- **Looked at in the game, 18.6 h:** arrival, gate, lantern field, the chedi from its corner, the gong (offered, struck, then at rest). In the viewer by day and
+  at 19 h: hall with its image, gong tower, Suwanna chedi, the court from above.
+- **Never heard or seen:** the sound of the gong, and its swing in motion (pictures stand still); the inside of the lesser halls; a phone.
+- **Weak:** the open ground beside the forecourt is bare earth of the map; the great hall hides most of the chedi from the gate, as the plan has it;
+  friends online do not hear one's stroke on the gong.
+- Postcards: `chiangmai-6.jpg` Kad Kong Ta, `chiangmai-7.jpg` Hariphunchai.

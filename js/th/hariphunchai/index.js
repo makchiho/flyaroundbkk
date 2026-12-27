@@ -62,7 +62,7 @@ function entrance(P) {
     g.at(AX, 0, 80, 0, 1, (g) =>
       gate(g, 3.4, 9.6, { kind: 'lanna', skin: 'wash', d: 3.6, doors: false, o: { age: 0.35, glow: 0.8 } }),
     );
-    for (const s of [-1, 1]) g.at(AX + s * 1.85, 0, 78.1, s * 100, 1, (g) => g.ink('door', 0x6a1a12, { age: 0.4 }).box(-s * 0.88, 0.05, 0, 1.75, 4, 0.12)); // prettier-ignore
+    for (const s of [-1, 1]) g.at(AX + s * 1.85, 0, 78.1, -s * 100, 1, (g) => g.ink('door', 0x6a1a12, { age: 0.4 }).box(-s * 0.88, 0.05, 0, 1.75, 4, 0.12)); // prettier-ignore
   });
   // they stand taller than a house door, and people of the town know them by their colour
   P.part('lions', { near: 160, close: 14 }, (g) => {
