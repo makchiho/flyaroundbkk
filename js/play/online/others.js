@@ -22,6 +22,7 @@ const SIT = { car: [[0.05, 0.62, 0.36], [0.05, 0.62, -0.36], [-0.85, 0.62, -0.36
 // [name in js/traffic/models.js, variant, hips until the garage has told them, 1: that model has nobody on it]
 const AS = {
   tuktuk: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]], flying: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
+  frog: ['frog', 0, [[0.2, 0.7, 0], [-0.45, 0.7, 0.42], [-0.95, 0.7, -0.42]]],
   scooter: ['scoot', 0, SIT.bike], moped: ['moto', 0, SIT.bike], motorbike: ['roadster', 5, SIT.bike, 1],
   bicycle: ['bicycle', 5, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]], 1], samlor: ['samlor', 5, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]], 1],
   taxi: ['taxi', 1, SIT.car], songthaew: ['pickup', 2, SIT.car], bus: ['bus', 2, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
