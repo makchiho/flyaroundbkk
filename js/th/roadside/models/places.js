@@ -113,6 +113,41 @@ export const PLACES = {
       for (const x of [-8.7, 8.7]) f.ink(YELLOW, M.paint).box(Math.sign(x) * 8.3, 0, z, 0.2, 0.185, 1.32).tube([[x, 0, z - 0.5], [x, 0.85, z - 0.5], [x, 0.95, z - 0.4], [x, 0.95, z + 0.4], [x, 0.85, z + 0.5], [x, 0, z + 0.5]], 0.05, 7);
     }
   }, // prettier-ignore
+  // ---- the same under a roof that the map has drawn (fuel.js) ----
+  // a slab of the yard, 4 x 4 m, its joints open
+  slab: (f) => f.ink(0x6e675c, M.concrete).flat(0, 0.035, 0, 4, 4).ink(CONC, M.concrete).flat(0, 0.05, 0, 3.975, 3.975),
+  // a metre of the band round the edge of the roof
+  band: (f) =>
+    f.ink(GREEN, M.paint).box(0, 0, 0, 1, 0.95, 0.14).ink(YELLOW, M.paint).box(0, 0.08, 0.01, 1, 0.16, 0.14, { sides: 63 }),
+  // 4 x 4 m of white panels, seen from below, lit by the lamps between them
+  ceiling: (f) => {
+    f.ink(0xf2f3ee, M.plastic).box(0, 0.24, 0, 4, 0.03, 4, { sides: 63 });
+    f.ink(0x9aa0a2, M.paint).box(0, 0.232, 0, 0.03, 0.01, 4).box(1.985, 0.232, 0, 0.03, 0.01, 4).box(0, 0.232, 0, 4, 0.01, 0.03);
+    for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) f.lamp(x, 0.0, z, 1.6);
+  },
+  bandName: (f) => print(f, 0, 0.58, 0.088, 4.4, 0.66, 2, 'stall', 39),
+  // where two pumps stand: a kerb with hoops at its ends, a bucket with the squeegee, a fire extinguisher, a bin
+  island: (f) => {
+    f.ink(CONC, M.concrete).box(0, 0, 0, 6.0, 0.18, 1.2, { r: 0.04 });
+    for (const x of [-3.02, 3.02]) f.ink(YELLOW, M.paint).box(x, 0, 0, 0.1, 0.185, 1.22).tube([[x * 1.06, 0, -0.45], [x * 1.06, 0.8, -0.45], [x * 1.06, 0.9, -0.35], [x * 1.06, 0.9, 0.35], [x * 1.06, 0.8, 0.45], [x * 1.06, 0, 0.45]], 0.05, 7);
+    f.ink(0x2f6ea8, M.plastic).lathe([[0.12, 0], [0.15, 0.3], [0.135, 0.3], [0.11, 0.03]], 12, 0.45, 0.18, 0.3).ink(0x9a6b3c, M.wood).rod([0.45, 0.25, 0.3], [0.56, 0.95, 0.24], 0.013, undefined, 6).ink(0x17181b, M.rubber).box(0.56, 0.93, 0.24, 0.26, 0.05, 0.04);
+    f.ink(0xc8261c, M.sheen).lathe([[0.075, 0], [0.08, 0.04], [0.08, 0.42], [0.03, 0.5], [0, 0.5]], 12, -0.42, 0.18, 0.3).ink(0x17181b, M.dark).box(-0.42, 0.66, 0.3, 0.05, 0.08, 0.12);
+    f.ink(YELLOW, M.plastic).box(0.52, 0.18, -0.25, 0.32, 0.6, 0.3, { r: 0.03 }).ink(0x2a2c30, M.dark).box(0.52, 0.66, -0.095, 0.2, 0.08, 0.01);
+  }, // prettier-ignore
+  // what bears the roof: 5 m, stretched to its height
+  column: (f) =>
+    f
+      .ink(0xe9e8e2, M.paint)
+      .box(0, 0.1, 0, 0.42, 4.9, 0.42, { r: 0.03 })
+      .ink(GREEN, M.paint)
+      .box(0, 0.1, 0, 0.44, 1.2, 0.44, { r: 0.03 })
+      .ink(YELLOW, M.paint)
+      .box(0, 1.3, 0, 0.445, 0.09, 0.445),
+  roofLamp: (f) => {
+    f.ink(0xe9e8e2, M.paint).box(0, 0.02, 0, 1.3, 0.08, 0.7);
+    f.always(() => f.ink(0xffffff, M.lamp).box(0, 0, 0, 1.15, 0.03, 0.56));
+    f.lamp(0, -0.35, 0, 7).lamp(0, 0, 1.0, 1.2).lamp(0, 0, -1.0, 1.2);
+  },
   // two bars of a crossing, 2 x 3 m
   zebra: (f) => f.ink(0xe6e6de, M.mark).flat(-0.5, 0, 0, 0.55, 3).flat(0.5, 0, 0, 0.55, 3),
   // the concrete it all stands on, in slabs with tarred joints; 46 x 36 m
