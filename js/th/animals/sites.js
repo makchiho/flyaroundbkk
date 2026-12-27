@@ -36,6 +36,7 @@ export const SITES = [
   S('macaque', 99.9378, 13.1088, 160, { one: true, n: 12 }), // Khao Wang, Phetchaburi
   S('macaque', 101.3701, 14.407, 160, { one: true, n: 9 }), // Khao Yai, a bend with a view
   S('macaque', 98.92497, 8.12583, 40, { one: true, n: 13 }), // Wat Tham Suea near Krabi, at the foot of the stair
+  S('macaque', 98.84087, 8.00665, 45, { n: 7, one: true }), // under the cliff on the path to Phra Nang beach, Railay
   S('macaque', 98.3952, 7.897, 160, { one: true, n: 12 }), // Khao Toh Sae, Phuket
   S('monitor', 100.5418, 13.7307, 420, { n: 3 }), // Lumphini, the most famous of all
   // fireflies over the canals

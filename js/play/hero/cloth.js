@@ -20,10 +20,7 @@ export function tailor(g, X, Y, Z, detail = 1) {
     n = P.length / 3,
     edge = new Uint8Array(n);
   // corners just outside are drawn along the surface to the line of the hem
-  for (let i = 0; i < n; i++) {
-    const j = i * 3;
-    if (keep(P[j], P[j + 1], P[j + 2]) > step * 0.32) continue;
-    edge[i] = 1;
+  const draw = (P, N, j) => {
     for (let r = 0; r < 6; r++) {
       const d = slope(keep, P[j], P[j + 1], P[j + 2], G);
       if (abs(d) < 1e-4) break;
@@ -35,13 +32,43 @@ export function tailor(g, X, Y, Z, detail = 1) {
       const e = slope(g.solid, P[j], P[j + 1], P[j + 2], G);
       for (let q = 0; q < 3; q++) ((P[j + q] -= (G[q] * e) / max(G[3], 0.4)), (N[j + q] = G[q]));
     }
+  };
+  for (let i = 0; i < n; i++) {
+    if (keep(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) > step * 0.32) continue;
+    edge[i] = 1;
+    draw(P, N, i * 3);
   }
   const I2 = [];
   for (let t = 0; t < I.length; t += 3) if (!(edge[I[t]] && edge[I[t + 1]] && edge[I[t + 2]])) I2.push(I[t], I[t + 1], I[t + 2]);
   const o = tidy({ P, N, I: I2 });
   o.edge = o.from.map((i) => edge[i]);
+  // two corners can arrive in the wrong order: the hem would run back on itself there and stand up as a small flap. So they are spread evenly
+  const next = rim(o),
+    last = new Map([...next].map(([a, b]) => [b, a]));
+  for (let r = 0; r < 5; r++) {
+    const was = o.P.slice();
+    for (const [b, c] of next) {
+      const a = last.get(b);
+      if (a === undefined) continue;
+      for (let q = 0; q < 3; q++) o.P[b * 3 + q] = was[b * 3 + q] * 0.4 + (was[a * 3 + q] + was[c * 3 + q]) * 0.3;
+      draw(o.P, o.N, b * 3);
+    }
+  }
   o.hem = o.from.map((_, i) => max(0, keep(o.P[i * 3], o.P[i * 3 + 1], o.P[i * 3 + 2])));
   return o;
+}
+/** the open edges that are hems: corner -> the next one */
+export function rim({ P, I, edge }) {
+  const n = P.length / 3,
+    has = new Set(),
+    next = new Map();
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) has.add(I[t + e] * n + I[t + ((e + 1) % 3)]);
+  for (const k of has) {
+    const a = Math.floor(k / n),
+      b = k % n;
+    if (!has.has(b * n + a) && edge[a] && edge[b]) next.set(a, b);
+  }
+  return next;
 }
 /** who holds each corner, evened out over the sheet; below the height `apart` never from one side of the body to the other */
 export function hold(m, weigh, part, rounds = 3, apart = 0) {
@@ -372,19 +399,7 @@ const inverse = (m) => {
 export function hemmed(m, thick = 0.0022, back = 0.014) {
   const { P, N, I, edge } = m,
     n = P.length / 3,
-    next = new Map(),
-    count = new Map();
-  for (let t = 0; t < I.length; t += 3)
-    for (let e = 0; e < 3; e++) {
-      const a = I[t + e],
-        b = I[t + ((e + 1) % 3)];
-      count.set(a * n + b, 1);
-    }
-  for (const k of count.keys()) {
-    const a = Math.floor(k / n),
-      b = k % n;
-    if (!count.has(b * n + a) && edge[a] && edge[b]) next.set(a, b);
-  }
+    next = rim(m);
   // which way the cloth lies, seen from the edge
   const near = neighbours(I, n),
     id = new Map(),

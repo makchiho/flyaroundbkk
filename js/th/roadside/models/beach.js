@@ -7,7 +7,7 @@ const TAU = Math.PI * 2,
 
 // An open hull. at(t), t -1 at the stern .. 1 at the bow -> [x, height of the keel, height of the gunwale, half width];
 // bands: [share of the side it reaches up to, colour, material], from the keel; floor: height of the boards inside
-function hull(f, at, bands, inside, { n = 14, floor = 0.35, thick = 0.035 } = {}) {
+export function hull(f, at, bands, inside, { n = 14, floor = 0.35, thick = 0.035 } = {}) {
   const N = f.q > 2 ? 4 : f.q > 1 ? 6 : f.q ? 9 : n,
     S = [];
   for (let i = 0; i <= N; i++) S.push(at(-1 + (2 * i) / N));
@@ -55,7 +55,7 @@ function hull(f, at, bands, inside, { n = 14, floor = 0.35, thick = 0.035 } = {}
   return S;
 }
 // ---- the long-tail boat of the Andaman coast: 10.4 m, the prow a post that rises out of the keel, scarves round it for its spirit ----
-const long = (t) => [5.2 * t, 0.02 + 0.95 * max(0, t - 0.35) ** 2.1 + 0.25 * max(0, -t - 0.6) ** 1.5, 0.78 + 0.62 * max(0, t) ** 2.6 + 0.12 * max(0, -t) ** 2, 0.92 * (1 - max(0, t) ** 2.4) ** 0.75 * (1 - 0.32 * max(0, -t) ** 2.2) + 0.03]; // prettier-ignore
+export const long = (t) => [5.2 * t, 0.02 + 0.95 * max(0, t - 0.35) ** 2.1 + 0.25 * max(0, -t - 0.6) ** 1.5, 0.78 + 0.62 * max(0, t) ** 2.6 + 0.12 * max(0, -t) ** 2, 0.92 * (1 - max(0, t) ** 2.4) ** 0.75 * (1 - 0.32 * max(0, -t) ** 2.2) + 0.03]; // prettier-ignore
 function longtail(f) {
   hull(f, long, [[0.42, 0x3c5a4c, M.wood], [0.8, 0x8a5c34, M.wood], [0.92, TINT, M.paint], [1, 0xe8e2d2, M.paint]], 0x9a6c40, { n: 18, floor: 0.32 }); // prettier-ignore
   // the prow
