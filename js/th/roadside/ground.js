@@ -5,7 +5,7 @@ export class Ground {
   constructor(half, cover, shut) {
     this.half = half;
     this.N = Math.round(half * 2);
-    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead, 64 pavement
     this.cover = cover;
     this.n = cover ? Math.sqrt(cover.length) : 0;
     this.shut = shut;
@@ -29,14 +29,23 @@ export class Ground {
     });
   }
   // a bridge overhead: nothing tall below it, and in the country nothing at all
-  deck(ax, ay, bx, by, r) {
+  deck(ax, ay, bx, by, r, bit = 32) {
     const l = Math.hypot(bx - ax, by - ay) || 1,
       ux = (bx - ax) / l,
       uy = (by - ay) / l;
     this.each(Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r, (k, x, y) => {
       const t = Math.max(0, Math.min(l, (x - ax) * ux + (y - ay) * uy));
-      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= 32;
+      if ((x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2 < r * r) this.plan[k] |= bit;
     });
+  }
+  // the pavement beside a road: metres from its middle to the far edge
+  pave(ax, ay, bx, by, r) {
+    this.deck(ax, ay, bx, by, r, 64);
+  }
+  walk(x, y) {
+    const i = Math.floor(x + this.half),
+      j = Math.floor(y + this.half);
+    return i >= 0 && j >= 0 && i < this.N && j < this.N && (this.plan[j * this.N + i] & 64) > 0;
   }
   below(x, y) {
     const i = Math.floor(x + this.half),
