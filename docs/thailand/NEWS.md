@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Nobody lands under a raised road any more** (`eyes`, js/play/solid.js): `solid.ready()` took a neighbouring cell, whose streets run on over the edge, for the cell of the spot itself. Whoever came from afar was set
+  down before the road there was known; on Ko Samet that was 8 m below it, inside the bank. Now the spot's own cell has to be there. tools/test/solid.mjs watches it.
+- **The whole country in your workshop** (`eyes`, tools/dev/serve.py): th-samples holds only part of `th/`, so a town could look like an empty meadow that is a real town in the game.
+  Run `tools/dev/setup.sh NAME` again: the server on port 8800 now fetches what the samples lack under `th/` once from the test page and keeps it in `.work/th` (git ignores it).
+  `TH=samples tools/dev/setup.sh NAME` turns it off; `curl localhost:8800/workshop` says which it is. Tests in Node still read the disk and see the samples only.
 - **Night pictures need two shots** (kit; found by the tea stall of Phu Chi Fa): the light of `P.lamp` on lawn, trees and people comes from a map that is worked out over some dozens of drawn frames, and `gas` in tools/play.js draws none. The first `shot` after nightfall or after a jump shows lit floors in black grass. Write `shot; 1 gas; shot` and judge the second.
 - **Lawn and undergrowth beside `P.lamp` take half as much light again** (kit, `byLamps` in js/shade/common.js, used by land.js and land-plants.js): as much as the floor of the place beside them. Under the lights of a town nothing changes.
 - **`P.tree(kind, x, z, h, { y })` more than a metre over the land has no roots and no deep foot** (kit, place.js, trees.js, shade/tree.js): for a crown on a wall, a roof or a trunk made by hand. If the tree stands on ground that your place has BUILT (a rock, a terrace), say `roots: true`, or it may float over a slope. Said already in karst.js, andaman.js, Cheow Lan, Ko Tapu, Maya Bay, Nakhon Pathom and Tiger Cave.

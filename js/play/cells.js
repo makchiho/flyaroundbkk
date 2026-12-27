@@ -86,6 +86,10 @@ export class CellSource {
   get ready() {
     return this.cell.full !== false;
   }
+  // does this place, in country metres with z minus north, lie in the cell itself and not only in the blocks round it?
+  own(x, z) {
+    return x >= this.west && x <= this.west + S && z >= this.north && z <= this.north + S;
+  }
   key(i, j) {
     return Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
   }
