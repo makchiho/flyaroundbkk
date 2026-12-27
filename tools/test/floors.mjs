@@ -24,6 +24,7 @@ const AIRY = [
   [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
+  [/phu-thok\/(steps|stair to level)/, 'stairs of planks: they carry, and what stops one are the rails (g.bar)'],
   [/pai-view\/maize on mats/, 'maize laid out to dry'],
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
