@@ -559,6 +559,27 @@ export async function lift() {
   await wait(25);
   return { off: Math.hypot(play.me.x - x, play.me.z - z), rise: s.rise };
 }
+// On the ground under the ribbon of bats, 60 metres from their cave
+export async function dusk() {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js'),
+    { loops } = await get('js/sound/mixer.js');
+  for (let k = 0; k < 90 && !mods.animals?.bats?.().length; k++) await wait(1);
+  const under = () => mods.animals.bats()[0].at(60),
+    off = () => ((p) => Math.hypot(play.me.x - p[0], play.me.z - p[2]))(under());
+  // the mouth is looked for again when finer ground has come
+  for (let k = 0, still = 0; k < 14 && still < 3; k++) {
+    await wait(6);
+    if (off() < 25) still++;
+    else {
+      const [x, , z] = under();
+      play.enter('foot', { x, z, y: land.at(x, z) + 0.3 });
+      still = 0;
+    }
+  }
+  const wings = [...loops].find((l) => l.name === 'bats.wings');
+  return { real: !!wings?.real, d: wings?.v.d, shut: wings?.v.shut, up: under()[1] - play.me.y, off: off() };
+}
 // The guitars of Bangla Road: from half a minute before the end of a song until the next one; half: the one who plays alone rests half a turn later
 export async function guitars(spot, half = false) {
   const { BUSK, busked } = await get('js/sound/bank/pace.js'),

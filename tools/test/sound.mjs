@@ -25,6 +25,8 @@ import { starts } from '../../js/sound/hall.js';
 import { BUSK, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
+import { Bats } from '../../js/sound/bats.js';
+import { Paddles } from '../../js/sound/paddles.js';
 import { Lifts } from '../../js/sound/lifts.js';
 import { lift } from '../../js/th/transit/elevator.js';
 import { Buskers } from '../../js/sound/buskers.js';
@@ -527,6 +529,29 @@ assert(whole.length > 18 && whole.length < 26);
   assert(dings >= 10 && dings <= 13 && Math.abs(heard.length - 3 * dings) <= 2);
   l.look({ x: 60, y: 0, z: 0 }, lifts, 1200, same, same);
   assert(!on.size && !l.here.size);
+}
+
+// paddles: every dip once, whatever the looks do, and at the lowest point of what is drawn
+{
+  const at = [],
+    desk = { t: 0, shot(n, q) { at.push(this.t + q.delay); } }, // prettier-ignore
+    p = new Paddles(desk),
+    boat = { x: 3, z: 0, rate: 2.1, from: 4 },
+    places = new Map([['m', { at: [0, 0], y0: 0, toScene: (x, z) => [x, z], strokes: () => [boat, { ...boat, x: 90 }] }]]);
+  for (desk.t = 500; desk.t < 560; desk.t += 0.4 + 0.2 * Math.sin(desk.t)) p.look({ x: 0, y: 1, z: 0 }, places, desk.t);
+  assert(at.length >= 19 && at.length <= 21, `${at.length} dips in a minute`);
+  at.forEach((t, i) => assert(Math.cos(t * 2.1 + 4) < -0.999 && (!i || Math.abs(t - at[i - 1] - (2 * Math.PI) / 2.1) < 1e-6)));
+}
+// the bats: heard where their ribbon is nearest, gone when they are all out
+{
+  const on = new Set(),
+    desk = { shot() {}, Loop: class { constructor(n, q) { Object.assign(this, q); on.add(this); } set(q) { Object.assign(this, q); } stop() { on.delete(this); } } }, // prettier-ignore
+    b = new Bats(desk),
+    cave = { id: 1, on: 1, at: (d) => [d, 40, 0] };
+  b.look({ x: 92, y: 0, z: 0 }, [cave]);
+  assert.equal([...on][0].x, 90);
+  b.look({ x: 92, y: 0, z: 0 }, [{ ...cave, on: 0 }]);
+  assert.equal(on.size, 0);
 }
 
 // ---- the radio ----

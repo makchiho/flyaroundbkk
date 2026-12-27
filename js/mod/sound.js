@@ -48,6 +48,8 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
+import { Bats } from '../sound/bats.js';
+import { Paddles } from '../sound/paddles.js';
 import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
 import { RailMarket } from '../sound/railmarket.js';
@@ -111,6 +113,7 @@ export function init() {
     underway.shift();
     metro.shift(dx, dz);
     lifts.shift();
+    bats.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -525,6 +528,8 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
   lifts = new Lifts(desk),
+  bats = new Bats(desk),
+  paddles = new Paddles(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
   masts = new Masts(desk, toScene),
@@ -560,6 +565,8 @@ function others(ear) {
   if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
   railmarket.look(ear, standing.get('maeklong'), clock.time());
   underway.look(ear, standing, clock.time());
+  paddles.look(ear, standing, clock.time());
+  bats.look(ear, mods?.animals?.bats?.());
   lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
   fields.look(
     ear,
