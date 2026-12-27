@@ -1,6 +1,6 @@
 // Coral reefs: boulders, brains, tables, leaves, barrel sponges, sea fans and thickets of staghorn, for those who dive or look down through
-// clear shallows. What grows where follows from the place alone. Two bodies, each in two levels of detail: a round sheet bent into six
-// shapes in the vertex shader, and a bush of branches. Five draw calls, and only where there is a reef.
+// clear shallows. What grows where follows from the place alone. Two bodies, each in three levels of detail: a round sheet bent into six
+// shapes in the vertex shader, and a bush of branches. Six draw calls, and only where there is a reef.
 //   update(eye, T, sites, w, swim)       swim: swarm.swim, for the small fish that keep to one coral each
 import * as THREE from 'three';
 import { Q, mat, scene, camera } from '../../engine.js';
@@ -11,7 +11,7 @@ import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
 import { water } from '../../land/sea.js';
-import { TILE, plant, plotAt } from './garden.js';
+import { TILE, plant, plotAt, phases } from './garden.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, round, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
@@ -299,7 +299,7 @@ function bush(many, sides) {
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * PI + dice(i, 5),
       s = 0.35 + 0.35 * dice(i, 6);
-    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 3 ? 2 : 1);
+    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 5 ? 2 : 1);
   }
   return { P, N, T, I };
 }
@@ -329,11 +329,15 @@ export function init() {
     twigs = m('#define BUSH\n');
   herds = [
     [
-      make(sheet(44, 16), Math.round(28 * k), round),
-      make(sheet(22, 8), Math.round(180 * k), round),
-      make(sheet(11, 4), Math.round(540 * k), round),
+      make(sheet(44, 16), Math.round(24 * k), round),
+      make(sheet(22, 8), Math.round(130 * k), round),
+      make(sheet(11, 4), Math.round(500 * k), round),
     ],
-    [make(bush(7, 7), Math.round(24 * k), twigs), make(bush(5, 3), Math.round(280 * k), twigs)],
+    [
+      make(bush(7, 7), Math.round(13 * k), twigs),
+      make(bush(6, 5), Math.round(60 * k), twigs),
+      make(bush(5, 3), Math.round(180 * k), twigs),
+    ],
   ];
 }
 // ---- what grows where ----
@@ -515,6 +519,7 @@ export function update(eye, T, sites, w, swim) {
   const [e0, n0] = toCountry(0, 0),
     turn = (v) => v % (2 * PI);
   water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
+  water.uPatch.value.set(...phases(e0, n0).map(turn));
   uSteep.value = site.wall ? 0.75 : 0.07;
   water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
   const plot = plotAt(sites, E, N, 150);

@@ -547,8 +547,10 @@ void main() {
         vec2 en = vec2(vP.x, -vP.z);
         float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
         bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
-        if (uPlot.z > 0.) bed = mix(bed, .6 + .16 * bed, smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
+        if (uPlot.z > 0.) bed = mix(bed, (.6 + .16 * bed) * (1. - smoothstep(8.6, 10.2, depth)), smoothstep(uPlot.z, uPlot.z * .6, length(vP.xz - uPlot.xy)));
         bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
+        // patches with sand between them: lobe() of js/th/animals/garden.js
+        bed *= mix(.12, 1., smoothstep(-.16, .10, sin(en.x / 2.3 + uPatch.x + 1.7 * sin(en.y / 3.1 + uPatch.y)) * cos(en.y / 2.7 + uPatch.z + 1.3 * sin(en.x / 4.1 + uPatch.w)) + .5 * fringe));
       }
       float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
         stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
