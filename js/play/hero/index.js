@@ -459,8 +459,8 @@ class Person {
       if (!inn) this.outside = { ...at };
       if (inn || this.outs > 1) this.threshold(!!inn);
     }
-    // in the hall of a temple the lamps burn at night; where js/th/lamplight.js brings them to people they need no light besides
-    const lit = this.shone ? 0 : (this.hall ?? 0) * E.G.uNight.value,
+    // in the hall of a temple the lamps burn at night; as far as js/th/lamplight.js brings them to people they need no light besides
+    const lit = (1 - (this.shone ?? 0)) * (this.hall ?? 0) * E.G.uNight.value,
       room = KEY.uRoom.value;
     this.room = (this.room ?? lit) + (lit - (this.room ?? lit)) * Math.min(1, dt * 2);
     room.set(1, 0.68, 0.36).multiplyScalar(0.55 * this.room);
