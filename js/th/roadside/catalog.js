@@ -186,4 +186,20 @@ export const KINDS = [
   K('tideLine', 90, 0, { wide: 3 }),
   K('footprints', 45, 0, { wide: 4 }),
   K('beachFlag', 420, 70),
+  // a petrol station under a roof of the map (fuel.js)
+  K('slab', 420, 0, { wide: 3 }),
+  K('band', 1100, 0, { wide: 16 }),
+  K('bandName', 700, 0, { wide: 3 }),
+  K('island', 420, 90, { wide: 3 }),
+  K('column', 700, 150),
+  K('roofLamp', 600, 0),
+  K('ceiling', 420, 0, { wide: 3 }),
+  // before the houses of fishermen (fishing.js)
+  K('netDry', 300, 0, { wide: 3 }),
+  K('netHeap', 260, 50, { wide: 1.6 }),
+  K('crabTraps', 260, 50, { wide: 1.6 }),
+  K('squidLine', 280, 55, { wide: 2.5 }),
+  K('squidRack', 260, 50, { wide: 2 }),
+  K('iceBoxes', 240, 45, { wide: 1.6 }),
+  K('boatUp', 480, 110, { wide: 4.4 }),
 ];

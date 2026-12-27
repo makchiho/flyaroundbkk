@@ -1,6 +1,6 @@
 # Gulf: Maeklong, Damnoen Saduak, Pattaya, Sanctuary of Truth, Hua Hin, Samui
 
-Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
+Seven places by hand and an eighth in the same town, `hua-hin-night`, the night market (Samui is two: `samui`, the golden Buddha of Ko Fan, and `plai-laem`, the temple in the lake). All have been seen on the real land with real materials, light and people in the viewer; all seven also in the whole game with `play.js`, on foot: the market along the rails, platform and hall of Maeklong; quay, canal (swimming, and out again) and road of the floating market; the arch and the branch road of Pattaya by night; court, stair, hall and deck of the Sanctuary; through the station of Hua Hin; bank, bridge and lake of Plai Laem; court, stair and image of Samui.
 
 ## What stands
 | place | triangles far / with the eye in it | seen |
@@ -10,10 +10,11 @@ Seven places by hand (Samui is two: `samui`, the golden Buddha of Ko Fan, and `p
 | `pattaya` | 18k / 266k in Walking Street (the test stands on the far shore and says 2k) | rain at night, arch, branch road and letters after dark, bay, beach |
 | `sanctuary` | 20k / 498k | morning from the hill, lagoon, from the sea, inside; night from court, deck and inside |
 | `hua-hin` | 6k / 186k | station, platforms, beach at sunrise; station at night |
+| `hua-hin-night` | 1k / 173k in the evening (`worst.mjs` knows no hour and measures the closed market: 65k) | 20 h and 11 h, on foot in the game |
 | `samui` | 6k / 459k | sunrise, dusk, night, from the sea |
 | `plai-laem` | 8k / 150k | morning, dusk, night |
 
-Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "all well".
+Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
 ### Files
 - `js/th/market/`: shared by all markets: `goods.js`, `stalls.js` (its `parasol` is the canopy alone, 1 m in radius: give it a pole and a height), `boats.js`, `folk.js`, `smoke.js` smoke, steam and incense in one draw call.
@@ -37,6 +38,11 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 - The awnings, struts, carts and people of Maeklong follow the train of the timetable (`drawnBack` in train.js): they fold some 20 m before its front and are let down again within 9 m behind its end.
 - The iron roofs of Maeklong rust sheet by sheet (`js/th/maeklong/rust.js`, a skin of 0.76 x 2.4 m sheets; `age` of the ink sets how far it has gone). Any place can take it over with `P.skin(RUST)`.
 - What looked like a tree in the sky (Samui, Maya Bay) was a flock of sixty pigeons on 16 m, each drawn larger with the distance (js/mod/air.js). They fly looser now and have no homes over water.
+- `hua-hin-night` is a place of its own for the sake of its budget: Dechanuchit Road between Sa Song and Phetkasem roads after the open map, what is sold made up. Open from 16:30 to midnight (`OPEN`); by day the boards lie under sheets. The page gets its people from the notes of the worker, so `P.rows.people` must not be emptied in `build()`: the tick swaps the list and calls `P.people()`.
+- `smoke(P, rows, { bulbs: [r, g, b] })`: what the lamps of a night market throw on the smoke after dark; without it smoke is black at night.
+- Maeklong: the voices of the market fall to 0.28 while the train is at them and return with the awnings (`VOICES` in index.js). The horn is js/th/transit/noise.js, two calls, 13 s and 5 s before the crossing.
+- Film of a pass, six pictures a second: `gulf-train.mp4`. Taken with walk.sh from the lane `put=0.6,-2.1,96`, `train=27`, then 200 times `0.1667;shot`. At `put=-12,-1.85` a folded awning hides the train.
+- Sand of Hua Hin is `ground` in place.js; the strip in beach.js is only for the viewer without land.
 - Everything that moves is a function of `clock.time()`; no random numbers.
 - Maeklong asks js/th/transit for the timetable; the train, track and timetable are theirs.
 - `roof()` closes both gables. A wing one looks through from inside needs `wing()` in `sanctuary/wood.js`.
@@ -53,9 +59,10 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All seven say "
 4. Hua Hin: casuarinas are coarse from the middle distance; legs of the ponies swing stiffly.
 5. Maeklong: traffic does not stop for the train at the crossing.
 6. The bare twigs at the ends of frangipani boughs hang down like hooks when one stands under the tree (js/trees.js, not ours).
-7. The beach of Hua Hin was not walked; nothing was seen on a phone.
+7. The foam at the water's edge is cut by the land in white shards: Chaweng (100.0673,9.5315), a little at Ko Chang (102.2722,12.1040); picture `gulf-surf-fault.jpg`. js/land/sea.js, not ours.
+8. Night market: the grills all carry the same skewers; nothing was heard, only read in the code. Nothing of ours was seen on a phone.
 
 ## Next
-1. Hua Hin's beach on foot. 2. Fish that crowd round the bridges of Plai Laem.
+1. Fish that crowd round the bridges of Plai Laem.
 
-Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk.
+Postcards: `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-train.mp4`.

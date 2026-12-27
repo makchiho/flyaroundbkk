@@ -131,7 +131,7 @@ export function skeleton(o, seed) {
   thicken(N, { tip: o.tip ?? 0.007, foot: o.trunk, power: o.power ?? 2.3 });
   // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
   for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
-  calm(N, 5, n + 1);
+  calm(N, 9, n + 1);
   // and hands its width on little by little, or there is a ledge above the fork that hides the foot of the next limb
   for (let i = n, r = N[n].r; N[i].kids.length;) {
     const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a));

@@ -129,3 +129,12 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 1. Read the milliseconds on a real graphics card and on a phone. 2. Climbing in the country.
 3. Tips of long hair. 4. Points of light through straw (perhaps drawn in SKIN_FS instead of the shadow map).
 5. Menu pictures.
+- The dark spot beside the neck was the neckline running back on itself (tailor() in cloth.js spreads the corners of every hem now) and the turned-in
+  edge, which is a sheet that shows its FRONT: `within` in CLOTH_FS lets the day through to it.
+- The thinned nape of HAIR_FS counts on `hem` (metres to the hairline): closed long hair (js/th/folk/mane.js) must give the way to its tips there.
+- Portraits: `tools/dev/hero/portrait.sh OUT` (man and woman in four lights; SIZE, Y, TURN). It takes the clouds away: one stood before the sun on
+  the test page and made every face look flat. Before and after: `docs/thailand/shots/hero-face.jpg`.
+- `uneven()` stands twice, in face.js (shape) and in shade.js (paint): change both. `dim` in SKIN_FS is the painted shade of nose, brow and lip.
+- A dark line that shows in every term of a shader is not the shader: it was the picture's own shading at the step where the neck lay on the chest.
+- The head's net is laid out from the middle outwards; from ear to ear it covered half of one eye of the passers-by.
+- Open: inside a temple at night the body is nearly black before bright walls, whose lamps only js/th/kit/shade.js knows.

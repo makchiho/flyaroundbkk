@@ -1,5 +1,6 @@
 // Smoke of charcoal and steam of soup over the cooking places of a market. Only for the page: a place imports it when there is a document.
-//   smoke(P, rows)   rows: [x, y, z, strength 0..1, kind 0 steam | 1 smoke of a grill | 2 incense, a thin thread]; one draw call for all of them
+//   smoke(P, rows)   rows: [x, y, z, strength 0..1, kind 0 steam | 1 smoke of a grill | 2 incense, a thin thread]; one draw call for all of them;
+//                    bulbs: [r, g, b] what the lamps of a night market throw on it from below after dark
 //   its set(i, [x, y, z]) moves a source (a boat under way): what has risen already stays behind, because each puff remembers where it left
 import * as THREE from 'three';
 import * as E from '../../engine.js';
@@ -41,6 +42,7 @@ precision highp float;
 varying vec2 vU;
 varying vec4 vK;
 varying vec3 vP;
+uniform vec3 uBulbs;
 void main() {
   float r = dot(vU, vU);
   if (r > 1.) discard;
@@ -54,10 +56,11 @@ void main() {
   // droplets and ash throw light on: brightest when the sun stands behind them
   float mu = dot(V, uSun), ph = .22 + 1.9 * pow(max(mu, 0.), 6.) + .5 * max(mu, 0.);
   vec3 tint = vK.w < .5 ? vec3(.93, .95, .97) : vec3(.62, .66, .74);
-  vec3 L = tint * (uSkyCol * .62 + uGndCol * .30 + uSunCol * max(uSun.y + .12, 0.) * ph * shadow(vP, uSun)) + localLight(vP, vec3(0., 1., 0.)) * tint * .7;
+  vec3 L = tint * (uSkyCol * .62 + uGndCol * .30 + uSunCol * max(uSun.y + .12, 0.) * ph * shadow(vP, uSun)) + localLight(vP, vec3(0., 1., 0.)) * tint * .7
+    + uBulbs * tint * uNight * exp(-1.3 * vK.z);
   gl_FragColor = vec4(L * d, d);
 }`;
-export function smoke(P, rows) {
+export function smoke(P, rows, { bulbs = [0, 0, 0] } = {}) {
   const n = rows.length * PUFFS,
     g = new THREE.InstancedBufferGeometry(),
     S = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
@@ -72,7 +75,7 @@ export function smoke(P, rows) {
   g.setAttribute('iS', S).setAttribute('iQ', Q).setAttribute('iV', V);
   g.instanceCount = n;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const m = new THREE.Mesh(g, E.mat(VS, FS, { uEyeL: P.look.u.uEyeL }, { transparent: true, depthWrite: false, side: 2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); // prettier-ignore
+  const m = new THREE.Mesh(g, E.mat(VS, FS, { uEyeL: P.look.u.uEyeL, uBulbs: { value: new THREE.Vector3(...bulbs) } }, { transparent: true, depthWrite: false, side: 2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); // prettier-ignore
   m.name = P.id;
   m.renderOrder = 6;
   E.scene.add(m);
