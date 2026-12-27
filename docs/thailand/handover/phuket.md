@@ -152,7 +152,15 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
 ## Arriving by plane, going to Promthep for the sunset
 
 `docs/thailand/shots/phuket-arriving.jpg`, eight pictures from the game (the player was put at each spot; the way between them was not driven): above the clouds, the west coast, the
-reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. What the row shows to be missing:
+reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. The airport's land side, a lawn and a bus
+shelter in that row, is built since (`phuket-airport`).
 
-1. The airport on the land side. No terminal one knows, no forecourt, no taxis: a lawn, a bus shelter and ordinary houses. The best arrival of the country ends there.
-2. Karon viewpoint (three bays; country metres -242432, -658048): a clearing in the wood without the view. It needs a terrace and the trees below it taken out.
+## Airports on their land side: `js/th/airport/`
+
+- `terminal.js`: `shape({ x0, x1, back, front, bulge, high, waves, swell, reach })`, then `roof walls columns inside` with it; `panes()` for `P.bump` where glass is left out to be seen
+  through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
+- `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
+- `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
+- `phuket-airport`: `airport: 'hkt'` and `arrive: [x, z, turn]` in place.js say where one should stand after a flight. **js/th/transit/ride.js `arrival()` does not read them yet**: until
+  then one gets off at the small aeroplanes on the apron.
+- Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
