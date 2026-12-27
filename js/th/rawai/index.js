@@ -46,14 +46,19 @@ export function build(P) {
       const a = (L * k) / N, l = L / N, n = round(l / 6); // prettier-ignore
       g.at(...on(a, 0), ang, 1, (g) => {
         g.ink('concrete', 0xb4aea2, { age: 0.7 }).box(0, -0.4, l / 2, 4.6, 0.4, l, { under: true });
-        g.ink('concrete', 0xa8a296, { age: 0.8 }).both((g) => g.box(2.2, 0, l / 2, 0.2, 0.2, l, { no: 'y' }));
+        // kerb and rails leave the two roofs open, where one steps aside to the benches and the stairs
+        const gaps = [[L - 50.5, L - 41.5], [L - 9.5, L]].map((q) => q.map((v) => v - a)), open = (z) => gaps.some(([p, q]) => z > p - 0.05 && z < q + 0.05); // prettier-ignore
+        const runs = []; // prettier-ignore
+        for (let z = 0, i = 0; z < l - 0.1; i++) { const q = gaps[i], e = q ? min(l, q[0]) : l; if (e > z + 0.1) runs.push([(z + e) / 2, e - z]); z = q && q[1] > 0 && q[0] < l ? q[1] : q && q[1] <= 0 ? z : l; } // prettier-ignore
+        g.ink('concrete', 0xa8a296, { age: 0.8 });
+        for (const [m, n] of runs) g.both((g) => g.box(2.2, 0, m, 0.2, 0.2, n, { no: 'y' }));
         for (let i = 0; i < n; i++) {
           const z = ((i + 0.5) * l) / n;
           g.ink('concrete', 0x9a948a, { age: 0.95 }).box(0, -0.85, z, 5, 0.45, 0.5, { under: true }).both((g) => g.box(1.8, -8, z, 0.42, 7.2, 0.42, { no: 'yY' })); // prettier-ignore
-          g.ink('paint', 0xf0eee6, { age: 0.5 }).both((g) => g.box(2.2, 0.2, z, 0.16, 0.85, 0.16));
-          if (g.fine) g.both((g) => { for (let j = 1; j < 4; j++) g.box(2.2, 0.2, z + (j * l) / n / 4, 0.07, 0.75, 0.07, { no: 'yY' }); }); // prettier-ignore
+          if (!open(z)) g.ink('paint', 0xf0eee6, { age: 0.5 }).both((g) => g.box(2.2, 0.2, z, 0.16, 0.85, 0.16));
+          if (g.fine) g.both((g) => { for (let j = 1; j < 4; j++) if (!open(z + (j * l) / n / 4)) g.box(2.2, 0.2, z + (j * l) / n / 4, 0.07, 0.75, 0.07, { no: 'yY' }); }); // prettier-ignore
         }
-        g.ink('paint', 0x2a6a9a, { age: 0.6 }).both((g) => g.box(2.2, 0.98, l / 2, 0.14, 0.09, l, { under: true }).box(2.2, 0.55, l / 2, 0.07, 0.07, l, { under: true })); // prettier-ignore
+        for (const [m, n] of runs) g.ink('paint', 0x2a6a9a, { age: 0.6 }).both((g) => g.box(2.2, 0.98, m, 0.14, 0.09, n, { under: true }).box(2.2, 0.55, m, 0.07, 0.07, n, { under: true })); // prettier-ignore
         for (let z = 14; z < l; z += 27.7) g.ink('steel', 0x4a5a60).box(-2.2, 1.05, z, 0.1, 3.2, 0.1).beam([-2.2, 4.2, z], [-1.2, 4.35, z], 0.07).ink('lamp', 0xffe8c0, { glow: 0.7 }).box(-1.1, 4.22, z, 0.42, 0.09, 0.16, { under: true }); // prettier-ignore
       });
     });
@@ -72,6 +77,12 @@ export function build(P) {
         g.ink('tile', 0xa8442c, { age: 0.5 }).tri(E[0], E[1], R[0]).quad(E[1], E[2], R[1], R[0]).tri(E[2], E[3], R[1]).quad(E[3], E[0], R[0], R[1]); // prettier-ignore
         g.ink('teak', 0x8a6a48, { glow: 0.4 }).quad(E[3], E[2], E[1], E[0]).ink('paint', 0xf0eee6).box(0, 2.86, b, w + 1.4, 0.16, 0.1, { under: true }).box(0, 2.86, -b, w + 1.4, 0.16, 0.1, { under: true }).both((g) => g.box(a, 2.86, 0, 0.1, 0.16, 2 * b, { under: true })); // prettier-ignore
         g.ink('teak', 0x9a7450).both((g) => g.box(w / 2 - 1, 0.42, 0, 0.45, 0.07, 5, { under: true }).box(w / 2 - 1, 0, 1.8, 0.4, 0.42, 0.1).box(w / 2 - 1, 0, -1.8, 0.4, 0.42, 0.1)); // prettier-ignore
+        // rails along the edges, but for the head of the stairs; across the end of the pier as well
+        const rail = (x, z, lx, lz) => g.ink('paint', 0x2a6a9a, { age: 0.6 }).box(x, 0.98, z, lx, 0.09, lz, { under: true }).box(x, 0.55, z, lx * (lx > lz ? 1 : 0.5), 0.07, lz * (lz > lx ? 1 : 0.5), { under: true }); // prettier-ignore
+        const last = s > L - 20;
+        g.both((g) => (rail(w / 2 - 0.12, 1.9, 0.14, 5.1), rail((w / 2 + 2.2) / 2, 4.4, w / 2 - 2.2, 0.14), rail((w / 2 + 2.2) / 2, -4.4, w / 2 - 2.2, 0.14)));
+        if (last) rail(0, 4.4, 4.4, 0.14);
+        g.ink('paint', 0xf0eee6, { age: 0.5 }).both((g) => { for (const [x, z] of [[w / 2 - 0.12, -0.6], [w / 2 - 0.12, 2], [w / 2 - 0.12, 4.4], [2.2, 4.4], [2.2, -4.4], [w / 2 - 0.12, -4.4]]) g.box(x, 0, z, 0.14, 1.02, 0.14); }); // prettier-ignore
         // stairs down to the water on both sides
         g.both((g) => { for (let i = 0; i < 9; i++) g.ink('concrete', 0xa8a296, { age: 0.9 }).box(w / 2 + 0.75, -0.3 - i * 0.3, -3.6 + i * 0.34, 1.5, 0.3, 0.4, { under: true }); g.ink('paint', 0x2a6a9a).beam([w / 2 + 1.45, 0.9, -3.7], [w / 2 + 1.45, -1.8, -0.8], 0.07); }); // prettier-ignore
       });

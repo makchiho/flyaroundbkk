@@ -107,7 +107,7 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
     Object.assign(q, { x, turn, t, y: y(x, q.z) });
     if (q.kind === 'boards') for (let i = 0; i < 9; i++) { const e = (i - 4) * 0.62 + 3.4, X = x + t[0] * e + 1, Z = q.z + t[1] * e; boards.push([X, y(X, Z) - 0.05, Z, turn + 8 * (any(i, q.i) - 0.5), 0.92 + 0.2 * any(i, 3), COATS[(i * 3 + q.i) % 8]]); } // prettier-ignore
     // scooters for hire stand by the road, nose to it
-    if (q.kind === 'scooters' || q.kind === 'petrol') for (let i = 0; i < (q.kind === 'petrol' ? 5 : 11); i++) { const e = (i - 5) * 0.86 - (q.kind === 'petrol' ? 3 : 0), Z = q.z + t[1] * e, X = kerb(Z, 7.6 - 0.2 * any(i, 7)); bikes.push([X, y(X, Z) + 0.02, Z, k + 5 * (any(i, q.i) - 0.5) + 12, 1, COATS[(i * 5 + q.i * 3) % 8]]); } // prettier-ignore
+    if (q.kind === 'scooters' || q.kind === 'petrol') for (let i = 0; i < (q.kind === 'petrol' ? 5 : 11); i++) { const e = (i - 5) * 0.86 - (q.kind === 'petrol' ? 5 : 0), Z = q.z + t[1] * e, X = kerb(Z, 7.6 - 0.2 * any(i, 7)); bikes.push([X, y(X, Z) + 0.02, Z, k + 5 * (any(i, q.i) - 0.5) + 12, 1, COATS[(i * 5 + q.i * 3) % 8]]); } // prettier-ignore
   }
   P.copies(
     'umbrellas',

@@ -71,7 +71,7 @@ On the test page with materials, light and the real land:
 - Sarasin: from the water, on the deck, the roofed middle, from the road bridges.
 
 Not seen: the inside of the thatched restaurants in Patong since they stand on a plinth; the lighthouse museum; the top room of the chedi
-at Chalong; anything on a phone; the head of the pier at Rawai from near by; the massage huts and petrol stands from near by.
+at Chalong; anything on a phone; the lamps of the market stands since they were made dimmer.
 Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
 West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.
