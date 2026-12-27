@@ -321,6 +321,12 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
+    top: ['shirt', 'efe6d0'],
+    low: ['fisher trousers', '4a4a52'],
+    hair: ['cropped', 'eeeae2'],
+    tall: 1.56,
+  }),
   bandit: one('โจรป่า', 'The bandit', 'man', 44, {
     top: ['sequins', '2a2430'],
     low: ['trousers', '7a1f2a'],
@@ -372,6 +378,13 @@ export const GUESTS = {
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
+  nuan: one('ยายนวล', 'Yai Nuan', 'woman', 77, { top: ['blouse', 'd9a441'], low: ['skirt', '4a3a5e'], hair: ['bun', 'c9c5bf'] }), // duck eggs
+  lizard: {
+    name: ['ตะกวดบางกะเจ้า', 'A monitor lizard'],
+    animal: 'monitor',
+    about: ['ตะกวดเจ้าของทาง นอนตรงนี้มาก่อนมีทาง', 'A monitor lizard. Was lying here before there was a path.'],
+    look: { scale: 1.2 },
+  },
   monkey: {
     name: ['ลิงลพบุรี', 'A monkey of Lopburi'],
     animal: 'macaque',
