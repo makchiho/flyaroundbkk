@@ -9,6 +9,7 @@ The job: everything one hears, made in code with Web Audio. Nothing downloaded, 
 - `js/sound/place.js`: `ambience(world)` -> `{ beds, calls, lid }`, pure, no Web Audio. `CALLS` says for each how far it carries, how high it sits, how long it lasts, and `g`, how much louder than life. `due()` gives the calls of a moment from the shared clock: every player hears the same koel.
 - `js/sound/mixer.js`: the desk. Buses world, vehicles, voices, own, music, interface; levels in `SHARE`; caps in `CAP` (laptop 32 voices, 8 loops, 4 engines, 4 with HRTF, 90 MB; phone 16, 5, 2, 0, 40 MB). It runs at 32000 a second, 512 samples at a time where the browser can (`renderSizeHint`). All engines are one node with an output each. The echo is made in one channel and spread to two. What is some 44 dB below the loudest gets no voice.
 - **The ear gets used to a place** (`listen()` in mixer.js): the world outside is raised by up to 11 dB where the background is quiet and lowered by up to 2 where it is loud, within some ten seconds. Own feet, own engine and radio are left alone. `desk.count.ear` says how much, `USUAL` and `EVEN` set it. Levels in the bank are still those of life: do not raise a quiet sound there because a place is quiet.
+- `js/sound/switch.js`: the Sound button. The context is made and woken inside the touch itself; what is refused has a way round (`context()`, `touch()`, `build()` in mixer.js): no 32 kHz -> the device's own rate; no AudioWorklet, or none after 8 s -> a compressor for the limiter and engines as loops of the worker, played faster and slower (`Motor.plain()`); asleep after a telephone call -> the next touch anywhere wakes it; a worker that fails -> the button says so and the next press begins afresh; an iPhone switched to silent -> `navigator.audioSession`. Never wait for anything in `Switch.press` before `desk.open()`.
 - `js/sound/platform.js`: a train at the platform: wordless announcement, brakes, doors, whistle, the pull through the couplings, all from the timetable, so alike for all. Chime and brass bell come from js/th/transit/platform.js. Not for the city lines (BTS, MRT).
 - `js/sound/worker.js`: makes every sound, room and song off the main thread. `worklet.js` + `engine.js`: 19 engines, by rpm, load, speed, slip.
 - `js/sound/bank/*.js`: how each of the 178 sounds is made (air, wild, town, hand, tools). Names and what they are: `js/sound/names.md`, written by `node tools/sound/names.mjs`.
@@ -25,6 +26,7 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 - `tools/dev/sound/report.py [-o out.png] [--max hz] a.wav ...`: LUFS, peak, octaves, spectrograms one above the other.
 - `tools/dev/sound/postcards.sh`: the mp3 files for a person in `docs/thailand/sounds/`.
 - `node tools/test/sound.mjs`: the test, 20 s. All sounds of the bank, ambience, dial, stations, seams. Run it after every change. `node tools/test/page.mjs`: the whole page in Node.
+- `node tools/test/soundstart.mjs`: the first press in a real Chromium that is made to refuse one thing after the other, nine cases, a minute. Not Safari itself.
 - `tools/dev/sound/bench.sh NAME "js" ...`: the sound of the page in a pretended country, with loudness and the number of events that stand out of the background. Example in its head. Quickest way to judge ambience.
 - `tools/dev/sound/country.sh [bkk|park|north|forest|beach|isan]`: the real page with the real data in Node, no browser. **Start here**, see the first step below.
 - `node tools/sound/song.mjs STATION SEED OUT.wav [from] [seconds] [only,these,parts]`; `tools/dev/sound/seam.mjs` the change of programmes with the announcer; `tour.sh` five minutes of the gift stations as mp3.
@@ -41,6 +43,7 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 - **Heights**: the ground lies up to 2500 m above the sea. `v.h` of a car and the `y` of whatever is on land count from the sea, the heights of roads (`ways`) and `up` from the ground. Whoever asks "is the ear high up" asks `up`, never `ear.y`: the whole north was without traffic because of that.
 - **What hides a sound** is what stands for good: `ray(..., true)` leaves out vehicles (they muffled themselves when near), and nothing hides what is on the bus `own` (the river in Bangkok lies lower than the land the map knows there).
 - A train calling at Ayutthaya from the platform, a ferry at the pier of Wat Arun from the pontoon, a jet climbing 100 m overhead at Don Mueang.
+- The player's own: five grounds in a quiet lane at night, a walk down the beach into the sea until one swims, a tuk-tuk and a pickup pulling and coasting, a car door (`scenes.sh grounds walk pickup`). While the announcement speaks and one stands on the platform the vehicles are 6 dB down.
 - Never: **a human ear**, loudspeakers, headphones, a phone, Safari (its AudioWorklet and its rule about a first touch), Bluetooth delay in the game of rhythm.
 
 ## Known faults, worst first
@@ -48,7 +51,7 @@ Once, after `tools/dev/setup.sh sound`: `tools/dev/sound/setup.sh` (a real Web A
 2. Yaowarat is a wall of voices, as it is; perhaps 2 dB too loud beside everything else.
 3. Places without land samples (`none` in `hear()`) count as open country: only birds and wind.
 4. Once, after a script of a test had thrown, the player's place was not a number; sound.js now stays silent for that frame instead of dying. The cause was not found and it did not come back.
-5. New and judged by picture only: the announcement (as loud as the scooters of the street, perhaps lost beside them), doors, guard's whistle, brake squeal. Everything the ear is lifted for in quiet places makes a forest louder than it is in life; that is a choice (`EVEN` = 0 takes it back).
+5. New and judged by picture only: the announcement, doors, the steps (made anew without low tones, with the slap of a sandal), guard's whistle, brake squeal. Everything the ear is lifted for in quiet places makes a forest louder than it is in life; that is a choice (`EVEN` = 0 takes it back).
 6. The traffic sometimes makes a car on the lane where the player stands, four metres behind the back (Patong, 98.2950,7.8960). Its engine now comes up slowly; the car itself is a matter for `drive`.
 7. Half steps against the harmony: 77.7 flute 14 % of its time, khim 9 %, forest flute 7 %; others under 4 %.
 8. The first bed of a place takes up to a second of the worker. Nothing stutters, but the sound comes late after a jump.
