@@ -5,6 +5,7 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { boards } from '../lotus-lake/boards.js';
 import { egret, raft } from '../lotus-lake/index.js';
+import { keepers } from '../market/keepers.js';
 export { place } from './place.js';
 const { sin, cos, PI, hypot, floor, min } = Math;
 const DECK = 1.35, END = -176, W = 2.6; // prettier-ignore
@@ -124,6 +125,7 @@ export function build(P) {
   P.copies('sheaves', { near: 40, close: 12, far: 200 }, sheaf, [[6, 3.4], [7.3, 4.6], [8.7, 3.2], [10, 4.7], [11.5, 3.5], [7.2, 1.9], [10.1, 1.7]].map(([x, z], i) => [x, 1.3, z, i * 70, 0.95 + 0.15 * dice(i, 9)])); // prettier-ignore
   P.part('weaving', { near: 60, close: 14, far: 200 }, (g) => g.at(-7.2, 1.3, 3.4, 150, 1, weaving));
   P.part('cart', { near: 70, far: 220 }, (g) => g.at(-11.4, 1.3, 4.2, 165, 1, (g) => stall(g, 2.2, { goods: 'fruit', cover: 'parasol', colour: 0x2f7a5a, seed: 4 }))); // prettier-ignore
+  keepers(P, [[-11.4, 4.2, 165, 1.3]], [7, 18.5], 830);
   P.copies('lamps', { near: 50, far: 260 }, (g) => { g.ink('teak', 0x6a5238, { age: 0.5 }).box(0, 0, 0, 0.12, 2.3, 0.12).ink('lamp', COPY).ball(0, 2.38, 0, 0.09, 0.12, 0.09, 9); }, [-20, -56, -92, -128, -164].map((z) => [-W / 2 - 0.02, DECK, z, 0, 1, 0xffd49a])); // prettier-ignore
   for (const z of [-20, -56, -92, -128, -164]) P.lamp(-W / 2, DECK + 2.3, z, 0.4, 0xffc27a);
   P.tree('coconut', 12.6, 6, 13, { lamp: 0, y: 1.3 });

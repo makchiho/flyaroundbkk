@@ -3,6 +3,7 @@
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { arm, clown, giant, hermit, jaw, kit, rider, tree } from './puppets.js';
+import { keepers } from '../market/keepers.js';
 export { place } from './place.js';
 const { sin, cos, PI, min, max, floor } = Math;
 const Z = -10.4, // the cloth
@@ -136,6 +137,7 @@ export function build(P) {
     P.part('cart ' + i, { near: 70, far: 220 }, (g) => g.at(x, 0, z, a, 1, (g) => stall(g, 2.1, { goods: goods === 'sweets' ? 'fruit' : goods, cover: 'parasol', colour, seed: i * 5 + 2 }))); // prettier-ignore
     P.lamp(x, 2.0, z, 0.34, 0xffe2b0, { spark: false });
   });
+  keepers(P, CARTS.map(([x, z, a]) => [x, z, a, 0]), [16.5, 23], 840); // prettier-ignore
   P.smoke([[-10.4, 1.05, 7.5, 0.6, 1], [11.6, 1.05, 8.3, 0.5, 0]]); // prettier-ignore
   // bulbs from the hut to the trees
   const POLES = [[-W / 2 - 0.2, Z + 0.4, 4.7], [-9.2, -2, 3.7], [-9, 9.6, 3.7], [W / 2 + 0.2, Z + 0.4, 4.7], [9.2, -2, 3.7], [9, 9.6, 3.7]], // prettier-ignore
