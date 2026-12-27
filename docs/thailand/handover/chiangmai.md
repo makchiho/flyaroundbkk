@@ -69,7 +69,7 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - `umbrella.js`: `umbrella()`, `drying()`, `ribs()`, `closed()`, five painted `MOTIFS`, laid on the paper as flat shapes in units of the radius.
 - `index.js`: `FIELD` is worked out from rings round `MID`, less `WAYS`, trees and the stand. `hours()` brings them out from 7.1, takes them in from 17.3
   and when it rains; `LIT` stand there from 18.1 to 22. All of it follows from clock and weather. `WORK` is the row of makers.
-- Seen in the game: 9.3, 17, 19, 19.6 h and rain at 11 h. Not seen: phones, a car on the lane, the minutes in which they are taken in.
+- Seen in the game: 9.3, 17, 17.7 (half of them taken in), 19, 19.6, 20.5 h, rain at 11 h, a phone at 9.5 h. Not seen: arriving by car, rain at night.
 - Weak: one walks through the umbrellas on the grass; nobody carries them in and out; the makers' hands do not quite touch the paper.
 
 ## What was really looked at, and what never
