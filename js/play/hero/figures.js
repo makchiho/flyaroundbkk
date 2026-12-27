@@ -88,7 +88,7 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, lid, shoe,
   if (slot.includes(undefined)) throw new Error('a bone without a place: ' + h.bones[slot.indexOf(undefined)]);
   slot.forEach((s, i) => (bind[s] = K.bones[i].at.map((q) => q / k)));
   const idle = recording(h, moves, K, 'stand'),
-    going = ['stroll', 'walk', 'run', 'runB'].map((n) => recording(h, moves, K, n));
+    going = ['stroll', 'walk', 'run', 'sprint'].map((n) => recording(h, moves, K, n));
   return {
     whole: {
       K,
