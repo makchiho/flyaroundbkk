@@ -119,6 +119,10 @@ const SHAPES = {
   washing: B(0.55, 0.16, 1.1, -0.2, -0.3),
   stools: B(0.75, 0.2, 0.85),
   laundry: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
+  laundry2: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
+  laundry3: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
+  laundry4: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
+  laundryRack: { posts: [-0.85, 0, 0.12, 0, 1.5, 0.85, 0, 0.12, 0, 1.5] },
   sundries: B(0.65, 0.22, 1.7),
   jugs: B(0.75, 0.32, 0.9),
   corner: { boxes: [-0.55, -0.1, 0.22, 0.22, 0, 0.45, 0.55, -0.1, 0.22, 0.22, 0, 0.45, 0, 0.1, 0.25, 0.2, 0, 0.47] },
@@ -146,6 +150,7 @@ const SHAPES = {
   kayaks: { boxes: [0, 0, 1.35, 1.6, 0, 0.32] },
   driftwood: { boxes: [0, 0, 1.8, 0.15, 0, 0.33] },
   beachFlag: P(0.04, 3.6),
+  beachLamp: P(0.05, 2.7),
 }; // prettier-ignore
 // The shapes of many things in one, for add() of js/play/solid.js, but with heights above the foot of each thing: postOf and boxOf say
 // which thing it is (lift() below puts them on the ground). Runs in the worker.
