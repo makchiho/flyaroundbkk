@@ -27,6 +27,12 @@ of the wide sheet of `js/shade/cut.js`, falls on all that is lit by `lit()`: wal
 height, is strongest on what faces the street, and obeys `gGlow` (whoever knows its own lamps says so). The road draws its own (`gStreet = 0`).
 Bangkok's old ground has none in that sheet and stays as it was. The floor of the night away from towns is `dark` in `js/sky/index.js`.
 
+**Mist in the mountains and on ponds** (`js/sky/mist.js`): the sea of mist is measured from the valley at the feet of the eye (`valley()`),
+not from the lowest land for 13 km around, so it fills at Mae Salong and Pha Sorn Kaew too, some 80 m below a low ridge. Low mist on still
+water (`sheet()` in the shader, `sound()` for the map of water, `lowMist()` in `climate.js` for when): November to February, north of about
+14.5 degrees, densest 5:45 to 6:45, gone by eight; cloud, rain and storms take it away. A place's own ponds count by themselves through
+`P.basin()`; `P.still(x0, z0, x1, z1, y, plan)` takes an outline. It lies in the weather "clear" too, for the date the city shows is in February.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).

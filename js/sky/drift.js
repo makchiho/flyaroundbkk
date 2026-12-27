@@ -38,7 +38,7 @@ void main() {
   if (k > 2.5) q.y = uHere.y - uCam.y + .4 + 5.2 * iR.y * iR.y + .4 * sin(t * pace * .7 + a.y);
   vec3 o = uCam + q, e = abs(q) / W;
   if (k > 2.5) e.y = 0.;
-  float keep = smoothstep(.5, .42, max(e.x, max(e.y, e.z))) * step(.5, length(q));
+  float keep = smoothstep(.5, .42, max(e.x, max(e.y, e.z))) * smoothstep(.9, 2.4, length(q));  // none so near that it hangs before the picture
   vK = vec4(k, r, 0., 0.);
   if (k > 2.5) {
     // a glow that swells and fades, each in its own time

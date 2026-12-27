@@ -79,6 +79,36 @@ near(lift({ pads: [box(4)] }), 4);
 near(lift({ pads: [box(4), box(-2)] }), -2);
 near(lift({ pads: [box(4, { x: 14, soft: 8 })] }), 2);
 near(lift({ pads: [box(4, { cap: true })] }), 0);
+// where two pads overlap the later one counts: none may lift the ground out of the water of a pool that was dug before it
+{
+  const { list } = await import('../../js/th/list.js');
+  for (const { id } of list) {
+    const { place: p } = await import(`../../js/th/${id}/place.js`),
+      b = site(p),
+      flat = () => p.level ?? 0;
+    for (const [i, w] of (p.pads || []).entries()) {
+      if ((w.pool ?? null) === null || i === p.pads.length - 1) continue;
+      const X = w.poly ? w.poly.map((q) => q[0]) : [w.x - (w.r || w.w), w.x + (w.r || w.w)],
+        Z = w.poly ? w.poly.map((q) => q[1]) : [w.z - (w.r || w.w), w.z + (w.r || w.w)],
+        [x0, x1, z0, z1] = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)],
+        d = Math.max(0.5, Math.sqrt((x1 - x0) * (z1 - z0)) / 60),
+        wet = [];
+      const heights = (pads) => {
+        use([{ ...p, pads, relief: undefined }]);
+        const out = [];
+        for (let x = x0; x <= x1; x += d) for (let z = z0; z <= z1; z += d) { const q = b.toCountry(x, z); out.push([x, z, level(...q, flat(), flat, () => true)]); } // prettier-ignore
+        return out;
+      };
+      const before = heights(p.pads.slice(0, i + 1)),
+        after = heights(p.pads),
+        top = flat() + w.pool;
+      before.forEach((q, k) => q[2] < top - 0.05 && wet.push([...q, after[k][2] > top]));
+      const lost = wet.filter((q) => q[3]);
+      if (lost.length > wet.length * 0.02) console.log(`${id}: a later pad lifts ${Math.round((lost.length / wet.length) * 100)} % of the pool of pad ${i} out of its water, as at x ${lost[0][0].toFixed(0)}, z ${lost[0][1].toFixed(0)}`); // prettier-ignore
+    }
+  }
+  use([]);
+}
 // how long a million questions take where there are no places
 const t = performance.now();
 let n = 0;
