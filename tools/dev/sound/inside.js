@@ -125,6 +125,7 @@ export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, 
           'shut ' + w.shut.toFixed(2),
           w.cover.over,
           Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03).map(([k, v]) => k.slice(5) + v.toFixed(2)).join(' '), // prettier-ignore
+          ...sound.probe.bars.filter((r) => r.playing).map((r) => `bar ${r.shift} ${(20 * Math.log10((r.chain?.placed?.v?.loud ?? 0) + 1e-4)).toFixed(0)} dB`), // prettier-ignore
         ].join(' '),
       );
     }, 1000);
@@ -546,6 +547,25 @@ export async function raft(tour = false) {
   return p ? [...log, play.me, p.y0, E.hour] : 'no lake';
 }
 /** a night in the first bed of a place: ten seconds before one lies down, and the first two minutes of the morning */
+// The evening of Yi Peng on the bank of the Ping, from some seconds before many lanterns are let go at once; spot: metres of the place
+export async function yipeng(spot, id = 'ping') {
+  const { force, risen } = await get('js/th/lanna/yipeng.js'),
+    { standing } = await get('js/th/index.js');
+  force(1);
+  // (the sky is not drawn here, so nobody has told it where one is)
+  Object.assign((await get('js/sky/index.js')).here, { lat: 18.787, lon: 99.004 });
+  const out = await survey(id, 'clear', spot);
+  await wait(12); // for the people
+  const { site } = standing.get(id).rows.festival;
+  clock.set(clock.now() + (((60 - risen(site, clock.time()) + 80) % 80) + 80) * 1000, 0, 'page');
+  await wait(4);
+  setInterval(
+    () => (out.held = Math.max(out.held ?? 0, standing.get(id).rows.festival.state.filter((a) => a >= 0).length)),
+    1000,
+  );
+  out.risen = risen(site, clock.time());
+  return out;
+}
 export async function night(id) {
   const { mods } = await get('js/mods.js'),
     { standing } = await get('js/th/index.js'),
@@ -580,7 +600,7 @@ export async function survey(id, sky = 'clear', spot = null) {
     for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
     const p = standing.get(id),
       { list } = await get('js/th/list.js'),
-      a = spot ? { x: spot[0], z: spot[1] } : (list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 });
+      a = spot ? { x: spot[0], z: spot[1], y: spot[2] } : (list.find((q) => q.id === id).arrive ?? { x: 0, z: 0 });
     if (!p?.at) return 'no ' + id;
     await wait(8);
     await stand(...p.toScene(a.x, a.z), a.y === undefined ? undefined : p.y0 + a.y);
@@ -602,8 +622,8 @@ export async function survey(id, sky = 'clear', spot = null) {
   let n = 0;
   setInterval(() => {
     n++;
-    if (sound.probe.bar?.playing)
-      out.bar = `${sound.probe.bar.song?.by ?? 'no song'} ${(sound.probe.bar.chain?.placed?.v?.loud ?? 0).toFixed(3)}`;
+    for (const r of sound.probe.bars)
+      if (r.playing) (out.bars ??= {})[`${r.list[r.station].id} ${r.shift}`] = (r.chain?.placed?.v?.loud ?? 0).toFixed(3);
     const now = new Map();
     for (const l of [...desk.loops, ...desk.engines]) {
       const loud = l.real && l.v?.loud;

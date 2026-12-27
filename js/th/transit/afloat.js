@@ -90,7 +90,9 @@ export function piers(E0, N0, r) {
       const d = Math.hypot(q.E - E0, q.N - N0);
       if (d > r || !q.own) continue;
       const key = `${v.id} pier ${q.i}`;
-      out.push([d, key, () => build(key, v, q)]);
+      // inland one has to know the lake first: a pier built before its land has come would lie at the height of the sea
+      const known = old(q.E, q.N) || land.ready(q.E0 - O.x, -q.N0 - O.z) || land.at(q.E0 - O.x, -q.N0 - O.z) < 6;
+      out.push([known ? d : 1e9, key, () => build(key, v, q)]);
     }
   }
   return out;
