@@ -1,0 +1,27 @@
+# Trees
+
+## How it hangs together
+| file | does |
+| --- | --- |
+| `js/species.js` | the 30 kinds (32 at most): height, width, colours; `pack()`; which kind stands where in a town |
+| `js/tree/skeleton.js` | growth: the wood grows toward points strewn through the crown, thickness from what each limb carries |
+| `js/tree/broadleaf.js`, `kinds.js` | a branching tree from a short description: trunk, swollen foot, limbs, hanging roots, stilts, leaf cards |
+| `js/tree/special.js`, `model.js` | what does not branch like that: palms, banana, bamboo, mast tree, frangipani, shrub, casuarina, pine |
+| `js/tree/mesh.js` | tubes and cards into triangles, three weights (arm's length, near, middle), light inside the crown |
+| `js/grow.js` | the worker that does all of it, one kind at a time when first asked for (`need()`) |
+| `js/trees.js` | who shows which weight; the pictures of every kind for further out |
+| `js/shade/tree.js` | all shaders; `js/shade/land-forest.js` derives the far crowns from `TREE_VS` by replacing strings: change both together |
+| `js/land/woods.js` | what grows where in the country. The shares are repeated in `land-forest.js`: change both |
+| `tools/leaves.py`, `tools/bark.py` | draw `js/tree/leaves.webp` and `bark.webp`; nothing in them is a photograph |
+
+A lighter weight takes over twig by twig: the next is wholly there before the last one goes. No dots.
+
+`js/play/cells.js` has the radius of every trunk (`TRUNK`, by kind): a new kind needs a number there.
+
+## Looking and measuring
+- `node tools/dev/trees/stage.cjs &`, then `tools/dev/trees/see.sh NAME "{set:[[x,z,height,'rain',yaw]],from:[-22,20],pit:18,h:16}"`: trees set by hand on a field, about 25 s a picture. Restart it after changes outside `js/shade/`.
+- `node tools/dev/ground/glsl.mjs`: do the shaders compile, 2 s.
+- `node tools/dev/trees/windows.mjs DIR && SHADERS=DIR tools/windows-shaders/run.sh`: the same with the compiler of Windows. It needs a display that asks for no key (`Xvfb :97 -ac`, `DISPLAY=:97`): under `xvfb-run` it stops without a word. Read the lines it prints, not only the exit code of a pipe. Slowest at the last count: 0.9 s, limit 3 s.
+
+## Open
+See the last report to the lead. Not yet done: phones, rain on leaves looked at, night, postcards.
