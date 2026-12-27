@@ -113,8 +113,8 @@ export function hall(g, o) {
     bay = S.l / S.bays, walk = S.colonnade ? S.walk ?? S.w * 0.16 : 0, bw = S.w - walk * 2 - 0.6, t = S.thick ?? 0.4, z1 = S.l / 2 - S.porch[0] * bay - (walk ? 0 : 0.3), z0 = -S.l / 2 + S.porch[1] * bay + (walk ? 0 : 0.3), F = S.floor, E = F + S.wall; // prettier-ignore
   // ---- floor and stairs ----
   platform(g, S.w, S.l, F, {
-    mat: S.base || W[0],
-    colour: S.base ? undefined : W[1],
+    mat: [S.base || W[0]].flat()[0], // base: a material, or [material, colour]
+    colour: S.base ? [S.base].flat()[1] : W[1],
     o: { age: 0.45 },
     floor: S.floorMat || (lan ? ['tiles', 0xa85a40, { age: 0.3 }] : ['marble', 0xd9d2c4, {}]),
   });
