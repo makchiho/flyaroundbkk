@@ -3,7 +3,7 @@
 Branch `th/people`. Read `js/th/folk/SEAMS.md` next to this: it is the interface the other parts use.
 
 **In one sentence:** the people live in the city, seen in the real browser on Yaowarat and on an ordinary Bangkok street, by day, at dusk, at
-dawn and at night; what is missing is a real graphics card, a phone, hills, and the country outside Bangkok.
+dawn and at night; Chiang Mai has its own traffic (red songthaews). What is missing is a real graphics card, a phone, hills, and people outside Bangkok seen close.
 
 It is switched on: `js/mod/people.js` fetches `js/th/folk/index.js` by itself once the city stands. If the import fails it only says so in
 the console (`folk ...`) and the old crowd goes on without it.
@@ -24,12 +24,16 @@ because who stands where is a pure function of place and `js/play/online/clock.j
 | `cast.js`, `fit.js`, `worn.js`, `robes.js` | role -> dress; the crowd's twelve numbers -> a look for the tailor; hats, aprons, vests, bags, sashes; the monk's robe |
 | `close.js`, `tailor.js` | the near bodies: worker that makes them, one shared buffer, a table texture, three multi-draws (skin, cloth, hair) |
 | `pose.js`, `acts.js`, `stir.js` | gait with feet on the ground, some forty acts (eat, phone, weave, mend, wai ...), easing between them |
+| `mane.js` | closed hair for passers-by (`own.hair` of the tailor): a cap with an arched, thinning hairline, strands drawn by the shader, loose ends only at the tips |
 | `lamps.js` | the bulb of a stall after dark: lights people, things and the ground round it |
 | `shapes.js`, `hold.js`, `things.js` | 49 things people hold, sit on or work with, in one draw |
 | `talk.js`, `lines/*.js`, `places.js`, `goods.js`, `names.js` | about 380 lines Thai and English, picked by role, region, hour, weather; directions and rumours from the places files; wares and prices |
 | `test.html`, `test.js`, `doll.js` | the stage for looking |
 
-Outside the folder: `js/mod/people.js`, `js/traffic/{gait,figure,wardrobe}*.js` (crowd), `js/traffic/lane.js` (people step off a lane).
+Outside the folder: `js/mod/rounds.js` (the distant crowd's walks are moved aside or shortened where `js/play/solid.js` knows something solid;
+always from the walk as it was laid, so all players get the same one; test `rounds.mjs`), `js/traffic/region.js` (which vehicles drive where;
+test `region.mjs`), `MARK` in `js/engine.js` with `js/shade/post.js` (what moves tells the smoothing how far: no trails, no jagged edges; the
+player's body and vehicles can use it too), the painted keepers of `js/lm/chatuchak/skin.js`, `js/mod/people.js`, `js/traffic/{gait,figure,wardrobe}*.js` (crowd), `js/traffic/lane.js` (people step off a lane).
 Lines in other parts' files: `js/lm/yaowarat/{goods,index}.js` (stalls are solid), `js/shade/common.js` (one line in `envMap`),
 `js/play/hero/{maths,build,face,hair,shade}.js` (legs that keep apart, ankles, hair, light on skin in shade), `js/traffic/sim.js` (its clock starts from the world's), `js/traffic.js` (`lag` is exported),
 `js/play/hero/hair.js` (`few` and `broad` locks at low detail), `js/play/hero/build.js` (third argument `own`, cuts of our own).
@@ -58,7 +62,10 @@ puts a scene wherever one wants to look at it, `play.folk.company.squares` tells
 `folkglsl` compiles all six programs with glslangValidator, plain and in the Windows form (`FORCE_WIN`).
 
 ## What has been seen (26 December)
-Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (noodle cart, night), `-3` (alms at dawn, close).
+Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (noodle cart, night), `-3` (alms at dawn, close), `-4`
+(Yaowarat after dark), `-5` (Chatuchak in the morning).
+- Yaowarat after dark, within 100 m: walkers inside something solid fell from 107 to about 14 of 900, those only touch thin edges.
+- Chiang Mai, afternoon: red songthaews with passengers, side-cars, no city taxis. Isan, the south and country roads: only the test.
 - Yaowarat, day and night, `lite` and full: the page lives; everybody near is a real body; they walk round the stalls. One bump was provoked:
   she staggered and spoke.
 - **School crossing:** over 120 seconds of traffic the cars stopped while the warden stood on the road and drove on afterwards; none that
@@ -69,13 +76,13 @@ Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (no
 - The same three people from 22, 15, 8 and 3 m: no jump in colour, size or pose. These were people of a scene; somebody of the crowd changing
   into a body while they walk has not been looked at picture by picture.
 - `Target crashed` (the first try on Yaowarat) never came back, with the repairs and without them. Probably the crowded machine; not proved.
-- **Never seen:** hills and stairs, pick-ups with people, a whole conversation with hud's bubbles, the crowd outside Bangkok, a phone, a
+- **Never seen:** hills and stairs, pick-ups with people, a whole conversation with hud's bubbles, conversations outside Bangkok, a phone, a
   Windows machine, a real graphics card. `folkglsl` checks nothing where glslangValidator is missing.
 
 ## Known faults, worst first
 1. The whole frame on Yaowarat in full quality is over the budget of 4 million triangles: 5.6 to 7.6 million (`lite`: 3.8 to 4.7). Ours are 0.35 and 0.17.
-2. The far crowd (beyond 17 m, drawn on the card) still walks through stalls; only the woken go round them.
-3. Faces of women are somewhat plain; hair of the small bodies is broad locks when looked at from half a metre.
+2. On Yaowarat motorbikes along the kerb still brush past people who stroll there; nobody stands in a car any more.
+3. Faces of women are somewhat plain; hairlines are slightly toothed from half a metre.
 4. Small pokes of cloth at the hem of vests and shirts when somebody walks or sits.
 5. A body takes 0.45 s (small) or 1.1 s (large) of a worker; in a dense crowd the last of them arrive some ten seconds after the player.
 6. The light of stalls reaches our people, our things and the ground, but not walls, vehicles or the player's own body.
@@ -106,12 +113,13 @@ Postcards: `docs/thailand/shots/people-1.jpg` (taxi rank, evening sun), `-2` (no
 
 ## Cost
 Aim: under 500,000 triangles, 12 draw calls, 1.5 ms. Measured on Yaowarat, by a processor drawing: full 26 bodies, 338,000 to 358,000 triangles,
-0.23 to 0.46 ms; `lite` 12 bodies, 170,000 triangles, 0.3 to 0.4 ms. Five draw calls (skin, cloth, hair, things, light of the stalls).
-On a graphics card: not measured.
+0.23 to 0.46 ms, with the closed hair 301,000 to 341,000; `lite` 12 bodies, 170,000 triangles, 0.3 to 0.4 ms. Five draw calls (skin, cloth, hair, things, light of the stalls).
+On a graphics card: not measured. `tris.mjs` used to count the whole shared buffer for each of the three draws (267,000 each); it now counts
+what is drawn.
 
 ## The next steps
 1. A real graphics card and a phone: milliseconds, and whether the shaders compile (`tools/windows-shaders`).
-2. Let the far crowd's lanes keep clear of stalls (`line()` in `js/mod/people.js`, the test `used`).
+2. Age: `body.old` and lines on the skin (-old as fourth number of `uFace2`), once hero's newest state is merged.
 3. Somebody of the crowd turning into a body at 17 m, in ten pictures.
 4. Tha Tien pier, Siam; hills and stairs (Doi Suthep): feet on every step. Villages and fields outside Bangkok.
 5. A conversation with hud's bubbles from hello to goodbye; pick-ups in traffic.
