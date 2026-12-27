@@ -10,8 +10,11 @@ import * as walk from './walk.js';
 import * as camera from './camera.js';
 import { hooks } from '../hooks.js';
 import { O, home } from '../land/frame.js';
+// The first picture on foot for whoever presses "Walk" over Siam: carts and people before one, the Skytrain above, on a phone held upright too
+export const START = [327.2, 145.6, 1.8];
 // Seen with one's own eyes, for whoever comes before the kerbs or where nothing else is any good: east, north, the way to look
 const KNOWN = [
+  START,
   [480.6, 118.2, -1.4],
   [579.9, 104.9, -1.74],
   [297.4, 118.8, -1.4],
@@ -67,6 +70,7 @@ const ALONG = [0, 5, -5, 11, -11, 19, -19, 30, -30],
 export const tune = { ms: [45, 160] },
   last = { tries: 0, of: 0, ms: 0, wrong: 0 };
 export function choose(x, z, yaw, sun = null, over = null) {
+  if (Math.hypot(START[0] - O.x - x, -START[1] - O.z - z) < 1) return known(x, z);
   const o = over || { x, z },
     distant = (s) => Math.hypot(s.x - o.x, s.z - o.z) > 195;
   if (blind(x, z)) {

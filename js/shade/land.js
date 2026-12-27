@@ -498,15 +498,24 @@ void main() {
       H += .016 * w * dive;
       a *= 1. + (.34 * w - .12) * dive;
       // no rock in the warm sea is bare: crusts of pink, brown and ochre, dark sponge between them, and in the Andaman Sea the soft purple ones
+      // gardens on the sand, where the corals are planted: the ground between them is broken coral and low growth, further than single corals are drawn
+      float bed = 0.;
+      if (uRich > 0. && depth < 14.5) {
+        vec2 en = vec2(vP.x, -vP.z);
+        float fringe = textureLod(tNoise, vQ / 7.3, 0.).r - .5;
+        bed = .5 + .5 * sin(en.x / 11. + uBeds.x + 2. * sin(en.y / 17. + uBeds.y)) * cos(en.y / 13. + uBeds.z + 1.7 * sin(en.x / 19. + uBeds.w));
+        bed = smoothstep(.46, .60, bed + .3 * fringe) * uRich * smoothstep(1., 2., depth) * (1. - smoothstep(12.5, 14.5, depth));
+      }
       float reef = step(length(vP.xz - uReef.xy), uReef.z) * smoothstep(-.6, .6, vP.y - uReef.w),
-        stony = max(max(step(abs(k - 13.), .5), reef), smoothstep(.75, .55, N.y)) * dive;
+        stony = max(max(step(abs(k - 13.), .5), reef), max(smoothstep(.75, .55, N.y), .85 * bed)) * dive;
       if (stony > 0.) {
         vec2 e = N.y > .75 ? vP.xz : abs(N.x) > abs(N.z) ? vP.zy : vP.xy;
         vec4 e1 = textureLod(tNoise, e / 11., 0.), e2 = textureLod(tNoise, e / 3.1 + .3, max(log2(px * 160.), 0.)), e3 = textureLod(tNoise, e.yx / .83, max(log2(px * 600.), 0.));
         float wet = e2.r * .65 + e3.g * .35, by = e2.b * .6 + e3.r * .4;
         rock = mix(vec3(.13, .105, .06), vec3(.27, .20, .10), smoothstep(.35, .65, e2.g));
         rock = mix(rock, vec3(.36, .15, .19), smoothstep(.50, .56, wet) * .85);
-        rock = mix(rock, vec3(.42, .24, .05), smoothstep(.62, .66, by) * .8);
+        rock = mix(rock, vec3(.42, .24, .05), smoothstep(.62, .66, by) * mix(.8, .22, bed));
+        rock = mix(rock, vec3(.10, .085, .05), bed * .65 * smoothstep(.42, .6, e1.r * .5 + e2.b * .5));
         rock = mix(rock, vec3(.035, .035, .045), smoothstep(.60, .68, e1.b * .5 + e3.b * .5) * .7);
         rock = mix(rock, mix(vec3(.26, .055, .24), vec3(.46, .15, .47), smoothstep(.3, .7, e3.g)), smoothstep(.48, .58, e1.g * .35 + e2.r * .4 + e3.b * .25) * smoothstep(.9, .6, N.y) * mix(.25, .9, andaman(vP.xz)));
         rock = mix(rock, vec3(.17, .125, .13), .8 * smoothstep(8., 38., d)); // far off they are one dark colour, or the blue water makes a carpet of them

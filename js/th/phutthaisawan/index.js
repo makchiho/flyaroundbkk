@@ -1,6 +1,9 @@
 // Wat Phutthaisawan. Outlines, bearing, wall and gates: the open map (OpenStreetMap through Overture). The white prang in its cloister of gilded images, the
 // ruined vihara before it and the lying image in the south: Wikipedia and travellers' descriptions. Heights are worked out from the widths on the map.
 import { square } from '../kit/outline.js';
+import { tuft } from '../ayutthaya/towers.js';
+import { verge } from '../ayutthaya/grounds.js';
+import { asleep, parked, sellers, shoes, waiting } from '../ayutthaya/fore.js';
 import { altar, cloister, frame, hall, sala, wall } from '../kit/halls.js';
 import { roof } from '../kit/roof.js';
 import { buddha } from '../kit/figures.js';
@@ -136,7 +139,7 @@ export function build(P) {
       g.at(x, 0, z, turn, 1, (g) => cloister(g, l, { d: D, h: 3.3, bay: 3.2, floor: F, walls: ['paint', 0x6e1f18, { age: 0.25 }], roof: { field: 0xa85a34, border: 'none', age: 0.55 } }).ink('slabs', 0xa88a74, { age: 0.45 }).push().move(0, 0, D / 2).flat(square(l, D + 0.12), F + 0.012).pop().at(0, 0, -0.4, 180, 1, (g) => outside(g, l)))); // prettier-ignore
     const a = (turn * Math.PI) / 180, n = Math.floor((l - 1.6) / 1.75); // prettier-ignore
     for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * (l - 1.6), v = 1.05; rows.push([x + u * Math.cos(a) + v * Math.sin(a), F, z - u * Math.sin(a) + v * Math.cos(a), turn]); } // prettier-ignore
-    for (const u of [-l / 4, l / 4]) P.lamp(x + u * Math.cos(a) + 3 * Math.sin(a), 3.3, z - u * Math.sin(a) + 3 * Math.cos(a), 0.5, 0xffc070, { spark: false }); // prettier-ignore
+    for (const u of [-l / 4, l / 4]) P.lamp(x + u * Math.cos(a) + 3 * Math.sin(a), 3.3, z - u * Math.sin(a) + 3 * Math.cos(a), 0.9, 0xffc070, { spark: false }); // prettier-ignore
   }; // prettier-ignore
   run('south', -G, 0, 90, 2 * G);
   run('north', G, 0, -90, 2 * G);
@@ -204,6 +207,14 @@ export function build(P) {
     for (const [x, z, a] of [[24.6, 66, -90], [-18, 60, -90], [18, -50, -90], [54.6, 2, -90]]) g.at(x, P.ground(x, z), z, a, 1, (g) => bench(g)); // prettier-ignore
   });
   P.copies('floodlights', { near: 40, far: 90, solid: true }, floodlight, housings(LIGHTS));
+  // ---- before the gate towards the river ----
+  sellers(P, [[46.4, -12.6, 90, 'flowers'], [46.2, -23.6, 90, 'incense'], [46.2, -27, 90, 'drinks']]);
+  parked(P, [46.6, -31], 180, 7, 9);
+  waiting(P, [[51.4, -31.5, 80, 0xb8322a], [51.2, -35, 86, 0x2f5fae]]);
+  asleep(P, [[48.4, -9.4, 70], [36.4, -30, 160]]);
+  P.copies('verge', { near: 22, far: 34, cast: false }, tuft, verge([[LANDING, 2.8]], undefined, 0.35).map(([x, y, z, ...r]) => [x, P.ground(x, z) + y, z, ...r])); // prettier-ignore
+  P.crowd(49.4, -21, 4, 1.5, { hours: [7, 19.4] });
+  shoes(P, [[2.4, COURT + 0.05, 14.7, 0, 6], [-4.2, COURT + 0.05, 14.7, 0, 5]]);
   P.crowd(12.4, 21, 4, 2.4, { y: COURT });
   P.crowd(0, 15, 5, 3, { y: COURT, turn: 180 });
   P.crowd(-23, 50, 4, 1.8, { turn: -90 });

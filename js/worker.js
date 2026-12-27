@@ -20,7 +20,7 @@ import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
-import { fold, feet, viaducts } from './th/transit/city.js';
+import { fold, feet, viaducts, ahead } from './th/transit/city.js';
 const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
@@ -333,13 +333,15 @@ function street(L, x0, y0, out) {
     d += l;
   }
 }
-// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids
+// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids, which the next cell uses again
+let rooms = null,
+  kerbs = null;
+const frame = new Float32Array((S / 2.5 + 2) ** 2);
 function reach(T, b, n, cell) {
   const G = 2.5,
     N = S / G,
-    grid = () => new Float32Array(N * N).fill(1e3),
-    B = grid(),
-    R = grid(),
+    B = (rooms ??= new Float32Array(N * N)).fill(1e3),
+    R = (kerbs ??= new Float32Array(N * N)).fill(1e3),
     put = (g, x, y, d) => {
       const i = Math.floor(x / G),
         j = Math.floor(y / G);
@@ -375,30 +377,38 @@ function reach(T, b, n, cell) {
     if (r.c < 6 && !(r.f & 4))
       for (let i = 1; i < r.x.length; i++)
         line(R, r.x[i - 1] + S / 2, r.y[i - 1] + S / 2, r.x[i] + S / 2, r.y[i] + S / 2, -r.w / 2 + (r.c > 3 ? 4 : 0));
+  // from each square to its neighbours, there and back; a frame of large numbers round the grid saves asking where it ends. Everything is
+  // rounded to what the grid can hold at once, or the machine would go back and forth between two kinds of numbers at every step
+  const D = G * 1.4142,
+    M = N + 2,
+    f = frame,
+    r32 = Math.fround;
   for (const g of [B, R]) {
-    const D = G * 1.4142;
-    for (let j = 0, k = 0; j < N; j++)
-      for (let i = 0; i < N; i++, k++) {
-        let v = g[k];
-        if (i) v = Math.min(v, g[k - 1] + G);
-        if (j) {
-          v = Math.min(v, g[k - N] + G);
-          if (i) v = Math.min(v, g[k - N - 1] + D);
-          if (i < N - 1) v = Math.min(v, g[k - N + 1] + D);
+    f.fill(1e9);
+    for (let j = 0; j < N; j++) f.set(g.subarray(j * N, j * N + N), (j + 1) * M + 1);
+    for (const way of [1, -1])
+      for (let j = way > 0 ? 1 : N, n = 0; n < N; n++, j += way) {
+        let k = j * M + (way > 0 ? 1 : N),
+          last = f[k - way], // the one before in this row, and three of the row before
+          a = f[k - way * M - way],
+          b = f[k - way * M];
+        for (let i = 0; i < N; i++, k += way) {
+          const c = f[k - way * M + way];
+          let v = f[k],
+            q = r32(last + 2.5);
+          if (q < v) v = q;
+          q = r32(b + 2.5);
+          if (q < v) v = q;
+          q = r32(a + D);
+          if (q < v) v = q;
+          q = r32(c + D);
+          if (q < v) v = q;
+          f[k] = last = v;
+          a = b;
+          b = c;
         }
-        g[k] = v;
       }
-    for (let j = N - 1, k = N * N - 1; j >= 0; j--)
-      for (let i = N - 1; i >= 0; i--, k--) {
-        let v = g[k];
-        if (i < N - 1) v = Math.min(v, g[k + 1] + G);
-        if (j < N - 1) {
-          v = Math.min(v, g[k + N] + G);
-          if (i < N - 1) v = Math.min(v, g[k + N + 1] + D);
-          if (i) v = Math.min(v, g[k + N - 1] + D);
-        }
-        g[k] = v;
-      }
+    for (let j = 0; j < N; j++) g.set(f.subarray((j + 1) * M + 1, (j + 1) * M + 1 + N), j * N);
   }
   return (x, y) => {
     const k = Math.min(N - 1, Math.floor(y / G)) * N + Math.min(N - 1, Math.floor(x / G));
@@ -719,6 +729,7 @@ function floor(W, pts, H) {
 function ready(id) {
   const [E, N] = id.split('_').map((q, i) => [GX, GY][i] + q * 5000);
   next(id);
+  ahead();
   surveyed.then(replaced).catch(() => 0);
   (tracks ??= import('./th/transit/clear.js')).then((m) => m.need(E, N, E + 5000, N + 5000)).catch(() => 0);
 }

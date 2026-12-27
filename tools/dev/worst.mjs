@@ -127,11 +127,16 @@ async function look(name) {
     Z0 = min(...boxes.map((b) => b[2])),
     Z1 = max(...boxes.map((b) => b[5])), // prettier-ignore
     step = max(5, sqrt(((X1 - X0) * (Z1 - Z0)) / 4000)),
-    mean = P.tally.far / max(1, P.parts.length);
+    mean = P.tally.far / max(1, P.parts.filter((p) => !p.of).length),
+    level = (p, x, y, z) =>
+      ((d) => (p.of ? (level(p.of, x, y, z) < 2 ? 0 : d < p.close ? 2 : 1) : d < p.near ? (p.close && d < p.close ? 2 : 1) : 0))(
+        gap(p.box, x, y, z),
+      ); // pieces of a finest model: Shape.nook()
   const count = (x, y, z, who) => {
     let n = 0;
     for (const p of P.parts) {
-      const d = gap(p.box, x, y, z), l = d < p.near ? (p.close && d < p.close ? 2 : 1) : 0, q = l ? part.get(p.k)?.[l] || part.get(p.k)?.[1] || 0 : mean; // prettier-ignore
+      const l = level(p, x, y, z),
+        q = l ? part.get(p.k)?.[l] || part.get(p.k)?.[1] || 0 : p.of ? 0 : mean;
       n += q;
       who?.push([q, `${p.name} (${l})`]);
     }

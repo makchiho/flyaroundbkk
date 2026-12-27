@@ -633,6 +633,11 @@ export function update(eye, T, sites, w, swim) {
   if (!herds) init();
   if (site.wall) water.uReef.value.set(...toScene(site.E, site.N), site.r + 40, SANDS);
   else water.uReef.value.z = 0;
+  // the waves of plant(), counted from the zero of the scene
+  const [e0, n0] = toCountry(0, 0),
+    turn = (v) => v % (2 * PI);
+  water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
+  water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
   uT.value = T % 4096;
   const R = Q.near < 2000 ? 40 : 66,
     I = floor(E / TILE),

@@ -6,6 +6,7 @@
 //   { id, cue, region }                  -> { id, ch, sr, gain }                a small musical sign
 //   { radio: { station, time, run } }    begin to play; then { more: seconds } -> { radio: run, n, time, ch, song } piece by piece
 //   { radio: { score, run } }            the same for the music under a story (score.js); { radio: { station: -1, run } } ends either
+//                                        Whoever begins to play ends all others, but with beside: true only the one with the number `old`
 import { BANK, render } from './bank/index.js';
 import { ROOMS, echo } from './rooms.js';
 import { Engine } from './engine.js';
@@ -13,9 +14,8 @@ import { seam } from './dsp.js';
 import { cue } from '../play/radio/cues.js';
 import { Station } from '../play/radio/station.js';
 import { Score } from '../play/radio/score.js';
-let rate = 48000,
-  radio = null,
-  owed = 0; // seconds of radio the page still wants
+let rate = 48000;
+const playing = new Map(); // run -> { radio, owed: seconds the page still wants }
 const jobs = [];
 const reply = (m, ch) =>
   postMessage(
@@ -47,6 +47,7 @@ function make(j) {
   }
 }
 // The radio comes first while it is short of breath, then the sounds in the order they were asked for.
+const hungry = () => [...playing.values()].reduce((a, b) => (a && a.owed >= b.owed ? a : b), null);
 const channel = new MessageChannel();
 let busy = false;
 const wake = () => {
@@ -56,9 +57,10 @@ const wake = () => {
 };
 channel.port1.onmessage = () => {
   busy = false;
-  if (radio && owed > 0 && (owed > 1.5 || !jobs.length)) {
-    const p = radio.next();
-    owed -= p.ch[0].length / rate;
+  const first = hungry();
+  if (first?.owed > 0 && (first.owed > 1.5 || !jobs.length)) {
+    const p = first.radio.next();
+    first.owed -= p.ch[0].length / rate;
     reply(p, p.ch);
   } else if (jobs.length) {
     const j = jobs.shift();
@@ -68,7 +70,7 @@ channel.port1.onmessage = () => {
       postMessage({ id: j.id, err: e.stack || String(e) });
     }
   }
-  if (jobs.length || (radio && owed > 0)) wake();
+  if (jobs.length || hungry()?.owed > 0) wake();
 };
 onmessage = ({ data: m }) => {
   if (m.rate) {
@@ -81,13 +83,15 @@ onmessage = ({ data: m }) => {
     for (const k in ROOMS) rooms[k] = ROOMS[k].wet;
     postMessage({ names, rooms });
   } else if (m.radio) {
-    const { station, score, time, run, ahead = 0 } = m.radio;
-    // one of them plays at a time; whoever stops may have been followed by somebody else already
-    if (station === -1 && radio?.run !== run) return;
-    radio = station === -1 ? null : score ? new Score(score, rate, run, time) : new Station(station, rate, time, run);
-    owed = ahead;
+    const { station, score, time, run, ahead = 0, beside, old } = m.radio;
+    // whoever stops may have been followed by somebody else already
+    if (station === -1) return void playing.delete(run);
+    if (beside) playing.delete(old);
+    else playing.clear();
+    playing.set(run, { radio: score ? new Score(score, rate, run, time) : new Station(station, rate, time, run), owed: ahead });
   } else if (m.more) {
-    if (!radio || radio.run === m.run) owed += m.more;
+    const p = playing.get(m.run);
+    if (p) p.owed += m.more;
   } else if (m.soon) jobs.unshift(m);
   else jobs.push(m);
   wake();
