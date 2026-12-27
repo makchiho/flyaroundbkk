@@ -169,6 +169,8 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   ahead. In the middle of a lane 50 of 210 went through whoever stood there. Now all drivers near by roll on in thought, tail included, and stop, or
   step aside by up to 0.9 m for whoever stands at the edge. tools/test/kerb.mjs: kerb 0 of 288, corners (-c) 0 of 332, in the lane (-m) 1 of 199.
   Not tried: a person who walks.
+- Rain: the wet pass of js/shade/rain.js (`someone`) took level sheet metal for road and laid puddles on roofs and bonnets; vehicles (marks .96, .98)
+  are left out now and have only the drops of their own paint. shots/drive-rain.jpg.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
