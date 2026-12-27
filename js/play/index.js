@@ -149,7 +149,7 @@ play.mode_('foot', {
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
     else if (how.firm && solid.ready(x, z, 30)) {
-      // the first step from the air: the street carries already, what is built by hand beside it may come later
+      // put down in a blink of dark: the street carries already, what is built by hand beside it may come later
       early = !mods?.places?.stands?.(x, z);
       descent.end();
       arrive({ x, z, how });
