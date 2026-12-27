@@ -8,6 +8,7 @@ import * as plants from './plants.js';
 import * as forest from './forest.js';
 import * as sea from './sea.js';
 import * as stones from './stones.js';
+import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt } from './soil.js';
 import { select, sight } from './quadtree.js';
@@ -38,6 +39,7 @@ export const own = {
   uLook: look,
   uCorner: corner,
   uNear: near,
+  uRock: patch.uRock,
   uWoods: v(1500),
   uHills: v(1), // the search for hills that stand in the way of the sun, or in the mirror of the water; 0: none
 };
@@ -111,6 +113,7 @@ export async function init(ctx) {
   for (let i = 0; i < 3; i++) caster(i);
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
+  patch.init({ E, own, phone, mirror });
   skin = list(200);
   flat = list(MOST, mesh(2));
   sea.init({ E, G, own, phone }, [skin, flat]);
@@ -180,6 +183,7 @@ export function follow(eye) {
   stream.stream(eye, up, dt, E.Q.keen);
   forest.follow(eye, up);
   stones.follow(eye, up);
+  patch.follow(eye, up);
   if (up < 80) for (let i = E.Q.keen ? 49 : 1; i--;) pool(eye);
 }
 const pv = new THREE.Matrix4();

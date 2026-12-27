@@ -174,6 +174,7 @@ varying vec4 vB;
 varying float vGl;
 varying vec4 vLf;
 void main() {
+  if (veiled(vP)) discard;
   vec3 N = normalize(vN), V = normalize(uCam - vP), col = vC;
   float t = vLf.x, y = abs(vLf.y), ft = fwidth(vLf.x) + 1e-5, fy = fwidth(vLf.y) + 1e-5;
   if (vLf.z > 1.5) {

@@ -29,8 +29,8 @@ const lively = (v) =>
   (!!v && typeof v === 'object' && !ArrayBuffer.isView(v) && (Array.isArray(v) ? v : Object.values(v)).some(lively));
 export class Paper {
   /** ground(x, z): height of the land over the zero of the place; small: a phone */
-  constructor(spec, { ground = () => 0, small = false, flat = false } = {}) {
-    Object.assign(this, { spec, id: 'th:' + spec.id, site: site(spec), ground, small, flat });
+  constructor(spec, { ground = () => 0, small = false, flat = false, files = '' } = {}) {
+    Object.assign(this, { spec, id: 'th:' + spec.id, site: site(spec), ground, small, flat, files });
     this.parts = [];
     this.sets = [];
     this.movers = [];

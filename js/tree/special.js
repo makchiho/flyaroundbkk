@@ -1,6 +1,6 @@
 // Kinds that do not branch like a broad-leaved tree: palms, banana, bamboo, the mast tree, frangipani, shrubs, casuarina and pine.
 import { Model, frond, sheetLeaf, way2, add, mul, dot, cross, len, unit, mix, lerp, clamp, UP, TAU } from './model.js';
-import { tile } from './mesh.js';
+import { tile, GREEN } from './mesh.js';
 const GOLD = 2.39996; // each leaf stands this much further round than the one below
 
 /** a stem with a slight bend: o.lean at the top as a share of its height, o.curve how the bend is spread */
@@ -470,6 +470,11 @@ function sugar(seed) {
     top = stem(M, { trunk: 0.19, flare: 0.9, foot: 0.4, belly: 0.05, lean: 0.02, taper: 0.15, bark: 6 }, 15.5),
     n = 36,
     [u0, v0, u1, v1] = tile(23);
+  // the heart: sheaths and fibre where the stalks begin
+  M.tube(way2([add(top, UP, -0.4), add(top, UP, 0.1), add(top, UP, 0.75)], [0.2, 0.36, 0.1]), {
+    skin: { tone: 0.55, dry: 0.5 },
+    sides: 7,
+  });
   for (let i = 0; i < n + 11; i++) {
     const dead = i >= n,
       q = (i + 0.5) / n,
@@ -488,6 +493,18 @@ function sugar(seed) {
       way2([top, add(mix(top, c, 0.5), UP, 0.05), c], [0.04, 0.026, 0.016]),
       { skin: { tone: 0.7, dry }, sides: 4, flex: 0.3 },
       [0],
+    );
+    // the stalk again as one strip, for the lighter models
+    M.quad(
+      {
+        p: [add(top, side, -0.06), add(top, side, 0.06), add(c, side, 0.035), add(c, side, -0.035)],
+        N: up,
+        uv: [GREEN(0, 0), GREEN(1, 0), GREEN(1, 1), GREEN(0, 1)],
+        tone: 0.7,
+        flex: 0.2,
+        dry,
+      },
+      [1, 2],
     );
     for (const [blades, w] of [
       [24, 0],

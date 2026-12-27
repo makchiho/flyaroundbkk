@@ -32,6 +32,7 @@ export class Mover {
     this.mode = '';
     this.base = 0; // height the hips are eased to
     this.fold = [0, 0, 0, 0];
+    this.reach = [0, 0]; // the same of the upper arms and the chest
     this.stride = [0, 0]; // how far each thigh points forwards of the hips, -1..1
     this.events = [];
     this.v = [0, 0, 0];
@@ -343,6 +344,7 @@ export class Mover {
         t = turn(get(p, 'thigh' + s), [0, -1, 0]);
       this.fold[i] = ss(-0.75, 0.05, d[1]) * clamp(0.15 + 1.1 * d[2]);
       this.stride[i] = t[2];
+      this.reach[i] = clamp(d[2] * 1.5, -1, 1);
       this.fold[2 + i] = clamp((t[2] - 0.26) / 0.72) * ss(1.1, 0.2, abs(t[0]));
     });
   }
