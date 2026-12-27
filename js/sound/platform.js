@@ -4,7 +4,7 @@
 //   score(q, t, doors) -> [[at, name, x, up, gain, k], ...]   the sounds of the calls at station q around the clock's second t; x: metres up the line
 //   new Platform(desk, toScene)   .look(ear, E, N, t, transit, waiting)   twice a second
 import { dice } from '../play/online/clock.js';
-const { hypot, abs, floor } = Math;
+const { hypot, abs, floor, min, max } = Math;
 const AHEAD = 0.6; // seconds: the next look comes after half a second, and what falls in between is ordered now
 export function score(q, t, doorsOf) {
   const l = q.line,
@@ -48,8 +48,10 @@ const on = (q, E, N) => {
   q.line.course.at(q.s, P);
   const x = (E - P[0]) * P[2] + (N - P[1]) * P[3],
     z = (E - P[0]) * P[3] - (N - P[1]) * P[2];
-  return abs(x) < (q.rank <= 1 ? 125 : 80) && abs(z) < 16;
+  return [x, abs(x) < (q.rank <= 1 ? 125 : 80) && abs(z) < 16];
 };
+// there is a loudspeaker every thirty metres: the nearest speaks to whoever stands there
+const speaker = (x) => 30 * Math.round(max(-75, min(75, x)) / 30);
 export class Platform {
   constructor(desk, toScene) {
     Object.assign(this, { desk, toScene, from: null });
@@ -63,18 +65,25 @@ export class Platform {
       for (const q of l.stations) {
         if (q.E === undefined || hypot(q.E - E, q.N - N) > 220) continue;
         // on the platform or beside it: the street steps back while somebody speaks, as it does in the head of whoever waits for a train
-        const beside = on(q, E, N);
+        const [along, beside] = on(q, E, N);
         for (const [at, name, x, up, gain, k] of score(q, t, doors)) {
           if (at < from || at >= t + AHEAD) continue;
-          const speaks = name === 'station.announce',
-            [e, n] = spot(q, sideOf(q, 1), x, speaks ? 4 : -1),
-            [sx, sz] = this.toScene(e, n);
-          if (speaks && beside) this.desk.duck(0.5, 9.2, ['vehicles'], 0.5);
+          const speaks = name === 'station.announce';
+          let [e, n] = spot(q, sideOf(q, 1), x, speaks ? 4 : -1);
+          if (speaks) {
+            // (P: the line at the station, from on())
+            const m = speaker(along) - x;
+            e += P[2] * m;
+            n += P[3] * m;
+          }
+          const [sx, sz] = this.toScene(e, n);
+          if (speaks && beside) (this.desk.duck(0.5, 9.2, ['vehicles'], 0.5), this.desk.duck(0.45, 9.2, ['world'], 0.5));
           this.desk.shot(name, {
             x: sx,
             y: railTop(l, q.s) + (speaks ? rise(q) : 0) + up,
             z: sz,
-            gain,
+            gain: speaks ? 2.3 * gain : gain,
+            bus: speaks ? 'voices' : undefined,
             k,
             delay: at - t,
             patience: 2,
