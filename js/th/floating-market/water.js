@@ -38,16 +38,16 @@ vec3 wake(vec2 p, float fine) {
     float fr = .022 + .978 * pow(1. - max(dot(V, W), 0.), 5.), sun = shadow(vP, vec3(0., 1., 0.));
     // silt: green in the light, brown in the depth of the shade
     vec3 silt = mix(vec3(.092, .104, .040), vec3(.128, .118, .052), ns(w * .021).g);
-    vec3 c = silt * (uSkyCol * .75 + uSunCol * max(uSun.y, 0.) * .55 * sun) + localLight(vP, vec3(0., 1., 0.)) * silt;
+    vec3 c = silt * (uSkyCol * .75 + uSunCol * max(uSun.y, 0.) * .55 * sun) + localLight(vP, vec3(0., 1., 0.)) * silt * .22; // lamplight goes into the depth and stays there
     c *= 1. - .55 * min(k.z, 1.);
     vec4 round = mirrored(vP, W, dist);
     vec3 seen = mix(envMap(reflect(-V, W), .02), round.rgb, round.a);
     c = mix(c, seen, fr);
     vec3 H = normalize(V + uSun);
     c += uSunCol * pow(max(dot(H, W), 0.), 700.) * 5. * fr * sun;
-    // the lamps of the quay stand in it as long streaks
+    // a breath of the lamps of the quay; their pictures come from the mirror
     vec4 pool = textureLod(tPool, (vL.xz - uPool.xy) * uPool.zw, 0.);
-    c += pool.rgb * uNight * (.05 + .35 * fr);
+    c += pool.rgb * uNight * (.006 + .035 * fr);
     // a leaf, a petal, a bit of foam that drifts
     vec2 e = w * 1.7 + vec2(0., uTime * .03), ce = floor(e), fe = fract(e) - .5;
     float r0 = fract(sin(dot(ce, vec2(41.3, 289.1))) * 43758.5);

@@ -134,7 +134,7 @@ export const FAMOUS = [
   ['red-lotus', 'Red Lotus Lake', 'ทะเลบัวแดง', 103.0470, 17.2090, 'w', 6000, 'December to February, before ten.', 'ธันวาถึงกุมภา ก่อนสิบโมง'],
   ['ban-chiang', 'Ban Chiang', 'บ้านเชียง', 103.2370, 17.4070, 'r', 400, 'Red spirals on five-thousand-year-old jars.', 'หม้อลายเขียนสีห้าพันปี'],
   ['sala-kaeo-ku', 'Sala Kaeo Ku', 'ศาลาแก้วกู่', 102.7710, 17.8860, 'l', 200, 'A garden of enormous concrete visions.', 'สวนประติมากรรมยักษ์'],
-  ['phu-kradueng', 'Phu Kradueng', 'ภูกระดึง', 101.7880, 16.8720, 'm', 6000, 'Five hours up, pine trees on top.', 'เดินห้าชั่วโมง เจอป่าสนข้างบน'],
+  ['phu-kradueng', 'Phu Kradueng', 'ภูกระดึง', 101.72669, 16.8598, 'm', 6000, 'Five hours up, pine trees on top.', 'เดินห้าชั่วโมง เจอป่าสนข้างบน'],
   ['chiang-khan', 'Chiang Khan', 'เชียงคาน', 101.6620, 17.8970, 'd', 1500, 'Wooden houses along the Mekong.', 'บ้านไม้ริมโขง'],
   ['phu-ruea', 'Phu Ruea', 'ภูเรือ', 101.3590, 17.5080, 'm', 3000, 'Where Thailand gets frost.', 'ที่ที่ไทยมีแม่คะนิ้ง'],
   ['phu-thap-boek', 'Phu Thap Boek', 'ภูทับเบิก', 101.1050, 16.9030, 'm', 2000, 'Cabbage fields in the clouds.', 'ไร่กะหล่ำปลีในเมฆ'],

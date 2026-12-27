@@ -382,7 +382,7 @@ export function beside(roads, k, S, round = null, reach = 48) {
         for (let e = 1; e < o.x.length; e++) {
           const x = [o.x[e - 1] + u * S, o.x[e] + u * S],
             y = [o.y[e - 1] + v * S, o.y[e] + v * S];
-          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c });
+          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c, f: o.f });
         }
       }
     }
@@ -485,7 +485,10 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     }
     // in the middle of Bangkok nearly every house is a shophouse, and its painter always took small houses and tall sheds for some too
     const old = Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2];
-    if (!landKind && o.k !== 0 && o.H > 4.4 && wasShop(o.k, o.s, o.H, old) && ((!o.ring && !o.use) || (old && o.k === 5 && (!o.use || o.use === USE.WORKS || o.use === USE.SHOP)))) o.k = 0;
+    if (!landKind && o.k !== 0 && o.H > 4.4 && wasShop(o.k, o.s, o.H, old) && ((!o.ring && !o.use) || (old && o.k === 5 && (!o.use || o.use === USE.WORKS || o.use === USE.SHOP)))) {
+      if (o.k === 5 && !o.ring && Math.min(o.L, o.W) > 13) o.shed = S5.SHOPS; // a hall with shops along its front keeps its iron roof
+      else o.k = 0;
+    }
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
     // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay

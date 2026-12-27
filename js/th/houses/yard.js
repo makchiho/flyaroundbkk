@@ -62,6 +62,14 @@ export function yard(m, b, A, env, door) {
     }
   }
   m.pop();
+  // a bed of flowers along the ends of the house
+  if (b.reg !== REGION.BANGKOK && st !== S1.SHACK && st !== S1.STILT && st !== S1.POLES && st !== S1.GRANARY && r(40) < 0.5)
+    for (const q of b.walls)
+      if (q !== w && q.l > 4 && q.free > 2 && Math.abs(q.nx * w.nx + q.nz * w.nz) < 0.5) {
+        facing(m.push(), b, q);
+        T.bed(m, -q.l / 2 + 0.4, q.l / 2 - 0.4, b.drop, (n) => r(n + 60 + q.face * 90));
+        m.pop();
+      }
   // behind or beside the house: the line with the washing, the water tank and its pump, the gas
   const back = b.walls.filter((q) => q !== w && q.free > 1.6 && q.l > 2.5).sort((p, q) => q.free - p.free)[0];
   if (!back) return;
