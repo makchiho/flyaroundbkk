@@ -132,7 +132,7 @@ export function theBeach(P) {
   );
   // people by the water and the sound of it
   const line = (a, b, v) => { const L = []; for (let u = a; u <= b; u += 30) L.push(beach(u, v)); return L; }; // prettier-ignore
-  P.walk(line(20, 410, 23.5), { width: 4, perMetre: 0.05 });
+  P.walk(line(50, 410, 21), { width: 2, perMetre: 0.05 });
   P.walk(line(30, 400, 11), { width: 3, perMetre: 0.05 });
   for (const u of [90, 180, 246, 262, 330]) { const [x, z] = beach(u, u > 240 && u < 270 ? 4 : 12); P.crowd(x, z, 4, 4); } // prettier-ignore
   for (const u of [40, 160, 280, 400]) P.sound('surf', beach(u, 30)[0], -9, beach(u, 30)[1], { r: 60, gain: 0.7 });
