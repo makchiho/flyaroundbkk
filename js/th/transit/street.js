@@ -351,6 +351,8 @@ function near(m, most) {
     // past already?
     const ahead = dx * cos(v.an) + dy * sin(v.an);
     if (v.v > 1 && ahead < (v.v * v.v) / (2 * SOFT) - 4) continue;
+    // it keeps to the left: who stands far off to its right is across the road, often behind the hedge in the middle
+    if (v.v > 0.3 && dy * cos(v.an) - dx * sin(v.an) < -7) continue;
     if (!best || d < best.d) best = { v, d };
   }
   return best;

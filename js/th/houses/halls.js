@@ -3,6 +3,7 @@
 import { M, board, S2, S5, FLOOR, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, iron, concrete, glass, window, door, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { FIRMS, SHOWN, roofLook } from './rules.js';
 import { templeRoof, BAND, LINE } from '../kit/roofs.js';
+import { dinner } from './beach.js';
 import * as T from './things.js';
 import { terrace } from './terrace.js';
 import { yard, garden } from './yard.js';
@@ -49,7 +50,7 @@ export function block(m, b, env, detail) {
         render(m).pierced(-w.l / 2, w.l / 2, y, y + fh, 0, holes, 0.2);
         if (school) m.ink(trim, M.plain, 9, 20).wall(-w.l / 2, w.l / 2, y + fh - 0.3, y + fh - 0.06, 0.012);
         const sky = m.sky;
-        m.sky = sky * 0.6;
+        m.sky = hotel ? -0.03 : sky * 0.6; // a guest house keeps lamps burning on its galleries
         m.ink([0.4, 0.37, 0.33], M.tile, s * 255, 30, 20, 60).top(-w.l / 2, w.l / 2, -dp, -0.0, yf);
         if (ground)
           concrete(m, [0.42, 0.4, 0.37])
@@ -155,6 +156,7 @@ export function block(m, b, env, detail) {
   top(m, b, fine, render);
   if (school && fine && b.main.kerb > 9) flagpole(m, b);
   if (hotel) guests(m, b, fine);
+  if (b.dine) dinner(m, b, fine);
 }
 // what makes a guest house of a block of rooms: the reception under a little roof with the name over it, pots, motorbikes for hire, a pool behind
 function guests(m, b, fine) {
@@ -167,12 +169,15 @@ function guests(m, b, fine) {
     up = b.drop > 0.25 ? -0.95 : 0, // above steps the desk and the pots stand back on the gallery
     // a cell of the sheet holds several names one above the other: number i of n
     plate = (cell, i, n, x0, x1, y0, y1, z, lit) =>
-      m.ink(0xffffff, M.poster, cell, lit).quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0.01, 1 - (i + 0.98) / n, 0.99, 1 - (i + 0.02) / n]);
+      m
+        .ink(0xffffff, M.poster, cell, lit)
+        .quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0.01, 1 - (i + 0.98) / n, 0.99, 1 - (i + 0.02) / n]);
   facing(m.push(), b, w);
   if (named) {
     iron(m, [[0.42, 0.16, 0.1], [0.14, 0.29, 0.2], [0.3, 0.2, 0.14]][Math.floor(r(1) * 2.99)], s, 30).quad([-X, 2.5, 1.5], [X, 2.5, 1.5], [X, 3, 0], [-X, 3, 0], null, true); // prettier-ignore
     m.ink(wood, M.plain, 9, 40);
-    for (const x of [-X + 0.12, X - 0.12]) m.block(x, low, 1.36, 0.13, 2.52 - low, 0.13, 'du').solid(x - 0.07, x + 0.07, 1.29, 1.43, low, 2.5);
+    for (const x of [-X + 0.12, X - 0.12])
+      m.block(x, low, 1.36, 0.13, 2.52 - low, 0.13, 'du').solid(x - 0.07, x + 0.07, 1.29, 1.43, low, 2.5);
     const y = 2.62,
       h = 0.5 * X;
     // a frame, open in front: from across the street a board behind the plate would show through it
@@ -190,10 +195,11 @@ function guests(m, b, fine) {
       // paper globes under the little roof
       for (const x of [-X + 0.55, X - 0.7]) m.ink(0xffd9a0, M.lamp, 170).lathe([[0.001, 2.05], [0.11, 2.1], [0.16, 2.21], [0.11, 2.32], [0.001, 2.37]], 8, x, 0, 1); // prettier-ignore
     }
-    garden(m, b, 0, 1.9, named ? 2 : 1.3);
+    if (b.dine !== w) garden(m, b, 0, 1.9, named ? 2 : 1.3);
     for (let i = 0, n = Math.min(8, Math.floor(w.l / 2.6)); i < n; i++) {
       const x = -w.l / 2 + 0.7 + i * 2.6;
-      if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7) m.put(x, 0, 0.45 + up * 0.8, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));
+      if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7)
+        m.put(x, 0, 0.45 + up * 0.8, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));
     }
     if (named && w.l > 14 && w.free > 3 && r(3) < 0.6) {
       const x = w.l / 2 - 0.8;
@@ -210,17 +216,24 @@ function guests(m, b, fine) {
       if (q === w || q.free < 2 || q.l < 5 || r(q.x + q.z) > 0.8) continue;
       facing(m.push(), b, q);
       const X = q.l / 2 - 0.4;
-      if (q.face === (w.face ^ 1) && !b.tris && q.l > 13) (T.bed(m, -X, -5.2, b.drop, r), T.bed(m, 5.2, X, b.drop, (n) => r(n + 99))); // the pool may lie between
+      if (q.face === (w.face ^ 1) && !b.tris && q.l > 13)
+        (T.bed(m, -X, -5.2, b.drop, r), T.bed(m, 5.2, X, b.drop, (n) => r(n + 99))); // the pool may lie between
       else T.bed(m, -X, X, b.drop, (n) => r(n + 200 + q.face * 50));
       m.pop();
     }
-  const back = b.tris ? null : b.walls[w.face ^ 1];
+  const back = b.tris || b.dine ? null : b.walls[w.face ^ 1];
   if (!back || back.free < 7.5 || back.l < 17 || b.drop > 0.8 || r(4) > 0.75) return;
   // the pool: a terrace of pale tiles, a rim, water, and loungers along it
   facing(m.push(), b, back);
-  const y1 = 0.12;
+  const y1 = 0.12,
+    feet = [[-4.8, 0.9], [4.8, 0.9], [4.8, 7.1], [-4.8, 7.1], [0, 7.1]].map(([x, z]) => m.ground(x, z, -b.drop)), // prettier-ignore
+    foot = Math.min(...feet, -b.drop);
+  // its terrace reaches the ground at every corner; where that would make a wall of it, or the slope rises over the water, there is none
+  if (foot < -1 || Math.max(...feet) > 0.1) return void m.pop();
   m.tread(-5.2, 5.2, 0, 7.5);
-  m.ink([0.6, 0.55, 0.46], M.tile, s * 255, 40, 25, 50).box(-4.8, 4.8, -b.drop - 0.4, y1, 0.9, 7.1, 'd').solid(-4.8, 4.8, 0.9, 7.1, -b.drop - 0.4, y1, 2);
+  m.ink([0.6, 0.55, 0.46], M.tile, s * 255, 40, 25, 50)
+    .box(-4.8, 4.8, foot - 0.4, y1, 0.9, 7.1, 'd')
+    .solid(-4.8, 4.8, 0.9, 7.1, foot - 0.4, y1, 2);
   m.ink([0.7, 0.7, 0.66], M.plain, 9, 60);
   for (const [x0, x1, z0, z1] of [[-3.5, 3.5, 3.2, 3.5], [-3.5, 3.5, 6.4, 6.7], [-3.5, -3.2, 3.5, 6.4], [3.2, 3.5, 3.5, 6.4]]) m.box(x0, x1, y1, y1 + 0.08, z0, z1, 'd'); // prettier-ignore
   m.ink([0.03, 0.3, 0.36], M.water).top(-3.2, 3.2, 3.5, 6.4, y1 + 0.04);
@@ -269,7 +282,12 @@ function flagpole(m, b) {
 }
 
 // ---- sheds ----
-export const POST = [[0.46, 0.45, 0.42], [0.2, 0.32, 0.42], [0.5, 0.48, 0.42], [0.18, 0.32, 0.24]]; // of roofs on posts: concrete or painted
+export const POST = [
+  [0.46, 0.45, 0.42],
+  [0.2, 0.32, 0.42],
+  [0.5, 0.48, 0.42],
+  [0.18, 0.32, 0.24],
+]; // of roofs on posts: concrete or painted
 const SHEET = [[0.13, 0.27, 0.42], [0.42, 0.42, 0.4], [0.15, 0.34, 0.22]]; // prettier-ignore
 export function shed(m, b, env, detail) {
   const fine = detail > 1,
@@ -299,7 +317,17 @@ export function shed(m, b, env, detail) {
       }
       if (!low && w.front && w.l > 9 && h11(s * 19) < 0.7) {
         const l = Math.min(w.l * 0.6, 4.4);
-        board(m, -l / 2, l / 2, H - 0.02 - l * 0.16, H - 0.02, 0.03, 0.05, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], h11(s * 3.7) <= 0.6 ? 1 : 0);
+        board(
+          m,
+          -l / 2,
+          l / 2,
+          H - 0.02 - l * 0.16,
+          H - 0.02,
+          0.03,
+          0.05,
+          FIRMS[Math.floor(h11(s * 3.1) * 7.99)],
+          h11(s * 3.7) <= 0.6 ? 1 : 0,
+        );
       }
       if (low) {
         blocks(m).box(-w.l / 2, w.l / 2, 0, low, -0.12, 0, 'dlr');
@@ -326,26 +354,61 @@ export function shed(m, b, env, detail) {
         panes.push([[c - e, c + e, ...(dr < 0.8 ? [0.3, 3] : [1, 2.3])], key]);
         continue;
       }
-      if (H <= 4 || (dr >= (w.front ? (st === S5.GARAGE ? 0.9 : 0.55) : 0.12) && !(w.front && !show && i === Math.floor(n / 2)))) continue;
-      const
-        e = Math.min(1.9, bw / 2 - 0.1),
+      if (H <= 4 || (dr >= (w.front ? (st === S5.GARAGE ? 0.9 : 0.55) : 0.12) && !(w.front && !show && i === Math.floor(n / 2))))
+        continue;
+      const e = Math.min(1.9, bw / 2 - 0.1),
         h = [c - e, c + e, 0, Math.min(4.1, H - 1)];
       holes.push(h);
       put.push([h, key]);
     }
     if (show) {
-      plaster(m, b, housePaint(h11(s * 31.7)), 0.6).pierced(-w.l / 2, w.l / 2, 0, H, 0, [...holes, ...panes.map(([h]) => h)].sort((p, q) => p[0] - q[0]), 0.25);
+      plaster(m, b, housePaint(h11(s * 31.7)), 0.6).pierced(
+        -w.l / 2,
+        w.l / 2,
+        0,
+        H,
+        0,
+        [...holes, ...panes.map(([h]) => h)].sort((p, q) => p[0] - q[0]),
+        0.25,
+      );
       for (const [h, key] of panes) window(m, h[0], h[1], h[2], h[3], fine ? -0.14 : 0.014, { n: 3, r: rnd(key, 3), fine });
-      m.ink(SHOWN[Math.floor(h11(s * 8.3) * 4.99)], M.plain, 9, 40).box(-w.l / 2, w.l / 2, H - 1.35, H - 0.1, 0, fine ? 0.1 : 0.03, fine ? 'b' : 'budlr');
+      m.ink(SHOWN[Math.floor(h11(s * 8.3) * 4.99)], M.plain, 9, 40).box(
+        -w.l / 2,
+        w.l / 2,
+        H - 1.35,
+        H - 0.1,
+        0,
+        fine ? 0.1 : 0.03,
+        fine ? 'b' : 'budlr',
+      );
       if (w.l > 6) {
         const l = Math.min(w.l * 0.7, 6.6);
-        board(m, -l / 2, l / 2, H - 0.2 - l * 0.16, H - 0.2, fine ? 0.1 : 0.03, fine ? 0.06 : 0.02, FIRMS[Math.floor(h11(s * 3.1) * 7.99)], h11(s * 3.7) <= 0.6 ? 1 : 0);
+        board(
+          m,
+          -l / 2,
+          l / 2,
+          H - 0.2 - l * 0.16,
+          H - 0.2,
+          fine ? 0.1 : 0.03,
+          fine ? 0.06 : 0.02,
+          FIRMS[Math.floor(h11(s * 3.1) * 7.99)],
+          h11(s * 3.7) <= 0.6 ? 1 : 0,
+        );
       }
       // a roof of sheets over the doors, on struts
       if (w.free > 2.4)
         for (const [h] of put) {
-          iron(m, SHEET[Math.floor(h11(s * 6.6) * 2.99)], s, 90, 12).quad([h[0] - 0.3, H - 2.05, 1.6], [h[1] + 0.3, H - 2.05, 1.6], [h[1] + 0.3, H - 1.4, 0], [h[0] - 0.3, H - 1.4, 0], null, true);
-          if (fine) for (const x of [h[0] - 0.1, h[1] + 0.1]) m.ink([0.35, 0.35, 0.35], M.steel).rod([x, H - 2.75, 0.02], [x, H - 2.03, 1.45], 0.02, 4);
+          iron(m, SHEET[Math.floor(h11(s * 6.6) * 2.99)], s, 90, 12).quad(
+            [h[0] - 0.3, H - 2.05, 1.6],
+            [h[1] + 0.3, H - 2.05, 1.6],
+            [h[1] + 0.3, H - 1.4, 0],
+            [h[0] - 0.3, H - 1.4, 0],
+            null,
+            true,
+          );
+          if (fine)
+            for (const x of [h[0] - 0.1, h[1] + 0.1])
+              m.ink([0.35, 0.35, 0.35], M.steel).rod([x, H - 2.75, 0.02], [x, H - 2.03, 1.45], 0.02, 4);
         }
     } else {
       blocks(m).pierced(-w.l / 2, w.l / 2, 0, Math.min(1.15, H), 0.03, holes, 0.25);
@@ -356,7 +419,17 @@ export function shed(m, b, env, detail) {
     if (fine && !b.tris && w.face > 1) {
       const y = H - (b.f.hr * b.f.ov) / (b.W / 2) - 0.02;
       m.ink([0.6, 0.6, 0.58], M.steel).box(-w.l / 2, w.l / 2, y - 0.14, y, b.f.ov - 0.06, b.f.ov + 0.1, 'b');
-      if (!show) for (const x of [-w.l / 2 + 0.25, w.l / 2 - 0.25]) m.pipe([[x, y - 0.14, b.f.ov], [x, y - 0.6, 0.1], [x, 0.1, 0.1]], 0.05, 5);
+      if (!show)
+        for (const x of [-w.l / 2 + 0.25, w.l / 2 - 0.25])
+          m.pipe(
+            [
+              [x, y - 0.14, b.f.ov],
+              [x, y - 0.6, 0.1],
+              [x, 0.1, 0.1],
+            ],
+            0.05,
+            5,
+          );
     }
     // louvres and clear sheets under the eaves
     if (H > 5 && !show) {
@@ -408,9 +481,11 @@ export function shed(m, b, env, detail) {
     }
     // walls to bump into: between the doors
     let x = -w.l / 2;
-    for (const h of [...holes, [w.l / 2, w.l / 2]]) (h[0] - x > 0.05 && m.solid(x, h[0], -0.12, 0.03, -b.drop - 0.4, H), (x = h[1]));
+    for (const h of [...holes, [w.l / 2, w.l / 2]])
+      (h[0] - x > 0.05 && m.solid(x, h[0], -0.12, 0.03, -b.drop - 0.4, H), (x = h[1]));
     // the lamp over the door
-    if (w.front && !airy && h11(s * 17) <= 0.7) T.bulb(m, -w.l / 2 + (Math.floor(n / 2) + 0.5) * bw, Math.min(4.45, H - 0.65), 0.12, 200);
+    if (w.front && !airy && h11(s * 17) <= 0.7)
+      T.bulb(m, -w.l / 2 + (Math.floor(n / 2) + 0.5) * bw, Math.min(4.45, H - 0.65), 0.12, 200);
     // the firm's name along the front
     if (s > 0.5 && w.front && !show && w.l > 12 && H > 5) {
       const l = Math.min(w.l * 0.5, 14);
@@ -438,8 +513,13 @@ export function shed(m, b, env, detail) {
 // something kept in the dry: a pile of sacks, crates, cartons, somebody's scooter
 function kept(m, r, q, i) {
   if (q < 0.3)
-    for (let k = 0; k < 9; k++) m.put(((k % 3) - 1) * 0.62, 0.02 + Math.floor(k / 6) * 0.25, k > 5 ? 0 : k > 2 ? 0.25 : -0.25, r(k + i) * 0.4, (m) => T.sack(m));
-  else if (q < 0.42) for (let k = 0; k < 4; k++) m.put((k % 2) * 0.6 - 0.3, k > 1 ? 0.24 : 0, 0, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(i + k * 3))));
+    for (let k = 0; k < 9; k++)
+      m.put(((k % 3) - 1) * 0.62, 0.02 + Math.floor(k / 6) * 0.25, k > 5 ? 0 : k > 2 ? 0.25 : -0.25, r(k + i) * 0.4, (m) =>
+        T.sack(m),
+      );
+  else if (q < 0.42)
+    for (let k = 0; k < 4; k++)
+      m.put((k % 2) * 0.6 - 0.3, k > 1 ? 0.24 : 0, 0, 0, (m) => T.crate(m, pick([0xb3261c, 0x2f6fb5, 0x2f7a4f], r(i + k * 3))));
   else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
   else T.scooter(m, (k) => r(k + i * 13));
 }
@@ -451,14 +531,17 @@ function under(m, b, L, r) {
   const what = r(90),
     nx = Math.min(14, Math.floor((L - 1) / 3)),
     gap = (L - 1) / nx;
-  for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i < n; i++) T.tube(m, (i - (n - 1) / 2) * (L / n), b.f.wt - 0.42, r(i + 60) < 0.5 ? -W / 5 : W / 5, 1.2);
+  for (let i = 0, n = Math.max(1, Math.round(L / 5.5)); i < n; i++)
+    T.tube(m, (i - (n - 1) / 2) * (L / n), b.f.wt - 0.42, r(i + 60) < 0.5 ? -W / 5 : W / 5, 1.2);
   if (what > 0.9) {
-    for (let i = 0; i < Math.min(8, nx * 2); i++) if (r(i + 91) < 0.8) m.put((i - 3.5) * 0.85, FLOOR, -W / 2 + 1.6, 1.4 + r(i + 99) * 0.3, (m) => T.scooter(m, (k) => r(k + i * 13)));
+    for (let i = 0; i < Math.min(8, nx * 2); i++)
+      if (r(i + 91) < 0.8)
+        m.put((i - 3.5) * 0.85, FLOOR, -W / 2 + 1.6, 1.4 + r(i + 99) * 0.3, (m) => T.scooter(m, (k) => r(k + i * 13)));
   } else if (what > 0.8) {
     for (let i = 0; i < Math.min(10, nx * 2); i++)
       m.put((i - 4.5) * 0.7, FLOOR, -W / 2 + 1.4, 0, (m) => {
         for (let k = 0, n = 3 + Math.floor(r(i + 91) * 6); k < n; k++) m.put(0, k * 0.09, k * 0.012, 0, (m) => m.ink([0xb3261c, 0x2c5fa8][i >> 2 & 1], M.plain, 0, 130).block(0, 0.42, 0, 0.42, 0.035, 0.42).block(0, 0.48, -0.19, 0.4, 0.36, 0.03)); // prettier-ignore
-        T.chair(m, [0xb3261c, 0x2c5fa8][i >> 2 & 1]);
+        T.chair(m, [0xb3261c, 0x2c5fa8][(i >> 2) & 1]);
       });
     for (const x of [-2.2, 0, 2.2]) m.put(x, FLOOR, 0, 0, (m) => T.table(m, 1.8, 0.75));
   } else if (what > 0.68 && W > 8 && L > 14) {
@@ -471,7 +554,10 @@ function under(m, b, L, r) {
     for (const x of [-1, 1]) m.put(x * (L / 2 - 1.2), FLOOR, W / 2 - 1, x, (m) => T.bench(m));
   } else if (what > 0.52) {
     // the rice buyer: sacks on both sides, the scale and a table before them
-    for (let i = 0; i < nx; i++) for (const g of [-1, 1]) if (r(i * 7 + g + 100) < 0.7) m.put((i - (nx - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.5), g > 0 ? Math.PI : 0, (m) => kept(m, r, 0.1, i));
+    for (let i = 0; i < nx; i++)
+      for (const g of [-1, 1])
+        if (r(i * 7 + g + 100) < 0.7)
+          m.put((i - (nx - 1) / 2) * gap, FLOOR, g * (W / 2 - 1.5), g > 0 ? Math.PI : 0, (m) => kept(m, r, 0.1, i));
     m.put(0, FLOOR, 0, 0.3, (m) => (m.ink([0.2, 0.34, 0.5], M.plain, 0, 90).block(0, 0, 0, 0.6, 0.14, 0.8).block(0, 0.14, -0.36, 0.08, 0.95, 0.06).block(0, 1.05, -0.36, 0.34, 0.34, 0.1), m.ink([0.9, 0.9, 0.86], M.plain).box(-0.13, 0.13, 1.09, 1.35, -0.31, -0.305, ''))); // prettier-ignore
     m.put(1.6, FLOOR, 0.2, 0, (m) => T.table(m));
     m.put(1.6, FLOOR, -0.5, 0, (m) => T.chair(m));
@@ -490,7 +576,15 @@ function under(m, b, L, r) {
             for (let k = 0; k < 4; k++) {
               const x = -0.8 + k * 0.53,
                 e = r(i * 31 + j * 7 + k + 200);
-              m.ink(pick([0x2f6fb5, 0xb3261c, 0xd9d4c4], r(i + j + 300)), M.plain, 9, 60).box(x - 0.24, x + 0.24, 0.8, 0.88, -0.48, 0.48, 'd');
+              m.ink(pick([0x2f6fb5, 0xb3261c, 0xd9d4c4], r(i + j + 300)), M.plain, 9, 60).box(
+                x - 0.24,
+                x + 0.24,
+                0.8,
+                0.88,
+                -0.48,
+                0.48,
+                'd',
+              );
               m.ink(pick(WARES, r(i * 17 + j * 3 + (k >> 1) + 400)), M.plain, 9, 30);
               for (const z of [-0.23, 0.23]) m.lathe([[0.22, 0.88], [0.16, 0.98 + 0.05 * e], [0.001, 1.05 + 0.09 * e]], 7, x, 0, z); // prettier-ignore
             }
@@ -679,7 +773,9 @@ export function hall(m, b, env, detail) {
     m.solid(-w.l / 2, w.l / 2, -0.34, 0, -b.drop - 0.4, H);
     if (w === b.main) {
       const x = holes[Math.floor(n / 2)];
-      m.put(0, base, 0, 0, (m) => steps(m, (x[0] + x[1]) / 2, 0.1, Math.min(bw, 3), base + b.drop, [0.7, 0.68, 0.63], w.free - 0.5));
+      m.put(0, base, 0, 0, (m) =>
+        steps(m, (x[0] + x[1]) / 2, 0.1, Math.min(bw, 3), base + b.drop, [0.7, 0.68, 0.63], w.free - 0.5),
+      );
     }
     m.pop();
   }

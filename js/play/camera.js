@@ -24,7 +24,10 @@ export const view = {
   at: [0, 0, 0], // what it looks at, and how far that is: focus, shadows and streaming follow
   back: 3,
 };
+const FACE = 0.24, // so far over the middle of the picture stands the face of whom one talks with, radians
+  NIGH = 1.55; // and so far behind the player it stands then, metres
 const SKIN = 0.24; // half as wide as the near plane, corners and all
+let facing = 0; // 1 while somebody is talked with
 let arm = 3, // the length it has now, shorter in front of a wall
   side = 0,
   hand = 1, // the shoulder it looks over: 1 the right one, -1 the left where the right one is against a wall
@@ -127,6 +130,7 @@ const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
 //      way: where it really goes, which is not where it heads when a wall is in the way,
 //      rise: how much further up it goes where there is no room behind,
+//      face: [x, y, z] of whom one talks with: it comes round and closer until that face stands in the upper half, and waits while the player looks about,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -166,6 +170,15 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const k = ease(w.come, dt);
     v.yaw = turn(v.yaw + turn(w.yaw - v.yaw) * k);
     v.pitch += (-0.1 - v.pitch) * k;
+  }
+  facing += ((w.face && !inside ? 1 : 0) - facing) * ease(fresh ? 1e9 : 3, dt);
+  if (facing < 0.01) facing = 0;
+  if (w.face && quiet > 1.2) {
+    // seen from where it stood in the last picture: what it moves by turning is less than it turns, so this comes to rest
+    const [dx, dy, dz] = [w.face[0] - v.x, w.face[1] - v.y, w.face[2] - v.z],
+      k = ease(3.5, dt);
+    v.yaw = turn(v.yaw + turn(Math.atan2(dx, -dz) - v.yaw) * k);
+    v.pitch += (cl(Math.atan2(dy, Math.hypot(dx, dz)) - FACE, -0.6, 0.3) - v.pitch) * k;
   }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
   // (fall: metres per second. In a long one it goes along, or the player would sink out of the picture; what little it lags makes the landing soft)
@@ -226,12 +239,13 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       bridge += ((narrow ? 1 : 0) - bridge) * ease(fresh ? 1e9 : 2.5, dt);
       if (bridge < 0.001) bridge = 0;
     } else bridge = 0;
-    const reach = chase
+    const usual = chase
         ? w.back * cl(v.zoom, 0.6, 2.2)
         : (w.back + Math.min(0, 2.2 - w.back) * bridge) * v.zoom +
           (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug * (1 - bridge),
+      reach = usual + (Math.min(NIGH, usual) - usual) * facing,
       // between two walls nearly straight behind: beside the shoulder it would soon scrape along one of them
-      plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1) * (1 - 0.6 * snug);
+      plain = (w.side || 0) * Math.max(facing, cl(reach / 2.5, 0.4, 1)) * (1 - 0.6 * snug);
     if (plain) {
       // over the other shoulder where this one brushes along a wall; back again only when there is room for a while
       const here = airy(x, level, z, yaw, plain * hand, arm),
@@ -248,7 +262,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       py = level + (w.up || 0),
       pz = z + rz * side,
       lift = clear(x + rx * side, level, z + rz * side, px, py + 0.2, pz, 0.05) < 1 ? 0 : 1, // a low roof: do not rise into it
-      top = level + (w.up || 0) * lift;
+      top = level + (w.up || 0) * lift * (1 - 1.6 * facing); // lower in a talk, or it looks down on both
     if (chase) {
       // a van or a bus close behind, in the queue at the lights: rather over it than forward on to the player's own roof
       const l = reach + 1.5,
@@ -290,7 +304,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.z = pz - fz * arm;
     // squeezed up against the head it looks over it, not through the hair
     // (and over somebody who lies there from further up: the body is long)
-    const tight = w.rise ? cl((2.3 - arm) / 1.2, 0, 1) * w.rise : chase || !plain ? 0 : cl((1.3 - arm) / 0.8, 0, 1) * 0.5;
+    const tight = w.rise
+      ? cl((2.3 - arm) / 1.2, 0, 1) * w.rise
+      : chase || !plain
+        ? 0
+        : cl((1.3 - arm) / 0.8, 0, 1) * 0.5 * (1 - facing);
     over += (tight - over) * ease(fresh ? 1e9 : 9, dt);
     if (over > 0.01) v.y += over * clear(v.x, v.y, v.z, v.x, v.y + over + 0.12, v.z, 0.05);
     if (bridge) v.y += 0.45 * bridge * clear(v.x, v.y, v.z, v.x, v.y + 0.57, v.z, 0.05);
@@ -322,7 +340,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   if (!inside) {
     const far = 14 - Math.min(1, over / 0.3) * 10, // from right above the head at what is just ahead
       tx = v.x - fx * -far,
-      ty = level + (w.up || 0) + fy * (far - arm),
+      ty = level + (w.up || 0) * (1 - 1.6 * facing) + fy * (far - arm),
       tz = v.z - fz * -far;
     v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
     // with little room behind the head would sink out of the lower edge: it stays in the lower third, unless the player looks up

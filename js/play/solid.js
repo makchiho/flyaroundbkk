@@ -60,18 +60,15 @@ function put(shape, block, within) {
   block.count++;
   stat.shapes++;
 }
-// takes the plain shapes of some houses out again
-function lift(block, houses) {
-  const gone = (s) => s.block === block && houses.has(s.house);
-  let n = 0;
-  for (const k of block.keys) {
-    const q = squares.get(k);
-    if (!q || !q.solid.some(gone)) continue;
-    for (const s of q.solid) if (gone(s) && !s.lifted) ((s.lifted = true), n++);
-    q.solid = q.solid.filter((s) => !gone(s));
-  }
-  block.count -= n;
-  stat.shapes -= n;
+// of some houses in a block only the roof stays (they are there with their rooms, which have walls and floors but nothing on top), or, open = false,
+// they are plain again. The shapes themselves stay: the outlines they were made of are not kept while the eye is far
+function hollow(block, houses, open) {
+  for (const k of block.keys)
+    for (const s of squares.get(k)?.solid || [])
+      if (s.block === block && houses.has(s.house)) {
+        s.low ??= s.y0;
+        s.y0 = open ? Math.max(s.low, s.y1 - 0.15) : s.low;
+      }
 }
 function clear(block) {
   for (const k of block.keys) {
@@ -297,27 +294,18 @@ export function homes(c, name, what) {
     mine.delete(name);
     clear(was.block);
     for (const k of was.ids) source.gone.delete(k);
-    // the new ones may be the same houses again: those stay away
-    const next = new Set(ids(what));
-    for (const k of was.ids) {
-      if (next.has(k)) continue;
-      const [at, to] = source.sorted ? source.home(k) : [];
-      if (source.blocks.has(at)) source.plain(k, (shape) => put(shape, source.blocks.get(at)), to);
-    }
+    // the new ones may be the same houses again: those stay as they are
+    const next = new Set(ids(what)),
+      shut = was.ids.filter((k) => !next.has(k));
+    each(source, shut, false);
   }
   if (!what) return true;
   const list = ids(what),
     block = { keys: new Set(), count: 0 };
   stat.blocks++;
   mine.set(name, { block, ids: list });
-  const at = new Map(); // block of the cell -> the houses of it
-  for (const k of list) {
-    source.gone.add(k);
-    if (!source.sorted) continue;
-    const [b] = source.home(k);
-    at.get(b)?.add(k) || at.set(b, new Set([k]));
-  }
-  for (const [b, houses] of at) if (source.blocks.has(b)) lift(source.blocks.get(b), houses);
+  for (const k of list) source.gone.add(k);
+  each(source, list, true);
   const { solids } = what,
     [X, Z] = source.middle;
   for (let k = 0; k < solids.length; k += 8) {
@@ -325,6 +313,17 @@ export function homes(c, name, what) {
     put(new Box(X + x, Z + z, yaw, hl, hw, y0, y1, kind === 1 ? 'wood' : 'concrete'), block);
   }
   return true;
+}
+function each(source, list, open) {
+  if (!source.sorted) return; // js/play/cells.js makes them so from the start
+  const at = new Map(); // block of the cell -> the houses of it
+  for (const k of list) {
+    const b = source.home(k);
+    at.get(b)?.add(k) || at.set(b, new Set([k]));
+  }
+  for (const [b, houses] of at)
+    if (b === undefined) for (const q of source.blocks.values()) hollow(q, houses, open);
+    else if (source.blocks.has(b)) hollow(source.blocks.get(b), houses, open);
 }
 const ids = (what) => [...(what?.boxes || []), ...Array.from(what?.rings || [], (v) => -1 - v)];
 hooks.cell.push(cell);

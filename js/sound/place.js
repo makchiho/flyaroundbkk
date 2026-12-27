@@ -73,7 +73,7 @@ export function ambience(w) {
     fair = 1 - 0.6 * roof,
     quiet = 0.35 + 0.65 * from(h, 5.5, 23, 1.5),
     // on the high mountains it is cool: no cicadas, few crickets, and none of the birds of the plain
-    cool = ss(1300, 1900, high),
+    cool = w.wild ? 1 : ss(1300, 1900, high),
     // in the last hour of the night even the crickets thin out
     small = about(h, 4.9, 1.1);
   const beds = {
@@ -126,7 +126,7 @@ export function ambience(w) {
     'gecko.tokay': cl(village + 0.5 * leafy * (1 - forest) + 0.7 * forest + 0.15 * city * trees) * night * 16, 'gecko.house': cl(town * 1.3) * night * 46, 'frog.tree': cl(green) * night * max(wet, 0.4 * s.wet) * 60,
     'dog.bark': cl(town * 1.2) * (0.45 + 0.7 * night) * 20, 'dog.howl': cl(village + 0.4 * city) * about(h, 1.5, 3.5) * 6, buffalo: cl(fields) * (where === 'isan' || where === 'north' || where === 'south' ? 1 : 0.5) * day * 5, cow: cl(fields) * day * 6,
     // streets
-    'horn.far': city * busy * 26, // (people here seldom hoot)
+    'horn.far': city * busy * 26 * cl(8 * road), // (people here seldom hoot, and on an island without a road nobody)
      'vendor.truck': village * from(h, 7, 17) * 6 + city * from(h, 8, 17) * 2.5, 'vendor.call': cl(town) * from(h, 6.5, 19) * 9,
     'hand.bell': cl(town) * from(h, 12.5, 17) * 5, 'bamboo.clack': cl(town) * from(h, 19, 23) * 5, broom: cl(village + 0.5 * city) * about(h, 6.4, 1.2) * 40, 'wok.clank': city * from(h, 16.5, 22) * 26 + city * about(h, 12, 1) * 20,
     mortar: cl(town) * cl(about(h, 11.7, 1.8) + about(h, 18, 1.8)) * (where === 'isan' ? 32 : 14), 'talk.woman': cl(town * 1.2) * day * 70, 'talk.man': cl(town * 1.2) * (day + 0.3 * from(h, 18, 22)) * 60, 'laugh.woman': city * from(h, 16, 22) * 16,

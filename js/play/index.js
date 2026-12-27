@@ -18,6 +18,7 @@ import * as camera from './camera.js';
 import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
+import * as below from './below.js';
 import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
@@ -183,7 +184,8 @@ play.mode_('foot', {
     if (was === 'fly') {
       const { mode, p, yaw } = mods.bird.state;
       if (how.x === undefined) how = { ...how, ...fromAir() };
-      if (mode === 'perch') whistle.stay(p, yaw); // it waits
+      if (how.off === 'water') whistle.away(p, yaw);
+      else if (mode === 'perch') whistle.stay(p, yaw); // it waits
     }
     const { x = play.me.x, z = play.me.z } = how;
     brink.forget();
@@ -234,7 +236,9 @@ play.mode_('foot', {
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
-      if ((come && grown && (made || waiting.there > (waiting.how.spot ? 14 : 8))) || waiting.since > (covered() ? 25 : 20)) {
+      // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
+      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);
@@ -314,7 +318,10 @@ play.mode_('foot', {
       const p = whistle.seat();
       return { at: [p.x, p.y + 0.9, p.z], yaw: body.yaw, back: 7.2, up: 1.1, fov: 54, view: 'over' };
     }
+    // in a talk: close over the shoulder, the other one's face in the upper half, room for the answers below
+    const other = !play.story?.run && body.speed < 0.5 ? play.folk?.with?.p : null;
     return {
+      face: other ? [other.x, other.y + 1.52 - (other.seat || 0), other.z] : null,
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
       speed: Math.hypot(body.vx, body.vz),
@@ -375,6 +382,61 @@ function fromAir() {
       if (Math.abs(g.y - y) < 0.6 && !solid.push(x, z, 0.3, g.y + 0.5, 1.2)[2]) return { x, z, y: g.y, yaw: -yaw };
     }
   return { x: p.x, z: p.z, y, yaw: -yaw };
+}
+// ---- E in the air: down to whatever one can stand on, and off ----
+let site = null, // where it is coming down: what js/play/below.js has found
+  under = null, // the same, looked for now and then for the words of the hint
+  looked = 0;
+function find(quick) {
+  const { state } = mods.bird;
+  return below.find(state.p, -state.yaw, state.vel, quick);
+}
+const off = () => {
+  const s = site;
+  site = under = null;
+  play.offer = null;
+  if (s) solid.hurry(s.x, s.z, 14, 60);
+  // on foot at once: the map need not be shown for a moment in between
+  return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
+};
+function ways() {
+  mods.bird.ways.off = () => (off(), true);
+  mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
+  mods.bird.ways.down = () => {
+    const { p } = mods.bird.state;
+    if (p.y - solid.bare(p.x, p.z) > 260) return false;
+    solid.hurry(p.x, p.z, 30, 30);
+    // what is down there is still on its way: the picture waits for it in the air and then comes down, as from the map
+    if (!solid.ready(p.x, p.z, 30)) return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
+    site = find();
+    if (under?.way && under.what !== site?.what) site = below.again(under, p, -mods.bird.state.yaw, mods.bird.state.vel) ?? site;
+    if (!site) return false;
+    mods.bird.flight.settle(
+      site.tuk ? { ...site.tuk, yaw: -site.tuk.yaw } : { x: site.x, y: site.over, z: site.z, yaw: mods.bird.state.yaw },
+      site.way,
+    );
+    play.offer = null;
+    return true;
+  };
+}
+// once a picture while somebody flies
+function airborne(dt) {
+  const { state, flying } = mods.bird;
+  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = null);
+  if (state.mode === 'perch') {
+    if (site) return void off();
+    return void (play.offer = { id: 'down', d: 0, say: { en: 'Get off', th: 'ลงจากรถ' }, go: () => mods.bird.land() });
+  }
+  if (state.mode === 'land') return void (play.offer = null);
+  site = null;
+  if ((looked -= dt) > 0) return;
+  looked = 0.4;
+  const { x, y, z } = state.p,
+    low = y - Math.max(solid.bare(x, z), solid.wet(x, z) ?? -1e9) < below.DEEP;
+  if (!solid.ready(x, z, 30)) under = low ? { what: 'street' } : null;
+  else if (!under?.way || !below.holds(under, state.p, state.vel)) under = y - solid.bare(x, z) < 200 ? find(true) : null;
+  const w = under && below.WORDS[under.what];
+  play.offer = w ? { id: 'down', d: 0, say: { en: w[0], th: w[1] }, go: () => mods.bird.land() } : null;
 }
 // a moving box that touches the player at speed
 function hit(m) {
@@ -560,6 +622,7 @@ export function update(dt) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
       if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z, true);
+      if (mods?.bird?.ways) airborne(dt);
     }
     play.read?.(dt);
     return;
@@ -720,6 +783,7 @@ export async function init(c) {
   });
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
+  if (bird.ways) ways();
   // the way into and out of the modes that were there before
   play.mode_('map', {
     start(how, was) {
@@ -810,7 +874,8 @@ hooks.shift.push((dx, dz) => {
   descent.shift(dx, dz);
   play.me.x += dx;
   play.me.z += dz;
-  for (const o of [waiting, going, hover, landed, late, waiting?.how.over, seen, held]) if (o) ((o.x += dx), (o.z += dz));
+  for (const o of [waiting, going, hover, landed, late, waiting?.how.over, seen, held, site, site?.tuk, under, under?.tuk])
+    if (o) ((o.x += dx), (o.z += dz));
   if (late) ((late.from[0] += dx), (late.from[1] += dz));
   if (goal) ((goal[0] += dx), (goal[1] += dz));
 });

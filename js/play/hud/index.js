@@ -134,6 +134,23 @@ function giveHint() {
   );
 }
 
+// ---- the minute after the first steps: one line on what one could do now, once and never again ----
+const LOOK_ROUND = 40000, // so long nobody is spoken to
+  CALM = 7000; // and so long nothing else may have been written
+let since = 0,
+  loud = 0;
+function invite(now) {
+  if (kept.told.could || !me.out) return;
+  // whoever has found something needs no advice
+  if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
+  since ||= now;
+  if (S.busy() || now < falling || hintDue) loud = now;
+  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot') return;
+  once('could');
+  const near = hud.marks.some((m) => m.story && hypot(m.E - me.E, m.N - me.N) < 900);
+  S.line(t(near ? 'could_story' : 'could_' + hands.kind), 8);
+}
+
 // ---- what was taken out of the garage and stands on the street ----
 let mine = null;
 function brought(id, p) {
@@ -263,7 +280,8 @@ export function update(dt) {
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {
     const q = hud.talk || crowd.talk();
     box.show(q, q?.pick);
-  }
+    hud.facing = !!play.folk?.with; // the camera looks over the shoulder at whom one talks with, see js/play/index.js
+  } else hud.facing = false;
   hud.over.draw(me);
   if (kept.set.mini) mini.draw(sight(), dt);
   if ((slow -= dt) > 0) return;
@@ -271,6 +289,7 @@ export function update(dt) {
   // ten times a second is enough for words
   if (now > whereDue) look(now);
   if (hintDue && now > hintDue && now > falling) ((hintDue = 0), giveHint());
+  invite(now);
   S.tick(now);
   mineNow();
   words(now);
@@ -309,6 +328,31 @@ export const hourWords = (h) => {
   const m = round(h * 60) % 1440;
   return String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
+// how to get out: always until somebody has done it once, later when it has stood for two seconds
+let stood = 0,
+  sat = false;
+function wayOut(now) {
+  if (play.mode !== 'drive' || !play.ride) {
+    if (sat && play.mode === 'foot') once('out');
+    return ((sat = false), (stood = 0), '');
+  }
+  sat = true;
+  if (play.ride.way < 1) return ''; // still at the door: a press would do nothing
+  if (me.speed > 0.6) stood = 0;
+  else stood ||= now;
+  return !kept.told.out || (stood && now - stood > 2000) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
+}
+// up a wall, a ladder or a flight of stairs
+let height = [0, 0],
+  rose = -1e9;
+function climbing(now) {
+  const [y, at] = height;
+  if (now - at > 400) {
+    if (play.mode === 'foot' && now - at < 3000 && abs(me.y - y) / (now - at) > 2e-4) rose = now;
+    height = [me.y, now];
+  }
+  return play.body?.mode === 'climb' || now - rose < 1500;
+}
 function words(now) {
   const R = play.ride,
     driving = !!R;
@@ -332,8 +376,11 @@ function words(now) {
           : WORDS[o.id]
             ? t(o.id)
             : own(o); // whoever offers something new brings its words along
-  S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : '');
-  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb);
+  const leave = o ? '' : wayOut(now);
+  S.ask(hands.kind === 'pad' ? 'X' : 'E', o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
+  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb || leave);
+  S.root.classList.toggle('facing', !!hud.facing);
+  S.hush = climbing(now);
   // the next corner
   const n = way.now;
   if (way.goal && n?.step) {

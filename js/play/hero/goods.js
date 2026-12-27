@@ -7,7 +7,8 @@ import { SHAPES, Shape } from '../../th/folk/shapes.js';
 import { COMMON } from '../../shade/common.js';
 import { OWN, LAMPS, WAS } from './shade.js';
 import { add, cross, mix, qmul, spin, ss, turn, unit, abs, sin, cos, PI, TAU } from './maths.js';
-import { handFrame } from './rig.js';
+import { BONE, handFrame } from './rig.js';
+import { fin, snorkel } from './snorkel.js';
 import { TUBE } from './limbs.js';
 
 const HAND = handFrame(),
@@ -169,8 +170,8 @@ function palm(m, s) {
 }
 /** where a thing is, as three axes and a place in the body's space */
 function place(kind, m) {
-  if (kind === 'helmet') {
-    const { r, p } = m.c.of(m.pose, 'head');
+  if (kind === 'helmet' || KINDS[kind].own) {
+    const { r, p } = m.c.of(m.pose, kind.startsWith('fin') ? 'foot' + kind[3] : 'head');
     return { p, x: turn(r, [1, 0, 0]), y: turn(r, [0, 1, 0]), z: turn(r, [0, 0, 1]) };
   }
   const k = KINDS[kind],
@@ -282,7 +283,8 @@ void main() {
 }`;
 
 export const shapeOf = (kind) => KINDS[kind].shape();
-const made = new Map(); // the shapes are the same for all
+const common = new Map(), // the shapes that are the same for all
+  cut = new WeakMap(); // and those made for one body
 /**
  * the helmet of whole figures: open in front, a smooth shell with a dark edge and lining. up, back: its middle from the joint of the head;
  * room: half as wide, high and deep as what is inside it, which the hair is pressed into (shade-whole.js)
@@ -330,9 +332,14 @@ function helmet() {
   return s.tube(rim, 0.0095, 6, DARK);
 }
 KINDS.helmet = { shape: helmet, gloss: 0.2 };
-function geometry(kind) {
+for (const s of ['L', 'R']) KINDS['fin' + s] = { shape: (A) => fin(A, s), gloss: 0.35, own: true };
+KINDS.mask = { shape: (A) => snorkel(A, A.bind[BONE.head]), gloss: 0.3, own: true }; // own: another one for every body
+/** A: the body it is for */
+function geometry(kind, A) {
+  if (KINDS[kind].own && !cut.has(A)) cut.set(A, new Map());
+  const made = KINDS[kind].own ? cut.get(A) : common;
   if (!made.has(kind)) {
-    const s = KINDS[kind].shape(),
+    const s = KINDS[kind].shape(A),
       g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nrm), 3));
@@ -363,7 +370,7 @@ export class Goods {
         },
         two = { side: THREE.DoubleSide },
         put = (m, to) => {
-          const o = new THREE.Mesh(geometry(kind), m);
+          const o = new THREE.Mesh(geometry(kind, this.figure.A), m);
           Object.assign(o, {
             onBeforeRender: this.figure.sized,
             frustumCulled: false,
@@ -390,12 +397,15 @@ export class Goods {
     for (const k in m.held) if (m.held[k]) want.add(k === 'phone' && m.held[k] === 'photo' ? 'photo' : k);
     if (m.brolly.up > 0.45) want.add('umbrella');
     if (this.helmet && this.figure.u.uBare.value < 0.5) want.add('helmet'); // not before the eyes of who looks out of it
+    if (this.mask && this.figure.A?.whole && !want.has('helmet') && this.figure.u.uBare.value < 0.5) want.add('mask');
+    if (this.mask && this.figure.A?.whole) (want.add('finL'), want.add('finR'));
     for (const [k, t] of this.all) if (!want.has(k) || !this.figure.shown) t.mesh.visible = false;
     if (!this.figure.shown) return;
     for (const k of want) {
       if (!KINDS[k]) continue;
       const t = this.get(k),
         { p, x, y, z } = place(k, m);
+      if (KINDS[k].own) t.mesh.geometry = t.cast.geometry = geometry(k, this.figure.A);
       t.u.uThing.value.set(x[0], y[0], z[0], p[0], x[1], y[1], z[1], p[1], x[2], y[2], z[2], p[2], 0, 0, 0, 1);
       if (k === 'umbrella') ((t.u.uOpen.value = m.brolly.open), (t.u.uWetness.value = wet));
       t.mesh.visible = true;

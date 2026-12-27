@@ -47,17 +47,23 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - When a branch is merged, look again: the kit's `mat()` had other arguments and every lost thing was pure white
 
 - **Ground first.** A mission whose place comes from the map by script stands in a lane, a pond or between houses more often than not. What cured the poor ones was always the same: a small place of their own in `js/th/` (one or two hours), one point linked in `points.js`, an ending scene there. Compute (E,N) with `lonlat`/`geo`, never guess
-- Built this way: `football pitch`, `pai-launch`, `ridge-school`, `likay-fair`, `gem-tables`, `cathedral`, `kachao-walk`, `koh-kret` (stupa and path real; kiln and sizes made up), `flower-market` (the lane is the real one), `wedding-yard`, `drum-yard`, `drum-school`, `jar-landing`, `salt-pans` (these five made up on open ground of the map)
+- Built this way: `football pitch`, `pai-launch`, `ridge-school`, `likay-fair`, `gem-tables`, `cathedral`, `kachao-walk`, `koh-kret` (stupa and path real; kiln and sizes made up), `flower-market` (the lane is the real one), `wedding-yard`, `drum-yard`, `drum-school`, `jar-landing`, `salt-pans` (these five made up on open ground of the map), `fire-boat` (made up, on the real Mekong; the eye of the naga is lit by `W.cue('fireboat')` through `js/th/fire-boat/state.js`)
+- `candle-yard` and `candle-float` (field real, all else made up) share `js/th/kit/wax.js`: angel, face, crown, candle, petals
+- `samila-tables` (the beach is real) and `nora-ground`: both made up, for the endings of songkhla and nakhonsi
+- On water give the place `level` (the surface, not the bed: ask `solid.ground(x, z, 200).water`), and lay a slab under every deck of boards: one falls through a gap of 2 cm
 - Inside old Bangkok ("home") tiles do not ask `js/th` for `clear`: add `js/lm/NAME/clear.js` and one line in `js/lm/clear.js`
 - Shots: `spot` [right, ahead, up] from and to, relative to the place of the scene, is the one that tells stories. Whoever stands nearer than about 1.6 m to the lens is hidden: a `close` made by hand must keep off that far
 - A scene with `keep: true` changes only the shots; cast, poses and places stay those of the scene before
 - Children dance (`[x, y, turn, 'dance']`): they hop as the crowd's aerobics do; grown people dance slowly
 - `carry`: one knock never takes everything; after a loss one goes on from the last good place (every 100 m), in the same car; the word on the meter fits the thing (bruised, broken, creased, spilled)
+- What is carried in a pickup is seen in its bed: `loads.js` (cabbage, durian, dimsum, jar, drum, sap, tea, star), drawn at the matrix of the car; the harm on the meter takes away what was drawn last, so draw the top of the heap last. Other vehicles show nothing yet. It is taken away three steps after the last `W.cargo()`, counted only while time runs, or a pause would empty the bed
 - `go` knows `lane` (narrow, one may fall off), `way: 'place'` (a path no street map knows, drawn as the ordinary route), `open: true` (open ground, no route at all), `hour` with `quick`
 - The robot follows the drawn route and, when stuck, is lifted 30 m along it. It drives badly in traffic: that it loses a load says nothing about a player
 
 ## Known faults, worst first
-1. About half of the 88 have been watched from start to card: `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon}` (of the last ones the long drives only in part). `side/{phitsanulok,sukhothai}` half. **The others only pass the test in Node**
+1. Watched from start to card (the long drives only in part): `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole}`, `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}`. Opening or ending only: `side/{songkhla,nakhonsi}`. First minutes only: `side/{phitsanulok,sukhothai,phetchabun}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**, most of them because their part of the map is not on this machine
+   - `side/phetchabun` was turned round: it used to climb 120 m with a load to be brought *down*. Now 4.2 km and 420 m down, from `cabbage-hill` to `cabbage-yard`; opening, first 300 m and ending seen, the hairpins in between not. Check the heights of other mountain drives the same way
+   - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
 2. Long drives with a load have not been judged by a human hand; the one down from Doi Suthep (`north/shoe`) looks too hard
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
 4. `north/mailbag` rides in the dark at 06:36; a pickup tips over on slopes; in `side/kret` a pillar of a house stands close to the path
@@ -85,7 +91,7 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 - From drive the rides of fault 6 and seats for company; from animals a dog that follows; from transit `W.train`: riding along inside; from people the figures of `bodies.js` seen once close up
 
 ## The next steps
-1. Watch the ones of fault 1 that have map data here: `side/{phetchabun,nakhonphanom,ubon,songkhla,nakhonsi}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`; give each a place and an ending where it has none
+1. The hairpins of `side/phetchabun`, then the rest of `side/{phitsanulok,sukhothai}` and `small/*`
 2. A human hand on the drives with a load
 3. Two players in `bkk/stool`, with online
 

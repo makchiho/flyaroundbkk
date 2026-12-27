@@ -302,6 +302,7 @@ function step(dt) {
   lamps.end();
   things.end();
   for (const p of minds) {
+    if (LIES.has(p.base) || (p.far < 30 && (p.act ?? p.base)?.startsWith('ghost '))) continue; // the crowd's figure has no mask
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,
@@ -330,6 +331,9 @@ function step(dt) {
     );
   }
 }
+// the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
+// Until the finer body is there, js/th/beach/crowd.js draws them
+const LIES = new Set(['swim', 'sun', 'perch', 'lounge']);
 // those who ride with the player; and those who have been let out are gone once nobody looks
 function carry() {
   for (const p of minds.guests.values()) {

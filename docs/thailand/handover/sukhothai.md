@@ -67,7 +67,7 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
-- The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level; it stops one only at the footbridge above level 4, whose deck lies 0.9 m over the water. The banks (`banks 1..8`) are solid, the falls are not. The whole trail (1,668 m) was walked afterwards too, nowhere stuck. After a far jump the place stands after 11 s here (4 cores, no graphics card), against 5 s on the drawn land: `whole` has the land's worker give it the true heights.
+- The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level, and nothing stops one: the footbridge above level 4 goes up and over the water in steps (`bridge.js`; `sukhothai-16.jpg`). All three footbridges stand on trestles that reach the ground; no post of a rail may stand on the edge of a step, or `kit/solids.js` makes a wall of both. The banks (`banks 1..8`) are solid, the falls are not. The whole trail (1,668 m) was walked afterwards too, nowhere stuck. After a far jump the place stands after 11 s here (4 cores, no graphics card), against 5 s on the drawn land: `whole` has the land's worker give it the true heights.
 - Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
 
 ## Known faults, worst first
@@ -132,6 +132,14 @@ hill shows a white void, not a fault.
 - `node tools/dev/sukhothai/afloat.mjs` stands on every raft, runs at its wall and walks down its steps from the bank: run it after any change of `lay.js` or `raft.js`.
 - `way()` in `trip.js` is checked against rafts, piers and banks only by hand (at least 3.8 m clear): after a change of `rafts()` measure again.
 - The monk's boat goes from 5:24 to 7:48, two boats with goods until the late morning, the market from 4:36 to 11.
+
+- **Kamphaeng Phet** (Wat Phra Kaeo and Wat Phra That): feet of chedis and halls and the paved way round them lie where the open map has them; numbers (32 elephants, 32 lions,
+  16 images in the ring) are from descriptions. **Worked out or arranged by eye**: every height, the line of the fence of standing stones and its gates, which elephants, lions
+  and images are left and how worn, the columns, colours, trees. The relic chedi and the one with lions were built from descriptions, not from drawings.
+- `fence()` in `stone.js` wants all gates for every stretch, also those another stretch sets the piers of (`piers = false`): two of them once ran on across six gates, and no
+  test noticed, only the walk did. After any change there walk through all eight: `follow.mjs`, a list of [x, z].
+- The worn images (`core()` in `stone.js`) are sheets with hollows; their `U` lays the laterite on in metres, without it the holes are drawn out into streaks.
+- The temples in the forest north of the city (Wat Chang Rob, Si Iriyabot) are only points in the open map: not built.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
