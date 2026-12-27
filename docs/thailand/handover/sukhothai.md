@@ -60,10 +60,10 @@ hill shows a white void, not a fault.
 - The trail of Erawan was walked in one go in the game, 1668 m from the road over three bridges to level 7 in under nine minutes, without a halt:
   `tools/dev/sukhothai/follow.mjs` (called from `play.js`, see its head). It was measured too: nowhere too steep, along or across.
 - Clear nights at Sa Si and Mahathat, the weathered plaster of Si Chum, and the train seen from the height of the longtail were looked at on the stage.
-- Si Satchanalai was walked in the game in one line of 1284 m (`follow.mjs`): round the elephants, up the hill of fire and down again, through the garden of
-  towers to Wat Nang Phaya. The only halt was where the line itself ran into the wall beside the last gate; the line now goes through the gate, and that
-  last bit was not walked again. The stair to the niches was climbed by itself. Seen in the game: dawn, morning, late afternoon, night.
-- Never at Si Satchanalai: the stair up the hill of gold, the small sister (175.9, 129.3), rain.
+- Si Satchanalai was walked in the game in three lines (`follow.mjs`: the place's name, `gold`, `gate`): round the elephants, up the hill of fire and down
+  again, through the garden of towers to Wat Nang Phaya and out by its last gate; over the ridge and up the hill of gold. No halts but one in the first
+  walk, where the line ran into the wall beside that gate; `gate` is that bit mended. The stair to the niches was climbed by itself.
+  Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
 ## Known faults, worst first
@@ -108,7 +108,6 @@ hill shows a white void, not a fault.
   and earlier `js/th/transit/lines.js`).
 
 ## Next steps
-0. Si Satchanalai: climb the hill of gold in the game, look at the small sister in the east.
 1. A look on a machine with a graphics card: frame rate in the middle of Mahathat and at Erawan level 3.
 2. Shafts of light at Erawan, and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
