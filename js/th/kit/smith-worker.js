@@ -15,6 +15,7 @@ async function job({ id, what, a }) {
   return s ? s[what](...a) : null; // it was closed meanwhile
 }
 onmessage = ({ data }) => {
+  open.get(data.id)?.ahead(data.what, ...data.a);
   line = line.then(async () => {
     try {
       const o = await job(data);

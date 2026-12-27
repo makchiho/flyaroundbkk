@@ -37,6 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { CALLS, ambience, due, region, surroundings } from '../sound/place.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
+import { Masts } from '../sound/masts.js';
 import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { MARKS } from '../sound/marks.js';
@@ -469,18 +470,22 @@ function traffic(e, up, dt) {
 const passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
-  platform = new Platform(desk, toScene);
+  platform = new Platform(desk, toScene),
+  masts = new Masts(desk, toScene);
 probe.passers = passers;
 let transit = null,
-  waiting = null;
+  waiting = null,
+  roadside = null;
 function others(ear) {
   if (mods?.transit && !transit) {
     transit = {};
     import('../th/transit/index.js').then((m) => (transit = m));
     import('../th/transit/waiting.js').then((m) => (waiting = m));
+    import('../th/roadside/index.js').then((m) => (roadside = m));
   }
   lid = carriage();
   if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
   stands.look(ear, hooks.stalls);
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : 1);

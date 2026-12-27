@@ -2,6 +2,8 @@
 // Relied on: plan of the open map (plan.js); Wikipedia "Old Phuket Town"; phuket101.net and thethaiger.com on the bank and the police station.
 // Fronts are made up from the vocabulary of the street, not copied from single houses; shops are invented.
 import { scooter } from '../patong/grime.js';
+import { market } from './market.js';
+import { bougainvillea } from './vine.js';
 import { ROWS } from './plan.js';
 import { house, swag, WAY } from './house.js';
 import { SHOPS, FRONT, plant, table } from './shops.js';
@@ -108,10 +110,10 @@ export function build(P) {
   const facing = { lane: ['west', 'east'], road: ['north', 'south'] }, rest = Object.keys(ROWS).filter((r) => !Object.values(facing).flat().includes(r)); // prettier-ignore
   for (const [name, rows] of [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
     const L = H.filter((h) => rows.includes(h.row)).sort(name === 'lane' ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
-      n = rows.length > 1 ? 7 : 4;
+      n = rows.length > 1 ? 5 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
-      P.part(`${name} ${i / n + 1}`, { near: 62, close: 11 }, function* (g) {
+      P.part(`${name} ${i / n + 1}`, { near: 62, close: 8 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             house(g, h);
@@ -142,6 +144,7 @@ export function build(P) {
   P.part('clock tower', { near: 260, close: 30 }, (g) => (g.move(0, ys, 0), tower(g)));
 
   furnish(P, H, out);
+  market(P);
 }
 // the lamp that hangs in the covered way
 function wayLamp(g, colour) {
@@ -216,7 +219,7 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, close: 14, solid: false, cast: false }, (g) => {
+  P.part('lanterns', { near: 70, close: 9, solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.close ? 12 : g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
@@ -256,7 +259,7 @@ function furnish(P, H, out) {
     ])
       g.at(x, P.ground(x, z), z, a, 1, (g) => table(g, 0x2f5a50));
     // bougainvillea in tubs that has climbed the wall
-    for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12).solid(false).ink('leaf', 0x4a7a34, { q: 0.95 }).ball(0, 1.5, 0, 0.6, 0.85, 0.5, 9).ball(0.35, 2.5, 0.1, 0.7, 0.6, 0.5, 9).ball(-0.4, 3.1, 0, 0.6, 0.45, 0.42, 8); }); // prettier-ignore
+    for (const [x, z, s] of [[-0.5, -28.4, 1], [3.9, -61.2, 1.15], [-7.0, -16, 0.9]]) g.at(x, P.ground(x, z), z, s * 90, s, (g) => { g.ink('glaze', 0x3a5a6a, { age: 0.3 }).round([[0.28, 0], [0.4, 0.2], [0.42, 0.6], [0.36, 0.62]], 12); bougainvillea(g, z); }); // prettier-ignore
   });
   // ---- people ----
   // two or three who talk in the covered way, out of the sun and the rain

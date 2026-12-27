@@ -25,6 +25,7 @@ export const KIND = {
   rubber: 14,
   oilpalm: 15,
   coconut: 16,
+  slab: 17, // rock that a river has worn bare: nothing grows there and no stone lies about
 };
 export const N = 512, // heights along the side of a window
   STEPS = [1.220703125, 4.8828125, 19.53125, 78.125, 312.5],

@@ -95,7 +95,7 @@ js/th/roadside/worker.js (nothing on tracks), js/land/woods.js (no trees on trac
 4. Rail heights come from a running mean of the land: look at slopes, above all where the finest land tiles are missing.
 5. Many island piers are guessed until the land there is surveyed (`piers guessed` in the test of the boats).
 6. Airports: 28 have heights in `air.json`. Sakon Nakhon, Trang, Narathiwat and Mae Sot had no fine land under the whole runway in the samples; run `node pipeline/country/transit_air.mjs` when they do.
-7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .3 ms, 99 of 100 under 5 ms, but the very first frames still 19 to 25 ms (first train placed: heights and curves of its line), 4 to 7 of 1200 over 6 ms. Aim: 6 ms.
+7. Single frames while loading: `node tools/test/transit-ms.mjs [from to]` gives our share of each frame, with names. In Node, coming to Chiang Mai: half .3 ms, 99 of 100 under 5.7 to 6.1 ms, the slowest 10 to 25 ms from run to run (first trains placed, first pools made), 10 to 13 of 1200 over 6 ms. Aim: 6 ms.
 8. `online` treats `wing` as on foot. Several players in one carriage (`together.js`): the sums are checked, never tried with two players.
 9. (cured) The diver is left out in the view from inside; `Shape.box` puts its corners in order itself, so no box can be inside out.
 10. Phones get the same models; only distances shrink.
