@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Black specks close to the eye far from the middle of the scene** (found by `people`): a position in float32 has steps of 2 to 4 mm at 40 km, so within 3 m of the eye `dFdx(vP)` or `fwidth(vP)` is 0 in places, the bump normal is divided by zero and the pixel turns black. Never seen at Yaowarat, always at Maeklong. Cure: a varying `vR` = position minus `uCam`, worked out in the vertex shader, and slopes from `vR`. Whoever has `dFdx(vP)` in a shader: look from 1 to 2 m at a place far from the middle.
+- **A cell may have no houses, no streets or no trees**: `D.b`, `cell.cars` and the like are then undefined. Ask with `?.` (three faults of this kind in one night, one lost whole map tiles). `node tools/test/tiles.mjs 60` builds tiles from all over the country.
+- **How dear is my place at its worst spot?** `node tools/dev/worst.mjs PLACE --parts` (by `ayutthaya`). Limit 500k triangles.
 - **`pool` of a pad works only where the place states its `level`** (js/th/pads.js), and one swims from 1.25 m of water. `tools/dev/sukhothai/zero.mjs` says in the game which level keeps everything where it is.
 - **`tools/dev/sukhothai/follow.mjs` walks a whole way in the real game**, for any place, and says where one gets stuck, how high one came and how long one was on foot or swimming:
   `play.js … "js=return (await import('/NAME/tools/dev/sukhothai/follow.mjs')).go('ID', METRES)"` (NAME: your workshop); each further call goes on from there, with `shot` in between.
