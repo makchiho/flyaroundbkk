@@ -25,7 +25,7 @@ export function storyBoard(root, box) {
     meters = el('div', 'h-meters'),
     lane = el('div', 'h-beat'),
     card = el('div', 'h-card'),
-    c = document.createElement('canvas'),
+    c = Object.assign(document.createElement('canvas'), { width: 0, height: 0 }),
     g = c.getContext('2d'),
     pass = el('button', 'word');
   title.append(el('b'), el('span'), el('small'));
