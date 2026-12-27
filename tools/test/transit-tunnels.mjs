@@ -71,6 +71,20 @@ if (SEATS.filter((s) => s.crew).length !== 1 || !SEATS[0].crew) fault('one drive
 if (!WALK.some(([a, z, c]) => DOOR[0] > a && DOOR[0] < c && z < -1)) fault('no way to the door');
 const tris = [0, 1, 2].map((lod) => bus(lod, text).tris);
 if (tris[0] > 12000 || tris[1] > tris[0] || tris[2] > 1200) fault('triangles of the bus', tris);
+// the same for the cooled ones: everybody inside, one driver, a way to the middle door, no seat in front of it, and nothing wider than the lane
+const { COOL } = await js('cool.js');
+for (const [k, m] of Object.entries(COOL)) {
+  for (const s of m.seats)
+    if (Math.abs(s.hip[2]) > 1.05 || Math.abs(s.hip[0]) > 5.6 || s.hip[1] < m.floor + 0.4) fault(k, 'seat outside', s.hip);
+  if (m.seats.filter((s) => s.crew).length !== 1 || !m.seats[0].crew) fault(k, 'one driver, and first in the list');
+  if (m.seats.some((s) => s.hip[2] < 0 && Math.abs(s.hip[0] - m.door[0]) < m.door[1] + 0.2)) fault(k, 'a seat in the door');
+  if (!m.walk.some(([a, z, c]) => m.door[0] > a && m.door[0] < c && z < -1)) fault(k, 'no way to the door');
+  const S = [0, 1, 2].map((lod) => m.make(lod, text)),
+    n = S.map((q) => q.tris);
+  if (n[0] > 12000 || n[1] > 4000 || n[2] > 1200) fault(k, 'triangles', n);
+  if (S[0].p.some((v) => !Number.isFinite(v)) || S[0].p.some((v, i) => i % 3 === 2 && Math.abs(v) > 1.36))
+    fault(k, 'broken or too wide');
+}
 console.log(tunnels, 'tunnels;', SEATS.length, 'seats in the bus, triangles', tris.join(' '));
 console.log(bad ? bad + ' faults' : 'all well');
 process.exit(bad ? 1 : 0);
