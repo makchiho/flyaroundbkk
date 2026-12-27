@@ -4,13 +4,13 @@ import { image } from './images.js';
 import { dice, lerp, noise, old, wallLine, worn, wornColumn, wornStair } from './worn.js';
 const { max, min, round, hypot, abs } = Math;
 /** What is left of a hall w wide (x) and l long (z), its front towards +z: a plinth with steps, a floor of brick and turf, broken walls, stumps of two rows of columns, the altar.
- *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, front: share of its height left of the front wall, image: height of
+ *  floor: height of the plinth, wall: height of the walls where they still stand, low: how far down they are, columns: height of the tallest, fallen: 1: every height is as likely as another, 3: most are stumps, front, rear: share of its height, gate: width of one way in through the middle instead of two at the sides left of the front wall, image: height of
  *  a seated image left on the altar; ink: [plaster, grass, age, mat, colour] of the walls */
 export function* hallRuin(
   g,
   w,
   l,
-  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, front = 1, ink = [0.35, 0.45] } = {}, // prettier-ignore
+  { seed = 1, floor = 0.8, wall = 2.2, low = 0.1, columns = 2.4, fallen = 2.6, sides = 8, thick = 0.8, stairs = 2, back = 1, every = 3.6, altar = true, image: img = 0, imageOf, windows = false, front = 1, rear = 1, gate = 0, ink = [0.35, 0.45] } = {}, // prettier-ignore
 ) {
   const r = dice(seed * 7 + 3), iw = w - 1.4 - thick, il = l - 1.6 - thick; // prettier-ignore
   old(g, 0.08, 0.6);
@@ -20,7 +20,7 @@ export function* hallRuin(
   turf ? g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }) : g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 });
   g.flat(square(w - 0.4, l - 0.4), floor - 0.05);
   old(g, 0.05, 0.45);
-  const door = w > 9 ? w * 0.27 : 0, gaps = door ? [[-door - 1, -door + 1, 0.1], [door - 1, door + 1, 0.1]] : [[-1, 1, 0.1]]; // prettier-ignore
+  const door = w > 9 && !gate ? w * 0.27 : 0, gaps = door ? [[-door - 1, -door + 1, 0.1], [door - 1, door + 1, 0.1]] : [[-(gate || 2) / 2, (gate || 2) / 2, 0.1]]; // prettier-ignore
   for (const a of [0, 180]) {
     if (a && !back) continue;
     for (const x of door ? [-door, door] : [0]) g.at(0, 0, 0, a, 1, (g) => g.at(x, 0, l / 2 - 0.05, 0, 1, (g) => wornStair(g, 2, floor - 0.04, floor * 1.5, { seed: seed + a + x, cheeks: 0.32, rise: 0.22 }))); // prettier-ignore
@@ -32,7 +32,7 @@ export function* hallRuin(
   const slits = (n) => (windows ? Array.from({ length: n }, (_, i) => [-n * 1.4 + i * 2.8 + 1.2, -n * 1.4 + i * 2.8 + 1.6, 0.9]) : []); // prettier-ignore
   yield* wallLine(g, [[-X, Z], [X, Z]], front * wall * lerp(0.7, 1.3, r()), thick, { seed: seed + 1, ...o, gaps }); // prettier-ignore
   yield* wallLine(g, [[X, Z], [X, -Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 2, ...o, gaps: slits(4) }); // prettier-ignore
-  yield* wallLine(g, [[X, -Z], [-X, -Z]], wall * lerp(0.7, 1.6, r()), thick, { seed: seed + 3, ...o, gaps: back ? gaps : [] }); // prettier-ignore
+  yield* wallLine(g, [[X, -Z], [-X, -Z]], rear * wall * lerp(0.7, 1.6, r()), thick, { seed: seed + 3, ...o, gaps: back ? gaps : [] }); // prettier-ignore
   yield* wallLine(g, [[-X, -Z], [-X, Z]], wall * lerp(0.4, 1.2, r()), thick, { seed: seed + 4, ...o, gaps: slits(4) }); // prettier-ignore
   if (columns && w > 7) {
     const n = max(1, round((il - 7) / every)), x = w * 0.2, R = min(0.55, w * 0.035); // prettier-ignore
