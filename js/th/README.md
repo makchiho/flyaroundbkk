@@ -8,6 +8,7 @@ export const place = {
   lon: 98.99, lat: 18.78,      // where its origin stands
   yaw: 90,                     // compass bearing, clockwise from north, of its -z. 0: x is east, -z north. A temple that faces east has yaw 270
   reach: 1500,                 // metres at which it is set up (its simplest model shows from there)
+  gates: [[x, z]],              // only for a long place with a `level`: further spots, far from the origin, where one may enter it
   pads: [{ x: 0, z: 0, r: 30, y: 0, soft: 10 }, { poly: [[-60, -40], [60, -40], [60, 80], [-60, 80]], y: 0 }],
                                // ground made level at y metres over the origin. Later ones win. Always one at the origin with y 0
   level: 1.5,                  // only for places on a shore or in the sea: metres above the sea of the zero of the place. Else it is the land at the origin
