@@ -7,7 +7,7 @@
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
-import { SPECIES, WILD, slotOf, byBins } from './species.js';
+import { SPECIES, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { hooks, later } from './hooks.js';
@@ -15,29 +15,37 @@ import { O } from './land/frame.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
-  N = SPECIES.length,
-  cols = (k) => v(SPECIES.map((s) => new V3(...(s[k] || [0, 0, 0]))));
+  KINDS = 32, // places for kinds in the shaders (js/shade/tree.js)
+  all = (f) => v(Array.from({ length: KINDS }, (_, i) => f(SPECIES[i] || SPECIES[0]))),
+  cols = (k) => all((s) => new V3(...(s[k] || [0, 0, 0])));
 export const U = {
   uLa: cols('a'),
   uLb: cols('b'),
   uFa: cols('f'),
   uFb: cols('g'),
   uBk: cols('w'),
-  uBloom: v(SPECIES.map((s) => s.bloom)),
-  uSize: v(SPECIES.map((s) => new V3(s.wide * s.H, s.H, 0))),
-  uNear: v(new V4(0.01, 0.02, 0, 0)),
+  uBloom: all((s) => s.bloom),
+  uSize: all((s) => new V3(s.wide * s.H, s.H, 0)),
+  uNear: v(new V3(0.005, 0.01, 0.02)), // how far the three weights of the models reach, in metres
   uTreePx: v(new V2(1080, 192)),
   uFoot: v(0.001),
   tLeaf: v(null),
+  tBark: v(null),
   tShotA: v(null),
   tShotB: v(null),
 };
 let E,
-  todo = N, // models still to be grown and photographed
-  shots;
+  todo = 0, // models still to be grown and photographed
+  shots,
+  grower, // the worker that grows them
+  ready;
 export const growing = () => todo > 0;
-const slots = [], // per kind: { near, mid } instanced meshes
+const slots = [], // per kind: { arm, near, mid } instanced meshes
+  asked = new Set(),
   stands = new Map(); // per cell or planted group: { x, z, S, t, bins }
+// pictures of a kind lie on the sheet as eight sides at two heights, sixteen across; below all of them the views from straight above
+const ACROSS = 16,
+  DOWN = KINDS + 2;
 
 export function initTrees(engine, small) {
   E = engine;
@@ -53,23 +61,18 @@ export function initTrees(engine, small) {
   shots = {
     tw,
     th,
-    a: new THREE.WebGLRenderTarget(tw * 16, th * 16, o),
-    b: new THREE.WebGLRenderTarget(tw * 8, th * 8, o),
-    done: 0,
+    a: new THREE.WebGLRenderTarget(tw * ACROSS, th * DOWN, o),
+    b: new THREE.WebGLRenderTarget((tw * ACROSS) / 2, (th * DOWN) / 2, o),
   };
   U.tShotA.value = shots.a.texture;
   U.tShotB.value = shots.b.texture;
-  raise(
-    {},
-    E.loadTex('data/trees2.webp').then((t) => (U.tLeaf.value = t)),
-  );
-  changing = false;
-}
-function raise(what, leaves) {
-  const w = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' }),
-    ready = Promise.all([leaves, studio()]);
-  w.onmessage = async (e) => {
+  U.tBark.value = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1);
+  U.tBark.value.needsUpdate = true;
+  grower = new Worker(new URL('js/grow.js', document.baseURI), { type: 'module', name: 'grow' });
+  ready = Promise.all([E.loadTex('js/tree/leaves.webp').then((t) => (U.tLeaf.value = t)), studio()]);
+  grower.onmessage = async (e) => {
     const g = e.data;
+    if ('bark' in g) return later(() => bark(g));
     if (g.err) {
       console.error('tree', SPECIES[g.slot].id, g.err);
       todo--;
@@ -77,59 +80,52 @@ function raise(what, leaves) {
     }
     await ready;
     later(() => {
-      if (what.slots) dress(g.slot, what.wild ? WILD[g.slot] : SPECIES[g.slot]);
       settle(g);
       shoot(g.slot);
-      if (--todo) return;
-      finish();
-      w.terminate();
-      abroad();
+      if (!--todo) finish();
     });
   };
-  w.onerror = (e) => {
+  grower.onerror = (e) => {
     console.error('grow', e.message);
     todo = 0;
   };
-  w.postMessage(what);
+  grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href });
 }
-// Outside Bangkok's frame rubber and sugar palm take the places of two kinds of the city (WILD in species.js)
-let wild = false,
-  changing = true;
-export function abroad() {
-  const out = !!(O.x || O.z);
-  if (out === wild || todo || changing) return;
-  wild = out;
-  const slots = Object.keys(WILD).map(Number);
-  todo = slots.length;
-  raise({ slots, wild });
+// the sheets of bark lie one under the other in the picture: a layer each
+function bark({ bark: d, w, h, err }) {
+  if (!d) return console.warn('bark', err);
+  const t = new THREE.DataArrayTexture(d, w, w, h / w);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.onUpdate = () => (t.image.data = null); // read by nothing but the card
+  t.needsUpdate = true;
+  U.tBark.value.dispose();
+  U.tBark.value = t;
 }
-function dress(slot, s) {
-  for (const [u, k] of [
-    ['uLa', 'a'],
-    ['uLb', 'b'],
-    ['uFa', 'f'],
-    ['uFb', 'g'],
-    ['uBk', 'w'],
-  ])
-    U[u].value[slot].set(...(s[k] || [0, 0, 0]));
-  U.uBloom.value[slot] = s.bloom;
-  for (const { G, mesh, shade } of Object.values(slots[slot] ?? {})) {
-    E.scene.remove(mesh);
-    if (shade) E.shadowScene.remove(shade);
-    for (const m of [mesh, shade]) m?.material.dispose();
-    G.dispose();
-  }
+/** kinds that are about to be seen: a model is grown the first time somebody asks for it */
+export function need(kinds) {
+  for (const k of kinds)
+    if (!asked.has(k) && SPECIES[k]) {
+      asked.add(k);
+      todo++;
+      grower.postMessage({ slot: k });
+    }
 }
 
 // ---- one kind of tree has been grown ----
-const CAP = 250; // more than the most models shown at once (n1 in updateTrees), all of one kind if need be
+// how many of each weight may stand at once, all of one kind if need be (see updateTrees)
+const WEIGHTS = [
+  ['arm', 6],
+  ['near', 48],
+  ['mid', 250],
+];
 function settle(g) {
   const size = U.uSize.value[g.slot].set(g.r, g.y, 0);
   slots[g.slot] = {};
-  for (const [name, lod] of [
-    ['near', 0],
-    ['mid', 1],
-  ]) {
+  for (const [lod, [name, cap]] of WEIGHTS.entries()) {
     const m = g[name],
       G = new THREE.InstancedBufferGeometry();
     G.setIndex(new THREE.BufferAttribute(m.i, 1));
@@ -138,25 +134,27 @@ function settle(g) {
     G.setAttribute('aU', new THREE.BufferAttribute(m.u, 2, true));
     G.setAttribute('aL', new THREE.BufferAttribute(m.l, 4, true));
     G.setAttribute('aK', new THREE.BufferAttribute(m.k, 4, true));
-    const b = new THREE.InstancedInterleavedBuffer(new Float32Array((lod ? CAP : 48) * 8), 8).setUsage(THREE.DynamicDrawUsage);
+    const b = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * 8), 8).setUsage(THREE.DynamicDrawUsage);
     G.setAttribute('iA', new THREE.InterleavedBufferAttribute(b, 4, 0));
     G.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 4));
     G.instanceCount = 0;
     G.boundingSphere = new THREE.Sphere(new V3(), 1e5);
     const u = { ...U, uSlot: v(g.slot), uLod: v(lod) },
       mesh = new THREE.Mesh(G, E.mat(NEAR_VS, COMMON + NEAR_FS, u, { side: 2 }));
+    mesh.name = 'tree ' + name; // tools/test/tris.mjs counts by name
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     E.scene.add(mesh);
     let shade = null;
-    if (!lod) {
-      shade = new THREE.Mesh(G, E.mat(NEAR_VS, NEAR_SH, u, { side: 2 }));
+    // the second weight throws the shadows of the first as well
+    if (lod === 1) {
+      shade = new THREE.Mesh(G, E.mat('#define SHADE\n' + NEAR_VS, NEAR_SH, u, { side: 2 }));
       shade.matrixAutoUpdate = false;
       shade.visible = false;
       shade.grain = 8;
       E.shadowScene.add(shade);
     }
-    slots[g.slot][name] = { G, b, mesh, shade, n: 0, cap: lod ? CAP : 48 };
+    slots[g.slot][name] = { G, b, mesh, shade, n: 0, cap };
   }
   return size;
 }
@@ -168,7 +166,7 @@ let big, shotM, shrinkM, cam, scn;
 async function studio() {
   const r = E.renderer,
     { tw, th } = shots;
-  big = new THREE.WebGLRenderTarget(tw * 16, th * 4, {
+  big = new THREE.WebGLRenderTarget(tw * 16, th * 6, {
     count: 2,
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
@@ -218,12 +216,13 @@ function shoot(slot) {
   r.setRenderTarget(big);
   r.setClearColor(0, 0);
   r.clear();
-  for (let row = 0; row < 2; row++)
-    for (let c = 0; c < 8; c++) {
-      const el = row ? 0.733 : 0.105,
+  for (let row = 0; row < 3; row++)
+    for (let c = 0; c < (row > 1 ? 1 : 8); c++) {
+      const el = [0.105, 0.733, Math.PI / 2][row],
         a = (c / 8) * Math.PI * 2,
         z = u.uZ.value.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el));
-      u.uX.value.set(z.z, 0, -z.x).normalize();
+      if (row > 1) u.uX.value.set(1, 0, 0);
+      else u.uX.value.set(z.z, 0, -z.x).normalize();
       u.uY.value.crossVectors(z, u.uX.value);
       u.uBox.value.set(R * 1.04, (Y * 0.5 * Math.cos(el) + R * Math.sin(el)) * 1.04, Y * 0.5, (R + Y) * 1.5);
       shotM.uniformsNeedUpdate = true;
@@ -245,33 +244,43 @@ function shoot(slot) {
   scn.add(tri);
   q.tA.value = big.textures[0];
   q.tB.value = big.textures[1];
-  const last = ++shots.done >= N;
   for (const [t, k, which] of [
     [shots.a, 1, 0],
     [shots.b, 2, 1],
-  ]) {
-    const x = ((slot % 2) * 8 * tw) / k,
-      y = ((slot >> 1) * 2 * th) / k;
-    q.uAt.value.set(x, y, 0, 0);
-    q.uK.value = 2 * k;
-    q.uWhich.value = which;
-    shrinkM.uniformsNeedUpdate = true;
-    t.viewport.set(x, y, (8 * tw) / k, (2 * th) / k);
-    t.scissor.copy(t.viewport);
-    t.scissorTest = true;
-    t.texture.generateMipmaps = last;
-    r.setRenderTarget(t);
-    r.clear();
-    r.render(scn, cam);
-  }
+  ])
+    for (const [col, row, wide, high, from] of [
+      [(slot % 2) * 8, (slot >> 1) * 2, 8, 2, 0],
+      [slot % 16, KINDS + (slot >> 4), 1, 1, 2],
+    ]) {
+      const x = (col * tw) / k,
+        y = (row * th) / k;
+      q.uAt.value.set(x, y, 0, (from * 2 * th) / (2 * k));
+      q.uK.value = 2 * k;
+      q.uWhich.value = which;
+      shrinkM.uniformsNeedUpdate = true;
+      t.viewport.set(x, y, (wide * tw) / k, (high * th) / k);
+      t.scissor.copy(t.viewport);
+      t.scissorTest = true;
+      r.setRenderTarget(t);
+      r.clear();
+      r.render(scn, cam);
+    }
   tri.geometry.dispose();
   r.setRenderTarget(null);
   r.autoClear = auto;
 }
 function finish() {
-  big.dispose();
-  big = null;
+  const r = E.renderer;
+  for (const t of [shots.a, shots.b]) {
+    r.initRenderTarget(t);
+    const gl = r.getContext(),
+      p = r.properties.get(t.texture);
+    r.state.bindTexture(gl.TEXTURE_2D, p.__webglTexture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    r.state.unbindTexture();
+  }
   scn.clear();
+  big.dispose(); // comes back by itself if another kind is grown later
   E.shadowsDirty();
   at = null;
 }
@@ -281,7 +290,7 @@ const quad = {
   p: new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
   i: new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1),
 };
-// t: four numbers a tree: place in the square (0 to 65535, x east and y north), height * 7 + 256 * kind + 4096 * lamplight, seed * 8 + width
+// t: four numbers a tree, see pack() in species.js
 const TREE_F = COMMON + TREE_FS;
 // show: the same trees, the most visible first, so that a far square can be drawn from the first part of its list
 // ground: (x, z) => height, or the heights made already, { t, show }
@@ -289,7 +298,10 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = quad.i;
   g.setAttribute('position', quad.p);
-  const n = t.length / 4;
+  const n = t.length / 4,
+    kinds = new Set();
+  for (let i = 2; i < t.length; i += 4) kinds.add(kindOf(t[i]));
+  need(kinds);
   const sorted = new THREE.InstancedBufferAttribute(show, 4, false);
   sorted.onUploadCallback = () => (sorted.array = null); // read by nothing but the card
   g.setAttribute('aT', sorted);
@@ -330,7 +342,6 @@ hooks.shift.push((dx, dz) => {
     c.z += dz;
   }
   at = null;
-  setTimeout(abroad); // the new frame is set by then
 });
 export function plant(key, rows, { ground, far } = {}) {
   uproot(key);
@@ -350,11 +361,10 @@ export function plant(key, rows, { ground, far } = {}) {
   // lamp: how brightly street lamps light the tree, 0 to 15; wide: 0 to 7 for a crown of .6 to 1.3 times its usual width
   rows.forEach(([x, z, h, kind, yaw, lamp = 11, wide = 4], i) => {
     // the seed doubles as the turn of the tree: ten full turns over its range
-    const s = yaw === undefined ? Math.random() : ((((yaw / 6.2831853) % 1) + 1 + Math.floor(Math.random() * 10)) % 10) / 10,
-      top = Math.max(1, Math.min(255, Math.round(h * 7)));
+    const s = yaw === undefined ? Math.random() : ((((yaw / 6.2831853) % 1) + 1 + Math.floor(Math.random() * 10)) % 10) / 10;
     a[i * 4] = ((x - x0) / S) * 65535;
     a[i * 4 + 1] = ((z1 - z) / S) * 65535;
-    a[i * 4 + 2] = top + 256 * (typeof kind === 'number' ? kind : (slotOf[kind] ?? 5)) + 4096 * lamp;
+    a[i * 4 + 2] = pack(h, typeof kind === 'number' ? kind : (slotOf[kind] ?? 5), Math.min(lamp, 15) / 15);
     a[i * 4 + 3] = Math.min(8191, Math.floor(s * 8192)) * 8 + wide;
   });
   const { t, bins, show } = byBins(a);
@@ -385,9 +395,9 @@ export function uproot(key) {
 // ---- which trees stand as models: the nearest, as many as the machine can take ----
 let at = null,
   models = true, // Q.treeModels = false shows pictures only
-  look = new V3(),
-  r1 = 0;
+  look = new V3();
 const D = new V3(),
+  goal = [0.005, 0.01, 0.02], // where the reach of the three weights is going
   cand = [];
 export function updateTrees(eye, cam, Q) {
   U.uTreePx.value.x = E.renderer.getContext().drawingBufferHeight || 1080;
@@ -396,19 +406,19 @@ export function updateTrees(eye, cam, Q) {
   cam.getWorldDirection(D);
   if (models !== (Q.treeModels !== false)) at = null;
   models = Q.treeModels !== false;
-  if (at && at.distanceTo(eye) < 2.5 && look.dot(D) > 0.992) return ease();
+  if (at && at.distanceTo(eye) < 1.5 && look.dot(D) > 0.992) return ease();
+  const first = !at;
   at = (at || new V3()).copy(eye);
   look.copy(D);
   const phone = Q.near < 2000,
     px = U.uTreePx.value.x / (2 * Math.tan((cam.fov * Math.PI) / 360)), // pixels to a metre, one metre away
     R = Math.max(26, Math.min(400, px * (phone ? 0.05 : 0.115))), // past this the pictures are as sharp as the screen
-    n1 = phone ? 60 : 240,
-    n0 = phone ? 6 : 20,
+    most = phone ? [1, 6, 60] : [1, 9, 190],
     half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.hypot(1, cam.aspect)) + 0.2;
   let m = 0;
   if (models)
     for (const s of stands.values()) {
-      if (eye.y > R + s.top) continue;
+      if (eye.y > R + s.top + 30) continue;
       const b = s.S / 16,
         ex = eye.x - s.x,
         ey = s.z - eye.z;
@@ -443,28 +453,32 @@ export function updateTrees(eye, cam, Q) {
         }
     }
   const L = cand.slice(0, m).sort((a, b) => a.d - b.d),
-    far0 = Math.min(L.length > n0 ? L[n0].d : 1e3, R * 0.3),
-    far1 = models ? Math.min(L.length > n1 ? L[n1].d : R, R) : 0.01;
-  U.uNear.value.z = far0;
-  U.uNear.value.w = far1;
-  if (!r1 || far1 < r1) r1 = far1;
-  for (const s of slots) if (s) s.near.n = s.mid.n = 0;
+    upto = (n, d) => Math.min(L.length > n ? L[n].d : 1e3, d);
+  goal[2] = models ? upto(most[2], R) : 0.02;
+  // models are kept a little further than they reach (1.15 below): the next tree in the row must not slip in there
+  goal[1] = models ? Math.min(upto(most[1], 1e3) / 1.16, R * 0.3) : 0.01;
+  goal[0] = models ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
+  const n = U.uNear.value;
+  // a reach that shrinks has to do so at once, before the places of the models are gone; one that grows takes its time
+  if (first && n.z < 0.1) n.fromArray(goal);
+  n.set(Math.min(n.x, goal[0] * 1.15), Math.min(n.y, goal[1] * 1.15), Math.min(n.z, goal[2]));
+  for (const s of slots) if (s) s.arm.n = s.near.n = s.mid.n = 0;
   for (const c of L) {
-    if (c.d > far1) break;
-    const sl = (c.k >> 8) & 15,
-      S = slots[sl];
+    if (c.d > goal[2]) break;
+    const S = slots[kindOf(c.k)];
     if (!S) continue;
     const seed = (c.s >> 3) / 8192;
     for (const [b, on] of [
-      [S.near, c.d <= far0 * 1.02],
-      [S.mid, c.d >= far0 * 0.8],
+      [S.arm, c.d <= goal[0] * 1.15],
+      [S.near, c.d <= goal[1] * 1.15],
+      [S.mid, c.d >= Math.min(goal[1], n.y) * 0.74],
     ])
       if (on && b.n < b.cap)
-        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 12) / 15, 0.6 + 0.1 * (c.s & 7), c.y], b.n++ * 8);
+        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), c.y], b.n++ * 8);
   }
   for (const s of slots)
     if (s)
-      for (const b of [s.near, s.mid]) {
+      for (const b of [s.arm, s.near, s.mid]) {
         b.G.instanceCount = b.n;
         b.mesh.visible = b.n > 0;
         if (b.shade) b.shade.visible = b.n > 0;
@@ -476,22 +490,21 @@ export function updateTrees(eye, cam, Q) {
 }
 function ease() {
   const n = U.uNear.value;
-  r1 += (n.w - r1) * 0.2;
-  n.x = Math.max(0.01, n.z);
-  n.y = Math.max(0.02, r1);
+  n.set(n.x + (goal[0] - n.x) * 0.15, n.y + (goal[1] - n.y) * 0.15, n.z + (goal[2] - n.z) * 0.15);
 }
 // the river's mirror makes do with pictures
-let kept = null;
+const kept = new V3();
+let hidden = null;
 export function mirrorTrees(on) {
   const n = U.uNear.value;
   if (on) {
-    kept = [n.x, n.y, slots.flatMap((s) => (s ? [s.near.mesh, s.mid.mesh].filter((m) => m.visible) : []))];
-    n.x = 0.01;
-    n.y = 0.02;
-    kept[2].forEach((m) => (m.visible = false));
-  } else if (kept) {
-    [n.x, n.y] = kept;
-    kept[2].forEach((m) => (m.visible = true));
-    kept = null;
+    kept.copy(n);
+    hidden = slots.flatMap((s) => (s ? [s.arm.mesh, s.near.mesh, s.mid.mesh].filter((m) => m.visible) : []));
+    n.set(0.005, 0.01, 0.02);
+    hidden.forEach((m) => (m.visible = false));
+  } else if (hidden) {
+    n.copy(kept);
+    hidden.forEach((m) => (m.visible = true));
+    hidden = null;
   }
 }

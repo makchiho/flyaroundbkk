@@ -50,8 +50,9 @@ The 45 places of the eight builders (as their branches were that evening) were s
 8. Roofs of ordinary temple halls: `js/th/kit/roofs.js` (plain numbers and the same table for a shader), eight kinds with shares for each part of the country. The shares are a judgement, not a count. Meant for `houses`; how it fits there is tried in `tools/dev/kit/temple-roofs.patch`, picture `shots/kit-roofs.jpg` (above near, below painted).
 9. What moves (`P.moves`) is drawn round a zero of its own: a shader that looks into a map of the place (lamps, eaves) takes `spot` and `home` in shade.js, never `vL`.
 10. Images at level 1 hold from 6 to 10 m on: from 1.28 m up they are the same net as near by, only coarser; a coloured robe is there at every level.
-11. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
-12. `rows.sounds` is filled, and nobody reads it yet.
+11. Time until a place stands: `node tools/dev/kit/stand.mjs CHECKOUT PLACE`. Since `build()` is written down in the worker (paper.js, `adopt()` and `page()` in place.js) the page works 20 to 60 ms for a place. What is left is the worker's: at Railay and Maya Bay 0.3 to 0.5 s for each tile of rock (js/th/karst.js), one after another, the nearest first. A second worker for the near parts is not tried: it would need `build()` and the floors of the whole place (`stands`) as well.
+12. Costs of places by others: mae-hong-son 907k and sanctuary 922k triangles with the eye in them, They have been told. Draw calls are no longer their affair (see Decisions).
+13. `rows.sounds` is filled, and nobody reads it yet.
 
 ## Decisions and dead ends
 - One shader for everything, with the material as a number at each corner; the reliefs are layers of one texture array. Splitting it would cost draw calls. Triangles must not span two materials.
