@@ -56,6 +56,9 @@ Fingers: the files of man and woman have bones for them; stylized.py finds the f
 ## Feet
 `ground(h, moves, clip)` measures each clip once on each figure: the foot that carries stands on the floor, the other is lifted by the knee where it would go through, and `speed` is the metres a second at which the soles do not slide. `pace()` and `pictures()` use it, not the `stride` in the file, which is up to a tenth too long.
 
+## Bare feet
+st-woman, st-blouse, st-shirt and st-blossom have feet for the temples: `barefoot(h, level)` gives a second list of triangles for the same corners (shoes out, feet in, the man's trousers cut clean at the hem). Set it as the index and draw all of it; the usual `index` still wears shoes. Colour and light come from the figure's own skin, so nothing else changes. Turn painted socks off with it. Far file: only the 3,000; the two coarse levels keep their shoes (`undefined`). In `test.html` a name with `!` is barefoot. Made by `"bare":[length, half the ankle, hem, how much higher a metre further forward]`: man `[0.258,0.032,0.122,0.2]`, woman `[0.236,0.0325,0.168,null]`.
+
 ## Going over between levels
 Everybody has 13 numbers (`STRIDE`). The thirteenth, `iD`, says how much is shown: `FADE_GLSL` and `if (away(vD)) discard;`. sort() draws people in the last tenth before a step twice, each time with the dots the other lacks (`soft`, 0 turns it off), and thins them out before the last step. Own coming and going: the last argument of set(), 0..1; the one that takes its place gets the same number below 0.
 
