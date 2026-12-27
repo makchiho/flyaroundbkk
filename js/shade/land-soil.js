@@ -75,7 +75,8 @@ vec2 rounded(vec2 x, float w) {
 }
 vec4 soilTex(float l, vec2 q, float s, vec2 gx, vec2 gy) {
   float n = float(textureSize(tSoil, 0).x);
-  vec2 uv = rounded(q * s * n, 1. - smoothstep(.35, .9, max(length(gx), length(gy)) * s * n)) / n;
+  // (only those of small dots: in a coarse one, laid over for its colour, it would draw squares)
+  vec2 uv = rounded(q * s * n, step(.3, s) * (1. - smoothstep(.35, .9, max(length(gx), length(gy)) * s * n))) / n;
   vec4 t = textureGrad(tSoil, vec3(uv, l), gx * s, gy * s);
   return vec4(pow(t.rgb, vec3(2.2)) * 5., t.a);
 }
