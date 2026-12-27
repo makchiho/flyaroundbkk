@@ -39,8 +39,8 @@ export function* build(P) {
     tile: 360,
     cells: [36, 5, 2.5],
   });
-  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320 }),
-    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320 });
+  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320, land: true }),
+    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320, land: true });
   foam(P, 'surf north', (x, z) => Math.max(north(x, z), dalum.f(x, 0, z)), [-960, -650, 40, 60], {
     cell: 5,
     wide: 1.6,
