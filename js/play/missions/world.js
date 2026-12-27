@@ -18,6 +18,7 @@ import POINTS from './points.js';
 import { standing, stands } from '../../th/index.js';
 import WAYS from './ways.js';
 import { RIDES } from './rides.js';
+import * as walk from '../walk.js';
 import { KEY } from '../hero/key.js';
 import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
@@ -67,7 +68,8 @@ export const W = {
     if (!p) return { ...me, h: 0 };
     const s = (spots[name] ??= { E: p[0], N: p[1], h: 0, yaw: (p[3] ?? 0) * RAD, kind: p[2], point: POINTS[name] });
     if (s.point) point(s, p);
-    if (s.kind === 'roof' && !s.floor) s.y = above(s);
+    // while its place is still being built, what lies on top there is a roof at best
+    if (s.kind === 'roof' && !s.floor) s.y = s.point ? undefined : above(s);
     if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 25) deck(s);
     return s;
   },
@@ -119,12 +121,16 @@ export const W = {
   train: () => null, // until js/th/transit has seats: the journey is a cut
   settled: () => {
     const [x, z] = toScene(me.E, me.N);
+    if (!since) began = Date.now();
     since += 1;
     // up on a terrace one waits until the terrace is there
-    if (goal?.kind === 'roof' && !goal.floor && above(goal) === undefined && since < 900) return false;
+    if (goal?.point) point(goal, [goal.E, goal.N]);
+    if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
+      return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
-    return since > 900 || quiet > 20;
+    // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
+    return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -154,6 +160,7 @@ function deck(s) {
 }
 let pin = null,
   sun = null,
+  began = 0, // when that was, ms
   quiet = 0, // pictures in a row with nothing left to build
   since = 0;
 /** ground under a point, metres above the sea */
@@ -202,7 +209,14 @@ function sense(dt) {
       me.ride.id = ride.id;
       me.ride.name = named ?? ride.id;
       me.ride.damage = min(1, (ride.stand?.dents?.length ?? 0) / 14);
+      if (mode === 'wing') {
+        me.ride.id = me.ride.name = ride.craft;
+        me.v = ride.speed ?? me.v;
+      }
     } else ((me.ride = null), (me.g = 0));
+    // out of the air and on foot, without having come to a stop: it is broken
+    me.fell = mode === 'foot' && soared > 2;
+    soared = mode === 'wing' ? me.v : mode === 'foot' && me.fell ? soared : 0;
   }
   me.bump = shook;
   shook = 0;
@@ -231,7 +245,7 @@ function move(to, o = {}) {
     [x, z] = toScene(p.E, p.N),
     far = hypot(p.E - me.E, p.N - me.N);
   since = quiet = 0;
-  goal = p;
+  goal = p.on ?? p;
   if (o.hour !== undefined) W.clock(o.hour, 0);
   if (o.ride === 'flytuk' && (p.up > 6 || play.mode === 'fly')) {
     // in the air again, where one was
@@ -244,9 +258,17 @@ function move(to, o = {}) {
   }
   const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
   named = id ? o.ride : null;
+  soared = 0;
+  if (o.ride === 'paramotor' && wings) {
+    // under the wing: up there where one was, or with both feet on the grass
+    const g = high(p.E, p.N),
+      y = p.up > 6 ? g + max(p.up, 40) : g;
+    play.enter('wing', { kind: 'paramotor', again: true, x, y, z, yaw, speed: p.up > 6 ? 10 : 0, power: p.up > 6 ? 0.5 : 0 });
+    return sense(0);
+  }
   const how = { x, z, yaw, sudden: true, again: true, ...(id ? { ride: id } : {}) };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
-  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y };
+  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
   if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
@@ -480,12 +502,24 @@ function vehicle(name, ride, place) {
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
-  cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, road: !place || P[place]?.[2] === 'road' }); // prettier-ignore
+  cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
 const gone = (s) => {
+  if (s.away) return s.away();
   const i = veh?.stands.indexOf(s) ?? -1;
   if (i >= 0) veh.stands.splice(i, 1);
 };
+// the real thing, as it stands on beaches and hills (js/th/transit/wings.js); without it a flying tuk-tuk will do
+let wings = null,
+  asking = null,
+  soared = 0; // how fast one went under the wing a moment ago
+const wing_ = () =>
+  (asking ??= import('../../th/transit/wings.js').then(
+    (m) => (wings = m),
+    () => {
+      for (const c of cars.values()) c.wing = null;
+    },
+  ));
 function whereCar(name) {
   const c = cars.get(name) ?? [...cars.values()].reverse().find((c) => c.ride === name);
   if (!c) return null;
@@ -496,6 +530,14 @@ function whereCar(name) {
 function park() {
   if (!veh) return;
   for (const c of cars.values()) {
+    if (c.wing) {
+      if (!wings) wing_();
+      else if (!wings.leave.there(c.wing) && hypot(c.E - me.E, c.N - me.N) < 400 && solid.ready(...toScene(c.E, c.N), 12)) {
+        const w = wings.leave(c.wing, 'paramotor', c.E, c.N, c.yaw ?? 0, high(c.E, c.N));
+        c.stand = { get x() { return toScene(w.E, w.N)[0]; }, get z() { return toScene(w.E, w.N)[1]; }, away: () => wings.leave.gone(c.wing) }; // prettier-ignore
+      }
+      continue;
+    }
     if (c.stand) {
       if (play.ride?.stand === c.stand) named = c.ride;
       continue;
@@ -639,7 +681,7 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind === 'roof' ? solid.ground(x, z, 400, G).y : high(p.E, p.N) };
+    return { ...p, y: p.kind !== 'roof' ? high(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
   high,
   passing: () => performance.now() < gone_,
@@ -681,6 +723,7 @@ function scene(spec, run) {
         yaw: yaw + to * RAD,
         kind: at.kind,
         y: at.kind === 'roof' || at.floor ? at.y : undefined,
+        on: at,
       };
     };
   if (at && spec.you) {
@@ -696,7 +739,7 @@ function scene(spec, run) {
     if (at) {
       const q = put(c),
         a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
-      if (a) a.extra = true;
+      if (a) ((a.extra = true), (a.on = at.point ? at : null));
     }
   }
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
@@ -940,11 +983,17 @@ export function read(dt) {
     if (k >= 1) sun = null;
   }
   if (pin) {
+    // its place may only now have got its floor
+    if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
     if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)) pin = null;
     else if (play.mode !== 'foot');
-    else if (solid.ready(x, z) && (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))) {
+    else if (
+      solid.ready(x, z) &&
+      !(pin.of.point && pin.kind === 'roof' && pin.t < 20) &&
+      (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
+    ) {
       const { E, N, yaw } = pin,
         y = pin.y ?? ((pin.kind === 'roof' && above(pin)) || high(E, N));
       pin = null;
@@ -953,6 +1002,12 @@ export function read(dt) {
     }
   }
   if (folk) for (const [id, a] of actors) if (!a.api && a.wants) (actors.delete(id), Object.assign(actor(id, a, a.wants) ?? {}, { with: a.with, extra: a.extra })); // prettier-ignore
+  // whose place was not built yet when they were called to it: up on to its floor now that there is one
+  for (const a of actors.values())
+    if (a.on && !a.on.point) {
+      if (a.on.floor) a.api?.move(a.E, a.N, (a.y = a.on.y), a.yaw);
+      a.on = null;
+    }
   park();
   walkers(dt);
   beastly(dt);
@@ -998,8 +1053,68 @@ export function hands(input, still) {
   input.brake = play.mode === 'drive';
   input.run = input.jump = input.use = false;
 }
+// ---- on tiptoe ----
+/** The dogs of a step, asleep where it says so. The nearest hears first: it lifts its head, sits up, and then everybody is told */
+const dogs = new Map(); // place -> { g, pose }
+let loud = 0;
+function guard(s, m, dt) {
+  for (const n of s.dogs ? s.past : []) {
+    if (dogs.has(n) || !play.animals?.put) continue;
+    const p = W.at(n);
+    if (hypot(p.E - me.E, p.N - me.N) > 120) continue;
+    const i = dogs.size,
+      g = play.animals.put({ kind: 'dog', id: 'story/' + n, E: p.E, N: p.N, yaw: p.yaw || i * 2.1, pose: 'sleep', coat: i, seed: 31 + i * 11, scale: 0.95 + 0.12 * (i % 3) }); // prettier-ignore
+    dogs.set(n, { g, pose: 'sleep', p });
+  }
+  if (!dogs.size) return;
+  const wake = m.wake ?? 0,
+    near = [...dogs.values()].sort((a, b) => hypot(a.g.E - me.E, a.g.N - me.N) - hypot(b.g.E - me.E, b.g.N - me.N));
+  near.forEach((d, i) => {
+    const k = wake - i * 0.25,
+      pose = k >= 0.95 ? 'stand' : k > 0.65 ? 'sit' : k > 0.25 || (d.pose !== 'sleep' && k > 0.08) ? 'lie' : 'sleep';
+    if (pose === d.pose) return;
+    d.pose = pose;
+    d.g.act(pose);
+    d.g.look(pose === 'sleep' ? null : 'me');
+    if (pose === 'sit') sounds('dog.whine', d.g, 0.35);
+  });
+  // caught: three short words about it
+  if (wake >= 1 && (loud -= dt) < 0) ((loud = 0.45), sounds('dog.bark', near[0].g, 0.9));
+  if (near[0].d > 160) hush();
+}
+function hush() {
+  for (const d of dogs.values()) d.g.remove();
+  dogs.clear();
+}
+const sounds = (name, g, gain) => mods.sound?.play?.(name, { x: g.x, y: g.y + 0.4, z: g.z, gain });
+/** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
+let burden = null;
+function lug(what, at) {
+  walk.manner.lug = !!what && !at && play.mode === 'foot';
+  if (burden && burden !== what) things.wear(burden, null);
+  burden = what;
+  if (!what) return;
+  if (at) {
+    const p = W.at(at),
+      [x, z] = toScene(p.E, p.N);
+    return things.wear(what, { x, y: high(p.E, p.N, p.y), z, turn: [0, PI - p.yaw, 0], size: 1 });
+  }
+  const { handL: a, handR: b } = play.hero?.points ?? {};
+  if (!a || !walk.manner.lug) return things.wear(what, null);
+  const yaw = play.me.yaw;
+  things.wear(what, {
+    x: (a[0] + b[0]) / 2 + sin(yaw) * 0.04,
+    y: (a[1] + b[1]) / 2 - 0.13,
+    z: (a[2] + b[2]) / 2 - cos(yaw) * 0.04,
+    turn: [0, -yaw, 0],
+    size: 1,
+  });
+}
 /** Everybody goes home */
 export function clear() {
+  hush();
+  lug(null);
+  walk.manner.soft = false;
   for (const id of [...actors.keys()]) actor(id, null);
   for (const k of [...movers.keys()]) mover(k, null);
   herd(null);
@@ -1014,6 +1129,12 @@ export function clear() {
 export function ease(run, dt) {
   const s = run.step_;
   if (!s || run.over) return;
+  walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
+  // they lie there before anybody creeps past them
+  guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
+  const load = s.load ?? s.spec?.load;
+  if (load) lug(load);
+  else lug(...(s.lies ?? [null]));
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';

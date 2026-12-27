@@ -59,6 +59,7 @@ export default [
       leap('ayu-chai-bank', { by: 'foot', hour: 18, title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
+        dogs: true,
         goal: ['เดินผ่านหมาเจ้าถิ่น เบา ๆ', 'Past the local dogs, softly'],
         talk: [['nid', 'หมาพวกนี้เฝ้าดีกว่ากล้อง และไม่เคยเสีย', 'Better than cameras, those dogs. And they never break.']],
       }),
@@ -456,7 +457,7 @@ export default [
     after: ['north/whistle'],
     at: 'pai-bridge',
     who: 'nawpaw',
-    minutes: 10,
+    minutes: 7,
     online: { n: [1, 4], how: 'together' },
     items: ['maehongson'],
     gives: { baht: 1200, car: 'paramotor', stamp: 'mae-hong-son' },
@@ -466,11 +467,11 @@ export default [
         ['nawpaw', 'เชียงใหม่ถึงแม่ฮ่องสอน หนึ่งพันแปดร้อยหกสิบสี่', 'Chiang Mai to Mae Hong Son: one thousand eight hundred and sixty-four.'],
         ['nawpaw', 'ฉันนำด้วยลม เธอตามด้วยล้อ เจอกันข้างบน', 'I’ll go by air, you go by road. See you up there.', { act: 'point' }],
         ['nawpaw', 'ถ้าเมฆลงมาถึงถนน อย่าแข่งกับมัน เปิดไฟแล้วไปช้า ๆ', 'If the cloud comes down to the road, don’t race it. Lights on, go slow.'],
-      ], { scene: { hour: 6.3, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.45, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'pai-bridge', { as: 'mailtruck' }),
       leap('pai-road-low', {
         by: 'pickup',
-        hour: 6.6,
+        hour: 6.85,
         sky: 'mist',
         title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'],
       }),
@@ -513,18 +514,33 @@ export default [
           'We have twenty minutes of still air. Ever jumped off a mountain?',
           { look: 'you' },
         ],
-        ['nawpaw', 'วิ่งแปดก้าว ก้าวที่เก้าไม่มีพื้น ไม่เป็นไร', 'Run eight steps. There’s no ground for the ninth. That’s fine.'],
       ),
-      ride('paramotor', 'pai-meadow', { as: 'wing', hour: 7, quick: 20, goal: ['สวมปีก', 'Strap on the wing'] }),
+      leap('pai-ridge', { by: 'foot', hour: 7, sky: 'mist', title: ['สันเขาเหนือปาย', 'The ridge above Pai', 'วิ่งแปดก้าว / eight steps'] }), // prettier-ignore
+      scene(
+        {
+          at: 'pai-ridge',
+          cast: { nawpaw: [-1.6, 2.4, 120, 'stand'] },
+          you: [0.4, 0, 0],
+          shots: {
+            0: ['spot', [1.6, -4.6, 2.3], [-0.6, 12, 1], 50],
+            1: ['close', 'nawpaw'],
+            2: ['spot', [-4.7, 2.4, 1.2], [-2.7, 22, -3.1], 36, 0.12],
+          },
+        },
+        ['nawpaw', 'นี่แหละ ลานบินของฉัน ไม่มีหอบังคับการ มีกาน้ำร้อน', 'My airport. No control tower. There is a kettle.'],
+        ['nawpaw', 'วิ่งแปดก้าว', 'Run eight steps.', { look: 'you' }],
+        ['nawpaw', 'ก้าวที่เก้าไม่มีพื้น ไม่เป็นไร', 'There’s no ground for the ninth. That’s fine.'],
+      ),
+      ride('paramotor', 'pai-wing', { as: 'wing', goal: ['สวมปีก', 'Strap on the wing'] }),
       fly('ridge-school', {
         by: 'paramotor',
         r: 45,
         h: 30,
         goal: ['บินเหนือทะเลหมอกไปหาโรงเรียน', 'Over the sea of fog to the school'],
         gates: [
-          ['ridge-gate-1', 90, 70],
-          ['ridge-gate-2', 120, 70],
-          ['ridge-gate-3', 90, 70],
+          ['ridge-gate-1', 50, 60],
+          ['ridge-gate-2', 110, 60],
+          ['ridge-gate-3', 45, 60],
         ],
         music: 'fly',
         talk: [
@@ -552,9 +568,24 @@ export default [
         {
           at: 'ridge-school',
           hour: 7.4,
-          cast: { od: [0.6, 2, 195, 'stand'], nawpaw: [-1.3, 1.6, 140, 'stand'] },
+          cast: {
+            od: [0.8, 2.2, 195, 'stand'],
+            nawpaw: [-1.5, 1.4, 130, 'stand'],
+            pupil1: [-1.7, 5, 170, 'wave'],
+            pupil2: [-0.9, 5.1, 178, 'stand'],
+            pupil3: [-0.1, 5, 184, 'wave'],
+            pupil4: [0.75, 5.1, 190, 'stand'],
+          },
           you: [0, 0, 5],
-          shots: { 0: ['wide', 'od'], 2: ['insert', 'letter'], 3: ['close', 'od'], 6: ['two', 'od', 'nawpaw'] },
+          shots: {
+            0: ['spot', [2.9, -5.2, 2], [-0.6, 7, 1.5], 50],
+            1: ['close', 'od'],
+            2: ['insert', 'letter'],
+            3: ['close', 'od'],
+            4: ['spot', [-2.6, 1.7, 1.45], [0.8, 5.2, 1], 40],
+            5: ['close', 'nawpaw'],
+            6: ['spot', [-2.6, -7.8, 1.7], [3.4, 6, 3.1], 56, 0.1],
+          },
           music: 'home',
         },
         ['od', 'ไปรษณีย์! เด็ก ๆ เข้าแถว! ...จดหมายปี 2540 เหรอ', 'Post! Line up, children! ...From 1997?'],

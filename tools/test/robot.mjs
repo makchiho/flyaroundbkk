@@ -116,7 +116,9 @@ export function play(mission, o = {}) {
         if (n && run.m.notes.indexOf(n) % 11 !== 6) W[n.key] = true; // one in eleven slips by
       }
       const red = max(0, ...ui.meters.filter((m) => m.bad && ['wake', 'hush', 'seen'].includes(m.id)).map((m) => m.v));
-      const pace = (s.do === 'fly' ? 22 : me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) * 0.92;
+      const pace =
+        (s.do === 'fly' ? ([s.by].flat()[0] === 'paramotor' ? 14 : 22) : me.ride ? (RIDES[me.ride.name]?.pace ?? 10) : 3.6) *
+        0.92;
       let v = s.keep
         ? (s.keep[0] + s.keep[1]) / 7.2
         : s.hush
