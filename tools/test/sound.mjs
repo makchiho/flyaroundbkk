@@ -53,6 +53,11 @@ for (const name in BANK) {
         k = Math.max(Math.abs(d[1] - 2 * d[0] + d[e]), Math.abs(d[0] - 2 * d[e] + d[e - 1]));
       assert(k <= q * 1.25, `${name} clicks where it begins again: ${k / q}`);
     }
+  // on a phone: one channel, not longer than the longest music, so that the fullest place stays below 25 MB (CAP in js/sound/mixer.js)
+  const phone = render(name, 0, sr, true);
+  assert(phone.ch.length === 1 && phone.ch[0].every(isFinite) && phone.gain > 0, name + ' on a phone');
+  assert(phone.ch[0].length * 4 < 6e6, name + ' is too long for a phone');
+  assert(!phone.wide || (s.loop && ch.length > 1), name + ' cannot be made wide');
   n++;
 }
 for (const name in ROOMS) assert(echo(name, sr)[0].every(isFinite), name);
