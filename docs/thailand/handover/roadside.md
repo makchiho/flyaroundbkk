@@ -27,6 +27,10 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - Bus stops: `shelter` in towns; outside, `sala` or `salaWood`, never before a pole or across a door within 9 m.
 - `C.next`: roads of the neighbouring cells close to the edge (`D.beside`, js/worker.js): marked in the plan, furnished
   by their own cell.
+- Lanes on islands without cars (`trodden()` of js/traffic/isles.js, called in `lanes()` of js/worker.js): 1.8 to 3.4 m wide, flag 256 (`WALKED`).
+  js/shade/road.js makes them of paving blocks or concrete, unpaved ones of sand (`footway`); slabs before houses end at their edge. It costs every
+  visitor about 0.25 s more in the compiler of Windows (1.95 -> 2.2 s for the shader of the roads).
+- Before a guest house 2.6 m to either side of the middle stay free for its reception and the way to it (`GATE` in `seafront.js`).
 - Slabs lie from edge to edge on `lieLand()` of js/cut.js, which goes down with the ground beside a road, and end 50 cm under the asphalt.
 - Evening behind a beach: `bar` among the TRADES, strings of `bulbs` and `lightBox` where nothing else stands (`evening()` in `seafront.js`). A lamp with
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
