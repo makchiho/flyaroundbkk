@@ -12,9 +12,15 @@ export const place = {
     { x: 0, z: 0, r: 60, y: 0, soft: 10 },
   ],
   clear: [
-    [[-73, -110], [82, -110], [82, 138], [-73, 138]],
+    [[-73, -110], [82, -110], [82, 123], [-73, 123]],
+    // the bank before the quay: grass and reeds stay, but for the way to the landing stage
+    [[-6, 123], [8, 123], [8, 138], [-6, 138]],
+    { poly: [[-73, 123], [-6, 123], [-6, 138], [-73, 138]], grass: true },
+    { poly: [[8, 123], [82, 123], [82, 138], [8, 138]], grass: true },
     { poly: [[-53, -55], [82, -55], [82, 121], [-53, 121]], roads: true },
-    [[-34, 214], [30, 214], [22, 264], [-24, 264]], // the landing on the other bank, from where one sees it all
+    { poly: [[-34, 214], [-12, 214], [-12, 224], [-32, 224]], grass: true },
+    { poly: [[16, 214], [30, 214], [28, 224], [16, 224]], grass: true },
+    [[-12, 214], [16, 214], [16, 224], [28, 224], [22, 264], [-24, 264], [-32, 224], [-12, 224]], // the landing on the other bank, from where one sees it all
   ],
   replaces: [],
   about:
