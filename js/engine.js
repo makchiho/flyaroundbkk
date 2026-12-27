@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import * as ME from './engine.js'; // this file as others see it
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
@@ -1601,7 +1602,7 @@ export async function init(canvas, small) {
     matchMedia('(pointer:coarse)').matches,
   );
   await begin();
-  await land.init?.({ E: await import('./engine.js'), G });
+  await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
   await skyReady();
