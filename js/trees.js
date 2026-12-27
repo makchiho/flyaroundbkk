@@ -38,7 +38,8 @@ let E,
   todo = 0, // models still to be grown and photographed
   shots,
   grower, // the worker that grows them
-  ready;
+  ready,
+  slim = false; // the models were grown for a phone
 export const growing = () => todo > 0;
 const slots = [], // per kind: { arm, near, mid } instanced meshes
   asked = new Set(),
@@ -89,7 +90,8 @@ export function initTrees(engine, small) {
     console.error('grow', e.message);
     todo = 0;
   };
-  grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href });
+  slim = small;
+  grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href, small });
 }
 // the sheets of bark lie one under the other in the picture: a layer each
 function bark({ bark: d, w, h, err }) {
@@ -457,7 +459,8 @@ export function updateTrees(eye, cam, Q) {
   goal[2] = models ? upto(most[2], R) : 0.02;
   // models are kept a little further than they reach (1.15 below): the next tree in the row must not slip in there
   goal[1] = models ? Math.min(upto(most[1], 1e3) / 1.16, R * 0.3) : 0.01;
-  goal[0] = models ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
+  // a computer on its light level has the full models: too heavy for it at arm's length
+  goal[0] = models && (slim || !phone) ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
   const n = U.uNear.value;
   // a reach that shrinks has to do so at once, before the places of the models are gone; one that grows takes its time
   if (first && n.z < 0.1) n.fromArray(goal);

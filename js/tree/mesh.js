@@ -20,6 +20,8 @@ export const WEIGHTS = [
   { edge: 0.24, most: 12, least: 3, thin: 0.03, fine: 0.5, fold: false },
   { edge: 0.5, most: 7, least: 3, thin: 0.07, fine: 1.2, fold: false },
 ];
+/** for phones: the model at arm's length may cost some 15,000 triangles there */
+export const lighten = () => Object.assign(WEIGHTS[0], { edge: 0.36, most: 10, thin: 0.045, fine: 1.1, fold: false, slim: true });
 /** the way of a limb: [{ p, r, m }], m: how much it still belongs to its mother (0..1), with her axis a -> b and radius R */
 export function way(N, limb) {
   const P = [],
