@@ -39,6 +39,8 @@ ALL=(
   "seven|1600x900|$B&yaw=60|const {kept}=await import('/hud/js/play/hud/save.js'),{PROVINCES}=await import('/hud/js/play/hud/thailand.js');for(const p of PROVINCES.filter((p,i)=>i%4==0))kept.stamps[p[0]]='2026-12-26';T.hud.hud.showMap(null,{whole:true})|7000"
   "sevenphone|390x844@2|touch&$B&yaw=60|const {kept}=await import('/hud/js/play/hud/save.js'),{PROVINCES}=await import('/hud/js/play/hud/thailand.js');for(const p of PROVINCES.filter((p,i)=>i%4==0))kept.stamps[p[0]]='2026-12-26';T.hud.hud.showMap(null,{whole:true})|7000"
   "half|1600x900|$B&yaw=60|const {kept}=await import('/hud/js/play/hud/save.js'),{PROVINCES}=await import('/hud/js/play/hud/thailand.js');for(const p of PROVINCES.filter((p,i)=>i%4==0))kept.stamps[p[0]]='2026-12-26';T.hud.hud.showMap({name:'Surat Thani',th:'สุราษฎร์ธานี',E:-150000,N:-560000,kind:'c',size:9000,k:950})|7000"
+  "wild|1280x720|$B&yaw=60|T.hud.hud.showMap({name:'Doi Inthanon',E:-211397,N:535622,kind:'m',k:6})|12000"
+  "seam|1600x900|$B&yaw=60|T.hud.hud.showMap({name:'Doi Inthanon',E:-211397,N:535622,kind:'m',k:32})|9000"
   "journey|1600x900|$B&yaw=60|const {kept}=await import('/hud/js/play/hud/save.js'),{PROVINCES}=await import('/hud/js/play/hud/thailand.js'),{geo}=await import('/hud/js/land/frame.js');for(const p of PROVINCES.filter((p,i)=>i%4==0))kept.stamps[p[0]]='2026-12-26';const [E,N]=geo(97.9654,19.302);T.hud.hud.goal(E,N,{en:'Mae Hong Son',th:'แม่ฮ่องสอน'});await new Promise(r=>setTimeout(r,6000));T.hud.hud.showMap()|9000"
   "radio|1280x720|$B&mode=drive&yaw=60&speed=9|$RADIO H.radio.turn(1);H.radio.turn(1)|2500"
   "radiophone|390x844@2|$J&mode=drive&speed=9|$RADIO H.radio.turn(1);H.radio.turn(1)|2500"

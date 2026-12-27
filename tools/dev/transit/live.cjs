@@ -137,7 +137,8 @@ const setup = async () => {
     } else {
       await T.settle(80);
       for (let k = 0; k < n; k++) {
-        if (k < 3) updateMods(k ? 0 : 0.0001, E.camera.position);
+        // no time at all: with a little, bodies that fade would stand still half way, as dots
+        if (k < 3) updateMods(0, E.camera.position);
         E.frame(k ? 0 : 0.016, C.t, C.d);
       }
     }

@@ -1,6 +1,6 @@
 // The map of the country, over the whole screen: from all of Thailand down to the soi. Drag, pinch, wheel or keys; touch a place, or any
 // spot, and go there or be shown the way. The ground comes in squares (hud/squares.js); borders, names, pins and the way are drawn over it.
-import { lay, fresh } from './hud/squares.js';
+import { lay, want, fresh } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
 import { PROVINCES } from './hud/thailand.js';
@@ -31,6 +31,7 @@ const HTML = `
   <button type="button" class="a-away" data-t-label="close"></button>
 </div>
 <p class="a-been"></p>
+<div class="a-there" hidden><h2></h2><p></p><p></p><i role="progressbar" aria-valuemin="0" aria-valuemax="100"><b></b></i><small></small></div>
 <div class="a-side">
   <button type="button" data-do="in" data-t-label="closer">+</button>
   <button type="button" data-do="out" data-t-label="wider">−</button>
@@ -59,6 +60,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     H = 0,
     s = 1,
     open = false,
+    going = false, // down into a place, see dive()
     flight = null,
     glide = null,
     picked = null,
@@ -277,7 +279,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     const p = picked;
     if (b.classList.contains('sheet-close')) return shut();
     if (b.classList.contains('a-away')) return pick(null);
-    if (b.dataset.how) return jump(p.E, p.N, { mode: b.dataset.how, name: { en: p.name, th: p.th }, kind: p.kind });
+    if (b.dataset.how)
+      return jump(p.E, p.N, { mode: b.dataset.how, name: { en: p.name, th: p.th }, kind: p.kind, line: p.line || p.area });
     switch (b.dataset.do) {
       case 'in':
         return zoom(0.5);
@@ -481,7 +484,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
   // every sight of the country as a small warm light, and from the words at the side a line to those of the day
   const lights = () => {
     const a = cl(log2(cam.k / 420) / 1.2, 0, 1),
-      show = a > 0.5 && !picked && !way.goal;
+      show = a > 0.5 && !picked && !way.goal && !going;
     if (wish.shown !== show) ((wish.shown = show), wish.box.classList.toggle('on', show), show && wish.show());
     if (show) wish.lay((p) => Y(p.N), H);
     if (!a) return;
@@ -536,8 +539,16 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     g.setTransform(f, 0, 0, f, (W / 2) * s - cam.E * f, (H / 2) * s + cam.N * f);
     g.imageSmoothingEnabled = true;
     const hw = (W / 2) * cam.k,
-      hh = (H / 2) * cam.k;
-    lay(g, cam.E - hw, cam.N - hh, cam.E + hw, cam.N + hh, cam.k * (s > 1.4 ? 1 : 0.9));
+      hh = (H / 2) * cam.k,
+      fine = s > 1.4 ? 1 : 0.9;
+    lay(g, cam.E - hw, cam.N - hh, cam.E + hw, cam.N + hh, cam.k * fine, 0, !!flight);
+    if (flight) {
+      const F = flight,
+        box = (E, N, k) => want(E - (W / 2) * k, N - (H / 2) * k, E + (W / 2) * k, N + (H / 2) * k, k * fine);
+      box(F.b.E, F.b.N, F.b.k);
+      // and once from the top of the way, to lie under all of it
+      box((F.a.E + F.b.E) / 2, (F.a.N + F.b.N) / 2, F.top);
+    }
     g.setTransform(s, 0, 0, s, 0, 0);
     // the whole country: it lies in the light and its neighbours in the dark
     const far = cl(log2(cam.k / 260) / 1.6, 0, 1);
@@ -615,7 +626,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
     };
     let n = 0;
     const most = W * H < 500000 ? 34 : 80;
-    for (const [, p, x, y] of NAMES()) {
+    for (const [, p, x, y] of going ? [] : NAMES()) {
       if (n > most) break;
       const D = p.kind === 'D',
         P = p.kind === 'P' || D, // an area: its name lies on it, without a sign
@@ -803,19 +814,53 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true } 
       requestAnimationFrame(tick);
       c.focus({ preventScroll: true });
     },
-    /** Down into the picture of a place, and away as soon as the world itself is there: there() says so */
-    async dive(E, N, there) {
-      const till = performance.now() + 14000,
+    /**
+     * Down into the picture of a place, its name on it, and away when the world itself stands there. words: { name, line };
+     * share() -> { of: 0 to 1, what: which part is being fetched, foot: whether one can stand there }. Twelve seconds, then one sees what there
+     * is; without ground underfoot a minute at most
+     */
+    async dive(E, N, words, share) {
+      const t0 = performance.now(),
+        box = $('.a-there'),
+        [title, second, line, bar, what] = box.children,
+        name = own(words.name || {}),
         soon = performance.now() + (calm() ? 300 : 1500);
       root.classList.add('going');
       pick(null);
-      goTo(E, N, 0.45, 1.7);
+      going = true;
+      goTo(E, N, 6, 1.7); // so near that streets show, so far that hills do
+
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      while (performance.now() < soon || (performance.now() < till && !there())) await wait(80);
+      title.textContent = name;
+      title.lang = tongueOf(name);
+      second.textContent = other(words.name || {});
+      line.textContent = own(words.line || '');
+      bar.hidden = true;
+      bar.setAttribute('aria-label', t('getting_there'));
+      box.hidden = false;
+      let had = 0,
+        spent = 0, // a machine that stands still for a while has not been waited for
+        then = t0;
+      while (open && spent < 60000) {
+        const s = share(),
+          now = performance.now();
+        spent += min(now - then, 500);
+        then = now;
+        had = max(had, s.of); // it never runs back
+        if (now > soon && (had >= 1 || (s.foot && spent > 12000))) break;
+        // who arrives at once is spared the bar
+        if (now > soon + 400) bar.hidden = false;
+        bar.firstChild.style.transform = `scaleX(${had.toFixed(3)})`;
+        bar.setAttribute('aria-valuenow', Math.round(had * 100));
+        what.textContent = bar.hidden ? '' : t(s.what);
+        await wait(80);
+      }
       root.classList.add('gone');
       await wait(700);
       root.classList.remove('going', 'gone');
-      this.hide();
+      box.hidden = true;
+      going = false;
+      if (open) this.hide();
     },
     hide() {
       open = false;
