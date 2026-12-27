@@ -9,7 +9,7 @@ BODY = ['hips'] + [n for n in r.CHAIN if n != 'jaw' and n[:-1] not in ('eye', 'l
 # ours: recorded as, pictures a second, round and round, longest seconds
 CLIPS = {'stand': ['idle_neutral_01', 10, 1, 8], 'stand2': ['idle_neutral_02', 10, 1, 8], 'stand3': ['idle_breathe_01', 10, 1, 6], 'wait': ['idle_waiting_01', 10, 1, 8], 'sit': ['sit_chair_idle_neutral_01', 10, 1, 8], 'sitdown': ['sit_down_chair_01', 15, 0], 'standup': ['sit_stand_up_chair_01', 15, 0],
          'talk': ['gestic_talk_neutral_01', 12, 1, 8], 'talk2': ['gestic_talk_relaxed_01', 12, 1, 8], 'listen': ['gestic_listen_neutral_01', 10, 1, 8], 'wave': ['wave_01', 15, 0, 6], 'phone': ['cell_phone_talk_01', 10, 1, 8], 'text': ['cell_phone_textmessage', 10, 1, 8], 'photo': ['take_picture', 12, 0, 8],
-         'left': ['turn_left_90', 20, 0], 'right': ['turn_right_90', 20, 0], 'stroll': ['walk_slow_01', 20, 1], 'walk': ['walk_neutral', 20, 1], 'run': ['run_neutral', 30, 1]}
+         'left': ['turn_left_90', 20, 0], 'right': ['turn_right_90', 20, 0], 'stroll': ['walk_slow_01', 20, 1], 'walk': ['walk_neutral', 20, 1], 'run': ['run_neutral', 30, 1], 'sprint': ['run_fast_01', 30, 1]}
 def lean(names, P, R, much=22):
     """a recorded seat, bent forward; the hands are laid on the legs by js/th/humans/index.js, since everybody's legs are different"""
     a = np.radians(much); A = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])

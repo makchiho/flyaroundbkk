@@ -58,8 +58,13 @@ def store(o, names, path, P, N, W, J, groups, more, extra):
     F.put('bone.p', o.L2[:, :3, 3].astype('<f4')); F.put('bone.q', np.array([quat(m[:3, :3]) for m in o.L2]).astype('<f4'))
     F.head.update(corners=len(P), triangles=len(groups[0]), unit=1e-4, fine=1e-5, uvs=1 / 32767, bones=names, parent=o.parents, shapes={}, tall=round(float(P[:, 1].max()), 3), levels=[[[0, 0, int(I.size)]] for I in groups], **extra); return F.save(path)
 def run(path, name, s):
-    t0 = time.time(); say = lambda *a: print(name, *a, f'{time.time() - t0:.1f}s', flush=True); o = r.ours(r.read(path), s.get('tall'), s.get('turn', 0)); names = r.common(o, r.prune(o, r.name_bones(o.names, {**NAMES, **s.get('names', {})})))
+    t0 = time.time(); say = lambda *a: print(name, *a, f'{time.time() - t0:.1f}s', flush=True); o = r.ours(r.read(path), s.get('tall'), s.get('turn', 0))
+    if 'LeftHandIndex1' not in o.names: fingers(o)
+    names = r.common(o, r.prune(o, r.name_bones(o.names, {**NAMES, **s.get('names', {})})))
     col, nor, rou = [picture(path, w) for w in ('baseColorTexture', 'normal', 'metallicRoughnessTexture')]; ex = dict(sex=s.get('sex', 'm'), source='Grab3D, CC0 1.0', common=1, look=dict(s.get('look', {})))
+    if s.get('shave'): m = o.B[o.names.index('headfront')][:3, 3]; col, nor, rou = shave(o, names, col, nor, rou, o.P[np.argmin(np.linalg.norm(o.P - m, axis=1))])
+    for x_, y_, z_, r_ in s.get('cover', []):  # a small thing painted over with what is round it: place in metres and how far
+        q_ = np.linalg.norm(o.P - [x_, y_, z_], axis=1); n_ = col.shape[0]; w_, b_ = paint(o.UV[o.I].astype('f8') % 1.0000001, n_); yy, xx = np.nonzero(w_ >= 0); tt_ = o.I[w_[yy, xx]]; d_ = np.linalg.norm(np.einsum('nk,nkc->nc', np.c_[1 - b_[yy, xx].sum(1), b_[yy, xx]], o.P[tt_]) - [x_, y_, z_], axis=1); ring = (d_ > r_ * 1.15) & (d_ < r_ * 1.6); inn = np.nonzero(d_ < r_ * 1.15)[0]; rr = np.nonzero(ring)[0]; pick = np.random.default_rng(3).choice(rr, len(inn)); k_ = np.clip((r_ * 1.15 - d_[inn]) / (r_ * .1), 0, 1)[:, None]; col = col.copy(); col[n_ - 1 - yy[inn], xx[inn]] = col[n_ - 1 - yy[inn], xx[inn]] * (1 - k_) + (col[n_ - 1 - yy[pick], xx[pick]] * .35 + .65 * np.median(col[n_ - 1 - yy[rr], xx[rr]], 0)) * k_; print('  covered', len(inn))
     if s.get('raw'):  # the untouched original, only to compare
         store(o, names, OUT + name + '-raw.bin', o.P, o.N, o.W, o.J, [o.I], dict(uv=i16(o.UV, 1 / 32767), t=np.round(tangents(o.P, o.N, o.UV, o.I) * 127).astype('i1')), ex); Image.fromarray((col * 255).astype('u1')).save(OUT + name + '-raw.webp', quality=95); Image.fromarray((np.dstack([nor[..., :2], 1 - rou[..., 1]]) * 255).round().astype('u1')).save(OUT + name + '-raw-n.webp', quality=95); return
     first, inv = weld(o.P); I = solid(inv[o.I]); P = o.P[first]; N = np.zeros_like(P); np.add.at(N, inv, o.N); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-15; J, W = o.J[first], o.W[first]; say('read', len(I), 'triangles', len(P), 'points, bones', len(names), 'hands rolled by', o.roll)
@@ -94,6 +99,56 @@ def run(path, name, s):
     st = np.cumsum([0] + [len(q[0]) for q in parts]); ids = np.zeros(st[-1]); pf, nf, wf, jf = [np.concatenate(x) for x in all_]
     B = store(o, names, OUT + name + '-far.bin', pf, nf, wf, jf, [q[1] + a for q, a in zip(parts, st)], dict(uv=i16(np.concatenate([q[2] for q in parts]), 1 / 32767), t=i8(np.concatenate([q[3] for q in parts])), colour=q8(np.concatenate([q[4] for q in parts])), mask=q8(np.concatenate(mm))), dict(ex, pictures=['-512', '-256', None]))
     size_ = lambda *f: sum(os.path.getsize(OUT + x) for x in f); say('done', dict(near=A + size_(name + '.webp', name + '-n.webp', name + '-m.webp'), far=B + size_(name + '-512.webp', name + '-n-512.webp', name + '-m.webp', name + '-256.webp', name + '-m-256.webp'), levels=[len(I1), len(I2)] + count, corners=[len(p), len(ids)], tall=o.P[:, 1].max().round(3), low=o.P[:, 1].min().round(3))); return o, names
+def fingers(o):
+    """bones for a hand that has none: the five tips are farthest along the skin from the wrist, a finger goes from its tip to where it meets its neighbours"""
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import dijkstra
+    raw = {n: i for i, n in enumerate(o.names)}; first, inv = weld(o.P); I = solid(inv[o.I]); P = o.P[first]; J, W = o.J[first], o.W[first]; new_ = {}; o.made = 1
+    for side, word in (('L', 'LeftHand'), ('R', 'RightHand')):
+        hand = raw[word]; h = o.B[hand]; mine = (W * (J == hand)).sum(1) > .5; ids = np.nonzero(mine)[0]; at = np.full(len(P), -1); at[ids] = range(len(ids)); T = at[I]; T = T[(T >= 0).all(1)]; q = P[ids]; e = np.unique(np.sort(np.r_[T[:, :2], T[:, 1:], T[:, ::2]], 1), axis=0); l = np.linalg.norm(q[e[:, 0]] - q[e[:, 1]], axis=1); G = csr_matrix((np.r_[l, l], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(len(q),) * 2)
+        wrist = np.linalg.norm(q - h[:3, 3], axis=1) < .045; far = dijkstra(G, indices=np.nonzero(wrist)[0], min_only=True); far[~np.isfinite(far)] = 0; tips = []; D = []
+        for near_ in (.02, .013, .009):
+            rest = far.copy(); tips = []; D = []
+            while len(tips) < 5 and rest.max() > .05:
+                t = int(rest.argmax()); d = dijkstra(G, indices=t); top = far[d < near_].max() <= far[t] + 1e-6; rest[d < (near_ * 1.5 if top else .004)] = 0
+                if top: tips.append(t); D.append(d)
+            if len(tips) == 5: break
+        print('  tips', len(tips), 'within', near_, 'reached', round(float((far > 0).mean()), 2))
+        assert len(tips) == 5, 'no five fingers'
+        D = np.array(D); who = D.argmin(0); size = np.ptp(q @ h[:3, :3], 0).max() / .19
+        web = []  # how far from the tip the first neighbour of another finger is
+        for k in range(5): m = (who[e[:, 0]] == k) != (who[e[:, 1]] == k); w = e[m]; web.append(min(np.where(who[w[:, 0]] == k, D[k][w[:, 0]], D[k][w[:, 1]]).min(), .1 * size))
+        # the thumb stands apart: its tip is nearest to the wrist or points away most; the others follow each other
+        tp = q[tips]; mid = tp.mean(0); lone = [np.delete(np.linalg.norm(tp - tp[k], axis=1), k).min() + .8 * (far[tips].max() - far[tips[k]]) for k in range(5)]; th = int(np.argmax(lone)); others = [k for k in range(5) if k != th]; others.sort(key=lambda k: np.linalg.norm(tp[k] - tp[th])); order = dict(zip(['thumb', 'index', 'middle', 'ring', 'little'], [th] + others)); print('  fingers', side, {n: round(web[k] * 1000) for n, k in order.items()}, 'mm to the web')
+        if np.median(web) < .025 * size: print('  fingers grown together: none made'); o.names = o.names[:len(raw)]; del o.made; return
+        share = np.zeros((len(ids), 16)); share[:, 0] = 1; places = []
+        for f, k in enumerate(order.values()):
+            base = web[k] + (.006 if f else 0) * size; cut = [base, base * .53, base * .27] if f else [base * 1.0, base * .62, base * .31]; on = who == k; d = D[k]
+            for j, c in enumerate(cut):
+                ring = on & (np.abs(d - c) < .004 * size); places.append(q[ring].mean(0)); s_ = np.clip((c - d) / (.007 * size) * .5 + .5, 0, 1) * on; s_ = (s_ * s_ * (3 - 2 * s_))[:, None]; i = 1 + f * 3 + j; share *= 1 - s_; share[:, i] += s_[:, 0]
+        base_ = len(o.names); o.names = list(o.names) + [f"{word}{dict(little='Pinky').get(f, f.title())}{j + 1}" for f in order for j in range(3)]; o.parent = list(o.parent) + [hand if j == 0 else base_ + f * 3 + j - 1 for f in range(5) for j in range(3)]; B = np.repeat(h[None], 15, 0); B[:, :3, 3] = places; o.B = np.r_[o.B, B]; o.bind = np.r_[o.bind, np.repeat(o.bind[hand][None], 15, 0)]
+        own = (W[ids] * (J[ids] == hand)); part = own.sum(1); jj = np.c_[np.where(J[ids] == hand, 0, J[ids]), np.tile(np.r_[hand, base_ + np.arange(15)], (len(ids), 1))]; ww = np.c_[W[ids] - own, share * part[:, None]]; best = np.argsort(-ww, 1)[:, :4]; new_[side] = (ids, np.take_along_axis(jj, best, 1), np.take_along_axis(ww, best, 1))
+    J, W = J.copy(), W.copy()
+    for ids, j, w in new_.values(): J[ids] = j; W[ids] = w / w.sum(1, keepdims=True)
+    o.J, o.W = J[inv], W[inv]; o.L = np.array([o.B[i] if p < 0 else np.linalg.inv(o.B[p]) @ o.B[i] for i, p in enumerate(o.parent)])
+def shave(o, names, col, nor, rou, f0):
+    """takes the beard off the original itself: skin from the cheeks and the neck over it, its relief smoothed; lips and what lies between them stay"""
+    col, nor, rou = col.copy(), nor.copy(), rou.copy(); hb = o.J[np.arange(len(o.P)), o.W.argmax(1)]; on = np.isin(np.array(names)[hb], ['head', 'neck']); ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+    where = lambda d: ramp(d[:, 1] - .024 * ramp(np.abs(d[:, 0]), .042, .056) - .008 * ramp(np.abs(d[:, 0]), .010, .015) - .002, -.009, -.013) * ramp(d[:, 1], -.112, -.098) * ramp(d[:, 2], -.125, -.105)  # under the nose, before the ears
+    n = col.shape[0]; who, ba = paint(o.UV[o.I].astype('f8') % 1.0000001, n); y, x = np.nonzero(who >= 0); t = o.I[who[y, x]]; ok = on[t].all(1); y, x, t = y[ok], x[ok], t[ok]; b = np.c_[1 - ba[y, x].sum(1), ba[y, x]]; p = np.einsum('nk,nkc->nc', b, o.P[t]); row = n - 1 - y; c = col[row, x]; q = lab(c); d = p - f0
+    cheek = (np.abs(d[:, 1] + .008) < .012) & (d[:, 2] > -.06) & (np.abs(d[:, 0]) > .02); s0 = np.median(q[cheek], 0); far = np.sqrt((.6 * (q[:, 0] - s0[0])) ** 2 + (q[:, 1] - s0[1]) ** 2 + (q[:, 2] - s0[2]) ** 2)
+    box = (np.abs(d[:, 0]) < .034) & (d[:, 1] < -.024) & (d[:, 1] > -.047) & (d[:, 2] > -.05); lips = box & (q[:, 1] > q[:, 2] * .95) & (q[:, 0] > 55) & (q[:, 1] > s0[1] + 3) & ((d[:, 0] / .027) ** 2 + ((d[:, 1] + .030) / .009) ** 2 < 1); print('  cheek', s0.round(1), 'lips', int(lips.sum()), 'y', np.percentile(d[lips, 1], [2, 98]).round(3) if lips.any() else '-', 'x', np.percentile(d[lips, 0], [2, 98]).round(3) if lips.any() else '-')
+    keep = np.zeros(len(p)); g = where(d) * ((q[:, 1] > 7) | (d[:, 1] > -.07) & (d[:, 2] > -.09))  # not the collar
+    if lips.sum() > 50: near = cKDTree(p[lips]).query(p, distance_upper_bound=.02)[0]; keep = 1 - ramp(near, .0005, .0018)
+    good = (far < 9) & ~lips & ((g < .999) | (far < 6)) & (d[:, 1] < .03) & (d[:, 1] > -.16); k = np.random.default_rng(2).choice(np.nonzero(good)[0], min(int(good.sum()), 30000), replace=False); w0 = np.nonzero(g > 0)[0]; dist, i = cKDTree(p[k]).query(p[w0], 700, workers=-1); w = 1 / (dist + .006) ** 2; fill = (c[k][i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+    m = (g[w0] * (1 - keep[w0]))[:, None]; col[row[w0], x[w0]] = c[w0] * (1 - m) + fill * m; nor[row[w0], x[w0]] = nor[row[w0], x[w0]] * (1 - m) + np.array([.5, .5, 1]) * m; r0 = np.median(rou[row[cheek], x[cheek]], 0); rou[row[w0], x[w0]] = rou[row[w0], x[w0]] * (1 - m) + r0 * m
+    done = np.zeros((n, n), bool); done[row, x] = True; away_, nxt = distance_transform_edt(~done, return_indices=True); rim = (~done) & (away_ < 6); a_, b_ = nxt[0][rim], nxt[1][rim]
+    for im in (col, nor, rou): im[rim] = im[a_, b_]  # what the seams borrow from outside
+    first, inv = weld(o.P); I = solid(inv[o.I]); P = o.P[first].copy(); gv = where(P - f0) * on[first]; 
+    if lips.any(): gv *= ramp(cKDTree(p[lips]).query(P)[0], .001, .008)
+    e = np.unique(np.sort(np.r_[I[:, :2], I[:, 1:], I[:, ::2]], 1), axis=0); deg = np.maximum(np.bincount(e.ravel(), minlength=len(P)), 1)[:, None]; was = P.copy()
+    for k_ in range(60): A = np.zeros_like(P); np.add.at(A, e[:, 0], P[e[:, 1]]); np.add.at(A, e[:, 1], P[e[:, 0]]); P += (A / deg - P) * gv[:, None] * (-.53 if k_ % 2 else .5)  # there and back, or the chin would shrink
+    print('  smoothed by mm', (np.linalg.norm(P - was, axis=1)[gv > .5].mean() * 1000).round(1)); N = smooth(P, I)[inv]; g2 = gv[inv][:, None]; N = N * g2 + o.N * (1 - g2); o.P = P[inv]; o.N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-15); return col, nor, rou
 def spread(P, I, n=1500000):
     """points all over the surface, evenly"""
     g = np.random.default_rng(1); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; w = np.linalg.norm(np.cross(b - a, c - a), axis=1); t = g.choice(len(I), n, p=w / w.sum()); u, v = g.random((2, n, 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); return np.r_[P, a[t] + (b[t] - a[t]) * u + (c[t] - a[t]) * v]

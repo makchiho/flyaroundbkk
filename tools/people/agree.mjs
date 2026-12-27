@@ -11,13 +11,23 @@ const file = (n) => {
   return H.read(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 };
 let worst = 0;
-for (const n of ['st-man', 'st-woman', 'st-office', 'st-nurse', 'st-chef', 'st-mechanic', 'st-field', 'st-athlete']) {
+for (const n of [
+  'st-man',
+  'st-woman',
+  'st-office',
+  'st-nurse',
+  'st-chef',
+  'st-mechanic',
+  'st-field',
+  'st-athlete',
+  'st-shaved',
+]) {
   const h = file(n),
     moves = file('moves-all-' + h.sex),
     B = bones(h),
     f = new Skeleton(B, h.tall);
   if (Object.keys(f.of).length !== h.bones.length) throw new Error(n + ': bones not known by the hero: ' + B.filter((_, i) => f.ours[i] < 0).map((b) => b.name)); // prettier-ignore
-  for (const clip of ['walk', 'run', 'stand', 'sit', 'sit2', 'wave', 'text']) {
+  for (const clip of ['walk', 'run', 'sprint', 'stand', 'sit', 'sit2', 'wave', 'text']) {
     const [list, rate, speed] = pictures(h, moves, clip),
       c = f.clip(list, rate, speed);
     let most = 0;

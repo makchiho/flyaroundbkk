@@ -226,7 +226,7 @@ export function ground(h, moves, clip) {
   }
   for (let k = 0; k <= N; k++)
     ['L', 'R'].forEach(
-      (n, f) => (out[n][k] = Math.max(SEATED[clip] ? -Math.max(out.down[k], 0) : 0, -(low[k][f] + out.up[k] - out.down[k]))),
+      (n, f) => (out[n][k] = Math.max(SEATED[clip] ? -Math.abs(out.down[k]) : 0, -(low[k][f] + out.up[k] - out.down[k]))),
     );
   h.grounds.set(key, out);
   return out;

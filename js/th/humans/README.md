@@ -31,13 +31,18 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 ## Who
 | name | from | hints for stylized.py | colours that can change |
 |---|---|---|---|
-| st-man, st-woman, st-office | man, woman, businessman | | hair, skin, top, trousers |
+| st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket) | hair, skin, top, trousers |
+| st-shaved | man | the same and `"shave":1`: without his beard | hair, skin, top, trousers |
 | st-nurse | nurse | `"one":1` (tunic and trousers of one colour) | hair, skin, the suit (as trousers), sleeves (as top) |
 | st-athlete | female-athlete | | hair, skin, top, trousers |
 | st-chef, st-mechanic | chef, mechanic | `"keep":1`, chef `"hat":1` | hair, skin |
 | st-field | farmer-woman | `"hat":1,"keep":1,"braid":[0.05,1.02]` | hair, skin |
 
 Heights: man 1.78, woman 1.68, office 1.74, nurse 1.64, chef 1.72 with his hat, mechanic 1.71, field 1.62, athlete 1.67 m; women need `"sex":"f"`.
+
+Fingers: the files of man and woman have bones for them; stylized.py finds the fingers of the others by itself (`fingers()`) and gives them the same 15 bones a hand. The mechanic has none, his fingers are grown together. Eyes and lids have no bones in any of them.
+
+`sprint` is a recorded fast run (5.6 m/s on st-man, 4.8 on st-woman); `run` is a jog of 3 m/s.
 
 ## Sitting
 `sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once, and lets everybody sit at 0.47 m (`SEAT`; another height for one figure: `h.seat = 0.42` before the first sample or bake); the knees make up for it. In `sitdown` and `standup` hands may still sink into a leg.
