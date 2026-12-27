@@ -14,7 +14,7 @@ export function house(P) {
   P.part('station house', { near: 230, close: 26 }, function* (g) {
     g.push();
     g.ink('terrazzo', 0xb8a488, { age: 0.3 }).box(0, 0, 2.2, 42, TOP, 13.4);
-    for (const x of [-15.2, 0, 15.2]) g.ink('stucco', 0xc8bca0).box(x, 0, 9.2, x ? 4 : 9, 0.33, 0.7).box(x, 0, 9.55, x ? 4 : 9, 0.17, 0.7); // prettier-ignore
+    for (const x of [-15.2, 0, 15.2]) g.ink('concrete', 0xc8bca0, { age: 0.3 }).box(x, 0, 9.2, x ? 4 : 9, 0.33, 0.7).box(x, 0, 9.55, x ? 4 : 9, 0.17, 0.7); // prettier-ignore
     g.move(0, TOP, Z);
     // the walls: hall in the middle, waiting room, office of tickets, stores
     const face = (x, z, t, l, w) => g.at(x, 0, z, t, 1, (g) => bays(g, l, H, w));
@@ -41,7 +41,7 @@ export function house(P) {
     }
     yield;
     // posts of the verandas and their beams
-    for (const [z, t] of [[8.1, 0], [-8.4, 180]]) for (let i = 0; i <= 10; i++) { const x = -19.6 + i * 3.92; if (z > 0 && i === 5) continue; g.at(x, 0, z, t, 1, (g) => post(g, 3.25, [90, -90, 180])); } // prettier-ignore
+    for (const [z, t] of [[8.1, 0], [-8.4, 180]]) for (let i = 0; i <= 10; i++) { const x = -19.6 + i * 3.92; if (i === 5) continue; /* the way through */ g.at(x, 0, z, t, 1, (g) => post(g, 3.25, [90, -90, 180])); } // prettier-ignore
     if (g.fine) for (const z of [8.1, -8.4]) red(g).box(0, 3.25, z, 41, 0.16, 0.14, { under: true }); // prettier-ignore
     yield;
     // the long roof, its foot low over the verandas, and three gables across it
@@ -62,9 +62,7 @@ export function house(P) {
   P.part('station house things', { near: 100, close: 16 }, (g) => {
     const y = TOP;
     // over the platform: the name, a clock with two faces, the bell
-    g.at(0, y + 2.62, -9.1, 180, 1, (g) =>
-      P.sign(g, ['หัวหิน', 'HUA HIN'], 3.6, 0.85, { back: 0xf6f0dc, ink: 0x7a2418, frame: RED }),
-    );
+    for (const [z, t] of [[-9.1, 180], [-9.0, 0]]) g.at(0, y + 2.3, z, t, 1, (g) => P.sign(g, ['หัวหิน', 'HUA HIN'], 3.6, 0.85, { back: 0xf6f0dc, ink: 0x7a2418, frame: RED })); // prettier-ignore
     g.at(0, y + 2.55, 9.4, 0, 1, (g) => P.sign(g, ['สถานีรถไฟหัวหิน', 'HUA HIN RAILWAY STATION'], 5.4, 0.8, { back: 0xf6f0dc, ink: 0x7a2418, frame: RED })); // prettier-ignore
     g.at(9.8, y + 2.35, -6.4, 90, 1, (g) => { g.at(0, 0, 0.13, 0, 1, (g) => dial(g, 0.7)).at(0, 0, -0.13, 180, 1, (g) => dial(g, 0.7)); red(g).push().tilt(90).round([[0.4, -0.12], [0.4, 0.12]], 20).pop(); g.ink('metal', 0x2a2420).box(0, 0.38, 0, 0.05, 1.3, 0.05); }); // prettier-ignore
     g.at(-3.92, y, -8.0, 180, 1, (g) => { g.ink('metal', 0x2a2420).beam([0, 2.1, 0], [0, 2.1, 0.55], 0.04, 0.05).beam([0, 1.7, 0], [0, 2.08, 0.4], 0.03, 0.03); bell(g.move(0, 2.08, 0.45), 0.5); }); // prettier-ignore
@@ -75,12 +73,33 @@ export function house(P) {
       for (const z of [-8, 8.5]) {
         const x = -17.6 + i * 3.92;
         if (abs(x) < 3 && z > 0) continue;
-        g.at(x, y + 2.3, z, 0, 1, (g) => g.solid(false).ink('leaf', 0x5a8a3a, { q: 0.8 }).ball(0, 0, 0, 0.3, 0.24, 0.3, 8).ink('metal', 0x3a3a38).box(0, 0.2, 0, 0.02, 0.75, 0.02).solid(true)); // prettier-ignore
+        g.at(x, y + 2.3, z, i * 47, 1, (g) => basket(g.solid(false), i + (z > 0 ? 10 : 0)).solid(true));
       }
     for (const x of [-20.6, 20.6, -6, 6]) g.at(x, 0, 10.4, 0, 1, (g) => pot(g, 0.8));
     // barrows for luggage
     for (const [x, t] of [[-20.2, 80], [20.4, 100]]) g.at(x, y, -6.4, t, 1, barrow); // prettier-ignore
   });
+}
+const PETALS = [0xe8508a, 0xf4f0f4, 0xd83a6a, 0xf0a0c0];
+/** a woven bowl on three wires, ferns hanging over its rim, petunias among them */
+function basket(g, k) {
+  g.ink('bamboo', 0x8a6238, { age: 0.4 }).round([[0, -0.2], [0.12, -0.19], [0.21, -0.08], [0.24, 0.03]], g.sides(10, 5)); // prettier-ignore
+  g.ink('leaf', 0x4a7a34);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + k, r = i ? 0.13 : 0; g.ball(Math.cos(a) * r, 0.07 + (i % 2) * 0.03, Math.sin(a) * r, 0.15, 0.1, 0.15, g.sides(6, 4)); } // prettier-ignore
+  if (!g.fine) return g;
+  g.ink('metal', 0x3a3a38);
+  for (let i = 0; i < 3; i++) g.beam([Math.cos(i * 2.09) * 0.23, 0.03, Math.sin(i * 2.09) * 0.23], [0, 0.72, 0], 0.01, 0.01);
+  if (!g.close) return g;
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.4 + k, c = Math.cos(a), s = Math.sin(a), l = 0.05 + 0.2 * abs(Math.sin(i * 3.7 + k)), w = 0.024; // prettier-ignore
+    const m = [c * 0.31, -0.02, s * 0.31], e = [c * 0.35, -0.02 - l, s * 0.35], o = [c * 0.18, 0.1, s * 0.18]; // prettier-ignore
+    const L = ([x, y, z], q) => [x - s * q, y, z + c * q];
+    g.ink('leaf', i % 3 ? 0x5a8a3a : 0x3f6f30);
+    for (const d of [1, -1]) g.quad(L(o, -w * d), L(m, -w * d), L(m, w * d), L(o, w * d), { E: false }).quad(L(m, -w * d), L(e, -w * 0.3 * d), L(e, w * 0.3 * d), L(m, w * d), { E: false }); // prettier-ignore
+    const r = 0.27 * Math.sqrt((i + 0.5) / 22);
+    g.ink('paint', PETALS[(k + (i % 2)) % 4], { age: 0 }).ball(c * r, 0.225 - r * r * 1.9, s * r, 0.036, 0.024, 0.036, 5);
+  }
+  return g;
 }
 function barrow(g) {
   g.ink('teak', 0x8a5a34, { age: 0.5 }).box(0, 0.42, 0, 1.9, 0.07, 0.9, { under: true }).box(-0.95, 0.42, 0, 0.06, 0.7, 0.9);

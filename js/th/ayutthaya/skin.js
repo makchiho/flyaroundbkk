@@ -1,7 +1,7 @@
 // How old brick, stucco and mown grass look in the plain of the old capital. The kit's own ruin is one red all over; here every brick was
 // fired a little differently, rain has blackened what lies open to it, the sun has bleached the rest, and salt creeps up from the ground.
 // Runs in the shader of the places just before the light: P.skin(SKIN) as the first thing in build(). What is at hand there: kit/shade.js.
-import { KIND, M } from '../kit/mats.js';
+import { KIND, LAYERS, M } from '../kit/mats.js';
 const BEAMS = 32,
   WAYS = 48;
 const glsl = /* glsl */ `
@@ -31,6 +31,8 @@ const main = /* glsl */ `
   n4 = textureLod(tNoise, lay * 2.1, WLOD(px, 2.1));
   vec4 n5 = textureLod(tNoise, lay.yx * 9.7, WLOD(px, 9.7));
   if (abs(kind - ${KIND.ruin}.) < .5) {
+    // too small to be told apart, bricks of different fire run together into dashes along the course: from there on they are more alike
+    tone *= 1. - .72 * smoothstep(.007, .028, px);
     float share = vX.x, green = vX.y, flat_ = smoothstep(.45, .85, up);
     float far = smoothstep(.02, .12, px); // a brick is 32 by 6 cm: from there on only the mean of them
     // ---- the brick itself: burnt, red, orange, buff. What tells one from the next is in the relief's own light and dark
@@ -82,6 +84,12 @@ const main = /* glsl */ `
     alb *= 1. + tone * .30 * (1. - pl) * (1. - .6 * far);
   }
   if (id == ${M.lawn}) {
+    // the kit's blades are as long and thick as worms from close by: two finer layers of them, lying across each other
+    const mat2 t1 = mat2(.80, .60, -.60, .80), t2 = mat2(-.42, .91, -.91, -.42);
+    const vec2 k1 = vec2(1.9, 3.9), k2 = vec2(2.3, 4.7);
+    vec4 g1 = textureGrad(tRelief, vec3(t1 * uv * k1, ${LAYERS.indexOf('grass')}.), t1 * ux * k1, t1 * uy * k1), g2 = textureGrad(tRelief, vec3(t2 * uv * k2 + .37, ${LAYERS.indexOf('grass')}.), t2 * ux * k2, t2 * uy * k2);
+    slope = ((g1.rg - .502) * k1 * t1 + (g2.rg - .502) * k2 * t2) * .62 * A.w;
+    tone = (g1.b + g2.b - 1.) * B.w * 1.2;
     // grass that is mown by hand once a month: tufts of three kinds, straw in it, earth where feet go
     float far = smoothstep(.01, .10, px);
     float dry = clamp(vX.x * 1.1 + (n1.g - .5) * 1.5 + (n2.r - .5) * .9, 0., 1.);
@@ -164,6 +172,27 @@ const main = /* glsl */ `
     alb = vec3(.60, .60, .56);
     ro = .6;
     slope = (f2.rg - .5) * .8;
+  }
+  if (abs(kind - ${KIND.room}.) < .5 && vX.x > .01) {
+    // an open doorway: behind it lies a chamber. p: its width / 4 m, q: its height / 8 m. Where does the look through the door end?
+    float hw = vX.x * 2., hh = vX.y * 8., deep_ = 1.1 + hw * 1.6;
+    vec3 d = transpose(mat3(modelMatrix)) * (vP - uCam), t = normalize(T);
+    d = normalize(vec3(dot(d, t), d.y, max(-dot(d, N), .02)));
+    vec3 o = vec3(vW, 0.), far3 = vec3((sign(d.x) * hw - o.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), ((d.y > 0. ? hh : 0.) - o.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), deep_ / d.z);
+    float go = min(far3.x, min(far3.y, far3.z));
+    vec3 e = o + d * max(go, 0.);
+    bool side = go == far3.x, flat_ = go == far3.y;
+    vec2 w = side ? e.zy : flat_ ? e.xz : e.xy;
+    vec4 b = textureLod(tRelief, vec3(w / vec2(1.28, 1.04), ${LAYERS.indexOf('brick')}.), clamp(log2(px * 420.), 0., 8.)), k = textureLod(tNoise, w * .31 + seed, 2.);
+    vec3 c = mix(vec3(.30, .135, .075), vec3(.20, .16, .12), b.a) * (.7 + .8 * b.b) * (.7 + .7 * k.g);
+    if (flat_ && d.y < 0.) c = vec3(.27, .20, .13) * (.6 + .8 * k.r); // dust on the floor
+    if (flat_ && d.y > 0.) c *= .35;
+    // daylight comes in low and does not get far
+    alb = c * (.62 * exp(-e.z * 1.25) + .035) * (side ? 1. : 1.15);
+    ao = 1.;
+    slope = vec2(0.);
+    ro = 1.;
+    kind = -1.;
   }
   if (dusk > .001 && vX.z > .01) { // what moves is drawn round its own zero and would stand in the middle of the beams: lit(0) keeps it dark
     // floodlights on the ground: bright at the foot, grazing over every ledge, spent before they reach the tip
