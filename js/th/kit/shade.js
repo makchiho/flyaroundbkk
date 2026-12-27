@@ -125,6 +125,7 @@ uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
+uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform vec4 uPool;    // the map of its lamps: west and north edge, 1 / width, 1 / depth, in metres of the place
 varying vec3 vP, vL, vN;
@@ -465,7 +466,8 @@ void main() {
   }
 #endif
   vec3 side = turn * N;
-  if (dusk > .001) {
+  float burn = dusk + (1. - dusk) * deep * uHall; // deep in a hall its lamps may burn by day as well
+  if (burn > .001) {
     // floodlights stand on the ground three metres off, one every seven metres, and each wall is lit by the two nearest: a strong one from
     // one side, a weak one from the other. So ledges throw darkness upwards and every relief stands out
     float hh = max(h, 0.), fall = 1.15 / (1. + pow(hh / uFlood.w, 1.3) * 3.2);
@@ -486,7 +488,7 @@ void main() {
     float p0 = dot(textureLod(tPool, map, 0.).rgb, LUM);
     vec2 g = vec2(dot(textureLod(tPool, map + vec2(1.2 * uPool.z, 0.), 0.).rgb, LUM), dot(textureLod(tPool, map + vec2(0., 1.2 * uPool.w), 0.).rgb, LUM)) - p0;
     vec3 L = normalize(vec3(g.x, .55 * length(g) + .10 * p0 + 1e-4, g.y)), Lw = L * home;  // the other way about: it only turns
-    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * dusk * reach;  // the eye gets used to a bright room
+    vec3 lampy = pool.rgb / (1. + dot(pool.rgb, LUM) * .8) * 1.35 * burn * reach;  // the eye gets used to a bright room
     float le = mix(60., 5., clamp(ro * 1.3, 0., 1.)), gl = max(dot(Rv, Lw), 0.);
     c += lampy * (alb * (1. - me * .8) * (.30 + .95 * max(dot(np, L), 0.)) * mix(1., ao, .7) + mix(vec3(f0), alb, me) * (pow(gl, le) * (le + 8.) * .05 + me * (.14 + 1.5 * pow(gl, 3.))) * ao);
   }
@@ -522,8 +524,37 @@ const skinned = ({ glsl, main, after }) =>
   ) + (after ? `void main() {\n  plain();\n${after}\n}\n` : '');
 /** for the bench of tools/dev/kit: the sources as they are, and the table and reliefs shared by all places */
 export const sources = () => ({ VS, FS, common });
-/** The uniforms of one place, and its materials: mat(shade, lone) */
-export function materials() {
+// ---- a skin that the card refuses ----
+// Such a shader draws nothing at all, and the whole place would be gone. Then the place goes back to the kit's plain look, from the next picture on
+const looks = new Map(), // the materials of a place -> its name
+  refused = new Set(); // shaders with a skin that did not compile
+let heard = null; // the renderer that tells us
+function listen() {
+  const r = E.renderer;
+  if (!r?.debug || heard === r) return;
+  heard = r;
+  const was = r.debug.onShaderError;
+  r.debug.onShaderError = (gl, program, vs, fs) => {
+    const log = [vs, fs].map((o) => gl.getShaderInfoLog(o)).join('\n'),
+      why = (/ERROR:.*/.exec(log) || [gl.getProgramInfoLog(program) || 'unknown'])[0].trim(),
+      uses = (m) => [...(r.properties.get(m).programs?.values() || [])].some((p) => p.program === program);
+    const text = [...looks.keys()].flatMap((have) => [...have.values()]).find((m) => m.fragmentShader !== FS && m.fragmentShader !== SHADOW && uses(m))?.fragmentShader; // prettier-ignore
+    if (!text) return was ? was(gl, program, vs, fs) : console.error('a shader does not compile:', why, '\n' + gl.getShaderSource(fs)?.slice(0, 300)); // prettier-ignore
+    refused.add(text);
+    const names = new Set();
+    for (const [have, name] of looks)
+      for (const m of have.values())
+        if (m.fragmentShader === text) {
+          m.fragmentShader = FS;
+          m.needsUpdate = true;
+          names.add(name);
+        }
+    console.error(`place ${[...names].join(', ')}: its skin does not compile, so it is shown without: ${why}`);
+  };
+}
+/** The uniforms of one place, and its materials: mat(shade, lone); name: of the place, for messages */
+export function materials(name = '') {
+  listen();
   const { tMat, tRelief } = common();
   blank ??= { sign: white(), pool: black(), head: zero() };
   const u = {
@@ -535,6 +566,7 @@ export function materials() {
     tCopy: v(blank.head),
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
+    uHall: v(0),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     tCap: v(blank.pool),
@@ -545,17 +577,22 @@ export function materials() {
     uDay: sky.uSun, // where the sun really is: uSun is the moon after dark. For the looks of single places, which declare it themselves
   };
   let skin = null;
-  const have = new Map(),
+  const dressed = () => {
+      const text = skin ? skinned(skin) : FS;
+      return refused.has(text) ? FS : text;
+    },
+    have = new Map(),
     // shade: throws shadows; lone: for a mesh by itself, with uniforms of its own (key says which), else for the pages of pool.js
     get = (shade, lone = false, own = {}, key = '') => {
       const k = [shade, lone, key].join();
       if (!have.has(k)) {
-        const m = E.mat(VS, shade ? SHADOW : skin ? skinned(skin) : FS, { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
+        const m = E.mat(VS, shade ? SHADOW : dressed(), { ...u, ...own, ...(!shade && skin?.u) }, { side: 2 });
         m.defines = { ...(lone && { LONE: 1 }), ...(shade && { SHADE: 1 }) }; // LONE: only so that the engine does not take the two for one program
         have.set(k, m);
       }
       return have.get(k);
     };
+  looks.set(have, name);
   return {
     u,
     mat: get,
@@ -564,6 +601,7 @@ export function materials() {
       skin = { glsl, main, after, u: typeof uniforms === 'function' ? uniforms({ karst }) : uniforms };
     },
     dispose() {
+      looks.delete(have);
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },

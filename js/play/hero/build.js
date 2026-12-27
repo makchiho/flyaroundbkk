@@ -4,7 +4,7 @@ import { thin } from './thin.js';
 import { PI, TAU, abs, atan2, clamp, dice, hypot, max, min, mix, ss, unit, cross, sub } from './maths.js';
 import { BONE, HAND, MAN, WOMAN, four, handFrame, rest, weigher, EYE } from './rig.js';
 import { form } from './form.js';
-import { FACE, HEAD, BALL, EAR, covered, eyelid, face, inside as within, mouth } from './face.js';
+import { FACE, HEAD, BALL, EAR, covered, eyelid, face, inside as within, mouth, uneven } from './face.js';
 import { both, melt } from './shapes.js';
 import { cut, lines, mirror, net, normals } from './mesh.js';
 import { Shell, drape, follow, hemmed, hold, tailor, takeBack } from './cloth.js';
@@ -382,7 +382,8 @@ function body({ R, F, s, at, detail, look }, skin, hidden) {
   const m = cut(skin, (x, y, z) => !hidden(x, y, z) && past(x, y, z) < 0.002 && y > 0.062);
   m.bones = pick(skin.bones, 4, m.from);
   m.shares = pick(skin.shares, 4, m.from);
-  // at the top it dips under the neck, which goes on with the head
+  // at the top it dips under the neck, which goes on with the head. The light is worked out before: tucked in, the edge would draw a dark line
+  const ao = Array.from({ length: m.P.length / 3 }, (_, i) => open(m, F.body, 0.03)(i));
   for (let i = 0; i < m.P.length; i += 3) {
     const y = m.P[i + 1],
       by = 0.004 * ss(1.45, 1.466, y) * (y > 1.48 ? 1 : ss(0.098, 0.084, hypot(m.P[i], m.P[i + 2] + 0.02)));
@@ -397,7 +398,7 @@ function body({ R, F, s, at, detail, look }, skin, hidden) {
     );
   };
   if (m.I.length)
-    R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: open(m, F.body, 0.03) }); // prettier-ignore
+    R.hang(m, (i) => (under(i) ? STUFF.knit : STUFF.skin), (i) => (under(i) ? SLOT.under : SLOT.body), { ao: (i) => ao[i] }); // prettier-ignore
   // hands: a grid that lies along the fingers
   const g = 0.0054 * s,
     fine = detail > 0.7 ? 0.0064 : g,
@@ -494,7 +495,15 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     under = covered(fc),
     round = (x, z) => hypot(x, z + 0.02),
     // finest at the nose
-    X = lines(-0.1, 0.1, (q) => (abs(q) < 0.0225 ? 0.0024 : 0.0068) * s),
+    // outwards from the middle: stepped from one ear to the other, a coarse net falls differently on either side and may reach over one eye
+    half = lines(0, 0.1, (q) => (q < 0.0225 ? 0.0024 : 0.0068) * s),
+    X = [
+      ...half
+        .slice(1)
+        .reverse()
+        .map((q) => -q),
+      ...half,
+    ],
     Y = lines(1.448, 1.74, (q) => (q > 1.556 && q < 1.582 ? 0.0024 : q > 1.5 && q < 1.66 ? 0.0062 : 0.0115) * s),
     Z = lines(-0.13, 0.13, (q) => (q > 0.076 ? 0.0027 : q > 0.055 ? 0.005 : 0.0105) * s),
     scalp = look.covered || (look.hair?.kind ?? 'short') === 'none' ? 9 : 0.02, // what lies deep under the hair is left out
@@ -521,7 +530,13 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
         l = lid ? lid[i] : 0,
         free = 1 - abs(l),
         j = (jawAt ? jawAt[i] : jaw(x, y, z)) * h * free,
-        smile = 0.75 * near(x, y, z, fc.mw + 0.004, -0.07, 0.014, 0.016) * free,
+        // the corners of the mouth, the middle left out so that the lips bend there and do not kink, and the cheeks that are pushed up by them
+        smile =
+          min(
+            0.8,
+            0.75 * ss(0, 0.02, abs(x)) * near(x, y, z, fc.mw + 0.004, -0.07, 0.019, 0.017) +
+              0.45 * near(x, y, z, 0.041, -0.043, 0.017, 0.015),
+          ) * free,
         brow = 0.85 * near(x, y, z, 0.03, 0.024, 0.024, 0.012) * free;
       const L =
           [['head', h * (1 - j) * (1 - smile) * (1 - brow) * free], ['jaw', j * (1 - smile)], ['smile' + side, smile * h], ['brow' + side, brow * h * (1 - smile)], [(l > 0 ? 'lid' : 'sag') + side, abs(l)], ['neck', (1 - h) * k], ['chest', (1 - h) * (1 - k)]] // prettier-ignore
@@ -541,7 +556,25 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
       (i) =>
         openness(whole, ...P3(q.P, i), P3(q.N, i), reach) * brim(...P3(q.P, i)),
     inside = (q, cols, dark, reach) => (i) => (i < cols * dark.length ? dark[(i / cols) | 0] : open(q, reach)(i));
-  R.hang(attach(m), STUFF.skin, SLOT.face, { ao: open(m) });
+  // light and bones are worked out on the even face, then it is shifted a little
+  const hang = (q, stuff, slot, o) => {
+    const n = q.P.length / 3,
+      ao = Array.from({ length: n }, (_, i) => o.ao(i));
+    uneven(q.P);
+    R.hang(q, stuff, slot, { ...o, ao: (i) => ao[i] });
+  };
+  const near_ = open(m),
+    // towards its lower edge it takes the light of the body it goes on in, and the edge itself slips below the chest: the smallest step there draws
+    // a dark line, since the picture's own shading looks for steps
+    ao = Array.from({ length: m.P.length / 3 }, (_, i) =>
+      mix(near_(i), openness(F.body, ...P3(m.P, i), P3(m.N, i), 0.03), ss(1.5, 1.462, m.P[i * 3 + 1])),
+    );
+  for (let i = 0; i < m.P.length; i += 3) {
+    const [x, y, z] = [m.P[i], m.P[i + 1], m.P[i + 2]],
+      by = 0.0032 * (y < 1.475 ? max(ss(1.468, 1.457, y), ss(0.076, 0.087, round(x, z))) : 0);
+    for (let q = 0; q < 3; q++) m.P[i + q] -= m.N[i + q] * by;
+  }
+  hang(attach(m), STUFF.skin, SLOT.face, { ao: (i) => ao[i] });
   const lid = eyelid(fc, detail),
     ml = mirror(lid),
     // where the lashes grow the edge of the lid is dark, the upper one far more than the lower
@@ -552,16 +585,16 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
       return k * (up > 0 ? ([200, 235, 110][r] ?? 0) : ([40, 50][r] ?? 0));
     };
   for (const q of [lid, ml])
-    R.hang(attach(q, null, lid.lid), STUFF.skin, SLOT.face, { ao: inside(q, lid.cols, [0.25, 0.5], 0.018), extra: line });
+    hang(attach(q, null, lid.lid), STUFF.skin, SLOT.face, { ao: inside(q, lid.cols, [0.25, 0.5], 0.018), extra: line });
   const lip = mouth(fc, jaw, detail);
-  R.hang(attach(lip, lip.jaw), STUFF.skin, SLOT.face, {
+  hang(attach(lip, lip.jaw), STUFF.skin, SLOT.face, {
     ao: inside(lip, lip.cols, [0, 0.12, 0.45], 0.018),
-    extra: (i) => [255, 200, 70][(i / lip.cols) | 0] ?? 0,
+    extra: (i) => [255, 140, 20][(i / lip.cols) | 0] ?? 0,
   });
   if (detail > 0.7) {
     const { hollow, teeth } = within(fc);
-    R.hang(rigid(hollow, ['head', 0.6], ['jaw', 0.4]), STUFF.skin, SLOT.face, { ao: (i) => hollow.ao[i], extra: () => 255 });
-    R.hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [0.68, -0.1], ao: (i) => teeth.ao[i] * (1 - dark) }); // the white of an eye does for teeth
+    hang(rigid(hollow, ['head', 0.6], ['jaw', 0.4]), STUFF.skin, SLOT.face, { ao: (i) => hollow.ao[i], extra: () => 255 });
+    hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [0.68, -0.1], ao: (i) => teeth.ao[i] * (1 - dark) }); // the white of an eye does for teeth
   }
   if (!look.covered) {
     const e = 0.004 * s * (detail > 0.7 ? 0.62 : 1), // the rolled rim is thin: a coarser net leaves teeth in it

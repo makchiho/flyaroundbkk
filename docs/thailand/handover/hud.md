@@ -53,6 +53,21 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- The small map is drawn before the picture lifts: `want()` orders its squares while the opening flight goes on, `covered()` says whether something, however coarse, is there.
+- The camera works from the air too, by the button or P: the tuk-tuk hangs still meanwhile, because the camera takes over `C.pilot`; its keys are caught on the way down (capture), else E would land the tuk-tuk behind it.
+- The loading screen stays in the page as `#load.done`. Asking for `#load` alone left M over the city dead for a while.
+- Keys and offers: in windows under 1100 px the row of keys stands beside the small map; what is offered always stands 88 px above the foot. A stamp comes down below the next corner. Pictures: `shots.sh OUT stampwide stamplow stampphone stampside keysnarrow keyslow keyswide`.
+- `?bench` ends with one line to copy (machine, graphics card, frames a second over all and in each place, size drawn); `machine()` and `oneLine()` in js/bench.js, `node tools/test/benchline.mjs`. A star behind a place: not everything had loaded.
+- The first minute, seen in the visitor's page on a desktop and a phone (`hud-first-desktop.jpg`, `hud-first-phone.jpg`): Walk, Drive and Fly each give one line of at most three hints, English and Thai (Thai seen while flying on a phone). Choosing Fly on a phone used to leave the walking buttons on top of Land, Dive and Boost. Hints count only time in which pictures are drawn (`S.tick`, `hintEnd` in ui.js).
+- The way on the road is half a metre wide, faint, begins at the front of the vehicle and is gone after forty metres.
+- The camera button (phone) and P (keyboard) open the camera; Save keeps the picture alone, Share passes on the print with the name of the place. The city goes on meanwhile: a car can drive into the picture.
+- "Go on where you were" seen: name, bar, arrival at Doi Saket. Its ground is drawn ahead while the first words stand; that last step was only seen to load.
+- The hills on the map south of N 530000 at Doi Inthanon stay soft: th/land/ has 43 tiles and 10 wide squares, and none there.
+- The first step (`away()` in panels.js): the chosen word stays lit and the opening flight goes on until the street below carries (at most 8 s of a running picture, 12 s by the clock); then a blink of dark, in which the rest is made firm in one go, and one stands on the pavement or sits at the wheel. Before that the camera flew down through the station, or hung at the height of its tracks until everything around was built. `firm` in js/play/index.js lets "on foot" begin although the places around are not finished.
+- `kerb()` looks for the pavement by its height, because Siam is built by hand and tells nobody where its pavements are; the nearest road snaps to the strip in the middle.
+- Open, belongs to driving: standing at the start, a car that queues up behind pushes the camera on to the roof of the tuk-tuk, and once the tuk-tuk itself was moved 14 m on to the kerb without a key being touched.
+- The file that Save writes was looked at: the picture alone (`hud-photo.jpg`). live.mjs keeps what the page saves.
+- `jump()` sets the height to the ground first: with the height of the flight the tuk-tuk was set down on the roof of the station.
 - A far jump (`dive()` in map.js, `share()` in hud/panels.js) stays on the map, with the place's name, its line and a bar, until land, streets, and what stands on it are there; the bar shows `E.stands()` of the engine. Twelve seconds at most once there is ground underfoot, else a minute; standstills are not counted. Seen: Doi Inthanon and Chiang Mai, `hud-arriving.jpg`. The bar holds still while the page itself does.
 - On a flight the map orders only the squares of the goal and of the top of the way. It used to order everything it passed, hundreds, and the finished ones were thrown out to make room for orders: that was every empty map, large and small. What nobody looks at any more is cancelled, and hills have a queue of their own in ink-worker.js.
 - Fine ground fades into the coarse where its neighbour is missing (`soften()` in atlas.js).

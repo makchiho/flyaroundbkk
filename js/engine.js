@@ -76,6 +76,7 @@ export const G = {
   uO: v(new V2()), // where the scene's 0, 0 lies in the country: O of js/land/frame.js
   uCells: v([new V4(0, 0, 1, 0), new V4(0, 0, 1, 0)]), // storms that stand before the sun: x, z, radius, how dark
   uWide: v(0),
+  uTalk: v(new V4()), // and in a conversation
   uVeil: v(new V4()), // js/play/index.js: see veiled() in js/shade/common.js
   uGild: v(new V2()), // where the sun stands low, east and south, and how golden the hour: what faces it is warm in the shade as well, what turns away is blue
   uHere: v(new V4(1, 0, 0, 0)), // round the eye: how much of the night is lamplight, height of the ground, of the lowest ground about, heat

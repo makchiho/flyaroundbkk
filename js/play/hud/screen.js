@@ -25,7 +25,8 @@ const HTML = `
 <ul class="h-keys"></ul>
 <p class="h-heard" role="log"></p>
 <p class="h-line" role="status"></p>
-<button type="button" class="h-menu" data-t-label="menu"><i></i><i></i></button>`;
+<button type="button" class="h-menu" data-t-label="menu"><i></i><i></i></button>
+<button type="button" class="h-photo" data-t-label="photo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16h8l3-5h10l3 5h8v21H8ZM24 32a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z"/></svg></button>`;
 export function screen() {
   const root = document.createElement('div');
   root.id = 'hud';
@@ -185,7 +186,18 @@ export function screen() {
     show(mark, true);
     markEnd = performance.now() + 5500;
   };
+  let drawn = 0;
   S.tick = (t0) => {
+    // words have a time to be read. While the picture stood still, behind a click that builds half a town, nobody read them
+    const lost = drawn ? Math.max(0, t0 - drawn - 250) : 0;
+    drawn = t0;
+    if (lost) {
+      if (slipEnd) slipEnd += lost;
+      if (markEnd) markEnd += lost;
+      if (capEnd) capEnd += lost;
+      if (lineEnd) lineEnd += lost;
+      if (keysEnd) keysEnd += lost;
+    }
     if (slipEnd && t0 > slipEnd) ((slipEnd = 0), show(slip, false));
     if (markEnd && t0 > markEnd) ((markEnd = 0), show(mark, false));
     if (waiting.length && !markEnd && !root.querySelector(BUSY)) press(...waiting.shift());

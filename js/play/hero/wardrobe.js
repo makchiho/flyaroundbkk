@@ -251,7 +251,7 @@ export function paint(outfit) {
     face2: [face.brows[0] * (f ? 0.62 : 1), face.brows[1] + (f ? 0.0012 : 0), 0.0049, o.old ? -o.old : f ? 0.45 : 0.25],
     iris: face.eye,
     brow: blend(dye, 0x18100c, 0.55),
-    lip: blend(blend(skin, 0xa03c40, (f ? 0.52 : 0.4) * (1 - 0.45 * k)), 0x3a1a18, 0.1 + 0.25 * k),
+    lip: blend(blend(skin, 0xb4444c, (f ? 0.56 : 0.44) * (1 - 0.45 * k)), 0x3a1a18, 0.04 + 0.2 * k),
   }; // prettier-ignore
 }
 

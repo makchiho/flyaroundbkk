@@ -3,7 +3,7 @@
 // shapes in the vertex shader, and a bush of branches. Five draw calls, and only where there is a reef.
 //   update(eye, T, sites, w, swim)       swim: swarm.swim, for the small fish that keep to one coral each
 import * as THREE from 'three';
-import { Q, mat, scene } from '../../engine.js';
+import { Q, mat, scene, camera } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { dice } from '../../play/online/clock.js';
@@ -132,21 +132,21 @@ void main() {
   a = mix(a, vec3(.17, .16, .09) * (.6 + n2), smoothstep(.42, .1, vTip) * .8); // the old wood at the foot is overgrown
 #else
   if (k < .5) { // boulders: knobs, and small cups close together
-    a = pick < .35 ? vec3(.34, .27, .11) : pick < .55 ? vec3(.22, .27, .10) : pick < .72 ? vec3(.33, .20, .30) : pick < .86 ? vec3(.38, .27, .20) : vec3(.20, .23, .28);
+    a = pick < .28 ? vec3(.36, .20, .08) : pick < .52 ? vec3(.50, .32, .08) : pick < .74 ? vec3(.36, .16, .38) : pick < .88 ? vec3(.42, .19, .12) : vec3(.24, .23, .30);
     h += .05 * n1 + .022 * n2;
     a *= .55 + .9 * smoothstep(.15, .75, n2 * .6 + n1 * .4);
     float f = smoothstep(.005, .0012, px);
     vec2 c = cups(m * mix(95., 170., pic2));
     a *= mix(1., mix(.62, 1.12, smoothstep(.05, .4, c.x)) * (.8 + .4 * c.y), f); h += .0018 * smoothstep(.05, .45, c.x) * f;
   } else if (k < 1.5) { // brains: ridges that wind about, with a fine groove along the top
-    a = pick < .5 ? vec3(.44, .33, .14) : pick < .75 ? vec3(.27, .32, .15) : vec3(.40, .28, .20);
+    a = pick < .45 ? vec3(.52, .34, .10) : pick < .6 ? vec3(.30, .31, .13) : vec3(.42, .24, .14);
     float w = sin(55. * dot(m, vec3(.62, .5, .6)) + mix(40., 58., pic2) * bump(m * 6.5) + 24. * bump(m * 13. + 5.)), f = smoothstep(.007, .002, px);
     float ridge = smoothstep(-.55, .35, w);
     a = mix(a, mix(vec3(.10, .15, .06) + .35 * a, a * 1.35, ridge) * (1. - .3 * smoothstep(.93, 1., w)), f);
     h += .03 * n1 + .011 * ridge * f + .002 * n3;
   } else if (k < 2.5) { // plates: small upright branchlets, a pale rim that grows
     float R = length(vL.xz);
-    a = (pick < .4 ? vec3(.36, .25, .12) : pick < .75 ? vec3(.30, .28, .13) : vec3(.25, .24, .33)) * (.65 + .6 * n2);
+    a = (pick < .4 ? vec3(.40, .23, .10) : pick < .7 ? vec3(.44, .30, .11) : vec3(.33, .20, .40)) * (.65 + .6 * n2);
     vec2 c = cups(m * 70.); float f = smoothstep(.006, .0015, px);
     a *= mix(1., mix(1.35, .4, smoothstep(.1, .55, c.x)) * (.75 + .5 * c.y), f); h += .012 * (1. - smoothstep(.0, .6, c.x)) * f;
     a += vec3(.20, .17, .20) * smoothstep(.82, 1.05, R) * step(.42, vL.y);
@@ -156,7 +156,7 @@ void main() {
     a = (pick < .6 ? vec3(.34, .13, .10) : vec3(.36, .22, .13)) * (.65 + .55 * smoothstep(-.6, .7, rib)) * (.7 + .6 * n2); h += .02 * n2 + .006 * n3;
   } else if (k < 4.5) { // leaves: ribs from the middle outwards, a pale rim
     float R = length(vL.xz);
-    a = (pick < .5 ? vec3(.36, .31, .12) : pick < .8 ? vec3(.36, .22, .29) : vec3(.22, .30, .22)) * (.65 + .6 * n2);
+    a = (pick < .5 ? vec3(.44, .30, .10) : pick < .8 ? vec3(.40, .20, .34) : vec3(.26, .30, .18)) * (.65 + .6 * n2);
     float f = smoothstep(.008, .002, px), rib = sin(atan(vL.z, vL.x) * 38. + 3. * n1 + 2. * sin(R * 9.));
     a *= mix(1., .88 + .2 * smoothstep(-.7, .7, rib), f); h += .0022 * rib * f;
     a = mix(a, vec3(.58, .53, .38), smoothstep(.88, 1.04, R));
@@ -189,6 +189,8 @@ void main() {
   }
 #endif
   a *= .8 + .4 * n3;
+  // water swallows red first: what lies further off is given some of it back, or a whole reef would be one green
+  a *= mix(vec3(1.), vec3(1.9, .88, 1.12), smoothstep(3., 15., vWay > 0. ? vWay * 1.4 : length(uCam - P)));
   // the relief turns the light
   { vec3 dx = dFdx(vP), dy = dFdy(vP), rx = cross(dy, N), ry = cross(N, dx); float det = dot(dx, rx), hx = clamp(dFdx(h), -2. * px, 2. * px), hy = clamp(dFdy(h), -2. * px, 2. * px);
     vec3 t = abs(det) * N - sign(det) * (hx * rx + hy * ry); if (dot(t, t) > 1e-14) N = normalize(mix(N, normalize(t), .85)); }
@@ -242,12 +244,29 @@ function bush(many, sides) {
         N.push(nx, ny, nz);
         T.push(j ? (depth ? 0.55 : 1) : depth === 2 ? 0 : 0.55 - 0.2 * depth, no);
       }
-    P.push(e[0] + dx * r, e[1] + dy * r, e[2] + dz * r);
+    // near by the end is a round cap
+    const rings = sides > 3 ? 3 : 2;
+    if (rings > 2)
+      for (let i = 0; i < sides; i++) {
+        const o = (b + sides + i) * 3;
+        for (let q = 0; q < 3; q++) {
+          const d = [dx, dy, dz][q];
+          P.push(e[q] + (P[o + q] - e[q]) * 0.72 + d * r * 0.4);
+          N.push(N[o + q] * 0.7 + d * 0.7);
+        }
+        T.push(depth ? 0.55 : 1, no);
+      }
+    const top = r * (rings > 2 ? 0.62 : 1);
+    P.push(e[0] + dx * top, e[1] + dy * top, e[2] + dz * top);
     N.push(dx, dy, dz);
     T.push(depth ? 0.55 : 1, no);
     for (let i = 0; i < sides; i++) {
       const n = (i + 1) % sides;
-      I.push(b + i, b + sides + i, b + n, b + n, b + sides + i, b + sides + n, b + sides + i, b + 2 * sides, b + sides + n);
+      for (let q = 0; q < rings - 1; q++) {
+        const c = b + q * sides;
+        I.push(c + i, c + sides + i, c + n, c + n, c + sides + i, c + sides + n);
+      }
+      I.push(b + (rings - 1) * sides + i, b + rings * sides, b + (rings - 1) * sides + n);
     }
     if (depth)
       for (let q = 0; q < 2 + (depth > 1 ? 1 : 0); q++) {
@@ -284,7 +303,8 @@ const make = ({ P, N, T, I }, most, m) => {
   o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
   o.renderOrder = 0.55;
   scene.add(ashore(o));
-  return { o, g, a, most, n: 0, tris: I.length / 3 };
+  // b: where the next choice is written while this one is on the screen
+  return { o, g, a, b: a.map((q) => q.array.slice()), most, n: 0, m: 0, tris: I.length / 3 };
 };
 export function init() {
   const k = Q.near < 2000 ? 0.45 : 1,
@@ -295,9 +315,9 @@ export function init() {
     [
       make(sheet(44, 20), Math.round(15 * k), round),
       make(sheet(20, 8), Math.round(100 * k), round),
-      make(sheet(11, 4), Math.round(800 * k), round),
+      make(sheet(11, 4), Math.round(640 * k), round),
     ],
-    [make(bush(7, 7), Math.round(30 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
+    [make(bush(7, 7), Math.round(22 * k), twigs), make(bush(5, 3), Math.round(400 * k), twigs)],
   ];
 }
 // ---- what grows where ----
@@ -388,8 +408,7 @@ function firm(key, L) {
 let at = null,
   waits = 0;
 export const list = () => [...tiles.values()].flatMap((l) => l ?? []); // for pictures and tests
-export const forget = () => (at = lived = null); // the scene is measured from another point
-let homes = []; // the corals near by that have fish, the nearest first
+export const forget = () => (at = lived = job = null); // the scene is measured from another point
 // who lives over a coral: [look, size, at least, more, how high above it, how far they go]
 const OVER = [
   ['damsel', 0.09, 8, 9, 0.25, 0.7],
@@ -402,27 +421,30 @@ const OVER = [
 const MOST = 700; // as many as the shoal can draw (swarm.js)
 let shoal = [],
   lived = null; // where that was done
-function settle() {
-  shoal = [];
+// homes: the corals near by that have fish, the nearest first; out: the list to fill
+function* settle(homes, out) {
   // over some of the large heads stands a cloud of small orange fish, all facing the same way into the swell
-  let crowds = 0;
+  let crowds = 0,
+    n = 0;
   for (const [E, N, y, level, kind, size, , seed] of homes) {
     if (kind > 1 || size < 0.6 || seed > 0.16 || crowds > 1) continue;
     crowds++;
+    yield;
     const s = floor(seed * 1e6),
-      n = 90 + floor(70 * dice(s, 1));
-    for (let m = 0; m < n; m++) {
+      many = 90 + floor(70 * dice(s, 1));
+    for (let m = 0; m < many; m++) {
       const a = 2 * PI * dice(s, m, 2),
         r = size * (0.3 + 1.1 * Math.sqrt(dice(s, m, 3))),
         up = dice(s, m, 5) ** 1.5;
-      shoal.push({ E: E + cos(a) * r * (1 - 0.5 * up), N: N + sin(a) * r * (1 - 0.5 * up), level, look: 'anthias', p: 6.28 * dice(s, m, 4), v: 0.5 + 0.4 * dice(s, m, 8), far: 0.16, y: y + size * (0.75 + 0.9 * up) + 0.1, tint: dice(s, m, 6), long: 0.075 + 0.045 * dice(s, m, 7), face: 0.4 + (dice(s, m, 9) - 0.5) * 0.7 }); // prettier-ignore
+      out.push({ E: E + cos(a) * r * (1 - 0.5 * up), N: N + sin(a) * r * (1 - 0.5 * up), level, look: 'anthias', p: 6.28 * dice(s, m, 4), v: 0.5 + 0.4 * dice(s, m, 8), far: 0.16, y: y + size * (0.75 + 0.9 * up) + 0.1, tint: dice(s, m, 6), long: 0.075 + 0.045 * dice(s, m, 7), face: 0.4 + (dice(s, m, 9) - 0.5) * 0.7 }); // prettier-ignore
     }
   }
   for (const [E, N, y, level, , size, turn, seed] of homes) {
+    if (++n % 8 === 0) yield;
     const s = floor(seed * 1e6),
       [look, long, least, more, up, roam] = OVER[floor(turn * 7.3) % OVER.length];
     for (let m = least + floor(more * dice(s, 1)); m > 0; m--)
-      if (shoal.push({
+      if (out.push({
         E, N, level, look,
         p: 6.28 * dice(s, m, 2),
         v: (0.5 + 0.5 * dice(s, m, 3)) * (0.5 / roam ** 0.6),
@@ -456,6 +478,74 @@ function guests(E, N, eye, T, swim) {
     swim(f.look, X, Math.min(level - 0.12, f.y + 0.08 * sin(T * 0.8 + p)), Z, yaw, 0.1 * sin(T * 0.6 + p), T * 11 + p, f.tint, f.long, level, 0.07, 1); // prettier-ignore
   }
 }
+// Which corals are drawn from here, and with which body: worked out aside, a piece at each call, and shown all at once
+const SHARE = 0.25, // milliseconds a frame
+  NIGH = 0.121; // metres
+let job = null,
+  ready = false,
+  stale = false; // more of the bottom has been planted
+function* choose(E, N, x, y0, z, R) {
+  const seen = [];
+  let n = 0;
+  for (const [k, list] of [...tiles]) {
+    const [i, j] = k.split(',').map(Number),
+      far = hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N);
+    if (far > R + 40) {
+      if (list) (tiles.delete(k), remove('reef:' + k));
+      continue;
+    }
+    const least = 0.023 * (far - TILE * 0.71 - 14);
+    for (const c of list ?? []) {
+      if (c[5] <= least) break;
+      const d = hypot(c[0] - E, c[1] - N);
+      // the far small ones would be a point or two in the haze of the water
+      if (d < R && c[5] > (c[4] === 9 ? 0.03 * (d - 5) : 0.023 * (d - 14))) seen.push([d, c]);
+      if (++n % 200 === 0) yield;
+    }
+  }
+  yield;
+  // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
+  seen.sort((a, b) => a[0] - b[0]);
+  yield;
+  for (const L of herds) for (const h of L) h.m = 0;
+  for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
+    const L = herds[kind > 5 && kind < 9 ? 1 : 0],
+      fine = kind === 9 || size < 0.12 ? 9 : 0, // rubble needs no fine body
+      h = L.find(
+        (h, i) =>
+          i === L.length - 1 ||
+          (d < (i || L.length < 3 ? 11 + 6 * size + (kind === 4 ? 8 : 0) : 3 + 4 * size) - fine && h.m < h.most),
+      );
+    if (h.m >= h.most) continue;
+    const o = h.m++ * 4;
+    h.b[0].set([e - E, y - y0, -(n_ - N), size], o);
+    h.b[1].set([kind, turn, seed, level - y0], o);
+    if (++n % 100 === 0) yield;
+  }
+  if (!lived || hypot(lived[0] - E, lived[1] - N) > 4 || !shoal.length) {
+    const homes = seen.filter(([d, c]) => d < 30 && c[4] < 9 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c),
+      fish = [];
+    for (const _ of settle(homes, fish)) yield;
+    shoal = fish;
+    lived = [E, N];
+  }
+  yield;
+  at = [E, N];
+  uAt.value.set(x, y0, z);
+  stat.corals = 0;
+  for (const L of herds)
+    for (const h of L) {
+      h.g.instanceCount = h.n = h.m;
+      stat.corals += h.n;
+      h.a.forEach((a, i) => {
+        a.array.set(h.b[i].subarray(0, h.n * 4));
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, max(1, h.n) * 4);
+        a.needsUpdate = true;
+      });
+    }
+  ready = true;
+}
 export function update(eye, T, sites, w, swim) {
   stat.tris = stat.calls = 0;
   const show = (yes) =>
@@ -464,6 +554,11 @@ export function update(eye, T, sites, w, swim) {
     );
   const [E, N] = toCountry(eye.x, eye.z),
     site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
+  // the free camera cuts away what is nearer than half a metre: among corals it would look into hollow branches.
+  // Whoever plays has a closeness of his own, that one is left alone
+  const among = !!site && eye.y < 0;
+  if (among && camera.closest === undefined) camera.closest = NIGH;
+  else if (!among && camera.closest === NIGH) camera.closest = undefined;
   if (!site || eye.y > 45) return show(false);
   if (!herds) init();
   uT.value = T % 4096;
@@ -480,56 +575,16 @@ export function update(eye, T, sites, w, swim) {
       later(() => {
         waits--;
         tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site.rich ?? 0.7, w)) : []);
-        at = null;
+        stale = true;
       });
     }
-  if (!at || hypot(at[0] - E, at[1] - N) > 1.5) {
-    at = [E, N];
-    uAt.value.set(eye.x, eye.y, eye.z);
-    for (const L of herds) for (const h of L) h.n = 0;
-    const seen = [];
-    for (const [k, list] of tiles) {
-      const [i, j] = k.split(',').map(Number);
-      if (hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) > R + 40) {
-        if (list) (tiles.delete(k), remove('reef:' + k));
-        continue;
-      }
-      const least = 0.023 * (hypot((i + 0.5) * TILE - E, (j + 0.5) * TILE - N) - TILE * 0.71 - 14);
-      for (const c of list ?? []) {
-        if (c[5] <= least) break;
-        const d = hypot(c[0] - E, c[1] - N);
-        // the far small ones would be a point or two in the haze of the water
-        if (d < R && c[5] > (c[4] === 9 ? 0.03 * (d - 5) : 0.023 * (d - 14))) seen.push([d, c]);
-      }
-    }
-    // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
-    seen.sort((a, b) => a[0] - b[0]);
-    homes = seen.filter(([d, c]) => d < 30 && c[4] < 9 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
-    if (!lived || hypot(lived[0] - E, lived[1] - N) > 4 || !shoal.length) (settle(), (lived = [E, N]));
-    for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
-      const L = herds[kind > 5 && kind < 9 ? 1 : 0],
-        fine = kind === 9 || size < 0.12 ? 9 : 0, // rubble needs no fine body
-        h = L.find(
-          (h, i) =>
-            i === L.length - 1 ||
-            (d < (i || L.length < 3 ? 11 + 6 * size + (kind === 4 ? 8 : 0) : 3 + 4 * size) - fine && h.n < h.most),
-        );
-      if (h.n >= h.most) continue;
-      const o = h.n++ * 4;
-      h.a[0].array.set([e - E, y - eye.y, -(n_ - N), size], o);
-      h.a[1].array.set([kind, turn, seed, level - eye.y], o);
-    }
-    stat.corals = 0;
-    for (const L of herds)
-      for (const h of L) {
-        h.g.instanceCount = h.n;
-        stat.corals += h.n;
-        for (const b of h.a) {
-          b.clearUpdateRanges();
-          b.addUpdateRange(0, max(1, h.n) * 4);
-          b.needsUpdate = true;
-        }
-      }
+  if (!job && (!at || stale || hypot(at[0] - E, at[1] - N) > 1.5))
+    ((stale = false), (job = choose(E, N, eye.x, eye.y, eye.z, R)));
+  // a little in each frame; at once only where nothing right is on the screen
+  if (job) {
+    const t = performance.now();
+    while (!job.next().done) if (at && performance.now() - t > SHARE) break;
+    if (ready) ((ready = false), (job = null));
   }
   if (swim) guests(E, N, eye, T, swim);
   show(true);

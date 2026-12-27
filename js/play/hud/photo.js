@@ -26,6 +26,7 @@ export function photo({ E, C }, { where, done, taken }) {
     pilot = null,
     fov0 = 50,
     blob = null,
+    clean = null,
     name = '';
   const words = () => {
     dress(root);
@@ -86,21 +87,23 @@ export function photo({ E, C }, { where, done, taken }) {
   root.addEventListener('wheel', (e) => (zoom.value = +zoom.value + e.deltaY * 0.03), { passive: true });
   const key = (e) => {
     if (!open) return;
+    e.stopPropagation(); // in the air the same keys fly the tuk-tuk, and E lands it
     if (e.code === 'Escape' || e.code === 'KeyP') return (e.preventDefault(), print.hidden ? hide() : again());
     if (e.code === 'Space' && e.target.tagName !== 'BUTTON') return (e.preventDefault(), snap());
     if (e.target.tagName === 'INPUT' && e.code.startsWith('Arrow')) return;
     keys.add(e.code);
   };
-  addEventListener('keydown', key);
+  addEventListener('keydown', key, true);
   addEventListener('keyup', (e) => keys.delete(e.code));
   onHand('pad', (i) => open && (i === 0 ? (print.hidden ? snap() : again()) : i === 1 && (print.hidden ? hide() : again())));
   const again = () => {
     print.hidden = true;
-    blob = null;
+    blob = clean = null;
     take.focus({ preventScroll: true });
   };
   async function snap() {
     if (!print.hidden) return;
+    setTimeout(() => cam.shots++, 600);
     const c = E.renderer.domElement;
     // the picture only exists right after it has been drawn: the same moment has to copy it
     E.frame(0.001, C.t, C.d);
@@ -129,7 +132,12 @@ export function photo({ E, C }, { where, done, taken }) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       flash.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     name = place.replace(/[^\wก-๙]+/g, '-');
-    blob = await new Promise((ok) => P.toBlob(ok, 'image/jpeg', 0.92));
+    // kept: the picture alone, as the camera saw it. Passed on: the print, with the name of the place under it
+    const alone = document.createElement('canvas');
+    ((alone.width = c.width), (alone.height = c.height));
+    alone.getContext('2d').drawImage(P, -m, -m);
+    const jpeg = (from) => new Promise((ok) => from.toBlob(ok, 'image/jpeg', 0.92));
+    [blob, clean] = await Promise.all([jpeg(P), jpeg(alone)]);
     const file = new File([blob], name + '.jpg', { type: 'image/jpeg' }),
       can = navigator.canShare?.({ files: [file] });
     P.className = 'f-paper';
@@ -137,7 +145,7 @@ export function photo({ E, C }, { where, done, taken }) {
       share = can && el('button', { type: 'button', className: 'main', textContent: t('share') }),
       more = el('button', { type: 'button', className: 'word', textContent: t('retake') });
     save.onclick = () => {
-      const a = el('a', { href: URL.createObjectURL(blob), download: file.name });
+      const a = el('a', { href: URL.createObjectURL(clean), download: file.name });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     };
@@ -161,6 +169,7 @@ export function photo({ E, C }, { where, done, taken }) {
     touch.clear();
     E.camera.fov = fov0;
     C.pilot = pilot;
+    play.lens = null;
     done();
   }
   return {
@@ -192,6 +201,8 @@ export function photo({ E, C }, { where, done, taken }) {
       fov0 = o.fov;
       zoom.value = o.fov;
       pilot = C.pilot;
+      play.lens = cam; // the player poses for it: js/play/hero/manners.js
+      cam.shots = 0;
       C.pilot = fly;
       take.focus({ preventScroll: true });
     },
