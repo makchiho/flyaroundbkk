@@ -356,6 +356,8 @@ function kept(m, r, q, i) {
   else if (q < 0.54) T.cartonPile(m, (k) => r(k + i * 11));
   else T.scooter(m, (k) => r(k + i * 13));
 }
+const WARES = [0x4f8a2c, 0x2f6b2a, 0xe0851f, 0xc9301f, 0xe6c22e, 0x6b2f55, 0xd8d2bd, 0xa9c04a], // greens, oranges, chillies, mangoes, aubergines, garlic
+  SLAB = [[0.66, 0.7, 0.68], [0.45, 0.62, 0.7], [0.5, 0.66, 0.54], [0.72, 0.62, 0.5]]; // prettier-ignore
 // what a roof on posts is for, L metres of it: mostly a market; else the rice buyer, the evening's badminton, chairs for the next fair, motorbikes
 function under(m, b, L, r) {
   const { W } = b;
@@ -393,17 +395,18 @@ function under(m, b, L, r) {
       for (let j = 0; j < nz; j++) {
         const q = r(i * 9 + j);
         m.put((-(nx - 1) / 2 + i) * gap, FLOOR, (-(nz - 1) / 2 + j) * 3.4, j % 2 ? Math.PI : 0, (m) => {
-          m.ink([0.66, 0.7, 0.68], M.tile, 9, 15, 20, 80)
+          m.ink(SLAB[Math.floor(h11(b.s * 23) * 3.99)], M.tile, 9, 15, 20, 80)
             .box(-1.1, 1.1, 0, 0.8, -0.55, 0.55, 'd')
             .solid(-1.1, 1.1, -0.55, 0.55, 0, 0.8);
           if (q < 0.68) {
-            m.ink(0xffffff, M.goods, 6 + Math.floor(r(i + j * 5) * 2), 3).quad(
-              [-1, 0.9, 0.5],
-              [1, 0.9, 0.5],
-              [1, 1.05, -0.45],
-              [-1, 1.05, -0.45],
-              [0, 0, 2, 1],
-            );
+            // four trays, a heap in each: one can see from every side what is sold
+            for (let k = 0; k < 4; k++) {
+              const x = -0.8 + k * 0.53,
+                e = r(i * 31 + j * 7 + k + 200);
+              m.ink(pick([0x2f6fb5, 0xb3261c, 0xd9d4c4], r(i + j + 300)), M.plain, 9, 60).box(x - 0.24, x + 0.24, 0.8, 0.88, -0.48, 0.48, 'd');
+              m.ink(pick(WARES, r(i * 17 + j * 3 + (k >> 1) + 400)), M.plain, 9, 30);
+              for (const z of [-0.23, 0.23]) m.lathe([[0.22, 0.88], [0.16, 0.98 + 0.05 * e], [0.001, 1.05 + 0.09 * e]], 7, x, 0, z); // prettier-ignore
+            }
             T.bulb(m, 0, 2.2, 0, 120);
           } else if (q < 0.86)
             m.ink(pick([0x3f6f8d, 0x9a3a2a, 0x3f7a4a], r(i + 77)), M.cloth, 9, 6).box(-1.12, 1.12, 0.45, 0.86, -0.57, 0.57, 'd');

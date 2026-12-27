@@ -427,6 +427,12 @@ export function typify(cell, E0, N0, S, landKind = null) {
     // out in the country no wall over six metres that looks on a street is blank: corners and sides sell as well
     if (landKind && sells && o.k !== 1 && o.k !== 7)
       fronts = fronts.map((f, i) => f || (o.walls[i][4] > (o.ring && o.k === 5 ? 2.6 : 6) && far[i] < 12 && (!!o.ring || o.k === 5 || !fronts[i ^ 1])));
+    // ... and the short walls round a corner are painted with the front they join
+    if (landKind && sells && o.ring && o.k === 5) {
+      const n = fronts.length;
+      for (let q = 0; q < 2; q++)
+        fronts = fronts.map((f, i) => f || (o.walls[i][4] < 11 && [i + 1, i + n - 1].some((e) => fronts[e % n] && o.walls[i][2] * o.walls[e % n][2] + o.walls[i][3] * o.walls[e % n][3] > 0.2)));
+    }
     if (!fronts.some((f) => f)) {
       let most = 0,
         at = 0;
@@ -471,9 +477,10 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (landKind && o.k === 5) {
       const d = hash(o.s, 23),
         e = hash(o.s, 24),
-        plain = !o.use || o.use === USE.WORKS || (o.use === USE.FARM && (near > 5 || (near > 0 && area > 1200))),
+        plain = !o.use || o.use === USE.WORKS || o.use === USE.OFFICE || (o.use === USE.FARM && (near > 5 || (near > 0 && area > 1200))),
         street = best < 40 && cls < 8;
-      if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
+      if (o.use === USE.CLINIC) ((o.k = 2), (o.H = Math.min(o.H, area < 600 ? 4.4 : 7.6))); // nobody is nursed in a hall of sheet metal
+      else if (o.use === USE.HOME) ((o.k = area < 320 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
       else if (plain && street && area < 400) {
         if (best < 14 && d < 0.6) ((o.k = 0), (o.H = e < 0.4 ? 4.6 : 7.4));
         else if (d < 0.8) ((o.k = area < 260 ? 1 : 2), (o.H = Math.min(o.H, 6.8)));
