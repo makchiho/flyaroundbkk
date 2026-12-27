@@ -816,12 +816,21 @@ export const DO = {
   },
   scene: {
     start(run, s, m) {
+      const { at, you, keep } = s.spec;
+      // a cut to somewhere else: dark until the place stands
+      m.dark = at && you && !keep && gap(run.W.me, run.W.at(at)) > 120 ? 0.3 : 0;
+      if (m.dark) run.W.fade(1, 0);
       run.talk = new Talk(s.lines, run, 'scene');
       run.stage(s.spec);
       run.ui.wide = true;
     },
     step(run, s, m, dt) {
       run.ui.wide = true;
+      if (m.dark) {
+        if ((m.dark = max(0.01, m.dark - dt)) > 0.01 || !(run.W.settled?.() ?? true)) return;
+        m.dark = 0;
+        run.W.fade(0, 0.6);
+      }
       if (run.talk.step(dt) && run.t > (s.spec.least ?? 0)) return ((run.talk = null), true);
     },
   },

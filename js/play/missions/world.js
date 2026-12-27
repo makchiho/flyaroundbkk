@@ -127,6 +127,8 @@ export const W = {
     if (goal?.point) point(goal, [goal.E, goal.N]);
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
       return false;
+    // and until it bears
+    if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
@@ -141,7 +143,8 @@ function point(s, p) {
   const [place, id] = s.point.split('/'),
     o = standing.get(place),
     q = o?.rows.points.find((q) => q.id === id);
-  if (!q) return;
+  // from afar it stands as a rough one, on coarser land: a height taken from that is metres out
+  if (!q || o.rough) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
   if (hypot(E - p[0], N - p[1]) < 700) {
     ((s.E = E), (s.N = N));
@@ -991,7 +994,7 @@ export function read(dt) {
     else if (play.mode !== 'foot');
     else if (
       solid.ready(x, z) &&
-      !(pin.of.point && pin.kind === 'roof' && pin.t < 20) &&
+      !(pin.of.point && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
     ) {
       const { E, N, yaw } = pin,

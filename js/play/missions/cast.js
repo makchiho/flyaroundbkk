@@ -321,6 +321,12 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
+    top: ['shirt', 'efe6d0'],
+    low: ['fisher trousers', '4a4a52'],
+    hair: ['cropped', 'eeeae2'],
+    tall: 1.56,
+  }),
   bandit: one('โจรป่า', 'The bandit', 'man', 44, {
     top: ['sequins', '2a2430'],
     low: ['trousers', '7a1f2a'],
