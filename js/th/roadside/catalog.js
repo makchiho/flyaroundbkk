@@ -235,6 +235,8 @@ export const KINDS = [
   K('soundWall', 700, 150, { wide: 2.2 }),
   K('kmPlate', 260, 40),
   K('deckJoint', 130, 0, { wide: 6 }),
+  K('laneArrow', 110, 0, { wide: 2 }),
+  K('hums', 90, 0, { wide: 4 }),
   K('tollRoof', 900, 180, { wide: 7 }),
   K('tollBooth', 500, 120, { wide: 1.5 }),
   K('tollArm', 420, 90, { wide: 4, keen: 2 }),
