@@ -585,7 +585,7 @@ play.mode_('aboard', {
     if (h !== said) {
       said = h;
       // the name of a stop. "At the roadside" alone, at every red light, is none
-      if (h && T.kind !== 'road' && t - (me.told ?? 0) > 5) play.tell('hint', { en: h.en, th: h.th }, 4);
+      if (h && T.kind !== 'road' && t - (me.told ?? 0) > 5) name(h);
       me.told = t;
     }
     if (play.input.use) offer()?.go();
@@ -808,7 +808,25 @@ function menu() {
 Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
-export const update = (dt) => dream(dt);
+// The name of the stop stays for three seconds after one has got off, and goes at once when one walks on. The page itself gives words more time
+// where pictures come slowly, and there it hung over the platform long after the train had left.
+let named = null; // { words, off: seconds since one stands outside, x, z }
+function name(h) {
+  named = { words: { en: h.en, th: h.th }, off: 0, on: 0 };
+  play.tell('hint', named.words, 4);
+}
+play.on('hint', (w) => named && w !== named.words && (named = null)); // somebody else speaks now
+function unname(dt) {
+  if (!named) return;
+  const { x, z } = play.me;
+  if (play.mode === 'aboard') {
+    if ((named.on += dt) > 6) (play.tell('hint', '', 0), (named = null));
+    return;
+  }
+  if (!named.off) ((named.x = x), (named.z = z));
+  if ((named.off += dt) > 3 || hypot(x - named.x, z - named.z) > 1.2) (play.tell('hint', '', 0), (named = null));
+}
+export const update = (dt) => (dream(dt), unname(dt));
 
 // ---- what gets in one's way ----
 play.movers.push((x, z, r, out) => {
