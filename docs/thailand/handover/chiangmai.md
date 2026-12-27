@@ -74,9 +74,11 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang in the whole game, on foot along the village road and over the forecourt to the wall; the main road further out only from above.
 - Seen in rain: all four temples and Tha Phae. Never: the small
   halls from inside; sound; a real phone or graphics card.
+- Road to Pai at 20 h and in rain: in the viewer on the real land only. The carriage at 20 h: in the game. Never: the carriage in rain, the lift of
+  Doi Suthep on its way down (its test passes).
 
 ## Known faults and weak spots, worst first
-1. Lampang: its white gate and lions are very even; the ponies stand still.
+1. Lampang: its white gate and lions are very even; the two carriages that wait have still ponies (the three under way have living ones).
 2. A way of the map runs under the wall of the fort of Ku Hueang on its outer side.
 3. Golden images look faceted close up; the underside of the cloister roof on Doi Suthep is nearly black (both from the kit).
 4. Tha Phae and the forts have room for more detail: 2.4k and 4.9k far where 25k are allowed.
@@ -93,6 +95,8 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - Lampang: the surveyed heights are level there, so `level` and the pads raise the hill (7.6 m, from coarse height data). The great hall is "probably of 1476", and the texts say so. Tha Phae: rebuilt 1985 and 1986 (sources differ by a year).
 
 ## Decisions and dead ends
+- Pai by night: no lamp without something it hangs on. `caneLantern` (js/th/lanna) stands round the warm pools and in the village, strings hang over the terrace. The land itself does not take the light of `P.lamp`, only what a place lays on it: that is why the yard of the village is paved with mud. Of two pads that overlap the later one wins: the lowest pool is last, or the platform beside it lifts the ground into the water.
+- The lamps of the old bridge hang on the upright in the middle of each span; carriages burn two lamps before and two small red ones behind.
 - Carriages of Lampang: `round.js` holds the line (middle of the streets from the map, driven on the left), the timetable (pure function of the clock, a lap of 305 s, two rests) and the team. Heights come from the street (`solid.street`), not from the land: beside the temple's hill they differ by metres. The traffic sees each carriage as a box (`sim.foreign`, pushed anew in every tick): it queues behind and pulls out when nobody comes. A carriage cannot wait, since it goes by the clock, so whoever hangs about in front of it is urged on (`v.pass`). The points of the streets are those of the simulation itself; drawn by hand they wandered half a metre and it brushed the oncoming cars. Over a whole lap of all three what is left are near passes at junctions. The view from outside is `cabin.outside`.
 - Dark halls by day: the fourth number of `P.flood(colour, strength, height, halls)` lets the lamps in a hall burn by day, only where the sky does not reach. Phra Singh has 3. At night nothing changes. (`js/th/kit/shade.js` `uHall`, `js/th/kit/place.js` `flood`; 0 for whoever does not ask.) Do not call the uniform `uDay`: that is the true sun.
 - `node tools/test/rides.mjs`: rides everything that has `P.rides`, both ways, in the whole page without a card. It fails if the page loses `P.rides`.

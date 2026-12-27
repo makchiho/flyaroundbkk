@@ -19,6 +19,30 @@ const REACH = 520, // metres from the water
     ['netDry', 'netHeap', 'iceBoxes', 'netDry'],
     ['boatUp', 'netHeap', 'netDry', 'crabTraps'],
   ];
+// where people lie in the sun and few still fish: E, N, radius, km
+const RESORTS = [
+  [-243.0, -647.1, 2.6], // Patong
+  [-243.2, -652.8, 2.2], // Karon
+  [-242.8, -655.5, 1.6], // Kata
+  [-244.5, -641.1, 1.3], // Kamala
+  [-244.3, -636.7, 3], // Surin, Bang Tao
+  [-249.7, -564.9, 4], // Khao Lak
+  [-184.8, -632.0, 2.2], // Ao Nang
+  [-183.4, -634.4, 1], // Railay
+  [-190.6, -664.4, 1], // Phi Phi
+  [-161.6, -677.7, 2.5], // Long Beach, Lanta
+  [-49.2, -465.8, 3], // Chaweng
+  [-50.5, -473.3, 2], // Lamai
+  [-48.3, -450.2, 1.2], // Haad Rin
+  [-61.2, -130.8, 3], // Hua Hin
+  [-59.2, -135.7, 1.5], // Khao Takiab
+  [-60.7, -105.0, 2], // Cha-am
+  [38.5, -89.3, 3.5], // Pattaya
+  [37.6, -94.8, 3], // Jomtien
+  [102.7, -129.5, 1], // Sai Kaew, Samet
+  [191.3, -179.9, 1.8], // White Sand, Chang
+];
+export const resort = (E, N) => RESORTS.some(([e, n, r]) => Math.hypot(E / 1000 - e, N / 1000 - n) < r);
 /** metres from (x, y) to the open sea, 1e9 where there is none near: enough of it, so that a river does not count */
 export function shore(sea) {
   if (!sea) return () => 1e9;
@@ -39,7 +63,11 @@ export function fishing(C, boxes) {
   const far = shore(C.sea),
     { ground: g } = C;
   if (!C.sea || !C.sea.a.some((v) => v)) return;
-  const share = C.houses > 2200 ? 0.12 : C.town ? 0.4 : 0.8,
+  // many big blocks by the sea: hotels, whatever the place is called
+  let big = 0;
+  for (let b = 0; b < boxes.length; b += 7) big += boxes[b + 6] !== 5 && boxes[b + 5] > 11;
+  const hotels = big > Math.max(6, C.houses * 0.05),
+    share = hotels ? 0.04 : C.houses > 2200 ? 0.12 : C.town ? 0.4 : 0.8,
     clear = (x, y, a, l, w) => {
       for (const u of [-l / 2, -l / 4, 0, l / 4, l / 2])
         for (const v of [-w / 2, 0, w / 2]) {
@@ -61,6 +89,7 @@ export function fishing(C, boxes) {
     trade = (x, y) => TRADES[Math.floor(dice(Math.floor((C.ME + x) / 70), Math.floor((C.MN + y) / 70), 97)() * 4)]; // neighbours do the same
   for (let b = 0; b < boxes.length; b += 7) {
     const [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7);
+    if (resort(C.ME + x, C.MN + y)) continue;
     if (kind !== 1 || L * W < 24 || L * W > 300) continue;
     const D = dice(C.ME + x, C.MN + y, 96),
       d = far(x, y);
@@ -98,7 +127,7 @@ export function fishing(C, boxes) {
       for (const side of [1, -1]) {
         const D = dice(C.ME + l.at(s)[0], C.MN + l.at(s)[1], 98 + side),
           [mx, my] = l.at(s);
-        if (!D.is(share * 0.45)) continue;
+        if (!D.is(share * 0.45) || resort(C.ME + mx, C.MN + my)) continue;
         const d = far(mx, my);
         if (d > REACH * 0.8) continue;
         const name = trade(mx, my)[Math.floor(D() * 4)];

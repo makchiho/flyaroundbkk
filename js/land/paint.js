@@ -7,7 +7,7 @@ import * as files from './sources.js';
 import * as H from './height.js';
 import { field } from './fields.js';
 import { soil } from '../th/pads.js';
-import { built, YARD, VERGE, TRACK, ROAD } from './built.js';
+import { built, NEAR, YARD, VERGE, TRACK, ROAD } from './built.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
 
@@ -140,7 +140,19 @@ function farmed(P, f) {
 const isField = (k) => k === 5 || k === 4;
 const isGrove = (k) => k === 12 || k === 14 || k === 15 || k === 16;
 
+// how much of the country's custom of sweeping there is: Isan and the north, not the south
+const swept = (E, N) => Math.max(smooth(110000, 190000, E - 0.15 * N), smooth(170000, 290000, N)) - 0.3;
+
 // layer 0, 1.22 m: kind, stage of the field or a number of its own, metres to its edge * 32, direction of its rows
+// reeds and tall grass at the foot of a river's bank, in stretches: people keep the rest open
+function reeds(E, N) {
+  const s = H.shoreAt(E, N);
+  if (s < -7 || s > 0 || noise(E / 27, N / 27, 87) < 0.02 + 0.05 * -s || soil(E, N)) return false;
+  const x = H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N),
+    y = H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4),
+    l = Math.hypot(x, y) || 1;
+  return H.waterKind(E + (x / l) * (10 - s), N + (y / l) * (10 - s)) > 1; // not by the sea
+}
 async function close({ step, r: [i0, j0, w, h] }) {
   const E0 = WEST + i0 * step,
     N0 = SOUTH + j0 * step;
@@ -157,8 +169,9 @@ async function close({ step, r: [i0, j0, w, h] }) {
         o = on ? on(E, N) : 0;
       let k = covered(E, N);
       if (o >= TRACK && k !== 9) k = o === TRACK ? 7 : o === ROAD ? PAVED : HOUSED;
-      else if (o === YARD && k !== 9) k = 6;
+      else if ((o === YARD && k !== 9) || (o === NEAR && (k === 1 || k === 2) && H.slope(E, N) < 0.3)) k = 6;
       else if (o === VERGE && (isField(k) || k === 1)) k = 3;
+      else if (!o && k !== 9 && k !== 10 && k !== 11 && reeds(E, N)) k = 10;
       c[q] = kinds[q >> 2] = k;
       if (isField(k) || isGrove(k)) {
         const f = field(E, N);
@@ -170,6 +183,9 @@ async function close({ step, r: [i0, j0, w, h] }) {
         c[q + 2] = 255;
       } else {
         c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
+        // a yard is swept every morning, most of all on the plateau and in the north: 1 bare earth, 0 rough grass
+        if (o && k === 6)
+          c[q + 3] = 255 * smooth(-0.45, 0.25, noise(E / 31, N / 31, 86) + 0.3 * swept(E, N) - (o === NEAR ? 0.4 : 0));
         c[q + 2] = soil(E, N) ? 128 : 255; // 128: a court somebody keeps, no winding footpaths across it
       }
     }

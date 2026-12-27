@@ -1,9 +1,10 @@
 // A halt on road 1095 between Mae Taeng and Pai, 1360 m up. The bend, the knoll and the drop behind it are the land of the game; what stands there is
 // made up of what such halts have, and no particular shop is meant. Beside it, east, a small village of the hills in the season of the maize.
-import { bench, pot } from '../kit/parts.js';
+import { bench, lampPost, lantern, pot } from '../kit/parts.js';
 import { stall, stilt } from '../kit/houses.js';
 import { roof } from '../kit/roof.js';
 import { dice } from '../kit/ruins.js';
+import { caneLantern, lanternStrings } from '../lanna/index.js';
 import { place } from './place.js';
 export { place };
 const { PI, sin, cos } = Math;
@@ -66,6 +67,8 @@ export function build(P) {
   });
   // ---- the village ----
   P.part('village ground', { near: 160, solid: false }, (g) => {
+    // the yard between the houses, trodden bare
+    P.paving(g, [[143, -33], [150, -40], [163, -42], [181, -41], [197, -38], [199, -29], [193, -23], [178, -20], [160, -22], [147, -26]], { mat: 'mud', colour: 0x8a6240, lift: 0.04 }); // prettier-ignore
     P.path(g, [[118, 1], [128, -8], [138, -20], [146, -30]], 3.2, { mat: 'mud', colour: 0x9a6c44, lift: 0.05, smooth: 4, step: 2 }); // prettier-ignore
   });
   HOUSES.forEach(([x, z, a, w, l], i) =>
@@ -107,7 +110,21 @@ export function build(P) {
     const d = dice(8);
     for (const [x, z] of [[157, -45], [193, -46]]) for (let i = 0; i < 26; i++) g.ink('teak', 0x7a6248 + ((d() * 4) | 0) * 0x050404, { age: 0.6 }).push().move(x + (i % 7) * 0.2 - 0.6, V + 0.1 + ((i / 7) | 0) * 0.17, z + d() * 0.1).turn(90).tube([[-0.5, 0, 0, 0.085], [0.5, 0, 0, 0.08]], 6).pop(); // prettier-ignore
   });
-  for (const [x, y, z, s] of [[-7, Y + 2.3, 36, 0.8], [0, Y + 2.4, 48, 0.5], [22, Y + 5, 49, 0.4], [12, Y + 2.4, 26, 0.5], [165, V + 2.6, -34, 0.45], [190, V + 2.6, -34, 0.4]]) P.lamp(x, y, z, s, 0xffc67e); // prettier-ignore
+  for (const [x, y, z, s] of [[-7, Y + 2.2, 36, 0.8], [22, Y + 5, 50, 0.4], [10, Y + 2.8, 27, 0.5]]) P.lamp(x, y, z, s, 0xffc67e); // prettier-ignore
+  P.part('post by the road', { near: 90 }, (g) => g.at(10, Y, 27, 0, 1, (g) => lampPost(g, 2.8, { colour: 0x3a3428 })));
+  P.copies('lantern under a roof', { near: 30, far: 160, solid: false }, (g) => lantern(g, 0.42, 0xf6e2b4), [[-7, Y + 2.5, 36], [22, Y + 5.35, 50], ...HUTS.map(([x, z]) => [x, Y + 2.3, z])]); // prettier-ignore
+  // strings of lanterns along the terrace, on four canes
+  const ends = [-10.2, 0, 10.2], strings = [48.7, 55.3].flatMap((z) => [0, 1].map((i) => [[ends[i], Y + 3.3, z], [ends[i + 1], Y + 3.3, z]])); // prettier-ignore
+  const cords = lanternStrings(P, 'lanterns of the terrace', strings, { every: 1.7, sag: 0.45, d: 0.3, colours: [0xf6e2b4, 0xf0c878, 0xf6e2b4, 0xe89a6a], far: 200 }); // prettier-ignore
+  P.part('canes of the terrace', { near: 90, solid: false }, (g) => {
+    cords(g);
+    for (const z of [48.7, 55.3]) for (const x of ends) g.ink('bamboo', 0x9a8448, { age: 0.4 }).tube([[x, Y + 0.3, z, 0.035], [x, Y + 3.36, z, 0.022]], 6); // prettier-ignore
+  });
+  for (const z of [48.7, 55.3]) for (const x of [-7.6, -2.6, 2.6, 7.6]) P.lamp(x, Y + 2.6, z, 0.28, 0xffc67e, { spark: false });
+  // and in the village, before the houses and by the racks
+  const canes = [[152, -38.5, 160], [165, -39.5, 180], [172, -26, 20], [183, -38.5, 190], [189, -25, 0], [198, -34, 240]]; // prettier-ignore
+  P.copies('lantern on a cane', { near: 30, far: 200, solid: false }, (g) => caneLantern(g, 2, 0.38), canes.map(([x, z, a]) => [x, V, z, a])); // prettier-ignore
+  for (const [x, z] of canes) P.lamp(x, V + 1.7, z, 0.5, 0xffbe78, { spark: false });
   for (const [x, z] of HUTS) P.lamp(x, Y + 2, z, 0.4, 0xffb866);
   // prettier-ignore
   for (const [kind, x, z, h, wide] of [

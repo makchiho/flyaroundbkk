@@ -2,11 +2,12 @@
 // what grows where. Nothing grows on a road or in a house, and round a house the earth is trodden.
 import { mapIndex, mapTile, has } from './mapfiles.js';
 import { WEST, SOUTH } from './height.js';
-export const YARD = 1,
-  VERGE = 2, // the first step beside a road
-  TRACK = 3,
-  ROAD = 4,
-  HOUSE = 5;
+export const NEAR = 1, // twenty steps from a house: whatever the map says, no jungle
+  YARD = 2,
+  VERGE = 3, // the first step beside a road
+  TRACK = 4,
+  ROAD = 5,
+  HOUSE = 6;
 const SIDE = 5000,
   N = 2048,
   Q = N / SIDE,
@@ -60,6 +61,7 @@ function draw(T) {
         t = l >= w ? a : a + Math.PI / 2,
         ux = Math.cos(t) * s,
         uy = Math.sin(t) * s;
+      line(o, x - ux, y - uy, x + ux, y + uy, wide / 2 + 17, NEAR);
       line(o, x - ux, y - uy, x + ux, y + uy, wide / 2 + 5, YARD);
       line(o, x - ux, y - uy, x + ux, y + uy, wide * 0.6 + 0.6, HOUSE);
     }
@@ -69,6 +71,7 @@ function draw(T) {
         for (let j = 0; j < n; j++) {
           const m = v + ((j + 1) % n),
             [ax, ay, bx, by] = [T.px[v + j], T.py[v + j], T.px[m], T.py[m]].map((c) => c / 20 + CELL / 2);
+          line(o, X + ax, Y + ay, X + bx, Y + by, 17, NEAR);
           line(o, X + ax, Y + ay, X + bx, Y + by, 5, YARD);
           line(o, X + ax, Y + ay, X + bx, Y + by, 1.5, HOUSE);
         }

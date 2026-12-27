@@ -144,3 +144,20 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - Copies of the tools in the workshop grow old: run `tools/dev/setup.sh houses` after a merge, or play.js puts one into the water.
 - Weak: one white office there was green on `main`; tubes under the market roof do not light the stalls; pale roof slabs still look clean near by.
 
+## The street behind a beach
+
+- `js/th/houses/strip.js`, called in js/worker.js before the roads are laid: where a street (classes 1 to 5) has sand and sea within some 660 m and at least three hotels of the map within 900 m IN THE SAME TILE, it adds rows of shops, guest houses and single houses to the table of the tile. Everything after it takes them for houses of the map. Nothing on roads, water, sand, other houses or slopes over 2.2 m. 50 to 135 ms for a tile of 5 km, almost nothing elsewhere.
+- Added (27 December): Khao Lak 216, Chaweng 280, Kata 104, Ao Nang 171, Hua Hin 136, Pattaya 247, Nan 0. Only Khao Lak was looked at.
+- `beside()` in rules.js: a house by the edge of a cell of 1,250 m sees the streets of the next cell. Before, it had no street and turned its back to it, all over the country. Over the edge of a tile (5 km) it still does.
+- Weak: guest houses look like rooms for workers (washing on the balconies, no sign, no pool); meadow up to the wall until `ground` and `roadside` have done theirs.
+
+## Guest houses, the budget and the edges of tiles
+
+![Chaweng, Kata, a pool in Khao Lak, the yards of Maeklong](../shots/houses-guests.jpg)
+
+- `S2.HOTEL` (5) is what `USE.RESORT` becomes below 13 m outside dense towns: rooms along open corridors like flats, but cleaner, without washing, and with what `guests()` in `halls.js` adds: a roof and desk with the name over it, pots, motorbikes for hire, a pool behind the longer ones where 7.5 m are free. Four invented names lie in cell 50 of the poster sheet, the boards for hire and rooms in cell 52. Style 5 of kind 2 is not a house: test `abs(st - 4.) < .5`, not `st > 3.5`.
+- `share.js`: full squares are given to the nearest first until all have 470,000 triangles; what one stands in stays full, and plain squares beyond 60 m pay for it (the painted houses stay there). Only the densest rows of Bangkok come to that. `near.js` and `housecost.mjs` use the same function.
+- `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
+- `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
+- Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
+- Weak: grass grows through the edge of a pool; only four names; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
