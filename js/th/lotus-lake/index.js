@@ -6,6 +6,7 @@ import { jetty, boat } from '../kit/town.js';
 import { bench, lampPost, flag } from '../kit/parts.js';
 import { polygon } from '../kit/outline.js';
 import { WAY, BOATS } from '../../shade/lotus.js';
+import { boards } from './boards.js';
 import { ROUND, hire } from './ride.js';
 import { clock } from '../../play/online/clock.js';
 export { place } from './place.js';
@@ -34,7 +35,12 @@ export function build(P) {
     for (let i = 0; i < 4; i++)
       if (dice(f, i) > 0.22) moored.push([x + s * (6 + i * 4.6), 0.02, z + 5.2, 180 + 6 * (dice(f, i, 1) - 0.5), 0.94 + 0.1 * dice(f, i, 2), [0xffffff, 0xe8f0ff, 0xfff0dc][(f + i) % 3]]); // prettier-ignore
   });
-  P.copies('boats', { near: 80, close: 14, far: 900 }, (g) => boards(boat(g, 8.4, { colour: 0xe0457a, ribbons: false }), 8.4), moored);
+  P.copies(
+    'boats',
+    { near: 80, close: 14, far: 900 },
+    (g) => boards(boat(g, 8.4, { colour: 0xe0457a, ribbons: false }), 8.4),
+    moored,
+  );
   // ---- flowers of solid form: along the boats' way, thinner further from it ----
   P.copies('lilies', { near: 32, close: 9, far: 150, solid: false }, raft, field());
   P.copies('egrets', { near: 45, close: 10, far: 260, solid: false }, egret, WAY.flatMap(([x, z], i) => (i % 2 ? [] : [[x + (i % 4 ? 9 : -9), 0.05, z + 5, i * 67, 1], [x + (i % 4 ? 12 : -13), 0.05, z - 3, i * 131, 0.9]]))); // prettier-ignore
@@ -73,7 +79,8 @@ export function build(P) {
     mover.o.updateMatrix();
     for (const q of mover.mesh || []) q.matrixWorld.copy(q.matrix.multiplyMatrices(P.node, mover.o.matrix));
   };
-  if (P.look && typeof window !== 'undefined') hire(P, round, own, under).catch((e) => console.error('boat for hire', e.stack || e));
+  if (P.look && typeof window !== 'undefined')
+    hire(P, round, own, under).catch((e) => console.error('boat for hire', e.stack || e));
   company(P, under, sail, own);
   life(P);
 }
@@ -167,16 +174,6 @@ function egret(g) {
 // the boat of an outing
 const HULLS = [0xe0457a, 0x2a7ab0, 0xf0b030, 0x3a9a5a, 0xc8402c];
 const trip = (g, colour) => boards(boat(g, 9, { colour }), 9).ink('teak', 0x7a5030, { q: 1 }).box(0, 0.28, -3.1, 1.05, 0.06, 0.36, { under: true }); // prettier-ignore
-// planks over the bilge, a hand above the water: else the lake would show inside the hull. The outline is that of boat() in the kit
-function boards(g, l) {
-  const half = (t) => l * 0.0725 * 0.9 * sin(PI * min(1, 0.06 + t * 0.94)) ** 0.55 * (t > 0.75 ? 1 - ((t - 0.75) / 0.25) ** 1.8 * 0.94 : 1); // prettier-ignore
-  g.ink('teak', 0x8a6844, { age: 0.5, q: 1 });
-  for (let i = 0; i < 10; i++) {
-    const a = 0.01 + i * 0.085, b = a + 0.085, p = half(a), q = half(b), y = 0.09; // prettier-ignore
-    g.quad([-p, y, (a - 0.5) * l], [-q, y, (b - 0.5) * l], [q, y, (b - 0.5) * l], [p, y, (a - 0.5) * l]);
-  }
-  return g;
-}
 // who sits in it: guests in life jackets on the thwarts, a boatman at the engine
 const THWARTS = [1.44, 0.36, -0.72, -1.8], STERN = -3.1; // prettier-ignore
 function company(P, under, sail, own) {
@@ -207,7 +204,8 @@ function company(P, under, sail, own) {
     }
     const [ox, oz, oa] = own.next ?? [own.x, own.z, own.a], s = sin(oa), c = cos(oa); // prettier-ignore
     BOATS.set([own.x, own.z, sin(own.a) * own.v, cos(own.a) * own.v], 20);
-    if (folk && hypot(ox - eye.x, oz - eye.z) < 240) folk.sit(P, ox + s * STERN, -0.06, oz + c * STERN, (oa * 180) / PI, 386, folk.seller(386));
+    if (folk && hypot(ox - eye.x, oz - eye.z) < 240)
+      folk.sit(P, ox + s * STERN, -0.06, oz + c * STERN, (oa * 180) / PI, 386, folk.seller(386));
   });
 }
 // ------------------------------------------------------------ on land ----

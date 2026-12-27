@@ -375,9 +375,9 @@ const vec3 TILE_INK[5] = vec3[5](${TILE_INK.map(glv).join(', ')});
 const int FIRMS[8] = int[8](${FIRMS.join(', ')});
 const vec3 SHEET_INK[6] = vec3[6](${SHEET_INK.map(glv).join(', ')});
 // sheets or tiles, and their colour: roofLook() in js/th/houses/rules.js
-bool roofLook(float k, float st, float s, out vec3 ink) {
+bool roofLook(float k, float st, float s, float W, out vec3 ink) {  // W: nobody tiles a roof wider than 13 m over shops
   float r = h11(s * 71.3 + .7), kd = h11(s * 33.7 + .3);
-  bool sheet = (k > 4.5 && k < 5.5) || k > 7.5 ? true : abs(k - 1.) < .5 ? r < SHEETS[int(min(st, 11.))] : k < .5 ? abs(st - 2.) > .5 && r < .7 : r < .5;
+  bool sheet = (k > 4.5 && k < 5.5) || k > 7.5 ? true : abs(k - 1.) < .5 ? r < SHEETS[int(min(st, 11.))] : k < .5 ? (abs(st - 2.) > .5 && r < .7) || W > 13. : r < .5;
   ink = sheet ? SHEET_INK[kd < .46 ? 0 : kd < .64 ? 1 : kd < .74 ? 2 : kd < .84 ? 3 : kd < .93 ? 4 : 5]
               : TILE_INK[abs(k - 1.) < .5 && abs(st - 4.) < .5 ? 2 : kd < .42 ? 0 : kd < .62 ? 1 : kd < .76 ? 2 : kd < .88 ? 3 : 4];
   return sheet;
@@ -388,7 +388,7 @@ vec3 soffit(vec2 q, float k, float st, float s, vec4 dim, float dist) {
   vec4 fa;
   vec3 fb, ink;
   roofForm(k, st, s, dim.x, dim.y, dim.z, fa, fb);
-  bool sheets = roofLook(k, st, s, ink);
+  bool sheets = roofLook(k, st, s, dim.y, ink);
   float e = min(dim.x * .5 + fa.z * (fa.y > .49 ? .6 : 1.) - abs(q.x), dim.y * .5 + fa.z - abs(q.y));
   float w = length(fwidth(q)) + 1e-4, raft = 1. - .45 * pulse((dim.x > dim.y ? q.x : q.y) / .6, 0., .12, w / .6);
   vec3 c = sheets ? mix(ink, vec3(.40, .38, .35), .5) * .55 : timber(h11(s * 5.1)) * .8;
@@ -417,7 +417,7 @@ vec3 gableEnd(vec3 N, float u, float v, float k, float st, float s, vec4 dim, ve
     a = mix(a, ground * .45, smoothstep(.55 + w.x, .55, top));  // the darker edge, and the gilded board along the slope
     a = mix(a, vec3(.60, .39, .11), smoothstep(.22 + w.x, .22, top));
   } else {
-    a = house ? mix(house_paint(hs), vec3(.72, .70, .65), .35) : k < .5 ? mix(house_paint(h11(s * 47. + 1.)), vec3(.47, .45, .42), .62) : mix(vec3(.78, .77, .74), house_paint(hs), .35);
+    a = house ? mix(house_paint(hs), vec3(.72, .70, .65), .35) : k < .5 ? mix(house_paint(h11(s * 47. + 1.)), vec3(.47, .45, .42), .55) : mix(vec3(.78, .77, .74), house_paint(hs), .35);
     a = weather(a, u, v, dim.z + dim.w, s, 0., .7);
   }
   if (k < 5.5 && dim.y > 4.) {  // slats let the hot air out
@@ -453,7 +453,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
   if (!front || H < 2.8) {
     // ---- blank party wall: render, brick showing through, drain pipes, the odd window, a faded painted advert ----
     // Behind a row (rear) every owner has a kitchen and a bathroom window on each floor and paint of his own. As in side(), js/th/houses/shops.js
-    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .42 : .62);
+    vec3 a = mix(house_paint(rear ? pr : h11(s * 47. + 1.)), vec3(.47, .45, .42), rear ? .22 : .55);
     float gone = .60 + .17 * abs(sin(s * 40.)), br = smoothstep(gone, gone + .07, ns(vec2(u * .035 + s * 5., v * .05)).b * .8 + ns(vec2(u * .21, v * .23)).g * .2);
     float row = floor(v / .085), jt = max(pulse(v / .085, 0., .16, w.y / .085), pulse(u / .23 + .5 * mod(row, 2.), 0., .07, w.x / .23));
     vec3 brick = mix(vec3(.38, .17, .10), vec3(.46, .25, .15), h21(vec2(floor(u / .23 + .5 * mod(row, 2.)), row)));
@@ -485,6 +485,11 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       o.pane = mirror_(inn, N, V, P, .07, 0.);
       a = mix(a, vec3(.42, .42, .40), fr);
       a *= 1. - .5 * span(cf.x, r.x, r.z, .1) * smoothstep(1.4, 0., r.y - cf.y) * step(cf.y, r.y) * ns(vec2(u * 1.3, v * .1)).r;
+    }
+    if (rear && v < H - .8 && ci.y > .5) {  // below a window up there hangs the machine of the air conditioner, or the washing
+      float hv = h21(ci * 1.3 + s * 71.), sq = (cf.x - .5) / .32;
+      a = mix(a, vec3(.62, .62, .59) * mix(1., .35, smoothstep(.17, .15, length(cf - vec2(1.05, .68)))), rect(cf, vec4(.7, .45, 1.45, .92), w) * step(hv, .34));
+      a = mix(a, house_paint(h21(vec2(floor(sq), ci.x) + s)) * 1.1, rect(cf, vec4(.5, .42, bw * .62, .98), w) * step(.7, hv) * pulse(sq, .06, .86, w.x / .32) * step(.25, h11(floor(sq) * 3.3 + ci.y + s)));
     }
     for (int q = 0; q < 2; q++) {
       float px = (h11(s * 71. + float(q) * 3.7) - .5) * wl * .9, pw = q == 0 ? .055 : .035, x = (u - px) / pw;
@@ -953,7 +958,7 @@ vec3 blockWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float 
   vec2 d = dT.xy / max(dT.z, .09) * fine, p = vec2(X, Y);
   vec3 S = vec3(dot(uSun, T), uSun.y, dot(uSun, N));
   vec2 sd = S.z > .02 ? S.xy / S.z : vec2(0., 40.);
-  vec3 paint = school ? mix(vec3(.80, .77, .68), house_paint(hs), .3) : flats ? mix(house_paint(hs), vec3(.74, .73, .69), .5) : mix(vec3(.78, .77, .74), house_paint(hs), .25);
+  vec3 paint = school ? mix(vec3(.80, .77, .68), house_paint(hs), .3) : flats ? mix(house_paint(hs), vec3(.74, .73, .69), .5) : mix(vec3(.78, .77, .74), house_paint(hs), .5);
   vec3 trim = school ? (hs < .4 ? vec3(.12, .26, .46) : hs < .7 ? vec3(.44, .20, .10) : vec3(.12, .36, .22)) : vec3(.46, .47, .47);
   vec3 a = weather(paint, u, v, H, s, smoothstep(fh * .75, fh, Y), .7);
   vec3 b = a;
@@ -1026,7 +1031,7 @@ void lowRoof(vec3 P, vec2 q, float k, float s, vec4 dim, float face, bool pitche
     vec4 fa;
     vec3 fb, ink;
     roofForm(k, vT.x, s, dim.x, dim.y, dim.z, fa, fb);
-    bool sheets = roofLook(k, vT.x, s, ink);
+    bool sheets = roofLook(k, vT.x, s, dim.y, ink);
     float ov = fa.z, L2 = dim.x * .5, W2 = dim.y * .5;
     vec2 dn = N.xz / max(length(N.xz), 1e-3), w = hip ? wq.yx : wq;
     vec3 ac = vec3(-dn.y, 0., dn.x);
@@ -1041,7 +1046,7 @@ void lowRoof(vec3 P, vec2 q, float k, float s, vec4 dim, float face, bool pitche
       c = mix(c, m * (.60 + 1.15 * lum), .52);
       float id = floor(a / .76), lp = e / 2.5 + .35 * h11(id * .37 + s * 3.), row = floor(lp), t = h21(vec2(id + 41., row) + s * 57.);
       float ws = max(w.x / .76, w.y / 2.5), sheet = 1. - smoothstep(.35, 1.1, ws);
-      c *= mix(1., .80 + .36 * t, sheet);
+      c *= mix(1., .74 + .46 * t, sheet);
       c = mix(c, vec3(.60, .61, .61), step(.965, t) * sheet * .8);                                 // a new one
       c = mix(c, vec3(.44, .52, .47), step(t, .022) * sheet * .7);                                 // clear plastic, for light
       float lap = fract(lp) * 2.5, run = ns(vec2(a * .33 + s, e * .045)).g,
@@ -1131,7 +1136,7 @@ vec3 canopyWall(vec3 P, vec3 N, vec3 T, vec3 dT, float u, float v, float wl, flo
   w = max(w, vec2(1e-3));
   float n = end ? 1. : max(1., floor(wl / 5. + .5)), bw = wl / n, X = fract((u / wl + .5) * n) * bw, post = 0.;
   vec3 ink;
-  roofLook(8., 0., s, ink);
+  roofLook(8., 0., s, 0., ink);
   o.alb = ink * .85;
   if (v < H - .3) {
     o.pane = below(vec2(X, max(v, 0.)), dT.xy / max(dT.z, .09), bw, H - .3, dp, w, s, post);
@@ -1156,7 +1161,8 @@ vec3 shedWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     float post;
     o.pane = below(vec2(X, v), dT.xy / max(dT.z, .09), bw, H - .7, 13., w, s, post) * (low_ > 0. ? .8 : 1.15)
       + vec3(.8, .95, 1.) * uNight * .05 * step(low_, 0.) * step(h11(s * 13.), uLitP * .5) * step(.55, h11(i * 3.7 + s * 41.)) * smoothstep(0., H, v);  // a tube here and there where a market is still open; barns are dark
-    o.alb = vec3(.40, .40, .38);
+    float pc = h11(s * 29.) * 3.99;  // POST in js/th/houses/halls.js
+    o.alb = pc < 1. ? vec3(.46, .45, .42) : pc < 2. ? vec3(.20, .32, .42) : pc < 3. ? vec3(.50, .48, .42) : vec3(.18, .32, .24);
     o.gl = 1. - post;
     return finish(o, P, N);
   }

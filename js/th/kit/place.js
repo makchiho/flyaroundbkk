@@ -71,7 +71,7 @@ export class Place {
     this.rows = { lamps: [], trees: [], people: [], files: [], sounds: [], points: [] };
     this.extra = []; // solids by hand
     this.meshes = new Set();
-    this.look = materials();
+    this.look = materials(this.spec.id);
     this.letters = new Lettering();
     this.live = 0; // calls with functions that build() has made here
     this.passed = false; // has it given all of them?
