@@ -415,6 +415,8 @@ export function build(P) {
     }
     P.seat(rows);
   }
+  // the radio of a bar (js/sound/beach.js), one to every fifty metres of the street
+  H.filter((h) => h.kind === 'bar').sort((a, b) => a.s - b.s).reduce((s, h) => (h.s - s < 50 ? s : (P.sound('beach bar', h.x, y(h.x, h.z), h.z, { r: 75 }), h.s)), -99); // prettier-ignore
   P.sound('water', beach(0, 0), -2.5, 0, { r: 70, gain: 0.7 });
   P.sound('water', beach(100, 0), -2.5, 100, { r: 70, gain: 0.7 });
   const spot = (id, name, local, [x, z], r, kind, about) => P.point({ id, name, local, x, z, r, kind, about });
