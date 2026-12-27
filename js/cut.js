@@ -9,10 +9,12 @@
 import * as THREE from 'three';
 import { GX, GY, S, cells, mat, renderer } from './engine.js';
 import { land, uniforms, LAND_GLSL } from './land/index.js';
+import { gives, forgets } from './land/quadtree.js';
 import { old } from './border.js';
 import { O } from './land/frame.js';
 import { BRIDGE, TUNNEL } from './roadbed.js';
 import { hooks } from './hooks.js';
+import { dig } from './trees.js';
 import { BOX_VS, POLY_VS } from './shade/box.js';
 import { cut } from './shade/cut.js';
 export const SHOULDER = 1.2, // metres beside the asphalt that are as high as the road
@@ -121,6 +123,10 @@ function sort(cell) {
     for (let i = 0; i < Q.length; i += 7)
       if (into(Q, i, E, M)) put(Q[i] - E, Q[i + 1] - M, Q[i + 2], Q[i + 3] - E, Q[i + 4] - M, Q[i + 5], Q[i + 6], 0);
   P = P.slice(0, n * 7);
+  for (let i = 0; i < P.length; i += 7) {
+    const R = P[i + 6] + WIDEST;
+    gives(E + Math.min(P[i], P[i + 3]) - R, M + Math.min(P[i + 1], P[i + 4]) - R, E + Math.max(P[i], P[i + 3]) + R, M + Math.max(P[i + 1], P[i + 4]) + R, Math.min(P[i + 2], P[i + 5]), Math.max(P[i + 2], P[i + 5])); // prettier-ignore
+  }
   // which pieces reach into a square: counted first, then written one square after the other
   const from = new Uint32Array(N * N + 1),
     square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)),
@@ -193,6 +199,13 @@ export function lieLand(x, z) {
       cells.get(Math.floor((x - GX) / S) + '_' + Math.floor((-z - GY) / S))?.wild === false ? 0 : Math.max(0, Math.min(1, best));
   return y - 0.07 * w * w;
 }
+
+// how far a tree goes down or up with the ground; NaN: it stood where the way itself runs now (as in js/shade/tree.js)
+dig.at = (x, z) => {
+  best = 0;
+  const d = cutLand(x, z) - land.at(x, z);
+  return best > 0.9 && d < -1.5 ? NaN : d;
+};
 
 // ---- the map, drawn from straight above ----
 // Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.
@@ -332,6 +345,11 @@ hooks.under.push((eye) => {
   // the fine heights of the land have arrived: what was drawn over the rough ones is a little wrong
   const quiet = !land.busy?.();
   if (quiet && !landed) version++;
+  // after a long journey: begin again with what is here
+  if (forgets(40000)) {
+    for (const c of [...cells.values(), ...bare.values()]) beds.delete(c);
+    version++;
+  }
   landed = quiet;
   for (const [l, s] of SHEETS.entries()) {
     const now = performance.now(),

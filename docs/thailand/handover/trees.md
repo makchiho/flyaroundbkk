@@ -3,32 +3,47 @@
 ## How it hangs together
 | file | does |
 | --- | --- |
-| `js/species.js` | the 30 kinds (32 at most): height, width, colours; `pack()`; which kind stands where in a town |
+| `js/species.js` | all 32 kinds (no slot is free): height, width, colours; `GIRTH` and `FOOT`, how thick the solid trunk and its foot are; `SEASON`, what flowers in which month; `pack()`; which kind stands where in a town |
 | `js/tree/skeleton.js` | growth: the wood grows toward points strewn through the crown, thickness from what each limb carries |
 | `js/tree/broadleaf.js`, `kinds.js` | a branching tree from a short description: trunk, swollen foot, limbs, hanging roots, stilts, leaf cards |
-| `js/tree/special.js`, `model.js` | what does not branch like that: palms, banana, bamboo, mast tree, frangipani, shrub, casuarina, pine |
+| `js/tree/special.js`, `model.js` | what does not branch like that: palms, banana, bamboo, mast tree, frangipani, shrub, casuarina, pine, screw pine |
 | `js/tree/mesh.js` | tubes and cards into triangles, three weights (arm's length, near, middle), light inside the crown |
 | `js/grow.js` | the worker that does all of it, one kind at a time when first asked for (`need()`) |
 | `js/trees.js` | who shows which weight; the pictures of every kind for further out |
 | `js/shade/tree.js` | all shaders; `js/shade/land-forest.js` derives the far crowns from `TREE_VS` by replacing strings: change both together |
 | `js/land/woods.js` | what grows where in the country. The shares are repeated in `land-forest.js`: change both |
+| `js/land/noise.js` | `fallow()`: the patches of thicket and young wood on grass and scrub, the same sums in JS and GLSL |
+| `js/shade/land-plants.js` | what grows knee high; `formOf()` belongs to trees, the rest to ground |
 | `tools/leaves.py`, `tools/bark.py` | draw `js/tree/leaves.webp` and `bark.webp`; nothing in them is a photograph |
 
 A lighter weight takes over twig by twig: the next is wholly there before the last one goes. No dots.
 
-`js/play/cells.js` has the radius of every trunk (`TRUNK`, by kind): a new kind needs a number there.
+The page starts with `leaves-half.webp`; the big sheet comes some seconds after the first picture (`sharpen()` in `js/trees.js`), never on phones. `leaves.py` has to write both (`half()`).
+
+Solid: a trunk is a post (`GIRTH`), one with a wide foot has a second, low one (`FOOT`, measured by `tools/dev/trees/feet.mjs`). Trees put up with `plant()` are solid too. Trees and palms of the hand-made blocks (`k.tree`, `k.palm` in `js/hero`) go through `plant()`; `k.shrub` is still the old small model.
+
+Who builds something where trees would stand uses `hooks.room` (`js/hooks.js`): the wood keeps out.
 
 ## Looking and measuring
 - `node tools/dev/trees/stage.cjs &`, then `tools/dev/trees/see.sh NAME "{set:[[x,z,height,'rain',yaw]],from:[-22,20],pit:18,h:16}"`: trees set by hand on a field, about 25 s a picture. Restart it after changes outside `js/shade/`.
 - `node tools/dev/ground/glsl.mjs`: do the shaders compile, 2 s.
-- `node tools/dev/trees/windows.mjs DIR && SHADERS=DIR tools/windows-shaders/run.sh`: the same with the compiler of Windows. It needs a display that asks for no key (`Xvfb :97 -ac`, `DISPLAY=:97`): under `xvfb-run` it stops without a word. Read the lines it prints, not only the exit code of a pipe. Slowest at the last count: 0.9 s, limit 3 s.
+- `node tools/dev/trees/windows.mjs DIR && SHADERS=DIR tools/windows-shaders/run.sh`: the same with the compiler of Windows. It needs a display that asks for no key (`Xvfb :97 -ac`, `DISPLAY=:97`): under `xvfb-run` it stops without a word. Read the lines it prints, not only the exit code of a pipe. Slowest at the last count: 1.3 s, limit 3 s.
+- `node tools/test/seat.mjs [lon,lat]`: does every trunk stand where its solid post is, at ten places. It does not look at the feet.
+- `th/` here is a sample: where `th/land/index.json` lacks a square, `H.kind()` is 0 everywhere and the ground is a stand-in. Look there first when a place seems wrong.
+- A picture taken while something heavy runs beside it, or as the first of a row, may lack whole groups of trees that have not come yet. Do not conclude from one picture that a tree is gone.
+
+## Numbers
+Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k and 18 k (the far woods draw nothing there); Khao Lak, driving, 0.63 M. Handing the trees of the hand-made blocks over raised one view of Rama I from 3.34 M to 3.45 M in the whole frame, all passes.
 
 ## Open
-- Triangles, driving 100 km/h beside Lumphini, average a frame: trees in the main picture 104 k (87 k before, +19 %; the brief allows +15 %). `tools/test/tris.mjs --all` names the weights: `tree arm`, `tree near`, `tree mid`. Only one tree at a time stands at arm's length.
-- What grows low (knee high) is one plant everywhere: to be shared out with the ground: villages, town plots, hill forest, beach edge.
-- Slopes in the near shader are taken from `vC`, the way from the eye, because `vP` is too coarse far from the middle of the scene; not yet looked at 40 km out.
-- Rain in the forest: far trunks go pale while crowns stay nearly black.
-- Forest from the air: crowns too alike in size and colour, and the farthest are flattened (`wd` in `land-forest.js`).
-- Every kind has been looked at alone by day except jungle2. The foot of the fig is too plain a cone. On phones the model at arm's length is grown lighter (`lighten` in `js/tree/mesh.js`): 10 to 16 thousand triangles, the banyan 21; not seen on a phone. Computers on the light level have no such model at all.
-- The Windows compile time was measured before the last colour lines in `js/shade/tree.js`.
-- Not done: phones, night, wind looked at in motion, rubber rows from inside, credits on the page, postcards, Rama I Road beside the live city.
+- Time on a real graphics card is unknown: overdraw of the leaves, and how long the strips of the big leaf sheet take.
+- The foot is one round post: between two plank roots one is stopped early, the longest root tips are not solid.
+- The floor of the woods is thin from some 30 m on; which plants stand at a spot can change with the place one came from.
+- No maize in rows on upland grass. Village yards: `formOf()` has a form for kind 6.
+- Fig bark redrawn, not looked at in rain. Far trunks still go pale in rain: the flat veil in `js/shade/rain.js`, told to its builder.
+- On phones the model at arm's length is grown lighter (`lighten` in `js/tree/mesh.js`); not seen on a phone.
+- Not done: night outside Lumphini, wind looked at in motion, rubber rows from inside.
+- Bangkok does not read the streets of the next 5 km tile. The trees that stood on them are listed once in `js/tree/lanes.js`; `node tools/dev/trees/lanes.mjs` makes the list and has to run again after new `data/` (empty the list first).
+- The pine (`kesiya()`) is one lopsided shape. On high flat tops (`mesa` in `js/land/woods.js` and in `js/shade/land-forest.js`, change both) it stands alone over grass.
+- After a long jump the near wood can be late: the first squares meet ground that is still coarse and are asked for again (`take()` in `js/land/forest.js`).
+- The foot of a trunk: `rootSwell()`, `surfaceRoots()` and `litter()` in `js/tree/broadleaf.js`. After a change there run `tools/dev/trees/feet.mjs` for `FOOT`; its numbers for mangrove, banyan and screw pine are too large and set by hand.

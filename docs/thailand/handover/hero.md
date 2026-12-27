@@ -142,11 +142,43 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 - `S.holy`: on the ground of a temple no hand on the hip and no stretching, also without a camera.
 - Lips stay closed in every smile; the jaw opens for talking and for a laugh (`smile` above .88). Teeth are drawn with the eyes, marked by uv 9.
 - The fifth lamp of `lamplight` leans towards whoever looks, so that a face in the dark has form: a liberty, not where the lamp stands.
-- Open: a small dark hole in long hair at the parting while cheering; skin showing as spikes through the hairline of passers-by.
+- Open: skin showing as spikes through the hairline of passers-by.
 - With a monk (`who.role === 'monk'`, manners.js): nearer than 1.45 m the player steps back first (`input.back` in walk.js), then the deep wai
   (`respect`), hands folded (`fold`), a small smile, no gestures of speech, and the wai again on parting. Nothing is ever handed to him.
   Monks for a picture: Phra Singh, arrive at 6:24; they stay when the clock is turned on.
 - Speech: jaw and lips in `talk()` of manners.js, counted from the beginning of the sentence; shut only between words.
-- Open: shoes stay on in the hall of a temple; the lower belt of the life jacket sinks into it; a dot of hair at the temple under a fringe.
+- Open: a dot of hair at the temple under a fringe.
 - Hairline of passers-by (mane.js): the cap stays `clear` above the coarse skin near its edge, and only what stands off further than the hair is thick
   counts as hanging. Faces of passers-by without the country: `PAGE=js/th/folk/test.html` with `s.sh`, then `S.cast([...])`.
+- Shoes: `threshold()` in index.js takes them off under the roof of a temple hall (raised floor, roof on three sides) and leaves the pair there
+  (left.js, cut out of the worn body by `pairOf`); they are on again after a second outside. `outfit` stays what was chosen, `wears` is what is on.
+  Others' slippers beside the middle door: js/th/kit/slippers.js. Passers-by who wake up in a hall, and all who give alms, are barefoot (fit.js);
+  whoever walks in from outside keeps their shoes. `docs/thailand/shots/hero-shoes.jpg`.
+- Open, for the kit: on courts laid by `P.paving` in a part with `solid: false` feet stand on the land, 6 to 7 cm below the slabs one sees.
+- For hair `turnA` is the way of the strands, not a fold: the vertex shaders (shade.js, js/th/folk/close.js) leave it out of the normal. With the arms up
+  it had turned the normals round, a black hole at the parting.
+- The life jacket is shaped over the shirt that is worn (`stands` in gear.js); what of the shirt lies well under it is left out of the body.
+
+## Figures from elsewhere (new, no figure hung on it yet)
+
+The people are to be stylized figures made as files by `heads`; faces, hair and skin of the present body are not worked on any more.
+
+- `js/play/hero/bones.js`: `new Skeleton(bones, tall)` finds the bones by name (Biped, Mixamo, humanoid, and Hips/Spine02/Spine01/Spine), makes a
+  resting body with the figure's own lengths (`.rest`, for `Mover` and `Frame`), turns recordings into poses (`.clip(pictures, rate, speed)`) and puts
+  a finished pose on to their bones (`.take(frame)` -> `.m`, three rows of four per bone, which `Figure` can carry: at most 117 bones).
+- `js/play/hero/recorded.js`: on foot with recordings, used when `mover.clips = { idle, pace: new Pace([walk, run]) }` is set. All else (gestures,
+  looking round, seats, swimming, climbing) runs as before and lands on their bones.
+- `tools/test/bones.mjs` (`--say` prints the numbers) walks stick figures. Seen by nobody yet: no picture exists.
+- Next: the reader of `heads` -> `Skeleton`, a plain material, `PEOPLE` for the menu (js/play/hud/who.js), `whole()` and `pack()` must carry its `id`.
+- Wheel, handlebar and a ledge are in that test too. Stairs with recordings are tried with numbers only.
+- The monks of `blessing` (js/th/folk/scenes.js) kneel, with a robe cut to the knee (`kneels` in fit.js); docs/thailand/shots/hero-monk.jpg.
+- `tools/dev/hero/climb.mjs` draws the way up on to a ledge without a browser.
+
+## Whole figures out of files
+- `hero.look({ figure: 'man' })`, `'woman'` or `'office'`: person and clothes are one, read from js/th/humans/files/ by `figures.js`, lit by `shade-whole.js`. Every other movement of the player works on them unchanged. `PEOPLE` in `figures.js` puts them into the menu, where they take the place of the two bodies made here; take that word out of the exports of `index.js` and those are back.
+- `node tools/test/figures.mjs --say`: recordings against the file's own way of reading them, slip and depth of the soles from 0 to 6 m/s.
+- On the stage: `await shot({ wear: { figure: 'man' }, v: 1.4, t: 2 })`. In a street: docs/thailand/shots/hero-man-street.jpg.
+- `pack()` carries the figure: bit 4 of the first byte, its number in the second. FIGURES only grows at the end.
+- Their pictures for the menu are cut from the stage: js/play/hero/people/.
+- Missing: fingers of the businessman (his hands lie flat on what they hold), a helmet, bare feet in temples (shoes are painted on), glances and blinking (no bones for eyes), a real sprint (the run is a jog played faster).
+- The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.

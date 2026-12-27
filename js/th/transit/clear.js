@@ -1,6 +1,7 @@
 // Where the map has to make room for tracks, stations and airfields. For the workers that build the country as well as for the page:
 //
 //   await need(E0, N0, E1, N1)      brings what is known about that part of the country (country metres), once
+//   laid(E, N)                      does a track of ours run there, be it in a tunnel?
 //   free(E, N, what)                may a 'house', a 'tree' or a 'road' of the map stay there? true where need() has not been
 //
 // Kept as small pictures of the ground, 4 m to a point, only where there is something; an answer costs two look-ups.
@@ -11,7 +12,8 @@ const SIDE = 256, // metres of a square
   TRACK = 1,
   VERGE = 2, // beside the track, where a tree would hang into it
   HOUSE = 4, // stations and the strip along a runway
-  PAVED = 8; // platforms, runways, taxiways and aprons: no road of the map either
+  PAVED = 8, // platforms, runways, taxiways and aprons: no road of the map either
+  BORE = 16; // a track in a tunnel: anything may stand above it
 const squares = new Map(),
   key = (i, j) => (i + 8192) * 16384 + (j + 8192),
   files = new URL('./data/', import.meta.url),
@@ -66,8 +68,14 @@ async function line(l, E, M, r) {
       if (done.has(id)) continue;
       done.add(id);
       for (let s = k * PART; s < Math.min(c.len, (k + 1) * PART); s += 2.5) {
-        if (l.not.some(([a, b]) => s > a && s < b)) continue;
+        const not = l.not.find(([a, b]) => s > a && s < b);
+        // (what else is left out is the hall at Hua Lamphong, a market on the tracks, and the way shared with another line)
+        if (not && (not[0] < 300 || not[1] - not[0] > 3000)) continue;
         c.at(s, p);
+        if (not) {
+          for (const w of [-5, -2.5, 0, 2.5, 5]) mark(p[0] - p[3] * w, p[1] + p[2] * w, BORE);
+          continue;
+        }
         const d = apart(l, s);
         for (let t = 0; t <= d + 6; t += 2.5)
           for (const w of t ? [t, -t] : [0]) mark(p[0] - p[3] * w, p[1] + p[2] * w, t <= d + 3 ? TRACK | VERGE : VERGE);
@@ -112,12 +120,13 @@ export async function need(E0, N0, E1, N1) {
   );
 }
 const STOPS = { house: TRACK | VERGE | HOUSE, tree: TRACK | VERGE | HOUSE, road: PAVED, wall: TRACK };
-export function free(E, M, what) {
+const at = (E, M) => {
   const i = Math.floor(E / SIDE),
-    j = Math.floor(M / SIDE),
-    q = squares.get(key(i, j));
-  return !q || !(q[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] & STOPS[what]);
-}
+    j = Math.floor(M / SIDE);
+  return squares.get(key(i, j))?.[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] ?? 0;
+};
+export const laid = (E, M) => !!(at(E, M) & (TRACK | BORE));
+export const free = (E, M, what) => !(at(E, M) & STOPS[what]);
 // a house l by w metres, its long side in direction a (radians, east to north): does it stand clear of the tracks with all its corners?
 const RIM = [-1, -0.33, 0.33, 1].flatMap((u) => [-1, 0, 1].map((v) => [u, v]));
 export function room(E, M, l, w, a, mid = 'house') {

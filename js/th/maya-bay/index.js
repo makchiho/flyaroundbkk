@@ -51,9 +51,9 @@ export function* build(P) {
     fine: [[-128, 240, 24]],
   }); // prettier-ignore
   const [samah] = yield* rocks(P, 'ko sa ma', [{ plan: [[57, 564], [28, 588], [17, 631], [33, 649], [107, 664], [119, 649], [140, 651], [158, 611], [138, 569], [89, 546], [68, 546]], h: 58, seed: 61, lean: 0.05, notch: 3.4, trees: 8, tall: [5, 9], peaks: [[90, 605, 58, 70]] }], { near: 420, close: 40, cells: [12, 3, 1.8] }); // prettier-ignore
-  const beach = sand(P, 'sand', BEACH, { y: 1.76, soft: 34, colour: 0xf4ecda, cell: 3 });
+  const beach = sand(P, 'sand', BEACH, { y: 1.76, soft: 34, colour: 0xf4ecda, cell: 3, land: true });
   const land = (x, z) => Math.max(beach(x, z), east.f(x, 0, z), west.f(x, 0, z));
-  foam(P, 'surf', land, [-220, -140, 110, 270], { cell: 3, wide: 1.4 });
+  foam(P, 'surf', land, [-220, -140, 110, 270], { cell: 3, wide: 1.4, sand: beach });
   // the low shore at the back, broken rock
   const shore = yield* rocks(P, 'shore', [[24, 484, 3.4], [44, 480, 3], [66, 473, 2.6], [92, 466, 3.2], [118, 459, 2.8], [146, 450, 3.4], [168, 438, 3], [-6, 484, 4]].map(([x, z, h], i) => ({ plan: Array.from({ length: 9 }, (_, k) => [x + (9 + 5 * Math.sin(i * 3 + k * 2)) * Math.cos(k * 0.698) * 1.3, z + (5 + 2 * Math.cos(i * 5 + k * 3)) * Math.sin(k * 0.698)]), h, seed: 70 + i, notch: 0.8, rough: 0.8, trees: 5, tall: [3, 6] })), { near: 160, close: 26, cells: [3, 1, 0.5] }); // prettier-ignore
   foam(P, 'surf behind', (x, z) => Math.max(samah.f(x, 0, z), west.f(x, 0, z), east.f(x, 0, z), ...shore.map((F) => F.f(x, 0, z))), [-60, 420, 280, 680], { cell: 3, wide: 1.2 }); // prettier-ignore
@@ -144,9 +144,7 @@ export function* build(P) {
     { y: beach, h: [7, 13], seed: 6 },
   );
   // ---- life ----
-  P.crowd(-66, 242, 6, 3);
-  P.crowd(-10, 212, 16, 14);
-  P.crowd(40, 172, 10, 9);
+  // (those on the sand: `guests` in place.js)
   P.crowd(38, 512, 8, 5, { y: 0.62 });
   P.crowd(-1, 408, 6, 4, { y: 3.4 });
   P.walk(WALK, { width: 1.4, perMetre: 0.13 });

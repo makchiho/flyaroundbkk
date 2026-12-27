@@ -13,7 +13,7 @@ const stub = (names) =>
     names.map((n) => `export const ${n} = (...a) => ((globalThis.calls.${n} ??= []).push(a), undefined);`).join('\n'),
   );
 const engine = `import * as THREE from 'three';
-export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = {}, G = {};
+export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = {}, G = {}, hour = 19; // evening, when markets are open
 export const mat = (vs, fs, u, o) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, ...o });
 export const frugal = (q) => q, shadowsDirty = () => {}, dateHere = () => {}, sunbeam = () => {}, mirrorAt = (id, p) => ((globalThis.calls.mirrorAt ??= []).push([id, p]));`;
 registerHooks({
@@ -23,7 +23,7 @@ registerHooks({
     if (own && n.endsWith('/engine.js')) return { url: 'data:text/javascript,' + encodeURIComponent(engine), shortCircuit: true };
     if (own && n.endsWith('/trees.js')) return { url: stub(['plant', 'uproot', 'growing', 'updateTrees']), shortCircuit: true };
     if (own && n.endsWith('/people.js'))
-      return { url: stub(['seat', 'crowd', 'walkway', 'remove', 'lead', 'outfitOf', 'strideOf']), shortCircuit: true };
+      return { url: stub(['seat', 'crowd', 'walkway', 'remove', 'file', 'lead', 'outfitOf', 'strideOf']), shortCircuit: true };
     if (own && n.endsWith('/lights.js')) return { url: stub(['addLamps', 'dropLamps', 'updateLights']), shortCircuit: true };
     if (own && n.endsWith('/solid.js')) return { url: stub(['add', 'remove']), shortCircuit: true };
     if (own && n.endsWith('/land/index.js'))
@@ -119,8 +119,13 @@ async function look(name) {
           await new Promise((r) => setTimeout(r));
         }
       }
-  const boxes = P.parts.filter((p) => p.box && p.box.every(Number.isFinite) && p.near < 5000).map((p) => p.box),
-    X0 = min(...boxes.map((b) => b[0])), X1 = max(...boxes.map((b) => b[3])), Z0 = min(...boxes.map((b) => b[2])), Z1 = max(...boxes.map((b) => b[5])), // prettier-ignore
+  const boxes = P.parts.filter((p) => p.box && p.box.every(Number.isFinite) && p.near < 5000).map((p) => p.box);
+  // a place may be made of copies alone: a market of stalls
+  if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.a) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
+  const X0 = min(...boxes.map((b) => b[0])),
+    X1 = max(...boxes.map((b) => b[3])),
+    Z0 = min(...boxes.map((b) => b[2])),
+    Z1 = max(...boxes.map((b) => b[5])), // prettier-ignore
     step = max(5, sqrt(((X1 - X0) * (Z1 - Z0)) / 4000)),
     mean = P.tally.far / max(1, P.parts.length);
   const count = (x, y, z, who) => {

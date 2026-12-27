@@ -7,15 +7,18 @@ import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
+import { leave } from './left.js';
 import { Manners } from './manners.js';
 import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
 import { BONE, rest, MAN } from './rig.js';
+import { PEOPLE, figure } from './figures.js';
+import { painting } from './draw.js';
 import { CHOICES, OUTFITS, cut, pack, paint, random, shape, unpack, whole } from './wardrobe.js';
 
-export { ACTS, CHOICES, OUTFITS, pack, random, unpack };
+export { ACTS, CHOICES, OUTFITS, PEOPLE, pack, random, unpack };
 export { packPose, unpackPose } from './wire.js';
 const PI = Math.PI,
   ears = new Map(),
@@ -49,6 +52,12 @@ function next() {
 }
 /** a promise of a body in these clothes */
 function made(outfit, detail, first = false) {
+  const { figure: name } = whole(outfit);
+  // out of a file, with its pictures: a figure without them would stand there black
+  if (name)
+    return figure(name)
+      .then(async (A) => (await Promise.all(A.whole.pictures.map((q) => painting(q).ready)), A))
+      .catch((e) => (console.error('hero', name, e), null));
   const look = shape(outfit),
     key = detail + look;
   if (kept.has(key)) return Promise.resolve(kept.get(key));
@@ -93,30 +102,35 @@ class Person {
     this.lag = null; // the hem, see hem()
     this.points = { head: null, eyes: null, chest: null, hips: null, handL: null, handR: null, footL: null, footR: null };
     this.wind = [0, 0, 0];
-    this.dress(rest({ ...MAN }), { tall: MAN.tall, fem: 0 }, []);
+    this.dress({ rest: rest({ ...MAN }), body: { tall: MAN.tall, fem: 0 }, soft: [] });
   }
   /** what the movements need to know of a body */
-  dress(at, body, soft) {
+  dress({ rest: at, body, soft, whole: file }) {
     const was = this.mover;
     this.rest = at;
     this.k = body.tall / 1.72;
     this.mover = new Mover(at, { tall: body.tall, fem: body.fem, seed: this.first ? 5 : (Math.random() * 1e6) | 0 });
     if (was) Object.assign(this.mover, { time: was.time });
+    if (file) this.mover.clips = file.clips();
     this.frame = new Frame(at);
     this.soft = new Soft(soft, at);
   }
   /** puts these clothes on: at once if only colours change, else as soon as they are made. -> promise */
   async look(outfit) {
-    const o = whole(outfit),
-      was = this.outfit;
-    this.outfit = o;
+    // chosen while a helmet is on: that one stays on, and what was chosen is there when it comes off
+    if (this.bare) ((this.bare = whole(outfit)), (outfit = helmeted(outfit)));
+    this.outfit = whole(outfit);
+    const o = this.unshod ? unshod(this.outfit) : this.outfit,
+      was = this.wears;
+    this.wears = o;
     if (was && this.A && shape(was) === shape(o)) return this.colour(o);
     const A = await made(o, this.first ? 1 : 0.5, this.first);
-    if (!A || this.outfit !== o || this.gone) return;
+    if (!A || this.wears !== o || this.gone) return;
+    const same = this.A && ['rest', 'body', 'soft'].every((k) => JSON.stringify(this.A[k]) === JSON.stringify(A[k]));
     this.A = A;
     this.figure ??= new Figure(this.first);
     this.figure.wear(A);
-    this.dress(A.rest, A.body, A.soft);
+    if (!same) this.dress(A); // else only the shoes are others, and the step goes on
     this.colour(o);
     this.shown();
   }
@@ -146,8 +160,25 @@ class Person {
     this.show(false);
     if (this.first) E.ride.on = false;
   }
+  /** Nobody walks into the hall of a temple with shoes on. They stay where one came under the roof, and are put on again on the way out */
+  async threshold(inn) {
+    if (this.outfit?.figure) return; // theirs are painted on
+    if (inn === !!this.unshod || !this.outfit || this.outfit.feet === 'bare') return;
+    this.unshod = inn;
+    const { A, figure, k } = this,
+      at = (this.door = { ...this.at });
+    if (!inn) this.pair = this.pair?.free();
+    await this.look(this.outfit);
+    if (!inn || !this.unshod || this.gone || !A || this.pair || this.A === A) return;
+    // beside the way, on the same floor
+    const spot = [0.42, -0.42, 0].map((q) => [at.x + Math.cos(at.yaw) * q, at.z + Math.sin(at.yaw) * q]),
+      level = ([x, z]) => Math.abs(floor_(x, z, at.y + 0.3).y - at.y) < 0.06,
+      [x, z] = spot.find(level) ?? spot[2];
+    this.pair = leave(A, figure, { x, y: floor_(x, z, at.y + 0.3).y, z, yaw: at.yaw + 0.12 }, k);
+  }
   free() {
     this.gone = true;
+    this.pair?.free();
     this.figure?.free();
     this.figure = null;
     people.delete(this);
@@ -283,9 +314,10 @@ class Person {
         held = ['footL', 'footR'].map((n) => new THREE.Vector3().fromArray(this.frame.p[BONE[n]]).applyMatrix4(from));
       this.glide = { t: 0, T, from, held, high: T < 0.5 ? 0 : T < 1 ? 0.1 : -0.06 };
     }
-    if (seat.helmet && this.outfit && this.outfit.head !== 'helmet') {
+    // a figure out of a file has no helmet yet
+    if (seat.helmet && this.outfit && this.outfit.head !== 'helmet' && !this.outfit.figure) {
       this.bare = this.outfit;
-      this.look({ ...this.outfit, head: 'helmet', headc: this.outfit.topc });
+      this.look(this.outfit);
     }
   }
   /** and back on one's feet */
@@ -295,8 +327,9 @@ class Person {
     this.glide = !near ? null : this.byDoor ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
     this.byDoor = false;
     this.seated = null;
-    if (this.bare) this.look(this.bare);
+    const { bare } = this;
     this.bare = null;
+    if (bare) this.look(bare);
   }
   /** M, on its way from where it was */
   slide(dt, M) {
@@ -349,7 +382,8 @@ class Person {
     const f = this.figure;
     if (!f) return;
     f.root.copy(M);
-    f.bones.set(frame.m);
+    if (this.A?.whole) this.A.whole.take(frame, f.bones);
+    else f.bones.set(frame.m);
     f.goods.step(mover, Math.min(1, (air?.rain ?? S.wet ?? 0) * 3));
     const u = f.u,
       q = mover.pose.q,
@@ -384,6 +418,18 @@ class Person {
             : 1;
       this.holy = !!solid_?.isHoly(x, z);
       this.hall = !car && this.open < 0.2 && this.holy ? 1 : 0;
+      // a hall has a floor raised over the ground and a roof on three sides at least; a gate or a bell tower has not
+      const { at } = this,
+        roofed = ([dx, dz]) => solid_.ray(x + dx, y, z + dz, x + dx + 1, y + 25, z + dz) < 1,
+        inn =
+          this.hall &&
+          !this.seated &&
+          at.y > solid_.bare(at.x, at.z) + 0.12 &&
+          [[1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]].filter(roofed).length > 2; // prettier-ignore
+      if (this.holy && this.first && !this.ahead && this.outfit) ((this.ahead = true), made(unshod(this.outfit), 1)); // so that it is ready at the door
+      if (!this.holy) this.ahead = false;
+      this.outs = this.hall ? 0 : (this.outs ?? 0) + 1;
+      if (inn || this.outs > 1) this.threshold(!!inn);
     }
     // in the hall of a temple the lamps burn at night
     const lit = (this.hall ?? 0) * E.G.uNight.value,
@@ -481,6 +527,8 @@ class Person {
     u.uBow.value = 2 * Math.asin(Math.max(-1, Math.min(1, frame.r[BONE.chest][0] * frame.r[hips][3] - frame.r[BONE.chest][3] * frame.r[hips][0]))); // prettier-ignore
   }
 }
+const helmeted = (o) => ({ ...o, head: 'helmet', headc: o.topc });
+const unshod = (o) => ({ ...o, feet: 'bare' });
 /** in a cool cabin */
 const car_ = (p) => !!p.deck || p.seated?.seat.style === 'car';
 // the weather over the page and what is solid in it, known once init() has run
@@ -509,8 +557,9 @@ export async function init() {
         p.mover.shift(dx, dz);
         p.soft.shift(dx, dz);
         if (p.at) ((p.at.x += dx), (p.at.z += dz));
+        if (p.door) ((p.door.x += dx), (p.door.z += dz));
       }
-      for (const f of [p.figure]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
+      for (const f of [p.figure, p.pair]) if (f) ((f.root.elements[12] += dx), (f.root.elements[14] += dz)); // prettier-ignore
       for (const m of [p.last, p.seated ? null : p.glide?.from]) if (m) ((m.elements[12] += dx), (m.elements[14] += dz)); // prettier-ignore
     }
   });

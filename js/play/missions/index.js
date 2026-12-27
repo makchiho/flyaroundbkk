@@ -55,6 +55,7 @@ export const story = {
       }
     }
     run = new Run(m, W, { book, from: left });
+    W.beasts?.(m.steps);
     show();
     play.tell('story', 'start', id);
     return true;
@@ -187,7 +188,7 @@ export function update(dt) {
 // what the story puts into the picture and takes out of it, every frame
 function shown(dt) {
   const { ui } = run,
-    air = play.mode === 'fly';
+    air = play.mode === 'fly' || play.mode === 'wing';
   if (air && !lanterns && ctx.E.scene) lanterns = new Lanterns(ctx.E);
   if (air) {
     // one word at a time: the lanterns show the rest of the way

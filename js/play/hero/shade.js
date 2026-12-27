@@ -33,7 +33,8 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
   // left and right pass into each other in the middle, softly where one sheet of cloth covers both
   vec2 f = mix(uFold.yw, uFold.xz, smoothstep(vec2(-1.), vec2(1.), position.xx / vec2(.05, aInfo.y > 3.5 && aInfo.y < 4.5 ? .13 : .02)));
   p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5;
-  n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  // for hair aTurnA is the way its strands run, no fold: with the arms up it would turn the normal round
+  n = aN.xyz + (aTurnA.xyz * (abs(aInfo.x - 13.) < .5 ? 0. : f.x) + aTurnB.xyz * f.y) * 2.;
   if (aInfo.y > 3.5 && aInfo.y < 4.5) {
     // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
     float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));
@@ -439,7 +440,9 @@ void main() {
   gGlow = .25;
   // light that has been under the skin comes out red, and most where the surface turns away
   vec3 a3 = pow(vec3(ao), vec3(.74, .96, 1.04));
-  vec3 c = lit(alb, M, vP, rough, 0., eye ? .010 : .019, 1.) * mix(a3, vec3(1.), .0);
+  // seen edge on, down and pores break the mirror up: without that the sky stands along arms and hands like ice, indoors most of all
+  float graze = eye ? 0. : pow(1. - max(dot(N, V), 0.), 1.5) * (1. - .6 * wetSkin);
+  vec3 c = lit(alb, M, vP, mix(rough, .94, graze), 0., eye ? .010 : .019, 1.) * mix(a3, vec3(1.), .0);
   c += lamplight(alb, M, V, vP, eye ? .25 : rough, .028, eye ? lid : ao, eye ? .6 : .35, 1.);
   float n0 = dot(N, uSun), n1 = dot(M, uSun);
   vec3 wrap = eye ? vec3(.1) : vec3(.25, .12, .08);
@@ -737,6 +740,8 @@ void main() {
     alb = mix(alb, vAlt, smoothstep(.001, -.001, z + .035 - vUv.y * .55) * .9);
   }
   if (back) { alb *= .82; ao *= .7; }
+  bool cotton = sewn && !shoe && k != 7;
+  if (cotton) { rough = .97; f0 = .012; }  // threads throw the light every way: no gleam, or it is plastic
   float wet = clamp(uSoaked, 0., 1.) * (k == 5 || k == 8 || k == 10 || k == 11 ? .3 : 1.);
   // soaked cloth is darker, and shines in patches where it lies on the body with water in it; it is heavier below, where the water runs to
   float film = 0.;
@@ -767,7 +772,9 @@ void main() {
   c += lamplight(alb, M, V, vP, rough, f0, ao, .25, .75);
   // threads stand up from the cloth and catch the light at its edge; thin cloth glows with the sun behind it
   float nv = max(dot(M, V), 0.);
-  c += fuzz * (1. - wet) * (1. - torn) * pow(1. - nv, 3.5) * sqrt(alb) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
+  // by the form of the body more than by its folds: a bright line along each of them is satin
+  float rim = cotton ? .55 * pow(1. - mix(max(dot(N, V), 0.), nv, .3), 3.5) : pow(1. - nv, 3.5);
+  c += fuzz * (1. - wet) * (1. - torn) * rim * mix(sqrt(alb), alb, cotton ? .6 : 0.) * (mix(uGndCol, uSkyCol, N.y * .5 + .5) * .35 * ao + uSunCol * gVis * .10 * max(n0 + .4, 0.));
   if (through > 0. && n0 < 0. && uSunCol.r > 1e-4) c += alb * uSunCol * -n0 * through * shadow(vP + uSun * .05, uSun) * cloudSh(vP.xz) * mix(.5, 1., own(vE + uSun * .05, uSun, .02));
   // inside a sleeve or a hem that stands open the day comes through the cloth, in its own colour: no dark hole
   // the turned-in edge is a sheet of its own (no girth) that shows its front: its two inner rings are the ones that lie in the shade

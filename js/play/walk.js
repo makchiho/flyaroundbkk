@@ -2,12 +2,13 @@
 // tools/test/walk.mjs walks it in Node. index.js feeds it, draws the body (js/play/hero/) and moves the camera.
 import * as solid from './solid.js';
 import { O, home } from '../land/frame.js';
-import { kept } from '../th/pads.js';
+import { kept, start } from '../th/pads.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
   G = 12.5, // a little more than the earth's: a jump feels slow otherwise
   WALK = 1.55,
+  TIPTOE = 1.05,
   JOG = 3.4,
   SPRINT = 6.4,
   TURN = Math.PI * 2;
@@ -35,6 +36,8 @@ export const body = {
   seat: null,
   breath: 1, // 1 rested, 0 spent: never told, it only makes a very long sprint a little slower
 };
+/** How a story has the player walk: soft: on tiptoe unless the key for running is held; lug: something heavy in both arms */
+export const manner = { soft: false, lug: false };
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
   from = null, // where a climb began
@@ -129,6 +132,16 @@ export function pavement(x, z, reach = 60, sky = true) {
             q = free(px, pz, s.y);
           if (q) return { x: q[0], z: q[1], y: q[2], yaw: Math.atan2(s.dz * k, s.dx * k) };
         }
+  }
+  // the place says itself where one begins: on the planks of its pier, not on the sand beside them
+  const its = own && sky && start(x + O.x, -(z + O.z), reach);
+  if (its) {
+    const px = its[0] - O.x,
+      pz = -its[1] - O.z,
+      y = solid.ground(px, pz, solid.bare(px, pz) + its[2]).y;
+    // (as long as the deck has not been built there is only sand or water)
+    const q = y > solid.bare(px, pz) + 0.4 ? (free(px, pz, y, false) ?? [px, pz, y]) : null;
+    if (q) return { x: q[0], z: q[1], y: q[2], yaw: 0 };
   }
   // no street, or not the map's: the nearest free spot, in widening rings
   for (let r = 0; r < reach; r += 1.5)
@@ -281,11 +294,13 @@ export function step(dt, i, yaw, pitch = 0) {
     deep = b.water !== null ? cl((b.water - b.y) / 1.1, 0, 1) : 0;
   let goal = 0;
   if (way !== null && !down) {
-    goal = i.run
-      ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
-      : push < 0.6
-        ? WALK * (0.55 + push * 0.75)
-        : JOG * cl(push * 1.15, 0, 1);
+    goal = manner.soft
+      ? (i.run ? JOG : TIPTOE) * cl(push * 1.15, 0, 1)
+      : i.run
+        ? SPRINT * (0.88 + 0.12 * Math.min(1, b.breath * 3))
+        : push < 0.6
+          ? WALK * (0.55 + push * 0.75)
+          : JOG * cl(push * 1.15, 0, 1);
     goal *= 1 - deep * 0.65;
     if (g.ny < 0.97 && g.ny > 0) goal *= 1 - cl((Math.sin(b.yaw) * -g.nx - Math.cos(b.yaw) * -g.nz) * 0.9, -0.1, 0.6); // uphill
   }

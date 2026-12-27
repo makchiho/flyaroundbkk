@@ -153,6 +153,8 @@ export const TOURS = [
   offer('#fff7dc', '#7a2b0c', 'BREAKFAST', '120.-', 'กาแฟ ไข่ ขนมปัง', '#1b6d3a'),
   offer('#f07a12', '#111', 'TAXI', 'AIRPORT', 'รถตู้ รถรับจ้าง', '#fff'),
   offer('#1c7a3a', '#fff', 'COLD', 'มะพร้าว', 'COCONUT 50.-'),
+  offer('#1a1030', '#ff8fd0', 'LIVE MUSIC', 'BAR', 'เปิด 18.00', '#fff'),
+  offer('#06283a', '#7fe6ff', 'COCKTAILS', '2 for 1', 'ดนตรีสด', '#fff'),
 ]; // prettier-ignore
 // ---- big advert boards, 512 x 256 ----
 export const BILLS = [
@@ -274,3 +276,13 @@ export const TAGS = [
   tag('โชคดี', '#c0141c', '#ffd21c', 32),
   tag('24 ชม.', '#0f8a5f', '#fff', 30),
 ]; // prettier-ignore
+
+// number plates of motorbikes: letters, province, number, one under the other; a copy picks its own
+export const NUMBERS = [
+  ['1กข', 'เชียงใหม่', 482], ['กทน', 'ขอนแก่น', 71], ['2กม', 'นครราชสีมา', 3365], ['ขจต', 'ภูเก็ต', 908],
+  ['1กบ', 'น่าน', 5512], ['คพล', 'สุรินทร์', 246], ['3กฉ', 'ชลบุรี', 7730], ['งธย', 'สงขลา', 19],
+  ['1กญ', 'เชียงราย', 6048], ['กวร', 'อุบลราชธานี', 853], ['5กถ', 'กรุงเทพฯ', 2917], ['ขมก', 'กระบี่', 134],
+  ['1กจ', 'ลำปาง', 4406], ['ฆตบ', 'พิษณุโลก', 667], ['2กร', 'เพชรบุรี', 8251], ['จนส', 'ตรัง', 590],
+].map(([a, where, n]) => (p, w, h) =>
+  p.fill('#f0efe8').round(2, 2, w - 4, h - 4, 4, null, '#222', 2).text(a, w / 2, 11, 15, w - 20, { font: 700, fill: '#111' }).text(where, w / 2, 23, 8, w - 20, { fill: '#111' }).text(String(n), w / 2, 36, 17, w - 14, { font: 700, fill: '#111' }),
+); // prettier-ignore

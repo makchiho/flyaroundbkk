@@ -1,0 +1,4 @@
+# shoot.sh OUT [size]: the four heads of faces.py; PACK = where the page finds the folder pack
+A=${PACK:-pack}; EY="eyes=$A/eyes/materials/brown_eye.png&teeth=$A/teeth/teeth_base/teeth.png"
+q() { echo "m=$1.json&skin=$A/skins/$2&hair=$A/hair/$3/$3_diffuse.png&eyebrows=$A/eyebrows/$4/$4.png&eyelashes=$A/eyelashes/$5/$5.png&tone=%23$6&$EY|${V:-0|38}"; }
+NODE_PATH=$(npm root -g) timeout 115 node look.cjs $1 ${2:-560} "$(q man young_asian_male/young_lightskinned_male_diffuse3.png ${H1:-short02} eyebrow012 eyelashes01 f6e0cc)" "$(q man2 middleage_asian_male/middleage_lightskinned_male_diffuse2.png ${H2:-short04} eyebrow008 eyelashes01 ead0b8)" "$(q woman young_asian_female/young_lightskinned_female_diffuse3.png ${H3:-long01} eyebrow008 eyelashes01 f8e4d4)" "$(q woman2 middleage_asian_female/middleage_lightskinned_female_diffuse2.png ${H4:-ponytail01} eyebrow001 eyelashes01 ecd4c0)"

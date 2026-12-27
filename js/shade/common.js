@@ -102,8 +102,8 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec2 q = mod(P.xz, 1000.);
   float patch_ = textureLod(tNoise, q * .061 + .7, WLOD(px, .061)).b;
   float film = smoothstep(.0, .30, uWet * 1.25 - (1. - uRain) * smoothstep(.35, .62, patch_) * .42);
-  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 2.5, 3.4, .9);
-  film *= mix(.58, 1., open);  // under cover only what tyres and feet carry in
+  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 1.6, 1.3, .6);  // an awning over a table is a roof too
+  film *= mix(.2, 1., open);  // under cover only what tyres and feet carry in
   pud = puddle(P.xz, px) * film * open;
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);
@@ -142,8 +142,10 @@ export const LAMPMAP = `// Light of signs, shops, screens and avenues, from maps
 // The finest map that covers a place answers (js/lightmap.js).
 uniform sampler2D tLoc;
 uniform vec4 uLocA[4], uLocB[4];  // a map's west and north edge, 1 / width, 1 / depth ; where it lies on the sheet, and its size there
+int gMap = 0;  // 1: not the finest map, for a surface that knows the lamps in it itself (js/th/kit/shade.js)
 vec4 lampMap(vec2 p) {
   for (int i = 0; i < 4; i++) {
+    if (i < gMap) continue;
     vec2 u = (p - uLocA[i].xy) * uLocA[i].zw;
     if (min(u.x, u.y) > 0. && max(u.x, u.y) < 1.) return textureLod(tLoc, uLocB[i].xy + u * uLocB[i].zw, 0.);
   }
@@ -165,6 +167,7 @@ uniform mat4 uSM0, uSM1, uSM2;
 uniform vec3 uTx, uBias, uPx3;
 uniform vec4 uCloud, uHere;  // uHere, round the eye: how much of the night is lamplight, height of the ground, of the low ground, heat
 uniform highp vec4 uOld;  // Bangkok's own ground in the scene: west, north, east, south
+uniform highp float uStand;  // so many metres round the eye the country's ground is there
 uniform highp vec2 uO;  // where the scene's own 0, 0 lies in the country, metres (js/land/frame.js): add it before a place decides what something looks like
 uniform vec4 uCells[2];  // storms that stand before the sun: x, z, radius, how dark
 uniform vec4 uVeil;  // seen from behind: the head of the player or the tail of what they drive, and how much of what stands before it is left out
@@ -349,6 +352,8 @@ bool oldSide(vec2 p) {
 bool besideOld(vec2 p) {
   vec2 a = min(p - uOld.xy, uOld.zw - p);
   float e = min(a.x, a.y);
-  return e <= 0.;  // however far: the plate round the city lies at height 0 and hid the bed of the sea as far as Pattaya
+  vec2 q = abs(p - uCam.xz);
+  // The plate round the city lies at height 0 and would hide the bed of the sea as far as Pattaya; it stands in only for what has not arrived
+  return e <= 0. && max(q.x, q.y) < uStand;
 }
 `;

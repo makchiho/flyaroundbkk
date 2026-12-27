@@ -39,17 +39,19 @@ export function* build(P) {
     tile: 360,
     cells: [36, 5, 2.5],
   });
-  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320 }),
-    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320 });
+  const north = sand(P, 'loh dalum', NORTH, { y: 1.8, soft: 46, to: -1.9, cell: 3.5, colour: 0xf2e9d6, near: 320, land: true }),
+    south = sand(P, 'ton sai', SOUTH, { y: 1.8, soft: 24, cell: 3.5, near: 320, land: true });
   foam(P, 'surf north', (x, z) => Math.max(north(x, z), dalum.f(x, 0, z)), [-960, -650, 40, 60], {
     cell: 5,
     wide: 1.6,
     near: 340,
+    sand: north,
   });
   foam(P, 'surf south', (x, z) => Math.max(south(x, z), wall.f(x, 0, z)), [-930, 140, 60, 1150], {
     cell: 5,
     wide: 1.4,
     near: 340,
+    sand: south,
   });
   // ---- lanes and shops ----
   P.part('lanes', { near: 260, solid: false }, (g) => {
@@ -63,7 +65,18 @@ export function* build(P) {
       P.path(g, RIDGE, 1.7, { mat: 'concrete', smooth: 2 });
     }
   });
-  lane(P, 'quay', QUAY, { off: 3.4, sides: [-1], seed: 12, y, w: [6, 9], d: 5.5, fill: 0.92, piece: 90, open: LANES });
+  lane(P, 'quay', QUAY, {
+    off: 3.4,
+    sides: [-1],
+    seed: 12,
+    skip: [[0, 12]],
+    y,
+    w: [6, 9],
+    d: 5.5,
+    fill: 0.92,
+    piece: 90,
+    open: LANES,
+  });
   LANES.forEach((L, i) =>
     lane(P, 'lane ' + i, L, {
       off: 2.4,
@@ -77,8 +90,15 @@ export function* build(P) {
   );
   lane(P, 'beach bars', BARS, { off: 3, sides: [1], seed: 31, y, w: [7, 10], fill: 0.7, gap: 3, piece: 120, open: LANES });
   // ---- the stair to the first view: the slope is too steep for feet ----
-  // [share of CLIMB, height]: over the land as it lies there, nowhere steeper than 45 degrees; the bump is what one walks on
-  const RISE = [[14, 10.4], [17, 13.9], [20, 18], [23, 23.1], [25, 27.2], [30, 42.2], [34, 54.2], [37, 61.5], [39, 63.7], [41, 64.1]].map(([k, y]) => [224 + (95 * k) / 47, y + 0.12, -169 - (105 * k) / 47]); // prettier-ignore
+  // over the land as it lies there, both edges, nowhere steeper than 45 degrees; the bump is what one walks on
+  const RISE = Array.from({ length: 29 }, (_, i) => 13 + i).map((k) => [224 + (95 * k) / 47, 0, -169 - (105 * k) / 47]);
+  // clear of it by 0.4 m, at the foot no more than a step. The heights come here every ten metres only, and a round shoulder lies above the
+  // straight lines between them: by a quarter of what it rises over the middle of its neighbours ten metres off
+  const over = (x, z) => y(x, z) + Math.max(0, y(x, z) - (y(x - 6.7, z + 7.4) + y(x + 6.7, z - 7.4)) / 2) / 4;
+  RISE.forEach((q, i) => {
+    q[1] = Math.max(...[-1.2, 0, 1.2].map((s) => over(q[0] + 0.7415 * s, q[2] + 0.671 * s))) + Math.min(0.4, 0.12 + i * 0.07);
+  });
+  for (let i = RISE.length - 1; i > 0; i--) RISE[i - 1][1] = Math.max(RISE[i - 1][1], RISE[i][1] - 3);
   const u = 0.671, v = -0.7415, at = (q, s, y = 0) => [q[0] - v * s, q[1] + y, q[2] + u * s]; // prettier-ignore
   const pairs = RISE.slice(1).map((b, i) => [RISE[i], b]);
   P.bump({ floors: pairs.flatMap(([a, b]) => [[at(a, 1.2), at(a, -1.2), at(b, -1.2)], [at(a, 1.2), at(b, -1.2), at(b, 1.2)]]) }); // prettier-ignore
@@ -116,6 +136,11 @@ export function* build(P) {
   P.part('pier', { near: 300 }, (g) => {
     const o = { mat: 'concrete', down: () => -5, piles: 5, pile: 0.5, thick: 0.4, colour: 0xb4b0a4 }; // prettier-ignore
     walkway(g, PIER, { ...o, w: 6.5 });
+    // from the quay down on to the deck, and masonry under it as far as the sand goes: the deck is too low there to walk beneath
+    walkway(g, [[-327.6, P.flat ? DECK : P.ground(-327.6, 140) + 0.02, 140], PIER[0]], { ...o, w: 6.5, rail: 0, pile: 0 });
+    const down = (Math.atan2(PIER[1][0] - PIER[0][0], PIER[1][2] - PIER[0][2]) * 180) / Math.PI;
+    g.at(-327.6, 0, 140, (Math.atan2(PIER[0][0] + 327.6, 20) * 180) / Math.PI, 1, (g) => g.ink('concrete', 0xa09a8c, { age: 0.8 }).box(0, -1, 10.8, 6.3, DECK + 0.62, 21.6));
+    g.at(PIER[0][0], 0, PIER[0][2], down, 1, (g) => g.ink('concrete', 0xa09a8c, { age: 0.8 }).box(0, -1.6, 16, 6.3, DECK + 1.4, 32));
     walkway(g, CROSS, { ...o, w: 8, rail: 0 });
     walkway(g, WEST, { ...o, w: 6, rail: 0 });
     walkway(g, EAST, { ...o, w: 6, rail: 0 });
@@ -209,7 +234,7 @@ export function* build(P) {
     { near: 200, far: 2600 },
   );
   P.copies('kayaks', { near: 60, far: 500, close: 0 }, kayak, along([[-280, -84], [-222, -132]], 18, (x, z, u, v, i) => [x, north(x, z) + 0.05, z, turn(v, -u) + 5 * Math.sin(i * 3), 1, [0xe8a020, 0xd8452f, 0x2f9a62][i % 3]])); // prettier-ignore
-  P.copies('parasols', { near: 60, far: 700 }, parasol, along([[-470, 12], [-306, -66], [-215, -128], [-60, -300], [-18, -372]], 40, (x, z, u, v, i) => { const o = 3 * (i % 2); return [x + v * o, north(x + v * o, z - u * o) - 0.05, z - u * o, turn(v, -u) + 10 * Math.sin(i * 2), 1, [0xd84a3a, 0x2f8fa0, 0xf0c040, 0xf2eee2][(i * 7) % 4]]; })); // prettier-ignore
+  P.copies('parasols', { near: 60, far: 700, solid: true }, parasol, along([[-470, 12], [-306, -66], [-215, -128], [-60, -300], [-18, -372]], 40, (x, z, u, v, i) => { const o = 3 * (i % 2); return [x + v * o, north(x + v * o, z - u * o) - 0.05, z - u * o, turn(v, -u) + 10 * Math.sin(i * 2), 1, [0xd84a3a, 0x2f8fa0, 0xf0c040, 0xf2eee2][(i * 7) % 4]]; })); // prettier-ignore
   // ---- green ----
   palms(
     P,

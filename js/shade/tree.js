@@ -4,6 +4,7 @@
 // The blue code of a leaf texel: 0 to .2 wood, .25 to .6 leaf, .65 to 1 petal, dark to light.
 import { slotOf } from '../species.js';
 import { WIND_GLSL } from './wind.js';
+import { CUT_GLSL } from './cut.js';
 const WIND = `
 uniform float uRain, uTime;
 uniform sampler2D tNoise;
@@ -79,7 +80,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   vec3 pc = mix(uFa[sl], uFb[sl], clamp((code - .65) / .35 * .85 + (tone - .5) * .4 + .05, 0., 1.));
   pc = mix(pc, dot(pc, vec3(.3, .5, .2)) * vec3(1.15, .95, .9), .4 * uNight) * mix(1., .6, uNight);  // colours sink after dark
   a = mix(a, pc, petal);
-  vec3 thr = mix(a * vec3(1.25, 1.30, .50), pc * .75, petal);  // colour of light that has come through a leaf
+  vec3 thr = mix(a * vec3(1.50, 1.28, .40), pc * .75, petal);  // colour of light that has come through a leaf
   // at arm's length the bark has its own picture; farther off, streaks and patches keep a trunk from being one flat tone
   vec4 st = ns(vec2((P.x + P.z) * .9 + s * 9., P.y * .11)), pa = ns(vec2((P.x - P.z) * .21, P.y * .23 + s * 5.));
   a = mix(a, uBk[sl] * mix(clamp(.35 + st.r * .85 + pa.g * .45, .45, 1.35), 1., fine), wood);
@@ -97,7 +98,7 @@ vec3 foliage(vec3 P, vec3 N, vec4 L, float code, float tone, float dry, int sl, 
   vec3 c = lit(a, N, P, rough, 0., mix(.045, .03, wood), ao);
   float back = max(dot(-N, uSun), 0.), fw = max(dot(-V, uSun), 0.);
   fw *= fw;
-  float k = back * .55 + fw * fw * .85;
+  float k = (back * .55 + fw * fw * .85) * mix(.25, 1., smoothstep(.35, .9, sv));  // on the sunny rim, not all through the crown
   if (k > .02 && wood < .9) c += thr * uSunCol * gVis * shade1(P) * cloudSh(P.xz) * k * (1. - wood);
   // the sky behind a leaf shines through it too: a crown is brighter from below than its shade alone would have it
   c += thr * (uSkyCol + uSunCol * .10 * max(uSun.y, 0.)) * (1. - wood) * (.20 + .55 * clamp(.5 - .6 * N.y, 0., 1.)) * mix(ao, 1., .35);
@@ -205,10 +206,10 @@ void main() {
     float face = dot(F, V);
     if (face < 0.) F = -F;
     // a spray seen from its edge would be a streak
-    if (uLod > .5 && abs(face) < .10 + .10 * w.r) discard;
+    if (abs(face) < .19 + .17 * w.r) discard;
     vec2 m = t.rg * 2. - 1.;
     // the spray as a whole faces the way its part of the crown does; single leaves tilt around that
-    N = normalize(N + F * .35 + (T * m.x - B * m.y) * .9 / (1. + lod * .2) + (w.rgb - .5) * .8 * sm);
+    N = normalize(N + F * (uLod > .5 ? .16 : .3) + (T * m.x - B * m.y) * (uLod > .5 ? .65 : .9) / (1. + lod * .2) + (w.rgb - .5) * .8 * sm);
     code = t.b;
     tone = clamp(vK.x + (w.a - .5) * .5, 0., 1.);
     dry = vK.y;
@@ -324,6 +325,8 @@ uniform float uFar, uCount;  // all trees stand out to uFar; beyond, only the la
 uniform vec3 uFace;
 uniform vec2 uTreePx;
 uniform vec3 uSize[32];  // of each model: crown radius, height, nothing
+uniform float uDig;  // 1: it goes down and up with the ground a road or a railway is cut into
+${CUT_GLSL}
 ${WIND}
 ${LEAN}
 ${FADE}
@@ -336,11 +339,16 @@ flat varying vec4 vG;   // share of picture b, how a view from above is turned (
 flat varying float vS;  // kind
 flat varying float vRoot;
 void main() {
-  vRoot = aY;
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
+  if (uDig > .5) {
+    vec4 dug = cutAt(o.xz, 0.);
+    o.y += dug.x;
+    if (dug.y > .9 && dug.x < -1.5) th = 0.;  // it stood where the way itself runs now, or over the mouth of a tunnel
+  }
+  vRoot = o.y;
   float h = th / 7., k = h / z3.y;
   vec3 c = o + vec3(0., h * .5, 0.);
   float ds = length(c - uEye), sun = step(.5, length(uFace));
@@ -364,7 +372,7 @@ void main() {
   // looking up from the street keeps the trunk upright
   y = normalize(mix(y, vec3(0., 1., 0.), (1. - sun) * smoothstep(.35, .0, abs(el)) * .8));
   vec3 p = c + x * position.x * hs.x + y * position.y * hs.y;
-  p += (sway(o, max(p.y - aY, 0.), h, s) + lean(sl, lamp, s, max(p.y - aY, 0.), h)) * keep;
+  p += (sway(o, max(p.y - vRoot, 0.), h, s) + lean(sl, lamp, s, max(p.y - vRoot, 0.), h)) * keep;
   vX = x;
   vY = y;
   vZ = f;

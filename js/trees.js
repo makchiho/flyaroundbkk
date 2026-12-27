@@ -7,11 +7,12 @@
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
-import { SPECIES, slotOf, byBins, pack, kindOf } from './species.js';
+import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { hooks, later } from './hooks.js';
 import { O } from './land/frame.js';
+import { clock } from './play/online/clock.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
@@ -331,7 +332,9 @@ const quad = {
 const TREE_F = COMMON + TREE_FS;
 // show: the same trees, the most visible first, so that a far square can be drawn from the first part of its list
 // ground: (x, z) => height, or the heights made already, { t, show }
-export function stand(key, x, z, S, t, bins, show, uFar, ground) {
+// planted: by hand, on a ledge or a roof perhaps: these stay where they are when the ground is cut for a road (js/cut.js, which fills `dig`)
+export const dig = { at: null };
+export function stand(key, x, z, S, t, bins, show, uFar, ground, planted = false) {
   const g = new THREE.InstancedBufferGeometry();
   g.index = quad.i;
   g.setAttribute('position', quad.p);
@@ -350,7 +353,7 @@ export function stand(key, x, z, S, t, bins, show, uFar, ground) {
     foot = Y ? Y.reduce((m, y) => Math.min(m, y), 1e9) : 0;
   if (Y) g.setAttribute('aY', new THREE.InstancedBufferAttribute(ground.show || rise(show), 1));
   g.boundingSphere = new THREE.Sphere(new V3(x + S / 2, 10 + (top + foot) / 2, z - S / 2), S * 0.72 + 40 + (top - foot) / 2);
-  const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n) };
+  const u = { ...U, uCell: v(new V3(x, z, S)), uFar, uCount: v(n), uDig: v(+(!!Y && !planted)) };
   stands.set(key, { x, z, S, t, bins, g, n, Y, top, u });
   at = null;
   const o = E.add(g, E.mat(TREE_VS, TREE_F, u, { side: 2 }), E.mat(TREE_VS, TREE_SH, u, { side: 2 }));
@@ -417,8 +420,18 @@ export function plant(key, rows, { ground, far } = {}) {
       );
     ground = { t: rise(t), show: rise(show) };
   }
-  const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground);
+  const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground, true);
   planted.set(key, o);
+  // and nobody walks through them (js/play/solid.js)
+  const y =
+    ground?.t ||
+    (typeof ground === 'function'
+      ? Float32Array.from(
+          { length: t.length / 4 },
+          (_, i) => ground(x0 + (t[i * 4] / 65535) * S, z1 - (t[i * 4 + 1] / 65535) * S) || 0,
+        )
+      : new Float32Array(t.length / 4));
+  for (const f of hooks.wild) f('planted ' + key, { x: x0 + O.x, z: z1 + O.z, side: S, t, y });
   E.shadowsDirty();
 }
 export function uproot(key) {
@@ -426,6 +439,7 @@ export function uproot(key) {
   if (!o) return;
   E.kill(o);
   planted.delete(key);
+  for (const f of hooks.wild) f('planted ' + key, null);
   fell(key);
 }
 
@@ -436,7 +450,18 @@ let at = null,
 const D = new V3(),
   goal = [0.005, 0.01, 0.02], // where the reach of the three weights is going
   cand = [];
+// what is in flower this month
+let month = 0,
+  looks = 0;
+export function season(m) {
+  month = m;
+  for (const k in SEASON) U.uBloom.value[slotOf[k]] = SEASON[k][m - 1];
+}
 export function updateTrees(eye, cam, Q) {
+  if (looks++ % 600 === 0) {
+    const m = clock.date().month;
+    if (m !== month) season(m);
+  }
   U.uTreePx.value.x = E.renderer.getContext().drawingBufferHeight || 1080;
   U.uFoot.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / U.uTreePx.value.x;
   if (sharp < 2 && !slim && Q.near >= 2000 && U.tLeaf.value) {
@@ -494,6 +519,7 @@ export function updateTrees(eye, cam, Q) {
           c.h = h;
           c.k = t[q + 2];
           c.s = t[q + 3];
+          c.dig = s.u.uDig.value;
         }
     }
   const L = cand.slice(0, m).sort((a, b) => a.d - b.d),
@@ -512,14 +538,16 @@ export function updateTrees(eye, cam, Q) {
     if (c.d > goal[2]) break;
     const S = slots[kindOf(c.k)];
     if (!S) continue;
-    const seed = (c.s >> 3) / 8192;
+    const seed = (c.s >> 3) / 8192,
+      y = c.dig ? c.y + (dig.at?.(c.x, c.z) ?? 0) : c.y;
+    if (y !== y) continue;
     for (const [b, on] of [
       [S.arm, c.d <= goal[0] * 1.15],
       [S.near, c.d <= goal[1] * 1.15],
       [S.mid, c.d >= Math.min(goal[1], n.y) * 0.74],
     ])
       if (on && b.n < b.cap)
-        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), c.y], b.n++ * 8);
+        b.b.array.set([c.x, c.z, c.h, seed * 62.8318, seed, (c.k >> 13) / 7, 0.6 + 0.1 * (c.s & 7), y], b.n++ * 8);
   }
   for (const s of slots)
     if (s)

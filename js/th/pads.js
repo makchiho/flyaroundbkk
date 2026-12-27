@@ -4,6 +4,8 @@
 //   pads   [{ x, z, r } | { x, z, w, d, turn } | { poly: [[x, z], ...] }, each with y = 0 (above the place's own ground) and soft = 8 (metres
 //          over which the land comes up or down to it); cap: true only lowers the land, never fills;
 //          soil: KIND of js/land/index.js, what the ground is there whatever the map says (3 grass, 6 trodden, 7 bare earth);
+//          guests: 0.8 on sand: towels, parasols, bathers and the line of the last tide are laid there (js/th/beach), 0 to 1 how many; shallow:
+//          true they only wade;
 //          dry: true no water of the map within it: the place draws its own pond; pool: height of that pond's water, for those who fall in] where two overlap the later one counts
 //   level  metres above the sea, if the place's own ground is not that of the untouched land at its origin: for places on a shore
 //   ground [{ poly, kind: 3 }]: what covers the ground there, a KIND of js/land/index.js, instead of what the map says (a bare cape under grass)
@@ -22,7 +24,7 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
-    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    const q = { at: site(p), pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -40,7 +42,7 @@ function index(places) {
 const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
 const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
 // off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
-function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null }) {
+function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = false, dry = false, soil = 0, pool = null, guests = 0, shallow = false }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
     box = poly && boxOf(poly),
@@ -57,7 +59,7 @@ function pad({ x = 0, z = 0, r, w, d, turn = 0, poly, y = 0, soft = 8, cap = fal
             return Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
-  return { off, y, cap, dry, soil, pool, soft: Math.max(0.01, soft), far: size + soft };
+  return { off, y, cap, dry, soil, pool, guests, shallow, soft: Math.max(0.01, soft), far: size + soft };
 }
 function outside(poly, x, z) {
   let near = 1e18,
@@ -187,17 +189,29 @@ export function dry(E, N) {
   }
   return false;
 }
-/** What a place says its ground is made of here, a KIND; 0: it says nothing */
-export function soil(E, N) {
+/** What a place says its ground is made of here, a KIND; 0: it says nothing. reach: how far out over the slope, a share of `soft` */
+export function soil(E, N, reach = 0.6) {
   const L = near(E, N);
   if (!L) return 0;
   let k = 0;
   for (const q of L) {
     if (!q.pads.some((a) => a.soil)) continue;
     const [x, z] = q.at.toPlace(E, N);
-    for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft * 0.6) k = a.soil;
+    for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft * reach) k = a.soil;
   }
   return k;
+}
+/** The beach of a place at this point whose guests js/th/beach lays out: its pad ({ guests, shallow }), or null */
+export function guests(E, N) {
+  const L = near(E, N);
+  if (!L) return null;
+  let g = null;
+  for (const q of L) {
+    if (!q.pads.some((a) => a.guests)) continue;
+    const [x, z] = q.at.toPlace(E, N);
+    for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft) g = a.guests ? a : null;
+  }
+  return g;
 }
 /** What a place says covers the ground at this point, 0: nothing */
 export function covers(E, N) {
@@ -213,6 +227,19 @@ export function covers(E, N) {
     for (const c of q.ground) if (outside(c.poly, x, z) <= 0) return c.kind;
   }
   return 0;
+}
+/** Where one begins who comes on foot to E, N, if the place there says so (`start` in place.js: [[x, z, up], ...], up: metres over the bare
+ *  land within which the deck is, 3 if left out): the nearest within `reach` metres, [E, N, up], or null */
+export function start(E, N, reach = 60) {
+  let best = null,
+    least = reach;
+  for (const q of near(E, N) ?? [])
+    for (const [x, z, up = 3] of q.start ?? []) {
+      const [e, n] = q.at.toCountry(x, z),
+        d = Math.hypot(e - E, n - N);
+      if (d < least) ((least = d), (best = [e, n, up]));
+    }
+  return best;
 }
 /** Does something of the map stay at this point? what: 'house', 'tree', 'blade' or 'road' */
 export function kept(E, N, what) {

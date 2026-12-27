@@ -1,0 +1,316 @@
+// For the scenes of rooms (scenes.sh): somebody walks through a door and out again in heavy rain, and the list that comes back says what the sound knew on the way.
+//   await (await get('tools/dev/sound/inside.js')).through('hua-lamphong', [[0, 24], [0, -30, 9], [0, 24]])
+// With { hop: true } nobody walks: from one point straight to the next, where water lies between.
+// The points are in the metres of the place: the first is where one starts, the third number how many seconds to stay there. It comes
+// back when the ear has got used to the first; from then on the walk goes on by itself, two seconds later.
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)),
+  { get, play, camera, sound, frame, clock, E, L } = window;
+// The same for a shop in the street. Whoever minds an open shop stands a step inside its door and looks out: that is how one is found
+export async function shop({ rain = 'storm' } = {}) {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js'),
+    { folk } = await get('js/th/folk/index.js'),
+    shops = new Map(),
+    log = [],
+    was = folk.put,
+    stand = async (x, z) => {
+      for (let k = 0; k < 2; k++) {
+        play.enter('map');
+        await wait(0.2);
+        play.enter('foot', { x, z, y: land.at(x, z) + 0.3 });
+        await wait(0.5);
+      }
+    },
+    walk = async (x, z, sec) => {
+      for (let k = 0; k < sec * 20 && Math.hypot(x - play.me.x, z - play.me.z) > 0.4; k++) {
+        L.hands('w');
+        camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
+        await wait(0.05);
+      }
+      L.hands('');
+      return Math.hypot(x - play.me.x, z - play.me.z);
+    };
+  folk.put = (o) => (/^shop /.test(o.id) && shops.set(o.id, o), was.call(folk, o));
+  let door = null;
+  const tried = new Set();
+  for (let round = 0; round < 12 && !door; round++) {
+    await wait(5);
+    const h = [...shops.values()].find((q) => !tried.has(q.id));
+    if (!h) {
+      // nobody about: a little further on
+      await stand(play.me.x + 25, play.me.z + (round % 2 ? 12 : -12));
+      continue;
+    }
+    tried.add(h.id);
+    const [x, z] = frame.toScene(h.E, h.N),
+      [ux, uz] = [Math.sin(h.yaw), -Math.cos(h.yaw)];
+    for (const side of [0, 0.8, -0.8]) {
+      const at = (m) => [x + ux * m - uz * side, z + uz * m + ux * side]; // m metres before the one who minds it
+      await stand(...at(4));
+      if ((await walk(...at(-0.9), 4)) < 0.6) {
+        door = at;
+        break;
+      }
+      log.push(`${h.id} ${side}: ${Math.hypot(play.me.x - at(-0.9)[0], play.me.z - at(-0.9)[1]).toFixed(1)}`);
+    }
+  }
+  folk.put = was;
+  if (!door) return ['no shop lets anybody in', shops.size, ...log];
+  mods.weather.set(rain, 0);
+  await stand(...door(4));
+  await wait(14);
+  const say = (n) => {
+    const w = sound.probe.world;
+    log.push([n, w.room, 'shut ' + w.shut.toFixed(2), w.cover.over, w.cover.floors].join(' '));
+  };
+  (async () => {
+    await wait(9);
+    say('street');
+    log.push((await walk(...door(-0.9), 6)).toFixed(1) + ' m off');
+    await wait(9);
+    say('shop');
+    await walk(...door(4), 6);
+    await wait(5);
+    say('street');
+  })();
+  return log;
+}
+export async function through(id, points, { rain = 'storm', used = 12, y = 0.3, hop = false, train = 0 } = {}) {
+  const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get));
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id),
+    log = [];
+  if (!p?.at) return 'no ' + id;
+  await wait(6); // its walls
+  mods.weather.set(rain, 0);
+  const stand = async (a, b) => {
+    const [x, z] = p.toScene(a, b);
+    for (let k = 0; k < 2; k++) {
+      play.enter('map');
+      await wait(0.3);
+      play.enter('foot', { x, z, y: p.y0 + y });
+      await wait(1);
+    }
+  };
+  await stand(...points[0]);
+  await wait(used);
+  if (train) {
+    // the clock is put so that the next train stops `train` seconds from now
+    const { transit } = await get('js/th/transit/index.js'),
+      t = clock.time(),
+      E0 = frame.toCountry(play.me.x, play.me.z),
+      // (goods trains are not announced, and their doors stay shut)
+      next = transit.lines
+        .filter((l) => !l.city && l.plan && l.course)
+        .flatMap((l) =>
+          l.stations
+            .filter((q) => Math.hypot(q.E - E0[0], q.N - E0[1]) < 220)
+            .flatMap((q) => l.arrivals(q, t + train + 30, 9))
+            .filter((a) => l.kindOf(a.no) !== 'freight'),
+        )
+        .sort((a, b) => a.in - b.in)[0];
+    if (!next) return 'no train';
+    clock.set(clock.now() + (next.in + 30) * 1000, 0, 'page');
+    log.push('train ' + next.no);
+    await wait(2);
+  }
+  const t0 = performance.now(),
+    say = setInterval(() => {
+      const w = sound.probe.world;
+      log.push(
+        [
+          ((performance.now() - t0) / 1000).toFixed(1),
+          (play.me.y - p.y0).toFixed(1),
+          w.room,
+          'shut ' + w.shut.toFixed(2),
+          w.cover.over,
+          Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03).map(([k, v]) => k.slice(5) + v.toFixed(2)).join(' '), // prettier-ignore
+        ].join(' '),
+      );
+    }, 1000);
+  (async () => {
+    await wait(2 + (points[0][2] ?? 6));
+    for (const [a, b, stay = 6, run = false] of points.slice(1)) {
+      const [x, z] = p.toScene(a, b);
+      for (let k = 0; !hop && k < 400 && Math.hypot(x - play.me.x, z - play.me.z) > 0.6; k++) {
+        L.hands(run ? 'w run' : 'w');
+        camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
+        await wait(0.05);
+      }
+      if (hop) await stand(a, b);
+      L.hands('');
+      log.push(`at ${a},${b}: ${Math.hypot(x - play.me.x, z - play.me.z).toFixed(1)} m off`);
+      await wait(stay);
+    }
+    clearInterval(say);
+  })();
+  log.push(p.rows.roofs.length + ' roofs');
+  return log; // it goes on being written: the scene prints it at its end
+}
+
+const stand = async (x, z, y) => {
+  for (let k = 0; k < 2; k++) {
+    play.enter('map');
+    await wait(0.3);
+    play.enter('foot', { x, z, ...(y !== undefined && { y }) });
+    await wait(1);
+  }
+};
+// The musicians of a walking street: from `far` metres along the street up to the mat at x. Until the place has them itself they are put there
+export async function band(id, x, far = 45) {
+  const { standing } = await get('js/th/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return 'no ' + id;
+  await wait(8);
+  if (!p.rows.sounds.some((q) => q.kind === 'northern band'))
+    p.rows.sounds.push({ kind: 'northern band', x, y: 0.6, z: 0, r: 40 });
+  await stand(...p.toScene(x + far, 1.9), p.y0 + 0.4);
+  await wait(14);
+  const log = [E.hour, window.clock.date().weekday];
+  (async () => {
+    await wait(5);
+    const [a, b] = p.toScene(x + 2.5, 1.9);
+    for (let k = 0; k < 700 && Math.hypot(a - play.me.x, b - play.me.z) > 0.6; k++) {
+      L.hands('w');
+      window.camera.view.yaw = Math.atan2(a - play.me.x, play.me.z - b);
+      await wait(0.05);
+    }
+    L.hands('');
+    log.push(Math.hypot(a - play.me.x, b - play.me.z).toFixed(1) + ' m off');
+  })();
+  return log;
+}
+// Moves the clock to `before` seconds before the next call of a kind within r metres: for what is heard once in five minutes
+export async function soon(name, r, before = 8) {
+  const { due } = await get('js/sound/place.js'),
+    t = clock.time(),
+    rate = sound.probe.world.calls[name] || 0,
+    at = frame.toCountry(play.me.x, play.me.z);
+  for (let a = t + before; a < t + 5400; a += 4) {
+    const q = due(name, rate, a, a + 4, ...at, r)[0];
+    if (!q) continue;
+    clock.set(clock.now() + (q.at - before - clock.time()) * 1000, 0, 'page');
+    await wait(1);
+    return [
+      name,
+      'rate ' + rate.toFixed(1),
+      Math.round(Math.hypot(q.E - at[0], q.N - at[1])) + ' m',
+      Math.round(q.at - t) + ' s later',
+    ];
+  }
+  return ['none', rate, sound.probe.world.hour];
+}
+// Up to a tree full of cicadas, in the middle of their song
+export async function tree() {
+  const { loops } = await get('js/sound/mixer.js');
+  const { trees, swell } = await get('js/sound/fields.js'),
+    { land } = await get('js/land/index.js'),
+    { mods } = await get('js/mods.js');
+  mods.weather.set('clear', 0);
+  await wait(6);
+  const q = trees(...frame.toCountry(play.me.x, play.me.z))[0],
+    [x, z] = frame.toScene(q.e, q.n),
+    on = (d) => stand(x + d, z, land.at(x + d, z) + 0.3);
+  await on(26);
+  await wait(12);
+  let t = clock.time();
+  while (![0, 6, 12, 18, 23].every((s) => swell(q.i, q.j, t + s) > 0.95)) t += 1;
+  clock.set(clock.now() + (t - clock.time()) * 1000, 0, 'page');
+  await wait(3);
+  const log = ['cicadas ' + sound.probe.world.cicadas];
+  (async () => {
+    await wait(6);
+    for (let k = 0; k < 400 && Math.hypot(x - play.me.x, z - play.me.z) > 2; k++) {
+      L.hands('w');
+      window.camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
+      await wait(0.05);
+      if (k % 20) continue;
+      const own = [...loops].filter((l) => /cicada/.test(l.name) && Math.hypot(l.x - x, l.z - z) < 3)[0];
+      log.push(
+        Math.hypot(x - play.me.x, z - play.me.z).toFixed(0) +
+          ' m ' +
+          (own ? own.gain.toFixed(2) + (own.real ? '' : ' unheard') : 'none'),
+      );
+    }
+    L.hands('');
+  })();
+  return log;
+}
+// Before the nearest cock one can see, at dawn: how often it opens its beak and what it says
+export async function cock() {
+  const { mods } = await get('js/mods.js'),
+    { land } = await get('js/land/index.js');
+  mods.weather.set('clear', 0);
+  await wait(15);
+  // hens are drawn from 70 m on only: their squares know of them from further away
+  const A = mods.animals,
+    far = (h) => Math.hypot(h.x - play.me.x, h.z - play.me.z),
+    herds = [...A.animals.squares.values()].flatMap((q) => q.herds).filter((h) => h.id === 'hen');
+  let q = null;
+  for (const h of herds.sort((a, b) => far(a) - far(b)).slice(0, 8)) {
+    await stand(h.x + 9, h.z, land.at(h.x + 9, h.z) + 0.3);
+    for (let k = 0; k < 12 && !q; k++)
+      (await wait(0.5), (q = A.near(play.me.x, play.me.z, 60).find((b) => b.kind === 'rooster')));
+    if (q) break;
+  }
+  if (!q) return `no cock in ${herds.length} flocks`;
+  await stand(q.x + 9, q.z, land.at(q.x + 9, q.z) + 0.3);
+  await wait(8);
+  const log = ['drawn within 60 m: ' + A.choir(play.me.x, play.me.z, 60).length],
+    last = new Map();
+  setInterval(() => {
+    for (const b of herds.flatMap((h) => h.beasts ?? []))
+      if (b.kind === 'rooster' && b.crowed > (last.get(b) ?? 0) + 0.5)
+        (last.set(b, b.crowed), log.push([Math.round(b.d) + ' m', Math.round(clock.time() % 1000)]));
+  }, 100);
+  return log;
+}
+// Before and under a roof that a place has told of (P.roof, its k-th), in heavy rain, 18 seconds each, then before it again. Nobody walks:
+// some lie on water or up a stair. The y of the roof says on which floor one has to stand
+export async function roof(id, k = 0) {
+  const [{ standing }, { mods }] = await Promise.all(['js/th/index.js', 'js/mods.js'].map(get)),
+    log = [];
+  for (let n = 0; n < 90 && !standing.get(id)?.at; n++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return 'no ' + id;
+  await wait(6);
+  mods.weather.set('storm', 0);
+  const q = p.rows.roofs[k],
+    on = async (x, z) => {
+      await stand(...p.toScene(x, z), p.y0 + q.y - 1.9);
+      await wait(1.5);
+    },
+    a = (q.turn * Math.PI) / 180,
+    far = q.w / 2 + 7,
+    out = () => on(q.x + Math.cos(a) * far, q.z - Math.sin(a) * far),
+    say = (n) => {
+      const w = sound.probe.world,
+        rain = Object.entries(sound.probe.level).filter(([k, v]) => /^rain/.test(k) && v > 0.03);
+      log.push(
+        [
+          n,
+          'y ' + (play.me.y - p.y0).toFixed(1),
+          w.room,
+          w.cover.over,
+          ...rain.map(([k, v]) => k.slice(5) + ' ' + v.toFixed(2)),
+        ].join(' '),
+      );
+    };
+  await out();
+  await wait(12);
+  (async () => {
+    await wait(17);
+    say('before');
+    await on(q.x, q.z);
+    await wait(16);
+    say('under');
+    await out();
+    await wait(14);
+    say('before');
+  })();
+  log.push(p.rows.roofs.length + ' roofs', JSON.stringify(q));
+  return log;
+}

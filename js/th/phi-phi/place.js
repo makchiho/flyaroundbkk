@@ -37,14 +37,16 @@ export const place = {
   lat: 7.74,
   level: 0, // heights are metres above the sea
   reach: 6000,
+  // under the roof of the pier, not on the sand beside it
+  start: [[-342, 182, 2], [-352, 214, 6], [-349, 262, 7], [-398, 264, 7]], // prettier-ignore
   pads: [
     { poly: SHELF, y: -5, soft: 14, cap: true },
     { poly: [[-640, 70], [-480, 24], [-300, -50], [-200, -120], [-40, -300], [0, -380], [70, -470], [110, -330], [150, -260], [195, -170], [215, -60], [190, 90], [90, 320], [45, 385], [-20, 250], [-100, 220], [-342, 155], [-470, 145], [-620, 195]], y: 3.2, soft: 130, cap: true }, // prettier-ignore
     { poly: [[-480, 24], [-300, -50], [-200, -120], [-40, -300], [0, -380], [60, -330], [90, -170], [100, 60], [70, 300], [45, 370], [-20, 250], [-100, 220], [-342, 155], [-470, 145]], y: 3.2, soft: 12 }, // prettier-ignore
     // the northern bay is so shallow that one can wade far out
     { poly: [[-850, -420], [-840, -90], [-620, -20], [-480, -40], [-300, -130], [-130, -290], [-60, -420], [-110, -560], [-330, -560], [-600, -520]], y: -1.4, soft: 120 }, // prettier-ignore
-    { poly: SOUTH, y: 1.05, soft: 20 },
-    { poly: NORTH, y: 1.05, soft: 34 },
+    { poly: SOUTH, y: 1.8, soft: 24, soil: 8, guests: 0.3 },
+    { poly: NORTH, y: 1.8, soft: 46, soil: 8, guests: 0.9 },
     { x: VIEW.x, z: VIEW.z, r: 22, y: VIEW.y, soft: 80 },
     { x: LOW.x, z: LOW.z, r: 9, y: LOW.y, soft: 40 },
   ],
@@ -53,8 +55,9 @@ export const place = {
     { poly: [[-322, 158], [-338, 222], [-336, 296], [-412, 302], [-420, 230], [-366, 222], [-346, 152]], roads: true }, // prettier-ignore
     WALL,
     DALUM,
-    NORTH,
-    SOUTH,
+    // no cars on this island: what the map has beside the sea are lanes through the sand
+    { poly: NORTH, roads: true },
+    { poly: SOUTH, roads: true },
     { poly: strip(QUAY, 9), roads: true },
     // the map draws the pier as streets, on banks of earth in the sea below its deck
     ...PIERS.map((L) => ({ poly: strip(L, 11), roads: true })),

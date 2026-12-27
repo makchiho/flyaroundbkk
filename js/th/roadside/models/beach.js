@@ -5,6 +5,20 @@ const TAU = Math.PI * 2,
   { sin, cos, min, max, abs, round, PI } = Math,
   mix = (a, b, t) => a + (b - a) * t;
 
+// a beach towel, 0.86 by 1.8 m, in broad stripes, not quite smooth; +z is the end of the feet
+function towel(f, x, turn, a, b) {
+  f.push().move(x, 0, 0).turn(turn);
+  const n = f.q > 1 ? 3 : 7;
+  for (let i = 0; i < n; i++) {
+    const z0 = -0.9 + (1.8 * i) / n, z1 = -0.9 + (1.8 * (i + 1)) / n, h = (z) => 0.022 + 0.01 * sin(z * 7 + x); // prettier-ignore
+    f.ink(i % 2 ? b : a, M.cloth).quad([-0.43, h(z1), z1], [0.43, h(z1 + 1), z1], [0.43, h(z0 + 1), z0], [-0.43, h(z0), z0]);
+  }
+  f.pop();
+}
+const sandals = (f, x, z) => {
+  for (const s of [-1, 1]) f.ink(0x3a4a5a, M.plastic).box(x + s * 0.06, 0.01, z + s * 0.03, 0.09, 0.02, 0.25);
+};
+
 // An open hull. at(t), t -1 at the stern .. 1 at the bow -> [x, height of the keel, height of the gunwale, half width];
 // bands: [share of the side it reaches up to, colour, material], from the keel; floor: height of the boards inside
 export function hull(f, at, bands, inside, { n = 14, floor = 0.35, thick = 0.035 } = {}) {
@@ -265,6 +279,19 @@ export const BEACH = {
     f.ink(0x6f9a3c, M.fruit).ball(0.05, 0.47, 0.05, 0.085, 0.09, 0.085, 8).ink(0xf2ecd8, M.fruit).disc(0.05, 0.553, 0.05, 0.045, 0, 8, 'y');
     f.ink(0xe84a7a, M.plastic).rod([0.05, 0.52, 0.05], [0.1, 0.68, 0.06], 0.005, undefined, 3);
   },
+  // two towels on the sand under a parasol stuck into it, a bag and two pairs of sandals; and one towel by itself
+  towels: (f) => {
+    for (const s of [-1, 1]) towel(f, s * 0.62, 0.05 * s, s > 0 ? TINT : 0xf2ead8, s > 0 ? 0xf2ead8 : TINT);
+    f.always(() => umbrella(f, 0, -0.72, 2.1, 1.25, TINT, 0xf4efe2, { n: f.q > 1 ? 6 : 8, seed: 5, foot: false, lean: 0.08 }));
+    if (f.q > 1) return;
+    f.ink(0xc8a468, M.wood).box(0.02, 0.02, -0.4, 0.26, 0.24, 0.16, { r: f.q ? 0 : 0.03 });
+    sandals(f, 0.62, 1.12);
+    sandals(f, -0.6, 1.2);
+  },
+  towel: (f) => {
+    towel(f, 0, 0, TINT, 0xf2ead8);
+    if (f.q < 2) sandals(f, 0.62, 0.7);
+  },
   // the same place out of season or at night: chairs stacked, the parasol shut
   loungersShut: (f) => {
     f.ink(0x9a6a3c, M.wood);
@@ -416,12 +443,13 @@ export const BEACH = {
   tideLine: (f) => {
     const R = rnd(23),
       line = (x) => 0.22 * sin(x * 1.1) + 0.08 * sin(x * 3.3);
-    const n = f.q > 1 ? 14 : 34;
+    // tangles of thin dry blades, thick here and thin there, never a slab
+    const n = f.q > 1 ? 26 : f.q ? 60 : 110;
     for (let i = 0; i < n; i++) {
-      const x = -3 + (6 * (i + R())) / n;
-      f.ink([0x3c3420, 0x51452a, 0x2f2c1c, 0x6a5a38][i % 4], M.leaf);
-      const z = line(x) + R.in(-0.1, 0.1), a = R() * TAU, l = R.in(0.1, 0.3), w = R.in(0.03, 0.08); // prettier-ignore
-      f.push().move(x, 0.012, z).turn(a).quad([-l, 0, -w], [l, 0.004, -w * 0.4], [l * 0.8, 0.02, w], [-l * 0.7, 0.012, w * 0.7]).pop();
+      const heap = Math.floor(R() * 7), x = -2.8 + heap * 0.92 + R.in(-0.5, 0.5) * (0.4 + R()); // prettier-ignore
+      f.ink([0x4a3e26, 0x5f5232, 0x3a3420, 0x76664a][i % 4], M.leaf);
+      const z = line(x) + R.in(-0.09, 0.09), a = R() * TAU, l = R.in(0.04, 0.13), w = R.in(0.006, 0.016), y = 0.006 + 0.02 * R(); // prettier-ignore
+      f.push().move(x, y, z).turn(a).quad([-l, 0, -w], [l * 0.2, 0.012, -w - 0.02], [l, 0, w], [l * 0.1, 0.012, w - 0.012]).pop();
     }
     if (f.q > 1) return;
     for (let i = 0; i < (f.q ? 22 : 60); i++) {
@@ -436,8 +464,8 @@ export const BEACH = {
     if (f.q > 1) return;
     for (let i = 0; i < 10; i++) {
       const s = i % 2 ? 1 : -1, x = -3.1 + i * 0.68, z = s * 0.1 + 0.12 * sin(i * 0.5); // prettier-ignore
-      stain(f, x, z, 0.24, 0.13, 0x4a3a26);
-      stain(f, x + 0.13, z - s * 0.01, 0.13, 0.12, 0x4a3a26);
+      stain(f, x, z, 0.24, 0.13, 0x7a6648);
+      stain(f, x + 0.13, z - s * 0.01, 0.13, 0.12, 0x7a6648);
     }
   },
   // the flag of the guards and a ring on a post

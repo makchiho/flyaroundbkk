@@ -6,7 +6,8 @@ import { WEST, SOUTH } from '../../land/height.js';
 import { old } from '../../border.js';
 import { cutLand } from '../../cut.js';
 import { alt, hour } from '../../engine.js';
-import { kept } from '../pads.js';
+import { kept, guests } from '../pads.js';
+import { stands } from '../index.js';
 import * as people from '../../mod/people.js';
 import * as solid from '../../play/solid.js';
 import * as pile from '../roadside/pile.js';
@@ -15,13 +16,22 @@ import { KINDS } from '../roadside/catalog.js';
 import { hash } from '../../land/noise.js';
 import { lay, SIDE } from './lay.js';
 import * as life from './life.js';
+import * as prints from './prints.js';
 const { ROW } = pile,
   REACH = 520,
   names = KINDS.map((k) => k.name),
   done = new Map(); // 'i_j' -> what lay() made of it, or null
 export const all = done;
+const wait = new Map(); // squares whose place does not stand yet -> when to ask again
+let clock = 0;
 const sc = (E, N) => [E - O.x, -N - O.z];
+// on the beach of a place made by hand: nothing of what the place has put there (js/play/solid.js), which stands by then
+const roomy = (E, N, r) => {
+  const [x, z] = sc(E, N);
+  return !solid.inside(x, z, r + 0.3, land.at(x, z) + 0.3, 1.6).length;
+};
 const w = {
+  own: guests,
   at: (E, N) => land.at(...sc(E, N)),
   kind: (E, N) => land.kind(...sc(E, N)),
   wet: (E, N) => land.water(...sc(E, N)),
@@ -31,6 +41,7 @@ const w = {
   },
   // not in a place made by hand, not on a road, a yard or a wall
   free: (E, N, r) => {
+    if (guests(E, N)) return roomy(E, N, r);
     if (!kept(E, N, 'house') || !kept(E, N, 'tree')) return false;
     for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (land.kind(...sc(E + a, N + b)) >= 25) return false; // prettier-ignore
     const [x, z] = sc(E, N);
@@ -46,7 +57,7 @@ const known = (E, N) => {
 const shut = () => hour > 19.5 || hour < 7;
 let was = null; // were the loungers put away when this was last looked at?
 function set(key, made) {
-  const list = made.list.filter((t) => kept(t.E, t.N, 'house')),
+  const list = made.list.filter((t) => guests(t.E, t.N) || kept(t.E, t.N, 'house')),
     n = list.length;
   if (!n) return;
   const kinds = new Uint16Array(n),
@@ -135,8 +146,10 @@ const drop = (key) => {
   pile.drop('@beach ' + key);
   solid.remove('@beach ' + key);
 };
-export function update(eye) {
+export function update(eye, dt = 0) {
   if (!cover.a || alt() > 900) return;
+  clock += dt;
+  prints.update(dt);
   life.update(eye, hour);
   const E = eye.x + O.x,
     N = -(eye.z + O.z),
@@ -159,7 +172,7 @@ export function update(eye) {
   for (let j = J - r; j <= J + r; j++)
     for (let i = I - r; i <= I + r; i++) {
       const d = away(i, j);
-      if (d < near && !done.has(i + '_' + j)) [near, best] = [d, [i, j]];
+      if (d < near && !done.has(i + '_' + j) && !(wait.get(i + '_' + j) > clock)) [near, best] = [d, [i, j]];
     }
   if (!best) return;
   const [i, j] = best,
@@ -168,6 +181,10 @@ export function update(eye) {
     n = j * SIDE;
   if (old(e, n) || old(e + SIDE, n + SIDE)) return void done.set(key, null);
   if (!known(e - 20, n - 20) || !known(e + SIDE + 20, n + SIDE + 20) || !land.ready(...sc(e + SIDE / 2, n + SIDE / 2))) return;
+  // the beach of a place: once the place is complete, with its trees and boats
+  const mine = [];
+  for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) mine.push([e + ((u + 0.5) * SIDE) / 5, n + ((v + 0.5) * SIDE) / 5]); // prettier-ignore
+  if (mine.some((q) => guests(...q)) && !stands(...sc(e + SIDE / 2, n + SIDE / 2), 1000)) return void wait.set(key, clock + 1); // prettier-ignore
   const made = lay(i, j, w);
   done.set(key, made);
   if (made) set(key, made);

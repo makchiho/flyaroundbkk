@@ -16,8 +16,10 @@ export const beachAt =
     const d = within(poly, x, z);
     return (d >= 0 ? y + min(0.5, d * 0.03) : y + (to - y) * smooth(-2, soft, -d)) + dunes * hum(x, z) * smooth(-soft, 0, d);
   };
-/** the sand of a beach as a part of the place. -> its height as a function of x, z */
+/** the sand of a beach as a part of the place. -> its height as a function of x, z. land: the ground of the country is the beach itself (a pad with
+ *  soil 8 in place.js): it knows waves, wet sand and footprints; nothing is drawn here */
 export function sand(P, name, poly, o = {}) {
+  if (o.land && !P.flat) return P.ground;
   const at = beachAt(poly, o),
     s = o.soft ?? 24,
     X = poly.map((p) => p[0]), Z = poly.map((p) => p[1]), x0 = min(...X) - s, x1 = max(...X) + s, z0 = min(...Z) - s, z1 = max(...Z) + s; // prettier-ignore
@@ -59,8 +61,9 @@ export function sand(P, name, poly, o = {}) {
   });
   return at;
 }
-/** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1] */
-export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260 } = {}) {
+/** white water along the line where a body (js/th/karst-field.js) or a beach meets the sea: f(x, z) > 0 is land. box: [x0, z0, x1, z1];
+ *  sand(x, z): height of the beach, where the waves of the land run up and no strip is wanted */
+export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y = 0.2, near = 260, sand = null } = {}) {
   P.part(name, { near, close: 0, solid: false }, (g) => {
     if (!g.level) return;
     const nx = ceil((x1 - x0) / cell), nz = ceil((z1 - z0) / cell), V = new Float32Array((nx + 1) * (nz + 1)); // prettier-ignore
@@ -75,7 +78,7 @@ export function foam(P, name, f, [x0, z0, x1, z1], { cell = 1.5, wide = 1.5, y =
           const t = a / (a - b), A = C[e], B = C[(e + 1) & 3]; // prettier-ignore
           cut.push([x0 + (i + A[0] + (B[0] - A[0]) * t) * cell, z0 + (j + A[1] + (B[1] - A[1]) * t) * cell]);
         }
-        if (cut.length < 2) continue;
+        if (cut.length < 2 || sand?.(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) > -0.6) continue;
         const gx = q[1] + q[2] - q[0] - q[3], gz = q[2] + q[3] - q[0] - q[1], l = hypot(gx, gz) || 1; // prettier-ignore
         let [a, b] = cut;
         const ox = -gx / l,
@@ -133,8 +136,8 @@ export function fleet(P, name, kind, rows, { near = 90, far = 1600, draught = 0 
   const put = rows.map(([x, z, a, c, s], i) => [x, draught, z, a, s ?? 1, c ?? GAY[(i * 5 + round(abs(x))) % GAY.length]]),
     set = P.copies(name, { near, far, close: 0, rock: 140 }, MODEL[kind], put);
   // one cannot walk or steer through them
-  const [w, l] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8], ferry: [3.4, 15] }[kind];
-  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, 1]) });
+  const [w, l, top = 1] = { longtail: [0.75, 5], speedboat: [1.3, 4.8], tourboat: [2, 8, 1.13], ferry: [3.4, 15] }[kind];
+  P.bump({ boxes: put.map(([x, , z, a, s]) => [x, z, (a * PI) / 180, w * s, l * s, -1, top]) });
   return set;
 }
 /** floats on a rope round something one must not come near: line of [x, z] */

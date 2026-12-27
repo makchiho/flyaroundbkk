@@ -71,6 +71,10 @@ const home = (q, r, h, close) => {
 const ROUND = [[0, 0], [-4, -4], [4, 4], [4, -4], [-4, 4]]; // prettier-ignore
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 // bare: the teak has shed its leaves
+// The sandstone tables between Phitsanulok and Loei (Phu Kradueng, Phu Luang, Phu Hin Rong Kla): on their flat tops pines stand wide apart over
+// grass. Not so on the granite of the north, where the high woods are evergreen. The same in js/shade/land-forest.js
+const table = (E, N, y = E > 55000 && N > 200000 && N < 480000 ? H.sample(E, N, 2) : 0) =>
+  y > 950 && E > 55000 && N > 200000 && N < 480000 ? smooth(950, 1100, y) * (1 - smooth(0.3, 0.6, H.slope(E, N))) : 0;
 export async function woods({ a, b, thin = 1, bare = false }) {
   const E0 = H.WEST + a * CELL,
     N0 = H.SOUTH + b * CELL;
@@ -106,6 +110,13 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     if (on) for (let i = 0; i < 8; i++) if (on(E + r * Math.cos(i * 0.785), N + r * Math.sin(i * 0.785)) >= what) return true;
     return false;
   };
+  // which flowering trees line the roads here, if any: about a third of the country, some hundred metres of one kind
+  const alley = (E, N) => {
+    const w = noise(E / 520, N / 520, 140);
+    return w < 0.16
+      ? 0
+      : [s.shower, s.trumpet, s.flame][Math.floor(2.999 * hash(Math.round(E / 2600), Math.round(N / 2600), 141))];
+  };
   // metres of ground between here and the open sand, 99 where there is none near: beaches are 10 to 80 m wide
   const sand = (E, N) => {
     if (H.shoreAt(E, N) < -140) return 99;
@@ -131,6 +142,10 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       if (yard && !(on.trees(E, N) && k === 6)) {
         // round a house people plant for themselves, whatever grows beyond the fence
         if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+      } else if (r < 0.6 && k !== 1 && k < 8 && alley(E, N) && about(E, N, 8.5, VERGE) && !about(E, N, 4.5, VERGE)) {
+        // a stretch of road under flowering trees of one kind, planted by the district; now and then one of another
+        const mine = alley(E, N);
+        put(E, N, 6 + 4 * q, r2 < 0.86 ? mine : r2 < 0.93 ? s.rain2 : s.shower, 0.9 + 0.3 * q, hash(i, j, 110));
       } else if (
         (inland < 75 || (inland < 140 && k !== 8 && sand(E, N) < 40)) &&
         k !== 11 &&
@@ -168,6 +183,17 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
+        // saplings and bushes between the trunks, in the open spots more than in the dark
+        const low = hash(i, j, 133) + 0.42 * table(E, N); // few on the high tops, that is grass
+        if (low < 0.34 + 0.24 * smooth(-0.3, 0.4, noise(E / 31, N / 31, 134)) && !about(E, N, 22, YARD))
+          put(
+            E + 2.1,
+            N + 2.6,
+            1.4 + 2.6 * hash(i, j, 135) ** 2,
+            low < 0.14 ? s.hibiscus : low < 0.36 ? s.young : s.jungle2,
+            1.2,
+            r2,
+          );
         // clumps of bamboo, more of them in the drier hills
         if (H.slope(E, N) < 0.12 && (about(E, N, 22, YARD) || about(E, N, 55, YARD))) {
           // a village under its trees, though the map calls it a wood: what people have planted, a clump of bamboo here and there
@@ -183,18 +209,20 @@ export async function woods({ a, b, thin = 1, bare = false }) {
           if (r < 0.55) put(E, N, 8 + 5 * q, s.bamboo, 0.8 + 0.3 * r2, r2);
         } else if (r < 0.92 - 0.35 * smooth(0.2, 0.8, noise(E / 60, N / 60, 107))) {
           const y = north > 0.5 ? H.sample(E, N, 2) : 0,
-            pines = y > 850 && noise(E / 420, N / 420, 117) > 0.45 - (y - 850) / 900,
+            mesa = table(E, N, y),
+            pines = y > 850 && y < 1650 + 200 * r2 && noise(E / 420, N / 420, 117) > 0.45 - (y - 850) / 900 - 1.2 * mesa,
             wet = Math.max(south, smooth(700, 1100, y)),
             list = pines ? HIGH : wet > 0.5 ? EVERGREEN : isan > 0.5 ? DRY : noise(E / 330, N / 330, 118) > 0.22 ? TEAK : MIXED,
             giant = !pines && q > 0.965 - 0.02 * south,
-            low = !giant && hash(i, j, 119) < 0.24, // young ones waiting for a gap
+            low = !giant && hash(i, j, 119) < (pines && mesa > 0.5 ? 0.08 : 0.24), // young ones waiting for a gap
             h = giant
               ? 26 + 9 * r2
               : low
                 ? 4 + 5 * r2
                 : (wet > 0.5 ? 12 : 9.5) + 6 * noise(E / 140, N / 140, 106) + 10 * q * q * q + (pines ? 5 : 0);
+          if (pines && r > 0.92 - 0.55 * mesa) continue;
           put(
-            ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pick(list, r2)],
+            ...[E, N, Math.max(4, h), giant ? s.yang : low ? s.young : pines && r2 < 0.94 * mesa ? s.pine : pick(list, r2)],
             ...[giant ? 1 : (wet > 0.5 ? 1 : 0.88) + 0.3 * hash(i, j, 109), hash(i, j, 110)],
           );
         }

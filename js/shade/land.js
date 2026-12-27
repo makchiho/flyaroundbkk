@@ -61,11 +61,27 @@ uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): it
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
+uniform vec4 uStep[28];  // footprints of the player in the sand (js/th/beach/prints.js): x, z from uNear, the way they point (turned by 10 for a left foot), whole
+// seconds of age + how deep; [0].w: how many
 varying vec3 vP;
 uniform vec3 uNear;
 uniform vec2 uCorner;
 varying vec3 vR;
 varying vec2 vQ;
+// The sea runs up the sand and back (the last line of surge() in js/shade/land-water.js: keep the two alike). up: metres above its level.
+// -> seconds since the water left this spot, 0 while it is under it, 99 where it does not come
+float ebbed(vec2 q, float up) {
+  float f = uTime * .92 + textureLod(tNoise, q / 240., 2.).r * 16., s = clamp(up / .15, -1., 1.);
+  if (up > .15) return 99.;
+  return mod(f - (3.14159265 - asin(s)), 6.2831853) * step(sin(f), s) / .92;
+}
+// one footprint, a sole from heel to toes with its inner side hollow; o: from its middle, y the way it points, x to the outer side -> height, how much pressed
+vec2 sole(vec2 o) {
+  float y = clamp((o.y + .13) / .27, 0., 1.), half_ = mix(.034, .047, smoothstep(.25, .72, y)), mid = .010 * smoothstep(.15, .45, y) * smoothstep(.75, .5, y);
+  float e = length(vec2(max(abs(o.x - mid) - half_ + .03, 0.), max(abs(o.y - .005) - .105, 0.))) - .03;  // metres out of its edge
+  float in_ = smoothstep(.006, -.014, e), heel = smoothstep(.30, .1, y), ball_ = smoothstep(.55, .72, y);
+  return vec2(-.026 * in_ * (.62 + .38 * max(heel, ball_)) + .010 * smoothstep(-.002, .012, e) * smoothstep(.06, .015, e), in_);
+}
 // where weed grows on the bed of the sea: whole stretches have none
 float meadow(vec2 xz) {
   vec2 p = xz + uO * vec2(1., -1.);
@@ -122,6 +138,8 @@ void main() {
   if (way_.y > 0. && abs(way_.x) > .05) N = normalize(mix(N, normalize(cross(sx, sy)), min(1., way_.y * 4.)));  // the bank beside a road
   // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
+  // The relief of sand near the eye: its slope along x and z, asked for at every dot. dFdx() has one answer for four dots, which are then small squares
+  vec2 slope_ = vec2(0.);
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
   if (k != 9. && k != 24.) {
     // the farther table knows the ground in squares of ten metres and more: nothing out there ends in steps. Water keeps to its shore
@@ -197,7 +215,7 @@ void main() {
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
     vec2 sea = landW(vP.xz);
-    float under = k == 9. && abs(sea.y) < .3 ? 1. : 0.;
+    float under = k == 9. && abs(sea.y) < .3 && I.y < .24 ? 1. : 0.;  // (more than .24: a river or canal in reach of the tide, whose bed is mud)
     if (under > .5) k = 8.;
     float field = float(k == 4. || k == 5.), flood = 0.;
     float ridge = field * (1. - smoothstep(.35, .75, I.z + (n2.b - .5) * .3));
@@ -233,6 +251,15 @@ void main() {
     lawn.w *= smoothstep(2., 14., d);
     a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
     H *= 1. - lawn.w * .7;
+    // where a beach ends its sand has blown over the soil, and soil has washed down on the sand
+    if (under < .5 && k != 9. && k < 24.5) {
+      float s = shareOf(8., vP.xz + fray(n1, n2) * .8);
+      if (s > .0 && s < 1.) {
+        float both = smoothstep(.0, .9, 1. - abs(2. * s - 1.) + (n2.a - .5) * .5) * .9;
+        a = mix(a, mix(uSand, uEarth, .42) * .85 * mix(vec3(1.), A.rgb, .5), both);
+        ao = mix(ao, 1., both * .5);
+      }
+    }
     // rows
     vec2 e = vec2(cos(I.w), sin(I.w));
     vec2 o_ = uNear.xz - uCorner;
@@ -268,22 +295,74 @@ void main() {
       // twigs, leaves, bits of coral
       float up = w.x - w.y, dry = smoothstep(.45, .9, up + (n1.g - .5) * .3);
       vec4 g1 = textureLod(tNoise, rounded(qn / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., max(lp - 4.6, 0.)), g2 = textureLod(tNoise, qn.yx / 6., max(lp - 2.6, 0.));
-      H += (g1.a - .5) * .10 * dry * (1. - smoothstep(.05, .2, px));
+      float dent = .10 * dry * (1. - smoothstep(.05, .2, px));
+      H += (g1.a - .5) * dent;
+      float own_ = 1. - smoothstep(.12, .25, px);
+      if (own_ > 0.) {
+        float grain = .035 * smoothstep(.0004, .004, px) * (1. - lawn.w * .7), e_ = max(px, .012), l_ = max(lp - 4.6, 0.);
+        vec2 gx_ = gx * max(1., .012 / px), gy_ = gy * max(1., .012 / px);  // soft dents: dot by dot the photograph's heights are scribble
+        float h0 = mix(soilTex(S.a, qn, 1. / 2.4, gx_, gy_).a, soilTex(S.b, qn, 1. / 3.2, gx_, gy_).a, m) * grain + g1.a * dent;
+        vec2 h1;
+        for (int i = 0; i < 2; i++) {
+          vec2 q_ = qn + (i < 1 ? vec2(e_, 0.) : vec2(0., e_));
+          h1[i] = mix(soilTex(S.a, q_, 1. / 2.4, gx_, gy_).a, soilTex(S.b, q_, 1. / 3.2, gx_, gy_).a, m) * grain + textureLod(tNoise, rounded(q_ / 24. * 512., 1. - smoothstep(.01, .03, px)) / 512., l_).a * dent;
+        }
+        slope_ = (h1 - h0) / e_ * own_ * .9;
+        H -= (mix(A.a, B.a, m) * grain + (g1.a - .5) * dent) * own_;
+      }
       H += sin((up * 9. + (n2.r - .5) * 3. + (n1.b - .5) * 9.) * 6.28) * .006 * (1. - dry) * (1. - smoothstep(.02, .06, px));
       a *= mix(1., .90 + .22 * g1.a, dry);
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
-      a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
+      a = mix(a, mix(vec3(.17, .125, .085), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .55);
     }
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
-    float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
+    float sheen = 0., film = 0., rise = w.x - w.y, gone_ = 99.;
+    if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
+      // the grains drink the water: a mirror at first, then dark and dull until the next wave
+      float since = ebbed(vQ, rise + (n2.g - .5) * .02);
+      gone_ = since;
+      film = exp(-since * .30);
+      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1));
+      a *= mix(1., .62, exp(-since * .22)) * mix(1., .86, smoothstep(.30, .16, rise + (n1.g - .5) * .08));
+      float flat_ = mix(1., .22, smoothstep(.34, .16, rise + (n1.g - .5) * .08));
+      H *= flat_;
+      slope_ *= flat_;
+      // bubbles stay behind in threads, thickest where the wave turned, and burst one after another
+      vec4 w1 = textureLod(tNoise, vQ / 1.9, max(lp - .93, 0.)), w2 = textureLod(tNoise, vQ.yx / .7 + .4, max(lp + .5, 0.));
+      float web = min(min(abs(w1.r - .5), abs(w1.g - .5)), min(abs(w2.r - .5), abs(w2.b - .5)) + .01), left = exp(-since * .8) * smoothstep(-.05, .13, rise) * step(.02, since);
+      float lace = max(smoothstep(.05 * left + .004, .0, web) * left, smoothstep(.018, .0, abs(rise - .138 + (w1.b - .5) * .03)) * step(.52, w2.g) * exp(-since * .5) * step(since, 50.));
+      a = mix(a, vec3(.80, .82, .80), lace * .8);
+      film *= 1. - lace;
+    }
     rough = mix(mix(rough, .42, shore), .09, sheen);
     f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
-    wetness = mix(afar, flood, near);
+    slope_ *= 1. - .92 * sheen;
+    // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
+    if (k == 8. && d < 26. && uStep[0].w > 0.) {
+      float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
+      for (int i = 1; i < 28; i++) {
+        if (uStep[i].w <= 0.) continue;
+        vec2 o = vR.xz - uStep[i].xy;
+        if (dot(o, o) > .06) continue;
+        float left_ = uStep[i].z > 5. ? -1. : 1., t_ = uStep[i].z - (left_ < 0. ? 10. : 0.), cs = cos(t_), sn = sin(t_), age = floor(uStep[i].w), deep_ = fract(uStep[i].w) / .95 * soft_;
+        deep_ *= age <= gone_ ? 1. : age <= gone_ + 6.8 ? .38 : 0.;
+        vec2 X = vec2(cs, sn) * left_, Y = vec2(sn, -cs), p_ = vec2(dot(o, X), dot(o, Y));
+        vec2 h_ = sole(p_);
+        const float E = .003;
+        vec2 g_ = vec2(sole(p_ + vec2(E, 0.)).x, sole(p_ + vec2(0., E)).x) - h_.x;
+        slope_ *= 1. - h_.y * min(deep_, 1.);  // the sole presses the grain flat
+        slope_ += (X * g_.x + Y * g_.y) / E * deep_ * (1. - smoothstep(.02, .05, px));
+        a *= 1. - .26 * h_.y * min(deep_, 1.);
+        ao *= 1. - .35 * h_.y * min(deep_, 1.);
+      }
+    }
+    wetness = max(mix(afar, flood, near), film * near * .8);
     a = mix(base, a, near);
     H *= near;
+    slope_ *= near;
     ao = mix(1., ao, near);
   }
   if (near <= 0.) wetness = afar;
@@ -293,6 +372,9 @@ void main() {
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
+    // what was dug for a road or a railway shows the country's earth, and by degrees: its slope changes from one triangle to the next
+    float dug = smoothstep(.02, .12, way_.y) * step(.05, abs(way_.x));
+    if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
@@ -316,6 +398,7 @@ void main() {
     c = mix(c, mix(vec3(.030, .052, .012), vec3(.085, .125, .028), smoothstep(.35, .65, g2.g)) * (.45 + .9 * w1.a), leaf);
     a = mix(a, c, steep);
     H = mix(H, w1.a * .12 + w2.a * .5, steep);
+    slope_ *= 1. - steep;
     ao = mix(ao, .55 + .5 * w2.a, steep);
   }
   vec2 level = landW(vP.xz);
@@ -361,7 +444,7 @@ void main() {
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
-  vec3 bump = normalize(abs(det) * N - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) + N * 1e-9);
+  vec3 bump = normalize(abs(det) * N - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2) - abs(det) * vec3(slope_.x, 0., slope_.y) + N * 1e-9);
   // never so steep that single dots turn black
   float tilt = max(dot(bump, N), .05);
   bump = normalize(mix(N, bump, min(1., .9 / (sqrt(1. - min(tilt * tilt, 1.)) / tilt + 1e-3))));
@@ -376,8 +459,11 @@ void main() {
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
-  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
-    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
+    float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
+    vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
+    leafy = .25 * (float(wooded(groundKind(at_ + vec2(9., 4.)))) + float(wooded(groundKind(at_ + vec2(-4., 9.)))) + float(wooded(groundKind(at_ - vec2(9., 4.)))) + float(wooded(groundKind(at_ - vec2(-4., 9.)))));
+  }
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through
@@ -401,4 +487,13 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }
 `;
-export const LAND_DEPTH = 'void main() { gl_FragColor = vec4(1.); }';
+// Inside Bangkok's border the country throws no shadow: what is seen there is flat, but the bed of the Gulf drops by 26 m where the two grounds
+// stop mixing, and the edge of that drop, itself never drawn, laid a dark strip over the water
+export const LAND_DEPTH = `
+uniform vec4 uOld;
+varying vec3 vP;
+void main() {
+  vec2 a = min(vP.xz - uOld.xy, uOld.zw - vP.xz);
+  if (min(a.x, a.y) > 0.) discard;
+  gl_FragColor = vec4(1.);
+}`;

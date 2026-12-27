@@ -487,7 +487,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const old = Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2];
     if (!landKind && o.k !== 0 && o.H > 4.4 && wasShop(o.k, o.s, o.H, old) && ((!o.ring && !o.use) || (old && o.k === 5 && (!o.use || o.use === USE.WORKS || o.use === USE.SHOP)))) {
       if (o.k === 5 && !o.ring && Math.min(o.L, o.W) > 13) o.shed = S5.SHOPS; // a hall with shops along its front keeps its iron roof
-      else o.k = 0;
+      else ((o.tiled = o.k === 1 && !o.ring), (o.k = 0)); // a small one is of the old kind, under a roof of tiles
     }
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
@@ -547,7 +547,7 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
+    const st = o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
       const { a: A, p } = poly;
@@ -626,4 +626,4 @@ export const shops = (k, st) =>
 /** Signs of js/mod/shopart.js that suit a shed or a factory: building supplies, electrics, gas and ice, tyres, a garage, motors, boxes */
 // the bands over the doors of workshops and dealers
 export const SHOWN = [[0.06, 0.13, 0.36], [0.42, 0.05, 0.04], [0.05, 0.24, 0.12], [0.58, 0.36, 0.03], [0.5, 0.5, 0.48]]; // prettier-ignore
-export const FIRMS = [12, 13, 14, 20, 27, 28, 29, 34];
+export const FIRMS = [36, 37, 38, 56, 81, 82, 83, 100];

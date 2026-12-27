@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Eight places made by hand. All eight have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..9.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..13.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -16,7 +16,7 @@ Sources, and what is worked out instead of known, are named in the head of every
 | `erawan-falls` | `steps.js` (the 17 steps of the 7 levels and the pads they need), `rock.js` (rock, falling water, pools, rims, ferns), `ways.js` (brook, trail, bridges, outlines without trees), `water.js` (the look of falls, pools, spray and tufa), `bed.js` (surveyed heights of the ravine), `index.js` (the rest) | 17.8k / 147k |
 | `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
 | `si-satchanalai` | `hills.js` (two hills and their stairs), `guard.js` (elephants, their chedi, niches), `towers.js` (towers of the garden, Buddha under the naga, wall of vines), `index.js` (the rest) | 11.2k / 123k |
-| `sakae-krang` | Uthai Thani. `lay.js` (both banks, where the 77 rafts lie: pure sums), `raft.js` (six kinds of raft house, cages, beds of pandanus, green afloat, ladders), `temple.js` (Wat Ubosatharam and its hall afloat), `town.js` (promenade, landing, morning market, footbridge), `trip.js` (the boat one rides, `P.rides`), `feed.js` (fish food, page only), `index.js` (the rest: people, the monk's boat, points) | 14.4k / 367k |
+| `sakae-krang` | Uthai Thani. `lay.js` (both banks, where the 77 rafts lie: pure sums), `raft.js` (six kinds of raft house, cages, beds of pandanus, green afloat, ladders), `temple.js` (Wat Ubosatharam and its hall afloat), `town.js` (promenade, landing, morning market, footbridge), `trip.js` (the boat one rides, `P.rides`), `wake.js` (how the wake lifts rafts and boats), `feed.js` (fish food, page only), `index.js` (the rest: people, the monk's boat, points) | 14.4k / 367k |
 
 The counts are those of `tools/test/place.mjs`; a place takes 3 to 14 draw calls. The budget is 25k far and 500k near, 40 calls.
 
@@ -67,7 +67,10 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
+- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
+
 ## Known faults, worst first
+0. Erawan, level 3: at the foot of the pool's rim, about (-9, 24), the rim of rock hangs hollow over the slope; one can get under it and sees it from below.
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
 2. The brook between the levels is a flat ribbon (`stream()` in `rock.js`) that only ever falls; where it is steep there are no rapids.
 3. Behind the wall of level 7 a cleft is cut into the mountain for the brook; seen from the air it is an even trench.
@@ -78,6 +81,11 @@ hill shows a white void, not a fault.
 6. People on the bridge do not step aside when the train comes; it passes clear of them, for they stand in the bays or walk at the edge.
 
 ## Decisions, and ways that led nowhere
+- **The rafts of Sakae Krang heave 2 to 4 cm** when the boat passes; the one under the player's feet lies still (it comes to rest between 18 and 10 m), because solids stay where a copy
+  was stamped. Whoever wants that one to move has to move its floor too. After any change there: `tools/dev/sukhothai/afloat.mjs` (77 of 77 must bear, stop and let one down).
+- **Falling water at Erawan** carries four numbers per point (`falling()` in `rock.js`): how far it has fallen, metres from the edge of the veil, how hard it bursts over a ledge, the height of the whole drop.
+  The share of water must not depend on the height fallen much beyond 10 m, nor the sideways bend: that made grey ribbons of the lower half of levels 3 and 7. The sheet lies on the highest rock within 0.24 m, or stone shows through in slots.
+- Roofs of rust in one pattern looked like camouflage: they are single sheets now with a colour each (`SHEETS` in `raft.js`), rust only along laps, eaves and nails.
 - One swims in the ponds of Mahathat, the lake of Sa Si and the pools of Erawan (`pool` of their pads): tried in the game in the north-eastern pond, the strait
   before the islet and level 3, in and out again. It takes a stated `level` (`pool()` in `js/th/pads.js` is silent without one) and 1.25 m of water.
   `tools/dev/sukhothai/zero.mjs` reads in the game which level to state; asked of `js/land/height.js` directly it came out 45 cm too low.

@@ -442,7 +442,7 @@ function climbers(h, dt) {
     // chik-chak-chak
     const call = floor(c.T / 5);
     if (h.d < 40 && m === call % h.wall.length && h.calls !== call && dice(s, call, 13) < 0.16)
-      say('gecko.house', { x: X, y: Y, z: Z }, 0.8);
+      say('gecko.house', { x: X, y: Y, z: Z, seed: Math.random() }, 0.8);
     if (m === h.wall.length - 1) h.calls = call;
     if (px < 6) return;
     const r = show.room();
@@ -786,6 +786,22 @@ export function puppet(o) {
   g.gone = () => placed.delete(g.id);
   return g;
 }
+/** The cocks within r metres, for the round in which all farms answer each other at dawn (js/sound/fields.js). For the next two seconds no cock
+ *  crows of its own accord; crow(id, s) lets one do it in s seconds, without the sound */
+export function choir(x, z, r) {
+  c.choir = c.T + 2;
+  return near(x, z, r)
+    .filter((q) => q.kind === 'rooster')
+    .map((q) => {
+      const b = find(q.id),
+        [E, N] = toCountry(b.x, b.z);
+      return { id: q.id, x: b.x, y: b.y, z: b.z, d: q.d, E, N, no: floor(b.seed * 9973) };
+    });
+}
+export function crow(id, s = 0) {
+  const b = find(id);
+  if (b) b.crowed = c.T + s;
+}
 const find = (id) => {
   if (placed.has(id)) return placed.get(id).beast;
   const [k, i, j, m] = id.split(',');
@@ -812,5 +828,7 @@ function offer(me, far) {
     go: () => (play.act('pick', 2), act(a.id, 'pet')),
   };
 }
-export const animals = { near, act, put, puppet, stat, squares, hold, names: NAMES };
+/** a story will need this kind: its body is made now, in the worker */
+const ready = (kind) => void show.want(kind);
+export const animals = { near, act, choir, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
 play.animals = animals;

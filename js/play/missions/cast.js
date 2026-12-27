@@ -30,7 +30,7 @@ export const CAST = {
     animal: 'dog',
     about: ['หมาสีน้ำตาล หมายเลข ๔,๔๑๒ ชื่อแปลว่าตกรถไฟ', 'A brown dog, item 4,412. His full name means Missed-the-Train.'],
     voice: 'A dog.',
-    look: { coat: 'a9713f', belly: 'd9b68a', ear: 'left one folded' },
+    look: { fur: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3] },
     side: 'd9a066',
     days: [
       [6, 11, 'hlp-front', 'nap'],
@@ -320,7 +320,12 @@ export const GUESTS = {
   mina: one('มีนา', 'Mina', 'girl', 10, { top: ['dress', '6e8fb8'], hair: ['headscarf', 'd9b9b4'] }), // the bottle, Andaman side
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
-  phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress'] }),
+  phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  bandit: one('โจรป่า', 'The bandit', 'man', 44, {
+    top: ['sequins', '2a2430'],
+    low: ['trousers', '7a1f2a'],
+    hair: ['long', '15110f'],
+  }), // the villain of the same company
   jit: one('พี่จิต', 'Jit', 'woman', 39, { top: ['vest', 'df7f34'], wear: ['helmet'] }), // motorcycle taxi, boat race
   nok: one('น้องนก', 'Nok', 'girl', 13, { top: ['school blouse', 'f5f4f1'] }),
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market
@@ -367,6 +372,25 @@ export const GUESTS = {
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),
   local2: one('คุณตา', 'A grandfather', 'man', 75),
   local3: one('เจ้าของร้าน', 'The shopkeeper', 'woman', 46),
+  monkey: {
+    name: ['ลิงลพบุรี', 'A monkey of Lopburi'],
+    animal: 'macaque',
+    about: ['ลิงตัวหนึ่ง ยายนึกว่าเป็นแมว', 'A macaque, taken for a cat for six years.'],
+    look: { scale: 1.15 },
+  },
+  mate1: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 51),
+  mate2: one('เพื่อนร่วมรุ่น', 'A classmate', 'man', 52),
+  mate3: one('เพื่อนร่วมรุ่น', 'A classmate', 'woman', 50),
+  // the four classes of the school on the ridge
+  pupil1: one('ชั้นหนึ่ง', 'First class', 'girl', 7, { tall: 1.16, top: ['shirt', 'f2f0ea'], low: ['skirt', '24324e'] }),
+  pupil2: one('ชั้นสอง', 'Second class', 'boy', 8, { tall: 1.22, top: ['shirt', 'f2f0ea'], low: ['shorts', '6a5236'] }),
+  pupil3: one('ชั้นสาม', 'Third class', 'girl', 9, { tall: 1.3, top: ['tee', 'c23a4a'], low: ['skirt', '24324e'] }),
+  pupil4: one('ชั้นสี่', 'Fourth class', 'boy', 10, {
+    tall: 1.36,
+    top: ['shirt', 'f2f0ea'],
+    low: ['shorts', '6a5236'],
+    wear: ['woolly hat'],
+  }),
   local4: one('พี่คนขับ', 'The driver', 'man', 38),
 };
 export const who = (id) => CAST[id] ?? GUESTS[id];

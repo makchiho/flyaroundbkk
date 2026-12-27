@@ -71,7 +71,7 @@ export function build(P) {
     }
   });
   // ---- the square at the bridgehead ----
-  P.part('square', { near: 130, solid: false }, (g) => {
+  P.part('square', { near: 130 }, (g) => {
     const plan = [[-36, 125], [-14, 125.6], [-3.2, 125.6], [-3.2, 197], [-17, 197], [-23, 154], [-36, 149]], // prettier-ignore
       other = [[2.6, 125.6], [42, 122], [42, 133], [25, 157], [16, 197], [2.6, 197]]; // prettier-ignore
     for (const q of [plan, other]) P.paving(g, q, { mat: 'setts', colour: 0x9c9488, lift: 0.04, kerb: 0.12 });
@@ -120,6 +120,7 @@ export function build(P) {
   for (const { z } of SPANS) for (const s of [1, -1]) P.lamp(X + s * 2.3, 2.4, z - 8, 0.4, 0xffe6bc, { spark: false }); // prettier-ignore
 
   // ---- floating restaurants, on their outlines in the map ----
+  for (const { x, z, w, l, turn } of RAFTS) P.roof(x, z, turn, w - 1, l - 1.4, WATER + 3.5);
   RAFTS.forEach((r, i) => P.part('raft ' + (i + 1), { near: 130, close: 24 }, (g) => raft(P, g, r)));
   for (const { x, z, w, l, turn } of RAFTS) for (const k of [-0.3, 0.3]) P.lamp(x + k * l * sin((turn * PI) / 180), WATER + 3, z + k * l * cos((turn * PI) / 180), 0.6, w > 9 ? 0xffd8a0 : 0xffe4b8); // prettier-ignore
   P.part('boats', { near: 110, solid: false }, (g) => {

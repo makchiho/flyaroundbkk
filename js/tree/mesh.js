@@ -115,7 +115,10 @@ export class Mesh {
       Q.push(P[i]);
       if (i === m - 1) break;
       const l = len(add(P[i + 1].p, P[i].p, -1)),
-        k = Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9)));
+        on = i < m - 2 ? dot(next, unit(add(P[i + 2].p, P[i + 1].p, -1))) : 1,
+        // a twig that bends here or at the next node gets the curve too: at arm's length every corner shows
+        bent = !this.w.slim && P[i].r > 0.008 && Math.min(turn, on) < 0.94 ? 2 : 0,
+        k = Math.max(bent, Math.min(6, Math.floor(l / (P[i].r > 0.06 || swell ? fine : 9))));
       if (!drop) for (let j = 1; j <= k; j++) Q.push({ p: between(P, i, j / (k + 1)), r: lerp(P[i].r, P[i + 1].r, j / (k + 1)) });
     }
     const S = sides ?? Math.round(clamp((TAU * rMax) / (W.edge * (rMax > 0.1 ? 1.35 : 1)), W.least, W.most)),
@@ -125,6 +128,17 @@ export class Mesh {
       b0 = this.p.length / 3,
       V = [],
       D = [];
+    // round the foot of a trunk the corners stand closer where its roots go out
+    let turn = Array.from({ length: S + 1 }, (_, j) => j / S);
+    if (swell?.crowd) {
+      const sum = [0];
+      for (let i = 0; i < 360; i++) sum.push(sum[i] + swell.crowd(-((i + 0.5) / 360) * TAU));
+      let i = 0;
+      turn = turn.map((q) => {
+        while (i < 359 && sum[i + 1] < q * sum[360]) i++;
+        return (i + (q * sum[360] - sum[i]) / (sum[i + 1] - sum[i])) / 360;
+      });
+    }
     let X = null,
       v = this.tubes++ * 0.37; // no two limbs show the same stretch of bark
     v -= Math.floor(v);
@@ -136,7 +150,7 @@ export class Mesh {
       const Y = cross(d, X),
         row = [];
       for (let j = 0; j <= S; j++) {
-        const a = (j / S) * TAU,
+        const a = turn[j] * TAU,
           e = add(mul(X, Math.cos(a)), Y, Math.sin(a)),
           r = swell ? swell(Math.atan2(e[2], e[0]), Q[i].p[1], Q[i].r) : Q[i].r;
         row.push({ p: add(Q[i].p, e, r), e });
@@ -165,7 +179,7 @@ export class Mesh {
         const f = flex * (0.35 + 0.65 * (i / (n - 1)));
         // skin: green stalks, stems and fruit are lit like leaves
         if (skin) this.vert(p, e, GREEN(j / S, (i / 4) % 1), L, skin.tone, f, 0, skin.dry || 0, rank);
-        else this.vert(p, e, [((j / S) * reps) / 16, v / 256], L, 0.5, f, 40 + 20 * bark, 0, rank);
+        else this.vert(p, e, [(turn[j] * reps) / 16, v / 256], L, 0.5, f, 40 + 20 * bark, 0, rank);
       }
       if (i) {
         const b = b0 + (i - 1) * (S + 1);

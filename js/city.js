@@ -7,7 +7,9 @@
 export const CITY = {
   id: 'bangkok',
   name: 'Bangkok',
-  title: 'Bangkok in 3D',
+  title: 'Thailand in 3D',
+  land: 'Thailand', // large on the loading picture where there is a country round the city; without it the city's name
+  begin: 'You begin in Bangkok', // small below that. Opened with ?at= or #place it is the name of that place
   utm: 47, // zone of the map projection
   south: false, // south of the equator
   origin: [665500, 1520000], // UTM metres, east and north, of the point 0, 0
@@ -43,7 +45,7 @@ export const CITY = {
   local: 'กรุงเทพมหานคร', // the city's name in its own script, and the language of that
   lang: 'th',
   timeZone: 'Asia/Bangkok', // for the Now button; without it the time follows from the UTM zone
-  about: 'A realistic 3D model of all of Bangkok that you fly through in the browser. About three million real building footprints with surveyed heights, real roads, canals, trains and river, hand-modelled places such as Wat Arun, the Grand Palace, neon Chinatown and Lumphini Park, and the Siam to Ploenchit district modelled building by building.',
+  about: 'Fly, drive and walk around Thailand in the browser, from Bangkok to the islands and the mountains of the north.',
   cover: 'load.jpg', // picture behind the loading bar
   // support: 'https://…', // a link for thanks in the corner
   credit: '© OpenStreetMap contributors, Overture, Maxar, Copernicus, Google', // the line in the corner
@@ -53,6 +55,7 @@ export const CITY = {
     'Sharp imagery: Maxar Open Data Program, 2025 (CC BY-NC 4.0, non-commercial use only)',
     'City-wide colour: contains modified Copernicus Sentinel-2 data, 2026',
     'Tree heights: Meta and World Resources Institute canopy height map',
+    'People: figures by Grab3D (CC0 1.0); their movements: Microsoft Rocketbox, © Microsoft Corporation (MIT license)',
   ],
 
   // ---- how it differs from other cities ----

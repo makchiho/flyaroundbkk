@@ -44,7 +44,13 @@ export const PLACES = {
     for (const x of [-2.2, 0, 2.2]) f.tube([[x, 0.12, -0.7], [x, 2.35, -0.7], [x, 2.62, -0.5], [x, 2.74, 0.9]], 0.045, 8);
     f.ink(0xd9e0e2, M.paint).sheet([-2.6, 2.7, 0.95], [2.6, 2.7, 0.95], [2.6, 2.66, -0.85], [-2.6, 2.66, -0.85], 1, 5, (u, v) => [0, 0.09 * Math.sin(v * 3.1), 0]);
     f.ink(D, M.paint).box(0, 2.62, 0.95, 5.2, 0.09, 0.04).box(0, 2.6, -0.86, 5.2, 0.09, 0.04);
-    for (const x of [-1.1, 1.1]) f.ink(0xbfd0d4, M.glass).box(x, 0.6, -0.7, 2.05, 1.5, 0.012);
+    // two panes one looks through: their edges, and the frosted stripes that keep people from walking into them
+    for (const x of [-1.1, 1.1]) {
+      f.ink(STEEL, M.chrome).box(x, 0.6, -0.7, 2.05, 0.03, 0.025).box(x, 2.08, -0.7, 2.05, 0.03, 0.025);
+      f.ink(0xc4d6d8, M.paint);
+      for (const y of [1.02, 1.09, 1.16]) f.box(x, y, -0.7, 2.05, y > 1.1 ? 0.012 : 0.035, 0.008);
+    }
+    print(f, 1.25, 1.62, -0.69, 1.3, 0.62, 2, 'bill', 5);
     f.ink(STEEL, M.chrome).box(0, 0.55, -0.42, 3.9, 0.035, 0.36, { r: 0.01 });
     for (const x of [-1.6, 0, 1.6]) f.rod([x, 0.12, -0.42], [x, 0.55, -0.42], 0.025, undefined, 7);
     f.ink(D, M.paint).box(2.45, 0.3, 0.05, 0.16, 1.95, 1.25, { r: 0.02 });
@@ -120,6 +126,16 @@ export const PLACES = {
     f.ink(CONC, M.concrete).box(0, -0.2, 0, 4, 0.28, 4, { sides: 15 }).flat(0, 0.08, 0, 3.95, 3.95).ink(0x6e675c, M.concrete);
     for (const s of [-1, 1]) f.flat(s * 1.9875, 0.08, 0, 0.025, 4).flat(0, 0.08, s * 1.9875, 3.95, 0.025);
   },
+  // the last hand's breadths of a forecourt, cast down to the pavement: 4 m of it, 0.6 m deep, grooved so that wheels and soles hold
+  ramp: (f) => {
+    const [a, b, y0, y1] = [-0.3, 0.3, 0.08, -0.06];
+    f.ink(CONC, M.concrete).quad([-2, y1, b], [2, y1, b], [2, y0, a], [-2, y0, a]);
+    for (const s of [-1, 1]) f.quad(...(s > 0 ? [[2, y1, b], [2, -0.25, b], [2, -0.25, a], [2, y0, a]] : [[-2, y0, a], [-2, -0.25, a], [-2, -0.25, b], [-2, y1, b]]));
+    if (f.q < 2) for (const t of [0.25, 0.5, 0.75]) {
+      const z = a + (b - a) * t, y = y0 + (y1 - y0) * t + 0.004;
+      f.ink(0x6e675c, M.concrete).quad([-2, y - 0.004, z + 0.012], [2, y - 0.004, z + 0.012], [2, y, z - 0.012], [-2, y, z - 0.012]);
+    }
+  }, // prettier-ignore
   // a metre of the band round the edge of the roof
   band: (f) =>
     f.ink(GREEN, M.paint).box(0, 0, 0, 1, 0.95, 0.14).ink(YELLOW, M.paint).box(0, 0.08, 0.01, 1, 0.16, 0.14, { sides: 63 }),

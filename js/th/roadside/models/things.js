@@ -1,5 +1,5 @@
 // Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
+import { M, TINT, rnd, pick, print, sign, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
 const CONC = 0xb3aea2,
   LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
 // body of a car from its side outline: stations along x with [bottom, top, half width]
@@ -50,7 +50,11 @@ function pickup(f, col) {
   print(f, -2.76, 0.6, 0, 0.36, 0.14, 1, 'tag', 13);
   return 1.03;
 } // prettier-ignore
-const helmet = (f, x, y, z, col) => f.ink(col, M.sheen).lathe([[0.125, 0], [0.14, 0.08], [0.12, 0.17], [0.06, 0.225], [0, 0.235]], 14, x, y, z).ink(0x17191b, M.glass).box(x + 0.075, y + 0.06, z, 0.11, 0.075, 0.19, { r: 0.03 }); // prettier-ignore
+// open at the front: a shell drawn down over the ears, a tinted visor lying on it, a dark hollow below
+const helmet = (f, x, y, z, col) => {
+  f.ink(col, M.sheen).lathe([[0.125, 0], [0.14, 0.08], [0.135, 0.14], [0.105, 0.2], [0.055, 0.232], [0, 0.24]], f.q ? 9 : 14, x, y, z);
+  f.ink(0x17191b, M.glass).lathe([[0.138, 0.045], [0.148, 0.08], [0.143, 0.14], [0.13, 0.163]], f.q ? 6 : 12, x, y, z, { from: -0.19, to: 0.19 });
+}; // prettier-ignore
 export const THINGS = {
   // ---- planting ----
   // bougainvillea on the strip in the middle: a loose bush, more blossom than leaf
@@ -129,20 +133,46 @@ export const THINGS = {
   // the family scooter; nose to +x, on its side stand
   scooter: (f) => {
     f.push().tilt(0.13);
-    for (const [x, r] of [[0.62, 0.28], [-0.62, 0.28]]) wheel(f, x, r, 0, r, 0.085, 5);
+    const F = 0.62, r = 0.28,
+      // only the nearest is rich: they stand everywhere. at(a, b, c): for the nearest, the next, the two far ones; few: every second slice
+      at = (a, b, c) => [a, b, c, c][f.q], few = (l) => (f.q > 0 ? l.filter((_, i) => i % 2 === 0 || i === l.length - 1) : l),
+      // a mudguard: round the wheel at x from angle a to b, seen from the side, 0 = forwards
+      guard = (x, a, b, w, n) => f.hull(Array.from({ length: n + 1 }, (_, i) => {
+        const t = a + ((b - a) * i) / n, e = i && i < n ? 1 : 0.75;
+        return [x + Math.cos(t) * 0.322, r + Math.sin(t) * 0.322, w * e, 0.014, 0, t - Math.PI / 2];
+      }), at(6, 4, 4), true, 3);
+    for (const x of [F, -F]) wheel(f, x, r, 0, r, 0.085, 5);
     f.ink(TINT, M.sheen);
-    // apron, footboard, tail
-    f.hull([[0.16, 0.34, 0.12, 0.05], [0.3, 0.42, 0.17, 0.1], [0.44, 0.66, 0.17, 0.18], [0.5, 0.86, 0.13, 0.12], [0.53, 0.96, 0.07, 0.04]], 10, true, 3);
-    f.hull([[-0.86, 0.72, 0.05, 0.03], [-0.76, 0.7, 0.11, 0.07], [-0.4, 0.6, 0.15, 0.13], [-0.1, 0.5, 0.14, 0.15], [0.0, 0.42, 0.11, 0.1]], 10, true, 3);
-    f.hull([[0.36, 0.56, 0.07, 0.03], [0.56, 0.6, 0.075, 0.035], [0.82, 0.55, 0.06, 0.03], [0.93, 0.44, 0.05, 0.02]], 8, true, 3);
-    f.ink(0x17191b, M.plastic).box(0.12, 0.27, 0, 0.46, 0.05, 0.27, { r: 0.015 }).hull([[-0.72, 0.8, 0.09, 0.03], [-0.5, 0.8, 0.13, 0.055], [-0.15, 0.76, 0.13, 0.06], [0.03, 0.74, 0.08, 0.04]], 10, true, 3);
-    f.box(-0.35, 0.24, 0.0, 0.42, 0.22, 0.18, { r: 0.03 }).hull([[-0.95, 0.4, 0.04, 0.012], [-0.7, 0.62, 0.05, 0.015], [-0.4, 0.62, 0.04, 0.01]], 7);
-    f.ink(0x55595b, M.steel).rod([0.62, 0.28, 0.07], [0.47, 0.72, 0.06], 0.018, undefined, 6).rod([0.62, 0.28, -0.07], [0.47, 0.72, -0.06], 0.018, undefined, 6).rod([0.47, 0.72, 0], [0.4, 1.0, 0], 0.022, undefined, 6);
-    f.ink(TINT, M.sheen).hull([[0.3, 1.0, 0.06, 0.03], [0.4, 1.03, 0.13, 0.065], [0.5, 0.99, 0.11, 0.05]], 9, true, 3).ink(0xe9f0f2, M.glass).ball(0.5, 0.99, 0, 0.03, 0.045, 0.075, 8).ink(0xb01c14, M.reflex).box(-0.87, 0.68, 0, 0.03, 0.06, 0.13);
-    f.ink(0x17191b, M.rubber).rod([0.38, 1.03, 0.12], [0.3, 1.05, 0.34], 0.017, undefined, 6).rod([0.38, 1.03, -0.12], [0.3, 1.05, -0.34], 0.017, undefined, 6);
-    for (const s of [-1, 1]) f.ink(0x55595b, M.steel).rod([0.38, 1.05, s * 0.2], [0.42, 1.24, s * 0.27], 0.005, undefined, 4).ink(0x17191b, M.glass).ball(0.42, 1.28, s * 0.28, 0.012, 0.045, 0.062, 7);
-    f.ink(0xb9bfc1, M.chrome).rod([-0.2, 0.26, -0.13], [-0.78, 0.36, -0.15], 0.032, 0.042, 9, true).rod([0.0, 0.26, 0.1], [0.08, -0.02, 0.24], 0.01, undefined, 5);
-    print(f, -0.92, 0.55, 0, 0.19, 0.13, 1, 'tag', 12);
+    guard(F, 0.35, 2.75, 0.062, at(7, 5, 3));
+    // from the lamp under the seat to its front: one closed body
+    f.hull((f.q > 1 ? few : (l) => l)([[-0.92, 0.75, 0.03, 0.015], [-0.86, 0.74, 0.08, 0.045], [-0.64, 0.68, 0.13, 0.1], [-0.36, 0.59, 0.155, 0.165], [-0.13, 0.51, 0.15, 0.2], [-0.03, 0.49, 0.13, 0.2], [0.02, 0.475, 0.1, 0.17], [0.045, 0.465, 0.05, 0.1]]), at(10, 7, 6), true, 3);
+    // the shield before the knees rises out of the footboard and carries the nose
+    f.hull(few([[0.26, 0.3, 0.14, 0.02, 0, 0.1], [0.37, 0.34, 0.18, 0.03, 0, 0.75], [0.44, 0.47, 0.2, 0.045, 0, 1.3], [0.465, 0.66, 0.185, 0.065, 0, 1.6], [0.45, 0.84, 0.14, 0.065, 0, 1.75], [0.42, 0.97, 0.075, 0.05, 0, 1.85], [0.405, 1.02, 0.04, 0.03, 0, 1.85]]), at(9, 7, 5), true, 3);
+    // round the handlebar
+    f.hull(few([[0.31, 1.03, 0.05, 0.02], [0.35, 1.045, 0.13, 0.045], [0.44, 1.05, 0.15, 0.06], [0.5, 1.03, 0.11, 0.05], [0.53, 1.015, 0.05, 0.025]]), at(8, 5, 4), true, 3);
+    f.ink(0x17191b, M.plastic);
+    // footboard, belly, the guard over the back wheel with the plate on its end
+    f.box(0.13, 0.27, 0, 0.42, 0.045, 0.3, { r: 0.015 });
+    if (f.q < 2) f.hull([[-0.3, 0.3, 0.1, 0.06], [0.0, 0.26, 0.11, 0.04], [0.3, 0.27, 0.09, 0.03]], 6);
+    if (f.q < 1) for (const s of [-1, 1]) f.rod([0.35, 1.075, s * 0.2], [0.41, 1.07, s * 0.33], 0.005, undefined, 4);
+    if (f.q < 2) guard(-F, 1.5, 3.3, 0.06, at(5, 3, 3));
+    if (f.q < 1) f.hull([[-0.96, 0.66, 0.05, 0.012, 0, 1.2], [-0.92, 0.72, 0.05, 0.02, 0, 0.9]], 6);
+    // the seat lies on the body, higher for the one behind
+    f.ink(0x1d1d1f, M.rubber).hull(few([[-0.83, 0.785, 0.07, 0.02], [-0.76, 0.795, 0.12, 0.05], [-0.52, 0.795, 0.14, 0.06], [-0.4, 0.765, 0.145, 0.055], [-0.16, 0.735, 0.135, 0.055], [-0.05, 0.715, 0.11, 0.05], [0.0, 0.695, 0.06, 0.025]]), at(8, 5, 4), true, 3);
+    // engine and arm to the back wheel, its spring, the fork down to the front hub
+    f.ink(0x6b7073, M.steel).hull([[-0.18, 0.3, 0.05, 0.05, 0.07], [-0.36, 0.3, 0.06, 0.08, 0.09], [-0.62, r, 0.03, 0.06, 0.1], [-0.68, r, 0.02, 0.03, 0.1]], at(8, 6, 4), true, 3);
+    f.rod([-0.62, 0.3, 0.12], [-0.52, 0.64, 0.12], 0.022, undefined, 5);
+    for (const s of [-1, 1]) f.rod([F, r, s * 0.072], [0.5, 0.66, s * 0.072], 0.019, undefined, 5);
+    f.rod([F, r, -0.085], [F, r, 0.085], 0.02, undefined, 5, true);
+    f.ink(0xe9f0f2, M.glass).ball(0.5, 1.035, 0, 0.034, 0.042, 0.085, at(8, 6, 5)).ink(0xb01c14, M.reflex).box(-0.915, 0.72, 0, 0.02, 0.05, 0.12);
+    if (f.q < 1) for (const s of [-1, 1]) f.ink(0xe8841c, M.reflex).ball(0.495, 0.78, s * 0.115, 0.022, 0.022, 0.034, 6);
+    f.ink(0x17191b, M.rubber);
+    for (const s of [-1, 1]) f.rod([0.38, 1.05, s * 0.1], [0.32, 1.06, s * 0.34], 0.017, undefined, 5, true);
+    for (const s of [-1, 1]) f.ink(0x33373a, M.steel).rod([0.39, 1.07, s * 0.2], [0.42, 1.23, s * 0.26], 0.005, undefined, 4).ink(0x17191b, M.plastic).ball(0.425, 1.27, s * 0.28, 0.014, 0.042, 0.062, at(7, 5, 4)).ink(0xaeb8bd, M.chrome).disc(0.41, 1.27, s * 0.28, 0.036, 0, 8, 'x');
+    // the rail one holds on to, the exhaust, the stand
+    if (f.q < 2) f.ink(0xb9bfc1, M.chrome).tube([[-0.55, 0.76, 0.135], [-0.78, 0.83, 0.15], [-0.93, 0.84, 0.07], [-0.93, 0.84, -0.07], [-0.78, 0.83, -0.15], [-0.55, 0.76, -0.135]], 0.012, at(5, 3, 3));
+    f.ink(0xb9bfc1, M.chrome).rod([-0.2, 0.26, -0.13], [-0.45, 0.29, -0.15], 0.018, undefined, 6).rod([-0.42, 0.29, -0.15], [-0.86, 0.38, -0.155], 0.042, 0.05, 8, true).rod([0.0, 0.26, 0.1], [0.08, -0.02, 0.24], 0.01, undefined, 5);
+    sign(f, -0.975, 0.585, 0, 0.19, 0.13, 1, 'number');
     f.pop();
   }, // prettier-ignore
   // the same with a rider's box behind and a helmet on its mirror; with a wire basket full of vegetables
@@ -161,7 +191,7 @@ export const THINGS = {
     for (let i = 0; i < 6; i++) f.rod([0.86, 0.8, -0.17 + i * 0.068], [0.86, 1.06, -0.17 + i * 0.068], 0.0035, undefined, 3);
     f.leaves(0.72, 1.0, 0, 0.13, 0.16, 0.13, 30, 0.09, [0x4f8a34, 0x7ab04a, 0x3f6f2c], 6, 0.6);
     f.hang((_, y) => (0.78 - y) * 2.5, () => f.ink(0xe9437a, M.plastic).sheet([0.22, 0.42, 0.16], [0.42, 0.42, 0.2], [0.4, 0.78, 0.12], [0.3, 0.78, 0.12], 3, 3, (u) => [0, 0, 0.05 * Math.sin(u * 3.14)]));
-    helmet(f, -0.3, 0.83, 0, 0x2f5fa8);
+    helmet(f, -0.3, 0.8, 0, 0x2f5fa8);
     f.pop();
   }, // prettier-ignore
   // a pick-up that sells fruit from its bed

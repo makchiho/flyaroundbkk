@@ -12,6 +12,7 @@ import { flame as tongue } from './flame.js';
 import { lawn, MOWN } from './lawn.js';
 import { glitter } from './glitter.js';
 import { lilies } from './lilies.js';
+import { coping } from './coping.js';
 import { CANAL, MOAT, POND } from './place.js';
 export { place } from './place.js';
 const { abs, sin, cos, PI, round, max, hypot } = Math;
@@ -508,9 +509,12 @@ export function build(P) {
   }
   P.part('water, pits and fence', { near: 180, close: 0 }, (g) => {
     pits(g);
-    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.12, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x3a5a52 });
-    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x35524a });
-    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.1, deep: 0.3, mat: 'wash', ink: 0xe2dccd, colour: 0x35524a });
+    P.basin(g, POND, 0.12, { calm: 0.93, rim: 0.4, high: 0.06, deep: 0.3, mat: 'wash', ink: 0xb9b3a2, colour: 0x3a5a52 });
+    coping(g, POND, 0.18, 0.4);
+    P.basin(g, CANAL, 0.12, { calm: 0.93, rim: 0.35, high: 0.04, deep: 0.3, mat: 'wash', ink: 0xb9b3a2, colour: 0x35524a });
+    coping(g, CANAL, 0.16, 0.35);
+    P.basin(g, MOAT, 0.12, { calm: 0.93, rim: 0.35, high: 0.04, deep: 0.3, mat: 'wash', ink: 0xb9b3a2, colour: 0x35524a });
+    coping(g, MOAT, 0.16, 0.35);
     plaster(g, { age: 0.25 });
     for (const [x, z, turn, l] of fence) if (l) g.at(x, 0, z, turn, 1, (g) => g.box(l / 2, 0, 0, l, 0.75, 0.16, { no: 'xX' }).box(l / 2, 0.75, 0, l, 0.09, 0.28, { no: 'xX', under: true })); // prettier-ignore
   });

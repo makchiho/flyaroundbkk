@@ -29,7 +29,7 @@ export function* build(P) {
     fine: [[236, 610, 30]],
   }); // prettier-ignore
   const wand = yield* karst(P, 'thaiwand', {
-    ...big, plan: WAND, h: 115, seed: 33, lean: 0.02, shoulder: 0.7, round: 0.35, notch: 2.4, tide: 2, foot: -3, hollow: 1.2,
+    ...big, plan: WAND, h: 115, seed: 33, lean: 0.02, shoulder: 0.7, round: 0.35, notch: 2.4, tide: 2, foot: -3, hollow: 1.2, scallop: 0.9, fine: [[-135, 300, 30]],
     peaks: [[-215, 135, 104, 90], [-67, 222, 118, 120], [30, 330, 98, 100], [120, 390, 78, 90]],
     cuts: [{ pts: [[-262, 38, 190, 5], [-240, 40, 176, 7], [-214, 38, 150, 5]], rough: 1.2 }],
   }); // prettier-ignore
@@ -47,11 +47,11 @@ export function* build(P) {
     { plan: [[236, 793], [208, 810], [205, 822], [246, 837], [250, 812]], h: 26, seed: 7, notch: 3, trees: 6 },
     { plan: [[201, 1059], [185, 1068], [177, 1087], [207, 1113], [226, 1110], [231, 1101], [227, 1084], [214, 1065]], h: 30, seed: 8, notch: 3.4, trees: 6 },
   ].map((r) => ({ lean: 0.02, tall: [3, 6], ...r })), { cells: [6, 1.8, 0.8] }); // prettier-ignore
-  const west = sand(P, 'railay west', BEACH, { y: 1.95, soft: 26, cell: 3 }),
-    south = sand(P, 'phra nang beach', CAVE, { y: 1.95, soft: 22, cell: 3 });
+  const west = sand(P, 'railay west', BEACH, { y: 1.95, soft: 26, cell: 3, land: true }),
+    south = sand(P, 'phra nang beach', CAVE, { y: 1.95, soft: 22, cell: 3, land: true });
   const land = (x, z) => Math.max(west(x, z), south(x, z), head.f(x, 0, z), wand.f(x, 0, z), ...islets.map((F) => F.f(x, 0, z)));
-  foam(P, 'surf west', land, [-320, -480, 10, 330], { cell: 3, wide: 1.6 });
-  foam(P, 'surf south', land, [-190, 330, 320, 850], { cell: 3, wide: 1.4 });
+  foam(P, 'surf west', land, [-320, -480, 10, 330], { cell: 3, wide: 1.6, sand: west });
+  foam(P, 'surf south', land, [-190, 330, 320, 850], { cell: 3, wide: 1.4, sand: south });
   // ---- from beach to beach ----
   P.part('way', { near: 200, solid: false }, (g) => {
     P.path(g, STREET, 3.6, { mat: 'slabs', smooth: 2 });
@@ -110,7 +110,6 @@ export function* build(P) {
         g.ink('plain', [0xe8a020, 0xf0ece0, 0xd84a7a][i % 3]).ball(0, 0.16, 0, 0.13, 0.11, 0.13, 7);
         g.pop();
       }
-      g.ink('cloth', 0xd8407a).box(0, 1.7, 0.42, 0.9, 0.12, 0.05).ink('cloth', 0xe8b030).box(0, 1.56, 0.43, 0.9, 0.1, 0.05);
     });
   }); // prettier-ignore
   // the water of the hidden lagoon

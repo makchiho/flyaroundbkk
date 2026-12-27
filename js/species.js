@@ -104,9 +104,16 @@ export const GIRTH = [
 ];
 // how much wider than its trunk a tree is at the foot, buttresses and all, as drawn (tools/dev/trees/feet.mjs; props of banyan and mangrove only in part)
 export const FOOT = [
-  ...[1.5, 1.6, 1.8, 1.3, 1.1, 1.6, 0, 1, 1.2, 1, 1, 1, 1, 1.4, 1.1, 1, 1, 1.4, 1.1, 1],
-  ...[1.8, 1.5, 1.4, 1.3, 2.4, 1.4, 1.7, 2.4, 1.6, 1, 2.6, 0],
+  ...[1.2, 1.4, 1.5, 1.2, 1.2, 1.4, 0, 1, 1.3, 1.2, 1.1, 1, 1, 1.4, 1.1, 1, 1.2, 1.4, 1.1, 1],
+  ...[1.6, 1.4, 1.4, 1.3, 2.4, 1.3, 1.7, 2.4, 1.5, 1, 2.6, 0],
 ];
+// what share of them is in flower, January to December: pink trumpet trees at the end of the cool season, golden shower in the hot one,
+// flame trees until the rains are well under way. Out of season a few flower all the same, as planted ones do. Others: SPECIES.bloom all year
+export const SEASON = {
+  trumpet: [0.45, 0.85, 0.95, 0.7, 0.35, 0.22, 0.2, 0.2, 0.2, 0.2, 0.22, 0.3],
+  shower: [0.2, 0.35, 0.8, 0.95, 0.9, 0.5, 0.25, 0.2, 0.18, 0.18, 0.18, 0.2],
+  flame: [0.2, 0.2, 0.35, 0.75, 0.95, 0.85, 0.5, 0.3, 0.25, 0.22, 0.2, 0.2],
+};
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
 //   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
