@@ -323,7 +323,7 @@ export default {
   'thalenoi-water': [-41597.7, -659450.4, 'water'],
   'thalenoi-buffalo': [-40700, -659900, 'water'],
   'thalenoi-lotus': [-40000, -659300, 'water'],
-  'phatthalung-stage': [-46279.4, -677754.3, 'side', 262],
+  'phatthalung-stage': [-46312.5, -677742.1, 'field', 270],
   'saiburi-yard': [125357.2, -777356.5, 'shore', 132],
   'saiburi-water': [125451, -777284.2, 'water'],
   'saiburi-mouth': [126300, -776550, 'water'],

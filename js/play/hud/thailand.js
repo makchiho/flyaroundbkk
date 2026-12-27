@@ -76,7 +76,7 @@ export const PROVINCES = [
   [90, 'Songkhla', 'สงขลา', 100.5954, 7.1897, 's', 'A golden mermaid between lake and sea.', 'นางเงือกทองระหว่างทะเลสาบกับทะเล'],
   [91, 'Satun', 'สตูล', 100.0673, 6.6238, 's', 'Fossils half a billion years old, Ko Lipe.', 'อุทยานธรณีและเกาะหลีเป๊ะ'],
   [92, 'Trang', 'ตรัง', 99.6114, 7.5591, 's', 'Roast pork for breakfast.', 'หมูย่างมื้อเช้า'],
-  [93, 'Phatthalung', 'พัทลุง', 100.0740, 7.6167, 's', 'Water buffalo swimming in the lake.', 'ควายน้ำทะเลน้อย'],
+  [93, 'Phatthalung', 'พัทลุง', 100.0806, 7.6184, 's', 'Shadow plays, and buffalo that swim.', 'หนังตะลุงและควายน้ำทะเลน้อย'],
   [94, 'Pattani', 'ปัตตานี', 101.2500, 6.8696, 's', 'Painted boats and an old mosque.', 'เรือกอและและมัสยิดเก่า'],
   [95, 'Yala', 'ยะลา', 101.2804, 6.5411, 's', 'Streets laid out like a wheel, mist at Betong.', 'ผังเมืองใยแมงมุมและหมอกเบตง'],
   [96, 'Narathiwat', 'นราธิวาส', 101.8253, 6.4264, 's', 'Peat forest and songbirds.', 'ป่าพรุและนกเขาชวา'],

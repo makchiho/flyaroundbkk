@@ -117,7 +117,7 @@ export function build(P) {
   P.lamp(0, FOOT + 0.2, Z + 3.4, 0.42, 0xffc680, { spark: false });
 
   // ---- the audience ----
-  P.copies('mats', { near: 60, far: 160 }, (g) => {
+  P.copies('mats', { near: 60, far: 160, solid: 'floor' }, (g) => {
     g.ink('carpet', COPY).box(0, 0.005, 0, 2.5, 0.014, 1.9);
   }, MATS.map(([x, z], i) => [x, 0, z, 3 * sin(i * 4), 1, COLOURS[i]])); // prettier-ignore
   P.copies('chairs', { near: 45, far: 150, solid: true }, (g) => {
