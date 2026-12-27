@@ -58,4 +58,14 @@ for (const [name, lon, lat, R] of [
     assert(s < 0.5 || h < 0.4 + s * 0.6, `a wall by the water: ${h.toFixed(1)} m high, ${s.toFixed(1)} m from it`);
   }
 }
+// before a fine tile has come, or where it never does, the ground of a place is level all the same: the great stair of Phra Pathom Chedi lay buried
+{
+  const [E, N] = geo(100.060113, 13.819672),
+    all = H.tile(...H.tileOf(E, N));
+  use(list);
+  await H.rough();
+  await H.loadMid(...H.midOf(E, N));
+  assert(!all, 'this has to be asked before the tile is there');
+  for (const d of [0, 60, 110]) assert(Math.abs(H.sample(E + d, N) - 6.6) < 0.05, `${d} m from the chedi ${H.sample(E + d, N)} m, not 6.6`);
+}
 console.log('bays ok');
