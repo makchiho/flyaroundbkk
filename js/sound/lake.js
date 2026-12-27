@@ -34,7 +34,9 @@ export class Lake {
   constructor(desk) {
     Object.assign(this, { desk, boats: new Map(), under: null, was: 0, water: null, rafts: null });
   }
-  look(ear, p, t, hour) {
+  // waking: somebody has just woken, and the minute has its own order (waking.js)
+  look(ear, p, t, hour, waking = false) {
+    this.waking = waking && this.under;
     const from = this.was,
       [X, Z] = p?.at ? p.toScene(0, 0) : [1e9, 0];
     this.was = t;
@@ -50,12 +52,12 @@ export class Lake {
         'tour ' + i,
         { ...q, rpm: 900 + 230 * q.speed, load: 0.15 + 0.06 * q.speed },
       ]),
-      first = early(t, hour);
+      first = !waking && early(t, hour);
     if (first) list.push(['early', first]);
     this.sail(list, p);
     this.rock(ear, p, t, from);
     // the families sing by turns, and one answers the other
-    if (t - from < 3 && hour > 5.6 && hour < 9.2)
+    if (!waking && t - from < 3 && hour > 5.6 && hour < 9.2)
       for (const n of strikes(417, 52, from, t))
         FAMILIES.forEach(([x, y, z], i) => {
           const [a, b] = p.toScene(x, z);
@@ -94,7 +96,8 @@ export class Lake {
     const y = p.y0;
     this.under ??= new this.desk.Loop('raft.under', { x: best.x, y, z: best.z, gain: 1, rise: 1 });
     // right above it one hears it from below, not from a point
-    this.under.set({ x: best.x, y, z: best.z });
+    // (for whoever has just woken it steps back when the first call comes over the lake)
+    this.under.set({ x: best.x, y, z: best.z, gain: this.waking ? 0.5 : 1 });
     if (t - from < 3)
       for (const n of strikes(733, 5, from, t)) {
         const near = all.filter(([x, z]) => hypot(x - ear.x, z - ear.z) < 22),

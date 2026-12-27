@@ -79,6 +79,7 @@ export class CellSource {
     this.n = 8 + 2 * rim;
     this.middle = [this.west + S / 2, this.north + S / 2];
     this.bins = new Map(); // block -> what is in it
+    this.homes = new Map(); // number of such a house -> its block
     this.gone = new Set(); // houses that stand there with their rooms, see homes() in solid.js: number in D.a, or -1 - first corner in D.poly
   }
   // the outlines of the houses are only there while the eye is near, see plans() in js/engine.js
@@ -154,28 +155,30 @@ export class CellSource {
     for (const [P, k] of b.pier) this.pier(P, k, put);
     for (const k of b.tree) this.tree(k, put);
   }
-  // one house as a box or by its outline, unless it is there with its rooms
+  // one house as a box or by its outline; of one that is there with its rooms only the roof: it has walls and floors, but nothing on top
   plain(id, put, to) {
-    if (this.gone.has(id)) return;
+    const open = this.gone.has(id);
     const mine = (shape) => {
       shape.house = id;
+      if (open) ((shape.low = shape.y0), (shape.y0 = Math.max(shape.low, shape.y1 - 0.15)));
       put(shape);
     };
     if (id >= 0) this.house(id, mine);
     else this.outline(-1 - id, to, mine);
   }
-  // the block a house is sorted into, and where its outline ends
+  // the block a house is sorted into, undefined while nobody knows
   home(id) {
-    const { a, poly } = this.D,
-      [x, z] =
-        id >= 0
-          ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
-          : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]],
-      k = this.key(Math.floor((x - this.x0) / SIDE), Math.floor((z - this.z0) / SIDE)),
-      ring = this.bins.get(k)?.ring || [];
-    let to = 0;
-    if (id < 0) for (let i = 0; i < ring.length; i += 2) if (ring[i] === -1 - id) to = ring[i + 1];
-    return [k, to];
+    const was = this.homes.get(id); // (when they are to be plain again the outlines may be gone)
+    if (was !== undefined) return was;
+    const { a, poly } = this.D || {};
+    if (!(id >= 0 ? a : poly?.p)) return undefined; // after a jump far away neither is there
+    const [x, z] =
+      id >= 0
+        ? [this.west + (a[id] / 65535) * S, this.north + S - (a[id + 1] / 65535) * S]
+        : [this.west + S / 2 + poly.p[(-1 - id) * 3], this.north + S / 2 + poly.p[(-1 - id) * 3 + 2]];
+    const k = this.key(Math.floor((x - this.x0) / SIDE), Math.floor((z - this.z0) / SIDE));
+    this.homes.set(id, k);
+    return k;
   }
   // the same sums as in js/shade/box.js
   house(i, put) {
@@ -310,7 +313,19 @@ export class CellSource {
       // L.g: height of the bed above the sea, where the ground is not level (js/roadbed.js)
       ya = L.g ? L.g[i] : 0,
       yb = L.g ? L.g[i + 1] : 0,
-      kind = rail ? (L.h ? 'concrete' : 'gravel') : L.f & (8 | 64) ? (L.f & 256 ? 'sand' : 'earth') : L.f & 256 ? 'concrete' : L.c < 5 ? 'asphalt' : 'concrete';
+      kind = rail
+        ? L.h
+          ? 'concrete'
+          : 'gravel'
+        : L.f & (8 | 64)
+          ? L.f & 256
+            ? 'sand'
+            : 'earth'
+          : L.f & 256
+            ? 'concrete'
+            : L.c < 5
+              ? 'asphalt'
+              : 'concrete';
     if (Math.max(ha, hb) < 0.05) {
       if (L.w > 0) {
         const s = new Street(ax, az, bx, bz, L.w / 2, L.g ? Math.max(PAVE[L.c] || 0, 2.5) : PAVE[L.c] || 0, kind, L.c);

@@ -18,7 +18,7 @@ const away = (L, x, z) => {
 // where the forest comes down to the water south of the beach
 const SOUTH = [[-84, 158], [-110, 186], [-145, 203], [-184, 222], [-217, 219], [-248, 208], [-282, 185], [-326, 160], [-399, 137]]; // prettier-ignore
 export function build(P) {
-  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5 }) });
+  P.skin({ main: granite({ dark: '.25, .22, .18', light: '.43, .385, .32', own: 0.5, stain: 1, lichen: 1 }) });
   const land = (x, z) => max(-1.6, P.ground(x, z));
   const [sx, sz] = SAIL;
   // the slabs on which everything else lies; the first carries the Sail Rock and those who have climbed up to it
@@ -37,13 +37,20 @@ export function build(P) {
       strewn(SHAPES, [-405, 125, -70, 240], { on: (x, z) => away(SOUTH, x, z) < 9, step: 9, size: [2.6, 7.5], high: 0.3, ground: land, share: 0.8, seed: 15 }), // prettier-ignore
       strewn(SHAPES, [-365, -205, -272, -175], { on: (x, z) => hypot((x + 343) / 17, (z + 189) / 9) < 1 || hypot((x + 288) / 10, (z + 198) / 6) < 1, step: 7, size: [5, 9], high: 0.2, ground: land, seed: 17 }), // prettier-ignore
     ];
+  // the wall of blocks between the end of the beach and the deck, low enough to look over
+  [[-17, -84, 7, 6, 6], [-4, -80, 6, 5.2, 5], [7, -84, 7.5, 5.5, 6.5], [-24, -95, 8, 7, 7], [-9, -93, 7.5, 6.5, 6.5], [17, -78, 5, 4, 4.4], [-30, -110, 8.5, 7.5, 7], [-20, -121, 9, 7, 8], [-13, -73, 4, 3.4, 3.4], [2, -71, 3.6, 2.6, 3], [16, -72, 4.4, 3.6, 4], [27, -70, 4, 3.4, 3.4], [30, -62, 2.8, 2.2, 2.4], [38, -92, 6, 5, 5.4], [30, -104, 6.5, 5.4, 6], [48, -84, 5, 4.6, 4.4], [60, -72, 4.4, 3.8, 4], [22, -66, 2.4, 1.8, 2], [44, -60, 2.6, 2, 2.2], [26, -118, 7, 6, 6], [-27, -84, 4.6, 3.8, 4]] // prettier-ignore
+    .forEach(([x, z, a, b, c], i) => loose[i % SHAPES.length].push([x, land(x, z) + b * 0.42, z, (i * 77) % 360, [a, b, c]]));
+  // under water: what has rolled into the bay, with clefts to swim through; corals and fish come by themselves (js/th/animals/reef.js)
+  const SUNK = [
+    [-96, -50, 4.6, 2.1, 3.2, 20], [-103.5, -47, 3.4, 1.7, 2.6, 70], [-99, -41.5, 4.2, 1.6, 2.4, 100], [-108, -40, 2.6, 1.9, 2.4, 10], [-112, -49, 3.8, 2.2, 3, 140], [-90, -42, 2.4, 1.2, 1.9, 60],
+    [-117, -40, 2, 1, 1.6, 0], [-104, -34, 2.2, 1.1, 1.7, 45], [-120, -53, 3, 1.8, 2.2, 80], [-172, 38, 5, 2.2, 3.4, 30], [-180, 44, 3.6, 1.9, 2.8, 110], [-174, 47.5, 3, 1.4, 2.2, 75],
+    [-166, 45, 2.6, 1.7, 2, 0], [-186, 36, 4, 2, 2.6, 160], [-179, 31, 2.4, 1.2, 1.9, 50], [-163, 34, 1.9, 0.9, 1.5, 20],
+  ]; // prettier-ignore
+  for (const [i, [x, z, a, b, c, t]] of SUNK.entries()) loose[i % SHAPES.length].push([x, -3.2 + b * 0.62, z, t, [a, b, c]]);
   SHAPES.forEach((s, k) => {
     const rows = [...slabs[k], ...loose[k], ...more.flatMap((l) => l[k])];
     P.copies(`granite ${k}`, { near: 24, close: 4, far: 700, solid: true }, boulder(s), rows);
   });
-  // the wall of blocks between the end of the beach and the deck, low enough to look over
-  [[-17, -84, 7, 6, 6], [-4, -80, 6, 5.2, 5], [7, -84, 7.5, 5.5, 6.5], [-24, -95, 8, 7, 7], [-9, -93, 7.5, 6.5, 6.5], [17, -78, 5, 4, 4.4], [-30, -110, 8.5, 7.5, 7], [-20, -121, 9, 7, 8], [-13, -73, 4, 3.4, 3.4], [2, -71, 3.6, 2.6, 3], [16, -72, 4.4, 3.6, 4], [27, -70, 4, 3.4, 3.4], [30, -62, 2.8, 2.2, 2.4], [38, -92, 6, 5, 5.4], [30, -104, 6.5, 5.4, 6], [48, -84, 5, 4.6, 4.4], [60, -72, 4.4, 3.8, 4], [22, -66, 2.4, 1.8, 2], [44, -60, 2.6, 2, 2.2], [26, -118, 7, 6, 6], [-27, -84, 4.6, 3.8, 4]] // prettier-ignore
-    .forEach(([x, z, a, b, c], i) => loose[i % SHAPES.length].push([x, land(x, z) + b * 0.42, z, (i * 77) % 360, [a, b, c]]));
   const top = (x, z) =>
     [slabs, loose].reduce(
       (m, S) => S.reduce((m, l, k) => l.reduce((m, q) => max(m, over(SHAPES[k], q, x, z)), m), m),

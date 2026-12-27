@@ -8,6 +8,7 @@ import { moving, ashore } from '../../traffic/moving.js';
 import { held } from './hold.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SHAPES, names } from './shapes.js';
+import { fresh } from './more.js';
 
 const VS = `
 attribute vec4 aCol;
@@ -42,17 +43,17 @@ void main() {
 }`;
 const M = new THREE.Matrix4(),
   C = new THREE.Color();
+const buffer = (s) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nrm), 3));
+  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(s.col), 4, true));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(s.index), 1));
+  return g;
+};
 export class Things {
   constructor(most = 160) {
-    const parts = names.map((k) => {
-        const s = SHAPES[k](),
-          g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(s.pos), 3));
-        g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.nrm), 3));
-        g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(s.col), 4, true));
-        g.setIndex(new THREE.BufferAttribute(new Uint32Array(s.index), 1));
-        return g;
-      }),
+    const parts = names.map((k) => buffer(SHAPES[k]())),
       sum = (f) => parts.reduce((n, g) => n + f(g), 0);
     this.most = most;
     this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide }))); // prettier-ignore
@@ -69,6 +70,17 @@ export class Things {
   }
   begin() {
     this.n = 0;
+    while (fresh.length) this.add(...fresh.shift());
+  }
+  /** what a place of its own has brought: more.js */
+  add(made, done) {
+    const parts = made.map(([k, s]) => [k, buffer(s)]),
+      g = this.mesh.geometry;
+    let [v, i] = [g.attributes.position.count, g.index.count];
+    for (const [, p] of parts) ((v += p.attributes.position.count), (i += p.index.count));
+    this.mesh.setGeometrySize(v, i);
+    for (const [k, p] of parts) this.kind.set(k, this.mesh.addGeometry(p));
+    done();
   }
   /** m: a matrix of the scene */
   put(name, m, colour = null) {

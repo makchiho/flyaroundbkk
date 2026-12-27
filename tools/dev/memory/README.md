@@ -19,7 +19,7 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 - `trap.cjs URL DIR`: all places made by hand, from above and on foot, with a trap on every array that has been let go of.
 
 Goal: scripts and arrays together in flight at most 1.25 times the live site (447), on foot at most 1.6 times (573). Packed now 433 and 481; the measurements of one run differ by some 20.
-`tools/test/memory.mjs --phone` (with `--expose-gc`) holds limits of its own for three places.
+`node --expose-gc tools/test/memory.mjs --phone` is the guard: under two minutes, no browser, a limit for each of three places, 15 MB above what they took when it was set.
 
 What keeps it small:
 

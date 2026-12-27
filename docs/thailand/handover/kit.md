@@ -119,3 +119,14 @@ rounds, outputs nobody looks at after a `false`); it is not proven on Windows th
 Bangkok has no runway in `js/city.js`.
 
 Skins that do not compile: `listen()` in shade.js hears it from the renderer and gives every material with that text the plain shader; `tools/test/skinsglsl.mjs` breaks one on purpose to see that. Whoever makes a material beside the kit's in a place's folder is told by that test to add it there (`OWN`).
+
+Seen by lamplight in the game (19:30): the great hall of Wat Phra Singh (image, altar set, carpets, people: good; a bright slit along the ridge from inside, now
+closed by a board in `roof()`), and the gilded row at Phutthaisawan. That row looks like yellow clay: the beams for its prang (js/th/ayutthaya/skin.js, last lines) go
+through the roof of the cloister and light gold like paint. Tried and good: `alb * (1. - me * .75) * (1. - .92 * deep) * e ...`; the file is Ayutthaya's.
+
+"Invalid URL" in the log of `tools/test/place.mjs`, three times, is always `data/hero-ground.json` (js/hero/ground.js): node has no page to resolve it
+against. In a browser it is an ordinary address.
+
+Altars: the small images at the sides step out of the way of columns when `hall()` sets the altar itself. An altar in a part of its own does not know its hall: say
+`attend: [x, z]` there. At Wat Phra Singh they still stand in the columns; `attend: [4.65, 0.4]` was tried and is right (the file is Chiang Mai's). The others with
+an altar of their own (Doi Suthep, Lampang, Chedi Luang) have not been looked at for this. On phones (`g.thrift`) a lotus bud has 43 % of its triangles.
