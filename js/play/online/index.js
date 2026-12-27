@@ -6,7 +6,7 @@ import { hooks } from '../../hooks.js';
 import { O, toCountry, toScene } from '../../land/frame.js';
 import { clock, ask as askTime } from './clock.js';
 import { Net } from './net.js';
-import { MODE, BIT, RIDERS, WHY, wrap } from './wire.js';
+import { MODE, BIT, RIDERS, WHY, HIDDEN, wrap } from './wire.js';
 import { GROUPS, PHRASES, GESTURES, nameOf, anyName, goodName, newCode, cleanCode, showCode } from './words.js';
 import { mine, forget, gesture, doing, vehicle, kinds, onSome, me } from './me.js';
 import { Together, fare } from './together.js';
@@ -43,7 +43,8 @@ const S = {
   name: anyName(),
   met: false, // has pressed "Play together" once. Before that nobody is asked for, told or shown anything, and no line to the server is opened
   alone: false,
-  riders: 'all',
+  riders: 'friends', // who may sit with me, and with whom I may: strangers only for those who choose so
+  world: null, // { ok, at }: whether the server has an open world, and when it said so. Until it has, none is offered
   quiet: false,
   ...read(local, STORE),
 };
@@ -52,7 +53,14 @@ const keep = () => write(local, STORE, S);
 // who I am for as long as this tab is open: made up here, says nothing about me
 const secret = Uint8Array.from(read(tab, 'flyaround.tab') ?? crypto.getRandomValues(new Uint8Array(16)));
 write(tab, 'flyaround.tab', [...secret]);
-const no = new Set(read(tab, 'flyaround.no') ?? []); // whom I do not want to see
+const no = new Set(read(tab, 'flyaround.no') ?? []), // whom I do not want to see, for this tab
+  HID = 'flyaround.hidden', // and for this device, as marks that only the server can tell anything from (server/hall.js, markOf)
+  marks = () => ((L) => (Array.isArray(L) ? L.filter((m) => m >>> 0 === m) : []))(read(local, HID)),
+  // the mark is made with a secret of this device, which the server is told and nobody else
+  old = read(local, 'flyaround.device'),
+  device = Uint8Array.from(old?.length === 8 ? old : crypto.getRandomValues(new Uint8Array(8)));
+// there are only rooms, as far as is known: whoever is in none does not even ask. Heard of once a day at most
+const roomsOnly = () => !room && !!S.world && !S.world.ok && Date.now() - S.world.at < 864e5;
 
 let ctx = null,
   net = null,
@@ -68,6 +76,7 @@ let ctx = null,
   question = null,
   said = null,
   pushed = 0,
+  visiting = null, // { o, till }: whom I have asked whether I may come
   asked = 0, // when I last asked the others for something
   dressed = '',
   hidden = 0;
@@ -111,6 +120,7 @@ const DO = {
 };
 function offer(what) {
   const p = DO[what]?.[2]();
+  if (what === 'taxi' && S.riders !== 'all' && ![...net.others.values()].some((o) => o.friend)) return hint('Only for friends, unless you let anyone ride with you', 'เฉพาะกับเพื่อน เว้นแต่คุณจะเลือกให้ทุกคนนั่งไปด้วยได้'); // prettier-ignore
   if (!p) return hint('First set a marker on the map', 'ปักหมุดบนแผนที่ก่อนนะ');
   // the others hear one question in ten seconds from each of us
   if (clock.now() < asked + 10500) return hint('One moment', 'แป๊บนึงนะ', 2);
@@ -127,12 +137,45 @@ const ASKS = {
 };
 // no, or no answer: this one may ask again in some minutes, and after the next no much later. Nobody is pestered
 function refuse() {
-  const o = question?.game.by;
+  const o = question?.by,
+    visit = question?.visit;
   question = null;
-  if (!o || o.friend) return;
+  if (visit) net.visit(o, 2);
+  if (!o || (o.friend && !visit)) return;
   o.refused = (o.refused ?? 0) + 1;
   o.hush = clock.now() + 60e3 * 4 ** Math.min(4, o.refused);
 }
+// somebody of my room wants to come to me, or answers whether I may come. Nobody arrives without having been let
+function visits(o, w) {
+  const now = clock.now();
+  if (w === 0) {
+    if (now < (o.wished ?? 0) + 10e3) return; // whatever their page does
+    o.wished = now;
+    if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || now < (o.hush ?? 0)) return;
+    const n = nameOfOther(o);
+    question = { visit: true, by: o, name: n, words: words(`${n.en} wants to come to you`, `${n.th} ขอมาหาคุณ`), till: now + 15000, answer: (yes) => (yes ? ((question = null), net.visit(o, 1)) : refuse()) }; // prettier-ignore
+  } else if (visiting?.o === o) {
+    const late = now > visiting.till;
+    visiting = null;
+    if (w === 1 && !late) come(o);
+    else hint('Not now, they say', 'ตอนนี้เขายังไม่สะดวก');
+  }
+}
+// a few steps behind, facing the same way
+function come(o) {
+  const p = (o.host && o.host !== 'me' ? o.host : o).track.place(clock.now());
+  if (!p) return;
+  const back = o.view?.id ? 6 : 2.5,
+    E = p.E - Math.sin(p.yaw) * back,
+    N = p.N - Math.cos(p.yaw) * back;
+  if (net.riding) net.off();
+  if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw });
+  else {
+    const [x, z] = toScene(E, N);
+    play.enter('foot', { x, z, yaw: p.yaw, again: true });
+  }
+}
+const fits = (o) => o.friend || (S.riders === 'all' && !o.look?.riders);
 function told(what, g, who, place) {
   const name = who?.look ? nameOfOther(who) : null;
   if (what === 'offer') {
@@ -140,9 +183,10 @@ function told(what, g, who, place) {
       m = Math.hypot(g.E - me.E, g.N - me.N);
     if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || clock.now() < (o.hush ?? 0))
       return;
+    if (g.game === 'taxi' && !fits(o)) return; // a stranger on my seat only if I have chosen so
     if (g.game === 'taxi' && !(onSome() && others.seatsOf(play.ride?.id).length > 1)) return;
     const w = ASKS[g.game](km(m), Math.hypot(g.E - g.from.E, g.N - g.from.N));
-    question = { game: g, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), games.join(g)) : refuse()) }; // prettier-ignore
+    question = { game: g, by: o, name: nameOfOther(o), words: words(...w), till: clock.now() + 15000, answer: (yes) => (yes ? ((question = null), games.join(g)) : refuse()) }; // prettier-ignore
   } else if (what === 'joined' && who !== 'me' && name) {
     hint(`${name.en} joins you`, `${name.th} มาด้วย`);
     if (g.game === 'race' && g.by === 'me' && g.state === 'offer') g.soon = clock.now() + 9000; // a moment for others to say yes
@@ -184,7 +228,7 @@ const near = [],
   ];
 export const online = {
   get state() {
-    return online.alone ? 'alone' : net.state; // 'alone' | 'joining' | 'on' | 'full' | 'closed' | 'down' | 'old'
+    return online.alone ? 'alone' : roomsOnly() ? 'rooms' : net.state; // 'alone' | 'joining' | 'on' | 'full' | 'closed' | 'down' | 'old' | 'rooms'
   },
   get on() {
     return net.state === 'on';
@@ -211,8 +255,12 @@ export const online = {
   get invited() {
     return link && !!room && online.alone;
   },
+  /** is there an open world, where one meets strangers? If not there are only rooms, and nothing else is to be offered */
+  get world() {
+    return !!S.world?.ok;
+  },
   get many() {
-    return Math.max(net.players, net.others.size + 1);
+    return room && !online.room.open ? net.others.size + 1 : Math.max(net.players, net.others.size + 1); // in a room of its own only those in there
   },
   near,
   groups: WHAT,
@@ -253,6 +301,7 @@ export const online = {
     dress();
     // whoever may not sit there any more gets off at once
     for (const o of net.others.values()) if (o.host === 'me' && (k === 'none' || (k === 'friends' && !o.friend))) net.off(o);
+    if (net.riding && k !== 'all' && !net.riding.on.friend) net.off();
   },
   get mute() {
     return S.quiet;
@@ -260,6 +309,10 @@ export const online = {
   setMute(yes) {
     S.quiet = !!yes;
     keep();
+  },
+  /** how many this device has hidden */
+  get hidden() {
+    return Math.max(no.size, net.hidden.length);
   },
   /** not to be seen, heard or met again, and the other way round */
   hide(id) {
@@ -273,10 +326,11 @@ export const online = {
     no.clear();
     net.forgive();
     write(tab, 'flyaround.no', []);
+    write(local, HID, []);
   },
   get room() {
     if (!room) return null;
-    return { code: showCode(room.code), link: `${location.origin}${location.pathname}#${room.open ? 'meet' : 'room'}=${room.code}`, open: room.open }; // prettier-ignore
+    return { code: showCode(room.code), link: `${location.origin}${location.pathname}#${room.open && online.world ? 'meet' : 'room'}=${room.code}`, open: room.open && online.world }; // prettier-ignore
   },
   /** open: the friends of the room meet in the world of all the others instead of one of their own */
   makeRoom: ({ open = false } = {}) => enter(newCode(), open),
@@ -295,20 +349,15 @@ export const online = {
   },
   start: () => ((g) => g && games.start(g))(games.mine()),
   quit: () => ((g) => g && games.leave(g))(games.mine()),
-  /** off to somebody: a few steps behind, facing the same way */
+  /** asks a friend of my room whether I may come; if they say yes I am put there. Never to a stranger */
   visit(id) {
-    const o = known(id),
-      p = o && (o.host && o.host !== 'me' ? o.host : o).track.place(clock.now());
-    if (!p) return false;
-    const back = o.view?.id ? 6 : 2.5,
-      E = p.E - Math.sin(p.yaw) * back,
-      N = p.N - Math.cos(p.yaw) * back;
-    if (net.riding) net.off();
-    if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw });
-    else {
-      const [x, z] = toScene(E, N);
-      play.enter('foot', { x, z, yaw: p.yaw, again: true });
-    }
+    const o = known(id);
+    if (!o?.friend || no.has(o.tag)) return false;
+    if (visiting && clock.now() < visiting.till - 9000) return (hint('One moment', 'แป๊บนึงนะ', 2), true);
+    visiting = { o, till: clock.now() + 20000 };
+    net.visit(o);
+    const n = nameOfOther(o);
+    hint(`${n.en} is asked whether you may come`, `กำลังถาม ${n.th} ว่าไปหาได้ไหม`);
     return true;
   },
   /** a seat in the vehicle of somebody, the first that is free */
@@ -356,7 +405,8 @@ function fromLink() {
 }
 const freeSeat = (o) => {
   const v = o.view;
-  if (!v?.on || !v.id || v.craft || o.host || o.look.riders === 2 || (o.look.riders === 1 && !o.friend)) return 0;
+  if (!v?.on || !v.id || v.craft || o.host || o.look.riders === 2 || (!o.friend && (o.look.riders === 1 || S.riders !== 'all')))
+    return 0;
   const taken = new Set([...net.others.values()].filter((q) => q.host === o).map((q) => q.seat));
   for (let i = 1; i < others.seatsOf(v.id).length && i < 8; i++) if (!taken.has(i)) return i;
   return 0;
@@ -365,7 +415,7 @@ function leave() {
   net.leave();
   others.clear();
   near.length = 0;
-  question = null;
+  question = visiting = null;
 }
 
 // ---- once a frame ----
@@ -392,6 +442,7 @@ function now_and_then(dt) {
     c = ctx.E.camera.position;
   dress();
   if (question && now > question.till) refuse();
+  if (visiting && now > visiting.till) ((visiting = null), hint('No answer', 'ไม่มีคำตอบ'));
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));
   // somebody who leads: the way there is asked for again when it has got far enough
@@ -430,7 +481,7 @@ export function update(dt) {
   if (busy) rest = false;
   else if (quiet > 900) rest = true;
   inMap = m === 'map' ? inMap + dt : 0;
-  const want = !online.alone && !rest && !document.hidden && (m !== 'map' || !!room || (net.want && inMap < 180));
+  const want = !online.alone && !rest && !document.hidden && !roomsOnly() && (m !== 'map' || !!room || (net.want && inMap < 180));
   if (!want) {
     if (net.want) (leave(), forget());
     done = false;
@@ -487,8 +538,8 @@ export async function init(c) {
   if (!url || net || (c.still && !query)) return null; // pictures have nobody else in them unless they ask for it
   ctx = c;
   ctx.mods ??= (await import('../../mods.js')).mods;
-  net = new Net({ url, clock, secret, look: look() });
-  games = new Together({ net, clock, tell: told });
+  net = new Net({ url, clock, secret, device, hidden: marks(), look: look() });
+  games = new Together({ net, clock, tell: told, fits });
   play.online = online;
   others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
   ride.init({ net, step: people });
@@ -501,7 +552,15 @@ export async function init(c) {
     clearTimeout(hidden);
     if (document.hidden) hidden = setTimeout(() => net.want && (leave(), forget()), 60e3);
   });
-  net.on('state', () => play.tell('online', net.state));
+  if (!old) write(local, 'flyaround.device', [...device]);
+  net.on('state', () => {
+    // what the server says about an open world
+    if (net.state === 'on' || net.state === 'rooms')
+      ((S.world = { ok: net.state === 'on' && net.world, at: Date.now() }), keep());
+    play.tell('online', online.state);
+  });
+  net.on('hidden', (L) => write(local, HID, [...new Set([...marks(), ...L])].slice(-HIDDEN)));
+  net.on('visit', visits);
   net.on('join', (o) => {
     if (no.has(o.tag)) return void net.block(o);
     if (o.friend) hint(`${nameOfOther(o).en} is here`, `${nameOfOther(o).th} มาแล้ว`);

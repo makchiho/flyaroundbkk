@@ -54,13 +54,13 @@ export const KIND = {
     day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h) },
   hen: { p: (s) => 0.55 * ss(0.05, 0.3, s.town) * ss(0.95, 0.5, s.dense) + 0.12 * (s.crop + s.orchard), n: [2, 6], r: 1.6, roam: 14, turn: 40, v: 0.35, sight: 60, where: LAND,
     flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h) },
-  buffalo: { p: (s, x) => (0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
+  buffalo: { p: (s, x) => (x.wild ? 0 : 1) * ((0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1)), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
     where: [...OPEN, 'water'], big: true, day: [[(h) => 1.5 - noon(h) - night(h), 'graze'], [(h) => 0.35, 'stand'], [(h) => 0.3 + 1.2 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.45 - 0.3 * noon(h) - 0.4 * night(h), bath: (h) => noon(h) },
-  cow: { p: (s) => 0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub, n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
+  cow: { p: (s, x) => (x.wild ? 0 : 1) * (0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub), n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
     day: [[(h) => 1.6 - 0.8 * noon(h) - night(h), 'graze'], [() => 0.4, 'stand'], [(h) => 0.3 + 0.9 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.5 - 0.25 * noon(h) - 0.45 * night(h) },
-  goat: { p: (s, x) => (x.region === 'south' ? 0.3 : 0.015) * (s.grass + s.rubber + s.coconut + s.shrub + 0.4 * s.town), n: [4, 9], r: 3.4, roam: 36, turn: 60, v: 0.8, sight: 220, where: [...OPEN, 'town', 'forest'],
+  goat: { p: (s, x) => (x.wild ? 0 : 1) * ((x.region === 'south' ? 0.3 : 0.015) * (s.grass + s.rubber + s.coconut + s.shrub + 0.4 * s.town)), n: [4, 9], r: 3.4, roam: 36, turn: 60, v: 0.8, sight: 220, where: [...OPEN, 'town', 'forest'],
     day: [[(h) => 1.6 - 1.4 * night(h), 'graze'], [() => 0.5, 'stand'], [(h) => 0.2 + noon(h) + 3 * night(h), 'lie']], go: (h) => 0.6 - 0.5 * night(h) },
-  elephant: { p: (s, x) => (x.site('elephant') ? 0.85 : x.big ? (0.07 * s.forest + 0.12 * s.grass) * ss(0.5, 0.8, s.forest + s.grass) : 0), n: [2, 5], r: 9, roam: 48, turn: 170, v: 0.95, sight: 600, where: [...OPEN, 'forest', 'water', 'road'], big: true,
+  elephant: { p: (s, x) => (x.site('elephant') ? 1 : x.big ? (0.014 * s.forest + 0.03 * s.grass) * ss(0.5, 0.8, s.forest + s.grass) : 0), n: [2, 5], r: 9, roam: 48, turn: 170, v: 0.95, sight: 600, where: [...OPEN, 'forest', 'water', 'road'], big: true,
     day: [[() => 1.2, 'eat'], [() => 0.7, 'stand'], [() => 0.5, 'pick'], [(h) => 0.8 * noon(h), 'spray']], go: (h) => 0.45, bath: (h) => 0.6 * from(h, 9.5, 16.5, 1) },
   macaque: { p: (s, x) => (x.site('macaque') ? 1 : 0.05 * s.forest * (x.wild ? 1.6 : 0.5) + 0.12 * s.rock), n: [5, 12], r: 5, roam: 30, turn: 45, v: 0.8, sight: 150, where: [...LAND, 'rock'], high: true,
     day: [[() => 1, 'sit'], [(h) => 0.7 - 0.6 * night(h), 'eat'], [() => 0.4, 'stand'], [(h) => 2 * night(h), 'sit']], go: (h) => 0.55 - 0.5 * night(h) },
@@ -140,8 +140,10 @@ export function settle(i, j, w) {
     const site = x.site(id);
     // a troop of a site keeps to its perches, once: in the square that holds the site
     if (site && site.one && !(floor(site.E / SIDE) === i && floor(site.N / SIDE) === j)) continue;
+    // elephants in somebody's care, or at a known salt lick: one herd in two groups, side by side
+    if (site && id === 'elephant' && !(floor(site.N / SIDE) === j && (floor(site.E / SIDE) === i || floor(site.E / SIDE) + 1 === i))) continue;
     const seed = floor(dice(K.no, i, j, 2) * 1e6),
-      n = site?.n ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
+      n = (id === 'elephant' && site ? Math.ceil(site.n / 2) : site?.n) ?? floor(K.n[0] + dice(seed, 3) * (K.n[1] - K.n[0] + 1));
     out.push({ id, K, key: `${id},${i},${j}`, seed, n, i, j, E: site?.one ? site.E : (i + dice(seed, 4)) * SIDE, N: site?.one ? site.N : (j + dice(seed, 5)) * SIDE, off: dice(seed, 6), way: null, site, region: x.region, sea: x.sea });
   } // prettier-ignore
   company(out, x, i, j, s);
@@ -206,6 +208,8 @@ const WAYS = 6;
 export function plan(h, w) {
   const { K, seed } = h,
     ground = new Set(K.where || []);
+  // the map often counts a sanctuary to the village beside it; houses and walls are asked for anyway
+  if (h.site && h.id === 'elephant' && !h.site.wild) ground.add('town');
   if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
   h.way = [];
@@ -255,10 +259,20 @@ export const holds = (h, w) =>
       (w.ok(a[0], a[1], 0.3, h.K) &&
         (!i || h.way[i - 1][3] || h.K.flies || w.free(h.way[i - 1][0], h.way[i - 1][1], a[0], a[1]))),
   );
+// every fifth of a troop that has nests is a young one and keeps beside the one before it
+export const child = (h, m) => !!h.nests && m % 5 === 4;
 function perches(h) {
+  const L = h.site.perch;
+  // nests: perches among which one can go on foot, along a ridge or a wall. Everybody has a nest and in it a place of its own
+  h.nests = null;
+  if (L.some((q) => q.nest)) {
+    const N = new Map();
+    for (const q of L) if (q.nest) N.set(q.nest, [...(N.get(q.nest) ?? []), q]);
+    h.nests = [...N.values()];
+  }
   // every perch once, in an order of their own: two never sit on one
-  h.way.push(...h.site.perch.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
-  h.n = min(h.n, h.way.length);
+  h.way.push(...L.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
+  if (!h.nests) h.n = min(h.n, h.way.length);
   h.jumps = true;
   return true;
 }
@@ -276,7 +290,9 @@ export function where(h, m, T, hour, x, out = {}) {
     // who follows others goes when they go
     { seed, K: L } = h.host ?? h,
     s = h.seed + m * 7919,
-    t = T / L.turn + h.off + m * 0.021 * (K.flies ? 0.4 : 1),
+    // those of one nest set out together, or one would come before the other has left
+    late = h.nests ? (child(h, m) ? m - 1 : m) % h.nests.length : m,
+    t = T / L.turn + h.off + late * 0.021 * (K.flies ? 0.4 : 1),
     n = floor(t),
     f = (t - n) * L.turn;
   // How many steps it has made, so counted that any moment can be asked for without the ones before: one in every four turns for certain, and
@@ -295,6 +311,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.E = a[0] + (b[0] - a[0]) * u;
     out.N = a[1] + (b[1] - a[1]) * u;
     out.h = a[2] + (b[2] - a[2]) * u;
+    out.top = a.top === undefined ? undefined : a.top + (b.top - a.top) * u;
     out.yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
     out.v = v;
     out.act = 'go';
@@ -308,6 +325,7 @@ export function where(h, m, T, hour, x, out = {}) {
     out.E = b[0];
     out.N = b[1];
     out.h = b[2];
+    out.top = b.top;
     out.v = 0;
     out.yaw = dice(s, 34, n) * 2 * PI;
     out.since = f - go;
@@ -318,6 +336,18 @@ export function where(h, m, T, hour, x, out = {}) {
 }
 function place(h, m, k, out) {
   const { K, way, seed } = h;
+  if (h.nests) {
+    const q = child(h, m) ? m - 1 : m,
+      G = h.nests[q % h.nests.length],
+      j = (((k + floor(q / h.nests.length)) % G.length) + G.length) % G.length,
+      w = G[j],
+      v = G[(j + 1) % G.length],
+      f = q === m ? 0 : min(0.4, 0.34 / (hypot(v[0] - w[0], v[1] - w[1]) || 1));
+    for (let i = 0; i < 3; i++) out[i] = w[i] + (v[i] - w[i]) * f;
+    out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
+    out[3] = 0;
+    return out;
+  }
   let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;

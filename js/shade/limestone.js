@@ -128,7 +128,10 @@ export const LIME_MAIN = `
     Nr = normalize(mix(Nr, normalize(N * .6 + vec3(0., .5, 0.) - lump), leaf * .85));
     // the tide: black with algae, a pale crust of oysters above it, wet below
     float t = h + (n2.g - .5) * .9;
-    alb = mix(alb, mix(vec3(.30, .285, .25), vec3(.16, .15, .125), n4.r), smoothstep(2.1, 1.3, t) * .75);
+    alb = mix(alb, vec3(.045, .046, .040), smoothstep(3.3, 2.5, t) * (.35 + .5 * n2.b));
+    vec4 shells = textureLod(tNoise, qg * 1.3, max(log2(px * 512. * 1.3), 0.));
+    float crust = smoothstep(2.3, 1.9, t) * smoothstep(.40, .56, n2.r * .3 + c0.r * .3 + shells.r * .4);
+    alb = mix(alb, mix(vec3(.17, .155, .125), vec3(.50, .47, .40), smoothstep(.38, .62, shells.g)), crust * .8);
     alb = mix(alb, vec3(.030, .032, .024) + n4.g * .02, smoothstep(.95, .45, t));
     ro = mix(.93, .5, smoothstep(.8, .2, t));
     ao *= mix(mix(.25, 1.08, sky) * (.6 + .5 * deep), .55 + .6 * tuft, leaf);

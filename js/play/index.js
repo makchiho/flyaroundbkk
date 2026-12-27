@@ -434,7 +434,10 @@ export function update(dt) {
     const had = play.ride;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) play.step(1 / 240);
+    if (play.ride && play.ride !== had) {
+      play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
+      play.step(1 / 240);
+    }
     offers(dt);
     keep(dt);
   } else pose(0);

@@ -2,7 +2,8 @@
 // drawn (without a graphics card they would hold up everything), so what is on the tape is what a player hears.
 //   node tools/dev/sound/live.mjs open [port] ["&w=rain"] &     opens the page (a minute) and keeps it; port 8811 if nothing is said
 //   node tools/dev/sound/live.mjs NAME '{...}' [port]           records one scene to $W/live-NAME.wav and prints what was heard
-//   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 15 s      ... stack [port]   where the page is busy
+//   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 25 s      ... stack [port]   where the page is busy
+//   node tools/dev/sound/live.mjs trace [port]                  which audio nodes take how much of a core
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
 // A scene: { at: [lon, lat, yaw] or en: [E, N, yaw], mode: 'foot', how: {}, hour: 21, sec: 25, warm: 8, js: 'code before the tape runs',
 //   free: true for a boat, which wants no lane;   'auto=12' drives by itself along the street at 12 m/s;   do: [[seconds, 'w run'], [2, 'gas=1 steer=0.2 horn']] }     what the hands do from the first moment of the tape, words as in play.js
@@ -155,11 +156,12 @@ async function prepare() {
   // the tape
   if (!(await sound.on())) throw Error('no sound: ' + sound.failed);
   const code = `registerProcessor('tape',class extends AudioWorkletProcessor{constructor(){super();this.b=[];this.on=false;this.port.onmessage=(e)=>{this.on=e.data}}
-    process([i]){if(this.on){const l=i[0]||new Float32Array(128),r=i[1]||l;this.b.push(l.slice(),r.slice());if(this.b.length>=128){this.port.postMessage(this.b);this.b=[]}}return true}})`;
+    process([i],[o]){if(this.on){const n=o[0].length;const l=i[0]||new Float32Array(n),r=i[1]||l;this.b.push(l.slice(),r.slice());if(this.b.length>=64){this.port.postMessage(this.b);this.b=[]}}return true}})`;
   await desk.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
   const tape = new AudioWorkletNode(desk.ctx, 'tape', { outputChannelCount: [2] }),
     mute = desk.ctx.createGain();
   mute.gain.value = 0;
+  L.tape = (on) => (on ? desk.an.connect(tape) : desk.an.disconnect(tape));
   desk.an.connect(tape).connect(mute).connect(desk.ctx.destination);
   tape.port.onmessage = ({ data }) => L.reel.push(...data);
   L.reel = [];
@@ -221,10 +223,11 @@ async function prepare() {
     tape.port.postMessage(false);
     await wait(100);
     const n = L.reel.length / 2,
-      out = new Int16Array(n * 256);
+      Q = L.reel[0]?.length ?? 128,
+      out = new Int16Array(n * Q * 2);
     for (let i = 0; i < n; i++)
-      for (let j = 0; j < 128; j++)
-        for (let c = 0; c < 2; c++) out[(i * 128 + j) * 2 + c] = Math.max(-1, Math.min(1, L.reel[i * 2 + c][j])) * 32767;
+      for (let j = 0; j < Q; j++)
+        for (let c = 0; c < 2; c++) out[(i * Q + j) * 2 + c] = Math.max(-1, Math.min(1, L.reel[i * 2 + c][j])) * 32767;
     L.reel = [];
     const b = new Uint8Array(out.buffer);
     let str = '';
@@ -319,6 +322,48 @@ async function cost(p, sec) {
     threads: list(Object.fromEntries(Object.keys(b).map((k) => [k, (b[k] - (a[k] ?? 0)) / sec]))), // a tick is a hundredth of a second
   };
 }
+// which kinds of audio nodes take how much of a core, by the browser's own account
+async function trace(p, sec) {
+  const c = await p.context().browser().newBrowserCDPSession(),
+    all = [];
+  c.on('Tracing.dataCollected', ({ value }) => all.push(...value));
+  await c.send('Tracing.start', {
+    transferMode: 'ReportEvents',
+    traceConfig: {
+      includedCategories: [
+        'webaudio',
+        'audio-worklet',
+        'disabled-by-default-webaudio.audionode',
+        'disabled-by-default-audio-worklet',
+      ],
+    },
+  });
+  await new Promise((f) => setTimeout(f, sec * 1000));
+  const end = new Promise((f) => c.once('Tracing.tracingComplete', f));
+  await c.send('Tracing.end');
+  await end;
+  // the time of each step without the steps inside it; a node that waits for others is not to blame for them
+  const o = {},
+    open = {};
+  const put = (e, us) => {
+    const kind = e.args?.['node type'] ?? e.args?.type ?? '',
+      n = `${e.name} ${kind}`;
+    (o[n] ??= [0, 0])[0] += us / 1e4 / sec;
+    o[n][1]++;
+  };
+  all.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0));
+  for (const e of all) {
+    if (e.ph !== 'X') continue;
+    const S = (open[e.tid] ??= []);
+    while (S.length && S.at(-1).ts + S.at(-1).dur <= e.ts) put(S.at(-1), S.pop().own);
+    e.own = e.dur ?? 0;
+    if (S.length) S.at(-1).own -= e.own;
+    S.push(e);
+  }
+  for (const S of Object.values(open)) for (const e of S) put(e, e.own);
+  if (process.env.RAW) o['example ' + JSON.stringify(all.find((e) => /IfNecessary/.test(e.name)))] = [99, 1];
+  return Object.entries(o).sort((a, b) => b[1][0] - a[1][0]).slice(0, 30).map(([k, [t, n]]) => `${t.toFixed(2)} % ${k} ${Math.round(n / sec)}/s`); // prettier-ignore
+}
 if (what === 'open') {
   const { chromium } = createRequire(import.meta.url)('playwright'),
     more = rest.find((a) => a.startsWith('&')) || '',
@@ -401,7 +446,14 @@ if (what === 'open') {
             .join('\n');
           return (await c.send('Debugger.resume'), await c.detach(), r.end(s));
         }
-        if (q.url === '/cost') return r.end(JSON.stringify(await cost(p, +q.headers.sec || 12)));
+        if (q.url === '/trace') return r.end(JSON.stringify(await trace(p, +q.headers.sec || 4)));
+        if (q.url === '/cost') {
+          // what it costs without the tape
+          await p.evaluate(() => L.tape(false));
+          const c = await cost(p, 25);
+          await p.evaluate(() => L.tape(true));
+          return r.end(JSON.stringify(c));
+        }
         if (q.url === '/reload') return (await (ready = load()), r.end('fresh'));
         const { pcm, rate, info } = await p.evaluate((s) => L.scene(s), JSON.parse(s)),
           raw = Buffer.from(pcm, 'base64'),

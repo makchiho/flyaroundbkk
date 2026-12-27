@@ -307,7 +307,7 @@ export function street(C, l) {
     }
   fronts(C, l);
   // iron covers in the gutter and the lane
-  if (l.c < 5.5)
+  if (l.c < 5.5 && (town || big))
     for (let s = 9; s < l.len - 12; s += 27) {
       const [x, y, t] = l.at(s, l.half - 0.32),
         D = dice(C.ME + x, C.MN + y, 65);
@@ -328,7 +328,7 @@ export function street(C, l) {
       g.take(px, py, 3.4);
       C.stand('grocer', px, py, a, D);
       const [bx, by, b] = l.beside(s + 4.1, side, l.half + 1.9);
-      if (g.claim(bx, by, 0.55, 0.7)) C.stand('bottleRack', bx, by, b, D);
+      if (g.claim(bx, by, 0.8, 0.9)) C.stand(D.is(0.5) ? 'coinPump' : 'bottleRack', bx, by, b, D);
       for (let i = 0; i < 1 + Math.floor(D() * 3); i++) {
         const [mx, my, m] = l.beside(s - 0.6 + i * 0.85, side, l.half + 0.95);
         if (g.look(mx, my) === 0) put('scooter', mx, my, m + Math.PI / 2 + D.in(-0.2, 0.2), { col: D.pick(PAINT) });
