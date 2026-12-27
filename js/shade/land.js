@@ -57,7 +57,13 @@ vec3 landN(vec2 xz, float px) {
 // wholly beyond NEAR metres, without what only shows near the eye; without FAR it leaves out what is only for land beyond the finest table of
 // kinds. js/land/show.js gives each square its own; both must say the same where they meet
 export const NEAR = 260,
-  FAR = '#define FAR\n';
+  FAR = '#define FAR\n',
+  // Near the eye it has up to three: a square with no water anywhere near does without beach and bed, one without a slope also without the walls.
+  // What stands between these switches must come to nothing there, or squares would show their edges
+  DRY = '#define DRY\n',
+  GENTLE = '#define GENTLE\n',
+  // and until it rains for the first time none of them knows of rain, a fifth of the compiler's work
+  UNSOAKED = '#define UNSOAKED\n';
 export const LAND_FS = `
 ${LAND_GLSL}
 ${COVER_GLSL}
@@ -359,6 +365,7 @@ void main() {
     // sand and earth by the water's edge
     vec2 w = lw;
     float shore = smoothstep(.42, .05, w.x - w.y + (n1.g - .5) * .25) * step(-400., w.y);
+#ifndef DRY
     if (k == 8. && w.y > -400.) {
       // a beach: soft and full of dents where it is dry, in ripples where the water runs off, and the line of the last tide between the two:
       // twigs, leaves, bits of coral
@@ -369,10 +376,12 @@ void main() {
       float line = smoothstep(.22, .02, abs(up - .85 - (n1.r - .5) * .9 - (n2.b - .5) * .2)), bits = smoothstep(.56, .68, g2.a * .6 + n2.a * .4);
       a = mix(a, mix(vec3(.17, .125, .085), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .55);
     }
+#endif
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
     float sheen = 0., film = 0., rise = w.x - w.y, gone_ = 99.;
+#ifndef DRY
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
       float since = ebbed(vQ, rise + (n2.g - .5) * .02);
@@ -390,11 +399,13 @@ void main() {
       a = mix(a, vec3(.80, .82, .80), lace * .8);
       film *= 1. - lace;
     }
+#endif
     rough = mix(mix(rough, .42, shore), .09, sheen);
     f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
     dH *= 1. - .92 * sheen;
     // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
+#ifndef DRY  // (js/land/show.js gives a square with footprints the whole program)
     if (k == 8. && d < 26. && uStep[0].w > 0.) {
       float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
       for (int i = 1; i < 28; i++) {
@@ -414,6 +425,7 @@ void main() {
         ao *= 1. - .35 * h_.y * min(deep_, 1.);
       }
     }
+#endif
     wetness = max(mix(afar, flood, near), film * near * .8);
     a = mix(base, a, near);
     H *= near;
@@ -425,6 +437,7 @@ void main() {
   // walls: nothing that lies on level ground holds there
   float steep = k == 4. || k == 5. ? smoothstep(.58, .42, N.y) : smoothstep(.80, .58, N.y);  // the bank of a field is earth and grass, no rock
   wetness *= smoothstep(.90, .965, N.y);  // water lies level: on the steps of a terrace, not on the walls between them
+#ifndef GENTLE
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
@@ -466,6 +479,7 @@ void main() {
     dH *= 1. - steep;
     ao = mix(ao, .55 + .5 * mix(w2.a, w1.a, big), steep);
   }
+#endif
   vec2 level = lw;
   float depth = level.y - vP.y;
   // (a cliff that the picture from space took for water, in its shade, is none)
@@ -483,7 +497,9 @@ void main() {
     a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
     rough = .22;
     f0 = .02;
-  } else if (depth > 0.) {
+  }
+#ifndef DRY
+  else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
     // rivers, moats and ponds lie on dark mud; with the bright ground of their banks they would look like a lawn
     if (near < 1. && abs(level.y) < .3) {
@@ -547,6 +563,7 @@ void main() {
       }
     }
   }
+#endif
   // small bumps, from the height of the pattern
   vec3 r1 = cross(sy, N), r2 = cross(N, sx);
   float det = dot(sx, r1);
