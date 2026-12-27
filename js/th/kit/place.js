@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { from, later, places as jobsOf } from '../../hooks.js';
 import { land } from '../../land/index.js';
+import * as height from '../../land/height.js';
+import { spare, stat as asked } from '../../land/stream.js';
 import * as solid from '../../play/solid.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import { plant, uproot } from '../../trees.js';
@@ -24,7 +26,7 @@ import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
-import { NOTED, alive } from './paper.js';
+import { NOTED, alive, gridded } from './paper.js';
 import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil, sin, cos } = Math;
@@ -443,22 +445,57 @@ export class Place {
     if (this.flat) return void ask(null);
     const step = max(1, (x1 - x0) / 400, (z1 - z0) / 400), n = ceil((x1 - x0) / step) + 2, m = ceil((z1 - z0) / step) + 2, h = new Float32Array(n * m); // prettier-ignore
     let j = 0;
+    // `whole` in place.js: a long place with narrow valleys. The land that is drawn is fine only round the eye, so it asks for the true heights
+    const whole = this.spec.whole && !this.rough;
+    let at = this.ground;
     const rows = () => {
+      if (this.state === 'gone') return;
       const t = performance.now();
       while (j < m && performance.now() - t < 2) {
-        for (let i = 0; i < n; i++) h[j * n + i] = this.ground(x0 + i * step, z0 + j * step);
+        for (let i = 0; i < n; i++) h[j * n + i] = at(x0 + i * step, z0 + j * step);
         j++;
       }
       if (j < m) return void this.later(rows);
       // a few of these heights are kept, to notice when the land has become another one: see uneasy()
       this.felt = [];
-      for (let k = 0; k < 25; k++) {
+      for (let k = 0; k < 25 && !whole; k++) {
         const x = x0 + ((x1 - x0) * (0.5 + (k % 5))) / 5, z = z0 + ((z1 - z0) * (0.5 + floor(k / 5))) / 5; // prettier-ignore
         this.felt.push([x, z, this.ground(x, z)]);
       }
       ask({ x: x0, z: z0, step, n, m, h });
     };
-    this.later(rows);
+    if (!whole) return void this.later(rows);
+    const c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => this.site.toCountry(x, z)), [E, N] = [0, 1].map((k) => c.map((p) => p[k])); // prettier-ignore
+    const true_ = (f) => {
+      at = (x, z) => f(...this.site.toCountry(x, z)) - this.y0;
+      this.later(rows);
+    };
+    // without the land's workers (tests) it is worked out here, which takes seconds
+    if (!asked.asked) {
+      const go = () => true_(height.at);
+      return void height.need(min(...E), min(...N), max(...E), max(...N)).then(go, go);
+    }
+    const i0 = floor((min(...E) - height.WEST) / step), j0 = floor((min(...N) - height.SOUTH) / step), W = ceil((max(...E) - min(...E)) / step) + 3, H = ceil((max(...N) - min(...N)) / step) + 3, big = new Float32Array(W * H); // prettier-ignore
+    // in four pieces, for so many are taken at once: a fifth would wait behind the colours, which are at it for seconds after a jump
+    const todo = [], A = ceil(W / 2), B = ceil(H / 2); // prettier-ignore
+    for (const b of [0, B]) for (const a of [0, A]) todo.push([a, b, min(A, W - a), min(B, H - b)]);
+    let left = todo.length;
+    const pull = () => {
+      while (todo.length && this.state !== 'gone') {
+        const [a, b, w, h] = todo[0];
+        const take = (o) => {
+          for (let v = 0; v < h; v++)
+            for (let u = 0; u < w; u++)
+              big[(b + v) * W + a + u] = o
+                ? o.a[(v * w + u) * 2]
+                : height.at((i0 + a + u) * step + height.WEST, (j0 + b + v) * step + height.SOUTH);
+          if (!--left) true_(gridded({ x: i0 * step + height.WEST, z: j0 * step + height.SOUTH, step, n: W, m: H, h: big }));
+        };
+        if (!spare({ do: 'heights', l: 1, step, r: [i0 + a, j0 + b, w, h] }, take, true)) return void this.later(pull);
+        todo.shift();
+      }
+    };
+    pull();
   }
   // a model from the smith, handed on in a job of its own
   order(what, a, f) {
@@ -658,7 +695,7 @@ export class Place {
   }
   /** metres by which the land now differs, on average, from that on which the place was made; what only lifts all of it does not count */
   uneasy() {
-    if (!this.felt || this.flat) return 0;
+    if (!this.felt?.length || this.flat) return 0;
     return this.felt.reduce((a, [x, z, h]) => a + abs(this.ground(x, z) - h), 0) / this.felt.length;
   }
   /** out of sight, or into it with all that belongs to it */
@@ -880,7 +917,9 @@ export class Place {
   firm(X, Z) {
     if (this.state !== 'on' || !this.lived || !this.solid) return false;
     const [x, z] = this.toLocal(X, Z);
-    return this.parts.every((p) => !p.solid || p.near < 40 || gap(p.box, x, p.box[1], z) > 8 || p.state[1] === 2);
+    return this.parts.every(
+      (p) => (!p.solid && !this.spec.whole) || p.near < 40 || gap(p.box, x, p.box[1], z) > 8 || p.state[1] === 2,
+    );
   }
   /** is everything there that the eye can see from here? */
   get idle() {

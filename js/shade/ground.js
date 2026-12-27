@@ -1,5 +1,6 @@
 // Bare ground, photographed or generated.
 import { WIN } from './common.js';
+import { CITY } from '../city.js';
 import { PARCEL_GLSL } from './parcels.js';
 export const FLAT_VS = `uniform vec3 uCell;varying vec3 vP;void main(){vP=(modelMatrix*vec4(position.x+uCell.x,position.y,position.z+uCell.y,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
 export const HERO_CUT = `
@@ -111,7 +112,21 @@ void main() {
     vec2 r = (textureLod(tNoise, vP.xz * .23 + uTime * .05, max(log2(px * 118.), 0.)).rg - .5) * (1. - smoothstep(60., 500., d));
     N = normalize(vec3(r.x * .05 * mirror_, 1., r.y * .05 * mirror_));
   }
-  vec3 c = lit(a, N, vP, rough, 0., .02, .92);
+  // under the trees of the old gardens (js/species.js): fallen leaves, damp earth and moss, and little of the sky
+  float under = 0.;
+${(CITY.gardens || []).map((g) => `  under = max(under, clamp((1. - length((at - vec2(${g[0]}., ${g[1]}.)) / vec2(${g[2]}., ${g[3]}.))) * 12., 0., 1.));`).join('\n')}
+  under *= smoothstep(.16, .07, lu) * step(uPh.w, .5) + smoothstep(.13, .06, lu) * step(.5, uPh.w);
+  if (under > 0.) {
+    float leaf = smoothstep(.35, .62, q.g * .55 + m.b * .45), px = max(length(uCam - vP) / 900., .004);
+    vec4 t = textureLod(tNoise, vP.zx * 2.3, max(log2(px * 1200.), 0.));
+    vec3 e = mix(vec3(.082, .058, .034), vec3(.150, .104, .052), leaf) * (.55 + .9 * mix(.5, t.a, 1. - smoothstep(20., 90., d)));
+    e = mix(e, vec3(.060, .085, .026) * (.7 + .6 * q.r), smoothstep(.52, .72, m.g * .6 + n.b * .4) * .8);
+    // from further off one sees what grows on it (js/land/plants.js, as far as 80 m)
+    vec3 green = mix(vec3(.040, .066, .018), vec3(.088, .118, .034), smoothstep(.25, .75, m.g * .55 + n.r * .45)) * (.75 + .5 * m.b);
+    e = mix(e, mix(green, e, .5 * smoothstep(.62, .75, n.b * .6 + m.r * .4)), smoothstep(40., 110., d));
+    a = mix(a, e, under);
+  }
+  vec3 c = lit(a, N, vP, rough, 0., .02, mix(.92, .55, under));
   c += a * uNight * vec3(1., .62, .32) * .10 * smoothstep(.45, .75, n.g);
   gl_FragColor = vec4(c, 1.);
 }
