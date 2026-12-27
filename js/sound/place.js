@@ -174,8 +174,9 @@ export function surroundings({ walls = [], roof = Infinity, forest = 0, relief =
     near = walls.filter((d) => d < 11).length / n,
     some = walls.filter((d) => d < 45).length / n,
     mean = walls.reduce((s, d) => s + min(d, 60), 0) / n;
-  if (roof < 16) {
-    if (some > 0.7) return mean < 4.5 ? 'room' : mean < 30 ? 'hall' : 'under';
+  // the hall of a great station is higher than any bridge, but it has walls
+  if (roof < 16 || (roof < 40 && some > 0.7)) {
+    if (some > 0.7) return mean < 4.5 ? 'room' : mean < (roof < 16 ? 30 : 48) ? 'hall' : 'under';
     return 'under';
   }
   // trunks stop a ray as walls do, but they answer like leaves

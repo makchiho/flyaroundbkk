@@ -41,7 +41,8 @@ import { Fields } from '../sound/fields.js';
 import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { RailMarket } from '../sound/railmarket.js';
-import { madeRoofs, outside, roofsAt, stationRoofs } from '../sound/roofs.js';
+import { roofsOf } from '../th/transit/places.js';
+import { madeRoofs, outside, roofsAt } from '../sound/roofs.js';
 import { Platform } from '../sound/platform.js';
 import { sounds, strikes } from '../sound/standing.js';
 import { MARKS } from '../sound/marks.js';
@@ -370,6 +371,9 @@ function glance(e, up) {
     walls.fill(Infinity);
   }
 }
+// 0..1 how closed the room is one stands in: a ceiling, and walls on nearly all sides. An open door is one side
+let shut = 0;
+const shutIn = () => (roof < 40 ? ss(0.55, 0.95, walls.filter((d) => d < 45).length / walls.length) : 0);
 function around(e, up) {
   const near = {};
   let all = 0,
@@ -552,7 +556,14 @@ function ofStations(ear) {
       const m = waiting.front(q, 1) ? 1 : -1,
         up = transit.rise(q),
         floor = transit.railTop(l, q.s) + up;
-      for (const r of stationRoofs({ rank: q.rank, front: m }, l.apart(q.s) > 1 && q.rank <= 4, q.rank > 1 && up > 1)) {
+      const how = {
+        rank: q.rank,
+        m,
+        two: l.apart(q.s) > 1 && q.rank <= 4,
+        high: transit.raised(q),
+        plain: l.hand?.plain?.includes(q.en),
+      };
+      for (const r of roofsOf(how)) {
         const [x, z] = waiting.beside(q, r.m, E1, N1);
         const d = hypot(max(r.x0 - x, x - r.x1, 0), max(r.z0 - z, z - r.z1, 0));
         out.push({ d, y: floor + r.y - ear.y, area: (r.x1 - r.x0) * (r.z1 - r.z0), of: r.of });
@@ -719,6 +730,8 @@ export function update(dt, eye) {
   calls(ear);
   struck(ear, under);
   surf(ear);
+  shut += (shutIn() - shut) * (1 - Math.exp(-dt * 2)); // a step or two, not a switch
+  desk.walled(under ? 0 : shut);
   desk.cover(max(closed, lid), under);
   desk.mix();
   radio.update(passed);
@@ -739,6 +752,7 @@ function survey(now, up, under) {
     park = (CITY.parks || []).reduce((q, [e, n, r]) => max(q, 1 - ss(r * 0.75, r * 1.1, hypot(CE - e, CN - n))), 0),
     room = surroundings({ walls, roof, forest: near.forest || 0, relief, above: up, town });
   world = {
+    shut,
     near,
     town,
     park,
@@ -756,7 +770,7 @@ function survey(now, up, under) {
     sea,
     still,
     stream: stream < 1e8 ? stream : undefined,
-    roof: roof < 16 || (now.rain > 0 && cover.over) ? 1 : 0,
+    roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
     under,
     relief,
@@ -775,7 +789,7 @@ function survey(now, up, under) {
   for (const name in a.beds) {
     const g = a.beds[name] * far;
     let l = beds.get(name);
-    if (g > 0.004 && !l) beds.set(name, (l = loop(name, { gain: 0, slow: 0.9, bus: NEAR.has(name) ? 'own' : undefined })));
+    if (g > 0.004 && !l) beds.set(name, (l = loop(name, { gain: 0, slow: 0.9, bus: NEAR.has(name) ? 'own' : 'air' })));
     l?.set({ gain: g });
     if (l && g <= 0.004 && !l.real) {
       l.stop();

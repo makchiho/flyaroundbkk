@@ -5,8 +5,7 @@
 //   madeRoofs(out, list)         adds the roofs of places made by hand and of stations to that: list of { d: metres outside the edge, y: how far
 //                                the eaves are above the head, area, of: 'tin' | 'tile' }; out.hall: 1 under a wide sheet with nothing between
 //   outside(dx, dz, turn, w, l)  how far a point is outside a rectangle that is turned by so many degrees, as g.at() of the kit turns
-//   stationRoofs(q, apart)       the roofs of a station of the railway as js/th/transit/places.js builds them: [{ m, x0, x1, z0, z1, y, of }],
-//                                m: side of the line, x along it, z from the edge of the platform, y above the platform
+//                                (those of a station: roofsOf() in js/th/transit/places.js)
 //   rainOn(rain, wet, cover)     how loud each bed of rain is, 0..1, for ambience() in place.js
 //        cover: what roofsAt and madeRoofs gave, and umbrella 0..1, cloth 0..1 (a roof of cloth), car 0..1 (one of steel), speed (m/s)
 import { form, read, roofLook, seedOf } from '../th/houses/rules.js';
@@ -71,30 +70,14 @@ export function madeRoofs(out, list) {
     if (d > REACH) continue;
     // what the houses gave is a share already: the two add up like chances
     out[of] = 1 - (1 - out[of]) * exp(-min(1.5, area / 90) * exp(-d / 14) * 0.8);
-    if (d < 0.3 && y > -0.5 && y < 14) {
+    if (d < 0.3 && y > -0.5 && y < 40) {
       out.over = of;
       out.floors = 0;
-      out.hall = of === 'tin' ? ss(20, 250, area) : 0;
+      // (under the vault of a great station it is a long way up)
+      out.hall = of === 'tin' ? ss(20, 250, area) * (1 - ss(7, 18, y)) : 0;
     }
   }
   return out;
-}
-export function stationRoofs({ rank, front }, two, high) {
-  const m = front,
-    list = [],
-    canopy = (m, L, z0, w) => list.push({ m, x0: -L, x1: L, z0, z1: z0 + w, y: 3.8, of: 'tin' });
-  if (high) {
-    canopy(m, 52, 0.8, 5.5);
-    if (two) canopy(-m, 52, 0.6, 4.2);
-  } else if (rank <= 2) {
-    canopy(m, rank <= 1 ? 94 : 46, 1.2, 6.7);
-    if (two) canopy(-m, rank <= 1 ? 75 : 33, 0.6, 4);
-    list.push({ m, x0: -23, x1: 23, z0: 8.2, z1: 19, y: 4.2, of: 'tile' });
-  } else if (rank <= 4) {
-    list.push({ m, x0: -12, x1: 12, z0: 3.6, z1: 13.3, y: 3.5, of: 'tile' });
-    if (two) list.push({ m: -m, x0: 14.3, x1: 21.7, z0: 0.2, z1: 3.2, y: 2.6, of: 'tin' });
-  } else list.push({ m, x0: -3.7, x1: 3.7, z0: 0.3, z1: 3.3, y: 2.6, of: 'tin' });
-  return list;
 }
 export function rainOn(
   rain,

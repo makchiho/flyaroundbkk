@@ -330,6 +330,38 @@ function town(S, uv, text, y, o) {
 }
 
 // ---- the whole place ----
+/** Where a station has roofs, besides building them the measures for whoever wants to know, the sound of the rain for one (js/sound/roofs.js):
+ *  [{ m, x0, x1, z0, z1, y, of: 'tin' | 'tile', canopy }], m: side of the line, x along it, z from the edge of the platform, y above it.
+ *  The canopies are built from this list; that the houses fit it is tested in tools/test/sound.mjs */
+export function roofsOf({ rank, m, two, high, plain, style }) {
+  if (plain) return [];
+  const half = HALF(rank),
+    deep = DEEP(rank),
+    list = [],
+    put = (m, x0, x1, z0, z1, y, of, canopy = false) => list.push({ m, x0, x1, z0, z1, y, of, canopy }),
+    canopy = (m, L, z0, w) => put(m, -L, L, z0, z0 + w, 3.8, 'tin', true),
+    shelter = (m, x, z) => put(m, x - 3.7, x + 3.7, z - 2.4, z + 0.6, 2.5, 'tin');
+  if (high) {
+    canopy(m, half * 0.7, 0.8, 5.5);
+    if (two) canopy(-m, half * 0.7, 0.6, 4.2);
+  } else if (rank <= 2) {
+    canopy(m, half * (rank <= 1 ? 0.75 : 0.42), 1.2, deep - 1.8);
+    if (two) canopy(-m, half * (rank <= 1 ? 0.6 : 0.3), 0.6, 4);
+    put(m, -22.9, 22.9, deep - 0.3, deep + 10.5, 4.2, 'tile');
+  } else if (rank <= 4) {
+    // the house, and the lean-to of sheets along its front
+    const L = style === 'seaside' ? 14 : 11;
+    // by the sea two cross gables of tiles reach out over it
+    if (style === 'seaside') for (const x of [-9.5, 9.5]) put(m, x - 3.6, x + 3.6, deep - 3.7, deep + 2.6, 3.5, 'tile');
+    put(m, -L - 0.9, L + 0.9, deep - 0.95, deep + 6.9, 3.6, 'tile');
+    put(m, -L - 0.7, L + 0.7, deep - 3.15, deep - 0.95, 3.1, 'tin');
+    if (two) shelter(-m, 18, 2.6);
+  } else shelter(m, 0, 2.7);
+  return list;
+}
+// how far a platform goes to either side of the station and how deep it is, by rank
+export const HALF = (rank) => (rank <= 1 ? 125 : rank <= 2 ? 110 : rank <= 4 ? 75 : 28),
+  DEEP = (rank) => (rank <= 2 ? 8.5 : rank <= 4 ? 6.4 : 3.2);
 export function station(o, text) {
   const S = new Shape(),
     { rank, side, uv } = o,
@@ -337,8 +369,8 @@ export function station(o, text) {
     d = o.apart, // of the tracks from the middle
     high = o.high,
     y = high || rank <= 1 ? HIGH : LOW,
-    half = rank <= 1 ? 125 : rank <= 2 ? 110 : rank <= 4 ? 75 : 28,
-    wide = rank <= 2 ? 8.5 : rank <= 4 ? 6.4 : 3.2,
+    half = HALF(rank),
+    wide = DEEP(rank),
     e = d + EDGE,
     // the line as a table every 10 m
     line = (x) => {
@@ -441,14 +473,16 @@ export function station(o, text) {
         : rank <= 2
           ? [[0xe8dcc0, 0xe6e2d8, 0xe5cfa6][set % 3], [0x8d8478, 0x7c4a34, 0x6b7a72][set % 3], [0x8a4934, 0x6d3b33, 0x4f6a5c][set % 3]]
           : [[CREAM, 0xe3cf94, 0xd8dcc6, 0xe9dcb4][set % 4], [BROWN, 0x6b4a34, 0x3f6652, RED][set % 4], [TILE, 0x7b4537, 0x8d4a34, 0x6f3d34][set % 4]]; // prettier-ignore
+  const covers = (colour) => {
+    for (const r of roofsOf({ rank, m, two, high, style: o.style }))
+      if (r.canopy) canopy(r.m, r.x1, r.z0, r.z1 - r.z0, y, colour(r.m));
+  };
   if (high) {
     // up on the viaduct: a slab under the platforms, roofs over both, stairs down
-    canopy(m, half * 0.7, 0.8, 5.5, y, 0xd9dcda);
-    if (two) canopy(-m, half * 0.7, 0.6, 4.2, y, 0xd9dcda);
+    covers(() => 0xd9dcda);
   } else if (rank <= 4) {
     here(0, m, () => S.put(0, 0, wide + (rank <= 2 ? 0.6 : -0.4), 0, () => old(S, uv, text, y, { colours, seed: set })));
-    if (rank <= 2) canopy(m, half * (rank <= 1 ? 0.75 : 0.42), 1.2, wide - 1.8, y, [0xb9bdb8, 0xa4b3a4, 0xb0a79a][set % 3]);
-    if (two && rank <= 2) canopy(-m, half * (rank <= 1 ? 0.6 : 0.3), 0.6, 4, y, 0xb9bdb8);
+    if (rank <= 2) covers((q) => (q === m ? [0xb9bdb8, 0xa4b3a4, 0xb0a79a][set % 3] : 0xb9bdb8));
     if (two && rank > 2) here(18, -m, () => shelter(S, y, 0xa89a88));
   } else here(0, m, () => shelter(S, y, [0x9c8f80, 0x7d8f84, 0xa0604c][set % 3], 2.7));
   // boards, lamps, benches, flowers

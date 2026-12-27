@@ -105,6 +105,7 @@ export function build(P) {
       g.both((g) => g.at(1.9, 0.42, -1.4, 90, 1, (g) => bench(g, 2, 'teak', 0x7a5a3c)));
     }),
   );
+  P.roof(-96, -43.4, 180, 3, 7, 0);
   P.part('changing rooms', { near: 80 }, (g) =>
     g.at(-96, -2.4, -43.4, 180, 1, (g) => {
       shed(g, 3, 7, { h: 2.4, posts: 3.5, colour: 0x5a6a4c });

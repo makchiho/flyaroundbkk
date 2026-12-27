@@ -13,7 +13,9 @@ import { DRUMS } from '../../js/play/radio/drums.js';
 import { cue } from '../../js/play/radio/cues.js';
 import { KINDS as PLACES, sounds, strikes } from '../../js/sound/standing.js';
 import { Masts } from '../../js/sound/masts.js';
-import { madeOf, madeRoofs, outside, rainOn, roofsAt, stationRoofs } from '../../js/sound/roofs.js';
+import { EDGE, roofsOf, station } from '../../js/th/transit/places.js';
+import { K } from '../../js/th/transit/kinds.js';
+import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { cocks, ride, swell } from '../../js/sound/fields.js';
@@ -176,10 +178,53 @@ assert(whole.length > 18 && whole.length < 26);
   assert(hall.over === 'tin' && under['rain.roof'] > 1.3 * house['rain.roof'], 'a market hall is the loudest');
   assert(!street['rain.roof'] && street['rain.roofs'] > 0.3, 'and is heard from the street');
   assert.equal(madeRoofs(none(), [{ d: 0, y: -4, area: 600, of: 'tin' }]).over, null, 'who stands on the roof is not under it');
-  assert(
-    stationRoofs({ rank: 1, front: 1 }, true, false).length === 3 &&
-      stationRoofs({ rank: 5, front: -1 }, false, false)[0].m === -1,
-  );
+  // the roofs of a station the ear knows are those that are built: each reaches as far as it says, and there is none it does not know
+  const bends = {};
+  for (let x = -140; x <= 140; x += 10) bends[x] = [x, 0, 0, 0];
+  for (const rank of [1, 2, 3, 4, 5])
+    for (const side of [1, -1])
+      for (const apart of [0, 2.2])
+        for (const high of [false, true])
+          for (const style of rank === 3 ? [undefined, 'seaside'] : [undefined]) {
+            const what = JSON.stringify({ rank, side, apart, high, style }),
+              S = station({ rank, side, apart, high, style, uv: [0, 0, 1, 1, 4], bends }, () => [0, 0, 1, 1, 4]),
+              list = roofsOf({ rank, m: side, two: apart > 1 && rank <= 4, high, style }),
+              seen = list.map(() => [1e9, -1e9, 1e9, -1e9]);
+            assert(list.length, what);
+            for (let i = 0; i < S.i.length; i += 3) {
+              const three = [0, 1, 2].map((k) => S.i[i + k]);
+              if (![K.sheet, K.tiles].includes(S.k[three[0] * 4])) continue;
+              const at = three.map((k) => [S.p[k * 3], S.p[k * 3 + 1], S.p[k * 3 + 2]]);
+              if (Math.min(...at.map((q) => q[1])) < S.extra.y + 2) continue;
+              const inside = (r) =>
+                at.every(([x, , z]) => {
+                  const w = z * r.m - apart - EDGE;
+                  return x > r.x0 - 1 && x < r.x1 + 1 && w > r.z0 - 1 && w < r.z1 + 1;
+                });
+              const mine = list.map(inside);
+              assert(mine.some(Boolean), `${what}: a roof nobody hears at ${at.map((q) => q.map((v) => v.toFixed(1)))}`);
+              mine.forEach((is, n) => {
+                if (!is) return;
+                for (const [x, , z] of at) {
+                  const w = z * list[n].m - apart - EDGE,
+                    q = seen[n];
+                  seen[n] = [Math.min(q[0], x), Math.max(q[1], x), Math.min(q[2], w), Math.max(q[3], w)];
+                }
+              });
+            }
+            list.forEach((r, n) =>
+              [r.x0, r.x1, r.z0, r.z1].forEach((v, k) =>
+                assert(
+                  Math.abs(v - seen[n][k]) < 1,
+                  `${what}: roof ${n} ends at ${seen[n][k].toFixed(1)}, not at ${v.toFixed(1)}`,
+                ),
+              ),
+            );
+          }
+  assert.equal(roofsOf({ rank: 3, m: 1, plain: true }).length, 0);
+  // a closed hall is a hall however high it is, a square under a high bridge is not
+  assert.equal(surroundings({ walls: [20, 20, 30, 20, 20, 30, 20, 20], roof: 25 }), 'hall');
+  assert.notEqual(surroundings({ walls: [20, 20, Infinity, Infinity, 20, Infinity, 20, 20], roof: 25 }), 'hall');
 }
 
 // ---- what answers what in the country ----
