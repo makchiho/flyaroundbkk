@@ -91,6 +91,11 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
   ask `figure.rides`, not `E.ride.on`, whether somebody sits in something.
 - Dark single facets on arms in the rain came from js/shade/rain.js, not from the skin: it takes whatever lies level for wet road. It now leaves out
   pixels that carry the mark of a person.
+- manners.js: at rest the player looks at people close by, longer while they speak, always in a conversation, and answers a wai with a wai (once per
+  person in 40 s; not with an umbrella up, not walking, not in a scene). It is a gesture of the body alone: players online do not see it.
+- The grain of the skin comes from pore() in shade.js, not from the noise picture: that one does not meet itself at its edge and drew lines.
+- The bright window in the eyes is laid in by hand (shade.js, "wet"); the clear part over the iris bulges only for the light.
+- `mover.load`: the side a shoulder bag hangs on; that arm hangs outside it and swings less.
 - Steep stairs: the next spot lies far above the body, so `tame()` in gait.js holds the foot to the body's height, from the first stair on; in motion.js
   the hips follow a foot that has just landed only little by little. Measure with `node tools/dev/hero/steep.mjs`; test.js draws stairs (`hill: 'steep'`).
 - Ground at height 0 in Chiang Mai means old samples of the country: run tools/dev/setup.sh again.

@@ -6,6 +6,7 @@ import { hooks } from '../../hooks.js';
 import { Figure, everyone, linear, ready } from './draw.js';
 import { ACTS } from './acts.js';
 import { doorway } from './getin.js';
+import { Manners } from './manners.js';
 import { LEDGE, climbTime } from './modes.js';
 import { Mover } from './motion.js';
 import { Frame } from './pose.js';
@@ -169,6 +170,13 @@ class Person {
       out = this.seated; // just got out of something
     if (out) this.rise(x, y, z);
     this.shelter(dt, S);
+    this.mover.load = this.outfit?.back === 'sling' ? 'R' : null;
+    if (this.first && !this.deck) {
+      const { look, wai } = (this.manners ??= new Manners()).step(dt, this.at, S, folk);
+      const { idle, brolly } = this.mover;
+      if (look) ((S = { ...S, look }), (idle.wait = Math.max(idle.wait, 2.5))); // no stretching in somebody's face
+      if (wai && !brolly.up) idle.act = 'wai';
+    }
     this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
@@ -385,7 +393,9 @@ class Person {
         (S.mode ?? 'foot') === 'foot' && !S.act && Math.hypot(S.vx ?? 0, S.vz ?? 0) < 3.8 && (S.crouch ?? 0) < 0.4 && !this.glide,
       wants = free && head !== 'helmet' && (S.umbrella ?? rain);
     this.dryFor = wants ? (this.dryFor ?? 0) + dt : 0;
-    b.want = wants && (S.umbrella || b.want || this.dryFor > 1.6) ? 1 : 0;
+    this.shutFor = b.want ? 0 : (this.shutFor ?? 99) + dt;
+    // the first time it has to be found; whoever had it open a moment ago has it at hand
+    b.want = wants && (S.umbrella || b.want || this.dryFor > (this.shutFor < 25 ? 0.5 : 1.6)) ? 1 : 0;
     // the wind in the body's own directions
     const { yaw } = this.at,
       [x, , z] = this.wind;
@@ -435,17 +445,21 @@ class Person {
 }
 // the weather over the page and what is solid in it, known once init() has run
 let air = null,
-  solid_ = null;
+  solid_ = null,
+  folk = null; // the people round about: js/th/folk/, where there are any
 let floor_ = (x, z, y) => ({ y, nx: 0, ny: 1, nz: 0 });
 const people = new Set();
 let me = null;
 const you = () => (me ??= (people.add((me = new Person(true))), me));
+/** the player's own body, for tools that measure it */
+export const self = () => you();
 export const points = new Proxy(WORLD, { get: (_, k) => you().points[k] });
 
 /** c: { E, ... } of the page. The first outfit is put on here; the game goes on while it is made */
 export async function init() {
   const solid = (solid_ = await import('../solid.js'));
   import('../../mod/weather.js').then((w) => (air = w.now));
+  import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
   floor_ = (x, z, y) => solid.ground(x, z, y) ?? { y, nx: 0, ny: 1, nz: 0 };
   hooks.shift.push((dx, dz) => {
     for (const p of people) {
