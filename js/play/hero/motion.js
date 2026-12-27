@@ -9,6 +9,7 @@ import { Chain, add_, grip } from './limbs.js';
 import { Feet } from './gait.js';
 import { ACTS, act as play, umbrella } from './acts.js';
 import { MODES } from './modes.js';
+import { recorded } from './recorded.js';
 
 const LEGS = new Set(SIDES.flatMap((s) => ['thigh', 'shin', 'foot', 'toe'].map((n) => BONE[n + s]))),
   ONE = [0, 0, 0, 1],
@@ -126,7 +127,8 @@ export class Mover {
     this.free = false; // legs that hang or swim instead of standing
     this.solid = null; // ankles held by something else: { L: { p, q }, R }
     this.toes = { L: 0, R: 0 };
-    M(this, p, S, ground);
+    // a figure that brought its own walk uses it; all else is done as ever
+    (M === MODES.foot && this.clips ? recorded : M)(this, p, S, ground);
     // ---- a gesture on top ----
     this.held = {};
     const brolly = this.brolly;
