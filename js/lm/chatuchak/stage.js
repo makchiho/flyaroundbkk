@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
-import { paint } from './skin.js';
+import { split } from '../split.js';
+import { paint, S } from './skin.js';
 const SOFT = 0.76, // copies start to dissolve at this share of their reach
   CONE = 0.47; // cosine: well outside the corners of the picture
 const fixed = [], // { o: meshes, c: centre, r: radius, reach }
@@ -25,14 +26,20 @@ const flip = (o, on) => {
   if (o.b) o.b.visible = on;
   return !!o.b;
 };
+// The fronts of the stalls are painted by a program of their own
+function stalls(o, m) {
+  const { array, itemSize } = o.g.attributes.aN;
+  return split(o, (i) => [S.stall, S.board].includes(Math.round(array[i * itemSize + 3])), m);
+}
 // a mesh that is there for good; near it may make way for something finer: from, to
 export function always(m, from = 0, to = 0) {
-  return add(m.geo(), ...(to ? band({}, [0, 0, from, to]) : paint()));
+  const make = (o) => (to ? band(o, [0, 0, from, to]) : paint(o));
+  return stalls(add(m.geo(), ...make({})), () => make({ stall: true })[0]);
 }
 export function show(m, from, reach, shade = true) {
   if (!m.i) return;
   const [a, b] = band({}, [from, reach, 0, 0]),
-    o = add(m.geo(), a, shade ? b : null, -1),
+    o = stalls(add(m.geo(), a, shade ? b : null, -1), () => band({ stall: true }, [from, reach, 0, 0])[0]),
     s = o.g.boundingSphere;
   fixed.push({ o, c: s.center, r: s.radius, reach });
   flip(o, false);

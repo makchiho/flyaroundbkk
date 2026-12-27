@@ -38,7 +38,7 @@ export function build(P) {
     g.at(0, 1.5, H.walls.z0 + 3.2, 0, 1, (g) => {
       if (g.fine) g.ink('stencil', 0x7a1610, { age: 0.1, glow: 0.7 }).quad([-7, 0, -2.75], [7, 0, -2.75], [7, 6.2, -2.75], [-7, 6.2, -2.75]); // prettier-ignore
     });
-    if (g.fine) for (const z of [-4, 1.5, 7]) g.ink('cloth', 0x9a2a22, { age: 0.2 }).box(0, 1.5, z, 5.2, 0.02, 5, {}); // prettier-ignore
+    if (g.fine) for (const [i, z] of [-4, 1.5, 7].entries()) g.at(0, 1.5, z, [0.4, -0.5, 0.3][i], 1, (g) => g.ink('carpet', undefined, { age: 0.45 + 0.2 * i }).box([0, 0.04, -0.03][i], 0, 0, 5.2, 0.018, 5)); // prettier-ignore
   });
   P.part('altar of the great hall', { near: 60, close: 4 }, (g) =>
     g.at(0, 1.5, -14.5, 0, 1, (g) => altar(g, 8.4, 4.3, { manner: 'lanna' })),

@@ -307,6 +307,9 @@ export function panels({ me, S, ctx, hud }) {
   };
   start(
     {
+      // the tale goes on where it was left, or begins; from the air it needs no way down
+      story: () =>
+        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
@@ -318,7 +321,7 @@ export function panels({ me, S, ctx, hud }) {
         dive(E1, N1, { mode, yaw, ride, name: w?.district && { en: w.district[0], th: w.district[1] }, line: w?.province && { en: w.province[0], th: w.province[1] } }); // prettier-ignore
       },
     },
-    () => !!play.vehicles,
+    { story: () => !!play.story, drive: () => !!play.vehicles },
   );
   document.getElementById('dock')?.addEventListener('dress', () => dress());
   // where you were, for next time
