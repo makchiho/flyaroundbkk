@@ -21,6 +21,7 @@ export function build(P) {
   const H = houses(P);
   const T = temple(P);
   town(P);
+  P.smoke([...H.smoke, ...FIRES]); // the market's fires are known only now
   const q = quay(landing, -15.7),
     o = quay(landing, -13.4),
     [bx, bz] = T.put(0, 15.4),
@@ -107,8 +108,7 @@ function houses(P) {
   P.copies('fish cages', { near: 60, close: 0, far: 600, solid: true }, cages, nets);
   P.copies('lift nets', { near: 60, close: 14, far: 500 }, dipnet, lifts);
   const skiffs = P.copies('skiffs', { near: 40, close: 0, far: 400 }, skiff, boats);
-  P.smoke([...smoke, ...FIRES]);
-  return { rows, sets, boats, skiffs, domes };
+  return { rows, sets, boats, skiffs, domes, smoke };
 }
 /** a cock under each basket near the eye: a real one of the animals, who crows and turns his head */
 function cocks(P, domes) {

@@ -5,6 +5,7 @@ export const place = {
   lon: 99.95941,
   lat: 13.519457,
   yaw: -10.8,
+  arrive: { of: 'damnoen', x: -0.5, z: -18, y: 2.7, yaw: 180 }, // where a visitor stands first, and which way they look
   reach: 1000,
   level: 2.8, // the boards of the banks; the origin itself lies in the bed of the canal, whose water stands 2.1 m above the sea
   pads: [

@@ -142,7 +142,10 @@ export function play(mission, o = {}) {
             go = min(d, (v / stretch) * dt);
           if (mark.h !== undefined) me.up += (((s.do === 'fly' && mark.kind === 'gate' ? mark.h : 5) - me.up) * dt) / 2;
           me.yaw = atan2(mark.E - me.E, mark.N - me.N);
-          if (d > (s.do === 'hold' || mark.kind === 'photo' ? min(1, mark.r || 1) : 0.4)) {
+          // a thing to be photographed from here has no circle round it: one stands and turns
+          if (
+            d > (mark.kind === 'photo' && !mark.r ? 1e9 : s.do === 'hold' || mark.kind === 'photo' ? min(1, mark.r || 1) : 0.4)
+          ) {
             me.E += sin(me.yaw) * go;
             me.N += cos(me.yaw) * go;
             me.v = d < 1.5 ? 0.4 : v;

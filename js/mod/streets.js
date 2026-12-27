@@ -43,5 +43,5 @@ export function update(dt, eye) {
   cables.update(eye);
   city.update(eye);
   roadside.update(eye);
-  beach.update(eye);
+  beach.update(eye, dt);
 }

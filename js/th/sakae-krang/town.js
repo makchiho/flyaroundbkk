@@ -21,6 +21,7 @@ export const landing = L.reduce(
   0,
 );
 export function town(P) {
+  LAMPS.length = SELLERS.length = FIRES.length = 0; // built again on every visit
   P.part('promenade', { near: 140, close: 0 }, (g) => {
     g.ink('slabs', 0xb4a694, { age: 0.45 });
     for (let i = 0; i < L.length - 1; i += 4) {
