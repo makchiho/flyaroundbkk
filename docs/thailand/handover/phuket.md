@@ -25,7 +25,7 @@ along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gon
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).
 
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
-17 / 195 / 218, 18; big-buddha 16 / 170 / 267, 16; patong 24 / 229 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
+17 / 195 / 218, 18; big-buddha 18 / 176 / 273, 16; patong 24 / 229 / 158, 26; chalong 21 / 426 / 251, 22 (little room left);
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12. All parts of a place share a few buffers, so the number of parts hardly matters.
 In the whole game, main picture on foot: 57 calls and 1.0 M triangles at Promthep, 105 and 1.6 M in Bangla Road, 123 and 1.5 M in Thalang Road.
 
@@ -52,7 +52,7 @@ which `view.html` does not find a place. Do not commit that file.
 
 ## Seen and not seen
 On foot in the whole game (`play.js`): Bangla Road at 23:00 in the rain, the terrace of Promthep at 18:09, Thalang Road at 16:30, the great stair of
-the Big Buddha from its foot to the door of the hall, Chalong through the gate into the yard,
+the Big Buddha from its foot to the door of the hall, his terrace and court, Chalong through the gate into the yard,
 Sarasin from the deck to the pavilion.
 On the test page with materials, light and the real land:
 - Old town: Thalang Road and Soi Romanee by day and in the rain, the covered way from three places.
@@ -67,6 +67,7 @@ Not seen: the inside of the thatched restaurants in Patong since they stand on a
 with light; all six on a phone; the way from one place to the next.
 Known faults: `play.enter('foot', { x, z })` without a height looks for the nearest pavement of the map. Bangla Road has none, as the place takes the
 map's road away, so one arrives in the lane behind the shops. Behind the first row of Patong stand sheds under big trees.
+West of the Big Buddha the court falls steeply under the eaves of the halls, and moss shows as hairlines between its slabs.
 
 ## Guessed, not known
 - Old town: outlines are real, fronts are made up from the manner of the street. Clock tower and domed corner worked out from their outlines.
