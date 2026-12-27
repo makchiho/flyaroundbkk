@@ -445,6 +445,17 @@ const PARTS = {
         assert(!a.heard.some((h) => h[0] === 'bump'), 'bumped from afar');
         x.ws.close();
       },
+      async 'who is rowed about sitting is seen all the way'() {
+        const a = bot({ seed: 1, E: 0, N: 70000 }),
+          b = bot({ seed: 2, E: 5, N: 70000 }),
+          t0 = Date.now();
+        stand(a);
+        b.step = () => b.net.step((b.me = { ...EMPTY, mode: MODE.sit, E: 5 + ((Date.now() - t0) / 1000) * 5, N: 70000, vE: 5, yaw: Math.PI / 2 }), 1 / 30); // prettier-ignore
+        await until(() => other(a, b)?.s, 'the one in the boat');
+        await sleep(6000);
+        const off = Math.abs(other(a, b).s.E - b.me.E);
+        assert(off < 3, 'shown ' + off.toFixed(1) + ' m away');
+      },
       async 'pages from elsewhere and old pages are refused'() {
         const r = await new Promise((r) => {
           const ws = new WebSocket(`${URL_}/play?v=${VERSION}&a=0,0`, { headers: { Origin: 'https://example.com' } });

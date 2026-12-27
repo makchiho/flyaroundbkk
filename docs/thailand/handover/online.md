@@ -40,7 +40,7 @@ never played it, nor has anybody seen it move at full speed.
 All pass with the messages as they are now, after the last merge of `thailand` (figures: `COST.md`):
 - `server/test.mjs rooms`, `server/pages.mjs rooms`: as it would go out, without an open world: asked before anybody comes, hidden stays hidden in a new
   tab. `closing`: `OPEN` = `no` while people are inside, on a copy of the server whose settings change while it runs. The others run with `WORLD=yes`
-- `server/test.mjs open` 15 parts: meet, race, taxi, seat, private room, block, a hall that slept, a broken line, rubbish, forged words and names,
+- `server/test.mjs open` 16 parts: meet, race, taxi, seat, private room, block, a hall that slept, a broken line, rubbish, forged words and names,
   too fast, wrong origin and old pages; `full`: the world is full, the day's share is used up; `halls`: several halls and their borders
 - `server/pages.mjs`: the real client twice, one device 47 s slow: walk, drive side by side at 60 km/h (0.3 to 0.5 m off), bump, phrase, the right seat on
   both sides, taxi with pay, photo, convoy, race, hide, play alone, room by link, two in one running train (within 6 cm of their places)
