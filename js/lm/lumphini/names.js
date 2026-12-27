@@ -1,5 +1,6 @@
 // The park's name in plain letters on the walls beside its two main gates.
 import * as THREE from 'three';
+import { spent } from '../../hooks.js';
 import * as E from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { GATES } from './works.js';
@@ -78,6 +79,7 @@ export async function names() {
   q.computeBoundingSphere();
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 4;
+  spent(t, true);
   sign = E.stay(q, E.mat(VS, COMMON + FS, { tName: { value: t } }, { side: 2 }), null, 0, 'lumphini names').a;
 }
 export const namesUpdate = (eye) => {

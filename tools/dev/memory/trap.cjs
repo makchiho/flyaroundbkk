@@ -7,7 +7,8 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
   const c = await b.newContext({ ...devices["iPhone 15"], viewport: { width: 393, height: 400 }, deviceScaleFactor: 1 }),
     p = await c.newPage(),
     base = new URL(".", url).pathname,
-    errors = [];
+    errors = [],
+    late = [];
   p.on("pageerror", (e) => errors.push("thrown: " + e.message.slice(0, 200)));
   p.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
   await p.goto(url);
@@ -53,6 +54,10 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
       play.enter("map");
       window.B.C.set({ x, z, y: 8, d: 260, yaw: 0.6, pit: 0.4 });
     };
+    window.__stands = () => {
+      const { t } = window.B.C;
+      return window.B.mods.places.stands(t.x, t.z) && window.B.E.stands(t) > 0.97;
+    };
     window.__at = () => {
       const q = play.mode === "foot" ? play.me : window.B.C.t;
       return [Math.round(q.x + O.x), Math.round(-q.z - O.z)];
@@ -63,14 +68,23 @@ const [url, dir, from = 0, to = 999] = process.argv.slice(2);
   for (const q of some) {
     const before = errors.length;
     await p.evaluate((q) => window.__go(q), q);
-    await p.waitForTimeout(9000);
+    // until what is made by hand there stands, and then until the card has had it
+    const t = Date.now();
+    let there = false;
+    while (!there && Date.now() - t < 120000) {
+      await p.waitForTimeout(1000);
+      there = await p.evaluate(() => window.__stands());
+    }
+    const took = Math.round((Date.now() - t) / 1000);
+    if (!there) late.push(q.id);
+    await p.waitForTimeout(4000);
     await p.screenshot({ path: `${dir}/${q.id}.png` });
     await p.evaluate((q) => window.__go(q, true), q);
     await p.waitForTimeout(6000);
     const { at, trap } = await p.evaluate(() => ({ at: window.__at(), trap: window.__trap }));
-    console.log(q.id, "at", at.join(), "trapped", trap.set, "readers", Object.keys(trap.read).length, "errors", errors.slice(before, before + 3).join(" | ") || "none");
+    console.log(q.id, "at", at.join(), there ? `stood after ${took} s` : "NEVER STOOD", "trapped", trap.set, "readers", Object.keys(trap.read).length, "errors", errors.slice(before, before + 3).join(" | ") || "none");
   }
   console.log(JSON.stringify((await p.evaluate(() => window.__trap)).read, null, 1));
-  console.log("places", some.length, "errors", errors.length);
+  console.log("places", some.length, "errors", errors.length, "never stood:", late.join(" ") || "none");
   await b.close();
 })().catch((e) => (console.log("FAIL", e.message.slice(0, 300)), process.exit(1)));

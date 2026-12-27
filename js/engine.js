@@ -531,6 +531,8 @@ const here = (...list) => (list.forEach((o) => o && (o.userData.stays = true)), 
     here(o.a, o.b);
     if (sm || (ro < 0 && ro > -6)) for (const f of hooks.shape) f(g, name, { flat: !sm, mesh: o.a });
     // who stands on it has read it by now (js/play/places.js): what never changes stays on the card only
+    // Whoever writes to it or reads it later says setUsage(DynamicDrawUsage) before this. And no two meshes may share buffers of which one is
+    // thrown away: the other would come back empty
     if (!g.boundingSphere && g.attributes.position?.array) g.computeBoundingSphere();
     for (const a of [g.index, ...Object.values(g.attributes)]) {
       const b = a?.isInterleavedBufferAttribute ? a.data : a;
