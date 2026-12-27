@@ -34,13 +34,16 @@ export const RATES = {
   bump: [4, 2],
   play: [8, 2],
   ask: [4, 0.5],
+  visit: [3, 0.2],
 };
 // and over a long time, all messages of one connection: so many, and so many a second since it came. A player among thirty others needs about one
 export const LONG = [4000, 3];
 export const PATIENCE = 40; // so many faults before the server hangs up; one is forgiven every two seconds
 // How far who is seen (metres), and at most how often somebody is told about somebody else: [nearer than, ms between two messages]
-export const SIGHT = 12000,
-  LOST = 14000, // a little further, so that nobody flickers at the edge
+// Strangers: no further than they are drawn. Beyond that a page is told nothing at all, not even roughly
+export const SIGHT = 1500,
+  HIGH = 3000, // whoever flies
+  EDGE = 1.15, // lost a little further away, so that nobody flickers at the edge
   OFTEN = [
     [150, 0],
     [500, 300],

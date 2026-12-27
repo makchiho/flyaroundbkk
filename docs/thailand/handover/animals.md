@@ -23,9 +23,12 @@ Everything alive that is neither person nor plant, `js/th/animals/`. Bodies grow
 | `woods.js` | where the trees really stand, for fireflies |
 | `clutter.js` | things standing about that are not solid (goods of a market): nobody settles in them |
 | `world.js` | the only file that asks land, solid, cables and lamps |
+| `guests.js` | one animal placed by hand, for stories |
 | `index.js` | squares come and go, drawing, sounds, `play.animals` |
 | `kinds/` | the kinds; `kinds/index.js` lists them with their coats |
 | `test.html`, `test.js` | empty stage: `look`, `put`, `shot` |
+
+For stories: `play.animals.put({ kind: 'dog', E, N, y, yaw, pose, coat, marks, tips })` places one animal by hand and returns a handle: `act('sit', yaw)`, `walk([[E, N], ...], { v, then, yaw }, done)`, `follow()`, `look('me' | [E, N])`, `glad(1)`, `remove()`, and `x y z E N d busy doing hidden`. All of it at the top of `guests.js`. It is not frightened, keeps to the heel, sits down when the player stops, is gone in a vehicle and there again afterwards. Not for birds, fish and swarms. The dog Tok: `coat: ['a9713f', '92602f', 'd9b68a', '2b2019'], tips: [0, 1.3], pose: 'sit' | 'sleep'` (`shots/animals-tok.jpg`).
 
 For the others: `play.animals.near(x, z, r)` -> `[{ id, kind, en, th, x, y, z, d, can, doing }]`; `play.animals.act(id, 'feed' | 'pet' | 'photo')`; `play.on('animal', f)` with `what`: fed, petted, met, snatched. The use key offers to stroke dogs, cats, cattle. Large animals are boxes in `play.movers` and `Tr.sim.guests`, so cars wait. A macaque snatches when `play.body.act` is eat or drink.
 

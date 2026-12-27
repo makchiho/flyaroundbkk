@@ -223,7 +223,7 @@ const TILE = {
 
 export function build(P) {
   P.flood(0xffe2b4, 1.1, 14);
-  P.part('hall', { near: 320, close: 34 }, function* (g) {
+  P.part('hall', { near: 320, close: 12 }, function* (g) {
     yield* body(g);
     yield;
     room(g);

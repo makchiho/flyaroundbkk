@@ -18,7 +18,7 @@ const [at, ...todo] = process.argv.slice(2),
   RATE = +process.env.FPS || 30,
   took = [];
 console.log(`the page stands after ${(performance.now() / 1000).toFixed(0)} s`);
-play.read = () => Object.assign(play.input, { run: false, jump: false, use: false, brake: false, horn: false, kind: 'keys', gas: 0, back: 0, steer: 0 }, hand); // prettier-ignore
+play.read = () => Object.assign(play.input, { run: false, jump: false, use: false, view: false, lights: false, reset: false, brake: false, horn: false, kind: 'keys', gas: 0, back: 0, steer: 0 }, hand); // prettier-ignore
 const step = (dt) => {
   const t = performance.now();
   updateMods(dt, E.camera.position);

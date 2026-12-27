@@ -169,7 +169,7 @@ export const h11 = (p) => {
 export function roofLook(k, st, s, rc) {
   const r = h11(s * 71.3 + 0.7),
     kd = h11(s * 33.7 + 0.3),
-    sheet = k > 4 && k < 6 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
+    sheet = (k > 4 && k < 6) || k === 8 ? true : k === 1 ? r < SHEETS[st] : k === 0 ? st !== S0.SINO && r < 0.7 : r < 0.5,
     m = sheet ? SHEET_INK[kd < 0.46 ? 0 : kd < 0.64 ? 1 : kd < 0.74 ? 2 : kd < 0.84 ? 3 : kd < 0.93 ? 4 : 5] : TILE_INK[k === 1 && st === S1.TEAK ? 2 : kd < 0.42 ? 0 : kd < 0.62 ? 1 : kd < 0.76 ? 2 : kd < 0.88 ? 3 : 4], // prettier-ignore
     lum = Math.min(rc[0] * 0.3 + rc[1] * 0.55 + rc[2] * 0.15, 0.75);
   return { sheet, kd, ink: m.map((v, i) => mix(mix(lum, rc[i], 0.75), v * (0.6 + 1.15 * lum), 0.52)) };
@@ -326,12 +326,32 @@ const OLD_TOWN = CITY.oldTown || [0, 0, 0];
 const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || town)) || (k === 1 && town) || (k === 5 && H > 6 && (town || s < 0.5));
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
+const SAND = 8,
+  OPEN = new Set([0, 9]); // the sea, for landKind()
+// is there a beach within a walk of ten minutes: sand, and the sea right behind it
+function seaside(E, N, landKind, known) {
+  const k = Math.floor(E / 100) * 100000 + Math.floor(N / 100);
+  if (known.has(k)) return known.get(k);
+  let yes = false;
+  for (let d = 60; d <= 660 && !yes; d += 40)
+    for (let i = 0; i < 12 && !yes; i++) {
+      const u = Math.sin((i * Math.PI) / 6),
+        v = Math.cos((i * Math.PI) / 6);
+      if (landKind(E + u * d, N + v * d) !== SAND) continue;
+      let sea = 0;
+      for (const q of [80, 160, 240, 320]) if (OPEN.has(landKind(E + u * (d + q), N + v * (d + q)))) sea++;
+      yes = sea > 2;
+    }
+  known.set(k, yes);
+  return yes;
+}
 export function typify(cell, E0, N0, S, landKind = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
   const roads = new Streets([...(cell.cars || []), ...(cell.lanes || [])]),
     plan = new Plan(S),
     all = [],
+    beach = new Map(),
     byPlace = new Map();
   const put = (o) => {
     all.push(o);
@@ -415,6 +435,14 @@ export function typify(cell, E0, N0, S, landKind = null) {
     if (!landKind && !o.ring && o.k !== 0 && !o.use && o.H > 4.4 && wasShop(o.k, o.s, o.H, Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2])) o.k = 0;
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
     if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
+    // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
+    const area = o.L * o.W;
+    if (landKind && !o.use && (o.k === 5 || (o.k === 2 && (!sells || area > 420))) && area > 130 && area < 6000 && o.H > 3 && o.H < 26 && seaside(E, N, landKind, beach)) {
+      o.k = 2;
+      o.use = USE.RESORT;
+      // rooms with a balcony on every side that has air before it
+      fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
+    }
     // who lives next door
     let near = 0,
       twins = 0;
@@ -435,7 +463,7 @@ export function typify(cell, E0, N0, S, landKind = null) {
     const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
-    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: row ? 4 : cls }, q);
+    const st = style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q);
     if (o.ring) {
       const { a: A } = poly;
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
