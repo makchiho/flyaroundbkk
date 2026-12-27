@@ -291,8 +291,8 @@ export class Place {
     this.look.skin(o);
   }
   /** something to hear: kind is one of the sounds the game knows ('bell', 'chant', 'market', 'water', 'drum', 'birds'...), r: metres it carries */
-  sound(kind, x, y, z, { r = 40, gain = 1, every = 0 } = {}) {
-    this.rows.sounds.push({ kind, x, y, z, r, gain, every });
+  sound(kind, x, y, z, { r = 40, gain = 1, every = 0, n } = {}) {
+    this.rows.sounds.push({ kind, x, y, z, r, gain, every, n });
   }
   /** a roof the rain is heard on. Iron and tiles over a head are found by themselves (rain.js), a hall of another stuff may be said: its middle x, z, turn in degrees, w across and l along as for shed(), y of the eaves; of: 'tin' (a thin sheet, the
    *  loudest) or 'tile'. Nothing is drawn, and what is said here is not looked for again */

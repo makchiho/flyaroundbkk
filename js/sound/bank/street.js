@@ -69,7 +69,7 @@ export const street = {
         for (const [i, m, slap, v] of last ? [DRUM[0]] : DRUM) put(DRUMS.conga(sr, r, { m, slap }), at + i, r.to(0, 0.012), 0.34 * v * r.to(0.85, 1));
       });
     }) },
-  'street.alone': { ...all, level: -26, ref: 3.5, make: (sr, r) =>
+  'street.alone': { ...all, level: -24, ref: 3.5, make: (sr, r) =>
     sheet(sr, r, (_, string) => {
       ALONE.forEach((name, bar) => {
         const at = bar * EIGHT, last = bar === ALONE.length - 1;
