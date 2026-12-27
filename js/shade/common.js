@@ -114,7 +114,9 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);
   float near = 1. - smoothstep(5., 24., d);
+#ifndef FAR
   if (uRain > .001 && near > 0.) s += ripple(P.xz) * near * open * mix(.04, .20, pud);
+#endif
   n = normalize(vec3(s.x, 1., s.y));
   ro = mix(.27 + .22 * (g.b - .5) + .10 * (patch_ - .5), .03 + .12 * uRain * (1. - near), pud) + .10 * (1. - open);
   return film;
@@ -260,6 +262,7 @@ float sm(sampler2DShadow m, vec3 q, vec2 t) {
 vec3 gShift = vec3(0.);  // moves the point where shadow() looks, to step out of a tree's own card
 float gVis = 1.;          // extra share of sunlight that reaches the point, for lit()
 float gWet = 1.;          // 0: something that rain runs off or soaks into without a shine, for lit()
+float gSun = 1.;          // what lit() found of shadow() and cloudSh(), for who needs it again
 float shadow(vec3 P, vec3 N) {
   P += gShift;
   float b = 1. - max(dot(N, uSun), 0.);
@@ -306,7 +309,7 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   V /= dist;
   if (uWet * gWet > .001) soak(alb, M, P, V, dist, rough, metal, f0);
   float nl = dot(N, uSun);
-  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? shadow(P, N) * cloudSh(P.xz) * gVis : 0.;
+  float sh = nl > 0. && uSunCol.r + uSunCol.b > 1e-4 ? (gSun = shadow(P, N) * cloudSh(P.xz)) * gVis : 0.;
   nl = max(nl, 0.);
   vec3 amb = mix(uGndCol, uSkyCol, N.y * .5 + .5) * (1. + vec3(.42, .06, -.30) * dot(N.xz, uGild)) * ao;
   vec3 F0 = mix(vec3(f0), alb, metal);
