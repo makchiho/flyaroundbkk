@@ -4,6 +4,7 @@ export const place = {
   local: 'เมืองเก่าภูเก็ต',
   lon: 98.3892,
   lat: 7.885,
+  arrive: { of: 'phuket-town', x: -3, z: -20, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 1300,
   pads: [{ x: 0, z: 0, r: 2, y: 0, soft: 4 }],

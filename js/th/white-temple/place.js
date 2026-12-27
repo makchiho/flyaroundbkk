@@ -16,6 +16,7 @@ export const place = {
   local: 'วัดร่องขุ่น',
   lon: 99.76322,
   lat: 19.82424,
+  arrive: { of: 'white-temple', x: 0.5, z: 62, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 278.8, // the hall looks a little south of east
   level: 408.32, // as the land has it; without a number the water of the pads is not known to those who swim
   reach: 1600,

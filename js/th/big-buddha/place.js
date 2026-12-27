@@ -4,6 +4,7 @@ export const place = {
   local: 'พระพุทธมิ่งมงคลเอกนาคคีรี',
   lon: 98.3128,
   lat: 7.8277,
+  arrive: { of: 'big-buddha', x: 108, z: -3.3, yaw: 270 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 9000,
   // prettier-ignore

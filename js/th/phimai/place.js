@@ -5,6 +5,7 @@ export const place = {
   local: 'ปราสาทหินพิมาย',
   lon: 102.493816,
   lat: 15.221043,
+  arrive: { of: 'phimai', x: 6, z: 88, yaw: 354 }, // where a visitor stands first, and which way they look
   yaw: 338.7,
   reach: 3000,
   pads: [

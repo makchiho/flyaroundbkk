@@ -7,6 +7,7 @@ export const place = {
   local: 'แหลมพรหมเทพ',
   lon: 98.3053,
   lat: 7.76241,
+  arrive: { of: 'promthep', x: 0, z: 90, y: 15.8, yaw: 218 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 44.9, // stated, so that the rocks keep to the sea whatever is measured anew of the land; see SEA in index.js
   reach: 2200,

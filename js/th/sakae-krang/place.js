@@ -4,6 +4,7 @@ export const place = {
   local: 'ชุมชนเรือนแพสะแกกรัง',
   lon: 100.030555,
   lat: 15.383841,
+  arrive: { of: 'sakae-krang', x: 20, z: 6, yaw: 328 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 20.7, // the ground of the temple; the river lies 4.6 m lower
   reach: 1600,

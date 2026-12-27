@@ -6,6 +6,7 @@ export const place = {
   local: 'สามพันโบก',
   lon: 105.40207,
   lat: 15.793,
+  arrive: { of: 'sam-phan-bok', x: -121, z: 48, yaw: 0 }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 112,
   reach: 3000,

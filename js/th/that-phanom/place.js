@@ -5,6 +5,7 @@ export const place = {
   local: 'พระธาตุพนม',
   lon: 104.7239,
   lat: 16.942657,
+  arrive: { of: 'that-phanom', x: 14, z: 34, yaw: 338 }, // where a visitor stands first, and which way they look
   yaw: 266.5,
   reach: 6000,
   pads: [

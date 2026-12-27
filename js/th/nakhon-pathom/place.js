@@ -4,6 +4,7 @@ export const place = {
   local: 'พระปฐมเจดีย์',
   lon: 100.060113,
   lat: 13.819672,
+  arrive: { of: 'pathom-chedi', x: 5, z: 112, yaw: 357 }, // where a visitor stands first, and which way they look
   yaw: 171.6, // the great stair looks north, to the railway station
   level: 6.6, // the streets round it: the radar took the chedi itself for a hill
   reach: 6000,

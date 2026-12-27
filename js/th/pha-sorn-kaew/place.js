@@ -5,6 +5,7 @@ export const place = {
   local: 'วัดพระธาตุผาซ่อนแก้ว',
   lon: 101.050911,
   lat: 16.790271,
+  arrive: { of: 'pha-sorn-kaew', x: 4, z: 39, yaw: 355 }, // where a visitor stands first, and which way they look
   yaw: 322.6,
   reach: 9000,
   pads: [

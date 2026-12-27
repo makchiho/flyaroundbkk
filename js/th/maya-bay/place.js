@@ -11,6 +11,7 @@ export const place = {
   local: 'อ่าวมาหยา เกาะพีพีเล',
   lon: 98.766,
   lat: 7.6785,
+  arrive: { of: 'maya-bay', x: 0, z: 206, yaw: 330 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 7000,
   look: [30, 14, 190, 210, 200, 7], // the beach between the cliffs, from the bay

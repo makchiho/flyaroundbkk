@@ -5,6 +5,7 @@ export const place = {
   local: 'ผาหล่มสัก ภูกระดึง',
   lon: 101.72669,
   lat: 16.8598,
+  arrive: { of: 'phu-kradueng', x: 11.9, z: -2.4, yaw: 246 }, // where a visitor stands first, and which way they look
   yaw: 0,
   reach: 7000,
   // all worked out by tools/dev/isan/rim.mjs: the slope under the rock lies deeper than the heights say, for they round the edge away

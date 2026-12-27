@@ -4,6 +4,7 @@ export const place = {
   local: 'สะพานข้ามแม่น้ำแคว',
   lon: 99.503617,
   lat: 14.040698,
+  arrive: { of: 'kwai', x: 14, z: 121, yaw: 344 }, // where a visitor stands first, and which way they look
   yaw: 206.4,
   level: 32, // the banks and the deck; the river lies some eight metres and a half lower
   reach: 2600,
