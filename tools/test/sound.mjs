@@ -16,6 +16,7 @@ import { Masts } from '../../js/sound/masts.js';
 import { madeOf, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk } from '../../js/sound/railmarket.js';
+import { passing } from '../../js/sound/beach.js';
 import { MOODS, Score, piece, rhythm, tunes } from '../../js/play/radio/score.js';
 const sr = 24000; // enough to find what is broken
 let n = 0;
@@ -160,6 +161,20 @@ assert(whole.length > 18 && whole.length < 26);
   assert.equal(talk([[-134, -71, 0, 1]], -50), 1, 'a train that stands at the station makes nobody silent');
   assert.deepEqual(hoots(151, 149), [[150, 2.4]]);
   assert.deepEqual(hoots(-70, -66), [[-68, 1.8]]);
+}
+
+// ---- the beach ----
+{
+  let some = 0;
+  for (let t = 0; t < 170 * 40; t += 170) {
+    const p = passing('3_4', t + 60, 12);
+    if (!p) continue;
+    some++;
+    assert(p.off > 200 && p.off < 500 && Math.abs(p.along) < 1);
+    assert(Math.abs(passing('3_4', t + 1, 12).along) > 450, 'it comes from afar');
+  }
+  assert(some > 12 && some < 36);
+  assert.equal(passing('3_4', 60, 23), null, 'not at night');
 }
 
 // ---- the radio ----

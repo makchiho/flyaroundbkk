@@ -2,13 +2,14 @@
 // after the other, for a minute there is only iron on iron; behind the last carriage everything opens again and all talk at once.
 // What moves when is js/th/maeklong/train.js; this is only what one hears of it, from the same clock, so the same for everybody.
 //   talk(T, u)       how loud people talk at u metres along the rail while the trains T = [[from, to, speed, way]] are about: 0.05 .. 1.25
-//   hoots(a, b)      the hoots of a train whose nose went from u = a to u = b: [[u, seconds], ...]
+//   hoots(a, b)      the hoots (besides those before a crossing, js/th/transit/noise.js) of a train whose nose went from u = a to u = b: [[u, seconds], ...]
 //   new RailMarket(desk)   .look(ear, p, t)   twice a second; p: the place, js/th/index.js standing.get('maeklong'), or undefined
+//                          .cloth             how much cloth is above the ear, for the rain
 //                          .level             talk() where the ear is, 1 when it is not there
 const { min, max, abs, hypot, sign } = Math,
   ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 const REACH = 26, // metres within which one hears an awning
-  IN = [[150, 2.4], [98, 0.7], [92, 0.7], [46, 0.9], [2, 0.7], [-44, 0.6]], // prettier-ignore
+  IN = [[150, 2.4], [98, 0.7], [92, 0.7], [46, 0.9]], // prettier-ignore
   OUT = [[-68, 1.8], [-24, 0.7], [28, 0.7], [84, 1.4]]; // prettier-ignore
 export function talk(T, u) {
   let k = 1;
@@ -25,10 +26,11 @@ export function talk(T, u) {
 export const hoots = (a, b) => (b < a ? IN.filter(([u]) => a > u && b <= u) : OUT.filter(([u]) => a < u && b >= u));
 export class RailMarket {
   constructor(desk) {
-    Object.assign(this, { desk, level: 1, m: null, was: null, noses: [], back: new Map() });
+    Object.assign(this, { desk, level: 1, cloth: 0, m: null, was: null, noses: [], back: new Map() });
   }
   look(ear, p, t) {
     this.level = 1;
+    this.cloth = 0;
     const at = p?.at && p.toScene(0, 0);
     if (!at || hypot(at[0] - ear.x, at[1] - ear.z) > 900) return void (this.was = null);
     if (!this.m) {
@@ -52,7 +54,8 @@ export class RailMarket {
       if (e < d) [d, u] = [e, k];
     }
     this.level = 1 + (talk(T, u) - 1) * (1 - ss(40, 110, d));
-    this.at = (x) => talk(T, x);
+    // under the awnings, which nearly meet over the rails, unless they are drawn back
+    if (d < 3.4) this.cloth = 0.9 * (1 - drawnBack(T, u, 0.5));
     const noses = T.map(([a, b, , way]) => [way > 0 ? b : a, way]);
     if (!fresh)
       for (const [n, way] of noses) {
