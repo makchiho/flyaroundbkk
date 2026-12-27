@@ -188,8 +188,8 @@ export function build(P) {
   const STONES = [];
   TUFTS.forEach(([x, , z], i) => {
     if (i % 9 !== 4) return;
-    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.08 * r * r; // prettier-ignore
-    STONES.push([x, y(x, z) + 0.09, z, i * 77, [s * 1.5, s, s * 1.15], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
+    const v = sin(i * 7.77) * 43758.5453, r = v - Math.floor(v), s = 0.05 + 0.07 * r * r; // prettier-ignore
+    STONES.push([x, y(x, z) + 0.06, z, i * 77, [s * 1.6, s * 0.8, s * 1.25], [0x8d8172, 0x9c8a70, 0x7a7266][i % 3], 0.4]);
   });
   P.copies('stones in the trail', { near: 9, close: 0, far: 45, cast: false }, (g) => {
     const Q = [[1, 0.1], [0.35, 0.95], [-0.6, 0.75], [-0.95, -0.15], [-0.3, -0.9], [0.65, -0.7]]; // prettier-ignore
@@ -229,7 +229,7 @@ export function build(P) {
     const s = g.fine ? 3 : 11, lift = g.fine ? 0.8 : 1.6, id = new Map(), X0 = -306, Z0 = -72, n = Math.ceil(376 / s), m = Math.ceil(536 / s), H = new Map(); // prettier-ignore
     const h = (i, j) => { const k = i * 4096 + j; if (!H.has(k)) H.set(k, y(X0 + i * s, Z0 + j * s)); return H.get(k); }; // prettier-ignore
     // q: how far from the trail, for the shader, which opens the grass there and near the eye, where the blades of the land take over
-    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; let d = 6; for (let t = 1; t < TRAIL.length; t++) d = Math.min(d, toLine(TRAIL[t - 1], TRAIL[t], x, z)); g.ink('lawn', 0x8f8440, { p: 0.55, q: d / 6, age: 0.8 }); id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
+    const v = (i, j) => { const k = i * 4096 + j; if (!id.has(k)) { const N = [h(i - 1, j) - h(i + 1, j), 2 * s, h(i, j - 1) - h(i, j + 1)], l = hypot(...N), x = X0 + i * s, z = Z0 + j * s; let d = 6; for (let t = 1; t < TRAIL.length; t++) d = Math.min(d, toLine(TRAIL[t - 1], TRAIL[t], x, z)); FIELD.forEach((p, t) => (d = Math.min(d, 0.5 * toLine(FIELD.at(t - 1), p, x, z)))); g.ink('lawn', 0x8f8440, { p: 0.55, q: d / 6, age: 0.8 }); id.set(k, g.v([x, h(i, j) + lift, z], N.map((q) => q / l), x, -z)); } return id.get(k); }; // prettier-ignore
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const x = X0 + (i + 0.5) * s, z = Z0 + (j + 0.5) * s; // prettier-ignore
       if (!inside(FIELD, x, z) || inside(TOP, x, z)) continue;
