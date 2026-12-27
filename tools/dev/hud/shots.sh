@@ -61,7 +61,7 @@ ALL=(
   "keysnarrow|800x600|$B&yaw=60|T.hud.hud.S.keys([[['W','A','S','D'],'walk'],[['E'],'get in and out'],[['M'],'map']],60);T.hud.hud.S.ask('E','Get in: Tuk-tuk');Object.defineProperty(T.hud.hud.S,'ask',{value(){}})|1500"
   "useword|360x640|$J|const {play}=await import('/hud/js/play/index.js');T.hud.hud.S.line('Your left thumb steers. The pedals are on the right.',30);Object.defineProperty(play,'offer',{get:()=>({id:'pet',en:'Stroke the elephant',th:'ลูบช้าง',go(){}}),set(){}})|1500"
   "couldstory|360x640|$J|const {t}=await import('/hud/js/play/hud/say.js');T.hud.hud.S.line(t('could_story'),30)|1500"
-  "couldth|360x640|$J&lang=th|const {t}=await import('/hud/js/play/hud/say.js');T.hud.hud.S.line(t('could_touch'),30)|1500"
+  "couldth|360x640|$J&lang=th|const {t}=await import('/hud/js/play/hud/say.js');T.hud.hud.S.line(t('could'),30)|1500"
   "useside|844x390|$J|const {play}=await import('/hud/js/play/index.js');T.hud.hud.S.line('Your left thumb steers. The pedals are on the right.',30);Object.defineProperty(play,'offer',{get:()=>({id:'pet',en:'Stroke the elephant',th:'ลูบช้าง',go(){}}),set(){}})|1500"
   "usedrive|360x640|$J&mode=drive&speed=0|const {play}=await import('/hud/js/play/index.js');T.hud.hud.S.line('Your left thumb steers. The pedals are on the right.',30);Object.defineProperty(play,'offer',{get:()=>({id:'pet',en:'Stroke the elephant',th:'ลูบช้าง',go(){}}),set(){}})|1500"
   "keyslow|640x360|$B&yaw=60|T.hud.hud.S.keys([[['W','A','S','D'],'walk'],[['E'],'get in and out'],[['M'],'map']],60);T.hud.hud.S.ask('E','Get in: Tuk-tuk');Object.defineProperty(T.hud.hud.S,'ask',{value(){}})|1500"

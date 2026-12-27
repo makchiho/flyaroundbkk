@@ -122,10 +122,12 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - `play.tell('place')` belongs to walk; crossing a border is `'district'`.
 - Royal names and palaces are left out of search and map (`spared()` in known.js). Three districts have no name for that reason: the province is shown.
 - Finds are known as `'place/point'`. They rest while `hud.story` is set, so that a mission may use them as goals.
-- "You could now": `invite()` in js/play/hud/index.js says one line in the first minutes on foot, once for good (`kept.told.could`): 40 s after landing at the earliest and
-  only when nothing else was written for 7 s. A story within 900 m comes first, else the tuk-tuk in the garage. Whoever already rides, leads the way, works or is in a story is
-  never told. Seen in the running game at Siam, 390 x 844 (`hud-three-minutes.jpg`: 9, 31, 40, 125 and 185 s after landing). The line about a story and the Thai one were
-  seen on the test page only (`couldstory`, `couldth`); the desktop and gamepad ones never.
+- "You could now": `invite()` in js/play/hud/index.js says one line in the first minutes on foot, once for good (`kept.told.could`): 40 s after landing at the earliest,
+  when nothing else was written for 7 s and nothing is offered. A story within 900 m comes first; else "You have a tuk-tuk." with the offer "Bring it here" (`fetch`), which
+  stands exactly as long as the line. Whoever already rides, leads the way, works or is in a story is never told. Seen in the running game at Siam, 390 x 844 and 1280 x 720,
+  pressed on both (`hud-three-minutes.jpg` still shows the older, longer line). The line about a story was seen on the test page only, the gamepad never.
+- In the air on a phone the button for landing says what is below, in the words of js/play/below.js, pink when one can come down. `words()` in js/play/hud/index.js writes it,
+  not js/ui.js; it stands over Map, Dive, Boost, so that nothing moves when its words change.
 - Passing lines, offers and place names lie on a soft dark without an edge (`::before` in play.css), because a hint stood unreadable over a shop sign.
 - The words after sleeping belong to js/play/sleep.js. It does not speak of mist: at Samet Nangshe the sky had none that morning (`mist.on` in js/sky/mist.js was false).
 - A new stamp is small and lies at the upper left edge (on a phone under the small map) for 3 s, never while somebody talks, climbs or walks up stairs (`S.hush`). The desk

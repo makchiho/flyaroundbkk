@@ -67,6 +67,16 @@ export async function init(c) {
   play.on('hint', (w, sec) => S.line(own(w), sec));
   play.on('place', () => (falling = 0));
   play.on('brought', brought);
+  play.use('fetch', () =>
+    !(fetch &&= S.$('line').classList.contains('on') && S.$('line').textContent === t('could')) || mine || !play.vehicles?.bring
+      ? null
+      : {
+          id: 'fetch',
+          d: 0,
+          say: { en: WORDS.fetch[0], th: WORDS.fetch[1] },
+          go: () => ((fetch = false), S.line('', 0), play.vehicles.bring('tuktuk')),
+        },
+  );
   play.on('bump', (p = 0.5) => buzz(p, 60 + 120 * p));
   onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
   onWay((w) => {
@@ -138,17 +148,21 @@ function giveHint() {
 const LOOK_ROUND = 40000, // so long nobody is spoken to
   CALM = 7000; // and so long nothing else may have been written
 let since = 0,
-  loud = 0;
+  loud = 0,
+  fetch = false; // it may be sent for: as long as the line about it stands
 function invite(now) {
   if (kept.told.could || !me.out) return;
   // whoever has found something needs no advice
   if (hud.story || play.ride || way.goal || mine || todo.jobs.now) return void once('could');
   since ||= now;
   if (S.busy() || now < falling || hintDue) loud = now;
-  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot') return;
+  if (now - since < LOOK_ROUND || now - loud < CALM || activity() !== 'foot' || play.offer) return;
   once('could');
   const near = hud.marks.some((m) => m.story && hypot(m.E - me.E, m.N - me.N) < 900);
-  S.line(t(near ? 'could_story' : 'could_' + hands.kind), 8);
+  if (near) return S.line(t('could_story'), 8);
+  // the line and the button that does it: so long nothing else is offered
+  S.line(t('could'), 10);
+  fetch = true;
 }
 
 // ---- what was taken out of the garage and stands on the street ----
@@ -354,6 +368,14 @@ function climbing(now) {
   return play.body?.mode === 'climb' || now - rose < 1500;
 }
 function words(now) {
+  if (!me.out) {
+    // in the air the third word of the wings says where one would come down, the same as the hint for a keyboard (js/play/below.js)
+    const o = play.offer?.id === 'down' ? play.offer : null,
+      b = document.getElementById('land'),
+      w = o ? own(o.say) : t('f_land');
+    if (b.textContent !== w) b.textContent = w;
+    b.classList.toggle('can', !!o);
+  }
   const R = play.ride,
     driving = !!R;
   S.root.classList.toggle('driving', driving);
