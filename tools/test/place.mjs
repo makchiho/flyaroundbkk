@@ -102,6 +102,27 @@ for (const name of only ? [] : names.length ? names : all) {
   assert.deepEqual(calls.crowd[0].at(-1), { snap });
   setHour(12);
 }
+// a coconut palm leans where it is told to, whatever way the place lies: the model itself is asked, and turned as js/shade/tree.js turns it
+{
+  const { KINDS } = await import(root + 'js/tree/kinds.js'),
+    { SPECIES, slotOf } = await import(root + 'js/species.js'),
+    grow = KINDS.coconut(slotOf.coconut * 31 + 5),
+    crown = { x: 0, z: 0 }, // the middle of all that is high up
+    P = new Place({ id: 'palm', name: '', lon: 100, lat: 14, yaw: 30, reach: 100 }, { flat: true });
+  assert.equal(SPECIES[slotOf.coconut].id, 'coconut');
+  for (let q = grow.mid.p, i = 0; i < q.length; i += 3) if (q[i + 1] > 10) ((crown.x += q[i]), (crown.z += q[i + 2]));
+  for (const lean of [0, 90, 200]) {
+    P.tree('coconut', 0, 0, 12, { lean });
+    const turn = P.rows.trees.at(-1)[4],
+      A = P.site.turn + (turn * Math.PI) / 180,
+      { x, z } = crown,
+      to = [Math.cos(A) * x + Math.sin(A) * z, -Math.sin(A) * x + Math.cos(A) * z],
+      [X0, Z0] = P.toScene(0, 0),
+      [X, Z] = P.toScene(Math.sin((lean * Math.PI) / 180), Math.cos((lean * Math.PI) / 180)),
+      off = Math.acos((to[0] * (X - X0) + to[1] * (Z - Z0)) / Math.hypot(...to) / Math.hypot(X - X0, Z - Z0));
+    assert.ok(off < 0.25, `a palm that should lean to ${lean} is off by ${((off * 180) / Math.PI).toFixed(0)} degrees`);
+  }
+}
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
 const L = names.length ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');

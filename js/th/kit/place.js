@@ -9,6 +9,8 @@ import { land } from '../../land/index.js';
 import * as solid from '../../play/solid.js';
 import { addLamps, dropLamps } from '../../lights.js';
 import { plant, uproot } from '../../trees.js';
+import { slotOf } from '../../species.js';
+import { Luck } from '../../tree/maths.js';
 import * as people from '../../mod/people.js';
 import { toScene } from '../../land/frame.js';
 import { site } from '../site.js';
@@ -52,6 +54,8 @@ function rock(c, rest, eye, time) {
   });
 }
 let count = 0;
+// the way the stem of a palm bends in its model, degrees from +x towards +z: js/grow.js gives each kind its seed, js/tree/special.js draws this first
+const bent = (kind) => new Luck(slotOf[kind] * 31 + 5).r() * 360;
 export class Place {
   /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
   constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
@@ -218,19 +222,21 @@ export class Place {
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
-  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual */
-  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y } = {}) {
+  /** y: height over the zero of the place, for a tree on a ledge; else it stands on the land. Kinds, as in js/species.js: in towns rain rain2 fig tamarind mango angsana shrub mast (only beside houses, schools, temples) flame shower trumpet frangipani bamboo coconut royal banana; in the country yang teak jungle1 jungle2 young pine casuarina mangrove banyan rubber oilpalm sugar. wide: 0 to 7, 4 is usual.
+   *  lean: the direction a coconut palm leans to (as turn for people: 0 is towards +z, 90 towards +x), over the water of a bay as a rule; how far is the palm's own affair */
+  tree(kind, x, z, height, { turn, lamp = 6, wide = 4, y, lean } = {}) {
     const n = this.rows.trees.length;
+    if (lean !== undefined && kind === 'coconut') turn = lean + bent(kind) - 90;
     this.rows.trees.push([kind, x, z, height, turn ?? (n * 137.5) % 360, lamp, wide, y]);
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
-   *  snap: { share, hours } so many of them raise a phone then (js/mod/people.js); hours: [16.5, 19] they are there only then, [20, 2] past midnight */
-  crowd(x, z, n, radius = 3, { y, turn, snap, hours } = {}) {
-    this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, snap, hours });
+   *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight */
+  crowd(x, z, n, radius = 3, { y, turn, hours, ...how } = {}) {
+    this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, hours, how });
   }
   /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet; snap and hours as for a crowd */
-  seat(rows, { snap, hours } = {}) {
-    this.rows.people.push({ is: 'seat', rows, snap, hours });
+  seat(rows, { hours, ...how } = {}) {
+    this.rows.people.push({ is: 'seat', rows, hours, how });
   }
   /** people walking to and fro along points [x, z] or [x, y, z] */
   walk(points, { width = 2.5, perMetre = 0.15 } = {}) {
@@ -528,11 +534,10 @@ export class Place {
       },
       Y = (x, y, z) => (y ?? this.ground(x, z)) + this.y0,
       at = (x, y, z) => { const [X, Z] = this.toScene(x, z); return [X, -Z, Y(x, y, z)]; }, // prettier-ignore
-      few = this.small ? 0.5 : 1,
-      how = { snap: p.snap };
+      few = this.small ? 0.5 : 1;
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
-    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), how); // prettier-ignore
-    if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), how); // prettier-ignore
+    if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
+    if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
     if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
   }
   // files of people come and go with the hour, and so does whoever has hours of their own

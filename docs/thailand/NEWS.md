@@ -1,6 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
-- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones.
+- **People with hours of their own** (kit): `P.crowd(x, z, n, radius, { hours: [16.5, 19] })` and `P.seat(rows, { hours })`; `[20, 2]` runs past midnight. A crowd in rows with different hours fills and empties by and by. `snap: { share, hours }` is handed on to js/mod/people.js for raised phones. Every other option js/mod/people.js learns is handed on by itself.
+- **`P.tree('coconut', x, z, height, { lean: 90 })`** (kit) says which way a palm leans (0 towards +z, 90 towards +x), out over the water. Only the direction: how far is in the model.
+- **`node tools/test/pads.mjs` warns where a later pad fills an earlier pool** (kit).
 - **A floor of single boards needs a closed one under it.** The ground is asked at one point: over a gap of 14 mm one falls, for a frame, and in that frame nothing can be used. Lay an
   unseen box 2 cm below the boards, as at the landing of `sa-si`.
 - **Set a krathong afloat, hire a bicycle** (Sukhothai). `js/th/sa-si/afloat.js` shows how a place sells something, puts it into the player's hands and gives them a gesture
