@@ -458,6 +458,16 @@ export function put(q) {
     const l = q.line,
       p = [0, 0, 0, 0, 0];
     l.course.at(q.s, p);
+    if (l.rails) {
+      const m = l.doors(q, 1),
+        [o, h] = l.track(q.s, 1),
+        off = o - m * 3.1;
+      ((E = p[0] - p[3] * off), (N = p[1] + p[2] * off), (yaw = Math.atan2(-p[3] * m, p[2] * m)), (y = h + 1.1));
+      const x = E - O.x,
+        z = -N - O.z;
+      Object.assign(play.me, { x, z });
+      return play.enter('foot', { x, z, yaw, y });
+    }
     // the house stands to the right of the line when side is -1
     const m = -q.side > 0 ? 1 : -1,
       off = m * (l.apart(q.s) + 1.56 + 1.6);

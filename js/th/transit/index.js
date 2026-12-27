@@ -5,7 +5,7 @@ import { land } from '../../land/index.js';
 import { O, home } from '../../land/frame.js';
 import * as solid from '../../play/solid.js';
 import { old } from '../../land/height.js';
-import { clock } from '../../play/online/clock.js';
+import { clock, dice } from '../../play/online/clock.js';
 import { hooks, later } from '../../hooks.js';
 import { readLines } from './lines.js';
 import { consist } from './consist.js';
@@ -25,11 +25,15 @@ import * as dawn from './dawn.js';
 import * as lamps from './lamps.js';
 import { roofsDirty } from '../../shade/rain.js';
 import * as city from './city.js';
+import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
 import { board, table } from './text.js';
 import { shared } from './skin.js';
+// the lines of the city that run
+const RUNS = ['sukhumvit', 'silom'],
+  runs = (l) => !l.city || !!l.rails;
 const MODELS = { ...CARS, ...BOATS, ...AIRCRAFT };
 const files = new URL('./data/', import.meta.url);
 export const transit = { ready: false, lines: [], time: () => clock.time(), stat: {} };
@@ -80,6 +84,7 @@ const guess = (line, i) => {
 const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
+  if (line.city) return line.rails ? line.lie(s, 1)[1] : 0;
   const q = line.same(s);
   if (q && q[0].course) return railTop(q[0], q[1]);
   let y = top_(line, s);
@@ -133,6 +138,7 @@ function survey(E0, N0) {
     if (!l.course) {
       l.asked ??= ask('line', { line: l.id }).then((d) => {
         l.take(d);
+        if (RUNS.includes(l.id)) rails(l).catch(tell);
         // what takes some milliseconds once for each line, one after the other
         later(() => (posts(l), (near.E = 1e9)));
       }, tell);
@@ -143,6 +149,24 @@ function survey(E0, N0) {
     if (!l.city) for (let i = 0; i < s.length; i += 2) level(l, s[i] - 500, s[i + 1] + 500);
   }
 }
+// where the tracks of the city's lines lie; the plain trains of js/traffic.js keep off them from now on
+let decks = null;
+const taken = new Set(),
+  cell = (x, y) => Math.floor(x / 14) * 65536 + Math.floor(y / 14);
+async function rails(l) {
+  decks ??= fetch(new URL('decks.json', files)).then((r) => r.json());
+  const [d, T, { lend }] = await Promise.all([decks, import('../../traffic.js'), import('../../rail/train.js'), city.known()]);
+  for (const q of l.stations) q.island = !!hallOf(q, city.list())?.island;
+  l.tracks(d[l.id]);
+  const p = [0, 0, 0, 0, 0];
+  for (let s = -300; s < l.len + 300; s += 14) {
+    l.course.at(s, p);
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) taken.add(cell(p[0] + a * 14, p[1] + b * 14));
+  }
+  T.skipTrains((x, z) => home() && taken.has(cell(x + O.x, -(z + O.z))));
+  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: transit.time, cars: (f) => cars.forEach((c) => f(...c)) }); // prettier-ignore
+}
+let cars = []; // of the city's trains, as they stand just now: [x, y, z, direction, speed, is it the first]
 const SEEN = 3000, // trains
   WAY = 1500, // track
   PIECE = 100; // metres of track in one go
@@ -376,7 +400,7 @@ function turn(d, a) {
 
 // ---- what runs ----
 const pools = new Map();
-const MOST = [6, 26, 90]; // copies by level of detail
+const MOST = [8, 26, 90]; // copies by level of detail
 export function pool(name, lod) {
   const k = name + lod;
   let p = pools.get(k);
@@ -405,8 +429,10 @@ export function placeCar(line, way_, s, ahead, half, out) {
     x = s + way_ * ahead,
     a = x + way_ * half,
     b = x - way_ * half,
-    pa = line.apart(a) * way_,
-    pb = line.apart(b) * way_;
+    ta = line.rails && line.track(a, way_),
+    tb = line.rails && line.track(b, way_),
+    pa = ta ? ta[0] : line.apart(a) * way_,
+    pb = tb ? tb[0] : line.apart(b) * way_;
   c.at(a, A);
   c.at(b, B);
   // keep to the left: the first track lies to the left of the line
@@ -414,15 +440,16 @@ export function placeCar(line, way_, s, ahead, half, out) {
     ny = A[1] + A[2] * pa * 1,
     ex2 = B[0] - B[3] * pb * 1,
     ny2 = B[1] + B[2] * pb * 1,
-    ha = railTop(line, a),
-    hb = railTop(line, b);
+    ha = ta ? ta[1] : railTop(line, a),
+    hb = tb ? tb[1] : railTop(line, b);
   out.E = (ex + ex2) / 2;
   out.N = (ny + ny2) / 2;
   out.h = (ha + hb) / 2;
   out.a = Math.atan2(ny - ny2, ex - ex2);
   out.pitch = Math.atan2(ha - hb, 2 * half);
   // no track is quite even: a little to this side and that
-  out.roll = way_ * (0.0055 * Math.sin(x / 13.1) + 0.0035 * Math.sin(x / 5.3 + 1) + 0.002 * Math.sin(x / 2.1));
+  out.roll =
+    (line.city ? 0.3 : 1) * way_ * (0.0055 * Math.sin(x / 13.1) + 0.0035 * Math.sin(x / 5.3 + 1) + 0.002 * Math.sin(x / 2.1));
   return out;
 }
 const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
@@ -432,9 +459,9 @@ export const flights = [];
     gives, or where the aeroplane is) */
 export function passing(E0, N0, r, t, f) {
   for (const [l, S] of near.lines) {
-    if (l.city) continue;
+    if (!runs(l)) continue;
     for (let q = 0; q < S.length; q += 2)
-      l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
+      l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);
         if (Math.hypot(A[0] - E0, A[1] - N0) < r)
           f('train', l, no, way_, {
@@ -451,18 +478,30 @@ export function passing(E0, N0, r, t, f) {
   aloft.passing(E0, N0, r, t, (a, no, w) => f('plane', a, no, 1, w));
   for (const g of flights) g(E0, N0, r, t, f);
 }
+// open 0..1, by the seconds a train has stood and still will: as the doors on the platform (js/rail/train.js)
+const ajar = (since, still) => Math.max(0, Math.min(1, (since - 1) / 1.5, (still - 2) / 1.5));
+// how many of the places are taken, 0..1: by the hour, and fewer towards the ends of the line
+const crowded = (l, no, way_, s) =>
+  busy(E.hour) * (0.35 + 0.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, s / l.len))) + 0.15 * dice(no, way_, 3));
 function trains(eye, t) {
   const E0 = eye.x + O.x,
     N0 = -(eye.z + O.z),
     far = small() ? SEEN / 2 : SEEN,
     [d0, d1] = small() ? [25, 120] : [48, 260];
   transit.stat.trains = 0;
+  cars = [];
   for (const [l, S] of near.lines) {
-    if (l.city) continue;
+    if (!runs(l)) continue;
     for (let q = 0; q < S.length; q += 2)
-      l.each(t, S[q] - 150, S[q + 1] + 150, (no, way_, kind, s, v) => {
+      l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
         const con = consist(l, l.kindOf(no), no, way_),
-          stop = Math.abs(v) < 0.02;
+          stop = Math.abs(v) < 0.02,
+          // the doors of the city's trains: how far, and on which side
+          still = l.city && stop ? l.stay(no, way_, t) : null,
+          q = still && l.stations.find((q) => Math.abs(q.s - s) < 2),
+          open = q ? ajar(...still) : 0,
+          side = q ? l.doors(q, way_) : 0,
+          full = l.city ? crowded(l, no, way_, s) : 0;
         transit.stat.trains++;
         for (let i = 0; i < con.cars.length; i++) {
           const c = con.cars[i],
@@ -472,6 +511,7 @@ function trains(eye, t) {
           const d = Math.hypot(A[0] - E0, A[1] - N0);
           if (d > far) continue;
           placeCar(l, way_, s, c.at, M.bogies, at);
+          if (l.city && at.h < 1) continue; // in the tunnel
           const lod = d < d0 ? 0 : d < d1 ? 1 : 2;
           const p = poolFor(c.name, lod);
           if (!p) continue;
@@ -481,8 +521,12 @@ function trains(eye, t) {
           let flags = transit.mine === `${l.id}:${no}:${way_}` ? 5 : 1; // 4: it carries the player
           // lamps are on by day as well, the red ones at the end
           if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
-          if (stop) flags |= 16;
-          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, c.turned ? -at.roll : at.roll, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, 0); // prettier-ignore
+          if (l.city ? open > 0 : stop) flags |= 16;
+          if (l.city) {
+            flags |= (c.turned ? -side : side) > 0 ? 128 : 256;
+            if (d < 500) cars.push([at.E - O.x, at.h, -at.N - O.z, at.a, v, first]);
+          }
+          emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, c.turned ? -at.roll : at.roll, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, l.city ? open - 1 : 0, full); // prettier-ignore
         }
       });
   }

@@ -130,9 +130,11 @@ for (const l of lines) {
     const mine = near.filter(is),
       all = [-60, -40, -20, 0, 20, 40, 60].map(across),
       // where the map has lost the track for a while: as high as at the station before
+      // where the map lets the end of a line down to the street, as high as at the station before
+      ramp = s > l.len - 200 && Math.max(...all.flat().map((q) => q[1])) - mid(all.flat().map((q) => q[1])) > 2,
       up =
-        mid(all.flat().map((q) => q[1])) ??
-        (l.tunnel.some(([a, b]) => s > a && s < b) || s > l.len - 60 ? undefined : out[out.length - 1]?.up),
+        (ramp ? undefined : mid(all.flat().map((q) => q[1]))) ??
+        (l.tunnel.some(([a, b]) => s > a && s < b) || (s > l.len - 60 && !ramp) ? undefined : out[out.length - 1]?.up),
       hand = cleared(E, N) || inStation(E, N);
     if (up === undefined || hand) {
       left.push([l.id, en, hand ? 'made by hand' : mine.length ? 'no track above ground, but an outline' : 'under the ground']);
