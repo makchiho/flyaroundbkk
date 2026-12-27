@@ -19,7 +19,7 @@ export const SHOULDER = 1.2, // metres beside the asphalt that are as high as th
   WIDEST = 16; // and no wider than this
 const G = 32, // metres: squares by which the pieces of road of a cell are found
   N = Math.ceil(S / G) + 2;
-// cell -> { P: pieces, seven numbers each: ax, ay, ah, bx, by, bh, half; K: what each is made of; of: the pieces in square q, from[q] to
+// cell -> { P: pieces, seven numbers each: ax, ay, ah, bx, by, bh, half; K: 1 with lamps, 0 without, -1 a low bridge; of: the pieces in square q, from[q] to
 // from[q + 1] }, from the cell's middle
 const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
@@ -80,7 +80,7 @@ function sort(cell) {
     }
     if (L.f & (4 | BRIDGE)) continue;
     for (let i = 1; i < L.x.length; i++)
-      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & 8 ? 0.5 : 1);
+      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & (8 | 128) || L.c > 6.5 ? 0 : 1);
   }
   const E = midE(cell),
     M = midN(cell);
@@ -157,7 +157,7 @@ export function cutLand(x, z) {
 // ---- the map, drawn from straight above ----
 // Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.
 const WAY_VS = `
-attribute vec4 iA;  // one end: east, north, height ; what it is made of
+attribute vec4 iA;  // one end: east, north, height ; 1 with street lamps, 0 without, -1 a bridge that only takes ground away
 attribute vec4 iB;  // the other end ; half the width
 uniform vec2 uMid;  // the cell's middle in the scene
 uniform vec3 uWin;  // west and north edge of the sheet, 1 / width
@@ -183,9 +183,12 @@ void main() {
   float t = clamp(dot(vXZ - vA.xy, e) / max(dot(e, e), 1e-4), 0., 1.), d = length(vA.xy + e * t - vXZ) - vB.w;
   if (d > ${WIDEST}.) discard;
   float raw = landH(vXZ), h = mix(vA.z, vB.z, t) - raw, w = d <= 0. ? 1. - d * 1e-3 : 1. - d / clamp(abs(h) * ${BANK}, 1.5, ${WIDEST}.);
-  if (w <= 0. || (vA.w < 0. && h > 0.)) discard;
-  gl_FragColor = vec4(h, min(w, 1.), d < -${SHOULDER} ? abs(vA.w) : 0., 0.);
-  gl_FragDepth = 1. - w * .9;
+  if (vA.w < 0. && h > 0.) discard;
+  float glow = max(vA.w, 0.) * (1. - max(d, 0.) / 16.);
+  if (w <= 0. && glow <= 0.) discard;
+  // where the road does nothing to the ground any more its lamps still shine: behind all that does, the nearest street in front
+  gl_FragColor = w > 0. ? vec4(h, min(w, 1.), glow * glow, 0.) : vec4(0., 0., glow * glow, 0.);
+  gl_FragDepth = w > 0. ? .9 - w * .8 : 1. - glow * .1;
 }`,
   ROOF_FS = 'void main() { gl_FragColor = vec4(0., 0., 0., 1.); }',
   // houses only add to the last number

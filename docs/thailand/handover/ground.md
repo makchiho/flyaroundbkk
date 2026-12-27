@@ -95,6 +95,13 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - No footpaths from noise: they looked like veins. A path needs two ends.
 - A uniform that is missing is silently 0. That switched hills' shadows off and stopped phones from starting; landpage.mjs now catches it.
 - The test page must change frames with `E.shift()`, never by writing `O`. Deep sea squares (`wet === 1`) skip their bed: nothing shows below 25 m.
+- What is asked for with `qn` (from `uNear`, always small numbers) must repeat in 480 m: use it for all that is seen at one's feet, and take slopes from
+  `vR`, never from `vP`: at some thousand metres a float's step is as wide as a dot, and sand breaks into squares. js/land/patch.js has its own copy of `vR`.
+- A picture magnified gives a jump of light at each of its dots; `rounded()` in land-soil.js cures it, for fine pictures only (coarse ones turn to squares).
+- Lamps: the third number of `cutAt()` is the lamplight beside a street (js/cut.js, out to 16 m), `lampSpill()` lays it on ground and grass. Trees, walls
+  and stones do not get it yet. Small streets are dimmed where the night is dark (`uHere.x`, js/shade/road.js).
+- A tree hung in the air when a tile had failed to load: heights then came from the coarse map. `need()` now asks until all is there (`again` in
+  sources.js, `lost()` in windows.js); `node tools/test/standing.mjs` fails files on purpose and measures 170,000 trees (`CALM=1`: none fail).
 - `uCorner` jumps every 9600 m, so patterns must repeat in 9600 m. No derivatives and no `texture2D` in branches: Windows refuses them.
 - Edit by script only with a check that the text was found; silent replacements cost an hour.
 - Dry grass and soil have next to no shine. With the usual one all that lies in the shade turns grey, because at a flat angle it mirrors the sky.
@@ -108,7 +115,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - To here: `andaman` offers `limestone()` in js/shade/limestone.js, meant for the `steep` branch of js/shade/land.js; they had not yet said that it looks
   right. `landdata` replaces tiles in place. `sky` owns haze, mist, night and wind.
 - Lines in files of others: js/species.js, js/grow.js (trunk, limbs), js/trees.js (`WILD`), js/shade/tree.js (bark, `sprays()`, `lean()`, `vRoot`, `bunches()`), js/shade/mirror.js (level
-  tolerance .9 m), js/shade/ground.js (the outskirts), js/engine.js (the mirror leaves out meshes named 'sea'), js/play/cells.js and solid.js (`StoneSource`), js/hooks.js (a comment), js/th/pads.js (`dry`, `touched`), index.html and DATA.md (credits).
+  tolerance .9 m), js/shade/ground.js (the outskirts), js/engine.js (the mirror leaves out meshes named 'sea'), js/play/cells.js and solid.js (`StoneSource`), js/hooks.js (a comment), js/th/pads.js (`dry`, `touched`), js/cut.js (light in the third number), js/shade/cut.js (`lampSpill()`), js/shade/road.js (one line in `lampPool()`), js/land/patch.js (`vR`), index.html and DATA.md (credits).
 
 ## Next steps
 1. The list "Never seen", and a drive of 20 km without a hole or a jolt.

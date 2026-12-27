@@ -67,8 +67,17 @@ uniform vec3 uSand;  // of its beaches: white coral in the south, yellow at the 
 #define STONE 13.
 #define SPROUTS 14.
 #define GRAVEL 15.
+// Where a dot of a picture is larger than one on the screen: between two of them the height is a straight line, so its slope, and with it
+// the light, would jump at every one of them. x: place in dots of the picture, w: how much of this is wanted
+vec2 rounded(vec2 x, float w) {
+  vec2 f = fract(x - .5);
+  return x - f + mix(f, f * f * (3. - 2. * f), w);
+}
 vec4 soilTex(float l, vec2 q, float s, vec2 gx, vec2 gy) {
-  vec4 t = textureGrad(tSoil, vec3(q * s, l), gx * s, gy * s);
+  float n = float(textureSize(tSoil, 0).x);
+  // (only those of small dots: in a coarse one, laid over for its colour, it would draw squares)
+  vec2 uv = rounded(q * s * n, step(.3, s) * (1. - smoothstep(.35, .9, max(length(gx), length(gy)) * s * n))) / n;
+  vec4 t = textureGrad(tSoil, vec3(uv, l), gx * s, gy * s);
   return vec4(pow(t.rgb, vec3(2.2)) * 5., t.a);
 }
 // a, b: the two grounds; ca, cb: their colours; m: share of b; sat: how much of the colour comes from the satellite; rough: their shine

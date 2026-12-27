@@ -123,7 +123,7 @@ export function build(P) {
   P.walk([[-40, 34], [-10, 32], [10, 28], [30, 24]], { width: 3, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', 0, 8, 60, { r: 90 });
   P.sound('market', -8, Y + 1, 34, { r: 30, gain: 0.5 });
-  if (typeof document !== 'undefined' && P.look) import('../market/smoke.js').then(({ smoke }) => smoke(P, [[-8.9, Y + 1.6, 36.8, 0.7, 0], [166, V + 0.3, -36, 0.9, 1], [203, V + 0.3, -34, 0.7, 1]])).catch(() => {}); // prettier-ignore
+  P.smoke([[-8.9, Y + 1.6, 36.8, 0.7, 0], [166, V + 0.3, -36, 0.9, 1], [203, V + 0.3, -34, 0.7, 1]]); // prettier-ignore
   P.point({ id: 'coffee', name: 'Coffee from this hill', local: 'กาแฟดอย', x: -7, z: 38, y: Y, r: 4, kind: 'food', about: { en: 'Coffee came to these hills to take the place of the poppy. It grows in the shade under the trees, and what is roasted here was picked in sight of the counter.', th: 'กาแฟมาแทนฝิ่นบนดอยเหล่านี้ ปลูกใต้ร่มไม้ใหญ่ เก็บจากดอยที่เห็นอยู่ตรงหน้า' } }); // prettier-ignore
   P.point({ id: 'swing', name: 'The swing', local: 'ชิงช้า', x: 22, z: 46.6, y: Y, r: 4, kind: 'view', about: { en: 'Two posts, two ropes, a plank and then nothing for a long way down. On cold mornings the valley is full to the brim with mist.', th: 'เสาสองต้น เชือกสองเส้น ไม้หนึ่งแผ่น เช้าที่หนาวหมอกจะเต็มหุบเขา' } }); // prettier-ignore
   P.point({ id: 'maize', name: 'Maize hung to dry', local: 'ข้าวโพดตากแห้ง', x: 167, z: -33, y: V, r: 6, kind: 'view', about: { en: 'After the rains the maize comes in from the slopes. The best cobs are tied by their husks and hung in the sun: seed for next year, the rest for hens and pigs.', th: 'หมดฝนก็เก็บข้าวโพดจากไร่ ฝักดีที่สุดมัดเปลือกแขวนตากไว้ทำพันธุ์ปีหน้า ที่เหลือเลี้ยงไก่เลี้ยงหมู' } }); // prettier-ignore
