@@ -51,8 +51,9 @@ export function update(next = play.mode) {
     me.x = play.me.x;
     me.y = -play.me.z;
     me.h = play.me.y;
-    me.vx = play.me.vx || 0;
-    me.vy = -play.me.vz || 0;
+    // and where that will be in a moment: whoever walks towards the road is seen on the pavement already
+    me.vx = play.body.vx || 0;
+    me.vy = -(play.body.vz || 0);
     me.care = !!play.newcomer?.();
     if (i < 0) guests.push(me);
   } else if (i >= 0) guests.splice(i, 1);
