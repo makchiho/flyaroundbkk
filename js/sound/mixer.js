@@ -576,8 +576,10 @@ const BASE = {
     electric: 1200,
     bicycle: 1200,
     samlor: 1200,
+    rowboat: 1200,
+    etan: 1100,
   },
-  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor']);
+  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor', 'rowboat']);
 export class Motor {
   constructor(kind, how = {}) {
     this.kind = kind;
