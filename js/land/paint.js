@@ -169,7 +169,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
         o = on ? on(E, N) : 0;
       let k = covered(E, N);
       if (o >= TRACK && k !== 9) k = o === TRACK ? 7 : o === ROAD ? PAVED : HOUSED;
-      else if ((o === YARD && k !== 9) || (o === NEAR && (k === 1 || k === 2) && H.slope(E, N) < 0.3)) k = 6;
+      else if ((o === YARD && k !== 9) || (o === NEAR && (k === 1 || k === 2 || k === 3) && H.slope(E, N) < 0.3)) k = 6;
       else if (o === VERGE && (isField(k) || k === 1)) k = 3;
       else if (!o && k !== 9 && k !== 10 && k !== 11 && reeds(E, N)) k = 10;
       c[q] = kinds[q >> 2] = k;
@@ -185,7 +185,7 @@ async function close({ step, r: [i0, j0, w, h] }) {
         c[q + 1] = hash(Math.floor(E / 40), Math.floor(N / 40), 85) * 255;
         // a yard is swept every morning, most of all on the plateau and in the north: 1 bare earth, 0 rough grass
         if (o && k === 6)
-          c[q + 3] = 255 * smooth(-0.45, 0.25, noise(E / 31, N / 31, 86) + 0.3 * swept(E, N) - (o === NEAR ? 0.4 : 0));
+          c[q + 3] = 255 * smooth(-0.45, 0.25, noise(E / 31, N / 31, 86) + 0.3 * swept(E, N) + (o === NEAR ? -0.4 : 0.4)); // by the walls it is trodden everywhere
         c[q + 2] = soil(E, N) ? 128 : 255; // 128: a court somebody keeps, no winding footpaths across it
       }
     }

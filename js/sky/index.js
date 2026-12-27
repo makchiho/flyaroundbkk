@@ -679,7 +679,7 @@ function relight() {
     clear = A.map(
       (q, k) =>
         (q + (Lm * [1.0, 1, 0.98][k] - q) * (0.4 - 0.2 * gold) * day) * (1 + 0.12 * day) +
-        nt * (1 - 0.62 * dark) * [0.0095, 0.0125, 0.0235][k] +
+        nt * (1 + 0.45 * dark) * [0.0095, 0.0125, 0.0235][k] +
         0.7 * sky.uBlue.value.getComponent(k),
     );
   A = mix3(

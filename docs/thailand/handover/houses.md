@@ -155,9 +155,19 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 
 ![Chaweng, Kata, a pool in Khao Lak, the yards of Maeklong](../shots/houses-guests.jpg)
 
-- `S2.HOTEL` (5) is what `USE.RESORT` becomes below 13 m outside dense towns: rooms along open corridors like flats, but cleaner, without washing, and with what `guests()` in `halls.js` adds: a roof and desk with the name over it, pots, motorbikes for hire, a pool behind the longer ones where 7.5 m are free. Four invented names lie in cell 50 of the poster sheet, the boards for hire and rooms in cell 52. Style 5 of kind 2 is not a house: test `abs(st - 4.) < .5`, not `st > 3.5`.
+- `S2.HOTEL` (5) is what `USE.RESORT` becomes below 13 m outside dense towns: rooms along open corridors like flats, but cleaner, without washing, and with what `guests()` in `halls.js` adds: a roof and desk with the name over it, pots, motorbikes for hire, a pool behind the longer ones where 7.5 m are free. The names lie in cells 64 to 75 of the poster sheet (names.js), the boards for hire and rooms in cell 52. Style 5 of kind 2 is not a house: test `abs(st - 4.) < .5`, not `st > 3.5`.
 - `share.js`: full squares are given to the nearest first until all have 470,000 triangles; what one stands in stays full, and plain squares beyond 60 m pay for it (the painted houses stay there). Only the densest rows of Bangkok come to that. `near.js` and `housecost.mjs` use the same function.
 - `housecost.mjs` without a place takes the ten fullest tiles and Silom, each with its four fullest cells (before: four cells of one tile, which hid 661,000 triangles in 5_6 and 650,000 in 4_4).
 - `beside(roads, k, S, round)`: `round` holds the streets of the eight tiles next door (`mapped()`), as the map has them, without the lanes that js/soi.js adds.
 - Maeklong: `shophouse(g, { back: true })` of the kit draws a rear side; off everywhere else.
-- Weak: grass grows through the edge of a pool; only four names; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+- Weak: grass grows through the edge of a pool; the ends of the wooden rows in Maeklong are bare; no pool from the air beyond 110 m.
+
+### Names, beds, and the eye in motion
+
+![Chaweng, Kata, a pool with beds, the halls round Hualamphong](../shots/houses-names.jpg)
+
+- `names.js`: 48 invented names in four dozens; adjoining cells take different dozens, `christen()` hands them out within a cell, so none comes twice within 300 m (`tools/test/hotels.mjs`, seven beaches). Blocks behind the street share the reception of their neighbour within 60 m: `b.name` is -1 and they have no desk, board or motorbikes.
+- `T.bed()` in `things.js`: a bed with a brick edge along the free walls of guest houses and of half the country's houses. The goods sheet is now 8 x 10 squares.
+- `tools/test/housemove.mjs`: an eye that walks and drives through 5_6, two squares built at a time. It found 531,000 triangles where the standing test saw 488,000, and squares that became full only 7 m from the eye. Now `ALWAYS` is 22 m, `PLENTY` 440,000. Set side by side, plain and full from 22 m on can hardly be told apart.
+- Bangkok: halls wider than 13 m with shops in front (some 2,600 in four tiles) had become flat rows; they are `S5.SHOPS` again, with the pitched iron roof they have on main. Compare more than the old town: 100.5140,13.7400 and 100.5180,13.7480 as well.
+- render.js: after the first view of a run, huts and tanks on far roofs are missing while their shadows lie there (dark squares), on main too.
