@@ -321,6 +321,7 @@ export class Shape {
   // box standing on y, centred on x and z: length, height, depth. o.top: size of its upper face (1, or [x, z]); o.no: faces left out, of
   // 'xXyYzZ' (capital: the positive side; y, the underside, is left out unless o.under)
   box(x, y, z, l, h, w, o = {}) {
+    if (this.c[3] === M.door && this.level && min(l, w) < 0.12 && max(l, w) > 0.3 && h > 0.3) return this.leaf(x, y, z, l, h, w);
     this.edge = this.level && o.E === undefined && !o.s ? 1 : 0;
     const a = l / 2, b = w / 2, t = o.top ?? 1, A = a * (t[0] ?? t), B = b * (t[1] ?? t), Y = y + h, no = o.no || ''; // prettier-ignore
     if (!no.includes('Z')) this.quad([x - a, y, z + b], [x + a, y, z + b], [x + A, Y, z + B], [x - A, Y, z + B], o);
@@ -331,6 +332,36 @@ export class Shape {
     if (o.under) this.quad([x - a, y, z - b], [x + a, y, z - b], [x + a, y, z + b], [x - a, y, z + b], { ...o, ao: 0.5 });
     this.edge = 0;
     return this;
+  }
+  // a leaf of a door or shutter: its edges plain lacquer; near by carved panels lie in a frame, with a gilt bead round them
+  leaf(x, y, z, l, h, w) {
+    const [L, T, a] = l > w ? [l, w, 0] : [w, l, 90], c = this.c, plain = () => ((this.c = [c[0], c[1], c[2], M.lacquer]), this); // prettier-ignore
+    this.push().move(x, y, z).turn(a);
+    plain().box(0, 0, 0, L, h, T, { no: 'zZ', under: true });
+    for (const s of [0, 180]) {
+      this.push().turn(s);
+      const f = min(0.07, L * 0.15), q = T / 2, face = (x0, y0, x1, y1, z) => this.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]); // prettier-ignore
+      if (!this.close || L < 0.3) {
+        this.c = c;
+        face(-L / 2, 0, L / 2, h, q);
+      } else {
+        const X = L / 2, x1 = X - f, cuts = h > L * 2.6 ? [[f * 1.3, h * 0.3], [h * 0.3 + f, h - f]] : [[f, h - f]]; // prettier-ignore
+        plain();
+        face(-X, 0, -x1, h, q);
+        face(x1, 0, X, h, q);
+        [0, ...cuts.flat(), h].forEach((v, i, V) => i % 2 || face(-x1, v, x1, V[i + 1], q));
+        for (const [lo, hi] of cuts) {
+          this.c = c;
+          face(-x1, lo, x1, hi, q - 0.007);
+          this.push().ink('gilt', undefined, { age: 0.25 });
+          const b = 0.006, bar = (p, r) => this.beam([...p, q - 0.001], [...r, q - 0.001], b * 2, b * 2, { ends: false }); // prettier-ignore
+          (bar([-x1, lo], [x1, lo]), bar([-x1, hi], [x1, hi]), bar([-x1, lo], [-x1, hi]), bar([x1, lo], [x1, hi]));
+          this.pop();
+        }
+      }
+      this.pop();
+    }
+    return this.pop();
   }
   // squared timber from a to b, w wide and h high
   beam(a, b, w = 0.2, h = w, o = {}) {

@@ -187,7 +187,16 @@ void main() {
   vec3 T = qx * ux.x + qy * uy.x, K = qx * ux.y + qy * uy.y;
   float im = inversesqrt(max(max(dot(T, T), dot(K, K)), 1e-20));
   vec2 slope = (R.rg - .502) * 4. * A.w * flip;
-  float tone = (R.b * 2. - 1.) * B.w, m = R.a;
+  float tone = (R.b * 2. - 1.) * B.w, m = R.a, crease = 0., pit = 0.;
+  if (IS(${KIND.cloth}.) && vX.y > .01) {
+    // a robe on a body: folds of different depth that begin and end (flesh.js says which way they run)
+    vec4 a = ns(vW * vec2(.55, .35) + .3), b = ns(vW * vec2(1.3, .9) + .7);
+    float w = vW.x * 34. + (a.r - .5) * 9. + sin(vW.y * 7. + vW.x * 5.) * .8, s = sin(w), much = vX.y * smoothstep(.36, .56, a.g * .6 + b.r * .4);
+    crease = cos(w) * (.5 + .5 * s * s) * much * 1.05;
+    pit = (.5 - .5 * s) * much;
+    slope = vec2(0.);
+    tone = 0.;
+  }
   // ---- chance: large patches, small ones, runs of rain ----
   vec2 q = vec2(vL.x + .71 * vL.z, vL.y + .37 * (vL.x - vL.z));
   vec4 n1 = ns(q * .043 + seed), n2 = ns(q.yx * .27 + seed * 3.);
@@ -364,10 +373,10 @@ void main() {
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
   vec2 dr = vec2(dFdx(rise), dFdy(rise)) * (1. - smoothstep(.006, .03, px));
-  vec3 n = normalize(N - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
+  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
-  ao *= 1. - .35 * gap;
+  ao *= 1. - .35 * gap - .45 * pit * pit;
   gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
