@@ -5,6 +5,7 @@ export const place = {
   lon: 98.987847,
   lat: 18.7882,
   yaw: 4.27, // x runs along the street
+  level: 310.56, // the ground at the origin, said here because visitors arrive far from it
   arrive: { x: 536, z: 8.2, yaw: 270 }, // where a visitor stands first, and which way they look
   reach: 950,
   street: 'ratchadamnoen', // stands while that one is closed to traffic (js/traffic/closed.js)
