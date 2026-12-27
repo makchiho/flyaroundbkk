@@ -166,6 +166,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.pitch += (-0.1 - v.pitch) * k;
   }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
+  // (fall: metres per second. In a long one it goes along, or the player would sink out of the picture; what little it lags makes the landing soft)
+  const down = w.fall || 0;
+  if (down < -5 && !fresh) level += down * dt * 0.8 * cl((-5 - down) / 5, 0, 1);
   const off = y - level;
   level = Math.abs(off) > 1.5 ? y - Math.sign(off) * 1.5 : level + off * ease(fresh ? 1e9 : chase ? 14 : 11, dt);
   const sway = v.calm ? 0 : 1,

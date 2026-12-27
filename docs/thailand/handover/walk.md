@@ -194,3 +194,6 @@ Wat Arun beyond.
 - Between two railings the camera comes closer and higher (`narrow`, `bridge` in js/play/camera.js). It costs 5 us, five times a second. It has to stay narrow
   for a second and then be clearly over, or the camera goes in and out between the stalls of a market: over 140 s of walking in Yaowarat it turned back
   10 times before that and 4 times now.
+- In a long fall the camera goes along (`fall` from `camera()` in js/play/index.js): it used to hang 1.5 m behind, and the player was below the lower edge of
+  the picture until he landed. Test: the end of tools/test/play.mjs. The blink of dark after the cliff of Phu Kradueng was seen in a browser
+  (`node tools/dev/walk/blink.cjs walk OUT.png`, docs/thailand/shots/walk-17.jpg): dark all over, no old picture shining through, and the lid is gone after.
