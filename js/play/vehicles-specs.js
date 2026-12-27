@@ -641,7 +641,7 @@ export const SPECS = {
     label: { en: 'Sound truck', th: 'รถแห่' },
     kind: 'bus',
     price: 32000,
-    size: [7.3, 2.36, 4.42],
+    size: [7.3, 2.36, 4.9],
     mass: 8200,
     cg: [0.0, 1.15, 0],
     lock: 0.66,
