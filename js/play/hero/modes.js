@@ -274,6 +274,17 @@ const climb = (m, p, S) => {
   const lean = 0.1 + 0.75 * over * (1 - up);
   set(p, 'hips', euler(lean * 0.7, 0, 0.05 * sin(u * PI)));
   back(p, lean * 0.6, 0.12 * sin(u * TAU), 0);
+  // the body rises only as far as the arms can press it up from the ledge, until the hands leave
+  const press = ss(0.1, 0.2, u) * (1 - ss(0.74, 0.92, u)),
+    arm = (m.c.up + m.c.low) * 0.97;
+  let deep = 0;
+  for (const s of SIDES) {
+    const h = m.c.of(p, 'arm' + s).p,
+      d = [edge[0] + (s === 'L' ? 0.2 : -0.2) - h[0], edge[2] + 0.035 - h[2]],
+      room = Math.sqrt(max(arm * arm - d[0] ** 2 - d[1] ** 2, 0.01));
+    deep = max(deep, h[1] - edge[1] - 0.035 - room);
+  }
+  p.at[1] -= clamp(deep, 0, 0.42) * press;
   m.face = [0, mix(-0.6, 0.25, over) * (1 - up)];
   for (const s of SIDES) {
     const q = s === 'L' ? 1 : -1,
