@@ -13,6 +13,8 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x),
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   };
+/** how far the boards of a column of `planks` are shifted, as a share of the tile */
+export const planks = (i) => hash(i, 1, 251);
 // noise that repeats after p cells
 function value(x, y, p, q, s) {
   const i = floor(x), j = floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = (a, n) => ((a % n) + n) % n,

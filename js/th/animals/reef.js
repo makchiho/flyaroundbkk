@@ -362,42 +362,44 @@ const OVER = [
   ['banner', 0.2, 2, 1, 0.6, 1.4],
   ['parrot', 0.36, 1, 1, 0.35, 2.6],
 ];
-// every fish has a coral it keeps to: it darts about over it and gives way to a diver
-function guests(E, N, eye, T, swim) {
-  for (const [e, n, y, level, , size, turn, seed] of homes) {
-    const x = eye.x + e - E,
-      z = eye.z - n + N;
+// what each fish is and how it goes about, worked out once when the corals near by are chosen; the nearest corals come first
+const MOST = 770; // as many as the shoal can draw (swarm.js)
+let shoal = [];
+function settle() {
+  shoal = [];
+  for (const [E, N, y, level, , size, turn, seed] of homes) {
     const s = floor(seed * 1e6),
       [look, long, least, more, up, roam] = OVER[floor(turn * 7.3) % OVER.length];
-    for (let m = least + floor(more * dice(s, 1)); m > 0; m--) {
-      const p = 6.28 * dice(s, m, 2),
-        v = (0.5 + 0.5 * dice(s, m, 3)) * (0.5 / roam ** 0.6),
-        a = T * v + p,
-        b = T * v * 1.7 + 2 * p,
-        far = size + roam * (0.3 + 0.7 * dice(s, m, 4));
-      let X = x + far * (0.75 * sin(a) + 0.3 * sin(b)),
-        Z = z + far * (0.75 * cos(a * 0.9) + 0.3 * cos(b));
-      const yaw = Math.atan2(0.675 * sin(a * 0.9) + 0.51 * sin(b), 0.75 * cos(a) + 0.51 * cos(b)),
-        dx = X - eye.x,
-        dz = Z - eye.z,
-        near = hypot(dx, dz);
-      if (near < 1 && eye.y < level + 0.5) ((X += (dx / (near + 0.05)) * (1 - near)), (Z += (dz / (near + 0.05)) * (1 - near)));
-      const Y = Math.min(level - 0.12, y + size * 0.7 + up * (0.4 + dice(s, m, 5)) + 0.08 * sin(T * 0.8 + p));
-      swim(
-        look,
-        X,
-        Y,
-        Z,
-        yaw,
-        0.1 * sin(T * 0.6 + p),
-        T * 11 + p,
-        dice(s, m, 6),
-        long * (0.75 + 0.5 * dice(s, m, 7)),
-        level,
-        0.07,
-        1,
-      );
+    for (let m = least + floor(more * dice(s, 1)); m > 0; m--)
+      if (shoal.push({
+        E, N, level, look,
+        p: 6.28 * dice(s, m, 2),
+        v: (0.5 + 0.5 * dice(s, m, 3)) * (0.5 / roam ** 0.6),
+        far: size + roam * (0.3 + 0.7 * dice(s, m, 4)),
+        y: y + size * 0.7 + up * (0.4 + dice(s, m, 5)),
+        tint: dice(s, m, 6),
+        long: long * (0.75 + 0.5 * dice(s, m, 7)),
+      }) >= MOST) return; // prettier-ignore
+  }
+}
+// every fish has a coral it keeps to: it darts about over it and gives way to a diver
+function guests(E, N, eye, T, swim) {
+  for (const f of shoal) {
+    const { p, far, level } = f,
+      a = T * f.v + p,
+      b = T * f.v * 1.7 + 2 * p,
+      c = cos(a * 0.9),
+      d = cos(b);
+    let X = eye.x + f.E - E + far * (0.75 * sin(a) + 0.3 * sin(b)),
+      Z = eye.z - f.N + N + far * (0.75 * c + 0.3 * d);
+    const yaw = Math.atan2(0.675 * sin(a * 0.9) + 0.51 * sin(b), 0.75 * cos(a) + 0.51 * d),
+      dx = X - eye.x,
+      dz = Z - eye.z;
+    if (dx * dx + dz * dz < 1 && eye.y < level + 0.5) {
+      const near = Math.sqrt(dx * dx + dz * dz);
+      ((X += (dx / (near + 0.05)) * (1 - near)), (Z += (dz / (near + 0.05)) * (1 - near)));
     }
+    swim(f.look, X, Math.min(level - 0.12, f.y + 0.08 * sin(T * 0.8 + p)), Z, yaw, 0.1 * sin(T * 0.6 + p), T * 11 + p, f.tint, f.long, level, 0.07, 1); // prettier-ignore
   }
 }
 export function update(eye, T, sites, w, swim) {
@@ -447,6 +449,7 @@ export function update(eye, T, sites, w, swim) {
     // the nearest first: they get the fine bodies, and if there are too many it is the far ones that are missing
     seen.sort((a, b) => a[0] - b[0]);
     homes = seen.filter(([d, c]) => d < 30 && c[4] < 9 && c[7] < 0.42 && c[5] > 0.35).map(([, c]) => c);
+    settle();
     for (const [d, [e, n_, y, level, kind, size, turn, seed]] of seen) {
       const L = herds[kind > 5 && kind < 9 ? 1 : 0],
         fine = kind === 9 || size < 0.12 ? 9 : 0, // rubble needs no fine body

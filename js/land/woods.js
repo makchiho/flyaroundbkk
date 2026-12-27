@@ -68,6 +68,7 @@ const home = (q, r, h, close) => {
         ? [6 + 3 * h, s.flame]
         : [10 + 5 * h, s.rain2];
 };
+const ROUND = [[0, 0], [-4, -4], [4, 4], [4, -4], [-4, 4]]; // prettier-ignore
 /** a, b: the square, counted from the corner of land tile 0, 0 */
 // bare: the teak has shed its leaves
 export async function woods({ a, b, thin = 1, bare = false }) {
@@ -78,8 +79,9 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     clearNear(E0 - 10, N0 - 10, E0 + CELL + 10, N0 + CELL + 10).catch(console.warn),
   ]);
   const on = await built(E0 - 5, N0 - 5, E0 + CELL + 5, N0 + CELL + 5),
-    out = [],
-    south = smooth(-160000, -280000, N0),
+    out = [];
+  await H.need(E0, N0, E0 + CELL, N0 + CELL); // others have asked for other tiles meanwhile
+  const south = smooth(-160000, -280000, N0),
     isan = smooth(110000, 190000, E0 - 0.15 * N0),
     north = smooth(60000, 200000, N0),
     dry = Math.max(isan, 0.7 * smooth(-330000, -200000, N0) * smooth(260000, 120000, N0));
@@ -250,6 +252,21 @@ export async function woods({ a, b, thin = 1, bare = false }) {
         else if (k === 16) put(x, y, 11 + 8 * r, s.coconut, 0.9 + 0.2 * q, q);
         else put(x, y, 4.5 + 1.5 * age + q, age > 0.35 ? s.banana : s.mango, 1.1, q);
       }
+  }
+  // On the edge of a wall of rock the ground drawn from squares of some metres and the ground itself are not the same: a tree there hangs in the
+  // air or is buried. None grows where it is twice as steep as a roof
+  for (let i = 0; i < out.length; i += 4) {
+    const E = E0 + (out[i] / 65535) * CELL,
+      N = N0 + (out[i + 1] / 65535) * CELL;
+    let lo = 1e9,
+      hi = -1e9;
+    for (const [e, n] of ROUND) {
+      const h = H.sample(E + e, N + n, 2);
+      if (h < lo) lo = h;
+      if (h > hi) hi = h;
+      if (hi - lo > 11) break;
+    }
+    if (hi - lo > 11) out.splice(i, 4), (i -= 4);
   }
   if (!out.length) return { n: 0 };
   const o = byBins(Uint16Array.from(out)),
