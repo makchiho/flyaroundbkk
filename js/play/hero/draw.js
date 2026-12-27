@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
-import { COMMON } from '../../shade/common.js';
+import { COMMON, PHONE } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
 import { Goods, HELMET } from './goods.js';
 import { KEY } from './key.js';
@@ -511,12 +511,13 @@ void main() {
   float nl = dot(N, uSun), lit_ = 1., low = max(-dot(q - uMid, uSun), 0.);
   if (u.x > .005 && u.y > .005 && u.x < .995 && u.y < .995 && nl > 0.) {
     float an = ign() * 6.2832, s = 0., soft = (.0025 + .0047 * low) / 1.32 * .5;
-    for (int i = 0; i < 12; i++) {
+    const int LOOK = ${PHONE ? 5 : 12};
+    for (int i = 0; i < LOOK; i++) {
       float f = float(i);
-      vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / 12.) * soft;
+      vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / float(LOOK)) * soft;
       s += textureLod(tOwn, vec3(uOwnAt.xy + clamp(u.xy + o, .003, .997) * uOwnAt.z, min(u.z, .9999) - .001), 0.);
     }
-    lit_ = max(s / 12., uShut * smoothstep(.6, .85, low));
+    lit_ = max(s / float(LOOK), uShut * smoothstep(.6, .85, low));
   }
   vec3 w = vec3(.3, .6, .1), P = q + uCam;
   float sun = 0.;
