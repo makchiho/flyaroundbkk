@@ -1,6 +1,7 @@
 // Do cars drive there? A wide road is one line on the map and two carriageways on the ground: solid.street() knows the line only, the traffic
 // (js/traffic/net.js) knows where it drives. Whoever puts somebody or something down somewhere asks here.
 //   among(x, z, y)   on the asphalt of a carriageway, among cars that drive (not the small lanes, where people walk too)
+//   against(x, z, yaw)  in a one-way street, and pointing the wrong way
 //   traffic(net)     js/play/index.js hands it over: { edges, on }; before that nothing is known, and the answer is no
 import * as solid from './solid.js';
 import { O } from '../land/frame.js';
@@ -52,6 +53,14 @@ export function among(x, z, y, kind = solid.ground(x, z, y + 0.4).kind) {
   for (const e of round(x, z)) {
     const q = on(e, x, -z);
     if (q && Math.abs(q.o) < e.w / 2 + 0.4) return true;
+  }
+  return false;
+}
+export function against(x, z, yaw) {
+  if (!on) return false;
+  for (const e of round(x, z)) {
+    const q = e.f & 2 && on(e, x, -z);
+    if (q && Math.abs(q.o) < e.w / 2 + 0.4 && Math.cos(Math.PI / 2 - yaw - q.a) < 0) return true;
   }
   return false;
 }

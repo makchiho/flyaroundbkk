@@ -3,6 +3,7 @@
 //   bed(s, name, from, to, { g, pan, k })                goes on for so many seconds, from side to side if there are two channels
 import { BANK, render } from '../../sound/bank/index.js';
 const { min, floor, round, sin, PI } = Math;
+export const shelf = { sounds: 14 }; // for so many there is room; the worker of a phone says less
 const kept = new Map(); // a few whole sounds; a slice of them is cheap
 function whole(name, k, sr) {
   const key = `${name} ${k} ${sr}`;
@@ -25,7 +26,7 @@ function whole(name, k, sr) {
       });
     });
     kept.set(key, q);
-    if (kept.size > 14) kept.delete(kept.keys().next().value);
+    if (kept.size > shelf.sounds) kept.delete(kept.keys().next().value);
   }
   return q;
 }

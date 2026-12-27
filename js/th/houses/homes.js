@@ -137,7 +137,8 @@ function wall(m, b, w, A, detail) {
           .box(h[1], h[1] + f, h[2], h[3] + f, 0, 0.03, 'bd')
           .box(h[0], h[1], h[3], h[3] + f, 0, 0.03, 'blr');
         if (kind === 'win') m.box(h[0] - 0.1, h[1] + 0.1, h[2] - f, h[2], 0, 0.08, 'b');
-        if (kind === 'win' && r > 0.62 && !A.cube && w.free > 1 && h[3] < H - 0.25 - (1.2 * b.f.hr) / Math.min(b.L, b.W)) { // else it would come through a steep roof
+        if (kind === 'win' && r > 0.62 && !A.cube && w.free > 1 && h[3] < H - 0.25 - (1.2 * b.f.hr) / Math.min(b.L, b.W)) {
+          // else it would come through a steep roof
           const c = pick([[0.42, 0.42, 0.4], [0.13, 0.25, 0.36], [0.3, 0.17, 0.1]], h11(s * 8.8)); // prettier-ignore
           iron(m, c, s, 90, 8).quad(
             [h[0] - 0.2, h[3] + 0.02, 0.6],
@@ -158,7 +159,8 @@ function wall(m, b, w, A, detail) {
   // the lamp that burns by the door; its light on the ground is a `spill` of js/mod/signs.js, by the same lot
   if (doorAt !== null && w.face === b.main.face && lamp(b)) m.ink([0.3, 0.3, 0.29], M.steel).box(doorAt - 0.05, doorAt + 0.05, 2.36, 2.46, 0, 0.1, 'b') && T.bulb(m, doorAt, 2.32, 0.09, 200); // prettier-ignore
   if (fine) {
-    if (y0 === 0 && w.face === b.main.face) m.put(-w.l / 2 + 0.35, 0, 0, 0, (m) => T.meter(m, 1.7));
+    if (y0 === 0 && w.face === b.main.face)
+      m.put(-w.l / 2 + 0.35, 0, 0, 0, (m) => (T.meter(m, 1.7), T.number(m, Math.floor(h11(s * 87.3) * 31.99), 1.48)));
     // corner posts of timber houses, corner beads of the others
     if (A.boarded(floors - 1)) {
       const y = st === S1.HALF ? fh : 0;
@@ -297,7 +299,13 @@ function climb(m, b, w, A, x) {
     m.solid(x - 0.72, x + 0.72, 0, 1.15, -0.2, 0, 1);
     for (const e of [-0.65, 0.65]) m.rod([x + e, -y0 - b.drop - 0.3, 1.08], [x + e, 0.95, 1.08], 0.05, 5);
     railing(m, x - 0.68, x + 0.68, 0, 1.1, c, 0.9, true);
-    m.put(x + s * 0.7, 0, z, (s * Math.PI) / 2, (m) => (stairs(m, 0, run, 0.95, low, 0, c, { base }), m.put(0, low, run, 0, (m) => arrive(m, b))));
+    m.put(
+      x + s * 0.7,
+      0,
+      z,
+      (s * Math.PI) / 2,
+      (m) => (stairs(m, 0, run, 0.95, low, 0, c, { base }), m.put(0, low, run, 0, (m) => arrive(m, b))),
+    );
   }
   m.pop();
 }

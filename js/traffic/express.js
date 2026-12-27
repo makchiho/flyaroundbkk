@@ -266,6 +266,20 @@ export function lay(k, me, about = [me]) {
       g.arms.push([hx, hy, b, (wide ? q.w + 0.35 : q.w * 2 + 0.3) / ARM]);
     });
     gates.push(g);
+    // paint before it: bars that hum, and an arrow
+    for (const [kind, back, size] of [
+      ['hums', 9, [1, 1, q.w * 2 - 0.9]],
+      ['hums', 23, [1, 1, q.w * 2 - 0.9]],
+      ['laneArrow', 15.5, null],
+    ]) {
+      // prettier-ignore
+      const b = find(P, q.x - Math.cos(q.a) * back, q.y - Math.sin(q.a) * back, q.a, 4, (L, h, d, w, c) => ramp(L, h, d, w, c) && h < 0.3 && Math.abs(w - q.w) < 0.5); // prettier-ignore
+      if (!b) continue;
+      for (const s of kind === 'laneArrow' && q.w > 3.4 ? [-0.5, 0.5] : [0]) {
+        const [x, y] = left(b, s * b.w);
+        put(kind, x, y, b.h, b.a, size ? { size } : undefined);
+      }
+    }
   }
   // walls where houses stand close to a deck, in lengths of some 200 m
   const homes = [];

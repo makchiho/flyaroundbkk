@@ -5,7 +5,7 @@ const CONC = 0xb3aea2,
 // body of a car from its side outline: stations along x with [bottom, top, half width]
 const loft = (f, col, rows, mat = M.sheen, pw = 5) => f.ink(col, mat).hull(rows.map(([x, lo, hi, w]) => [x, (lo + hi) / 2, w, (hi - lo) / 2]), 14, true, pw); // prettier-ignore
 // a pick-up as half the country drives it: high on its wheels, four doors, an upright nose to +x; gives the height of the bed
-function pickup(f, col) {
+export function pickup(f, col) {
   loft(f, col, [[-2.62, 0.6, 0.98, 0.87], [-2.58, 0.55, 1.02, 0.9], [-0.98, 0.48, 1.02, 0.92], [-0.95, 0.48, 1.18, 0.92], [1.0, 0.48, 1.18, 0.92], [1.6, 0.5, 1.17, 0.92], [2.3, 0.54, 1.12, 0.9], [2.5, 0.56, 1.06, 0.87], [2.6, 0.62, 0.96, 0.8]], M.sheen, 7); // prettier-ignore
   // the cabin leans in towards the roof
   const lean = (y) => 0.875 - (y - 1.14) * 0.25,
@@ -40,8 +40,12 @@ function pickup(f, col) {
   }
   f.ink(0x17191b, M.plastic).box(2.52, 0.44, 0, 0.24, 0.2, 1.74, { r: 0.04 }).box(2.585, 0.72, 0, 0.05, 0.3, 1.0, { r: 0.02 });
   f.ink(0xb9bfc1, M.chrome).box(2.605, 0.86, 0, 0.035, 0.045, 0.98, { r: 0.01 }).box(-2.68, 0.46, 0, 0.14, 0.13, 1.7, { r: 0.03 });
+  // the nose: bars in the grille, lamps set in dark housings, the line of the bonnet
+  if (f.q < 1) for (const y of [0.62, 0.67, 0.72, 0.77, 0.82]) f.ink(0x2c3033, M.steel).box(2.614, y, 0, 0.012, 0.018, 0.94);
   for (const s of [-1, 1]) {
-    f.ink(0xe9f0f2, M.glass).box(2.54, 0.77, s * 0.72, 0.16, 0.2, 0.36, { r: 0.04 }).ink(0xb01c14, M.reflex).box(-2.6, 0.74, s * 0.82, 0.07, 0.42, 0.13, { r: 0.01 });
+    f.ink(0x23282b, M.glass).box(2.54, 0.77, s * 0.72, 0.16, 0.2, 0.36, { r: 0.04 }).ink(0xdfe8ea, M.chrome);
+    for (const z of [0.65, 0.79]) f.rod([2.6, 0.775, s * z], [2.63, 0.775, s * z], 0.055, 0.062, f.q ? 7 : 14, true);
+    f.ink(0xe88a1c, M.reflex).box(2.6, 0.7, s * 0.86, 0.05, 0.05, 0.07).ink(0xb01c14, M.reflex).box(-2.6, 0.74, s * 0.82, 0.07, 0.42, 0.13, { r: 0.01 });
     f.ink(0x17191b, M.plastic).box(1.06, 1.2, s * 1.0, 0.11, 0.17, 0.2, { r: 0.03 }).rod([-0.8, 0.42, s * 0.93], [0.95, 0.42, s * 0.93], 0.035, undefined, 6, true);
     for (const x of [-0.88, -0.14, 0.98]) f.box(x, 0.56, s * 0.921, 0.012, 0.6, 0.006);
     for (const x of [-0.7, 0.04]) f.box(x, 1.02, s * 0.93, 0.16, 0.035, 0.025, { r: 0.01 });

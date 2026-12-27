@@ -8,6 +8,7 @@ import * as H from './height.js';
 import { field } from './fields.js';
 import { soil } from '../th/pads.js';
 import { built, NEAR, YARD, VERGE, TRACK, ROAD } from './built.js';
+import { rice } from './rice.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
 
@@ -196,7 +197,7 @@ function reeds(E, N) {
     l = Math.hypot(x, y) || 1;
   return H.waterKind(E + (x / l) * (10 - s), N + (y / l) * (10 - s)) > 1; // not by the sea
 }
-async function close({ step, r: [i0, j0, w, h] }) {
+async function close({ step, month, r: [i0, j0, w, h] }) {
   const E0 = WEST + i0 * step,
     N0 = SOUTH + j0 * step;
   await H.need(E0, N0, E0 + w * step, N0 + h * step);
@@ -218,7 +219,8 @@ async function close({ step, r: [i0, j0, w, h] }) {
       c[q] = kinds[q >> 2] = k;
       if (isField(k) || isGrove(k)) {
         const f = field(E, N);
-        c[q + 1] = isField(k) ? farmed(P, f).stage * 255 : f.seed * 255;
+        const s = isField(k) ? farmed(P, f).stage : f.seed;
+        c[q + 1] = (k === 5 ? rice(s, f.seed, month) : s) * 255;
         c[q + 2] = Math.min(255, f.edge * 32);
         c[q + 3] = ((((f.turn / Math.PI) % 1) + 1) % 1) * 255;
       } else if (k === 9) {

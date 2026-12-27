@@ -54,11 +54,11 @@ export function init({ E, own, phone }) {
   const o = new THREE.Mesh(g, E.mat('#define BIG\n' + STONE_VS, COMMON + STONE_FS, own));
   Object.assign(o, { name: 'boulders', renderOrder: -5, frustumCulled: false, matrixAutoUpdate: false });
   E.scene.add(o);
-  big = { g, p, q, o, reach: phone ? 90 : 150 };
+  big = { g, p, q, o, reach: phone ? 90 : 230 };
 }
 /** Once a frame, wherever one looks: the walker bumps into what lies behind them, too */
 export const follow = (eye, high) => boulders.follow(eye, high > 200 ? 0 : big.reach, cutLand);
-function drawBig(sees) {
+function drawBig(sees, eye) {
   let n = 0;
   for (const [k, l] of boulders.all) {
     if (!l.length) continue;
@@ -67,8 +67,10 @@ function drawBig(sees) {
       z = -(SOUTH + j * boulders.SIDE) - O.z,
       y = l.map((s) => s.y);
     if (!sees(x - 2, Math.min(...y) - 2, z - boulders.SIDE - 2, x + boulders.SIDE + 2, Math.max(...y) + 3, z + 2)) continue;
+    const far = Math.hypot(x + boulders.SIDE / 2 - eye.x, z - boulders.SIDE / 2 - eye.z) > 150;
     for (const s of l) {
       if (n === MANY) break;
+      if (far && s.size < 1) continue;
       big.p.array.set([s.E - O.x, -s.N - O.z, s.size, s.seed], n * 4);
       big.q.array.set([s.tall, s.deep, s.turn, s.moss], n++ * 4);
     }
@@ -95,8 +97,8 @@ function places(side, i, j) {
   return out;
 }
 export function draw({ camera, high, sees, keen }) {
-  drawBig(sees);
   const eye = camera.position;
+  drawBig(sees, eye);
   for (const { side, reach, g, a, b, o, known } of rings) {
     const list = ring(camera.position, high, side, 0, reach, sees, (i, j, E, N) => {
         if (old(E + side / 2, N + side / 2) || !kept(E + side / 2, N + side / 2, 'tree')) return null;

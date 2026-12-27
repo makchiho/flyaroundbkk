@@ -28,12 +28,13 @@ const AIRY = [
   [/promthep\/stones in the trail/, 'pebbles no higher than a sole, trodden into the way'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
+  [/phu-thok\/(steps|stair to level)/, 'stairs of planks: they carry, and what stops one are the rails (g.bar)'],
   [/pai-view\/maize on mats/, 'maize laid out to dry'],
   [/that-phanom\/images/, 'images of the Buddha are not climbed on; they stand on a ledge of the wall'],
   [/erawan-falls\/trail/, 'steps of logs that lie a hand higher than the trodden earth between them'],
   [/si-chum\/offerings/, 'offerings are not walked on'],
   [
-    /(sunday-street|saturday-street|thalang-market|chiang-khan-street)\//,
+    /(sunday-street|saturday-street|kad-kong-ta-street|thalang-market|chiang-khan-street)\//,
     'packed away at night: js/th/walking-street sets floors and walls by itself, section by section',
   ],
   [/hua-hin-night\/(goods|grills)/, 'packed away in the morning; the stands under them are solid'],
@@ -208,11 +209,12 @@ if (!isMainThread) {
   };
   const three = (F) => Array.from({ length: F.length / 9 }, (_, i) => F.slice(i * 9, i * 9 + 9));
   let bad = 0;
+  const wider = new Map(); // place -> how far out it asked for the land after all
   for (const name of names) {
     const { place, build } = await import(new URL(`${name}/index.js`, dir)),
       s = site(place);
     // how far out it asks for the land, then with the true land
-    let box = [-150, -150, 150, 150], S, told, ground = () => 0, tread = ground, crusted = () => false, sea = 0, deep = () => 0; // prettier-ignore
+    let box = wider.get(name) ?? [-150, -150, 150, 150], S, told, ground = () => 0, tread = ground, crusted = () => false, sea = 0, deep = () => 0; // prettier-ignore
     for (let k = 0; k < 3; k++) {
       const c = [0, 1, 2, 3].map((q) => s.toCountry(box[q & 1 ? 2 : 0], box[q & 2 ? 3 : 1])),
         E = c.map((p) => p[0]),
@@ -233,6 +235,9 @@ if (!isMainThread) {
       if (asked[0] >= box[0] && asked[1] >= box[1] && asked[2] <= box[2] && asked[3] <= box[3]) break;
       box = [min(box[0], asked[0] - 10), min(box[1], asked[1] - 10), max(box[2], asked[2] + 10), max(box[3], asked[3] + 10)];
     }
+    // parts are modelled only now, and the squares are held against the land after that: far out it would be the last height at the edge
+    const land = ground, out = [...box]; // prettier-ignore
+    ground = (x, z) => ((out[0] = min(out[0], x)), (out[1] = min(out[1], z)), (out[2] = max(out[2], x)), (out[3] = max(out[3], z)), land(x, z)); // prettier-ignore
     // what carries and what stops: parts, copies, and what is given by hand
     const carry = new Map(), walls = [], blocks = [], look = [], tell = new Map(); // prettier-ignore
     for (const [k, [a]] of told.notes.filter(([k]) => k === 'bump')) {
@@ -312,6 +317,12 @@ if (!isMainThread) {
           if (one) break;
         }
       }
+    }
+    for (const [k, [x, z]] of told.notes) if (k === 'crowd') ground(x, z);
+    if (out.some((v, i) => v !== box[i]) && !wider.has(name)) {
+      wider.set(name, out.map((v, i) => (i < 2 ? v - 10 : v + 10))); // prettier-ignore
+      names.splice(names.indexOf(name) + 1, 0, name); // once more, with enough of it
+      continue;
     }
     // and the people a place puts there: is a floor over their feet? A crowd without y stands on the land, not on what was built there
     for (const [k, q] of told.notes) {

@@ -159,3 +159,19 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The monks go from 5:42 to 7:36, a little later than told, because in December it is light only then.
 - Walked in the game from the lane to the image, nothing stuck. Seen at 6:42, 7:03, 7:12, 9:00, 17:36 (emulated phone), 21:00. Not seen: rain, a real phone.
 - `chiangrai-20.jpg` monks on the bridge 7:03 (16, -8, bearing 63), `chiangrai-21.jpg` the arrival 7:12, both in clear weather; `chiangrai-23.jpg` the arrival 7:18 in the fog that lies there by itself on most mornings of the cool season.
+- The mats of the floor: each begins its weave somewhere else, one in three lies the other way about, two in five are old (darker, sagging up to 6 cm), three in ten are mended with a piece under a lath, their ends lie askew over the next one, and loose straw sticks out at the edges near the eye. How worn they are is guessed.
+- The small pale ball in the sky left of the Blue Temple at night is the moon, no lamp: seen from two spots 8 m apart it keeps its place against the clouds.
+
+## Phrae: teak house and dye yard (`js/th/phrae-teak/`)
+- `lace.js` = fretwork (hanging lace, balusters, arches, half-sun gables, barge boards), `house.js` = walls, stair, verandahs, roofs, `rooms.js` = furniture, `yard.js` = vats, shirts, lengths of cloth, racks, `held.js` = what the dyers hold, drawn in the axes of a hand that does the act `shovel`; another act needs other axes.
+- It stands on Charoen Mueang Road at the roundabout in place of nameless houses of the map, 39 m from the pin of Phrae (100.1403, 18.1446). Arrival works from there because the limit is 40 m; the pin would sit better on the house: 100.14035, 18.14425. The long hall beside the yard is the map's own; its edge sets the limit at x -16.7.
+- Sourced (articles on the old houses of Phrae and on mo hom): two storeys, high hipped roof, carving on gables, eaves and over the windows, a carved open band, a square porch in front, base of masonry about a metre high, craftsmen from China; earthen jars, cotton that comes out green and turns blue in the air, dipped again and again, shirts without collar with short sleeves and ties.
+- Guessed: this house as a whole (it copies none), measures, plan, stair, colours, coloured glass, furniture, the merchant's marks, the map on the wall. The dyers of Phrae work in Ban Thung Hong, some 4 km north; a yard beside a house in the old town is made up, so are its vats, racks, froth, stick and the hours (7:00 to 19:36).
+- The two dyers use the act `shovel`: his stick goes through both hands into the dye, her cloth over the rim. Whoever moves a vat has to move its dyer.
+- `pyramid()` with much `sag` lets the tiles dip through the boards beneath (12 cm); here it is 0.02.
+- Walked in the game: street, porch, hall, stair, upper hall, upper verandah; gate of the yard, vats, cloth; nothing stuck. The dyers were seen at work there as well. Seen at 9:00 (also emulated phone) and 19:00. Not seen: rain, a real phone, the menu's own jump to Phrae.
+- `chiangrai-24.jpg` the vats 9:00 `eye(-15.7,1.65,-20.9,-12.6,1.05,-17,66)`, `chiangrai-25.jpg` the house 19:00 `eye(-9.5,1.75,9.6,-4.2,4,-7,66)`, `chiangrai-26.jpg` the upper verandah 19:00 `eye(-5.9,6.4,-7.5,3,5.95,-7,70)`, `chiangrai-27.jpg` the mats of Su Tong Pae 7:12, all from the bench with `&land=1`.
+
+## Parked vehicles in walls
+- Wherever a place of mine takes roads away it now says `parked: true` too, else vehicles stay parked along the road that is gone. Phumin has a second outline 1.5 m beyond its wall for this alone.
+- `js/traffic.js` asked only whether the middle of the road lies in such an outline; now also where the vehicle stands. It acts on every place with `parked: true`. `parked()` of `tools/dev/chiangrai/probe.mjs` lists what is parked and drives near a point, in metres of the place.

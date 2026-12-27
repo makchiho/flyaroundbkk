@@ -109,7 +109,10 @@ const away = (name, eye) => {
   return p && eye ? Math.min(...p.map(([x, y]) => Math.hypot(x - eye.x - O.x, y + eye.z + O.z))) : 0;
 };
 // Work for a place made by hand in Bangkok rests while the scene is measured from another frame. Those of the country begin with 'th:'
-const rests = (of) => of && !home() && !of.startsWith('th:');
+// On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
+// would take the room of what is in sight.
+export const apart = { reach: Infinity, eye: null };
+const rests = (of) => of && ((!home() && !of.startsWith('th:')) || (apart.reach < Infinity && away(of, apart.eye) > apart.reach));
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
@@ -137,6 +140,7 @@ export function runPlain() {
 }
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
 export function runJobs(ms = 3, eye = null, streets = false) {
+  apart.eye = eye;
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
@@ -148,7 +152,7 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       const { of } = jobs[i];
       if (!of) {
         if (plain < 0) plain = i;
-      } else if (!rests(of) && (far.get(of) ?? 0) < best) [near, best] = [i, far.get(of) ?? 0];
+      } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
     }
     const first = streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);

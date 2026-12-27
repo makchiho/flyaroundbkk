@@ -1,7 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
-import { rounded, smoothed, wrists } from './mend.js';
+import { chinned, elbows, smoothed, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
 import { light, tones } from '../../th/humans/looks.js';
@@ -57,6 +57,7 @@ const HER = {
     brow: [0.8745, -6.5, -0.479],
     bare: true,
     lapel: [1.385, 0.0485, -0.07, 0],
+    jaw: true,
   },
   shoe: [0.135, 0],
   socks: 0x8d8288,
@@ -73,7 +74,7 @@ const HER = {
  * iris: how they are drawn close by, metres from their middle, x away from the nose; see EYES in shade-whole.js: open: the corners; rim: how high
  *   and how deep they open, how thick the lashes are; at: the iris and its radius; ball: the radius it turns on
  * face: what is mended on it, see FACE in shade-whole.js: fore: the colour of the forehead; fleck: where hair is painted on it, brow: how the skin lies there;
- *   mouth: the line between the lips; chin: height, z and radius of what is rounded; collar: its colour where it stands open round the neck;
+ *   mouth: the line between the lips; chin: height, z and radius of where one that ends in an edge gets a round outline; collar: its colour where it stands open round the neck;
  *   lapel: the edge of a jacket on a shirt, bare: on skin; jaw: cheeks and jaw have flat pieces, see smoothed() in mend.js; speck: a spot of paint; neck: how high a swimming shirt stands there
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
@@ -207,16 +208,17 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
     pos: c.position.map((q) => q / k),
     uv: c.uv,
     bones: c.bones.map((b) => slot[b]),
-    shares: c.shares.slice(), // wrists() changes them
+    shares: c.shares.slice(), // elbows() and wrists() change them
     index: c.index,
     groups: [{ start: 0, count: c.index.length }],
     rest: K.rest,
     body: { tall: h.tall, fem },
     soft: [],
   };
+  if (wrist) elbows(A);
   wrists(A, wrist);
+  if (face?.chin) chinned(A, face.chin[0] - 0.011);
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
-  if (face?.chin) rounded(A.pos, A.whole.normal, face.chin);
   return A;
 }
 const kept = new Map();

@@ -29,6 +29,7 @@ const U = {
   uOff: v(new V2()),
   uEv: v(1), // exposure of the picture
   uFine: v(1), // pixels of its own target to one of the picture
+  uGap: v(0.15), // how far behind something of the city it may be and still be drawn over it
   uNF: v(new V2(1, 1000)),
   uGlow: v(new V3()), // light of the city from below
   uFill: v(new V3()), // and of the sky from above, once the sun is down
@@ -96,8 +97,9 @@ uniform mat4 uB;
 uniform vec3 uEye;
 varying vec2 vQ;
 varying vec3 vK;
-varying float vZ;
+varying float vZ, vAhead;
 void main() {
+  vAhead = step(0., iP.x);
   vec4 m = vec4(mat3(viewMatrix) * (uB * vec4(iP.xyz, 1.)).xyz, 1.);
   vZ = -m.z;
   m.xy += position.xy * iP.w;
@@ -113,10 +115,11 @@ uniform float uLamp;
 ${BEHIND}
 varying vec2 vQ;
 varying vec3 vK;
-varying float vZ;
+varying float vZ, vAhead;
 void main() {
   float r = dot(vQ, vQ), z = deep() - vZ;
   if (r > 1.) discard;
+  if (uGap < .1 && vAhead > .5 && z > 0. && z < 2.4) discard;  // whoever sits behind the lamps is not in their glare
   float g = .06 / (r + .05) - .06 / 1.05 + .5 * exp(-r * 26.);
   gl_FragColor = vec4(vK * max(g, 0.) * uLamp * smoothstep(-.3, .3, z), 0.);
 }
@@ -170,7 +173,7 @@ uniform sampler2D tD, tC;
 uniform vec3 uCam, uR, uU, uF, uAt, uEye;
 uniform mat3 uInv;
 uniform vec2 uNF;
-uniform float uLamp, uLift, uThrust, uEv, uWet;
+uniform float uLamp, uLift, uThrust, uEv, uWet, uGap;
 varying vec2 vUv;
 ${FACING}
 void main() {
@@ -199,6 +202,12 @@ void main() {
   vec3 s = textureLod(tC, vUv, 0.).rgb;
   float al = .10 + .16 * smoothstep(.0, .6, dot(s, vec3(.3, .6, .1)) * uEv);
   c *= al * uLamp;
+  // whoever sits at the bars: the lit dials and the lamps under the roof, on what they wear
+  if (uGap < .1 && L.x > -.35 && L.x < 1.15 && L.y > .3 && L.y < 1.75 && abs(L.z) < .8) {
+    vec3 to = vec3(1.25, 1.35, .35) - L;
+    float f = max(dot(M, normalize(to)), 0.), k = max(dot(M, normalize(vec3(.2, .5, .85 * sign(uEye.z)))), 0.);
+    c = s * (vec3(1.2, 1., .74) * (2.6 * f / (.5 + dot(to, to)) + .5) + vec3(1., .72, .8) * .9 * k) * 2.2 * uLamp;
+  }
   if (c.r + c.g + c.b < 2e-4) discard;
   gl_FragColor = vec4(c, 0.);
 }
@@ -320,7 +329,17 @@ export const bird = {
   shade: false, // the sun is out and there is something below for the shadow to fall on
   foot: new V4(0, 0, 0, 9), // the ground below: x, y, z and how far down it is
   way: new V2(1, 0),
+  steer: 0, // how far the bars are turned
+  /** the player's own body sits at the bars, drawn with the city: nobody else then, and what is just behind that body stays behind it */
+  own(yes) {
+    if (!body || yes === this.mine) return;
+    this.mine = yes;
+    body.geo.setDrawRange(0, yes ? body.bare : Infinity);
+    U.uGap.value = yes ? 0.02 : 0.15;
+  },
+  mine: false,
 };
+let body = null; // { geo, bare: how much of it is the tuk-tuk alone }
 const S_ = { uFoot: v(bird.foot), uWay: v(bird.way) };
 let spot;
 const col = new V3();
@@ -445,10 +464,13 @@ export function init() {
   // the model, a piece at a time
   const mesh = start();
   let i = 0;
+  let bare = 0;
   const go = () => {
+    if (i === STEPS.length - 1) bare = mesh.ni;
     STEPS[i++](mesh);
     if (i < STEPS.length) return later(go);
-    add(scene, mesh.geo(), VS, FS, { side: 2 });
+    body = { geo: mesh.geo(), bare };
+    add(scene, body.geo, VS, FS, { side: 2 });
     mesh.v = mesh.i = null; // room for sixty thousand corners, and what is drawn is a copy
     ready = true;
   };
@@ -564,6 +586,7 @@ export function setPose(p) {
     EU.set(-(s || 1) * (Math.PI / 2) * f, i ? 0 : p.steer * (1 - f), -p.roll * (1 - f), 'YXZ');
     U.uW.value[i + 1].compose(A.set(x + (i ? 0 : 0.04 * f), y + 0.01 * f, z + s * 0.19 * f), Q.setFromEuler(EU), B.set(1, 1, 1));
   });
+  bird.steer = p.steer;
   EU.set(0, p.steer, 0, 'YXZ');
   U.uW.value[4].compose(A.set(...BARS), Q.setFromEuler(EU), B.set(1, 1, 1));
   U.uSpin.value = p.spin;
