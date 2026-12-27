@@ -133,7 +133,56 @@ function takeCover(w, q, o) {
       }
     write(tCover, gl.TEXTURE_2D_ARRAY, c, r, w.l, ww, hh, o.c, q.r, x, y, gl.RGBA, gl.UNSIGNED_BYTE);
   });
-  if (o.kinds) for (const k of ['i0', 'i1', 'j0', 'j1']) kinds[k] = w[k];
+  if (!o.kinds) return;
+  for (const k of ['i0', 'i1', 'j0', 'j1']) kinds[k] = w[k];
+  const [i, j, wide_, high] = q.r;
+  for (const l of floors.values())
+    for (const f of l) if (f.i1 >= i && f.i0 < i + wide_ && f.j1 >= j && f.j0 < j + high) fresh.push(f);
+}
+// Concrete that somebody else has cast (js/th/roadside): nothing grows through it. It is written over the finest layer as the ground under a house.
+const BUILT = 26, // HOUSED in paint.js
+  floors = new Map(); // id -> [{ E, N, c, s, u, v, and the places of the table it touches }]
+let fresh = [];
+const line = new Uint8Array(4 * 128);
+for (let i = 0; i < 128; i++) line.set([BUILT, 0, 255, 0], i * 4);
+/** spots: six numbers each: middle E, N, direction of its length as cos and sin, half its length and width, country metres; null: gone */
+export function pave(id, spots) {
+  floors.delete(id);
+  fresh = fresh.filter((f) => f.id !== id);
+  if (!spots) return;
+  const l = [],
+    T = cover.TEXELS[0];
+  for (let k = 0; k < spots.length; k += 6) {
+    const [E, N_, c, s, u, v] = spots.subarray(k, k + 6),
+      a = Math.abs(c) * u + Math.abs(s) * v,
+      b = Math.abs(s) * u + Math.abs(c) * v,
+      at = (x, y) => [Math.floor((x - height.WEST) / T), Math.floor((y - height.SOUTH) / T)],
+      [i0, j0] = at(E - a, N_ - b),
+      [i1, j1] = at(E + a, N_ + b);
+    l.push({ id, E, N: N_, c, s, u, v, i0, j0, i1, j1 });
+  }
+  floors.set(id, l);
+  fresh.push(...l);
+}
+function cast(f) {
+  const w = cover.layers[0],
+    n = cover.size,
+    T = w.step;
+  for (let j = Math.max(f.j0, w.j0); j <= Math.min(f.j1, w.j1 - 1); j++) {
+    let from = 1e9,
+      to = -1e9;
+    for (let i = Math.max(f.i0, w.i0); i <= Math.min(f.i1, w.i1 - 1); i++) {
+      const x = height.WEST + (i + 0.5) * T - f.E,
+        y = height.SOUTH + (j + 0.5) * T - f.N;
+      if (Math.abs(x * f.c + y * f.s) < f.u + 0.4 && Math.abs(y * f.c - x * f.s) < f.v + 0.4)
+        ((from = Math.min(from, i)), (to = i));
+    }
+    if (to < from || to - from > 126) continue;
+    w.parts([from, j, to - from + 1, 1], (c, r, ww) => {
+      kinds.a.fill(BUILT, r * n + c, r * n + c + ww);
+      write(tCover, gl.TEXTURE_2D_ARRAY, c, r, 0, ww, 1, line, [0, 0, ww, 1], 0, 0, gl.RGBA, gl.UNSIGNED_BYTE);
+    });
+  }
 }
 const lights = new Set();
 // the surveyed heights of the tiles within twenty kilometres
@@ -169,6 +218,7 @@ export function stream(eye, up, dt, now) {
       f(null);
     } else f(o);
   }
+  if (tCover && cover.layers[0].i1 > cover.layers[0].i0) for (const f of fresh.splice(0, now ? 1e9 : 40)) cast(f);
   for (const w of levels) w.look(E, N_);
   for (const w of cover.layers) w.look(E, N_);
   // what is furthest behind comes first, the wide windows before the fine ones

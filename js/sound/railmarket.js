@@ -24,6 +24,8 @@ export function talk(T, u) {
   return k;
 }
 export const hoots = (a, b) => (b < a ? IN.filter(([u]) => a > u && b <= u) : OUT.filter(([u]) => a < u && b >= u));
+// a hand-bell among the stalls: fold up, it is coming; three strokes when the nose is there, inwards and outwards
+export const warned = (a, b) => (b < a ? a > 205 && b <= 205 : a < -70.5 && b >= -70.5);
 export class RailMarket {
   constructor(desk) {
     Object.assign(this, { desk, level: 1, cloth: 0, m: null, was: null, noses: [], back: new Map() });
@@ -60,6 +62,11 @@ export class RailMarket {
     if (!fresh)
       for (const [n, way] of noses) {
         const before = this.noses.find(([q, w]) => w === way && abs(q - n) < 20 && sign(n - q) === way);
+        if (before && warned(before[0], n)) {
+          const [x, z] = track(Math.round(u / 30) * 30); // every thirty metres somebody has one
+          for (let k = 0; k < 3; k++)
+            this.desk.shot('hand.bell', { ...here(x, 1.6, z + 1.6), k: 1, delay: 0.1 + 0.55 * k, patience: 2 });
+        }
         for (const [k, last] of before ? hoots(before[0], n) : []) {
           const [x, z] = track(k);
           this.desk.shot('horn.train', { ...here(x, 3.2, z), last, gain: 0.55, k: 0, patience: 2 });

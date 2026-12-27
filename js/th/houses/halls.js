@@ -12,14 +12,15 @@ export function block(m, b, env, detail) {
   const fine = detail > 1,
     { s, st } = b,
     school = st === S2.SCHOOL,
-    flats = st === S2.FLATS,
+    hotel = st === S2.HOTEL,
+    flats = st === S2.FLATS || hotel,
     hs = h11(s * 57),
-    paint = school ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3) : flats ? mix(housePaint(hs), [0.74, 0.73, 0.69], 0.5) : mix([0.78, 0.77, 0.74], housePaint(hs), 0.5), // prettier-ignore
+    paint = school ? mix([0.8, 0.77, 0.68], housePaint(hs), 0.3) : flats ? mix(housePaint(hs), hotel ? [0.86, 0.83, 0.74] : [0.74, 0.73, 0.69], hotel ? 0.2 : 0.5) : mix([0.78, 0.77, 0.74], housePaint(hs), 0.5), // prettier-ignore
     trim = school ? (hs < 0.4 ? [0.12, 0.26, 0.46] : hs < 0.7 ? [0.44, 0.2, 0.1] : [0.12, 0.36, 0.22]) : [0.46, 0.47, 0.47],
     H = b.f.wt,
     floors = Math.max(1, Math.floor(H / (flats ? 2.95 : 3.5) + 0.4)),
     fh = H / floors,
-    render = (m) => plaster(m, b, paint, 0.75);
+    render = (m) => plaster(m, b, paint, hotel ? 0.12 : 0.75);
   for (const w of b.walls) {
     const n = Math.max(1, Math.floor(w.l / (school ? 4 : 3.6) + 0.5)),
       bw = w.l / n,
@@ -79,14 +80,16 @@ export function block(m, b, env, detail) {
               r: rnd(key, 7),
               fine: near && j < 3,
             });
-          if (i % 2 === 0) T.tube(m, x + bw / 2, y + top, -dp / 2, 0.6);
+          if (hotel) i % 2 || T.bulb(m, x + bw / 2, y + top - 0.12, -dp / 2, 150);
+          else if (i % 2 === 0) T.tube(m, x + bw / 2, y + top, -dp / 2, 0.6);
           if (!near || j > 2) return;
           const r = (q) => rnd(key, q + 30);
           if (school) {
             if (i % 2) m.put(x + bw / 2 + 0.4, yf, -dp + 0.35, 0, (m) => T.bench(m, 1.6));
             if (r(1) < 0.4) m.put(x + 1.35, y, -dp + 0.02, 0, (m) => m.ink(0xffffff, M.poster, 56, 0).wall(-0.45, 0.45, 1.2, 1.8, 0.01, true)); // prettier-ignore
           } else {
-            if (r(2) < 0.5) T.washing(m, x + 1.4, x + bw - 0.4, y + 1.95, -dp + 0.6, (q) => r(q + 9));
+            if (hotel) r(2) < 0.6 && m.put(x + bw - 1, yf, -dp + 0.45, 0.4, (m) => T.chair(m, 0xe6e2d6));
+            else if (r(2) < 0.5) T.washing(m, x + 1.4, x + bw - 0.4, y + 1.95, -dp + 0.6, (q) => r(q + 9));
             if (r(3) < 0.5) m.put(x + 0.75, yf, -dp + 0.3, 0, (m) => T.shoes(m, r, 3));
             if (r(4) < 0.3) m.put(x + bw - 0.6, yf, -dp + 0.35, 0, (m) => T.plant(m, r, 0.7));
           }
@@ -124,7 +127,7 @@ export function block(m, b, env, detail) {
             concrete(m, [0.6, 0.6, 0.57]).box(h[0] - 0.5, h[1] + 0.5, 2.75, 2.95, 0, 1.9, 'b');
             for (const x of [h[0] - 0.3, h[1] + 0.3])
               m.block(x, 0, 1.65, 0.22, 2.75, 0.22, 'du').solid(x - 0.11, x + 0.11, 1.54, 1.76, 0, 2.75);
-            m.put(h[0] - 0.7, 0, 0, 0, (m) => m.ink(0xffffff, M.poster, 48 + Math.floor(h11(s * 8.1) * 3), 0).wall(-0.45, 0.35, 1.35, 1.75, 0.02, true)); // prettier-ignore
+            m.put(h[0] - 0.7, 0, 0, 0, (m) => m.ink(0xffffff, M.poster, 51, 0).wall(-0.45, 0.35, 1.35, 1.75, 0.02, true)); // prettier-ignore
           }
         }
         if (band)
@@ -149,6 +152,66 @@ export function block(m, b, env, detail) {
   }
   top(m, b, fine, render);
   if (school && fine && b.main.kerb > 9) flagpole(m, b);
+  if (hotel) guests(m, b, fine);
+}
+// what makes a guest house of a block of rooms: the reception under a little roof with the name over it, pots, motorbikes for hire, a pool behind
+function guests(m, b, fine) {
+  const { s, main: w } = b,
+    r = (n) => rnd(Math.floor(s * 1e6), n + 700),
+    wood = [0.3, 0.17, 0.09],
+    X = Math.min(2.1, w.l / 2 - 0.3),
+    // a cell of the sheet holds several names one above the other: number i of n
+    plate = (cell, i, n, x0, x1, y0, y1, z, lit) =>
+      m.ink(0xffffff, M.poster, cell, lit).quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0.01, 1 - (i + 0.98) / n, 0.99, 1 - (i + 0.02) / n]);
+  facing(m.push(), b, w);
+  iron(m, [[0.42, 0.16, 0.1], [0.14, 0.29, 0.2], [0.3, 0.2, 0.14]][Math.floor(r(1) * 2.99)], s, 30).quad([-X, 2.5, 1.5], [X, 2.5, 1.5], [X, 3, 0], [-X, 3, 0], null, true); // prettier-ignore
+  m.ink(wood, M.plain, 9, 40);
+  for (const x of [-X + 0.12, X - 0.12]) m.block(x, 0, 1.36, 0.13, 2.52, 0.13, 'du').solid(x - 0.07, x + 0.07, 1.29, 1.43, 0, 2.5);
+  const y = 2.62,
+    h = 0.5 * X;
+  m.box(-X, X, y - 0.05, y + h + 0.05, 1.4, 1.48, '');
+  plate(50, Math.floor(r(2) * 3.99), 4, -X + 0.05, X - 0.05, y, y + h, 1.53, 70);
+  if (fine) {
+    m.ink(wood, M.wood, 9, 14, 60).block(-X + 1.05, 0, 0.62, 1.5, 1.02, 0.45, 'd');
+    m.ink([0.72, 0.68, 0.6], M.plain, 9, 120).block(-X + 1.05, 1.02, 0.62, 1.62, 0.05, 0.55, '');
+    m.solid(-X + 0.3, -X + 1.8, 0.4, 0.85, 0, 1.05);
+    m.keeper(-X + 1.05, 0.1);
+    // paper globes under the little roof
+    for (const x of [-X + 0.55, X - 0.7]) m.ink(0xffd9a0, M.lamp, 170).lathe([[0.001, 2.05], [0.11, 2.1], [0.16, 2.21], [0.11, 2.32], [0.001, 2.37]], 8, x, 0, 1); // prettier-ignore
+    for (let i = 0, n = Math.min(8, Math.floor(w.l / 2.6)); i < n; i++) {
+      const x = -w.l / 2 + 0.7 + i * 2.6;
+      if (Math.abs(x) > X + 0.4 && r(i + 10) < 0.7) m.put(x, 0, 0.45, 0, (m) => T.plant(m, (k) => r(k + i * 11 + 30), 1.15));
+    }
+    if (w.l > 14 && w.free > 3 && r(3) < 0.6) {
+      const x = w.l / 2 - 0.8;
+      for (let i = 0; i < 3; i++) m.put(x - 0.85 - i * 0.85, 0, 1.6, 0.15, (m) => T.scooter(m, (k) => r(k + i * 17 + 130)));
+      m.ink([0.35, 0.35, 0.34], M.steel).block(x, 0, 2, 0.05, 1.5, 0.05, 'd');
+      m.ink(wood, M.plain, 9, 40).box(x - 0.42, x + 0.42, 1.1, 1.56, 1.98, 2.02, '');
+      plate(52, 0, 2, x - 0.4, x + 0.4, 1.12, 1.54, 2.06, 0);
+    }
+  }
+  m.pop();
+  const back = b.tris ? null : b.walls[w.face ^ 1];
+  if (!back || back.free < 7.5 || back.l < 17 || b.drop > 0.8 || r(4) > 0.75) return;
+  // the pool: a terrace of pale tiles, a rim, water, and loungers along it
+  facing(m.push(), b, back);
+  const y1 = 0.12;
+  m.ink([0.6, 0.55, 0.46], M.tile, s * 255, 40, 25, 50).box(-4.8, 4.8, -b.drop - 0.4, y1, 0.9, 7.1, 'd').solid(-4.8, 4.8, 0.9, 7.1, -b.drop - 0.4, y1, 2);
+  m.ink([0.7, 0.7, 0.66], M.plain, 9, 60);
+  for (const [x0, x1, z0, z1] of [[-3.5, 3.5, 3.2, 3.5], [-3.5, 3.5, 6.4, 6.7], [-3.5, -3.2, 3.5, 6.4], [3.2, 3.5, 3.5, 6.4]]) m.box(x0, x1, y1, y1 + 0.08, z0, z1, 'd'); // prettier-ignore
+  m.ink([0.03, 0.3, 0.36], M.water).top(-3.2, 3.2, 3.5, 6.4, y1 + 0.04);
+  if (fine)
+    for (let i = 0; i < 4; i++)
+      m.put(-3 + i * 2, y1, 2, 0, (m) => {
+        m.ink([0.8, 0.78, 0.72], M.cloth, 9, 0).box(-0.3, 0.3, 0.26, 0.34, -0.3, 0.95, '');
+        m.quad([-0.3, 0.34, -0.3], [0.3, 0.34, -0.3], [0.3, 0.8, -0.85], [-0.3, 0.8, -0.85], null, true);
+        m.ink(wood, M.plain, 9, 40);
+        for (const x of [-0.26, 0.26]) for (const z of [-0.25, 0.88]) m.block(x, 0, z, 0.05, 0.26, 0.05, 'du');
+        if (i % 2) return;
+        m.ink([0.45, 0.42, 0.36], M.steel).rod([1, 0, 0], [1, 2.3, 0], 0.03, 5);
+        m.ink([[0.12, 0.3, 0.42], [0.55, 0.2, 0.1], [0.6, 0.56, 0.45]][Math.floor(r(5) * 2.99)], M.cloth, 9, 0).lathe([[1.25, 2], [0.001, 2.45]], 8, 1, 0, 0); // prettier-ignore
+      });
+  m.pop();
 }
 function top(m, b, fine, ink) {
   if (b.tris) return traced(m, b);
