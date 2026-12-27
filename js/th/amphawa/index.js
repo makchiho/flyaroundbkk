@@ -289,7 +289,7 @@ function life(P) {
   // trees that lean over the water below the last houses: there the fireflies are
   const r = dice(5);
   for (const side of [-1, 1])
-    for (let z = B + 5; z < END + 26; z += 6.6 + 2 * r()) P.tree(['rain2', 'mango', 'tamarind'][floor(r() * 3)], edge(side, z) + side * (2.3 + 1.2 * r()), z, 7.5 + 3.5 * r(), { wide: 5 }); // prettier-ignore
+    for (let z = B + 5; z < END + 26; z += 6.6 + 2 * r()) P.tree(['rain2', 'mango', 'tamarind'][floor(r() * 3)], edge(side, z) + side * (2.3 + 1.2 * r()), z, 7.5 + 3.5 * r(), { wide: 5, lamp: 0 }); // prettier-ignore
   for (const [x, z] of [[-19, 1.5], [18, 60], [20, -46], [-18, -43]]) P.tree('mango', x, z, 8);
   const way = (side, a, b) => [[edge(side, a) + side * 1.75, QUAY + 0.03, a], [edge(side, (a + b) / 2) + side * 1.75, QUAY + 0.03, (a + b) / 2], [edge(side, b) + side * 1.75, QUAY + 0.03, b]]; // prettier-ignore
   // first the few who are there at any hour, then those who come for the market

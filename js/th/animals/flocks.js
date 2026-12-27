@@ -99,7 +99,7 @@ export function fly(h, c, put, glow) {
     // each tree of fireflies keeps its own time, and all in it flash together. index.js has looked for the trees: [x, z from the middle; y of its foot in the scene; how tall] as [x, y, z, tall]
     const L = h.trees;
     if (!L?.length) return;
-    for (let m = 0; m < min(h.n, L.length * 36); m++) {
+    for (let m = 0; m < min(h.n, L.length * (h.site?.thick ?? 36)); m++) {
       const s = seed + m * 31,
         tree = m % L.length,
         at = L[tree],
