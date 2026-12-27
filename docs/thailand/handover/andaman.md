@@ -87,6 +87,16 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 - On foot over water `firm()` in js/play/walk.js looks up to 3 m above the sea: else one began under the planks of Ko Panyee, swimming.
 
+## Life (js/th/andaman-life.js, js/th/andaman-acts.js)
+- `taxi()`: a long-tail that comes in, sets five people down in the shallows, takes four aboard and leaves; about every 7 minutes each, two at Railay West, one at Phra Nang. All of it is
+  a function of the shared clock, so all players see the same. `climbers()`, `paddlers()`, `raft()` (football of Ko Panyi), `guests()` (people of js/th/folk by hour and distance),
+  `bathers()` (crowds on sand that is not level). `bulbs()` in js/th/andaman.js: strings of lights over a lane.
+- The gestures climb, hang and belay and the scene `raft` are added to the tables of js/th/folk from outside; nothing in js/th/folk is changed. Climbers are there from 42 m on.
+- To see a boat land at once: set `clock.time` of js/play/online/clock.js in the page to the moment you want.
+- After changing pads in a place.js run `node tools/places.mjs`, or the game keeps the old land.
+- Weak: the wake of a taxi cannot be made out from the beach; passengers have no luggage; large flat facets remain on some slabs (Thaiwand overhang); the wet sand under the feet is still
+  plain; the light of the shops at Ko Panyi's back lanes is very low at midnight.
+
 ## Beaches of the whole country (js/th/beach)
 - `lay.js`: squares of 96 m; finds the edge of the sea, the way to the land and the width of the sand, then puts there what fits the coast (`andaman()`: west or Gulf) and how much
   of a town lies behind (`busy`): loungers, bar, kayaks, swing palm, net, flag, boats; on a lonely beach driftwood and the line of the tide only. Same dice for everybody, no three.js.

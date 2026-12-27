@@ -119,7 +119,11 @@ play.mode_('foot', {
     wanted = aloft = false;
     if (how.from === 'drive' || (how.y !== undefined && solid.ready(x, z)))
       arrive({ x, z, how: { ...how, y: how.y ?? play.me.y } });
-    else {
+    else if (how.firm && solid.ready(x, z, 30)) {
+      // the first step from the air: the street carries already, what is built by hand beside it may come later
+      early = !mods?.places?.stands?.(x, z);
+      arrive({ x, z, how });
+    } else {
       waiting = { x, z, how, since: 0 };
       play.me.x = x;
       play.me.y = solid.bare(x, z);
@@ -288,8 +292,9 @@ function pose(dt) {
   const b = body;
   if (hero) {
     hero.show?.();
+    if (b.mode === 'foot' && b.speed < 0.1 && !b.act && !play.input.still) b.yaw += hero.faces(dt);
     hero.place(b.x, b.y, b.z, b.yaw);
-    hero.head?.(!camera.view.eyes);
+    hero.head?.(!camera.view.eyes || !!play.lens);
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
@@ -300,6 +305,7 @@ function pose(dt) {
     }
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
+    if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -444,7 +450,8 @@ export function update(dt) {
     }
     offers(dt);
     keep(dt);
-  } else pose(0);
+    // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
+  } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;

@@ -52,27 +52,31 @@ export function knot(line, i, H) {
 }
 const smooth = (t) => t * t * (3 - 2 * t);
 // crossings of roads in the city that has always been flat, where the streets do not climb
-function dips(line) {
-  const D = [];
-  for (const [s, , w, rank] of line.cross || []) {
-    if (rank < 1) continue;
-    line.course.at(s, P);
-    if (old(P[0], P[1])) D.push(s - w / 2 - 3, s + w / 2 + 3);
-  }
-  return D;
-}
-const SLOPE = 45;
+// Only those near s are looked up, each once: a long line has hundreds
+const SLOPE = 45,
+  WIDE = 60; // more than half of the widest road
 function dip(line, s) {
-  const D = (line.dips ??= dips(line));
-  if (!D.length || s < D[0] - SLOPE || s > D[D.length - 1] + SLOPE) return 0;
+  const L = line.cross;
+  if (!L?.length || s < L[0][0] - SLOPE - WIDE || s > L[L.length - 1][0] + SLOPE + WIDE) return 0;
+  const flat = (line.flat ??= new Int8Array(L.length)); // 0 not asked yet, 1 yes, -1 no
   let a = 0,
-    b = D.length / 2 - 1;
+    b = L.length;
   while (a < b) {
-    const m = (a + b + 1) >> 1;
-    D[2 * m] <= s ? (a = m) : (b = m - 1);
+    const m = (a + b) >> 1;
+    L[m][0] < s - SLOPE - WIDE ? (a = m + 1) : (b = m);
   }
   let d = 1e9;
-  for (const k of [a, a + 1]) if (2 * k < D.length) d = Math.min(d, Math.max(D[2 * k] - s, s - D[2 * k + 1], 0));
+  for (; a < L.length && L[a][0] <= s + SLOPE + WIDE; a++) {
+    const [at, , w, rank] = L[a];
+    if (rank < 1) continue;
+    const far = Math.max(Math.abs(s - at) - w / 2 - 3, 0);
+    if (far >= Math.min(d, SLOPE)) continue;
+    if (!flat[a]) {
+      line.course.at(at, P);
+      flat[a] = old(P[0], P[1]) ? 1 : -1;
+    }
+    if (flat[a] > 0) d = far;
+  }
   return d < SLOPE ? smooth(1 - d / SLOPE) : 0;
 }
 export function usual(line, s, h) {
