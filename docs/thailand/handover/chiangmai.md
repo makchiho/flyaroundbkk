@@ -87,7 +87,12 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
   others who kept theirs), `mod/people.js` (`dry` for `seat`), `traffic/wardrobe.js` (`under()`).
 
 - Seen in the game: 19.4 h from the mats and close to the stage (all six dances), rain and phone settings at 19.8 h, garden and rehearsal at 11 h.
-- Weak: the light does not go down for the candle dance; one walks through guests and trays; the players sit but, far off, do not play; the long drums
+- `P.dim(k)` (kit/place.js, `uDim` in kit/shade.js): all lamps of a place give only that much light. The candle dance uses it (`dusk()` in dance.js); the
+  candles themselves are lamps of `folk/lamps.js` (now six at once, a candle is weaker and lights boards instead of tarmac). Seen at 19.2 h.
+- Guests on a mat who are only simple figures kneel upright (before: leaning back, legs forward) and hold no phone.
+- Music: js/sound/hall.js (owner `sound`) finds the band by the row `P.sound('northern band', ...)` of this place and plays a piece for each dance after
+  `on(time)`. Do not rename kind or place; whoever changes the length of a step in dance.js changes js/sound/bank/pace.js too.
+- Weak: one walks through guests and trays; the long drums
   are small ones; nobody has listened to the band; never seen: arriving by car, a real phone.
 
 - Bo Sang: the drying umbrellas slide from under the feet (only for the one who walks there; other people walk through) and roll back; the seven great

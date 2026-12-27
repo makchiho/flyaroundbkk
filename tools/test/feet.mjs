@@ -2,7 +2,7 @@
 // picture, led through some twenty streets: the crowd round the eye, and whoever minds a stand of js/th/roadside. SHOW=1 names everybody found.
 import './dummy/files.mjs';
 import { open } from './dummy/page.mjs';
-const STREETS = '100.577,13.725 100.5809,13.7305 100.5695,13.7370 100.5443,13.7795 100.5098,13.7405 100.4977,13.7588 100.5340,13.7290 100.5535,13.7995 100.5605,13.7385 100.5850,13.7200 98.9893,18.7900 98.9853,18.7883 98.9680,18.7990 99.0000,18.7850 98.3880,7.8850 98.2960,7.8960 98.8200,8.0350 100.0600,9.5350 102.8350,16.4320 100.8790,12.9280 99.9580,12.5700'; // prettier-ignore
+const STREETS = '100.5098,13.7405 100.577,13.725 100.5809,13.7305 100.5695,13.7370 100.5443,13.7795 100.4977,13.7588 100.5340,13.7290 100.5535,13.7995 100.5605,13.7385 100.5850,13.7200 98.9893,18.7900 98.9853,18.7883 98.9680,18.7990 99.0000,18.7850 98.3880,7.8850 98.2960,7.8960 98.8200,8.0350 100.0600,9.5350 102.8350,16.4320 100.8790,12.9280 99.9580,12.5700'; // prettier-ignore
 const to = process.argv.slice(2).filter((q) => /^\d/.test(q)),
   B = await open('?still&live&n=1&lite&at=100.5770,13.7250,60,0,25,0&h=11'),
   { E, C, mods } = B,
@@ -28,7 +28,7 @@ for (const p of to.length ? to : STREETS.split(' ')) {
   for (let i = 0, v = 0; i < 900 && (v < 1 || i < 60); i++) (window.tick(1 / 30), (v = E.stands(C.t)), await wait(5));
   // solid things are only laid out round a player: ask for them, and leave time for the rounds of the crowd to be laid clear of them
   let x, z;
-  for (let i = 0, k = 0; i < 1500 && k < 120; i++) {
+  for (let i = 0, k = 0; i < 1500 && k < (p.startsWith('100.5098') ? 500 : 120); i++) {
     ((x = e - O.x), (z = -n - O.z));
     solid.load(x, z, NEAR);
     window.tick(1 / 30);
