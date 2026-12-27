@@ -1,11 +1,13 @@
 // The evening market in Soi Romanee: stands along the walls from half past four until ten, sellers behind them, people who stroll and look.
-// In life the market stands in Thalang Road on Sundays; here it stands in the lane next to it, where no cars drive, and every evening.
+// On Sundays, while Thalang Road is closed to cars, the sellers have moved out there (js/th/thalang-market) and the lane is left to those who walk.
+import * as closed from '../../traffic/closed.js';
 const { sin, cos, PI, floor } = Math;
 const any = (n, k) => { const x = sin(n * 71.3 + k * 39.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
 export const HOURS = [16.5, 22];
 // the walls of the lane, x for a given z
 const WEST = [[-106, -4.2], [-94, -4.2], [-73, -4.9], [-52, -5.9], [-34.5, -6.6], [-18, -7.4], [-14, -7.2]], EAST = [[-106, 4.2], [-91, 3.7], [-77, 3.4], [-62, 3.5], [-59, 1.6], [-29, -0.6], [-26, -0.9]]; // prettier-ignore
 const wall = (L, z) => { let i = 1; while (i < L.length - 1 && L[i][0] < z) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]); }; // prettier-ignore
+export const west = (z) => wall(WEST, z), east = (z) => wall(EAST, z); // prettier-ignore
 const KINDS = ['grill', 'sweets', 'shirts', 'fruit', 'lamps', 'beads', 'ice', 'toys'];
 const CLOTH = [0xb8322a, 0x2a6a8a, 0xe0a030, 0x3a8a5a, 0x8a3a7a, 0xe8dcc0, 0xd86a3a, 0x3a4a8a];
 /** [z, side] of every stand; the lane is broad enough for two rows only north of the bend */
@@ -82,9 +84,13 @@ function stand(g, { kind, i }) {
 }
 export function market(P) {
   const S = stands(P.ground);
+  const mine = [...HOURS]; // of the sellers: the kit looks at it in every picture
   let hour = 0;
-  P.tick((dt, eye, time, h) => (hour = h));
-  const open = () => hour >= HOURS[0] && hour < HOURS[1];
+  P.tick((dt, eye, time, h) => {
+    hour = h;
+    mine[1] = closed.open('thalang') ? HOURS[1] : HOURS[0]; // from half past four to half past four: nobody
+  });
+  const open = () => hour >= mine[0] && hour < mine[1];
   // the stands lie under the ground until the evening comes
   [S.filter((s) => s.z > -60), S.filter((s) => s.z <= -60)].forEach((some, k) => {
     const z = k ? -80 : -38, y = P.ground(-2, z); // prettier-ignore
@@ -95,7 +101,7 @@ export function market(P) {
   // a seller behind every stand, to and fro behind the table
   for (const s of S) {
     const x = s.x - s.side * 0.8, p = (e) => [x, P.ground(x, s.z + e) + 0.06, s.z + e]; // prettier-ignore
-    P.file(p(-0.6), p(0.6), 1, { hours: HOURS, pace: 0.07 + 0.05 * any(s.i, 4), at: any(s.i, 5) });
+    P.file(p(-0.6), p(0.6), 1, { hours: mine, pace: 0.07 + 0.05 * any(s.i, 4), at: any(s.i, 5) });
   }
   // light on the wares, soft enough not to be missed when the stands are gone
   for (const s of S) if (s.i % 2 === 0) P.lamp(s.x, s.y + 1.85, s.z, 0.3, 0xffd8a0, { spark: false, r: 5 });

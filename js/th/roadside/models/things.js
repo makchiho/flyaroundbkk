@@ -1,5 +1,5 @@
 // Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
-import { M, TINT, rnd, pick, print, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
+import { M, TINT, rnd, pick, print, sign, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
 const CONC = 0xb3aea2,
   LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
 // body of a car from its side outline: stations along x with [bottom, top, half width]
@@ -142,7 +142,7 @@ export const THINGS = {
     f.ink(0x17191b, M.rubber).rod([0.38, 1.03, 0.12], [0.3, 1.05, 0.34], 0.017, undefined, 6).rod([0.38, 1.03, -0.12], [0.3, 1.05, -0.34], 0.017, undefined, 6);
     for (const s of [-1, 1]) f.ink(0x55595b, M.steel).rod([0.38, 1.05, s * 0.2], [0.42, 1.24, s * 0.27], 0.005, undefined, 4).ink(0x17191b, M.glass).ball(0.42, 1.28, s * 0.28, 0.012, 0.045, 0.062, 7);
     f.ink(0xb9bfc1, M.chrome).rod([-0.2, 0.26, -0.13], [-0.78, 0.36, -0.15], 0.032, 0.042, 9, true).rod([0.0, 0.26, 0.1], [0.08, -0.02, 0.24], 0.01, undefined, 5);
-    print(f, -0.92, 0.55, 0, 0.19, 0.13, 1, 'tag', 12);
+    sign(f, -0.92, 0.55, 0, 0.19, 0.13, 1, 'number');
     f.pop();
   }, // prettier-ignore
   // the same with a rider's box behind and a helmet on its mirror; with a wire basket full of vegetables

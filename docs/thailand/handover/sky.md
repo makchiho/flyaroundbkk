@@ -22,6 +22,17 @@ passes over within five into the shared weather. It begins at 16:30 and the cloc
 own weather and clock win, a room with friends ends it at once, "As it is" too. Kept on the device: `flyaround.first`, when it began. Pictures
 made with `?still` are not touched. The clearing itself is `clearUp()` in `js/sky/climate.js`. Test: `tools/test/welcome.mjs`.
 
+**Street lamps on everything** (`lit()` in `js/shade/common.js`): out in the country the light of a street's lamps, drawn into the blue
+of the wide sheet of `js/shade/cut.js`, falls on all that is lit by `lit()`: walls, roofs, trees, people, goods, ground, grass. It fades with
+height, is strongest on what faces the street, and obeys `gGlow` (whoever knows its own lamps says so). The road draws its own (`gStreet = 0`).
+Bangkok's old ground has none in that sheet and stays as it was. The floor of the night away from towns is `dark` in `js/sky/index.js`.
+
+**Mist in the mountains and on ponds** (`js/sky/mist.js`): the sea of mist is measured from the valley at the feet of the eye (`valley()`),
+not from the lowest land for 13 km around, so it fills at Mae Salong and Pha Sorn Kaew too, some 80 m below a low ridge. Low mist on still
+water (`sheet()` in the shader, `sound()` for the map of water, `lowMist()` in `climate.js` for when): November to February, north of about
+14.5 degrees, densest 5:45 to 6:45, gone by eight; cloud, rain and storms take it away. A place's own ponds count by themselves through
+`P.basin()`; `P.still(x0, z0, x1, z1, y, plan)` takes an outline. It lies in the weather "clear" too, for the date the city shows is in February.
+
 ## How to look at it
 - `tools/dev/sky/sim.sh NAME "[{ lon, lat, up, yaw, pit, hour, day: [y, m, d] }, ...]"`: the quickest by far. The page's own sky over the real land with a software rasteriser, 5 to 40 s a view, no browser. The head of the file says everything. It also names every uniform that is not a number.
 - `tools/dev/sky/look.sh`: the browser, for `js/sky/test.html` (stand-in trees made of paper squares: they are not the trees of the game), `js/sky/country.html` (real land, 100 s a view) and the whole city (`CITY="--rain --lite"`).
@@ -61,6 +72,17 @@ The city was measured before the last changes to mist and lens, which touch neit
 9. Far storm towers at dusk (18.6) are dark shapes whose feet dissolve in the haze and can look torn off.
 
 ## Decisions and dead ends
+
+- The grey rectangles low in the evening sky were the far towers (proved by leaving them out): `tower()` was a cylinder with a flat lid and
+  a cut-off foot. Now every height leans its own way, the top is a dome, the foot dissolves, the anvil frays. It stands twice in
+  `js/shade/sky.js`, for Windows and for the rest: change both.
+
+- Small clouds were rings when seen from below: the billows are thin where a small cloud ought to be thickest. `cuLow()` in
+  `js/shade/sky.js` now gives every cloud a closed floor. Tried before and worse: more cloud everywhere (cones and slabs), a blurred cloud
+  map (small clouds vanish), the blurred map as a filling (clouds grow together into bands).
+- Rain on mountain roads turned trunks pale and left crowns black: the spray in VEIL_FS was a level layer at the height of the eye's own
+  ground. `uFlat` (`level()` in `js/shade/rain.js`) says how level the land is within 60 m; on a slope only the ground carries spray.
+- `play.js` of an old workshop puts one in the wrong place far from Bangkok: run `tools/dev/setup.sh` again now and then.
 
 - Pale, sharp shards on wet streets beside plants and people were not wrong mirror rays: `lawn()` in `js/shade/rain.js` asks the neighbourhood
   for grass, and a pot plant or a shirt answered, so its outline stayed dry. Near the eye only what lies within 9 cm of the ground may answer

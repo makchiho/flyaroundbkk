@@ -122,9 +122,11 @@ const outfit = (r, kind, o = null) => {
   return (k[i] ??= role ? dressFor(q, role, kind) : dress(q, kind));
 };
 // an empty list of rows for the people round a place, in the numbers of a key
+export const lay = new Set(); // keys of crowds without monks: a market beside a temple
 const rowsFor = (key, x, y) => {
-  const [fx, fz] = frameFor(key);
-  return Object.assign([], { who: locals(x + fx, y - fz)?.role });
+  const [fx, fz] = frameFor(key),
+    role = locals(x + fx, y - fz)?.role;
+  return Object.assign([], { who: role && lay.has(key) ? (r) => ((r = role(r)) === 'monk' ? 'walker' : r) : role });
 };
 // room: how far to the side of their line there is ground
 const walker = (o, r, x0, y0, h0, x1, y1, h1, room = 0.6) => {
@@ -294,7 +296,21 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
     let seed = r();
     while (rank(seed) > 0.04) seed = r(); // they are out at any hour
     o.roles[i] = who;
-    o.push(a[0], a[2], -a[1], (((at - i * gap) / T) % 1) + 1, b[0], b[2], -b[1], pace, seed, 0, 0, 0, ...dressFor(r, who, 'walk'));
+    o.push(
+      a[0],
+      a[2],
+      -a[1],
+      (((at - i * gap) / T) % 1) + 1,
+      b[0],
+      b[2],
+      -b[1],
+      pace,
+      seed,
+      0,
+      0,
+      0,
+      ...dressFor(r, who, 'walk'),
+    );
   }
   put(key, o);
 }
@@ -304,6 +320,41 @@ export function seat(key, rows) {
     o = rowsFor(key, ...rows[0]);
   for (const [x, y, h, facing] of rows) stander(o, r, x, y, h, facing, 'stand', true);
   put(key, o);
+}
+/** The people of one key walk off, each from where they are now, as others do: under the key `as`, in their own clothes.
+ *  to(x, z): where to in the scene and how fast, [x, y, z, m/s]. At the end of the way they would turn round: remove(as) before that */
+export function leave(key, as, to) {
+  const a = rowsOf(key),
+    o = [],
+    [fx, fz] = frameFor(as);
+  if (!a) return;
+  for (let i = 0; i < a.length; i += W) {
+    const [x, y, z] = where(a, i, sim.clock - epoch),
+      [X, Y, Z, v] = to(x, z),
+      L = Math.max(Math.hypot(X - x, Z - z), 0.01),
+      sx = (TURN * (Z - z)) / L - fx + O.x, // whoever walks keeps to the side of their line
+      sz = (-TURN * (X - x)) / L - fz + O.z,
+      T = 2 * L + 2 * PI * TURN;
+    o.push(
+      x + sx,
+      y,
+      z + sz,
+      1 - (((sim.clock * v) / T) % 1),
+      X + sx,
+      Y,
+      Z + sz,
+      v,
+      a[i + 8],
+      a[i + 9],
+      0,
+      0,
+      ...a.subarray(i + 12, i + W),
+    );
+  }
+  if (a.roles) o.roles = [...a.roles];
+  remove(key);
+  remove(as);
+  put(as, o);
 }
 export const remove = (k) => {
   if (store.delete(k)) dirty();

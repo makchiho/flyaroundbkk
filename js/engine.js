@@ -36,6 +36,8 @@ export let GX = CITY.grid.x,
 const v = (x) => ({ value: x });
 export const G = {
   ...cuttings,
+  tStreet: cuttings.tCutB, // the light of street lamps in it, for lit()
+  uStreet: v(cuttings.uCut.value[1]),
   uCam: v(new V3()),
   uSun: v(new V3(0.4, 0.7, 0.3).normalize()),
   uSunCol: v(new V3(5, 4.6, 4)),
@@ -1979,7 +1981,7 @@ function farSheet(L, name, m, ro, x, z) {
 // x, z: where their 0, 0 lies in the country (east, south). wild: they are not Bangkok's, and the ground there need not be level
 export function farRoads(o, x = 0, z = 0, wild = false) {
   const sheets = [],
-    u = { uCell: ZERO, uPh: noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
+    u = { uCell: ZERO, uPh: wild ? v(new V4(RAILS, 0, 0, -1)) : noPh, tPhoto: noTex, ...(wild ? { uPull: v(PULL) } : flatly) },
     fours = { g: new Map(), d: new Map() };
   for (const k in o)
     for (const s in fours) {
@@ -1996,6 +1998,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
   for (const k in o) if (files.get(k)?.cells) far(k, false);
   return sheets;
 }
+const RAILS = 1400; // js/th/transit lays its tracks round the eye a little further than this
 let big = null; // the wide water under all of Bangkok's rivers
 const soils = [];
 // sharper pictures for the same ground
@@ -2181,6 +2184,7 @@ export function frame(dt, focus, dist) {
   const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
+  if (cut) for (const f of hooks.cut) f(e);
   for (const f of hooks.draw) f(dt);
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;

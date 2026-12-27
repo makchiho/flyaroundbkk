@@ -1,4 +1,4 @@
-// Worker: grows one model of every kind of tree. Limbs reach for pads of foliage, twigs carry sprays of leaves (data/trees2.webp), and every spray
+// Worker: grows one model of every kind of tree. Limbs reach for pads of foliage, twigs carry sprays of leaves (js/tree/leaves.webp), and every spray
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
 import { SPECIES } from './species.js';
 import { KINDS } from './tree/kinds.js';

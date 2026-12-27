@@ -102,8 +102,8 @@ float wetGround(vec3 P, vec3 V, float d, out float pud, out vec3 n, out float ro
   vec2 q = mod(P.xz, 1000.);
   float patch_ = textureLod(tNoise, q * .061 + .7, WLOD(px, .061)).b;
   float film = smoothstep(.0, .30, uWet * 1.25 - (1. - uRain) * smoothstep(.35, .62, patch_) * .42);
-  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 2.5, 3.4, .9);
-  film *= mix(.58, 1., open);  // under cover only what tyres and feet carry in
+  float open = openSky(P + vec3(patch_ - .5, 0., .5 - patch_) * 1.6, 1.3, .6);  // an awning over a table is a roof too
+  film *= mix(.2, 1., open);  // under cover only what tyres and feet carry in
   pud = puddle(P.xz, px) * film * open;
   vec4 g = textureLod(tNoise, q * .83, WLOD(px, .83));
   vec2 s = ((g.rg - .5) * .075 + (textureLod(tNoise, q.yx * 3.7, WLOD(px, 3.7)).rg - .5) * .09) * (1. - pud);
@@ -172,6 +172,9 @@ uniform vec4 uVeil;  // seen from behind: the head of the player or the tail of 
 uniform vec4 uTalk;  // in a conversation: the head of whoever is spoken to, and how much it is one; then only what covers a face gives way
 uniform float uWide;  // how wide that is, 1 for somebody on foot; 0: nobody plays
 uniform vec2 uGild;  // towards a low sun, as long as the hour is golden
+uniform sampler2D tStreet;  // the wide sheet of js/shade/cut.js, blue: how much light the lamps of a street throw here
+uniform vec4 uStreet;  // where it lies: west and north edge, 1 / width, 1 if it is there
+float gStreet = 1.;  // 0 on the road, which draws its own lamps
 float gGlow = 1.;  // share of the scattered street light in lit(); less where a surface knows its real lamps
 ${SKYUV}
 float h11(float p) {
@@ -301,8 +304,17 @@ vec3 lit(vec3 alb, vec3 N, vec3 P, float rough, float metal, float f0, float ao)
   vec3 dif = alb * (1. - metal);
   vec3 c = dif * (uSunCol * nl * sh + amb);
   float up = max(P.y - uHere.y, 0.);
+  float patchy = .35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g);
   c += gGlow * uHere.x * dif * uNight * vec3(1., .68, .40) * (.115 * exp(-up / 6.) + .018 * exp(-up / 60.)) *
-       (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, P.xz * .0061, WLOD(dist * .0009, .0061)).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+       patchy * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+  // the lamps of a street out in the country light all that stands beside it, most of all what faces it
+  if (uNight * gStreet * uStreet.w > .02) {
+    vec2 u = (P.xz + N.xz * 4. - uStreet.xy) * uStreet.z, e = abs(u - .5);
+    float far = max(e.x, e.y);
+    if (far < .5)
+      c += gGlow * gStreet * dif * uNight * vec3(1., .72, .45) * textureLod(tStreet, u, 0.).b * (1. - smoothstep(.44, .5, far)) *
+           mix(.55, 1., uHere.x) * .36 * mix(patchy, 1., .5) * exp(-max(up - 2., 0.) / 7.) * (.65 + .35 * N.y);
+  }
   c += dif * localLight(P, N);
   vec3 H = normalize(V + uSun);
   float nv = max(dot(M, V), 1e-3), nh = max(dot(M, H), 0.), a = max(rough * rough, .0025),

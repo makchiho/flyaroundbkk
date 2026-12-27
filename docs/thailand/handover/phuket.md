@@ -30,13 +30,24 @@ call it. `tools/dev/phuket/shore.mjs` measures the shore line from the land. `js
 `phuket-old-town/market.js`: 24 stands and about sixty people in Soi Romanee from 16:30 to 22:00 by the game's clock. In life the market is on Sundays
 and in Thalang Road; here it is every evening and in the lane beside it, as no road can be closed to cars by the hour yet. `vine.js` the bougainvillea.
 
+`phuket-old-town/morning.js`: from 5:36 to 9:18 breakfast stands and four tables in Soi Romanee and before food houses of Thalang Road, monks on their round from 6 to 7:48,
+people with rice for them (`folk.scene('alms')`); folding doors stand shut before the open shops from 22:24 to 7:36, 8:36 or 9:24, and are solid while they do. Cooks and guests
+are `folk.put`, there from 42 m on. People now walk on both pavements of Thalang Road; before, they walked in the middle of the cars.
+
 `rawai/market.js`: the seafood market between the walk and the road (tanks, ice, grills under one roof, FROM to TO metres along the shore), twelve tables by
 the sand. `patong/yard.js`: three food trucks and sixteen tables in the open ground north of Bangla Road; its `table` is Rawai's.
+
+`js/th/chalong-pier/`: the pier in Chalong bay, 737 m along the map's own line, with a hall, a floating walk with speedboats, yachts at anchor. `at(s, e)` in
+its `place.js` gives a point s metres out and e metres to the left (north). A dam (`pads`) carries its foot as high as the street. Its last 15 m fall to 0.7 m, where the gangway of
+a pontoon of `js/th/transit` meets it. **The boat to Coral Island** is a route for `js/th/transit/data/water.json`, ready in
+`tools/dev/phuket/coral-island.json` (the map's ferry line, 9 km, 18 minutes, one boat every 36): to be added by whoever owns that file. Tried with it, uncommitted:
+boarded at Chalong, seen on the way and in the island's bay. `P.rides` cannot carry it: a place is only awake near the eye, so the boat would vanish at
+sea on a phone and would not be offered to somebody on the island. At the dearest spot of the pier 41 thousand triangles.
 
 Cost, from `tools/test/place.mjs` (thousands of triangles: far / level 1 / more round the eye; draws from the count before it): old town
 18 / 197 / 218, 20; big-buddha 18 / 176 / 283, 16; patong 24 / 244 / 157, 28; chalong 21 / 401 / 161, 22;
 promthep 5 / 65 / 31, 11; sarasin 9 / 77 / 101, 12; at the dearest spot (cost.mjs, all levels): kata 51, karon 38, rawai 162. All parts of a place share a few buffers, so the number of parts hardly matters.
-The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 454, Promthep 325, Sarasin 171, Rawai 141,
+The dearest spot of each, from `tools/dev/worst.mjs` (limit 500): Chalong 498, Patong 490, Big Buddha 393, old town 480, Promthep 325, Sarasin 171, Rawai 141,
 Karon 75, Kata 65. What did it: a part for every storey, side and image; what stands on an altar is a part of its own, shown from the door on (`altar, NAME`).
 Lamps: their strength counts little (0.5 + s) and lamps over one another add up in one map, so rooms above rooms need lamps of a dimmer COLOUR.
 
@@ -131,9 +142,41 @@ West of the Big Buddha the court falls steeply under the eaves of the halls, and
 
 ## The next steps
 1. Patong behind the first row: hotels and flats instead of sheds, with `houses`.
-2. Old town: the backs of the houses and the lanes between them; a morning market.
+2. Old town: the backs of the houses and the lanes between them.
 3. Chalong: the inside of the ordination hall.
 4. Promthep: `index.js` names `hours` for each group of the crowd (from 16:30, full 17:45, gone half an hour after sunset) and Patong's yard and Rawai's tables
    for their guests; js/th/kit/place.js does not take them up yet, so all stay all day. A few leaning palms want `lean` in `P.tree`.
 5. Sarasin: the shores at both ends, boats that go somewhere.
 6. Big Buddha: monkeys on the way up, monks at the morning round.
+
+## Arriving by plane, going to Promthep for the sunset
+
+`docs/thailand/shots/phuket-arriving.jpg`, eight pictures from the game (the player was put at each spot; the way between them was not driven): above the clouds, the west coast, the
+reef before the runway, the wheels down, the airport's street, the road over the hill from Karon, the foot of the cape, the path at 18:21. The airport's land side, a lawn and a bus
+shelter in that row, is built since (`phuket-airport`).
+
+## Airports on their land side: `js/th/airport/`
+
+- `terminal.js`: `shape({ x0, x1, back, front, bulge, high, waves, swell, reach })`, then `roof walls columns inside` with it; `panes()` for `P.bump` where glass is left out to be seen
+  through. `waves: 1, swell: 0` gives a plain roof. Samui's open huts need roofs of their own (kit/roof.js); kerb, rank, car park and signs serve as they are.
+- `forecourt.js`: `tar lanes arrow zebra pavement gull bay bed trolley car welcome board`. y 0 is the road, the pavement `KERB` above it.
+- `rank.js`, page only: real taxis and vans at the bays that can be driven away (`leave()` of js/play/vehicles.js), and at each post "Taxi to Patong": one is there at once.
+- `phuket-airport`: `airport: 'hkt'` and `arrive: [x, z, turn]` in place.js say where one should stand after a flight. **js/th/transit/ride.js `arrival()` does not read them yet**: until
+  then one gets off at the small aeroplanes on the apron.
+- Weak: no traffic drives on the forecourt, only standing cars; nobody checks tickets; the hall for flights from abroad is a front without an inside.
+
+## Karon viewpoint (`karon-viewpoint`)
+
+A round pavilion on a drum of concrete, a terrace round it, a fan of the hillside (`VIEW` in place.js) without forest: `ground` kind 2 there, since js/land/forest.js plants by the kind of
+the ground and does not ask `clear`. The nearest beach, Kata Noi, still lies hidden behind the ridge 250 m to the north, as the heights of the land have it.
+
+## Sunday market in Thalang Road (`thalang-market`)
+
+Stands on Sundays from 16 to 22 while `thalang` of js/traffic/closed.js is closed; its metres are those of `phuket-old-town`. Built by `market()` of js/th/walking-street with
+`edge` (tables along both kerbs, looking inwards), `hours`, `keep` (where the scooters of the old town stand) and a rest of kind `'show'`. The lane's own evening stands stay away while
+the road is closed (js/th/phuket-old-town/market.js), so the two are never there together. The lion (`lion.js`) goes by the clock alone from 16:48 to 21:12. To see it on another day
+of the week the date has to be a Sunday. Old town and market
+built together: 499k at the worst spot (x 97, z 32), so nothing more may be added to either without taking something away.
+
+Folding doors of the old town: one mesh for each group while they stand still, two halves for every shop only during the five seconds in which they move (morning.js, `leaves`).
+

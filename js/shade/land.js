@@ -61,11 +61,19 @@ uniform vec4 uRock;  // a finer sheet of ground lies here (js/land/patch.js): it
 ${PARCEL_GLSL}
 uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
+uniform vec4 uStep[28];  // footprints of the player in the sand (js/th/beach/prints.js): x, z from uNear, the way they point, how deep; [0].w: how many
 varying vec3 vP;
 uniform vec3 uNear;
 uniform vec2 uCorner;
 varying vec3 vR;
 varying vec2 vQ;
+// The sea runs up the sand and back (the last line of surge() in js/shade/land-water.js: keep the two alike). up: metres above its level.
+// -> seconds since the water left this spot, 0 while it is under it, 99 where it does not come
+float ebbed(vec2 q, float up) {
+  float f = uTime * .92 + textureLod(tNoise, q / 240., 2.).r * 16., s = clamp(up / .15, -1., 1.);
+  if (up > .15) return 99.;
+  return mod(f - (3.14159265 - asin(s)), 6.2831853) * step(sin(f), s) / .92;
+}
 // where weed grows on the bed of the sea: whole stretches have none
 float meadow(vec2 xz) {
   vec2 p = xz + uO * vec2(1., -1.);
@@ -277,11 +285,41 @@ void main() {
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
-    float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
+    float sheen = 0., film = 0., rise = w.x - w.y;
+    if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
+      // the grains drink the water: a mirror at first, then dark and dull until the next wave
+      float since = ebbed(vQ, rise + (n2.g - .5) * .02);
+      film = exp(-since * .30);
+      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1));
+      a *= mix(1., .62, exp(-since * .22)) * mix(1., .86, smoothstep(.30, .16, rise + (n1.g - .5) * .08));
+      H *= mix(1., .22, smoothstep(.34, .16, rise + (n1.g - .5) * .08));
+      // bubbles stay behind in threads, thickest where the wave turned, and burst one after another
+      vec4 w1 = textureLod(tNoise, vQ / 1.9, max(lp - .93, 0.)), w2 = textureLod(tNoise, vQ.yx / .7 + .4, max(lp + .5, 0.));
+      float web = min(min(abs(w1.r - .5), abs(w1.g - .5)), min(abs(w2.r - .5), abs(w2.b - .5)) + .01), left = exp(-since * .8) * smoothstep(-.05, .13, rise) * step(.02, since);
+      float lace = max(smoothstep(.05 * left + .004, .0, web) * left, smoothstep(.018, .0, abs(rise - .138 + (w1.b - .5) * .03)) * step(.52, w2.g) * exp(-since * .5) * step(since, 50.));
+      a = mix(a, vec3(.80, .82, .80), lace * .8);
+      film *= 1. - lace;
+    }
     rough = mix(mix(rough, .42, shore), .09, sheen);
     f0 = mix(f0, .03, max(shore, sheen));
     H *= 1. - .92 * sheen;
-    wetness = mix(afar, flood, near);
+    // footprints: a heel and a ball pressed in, a low rim round them; in wet sand they fill and shine
+    if (k == 8. && d < 26. && uStep[0].w > 0.) {
+      for (int i = 1; i < 28; i++) {
+        if (uStep[i].w <= 0.) continue;
+        vec2 o = vR.xz - uStep[i].xy;
+        if (dot(o, o) > .05) continue;
+        float cs = cos(uStep[i].z), sn = sin(uStep[i].z);
+        o = vec2(o.x * cs + o.y * sn, o.x * sn - o.y * cs);  // y: the way the foot points
+        float r_ = min(length((o - vec2(0., .055)) / vec2(.052, .075)), length((o + vec2(0., .075)) / vec2(.038, .048)));
+        r_ = min(r_, length((o - vec2(0., -.01)) / vec2(.030, .09)));
+        float tread_ = (1. - smoothstep(.75, 1.05, r_)) * uStep[i].w, rim = smoothstep(.95, 1.15, r_) * (1. - smoothstep(1.2, 1.6, r_)) * uStep[i].w;
+        H += rim * .006 - tread_ * .016;
+        a *= 1. - .34 * tread_;
+        ao *= 1. - .35 * tread_;
+      }
+    }
+    wetness = max(mix(afar, flood, near), film * near * .8);
     a = mix(base, a, near);
     H *= near;
     ao = mix(1., ao, near);
@@ -293,6 +331,9 @@ void main() {
   if (steep > 0.) {
     vec3 q = vec3(vQ.x, vP.y, vQ.y);
     float worn = float(k == 17. || k == 8. || (uRock.w > 0. && (k == 9. || k == 24.))), lime = k == 13. || worn > .5 ? 1. : smoothstep(.70, .52, N.y);
+    // what was dug for a road or a railway shows the country's earth, and by degrees: its slope changes from one triangle to the next
+    float dug = smoothstep(.02, .12, way_.y) * step(.05, abs(way_.x));
+    if (k != 13.) lime *= 1. - dug;
     bool rock = lime > .5;
     vec4 w1 = wall(rock ? CLIFF : LATERITE, q, N, rock ? 1. / 9. : 1. / 4., sx, sy), w2 = wall(rock ? KARST : STONE, q, N, 1. / 34., sx, sy);
     float along = dot(vQ, normalize(vec2(-N.z, N.x) + 1e-4)), lp = log2(max(px, 1e-4) * 512.);
@@ -374,15 +415,13 @@ void main() {
   }
   if (uHills > .5 && d > 120. && uSun.y < .75 && uSunCol.r + uSunCol.b > 1e-4) gVis = mix(1., hillSun(vP), smoothstep(120., 400., d));
   vec3 c = lit(a, N, vP, rough, 0., f0, ao);
-  if (uNight > .02 && d < 2400.) {
-    // the lamps of a street light its verge as well (lampPool() in js/shade/road.js)
-    float spill = lampSpill(vP.xz);
-    c += a * vec3(1., .72, .45) * uNight * spill * mix(.55, 1., uHere.x) * (.55 + .9 * textureLod(tNoise, vQ / 96., 1.).g) * .36 * (1. - smoothstep(1600., 2400., d));
-  }
   // beside the woods as well: what is not shone upon there has green light from the crowns above, not the blue of the open sky alone
   float leafy = wooded(k) ? 1. : 0.;
-  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.))
-    leafy = .25 * (float(wooded(groundKind(vP.xz + vec2(9., 4.)))) + float(wooded(groundKind(vP.xz + vec2(-4., 9.)))) + float(wooded(groundKind(vP.xz - vec2(9., 4.)))) + float(wooded(groundKind(vP.xz - vec2(-4., 9.)))));
+  if (leafy < .5 && d < 260. && (k < 3.5 || k == 6. || k == 7.)) {
+    float dot_ = ign() * 6.2832;  // the cells of the map have corners, the light has none
+    vec2 at_ = vP.xz + vec2(cos(dot_), sin(dot_)) * 9. * sqrt(fract(ign() * 57.31));
+    leafy = .25 * (float(wooded(groundKind(at_ + vec2(9., 4.)))) + float(wooded(groundKind(at_ + vec2(-4., 9.)))) + float(wooded(groundKind(at_ - vec2(9., 4.)))) + float(wooded(groundKind(at_ - vec2(-4., 9.)))));
+  }
   if (leafy > 0. && leafy < .99) c += a * ao * uSkyCol * vec3(.75, .55, .12) * leafy * (1. - smoothstep(150., 260., d));
   if (wooded(k) && d < uWoods) {
     // light that has come down from leaf to leaf, and the few spots where the sun gets through

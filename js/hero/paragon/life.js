@@ -1,39 +1,10 @@
 // What makes the squares and terraces of this block look used: tall palms, people, market stalls, light poles.
 const { cos, sin, PI, max } = Math;
 
-// royal palm, 1 high: pale ringed trunk, green crownshaft, arching fronds with drooping leaflets
-function frond(b, a, lift, drop, reach, n, w) {
-  const c = cos(a),
-    s = sin(a),
-    at = (t) => [reach * t * (1 - 0.1 * t), 0.86 + lift * t - drop * t ** 2.3], // out along the frond, up
-    P = (r, y, q) => b.P(c * r - s * q, y, s * r + c * q);
-  for (let i = 0; i < n; i++) {
-    const t0 = 0.12 + (0.88 * i) / n,
-      t1 = 0.12 + (0.88 * (i + 1)) / n,
-      [r0, y0] = at(t0),
-      [r1, y1] = at(t1),
-      l = w * sin(PI * Math.min(1, 0.16 + t0 * 0.86)) + 0.006;
-    for (const e of [-1, 1]) {
-      // one leaflet group a side: broad at the rib, pointed at its tip, hanging
-      b.tri(P(r0, y0, 0), P(r1, y1, 0), P(r1 + l * 0.5, y1 - l * 0.62, e * l));
-      b.tri(P(r0, y0, 0), P(r1 + l * 0.5, y1 - l * 0.62, e * l), P(r0 + l * 0.62, y0 - l * 0.5, e * l * 0.86));
-    }
-  }
-}
-const royal = (k) =>
-  k.prop('pg-palm', (b) => {
-    b.ink(0x9d978a, k.H.concrete).loft([[0.03, 0], [0.022, 0.05], [0.0185, 0.3], [0.021, 0.5], [0.0155, 0.74]], 9); // prettier-ignore
-    b.ink(0x5f7f3c, k.H.plain).loft([[0.0165, 0.74], [0.014, 0.85], [0.006, 0.89]], 8); // prettier-ignore
-    for (let i = 0; i < 15; i++) {
-      const up = i % 3;
-      b.ink([0x4d7430, 0x5d8436, 0x6c9140][up], k.H.plain);
-      frond(b, i * 2.4 + up * 0.2, [0.1, 0.24, 0.42][up], [0.22, 0.26, 0.26][up], [0.3, 0.28, 0.21][up], 9, 0.062);
-    }
-    b.ink(0x8a8a3a, k.H.plain).rod([0, 0.86, 0], [0.012, 1.04, 0.01], 0.006, 0.002, 4);
-  }, { range: 620, max: 400, shade: 'drum', lift: 0.8, slim: 0.55 }); // prettier-ignore
+// royal palms, as those of the city (js/tree/special.js)
 let turn = 0;
 export function palm(k, x, y, h, tall) {
-  royal(k)(x, y, h, { a: (turn += 2.4) % 6.28, size: [max(tall, 9), tall, max(tall, 9)] });
+  k.grove.push([x, -y, tall, 'royal', (turn += 2.4) % 6.28, 11, 4, h]);
 }
 
 // ---- people: 1.7 m, facing +x, a few dozen triangles; the copy's colour is the shirt ----

@@ -71,7 +71,7 @@ export class Way {
   options() {
     if (this.next) return this.next;
     let o = this.to.out
-      .filter((w) => w.e !== this.e && (!w.e.shut || this.e.shut))
+      .filter((w) => w.e !== this.e && (!(w.e.shut || w.e.still) || this.e.shut))
       .map((w) => ({ w, turn: wrap(w.a0 - this.a1) }));
     const ok = o.filter((q) => Math.abs(q.turn) < 2.5);
     if (ok.length) o = ok;
@@ -331,7 +331,7 @@ export function link() {
     const J = {
       x,
       y,
-      cycle: 50 + r * 24, // shorter than in life: nobody plays to wait
+      cycle: 40 + r * 16, // shorter than in life: nobody plays to wait
       off: r * 977,
       share: side.some((w) => w.c <= main.c) ? 0.5 : 0.62,
       app: [],

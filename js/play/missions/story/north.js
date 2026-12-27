@@ -95,16 +95,17 @@ export default [
         ['yao', 'ใครน่ะ เข้ามาใกล้ ๆ ...ใกล้อีก', 'Who’s there? Come closer. ...Closer.'],
         ['yao', 'แว่นฉันหายบนรถไฟเมื่อหกปีก่อน ฉันก็อยู่ของฉันได้', 'Lost my glasses on the train six years ago. I manage.'],
         ['you', '(ยื่นแว่น)', '(holds out the glasses)', { act: 'give', wait: 1.6, shot: ['insert', 'glasses'] }],
-        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 2.2, shot: ['wide', 'yao'] }],
+        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 3.4, walk: ['monkey', [[-3.2, 1.5], [-0.35, 0.75], [-7, 6]], { v: 4, takes: 'glasses' }], shot: ['wide', 'yao'] }],
         ['yao', 'ขอบใจนะ ...อ้าว ไหนล่ะ', 'Thank you, dear. ...Well? Where are they?'],
       ], { scene: { hour: 9 } }), // prettier-ignore
-      chase('monkey', ['lop-prang', 'lop-rail', 'lop-shop', 'lop-market', 'lop-sanphrakan'], {
+      chase('monkey', ['lop-prang', 'lop-lawn-w', 'lop-lawn-n', 'lop-lawn-e', 'lop-lawn-s'], {
         kind: 'monkey',
         by: 'foot',
-        pace: 3.4,
-        start: 9,
+        pace: 4.3,
+        start: 12,
         near: 4.5,
-        hold: 1.5,
+        hold: 3.5,
+        wait: 0.2,
         lose: 90,
         goal: ['ไล่ให้ทันลิงใส่แว่น', 'Catch the monkey in the spectacles'],
         music: 'monkey',
@@ -116,6 +117,12 @@ export default [
           [['crowd', 'ไปทางโน้น! มันหันมาอ่านป้ายด้วย!', 'That way! It stopped to read the sign!', { at: 0.5 }]],
         ],
       }),
+      scene({ cast: { monkey: null }, shots: { 0: ['close', 'monkey'] } }, [
+        'crowd',
+        '(มันหันมามอง ผ่านแว่น)',
+        '(it looks back at you, through the spectacles)',
+        { wait: 3.4 },
+      ]),
       choose(
         ['tonkhao', 'มันไม่ยอมปล่อย เสนออะไรดี', 'It won’t let go. What do we offer?'],
         ['ผ้าเย็นหนึ่งผืน', 'One cold towel', { set: { swap: 'towel' }, to: 'towel' }],
@@ -152,14 +159,35 @@ export default [
         {
           at: 'lop-prang',
           cast: { yao: [0.4, 1.9, 195, 'sit'] },
-          you: [0, 0, 5],
-          shots: { 0: ['close', 'yao'], 2: ['over', 'yao', 'you'], 4: ['insert', 'monkey'], 6: ['wide', 'yao'] },
+          you: [-0.5, 0, 15],
+          shots: {
+            0: ['close', 'yao'],
+            2: ['over', 'yao', 'you'],
+            4: ['spot', [1.9, -1.5, 0.85], [0.85, 1.9, 0.4], 42],
+            5: ['close', 'you'],
+            6: ['spot', [1.6, -0.7, 0.8], [0.85, 1.9, 0.48], 38],
+          },
         },
         ['yao', '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง', '(puts them on) Well now. So that’s what you look like.', { act: 'wear' }],
         ['yao', 'ดีแล้ว เสียงไม่ตรงเลย', 'Good. The voice didn’t match at all.'],
         ['yao', 'มานี่ จะแนะนำแมวฉันให้รู้จัก เลี้ยงมาหกปี', 'Come and meet my cat. Six years I’ve had her.', { act: 'beckon' }],
         ['yao', 'เหมียว เหมียว', 'Puss, puss.'],
-        ['crowd', '(ลิงเดินมานั่งตัก)', '(a monkey comes and sits in her lap)', { wait: 3 }],
+        [
+          'crowd',
+          '(ลิงเดินมานั่งข้าง ๆ)',
+          '(a monkey comes and sits down beside her)',
+          {
+            wait: 4,
+            walk: [
+              'monkey',
+              [
+                [3.8, 3.6],
+                [1.35, 1.75],
+              ],
+              { v: 1.5, to: 185 },
+            ],
+          },
+        ],
         ['yao', '...', '...', { wait: 2.6 }],
         ['yao', 'ฉันก็ว่าอยู่ ทำไมชอบกล้วย', 'I did wonder about the bananas.'],
       ),
@@ -173,7 +201,7 @@ export default [
     after: ['north/spectacles'],
     at: 'lampang-platform',
     who: 'prasit',
-    minutes: 7,
+    minutes: 6,
     online: { n: [1, 4], how: 'together' },
     items: ['lampang'],
     gives: { baht: 1000, car: 'motorbike', stamp: 'khun-tan' },
@@ -184,10 +212,10 @@ export default [
         ['prasit', 'นับตามระเบียบ ผมยังไม่ได้เกษียณ', 'By the regulations, I have not retired yet.', { act: 'salute' }],
         ['you', '(ล้วงกระเป๋า)', '(feels in a pocket)', { wait: 1.4 }],
         ['prasit', 'อย่าเพิ่งเอาออกมา ขึ้นรถก่อน จะเป่าต้องเป่าให้ถูกที่', 'Not here. Get on. A last whistle has to be blown in the right place.', { act: 'beckon' }],
-      ], { scene: { hour: 21.6, sky: 'rain' } }), // prettier-ignore
+      ], { scene: { hour: 17.4, sky: 'rain' } }), // prettier-ignore
       train('lampang-platform', 'khuntan-platform', {
-        arrive: 23.2,
-        sky: 'storm',
+        arrive: 18.3,
+        sky: 'rain',
         music: 'night-train',
         talk: [
           [
@@ -208,14 +236,22 @@ export default [
       scene(
         {
           at: 'khuntan-platform',
-          cast: { prasit: [0.8, 1.8, 205, 'stand'], ploy: [-1, 1.5, 150, 'eat'] },
-          you: [0, 0, 10],
-          shots: { 0: ['wide', 'prasit'], 2: ['two', 'ploy', 'you'], 4: ['over', 'you', 'prasit'] },
+          cast: { prasit: [0.3, 2.2, 190, 'stand'], ploy: [-1.3, 1.7, 150, 'eat'] },
+          you: [-0.4, 0, 10],
+          // the southbound stands beside them, its nose at the mouth of the tunnel
+          pass: { n: 0, line: 'north', way: -1, sec: 0, on: 11, hold: true },
+          shots: {
+            0: ['spot', [1.4, -5.5, 2.2], [-3.2, 12, 1.7], 46],
+            1: ['close', 'prasit'],
+            2: ['two', 'ploy', 'you'],
+            3: ['spot', [1.6, -2.4, 1.8], [-2.2, 12, 1.9], 34, 0.12],
+            4: ['over', 'you', 'prasit'],
+          },
         },
         [
           'prasit',
-          'รถหยุด สัญญาณปลายอุโมงค์ดับ ไม่รู้ว่าทางโล่งไหม',
-          'Held here. The signal at the far end is out. Is the line clear? Unknown.',
+          'ขบวนล่องติดอยู่นี่ สัญญาณปลายอุโมงค์ดับ ไม่รู้ว่าทางโล่งไหม',
+          'Southbound’s held here. The far signal is out. Is the line clear? Unknown.',
         ],
         ['prasit', 'บนรถสองร้อยคน ครึ่งหนึ่งต้องถึงก่อนเช้า', 'Two hundred aboard. Half of them must be there by morning.'],
         [
@@ -277,10 +313,14 @@ export default [
           you: [0, 0, 180, 'lamp'],
           cast: {},
           shots: {
-            0: ['crane', 'you', 'khuntan-far', 1.6, 9],
-            1: ['cut', 'khuntan-platform', 'prasit'],
-            3: ['close', 'prasit'],
+            0: ['spot', [-3.6, -4.2, 1.9], [-6, 26, 2.2], 36, 0.1],
+            1: ['toward', 'khuntan-far', 4.5, 0.06],
+            2: ['spot', [-5.6, -3, 1.4], [-6, 26, 2], 22, 0.5],
+            3: ['spot', [1.6, -7, 1.9], [-3.4, 9, 2.1], 48, 0],
+            4: ['close', 'you'],
           },
+          // the southbound, out of the tunnel at last
+          pass: { n: 2, line: 'north', way: -1, sec: 5.5 },
         },
         [
           'radio',
@@ -295,7 +335,7 @@ export default [
           '(blows the whistle, and does not stop for a long time)',
           { act: 'whistle', wait: 4, cue: 'whistle' },
         ],
-        ['prasit', 'ยี่สิบสามนาฬิกาสี่สิบเก้า ผมเกษียณแล้ว', 'Twenty-three forty-nine. I have retired.', { mood: 'soft' }],
+        ['prasit', 'สิบแปดนาฬิกาสี่สิบเก้า ผมเกษียณแล้ว', 'Eighteen forty-nine. I have retired.', { mood: 'soft' }],
         [
           'ploy',
           '...เด็กเกิดในอุโมงค์ เขาตั้งชื่อว่า "ขุน" ฉันร้องไห้นิดหน่อย',
@@ -371,24 +411,39 @@ export default [
         goal: ['เดินไปบันไดนาค', 'Walk to the naga stairs'],
         talk: [['dao', '(ใส่รองเท้าข้างเก่าไม่เข้า เลยถือไป)', '(the old shoe doesn’t fit; she carries it)', { wait: 3 }]],
       }),
-      leap('doi-terrace', {
+      leap('doi-view', {
         by: 'foot',
-        hour: 6.1,
+        hour: 6.35,
         title: ['สามร้อยหกขั้น', 'Three hundred and six steps', 'สามสิบปี / thirty years'],
       }),
       scene(
         {
-          at: 'doi-terrace',
-          cast: { dao: [0.4, 2.2, 10, 'stand'] },
-          you: [-1.2, 0.6, 5],
-          shots: { 0: ['wide', 'dao'], 1: ['close', 'dao'], 3: ['two', 'dao', 'you'], 5: ['crane', 'dao', 'cnx-thaphae', 2, 16] },
+          at: 'doi-view',
+          cast: {
+            dao: [0.5, 2.4, -6, 'stand'],
+            mate1: [1.9, 1.5, -20, 'stand'],
+            mate2: [2.8, 2.2, -25, 'stand'],
+            mate3: [-2.3, 1.7, 15, 'stand'],
+          },
+          you: [-0.6, 2.1, 4],
+          // the sun comes up while they talk
+          hour: 6.95,
+          quick: 40,
+          shots: {
+            0: ['spot', [0.6, -3.6, 2.5], [0.5, 9, 0.2], 48],
+            1: ['spot', [1.5, 5.2, 1.6], [0.3, 2.2, 1.4], 34],
+            2: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
+            3: ['two', 'dao', 'you'],
+            4: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
+            5: ['spot', [-0.4, -5.2, 2.9], [0.6, 9, 0.7], 50, -0.12],
+          },
           music: 'dawn',
         },
         ['dao', '...เมืองทั้งเมืองเลย', '...That’s the whole city.', { wait: 3 }],
         ['dao', 'ฉันเล่าให้ลูกฟังว่าเคยขึ้นมาเห็น โกหกมาตลอด', 'I told my children I’d seen this. I’ve been lying for years.'],
-        ['crowd', 'ดาว พวกเรารู้ตั้งแต่ปี 2536 แล้ว', 'Dao, we’ve known since 1993.'],
+        ['mate1', 'ดาว พวกเรารู้ตั้งแต่ปี 2536 แล้ว', 'Dao, we’ve known since 1993.'],
         ['dao', 'แล้วทำไมไม่พูด!', 'Then why didn’t anyone SAY!', { look: 'you' }],
-        ['crowd', 'ก็รอเธอชวนขึ้นมาไง', 'We were waiting for you to ask us up.'],
+        ['mate2', 'ก็รอเธอชวนขึ้นมาไง', 'We were waiting for you to ask us up.'],
         ['dao', '...ข้าวซอยยังร้อนอยู่ไหม', '...Is that khao soi still hot?', { mood: 'soft' }],
       ),
     ],
@@ -411,9 +466,14 @@ export default [
         ['nawpaw', 'เชียงใหม่ถึงแม่ฮ่องสอน หนึ่งพันแปดร้อยหกสิบสี่', 'Chiang Mai to Mae Hong Son: one thousand eight hundred and sixty-four.'],
         ['nawpaw', 'ฉันนำด้วยลม เธอตามด้วยล้อ เจอกันข้างบน', 'I’ll go by air, you go by road. See you up there.', { act: 'point' }],
         ['nawpaw', 'ถ้าเมฆลงมาถึงถนน อย่าแข่งกับมัน เปิดไฟแล้วไปช้า ๆ', 'If the cloud comes down to the road, don’t race it. Lights on, go slow.'],
-      ], { scene: { hour: 5.6, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.3, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'pai-bridge', { as: 'mailtruck' }),
-      leap('pai-road-low', { by: 'pickup', hour: 6.1, title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'] }),
+      leap('pai-road-low', {
+        by: 'pickup',
+        hour: 6.6,
+        sky: 'mist',
+        title: ['ทางหลวง ๑๐๙๕', 'Highway 1095', 'โค้งที่ ๗๖๐ / bend 760'],
+      }),
       go('pai-road-end', {
         by: 'pickup',
         r: 18,
@@ -455,7 +515,7 @@ export default [
         ],
         ['nawpaw', 'วิ่งแปดก้าว ก้าวที่เก้าไม่มีพื้น ไม่เป็นไร', 'Run eight steps. There’s no ground for the ninth. That’s fine.'],
       ),
-      ride('paramotor', 'pai-meadow', { as: 'wing', goal: ['สวมปีก', 'Strap on the wing'] }),
+      ride('paramotor', 'pai-meadow', { as: 'wing', hour: 7, quick: 20, goal: ['สวมปีก', 'Strap on the wing'] }),
       fly('ridge-school', {
         by: 'paramotor',
         r: 45,
@@ -491,6 +551,7 @@ export default [
       scene(
         {
           at: 'ridge-school',
+          hour: 7.4,
           cast: { od: [0.6, 2, 195, 'stand'], nawpaw: [-1.3, 1.6, 140, 'stand'] },
           you: [0, 0, 5],
           shots: { 0: ['wide', 'od'], 2: ['insert', 'letter'], 3: ['close', 'od'], 6: ['two', 'od', 'nawpaw'] },

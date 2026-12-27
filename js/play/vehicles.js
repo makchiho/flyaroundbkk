@@ -23,11 +23,13 @@ import { KEEP } from '../place.js';
 import { dice } from './online/clock.js';
 import { swell, sky, tick } from './wheels-waves.js';
 import { now as weather } from '../mod/weather.js';
+import { view } from './camera.js';
+import { veil } from './between.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 // my name of each model of the traffic, and the other way round
-const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter' }, // prettier-ignore
+const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor' }, // prettier-ignore
   MODEL = { tuktuk: 'tuk', scooter: 'scoot', moped: 'moto', motorbike: 'roadster', songthaew: 'pickup', lorry: 'truck' }, // the rest are called the same
   SIX = { bus: 2, lorry: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export const modelFor = (id) => MODEL[id] || id;
@@ -619,7 +621,17 @@ function draw(show, eye, dt) {
     );
   }
   tellTraffic();
+  // whoever comes between the lens and your own is drawn thin
+  const out = own && !own.S.water && !view.eyes && play.mode === 'drive';
+  about.length = 0;
+  veil(
+    out ? solids(view.x, view.z, 9, about) : about,
+    view,
+    out ? { x: own.x, y: own.y, z: own.z, half: own.S.size[0] / 2 } : null,
+    dt,
+  );
 }
+const about = [];
 // the drivers of the traffic see what does not belong to them
 const seen = [];
 function tellTraffic() {

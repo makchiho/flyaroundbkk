@@ -106,6 +106,13 @@ export async function woods({ a, b, thin = 1, bare = false }) {
     if (on) for (let i = 0; i < 8; i++) if (on(E + r * Math.cos(i * 0.785), N + r * Math.sin(i * 0.785)) >= what) return true;
     return false;
   };
+  // which flowering trees line the roads here, if any: about a third of the country, some hundred metres of one kind
+  const alley = (E, N) => {
+    const w = noise(E / 520, N / 520, 140);
+    return w < 0.16
+      ? 0
+      : [s.shower, s.trumpet, s.flame][Math.floor(2.999 * hash(Math.round(E / 2600), Math.round(N / 2600), 141))];
+  };
   // metres of ground between here and the open sand, 99 where there is none near: beaches are 10 to 80 m wide
   const sand = (E, N) => {
     if (H.shoreAt(E, N) < -140) return 99;
@@ -131,6 +138,10 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       if (yard && !(on.trees(E, N) && k === 6)) {
         // round a house people plant for themselves, whatever grows beyond the fence
         if (r < 0.1) put(E, N, ...home(q, r2, hash(i, j, 111), true), 0.95, r2);
+      } else if (r < 0.6 && k !== 1 && k < 8 && alley(E, N) && about(E, N, 8.5, VERGE) && !about(E, N, 4.5, VERGE)) {
+        // a stretch of road under flowering trees of one kind, planted by the district; now and then one of another
+        const mine = alley(E, N);
+        put(E, N, 6 + 4 * q, r2 < 0.86 ? mine : r2 < 0.93 ? s.rain2 : s.shower, 0.9 + 0.3 * q, hash(i, j, 110));
       } else if (
         (inland < 75 || (inland < 140 && k !== 8 && sand(E, N) < 40)) &&
         k !== 11 &&
@@ -168,6 +179,17 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 1 && H.slope(E, N) > 1.1) {
         if (r < 0.3) put(E, N, 2.5 + 3 * q, r2 < 0.4 ? s.young : pick(EVERGREEN, r2), 1, r2); // what clings to a wall
       } else if (k === 1) {
+        // saplings and bushes between the trunks, in the open spots more than in the dark
+        const low = hash(i, j, 133);
+        if (low < 0.34 + 0.24 * smooth(-0.3, 0.4, noise(E / 31, N / 31, 134)) && !about(E, N, 22, YARD))
+          put(
+            E + 2.1,
+            N + 2.6,
+            1.4 + 2.6 * hash(i, j, 135) ** 2,
+            low < 0.14 ? s.hibiscus : low < 0.36 ? s.young : s.jungle2,
+            1.2,
+            r2,
+          );
         // clumps of bamboo, more of them in the drier hills
         if (H.slope(E, N) < 0.12 && (about(E, N, 22, YARD) || about(E, N, 55, YARD))) {
           // a village under its trees, though the map calls it a wood: what people have planted, a clump of bamboo here and there

@@ -33,7 +33,8 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
   // left and right pass into each other in the middle, softly where one sheet of cloth covers both
   vec2 f = mix(uFold.yw, uFold.xz, smoothstep(vec2(-1.), vec2(1.), position.xx / vec2(.05, aInfo.y > 3.5 && aInfo.y < 4.5 ? .13 : .02)));
   p = position + (aFoldA.xyz * f.x + aFoldB.xyz * f.y) * 1e-5;
-  n = aN.xyz + (aTurnA.xyz * f.x + aTurnB.xyz * f.y) * 2.;
+  // for hair aTurnA is the way its strands run, no fold: with the arms up it would turn the normal round
+  n = aN.xyz + (aTurnA.xyz * (abs(aInfo.x - 13.) < .5 ? 0. : f.x) + aTurnB.xyz * f.y) * 2.;
   if (aInfo.y > 3.5 && aInfo.y < 4.5) {
     // a shirt that hangs over the thighs is pushed by them: in front by the one that swings forwards, behind by the other
     float ahead = smoothstep(-.05, .06, position.z), a = mix(uStride.y, uStride.x, smoothstep(-.07, .07, position.x));
@@ -552,6 +553,9 @@ vec3 print_(int k, vec2 u, vec3 q, vec3 a, vec3 b, float girth, float w) {
   } else if (k == 7 || k == 11) {
     // sports shirt: a panel down each side and piping, no badge; 11 has a number on the back
     float s = girth > .1 ? abs(abs(u.x / girth) - 1.5708) * girth - .035 : abs(u.x / girth - 1.5708) * girth - .018;
+    // it ends short of the seam round the shoulder, from either side: there one flat pattern meets the other along the ragged edge of the net
+    float seam = (abs(q.x) - .160) * .66 - (q.y - 1.402) * .75 - .012;
+    s = max(s, girth > .1 ? seam + .022 : .022 - seam);
     c = mix(c, b, INK(s));
     c = mix(c, vec3(.8), INK(abs(s - .006) - .0018));
     if (k == 11 && girth > .1 && q.z < 0.) {

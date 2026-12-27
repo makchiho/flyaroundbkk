@@ -3,6 +3,7 @@
 // function is called.
 import * as THREE from 'three';
 import { land } from '../land/index.js';
+import { shadowsAt } from '../shadows.js';
 import * as E from '../engine.js';
 import { G, mat, rt, pass, dbg } from '../engine.js';
 import { COMMON, COVER } from './common.js';
@@ -342,7 +343,7 @@ void main() {
 const VEIL_FS = `
 varying vec2 vUv;
 uniform sampler2D tC, tG;
-uniform float uAlt, uGlowSky;
+uniform float uAlt, uGlowSky, uFlat;
 uniform vec2 uWind;
 uniform vec3 uAmb;
 ${VIEW}
@@ -370,12 +371,15 @@ void main() {
   if (uRain > .001 && uAlt > 0.) {
     float k = uRain * uAlt;
     float y = uCam.y - uHere.y + D.y * z, y0 = max(uCam.y - uHere.y, 0.);  // over the ground the eye stands on
-    if (!sky && y > -3. && y0 < 400.) {
+    if (!sky && y > -8. && y0 < 400.) {
       // hard rain breaks up on the road and hangs over it knee-deep: the farther along the ground, the paler. Lamps light it.
       const float H = .55;
       float a0 = exp(-max(y, 0.) / H), a1 = exp(-y0 / H), dy = y0 - max(y, 0.);
       float dep = z * H * (abs(dy) < .05 ? a0 / H : abs(a0 - a1) / abs(dy));
       vec2 g = uCam.xz + D.xz * z;
+      // a level layer belongs on level land. On a slope only the ground itself carries spray, and less of it, or trunks turn pale up to the
+      // height of our feet while their crowns stay dark
+      dep *= mix(uFlat * min(exp(y * 2.), 1.), mix(.3, 1., uFlat) * smoothstep(-8., -1., y), smoothstep(.5, .85, facing(vUv, D * z, z / len).y));
       float puff = textureLod(tNoise, g * .021 + uWind * uTime * .012, 1.).g;
       float a = (1. - exp(-dep * .050 * smoothstep(.25, 1., uRain) * mix(.4, 1.7, smoothstep(.35, .65, puff)))) * uAlt;
       c = mix(c, uAmb * .9 + min(textureLod(tG, vUv, 0.).rgb * .55, vec3(2.)) + FLASH * uFlash * .5, min(a, .7));
@@ -586,7 +590,7 @@ void main() {
     up = abs(y - P.y);
     P.y = y;
   }
-  if (up > .06 || P.y < -1.4 || facing(u, ray(u) * Z(u), Z(u)).y < .85 || openSky(P, 3.4, 0.) < .5) return;
+  if (up > .06 || P.y < -1.4 || facing(u, ray(u) * Z(u), Z(u)).y < .85 || openSky(P, 1.3, 0.) < .5) return;
   vec4 c = uVP * vec4(P, 1.);
   float d = length(P - uCam), s = mix(.035, .10, iR.z * iR.z) * (.6 + .4 * uRain);
   vec3 right = normalize(uR);
@@ -679,6 +683,7 @@ const U = {
   uThin: v(1),
   uAir: v(1e-4),
   uAlt: v(1),
+  uFlat: v(1), // how level the land round the eye is
   uHigh: v(0),
   uAsp: v(1.7),
   uZoom: v(2.6),
@@ -831,7 +836,7 @@ const draw = (c, s, t) => {
 };
 
 // ---- what hangs overhead ----
-const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1 };
+const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1, ver: -1, when: 0 };
 /** Once, before anything is drawn: a shadow sampler must never be left without its texture */
 export function openRoofMap() {
   const n = small ? 256 : 512,
@@ -852,7 +857,11 @@ export function lookUp(eye) {
   const floor = G.uHere.value.y;
   C.w = G.uWet.value > 0.004 || roof.wanted ? 1 - THREE.MathUtils.smoothstep(eye.y - floor, 70, 130) : 0;
   if (!C.w) return;
-  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files) return;
+  const now = performance.now(),
+    fresh = roof.ver === shadowsAt() || now - roof.when < 3000; // awnings go up and come down too
+  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files && fresh) return;
+  roof.ver = shadowsAt();
+  roof.when = now;
   roof.at.copy(eye);
   roof.files = E.stat.files;
   C.set(Math.round(eye.x), Math.round(eye.z), 1 / 200, C.w);
@@ -989,12 +998,27 @@ export const wetPass = {
   },
 };
 // what hangs in the distance goes in before the antialiasing, so that edges seen through it stay calm
+// 1 where the land round about is level, 0 where it rises or falls by more than a man's height within 60 metres
+const lie = { x: 1e9, z: 0, flat: 1 };
+function level({ x, z }) {
+  if (Math.hypot(x - lie.x, z - lie.z) > 4) {
+    const y = land.at(x, z);
+    let most = 0;
+    for (let i = 0; i < 12; i++) {
+      const d = i % 2 ? 60 : 25;
+      most = Math.max(most, Math.abs(land.at(x + d * Math.sin(i * 0.5236), z + d * Math.cos(i * 0.5236)) - y));
+    }
+    Object.assign(lie, { x, z, flat: 1 - THREE.MathUtils.smoothstep(most, 0.7, 2.2) });
+  }
+  return lie.flat;
+}
 export const mistPass = {
   on: () => G.uRain.value > 0.004 || G.uFlash.value > 0.002,
   run(c, src) {
     if (!M) make();
     view(c);
     U.uGlowSky.value = E.AIR ? 0 : 1; // the sky does its own lightning when it can
+    U.uFlat.value = level(c.camera.position);
     U.uAlt.value = 1 - THREE.MathUtils.smoothstep(c.camera.position.y - G.uHere.value.y, 900, 1500);
     const g = M.glow.uniforms;
     let a = src;

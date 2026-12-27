@@ -725,3 +725,21 @@ function feet({ R, F, at, look, s, detail }) {
     twice(R, b, stuff, SLOT.shoe, { uv: (i) => b.uvs[i] });
   }
 }
+const SHOE = new Set([SLOT.shoe, SLOT.lining, SLOT.sole, SLOT.lace]);
+
+/** what of a made body A belongs to its shoes, moved together to stand as a pair */
+export function pairOf(A) {
+  const is = (i) => SHOE.has(A.info[i * 4 + 1]) && A.pos[i * 3 + 1] < 0.25,
+    index = [],
+    groups = [];
+  for (const g of A.groups) {
+    const start = index.length;
+    for (let i = g.start; i < g.start + g.count; i += 3)
+      if (is(A.index[i])) index.push(A.index[i], A.index[i + 1], A.index[i + 2]);
+    if (index.length > start) groups.push({ kind: g.kind, start, count: index.length - start });
+  }
+  if (!groups.length) return null;
+  const pos = A.pos.slice();
+  for (let i = 0; i < pos.length; i += 3) pos[i] -= Math.sign(pos[i]) * 0.03;
+  return { ...A, pos, index: Uint32Array.from(index), groups };
+}
