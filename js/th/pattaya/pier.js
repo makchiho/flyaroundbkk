@@ -203,8 +203,8 @@ function boats(P) {
   const [F, Sp] = at(start);
   F.forEach((q, i) => (big[nBig + i] = q));
   Sp.forEach((q, i) => (speed[nFast + i] = q));
-  const A = P.copies('ferry', { near: 130, close: 26, far: 2600 }, ferry, big),
-    B = P.copies('speedboat', { near: 60, close: 14, far: 1600 }, speedboat, speed),
+  const A = P.copies('ferry', { near: 130, close: 26, far: 2600, solid: nBig }, ferry, big),
+    B = P.copies('speedboat', { near: 60, close: 14, far: 1600, solid: nFast }, speedboat, speed),
     C = P.copies('wake', { near: 60, far: 1600, solid: false }, (g) => wake(g.solid(false), 1.6, 15), Sp.map((q) => [...q.slice(0, 4), 1])); // prettier-ignore
   P.copies('scooter', { near: 50, far: 700 }, scooter, Array.from({ length: 12 }, (_, i) => { const x = 588 + i * 3.4 + (i > 5 ? 46 : 0), z = -330 - i * 1.6 - (i > 5 ? 26 : 0); return [x + r() * 1.4, 0, z, 215 + r() * 14, 1, BANDS[(i * 5) % 6]]; })); // prettier-ignore
   P.tick(() => {

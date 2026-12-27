@@ -1,7 +1,7 @@
 // The same person, close up: from the twelve numbers a passer-by is drawn with in the crowd (js/traffic/wardrobe.js) to a look that the
 // tailor of js/play/hero/build.js can make, so that somebody who comes nearer keeps face, build, clothes and colours. Runs in Node too.
 //
-//   fit(row, at, who, unshod) -> { look, key, sheet } or null when they cannot be dressed properly yet; they then stay as the crowd draws them
+//   fit(row, at, who, unshod, kneels) -> { look, key, sheet } or null when they cannot be dressed properly yet; they then stay as the crowd draws them
 //     look   for make(look, detail);  key: names the shape, the same shape need not be made twice
 //     sheet  16 colours with a pattern each, then 16 second colours: 32 x 4 numbers, as js/play/hero/shade.js has its slots;
 //            then six rows for the face: uFace, uFace2, iris, brows, lips, [sweat, soaked, 0, 0]
@@ -75,7 +75,7 @@ const FEET = {
   bare: { kind: 'bare' },
 };
 
-export function fit(row, at, who, unshod = false) {
+export function fit(row, at, who, unshod = false, kneels = false) {
   if (!who.close) return null;
   const [a, b, c] = [row[at], row[at + 1], row[at + 2]],
     q = {
@@ -146,7 +146,7 @@ export function fit(row, at, who, unshod = false) {
   if (q.trunk === 'robe' && unshod) on.sash = 'folded'; // indoors: the right shoulder bare, the second robe folded over the left
   for (const k in on) if (!on[k]) delete on[k];
   if (on.hat && look.hair.kind === 'bun') look.hair.kind = 'tail'; // it would come through the crown
-  if (q.trunk === 'robe') Object.assign(look, { top: { kind: 'robe', cut: { both: q.arm === 'robe' && !unshod }, stuff: 'linen' }, hair: { kind: 'none', shaved: true } }); // prettier-ignore
+  if (q.trunk === 'robe') Object.assign(look, { top: { kind: 'robe', cut: { both: q.arm === 'robe' && !unshod, ...(kneels && { hem: 0.5 }) }, stuff: 'linen' }, hair: { kind: 'none', shaved: true } }); // prettier-ignore
   if (q.hair === 'scarf') Object.assign(look, { head: { kind: 'scarf' }, covered: true });
   if (rider) look.top = { cut: { ease: 0.024, hem: 0.88, sleeve: 0.53 }, stuff: 'knit' };
   if (on.hat) look.head = { brim: BRIM[on.hat] ?? 0.035 };

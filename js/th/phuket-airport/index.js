@@ -52,7 +52,7 @@ export function build(P) {
     for (const [x] of DOORS) g.at(x, KERB + 3.15, HOME.face(x) + 0.16, 0, 1, (g) => P.sign(g, ['ทางออก · EXIT'], 3.6, 0.7, { back: 0x1f7a4c, ink: 0xffffff, night: 1 })); // prettier-ignore
   });
   // ---- the ground: kerb, roads, island, car park ----
-  P.part('roads', { near: 200, close: 24, solid: false, cast: false }, (g) => {
+  P.part('roads', { near: 200, close: 24, solid: 'floor', cast: false }, (g) => {
     F.tar(g, [[-152, KERBS], [OUT[1], KERBS], [OUT[1], 166], [OUT[0], 166], [OUT[0], 107], [-152, 107], [-152, 98], [OUT[0], 98], [OUT[0], RANK], [-152, RANK]]); // prettier-ignore
     F.tar(g, rect(-104, PARK[0], 66, PARK[1]));
     for (const x of [-60, 20]) F.tar(g, rect(x, RANK, x + 7, PARK[0]));
@@ -87,8 +87,8 @@ export function build(P) {
   });
   // ---- green: beds with palms between the road and the car park, and out to the main road ----
   const beds = [-128, -112, -96, -80, -44, -28, -12, 4, 38, 54].map((x) => [x + (x < -60 ? 0 : 1), 46]);
-  P.copies('beds', { near: 130, close: 24 }, (g) => F.bed(g, 12, 3.2, COPY), beds.map(([x, z], i) => [x, 0, z, 0, 1, [0xe8557a, 0xf0a030, 0xe04a3a][i % 3]])); // prettier-ignore
-  P.copies('beds in the garden', { near: 130, close: 24 }, (g) => F.bed(g, 12, 2.6, COPY), [[57, 157.4, 20, 0xe8557a], [68, 153.2, 20, 0xf0a030], [49.5, 109.4, 0, 0xe04a3a], [62.5, 109.4, 0, 0xe8557a], [30, 132, 60, 0xf0a030], [-30, 132, 110, 0xe8557a], [-84, 130, 40, 0xe04a3a]].map(([x, z, a, c]) => [x, 0, z, a, 1, c])); // prettier-ignore
+  P.copies('beds', { near: 130, close: 24, solid: true }, (g) => F.bed(g, 12, 3.2, COPY), beds.map(([x, z], i) => [x, 0, z, 0, 1, [0xe8557a, 0xf0a030, 0xe04a3a][i % 3]])); // prettier-ignore
+  P.copies('beds in the garden', { near: 130, close: 24, solid: true }, (g) => F.bed(g, 12, 2.6, COPY), [[57, 157.4, 20, 0xe8557a], [68, 153.2, 20, 0xf0a030], [49.5, 109.4, 0, 0xe04a3a], [62.5, 109.4, 0, 0xe8557a], [30, 132, 60, 0xf0a030], [-30, 132, 110, 0xe8557a], [-84, 130, 40, 0xe04a3a]].map(([x, z, a, c]) => [x, 0, z, a, 1, c])); // prettier-ignore
   for (let i = 0; i < 34; i++) P.tree('shrub', -140 + i * 6, 109.5 + 0.8 * any(i, 3), 1 + 0.5 * any(i, 4), { turn: i * 40 }); // prettier-ignore
   beds.forEach(([x, z], i) => { for (const d of [-3.4, 3.4]) P.tree('coconut', x + d, z, 8 + 3 * any(i, d), { turn: i * 71, y: 0.3 }); }); // prettier-ignore
   for (let i = 0; i < 9; i++) for (const z of [66, 82]) P.tree('rain', -96 + i * 19, z, 6 + 1.5 * any(i, z), { turn: i * 50 + z }); // prettier-ignore
