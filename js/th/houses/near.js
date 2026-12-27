@@ -75,10 +75,15 @@ export async function init(ctx = {}) {
       got(a);
     };
   } else {
-    const worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
-    worker.onerror = (e) => console.error('houses', e.message);
-    worker.onmessage = ({ data }) => got(data);
-    send = (m) => worker.postMessage(m);
+    let worker = null; // it gets up when there is something to build
+    send = (m) => {
+      if (!worker) {
+        worker = new Worker(new URL('js/th/houses/worker.js', document.baseURI), { type: 'module', name: 'houses' });
+        worker.onerror = (e) => console.error('houses', e.message);
+        worker.onmessage = ({ data }) => got(data);
+      }
+      worker.postMessage(m);
+    };
   }
   // never seen: with these in the scene the engine has the programs made before the first house needs them
   for (const [where, m] of [
