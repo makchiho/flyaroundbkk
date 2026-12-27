@@ -263,3 +263,5 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - Karon: the map has strips of grass in the open sand; `ground` with `kind: 8` in place.js says it is sand. `grass: true` in `clear` KEEPS the grass of the map. One arrives at
   z 676 before a gap in the sunshades, with the bar ahead on the right.
 - Thalang market on foot from the street, 19.2 o'clock on a Sunday, four spots: good, nothing changed.
+- Rawai in the morning (js/th/rawai/morning.js, sorting.js; 5.7 to 9.2 h): two long-tails come in by the clock (353 s a round), two men carry the catch ashore on a pole, it is sorted on a blue sheet; nets are mended beside it until noon. All of it follows from `time`; what is not there lies at y -40. Landings: LANDINGS, metres along the shore; the trodden sand is in `clear` of place.js. Look at it from (-251, -106) towards 150 degrees at 6.9 h.
+- Nobody stands within 12 m of the arrival at Old Town: keep it so (the last line of P.crowd in index.js). The tufts over the edge of Promthep's trail are copies of their own; the dry skirts of the sugar palms belong to the trees.
