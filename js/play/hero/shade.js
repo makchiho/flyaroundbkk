@@ -20,6 +20,7 @@ uniform vec4 uFold;  // how far the left and right arm are raised, and the left 
 uniform vec4 uSway;  // how the loose parts lag behind, metres in the body's frame; the fourth: how strongly the wind plays with them
 uniform vec2 uStride;  // the sine of the angle of the left and right thigh to the hips, forwards positive
 uniform float uBeat, uSwirl;  // uSwirl: how far a hem has stayed behind when the hips turned, radians
+vec3 gBare, gLag;  // a point before its bones have moved it, and what lags behind after that: for before() in VS
 mat4 bones() {
   mat4 m = mat4(0.);
   for (int i = 0; i < 4; i++) {
@@ -39,19 +40,44 @@ void body(out vec3 p, out vec3 n, out mat4 m) {
     p.z += (ahead * max(a, 0.) * (1. - max(f.x, f.y)) + (1. - ahead) * min(a, 0.)) * clamp(.97 - position.y, 0., .2) * smoothstep(.36, .29, abs(position.x)) * .75;
   }
   m = bones();
+  gBare = p;
+  gLag = vec3(0.);
   float loose = aFoldA.w / 1000.;
   vec3 wave = vec3(sin(position.y * 21. + position.x * 9. - uBeat * 7.), 0., cos(position.y * 17. + position.z * 14. - uBeat * 8.3));
   p = (vec4(p, 1.) * m).xyz;
   n = n * mat3(m);
   if (loose > .001) {
     vec3 o = uSway.xyz + vec3(p.z, 0., -p.x) * uSwirl + wave * uSway.w * .011;
-    p += o * loose * loose * mix(.4, 1., smoothstep(-.3, .3, dot(normalize(o + 1e-6), normalize(vec3(position.x, .001, position.z)))));  // the body is in the way inwards
+    gLag = o * loose * loose * mix(.4, 1., smoothstep(-.3, .3, dot(normalize(o + 1e-6), normalize(vec3(position.x, .001, position.z)))));  // the body is in the way inwards
+    p += gLag;
   }
+}
+`;
+// For the antialiasing: where a point stood in the last picture (WAS), and the way it has come since as the mark in alpha that js/engine.js
+// describes at MARK. uGo 0: nobody knows, or it travels with the player's vehicle, which the plain mark says better.
+export const WAS = `
+uniform mat4 uWasRoot, uWasVP;
+varying vec3 vWas, vNow;
+void came(vec3 now_, vec3 was_) {
+  vNow = (uWasVP * vec4(now_, 1.)).xyw;
+  vWas = (uWasVP * uWasRoot * vec4(was_, 1.)).xyw;
 }
 `;
 export const VS = `
 precision highp float;
 ${SKINNING}
+${WAS}
+uniform highp sampler2D tWas;
+uniform float uGo;
+vec3 before() {
+  if (uGo < .5) return gBare;
+  mat4 m = mat4(0.);
+  for (int i = 0; i < 4; i++) {
+    int k = int(aBones[i] + .5) * 3, r = int(uRow + .5);
+    m += aShares[i] * mat4(texelFetch(tWas, ivec2(k, r), 0), texelFetch(tWas, ivec2(k + 1, r), 0), texelFetch(tWas, ivec2(k + 2, r), 0), vec4(0., 0., 0., 1.));
+  }
+  return (vec4(gBare, 1.) * m).xyz + gLag;
+}
 uniform mat4 uRoot;  // turns, scales, and moves to the person's place as seen from the eye
 uniform vec3 uCam, uCol[16], uAlt[16];
 uniform float uPat[16], uBare;  // uBare 1: without the head, for the view through its eyes
@@ -67,6 +93,7 @@ void main() {
   body(p, n, m);
   mat3 R = mat3(uRoot);
   p = (uRoot * vec4(p, 1.)).xyz;
+  came(p, before());
   vP = p + uCam;
   vN = R * n;
   vQ = position;
@@ -662,7 +689,7 @@ void main() {
     float lump = noise(vec2(u.x * 5., u.y * .6), px * 5.);
     one = clamp(.5 + lump * 1.1 + (h11(mod(c, 997.)) - .5) * .7 * sharp, 0., 1.);
     deep = abs(fract(s) - .5) * .8 * sharp;
-    a = smoothstep(.0, .35, one * .7 + (vI.y - .0055) * 70.);
+    a = smoothstep(.0, .35, one * .8 + (vI.y - .0085) * 52.);  // the hairline is no edge: it thins out over a finger's breadth
   }
   float dither = fract(ign() + .5);
   if (a < .04 + .92 * dither) discard;

@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import * as ME from './engine.js'; // this file as others see it
 import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
@@ -112,6 +113,16 @@ export function riding(m) {
   m.fragmentShader = m.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a=.96;}');
   return m;
 }
+// Better still for whoever can say where each of their points stood in the last picture (js/th/folk/close.js): alpha 2 and more is a way in
+// pixels, on top of what the camera did, packed into the 15 bits of a half float. MARK writes it, js/shade/post.js reads it. Only for
+// materials without blending. b, a: the point before and the point now, both through wasVP as clip x, y, w; size: of the picture in pixels.
+export const MARK = `
+float mark(vec3 b, vec3 a, vec2 size) {
+  vec2 r = (b.xy / max(b.z, 1e-3) - a.xy / max(a.z, 1e-3)) * .5 * size;
+  ivec2 q = ivec2(floor(sign(r) * sqrt(min(abs(r), 48.) / 48.) * 61. + .5)) + 61;
+  return unpackHalf2x16(uint(16384 + q.x * 123 + q.y)).x;
+}
+`;
 export const ride = { on: false, matrix: new M4(), was: new M4(), known: false };
 hooks.shift.push((dx, dz) => ((ride.was.elements[12] += dx), (ride.was.elements[14] += dz)));
 
@@ -1378,6 +1389,7 @@ let mirror,
   afloat = false, // the eye is lower than the street
   turned = [],
   mcam = new THREE.PerspectiveCamera();
+export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
   banks = []; // river and canal walls, by square
 export const WL = -1.6;
@@ -1433,7 +1445,8 @@ function drawMirror(focus, cut) {
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
   // itself, and the walls that rise from it are drawn whole.
-  if (e.y < 0.02 !== afloat) {
+  // (sooner when the player swims: a hand above that height the near plane would cut a hole into it)
+  if (e.y < (swims.on ? 0.34 : 0.02) !== afloat) {
     afloat = !afloat;
     for (const b of [...shores, ...probes]) {
       b.position.y = b.matrix.elements[13] = afloat ? WL : 0;
@@ -1549,6 +1562,8 @@ export const dbg = {
     return P;
   },
 };
+/** the view of the last picture: from the scene to the screen */
+export { pvp as wasVP };
 const pvp = new M4(),
   was = { eye: new V3(), look: new V3() },
   jit = new V2(),
@@ -1602,7 +1617,7 @@ export async function init(canvas, small) {
     matchMedia('(pointer:coarse)').matches,
   );
   await begin();
-  await land.init?.({ E: await import('./engine.js'), G });
+  await land.init?.({ E: ME, G });
   initShadows();
   initShafts();
   await skyReady();

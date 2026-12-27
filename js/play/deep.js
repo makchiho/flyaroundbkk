@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
+import { own as water, EATS } from '../th/animals/deep.js'; // the water itself, when the animals are there; else the plainer one below
 
 const VS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 const FS = `
@@ -10,7 +11,7 @@ varying vec2 vUv;
 uniform highp sampler2D tD;
 uniform vec2 uNF;
 uniform vec3 uR, uU, uF, uAt, uSun, uSunCol, uSkyCol, uTint;
-uniform float uTop, uThick, uTime, uBed;
+uniform float uTop, uThick, uTime, uBed, uOnly, uMurk;
 uniform vec4 uBub[14];  // bubbles: where, and how large; 0 is none
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
@@ -49,11 +50,20 @@ void main() {
   float down = D.y < -1e-3 ? (uAt.y - uBed) / -D.y : 1e6;
   bool low = down > 0. && down < far;
   if (low) far = down;
+  ${EATS}
   float below = max(uTop - uAt.y, 0.), up = D.y > 1e-3 ? below / D.y : 1e6;
   vec3 light = uSunCol * max(uSun.y, 0.) * .5 + uSkyCol * .55;
+  float a = 0.;
+  vec3 c = vec3(0.), lit = vec3(0.);
+  if (low) lit = bed(uAt.xz + D.xz * down, down) * light * .8;
+  if (uOnly > .5) {
+    // the water has been drawn already: only the bed, as far as it shows through
+    if (low) { a = exp(-down * (dot(eats, vec3(.2)) + fills)); c = lit * exp(-down * eats - max(uTop - uBed, 0.) * eats * .6); }
+  } else {
   // the surface from below: a bright round window overhead, and further off only the water mirrored
   bool top = up < far;
-  float way = min(up, far), a = 1. - exp(-way * uThick);
+  float way = min(up, far);
+  a = 1. - exp(-way * uThick);
   vec2 s = uAt.xz + D.xz * up;
   float sky = top ? smoothstep(.45, .8, D.y) : 0.;
   vec3 over = light * uTint * 2.2 + light * sky * (.35 + .8 * net(s * 1.6));
@@ -69,9 +79,10 @@ void main() {
   }
   float dark = exp(-below * uThick * .9);
   vec3 murk = uTint * light * dark * (.55 + 1.1 * smoothstep(-.7, .9, D.y)) + uTint * uSunCol * max(uSun.y, 0.) * beams * dark * 1.6;
-  vec3 c = murk * a;
+  c = murk * a;
   if (top) { c += over * (1. - a); a = 1.; }
-  if (low) { c += bed(uAt.xz + D.xz * down, down) * light * (1. - a) * exp(-max(uTop - uBed, 0.) * uThick * .8) * .8; a = 1.; }
+  if (low) { c += lit * (1. - a) * exp(-max(uTop - uBed, 0.) * uThick * .8); a = 1.; }
+  }
   for (int i = 0; i < 14; i++) {
     vec4 b = uBub[i];
     if (b.w <= 0.) continue;
@@ -85,6 +96,7 @@ void main() {
     float rim = smoothstep(.45, .95, r) * smoothstep(1., .93, r), glint = smoothstep(.35, 0., length(off / b.w - vec3(-.25, -.45, 0.)));
     float k = (.14 + .6 * rim + .8 * glint) * exp(-t * uThick);
     c = c * (1. - k * .7) + light * vec3(.8, .9, .85) * k * .75;
+    a = 1. - (1. - a) * (1. - k * .7);
   }
   gl_FragColor = vec4(c, a);
 }`;
@@ -102,6 +114,8 @@ const { G } = E,
     uTop: { value: 0 },
     uThick: { value: 0.3 },
     uBed: { value: -99 },
+    uOnly: { value: 0 },
+    uMurk: water.murk,
     uBub: { value: Array.from({ length: 14 }, () => new THREE.Vector4()) },
   };
 let on = false,
@@ -131,7 +145,8 @@ export function breathe(dt, mouth, top) {
     if (b.y > top - 0.03 || k.t > 9) ((b.w = 0), rise.delete(b));
   }
 }
-/** level: height of the water over the camera, null when it is not under any; sea: clear and blue instead of a brown river; bed: height of the ground */
+/** level: height of the water over the camera, null when it is not under any; sea: clear and blue instead of a brown river; bed: height of the ground, for a river the map
+    has no bed for; low down else */
 export function under(level, sea = false, bed = -99) {
   on = level !== null;
   if (!on) return;
@@ -142,6 +157,7 @@ export function under(level, sea = false, bed = -99) {
   sea ? u.uTint.value.set(0.05, 0.27, 0.31) : u.uTint.value.set(0.092, 0.08, 0.036);
 }
 hooks.pass.fogged.push({
+  breath: true, // js/th/animals/deep.js puts itself before it
   on: () => on,
   run(c, src) {
     m ??= new THREE.ShaderMaterial({
@@ -159,6 +175,7 @@ hooks.pass.fogged.push({
       blendDstAlpha: THREE.OneFactor,
     });
     const e = E.camera.matrixWorld.elements;
+    u.uOnly.value = water.on ? 1 : 0;
     u.tD.value = c.D;
     u.uNF.value.copy(c.nf);
     u.uR.value.set(e[0], e[1], e[2]).multiplyScalar(c.ty * E.camera.aspect);

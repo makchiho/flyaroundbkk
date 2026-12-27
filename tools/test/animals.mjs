@@ -187,6 +187,18 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
   const t = performance.now();
   stream(s, cc, put, 2600);
   roost(s, cc, put, 2400);
+  // the roost at night: everybody on a wire, nobody on another's seat, shoulder to shoulder
+  const spans = Array.from({ length: 200 }, (_, i) => {
+      const x = (i >> 2) * 32 - 800,
+        z = (i & 3) * 0.7;
+      return [x, 10, z, x + 32, 10, z, 0.5, 32, 0];
+    }),
+    sat = [];
+  roost({ x: 0, y: 0, z: 0, wires: spans }, { hour: 20, T: 5000, cool: true }, (_, x, y, z) => sat.push([z.toFixed(1), x]), 2400);
+  sat.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  ok(sat.length === 2400, sat.length + ' swallows at the roost');
+  ok(!sat.some((p, i) => i && p[0] === sat[i - 1][0] && p[1] - sat[i - 1][1] < 0.08), 'two swallows on one seat');
+  ok(Math.max(...sat.map((p) => p[1])) - Math.min(...sat.map((p) => p[1])) < 260, 'the roost is thin');
   console.log('air and water:', n, 'bodies, bats and swallows', (performance.now() - t).toFixed(1), 'ms');
   ok(!nan, nan + ' without numbers');
   ok(n > 1000, 'the air is empty');
