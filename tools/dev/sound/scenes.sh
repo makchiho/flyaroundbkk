@@ -75,7 +75,7 @@ S[station-walk]='{"at":[100.516714,13.7387],"hour":17.4,"sec":93,"warm":0,"js":"
 S[band-walk]='{"at":[98.985,18.7882],"hour":20,"sec":80,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).band(\"sunday-street\",-40,45,14,[[-88.5,3.8],[15.3,-0.7]])"}'
 S[metro]='{"at":[100.5343,13.7455],"hour":11,"sec":62,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).metro()"}'
 # on a seat of that train, one stop
-S[seat-meet]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat(32, true)"}'
+S[seat-meet]='{"at":[100.5343,13.7455],"hour":11,"sec":45,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat(32, true)"}'
 S[seat]='{"at":[100.5343,13.7455],"hour":11,"sec":75,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).seat()"}'
 # gets on a motorbike, rides off, runs softly into something, hoots
 S[bike]='{"at":[100.5035,13.7566],"hour":4,"sec":42,"warm":0,"js":"return (await get(\"tools/dev/sound/inside.js\")).bike()"}'

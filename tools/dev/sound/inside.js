@@ -393,7 +393,7 @@ export async function seat(before = 32, meet = false) {
           if (a === b || a.speed < 5 || !old.has(a.id) || !old.has(b.id)) continue;
           const d = Math.hypot(a.x - b.x, a.y - b.y),
             d0 = Math.hypot(old.get(a.id).x - old.get(b.id).x, old.get(a.id).y - old.get(b.id).y);
-          if (d > 250 && d < 900 && d0 - d > 9 && Math.hypot(a.x - play.me.x, a.y + play.me.z) < 4000) q = a;
+          if (d > 250 && d < 600 && d0 - d > 18 && Math.hypot(a.x - play.me.x, a.y + play.me.z) < 4000) q = a;
         }
     } else q = now.find((a) => a.due > before + 8 && a.due < before + 14 && a.speed > 3);
     await wait(0.5);
@@ -431,7 +431,7 @@ export async function seat(before = 32, meet = false) {
     const a = now(),
       by = Math.min(...trains().map((b) => (b.id === id ? 1e9 : Math.hypot(b.x - a.x, b.y - a.y))));
     log.push(
-      `other ${by.toFixed(0)} m ` +
+      (meet ? `${by.toFixed(0)} m ` : '') +
         `${(a.due ?? -a.since).toFixed(0)} v${a.speed.toFixed(0)} shut ${sound.probe.metro.shut} ${[...sound.probe.metro.here.values()].map((h) => (h.mine ? 'in' : 'by') + h.loops.map((l) => `:${l.gain.toFixed(2)}${l.real ? '' : '-'}`).join(''))}`,
     );
   }, 2000);
