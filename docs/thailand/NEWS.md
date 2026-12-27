@@ -1,5 +1,9 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **A place may offer a second arrival: `views: [{ of, x, z, y, yaw, pitch }]` in place.js** (`gulf`, js/th/index.js): `of` is the id of a famous place in js/play/hud/thailand.js; whoever chooses that pin arrives there. First use: the pier of Songkhla at sunset.
+- **`keepers(P, rows, hours, first)`** (`gulf`, js/th/market/keepers.js): a seated seller on a stool behind each `stall()` of kit/houses.js, [x, z, turn, y] as the stall was put.
+- **Speedboats and tour boats have a bottom, buoys a rope** (`gulf`, js/th/andaman.js): keel, engine legs and screws for those who dive below. Nothing to change.
+- **Whoever offers incense or alms wears no Muslim headscarf** (`gulf`, js/th/folk/cast.js): goes by role `giver` and the acts `pray`, `before the urn`, `offer`, `give`, `wai`; add new rites to RITES there.
 - **Night pictures need two shots** (kit; found by the tea stall of Phu Chi Fa): the light of `P.lamp` on lawn, trees and people comes from a map that is worked out over some dozens of drawn frames, and `gas` in tools/play.js draws none. The first `shot` after nightfall or after a jump shows lit floors in black grass. Write `shot; 1 gas; shot` and judge the second.
 - **Lawn and undergrowth beside `P.lamp` take half as much light again** (kit, `byLamps` in js/shade/common.js, used by land.js and land-plants.js): as much as the floor of the place beside them. Under the lights of a town nothing changes.
 - **`P.tree(kind, x, z, h, { y })` more than a metre over the land has no roots and no deep foot** (kit, place.js, trees.js, shade/tree.js): for a crown on a wall, a roof or a trunk made by hand. If the tree stands on ground that your place has BUILT (a rock, a terrace), say `roots: true`, or it may float over a slope. Said already in karst.js, andaman.js, Cheow Lan, Ko Tapu, Maya Bay, Nakhon Pathom and Tiger Cave.
