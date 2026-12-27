@@ -3,6 +3,15 @@
 // there were no worker, and once that way; both have to come to the same list: trees, lamps, people, sounds, points, festival, skins, ticks,
 // moving things, what is written onto P (P.rides) and every import().
 import './shell.mjs';
+// the clock stands still: who looks towards the sun would turn a hair between the two
+const Then = Date,
+  now = Date.now();
+globalThis.Date = class extends Then {
+  constructor(...a) {
+    super(...(a.length ? a : [now]));
+  }
+  static now = () => now;
+};
 import { existsSync, readdirSync } from 'node:fs';
 const root = new URL('../../', import.meta.url).href,
   { Place } = await import(root + 'js/th/kit/place.js'),

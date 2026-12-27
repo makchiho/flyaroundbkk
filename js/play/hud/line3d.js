@@ -1,4 +1,4 @@
-// The way, drawn on the road itself: a soft band that begins a little ahead of you and fades out three hundred metres on, in the lane one
+// The way, drawn on the road itself: a soft band that begins a little ahead of you and fades out forty metres on, in the lane one
 // drives in; and a thin light with a ring at its foot where somebody waits or where you are going. Both only while there is a goal.
 import * as THREE from 'three';
 import { O } from '../../land/frame.js';
@@ -7,22 +7,23 @@ import { ground, ready } from '../solid.js';
 import { land } from '../../land/index.js';
 import { ONEWAY } from '../route.js';
 import { kept } from './save.js';
+import { play } from '../index.js';
 const { abs, hypot, min, max, floor, ceil, exp } = Math,
   STEP = 1.5, // metres between two points of the band
-  MOST = 200, // points
+  MOST = 48, // points
   FIXED = { fixed: true }, // the road, not the roof of whoever drives there just now
   REACH = 7, // so many on either side round off a corner
   LANE = [3.6, 3.4, 3.2, 1.8, 1.7, 1.3, 1, 0, 0]; // how far left of the middle, by the class of the road, where traffic goes both ways
 // as bright on the screen by day as at night: the exposure is divided out
 const OUT = `gl_FragColor=vec4(c/max(uEx,1e-3),a);`,
   BAND_VS = `attribute vec2 aS;varying vec3 vS;void main(){vec4 p=viewMatrix*vec4(position,1.);vS=vec3(aS,-p.z);gl_Position=projectionMatrix*p;}`,
-  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uIn,uTo,uEnd,uMove;
+  BAND_FS = `precision highp float;varying vec3 vS;uniform float uEx,uTime,uFrom,uIn,uFade,uEnd,uMove;
 void main(){float s=vS.y,d=abs(vS.x),
  // arrow heads that travel along it
  q=fract((s-uTime*7.*uMove-(1.-d)*1.6)/16.),h=smoothstep(.0,.03,q)*smoothstep(.2,.17,q),
  w=fwidth(d),edge=1.-smoothstep(1.-max(w*1.5,.22),1.,d),
  // close by one looks through it, further on it has to be found
- a=edge*mix(.3,.7,smoothstep(5.,24.,vS.z))*(1.+.2*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uTo-90.,uTo,s))*(1.-smoothstep(uEnd-5.,uEnd,s));
+ a=edge*mix(.22,.4,smoothstep(5.,24.,vS.z))*(1.+.35*h)*smoothstep(uFrom,uFrom+uIn,s)*(1.-smoothstep(uFade*.45,uFade,s-uFrom))*(1.-smoothstep(uEnd-5.,uEnd,s));
  vec3 c=mix(vec3(1.,.09,.33),vec3(1.,.62,.78),h*.6)*.8;${OUT}}`,
   POST_VS = `uniform vec3 uAt;uniform float uR;varying vec3 vP;void main(){vec3 p=position;vP=p;vec4 q;
  if(p.z>.5){q=viewMatrix*vec4(uAt+vec3(p.x*uR,.12,p.y*uR),1.);}
@@ -42,7 +43,7 @@ export class Line {
         uTime: { value: 0 },
         uFrom: { value: 0 },
         uIn: { value: 6 }, // metres in which it comes up
-        uTo: { value: 0 },
+        uFade: { value: 40 }, // metres after which it is gone: far enough for the next decision, and the road stays a road
         uEnd: { value: 0 }, // where the route ends
         uMove: { value: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1 },
       }),
@@ -142,9 +143,9 @@ export class Line {
     band.visible = !!r;
     if (r) {
       const foot = me.by === 'foot',
-        wide = foot ? 0.3 : /cycle|scooter/.test(me.by) ? 0.42 : 0.62, // half of it, metres
+        wide = foot ? 0.16 : /cycle|scooter/.test(me.by) ? 0.2 : 0.26, // half of it, metres
         s = r.length - (way.now?.left ?? r.length),
-        first = max(0, floor(s / STEP) - (foot ? 1 : 5));
+        first = max(0, floor(s / STEP) - 1);
       // again now and then, too, as long as the streets under some of it have not arrived
       if (first !== this.first || wide !== this.wide || (this.loose && this.again++ > 30)) {
         this.first = first;
@@ -188,11 +189,10 @@ export class Line {
         this.g.setDrawRange(0, max(0, n - 1) * 6);
         this.g.attributes.position.needsUpdate = this.g.attributes.aS.needsUpdate = true;
       }
-      // from beside a vehicle, so that it is not all hidden behind the roof; on foot from a step ahead
-      u.uFrom.value = max(0, s + (foot ? 1 : -3));
+      // from the front bumper on, never under whoever drives; on foot from a step ahead
+      u.uFrom.value = max(0, s + (foot ? 1 : (play.ride?.size?.[2] || 4) / 2 + 0.3));
       u.uEnd.value = r.length;
-      u.uIn.value = foot ? 4 : 7;
-      u.uTo.value = min((this.first + MOST - 1) * STEP, r.length + 60);
+      u.uIn.value = foot ? 4 : 6;
     }
     const g = ring || way.goal;
     post.visible = !!g && out;
