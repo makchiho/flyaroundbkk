@@ -7,11 +7,12 @@
 //   plant(key, rows, { ground: (x, z) => height, far: metres })   trees on a hill; seen from further away than others
 //   an eighth number in a row is the height of the foot of that one tree (on a ledge, on a roof)
 import * as THREE from 'three';
-import { SPECIES, slotOf, byBins, pack, kindOf } from './species.js';
+import { SPECIES, SEASON, slotOf, byBins, pack, kindOf } from './species.js';
 import { NEAR_VS, NEAR_FS, NEAR_SH, SHOT_VS, SHOT_FS, SHRINK_FS, TREE_VS, TREE_FS, TREE_SH } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
 import { hooks, later } from './hooks.js';
 import { O } from './land/frame.js';
+import { clock } from './play/online/clock.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
 const v = (x) => ({ value: x }),
@@ -421,6 +422,16 @@ export function plant(key, rows, { ground, far } = {}) {
   }
   const o = stand(key, x0, z1, S, t, bins, show, far ? v(far) : E.TFAR, ground, true);
   planted.set(key, o);
+  // and nobody walks through them (js/play/solid.js)
+  const y =
+    ground?.t ||
+    (typeof ground === 'function'
+      ? Float32Array.from(
+          { length: t.length / 4 },
+          (_, i) => ground(x0 + (t[i * 4] / 65535) * S, z1 - (t[i * 4 + 1] / 65535) * S) || 0,
+        )
+      : new Float32Array(t.length / 4));
+  for (const f of hooks.wild) f('planted ' + key, { x: x0 + O.x, z: z1 + O.z, side: S, t, y });
   E.shadowsDirty();
 }
 export function uproot(key) {
@@ -428,6 +439,7 @@ export function uproot(key) {
   if (!o) return;
   E.kill(o);
   planted.delete(key);
+  for (const f of hooks.wild) f('planted ' + key, null);
   fell(key);
 }
 
@@ -438,7 +450,18 @@ let at = null,
 const D = new V3(),
   goal = [0.005, 0.01, 0.02], // where the reach of the three weights is going
   cand = [];
+// what is in flower this month
+let month = 0,
+  looks = 0;
+export function season(m) {
+  month = m;
+  for (const k in SEASON) U.uBloom.value[slotOf[k]] = SEASON[k][m - 1];
+}
 export function updateTrees(eye, cam, Q) {
+  if (looks++ % 600 === 0) {
+    const m = clock.date().month;
+    if (m !== month) season(m);
+  }
   U.uTreePx.value.x = E.renderer.getContext().drawingBufferHeight || 1080;
   U.uFoot.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / U.uTreePx.value.x;
   if (sharp < 2 && !slim && Q.near >= 2000 && U.tLeaf.value) {
