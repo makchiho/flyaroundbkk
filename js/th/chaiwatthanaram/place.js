@@ -4,7 +4,7 @@ export const place = {
   local: 'วัดไชยวัฒนาราม',
   lon: 100.541846,
   lat: 14.342954,
-  arrive: { of: 'chaiwatthanaram', x: -14, z: 66, yaw: 12, pitch: 0.08 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'chaiwatthanaram', x: 0, z: 84, yaw: 0, pitch: 0.08 }, // where a visitor stands first, and which way they look
   yaw: 249.5,
   reach: 2600,
   level: 3.35, // the zero the land gave it (tools/dev/sukhothai/zero.mjs), said so that it stays there

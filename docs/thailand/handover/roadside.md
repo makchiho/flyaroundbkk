@@ -36,6 +36,15 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
 - `beachLamp`: a lantern on a post where a lane comes down to the sand (between them `houses` hangs `bulbs`, js/th/beach/lay.js), 19 m from the water, in the resorts of `fishing.js` and wherever a cell has
   two bars. `lamps()` in `terrain.js` finds the points (the tile knows the sand), `lanterns()` in `seafront.js` sets them within 60 m of a house.
+- The morning: `EARLY` in `stands.js` says who sells breakfast at the spot of an evening's stand until half past nine (`cartPorridge`, `cartDough`, `cartCoffee`);
+  `trade()` in `stalls.js` changes kind, board, goods, seller and seats of the same stall. `cooks()` in `life.js` sets one such place about every eighty
+  metres before the shops of towns, on each side of a street. `alms`: a low table by the wall for the monks' round, 5:36 to 8; `schoolKerb` at school gates, 6:30 to
+  8:24 and 14:48 to 16:24. Kinds with `hours` in `catalog.js` are only drawn then (`pile.hour()`), each copy some minutes earlier or later; never solid.
+- `company.js`: people who belong to things, by `folk.put`: the giver behind the table, a volunteer in a vest at `schoolKerb` (school days only), up to three who
+  eat at `tables` beside an open stand. `watched()` in `stalls.js` puts a change of trade off while the stand is in the picture (within 70 m); a jump of the
+  hour by more than 0.2 (the menu) shows at once. Seen in Nan: dough while looked at, a covered roti cart after a walk of 90 m.
+- Stands and whatever has `hours` go by the hour of the sky (`hour` of the engine), no longer by the clock of all players: whoever picked the morning in the menu
+  saw sheets over everything when it was night in Thailand.
 - Washing: `laundry`, `laundry2..4`, no two near each other alike (`rules.js`); as rain begins they are drawn as the empty `laundryRack` one after the other
   (`pile.indoors(share)`), and come out again when it has dried. What hangs on lines and balconies of houses is `houses`' and stays out.
 - Pavements of country towns go to `pave()` as well (`pavements()` in `index.js`): grass stood on the kerbs of Nan and Korat.

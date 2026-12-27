@@ -29,6 +29,13 @@ uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographi
     forest: [fo.FOREST_VS, COMMON + tr.TREE_FS],
     undergrowth: [pl.PLANT_VS, COMMON + pl.PLANT_FS],
     land: [la.LAND_VS, COMMON + la.LAND_FS],
+    'land-dry': [la.LAND_VS, la.DRY + COMMON + la.LAND_FS],
+    'land-plain': [la.LAND_VS, la.DRY + la.GENTLE + COMMON + la.LAND_FS],
+    'land-far': [la.LAND_VS, la.FAR + COMMON + la.LAND_FS],
+    'land-before-rain': [la.LAND_VS, la.UNSOAKED + COMMON + la.LAND_FS],
+    'land-dry-before-rain': [la.LAND_VS, la.UNSOAKED + la.DRY + COMMON + la.LAND_FS],
+    'land-plain-before-rain': [la.LAND_VS, la.UNSOAKED + la.DRY + la.GENTLE + COMMON + la.LAND_FS],
+    'land-far-before-rain': [la.LAND_VS, la.UNSOAKED + la.FAR + COMMON + la.LAND_FS],
     'old-ground': [gr.FLAT_VS, COMMON + gr.GROUND_FS],
     'near-shadow': ['#define SHADE\n' + tr.NEAR_VS, tr.NEAR_SH],
   };

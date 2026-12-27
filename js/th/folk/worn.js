@@ -352,6 +352,7 @@ const HOLD = [['head', 1]];
 // rows of [size (1 = round the skull), height over the eyes, brim: metres outward]; a: 0 in front
 const HATS = {
   cap: { rows: [[0.02, 0.1245], [0.4, 0.122], [0.7, 0.112], [0.89, 0.092], [0.985, 0.065], [1.015, 0.038], [1.015, 0.03], [0.96, 0.035]], peak: 0.074, stuff: 'linen' },
+  backcap: { rows: [[0.02, 0.1245], [0.4, 0.122], [0.7, 0.112], [0.89, 0.092], [0.985, 0.065], [1.015, 0.038], [1.015, 0.03], [0.96, 0.035]], peak: 0.074, back: true, stuff: 'linen' },
   bucket: { rows: [[0.02, 0.136], [0.6, 0.134], [0.84, 0.122], [0.95, 0.085], [1.0, 0.045], [1.0, 0.04, 0.012], [1.0, 0.012, 0.042], [1.0, 0.008, 0.041], [0.97, 0.036]], stuff: 'linen' },
   sun: { rows: [[0.02, 0.142], [0.5, 0.139], [0.82, 0.121], [0.97, 0.08], [1.02, 0.045], [1.02, 0.036, 0.03], [1.02, 0.02, 0.085], [1.02, 0.013, 0.108], [1.02, 0.01, 0.107], [0.98, 0.036]], stuff: 'straw', band: true },
   ngob: { rows: [[0.02, 0.178], [0.62, 0.174], [0.8, 0.166], [0.86, 0.15], [1.08, 0.118], [1.2, 0.098, 0.03], [1.2, 0.068, 0.085], [1.2, 0.046, 0.12], [1.2, 0.04, 0.119], [1.18, 0.09, 0.02]], stuff: 'straw' },
@@ -359,7 +360,7 @@ const HATS = {
   hardhat: { rows: [[0.02, 0.158], [0.4, 0.154], [0.72, 0.138], [0.94, 0.105], [1.05, 0.06], [1.07, 0.038], [1.07, 0.034, 0.014], [1.07, 0.031, 0.013], [1.0, 0.036]], peak: 0.04, stuff: 'plastic' },
 }; // prettier-ignore
 /** hair is pressed flat from this height over the eyes up; for look.head.brim */
-export const BRIM = { cap: 0.03, bucket: 0.035, sun: 0.036, ngob: 0.09, hardhat: 0.03, crown: 0.035 };
+export const BRIM = { cap: 0.03, backcap: 0.03, bucket: 0.035, sun: 0.036, ngob: 0.09, hardhat: 0.03, crown: 0.035 };
 function hat(D, kind) {
   const h = HATS[kind],
     cols = D.detail > 0.25 ? 36 : 20,
@@ -379,10 +380,14 @@ function hat(D, kind) {
         10,
         (v, u) => {
           const a = (u * 2 - 1) * 1.02,
-            b = ring(a, [edge[0] * 1.0, edge[1] - 0.001]),
+            b = ring(h.back ? a + PI : a, [edge[0] * 1.0, edge[1] - 0.001]),
             t = v < 0.79 ? v / 0.8 : v < 0.99 ? 1 : 0.0, // there, the rim, and back below
             l = h.peak * cos(a * 1.35) ** 0.6 * t;
-          return [b[0] * (1 + 0.12 * t), b[1] - 0.32 * l - 0.12 * abs(sin(a)) ** 2 * t * 0.1 - (v > 0.79 ? 0.0035 : 0), b[2] + l];
+          return [
+            b[0] * (1 + 0.12 * t),
+            b[1] - 0.32 * l - 0.12 * abs(sin(a)) ** 2 * t * 0.1 - (v > 0.79 ? 0.0035 : 0),
+            b[2] + (h.back ? -l : l),
+          ];
         },
         { flip: false },
       );
