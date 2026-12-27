@@ -1,0 +1,54 @@
+// Streets that belong to people on foot at certain hours: the traffic goes round, nobody parks there, barriers stand at the mouths
+// (js/traffic/mouths.js) and the route planner leads past. A function of the clock alone, so it is the same for everybody. No three.js.
+//
+//   { id, name: [English, Thai], days: [0 = Sunday, ...], from, to: hours, over 24 for after midnight, line: [E, N, ...] country metres }
+//
+// The line runs from junction to junction along the middle of the street, as in th/net/. Whoever builds a market there asks open(id).
+const EVERY = [0, 1, 2, 3, 4, 5, 6];
+// prettier-ignore
+export const CLOSED = [
+  { id: 'khaosan', name: ['Khao San Road', 'ถนนข้าวสาร'], days: EVERY, from: 18, to: 26,
+    line: [-3806, 1654, -3714, 1610, -3453, 1484, -3434, 1477] },
+  { id: 'thalang', name: ['Phuket Walking Street', 'หลาดใหญ่ ถนนถลาง'], days: [0], from: 16, to: 22,
+    line: [-233021, -648380, -232837, -648391, -232768, -648396, -232643, -648404, -232549, -648412] },
+  { id: 'bangla', name: ['Bangla Road', 'ถนนบางลา'], days: EVERY, from: 18, to: 27,
+    line: [-243184, -647347, -243078, -647388, -243025, -647403, -242922, -647430, -242843, -647450] },
+  { id: 'ratchadamnoen', name: ['Sunday Walking Street', 'ถนนคนเดินท่าแพ'], days: [0], from: 16, to: 23,
+    line: [-166221, 557346, -166317, 557352, -166440, 557361, -166523, 557368, -166663, 557381, -166765, 557392, -166944, 557399, -167141, 557414, -167341, 557429] },
+  { id: 'wualai', name: ['Saturday Walking Street', 'ถนนคนเดินวัวลาย'], days: [6], from: 16, to: 23,
+    line: [-166786, 556583, -166846, 556558, -166896, 556534, -166939, 556506, -167006, 556446, -167067, 556388, -167136, 556316, -167245, 556197, -167312, 556125, -167359, 556075, -167459, 555975, -167507, 555927, -167523, 555898] },
+];
+const shut = new Set();
+/** f() is called whenever a street has been closed or opened */
+export const onChange = [];
+export const due = (c, hour, day) =>
+  (c.days.includes(day) && hour >= c.from && hour < c.to) || (c.days.includes((day + 6) % 7) && hour + 24 < c.to);
+/** hour 0..24, day 0 = Sunday, in Thailand */
+export function tick(hour, day) {
+  let any = false;
+  for (const c of CLOSED)
+    if (due(c, hour, day) !== shut.has(c)) {
+      shut.has(c) ? shut.delete(c) : shut.add(c);
+      any = true;
+    }
+  if (any) for (const f of onChange) f();
+}
+export const open = (id) => ![...shut].some((c) => c.id === id);
+export const lines = () => [...shut].map((c) => c.line);
+/** how far a place is from a line, metres */
+export function off(line, E, N) {
+  let best = 1e9;
+  for (let i = 2; i < line.length; i += 2) {
+    const x = line[i - 2],
+      y = line[i - 1],
+      dx = line[i] - x,
+      dy = line[i + 1] - y,
+      t = Math.max(0, Math.min(1, ((E - x) * dx + (N - y) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x + dx * t - E, y + dy * t - N));
+  }
+  return best;
+}
+/** the closed street this place lies on, or undefined */
+export const on = (E, N, r = 7) => {
+  for (const c of shut) if (Math.abs(c.line[0] - E) < 3000 && Math.abs(c.line[1] - N) < 3000 && off(c.line, E, N) < r) return c;
+};

@@ -22,7 +22,8 @@ S[rain-on-roofs]="$(grep '^S\[roofs\]' tools/dev/sound/scenes.sh | sed "s/^S\[ro
 S[rain-in-the-car]="$(grep '^S\[raincar\]' tools/dev/sound/scenes.sh | sed "s/^S\[raincar\]='//; s/'\$//")"
 S[market-on-the-rails]="$(grep '^S\[maeklong\]' tools/dev/sound/scenes.sh | sed "s/^S\[maeklong\]='//; s/'\$//; s/\"sec\":90/\"sec\":72/")"
 S[beach-bar]="$(grep '^S\[beachbar\]' tools/dev/sound/scenes.sh | sed "s/^S\[beachbar\]='//; s/'\$//; s/\"sec\":60/\"sec\":45/")"
-A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village market-on-the-rails) B=(beach-bar yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi rain-in-the-car rain-on-roofs) # the weather last
+S[rain-in-the-market]="$(grep '^S\[hall\]' tools/dev/sound/scenes.sh | sed "s/^S\[hall\]='//; s/'\$//")"
+A=(ridge-at-six night-drive beach-evening tuktuk longtail platform into-the-sea six-oclock-village market-on-the-rails) B=(beach-bar yaowarat-night train-passing third-class paddy-night aeroplane pier storm-over-a-soi rain-in-the-car rain-on-roofs rain-in-the-market) # the weather last
 [ $# -gt 0 ] && { A=(); B=(); i=0; for n in "$@"; do ((i++ % 2)) && B+=("$n") || A+=("$n"); done; }
 mkdir -p docs/thailand/sounds
 run() {

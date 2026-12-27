@@ -97,7 +97,7 @@ ${ROOF}
   bool shop = typed ? k < .5 || (k > 1.5 && k < 2.5 && sty0 < .5) || (k > 4.5 && k < 5.5 && abs(sty0 - 6.) < .5) : isShop(k, s, H, P.xz);
   if (yao || shop) {  // shophouse rows and small blocks
 ${SHOPHOUSE}
-  } else if (k < 1.5 || (k < 2.5 && sty0 > 3.5)) {  // houses
+  } else if (k < 1.5 || (k < 2.5 && abs(sty0 - 4.) < .5)) {  // houses
 ${HOUSE}
   } else if (k < 2.5) {  // flats, offices, schools
 ${BLOCK}

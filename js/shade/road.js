@@ -1,5 +1,6 @@
 // Streets and elevated decks.
 import { HERO_CUT } from './ground.js';
+import { CUT_GLSL } from './cut.js';
 // Lamps every 32 m, on alternate sides, warm on back streets and whiter on main roads: the light they throw on street and pavement
 const LAMP_POOL = `
 vec3 lampPool(vec3 p, float u, float s, float hw, float c, float fs) {
@@ -211,6 +212,7 @@ vec3 street(float c, float fl, out vec3 em) {
 `;
 export const ROAD_FS =
   ROADFN +
+  CUT_GLSL +
   `
 uniform vec4 uPh;
 void main() {
@@ -218,6 +220,8 @@ void main() {
   float d = length(uCam - vP);
   vec3 em;
   vec3 a = street(vK.x, vK.y, em);
+  // a road without lamps has the light of those it meets: no black end of it on the crossing
+  if (uNight > .01 && vK.x < 7.5 && flag(vK.y, 128.) > .5) em += a * vec3(1., .66, .36) * uNight * lampSpill(vP.xz) * mix(.3, 1., uHere.x * uHere.x) * .95;
   float hw = vR.z * .5;
   // a kerb ends sharply; away from the towns the edge frays
   vec4 torn = ns(vP.xz * .43);

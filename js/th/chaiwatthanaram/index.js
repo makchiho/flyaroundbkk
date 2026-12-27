@@ -19,7 +19,7 @@ import {
   tufts,
   verge,
 } from '../ayutthaya/index.js';
-import { housings, longtails, skin, swifts } from '../ayutthaya/index.js';
+import { ferry, housings, longtails, skin, swifts } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
@@ -37,7 +37,28 @@ const LIGHTS = [
 // the walks of brick: [line, width]; earth and straw spread from them into the lawn (../ayutthaya/skin.js)
 const RING = [[-39, -39], [39, -39], [39, 39], [15.6, 39], [15.6, 96.3], [-15.6, 96.3], [-15.6, 39], [-39, 39], [-39, -39]]; // prettier-ignore
 const NARROW = [[[0.7, 96], [0.8, 118]], [[-24.4, 88.5], [-24.4, 118]], [[-24.4, 88.5], [-15.6, 88.5]], [[15.6, 89.4], [27, 89.4], [27, 118]], [[39, -0.3], [82, 0.6]], [[-39, -0.2], [-72, -0.6]], [[-16.8, -39], [-17, -56]], [[15.9, -39], [15.8, -56]], [[-17, -52.5], [15.8, -52.5]], [[-0.7, -52.5], [-0.6, -108]], [[66, 0], [66, 37]], [[-22, 36], [-22, 22]], [[22, 36], [22, 22]]]; // prettier-ignore
+// the course of the ferry, and how high the landing stages of planks lie where one gets in
+const COURSE = [[0.8, 138.6], [-50, 143], [-100, 152], [-150, 161], [-165.6, 167.4], [-172, 183], [-165.6, 198.6], [-150, 205], [-95, 208], [-45, 209.5], [8.5, 214.4], [50, 212.5], [90, 212], [120, 212], [135.6, 205.6], [142, 190], [135.6, 174.4], [120, 168], [85, 154], [45, 143]]; // prettier-ignore
+const STAGE = -0.84;
 const WAYS = [[RING, 2.4], ...NARROW.map((l) => [l, 2])];
+// a landing stage: six steps of planks down the bank from x, z towards +z of the frame, a gangway, and a head across its end where a boat can lie
+function stage(g, x, z, turn, tread, long) {
+  const end = 6 * tread + long, wood = () => g.ink('teak', 0x86705a, { age: 0.7 }), dark = () => g.ink('teak', 0x4a3828, { age: 0.8 }); // prettier-ignore
+  g.at(x, 0, z, turn, 1, (g) => {
+    for (let i = 0; i < 6; i++) wood().box(0, 0.12 - i * 0.16 - 0.07, (i + 0.5) * tread, 2.4, 0.07, tread + 0.05, { under: true });
+    dark();
+    for (const s of [-1.15, 1.15]) g.beam([s, -0.1, 0], [s, STAGE - 0.14, 6 * tread], 0.09, 0.22);
+    wood().box(0, STAGE - 0.08, 6 * tread + (long - 2) / 2, 2.4, 0.08, long - 2, { under: true }).box(0, STAGE - 0.08, end - 1, 6, 0.08, 2, { under: true }); // prettier-ignore
+    dark();
+    for (const s of [-1.1, 1.1]) g.box(s, STAGE - 0.28, 6 * tread + long / 2, 0.12, 0.2, long);
+    for (const [a, b] of [[-2.9, 0.1], [2.9, 0.1], [-2.9, 1.9], [2.9, 1.9], [-1.1, 3.2], [1.1, 3.2]]) g.box(a, -5.6, end - b, 0.18, b < 2 ? 5.55 : 4.6, 0.18); // prettier-ignore
+    g.ink('plain', 0x1a1a1a, { age: 0.5 }); // old tyres as fenders
+    if (g.fine) for (const s of [-2, 0, 2]) g.tube(Array.from({ length: 13 }, (_, i) => [s + 0.24 * Math.cos((i * Math.PI) / 6), STAGE - 0.42 + 0.24 * Math.sin((i * Math.PI) / 6), end + 0.07, 0.075]), 7); // prettier-ignore
+    // the lamp post at its corner: an arm over the water, a lantern on it
+    dark().box(-2.72, STAGE, end - 0.36, 0.09, 2.6, 0.09).box(-2.72, STAGE + 2.5, end - 0.16, 0.06, 0.06, 0.5, { under: true });
+    g.ink('metal', 0x2a2c2e).box(-2.72, STAGE + 2.44, end, 0.24, 0.05, 0.24, { under: true }).box(-2.72, STAGE + 2.17, end, 0.2, 0.03, 0.2, { under: true }).ink('lamp', 0xffd9a0).box(-2.72, STAGE + 2.2, end, 0.15, 0.24, 0.15); // prettier-ignore
+  });
+}
 export function* build(P) {
   P.skin(skin(LIGHTS, WAYS));
   P.flood(0xffb468, 1.05, 17);
@@ -286,7 +307,17 @@ export function* build(P) {
 
   // ---- life: swifts round the prangs, boats on the river, whose middle is read off the land ----
   swifts(P, [[0, 0, 19, 13, 37], [0, 0, 27, 9, 26], [0, 0, 15, 20, 42]]); // prettier-ignore
-  longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 190, 0, 0xc8402c], [-12, 7.4, 230, 100, 0x2a7ab0]]); // prettier-ignore
+  longtails(P, [[-640, 520], [-500, 354], [-400, 258], [-300, 222], [-200, 192], [-100, 176], [0, 173], [100, 181], [200, 216], [300, 274], [400, 364], [520, 500]], -2, [[13, 8.5, 250, 0, 0xc8402c], [-12, 7.4, 250, 100, 0x2a7ab0]]); // prettier-ignore
+  // the ferry one can ride in: down the river from the steps of the temple, round, back past its whole front to the landing on the other bank, and on round again
+  ferry(P, COURSE, 10, -2, {
+    id: 'ferry',
+    label: { th: 'เรือหางยาว', en: 'Long-tail boat' },
+    stops: [
+      { th: 'วัดไชยวัฒนาราม', en: 'Wat Chaiwatthanaram', out: [0.8, STAGE, 136.2], yaw: 0 },
+      { th: 'ฝั่งตรงข้าม', en: 'the other bank', out: [8.5, STAGE, 216.9], yaw: 0 },
+    ],
+    colours: [0x2f8f6a, 0xd08a2a],
+  });
 
   // ---- the river front: a bank of stone, a landing with steps ----
   P.part('river front', { near: 260 }, (g) => {
@@ -294,7 +325,11 @@ export function* build(P) {
     const L = [[-72, 119], [-10, 121.5], [-4.2, 121.8], [5.8, 122], [12, 122], [83, 122.6]]; // prettier-ignore
     for (let i = 1; i < L.length; i++) if (i !== 3) { const [a, b] = [L[i - 1], L[i]]; g.quad([a[0], -4, a[1] + 1.4], [b[0], -4, b[1] + 1.4], [b[0], 0.35, b[1]], [a[0], 0.35, a[1]]).quad([a[0], 0.35, a[1]], [b[0], 0.35, b[1]], [b[0], 0.35, b[1] - 0.6], [a[0], 0.35, a[1] - 0.6]).quad([b[0], -0.1, b[1] - 0.6], [a[0], -0.1, a[1] - 0.6], [a[0], 0.35, a[1] - 0.6], [b[0], 0.35, b[1] - 0.6]); } // prettier-ignore
     P.paving(g, [[-72, 118.6], [83, 118.6], [83, 122.3], [12, 121.8], [-10, 121.3], [-72, 118.8]], { mat: 'slabs', ink: { age: 0.6 }, lift: 0.04, y: 0 }); // prettier-ignore
-    P.steps(g, { x: 0.8, z: 121.7, w: 9, y: 0.05, rise: 0.18, tread: 0.42, mat: 'sandstone', ink: { age: 0.7 }, cheeks: 0.9, cheekMat: 'sandstone' }); // prettier-ignore
+  });
+  // the river has withdrawn from the quay: over the grass and down the slope to where the boats lie
+  P.part('landing stage', { near: 120, close: 14 }, (g) => {
+    P.paving(g, [[-0.6, 121.6], [2.2, 121.6], [2.2, 127.3], [-0.6, 127.3]], { mat: 'slabs', ink: { age: 0.7 }, lift: 0.14, y: 0 }); // prettier-ignore
+    stage(g, 0.8, 127.2, 0, 0.6, 6.6);
   });
 
   P.still(-105, 136, 105, 224, -2.02); // at night the floodlit towers stand in the river
@@ -310,9 +345,13 @@ export function* build(P) {
     g.ink('rope', 0xb8a888).both((g) => { for (const z of [220.4, 224.5]) g.tube([[4.3, 0.55, z, 0.018], [4.3, 0.4, z + 2.05, 0.018], [4.3, 0.55, z + 4.1, 0.018]], 4); }); // prettier-ignore
     for (const x of [-2.6, 2.6]) g.at(x, 0, 229.4, 180, 1, (g) => bench(g, 1.8, 'teak'));
     g.pop();
+    P.path(g, [[2.5, 228], [7, 227.8], [8.5, 225.3]], 1.6, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.8 }, lift: 0.14, smooth: 4 }); // prettier-ignore
+    stage(g, 8.5, 225.4, 180, 0.75, 5.2);
     P.path(g, [[-2, 232.6], [-2, 246], [4, 262]], 2.4, { mat: 'bricks', colour: 0x9a5a40, ink: { age: 0.8 }, lift: 0.07, step: 6 }); // prettier-ignore
   });
   P.lamp(-6.2, 3.42, 229, 0.4);
+  P.lamp(11.22, 1.48, 215.7, 0.3);
+  P.lamp(-1.92, 1.48, 137.4, 0.3);
   P.crowd(-3.6, 224, 2, 0.8, { y: 0.42, turn: 180 });
   P.seat([[-4.6, 0.9, 229.4, 180], [0.6, 0.9, 229.4, 180]]);
   P.point({ id: 'across', name: 'The view from across the river', local: 'ชมวัดจากฝั่งตรงข้าม', x: -2, y: 0.42, z: 222.5, r: 4, kind: 'view', about: 'Come when the sun is low: it sets right behind the great prang, and the swifts come home.' }); // prettier-ignore
