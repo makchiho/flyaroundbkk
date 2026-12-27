@@ -387,7 +387,7 @@ export function* build(P) {
     [[-60, -90, 30], [-90, -120, 80], [-20, -120, 200], [-110, -170, 120], [-50, -180, 10], [-10, -160, 250]].forEach(([x, z, t], i) => g.at(x, P.ground(x, z), z, t, 1, (g) => stilt(g, { w: 3.4, l: 4.4, h: 1.2, seed: 60 + i }))); // prettier-ignore
   });
   for (const [x, z, h] of [[-15.5, -231, 38], [-209.7, -287, 40], [-70, -150, 32], [-120, -130, 30], [-30, -160, 34], [0, -150, 28]]) P.tree('fig', x, z, h, { lamp: 0 }); // prettier-ignore
-  for (const [x, z, h] of [[96, 176, 14], [66, 190, 12], [150, 200, 13], [84, 104, 13], [98, 130, 12]]) P.tree('bodhi', x, z, h, { y: P.flat ? COURT : undefined }); // prettier-ignore
+  for (const [x, z, h] of [[96, 176, 14], [66, 190, 12], [150, 200, 13], [84, 104, 13], [98, 130, 12]]) P.tree('bodhi', x, z, h, { y: P.flat ? COURT : undefined, roots: true }); // prettier-ignore
   const posts = [[60, 78], [62, 106], [84, 160], [34, 184], [20, 220], [4, 262], [120, 196]]; // prettier-ignore
   // where the macaques of the temple sit, round the foot of the stair; they find the floor themselves
   [[51.5, 67], [45.6, 70.4], [49, 78], [53, 86.5], [58.5, 78], [60, 66], [50.5, 61], [55, 55], [62, 84], [57, 92], [64, 74], [47.6, 65]].forEach(([x, z], i) =>

@@ -85,6 +85,8 @@ The 45 places of the eight builders (as their branches were that evening) were s
 ## Who waits for what
 - The builders of places wait for nothing at the moment; they write when something in the kit is missing or ugly, and they come before the own list.
 - `hud` reads `rows.points` with `about: { en, th }`. `sound` could read `rows.sounds`. `frames` owns js/th/pads.js, which reads list.js and site.js.
+- Trees with `y` more than 1 m over the land (`roots: true` keeps the foot, see place.js): near trees only. The picture of a far tree still has its roots, and that was not looked at. js/trees.js marks such a tree by twenty more turns (`c.up`). Six trees are concerned today: three yang trees at Chedi Luang, two figs in Songkhla, the crown of Mahathat Ayutthaya.
+- Lawn by lamps: share 1.5 (`byLamps`), chosen by eye at Phu Chi Fa, tea stall and car park, not in the lowlands. The lamp map needs some dozens of drawn frames; until then the grass beside a lit floor is black, for how long on a real machine was not measured.
 - From `ground`: wet ground and grass that meet the edge of a pad without a line.
 
 ## Next steps, in order

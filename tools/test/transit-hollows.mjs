@@ -13,27 +13,27 @@ const at = (f) => fileURLToPath(new URL('../../' + f, import.meta.url)),
   };
 globalThis.fetch = async (u) => new Response(readFileSync(u));
 await mapIndex(at('th/map/'));
-const roads = new Map(); // tile -> [[E, N, half its width], ...], a point a metre
-async function points(a, b) {
-  const k = a + '_' + b;
-  if (roads.has(k)) return roads.get(k);
+// the points of the roads in a tile, one a metre, within 80 m of E, N: [[E, N, half its width], ...]. (All points of a tile at once are too many to
+// keep for the whole country)
+async function points(a, b, E, N) {
   const T = await mapTile(a, b),
     out = [];
-  if (T) {
-    const cell = T.c.flatMap((c, i) => Array(c[5]).fill(i));
-    for (let r = 0, v = 0; r < T.rn.length; v += T.rn[r++]) {
-      if (T.rc[r] > 7 || T.rf[r] & 52) continue;
-      const X = a * 5000 - 25500 + 625 + (cell[r] % 4) * 1250,
-        Y = b * 5000 - 30000 + 625 + (cell[r] >> 2) * 1250;
-      for (let q = v; q < v + T.rn[r] - 1; q++) {
-        const [dx, dy] = [T.rx[q + 1] - T.rx[q], T.ry[q + 1] - T.ry[q]],
-          n = Math.ceil(Math.hypot(dx, dy) / 10) || 1;
-        for (let i = 0; i <= n; i++)
-          out.push([X + (T.rx[q] + (dx * i) / n) / 10, Y + (T.ry[q] + (dy * i) / n) / 10, T.rw[r] / 20]);
-      }
+  if (!T) return out;
+  const cell = T.c.flatMap((c, i) => Array(c[5]).fill(i));
+  for (let r = 0, v = 0; r < T.rn.length; v += T.rn[r++]) {
+    if (T.rc[r] > 7 || T.rf[r] & 52) continue;
+    const X = a * 5000 - 25500 + 625 + (cell[r] % 4) * 1250 - E,
+      Y = b * 5000 - 30000 + 625 + (cell[r] >> 2) * 1250 - N;
+    for (let q = v; q < v + T.rn[r] - 1; q++) {
+      const x = X + T.rx[q] / 10,
+        y = Y + T.ry[q] / 10,
+        dx = (T.rx[q + 1] - T.rx[q]) / 10,
+        dy = (T.ry[q + 1] - T.ry[q]) / 10;
+      if (Math.min(x, x + dx) > 80 || Math.max(x, x + dx) < -80 || Math.min(y, y + dy) > 80 || Math.max(y, y + dy) < -80) continue;
+      const n = Math.ceil(Math.hypot(dx, dy)) || 1;
+      for (let i = 0; i <= n; i++) out.push([E + x + (dx * i) / n, N + y + (dy * i) / n, T.rw[r] / 20]);
     }
   }
-  roads.set(k, out);
   return out;
 }
 let dug = 0,
@@ -56,7 +56,7 @@ for (const l of await readLines(read)) {
       continue;
     }
     let near = [];
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) near = near.concat(await points(a + i, b + j));
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) near = near.concat(await points(a + i, b + j, E, N));
     // m: how much further than the edge of the hollow
     const hit = (m) =>
         near.some(([x, y, r]) => {
