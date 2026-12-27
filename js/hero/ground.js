@@ -26,13 +26,6 @@ Object.assign(G, {
   uHeroBox: v(new THREE.Vector4()),
   uHeroP: v(Array.from({ length: 32 }, () => new THREE.Vector2())),
 });
-hooks.shift.push((dx, dz) => {
-  const b = G.uHeroBox.value,
-    l = lampUniforms.uLampAt.value;
-  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
-  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
-  l.set(l.x + dx, l.y + dz, l.z, l.w);
-});
 // phones and tablets get half the range; the quick test renders (?lite, which loads less) keep it all
 export const small = () => Q.near < 2000 && Q.load > 2000;
 export const DECK_Y = 6.6; // top of the elevated walkway
@@ -666,6 +659,13 @@ const LK = 1 / 1.5,
   LW = Math.round(MW * LK),
   LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
+hooks.shift.push((dx, dz) => {
+  const b = G.uHeroBox.value,
+    l = lampUniforms.uLampAt.value;
+  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
+  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
+  l.set(l.x + dx, l.y + dz, l.z, l.w);
+});
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   t.needsUpdate = true;
