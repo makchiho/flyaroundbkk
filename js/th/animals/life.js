@@ -5,6 +5,7 @@ import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { setOut, onTheWay, stop, shift } from './trips.js';
 import { dish, course, fruit, FAR } from './meal.js';
 import { dice } from '../../play/online/clock.js';
 const { sin, cos, atan2, hypot, abs, min, max, PI, floor, exp } = Math,
@@ -141,6 +142,7 @@ export class Beast {
     this.z += dz;
     this.goal[0] += dx;
     this.goal[1] += dz;
+    shift(this, dx, dz);
     if (this.post) ((this.post.x += dx), (this.post.u += dx), (this.post.z += dz), (this.post.v += dz));
     this.body?.feet?.shift(dx / this.scale, dz / this.scale);
   }
@@ -151,6 +153,11 @@ export class Beast {
       { w, dt, me } = c;
     if (h.lead) h.lead(c, I);
     else where(h, this.m, c.T, c.hour, c.x, I);
+    // for a while it sits somewhere else, with a piece of fruit it has carried off
+    if (this.visit) {
+      if (c.T > this.visit.till || this.mode !== 'calm') this.visit = null;
+      else (({ E: I.E, N: I.N, top: I.top } = this.visit), (I.v = 0), (I.nest = -1), (I.act = 'hold'));
+    }
     let [tx, tz] = w.scene(I.E, I.N);
     // nobody comes or goes before somebody's eyes. Whom the rain sends home trots to a wall or roof and waits there until it is out of sight
     const unseen = !this.here || h.lead || !(this.near > 5);
@@ -182,6 +189,16 @@ export class Beast {
       (off > 45 && !K.flies && hypot(me.x - this.x, me.z - this.z) > 90 && hypot(me.x - tx, me.z - tz) > 90)
     )
       return this.place(tx, tz, I, w);
+    // a macaque whose nest has changed: far from everybody it is simply there
+    if (
+      h.nests &&
+      off > 1.6 &&
+      this.mode === 'calm' &&
+      !(this.near > 5) &&
+      hypot(me.x - this.x, me.z - this.z) > 60 &&
+      hypot(me.x - tx, me.z - tz) > 60
+    )
+      return this.place(tx, tz, I, w);
     if (K.flies) return this.bird(c, tx, tz, far);
     if (this.kind === 'rooster' && this.fence(c)) return;
     const now = c.T,
@@ -191,6 +208,48 @@ export class Beast {
       shy = this.tame > 0 ? 0 : me.v > 2.4 ? t.shy[1] : me.still > 2.5 ? t.shy[0] * 0.45 : t.shy[0];
     this.d = d;
     this.tame = max(0, this.tame - dt);
+    // ---- far from where it belongs, before somebody's eyes: a macaque goes there on its own feet ----
+    if (h.nests && this.kind === 'macaque' && (this.trip || (this.mode === 'calm' && (off > 1.6 || this.nest !== I.nest)))) {
+      const on = this.trip && this.trip.path ? this.trip.path[this.trip.i] : null;
+      if (this.trip && this.mode !== 'calm') stop(this);
+      else if (this.trip && d < shy && this.tame <= 0 && !(on && on[3] !== 'walk')) (stop(this), this.flee(c, dx, dz));
+      else {
+        const top = I.top ?? this.level(tx, tz, I, w);
+        if (
+          this.trip ||
+          setOut(
+            this,
+            c,
+            [tx, top, tz],
+            this.nest !== I.nest && this.nest >= 0 && I.nest >= 0 && this.home
+              ? `${h.key} ${h.nests[this.nest][0].nest} ${h.nests[I.nest][0].nest}`
+              : null,
+          )
+        ) {
+          const act = onTheWay(this, c);
+          this.home = act === 'there'; // in a seat of its nest, from which the ways of others hold as well
+          if (act === 'there') ((this.nest = I.nest), this.visit && (this.loot = this.visit.till = now + 14 + 8 * this.seed));
+          else if (act) {
+            this.asked = [1e9, 0, 0];
+            if (act !== 'climb' && act !== 'leap') this.tilt(w, 0, min(1, dt * 6), false);
+            this.act = act === 'climb' || act === 'leap' ? act : this.v > 0.02 ? 'go' : 'stand';
+            this.wet = max(0, this.wet - dt / 240);
+            this.swims = 0;
+            this.sound(c, this.act);
+            return this.pose(c, this.act, far);
+          }
+        }
+        // it stays where it is until its turn comes
+        if (off > 1.6) {
+          this.v = 0;
+          this.up += (1 - this.up) * min(1, dt * 1.6);
+          this.act = this.loot > now ? 'hold' : 'sit';
+          this.sound(c, this.act);
+          return this.pose(c, this.act, far);
+        }
+        ((this.nest = I.nest), (this.home = true));
+      }
+    }
     // ---- what happens? ----
     const car = this.danger(c.cars);
     if (car) {
@@ -336,12 +395,35 @@ export class Beast {
     if (this.piece !== q.n) ((this.piece = q.n), (this.fruit = fruit(this.s, q.n)));
     return q;
   }
+  // a free spot between two seats of a nest higher up, not at the food and not too far; not everybody goes that far
+  lair() {
+    const { h, I, s, piece } = this;
+    if (dice(s, 101, piece) < 0.4) return null;
+    const L = h.nests
+      .map((G, g) => ({ g, a: G[0], b: G[1] }))
+      .filter(({ a, b }) => b && !a.apart && a.top > (I.top ?? this.y) + 0.7 && hypot(a[0] - I.E, a[1] - I.N) < 30);
+    if (!L.length) return null;
+    const { g, a, b } = L[floor(dice(s, 102, piece) * L.length)];
+    if (hypot(a[0] - b[0], a[1] - b[1]) > 2.6 || abs(a.top - b.top) > 0.6) return null;
+    return { g, E: a[0] + (b[0] - a[0]) * 0.45, N: a[1] + (b[1] - a[1]) * 0.45, top: a.top + (b.top - a.top) * 0.45 };
+  }
   // off with it, away from the others, where the way is free
   off(c, food, left) {
     const { w } = c,
+      { h } = this,
       [X, , Z] = this.dish,
       a = atan2(-(this.z - Z), this.x - X);
     this.ran = food.n;
+    this.home = false;
+    // or up on a wall, where nobody takes it away again
+    const up = this.lair();
+    if (up) {
+      const to = [...w.scene(up.E, up.N), up.top];
+      if (setOut(this, c, [to[0], to[2], to[1]], `${this.h.key} ${h.nests[this.nest][0].nest} up ${h.nests[up.g][0].nest}`)) {
+        ((this.visit = { ...up, till: c.T + 75 }), (this.loot = c.T + 75));
+        return void c.say('monkey.chatter', this, 0.8);
+      }
+    }
     for (const q of [0, 0.7, -0.7, 1.4, -1.4]) {
       const b = a + q + 0.4 * (dice(this.s, 99, food.n) - 0.5),
         u = this.x + cos(b) * FAR,
@@ -427,6 +509,9 @@ export class Beast {
     this.high = 0;
     this.shift = [0, 0];
     this.old = [0, 0];
+    this.nest = I.nest;
+    this.home = true;
+    stop(this);
     this.up = LOW.has(I.act) ? 1 : 0;
     if (!this.h.K.flies) this.tilt(w, (I.h || 0) > 0 || I.top !== undefined, 1);
     this.act = I.act;
@@ -453,6 +538,7 @@ export class Beast {
     return null;
   }
   flee(c, dx, dz) {
+    this.home = false;
     const a0 = atan2(-dz, -dx),
       far = max(4, this.t.shy[1] * 1.3);
     let best = null;
@@ -593,7 +679,7 @@ export class Beast {
               : act,
       goal = poseOf(B, B.poses?.[name] || ALIKE[name] ? name : 'stand'),
       low = LOW.has(act) || this.up > 0.2,
-      k = 1 - exp(-dt * (this.mode === 'dodge' || this.mode === 'flee' ? 9 : low ? 1.5 : 3.2));
+      k = 1 - exp(-dt * (this.climbs ? 9 : this.mode === 'dodge' || this.mode === 'flee' ? 9 : low ? 1.5 : 3.2));
     if (this.fresh) (p.set(goal), (this.fresh = false));
     else blend(p, p, goal, k);
     q.set(p);
@@ -670,7 +756,14 @@ export class Beast {
         q[P.nod] -= 0.15 * m;
         q[P.jaw] += m * 0.16 * max(0, sin(now * 7)) + (1 - m) * 0.1 * max(0, sin(now * 12));
         q[P.look] *= 0.4;
-      } else if (act === 'eat' || act === 'eats') q[P.jaw] += 0.12 * max(0, sin(now * 11));
+      } else if (act === 'climb')
+        // hand over hand, foot after foot across
+        for (let i = 0; i < 4; i++) {
+          const u = this.beat + (i === 1 || i === 2 ? PI : 0);
+          q[foot(i)] += 0.2 * sin(u);
+          q[foot(i) + 1] += 0.12 * max(0, cos(u));
+        }
+      else if (act === 'eat' || act === 'eats') q[P.jaw] += 0.12 * max(0, sin(now * 11));
       else if (this.grab && this.dish) {
         // one arm out to the piece, the body after it, and back
         const o = this.dish,
