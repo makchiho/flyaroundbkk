@@ -526,6 +526,34 @@ function scene(spec, run) {
     ctx.C.pilot = shoot;
   }
 }
+/** A song or a match on the beat: note k has begun (now: just this moment) and the next one is u away, 0..1.
+ *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up] */
+function beat(s, k, u, now) {
+  const st = W.stage;
+  if (!st) return;
+  if (now) {
+    if (s.shots?.[k]) st.cut(s.shots[k], k);
+    const [who, what] = s.acts?.[k] ?? [];
+    if (who) person(who)?.do(does(what));
+  }
+  if (!s.ball) return;
+  const at = W.at(s.scene.at),
+    spot = (q) => {
+      if (Array.isArray(q)) {
+        const [e, n] = side(at.yaw, q[0], q[1]);
+        return [at.E + e, at.N + n, (at.y ?? high(at.E, at.N)) + (q[2] ?? 0)];
+      }
+      const p = eyeOf.who(q);
+      return p ? [p.E + sin(p.yaw) * 0.42, p.N + cos(p.yaw) * 0.42, p.y] : null;
+    },
+    a = spot(s.ball[min(k, s.ball.length - 1)]),
+    b = spot(s.ball[min(k + 1, s.ball.length - 1)]);
+  if (!a || !b) return;
+  const way = hypot(a[0] - b[0], a[1] - b[1]),
+    up = min(2.6, 0.1 + way * 0.16) * 4 * u * (1 - u);
+  st.thing = { id: 'football', E: a[0] + (b[0] - a[0]) * u, N: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + up, yaw: (k + u) * 2, lies: true }; // prettier-ignore
+}
+W.beat = beat;
 /** Beside a road the scene turns until nobody stands among the traffic, nor in a wall: radians to turn it by */
 function aside(at, spec) {
   const all = [spec.you ?? [0, 0], ...Object.values(spec.cast ?? {})].filter(Boolean),

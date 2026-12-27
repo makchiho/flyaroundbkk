@@ -525,8 +525,18 @@ export const DO = {
         M = moved(run, s, m, dt);
       if (!M || !run.aboard(s)) return;
       const end = W.at(s.path.at(-1));
-      run.mark(end, 'go', reach(s, W.me), s.path.at(-1));
-      ui.route = { E: end.E, N: end.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+      // the places on the way, one after the other: a race counts along its way, so nobody is sent straight to the finish
+      if (!m.gates) {
+        let from = 0;
+        m.gates = s.path.slice(1, -1).map((at) => ({ at, s: (from = M.path.along(W.at(at).E, W.at(at).N, from).s) }));
+      }
+      const was = m.gate,
+        g = m.gates.find((q) => m.mine < q.s - 25),
+        next = g ? W.at(g.at) : end;
+      m.gate = g ? g.at + g.s : null;
+      if (was !== undefined && was !== m.gate) W.cue('gate');
+      run.mark(next, 'go', g ? 30 : reach(s, W.me), g?.at ?? s.path.at(-1));
+      ui.route = { E: next.E, N: next.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
       const ahead = m.mine - M.s;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
@@ -700,6 +710,8 @@ export const DO = {
         for (const [b, key, th, en] of s.beats) m.notes.push({ at: at + b * m.beat, key, th, en, hit: null });
       m.long = m.notes.at(-1).at + 1.2;
       run.W.cue(s.tune ?? 'cook', { bpm: s.bpm ?? 96, beats: s.beats, rounds: s.rounds ?? 1 });
+      // seen like a scene: people in their places, and the camera cuts with the beat
+      if (s.scene) run.stage(s.scene);
     },
     step(run, s, m) {
       const { W, ui } = run,
@@ -711,6 +723,15 @@ export const DO = {
       }
       for (const n of m.notes) if (n.hit === null && run.t > n.at + slack) ((n.hit = 0), W.cue('miss'));
       const score = m.notes.reduce((a, n) => a + (n.hit || 0), 0) / m.notes.length;
+      if (s.scene) {
+        const k = max(
+            0,
+            m.notes.findLastIndex((n) => n.at <= run.t + 0.06),
+          ),
+          [a, b] = [m.notes[k].at, m.notes[k + 1]?.at ?? m.long];
+        W.beat?.(s, k, cl((run.t - a) / (b - a)), k !== m.k && run.t >= a - 0.06);
+        if (run.t >= a - 0.06) m.k = k;
+      }
       ui.beat = { t: run.t, notes: m.notes, score, of: m.long, dish: s.dish };
       m.p = run.t / m.long;
       if (run.t < m.long) return;
