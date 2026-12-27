@@ -43,6 +43,7 @@ function start() {
   hooks.shift.push((dx, dz) => {
     for (const f of everyone) ((f.past.elements[12] += dx), (f.past.elements[14] += dz));
   });
+  if (E.renderer) shade();
   hooks.pass.fogged.push({ on: () => [...everyone].some((f) => f.shown), run: ground });
 }
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
@@ -538,23 +539,28 @@ void main() {
 `;
 let pass = null,
   quad = null;
+const own = new THREE.Scene();
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// Its own little scene among those of the engine: the program is made ready ahead, and until then there is no shadow instead of a standstill
+function shade() {
+  const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uShut: v(0), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
+  pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+  quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass);
+  quad.frustumCulled = false;
+  own.add(quad);
+  E.stages.push(own);
+}
 function ground(c, src) {
-  if (!pass) {
-    const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uShut: v(0), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
-    pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
-      depthTest: false,
-      depthWrite: false,
-      transparent: true,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.ZeroFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-    });
-    quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass);
-    quad.frustumCulled = false;
-  }
+  if (!pass) shade();
   const u = pass.uniforms,
     e = E.camera.matrixWorld.elements,
     r = E.renderer,
@@ -575,7 +581,7 @@ function ground(c, src) {
     if (f.low) u.uMid.value.y -= 99; // a pair of shoes: there is no body over them
     'LR'.split('').forEach((s, i) => joint(f, 'foot' + s, u.uFeet.value[i], [0, -0.075, 0.06]));
     r.setRenderTarget(src);
-    r.render(quad, flat);
+    r.render(own, flat);
   }
   src.scissorTest = false;
   r.setRenderTarget(null);
