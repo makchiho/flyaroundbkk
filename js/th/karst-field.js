@@ -533,8 +533,18 @@ function whole(I, n, P, [x0, y0, z0, x1, , z1], c) {
 }
 
 // ---- where something can grow ----
+/** the number of the same rock in cells of `grain` metres, as it is drawn from afar: without its thin spires, on which a tree would hang in the air */
+export function coarse(f, grain, x, y, z) {
+  const i = floor(x / grain), j = floor(y / grain), k = floor(z / grain), a = x / grain - i, b = y / grain - j, c = z / grain - k; // prettier-ignore
+  let v = 0;
+  for (let q = 0; q < 8; q++) {
+    const w = (q & 1 ? a : 1 - a) * (q & 2 ? b : 1 - b) * (q & 4 ? c : 1 - c);
+    if (w > 0.001) v += w * f((i + (q & 1)) * grain, (j + ((q >> 1) & 1)) * grain, (k + (q >> 2)) * grain);
+  }
+  return v;
+}
 /** Places to stand on the rock: [[x, y, z, how level 0..1, how far from the edge of the crown], ...], about one every `every` metres */
-export function* ledges(F, every, seed = 1) {
+export function* ledges(F, every, seed = 1, grain = 0) {
   const { f, box } = F,
     out = [];
   let s = seed * 7919 + 13;
@@ -549,7 +559,14 @@ export function* ledges(F, every, seed = 1) {
       if (y <= 3) continue;
       for (let i = 0, a = y, b = y + step; i < 5; i++) f(X, (a + b) / 2, Z) > 0 ? (y = a = (a + b) / 2) : (b = (a + b) / 2);
       const e = 0.8, gx = f(X + e, y, Z) - f(X - e, y, Z), gy = f(X, y + e, Z) - f(X, y - e, Z), gz = f(X, y, Z + e) - f(X, y, Z - e), l = hypot(gx, gy, gz) || 1; // prettier-ignore
-      if (f(X, y - 2.6, Z) > 0 && f(X, y - 5, Z) > -1) out.push([X, y, Z, -gy / l, d]);
+      if (f(X, y - 2.6, Z) < 0 || f(X, y - 5, Z) < -1) continue;
+      let sink = 0;
+      if (grain) {
+        const most = d > 3 ? 3.5 : 1.2;
+        while (sink <= most && coarse(f, grain, X, y - sink - 0.8, Z) < (grain - 6) * 0.05) sink += 0.6;
+        if (sink > most) continue;
+      }
+      out.push([X, y - sink, Z, -gy / l, d]);
     }
   return out;
 }
