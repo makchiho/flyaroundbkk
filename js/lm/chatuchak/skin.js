@@ -212,17 +212,72 @@ vec4 wares(vec2 p, float k, float s, float w) {
   }
   return vec4(mix(c, m, far), mix(al, .75, far));
 }
-// The keeper of a stall, standing or on a stool; q: metres from the middle of the feet. False where there is nobody.
-bool keeper(vec2 q, float h, out vec3 c) {
-  float H = 1.52 + .16 * h, ax = abs(q.x), y = q.y - H, t = clamp((y + .32) / .12, 0., 1.), w = y > -.32 ? .20 * sqrt(1. - t * t) : mix(.155, .20, smoothstep(-.80, -.32, y));
-  float hd = length(vec2(q.x, y + .10) * vec2(1.2, .92)) - .10, tor = min(max(ax - w, max(y + .21, -y - .95)), max(ax - .042, abs(y + .21) - .06));
-  vec2 a = vec2(ax - .205, y + .36), d = vec2(.03, -.27);
-  float arm = length(a - d * clamp(dot(a, d) / dot(d, d), 0., 1.)) - .042;
-  if (min(hd, min(tor, arm)) > 0.) return false;
-  vec3 sk = mix(vec3(.42, .25, .16), vec3(.24, .13, .08), fract(h * 7.)), sh = pal(fract(h * 13.), fract(h * 3.1)) * (.75 + .3 * smoothstep(-.8, -.3, y));
-  c = hd <= 0. ? (y > -.055 - .4 * q.x * q.x / .01 * .1 ? vec3(.018, .015, .013) : sk) : y > -.235 ? sk * .8 : arm <= 0. && y < -.50 ? sk : arm <= 0. ? sh * .8 : sh;
-  if (tor <= 0. && y < -.42 && fract(h * 17.) > .55) c = pal(fract(h * 29.), .3) * .8;  // an apron
-  c *= 1.08 - .45 * ax / .22;
+// The keeper of a stall; q: metres from the middle of the feet, w: size of a pixel there. False where there is nobody. Painted on one plane, but
+// rounded by its shading: hair of four kinds, a face that looks about and blinks, a collar, sometimes an apron or a cap.
+float noise1(float x) { float i = floor(x), f = x - i; f *= f * (3. - 2. * f); return mix(h11(i), h11(i + 1.), f); }
+float oval(vec2 p, vec2 r) { return (length(p / r) - 1.) * min(r.x, r.y); }
+bool keeper(vec2 q, float h, float w, out vec3 c) {
+  float she = step(.42, fract(h * 5.3)), tick = uTime * .11 + h * 40., turn = (noise1(tick) - .5) * .05, H = mix(1.60, 1.49, she) + .10 * fract(h * 3.7);
+  q.x -= .02 * (noise1(tick * .7 + 9.) - .5);  // from one foot to the other
+  float ax = abs(q.x), y = q.y - H, slope = .20 + .30 * ax, t = clamp((y + .30) / .10, 0., 1.);
+  float wide = y > -.30 ? mix(.215, .06, t * t) : mix(mix(.165, .145, she), .205, smoothstep(-.62, -.30, y)) + .035 * she * smoothstep(-.70, -.92, y);
+  vec2 p = vec2(q.x - turn * .5, y + .112);
+  float face = oval(p, vec2(.074 - .012 * smoothstep(.0, -.10, p.y), .106)), hairs = fract(h * 11.7);
+  float cap = oval(p - vec2(-turn * .3, .014), vec2(.089, .108)), mane = 1.;
+  if (she > .5 && hairs < .6) mane = max(abs(q.x) - .094 + .02 * smoothstep(-.12, -.36, y), max(y + .08, -y - mix(.24, .40, step(.3, hairs))));
+  if (she > .5 && hairs >= .6) mane = oval(p - vec2(.02, .122), vec2(.04, .034));  // a bun
+  float ear = oval(vec2(abs(p.x) - .077, p.y + .004), vec2(.012, .024)), neck = max(ax - .043, abs(y + .235) - .07);
+  float tor = max(ax - wide, max(y + .205, -y - .98));
+  vec2 a = vec2(ax - .205, y + .33), d = vec2(.035, -.27), a2 = a - d, d2 = vec2(-.10, -.17);
+  float sleeve = length(a - d * clamp(dot(a, d) / dot(d, d), 0., 1.)) - .047, fore = length(a2 - d2 * clamp(dot(a2, d2) / dot(d2, d2), 0., 1.)) - .034;
+  float all_ = min(min(min(face, cap), min(mane, ear)), min(min(neck, tor), min(sleeve, fore)));
+  if (all_ > 0.) return false;
+  vec3 sk = mix(vec3(.46, .27, .17), vec3(.25, .135, .08), fract(h * 7.)), sh = pal(fract(h * 13.), fract(h * 3.1)), dark = mix(vec3(.020, .015, .012), vec3(.20, .19, .18), step(.88, fract(h * 23.)));
+  float fine = smoothstep(.010, .003, w), e = w * .7 + .0008;
+  // what lies behind first
+  c = dark * .6;
+  if (neck < 0.) c = sk * (.55 + .2 * smoothstep(-.19, -.26, y));
+  if (tor < 0. || sleeve < 0.) {
+    float r = clamp(ax / max(wide, .05), 0., 1.), fold = sin(q.y * 34. + q.x * 21. + h * 50.) * sin(q.x * 47. + q.y * 9.);
+    if (tor >= 0. || (sleeve < 0. && ax > .185)) { r = clamp(abs(sleeve + .047) / .047, 0., 1.); c = sh * (1.02 - .5 * r * r); if (y < -.50) c = sk * (1. - .45 * r * r); }
+    else {
+      c = sh * (1.06 - .55 * r * r * r) * (1. + .07 * fold * fine);
+      float cut = y + .205 + .055 * sqrt(max(1. - ax * ax / .0036, 0.));  // the neckline, and buttons or a print below it
+      if (ax < .06 && cut > 0.) c = sk * .85;
+      else if (ax < .075 && cut > -.014) c = sh * .72;
+      if (fract(h * 31.) < .4 && ax < .004 && y < -.27) c *= mix(1., .6, fine);
+      if (y < -.36 && fract(h * 17.) > .55) { c = ax < .15 ? pal(fract(h * 29.), .3) * (.95 - .4 * r * r) : c; if (abs(y + .60) < .05 && ax < .09) c *= .85; }
+      if (y > -.30) c *= .72 + .28 * smoothstep(.0, .09, length(vec2(q.x, y + .17)));  // below the chin
+    }
+  }
+  if (fore < 0.) c = sk * (1.03 - .5 * pow(clamp((fore + .034) / .034, 0., 1.), 2.));
+  if (mane < 0. && (face > 0. || hairs >= .6)) c = dark * (1. + .8 * smoothstep(.3, 1., sin(q.x * 160. + 2. * sin(y * 20.))) * fine);
+  if (ear < 0. && !(she > .5 && hairs < .6)) c = sk * .75;
+  if (cap < 0.) c = dark * (1. + 1.3 * pow(max(1. - abs(p.y - .075 - p.x * .3) / .03, 0.), 2.));
+  if (face < 0.) {
+    float line = .058 + .012 * sin(p.x * 40. + h * 30.) - 3.2 * p.x * p.x * (1. - she * .5);
+    if (p.y < line) {
+      vec2 f = vec2(p.x - turn, p.y);  // the features move over the face as the head turns
+      float fx = abs(f.x), blink = step(.965, fract(uTime * .23 + h * 9.));
+      c = sk * (1.10 - .50 * pow(abs(p.x) / .074, 2.4) - .16 * smoothstep(-.05, -.10, p.y));
+      c += sk * .10 * smoothstep(.022, .0, length(vec2(fx - .036, f.y + .026)));
+      vec3 mark = c;
+      mark *= 1. - .22 * smoothstep(.014, .004, length(vec2(fx - .031, (f.y - .016) * 1.4)));
+      float eye = oval(vec2(fx - .031, f.y - .004), vec2(.0145, mix(.0062, .0014, blink)));
+      mark = mix(mark, vec3(.50, .47, .43), smoothstep(e, -e, eye) * (1. - blink));
+      mark = mix(mark, vec3(.015), smoothstep(e, -e, length(vec2(fx - .031, f.y - .004)) - .0058) * step(eye, 0.) * (1. - blink));
+      mark = mix(mark, vec3(.03, .02, .015), smoothstep(e * 1.2, -e, abs(f.y - .010 + 9. * (fx - .031) * (fx - .031)) - .0011) * step(abs(fx - .031), .016));
+      mark = mix(mark, dark * 1.6 + sk * .08, .85 * smoothstep(e, -e, oval(vec2(fx - .031, f.y - .026 + 6. * (fx - .031) * (fx - .031)), vec2(.018, mix(.0036, .0022, she)))));
+      mark *= 1. - .30 * smoothstep(.006, .001, abs(length(vec2(f.x, (f.y + .026) * 1.2)) - .011)) * step(f.y, -.026);
+      mark *= 1. + .16 * smoothstep(.007, .0, fx) * step(-.026, f.y) * step(f.y, .012);
+      float lips = oval(vec2(f.x, f.y + .056 - 2.4 * f.x * f.x), vec2(.024, mix(.0058, .0070, she)));
+      mark = mix(mark, sk * mix(vec3(.86, .60, .56), vec3(1.05, .52, .50), she), .8 * smoothstep(e, -e, lips));
+      mark *= 1. - .5 * smoothstep(e, -e, abs(f.y + .056 - 2.4 * f.x * f.x) - .0008) * step(fx, .022);
+      c = mix(c, mark, max(fine, .55));
+    }
+  }
+  if (she < .5 && hairs > .74 && p.y > .040 && cap < 0.) c = pal(fract(h * 41.), .6) * (1. - .4 * pow(abs(p.x) / .09, 2.)) * (p.y < .052 ? .6 : 1.);  // a cap
+  c *= .96 + .10 * smoothstep(-.6, 0., y);
   return true;
 }
 void main() {
@@ -311,7 +366,7 @@ void main() {
       tt = .95 / r.z;
       if (h11(s * 61.) < .42 && tt < t && w < .12) {
         vec2 q = h0.xy + r.xy * tt - vec2(mix(c0, c1, .3 + .4 * h11(s * 9.)), 0.);
-        if (keeper(q, h11(s * 71.), k3)) c = k3 * 1.1, h = h0 + r * tt, t = tt;
+        if (keeper(q, h11(s * 71.), w * 1.4, k3)) c = k3 * 1.1, h = h0 + r * tt, t = tt;
       }
       tt = (vW.y - tb) / max(-r.y, 1e-3);
       vec2 ct = h0.xz + r.xz * tt;

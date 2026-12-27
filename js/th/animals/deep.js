@@ -1,6 +1,7 @@
 // The eye under water: how far one sees, the blue or green that swallows what is far, the bright round window overhead through which the
 // whole sky is seen, the mirror around it, and the shafts that the waves cut out of the sunlight. One full-screen pass after the haze, and
 // only while the eye is under the surface; it costs nothing otherwise.
+// js/play/deep.js lays the bed of a river without one and the bubbles of the player over it, and has a plainer water of its own for when this one is off.
 //   init()      look(eye, T, w)   once a frame: is the eye under water, how deep, and how clear is it there?
 import * as THREE from 'three';
 import * as E from '../../engine.js';
@@ -8,7 +9,9 @@ import { hooks } from '../../hooks.js';
 import { toCountry } from '../../land/frame.js';
 const v = (x) => ({ value: x }),
   V = () => v(new THREE.Vector3());
-export const own = { on: false, deep: 0, clear: 1 };
+export const own = { on: false, deep: 0, clear: 1, murk: v(0) };
+// what a metre of water takes, in the clear sea and in a brown river: from what is seen through it, and how fast the water itself fills the view
+export const EATS = `vec3 eats = mix(vec3(.16, .030, .022), vec3(.21, .23, .30), uMurk);\n  float fills = mix(.06, .13, uMurk);`;
 export const DEEP_FS = `
 uniform sampler2D tC, tD;
 uniform vec3 uR, uU, uF, uCam, uSun, uSunCol, uSkyCol;
@@ -34,8 +37,8 @@ void main() {
   vec4 s = textureLod(tC, vUv, 0.);
   vec3 c = s.rgb, day = uSkyCol + uSunCol * max(uSun.y, 0.) * .4 + vec3(.002, .003, .004) * uNight;
   // red goes first, then green in the clear sea and blue in the murk of a klong
-  vec3 eats = mix(vec3(.16, .030, .022), vec3(.50, .30, .62), uMurk);
-  vec3 sea = mix(vec3(.018, .15, .20), vec3(.075, .085, .030), uMurk) * day;
+  ${EATS}
+  vec3 sea = mix(vec3(.018, .15, .20), vec3(.100, .077, .040), uMurk) * day;
   // brighter upwards and towards the sun, darker with the depth
   float sun = max(dot(d, uSun), 0.);
   vec3 veil = sea * exp(-uDeep * eats * .8) * (.62 + .55 * d.y + .35 * d.y * d.y) * (1. + .9 * pow(sun, 5.) * step(0., uSun.y));
@@ -50,7 +53,7 @@ void main() {
     c = mix(mirror, min(sky, day * 6.) * .92, open);
     c += day * .35 * smoothstep(.022, 0., abs(cosine - .66)) * exp(-up * .08); // the bright rim
   }
-  c = c * exp(-way * eats) + veil * (1. - exp(-way * (eats * .6 + mix(.06, .75, uMurk))));
+  c = c * exp(-way * eats) + veil * (1. - exp(-way * (eats * .6 + fills)));
   // shafts: the net of light on the surface, carried down along the sun
   if (uSun.y > .08) {
     float reach = min(way, 18.), t = 0., q = (ign(gl_FragCoord.xy) + fract(uFrame * .61803)) ;
@@ -60,7 +63,7 @@ void main() {
       float a = (float(i) + q) / float(STEPS) * reach;
       vec3 p = d * a;
       float down = uDeep - p.y;
-      t += net((uCam.xz + p.xz + lean * down) * .8) * exp(-a * (.10 + uMurk) - down * .10);
+      t += net((uCam.xz + p.xz + lean * down) * .8) * exp(-a * (.10 + uMurk * .16) - down * .10);
     }
     c += uSunCol * uSun.y * mix(vec3(.09, .24, .25), vec3(.09, .09, .03), uMurk) * t / float(STEPS) * (1. - exp(-reach * .22)) * (.35 + 1.5 * pow(sun, 3.));
   }
@@ -72,11 +75,14 @@ export function init() {
   if (m) return;
   const G = E.G;
   m = E.post('precision highp float;precision highp int;precision highp sampler2D;varying vec2 vUv;' + DEEP_FS, {
-    tC: v(null), tD: v(null), uR: V(), uU: V(), uF: V(), uCam: V(), uNF: v(new THREE.Vector2()), uDeep: v(0), uMurk: v(0), uT: v(0),
+    tC: v(null), tD: v(null), uR: V(), uU: V(), uF: V(), uCam: V(), uNF: v(new THREE.Vector2()), uDeep: v(0), uMurk: own.murk, uT: v(0),
     uSun: G.uSun, uSunCol: G.uSunCol, uSkyCol: G.uSkyCol, uNight: G.uNight, uFrame: G.uFrame,
   }); // prettier-ignore
   hooks.resize.push(() => (out?.dispose(), (out = null)));
-  hooks.pass.fogged.push({
+  // before the bed and the bubbles, whichever of the two files came first
+  const list = hooks.pass.fogged,
+    at = list.findIndex((p) => p.breath);
+  list.splice(at < 0 ? list.length : at, 0, {
     on: () => own.on,
     run(c, src) {
       const u = m.uniforms,

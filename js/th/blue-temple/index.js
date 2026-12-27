@@ -119,8 +119,8 @@ function fountain(g) {
 }
 export function build(P) {
   P.flood(0xe6e4ff, 0.5, 12);
-  P.part('hall', { near: 320, close: 36 }, vihara);
-  P.part('stairs', { near: 200, close: 26 }, (g) => {
+  P.part('hall', { near: 320, close: 14 }, vihara);
+  P.part('stairs', { near: 200, close: 14 }, (g) => {
     g.push().move(0, 0, 22.4);
     const n = 12, W = 5, rise = F / n, tread = 0.55, wall = 0.55, r = 0.42; // prettier-ignore
     g.ink('marble', 0xdfe4ee, { age: 0.2 });
@@ -145,7 +145,7 @@ export function build(P) {
     for (let i = 0; i < 5; i++) g.box(0, 0, -19.4 - (5 - i) * 0.2, 2, 0.17 * (i + 1), (5 - i) * 0.4, { no: 'Z' });
   });
   P.part('standing image', { near: 260 }, standing);
-  P.part('chedi', { near: 300, close: 30 }, function* (g) {
+  P.part('chedi', { near: 300, close: 14 }, function* (g) {
     g.push().move(0.2, 0, -43.1);
     yield* chedi(g);
     g.pop();
@@ -154,7 +154,7 @@ export function build(P) {
     const ring = [[8.2, -34.4], [8.2, -52], [-10.2, -52], [-10.2, -34.4]], o = { h: 1.1, t: 0.4, colour: BLUE, coping: 'flat', posts: 2.9, cap: 'bud', close: true, ink: NEW }; // prettier-ignore
     precinct(P, g, ring, { ...o, gaps: [[7.4, 10.3], [24.6, 27.4], [43.4, 46.3], [59.5, 63.4]] }); // prettier-ignore
   });
-  P.part('pavilions', { near: 180 }, (g) => {
+  P.part('pavilions', { near: 180, close: 14 }, (g) => {
     for (const [x, z] of [
       [-4.6, -23.4],
       [4.6, -23.4],

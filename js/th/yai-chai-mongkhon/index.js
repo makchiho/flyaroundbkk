@@ -232,7 +232,7 @@ export function* build(P) {
   });
 
   // ---- the ordination hall, in use, under a roof of tiles ----
-  P.part('ubosot', { near: 200, close: 18 }, function* (g) {
+  P.part('ubosot', { near: 200, close: 12 }, function* (g) {
     g.push().move(0, 0, 66.7);
     hall(g, { style: 'central', w: 12.6, l: 34, floor: 1.3, wall: 6.6, bays: 7, porch: [1, 1], aisles: g.level ? 2 : 0, front: 2, back: 1, steps: g.level ? 6 : 0, columns: { r: 0.36, kind: g.level ? 'redent' : 'square' }, floorMat: ['marble', 0xd6cfc0, {}], roof: { laps: 2, front: 2, back: 2, field: 0xb84a24, border: 'green', age: 0.25 }, altar: !!g.level, P }); // prettier-ignore
     yield;
