@@ -62,6 +62,13 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - The start words (start.js, picture `hud-start.jpg`): Story first and lit, then Walk, Drive, Fly, Anywhere (on a phone in two columns, below the tuk-tuk). All have their place from the first picture on; Story and
   Drive are dim (`.later`) until `play.story` and `play.vehicles` are there, and a press before that is done then. Story calls `play.story.begin()` if there is
   one, else `start()` with the story that was left or the next open one.
+- Four seconds after a press that is not done yet, one small line under the word says what is being done (`PATIENCE` in start.js, words `wait_*`); the other words
+  make room. It is written in `data-says` and drawn by the style sheet, since `dress()` replaces the text of a button.
+- A narrow window with a keyboard (up to 680 wide, last block of play.css): map and speed along the foot, keys or street name over the speed, what is offered over the
+  map. Pictures `narrow*` in tools/dev/hud/shots.sh; settings and large map at 360x640 are `small*en` and `small*th`.
+- Large map on a phone: `--seen` is the height left above the phone's keyboard (visualViewport), the list of what was found ends there; it is chosen by a click, not
+  by the first touch, so that it can be scrolled. A route is fitted between the search field and the foot when no card is open. Pictures `findkeys*`, `routemap*`,
+  and `page*` for the pages of the menu; stories and departures only exist in the running game.
 - The speech bubble on the small map (kind 'tale') is the nearest of `hud.marks` with `story`, or `play.story.giver` ({ E, N, label }) if set. The large map has them all.
 - What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
   sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing

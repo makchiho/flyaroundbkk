@@ -159,7 +159,7 @@ export class Survey {
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
       h.main = by((q) => (q.front ? 100 - Math.min(q.kerb, 60) : q.free) + (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02)) || h.walls[0];
       // the garden before a guest house ends where the street comes nearest, which may be at a corner of the house
-      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BUNGALOW)) {
+      if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && (h.st === S1.BUNGALOW || h.st === S1.HUT))) {
         const { x, z, nx, nz, l } = h.main;
         h.garden = Math.min(...[-0.55, -0.3, 0, 0.3, 0.55].map((t) => this.roads.from(x + nz * l * t, z - nx * l * t, nx, nz)[0]));
       }

@@ -8,13 +8,31 @@ import { POINT_VS, POINT_FS } from '../shade/points.js';
 import { now } from './weather.js';
 const BLOCK = 64,
   MAX = 3000, // blocks
-  buf = new THREE.InterleavedBuffer(new Float32Array(BLOCK * MAX * 8), 8).setUsage(THREE.DynamicDrawUsage),
-  free = Array.from({ length: MAX }, (_, i) => MAX - 1 - i);
-let top = 0; // blocks in use end here
+  room = (n) => new THREE.InterleavedBuffer(new Float32Array(BLOCK * n * 8), 8).setUsage(THREE.DynamicDrawUsage),
+  down = (from, to) => Array.from({ length: from - to }, (_, i) => from - 1 - i),
+  geo = new THREE.BufferGeometry();
+let cap = 0, // blocks there is room for
+  buf = null,
+  free = [],
+  top = 0; // blocks in use end here
+function grow(n) {
+  const old = buf?.array;
+  if (old) geo.dispose(); // the card's copy of the small one
+  buf = room(n);
+  if (old) buf.array.set(old);
+  free = [...down(n, cap), ...free];
+  cap = n;
+  geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0));
+  geo.setAttribute('aP', new THREE.InterleavedBufferAttribute(buf, 4, 0));
+  geo.setAttribute('aC', new THREE.InterleavedBufferAttribute(buf, 4, 4));
+}
+grow(750);
 // rows: 8 numbers per lamp: x, y, z, strength, r, g, b, rhythm (see shade/points.js). Returns a function that takes the lamps away again.
 export function addLamps(rows) {
   const mine = [];
-  for (let i = 0; i < rows.length && free.length; i += BLOCK * 8) {
+  for (let i = 0; i < rows.length; i += BLOCK * 8) {
+    if (!free.length && cap < MAX) grow(Math.min(MAX, cap * 2));
+    if (!free.length) break;
     const b = free.pop();
     mine.push(b);
     const part = rows.subarray(i, i + BLOCK * 8),
@@ -49,10 +67,6 @@ hooks.shift.push((dx, dz) => {
   buf.addUpdateRange(0, top * BLOCK * 8);
   buf.needsUpdate = true;
 });
-const geo = new THREE.BufferGeometry();
-geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0));
-geo.setAttribute('aP', new THREE.InterleavedBufferAttribute(buf, 4, 0));
-geo.setAttribute('aC', new THREE.InterleavedBufferAttribute(buf, 4, 4));
 geo.setDrawRange(0, 0);
 const u = {
     tD: { value: null },
