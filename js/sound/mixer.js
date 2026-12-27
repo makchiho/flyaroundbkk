@@ -348,8 +348,9 @@ const describe = (name, how, m = meta[name] || {}) => ({
   x: how.x,
   y: how.y ?? (how.x === undefined ? undefined : ear.y),
   z: how.z,
-  gain: how.gain ?? 1,
-  pitch: how.pitch ?? 1,
+  // a caller who worked out nonsense gets the plain sound, not an error in the middle of its own frame
+  gain: Number.isFinite(how.gain) ? how.gain : 1,
+  pitch: how.pitch > 0 && how.pitch < 100 ? how.pitch : 1,
   bus: how.bus || (/^(talk|greet|laugh|shout|vendor|crowd)/.test(name) ? 'voices' : /^(horn|door|rail|plane|skid|bump|starter|heli|crossing)/.test(name) ? 'vehicles' : /^(ui|phone)/.test(name) ? 'interface' : 'world'), // prettier-ignore
   cut: how.cut,
   base: loud(m.level ?? -30), // how loud it is at `ref` metres, for comparing; scale: what its samples have to be multiplied by for that

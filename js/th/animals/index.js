@@ -442,7 +442,7 @@ function climbers(h, dt) {
     // chik-chak-chak
     const call = floor(c.T / 5);
     if (h.d < 40 && m === call % h.wall.length && h.calls !== call && dice(s, call, 13) < 0.16)
-      say('gecko.house', { x: X, y: Y, z: Z }, 0.8);
+      say('gecko.house', { x: X, y: Y, z: Z, seed: Math.random() }, 0.8);
     if (m === h.wall.length - 1) h.calls = call;
     if (px < 6) return;
     const r = show.room();

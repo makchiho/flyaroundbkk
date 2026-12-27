@@ -185,6 +185,7 @@ export async function soon(name, r, before = 8) {
 }
 // Up to a tree full of cicadas, in the middle of their song
 export async function tree() {
+  const { loops } = await get('js/sound/mixer.js');
   const { trees, swell } = await get('js/sound/fields.js'),
     { land } = await get('js/land/index.js'),
     { mods } = await get('js/mods.js');
@@ -206,7 +207,13 @@ export async function tree() {
       L.hands('w');
       window.camera.view.yaw = Math.atan2(x - play.me.x, play.me.z - z);
       await wait(0.05);
-      if (k % 20 === 0) log.push(Math.hypot(x - play.me.x, z - play.me.z).toFixed(0));
+      if (k % 20) continue;
+      const own = [...loops].filter((l) => /cicada/.test(l.name) && Math.hypot(l.x - x, l.z - z) < 3)[0];
+      log.push(
+        Math.hypot(x - play.me.x, z - play.me.z).toFixed(0) +
+          ' m ' +
+          (own ? own.gain.toFixed(2) + (own.real ? '' : ' unheard') : 'none'),
+      );
     }
     L.hands('');
   })();
@@ -218,13 +225,26 @@ export async function cock() {
     { land } = await get('js/land/index.js');
   mods.weather.set('clear', 0);
   await wait(15);
+  // hens are drawn from 70 m on only: their squares know of them from further away
   const A = mods.animals,
-    q = A.near(play.me.x, play.me.z, 250).find((b) => b.kind === 'rooster');
-  if (!q) return 'no cock within 250 m';
+    far = (h) => Math.hypot(h.x - play.me.x, h.z - play.me.z),
+    herds = [...A.animals.squares.values()].flatMap((q) => q.herds).filter((h) => h.id === 'hen');
+  let q = null;
+  for (const h of herds.sort((a, b) => far(a) - far(b)).slice(0, 8)) {
+    await stand(h.x + 9, h.z, land.at(h.x + 9, h.z) + 0.3);
+    for (let k = 0; k < 12 && !q; k++)
+      (await wait(0.5), (q = A.near(play.me.x, play.me.z, 60).find((b) => b.kind === 'rooster')));
+    if (q) break;
+  }
+  if (!q) return `no cock in ${herds.length} flocks`;
   await stand(q.x + 9, q.z, land.at(q.x + 9, q.z) + 0.3);
   await wait(8);
   const log = ['drawn within 60 m: ' + A.choir(play.me.x, play.me.z, 60).length],
-    crow = A.crow;
-  A.crow = (id, s) => (log.push([id, +s.toFixed(1), Math.round(clock.time() % 1000)]), crow(id, s));
+    last = new Map();
+  setInterval(() => {
+    for (const b of herds.flatMap((h) => h.beasts ?? []))
+      if (b.kind === 'rooster' && b.crowed > (last.get(b) ?? 0) + 0.5)
+        (last.set(b, b.crowed), log.push([Math.round(b.d) + ' m', Math.round(clock.time() % 1000)]));
+  }, 100);
   return log;
 }
