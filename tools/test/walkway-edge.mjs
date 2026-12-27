@@ -20,7 +20,6 @@ const B = await open('?still&n=1&lite&at=100.53435,13.74627,160,0,25'),
   { updateMods } = await import('../../js/mods.js'),
   { ready, DECK_Y } = await import('../../js/hero/ground.js'),
   D = await ready;
-const KNOWN = [[-149.3, 171.4], [141.8, -176.4]]; // prettier-ignore
 const UP = 0.46,
   DOWN = 0.55,
   R = 0.28,
@@ -83,11 +82,9 @@ for (const L of cells.values()) {
   await stand(L[0].x, L[0].z);
   for (const p of L) p.open = falls(p);
 }
-// down every stair, from the walkway to the pavement: in the middle, or beside it where somebody happens to stand
+// down every stair, from the walkway to the pavement, in steps that one can also walk up: in the middle, or beside it where somebody happens to stand
 const stairs = [];
 for (const [a, b] of WRITE ? [] : D.stair) {
-  // these end in the front of a building, in the map too: known
-  if (KNOWN.some(([kx, kz]) => Math.hypot(kx - a[0], kz + a[1]) < 1)) continue;
   await stand(a[0], -a[1]);
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
     ux = (b[0] - a[0]) / l,
@@ -102,21 +99,21 @@ for (const [a, b] of WRITE ? [] : D.stair) {
         g = solid.ground(x, z, y + UP - 1.2).y;
       if (g < y - UP && slit++ < 2) continue;
       solid.push(x, z, R, y + UP, TALL - UP, o);
-      if (g < y - DOWN) return `floor from ${y.toFixed(1)} to ${g.toFixed(1)}, ${s.toFixed(1)} m from its head`;
+      if (g < y - UP) return `floor from ${y.toFixed(1)} to ${g.toFixed(1)}, ${s.toFixed(1)} m from its head`;
       if (Math.hypot(o[0], o[1]) > 0.2) return `something in the way, ${s.toFixed(1)} m from its head`;
       y = g;
       slit = 0;
     }
     return '';
   };
-  // whoever drives or stands at its foot is gone a few seconds later
-  let why = [''];
-  for (let k = 0; k < 6; k++) {
-    why = [0, 0.5, -0.5].map(lane);
-    if (why.some((t) => !t)) break;
-    for (let i = 0; i < 60; i++)
-      (updateMods(1 / 20, E.camera.position), C.update(1 / 20), B.Tr.update(1 / 20, E.camera.position));
-  }
+  const why = [0, 0.5, -0.5].map(lane);
+  // the foot belongs on the pavement
+  if (
+    ![-1, 0, 1].some(
+      (v) => Math.abs(solid.ground(b[0] - uy * v + ux * 0.6, -(b[1] + ux * v + uy * 0.6), 0.6 - 1.2).y - 0.15) < 0.1,
+    )
+  )
+    stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: its foot is in the road`);
   if (why.every((t) => t)) stairs.push(`stair at x ${a[0].toFixed(1)}, z ${(-a[1]).toFixed(1)}: ${why[0]}`);
 }
 const all = rings.flat(),
@@ -165,5 +162,5 @@ const beside = (p) => D.stair.some(([[x, y]]) => Math.hypot(x - p.x, y + p.z) < 
 for (const p of left.slice(0, 40)) console.log(`one falls off at x ${p.x.toFixed(1)}, z ${p.z.toFixed(1)}`);
 for (const t of stairs) console.log(t);
 if (left.length || stairs.length) process.exit(1);
-console.log(`all well, ${D.stair.length - KNOWN.length} stairs walked down`);
+console.log(`all well, ${D.stair.length} stairs walked down`);
 process.exit(0);

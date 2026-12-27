@@ -369,10 +369,10 @@ function leaves(v, on = 0) {
   const { clock } = Tr.sim;
   return !(w.sig && rest < 45 && (Tr.net.light(w, clock) < 2 || Tr.net.light(w, clock + 5) < 2));
 }
-// one near by that comes this way or stands
-function near(m, most) {
+// one near by that comes this way or stands (tools/test/transit-streets.mjs asks it with vehicles of its own)
+export function near(m, most, cars = Tr.sim.cars) {
   let best = null;
-  for (const v of Tr.sim.cars) {
+  for (const v of cars) {
     if (v.an === undefined || !waved(v)) continue;
     const dx = m.x - v.x,
       dy = -m.z - v.y,
