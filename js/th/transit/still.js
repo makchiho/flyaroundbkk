@@ -11,20 +11,8 @@ export class Still {
     this.anchor = new THREE.Vector3();
     this.pieces = new Map();
     this.free = [[[0, corners]], [[0, tris * 3]]]; // of corners and of the index: [from, how many], in order
-    const g = (this.geo = new THREE.BufferGeometry()),
-      B = (A, n, k, norm) => {
-        const a = new THREE.BufferAttribute(new A(corners * n), n, norm).setUsage(THREE.DynamicDrawUsage);
-        g.setAttribute(k, a);
-        return a;
-      };
-    this.at = {
-      position: B(Float32Array, 3, 'position'),
-      normal: B(Int8Array, 4, 'normal', true),
-      aC: B(Uint8Array, 4, 'aC', true),
-      aK: B(Uint8Array, 4, 'aK'),
-      aS: B(Float32Array, 2, 'aS'),
-    };
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(tris * 3), 1).setUsage(THREE.DynamicDrawUsage));
+    const g = (this.geo = new THREE.BufferGeometry());
+    this.at = null; // the buffers themselves, see open()
     this.meshes = [];
     const mesh = (m, scene, order) => {
       const o = new THREE.Mesh(g, m);
@@ -40,6 +28,24 @@ export class Still {
     if (shade) mesh(caster(false), E.shadowScene, 0);
     // panes have an index of their own and are few: a small mesh for each piece that has any
     this.name = name;
+  }
+  // thirteen million bytes for all of them together, and over Bangkok nothing ever goes in: they are made for the first piece
+  open() {
+    const g = this.geo,
+      [corners, index] = this.room,
+      B = (A, n, k, norm) => {
+        const a = new THREE.BufferAttribute(new A(corners * n), n, norm).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute(k, a);
+        return a;
+      };
+    this.at = {
+      position: B(Float32Array, 3, 'position'),
+      normal: B(Int8Array, 4, 'normal', true),
+      aC: B(Uint8Array, 4, 'aC', true),
+      aK: B(Uint8Array, 4, 'aK'),
+      aS: B(Float32Array, 2, 'aS'),
+    };
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1).setUsage(THREE.DynamicDrawUsage));
   }
   take(which, n) {
     const F = this.free[which];
@@ -79,6 +85,7 @@ export class Still {
       if (v >= 0) this.give(0, v, n);
       return false;
     }
+    if (!this.at) this.open();
     if (!this.pieces.size) this.anchor.set(Math.round(x), 0, Math.round(z));
     const dx = x - this.anchor.x,
       dy = y,

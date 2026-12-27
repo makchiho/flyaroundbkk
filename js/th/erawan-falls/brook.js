@@ -32,8 +32,9 @@ export function pans(ground, line, top = 1e9, head = []) {
   return { Q, N, pans };
 }
 /** top: how high the pool lies out of which it comes; `head` are the points from there to the line, joined straight: a
- *  curve through points so close would swing out before the long way that follows */
-export function cascade(P, g, line, top, head) {
+ *  curve through points so close would swing out before the long way that follows. banks: only the banks, a part for themselves, for they stop
+ *  whoever comes from outside, and the falls between them do not */
+export function cascade(P, g, line, top, head, banks = false) {
   const { Q, N, pans: all } = pans(P.ground, line, top, head), seed = Q[0][0] * 0.13; // prettier-ignore
   // f metres along, s to the side (right is negative as one looks down it); the dams bow downstream
   // (each side for itself: here it lies broad and still, there it squeezes through)
@@ -56,6 +57,7 @@ export function cascade(P, g, line, top, head) {
     p.rows = F.map((f, k) => [f, p.y, f - p.from, drop, k ? (k === F.length - 1 && i < all.length - 1 ? i + 1 : 0) : i]);
     rows.push(...p.rows);
   });
+  if (banks) return bank();
   // ---- the water ----
   g.ink('water', 0x4fa598, { q: 1 });
   const S = [-1, -0.7, -0.35, 0, 0.35, 0.7, 1];
@@ -124,24 +126,24 @@ export function cascade(P, g, line, top, head) {
     }
     g.tread.push([hard, g.i]);
   }
-  const banks = g.i;
   // ---- the banks it has built, above its water by a hand and down into the ground outside ----
-  g.ink('rock', LIME, { q: 0.35, age: 0.5 });
-  const R = rows.filter(([f]) => f > 2),
-    n = R.length - 1; // the outlet of the pool has its own
-  // (from the edge of the water outwards, over the water; the last row lies in the ground, wherever that is)
-  const OUT = [[-0.12, -0.3], [0.04, 0.03], [0.4, 0.1], [0.95, -9]]; // prettier-ignore
-  for (const side of n > 0 ? [-1, 1] : [])
-    g.sheet(
-      (u, v) => {
-        const k = round(u * n), [f, y, , , dam] = R[k], row = side > 0 ? round(v * 3) : 3 - round(v * 3), [o, h] = OUT[row], w = noise(f * 0.8, side * 9 + seed); // prettier-ignore
-        const s = side * (wide(f, side) + o * (0.5 + w) + (row > 1 ? 0.5 * (noise(f * 2.3, row + side * 4) - 0.5) : 0)), p = at(f + (dam ? lobe(dam, side * wide(f, side)) : 0), s, y + h + (h > 0 ? 0.12 * w : 0)); // prettier-ignore
-        if (h < -1) p[1] = min(P.ground(p[0], p[2]) - 0.12, y + 0.1);
-        return p;
-      },
-      n,
-      3,
-      { p: (_, v) => (side > 0 ? 1 - v : v) * 0.8 },
-    );
-  g.tread.push([banks, g.i]);
+  function bank() {
+    g.ink('rock', LIME, { q: 0.35, age: 0.5 });
+    const R = rows.filter(([f]) => f > 2),
+      n = R.length - 1; // the outlet of the pool has its own
+    // (from the edge of the water outwards, over the water; the last row lies in the ground, wherever that is)
+    const OUT = [[-0.12, -0.3], [0.04, 0.03], [0.4, 0.1], [0.95, -9]]; // prettier-ignore
+    for (const side of n > 0 ? [-1, 1] : [])
+      g.sheet(
+        (u, v) => {
+          const k = round(u * n), [f, y, , , dam] = R[k], row = side > 0 ? round(v * 3) : 3 - round(v * 3), [o, h] = OUT[row], w = noise(f * 0.8, side * 9 + seed); // prettier-ignore
+          const s = side * (wide(f, side) + o * (0.5 + w) + (row > 1 ? 0.5 * (noise(f * 2.3, row + side * 4) - 0.5) : 0)), p = at(f + (dam ? lobe(dam, side * wide(f, side)) : 0), s, y + h + (h > 0 ? 0.12 * w : 0)); // prettier-ignore
+          if (h < -1) p[1] = min(P.ground(p[0], p[2]) - 0.12, y + 0.1);
+          return p;
+        },
+        n,
+        3,
+        { p: (_, v) => (side > 0 ? 1 - v : v) * 0.8 },
+      );
+  }
 }

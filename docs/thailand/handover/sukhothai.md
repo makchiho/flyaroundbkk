@@ -67,7 +67,7 @@ hill shows a white void, not a fault.
   Seen in the game: dawn, morning, late afternoon, night. Never: the small sister (175.9, 129.3) from near, rain.
 - Never: frame rate on a real graphics card.
 
-- The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level; it stops one only at the footbridge above level 4, whose deck lies 0.9 m over the water. The trail was not walked again after the bed below level 1 was cut.
+- The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level; it stops one only at the footbridge above level 4, whose deck lies 0.9 m over the water. The banks (`banks 1..8`) are solid, the falls are not. The whole trail (1,668 m) was walked afterwards too, nowhere stuck. After a far jump the place stands after 11 s here (4 cores, no graphics card), against 5 s on the drawn land: `whole` has the land's worker give it the true heights.
 - Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
 
 ## Known faults, worst first
