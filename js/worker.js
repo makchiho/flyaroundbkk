@@ -1155,7 +1155,7 @@ if (self.name !== 'static')
             if (T.up[j]) {
               const L = hall(T, j);
               // legs of its own where no line runs through that has some
-              if (o.under.at(L.x[1] + o.X, L.y[1] + o.Y).some((q) => q[5] > ROOM)) continue;
+              if (o.under.some(L.x[1] + o.X, L.y[1] + o.Y, (ax, ay, dx, dy, w, h0) => h0 > ROOM)) continue;
               ribbons(L, o);
               (cell.halls ??= []).push({ piers: L.piers });
             }

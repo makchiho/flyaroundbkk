@@ -1218,10 +1218,13 @@ export const idle = () =>
   !workers.some((w) => w.k);
 // The hands that unpack tiles and photographs. They hold on to a lot of memory, so they are sent home when there is nothing to do.
 let most = 2,
+  cap = 9,
   slack = 0; // when the last of them had work
 // A visit begins with four squares, and with three hands everybody would wait for the fourth: one more behind the loading screen, but not on phones,
 // which have less room
-const crew = () => (Q.early && most > 2 ? 4 : most);
+const crew = () => Math.min(cap, Q.early && most > 2 ? 4 : most);
+/** At most so many of them, whatever the machine says about itself */
+export const hands = (n) => (cap = n);
 function hand() {
   let w = workers.find((w) => !w.k);
   if (w?.did > 4 && !w.tiles.size) {
