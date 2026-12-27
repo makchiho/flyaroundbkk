@@ -59,6 +59,9 @@ function rock(c, rest, eye, time) {
 let count = 0;
 // the way the stem of a palm bends in its model, degrees from +x towards +z: js/grow.js gives each kind its seed, js/tree/special.js draws this first
 const bent = (kind) => new Luck(slotOf[kind] * 31 + 5).r() * 360;
+// people take light from four sides (LAMPS in js/play/hero/shade.js): under a roof full of lamps a white shirt would outshine the image, so they get
+// the less of it the stronger a lamp is; the bulbs of a market keep half
+const indoors = (s) => max(0.3, 0.6 - 0.28 * s);
 export class Place {
   /** rough: only what is seen from afar, on heights that may still change, and nothing to bump into; hidden: out of sight until reveal() */
   constructor(spec, { flat = false, rough = false, hidden = false } = {}) {
@@ -221,6 +224,14 @@ export class Place {
   lamp(x, y, z, strength = 0.4, colour = 0xffc27a, o = {}) {
     this.rows.lamps.push({ x, y, z, s: strength, c: colour, spark: o.spark !== false });
   }
+  /** all lamps of the place give only this much of their light, 0..1: for a stage before a dance by candlelight. May be said at every picture */
+  dim(k) {
+    this.look.u.uDim.value = k;
+    const q = Math.round(k * 6) / 6; // what is not of our making follows in steps: its map is worked out anew each time
+    if (!this.spots || q === (this.dimmed ?? 1)) return;
+    this.dimmed = q;
+    shine(this.id, this.spots.map((l) => ({ ...l, s: (0.5 + l.s) * q - 0.5 }))); // prettier-ignore
+  }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
    *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one */
   flood(colour = 0xffb866, strength = 1, height = 14, halls = 0) {
@@ -237,7 +248,8 @@ export class Place {
   }
   /** people who stand about; turn: all look that way (0 is towards +z, 90 towards +x). y: over the zero of the place, else on the ground.
    *  What else js/mod/people.js can do is handed on: snap: { share, hours } so many of them raise a phone then; hours: [16.5, 19] they are there only then, [20, 2] past midnight;
-   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them */
+   *  hall: true inside every hall of a temple: they kneel in rows towards `turn`, where the image is, barefoot and decently dressed, no monk among them;
+   *  who: a role of js/th/folk/cast.js most of them have, 'beach' for shorts and singlets on the sand */
   crowd(x, z, n, radius = 3, { y, turn, hours, ...how } = {}) {
     this.rows.people.push({ is: 'crowd', x, z, n, radius, y, turn, hours, how });
   }
@@ -245,14 +257,15 @@ export class Place {
   seat(rows, { hours, ...how } = {}) {
     this.rows.people.push({ is: 'seat', rows, hours, how });
   }
-  /** people walking to and fro along points [x, z] or [x, y, z]; hours as for a crowd */
-  walk(points, { width = 2.5, perMetre = 0.15, hours } = {}) {
+  /** people walking to and fro along points [x, z] or [x, y, z]; hours and who as for a crowd */
+  walk(points, { width = 2.5, perMetre = 0.15, hours, who } = {}) {
     this.rows.people.push({
       is: 'walk',
       points: points.map((p) => (p.length > 2 ? p : [p[0], undefined, p[1]])),
       width,
       perMetre,
       hours,
+      who,
     });
   }
   /** n people one behind the other from a to b ([x, y, z] over the zero of the place) and back: monks on their way for alms. who: a role of
@@ -531,8 +544,12 @@ export class Place {
       this.look.u.tPool.value = t;
       this.look.u.uPool.value.set(...at);
       // and on all that is not ours: see js/th/lamplight.js
-      const put = (l) => (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.c }))(this.site.toCountry(l.x, l.z));
-      shine(this.id, o.glow.spots.map(put)); // prettier-ignore
+      const put = (l) =>
+        (([E, N]) => ({ E, N, y: this.y0 + l.y, r: l.r, s: l.s, c: l.in ? l.c.map((v) => v * indoors(l.s)) : l.c }))(
+          this.site.toCountry(l.x, l.z),
+        );
+      this.spots = o.glow.spots.map(put);
+      shine(this.id, this.spots);
     }
     this.sets.forEach((c, i) => this.later(() => this.cast(c, i)));
     if (!this.rough) this.movers.forEach((m, i) => this.mover(m, i));
@@ -578,7 +595,7 @@ export class Place {
     // js/traffic/gait.js counts from the feet, and its seat lies 0.47 m above them
     if (p.is === 'seat') people.seat(id, p.rows.map(([x, y, z, t = 0]) => [...at(x, y - 0.47, z), T(t)]), p.how); // prettier-ignore
     if (p.is === 'crowd') people.crowd(id, ...at(p.x, p.y, p.z), max(1, Math.round(p.n * few)), p.radius, p.turn === undefined ? undefined : T(p.turn), p.how); // prettier-ignore
-    if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few }); // prettier-ignore
+    if (p.is === 'walk') people.walkway(id, p.points.map((q) => at(...q)), { width: p.width, perMetre: p.perMetre * few, who: p.who }); // prettier-ignore
   }
   // files of people come and go with the hour, and so does whoever has hours of their own
   files() {

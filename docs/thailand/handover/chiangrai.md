@@ -1,8 +1,8 @@
-# Handover: chiangrai (eight places of the north)
+# Handover: chiangrai (ten places of the north)
 
 Branch `th/chiangrai`. Folders `js/th/ID/`, each with `place.js` (where, level ground, what is cleared, text) and `index.js` (`build(P)`).
 All six places of the list are built, plus one more: the summit of Doi Inthanon, 5 km from its chedis, is a place of its own.
-An eighth is new: the tea hills of Mae Salong. A ninth too: the morning market of Mae Salong.
+An eighth is new: the tea hills of Mae Salong. A ninth too: the morning market of Mae Salong. A tenth, asked for by the owner: Wat Ming Mueang in Chiang Rai.
 The first seven have been seen with materials, light and the real land on the test page. Each was also walked in the game itself, half a minute at most.
 
 ## What stands
@@ -17,6 +17,7 @@ The first seven have been seen with materials, light and the real land on the te
 | `golden-triangle/` | Sop Ruak: great golden image on a ship, gate, two elephants, river bank with two stairs and landing stages, long boats (two under way), on the hill the viewpoint and Wat Phra That Pu Khao | 12k / 126k / 292k |
 | `mae-salong/` | tea hills: `rows.js` lays hedges along the contours of the real land (three real outlines, 26 km of rows in one of them), `pick.js` = women who pick, a gesture of its own; tea house, terrace, pavilion, lookout | 25k / 68k without the tea, which the test cannot count (its land is flat) |
 | `mae-salong-market/` | the village street, 70 m, on the ground of the empty canopies by the long shed: `houses.js` (14 Yunnanese shophouses, the gate), `wares.js` (noodles, dough sticks, steamers, mats of greens, tea shelves), `index.js` (stalls, terrace, lanterns, folk). `mae-salong/yunnan.js` holds what both share (grey roofs, fretwork, lanterns, tea tables) | 176k at the worst spot, 17 draws |
+| `ming-mueang/` | Wat Ming Mueang in Chiang Rai (not the one in Nan): `red.js` = ordination hall, `white.js` = assembly hall, `gable.js` = their roofs: slopes that hang through, a ridge that climbs to the front, barge boards in steps with painted naga heads, panelled gables, valances; `yard.js` = bronze image under its cloth, chedi, gate, well, pillars, `ornament.js` = crest, birds, devas, plinth, `behind.js` = monks' house and small hall | 10k / 161k / 13k; worst spot 339k, 10 draws of its own |
 
 The limit of 500k is meant for level 1. Whole frames while walking in the game: 0.8 to 2.5 million triangles, 44 to 238 calls (play.js).
 
@@ -51,6 +52,8 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - Game: Mae Salong's footpath down to the lookout, over the road; the White Temple's bridge at 18:33; past the great image at Sop Ruak and up the river in a longtail boat.
 - Never seen: Mae Salong in the game at night or in rain; the murals on a phone; the steps between levels while moving; frame rate on a real graphics card.
 
+- Ming Mueang: seen on the bench at noon and dusk, arrival in the game at 11:00 and 18:54, walked in the game from the yard out to the street and back through the gate, up into both halls, round the chedi to the houses behind. Set down between the offering tables and the foot of the standing image, the walker could not get out by himself (the tool had put him there). Never seen: rain, night after eight, phone.
+
 ## Known faults and doubts, worst first
 1. Inthanon, great stairs: now and then a visitor close to the player stands in the steps up to the waist; those further off are right. The near ones belong to `js/th/folk`. Cause not found.
 2. Dearest spots by tools/dev/worst.mjs, with the thinner images of the kit: Mae Hong Son in the hall of Chong Kham 430k, White Temple 421k, Phumin 399k, Blue Temple 372k.
@@ -62,6 +65,8 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 8. Mae Hong Son: number of tiers, heights and door colours are guessed. Its `level` was set by eye so that the lake lies in the town.
 9. Pads: `land-*.json` hold raw radar heights with the trees in them. The land of the game has the wood taken off and is smoother, by 20 to 30 m on wooded hills. Set pads by asking `land.at` in the page, never from those files: pads taken from them made a shaft on the summit and a tower of rock at the Golden Triangle.
 10. Stairs steeper than about 40 degrees stop the player (White Temple, repaired with a slope by `P.bump`). The others here are between 24 and 36 degrees.
+
+- Ming Mueang: from the map come the outlines of both halls, the streets and the houses at the back. From free photographs: that the southern outline is the red hall and the northern the white one, colours, roofs, what stands in the yard. Estimated: all heights, the exact places of chedi, well, small pavilions and the southern way in. The carving is the kit's, not a copy of the real panels; the figures are stylised. The paper lanterns between the halls are my addition, not in the photographs. On the test page a faint round edge shows high in the evening sky over the lamps; it was not in the one evening picture from the game.
 
 ## Decisions and dead ends
 - No cliff in the pads beside a road of the map: js/cut.js keeps the road's bank with a dot a metre, and at a cliff it stands up as a ridge of earth. Let the bed slope (Mae Hong Son: `soft: 3.7` under the quay).
@@ -82,6 +87,8 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - Tiered roofs: close the top with a small hipped roof, else one looks in. Walls under stepped lower roofs must stay below the lowest lap (Phumin: 4.05 m).
 - `P.tree` moves a trunk a little, so test its real spot against a path (inthanon-summit does).
 - Sources read as text: Wikipedia, the Muang Boran museum, travel pages, the open map. No measurements of the ship at Sop Ruak were found; more searching is not worth it.
+
+- Ming Mueang: `level` is 397.25, not the 398.3 of the first height read: that stood a metre over every street round it. Lamps there are 0.14 to 0.34, only the altars 0.8; at 0.8 throughout the yard was as flat as noon. The red roof is `pantile` in a brown red, because glazed `tile` turns magenta under a blue sky. The halls reckon with a muted roof (`mute: true`) 0.16 m below the drawn one (`SKIN`); without that their eave brackets come through the hollow slopes.
 
 ## What others wait for, what I wait for
 - Nobody waits for anything from here. `shan.js` could serve another Shan temple; `cabin.js` other mountain villages.

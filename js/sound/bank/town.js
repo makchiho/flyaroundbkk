@@ -314,6 +314,12 @@ export const town = {
     add(d, noiseLoop(sr, r, sec, pink, ['band', 2400, 1.2]), 0, 0.16);
     return slow(d, (t) => 1 + 0.12 * sin(TAU * (9 / 7) * t) + 0.08 * sin(TAU * (16 / 7) * t), sr);
   } },
+  // the cold air out of the ceiling, and the hum of what makes it
+  'metro.air': { loop: true, level: -35, sr: 32000, make: (sr, r) => both(() => {
+    const sec = 6, d = noiseLoop(sr, r, sec, pink, ['band', 640, 0.45], ['low', 3800, 0.6]);
+    add(gain(d, 0.6), harmonics(sec, sr, () => 100, [1, 0.7, 0.2, 0.25, 0, 0.1]).subarray(0, d.length), 0, 0.035);
+    return slow(d, (t) => 1 + 0.06 * sin(TAU * (2 / 6) * t), sr);
+  }) },
   // two notes as the doors open, and a row of short ones before they shut; four notes before a train comes, going down
   'metro.tone': { n: 2, level: -30, ref: 3.5, reach: 70, make(sr, r, k) {
     const beep = (f, sec) => shape(harmonics(sec, sr, () => f, [1, 0.22, 0.12]), (t) => ss(0, 0.008, t) * ss(sec, sec - 0.05, t), sr);

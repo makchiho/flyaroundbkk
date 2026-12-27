@@ -32,6 +32,7 @@ let arm = 3, // the length it has now, shorter in front of a wall
   bridge = 0, // 1 between two railings: closer and higher
   narrow = false,
   feel = 0, // seconds since it last felt for railings
+  felt = 0, // how many times running it felt something else than before
   over = 0, // how far it has risen over the head for want of room
   dip = 0, // how far the look is tilted down so that the head stays in the picture
   close = false,
@@ -165,6 +166,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     v.pitch += (-0.1 - v.pitch) * k;
   }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
+  // (fall: metres per second. In a long one it goes along, or the player would sink out of the picture; what little it lags makes the landing soft)
+  const down = w.fall || 0;
+  if (down < -5 && !fresh) level += down * dt * 0.8 * cl((-5 - down) / 5, 0, 1);
   const off = y - level;
   level = Math.abs(off) > 1.5 ? y - Math.sign(off) * 1.5 : level + off * ease(fresh ? 1e9 : chase ? 14 : 11, dt);
   const sway = v.calm ? 0 : 1,
@@ -208,14 +212,22 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
           return 9;
         };
         const back = Math.abs(w.speed || 0) < 2.5 && Math.abs(pitch) < 0.5 ? rail(-1) : 9;
-        narrow = back < 2 && back + rail(1) < 3.4 && ray(x, level, z, x - Math.sin(yaw) * 2.4, level, z + Math.cos(yaw) * 2.4, 0) === 1;
+        // not for a gap between two stalls: it has to stay narrow for a while, and then to be clearly over
+        const [near, wide] = narrow ? [2.4, 3.9] : [2, 3.4],
+          is =
+            back < near &&
+            back + rail(1) < wide &&
+            ray(x, level, z, x - Math.sin(yaw) * 2.4, level, z + Math.cos(yaw) * 2.4, 0) === 1;
+        felt = is === narrow ? 0 : felt + 1;
+        if (fresh || felt > (narrow ? 2 : 4)) ((narrow = is), (felt = 0));
       }
       bridge += ((narrow ? 1 : 0) - bridge) * ease(fresh ? 1e9 : 2.5, dt);
       if (bridge < 0.001) bridge = 0;
     } else bridge = 0;
     const reach = chase
         ? w.back * cl(v.zoom, 0.6, 2.2)
-        : (w.back + Math.min(0, 2.2 - w.back) * bridge) * v.zoom + (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug * (1 - bridge),
+        : (w.back + Math.min(0, 2.2 - w.back) * bridge) * v.zoom +
+          (Math.min(1.6, w.back * v.zoom) - w.back * v.zoom) * snug * (1 - bridge),
       // between two walls nearly straight behind: beside the shoulder it would soon scrape along one of them
       plain = (w.side || 0) * cl(reach / 2.5, 0.4, 1) * (1 - 0.6 * snug);
     if (plain) {

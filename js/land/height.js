@@ -787,7 +787,23 @@ export const raw = (E, N) => {
 export function even(E, N) {
   if (old(E, N)) return 0;
   const t = find(E, N);
-  return t ? level(E, N, lifted(t, E, N), raw, ready) : distant(E, N);
+  if (!t) return distant(E, N);
+  let h = smoothAt(t, E, N);
+  // The last steps to the sea as sample() has them, or a causeway runs over heaps of earth as high as the trees that were measured there. A road
+  // lies a little above the tide, whatever the survey says; behind the beach it goes over into the land by itself
+  const s = shore(t, E, N);
+  if (s > -150 && Math.abs(surface(t, E, N)) < 0.05) {
+    const x = (E - t.e) / STEP,
+      y = (N - t.n) / STEP,
+      rock = lerp(t.mix, 4, ROCK, x, y) / 255;
+    if (h > 5 && h < 28 && rock < 0.4) h = crowns(t, E, N, h, rock);
+    if (s > -60 && !dry(E, N)) {
+      h = bank(t, E, N, Math.max(0, -s), x, y, h, 0, rock);
+      if (s > 0) h = mix(h, Math.min(h, 2.5), smooth(0, 12, s)); // what stands there in the survey are masts and mangroves
+      h = Math.max(h, 1.2 * smooth(-45, -20, s));
+    }
+  }
+  return level(E, N, h > 0 ? h * rise(E, N) : h, raw, ready);
 }
 // the water where places have changed the ground: by the rule of sample(), so that a boat floats where one sees the sea
 function cutWater(E, N) {

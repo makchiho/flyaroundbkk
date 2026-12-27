@@ -17,6 +17,7 @@
 //      wires: [{ how: 'town' | 'open' | 'low', pts: [x, y, lean x, lean y, ...] }],  lamps: [x, y, height, strength, ...]
 //      lampOf: for each lamp the stall it belongs to, or -1
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
+import { carless, without } from './carless.js';
 import { yards } from './yards.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
@@ -180,14 +181,16 @@ export function furnish({
   }
   corners(C);
   if (!old) (entrances(C), forecourts(C, boxes, fronts, high), fishing(C, boxes), yards(C, boxes, fronts));
+  let all = { K, R, stalls: C.stalls, signs: C.signs, lamps: C.lamps, lampOf: C.lampOf };
+  if (carless(ME, MN)) all = without(all, 16, ME, MN);
   return {
-    K: Uint16Array.from(K),
-    rows: Float32Array.from(R),
+    K: Uint16Array.from(all.K),
+    rows: Float32Array.from(all.R),
     wires: C.wires,
-    stalls: C.stalls,
-    signs: C.signs,
-    lamps: Float32Array.from(C.lamps),
-    lampOf: Int32Array.from({ length: C.lamps.length / 4 }, (_, i) => C.lampOf[i] ?? -1),
+    stalls: all.stalls,
+    signs: all.signs,
+    lamps: Float32Array.from(all.lamps),
+    lampOf: Int32Array.from({ length: all.lamps.length / 4 }, (_, i) => all.lampOf[i] ?? -1),
   };
 }
 /** For worker.js. shut(E, N): true where a place made by hand has furnished the ground */

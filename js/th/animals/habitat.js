@@ -329,7 +329,7 @@ export function where(h, m, T, hour, x, out = {}) {
     if (K.flies && d > 5) {
       out.air = u;
       out.far = d;
-      out.h += min(14, 2 + d * 0.16) * (0.7 + 0.6 * dice(s, 33, n)) * sin(PI * u ** 0.8);
+      out.h += min(14, 2 + d * 0.16) * (0.7 + 0.6 * dice(s, 33, n)) * sin(PI * u ** 0.8) ** 2; // up and down gently
     }
   } else {
     out.E = b[0];
@@ -357,6 +357,16 @@ function place(h, m, k, out) {
     out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
     out[3] = 0;
     return out;
+  }
+  // an egret keeps to a buffalo of its own and stands a step from its flank, where the grass stirs; not in the wallow
+  if (h.host) {
+    const o = place(h.host, m % h.host.n, k, out);
+    if (!o[3]) {
+      const a = 2 * PI * dice(seed, 45, m, k),
+        r = 1.7 + 0.8 * dice(seed, 46, m, k);
+      ((o[0] += cos(a) * r), (o[1] += sin(a) * r));
+      return o;
+    }
   }
   let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
