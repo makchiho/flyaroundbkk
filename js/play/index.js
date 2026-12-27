@@ -832,6 +832,7 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
+  import('../traffic/net.js').then(below.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
   if (bird.ways) ways();

@@ -14,7 +14,6 @@
 //   way               for js/bird/flight.js: { T: seconds, brake: how much of its speed it takes along, lift: metres it hops up on the way }
 import * as solid from './solid.js';
 import * as camera from './camera.js';
-import { edges, on } from '../traffic/net.js';
 const { sin, cos, hypot, PI, max, min, abs } = Math;
 export const DEEP = 50,
   WORDS = {
@@ -38,7 +37,10 @@ export function slice(g, ms) {
 export const now = (g) => slice(g, Infinity).value;
 // The streets the cars really drive on, round the place that is looked at: a wide road is one line on the map and two carriageways on the ground,
 // and solid.street() knows the line only
-let ways = [];
+let edges = new Map(), // js/traffic/net.js' streets and its on()
+  on = null,
+  ways = [];
+export const traffic = (net) => ({ edges, on } = net);
 function* gather({ x, z }) {
   const L = [],
     r = FAR + 24;
