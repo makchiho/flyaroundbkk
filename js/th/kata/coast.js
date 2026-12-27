@@ -67,6 +67,13 @@ export function counter(g, P, lines, colour, w = 2.6) {
   g.at(0, 0.18, 0.31, 0, 1, (g) => P.sign(g, lines, w * 0.9, 0.62, { back: 0xf6f0de, ink: 0x1c4a6a }));
 }
 
+/** a low folding chair of wood and canvas, its seat 0.45 high, looking to +z */
+function chair(g) {
+  g.solid(false).ink('teak', 0xa87c50).both((g) => { g.beam([0.27, 0, 0.26], [0.27, 0.5, -0.24], 0.035).beam([0.27, 0, -0.3], [0.27, 0.46, 0.26], 0.035).beam([0.27, 0.42, -0.2], [0.27, 0.98, -0.42], 0.035); }); // prettier-ignore
+  const Q = [[-0.26, 0.45, 0.25], [0.26, 0.45, 0.25], [0.26, 0.42, -0.2], [-0.26, 0.42, -0.2]], R = [Q[3], Q[2], [0.26, 0.96, -0.42], [-0.26, 0.96, -0.42]]; // prettier-ignore
+  g.ink('cloth', COPY);
+  for (const q of [Q, R]) g.quad(...q).quad(...[...q].reverse());
+}
 /** One beach that looks to the west. shore: [[z, x of the waterline, x of the end of the sand]], north to south; road: [[z, x]] behind it;
  *  from, to: z of the furnished stretch; gaps: [[z0, z1]] of open sand; boats: [[z, colour]]; surf: boards for hire; seed */
 export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = false, seed = 1, sea = 0 }) {
@@ -90,7 +97,7 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   // groups of things behind the sand, one to every fifty metres, never two alike side by side
   const kinds = surf ? ['boards', 'hut', 'scooters', 'fruit', 'hut', 'petrol', 'boards', 'food'] : ['hut', 'scooters', 'food', 'hut', 'petrol', 'fruit', 'boards', 'food']; // prettier-ignore
   const groups = [];
-  for (let z = from + 14, i = 0; z < to - 8; z += 38 + 8 * any(i, seed), i++) groups.push({ z, i, kind: kinds[(i + seed) % 8] });
+  for (let z = from + 14, i = 0; z < to - 8; z += 27 + 7 * any(i, seed), i++) groups.push({ z, i, kind: kinds[(i + seed) % 8] });
   for (const q of groups) {
     const { t, turn } = T(q.z), x = min(along(LAND, q.z) + 1.5, along(road, q.z) - 9), k = turn + 180; // prettier-ignore
     Object.assign(q, { x, turn, t, y: y(x, q.z) });
@@ -98,7 +105,12 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
     // scooters for hire stand by the road, nose to it
     if (q.kind === 'scooters' || q.kind === 'petrol') for (let i = 0; i < (q.kind === 'petrol' ? 5 : 11); i++) { const e = (i - 5) * 0.86 - (q.kind === 'petrol' ? 3 : 0), Z = q.z + t[1] * e, X = along(road, Z) - 5.4 + 0.2 * any(i, 7); bikes.push([X, y(X, Z) + 0.02, Z, k + 5 * (any(i, q.i) - 0.5) + 12, 1, COATS[(i * 5 + q.i * 3) % 8]]); } // prettier-ignore
   }
-  P.copies('umbrellas', { near: 100, close: 14, far: 900, cast: true }, (g) => umbrella(g, 2.5), shades);
+  P.copies(
+    'umbrellas',
+    { near: 100, close: 14, far: 900, cast: true },
+    (g) => umbrella(g, 2.5, [COPY, COPY, 0xf2ede0, COPY]),
+    shades,
+  );
   P.copies('mats', { near: 60, close: 9, far: 420 }, (g) => (g.fine ? mat(g, COPY) : g.ink('cloth', COPY).box(0, 0.05, 0, 0.62, 0.12, 1.7, { no: 'yxXzZ' })), mats); // prettier-ignore
   if (bikes.length) P.copies('scooters', { near: 70, close: 13, far: 420 }, (g) => (g.far ? g.ink('plain', COPY).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'y' }) : scooter(g, COPY)), bikes); // prettier-ignore
   if (boards.length) P.copies('boards', { near: 60, close: 10, far: 420 }, (g) => board(g), boards);
@@ -140,13 +152,14 @@ export function coast(P, { shore, road, from, to, gaps = [], boats = [], surf = 
   }
   P.walk(line, { width: 2.4, perMetre: 0.09 });
   P.walk(line.map(([, z]) => [at(z, 0) + 4, z]), { width: 5, perMetre: 0.1 }); // prettier-ignore
-  const seats = [];
+  const seats = [], chairs = []; // prettier-ignore
   for (let z = from + 6, i = 0; z < to; z += 17 + 12 * any(i, 21), i++) {
     const { t, turn } = T(z), m = 1 + floor(any(i, 22) * 4), x = at(z, 0) + 7 + 4 * any(i, 23); // prettier-ignore
-    for (let k = 0; k < m; k++) { const X = x + t[0] * k * 0.85, Z = z + t[1] * k * 0.85; seats.push([X, y(X, Z) + 0.1, Z, turn + 24 * (any(k, i) - 0.5)]); } // prettier-ignore
+    for (let k = 0; k < m; k++) { const X = x + t[0] * k * 0.85, Z = z + t[1] * k * 0.85; const a = turn + 24 * (any(k, i) - 0.5); seats.push([X, y(X, Z) + 0.46, Z, a]); chairs.push([X, y(X, Z), Z, a, 1, TINTS[(i + k) % 5]]); } // prettier-ignore
     if (i % 3 === 0) P.crowd(at(z + 8, 0) + 3, z + 8, 2 + floor(3 * any(i, 25)), 2.5);
   }
   P.seat(seats);
+  P.copies('chairs', { near: 45, close: 0, far: 220 }, chair, chairs);
   for (const q of groups) {
     const a = (q.turn * PI) / 180;
     if (q.kind !== 'hut') P.crowd(q.x + 2 * sin(a), q.z + 2 * cos(a), 2 + (q.i % 2), 1.4, { turn: q.turn + 180 });

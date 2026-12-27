@@ -117,6 +117,22 @@ export function build(P) {
       slab(Y[1] + 0.02, 8.1, A, MARBLE);
       slab(Y[2] + 0.02, 6.5, B, MARBLE);
       g.ink('paint', 0xf4ead4).flat([[-5, -5], [5, -5], [5, 5], [-5, 5]], Y[2] + 4.6, { down: true, ao: 0.6 }); // prettier-ignore
+      // a ring of small lamps hangs in every room, and candles burn before the images
+      const ring = (x, y1, z, r, drop, n = 12) => {
+        const at = (i, k = 1) => [x + r * k * Math.cos((i / n) * 2 * Math.PI), z + r * k * Math.sin((i / n) * 2 * Math.PI)];
+        g.solid(false).ink('gold').tube(Array.from({ length: n + 1 }, (_, i) => [at(i)[0], y1, at(i)[1], 0.035]), 5, { caps: false }).tube([[x, y1 + drop, z, 0.02], [x, y1 + 0.5, z, 0.03]], 5); // prettier-ignore
+        for (let i = 0; i < n; i++) { const [a, b] = at(i); if (i % 3 === 0) g.ink('gold').beam([a, y1, b], [x, y1 + 0.55, z], 0.025); g.ink('lamp', 0xffd9a0, { glow: 1 }).ball(a, y1 + 0.13, b, 0.07, 0.11, 0.07, 7); } // prettier-ignore
+        g.ink('lamp', 0xffc880, { glow: 0.8 })
+          .ball(x, y1 + 0.3, z, 0.2, 0.17, 0.2, 10)
+          .solid(true);
+      };
+      ring(0, Y[0] + 4.7, 2.6, 1.3, 1.2);
+      ring(0, Y[1] + 3.6, 1.2, 1, 1.2, 10);
+      ring(0, Y[2] + 4.05, 0.6, 1.25, 0.6, 10);
+      const candles = (x0, x1, y1, z, n) => { g.solid(false); for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * i) / (n - 1), h = 0.16 + 0.05 * ((i * 7) % 3); g.ink('plain', 0xf4d890, { glow: 0.5 }).box(x, y1, z, 0.035, h, 0.035).ink('lamp', 0xffb850, { glow: 1 }).ball(x, y1 + h + 0.035, z, 0.017, 0.04, 0.017, 5); } g.solid(true); }; // prettier-ignore
+      candles(-2, 2, Y[0] + 0.9, 2.02, 15);
+      candles(-2.4, 2.4, Y[1] + 0.7, 2.5, 13);
+      candles(-0.9, 0.9, Y[2] + 1.1, 1.72, 7);
       // stairs along the back wall, the second the other way
       const flight = (x0, x1, z, w, y0, y1) => {
         const n = round((y1 - y0) / 0.175), d = (x1 - x0) / n; // prettier-ignore
@@ -344,7 +360,7 @@ export function build(P) {
     for (const [x, z, a] of [[26, -36, 66], [30, 0, -24], [70, -12, 66], [4, -44, -24]]) g.at(x, y(x, z), z, a, 1, (g) => bench(g, 2)); // prettier-ignore
   });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
-  const inside = [[...CHEDI, BASE + 4.6, 1], [...CHEDI, STOREYS[1][1] + 3.8, 0.8], [...CHEDI, STOREYS[2][1] + 3.4, 0.8], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
+  const inside = [[...c(0, 3), BASE + 4.4, 1], [...c(-5, 1), BASE + 3.4, 0.6], [...c(5, 1), BASE + 3.4, 0.6], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.9], [...c(0, 0.6), STOREYS[2][1] + 3.8, 0.8], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6]]; // prettier-ignore
   for (const [x, z, h, s] of inside) P.lamp(x, y(x, z) + h, z, s, 0xffc070, { spark: false, r: 10 });
 
   // ---- trees, people, sounds ----
