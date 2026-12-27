@@ -58,6 +58,11 @@ uniform float uHills;  // 0: no search for hills in the way of the sun
 uniform float uWoods;  // so far away trees are drawn one by one; beyond, the ground has the colour of their crowns
 varying vec3 vP;
 varying vec2 vQ;
+// where weed grows on the bed of the sea: whole stretches have none
+float meadow(vec2 xz) {
+  vec2 p = xz + uO * vec2(1., -1.);
+  return mix(.12, 1., smoothstep(.46, .60, textureLod(tNoise, p / 2900., 0.).r * .6 + textureLod(tNoise, p / 1130. + .4, 0.).b * .4));
+}
 // how far a field has come: stage() of js/land/paint.js once more, for those beyond its reach. c: the picture's own colour, 0 to 1
 float stageOf(vec3 c, float seed) {
   float l = c.r + c.g + c.b + .004, green = (2. * c.g - c.r - c.b) / l, warm = (c.r - c.b) / l;
@@ -109,10 +114,17 @@ void main() {
   // earth and turf swallow the sky between their crumbs and blades: with any shine all that lies in the shade turns grey
   float rough = .99, f0 = .008, H = 0., ao = 1., wetness = 0.;
   float fine_ = min(length(gx), length(gy)), k = groundKind(vP.xz);
+  if (k != 9. && k != 24.) {
+    // the farther table knows the ground in squares of ten metres and more: nothing out there ends in steps. Water keeps to its shore
+    vec2 z1 = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).rg - .5, z2 = textureLod(tNoise, vQ / 9., max(log2(px * 57.), 0.)).gb - .5;
+    float k_ = groundKind(vP.xz + z1 * 26. + z2 * 9.);
+    if (k_ != 9. && k_ != 24.) k = k_;
+  }
   if (wooded(k) && d < uWoods) {
-    // under the trees
+    // under the trees: earth and, where the wood is wild, the green of all that wants to become a tree
     Soil S = soilOf(k, 0., tint);
-    a = mix(mix(S.ca, S.cb, S.m) * .8, tint, smoothstep(uWoods * .7, uWoods, d));
+    vec3 young = vec3(.052, .078, .022) * (.7 + .6 * textureLod(tNoise, vQ / 21., max(log2(px * 24.), 0.)).b);
+    a = mix(mix(mix(S.ca, S.cb, S.m) * .8, young, (k == 1. ? .72 : .25) * smoothstep(15., 60., d)), tint, smoothstep(uWoods * .7, uWoods, d));
   }
   if (d < 5000.) {
     // what is smaller than a dot of the satellite's picture: patches in the grass and on the fields, and in a town gardens between yards
@@ -159,11 +171,19 @@ void main() {
       if (k == 5.) afar += in_ * smoothstep(.15, .18, s) * (1. - smoothstep(.40, .46, s)) * (s > .3 ? .62 : .95);
     }
   }
+  vec2 sea_ = landW(vP.xz);
+  if (k == 9. && sea_.y > -400.) {
+    // the bed of water; and what has been raised out of it, the bank of a pier or a road, is sand and not the blue of the picture
+    vec3 sand_ = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
+    a = mix(sand_, abs(sea_.y) < .3 ? uSand * .85 : uEarth, smoothstep(-.1, .3, vP.y - sea_.y));
+  }
   vec3 base = a;
   float near = (1. - smoothstep(.10, .32, fine_)) * (1. - smoothstep(70., 260., d)) * (1. - smoothstep(.75, .95, max(abs(vP.x - uLandC.x), abs(vP.z - uLandC.y)) / max(uCover_[0].w, 1.)));
   if (near > 0.) {
     float lp = log2(max(px, 1e-4) * 512.);
     vec4 n1 = textureLod(tNoise, vQ / 48., max(lp - 5.6, 0.)), n2 = textureLod(tNoise, vQ / 7.5, max(lp - 2.9, 0.));
+    float again = smoothstep(45., 170., d);  // from afar one sees that small patterns repeat
+    n2 = mix(n2, vec4(.5), again * .85);
     vec4 I = groundInfo(vP.xz + fray(n1, n2));
     k = I.x;
     // the bed of the sea is sand, with dark patches of weed and stones where it is deeper
@@ -179,7 +199,7 @@ void main() {
     float m = S.m + (n1.r - .5) * 1.5 + (n2.g - .5) * .9 + (B.a - A.a) * .30;
     m += smoothstep(.2, .9, way_.y) * .7 * step(.05, abs(way_.x));  // bare earth where it has been cut
     m = smoothstep(.38, .62, m);
-    vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55), cb = S.cb * B.rgb;
+    vec3 ca = S.ca * A.rgb * mix(vec3(1.), A2.rgb, .55 * (1. - .8 * again)), cb = S.cb * B.rgb;
     a = mix(ca, cb, m);
     H = mix(A.a, B.a, m) * .035;
     ao = mix(1., .55 + .75 * mix(A.a, B.a, m), .7);
@@ -231,7 +251,7 @@ void main() {
       a = mix(a, mix(vec3(.085, .06, .04), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .85);
     }
     a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
-    if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8);
+    if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
     float sheen = k == 8. ? smoothstep(.20, .05, w.x - w.y + (n1.g - .5) * .10) * step(-400., w.y) : 0.;
     rough = mix(mix(rough, .42, shore), .09, sheen);
@@ -291,8 +311,12 @@ void main() {
     f0 = .02;
   } else if (depth > 0.) {
     // the bed, as the water above it lets it be seen, with the light that waves gather into lines
-    if (near <= 0.) a = mix(vec3(.20, .17, .12), vec3(.42, .36, .26), smoothstep(.02, .10, dot(tint, vec3(.3, .5, .2))));
     // rivers, moats and ponds lie on dark mud; with the bright ground of their banks they would look like a lawn
+    if (near < 1. && abs(level.y) < .3) {
+      // weed and stones, as near by
+      float w_ = textureLod(tNoise, vQ / 48., max(log2(px * 10.7), 0.)).g * .7 + textureLod(tNoise, vQ / 160., max(log2(px * 3.2), 0.)).r * .4;
+      a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, w_) * smoothstep(.7, 1.8, depth) * mix(.8, .45, smoothstep(.3, 1.5, px)) * meadow(vP.xz) * (1. - near) * (1. - smoothstep(1500., 4000., d)));
+    }
     a = mix(a, vec3(.050, .046, .026), .85 * fresh(level.y) * smoothstep(.05, .7, depth));
     float l1 = textureLod(tNoise, vQ / 6. + uTime * vec2(.021, .013), max(log2(px * 85.), 0.)).r, l2 = textureLod(tNoise, vQ.yx / 5. - uTime * vec2(.017, .023), max(log2(px * 102.), 0.)).g;
     float net = pow(1. - min(1., abs(l1 - l2) * 5.), 4.) * (1. - smoothstep(.03, .25, px)) * smoothstep(.05, .5, depth) * exp(-depth * .35) * (1. - .85 * fresh(level.y));
