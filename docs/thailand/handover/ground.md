@@ -81,6 +81,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 12. Terraces: only the finest table (1.2 m, some 300 m round the eye) has the steps in its heights. The next one keeps the smooth slope and land.js draws treads,
     walls and level water by the pixel from the height (`terr`), with the same line for `stair()` as height.js: change both. Seen above Mae Chaem from 60 m.
+14. Limestone hills are missing or cut down all over the country: docs/thailand/lost-hills.md and .csv.
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
