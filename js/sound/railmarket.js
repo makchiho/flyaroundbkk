@@ -65,7 +65,7 @@ export class RailMarket {
         if (before && warned(before[0], n)) {
           const [x, z] = track(Math.round(u / 30) * 30); // every thirty metres somebody has one
           for (let k = 0; k < 3; k++)
-            this.desk.shot('hand.bell', { ...here(x, 1.6, z + 1.6), k: 1, delay: 0.1 + 0.55 * k, patience: 2 });
+            this.desk.shot('hand.bell', { ...here(x, 1.6, z + 1.6), k: 1, gain: 1.8, delay: 0.1 + 0.55 * k, patience: 2 });
         }
         for (const [k, last] of before ? hoots(before[0], n) : []) {
           const [x, z] = track(k);
