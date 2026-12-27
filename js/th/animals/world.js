@@ -170,6 +170,28 @@ export const w = {
     }
     return null;
   },
+  // the nearest thing a cock can flutter up on: what stands in the way at the height of its breast, if the top is within reach.
+  // [x, z, height of the top in the scene, side it was reached from]; scene metres
+  rail(x, z, y, s) {
+    let best = null;
+    for (let k = 0; k < 24; k++) {
+      const a = s + k * 0.2618,
+        c = Math.cos(a),
+        e = -Math.sin(a),
+        d = solid.ray(x, y + 0.4, z, x + c * 15, y + 0.4, z + e * 15, 0.1, true) * 15; // no cars
+      if (d > 14.9 || (best && d > best[4] - 0.4)) continue;
+      for (const in_ of [0.06, 0.14, 0.3]) {
+        const u = x + c * (d + in_),
+          v = z + e * (d + in_),
+          top = ground(u, v, y + 2.4);
+        if (!G.on && top - y > 0.45 && top - y < 2.4 && top - land.at(u, v) > 0.4 && water(u, v) === null) {
+          best = [u, v, top, a, d];
+          break;
+        }
+      }
+    }
+    return best;
+  },
   // ---- by scene metres, for the animals on their way ----
   way: (x, y, z, u, v) => solid.ray(x, y + 0.25, z, u, ground(u, v, y + 0.5) + 0.25, v, 0.3),
   dry(x, z, K) {

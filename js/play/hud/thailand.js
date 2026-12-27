@@ -108,6 +108,7 @@ export const FAMOUS = [
   ['haew-narok', 'Haew Narok Waterfall', 'น้ำตกเหวนรก', 101.3869, 14.2870, 'w', 300, 'A hundred and fifty metres in three leaps.', 'สามชั้น 150 เมตร'],
   ['kwai', 'Bridge over the River Kwai', 'สะพานข้ามแม่น้ำแคว', 99.5037, 14.0410, 'g', 320, 'Curved spans are the old ones.', 'ช่วงโค้งคือของเดิม'],
   ['hellfire', 'Hellfire Pass', 'ช่องเขาขาด', 98.9534, 14.3520, 'l', 500, 'Cut by hand. A place to be quiet.', 'เจาะด้วยมือคน โปรดเงียบ'],
+  ['sakae-krang', 'Floating Houses of the Sakae Krang', 'เรือนแพสะแกกรัง', 100.0306, 15.3838, 'n', 500, 'A town that lives on bamboo.', 'เมืองบนแพไม้ไผ่'],
   ['erawan-falls', 'Erawan Falls', 'น้ำตกเอราวัณ', 99.1436, 14.3680, 'w', 1500, 'Seven steps of emerald water.', 'เจ็ดชั้นสีมรกต'],
   ['sangkhla', 'Mon Bridge, Sangkhla Buri', 'สะพานมอญ สังขละบุรี', 98.4479, 15.1444, 'g', 450, 'The longest wooden bridge in the country.', 'สะพานไม้ที่ยาวที่สุดในไทย'],
   ['pathom-chedi', 'Phra Pathom Chedi', 'พระปฐมเจดีย์', 100.0601, 13.8195, 't', 300, 'The tallest chedi of the land.', 'เจดีย์สูงที่สุดในประเทศ'],

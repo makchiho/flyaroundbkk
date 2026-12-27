@@ -16,8 +16,10 @@ export const beachAt =
     const d = within(poly, x, z);
     return (d >= 0 ? y + min(0.5, d * 0.03) : y + (to - y) * smooth(-2, soft, -d)) + dunes * hum(x, z) * smooth(-soft, 0, d);
   };
-/** the sand of a beach as a part of the place. -> its height as a function of x, z */
+/** the sand of a beach as a part of the place. -> its height as a function of x, z. land: the ground of the country is the beach itself (a pad with
+ *  soil 8 in place.js): it knows waves, wet sand and footprints; nothing is drawn here */
 export function sand(P, name, poly, o = {}) {
+  if (o.land && !P.flat) return P.ground;
   const at = beachAt(poly, o),
     s = o.soft ?? 24,
     X = poly.map((p) => p[0]), Z = poly.map((p) => p[1]), x0 = min(...X) - s, x1 = max(...X) + s, z0 = min(...Z) - s, z1 = max(...Z) + s; // prettier-ignore

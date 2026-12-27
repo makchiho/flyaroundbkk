@@ -98,7 +98,10 @@ export const KIND = {
   whaleshark: { p: (s, x) => (x.site('whaleshark') && s.water > 0.9 ? 0.12 : 0), n: [1, 1], dive: true, v: 0.95, R: 32, deep: [1.6, 4], sight: 260 },
   turtle: { p: (s, x) => (x.sea && s.water > 0.7 ? (x.site('turtle') ? 0.5 : x.site('reef') ? 0.22 : 0.01) : 0), n: [1, 2], dive: true, v: 0.42, R: 13, deep: [0.3, 2.6], sight: 90 },
   ray: { p: (s, x) => (x.sea && s.water > 0.6 ? (x.site('reef') ? 0.35 : 0.03) : 0), n: [1, 3], dive: true, v: 0.6, R: 11, deep: [-0.25, -0.5], sight: 70 },
+  // (new kinds stand at the end: the number of a kind decides where it lives)
   jelly: { p: (s, x) => (x.sea && s.water > 0.7 ? 0.12 : 0), n: [3, 9], dive: true, v: 0.08, R: 9, deep: [0.3, 2.4], sight: 60 },
+  // house swifts: a pack races round the roofs in the morning and before dark
+  swift: { p: (s) => 0.42 * ss(0.1, 0.5, s.town) + 0.2 * s.dense, n: [10, 26], air: 'race', up: [7, 30], sight: 320, seen: (h, x) => (from(h, 5.8, 8) > 0.3 || from(h, 16.4, 18.6) > 0.3) && x.rain < 0.4 },
 }; // prettier-ignore
 export const names = Object.keys(KIND);
 names.forEach((k, i) => (KIND[k].no = i + 1));
