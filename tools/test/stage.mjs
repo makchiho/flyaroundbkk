@@ -12,7 +12,7 @@ const only = process.argv[2],
 let scenes = 0,
   pictures = 0;
 const wrong = [];
-for (const m of MISSIONS) {
+for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]))) {
   if (only && !m.id.includes(only)) continue;
   let before = null;
   flatten(m.steps).steps.forEach((s, i) => {
@@ -33,6 +33,7 @@ for (const m of MISSIONS) {
           high: () => 0,
           size: (n) => (MODELS[n] ? { r: MODELS[n].r / 10, mid: MODELS[n].mid / 10 } : null),
           clear: () => 1,
+          aspect: () => screen,
         },
         spec,
         s.lines,
@@ -47,7 +48,7 @@ for (const m of MISSIONS) {
       for (let t = 0; t < long; t += 0.25) {
         const f = S.frame(0.25);
         pictures++;
-        const at = `${m.id} ${i} line ${n} (${S.shot})`;
+        const at = `${screen < 1 ? 'upright: ' : ''}${m.id} ${i} line ${n} (${S.shot})`;
         if (!f || ![...f.eye, ...f.at, f.fov].every(Number.isFinite)) return void wrong.push(at + ': no picture');
         if (f.eye[2] < 0.2) wrong.push(at + ': below the ground');
         for (const k in S.people) {
@@ -67,16 +68,16 @@ for (const m of MISSIONS) {
               right = (v[0] * w[1] - v[1] * w[0]) / flat,
               up = (v[2] * flat - ((v[0] * w[0] + v[1] * w[1]) / flat) * w[2]) / hypot(...w),
               half = Math.tan((f.fov / 2) * RAD);
-            // 16 to 9, and the lowest fifth belongs to the words
-            if (deep <= 0 || Math.abs(right) > deep * half * 1.7 || up > deep * half * 0.98 || up < -deep * half * 0.62)
-              wrong.push(`${m.id} ${i} line ${n} (${S.shot}): ${id}'s head is out of the picture`);
+            // 16 to 9 or an upright phone, and the lowest fifth belongs to the words
+            if (deep <= 0 || Math.abs(right) > deep * half * screen * 0.96 || up > deep * half * 0.98 || up < -deep * half * 0.62)
+              wrong.push(`${at}: ${id}'s head is out of the picture`);
           }
         const p = S.people[l[0]];
         if (p && ['two', 'over', 'close'].includes(S.shot[0]) && !s.spec?.shots?.[n] && t > long * 0.6) {
           const v = [p.E - f.eye[0], p.N - f.eye[1], p.y + p.tall * 0.9 - f.eye[2]],
             w = [0, 1, 2].map((k) => f.at[k] - f.eye[k]),
             a = acos((v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / (hypot(...v) * hypot(...w))) / RAD;
-          if (a > f.fov * 0.8)
+          if (a > f.fov * 0.8 && screen > 1)
             return void wrong.push(`${at}: ${l[0]} speaks out of the picture (${a | 0} degrees off, ${f.fov | 0} wide)`);
         }
       }

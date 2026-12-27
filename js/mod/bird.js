@@ -227,8 +227,8 @@ export function glide() {
   F.glide(false);
   tell('glide');
 }
-/** set by js/play/index.js: getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
-export const ways = { down: null, off: null, going: null };
+/** set by js/play/index.js: seat(matrix, steer, dt) -> true, the player's own body sits at the bars; getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
+export const ways = { down: null, off: null, going: null, seat: null };
 /** there is no place to land down there: js/play/index.js finds that out a few pictures later at times */
 export const nowhere = () => tell('nowhere');
 /** Come down, or where it stands already get off; without js/play/ on the nearest roof, or leave it again */
@@ -251,6 +251,7 @@ function pilot(dt) {
     mode = S.mode;
   }
   hold({ ...S, wind: S.rough }, S.p, S.q, dt);
+  draw.bird.own(!!ways.seat?.(draw.bird.matrix, draw.bird.steer, dt));
   const low = S.mode === 'perch' ? LEG : S.height;
   draw.bird.foot.set(S.p.x, S.p.y - low, S.p.z, low - LEG);
   shade(S.p);
