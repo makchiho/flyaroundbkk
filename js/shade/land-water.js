@@ -27,15 +27,18 @@ export const HILLS_GLSL = `
 // pit: 1 where the water stands in a hole of the rock (Sam Phan Bok), whose wall begins within a metre or two
 vec3 hillsIn(vec3 P, vec3 R, vec3 r, float sg, float pit) {
   vec3 q = normalize(vec3(R.x, max(R.y, .012), R.z));
-  float a = mix(4. + 14. * ign(), .5 + .9 * ign(), pit), more = mix(2.4, 3.1, pit), least = mix(.8, .15, pit), hit = 0., y = 0.;
+  float a = mix(4. + 14. * ign(), .5 + .9 * ign(), pit), more = mix(2.4, 3.1, pit), least = mix(.8, .15, pit), hit = 0., y = 0., leaves = 0.;
   for (int i = 0; i < 6; i++) {
     vec3 p = P + q * a;
-    float gr = landR(p.xz), up = gr + min(8., max(gr - P.y, 0.));
-    if (hit < .5 && up > p.y && gr > P.y + least) { hit = a; y = gr; }
+    // a wood stands as high as its crowns, also on level ground: without it a field in front of trees shows the white haze of the horizon
+    float gr = landR(p.xz), kd = groundKind(p.xz), wood = kd == 1. || kd == 11. || (kd > 13.5 && kd < 16.5) ? 1. : 0.;
+    float up = max(gr + min(8., max(gr - P.y, 0.)), gr + wood * 11.);
+    if (hit < .5 && up > p.y && (gr > P.y + least || wood > .5)) { hit = a; y = gr; leaves = wood; }
     a *= more;
   }
   if (hit < .5) return r;
   vec3 c = groundTint(P.xz + q.xz * hit, 24.) * (uSunCol * max(uSun.y, .05) * .55 + uSkyCol * .8);
+  c *= 1. - .45 * leaves;  // one looks at the shaded side of the crowns
   float far = exp(-hit * .00016);
   return mix(r, c * far + envMap(normalize(vec3(q.x, .02, q.z)), .5) * (1. - far), 1. - smoothstep(.10, .5, sg) * .6);
 }

@@ -5,7 +5,7 @@ import { kept } from '../th/pads.js';
 import { clear as tracks, clearNear } from '../th/transit/clear.js';
 import { slotOf, byBins, pack, GIRTH } from '../species.js';
 import { field } from './fields.js';
-import { hash, noise, clamp, smooth } from './noise.js';
+import { hash, noise, clamp, smooth, fallow, THICKET, GROVE } from './noise.js';
 import { built, YARD, VERGE } from './built.js';
 export const CELL = 625;
 const s = slotOf;
@@ -201,6 +201,19 @@ export async function woods({ a, b, thin = 1, bare = false }) {
       } else if (k === 11) put(E, N, 5 + 4 * q + 2 * noise(E / 140, N / 140, 106), s.mangrove, 0.95 + 0.3 * r2, r2);
       else if (k === 13) {
         if (r < 0.5 && H.slope(E, N) < 1.1) put(E, N, 2.5 + 4 * q, r2 < 0.3 ? s.young : pick(EVERGREEN, r2), 1, r2);
+      } else if ((k === 2 || k === 3 || (k === 0 && H.sample(E, N, 2) > 60)) && !about(E, N, 40, YARD)) {
+        // fields left to themselves: thickets, and young wood where they have been left longer
+        const w = fallow(E, N, k === 2 ? 1 : k ? 0 : 2) + 0.2 * smooth(0.15, 0.5, H.slope(E, N)),
+          list = south > 0.5 ? EVERGREEN : isan > 0.5 ? DRY : noise(E / 330, N / 330, 118) > 0.1 ? TEAK : MIXED,
+          own = hash(i, j, 110);
+        if (w > GROVE) {
+          if (r < 0.07) put(E, N, 7 + 4 * q, s.bamboo, 0.8 + 0.3 * r2, own);
+          else if (r < 0.8)
+            put(E, N, 4 + 4 * q + 5 * smooth(0, 0.5, w - GROVE) * r2, q < 0.3 ? s.young : pick(list, r2), 0.95 + 0.3 * q, own);
+        } else if (w > THICKET) {
+          if (r < 0.66) put(E, N, 1.7 + 2.2 * q, r2 < 0.4 ? s.hibiscus : r2 < 0.72 ? s.young : s.mango, 1.1 + 0.2 * q, own);
+        } else if (r < 0.012) put(E, N, 7 + 5 * q, pick(DRY, r2), 1, own);
+        else if (r < 0.05) put(E, N, 1.4 + 1.6 * q, r2 < 0.5 ? s.hibiscus : s.young, 1.1, own);
       } else if (k === 2) {
         if (r < 0.1 + 0.22 * smooth(-0.1, 0.6, noise(E / 60, N / 60, 107)))
           put(E, N, 3 + 5 * q, pick(DRY, r2), 1, hash(i, j, 111));

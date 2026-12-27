@@ -6,7 +6,7 @@ import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
-import { typify, purpose, beside } from './th/houses/rules.js';
+import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
@@ -678,6 +678,7 @@ if (self.name !== 'static')
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
       aside(T);
+      const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
       if (W) {
         const span = [west - 80, south - 80, west + 5080, south + 5080];
@@ -708,6 +709,13 @@ if (self.name !== 'static')
         raise(T);
         strip(T, west, south, W);
         roads = lanes(T, tx, ty, W, pins);
+        await Promise.all(
+          [...Array(9).keys()].map(async (i) => {
+            const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1],
+              t = i !== 4 && (await W.mapTile(tx + u, ty + v).catch(() => null)); // without it the houses at this edge see no street there
+            if (t) round.set(u + '_' + v, mapped(t));
+          }),
+        );
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
@@ -1019,7 +1027,7 @@ if (self.name !== 'static')
             for (let i = 0; i < cell.paths.length; i += 4) cell.paths[i + 1] += W.at(cell.paths[i], -cell.paths[i + 2]);
           }
         }
-        typify(cell, ox, oy, S, W?.kind, roads && beside(roads, k, S));
+        typify(cell, ox, oy, S, W?.kind, roads && beside(roads, k, S, round));
         if (cell.poly?.ag && !W) tr.push(cell.poly.ag.buffer);
         // how much room it takes: west, east, top, north, south, in metres from its middle; then the lowest and highest ground in it
         const E = [-S / 2, S / 2, 20, -S / 2, S / 2, 0, 0],

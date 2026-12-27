@@ -173,6 +173,7 @@ export function strip(T, west, south, land) {
             continue;
           }
           over(hx, hy, a, L + 3, W + 3, mark);
+          if (k === 2) over(hx - (dy / len) * side * 6, hy + (dx / len) * side * 6, a, L, W + 7, mark); // the pool behind it
           const cx = Math.floor(hx / S),
             cy = Math.floor(hy / S),
             turn = (((a % Math.PI) + Math.PI) % Math.PI) / Math.PI,
