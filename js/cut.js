@@ -14,6 +14,7 @@ import { old } from './border.js';
 import { O } from './land/frame.js';
 import { BRIDGE, TUNNEL } from './roadbed.js';
 import { hooks } from './hooks.js';
+import { dig } from './trees.js';
 import { BOX_VS, POLY_VS } from './shade/box.js';
 import { cut } from './shade/cut.js';
 export const SHOULDER = 1.2, // metres beside the asphalt that are as high as the road
@@ -198,6 +199,13 @@ export function lieLand(x, z) {
       cells.get(Math.floor((x - GX) / S) + '_' + Math.floor((-z - GY) / S))?.wild === false ? 0 : Math.max(0, Math.min(1, best));
   return y - 0.07 * w * w;
 }
+
+// how far a tree goes down or up with the ground; NaN: it stood where the way itself runs now (as in js/shade/tree.js)
+dig.at = (x, z) => {
+  best = 0;
+  const d = cutLand(x, z) - land.at(x, z);
+  return best > 0.9 && d < -1.5 ? NaN : d;
+};
 
 // ---- the map, drawn from straight above ----
 // Every piece of road is a rectangle with its banks and round ends; where several cover a dot the one with most say wins, by its depth.

@@ -78,6 +78,10 @@ function stand(id, kind, E1, N1, a, h) {
   parked.set(id, p);
   return p;
 }
+/** one more to fly, put down by a story: E, N, h in country metres, yaw clockwise from north. leave.gone(id) takes it away, leave.there(id): it stands or flies */
+export const leave = (id, kind, E1, N1, yaw, h) => stand(id, kind, E1, N1, PI / 2 - yaw, h);
+leave.gone = (id) => !parked.get(id)?.taken && parked.delete(id);
+leave.there = (id) => parked.has(id);
 const flat = (x, z) => {
   const h = land.at(x, z);
   if (land.water(x, z) !== null || !OPEN.has(land.kind(x, z))) return null;
@@ -132,9 +136,8 @@ function* seek(f) {
       Y = A.map((p) => p[1]),
       step = max(12, hypot(max(...X) - min(...X), max(...Y) - min(...Y)) / 60);
     for (let e = min(...X); e < max(...X); e += step) {
-      let k = 0;
       for (let n = min(...Y); n < max(...Y); n += step) {
-        if (!(k++ % 6)) yield;
+        yield;
         let inside = false,
           rim = 1e9;
         for (let i = 0, j = A.length - 1; i < A.length; j = i++) {
@@ -169,7 +172,7 @@ function clubs(E0, N0) {
   if (!F?.length) return;
   if (looking) {
     const t = performance.now();
-    while (performance.now() - t < 1.5) {
+    while (performance.now() - t < 1) {
       const q = looking.g.next();
       if (!q.done) continue;
       looking.f.club ??= q.value;

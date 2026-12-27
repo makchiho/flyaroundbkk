@@ -142,7 +142,7 @@ void main() {
   float g0 = ign();
   if (g0 < vF.x || g0 >= vF.y) discard;
   int id = int(vC.a + .5);
-  if (fract(vC.a * 4.) > .4 && veiled(vP)) discard; // cloth and all that stops nobody (v() in mesh.js)
+  if (fract(vC.a * 4.) > .4 && id != ${M.water} && veiled(vP)) discard; // cloth and all that stops nobody (v() in mesh.js), but not the pool one swims in
   vec4 A = texelFetch(tMat, ivec2(0, id), 0), B = texelFetch(tMat, ivec2(1, id), 0), C = texelFetch(tMat, ivec2(2, id), 0),
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
@@ -379,6 +379,7 @@ void main() {
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap - .45 * pit * pit;
   gWet = (1. - .75 * gap) * (IS(${KIND.leaf}.) || IS(${KIND.cloth}.) || id == ${M.thatch} ? .25 : id == ${M.laterite} || id == ${M.brick} || id == ${M.bricks} ? .5 : 1.) * (1. - smoothstep(.25, .7, under * (1. - lid.g)));
+  if (uWet * gWet > .001 && Nw.y > .5) gWet *= openSky(vP, 1.2, .35);  // a table under an awning stays dry
   // ---- things that are not quite solid ----
   if (IS(${KIND.water}.)) {
     if (uRefl < -.5) discard; // not in its own mirror
@@ -436,6 +437,7 @@ void main() {
   }
   // ---- light ----
   // inside it is not the sky that lights things and shows in them, but walls and floors that hand its light on, warmer and dimmer
+  gMap = 1;  // the lamps of the place come below, from a map of its own
   vec3 c = lit(alb, Nw, vP, clamp(ro, .05, 1.), clamp(me, 0., 1.), f0, ao * (1. - .8 * deep));
   vec3 bounce = vec3(1.10, 1., .86) * dot(uSkyCol + uGndCol, vec3(.17, .25, .08)) * (.85 + .3 * n.y);
   c += deep * ao * bounce * mix(vec3(1.), vec3(1.9, 1.08, .25), me) * mix(alb * .8, alb * (.5 + .9 * smoothstep(-.5, .8, reflect(normalize(vP - uCam), Nw).y + (n2.g - .5) * .3)), me);

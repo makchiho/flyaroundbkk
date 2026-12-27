@@ -415,14 +415,20 @@ export class Form {
   // a hull through stations [x, middle height, half width, half height, z], n corners round each; pw: squareness (2 round, 4 boxy)
   hull(rows, n = 8, caps = true, pw = 2) {
     n = this.seg(n, 4);
-    const S = rows.map(([x, y, w, h, z = 0]) =>
+    const S = rows.map(([x, y, w, h, z = 0, tip = 0]) =>
       Array.from({ length: n + 1 }, (_, i) => {
         const a = ((i + 0.5) / n) * TAU,
           c = Math.cos(a),
           s = Math.sin(a),
           k = (Math.abs(c) ** pw + Math.abs(s) ** pw) ** (-1 / pw),
           f = (t) => Math.sign(t) * Math.abs(t * k) ** (pw - 1);
-        return [[x, y + s * k * h, z + c * k * w], unit([0, f(s) * w, f(c) * h]), [x, a * w]];
+        // tip: the slice stands square to a way that climbs by this angle
+        const [ts, tc] = [Math.sin(tip), Math.cos(tip)];
+        return [
+          [x - s * k * h * ts, y + s * k * h * tc, z + c * k * w],
+          unit([-f(s) * w * ts, f(s) * w * tc, f(c) * h]),
+          [x + y * ts, a * w],
+        ];
       }),
     );
     for (let k = 0; k + 1 < S.length; k++)

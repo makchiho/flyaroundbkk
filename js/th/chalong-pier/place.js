@@ -16,6 +16,7 @@ export const place = {
   local: 'ท่าเทียบเรืออ่าวฉลอง',
   lon: 98.3465,
   lat: 7.8197,
+  arrive: { x: -231.3, z: -134.8, yaw: 100 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1300,
   // a dam under the first metres, as high as the street

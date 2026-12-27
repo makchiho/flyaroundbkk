@@ -2,14 +2,16 @@
 //
 // The fog lies on a coarse map of the valley floors (48 x 48 places over 72 km, made from land.at a row at a time), so that every valley has
 // its own at its own height. A quarter-size pass walks through it; the haze pass lays the result over the picture (see between() in sky.js).
-// Nothing runs while there is neither fog nor hill cloud.
+// Low mist on still water on winter mornings lies in the same picture: a thin sheet over a second, finer map round the eye (128 x 128
+// places, 8 m each) of where water is and how high it stands. Nothing runs while there is neither fog nor hill cloud nor low mist.
 import * as THREE from 'three';
 import { G, Q, camera, pass, post, rt } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { SKYUV } from '../shade/common.js';
-import { here, sky } from './index.js';
+import { lowMist } from './climate.js';
+import { here, hour, sky } from './index.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE,
   v = (x) => ({ value: x });
 const N = 48,
@@ -27,6 +29,8 @@ uniform vec3 uR, uU, uF, uCam, uSun, uSunCol, uSkyCol, uTown, uHzC, uNear;
 uniform vec2 uNF, uGrid, uEdge;
 uniform vec4 uHaz, uLow, uFog, uHill;  // uLow: corner of the map, 1 / width ; uFog: per metre, softness, highest top, share ; uHill: per metre, foot, how broken, highest top
 uniform float uFrame, uTime, uLay, uFloor, uNight;
+uniform sampler2D tPond;  // red: height of the water times green: how much of the place is water or close beside it
+uniform vec4 uPond, uPondY;  // corner of that map, 1 / width, how much mist (0: none) ; the height it counts from, lowest and highest water there
 ${SKYUV}
 vec4 low(vec2 p) { return textureLod(tLow, (p - uLow.xy) * uLow.z, 0.); }
 // top of the fog there. Slow waves a kilometre or more long, and billows on them
@@ -60,6 +64,32 @@ vec3 thick(vec3 P, vec4 m) {
   }
   return r;
 }
+// the sheet over still water, one or two metres thick, in slow rags. x, y, z: its light so far, a: what is seen through it
+vec4 sheet(vec3 D, float end, float j, float ahead) {
+  float hi = uPondY.z + 2.9 - uCam.y, lo = uPondY.y - .1 - uCam.y, a = 0., b = min(end, 520.), T = 1.;
+  if (abs(D.y) < 1e-5) { if (hi < 0.) return vec4(0., 0., 0., 1.); }
+  else if (D.y < 0.) { a = max(0., hi / D.y); b = min(b, lo / D.y); }
+  else b = min(b, hi / D.y);
+  if (b <= a) return vec4(0., 0., 0., 1.);
+  float deep = 0., was = a;
+  for (int i = 0; i < 18; i++) {
+    float t = a + (b - a) * pow((float(i) + j) / 18., 1.5);
+    vec3 P = uCam + D * t;
+    vec2 u = (P.xz - uPond.xy) * uPond.z, e = abs(u - .5), q = P.xz + uGrid;
+    vec2 m = textureLod(tPond, u, 0.).rg;
+    if (m.g > .02 && max(e.x, e.y) < .5) {
+      float h = P.y - uPondY.x - m.r / m.g;
+      float n = textureLod(tNoise, q * (1100. / 48000.) + uTime * vec2(.0016, .0007), 0.).r, f = textureLod(tVol, vec3(q * (3300. / 48000.) + uTime * .003, P.y * .16 - uTime * .010), 0.).r;
+      float up = (.7 + 1.9 * smoothstep(.25, .75, n)) * smoothstep(.05, .7, m.g);  // how high it stands there
+      deep = .115 * uPond.w * smoothstep(up, up * .25, h + (f - .5) * 1.1) * smoothstep(-.25, .05, h) * smoothstep(.12, .6, m.g) * (.35 + 1.1 * f)
+           * (1. - smoothstep(.40, .5, max(e.x, e.y)));
+      T *= exp(-deep * (t - was));
+    }
+    was = t;
+  }
+  vec3 c = uSunCol * (ahead * .55 + .35 * max(uSun.y, 0.)) + uSkyCol * .80 + uTown * 3.;
+  return vec4(c * (1. - T), T);
+}
 float layer(float H, float y0, float y1, float d) {
   float a = exp(-y0 / H), b = exp(-y1 / H), k = (y1 - y0) / H;
   return abs(k) > .01 ? (a - b) / k * d : a * d;
@@ -77,6 +107,7 @@ void main() {
   vec3 L = vec3(0.);
   // the sun shines through the fog more than it is thrown back by it
   float ahead = .30 + .55 * pow(mu, 4.) + 1.5 * pow(mu, 24.);
+  vec4 thin = uPond.w > .01 ? sheet(D, end, j, ahead) : vec4(0., 0., 0., 1.);
   t += j * 14.;
   from = t;
   for (int i = 0; i < STEPS; i++) {
@@ -145,7 +176,7 @@ void main() {
     vec3 A = exp(-I * uHzC), H = textureLod(tSky, skyUv(normalize(vec3(D.x, .010 + max(D.y, 0.) * .35, D.z))), 4.).rgb;
     L = L * A + mix(uNear, H, f * f * (3. - 2. * f)) * (1. - A) * (1. - T);
   }
-  gl_FragColor = vec4(L, T);
+  gl_FragColor = vec4(thin.rgb + L * thin.a, T * thin.a);
 }
 `;
 let M, target, air, map, cells;
@@ -155,6 +186,9 @@ const own = {
   uFog: v(new V4()),
   uHill: v(new V4()),
   uGrid: v(new V2()),
+  tPond: v(null),
+  uPond: v(new V4()),
+  uPondY: v(new V4()),
   tVol: null,
   uSkyCol: G_('uSkyCol'),
   uSunCol: G_('uSunCol'),
@@ -242,6 +276,14 @@ function settle() {
   map.done = { E: map.E, S: map.S };
   map.sun = null; // the shadows are to be cast anew
 }
+// the floor the fog lies on there, between the places of the map, so that it does not jump as one drives (as in shade())
+function valley(x, y) {
+  const i = Math.floor((x -= 0.5)),
+    j = Math.floor((y -= 0.5)),
+    f = [0, 1].map((k) => at(map.floor, i, j + k) * (1 - x + i) + at(map.floor, i + 1, j + k) * (x - i)),
+    a = f[0] * (1 - y + j) + f[1] * (y - j);
+  return Math.min(a, here.floor + 0.45 * (a - here.floor));
+}
 // up to which height each place lies in the shadow of a mountain
 function shade(fog, soft) {
   const [x, y, z] = here.sun,
@@ -271,13 +313,92 @@ function shade(fog, soft) {
   map.crest = crest + 430;
 }
 
+// ---- still water round the eye ----
+const PN = 128,
+  PSTEP = 8;
+let ponds;
+// Water that a place brings along (P.basin and P.still of js/th/kit): outlines in country metres, and the height of the surface
+const basins = new Map();
+/** water: { plan: [[x, z], ...] in the scene, y }, or nothing to take it away */
+export function basinAt(key, water) {
+  if (!water) return void (basins.delete(key) && ponds && (ponds.E = 1e9));
+  const plan = water.plan.map(([x, z]) => [x + O.x, z + O.z]),
+    [e, s] = [0, 1].map((k) => plan.map((p) => p[k]));
+  basins.set(key, { plan, y: water.y, box: [Math.min(...e), Math.min(...s), Math.max(...e), Math.max(...s)] });
+  if (ponds) ponds.E = 1e9; // sound it anew
+}
+const within = (P, x, y) => {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++)
+    if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+};
+function newPonds() {
+  const data = new Uint16Array(PN * PN * 4),
+    t = new THREE.DataTexture(data, PN, PN, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  ponds = { t, data, y: new Float32Array(PN * PN), E: 1e9, S: 0, row: PN, done: null };
+}
+// a few rows a frame; a new map begins when the eye has left the middle of the last
+function sound(all) {
+  const p = ponds,
+    gone = (q) => Math.max(Math.abs(here.E - q.E), Math.abs(-here.N - q.S));
+  if (gone(p) > (p.row < PN ? 400 : 120)) {
+    p.E = Math.round(here.E / 64) * 64;
+    p.S = Math.round(-here.N / 64) * 64;
+    p.row = 0;
+  }
+  if (p.row >= PN) return;
+  all ||= !p.done || gone(p.done) > 500;
+  do {
+    const j = p.row++;
+    for (let i = 0; i < PN; i++) {
+      const e = p.E + (i + 0.5 - PN / 2) * PSTEP,
+        s = p.S + (j + 0.5 - PN / 2) * PSTEP;
+      let y = land.water(e - O.x, s - O.z);
+      for (const { plan, box, y: top } of basins.values())
+        if (e > box[0] && e < box[2] && s > box[1] && s < box[3] && within(plan, e, s))
+          y = land.at(e - O.x, s - O.z) > top + 0.25 ? null : top; // not on an island in it
+      p.y[j * PN + i] = y !== null && y > 0.3 ? y : NaN; // not on the sea
+    }
+  } while (all ? p.row < PN : p.row % 4);
+  if (p.row < PN) return;
+  let lo = 1e9,
+    hi = -1e9;
+  for (const y of p.y) if (y === y) ((lo = Math.min(lo, y)), (hi = Math.max(hi, y)));
+  const base = lo < 1e9 ? lo : 0;
+  for (let j = 0; j < PN; j++)
+    for (let i = 0; i < PN; i++) {
+      let s = 0,
+        w = 0;
+      for (let b = Math.max(0, j - 1); b <= Math.min(PN - 1, j + 1); b++)
+        for (let a = Math.max(0, i - 1); a <= Math.min(PN - 1, i + 1); a++) {
+          const y = p.y[b * PN + a],
+            k = (a === i ? 2 : 1) * (b === j ? 2 : 1);
+          if (y === y) ((s += k * (y - base)), (w += k));
+        }
+      const o = (j * PN + i) * 4;
+      p.data[o] = half(s / 16);
+      p.data[o + 1] = half(w / 16);
+    }
+  p.t.needsUpdate = true;
+  p.done = { E: p.E, S: p.S, base, lo, hi, any: hi > -1e9 };
+}
+
 /** once a frame, after the shafts of light, whose view of the scene it shares */
 export function stepMist(c, u) {
   const w = here.weather || {},
     fog = w.mist || 0,
     steam = (w.steam || 0) * ss(120, 500, here.relief), // rags that rise from wet forest when the rain is over
     hill = Math.max(w.hill || 0, 0) * ss(300, 900, Math.max(here.relief, here.hills)),
-    on = fog > 0.02 || hill > 0.05 || steam > 0.05;
+    low =
+      lowMist(here.lat, here.day, hour) * (1 - (w.cover || 0)) * (1 - ss(0, 0.1, w.rain || 0)) * (1 - ss(0.1, 0.5, w.ahead || 0));
+  if (low > 0.01) {
+    if (!ponds) newPonds();
+    sound(!c.dt);
+  }
+  const thin = low > 0.01 && ponds.done?.any,
+    on = fog > 0.02 || hill > 0.05 || steam > 0.05 || thin;
   mist.on = on;
   air.uMisty.value = +on;
   if (!on) return void (mist.sunk = 0);
@@ -302,9 +423,14 @@ export function stepMist(c, u) {
     if (map.row === N) settle();
   }
   const relief = ss(60, 600, here.relief),
-    // who stands high over the valley looks down on more of it: a sea of cloud that has risen under the cold air, always well below the eye
-    over = 620 * fog * relief * ss(500, 950, camera.position.y - here.floor),
-    depth = (28 + 190 * relief) * (0.45 + 0.55 * fog) + over,
+    // who stands high over the valley at their feet looks down on more of it: a sea of cloud that has risen under the cold air. From a
+    // low ridge it lies some 80 m below the eye, from a high plateau further down; whoever goes down to the valley comes into it
+    floor = valley((here.E - map.done.E) / STEP + N / 2, (-here.N - map.done.S) / STEP + N / 2),
+    clear = camera.position.y - floor,
+    rest = (28 + 190 * relief) * (0.45 + 0.55 * fog),
+    want = clear - 80 - 0.47 * Math.max(clear - 325, 0) - rest,
+    over = Math.max(0, Math.min(want, 620 * fog * relief)) * ss(0.1, 0.5, fog) * ss(60, 350, here.relief),
+    depth = rest + over,
     soft = 7 + 34 * relief,
     key = [Math.round(here.sun[1] * 150), Math.round(depth / 4), map.done.E, map.done.S, Math.round(here.floor / 8)].join();
   if (map.sun !== key) {
@@ -318,12 +444,15 @@ export function stepMist(c, u) {
     foot = here.floor + (steam > hill ? 90 : 820 - 380 * hill);
   own.uHill.value.set(both > 0.05 ? 0.004 + 0.012 * both : 0, foot, 0.64 - 0.42 * both, map.crest);
   own.uGrid.value.set(O.x % TILE, O.z % TILE);
+  own.uPond.value.w = 0;
+  if (thin) {
+    const { E, S, base, lo, hi } = ponds.done;
+    own.tPond.value = ponds.t;
+    own.uPond.value.set(E - O.x - (PN / 2) * PSTEP, S - O.z - (PN / 2) * PSTEP, 1 / (PN * PSTEP), low);
+    own.uPondY.value.set(base, lo, hi, 0);
+  }
   // whoever stands in it sees no sun
-  const h =
-    own.uFog.value.x &&
-    at(map.floor, N / 2 + Math.round((here.E - map.done.E) / STEP), N / 2 + Math.round((-here.N - map.done.S) / STEP)) +
-      depth -
-      camera.position.y;
+  const h = own.uFog.value.x && depth - clear;
   mist.sunk = h > 0 ? 1 - Math.exp((-own.uFog.value.x * h * 0.7) / Math.max(here.sun[1], 0.16)) : 0;
   // nor does whoever drives up into the cloud
   const y = camera.position.y;

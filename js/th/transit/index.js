@@ -2,7 +2,7 @@
 // (timetable.js), so all players see the same train at the same place.
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
-import { O } from '../../land/frame.js';
+import { O, home } from '../../land/frame.js';
 import * as solid from '../../play/solid.js';
 import { old } from '../../land/height.js';
 import { clock } from '../../play/online/clock.js';
@@ -24,6 +24,7 @@ import { posts } from './lights.js';
 import * as dawn from './dawn.js';
 import * as lamps from './lamps.js';
 import { roofsDirty } from '../../shade/rain.js';
+import * as city from './city.js';
 import * as noise from './noise.js';
 import { Still } from './still.js';
 import { many, emit, begin, flush, tally } from './many.js';
@@ -64,6 +65,18 @@ const table_ = (line) => {
   if (!g) grades.set(line, (g = new Float32Array(Math.ceil(line.len / grade.KNOT) + 2).fill(NaN)));
   return g;
 };
+// what the page has looked up itself: a train of twelve cars asks for the same places forty times a frame. For a second, for finer land may come
+const rough = new Map(); // line -> Map(knot -> height)
+let roughAt = 0;
+const guess = (line, i) => {
+  const t = performance.now();
+  if (t - roughAt > 1000) (rough.clear(), (roughAt = t));
+  let m = rough.get(line);
+  if (!m) rough.set(line, (m = new Map()));
+  let y = m.get(i);
+  if (y === undefined) m.set(i, (y = landAt(line, Math.min(line.len, i * grade.KNOT))));
+  return y;
+};
 const landAt = (line, s) => (line.course.at(s, P), land.at(P[0] - O.x, -P[1] - O.z));
 /** height of the top of the rails above the sea at s metres of a line */
 export function railTop(line, s) {
@@ -82,7 +95,7 @@ export function railTop(line, s) {
 }
 const top_ = (line, s) => {
   const g = table_(line),
-    h = (i) => (g[i] === g[i] ? g[i] : landAt(line, Math.min(line.len, i * grade.KNOT)));
+    h = (i) => (g[i] === g[i] ? g[i] : guess(line, i));
   h.land = landAt;
   return grade.railTop(line, s, h);
 };
@@ -137,7 +150,7 @@ const SEEN = 3000, // trains
 const owns = (line, s) => !line.same(s);
 
 // ---- what stands ----
-let way, houses, ties;
+let way, houses, halls, farHalls, ties;
 const wanted = new Map(); // key -> 'asked' | 'there'
 let tieList = new Map(); // key -> places of the sleepers
 function heights(line, a, b) {
@@ -207,11 +220,21 @@ function lay(E0, N0, high = 0) {
     keep.add(key);
     if (d < r && !wanted.has(key)) list.push([d - 100, key, make]);
   }
+  if (home())
+    for (const [d, key, o, lod] of city.things(E0, N0, high, small(), wanted, (k) => keep.add(k)))
+      list.push([
+        d,
+        key,
+        () =>
+          stand(key, 'hall', { ...o, lod, uv: lod ? null : board(o.th, o.en, 'city') }, o.E, o.N, 0, o.a, lod ? farHalls : halls),
+      ]);
   for (const k of [...wanted.keys()])
     if (!keep.has(k)) {
       wanted.delete(k);
       way.remove(k);
       houses.remove(k);
+      halls.remove(k);
+      farHalls.remove(k);
       lamps.remove(k);
       solid.remove('transit ' + k);
       aloft.remove(k);
@@ -283,8 +306,8 @@ async function lay1(key, l, i) {
     if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
     wanted.set(key, 'there');
     tieList.set(key, d.ties);
-    ground(key, l, a, b);
     E.shadowsDirty();
+    later(() => wanted.get(key) === 'there' && ground(key, l, a, b));
   });
 }
 async function put(key, l, q) {
@@ -320,7 +343,7 @@ async function put(key, l, q) {
   return d;
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
-export async function stand(key, name, how, e, n, h, a) {
+export async function stand(key, name, how, e, n, h, a, into = houses) {
   const d = await ask('place', { name, how, table: table() });
   if (wanted.get(key) !== 'asked') return;
   if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
@@ -328,7 +351,7 @@ export async function stand(key, name, how, e, n, h, a) {
   turn(d, a);
   later(() => {
     if (wanted.get(key) !== 'asked') return;
-    if (!houses.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
+    if (!into.add(key, d, e - O.x, h, -n - O.z)) console.warn('transit: no room for more stations');
     if (d.lamps) lamps.add(key, d.lamps, e, n, h);
     wanted.set(key, 'there');
     E.shadowsDirty();
@@ -492,6 +515,8 @@ export async function init() {
   transit.stations = transit.lines.flatMap((l) => l.stations);
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
+  halls = new Still(150000, 80000, { name: 'transit halls' });
+  farHalls = new Still(270000, 135000, { name: 'transit far halls' });
   noise.init({ near, railTop });
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
   signal.init({ near, owns, graded, railTop, poolFor, small });
@@ -502,6 +527,8 @@ export async function init() {
   hooks.shift.push((dx, dz) => {
     way.shift(dx, dz);
     houses.shift(dx, dz);
+    halls.shift(dx, dz);
+    farHalls.shift(dx, dz);
     aloft.shift(dx, dz);
   });
   transit.ready = true;
@@ -575,6 +602,8 @@ export function renew() {
   for (const k of wanted.keys())
     (way.remove(k),
       houses.remove(k),
+      halls.remove(k),
+      farHalls.remove(k),
       lamps.remove(k),
       aloft.remove(k),
       crossing.remove(k),
@@ -589,6 +618,7 @@ export const count = () => ({
   many: tally(),
   way: way.tris,
   houses: houses.tris,
+  halls: [halls.tris, farHalls.tris],
   ...transit.stat,
   room: way.free[0].reduce((a, f) => a + f[1], 0),
 });

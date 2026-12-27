@@ -8,11 +8,13 @@ import { squeeze, fitted } from './texels.js';
 import { coarse, tight, pack } from './coarse.js';
 import { piers, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
+import { LANES } from './tree/lanes.js';
 import { strip } from './th/houses/strip.js'; // shops and guest houses along the streets behind beaches
 import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise } from './flyover.js';
 import { aside, ROOM } from './aside.js';
 import { Houses, between, room } from './soi.js';
+import { fold, feet } from './th/transit/city.js';
 const S = 1250,
   { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
@@ -97,8 +99,9 @@ function rough(T) {
   return out;
 }
 // every street of a tile and of those around it, for the piers of a line that runs through many cells; from the corner of the tile
-function under(own, round) {
+function under(own, round, more) {
   const f = new Field();
+  for (const L of more) f.add(L); // the stairs of stations
   for (let v = -1; v < 2; v++)
     for (let u = -1; u < 2; u++)
       (u || v ? round.get(u + '_' + v) : own)?.forEach((l, k) => {
@@ -274,8 +277,8 @@ function ribbon(L, o, plain) {
   }
   // piers
   for (let k = 0; k < (L.piers?.length || 0); k += PART) {
-    const [x, yy, a, hx, hz, y0, y1, fine] = L.piers.subarray(k, k + PART);
-    if (fine && plain) continue;
+    const [x, yy, a, hx, hz, y0, y1, what] = L.piers.subarray(k, k + PART);
+    if (what === 1 && plain) continue;
     const c = Math.cos(a),
       q = Math.sin(a),
       v = (X, Y, Z, N, M) => {
@@ -283,16 +286,23 @@ function ribbon(L, o, plain) {
         Q.n.push(N * c - M * q, 0, N * q + M * c);
         Q.a.push(9, k, L.w, 32 + L.c);
       };
-    for (const [N, M] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      const b = Q.p.length / 3;
-      for (const u of [-1, 1])
-        for (const Y of [y0, y1]) v(N ? N * hx : u * hx * (M > 0 ? -1 : 1), Y, M ? M * hz : u * hz * (N > 0 ? 1 : -1), N, M);
+    // columns with their corners taken off, from near
+    const e = what || plain ? 0 : Math.min(hx, hz) * 0.32,
+      P = e
+        ? [[hx, e - hz], [hx, hz - e], [hx - e, hz], [e - hx, hz], [-hx, hz - e], [-hx, e - hz], [e - hx, -hz], [hx - e, -hz]] // prettier-ignore
+        : [[hx, -hz], [hx, hz], [-hx, hz], [-hx, -hz]]; // prettier-ignore
+    P.forEach(([X, Z], i) => {
+      const [U, V] = P[(i + 1) % P.length],
+        l = Math.hypot(U - X, V - Z),
+        b = Q.p.length / 3;
+      for (const [m, o] of [[X, Z], [U, V]]) for (const Y of [y0, y1]) v(m, Y, o, (V - Z) / l, (X - U) / l); // prettier-ignore
       Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    });
+    if (what) {
+      // a beam is seen from below
+      const b = Q.p.length / 3;
+      for (const [X, Z] of P) (v(X, y0, Z, 0, 0), (Q.n[Q.n.length - 2] = -1));
+      Q.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
   }
 }
@@ -506,7 +516,8 @@ function standing(T) {
       x0 = (k % 4) * S,
       y0 = (k >> 2) * S;
     for (let i = 0; i < a0 + a1 + a2; i++, b++)
-      if (T.bl[b])
+      if (T.bl[b] && !T.up?.[b])
+        // a station that hangs over the street takes no room on it
         all.box(x0 + (T.bx[b] / 65535) * S, y0 + (T.by[b] / 65535) * S, (T.ba[b] / 65535) * Math.PI, T.bl[b] / 50, T.bw[b] / 50);
     for (let i = 0; i < np; i++, p++) {
       for (let q = 0; q < T.pr[p]; q++) {
@@ -573,11 +584,7 @@ function ours(L, ox, oy, rails) {
   for (let i = 1; i < L.x.length; i++) {
     const m = Math.ceil(Math.hypot(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]) / 12) || 1;
     for (let k = 0; k <= m; k++, n++)
-      on += !rails.free(
-        ox + L.x[i - 1] + ((L.x[i] - L.x[i - 1]) * k) / m,
-        oy + L.y[i - 1] + ((L.y[i] - L.y[i - 1]) * k) / m,
-        'wall',
-      );
+      on += rails.laid(ox + L.x[i - 1] + ((L.x[i] - L.x[i - 1]) * k) / m, oy + L.y[i - 1] + ((L.y[i] - L.y[i - 1]) * k) / m);
   }
   return on > n * 0.6;
 }
@@ -719,6 +726,7 @@ if (self.name !== 'static')
         cells = [],
         tr = [];
       if (!T) return self.postMessage({ id, cells, plans: [], bytes: 0 });
+      if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       aside(T);
       const round = new Map(); // the streets of the tiles next door
       let hero, roads, houses;
@@ -1052,7 +1060,7 @@ if (self.name !== 'static')
               else if (c < 8 && !el && m > 1) (cell.lanes ??= []).push(L); // back streets and alleys: no traffic, but shops and gates look on to them
             }
           }
-          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round);
+          if (draw.some(([L]) => L.h) || T.up) o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
@@ -1080,6 +1088,7 @@ if (self.name !== 'static')
             X0 = GX + (fx * 4 + (k % 4)) * 1250,
             Y0 = GY + (fy * 4 + (k >> 2)) * 1250,
             onAsphalt = tarmac([...(cell.cars || []), ...(cell.lanes || []), ...(cell.beside || near())]), // (a cell can have trees and no street)
+            astray = new Set(W ? [] : LANES[id]), // on a street of the tile next door
             spots = [];
           for (let i = 0; i < nt; i++, ti++) {
             const x = (T.tx[ti] * S) / 65535,
@@ -1089,7 +1098,8 @@ if (self.name !== 'static')
             if (
               !BARE.some((b) => Math.hypot(wx - b[0], wy - b[1]) < b[2]) &&
               !hero.at(wx, wy, 0) &&
-              !onAsphalt(x - S / 2, y - S / 2)
+              !onAsphalt(x - S / 2, y - S / 2) &&
+              !astray.has(Math.round((k % 4) * S + x) * 10000 + Math.round((k >> 2) * S + y))
             )
               spots.push([x, y, T.th[ti] / 7]);
           }

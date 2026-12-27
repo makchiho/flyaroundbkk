@@ -53,6 +53,14 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 11. `th/` is not copied by `tools/build.mjs`.
 
 ## Decided, and dead ends
+- What the garage brings stands on the street, up to 25 m off and often behind one: `brought()` in index.js puts a mark over it and on the small map until one
+  sits in it. The first hint waits until one has landed (`falling`). "Wave it down" (js/th/transit/street.js) must rank last among the offers, or a passing
+  bus takes "Get in" from under the thumb.
+- Character (menu): `who.js` keeps the person (`kept.who`) and the clothes (`kept.wear`) apart, `looks()` lays one over the other. The two people are
+  a stand-in until js/play/hero has `PEOPLE = [{ id, en, th, look, picture, outfits }]` (who.js says what each is); then the page shows those, however many. `outfits: false`: no clothes to
+  choose, only portraits; `picture`: an image made beforehand, nothing is drawn. Pictures: `shots.sh OUT people peoplesmall peopleth peopleside`. js/play/index.js calls `dress()` before the
+  body is first made. tools/test/who.mjs. A ponytail cannot be told from short hair in a portrait, hence the bob.
+- The loading picture: `land` and `begin` in js/city.js, or the place of ?at= or #place (js/page.js); `#loadNote` below is empty and hidden, for a sentence and a link of the release's own.
 - The first words (`early()` in start.js) are called by js/ui.js the moment the city is shown, not by the interface, which comes later (30 s on a machine without a graphics card). What is pressed before that stays lit and is done when `start()` brings the deeds.
 - A picture taken right after pressing Drive can show the blink: all black. Look at a row of pictures before it is pushed.
 - The menu was read as by somebody who has never played, and its unclear words changed. "Real weather" was tried and is untrue: the weather is worked out from place, season and hour. An offer without a word in say.js shows the words it brings along.

@@ -193,7 +193,7 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
       f: 0.8 + rnd() * 0.45, // how close this driver follows
       a: m ? 2.8 : big ? 1 : 1.7,
       s0: m ? 0.55 + rnd() * 0.5 : 1.5 + rnd() * 1.3,
-      j: side ? -0.45 : m ? (rnd() - 0.5) * 0.3 : big ? 0 : (rnd() - 0.5) * 0.3,
+      j: side ? -0.45 * w.dir : m ? (rnd() - 0.5) * 0.12 : big ? 0 : (rnd() - 0.5) * 0.3,
       path: [],
       ex: 0,
       ey: 0,
@@ -420,9 +420,10 @@ function obstruct() {
       if (s < -along || s > e.len + along) continue;
       for (const q of e.ways)
         for (const lane of q.lanes) {
-          if (Math.abs(o - lane.o) > across + (lane.moto ? 0.35 : 1)) continue;
+          const mid = e.free ? aside(e.free, s, lane.o) : lane.o; // where the street is narrowed its lanes lie elsewhere
+          if (Math.abs(o - mid) > across + (lane.moto ? 1 : 1.7)) continue; // who of them would really touch it: see()
           const p = q.dir > 0 ? s : e.len - s;
-          (lane.wall ??= []).push({ p0: p - along, p1: p + along, v: g.v * c * q.dir, o, w: across });
+          (lane.wall ??= []).push({ p0: p - along, p1: p + along, v: g.v * c * q.dir, o, w: across, mid });
           walls.add(lane);
         }
     }
@@ -435,7 +436,7 @@ function around(v) {
     b = v.wall;
   for (const n of w.lanes) {
     if (n === lane || n.moto !== lane.moto || Math.abs(n.o - lane.o) > 4.2) continue;
-    if (n.wall?.some((c) => c.p0 < v.p + 30 && c.p1 > v.p - v.L)) continue;
+    if (n.wall?.some((c) => c.p0 < v.p + 30 && c.p1 > v.p - v.L && Math.abs(c.o - c.mid - v.j) < c.w + v.W / 2 + 0.3)) continue;
     if (n.q.some((u) => u.p > v.p - v.L - 4 - u.v * 1.6 && u.p - u.L < v.p + 5)) continue;
     const { x, y } = v,
       q = lane.q;
@@ -444,7 +445,7 @@ function around(v) {
     at(w, v.p, n.o + v.j, pose);
     v.ex = x - pose[0];
     v.ey = y - pose[1];
-    v.el = 13;
+    v.el = Math.max(4, Math.min(12, b.p0 - v.p)); // across by the time it is there
     v.ed = 0;
     v.turned = 0.6;
     v.ind = (n.o - lane.o) * w.dir > 0 ? 1 : 2;
@@ -457,18 +458,18 @@ function around(v) {
   if (Math.abs(b.v) > 0.4 || v.mad < 3) return;
   const small = w.e.c > 4.5, // in a lane two wheels go on the verge, where no house stands
     half = w.e.w / 2 - v.W / 2 + (small ? 0.6 : -0.1),
-    room = b.w + v.W / 2 + (small ? 0.2 : 0.3),
+    room = b.w + v.W / 2 + (small ? 0.3 : 0.5),
     s = w.dir > 0 ? v.p : w.len - v.p,
     sides = [b.o + room, b.o - room]
       .filter((o) => Math.abs(o) < half && (!w.e.free || Math.abs(aside(w.e.free, s, o) - o) < 0.1))
-      .sort((p, q) => Math.abs(p - lane.o) - Math.abs(q - lane.o));
+      .sort((p, q) => Math.abs(p - b.mid) - Math.abs(q - b.mid));
   if (!sides.length) return;
   const other = w.e.ways.find((q) => q !== w),
     // over the middle only when nobody comes
     over = other && sides[0] * other.lanes[0].o > 0,
     from = w.len - v.p;
   if (over && other.lanes.some((l) => l.q.some((u) => u.p < from + 4 && u.p > from - 45))) return;
-  v.dodge = sides[0] - lane.o - v.j;
+  v.dodge = sides[0] - b.mid - v.j;
   v.past = b;
 }
 // pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks
@@ -582,13 +583,15 @@ export function step(dt) {
             for (const b of l.wall) {
               const g = d + b.p0 - v.p - v.nose;
               if (
+                Math.abs(b.o - b.mid - v.j) > b.w + v.W / 2 + 0.2 ||
                 d + b.p1 < v.p - 1 ||
                 g < -v.L * 0.5 ||
                 g > gap ||
                 (v.past && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
               )
                 continue;
-              gap = Math.max(g, 0.05);
+              // behind one who stands, room enough to swing out, and for whoever looks over its shoulder
+              gap = Math.max(Math.abs(b.v) < 1 ? Math.min(g, Math.max(g - 4.5, 0.6)) : g, 0.05);
               lv = Math.max(0, b.v);
               v.wall = d ? null : b;
             }
@@ -597,7 +600,7 @@ export function step(dt) {
           for (let k = 0, d = rest; k < v.path.length && d < 60; d += v.path[k++].way.len) if (v.path[k].wall) see(v.path[k], d);
         }
         v.mad = v.wall && v.v < 1.5 && gap < 9 ? (v.mad || 0) + dt : 0;
-        if (v.mad > 1.2) impatient.push(v);
+        if (v.mad > 2.2 + v.sd * 2.5) impatient.push(v);
         if (v.mad > 2.2 + v.sd * 3 && clock - (v.said || -99) > 3.5 + v.sd * 4) ((v.said = clock), told.hoot?.(v));
         if (v.past && (!lane.wall || lane.wall.every((b) => b.p1 < v.p - v.L))) v.past = null;
         v.clear = gap - v.nose;
@@ -697,6 +700,7 @@ export function step(dt) {
         const ox = v.x,
           oy = v.y;
         v.lane = n;
+        if (Math.abs(v.j) > 0.3) v.j = -0.45 * n.way.dir; // one with a sidecar, towards the middle
         v.turned = Math.abs(wrap(n.way.a0 - w.a1));
         if (!(v.m in SLOW)) v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
         at(n.way, v.p, n.o + v.j, pose);
@@ -720,9 +724,11 @@ export function step(dt) {
     if (way.owe) continue; // not its turn
     dt = way.had || whole;
     if (v.past || v.off)
-      v.off = (v.off || 0) + ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * 0.22 + (v.past ? dt * 0.5 : 0));
+      v.off =
+        (v.off || 0) +
+        ((v.past ? v.dodge : 0) - (v.off || 0)) * Math.min(1, (v.go || 0) * (v.past ? 0.45 : 0.22) + (v.past ? dt * 0.5 : 0));
     if (Math.abs(v.off) < 0.01) v.off = 0;
-    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.22 : 0), pose);
+    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.12 : 0), pose);
     let x = pose[0],
       y = pose[1];
     if (v.ed < v.el) {
@@ -766,10 +772,11 @@ const thick = (w) =>
     ? crawl.reduce((n, f) => n * f(w.e.X[w.e.X.length >> 1], w.e.Y[w.e.Y.length >> 1]), EMPTY(w.e))
     : EMPTY(w.e));
 const bikes = (w) => LOADM(w.c) * (mix(w)?.bikes ?? 1);
-const want = (w, dens) => (w.e.shut ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
+const want = (w, dens) =>
+  (w.e.shut || w.e.still ? 0 : w.len) * dens * thick(w) * (w.cars * LOAD(w.c) + (w.lanes.length - w.cars) * bikes(w));
 // fill a street in one go: queues at the lights, open spacing elsewhere
 function fill(w, dens) {
-  if (w.len < 26 || w.e.shut) return; // the inside of a junction fills by itself
+  if (w.len < 26 || w.e.shut || w.e.still) return; // the inside of a junction fills by itself
   const red = redFor(w, clock);
   for (const lane of w.lanes) {
     const rate = (lane.moto ? bikes(w) : LOAD(w.c)) * dens * thick(w);
@@ -828,7 +835,7 @@ export function focus(x, y, R, dens) {
       for (const w of e.ways) w.far = d > 240 ? 2 + (live.length & 1) : 0;
     }
   // cars come in from the streets beyond
-  gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.from.in.some((q) => q.on && q.e !== w.e));
+  gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
 }
 // Whoever sits at the wheel, if anybody: { x, y (north), an, v }, from js/play/vehicles.js. A jam is part of the city, but only for a while: from
@@ -953,6 +960,29 @@ export function enter(cell, small) {
   addCell(cell, small);
   link();
 }
+// A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone. So is
+// every street that comes in half-way along it, also where it goes on at the other side: there is a barrier on both, and people between them.
+function still() {
+  const all = [...edges.values()].flat(),
+    was = all.map((e) => !!e.still),
+    shut = all.filter((e) => e.shut);
+  for (const e of all) e.still = false;
+  const within = (n) => new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => e.shut)).size > 1;
+  let ends = new Set(shut.flatMap((e) => [e.a, e.b]));
+  while (ends.size) {
+    const next = new Set();
+    for (const n of ends) {
+      const open = new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => !e.shut && !e.still));
+      if (open.size !== 1 && !within(n)) continue;
+      for (const e of open) {
+        e.still = true;
+        next.add(e.a === n ? e.b : e.a);
+      }
+    }
+    ends = next;
+  }
+  return all.some((e, i) => !!e.still !== was[i]);
+}
 /** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
  * Gives the streets that have changed, or null */
 export function close(test) {
@@ -962,20 +992,21 @@ export function close(test) {
       const on = !!test(e);
       if (on !== !!e.shut) ((e.shut = on), changed.push(e));
     }
+  if (still()) forget();
   if (!changed.length) return null;
   forget();
   for (const v of cars) {
-    if (v.lane.way.e.shut) {
+    if (v.lane.way.e.shut || v.lane.way.e.still) {
       if (!v.quit && !v.own) ((v.quit = 0.01), quits.add(v));
       continue;
     }
-    const k = v.path.findIndex((l) => l.way.e.shut);
+    const k = v.path.findIndex((l) => l.way.e.shut || l.way.e.still);
     if (k < 0) continue;
     v.path.length = k;
     v.picked = null;
     route(v);
   }
-  gates = gates.filter((w) => !w.e.shut);
+  gates = gates.filter((w) => !w.e.shut && !w.e.still);
   return changed;
 }
 export function exit(k) {

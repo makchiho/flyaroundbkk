@@ -6,6 +6,7 @@ export const place = {
   lon: 103.033776,
   lat: 17.211125,
   yaw: 0,
+  arrive: { of: 'red-lotus', x: -3, z: -4, y: 1.1, yaw: 180 }, // where a visitor stands first, and which way they look
   level: 167.75,
   reach: 3500,
   pads: [

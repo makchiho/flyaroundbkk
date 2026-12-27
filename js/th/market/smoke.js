@@ -24,11 +24,11 @@ void main() {
   float gust = .55 + .45 * sin(uTime * .23 + iS.x * .05), lean = up * up * .16 * gust;
   vec3 c = iS.xyz + vec3(lean + .10 * sin(uTime * .9 + s * 40. + up * 2.) * up, up, lean * .45 + .10 * cos(uTime * .7 + s * 20. + up * 1.7) * up);
   c -= vec3(iQ.w, 0., iV) * sec * .8;
-  float r = (kind < .5 ? .13 + .26 * age : kind < 1.5 ? .14 + .62 * age : .02 + .10 * age) * (.75 + .5 * s) * (.7 + .3 * iS.w);
+  float r = (kind < .5 ? .15 + .48 * age : kind < 1.5 ? .16 + 1.05 * age : .02 + .10 * age) * (.75 + .5 * s) * (.7 + .3 * iS.w);
   vec3 f = normalize(uEyeL - c), side = normalize(vec3(f.z, 0., -f.x)), top = cross(f, side);
   vU = position.xy;
   vK = vec4(iS.w * smoothstep(0., .12, age) * pow(1. - age, 1.6), s, age, kind);
-  vec3 p = c + side * position.x * r + top * position.y * r * 1.15;
+  vec3 p = c + side * position.x * r + top * position.y * r * (1.25 + .5 * age);
   vP = (modelMatrix * vec4(p, 1.)).xyz;
   float d = distance(uEyeL, c);
   // gone where the eye stands in it, and far away
@@ -48,16 +48,18 @@ void main() {
   if (r > 1.) discard;
   float a = vK.y * 6.28, c = cos(a), s = sin(a);
   vec2 u = mat2(c, s, -s, c) * vU;
-  float n = ns(u * .10 + vK.y * 7. + vec2(0., -vK.z * .05)).r * .65 + ns(u * .27 + vK.y * 3.).g * .35;
-  float d = smoothstep(1., .1, r) * smoothstep(.26, .72, n + (1. - r) * .22) * vK.x;
-  d *= vK.w < .5 ? .34 : vK.w < 1.5 ? .42 : .30;
+  // torn, never round: a coarse noise pushes the rim in and out, a finer one opens holes that grow with age
+  float a1 = ns(u * .16 + vK.y * 7. + vec2(0., -vK.z * .10)).r, a2 = ns(u * .43 + vK.y * 3. + vec2(vK.z * .07, 0.)).g;
+  float q = sqrt(r) + (a1 - .5) * 1.5 + (a2 - .5) * .7;
+  float d = (1. - smoothstep(.05, .95, q)) * (1. - smoothstep(.45, 1., r)) * smoothstep(.18 + .22 * vK.z, .85, a1 * .5 + a2 * .5 + .12) * vK.x;
+  d *= vK.w < .5 ? .40 : vK.w < 1.5 ? .46 : .34;
   if (d < .003) discard;
   vec3 V = normalize(vP - uCam);
   // droplets and ash throw light on: brightest when the sun stands behind them
   float mu = dot(V, uSun), ph = .22 + 1.9 * pow(max(mu, 0.), 6.) + .5 * max(mu, 0.);
   vec3 tint = vK.w < .5 ? vec3(.93, .95, .97) : vec3(.62, .66, .74);
   vec3 L = tint * (uSkyCol * .62 + uGndCol * .30 + uSunCol * max(uSun.y + .12, 0.) * ph * shadow(vP, uSun)) + localLight(vP, vec3(0., 1., 0.)) * tint * .7
-    + uBulbs * tint * uNight * exp(-1.3 * vK.z);
+    + uBulbs * tint * uNight * exp(-3.2 * vK.z);
   gl_FragColor = vec4(L * d, d);
 }`;
 export function smoke(P, rows, { bulbs = [0, 0, 0] } = {}) {
