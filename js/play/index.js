@@ -18,6 +18,7 @@ import * as whistle from './whistle.js';
 import { hooks, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { old } from '../border.js';
+import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
@@ -412,7 +413,7 @@ export function update(dt) {
     if (ctx) {
       const p = play.mode === 'fly' ? mods?.bird?.state?.p : ctx.C.t;
       if (p) ((play.me.x = p.x), (play.me.y = p.y), (play.me.z = p.z));
-      if (ctx.E.alt() < 400) solid.near(play.me.x, play.me.z);
+      if (ctx.E.alt() < 400 && !rushing()) solid.near(play.me.x, play.me.z);
     }
     play.read?.(dt);
     return;
@@ -433,7 +434,10 @@ export function update(dt) {
     const had = play.ride;
     play.step(Math.min(dt, 0.1));
     // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) play.step(1 / 240);
+    if (play.ride && play.ride !== had) {
+      play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
+      play.step(1 / 240);
+    }
     offers(dt);
     keep(dt);
   } else pose(0);

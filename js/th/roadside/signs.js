@@ -82,9 +82,13 @@ const PAINTERS = {
       }
     });
   },
-  strip(p, w, h, { soi, village, gate }) {
-    const [th, en] = village || [soi[1] || soi[0], soi[0] && soi[1] ? soi[0] : ''],
-      [bg, fg] = gate ? ['#7d1a16', '#f5cf62'] : village ? ['#0b6242', WHITE] : ['#12439b', WHITE];
+  strip(p, w, h, { soi, village, gate, hall, school }) {
+    const [th, en] = school
+        ? ['โรงเรียน' + village[0], village[1] + ' School']
+        : hall
+          ? ['ศาลา' + village[0], village[1] + ' Village Hall']
+          : village || [soi[1] || soi[0], soi[0] && soi[1] ? soi[0] : ''],
+      [bg, fg] = gate ? ['#7d1a16', '#f5cf62'] : village && !school ? ['#0b6242', WHITE] : ['#12439b', WHITE];
     p.fill(bg).round(5, 5, w - 10, h - 10, 10, null, fg, 3);
     p.text(th, w / 2, en ? h * 0.38 : h / 2, en ? 54 : 64, w - 40, { fill: fg });
     if (en) p.text(en, w / 2, h * 0.77, 30, w - 40, { font: 500, fill: fg });

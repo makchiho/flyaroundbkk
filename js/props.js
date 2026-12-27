@@ -11,7 +11,7 @@ import { G, mat, scene, shadowScene, S, GX, GY, alt } from './engine.js';
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build } from './build.js';
-import { ahead, stale, version } from './sector.js';
+import { ahead, stale, version, waits } from './sector.js';
 import { hooks } from './hooks.js';
 import { O, frameFor } from './land/frame.js';
 import { read } from './th/houses/rules.js';
@@ -59,6 +59,7 @@ export class Props {
     side = 2,
     order = 0,
     material = {},
+    name = '', // for whoever counts what is drawn: tools/test/tris.mjs
   }) {
     this.stands = vs === PROP_VS && stands;
     this.range = range;
@@ -76,6 +77,7 @@ export class Props {
     const u = { uRange: { value: range }, ...uniforms };
     this.u = u;
     this.mesh = new THREE.Mesh(g, mat(vs, COMMON + fs, u, { side, ...material }));
+    if (name) this.mesh.name = 'prop ' + name;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = order;
     this.mesh.across = 0; // metres of the largest of them: small ones are left out of the river's mirror by day (js/engine.js)
@@ -133,7 +135,7 @@ export class Props {
   // called every frame by mods.js; refills only after the eye has moved a tenth of the range or has turned
   update(eye) {
     const still = this.at && this.at.distanceTo(eye) < this.range * 0.1;
-    if (still && !stale(this.ver, this.number)) return;
+    if ((still && !stale(this.ver, this.number)) || (this.at && waits(this.number))) return;
     this.ver = version();
     if (!still) this.at = (this.at || new THREE.Vector3()).copy(eye);
     const R = this.range * 1.1,

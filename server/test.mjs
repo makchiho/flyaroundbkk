@@ -2,7 +2,7 @@
 // together and part, private rooms, strangers who send rubbish, lines that break, halls that sleep, a full world, a day that is used up, and
 // several halls side by side.     node server/test.mjs [part of a name]
 import { spawn, execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { rmSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { Bot, socket, sleep, ask, URL_ } from './bots.mjs';
 import {
@@ -23,10 +23,19 @@ import { newCode } from '../js/play/online/words.js';
 import { Together, fare } from '../js/play/online/together.js';
 const only = process.argv[2] || '';
 let server;
-async function start(limits) {
+const LIVE = (process.env.STATE || '/tmp/flyaround-online-test') + '-live';
+async function start(limits, world = 'yes', live = false) {
   const STATE = process.env.STATE || '/tmp/flyaround-online-test';
   rmSync(STATE, { recursive: true, force: true });
-  server = spawn(new URL('./dev.sh', import.meta.url).pathname, [process.env.PORT || '8791', JSON.stringify({ door: false, address: 400, ...limits })], { env: { ...process.env, STATE, CI: '1', WRANGLER_SEND_METRICS: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); // prettier-ignore
+  let dev = new URL('./dev.sh', import.meta.url).pathname;
+  if (live) {
+    // a copy whose settings can be changed while it runs
+    rmSync(LIVE, { recursive: true, force: true });
+    for (const d of ['server', 'js/play/online'])
+      cpSync(new URL('../' + d, import.meta.url), LIVE + '/' + d, { recursive: true });
+    dev = LIVE + '/server/dev.sh';
+  }
+  server = spawn(dev, [process.env.PORT || '8791', JSON.stringify({ door: false, address: 400, ...limits })], { env: { ...process.env, STATE, WORLD: world, CI: '1', WRANGLER_SEND_METRICS: 'false' }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }); // prettier-ignore
   server.log = '';
   for (const s of [server.stdout, server.stderr]) s.on('data', (d) => (server.log += d));
   for (let i = 0; i < 80; i++) {
@@ -117,7 +126,7 @@ function raw(q = `v=${VERSION}&a=0,0`) {
   ws.onerror = () => {};
   x.open = new Promise((r) => ((ws.onopen = r), ws.addEventListener('close', r)));
   x.send = (o) => ws.readyState === 1 && ws.send(o instanceof Out ? o.done() : o);
-  x.hello = () => x.send(writeLook(new Out().u8(M.HELLO).u8(VERSION).bytes(crypto.getRandomValues(new Uint8Array(16))), { name: [1, 1, 1], lang: 'en', kind: 255, colour: 0, look: [] })); // prettier-ignore
+  x.hello = () => x.send(writeLook(new Out().u8(M.HELLO).u8(VERSION).bytes(crypto.getRandomValues(new Uint8Array(24))), { name: [1, 1, 1], lang: 'en', kind: 255, colour: 0, look: [] })); // prettier-ignore
   return x;
 }
 
@@ -236,6 +245,41 @@ const PARTS = {
         const x = raw(`v=${VERSION}&a=0,0&r=HELLOYOU`);
         await until(() => x.code === BYE.bad, 'that a wrong code is refused');
       },
+      async 'strangers further away are told nothing, not even roughly'() {
+        const E = 200000,
+          a = bot({ seed: 1, E, N: 0 }),
+          b = bot({ seed: 2, E: E + 1800, N: 0 }),
+          c = bot({ kind: 'car', seed: 3, E: E + 2600, N: 0 });
+        stand(a);
+        stand(b);
+        c.step = () => c.net.step({ ...EMPTY, mode: MODE.drive, E: E + 2600, N: 0 }, 1 / 30);
+        await until(() => [a, b, c].every((x) => x.net.state === 'on') && other(b, c)?.s, 'the world');
+        await sleep(2000);
+        c.net.play({ op: 1, game: 1, id: 5, n: 0, t: Date.now(), E, N: 0, x: 0 }); // nor by something said
+        c.net.say(1);
+        await sleep(1000);
+        assert.equal(a.net.others.size, 0, 'told of somebody 1.8 km away');
+        assert(!a.heard.some((h) => ['join', 'play', 'say'].includes(h[0])));
+        // whoever flies is seen from further away, but does not see the walker below any better
+        c.step = () => c.net.step({ ...EMPTY, mode: MODE.fly, E: E + 2600, N: 0, y: 300 }, 1 / 30);
+        await until(() => other(a, c)?.s, 'the one who flies');
+        await sleep(500);
+        assert(!other(c, a), 'from above everybody is seen');
+        c.step = () => c.net.step({ ...EMPTY, mode: MODE.foot, E: E + 2600, N: 0 }, 1 / 30);
+        await until(() => !other(a, c), 'the one who has landed to be gone');
+      },
+      async 'nobody of the open world can ask to come'() {
+        const a = bot({ seed: 1, E: 220000, N: 0 }),
+          b = bot({ seed: 2, E: 220003, N: 0 });
+        let asked = 0;
+        b.net.on('visit', () => asked++);
+        await until(() => other(a, b)?.s, 'each other');
+        a.net.visit(other(a, b));
+        a.net.visit(other(a, b), 1);
+        await sleep(700);
+        assert.equal(asked, 0);
+        assert(a.net.world);
+      },
       async 'blocked is gone, for both'() {
         const a = bot({ seed: 1, E: 100, N: 20000 }),
           b = bot({ seed: 2, E: 105, N: 20000 });
@@ -336,7 +380,7 @@ const PARTS = {
               new Out(99)
                 .u8(M.HELLO)
                 .u8(VERSION)
-                .bytes(crypto.getRandomValues(new Uint8Array(16))),
+                .bytes(crypto.getRandomValues(new Uint8Array(24))),
               w,
             ),
           here = () => writeMove(new Out().u8(M.MOVE), { ...EMPTY, t: Date.now(), E: 3, N: 60000 });
@@ -401,6 +445,17 @@ const PARTS = {
         assert(!a.heard.some((h) => h[0] === 'bump'), 'bumped from afar');
         x.ws.close();
       },
+      async 'who is rowed about sitting is seen all the way'() {
+        const a = bot({ seed: 1, E: 0, N: 70000 }),
+          b = bot({ seed: 2, E: 5, N: 70000 }),
+          t0 = Date.now();
+        stand(a);
+        b.step = () => b.net.step((b.me = { ...EMPTY, mode: MODE.sit, E: 5 + ((Date.now() - t0) / 1000) * 5, N: 70000, vE: 5, yaw: Math.PI / 2 }), 1 / 30); // prettier-ignore
+        await until(() => other(a, b)?.s, 'the one in the boat');
+        await sleep(6000);
+        const off = Math.abs(other(a, b).s.E - b.me.E);
+        assert(off < 3, 'shown ' + off.toFixed(1) + ' m away');
+      },
       async 'pages from elsewhere and old pages are refused'() {
         const r = await new Promise((r) => {
           const ws = new WebSocket(`${URL_}/play?v=${VERSION}&a=0,0`, { headers: { Origin: 'https://example.com' } });
@@ -442,6 +497,120 @@ const PARTS = {
         assert(wait > midnight && wait < midnight + 660e3);
         const c = bot({ seed: 2, E: 0, N: 0 });
         await until(() => c.net.state === 'closed', 'the word for whoever comes now');
+      },
+    },
+  },
+  // as it goes out: only rooms
+  rooms: {
+    world: 'no',
+    limits: { units: 1e9, awake: 1e9 },
+    tests: {
+      async 'there is no open world, and a room that wants to meet in it is a room like any other'() {
+        const x = raw(),
+          a = bot({ seed: 1, E: 0, N: 0 });
+        await until(() => x.code === BYE.rooms && a.net.state === 'rooms', 'to be told so');
+        await sleep(2500);
+        assert(!a.net.want && !a.net.lines.size, 'it knocks again');
+        const code = newCode(),
+          b = bot({ seed: 2, E: 0, N: 0, code, open: true }),
+          c = bot({ seed: 3, E: 2, N: 0, code }),
+          d = bot({ seed: 4, E: 4, N: 0, code: newCode(), open: true });
+        await until(() => other(b, c)?.friend && other(c, b)?.friend && d.net.state === 'on', 'the friend');
+        await sleep(1500);
+        assert(!d.net.others.size && b.net.others.size === 1, 'another room is seen');
+        assert(!b.net.world);
+      },
+      async 'may I come to you: asked and answered in the room, hidden ones cannot even ask'() {
+        const code = newCode(),
+          a = bot({ seed: 1, E: 0, N: 0, code }),
+          b = bot({ seed: 2, E: 50000, N: 0, code }),
+          c = bot({ seed: 3, E: 90000, N: 0, code });
+        for (const x of [a, b, c]) ((x.asked = []), x.net.on('visit', (o, w) => x.asked.push([o.tag, w])));
+        await until(() => other(a, b)?.s && other(b, a)?.s && other(c, b)?.s, 'each other');
+        a.net.visit(other(a, b));
+        await until(() => b.asked.length, 'the question');
+        assert.deepEqual(b.asked, [[a.net.tag, 0]]);
+        b.net.visit(other(b, a), 1);
+        await until(() => a.asked.length, 'the answer');
+        assert.deepEqual(a.asked, [[b.net.tag, 1]]);
+        assert.equal(c.asked.length, 0, 'a third one hears of it');
+        const slot = [...other(c, b).lines.values()][0];
+        b.net.block(other(b, c));
+        await until(() => !c.net.others.has(b.net.tag), 'to be hidden');
+        c.net.all(new Out().u8(M.VISIT).u8(slot).u8(0)); // a changed page still knows the number
+        await sleep(500);
+        assert.equal(b.asked.length, 1, 'asked by somebody hidden');
+      },
+      async 'hidden stays hidden: a new name, a new tab, the next day; both ways'() {
+        const code = newCode(),
+          mine = crypto.getRandomValues(new Uint8Array(8)),
+          theirs = crypto.getRandomValues(new Uint8Array(8)),
+          a = bot({ seed: 1, E: 0, N: 0, code, device: mine }),
+          b = bot({ seed: 2, E: 3, N: 0, code, device: theirs }),
+          c = bot({ seed: 3, E: 6, N: 0, code });
+        await until(() => other(a, b)?.s && other(c, b)?.s && other(a, c)?.s, 'each other');
+        a.net.block(other(a, b));
+        await until(() => a.net.hidden.length === 1 && a.net.others.size === 1, 'the mark');
+        const [mark] = a.net.hidden;
+        c.net.block(other(c, b));
+        await until(() => c.net.hidden.length === 1, 'the mark of the other one');
+        assert.notEqual(c.net.hidden[0], mark, 'two people could compare whom they have hidden');
+        c.net.forgive();
+        // both come back in new tabs, under new names; a brings along what their device has kept
+        const [ta, tb] = [a.net.tag, b.net.tag];
+        part(a);
+        part(b);
+        const b2 = bot({ seed: 5, E: 3, N: 0, code, device: theirs }),
+          a2 = bot({ seed: 4, E: 0, N: 0, code, device: mine, hidden: [mark] });
+        await until(() => other(a2, c)?.s && other(b2, c)?.s && other(c, b2)?.s, 'the third one');
+        await sleep(2500);
+        assert(a2.net.tag !== ta && b2.net.tag !== tb);
+        assert(!other(a2, b2) && !other(b2, a2), 'back with a new name');
+        assert(
+          ![...a2.heard, ...b2.heard].some((h) => h[0] === 'join' && [a2.net.tag, b2.net.tag].includes(h[1].tag)),
+          'seen for a moment',
+        );
+        await ask('/hall?do=forget'); // also after a sleep of the hall
+        await sleep(1500);
+        assert(!other(a2, b2) && !other(b2, a2), 'back after a sleep');
+        // what it does not hold against: another device, or one that has forgotten everything
+        const b3 = bot({ seed: 6, E: 3, N: 0, code });
+        await until(() => other(a2, b3)?.s, 'another device');
+        a2.net.forgive();
+        await until(() => other(a2, b2)?.s, 'to be forgiven');
+      },
+    },
+  },
+  // the switch OPEN, turned while people are inside
+  closing: {
+    world: 'yes',
+    live: true,
+    limits: { units: 1e9, awake: 1e9 },
+    tests: {
+      async 'OPEN = no puts everybody out and lets nobody in; yes opens again'() {
+        const code = newCode(),
+          L = [bot({ seed: 1, E: 0, N: 0 }), bot({ seed: 2, E: 3, N: 0 }), bot({ seed: 3, E: 0, N: 0, code }), bot({ seed: 4, E: 3, N: 0, code })], // prettier-ignore
+          still = L[3],
+          file = LIVE + '/server/wrangler.jsonc',
+          turn = (a, b) => {
+            const s = readFileSync(file, 'utf8');
+            assert(s.includes(`"OPEN": "${a}"`));
+            writeFileSync(file, s.replace(`"OPEN": "${a}"`, `"OPEN": "${b}"`));
+          };
+        await until(() => other(L[0], L[1])?.s && other(L[2], L[3])?.s, 'all to be in');
+        stand(still); // says nothing by itself
+        await sleep(1500);
+        turn('yes', 'no');
+        const ms = await until(() => L.every((b) => b.net.state === 'closed'), 'all to be out', 40000);
+        console.log('      all four out', (ms / 1000).toFixed(1), 's after the switch');
+        assert(
+          L.every((b) => !b.net.others.size && b.net.retry - performance.now() > 3000e3),
+          'they would knock again soon',
+        );
+        const x = raw();
+        await until(() => x.code === BYE.day, 'the word for whoever comes now');
+        turn('no', 'yes');
+        await until(() => (L.forEach((b) => (b.net.retry = Math.min(b.net.retry, performance.now()))), L.every((b) => b.net.state === 'on')), 'to be open again', 40000); // prettier-ignore
       },
     },
   },
@@ -492,7 +661,7 @@ let failed = 0;
 for (const [name, p] of Object.entries(PARTS)) {
   const L = Object.entries(p.tests).filter(([t]) => (name + ' ' + t).includes(only));
   if (!L.length) continue;
-  await start(p.limits);
+  await start(p.limits, p.world, p.live);
   for (const [t, f] of L) {
     const at = Date.now();
     try {
