@@ -227,7 +227,7 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   woman's shirt in front, both older than this.
 - `sea.js`: sea or river, by water at the height of the sea all round; `node tools/test/hero-sea.mjs --map` shows it on the real tiles. A river 400 m wide and
   more counts as sea (the last bend below Krabi, the Kraburi at Ranong).
-- Weak: on men in swimming clothes a step in the sleeve near the elbow where the old short sleeve ended, a nick at the edge of the chest in profile. Not the
+- Weak: on men in swimming clothes a nick at the edge of the chest in profile. Not the
   radius of that sleeve and not the bones: both tried.
 - Missing: the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.
