@@ -8,18 +8,30 @@ const dir = new URL('../../js/th/', import.meta.url),
   names = process.argv.slice(2);
 if (names.length !== 1) {
   const files = (n) => readdirSync(new URL(n + '/', dir)).filter((f) => f.endsWith('.js')),
-    has = (n) => files(n).some((f) => /^\s*P\.rides = /m.test(readFileSync(new URL(`${n}/${f}`, dir), 'utf8')));
+    has = (n) =>
+      files(n).includes('place.js') &&
+      files(n).some((f) => /^\s*P\.rides = /m.test(readFileSync(new URL(`${n}/${f}`, dir), 'utf8')));
   const all = names.length ? names : readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && has(d.name)).map((d) => d.name); // prettier-ignore
-  const bad = all.filter(
-    (n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status !== 0,
-  );
-  console.log(bad.length ? 'rides: FAULTS in ' + bad.join(', ') : 'rides ok: ' + all.join(', '));
+  // a place whose land tiles are not in this workshop stands on made-up ground, its rivers dry: nothing can be said about it here (status 2)
+  const how = all.map((n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status),
+    bad = all.filter((_, i) => how[i] && how[i] !== 2),
+    open = all.filter((_, i) => how[i] === 2);
+  if (open.length) console.log('rides: NOT JUDGED for want of their land tiles: ' + open.join(', '));
+  console.log(bad.length ? 'rides: FAULTS in ' + bad.join(', ') : 'rides ok: ' + all.filter((n) => !open.includes(n)).join(', '));
   process.exit(bad.length ? 1 : 0);
 }
 await import('./dummy/files.mjs');
 const { open, said } = await import('./dummy/page.mjs'),
   { place } = await import(new URL(names[0] + '/place.js', dir)),
-  t0 = Date.now(),
+  { geo } = await import('../../js/land/frame.js'),
+  { tileOf, old } = await import('../../js/land/height.js'),
+  [E0, N0] = geo(place.lon, place.lat),
+  need = tileOf(E0, N0).join('_');
+if (!old(E0, N0) && !JSON.parse(readFileSync(new URL('../../th/land/index.json', import.meta.url))).tiles.includes(need)) {
+  console.log(`${place.id}: NOT JUDGED, th/land has no tile ${need} here`);
+  process.exit(2);
+}
+const t0 = Date.now(),
   B = await open(`?still&n=2&lite&at=${place.lon},${place.lat},200,0,30,3`),
   { E, C } = B,
   { play } = await import('../../js/play/index.js'),
@@ -70,7 +82,14 @@ if (check(P?.rides?.length, place.id, 'has its rides in the page'))
         (await go(0.4), (now = then));
       }
       if (!check(play.offer?.id === 'ride', name, 'is offered', play.offer?.id)) continue;
-      await go(0.1, true);
+      // the ground made by hand may come in this very moment: one is set down once more then, and presses the key again like anybody would
+      const by = { x: play.me.x, z: play.me.z, y: play.me.y + 0.3, yaw: 0 };
+      for (let n = 0; n < 12 && play.mode !== 'aboard'; n++) {
+        if (play.offer?.id !== 'ride') (play.enter('foot', by), await go(0.4));
+        now = then;
+        await go(0.1, play.offer?.id === 'ride');
+        if (play.mode !== 'aboard') await wait(100);
+      }
       if (!check(play.mode === 'aboard', name, 'takes one in', play.mode)) continue;
       let off = 0;
       for (let n = 0; n < 1500 && stop() !== 1 - k; n++) {

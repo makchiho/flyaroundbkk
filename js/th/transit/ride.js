@@ -16,6 +16,7 @@ import { HEAD } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
 import * as journey from './journey.js';
+import { terminal } from '../index.js';
 import { CABIN, FLOOR as CARPET } from './cabin.js';
 import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
@@ -130,8 +131,15 @@ export function flight(a, b, no) {
     end: () => leave(),
   };
 }
-// where one stands after a flight: on the apron, beside the small aeroplanes that one can fly oneself
+// where one stands after a flight: in the hall if it is built, or on the apron, beside the small aeroplanes that one can fly oneself
 function arrival(f) {
+  const hall = terminal(f.id);
+  if (hall) {
+    const x = hall.E - O.x,
+      z = -hall.N - O.z,
+      y = solid.ground(x, z, hall.y + 1.5).y;
+    return { x, z, y: Math.abs(y - hall.y) < 1 ? y : hall.y + 0.2, yaw: hall.yaw };
+  }
   const c = (f.club ??= transit.club(f)),
     r = f.runs[0],
     E = c.E - r.uy * 9 - r.ux * 7,
@@ -747,7 +755,7 @@ function menu() {
     .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
     .slice(0, 3)
     .map((q) => ({
-      label: { en: `Do not wait: to ${q.to.en} at once`, th: `ไม่รอ ไป${q.to.th}เลย` },
+      label: { en: `Ride to ${q.to.en} now`, th: `ไป${q.to.th}เลย` },
       use: () => straight(q.p, q.d.way),
     }))
     .concat(coaches);

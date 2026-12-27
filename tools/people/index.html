@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#888}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const q=new URLSearchParams(location.search),R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+R.setSize(innerWidth,innerHeight);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0xb9c6cf);
+const sun=new THREE.DirectionalLight(0xfff0dc,3.0);sun.position.set(-1.6,2.6,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-.3,right:.3,top:.3,bottom:-.3,near:.5,far:8});sun.shadow.bias=-.0004;sun.shadow.normalBias=.002;S.add(sun);
+S.add(new THREE.HemisphereLight(0xcfe0f2,0x8a7460,1.5));
+const geo=(o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.t,2));g.setIndex(o.i);return g};
+const load=(u)=>u?new THREE.TextureLoader().loadAsync(u).then(t=>(t.colorSpace=THREE.SRGBColorSpace,t.anisotropy=8,t)):null;
+const d=await (await fetch(q.get('m'))).json(),skin=await load(q.get('skin')),lash=await load(q.get('lash'));
+const y=d.joint.head[1]+.075;sun.target.position.set(0,y,0);sun.position.y+=y;S.add(sun.target);
+const add=(o,m)=>{const x=new THREE.Mesh(geo(o),m);x.castShadow=x.receiveShadow=true;S.add(x);return x};
+add(d.skin,new THREE.MeshPhysicalMaterial({color:skin?(q.get('tone')||'#ffffff'):0xc99672,map:skin,roughness:.62,sheen:.25,sheenColor:0xff8866,sheenRoughness:.6}));
+for(const k in d.wear){const m=await load(q.get(k));
+ let mat;
+ if(k=='eyes')mat=new THREE.MeshPhysicalMaterial({map:m,roughness:.06,clearcoat:.5,clearcoatRoughness:.04,alphaTest:.5,color:0xd8d2cc});
+ else if(k=='teeth')mat=new THREE.MeshStandardMaterial({map:m,roughness:.35,color:0xd8d0c4});
+ else if(k=='hair'){mat=new THREE.MeshStandardMaterial({map:m,side:2,roughness:.62,alphaToCoverage:true,alphaTest:.02});
+  mat.onBeforeCompile=(h)=>{h.fragmentShader=h.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   float gl=dot(diffuseColor.rgb,vec3(.35,.5,.15));diffuseColor.rgb=vec3(.020,.014,.011)+vec3(.085,.062,.050)*pow(gl*3.2,1.4);`).replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-.32)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<.02)discard;')}}
+ else mat=new THREE.MeshStandardMaterial({map:m,transparent:true,side:2,roughness:1,depthWrite:false,color:k=='eyelashes'?0x100c0a:0x5a4a42,opacity:k=='eyelashes'?.85:.9});
+ const x=add(d.wear[k],mat);x.renderOrder=k=='eyes'?0:k=='eyebrows'?1:k=='eyelashes'?2:3;if(k!='hair')x.castShadow=false}
+const cam=new THREE.PerspectiveCamera(22,innerWidth/innerHeight,.05,20);
+window.look=(yaw,size=.34,up=0,pit=2)=>{const D=size/2/Math.tan(11*Math.PI/180),a=yaw*Math.PI/180,b=pit*Math.PI/180;cam.position.set(Math.sin(a)*Math.cos(b)*D,y+up+Math.sin(b)*D,Math.cos(a)*Math.cos(b)*D+.02);cam.lookAt(0,y+up,.02);R.render(S,cam)};
+look(0);document.title='ready';
+</script>

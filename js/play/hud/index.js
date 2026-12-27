@@ -65,6 +65,8 @@ export async function init(c) {
   onHand('kind', (k) => ((S.root.dataset.hand = k), hint()));
   play.on('mode', (m, was) => mode(m, was));
   play.on('hint', (w, sec) => S.line(own(w), sec));
+  play.on('place', () => (falling = 0));
+  play.on('brought', brought);
   play.on('bump', (p = 0.5) => buzz(p, 60 + 120 * p));
   onMoney((n, d, why) => S.money(money(n), d ? (d > 0 ? '+' : '−') + money(abs(d)) : '', why));
   onWay((w) => {
@@ -77,6 +79,7 @@ export async function init(c) {
   box = talkBox(S.root);
   board = storyBoard(S.root, box);
   hud.over.add('marks', () => (hud.story?.ui.wide ? [] : board.marks(hud.story).filter((m) => !m.quiet)).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  hud.over.add('mine', () => (mine && !hud.story && mine.d > 3 ? [mine] : []));
   crowd = folks({ S, hud });
   tuner = hud.radio = dial({ S, ctx });
   if (ctx.E.scene) line = new Line(ctx.E);
@@ -91,6 +94,7 @@ function mode(m, was) {
   const out = !OUT.has(m);
   if (out !== me.out) {
     me.out = out;
+    falling = out ? performance.now() + 25000 : 0;
     body.toggle('play', out);
     S.root.hidden = !out;
     input.live(out);
@@ -103,7 +107,8 @@ function mode(m, was) {
   if (out) hint(m, was);
 }
 // how it is done, said once for each way of getting about and each kind of hand
-let hintDue = 0;
+let hintDue = 0,
+  falling = 0; // until when one may still be on the way down: nobody reads how to walk in mid-air
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
 function hint() {
@@ -121,7 +126,35 @@ function giveHint() {
   if (h === 'pad') return S.line(t('p_' + m), 8);
   const W = [['W', 'A', 'S', 'D'], t(m === 'drive' ? 'h_drive' : 'h_walk')];
   // three things, no more: the rest is in the settings, for those who look for it
-  S.keys(m === 'drive' ? [W, [['E'], t('h_out')], [['Q'], t('h_radio')]] : [W, [['E'], t('h_in')], [['M'], t('h_map')]], 14);
+  S.keys(
+    m === 'drive'
+      ? [W, [['E'], t(play.vehicles?.astride?.(play.ride?.id) ? 'h_off' : 'h_out')], [['Q'], t('h_radio')]]
+      : [W, [['E'], t('h_in')], [['M'], t('h_map')]],
+    14,
+  );
+}
+
+// ---- what was taken out of the garage and stands on the street ----
+let mine = null;
+function brought(id, p) {
+  const [E, N] = toCountry(p.x, p.z);
+  mine = {
+    E,
+    N,
+    id,
+    kind: 'go',
+    h: 2.6,
+    d: hypot(E - me.E, N - me.N),
+    words: play.vehicles.list.find((v) => v.id === id)?.label,
+  };
+  // farther off vehicles.js says so itself
+  if (mine.d > 6 && mine.d <= 25) (S.line(t('waits'), 5), (mine.told = true));
+}
+function mineNow() {
+  if (!mine) return;
+  mine.d = hypot(mine.E - me.E, mine.N - me.N);
+  if (mine.told && mine.d < 7) ((mine.told = false), S.line('', 0));
+  if (play.mode !== 'foot' || mine.d > 400) mine = null;
 }
 
 // ---- where that is ----
@@ -223,8 +256,9 @@ export function update(dt) {
   slow = 0.1;
   // ten times a second is enough for words
   if (now > whereDue) look(now);
-  if (hintDue && now > hintDue) ((hintDue = 0), giveHint());
+  if (hintDue && now > hintDue && now > falling) ((hintDue = 0), giveHint());
   S.tick(now);
+  mineNow();
   words(now);
 }
 const view = { E: 0, N: 0, yaw: 0, me: 0, speed: 0, line: null, from: 0, on: null, marks: [], stamp: 0 };
@@ -239,6 +273,7 @@ function sight() {
   const M = (view.marks = []);
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
+  if (mine) M.push({ E: mine.E, N: mine.N, kind: 'ride' });
   for (const m of hud.marks) M.push(m);
   if (play.online) M.push(...crowd.marks());
   if (hud.story) M.push(...board.marks(hud.story));
@@ -268,7 +303,7 @@ function words(now) {
       : o.say
         ? own(o.say)
         : o.id === 'in' && own(o)
-          ? t('in_name', { name: own(o) })
+          ? t(o.astride ? 'on_name' : 'in_name', { name: own(o) })
           : WORDS[o.id]
             ? t(o.id)
             : own(o); // whoever offers something new brings its words along
@@ -296,6 +331,6 @@ function words(now) {
   S.task(task);
   todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone
-  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task;
+  const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task && !mine;
   if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
 }

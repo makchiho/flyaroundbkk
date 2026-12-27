@@ -50,8 +50,8 @@ export function* build(P) {
   const west = sand(P, 'railay west', BEACH, { y: 1.95, soft: 26, cell: 3, land: true }),
     south = sand(P, 'phra nang beach', CAVE, { y: 1.95, soft: 22, cell: 3, land: true });
   const land = (x, z) => Math.max(west(x, z), south(x, z), head.f(x, 0, z), wand.f(x, 0, z), ...islets.map((F) => F.f(x, 0, z)));
-  foam(P, 'surf west', land, [-320, -480, 10, 330], { cell: 3, wide: 1.6 });
-  foam(P, 'surf south', land, [-190, 330, 320, 850], { cell: 3, wide: 1.4 });
+  foam(P, 'surf west', land, [-320, -480, 10, 330], { cell: 3, wide: 1.6, sand: west });
+  foam(P, 'surf south', land, [-190, 330, 320, 850], { cell: 3, wide: 1.4, sand: south });
   // ---- from beach to beach ----
   P.part('way', { near: 200, solid: false }, (g) => {
     P.path(g, STREET, 3.6, { mat: 'slabs', smooth: 2 });

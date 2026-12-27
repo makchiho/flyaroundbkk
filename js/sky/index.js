@@ -930,6 +930,7 @@ export function initShafts() {
     'tLoc',
     'uLocA',
     'uLocB',
+    'uFine',
   ])
     u[k] = G[k];
   u.uCells = G.uCells;
